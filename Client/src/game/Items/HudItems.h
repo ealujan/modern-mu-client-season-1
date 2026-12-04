@@ -2,7 +2,7 @@
 
 #include "Core/Expected.h"
 #include "GameApi.h"
-#include "Tables/ItemTable.h"
+#include "Tables/ItemRecord.h"
 #include "Kernel/OwnInventory.h"
 #include "Kernel/QuickSlots.h"
 #include "Kernel/ItemState.h"
@@ -56,9 +56,8 @@ CountQuickSlotItems(const Kernel::QuickSlots& slots,
 // level adds (1 up to 4, 2 up to 9, and 3, 4, 5 and 6 at 9, 10, 11 and from 12 on), plus 20 with D+0x1c & 3 at 1 or
 // 2, or 15 with any excellent option (D+0x1b & 0x3f) outside 0x1803..0x1806, 0x13, 0x812, 0xa0a, 0x1a1e and 0x40d.
 // In 16 bits, like the ax it returns.
-[[nodiscard]] GAME_API std::uint16_t
-MaxDurability(const Kernel::ItemState& item, std::span<const std::byte, Tables::ItemRecordSize> record, int level);
+[[nodiscard]] GAME_API std::uint16_t MaxDurability(const Kernel::ItemState& item, Tables::ItemRecord record, int level);
 
 // Its bytes from +0 up to the first '\0' (or the 0x54), as the original's "%s" reads it.
-[[nodiscard]] GAME_API std::string ItemRecordName(std::span<const std::byte, Tables::ItemRecordSize> record);
+[[nodiscard]] GAME_API std::string ItemRecordName(Tables::ItemRecord record);
 } // namespace Client::Items

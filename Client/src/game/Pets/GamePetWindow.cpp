@@ -462,8 +462,8 @@ Core::Expected<float, std::string> DrawTheScepter(StatColumn& column)
     auto scepterText = TextOf(context, ScepterText, "0x414cc4");
     if (!scepterText.HasValue())
         return Core::Unexpected(std::move(scepterText).Error());
-    const auto percent = static_cast<float>(weapon.byte16);
-    column.DrawLine(Crt::Sprintf(scepterText.Value(), static_cast<std::uint32_t>(weapon.byte16)));
+    const auto percent = static_cast<float>(weapon.magicPower);
+    column.DrawLine(Crt::Sprintf(scepterText.Value(), static_cast<std::uint32_t>(weapon.magicPower)));
     return F32(static_cast<double>(percent) * static_cast<double>(Percent));
 }
 

@@ -6,7 +6,7 @@
 #include "Crt/CrtRandom.h"
 #include "Kernel/PetStats.h"
 #include "Tables/PlayerModels.h"
-#include "Tables/ItemTable.h"
+#include "Tables/ItemRecord.h"
 #include "Maps/MapId.h"
 #include "Protocol/Items/InventoryList.h"
 #include "Models/Cloth.h"
@@ -45,10 +45,6 @@ namespace Client::Items
 namespace
 {
 using Kernel::ItemState;
-
-// The Item.bmd record (*[0x7758550] + type · 0x54), read at 0x5bcc38 and 0x5bcc4f.
-constexpr std::size_t ItemWidthOffset = 0x24;
-constexpr std::size_t ItemHeightOffset = 0x25;
 
 // 0x5bc8a0..0x5bc8ad and 0x420d1a..0x420d22: on maps 18 to 23 it creates no pets or raven.
 using Maps::IsChaosCastle;
@@ -96,14 +92,15 @@ std::uint32_t Byte(InventoryItemBytes bytes, std::size_t index)
     return std::to_integer<std::uint32_t>(bytes[index]);
 }
 
-Core::Expected<std::span<const std::byte, Tables::ItemRecordSize>, std::string>
+// The Item.bmd record (*[0x7758550] + type · 0x54), whose width and height 0x5bcc38 and 0x5bcc4f read.
+Core::Expected<Tables::ItemRecord, std::string>
 ItemRecordOf(std::uint16_t type, const Kernel::WorldEntryResources& resources, std::string_view where)
 {
     if (resources.items == nullptr)
     {
         return Core::Unexpected(std::format("{}: lee *[0x7758550] (Item.bmd) y no está cargado", where));
     }
-    const std::optional<std::span<const std::byte, Tables::ItemRecordSize>> record = resources.items->Record(type);
+    const std::optional<Tables::ItemRecord> record = Tables::ItemRecordAt(*resources.items, type);
     if (!record)
     {
         return Core::Unexpected(std::format("{}: el tipo {:#x} lee fuera de Item.bmd", where, type));
@@ -402,8 +399,8 @@ Core::Expected<void, std::string> PlaceInGrid(std::span<ItemState> cells, std::i
     {
         return Core::Unexpected(record.Error());
     }
-    const auto width = std::to_integer<std::int32_t>(record.Value()[ItemWidthOffset]);
-    const auto height = std::to_integer<std::int32_t>(record.Value()[ItemHeightOffset]);
+    const std::int32_t width = record.Value().Width();
+    const std::int32_t height = record.Value().Height();
     constexpr auto FixedColumns = static_cast<std::int32_t>(Kernel::InventoryColumns);
     const auto column = static_cast<std::uint8_t>(origin % FixedColumns);
     const auto row = static_cast<std::uint8_t>(origin / FixedColumns);
@@ -479,8 +476,8 @@ Core::Expected<void, std::string> PlaceItemInOtherGrid(std::span<ItemState> cell
     const auto record = ItemRecordOf(type, resources, where);
     if (!record.HasValue())
         return Core::Unexpected(record.Error());
-    const auto width = std::to_integer<std::int32_t>(record.Value()[ItemWidthOffset]);
-    const auto height = std::to_integer<std::int32_t>(record.Value()[ItemHeightOffset]);
+    const std::int32_t width = record.Value().Width();
+    const std::int32_t height = record.Value().Height();
     // 0x5bd352..0x5bd36d: the origin's column and row (% 8 and / 8 signed; the origin is not negative), with 8 even if
     // the grid has other columns.
     const auto column = static_cast<std::uint8_t>(origin & 7);
@@ -526,8 +523,8 @@ FirstCellPastTheGrid(std::size_t cells, std::int32_t columns, std::int32_t origi
     const auto record = ItemRecordOf(type, resources, where);
     if (!record.HasValue())
         return Core::Unexpected(record.Error());
-    const auto width = std::to_integer<std::int32_t>(record.Value()[ItemWidthOffset]);
-    const auto height = std::to_integer<std::int32_t>(record.Value()[ItemHeightOffset]);
+    const std::int32_t width = record.Value().Width();
+    const std::int32_t height = record.Value().Height();
     for (std::int32_t y = 0; y < height; ++y)
     {
         for (std::int32_t x = 0; x < width; ++x)

@@ -731,9 +731,9 @@ TEST_F(OwnItemSetsFixture, TheSecondPassChecksRequirementsAgainstTheBoostedCopie
     own.energy = 40;
     own.equipment[2] = Piece(0x10, 1);
     own.equipment[3] = Piece(0x11, 1);
-    own.equipment[3].word20 = 30; // fits with option 1's 10
+    own.equipment[3].requiredAgility = 30; // fits with option 1's 10
     own.equipment[4] = Piece(0x12, 1);
-    own.equipment[4].word22 = 51; // does not fit: the energy reaches 50 in the first pass
+    own.equipment[4].requiredEnergy = 51; // does not fit: the energy reaches 50 in the first pass
 
     ASSERT_TRUE(Client::Player::RecalculateOwnItemSets(own, Context(&tables)).HasValue());
 
@@ -760,7 +760,7 @@ TEST_F(OwnItemSetsFixture, ThePairCheckKeepsTheFirstPassRingForTheHands)
     OwnCharacterRecord own = Unequipped();
     own.equipment[0] = Piece(0x20, 1);
     // The strength is at 0 and the copy reaches 1 with Uno's option 0: it does not fit in the second pass.
-    own.equipment[0].word1e = 2;
+    own.equipment[0].requiredStrength = 2;
     own.equipment[1] = Piece(0x10, 1);
     own.equipment[9] = Piece(0x20, 1);
     own.equipment[10] = Piece(0x10, 1);

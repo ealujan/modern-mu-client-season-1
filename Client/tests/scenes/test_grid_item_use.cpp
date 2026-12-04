@@ -231,8 +231,8 @@ TEST_F(GridItemUseTest, EachBookAndOrbWithItsRequirementsSendsTheUseByteByByte)
         sent.clear();
         world.GameUi().field5767954 = 0;
         Put(type, 3, 2);
-        Cell(3, 2).word22 = 40;
-        Cell(3, 2).word1e = 25;
+        Cell(3, 2).requiredEnergy = 40;
+        Cell(3, 2).requiredStrength = 25;
         const CrtRandom expected = Advanced(random, 1 + SendRandoms + Own);
         const auto used = RightClick(3, 2);
         ASSERT_TRUE(used.HasValue()) << used.Error();
@@ -251,8 +251,8 @@ TEST_F(GridItemUseTest, EachBookAndOrbWithItsRequirementsSendsTheUseByteByByte)
 TEST_F(GridItemUseTest, ABookWithoutItsLevelEnergyOrStrengthDoesNothing)
 {
     Put(0x1e00, 0, 0);
-    Cell(0, 0).word22 = 40;
-    Cell(0, 0).word1e = 25;
+    Cell(0, 0).requiredEnergy = 40;
+    Cell(0, 0).requiredStrength = 25;
     const auto refused = [this](auto&& lower)
     {
         Qualify();

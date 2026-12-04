@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "Tables/ItemSetTables.h"
+#include "Tables/ItemRecord.h"
 #include "Tables/ItemTable.h"
 #include "Tables/TextTable.h"
 #include "Maps/MapId.h"
@@ -34,8 +35,7 @@ constexpr std::size_t FirstWordLimit = 0x100;
 using Maps::IsChaosCastle;
 // 0x56f0c1: "/N " before the macro.
 constexpr std::size_t MacroCommandPrefix = 3;
-// 0x5768a2: the +0x24 byte of a named item; 0x40ec0c: the +0x3c of a set, 0xff without a set.
-constexpr std::size_t ItemNamedByte = 0x24;
+// 0x40ec0c: the +0x3c of a set, 0xff without a set.
 constexpr std::size_t SetOptionUsedByte = 0x3c;
 constexpr std::byte UnusedSetOption{0xff};
 
@@ -174,10 +174,11 @@ Core::Expected<ChatCommandOutcome, std::string> TheNamesTail(const ChatCommandCo
     {
         for (std::size_t index = 0; index < context.items->Count(); ++index)
         {
-            const auto record = context.items->Record(index);
-            if (!record || (*record)[ItemNamedByte] == std::byte{0})
+            // 0x5768a2: an item with a width is a named one.
+            const auto record = Tables::ItemRecordAt(*context.items, index);
+            if (!record || record->Width() == 0)
                 continue;
-            if (text != "/" + Tables::RecordName(*record))
+            if (text != "/" + Tables::RecordName(record->Bytes()))
                 continue;
             // 0x576923..0x576952: without the set's label (0x5ae360), the item's help (mode 3), the 0x19 and 1.
             if (context.setLabel != nullptr)

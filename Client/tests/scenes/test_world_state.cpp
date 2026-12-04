@@ -75,7 +75,7 @@ TEST(WorldStateTest, TheOwnRecordStartsZeroed)
     ASSERT_EQ(own.equipment.size(), 12u);
     for (const Client::Kernel::ItemState& item : own.equipment)
     {
-        EXPECT_EQ(item.byte0a, 0);
+        EXPECT_EQ(item.twoHanded, 0);
         EXPECT_EQ(item.optionCount, 0);
     }
 }

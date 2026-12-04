@@ -6,6 +6,7 @@
 #include "Maps/MapId.h"
 #include "Tables/ItemCode.h"
 #include "Tables/PlayerModels.h"
+#include "Tables/ItemRecord.h"
 #include "Tables/ItemTable.h"
 #include "Tables/PlayerActions.h"
 #include "Models/Animation.h"
@@ -37,7 +38,6 @@ constexpr std::uint16_t Raven = 0x1c17;
 constexpr std::uint16_t FlyingMount = 0x1c15;
 constexpr std::uint16_t GroundMount = 0x1c14;
 constexpr std::uint32_t SlowFlag = 2;
-constexpr std::size_t WeaponMarkOffset = 0x1e;
 constexpr Kernel::CharacterClass FirstRunningClass = Kernel::CharacterClass::MagicGladiator;
 constexpr Kernel::CharacterClass SecondRunningClass = Kernel::CharacterClass::DarkLord;
 constexpr std::uint8_t RunningPartLevel = 5;
@@ -102,12 +102,12 @@ Core::Expected<bool, std::string> Marked(int model, const Tables::ItemTable* ite
     {
         return Core::Unexpected(std::string("0x4f3b5f: falta Item.bmd para la marca +0x1e del arma"));
     }
-    const auto record = items->Record(static_cast<std::size_t>(model - Tables::FirstItemModel));
+    const auto record = Tables::ItemRecordAt(*items, static_cast<std::size_t>(model - Tables::FirstItemModel));
     if (!record)
     {
         return Core::Unexpected(std::string("0x4f3b5f: falta el registro del arma en Item.bmd"));
     }
-    return (*record)[WeaponMarkOffset] != std::byte{0};
+    return record->TwoHanded() != 0;
 }
 
 Core::Expected<std::uint8_t, std::string> MarkedAction(int right, const Tables::ItemTable* items, bool running,

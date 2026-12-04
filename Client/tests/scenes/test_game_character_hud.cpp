@@ -436,7 +436,7 @@ TEST_F(GameCharacterHudTest, TheWizardShowsTheMagicOfItsSkill)
     own.speedAdjustBits = 0x02;
     Client::Kernel::ItemState& staff = own.equipment[0];
     staff.id = Staff;
-    staff.byte16 = 50;
+    staff.magicPower = 50;
     staff.durability = 40;
     const CrtRandom expected = Advanced(random, PlainWindowCloses * Own + SkillEntry);
 

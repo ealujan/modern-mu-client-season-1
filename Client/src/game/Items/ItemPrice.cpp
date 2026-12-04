@@ -1,6 +1,7 @@
 #include "Items/ItemPrice.h"
 
 #include "Core/Expected.h"
+#include "Tables/ItemRecord.h"
 #include "Tables/ItemTable.h"
 #include "Items/HudItems.h"
 #include "Math/Ftol.h"
@@ -14,7 +15,6 @@
 #include <cstdint>
 #include <format>
 #include <optional>
-#include <span>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -23,18 +23,11 @@ namespace Client::Items
 {
 namespace
 {
-using Record = std::span<const std::byte, Tables::ItemRecordSize>;
+using Record = Tables::ItemRecord;
 
 constexpr std::uint16_t NoItem = 0xffff;
 // D+0x2b: the first option.
 constexpr std::size_t OptionsAt = 0x2b;
-// What it reads from Item.bmd: the fixed price (+0x40, a signed dword), the item level (+0x20, a word), the byte +0x1e
-// (1 in the two-handed weapons of the repo's file), the durability (+0x2d) and the potions' value (+0x3c).
-constexpr std::size_t FixedPriceAt = 0x40;
-constexpr std::size_t ItemLevelAt = 0x20;
-constexpr std::size_t TwoHandedAt = 0x1e;
-constexpr std::size_t DurabilityAt = 0x2d;
-constexpr std::size_t PotionValueAt = 0x3c;
 
 // 0x54d1b2..0x54d1d3: the group (the type / 512, signed) and the level ((D+4 >> 3) & 0xf).
 constexpr std::int32_t GroupSize = 512;
@@ -256,24 +249,6 @@ std::uint32_t LowDword(std::int64_t value)
     return static_cast<std::uint32_t>(static_cast<std::uint64_t>(value));
 }
 
-std::uint8_t ByteAt(Record record, std::size_t offset)
-{
-    return std::to_integer<std::uint8_t>(record[offset]);
-}
-
-std::int32_t DwordAt(Record record, std::size_t offset)
-{
-    std::uint32_t value = 0;
-    for (std::size_t i = 0; i < sizeof(value); ++i)
-        value |= static_cast<std::uint32_t>(ByteAt(record, offset + i)) << (8 * i);
-    return static_cast<std::int32_t>(value);
-}
-
-std::int32_t WordAt(Record record, std::size_t offset)
-{
-    return static_cast<std::int32_t>(ByteAt(record, offset) | (ByteAt(record, offset + 1) << 8));
-}
-
 // D+0x2b + offset: the options from +0x2b and their values from +0x33. MuRet has the item's bytes up to +0x3b.
 Core::Expected<std::uint8_t, std::string> OptionByte(const Kernel::ItemState& item, std::size_t offset,
                                                      std::string_view address)
@@ -336,7 +311,7 @@ Core::Expected<std::int32_t, std::string> BaseOf(const Kernel::ItemState& item, 
         if (tag.Value() >= FirstExcellentTag && tag.Value() <= LastExcellentTag)
             excellent = true;
     }
-    const std::int32_t base = WordAt(record, ItemLevelAt) + level * BasePerLevel;
+    const std::int32_t base = record.Level() + level * BasePerLevel;
     return excellent ? base + ExcellentBase : base;
 }
 
@@ -344,7 +319,7 @@ Core::Expected<std::int32_t, std::string> BaseOf(const Kernel::ItemState& item, 
 // address (0x54d23b and 0x54d267) and the price comes from it (Q-C735).
 Core::Expected<TypePrice, std::string> AmmoPrice(const Kernel::ItemState& item, Record record, std::int32_t level)
 {
-    const std::uint8_t full = ByteAt(record, DurabilityAt);
+    const std::uint8_t full = record.Durability();
     if (full == 0)
         return Plain(0);
     const auto& prices = item.id == Bolts ? BoltPrices : ArrowPrices;
@@ -440,7 +415,7 @@ std::optional<TypePrice> NamedTypePrice(const Kernel::ItemState& item, std::int3
 // 0x54d64d..0x54d6ee: the value of +0x3c; from 0x1c00 to 0x1c08, times 2^level and times the durability, and returns.
 TypePrice PotionPrice(const Kernel::ItemState& item, Record record, std::int32_t mode, std::int32_t level)
 {
-    const std::int32_t value = ByteAt(record, PotionValueAt);
+    const std::int32_t value = record.PriceValue();
     const std::int64_t base = value * value * PotionScale / PotionDivisor;
     if (item.id < FirstPotion || item.id > LastPotion)
         return Capped(base);
@@ -582,7 +557,7 @@ Core::Expected<TypePrice, std::string> GearPrice(const Kernel::ItemState& item, 
                                    ? static_cast<std::int32_t>(cube * WingFactor + WingBase)
                                    : static_cast<std::int32_t>(cube) / GearDivisor + GearBase;
     std::int64_t price = value;
-    if (group >= 0 && group <= LastWeaponGroup && ByteAt(record, TwoHandedAt) == 0)
+    if (group >= 0 && group <= LastWeaponGroup && record.TwoHanded() == 0)
         price = AllDiv(AllMul(price, OneHandedPercent), Percent);
     for (std::size_t i = 0; i < std::size_t{item.optionCount}; ++i)
     {
@@ -619,7 +594,7 @@ Core::Expected<TypePrice, std::string> PriceByType(const Kernel::ItemState& item
         return DinorantPriceOf(item);
     if (auto named = NamedTypePrice(item, level))
         return *named;
-    if (ByteAt(record, PotionValueAt) != 0)
+    if (record.PriceValue() != 0)
         return PotionPrice(item, record, mode, level);
     if (auto late = LatePrice(item, level))
         return *late;
@@ -736,11 +711,11 @@ Core::Expected<std::uint32_t, std::string> ItemPrice(const Kernel::ItemState& it
     if (item.id == NoItem)
         return 0u;
     const std::int32_t type = static_cast<std::int16_t>(item.id);
-    const auto record = type < 0 ? std::nullopt : items.Record(static_cast<std::size_t>(type));
+    const auto record = type < 0 ? std::nullopt : Tables::ItemRecordAt(items, static_cast<std::size_t>(type));
     if (!record)
         return Core::Unexpected(std::format("0x54d133: el tipo {:#x} lee fuera de Item.bmd", item.id));
     // 0x54d133..0x54d1b1: with a fixed price, it leaves with it (divided by 3 in the modes other than 0), rounded.
-    if (const std::int32_t fixed = DwordAt(*record, FixedPriceAt); fixed != 0)
+    if (const std::int32_t fixed = record->FixedPrice(); fixed != 0)
         return RoundThePrice(mode != 0 ? AllDiv(fixed, ModeDivisor) : fixed);
     const std::int32_t level = LevelOf(item);
     auto priced = PriceByType(item, *record, mode, level);

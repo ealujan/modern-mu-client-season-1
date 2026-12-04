@@ -54,4 +54,12 @@ TEST(ItemCodeTest, TheGroupBoundsOfTask1)
     EXPECT_EQ(FirstModelOf(ItemGroup::Shields), 0xe12);
     EXPECT_EQ(ItemCodesEnd, FirstCodeOf(ItemGroup::Scrolls) + ItemModelsPerGroup);
 }
+
+TEST(ItemCodeTest, AGroupsLastCodeIsTheOneBeforeTheNextGroup)
+{
+    EXPECT_EQ(LastCodeOf(ItemGroup::Staffs), 0xbff);
+    EXPECT_EQ(LastCodeOf(ItemGroup::Boots), 0x17ff);
+    EXPECT_EQ(LastCodeOf(ItemGroup::Helpers), FirstCodeOf(ItemGroup::Potions) - 1);
+    EXPECT_EQ(LastCodeOf(ItemGroup::Scrolls), ItemCodesEnd - 1);
+}
 } // namespace

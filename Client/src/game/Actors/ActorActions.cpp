@@ -4,6 +4,7 @@
 #include "Crt/CrtRandom.h"
 #include "Tables/ItemCode.h"
 #include "Tables/PlayerModels.h"
+#include "Tables/ItemRecord.h"
 #include "Tables/ItemTable.h"
 #include "Tables/PlayerActions.h"
 #include "Data/Terrain/TerrainGrid.h"
@@ -86,8 +87,6 @@ using Maps::SeventhKalimaMap;
 constexpr Maps::MapId FirstArmedSafeMap = Maps::FirstBloodCastleMap;
 constexpr Maps::MapId LastArmedSafeMap = Maps::LastChaosCastleMap;
 
-// 0x4f2c4c: byte +0x1e of the weapon's Item.bmd record (Kernel::ItemState::byte0a).
-constexpr std::size_t WeaponMarkOffset = 0x1e;
 // Those of groups 0 to 2 that, with the mark, go to 0x8a.
 constexpr std::array<int, 3> SpecialMarkedModels = {0x227, 0x229, 0x231};
 // 0x813 and 0x814, of group 3, go to 5 before the rest of the group.
@@ -156,12 +155,13 @@ Core::Expected<bool, std::string> IsMarked(int model, const Tables::ItemTable* i
     {
         return Core::Unexpected(std::string("0x4f2250: falta Item.bmd para leer la marca +0x1e del arma"));
     }
-    const auto record = items->Record(static_cast<std::size_t>(model - Tables::FirstItemModel));
+    const auto record = Tables::ItemRecordAt(*items, static_cast<std::size_t>(model - Tables::FirstItemModel));
     if (!record)
     {
         return Core::Unexpected(std::string("0x4f2250: Item.bmd no tiene el registro del arma de la derecha"));
     }
-    return (*record)[WeaponMarkOffset] != std::byte{0};
+    // 0x4f2c4c: the weapon's mark is its record's two-handed byte.
+    return record->TwoHanded() != 0;
 }
 
 // That of a right-hand weapon with the mark read: without it, 3; with it, `marked`.

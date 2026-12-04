@@ -1,13 +1,11 @@
 #pragma once
 
 #include "Core/Expected.h"
-#include "Tables/ItemTable.h"
+#include "Tables/ItemRecord.h"
 #include "Kernel/ItemState.h"
 
-#include <cstddef>
 #include <cstdint>
 #include <optional>
-#include <span>
 #include <string>
 #include <string_view>
 
@@ -30,12 +28,11 @@ struct ItemTooltipFrame
     Ui::GameHudContext& context;
     TooltipWriter& lines;
     const Kernel::ItemState& item;
-    std::span<const std::byte, Tables::ItemRecordSize> record;
+    Tables::ItemRecord record;
     std::int32_t level = 0;
     std::int32_t nameColor = 0;
 };
 
-[[nodiscard]] std::uint8_t RecordByte(const ItemTooltipFrame& frame, std::size_t offset);
 // D+0x1b & 0x3f
 [[nodiscard]] bool IsExcellent(const Kernel::ItemState& item);
 // The hero's class, byte +0x1d4 of [0x743a170] (the class in bits 0 to 2 and the evolution above).
@@ -92,8 +89,7 @@ ItemSetNameOf(const Ui::GameHudContext& context, std::uint16_t type, std::uint8_
 // classes, 61 with each one's name (15 + 5 · byte + class); with three or four, 60 with the name of each class that
 // does not use it (20 + class); with five, nothing more. What the hero does not meet goes in red if their class uses it
 // and in 5 if not. Called by the item body (0x5b79d2) and the item help (0x5b0da8).
-void WriteTheItemClasses(const Ui::GameHudContext& context, TooltipWriter& lines,
-                         std::span<const std::byte, Tables::ItemRecordSize> record);
+void WriteTheItemClasses(const Ui::GameHudContext& context, TooltipWriter& lines, Tables::ItemRecord record);
 
 // 0x5b2f7f..0x5b3716 (CL9 milestone 7), with the own personal shop or another's open: with its grid's item under the
 // mouse (0x78abaa4), its price, from the mode's map (0x6c931c) by the place (column + row · 8 + 0x4c). With a price:

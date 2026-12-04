@@ -1,11 +1,10 @@
 #pragma once
 
-#include "Tables/ItemTable.h"
+#include "Tables/ItemRecord.h"
 
 #include <array>
 #include <cstddef>
 #include <cstdint>
-#include <span>
 
 namespace Client::Ui
 {
@@ -62,6 +61,5 @@ struct ItemHelpLevels
 // to +0x38, (Item.bmd+0x20 + 3 · level) · requirement · 3 (4 for energy) / 100 + 20, in signed 32 bits; and +0x3a as
 // is. Then, with the own record open (3848 rand() on closing it if it is left with no accesses, one per level),
 // whether it meets the requirements (the stats plus the items', in 16 bits, and the level).
-void FillTheItemHelpLevels(Ui::GameHudContext& context, std::int32_t item,
-                           std::span<const std::byte, Tables::ItemRecordSize> record);
+void FillTheItemHelpLevels(Ui::GameHudContext& context, std::int32_t item, Tables::ItemRecord record);
 } // namespace Client::Tooltips

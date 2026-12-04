@@ -180,6 +180,7 @@ game/Tables/ItemSetTables.cpp	54	game/Tables	game/Tables	high	a MU data table; t
 game/Tables/ItemSetTables.h	60	game/Tables	game/Tables	high	a MU data table; the generic reader stays in engine/Data (2026-11-21 review)
 game/Tables/ItemTable.cpp	26	game/Tables	game/Tables	high	a MU data table; the generic reader stays in engine/Data (2026-11-21 review)
 game/Tables/ItemTable.h	49	game/Tables	game/Tables	high	a MU data table; the generic reader stays in engine/Data (2026-11-21 review)
+game/Tables/ItemRecord.h	215	game/Tables	game/Tables	high	the fields of an Item.bmd record by name, which every module that reads an item's row shares (item vocabulary, Task 2)
 game/Tables/MonsterSkillTable.cpp	70	game/Tables	game/Tables	high	a MU data table; the generic reader stays in engine/Data (2026-11-21 review)
 game/Tables/MonsterSkillTable.h	51	game/Tables	game/Tables	high	a MU data table; the generic reader stays in engine/Data (2026-11-21 review)
 game/Tables/QuestTable.cpp	112	game/Tables	game/Tables	high	a MU data table; the generic reader stays in engine/Data (2026-11-21 review)

@@ -7,6 +7,7 @@
 #include "Core/PixelSize.h"
 #include "Crt/CrtRandom.h"
 #include "Kernel/PetStats.h"
+#include "Tables/ItemRecord.h"
 #include "Tables/ItemTable.h"
 #include "Pathfinding/PathCell.h"
 #include "Maps/MapId.h"
@@ -64,13 +65,6 @@ namespace Client::Items
 namespace
 {
 using Kernel::ItemState;
-
-// The Item.bmd record (*[0x7758550] + type · 0x54): the equipment slot (0x5bee1a), the width, the height and the
-// byte the Dark Lord checks (0x5bee96).
-constexpr std::size_t ItemEquipSlotOffset = 0x22;
-constexpr std::size_t ItemWidthOffset = 0x24;
-constexpr std::size_t ItemHeightOffset = 0x25;
-constexpr std::size_t ItemDarkLordOffset = 0x49;
 
 // 0x5bd75c.
 constexpr std::int32_t NoSlot = 0xff;
@@ -271,12 +265,13 @@ std::uint32_t LevelOf(const ItemState& item)
     return (item.scalar1Low >> LevelShift) & LevelMask;
 }
 
-Core::Expected<std::span<const std::byte, Tables::ItemRecordSize>, std::string>
-ItemRecordOf(const Tables::ItemTable* items, std::uint16_t type, std::string_view where)
+// The Item.bmd record (*[0x7758550] + type · 0x54).
+Core::Expected<Tables::ItemRecord, std::string> ItemRecordOf(const Tables::ItemTable* items, std::uint16_t type,
+                                                             std::string_view where)
 {
     if (items == nullptr)
         return Core::Unexpected(std::format("{}: lee *[0x7758550] (Item.bmd) y no está cargado", where));
-    const std::optional<std::span<const std::byte, Tables::ItemRecordSize>> record = items->Record(type);
+    const std::optional<Tables::ItemRecord> record = Tables::ItemRecordAt(*items, type);
     if (!record)
         return Core::Unexpected(std::format("{}: el tipo {:#x} lee fuera de Item.bmd", where, type));
     return *record;
@@ -689,13 +684,13 @@ void ForgetTheHoveredItem(const InventoryMoveContext& context)
     context.world.GameUi().field78abb28 = 0;
 }
 
-bool TheSlotTakesIt(Kernel::WorldState& world, std::span<const std::byte, Tables::ItemRecordSize> record,
-                    std::size_t slot)
+bool TheSlotTakesIt(Kernel::WorldState& world, Tables::ItemRecord record, std::size_t slot)
 {
     const Kernel::OwnCharacterRecord& own = world.OwnCharacter();
     const Kernel::ActorState& hero = HeroOf(world);
     const ItemState& cursor = world.Cursor().item;
-    const auto equipSlot = std::to_integer<std::uint8_t>(record[ItemEquipSlotOffset]);
+    // 0x5bee1a
+    const std::uint8_t equipSlot = record.EquipmentSlot();
     const std::int32_t right = Signed(own.equipment[RightHandSlot].id);
     const std::int32_t left = Signed(own.equipment[LeftHandSlot].id);
     const std::int32_t type = Signed(cursor.id);
@@ -708,8 +703,9 @@ bool TheSlotTakesIt(Kernel::WorldState& world, std::span<const std::byte, Tables
         ok = false;
     else
     {
+        // 0x5bee96
         ok = heroClass != Kernel::CharacterClass::DarkLord ||
-             std::to_integer<std::uint8_t>(record[ItemDarkLordOffset]) != 0;
+             record.ClassRequirement(Tables::ItemClassColumn::DarkLord) != 0;
         bool failed = (slot == LeftHandSlot && equipSlot != NoEquipSlot && equipSlot != LeftHandSlot) ||
                       (slot == SecondRingSlot && equipSlot != FirstRingSlot && equipSlot != SecondRingSlot);
         if (!failed &&
@@ -746,9 +742,10 @@ bool MeetsTheRequirements(Kernel::WorldState& world, std::uint8_t equipSlot)
     const ItemState& cursor = world.Cursor().item;
     // 0x5bef8a..0x5bf00f: the requirements against the own record, in words that wrap around.
     const auto sum = [](std::uint16_t a, std::uint16_t b) { return static_cast<std::uint16_t>(a + b); };
-    if (cursor.word1e > sum(own.word2a, own.strength) || cursor.word20 > sum(own.word2c, own.agility) ||
-        cursor.word22 > sum(own.word30, own.energy) || cursor.word24 > sum(own.word2e, own.vitality) ||
-        cursor.word26 > sum(own.word36, own.leadership) || cursor.word28 > own.level)
+    if (cursor.requiredStrength > sum(own.word2a, own.strength) ||
+        cursor.requiredAgility > sum(own.word2c, own.agility) || cursor.requiredEnergy > sum(own.word30, own.energy) ||
+        cursor.requiredVitality > sum(own.word2e, own.vitality) ||
+        cursor.requiredLeadership > sum(own.word36, own.leadership) || cursor.requiredLevel > own.level)
         return false;
     // 0x5bf013..0x5bf04a: 0x4221a0 copies the 20 bytes at 0x725a44 − type · 20 with any type, and only 0x1a5 looks at
     // them: 0x725a44 − 0x1a5 · 20 is 0x723960, 0x421db0's pet 0 (the raven), and +8 its level. The dword · 15 + 0xb9,
@@ -760,7 +757,7 @@ bool MeetsTheRequirements(Kernel::WorldState& world, std::uint8_t equipSlot)
         if (required > own.leadership)
             return false;
     }
-    if (equipSlot >= FirstLevelCheckedSlot && equipSlot <= LastLevelCheckedSlot && cursor.word28 > own.level)
+    if (equipSlot >= FirstLevelCheckedSlot && equipSlot <= LastLevelCheckedSlot && cursor.requiredLevel > own.level)
         return false;
     return true;
 }
@@ -809,7 +806,7 @@ Core::Expected<bool, std::string> FitsTheSlot(const InventoryMoveContext& contex
     const auto record = ItemRecordOf(context.services.items, cursor.id, "0x5bed9e");
     if (!record.HasValue())
         return Core::Unexpected(record.Error());
-    const auto equipSlot = std::to_integer<std::uint8_t>(record.Value()[ItemEquipSlotOffset]);
+    const std::uint8_t equipSlot = record.Value().EquipmentSlot();
     bool ok = TheSlotTakesIt(world, record.Value(), slot);
     if (!MeetsTheRequirements(world, equipSlot))
         ok = false;
@@ -822,7 +819,7 @@ Core::Expected<bool, std::string> FitsTheSlot(const InventoryMoveContext& contex
         return true;
     if (equipSlot != NoEquipSlot || slot != LeftHandSlot)
         return false;
-    return std::to_integer<std::int32_t>(record.Value()[ItemWidthOffset]) < WideItem;
+    return record.Value().Width() < WideItem;
 }
 
 // 0x5df58b..0x5df6c8: the windows keep the item when the mouse is to their right.
@@ -1023,8 +1020,7 @@ Core::Expected<ItemFootprint, std::string> ItemFootprintOf(const Tables::ItemTab
     const auto record = ItemRecordOf(items, type, where);
     if (!record.HasValue())
         return Core::Unexpected(record.Error());
-    return ItemFootprint{.width = std::to_integer<std::int32_t>(record.Value()[ItemWidthOffset]),
-                         .height = std::to_integer<std::int32_t>(record.Value()[ItemHeightOffset])};
+    return ItemFootprint{.width = record.Value().Width(), .height = record.Value().Height()};
 }
 
 GridCell CellUnderTheMouse(std::int32_t mouseX, std::int32_t mouseY, std::int32_t left, std::int32_t top,
@@ -1416,8 +1412,8 @@ void HoverTheEquipment(const InventoryMoveContext& context, std::size_t slot, st
     const auto strength = static_cast<std::uint16_t>(own.word2a + own.strength);
     const auto agility = static_cast<std::uint16_t>(own.word2c + own.agility);
     const auto energy = static_cast<std::uint16_t>(own.word30 + own.energy);
-    const bool missing =
-        item.word26 > strength || item.word20 > agility || item.word22 > energy || item.word1e > strength;
+    const bool missing = item.requiredLeadership > strength || item.requiredAgility > agility ||
+                         item.requiredEnergy > energy || item.requiredStrength > strength;
     item.warning = missing ? RefusedMark : FitsMark;
     world.GameUi().hoveredItem = Ui::HoveredItem{.place = Ui::HoveredItem::Place::Equipment, .index = slot};
     world.GameUi().field78aba27 = 0;
@@ -1510,7 +1506,7 @@ Core::Expected<void, std::string> DropOnTheEquipment(const InventoryMoveContext&
         return Core::Unexpected(record.Error());
     const Kernel::ActorState& hero = HeroOf(world);
     const Kernel::CharacterClass heroClass = Kernel::BaseClassOf(hero.characterClass);
-    if (std::to_integer<std::uint8_t>(record.Value()[ItemEquipSlotOffset]) == PetSlot && cursor.id == HornOfDoom &&
+    if (record.Value().EquipmentSlot() == PetSlot && cursor.id == HornOfDoom &&
         heroClass != Kernel::CharacterClass::MagicGladiator && heroClass != Kernel::CharacterClass::DarkLord &&
         (hero.characterClass & ClassUpperMask) == 0)
     {

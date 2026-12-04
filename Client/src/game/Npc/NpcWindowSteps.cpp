@@ -4,6 +4,7 @@
 #include "Crt/CrtRandom.h"
 #include "Items/ItemsState.h"
 #include "Kernel/PetStats.h"
+#include "Tables/ItemRecord.h"
 #include "Tables/ItemTable.h"
 #include "Protocol/Npc/NpcWindows.h"
 #include "Protocol/Session/Logout.h"
@@ -212,7 +213,7 @@ Core::Expected<void, std::string> AddTheRepairOf(const Kernel::WorldState& world
                                                  const Items::ItemsState& items, const Kernel::ItemState& item,
                                                  const Tables::ItemTable& table)
 {
-    const auto record = table.Record(item.id);
+    const auto record = Tables::ItemRecordAt(table, item.id);
     if (!record)
         return Core::Unexpected(
             std::format("0x5b17d3: el tipo {:#x} lee fuera de Item.bmd ([0x7758550] + tipo · 0x54)", item.id));

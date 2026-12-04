@@ -2,6 +2,7 @@
 #include "Items/ItemsState.h"
 #include "Kernel/MouseState.h"
 #include "Crt/CrtRandom.h"
+#include "Tables/ItemRecord.h"
 #include "Tables/ItemTable.h"
 #include "Tables/TextTable.h"
 #include "Input/InputEvent.h"
@@ -500,7 +501,8 @@ TEST_F(NpcWindowStepsTest, RepairingEverythingSendsFfAndPricesTheWornItems)
     Place(world.Inventory().cells, ItemState{.id = Shield, .durability = 5}, 4, 1, 2, 2);
     const auto priceOf = [this](const ItemState& item, std::uint8_t durability)
     {
-        const std::uint16_t maximum = Client::Items::MaxDurability(item, *items.Record(item.id), 0);
+        const std::uint16_t maximum =
+            Client::Items::MaxDurability(item, *Client::Tables::ItemRecordAt(items, item.id), 0);
         EXPECT_EQ(maximum, durability);
         const auto price = Client::Items::ItemPrice(item, items, Client::Items::RepairPriceMode, std::nullopt);
         return Client::Items::RepairPriceOf(price.Value(), item.durability, maximum, 0).gold;

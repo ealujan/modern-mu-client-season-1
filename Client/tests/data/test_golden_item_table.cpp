@@ -1,6 +1,7 @@
 #include "Tables/ItemTable.h"
 
 #include "Tables/ItemCode.h"
+#include "Tables/ItemRecord.h"
 #include "support/FileBytes.h"
 #include "support/GoldenDir.h"
 #include "support/TableFiles.h"
@@ -101,6 +102,50 @@ TEST_F(GoldenItemTable, TheNamedItemsAreTheRowsTheFileNames)
     EXPECT_EQ(nameOf(Codes::Rena), "Rena");
     EXPECT_EQ(nameOf(Codes::JewelOfCreation), "Jewel of Creation");
     EXPECT_EQ(nameOf(Codes::ScrollOfTheEmperor), "Scroll of the Emperor");
+}
+
+// Two swords of the real file, read through ItemRecord: the fields the client reads, with each its own value.
+TEST_F(GoldenItemTable, SwordOfDestructionAndBoneBladeDifferOnlyInTheirNumbers)
+{
+    using Client::Tables::ItemClassColumn;
+    using Client::Tables::ItemRecordAt;
+    const auto path = DataFile(ItemFile);
+    ASSERT_TRUE(path.has_value());
+    const std::optional<std::vector<char>> file = ReadFileBytes(*path);
+    ASSERT_TRUE(file.has_value());
+    const auto loaded = LoadItemTable(std::as_bytes(std::span(*file)));
+    ASSERT_TRUE(loaded.HasValue());
+    const auto destruction = ItemRecordAt(loaded.Value().table, 16);
+    const auto boneBlade = ItemRecordAt(loaded.Value().table, 22);
+    ASSERT_TRUE(destruction.has_value());
+    ASSERT_TRUE(boneBlade.has_value());
+
+    EXPECT_EQ(destruction->TwoHanded(), 0);
+    EXPECT_EQ(boneBlade->TwoHanded(), 0);
+    EXPECT_EQ(destruction->Level(), 82);
+    EXPECT_EQ(boneBlade->Level(), 147);
+    EXPECT_EQ(destruction->Skill(), 22);
+    EXPECT_EQ(boneBlade->Skill(), 22);
+    EXPECT_EQ(destruction->Width(), 1);
+    EXPECT_EQ(boneBlade->Width(), 1);
+    EXPECT_EQ(destruction->Height(), 4);
+    EXPECT_EQ(boneBlade->Height(), 4);
+    EXPECT_EQ(destruction->DamageMin(), 82);
+    EXPECT_EQ(boneBlade->DamageMin(), 122);
+    EXPECT_EQ(destruction->DamageMax(), 90);
+    EXPECT_EQ(boneBlade->DamageMax(), 135);
+    EXPECT_EQ(destruction->AttackSpeed(), 35);
+    EXPECT_EQ(boneBlade->AttackSpeed(), 40);
+    EXPECT_EQ(destruction->Durability(), 84);
+    EXPECT_EQ(boneBlade->Durability(), 95);
+    EXPECT_EQ(destruction->RequiredStrength(), 160);
+    EXPECT_EQ(boneBlade->RequiredStrength(), 100);
+    EXPECT_EQ(destruction->RequiredAgility(), 60);
+    EXPECT_EQ(boneBlade->RequiredAgility(), 35);
+    EXPECT_EQ(destruction->ClassRequirement(ItemClassColumn::DarkKnight), 1);
+    EXPECT_EQ(boneBlade->ClassRequirement(ItemClassColumn::DarkKnight), 2);
+    EXPECT_EQ(destruction->ClassRequirement(ItemClassColumn::MagicGladiator), 1);
+    EXPECT_EQ(boneBlade->ClassRequirement(ItemClassColumn::MagicGladiator), 0);
 }
 
 // Each record is the one the original main.exe held in memory (0x07758550's table) after loading the same Item.bmd: the

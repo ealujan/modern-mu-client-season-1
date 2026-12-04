@@ -1,7 +1,7 @@
 #include "Core/Expected.h"
 #include "Kernel/CharacterClass.h"
 #include "Tables/ItemSetTables.h"
-#include "Tables/ItemTable.h"
+#include "Tables/ItemRecord.h"
 #include "Ui/GameHudContext.h"
 #include "Tooltips/GameTooltips.h"
 #include "Player/ItemSetOptionList.h"
@@ -34,10 +34,8 @@ namespace
 using Frame = ItemTooltipFrame;
 
 // 0x5af590: Item.bmd+0x45..+0x49, the evolution + 1 of each class that uses it (0, none).
-constexpr std::size_t FirstClassByte = 0x45;
-constexpr std::size_t ClassCount = 5;
+constexpr std::size_t ClassCount = Tables::ItemRecordLayout::ClassCount;
 constexpr std::uint8_t EvolutionShift = 3;
-constexpr std::size_t MagicGladiatorByte = 0x48;
 // 0x5af590: 60 with the class name is "cannot use it" and 61, "can use it"; the names go from 15 + 5 · the byte + the
 // class, and from 20 + the class without the evolution; 23, MG's.
 constexpr std::size_t CannotText = 60;
@@ -66,7 +64,6 @@ constexpr std::int32_t LastWand = 0x40e;
 constexpr std::size_t WandText = Tables::Texts::PetAttackIncreaseText;
 
 // 0x40dd80 and 0x40dca0: D+0x1c, (>> 2) & 3, times 5 in 950 + Item.bmd+0x44 − 1; 1165 in the jewels and the rings.
-constexpr std::size_t SetStatByte = 0x44;
 constexpr std::size_t FirstSetStatText = Texts::StrengthIncreaseText;
 constexpr std::int32_t SetStatKinds = 4;
 constexpr std::int32_t SetStatStep = 5;
@@ -179,20 +176,20 @@ void ClearTheColorsAhead(TooltipWriter& lines)
     written.colors[static_cast<std::size_t>(next + FirstClearedAhead)] = TooltipWhite;
 }
 
-std::uint8_t ClassByte(std::span<const std::byte, Tables::ItemRecordSize> record, std::size_t offset)
+std::uint8_t ClassByte(Tables::ItemRecord record, std::size_t column)
 {
-    return std::to_integer<std::uint8_t>(record[offset]);
+    return record.ClassRequirement(static_cast<Tables::ItemClassColumn>(column));
 }
 } // namespace
 
 namespace
 {
 // 0x5af60c..0x5af6e9: MG only looks at its byte, with any number of classes.
-void WriteTheGladiatorClass(TooltipWriter& lines, std::span<const std::byte, Tables::ItemRecordSize> record,
-                            std::int32_t heroEvolution, std::int32_t other)
+void WriteTheGladiatorClass(TooltipWriter& lines, Tables::ItemRecord record, std::int32_t heroEvolution,
+                            std::int32_t other)
 {
     lines.NewLine();
-    const std::uint8_t mg = ClassByte(record, MagicGladiatorByte);
+    const std::uint8_t mg = record.ClassRequirement(Tables::ItemClassColumn::MagicGladiator);
     if (mg != 0 && heroEvolution >= mg - 1)
     {
         lines.PrintText(CanText, lines.Text(MagicGladiatorText));
@@ -208,12 +205,11 @@ void WriteTheGladiatorClass(TooltipWriter& lines, std::span<const std::byte, Tab
 }
 
 // 0x5af8d3..0x5af92d: with three or four, the ones that do not use it.
-void WriteTheClassesThatCannot(TooltipWriter& lines, std::span<const std::byte, Tables::ItemRecordSize> record,
-                               std::int32_t other)
+void WriteTheClassesThatCannot(TooltipWriter& lines, Tables::ItemRecord record, std::int32_t other)
 {
     for (std::size_t i = 0; i < ClassCount; ++i)
     {
-        if (ClassByte(record, FirstClassByte + i) != 0)
+        if (ClassByte(record, i) != 0)
             continue;
         lines.Color(other);
         lines.PrintText(CannotText, lines.Text(PlainClassNameText + i));
@@ -225,21 +221,20 @@ void WriteTheClassesThatCannot(TooltipWriter& lines, std::span<const std::byte, 
 
 // 0x5af590(record), of the two that call it (ItemTooltipParts.h). `other` is the color of what the hero does not
 // meet: 2 if their class uses it (Item.bmd+0x45 + class non-zero) and 5 if not.
-void WriteTheItemClasses(const Ui::GameHudContext& context, TooltipWriter& lines,
-                         std::span<const std::byte, Tables::ItemRecordSize> record)
+void WriteTheItemClasses(const Ui::GameHudContext& context, TooltipWriter& lines, Tables::ItemRecord record)
 {
     lines.At("0x5af590");
     const std::uint8_t hero = HeroClassOf(context);
     const Kernel::CharacterClass heroClass = Kernel::BaseClassOf(hero);
     const std::int32_t heroEvolution = hero >> EvolutionShift;
     const std::int32_t other =
-        ClassByte(record, FirstClassByte + Kernel::ClassNumberOf(heroClass)) != 0 ? TooltipRed : TooltipWhiteOnBlue;
+        ClassByte(record, Kernel::ClassNumberOf(heroClass)) != 0 ? TooltipRed : TooltipWhiteOnBlue;
     std::array<std::int32_t, ClassCount> classes{};
     std::array<std::int32_t, ClassCount> evolutions{};
     std::size_t count = 0;
     for (std::size_t i = 0; i < ClassCount; ++i)
     {
-        const std::uint8_t value = ClassByte(record, FirstClassByte + i);
+        const std::uint8_t value = ClassByte(record, i);
         if (value == 0)
             continue;
         classes[count] = static_cast<std::int32_t>(i);
@@ -262,7 +257,7 @@ void WriteTheItemClasses(const Ui::GameHudContext& context, TooltipWriter& lines
     const auto nameOf = [&](std::size_t entry)
     {
         const auto byClass = static_cast<std::size_t>(classes[entry]);
-        const std::size_t value = ClassByte(record, FirstClassByte + byClass);
+        const std::size_t value = ClassByte(record, byClass);
         return lines.Text(FirstClassNameText + ClassNameStep * value + byClass);
     };
     if (count <= 2)
@@ -336,9 +331,9 @@ void WriteTheBonuses(Frame& frame)
     if (type >= FirstGloves && type < FirstBoots && level >= BonusLevel)
         WriteABonus(lines, GlovesText);
     if ((type >= FirstStaff && type < StaffsEnd) || std::ranges::find(MagicSwords, type) != MagicSwords.end())
-        WriteABonus(lines, MagicDamageText, static_cast<std::int32_t>(item.byte16));
+        WriteABonus(lines, MagicDamageText, static_cast<std::int32_t>(item.magicPower));
     if (type >= FirstWand && type <= LastWand)
-        WriteABonus(lines, WandText, static_cast<std::int32_t>(item.byte16));
+        WriteABonus(lines, WandText, static_cast<std::int32_t>(item.magicPower));
     if (item.optionCount > 0)
         lines.NewLine();
 }
@@ -352,7 +347,7 @@ void WriteTheSetStat(Frame& frame)
     const std::int32_t kind = (item.flags1c >> 2) & SetKindMask;
     if (kind <= 0)
         return;
-    const std::int32_t stat = RecordByte(frame, SetStatByte) - 1;
+    const std::int32_t stat = frame.record.SetStatKind() - 1;
     if (stat < 0 || stat >= SetStatKinds)
         return;
     lines.PrintText(FirstSetStatText + static_cast<std::size_t>(stat), SetStatStep * kind);

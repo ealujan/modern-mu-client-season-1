@@ -4,6 +4,7 @@
 
 #include "Core/Expected.h"
 #include "Crt/CrtRandom.h"
+#include "Tables/ItemRecord.h"
 #include "Tables/ItemTable.h"
 #include "Input/InputState.h"
 #include "Network/Delivery.h"
@@ -205,7 +206,8 @@ public:
     // durability.
     [[nodiscard]] std::uint32_t PriceOf(const ItemState& pet) const
     {
-        const std::uint16_t maximum = Client::Items::MaxDurability(pet, *items.Record(pet.id), 0);
+        const std::uint16_t maximum =
+            Client::Items::MaxDurability(pet, *Client::Tables::ItemRecordAt(items, pet.id), 0);
         if (pet.durability >= maximum)
             return 0;
         const Client::Items::PetPriceLevels levels{.raven = world->PetStats()[Client::Kernel::RavenPetStats].level,

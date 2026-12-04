@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "Crt/CrtRandom.h"
+#include "Tables/ItemRecord.h"
 #include "Tables/ItemTable.h"
 #include "Models/LogicalAccess.h"
 #include "Player/ItemSetOptionList.h"
@@ -26,8 +27,6 @@ namespace Client::Player
 {
 namespace
 {
-// Item.bmd's record byte that 0x40dc50 returns (0x40dc88).
-constexpr std::size_t ItemStatKindOffset = 0x44;
 // (D+0x1c >> 2) & 3 (0x40dc58..0x40dc6e).
 constexpr int ItemStatValueShift = 2;
 constexpr int ItemStatValueMask = 3;
@@ -213,13 +212,14 @@ Core::Expected<ItemStatBonus, std::string> ItemStatBonusOf(const Kernel::ItemSta
     {
         return ItemStatBonus{.kind = 0, .value = value};
     }
-    const std::optional<std::span<const std::byte, Tables::ItemRecordSize>> record =
-        type < 0 ? std::nullopt : items.Record(static_cast<std::size_t>(type));
+    const std::optional<Tables::ItemRecord> record =
+        type < 0 ? std::nullopt : Tables::ItemRecordAt(items, static_cast<std::size_t>(type));
     if (!record)
     {
         return Core::Unexpected(std::format("0x40dc50: el tipo {} lee *[0x7758550] fuera de Item.bmd (Q-C184)", type));
     }
-    return ItemStatBonus{.kind = std::to_integer<std::uint8_t>((*record)[ItemStatKindOffset]), .value = value};
+    // 0x40dc88
+    return ItemStatBonus{.kind = record->SetStatKind(), .value = value};
 }
 
 Core::Expected<void, std::string> AddOwnItemStatBonuses(Kernel::OwnCharacterRecord& own, const Tables::ItemTable* items)

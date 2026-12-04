@@ -42,11 +42,6 @@ std::uint16_t WordAt(std::span<const std::byte, Tables::SkillRecordSize> entry, 
 }
 } // namespace
 
-std::uint8_t RecordByte(const ItemTooltipFrame& frame, std::size_t offset)
-{
-    return std::to_integer<std::uint8_t>(frame.record[offset]);
-}
-
 bool IsExcellent(const Kernel::ItemState& item)
 {
     return (item.flags1b & ExcellentBits) != 0;

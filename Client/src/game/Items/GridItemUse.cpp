@@ -3,7 +3,7 @@
 #include "Core/Expected.h"
 #include "Items/ItemsState.h"
 #include "Kernel/CharacterClass.h"
-#include "Tables/ItemTable.h"
+#include "Tables/ItemRecord.h"
 #include "Models/LogicalAccess.h"
 #include "Protocol/Events/Events.h"
 #include "Items/InventoryMoves.h"
@@ -48,8 +48,6 @@ constexpr std::int32_t FirstOrb = 0x1807;
 constexpr std::int32_t LastFirstOrbs = 0x180e;
 constexpr std::int32_t FirstLaterOrb = 0x1810;
 constexpr std::int32_t LastOrb = 0x1818;
-// 0x5c90ca: a WORD in the Item.bmd record.
-constexpr std::size_t RequiredLevelOffset = 0x3a;
 // 0x5c912b, 0x5c84bb: the address of notice 474 of the inlined queries.
 constexpr std::string_view SkillItemRefusal = "0x5c912b";
 constexpr std::string_view Item1a0bRefusal = "0x5c84bb";
@@ -107,20 +105,18 @@ Core::Expected<void, std::string> UseTheSkillItem(const InventoryMoveContext& co
     const Models::LogicalAccess own(world.OwnRecordDepth(), context.random, Models::OwnRecordCloseRandoms);
     if (context.services.items == nullptr)
         return Core::Unexpected(std::string("0x5c90c1: lee *[0x7758550] (Item.bmd) y no está cargado"));
-    const auto record = context.services.items->Record(hovered.id);
+    const auto record = Tables::ItemRecordAt(*context.services.items, hovered.id);
     if (!record)
         return Core::Unexpected(std::format("0x5c90ca: el tipo {:#x} lee fuera de Item.bmd", hovered.id));
-    const auto required =
-        static_cast<std::uint16_t>(std::to_integer<std::uint16_t>((*record)[RequiredLevelOffset]) |
-                                   (std::to_integer<std::uint16_t>((*record)[RequiredLevelOffset + 1]) << 8));
+    const std::uint16_t required = record->RequiredLevel();
     // 0x5c90ab..0x5c90e3: three JC on WORD, unsigned; the energy and the strength with what +0x30 and +0x2a add, in 16
     // bits.
     const Kernel::OwnCharacterRecord& stats = world.OwnCharacter();
     if (stats.level < required)
         return {};
-    if (static_cast<std::uint16_t>(stats.word30 + stats.energy) < hovered.word22)
+    if (static_cast<std::uint16_t>(stats.word30 + stats.energy) < hovered.requiredEnergy)
         return {};
-    if (static_cast<std::uint16_t>(stats.word2a + stats.strength) < hovered.word1e)
+    if (static_cast<std::uint16_t>(stats.word2a + stats.strength) < hovered.requiredStrength)
         return {};
     return UseInventoryItemOn(context, panels, InventoryUse{.slot = cell + FirstGridSlot, .where = SkillItemRefusal});
 }

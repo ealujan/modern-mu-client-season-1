@@ -1,9 +1,12 @@
 #pragma once
 
+#include "Tables/ItemRecord.h"
 #include "Tables/ItemTable.h"
 #include "Data/Tables/TableChecksum.h"
 #include "support/TableFiles.h"
 
+#include <algorithm>
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <span>
@@ -42,16 +45,14 @@ struct ItemWord
 inline Tables::ItemTable ItemTableOf(const std::vector<ItemShape>& shapes, const std::vector<ItemWord>& words = {})
 {
     using Tables::ItemRecordSize;
-    constexpr std::size_t EquipSlotOffset = 0x22;
-    constexpr std::size_t WidthOffset = 0x24;
-    constexpr std::size_t HeightOffset = 0x25;
+    namespace Layout = Tables::ItemRecordLayout;
     std::vector<std::byte> plain(Tables::ItemTableSize);
     for (const ItemShape& shape : shapes)
     {
         const std::size_t base = std::size_t{shape.type} * ItemRecordSize;
-        plain[base + EquipSlotOffset] = std::byte{shape.equipSlot};
-        plain[base + WidthOffset] = std::byte{shape.width};
-        plain[base + HeightOffset] = std::byte{shape.height};
+        plain[base + Layout::EquipmentSlot] = std::byte{shape.equipSlot};
+        plain[base + Layout::Width] = std::byte{shape.width};
+        plain[base + Layout::Height] = std::byte{shape.height};
     }
     for (const ItemWord& word : words)
     {
@@ -60,6 +61,16 @@ inline Tables::ItemTable ItemTableOf(const std::vector<ItemShape>& shapes, const
         plain[at + 1] = static_cast<std::byte>(word.value >> 8);
     }
     const std::vector<std::byte> encrypted = EncryptRecords(std::move(plain), ItemRecordSize);
+    return Tables::ItemTable(std::span<const std::byte>(encrypted));
+}
+
+// A synthetic Item.bmd whose record `type` is `plain` and every other record 0, already loaded.
+inline Tables::ItemTable ItemTableWithRecord(std::size_t type,
+                                             const std::array<std::byte, Tables::ItemRecordSize>& plain)
+{
+    std::vector<std::byte> records(Tables::ItemTableSize);
+    std::copy(plain.begin(), plain.end(), records.begin() + static_cast<std::ptrdiff_t>(type * Tables::ItemRecordSize));
+    const std::vector<std::byte> encrypted = EncryptRecords(std::move(records), Tables::ItemRecordSize);
     return Tables::ItemTable(std::span<const std::byte>(encrypted));
 }
 } // namespace Client::Tests

@@ -3,7 +3,7 @@
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
 #include "Kernel/HudState.h"
-#include "Tables/ItemTable.h"
+#include "Tables/ItemRecord.h"
 #include "Render/PackedColor.h"
 #include "Render/ReferenceScreen.h"
 #include "Render/SpriteBatch.h"
@@ -114,7 +114,7 @@ Name RecordNameOf(const NameFrame& frame, std::int32_t type)
         return Core::Unexpected(std::string("0x5ba790: lee *[0x7758550] (Item.bmd) y no está cargado"));
     if (type < 0)
         return Core::Unexpected(std::format("0x5ba790: el modelo {:#x} lee antes de Item.bmd", type + ModelBase));
-    const auto record = frame.context.items->Record(static_cast<std::size_t>(type));
+    const auto record = Tables::ItemRecordAt(*frame.context.items, static_cast<std::size_t>(type));
     if (!record)
         return Core::Unexpected(std::format("0x5ba790: el tipo {:#x} lee fuera de Item.bmd", type));
     return Items::ItemRecordName(*record);

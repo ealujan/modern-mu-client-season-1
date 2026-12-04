@@ -11,7 +11,7 @@
 #include "Core/PixelSize.h"
 #include "Hud/ModuleStates.h"
 #include "Kernel/QueuedHealthBar.h"
-#include "Tables/ItemTable.h"
+#include "Tables/ItemRecord.h"
 #include "Tables/SkillTable.h"
 #include "Tables/TextTable.h"
 #include "Models/LogicalAccess.h"
@@ -217,12 +217,13 @@ SkillRecordOf(const Frame& frame, std::uint32_t skill, std::string_view where)
     return *record;
 }
 
-Core::Expected<std::span<const std::byte, Tables::ItemRecordSize>, std::string>
-ItemRecordOf(const Frame& frame, std::int32_t type, std::string_view where)
+Core::Expected<Tables::ItemRecord, std::string> ItemRecordOf(const Frame& frame, std::int32_t type,
+                                                             std::string_view where)
 {
     if (frame.context.items == nullptr)
         return Core::Unexpected(std::format("{}: sin Item.bmd", where));
-    const auto record = type < 0 ? std::nullopt : frame.context.items->Record(static_cast<std::size_t>(type));
+    const auto record =
+        type < 0 ? std::nullopt : Tables::ItemRecordAt(*frame.context.items, static_cast<std::size_t>(type));
     if (!record)
         return Core::Unexpected(std::format("{}: Item.bmd no tiene el tipo {}", where, type));
     return *record;
@@ -782,9 +783,9 @@ std::optional<std::uint8_t> DurabilityWarning(Kernel::HudState& hud, std::uint8_
 
 bool LacksTheRequirements(const Frame& frame, const Kernel::ItemState& item)
 {
-    return static_cast<std::uint16_t>(frame.own.agility * 2) < item.word20 ||
-           static_cast<std::uint16_t>(frame.own.energy * 2) < item.word22 ||
-           static_cast<std::uint16_t>(frame.own.word2a + frame.own.strength) < item.word1e;
+    return static_cast<std::uint16_t>(frame.own.agility * 2) < item.requiredAgility ||
+           static_cast<std::uint16_t>(frame.own.energy * 2) < item.requiredEnergy ||
+           static_cast<std::uint16_t>(frame.own.word2a + frame.own.strength) < item.requiredStrength;
 }
 
 Core::Expected<void, std::string> DrawTheDurability(Frame& frame, std::int32_t top)

@@ -5,7 +5,7 @@
 #include "Kernel/CharacterClass.h"
 #include "Tables/ItemCode.h"
 #include "Tables/PlayerModels.h"
-#include "Tables/ItemTable.h"
+#include "Tables/ItemRecord.h"
 #include "Tables/MonsterSkillTable.h"
 #include "Maps/MapId.h"
 #include "Models/Animation.h"
@@ -58,8 +58,6 @@ constexpr std::uint16_t Dinorant = 0x1c15;
 constexpr std::uint16_t DarkHorse = 0x1c16;
 constexpr std::uint16_t Fenrir = 0x1c37;
 constexpr int NoModel = -1;
-// 0x4f2c4c and 0x4f4c28: byte +0x1e of the weapon's Item.bmd record ([0x7758550] − 0xadca + model · 0x54).
-constexpr std::size_t WeaponMarkOffset = 0x1e;
 // 0x4f5af0: the frame 0x4f5660 leaves, 0.001f.
 constexpr float DeathFrame = std::bit_cast<float>(0x3a83126fu);
 using Maps::FirstChaosCastleMap;
@@ -103,10 +101,11 @@ Core::Expected<bool, std::string> IsMarked(int model, const ActorCombatContext& 
 {
     if (context.items == nullptr)
         return Core::Unexpected(std::string("0x4f4a10: falta Item.bmd para leer la marca +0x1e del arma"));
-    const auto record = context.items->Record(static_cast<std::size_t>(model - Tables::FirstItemModel));
+    const auto record = Tables::ItemRecordAt(*context.items, static_cast<std::size_t>(model - Tables::FirstItemModel));
     if (!record)
         return Core::Unexpected(std::string("0x4f4a10: Item.bmd no tiene el registro del arma de la derecha"));
-    return (*record)[WeaponMarkOffset] != std::byte{0};
+    // 0x4f2c4c and 0x4f4c28: the weapon's mark is its record's two-handed byte ([0x7758550] − 0xadca + model · 0x54).
+    return record->TwoHanded() != 0;
 }
 
 // 0x4ea030, with the skeleton of the character's model.

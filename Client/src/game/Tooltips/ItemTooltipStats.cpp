@@ -101,7 +101,6 @@ constexpr std::array<std::int32_t, 3> SkillsWithoutDamage{0x1e05, 0x1e0e, 0x1e0f
 constexpr std::int32_t FirstScroll = 0x1e00;
 constexpr std::int32_t ScrollsEnd = 0x2000;
 constexpr std::int32_t ScrollSkillBase = 0x1dff;
-constexpr std::size_t TwoHandedByte = 0x1e;
 constexpr char DamageFormat[] = "%s: %d ~ %d";
 
 // 0x5b556c..0x5b58e9.
@@ -109,10 +108,7 @@ constexpr std::size_t DefenseText = 65;
 constexpr std::int32_t FirstArmor = 0xe00;
 constexpr std::int32_t ArmorsEnd = 0x1800;
 constexpr std::size_t SpellResistanceText = 66;
-constexpr std::size_t DefenseRateByte = 0x28;
 constexpr std::size_t DefenseRateText = 67;
-constexpr std::size_t AttackSpeedByte = 0x2b;
-constexpr std::size_t WalkSpeedByte = 0x2c;
 constexpr std::size_t WalkSpeedText = 68;
 constexpr std::int32_t FirstSiegePotion = 0x1c20;
 constexpr std::int32_t LastSiegePotion = 0x1c22;
@@ -246,12 +242,12 @@ Core::Expected<void, std::string> WriteTheDamage(Frame& frame)
     TooltipWriter& lines = frame.lines;
     lines.At("0x5b4f93");
     const Kernel::ItemState& item = frame.item;
-    if (item.word0c == 0)
+    if (item.damageMin == 0)
         return {};
     const std::int32_t type = static_cast<std::int16_t>(item.id);
-    std::int32_t minimum = item.word0c;
+    std::int32_t minimum = item.damageMin;
     if ((type & StaffMask) == Staffs)
-        lines.Print(DamageFormat, lines.Text(DamageFormatText), minimum, static_cast<std::int32_t>(item.word0e));
+        lines.Print(DamageFormat, lines.Text(DamageFormatText), minimum, static_cast<std::int32_t>(item.damageMax));
     else if (std::ranges::find(SkillsWithoutDamage, type) != SkillsWithoutDamage.end())
         lines.Back();
     else if (type >= FirstScroll && type < ScrollsEnd)
@@ -266,8 +262,8 @@ Core::Expected<void, std::string> WriteTheDamage(Frame& frame)
     }
     else
     {
-        lines.Print(DamageFormat, lines.Text(OneHandedText + RecordByte(frame, TwoHandedByte)), minimum,
-                    static_cast<std::int32_t>(item.word0e));
+        lines.Print(DamageFormat, lines.Text(OneHandedText + frame.record.TwoHanded()), minimum,
+                    static_cast<std::int32_t>(item.damageMax));
     }
     // 0x5b5533..0x5b5566.
     if (minimum > 0)
@@ -288,26 +284,26 @@ void WriteTheDefenses(Frame& frame)
     lines.At("0x5b556c");
     const Kernel::ItemState& item = frame.item;
     const std::int32_t type = static_cast<std::int16_t>(item.id);
-    if (item.word12 != 0)
+    if (item.defense != 0)
     {
-        lines.PrintText(DefenseText, static_cast<std::int32_t>(item.word12));
+        lines.PrintText(DefenseText, static_cast<std::int32_t>(item.defense));
         const bool armor = type >= FirstArmor && type < ArmorsEnd;
         lines.Color(armor && IsExcellent(item) ? TooltipBlue : TooltipWhite);
         lines.Bold(0);
         lines.Next();
     }
-    if (item.word14 != 0)
-        lines.Line(TooltipWhite, SpellResistanceText, static_cast<std::int32_t>(item.word14));
-    if (RecordByte(frame, DefenseRateByte) != 0)
+    if (item.magicDefense != 0)
+        lines.Line(TooltipWhite, SpellResistanceText, static_cast<std::int32_t>(item.magicDefense));
+    if (frame.record.DefenseRate() != 0)
     {
-        lines.PrintText(DefenseRateText, static_cast<std::int32_t>(item.byte10));
+        lines.PrintText(DefenseRateText, static_cast<std::int32_t>(item.defenseRate));
         lines.Color(IsExcellent(item) ? TooltipBlue : TooltipWhite);
         lines.Bold(0);
         lines.Next();
     }
-    if (const std::uint8_t speed = RecordByte(frame, AttackSpeedByte); speed != 0)
+    if (const std::uint8_t speed = frame.record.AttackSpeed(); speed != 0)
         lines.Line(TooltipWhite, AttackSpeedText, static_cast<std::int32_t>(speed));
-    if (const std::uint8_t walk = RecordByte(frame, WalkSpeedByte); walk != 0)
+    if (const std::uint8_t walk = frame.record.WalkSpeed(); walk != 0)
         lines.Line(TooltipWhite, WalkSpeedText, static_cast<std::int32_t>(walk));
     if (InRange(type, FirstSiegePotion, LastSiegePotion))
     {

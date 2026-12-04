@@ -3,6 +3,7 @@
 #include "Core/Expected.h"
 #include "Crt/CrtRandom.h"
 #include "Kernel/CharacterClass.h"
+#include "Tables/ItemRecord.h"
 #include "Tables/ItemTable.h"
 #include "Models/LogicalAccess.h"
 #include "Kernel/FullSetScanGlobals.h"
@@ -71,9 +72,6 @@ constexpr std::int16_t ItemType(int group, int index)
     constexpr int ItemsPerGroup = 512;
     return static_cast<std::int16_t>(group * ItemsPerGroup + index);
 }
-
-// Item.bmd's record byte that 0x54ee00 gets (movsx of the type, *[0x7758550] + type · 0x54).
-constexpr std::size_t BaseDurabilityOffset = 0x2d;
 
 // 0x54ee00 (0x54ee1c..0x54ee56) and its .rdata constants.
 constexpr std::uint32_t CheapLevels = 4;
@@ -169,14 +167,15 @@ Core::Expected<std::uint8_t, std::string> BaseDurabilityOf(const ItemState& item
         return Core::Unexpected(std::format("{}: pide Item.bmd y no está cargado", where));
     }
     const std::int16_t type = SignedType(item);
-    const std::optional<std::span<const std::byte, Tables::ItemRecordSize>> record =
-        type < 0 ? std::nullopt : items->Record(static_cast<std::size_t>(type));
+    // 0x54ee00 gets the durability of the record (movsx of the type, *[0x7758550] + type · 0x54).
+    const std::optional<Tables::ItemRecord> record =
+        type < 0 ? std::nullopt : Tables::ItemRecordAt(*items, static_cast<std::size_t>(type));
     if (!record)
     {
         return Core::Unexpected(
             std::format("{}: el tipo {} lee *[0x7758550] fuera de Item.bmd (como Q-C184)", where, type));
     }
-    return std::to_integer<std::uint8_t>((*record)[BaseDurabilityOffset]);
+    return record->Durability();
 }
 
 // 0x54ee00 as the hands and places 1 to 6 call it, with D+0x1b and D+0x1c unsigned.
@@ -355,7 +354,7 @@ Core::Expected<WordPair, std::string> HandWords(const ItemState& hand, const Ite
     {
         return Core::Unexpected(checked.Error());
     }
-    WordPair words{hand.word0c, hand.word0e};
+    WordPair words{hand.damageMin, hand.damageMax};
     AddOptions(words.first, Options50, hand);
     AddOptions(words.second, Options50, hand);
     return WordPair{Reduced(words.first, factor), Reduced(words.second, factor)};
@@ -654,8 +653,8 @@ bool CountsForSpeed(const ItemState& hand)
 // 0x55001a..0x550072: each hand's D+0x17 (0 without durability); with both counting, the average.
 void AddWeaponSpeeds(Kernel::OwnCharacterRecord& own, const ItemState& right, const ItemState& left)
 {
-    const int rightSpeed = right.durability > 0 ? right.byte17 : 0;
-    const int leftSpeed = left.durability > 0 ? left.byte17 : 0;
+    const int rightSpeed = right.durability > 0 ? right.attackSpeed : 0;
+    const int leftSpeed = left.durability > 0 ? left.attackSpeed : 0;
     if (CountsForSpeed(right))
     {
         AddToSpeeds(own, CountsForSpeed(left) ? (rightSpeed + leftSpeed) / 2 : rightSpeed);
@@ -750,7 +749,7 @@ std::uint16_t Word12WithOptions(const ItemState& item)
     {
         return 0;
     }
-    std::uint16_t value = item.word12;
+    std::uint16_t value = item.defense;
     AddOptions(value, Options53, item);
     return value;
 }
@@ -997,7 +996,7 @@ Core::Expected<void, std::string> UpdateOwnAttackAndMagicSpeeds(Kernel::OwnChara
     const ItemState& gloves = SlotOrHeld(own, held, GlovesSlot);
     if (gloves.durability != 0 && gloves.id != EmptyItem)
     {
-        AddToSpeeds(own, gloves.byte17);
+        AddToSpeeds(own, gloves.attackSpeed);
     }
     if ((own.speedAdjustBits & BonusBits) != 0)
     {
@@ -1022,7 +1021,7 @@ Core::Expected<void, std::string> UpdateOwnWord60(Kernel::OwnCharacterRecord& ow
             return Core::Unexpected(base.Error());
         }
         const float factor = FactorOf(left, base.Value());
-        AddTo(own.word60, Reduced(left.byte10, factor));
+        AddTo(own.word60, Reduced(left.defenseRate, factor));
         if (auto checked = CheckOptionCount(left, "0x5507e0 (0x5508d1), el lugar 1"); !checked.HasValue())
         {
             return checked;
@@ -1073,14 +1072,15 @@ void UpdateOwnWord64(Kernel::OwnCharacterRecord& own)
             continue;
         }
         // 0x54e6b0: D+0x14, or 0 with type −1.
-        own.word64 = item.id == EmptyItem ? std::uint16_t{0} : item.word14;
+        own.word64 = item.id == EmptyItem ? std::uint16_t{0} : item.magicDefense;
     }
 }
 
 void UpdateOwnWord66(Kernel::OwnCharacterRecord& own)
 {
     // 0x54e6d0: D+0x18, or 0 with type −1.
-    const auto word18Of = [](const ItemState& item) { return item.id == EmptyItem ? std::uint16_t{0} : item.word18; };
+    const auto word18Of = [](const ItemState& item)
+    { return item.id == EmptyItem ? std::uint16_t{0} : item.walkSpeed; };
     const ItemState& boots = own.equipment[BootsSlot];
     if (boots.durability != 0)
     {

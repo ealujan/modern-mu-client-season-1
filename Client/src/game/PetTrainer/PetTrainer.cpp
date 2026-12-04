@@ -4,7 +4,7 @@
 #include "Crt/CrtRandom.h"
 #include "Items/ItemsState.h"
 #include "Kernel/PetStats.h"
-#include "Tables/ItemTable.h"
+#include "Tables/ItemRecord.h"
 #include "Protocol/Session/Logout.h"
 #include "Protocol/Npc/NpcWindows.h"
 #include "Models/LogicalAccess.h"
@@ -162,7 +162,7 @@ Core::Expected<std::optional<Items::RepairPrice>, std::string> PriceThePet(const
         return std::optional<Items::RepairPrice>{};
     if (context.items == nullptr)
         return Core::Unexpected(std::string("0x44b31a: el precio de la mascota sin Item.bmd ([0x7758550])"));
-    const auto record = context.items->Record(item.id);
+    const auto record = Tables::ItemRecordAt(*context.items, item.id);
     if (!record)
         return Core::Unexpected(std::format("0x44b31f: el tipo {:#x} lee fuera de Item.bmd", item.id));
     const std::int32_t level = static_cast<std::int32_t>((item.scalar1Low >> LevelShift) & LevelMask);

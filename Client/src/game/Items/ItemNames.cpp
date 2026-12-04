@@ -1,6 +1,7 @@
 #include "Items/ItemNames.h"
 
 #include "Core/Expected.h"
+#include "Tables/ItemRecord.h"
 #include "Tables/ItemTable.h"
 #include "Items/HudItems.h"
 #include "Monsters/NpcNames.h"
@@ -14,7 +15,6 @@
 #include <cstdint>
 #include <format>
 #include <optional>
-#include <span>
 #include <string>
 #include <string_view>
 
@@ -152,8 +152,6 @@ constexpr std::array<std::string_view, 10> EventTicketPrizes{
 };
 constexpr std::uint16_t EventTicket = 0x1c0c;
 constexpr std::int32_t EventTicketTableLevel = 2;
-// Item.bmd+0x2d: the byte 0x5b1d54 reads from the record.
-constexpr std::size_t EventTicketPrizeOffset = 0x2d;
 
 // 0x5b21b6..0x5b21e9: the records of 0x7681eb8 with the monster's type, without stopping at the first.
 bool HasTheMonster(const Monsters::NpcNameTable& table, std::uint32_t monster)
@@ -207,12 +205,11 @@ std::optional<std::uint32_t> TransformationMonsterOf(std::int32_t level)
 namespace
 {
 // 0x5b1c76..0x5b1c8d: the Item.bmd record (ECX), which the cases with the name and the ticket read.
-Core::Expected<std::span<const std::byte, Tables::ItemRecordSize>, std::string> RecordOf(const Tables::ItemTable* items,
-                                                                                         std::uint16_t type)
+Core::Expected<Tables::ItemRecord, std::string> RecordOf(const Tables::ItemTable* items, std::uint16_t type)
 {
     if (items == nullptr)
         return Core::Unexpected(std::string("0x5b1c76: lee *[0x7758550] (Item.bmd) y no está cargado"));
-    const auto record = items->Record(type);
+    const auto record = Tables::ItemRecordAt(*items, type);
     if (!record)
         return Core::Unexpected(std::format("0x5b1c76: el tipo {:#x} lee fuera de Item.bmd", type));
     return *record;
@@ -232,7 +229,8 @@ Core::Expected<std::string, std::string> EventTicketName(const Tables::ItemTable
     const auto record = RecordOf(items, type);
     if (!record.HasValue())
         return Core::Unexpected(record.Error());
-    const auto index = std::to_integer<std::uint32_t>(record.Value()[EventTicketPrizeOffset]);
+    // 0x5b1d54: the ticket keeps its prize where the other items keep their durability.
+    const std::uint32_t index = record.Value().Durability();
     const std::optional<std::string_view> prize = EventTicketPrizeOf(index);
     if (!prize)
         return Core::Unexpected(std::format("0x5b1d60: el premio {} del boleto (Item.bmd+0x2d) lee 0x6c9350 + {} "

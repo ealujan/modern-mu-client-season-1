@@ -4,7 +4,7 @@
 #include "Core/PixelSize.h"
 #include "Items/ItemsState.h"
 #include "Kernel/PetStats.h"
-#include "Tables/ItemTable.h"
+#include "Tables/ItemRecord.h"
 #include "Render/ReferenceScreen.h"
 #include "Render/SpriteBatch.h"
 #include "Render/Text/IGlyphRasterizer.h"
@@ -71,8 +71,6 @@ constexpr std::uint16_t LuckyBox = 0x1c0b;
 constexpr std::uint16_t EventTicket = 0x1c14;
 constexpr std::int32_t LastFreeTicketLevel = 5;
 
-// 0x5b8080..0x5b8088: with no room above, the box goes below the item, at its height (Item.bmd+0x25) times 20.
-constexpr std::size_t HeightByte = 0x25;
 // 0x5b808b: the centered mode of 0x467060 and the frame.
 constexpr std::int32_t CenteredMode = 2;
 
@@ -230,8 +228,7 @@ Core::Expected<Items::RepairPrice, std::string> RepairTheWornItem(Ui::GameHudCon
 }
 
 // 0x5b8ae1..0x5b8b6d: the repair box, with the height in unsigned integers: ((N − M) · cy + M · cy / 2) · 480 / H.
-Core::Expected<void, std::string> DrawTheRepairBox(const ItemTooltipContext& context,
-                                                   std::span<const std::byte, Tables::ItemRecordSize> record)
+Core::Expected<void, std::string> DrawTheRepairBox(const ItemTooltipContext& context, Tables::ItemRecord record)
 {
     Ui::GameHudContext& hud = context.hud;
     const TooltipLines& lines = hud.hud.tooltip;
@@ -244,14 +241,13 @@ Core::Expected<void, std::string> DrawTheRepairBox(const ItemTooltipContext& con
     const std::uint32_t height = Render::ReferenceFromPixelsY(static_cast<std::uint32_t>(sum), screen);
     auto top = static_cast<std::int32_t>(static_cast<std::uint32_t>(context.y) - height);
     if (top < 0)
-        top = context.y + std::to_integer<std::int32_t>(record[HeightByte]) * Ui::ItemCellPixels;
+        top = context.y + record.Height() * Ui::ItemCellPixels;
     return DrawTheTooltipBox(hud, context.x, top, lines.next, 0, CenteredMode, 1);
 }
 
 // 0x5b8020..0x5b8096: the box, above the item with the height that N and M count: (N − M) · cy + M · cy / 2 over ry,
 // with cy that of the first letter of line 0 in whatever font the DC has.
-Core::Expected<void, std::string> DrawTheItemBox(const ItemTooltipContext& context,
-                                                 std::span<const std::byte, Tables::ItemRecordSize> record)
+Core::Expected<void, std::string> DrawTheItemBox(const ItemTooltipContext& context, Tables::ItemRecord record)
 {
     Ui::GameHudContext& hud = context.hud;
     const TooltipLines& lines = hud.hud.tooltip;
@@ -264,8 +260,9 @@ Core::Expected<void, std::string> DrawTheItemBox(const ItemTooltipContext& conte
     if (!height)
         return Core::Unexpected(std::format("0x5b806f: el alto del tooltip ({} / {}) no entra en _ftol", sum, ry));
     auto top = static_cast<std::int32_t>(static_cast<std::uint32_t>(context.y) - static_cast<std::uint32_t>(*height));
+    // 0x5b8080..0x5b8088: with no room above, the box goes below the item, at its height times 20.
     if (top < 0)
-        top = context.y + std::to_integer<std::int32_t>(record[HeightByte]) * Ui::ItemCellPixels;
+        top = context.y + record.Height() * Ui::ItemCellPixels;
     return DrawTheTooltipBox(hud, context.x, top, lines.next, 0, CenteredMode, 1);
 }
 } // namespace
@@ -290,7 +287,7 @@ Core::Expected<void, std::string> DrawTheItemTooltip(const ItemTooltipContext& c
     const auto type = static_cast<std::int16_t>(item.id);
     if (hud.items == nullptr)
         return Core::Unexpected(std::string("0x5b2acc: el tooltip del ítem sin Item.bmd"));
-    const auto record = type < 0 ? std::nullopt : hud.items->Record(static_cast<std::size_t>(type));
+    const auto record = type < 0 ? std::nullopt : Tables::ItemRecordAt(*hud.items, static_cast<std::size_t>(type));
     if (!record)
         return Core::Unexpected(std::format("0x5b2ad2: el tipo {:#x} lee fuera de Item.bmd", item.id));
     TooltipWriter lines(tooltip, hud.texts);
@@ -316,9 +313,8 @@ Core::Expected<void, std::string> DrawTheItemTooltip(const ItemTooltipContext& c
 namespace
 {
 // 0x5b895a..0x5b8a2b: the name. 0x180b (0x5b8453) and 0x1a0a (0x5b8915) do not get here: they exit at the start.
-void WriteTheRepairName(TooltipWriter& lines, const Kernel::ItemState& item,
-                        std::span<const std::byte, Tables::ItemRecordSize> record, std::int32_t level,
-                        std::int32_t color)
+void WriteTheRepairName(TooltipWriter& lines, const Kernel::ItemState& item, Tables::ItemRecord record,
+                        std::int32_t level, std::int32_t color)
 {
     const std::int32_t type = static_cast<std::int16_t>(item.id);
     lines.At("0x5b895a");
@@ -351,7 +347,7 @@ Core::Expected<void, std::string> DrawTheRepairTooltip(const ItemTooltipContext&
         return {};
     if (hud.items == nullptr)
         return Core::Unexpected(std::string("0x5b822d: el tooltip de reparar sin Item.bmd"));
-    const auto record = type < 0 ? std::nullopt : hud.items->Record(static_cast<std::size_t>(type));
+    const auto record = type < 0 ? std::nullopt : Tables::ItemRecordAt(*hud.items, static_cast<std::size_t>(type));
     if (!record)
         return Core::Unexpected(std::format("0x5b822d: el tipo {:#x} lee fuera de Item.bmd", item.id));
     // 0x5b823c..0x5b8258: N, M and the texts; not the colors.

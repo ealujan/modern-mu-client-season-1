@@ -1,6 +1,6 @@
 #include "Tooltips/ItemHelpLevels.h"
 
-#include "Tables/ItemTable.h"
+#include "Tables/ItemRecord.h"
 #include "Models/LogicalAccess.h"
 #include "Ui/GameHudContext.h"
 #include "Kernel/OwnCharacterRecord.h"
@@ -11,28 +11,11 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
-#include <span>
 
 namespace Client::Tooltips
 {
 namespace
 {
-using Record = std::span<const std::byte, Tables::ItemRecordSize>;
-
-// The Item.bmd bytes that 0x5afc4d..0x5afc5f reads and the words of 0x5afdc9..0x5afec6.
-constexpr std::size_t MinDamageByte = 0x26;
-constexpr std::size_t MaxDamageByte = 0x27;
-constexpr std::size_t DefenseRateByte = 0x28;
-constexpr std::size_t DefenseByte = 0x29;
-constexpr std::size_t MagicByte = 0x2f;
-constexpr std::size_t ItemLevelWord = 0x20;
-constexpr std::size_t StrengthWord = 0x30;
-constexpr std::size_t AgilityWord = 0x32;
-constexpr std::size_t EnergyWord = 0x34;
-constexpr std::size_t VitalityWord = 0x36;
-constexpr std::size_t LeadershipWord = 0x38;
-constexpr std::size_t RequiredLevelWord = 0x3a;
-
 // 0x5afc78..0x5afca7: 3 per level up to 9 and, from 10 to 13, the value from the table at 0x5b04f4 (4, 4 + 5, 4 + 5 +
 // 6 and 4 + 5 + 6 + 7).
 constexpr std::int32_t PerLevel = 3;
@@ -52,17 +35,6 @@ constexpr std::uint32_t RequirementFactor = 3;
 constexpr std::uint32_t EnergyFactor = 4;
 constexpr std::int32_t RequirementDivisor = 100;
 constexpr std::int32_t RequirementBase = 20;
-
-std::int32_t ByteAt(Record record, std::size_t offset)
-{
-    return std::to_integer<std::int32_t>(record[offset]);
-}
-
-std::uint16_t WordAt(Record record, std::size_t offset)
-{
-    return static_cast<std::uint16_t>(std::to_integer<std::uint16_t>(record[offset]) |
-                                      (std::to_integer<std::uint16_t>(record[offset + 1]) << 8U));
-}
 
 // A byte with the level; 0 stays 0.
 std::int32_t Leveled(std::int32_t value, std::int32_t level)
@@ -90,14 +62,14 @@ bool IsScepter(std::int32_t item)
     return item >= FirstScepter && item <= LastScepter;
 }
 
-// 0x5afc44..0x5aff9a
-ItemHelpRow RowOf(std::int32_t item, Record record, std::int32_t level)
+// 0x5afc44..0x5aff9a: the bytes of 0x5afc4d..0x5afc5f and the words of 0x5afdc9..0x5afec6.
+ItemHelpRow RowOf(std::int32_t item, Tables::ItemRecord record, std::int32_t level)
 {
     ItemHelpRow row{};
     row[ItemHelpLevel] = level;
-    row[ItemHelpMinDamage] = Leveled(ByteAt(record, MinDamageByte), level);
-    row[ItemHelpMaxDamage] = Leveled(ByteAt(record, MaxDamageByte), level);
-    std::int32_t magic = Leveled(ByteAt(record, MagicByte), level);
+    row[ItemHelpMinDamage] = Leveled(record.DamageMin(), level);
+    row[ItemHelpMaxDamage] = Leveled(record.DamageMax(), level);
+    std::int32_t magic = Leveled(record.MagicPower(), level);
     if (magic > 0)
     {
         magic /= 2;
@@ -105,17 +77,17 @@ ItemHelpRow RowOf(std::int32_t item, Record record, std::int32_t level)
             magic += MagicPerLevel * level;
     }
     row[IsScepter(item) ? ItemHelpScepterMagic : ItemHelpMagic] = magic;
-    const std::int32_t defense = ByteAt(record, DefenseByte);
+    const std::int32_t defense = record.Defense();
     row[ItemHelpDefense] =
         defense > 0 && item >= FirstShield && item < ShieldsEnd ? defense + level : Leveled(defense, level);
-    row[ItemHelpDefenseRate] = Leveled(ByteAt(record, DefenseRateByte), level);
-    const std::uint16_t itemLevel = WordAt(record, ItemLevelWord);
-    row[ItemHelpStrength] = Requirement(WordAt(record, StrengthWord), itemLevel, level, RequirementFactor);
-    row[ItemHelpAgility] = Requirement(WordAt(record, AgilityWord), itemLevel, level, RequirementFactor);
-    row[ItemHelpVitality] = Requirement(WordAt(record, VitalityWord), itemLevel, level, RequirementFactor);
-    row[ItemHelpEnergy] = Requirement(WordAt(record, EnergyWord), itemLevel, level, EnergyFactor);
-    row[ItemHelpLeadership] = Requirement(WordAt(record, LeadershipWord), itemLevel, level, RequirementFactor);
-    row[ItemHelpRequiredLevel] = WordAt(record, RequiredLevelWord);
+    row[ItemHelpDefenseRate] = Leveled(record.DefenseRate(), level);
+    const std::uint16_t itemLevel = record.Level();
+    row[ItemHelpStrength] = Requirement(record.RequiredStrength(), itemLevel, level, RequirementFactor);
+    row[ItemHelpAgility] = Requirement(record.RequiredAgility(), itemLevel, level, RequirementFactor);
+    row[ItemHelpVitality] = Requirement(record.RequiredVitality(), itemLevel, level, RequirementFactor);
+    row[ItemHelpEnergy] = Requirement(record.RequiredEnergy(), itemLevel, level, EnergyFactor);
+    row[ItemHelpLeadership] = Requirement(record.RequiredLeadership(), itemLevel, level, RequirementFactor);
+    row[ItemHelpRequiredLevel] = record.RequiredLevel();
     return row;
 }
 
@@ -138,7 +110,7 @@ std::int32_t UsableBy(const Kernel::OwnCharacterRecord& own, const ItemHelpRow& 
 }
 } // namespace
 
-void FillTheItemHelpLevels(Ui::GameHudContext& context, std::int32_t item, Record record)
+void FillTheItemHelpLevels(Ui::GameHudContext& context, std::int32_t item, Tables::ItemRecord record)
 {
     ItemHelpLevels& levels = context.hud.itemHelp;
     // 0x5afc09..0x5afc1d

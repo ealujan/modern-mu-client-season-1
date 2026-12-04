@@ -89,7 +89,7 @@ TEST_F(GoldenOwnStatHelpers, Word60WithTheRealSmallShield)
     ASSERT_TRUE(items.has_value());
     OwnCharacterRecord own = DarkWizardWithAgility300();
     own.equipment[1] = Worn(TypeOf(6, 0), 2);
-    own.equipment[1].byte10 = 3;
+    own.equipment[1].defenseRate = 3;
 
     ASSERT_TRUE(Client::Player::UpdateOwnWord60(own, &items->table).HasValue());
     EXPECT_EQ(own.word60, 102);
@@ -107,11 +107,11 @@ TEST_F(GoldenOwnStatHelpers, Word62WithARealEquipment)
     ASSERT_TRUE(items.has_value());
     OwnCharacterRecord own = DarkWizardWithAgility300();
     own.equipment[1] = Worn(TypeOf(6, 0), 2);
-    own.equipment[1].word12 = 1;
+    own.equipment[1].defense = 1;
     own.equipment[2] = Worn(TypeOf(7, 0), 3);
-    own.equipment[2].word12 = 9;
+    own.equipment[2].defense = 9;
     own.equipment[7] = Worn(TypeOf(12, 0), 30);
-    own.equipment[7].word12 = 10;
+    own.equipment[7].defense = 10;
     ItemSetOptionList setOptions;
 
     ASSERT_TRUE(Client::Player::UpdateOwnWord62(own, &items->table, {}, &setOptions).HasValue());

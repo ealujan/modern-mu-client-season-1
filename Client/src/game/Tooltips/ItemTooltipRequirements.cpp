@@ -34,8 +34,6 @@ bool InRange(std::int32_t type, std::int32_t first, std::int32_t last)
 
 // 0x5b6a3c..0x5b6a85: the durability goes with Item.bmd+0x2d or +0x2e in the weapons and armors (up to 0x17ff) and
 // from 0x1a00 to 0x1bff, and always in the wings (0x1800 to 0x1806); the others, with the item's durability non-zero.
-constexpr std::size_t DurabilityByte = 0x2d;
-constexpr std::size_t StaffDurabilityByte = 0x2e;
 constexpr std::int32_t FirstWing = 0x1800;
 constexpr std::int32_t LastWing = 0x1806;
 constexpr std::int32_t FirstMisc = 0x1a00;
@@ -68,8 +66,6 @@ constexpr std::size_t DurabilityText = Texts::DurabilityText;
 constexpr std::size_t AddDamageText = Texts::DamageIncreaseText;
 constexpr std::size_t ExtraDamageText = 88;
 // 0x5b6d09..0x5b6d6b: Item.bmd+0x4a to +0x50, the seven elements (48 to 54) with 72 and the level + 1.
-constexpr std::size_t FirstResistanceByte = 0x4a;
-constexpr std::size_t ResistanceCount = 7;
 constexpr std::size_t FirstElementText = 48;
 constexpr std::size_t ResistanceText = 72;
 // 0x5b6d6d..0x5b79bc: the requirements; 74 with what is missing.
@@ -85,7 +81,7 @@ constexpr std::size_t MissingText = Texts::MissingText;
 // 0x5b6a3c..0x5b6ae6
 bool ShowsTheDurability(const Frame& frame, std::int32_t type)
 {
-    const bool recorded = RecordByte(frame, DurabilityByte) != 0 || RecordByte(frame, StaffDurabilityByte) != 0;
+    const bool recorded = frame.record.Durability() != 0 || frame.record.StaffDurability() != 0;
     const bool weaponOrMisc = type < FirstWing || (type >= FirstMisc && type < PotionsStart);
     const bool always = (recorded && weaponOrMisc) || InRange(type, FirstWing, LastWing);
     if (!always && frame.item.durability == 0)
@@ -104,7 +100,7 @@ bool ShowsTheDurability(const Frame& frame, std::int32_t type)
 
 bool ReadsTheMaximum(const Frame& frame, std::int32_t type)
 {
-    const bool recorded = RecordByte(frame, DurabilityByte) != 0 || RecordByte(frame, StaffDurabilityByte) != 0;
+    const bool recorded = frame.record.Durability() != 0 || frame.record.StaffDurability() != 0;
     const bool weaponOrMisc = type < FirstWing || (type >= FirstMisc && type < PotionsStart);
     return (recorded && weaponOrMisc) || InRange(type, FirstWing, LastWing);
 }
@@ -154,9 +150,10 @@ void WriteTheResistances(Frame& frame)
 {
     TooltipWriter& lines = frame.lines;
     lines.At("0x5b6d09");
-    for (std::size_t i = 0; i < ResistanceCount; ++i)
+    const auto resistances = frame.record.Resistances();
+    for (std::size_t i = 0; i < resistances.size(); ++i)
     {
-        if (RecordByte(frame, FirstResistanceByte + i) != 0)
+        if (resistances[i] != 0)
             lines.Line(TooltipWhite, ResistanceText, lines.Text(FirstElementText + i), frame.level + 1);
     }
 }
@@ -192,23 +189,23 @@ void WriteTheRequirementLines(Frame& frame)
 {
     const Kernel::ItemState& item = frame.item;
     frame.lines.At("0x5b6d6d");
-    if (item.word28 != 0 && item.id != MonarchCrest)
-        WriteARequirement(frame, LevelText, item.word28, &Own::level, nullptr);
+    if (item.requiredLevel != 0 && item.id != MonarchCrest)
+        WriteARequirement(frame, LevelText, item.requiredLevel, &Own::level, nullptr);
     frame.lines.At("0x5b72b6");
-    if (item.word1e != 0)
-        WriteARequirement(frame, StrengthText, item.word1e, &Own::strength, &Own::word2a);
+    if (item.requiredStrength != 0)
+        WriteARequirement(frame, StrengthText, item.requiredStrength, &Own::strength, &Own::word2a);
     frame.lines.At("0x5b7647");
-    if (item.word20 != 0)
-        WriteARequirement(frame, AgilityText, item.word20, &Own::agility, &Own::word2c);
+    if (item.requiredAgility != 0)
+        WriteARequirement(frame, AgilityText, item.requiredAgility, &Own::agility, &Own::word2c);
     frame.lines.At("0x5b7726");
-    if (item.word24 != 0)
-        WriteARequirement(frame, VitalityText, item.word24, &Own::vitality, &Own::word2e);
+    if (item.requiredVitality != 0)
+        WriteARequirement(frame, VitalityText, item.requiredVitality, &Own::vitality, &Own::word2e);
     frame.lines.At("0x5b7803");
-    if (item.word22 != 0)
-        WriteARequirement(frame, EnergyText, item.word22, &Own::energy, &Own::word30);
+    if (item.requiredEnergy != 0)
+        WriteARequirement(frame, EnergyText, item.requiredEnergy, &Own::energy, &Own::word30);
     frame.lines.At("0x5b78e0");
-    if (item.word26 != 0)
-        WriteARequirement(frame, LeadershipText, item.word26, &Own::leadership, &Own::word36);
+    if (item.requiredLeadership != 0)
+        WriteARequirement(frame, LeadershipText, item.requiredLeadership, &Own::leadership, &Own::word36);
 }
 } // namespace
 

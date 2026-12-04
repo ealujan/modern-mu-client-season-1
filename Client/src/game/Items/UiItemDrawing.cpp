@@ -4,6 +4,7 @@
 #include "Core/PixelSize.h"
 #include "Crt/CrtRandom.h"
 #include "Kernel/PoseBuffer.h"
+#include "Tables/ItemRecord.h"
 #include "Tables/ItemTable.h"
 #include "Math/X87.h"
 #include "Render/ModelBatch.h"
@@ -321,14 +322,13 @@ Core::Expected<void, std::string> SetTheRecordAngles(std::int32_t model, const T
                                                      glm::vec3& angles)
 {
     // 0x5e09bd: the byte +0x1e of the type's Item.bmd record (two hands): 15 at 0, 25 otherwise.
-    const auto type = static_cast<std::size_t>(model - 0x212);
+    const auto type = static_cast<std::size_t>(model - Tables::FirstItemModel);
     if (items == nullptr)
         return Core::Unexpected(std::string("0x5e09bd: sin Item.bmd"));
-    const auto record = items->Record(type);
+    const auto record = Tables::ItemRecordAt(*items, type);
     if (!record)
         return Core::Unexpected(std::format("0x5e09bd: Item.bmd no tiene el tipo {:#x}", type));
-    constexpr std::size_t TwoHands = 0x1e;
-    angles = glm::vec3(180.0f, 270.0f, std::to_integer<std::uint8_t>((*record)[TwoHands]) == 0 ? 15.0f : 25.0f);
+    angles = glm::vec3(180.0f, 270.0f, record->TwoHanded() == 0 ? 15.0f : 25.0f);
     return {};
 }
 
@@ -860,15 +860,13 @@ Core::Expected<UiItemBox, std::string> ItemSizeOf(const Ui::GameHudContext& cont
 {
     if (context.items == nullptr)
         return Core::Unexpected(std::format("{}: sin Item.bmd", where));
-    const auto record = type < 0 ? std::nullopt : context.items->Record(static_cast<std::size_t>(type));
+    const auto record = type < 0 ? std::nullopt : Tables::ItemRecordAt(*context.items, static_cast<std::size_t>(type));
     if (!record)
         return Core::Unexpected(std::format("{}: Item.bmd no tiene el tipo {:#x}", where, type));
-    constexpr std::size_t Width = 0x24;
-    constexpr std::size_t Height = 0x25;
     constexpr auto CellPixels = static_cast<float>(Ui::ItemCellPixels);
     UiItemBox box;
-    box.width = F32(static_cast<double>(std::to_integer<std::uint8_t>((*record)[Width])) * CellPixels);
-    box.height = F32(static_cast<double>(std::to_integer<std::uint8_t>((*record)[Height])) * CellPixels);
+    box.width = F32(static_cast<double>(record->Width()) * CellPixels);
+    box.height = F32(static_cast<double>(record->Height()) * CellPixels);
     return box;
 }
 

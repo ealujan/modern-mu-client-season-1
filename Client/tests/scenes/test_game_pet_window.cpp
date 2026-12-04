@@ -397,7 +397,7 @@ TEST_P(GamePetWindowTest, TheScepterLineAndEnoughLeadership)
     OpenTheWindow(0);
     GiveTheHorse();
     Own().equipment[0].id = 0x2a3;
-    Own().equipment[0].byte16 = 25;
+    Own().equipment[0].magicPower = 25;
     Own().leadership = 200;
     Own().word36 = 30;
     ASSERT_TRUE(Draw().HasValue());

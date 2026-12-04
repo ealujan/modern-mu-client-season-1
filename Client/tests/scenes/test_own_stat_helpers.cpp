@@ -285,11 +285,11 @@ TEST(OwnStatHelpersTest, Words50To56AddTheWingsTheHandsAndTheAccessories)
     own.strength = 120;
     own.equipment[Wings] = Item(WingsOfElf, 30, {{0x50, 9}});
     own.equipment[RightHand] = Item(Kris, 2, {{0x50, 2}, {0x5d, 4}, {0x5e, 0}});
-    own.equipment[RightHand].word0c = 20;
-    own.equipment[RightHand].word0e = 31;
+    own.equipment[RightHand].damageMin = 20;
+    own.equipment[RightHand].damageMax = 31;
     own.equipment[LeftHand] = Item(SmallShield, 5, {{0x5d, 1}});
-    own.equipment[LeftHand].word0c = 10;
-    own.equipment[LeftHand].word0e = 6;
+    own.equipment[LeftHand].damageMin = 10;
+    own.equipment[LeftHand].damageMax = 6;
     own.equipment[Slot9] = Item(TypeOf(13, 12), 1, {{0x5d, 3}});
     own.equipment[Slot10] = Item(TypeOf(13, 8), 1, {{0x5e, 0}});
     own.equipment[Slot11] = Item(TypeOf(13, 9), 0, {{0x5e, 0}});
@@ -321,8 +321,8 @@ TEST(OwnStatHelpersTest, AStaffInTheRightHandGoesToWords54And56)
         SCOPED_TRACE(right.type);
         OwnCharacterRecord own = EmptyRecord(DarkWizard);
         own.equipment[RightHand] = Item(right.type, 1);
-        own.equipment[RightHand].word0c = 7;
-        own.equipment[RightHand].word0e = 9;
+        own.equipment[RightHand].damageMin = 7;
+        own.equipment[RightHand].damageMax = 9;
         own.equipment[Wings] = Item(TypeOf(12, 1), 1, {{0x50, 9}});
 
         ASSERT_TRUE(Client::Player::UpdateOwnWords50To56(own, {}, &items, &setOptions).HasValue());
@@ -358,13 +358,13 @@ TEST(OwnStatHelpersTest, Words50To56ReadTheHeldItemInsteadOfASlot)
     ItemSetOptionList setOptions;
     OwnCharacterRecord own = EmptyRecord(DarkWizard);
     own.equipment[RightHand] = Item(Kris, 1);
-    own.equipment[RightHand].word0c = 5;
+    own.equipment[RightHand].damageMin = 5;
     OwnEquipmentOverride held;
     held.dword7879fbc = 1;
     held.window78ab9b8Is78a9bb0 = true;
     held.slot78a6758 = 0;
     held.item7879f80 = Item(SkullStaff, 1);
-    held.item7879f80.word0c = 7;
+    held.item7879f80.damageMin = 7;
 
     ASSERT_TRUE(Client::Player::UpdateOwnWords50To56(own, held, &items, &setOptions).HasValue());
     EXPECT_EQ(own.word50, 0);
@@ -586,7 +586,7 @@ TEST(OwnStatHelpersTest, TheSpeedsAddTheWeapons)
     const auto withSpeed = [](std::uint16_t type, std::uint8_t durability, std::uint8_t speed)
     {
         ItemState item = Item(type, durability);
-        item.byte17 = speed;
+        item.attackSpeed = speed;
         return item;
     };
     const ItemState none = Item(EmptyType, 0);
@@ -680,10 +680,10 @@ TEST(OwnStatHelpersTest, TheSpeedsAddTheGlovesTheBitsAndTheOptions61)
     own.agility = 300;
     own.speedAdjustBits = 0x08;
     own.equipment[RightHand] = Item(Kris, 1, {{0x61, 5}});
-    own.equipment[RightHand].byte17 = 20;
+    own.equipment[RightHand].attackSpeed = 20;
     own.equipment[Slot11] = Item(WizardsRing, 1);
     own.equipment[Gloves] = Item(TypeOf(10, 0), 1);
-    own.equipment[Gloves].byte17 = 7;
+    own.equipment[Gloves].attackSpeed = 7;
     own.equipment[Pet] = Item(TypeOf(13, 0), 1, {{0x61, 3}});
     own.equipment[Slot9] = Item(TypeOf(13, 12), 0, {{0x61, 50}});
     std::uint8_t accesses = 1;
@@ -701,7 +701,7 @@ TEST(OwnStatHelpersTest, TheSpeedsAddTheGlovesTheBitsAndTheOptions61)
     ASSERT_TRUE(Client::Player::UpdateOwnAttackAndMagicSpeeds(own, {}, accesses, random).HasValue());
     EXPECT_EQ(own.attackSpeed, 20 + 20 + 10 + 20 + 5 + 3);
     own.equipment[Gloves] = Item(EmptyType, 1);
-    own.equipment[Gloves].byte17 = 7;
+    own.equipment[Gloves].attackSpeed = 7;
     ASSERT_TRUE(Client::Player::UpdateOwnAttackAndMagicSpeeds(own, {}, accesses, random).HasValue());
     EXPECT_EQ(own.attackSpeed, 20 + 20 + 10 + 20 + 5 + 3);
 }
@@ -712,13 +712,13 @@ TEST(OwnStatHelpersTest, TheSpeedsReadTheHeldItemButTheOptionsOfTheRecord)
     OwnCharacterRecord own = EmptyRecord(DarkWizard);
     own.agility = 300;
     own.equipment[RightHand] = Item(Kris, 1, {{0x61, 5}});
-    own.equipment[RightHand].byte17 = 20;
+    own.equipment[RightHand].attackSpeed = 20;
     OwnEquipmentOverride held;
     held.dword7879fbc = 1;
     held.window78ab9b8Is78a9bb0 = true;
     held.slot78a6758 = 0;
     held.item7879f80 = Item(TypeOf(0, 1), 1, {{0x61, 9}});
-    held.item7879f80.byte17 = 40;
+    held.item7879f80.attackSpeed = 40;
     std::uint8_t accesses = 0;
     CrtRandom random;
 
@@ -731,7 +731,7 @@ TEST(OwnStatHelpersTest, TheSpeedsReadTheHeldItemButTheOptionsOfTheRecord)
     EXPECT_EQ(own.attackSpeed, 15 + 30 + 5);
 
     held.slot78a6758 = 5;
-    held.item7879f80.byte17 = 7;
+    held.item7879f80.attackSpeed = 7;
     ASSERT_TRUE(Client::Player::UpdateOwnAttackAndMagicSpeeds(own, held, accesses, random).HasValue());
     EXPECT_EQ(own.attackSpeed, 15 + 20 + 7 + 5);
 
@@ -780,7 +780,7 @@ TEST(OwnStatHelpersTest, Word60AddsTheLeftHandAndTheOptions5a)
     OwnCharacterRecord own = EmptyRecord(DarkWizard);
     own.agility = 300;
     own.equipment[LeftHand] = Item(SmallShield, 2, {{0x52, 9}, {0x5a, 0}});
-    own.equipment[LeftHand].byte10 = 3;
+    own.equipment[LeftHand].defenseRate = 3;
     own.equipment[Helm] = Item(BronzeHelm, 0, {{0x5a, 0}});
     own.equipment[Slot10] = Item(TypeOf(13, 8), 1, {{0x5a, 0}});
     own.equipment[Pet] = Item(TypeOf(13, 0), 1, {{0x5a, 0}});
@@ -834,13 +834,13 @@ TEST(OwnStatHelpersTest, Word62AddsTheReducedWord12OfSlots1To7)
     OwnCharacterRecord own = EmptyRecord(DarkWizard);
     own.agility = 300;
     own.equipment[Helm] = Item(BronzeHelm, 3, {{0x53, 4}});
-    own.equipment[Helm].word12 = 10;
+    own.equipment[Helm].defense = 10;
     own.equipment[Armor] = Item(TypeOf(8, 0), 0);
-    own.equipment[Armor].word12 = 50;
+    own.equipment[Armor].defense = 50;
     own.equipment[Boots] = Item(BronzeBoots, 34);
-    own.equipment[Boots].word12 = 7;
+    own.equipment[Boots].defense = 7;
     own.equipment[Wings] = Item(WingsOfElf, 40);
-    own.equipment[Wings].word12 = 10;
+    own.equipment[Wings].defense = 10;
     own.equipment[Wings].flags1c = 1;
     ItemSetOptionList setOptions;
 
@@ -951,7 +951,7 @@ TEST(OwnStatHelpersTest, EmptySlotsWithDurabilityContributeZeroWithoutReadingRes
     for (std::size_t slot = LeftHand; slot <= Wings; ++slot)
     {
         own.equipment[slot] = Item(EmptyType, 25);
-        own.equipment[slot].word12 = 99;
+        own.equipment[slot].defense = 99;
         own.equipment[slot].optionCount = 0xff;
     }
     ItemSetOptionList setOptions;
@@ -962,7 +962,7 @@ TEST(OwnStatHelpersTest, EmptySlotsWithDurabilityContributeZeroWithoutReadingRes
     EXPECT_EQ(own.word62, 75);
     EXPECT_EQ(own.equipment[Armor].id, EmptyType);
     EXPECT_EQ(own.equipment[Armor].durability, 25);
-    EXPECT_EQ(own.equipment[Armor].word12, 99);
+    EXPECT_EQ(own.equipment[Armor].defense, 99);
     EXPECT_EQ(own.equipment[Armor].optionCount, 0xff);
 }
 
@@ -974,18 +974,18 @@ TEST(OwnStatHelpersTest, Word64IsWord14OfTheLastBodySlotWithDurability)
     OwnCharacterRecord own = EmptyRecord(DarkWizard);
     own.word64 = 0x1234;
     own.equipment[RightHand] = Item(Kris, 1);
-    own.equipment[RightHand].word14 = 99;
+    own.equipment[RightHand].magicDefense = 99;
     own.equipment[Pet] = Item(TypeOf(13, 0), 1);
-    own.equipment[Pet].word14 = 98;
+    own.equipment[Pet].magicDefense = 98;
     Client::Player::UpdateOwnWord64(own);
     EXPECT_EQ(own.word64, 0x1234);
 
     own.equipment[Helm] = Item(BronzeHelm, 1);
-    own.equipment[Helm].word14 = 11;
+    own.equipment[Helm].magicDefense = 11;
     own.equipment[Armor] = Item(TypeOf(8, 0), 0);
-    own.equipment[Armor].word14 = 22;
+    own.equipment[Armor].magicDefense = 22;
     own.equipment[Pants] = Item(TypeOf(9, 0), 3);
-    own.equipment[Pants].word14 = 33;
+    own.equipment[Pants].magicDefense = 33;
     Client::Player::UpdateOwnWord64(own);
     EXPECT_EQ(own.word64, 33);
 
@@ -1001,9 +1001,9 @@ TEST(OwnStatHelpersTest, Word66IsWord18OfTheBootsPlusTheWings)
     OwnCharacterRecord own = EmptyRecord(DarkKnight);
     own.word66 = 1000;
     own.equipment[Boots] = Item(BronzeBoots, 2);
-    own.equipment[Boots].word18 = 7;
+    own.equipment[Boots].walkSpeed = 7;
     own.equipment[Wings] = Item(WingsOfElf, 1);
-    own.equipment[Wings].word18 = 5;
+    own.equipment[Wings].walkSpeed = 5;
     Client::Player::UpdateOwnWord66(own);
     EXPECT_EQ(own.word66, 12);
 
@@ -1012,7 +1012,7 @@ TEST(OwnStatHelpersTest, Word66IsWord18OfTheBootsPlusTheWings)
     EXPECT_EQ(own.word66, 17);
 
     own.equipment[Boots] = Item(EmptyType, 4);
-    own.equipment[Boots].word18 = 7;
+    own.equipment[Boots].walkSpeed = 7;
     Client::Player::UpdateOwnWord66(own);
     EXPECT_EQ(own.word66, 5);
 

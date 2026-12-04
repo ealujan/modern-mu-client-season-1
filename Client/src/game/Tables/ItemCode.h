@@ -58,6 +58,11 @@ inline constexpr std::int16_t ItemCodesEnd = 0x2000;
     return ItemCode(group, 0);
 }
 
+[[nodiscard]] constexpr std::int16_t LastCodeOf(ItemGroup group) noexcept
+{
+    return ItemCode(group, ItemModelsPerGroup - 1);
+}
+
 [[nodiscard]] constexpr std::int16_t FirstModelOf(ItemGroup group) noexcept
 {
     return ModelOf(FirstCodeOf(group));
@@ -66,11 +71,41 @@ inline constexpr std::int16_t ItemCodesEnd = 0x2000;
 // The items, by their Item.bmd names.
 namespace ItemCodes
 {
+inline constexpr std::int16_t DivineSwordOfArchangel = ItemCode(ItemGroup::Swords, 19);
+inline constexpr std::int16_t BoneBlade = ItemCode(ItemGroup::Swords, 22);
+// Item.bmd spells it "Explotion Blade".
+inline constexpr std::int16_t ExplosionBlade = ItemCode(ItemGroup::Swords, 23);
+inline constexpr std::int16_t ChaosDragonAxe = ItemCode(ItemGroup::Maces, 6);
+inline constexpr std::int16_t BattleScepter = ItemCode(ItemGroup::Maces, 8);
+inline constexpr std::int16_t DivineScepterOfArchangel = ItemCode(ItemGroup::Maces, 13);
+inline constexpr std::int16_t SoleyScepter = ItemCode(ItemGroup::Maces, 14);
 inline constexpr std::int16_t BillOfBalrog = ItemCode(ItemGroup::Spears, 9);
+inline constexpr std::int16_t ShortBow = ItemCode(ItemGroup::Bows, 0);
+inline constexpr std::int16_t ChaosNatureBow = ItemCode(ItemGroup::Bows, 6);
 inline constexpr std::int16_t Bolt = ItemCode(ItemGroup::Bows, 7);
 inline constexpr std::int16_t Arrow = ItemCode(ItemGroup::Bows, 15);
+inline constexpr std::int16_t CelestialBow = ItemCode(ItemGroup::Bows, 17);
+inline constexpr std::int16_t DivineCrossbowOfArchangel = ItemCode(ItemGroup::Bows, 18);
+inline constexpr std::int16_t SylphWindBow = ItemCode(ItemGroup::Bows, 21);
+inline constexpr std::int16_t ChaosLightningStaff = ItemCode(ItemGroup::Staffs, 7);
+inline constexpr std::int16_t DivineStaffOfArchangel = ItemCode(ItemGroup::Staffs, 10);
+inline constexpr std::int16_t GrandViperStaff = ItemCode(ItemGroup::Staffs, 12);
+inline constexpr std::int16_t DragonKnightHelm = ItemCode(ItemGroup::Helms, 29);
+inline constexpr std::int16_t SunlightHelm = ItemCode(ItemGroup::Helms, 33);
+inline constexpr std::int16_t DragonKnightArmor = ItemCode(ItemGroup::Armors, 29);
+inline constexpr std::int16_t SunlightArmor = ItemCode(ItemGroup::Armors, 33);
+inline constexpr std::int16_t DragonKnightPants = ItemCode(ItemGroup::Pants, 29);
+inline constexpr std::int16_t SunlightPants = ItemCode(ItemGroup::Pants, 33);
+inline constexpr std::int16_t DragonKnightGloves = ItemCode(ItemGroup::Gloves, 29);
+inline constexpr std::int16_t SunlightGloves = ItemCode(ItemGroup::Gloves, 33);
+inline constexpr std::int16_t DragonKnightBoots = ItemCode(ItemGroup::Boots, 29);
+inline constexpr std::int16_t SunlightBoots = ItemCode(ItemGroup::Boots, 33);
 inline constexpr std::int16_t WingsOfElf = ItemCode(ItemGroup::Wings, 0);
+inline constexpr std::int16_t WingsOfHeaven = ItemCode(ItemGroup::Wings, 1);
+inline constexpr std::int16_t WingsOfSatan = ItemCode(ItemGroup::Wings, 2);
 inline constexpr std::int16_t WingsOfSpirit = ItemCode(ItemGroup::Wings, 3);
+inline constexpr std::int16_t WingsOfSoul = ItemCode(ItemGroup::Wings, 4);
+inline constexpr std::int16_t WingsOfDragon = ItemCode(ItemGroup::Wings, 5);
 inline constexpr std::int16_t WingsOfDarkness = ItemCode(ItemGroup::Wings, 6);
 inline constexpr std::int16_t OrbOfTwistingSlash = ItemCode(ItemGroup::Wings, 7);
 inline constexpr std::int16_t OrbOfSummoning = ItemCode(ItemGroup::Wings, 11);
@@ -85,8 +120,23 @@ inline constexpr std::int16_t HornOfUnilia = ItemCode(ItemGroup::Helpers, 2);
 inline constexpr std::int16_t HornOfDinorant = ItemCode(ItemGroup::Helpers, 3);
 inline constexpr std::int16_t DarkHorse = ItemCode(ItemGroup::Helpers, 4);
 inline constexpr std::int16_t DarkRaven = ItemCode(ItemGroup::Helpers, 5);
+// Item.bmd calls it "Contract(Summon)".
+inline constexpr std::int16_t ContractSummon = ItemCode(ItemGroup::Helpers, 7);
+inline constexpr std::int16_t RingOfIce = ItemCode(ItemGroup::Helpers, 8);
+inline constexpr std::int16_t RingOfPoison = ItemCode(ItemGroup::Helpers, 9);
 inline constexpr std::int16_t TransformationRing = ItemCode(ItemGroup::Helpers, 10);
+// Item.bmd calls it "Order(Guardian/Life Stone)".
+inline constexpr std::int16_t OrderGuardianLifeStone = ItemCode(ItemGroup::Helpers, 11);
+inline constexpr std::int16_t PendantOfLightning = ItemCode(ItemGroup::Helpers, 12);
+inline constexpr std::int16_t PendantOfFire = ItemCode(ItemGroup::Helpers, 13);
 inline constexpr std::int16_t AbsoluteWeaponOfArchangel = ItemCode(ItemGroup::Helpers, 19);
+inline constexpr std::int16_t WizardsRing = ItemCode(ItemGroup::Helpers, 20);
+inline constexpr std::int16_t RingOfFire = ItemCode(ItemGroup::Helpers, 21);
+inline constexpr std::int16_t RingOfMagic = ItemCode(ItemGroup::Helpers, 24);
+// Item.bmd calls it "Ring of Ice", like 13:8.
+inline constexpr std::int16_t PendantOfIce = ItemCode(ItemGroup::Helpers, 25);
+inline constexpr std::int16_t PendantOfWater = ItemCode(ItemGroup::Helpers, 27);
+inline constexpr std::int16_t PendantOfAbility = ItemCode(ItemGroup::Helpers, 28);
 inline constexpr std::int16_t CapeOfLord = ItemCode(ItemGroup::Helpers, 30);
 inline constexpr std::int16_t HornOfDoom = ItemCode(ItemGroup::Helpers, 37);
 inline constexpr std::int16_t Apple = ItemCode(ItemGroup::Potions, 0);

@@ -365,11 +365,11 @@ ItemState ExcellentWeapon()
     ItemState item;
     item.id = Weapon;
     item.scalar1Low = 9u << 3u;
-    item.word0c = 20;
-    item.word0e = 28;
+    item.damageMin = 20;
+    item.damageMax = 28;
     item.durability = 25;
-    item.word1e = 60;
-    item.word20 = 50;
+    item.requiredStrength = 60;
+    item.requiredAgility = 50;
     item.flags1b = 0x02;
     item.optionCount = 2;
     item.optionBytes[0] = 0x50;
@@ -469,9 +469,9 @@ TEST_F(ItemTooltipsTest, ASetArmorListsTheStatAndTheOptionsOfItsSet)
     state.list.entries[1] = {1, 0, 0};
     ItemState item;
     item.id = SetArmor;
-    item.word12 = 30;
+    item.defense = 30;
     item.durability = 40;
-    item.word1e = 50;
+    item.requiredStrength = 50;
     item.flags1c = 1 | (2 << 2);
     const CrtRandom expected = Advanced(random, OwnRecordCloseRandoms + NpcShopQuery + SkillAccess);
 
@@ -502,7 +502,7 @@ TEST_F(ItemTooltipsTest, AWingOfASecondClassShowsItsBonusesAndItsLevel)
     item.id = Wing;
     item.scalar1Low = 3u << 3u;
     item.durability = 45;
-    item.word28 = 180;
+    item.requiredLevel = 180;
     item.optionCount = 1;
     item.optionBytes[0] = 0x5d;
 

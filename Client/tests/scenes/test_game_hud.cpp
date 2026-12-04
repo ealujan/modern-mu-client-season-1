@@ -6,6 +6,8 @@
 #include "Kernel/QueuedHealthBar.h"
 #include "Maps/MapId.h"
 #include "Session/SessionContexts.h"
+#include "Tables/ItemCode.h"
+#include "Tables/ItemRecord.h"
 #include "Tables/ItemTable.h"
 #include "Tables/SkillTable.h"
 #include "Protocol/Items/Inventory.h"
@@ -603,7 +605,8 @@ TEST_F(GameHudTest, TheLorenciaFrameDrawsTheQuadsOfTheTrace)
     EXPECT_EQ(sound, Client::Audio::SoundId{0x22});
     // The only text is the helper's name, which ends at x = 575 + 50.
     ASSERT_EQ(text.texts.size(), 1u);
-    const auto record = data.items->table.Record(0x1a00);
+    const auto record = Client::Tables::ItemRecordAt(
+        data.items->table, static_cast<std::size_t>(Client::Tables::FirstCodeOf(Client::Tables::ItemGroup::Helpers)));
     ASSERT_TRUE(record.has_value());
     EXPECT_EQ(text.texts[0].text, Client::Items::ItemRecordName(*record));
     EXPECT_EQ(text.texts[0].y, 4);
@@ -708,7 +711,7 @@ TEST_F(GameHudTest, AWornItemShowsItsWarningAndMarksIt)
     ItemState& sword = world.OwnCharacter().equipment[0];
     sword.id = 0;
     sword.durability = 1;
-    const auto record = data.items->table.Record(0);
+    const auto record = Client::Tables::ItemRecordAt(data.items->table, 0);
     ASSERT_TRUE(record.has_value());
     const std::uint16_t maximum = Client::Items::MaxDurability(sword, *record, 0);
     ASSERT_GT(maximum, 5);
@@ -739,7 +742,7 @@ TEST_F(GameHudTest, AWornItemShowsItsWarningAndMarksIt)
 
     // Without the strength it asks for (D+0x1e against +0x2a + the strength), the 3, even if the durability is enough.
     sword.durability = static_cast<std::uint8_t>(maximum);
-    sword.word1e = 10;
+    sword.requiredStrength = 10;
     ASSERT_TRUE(Hud().HasValue());
     EXPECT_EQ(sword.warning, 3);
 }

@@ -812,7 +812,7 @@ TEST_F(CursorItemTest, HoveringTheEquipmentMarksWhatTheHeroCannotUse)
 {
     ItemState& helm = world.OwnCharacter().equipment[HeadSlot];
     helm = Invented(Helm);
-    helm.word26 = 20;
+    helm.requiredLeadership = 20;
     world.OwnCharacter().strength = 10;
 
     Client::Items::HoverTheEquipment(Moves(), HeadSlot, 300, 46, 40.0f);

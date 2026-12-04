@@ -3,7 +3,8 @@
 
 #include "Core/Expected.h"
 #include "Kernel/CharacterClass.h"
-#include "Tables/ItemTable.h"
+#include "Tables/ItemCode.h"
+#include "Tables/ItemRecord.h"
 #include "Tables/TextTable.h"
 #include "Kernel/OwnInventory.h"
 #include "Kernel/ItemState.h"
@@ -180,15 +181,16 @@ std::int32_t CountTheAmmo(std::uint8_t characterClass, std::uint16_t rightHandTy
     return count;
 }
 
-std::uint16_t MaxDurability(const Kernel::ItemState& item, std::span<const std::byte, Tables::ItemRecordSize> record,
-                            int level)
+std::uint16_t MaxDurability(const Kernel::ItemState& item, Tables::ItemRecord record, int level)
 {
-    constexpr std::size_t DurabilityAt = 0x2d;
-    constexpr std::size_t StaffDurabilityAt = 0x2e;
+    namespace Codes = Tables::ItemCodes;
+    using Tables::FirstCodeOf;
+    using Tables::ItemGroup;
+    constexpr std::uint16_t AncientBonus = 0x14;
+    constexpr std::uint16_t ExcellentBonus = 0xf;
     const auto type = static_cast<std::int16_t>(item.id);
-    const bool staff = type >= 0xa00 && type < 0xc00;
-    auto durability =
-        static_cast<std::uint16_t>(std::to_integer<std::uint8_t>(record[staff ? StaffDurabilityAt : DurabilityAt]));
+    const bool staff = type >= FirstCodeOf(ItemGroup::Staffs) && type < FirstCodeOf(ItemGroup::Shields);
+    auto durability = std::uint16_t{staff ? record.StaffDurability() : record.Durability()};
     for (int step = 0; step < level; ++step)
     {
         if (step >= 12)
@@ -206,17 +208,19 @@ std::uint16_t MaxDurability(const Kernel::ItemState& item, std::span<const std::
     }
     const unsigned ancient = item.flags1c & 3u;
     if (ancient == 1 || ancient == 2)
-        return static_cast<std::uint16_t>(durability + 0x14);
+        return static_cast<std::uint16_t>(durability + AncientBonus);
     const bool excellent = (item.flags1b & 0x3fu) != 0;
-    const bool excluded = (type >= 0x1803 && type <= 0x1806) || type == 0x13 || type == 0x812 || type == 0xa0a ||
-                          type == 0x1a1e || type == 0x40d;
+    const bool excluded = (type >= Codes::WingsOfSpirit && type <= Codes::WingsOfDarkness) ||
+                          type == Codes::DivineSwordOfArchangel || type == Codes::DivineCrossbowOfArchangel ||
+                          type == Codes::DivineStaffOfArchangel || type == Codes::CapeOfLord ||
+                          type == Codes::DivineScepterOfArchangel;
     if (excellent && !excluded)
-        return static_cast<std::uint16_t>(durability + 0xf);
+        return static_cast<std::uint16_t>(durability + ExcellentBonus);
     return durability;
 }
 
-std::string ItemRecordName(std::span<const std::byte, Tables::ItemRecordSize> record)
+std::string ItemRecordName(Tables::ItemRecord record)
 {
-    return Tables::RecordName(record);
+    return Tables::RecordName(record.Bytes());
 }
 } // namespace Client::Items

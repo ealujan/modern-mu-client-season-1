@@ -3,7 +3,7 @@
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
 #include "Tables/ItemSetTables.h"
-#include "Tables/ItemTable.h"
+#include "Tables/ItemRecord.h"
 #include "Tables/TextTable.h"
 #include "Math/X87.h"
 #include "Render/ReferenceScreen.h"
@@ -37,8 +37,6 @@ namespace Client::Tooltips
 {
 namespace
 {
-using Record = std::span<const std::byte, Tables::ItemRecordSize>;
-
 // 0x5b089c..0x5b0944: the arrows and the bolts close the help; the type ranges.
 constexpr std::int32_t BoltsItem = 0x807;
 constexpr std::int32_t ArrowsItem = 0x80f;
@@ -218,7 +216,7 @@ Core::Expected<void, std::string> WriteTheSetLines(Ui::GameHudContext& context, 
 // 0x5b09b0..0x5b0dea: the top box's lines, from 0, and the box. The title is copied with strcpy and the item's name
 // with "%s"; the "\n" and " " do not touch their color or their bold.
 Core::Expected<void, std::string> DrawTheHelpBox(Ui::GameHudContext& context, std::int32_t item, std::int32_t blankRows,
-                                                 Record record, std::int32_t width)
+                                                 Tables::ItemRecord record, std::int32_t width)
 {
     TooltipLines& written = context.hud.tooltip;
     written.next = 0;
@@ -491,7 +489,7 @@ Core::Expected<void, std::string> DrawTheItemHelp(Ui::GameHudContext& context)
     const std::int32_t blankRows = kind->kind == FifthKind ? 0 : BlankRows;
     if (context.items == nullptr)
         return Core::Unexpected(std::format("0x5b098f: la ayuda del ítem {} sin Item.bmd", item));
-    const auto record = context.items->Record(static_cast<std::size_t>(item));
+    const auto record = Tables::ItemRecordAt(*context.items, static_cast<std::size_t>(item));
     if (!record)
         return Core::Unexpected(std::format("0x5b098f: el ítem {} lee fuera de Item.bmd", item));
     // 0x5b09f0..0x5b0a0b: the title's strcpy; one of 100 bytes or more continues on the line below (Q-C613).
