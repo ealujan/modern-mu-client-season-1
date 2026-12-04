@@ -598,5 +598,25 @@ TEST_P(GameItemHelpTest, AnEmptyTitleDrawsNothing)
     EXPECT_EQ(m_text.texts[5].text, " 30");
 }
 
+// Q-C615: past the four widths the original divides by 0. MuRet lays the help out as at 1280, the first column at its
+// pixel size: "Niv" at the same pixel at 1280 × 1024 and at 1920 × 1080.
+TEST_P(GameItemHelpTest, PastTheFourWidthsItIsLaidOutAs1280)
+{
+    m_sprites.Begin(Client::Core::PixelSize{1280, 1024});
+    ASSERT_TRUE(Help(Sword).HasValue());
+    const std::size_t count = m_text.texts.size();
+    const RecordedText at1280 = m_text.texts[4];
+    ASSERT_EQ(at1280.text, "Niv");
+
+    m_sprites.Begin(Client::Core::PixelSize{1920, 1080});
+    const auto drawn = Help(Sword);
+    ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
+    EXPECT_EQ(m_text.texts.size(), count);
+    const RecordedText& at1920 = m_text.texts[4];
+    ASSERT_EQ(at1920.text, "Niv");
+    EXPECT_EQ(at1920.y, at1280.y);
+    EXPECT_NEAR(at1920.x * 3, at1280.x * 2, 3);
+}
+
 INSTANTIATE_TEST_SUITE_P(LorenciaAndDevias, GameItemHelpTest, ::testing::Values(0, 2));
 } // namespace

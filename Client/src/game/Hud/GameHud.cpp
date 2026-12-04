@@ -309,18 +309,17 @@ void DrawTheMapBanner(Frame& frame)
     sprites.SetBlend(BlendMode::Opaque);
 }
 
-// The index of 0x5763338, the registry's resolution (0 to 4: 640, 800, 1024, 1280 and 1600 wide). MuRet does not
-// read it from the registry: it takes the largest of the five that fits in the screen width (08, a CL8 decision).
-int ResolutionIndex(Core::PixelSize screen)
+// 0x5ab810's x offset of the ammo count by 0x5763338, the registry's resolution (0 to 4: 640, 800, 1024, 1280 and 1600
+// wide): 0x5a, 0x4b, 0x41, 0x3a and 10. MuRet does not read the registry (08, P-C62): it lays the count out for the
+// largest of the four design widths not above the screen's, at that width's pixel size, as the /move window (Q-C1842).
+// 1600's 10 went with its letters of height -1 (Q-C59) and cuts MuRet's at the right edge (Q-C1843).
+int AmmoCountOffset(Core::PixelSize screen)
 {
-    constexpr std::array<int, 4> Widths{800, 1024, 1280, 1600};
-    int index = 0;
-    for (const int width : Widths)
-    {
-        if (screen.width >= width)
-            ++index;
-    }
-    return index;
+    constexpr std::array<int, Render::DesignWidths.size()> Offsets{0x5a, 0x4b, 0x41, 0x3a};
+    const int design = Render::DesignWidthFor(screen.width);
+    const auto index =
+        static_cast<std::size_t>(std::ranges::find(Render::DesignWidths, design) - Render::DesignWidths.begin());
+    return Render::AtPixelSizeOf(Offsets[index], design, screen);
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -625,9 +624,7 @@ void DrawTheChatInput(Frame& frame)
 Core::Expected<bool, std::string> DrawTheArrows(Frame& frame)
 {
     const float partyOffset = PartyOffset(frame);
-    constexpr std::array<int, 5> ResolutionOffsets{0x5a, 0x4b, 0x41, 0x3a, 10};
-    const int resolutionOffset =
-        ResolutionOffsets[static_cast<std::size_t>(ResolutionIndex(frame.context.sprites.Screen()))];
+    const int countOffset = AmmoCountOffset(frame.context.sprites.Screen());
     bool shown = false;
     const auto own = OwnAccess(frame);
     const std::span<const Kernel::ItemState, Kernel::InventoryCellCount> cells(frame.context.world.Inventory().cells);
@@ -648,8 +645,8 @@ Core::Expected<bool, std::string> DrawTheArrows(Frame& frame)
             continue;
         const std::int32_t worldWidth = frame.panels.WorldWidth();
         const std::int32_t count = item.durability;
-        const float x = F32(static_cast<double>(worldWidth) - static_cast<double>(partyOffset) -
-                            static_cast<double>(resolutionOffset));
+        const float x =
+            F32(static_cast<double>(worldWidth) - static_cast<double>(partyOffset) - static_cast<double>(countOffset));
         // 0x557d80, with its own nested access to the record.
         std::int32_t total = 0;
         {

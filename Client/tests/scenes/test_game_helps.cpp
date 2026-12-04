@@ -260,8 +260,8 @@ TEST_F(GameHelpsTest, TheItemHelpClosesForArrowsAndUnknownItems)
     EXPECT_EQ(Mode(), Client::Ui::ItemHelpMode);
 }
 
-// 0x5b097b and 0x5b098f: at a width of 1600, ranges 1 to 4 divide by 0; with 640, or with range 5 (which does not
-// divide), without Item.bmd it cuts where it reads it (the drawn help is in GameItemHelpTest).
+// 0x5b098f: without Item.bmd it cuts where it reads it, at 640 and at 1600, where the original divides ranges 1 to 4
+// by 0 and MuRet lays the help out as at 1280 (Q-C615); range 5 too (the drawn help is in GameItemHelpTest).
 TEST_F(GameHelpsTest, TheItemHelpCutsWhereItDraws)
 {
     Mode() = Client::Ui::ItemHelpMode;
@@ -271,9 +271,9 @@ TEST_F(GameHelpsTest, TheItemHelpCutsWhereItDraws)
     EXPECT_NE(drawn.Error().find("0x5b098f"), std::string::npos);
 
     m_sprites.Begin(Client::Core::PixelSize{1600, 1200});
-    const auto divided = Overlays();
-    ASSERT_FALSE(divided.HasValue());
-    EXPECT_NE(divided.Error().find("0x5b097b"), std::string::npos);
+    const auto wide = Overlays();
+    ASSERT_FALSE(wide.HasValue());
+    EXPECT_NE(wide.Error().find("0x5b098f"), std::string::npos);
 
     m_world->Panels().helpItem = 0x1e05;
     const auto fifth = Overlays();

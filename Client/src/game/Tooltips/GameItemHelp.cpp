@@ -98,7 +98,7 @@ struct ItemKind
 };
 
 // 0x5b08b4..0x5b0975: the item's range and what divides by the screen width; without a range, nothing.
-std::optional<ItemKind> KindOf(std::int32_t item, std::int32_t screenWidth)
+std::optional<ItemKind> KindOf(std::int32_t item, int designWidth)
 {
     if (item >= 0 && item < FirstCodeOf(ItemGroup::Staffs))
         return ItemKind{.kind = 1, .dividend = 0x870};
@@ -111,17 +111,15 @@ std::optional<ItemKind> KindOf(std::int32_t item, std::int32_t screenWidth)
     if (item >= FirstScroll && item < ScrollsEnd)
     {
         // 0x5b094f..0x5b0975: 0x1734 at 640 and 1280, 0x1450 at 800 and 1024 and, with another, no division.
-        if (screenWidth == 640 || screenWidth == 1280)
+        if (designWidth == 640 || designWidth == 1280)
             return ItemKind{.kind = FifthKind, .dividend = 0x1734};
-        if (screenWidth == 800 || screenWidth == 1024)
-            return ItemKind{.kind = FifthKind, .dividend = 0x1450};
-        return ItemKind{.kind = FifthKind, .dividend = 0};
+        return ItemKind{.kind = FifthKind, .dividend = 0x1450};
     }
     return std::nullopt;
 }
 
 // 0x5b0807..0x5b088c: per screen width, the divisor (0x6d5d60), the titles' y and the rows' y; with another width, all
-// at 0.
+// at 0, and the divisor 0 throws the game (Q-C615). MuRet takes the design width's (Render::DesignWidthFor).
 struct HelpLayout
 {
     std::int32_t divisor = 0;
@@ -129,9 +127,9 @@ struct HelpLayout
     std::int32_t rowY = 0;
 };
 
-HelpLayout LayoutOf(std::int32_t screenWidth)
+HelpLayout LayoutOf(int designWidth)
 {
-    switch (screenWidth)
+    switch (designWidth)
     {
     case 640:
         return HelpLayout{.divisor = 0x5a, .titleY = 0x26, .rowY = 0x34};
@@ -139,10 +137,8 @@ HelpLayout LayoutOf(std::int32_t screenWidth)
         return HelpLayout{.divisor = 0x5a, .titleY = 0x21, .rowY = 0x2f};
     case 1024:
         return HelpLayout{.divisor = 0x67, .titleY = 0x1c, .rowY = 0x28};
-    case 1280:
-        return HelpLayout{.divisor = 0x7b, .titleY = 0x16, .rowY = 0x20};
     default:
-        return HelpLayout{};
+        return HelpLayout{.divisor = 0x7b, .titleY = 0x16, .rowY = 0x20};
     }
 }
 
@@ -476,9 +472,9 @@ Core::Expected<void, std::string> DrawTheItemHelp(Ui::GameHudContext& context)
     context.sprites.SetBlend(Render::BlendMode::Opaque);
     Ui::PanelState& panels = context.world.Panels();
     const std::int32_t item = panels.helpItem;
-    const std::int32_t screenWidth = context.sprites.Screen().width;
-    const std::optional<ItemKind> kind =
-        item == BoltsItem || item == ArrowsItem ? std::nullopt : KindOf(item, screenWidth);
+    const Core::PixelSize screen = context.sprites.Screen();
+    const int design = Render::DesignWidthFor(screen.width);
+    const std::optional<ItemKind> kind = item == BoltsItem || item == ArrowsItem ? std::nullopt : KindOf(item, design);
     if (!kind)
     {
         // 0x5b10c2: 0x77f3b08 at 0.
@@ -486,12 +482,10 @@ Core::Expected<void, std::string> DrawTheItemHelp(Ui::GameHudContext& context)
             panels.overlayMode = 0;
         return {};
     }
-    const HelpLayout layout = LayoutOf(screenWidth);
-    if (kind->dividend != 0 && layout.divisor == 0)
-        return Core::Unexpected(std::format(
-            "0x5b097b: la ayuda del ítem {} divide por 0 con una pantalla de {} de ancho (Q-C615)", item, screenWidth));
-    // 0x5b097a..0x5b098c: the first column's x and the blank lines.
-    const std::int32_t x = kind->dividend != 0 ? kind->dividend / layout.divisor : 0;
+    const HelpLayout layout = LayoutOf(design);
+    // 0x5b097a..0x5b098c: the first column's x and the blank lines; the x at the design width's pixel size (the box's
+    // width, from the divisor, is already in pixels).
+    const std::int32_t x = Render::AtPixelSizeOf(kind->dividend / layout.divisor, design, screen);
     const std::int32_t blankRows = kind->kind == FifthKind ? 0 : BlankRows;
     if (context.items == nullptr)
         return Core::Unexpected(std::format("0x5b098f: la ayuda del ítem {} sin Item.bmd", item));

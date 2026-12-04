@@ -59,6 +59,8 @@ using Client::Ui::GameHudContext;
 using Client::Ui::GameUiContext;
 
 constexpr Client::Core::PixelSize Screen640{640, 480};
+constexpr Client::Core::PixelSize Screen1280{1280, 1024};
+constexpr Client::Core::PixelSize Screen1920{1920, 1080};
 constexpr std::uint32_t Seed = 0x5eed1234u;
 // 0x40b4d0: the own record, on closing, for each destination it looks at.
 constexpr std::uint32_t OwnRecordRandoms = 3848;
@@ -145,7 +147,7 @@ protected:
                                                             .input = m_input,
                                                             .mouseX = x,
                                                             .mouseY = y,
-                                                            .screen = Screen640,
+                                                            .screen = m_screen,
                                                             .chat = withChat ? &chat : nullptr,
                                                             .texts = &m_texts},
                                               m_world->States().tables);
@@ -169,6 +171,12 @@ protected:
         return Client::Hud::DrawTheOverlays(context, Client::Session::HudModuleStatesOf(context.world));
     }
 
+    void UseScreen(Client::Core::PixelSize screen)
+    {
+        m_screen = screen;
+        m_sprites.Begin(screen);
+    }
+
     void HoldTheButton()
     {
         m_world->Mouse().leftHeld = true;
@@ -189,6 +197,7 @@ protected:
     }
 
     std::unique_ptr<WorldState> m_world;
+    Client::Core::PixelSize m_screen = Screen640;
     CrtRandom m_random{Seed};
     Client::Input::InputState m_input;
     std::vector<Client::Protocol::Outgoing> m_sent;
@@ -375,5 +384,33 @@ TEST_F(GameMoveWindowTest, AnEmptyListDrawsTheFrameAndTheClose)
     const auto drawn = Draw(0, 0);
     ASSERT_FALSE(drawn.HasValue());
     EXPECT_NE(drawn.Error().find("933"), std::string::npos) << drawn.Error();
+}
+// Q-C1842: past the four widths the original leaves every column at 0, so nothing can be picked. At 1920 × 1080 MuRet
+// lays the window out as at 1280, at its pixel size: 86 wide (130 · 1280 / 1920), rows of 5 + 2 from y 33 (letter step
+// 15), so a destination answers up to x 83.
+TEST_F(GameMoveWindowTest, PastTheFourWidthsItKeepsThePixelSizeOf1280)
+{
+    UseScreen(Screen1920);
+    HoldTheButton();
+    ASSERT_TRUE(Step(84, 33).HasValue());
+    EXPECT_TRUE(m_sent.empty());
+    ASSERT_TRUE(Step(83, 33).HasValue());
+    EXPECT_TRUE(Said("/mover Campo"));
+}
+
+// The background is 86 units wide at 1920 (258 pixels) and the original's 130 at 1280 × 1024 (260 pixels).
+TEST_F(GameMoveWindowTest, TheBackgroundKeepsItsPixelWidth)
+{
+    UseScreen(Screen1920);
+    ASSERT_TRUE(Draw(0, 0).HasValue());
+    std::vector<DrawnQuad> quads = ColorQuadsOf(m_sprites);
+    ASSERT_FALSE(quads.empty());
+    EXPECT_NEAR(quads[0].third.x - quads[0].first.x, 258.0f, 1e-3f);
+
+    UseScreen(Screen1280);
+    ASSERT_TRUE(Draw(0, 0).HasValue());
+    quads = ColorQuadsOf(m_sprites);
+    ASSERT_FALSE(quads.empty());
+    EXPECT_NEAR(quads[0].third.x - quads[0].first.x, 260.0f, 1e-3f);
 }
 } // namespace

@@ -71,7 +71,8 @@ constexpr Render::Color CloseBar{0.6f, 0.0f, 0.0f, 1.0f};
 constexpr Render::Color Highlight{0.8f, 0.8f, 0.1f, 0.6f};
 constexpr Render::Color White{1.0f, 1.0f, 1.0f, 1.0f};
 
-// 0x448fbd..0x449050 (and 0x4485a4..0x4485ed, only the width): by the screen width (0x6d5d60); with another, all at 0.
+// 0x448fbd..0x449050 (and 0x4485a4..0x4485ed, only the width): by the screen width (0x6d5d60), for the four design
+// widths; with another, all at 0 (Q-C1842).
 struct MoveColumns
 {
     std::int32_t width = 0;
@@ -80,9 +81,9 @@ struct MoveColumns
     std::int32_t zen = 0;
 };
 
-MoveColumns ColumnsOf(std::int32_t screenWidth)
+MoveColumns DesignedColumnsOf(int designWidth)
 {
-    switch (screenWidth)
+    switch (designWidth)
     {
     case 640:
         return MoveColumns{.width = 0xbe, .name = 0x2d, .level = 0x69, .zen = 0x9b};
@@ -90,11 +91,20 @@ MoveColumns ColumnsOf(std::int32_t screenWidth)
         return MoveColumns{.width = 0xaa, .name = 0x28, .level = 100, .zen = 0x91};
     case 1024:
         return MoveColumns{.width = 0x96, .name = 0x23, .level = 0x5a, .zen = 0x82};
-    case 1280:
-        return MoveColumns{.width = 0x82, .name = 0x1e, .level = 0x4b, .zen = 0x6e};
     default:
-        return MoveColumns{};
+        return MoveColumns{.width = 0x82, .name = 0x1e, .level = 0x4b, .zen = 0x6e};
     }
+}
+
+MoveColumns ColumnsOf(Core::PixelSize screen)
+{
+    const int design = Render::DesignWidthFor(screen.width);
+    const MoveColumns designed = DesignedColumnsOf(design);
+    const auto atPixelSize = [&](std::int32_t x) { return Render::AtPixelSizeOf(x, design, screen); };
+    return MoveColumns{.width = atPixelSize(designed.width),
+                       .name = atPixelSize(designed.name),
+                       .level = atPixelSize(designed.level),
+                       .zen = atPixelSize(designed.zen)};
 }
 
 // 0x4485f0..0x448603 and 0x449062..0x44907a: the font's step (0x7758568) times 640 over the width, unsigned.
@@ -224,7 +234,7 @@ void DrawTheDestination(Ui::GameHudContext& context, const MoveColumns& columns,
 Core::Expected<void, std::string> StepTheMoveWindow(const Ui::GameUiContext& context, const Tables::TablesState& tables)
 {
     Kernel::WorldState& world = context.world;
-    const MoveColumns columns = ColumnsOf(context.screen.width);
+    const MoveColumns columns = ColumnsOf(context.screen);
     const std::int32_t row = RowOf(context.screen);
     const std::int32_t rowHeight = row + 2;
     const auto count = static_cast<std::int32_t>(tables.moves.size());
@@ -274,7 +284,7 @@ Core::Expected<void, std::string> DrawTheMoveWindow(Ui::GameHudContext& context,
         return Core::Unexpected(std::move(texts).Error());
     // 0x448fa3.
     sprites.SetBlend(Render::BlendMode::Alpha);
-    const MoveColumns columns = ColumnsOf(screen.width);
+    const MoveColumns columns = ColumnsOf(screen);
     const std::int32_t row = RowOf(screen);
     const std::int32_t rowHeight = row + 2;
     const auto count = static_cast<std::int32_t>(tables.moves.size());

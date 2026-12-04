@@ -3,6 +3,7 @@
 #include "Core/PixelSize.h"
 #include "EngineApi.h"
 
+#include <array>
 #include <cstdint>
 
 // main.exe lays out its 2D on a 640 × 480 screen, the reference screen, and stretches each axis to the window: a
@@ -78,5 +79,28 @@ inline constexpr float InverseOfReferenceHeight = 1.0f / ReferenceHeight;
         return 0;
     return static_cast<std::int32_t>(static_cast<std::uint32_t>(pixels) * static_cast<std::uint32_t>(ReferenceHeight)) /
            screen.height;
+}
+// The four widths the original lays its fixed text windows out for (the letter step 0x4ba6af, the /move window
+// 0x448fbd, the item help 0x5b0807); at any other width it leaves them at 0 (Q-C59, Q-C615, Q-C1842). MuRet lays
+// such a window out for the largest of the four not above the width, 640 below it, at that width's pixel size.
+inline constexpr std::array<int, 4> DesignWidths{640, 800, 1024, 1280};
+
+[[nodiscard]] constexpr int DesignWidthFor(int screenWidth)
+{
+    int design = DesignWidths.front();
+    for (const int width : DesignWidths)
+    {
+        if (width <= screenWidth)
+            design = width;
+    }
+    return design;
+}
+
+// x, in reference units laid out for `designWidth`, with the same pixels on `screen`: x · design / W, toward zero.
+[[nodiscard]] constexpr std::int32_t AtPixelSizeOf(std::int32_t x, int designWidth, Core::PixelSize screen)
+{
+    if (screen.width <= 0 || screen.width == designWidth)
+        return x;
+    return static_cast<std::int32_t>(static_cast<std::int64_t>(x) * designWidth / screen.width);
 }
 } // namespace Client::Render

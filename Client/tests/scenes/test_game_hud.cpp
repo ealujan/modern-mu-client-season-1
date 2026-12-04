@@ -772,6 +772,29 @@ TEST_F(GameHudTest, TheArrowsShowTheirCountAndPushTheHelperDown)
     EXPECT_EQ(text.texts[1].y, 24);
 }
 
+// 0x5ab810's offsets by the registry's resolution (0x5a, 0x4b, 0x41, 0x3a and 10): at the four design widths, theirs;
+// past them, 1280's at its pixel size (Q-C1843): 46 at 1600, whose 10 went with letters of height -1 (Q-C59), and 38 at
+// 1920.
+TEST_F(GameHudTest, PastTheFourWidthsTheArrowsKeepThePixelOffsetOf1280)
+{
+    ItemState& arrows = world.OwnCharacter().equipment[0];
+    arrows.id = 0x80f;
+    arrows.durability = 100;
+    constexpr std::array<std::pair<Client::Core::PixelSize, int>, 4> Offsets{
+        {{{1024, 768}, 0x41}, {{1280, 1024}, 0x3a}, {{1600, 1200}, 46}, {{1920, 1080}, 38}}};
+    for (const auto& [screen, offset] : Offsets)
+    {
+        SCOPED_TRACE(screen.width);
+        sprites.Begin(screen);
+        text.texts.clear();
+
+        ASSERT_TRUE(Hud().HasValue());
+
+        ASSERT_FALSE(text.texts.empty());
+        EXPECT_EQ(text.texts[0].x, 640 - offset);
+    }
+}
+
 // 10 and 22 (CL8 milestone 3): the macro brake draws "Macro Time" centered in the world, at y = 0x188; with the chat
 // field open, the box without blending (0xf8 and 0xf9) and, with the F3 mode, its indicator (0xef).
 TEST_F(GameHudTest, TheMacroTimeAndTheChatBoxAreDrawn)

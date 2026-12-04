@@ -130,4 +130,28 @@ TEST(ReferenceScreenTest, TheMagicNumbersAreTheDivision)
         ASSERT_EQ((n * 0xcccccccdu) >> 41u, n / 640);
     }
 }
+// Below 800, 640's layout; then each of the four from its width up, and 1280's past it (1366, 1600, 1920, 2560).
+TEST(ReferenceScreenTest, AWindowIsLaidOutForTheLargestDesignWidthNotAbove)
+{
+    EXPECT_EQ(DesignWidthFor(320), 640);
+    EXPECT_EQ(DesignWidthFor(640), 640);
+    EXPECT_EQ(DesignWidthFor(799), 640);
+    EXPECT_EQ(DesignWidthFor(800), 800);
+    EXPECT_EQ(DesignWidthFor(1023), 800);
+    EXPECT_EQ(DesignWidthFor(1024), 1024);
+    EXPECT_EQ(DesignWidthFor(1279), 1024);
+    for (const int width : {1280, 1366, 1600, 1920, 2560})
+        EXPECT_EQ(DesignWidthFor(width), 1280) << width;
+}
+
+// 1280's 130 is 260 pixels: 86 reference units at 1920 and 104 at 1600, toward zero; at its own width, the same.
+TEST(ReferenceScreenTest, AtTheDesignPixelSizeAWiderScreenTakesFewerUnits)
+{
+    EXPECT_EQ(AtPixelSizeOf(130, 1280, Screen1920), 86);
+    EXPECT_EQ(AtPixelSizeOf(130, 1280, PixelSize{1600, 1200}), 104);
+    EXPECT_EQ(AtPixelSizeOf(-130, 1280, Screen1920), -86);
+    EXPECT_EQ(AtPixelSizeOf(130, 1280, PixelSize{1280, 1024}), 130);
+    EXPECT_EQ(AtPixelSizeOf(190, 640, Screen640), 190);
+    EXPECT_EQ(AtPixelSizeOf(130, 1280, PixelSize{}), 130);
+}
 } // namespace
