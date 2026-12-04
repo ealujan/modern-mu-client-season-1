@@ -64,6 +64,15 @@ namespace Client::Items
 {
 namespace
 {
+namespace Codes = Tables::ItemCodes;
+namespace ItemModels = Tables::ItemModels;
+using Tables::FirstCodeOf;
+using Tables::IsBowCode;
+using Tables::IsCrossbowCode;
+using Tables::IsCrossbowOrLaterCode;
+using Tables::ItemGroup;
+using Tables::LastCodeOf;
+
 using Kernel::ItemState;
 
 // 0x5bd75c.
@@ -84,11 +93,11 @@ constexpr Audio::SoundId ItemMoveSound = Sound::GetItemSound;
 // +0x44: fits (2), does not fit (3) and the jewel that could go on another item (4).
 // 0x5cf3c9..0x5cf40b: what goes to no grid other than the inventory: 0x1c17 to 0x1c1a, 0x1a13, 0x1a14 and the 0x1c0b
 // of level 13 (+4 & 0x78 at 0x68).
-constexpr std::int32_t FirstUnmovedTicket = 0x1c17;
-constexpr std::int32_t LastUnmovedTicket = 0x1c1a;
-constexpr std::uint16_t FirstUnmovedOrb = 0x1a13;
-constexpr std::uint16_t SecondUnmovedOrb = 0x1a14;
-constexpr std::uint16_t UnmovedAtThirteen = 0x1c0b;
+constexpr std::int32_t FirstUnmovedTicket = Codes::ScrollOfTheEmperor;
+constexpr std::int32_t LastUnmovedTicket = Codes::SoulShardOfWizard;
+constexpr std::uint16_t FirstUnmovedOrb = static_cast<std::uint16_t>(Codes::AbsoluteWeaponOfArchangel);
+constexpr std::uint16_t SecondUnmovedOrb = static_cast<std::uint16_t>(Codes::WizardsRing);
+constexpr std::uint16_t UnmovedAtThirteen = static_cast<std::uint16_t>(Codes::BoxOfLuck);
 constexpr std::uint32_t LevelBits = 0x78;
 constexpr std::uint32_t ThirteenBits = 0x68;
 // 0x5cb3d8: the warehouse keypad (rand() % 10).
@@ -100,10 +109,10 @@ constexpr std::uint8_t JewelMark = 4;
 
 // 0x5cf3c9..0x5cf40b: what does not go to the trade grid: 0x1c17..0x1c1a, 0x1a13, the wizard's ring (0x1a14) and the
 // 0x1c0b of level 13 (+4 & 0x78 at 0x68).
-constexpr std::int32_t FirstUntradable = 0x1c17;
-constexpr std::int32_t LastUntradable = 0x1c1a;
-constexpr std::uint16_t Untradable1a13 = 0x1a13;
-constexpr std::uint16_t Untradable1c0b = 0x1c0b;
+constexpr std::int32_t FirstUntradable = Codes::ScrollOfTheEmperor;
+constexpr std::int32_t LastUntradable = Codes::SoulShardOfWizard;
+constexpr std::uint16_t Untradable1a13 = static_cast<std::uint16_t>(Codes::AbsoluteWeaponOfArchangel);
+constexpr std::uint16_t Untradable1c0b = static_cast<std::uint16_t>(Codes::BoxOfLuck);
 constexpr std::uint32_t UntradableLevelBits = 0x78;
 constexpr std::uint32_t UntradableLevel = 0x68;
 
@@ -112,14 +121,14 @@ constexpr std::size_t FirstRingSlot = 10;
 constexpr std::size_t SecondRingSlot = 11;
 constexpr std::uint8_t NoEquipSlot = 0;
 
-constexpr std::uint16_t GuardianAngel = 0x1a00;
-constexpr std::uint16_t HornOfUnilia = static_cast<std::uint16_t>(Tables::ItemCodes::HornOfUnilia);
-constexpr std::uint16_t HornOfDinorant = static_cast<std::uint16_t>(Tables::ItemCodes::HornOfDinorant);
-constexpr std::uint16_t DarkHorseHorn = 0x1a04;
-constexpr std::uint16_t WizardsRing = 0x1a14;
-constexpr std::uint16_t HornOfDoom = 0x1a25;
+constexpr std::uint16_t GuardianAngel = static_cast<std::uint16_t>(Codes::GuardianAngel);
+constexpr std::uint16_t HornOfUnilia = static_cast<std::uint16_t>(Codes::HornOfUnilia);
+constexpr std::uint16_t HornOfDinorant = static_cast<std::uint16_t>(Codes::HornOfDinorant);
+constexpr std::uint16_t DarkHorseHorn = static_cast<std::uint16_t>(Codes::DarkHorse);
+constexpr std::uint16_t WizardsRing = static_cast<std::uint16_t>(Codes::WizardsRing);
+constexpr std::uint16_t HornOfDoom = static_cast<std::uint16_t>(Codes::HornOfDoom);
 // The helpers of 0x5be50e..0x5be5ea, the same ones 0x5bc740 creates.
-constexpr std::uint16_t GuardianAngelHelper = 0x1c12;
+constexpr std::uint16_t GuardianAngelHelper = static_cast<std::uint16_t>(ItemModels::GuardianAngel);
 constexpr std::uint16_t UniliaHelper = 0xc6;
 constexpr std::uint16_t DinorantHelper = 0x110;
 constexpr std::uint16_t DarkHorseHelper = 0xbf;
@@ -131,8 +140,6 @@ constexpr std::uint8_t FenrirSecondKind = 2;
 // +4 & ~7 at 0x18: the ring's level 3; (+4 >> 3) & 0xf, the level.
 constexpr std::uint32_t LevelBitsMask = ~std::uint32_t{7};
 constexpr std::uint32_t LevelThreeBits = 0x18;
-constexpr int LevelShift = 3;
-constexpr std::uint32_t LevelMask = 0xf;
 // The hero's +0x360: 1 to 3 leave slot 10's ring unchecked; 0x5be65c and 0x5bcaa7 set it to 4.
 constexpr std::uint8_t FirstRingLayer = 1;
 constexpr std::uint8_t LastRingLayer = 3;
@@ -141,36 +148,36 @@ constexpr std::uint8_t WizardsRingLayer = 4;
 constexpr std::uint8_t LayerLimit = 6;
 
 // The stackable ones (0x5c9b40 and 0x5ca4c9..0x5ca542); the arrows and bolts only with the same level.
-constexpr std::uint16_t FirstPotion = 0x1c00;
-constexpr std::uint16_t LastPotion = 0x1c08;
-constexpr std::uint16_t Bolts = 0x807;
-constexpr std::uint16_t Arrows = 0x80f;
-constexpr std::uint16_t StackedAlone = 0x1c1d;
-constexpr std::uint16_t FirstStackedBox = 0x1a20;
-constexpr std::uint16_t LastStackedBox = 0x1a22;
+constexpr std::uint16_t FirstPotion = static_cast<std::uint16_t>(FirstCodeOf(ItemGroup::Potions));
+constexpr std::uint16_t LastPotion = static_cast<std::uint16_t>(Codes::Antidote);
+constexpr std::uint16_t Bolts = static_cast<std::uint16_t>(Codes::Bolt);
+constexpr std::uint16_t Arrows = static_cast<std::uint16_t>(Codes::Arrow);
+constexpr std::uint16_t StackedAlone = static_cast<std::uint16_t>(Codes::SymbolOfKundun);
+constexpr std::uint16_t FirstStackedBox = static_cast<std::uint16_t>(Codes::SplinterOfArmor);
+constexpr std::uint16_t LastStackedBox = static_cast<std::uint16_t>(Codes::ClawOfBeast);
 // The jewels marked with 4 (0x5ca3fc..0x5ca418); the first three go on another item (0x5d82a8).
-constexpr std::uint16_t JewelOfBless = 0x1c0d;
-constexpr std::uint16_t JewelOfSoul = 0x1c0e;
-constexpr std::uint16_t JewelOfLife = 0x1c10;
-constexpr std::uint16_t JewelOfCreation = 0x1c16;
+constexpr std::uint16_t JewelOfBless = static_cast<std::uint16_t>(Codes::JewelOfBless);
+constexpr std::uint16_t JewelOfSoul = static_cast<std::uint16_t>(Codes::JewelOfSoul);
+constexpr std::uint16_t JewelOfLife = static_cast<std::uint16_t>(Codes::JewelOfLife);
+constexpr std::uint16_t JewelOfCreation = static_cast<std::uint16_t>(Codes::JewelOfCreation);
 // 0x5d82d4..0x5d82fb: the jewel goes on the types up to 0x1806 and 0x1a1e, except the bolts and the arrows.
-constexpr std::int32_t LastJeweledType = 0x1806;
-constexpr std::int32_t JeweledType1a1e = 0x1a1e;
+constexpr std::int32_t LastJeweledType = Codes::WingsOfDarkness;
+constexpr std::int32_t JeweledType1a1e = Codes::CapeOfLord;
 // 0x5d8305 and 0x5d8313: Bless up to level 5; Soul up to 8.
 constexpr std::uint32_t BlessLevelEnd = 6;
 constexpr std::uint32_t SoulLevelEnd = 9;
 // 0x5d8324..0x5d8366: Bless on the 0x1a25 without durability 0xff opens dialog 0xa9 with text 1865.
-constexpr std::int32_t BlessDialogType = 0x1a25;
+constexpr std::int32_t BlessDialogType = Codes::HornOfDoom;
 constexpr std::uint8_t BlessDialogDurability = 0xff;
 constexpr std::int32_t BlessDialogText = 0x749;
 constexpr std::int32_t BlessDialog = 0xa9;
 
 // 0x5bee04..0x5bf2a0, the equipment test.
 constexpr std::uint8_t ClassUpperMask = 0xf8;
-constexpr std::int32_t FirstBow = Tables::FirstCodeOf(Tables::ItemGroup::Bows);
-constexpr std::int32_t BowsEnd = 0xa00;
-constexpr std::uint16_t FirstPetForbidden = 0x1a0e;
-constexpr std::uint16_t LastPetForbidden = 0x1a13;
+constexpr std::int32_t FirstBow = FirstCodeOf(ItemGroup::Bows);
+constexpr std::int32_t BowsEnd = FirstCodeOf(ItemGroup::Staffs);
+constexpr std::uint16_t FirstPetForbidden = static_cast<std::uint16_t>(Codes::BlueFeather);
+constexpr std::uint16_t LastPetForbidden = static_cast<std::uint16_t>(Codes::AbsoluteWeaponOfArchangel);
 // 0x5bf03f: 0x1a5 is 13 · 32 + 5, the Dark Raven with 32 types per group; with Item.bmd's 512 it is 0x1a05, and 0x1a5
 // is an empty type of group 0 (Q-C775). The requirement is the raven's level ([0x723968]) · 15 + 0xb9.
 constexpr std::uint16_t OldDarkRaven = 0x1a5;
@@ -185,9 +192,9 @@ constexpr std::uint32_t CrywolfLockFlag = 0x200000;
 constexpr Tables::PlayerAction FirstRidingAction = Tables::FirstEmoteAction;
 constexpr Tables::PlayerAction LastRidingAction = 0xc8;
 constexpr std::int32_t FirstOneHanded = 0;
-constexpr std::int32_t OneHandedEnd = 0x600;
-constexpr std::int32_t FirstStaff = Tables::FirstCodeOf(Tables::ItemGroup::Staffs);
-constexpr std::int32_t StavesEnd = 0xc00;
+constexpr std::int32_t OneHandedEnd = FirstCodeOf(ItemGroup::Spears);
+constexpr std::int32_t FirstStaff = FirstCodeOf(ItemGroup::Staffs);
+constexpr std::int32_t StavesEnd = FirstCodeOf(ItemGroup::Shields);
 constexpr std::int32_t WideItem = 2;
 // In the repo's Text.bmd, 1862 and 1915 are empty.
 constexpr std::size_t FenrirText = 1862;
@@ -197,40 +204,44 @@ constexpr std::size_t ArrowsText = 251;
 constexpr std::size_t EquippedArrowsText = 250;
 
 // 0x5579e0 and 0x561840: the left-hand bows shoot arrows and the right-hand crossbows shoot bolts. −1, no cell.
-constexpr std::int32_t FirstBowOfTheLeft = 0x800;
-constexpr std::int32_t LastBowOfTheLeft = 0x806;
-constexpr std::array<std::int32_t, 3> LateBowsOfTheLeft{0x811, 0x814, 0x815};
-constexpr std::int32_t FirstCrossbow = 0x808;
-constexpr std::int32_t LastCrossbow = 0x80e;
-constexpr std::int32_t FirstLateCrossbow = 0x810;
-constexpr std::int32_t LastLateCrossbow = 0x9ff;
+constexpr std::int32_t FirstCrossbow = Codes::Crossbow;
+constexpr std::int32_t LastCrossbow = Codes::AquaGoldCrossbow;
+constexpr std::int32_t FirstLateCrossbow = Codes::SaintCrossbow;
+constexpr std::int32_t LastLateCrossbow = LastCodeOf(ItemGroup::Bows);
 constexpr std::int32_t NoArrowCell = -1;
 constexpr std::int32_t EmptyHand = -1;
 // 0x5df4de..0x5df544: the eight loose types that are not dropped, the extra level and the +0x1b bits;
 // 0x5df54a..0x5df554, the boxes that warn with 1915.
-constexpr std::array<std::uint16_t, 8> KeptOnTheGround{0x13, 0xa0a, 0x812, 0x40d, 0x180f, 0x1a0e, 0x1a0f, 0x1a13};
+constexpr std::array<std::uint16_t, 8> KeptOnTheGround{Codes::DivineSwordOfArchangel,
+                                                       Codes::DivineStaffOfArchangel,
+                                                       Codes::DivineCrossbowOfArchangel,
+                                                       Codes::DivineScepterOfArchangel,
+                                                       Codes::JewelOfChaos,
+                                                       Codes::BlueFeather,
+                                                       Codes::Fruit,
+                                                       Codes::AbsoluteWeaponOfArchangel};
 constexpr std::uint32_t MaxDroppedLevel = 4;
-constexpr std::uint8_t DroppedFlagsMask = 0x3f;
-constexpr std::uint16_t LastBox = 0x1a25;
+constexpr std::uint16_t LastBox = static_cast<std::uint16_t>(Codes::HornOfDoom);
 // 0x402b30: the item's jewel, 2 and 3 for the Bless and Soul bundles (+1); 0x5df574 sends them with JGE to 0x5e06b6,
 // like the Jewel of Guardian (0x5df57c).
-constexpr std::uint16_t BlessBundle = 0x181e;
-constexpr std::uint16_t SoulBundle = 0x181f;
-constexpr std::uint16_t JewelOfGuardian = 0x1c1f;
+constexpr std::uint16_t BlessBundle = static_cast<std::uint16_t>(Codes::JewelOfBlessPlus1);
+constexpr std::uint16_t SoulBundle = static_cast<std::uint16_t>(Codes::JewelOfSoulPlus1);
+constexpr std::uint16_t JewelOfGuardian = static_cast<std::uint16_t>(Codes::JewelOfGuardian);
 
 // 0x5c2c8b..0x5c2d25: what is not taken off in Icarus without something else that flies (the wings from 0x1800 to
 // 0x1806 and Cape of Lord in 7; Guardian Angel, Imp, Horn of Dinorant and Dark Horse in 8) nor in Chaos Castle
 // (0x1a02..0x1a05).
-constexpr std::uint16_t FirstWing = 0x1800;
-constexpr std::uint16_t LastWing = 0x1806;
-constexpr std::uint16_t CapeOfLord = 0x1a1e;
-constexpr std::uint16_t Imp = 0x1a01;
+constexpr std::uint16_t FirstWing = static_cast<std::uint16_t>(FirstCodeOf(ItemGroup::Wings));
+constexpr std::uint16_t LastWing = static_cast<std::uint16_t>(Codes::WingsOfDarkness);
+constexpr std::uint16_t CapeOfLord = static_cast<std::uint16_t>(Codes::CapeOfLord);
+constexpr std::uint16_t Imp = static_cast<std::uint16_t>(Codes::Imp);
 constexpr std::size_t WingSlot = 7;
 
 // 0x449c00.
 constexpr std::int32_t TrainerWithBox = 3;
 // 0x44acd0: the only ones that go into the trainer box, the jewel of chaos, the mix ones and 0x1a1f.
-constexpr std::array<std::uint16_t, 6> TrainerBoxItems{0x180f, 0x1c0d, 0x1c0e, 0x1c10, 0x1c16, 0x1a1f};
+constexpr std::array<std::uint16_t, 6> TrainerBoxItems{Codes::JewelOfChaos, Codes::JewelOfBless,    Codes::JewelOfSoul,
+                                                       Codes::JewelOfLife,  Codes::JewelOfCreation, Codes::Spirit};
 
 // CL9 milestone 5. 0x5df62f: the Castle Siege list in mode 3 goes along with the inventory.
 constexpr std::int32_t CastleSiegeListMode = 3;
@@ -239,7 +250,7 @@ constexpr std::int32_t HighRingLevel = 80;
 constexpr std::int32_t LowRingLevel = 40;
 constexpr std::size_t RingLevelText = 923;
 // 0x5dfa55: the one 0x4379f0 checks before it is dropped.
-constexpr std::uint16_t EventTicket = 0x1c1c;
+constexpr std::uint16_t EventTicket = static_cast<std::uint16_t>(Codes::LostMap);
 // 0x5e069d.
 constexpr std::int32_t DropMouseUpdateTimeMax = 6;
 // 0x5a2bd3: the "cannot use" text (0x76dfd54); 0x5a2bf7: the use wait; 0x5a32aa..0x5a32c4: 0x41ed10's sounds (CL10),
@@ -248,9 +259,9 @@ constexpr std::size_t UseRefusedText = 474;
 constexpr std::int32_t UseWait = 10;
 constexpr Audio::SoundId FirstPotionSound{0x21};
 constexpr Audio::SoundId PotionSound{0x20};
-constexpr std::int32_t LastSoundedPotion = 0x1c09;
+constexpr std::int32_t LastSoundedPotion = Codes::Ale;
 
-bool InRange(std::int32_t value, std::int32_t first, std::int32_t last)
+bool InClosedRange(std::int32_t value, std::int32_t first, std::int32_t last)
 {
     return value >= first && value <= last;
 }
@@ -258,11 +269,6 @@ bool InRange(std::int32_t value, std::int32_t first, std::int32_t last)
 std::int32_t Signed(std::uint16_t type)
 {
     return std::bit_cast<std::int16_t>(type);
-}
-
-std::uint32_t LevelOf(const ItemState& item)
-{
-    return (item.scalar1Low >> LevelShift) & LevelMask;
 }
 
 // The Item.bmd record (*[0x7758550] + type · 0x54).
@@ -287,17 +293,6 @@ Core::Expected<void, std::string> Message(const InventoryServices& services, std
     return {};
 }
 
-bool IsABowOfTheLeft(std::int32_t hand)
-{
-    return InRange(hand, FirstBowOfTheLeft, LastBowOfTheLeft) ||
-           std::ranges::find(LateBowsOfTheLeft, hand) != LateBowsOfTheLeft.end();
-}
-
-bool IsACrossbow(std::int32_t hand)
-{
-    return InRange(hand, FirstCrossbow, LastCrossbow) || InRange(hand, FirstLateCrossbow, LastLateCrossbow);
-}
-
 // 0x5579e0: the elf's arrow cell. With the own record open it reads the class and both hands and closes it (3848
 // rand() if left with no accesses); with another class, −1. It looks for the arrows (0x80f) with a bow on the left;
 // otherwise, the bolts (0x807) with a crossbow on the right. It walks the inventory grid from column 7 to 0 and, in
@@ -319,9 +314,9 @@ Core::Expected<std::int32_t, std::string> FindTheArrows(const InventoryMoveConte
         left = Signed(record.equipment[LeftHandSlot].id);
     }
     std::optional<std::uint16_t> wanted;
-    if (IsABowOfTheLeft(left))
+    if (IsBowCode(left))
         wanted = Arrows;
-    else if (IsACrossbow(right))
+    else if (IsCrossbowOrLaterCode(right))
         wanted = Bolts;
     const auto& cells = world.Inventory().cells;
     for (std::int32_t column = Columns - 1; column >= 0; --column)
@@ -405,10 +400,10 @@ Core::Expected<void, std::string> UpdateTheArrows(const InventoryMoveContext& co
     const Kernel::OwnCharacterRecord& record = world.OwnCharacter();
     const std::int32_t right = HandAfterTheClose(context, record.equipment[RightHandSlot].id, RightHandOffset);
     const std::int32_t left = HandAfterTheClose(context, record.equipment[LeftHandSlot].id, LeftHandOffset);
-    if (IsABowOfTheLeft(left) && right == EmptyHand)
+    if (IsBowCode(left) && right == EmptyHand)
         return EquipTheArrows(context, found.Value(), static_cast<std::uint8_t>(RightHandSlot), "0x561b99");
-    if (InRange(right, FirstCrossbow, LastCrossbow) ||
-        (InRange(right, FirstLateCrossbow, LastLateCrossbow) && left == EmptyHand))
+    if (InClosedRange(right, FirstCrossbow, LastCrossbow) ||
+        (InClosedRange(right, FirstLateCrossbow, LastLateCrossbow) && left == EmptyHand))
         return EquipTheArrows(context, found.Value(), static_cast<std::uint8_t>(LeftHandSlot), "0x561c23");
     return {};
 }
@@ -731,7 +726,7 @@ bool TheSlotTakesIt(Kernel::WorldState& world, Tables::ItemRecord record, std::s
                 ok = false;
         }
     }
-    if (!skipToTheRequirements && InRange(type, FirstPetForbidden, LastPetForbidden))
+    if (!skipToTheRequirements && InClosedRange(type, FirstPetForbidden, LastPetForbidden))
         ok = false;
     return ok;
 }
@@ -769,9 +764,9 @@ bool TheMapForbidsIt(Kernel::WorldState& world, std::uint8_t equipSlot)
     const std::int32_t type = Signed(cursor.id);
     // 0x5bf084..0x5bf185: the map, Crywolf and the mount.
     const Maps::MapId map = world.CurrentMap();
-    const bool horn = InRange(type, HornOfUnilia, DarkHorseHorn) || cursor.id == HornOfDoom;
+    const bool horn = InClosedRange(type, HornOfUnilia, DarkHorseHorn) || cursor.id == HornOfDoom;
     if (equipSlot == PetSlot && (map == AtlansMap || IsChaosCastle(map)) &&
-        InRange(type, HornOfUnilia, DarkHorseHorn - 1))
+        InClosedRange(type, HornOfUnilia, DarkHorseHorn - 1))
         return true;
     bool lookAtTheMount = false;
     if (equipSlot == PetSlot && map == IcarusMap)
@@ -1080,11 +1075,11 @@ bool ItemFitsInTheGrid(const ItemState& cursor, std::span<const ItemState> cells
     if (under.id != cursor.id)
         return false;
     const std::int32_t type = Signed(cursor.id);
-    if (InRange(type, FirstPotion, LastPotion))
+    if (InClosedRange(type, FirstPotion, LastPotion))
         return true;
     if ((cursor.id == Bolts || cursor.id == Arrows) && under.scalar1Low == cursor.scalar1Low)
         return true;
-    return cursor.id == StackedAlone || InRange(type, FirstStackedBox, LastStackedBox);
+    return cursor.id == StackedAlone || InClosedRange(type, FirstStackedBox, LastStackedBox);
 }
 
 Core::Expected<void, std::string> RemoveInventoryItem(const InventoryMoveContext& context, std::int32_t slot)
@@ -1300,7 +1295,8 @@ Core::Expected<void, std::string> PickUpFromTheEquipment(const InventoryMoveCont
             std::format("0x5c2dd5: el caller debe reparar el {:#x} del lugar {} antes de levantarlo", item.id, slot));
     world.Mouse().pendingClick = false;
     const std::int32_t type = Signed(item.id);
-    const auto isWingOrCape = [](std::int32_t id) { return InRange(id, FirstWing, LastWing) || id == CapeOfLord; };
+    const auto isWingOrCape = [](std::int32_t id)
+    { return InClosedRange(id, FirstWing, LastWing) || id == CapeOfLord; };
     if (world.CurrentMap() == IcarusMap)
     {
         // 0x5c2c90..0x5c2d0a: in Icarus, with only one thing that flies, that one is not taken off.
@@ -1312,7 +1308,7 @@ Core::Expected<void, std::string> PickUpFromTheEquipment(const InventoryMoveCont
         if (swimming <= 1 && (isWingOrCape(type) || item.id == HornOfDinorant || item.id == DarkHorseHorn))
             return {};
     }
-    else if (IsChaosCastle(world.CurrentMap()) && InRange(type, HornOfUnilia, DarkRaven))
+    else if (IsChaosCastle(world.CurrentMap()) && InClosedRange(type, HornOfUnilia, DarkRaven))
         return {};
     // 0x5c2d2b..0x5c2d5c: +0x3c stays as it was.
     TakeIntoTheCursor(context.world.Cursor(), item, static_cast<std::int32_t>(slot));
@@ -1368,9 +1364,7 @@ Core::Expected<bool, std::string> CheckTheArrows(const InventoryMoveContext& con
         left = Signed(world.OwnCharacter().equipment[LeftHandSlot].id);
     }
     // 0x561d27..0x561d59: 0x811 is not a crossbow here (it is in 0x561840).
-    constexpr std::int32_t SecondBowOfTheLeft = 0x811;
-    const bool crossbow = InRange(right, FirstCrossbow, LastCrossbow) || right == FirstLateCrossbow ||
-                          InRange(right, SecondBowOfTheLeft + 1, LastLateCrossbow);
+    const bool crossbow = IsCrossbowCode(right);
     std::size_t ammunitionSlot = 0;
     std::int32_t ammunition = 0;
     std::uint16_t wanted = 0;
@@ -1380,7 +1374,7 @@ Core::Expected<bool, std::string> CheckTheArrows(const InventoryMoveContext& con
         ammunition = left;
         wanted = Bolts;
     }
-    else if (IsABowOfTheLeft(left))
+    else if (IsBowCode(left))
     {
         ammunitionSlot = RightHandSlot;
         ammunition = right;
@@ -1747,7 +1741,7 @@ Core::Expected<bool, std::string> WithinTheInventory(const InventoryMoveContext&
     if (there.id == cursor.id)
     {
         const std::int32_t type = Signed(cursor.id);
-        if (InRange(type, FirstPotion, LastPotion))
+        if (InClosedRange(type, FirstPotion, LastPotion))
             moves = true;
         if ((cursor.id == Bolts || cursor.id == Arrows) && there.scalar1Low == cursor.scalar1Low)
             moves = true;
@@ -1804,7 +1798,7 @@ bool TheGridAllows(Kernel::WorldState& world, Kernel::CursorGrid grid, const Ite
 bool StaysOutOfTheTrade(const ItemState& cursor)
 {
     const std::int32_t type = Signed(cursor.id);
-    if (InRange(type, FirstUntradable, LastUntradable) || cursor.id == Untradable1a13 || cursor.id == WizardsRing)
+    if (InClosedRange(type, FirstUntradable, LastUntradable) || cursor.id == Untradable1a13 || cursor.id == WizardsRing)
         return true;
     return cursor.id == Untradable1c0b && (cursor.scalar1Low & UntradableLevelBits) == UntradableLevel;
 }
@@ -1869,7 +1863,7 @@ Core::Expected<bool, std::string> DropOnOtherGrid(const InventoryMoveContext& co
         return false;
     // 0x5cf3a5..0x5cf40b.
     const std::int32_t type = Signed(cursor.id);
-    if (InRange(type, FirstUnmovedTicket, LastUnmovedTicket) || cursor.id == FirstUnmovedOrb ||
+    if (InClosedRange(type, FirstUnmovedTicket, LastUnmovedTicket) || cursor.id == FirstUnmovedOrb ||
         cursor.id == SecondUnmovedOrb ||
         (cursor.id == UnmovedAtThirteen && (cursor.scalar1Low & LevelBits) == ThirteenBits))
         return true;
@@ -2005,12 +1999,12 @@ Core::Expected<void, std::string> DropOnTheGround(const InventoryMoveContext& co
     // 0x5df449..0x5df544: the pets, the jewels, the wings, Dark Horse, Dark Raven, Cape of Lord, +0x1c % 4 at 1 or 2,
     // the eight loose ones, a level over 4 below the wings and +0x1b & 0x3f.
     const std::uint32_t kind = cursor.flags1c % 4u;
-    const bool kept = InRange(type, GuardianAngel, HornOfDinorant) || cursor.id == JewelOfBless ||
+    const bool kept = InClosedRange(type, GuardianAngel, HornOfDinorant) || cursor.id == JewelOfBless ||
                       cursor.id == JewelOfSoul || cursor.id == JewelOfLife || cursor.id == JewelOfCreation ||
-                      InRange(type, FirstWing, LastWing) || cursor.id == DarkHorseHorn || cursor.id == DarkRaven ||
-                      cursor.id == CapeOfLord || kind == 1 || kind == 2 ||
+                      InClosedRange(type, FirstWing, LastWing) || cursor.id == DarkHorseHorn ||
+                      cursor.id == DarkRaven || cursor.id == CapeOfLord || kind == 1 || kind == 2 ||
                       std::ranges::find(KeptOnTheGround, cursor.id) != KeptOnTheGround.end() ||
-                      (level > MaxDroppedLevel && type < FirstWing) || (cursor.flags1b & DroppedFlagsMask) != 0;
+                      (level > MaxDroppedLevel && type < FirstWing) || (cursor.flags1b & Kernel::ExcellentBits) != 0;
     if (kept)
     {
         if (auto warned = Message(context.services, KeptText, Ui::ErrorMessage, "0x5e0701 (0x5e06f5)");
@@ -2018,7 +2012,7 @@ Core::Expected<void, std::string> DropOnTheGround(const InventoryMoveContext& co
             return warned;
         return ReturnTheCursorItem(context);
     }
-    if (InRange(type, FirstStackedBox, LastBox))
+    if (InClosedRange(type, FirstStackedBox, LastBox))
     {
         if (auto warned = Message(context.services, BoxText, Ui::ErrorMessage, "0x5e0701 (0x5df556)");
             !warned.HasValue())

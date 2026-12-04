@@ -20,6 +20,8 @@ namespace Client::Actors
 {
 namespace
 {
+namespace Codes = Tables::ItemCodes;
+
 static_assert(ScannedPartCount == Kernel::BodyPartCount);
 
 // 0x50582c..0x505846: class 3 starts at the armor (ecx = 2); the others, at the helmet (ecx = 1).
@@ -36,7 +38,8 @@ constexpr int LowestSetLevel = 9;
 constexpr std::size_t OwnArmorSlot = 3;
 // 0x505aa7..0x505ac1: the four with which [0x743a17c] stays at 1. In the repo's Item.bmd they are 8 15,
 // 8 20, 8 23 and 8 32 (Storm Crow, Thunder Hawk, Hurricane and Volcano Armor).
-constexpr std::array<std::uint16_t, 4> ArmorsThatKeepTheBonus{0x100f, 0x1014, 0x1017, 0x1020};
+constexpr std::array<std::uint16_t, 4> ArmorsThatKeepTheBonus{Codes::StormCrowArmor, Codes::ThunderHawkArmor,
+                                                              Codes::HurricaneArmor, Codes::VolcanoArmor};
 
 bool IsMagicGladiator(std::uint8_t characterClass)
 {

@@ -1,5 +1,6 @@
 #include "Skills/HeroSkillsElf.h"
 
+#include "Tables/ItemCode.h"
 #include "Core/Expected.h"
 #include "Tables/PlayerModels.h"
 #include "Tables/SkillId.h"
@@ -46,6 +47,9 @@ namespace Client::Skills
 {
 namespace
 {
+using Tables::IsBowModel;
+using Tables::IsCrossbowOrLaterModel;
+
 constexpr std::uint8_t ShotSkill = Tables::PenetrationSkill;
 constexpr std::uint8_t Skill4c = 0x4c;
 using Kernel::PlayerKind;
@@ -70,11 +74,7 @@ bool HoldsTheElfWeapon(const Kernel::ActorState& published)
 {
     const auto right = static_cast<std::int16_t>(published.hands[0].model);
     const auto left = static_cast<std::int16_t>(published.hands[1].model);
-    if (InRange(right, 0xa1a, 0xa20))
-        return true;
-    if (InRange(left, 0xa12, 0xa18) || left == 0xa23 || left == 0xa26 || left == 0xa27)
-        return true;
-    return InRange(right, 0xa22, 0xc11);
+    return IsCrossbowOrLaterModel(right) || IsBowModel(left);
 }
 
 // 0x57e1c4..0x57e21e (the limit on the x87), 0x57f044..0x57f092 and 0x5809a2..0x5809e7 (the limit stored in a float,
@@ -200,7 +200,7 @@ Core::Expected<void, std::string> ElfBranch::Use()
     if (auto aimed = AimTheHeroSkill(m_hero, m_context); !aimed.HasValue())
         return Core::Unexpected(aimed.Error());
     // 0x57e130..0x57e150.
-    if (InRange(m_skill, 0x1e, 0x24))
+    if (InClosedRange(m_skill, 0x1e, 0x24))
         return Summon();
     if (m_skill == ShotSkill)
     {
@@ -269,7 +269,7 @@ Core::Expected<void, std::string> ElfBranch::Shoot()
 // 0x57f098..0x57f15e: the path to a chosen player (+0x88 at 1), with 0x1a to 0x1c or attackable.
 Core::Expected<void, std::string> ElfBranch::WalkToThePlayer(std::int32_t chosen)
 {
-    bool walks = InRange(m_skill, 0x1a, 0x1c);
+    bool walks = InClosedRange(m_skill, 0x1a, 0x1c);
     if (!walks)
     {
         const auto attackable = Attackable();
@@ -296,7 +296,7 @@ Core::Expected<bool, std::string> ElfBranch::UseOnTheSeenTarget()
     if (!target.HasValue())
         return Core::Unexpected(target.Error());
     // 0x57f203..0x57f251: 0x1a to 0x1c on a player, 0x55faa0 and nothing more.
-    if (target.Value()->kind == PlayerKind && InRange(m_skill, 0x1a, 0x1c))
+    if (target.Value()->kind == PlayerKind && InClosedRange(m_skill, 0x1a, 0x1c))
     {
         if (auto used = UseTheElfSkillOnItsTarget(m_hero, m_hero, m_context); !used.HasValue())
             return Core::Unexpected(used.Error());
@@ -331,7 +331,7 @@ Core::Expected<void, std::string> ElfBranch::UseByReach()
                 return walked;
         }
         // 0x57f165..0x57f184.
-        if (!InRange(m_skill, 0x43, 0x47) && m_skill != Skill4c)
+        if (!InClosedRange(m_skill, 0x43, 0x47) && m_skill != Skill4c)
             return {};
     }
     // 0x57f18a..0x57f1ef: the line of sight from the hero's cell (Y and X). MuRet takes the line that leaves

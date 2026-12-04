@@ -47,6 +47,10 @@ namespace Client::Skills::In
 {
 namespace
 {
+namespace ItemModels = Tables::ItemModels;
+using Tables::IsBowModel;
+using Tables::IsCrossbowModel;
+
 // 0x5110d0 with nobody holding the key.
 constexpr std::size_t NoActor = 400;
 // +0x38e and +0x42e: one-byte entries of the protection table, one rand() when closed at 0 (0x40b3f0 and inline).
@@ -163,9 +167,9 @@ Core::Expected<void, std::string> ActByTheHands(Kernel::ActorState& actor, const
     const auto right = static_cast<std::int16_t>(actor.hands[0].model);
     const bool winged = Kernel::BaseClassOf(actor.characterClass) == Kernel::CharacterClass::Elf &&
                         actor.wings.model != Kernel::NoItemModel;
-    if ((left >= 0xa12 && left < 0xa19) || left == 0xa23 || left == 0xa26 || left == 0xa27)
+    if (IsBowModel(left))
         return Act(actor, winged ? actions.leftWinged : actions.left, resources);
-    if ((right >= 0xa1a && right < 0xa21) || right == 0xa22 || (right >= 0xa24 && right < 0xc12))
+    if (IsCrossbowModel(right))
         return Act(actor, winged ? actions.rightWinged : actions.right, resources);
     return {};
 }

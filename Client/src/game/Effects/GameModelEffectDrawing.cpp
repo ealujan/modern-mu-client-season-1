@@ -1,5 +1,7 @@
 #include "Effects/GameModelEffectDrawing.h"
 
+#include "Actors/Drawing/ItemObject.h"
+#include "Tables/ItemCode.h"
 #include "Kernel/ObjectPass.h"
 #include "Maps/MapId.h"
 #include "Math/X87.h"
@@ -14,7 +16,6 @@
 #include "Models/ObjectState.h"
 
 #include "Core/Expected.h"
-#include "Crt/CrtRandom.h"
 #include "Data/Models/Model.h"
 #include "Effects/CastleWeaponBodies.h"
 #include "Tables/PlayerModels.h"
@@ -52,6 +53,8 @@ namespace Client::Effects
 {
 namespace
 {
+namespace ItemModels = Tables::ItemModels;
+
 using Kernel::TailDrawing::Blend;
 using Kernel::TailDrawing::Quad;
 using Math::F32;
@@ -244,23 +247,25 @@ void InitializeEffectItemPrefix(Effects::ModelEffect& effect)
     effect.alpha = 1;
     effect.objectState.light = 1;
     effect.objectState.uv = {};
-    effect.transform.scale = Actors::Drawing::ItemObjectScale(effect.type);
 }
 Core::Expected<void, std::string> InitializeEffectItem(Effects::ModelEffect& effect, Core::Duration clock,
                                                        const ModelEffectDrawResources* resources)
 {
     InitializeEffectItemPrefix(effect);
-    Models::ObjectRandoms randoms{};
-    const int count = effect.type == 0xe20 || effect.type == 0xc17   ? 2
-                      : effect.type == 0x220 || effect.type == 0xc19 ? 1
-                                                                     : 0;
-    if (count != 0)
-        effect.objectState.blendMesh = effect.type == 0xc17 ? 2 : 1;
-    if (count != 0 && (resources == nullptr || resources->random == nullptr))
+    const auto type = static_cast<std::int16_t>(effect.type);
+    const bool draws = Actors::Drawing::ItemObjectRandomCount(type) != 0;
+    if (draws && (resources == nullptr || resources->random == nullptr))
+    {
+        // The scale and the blend mesh are stored before the first rand().
+        const Actors::Drawing::ItemObject stored = Actors::Drawing::ItemObjectOf(type, clock, {});
+        effect.transform.scale = stored.scale;
+        effect.objectState.blendMesh = stored.state.blendMesh;
         return Core::Unexpected(std::string("0x607b60: falta el CRT del estado del efecto con ítem"));
-    for (int index = 0; index < count; ++index)
-        randoms[static_cast<std::size_t>(index)] = resources->random->Next();
-    effect.objectState = Models::NativeItemObjectState(static_cast<std::uint16_t>(effect.type), clock, randoms);
+    }
+    const Actors::Drawing::ItemObject object = draws ? Actors::Drawing::DrawItemObject(type, clock, *resources->random)
+                                                     : Actors::Drawing::ItemObjectOf(type, clock, {});
+    effect.transform.scale = object.scale;
+    effect.objectState = object.state;
     return {};
 }
 struct EffectDrawPass
@@ -336,7 +341,7 @@ Core::Expected<void, std::string> DrawItemModelEffect(const EffectDrawPass& pass
     const auto originalAngles = effect.transform.angles;
     const float originalAlpha = effect.alpha;
     const float originalTurnDirection = effect.turnDirection;
-    const auto model = static_cast<std::uint16_t>(static_cast<std::int32_t>(*effect.itemType) + 0x212);
+    const auto model = static_cast<std::uint16_t>(static_cast<std::int32_t>(*effect.itemType) + Tables::FirstItemModel);
     if (spinning)
         SpinTheItem(effect);
     effect.type = std::bit_cast<std::int16_t>(model);

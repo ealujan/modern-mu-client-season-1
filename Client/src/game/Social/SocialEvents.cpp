@@ -38,7 +38,7 @@ using Kernel::ItemState;
 constexpr std::uint32_t C3Randoms = 2;
 constexpr std::uint8_t FirstLuckOption = 0x50;
 constexpr std::uint8_t LastLuckOption = 0x53;
-constexpr std::uint8_t ExcellentMask = 0x3f;
+using Kernel::ExcellentBits;
 
 } // namespace
 
@@ -80,16 +80,16 @@ std::int32_t CompareTradeItems(const ItemState& a, const ItemState& b)
     if (a.id != b.id)
         return OtherType;
     // 0x5bc320..0x5bc32b: nobody writes +9 in the grids or the copy (both at 0, *inferred*, Q-C961).
-    const std::uint32_t levelA = (a.scalar1Low >> 3) & 0xf;
-    const std::uint32_t levelB = (b.scalar1Low >> 3) & 0xf;
+    const std::uint32_t levelA = LevelOf(a);
+    const std::uint32_t levelB = LevelOf(b);
     if (levelA != levelB)
         return levelA < levelB ? -1 : 1;
     const std::uint32_t bitA = (a.scalar1Low >> 7) & 1;
     const std::uint32_t bitB = (b.scalar1Low >> 7) & 1;
     if (bitA != bitB)
         return bitA < bitB ? -1 : 1;
-    const std::uint32_t excellentA = a.flags1b & ExcellentMask;
-    const std::uint32_t excellentB = b.flags1b & ExcellentMask;
+    const std::uint32_t excellentA = a.flags1b & ExcellentBits;
+    const std::uint32_t excellentB = b.flags1b & ExcellentBits;
     if (excellentA != excellentB)
         return excellentA < excellentB ? -1 : 1;
     if (a.optionCount != b.optionCount)

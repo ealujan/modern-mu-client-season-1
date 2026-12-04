@@ -21,6 +21,7 @@ namespace
 {
 using Client::Kernel::InitializeItemState;
 using Client::Kernel::ItemState;
+using Client::Kernel::LevelOf;
 using Client::Tables::FirstCodeOf;
 using Client::Tables::ItemCode;
 using Client::Tables::ItemGroup;
@@ -884,5 +885,20 @@ TEST_F(GoldenItemState, UsesTheItemTableOwnedByGameData)
         EXPECT_EQ(item.requiredStrength, entry.requirement1e);
         EXPECT_EQ(item.requiredAgility, entry.requirement20);
     }
+}
+// The level is bits 3 to 6 of the first scalar, whatever the bits around them and the sign of the value read.
+TEST(ItemStateTest, TheLevelIsBitsThreeToSixOfTheFirstScalar)
+{
+    for (std::uint32_t scalar = 0; scalar < 0x400; ++scalar)
+        EXPECT_EQ(LevelOf(scalar), (scalar >> 3) & 0xfu) << scalar;
+    EXPECT_EQ(LevelOf(0x07u), 0);
+    EXPECT_EQ(LevelOf(0x08u), 1);
+    EXPECT_EQ(LevelOf(0x78u), 15);
+    EXPECT_EQ(LevelOf(0x80u), 0);
+    EXPECT_EQ(LevelOf(-1), 15);
+    EXPECT_EQ(LevelOf(std::int16_t{-0x48}), 7);
+    ItemState item;
+    item.scalar1Low = 0x5d;
+    EXPECT_EQ(LevelOf(item), 11);
 }
 } // namespace

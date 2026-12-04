@@ -1,5 +1,6 @@
 #include "Items/GridItemUse.h"
 
+#include "Tables/ItemCode.h"
 #include "Core/Expected.h"
 #include "Items/ItemsState.h"
 #include "Kernel/CharacterClass.h"
@@ -33,21 +34,24 @@ namespace Client::Items
 {
 namespace
 {
+namespace Codes = Tables::ItemCodes;
+using Tables::FirstCodeOf;
+using Tables::ItemGroup;
+using Tables::LastCodeOf;
+
 using Kernel::ItemState;
 
 constexpr auto Columns = static_cast<std::int32_t>(Kernel::InventoryColumns);
 constexpr std::int32_t FirstGridSlot = 12;
-constexpr int LevelShift = 3;
-constexpr std::uint32_t LevelMask = 0xf;
 
 // 0x5c7bc6..0x5c7c0a: the books and the orbs, in signed comparisons of AX. 0x1810..0x1813, 0x1814 and 0x1815..0x1818
 // are three tests in a row: together, 0x1810..0x1818. The 0x180f is not included.
-constexpr std::int32_t FirstBook = 0x1e00;
-constexpr std::int32_t LastBook = 0x1fff;
-constexpr std::int32_t FirstOrb = 0x1807;
-constexpr std::int32_t LastFirstOrbs = 0x180e;
-constexpr std::int32_t FirstLaterOrb = 0x1810;
-constexpr std::int32_t LastOrb = 0x1818;
+constexpr std::int32_t FirstBook = FirstCodeOf(ItemGroup::Scrolls);
+constexpr std::int32_t LastBook = LastCodeOf(ItemGroup::Scrolls);
+constexpr std::int32_t FirstOrb = Codes::OrbOfTwistingSlash;
+constexpr std::int32_t LastFirstOrbs = Codes::OrbOfGreaterFortitude;
+constexpr std::int32_t FirstLaterOrb = Codes::OrbOfFireSlash;
+constexpr std::int32_t LastOrb = Codes::ScrollOfElectricSpark;
 // 0x5c912b, 0x5c84bb: the address of notice 474 of the inlined queries.
 constexpr std::string_view SkillItemRefusal = "0x5c912b";
 constexpr std::string_view Item1a0bRefusal = "0x5c84bb";
@@ -55,7 +59,7 @@ constexpr std::string_view Item1a0bRefusal = "0x5c84bb";
 // 0x5c7c10..0x5c8447: the fruit. 0x5c8061: from level 10; 0x5c83ad: the level 4 one (the dword +4 as an integer at
 // 0x20) is class 4's; the notices of 0x632e30 (the address − 0x76bd1dc, over 300: 0x76f3f98, 0x7748ef8 and 0x7748a48)
 // and the dialog of 0x633300(1, 0x178, 0x96).
-constexpr std::uint16_t Fruit = 0x1a0f;
+constexpr std::uint16_t Fruit = static_cast<std::uint16_t>(Codes::Fruit);
 constexpr std::uint16_t FruitLevel = 10;
 constexpr std::uint32_t CommandFruitBits = 0x20;
 constexpr std::uint8_t CommandFruitClass = Kernel::ClassNumberOf(Kernel::CharacterClass::DarkLord);
@@ -66,23 +70,23 @@ constexpr std::int32_t FruitDialogLines = 1;
 constexpr std::int32_t FruitDialogText = 0x178;
 
 // 0x5c8448..0x5c8473: the 0x1a0b of level 0 or 1; the level 1 one, without the hero as guild master (+0x368 at 0x80).
-constexpr std::uint16_t Item1a0b = 0x1a0b;
+constexpr std::uint16_t Item1a0b = static_cast<std::uint16_t>(Codes::OrderGuardianLifeStone);
 constexpr std::uint8_t GuildMaster = 0x80;
 
 // 0x5c67e9, 0x5c6c36 and 0x5c7010: the three that send the C1 .. 91.
-constexpr std::int32_t EventTicket1a1d = 0x1a1d;
-constexpr std::int32_t EventTicket1c13 = 0x1c13;
-constexpr std::int32_t EventTicket1a12 = 0x1a12;
+constexpr std::int32_t EventTicket1a1d = Codes::ArmorOfGuardman;
+constexpr std::int32_t EventTicket1c13 = Codes::DevilsInvitation;
+constexpr std::int32_t EventTicket1a12 = Codes::InvisibilityCloak;
 
-bool InRange(std::int32_t value, std::int32_t first, std::int32_t last)
+bool InClosedRange(std::int32_t value, std::int32_t first, std::int32_t last)
 {
     return value >= first && value <= last;
 }
 
 bool IsSkillItem(std::int32_t type)
 {
-    return InRange(type, FirstBook, LastBook) || InRange(type, FirstOrb, LastFirstOrbs) ||
-           InRange(type, FirstLaterOrb, LastOrb);
+    return InClosedRange(type, FirstBook, LastBook) || InClosedRange(type, FirstOrb, LastFirstOrbs) ||
+           InClosedRange(type, FirstLaterOrb, LastOrb);
 }
 
 // 0x632e30 with no sprintf.
@@ -289,7 +293,7 @@ Core::Expected<void, std::string> UseTheLaterGridItem(const InventoryMoveContext
         return UseTheFruit(context, hovered, cell);
     if (hovered.id == Item1a0b)
     {
-        const std::uint32_t level = (hovered.scalar1Low >> LevelShift) & LevelMask;
+        const std::uint32_t level = LevelOf(hovered);
         if (level > 1)
             return {};
         if (level == 1 && world.Hero().guildStatus == GuildMaster)

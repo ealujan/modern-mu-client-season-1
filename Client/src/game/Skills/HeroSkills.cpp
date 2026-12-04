@@ -1,4 +1,5 @@
 #include "Skills/HeroSkills.h"
+#include "Tables/ItemCode.h"
 #include "Skills/Skill57ce80.h"
 
 #include "Skills/HeroSkillSupport.h"
@@ -41,6 +42,10 @@ namespace Client::Skills
 {
 namespace
 {
+namespace ItemModels = Tables::ItemModels;
+using Tables::IsModelIn;
+using Tables::ItemGroup;
+
 constexpr std::uint32_t FrozenHeroFlag = 0x1000;
 constexpr std::uint32_t HiddenHeroFlag = 0x4000;
 constexpr std::uint32_t PartySkillFlag = 0x200;
@@ -83,7 +88,7 @@ bool UsableInTheSafeZone(std::uint8_t skill)
     case 0x4b:
         return true;
     default:
-        return InRange(skill, 0x43, 0x48);
+        return InClosedRange(skill, 0x43, 0x48);
     }
 }
 
@@ -114,7 +119,7 @@ std::int32_t AutoTargetOf(CharacterClass heroClass, std::uint8_t skill)
             return NoAutoTarget;
     }
     // 0x57d42f..0x57d452: 0x43..0x48 and, through the SBB, 0x4b.
-    if (InRange(skill, 0x43, 0x48) || skill == 0x4b)
+    if (InClosedRange(skill, 0x43, 0x48) || skill == 0x4b)
         return NoAutoTarget;
     return FollowsTheChosen;
 }
@@ -133,8 +138,8 @@ ActionGate GateOfTheAction(const Kernel::ActorState& hero)
     const std::uint8_t action = hero.animation.action;
     if (hero.type != PlayerType)
         return action > 1 ? ActionGate::Stops : ActionGate::Passes;
-    if (InRange(action, 1, 0xc) || action == 0x8a || action == 0x44 || action == 0x48 || action == 0x4a ||
-        InRange(action, 0x76, 0x79))
+    if (InClosedRange(action, 1, 0xc) || action == 0x8a || action == 0x44 || action == 0x48 || action == 0x4a ||
+        InClosedRange(action, 0x76, 0x79))
         return ActionGate::Passes;
     return ActionGate::StopsAndForgetsTheHold;
 }
@@ -142,7 +147,8 @@ ActionGate GateOfTheAction(const Kernel::ActorState& hero)
 bool Mounted(const Kernel::ActorState& hero)
 {
     const std::uint16_t model = hero.pet.model;
-    return model == 0x1c14 || model == 0x1c15 || model == 0x1c16 || model == 0x1c37;
+    return model == ItemModels::HornOfUnilia || model == ItemModels::HornOfDinorant || model == ItemModels::DarkHorse ||
+           model == ItemModels::HornOfDoom;
 }
 
 Models::LogicalAccess OwnAccess(const HeroSkillContext& context)
@@ -195,7 +201,7 @@ Core::Expected<bool, std::string> UseTheRavenOrder(const Kernel::ActorState& her
     using Kernel::MonsterKind;
     using Kernel::PlayerKind;
     Ui::GameUiState& ui = context.world.GameUi();
-    if (!hero.darkSpirit || (!ui.rightClick && !ui.rightDown) || !InRange(slot, FirstOrderSlot, AttackOrderSlot))
+    if (!hero.darkSpirit || (!ui.rightClick && !ui.rightDown) || !InClosedRange(slot, FirstOrderSlot, AttackOrderSlot))
         return false;
     std::optional<Protocol::Pets::PetCommand> command;
     if (slot == AttackOrderSlot)
@@ -236,10 +242,10 @@ Core::Expected<bool, std::string> UseTheWeaponSkill(Kernel::ActorState& hero, co
     const std::uint8_t action = hero.animation.action;
     if (hero.type == PlayerType)
     {
-        if (action == 0x98 || InRange(action, 0x38, 0x3b) || action == 0x8d)
+        if (action == 0x98 || InClosedRange(action, 0x38, 0x3b) || action == 0x8d)
             return false;
     }
-    else if (InRange(action, 3, 4))
+    else if (InClosedRange(action, 3, 4))
     {
         return false;
     }
@@ -262,14 +268,14 @@ Core::Expected<bool, std::string> UseTheWeaponSkill(Kernel::ActorState& hero, co
         special = true;
         break;
     case 0x2b:
-        if (hero.type != PlayerType || right == -1 || InRange(right, 0xc12, 0xe11))
+        if (hero.type != PlayerType || right == -1 || IsModelIn(ItemGroup::Staffs, right))
             return false;
         special = true;
         break;
     case 0x2f:
         if (Mounted(published))
         {
-            if (hero.type != PlayerType || right == -1 || right < 0x812 || right >= 0xa12)
+            if (hero.type != PlayerType || right == -1 || !IsModelIn(ItemGroup::Spears, right))
                 return false;
             special = true;
         }

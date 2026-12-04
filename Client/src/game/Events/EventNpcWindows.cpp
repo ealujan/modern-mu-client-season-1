@@ -1,5 +1,6 @@
 #include "Events/EventNpcWindows.h"
 
+#include "Tables/ItemCode.h"
 #include "Core/Expected.h"
 #include "Math/X87.h"
 #include "Protocol/Events/Events.h"
@@ -46,6 +47,8 @@ namespace Client::Events
 {
 namespace
 {
+namespace Codes = Tables::ItemCodes;
+
 using Result = Core::Expected<void, std::string>;
 using Render::Text::FontKind;
 
@@ -135,8 +138,8 @@ constexpr std::uint32_t TitleBox = 0x78;
 constexpr std::uint32_t StoryBox = 0x82;
 
 // Devil Square's invitation (14/19) and Blood Castle's cloak (13/18).
-constexpr std::uint16_t DevilsInvitation = 0x1c13;
-constexpr std::uint16_t CloakOfInvisibility = 0x1a12;
+constexpr std::uint16_t DevilsInvitation = static_cast<std::uint16_t>(Codes::DevilsInvitation);
+constexpr std::uint16_t CloakOfInvisibility = static_cast<std::uint16_t>(Codes::InvisibilityCloak);
 // What 0x5e5c8f and 0x5e62d9 add to the slot's place.
 constexpr std::int32_t SquarePlaceBias = 0x18;
 constexpr std::int32_t BridgePlaceBias = 0xc;
@@ -431,7 +434,7 @@ std::int32_t CountInventoryItems(const Kernel::OwnInventory& inventory, std::int
             continue;
         if (type != AnyItem && static_cast<std::int32_t>(item.occupied) <= 0)
             continue;
-        if (level == AnyItem || static_cast<std::int32_t>((item.scalar1Low >> 3) & 0xfu) == level)
+        if (level == AnyItem || LevelOf(item) == level)
             ++count;
     }
     return count;
@@ -448,7 +451,7 @@ std::int32_t FindInventoryItem(const Kernel::OwnInventory& inventory, std::uint1
             const Kernel::ItemState& item = inventory.cells[static_cast<std::size_t>(index)];
             if (item.id != type || static_cast<std::int32_t>(item.occupied) <= 0)
                 continue;
-            if (level == -1 || static_cast<std::int32_t>((item.scalar1Low >> 3) & 0xfu) == level)
+            if (level == -1 || LevelOf(item) == level)
                 return index;
         }
     }

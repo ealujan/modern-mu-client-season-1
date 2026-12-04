@@ -1,5 +1,6 @@
 #include "Pets/DarkSpirit.h"
 
+#include "Tables/ItemCode.h"
 #include "Crt/CrtRandom.h"
 #include "Maps/MapId.h"
 #include "Math/FloatConstants.h"
@@ -25,6 +26,8 @@ namespace Client::Pets
 {
 namespace
 {
+namespace Codes = Tables::ItemCodes;
+
 // 0x4167b0: the rand() of the protected cells' closes (0x4128e7, eight) and of the counter (0x40b9a1, four), and the
 // height above the terrain (0x6b8900).
 constexpr int CellSize = static_cast<int>(Terrain::CellSize);
@@ -52,7 +55,7 @@ constexpr double TurnBase = 5.0;
 constexpr std::uint8_t LoginMap = Maps::LowByte(Maps::LoginMap);
 // 0x417c95 compares the pet word with 0x1a04, the Dark Horse's index (13, 4), not its model (0x1c16): with the 0x512a30
 // equipment it never matches (Q-C413).
-constexpr std::uint16_t HorseIndex = 0x1a04;
+constexpr std::uint16_t HorseIndex = static_cast<std::uint16_t>(Codes::DarkHorse);
 constexpr double LoginFlight = 350.0;
 constexpr double Flight = 250.0;
 constexpr double FlightBand = 100.0;

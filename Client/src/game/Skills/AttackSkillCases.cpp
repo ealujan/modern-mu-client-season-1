@@ -63,6 +63,10 @@ namespace Client::Skills
 {
 namespace
 {
+namespace ItemModels = Tables::ItemModels;
+using Tables::FirstModelOf;
+using Tables::ItemGroup;
+
 using Math::D;
 using Math::F32;
 constexpr std::int16_t NoTarget = -1;
@@ -731,10 +735,10 @@ Core::Expected<void, std::string> SwingTheHands(const Kernel::ActorState& actor,
                                                 const Actors::CharacterStepContext& context, std::uint32_t right,
                                                 std::uint32_t left)
 {
-    constexpr std::int32_t PlainRight = 0xa21;
-    constexpr std::int32_t PlainLeft = 0xa19;
-    constexpr std::int32_t FirstShield = 0xe12;
-    constexpr std::int32_t PastShields = 0x1012;
+    constexpr std::int32_t PlainRight = ItemModels::Arrow;
+    constexpr std::int32_t PlainLeft = ItemModels::Bolt;
+    constexpr std::int32_t FirstShield = FirstModelOf(ItemGroup::Shields);
+    constexpr std::int32_t PastShields = FirstModelOf(ItemGroup::Helms);
     constexpr std::uint8_t RaiseSkill = 0x40;
     constexpr std::int16_t DarkLordSkillEffect = 0x117, ManaRune = 0x138;
     const glm::vec3 handLight =

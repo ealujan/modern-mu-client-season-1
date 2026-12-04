@@ -1,5 +1,7 @@
 #include "Actors/Drawing/GameHanging.h"
 
+#include "Actors/Drawing/ItemObject.h"
+#include "Tables/ItemCode.h"
 #include "Core/Expected.h"
 #include "Crt/CrtRandom.h"
 #include "Maps/MapId.h"
@@ -56,6 +58,15 @@ namespace Client::Actors::Drawing
 {
 namespace
 {
+namespace ItemModels = Tables::ItemModels;
+using Tables::FirstModelOf;
+using Tables::IsBowModel;
+using Tables::IsCrossbowModel;
+using Tables::IsModelIn;
+using Tables::ItemCode;
+using Tables::ItemGroup;
+using Tables::ModelOf;
+
 using Math::BoneTransform;
 using Result = Core::Expected<void, std::string>;
 
@@ -69,10 +80,10 @@ constexpr std::uint16_t Shiny = 0x5fd;
 constexpr std::uint16_t ThirdShiny = 0x5fe;
 
 constexpr std::int32_t NoItem = -1; // an item's 0xffff, signed (MOVSX)
-constexpr std::int32_t Bolts = 0xa19;
-constexpr std::int32_t Arrows = 0xa21;
-constexpr std::int32_t Helper02 = 0x1c13;
-constexpr std::int32_t Helper06 = 0x1c17;
+constexpr std::int32_t Bolts = ItemModels::Bolt;
+constexpr std::int32_t Arrows = ItemModels::Arrow;
+constexpr std::int32_t Helper02 = ItemModels::Imp;
+constexpr std::int32_t Helper06 = ItemModels::DarkRaven;
 constexpr std::uint8_t RedPk = 6;
 constexpr std::uint32_t HiddenAttachmentFlag = 0x4000;
 constexpr std::uint32_t FrozenAnimationFlag = 0x1000;
@@ -217,22 +228,23 @@ Core::Expected<Actors::HangingPlacement, std::string> PlacementOf(const Kernel::
     // 0x20a.
     if (actor.word376 >= 0x84 && actor.word376 <= 0x86)
     {
-        if (model == 0xc1c || model == 0x225)
+        if (model == ItemModels::DivineStaffOfArchangel || model == ItemModels::DivineSwordOfArchangel)
             return Actors::HangingPlacement{{90.0f, 0.0f, 90.0f}, {0.0f, 80.0f, 120.0f}};
-        if (model == 0xa24)
+        if (model == ItemModels::DivineCrossbowOfArchangel)
             return Actors::HangingPlacement{{10.0f, 0.0f, 0.0f}, {0.0f, 110.0f, 80.0f}};
         return Core::Unexpected(std::format("0x5095e0: el lugar del modelo {:#x} con el +0x376 {:#x} es la matriz sin "
                                             "iniciar de la pila de 0x509340",
                                             model, actor.word376));
     }
-    const bool crossbow = (model >= 0xa1a && model < Arrows) || model == 0xa22 || (model >= 0xa24 && model < 0xa26);
+    const bool crossbow = (model >= ItemModels::Crossbow && model < Arrows) || model == ItemModels::SaintCrossbow ||
+                          (model >= ItemModels::DivineCrossbowOfArchangel && model < ItemModels::ArrowViperBow);
     if (crossbow)
         return Actors::HangingPlacement{{0.0f, 20.0f, 180.0f}, {-10.0f, 8.0f, 40.0f}};
-    if (model == 0xc1b)
+    if (model == ItemModels::DragonSoulStaff)
         return Actors::HangingPlacement{{110.0f, 180.0f, 90.0f}, {-10.0f, 5.0f, -10.0f}};
-    if (model == 0xa26)
+    if (model == ItemModels::ArrowViperBow)
         return Actors::HangingPlacement{{-60.0f, 0.0f, -80.0f}, {-5.0f, 20.0f, 0.0f}};
-    if ((model >= 0xa12 && model < 0xc12) || model == 0xc1a)
+    if (IsModelIn(ItemGroup::Bows, model) || model == ItemModels::StaffOfDestruction)
         return Actors::HangingPlacement{{70.0f, 0.0f, 90.0f}, {-10.0f, 5.0f, 10.0f}};
     return Actors::HangingPlacement{{70.0f, 0.0f, 90.0f}, {-20.0f, 5.0f, 40.0f}};
 }
@@ -258,7 +270,7 @@ Result ItemSprites(const Frame& frame, std::int32_t model, const glm::vec3& orig
     const auto at = [&](std::size_t bone, const glm::vec3& offset) { return frame.GlobalPoint(bone, offset, origin); };
     switch (model)
     {
-    case 0x228:
+    case ItemModels::BoneBlade:
     {
         // 0x509ad9: two Impack03 at the sides of the guard.
         const double x = SineTimes(clock * D(0.4f), 0.25f) + D(0.7f);
@@ -269,7 +281,7 @@ Result ItemSprites(const Frame& frame, std::int32_t model, const glm::vec3& orig
         frame.Sprite(Impact, right, 0.75f, light);
         return {};
     }
-    case 0x229:
+    case ItemModels::ExplosionBlade:
     {
         const float p = F32(D(static_cast<float>(Mod(random, 60))) * D(0.05f) - D(1.5f));
         const float s = F32(D(static_cast<float>(Mod(random, 30))) * D(0.05f) + D(1.5f));
@@ -289,7 +301,7 @@ Result ItemSprites(const Frame& frame, std::int32_t model, const glm::vec3& orig
         frame.Sprite(Flare, eighth, 1.0f, light);
         return {};
     }
-    case 0x225:
+    case ItemModels::DivineSwordOfArchangel:
     {
         const glm::vec3 light{l, l * 0.3f, l * 0.1f};
         for (std::size_t bone = 2; bone <= 8; ++bone)
@@ -305,7 +317,7 @@ Result ItemSprites(const Frame& frame, std::int32_t model, const glm::vec3& orig
             static_cast<void>(random.Next());
         return {};
     }
-    case 0x226:
+    case ItemModels::KnightBlade:
     {
         // 0x509f17..0x509ff8: EDI from 0x68b184c to 0x68b18ac, bones 1 and 2; on each, the two flare01 at the same
         // point, the pulsing one and the gray one (0.3).
@@ -319,8 +331,8 @@ Result ItemSprites(const Frame& frame, std::int32_t model, const glm::vec3& orig
         }
         return {};
     }
-    case 0x227:
-    case 0x231:
+    case ItemModels::DarkReignBlade:
+    case ItemModels::RuneBlade:
     {
         // 0x50a005..0x50a138: in action 0x8c, outside map 10 and with half of the rand() calls, bone 1 shifted (rand()
         // % 30 − 15, rand() % 30 − 15, +20) releases four times the 0x617/0 joint (scale 10, no owner) and the 0x5c5/0
@@ -344,14 +356,14 @@ Result ItemSprites(const Frame& frame, std::int32_t model, const glm::vec3& orig
         }
         return {};
     }
-    case 0x619:
+    case ModelOf(ItemCode(ItemGroup::Maces, 7)):
     {
         const glm::vec3 point = at(1, glm::vec3{});
         frame.Sprite(Flare, point, 2.0f, {l, l * 0.9f, 0.0f});
         frame.Sprite(Flare, point, F32(SinePlus(clock * D(0.002f), D(0.5f))), glm::vec3(0.5f));
         return {};
     }
-    case 0x61a:
+    case ItemModels::BattleScepter:
     {
         const float scale = F32(SinePlus(clock * D(0.001f), D(1.0f)));
         const glm::vec3 light{l * 0.2f, l * 0.1f, l * 3.0f};
@@ -365,7 +377,7 @@ Result ItemSprites(const Frame& frame, std::int32_t model, const glm::vec3& orig
         frame.Sprite(Shiny, front, 0.6f, white, rotation);
         return {};
     }
-    case 0x61b:
+    case ItemModels::MasterScepter:
     {
         // 0x50a683..0x50a75f: ESI from 1 to 4 over 0x68b184c + ESI · 0x30, bones 2 to 5; with ESI at 3 (bone 4), the
         // Shiny02.
@@ -379,7 +391,7 @@ Result ItemSprites(const Frame& frame, std::int32_t model, const glm::vec3& orig
         }
         return {};
     }
-    case 0x61c:
+    case ItemModels::GreatScepter:
     {
         const float v = F32(SineTimes(clock * D(0.001f), 0.5f) + D(0.7f));
         const glm::vec3 head = at(2, glm::vec3{});
@@ -395,7 +407,7 @@ Result ItemSprites(const Frame& frame, std::int32_t model, const glm::vec3& orig
         frame.Sprite(Shiny, tip, 0.4f, white, F32(D(360.0f) - D(rotation)));
         return {};
     }
-    case 0x61d:
+    case ItemModels::LordScepter:
     {
         const glm::vec3 light{1.0f, 0.6f, 0.3f};
         const glm::vec3 first = at(1, glm::vec3{});
@@ -408,7 +420,7 @@ Result ItemSprites(const Frame& frame, std::int32_t model, const glm::vec3& orig
         }
         return {};
     }
-    case 0x61e:
+    case ItemModels::GreatLordScepter:
     {
         const float rotation = static_cast<float>(Mod(random, 360));
         const float x = F32(SineTimes(clock * D(0.002f), 0.3f) + D(0.7f));
@@ -418,7 +430,7 @@ Result ItemSprites(const Frame& frame, std::int32_t model, const glm::vec3& orig
         frame.Sprite(Shiny, point, 1.0f, glm::vec3(0.5f), F32(D(360.0f) - D(rotation)));
         return {};
     }
-    case 0x61f:
+    case ItemModels::DivineScepterOfArchangel:
     {
         const glm::vec3 light{l, l * 0.3f, l * 0.1f};
         const glm::vec3 point = at(0, glm::vec3{});
@@ -427,7 +439,7 @@ Result ItemSprites(const Frame& frame, std::int32_t model, const glm::vec3& orig
         frame.Sprite(Flare, point, 2.0f, light);
         return {};
     }
-    case 0x620:
+    case ItemModels::SoleyScepter:
     {
         // 0x50a169..0x50a398, HDK_Mace: two Shiny02 and a flare01 on the trident, two Shiny02 on the pommel, at
         // (0, p ± 100, p) of bone 0, from six rand() taken even with the table full.
@@ -458,7 +470,7 @@ Result ItemSprites(const Frame& frame, std::int32_t model, const glm::vec3& orig
         frame.Sprite(Shiny, point, F32(D(scale) - D(SmallShrink)), light, 90.0f);
         return {};
     }
-    case 0x81c:
+    case ItemModels::DragonSpear:
     {
         const glm::vec3 light{l * 0.2f, l * 0.1f, l * 0.8f};
         for (std::size_t bone = 1; bone <= 8; ++bone)
@@ -468,27 +480,27 @@ Result ItemSprites(const Frame& frame, std::int32_t model, const glm::vec3& orig
         }
         return {};
     }
-    case 0xa16:
-    case 0xa17:
+    case ItemModels::TigerBow:
+    case ItemModels::SilverBow:
     {
         const glm::vec3 light{l, l * 0.6f, l * 0.2f};
         for (const std::size_t bone : {std::size_t{2}, std::size_t{6}})
             frame.BoneSprite(Shiny, bone, 1.0f, light, origin);
         return {};
     }
-    case 0xa18:
-    case 0xa23:
+    case ItemModels::ChaosNatureBow:
+    case ItemModels::CelestialBow:
     {
-        const glm::vec3 light =
-            model == 0xa18 ? glm::vec3{l * 0.6f, l, l * 0.8f} : glm::vec3{l * 0.5f, l * 0.5f, l * 0.8f};
+        const glm::vec3 light = model == ItemModels::ChaosNatureBow ? glm::vec3{l * 0.6f, l, l * 0.8f}
+                                                                    : glm::vec3{l * 0.5f, l * 0.5f, l * 0.8f};
         for (std::size_t bone = 13; bone <= 18; ++bone)
             frame.BoneSprite(Shiny, bone, 1.0f, light, origin);
-        if (model == 0xa23)
+        if (model == ItemModels::CelestialBow)
             for (std::size_t bone = 5; bone <= 8; ++bone)
                 frame.BoneSprite(Shiny, bone, 1.0f, light, origin);
         return {};
     }
-    case 0xa25:
+    case ItemModels::GreatReignCrossbow:
     {
         for (std::size_t bone = 1; bone <= 5; ++bone)
         {
@@ -501,7 +513,7 @@ Result ItemSprites(const Frame& frame, std::int32_t model, const glm::vec3& orig
         }
         return {};
     }
-    case 0xa26:
+    case ItemModels::ArrowViperBow:
     {
         const float scale = F32(D(F32(SinePlus(clock * D(0.001f), D(1.0f)))) * D(0.8f));
         const glm::vec3 light{l * 3.0f, l, l};
@@ -520,7 +532,7 @@ Result ItemSprites(const Frame& frame, std::int32_t model, const glm::vec3& orig
         frame.Sprite(Shiny, nock, 0.8f, shine, rotation);
         return {};
     }
-    case 0xa27:
+    case ItemModels::SylphWindBow:
     {
         // 0x50af03..0x50afac: with half of the rand() calls, the 0x5c6/0xb spark of 0.8 on bone 4 and on bone 12, with
         // the light (0.8, 0.8, 0.2) and the character's angles.
@@ -547,7 +559,7 @@ Result ItemSprites(const Frame& frame, std::int32_t model, const glm::vec3& orig
             frame.Sprite(Flare, string, scale, {1.0f, 1.0f, 0.4f});
         return {};
     }
-    case 0xc1c:
+    case ItemModels::DivineStaffOfArchangel:
     {
         const glm::vec3 light{l, l * 0.3f, l * 0.1f};
         for (int i = 0; i < 10; ++i)
@@ -559,7 +571,7 @@ Result ItemSprites(const Frame& frame, std::int32_t model, const glm::vec3& orig
         }
         return {};
     }
-    case 0xc1d:
+    case ItemModels::StaffOfKundun:
     {
         const double x = SineTimes(clock * D(0.002f), 0.3f) + D(0.7f);
         const float rotation = static_cast<float>(Mod(random, 360));
@@ -575,7 +587,7 @@ Result ItemSprites(const Frame& frame, std::int32_t model, const glm::vec3& orig
         }
         return {};
     }
-    case 0xc1e:
+    case ItemModels::GrandViperStaff:
     {
         // 0x50b411..0x50b4e7: Spark03 at (0, p − 170, p) of bone 0, with p = rand() % 60 · 0.05f − 1.5f and the scale
         // rand() % 15 · 0.05f + 1.8f. The point stays in the character's +0x40, and the 0x618/0x11 joint (scale 30,
@@ -622,7 +634,7 @@ Result ItemSprites(const Frame& frame, std::int32_t model, const glm::vec3& orig
         }
         return {};
     }
-    case 0xe21:
+    case ItemModels::GrandSoulShield:
     {
         const glm::vec3 point = at(1, glm::vec3(15.0f, -15.0f, 0.0f));
         const glm::vec3 light{l * 0.6f, l * 0.6f, l + l};
@@ -703,13 +715,14 @@ Core::Expected<Models::AnimationState, std::string> AnimateThePart(const Frame& 
     const Kernel::ActorState& actor = frame.actor;
     // 0x5093a3 and 0x50997e: the model's action is the part's, except 0x1a18 in the safe zone (with the part's model,
     // not the one that draws).
-    const std::uint8_t action = part.model == 0x1a18 && actor.safeZone != 0 ? 1 : part.animation.action;
+    const std::uint8_t action =
+        part.model == ItemModels::WingsOfDarkness && actor.safeZone != 0 ? 1 : part.animation.action;
     // 0x5099a2..0x5099ed: 0x4ec200 advances the animation except with the flag on a weapon from 0xa12 to 0xc11 or with
     // +0x78 & 0x1000, and without actions (+0x26) it does nothing. It reads the action of +0xa0 without looking at how
     // many the model has: with one too many, it reads the heap after its array (Q-C1119). What it reads there only
     // moves the part's frame, and in a model of one action with one key 0x4eb860 poses that key with any frame: the
     // part stays as it was. With more keys the pose depends on that read, and it stops.
-    const bool still = placed && model >= 0xa12 && model < 0xc12;
+    const bool still = placed && IsModelIn(ItemGroup::Bows, model);
     const bool moves =
         !still && (actor.flags78 & FrozenAnimationFlag) != FrozenAnimationFlag && !skeleton.actions.empty();
     const bool readsPastTheActions = moves && action >= skeleton.actions.size();
@@ -765,10 +778,8 @@ Result HangItem(const Frame& frame, const glm::vec3& offset, Kernel::ActorItemPa
         return {};
     const auto type = static_cast<std::uint16_t>(model);
     // 0x5093bb: 0x607b60 builds the object with the item's type.
-    Models::ObjectRandoms randoms{};
-    for (std::size_t index = 0; index < HangingRandomCount(type); ++index)
-        randoms[index] = pass.random.Next();
-    const Models::ObjectState state = Models::NativeItemObjectState(type, pass.frameClock, randoms);
+    const Models::ObjectState state =
+        DrawItemObject(static_cast<std::int16_t>(model), pass.frameClock, pass.random).state;
     const auto place = PlaceTheItem(frame, offset, part, model, placed);
     if (!place.HasValue())
         return Core::Unexpected(place.Error());
@@ -820,10 +831,9 @@ BackItem BackItemOf(const Kernel::ActorState& actor, bool back)
     const std::int32_t right = static_cast<std::int16_t>(actor.hands[0].model);
     if (back)
     {
-        if ((left >= 0xa12 && left < Bolts) || left == 0xa23 || left == 0xa26 || left == 0xa27)
+        if (IsBowModel(left))
             return {true, 1};
-        if ((right >= 0xa1a && right < Arrows) || (right >= 0xa22 && right < 0xa23) ||
-            (right >= 0xa24 && right < 0xc12))
+        if (IsCrossbowModel(right))
             return {true, 0};
         return {true, left == Bolts ? std::size_t{1} : std::size_t{0}};
     }
@@ -852,7 +862,7 @@ Result HangTheBack(Frame& frame, bool back, std::uint8_t& petExcellent)
         actor.kind == 4 && frame.pass.map == Maps::LorenciaMap && actor.subtype >= 0xd1 && actor.subtype <= 0xd3;
     if (guard)
     {
-        model = 0xa1b;
+        model = ItemModels::GoldenCrossbow;
         level = 8;
     }
     else if (!selected.selected || model == NoItem)
@@ -863,7 +873,7 @@ Result HangTheBack(Frame& frame, bool back, std::uint8_t& petExcellent)
     const float savedFrame = wings.animation.frame;
     wings.bone = WingsBone;
     wings.speed = WingKeysPerOriginalFrame(actor.animation.action);
-    const bool placed = model >= 0x212 && model < 0x1012;
+    const bool placed = model >= FirstModelOf(ItemGroup::Swords) && model < FirstModelOf(ItemGroup::Helms);
     if (placed)
         wings.speed = PlayerActionSpeed(frame.pass, 1);
     if (auto hung = HangItem(frame, {0.0f, 0.0f, 15.0f}, wings, model, level, hand.flags1b, placed); !hung.HasValue())
@@ -880,7 +890,6 @@ Result HangTheBack(Frame& frame, bool back, std::uint8_t& petExcellent)
 // 0 the excellent Helper02 then carries ([ebp-0x24], Q-C1331).
 Result HangTheEventWeapon(Frame& frame, bool back, std::uint8_t& petExcellent)
 {
-    constexpr std::array<std::int32_t, 3> EventWeapons{0xc1c, 0x225, 0xa24};
     Kernel::ActorState& actor = frame.actor;
     petExcellent = 0;
     Kernel::ActorItemPart& wings = actor.wings;
@@ -888,8 +897,8 @@ Result HangTheEventWeapon(Frame& frame, bool back, std::uint8_t& petExcellent)
     wings.speed = WingKeysPerOriginalFrame(actor.animation.action);
     std::int32_t model = static_cast<std::int16_t>(actor.hands[BackItemOf(actor, back).hand].model);
     const auto weapon = static_cast<std::size_t>(actor.byte360);
-    if (weapon >= 1 && weapon <= EventWeapons.size())
-        model = EventWeapons[weapon - 1];
+    if (weapon >= 1 && weapon <= Tables::AbsoluteWeaponModels.size())
+        model = Tables::AbsoluteWeaponModels[weapon - 1];
     // Q-C1332: with the slot empty (−1, a GM without a weapon), 0x50934f takes entry −1 of [0x5769ad8] and writes in
     // the 0xe0 bytes before the model table.
     if (model < 0)
@@ -937,23 +946,23 @@ void SetTheHandPace(const Frame& frame, Kernel::ActorItemPart& part, std::int32_
         part.animation.action = 0;
         part.speed = PlayerActionSpeed(frame.pass, 0x2e);
     }
-    else if (model == 0x614)
+    else if (model == ItemModels::Flaid)
     {
         const bool swing = action >= 0x23 && action <= 0x24;
         part.animation.action = swing ? 2 : 1;
         part.speed = swing ? PlayerActionSpeed(frame.pass, 0x23) : one;
     }
-    else if (model == 0x617)
+    else if (model == ItemModels::CrystalSword)
     {
         part.animation.action = 0;
         part.speed = F32(D(one) + D(one));
     }
-    else if (model == 0xc18)
+    else if (model == ItemModels::StaffOfRessurection)
     {
         part.animation.action = 0;
         part.speed = F32(D(one) * D(15.0f));
     }
-    else if (model >= 0x212 && model < 0x412)
+    else if (IsModelIn(ItemGroup::Swords, model))
     {
         part.animation.action = 0;
         part.speed = one;
@@ -996,23 +1005,23 @@ Result HandSprites(const Frame& frame, const Kernel::ActorItemPart& part, glm::v
     };
     switch (static_cast<std::int16_t>(part.model))
     {
-    case 0x216:
-    case 0x217:
-    case 0x21f:
+    case ItemModels::SwordOfAssassin:
+    case ItemModels::Blade:
+    case ItemModels::DoubleBlade:
         return blade({0.0f, -110.0f, 5.0f});
-    case 0x219:
-    case 0x21c:
+    case ItemModels::Falchion:
+    case ItemModels::LightSaber:
         return blade({0.0f, -110.0f, 0.0f});
-    case 0x21a:
-    case 0x21b:
+    case ItemModels::SerpentSword:
+    case ItemModels::SwordOfSalamander:
         return blade({0.0f, -110.0f, -5.0f});
-    case 0x21d:
-    case 0x220:
+    case ItemModels::LegendarySword:
+    case ItemModels::LightningSword:
         return blade({0.0f, -150.0f, 0.0f});
-    case 0x21e:
+    case ItemModels::HeliacalSword:
         light = glm::vec3(lum);
         return blade({0.0f, -160.0f, 0.0f});
-    case 0x223:
+    case ItemModels::DarkBreaker:
     {
         // 0x50eb43..0x50ecf0: the width sin(clock · 0.004f) · 10 + 20 and two 0x610/4 joints with the character as
         // owner and its angles, from (0, −20, −40) to (0, −160, −10) and from (0, −10, 28) to (0, −145, 18) of the
@@ -1034,7 +1043,7 @@ Result HandSprites(const Frame& frame, const Kernel::ActorItemPart& part, glm::v
         }
         return {};
     }
-    case 0x224:
+    case ItemModels::ThunderBlade:
     {
         const glm::vec3 point = at(glm::vec3(0.0f, -20.0f, 15.0f));
         const double x = SinePlus(clock * D(0.004f), D(1.0f)) * D(0.3f);
@@ -1054,7 +1063,7 @@ Result HandSprites(const Frame& frame, const Kernel::ActorItemPart& part, glm::v
         }
         return {};
     }
-    case 0x617:
+    case ItemModels::CrystalSword:
     {
         light = {lum, lum * 0.6f, lum * 0.4f};
         for (int y = 0; y > -160; y -= 20)
@@ -1066,7 +1075,7 @@ Result HandSprites(const Frame& frame, const Kernel::ActorItemPart& part, glm::v
         }
         return {};
     }
-    case 0x618:
+    case ItemModels::ChaosDragonAxe:
     {
         const glm::vec3 head = at(glm::vec3(0.0f, -84.0f, 0.0f));
         const float v = F32(SineTimes(clock * D(0.004f), 0.3f) + D(0.7f));
@@ -1082,11 +1091,11 @@ Result HandSprites(const Frame& frame, const Kernel::ActorItemPart& part, glm::v
             frame.BoneSprite(Shiny, bone, 1.0f, light, position);
         return {};
     }
-    case 0xa1f:
-    case 0xa20:
+    case ItemModels::BlueWingCrossbow:
+    case ItemModels::AquaGoldCrossbow:
     {
-        light = part.model == 0xa1f ? glm::vec3{lum * 0.2f, lum * 0.4f, lum * 0.6f}
-                                    : glm::vec3{lum * 0.6f, lum * 0.4f, lum * 0.2f};
+        light = part.model == ItemModels::BlueWingCrossbow ? glm::vec3{lum * 0.2f, lum * 0.4f, lum * 0.6f}
+                                                           : glm::vec3{lum * 0.6f, lum * 0.4f, lum * 0.2f};
         for (int z = 0; z > -120; z -= 20)
         {
             const glm::vec3 point = at(glm::vec3(0.0f, -20.0f, static_cast<float>(z)));
@@ -1094,7 +1103,7 @@ Result HandSprites(const Frame& frame, const Kernel::ActorItemPart& part, glm::v
         }
         return {};
     }
-    case 0xa22:
+    case ItemModels::SaintCrossbow:
     {
         light = {lum * 0.4f, lum * 0.6f, lum};
         for (int i = 0; i > -6; --i)
@@ -1104,13 +1113,13 @@ Result HandSprites(const Frame& frame, const Kernel::ActorItemPart& part, glm::v
         }
         return {};
     }
-    case 0xc16:
+    case ItemModels::GordonStaff:
     {
         const glm::vec3 point = at(glm::vec3(0.0f, -90.0f, 0.0f));
         frame.Sprite(Shiny, point, 2.0f, {lum * 0.4f, lum * 0.8f, lum * 0.6f});
         return {};
     }
-    case 0xc17:
+    case ItemModels::LegendaryStaff:
     {
         const glm::vec3 point = at(glm::vec3(0.0f, -145.0f, 0.0f));
         light = {lum * 0.4f, lum * 0.6f, lum};
@@ -1118,7 +1127,7 @@ Result HandSprites(const Frame& frame, const Kernel::ActorItemPart& part, glm::v
         frame.Sprite(Lightning, point, 0.3f, light);
         return {};
     }
-    case 0xc18:
+    case ItemModels::StaffOfRessurection:
     {
         const glm::vec3 point = at(glm::vec3(0.0f, -145.0f, 0.0f));
         light = {lum, lum * 0.6f, lum * 0.4f};
@@ -1148,7 +1157,7 @@ Result HandSprites(const Frame& frame, const Kernel::ActorItemPart& part, glm::v
         }
         return {};
     }
-    case 0xc19:
+    case ItemModels::ChaosLightningStaff:
     {
         light = {lum * 0.4f, lum * 0.6f, lum};
         frame.BoneSprite(Shiny, 0x1b, 2.0f, light, position);
@@ -1156,7 +1165,7 @@ Result HandSprites(const Frame& frame, const Kernel::ActorItemPart& part, glm::v
             frame.BoneSprite(Flare, bone, 1.5f, light, position);
         return {};
     }
-    case 0xc1b:
+    case ItemModels::DragonSoulStaff:
     {
         light = {lum * 0.6f, lum * 0.6f, lum + lum};
         const glm::vec3 head = at(glm::vec3(0.0f, -120.0f, 5.0f));
@@ -1166,7 +1175,7 @@ Result HandSprites(const Frame& frame, const Kernel::ActorItemPart& part, glm::v
         frame.Sprite(Flare, foot, F32(D(lum) + D(1.0f)), light);
         return {};
     }
-    case 0xe20:
+    case ItemModels::LegendaryShield:
     {
         const glm::vec3 point = at(glm::vec3(20.0f, 0.0f, 0.0f));
         frame.Sprite(Shiny, point, 1.5f, {lum * 0.4f, lum * 0.6f, F32(D(lum) * D(1.5f))});
@@ -1409,14 +1418,14 @@ Result RaiseTheHandSpirals(Frame& frame)
         const Kernel::ActorItemPart& hand = actor.hands[index];
         const auto model = static_cast<std::int16_t>(hand.model);
         const bool skipped =
-            index == 0 ? model == Arrows : model == Bolts || (model >= 0xe12 && model < 0x1012); // 0x50e1c5
+            index == 0 ? model == Arrows : model == Bolts || IsModelIn(ItemGroup::Shields, model); // 0x50e1c5
         if (skipped)
             continue;
         if (hand.bone >= pass.body.size())
             return Core::Unexpected(std::format("{:#x}: el hueso {:#x} del cuerpo no existe", Calls[index].point,
                                                 static_cast<int>(hand.bone)));
         const glm::vec3 point = frame.BodyPoint(hand.bone, {});
-        if (model >= 0xa12 && model < 0xc12) // 0x50e146
+        if (IsModelIn(ItemGroup::Bows, model)) // 0x50e146
             key = 1;
         const Kernel::ModelEffectArguments spiral{.type = SpiralEffect,
                                                   .position = point,

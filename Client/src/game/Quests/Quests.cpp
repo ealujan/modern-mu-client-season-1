@@ -1,6 +1,7 @@
 #include "Quests/Quests.h"
 
 #include "Core/Expected.h"
+#include "Tables/ItemCode.h"
 #include "Tables/QuestTable.h"
 #include "Models/LogicalAccess.h"
 #include "Kernel/ActorState.h"
@@ -34,7 +35,7 @@ namespace
 // 0x418e81 and 0x418f19: the hero's +0x390 follows quest 3.
 constexpr std::int32_t HeroFlagQuest = 3;
 // 0x4194e6: the item's type is group · 0x200 + index.
-constexpr std::int32_t ItemGroupSize = 0x200;
+constexpr std::int32_t ItemGroupSize = Tables::ItemModelsPerGroup;
 // 0x418fe3 and 0x419011: the link of a condition that applies to every request.
 constexpr std::uint8_t AnyEntry = 0xff;
 // 0x4194c0 and 0x419b10: the item requests.
@@ -320,7 +321,7 @@ std::int32_t MissingQuestItems(const Kernel::OwnInventory& inventory, std::int32
         if (static_cast<std::int32_t>(static_cast<std::int16_t>(item.id)) != type ||
             static_cast<std::int32_t>(item.occupied) <= 0)
             continue;
-        if (level != AnyLevel && static_cast<std::int32_t>((item.scalar1Low >> 3) & 0xfu) != level)
+        if (level != AnyLevel && LevelOf(item) != level)
             continue;
         ++found;
         if (count <= found)

@@ -110,7 +110,7 @@ constexpr double ItemStep = 25.0;
 constexpr std::int32_t ItemNameLeft = 0x1fe;
 constexpr float ItemLeft = 480.0f;
 constexpr float ItemSize = 20.0f;
-constexpr std::int32_t ItemGroupSize = 0x200;
+constexpr std::int32_t ItemGroupSize = Tables::ItemModelsPerGroup;
 constexpr std::uint8_t ItemEntry = 1;
 // 0x41ca7e..0x41cb44: the quest button of the character window.
 constexpr float QuestButtonX = 505.0f;

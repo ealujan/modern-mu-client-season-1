@@ -1,5 +1,6 @@
 #include "Actors/ActorCharacterSet.h"
 
+#include "Tables/ItemCode.h"
 #include "Core/Expected.h"
 #include "Tables/PlayerModels.h"
 #include "Kernel/CharacterAppearance.h"
@@ -19,8 +20,10 @@ namespace Client::Actors
 {
 namespace
 {
-constexpr std::uint16_t Raven = 0x1c17;
-constexpr std::uint16_t HeightOffsetPet = 0x1c15;
+namespace ItemModels = Tables::ItemModels;
+
+constexpr std::uint16_t Raven = static_cast<std::uint16_t>(ItemModels::DarkRaven);
+constexpr std::uint16_t HeightOffsetPet = static_cast<std::uint16_t>(ItemModels::HornOfDinorant);
 
 std::uint8_t ByteOf(Kernel::Equipment equipment, std::size_t index)
 {
@@ -41,9 +44,9 @@ struct PetAndHelper
 // 0x513b3c..0x513bd6: the pet of b[4] & 3 and its helper.
 PetAndHelper BasePet(Kernel::Equipment equipment)
 {
-    constexpr std::uint16_t Guardian = 0x1c12;
-    constexpr std::uint16_t Imp = 0x1c13;
-    constexpr std::uint16_t Unilia = 0x1c14;
+    constexpr std::uint16_t Guardian = static_cast<std::uint16_t>(ItemModels::GuardianAngel);
+    constexpr std::uint16_t Imp = static_cast<std::uint16_t>(ItemModels::Imp);
+    constexpr std::uint16_t Unilia = static_cast<std::uint16_t>(ItemModels::HornOfUnilia);
     constexpr std::uint16_t UniliaHelper = 0xc6;
     constexpr std::uint16_t DinorantHelper = 0x110;
     switch (ByteOf(equipment, 4) & 3)
@@ -148,7 +151,7 @@ Core::Expected<void, std::string> CreatePets(const PetTarget& target, Kernel::Eq
         return base;
     }
     const std::uint8_t flags = ByteOf(equipment, 11);
-    constexpr std::uint16_t DarkHorse = 0x1c16;
+    constexpr std::uint16_t DarkHorse = static_cast<std::uint16_t>(ItemModels::DarkHorse);
     if ((flags & 1) != 0)
     {
         if (auto horse = CreatePet(target, {DarkHorse, Assets::DarkHorseModel}); !horse.HasValue())
@@ -156,7 +159,7 @@ Core::Expected<void, std::string> CreatePets(const PetTarget& target, Kernel::Eq
             return horse;
         }
     }
-    constexpr std::uint16_t Fenrir = 0x1c37;
+    constexpr std::uint16_t Fenrir = static_cast<std::uint16_t>(ItemModels::HornOfDoom);
     if ((flags & 4) != 0)
     {
         auto& part = target.actor.pet;

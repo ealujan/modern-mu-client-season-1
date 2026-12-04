@@ -25,17 +25,21 @@ namespace Client::Tooltips
 {
 namespace
 {
+namespace Codes = Tables::ItemCodes;
+using Tables::FirstCodeOf;
+using Tables::ItemGroup;
+
 using Frame = ItemTooltipFrame;
 
-bool InRange(std::int32_t type, std::int32_t first, std::int32_t last)
+bool InClosedRange(std::int32_t type, std::int32_t first, std::int32_t last)
 {
     return type >= first && type <= last;
 }
 
 // 0x402b30 and 0x402d30: the Bless (2) and Soul (3) bundles count (5 · level + 5) · 2 jewels, in a signed byte: from
 // level 12 on it is negative and there is no line.
-constexpr std::uint16_t BlessBundle = 0x181e;
-constexpr std::uint16_t SoulBundle = 0x181f;
+constexpr std::uint16_t BlessBundle = static_cast<std::uint16_t>(Codes::JewelOfBlessPlus1);
+constexpr std::uint16_t SoulBundle = static_cast<std::uint16_t>(Codes::JewelOfSoulPlus1);
 constexpr std::size_t BundleText = 1819;
 constexpr std::size_t UnbundleText = 1820;
 constexpr std::size_t BlessText = Tables::Texts::JewelOfBlessText;
@@ -48,42 +52,42 @@ struct TypeText
     std::size_t text = 0;
 };
 
-constexpr std::array<TypeText, 8> TypeTexts{{{0x1c0d, 572},
-                                             {0x1c0e, 573},
-                                             {0x1c10, 621},
-                                             {0x1c11, 637},
-                                             {0x1c12, 637},
-                                             {0x180f, 574},
-                                             {0x1c16, 619},
-                                             {0x1c1f, 1289}}};
-constexpr std::uint16_t Guardian = 0x1a00;
+constexpr std::array<TypeText, 8> TypeTexts{{{Codes::JewelOfBless, 572},
+                                             {Codes::JewelOfSoul, 573},
+                                             {Codes::JewelOfLife, 621},
+                                             {Codes::DevilsEye, 637},
+                                             {Codes::DevilsKey, 637},
+                                             {Codes::JewelOfChaos, 574},
+                                             {Codes::JewelOfCreation, 619},
+                                             {Codes::JewelOfGuardian, 1289}}};
+constexpr std::uint16_t Guardian = static_cast<std::uint16_t>(Codes::GuardianAngel);
 constexpr std::size_t AbsorbText = Texts::DamageAbsorptionText;
 constexpr std::int32_t GuardianAbsorb = 0x14;
 constexpr std::size_t MaxLifeText = 739;
 constexpr std::int32_t GuardianLife = 0x32;
-constexpr std::uint16_t Imp = 0x1a01;
+constexpr std::uint16_t Imp = static_cast<std::uint16_t>(Codes::Imp);
 constexpr std::size_t ImpText = 576;
 
 // 0x5b5c66..0x5b5e2a: the wings and 0x1a03 with the damage they add, the one they absorb and 579.
-constexpr std::int32_t FirstWing = 0x1800;
-constexpr std::int32_t LastWing = 0x1802;
-constexpr std::int32_t FirstHighWing = 0x1803;
-constexpr std::int32_t LastHighWing = 0x1806;
+constexpr std::int32_t FirstWing = FirstCodeOf(ItemGroup::Wings);
+constexpr std::int32_t LastWing = Codes::WingsOfSatan;
+constexpr std::int32_t FirstHighWing = Codes::WingsOfSpirit;
+constexpr std::int32_t LastHighWing = Codes::WingsOfDarkness;
 constexpr std::size_t AddDamageText = Texts::DamageIncreaseText;
 constexpr std::size_t SpeedText = Texts::SpeedIncreaseText;
 constexpr std::int32_t WingBase = 0xc;
 constexpr std::int32_t HighWingDamageBase = 0x20;
 constexpr std::int32_t HighWingAbsorbBase = 0x19;
-constexpr std::uint16_t Dinorant = 0x1a03;
+constexpr std::uint16_t Dinorant = static_cast<std::uint16_t>(Codes::HornOfDinorant);
 constexpr std::int32_t DinorantDamage = 0xf;
 constexpr std::int32_t DinorantAbsorb = 0xa;
 
 // 0x5b5e34..0x5b6394.
-constexpr std::uint16_t PetSpirit = 0x1a1f;
+constexpr std::uint16_t PetSpirit = static_cast<std::uint16_t>(Codes::Spirit);
 constexpr std::array<std::size_t, 2> PetSpiritTexts{1215, 1216};
-constexpr std::uint16_t MonarchCrest = 0x1a0e;
+constexpr std::uint16_t MonarchCrest = static_cast<std::uint16_t>(Codes::BlueFeather);
 constexpr std::array<std::size_t, 2> MonarchCrestTexts{748, 1236};
-constexpr std::uint16_t StatFruit = 0x1a0f;
+constexpr std::uint16_t StatFruit = static_cast<std::uint16_t>(Codes::Fruit);
 constexpr std::array<std::size_t, 5> StatTexts{168, 169, 167, 166, 1900};
 constexpr std::size_t AddStatText = 636;
 constexpr std::size_t RemoveStatText = 1910;
@@ -92,22 +96,22 @@ constexpr std::size_t RemovedText = 1908;
 constexpr std::int32_t CommandFruitLevel = 4;
 constexpr std::size_t UsableByText = Texts::UsableByText;
 constexpr std::size_t DarkLordText = Texts::DarkLordText;
-constexpr std::uint16_t FirstCloakPiece = 0x1a10;
-constexpr std::uint16_t SecondCloakPiece = 0x1a11;
+constexpr std::uint16_t FirstCloakPiece = static_cast<std::uint16_t>(Codes::ScrollOfArchangel);
+constexpr std::uint16_t SecondCloakPiece = static_cast<std::uint16_t>(Codes::BloodBone);
 constexpr std::size_t CloakText = 816;
-constexpr std::uint16_t BloodCastleTicket = 0x1a12;
+constexpr std::uint16_t BloodCastleTicket = static_cast<std::uint16_t>(Codes::InvisibilityCloak);
 constexpr std::size_t BloodCastleText = 814;
 constexpr std::size_t RightClickText = Texts::RightClickToSeeText;
 constexpr std::size_t EventTimeText = Texts::TimeLeftToTheEventText;
-constexpr std::uint16_t SiegePotion = 0x1c07;
+constexpr std::uint16_t SiegePotion = static_cast<std::uint16_t>(Codes::SiegePotion);
 constexpr std::array<std::size_t, 3> BlessPotionTexts{1417, 1418, 1419};
 constexpr std::array<std::size_t, 3> SoulPotionTexts{1638, 1639, 1472};
-constexpr std::uint16_t Archer = 0x1a07;
+constexpr std::uint16_t Archer = static_cast<std::uint16_t>(Codes::ContractSummon);
 constexpr std::array<std::size_t, 2> ArcherTexts{1460, 1461};
-constexpr std::uint16_t GuardianScroll = 0x1a0b;
+constexpr std::uint16_t GuardianScroll = static_cast<std::uint16_t>(Codes::OrderGuardianLifeStone);
 constexpr std::array<std::size_t, 2> GuardianScrollTexts{1416, 1462};
 // 0x5b63b7..0x5b69e7: the Chaos Castle armor and its levels.
-constexpr std::uint16_t ChaosCastleArmor = 0x1a1d;
+constexpr std::uint16_t ChaosCastleArmor = static_cast<std::uint16_t>(Codes::ArmorOfGuardman);
 // 0x5b63c0..0x5b63d0: classes 3 and 4 (+0x1d4 & 7, without the evolution) read from the seventh row of 0x6ba598.
 constexpr std::uint8_t HeroClassBits = 7;
 constexpr std::uint8_t FirstClassOfTheSecondTable = 3;
@@ -148,7 +152,7 @@ constexpr std::size_t RightClickToEnterText = 1157;                       // 0x7
 constexpr std::uint16_t LordSign = static_cast<std::uint16_t>(Tables::ItemCodes::Rena);
 constexpr std::int32_t LordSignLevel = 3;
 constexpr std::size_t LordSignText = 1291;
-constexpr std::uint16_t LostMap = 0x1c1c;
+constexpr std::uint16_t LostMap = static_cast<std::uint16_t>(Codes::LostMap);
 // 0x437d14..0x437d26: classes 3 and 4 (+0x1d4 & 7) read from the eighth row of 0x6b8b18 ([EBP − 4] at 7).
 constexpr std::size_t KalimaCount = 7;
 // 0x6b8b18 (.rdata), signed dwords: each Kalima's minimum and maximum level, seven rows for the other classes and
@@ -175,7 +179,7 @@ constexpr std::string_view KalimaBreak = "\n";
 constexpr std::size_t KalimaText = 58;                                          // 0x76c15d4
 constexpr std::size_t MagicStoneText = 1184;                                    // 0x7713d5c
 constexpr std::size_t KalimaFromLevelText = Tables::Texts::UsableFromLevelText; // 0x770f5e0
-constexpr std::uint16_t MarkOfKundun = 0x1c1d;
+constexpr std::uint16_t MarkOfKundun = static_cast<std::uint16_t>(Codes::SymbolOfKundun);
 constexpr std::size_t MarkCountText = Texts::FractionText;
 constexpr std::size_t MarkReadyText = 1182;
 constexpr std::size_t MarkMissingText = 1183;
@@ -221,7 +225,7 @@ bool WriteTheWings(Frame& frame, std::int32_t type)
 {
     TooltipWriter& lines = frame.lines;
     const std::int32_t level = frame.level;
-    if (InRange(type, FirstWing, LastWing))
+    if (InClosedRange(type, FirstWing, LastWing))
     {
         const std::int32_t value = level * 2 + WingBase;
         lines.Line(TooltipWhite, AddDamageText, value);
@@ -229,7 +233,7 @@ bool WriteTheWings(Frame& frame, std::int32_t type)
         lines.Line(TooltipWhite, SpeedText);
         return true;
     }
-    if (InRange(type, FirstHighWing, LastHighWing))
+    if (InClosedRange(type, FirstHighWing, LastHighWing))
     {
         lines.Line(TooltipWhite, AddDamageText, level * 2 + HighWingDamageBase);
         lines.Line(TooltipWhite, AbsorbText, level * 2 + HighWingAbsorbBase);

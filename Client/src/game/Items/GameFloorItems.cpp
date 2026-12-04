@@ -1,5 +1,6 @@
 #include "Items/GameFloorItems.h"
 
+#include "Tables/ItemCode.h"
 #include "Core/Expected.h"
 #include "Crt/CrtRandom.h"
 #include "Math/OriginalRotation.h"
@@ -20,6 +21,13 @@ namespace Client::Items
 {
 namespace
 {
+namespace ItemModels = Tables::ItemModels;
+using Tables::FirstModelOf;
+using Tables::IsModelIn;
+using Tables::ItemCode;
+using Tables::ItemGroup;
+using Tables::ModelOf;
+
 bool Between(std::int16_t type, std::int16_t first, std::int16_t end)
 {
     return type >= first && type < end;
@@ -28,36 +36,39 @@ bool Between(std::int16_t type, std::int16_t first, std::int16_t end)
 bool SettleTheFirstTypes(Kernel::FloorItemState& item)
 {
     const auto type = item.type;
-    if (Between(type, 0xa1a, 0xa23) || Between(type, 0xa24, 0xc12) || type == 0x223e || type == 0x1e23 ||
-        type == 0x1c34)
+    if (Between(type, ItemModels::Crossbow, ItemModels::CelestialBow) ||
+        Between(type, ItemModels::DivineCrossbowOfArchangel, FirstModelOf(ItemGroup::Staffs)) ||
+        type == ItemModels::MagicBox02 || type == ItemModels::DevilsEye || type == ItemModels::ClawOfBeast)
         item.angles.x = 90;
-    else if (Between(type, 0x612, 0xe12))
+    else if (Between(type, FirstModelOf(ItemGroup::Maces), FirstModelOf(ItemGroup::Shields)))
         item.angles.y = 270;
-    else if (Between(type, 0xe12, 0x1012))
+    else if (IsModelIn(ItemGroup::Shields, type))
         item.angles = {0, 270, 225};
-    else if (Between(type, 0x1212, 0x1812))
+    else if (Between(type, FirstModelOf(ItemGroup::Armors), FirstModelOf(ItemGroup::Boots)))
         item.angles.x = 270;
-    else if (Between(type, 0x1a12, 0x1c12) || type == 0x2242 || type == 0x2243)
+    else if (IsModelIn(ItemGroup::Wings, type) || type == ItemModels::MagicBox06 || type == ItemModels::MagicBox07)
         item.angles = {270, 0, 45};
-    else if (Between(type, 0x1e32, 0x1e35))
+    else if (Between(type, ModelOf(ItemCode(ItemGroup::Potions, 32)), ModelOf(ItemCode(ItemGroup::Potions, 35))))
     {
         item.angles.z = 90;
         item.scale = 0.7f;
     }
-    else if (type == 0x2244)
+    else if (type == ItemModels::MagicBox08)
         item.scale = 0.2f;
-    else if (type == 0x223f)
+    else if (type == ItemModels::MagicBox04)
     {
         item.angles.z = 45;
         item.scale = 1.1f;
     }
-    else if (type == 0x1e29)
+    else if (type == ItemModels::ScrollOfTheEmperor)
         item.angles = {0, 45, 45};
-    else if (type == 0x1e2a || Between(type, 0x1e2b, 0x1e2d) || type == 0x1c20 || type == 0x2241 || type == 0x1e26 ||
-             type == 0x224a)
+    else if (type == ItemModels::BrokenSword ||
+             Between(type, ItemModels::TearOfElf, ModelOf(ItemCode(ItemGroup::Potions, 27))) ||
+             type == ItemModels::BlueFeather || type == ItemModels::Beer02 || type == ItemModels::RemedyOfLove ||
+             type == ItemModels::DarkLordSleeve)
     {
         item.angles.z = 45;
-        if (type == 0x224a)
+        if (type == ItemModels::DarkLordSleeve)
             item.scale = 0.5f;
     }
     else
@@ -68,48 +79,48 @@ bool SettleTheFirstTypes(Kernel::FloorItemState& item)
 void SettleTheOtherTypes(Kernel::FloorItemState& item)
 {
     const auto type = item.type;
-    if (type == 0x1e24)
+    if (type == ItemModels::DevilsKey)
         item.angles = {270, 0, 270};
-    else if (type == 0x1e25 || type == 0x1e27)
+    else if (type == ItemModels::DevilsInvitation || type == ItemModels::Rena)
         item.angles = {270, 0, 90};
-    else if (type == 0x1e2f)
+    else if (type == ItemModels::SymbolOfKundun)
         item.angles = {90, 0, 70};
-    else if (type == 0x2245)
+    else if (type == ItemModels::EventBloodCastle03)
     {
         item.angles = {115, 75, 8};
         item.scale = 0.4f;
     }
-    else if (type == 0x1c22 || type == 0x1c23)
+    else if (type == ItemModels::ScrollOfArchangel || type == ItemModels::BloodBone)
     {
         item.angles = {-45, -5, 18};
         item.scale = 0.48f;
     }
-    else if (type == 0x1c24)
+    else if (type == ItemModels::InvisibilityCloak)
     {
         item.angles = {165, -168, 198};
         item.scale = 0.48f;
     }
-    else if (type == 0x1c30)
+    else if (type == ItemModels::CapeOfLord)
     {
         item.angles = {-45, 0, 45};
         item.scale = 0.5f;
     }
-    else if (type == 0x2246 || type == 0x2247)
+    else if (type == ItemModels::QuestItem3rd00 || type == ItemModels::QuestItem3rd01)
     {
         item.angles = {160, -183, 198};
-        item.scale = type == 0x2246 ? 0.38f : 0.54f;
+        item.scale = type == ItemModels::QuestItem3rd00 ? 0.38f : 0.54f;
     }
-    else if (Between(type, 0x1c27, 0x1c2b))
+    else if (Between(type, ItemModels::RingOfFire, ItemModels::PendantOfIce))
         item.angles.z = 20;
-    else if (type == 0x1c33)
+    else if (type == ItemModels::BlessOfGuardian)
     {
         item.angles.z = 45;
         item.scale = 1.2f;
     }
-    else if (type == 0x1c35 || type == 0x1c36 || type == 0x1c37)
+    else if (type == ItemModels::FragmentOfHorn || type == ItemModels::BrokenHorn || type == ItemModels::HornOfDoom)
     {
-        item.angles.z = type == 0x1c37 ? 180.0f : 90.0f;
-        if (type == 0x1c36)
+        item.angles.z = type == ItemModels::HornOfDoom ? 180.0f : 90.0f;
+        if (type == ItemModels::BrokenHorn)
             item.scale = 1.3f;
     }
 }
@@ -120,10 +131,10 @@ void SettleFloorItem(Kernel::FloorItemState& item)
 {
     const auto type = item.type;
     item.angles = {0, 0, -45};
-    if (Between(type, 0x212, 0x612))
+    if (Between(type, FirstModelOf(ItemGroup::Swords), FirstModelOf(ItemGroup::Maces)))
     {
         item.angles.x = 60;
-        if (type == 0x225)
+        if (type == ItemModels::DivineSwordOfArchangel)
             item.scale = 0.7f;
         return;
     }
@@ -172,7 +183,7 @@ Core::Expected<void, std::string> StepFloorItems(std::span<Kernel::FloorItemStat
         double ground = Terrain::TerrainHeightAt(context.heights, context.attributes, item.position.x, item.position.y,
                                                  context.fixedHeight) +
                         GroundHeight;
-        if (Between(item.type, 0x212, 0xe12))
+        if (Between(item.type, FirstModelOf(ItemGroup::Swords), FirstModelOf(ItemGroup::Shields)))
             ground += 40.0;
         if (ground >= item.position.z)
         {
@@ -180,7 +191,7 @@ Core::Expected<void, std::string> StepFloorItems(std::span<Kernel::FloorItemStat
             SettleFloorItem(item);
         }
         // 0x608905..0x608922: in the air, the shields turn on y (+0x20) and the rest on x (+0x1c).
-        else if (Between(item.type, 0xe12, 0x1012))
+        else if (Between(item.type, FirstModelOf(ItemGroup::Shields), FirstModelOf(ItemGroup::Helms)))
             item.angles.y = static_cast<float>(static_cast<double>(item.dropSpeed) * -10.0);
         else
             item.angles.x = static_cast<float>(static_cast<double>(item.dropSpeed) * -10.0);

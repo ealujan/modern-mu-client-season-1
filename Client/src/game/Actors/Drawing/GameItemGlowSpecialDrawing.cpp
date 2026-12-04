@@ -1,5 +1,6 @@
 #include "Actors/Drawing/GameItemGlowSpecialDrawing.h"
 
+#include "Tables/ItemCode.h"
 #include "Core/Expected.h"
 #include "Core/IClock.h"
 #include "Math/X87.h"
@@ -25,6 +26,11 @@ namespace Client::Actors::Drawing
 {
 namespace
 {
+namespace ItemModels = Tables::ItemModels;
+using Tables::ItemCode;
+using Tables::ItemGroup;
+using Tables::ModelOf;
+
 using Result = Core::Expected<void, std::string>;
 constexpr Render::TextureSlot ArmorChrome = Assets::TextureSlots::Bab2;
 using Math::F32;
@@ -174,14 +180,14 @@ Result EarlyCase(EarlyItemRenderer& draw, int level, std::uint8_t packedLevel)
 {
     switch (draw.object.model)
     {
-    case 0x1e2d:
+    case ModelOf(ItemCode(ItemGroup::Potions, 27)):
         return Fenrir(draw, level);
-    case 0x1a27:
-    case 0x1a28:
-    case 0x1a29:
-    case 0x1a2a:
+    case ItemModels::ScrollOfFireBurst:
+    case ItemModels::ScrollOfSummon:
+    case ItemModels::ScrollOfCriticalDamage:
+    case ItemModels::ScrollOfElectricSpark:
         return Scroll(draw);
-    case 0x1c21:
+    case ItemModels::Fruit:
         return QuestColor(draw, level);
     case 0x2245:
         draw.Color(glm::vec3(0.9f));
@@ -201,9 +207,9 @@ Result EarlyCase(EarlyItemRenderer& draw, int level, std::uint8_t packedLevel)
         return draw.Pass(-1, 0x44, {}, 1.0f, std::int16_t{0}, 1.0f);
     case 0x223f:
         return EventItem(draw, packedLevel);
-    case 0x1c23:
+    case ItemModels::BloodBone:
         return RedBlueItem(draw);
-    case 0x1c24:
+    case ItemModels::InvisibilityCloak:
     {
         draw.Color(glm::vec3(0.8f));
         const auto wave = draw.Wave(0.002f, 0.3f, 0.7f);
@@ -211,7 +217,7 @@ Result EarlyCase(EarlyItemRenderer& draw, int level, std::uint8_t packedLevel)
             return Core::Unexpected(wave.Error());
         return draw.Pass(-1, 0x42, {}, 1.0f, std::int16_t{0}, F32(wave.Value()));
     }
-    case 0x1c31:
+    case ItemModels::Spirit:
         if (auto result = draw.Pass(-1, 2); !result.HasValue())
             return result;
         if (level == 0 || level == 1)
@@ -232,10 +238,12 @@ Core::Expected<bool, std::string> DrawEarlyItemGlow(Render::ModelBatch& batch, c
                                                     std::uint8_t packedLevel, const ItemDrawContext& context)
 {
     const auto type = object.model;
-    const bool handled = type == 0x1e2d || (type >= 0x1a27 && type <= 0x1a2a) || type == 0x1c21 || type == 0x2245 ||
-                         (type == 0x2248 && level == 9) || (type == 0x2240 && level == 13) ||
-                         (type == 0x223f && (packedLevel == 14 || packedLevel == 15)) || type == 0x1c23 ||
-                         type == 0x1c24 || type == 0x1c31;
+    const bool handled =
+        type == ModelOf(ItemCode(ItemGroup::Potions, 27)) ||
+        (type >= ItemModels::ScrollOfFireBurst && type <= ItemModels::ScrollOfElectricSpark) ||
+        type == ItemModels::Fruit || type == 0x2245 || (type == 0x2248 && level == 9) ||
+        (type == 0x2240 && level == 13) || (type == 0x223f && (packedLevel == 14 || packedLevel == 15)) ||
+        type == ItemModels::BloodBone || type == ItemModels::InvisibilityCloak || type == ItemModels::Spirit;
     if (!handled)
         return false;
     EarlyItemRenderer draw(batch, models, object, clock, meshes, context);

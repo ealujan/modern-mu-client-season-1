@@ -4,6 +4,7 @@
 #include "Tables/ItemRecord.h"
 
 #include <array>
+#include <concepts>
 #include <cstddef>
 #include <cstdint>
 #include <functional>
@@ -55,6 +56,22 @@ struct GAME_API ItemState
     [[nodiscard]] std::uint8_t OptionTag(std::uint8_t index) const;
     [[nodiscard]] std::uint8_t OptionValue(std::uint8_t index) const;
 };
+
+// An item's level: bits 3 to 6 of its first scalar (D+4, B1's low byte), (x >> 3) & 0xf, read signed or not.
+template <std::integral Bits> [[nodiscard]] constexpr std::uint8_t LevelOf(Bits scalar1) noexcept
+{
+    constexpr std::uint32_t LevelShift = 3;
+    constexpr std::uint32_t LevelMask = 0xf;
+    return static_cast<std::uint8_t>((static_cast<std::uint32_t>(scalar1) >> LevelShift) & LevelMask);
+}
+
+[[nodiscard]] constexpr std::uint8_t LevelOf(const ItemState& item) noexcept
+{
+    return LevelOf(item.scalar1Low);
+}
+
+// The six excellent options of D+0x1b, B3's low byte.
+inline constexpr std::uint8_t ExcellentBits = 0x3f;
 
 struct ItemInitializationScalars
 {

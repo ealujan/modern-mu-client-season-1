@@ -1,5 +1,6 @@
 #include "Pets/TransitionRaven.h"
 
+#include "Tables/ItemCode.h"
 #include "Camera/GameCamera.h"
 #include "Core/Expected.h"
 #include "Kernel/ActorState.h"
@@ -21,6 +22,8 @@ namespace Client::Pets
 {
 namespace
 {
+namespace ItemModels = Tables::ItemModels;
+
 // 0x4167b0 from 0x420d60 or 0x420cf0: the new raven at +0x430, at the centre of its owner's cell and at the terrain's
 // height there (0x5f93c0).
 Core::Expected<void, std::string> CreateTheRaven(Kernel::ActorState& actor, const RavenPlacement& placement,
@@ -42,7 +45,7 @@ Core::Expected<void, std::string> CreateTheRaven(Kernel::ActorState& actor, cons
 
 Core::Expected<void, std::string> RecreateTheRaven(Kernel::ActorState& actor, const RavenPlacement& placement)
 {
-    constexpr std::uint16_t Raven = 0x1c17;
+    constexpr std::uint16_t Raven = static_cast<std::uint16_t>(ItemModels::DarkRaven);
     if (actor.hands[1].model != Raven)
         return {};
     actor.darkSpirit.reset();

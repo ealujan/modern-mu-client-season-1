@@ -1,4 +1,5 @@
 #include "Actors/In/ActionReply.h"
+#include "Tables/ItemCode.h"
 #include "Kernel/ActorSearch.h"
 #include "Tables/TablesState.h"
 
@@ -33,8 +34,10 @@ namespace Client::Actors::In
 {
 namespace
 {
+namespace ItemModels = Tables::ItemModels;
+
 // 0x4cb781: the dark horse at +0x318.
-constexpr std::uint16_t DarkHorsePet = 0x1c16;
+constexpr std::uint16_t DarkHorsePet = static_cast<std::uint16_t>(ItemModels::DarkHorse);
 // 0x4cb7b9..0x4cb7fa: (pkt[5] − 1.0) · 45.0 (0x6b87d4 and 0x6b8848) and the cell · 100.0 + 50.0 (0x6b86b4 and
 // 0x6b86b0).
 constexpr double DirectionBase = 1.0;

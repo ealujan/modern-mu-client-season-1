@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Kernel/ItemState.h"
+#include "Tables/ItemCode.h"
 
 #include <cstdint>
 
@@ -11,7 +12,7 @@ namespace Client::Items
 inline constexpr std::uint16_t FloorItemIndexMask = 0x7fff;
 inline constexpr std::int32_t FloorItemCount = 1000;
 // 0x608369.
-inline constexpr std::int16_t ZenItem = 0x1c0f;
+inline constexpr std::int16_t ZenItem = Tables::ItemCodes::Zen;
 
 // The floor items' globals (CL9 milestone 5; 06 § Los ítems del piso).
 struct FloorItemGlobals

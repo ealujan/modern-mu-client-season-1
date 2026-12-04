@@ -1,5 +1,6 @@
 #include "Player/OwnDerivedStats.h"
 
+#include "Tables/ItemCode.h"
 #include "Core/Expected.h"
 #include "Crt/CrtRandom.h"
 #include "Tables/ItemRecord.h"
@@ -27,6 +28,8 @@ namespace Client::Player
 {
 namespace
 {
+namespace Codes = Tables::ItemCodes;
+
 // (D+0x1c >> 2) & 3 (0x40dc58..0x40dc6e).
 constexpr int ItemStatValueShift = 2;
 constexpr int ItemStatValueMask = 3;
@@ -48,7 +51,7 @@ constexpr std::uint32_t SetOptionSelectorOfWord36 = 0x90;
 
 // The wings' place, [0x7681eb4] + 0xd64 = +0xb6c + 7 · 0x48, and the type it looks at (0x550e2a).
 constexpr std::size_t WingsSlot = 7;
-constexpr std::uint16_t CapeOfLordId = 0x1a1e;
+constexpr std::uint16_t CapeOfLordId = static_cast<std::uint16_t>(Codes::CapeOfLord);
 // 0x54e540's selector at 0x55104b.
 constexpr std::uint32_t Word36OptionSelector = 0x90;
 

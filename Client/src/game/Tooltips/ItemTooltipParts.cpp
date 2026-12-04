@@ -21,8 +21,7 @@ namespace Client::Tooltips
 {
 namespace
 {
-// D+0x1b
-constexpr std::uint8_t ExcellentBits = 0x3f;
+using Kernel::ExcellentBits;
 // D+0x1c & 3: a set piece's kind; 0, none.
 constexpr std::uint8_t SetKindMask = 3;
 // No set in ItemSetType.bmd (0x40cf51 and 0x40cf55).

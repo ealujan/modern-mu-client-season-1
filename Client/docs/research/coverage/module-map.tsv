@@ -508,7 +508,6 @@ engine/Models/LogicalAccess.cpp	47	engine/Models	engine/Models	medium	model simu
 engine/Models/LogicalAccess.h	49	engine/Models	engine/Models	medium	model simulation (skeleton, pose, cloth, x87 math), not drawing
 engine/Models/ModelTextureSlots.cpp	144	engine/Models	engine/Models	medium	model simulation (skeleton, pose, cloth, x87 math), not drawing
 engine/Models/ModelTextureSlots.h	97	engine/Models	engine/Models	medium	model simulation (skeleton, pose, cloth, x87 math), not drawing
-engine/Models/ObjectState.cpp	214	engine/Models	engine/Models	medium	model simulation (skeleton, pose, cloth, x87 math), not drawing
 engine/Models/ObjectState.h	53	engine/Models	engine/Models	medium	model simulation (skeleton, pose, cloth, x87 math), not drawing
 engine/Math/OriginalAngles.cpp	173	engine/Math	engine/Math	high	the original's x87 math; used by Render, Models, GameLogic and World
 engine/Math/OriginalAngles.h	32	engine/Math	engine/Math	high	the original's x87 math; used by Render, Models, GameLogic and World
@@ -958,6 +957,10 @@ game/Items/In/ItemReplies.cpp	388	game/Items/In	game/Items/In	high	the handlers 
 game/Items/InventoryMoves.h	408	game/Items	game/Items	medium	inventory grids, cursor item, floor items, item names/prices, UI item 3D; include graph pulls to SocialChat (8 vs 5 own)
 game/Items/InventoryReply.cpp	60	game/Items	game/Items	high	inventory grids, cursor item, floor items, item names/prices, UI item 3D
 game/Items/InventoryReply.h	41	game/Items	game/Items	high	inventory grids, cursor item, floor items, item names/prices, UI item 3D
+game/Actors/Drawing/ModelPassColors.cpp	252	game/Actors/Drawing	game/Actors/Drawing	high	(addr.) 0x608e00, 0x6093d0, 0x609560: the glow pass colors by model, the armors by their set
+game/Actors/Drawing/ModelPassColors.h	37	game/Actors/Drawing	game/Actors/Drawing	high	(addr.) 0x608e00, 0x6093d0, 0x609560: the glow pass colors by model, the armors by their set
+game/Actors/Drawing/ItemObject.cpp	225	game/Actors/Drawing	game/Actors/Drawing	high	(addr.) 0x607b60: the object an item model starts with, on the floor, hanging, in the UI and in the effects
+game/Actors/Drawing/ItemObject.h	36	game/Actors/Drawing	game/Actors/Drawing	high	(addr.) 0x607b60: the object an item model starts with, on the floor, hanging, in the UI and in the effects
 game/Actors/Drawing/ItemDrawResources.cpp	45	game/Actors/Drawing	game/Actors/Drawing	high	(addr.) player draw: body, cloth, hanging items, item glows, weapon trails
 game/Actors/Drawing/ItemDrawResources.h	61	game/Actors/Drawing	game/Actors/Drawing	high	(addr.) player draw: body, cloth, hanging items, item glows, weapon trails
 game/Actors/Drawing/ItemDrawing.cpp	165	game/Actors/Drawing	game/Actors/Drawing	high	(addr.) item draw (0x60b3d0), the part draw (0x60cf70) and its callers on a character: the worn parts with the class skin, the skeleton body and the Chaos Castle Angel

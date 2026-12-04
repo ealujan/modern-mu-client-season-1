@@ -136,7 +136,7 @@ bool UsableHere(std::uint8_t skill, const Kernel::ActorState& published, const H
     // 0x581a71..0x581ab1: in Chaos Castle, the listed ones cannot; outside, 0x3e checks the horse again.
     if (context.world.CurrentMap() >= FirstChaosCastleMap && context.world.CurrentMap() <= LastChaosCastleMap)
     {
-        if (skill == 0x3e || skill == 0x31 || InRange(skill, 0x78, 0x7b) || skill == 0x4c)
+        if (skill == 0x3e || skill == 0x31 || InClosedRange(skill, 0x78, 0x7b) || skill == 0x4c)
             usable = false;
     }
     else if (skill == 0x3e && HorseDurability(context) == 0)
@@ -552,7 +552,7 @@ Core::Expected<void, std::string> WalkTowardsTheTarget(Kernel::ActorState& hero,
 {
     const Cells cells = ReadTheCells(hero, context.random);
     const auto reach = static_cast<float>(static_cast<double>(context.movement.selectedSkillRange) * WalkReach);
-    if (!InRange(targetX, 0, 0xff) || !InRange(targetY, 0, 0xff))
+    if (!InClosedRange(targetX, 0, 0xff) || !InClosedRange(targetY, 0, 0xff))
         return {};
     const Terrain::WorldTerrain& terrain = Terrain::TerrainOrEmpty(context.terrain);
     if (!terrain.attributes)

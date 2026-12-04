@@ -64,7 +64,6 @@ constexpr std::size_t Slot11 = 11;
 
 // D+4's level, (D+4 >> 3) & 15, as in 0x54ee00 and 0x54f7f2.
 constexpr int LevelShift = 3;
-constexpr std::uint32_t LevelMask = 0xf;
 
 // An item's type in Item.bmd: 16 sections of 512 (ItemTable.h). The ASM compares it signed.
 constexpr std::int16_t ItemType(int group, int index)
@@ -81,7 +80,7 @@ constexpr std::uint32_t KindModulus = 4;
 constexpr std::uint32_t FirstBonusKind = 1;
 constexpr std::uint32_t SecondBonusKind = 2;
 constexpr std::int32_t KindBonus = 20;
-constexpr std::uint8_t ExcellentBits = 0x3f;
+using Kernel::ExcellentBits;
 constexpr std::int32_t ExcellentBonus = 15;
 constexpr float HighWearLimit = 0.8f;    // 0x6b8a38
 constexpr float MiddleWearLimit = 0.7f;  // 0x6b8a5c
@@ -133,11 +132,6 @@ void AddTo(std::uint16_t& word, std::int64_t value)
 CharacterClass ClassOf(const Kernel::OwnCharacterRecord& own)
 {
     return BaseClassOf(own.characterClass);
-}
-
-std::uint32_t LevelOf(const ItemState& item)
-{
-    return (item.scalar1Low >> LevelShift) & LevelMask;
 }
 
 std::int16_t SignedType(const ItemState& item)
@@ -857,7 +851,7 @@ float ItemDurabilityFactor(std::uint8_t durability, std::uint8_t baseDurability,
                            std::uint8_t flags1b, std::uint8_t flags1c)
 {
     std::int32_t maximum = baseDurability;
-    const std::uint32_t level = (scalar1 >> LevelShift) & LevelMask;
+    const std::uint32_t level = Kernel::LevelOf(scalar1);
     for (std::uint32_t step = 0; step < level; ++step)
     {
         maximum += step < CheapLevels ? CheapLevelStep : LevelStep;

@@ -1,5 +1,6 @@
 #include "ChaosMix/JewelMix.h"
 
+#include "Tables/ItemCode.h"
 #include "Core/Expected.h"
 #include "Protocol/Session/Logout.h"
 #include "Protocol/ChaosMix/JewelMix.h"
@@ -33,6 +34,8 @@ namespace Client::ChaosMix
 {
 namespace
 {
+namespace Codes = Tables::ItemCodes;
+
 // 0x41ed10(0x19, 0, 0) and 0x6c8dcc: the dialogs' button sound and the maximum of MouseUpdateTime.
 constexpr Audio::SoundId DialogSound = Sound::ButtonClickSound;
 constexpr std::int32_t DialogMouseUpdateTimeMax = 6;
@@ -50,10 +53,10 @@ constexpr std::uint8_t YesAnswer = 1;
 constexpr std::uint8_t NoAnswer = 2;
 
 // 0x402bc0: the jewels and the bundles.
-constexpr std::uint16_t BlessJewel = 0x1c0d;
-constexpr std::uint16_t SoulJewel = 0x1c0e;
-constexpr std::uint16_t BlessBundle = 0x181e;
-constexpr std::uint16_t SoulBundle = 0x181f;
+constexpr std::uint16_t BlessJewel = static_cast<std::uint16_t>(Codes::JewelOfBless);
+constexpr std::uint16_t SoulJewel = static_cast<std::uint16_t>(Codes::JewelOfSoul);
+constexpr std::uint16_t BlessBundle = static_cast<std::uint16_t>(Codes::JewelOfBlessPlus1);
+constexpr std::uint16_t SoulBundle = static_cast<std::uint16_t>(Codes::JewelOfSoulPlus1);
 constexpr std::uint8_t BlessKind = 0;
 constexpr std::uint8_t SoulKind = 1;
 // 0x402c61, 0x402cc9 and 0x402cdf: the reasons for a no.
@@ -115,9 +118,6 @@ constexpr float UnmixOkLeft = 234.5f;
 constexpr float UnmixOkRight = 314.5f;
 constexpr float UnmixCancelLeft = 324.5f;
 constexpr float UnmixCancelRight = 404.5f;
-// 0x402a20: the bundle's level, (+4 >> 3) & 0xf.
-constexpr std::uint32_t LevelShift = 3;
-constexpr std::uint32_t LevelMask = 0xf;
 constexpr std::int32_t ResultTop = 170;
 constexpr std::int32_t ResultBottom = 195;
 
@@ -320,8 +320,7 @@ void FillTheBundles(const Kernel::WorldState& world, ChaosMix::JewelMixState& je
         const std::uint16_t id = cells[cell].id;
         if ((id != BlessBundle || jewels.kind != BlessKind) && (id != SoulBundle || jewels.kind != SoulKind))
             continue;
-        AddTheBundle(jewels.bundles, static_cast<std::int32_t>(cell),
-                     static_cast<std::uint8_t>((cells[cell].scalar1Low >> LevelShift) & LevelMask));
+        AddTheBundle(jewels.bundles, static_cast<std::int32_t>(cell), LevelOf(cells[cell])); // 0x402a20
     }
 }
 

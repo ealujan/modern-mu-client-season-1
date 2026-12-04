@@ -8637,7 +8637,7 @@ vértices en `+0xe8`, la luz en `+0xf4`, la caja del picking en `+0x13c` y "a la
 - **Crear** (`0x608350`, desde el `20`): el tipo de `0x54b3a0`; el zen guarda en el valor `b1 · 2^16 + b2 · 2^8 + b4`
   y lo demás `b1`, `b2`, `b3` y `b4`. El modelo es el tipo + `0x212`, salvo los que cambian por el nivel (la caja de
   la suerte, el arma del arcángel `0x1a13`, que deja el valor en 0, y otros diez). `0x607b60` saca los `rand()` del modelo
-  (`HangingRandomCount`), la caja es de ±30 y la altura la de `0x5f93c0`: recién caído, 180 más arriba y la velocidad
+  (`ItemObjectRandomCount`), la caja es de ±30 y la altura la de `0x5f93c0`: recién caído, 180 más arriba y la velocidad
   20; si no, en el terreno. Las medallas de plata y de oro recién caídas (los modelos `0x2242` y `0x2243`) crean
   las grietas `0x100` y `0xfe` (`0x518cf0` con la medalla de dueño y el tamaño `0x37`, a 3 sobre el terreno, sin
   `rand()`) y quedan a 3 con la velocidad 50.
@@ -14471,7 +14471,7 @@ con el modelo de `0x5769ad8 + tipo · 0xe0` (sin acciones, nada: `0x50ba82`), en
    `0x140`. `0x60b130`, sin el `0x10` y con un tipo que no es el `0x188` ni uno de los ítems de `0x60b1dd..0x60b2cf`
    (ninguno de esos `+0x376` tiene uno), llama a `0x608e00(tipo, +0x174, factor, modelo + 0x48, banderas >> 8 & 1)`: k =
    `+0x174` · factor en la x87 y, por la tabla de `0x60936c`, cada componente k por la del tipo (la de
-   `Render::Models::ShineColorOf`; el `0x16d` con el `0x100`, el caso 8: (0,8k; 0,8k; k)); después
+   `Actors::Drawing::ShineColorOf`; el `0x16d` con el `0x100`, el caso 8: (0,8k; 0,8k; k)); después
    `RenderBody(banderas, +0x174, +0x64, +0x68, +0x6c, +0x70, −1, textura)`, que no mira el `0x100`. Las mallas son las
    de `0x5786f9c` como las dejó el último `0x4ebc80`: las del cuerpo, o las del `0x60cf70` de la sombra, que son las mismas
    salvo en el muerto de Blood Castle, donde ya están en el suelo; MuRet las vuelve a pasar a la pose guardada con el

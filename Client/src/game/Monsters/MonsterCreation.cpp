@@ -1,5 +1,6 @@
 #include "Monsters/MonsterCreation.h"
 
+#include "Tables/ItemCode.h"
 #include "Monsters/MonstersState.h"
 #include "Core/Expected.h"
 #include "Kernel/ModelEffectArguments.h"
@@ -44,6 +45,8 @@ namespace Client::Monsters
 {
 namespace
 {
+namespace ItemModels = Tables::ItemModels;
+
 // Skill\Aurora (0x42d513, 0x42d5af).
 constexpr std::int16_t ArrivalAuraEffect = 0x134;
 // From +0x1d9: the name (ten bytes), +0x1e3, nameSpill up to +0x1f1, the WORD at +0x1f2, the key at +0x1f4, +0x1f6 and
@@ -273,9 +276,9 @@ Core::Expected<void, std::string> WriteTheField(Kernel::ActorState& actor, const
 void PutOnTheBoxArmour(Kernel::ActorState& actor)
 {
     constexpr double BoxRise = 70.0;
-    constexpr std::uint16_t BoxWings = 0x1a15;
-    constexpr std::uint16_t FirstBoxPart = 0x102a;
-    constexpr std::uint16_t BoxPartStep = 0x200;
+    constexpr std::uint16_t BoxWings = static_cast<std::uint16_t>(ItemModels::WingsOfSpirit);
+    constexpr std::uint16_t FirstBoxPart = static_cast<std::uint16_t>(ItemModels::RedSpiritHelm);
+    constexpr std::uint16_t BoxPartStep = Tables::ItemModelsPerGroup;
     constexpr std::uint8_t BoxLevel = 13;
     constexpr std::uint8_t BoxAction = 9;
     actor.boundsTop = static_cast<float>(static_cast<double>(actor.boundsTop) + BoxRise);

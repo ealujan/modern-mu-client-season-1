@@ -1,5 +1,6 @@
 #include "Chat/In/ChatReceive.h"
 
+#include "Tables/ItemCode.h"
 #include "Actors/ActorName.h"
 #include "Kernel/ActorSearch.h"
 #include "Core/Expected.h"
@@ -38,6 +39,9 @@ namespace Client::Chat::In
 {
 namespace
 {
+using Tables::FirstCodeOf;
+using Tables::ItemGroup;
+
 // 0x4c62ed..0x4c6326: the marks of pkt[0xd].
 constexpr char PartyMark = '~';
 constexpr char GuildMark = '@';
@@ -66,7 +70,7 @@ constexpr float SlideSpeedStep = 0.1f;
 constexpr std::uint8_t AutoAttackFlag = 0x01;
 constexpr std::uint8_t NoticeSoundFlag = 0x04;
 constexpr std::uint8_t SlidesOffFlag = 0x10;
-constexpr std::int32_t QuickSlotBase = 0x1c00;
+constexpr std::int32_t QuickSlotBase = FirstCodeOf(ItemGroup::Potions);
 constexpr std::uint8_t RowsPerStep = 3;
 constexpr std::uint8_t NibbleShift = 4;
 constexpr std::uint8_t LowNibble = 0x0f;

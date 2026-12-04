@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Tables/ItemCode.h"
 #include "GameApi.h"
 #include "Math/HalfLifeMath.h"
 
@@ -32,7 +33,7 @@ struct Attachment
 [[nodiscard]] GAME_API Attachment AttachmentOf(AttachmentSlot slot);
 
 // Q-C98: of the pets, only 0x1c13 (Helper02) is drawn on this path.
-inline constexpr std::uint16_t DrawnPet = 0x1c13;
+inline constexpr std::uint16_t DrawnPet = static_cast<std::uint16_t>(Tables::ItemModels::Imp);
 [[nodiscard]] constexpr bool DrawsThePet(std::uint16_t model)
 {
     return model == DrawnPet;
@@ -40,7 +41,7 @@ inline constexpr std::uint16_t DrawnPet = 0x1c13;
 
 // 0x509340 exits without drawing for the Dark Lord's cape (0x509363: CMP EDI,0x1c30 and JZ to the end), wherever it
 // hangs from: DarkLordRobe.bmd is the inventory plane, and what shows is the cloth of 0x50ba30.
-inline constexpr std::uint16_t LordsCape = 0x1c30;
+inline constexpr std::uint16_t LordsCape = static_cast<std::uint16_t>(Tables::ItemModels::CapeOfLord);
 [[nodiscard]] constexpr bool HangsAsAModel(std::uint16_t model)
 {
     return model != LordsCape;

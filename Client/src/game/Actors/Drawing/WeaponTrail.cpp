@@ -1,5 +1,6 @@
 #include "Actors/Drawing/WeaponTrail.h"
 
+#include "Tables/ItemCode.h"
 #include "Core/Expected.h"
 #include "Math/X87.h"
 
@@ -29,6 +30,11 @@ namespace Client::Actors::Drawing
 {
 namespace
 {
+namespace ItemModels = Tables::ItemModels;
+using Tables::FirstModelOf;
+using Tables::IsModelIn;
+using Tables::ItemGroup;
+
 using Result = Core::Expected<void, std::string>;
 // 0x4fd482..0x4fd5bb: ten samples; each increment is published as a float.
 constexpr int TrailSamples = 10;
@@ -56,17 +62,22 @@ Trail PlayerTrail(const Kernel::ActorState& actor, Trail trail)
     if (action == 0x84 || action == 0x85 || action == 0x4c)
         trail.type = 2;
     else if (action >= 0x39 && action <= 0x3b)
-        trail.type = model == 0x220 || model == 0x227 || model == 0x231 ? 1 : 2;
+        trail.type =
+            model == ItemModels::LightningSword || model == ItemModels::DarkReignBlade || model == ItemModels::RuneBlade
+                ? 1
+                : 2;
     else if (action == 0x3c)
-        trail.type = model == 0x617 ? 1 : 2;
-    else if (model >= 0x212 && model < 0x412 && ((action >= 0x23 && action <= 0x29) || action == AlwaysTrailed))
-        trail.type = model == 0x223 ? 6 : (action == 0x29 || action == AlwaysTrailed ? 1 : 0);
-    else if ((model == 0x415 || (model >= 0x417 && model < 0x812)) && action >= 0x38 && action <= 0x3c)
+        trail.type = model == ItemModels::CrystalSword ? 1 : 2;
+    else if (IsModelIn(ItemGroup::Swords, model) && ((action >= 0x23 && action <= 0x29) || action == AlwaysTrailed))
+        trail.type = model == ItemModels::DarkBreaker ? 6 : (action == 0x29 || action == AlwaysTrailed ? 1 : 0);
+    else if ((model == ItemModels::Tomahawk ||
+              (model >= ItemModels::BattleAxe && model < FirstModelOf(ItemGroup::Spears))) &&
+             action >= 0x38 && action <= 0x3c)
         trail.type = 2;
-    else if (model >= 0x812 && model < 0xa12 && action >= 0x2a && action <= 0x2d)
+    else if (IsModelIn(ItemGroup::Spears, model) && action >= 0x2a && action <= 0x2d)
     {
-        trail.mode = model == 0x81c ? 1 : 3;
-        trail.type = model != 0x81c && action == 0x2d ? 1 : 0;
+        trail.mode = model == ItemModels::DragonSpear ? 1 : 3;
+        trail.type = model != ItemModels::DragonSpear && action == 0x2d ? 1 : 0;
     }
     else
         trail.mode = 0;
@@ -108,7 +119,7 @@ Trail MonsterTrail(const Kernel::ActorState& actor, Trail trail)
             trail.model = 0;
         }
     }
-    else if (trail.model < 0x212 || trail.model >= 0x412)
+    else if (trail.model < FirstModelOf(ItemGroup::Swords) || trail.model >= FirstModelOf(ItemGroup::Axes))
         trail.mode = 0;
     return trail;
 }
@@ -127,7 +138,8 @@ Trail TrailOf(const Kernel::ActorState& actor)
 // 0x4fd2e4..0x4fd3a4: the red weapon prevails over level 99 and over the ribbon type.
 glm::vec3 LightOf(const Trail& trail)
 {
-    if (trail.model == 0x21f || trail.model == 0x618 || trail.model == 0x81b)
+    if (trail.model == ItemModels::DoubleBlade || trail.model == ItemModels::ChaosDragonAxe ||
+        trail.model == ItemModels::BillOfBalrog)
         return {1.0f, 0.2f, 0.2f};
     if (trail.level == 99)
         return {0.3f, 0.2f, 1.0f};
@@ -183,7 +195,8 @@ bool SingleSample(const Kernel::ActorState& actor, int model)
 {
     if (actor.type != Tables::PlayerSkeletonModel)
         return actor.type != 0x194 && actor.type != 0x195 && actor.type != 0x197;
-    return model == 0x215 || model == 0x218 || model == 0x21b || model == 0x21d || model == 0x816;
+    return model == ItemModels::Katana || model == ItemModels::Gladius || model == ItemModels::SwordOfSalamander ||
+           model == ItemModels::LegendarySword || model == ItemModels::SerpentSpear;
 }
 
 Result SampleParticles(Kernel::ActorState& actor, const Trail& trail, const glm::vec3& point,

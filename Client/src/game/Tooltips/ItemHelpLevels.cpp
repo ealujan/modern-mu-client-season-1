@@ -16,6 +16,10 @@ namespace Client::Tooltips
 {
 namespace
 {
+namespace Codes = Tables::ItemCodes;
+using Tables::FirstCodeOf;
+using Tables::ItemGroup;
+
 // 0x5afc78..0x5afca7: 3 per level up to 9 and, from 10 to 13, the value from the table at 0x5b04f4 (4, 4 + 5, 4 + 5 +
 // 6 and 4 + 5 + 6 + 7).
 constexpr std::int32_t PerLevel = 3;
@@ -25,11 +29,11 @@ constexpr std::array<std::int32_t, 4> HighLevelBonus{4, 9, 15, 22};
 // 0x5afd32: what each level adds to the power, except in the scepters.
 constexpr std::int32_t MagicPerLevel = 2;
 // 0x5afd1f..0x5afd30 and 0x5aff75..0x5aff87: from 0x408 to 0x40d the power goes in column 5.
-constexpr std::int32_t FirstScepter = 0x408;
-constexpr std::int32_t LastScepter = 0x40d;
+constexpr std::int32_t FirstScepter = Codes::BattleScepter;
+constexpr std::int32_t LastScepter = Codes::DivineScepterOfArchangel;
 // 0x5afd47..0x5afd55: the shields add only the level to the defense.
 constexpr std::int32_t FirstShield = Tables::FirstCodeOf(Tables::ItemGroup::Shields);
-constexpr std::int32_t ShieldsEnd = 0xe00;
+constexpr std::int32_t ShieldsEnd = FirstCodeOf(ItemGroup::Helms);
 // 0x5afdea..0x5afe0e: (item level + 3 · level) · requirement · 3 (4 for energy) / 100 + 20.
 constexpr std::uint32_t RequirementFactor = 3;
 constexpr std::uint32_t EnergyFactor = 4;

@@ -12,6 +12,7 @@
 #include "Actors/Drawing/PosePublishing.h"
 #include "Kernel/PoseBuffer.h"
 #include "Kernel/DrawTailState.h"
+#include "Kernel/ItemState.h"
 #include "Items/FloorItemDrawContext.h"
 #include "Actors/Drawing/GameItemSpecialDrawing.h"
 #include "Terrain/SphereFrustum.h"
@@ -34,22 +35,26 @@ namespace Client::Items
 {
 namespace
 {
-constexpr std::int16_t FirstArmor = Tables::FirstModelOf(Tables::ItemGroup::Helms);
-constexpr std::int16_t EndArmor = Tables::FirstModelOf(Tables::ItemGroup::Wings);
+namespace ItemModels = Tables::ItemModels;
+using Tables::FirstModelOf;
+using Tables::ItemGroup;
+
+constexpr std::int16_t FirstArmor = FirstModelOf(ItemGroup::Helms);
+constexpr std::int16_t EndArmor = FirstModelOf(ItemGroup::Wings);
 constexpr std::int16_t Money = Tables::ItemModels::Zen;
 constexpr std::uint16_t Player = Tables::PlayerSkeletonModel;
 constexpr float VisibleAlpha = 0.01f;
 using Math::F32;
 std::uint8_t Level(const Kernel::FloorItemState& item)
 {
-    return static_cast<std::uint8_t>((item.value >> 3) & 15);
+    return Kernel::LevelOf(item.value);
 }
 std::uint16_t Model(const Kernel::FloorItemState& item)
 {
-    if (item.type == 0x1e1e && Level(item) == 0)
-        return 0x223a;
-    if (item.type == 0x1e1e && Level(item) == 2)
-        return 0x223b;
+    if (item.type == ItemModels::Heart && Level(item) == 0)
+        return ItemModels::Event02;
+    if (item.type == ItemModels::Heart && Level(item) == 2)
+        return ItemModels::Event03;
     return static_cast<std::uint16_t>(item.type);
 }
 Actors::Drawing::DrawnObject Object(const Kernel::FloorItemState& item, const FloorItemDrawContext& context)
@@ -220,13 +225,13 @@ float BodyPartRootHeight(std::int16_t model)
 {
     if (model < FirstArmor || model >= EndArmor)
         return 0;
-    if (model < 0x1212)
+    if (model < FirstModelOf(ItemGroup::Armors))
         return -160;
-    if (model < 0x1412)
+    if (model < FirstModelOf(ItemGroup::Pants))
         return -100;
-    if (model < 0x1612)
+    if (model < FirstModelOf(ItemGroup::Gloves))
         return -50;
-    if (model < 0x1812)
+    if (model < FirstModelOf(ItemGroup::Boots))
         return -70;
     return 0;
 }

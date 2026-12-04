@@ -1,5 +1,6 @@
 #include "Actors/Drawing/PartCloth.h"
 
+#include "Tables/ItemCode.h"
 #include "Core/Expected.h"
 #include "Data/Models/Model.h"
 #include "Maps/ClothWind.h"
@@ -27,9 +28,11 @@ namespace Client::Actors::Drawing
 {
 namespace
 {
-constexpr std::uint16_t GridPants = 0x1424;
-constexpr std::uint16_t MeshPants = 0x1425;
-constexpr std::uint16_t WideGridPants = 0x1428;
+namespace ItemModels = Tables::ItemModels;
+
+constexpr std::uint16_t GridPants = static_cast<std::uint16_t>(ItemModels::GrandSoulPants);
+constexpr std::uint16_t MeshPants = static_cast<std::uint16_t>(ItemModels::DivinePants);
+constexpr std::uint16_t WideGridPants = static_cast<std::uint16_t>(ItemModels::DarkSoulPants);
 // 0x60d3e4: 0x455190 with 0.005f (0x3ba3d70a) and 5, without looking at +0x78.
 constexpr float StepTime = std::bit_cast<float>(0x3ba3d70au);
 constexpr int StepsPerFrame = 5;

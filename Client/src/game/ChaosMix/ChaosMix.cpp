@@ -29,6 +29,8 @@ namespace Client::ChaosMix
 {
 namespace
 {
+namespace Codes = Tables::ItemCodes;
+
 constexpr std::uint16_t NoItem = 0xffff;
 // 0x5fd165..0x5fd1a3: the fixed prices of 0x5fd120.
 constexpr std::int32_t BlessValue = 100'000;
@@ -37,29 +39,29 @@ constexpr std::int32_t ChaosValue = 40'000;
 constexpr std::int32_t LifeValue = 450'000;
 constexpr std::int32_t CreationValue = 450'000;
 // The types that 0x5fd4f0 counts.
-constexpr std::int32_t Bless = 0x1c0d;
-constexpr std::int32_t Soul = 0x1c0e;
-constexpr std::int32_t Life = 0x1c10;
-constexpr std::int32_t Eye = 0x1c11;
-constexpr std::int32_t Key = 0x1c12;
-constexpr std::int32_t Creation = 0x1c16;
-constexpr std::int32_t Guardian = 0x1c1f;
-constexpr std::int32_t Chaos = 0x180f;
-constexpr std::int32_t Uniria = 0x1a02;
-constexpr std::int32_t Feather = 0x1a0e;
-constexpr std::int32_t Scroll = 0x1a10;
-constexpr std::int32_t Bone = 0x1a11;
-constexpr std::int32_t Item1a1e = 0x1a1e;
-constexpr std::int32_t Item1a20 = 0x1a20;
-constexpr std::int32_t Item1a21 = 0x1a21;
-constexpr std::int32_t Item1a22 = 0x1a22;
-constexpr std::int32_t Item1a23 = 0x1a23;
-constexpr std::int32_t Item1a24 = 0x1a24;
-constexpr std::int32_t Fenrir = 0x1a25;
+constexpr std::int32_t Bless = Codes::JewelOfBless;
+constexpr std::int32_t Soul = Codes::JewelOfSoul;
+constexpr std::int32_t Life = Codes::JewelOfLife;
+constexpr std::int32_t Eye = Codes::DevilsEye;
+constexpr std::int32_t Key = Codes::DevilsKey;
+constexpr std::int32_t Creation = Codes::JewelOfCreation;
+constexpr std::int32_t Guardian = Codes::JewelOfGuardian;
+constexpr std::int32_t Chaos = Codes::JewelOfChaos;
+constexpr std::int32_t Uniria = Codes::HornOfUnilia;
+constexpr std::int32_t Feather = Codes::BlueFeather;
+constexpr std::int32_t Scroll = Codes::ScrollOfArchangel;
+constexpr std::int32_t Bone = Codes::BloodBone;
+constexpr std::int32_t Item1a1e = Codes::CapeOfLord;
+constexpr std::int32_t Item1a20 = Codes::SplinterOfArmor;
+constexpr std::int32_t Item1a21 = Codes::BlessOfGuardian;
+constexpr std::int32_t Item1a22 = Codes::ClawOfBeast;
+constexpr std::int32_t Item1a23 = Codes::FragmentOfHorn;
+constexpr std::int32_t Item1a24 = Codes::BrokenHorn;
+constexpr std::int32_t Fenrir = Codes::HornOfDoom;
 constexpr std::int32_t FirstWings = Tables::FirstCodeOf(Tables::ItemGroup::Wings);
-constexpr std::int32_t LastFirstWings = 0x1802;
-constexpr std::int32_t FirstSpecialWings = 0x1803;
-constexpr std::int32_t LastSpecialWings = 0x1806;
+constexpr std::int32_t LastFirstWings = Codes::WingsOfSatan;
+constexpr std::int32_t FirstSpecialWings = Codes::WingsOfSpirit;
+constexpr std::int32_t LastSpecialWings = Codes::WingsOfDarkness;
 constexpr std::int32_t WeaponsEnd = Tables::FirstCodeOf(Tables::ItemGroup::Shields);
 // The excellent options that count (0x50 to 0x53), the wings' (0x50, 0x51 and 0x55) and luck (0x54).
 constexpr std::uint8_t ExcellentOptionFrom = 0x50;
@@ -128,15 +130,9 @@ std::int32_t Signed(std::uint16_t id)
     return static_cast<std::int16_t>(id);
 }
 
-bool InRange(std::int32_t value, std::int32_t first, std::int32_t last)
+bool InClosedRange(std::int32_t value, std::int32_t first, std::int32_t last)
 {
     return value >= first && value <= last;
-}
-
-std::int32_t LevelOf(const Kernel::ItemState& item)
-{
-    // 0x5fd612..0x5fd61b: SAR and AND 0xf.
-    return static_cast<std::int32_t>((item.scalar1Low >> 3u) & 0xfu);
 }
 
 // D+0x2b + offset: the options from +0x2b and their values from +0x33. MuRet has up to +0x3b.
@@ -200,7 +196,8 @@ Core::Expected<void, std::string> CountTheRest(Tally& tally, ChaosMixState& mix,
                                                [&]() -> Core::Expected<void, std::string>
                                                {
                                                    ++tally.plainExcellent;
-                                                   if (type == 0x406 || type == 0x806 || type == 0xa07)
+                                                   if (type == Codes::ChaosDragonAxe || type == Codes::ChaosNatureBow ||
+                                                       type == Codes::ChaosLightningStaff)
                                                        ++tally.excellentStaffs;
                                                    return {};
                                                });
@@ -211,9 +208,9 @@ Core::Expected<void, std::string> CountTheRest(Tally& tally, ChaosMixState& mix,
     if (!found)
         ++tally.others;
     // 0x5fda31..0x5fda7b: with excellent (+0x1b & 0x3f) and level 4 or more.
-    if ((item.flags1b & 0x3fu) == 0 || level < ExcellentFromLevel)
+    if ((item.flags1b & Kernel::ExcellentBits) == 0 || level < ExcellentFromLevel)
         return {};
-    if (InRange(type, FirstSpecialWings, LastSpecialWings))
+    if (InClosedRange(type, FirstSpecialWings, LastSpecialWings))
     {
         ++tally.excellentSpecial;
         return {};
@@ -311,7 +308,7 @@ bool CountByType(Tally& tally, const Kernel::ItemState& item, std::int32_t level
         ++tally.item1a24;
         return true;
     case Fenrir:
-        if ((item.flags1b & 0x3fu) == 0)
+        if ((item.flags1b & Kernel::ExcellentBits) == 0)
             ++tally.plainFenrir;
         return true;
     case Eye:
@@ -399,7 +396,7 @@ Core::Expected<void, std::string> CountTheItem(Tally& tally, ChaosMixState& mix,
     ++tally.total;
     if (auto widened = WidenTheMix(mix, item, items); !widened.HasValue())
         return widened;
-    const std::int32_t level = LevelOf(item);
+    const std::int32_t level = LevelOf(item); // 0x5fd612..0x5fd61b
     const std::int32_t type = Signed(item.id);
     // [EBP − 8], [EBP − 0x10] and [EBP − 0xb8]: whether it checks luck, whether it also writes it in 0x7d2dc9c by the
     // level and where it writes it (0x7d2dc9c, or the wings' local variable).
@@ -411,20 +408,21 @@ Core::Expected<void, std::string> CountTheItem(Tally& tally, ChaosMixState& mix,
         if (auto excellent = CountTheExcellent(tally, mix, item, items, world); !excellent.HasValue())
             return excellent;
     }
-    else if (type != Chaos && type != Life && (type != Fenrir || (item.flags1b & 0x3fu) != 0))
+    else if (type != Chaos && type != Life && (type != Fenrir || (item.flags1b & Kernel::ExcellentBits) != 0))
     {
         // 0x5fd6e5..0x5fd700.
         ++tally.notExcellent;
     }
     // 0x5fd6b9..0x5fd722: levels 9 to 12 of what is below 0x1807 and of the 0x1a1e.
-    if ((type < 0x1807 || type == Item1a1e) && InRange(level, FirstCountedLevel, LastCountedLevel))
+    if ((type < Codes::OrbOfTwistingSlash || type == Item1a1e) &&
+        InClosedRange(level, FirstCountedLevel, LastCountedLevel))
     {
         ++tally.byLevel[static_cast<std::size_t>(level - FirstCountedLevel)];
         mix.mixLuck = 0;
         checksLuck = true;
         luckByLevel = true;
     }
-    if (InRange(type, FirstWings, LastFirstWings))
+    if (InClosedRange(type, FirstWings, LastFirstWings))
     {
         if (auto wings = CountTheWings(tally, mix, item, items, world); !wings.HasValue())
             return wings;

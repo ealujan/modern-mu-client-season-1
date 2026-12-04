@@ -23,6 +23,10 @@ namespace Client::Items
 {
 namespace
 {
+namespace Codes = Tables::ItemCodes;
+using Tables::FirstCodeOf;
+using Tables::ItemGroup;
+
 using Record = Tables::ItemRecord;
 
 constexpr std::uint16_t NoItem = 0xffff;
@@ -31,8 +35,6 @@ constexpr std::size_t OptionsAt = 0x2b;
 
 // 0x54d1b2..0x54d1d3: the group (the type / 512, signed) and the level ((D+4 >> 3) & 0xf).
 constexpr std::int32_t GroupSize = 512;
-constexpr std::uint32_t LevelShift = 3;
-constexpr std::uint32_t LevelMask = 0xf;
 constexpr std::int32_t WingGroup = 12;
 constexpr std::int32_t HelperGroup = 13;
 constexpr std::int32_t ScrollGroup = 15;
@@ -49,29 +51,29 @@ constexpr std::int64_t PriceCap = 3'000'000'000;
 // 0x54d145, 0x54d6cf and 0x54da51: what the modes other than 0 divide by.
 constexpr std::int64_t ModeDivisor = 3;
 
-constexpr std::uint16_t Bolts = 0x807;
-constexpr std::uint16_t Arrows = 0x80f;
-constexpr std::uint16_t BlessBundle = 0x181e;
-constexpr std::uint16_t SoulBundle = 0x181f;
-constexpr std::uint16_t Dinorant = 0x1a03;
-constexpr std::uint16_t FirstPet = 0x1a04;
-constexpr std::uint16_t SecondPet = 0x1a05;
-constexpr std::uint16_t Archangel = 0x1a10;
-constexpr std::uint16_t BloodBone = 0x1a11;
-constexpr std::uint16_t Cloak = 0x1a12;
-constexpr std::uint16_t WizardRing = 0x1a14;
-constexpr std::uint16_t Spirit = 0x1a1f;
-constexpr std::uint16_t CapeOfLord = 0x1a1e;
-constexpr std::uint16_t Ale = 0x1c09;
-constexpr std::uint16_t Kundun = 0x1c1d;
-constexpr std::uint16_t Rena = static_cast<std::uint16_t>(Tables::ItemCodes::Rena);
-constexpr std::uint16_t SiegePotion = 0x1c07;
-constexpr std::uint16_t DevilEye = 0x1c11;
-constexpr std::uint16_t DevilKey = 0x1c12;
-constexpr std::uint16_t DevilInvitation = 0x1c13;
-constexpr std::uint16_t LastEarlyWing = 0x1806;
-constexpr std::uint16_t FirstPotion = 0x1c00;
-constexpr std::uint16_t LastPotion = 0x1c08;
+constexpr std::uint16_t Bolts = static_cast<std::uint16_t>(Codes::Bolt);
+constexpr std::uint16_t Arrows = static_cast<std::uint16_t>(Codes::Arrow);
+constexpr std::uint16_t BlessBundle = static_cast<std::uint16_t>(Codes::JewelOfBlessPlus1);
+constexpr std::uint16_t SoulBundle = static_cast<std::uint16_t>(Codes::JewelOfSoulPlus1);
+constexpr std::uint16_t Dinorant = static_cast<std::uint16_t>(Codes::HornOfDinorant);
+constexpr std::uint16_t FirstPet = static_cast<std::uint16_t>(Codes::DarkHorse);
+constexpr std::uint16_t SecondPet = static_cast<std::uint16_t>(Codes::DarkRaven);
+constexpr std::uint16_t Archangel = static_cast<std::uint16_t>(Codes::ScrollOfArchangel);
+constexpr std::uint16_t BloodBone = static_cast<std::uint16_t>(Codes::BloodBone);
+constexpr std::uint16_t Cloak = static_cast<std::uint16_t>(Codes::InvisibilityCloak);
+constexpr std::uint16_t WizardRing = static_cast<std::uint16_t>(Codes::WizardsRing);
+constexpr std::uint16_t Spirit = static_cast<std::uint16_t>(Codes::Spirit);
+constexpr std::uint16_t CapeOfLord = static_cast<std::uint16_t>(Codes::CapeOfLord);
+constexpr std::uint16_t Ale = static_cast<std::uint16_t>(Codes::Ale);
+constexpr std::uint16_t Kundun = static_cast<std::uint16_t>(Codes::SymbolOfKundun);
+constexpr std::uint16_t Rena = static_cast<std::uint16_t>(Codes::Rena);
+constexpr std::uint16_t SiegePotion = static_cast<std::uint16_t>(Codes::SiegePotion);
+constexpr std::uint16_t DevilEye = static_cast<std::uint16_t>(Codes::DevilsEye);
+constexpr std::uint16_t DevilKey = static_cast<std::uint16_t>(Codes::DevilsKey);
+constexpr std::uint16_t DevilInvitation = static_cast<std::uint16_t>(Codes::DevilsInvitation);
+constexpr std::uint16_t LastEarlyWing = static_cast<std::uint16_t>(Codes::WingsOfDarkness);
+constexpr std::uint16_t FirstPotion = static_cast<std::uint16_t>(FirstCodeOf(ItemGroup::Potions));
+constexpr std::uint16_t LastPotion = static_cast<std::uint16_t>(Codes::Antidote);
 
 struct ConstantPrice
 {
@@ -80,17 +82,17 @@ struct ConstantPrice
 };
 
 // 0x54d2b1..0x54d63a: the fixed prices, which go through 0x54da30 (no cap).
-constexpr std::array<ConstantPrice, 11> ConstantPrices{{{.type = 0x1c0d, .price = 9'000'000},
-                                                        {.type = 0x1c0e, .price = 6'000'000},
-                                                        {.type = 0x180f, .price = 810'000},
-                                                        {.type = 0x1c10, .price = 45'000'000},
-                                                        {.type = 0x1c16, .price = 36'000'000},
-                                                        {.type = 0x1a0f, .price = 33'000'000},
-                                                        {.type = 0x1c1c, .price = 600'000},
-                                                        {.type = 0x1a1d, .price = 5'000},
-                                                        {.type = 0x1c14, .price = 900},
-                                                        {.type = 0x1c0a, .price = 750},
-                                                        {.type = 0x1c1f, .price = 60'000'000}}};
+constexpr std::array<ConstantPrice, 11> ConstantPrices{{{.type = Codes::JewelOfBless, .price = 9'000'000},
+                                                        {.type = Codes::JewelOfSoul, .price = 6'000'000},
+                                                        {.type = Codes::JewelOfChaos, .price = 810'000},
+                                                        {.type = Codes::JewelOfLife, .price = 45'000'000},
+                                                        {.type = Codes::JewelOfCreation, .price = 36'000'000},
+                                                        {.type = Codes::Fruit, .price = 33'000'000},
+                                                        {.type = Codes::LostMap, .price = 600'000},
+                                                        {.type = Codes::ArmorOfGuardman, .price = 5'000},
+                                                        {.type = Codes::RemedyOfLove, .price = 900},
+                                                        {.type = Codes::TownPortalScroll, .price = 750},
+                                                        {.type = Codes::JewelOfGuardian, .price = 60'000'000}}};
 
 struct FirstLevelsPrice
 {
@@ -100,9 +102,10 @@ struct FirstLevelsPrice
 
 // Those of levels 0 and 1 (through 0x54da30); with another level, 0 and to 0x54da38. 0x1a14 and 0x1a1f come after
 // the potions (0x54d6ef and 0x54d714).
-constexpr std::array<FirstLevelsPrice, 3> FirstLevelsPrices{{{.type = 0x1a0e, .prices = {180'000, 7'500'000}},
-                                                             {.type = 0x1a07, .prices = {1'500'000, 1'200'000}},
-                                                             {.type = 0x1a0b, .prices = {100'000, 2'400'000}}}};
+constexpr std::array<FirstLevelsPrice, 3> FirstLevelsPrices{
+    {{.type = Codes::BlueFeather, .prices = {180'000, 7'500'000}},
+     {.type = Codes::ContractSummon, .prices = {1'500'000, 1'200'000}},
+     {.type = Codes::OrderGuardianLifeStone, .prices = {100'000, 2'400'000}}}};
 constexpr FirstLevelsPrice WizardRingPrices{.type = WizardRing, .prices = {30'000, 0}};
 constexpr FirstLevelsPrice SpiritPrices{.type = Spirit, .prices = {30'000'000, 15'000'000}};
 
@@ -175,8 +178,8 @@ constexpr std::uint32_t HorsePricePerLevel = 2'000'000;
 constexpr std::uint32_t RavenPricePerLevel = 1'000'000;
 
 // 0x54da69..0x54db10: the ones that overwrite the price after the mode.
-constexpr std::uint16_t FirstOverridden = 0x1a20;
-constexpr std::uint16_t LastOverridden = 0x1a25;
+constexpr std::uint16_t FirstOverridden = static_cast<std::uint16_t>(Codes::SplinterOfArmor);
+constexpr std::uint16_t LastOverridden = static_cast<std::uint16_t>(Codes::HornOfDoom);
 constexpr std::array<std::int64_t, 4> PerUnitOverrides{50, 100, 1'000, 10'000};
 constexpr std::array<std::int64_t, 2> FixedOverrides{30'000, 50'000};
 
@@ -190,8 +193,8 @@ constexpr std::int64_t Hundred = 100;
 constexpr std::int64_t Ten = 10;
 
 // 0x54da42..0x54da4f: the angel and the imp are not divided by the mode.
-constexpr std::uint16_t Angel = 0x1a00;
-constexpr std::uint16_t Imp = 0x1a01;
+constexpr std::uint16_t Angel = static_cast<std::uint16_t>(Codes::GuardianAngel);
+constexpr std::uint16_t Imp = static_cast<std::uint16_t>(Codes::Imp);
 
 // 0x5b13e0: the cap (0x17d78400, signed), 3.0f (0x6b86b8), 1.4f without durability (0x6ba610), the low byte of
 // [0x78abb10] times 0.05f (0x6b8a48) and the rounding of 0x5b1464..0x5b14a3.
@@ -292,11 +295,6 @@ Core::Expected<double, std::string> TimesInX87(std::int64_t price, double factor
 std::int64_t Ftol64(double value)
 {
     return static_cast<std::int64_t>(value);
-}
-
-std::int32_t LevelOf(const Kernel::ItemState& item)
-{
-    return static_cast<std::int32_t>((item.scalar1Low >> LevelShift) & LevelMask);
 }
 
 // 0x54d1d6..0x54d20b.
@@ -632,9 +630,10 @@ Core::Expected<std::int64_t, std::string> PetPrice(const Kernel::ItemState& item
 bool DiscountsTheDurability(std::uint16_t type, std::int32_t mode)
 {
     const auto in = [type](std::uint16_t first, std::uint16_t last) { return type >= first && type <= last; };
-    if (type == 0x1a0a || type == WizardRing || type == 0x1a1d || type == Bolts || type == Arrows ||
-        type >= FirstPotion || in(0x1807, 0x1813) || in(0x1a0e, 0x1a13) || type == Rena || type == SiegePotion ||
-        type == 0x1a07 || type == 0x1a0b)
+    if (type == Codes::TransformationRing || type == WizardRing || type == Codes::ArmorOfGuardman || type == Bolts ||
+        type == Arrows || type >= FirstPotion || in(Codes::OrbOfTwistingSlash, Codes::OrbOfDeathStab) ||
+        in(Codes::BlueFeather, Codes::AbsoluteWeaponOfArchangel) || type == Rena || type == SiegePotion ||
+        type == Codes::ContractSummon || type == Codes::OrderGuardianLifeStone)
         return false;
     return mode == InventoryPrice && !in(FirstOverridden, LastOverridden);
 }

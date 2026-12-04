@@ -1,5 +1,6 @@
 #include "FrontEnd/LoginModels.h"
 
+#include "Tables/ItemCode.h"
 #include "Crt/CrtRandom.h"
 #include "Pets/DarkSpirit.h"
 #include "Assets/ModelTable.h"
@@ -31,6 +32,8 @@ namespace Client::FrontEnd
 {
 namespace
 {
+namespace ItemModels = Tables::ItemModels;
+
 // 0x606660 with the 0xa2 and its case of 0x6068d5 (0x400ccccd, and +0x64 at 1).
 constexpr float LogoScale = 2.2f;
 constexpr std::int16_t LogoBlendMesh = 1;
@@ -53,8 +56,8 @@ constexpr std::uint8_t PartLevel = 7;
 constexpr std::uint8_t WeaponLevel = 13;
 constexpr std::array<std::uint16_t, Kernel::BodyPartCount> SetParts{0x102e, 0x122e, 0x142e, 0x162e, 0x182e};
 constexpr std::uint16_t Mace = 0x620;
-constexpr std::uint16_t Cape = 0x1c30;
-constexpr std::uint16_t DarkHorse = 0x1c16;
+constexpr std::uint16_t Cape = static_cast<std::uint16_t>(ItemModels::CapeOfLord);
+constexpr std::uint16_t DarkHorse = static_cast<std::uint16_t>(ItemModels::DarkHorse);
 
 // 0x634c60: ftol(T) % 2300 (0x8fc) and the remainder times 0.01 (0x6b88d4) on the x87.
 constexpr std::int64_t ActionPeriodMs = 2300;

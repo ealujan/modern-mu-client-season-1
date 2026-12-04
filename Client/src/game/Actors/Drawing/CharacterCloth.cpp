@@ -1,5 +1,6 @@
 #include "Actors/Drawing/CharacterCloth.h"
 
+#include "Tables/ItemCode.h"
 #include "Core/IClock.h"
 #include "Kernel/CharacterClass.h"
 #include "Maps/ClothWind.h"
@@ -28,12 +29,14 @@ namespace Client::Actors::Drawing
 {
 namespace
 {
+namespace ItemModels = Tables::ItemModels;
+
 using Models::Cloth;
 using Models::ClothShape;
 using Render::TextureSlot;
 
 constexpr std::uint16_t ArmorClass05 = 0x221e;
-constexpr std::uint16_t LordsCape = 0x1c30;
+constexpr std::uint16_t LordsCape = static_cast<std::uint16_t>(ItemModels::CapeOfLord);
 constexpr std::uint16_t ClothMonster = 0x37;
 constexpr std::uint32_t Hidden = 0x4000;
 constexpr std::uint32_t Still = 0x1000;

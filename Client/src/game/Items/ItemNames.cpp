@@ -23,6 +23,10 @@ namespace Client::Items
 {
 namespace
 {
+namespace Codes = Tables::ItemCodes;
+using Tables::ItemCode;
+using Tables::ItemGroup;
+
 // How a case of 0x5b1c70 writes: the record's name ("%s"), a Text.bmd text as "%s", a text with the name after it
 // ("%s %s"), a text as the format with no arguments (sprintf(buffer, text)) or nothing.
 enum class NameKind : std::uint8_t
@@ -64,27 +68,27 @@ struct LeveledName
 
 constexpr std::array<LeveledName, 9> LeveledNames{{
     // 0x5b1ca1..0x5b1d24.
-    {.type = 0x1c17, .levels = {Record, Text(906), Nothing, Nothing, Nothing}},
-    {.type = 0x1c18, .levels = {Record, Text(907), Nothing, Nothing, Nothing}},
+    {.type = Codes::ScrollOfTheEmperor, .levels = {Record, Text(906), Nothing, Nothing, Nothing}},
+    {.type = Codes::BrokenSword, .levels = {Record, Text(907), Nothing, Nothing, Nothing}},
     // 0x5b1ebf.. (0x5b22e8): the stat fruit boxes.
-    {.type = 0x1a0f,
+    {.type = Codes::Fruit,
      .levels = {TextAndRecord(168), TextAndRecord(169), TextAndRecord(167), TextAndRecord(166), TextAndRecord(1900)}},
     // 0x5b1f5a.
-    {.type = 0x1a0e, .levels = {Record, Text(1235), Nothing, Nothing, Nothing}},
+    {.type = Codes::BlueFeather, .levels = {Record, Text(1235), Nothing, Nothing, Nothing}},
     // 0x5b1f9c.
-    {.type = 0x1a1f, .levels = {TextAndRecord(1187), TextAndRecord(1214), Nothing, Nothing, Nothing}},
+    {.type = Codes::Spirit, .levels = {TextAndRecord(1187), TextAndRecord(1214), Nothing, Nothing, Nothing}},
     // 0x5b1fe4.. (0x5b22fc).
-    {.type = 0x1c15, .levels = {Record, Text(810), Text(1098), Text(1290), Nothing}},
+    {.type = Codes::Rena, .levels = {Record, Text(810), Text(1098), Text(1290), Nothing}},
     // 0x5b2079.. (0x5b230c).
-    {.type = 0x1a14, .levels = {Record, Text(922), Text(928), Text(929), Nothing}},
+    {.type = Codes::WizardsRing, .levels = {Record, Text(922), Text(928), Text(929), Nothing}},
     // 0x5b20ef.
-    {.type = 0x1c09, .levels = {Record, Text(108), Nothing, Nothing, Nothing}},
+    {.type = Codes::Ale, .levels = {Record, Text(108), Nothing, Nothing, Nothing}},
     // 0x5b1d39..0x5b1da7: level 2 stops (below).
-    {.type = 0x1c0c, .levels = {Text(100), Text(101), Nothing, Nothing, Nothing}},
+    {.type = Codes::Heart, .levels = {Text(100), Text(101), Nothing, Nothing, Nothing}},
 }};
 
 // 0x1c0b, the box of luck, from level 0 to 15 (0x5b1da8.., the table 0x5b22a8): from 8 to 12, the 115 with level − 7.
-constexpr std::uint16_t BoxOfLuck = static_cast<std::uint16_t>(Tables::ItemCodes::BoxOfLuck);
+constexpr std::uint16_t BoxOfLuck = static_cast<std::uint16_t>(Codes::BoxOfLuck);
 constexpr std::array<NameCase, 16> BoxOfLuckNames{
     Record,  Text(105), Text(106), Text(107), Nothing, Text(109),         Text(110),          Text(111),
     Nothing, Nothing,   Nothing,   Nothing,   Nothing, TextAsFormat(117), TextAsFormat(1650), TextAsFormat(1651)};
@@ -94,7 +98,7 @@ constexpr std::int32_t PlusBoxBase = 7;
 constexpr std::size_t PlusBoxText = Tables::Texts::BoxOfKundunText;
 
 // 0x5b2131: "%s %s" with texts 738 and 102.
-constexpr std::uint16_t Type180b = 0x180b;
+constexpr std::uint16_t Type180b = static_cast<std::uint16_t>(Codes::OrbOfSummoning);
 constexpr std::size_t Type180bFirst = 738;
 constexpr std::size_t Type180bSecond = 102;
 
@@ -109,9 +113,10 @@ std::optional<NameCase> FixedCase(std::uint16_t type, std::int32_t level)
         return named.levels[static_cast<std::size_t>(level)];
     }
     // 0x5b1c96..0x5b1d38 and 0x5b205a, 0x5b2155..0x5b21a5: only the name, with any level.
-    if (type == 0x1c19 || type == 0x1c1a || type == 0x1c20 || type == 0x1c21 || type == 0x1c22)
+    if (type == Codes::TearOfElf || type == Codes::SoulShardOfWizard || type == ItemCode(ItemGroup::Potions, 32) ||
+        type == ItemCode(ItemGroup::Potions, 33) || type == ItemCode(ItemGroup::Potions, 34))
         return Record;
-    if (type == 0x1a13)
+    if (type == Codes::AbsoluteWeaponOfArchangel)
         return Text(809);
     if (type == BoxOfLuck)
     {
@@ -132,7 +137,7 @@ Core::Expected<std::string_view, std::string> TextOf(const Tables::TextTable* te
 // 0x6c9338..0x6c9377 of the c32bbd5f: from 0x18 on, the bytes of 0x6c9350.
 constexpr std::array<std::uint32_t, 16> TransformationMonsters{
     0x2, 0x7, 0xe, 0x8, 0x9, 0x29, 0xf9b5f7c8, 0xb020a9c5, 0x20e2c7ed, 0xe0c7a9bf, 0xc7b1, 0x0, 0x0, 0x0, 0x0, 0x0};
-constexpr std::uint16_t TransformationRing = static_cast<std::uint16_t>(Tables::ItemCodes::TransformationRing);
+constexpr std::uint16_t TransformationRing = static_cast<std::uint16_t>(Codes::TransformationRing);
 constexpr std::size_t TransformationRingText = Tables::Texts::TransformationRingText;
 
 // 0x6c9350..0x6c9737 of the c32bbd5f: the ticket's ten prizes, 100 bytes each, each up to its '\0' (EUC-KR). From 0
@@ -152,7 +157,7 @@ constexpr std::array<std::string_view, 10> EventTicketPrizes{
     "\xb9\xc2 T\xbc\xc5\xc3\xf7",
     "\xb9\xc2 10\xbd\xc3\xb0\xa3 \xb9\xab\xb7\xe1\xc0\xcc\xbf\xeb\xb1\xc7",
 };
-constexpr std::uint16_t EventTicket = static_cast<std::uint16_t>(Tables::ItemCodes::Heart);
+constexpr std::uint16_t EventTicket = static_cast<std::uint16_t>(Codes::Heart);
 constexpr std::int32_t EventTicketTableLevel = 2;
 
 // 0x5b21b6..0x5b21e9: the records of 0x7681eb8 with the monster's type, without stopping at the first.

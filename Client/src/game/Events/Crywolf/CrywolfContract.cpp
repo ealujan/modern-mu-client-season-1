@@ -1,5 +1,6 @@
 #include "Events/Crywolf/CrywolfContract.h"
 
+#include "Tables/ItemCode.h"
 #include "Core/Expected.h"
 #include "Kernel/CrywolfGlobals.h"
 #include "Kernel/WorldState.h"
@@ -27,6 +28,8 @@ namespace Client::Events::Crywolf
 {
 namespace
 {
+namespace ItemModels = Tables::ItemModels;
+
 using Result = Core::Expected<void, std::string>;
 
 // 0x4303c0: the map 0x6c9dd0 is 0x22.
@@ -58,7 +61,8 @@ constexpr Box RefuseBox{0x14a, 0x180, 0xfa, 0x118};
 constexpr Box AcceptBox{0xfa, 0x130, 0xfa, 0x118};
 constexpr Box ConfirmBox{0x122, 0x158, 0xfa, 0x118};
 // 0x435cfe..0x435d16: the pets with which the Yes does not send.
-constexpr std::array<std::uint16_t, 3> RefusedPets{0x1c14, 0x1c15, 0x1c37};
+constexpr std::array<std::uint16_t, 3> RefusedPets{ItemModels::HornOfUnilia, ItemModels::HornOfDinorant,
+                                                   ItemModels::HornOfDoom};
 
 // 0x567b36..0x567b5b: the altars in the viewport and the elf's class.
 constexpr std::uint16_t FirstAltarType = Actors::FirstCrywolfAltarType;

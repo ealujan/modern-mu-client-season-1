@@ -1,5 +1,6 @@
 #include "Items/In/FloorItemPackets.h"
 
+#include "Actors/Drawing/ItemObject.h"
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
 #include "Crt/CrtRandom.h"
@@ -7,10 +8,11 @@
 #include "Protocol/Items/FloorItems.h"
 #include "Protocol/Items/Inventory.h"
 #include "Protocol/Items/InventoryList.h"
+#include "Models/Cloth.h"
 #include "Models/LogicalAccess.h"
 #include "Models/ObjectState.h"
-#include "Actors/Drawing/CharacterDrawing.h"
 #include "Kernel/DrawTailState.h"
+#include "Kernel/ItemState.h"
 #include "Items/GameFloorItems.h"
 #include "Chat/GameMessages.h"
 #include "Items/InventoryMoves.h"
@@ -51,6 +53,9 @@ namespace Client::Items::In
 {
 namespace
 {
+namespace Codes = Tables::ItemCodes;
+namespace ItemModels = Tables::ItemModels;
+
 // 0x608417.
 constexpr std::int32_t ItemModelBase = Tables::FirstItemModel;
 // 0x6085c4..0x6085ef: the ±30 box (0xc1f00000 and 0x41f00000).
@@ -85,7 +90,7 @@ constexpr std::size_t FruitText = 379;
 constexpr std::size_t FruitAddedText = Tables::Texts::CreateText;
 constexpr std::size_t FruitRemovedText = Tables::Texts::DecreaseText;
 
-std::int32_t LevelOf(std::int32_t value)
+std::int32_t UnmaskedLevelOf(std::int32_t value)
 {
     return value >> 3;
 }
@@ -94,8 +99,9 @@ std::int32_t LevelOf(std::int32_t value)
 // when picked up).
 bool IsAJewel(std::int32_t type, bool pickingUp)
 {
-    return type == 0x1c0d || type == 0x1c0e || type == 0x1c10 || type == 0x180f || type == 0x1c16 || type == 0x1c1f ||
-           (pickingUp && (type == 0x181e || type == 0x181f));
+    return type == Codes::JewelOfBless || type == Codes::JewelOfSoul || type == Codes::JewelOfLife ||
+           type == Codes::JewelOfChaos || type == Codes::JewelOfCreation || type == Codes::JewelOfGuardian ||
+           (pickingUp && (type == Codes::JewelOfBlessPlus1 || type == Codes::JewelOfSoulPlus1));
 } // namespace Client::Items::In
 
 // 0x608423..0x6085b8: the models that change by type and level (value >> 3, without the 4-bit mask). The 0x1a13 (the
@@ -103,44 +109,56 @@ bool IsAJewel(std::int32_t type, bool pickingUp)
 std::int16_t ModelOf(std::int32_t type, std::int32_t& value)
 {
     const auto model = static_cast<std::int16_t>(type + ItemModelBase);
-    const std::int32_t level = LevelOf(value);
+    const std::int32_t level = UnmaskedLevelOf(value);
     switch (type)
     {
-    case 0x1c0b:
+    case Codes::BoxOfLuck:
     {
         // 0x608439..0x608497, 0x608750's table through 0x608770 with the level − 1: 13 writes 0x2240 and then 0x223f
         // (0x60848b falls into 0x608491).
-        constexpr std::array<std::int16_t, 15> Boxes{0x223e, 0x223f, 0x2240, 0,      0x2242, 0x2243, 0,     0x2244,
-                                                     0x2244, 0x2244, 0x2244, 0x2244, 0x223f, 0x223f, 0x223f};
+        constexpr std::array<std::int16_t, 15> Boxes{ItemModels::MagicBox02,
+                                                     ItemModels::MagicBox04,
+                                                     ItemModels::MagicBox05,
+                                                     0,
+                                                     ItemModels::MagicBox06,
+                                                     ItemModels::MagicBox07,
+                                                     0,
+                                                     ItemModels::MagicBox08,
+                                                     ItemModels::MagicBox08,
+                                                     ItemModels::MagicBox08,
+                                                     ItemModels::MagicBox08,
+                                                     ItemModels::MagicBox08,
+                                                     ItemModels::MagicBox04,
+                                                     ItemModels::MagicBox04,
+                                                     ItemModels::MagicBox04};
         if (level < 1 || level > 15 || Boxes[static_cast<std::size_t>(level - 1)] == 0)
             return model;
         return Boxes[static_cast<std::size_t>(level - 1)];
     }
-    case 0x1c15:
-        return level >= 1 && level <= 2 ? std::int16_t{0x2245} : model;
-    case 0x1a13:
+    case Codes::Rena:
+        return level >= 1 && level <= 2 ? ItemModels::EventBloodCastle03 : model;
+    case Codes::AbsoluteWeaponOfArchangel:
     {
-        constexpr std::array<std::int16_t, 3> ArchangelWeapons{0xc1c, 0x225, 0xa24};
         if (level < 0 || level > 2)
             return model;
         value = 0;
-        return ArchangelWeapons[static_cast<std::size_t>(level)];
+        return Tables::AbsoluteWeaponModels[static_cast<std::size_t>(level)];
     }
-    case 0x1c17:
-        return level == 1 ? std::int16_t{0x2246} : model;
-    case 0x1c18:
-        return level == 1 ? std::int16_t{0x2247} : model;
-    case 0x1a14:
+    case Codes::ScrollOfTheEmperor:
+        return level == 1 ? ItemModels::QuestItem3rd00 : model;
+    case Codes::BrokenSword:
+        return level == 1 ? ItemModels::QuestItem3rd01 : model;
+    case Codes::WizardsRing:
         if (level == 0)
-            return 0x2249;
-        return level == 1 || level == 3 ? std::int16_t{0x2248} : model;
-    case 0x1c09:
-        return level == 1 ? std::int16_t{0x2241} : model;
-    case 0x1a0e:
+            return ItemModels::MagicRing00;
+        return level == 1 || level == 3 ? ItemModels::RingOfLordEvent00 : model;
+    case Codes::Ale:
+        return level == 1 ? ItemModels::Beer02 : model;
+    case Codes::BlueFeather:
         // 0x608596: AND AL, 0xf8 on the integer value.
-        return (value & ~7) == 8 ? std::int16_t{0x224a} : model;
-    case 0x1a0b:
-        return (value & ~7) == 8 ? std::int16_t{0x224c} : model;
+        return (value & ~7) == 8 ? ItemModels::DarkLordSleeve : model;
+    case Codes::OrderGuardianLifeStone:
+        return (value & ~7) == 8 ? ItemModels::LifeStoneItem : model;
     default:
         return model;
     }
@@ -154,12 +172,10 @@ void InitializeTheObject(Kernel::FloorItemState& item, const FloorItemCreation& 
     item.animation = {};
     item.dropSpeed = 0.0f;
     item.alpha = 1.0f;
-    item.scale = Actors::Drawing::ItemObjectScale(item.type);
-    const auto model = static_cast<std::uint16_t>(item.type);
-    Models::ObjectRandoms randoms{};
-    for (std::size_t index = 0; index < Actors::Drawing::HangingRandomCount(model); ++index)
-        randoms[index] = creation.random.Next();
-    item.objectState = Models::NativeItemObjectState(model, creation.clock, randoms);
+    const Actors::Drawing::ItemObject object =
+        Actors::Drawing::DrawItemObject(item.type, creation.clock, creation.random);
+    item.scale = object.scale;
+    item.objectState = object.state;
 }
 
 Core::Expected<std::string_view, std::string> TextOf(const Tables::TextTable* texts, std::size_t index,
@@ -206,7 +222,7 @@ Core::Expected<void, std::string> PickUpMessage(const Protocol::Items::PickUpRes
     }
     // 0x4d0fdd..0x4d1049: the picked one's name by its type and level, alive or not.
     const auto name = ItemNameOf(resources.items, resources.texts, &Kernel::TablesOf(resources).npcNames,
-                                 static_cast<std::uint16_t>(chosen.itemType), (chosen.value >> 3) & 15);
+                                 static_cast<std::uint16_t>(chosen.itemType), Kernel::LevelOf(chosen.value));
     if (!name.HasValue())
         return Core::Unexpected(std::format("0x4d1019: {}", name.Error()));
     return SystemLine(resources, Crt::Sprintf("%s %s", std::string_view(name.Value()), picked.Value()), "0x4d1049");

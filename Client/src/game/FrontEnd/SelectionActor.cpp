@@ -1,4 +1,5 @@
 #include "FrontEnd/SelectionActor.h"
+#include "Tables/ItemCode.h"
 #include "Kernel/HelperTable.h"
 
 #include "Core/Expected.h"
@@ -30,8 +31,10 @@ namespace Client::FrontEnd
 {
 namespace
 {
-constexpr std::uint16_t Raven = 0x1c17;
-constexpr std::uint16_t HeightOffsetPet = 0x1c15;
+namespace ItemModels = Tables::ItemModels;
+
+constexpr std::uint16_t Raven = static_cast<std::uint16_t>(ItemModels::DarkRaven);
+constexpr std::uint16_t HeightOffsetPet = static_cast<std::uint16_t>(ItemModels::HornOfDinorant);
 constexpr float CharacterOwnLight = 0.3f;
 
 void PutAppearance(Kernel::ActorState& actor, const Kernel::CharacterAppearance& appearance)

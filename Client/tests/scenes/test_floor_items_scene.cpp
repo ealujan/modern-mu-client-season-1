@@ -22,7 +22,7 @@
 #include "Render/Text/TextStyle.h"
 #include "Render/PackedColor.h"
 #include "Kernel/ActorState.h"
-#include "Actors/Drawing/CharacterDrawing.h"
+#include "Actors/Drawing/ItemObject.h"
 #include "Items/FloorItemActions.h"
 #include "Tables/TablesState.h"
 #include "Tooltips/FloorItemNames.h"
@@ -269,9 +269,9 @@ TEST(FloorItemsSceneTest, TheCreateFillsEachEntryInEveryMap)
     {
         auto stage = StageIn(map);
         const CrtRandom expected =
-            Advanced(stage->cloth.random, Client::Actors::Drawing::HangingRandomCount(Zen + FirstModel) +
-                                              Client::Actors::Drawing::HangingRandomCount(Potion + FirstModel) +
-                                              Client::Actors::Drawing::HangingRandomCount(Sword + FirstModel));
+            Advanced(stage->cloth.random, Client::Actors::Drawing::ItemObjectRandomCount(Zen + FirstModel) +
+                                              Client::Actors::Drawing::ItemObjectRandomCount(Potion + FirstModel) +
+                                              Client::Actors::Drawing::ItemObjectRandomCount(Sword + FirstModel));
         const auto created = Client::Items::In::ApplyFloorItemsCreate(ThreeItems(), stage->Resources());
         ASSERT_TRUE(created.HasValue()) << created.Error();
         EXPECT_EQ(stage->cloth.random.State(), expected.State()) << map;
@@ -358,8 +358,8 @@ TEST(FloorItemsSceneTest, TheDroppedMedalsCrackTheGroundInEveryMap)
         SCOPED_TRACE(map);
         auto stage = StageIn(map);
         const CrtRandom expected =
-            Advanced(stage->cloth.random, (2 * Client::Actors::Drawing::HangingRandomCount(SilverMedal)) +
-                                              Client::Actors::Drawing::HangingRandomCount(GoldMedal));
+            Advanced(stage->cloth.random, (2 * Client::Actors::Drawing::ItemObjectRandomCount(SilverMedal)) +
+                                              Client::Actors::Drawing::ItemObjectRandomCount(GoldMedal));
         const FloorItemsCreate create{
             .items = {FloorItemEntry{.key = 0x8003, .x = 30, .y = 40, .item = ItemBytes(BoxOfLuck, 5 << 3, 1)},
                       FloorItemEntry{.key = 0x8004, .x = 50, .y = 60, .item = ItemBytes(BoxOfLuck, 6 << 3, 1)},
@@ -432,7 +432,7 @@ TEST(FloorItemsSceneTest, WithTheEffectsFullTheDroppedMedalStillFalls)
             effects[slot].type = Busy;
         }
         const CrtRandom expected =
-            Advanced(stage->cloth.random, Client::Actors::Drawing::HangingRandomCount(GoldMedal));
+            Advanced(stage->cloth.random, Client::Actors::Drawing::ItemObjectRandomCount(GoldMedal));
         const FloorItemsCreate create{
             .items = {FloorItemEntry{.key = 0x8009, .x = 12, .y = 34, .item = ItemBytes(BoxOfLuck, 6 << 3, 1)}}};
         const auto created = Client::Items::In::ApplyFloorItemsCreate(create, stage->Resources());

@@ -1,5 +1,6 @@
 #include "Skills/HeroSkillCasts.h"
 
+#include "Tables/ItemCode.h"
 #include "Skills/HeroSkillSupport.h"
 #include "Core/Expected.h"
 #include "Crt/CrtRandom.h"
@@ -62,11 +63,13 @@ namespace Client::Skills
 {
 namespace
 {
+namespace ItemModels = Tables::ItemModels;
+
 constexpr std::size_t ManaOffset = Tables::SkillRecordLayout::Mana;
 constexpr std::size_t StaminaOffset = Tables::SkillRecordLayout::Stamina;
 constexpr std::size_t RangeOffset = Tables::SkillRecordLayout::Range;
-constexpr std::uint16_t DarkHorsePet = 0x1c16;
-constexpr std::uint16_t FenrirPet = 0x1c37;
+constexpr std::uint16_t DarkHorsePet = static_cast<std::uint16_t>(ItemModels::DarkHorse);
+constexpr std::uint16_t FenrirPet = static_cast<std::uint16_t>(ItemModels::HornOfDoom);
 using Maps::IsBloodCastle;
 constexpr float CellReciprocal = std::bit_cast<float>(std::uint32_t{0x3c23d70a});    // [0x6b86c0], 0.01
 constexpr float ChosenRangeFactor = std::bit_cast<float>(std::uint32_t{0x3f99999a}); // [0x6b8bb0], 1.2
@@ -466,7 +469,7 @@ Core::Expected<bool, std::string> UseTheSkillOnTheChosen(Kernel::ActorState& cas
     if (!range.HasValue())
         return Core::Unexpected(range.Error());
     float reach = static_cast<float>(static_cast<double>(range.Value()) * static_cast<double>(ChosenRangeFactor));
-    if (IsBloodCastle(world.CurrentMap()) && InRange(skill, 0x13, 0x17))
+    if (IsBloodCastle(world.CurrentMap()) && InClosedRange(skill, 0x13, 0x17))
         reach = BloodCastleRange;
     // 0x5596a5..0x5596f2: the distance from `hero` to the cell's center, on the x87; less than or equal to the reach ·
     // 100 (no C0) is in reach.
@@ -698,7 +701,7 @@ Core::Expected<bool, std::string> UseTheWeaponOptions(Kernel::ActorState& hero, 
                 return Core::Unexpected(cast.Error());
             used = true;
         }
-        else if (InRange(skill, 0x13, 0x17) || skill == 0x31)
+        else if (InClosedRange(skill, 0x13, 0x17) || skill == 0x31)
         {
             // 0x55b460..0x55b484.
             const auto attackable = Combat::IsAttackable(world, context.guild, context.controlDown);

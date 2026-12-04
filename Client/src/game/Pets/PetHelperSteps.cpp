@@ -86,7 +86,7 @@ float Shifted(int by, float value)
     return F32(static_cast<double>(by) + static_cast<double>(value));
 }
 
-bool InRange(std::uint8_t value, std::uint8_t low, std::uint8_t high)
+bool InClosedRange(std::uint8_t value, std::uint8_t low, std::uint8_t high)
 {
     return value >= low && value <= high;
 }
@@ -102,7 +102,7 @@ RidingGait RidingGaitOf(std::uint16_t type, Maps::MapId map, std::uint8_t riderA
 {
     const bool dinorant = type == DinorantModel;
     const bool flying = map == TarkanMap || map == IcarusMap;
-    if (InRange(riderAction, 0x0d, 0x21) || riderAction == 0x46 || riderAction == 0x47)
+    if (InClosedRange(riderAction, 0x0d, 0x21) || riderAction == 0x46 || riderAction == 0x47)
     {
         return {static_cast<std::uint8_t>(dinorant && flying ? 3 : 2), true};
     }
@@ -110,7 +110,7 @@ RidingGait RidingGaitOf(std::uint16_t type, Maps::MapId map, std::uint8_t riderA
     {
         return {static_cast<std::uint8_t>(flying ? 7 : 6), false}; // 0x44496c: regardless of the type.
     }
-    if (InRange(riderAction, 0x22, 0x37))
+    if (InClosedRange(riderAction, 0x22, 0x37))
     {
         return {static_cast<std::uint8_t>(dinorant ? (flying ? 5 : 4) : 3), false};
     }
@@ -150,19 +150,19 @@ Core::Expected<void, std::string> RaiseTheRidingDust(const Kernel::HelperState& 
 bool TakeTheFenrirGait(Kernel::HelperState& helper, const Models::Skeleton& skeleton, std::uint8_t riderAction)
 {
     std::optional<std::uint8_t> calm;
-    if (InRange(riderAction, 0x56, 0x61))
+    if (InClosedRange(riderAction, 0x56, 0x61))
     {
         calm = std::uint8_t{3};
     }
-    else if (InRange(riderAction, 0x62, 0x65))
+    else if (InClosedRange(riderAction, 0x62, 0x65))
     {
         calm = std::uint8_t{4};
     }
-    else if (InRange(riderAction, 0x66, 0x69))
+    else if (InClosedRange(riderAction, 0x66, 0x69))
     {
         calm = std::uint8_t{5};
     }
-    else if (InRange(riderAction, 0x76, 0x79) || riderAction == 0xc3)
+    else if (InClosedRange(riderAction, 0x76, 0x79) || riderAction == 0xc3)
     {
         calm = std::uint8_t{0};
     }
@@ -172,12 +172,12 @@ bool TakeTheFenrirGait(Kernel::HelperState& helper, const Models::Skeleton& skel
         helper.horse.speed = FenrirCalm;
         return false;
     }
-    if (InRange(riderAction, 0x7a, 0x7d))
+    if (InClosedRange(riderAction, 0x7a, 0x7d))
     {
         Models::SetAction(helper.horse.animation, skeleton, 1);
         helper.horse.speed = FenrirRun;
     }
-    else if (InRange(riderAction, 0x6a, 0x75))
+    else if (InClosedRange(riderAction, 0x6a, 0x75))
     {
         Models::SetAction(helper.horse.animation, skeleton, 2);
         helper.horse.speed = FenrirTrot;

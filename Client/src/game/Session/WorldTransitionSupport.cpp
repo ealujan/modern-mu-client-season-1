@@ -1,5 +1,6 @@
 #include "Session/WorldTransitionSupport.h"
 
+#include "Tables/ItemCode.h"
 #include "Actors/In/ActionReply.h"
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
@@ -46,6 +47,8 @@
 
 namespace Client::Session
 {
+namespace ItemModels = Tables::ItemModels;
+
 Core::Expected<void, std::string> StopTransitionHero(Kernel::ActorState& actor,
                                                      const Kernel::WorldEntryResources& resources)
 {
@@ -82,7 +85,7 @@ Core::Expected<void, std::string> RefreshTransitionHeight(Kernel::ActorState& ac
         return Core::Unexpected(std::string("0x5f93c0: faltan alturas o atributos al trasladar al héroe"));
     const Actors::ActorConstructionContext context{terrain, resources.world.CurrentMap(), Terrain::CullingScene::Game,
                                                    resources.camera.fixedHeight};
-    constexpr std::uint16_t Dinorant = 0x1c15;
+    constexpr std::uint16_t Dinorant = static_cast<std::uint16_t>(ItemModels::HornOfDinorant);
     actor.position.z = static_cast<float>(Actors::ConstructionHeight(context, actor.position.x, actor.position.y,
                                                                      actor.pet.model == Dinorant, actor.safeZone != 0));
     return {};

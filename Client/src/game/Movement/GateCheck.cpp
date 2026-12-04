@@ -16,14 +16,16 @@ namespace Client::Movement
 {
 namespace
 {
+namespace Codes = Tables::ItemCodes;
+
 // Types, gates and texts of 0x59a08b..0x59a46d (06 § Los cambios de mapa).
-constexpr std::int16_t Uniria = 0x1a02;
-constexpr std::int16_t Dinorant = 0x1a03;
-constexpr std::int16_t DarkHorse = Tables::ItemCodes::DarkHorse;
-constexpr std::int16_t Fenrir = Tables::ItemCodes::HornOfDoom;
+constexpr std::int16_t Uniria = Codes::HornOfUnilia;
+constexpr std::int16_t Dinorant = Codes::HornOfDinorant;
+constexpr std::int16_t DarkHorse = Codes::DarkHorse;
+constexpr std::int16_t Fenrir = Codes::HornOfDoom;
 constexpr std::int16_t FirstWings = Tables::FirstCodeOf(Tables::ItemGroup::Wings);
-constexpr std::int16_t LastWings = 0x1806;
-constexpr std::int16_t Cape = 0x1a1e;
+constexpr std::int16_t LastWings = Codes::WingsOfDarkness;
+constexpr std::int16_t Cape = Codes::CapeOfLord;
 constexpr std::size_t SilentLowLevelGate = 28;
 constexpr std::size_t FirstAtlansGate = 45;
 constexpr std::size_t LastAtlansGate = 49;

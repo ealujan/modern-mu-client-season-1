@@ -31,6 +31,10 @@ namespace Client::Tooltips
 {
 namespace
 {
+namespace Codes = Tables::ItemCodes;
+using Tables::FirstCodeOf;
+using Tables::ItemGroup;
+
 using Frame = ItemTooltipFrame;
 
 // 0x5af590: Item.bmd+0x45..+0x49, the evolution + 1 of each class that uses it (0, none).
@@ -49,18 +53,18 @@ constexpr std::int32_t FirstClearedAhead = 2;
 constexpr std::int32_t LastClearedAhead = 3;
 
 // 0x5b79df..0x5b7c37: what each type adds, with its level from 5 in the gloves and the boots.
-constexpr std::int32_t FirstGloves = 0x1400;
-constexpr std::int32_t FirstBoots = 0x1600;
-constexpr std::int32_t BootsEnd = 0x1800;
+constexpr std::int32_t FirstGloves = FirstCodeOf(ItemGroup::Gloves);
+constexpr std::int32_t FirstBoots = FirstCodeOf(ItemGroup::Boots);
+constexpr std::int32_t BootsEnd = FirstCodeOf(ItemGroup::Wings);
 constexpr std::int32_t BonusLevel = 5;
 constexpr std::size_t BootsText = 78;
 constexpr std::size_t GlovesText = 93;
-constexpr std::int32_t FirstStaff = Tables::FirstCodeOf(Tables::ItemGroup::Staffs);
-constexpr std::int32_t StaffsEnd = 0xc00;
-constexpr std::array<std::int32_t, 3> MagicSwords{0x1f, 0x17, 0x15};
+constexpr std::int32_t FirstStaff = FirstCodeOf(ItemGroup::Staffs);
+constexpr std::int32_t StaffsEnd = FirstCodeOf(ItemGroup::Shields);
+constexpr std::array<std::int32_t, 3> MagicSwords{Codes::RuneBlade, Codes::ExplosionBlade, Codes::DarkReignBlade};
 constexpr std::size_t MagicDamageText = Texts::MagicDamageIncreaseText;
-constexpr std::int32_t FirstWand = 0x408;
-constexpr std::int32_t LastWand = 0x40e;
+constexpr std::int32_t FirstWand = Codes::BattleScepter;
+constexpr std::int32_t LastWand = Codes::SoleyScepter;
 constexpr std::size_t WandText = Tables::Texts::PetAttackIncreaseText;
 
 // 0x40dd80 and 0x40dca0: D+0x1c, (>> 2) & 3, times 5 in 950 + Item.bmd+0x44 − 1; 1165 in the jewels and the rings.
@@ -68,8 +72,9 @@ constexpr std::size_t FirstSetStatText = Texts::StrengthIncreaseText;
 constexpr std::int32_t SetStatKinds = 4;
 constexpr std::int32_t SetStatStep = 5;
 constexpr std::size_t SetRingText = 1165;
-constexpr std::array<std::array<std::int32_t, 2>, 3> SetRingRanges{
-    {{0x1a08, 0x1a09}, {0x1a0c, 0x1a0d}, {0x1a15, 0x1a1b}}};
+constexpr std::array<std::array<std::int32_t, 2>, 3> SetRingRanges{{{Codes::RingOfIce, Codes::RingOfPoison},
+                                                                    {Codes::PendantOfLightning, Codes::PendantOfFire},
+                                                                    {Codes::RingOfFire, Codes::PendantOfWater}}};
 
 // 0x5b7c45..0x5b7c5d: 0x551c70 with the skill of byte D+0x2b + 7 (the resistance counter, [EBP+0x14], stays at 7).
 constexpr std::size_t LastOptionSlot = 7;
@@ -110,8 +115,8 @@ constexpr std::array<OptionText, 49> OptionTexts{{
 }};
 // 0x5b255b: 0x55 writes nothing on the quest items from 0x1a0e to 0x1a12.
 constexpr std::uint8_t LuckOption = 0x55;
-constexpr std::int32_t FirstQuestItem = 0x1a0e;
-constexpr std::int32_t LastQuestItem = 0x1a12;
+constexpr std::int32_t FirstQuestItem = Codes::BlueFeather;
+constexpr std::int32_t LastQuestItem = Codes::InvisibilityCloak;
 
 // 0x5b7ccc..0x5b7d8f: the extra line of some options.
 constexpr std::uint8_t LifeOption = 0x54;
@@ -123,23 +128,17 @@ constexpr std::size_t FireScreamText = 1201;
 constexpr std::uint8_t AddDefenseOption = 0x50;
 constexpr std::size_t AddDefenseText = 89;
 
-// 0x5b7de1..0x5b800d: the boxes.
-constexpr std::int32_t FirstBox = 0x1a20;
-constexpr std::int32_t SecondBox = 0x1a21;
-constexpr std::int32_t ThirdBox = 0x1a22;
-constexpr std::int32_t FourthBox = 0x1a23;
-constexpr std::int32_t FifthBox = 0x1a24;
-constexpr std::int32_t BlueBox = 0x1a25;
-constexpr std::size_t FirstBoxText = 1917;
-constexpr std::size_t ThirdBoxText = 1918;
-constexpr std::size_t FifthBoxText = 1919;
-constexpr std::uint8_t BlueBoxOption = 0x4c;
+// 0x5b7de1..0x5b800d: 13:32 to 13:37, the Horn of Doom and the pieces it is mixed from.
+constexpr std::size_t ArmorPiecesText = 1917;
+constexpr std::size_t BeastPiecesText = 1918;
+constexpr std::size_t BrokenHornText = 1919;
+constexpr std::uint8_t HornOption = 0x4c;
 constexpr std::size_t FirstBlueText = 1860;
 constexpr std::size_t SecondBlueText = 1861;
-constexpr std::int32_t BlueBoxChance = 0xa;
+constexpr std::int32_t HornChance = 0xa;
 constexpr std::size_t BlueTailText = Texts::SpeedIncreaseText;
-constexpr std::size_t BlueBoxText = 1920;
-constexpr std::size_t EmptyBlueBoxText = 1929;
+constexpr std::size_t HornText = 1920;
+constexpr std::size_t PlainHornText = 1929;
 
 // 0x40eee0: ItemSetOption.bmd (05, "Las tablas de los conjuntos").
 constexpr std::uint8_t SetKindMask = 3;
@@ -394,8 +393,8 @@ Core::Expected<void, std::string> WriteTheOptionLines(Frame& frame)
     return {};
 }
 
-// 0x5b7de1..0x5b800d: the boxes, without bold except the blue one's first line.
-Core::Expected<void, std::string> WriteTheBoxes(Frame& frame)
+// 0x5b7de1..0x5b800d: the horn and its pieces, without bold except the horn's first line.
+Core::Expected<void, std::string> WriteTheHornLines(Frame& frame)
 {
     TooltipWriter& lines = frame.lines;
     lines.At("0x5b7de1");
@@ -407,16 +406,16 @@ Core::Expected<void, std::string> WriteTheBoxes(Frame& frame)
         lines.Color(TooltipGold);
         lines.Next();
     };
-    if (type == FirstBox || type == SecondBox)
-        gold(FirstBoxText);
-    else if (type == ThirdBox || type == FourthBox)
-        gold(ThirdBoxText);
-    else if (type == FifthBox)
-        gold(FifthBoxText);
-    else if (type == BlueBox)
+    if (type == Codes::SplinterOfArmor || type == Codes::BlessOfGuardian)
+        gold(ArmorPiecesText);
+    else if (type == Codes::ClawOfBeast || type == Codes::FragmentOfHorn)
+        gold(BeastPiecesText);
+    else if (type == Codes::BrokenHorn)
+        gold(BrokenHornText);
+    else if (type == Codes::HornOfDoom)
     {
         // 0x5b7e49..0x5b7e8b: 0x5b2320(0, line, 0x4c, 0, 0), and the line also adds a half.
-        if (auto written = WriteAnOption(frame.context, frame.lines, 0, BlueBoxOption, 0); !written.HasValue())
+        if (auto written = WriteAnOption(frame.context, frame.lines, 0, HornOption, 0); !written.HasValue())
             return written;
         lines.Color(TooltipBlue);
         lines.Bold(0);
@@ -425,7 +424,7 @@ Core::Expected<void, std::string> WriteTheBoxes(Frame& frame)
         const std::uint8_t kind = item.flags1b;
         if (kind == 1 || kind == 2)
         {
-            lines.PrintText(kind == 1 ? FirstBlueText : SecondBlueText, BlueBoxChance);
+            lines.PrintText(kind == 1 ? FirstBlueText : SecondBlueText, HornChance);
             lines.Color(TooltipBlue);
             lines.Next();
             lines.PrintText(BlueTailText);
@@ -433,9 +432,9 @@ Core::Expected<void, std::string> WriteTheBoxes(Frame& frame)
             lines.Next();
         }
         lines.NewLine();
-        gold(BlueBoxText);
+        gold(HornText);
         if (kind == 0)
-            gold(EmptyBlueBoxText);
+            gold(PlainHornText);
     }
     return {};
 }
@@ -643,9 +642,9 @@ Core::Expected<void, std::string> WriteTheSetOptions(Frame& frame)
 Core::Expected<void, std::string> WriteTheOptions(ItemTooltipFrame& frame)
 {
     const Kernel::ItemState& item = frame.item;
-    constexpr std::uint16_t AngelQuestItem = static_cast<std::uint16_t>(Tables::ItemCodes::AbsoluteWeaponOfArchangel);
-    constexpr std::uint16_t SealedItem = 0x1a1d;
-    if (item.id != AngelQuestItem && item.id != SealedItem)
+    constexpr std::uint16_t AngelQuestItem = static_cast<std::uint16_t>(Codes::AbsoluteWeaponOfArchangel);
+    constexpr std::uint16_t ArmorOfGuardman = static_cast<std::uint16_t>(Codes::ArmorOfGuardman);
+    if (item.id != AngelQuestItem && item.id != ArmorOfGuardman)
         WriteTheItemClasses(frame.context, frame.lines, frame.record);
     WriteTheBonuses(frame);
     WriteTheSetStat(frame);
@@ -656,7 +655,7 @@ Core::Expected<void, std::string> WriteTheOptions(ItemTooltipFrame& frame)
         return written;
     frame.lines.At("0x5b7da7");
     frame.lines.NewLine();
-    if (auto written = WriteTheBoxes(frame); !written.HasValue())
+    if (auto written = WriteTheHornLines(frame); !written.HasValue())
         return written;
     return WriteTheSetOptions(frame);
 }

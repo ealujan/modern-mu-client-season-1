@@ -17,6 +17,7 @@ namespace
 {
 namespace Codes = Tables::ItemCodes;
 using Tables::FirstCodeOf;
+using Tables::IsCodeIn;
 using Tables::ItemGroup;
 using Tables::LastCodeOf;
 
@@ -40,7 +41,7 @@ std::int32_t SignedId(const ItemState& item)
     return SignedId(item.id);
 }
 
-bool InRange(std::int32_t value, std::int32_t first, std::int32_t last)
+bool InClosedRange(std::int32_t value, std::int32_t first, std::int32_t last)
 {
     return value >= first && value <= last;
 }
@@ -83,12 +84,11 @@ Calculation Prepare(const ItemState& item, Tables::ItemRecord record, ItemInitia
     const auto a = static_cast<std::uint8_t>(scalars.b1);
     const auto b = static_cast<std::uint8_t>(scalars.b3);
     const auto c = static_cast<std::uint8_t>(scalars.b4 & 3u);
-    const std::uint32_t level = (a >> 3) & 15u;
+    const std::uint32_t level = LevelOf(a);
     const std::int32_t id = SignedId(item);
-    std::uint32_t q = b & 0x3fu;
-    if (InRange(id, Codes::WingsOfSpirit, Codes::WingsOfDarkness) || id == Codes::DivineSwordOfArchangel ||
-        id == Codes::DivineCrossbowOfArchangel || id == Codes::DivineStaffOfArchangel ||
-        id == Codes::DivineScepterOfArchangel || id == Codes::CapeOfLord)
+    std::uint32_t q = b & ExcellentBits;
+    if (InClosedRange(id, Codes::WingsOfSpirit, Codes::WingsOfDarkness) || Tables::IsArchangelWeaponCode(id) ||
+        id == Codes::CapeOfLord)
     {
         q = 0;
     }
@@ -163,7 +163,7 @@ void AdjustMagicPower(ItemState& item, const Calculation& calculation)
     }
     AddByte(item.magicPower, 3 * calculation.lowLevel + calculation.levelBonus);
     item.magicPower = static_cast<std::uint8_t>(item.magicPower >> 1);
-    if (!InRange(SignedId(item), Codes::BattleScepter, Codes::SoleyScepter))
+    if (!InClosedRange(SignedId(item), Codes::BattleScepter, Codes::SoleyScepter))
     {
         AddByte(item.magicPower, 2 * calculation.level);
     }
@@ -189,7 +189,7 @@ void AdjustDefense(ItemState& item, const Calculation& calculation)
     {
         return;
     }
-    if (InRange(SignedId(item), FirstCodeOf(ItemGroup::Shields), LastCodeOf(ItemGroup::Shields)))
+    if (InClosedRange(SignedId(item), FirstCodeOf(ItemGroup::Shields), LastCodeOf(ItemGroup::Shields)))
     {
         AddWord(item.defense, calculation.level);
         if (calculation.p)
@@ -210,7 +210,7 @@ void AdjustDefense(ItemState& item, const Calculation& calculation)
     }
     const std::int32_t id = SignedId(item);
     const std::uint32_t multiplier =
-        InRange(id, Codes::WingsOfSpirit, Codes::WingsOfDarkness) || id == Codes::CapeOfLord ? 2u : 3u;
+        InClosedRange(id, Codes::WingsOfSpirit, Codes::WingsOfDarkness) || id == Codes::CapeOfLord ? 2u : 3u;
     AddWord(item.defense, multiplier * calculation.lowLevel + calculation.levelBonus);
 }
 
@@ -238,15 +238,16 @@ void InitializeRequiredLevel(ItemState& item, const Calculation& calculation)
     }
     // The original's precedence keeps the Orb of Twisting Slash, the first helper and the Horn of Doom from reaching
     // the next adjustment.
-    if (InRange(id, 0, LastCodeOf(ItemGroup::Boots)) || id == Codes::HornOfDoom ||
-        InRange(id, Codes::OrbOfTwistingSlash, FirstCodeOf(ItemGroup::Helpers)))
+    if (InClosedRange(id, 0, LastCodeOf(ItemGroup::Boots)) || id == Codes::HornOfDoom ||
+        InClosedRange(id, Codes::OrbOfTwistingSlash, FirstCodeOf(ItemGroup::Helpers)))
     {
         item.requiredLevel = static_cast<std::uint16_t>(raw);
         return;
     }
-    if (InRange(id, FirstCodeOf(ItemGroup::Wings), Codes::OrbOfTwistingSlash) || id >= FirstCodeOf(ItemGroup::Helpers))
+    if (InClosedRange(id, FirstCodeOf(ItemGroup::Wings), Codes::OrbOfTwistingSlash) ||
+        id >= FirstCodeOf(ItemGroup::Helpers))
     {
-        const std::uint32_t multiplier = InRange(id, Codes::WingsOfSpirit, Codes::WingsOfDarkness) ? 5u : 4u;
+        const std::uint32_t multiplier = InClosedRange(id, Codes::WingsOfSpirit, Codes::WingsOfDarkness) ? 5u : 4u;
         item.requiredLevel = static_cast<std::uint16_t>(raw + multiplier * calculation.level);
     }
 }
@@ -291,11 +292,11 @@ bool ExcludesRequiredLevelBonus(std::int32_t id)
     {
         return true;
     }
-    return InRange(id, Codes::DragonKnightHelm, Codes::SunlightHelm) ||
-           InRange(id, Codes::DragonKnightArmor, Codes::SunlightArmor) ||
-           InRange(id, Codes::DragonKnightPants, Codes::SunlightPants) ||
-           InRange(id, Codes::DragonKnightGloves, Codes::SunlightGloves) ||
-           InRange(id, Codes::DragonKnightBoots, Codes::SunlightBoots);
+    return InClosedRange(id, Codes::DragonKnightHelm, Codes::SunlightHelm) ||
+           InClosedRange(id, Codes::DragonKnightArmor, Codes::SunlightArmor) ||
+           InClosedRange(id, Codes::DragonKnightPants, Codes::SunlightPants) ||
+           InClosedRange(id, Codes::DragonKnightGloves, Codes::SunlightGloves) ||
+           InClosedRange(id, Codes::DragonKnightBoots, Codes::SunlightBoots);
 }
 
 void ApplyOverrides(ItemState& item, const Calculation& calculation, std::uint32_t b3)
@@ -337,7 +338,7 @@ void AppendOption(ItemState& item, std::uint8_t tag, std::uint32_t value)
 
 void InitialOptions(ItemState& item, const Calculation& calculation, std::uint8_t r)
 {
-    const bool special = InRange(SignedId(item), Codes::WingsOfSpirit, Codes::WingsOfDarkness);
+    const bool special = InClosedRange(SignedId(item), Codes::WingsOfSpirit, Codes::WingsOfDarkness);
     if (!special && item.id != Codes::CapeOfLord)
     {
         return;
@@ -380,8 +381,8 @@ void ScalarOptions(ItemState& item, Tables::ItemRecord record, std::uint8_t a)
         return;
     }
     const std::int32_t id = SignedId(item);
-    if ((InRange(id, 0, LastCodeOf(ItemGroup::Boots)) && id != Codes::Bolt && id != Codes::Arrow) ||
-        InRange(id, Codes::WingsOfElf, Codes::WingsOfDarkness) || id == Codes::CapeOfLord)
+    if ((InClosedRange(id, 0, LastCodeOf(ItemGroup::Boots)) && id != Codes::Bolt && id != Codes::Arrow) ||
+        InClosedRange(id, Codes::WingsOfElf, Codes::WingsOfDarkness) || id == Codes::CapeOfLord)
     {
         AppendTag(item, 0x54);
     }
@@ -442,7 +443,7 @@ void MagnitudeOptions(ItemState& item, std::uint8_t a, std::uint8_t b)
         SpecialMagnitudeOptions(item, magnitude);
         return;
     }
-    if (InRange(id, 0, LastCodeOf(ItemGroup::Boots)))
+    if (InClosedRange(id, 0, LastCodeOf(ItemGroup::Boots)))
     {
         if (id == Codes::Bolt || id == Codes::Arrow)
         {
@@ -456,7 +457,7 @@ void MagnitudeOptions(ItemState& item, std::uint8_t a, std::uint8_t b)
         AddWord(item.requiredStrength, 5 * magnitude);
         return;
     }
-    if (InRange(id, Codes::RingOfIce, LastCodeOf(ItemGroup::Helpers)) && id != Codes::CapeOfLord)
+    if (InClosedRange(id, Codes::RingOfIce, LastCodeOf(ItemGroup::Helpers)) && id != Codes::CapeOfLord)
     {
         AppendOption(item, id == Codes::RingOfMagic ? 0xb0 : id == Codes::PendantOfAbility ? 0xb1 : 0x55, magnitude);
         return;
@@ -471,8 +472,9 @@ void MagnitudeOptions(ItemState& item, std::uint8_t a, std::uint8_t b)
 void LateArmorOptions(ItemState& item, std::uint8_t b)
 {
     const std::int32_t id = SignedId(item);
-    if (!InRange(id, FirstCodeOf(ItemGroup::Shields), LastCodeOf(ItemGroup::Boots)) &&
-        !InRange(id, Codes::RingOfIce, Codes::RingOfPoison) && !InRange(id, Codes::RingOfFire, Codes::RingOfMagic))
+    if (!InClosedRange(id, FirstCodeOf(ItemGroup::Shields), LastCodeOf(ItemGroup::Boots)) &&
+        !InClosedRange(id, Codes::RingOfIce, Codes::RingOfPoison) &&
+        !InClosedRange(id, Codes::RingOfFire, Codes::RingOfMagic))
     {
         return;
     }
@@ -489,9 +491,9 @@ void LateArmorOptions(ItemState& item, std::uint8_t b)
 
 bool InLateWeaponFamily(std::int32_t id)
 {
-    return InRange(id, 0, LastCodeOf(ItemGroup::Staffs)) ||
-           InRange(id, Codes::PendantOfLightning, Codes::PendantOfFire) ||
-           InRange(id, Codes::PendantOfIce, Codes::PendantOfAbility);
+    return InClosedRange(id, 0, LastCodeOf(ItemGroup::Staffs)) ||
+           InClosedRange(id, Codes::PendantOfLightning, Codes::PendantOfFire) ||
+           InClosedRange(id, Codes::PendantOfIce, Codes::PendantOfAbility);
 }
 
 constexpr std::uint8_t ContextWordBit = 0x10;
@@ -507,9 +509,8 @@ void LateWeaponOptions(ItemState& item, std::uint8_t b, const std::uint16_t& con
     {
         AppendTag(item, 0x5c);
     }
-    const bool alternate = InRange(id, FirstCodeOf(ItemGroup::Staffs), LastCodeOf(ItemGroup::Staffs)) ||
-                           item.id == Codes::PendantOfLightning || item.id == Codes::PendantOfIce ||
-                           item.id == Codes::PendantOfWater;
+    const bool alternate = IsCodeIn(ItemGroup::Staffs, id) || item.id == Codes::PendantOfLightning ||
+                           item.id == Codes::PendantOfIce || item.id == Codes::PendantOfWater;
     if ((b & ContextWordBit) != 0)
     {
         AppendOption(item, alternate ? 0x5f : 0x5d, contextWord / 20u);
@@ -546,7 +547,7 @@ void FinalOptions(ItemState& item, std::uint32_t level)
 std::uint8_t PartOf(const ItemState& item, std::uint32_t level)
 {
     const std::int32_t id = SignedId(item);
-    if (InRange(id, Codes::ShortBow, Codes::Bolt) || id == Codes::CelestialBow || id == Codes::DarkRaven)
+    if (InClosedRange(id, Codes::ShortBow, Codes::Bolt) || id == Codes::CelestialBow || id == Codes::DarkRaven)
     {
         return 1;
     }
@@ -576,7 +577,7 @@ std::uint8_t PartOf(const ItemState& item, std::uint32_t level)
                                 RangeClass{Codes::PendantOfLightning, LastCodeOf(ItemGroup::Helpers), 9}};
     for (const auto& range : Ranges)
     {
-        if (InRange(id, range.first, range.last))
+        if (InClosedRange(id, range.first, range.last))
         {
             return range.classification;
         }
@@ -611,7 +612,7 @@ void InitializeItemState(ItemState& item, Tables::ItemRecord record, ItemInitial
     InitializeRequirements(item, calculation);
     ApplyOverrides(item, calculation, scalars.b3);
     item.optionCount = 0;
-    InitialOptions(item, calculation, static_cast<std::uint8_t>(b & 0x3fu));
+    InitialOptions(item, calculation, static_cast<std::uint8_t>(b & ExcellentBits));
     ScalarOptions(item, record, a);
     MagnitudeOptions(item, a, b);
     if (item.id == Codes::DarkHorse)

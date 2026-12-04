@@ -6,6 +6,7 @@
 #include "Core/Expected.h"
 #include "Kernel/ActorState.h"
 #include "Kernel/CharacterAppearance.h"
+#include "Kernel/ItemState.h"
 #include "Kernel/WorldState.h"
 #include "Protocol/Actors/Viewport.h"
 #include "Assets/ModelIds.h"
@@ -21,6 +22,10 @@ namespace Client::Actors::In
 {
 namespace
 {
+namespace ItemModels = Tables::ItemModels;
+using Tables::FirstCodeOf;
+using Tables::ItemGroup;
+
 std::uint8_t ByteOf(std::span<const std::byte> bytes, std::size_t index)
 {
     return std::to_integer<std::uint8_t>(bytes[index]);
@@ -91,8 +96,8 @@ Core::Expected<void, std::string> ShowThePet(Kernel::WorldState& world, std::siz
                                              const IViewportHooks& hooks)
 {
     Kernel::ActorState& actor = world.Actors()[index];
-    constexpr std::uint16_t Dinorant = 0x1c15;
-    constexpr std::uint16_t GuardianAngelHelper = 0x1c12;
+    constexpr std::uint16_t Dinorant = static_cast<std::uint16_t>(ItemModels::HornOfDinorant);
+    constexpr std::uint16_t GuardianAngelHelper = static_cast<std::uint16_t>(ItemModels::GuardianAngel);
     constexpr std::uint16_t UniriaHelper = 0xc6;
     constexpr std::uint16_t DinorantHelper = 0x110;
     if (item.type == Protocol::Items::NoInventoryItem)
@@ -105,7 +110,7 @@ Core::Expected<void, std::string> ShowThePet(Kernel::WorldState& world, std::siz
     actor.pet.model = ModelOf(item.type);
     actor.previousHad1c15 = actor.pet.model == Dinorant;
     actor.pet.level = 0;
-    constexpr std::uint16_t FirstPet = 0x1a00;
+    constexpr std::uint16_t FirstPet = static_cast<std::uint16_t>(FirstCodeOf(ItemGroup::Helpers));
     std::uint16_t helper = 0;
     switch (item.type - FirstPet)
     {
@@ -147,11 +152,10 @@ Core::Expected<void, std::string> ApplyEquipmentShown(const Protocol::Actors::Eq
     // 0x4c83b4..0x4c83dc: pkt[6] (byte 1), pkt[8] (byte 3) and pkt[9] (byte 4).
     constexpr std::uint8_t LevelMask = 0xf;
     constexpr int SlotShift = 4;
-    constexpr std::uint8_t ExcellentMask = 0x3f;
     const std::uint8_t placeAndLevel = ByteOf(bytes, 1);
     const ShownItem item{.type = Protocol::Items::InventoryItemType(shown.item),
                          .level = ShownLevelOf(placeAndLevel & LevelMask),
-                         .excellent = static_cast<std::uint8_t>(ByteOf(bytes, 3) & ExcellentMask),
+                         .excellent = static_cast<std::uint8_t>(ByteOf(bytes, 3) & Kernel::ExcellentBits),
                          .ancient = ByteOf(bytes, 4)};
     const auto place = static_cast<std::uint8_t>(placeAndLevel >> SlotShift);
     constexpr std::uint8_t FirstBodyPlace = 2;

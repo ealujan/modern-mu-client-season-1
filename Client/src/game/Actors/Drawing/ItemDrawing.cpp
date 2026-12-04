@@ -4,6 +4,7 @@
 #include "Core/IClock.h"
 #include "Kernel/ActorState.h"
 #include "Kernel/CharacterClass.h"
+#include "Kernel/ItemState.h"
 #include "Maps/MapId.h"
 #include "Math/HalfLifeMath.h"
 #include "Math/X87.h"
@@ -350,7 +351,7 @@ Core::Expected<void, std::string> DrawItemFromMeshes(Render::ModelBatch& batch, 
     frameClock = clock.Value();
     const int level = TheGlowLevel(object.model, packedLevel, detail);
     const bool hasExcellent =
-        (excellent & 0x3f) != 0 &&
+        (excellent & Kernel::ExcellentBits) != 0 &&
         !(object.model >= ItemModels::WingsOfElf && object.model <= ItemModels::WingsOfDarkness) &&
         object.model != ItemModels::CapeOfLord;
     const bool hasAncient = (ancient & 3) == 1 || (ancient & 3) == 2;

@@ -1,5 +1,6 @@
 #include "Actors/Drawing/GameCharacterEffects.h"
 
+#include "Tables/ItemCode.h"
 #include "Core/Expected.h"
 #include "Crt/CrtRandom.h"
 #include "Kernel/CharacterClass.h"
@@ -9,7 +10,7 @@
 #include "Math/X87.h"
 #include "Math/OriginalRetainedMath.h"
 #include "Math/OriginalRotation.h"
-#include "Models/PassColors.h"
+#include "Actors/Drawing/ModelPassColors.h"
 #include "Render/SpriteVertex.h"
 #include "Kernel/ActorState.h"
 #include "Kernel/ActorSpirit.h"
@@ -62,6 +63,8 @@ namespace Client::Actors::Drawing
 {
 namespace
 {
+namespace ItemModels = Tables::ItemModels;
+
 using Result = Core::Expected<void, std::string>;
 
 // The sprites' textures (0x61ccb0): flare01, Spark03, lightning2 and Shiny02.
@@ -125,8 +128,8 @@ constexpr glm::vec3 CounterFlareLight{std::bit_cast<float>(0x3e4ccccdu), std::bi
 constexpr float HandFlareScale = std::bit_cast<float>(0x3fa66666u); // 1.3
 constexpr float FullSetShineFactor = 0.5f;
 constexpr std::array<std::int32_t, 3> HandBoneDrops{0, 6, 7};
-constexpr std::int16_t FirstGlowingBoots = 0x182f;
-constexpr std::int16_t LastGlowingBoots = 0x1833;
+constexpr std::int16_t FirstGlowingBoots = ItemModels::DragonKnightBoots;
+constexpr std::int16_t LastGlowingBoots = ItemModels::SunlightBoots;
 constexpr std::int32_t LastQuietLevel = 9;
 constexpr int GlowChance = 20;
 
@@ -536,7 +539,7 @@ Result Counter(const Tail& tail)
 // fstp; those the case sets to 0, a literal 0.
 glm::vec3 FullSetColor(std::uint16_t boots, float alpha)
 {
-    const Render::Color shine = Models::ShineColorOf(boots);
+    const Render::Color shine = ShineColorOf(boots);
     const double k = D(alpha) * D(FullSetShineFactor);
     const auto times = [k](float component) { return component == 0.0f ? 0.0f : F32(k * D(component)); };
     return {times(shine.red), times(shine.green), times(shine.blue)};

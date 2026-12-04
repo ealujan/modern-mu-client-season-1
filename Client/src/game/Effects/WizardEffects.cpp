@@ -1,5 +1,6 @@
 #include "Effects/WizardEffects.h"
 
+#include "Tables/ItemCode.h"
 #include "Core/Expected.h"
 #include "Crt/CrtRandom.h"
 #include "Kernel/ModelEffectArguments.h"
@@ -38,6 +39,8 @@ namespace Client::Effects
 {
 namespace
 {
+namespace ItemModels = Tables::ItemModels;
+
 std::optional<Effects::WizardOwnerView> OwnerViewOf(Kernel::WorldState& world, const void* owner)
 {
     for (const Kernel::ActorState& actor : world.Actors())
@@ -102,7 +105,7 @@ Core::Expected<void, std::string> DropTheMeteorBlast(Kernel::WorldState& world, 
 Core::Expected<void, std::string> PushOneCharacter(Kernel::ActorState& actor, const Models::IModelLibrary* models,
                                                    Assets::FaunaModels* faunaModels)
 {
-    constexpr std::uint16_t FenrirPet = 0x1c37;                            // 0x524aef: the 0x20a's +0x318 with Fenrir
+    constexpr std::uint16_t FenrirPet = ItemModels::HornOfDoom;            // 0x524aef: the 0x20a's +0x318 with Fenrir
     constexpr Tables::PlayerAction PlayerPushAction = Tables::ShockAction; // 0x524b03
     constexpr std::uint8_t MonsterPushAction = 5;                          // 0x524b0a
     const Models::Skeleton* skeleton = Assets::FaunaModelsOrEmpty(faunaModels).SkeletonOf(Models::ModelId{actor.type});

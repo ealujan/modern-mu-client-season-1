@@ -111,6 +111,10 @@ namespace Client::Hud
 {
 namespace
 {
+namespace Codes = Tables::ItemCodes;
+using Tables::FirstCodeOf;
+using Tables::ItemGroup;
+
 using Input::Key;
 
 using Ui::Digit;
@@ -168,8 +172,8 @@ constexpr float PetCloseTop = 395.0f;
 constexpr std::int32_t FunctionHelpModes = 3;
 // CL9 milestone 5, the grid's right click (0x5c58b0..0x5c740c): the town portal scroll and the level 14 box of luck
 // (+4 & 0x78 at 0x70). The three that send the C1 .. 91, in GridItemUse.
-constexpr std::int32_t TownPortalScroll = 0x1c0a;
-constexpr std::int32_t BoxOfLuck = 0x1c0b;
+constexpr std::int32_t TownPortalScroll = Codes::TownPortalScroll;
+constexpr std::int32_t BoxOfLuck = Codes::BoxOfLuck;
 constexpr std::uint32_t UsedLevelBits = 0x78;
 constexpr std::uint32_t UsedBoxLevelBits = 0x70;
 // 0x636e11: from this y on, the mouse is over the bar.
@@ -445,8 +449,6 @@ constexpr std::uint8_t NoWarningAnswer = 0xff;
 // 0x5c4b04..0x5c4b22: Ctrl with Q, W or E puts the item under the mouse in that quick slot, with its level.
 constexpr std::array<char, 3> CtrlQuickSlotLetters{'Q', 'W', 'E'};
 constexpr GameKey CtrlKey{Key::Ctrl, 0x11};
-constexpr std::uint32_t LevelShift = 3;
-constexpr std::uint32_t LevelMask = 0xf;
 // 0x5e58f0..0x5e58fe: the personal shops' 8 × 4 grid (0x78ab0b8), from (x + 15, y + 0x6e).
 constexpr std::int32_t ShopGridLeft = 15;
 constexpr std::int32_t ShopGridTop = 0x6e;
@@ -462,14 +464,17 @@ constexpr std::int32_t OtherShopTooltip = 5;
 // 0x5c43f4..0x5c445d: what the repair does not look at (the pets 0x1a00 to 0x1a04, 0x1a0a, the arrows, 0x1c00 onward,
 // the wings 0x1807 to 0x1813, 0x1a0e to 0x1a13, 0x1c15 and the Wizard's Ring), signed.
 // 0x5c2e4d..0x5c2e5d: the equipment's does not repair the Dark Raven either.
-constexpr std::uint16_t RavenItem = static_cast<std::uint16_t>(Tables::ItemCodes::DarkRaven);
+constexpr std::uint16_t RavenItem = static_cast<std::uint16_t>(Codes::DarkRaven);
 
 bool IsNotRepaired(std::uint16_t id)
 {
     const auto type = static_cast<std::int32_t>(static_cast<std::int16_t>(id));
     const auto in = [type](std::int32_t first, std::int32_t last) { return type >= first && type <= last; };
-    return in(0x1a00, 0x1a04) || type == 0x1a0a || type == 0x807 || type == 0x80f || type >= 0x1c00 ||
-           in(0x1807, 0x1813) || in(0x1a0e, 0x1a13) || type == 0x1c15 || type == 0x1a14;
+    return in(Codes::GuardianAngel, Codes::DarkHorse) || type == Codes::TransformationRing || type == Codes::Bolt ||
+           type == Codes::Arrow || type >= FirstCodeOf(ItemGroup::Potions) ||
+           in(Codes::OrbOfTwistingSlash, Codes::OrbOfDeathStab) ||
+           in(Codes::BlueFeather, Codes::AbsoluteWeaponOfArchangel) || type == Codes::Rena ||
+           type == Codes::WizardsRing;
 }
 
 // The pick up and drop services; without them, the empty ones, and whatever needs them stops.
@@ -683,8 +688,9 @@ Core::Expected<void, std::string> UseTheGridItem(const Ui::GameUiContext& contex
     if (Items::IsAnEventTicket(type))
         return Items::UseTheEventTicket(MovesOf(context, states), panels,
                                         Items::UsedGrid{.cells = grid.cells, .grid = grid.grid}, index);
-    const bool potion = (type >= 0x1c00 && type <= 0x1c06) || type == 0x1c08 || type == 0x1c09 ||
-                        (type == 0x1c14 && levelBits == 0) || type == 0x1c07;
+    const bool potion = (type >= FirstCodeOf(ItemGroup::Potions) && type <= Codes::LargeManaPotion) ||
+                        type == Codes::Antidote || type == Codes::Ale ||
+                        (type == Codes::RemedyOfLove && levelBits == 0) || type == Codes::SiegePotion;
     if (potion)
         return use();
     const Kernel::CursorGrid used = grid.place == Ui::HoveredItem::Place::OwnTradeCell ? Kernel::CursorGrid::OwnTrade
@@ -890,8 +896,7 @@ void SetTheQuickSlotByCtrl(const Ui::GameUiContext& context, const Kernel::ItemS
         if (!KeyEdge(context.world.GameUi(), context.input, Letter(CtrlQuickSlotLetters[slot])))
             continue;
         context.world.Hud().quickSlots.types[slot] = static_cast<std::int16_t>(hovered.id);
-        context.world.Hud().quickSlots.levels[slot] =
-            static_cast<std::int32_t>((hovered.scalar1Low >> LevelShift) & LevelMask);
+        context.world.Hud().quickSlots.levels[slot] = LevelOf(hovered);
         return;
     }
 }

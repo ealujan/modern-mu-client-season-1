@@ -1,5 +1,7 @@
 #pragma once
 
+#include "Tables/ItemCode.h"
+
 #include <array>
 #include <cstdint>
 
@@ -10,7 +12,8 @@ namespace Client::Kernel
 // milestone 3), and the HUD's items read them (Items/HudItems.h).
 struct QuickSlots
 {
-    std::array<std::int32_t, 3> types{0x1c00, 0x1c04, 0x1c08};
+    std::array<std::int32_t, 3> types{Tables::ItemCodes::Apple, Tables::ItemCodes::SmallManaPotion,
+                                      Tables::ItemCodes::Antidote};
     std::array<std::int32_t, 3> levels{};
 };
 } // namespace Client::Kernel

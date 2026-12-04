@@ -1,5 +1,6 @@
 #include "CastleSiege/CastleWindowSupport.h"
 
+#include "Tables/ItemCode.h"
 #include "Core/Expected.h"
 #include "CastleSiege/CastleReceiveContext.h"
 #include "Crt/CrtRandom.h"
@@ -27,6 +28,8 @@
 
 namespace Client::CastleSiege::CastleUi
 {
+namespace Codes = Tables::ItemCodes;
+
 Core::Expected<std::string, std::string> Text(const Tables::TextTable* texts, std::uint32_t address)
 {
     const auto text = Ui::TextAt(texts, TextId(address));
@@ -110,7 +113,7 @@ std::uint32_t CountMarks(Kernel::WorldState& world, Crt::CrtRandom& random, std:
     std::uint32_t count = 0;
     for (const auto& item : world.Inventory().cells)
     {
-        if (item.occupied != 0 && item.id == 0x1c15 && (item.scalar1Low & 0x78u) == 0x18)
+        if (item.occupied != 0 && item.id == Codes::Rena && (item.scalar1Low & 0x78u) == 0x18)
             count += item.durability;
     }
     return count;
@@ -124,7 +127,7 @@ std::int32_t FirstMark(Kernel::WorldState& world, Crt::CrtRandom& random, std::u
     for (std::size_t i = 0; i < cells.size(); ++i)
     {
         const auto& item = cells[i];
-        if (item.occupied != 0 && item.id == 0x1c15 && (item.scalar1Low & 0x78u) == 0x18)
+        if (item.occupied != 0 && item.id == Codes::Rena && (item.scalar1Low & 0x78u) == 0x18)
             return static_cast<std::int32_t>(i);
     }
     return -1;

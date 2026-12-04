@@ -1,5 +1,6 @@
 #include "Tooltips/GameHelps.h"
 
+#include "Tables/ItemCode.h"
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
 #include "Tables/ItemSetTables.h"
@@ -37,13 +38,18 @@ namespace Client::Tooltips
 {
 namespace
 {
+namespace Codes = Tables::ItemCodes;
+using Tables::FirstCodeOf;
+using Tables::IsCodeIn;
+using Tables::ItemGroup;
+
 // 0x5b089c..0x5b0944: the arrows and the bolts close the help; the type ranges.
-constexpr std::int32_t BoltsItem = 0x807;
-constexpr std::int32_t ArrowsItem = 0x80f;
+constexpr std::int32_t BoltsItem = Codes::Bolt;
+constexpr std::int32_t ArrowsItem = Codes::Arrow;
 constexpr std::int32_t FifthKind = 5;
 // 0x5b0932..0x5b0944 and 0x5b0ae2..0x5b0aee: the fifth range, the scrolls'.
-constexpr std::int32_t FirstScroll = 0x1e00;
-constexpr std::int32_t ScrollsEnd = 0x2000;
+constexpr std::int32_t FirstScroll = FirstCodeOf(ItemGroup::Scrolls);
+constexpr std::int32_t ScrollsEnd = Tables::ItemCodesEnd;
 
 // 0x5b0aa5: the top box is the one of the F1 helps, top left, centered and framed.
 constexpr std::int32_t HelpCorner = 1;
@@ -94,13 +100,13 @@ struct ItemKind
 // 0x5b08b4..0x5b0975: the item's range and what divides by the screen width; without a range, nothing.
 std::optional<ItemKind> KindOf(std::int32_t item, std::int32_t screenWidth)
 {
-    if (item >= 0 && item < 0xa00)
+    if (item >= 0 && item < FirstCodeOf(ItemGroup::Staffs))
         return ItemKind{.kind = 1, .dividend = 0x870};
-    if (item >= 0xa00 && item < 0xc00)
+    if (IsCodeIn(ItemGroup::Staffs, item))
         return ItemKind{.kind = 2, .dividend = 0x708};
-    if (item >= 0xc00 && item < 0xe00)
+    if (IsCodeIn(ItemGroup::Shields, item))
         return ItemKind{.kind = 3, .dividend = 0x708};
-    if (item >= 0xe00 && item < 0x1800)
+    if (item >= FirstCodeOf(ItemGroup::Helms) && item < FirstCodeOf(ItemGroup::Wings))
         return ItemKind{.kind = 4, .dividend = 0x708};
     if (item >= FirstScroll && item < ScrollsEnd)
     {

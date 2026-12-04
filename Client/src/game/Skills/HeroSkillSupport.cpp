@@ -95,7 +95,7 @@ std::uint8_t ReadTheSkillCell(std::uint8_t& depth, std::uint8_t cell, Crt::CrtRa
     return cell;
 }
 
-bool InRange(std::int32_t value, std::int32_t first, std::int32_t last)
+bool InClosedRange(std::int32_t value, std::int32_t first, std::int32_t last)
 {
     return value >= first && value <= last;
 }
@@ -121,7 +121,7 @@ Core::Expected<void, std::string> WalkToward(Kernel::ActorState& hero, std::int3
 {
     const SkillCell start = ReadTheHeroCell(hero, context);
     constexpr std::int32_t LastCell = 0xff;
-    if (!InRange(goalX, 0, LastCell) || !InRange(goalY, 0, LastCell))
+    if (!InClosedRange(goalX, 0, LastCell) || !InClosedRange(goalY, 0, LastCell))
         return {};
     const Terrain::WorldTerrain& terrain = Terrain::TerrainOrEmpty(context.terrain);
     if (!terrain.attributes)

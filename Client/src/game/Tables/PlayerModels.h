@@ -3,6 +3,7 @@
 #include "Data/Models/ModelFiles.h"
 #include "GameApi.h"
 #include "Models/ModelId.h"
+#include "Tables/ItemCode.h"
 
 #include <array>
 #include <cstddef>
@@ -50,10 +51,10 @@ struct ModelMesh
 // The five meshes whose byte +0 0x60ff50 turns on at the end (0x6117fd..0x611847), so 0x4ecc30 runs no shine passes
 // on them: mesh 1 of Spear01, Sword11, Mace07 and MagicBox07 and mesh 2 of Staff07.
 inline constexpr std::array<ModelMesh, 5> MeshesWithoutShine{{
-    {0x812, 1},  // Spear01
-    {0x21c, 1},  // Sword11
-    {0xc18, 2},  // Staff07
-    {0x618, 1},  // Mace07
-    {0x2243, 1}, // MagicBox07
+    {ItemModels::LightSpear, 1},          // Spear01
+    {ItemModels::LightSaber, 1},          // Sword11
+    {ItemModels::StaffOfRessurection, 2}, // Staff07
+    {ItemModels::ChaosDragonAxe, 1},      // Mace07
+    {ItemModels::MagicBox07, 1},          // MagicBox07
 }};
 } // namespace Client::Tables

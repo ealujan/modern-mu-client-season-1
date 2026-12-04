@@ -1,8 +1,5 @@
 #pragma once
 
-#include "Core/IClock.h"
-#include "EngineApi.h"
-
 #include <glm/ext/vector_float2.hpp>
 
 #include <array>
@@ -33,8 +30,4 @@ struct ObjectState
 
 // The two rand() 0x607b60 may call, in order (0 to 32767, like MSVC's).
 using ObjectRandoms = std::array<int, 2>;
-
-// The object 0x607b60 builds for an item of type `type` (its model), without the lights 0x60b3d0 writes after it.
-[[nodiscard]] ENGINE_API ObjectState NativeItemObjectState(std::uint16_t type, Core::Duration clock,
-                                                           ObjectRandoms randoms);
 } // namespace Client::Models

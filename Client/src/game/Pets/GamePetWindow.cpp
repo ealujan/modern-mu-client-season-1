@@ -49,6 +49,9 @@ namespace Client::Pets
 {
 namespace
 {
+using Tables::FirstModelOf;
+using Tables::ItemGroup;
+
 using Render::BlendMode;
 using Render::Color;
 using Render::Text::FontKind;
@@ -213,7 +216,7 @@ constexpr double OrderHoverBottom = 25.0;
 constexpr std::int32_t OrderHelpTop = 25;
 
 // 0x418486..0x4184c9, and the Dark Horse at 0x424e7d.
-constexpr std::int16_t FirstPetModel = 0x1c12;
+constexpr std::int16_t FirstPetModel = FirstModelOf(ItemGroup::Helpers);
 constexpr std::int16_t LastPetModel = Tables::ItemModels::DarkHorse;
 constexpr std::int16_t FenrirModel = Tables::ItemModels::HornOfDoom;
 constexpr std::uint16_t DarkHorseModel = static_cast<std::uint16_t>(Tables::ItemModels::DarkHorse);

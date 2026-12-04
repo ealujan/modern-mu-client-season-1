@@ -1,4 +1,5 @@
 #include "Actors/Drawing/GameItemSpecialDrawing.h"
+#include "Tables/ItemCode.h"
 #include "Core/Expected.h"
 #include "Core/IClock.h"
 #include "Crt/CrtRandom.h"
@@ -29,6 +30,11 @@ namespace Client::Actors::Drawing
 {
 namespace
 {
+namespace ItemModels = Tables::ItemModels;
+using Tables::ItemCode;
+using Tables::ItemGroup;
+using Tables::ModelOf;
+
 using Result = Core::Expected<void, std::string>;
 constexpr std::int16_t Body = -1;
 constexpr std::uint32_t Textured = 2;
@@ -129,14 +135,18 @@ private:
 Result ChromeWeapon(ItemRenderer& draw)
 {
     const auto type = draw.object.model;
-    if (auto result = draw.Layer(0, type == 0x61f ? 2u : 0xau, type == 0x61f ? -1 : 0); !result.HasValue())
+    if (auto result = draw.Layer(0, type == ItemModels::DivineScepterOfArchangel ? 2u : 0xau,
+                                 type == ItemModels::DivineScepterOfArchangel ? -1 : 0);
+        !result.HasValue())
         return result;
     auto uv = draw.object.state.uv;
-    uv.y = draw.Product(type == 0x225 ? Slow : -Slow);
-    const auto alpha = (type == 0xc1c || type == 0xa24) ? 1 : draw.object.alpha;
+    uv.y = draw.Product(type == ItemModels::DivineSwordOfArchangel ? Slow : -Slow);
+    const auto alpha = (type == ItemModels::DivineStaffOfArchangel || type == ItemModels::DivineCrossbowOfArchangel)
+                           ? 1
+                           : draw.object.alpha;
     if (auto result = draw.Layer(0, 0x12, 0, draw.object.state.light, uv, ChromeTextureSlot, alpha); !result.HasValue())
         return result;
-    if (type != 0x61f)
+    if (type != ItemModels::DivineScepterOfArchangel)
         return draw.Layer(1, Textured, type == 0x225 ? 0 : -1);
     return {};
 }
@@ -165,13 +175,13 @@ Result Staff(ItemRenderer& draw)
     auto& state = draw.object.state;
     switch (draw.object.model)
     {
-    case 0x61a:
+    case ItemModels::BattleScepter:
         state.light = draw.Wave(PulseFrequency, 0.6f, 0.4f);
         draw.Store();
         if (auto result = draw.Pass(Body, Textured); !result.HasValue())
             return result;
         return draw.Layer(0, Textured, 0);
-    case 0x61b:
+    case ItemModels::MasterScepter:
         if (auto result = draw.Pass(Body, Textured); !result.HasValue())
             return result;
         draw.Color({0.1f, 0.3f, 1});
@@ -185,7 +195,7 @@ Result Staff(ItemRenderer& draw)
         state.light = 1;
         draw.Store();
         return draw.Layer(1, Textured, 1, 1, {state.uv.x, draw.Product(0.0003f)}, ChromeTextureSlot);
-    case 0x61c:
+    case ItemModels::GreatScepter:
         state.light = 1;
         state.hiddenMesh = 2;
         state.blendMesh = 2;
@@ -208,7 +218,7 @@ Result Sword(ItemRenderer& draw)
 {
     if (auto result = draw.Pass(Body, Textured); !result.HasValue())
         return result;
-    if (draw.object.model == 0x226)
+    if (draw.object.model == ItemModels::KnightBlade)
     {
         if (auto result = draw.Layer(2, Textured, 2, draw.Wave(0.0008f, 0.7f, 0.5f), draw.object.state.uv);
             !result.HasValue())
@@ -233,7 +243,7 @@ Result BrightGroup(ItemRenderer& draw)
     if (auto result = draw.Pass(0, Textured); !result.HasValue())
         return result;
     const auto type = draw.object.model;
-    if (type == 0x228)
+    if (type == ItemModels::BoneBlade)
     {
         draw.Color({1, 0.7f, 0.4f});
         const auto offset = F32(static_cast<double>(ItemClockWord(draw.time) % 4000) * 0.0004f - 0.7f);
@@ -245,7 +255,7 @@ Result BrightGroup(ItemRenderer& draw)
     }
     else
     {
-        const auto period = type == 0xc1e ? 2000 : 4000;
+        const auto period = type == ItemModels::GrandViperStaff ? 2000 : 4000;
         const auto offset = F32(static_cast<double>(ItemClockWord(draw.time) % period) * 0.0002f - 0.3f);
         if (auto result = draw.Layer(0, 0x42, draw.object.state.blendMesh, draw.object.state.light, glm::vec2(offset),
                                      Render::TextureSlot{static_cast<std::uint16_t>(type == 0xc1e ? 0x6b4 : 0x6b2)});
@@ -259,7 +269,7 @@ Result Bow(ItemRenderer& draw)
 {
     const auto uv = draw.object.state.uv;
     const auto light = draw.object.state.light;
-    if (draw.object.model == 0xa25)
+    if (draw.object.model == ItemModels::GreatReignCrossbow)
     {
         const auto color = draw.object.color;
         draw.Color({F32(static_cast<double>(color.r) * 0.8f), 0, F32(static_cast<double>(color.b) * 0.8f)});
@@ -290,7 +300,7 @@ Result Orb(ItemRenderer& draw, const ItemSpecialDrawContext& context)
         !result.HasValue())
         return result;
     draw.Unlit(-1);
-    if (draw.object.model == 0x1e2e)
+    if (draw.object.model == ItemModels::LostMap)
         return draw.Layer(0, Textured, -1, {}, 1.0f);
     draw.Color({1, 0.5f, 0});
     if (!context.pulse)
@@ -312,7 +322,7 @@ Result Shield(ItemRenderer& draw, std::uint32_t flags)
 {
     if (auto result = draw.Pass(Body, flags); !result.HasValue())
         return result;
-    if (draw.object.model == 0xc1d)
+    if (draw.object.model == ItemModels::StaffOfKundun)
     {
         if (auto result = draw.Layer(1, 0x44, 1, 0.2f, draw.object.state.uv); !result.HasValue())
             return result;
@@ -329,7 +339,7 @@ Result Wing(ItemRenderer& draw)
     const auto color = draw.object.color;
     const auto uv = draw.object.state.uv;
     const auto light = draw.object.state.light;
-    if (draw.object.model == 0xe21)
+    if (draw.object.model == ItemModels::GrandSoulShield)
     {
         draw.Color(color * 0.3f);
         if (auto result = draw.Layer(2, 1, -1, {}, 1.0f); !result.HasValue())
@@ -357,7 +367,7 @@ Result Wing(ItemRenderer& draw)
 }
 Result SpecialArmor(ItemRenderer& draw, const ItemSpecialDrawContext& context)
 {
-    if (draw.object.model == 0x121b)
+    if (draw.object.model == ItemModels::PlateArmor)
     {
         if (!context.privateBoneOrigin)
             return Core::Unexpected(std::string("60acd9: falta la matriz privada del casco"));
@@ -437,8 +447,8 @@ Result PetChrome(ItemRenderer& draw, std::uint32_t flags)
     const auto type = draw.object.model;
     if (auto result = draw.Pass(Body, flags); !result.HasValue())
         return result;
-    draw.Color(type == 0x1c16 ? glm::vec3{0.8f, 0.4f, 0.1f} : glm::vec3{0.3f, 0.8f, 1});
-    return draw.Pass(type == 0x1c16 ? Body : 0, 0x44);
+    draw.Color(type == ItemModels::DarkHorse ? glm::vec3{0.8f, 0.4f, 0.1f} : glm::vec3{0.3f, 0.8f, 1});
+    return draw.Pass(type == ItemModels::DarkHorse ? Body : 0, 0x44);
 }
 
 Result TranslucentSword(ItemRenderer& draw)
@@ -489,7 +499,7 @@ Result SelectedHelper(ItemRenderer& draw)
         draw.Color(glm::vec3(1));
         if (auto result = draw.Layer(mesh, Textured, draw.object.state.blendMesh, {}, 1.0f); !result.HasValue())
             return result;
-        if (type == 0x1c19)
+        if (type == ItemModels::ContractSummon)
             return {};
         draw.Color({0.1f, 0.5f, 1});
         if (auto result = draw.Layer(mesh, 0x48, draw.object.state.blendMesh, {}, 1.0f); !result.HasValue())
@@ -512,65 +522,65 @@ Result Dispatch(ItemRenderer& draw, const ItemSpecialDrawContext& context)
     const auto flags = context.flags;
     switch (type)
     {
-    case 0x1221:
-    case 0x1421:
-    case 0x1621:
-    case 0x1821:
-    case 0x1226:
-    case 0x1426:
-    case 0x1626:
-    case 0x1826:
-    case 0x1229:
-    case 0x1429:
-    case 0x1629:
-    case 0x1829:
+    case ItemModels::StormCrowArmor:
+    case ItemModels::StormCrowPants:
+    case ItemModels::StormCrowGloves:
+    case ItemModels::StormCrowBoots:
+    case ItemModels::ThunderHawkArmor:
+    case ItemModels::ThunderHawkPants:
+    case ItemModels::ThunderHawkGloves:
+    case ItemModels::ThunderHawkBoots:
+    case ItemModels::HurricaneArmor:
+    case ItemModels::HurricanePants:
+    case ItemModels::HurricaneGloves:
+    case ItemModels::HurricaneBoots:
         return DrawArmorChrome(draw);
-    case 0x225:
-    case 0xc1c:
-    case 0xa24:
-    case 0x61f:
+    case ItemModels::DivineSwordOfArchangel:
+    case ItemModels::DivineStaffOfArchangel:
+    case ItemModels::DivineCrossbowOfArchangel:
+    case ItemModels::DivineScepterOfArchangel:
         return ChromeWeapon(draw);
-    case 0x61a:
-    case 0x61b:
-    case 0x61c:
-    case 0x61d:
+    case ItemModels::BattleScepter:
+    case ItemModels::MasterScepter:
+    case ItemModels::GreatScepter:
+    case ItemModels::LordScepter:
         return Staff(draw);
-    case 0x226:
-    case 0x227:
+    case ItemModels::KnightBlade:
+    case ItemModels::DarkReignBlade:
         return Sword(draw);
-    case 0xa27:
-    case 0xc1e:
-    case 0x620:
-    case 0x228:
+    case ItemModels::SylphWindBow:
+    case ItemModels::GrandViperStaff:
+    case ItemModels::SoleyScepter:
+    case ItemModels::BoneBlade:
         return BrightGroup(draw);
-    case 0xa25:
-    case 0xa26:
+    case ItemModels::GreatReignCrossbow:
+    case ItemModels::ArrowViperBow:
         return Bow(draw);
-    case 0x1e2e:
-    case 0x1e2f:
-        if (type == 0x1e2f)
+    case ItemModels::LostMap:
+    case ItemModels::SymbolOfKundun:
+        if (type == ItemModels::SymbolOfKundun)
             draw.Color(glm::vec3(1));
         return Orb(draw, context);
-    case 0xc1d:
-    case 0x61e:
+    case ItemModels::StaffOfKundun:
+    case ItemModels::GreatLordScepter:
         return Shield(draw, flags);
-    case 0xe21:
-    case 0xe22:
+    case ItemModels::GrandSoulShield:
+    case ItemModels::ElementalShield:
         return Wing(draw);
-    case 0x1a18:
+    case ItemModels::WingsOfDarkness:
         return PurpleHelper(draw);
-    case 0x231:
+    case ItemModels::RuneBlade:
         return PulsingSword(draw);
-    case 0x81c:
+    case ItemModels::DragonSpear:
         return ScrollingSpear(draw, flags);
-    case 0x619:
+    case ModelOf(ItemCode(ItemGroup::Maces, 7)):
         return PulsingStaff(draw, flags);
-    case 0x1c16:
-    case 0x1c17:
+    case ItemModels::DarkHorse:
+    case ItemModels::DarkRaven:
         return PetChrome(draw, flags);
-    case 0x229:
+    case ItemModels::ExplosionBlade:
         return TranslucentSword(draw);
-    case 0xa15:
+    case ItemModels::BattleBow:
         if ((flags & 0x100) != 0)
         {
             draw.Color(glm::vec3(0.1f));
@@ -579,16 +589,17 @@ Result Dispatch(ItemRenderer& draw, const ItemSpecialDrawContext& context)
         break;
     case 0x1f7:
         return EffectChrome(draw, flags);
-    case 0x1e19:
-    case 0x1c19:
+    case ItemModels::SiegePotion:
+    case ItemModels::ContractSummon:
         return SelectedHelper(draw);
-    case 0x1c1d:
+    case ItemModels::OrderGuardianLifeStone:
         return BlueHelper(draw);
     default:
         break;
     }
     if (context.objectFlags == 0x102 &&
-        (type == 0x101b || type == 0x121b || type == 0x141b || type == 0x161b || type == 0x181b))
+        (type == ItemModels::PlateHelm || type == ItemModels::PlateArmor || type == ItemModels::PlatePants ||
+         type == ItemModels::PlateGloves || type == ItemModels::PlateBoots))
         return SpecialArmor(draw, context);
     return draw.Pass(Body, flags);
 }

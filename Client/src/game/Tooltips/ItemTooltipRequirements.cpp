@@ -24,42 +24,48 @@ namespace Client::Tooltips
 {
 namespace
 {
+namespace Codes = Tables::ItemCodes;
+using Tables::FirstCodeOf;
+using Tables::ItemGroup;
+
 using Frame = ItemTooltipFrame;
 using Own = Kernel::OwnCharacterRecord;
 
-bool InRange(std::int32_t type, std::int32_t first, std::int32_t last)
+bool InClosedRange(std::int32_t type, std::int32_t first, std::int32_t last)
 {
     return type >= first && type <= last;
 }
 
 // 0x5b6a3c..0x5b6a85: the durability goes with Item.bmd+0x2d or +0x2e in the weapons and armors (up to 0x17ff) and
 // from 0x1a00 to 0x1bff, and always in the wings (0x1800 to 0x1806); the others, with the item's durability non-zero.
-constexpr std::int32_t FirstWing = 0x1800;
-constexpr std::int32_t LastWing = 0x1806;
-constexpr std::int32_t FirstMisc = 0x1a00;
-constexpr std::int32_t PotionsStart = 0x1c00;
+constexpr std::int32_t FirstWing = FirstCodeOf(ItemGroup::Wings);
+constexpr std::int32_t LastWing = Codes::WingsOfDarkness;
+constexpr std::int32_t FirstMisc = FirstCodeOf(ItemGroup::Helpers);
+constexpr std::int32_t PotionsStart = FirstCodeOf(ItemGroup::Potions);
 // 0x5b6a85..0x5b6ae6: the ones that do not show it.
-constexpr std::int32_t FirstQuestOnly = 0x1a0e;
-constexpr std::int32_t LastQuestOnly = 0x1a13;
-constexpr std::uint16_t WarriorRing = 0x1a14;
-constexpr std::array<std::uint16_t, 5> WithoutDurability{0x1a1d, 0x1c07, 0x1a07, 0x1a0b, 0x1a23};
+constexpr std::int32_t FirstQuestOnly = Codes::BlueFeather;
+constexpr std::int32_t LastQuestOnly = Codes::AbsoluteWeaponOfArchangel;
+constexpr std::uint16_t WarriorRing = static_cast<std::uint16_t>(Codes::WizardsRing);
+constexpr std::array<std::uint16_t, 5> WithoutDurability{Codes::ArmorOfGuardman, Codes::SiegePotion,
+                                                         Codes::ContractSummon, Codes::OrderGuardianLifeStone,
+                                                         Codes::FragmentOfHorn};
 // 0x5b6aec..0x5b6c3f.
-constexpr std::int32_t LastPotion = 0x1c08;
+constexpr std::int32_t LastPotion = Codes::Antidote;
 constexpr std::size_t CountText = 69;
 constexpr std::uint16_t LordSign = static_cast<std::uint16_t>(Tables::ItemCodes::Rena);
 constexpr std::int32_t LordSignLevel = 3;
-constexpr std::uint16_t Bolts = 0x807;
-constexpr std::uint16_t Arrows = 0x80f;
-constexpr std::int32_t FirstBox = 0x1a20;
-constexpr std::int32_t SecondBox = 0x1a21;
-constexpr std::uint16_t ThirdBox = 0x1a22;
+constexpr std::uint16_t Bolts = static_cast<std::uint16_t>(Codes::Bolt);
+constexpr std::uint16_t Arrows = static_cast<std::uint16_t>(Codes::Arrow);
+constexpr std::int32_t FirstBox = Codes::SplinterOfArmor;
+constexpr std::int32_t SecondBox = Codes::BlessOfGuardian;
+constexpr std::uint16_t ThirdBox = static_cast<std::uint16_t>(Codes::ClawOfBeast);
 constexpr std::size_t RatioText = Texts::FractionText;
 constexpr std::int32_t BoxFullCount = 0x14;
 constexpr std::int32_t ThirdBoxFullCount = 0xa;
-constexpr std::uint16_t BlueBox = 0x1a25;
-constexpr std::int32_t LastPet = 0x1a07;
+constexpr std::uint16_t BlueBox = static_cast<std::uint16_t>(Codes::HornOfDoom);
+constexpr std::int32_t LastPet = Codes::ContractSummon;
 constexpr std::size_t LifeText = Texts::LifeText;
-constexpr std::uint16_t TransformationRing = 0x1a0a;
+constexpr std::uint16_t TransformationRing = static_cast<std::uint16_t>(Codes::TransformationRing);
 constexpr std::size_t RingText = 95;
 constexpr std::size_t DurabilityText = Texts::DurabilityText;
 // 0x5b6c80..0x5b6d03: the arrows and the bolts with a level.
@@ -70,7 +76,7 @@ constexpr std::size_t FirstElementText = 48;
 constexpr std::size_t ResistanceText = 72;
 // 0x5b6d6d..0x5b79bc: the requirements; 74 with what is missing.
 constexpr std::size_t LevelText = Texts::RequiredLevelText;
-constexpr std::uint16_t MonarchCrest = 0x1a0e;
+constexpr std::uint16_t MonarchCrest = static_cast<std::uint16_t>(Codes::BlueFeather);
 constexpr std::size_t StrengthText = Texts::RequiredStrengthText;
 constexpr std::size_t AgilityText = Texts::RequiredAgilityText;
 constexpr std::size_t VitalityText = 1930;
@@ -83,10 +89,10 @@ bool ShowsTheDurability(const Frame& frame, std::int32_t type)
 {
     const bool recorded = frame.record.Durability() != 0 || frame.record.StaffDurability() != 0;
     const bool weaponOrMisc = type < FirstWing || (type >= FirstMisc && type < PotionsStart);
-    const bool always = (recorded && weaponOrMisc) || InRange(type, FirstWing, LastWing);
+    const bool always = (recorded && weaponOrMisc) || InClosedRange(type, FirstWing, LastWing);
     if (!always && frame.item.durability == 0)
         return false;
-    if (InRange(type, FirstQuestOnly, LastQuestOnly))
+    if (InClosedRange(type, FirstQuestOnly, LastQuestOnly))
         return false;
     if (type == WarriorRing && (frame.level == 1 || frame.level == 2))
         return false;
@@ -102,7 +108,7 @@ bool ReadsTheMaximum(const Frame& frame, std::int32_t type)
 {
     const bool recorded = frame.record.Durability() != 0 || frame.record.StaffDurability() != 0;
     const bool weaponOrMisc = type < FirstWing || (type >= FirstMisc && type < PotionsStart);
-    return (recorded && weaponOrMisc) || InRange(type, FirstWing, LastWing);
+    return (recorded && weaponOrMisc) || InClosedRange(type, FirstWing, LastWing);
 }
 
 void WriteTheDurability(Frame& frame)
@@ -117,14 +123,14 @@ void WriteTheDurability(Frame& frame)
             lines.Line(TooltipWhite, RingText, durability);
         return;
     }
-    if (InRange(type, PotionsStart, LastPotion) || (type == LordSign && frame.level == LordSignLevel) ||
+    if (InClosedRange(type, PotionsStart, LastPotion) || (type == LordSign && frame.level == LordSignLevel) ||
         type == Bolts || type == Arrows)
         lines.Line(TooltipWhite, CountText, durability);
-    else if (InRange(type, FirstBox, SecondBox))
+    else if (InClosedRange(type, FirstBox, SecondBox))
         lines.Line(TooltipWhite, RatioText, durability, BoxFullCount);
     else if (type == ThirdBox)
         lines.Line(TooltipWhite, RatioText, durability, ThirdBoxFullCount);
-    else if (type == BlueBox || InRange(type, FirstMisc, LastPet))
+    else if (type == BlueBox || InClosedRange(type, FirstMisc, LastPet))
         lines.Line(TooltipWhite, LifeText, durability);
     else if (type == TransformationRing)
         lines.Line(TooltipWhite, RingText, durability);

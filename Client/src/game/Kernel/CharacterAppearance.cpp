@@ -13,11 +13,17 @@ namespace Client::Kernel
 {
 namespace
 {
+namespace ItemModels = Tables::ItemModels;
+using Tables::FirstModelOf;
+using Tables::ItemGroup;
+
 // HelmClass to BootClass: the class's parts (0x2212, 0x221a, 0x2222, 0x222a and 0x2232).
 constexpr std::array<std::uint16_t, BodyPartCount> ClassPartBase = {0x2212, 0x221a, 0x2222, 0x222a, 0x2232};
 
 // Each equipment part's first model: 0x212 plus groups 7 to 11 (HelmMale to BootMale).
-constexpr std::array<std::uint16_t, BodyPartCount> EquipmentPartBase = {0x1012, 0x1212, 0x1412, 0x1612, 0x1812};
+constexpr std::array<std::uint16_t, BodyPartCount> EquipmentPartBase = {
+    FirstModelOf(ItemGroup::Helms), FirstModelOf(ItemGroup::Armors), FirstModelOf(ItemGroup::Pants),
+    FirstModelOf(ItemGroup::Gloves), FirstModelOf(ItemGroup::Boots)};
 
 // The index that means "empty" in a body part.
 constexpr std::uint16_t EmptyPartIndex = 0x1ff;
@@ -33,18 +39,20 @@ constexpr std::uint16_t RavenModel = static_cast<std::uint16_t>(Tables::ItemMode
 
 // The wings: 0x1a12 plus b[4]'s bits 2 and 3; with 3, b[8] & 7: none, the cape or 0x1a14 plus the value.
 constexpr std::uint16_t FirstWings = static_cast<std::uint16_t>(Tables::FirstModelOf(Tables::ItemGroup::Wings));
-constexpr std::uint16_t SecondWings = 0x1a14;
+constexpr std::uint16_t SecondWings = static_cast<std::uint16_t>(ItemModels::WingsOfSatan);
 constexpr std::uint16_t Cape = static_cast<std::uint16_t>(Tables::ItemModels::CapeOfLord);
 constexpr std::uint8_t CapeValue = 5;
 
 // The pet: 0x1c12 plus b[4]'s bits 0 and 1; with 3, b[9]'s bit 0; then b[11]'s bits 0 and 2, which override it.
-constexpr std::uint16_t FirstPet = 0x1c12;
+constexpr std::uint16_t FirstPet = static_cast<std::uint16_t>(FirstModelOf(ItemGroup::Helpers));
 constexpr std::uint16_t ThirdValuePet = static_cast<std::uint16_t>(Tables::ItemModels::HornOfDinorant);
 constexpr std::uint16_t Byte11Bit0Pet = static_cast<std::uint16_t>(Tables::ItemModels::DarkHorse);
 constexpr std::uint16_t Byte11Bit2Pet = static_cast<std::uint16_t>(Tables::ItemModels::HornOfDoom);
 
 // The helmets that show the head (0x512930).
-constexpr std::array<std::uint16_t, 6> OpenHelmets = {0x1012, 0x1014, 0x101c, 0x101d, 0x101e, 0x101f};
+constexpr std::array<std::uint16_t, 6> OpenHelmets = {ItemModels::BronzeHelm, ItemModels::PadHelm,
+                                                      ItemModels::VineHelm,   ItemModels::SilkHelm,
+                                                      ItemModels::WindHelm,   ItemModels::SpiritHelm};
 
 // 0x51338c's table.
 constexpr std::array<std::uint8_t, 8> ItemLevels = {0, 3, 5, 7, 9, 11, 12, 13};

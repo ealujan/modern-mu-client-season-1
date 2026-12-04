@@ -13,7 +13,6 @@
 #include "Tables/TextIndex.h"
 #include "Tables/SkillId.h"
 
-#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -28,6 +27,10 @@ namespace Client::Tooltips
 {
 namespace
 {
+namespace Codes = Tables::ItemCodes;
+using Tables::ItemCode;
+using Tables::ItemGroup;
+
 using Frame = ItemTooltipFrame;
 
 // A case of the per-level name: the Text.bmd text as a format, the record's name with "%s" or nothing (the line stays
@@ -64,17 +67,19 @@ struct LeveledName
 };
 
 constexpr std::array<LeveledName, 11> LeveledNames{{
-    {.type = 0x1c17, .gold = true, .levels = {Named, TextName(906), NoName, NoName}},
-    {.type = 0x1c18, .gold = true, .levels = {Named, TextName(907), NoName, NoName}},
-    {.type = 0x1c0c, .gold = false, .levels = {TextName(100), TextName(101), NoName, NoName}},
-    {.type = 0x1a0e, .gold = true, .levels = {Named, TextName(1235), NoName, NoName}},
-    {.type = 0x1c15, .gold = true, .levels = {Named, TextName(810), NoName, TextName(1290)}},
-    {.type = 0x1a13, .gold = true, .levels = {TextName(811), TextName(812), TextName(817), NoName}},
-    {.type = 0x1a14, .gold = true, .levels = {NameAsFormat, TextName(922), TextName(928), TextName(929)}},
-    {.type = 0x1c07, .gold = false, .levels = {TextName(1413), TextName(1414), NoName, NoName}},
-    {.type = 0x1a07, .gold = false, .levels = {TextName(1460), TextName(1461), NoName, NoName}},
-    {.type = 0x1a0b, .gold = false, .levels = {TextName(1416), TextName(1462), NoName, NoName}},
-    {.type = 0x1c09, .gold = false, .levels = {Named, TextName(108), NoName, NoName}},
+    {.type = Codes::ScrollOfTheEmperor, .gold = true, .levels = {Named, TextName(906), NoName, NoName}},
+    {.type = Codes::BrokenSword, .gold = true, .levels = {Named, TextName(907), NoName, NoName}},
+    {.type = Codes::Heart, .gold = false, .levels = {TextName(100), TextName(101), NoName, NoName}},
+    {.type = Codes::BlueFeather, .gold = true, .levels = {Named, TextName(1235), NoName, NoName}},
+    {.type = Codes::Rena, .gold = true, .levels = {Named, TextName(810), NoName, TextName(1290)}},
+    {.type = Codes::AbsoluteWeaponOfArchangel,
+     .gold = true,
+     .levels = {TextName(811), TextName(812), TextName(817), NoName}},
+    {.type = Codes::WizardsRing, .gold = true, .levels = {NameAsFormat, TextName(922), TextName(928), TextName(929)}},
+    {.type = Codes::SiegePotion, .gold = false, .levels = {TextName(1413), TextName(1414), NoName, NoName}},
+    {.type = Codes::ContractSummon, .gold = false, .levels = {TextName(1460), TextName(1461), NoName, NoName}},
+    {.type = Codes::OrderGuardianLifeStone, .gold = false, .levels = {TextName(1416), TextName(1462), NoName, NoName}},
+    {.type = Codes::Ale, .gold = false, .levels = {Named, TextName(108), NoName, NoName}},
 }};
 
 // 0x1c0b, the table at 0x5b80a8: from level 8 to 12, "%s +%d" with 115 and the level − 7.
@@ -90,50 +95,49 @@ constexpr std::size_t LuckyBoxText = Tables::Texts::BoxOfKundunText;
 constexpr std::uint16_t EventTicket = static_cast<std::uint16_t>(Tables::ItemCodes::Heart);
 constexpr std::int32_t EventTicketTableLevel = 2;
 // 0x1c19 and 0x1c1a: "%s" in gold.
-constexpr std::uint16_t FirstGoldQuest = 0x1c19;
-constexpr std::uint16_t LastGoldQuest = 0x1c1a;
+constexpr std::uint16_t FirstGoldQuest = static_cast<std::uint16_t>(Codes::TearOfElf);
+constexpr std::uint16_t LastGoldQuest = static_cast<std::uint16_t>(Codes::SoulShardOfWizard);
 // 0x1a0f: "%s %s" with the level's stat (0 to 4) and the name.
-constexpr std::uint16_t StatFruit = 0x1a0f;
+constexpr std::uint16_t StatFruit = static_cast<std::uint16_t>(Codes::Fruit);
 constexpr std::array<std::size_t, 5> StatTexts{168, 169, 167, 166, 1900};
 // 0x180b: "%s %s" with the name of Skill.bmd's entry 30 + level and 102.
-constexpr std::uint16_t SkillJewel = 0x180b;
+constexpr std::uint16_t SkillJewel = static_cast<std::uint16_t>(Codes::OrbOfSummoning);
 constexpr std::uint32_t FirstJewelSkill = Tables::SummonGoblinSkill;
 constexpr std::size_t JewelText = 102;
 // 0x1a0a searches the table at 0x7681eb8 (in steps of 0x36 bytes up to 0x7688ab8) for the word of 0x6c9338[level].
-constexpr std::uint16_t TransformationRing = 0x1a0a;
+constexpr std::uint16_t TransformationRing = static_cast<std::uint16_t>(Codes::TransformationRing);
 constexpr std::size_t TransformationRingText = Tables::Texts::TransformationRingText;
 // 0x1a1f: "%s %s" with 1187 or 1214 in front.
-constexpr std::uint16_t PetSpirit = 0x1a1f;
+constexpr std::uint16_t PetSpirit = static_cast<std::uint16_t>(Codes::Spirit);
 constexpr std::array<std::size_t, 2> PetSpiritTexts{1187, 1214};
 // 0x1c1d: 1180 with the level; 0x1c1c, "%s +%d" in gold.
-constexpr std::uint16_t MarkOfKundun = 0x1c1d;
+constexpr std::uint16_t MarkOfKundun = static_cast<std::uint16_t>(Codes::SymbolOfKundun);
 constexpr std::size_t MarkOfKundunText = 1180;
-constexpr std::uint16_t LostMap = 0x1c1c;
+constexpr std::uint16_t LostMap = static_cast<std::uint16_t>(Codes::LostMap);
 // 0x1c20 to 0x1c22: "%s".
-constexpr std::uint16_t FirstSiegePotion = 0x1c20;
-constexpr std::uint16_t LastSiegePotion = 0x1c22;
+constexpr std::uint16_t FirstSiegePotion = static_cast<std::uint16_t>(ItemCode(ItemGroup::Potions, 32));
+constexpr std::uint16_t LastSiegePotion = static_cast<std::uint16_t>(ItemCode(ItemGroup::Potions, 34));
 // 0x1a20 to 0x1a24 in white and 0x1a25 in blue, with 1863 or 1864 after it depending on D+0x1b & 0x3f.
-constexpr std::uint16_t FirstBox = 0x1a20;
-constexpr std::uint16_t LastWhiteBox = 0x1a24;
-constexpr std::uint16_t BlueBox = 0x1a25;
+constexpr std::uint16_t FirstBox = static_cast<std::uint16_t>(Codes::SplinterOfArmor);
+constexpr std::uint16_t LastWhiteBox = static_cast<std::uint16_t>(Codes::BrokenHorn);
+constexpr std::uint16_t BlueBox = static_cast<std::uint16_t>(Codes::HornOfDoom);
 constexpr std::array<std::size_t, 2> BlueBoxTexts{1863, 1864};
 // The ones with "%s" at level 0 and "%s +%d" at the others (0x5b4563): the wings from 0x1803 to 0x1806, the cape
 // 0x1a1e and the four of 0x5b43e1.
-constexpr std::uint16_t FirstHighWing = 0x1803;
-constexpr std::uint16_t LastHighWing = 0x1806;
-constexpr std::uint16_t Cape = 0x1a1e;
-constexpr std::array<std::uint16_t, 4> PlusNamed{0x13, 0x812, 0xa0a, 0x40d};
+constexpr std::uint16_t FirstHighWing = static_cast<std::uint16_t>(Codes::WingsOfSpirit);
+constexpr std::uint16_t LastHighWing = static_cast<std::uint16_t>(Codes::WingsOfDarkness);
+constexpr std::uint16_t Cape = static_cast<std::uint16_t>(Codes::CapeOfLord);
 // The Bless and Soul bundles: "%s +%d" with 1806 or 1807 and the level + 1.
-constexpr std::uint16_t BlessBundle = 0x181e;
-constexpr std::uint16_t SoulBundle = 0x181f;
+constexpr std::uint16_t BlessBundle = static_cast<std::uint16_t>(Codes::JewelOfBlessPlus1);
+constexpr std::uint16_t SoulBundle = static_cast<std::uint16_t>(Codes::JewelOfSoulPlus1);
 constexpr std::size_t BlessText = Tables::Texts::JewelOfBlessText;
 constexpr std::size_t SoulText = Tables::Texts::JewelOfSoulText;
 // The generic one: 620 in front with some excellent option; [EBP−0x6c] is 64 bytes.
 constexpr std::size_t ExcellentText = Tables::Texts::ExcellentText;
 constexpr std::size_t NameBufferBytes = 0x40;
-constexpr std::uint8_t ExcellentBits = 0x3f;
+using Kernel::ExcellentBits;
 
-bool InRange(std::int32_t type, std::uint16_t first, std::uint16_t last)
+bool InClosedRange(std::int32_t type, std::uint16_t first, std::uint16_t last)
 {
     return type >= first && type <= last;
 }
@@ -231,12 +235,12 @@ bool WriteASpecialName(Frame& frame, std::int32_t type, std::string_view record)
         frame.nameColor = TooltipGold;
         return true;
     }
-    if (InRange(type, FirstSiegePotion, LastSiegePotion))
+    if (InClosedRange(type, FirstSiegePotion, LastSiegePotion))
     {
         lines.Print("%s", record);
         return true;
     }
-    if (InRange(type, FirstBox, LastWhiteBox))
+    if (InClosedRange(type, FirstBox, LastWhiteBox))
     {
         frame.nameColor = TooltipWhite;
         lines.Print("%s", record);
@@ -252,8 +256,8 @@ bool WriteASpecialName(Frame& frame, std::int32_t type, std::string_view record)
             lines.Print("%s", record);
         return true;
     }
-    const bool plus = InRange(type, FirstHighWing, LastHighWing) || type == Cape ||
-                      std::ranges::find(PlusNamed, type) != PlusNamed.end();
+    const bool plus =
+        InClosedRange(type, FirstHighWing, LastHighWing) || type == Cape || Tables::IsArchangelWeaponCode(type);
     if (plus)
     {
         WritePlusName(lines, record, level);
@@ -316,7 +320,7 @@ Core::Expected<void, std::string> WriteTheNameLine(Frame& frame, std::string_vie
 {
     TooltipWriter& lines = frame.lines;
     const std::int32_t type = static_cast<std::int16_t>(frame.item.id);
-    if (InRange(type, FirstGoldQuest, LastGoldQuest))
+    if (InClosedRange(type, FirstGoldQuest, LastGoldQuest))
     {
         lines.Print("%s", record);
         frame.nameColor = TooltipGold;

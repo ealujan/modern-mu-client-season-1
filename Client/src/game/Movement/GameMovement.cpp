@@ -1,5 +1,6 @@
 #include "Movement/GameMovement.h"
 
+#include "Tables/ItemCode.h"
 #include "Actors/ActorName.h"
 #include "Core/Expected.h"
 #include "Core/PixelPoint.h"
@@ -75,6 +76,13 @@ namespace Client::Movement
 {
 namespace
 {
+namespace Codes = Tables::ItemCodes;
+using Tables::FirstCodeOf;
+using Tables::IsBowCode;
+using Tables::IsCodeIn;
+using Tables::IsCrossbowOrLaterCode;
+using Tables::ItemGroup;
+
 constexpr std::uint32_t FrozenHeroFlag = 0x1000;
 constexpr std::uint32_t MovementLockedFlag = 0x20;
 // 0x56b785: what SendMove leaves in 0x6c8dcc when it closes the event window.
@@ -155,7 +163,8 @@ Core::Expected<void, std::string> CloseTheClickRecord(const HeroMovementContext&
     // the left (+0xbb4), the original moves that weapon to the cursor (0x59bdf6), dresses the hero (0x512a30) and sends
     // the C1 .. 24 that takes it to the right (0x59bf1c). With a weapon in the right it does none of that and goes on
     // with what is under the mouse (0x59cd23).
-    const bool weaponOnTheLeft = (left >= 0 && left < 0x600) || (left >= 0xa00 && left < 0xc00);
+    const bool weaponOnTheLeft =
+        (left >= 0 && left < FirstCodeOf(ItemGroup::Spears)) || IsCodeIn(ItemGroup::Staffs, left);
     if (context.world.Cursor().count <= 0 && right == -1 && weaponOnTheLeft)
     {
         static const Items::InventoryServices NoServices{};
@@ -364,8 +373,8 @@ Core::Expected<void, std::string> SendTheElfCell(Kernel::ActorState& hero, const
         Kernel::BaseClassOf(hero.characterClass) != Kernel::CharacterClass::Elf)
         return {};
     const auto [right, left] = OwnHands(context);
-    const bool shoots = InHalfOpenRange(right, 0x808, 0x80f) || InHalfOpenRange(right, 0x810, 0xa00) ||
-                        InHalfOpenRange(left, 0x800, 0x807) || left == 0x811;
+    const bool shoots = IsCrossbowOrLaterCode(right) ||
+                        InHalfOpenRange(left, FirstCodeOf(ItemGroup::Bows), Codes::Bolt) || left == Codes::CelestialBow;
     if (!shoots)
         return {};
     const auto y = ReadCell(hero.cellYAccesses, hero.cellY, context.random);
@@ -384,8 +393,7 @@ Core::Expected<void, std::string> SendTheElfCell(Kernel::ActorState& hero, const
 bool ShootsFromWhereItStands(const Kernel::ActorState& hero, const HeroMovementContext& context)
 {
     const auto [right, left] = OwnHands(context);
-    const bool shoots = InHalfOpenRange(right, 0x808, 0x80f) || InHalfOpenRange(right, 0x810, 0xa00) ||
-                        InHalfOpenRange(left, 0x800, 0x807) || left == 0x811 || left == 0x814 || left == 0x815;
+    const bool shoots = IsCrossbowOrLaterCode(right) || IsBowCode(left);
     constexpr std::uint16_t ShootingWord376 = 9;
     return shoots || hero.word376 == ShootingWord376;
 }

@@ -20,6 +20,7 @@
 #include "Models/ObjectState.h"
 #include "Math/OriginalRetainedMath.h"
 #include "Math/OriginalRotation.h"
+#include "Actors/Drawing/ModelPassColors.h"
 #include "Models/PassColors.h"
 #include "Models/Pose.h"
 #include "Models/Shine.h"
@@ -53,6 +54,8 @@ namespace Client::Actors::Drawing
 {
 namespace
 {
+namespace ItemModels = Tables::ItemModels;
+
 using Math::BoneTransform;
 using Models::ObjectState;
 
@@ -63,7 +66,7 @@ constexpr Render::ModelDrawState OutlineState{std::nullopt, Render::ModelBlend::
 constexpr Render::ModelDrawState ShadowState{std::nullopt, Render::ModelBlend::Shadow, true};
 constexpr Render::Color ShadowColor{0.0f, 0.0f, 0.0f, 1.0f};
 // With these pets, 0x50ba30 does not draw the shadow (the ridden ones).
-constexpr std::array<std::uint16_t, 2> PetsWithoutShadow{0x1c14, 0x1c15};
+constexpr std::array<std::uint16_t, 2> PetsWithoutShadow{ItemModels::HornOfUnilia, ItemModels::HornOfDinorant};
 
 Render::TextureSlot PassSlot(Models::ShinePass pass)
 {
@@ -91,15 +94,15 @@ Render::Color ShineColorOf(Models::ShinePass pass, std::uint16_t model, Render::
     {
     case Models::ShinePass::Shiny:
     case Models::ShinePass::Chrome:
-        return Models::ShineColorOf(model);
+        return Drawing::ShineColorOf(model);
     case Models::ShinePass::Chrome2:
     case Models::ShinePass::Chrome4:
     case Models::ShinePass::Chrome5:
         break;
     case Models::ShinePass::Chrome3:
-        return Models::SetColorOf(model);
+        return SetColorOf(model);
     }
-    const glm::vec3 factor = Models::MetalFactorOf(model);
+    const glm::vec3 factor = MetalFactorOf(model);
     return Render::Color{base.red * factor.x, base.green * factor.y, base.blue * factor.z, base.alpha};
 }
 
@@ -298,7 +301,7 @@ struct SetFade
 // set's, with the alpha that keeps multiplying, and 0x1040 (mode 0x1000 of 0x4ecc30) with the object's U and V.
 void DrawShinePass(Render::ModelBatch& batch, const MeshDraw& draw, Models::ShinePass pass, SetFade& fade)
 {
-    if (!draw.role.shines || Models::PassHiddenMesh(draw.model, pass, draw.object->hiddenMesh) == draw.index)
+    if (!draw.role.shines || PassHiddenMesh(draw.model, pass, draw.object->hiddenMesh) == draw.index)
     {
         return;
     }
@@ -587,40 +590,6 @@ std::optional<Render::TextureSlot> MeshSlotOf(Render::TextureSlot assigned, std:
     return SkinSlotOf(assigned, SkinIndexOf(characterClass));
 }
 
-// 0x607b60 draws no rand outside these four cases: one for Sword15 and Staff08, two for Staff06 and Shield15. The
-// legacy local draw does not belong to the global flow.
-std::size_t HangingRandomCount(std::uint16_t model)
-{
-    constexpr std::uint16_t Sword15 = 0x220;
-    constexpr std::uint16_t Staff08 = 0xc19;
-    constexpr std::uint16_t Staff06 = 0xc17;
-    constexpr std::uint16_t Shield15 = 0xe20;
-    if (model == Sword15 || model == Staff08)
-        return 1;
-    if (model == Staff06 || model == Shield15)
-        return 2;
-    return 0;
-}
-
-float ItemObjectScale(std::int16_t model)
-{
-    namespace Models = Tables::ItemModels;
-    constexpr float ItemScale = 0.8f;
-    constexpr float SmallItemScale = 0.7f;
-    constexpr float HalvedItemScale = 0.5f;
-    constexpr float NaturalItemScale = 1.0f;
-    constexpr std::int16_t FirstSpear = Tables::FirstModelOf(Tables::ItemGroup::Spears);
-    constexpr std::int16_t FirstShield = Tables::FirstModelOf(Tables::ItemGroup::Shields);
-    if (model == Models::WingsOfSpirit || model == Models::Rena)
-        return HalvedItemScale;
-    if (model == Models::SmallHealingPotion)
-        return NaturalItemScale;
-    // The spears, the bows and the staffs.
-    if ((model >= FirstSpear && model < FirstShield) || model == Models::ScrollOfPoison)
-        return SmallItemScale;
-    return ItemScale;
-}
-
 namespace
 {
 // PoseCharacterBody into `body`, which keeps its capacity: empty without the skeleton or if the pose fails.
@@ -848,12 +817,12 @@ void DrawObjectFromMeshes(Render::ModelBatch& batch, const Models::IModelLibrary
             DrawBase(batch, draw);
             return;
         }
-        if (!draw.role.shines || Models::PassHiddenMesh(draw.model, *shine, draw.object->hiddenMesh) == draw.index)
+        if (!draw.role.shines || PassHiddenMesh(draw.model, *shine, draw.object->hiddenMesh) == draw.index)
             return;
         if (*shine == Models::ShinePass::Chrome || *shine == Models::ShinePass::Shiny)
         {
             // 0x60b130 → 0x608e00 gets alpha and scale before RenderBody; the color includes that product.
-            const auto color = Scaled(Models::ShineColorOf(object.model), object.alpha);
+            const auto color = Scaled(Drawing::ShineColorOf(object.model), object.alpha);
             Triangles(batch, draw, {PassSlot(*shine), Render::ModelBlend::Additive, true}, color, PassUv{*shine, {}});
         }
         else

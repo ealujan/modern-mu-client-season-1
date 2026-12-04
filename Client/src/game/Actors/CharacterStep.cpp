@@ -1,4 +1,5 @@
 #include "Actors/CharacterStep.h"
+#include "Tables/ItemCode.h"
 #include "Maps/MapId.h"
 
 #include "Actors/ActorPickingBox.h"
@@ -66,6 +67,8 @@ namespace Client::Actors
 {
 namespace
 {
+namespace ItemModels = Tables::ItemModels;
+
 // 0x50919a and 0x5091c8: the two loops of 0x508f00 walk 400 records (0x69780 / 0x438); not record 401.
 constexpr std::size_t SteppedCharacters = 400;
 // 0x412162: on map 30 (0x1e), 0x412140 builds the siege panel.
@@ -145,11 +148,11 @@ constexpr glm::vec3 BrightHandLight{std::bit_cast<float>(0x3f4ccccdu), std::bit_
 constexpr glm::vec3 DimHandLight{std::bit_cast<float>(0x3f23d70bu), std::bit_cast<float>(0x3ecccccdu),
                                  std::bit_cast<float>(0x3e75c290u)};
 constexpr std::array<HandLight, 5> HandLights{
-    HandLight{.model = 0x21e, .color = BrightHandLight, .radius = 3},
-    HandLight{.model = 0x225, .color = DimHandLight, .radius = 2},
-    HandLight{.model = 0xa24, .color = DimHandLight, .radius = 2},
-    HandLight{.model = 0xc1c, .color = DimHandLight, .radius = 2},
-    HandLight{.model = 0x61f, .color = DimHandLight, .radius = 2},
+    HandLight{.model = ItemModels::HeliacalSword, .color = BrightHandLight, .radius = 3},
+    HandLight{.model = ItemModels::DivineSwordOfArchangel, .color = DimHandLight, .radius = 2},
+    HandLight{.model = ItemModels::DivineCrossbowOfArchangel, .color = DimHandLight, .radius = 2},
+    HandLight{.model = ItemModels::DivineStaffOfArchangel, .color = DimHandLight, .radius = 2},
+    HandLight{.model = ItemModels::DivineScepterOfArchangel, .color = DimHandLight, .radius = 2},
 };
 // 0x506d01 and 0x506d8b: the maps of the 0x20a case with effects.
 constexpr Maps::MapId ClockEffectMap = Maps::AtlansMap;

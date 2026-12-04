@@ -1,5 +1,6 @@
 #include "Hud/GameCharacterHud.h"
 
+#include "Tables/ItemCode.h"
 #include "Core/Expected.h"
 #include "Tables/ItemRecord.h"
 #include "Math/X87.h"
@@ -45,6 +46,10 @@ namespace Client::Hud
 {
 namespace
 {
+namespace Codes = Tables::ItemCodes;
+using Tables::IsCodeIn;
+using Tables::ItemGroup;
+
 using Kernel::BaseClassOf;
 using Kernel::CharacterClass;
 using Render::BlendMode;
@@ -101,7 +106,8 @@ constexpr std::uint32_t AgilityBonusFlag = 0x400;
 constexpr std::uint32_t LevelBonusFlag = 0x2000000;
 
 // The four class 3 armors that count as a set without a helm (0x5efae2..0x5efb03).
-constexpr std::int32_t GladiatorSetArmors[] = {0x100f, 0x1014, 0x1017, 0x1020};
+constexpr std::int32_t GladiatorSetArmors[] = {Codes::StormCrowArmor, Codes::ThunderHawkArmor, Codes::HurricaneArmor,
+                                               Codes::VolcanoArmor};
 
 // 0x5ee2e0's sprintfs on a Text.bmd text (Q-C590).
 using Crt::Sprintf;
@@ -562,7 +568,8 @@ Core::Expected<void, std::string> DrawTheMagic(Window& window)
     const Kernel::ItemState& right = own.equipment[0];
     const std::int32_t type = TypeOf(right);
     std::string text;
-    if ((type >= 0xa00 && type < 0xc00) || type == 0x1f || type == 0x17 || type == 0x15)
+    if (IsCodeIn(ItemGroup::Staffs, type) || type == Codes::RuneBlade || type == Codes::ExplosionBlade ||
+        type == Codes::DarkReignBlade)
     {
         auto format = TextOf(context, MagicBonusText, "0x5f05f1");
         if (!format.HasValue())

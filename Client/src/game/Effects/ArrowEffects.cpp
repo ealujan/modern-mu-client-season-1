@@ -57,6 +57,10 @@ namespace Client::Effects
 {
 namespace
 {
+namespace ItemModels = Tables::ItemModels;
+using Tables::FirstModelOf;
+using Tables::ItemGroup;
+
 using Crt::CrtRandom;
 using Models::LogicalAccess;
 
@@ -80,12 +84,12 @@ constexpr std::int16_t TwentiethArrow = 0x11c;
 constexpr std::int16_t NoArrow = 0;
 
 // 0x53df39..0x53df4e: the model at +0xb6c (or +0x2b8) minus 0xa1a, from 0 to 0xb, through the table at 0x53e240.
-constexpr std::int32_t FirstRightModel = 0xa1a;
+constexpr std::int32_t FirstRightModel = ItemModels::Crossbow;
 constexpr std::array<std::int16_t, 12> RightArrows{CrossbowArrow, CrossbowArrow, ArquebusArrow,  LightArrow,
                                                    SerpentArrow,  BluewingArrow, AquagoldArrow,  NoArrow,
                                                    SaintArrow,    NoArrow,       ArchangelArrow, ReignArrow};
 // 0x53e0ec..0x53e106: the one at +0xbb4 (or +0x2d8) minus 0xa12, from 0 to 0x15, through the bytes at 0x53e28c.
-constexpr std::int32_t FirstLeftModel = 0xa12;
+constexpr std::int32_t FirstLeftModel = FirstModelOf(ItemGroup::Bows);
 constexpr std::array<std::int16_t, 22> LeftArrows{
     BowArrow, BowArrow,       ElvenArrow, BowArrow, BowArrow,       BowArrow,  NatureArrow, NoArrow,
     NoArrow,  NoArrow,        NoArrow,    NoArrow,  NoArrow,        NoArrow,   NoArrow,     NoArrow,

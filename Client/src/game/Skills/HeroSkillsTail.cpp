@@ -283,7 +283,7 @@ Core::Expected<void, std::string> UseTheSharedTail(Kernel::ActorState& hero, std
                                                    const HeroSkillContext& context)
 {
     // 0x5808da..0x5808e9.
-    if (!InRange(skill, FirstSharedSkill, LastSharedSkill))
+    if (!InClosedRange(skill, FirstSharedSkill, LastSharedSkill))
         return {};
     return SharedTail(hero, skill, context).Use();
 }

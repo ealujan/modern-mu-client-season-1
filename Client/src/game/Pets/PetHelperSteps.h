@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "Models/Skeleton.h"
+#include "Tables/ItemCode.h"
 
 #include <glm/ext/vector_float2.hpp>
 
@@ -30,7 +31,7 @@ inline constexpr std::uint16_t UniriaModel = 0xc6;
 inline constexpr std::uint16_t DinorantModel = 0x110;
 inline constexpr std::uint16_t FirstFenrirModel = 0x14a;
 inline constexpr std::uint16_t LastFenrirModel = 0x14c;
-inline constexpr std::uint16_t GuardianAngelModel = 0x1c12;
+inline constexpr std::uint16_t GuardianAngelModel = static_cast<std::uint16_t>(Tables::ItemModels::GuardianAngel);
 
 // 0x4447c4..0x444ac4, the Uniria and the Dinorant: on the rider's safe cell, alpha to 0. Otherwise the alpha with the
 // rider's +0x80, its position (the Dinorant at −10 on maps 8 and 10 and at −30 on the others, except −1) and angles,

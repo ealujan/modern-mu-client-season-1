@@ -20,15 +20,22 @@ namespace Client::Items
 {
 namespace
 {
-constexpr std::int32_t HealingFirst = 0x1c00;
-constexpr std::int32_t HealingLast = 0x1c03;
-constexpr std::int32_t ManaFirst = 0x1c04;
-constexpr std::int32_t ManaLast = 0x1c06;
-constexpr std::int32_t ByLevel = 0x1c07;
-constexpr std::int32_t Antidote = 0x1c08;
-constexpr std::int32_t Counted1c09 = 0x1c09;
-constexpr std::int32_t Counted1c0a = 0x1c0a;
-constexpr std::int32_t Counted1c14 = 0x1c14;
+namespace Codes = Tables::ItemCodes;
+using Tables::FirstCodeOf;
+using Tables::IsBowCode;
+using Tables::IsCodeIn;
+using Tables::IsCrossbowOrLaterCode;
+using Tables::ItemGroup;
+
+constexpr std::int32_t HealingFirst = FirstCodeOf(ItemGroup::Potions);
+constexpr std::int32_t HealingLast = Codes::LargeHealingPotion;
+constexpr std::int32_t ManaFirst = Codes::SmallManaPotion;
+constexpr std::int32_t ManaLast = Codes::LargeManaPotion;
+constexpr std::int32_t ByLevel = Codes::SiegePotion;
+constexpr std::int32_t Antidote = Codes::Antidote;
+constexpr std::int32_t Counted1c09 = Codes::Ale;
+constexpr std::int32_t Counted1c0a = Codes::TownPortalScroll;
+constexpr std::int32_t Counted1c14 = Codes::RemedyOfLove;
 constexpr std::size_t GridSide = 8;
 
 // The types the slot walks, from `last` to `first`, and whether it counts cells (0x558490) instead of adding up.
@@ -39,7 +46,7 @@ struct SlotRange
     bool countsCells = false;
 };
 
-bool InRange(std::int32_t type, std::int32_t first, std::int32_t last)
+bool InClosedRange(std::int32_t type, std::int32_t first, std::int32_t last)
 {
     return type >= first && type <= last;
 }
@@ -53,16 +60,16 @@ Core::Expected<SlotRange, std::string> RangeOf(const Kernel::QuickSlots& slots, 
     const std::int32_t type = slots.types[static_cast<std::size_t>(slot)];
     // Slot 2 starts at 0x1c09: its 0x1c08 falls in the own range, which is the same.
     const std::int32_t ownFirst = slot == 2 ? Counted1c09 : Antidote;
-    if (InRange(type, ownFirst, Counted1c0a) || type == Counted1c14)
+    if (InClosedRange(type, ownFirst, Counted1c0a) || type == Counted1c14)
     {
         if (type == Counted1c14 && slots.levels[static_cast<std::size_t>(slot)] != 0)
             return Core::Unexpected(
                 std::format("{}({}): el 0x1c14 con nivel recorre hasta un local sin inicializar", function, slot));
         return SlotRange{.first = type, .last = type, .countsCells = type != Antidote};
     }
-    if (slot != 0 && InRange(type, HealingFirst, HealingLast))
+    if (slot != 0 && InClosedRange(type, HealingFirst, HealingLast))
         return SlotRange{.first = HealingFirst, .last = HealingLast};
-    if (slot != 1 && InRange(type, ManaFirst, ManaLast))
+    if (slot != 1 && InClosedRange(type, ManaFirst, ManaLast))
         return SlotRange{.first = ManaFirst, .last = ManaLast};
     if (type == ByLevel)
         return SlotRange{.first = type, .last = type};
@@ -75,11 +82,6 @@ Core::Expected<SlotRange, std::string> RangeOf(const Kernel::QuickSlots& slots, 
     default:
         return SlotRange{.first = Antidote, .last = Antidote};
     }
-}
-
-std::int32_t LevelOf(const Kernel::ItemState& item)
-{
-    return static_cast<std::int32_t>((item.scalar1Low >> 3) & 0xfu);
 }
 
 // 0x5582fd..0x558350 and 0x558650..0x5586a3: the type signed, +0x3c greater than 0 and the slot's level in the ones
@@ -158,16 +160,16 @@ CountQuickSlotItems(const Kernel::QuickSlots& slots,
 std::int32_t CountTheAmmo(std::uint8_t characterClass, std::uint16_t rightHandType, std::uint16_t leftHandType,
                           std::span<const Kernel::ItemState, Kernel::InventoryCellCount> cells)
 {
-    constexpr std::int32_t Arrows = 0x80f;
-    constexpr std::int32_t Bolts = 0x807;
+    constexpr std::int32_t Arrows = Codes::Arrow;
+    constexpr std::int32_t Bolts = Codes::Bolt;
     if (Kernel::BaseClassOf(characterClass) != Kernel::CharacterClass::Elf)
         return 0;
     const auto left = static_cast<std::int32_t>(static_cast<std::int16_t>(leftHandType));
     const auto right = static_cast<std::int32_t>(static_cast<std::int16_t>(rightHandType));
     std::optional<std::int32_t> ammo;
-    if (InRange(left, 0x800, 0x806) || left == 0x811 || left == 0x814 || left == 0x815)
+    if (IsBowCode(left))
         ammo = Arrows;
-    else if (InRange(right, 0x808, 0x80e) || InRange(right, 0x810, 0x9ff))
+    else if (IsCrossbowOrLaterCode(right))
         ammo = Bolts;
     // Without either weapon, the searched type is the record's pointer (local_20): no cell has it.
     if (!ammo)
@@ -183,13 +185,10 @@ std::int32_t CountTheAmmo(std::uint8_t characterClass, std::uint16_t rightHandTy
 
 std::uint16_t MaxDurability(const Kernel::ItemState& item, Tables::ItemRecord record, int level)
 {
-    namespace Codes = Tables::ItemCodes;
-    using Tables::FirstCodeOf;
-    using Tables::ItemGroup;
     constexpr std::uint16_t AncientBonus = 0x14;
     constexpr std::uint16_t ExcellentBonus = 0xf;
     const auto type = static_cast<std::int16_t>(item.id);
-    const bool staff = type >= FirstCodeOf(ItemGroup::Staffs) && type < FirstCodeOf(ItemGroup::Shields);
+    const bool staff = IsCodeIn(ItemGroup::Staffs, type);
     auto durability = std::uint16_t{staff ? record.StaffDurability() : record.Durability()};
     for (int step = 0; step < level; ++step)
     {
@@ -209,11 +208,9 @@ std::uint16_t MaxDurability(const Kernel::ItemState& item, Tables::ItemRecord re
     const unsigned ancient = item.flags1c & 3u;
     if (ancient == 1 || ancient == 2)
         return static_cast<std::uint16_t>(durability + AncientBonus);
-    const bool excellent = (item.flags1b & 0x3fu) != 0;
+    const bool excellent = (item.flags1b & Kernel::ExcellentBits) != 0;
     const bool excluded = (type >= Codes::WingsOfSpirit && type <= Codes::WingsOfDarkness) ||
-                          type == Codes::DivineSwordOfArchangel || type == Codes::DivineCrossbowOfArchangel ||
-                          type == Codes::DivineStaffOfArchangel || type == Codes::CapeOfLord ||
-                          type == Codes::DivineScepterOfArchangel;
+                          Tables::IsArchangelWeaponCode(type) || type == Codes::CapeOfLord;
     if (excellent && !excluded)
         return static_cast<std::uint16_t>(durability + ExcellentBonus);
     return durability;

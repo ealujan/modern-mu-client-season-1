@@ -1,5 +1,6 @@
 #include "Skills/Skill55cbc0.h"
 
+#include "Tables/ItemCode.h"
 #include "Core/Expected.h"
 #include "Protocol/Skills/Skill.h"
 #include "Math/OriginalAngles.h"
@@ -27,6 +28,9 @@ namespace Client::Skills
 {
 namespace
 {
+using Tables::IsModelIn;
+using Tables::ItemGroup;
+
 constexpr float CellReciprocal = std::bit_cast<float>(std::uint32_t{0x3c23d70a}); // [0x6b86c0], 0.01
 constexpr float DirectionScale = std::bit_cast<float>(std::uint32_t{0x3f360b61}); // [0x6ba440], 256/360
 constexpr std::uint8_t ThrustSkill = 0x49;
@@ -107,7 +111,7 @@ Core::Expected<void, std::string> UseTheSkillOnItsTarget(Kernel::ActorState& use
     {
         // 0x55ccb1..0x55cccc: the signed WORD CMP.
         const auto right = static_cast<std::int16_t>(world.Hero().hands[0].model);
-        if (right < 0xc12 || right >= 0xe12)
+        if (!IsModelIn(ItemGroup::Staffs, right))
             return {};
     }
     // 0x55ccd2..0x55cd26: the target without checking the −1. With −1 the original reads the position of actor[−1],

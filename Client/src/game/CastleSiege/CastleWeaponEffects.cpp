@@ -1,4 +1,5 @@
 #include "Kernel/ModelEffectArguments.h"
+#include "Tables/ItemCode.h"
 #include "CastleSiege/CastleWeaponEffects.h"
 #include "Actors/In/ActionReply.h"
 #include "Actors/ActorActions.h"
@@ -33,6 +34,8 @@ namespace Client::CastleSiege
 {
 namespace
 {
+namespace ItemModels = Tables::ItemModels;
+
 using Result = Core::Expected<void, std::string>;
 Result Fire(std::uint8_t kind, const glm::vec3& origin, const glm::vec3& target, const glm::vec3& light,
             std::int32_t subtype, std::uint8_t hi, std::uint8_t lo, const Kernel::WorldEntryResources& resources)
@@ -67,7 +70,7 @@ Result KnockDownTheHero(const glm::vec3& point, float radius, const Kernel::Worl
     constexpr std::uint8_t Knockdown = 137;
     if (hero.animation.action == Knockdown || !InRange(point, hero.position, radius))
         return {};
-    const bool fenrir = hero.pet.model == 0x1c37;
+    const bool fenrir = hero.pet.model == ItemModels::HornOfDoom;
     if (auto set =
             Actors::SetMonsterAction(hero, fenrir ? Actors::FenrirHitActionOf(hero) : Knockdown, 0x4295f0, resources);
         !set.HasValue())

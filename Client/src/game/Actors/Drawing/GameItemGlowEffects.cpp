@@ -1,5 +1,6 @@
 #include "Actors/Drawing/GameItemGlowEffects.h"
 
+#include "Tables/ItemCode.h"
 #include "Core/Expected.h"
 #include "Core/IClock.h"
 #include "Math/Ftol.h"
@@ -34,6 +35,8 @@ std::int32_t ItemClockWord(float time)
 }
 namespace
 {
+namespace ItemModels = Tables::ItemModels;
+
 using Result = Core::Expected<void, std::string>;
 using Math::F32;
 float Time(Core::Duration clock, const ItemDrawContext& context)
@@ -118,7 +121,7 @@ Result PairedGlow(const DrawnObject& object, float time, const ItemDrawContext& 
         return Core::Unexpected(wave.Error());
     const auto pulse = wave.Value();
     const glm::vec3 light{F32(pulse * 2), F32(pulse * 0.32f), F32(pulse * 0.32f)};
-    const std::size_t first = object.model == 0x1e24 ? 1 : 9;
+    const std::size_t first = object.model == ItemModels::DevilsKey ? 1 : 9;
     for (std::size_t bone = first; bone < first + 2; ++bone)
     {
         const auto point = Point(object, context, bone, {}, false);
@@ -174,13 +177,13 @@ Result HelperBeams(const DrawnObject& object, float time, const ItemDrawContext&
 Result StateLight(DrawnObject& object, float time, const ItemDrawContext& context)
 {
     std::optional<Core::Expected<double, std::string>> light;
-    if (object.model == 0x1a16)
+    if (object.model == ItemModels::WingsOfSoul)
         light = Wave(time, 0.001f, 1, 1.1f);
-    else if (object.model == 0x1a17)
+    else if (object.model == ItemModels::WingsOfDragon)
         light = Wave(time, 0.001f, 0.25f, 0.25f);
-    else if (object.model == 0xc1d)
+    else if (object.model == ItemModels::StaffOfKundun)
         light = Wave(time, 0.004f, 0.3f, 0.7f);
-    else if (object.model == 0x102a || object.model == 0x142a)
+    else if (object.model == ItemModels::RedSpiritHelm || object.model == ItemModels::RedSpiritPants)
         light = Wave(time, 0.001f, 0.4f, 0.6f);
     if (light)
     {
@@ -189,7 +192,8 @@ Result StateLight(DrawnObject& object, float time, const ItemDrawContext& contex
         object.state.light = F32(light->Value());
         Publish(object, context, {});
     }
-    if (object.model == 0x1025 || object.model == 0x1625 || object.model == 0x1825)
+    if (object.model == ItemModels::DivineHelm || object.model == ItemModels::DivineGloves ||
+        object.model == ItemModels::DivineBoots)
     {
         object.state.light = 1;
         Publish(object, context, {});
@@ -263,9 +267,9 @@ Core::Expected<void, std::string> PrepareItemGlowEffects(DrawnObject& object, Co
     const float time = Time(clock, context);
     if (object.model == 0x2246 || object.model == 0x2247)
         return SmallGlow(object, time, context);
-    if (object.model == 0x1e24 || object.model == 0x1e25)
+    if (object.model == ItemModels::DevilsKey || object.model == ItemModels::DevilsInvitation)
         return PairedGlow(object, time, context);
-    if (object.model == 0x1e27)
+    if (object.model == ItemModels::Rena)
     {
         const auto wave = Wave(time, 0.002f, 0.25f, 0.75f);
         if (!wave.HasValue())
@@ -273,9 +277,9 @@ Core::Expected<void, std::string> PrepareItemGlowEffects(DrawnObject& object, Co
         return Sprite(context, 0x5c6, object.transform.position, 2.5f,
                       {F32(wave.Value()), F32(wave.Value() * 0.5f), 0});
     }
-    if (object.model == 0x1a18)
+    if (object.model == ItemModels::WingsOfDarkness)
         return HelperBeams(object, time, context);
-    if (object.model == 0x1e23)
+    if (object.model == ItemModels::DevilsEye)
     {
         const auto wave = Wave(time, 0.002f, 10, 15.65f);
         if (!wave.HasValue())
@@ -288,7 +292,7 @@ Core::Expected<void, std::string> PrepareItemGlowEffects(DrawnObject& object, Co
             *context.special->objectLight = glm::vec3(F32(wave.Value() * 0.2f));
         Publish(object, context, storedAlpha);
     }
-    if (object.model == 0x1e19 || object.model == 0x1c19)
+    if (object.model == ItemModels::SiegePotion || object.model == ItemModels::ContractSummon)
     {
         if (level == 0)
             object.state.hiddenMesh = 1;
@@ -296,7 +300,7 @@ Core::Expected<void, std::string> PrepareItemGlowEffects(DrawnObject& object, Co
             object.state.hiddenMesh = 0;
         Publish(object, context, storedAlpha);
     }
-    if (object.model == 0x1c1d)
+    if (object.model == ItemModels::OrderGuardianLifeStone)
     {
         object.state.hiddenMesh = 1;
         Publish(object, context, storedAlpha);

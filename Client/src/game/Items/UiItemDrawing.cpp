@@ -1,8 +1,10 @@
 #include "Items/UiItemDrawing.h"
 
+#include "Actors/Drawing/ItemObject.h"
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
 #include "Crt/CrtRandom.h"
+#include "Kernel/ItemState.h"
 #include "Kernel/PoseBuffer.h"
 #include "Tables/ItemRecord.h"
 #include "Tables/ItemTable.h"
@@ -47,6 +49,16 @@ namespace Client::Items
 {
 namespace
 {
+namespace Codes = Tables::ItemCodes;
+namespace ItemModels = Tables::ItemModels;
+using Tables::FirstCodeOf;
+using Tables::FirstModelOf;
+using Tables::IsCodeIn;
+using Tables::IsModelIn;
+using Tables::ItemCode;
+using Tables::ItemGroup;
+using Tables::ModelOf;
+
 using Math::F32;
 
 float Bits(std::uint32_t bits)
@@ -86,55 +98,55 @@ std::optional<AnchorFactors> AnchorFactorsOf(std::int32_t type, std::uint32_t le
     const std::int32_t step = static_cast<std::int32_t>(level) >> 3;
     const std::uint32_t steps = level & 0xfffffff8u;
     constexpr AnchorFactors SixPlusHeight{.x = F60, .y = 0.0f, .plusHeight = true};
-    if (type >= 0 && type < 0x200)
+    if (type >= 0 && type < FirstCodeOf(ItemGroup::Axes))
         return AnchorFactors{F80, F85};
-    if (type >= 0x200 && type < 0x600)
-        return type == 0x40d ? AnchorFactors{F60, F50} : AnchorFactors{F80, F70};
-    if (type >= 0x600 && type < 0x800)
+    if (type >= FirstCodeOf(ItemGroup::Axes) && type < FirstCodeOf(ItemGroup::Spears))
+        return type == Codes::DivineScepterOfArchangel ? AnchorFactors{F60, F50} : AnchorFactors{F80, F70};
+    if (IsCodeIn(ItemGroup::Spears, type))
         return AnchorFactors{F60, F65};
-    if (type == 0x811)
+    if (type == Codes::CelestialBow)
         return AnchorFactors{F50, F50};
-    if (type == 0x813)
+    if (type == Codes::GreatReignCrossbow)
         return AnchorFactors{F70, F75};
-    if (type == 0x814)
+    if (type == Codes::ArrowViperBow)
         return AnchorFactors{F50, F55};
-    if (type >= 0x808 && type < 0xa00)
+    if (type >= Codes::Crossbow && type < FirstCodeOf(ItemGroup::Staffs))
         return AnchorFactors{F70, F70};
-    if (type >= 0xa00 && type < 0xc00)
+    if (IsCodeIn(ItemGroup::Staffs, type))
         return AnchorFactors{F60, F55};
-    if (type >= 0xc00 && type < 0xe00)
+    if (IsCodeIn(ItemGroup::Shields, type))
     {
-        if (type == 0xc0f)
+        if (type == Codes::GrandSoulShield)
             return AnchorFactors{F50, F70};
-        if (type == 0xc10)
+        if (type == Codes::ElementalShield)
             return AnchorFactors{F50, F90};
         return AnchorFactors{F50, F60};
     }
-    if (type >= 0xe00 && type < 0x1000)
+    if (IsCodeIn(ItemGroup::Helms, type))
         return AnchorFactors{F50, F80};
-    if (type >= 0x1000 && type < 0x1200)
+    if (IsCodeIn(ItemGroup::Armors, type))
     {
-        if (type == 0x1002 || type == 0x1004 || type == 0x1006)
+        if (type == Codes::PadArmor || type == Codes::BoneArmor || type == Codes::ScaleArmor)
             return AnchorFactors{F50, F105};
-        if (type == 0x1003 || type == 0x1008)
+        if (type == Codes::LegendaryArmor || type == Codes::BrassArmor)
             return AnchorFactors{F50, F110};
         // 0x1011, 0x1012 and 0x1014 jump to 0x5e1c00's 0.8: the same as the others.
         return AnchorFactors{F50, F80};
     }
-    if (type >= 0x1200 && type < 0x1800)
+    if (type >= FirstCodeOf(ItemGroup::Pants) && type < FirstCodeOf(ItemGroup::Wings))
         return AnchorFactors{F50, F90};
     switch (type)
     {
-    case 0x1a0e:
+    case Codes::BlueFeather:
         return steps == 8 ? AnchorFactors{F55, F85} : SixPlusHeight;
-    case 0x1a0f:
+    case Codes::Fruit:
         return SixPlusHeight;
-    case 0x1a10:
-    case 0x1a11:
+    case Codes::ScrollOfArchangel:
+    case Codes::BloodBone:
         return AnchorFactors{F50, F90};
-    case 0x1a12:
+    case Codes::InvisibilityCloak:
         return AnchorFactors{F50, F75};
-    case 0x1a13:
+    case Codes::AbsoluteWeaponOfArchangel:
         if (step == 0)
             return AnchorFactors{F50, F50};
         if (step == 1)
@@ -142,89 +154,90 @@ std::optional<AnchorFactors> AnchorFactorsOf(std::int32_t type, std::uint32_t le
         if (step == 2)
             return AnchorFactors{F70, F70};
         return std::nullopt;
-    case 0x1a14:
+    case Codes::WizardsRing:
         if (step == 0)
             return AnchorFactors{F50, F65};
         if (step > 0 && step <= 3)
             return AnchorFactors{F50, F80};
         return std::nullopt;
-    case 0x1a1d:
+    case Codes::ArmorOfGuardman:
         return AnchorFactors{F50, F50};
-    case 0x1a04:
+    case Codes::DarkHorse:
         return AnchorFactors{F50, F60};
-    case 0x1a1e:
+    case Codes::CapeOfLord:
         return AnchorFactors{F50, F50};
-    case 0x1a1f:
+    case Codes::Spirit:
         return AnchorFactors{F50, F90};
-    case 0x1c07:
+    case Codes::SiegePotion:
         return AnchorFactors{F50, F50};
-    case 0x1a07:
+    case Codes::ContractSummon:
         return AnchorFactors{F50, F90};
-    case 0x1a0b:
+    case Codes::OrderGuardianLifeStone:
         if (step == 0)
             return AnchorFactors{F50, F80};
         if (step == 1)
             return AnchorFactors{F50, F50};
         return std::nullopt;
-    case 0x1a20:
-    case 0x1c33:
-    case 0x1c34:
-    case 0x1c35:
-    case 0x1c36:
-    case 0x1c37:
+    case Codes::SplinterOfArmor:
+    // The original compares the type with the models of 13:33 to 13:37, which no item code reaches.
+    case ItemModels::BlessOfGuardian:
+    case ItemModels::ClawOfBeast:
+    case ItemModels::FragmentOfHorn:
+    case ItemModels::BrokenHorn:
+    case ItemModels::HornOfDoom:
         return AnchorFactors{F50, F50};
     default:
         break;
     }
-    if (type >= 0x1a00 && type < 0x1c00)
+    if (IsCodeIn(ItemGroup::Helpers, type))
         return AnchorFactors{F50, F70};
     switch (type)
     {
-    case 0x1c0c:
+    case Codes::Heart:
         return AnchorFactors{F50, F50};
-    case 0x1c0b:
+    case Codes::BoxOfLuck:
         if (steps == 0x18 || steps == 0x68)
             return AnchorFactors{F50, F50};
         if (steps == 0x70 || steps == 0x78)
             return AnchorFactors{F50, F80};
         return AnchorFactors{F50, F95};
-    case 0x1c09:
+    case Codes::Ale:
         return steps == 8 ? AnchorFactors{F50, F80} : AnchorFactors{F50, F95};
-    case 0x1c11:
-    case 0x1c12:
-    case 0x1c13:
+    case Codes::DevilsEye:
+    case Codes::DevilsKey:
+    case Codes::DevilsInvitation:
         return AnchorFactors{F50, F50};
-    case 0x1c15:
+    case Codes::Rena:
         if (step == 0 || step == 3)
             return AnchorFactors{F50, F50};
         if (step == 1)
             return AnchorFactors{F40, F80};
         return std::nullopt;
-    case 0x1c16:
-    case 0x1c17:
+    case Codes::JewelOfCreation:
+    case Codes::ScrollOfTheEmperor:
         return AnchorFactors{F50, F95};
-    case 0x1c18:
+    case Codes::BrokenSword:
         return steps == 8 ? AnchorFactors{F50, F80} : AnchorFactors{F50, F95};
-    case 0x1c19:
-    case 0x1c1a:
+    case Codes::TearOfElf:
+    case Codes::SoulShardOfWizard:
         return AnchorFactors{F50, F90};
-    case 0x1c1f:
+    case Codes::JewelOfGuardian:
         return AnchorFactors{F50, F50};
-    case 0x181e:
-    case 0x181f:
+    case Codes::JewelOfBlessPlus1:
+    case Codes::JewelOfSoulPlus1:
         return AnchorFactors{F55, F80};
-    case 0x1803:
+    case Codes::WingsOfSpirit:
         return AnchorFactors{F50, F45};
-    case 0x1804:
+    case Codes::WingsOfSoul:
         return AnchorFactors{F50, F40};
-    case 0x1805:
+    case Codes::WingsOfDragon:
         return AnchorFactors{F50, F75};
-    case 0x1806:
+    case Codes::WingsOfDarkness:
         return AnchorFactors{F50, F55};
     default:
         break;
     }
-    if (type < 0x1c00 || type >= 0x1e00)
+    if (!IsCodeIn(ItemGroup::Potions, type))
         return AnchorFactors{F50, F60};
     return AnchorFactors{F50, F95};
 }
@@ -264,54 +277,54 @@ void Subtract(float& value, float shift)
 bool SetTheWeaponAngles(std::int32_t model, glm::vec3& position, glm::vec3& angles)
 {
     const auto set = [&angles](float x, float y, float z) { angles = glm::vec3(x, y, z); };
-    if (model == 0xa19 || model == 0xa21)
+    if (model == ItemModels::Bolt || model == ItemModels::Arrow)
         set(0.0f, 270.0f, 15.0f);
-    else if (model == 0xa23)
+    else if (model == ItemModels::CelestialBow)
         set(0.0f, 90.0f, 15.0f);
-    else if (model == 0x1031)
+    else if (model == ItemModels::SylpidrayHelm)
     {
         Subtract(position.y, Shift006);
         Add(position.x, Shift003);
         set(-90.0f, 0.0f, 0.0f);
     }
-    else if (model == 0x1030)
+    else if (model == ItemModels::VenomMistHelm)
     {
         Add(position.y, Shift007);
         Subtract(position.x, Shift003);
         set(-90.0f, 0.0f, 0.0f);
     }
-    else if (model == 0x1230)
+    else if (model == ItemModels::VenomMistArmor)
     {
         Add(position.y, Shift01);
         set(-90.0f, 0.0f, 0.0f);
     }
-    else if (model == 0x122f)
+    else if (model == ItemModels::DragonKnightArmor)
     {
         Add(position.y, Shift007);
         set(-90.0f, 0.0f, 0.0f);
     }
-    else if (model == 0xa27)
+    else if (model == ItemModels::SylphWindBow)
     {
         Add(position.y, Shift012);
         set(180.0f, 90.0f, 15.0f);
     }
-    else if (model == 0xc1e)
+    else if (model == ItemModels::GrandViperStaff)
     {
         Subtract(position.y, Shift01);
         set(180.0f, 0.0f, 8.0f);
         Add(position.x, Shift0025);
     }
-    else if (model == 0x620)
+    else if (model == ItemModels::SoleyScepter)
     {
         Add(position.y, Shift01);
         set(180.0f, 90.0f, 13.0f);
         position.x = F32(static_cast<double>(position.x) - Shift001Double);
     }
-    else if (model == 0xa26)
+    else if (model == ItemModels::ArrowViperBow)
         set(180.0f, -90.0f, 15.0f);
-    else if (model >= 0xa1a && model < 0xc12)
+    else if (model >= ItemModels::Crossbow && model < FirstModelOf(ItemGroup::Staffs))
         set(90.0f, 180.0f, 20.0f);
-    else if (model == 0x81c)
+    else if (model == ItemModels::DragonSpear)
         set(180.0f, 270.0f, 20.0f);
     else
         return false;
@@ -335,54 +348,54 @@ Core::Expected<void, std::string> SetTheRecordAngles(std::int32_t model, const T
 bool SetTheJewelAngles(std::int32_t model, glm::vec3& position, glm::vec3& angles)
 {
     const auto set = [&angles](float x, float y, float z) { angles = glm::vec3(x, y, z); };
-    if (model >= 0xe12 && model < 0x1012)
+    if (IsModelIn(ItemGroup::Shields, model))
         set(270.0f, 270.0f, 0.0f);
-    else if (model == 0x1c15 || model == 0x1c16 || model == 0x1c31)
+    else if (model == ItemModels::HornOfDinorant || model == ItemModels::DarkHorse || model == ItemModels::Spirit)
         set(-90.0f, -90.0f, 0.0f);
-    else if (model == 0x1c17)
+    else if (model == ItemModels::DarkRaven)
         set(-90.0f, -35.0f, 0.0f);
-    else if (model == 0x1c30 || model == 0x224a)
+    else if (model == ItemModels::CapeOfLord || model == ItemModels::DarkLordSleeve)
         set(-90.0f, 0.0f, 0.0f);
-    else if (model == 0x1c22 || model == 0x1c23)
+    else if (model == ItemModels::ScrollOfArchangel || model == ItemModels::BloodBone)
         set(270.0f, -10.0f, 0.0f);
-    else if (model == 0x1c24)
+    else if (model == ItemModels::InvisibilityCloak)
         set(290.0f, 0.0f, 0.0f);
-    else if (model == 0x2245)
+    else if (model == ItemModels::EventBloodCastle03)
         set(-90.0f, -20.0f, -20.0f);
-    else if (model == 0x2246)
+    else if (model == ItemModels::QuestItem3rd00)
         set(250.0f, 140.0f, 0.0f);
-    else if (model == 0x2248)
+    else if (model == ItemModels::RingOfLordEvent00)
         set(255.0f, 160.0f, 0.0f);
-    else if (model == 0x2249)
+    else if (model == ItemModels::MagicRing00)
         set(270.0f, 0.0f, 0.0f);
-    else if (model >= 0x1c27 && model <= 0x1c2a)
+    else if (model >= ItemModels::RingOfFire && model <= ItemModels::RingOfMagic)
         set(270.0f, 160.0f, 20.0f);
-    else if (model == 0x1c2f)
+    else if (model == ItemModels::ArmorOfGuardman)
         set(290.0f, 0.0f, 0.0f);
-    else if (model == 0x1c32)
+    else if (model == ItemModels::SplinterOfArmor)
     {
         Add(position.x, Shift001);
         Subtract(position.y, Shift003);
         set(270.0f, 0.0f, 0.0f);
     }
-    else if (model == 0x1c33)
+    else if (model == ItemModels::BlessOfGuardian)
     {
         Add(position.y, Shift002);
         set(270.0f, 0.0f, 0.0f);
     }
-    else if (model == 0x1c34 || model == 0x1c35)
+    else if (model == ItemModels::ClawOfBeast || model == ItemModels::FragmentOfHorn)
     {
         Add(position.x, Shift001);
         Add(position.y, Shift002);
         set(270.0f, 0.0f, 0.0f);
     }
-    else if (model == 0x1c36)
+    else if (model == ItemModels::BrokenHorn)
     {
         Add(position.x, Shift001);
         Add(position.y, Shift005);
         set(270.0f, 0.0f, 0.0f);
     }
-    else if (model == 0x1c37)
+    else if (model == ItemModels::HornOfDoom)
     {
         Add(position.x, Shift001);
         Add(position.y, Shift004);
@@ -396,7 +409,8 @@ bool SetTheJewelAngles(std::int32_t model, glm::vec3& position, glm::vec3& angle
 void SetTheOtherAngles(std::int32_t model, std::int32_t step, glm::vec3& angles)
 {
     const auto set = [&angles](float x, float y, float z) { angles = glm::vec3(x, y, z); };
-    if (model >= 0x1c1e && model < 0x1e12 && model != 0x1c20 && model != 0x1c21)
+    if (model >= ItemModels::PendantOfLightning && model < FirstModelOf(ItemGroup::Potions) &&
+        model != ItemModels::BlueFeather && model != ItemModels::Fruit)
         set(360.0f, 0.0f, 0.0f);
     else if (model == HeartModel)
     {
@@ -408,9 +422,10 @@ void SetTheOtherAngles(std::int32_t model, std::int32_t step, glm::vec3& angles)
         else if (step == 2)
             set(90.0f, 0.0f, 0.0f);
     }
-    else if (model == 0x223f || model == 0x2241 || model == 0x1e26 || model == 0x1e2d)
+    else if (model == ItemModels::MagicBox04 || model == ItemModels::Beer02 || model == ItemModels::RemedyOfLove ||
+             model == ModelOf(ItemCode(ItemGroup::Potions, 27)))
         set(270.0f, 0.0f, 0.0f);
-    else if (model == 0x2240)
+    else if (model == ItemModels::MagicBox05)
         set(270.0f, 90.0f, 0.0f);
     else
         set(270.0f, -10.0f, 0.0f);
@@ -422,7 +437,7 @@ Core::Expected<void, std::string> SetAngles(std::int32_t model, std::int32_t ste
 {
     if (SetTheWeaponAngles(model, position, angles))
         return {};
-    if (model >= 0x212 && model < 0xe12)
+    if (model >= FirstModelOf(ItemGroup::Swords) && model < FirstModelOf(ItemGroup::Shields))
         return SetTheRecordAngles(model, items, angles);
     if (!SetTheJewelAngles(model, position, angles))
         SetTheOtherAngles(model, step, angles);
@@ -436,21 +451,21 @@ float ScaleOf(std::int32_t model, std::int32_t& level, glm::vec3& position, glm:
     if (model >= FirstArmor && model < EndArmor)
     {
         float scale = 0.0f;
-        if (model < 0x1212)
+        if (model < FirstModelOf(ItemGroup::Armors))
             scale = Bits(0x3b7f9724u);
-        else if (model < 0x1412)
+        else if (model < FirstModelOf(ItemGroup::Pants))
             scale = Bits(0x3b7f9724u);
-        else if (model >= 0x1612 && model < 0x1812)
+        else if (IsModelIn(ItemGroup::Gloves, model))
             scale = Bits(0x3b79096cu);
-        else if (model >= 0x1412 && model < 0x1612)
+        else if (IsModelIn(ItemGroup::Pants, model))
             scale = Bits(0x3b5844d0u);
-        else if (model >= 0x1812)
+        else if (model >= FirstModelOf(ItemGroup::Boots))
             scale = Bits(0x3b51b717u);
-        if (model == 0x1031)
+        if (model == ItemModels::SylpidrayHelm)
             return Bits(0x3be56042u);
-        if (model == 0x1230 || model == 0x1232)
+        if (model == ItemModels::VenomMistArmor || model == ItemModels::VolcanoArmor)
             return Bits(0x3b656042u);
-        if (model == 0x122f)
+        if (model == ItemModels::DragonKnightArmor)
             return Bits(0x3b5844d0u);
         return scale;
     }
@@ -461,13 +476,13 @@ float ScaleOf(std::int32_t model, std::int32_t& level, glm::vec3& position, glm:
         level = 0;
         return Bits(negative);
     };
-    if (model == 0x1a18)
+    if (model == ItemModels::WingsOfDarkness)
         return Bits(0x3ac49ba6u);
-    if (model == 0x1a30 || model == 0x1a31)
+    if (model == ItemModels::JewelOfBlessPlus1 || model == ItemModels::JewelOfSoulPlus1)
         return Bits(0x3b83126fu);
-    if (model >= 0x1a12 && model < 0x1c12)
+    if (IsModelIn(ItemGroup::Wings, model))
         return Bits(0x3b03126fu);
-    if (model >= 0x1e32 && model <= 0x1e34)
+    if (model >= ModelOf(ItemCode(ItemGroup::Potions, 32)) && model <= ModelOf(ItemCode(ItemGroup::Potions, 34)))
     {
         Add(position.y, Shift005);
         angles.x = 0.0f;
@@ -476,94 +491,94 @@ float ScaleOf(std::int32_t model, std::int32_t& level, glm::vec3& position, glm:
     }
     switch (model)
     {
-    case 0x1e27:
-    case 0xa25:
+    case ItemModels::Rena:
+    case ItemModels::GreatReignCrossbow:
         return Bits(0x3b03126fu);
-    case 0x2245:
-    case 0x1c16:
+    case ItemModels::EventBloodCastle03:
+    case ItemModels::DarkHorse:
         return Bits(0x3ac49ba6u);
-    case 0x1c17:
+    case ItemModels::DarkRaven:
         return Bits(0x3ba3d70au);
-    case 0x1c30:
-    case 0x224a:
-    case 0x1c22:
+    case ItemModels::CapeOfLord:
+    case ItemModels::DarkLordSleeve:
+    case ItemModels::ScrollOfArchangel:
         return Bits(0x3b03126fu);
-    case 0x1c23:
-    case 0x1c24:
+    case ItemModels::BloodBone:
+    case ItemModels::InvisibilityCloak:
         return Bits(0x3aebedfau);
-    case 0x225:
+    case ItemModels::DivineSwordOfArchangel:
         return negativeLevel(0x3b23d70au, 0x3a83126fu);
-    case 0xc1c:
+    case ItemModels::DivineStaffOfArchangel:
         return negativeLevel(0x3af9096cu, 0x3a83126fu);
-    case 0xa24:
+    case ItemModels::DivineCrossbowOfArchangel:
         return negativeLevel(0x3b23d70au, 0x3ac49ba6u);
     default:
         break;
     }
-    if (model >= 0x61a && model <= 0x61d)
+    if (model >= ItemModels::BattleScepter && model <= ItemModels::LordScepter)
         return Bits(0x3b449ba6u);
     switch (model)
     {
-    case 0x61e:
+    case ItemModels::GreatLordScepter:
         return Bits(0x3b23d70au);
-    case 0x2246:
+    case ItemModels::QuestItem3rd00:
         return Bits(0x3a9d4952u);
-    case 0x2247:
+    case ItemModels::QuestItem3rd01:
         return Bits(0x3b23d70au);
-    case 0x2248:
+    case ItemModels::RingOfLordEvent00:
         return Bits(0x3b378034u);
-    case 0x2249:
+    case ItemModels::MagicRing00:
         return Bits(0x3b16bb99u);
     default:
         break;
     }
-    if (model >= 0x1e28 && model < 0x1e2b)
+    if (model >= ItemModels::JewelOfCreation && model < ItemModels::TearOfElf)
         return Bits(0x3b23d70au);
-    if (model >= 0x1e2b && model < 0x1e2d)
+    if (model >= ItemModels::TearOfElf && model < ModelOf(ItemCode(ItemGroup::Potions, 27)))
         return Bits(0x3b378034u);
     switch (model)
     {
-    case 0x1e19:
-    case 0x1c19:
-    case 0x1c1d:
+    case ItemModels::SiegePotion:
+    case ItemModels::ContractSummon:
+    case ItemModels::OrderGuardianLifeStone:
         return Bits(0x3b23d70au);
-    case 0x1c32:
+    case ItemModels::SplinterOfArmor:
         return Bits(0x3af9096cu);
-    case 0x1c33:
-    case 0x1c34:
-    case 0x1c35:
+    case ItemModels::BlessOfGuardian:
+    case ItemModels::ClawOfBeast:
+    case ItemModels::FragmentOfHorn:
         return Bits(0x3b83126fu);
-    case 0x1c36:
+    case ItemModels::BrokenHorn:
         return Bits(0x3be56042u);
-    case 0x1c37:
+    case ItemModels::HornOfDoom:
         return Bits(0x3ba3d70au);
-    case 0xa27:
+    case ItemModels::SylphWindBow:
         return Bits(0x3b102de0u);
-    case 0x1c20:
-    case 0x1c21:
+    case ItemModels::BlueFeather:
+    case ItemModels::Fruit:
         return Bits(0x3b449ba6u);
     default:
         break;
     }
-    if (model >= 0x1e12 && model < 0x2012)
+    if (IsModelIn(ItemGroup::Potions, model))
         return Bits(0x3b656042u);
-    if (model >= 0x812 && model < 0xa12)
+    if (IsModelIn(ItemGroup::Spears, model))
         return Bits(0x3aebedfau);
-    if (model >= 0xc12 && model < 0xe12)
+    if (IsModelIn(ItemGroup::Staffs, model))
         return Bits(0x3b102de0u);
     switch (model)
     {
-    case 0xa21:
+    case ItemModels::Arrow:
         return Bits(0x3a902de0u);
-    case 0xa19:
+    case ItemModels::Bolt:
         return Bits(0x3a9d4952u);
-    case 0x2240:
+    case ItemModels::MagicBox05:
         return Bits(0x3b7f9724u);
-    case 0x2242:
+    case ItemModels::MagicBox06:
         return Bits(0x3ac49ba6u);
-    case 0x2243:
+    case ItemModels::MagicBox07:
         return Bits(0x3af9096cu);
-    case 0x2244:
+    case ItemModels::MagicBox08:
         return Bits(0x3a83126fu);
     default:
         return Bits(0x3b23d70au);
@@ -573,17 +588,17 @@ float ScaleOf(std::int32_t model, std::int32_t& level, glm::vec3& position, glm:
 std::optional<std::int32_t> Model1c0bOf(std::uint32_t steps)
 {
     if (steps == 8)
-        return 0x223e;
+        return ItemModels::MagicBox02;
     if (steps == 0x10 || steps == 0x70 || steps == 0x78)
-        return 0x223f;
+        return ItemModels::MagicBox04;
     if (steps == 0x18 || steps == 0x68)
-        return 0x2240;
+        return ItemModels::MagicBox05;
     if (steps == 0x28)
-        return 0x2242;
+        return ItemModels::MagicBox06;
     if (steps == 0x30)
-        return 0x2243;
+        return ItemModels::MagicBox07;
     if (static_cast<std::int32_t>(steps) > 0x3f && static_cast<std::int32_t>(steps) < 0x61)
-        return 0x2244;
+        return ItemModels::MagicBox08;
     return std::nullopt;
 }
 } // namespace
@@ -598,49 +613,45 @@ std::optional<UiItemCall> UiItemCallOf(std::int32_t type, std::uint32_t level)
     const auto call = [packed](std::int32_t model) { return UiItemCall{.model = model, .level = packed}; };
     switch (type)
     {
-    case 0x1c0b:
+    case Codes::BoxOfLuck:
         if (const std::optional<std::int32_t> model = Model1c0bOf(steps))
             return call(*model);
         break;
-    case 0x1a0e:
+    case Codes::BlueFeather:
         if (steps == 8)
-            return call(0x224a);
+            return call(ItemModels::DarkLordSleeve);
         break;
-    case 0x1c09:
+    case Codes::Ale:
         if (steps == 8)
-            return call(0x2241);
+            return call(ItemModels::Beer02);
         break;
-    case 0x1c15:
-        return call(step == 1 ? 0x2245 : 0x1e27);
-    case 0x1a13:
+    case Codes::Rena:
+        return call(step == 1 ? ItemModels::EventBloodCastle03 : ItemModels::Rena);
+    case Codes::AbsoluteWeaponOfArchangel:
+        if (step < 0 || step >= std::ssize(Tables::AbsoluteWeaponModels))
+            return std::nullopt;
+        return UiItemCall{.model = Tables::AbsoluteWeaponModels[static_cast<std::size_t>(step)], .level = NoLevel};
+    case Codes::ScrollOfTheEmperor:
         if (step == 0)
-            return UiItemCall{.model = 0xc1c, .level = NoLevel};
+            return call(ItemModels::ScrollOfTheEmperor);
         if (step == 1)
-            return UiItemCall{.model = 0x225, .level = NoLevel};
-        if (step == 2)
-            return UiItemCall{.model = 0xa24, .level = NoLevel};
+            return UiItemCall{.model = ItemModels::QuestItem3rd00, .level = NoLevel};
         return std::nullopt;
-    case 0x1c17:
+    case Codes::BrokenSword:
         if (step == 0)
-            return call(0x1e29);
+            return call(ItemModels::BrokenSword);
         if (step == 1)
-            return UiItemCall{.model = 0x2246, .level = NoLevel};
+            return UiItemCall{.model = ItemModels::QuestItem3rd01, .level = NoLevel};
         return std::nullopt;
-    case 0x1c18:
+    case Codes::WizardsRing:
         if (step == 0)
-            return call(0x1e2a);
-        if (step == 1)
-            return UiItemCall{.model = 0x2247, .level = NoLevel};
-        return std::nullopt;
-    case 0x1a14:
-        if (step == 0)
-            return call(0x2249);
+            return call(ItemModels::MagicRing00);
         if (step >= 1 && step <= 3)
-            return call(0x2248);
+            return call(ItemModels::RingOfLordEvent00);
         return std::nullopt;
-    case 0x1a0b:
+    case Codes::OrderGuardianLifeStone:
         if (steps == 8)
-            return call(0x224c);
+            return call(ItemModels::LifeStoneItem);
         break;
     default:
         break;
@@ -684,7 +695,7 @@ Core::Expected<UiItemPlacement, std::string> PlaceUiItem(const UiItemCall& call,
     std::int32_t model = call.model;
     placement.level = call.level;
     // 0x5e073c: sar and and, of the incoming level.
-    const std::int32_t step = (call.level >> 3) & 0xf;
+    const std::int32_t step = Kernel::LevelOf(call.level);
     // 0x5e072f..0x5e075d: the point minus the camera (fsub and fstp), and 0x5fc790: the camera plus 0.07 (always) or
     // 0.1 of that, on the x87 with the fstp.
     const float toCamera = always ? Bits(0x3d8f5c29u) : Bits(0x3dcccccdu);
@@ -775,11 +786,9 @@ Core::Expected<void, std::string> DrawUiItemModel(UiItemResources& resources, Cr
         return posed;
     // 0x5e13f3: 0x607b60 with the drawing one at +2, with its rand(); 0x5e1404..0x5e1466: the scale, the position, the
     // per-vertex light at 0 and +0x1d4 at 2. The alpha (+0x174) and the light, at 1.
-    Models::ObjectRandoms randoms{};
-    for (std::size_t index = 0; index < Actors::Drawing::HangingRandomCount(placement.model); ++index)
-        randoms[index] = random.Next();
     object.model = placement.model;
-    object.state = Models::NativeItemObjectState(placement.model, resources.frameClock, randoms);
+    object.state =
+        Actors::Drawing::DrawItemObject(static_cast<std::int16_t>(placement.model), resources.frameClock, random).state;
     object.color = glm::vec3(1.0f);
     object.alpha = 1.0f;
     object.vertexLight = false;
@@ -800,7 +809,7 @@ Core::Expected<void, std::string> DrawUiItemModel(UiItemResources& resources, Cr
     // 0x5e13de and 0x5e1443: the local object, which 0x60b3d0 gives as owner to the 0x1a18's joints (Q-C1821).
     context.ownerContext = UiItemLocalObject();
     // 0x60b3d0 unpacks the level.
-    const auto level = static_cast<std::uint8_t>((placement.level >> 3) & 15);
+    const std::uint8_t level = Kernel::LevelOf(placement.level);
     return Actors::Drawing::DrawItemFromMeshes(resources.batch, resources.models, object, resources.frameClock,
                                                resources.poseCarry.meshes, level, excellent, set, context);
 }
@@ -839,12 +848,14 @@ namespace
 void SpendUiItemRandoms(Ui::GameHudContext& context, std::int32_t model, std::uint8_t excellent, std::uint8_t set)
 {
     context.random.Discard(
-        static_cast<std::uint32_t>(Actors::Drawing::HangingRandomCount(static_cast<std::uint16_t>(model))));
-    constexpr std::int32_t ShieldWithUv = 0xe21;
-    constexpr std::int32_t SecondShieldWithUv = 0xe22;
+        static_cast<std::uint32_t>(Actors::Drawing::ItemObjectRandomCount(static_cast<std::int16_t>(model))));
+    constexpr std::int32_t ShieldWithUv = ItemModels::GrandSoulShield;
+    constexpr std::int32_t SecondShieldWithUv = ItemModels::ElementalShield;
     if (model == ShieldWithUv || model == SecondShieldWithUv)
         context.random.Discard(2);
-    const bool showsExcellent = (excellent & 0x3fu) != 0 && (model < 0x1a12 || model > 0x1a18) && model != 0x1c30;
+    const bool showsExcellent = (excellent & Kernel::ExcellentBits) != 0 &&
+                                (model < FirstModelOf(ItemGroup::Wings) || model > ItemModels::WingsOfDarkness) &&
+                                model != ItemModels::CapeOfLord;
     if (showsExcellent || context.projecting)
         return;
     const std::uint32_t setKind = set & 3u;
@@ -885,7 +896,7 @@ Core::Expected<void, std::string> DrawUiItem(Ui::GameHudContext& context, const 
     {
         // 0x60c3b6..0x60c598: with the models, the 0x1a18 hangs 20 joints from its pose's bones, which the next step
         // uses with their rand() (Q-C1821). Without the models MuRet does not have those bones.
-        constexpr std::int32_t WingsWithJoints = 0x1a18;
+        constexpr std::int32_t WingsWithJoints = ItemModels::WingsOfDarkness;
         if (call->model == WingsWithJoints)
             return Core::Unexpected(std::string("0x60c3b6: las uniones 0x614 y 0x613 (0x530860) del 0x1a18 en la UI "
                                                 "salen de los huesos de su pose, que sin los modelos no hay"));

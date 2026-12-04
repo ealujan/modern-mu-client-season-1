@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "GameApi.h"
+#include "Tables/ItemCode.h"
 #include "Tables/ItemTable.h"
 #include "Pathfinding/PathCell.h"
 #include "Protocol/Items/FloorItems.h"
@@ -404,7 +405,7 @@ bool IsLevelThreeWizardsRing(const Kernel::ItemState& item);
 
 Kernel::ActorState& HeroOf(Kernel::WorldState& world);
 
-inline constexpr std::uint16_t DarkRaven = 0x1a05;
+inline constexpr std::uint16_t DarkRaven = static_cast<std::uint16_t>(Tables::ItemCodes::DarkRaven);
 inline constexpr std::size_t LeftHandSlot = 1;
 inline constexpr std::size_t PetSlot = 8;
 } // namespace Client::Items

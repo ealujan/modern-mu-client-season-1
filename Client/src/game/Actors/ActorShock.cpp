@@ -1,5 +1,6 @@
 #include "Actors/ActorShock.h"
 
+#include "Tables/ItemCode.h"
 #include "Core/Expected.h"
 #include "Crt/CrtRandom.h"
 #include "Kernel/CharacterClass.h"
@@ -26,10 +27,12 @@ namespace Client::Actors
 {
 namespace
 {
-constexpr std::uint16_t Uniria = 0x1c14;
-constexpr std::uint16_t Dinorant = 0x1c15;
-constexpr std::uint16_t DarkHorse = 0x1c16;
-constexpr std::uint16_t Fenrir = 0x1c37;
+namespace ItemModels = Tables::ItemModels;
+
+constexpr std::uint16_t Uniria = static_cast<std::uint16_t>(ItemModels::HornOfUnilia);
+constexpr std::uint16_t Dinorant = static_cast<std::uint16_t>(ItemModels::HornOfDinorant);
+constexpr std::uint16_t DarkHorse = static_cast<std::uint16_t>(ItemModels::DarkHorse);
+constexpr std::uint16_t Fenrir = static_cast<std::uint16_t>(ItemModels::HornOfDoom);
 constexpr Tables::PlayerAction PlayerShockAction = Tables::ShockAction;
 constexpr std::uint8_t MonsterShockAction = 5;
 bool IgnoresShock(const Kernel::ActorState& actor, std::uint16_t damage)

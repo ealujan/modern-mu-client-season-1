@@ -571,7 +571,7 @@ Core::Expected<void, std::string> WizardBranch::UseByReach()
             if (auto walked = WalkToTheChosen(); !walked.HasValue())
                 return walked;
         }
-        if (!InRange(m_skill, 0x43, 0x47) && m_skill != 0x4c)
+        if (!InClosedRange(m_skill, 0x43, 0x47) && m_skill != 0x4c)
             return {};
     }
     const auto seen = SeesTheTarget();
@@ -805,7 +805,7 @@ WizardBranch::FindTheAllyCell(std::int32_t heroX, std::int32_t heroY, const Terr
             Kernel::ActorState& published = m_world.Hero();
             const std::uint8_t x = ReadTheSkillCell(published.cellXAccesses, published.cellX, m_context.random);
             const std::uint8_t y = ReadTheSkillCell(published.cellYAccesses, published.cellY, m_context.random);
-            if (InRange(x, 0x96, 0xc8) && InRange(y, 0xb4, 0xe6))
+            if (InClosedRange(x, 0x96, 0xc8) && InClosedRange(y, 0xb4, 0xe6))
                 return std::optional<TeleportCell>{TeleportCell{.x = cellX, .y = cellY}};
         }
         if (wall == 0)

@@ -1,5 +1,4 @@
 file	function	why
-engine/Models/ObjectState.cpp	InitialObjectState	the objects of 0x607b60, by type
 game/Actors/ActorConstruction.cpp	TableHandBonesOf	the byte table of 0x512490..0x5126a8, by type
 game/Actors/Drawing/GameHanging.cpp	HandSprites	the hand weapons' sprites by model of 0x50e921..0x50f828
 game/Actors/Drawing/GameHanging.cpp	ItemSprites	the sprites by model of 0x509a92..0x50b801

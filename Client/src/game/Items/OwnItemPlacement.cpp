@@ -44,6 +44,9 @@ namespace Client::Items
 {
 namespace
 {
+namespace Codes = Tables::ItemCodes;
+namespace ItemModels = Tables::ItemModels;
+
 using Kernel::ItemState;
 
 // 0x5bc8a0..0x5bc8ad and 0x420d1a..0x420d22: on maps 18 to 23 it creates no pets or raven.
@@ -54,16 +57,16 @@ constexpr std::uint8_t PetSlot = 8;
 constexpr std::uint8_t FirstRingSlot = 10;
 constexpr std::uint8_t SecondRingSlot = 11;
 // Horn of Doom (0x1a25) is the one that dresses Fenrir.
-constexpr std::uint16_t GuardianAngel = 0x1a00;
-constexpr std::uint16_t HornOfUnilia = static_cast<std::uint16_t>(Tables::ItemCodes::HornOfUnilia);
-constexpr std::uint16_t HornOfDinorant = static_cast<std::uint16_t>(Tables::ItemCodes::HornOfDinorant);
-constexpr std::uint16_t DarkHorse = 0x1a04;
-constexpr std::uint16_t DarkRaven = 0x1a05;
-constexpr std::uint16_t WizardsRing = 0x1a14;
-constexpr std::uint16_t HornOfDoom = 0x1a25;
+constexpr std::uint16_t GuardianAngel = static_cast<std::uint16_t>(Codes::GuardianAngel);
+constexpr std::uint16_t HornOfUnilia = static_cast<std::uint16_t>(Codes::HornOfUnilia);
+constexpr std::uint16_t HornOfDinorant = static_cast<std::uint16_t>(Codes::HornOfDinorant);
+constexpr std::uint16_t DarkHorse = static_cast<std::uint16_t>(Codes::DarkHorse);
+constexpr std::uint16_t DarkRaven = static_cast<std::uint16_t>(Codes::DarkRaven);
+constexpr std::uint16_t WizardsRing = static_cast<std::uint16_t>(Codes::WizardsRing);
+constexpr std::uint16_t HornOfDoom = static_cast<std::uint16_t>(Codes::HornOfDoom);
 // The helpers 0x443fa0 creates with each one (0x5bc8dc, 0x5bc94a, 0x5bc95d, 0x5bc9a0 and 0x5bc9ec..0x5bca07):
 // Fenrir's, 0x14a with the item's +0x1b at 1, 0x14c with 2 and 0x14b with another.
-constexpr std::uint16_t GuardianAngelHelper = 0x1c12;
+constexpr std::uint16_t GuardianAngelHelper = static_cast<std::uint16_t>(ItemModels::GuardianAngel);
 constexpr std::uint16_t UniliaHelper = 0xc6;
 constexpr std::uint16_t DinorantHelper = 0x110;
 constexpr std::uint16_t FenrirFirstHelper = 0x14a;

@@ -1,5 +1,6 @@
 #include "Social/In/SocialReplies.h"
 
+#include "Tables/ItemCode.h"
 #include "Social/SocialEvents.h"
 #include "Kernel/ActorSearch.h"
 
@@ -55,6 +56,10 @@ namespace Client::Social::In
 {
 namespace
 {
+namespace Codes = Tables::ItemCodes;
+using Tables::FirstCodeOf;
+using Tables::ItemGroup;
+
 using Kernel::ItemState;
 // 0x6236f0: the dialogs the packets open.
 constexpr std::int32_t TradeRequestDialog = 0x78;
@@ -110,19 +115,19 @@ constexpr std::uint8_t SameAsTheCopy = 1;
 constexpr std::size_t ChangedListSize = 10;
 
 // 0x5bc5e0: what is not copied.
-constexpr std::int16_t FirstPet = 0x1a00;
-constexpr std::int16_t LastPet = 0x1a04;
-constexpr std::array<std::int16_t, 3> GuardedTypes{0x1c0d, 0x1c0e, 0x1c10};
-constexpr std::int16_t FirstLateType = 0x1c1f;
-constexpr std::int16_t FirstJewelPack = 0x181e;
-constexpr std::int16_t SecondJewelPack = 0x181f;
-constexpr std::int16_t FirstWing = 0x1800;
-constexpr std::int16_t LastWing = 0x1806;
-constexpr std::int16_t FirstLateWing = 0x1a1e;
-constexpr std::int16_t ThirdJewel = 0x180f;
+constexpr std::int16_t FirstPet = Codes::GuardianAngel;
+constexpr std::int16_t LastPet = Codes::DarkHorse;
+constexpr std::array<std::int16_t, 3> GuardedTypes{Codes::JewelOfBless, Codes::JewelOfSoul, Codes::JewelOfLife};
+constexpr std::int16_t FirstLateType = Codes::JewelOfGuardian;
+constexpr std::int16_t FirstJewelPack = Codes::JewelOfBlessPlus1;
+constexpr std::int16_t SecondJewelPack = Codes::JewelOfSoulPlus1;
+constexpr std::int16_t FirstWing = FirstCodeOf(ItemGroup::Wings);
+constexpr std::int16_t LastWing = Codes::WingsOfDarkness;
+constexpr std::int16_t FirstLateWing = Codes::CapeOfLord;
+constexpr std::int16_t ThirdJewel = Codes::JewelOfChaos;
 constexpr std::uint32_t LevelMask = 0x78;
 constexpr std::uint32_t HighestPlainLevel = 0x20;
-constexpr std::uint8_t ExcellentMask = 0x3f;
+using Kernel::ExcellentBits;
 
 std::int16_t SignedType(const ItemState& item)
 {
@@ -296,7 +301,7 @@ bool IsNotWorthACopy(const ItemState& item)
     const auto level = static_cast<std::int8_t>(item.scalar1Low & LevelMask);
     if (level > static_cast<std::int8_t>(HighestPlainLevel) && type < FirstWing)
         return false;
-    return (item.flags1b & ExcellentMask) == 0;
+    return (item.flags1b & ExcellentBits) == 0;
 }
 
 // 0x5bc5e0(slot, 0x78a5a20): the other's item into copy 0x77f3dc8. What is not worth a copy, 0. Otherwise, against each

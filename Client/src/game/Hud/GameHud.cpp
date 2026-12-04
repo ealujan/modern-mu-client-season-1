@@ -108,6 +108,9 @@ namespace Client::Hud
 {
 namespace
 {
+namespace Codes = Tables::ItemCodes;
+namespace ItemModels = Tables::ItemModels;
+
 using Render::BlendMode;
 using Render::Color;
 
@@ -148,8 +151,8 @@ constexpr std::int16_t DarkHorseModel = Tables::ItemModels::DarkHorse;
 constexpr std::int16_t FenrirModel = Tables::ItemModels::HornOfDoom;
 
 // 0x5ab810
-constexpr std::uint16_t ArrowsType = 0x80f;
-constexpr std::uint16_t BoltsType = 0x807;
+constexpr std::uint16_t ArrowsType = static_cast<std::uint16_t>(Codes::Arrow);
+constexpr std::uint16_t BoltsType = static_cast<std::uint16_t>(Codes::Bolt);
 constexpr std::size_t HelperSlot = 8;
 
 // 0x6b8940: the icons' texel.
@@ -704,7 +707,7 @@ Core::Expected<std::int32_t, std::string> DrawTheHelper(Frame& frame, bool arrow
     if (frame.context.hud.partyCount > 0 && !frame.panels.IsOpen(Ui::PartyPanel))
         partyOffset = 50.0f;
     const auto pet = static_cast<std::int16_t>(frame.hero.pet.model);
-    if ((pet > 0x1c11 && pet < 0x1c17) || pet == FenrirModel)
+    if ((pet > ItemModels::GuardianAngel - 1 && pet < ItemModels::DarkRaven) || pet == FenrirModel)
     {
         const std::int32_t worldWidth = frame.panels.WorldWidth();
         const float x = F32(static_cast<double>(worldWidth - 50) - static_cast<double>(partyOffset) - 15.0);
@@ -747,7 +750,7 @@ Core::Expected<std::int32_t, std::string> DrawTheHelper(Frame& frame, bool arrow
 bool ShowsNoDurability(std::int16_t type)
 {
     return type == static_cast<std::int16_t>(BoltsType) || type == static_cast<std::int16_t>(ArrowsType) ||
-           (type >= 0x1a00 && type <= 0x1a03) || type == 0x1a25;
+           (type >= Codes::GuardianAngel && type <= Codes::HornOfDinorant) || type == Codes::HornOfDoom;
 }
 
 // The warning of `durability` out of `maximum`, with its colors; none above half.
@@ -815,9 +818,8 @@ Core::Expected<void, std::string> DrawTheDurability(Frame& frame, std::int32_t t
             auto record = ItemRecordOf(frame, type, "0x5aaf2a");
             if (!record.HasValue())
                 return Core::Unexpected(record.Error());
-            std::uint16_t maximum =
-                Items::MaxDurability(item, record.Value(), static_cast<int>((item.scalar1Low >> 3) & 0xfu));
-            if (item.id == 0x1a0a)
+            std::uint16_t maximum = Items::MaxDurability(item, record.Value(), LevelOf(item));
+            if (item.id == Codes::TransformationRing)
                 maximum = 200;
             const std::uint8_t durability = item.durability;
             warning = DurabilityWarning(hud, durability, maximum);

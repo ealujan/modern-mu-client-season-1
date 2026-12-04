@@ -1,4 +1,5 @@
 #include "Skills/AttackStep.h"
+#include "Tables/ItemCode.h"
 #include "CastleSiege/CastleSiegeAttack.h"
 #include "Effects/SiegeVertexEffects.h"
 #include "Skills/SkillsState.h"
@@ -46,6 +47,10 @@ namespace Client::Skills
 {
 namespace
 {
+namespace Codes = Tables::ItemCodes;
+using Tables::IsCodeIn;
+using Tables::ItemGroup;
+
 using Crt::CrtRandom;
 using Models::LogicalAccess;
 
@@ -139,7 +144,7 @@ Core::Expected<void, std::string> StepTheAttackFrames(Kernel::ActorState& actor,
         const LogicalAccess own(context.world.OwnRecordDepth(), context.random, Models::OwnRecordCloseRandoms);
         left = TypeOf(context.world.OwnCharacter().equipment[1]);
     }
-    constexpr std::int32_t SparkBow = 0x815;
+    constexpr std::int32_t SparkBow = Codes::SylphWindBow;
     if (actor.byte381 >= 1 && left == SparkBow && actor.type == PlayerType)
     {
         if (auto sparks = ThrowTheBowSparks(actor, slot, context); !sparks.HasValue())
@@ -202,7 +207,7 @@ void PlayTheStrikeSound(const Kernel::ActorState& actor, const Actors::Character
             left = &context.world.Cursor().item;
     }
     // 0x5052b5..0x505337: both from 0x800 to 0x9ff, 0x4b; otherwise 0x46; plus rand() & 3 (signed, 0x80000003).
-    const auto tiro = [](std::int32_t type) { return type >= 0x800 && type < 0xa00; };
+    const auto tiro = [](std::int32_t type) { return IsCodeIn(ItemGroup::Bows, type); };
     const std::int32_t base = tiro(TypeOf(*right)) && tiro(TypeOf(*left)) ? 0x4b : 0x46;
     const auto sound = static_cast<std::int32_t>(context.random.Next() & 3) + base;
     // 0x505312/0x505337: the origin is o, even though the hands are the own record's.

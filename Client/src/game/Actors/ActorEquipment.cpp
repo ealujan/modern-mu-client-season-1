@@ -26,16 +26,14 @@ namespace Client::Actors
 {
 namespace
 {
+namespace ItemModels = Tables::ItemModels;
+
 // The slots of the own record it reads, 0x48 apart from the type at +0xb6c. It reads nothing from 9 to 11.
 constexpr std::size_t RightHandSlot = 0;
 constexpr std::size_t LeftHandSlot = 1;
 constexpr std::size_t FirstBodySlot = 2;
 constexpr std::size_t WingsSlot = 7;
 constexpr std::size_t PetSlot = 8;
-
-// The level of a part: (B1 >> 3) & 0xf of the item (0x512b4c..0x512b52).
-constexpr int LevelShift = 3;
-constexpr std::uint32_t LevelMask = 0xf;
 
 // With these, 0x512a30 does not call 0x4f2250 (0x512ba1..0x512bcd): maps 18 to 23, actions 0xc5 to
 // 0xcc and those from 0x22 to 0x97.
@@ -47,7 +45,7 @@ using Tables::FirstBusyAction;
 using Tables::LastBusyAction;
 
 // The pet 0x511290 looks at in the previous word318.
-constexpr std::uint16_t HeightOffsetPet = 0x1c15;
+constexpr std::uint16_t HeightOffsetPet = static_cast<std::uint16_t>(ItemModels::HornOfDinorant);
 
 // The weapons 0x4053f0 sets on maps 18 to 23 by +0x1d4 & 7 (0x40540c..0x405472), with their
 // Item.bmd names: 0 16 (Sword of Destruction) in both hands of classes 1, 3 and 4, 4 19
@@ -71,11 +69,6 @@ std::uint16_t ModelOf(const Kernel::ItemState& item, std::uint16_t empty)
     return static_cast<std::uint16_t>(item.id + Tables::FirstItemModel);
 }
 
-std::uint8_t LevelOf(const Kernel::ItemState& item)
-{
-    return static_cast<std::uint8_t>((item.scalar1Low >> LevelShift) & LevelMask);
-}
-
 // 0x512abf..0x512b9b: the hands with their +0x1b byte; the wings and the pet, without bytes.
 void ProjectCarried(Kernel::ActorState& actor, const Kernel::OwnCharacterRecord& own)
 {
@@ -85,7 +78,7 @@ void ProjectCarried(Kernel::ActorState& actor, const Kernel::OwnCharacterRecord&
         const Kernel::ItemState& item = own.equipment[RightHandSlot + side];
         Kernel::ActorItemPart& hand = actor.hands[side];
         hand.model = ModelOf(item, Kernel::NoItemModel);
-        hand.level = LevelOf(item);
+        hand.level = LevelOf(item); // 0x512b4c..0x512b52
         hand.flags1b = item.flags1b;
     }
     actor.wings.model = ModelOf(own.equipment[WingsSlot], Kernel::NoItemModel);

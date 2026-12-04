@@ -1,5 +1,6 @@
 #include "PetTrainer/PetTrainer.h"
 
+#include "Tables/ItemCode.h"
 #include "Core/Expected.h"
 #include "Crt/CrtRandom.h"
 #include "Items/ItemsState.h"
@@ -39,6 +40,8 @@ namespace Client::PetTrainer
 {
 namespace
 {
+namespace Codes = Tables::ItemCodes;
+
 // 0x724580 at 4: 0x44b4e0 and 0x44b510 do nothing (*static*: nobody writes it that way).
 constexpr std::int32_t IdleMode = 4;
 
@@ -81,7 +84,7 @@ struct Pet
     std::uint16_t type;
     std::uint8_t slot;
 };
-constexpr std::array<Pet, 2> Pets{{{.type = 0x1a04, .slot = 8}, {.type = 0x1a05, .slot = 1}}};
+constexpr std::array<Pet, 2> Pets{{{.type = Codes::DarkHorse, .slot = 8}, {.type = Codes::DarkRaven, .slot = 1}}};
 
 // 0x44b2a5: without the pet, −1.
 constexpr std::uint32_t NoPet = 0xffffffff;
@@ -93,16 +96,14 @@ constexpr std::size_t BoxNotEmptyText = Tables::Texts::DropTheItemToLeaveText;
 
 // 0x44ae40..0x44aea6: what 0x44ae10 counts.
 constexpr std::uint16_t EmptyCell = 0xffff;
-constexpr std::int16_t BlessJewel = 0x1c0d;
-constexpr std::int16_t SoulJewel = 0x1c0e;
-constexpr std::int16_t CreationJewel = 0x1c16;
-constexpr std::int16_t ChaosJewel = 0x180f;
-constexpr std::int16_t PetSpirit = 0x1a1f;
+constexpr std::int16_t BlessJewel = Codes::JewelOfBless;
+constexpr std::int16_t SoulJewel = Codes::JewelOfSoul;
+constexpr std::int16_t CreationJewel = Codes::JewelOfCreation;
+constexpr std::int16_t ChaosJewel = Codes::JewelOfChaos;
+constexpr std::int16_t PetSpirit = Codes::Spirit;
 // 0x44ae73..0x44ae84: the spirit's level.
 constexpr std::int32_t HorseSpiritLevel = 0;
 constexpr std::int32_t RavenSpiritLevel = 1;
-constexpr std::int32_t LevelShift = 3;
-constexpr std::int32_t LevelMask = 0xf;
 // 0x44aeb1..0x44af00: the two mixes.
 constexpr std::uint8_t HorseMix = 1;
 constexpr std::uint8_t RavenMix = 2;
@@ -165,7 +166,7 @@ Core::Expected<std::optional<Items::RepairPrice>, std::string> PriceThePet(const
     const auto record = Tables::ItemRecordAt(*context.items, item.id);
     if (!record)
         return Core::Unexpected(std::format("0x44b31f: el tipo {:#x} lee fuera de Item.bmd", item.id));
-    const std::int32_t level = static_cast<std::int32_t>((item.scalar1Low >> LevelShift) & LevelMask);
+    const std::int32_t level = LevelOf(item);
     const std::uint16_t maximum = Items::MaxDurability(item, *record, level);
     if (item.durability >= maximum)
         return std::optional<Items::RepairPrice>{};
@@ -240,7 +241,7 @@ void ScanTheTrainerBox(Kernel::WorldState& world, Crt::CrtRandom& random)
         else if (type == PetSpirit)
         {
             // 0x44ae73: SAR of the dword at +4.
-            const std::int32_t level = (static_cast<std::int32_t>(cell.scalar1Low) >> LevelShift) & LevelMask;
+            const std::int32_t level = LevelOf(cell);
             horse += level == HorseSpiritLevel ? 1 : 0;
             raven += level == RavenSpiritLevel ? 1 : 0;
         }

@@ -21,9 +21,14 @@ namespace Client::Tooltips
 {
 namespace
 {
+namespace Codes = Tables::ItemCodes;
+using Tables::FirstCodeOf;
+using Tables::ItemCode;
+using Tables::ItemGroup;
+
 using Frame = ItemTooltipFrame;
 
-bool InRange(std::int32_t type, std::int32_t first, std::int32_t last)
+bool InClosedRange(std::int32_t type, std::int32_t first, std::int32_t last)
 {
     return type >= first && type <= last;
 }
@@ -76,19 +81,19 @@ constexpr std::size_t LifeAfterKillText = 634;
 constexpr std::size_t ManaAfterKillText = 635;
 
 // 0x5b4c0d..0x5b4f8d: the quests (0x1c17 to 0x1c1a), 0x1c0c, the ring 0x1a14 and 0x1c13.
-constexpr std::int32_t FirstQuest = 0x1c17;
-constexpr std::int32_t LastQuest = 0x1c1a;
+constexpr std::int32_t FirstQuest = Codes::ScrollOfTheEmperor;
+constexpr std::int32_t LastQuest = Codes::SoulShardOfWizard;
 constexpr std::size_t NoWarehouseText = 731;
 constexpr std::size_t NoTradeText = 732;
 constexpr std::size_t NoDropText = 733;
-constexpr std::uint16_t EventTicket = 0x1c0c;
+constexpr std::uint16_t EventTicket = static_cast<std::uint16_t>(Codes::Heart);
 constexpr std::int32_t EventTicketLastLevel = 1;
 constexpr std::size_t RegisterText = 119;
-constexpr std::uint16_t WarriorRing = 0x1a14;
+constexpr std::uint16_t WarriorRing = static_cast<std::uint16_t>(Codes::WizardsRing);
 constexpr std::size_t DropLevelText = 924;
 constexpr std::size_t NoRepairText = 926;
 constexpr std::array<std::int32_t, 2> WarriorRingDropLevels{0x28, 0x50};
-constexpr std::uint16_t EventInvitation = 0x1c13;
+constexpr std::uint16_t EventInvitation = static_cast<std::uint16_t>(Codes::DevilsInvitation);
 constexpr std::size_t RightClickText = Texts::RightClickToSeeText;
 constexpr std::size_t EventTimeText = Texts::TimeLeftToTheEventText;
 
@@ -97,24 +102,25 @@ constexpr std::size_t EventTimeText = Texts::TimeLeftToTheEventText;
 // entry (0x54bf10); the rest with 40 + Item.bmd+0x1e (one or two hands).
 constexpr std::int32_t StaffMask = 0xfff0;
 constexpr std::int32_t Staffs = 0xf0;
-constexpr std::array<std::int32_t, 3> SkillsWithoutDamage{0x1e05, 0x1e0e, 0x1e0f};
-constexpr std::int32_t FirstScroll = 0x1e00;
-constexpr std::int32_t ScrollsEnd = 0x2000;
-constexpr std::int32_t ScrollSkillBase = 0x1dff;
+constexpr std::array<std::int32_t, 3> SkillsWithoutDamage{Codes::ScrollOfTeleport, Codes::ScrollOfTeleportAlly,
+                                                          Codes::ScrollOfSoulBarrier};
+constexpr std::int32_t FirstScroll = FirstCodeOf(ItemGroup::Scrolls);
+constexpr std::int32_t ScrollsEnd = Tables::ItemCodesEnd;
+constexpr std::int32_t ScrollSkillBase = FirstScroll - 1;
 constexpr char DamageFormat[] = "%s: %d ~ %d";
 
 // 0x5b556c..0x5b58e9.
 constexpr std::size_t DefenseText = 65;
-constexpr std::int32_t FirstArmor = 0xe00;
-constexpr std::int32_t ArmorsEnd = 0x1800;
+constexpr std::int32_t FirstArmor = FirstCodeOf(ItemGroup::Helms);
+constexpr std::int32_t ArmorsEnd = FirstCodeOf(ItemGroup::Wings);
 constexpr std::size_t SpellResistanceText = 66;
 constexpr std::size_t DefenseRateText = 67;
 constexpr std::size_t WalkSpeedText = 68;
-constexpr std::int32_t FirstSiegePotion = 0x1c20;
-constexpr std::int32_t LastSiegePotion = 0x1c22;
+constexpr std::int32_t FirstSiegePotion = ItemCode(ItemGroup::Potions, 32);
+constexpr std::int32_t LastSiegePotion = ItemCode(ItemGroup::Potions, 34);
 constexpr std::size_t SiegePotionText = 2011;
 constexpr std::array<std::int32_t, 3> SiegePotionColors{TooltipPurple, TooltipRed, TooltipBlue};
-constexpr std::uint16_t LuckyBox = 0x1c0b;
+constexpr std::uint16_t LuckyBox = static_cast<std::uint16_t>(Codes::BoxOfLuck);
 constexpr std::int32_t HeavenBoxLevel = 7;
 constexpr std::array<std::size_t, 3> HeavenBoxTexts{112, 113, 114};
 constexpr std::int32_t KalimaTicketLevel = 14;
@@ -196,7 +202,7 @@ void WriteTheOtherKinds(Frame& frame)
     TooltipWriter& lines = frame.lines;
     lines.At("0x5b4c0d");
     const std::int32_t type = static_cast<std::int16_t>(frame.item.id);
-    if (InRange(type, FirstQuest, LastQuest))
+    if (InClosedRange(type, FirstQuest, LastQuest))
     {
         lines.Line(TooltipWhite, QuestText);
         WriteTheLocks(lines);
@@ -227,7 +233,7 @@ void WriteTheOtherKinds(Frame& frame)
 // 0x54bf10: a scroll's skill, the type − 0x1dff, except 0x1e10, 0x1e11 and 0x1e12, which are 0x26, 0x27 and 0x28.
 std::int32_t ScrollSkillOf(std::int32_t type)
 {
-    constexpr std::int32_t FirstRenumbered = 0x1e10;
+    constexpr std::int32_t FirstRenumbered = Codes::ScrollOfDecay;
     constexpr std::array<std::int32_t, 3> Renumbered{0x26, 0x27, 0x28};
     const std::int32_t index = type - FirstRenumbered;
     if (index >= 0 && index < static_cast<std::int32_t>(Renumbered.size()))
@@ -305,7 +311,7 @@ void WriteTheDefenses(Frame& frame)
         lines.Line(TooltipWhite, AttackSpeedText, static_cast<std::int32_t>(speed));
     if (const std::uint8_t walk = frame.record.WalkSpeed(); walk != 0)
         lines.Line(TooltipWhite, WalkSpeedText, static_cast<std::int32_t>(walk));
-    if (InRange(type, FirstSiegePotion, LastSiegePotion))
+    if (InClosedRange(type, FirstSiegePotion, LastSiegePotion))
     {
         lines.PrintText(SiegePotionText);
         lines.Color(SiegePotionColors[static_cast<std::size_t>(type - FirstSiegePotion)]);

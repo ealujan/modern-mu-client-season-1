@@ -75,7 +75,9 @@ namespace Client::Messenger
 {
 namespace
 {
-constexpr std::uint16_t HeightOffsetPet = 0x1c15;
+namespace ItemModels = Tables::ItemModels;
+
+constexpr std::uint16_t HeightOffsetPet = static_cast<std::uint16_t>(ItemModels::HornOfDinorant);
 // 0x4963fd: the character's place after 0x511290, (−300, −300, −300) (0xc3960000).
 constexpr float HiddenCoordinate = -300.0f;
 // 0x4978a0..0x4978b6: 0x497890's angles.
@@ -97,8 +99,6 @@ using Tables::LastEmoteAction;
 constexpr std::size_t FirstBodySlot = 2;
 constexpr std::size_t WingsSlot = 7;
 constexpr std::size_t PetSlot = 8;
-constexpr int LevelShift = 3;
-constexpr std::uint32_t LevelMask = 0xf;
 // 0x495a20: the actions it goes through. 0x6c7b08, with the helper ridden (0xc6, 0x110, 0xbf and 0x14a..0x14c), and
 // 0x6c7b14, the gestures. With a negative index it adds 300 (0x12c) or 2400 (0x960) before the remainder.
 constexpr std::array<std::int32_t, 3> RidingActions{0x7a, 0x7c, 0x78};
@@ -113,7 +113,7 @@ constexpr std::int32_t WalkAction = 0x7c;
 constexpr std::int32_t FirstGesture = 0x80;
 constexpr std::int32_t LastGesture = 0x94;
 // The ridden helpers of 0x495a2b..0x495a57.
-constexpr std::uint16_t GuardianPet = 0x1c12;
+constexpr std::uint16_t GuardianPet = static_cast<std::uint16_t>(ItemModels::GuardianAngel);
 constexpr std::uint16_t UniliaHelper = 0xc6;
 constexpr std::uint16_t DinorantHelper = 0x110;
 constexpr std::uint16_t DarkHorseHelper = 0xbf;
@@ -216,11 +216,6 @@ Core::Expected<void, std::string> ApplyTheClassParts(Kernel::ActorState& actor,
 bool SamePart(const Kernel::ActorItemPart& part, const Kernel::ActorItemPart& other)
 {
     return part.model == other.model && part.level == other.level && part.flags1b == other.flags1b;
-}
-
-std::uint8_t LevelOf(const Kernel::ItemState& item)
-{
-    return static_cast<std::uint8_t>((item.scalar1Low >> LevelShift) & LevelMask);
 }
 
 // 0x496470(part, item, the class's): without an item (0xffff), the signed model equal to `empty`; otherwise, to the
@@ -365,16 +360,16 @@ Core::Expected<void, std::string> RebuildTheHelper(LetterPortrait& portrait,
     case GuardianPet:
         type = GuardianPet;
         break;
-    case 0x1c14:
+    case ItemModels::HornOfUnilia:
         type = UniliaHelper;
         break;
     case HeightOffsetPet:
         type = DinorantHelper;
         break;
-    case 0x1c16:
+    case ItemModels::DarkHorse:
         type = DarkHorseHelper;
         break;
-    case 0x1c37:
+    case ItemModels::HornOfDoom:
         // 0x49770a..0x497753: by +0x31b, the pet's byte +3.
         type = actor.pet.flags1b == 1   ? std::uint16_t{0x14a}
                : actor.pet.flags1b == 2 ? std::uint16_t{0x14c}
@@ -677,7 +672,7 @@ Render::Pass3D PortraitPass(Core::PixelSize screen, const Ui::OldWindowBase& bas
     constexpr glm::vec3 Distance{-10000.0f, 0.0f, -75.0f};
     // 0x6b86b0.
     constexpr double HorseDrop = 50.0;
-    constexpr std::uint16_t DarkHorsePet = 0x1c16;
+    constexpr std::uint16_t DarkHorsePet = static_cast<std::uint16_t>(ItemModels::DarkHorse);
     const double rx = static_cast<double>(Render::RatioX(screen));
     const double ry = static_cast<double>(Render::RatioY(screen));
     // 0x4957bd..0x4957fc: _ftol truncates toward 0.

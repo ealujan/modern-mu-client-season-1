@@ -45,7 +45,7 @@ namespace Client::Skills
 // (0x40b570 and 0x412890 or 0x40b800, 0x412810 and 0x4e7e40 inline).
 [[nodiscard]] std::uint8_t ReadTheSkillCell(std::uint8_t& depth, std::uint8_t cell, Crt::CrtRandom& random);
 
-[[nodiscard]] bool InRange(std::int32_t value, std::int32_t first, std::int32_t last);
+[[nodiscard]] bool InClosedRange(std::int32_t value, std::int32_t first, std::int32_t last);
 
 // 0x69fd3c's low byte, or nothing where ftol leaves the portable profile.
 [[nodiscard]] std::optional<std::uint8_t> LowByteOf(double value);

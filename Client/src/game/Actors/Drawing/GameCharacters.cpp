@@ -1,4 +1,5 @@
 #include "Actors/Drawing/GameCharacters.h"
+#include "Tables/ItemCode.h"
 #include "Actors/ActorName.h"
 #include "Maps/MapId.h"
 #include "Models/IModelLibrary.h"
@@ -75,6 +76,8 @@ namespace Client::Actors::Drawing
 {
 namespace
 {
+namespace ItemModels = Tables::ItemModels;
+
 // 0x510e57..0x510e6d: 0x447a0000 in +0x13c and 0x3f800000 in the other three.
 constexpr float UndrawnHeroMark = 1000.0f;
 constexpr std::size_t DrawnActorCount = Kernel::ActorPoolSize - 1;
@@ -355,7 +358,7 @@ constexpr float MarkOffsetX = 20.0f;
 constexpr float MarkOffsetY = -5.0f;
 constexpr float MarkOffsetZ = -10.0f;
 constexpr float LowMarkOffsetZ = -18.0f;
-constexpr std::uint16_t LowMarkArmor = 0x1226;
+constexpr std::uint16_t LowMarkArmor = static_cast<std::uint16_t>(ItemModels::ThunderHawkArmor);
 // 0x5092a7..0x5092b6: 0x621320(5, 7, matrix).
 constexpr float MarkHalfWidth = 5.0f;
 constexpr float MarkHalfHeight = 7.0f;
