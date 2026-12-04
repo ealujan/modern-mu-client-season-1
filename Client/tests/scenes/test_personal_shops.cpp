@@ -114,7 +114,7 @@ protected:
         actor.seen = true;
         actor.word1f2 = 0xffff;
         actor.key = key;
-        actor.byte88 = kind;
+        actor.kind = kind;
         for (std::size_t at = 0; at < name.size(); ++at)
             actor.name[at] = static_cast<std::byte>(name[at]);
     }
@@ -301,11 +301,11 @@ TEST_P(PersonalShopsTest, StaleTitlesLeave)
     Client::Social::CheckTheShopKeys(*m_world);
     EXPECT_EQ(Shops().titles.size(), 2u);
     m_world->Actors()[Seller].key = 0x0998;
-    m_world->Actors()[Buyer].byte88 = 2;
+    m_world->Actors()[Buyer].kind = 2;
     Client::Social::CheckTheShopKeys(*m_world);
     EXPECT_TRUE(Shops().titles.empty());
 
-    m_world->Actors()[Buyer].byte88 = 1;
+    m_world->Actors()[Buyer].kind = 1;
     Client::Social::In::ApplyShopTitles(Shop::ShopTitles{{{BuyerKey, "Joyas"}}}, *m_world);
     ASSERT_TRUE(Client::Kernel::HasShopTitle(Shops(), Buyer));
     Client::Tests::ApplyViewportLeave(Client::Protocol::Actors::Leave{{BuyerKey}}, *m_world);

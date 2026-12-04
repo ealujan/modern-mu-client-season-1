@@ -85,7 +85,7 @@ Only the `editor/Ui` module and the window's composition root use Qt.
 | 3 | `engine/Platform`, `Pathfinding`, `Network/XorRemap`, `Audio/Sdl` | the window's contracts without SDL, the original's A*, the XOR and remap layer, the SDL3_mixer backend | see game state |
 | 4 | `engine/Render`, `Platform/Sdl` | sprite and model batches, text, the frame contracts; SDL3 (window, GL context, events) | know actors or scenes |
 | 5 | `engine/Models`, `Render/Gl` | skeleton, pose, animation, skinning, cloth; the OpenGL backend | decide what the game draws |
-| 6 | `game/Protocol`, `Tables`, `Maps` | packet layouts and writers, MU's tables, map ids and their predicates | include each other or hold behavior |
+| 6 | `game/Protocol`, `Tables`, `Maps` | packet layouts and writers, MU's tables and the item groups, codes and models, map ids and their predicates | include each other or hold behavior |
 | 7 | `game/Kernel` | the `GameContext`, the shared state and the ports (send a packet, request a sound, an on-screen message) | hold feature logic |
 | 8 | `game/Assets`, `Terrain`, `Sound`, `Music`, `Camera`, `Ui` | the game services and the widget kit | know actors or game modules |
 | 9 | the game modules (`Actors` … `FrontEnd`) | one vertical slice per feature: state, handlers, actions, windows | include another module's internals or know the session |
@@ -382,7 +382,7 @@ client's.
    codes and item models, skills, the text lines several modules print) in `game/Tables`; maps in `game/Maps`; sounds
    in `game/Sound`; the music tracks in `game/Music`; the other models and the textures in `game/Assets`; the numbers
    the x87 code shares in `engine/Math`. No `Constants.h`, `Offsets.h` or `Ids.h` across spaces.
-2. **Identity once, role anywhere.** The home names what the value is (`Models::HornOfDinorant`). A file names what it
+2. **Identity once, role anywhere.** The home names what the value is (`ItemModels::HornOfDinorant`). A file names what it
    means there (`HeightOffsetPet`) with its own type and the home's name as its initializer, never the literal again.
    One file may keep an identity private; the second file that needs it moves it home. A closed set, an opcode and a
    group bound are born in their home.
@@ -399,9 +399,8 @@ client's.
 7. **The engine names no game value**: it receives it as a parameter or in a table the game fills.
 
 `Client/tools/architecture/named-values.tsv` lists the spaces and their homes, and `check_named_values.py` checks
-rules 1, 2 and 7 in CI with a baseline that only shrinks; both arrive in AR1.1, and a space whose home does not exist
-yet is reported, not failed, until the PR that creates its home. Existing code adopts these rules in the refactor's
-design PRs, never in a move or comments PR. The plan is
+rules 1, 2 and 7 in CI. Every finding fails: since debt.6 (2026-12-03) there is no baseline and no watched space, so a
+new space starts with its home and with every copy already pointing at it. The plan is
 [`2026-11-23-named-values.md`](superpowers/plans/2026-11-23-named-values.md).
 
 ## 8. Sin fugas ni estado colgado

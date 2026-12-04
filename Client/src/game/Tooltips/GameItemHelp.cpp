@@ -18,6 +18,7 @@
 #include "Tooltips/TooltipWriter.h"
 #include "Kernel/WorldState.h"
 #include "Ui/PanelRegistry.h"
+#include "Tables/TextIndex.h"
 
 #include <algorithm>
 #include <array>
@@ -64,8 +65,8 @@ constexpr std::int32_t BlankRows = 13;
 // 591 and 1090.
 constexpr std::uint8_t LastMix = 3;
 constexpr std::string_view SetFormat = "%s %s %s:(%s+%d)";
-constexpr std::size_t SetText = 1089;
-constexpr std::size_t MixText = 591;
+constexpr std::size_t SetText = Tables::Texts::OutfitText;
+constexpr std::size_t MixText = Tables::Texts::CombiningText;
 constexpr std::size_t MixLevelText = 1090;
 constexpr std::size_t LowMixByte = 2;
 constexpr std::size_t HighMixByte = 3;

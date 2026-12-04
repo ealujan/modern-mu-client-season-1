@@ -10,6 +10,8 @@
 #include "Ui/GameUiState.h"
 #include "Kernel/ItemState.h"
 #include "Kernel/PersonalShopState.h"
+#include "Tables/TextIndex.h"
+#include "Tooltips/TooltipsTexts.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -28,8 +30,8 @@ namespace
 constexpr std::int32_t ShopColumns = 8;
 constexpr std::int32_t FirstShopPlace = 0x4c;
 // 0x76c1bb0 (63, the price with "%s"), 0x76dc190 (423, not enough zen) and 0x770dc18 (1101, no price).
-constexpr std::size_t PriceText = 63;
-constexpr std::size_t NotEnoughZenText = 423;
+constexpr std::size_t PriceText = Texts::SellingPriceText;
+constexpr std::size_t NotEnoughZenText = Tables::Texts::OutOfZenText;
 constexpr std::size_t NoPriceText = 1101;
 // 0x5b30e4..0x5b3132: the price's color, with signed comparisons.
 constexpr std::int32_t RedPrice = 10000000;

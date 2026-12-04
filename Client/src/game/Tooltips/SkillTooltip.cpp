@@ -23,6 +23,8 @@
 #include "Kernel/WorldState.h"
 #include "Math/Ftol.h"
 #include "Kernel/ItemState.h"
+#include "Tables/TextIndex.h"
+#include "Tooltips/TooltipsTexts.h"
 
 #include <algorithm>
 #include <array>
@@ -45,8 +47,8 @@ using Kernel::CharacterClass;
 constexpr std::int32_t FirstCommand = 0x78;
 constexpr std::int32_t CommandCount = 4;
 // 0x421c60 and 0x421cb5..0x421cca: each command's name (1219 to 1222) and help (1223 to 1226).
-constexpr std::size_t CommandNameText = 1219;
-constexpr std::size_t CommandHelpText = 1223;
+constexpr std::size_t CommandNameText = Tables::Texts::BasicActionText;
+constexpr std::size_t CommandHelpText = Tables::Texts::FollowAroundTheCharacterText;
 // 0x421cd9..0x421ce1: ESI (the lines) and EBX (the halves) at 4.
 constexpr std::int32_t CommandLines = 4;
 constexpr std::int32_t CommandHalves = 4;
@@ -76,9 +78,9 @@ constexpr std::uint8_t PetSkill = Tables::EarthshakeSkill;
 // 0x5ba3e0: the Dark Lord's with text 1185 without a party.
 constexpr std::uint8_t PartySkill = 0x3f;
 // 0x5b958d and 0x5ba42a: the stat damage one (0x552470) and the two notes.
-constexpr std::uint8_t StatDamageSkill = 0x4c;
+constexpr std::uint8_t StatDamageSkill = Tables::ThunderBlastSkill;
 // 0x5b94cf..0x5b94e1: with the fourth argument at one of these, the Wizard does not write the magic.
-constexpr std::int32_t FirstSiegeSkill = 0x43;
+constexpr std::int32_t FirstSiegeSkill = Tables::FirstSiegeSkill;
 constexpr std::int32_t LastSiegeSkill = 0x45;
 // 0x5ba73c, case 0: the ones of classes 1 to 4 without a damage line (from 6 to 0x4c; outside that range, case 2).
 constexpr std::array<std::uint8_t, 26> NoDamageSkills{0x06, 0x0f, 0x10, 0x12, 0x1a, 0x1b, 0x1c, 0x1e, 0x1f,
@@ -99,29 +101,29 @@ constexpr std::uint8_t ForceWaveOption = 0x42;
 constexpr std::size_t NameBufferBytes = 0x100;
 
 // The texts, (address − 0x76bd1dc) / 300.
-constexpr std::size_t MagicDamageText = 170;     // 0x76c9914
-constexpr std::size_t HealText = 171;            // 0x76c9a40
-constexpr std::size_t DefenseText = 172;         // 0x76c9b6c
-constexpr std::size_t AttackText = 173;          // 0x76c9c98
-constexpr std::size_t RangeText = 174;           // 0x76c9dc4
-constexpr std::size_t ManaText = 175;            // 0x76c9ef0
-constexpr std::size_t NotMountedText = 96;       // 0x76c425c
-constexpr std::size_t ComboText = 99;            // 0x76c45e0
-constexpr std::size_t StaminaText = 360;         // 0x76d77bc
-constexpr std::size_t AbsorbText = 578;          // 0x76e7734
-constexpr std::size_t SkillDamageText = 879;     // 0x76fd7f0
-constexpr std::size_t AbsorbManaText = 880;      // 0x76fd91c
-constexpr std::size_t AbsorbTimeText = 881;      // 0x76fda48
-constexpr std::size_t FirstAttributeText = 1080; // 0x770c37c
-constexpr std::size_t PartyText = 1185;          // 0x7713e88
-constexpr std::size_t ForceWaveText = 1200;      // 0x771501c
-constexpr std::size_t PetText = 1237;            // 0x7717b78
-constexpr std::size_t GiverText = 1480;          // 0x772983c
-constexpr std::size_t GiverDelayText = 1481;     // 0x7729968
-constexpr std::size_t GuildWarText = 1482;       // 0x7729a94
-constexpr std::size_t KillCountText = 1483;      // 0x7729bc0
-constexpr std::size_t FirstStatNoteText = 1926;  // 0x774a2e4
-constexpr std::size_t SecondStatNoteText = 1927; // 0x774a410
+constexpr std::size_t MagicDamageText = 170;                    // 0x76c9914
+constexpr std::size_t HealText = 171;                           // 0x76c9a40
+constexpr std::size_t DefenseText = 172;                        // 0x76c9b6c
+constexpr std::size_t AttackText = 173;                         // 0x76c9c98
+constexpr std::size_t RangeText = 174;                          // 0x76c9dc4
+constexpr std::size_t ManaText = 175;                           // 0x76c9ef0
+constexpr std::size_t NotMountedText = 96;                      // 0x76c425c
+constexpr std::size_t ComboText = 99;                           // 0x76c45e0
+constexpr std::size_t StaminaText = 360;                        // 0x76d77bc
+constexpr std::size_t AbsorbText = Texts::DamageAbsorptionText; // 0x76e7734
+constexpr std::size_t SkillDamageText = 879;                    // 0x76fd7f0
+constexpr std::size_t AbsorbManaText = 880;                     // 0x76fd91c
+constexpr std::size_t AbsorbTimeText = 881;                     // 0x76fda48
+constexpr std::size_t FirstAttributeText = 1080;                // 0x770c37c
+constexpr std::size_t PartyText = 1185;                         // 0x7713e88
+constexpr std::size_t ForceWaveText = 1200;                     // 0x771501c
+constexpr std::size_t PetText = 1237;                           // 0x7717b78
+constexpr std::size_t GiverText = 1480;                         // 0x772983c
+constexpr std::size_t GiverDelayText = 1481;                    // 0x7729968
+constexpr std::size_t GuildWarText = 1482;                      // 0x7729a94
+constexpr std::size_t KillCountText = 1483;                     // 0x7729bc0
+constexpr std::size_t FirstStatNoteText = 1926;                 // 0x774a2e4
+constexpr std::size_t SecondStatNoteText = 1927;                // 0x774a410
 
 // Skill.bmd: byte +0x21 (the damage), +0x30 (the attribute, 0xff without one), +0x31 (where it comes from: 2, from
 // another skill, the one at +0x32; 1, from the guild war, with +0x33).

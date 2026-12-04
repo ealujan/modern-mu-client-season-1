@@ -46,7 +46,7 @@ protected:
         }
         Actor() = Client::Tests::UnarmedPlayer();
         Actor().alive = true;
-        Actor().byte88 = 1;
+        Actor().kind = 1;
         Actor().cellX = Actor().targetX = 10;
         Actor().cellY = Actor().targetY = 20;
         Actor().position = {1050.0f, 2050.0f, 0.0f};
@@ -138,7 +138,7 @@ TEST_F(GoldenCharacterMotionStep, RealWalkUpdatesSafeZoneFromTheCellAheadInLoren
         auto& actor = world.Actors()[1];
         actor = Client::Tests::UnarmedPlayer();
         actor.alive = true;
-        actor.byte88 = 1;
+        actor.kind = 1;
         actor.safeZone = 1;
         actor.movement = 1;
         actor.cellX = border.x;

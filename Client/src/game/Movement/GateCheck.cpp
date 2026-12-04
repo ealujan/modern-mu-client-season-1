@@ -6,6 +6,7 @@
 #include "Movement/GateCheckState.h"
 #include "Movement/GateDecision.h"
 #include "Kernel/CharacterClass.h"
+#include "Tables/ItemCode.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -18,9 +19,9 @@ namespace
 // Types, gates and texts of 0x59a08b..0x59a46d (06 § Los cambios de mapa).
 constexpr std::int16_t Uniria = 0x1a02;
 constexpr std::int16_t Dinorant = 0x1a03;
-constexpr std::int16_t DarkHorse = 0x1a04;
-constexpr std::int16_t Fenrir = 0x1a25;
-constexpr std::int16_t FirstWings = 0x1800;
+constexpr std::int16_t DarkHorse = Tables::ItemCodes::DarkHorse;
+constexpr std::int16_t Fenrir = Tables::ItemCodes::HornOfDoom;
+constexpr std::int16_t FirstWings = Tables::FirstCodeOf(Tables::ItemGroup::Wings);
 constexpr std::int16_t LastWings = 0x1806;
 constexpr std::int16_t Cape = 0x1a1e;
 constexpr std::size_t SilentLowLevelGate = 28;

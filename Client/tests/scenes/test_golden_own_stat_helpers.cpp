@@ -1,7 +1,7 @@
 #include "Player/OwnStatHelpers.h"
 
 #include "Core/Expected.h"
-#include "Tables/PlayerModels.h"
+#include "Tables/ItemCode.h"
 #include "Tables/ItemTable.h"
 #include "Actors/FullSetScan.h"
 #include "Player/ItemSetOptionList.h"

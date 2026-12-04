@@ -17,6 +17,8 @@
 #include "Ui/Widget.h"
 #include "Ui/KitColors.h"
 #include "Math/Ftol.h"
+#include "Tables/TextIndex.h"
+#include "Assets/TextureSlots.h"
 
 #include <array>
 #include <bit>
@@ -38,7 +40,7 @@ using Render::Text::FontKind;
 // 0x63c9a0 → 0x647050(0x76, 0x36, 0x13, 0, 0, 0x3b, 0x36, 0, 0, 1, 1): character_ex.tga (slot 0x13 of 0x61ca30),
 // 118 × 54, in pixels (fx = fy = 1), with the point of +0x58 and +0x5c at (59, 54): 0x6472e0(x, y, 3) leaves it
 // centered on x with its bottom edge at y.
-constexpr Render::TextureSlot BalloonSlot{0x13};
+constexpr Render::TextureSlot BalloonSlot = Assets::TextureSlots::SelectionCharacterEx;
 constexpr int BalloonWidth = 0x76;
 constexpr int BalloonHeight = 0x36;
 constexpr double AnchorX = 0x3b;
@@ -86,7 +88,7 @@ std::size_t GuildTextOf(std::uint8_t status)
 }
 
 // 0x63cd82..0x63cdac: the class text, 20 + (+0x1d4 >> 3) · 5 + (+0x1d4 & 7), like the character window.
-constexpr std::size_t FirstClassText = 20;
+constexpr std::size_t FirstClassText = Tables::Texts::DarkWizardText;
 
 // "(%s)" (0x6c6cbc) at +0xc0 and "%s %d" (0x6d6574) at +0xd0: 0x63c9a0 clears +0xac..+0xef, so the first has 16
 // bytes and the second 32, up to the end of the balloon (+0xf0), where the next one starts.

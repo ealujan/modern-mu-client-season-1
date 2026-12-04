@@ -56,7 +56,7 @@ using Maps::FirstBloodCastleMap;
 using Maps::IsChaosCastle;
 using Maps::LastBloodCastleMap;
 constexpr std::uint8_t ChargedSkill = Tables::NovaSkill;
-constexpr std::uint8_t ReleasedChargedSkill = 0x3a;
+constexpr std::uint8_t ReleasedChargedSkill = Tables::NovaChargeSkill;
 // Skill.bmd: with 2, the skill asks for 0x200 in +0x78.
 constexpr std::size_t PartyOffset = Tables::SkillRecordLayout::Origin;
 constexpr std::size_t WeaponHands = 2; // 0x57d74c: +0xb6c and +0xbb4
@@ -192,8 +192,8 @@ Core::Expected<bool, std::string> UseTheRavenOrder(const Kernel::ActorState& her
     constexpr std::uint8_t FirstOrderSlot = 0x78;
     constexpr std::uint8_t AttackOrderSlot = 0x7b;
     constexpr std::uint8_t AttackCommand = 3;
-    constexpr std::uint8_t PlayerObject = 1;
-    constexpr std::uint8_t MonsterObject = 2;
+    using Kernel::MonsterKind;
+    using Kernel::PlayerKind;
     Ui::GameUiState& ui = context.world.GameUi();
     if (!hero.darkSpirit || (!ui.rightClick && !ui.rightDown) || !InRange(slot, FirstOrderSlot, AttackOrderSlot))
         return false;
@@ -208,7 +208,7 @@ Core::Expected<bool, std::string> UseTheRavenOrder(const Kernel::ActorState& her
         {
             const Kernel::ActorState& chosen =
                 context.world.Actors()[static_cast<std::size_t>(context.world.SelectedTargets()[2])];
-            if (chosen.byte88 == MonsterObject || chosen.byte88 == PlayerObject)
+            if (chosen.kind == MonsterKind || chosen.kind == PlayerKind)
                 command = Protocol::Pets::PetCommand{
                     .pet = Protocol::Pets::RavenPet, .command = AttackCommand, .key = chosen.key};
         }

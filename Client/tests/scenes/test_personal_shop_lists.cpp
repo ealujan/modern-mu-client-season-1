@@ -141,7 +141,7 @@ protected:
         actor.alive = true;
         actor.seen = true;
         actor.key = key;
-        actor.byte88 = 1;
+        actor.kind = 1;
         for (std::size_t at = 0; at < name.size(); ++at)
             actor.name[at] = static_cast<std::byte>(name[at]);
     }

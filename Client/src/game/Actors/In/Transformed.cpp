@@ -54,7 +54,7 @@ FinishTheTransformed(std::size_t index, const Protocol::Actors::TransformedRecor
         actor.scale = 0.8f;
     actor.characterClass = heroClass;
     actor.pk = PkOf(record.directionAndPk);
-    actor.byte88 = 1;
+    actor.kind = 1;
     actor.byte3e3 = 1;
     // 0x4c938c..0x4c9396.
     if (auto flagged = ApplyEffectFlags(actor, record.effects, index == world.HeroIndex(), resources);

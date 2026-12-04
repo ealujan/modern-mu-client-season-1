@@ -18,6 +18,8 @@
 #include "Ui/TextField.h"
 #include "Audio/SoundId.h"
 #include "Sound/SoundIds.h"
+#include "Tables/TextIndex.h"
+#include "Ui/UiTexts.h"
 
 #include <algorithm>
 #include <array>
@@ -61,9 +63,9 @@ constexpr Audio::SoundId ButtonSound = Sound::ButtonClickSound;
 // Text.bmd.
 constexpr std::size_t InviteButtonText = 993;
 constexpr std::size_t HideInvitesText = 996;
-constexpr std::size_t InviteFullText = 1074;
-constexpr std::size_t FilteredText = 570;
-constexpr std::size_t ToText = 1000;
+constexpr std::size_t InviteFullText = Tables::Texts::FriendListFullText;
+constexpr std::size_t FilteredText = Tables::Texts::EllipsisText;
+constexpr std::size_t ToText = Texts::RecipientText;
 constexpr std::array<std::size_t, 4> WriteButtonTexts{1001, 1002, 1003, 1004};
 constexpr std::array<std::int32_t, 4> WriteButtonCommands{1, 2, 4, 5};
 constexpr std::array<std::int32_t, 4> WriteButtonX{0xc, 0x3f, 0xfa, 0x12d};

@@ -16,8 +16,8 @@ namespace Client::Actors
 {
 namespace
 {
-constexpr std::uint8_t FastWingAction = Tables::FirstFlyingAction;
-constexpr std::uint8_t OtherFastWingAction = Tables::SecondFlyingAction;
+constexpr Tables::PlayerAction FastWingAction = Tables::FirstFlyingAction;
+constexpr Tables::PlayerAction OtherFastWingAction = Tables::SecondFlyingAction;
 constexpr float FastWingKeys = 1.0f;
 constexpr float WingKeys = 0.25f;
 } // namespace

@@ -172,7 +172,7 @@ ActorState Player(glm::vec3 position)
 {
     ActorState player;
     player.alive = true;
-    player.byte88 = 1;
+    player.kind = 1;
     player.type = Client::Tables::PlayerSkeletonModel;
     player.seen = true;
     player.position = position;
@@ -222,7 +222,7 @@ TEST(MonsterStepCasesTest, PlayerNearMeasuresByItsMode)
 
     // Those that do not count: another +0x88, another model, not seen, or beyond the 400.
     (*pool)[5] = Player({1000.0f, 600.0f, 0.0f});
-    (*pool)[5].byte88 = 2;
+    (*pool)[5].kind = 2;
     EXPECT_FALSE(near(1, 500.0f));
     (*pool)[5] = Player({1000.0f, 600.0f, 0.0f});
     (*pool)[5].type = 0x153;

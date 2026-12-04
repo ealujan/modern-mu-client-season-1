@@ -5,6 +5,7 @@
 #include "Items/HudItems.h"
 #include "Math/Ftol.h"
 #include "Kernel/ItemState.h"
+#include "Tables/ItemCode.h"
 
 #include <algorithm>
 #include <array>
@@ -70,7 +71,7 @@ constexpr std::uint16_t Spirit = 0x1a1f;
 constexpr std::uint16_t CapeOfLord = 0x1a1e;
 constexpr std::uint16_t Ale = 0x1c09;
 constexpr std::uint16_t Kundun = 0x1c1d;
-constexpr std::uint16_t Rena = 0x1c15;
+constexpr std::uint16_t Rena = static_cast<std::uint16_t>(Tables::ItemCodes::Rena);
 constexpr std::uint16_t SiegePotion = 0x1c07;
 constexpr std::uint16_t DevilEye = 0x1c11;
 constexpr std::uint16_t DevilKey = 0x1c12;

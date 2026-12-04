@@ -102,9 +102,9 @@ Core::Expected<void, std::string> DropTheMeteorBlast(Kernel::WorldState& world, 
 Core::Expected<void, std::string> PushOneCharacter(Kernel::ActorState& actor, const Models::IModelLibrary* models,
                                                    Assets::FaunaModels* faunaModels)
 {
-    constexpr std::uint16_t FenrirPet = 0x1c37;                    // 0x524aef: the 0x20a's +0x318 with Fenrir
-    constexpr std::uint8_t PlayerPushAction = Tables::ShockAction; // 0x524b03
-    constexpr std::uint8_t MonsterPushAction = 5;                  // 0x524b0a
+    constexpr std::uint16_t FenrirPet = 0x1c37;                            // 0x524aef: the 0x20a's +0x318 with Fenrir
+    constexpr Tables::PlayerAction PlayerPushAction = Tables::ShockAction; // 0x524b03
+    constexpr std::uint8_t MonsterPushAction = 5;                          // 0x524b0a
     const Models::Skeleton* skeleton = Assets::FaunaModelsOrEmpty(faunaModels).SkeletonOf(Models::ModelId{actor.type});
     if (skeleton == nullptr && models != nullptr)
         skeleton = models->SkeletonOf(Models::ModelId{actor.type});

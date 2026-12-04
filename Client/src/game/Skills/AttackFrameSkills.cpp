@@ -31,6 +31,7 @@
 #include "Effects/WizardModelEffects.h"
 #include "Sound/SoundIds.h"
 #include "Audio/SoundId.h"
+#include "Tables/SkillId.h"
 
 #include <glm/ext/vector_float3.hpp>
 
@@ -96,8 +97,8 @@ bool IsPlayer(const Kernel::ActorState& actor)
 // 0x4f9780(o): the hand the cases look at, 1 (the left, +0x2d8) with the 0x20a in 0x25 or 0x26; otherwise, 0.
 std::size_t HandOf(const Kernel::ActorState& actor)
 {
-    constexpr std::uint8_t FirstLeftAction = 0x25;
-    constexpr std::uint8_t SecondLeftAction = 0x26;
+    constexpr Tables::PlayerAction FirstLeftAction = 0x25;
+    constexpr Tables::PlayerAction SecondLeftAction = 0x26;
     const bool left = IsPlayer(actor) && (ActionOf(actor) == FirstLeftAction || ActionOf(actor) == SecondLeftAction);
     return left ? 1 : 0;
 }
@@ -474,7 +475,7 @@ Core::Expected<void, std::string> StepTheSkill37(Kernel::ActorState& actor, std:
                                                  const Actors::CharacterStepContext& context,
                                                  const AttackStates& states)
 {
-    constexpr std::uint8_t ThrowAction = 0x3d;
+    constexpr Tables::PlayerAction ThrowAction = 0x3d;
     if (!IsPlayer(actor) || ActionOf(actor) != ThrowAction)
     {
         // 0x4fa47e.
@@ -511,7 +512,7 @@ Core::Expected<void, std::string> StepTheSkill37(Kernel::ActorState& actor, std:
     constexpr Audio::SoundId ThrowSound = Sound::KnightSkill3Sound;
     RequestTheSound(context, ThrowSound);
     // 0x4f9f87: 0x59fb80(0x37, 0, 0, 0), the skill's slot in the own record.
-    constexpr std::uint8_t ThrowSkill = 0x37;
+    constexpr std::uint8_t ThrowSkill = Tables::FireSlashSkill;
     const std::int32_t index = OwnSkillIndex(context, ThrowSkill);
     // 0x4f9fae: 0x518cf0(0x5be, o+0x10, o+0x1c, o+0xf4, 0, o, o+0x8a, slot, 0, 0, 0) (Effects/SkillBurstEffects).
     // After it (0x4f9fb3..0x4fa47e): the own record opened and closed inline to set the speed of Player.bmd's action
@@ -546,7 +547,7 @@ Core::Expected<void, std::string> StepTheSkill38(Kernel::ActorState& actor, std:
                                                  const Actors::CharacterStepContext& context,
                                                  const AttackStates& states)
 {
-    constexpr std::uint8_t SpinAction = 0x8d;
+    using Tables::SpinAction;
     if (IsPlayer(actor) && ActionOf(actor) == SpinAction)
     {
         // 0x4fa4c1..0x4fa5ba: five 0x518cf0(0xce, o+0x10, angles, o+0xf4, 2, o, −1, 0, 0, 0, 0) with o's angles and the

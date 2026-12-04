@@ -32,6 +32,7 @@
 #include "Ui/WindowSends.h"
 #include "CastleSiege/CastleSiegeState.h"
 #include "Models/Cloth.h"
+#include "Npc/NpcTexts.h"
 
 #include <algorithm>
 #include <cstddef>
@@ -72,12 +73,12 @@ constexpr std::uint8_t ChaosBoxGrid = 3;
 constexpr std::uint8_t TrainerGrid = 5;
 
 // The Text.bmd texts of the messages (0x76bd1dc + 300 · index) and their 0x555190 type.
-constexpr std::size_t TrainerListText = 1208;    // 0x771597c, 0x4c5fb6
-constexpr std::size_t MixFailedText = 594;       // 0x76e89f4, 0x4da2a6
-constexpr std::size_t MixSucceededText = 595;    // 0x76e8b20, 0x4da2c7
-constexpr std::size_t MixRefusedText = 596;      // 0x76e8c4c, 0x4da333
-constexpr std::size_t MixNoticeText = 649;       // 0x76eca68, 0x4da352
-constexpr std::size_t SecondMixNoticeText = 689; // 0x76ef948, 0x4da36c
+constexpr std::size_t TrainerListText = 1208;                        // 0x771597c, 0x4c5fb6
+constexpr std::size_t MixFailedText = 594;                           // 0x76e89f4, 0x4da2a6
+constexpr std::size_t MixSucceededText = 595;                        // 0x76e8b20, 0x4da2c7
+constexpr std::size_t MixRefusedText = Texts::NotEnoughZenToMixText; // 0x76e8c4c, 0x4da333
+constexpr std::size_t MixNoticeText = 649;                           // 0x76eca68, 0x4da352
+constexpr std::size_t SecondMixNoticeText = 689;                     // 0x76ef948, 0x4da36c
 constexpr std::int32_t SystemMessage = 1;
 constexpr std::int32_t ErrorMessage = 2;
 // 0x4da38c/0x4da3a8: the 86's results.

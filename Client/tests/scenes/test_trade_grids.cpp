@@ -168,7 +168,7 @@ struct Game
         hero = Client::Tests::UnarmedPlayer();
         hero.alive = true;
         hero.key = HeroKey;
-        hero.byte88 = 1;
+        hero.kind = 1;
         world.SetHero(0);
         world.DrawingEnabled() = true;
         world.OwnCharacter().ClearEquipmentForEntry();

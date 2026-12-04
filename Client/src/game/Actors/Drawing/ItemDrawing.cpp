@@ -32,6 +32,7 @@
 #include "Models/Skeleton.h"
 #include "Models/TextureMetadata.h"
 #include "Render/TextureSlot.h"
+#include "Tables/ItemCode.h"
 
 #include <glm/ext/vector_float2.hpp>
 #include <glm/ext/vector_float3.hpp>
@@ -62,7 +63,7 @@ constexpr std::size_t HelmPart = 1;
 constexpr Kernel::CharacterClass MaskedClass = Kernel::CharacterClass::DarkLord;
 // The records of 0x5769ad8 that 0x60dbe0 zeroes (0x60dc75).
 constexpr std::int32_t ZeroedModelRecords = 0x449d;
-constexpr std::uint8_t NpcKind = 4;
+using Kernel::NpcKind;
 constexpr float OuterSpan = std::bit_cast<float>(0x3dcccccdu);   // 0.1 (0x6b87b8)
 constexpr float OutlineStep = std::bit_cast<float>(0x3d23d70au); // 0.04 (0x6b8aec)
 constexpr float InnerStep = std::bit_cast<float>(0x3ca3d70au);   // 0.02 (0x6b8b90)
@@ -78,10 +79,10 @@ Core::Unexpected<std::string> Cut(const char* address, const char* what, std::ui
 // 0x60cf9f..0x60cfc1
 std::uint16_t LeveledModelOf(std::uint16_t model, std::uint8_t level)
 {
-    constexpr std::uint16_t LeveledModel = 0x1e1e;
-    if (model == LeveledModel && level == 0)
+    constexpr std::uint16_t HeartModel = static_cast<std::uint16_t>(Tables::ItemModels::Heart);
+    if (model == HeartModel && level == 0)
         return 0x223a;
-    if (model == LeveledModel && level == 2)
+    if (model == HeartModel && level == 2)
         return 0x223b;
     return model;
 }
@@ -501,7 +502,7 @@ std::array<ObjectOutlinePass, 2> PartOutlinePassesOf(const Kernel::ActorState& a
                   Render::Color{std::bit_cast<float>(0x3f333333u), std::bit_cast<float>(0x3d8f5c29u), 0.0f, 1.0f}}}};
     }
     const float inner = F32(D(actor.float94) - D(InnerStep));
-    if (actor.byte88 == NpcKind)
+    if (actor.kind == NpcKind)
         return {
             {{actor.float94, Render::Color{std::bit_cast<float>(0x3ca3d70au), OuterSpan, 0.0f, 1.0f}},
              {inner, Render::Color{std::bit_cast<float>(0x3e23d70au), std::bit_cast<float>(0x3f333333u), 0.0f, 1.0f}}}};

@@ -47,7 +47,7 @@ TEST(ActorMotionStopTest, PlayerSubtype209CarriesItsModelSoundsThroughArrivalSto
 {
     auto actor = Client::Tests::UnarmedPlayer();
     actor.subtype = 209;
-    actor.byte88 = 1;
+    actor.kind = 1;
     actor.movement = 1;
     actor.direction = 0;
     actor.position = {1150.0f, 2050.0f, 0.0f};

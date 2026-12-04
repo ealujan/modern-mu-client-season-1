@@ -8,6 +8,7 @@
 #include "Crt/SprintfFormat.h"
 #include "Ui/Widget.h"
 #include "Kernel/ItemState.h"
+#include "Tables/TextIndex.h"
 
 #include <algorithm>
 #include <array>
@@ -45,8 +46,8 @@ constexpr std::uint32_t LevelShift = 3;
 constexpr std::uint32_t LevelMask = 0xf;
 // 0x63344c..0x633564: the 0xa3's jewel mix texts: the jewel (bless or soul), the question when combining and when
 // splitting, and the price of each.
-constexpr std::int64_t BlessJewelText = 1806;
-constexpr std::int64_t SoulJewelText = 1807;
+constexpr std::int64_t BlessJewelText = static_cast<std::int64_t>(Tables::Texts::JewelOfBlessText);
+constexpr std::int64_t SoulJewelText = static_cast<std::int64_t>(Tables::Texts::JewelOfSoulText);
 constexpr std::int64_t MixQuestionText = 1809;
 constexpr std::int64_t MixPriceText = 1810;
 constexpr std::int64_t UnmixQuestionText = 1813;

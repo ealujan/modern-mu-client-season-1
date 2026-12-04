@@ -13,6 +13,7 @@
 #include "Kernel/OwnCharacterRecord.h"
 #include "Kernel/WorldState.h"
 #include "Kernel/ItemState.h"
+#include "Tables/ItemCode.h"
 
 #include <array>
 #include <bit>
@@ -55,11 +56,11 @@ constexpr std::int32_t Item1a22 = 0x1a22;
 constexpr std::int32_t Item1a23 = 0x1a23;
 constexpr std::int32_t Item1a24 = 0x1a24;
 constexpr std::int32_t Fenrir = 0x1a25;
-constexpr std::int32_t FirstWings = 0x1800;
+constexpr std::int32_t FirstWings = Tables::FirstCodeOf(Tables::ItemGroup::Wings);
 constexpr std::int32_t LastFirstWings = 0x1802;
 constexpr std::int32_t FirstSpecialWings = 0x1803;
 constexpr std::int32_t LastSpecialWings = 0x1806;
-constexpr std::int32_t WeaponsEnd = 0xc00;
+constexpr std::int32_t WeaponsEnd = Tables::FirstCodeOf(Tables::ItemGroup::Shields);
 // The excellent options that count (0x50 to 0x53), the wings' (0x50, 0x51 and 0x55) and luck (0x54).
 constexpr std::uint8_t ExcellentOptionFrom = 0x50;
 constexpr std::uint8_t ExcellentOptionTo = 0x53;

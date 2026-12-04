@@ -8,6 +8,7 @@
 #include "Tables/TextTable.h"
 #include "Tables/MacroFile.h"
 #include "Ui/ChatLog.h"
+#include "Tables/TextIndex.h"
 
 #include <array>
 #include <cstddef>
@@ -55,7 +56,7 @@ inline constexpr std::size_t DuelBusyText = 915;
 // 0x576718: /personalshop with the trainer open (0x770f388), with type 1.
 inline constexpr std::size_t ShopTrainerText = 1121;
 // 0x576860: /personalshop without the level (0x770f5e0), a format with the level, with type 1.
-inline constexpr std::size_t ShopLevelText = 1123;
+inline constexpr std::size_t ShopLevelText = Tables::Texts::UsableFromLevelText;
 // 0x576810: the level to open one's own shop.
 inline constexpr std::uint16_t ShopLevel = 6;
 

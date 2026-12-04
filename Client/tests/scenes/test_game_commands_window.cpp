@@ -549,7 +549,7 @@ TEST_P(GameCommandsWindowTest, TheChosenPlayerGoesNextToTheMouse)
     constexpr std::int32_t MouseY = 150;
     constexpr Color NotReady{1.0f, 0.2f, 0.2f, 1.0f};
     Client::Kernel::ActorState& player = m_world->Actors()[Chosen];
-    player.byte88 = 1;
+    player.kind = 1;
     player.type = 0x20a;
     constexpr std::string_view Name = "Brezal";
     for (std::size_t letter = 0; letter < Name.size(); ++letter)
@@ -613,10 +613,10 @@ TEST_P(GameCommandsWindowTest, TheChosenPlayerGoesNextToTheMouse)
         SCOPED_TRACE(testing::Message() << type << ", " << int{kind} << ", " << chosen);
         player.type = type;
         player.byte3e3 = 0;
-        player.byte88 = kind;
+        player.kind = kind;
         Client::Kernel::ActorState& actor = m_world->Actors()[chosen];
         actor.type = type;
-        actor.byte88 = kind;
+        actor.kind = kind;
         m_world->SelectedTargets()[2] = static_cast<std::int32_t>(chosen);
         ASSERT_TRUE(Redraw(MouseX, MouseY).HasValue());
         EXPECT_EQ(m_text.texts.size(), 12U);
@@ -636,7 +636,7 @@ TEST_P(GameCommandsWindowTest, AStrayChosenOrCommandCuts)
     EXPECT_NE(outside.Error().find("0x40aa8d"), std::string::npos) << outside.Error();
 
     Client::Kernel::ActorState& player = m_world->Actors()[5];
-    player.byte88 = 1;
+    player.kind = 1;
     player.type = 0x20a;
     m_world->SelectedTargets()[2] = 5;
     Window().target = 5;

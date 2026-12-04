@@ -213,7 +213,7 @@ struct StepWorld
         ActorState& actor = world->Actors()[slot];
         actor = Client::Tests::UnarmedPlayer(characterClass);
         actor.alive = true;
-        actor.byte88 = 1;
+        actor.kind = 1;
         actor.pk = 3;
         actor.animation.action = 1;
         return actor;

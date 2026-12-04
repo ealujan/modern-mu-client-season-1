@@ -149,7 +149,7 @@ protected:
         ActorState& actor = m_world->Actors()[index];
         actor.alive = true;
         actor.seen = true;
-        actor.byte88 = 1;
+        actor.kind = 1;
         actor.pk = 3;
         actor.word1f2 = 0xffff;
         Name(actor, name);

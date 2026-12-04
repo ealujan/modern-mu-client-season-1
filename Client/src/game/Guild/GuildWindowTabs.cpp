@@ -28,6 +28,7 @@
 #include "Ui/GameUiState.h"
 #include "Ui/KitColors.h"
 #include "Kernel/GuildDirectory.h"
+#include "Tables/TextIndex.h"
 
 #include <array>
 #include <cstddef>
@@ -68,8 +69,8 @@ constexpr std::size_t MembersText = 1310;
 constexpr std::size_t NoticeNameText = 1321;
 constexpr std::size_t NoNoticeNameText = 1361;
 constexpr std::size_t NoticeTitleText = 1323;
-constexpr std::size_t MasterLeaveText = 188;
-constexpr std::size_t LeaveText = 189;
+constexpr std::size_t MasterLeaveText = Tables::Texts::RemoveText;
+constexpr std::size_t LeaveText = Tables::Texts::WithdrawText;
 // 0x650047..0x650098: class 4 (+0xb & 7) adds the leadership (+0x20) / 10 to the level (+0xe) / 10, up to 0x50.
 constexpr Kernel::CharacterClass LeadingClass = Kernel::CharacterClass::DarkLord;
 constexpr std::int32_t LevelsPerMember = 10;

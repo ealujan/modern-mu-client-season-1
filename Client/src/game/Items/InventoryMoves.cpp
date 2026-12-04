@@ -44,6 +44,8 @@
 #include "Models/Cloth.h"
 #include "Kernel/TradeState.h"
 #include "Kernel/PersonalShopState.h"
+#include "Tables/PlayerActions.h"
+#include "Tables/ItemCode.h"
 
 #include <algorithm>
 #include <array>
@@ -116,8 +118,8 @@ constexpr std::size_t SecondRingSlot = 11;
 constexpr std::uint8_t NoEquipSlot = 0;
 
 constexpr std::uint16_t GuardianAngel = 0x1a00;
-constexpr std::uint16_t HornOfUnilia = 0x1a02;
-constexpr std::uint16_t HornOfDinorant = 0x1a03;
+constexpr std::uint16_t HornOfUnilia = static_cast<std::uint16_t>(Tables::ItemCodes::HornOfUnilia);
+constexpr std::uint16_t HornOfDinorant = static_cast<std::uint16_t>(Tables::ItemCodes::HornOfDinorant);
 constexpr std::uint16_t DarkHorseHorn = 0x1a04;
 constexpr std::uint16_t WizardsRing = 0x1a14;
 constexpr std::uint16_t HornOfDoom = 0x1a25;
@@ -170,7 +172,7 @@ constexpr std::int32_t BlessDialog = 0xa9;
 
 // 0x5bee04..0x5bf2a0, the equipment test.
 constexpr std::uint8_t ClassUpperMask = 0xf8;
-constexpr std::int32_t FirstBow = 0x800;
+constexpr std::int32_t FirstBow = Tables::FirstCodeOf(Tables::ItemGroup::Bows);
 constexpr std::int32_t BowsEnd = 0xa00;
 constexpr std::uint16_t FirstPetForbidden = 0x1a0e;
 constexpr std::uint16_t LastPetForbidden = 0x1a13;
@@ -185,11 +187,11 @@ using Maps::AtlansMap;
 using Maps::IcarusMap;
 using Maps::IsChaosCastle;
 constexpr std::uint32_t CrywolfLockFlag = 0x200000;
-constexpr std::uint16_t FirstRidingAction = 0xc5;
-constexpr std::uint16_t LastRidingAction = 0xc8;
+constexpr Tables::PlayerAction FirstRidingAction = Tables::FirstEmoteAction;
+constexpr Tables::PlayerAction LastRidingAction = 0xc8;
 constexpr std::int32_t FirstOneHanded = 0;
 constexpr std::int32_t OneHandedEnd = 0x600;
-constexpr std::int32_t FirstStaff = 0xa00;
+constexpr std::int32_t FirstStaff = Tables::FirstCodeOf(Tables::ItemGroup::Staffs);
 constexpr std::int32_t StavesEnd = 0xc00;
 constexpr std::int32_t WideItem = 2;
 // In the repo's Text.bmd, 1862 and 1915 are empty.

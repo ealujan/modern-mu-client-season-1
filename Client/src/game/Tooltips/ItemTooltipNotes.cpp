@@ -7,6 +7,9 @@
 #include "Tooltips/TooltipWriter.h"
 #include "Kernel/WorldState.h"
 #include "Kernel/ItemState.h"
+#include "Tables/TextIndex.h"
+#include "Tooltips/TooltipsTexts.h"
+#include "Tables/ItemCode.h"
 
 #include <algorithm>
 #include <array>
@@ -35,8 +38,8 @@ constexpr std::uint16_t BlessBundle = 0x181e;
 constexpr std::uint16_t SoulBundle = 0x181f;
 constexpr std::size_t BundleText = 1819;
 constexpr std::size_t UnbundleText = 1820;
-constexpr std::size_t BlessText = 1806;
-constexpr std::size_t SoulText = 1807;
+constexpr std::size_t BlessText = Tables::Texts::JewelOfBlessText;
+constexpr std::size_t SoulText = Tables::Texts::JewelOfSoulText;
 
 // 0x5b5a11..0x5b5c60: one loose text per type, in white.
 struct TypeText
@@ -54,7 +57,7 @@ constexpr std::array<TypeText, 8> TypeTexts{{{0x1c0d, 572},
                                              {0x1c16, 619},
                                              {0x1c1f, 1289}}};
 constexpr std::uint16_t Guardian = 0x1a00;
-constexpr std::size_t AbsorbText = 578;
+constexpr std::size_t AbsorbText = Texts::DamageAbsorptionText;
 constexpr std::int32_t GuardianAbsorb = 0x14;
 constexpr std::size_t MaxLifeText = 739;
 constexpr std::int32_t GuardianLife = 0x32;
@@ -66,8 +69,8 @@ constexpr std::int32_t FirstWing = 0x1800;
 constexpr std::int32_t LastWing = 0x1802;
 constexpr std::int32_t FirstHighWing = 0x1803;
 constexpr std::int32_t LastHighWing = 0x1806;
-constexpr std::size_t AddDamageText = 577;
-constexpr std::size_t SpeedText = 579;
+constexpr std::size_t AddDamageText = Texts::DamageIncreaseText;
+constexpr std::size_t SpeedText = Texts::SpeedIncreaseText;
 constexpr std::int32_t WingBase = 0xc;
 constexpr std::int32_t HighWingDamageBase = 0x20;
 constexpr std::int32_t HighWingAbsorbBase = 0x19;
@@ -87,15 +90,15 @@ constexpr std::size_t RemoveStatText = 1910;
 constexpr std::array<std::size_t, 2> StatTails{AddStatText, RemoveStatText};
 constexpr std::size_t RemovedText = 1908;
 constexpr std::int32_t CommandFruitLevel = 4;
-constexpr std::size_t UsableByText = 61;
-constexpr std::size_t DarkLordText = 24;
+constexpr std::size_t UsableByText = Texts::UsableByText;
+constexpr std::size_t DarkLordText = Texts::DarkLordText;
 constexpr std::uint16_t FirstCloakPiece = 0x1a10;
 constexpr std::uint16_t SecondCloakPiece = 0x1a11;
 constexpr std::size_t CloakText = 816;
 constexpr std::uint16_t BloodCastleTicket = 0x1a12;
 constexpr std::size_t BloodCastleText = 814;
-constexpr std::size_t RightClickText = 638;
-constexpr std::size_t EventTimeText = 639;
+constexpr std::size_t RightClickText = Texts::RightClickToSeeText;
+constexpr std::size_t EventTimeText = Texts::TimeLeftToTheEventText;
 constexpr std::uint16_t SiegePotion = 0x1c07;
 constexpr std::array<std::size_t, 3> BlessPotionTexts{1417, 1418, 1419};
 constexpr std::array<std::size_t, 3> SoulPotionTexts{1638, 1639, 1472};
@@ -137,12 +140,12 @@ constexpr std::int32_t ShownMaximumLevel = 400;
 // 0x6c9b80 and 0x6c9b98, from the .data.
 constexpr std::string_view ChaosCastleHeaderFormat = "%s %s    %s      %s    ";
 constexpr std::string_view ChaosCastleRowFormat = "        %d             %3d~%3d     %3d,000";
-constexpr std::size_t ChaosCastleText = 1147;       // 0x7711200
-constexpr std::size_t LevelText = 368;              // 0x76d811c
-constexpr std::size_t MinimumLevelText = 935;       // 0x7701990
-constexpr std::size_t PriceText = 936;              // 0x7701abc
-constexpr std::size_t RightClickToEnterText = 1157; // 0x7711db8
-constexpr std::uint16_t LordSign = 0x1c15;
+constexpr std::size_t ChaosCastleText = 1147;                             // 0x7711200
+constexpr std::size_t LevelText = Tables::Texts::LevelText;               // 0x76d811c
+constexpr std::size_t MinimumLevelText = Tables::Texts::MinimumLevelText; // 0x7701990
+constexpr std::size_t PriceText = Tables::Texts::ValueText;               // 0x7701abc
+constexpr std::size_t RightClickToEnterText = 1157;                       // 0x7711db8
+constexpr std::uint16_t LordSign = static_cast<std::uint16_t>(Tables::ItemCodes::Rena);
 constexpr std::int32_t LordSignLevel = 3;
 constexpr std::size_t LordSignText = 1291;
 constexpr std::uint16_t LostMap = 0x1c1c;
@@ -169,11 +172,11 @@ constexpr std::string_view KalimaHeaderFormat = "%s %s       %s    ";
 constexpr std::string_view KalimaRowFormat = "        %d             %3d~%3d     ";
 // 0x6c6484.
 constexpr std::string_view KalimaBreak = "\n";
-constexpr std::size_t KalimaText = 58;            // 0x76c15d4
-constexpr std::size_t MagicStoneText = 1184;      // 0x7713d5c
-constexpr std::size_t KalimaFromLevelText = 1123; // 0x770f5e0
+constexpr std::size_t KalimaText = 58;                                          // 0x76c15d4
+constexpr std::size_t MagicStoneText = 1184;                                    // 0x7713d5c
+constexpr std::size_t KalimaFromLevelText = Tables::Texts::UsableFromLevelText; // 0x770f5e0
 constexpr std::uint16_t MarkOfKundun = 0x1c1d;
-constexpr std::size_t MarkCountText = 1181;
+constexpr std::size_t MarkCountText = Texts::FractionText;
 constexpr std::size_t MarkReadyText = 1182;
 constexpr std::size_t MarkMissingText = 1183;
 constexpr std::int32_t MarksForAMap = 5;

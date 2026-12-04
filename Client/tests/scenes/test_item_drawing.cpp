@@ -157,7 +157,7 @@ ActorState PlayerWearing(std::uint8_t characterClass, std::uint16_t head, const 
     ActorState actor;
     actor.type = Client::Tables::PlayerSkeletonModel;
     actor.characterClass = characterClass;
-    actor.byte88 = 1;
+    actor.kind = 1;
     actor.dword58 = -1;
     actor.dword64 = -1;
     actor.float94 = 1.2f;

@@ -231,7 +231,7 @@ Core::Expected<void, std::string> RebuildPreview(CreatePreview& preview, std::ui
     {
         return built;
     }
-    preview.byte88 = 0;
+    preview.kind = 0;
     if (const auto* skeleton = models.SkeletonOf(Models::ModelId{preview.type}))
     {
         Models::SetAction(preview.animation, *skeleton, GreetingAction);

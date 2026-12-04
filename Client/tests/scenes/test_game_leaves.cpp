@@ -432,7 +432,7 @@ TEST_F(GameLeavesTest, MovingCloudCreatorsRunTheRealSharedMovementSpeedWithoutAS
         PrepareCloud(map, 613, &particles);
         m_cloudHero.movement = 1;
         m_cloudHero.type = 0x20a;
-        m_cloudHero.byte88 = 1;
+        m_cloudHero.kind = 1;
         m_cloudHero.pet.model = 0x1c37;
         m_movementSpeed.itemCounterBits = 123;
         ASSERT_TRUE(Client::Weather::StepGameLeaves(m_context).HasValue());

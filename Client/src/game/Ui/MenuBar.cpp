@@ -7,6 +7,7 @@
 #include "Ui/Button.h"
 #include "Ui/NewUi.h"
 #include "Ui/Widget.h"
+#include "Assets/TextureSlots.h"
 
 #include <bit>
 #include <cstdint>
@@ -19,9 +20,9 @@ namespace
 {
 // 0x641000: the buttons, from server_menu_b_all (slot 0x10) and server_credit_b_all (0x11), and the deco.tga ornament
 // (0x12), 189 × 103 with its point at (105, 59).
-constexpr Render::TextureSlot MenuSlot{0x10};
-constexpr Render::TextureSlot CreditSlot{0x11};
-constexpr Render::TextureSlot OrnamentSlot{0x12};
+constexpr Render::TextureSlot MenuSlot = Assets::TextureSlots::LoginMenuButton;
+constexpr Render::TextureSlot CreditSlot = Assets::TextureSlots::LoginCreditButton;
+constexpr Render::TextureSlot OrnamentSlot = Assets::TextureSlots::LoginDeco;
 constexpr int ButtonWidth = 54;
 constexpr int ButtonHeight = 30;
 constexpr int OrnamentWidth = 189;

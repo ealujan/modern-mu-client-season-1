@@ -163,7 +163,7 @@ void CopyTheIdentity(const Protocol::FrontEnd::CharacterSelectResult& reply,
     }
     hero.pk = reply.pk;
     hero.controlCode = reply.controlCode;
-    hero.byte88 = 1;
+    hero.kind = 1;
 }
 
 // 0x4c4712: 0x512a30 with the previously published hero (0x743a170 changes only at 0x4c4725): WinMain's slot 0 on the

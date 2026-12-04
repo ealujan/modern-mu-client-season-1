@@ -1368,7 +1368,7 @@ TEST_F(GameChat, TradeWithTheChosenSaysWhoWasAsked)
     world.DrawingEnabled() = true;
     auto& other = world.Actors()[world.HeroIndex() + 1];
     other.alive = true;
-    other.byte88 = 1;
+    other.kind = 1;
     other.type = 0x20a;
     other.key = 0x0456;
     for (std::size_t i = 0; i < 6; ++i)

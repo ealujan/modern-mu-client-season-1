@@ -114,7 +114,7 @@ struct ArrivingHero
         auto& target = Target();
         target.alive = true;
         target.type = 0x20;
-        target.byte88 = 2;
+        target.kind = 2;
         target.byte370 = 2;
         target.key = TargetKey;
         target.alpha = 1.0f;

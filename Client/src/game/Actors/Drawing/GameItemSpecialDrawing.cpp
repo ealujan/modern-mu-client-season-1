@@ -12,6 +12,7 @@
 #include "Actors/Drawing/CharacterDrawing.h"
 #include "Actors/Drawing/GameItemGlowEffects.h"
 #include "Particles/Sprites.h"
+#include "Assets/TextureSlots.h"
 #include <glm/ext/vector_float2.hpp>
 #include <glm/ext/vector_float3.hpp>
 
@@ -34,7 +35,7 @@ constexpr std::uint32_t Textured = 2;
 constexpr float Slow = 0.0001f;
 constexpr float Scroll = 0.0005f;
 constexpr float PulseFrequency = 0.001f;
-constexpr Render::TextureSlot ArmorChrome{0x5c1};
+constexpr Render::TextureSlot ArmorChrome = Assets::TextureSlots::Bab2;
 using Math::F32;
 // Each pass's parameters are not stores. Only Store publishes the MOV and FSTP of 0x609640.
 class ItemRenderer

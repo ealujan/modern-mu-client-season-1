@@ -54,7 +54,7 @@ protected:
         ActorState& actor = m_world->Actors()[index];
         actor.alive = true;
         actor.seen = true;
-        actor.byte88 = kind;
+        actor.kind = kind;
         actor.pk = 2;
         actor.word1f2 = 0xffff;
         actor.name.fill(std::byte{0});

@@ -300,7 +300,7 @@ Core::Expected<void, std::string> ApplySummonRecord(const Protocol::Actors::Summ
     // 0x4ca4de..0x4ca4fa.
     constexpr std::uint8_t PkMask = 0xf;
     constexpr std::uint8_t MurdererPk = 6;
-    actor.byte88 = 1;
+    actor.kind = 1;
     actor.pk = record.directionAndPk & PkMask;
     if (actor.pk >= MurdererPk)
         actor.level = 1;
@@ -374,7 +374,7 @@ Core::Expected<void, std::string> ApplyObjectPlayer(const Protocol::Actors::Obje
         static_cast<std::uint8_t>((classByte & EvolutionBit) | (classByte >> ClassShift)) >> 1);
     actor.skin = 0;
     actor.pk = 0;
-    actor.byte88 = ObjectClass;
+    actor.kind = ObjectClass;
     if (auto flagged = Actors::ApplyEffectFlags(actor, record.effects, index == world.HeroIndex(), resources);
         !flagged.HasValue())
         return flagged;
@@ -500,7 +500,7 @@ Core::Expected<void, std::string> ApplyViewportObjects(const Protocol::Actors::O
                                                        const Kernel::WorldEntryResources& resources,
                                                        const Actors::IViewportHooks& hooks)
 {
-    constexpr std::uint8_t PlayerKind = 1;
+    using Kernel::PlayerKind;
     constexpr std::uint8_t FirstMonsterKind = 2;
     constexpr std::uint8_t LastMonsterKind = 3;
     for (const Protocol::Actors::ObjectRecord& record : objects.records)

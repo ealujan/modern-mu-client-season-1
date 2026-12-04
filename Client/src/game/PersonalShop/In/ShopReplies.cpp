@@ -21,6 +21,7 @@
 #include "Models/Cloth.h"
 #include "Kernel/PersonalShopState.h"
 #include "Kernel/ShopTitles.h"
+#include "Tables/TextIndex.h"
 
 #include <algorithm>
 #include <array>
@@ -41,10 +42,10 @@ namespace Shop = Protocol::PersonalShop;
 // The padding and the serial of a C3 (0x40b0a0).
 constexpr std::uint32_t C3Randoms = 2;
 // The Text.bmd texts ((address − 0x76bd1dc) / 300).
-constexpr std::size_t ShopListRefusedText = 1120; // 0x770f25c, the 3F 05 with 3
-constexpr std::size_t ShopGoneText = 1166;        // 0x7712844, the 3F 06 with 6
-constexpr std::size_t PurchaseSevenText = 423;    // 0x76dc190, the 3F 06 with 7
-constexpr std::size_t PurchaseEightText = 375;    // 0x76d8950, the 3F 06 with 8
+constexpr std::size_t ShopListRefusedText = 1120;                           // 0x770f25c, the 3F 05 with 3
+constexpr std::size_t ShopGoneText = 1166;                                  // 0x7712844, the 3F 06 with 6
+constexpr std::size_t PurchaseSevenText = Tables::Texts::OutOfZenText;      // 0x76dc190, the 3F 06 with 7
+constexpr std::size_t PurchaseEightText = Tables::Texts::InventoryFullText; // 0x76d8950, the 3F 06 with 8
 // 0x4db8a1 and 0x4dbcc0
 constexpr std::uint8_t ListRefused = 3;
 constexpr std::uint8_t Bought = 1;

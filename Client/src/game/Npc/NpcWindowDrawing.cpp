@@ -23,6 +23,7 @@
 #include "Ui/PanelRegistry.h"
 #include "Crt/SprintfFormat.h"
 #include "Ui/Widget.h"
+#include "Tables/TextIndex.h"
 
 #include <array>
 #include <bit>
@@ -46,10 +47,10 @@ constexpr Render::Color White{1.0f, 1.0f, 1.0f, 1.0f};
 
 // The Text.bmd texts (the address − 0x76bd1dc, over 300).
 constexpr std::size_t ShopTitleText = 230;
-constexpr std::size_t ShopTaxText = 1623;
+constexpr std::size_t ShopTaxText = Tables::Texts::TaxRateText;
 constexpr std::size_t BuyHelpText = 231;
 constexpr std::size_t SellHelpText = 232;
-constexpr std::size_t RepairHelpText = 233;
+constexpr std::size_t RepairHelpText = Tables::Texts::RepairText;
 constexpr std::size_t RepairAllHelpText = 237;
 constexpr std::size_t RepairAllPriceText = 239;
 
@@ -113,7 +114,7 @@ constexpr Render::Color LockedTitleColor{1.0f, 1.0f, 0.0f, 1.0f};
 constexpr double ZenBackLeft = 50.0;
 constexpr float ZenBackTop = 352.7f;
 // 0x5f52a7..0x5f5322: text 224 at x − 0x1e and the zen at x + 10, 3 lower.
-constexpr std::size_t ZenText = 224;
+constexpr std::size_t ZenText = Tables::Texts::ZenText;
 constexpr std::int32_t ZenLabelLeft = 0x1e;
 // 0x5f5327..0x5f5394: text 266 at (_ftol(x + 50), _ftol(y + 374)) (0x6b86b0 and 0x6ba684), in red.
 constexpr std::size_t FeeText = 266;

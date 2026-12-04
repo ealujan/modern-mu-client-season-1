@@ -153,7 +153,7 @@ constexpr std::int32_t MixModes = 2;
 constexpr std::int32_t LuckDialogLines = 1;
 constexpr std::int32_t LuckDialogText = 0x76e;
 // 0x628582..0x62858e: 0x9a's yes without the item (the dword 0x78a59cc at 0xff) does nothing.
-constexpr std::uint32_t NoDialogItem = 0xff;
+using Items::NoDialogItem;
 // 0x628702..0x628710: the item's level, (0x78a59cc >> 3) & 0xf.
 constexpr unsigned ItemLevelShift = 3;
 constexpr std::uint32_t ItemLevelMask = 0xf;

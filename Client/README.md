@@ -602,8 +602,8 @@ CI checks the boundaries with the tools in [`tools/architecture/`](tools/archite
 
 - `check_layers.py`: an include that breaks the layers, or a file without a module, fails.
 - `check_named_values.py`: a value of a home-only space (opcodes, subcodes, shared numbers) defined outside its home
-  always fails; in the other spaces, a value defined again fails (or is reported, in a watched space) unless the
-  baseline lists it.
+  fails; in the other spaces, a literal outside the home that defines the value, or one value written as a literal in
+  two files, fails. There is no baseline.
 - `check_function_size.py`: a function over 60 lines fails unless the baseline lists it at its size or more; the
   switches transcribed from the original are listed exceptions.
 - `check_rounded_math.py`: math the C library or glm rounds is taken from `Math/RoundedMath.h` (ADR 0027).

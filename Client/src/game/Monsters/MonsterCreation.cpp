@@ -214,7 +214,7 @@ bool WriteByte(Kernel::ActorState& actor, std::uint16_t offset, std::uint8_t val
         actor.alive = value != 0;
         return true;
     case 0x88:
-        actor.byte88 = value;
+        actor.kind = value;
         return true;
     case 0x92:
         actor.byte92 = value;
@@ -555,7 +555,7 @@ private:
         actor.word376 = static_cast<std::uint16_t>(m_type);
         actor.byte8 = 0;
         actor.attackTarget = static_cast<std::uint16_t>(m_resources.world.HeroSlot());
-        actor.byte88 = tail.objectClass;
+        actor.kind = tail.objectClass;
         return {};
     }
 

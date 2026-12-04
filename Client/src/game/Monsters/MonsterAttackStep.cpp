@@ -33,6 +33,7 @@
 #include "Assets/FaunaModels.h"
 #include "Audio/SoundId.h"
 #include "Sound/SoundIds.h"
+#include "Tables/SkillId.h"
 
 #include <glm/ext/vector_float3.hpp>
 
@@ -61,9 +62,9 @@ constexpr std::uint16_t SkillCloseRandoms = 1;
 // 0x4f80e0..0x4f80f4, 0x43b055..0x43b069: the pool slots accepted as a target.
 constexpr std::int16_t PoolSlots = 400;
 // '2' in +0x38e: the skill that fires the effect of the 0x4f5b70 cases and of the 0x17c in 0x4324c0.
-constexpr std::uint8_t CaseSkill = 0x32;
+constexpr std::uint8_t CaseSkill = Tables::FlameOfEvilSkill;
 // 0x4f811b, 0x4f8a2c: the skills of the tail's two switches.
-constexpr std::uint8_t KindSkill = 0x11;
+constexpr std::uint8_t KindSkill = Tables::EnergyBallSkill;
 constexpr std::uint8_t BoneSkill = 3;
 constexpr std::uint16_t ThreeAquagoldArrowsKind = 0x39;
 // The +0x381 values the cases check.
@@ -616,8 +617,8 @@ Core::Expected<void, std::string> RaiseTheRings(Kernel::ActorState& actor, std::
 Core::Expected<void, std::string> StepTheKalimaSkill(Kernel::ActorState& actor, std::uint8_t skill, std::size_t slot,
                                                      const Actors::CharacterStepContext& context)
 {
-    constexpr std::uint8_t BurstSkill = 1;
-    constexpr std::uint8_t RingSkill = 0x37;
+    constexpr std::uint8_t BurstSkill = Tables::PoisonSkill;
+    constexpr std::uint8_t RingSkill = Tables::FireSlashSkill;
     constexpr std::uint8_t ShieldSkill = 0xc8;
     constexpr std::uint8_t WardSkill = 0xc9;
     constexpr std::uint8_t GuardSkill = 0xca;
@@ -774,7 +775,7 @@ Core::Expected<Helped, std::string> StepKalima(Kernel::ActorState& actor, const 
         return Helped::Exit;
     case 0x43ae56:
     {
-        constexpr std::uint8_t BurstSkill = 1;
+        constexpr std::uint8_t BurstSkill = Tables::PoisonSkill;
         const std::uint8_t skill = ReadTheSkill(actor, context.random);
         if (actor.byte381 != FourteenthStep)
             return Helped::Exit;

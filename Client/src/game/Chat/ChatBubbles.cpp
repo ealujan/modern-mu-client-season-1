@@ -18,6 +18,7 @@
 #include "Chat/ChatRuntime.h"
 #include "Ui/GameUiState.h"
 #include "Kernel/PersonalShopState.h"
+#include "Tables/TextIndex.h"
 
 #include <algorithm>
 #include <array>
@@ -34,10 +35,10 @@ namespace Client::Chat
 namespace
 {
 // +0x88 of the characters 0x557560 searches, in this order.
-constexpr std::uint8_t PlayerKind = 1;
-constexpr std::uint8_t MonsterKind = 2;
+using Kernel::MonsterKind;
+using Kernel::PlayerKind;
 // 0x55719c: with +0x88 at 4, the color is 0.
-constexpr std::uint8_t NpcKind = 4;
+using Kernel::NpcKind;
 // 0x557797: the owner's +0x376 to fill the whisper target.
 constexpr std::uint16_t WhisperableWord376 = 0xff;
 constexpr std::int32_t Width640 = 640;
@@ -52,13 +53,13 @@ std::string_view CString(std::string_view text)
 
 // 0x556dd0: the Text.bmd texts (the address − 0x76bd1dc, / 300). The alliance by +0x370 (4, 2 and 8; 4 and 2 with the
 // Guild Master, +0x368 at 0x80) and the post by +0x368 (0 the member, 0x80, 0x40 and 0x20).
-constexpr std::size_t UnionMasterTexts[] = {1296, 1298}; // 0x771c09c and 0x771c2f4
-constexpr std::size_t UnionMemberTexts[] = {1295, 1297}; // 0x771bf70 and 0x771c1c8
-constexpr std::size_t UnionKind8Text = 1299;             // 0x771c420
-constexpr std::size_t MemberPostText = 1330;             // 0x771e874
-constexpr std::size_t MasterPostText = 1300;             // 0x771c54c
-constexpr std::size_t AssistantPostText = 1301;          // 0x771c678
-constexpr std::size_t BattlePostText = 1302;             // 0x771c7a4
+constexpr std::size_t UnionMasterTexts[] = {1296, 1298};                           // 0x771c09c and 0x771c2f4
+constexpr std::size_t UnionMemberTexts[] = {1295, 1297};                           // 0x771bf70 and 0x771c1c8
+constexpr std::size_t UnionKind8Text = 1299;                                       // 0x771c420
+constexpr std::size_t MemberPostText = 1330;                                       // 0x771e874
+constexpr std::size_t MasterPostText = 1300;                                       // 0x771c54c
+constexpr std::size_t AssistantPostText = Tables::Texts::GuildMasterAssistantText; // 0x771c678
+constexpr std::size_t BattlePostText = Tables::Texts::BattleMasterText;            // 0x771c7a4
 constexpr std::uint8_t MasterStatus = 0x80;
 constexpr std::uint8_t AssistantStatus = 0x40;
 constexpr std::uint8_t BattleStatus = 0x20;
@@ -218,7 +219,7 @@ Core::Expected<void, std::string> AddChatBubble(Kernel::WorldState& world, ChatR
     text = CString(text);
     ChatBubbleTable& bubbles = chat.bubbles;
     // 0x557190..0x5571a6: without a color (−1), the PK; with +0x88 at 4, 0.
-    const std::uint8_t shown = color.value_or(speaker.byte88 == NpcKind ? std::uint8_t{0} : speaker.pk);
+    const std::uint8_t shown = color.value_or(speaker.kind == NpcKind ? std::uint8_t{0} : speaker.pk);
     ChatBubble* bubble = nullptr;
     bool ownEntry = false;
     for (ChatBubble& entry : bubbles)
@@ -296,7 +297,7 @@ Core::Expected<void, std::string> AddChatBubbleByName(Kernel::WorldState& world,
         for (std::size_t index = 0; index < Searched; ++index)
         {
             const Kernel::ActorState& actor = actors[index];
-            if (actor.alive && actor.byte88 == kind && Actors::ChatNameOf(actor) == name)
+            if (actor.alive && actor.kind == kind && Actors::ChatNameOf(actor) == name)
                 return AddChatBubble(world, chat, measure, name, text, index, mode);
         }
     }

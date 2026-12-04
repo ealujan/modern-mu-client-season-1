@@ -6,6 +6,7 @@
 #include "Monsters/NpcNames.h"
 #include "Ui/GameText.h"
 #include "Crt/SprintfFormat.h"
+#include "Tables/TextIndex.h"
 
 #include <algorithm>
 #include <array>
@@ -88,7 +89,7 @@ constexpr std::array<NameCase, 16> BoxOfLuckNames{
 constexpr std::int32_t FirstPlusBox = 8;
 constexpr std::int32_t LastPlusBox = 12;
 constexpr std::int32_t PlusBoxBase = 7;
-constexpr std::size_t PlusBoxText = 115;
+constexpr std::size_t PlusBoxText = Tables::Texts::BoxOfKundunText;
 
 // 0x5b2131: "%s %s" with texts 738 and 102.
 constexpr std::uint16_t Type180b = 0x180b;
@@ -130,7 +131,7 @@ Core::Expected<std::string_view, std::string> TextOf(const Tables::TextTable* te
 constexpr std::array<std::uint32_t, 16> TransformationMonsters{
     0x2, 0x7, 0xe, 0x8, 0x9, 0x29, 0xf9b5f7c8, 0xb020a9c5, 0x20e2c7ed, 0xe0c7a9bf, 0xc7b1, 0x0, 0x0, 0x0, 0x0, 0x0};
 constexpr std::uint16_t TransformationRing = 0x1a0a;
-constexpr std::size_t TransformationRingText = 103;
+constexpr std::size_t TransformationRingText = Tables::Texts::TransformationRingText;
 
 // 0x6c9350..0x6c9737 of the c32bbd5f: the ticket's ten prizes, 100 bytes each, each up to its '\0' (EUC-KR). From 0
 // to 9: 히딩크 고향 여행권, 펜티엄4 컴퓨터, 디지탈카메라, 로지텍 무선 마우스+키보드 세트, 256M 램, 6개월 잡지 구독권,

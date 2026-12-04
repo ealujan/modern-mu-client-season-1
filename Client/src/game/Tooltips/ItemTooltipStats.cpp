@@ -4,6 +4,9 @@
 #include "Tooltips/TooltipWriter.h"
 #include "Kernel/ItemState.h"
 #include "Tables/SkillId.h"
+#include "Tables/TextIndex.h"
+#include "Tooltips/TooltipsTexts.h"
+#include "Tables/ItemCode.h"
 
 #include <algorithm>
 #include <array>
@@ -27,17 +30,17 @@ bool InRange(std::int32_t type, std::int32_t first, std::int32_t last)
 
 // 0x1a13 (0x5b45fb..0x5b4c07), the angel quest's item: 730 and 815, the damage and the fixed stats of its level (0 to
 // 2), 87, 94 and the four options of its level (with the mana of skill 0x16 or 0x18 at levels 1 and 2).
-constexpr std::uint16_t AngelQuestItem = 0x1a13;
+constexpr std::uint16_t AngelQuestItem = static_cast<std::uint16_t>(Tables::ItemCodes::AbsoluteWeaponOfArchangel);
 constexpr std::size_t QuestText = 730;
 constexpr std::size_t AngelText = 815;
 constexpr std::size_t DamageFormatText = 42;
 constexpr std::size_t OneHandedText = 40;
 constexpr std::size_t TwoHandedText = 41;
-constexpr std::size_t AttackSpeedText = 64;
-constexpr std::size_t StrengthText = 73;
-constexpr std::size_t AgilityText = 75;
+constexpr std::size_t AttackSpeedText = Tables::Texts::AttackSpeedText;
+constexpr std::size_t StrengthText = Texts::RequiredStrengthText;
+constexpr std::size_t AgilityText = Texts::RequiredAgilityText;
 constexpr std::size_t LuckText = 87;
-constexpr std::size_t CriticalText = 94;
+constexpr std::size_t CriticalText = Texts::LuckText;
 constexpr std::int32_t AngelCritical = 0x14;
 
 struct AngelLevel
@@ -55,10 +58,10 @@ constexpr std::array<AngelLevel, 3> AngelLevels{{{DamageFormatText, 0x6b, 0x6e, 
                                                  {TwoHandedText, 0x78, 0x8c, 0x23, 0x8c, 0x15e}}};
 // Level 0: 79 (0x35) in bold, 631 and 632 (2). Levels 1 and 2: the mana of skill 0x16 with 84 or of 0x18 with 86, 629
 // and 630 (2). Then, 628, 633 (7), 634 and 635.
-constexpr std::size_t MagicDamageText = 79;
+constexpr std::size_t MagicDamageText = Texts::MagicDamageIncreaseText;
 constexpr std::int32_t AngelMagicDamage = 0x35;
 constexpr std::size_t MagicLevelText = 631;
-constexpr std::size_t MagicPercentText = 632;
+constexpr std::size_t MagicPercentText = Texts::MagicDamagePercentText;
 constexpr std::size_t DamageLevelText = 629;
 constexpr std::size_t DamagePercentText = 630;
 constexpr std::int32_t AngelPercent = 2;
@@ -86,8 +89,8 @@ constexpr std::size_t DropLevelText = 924;
 constexpr std::size_t NoRepairText = 926;
 constexpr std::array<std::int32_t, 2> WarriorRingDropLevels{0x28, 0x50};
 constexpr std::uint16_t EventInvitation = 0x1c13;
-constexpr std::size_t RightClickText = 638;
-constexpr std::size_t EventTimeText = 639;
+constexpr std::size_t RightClickText = Texts::RightClickToSeeText;
+constexpr std::size_t EventTimeText = Texts::TimeLeftToTheEventText;
 
 // 0x5b4f93..0x5b556b: the damage. 0xf0..0xff (the staffs and the books) with 42; the three skills without damage
 // (0x1e05, 0x1e0e and 0x1e0f) without a line; the scrolls from 0x1e00 to 0x1fff with the +0x21 of their Skill.bmd

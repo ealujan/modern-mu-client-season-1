@@ -24,6 +24,7 @@
 #include "Ui/GameUiState.h"
 #include "Ui/PanelRegistry.h"
 #include "Ui/KitColors.h"
+#include "Tables/TextIndex.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -40,9 +41,9 @@ namespace
 // 0x7701990 and 0x7701abc) and the bottom row (0x7706814).
 constexpr std::size_t TitleText = 933;
 constexpr std::size_t NameColumnText = 934;
-constexpr std::size_t LevelColumnText = 935;
-constexpr std::size_t ZenColumnText = 936;
-constexpr std::size_t CloseText = 1002;
+constexpr std::size_t LevelColumnText = Tables::Texts::MinimumLevelText;
+constexpr std::size_t ZenColumnText = Tables::Texts::ValueText;
+constexpr std::size_t CloseText = Tables::Texts::CloseText;
 // 0x448fe4..0x449050
 constexpr std::int32_t ExtraHeight = 0x3c;
 constexpr std::int32_t TitleY = 5;

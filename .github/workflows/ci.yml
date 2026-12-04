@@ -246,7 +246,7 @@ jobs:
         run: |
           python3 -I Client/tools/architecture/check_named_values.py --src Client/src --modules Client/modules.tsv \
             --map Client/docs/research/coverage/module-map.tsv --spaces Client/tools/architecture/named-values.tsv \
-            --baseline Client/tools/architecture/named-values-baseline.tsv --clean-root engine
+            --clean-root engine
           python3 -I Client/docs/research/scripts/tools/dispatcher_cases.py check \
             --cases Client/docs/research/coverage/dispatcher-cases.tsv \
             --lists Client/src/game/Protocol/Opcodes.h Client/src/game/Protocol/Session/Opcodes.h \

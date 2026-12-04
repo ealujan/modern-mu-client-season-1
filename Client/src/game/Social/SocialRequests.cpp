@@ -26,6 +26,7 @@
 #include "Tables/PlayerModels.h"
 #include "Kernel/DuelState.h"
 #include "Kernel/ShopTitles.h"
+#include "Tables/TextIndex.h"
 
 #include <algorithm>
 #include <cstddef>
@@ -44,7 +45,7 @@ namespace Client::Social
 namespace
 {
 // 0x56c6ab: +0x88 at 1, a player; 0x56c6c6: the players' type.
-constexpr std::uint8_t PlayerKind = 1;
+using Kernel::PlayerKind;
 constexpr std::uint16_t PlayerType = Tables::PlayerSkeletonModel;
 // 0x56cfbe (0x69780 = 400 × 0x438) and 0x570617 (0x190): the ones the search in front walks.
 constexpr std::size_t SearchedActors = 400;
@@ -59,8 +60,8 @@ constexpr std::uint32_t C3Randoms = 2;
 // The texts: 0x76dfe80, 0x76dffac, 0x76e1398 and 0x76cff08.
 constexpr std::size_t TradeRequestedText = 475;
 constexpr std::size_t PartyRequestedText = 476;
-constexpr std::size_t PersonalShopText = 493;
-constexpr std::size_t NotTheLeaderText = 257;
+constexpr std::size_t PersonalShopText = Tables::Texts::CannotTradeNowText;
+constexpr std::size_t NotTheLeaderText = Tables::Texts::AlreadyInAPartyText;
 
 // What a protected cell reads: opens its entry and closes it, with its close's rand().
 std::int32_t ReadCell(std::uint8_t value, std::uint8_t& depth, Crt::CrtRandom& random)
@@ -225,7 +226,7 @@ CellDistance CellDistanceToTheHero(Kernel::WorldState& world, Crt::CrtRandom& ra
 bool CanBeAsked(const Kernel::WorldState& world, std::size_t index)
 {
     const Kernel::ActorState& actor = world.Actors()[index];
-    return actor.byte88 == PlayerKind && index != world.HeroIndex() && (actor.type == PlayerType || actor.byte3e3 != 0);
+    return actor.kind == PlayerKind && index != world.HeroIndex() && (actor.type == PlayerType || actor.byte3e3 != 0);
 }
 
 bool NextToTheHero(Kernel::WorldState& world, Crt::CrtRandom& random, std::size_t index)

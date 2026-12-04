@@ -68,7 +68,7 @@ struct HitsWorld
         ActorState& hero = world.Actors()[HeroSlot];
         hero.alive = true;
         hero.seen = true;
-        hero.byte88 = 1;
+        hero.kind = 1;
         hero.key = 0x0101;
         hero.position = {12345.0f, 6789.0f, 0.0f};
     }
@@ -80,7 +80,7 @@ struct HitsWorld
         actor = ActorState{};
         actor.alive = true;
         actor.seen = true;
-        actor.byte88 = kind;
+        actor.kind = kind;
         actor.key = key;
         actor.position = {Point.x + distance, Point.y, 0.0f};
         return actor;

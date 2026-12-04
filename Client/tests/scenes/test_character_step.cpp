@@ -142,7 +142,7 @@ TEST(CharacterStepTest, TheSelectionPreviewRunsTheCommonBodyOutsideThePool)
     ActorState preview;
     preview.alive = true;
     preview.type = 0xa9;
-    preview.byte88 = 0;
+    preview.kind = 0;
     preview.animation.action = 1;
     preview.animation.previousAction = 1;
     preview.hands[0].model = Client::Kernel::NoItemModel;
@@ -315,7 +315,7 @@ struct GameWorld
         terrain.attributes = std::make_unique<Client::Data::Terrain::TerrainAttributes>();
         Hero() = Client::Tests::UnarmedPlayer(1);
         Hero().alive = true;
-        Hero().byte88 = 1;
+        Hero().kind = 1;
         Hero().pk = 3;
         Hero().animation.action = 1;
     }
@@ -331,7 +331,7 @@ struct GameWorld
         ActorState& other = world.Actors()[slot];
         other = Client::Tests::UnarmedPlayer(2);
         other.alive = true;
-        other.byte88 = 1;
+        other.kind = 1;
         other.pk = 3;
         other.animation.action = 1;
         // Idle: 0x511290 leaves the +0x39a/b target equal to the logical cell, before the first D3.
@@ -1153,7 +1153,7 @@ TEST(CharacterStepTest, TheWallsAndTheViewCoverTheFirstFourHundred)
     actors[1].cellX = 1;
     actors[1].cellY = 1;
     actors[2].alive = true;
-    actors[2].byte88 = Client::Pathfinding::NonBlockingKind;
+    actors[2].kind = Client::Pathfinding::NonBlockingKind;
     actors[2].cellX = 2;
     actors[2].cellY = 2;
     actors[3].alive = true;
@@ -1314,7 +1314,7 @@ TEST(CharacterStepTest, TheOwnRecordTimersSkipTheOthers)
     ActorState& other = tested.world.Actors()[3];
     other = Client::Tests::UnarmedPlayer(1);
     other.alive = true;
-    other.byte88 = 1;
+    other.kind = 1;
     other.position = CellCentre(10, 10);
     tested.world.OwnCharacter().word3e = 2;
     const TerrainPolygon polygon = GamePolygon(0, CellCentre(200, 200));
@@ -2334,7 +2334,7 @@ TEST(CharacterStepTest, TheExitsOf508ba0BeforeTheCell)
             tested.GiveTheHandABone();
         ActorState& other = tested.world.Actors()[3];
         other.alive = true;
-        other.byte88 = 1;
+        other.kind = 1;
         other.type = probe.type;
         other.dying = probe.dying;
         other.movement = probe.movement;
@@ -2405,7 +2405,7 @@ struct SceneCharacters
         ActorState& actor = world.Actors()[slot];
         actor = Client::Tests::UnarmedPlayer(1);
         actor.alive = true;
-        actor.byte88 = 1;
+        actor.kind = 1;
         actor.pk = 3;
         actor.position = position;
         return actor;
@@ -3080,7 +3080,7 @@ TEST(CharacterStepTest, TheEndOfTheMarkActionsLeavesTheBloodOnce)
 TEST(CharacterStepTest, TheTurnedNpcTurnsAndDrawsItsLine)
 {
     GameWorld tested;
-    tested.Hero().byte88 = 4;
+    tested.Hero().kind = 4;
     tested.Hero().subtype = 0xd2;
     tested.Hero().angles = {1.0f, 2.0f, 3.0f};
 

@@ -45,6 +45,9 @@
 #include "Sound/SoundIds.h"
 #include "Audio/SoundId.h"
 #include "Ui/GameUiState.h"
+#include "Events/EventsTexts.h"
+#include "Tables/TextIndex.h"
+#include "Tables/PlayerActions.h"
 
 #include <bit>
 #include <array>
@@ -71,13 +74,13 @@ constexpr std::size_t BloodCastleName = 1146; // 0x77110d4
 constexpr std::size_t ChaosCastleName = 1147; // 0x7711200
 
 // The notices shared by 9A (0x4da780) and AF 01 (0x4daa90).
-constexpr std::size_t WrongCloakText = 854;      // 0x76fbaa4
-constexpr std::size_t EntryOverText = 852;       // 0x76fb84c: "...en% s ya ha terminado"
-constexpr std::size_t CapacityText = 853;        // 0x76fb978: "...permitido y% d"
-constexpr std::size_t TimesPerDayText = 867;     // 0x76fc9e0: "...más que% d por día."
-constexpr std::size_t TooStrongText = 686;       // 0x76ef5c4
-constexpr std::size_t TooWeakText = 687;         // 0x76ef6f0
-constexpr std::size_t ChaosCastleNoteText = 423; // 0x76dc190, AF 01 with 7
+constexpr std::size_t WrongCloakText = Texts::CloakOfAnotherLevelText;    // 0x76fbaa4
+constexpr std::size_t EntryOverText = 852;                                // 0x76fb84c: "...en% s ya ha terminado"
+constexpr std::size_t CapacityText = 853;                                 // 0x76fb978: "...permitido y% d"
+constexpr std::size_t TimesPerDayText = 867;                              // 0x76fc9e0: "...más que% d por día."
+constexpr std::size_t TooStrongText = Texts::UnderestimatingYourselfText; // 0x76ef5c4
+constexpr std::size_t TooWeakText = Texts::WantToDieSlowlyText;           // 0x76ef6f0
+constexpr std::size_t ChaosCastleNoteText = Tables::Texts::OutOfZenText;  // 0x76dc190, AF 01 with 7
 // 0x4da803 and 0x4da86b: the number passed to the "% d" of 853, after the name.
 constexpr std::int32_t BloodCastleCapacity = 10;
 constexpr std::int32_t ChaosCastleCapacity = 100;
@@ -160,7 +163,7 @@ constexpr std::uint8_t ChaosCastleResultCount = 0xfe;
 // 0x40ba80: the time the Blood Castle and Chaos Castle 9B leave in +0x14.
 constexpr std::int32_t PlayTime = 0x384;
 // 0x5111a0(0xc0) and 0x41ed10(0x8b, 0, 1): the entry to Blood Castle.
-constexpr std::uint8_t GateAction = 0xc0;
+constexpr Tables::PlayerAction GateAction = Tables::LastSharedGestureAction;
 constexpr float GateAngle = 180.0f;
 constexpr Audio::SoundId BloodCastleMusic = Sound::BloodCastleSound;
 // 0x40c1ab..0x40c1c3: without an owner (0xffff) or without a weapon (0 or 0xff), nothing.
@@ -213,8 +216,8 @@ constexpr std::size_t ItemNoticeBuffer = 100;
 constexpr std::uint32_t ItemTypeMask = 0x1fff;
 constexpr std::uint32_t FirstPrefixFlag = 0x10000;
 constexpr std::uint32_t SecondPrefixFlag = 0x20000;
-constexpr std::size_t FirstPrefixText = 620;
-constexpr std::size_t SecondPrefixText = 1089;
+constexpr std::size_t FirstPrefixText = Tables::Texts::ExcellentText;
+constexpr std::size_t SecondPrefixText = Tables::Texts::OutfitText;
 constexpr std::string_view ItemPrefixFormat = "%s ";
 struct ItemSuffix
 {
@@ -222,18 +225,18 @@ struct ItemSuffix
     std::size_t text;
 };
 constexpr std::array<ItemSuffix, 3> ItemSuffixes{{{0x2000, 176}, {0x8000, 177}, {0x4000, 178}}};
-constexpr std::size_t ItemAcquiredText = 918;
+constexpr std::size_t ItemAcquiredText = Tables::Texts::AcquiredText;
 constexpr std::string_view ItemNoticeFormat = "%s %s";
 
 // 0x4e4547 and 0x4da540: the results of BC 00 and BC 01.
-constexpr std::size_t JewelMixText = 1801;       // 0x7741068
-constexpr std::size_t JewelUnmixText = 1800;     // 0x7740f3c
-constexpr std::size_t JewelToText = 1816;        // 0x77421fc
-constexpr std::size_t JewelTimesText = 868;      // 0x76fcb0c
-constexpr std::size_t JewelMissingText = 1817;   // 0x7742328
-constexpr std::size_t JewelNoZenText = 1811;     // 0x7741c20
-constexpr std::size_t JewelWrongItemText = 1812; // 0x7741d4c
-constexpr std::size_t JewelNoSpaceText = 1815;   // 0x77420d0
+constexpr std::size_t JewelMixText = Tables::Texts::MixJewelText;              // 0x7741068
+constexpr std::size_t JewelUnmixText = Tables::Texts::UnmixJewelText;          // 0x7740f3c
+constexpr std::size_t JewelToText = Tables::Texts::ToText;                     // 0x77421fc
+constexpr std::size_t JewelTimesText = Tables::Texts::EntriesAllowedText;      // 0x76fcb0c
+constexpr std::size_t JewelMissingText = Tables::Texts::ItemsMissingToMixText; // 0x7742328
+constexpr std::size_t JewelNoZenText = 1811;                                   // 0x7741c20
+constexpr std::size_t JewelWrongItemText = 1812;                               // 0x7741d4c
+constexpr std::size_t JewelNoSpaceText = 1815;                                 // 0x77420d0
 // 0x6c8490 and 0x6c8498: "%s%s %s".
 constexpr std::string_view JewelFormat = "%s%s %s";
 constexpr std::int32_t JewelDialog = 0xa6;
@@ -242,9 +245,9 @@ constexpr std::int32_t JewelDialog = 0xa6;
 constexpr std::uint8_t NoSoccerScore = 0xff;
 
 // 0x4da070: the F3 40 commands.
-constexpr std::uint8_t CommandEffect = 0;
-constexpr std::uint8_t CommandNotice = 1;
-constexpr std::uint8_t CommandSound = 2;
+constexpr std::uint8_t EffectCommand = 0;
+constexpr std::uint8_t NoticeCommand = 1;
+constexpr std::uint8_t SoundCommand = 2;
 constexpr std::uint8_t CommandMessage = 3;
 constexpr std::uint8_t CommandDialog = 5;
 constexpr std::uint8_t CommandFixedNotice = 6;
@@ -1223,14 +1226,14 @@ private:
             return MessageBoxOf(CommandTextBase + command, "0x4da215");
         switch (command)
         {
-        case CommandEffect:
+        case EffectCommand:
             return FireworkAt(packet.value5, packet.value6);
-        case CommandNotice:
+        case NoticeCommand:
         {
             const std::size_t base = packet.value5 >= HighNoticeFrom ? HighNoticeBase : LowNoticeBase;
             return MessageBoxOf(base + packet.value5, "0x4da15f");
         }
-        case CommandSound:
+        case SoundCommand:
             Play(CommandSoundId);
             return {};
         case CommandMessage:

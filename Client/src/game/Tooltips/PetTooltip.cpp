@@ -23,6 +23,9 @@
 #include "Math/Ftol.h"
 #include "Kernel/ItemState.h"
 #include "Ui/GameUiState.h"
+#include "Tables/TextIndex.h"
+#include "Tooltips/TooltipsTexts.h"
+#include "Tables/ItemCode.h"
 
 #include <array>
 #include <cstddef>
@@ -37,8 +40,8 @@ namespace Client::Tooltips
 namespace
 {
 // 0x4229b5..0x4229c1: the two types; with another, 0x422990 returns 0.
-constexpr std::uint16_t DarkHorseItem = 0x1a04;
-constexpr std::uint16_t DarkRavenItem = 0x1a05;
+constexpr std::uint16_t DarkHorseItem = static_cast<std::uint16_t>(Tables::ItemCodes::DarkHorse);
+constexpr std::uint16_t DarkRavenItem = static_cast<std::uint16_t>(Tables::ItemCodes::DarkRaven);
 
 // 0x4229da..0x4229e8: the request's key, ((y & 0xffff) << 16) | (x & 0xffff).
 constexpr std::uint32_t KeyMask = 0xffff;
@@ -49,19 +52,19 @@ constexpr std::uint32_t KeyShift = 16;
 // speed (0x76cbfc0 and 0x76c1cdc), the durability (0x76c23e4), the required level (0x76c2aec), what is missing
 // (0x76c2894), the required leadership (0x76f03d4), the classes (0x76c1958 with 0x76bedfc), the horse's defense
 // (0x76f39bc) and its skill (0x771420c).
-constexpr std::size_t HorseNameText = 1187;
-constexpr std::size_t RavenNameText = 1214;
-constexpr std::size_t ExperienceText = 201;
-constexpr std::size_t LevelText = 368;
+constexpr std::size_t HorseNameText = Tables::Texts::DarkHorseText;
+constexpr std::size_t RavenNameText = Tables::Texts::DarkRavenText;
+constexpr std::size_t ExperienceText = Tables::Texts::ExperienceText;
+constexpr std::size_t LevelText = Tables::Texts::LevelText;
 constexpr char LevelFormat[] = "%s : %d";
-constexpr std::size_t DamageText = 203;
-constexpr std::size_t SpeedText = 64;
-constexpr std::size_t DurabilityText = 70;
-constexpr std::size_t LevelRequirementText = 76;
-constexpr std::size_t MissingText = 74;
-constexpr std::size_t LeadershipRequirementText = 698;
-constexpr std::size_t ClassesText = 61;
-constexpr std::size_t DarkLordText = 24;
+constexpr std::size_t DamageText = Tables::Texts::DamageRateText;
+constexpr std::size_t SpeedText = Tables::Texts::AttackSpeedText;
+constexpr std::size_t DurabilityText = Texts::LifeText;
+constexpr std::size_t LevelRequirementText = Texts::RequiredLevelText;
+constexpr std::size_t MissingText = Texts::MissingText;
+constexpr std::size_t LeadershipRequirementText = Tables::Texts::CommandRequirementText;
+constexpr std::size_t ClassesText = Texts::UsableByText;
+constexpr std::size_t DarkLordText = Texts::DarkLordText;
 constexpr std::size_t HorseDefenseText = 744;
 constexpr std::size_t HorseSkillText = 1188;
 // 0x42306d..0x423082: the horse's required level, level · 2 + 0xda; 0x4230b9..0x4230ce: the raven's required
@@ -248,7 +251,7 @@ Core::Expected<bool, std::string> DrawThePetTooltip(const ItemTooltipContext& co
     {
         constexpr std::uint32_t SaleDivisor = 3;
         constexpr std::uint32_t PriceRounding = 100;
-        constexpr std::size_t PriceText = 63;
+        constexpr std::size_t PriceText = Texts::SellingPriceText;
         const Items::PetPriceLevels levels{.raven = pets[Protocol::Pets::DarkRavenPet].level,
                                            .horse = pets[Protocol::Pets::DarkHorsePet].level};
         const std::uint32_t price = Items::PetBasePrice(item.id, levels) / SaleDivisor / PriceRounding * PriceRounding;

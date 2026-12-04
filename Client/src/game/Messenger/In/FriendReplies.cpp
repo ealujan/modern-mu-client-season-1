@@ -16,6 +16,7 @@
 #include "Ui/OldWindows.h"
 #include "Crt/SprintfFormat.h"
 #include "Audio/SoundId.h"
+#include "Messenger/MessengerTexts.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -35,7 +36,7 @@ constexpr std::size_t AlreadyAFriendText = 1049;
 constexpr std::size_t NotYourselfText = 1050;
 constexpr std::size_t AsksToBeAFriendText = 1051;
 constexpr std::size_t CannotDeleteText = 1052;
-constexpr std::size_t OtherLevelText = 1068;
+constexpr std::size_t OtherLevelText = Texts::OtherAboveLevelSixText;
 constexpr std::size_t LettersText = 1072;
 constexpr std::size_t OfflineUntilBothText = 1075;
 // 0x4dc3d0: the add results.

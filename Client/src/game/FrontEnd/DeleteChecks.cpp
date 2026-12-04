@@ -5,6 +5,7 @@
 #include "Ui/GameText.h"
 #include "Ui/Notices.h"
 #include "FrontEnd/ServerListModel.h"
+#include "FrontEnd/FrontEndTexts.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -20,7 +21,7 @@ constexpr std::uint16_t HighLevel = 80;
 // +0x1d8.
 constexpr std::uint8_t BlockingFlags = 0x12;
 // The name of the group that lets anyone be deleted (the 12's).
-constexpr std::size_t FreeGroupText = 559;
+constexpr std::size_t FreeGroupText = Texts::ServerGroupNameText;
 } // namespace
 
 bool FreeDeletionGroup(const Tables::TextTable* texts, std::optional<std::uint16_t> chosenServer)

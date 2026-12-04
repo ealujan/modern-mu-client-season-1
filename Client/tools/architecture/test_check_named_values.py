@@ -8,7 +8,6 @@ import unittest
 from scratch_repo import ScratchRepo
 
 CHECKER = pathlib.Path(__file__).with_name('check_named_values.py').resolve()
-BASELINE_HEADER = 'space\tfile\tname\tvalue\n'
 
 
 class CheckNamedValuesTest(unittest.TestCase):
@@ -26,7 +25,6 @@ class CheckNamedValuesTest(unittest.TestCase):
                         'game/Music\tgame\t8\tMusic/**\t\t\n'
                         'game/Scenes\tgame\t11\tScenes/**\t\t\n')
         self.write_map()
-        self.repo.write('baseline.tsv', BASELINE_HEADER)
         self.spaces = [
             'opcode\tgame/Protocol\tname=.*Opcode\thome-only\t',
             'subcode\tgame/Protocol\tname=.*Subcode\thome-only\t',
@@ -34,7 +32,7 @@ class CheckNamedValuesTest(unittest.TestCase):
             'item-code\tgame/Tables\tname=.*ItemCode\tsingle-definition\t',
             'item-model\tgame/Assets\tname=.*ItemModel\tsingle-definition\t',
             'text\tgame/Tables\tname=.*Text;values=0..9999\tsingle-definition\t',
-            'sound\tgame/Assets\tname=.*Sound\twatch\t',
+            'sound\tgame/Assets\tname=.*Sound\tsingle-definition\t',
             'music-track\tgame/Music\tliteral=^Music\\\\\\\\\thome-only\t',
         ]
 
@@ -48,7 +46,7 @@ class CheckNamedValuesTest(unittest.TestCase):
         self.repo.write('spaces.tsv', 'space\thome\tmatch\tpolicy\tnote\n' + '\n'.join(self.spaces) + '\n')
         result = subprocess.run(
             [sys.executable, '-I', str(CHECKER), '--src', 'src', '--modules', 'modules.tsv',
-             '--map', 'module-map.tsv', '--spaces', 'spaces.tsv', '--baseline', 'baseline.tsv', *extra],
+             '--map', 'module-map.tsv', '--spaces', 'spaces.tsv', *extra],
             cwd=self.repo.path, capture_output=True, text=True, check=False,
         )
         self.assertEqual(result.stderr, '')
@@ -57,7 +55,7 @@ class CheckNamedValuesTest(unittest.TestCase):
     def assert_clean(self):
         code, output = self.run_check()
         self.assertEqual(code, 0, output)
-        self.assertIn('0 new', output)
+        self.assertIn('0 named values without one home', output)
 
     def test_second_literal_definition_fails(self):
         self.source('Scenes/One.cpp', 'constexpr int FirstEventMap = 18;\n')
@@ -166,41 +164,21 @@ class CheckNamedValuesTest(unittest.TestCase):
         self.assert_clean()
 
     def test_name_and_type_spaces_never_match_a_string(self):
-        self.spaces.append('anything\tgame/Tables\tname=.*\twatch\t')
-        self.spaces.append('any-type\tgame/Tables\ttype=.*\twatch\t')
+        self.spaces.append('anything\tgame/Tables\tname=.*\tsingle-definition\t')
+        self.spaces.append('any-type\tgame/Tables\ttype=.*\tsingle-definition\t')
         self.source('Scenes/One.cpp', 'Play("Data\\\\Pub.mp3");\n')
         self.source('Scenes/Two.cpp', 'Play("Data\\\\Pub.mp3");\n')
         code, output = self.run_check()
         self.assertEqual(code, 0, output)
         self.assertIn('0 named values', output)
 
-    def test_string_space_round_trips_through_the_baseline(self):
+    def test_string_space_in_two_files_fails(self):
         self.spaces[-1] = 'music-track\tgame/Music\tliteral=^Music\\\\\\\\\tsingle-definition\t'
         self.source('Scenes/One.cpp', 'Play("Music\\\\Pub.mp3");\n')
         self.source('Scenes/Two.cpp', 'Play("Music\\\\Pub.mp3");\n')
-        code, output = self.run_check('--write-baseline')
-        self.assertEqual(code, 0, output)
-        self.assertEqual(self.repo.read('baseline.tsv'), BASELINE_HEADER
-                         + 'music-track\tScenes/One.cpp\tliteral\t"Music\\\\Pub.mp3"\n'
-                         + 'music-track\tScenes/Two.cpp\tliteral\t"Music\\\\Pub.mp3"\n')
-        code, output = self.run_check()
-        self.assertEqual(code, 0, output)
-        self.assertIn('2 named values: 2 in the baseline, 0 new', output)
-
-    def test_home_only_findings_never_reach_the_baseline(self):
-        self.source('Scenes/One.cpp', 'constexpr int ConnectOpcode = 0xf1;\nPlay("Music\\\\Pub.mp3");\n')
-        code, output = self.run_check('--write-baseline')
-        self.assertEqual(code, 1, output)
-        self.assertIn('2 named values of home-only spaces, which take no baseline rows', output)
-        self.assertIn('Scenes/One.cpp:1: opcode 0xf1 (ConnectOpcode):', output)
-        self.assertEqual(self.repo.read('baseline.tsv'), BASELINE_HEADER)
-
-    def test_a_baseline_row_of_a_home_only_space_is_invalid(self):
-        self.source('Scenes/One.cpp', 'constexpr int ConnectOpcode = 0xf1;\n')
-        self.repo.write('baseline.tsv', BASELINE_HEADER + 'opcode\tScenes/One.cpp\tConnectOpcode\t0xf1\n')
         code, output = self.run_check()
         self.assertEqual(code, 1, output)
-        self.assertIn('opcode is home-only and takes no baseline rows (Scenes/One.cpp ConnectOpcode)', output)
+        self.assertIn('Scenes/Two.cpp:1: music-track "Music\\\\Pub.mp3" (literal):', output)
 
     def test_string_space_takes_no_values_range(self):
         self.spaces[-1] = 'music-track\tgame/Music\tliteral=^Music;values=0..1\thome-only\t'
@@ -218,27 +196,6 @@ class CheckNamedValuesTest(unittest.TestCase):
         self.source('Scenes/One.cpp', 'void Open(const int LocalOpcode = 0xf1, int Other = 0);\n')
         self.assert_clean()
 
-    def test_stale_baseline_row_fails(self):
-        self.source('Scenes/One.cpp', 'constexpr int AxeItemCode = Tables::AxeItemCode;\n')
-        self.repo.write('baseline.tsv', BASELINE_HEADER + 'item-code\tScenes/One.cpp\tAxeItemCode\t0xf1\n')
-        code, output = self.run_check()
-        self.assertEqual(code, 1, output)
-        self.assertIn('baseline rows no longer happen', output)
-        self.assertIn('AxeItemCode', output)
-
-    def test_write_baseline_round_trip(self):
-        self.source('Scenes/Two.cpp', 'constexpr int SwordItemCode = 0xf1;\n')
-        self.source('Scenes/One.cpp', 'constexpr int AxeItemCode = 241u;\n')
-        self.source('Tables/Items.h', 'constexpr int ShieldItemCode = 0xf4;\n')
-        code, output = self.run_check('--write-baseline')
-        self.assertEqual(code, 0, output)
-        self.assertEqual(self.repo.read('baseline.tsv'), BASELINE_HEADER
-                         + 'item-code\tScenes/One.cpp\tAxeItemCode\t0xf1\n'
-                         + 'item-code\tScenes/Two.cpp\tSwordItemCode\t0xf1\n')
-        code, output = self.run_check()
-        self.assertEqual(code, 0, output)
-        self.assertIn('2 named values: 2 in the baseline, 0 new', output)
-
     def test_engine_file_defining_a_game_value_fails(self):
         self.write_map('Scenes/One.cpp\tengine/Core')
         self.source('Scenes/One.cpp', 'constexpr int LocalSound = 0x19;\n')
@@ -247,22 +204,8 @@ class CheckNamedValuesTest(unittest.TestCase):
         self.assertEqual(code, 1, output)
         self.assertIn('Scenes/One.cpp:1: sound 0x19 (LocalSound):', output)
 
-    def test_clean_root_debt_fails_even_when_baselined(self):
-        self.source('Core/One.cpp', 'constexpr int LocalSound = 0x19;\n')
-        self.source('Scenes/One.cpp', 'constexpr int SharedSound = 25;\n')
-        code, output = self.run_check('--write-baseline')
-        self.assertEqual(code, 0, output)
-        original = self.repo.read('baseline.tsv')
-        self.assertIn('sound\tCore/One.cpp\tLocalSound\t0x19', original)
-        for extra in ((), ('--write-baseline',)):
-            with self.subTest(extra=extra):
-                code, output = self.run_check('--clean-root', 'engine', *extra)
-                self.assertEqual(code, 1, output)
-                self.assertIn('Core/One.cpp:1: sound 0x19 (LocalSound):', output)
-                self.assertEqual(self.repo.read('baseline.tsv'), original)
-
     def test_clean_root_resolves_root_relative_header_with_a_map_row(self):
-        self.spaces[2] = 'map\tLegacy/MapId.h\tname=.*Map\twatch\t'
+        self.spaces[2] = 'map\tLegacy/MapId.h\tname=.*Map\tsingle-definition\t'
         self.write_map('game/Legacy/MapId.h\tgame/Maps')
         self.source('game/Legacy/MapId.h', 'inline constexpr int EventMap = 18;\n')
         self.source('Core/One.cpp', 'constexpr int FirstEventMap = 18;\n')
@@ -273,41 +216,29 @@ class CheckNamedValuesTest(unittest.TestCase):
     def test_clean_root_resolves_root_relative_header_from_module_prefix(self):
         modules = self.repo.read('modules.tsv').replace('Maps/**;game/Maps/**', '')
         self.repo.write('modules.tsv', modules)
-        self.spaces[2] = 'map\tMaps/MapId.h\tname=.*Map\twatch\t'
+        self.spaces[2] = 'map\tMaps/MapId.h\tname=.*Map\tsingle-definition\t'
         self.source('Core/One.cpp', 'constexpr int FirstEventMap = 18;\n')
         code, output = self.run_check('--clean-root', 'engine')
         self.assertEqual(code, 1, output)
         self.assertIn('Core/One.cpp:1: map 0x12 (FirstEventMap):', output)
 
     def test_clean_root_allows_engine_values_and_game_files(self):
-        self.spaces.append('number\tengine/Math\tname=.*Number\twatch\t')
+        self.spaces.append('number\tengine/Math\tname=.*Number\tsingle-definition\t')
         self.source('Core/One.cpp', 'constexpr int LocalNumber = 4;\n')
         self.source('Scenes/One.cpp', 'constexpr int LocalSound = 0x19;\n')
         code, output = self.run_check('--clean-root', 'engine')
         self.assertEqual(code, 0, output)
 
     def test_unknown_clean_root_fails(self):
-        code, output = self.run_check('--clean-root', 'engine/', '--write-baseline')
+        code, output = self.run_check('--clean-root', 'engine/')
         self.assertEqual(code, 1, output)
         self.assertIn("unknown --clean-root 'engine/'", output)
-        self.assertEqual(self.repo.read('baseline.tsv'), BASELINE_HEADER)
 
-    def test_watch_space_reports_and_passes(self):
-        self.source('Scenes/One.cpp', 'constexpr int OpenSound = 0x19;\n')
-        self.source('Scenes/Two.cpp', 'constexpr int ClickSound = 25;\n')
-        code, output = self.run_check()
-        self.assertEqual(code, 0, output)
-        self.assertIn('Scenes/Two.cpp:1: sound 0x19 (ClickSound):', output)
-
-    def test_stale_watch_row_fails(self):
-        self.source('Scenes/One.cpp', 'constexpr int OpenSound = 0x19;\n')
-        self.source('Scenes/Two.cpp', 'constexpr int ClickSound = 25;\n')
-        code, output = self.run_check('--write-baseline')
-        self.assertEqual(code, 0, output)
-        self.source('Scenes/Two.cpp', 'constexpr int ClickSound = Sounds::OpenSound;\n')
+    def test_watch_is_no_longer_a_policy(self):
+        self.spaces.append('legacy\tgame/Tables\tname=.*Legacy\twatch\t')
         code, output = self.run_check()
         self.assertEqual(code, 1, output)
-        self.assertIn('ClickSound', output)
+        self.assertIn("invalid or duplicate space 'legacy'", output)
 
     def test_numeric_spellings_share_one_value(self):
         self.source('Maps/MapId.h', 'inline constexpr int EventMap = 0X1Eull;\n')
@@ -343,7 +274,7 @@ class CheckNamedValuesTest(unittest.TestCase):
         self.assertIn('game/Maps/Other.h:1: map 0x13 (EventMap):', output)
 
     def test_float_literal_and_widened_literal_remain_distinct(self):
-        self.spaces.append('number\tengine/Math\tname=.*Tenth\twatch\t')
+        self.spaces.append('number\tengine/Math\tname=.*Tenth\tsingle-definition\t')
         self.source('Scenes/One.cpp', 'constexpr float Tenth = 0.1f;\n')
         self.source('Scenes/Two.cpp', 'constexpr double Tenth = 0.1f;\n')
         code, output = self.run_check()
@@ -355,19 +286,13 @@ class CheckNamedValuesTest(unittest.TestCase):
         self.assertEqual(code, 0, output)
         self.assertNotIn(' (Tenth):', output)
 
-    def test_widened_literal_cast_round_trips_with_implicit_widening(self):
-        self.spaces.append('number\tengine/Math\tname=.*Tenth\twatch\t')
+    def test_widened_literal_cast_matches_implicit_widening(self):
+        self.spaces.append('number\tengine/Math\tname=.*Tenth\tsingle-definition\t')
         self.source('Scenes/One.cpp', 'constexpr double Tenth = 0.10f;\n')
         self.source('Scenes/Two.cpp', 'constexpr double Tenth = static_cast<double>(0.1F);\n')
         code, output = self.run_check()
-        self.assertEqual(code, 0, output)
+        self.assertEqual(code, 1, output)
         self.assertIn('Scenes/Two.cpp:1: number', output)
-        code, output = self.run_check('--write-baseline')
-        self.assertEqual(code, 0, output)
-        self.assertIn('number\tScenes/Two.cpp\tTenth\t', self.repo.read('baseline.tsv'))
-        code, output = self.run_check()
-        self.assertEqual(code, 0, output)
-        self.assertIn('2 named values: 2 in the baseline, 0 new', output)
 
     def test_parenthesized_literal_constant_is_a_definition(self):
         self.source('Scenes/One.cpp', 'constexpr int ConnectOpcode(0xf1);\n')
@@ -380,16 +305,16 @@ class CheckNamedValuesTest(unittest.TestCase):
         self.assert_clean()
 
     def test_bit_patterns_find_duplicate_narrow_values(self):
-        self.spaces.append('number\tengine/Math\tname=.*Tenth\twatch\t')
+        self.spaces.append('number\tengine/Math\tname=.*Tenth\tsingle-definition\t')
         self.source('Scenes/One.cpp', 'constexpr float Tenth = std::bit_cast<float>(0x3dcccccdu);\n')
         self.source('Scenes/Two.cpp', 'constexpr float SomeTenth = std::bit_cast<float>(std::uint32_t{0x3dcccccd});\n')
         code, output = self.run_check()
-        self.assertEqual(code, 0, output)
+        self.assertEqual(code, 1, output)
         self.assertIn('Scenes/Two.cpp:1: number', output)
         self.assertIn('0x3dcccccd', output)
 
     def test_bit_patterns_keep_widened_values_distinct(self):
-        self.spaces.append('number\tengine/Math\tname=.*Tenth\twatch\t')
+        self.spaces.append('number\tengine/Math\tname=.*Tenth\tsingle-definition\t')
         self.source('Scenes/One.cpp', 'constexpr float Tenth = std::bit_cast<float>(0x3dcccccdu);\n')
         self.source('Scenes/Two.cpp',
                     'constexpr double Tenth = static_cast<double>(std::bit_cast<float>(0x3dcccccdu));\n')

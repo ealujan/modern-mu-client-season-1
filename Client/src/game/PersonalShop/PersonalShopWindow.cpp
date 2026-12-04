@@ -34,6 +34,7 @@
 #include "Kernel/ItemState.h"
 #include "Kernel/TradeState.h"
 #include "Kernel/PersonalShopState.h"
+#include "Tables/TextIndex.h"
 
 #include <algorithm>
 #include <array>
@@ -83,7 +84,7 @@ constexpr std::int32_t ShopCancelRight = 0x17e;
 constexpr std::int32_t ShopButtonTop = 0xa0;
 constexpr std::int32_t ShopButtonBottom = 0xb0;
 // 0x6261cc: the title that 0x5ebbd0 rejects (0x770fe14), of type 1.
-constexpr std::size_t BadTitleText = 1130;
+constexpr std::size_t BadTitleText = Tables::Texts::WrongShopNameText;
 // 0x471701 and 0x6260d1
 constexpr std::int32_t ConfirmDialog = 0x9c;
 // 0x4717a8: a piece is cut when it passes 24 bytes.

@@ -22,6 +22,7 @@
 #include "Ui/OldWindowDrawParts.h"
 #include "Ui/TextField.h"
 #include "Ui/Widget.h"
+#include "Assets/TextureSlots.h"
 
 #include <cstddef>
 #include <optional>
@@ -36,10 +37,10 @@ namespace
 {
 // 0x6415c0: the background (login_back, slot 0x13), the fields (login_me, 0x14) and the buttons of 0x61ccb0
 // (message_ok_b_all, 0x724, and loding_cancel_b_all, 0x725), of three frames.
-constexpr Render::TextureSlot BackgroundSlot{0x13};
+constexpr Render::TextureSlot BackgroundSlot = Assets::TextureSlots::LoginBack;
 constexpr Render::TextureSlot FieldSlot{0x14};
-constexpr Render::TextureSlot OkSlot{0x724};
-constexpr Render::TextureSlot CancelSlot{0x725};
+constexpr Render::TextureSlot OkSlot = Assets::TextureSlots::OkButton;
+constexpr Render::TextureSlot CancelSlot = Assets::TextureSlots::CancelButton;
 constexpr int Width = 329;
 constexpr int Height = 245;
 constexpr int FieldLeft = 109;

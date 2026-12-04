@@ -11,6 +11,7 @@
 #include "Ui/OldControls.h"
 #include "Ui/OldWindowBase.h"
 #include "Audio/SoundId.h"
+#include "Tables/TextIndex.h"
 
 #include <array>
 #include <cstddef>
@@ -595,7 +596,7 @@ struct OldWindowStepView
 
 // The message box's Text.bmd texts: the title and the button of the one-button box (228), the title of the two-button
 // one (991) and the two buttons (1037 and 1038).
-inline constexpr std::size_t NoticeText = 228;
+inline constexpr std::size_t NoticeText = Tables::Texts::ConfirmText;
 inline constexpr std::size_t QuestionText = 991;
 inline constexpr std::size_t YesText = 1037;
 inline constexpr std::size_t NoText = 1038;

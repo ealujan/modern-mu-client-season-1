@@ -319,7 +319,7 @@ protected:
         ASSERT_NE(m_faunaModels.SkeletonOf(Client::Models::ModelId{0x153}), nullptr);
         m_actor.alive = true;
         m_actor.type = 0x153;
-        m_actor.byte88 = 2;
+        m_actor.kind = 2;
         m_actor.hands[0].model = 0xffff;
         m_actor.hands[1].model = 0xffff;
     }

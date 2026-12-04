@@ -38,6 +38,7 @@
 #include "Kernel/DuelState.h"
 #include "Kernel/PersonalShopState.h"
 #include "Kernel/PartySlot.h"
+#include "Tables/TextIndex.h"
 
 #include <algorithm>
 #include <array>
@@ -61,15 +62,15 @@ constexpr std::int32_t PartyRequestDialog = 0x77;
 constexpr std::int32_t MoneyDialog = 0x73;
 constexpr std::int32_t DuelBusyDialog = 0x9a;
 // The Text.bmd texts ((address − 0x76bd1dc) / 300).
-constexpr std::size_t TradeRefusedText = 492;   // 0x76e126c
-constexpr std::size_t TradeBusyText = 493;      // 0x76e1398
-constexpr std::size_t TradeCancelledText = 494; // 0x76e14c4
-constexpr std::size_t TradeNoRoomText = 495;    // 0x76e15f0
-constexpr std::size_t TradeTimeText = 496;      // 0x76e171c
-constexpr std::size_t PartyLeftText = 502;      // 0x76e1e24
-constexpr std::size_t DuelStartedText = 912;    // 0x76ffe9c
-constexpr std::size_t DuelRefusedText = 913;    // 0x76fffc8
-constexpr std::size_t DuelEndedText = 914;      // 0x77000f4
+constexpr std::size_t TradeRefusedText = 492;                            // 0x76e126c
+constexpr std::size_t TradeBusyText = Tables::Texts::CannotTradeNowText; // 0x76e1398
+constexpr std::size_t TradeCancelledText = 494;                          // 0x76e14c4
+constexpr std::size_t TradeNoRoomText = 495;                             // 0x76e15f0
+constexpr std::size_t TradeTimeText = 496;                               // 0x76e171c
+constexpr std::size_t PartyLeftText = 502;                               // 0x76e1e24
+constexpr std::size_t DuelStartedText = 912;                             // 0x76ffe9c
+constexpr std::size_t DuelRefusedText = 913;                             // 0x76fffc8
+constexpr std::size_t DuelEndedText = 914;                               // 0x77000f4
 // 0x4e6090: the 41's texts, 0 to 5 (0x76e1848, 0x76e1974, 0x76e1aa0, 0x76e1bcc, 0x76e1cf8 and 0x76e44d0).
 constexpr std::array<std::size_t, 6> PartyResultTexts{497, 498, 499, 500, 501, 535};
 // The sounds (0x41ed10).

@@ -24,7 +24,7 @@ namespace
 {
 // 0x59e3cb: the players' type; 0x59e3d7: +0x88 at 1.
 constexpr std::uint16_t PlayerType = Tables::PlayerSkeletonModel;
-constexpr std::uint8_t PlayerKind = 1;
+using Kernel::PlayerKind;
 // 0x59e4fa..0x59e500: 400 records of 0x438.
 constexpr std::size_t SearchedActors = 400;
 
@@ -54,7 +54,7 @@ void FindThePartyInTheViewport(Kernel::WorldState& world)
     for (std::size_t index = 0; index < SearchedActors; ++index)
     {
         const Kernel::ActorState& actor = actors[index];
-        if (actor.type != PlayerType || actor.byte88 != PlayerKind || !actor.alive || !actor.seen ||
+        if (actor.type != PlayerType || actor.kind != PlayerKind || !actor.alive || !actor.seen ||
             !(actor.alpha > 0.0f) || actor.dying != 0)
             continue;
         // 0x59e420: with the party empty, the slots' loop does not run.

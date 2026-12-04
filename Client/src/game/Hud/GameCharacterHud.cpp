@@ -28,6 +28,7 @@
 #include "Crt/SprintfFormat.h"
 #include "Kernel/CharacterClass.h"
 #include "Kernel/ItemState.h"
+#include "Tables/TextIndex.h"
 
 #include <algorithm>
 #include <cstddef>
@@ -56,12 +57,12 @@ constexpr std::int32_t WindowX = 0x1c2;
 constexpr std::int32_t WindowY = 0;
 
 // Text.bmd texts: (the address − 0x76bd1dc) / 300.
-constexpr std::size_t FirstClassText = 20;
-constexpr std::size_t SpeedText = 64;
-constexpr std::size_t LevelText = 200;
-constexpr std::size_t ExperienceText = 201;
+constexpr std::size_t FirstClassText = Tables::Texts::DarkWizardText;
+constexpr std::size_t SpeedText = Tables::Texts::AttackSpeedText;
+constexpr std::size_t LevelText = Tables::Texts::LevelValueText;
+constexpr std::size_t ExperienceText = Tables::Texts::ExperienceText;
 constexpr std::size_t StrengthText = 202;
-constexpr std::size_t DamageRateText = 203;
+constexpr std::size_t DamageRateText = Tables::Texts::DamageRateText;
 constexpr std::size_t DamageText = 204;
 constexpr std::size_t AgilityText = 205;
 constexpr std::size_t DefenseRateBonusText = 206;
@@ -78,8 +79,8 @@ constexpr std::size_t PointsText = 217;
 constexpr std::size_t CloseHelpText = 222;
 constexpr std::size_t SkillDamageText = 582;
 constexpr std::size_t CommandText = 1170;
-constexpr std::size_t CreateText = 1412;
-constexpr std::size_t DecreaseText = 1903;
+constexpr std::size_t CreateText = Tables::Texts::CreateText;
+constexpr std::size_t DecreaseText = Tables::Texts::DecreaseText;
 constexpr std::size_t LettersText = 1907;
 
 // The colors of 0x6c8e5c (the text) and 0x6c8e64 (the background).

@@ -9,6 +9,8 @@
 #include "Tooltips/TooltipWriter.h"
 #include "Tables/TablesState.h"
 #include "Kernel/ItemState.h"
+#include "Tables/TextIndex.h"
+#include "Tables/SkillId.h"
 
 #include <algorithm>
 #include <array>
@@ -82,7 +84,7 @@ constexpr std::array<NameCase, 16> LuckyBoxNames{
 constexpr std::int32_t FirstNumberedLuckyBox = 8;
 constexpr std::int32_t LastNumberedLuckyBox = 12;
 constexpr std::int32_t LuckyBoxNumberBase = 7;
-constexpr std::size_t LuckyBoxText = 115;
+constexpr std::size_t LuckyBoxText = Tables::Texts::BoxOfKundunText;
 // 0x1c0c with level 2: the text from the .data table at 0x6c9350 (100 bytes per durability).
 constexpr std::uint16_t EventTicket = 0x1c0c;
 constexpr std::int32_t EventTicketTableLevel = 2;
@@ -94,11 +96,11 @@ constexpr std::uint16_t StatFruit = 0x1a0f;
 constexpr std::array<std::size_t, 5> StatTexts{168, 169, 167, 166, 1900};
 // 0x180b: "%s %s" with the name of Skill.bmd's entry 30 + level and 102.
 constexpr std::uint16_t SkillJewel = 0x180b;
-constexpr std::uint32_t FirstJewelSkill = 30;
+constexpr std::uint32_t FirstJewelSkill = Tables::SummonGoblinSkill;
 constexpr std::size_t JewelText = 102;
 // 0x1a0a searches the table at 0x7681eb8 (in steps of 0x36 bytes up to 0x7688ab8) for the word of 0x6c9338[level].
 constexpr std::uint16_t TransformationRing = 0x1a0a;
-constexpr std::size_t TransformationRingText = 103;
+constexpr std::size_t TransformationRingText = Tables::Texts::TransformationRingText;
 // 0x1a1f: "%s %s" with 1187 or 1214 in front.
 constexpr std::uint16_t PetSpirit = 0x1a1f;
 constexpr std::array<std::size_t, 2> PetSpiritTexts{1187, 1214};
@@ -123,10 +125,10 @@ constexpr std::array<std::uint16_t, 4> PlusNamed{0x13, 0x812, 0xa0a, 0x40d};
 // The Bless and Soul bundles: "%s +%d" with 1806 or 1807 and the level + 1.
 constexpr std::uint16_t BlessBundle = 0x181e;
 constexpr std::uint16_t SoulBundle = 0x181f;
-constexpr std::size_t BlessText = 1806;
-constexpr std::size_t SoulText = 1807;
+constexpr std::size_t BlessText = Tables::Texts::JewelOfBlessText;
+constexpr std::size_t SoulText = Tables::Texts::JewelOfSoulText;
 // The generic one: 620 in front with some excellent option; [EBP−0x6c] is 64 bytes.
-constexpr std::size_t ExcellentText = 620;
+constexpr std::size_t ExcellentText = Tables::Texts::ExcellentText;
 constexpr std::size_t NameBufferBytes = 0x40;
 constexpr std::uint8_t ExcellentBits = 0x3f;
 

@@ -19,6 +19,7 @@
 #include "Terrain/TerrainPickingSegment.h"
 #include "Terrain/WorldTerrain.h"
 #include "Terrain/TerrainDefines.h"
+#include "Tables/TextIndex.h"
 
 #include <glm/ext/vector_float3.hpp>
 
@@ -45,7 +46,7 @@ constexpr double ArrivalDistance = 150.0;
 // 0x5667ac.
 constexpr std::int32_t PickUpMouseUpdateTimeMax = 6;
 // 0x566e29: the "no room" text (0x76d8950); 0x566e69 and 0x566e76: 3 (0x6b86b8) above the terrain and the drop at 50.
-constexpr std::size_t NoRoomText = 375;
+constexpr std::size_t NoRoomText = Tables::Texts::InventoryFullText;
 constexpr double NoRoomHeight = 3.0;
 constexpr float NoRoomDropSpeed = 50.0f;
 // 0x5ac970: the 300 at 0x6b8900.

@@ -11,6 +11,7 @@
 #include "Joints/JointKernels.h"
 #include "Kernel/JointRequest.h"
 #include "Effects/ModelEffects.h"
+#include "Tables/ItemCode.h"
 
 #include <glm/ext/vector_float3.hpp>
 
@@ -49,7 +50,7 @@ constexpr float Tenth8 = std::bit_cast<float>(0x3f4ccccdu);
 // (+0x3e2), and /9 goes back to /4 otherwise. With +0xa0c at −1, nothing.
 Core::Expected<void, std::string> SwapByFenrir(Kernel::JointState& joint, std::span<const Kernel::ActorState> actors)
 {
-    constexpr std::uint16_t FenrirModel = 0x1c37;
+    constexpr std::uint16_t FenrirModel = static_cast<std::uint16_t>(Tables::ItemModels::HornOfDoom);
     if (joint.target == -1 || (joint.subtype != 4 && joint.subtype != 9))
         return {};
     if (joint.target < 0 || static_cast<std::size_t>(joint.target) >= actors.size())

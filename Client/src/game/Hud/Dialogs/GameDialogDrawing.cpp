@@ -47,6 +47,7 @@
 #include "Hud/ModuleStates.h"
 #include "Kernel/TradeState.h"
 #include "Kernel/PersonalShopState.h"
+#include "Tables/TextIndex.h"
 
 #include <algorithm>
 #include <array>
@@ -115,7 +116,7 @@ constexpr int TallOptionRow = 5;
 constexpr int TallOptionRowHeight = 44;
 constexpr int LastOptionRow = 6;
 constexpr int LastOptionRowY = 232;
-constexpr std::size_t OptionsTitleText = 385;
+constexpr std::size_t OptionsTitleText = Tables::Texts::OptionsText;
 constexpr int OptionsTitleY = 0x23;
 constexpr std::size_t AutoAttackText = 386;
 constexpr int AutoAttackY = 0x41;
@@ -127,7 +128,7 @@ constexpr std::size_t SlidesText = 919;
 constexpr int SlidesY = 0x9b;
 constexpr std::size_t GlowText = 1840;
 constexpr int GlowTextY = 0xb9;
-constexpr std::size_t CloseText = 388;
+constexpr std::size_t CloseText = Tables::Texts::ExitText;
 constexpr int CloseY = 0xed;
 // 0x6d6298..0x6d62c0: what the three switches' formats ("%s  On" and "%s  Off") put after the text.
 constexpr std::string_view OnSuffix = "  On";
@@ -223,7 +224,7 @@ constexpr int YesNoBoxRows = 3;
 constexpr int ChaosCastleBoxRows = 4;
 // 0x630db4..0x630deb: in 0x9a, before each button, the yes in (1; 0.3; 0.3) without the item (the dword 0x78a59cc,
 // +4 of 0x78a59c8, at 0xff) and otherwise in white. The color stays.
-constexpr std::uint32_t NoDialogItem = 0xff;
+using Items::NoDialogItem;
 constexpr Color NoItemYesColor{1.0f, 0.3f, 0.3f, 1.0f};
 // 0x630e1f..0x630f53 and 0x630fdb..0x6310d5: 0xa8's three buttons, with the normal blend and in bold, 0x646 at
 // (x + 213, y + 100, w, h) with the UVs (0, 0, 0.765625, 1), and their text ("%s" of 1412 and 1903 in [EBP − 0x100],
@@ -237,7 +238,7 @@ constexpr int LuckButtonTextDrop = 4;
 constexpr Render::PackedColor LuckButtonTextColor = Ui::KitColors::Black;
 constexpr Render::PackedColor LuckButtonBackground{0xffu};
 constexpr std::array<std::size_t, 2> LuckButtonTexts{1412, 1903};
-constexpr std::size_t LuckThirdButtonText = 229;
+constexpr std::size_t LuckThirdButtonText = Tables::Texts::CancelText;
 constexpr std::size_t LuckButtonRoom = 100;
 // 0x630df1..0x630fbe: the two buttons with state 1 to 4, 0xf0 + state at (x + 213, y + 100, w, h) with the UVs (0, 0,
 // w / 128, h / 32): without the boxes' height − 1 (0x631245).
@@ -336,12 +337,12 @@ constexpr Color JewelChosen{1.0f, 1.0f, 0.2f, 1.0f};
 constexpr Color JewelDisabled{0.5f, 0.5f, 0.5f, 1.0f};
 constexpr Render::PackedColor JewelButtonTextColor = MixModeTitleColor;
 constexpr int JewelCancelCenterX = 0x13f;
-constexpr std::size_t JewelCancelText = 1002;
+constexpr std::size_t JewelCancelText = Tables::Texts::CloseText;
 constexpr float JewelButtonHeight = 25.0f;
 // 0x62ea12..0x62ebd1: 0xa1's two buttons, 150 × 35 at x = 245, from y = 190 every 65; 1801 (mix) and 1800 (unmix) at
 // y + 12; and before the first, 1802 and 1803 at x = 0xf8.
-constexpr std::size_t MixText = 1801;
-constexpr std::size_t UnmixText = 1800;
+constexpr std::size_t MixText = Tables::Texts::MixJewelText;
+constexpr std::size_t UnmixText = Tables::Texts::UnmixJewelText;
 constexpr float JewelMenuButtonTop = 190.0f;
 constexpr float JewelMenuButtonStep = 65.0f;
 constexpr float JewelMenuTextDrop = 12.0f;
@@ -362,7 +363,7 @@ constexpr int JewelKindLeft = 235;
 constexpr float JewelKindWidth = 80.0f;
 constexpr int JewelKindCenter = 275;
 constexpr float JewelKindTextDrop = 8.0f;
-constexpr std::size_t FirstJewelKindText = 1806;
+constexpr std::size_t FirstJewelKindText = Tables::Texts::JewelOfBlessText;
 constexpr int JewelChoiceNotesX = 0xee;
 constexpr std::array<MixModeNote, 2> JewelChoiceNotes{{{0x9b, 1804}, {0xa5, 1805}}};
 constexpr float JewelKindRowStep = 40.0f;
@@ -411,16 +412,16 @@ constexpr float UnmixOkLeft = 234.5f;
 constexpr float UnmixCancelLeft = 324.5f;
 constexpr float UnmixCancelRight = 404.5f;
 constexpr float UnmixButtonTextDrop = 8.0f;
-constexpr std::size_t UnmixOkText = 188;
+constexpr std::size_t UnmixOkText = Tables::Texts::RemoveText;
 constexpr int UnmixOkCenterX = 0x112;
 constexpr int UnmixCancelCenterX = 0x16c;
 constexpr std::uint16_t EmptyCell = 0xffff;
 // 0x62fbc9..0x62fc12: 0xa5's 471, at y = 0xa5.
-constexpr std::size_t JewelWaitText = 471;
+constexpr std::size_t JewelWaitText = Tables::Texts::PleaseWaitText;
 constexpr int JewelWaitTextY = 0xa5;
 // 0x62fd09..0x62febe: 0xa6. "%s%s %s" (0x6d62c8 and 0x6d62d0, equal) with 1801 or 1800 by 0x6e5794, 1816 and 858 in
 // a 256-byte buffer, in bold at y = 0x91; the 65 × 25 OK at (287, 170) with 228 at y = 0xb2.
-constexpr std::size_t JewelResultText = 1816;
+constexpr std::size_t JewelResultText = Tables::Texts::ToText;
 constexpr std::size_t JewelResultTail = 858;
 constexpr std::size_t JewelResultRoom = 256;
 constexpr int JewelResultTextY = 0x91;
@@ -429,7 +430,7 @@ constexpr int JewelResultRight = 352;
 constexpr int JewelResultTop = 170;
 constexpr int JewelResultBottom = 195;
 constexpr float JewelResultWidth = 65.0f;
-constexpr std::size_t JewelResultOkText = 228;
+constexpr std::size_t JewelResultOkText = Tables::Texts::ConfirmText;
 constexpr int JewelResultOkTextY = 0xb2;
 
 // 0x6304da..0x6304ed and 0x471ae0 (CL9 milestone 7): the confirmation box 0x9c. The frame, 0xfc of 213 × 5 at
@@ -555,7 +556,7 @@ constexpr std::size_t ShopTitleText = 1128;
 constexpr std::size_t ShopPriceText = 1129;
 // 0x631e54 and 0x631bbb: the name's format (0x76dbbb4); 0x631ec0 and 0x631c49, 0x77's question (0x76dc3e8) and 0x78's
 // (0x76dbce0). Each line comes from sprintf.
-constexpr std::size_t InviterText = 418;
+constexpr std::size_t InviterText = Tables::Texts::OnlyTheArgumentText;
 constexpr std::size_t TradeQuestionText = 419;
 constexpr std::size_t PartyQuestionText = 425;
 // 0x631418: the lines go from [EBP − 0x20] + 0xf (75): 0x77 at 75 − 6 and 75 + 6; 0x78 at 75 − 11 and 75 + 11.

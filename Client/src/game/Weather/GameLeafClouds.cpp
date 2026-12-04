@@ -72,7 +72,7 @@ Core::Expected<void, std::string> CompensateMovingHero(glm::vec3& position, Game
                                            .baseSpeed = actor.baseMovementSpeed,
                                            .item = actor.pet.model,
                                            .wings = actor.wings.model,
-                                           .movementMode = actor.byte88,
+                                           .movementMode = actor.kind,
                                            .itemVariant = actor.pet.flags1b,
                                            .safeZone = actor.safeZone,
                                            .flags = actor.flags78,

@@ -3,6 +3,7 @@
 #include "Maps/MapId.h"
 #include "Math/OriginalRotation.h"
 #include "Math/RoundedMath.h"
+#include "Tables/ItemCode.h"
 
 #include <glm/ext/vector_float3.hpp>
 
@@ -17,7 +18,7 @@ namespace Client::Actors
 namespace
 {
 // 0x508a80; FP profile of ADR 0012.
-constexpr std::uint16_t FloatingItem = 0x1c15;
+constexpr std::uint16_t FloatingItem = static_cast<std::uint16_t>(Tables::ItemModels::HornOfDinorant);
 constexpr std::uint16_t BobbingType = 0x0154;
 constexpr Maps::MapId NoMap = Maps::NoMap;
 constexpr Maps::MapId FirstHighMap = Maps::TarkanMap;

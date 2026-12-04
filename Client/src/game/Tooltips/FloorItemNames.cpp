@@ -22,6 +22,10 @@
 #include "Tables/TablesState.h"
 #include "Ui/GameText.h"
 #include "Crt/SprintfFormat.h"
+#include "Tables/TextIndex.h"
+#include "Tooltips/TooltipsTexts.h"
+#include "Tables/SkillId.h"
+#include "Tables/ItemCode.h"
 
 #include <array>
 #include <cstddef>
@@ -58,7 +62,7 @@ constexpr TextColors SetColors{.text = Render::PackedColor{0xff00ff00u},
 constexpr TextColors EndColors{.text = Render::PackedColor{0xffc8e6ffu},
                                .background = Render::PackedColor{0xff000000u}};
 // A type's model (0x212, as in 0x608350) and the text's y, 15 higher (0x5bb850 and 0x5bb873).
-constexpr std::int32_t ModelBase = 0x212;
+constexpr std::int32_t ModelBase = Tables::FirstItemModel;
 constexpr std::int32_t NameRise = 15;
 constexpr std::uint32_t DesignWidth = 640;
 // The entry's +8: the level (>> 3, & 0xf), the skill (0x80), the luck (4) and the option (3). +0x1f: the excellent
@@ -77,14 +81,14 @@ constexpr std::int32_t GoldLevel = 7;
 constexpr std::int32_t MiddleFirstLevel = 3;
 constexpr std::int32_t HighFirstLevel = 5;
 // 0x5bae3e..0x5bae4f: 0x1a1d's skill, level + 30 (0x76bd1d8 + 0x3c · (level + 30)), and text 102.
-constexpr std::uint32_t FirstScrollSkill = 30;
+constexpr std::uint32_t FirstScrollSkill = Tables::SummonGoblinSkill;
 // 0x5bb5e7.., 0x5bb66f and 0x5bb696: the texts of the skill (176, and " +" and 179 with 0x1c15), the option (177) and
 // the luck (178).
 constexpr std::size_t SkillText = 176;
-constexpr std::size_t DinorantSkillText = 179;
+constexpr std::size_t DinorantSkillText = Texts::WarriorSkillText;
 constexpr std::size_t OptionText = 177;
 constexpr std::size_t LuckText = 178;
-constexpr std::int16_t DinorantModel = 0x1c15;
+constexpr std::int16_t DinorantModel = Tables::ItemModels::HornOfDinorant;
 
 using Name = Core::Expected<std::string, std::string>;
 
@@ -268,7 +272,7 @@ Name TransformationRingName(const NameFrame& frame)
         Monsters::NpcNameOf(frame.context.tables->npcNames, static_cast<std::int32_t>(*monster));
     if (!name)
         return Unwritten(frame, 0x5bb30f);
-    constexpr std::size_t TransformationRingText = 103;
+    constexpr std::size_t TransformationRingText = Tables::Texts::TransformationRingText;
     const auto text = TextOf(frame, TransformationRingText);
     if (!text.HasValue())
         return Core::Unexpected(text.Error());

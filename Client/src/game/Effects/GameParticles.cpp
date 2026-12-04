@@ -300,7 +300,7 @@ std::optional<glm::vec3> OwnerBonePointOf(Kernel::WorldState& world, const Parti
         // 0x544a9d..0x544b09: retained direction, without reading alive or flags. It uses neither the model's scale nor
         // 0x53fdb0.
         constexpr std::uint16_t PlayerType = Tables::PlayerSkeletonModel;
-        if (owner.type != PlayerType || owner.byte88 != 1)
+        if (owner.type != PlayerType || owner.kind != 1)
             return std::nullopt;
         const auto bone = Math::OriginalFtolLow(static_cast<double>(particle.rotation));
         if (!bone)

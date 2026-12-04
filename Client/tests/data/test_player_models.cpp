@@ -1,3 +1,4 @@
+#include "Tables/ItemCode.h"
 #include "Tables/PlayerModels.h"
 
 #include "Data/Models/ModelFiles.h"

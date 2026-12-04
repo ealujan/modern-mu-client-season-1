@@ -64,7 +64,7 @@ void Place(WorldState& world, std::size_t slot, float x, std::uint8_t kind)
     actor.seen = true;
     actor.alpha = 1.0f;
     actor.byte42c = 1;
-    actor.byte88 = kind;
+    actor.kind = kind;
     actor.position = {x, 1000.0f, 0.0f};
     // The box 0x511290 gives 0x20a (0x512270 and 0x5122d4).
     actor.boundsMin = {-60.0f, -60.0f, 0.0f};
@@ -100,7 +100,7 @@ TEST(CharacterPickingTest, TheMaskedOnesAreTintedByLevelAndPk)
     world.Actors()[7] = world.Actors()[1];
     world.Actors()[7].pk = 6;
     world.Actors()[8] = world.Actors()[1];
-    world.Actors()[8].byte88 = 2;
+    world.Actors()[8].kind = 2;
     world.Actors()[9] = world.Actors()[1];
     world.Actors()[9].alpha = 0.0f;
 

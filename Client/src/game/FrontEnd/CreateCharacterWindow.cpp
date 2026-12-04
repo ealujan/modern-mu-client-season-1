@@ -21,6 +21,8 @@
 #include "Ui/NewUi.h"
 #include "Ui/TextField.h"
 #include "Ui/Widget.h"
+#include "Tables/TextIndex.h"
+#include "Assets/TextureSlots.h"
 
 #include <algorithm>
 #include <array>
@@ -38,10 +40,11 @@ namespace
 {
 constexpr int BoxWidth = 454;
 constexpr int BoxHeight = 406;
-constexpr Render::TextureSlot NameBackSlot{0xc}; // Interface\cha_id.tga
-constexpr Render::TextureSlot ClassSlot{0xd};    // Interface\cha_bt.tga, 4 cuadros
-constexpr Render::TextureSlot OkSlot{0x724};     // message_ok_b_all.tga, the notice's
-constexpr Render::TextureSlot CancelSlot{0x725}; // loding_cancel_b_all.tga
+constexpr Render::TextureSlot NameBackSlot = Assets::TextureSlots::SelectionCharacterId; // Interface\cha_id.tga
+constexpr Render::TextureSlot ClassSlot =
+    Assets::TextureSlots::SelectionCharacterButtons;                           // Interface\cha_bt.tga, 4 cuadros
+constexpr Render::TextureSlot OkSlot = Assets::TextureSlots::OkButton;         // message_ok_b_all.tga, the notice's
+constexpr Render::TextureSlot CancelSlot = Assets::TextureSlots::CancelButton; // loding_cancel_b_all.tga
 constexpr int NameBackTop = 317;
 constexpr int NameBackWidth = 346;
 constexpr int NameBackHeight = 38;
@@ -73,7 +76,7 @@ constexpr std::size_t NameBytes = 10;
 constexpr int CheckedFrame = 3;
 constexpr int DisabledFrame = 0;
 // The class labels, texts 20 to 24, with the table of 0x63d360.
-constexpr std::size_t FirstClassText = 20;
+constexpr std::size_t FirstClassText = Tables::Texts::DarkWizardText;
 constexpr Ui::ButtonColors ClassColors{.normal = Render::PackedColor{0xffe2e2e2},
                                        .pressed = Render::PackedColor{0xffe2e2e2},
                                        .hover = Render::PackedColor{0xffffffff},

@@ -29,6 +29,7 @@
 #include "Effects/ModelEffects.h"
 #include "Assets/FaunaModels.h"
 #include "Terrain/WorldTerrain.h"
+#include "Tables/ItemCode.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -58,8 +59,8 @@ constexpr std::uint8_t FirstRingSlot = 10;
 constexpr std::uint8_t SecondRingSlot = 11;
 // Horn of Doom (0x1a25) is the one that dresses Fenrir.
 constexpr std::uint16_t GuardianAngel = 0x1a00;
-constexpr std::uint16_t HornOfUnilia = 0x1a02;
-constexpr std::uint16_t HornOfDinorant = 0x1a03;
+constexpr std::uint16_t HornOfUnilia = static_cast<std::uint16_t>(Tables::ItemCodes::HornOfUnilia);
+constexpr std::uint16_t HornOfDinorant = static_cast<std::uint16_t>(Tables::ItemCodes::HornOfDinorant);
 constexpr std::uint16_t DarkHorse = 0x1a04;
 constexpr std::uint16_t DarkRaven = 0x1a05;
 constexpr std::uint16_t WizardsRing = 0x1a14;

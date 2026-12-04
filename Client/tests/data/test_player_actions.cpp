@@ -8,6 +8,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <optional>
+#include <type_traits>
 #include <vector>
 
 // The speeds 0x60dbe0 sets on Player.bmd's actions (06 § Cuánto avanza la animación).
@@ -111,6 +112,28 @@ TEST(PlayerActionsTest, AHundredAndEightyOneWrites)
 }
 
 // 194 goes to 0.32 and then 0.4; 106 to 117, 0.45 and then 0.71; 201 and 202, 0.4 and then 0.2.
+// The actions several files name, one byte each.
+TEST(PlayerActionsTest, TheSharedActions)
+{
+    namespace Tables = Client::Tables;
+    static_assert(std::is_same_v<Tables::PlayerAction, std::uint8_t>);
+    EXPECT_EQ(Tables::FirstStandAction, 0x1);
+    EXPECT_EQ(Tables::OneHandedStandAction, 0x3);
+    EXPECT_EQ(Tables::LastStandAction, 0xc);
+    EXPECT_EQ(Tables::SkillOnFootAction, 0x3f);
+    EXPECT_EQ(Tables::DarkLordHighAction, 0x51);
+    EXPECT_EQ(Tables::DarkLordLowAction, 0x5b);
+    EXPECT_EQ(Tables::SpinAction, 0x8d);
+    EXPECT_EQ(Tables::MagicAttackAction, 0x96);
+    EXPECT_EQ(Tables::ClassPrizeAction, 0xb8);
+    EXPECT_EQ(Tables::ShockAction, 0xc2);
+    EXPECT_EQ(Tables::FirstSharedGestureAction, 0xb7);
+    EXPECT_EQ(Tables::LastSharedGestureAction, 0xc0);
+    EXPECT_EQ(Tables::FirstDeathAction, 0xc3);
+    EXPECT_EQ(Tables::FirstEmoteAction, 0xc5);
+    EXPECT_EQ(Tables::PlayerActionsWithoutRepeat.front(), Tables::FirstDeathAction);
+}
+
 TEST(PlayerActionsTest, LaterWritesOverrideEarlier)
 {
     EXPECT_EQ(PlayerActionSpeed(193), std::optional{0.32f});

@@ -37,6 +37,7 @@
 #include "Actors/Drawing/CharacterCloth.h"
 #include "Events/EventsState.h"
 #include "FrontEnd/SelectionState.h"
+#include "Assets/WorldModels.h"
 
 #include <array>
 #include <cstddef>
@@ -183,7 +184,7 @@ Core::Expected<void, std::string> PrepareTheCastleSiege(Kernel::WorldMap& loaded
     if (context.requestCastleSiegeState)
         context.requestCastleSiegeState();
     // 0x42aa6b: WorldModels loads Monster78 for map 30 (Scenes/WorldModels.cpp), with the objects' textures.
-    constexpr std::int16_t SpearmanModel = 0x19f;
+    constexpr std::int16_t SpearmanModel = static_cast<std::int16_t>(Assets::SpearmanModel);
     constexpr float SpearmanY = 11300.0f;
     constexpr float SpearmanZ = 270.0f;
     constexpr std::array<float, 5> SpearmanX{6500.0f, 7100.0f, 9100.0f, 11800.0f, 12300.0f};

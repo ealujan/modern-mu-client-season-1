@@ -120,4 +120,29 @@ TEST_F(GoldenSkillTable, TheNamedRowsAndTheirFieldsAreTheFilesOwn)
         EXPECT_EQ(ByteAt(*siege, Layout::KillCount), kills);
     }
 }
+
+// The skills several modules compare with are the rows the file names so; 0x3a and 0x3b have no name.
+TEST_F(GoldenSkillTable, TheSharedSkillsAreTheRowsTheFileNames)
+{
+    const auto path = DataFile("Local\\Skill.bmd");
+    ASSERT_TRUE(path.has_value());
+    const std::optional<std::vector<char>> file = ReadFileBytes(*path);
+    ASSERT_TRUE(file.has_value());
+    const auto loaded = LoadSkillTable(std::as_bytes(std::span(*file)));
+    ASSERT_TRUE(loaded.HasValue());
+
+    for (const auto& [skill, name] : {std::pair<std::uint8_t, std::string>{Client::Tables::PoisonSkill, "Poison"},
+                                      {Client::Tables::EnergyBallSkill, "Energy Ball"},
+                                      {Client::Tables::SummonGoblinSkill, "Summon Goblin"},
+                                      {Client::Tables::FlameOfEvilSkill, "Flame of Evil(Monster)"},
+                                      {Client::Tables::FireSlashSkill, "Fire Slash"},
+                                      {Client::Tables::NovaChargeSkill, ""},
+                                      {Client::Tables::SecondPushSkill, ""},
+                                      {Client::Tables::ThunderBlastSkill, "Thunder Blast"}})
+    {
+        const auto record = loaded.Value().Record(skill);
+        ASSERT_TRUE(record.has_value());
+        EXPECT_EQ(NameOf(*record), name) << "skill " << static_cast<int>(skill);
+    }
+}
 } // namespace

@@ -5,6 +5,7 @@
 #include "Ui/GameHudContext.h"
 #include "Kernel/OwnCharacterRecord.h"
 #include "Kernel/WorldState.h"
+#include "Tables/ItemCode.h"
 
 #include <algorithm>
 #include <array>
@@ -44,7 +45,7 @@ constexpr std::int32_t MagicPerLevel = 2;
 constexpr std::int32_t FirstScepter = 0x408;
 constexpr std::int32_t LastScepter = 0x40d;
 // 0x5afd47..0x5afd55: the shields add only the level to the defense.
-constexpr std::int32_t FirstShield = 0xc00;
+constexpr std::int32_t FirstShield = Tables::FirstCodeOf(Tables::ItemGroup::Shields);
 constexpr std::int32_t ShieldsEnd = 0xe00;
 // 0x5afdea..0x5afe0e: (item level + 3 · level) · requirement · 3 (4 for energy) / 100 + 20.
 constexpr std::uint32_t RequirementFactor = 3;

@@ -21,6 +21,7 @@
 #include "Kernel/ObjectCollapse.h"
 #include "Ui/GameUiState.h"
 #include "Ui/KitColors.h"
+#include "Tables/TextIndex.h"
 
 #include <array>
 #include <cstddef>
@@ -76,27 +77,27 @@ constexpr float MixButtonDv = 1.0f;
 constexpr std::int32_t HelpAbove = 0xd;
 
 // The Text.bmd texts (0x76bd1dc + 300 · n).
-constexpr std::size_t PlainTitleText = 583;    // 0x76e7d10, mode 2 onward
-constexpr std::size_t RegularTitleText = 735;  // 0x76f2f30, mode 0
-constexpr std::size_t WeaponTitleText = 736;   // 0x76f305c, mode 1
-constexpr std::size_t TaxText = 1623;          // 0x7733fd0
-constexpr std::size_t RateText = 584;          // 0x76e7e3c
-constexpr std::size_t MixingText = 591;        // 0x76e8670
-constexpr std::size_t PriceText = 1622;        // 0x7733ea4
-constexpr std::size_t PotionPriceText = 1636;  // 0x7734f0c, the 0xf and the 0x10
-constexpr std::size_t JewelText = 586;         // 0x76e8094
-constexpr std::size_t JewelSecondText = 587;   // 0x76e81c0
-constexpr std::size_t WarningText = 588;       // 0x76e82ec, in mode 1
-constexpr std::size_t WarningSecondText = 589; // 0x76e8418
-constexpr std::size_t WarningThirdText = 590;  // 0x76e8544, also the potions' line
-constexpr std::size_t UpgradeText = 606;       // 0x76e9804, 607 and 608: the 3, the 4, the 0x16 and the 0x17
-constexpr std::size_t FailText = 610;          // 0x76e9cb4 and 611: the 5 and the 6
-constexpr std::size_t CapeNameText = 1172;     // 0x7712f4c, the 0x18
-constexpr std::size_t CreativeText = 664;      // 0x76edbfc, the 0x16 and the 0x17 with the type − 10
-constexpr std::size_t CreateText = 1412;       // 0x772488c
-constexpr std::size_t CapeKindText = 1863;     // 0x7745910 with cape 3 and 0x7745a3c (1864) with cape 4
-constexpr std::size_t FirstNameText = 601;     // 0x76bd1dc + 300 · (type + 0x259) up to 4
-constexpr std::size_t LaterNameText = 607;     // and + 0x25f from 5
+constexpr std::size_t PlainTitleText = 583;                                   // 0x76e7d10, mode 2 onward
+constexpr std::size_t RegularTitleText = 735;                                 // 0x76f2f30, mode 0
+constexpr std::size_t WeaponTitleText = 736;                                  // 0x76f305c, mode 1
+constexpr std::size_t TaxText = Tables::Texts::TaxRateText;                   // 0x7733fd0
+constexpr std::size_t RateText = Tables::Texts::SuccessRateText;              // 0x76e7e3c
+constexpr std::size_t MixingText = Tables::Texts::CombiningText;              // 0x76e8670
+constexpr std::size_t PriceText = Tables::Texts::ZenNeededText;               // 0x7733ea4
+constexpr std::size_t PotionPriceText = 1636;                                 // 0x7734f0c, the 0xf and the 0x10
+constexpr std::size_t JewelText = Tables::Texts::ChaosJewelRequiredText;      // 0x76e8094
+constexpr std::size_t JewelSecondText = Tables::Texts::ToCombineTheItemsText; // 0x76e81c0
+constexpr std::size_t WarningText = 588;                                      // 0x76e82ec, in mode 1
+constexpr std::size_t WarningSecondText = 589;                                // 0x76e8418
+constexpr std::size_t WarningThirdText = 590;                                 // 0x76e8544, also the potions' line
+constexpr std::size_t UpgradeText = 606;   // 0x76e9804, 607 and 608: the 3, the 4, the 0x16 and the 0x17
+constexpr std::size_t FailText = 610;      // 0x76e9cb4 and 611: the 5 and the 6
+constexpr std::size_t CapeNameText = 1172; // 0x7712f4c, the 0x18
+constexpr std::size_t CreativeText = 664;  // 0x76edbfc, the 0x16 and the 0x17 with the type − 10
+constexpr std::size_t CreateText = Tables::Texts::CreateText; // 0x772488c
+constexpr std::size_t CapeKindText = 1863;                    // 0x7745910 with cape 3 and 0x7745a3c (1864) with cape 4
+constexpr std::size_t FirstNameText = 601;                    // 0x76bd1dc + 300 · (type + 0x259) up to 4
+constexpr std::size_t LaterNameText = 607;                    // and + 0x25f from 5
 
 // [EBP − 0xac]: the lines' buffer. Up to 0x5b1130's price text ([EBP − 0x28]), used in the price line, there are 0x84
 // bytes; after the price, up to the saved stack, 0xac (*inferred* from the frame).

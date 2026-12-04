@@ -13,6 +13,7 @@
 #include "Skills/HeroSkills.h"
 #include "Skills/Skill4f5290.h"
 #include "Kernel/WorldState.h"
+#include "Tables/PlayerActions.h"
 
 #include <bit>
 #include <cstddef>
@@ -29,7 +30,7 @@ namespace
 constexpr float CellReciprocal = std::bit_cast<float>(std::uint32_t{0x3c23d70a}); // [0x6b86c0], 0.01
 constexpr float DirectionScale = std::bit_cast<float>(std::uint32_t{0x3f360b61}); // [0x6ba440], 256/360
 constexpr std::uint8_t ThrustSkill = 0x49;
-constexpr std::uint8_t ThrustAction = 0x86;
+constexpr Tables::PlayerAction ThrustAction = 0x86;
 
 // 0x55fa54 by skill − 1 (0x49 entries) into 0x55fa44: 0, the 19 and 0x4f5290; 1, the 1E; 2, the 19 of 0x49.
 enum class ReachedCase : std::uint8_t

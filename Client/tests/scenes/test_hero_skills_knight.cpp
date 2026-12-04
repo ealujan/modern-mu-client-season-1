@@ -152,7 +152,7 @@ struct KnightHero
         own.energy = 100;
         auto& chosen = world.Actors()[ChosenSlot];
         chosen.alive = true;
-        chosen.byte88 = 2;
+        chosen.kind = 2;
         chosen.byte370 = 2;
         chosen.key = ChosenKey;
         chosen.position = {18450.0f, 11750.0f, 0.0f};

@@ -21,6 +21,7 @@
 #include "Kernel/EffectSpawner.h"
 #include "Effects/ModelEffects.h"
 #include "Effects/SkinShellEffects.h"
+#include "Assets/TextureSlots.h"
 
 #include <glm/ext/vector_float3.hpp>
 
@@ -35,9 +36,10 @@ namespace Client::Effects
 {
 namespace
 {
-constexpr Render::TextureSlot ChromeTexture{0x5c0}; // Chrome01, the 0x5c0 of 0x6005c0 and 0x60056e
-constexpr std::uint32_t AdditiveBodyFlags = 0x42;   // 0x6005c7
-constexpr float VisibleAlpha = 0.01f;               // 0x6b88d4, 0x5ffdf0's
+constexpr Render::TextureSlot ChromeTexture =
+    Assets::TextureSlots::Chrome01;               // Chrome01, the 0x5c0 of 0x6005c0 and 0x60056e
+constexpr std::uint32_t AdditiveBodyFlags = 0x42; // 0x6005c7
+constexpr float VisibleAlpha = 0.01f;             // 0x6b88d4, 0x5ffdf0's
 } // namespace
 
 Core::Expected<void, std::string> ShedTheSkinShells(Kernel::ActorState& owner, std::int32_t subtype,

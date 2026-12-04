@@ -73,7 +73,7 @@ TEST_F(ActorMotionTest, BeginningStoresCellAheadAndLeavesTheAuthoritativeTarget)
 TEST_F(ActorMotionTest, PositionUsesSharedSpeedAndTheFloatingHeight)
 {
     auto actor = Client::Tests::UnarmedPlayer();
-    actor.byte88 = 1;
+    actor.kind = 1;
     actor.position = {1050.0f, 2050.0f, 900.0f};
     actor.angles.z = 90.0f;
     actor.pet.model = 0x1c15;
@@ -91,7 +91,7 @@ TEST_F(ActorMotionTest, PositionUsesSharedSpeedAndTheFloatingHeight)
 TEST_F(ActorMotionTest, OtherArrivalStopsSetsMinus45ThenStillMoves)
 {
     auto actor = Client::Tests::UnarmedPlayer();
-    actor.byte88 = 1;
+    actor.kind = 1;
     actor.movement = 1;
     actor.direction = 0;
     actor.position = {1150.0f, 2050.0f, 0.0f};
@@ -161,7 +161,7 @@ TEST(ActorMotionPathFinderTest, RawTerrainGridConstructorClearsTheLiveGoal)
 TEST_F(ActorMotionTest, MissingHeightRetainsTheSpeedAndPositionPrefix)
 {
     auto actor = Client::Tests::UnarmedPlayer();
-    actor.byte88 = 1;
+    actor.kind = 1;
     actor.pet.model = 0x1c16;
     actor.position = {100.0f, 200.0f, 3.0f};
     actor.angles.z = 90.0f;
@@ -177,7 +177,7 @@ TEST_F(ActorMotionTest, MissingHeightRetainsTheSpeedAndPositionPrefix)
 TEST_F(ActorMotionTest, SixStraightCellsUseTwelveUnitsUntilTheFinalSnap)
 {
     auto actor = Client::Tests::UnarmedPlayer();
-    actor.byte88 = 1;
+    actor.kind = 1;
     actor.position = {1050.0f, 2050.0f, 0.0f};
     actor.angles.z = 90.0f;
     actor.path.count = 7;

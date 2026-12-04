@@ -25,6 +25,7 @@
 #include "Audio/SoundId.h"
 #include "Protocol/Outgoing.h"
 #include "Kernel/PartySlot.h"
+#include "Tables/TextIndex.h"
 
 #include <glm/ext/vector_float3.hpp>
 
@@ -178,7 +179,7 @@ constexpr double KickDrawnTop = 55.0;
 constexpr float KickDrawnSize = 24.0f;
 constexpr float KickUv = 0.75f;
 constexpr std::int32_t KickHelpAbove = 0xd;
-constexpr std::size_t KickHelpText = 189;
+constexpr std::size_t KickHelpText = Tables::Texts::WithdrawText;
 constexpr Render::Text::TextColors KickHelpColors{.text = Render::PackedColor{0xffffffffu},
                                                   .background = Render::PackedColor{0xff000000u}};
 

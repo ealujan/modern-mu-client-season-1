@@ -41,6 +41,8 @@
 #include "Tables/PlayerModels.h"
 #include "Audio/SoundId.h"
 #include "Sound/SoundIds.h"
+#include "Tables/PlayerActions.h"
+#include "Tables/ItemCode.h"
 
 #include <glm/ext/vector_float3.hpp>
 
@@ -312,7 +314,7 @@ Core::Expected<void, std::string> RaiseTheSpirals(Kernel::ActorState& actor,
 {
     constexpr std::int16_t SpiralEffect = 0x62c;
     constexpr Audio::SoundId SpiralSound{0x1cd};
-    constexpr std::uint8_t HighAction = 0x51, LowAction = 0x5b;
+    constexpr Tables::PlayerAction HighAction = Tables::DarkLordHighAction, LowAction = Tables::DarkLordLowAction;
     glm::vec3 point = TurnedPoint(actor, {0.0f, -90.0f, -50.0f});
     if (actor.animation.action == HighAction)
         point.z = F32(D(point.z) + 80.0); // 0x6b9ffc
@@ -483,7 +485,7 @@ std::int32_t HandOf(const Kernel::ActorState& actor, std::size_t hand)
 // o+0x8e = its level (+0x2ba), which effects 0xf4 and 0xfa read through their owner (Scenes/GameDrawTail.cpp).
 void KeepTheWeapon(Kernel::ActorState& actor)
 {
-    constexpr std::int32_t FirstWeaponModel = 0x212;
+    constexpr std::int32_t FirstWeaponModel = Tables::FirstItemModel;
     actor.word8c = static_cast<std::int16_t>(HandOf(actor, 0) - FirstWeaponModel);
     actor.byte8e = actor.hands[0].level;
 }
@@ -734,14 +736,14 @@ Core::Expected<void, std::string> SwingTheHands(const Kernel::ActorState& actor,
     constexpr std::int32_t FirstShield = 0xe12;
     constexpr std::int32_t PastShields = 0x1012;
     constexpr std::uint8_t RaiseSkill = 0x40;
-    constexpr std::int16_t DarkLordSkill = 0x117, ManaRune = 0x138;
+    constexpr std::int16_t DarkLordSkillEffect = 0x117, ManaRune = 0x138;
     const glm::vec3 handLight =
         skill == RaiseSkill ? glm::vec3{1.0f, std::bit_cast<float>(0x3f19999au), std::bit_cast<float>(0x3e99999au)}
                             : glm::vec3(1.0f);
     const auto swing = [&](std::size_t hand, std::uint32_t address) -> Core::Expected<void, std::string>
     {
         const glm::vec3 point = Effects::ActorBonePoint(actor, actor.hands[hand].bone, glm::vec3(0.0f), context.world);
-        if (auto made = CreateHighEffect({.type = DarkLordSkill,
+        if (auto made = CreateHighEffect({.type = DarkLordSkillEffect,
                                           .position = point,
                                           .angles = actor.angles,
                                           .light = handLight,
@@ -816,18 +818,18 @@ Core::Expected<void, std::string> StrikeAround(const Kernel::ActorState& actor, 
 {
     constexpr Audio::SoundId AroundSound{0x27d};
     constexpr std::size_t MostTargets = 10;
-    constexpr std::uint8_t PlayerObject = 1;
-    constexpr std::uint8_t MonsterObject = 2;
+    using Kernel::MonsterKind;
+    using Kernel::PlayerKind;
     constexpr std::uint8_t MonsterFallAction = 6;
-    constexpr std::uint8_t PlayerFallAction = 0xc3;
+    constexpr Tables::PlayerAction PlayerFallAction = Tables::FirstDeathAction;
     RequestTheSound(context, AroundSound);
     std::size_t gathered = 0;
     // [ebp−0x214]: the gathered ones, in their order (0x50245e, 0x502553).
     std::array<Kernel::ActorState*, MostTargets> found{};
     for (Kernel::ActorState& other : context.world.Actors().first<PoolSlots>())
     {
-        bool candidate = other.alive && other.byte88 == MonsterObject && other.animation.action != MonsterFallAction;
-        if (!candidate && other.alive && other.byte88 == PlayerObject && other.animation.action != PlayerFallAction)
+        bool candidate = other.alive && other.kind == MonsterKind && other.animation.action != MonsterFallAction;
+        if (!candidate && other.alive && other.kind == PlayerKind && other.animation.action != PlayerFallAction)
         {
             const auto attackable = Combat::IsAttackableActor(context.world, guild, other, context.controlDown);
             if (!attackable.HasValue())
@@ -1264,7 +1266,7 @@ Core::Expected<void, std::string> LaunchThePierParts(const Kernel::ActorState& a
     constexpr glm::vec3 LaunchOffset{80.0f, 0.0f, 20.0f}; // 0x42a00000 and 0x41a00000
     constexpr std::size_t LaunchBone = 0;
     constexpr double Turn = 90.0, Halving = 2.0, Whole = 1.0; // 0x6b8948, 0x6b8818 and 0x6b87d4
-    constexpr std::int16_t PierPart = 0x116, DarkLordSkill = 0x117;
+    constexpr std::int16_t PierPart = 0x116, DarkLordSkillEffect = 0x117;
     const glm::vec3 point = Effects::ActorBonePoint(actor, LaunchBone, LaunchOffset, context.world);
     const double yaw = static_cast<double>(actor.angles.z);
     glm::vec3 aim{0.0f, 0.0f, static_cast<float>(static_cast<double>(victim.boundsTop) / Whole)};
@@ -1287,7 +1289,7 @@ Core::Expected<void, std::string> LaunchThePierParts(const Kernel::ActorState& a
     const glm::vec3 handLight{1.0f, std::bit_cast<float>(0x3f19999au), std::bit_cast<float>(0x3e99999au)};
     for (const std::int32_t subtype : {0, 1})
     {
-        if (auto made = CreateHighEffect({.type = DarkLordSkill,
+        if (auto made = CreateHighEffect({.type = DarkLordSkillEffect,
                                           .position = point,
                                           .angles = actor.angles,
                                           .light = handLight,

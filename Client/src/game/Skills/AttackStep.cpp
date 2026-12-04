@@ -29,6 +29,7 @@
 #include "Particles/Particles.h"
 #include "Sound/SoundIds.h"
 #include "Audio/SoundId.h"
+#include "Tables/PlayerActions.h"
 
 #include <glm/ext/vector_float3.hpp>
 
@@ -94,7 +95,7 @@ Core::Expected<void, std::string> StepTheAttackFrames(Kernel::ActorState& actor,
     // 0x4fab5d..0x4fab7f: past frame 1 (0x6b87d4), the 0x20a with 0x3e ends (FCOMP: NaN does not pass).
     constexpr float FirstFrame = 1.0f;
     constexpr float StrikeFrame = 5.0f;
-    constexpr std::uint8_t ShortAction = 0x3e;
+    constexpr Tables::PlayerAction ShortAction = 0x3e;
     const float frame = actor.animation.frame;
     const std::uint8_t action = actor.animation.action;
     if (frame >= FirstFrame && actor.type == PlayerType && action == ShortAction)
@@ -159,7 +160,7 @@ Core::Expected<void, std::string> StrikeNothing(Kernel::ActorState& actor, std::
     // 0x502b12..0x502ef9: +0x38e; with 0x18, the flag (0x53e2b0's fifth argument) at 1.
     constexpr std::uint8_t FlaggedSkill = Tables::TripleShotSkill;
     const std::uint8_t flag = Skills::ReadTheSkill(actor, context.random) == FlaggedSkill ? 1 : 0;
-    const bool shoots = actor.type == PlayerType ? IsOneOf(RangedActions, actor.animation.action) : actor.byte88 == 1;
+    const bool shoots = actor.type == PlayerType ? IsOneOf(RangedActions, actor.animation.action) : actor.kind == 1;
     if (shoots)
     {
         // 0x502fbe..0x503760: two more reads; the first is 0x53e2b0's skill (0x5031e4) and the second goes to 0x59fb80

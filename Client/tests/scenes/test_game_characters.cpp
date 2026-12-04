@@ -4,6 +4,7 @@
 #include "Crt/CrtRandom.h"
 #include "Data/Terrain/TerrainGrid.h"
 #include "Data/Models/Model.h"
+#include "Tables/ItemCode.h"
 #include "Tables/PlayerModels.h"
 #include "Data/Terrain/TerrainAttributes.h"
 #include "Data/Terrain/TerrainHeights.h"
@@ -367,10 +368,10 @@ TEST_F(UnarmedGameCharacterTest, AnotherPlayerWithAGuildWearsItsMarkOnBoneTwenty
     EXPECT_TRUE(draw(2, slot).empty());
     Actor().flags78 &= ~0x4000u;
     // In Chaos Castle, without the Angel (+0x88 other than 1), the usual body and no mark.
-    const std::uint8_t kind = Actor().byte88;
-    Actor().byte88 = 0;
+    const std::uint8_t kind = Actor().kind;
+    Actor().kind = 0;
     EXPECT_TRUE(draw(18, slot).empty());
-    Actor().byte88 = kind;
+    Actor().kind = kind;
     // Entry 10 is past the count (4): 0x447b00 does not find its key.
     Actor().word1f2 = 10;
     guild.table[10].key = 99;
@@ -657,7 +658,7 @@ TEST_F(UnarmedGameCharacterTest, TheDyingOfBloodCastleSinkToTheGroundUnderTheirS
                            Case{0xb, 1, 1, 3.0f, 4.0f, 3.0f},   Case{0xb, 1, 1, -0.0f, 0.0f, -0.0f},
                            Case{2, 1, 1, 10.0f, 4.0f, 10.0f},   Case{0x12, 1, 1, 10.0f, 4.0f, 10.0f},
                            Case{0xb, 0, 1, 10.0f, 4.0f, 10.0f}, Case{0xb, 1, 0, 10.0f, 4.0f, 10.0f}};
-    const std::uint8_t kind = Actor().byte88;
+    const std::uint8_t kind = Actor().kind;
     for (const Case& probe : cases)
     {
         SCOPED_TRACE(::testing::Message() << "mapa " << probe.map << ", +0x1a1 " << int{probe.byte1a1} << ", +0x389 "
@@ -665,7 +666,7 @@ TEST_F(UnarmedGameCharacterTest, TheDyingOfBloodCastleSinkToTheGroundUnderTheirS
         m_terrain.heights->cells.fill(probe.height);
         m_world->CurrentMap() = Client::Maps::MapId{probe.map};
         // In Chaos Castle, without the Angel (+0x88 other than 1).
-        Actor().byte88 = probe.map == 0x12 ? std::uint8_t{0} : kind;
+        Actor().kind = probe.map == 0x12 ? std::uint8_t{0} : kind;
         Actor().byte1a1 = probe.byte1a1;
         Actor().dying = probe.dying;
         Actor().position = {150.0f, 150.0f, probe.z};
@@ -688,7 +689,7 @@ TEST_F(UnarmedGameCharacterTest, TheDyingOfBloodCastleSinkToTheGroundUnderTheirS
         const float boot = boots[0].position.z;
         EXPECT_TRUE(std::isnan(probe.grounded) ? std::isnan(boot) : boot == probe.grounded) << boot;
     }
-    Actor().byte88 = kind;
+    Actor().kind = kind;
 
     // Behind the shadow's guards: without it, the z stays and the 0x20b is not touched.
     struct Guard
@@ -856,7 +857,7 @@ TEST_F(UnarmedGameCharacterTest, ThePeriodicEffectOfTheFlag800RunsBeforeTheHandB
     struct Case
     {
         std::int32_t counter;
-        std::uint8_t byte88;
+        std::uint8_t kind;
         std::uint32_t flags;
         bool raised;
     };
@@ -868,11 +869,11 @@ TEST_F(UnarmedGameCharacterTest, ThePeriodicEffectOfTheFlag800RunsBeforeTheHandB
     };
     for (const Case& probe : cases)
     {
-        SCOPED_TRACE(testing::Message() << probe.counter << ' ' << int{probe.byte88} << ' ' << probe.flags);
+        SCOPED_TRACE(testing::Message() << probe.counter << ' ' << int{probe.kind} << ' ' << probe.flags);
         m_cloth.logicSteps = probe.counter;
         m_cloth.random = Client::Crt::CrtRandom(1);
         m_world->LastSoundId().reset();
-        Actor().byte88 = probe.byte88;
+        Actor().kind = probe.kind;
         Actor().flags78 = probe.flags;
         m_batch.Begin({});
         auto pass = Pass();
@@ -904,7 +905,7 @@ TEST_F(UnarmedGameCharacterTest, TheFlag800RaisesTheSpiralsOfBothHands)
         SetUp();
         m_cloth.logicSteps = 30;
         m_cloth.random = Client::Crt::CrtRandom(seed);
-        Actor().byte88 = 1;
+        Actor().kind = 1;
         Actor().flags78 = 0x800;
         auto pass = Pass();
         pass.joints = m_world->DrawTail().joints;
@@ -1032,7 +1033,7 @@ Client::Actors::Drawing::DrawnCharacter Drawn(const ActorState& actor)
 // or the particles in the pass, it stops at 0x510f4d) and this does not.
 TEST_F(UnarmedGameCharacterTest, OutsideTheGameTheTailSpendsTheSameRandomsWithoutTheSceneFiveEffect)
 {
-    Actor().byte88 = 1;
+    Actor().kind = 1;
     Actor().byte369 = 1;
     const auto game = Client::Actors::Drawing::DrawGameCharacters(m_batch, m_models, *m_world, Pass());
     ASSERT_FALSE(game.HasValue());

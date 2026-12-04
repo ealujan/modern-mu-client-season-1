@@ -89,7 +89,7 @@ protected:
         hero = Client::Tests::UnarmedPlayer();
         hero.alive = true;
         hero.key = 0x2a;
-        hero.byte88 = 1;
+        hero.kind = 1;
         hero.cellX = 182;
         hero.cellY = 115;
         hero.position = {18250.0f, 11550.0f, 0.0f};
@@ -99,7 +99,7 @@ protected:
         target.alive = true;
         target.type = 0x10;
         target.key = TargetKey;
-        target.byte88 = 2;
+        target.kind = 2;
         target.position = {18350.0f, 11550.0f, 0.0f};
         States().movement.attackTarget = TargetIndex;
         m_world->Mouse().updateTime = 0;
@@ -745,7 +745,7 @@ TEST_F(HeroAttackTest, InChaosCastleEveryoneButTheHeroIsAttackable)
     {
         m_world->CurrentMap() = Client::Maps::MapId{map};
         ActorState& other = Chosen(20);
-        other.byte88 = 0;
+        other.kind = 0;
         EXPECT_TRUE(Client::Combat::IsAttackable(*m_world, m_world->States().guild, false).Value());
         Chosen(HeroIndex);
         EXPECT_FALSE(Client::Combat::IsAttackable(*m_world, m_world->States().guild, true).Value());
@@ -771,7 +771,7 @@ TEST_F(HeroAttackTest, MonstersAndPlayersFollowTheRules)
 
     ActorState& player = Chosen(20);
     player = Client::Tests::UnarmedPlayer();
-    player.byte88 = 1;
+    player.kind = 1;
     player.pk = 3;
     EXPECT_FALSE(Client::Combat::IsAttackable(*m_world, m_world->States().guild, false).Value());
     EXPECT_TRUE(Client::Combat::IsAttackable(*m_world, m_world->States().guild, true).Value());
@@ -803,7 +803,7 @@ TEST_F(HeroAttackTest, Byte370OverridesGuildDuelAndPkFilters)
 {
     ActorState& player = Chosen(20);
     player = Client::Tests::UnarmedPlayer();
-    player.byte88 = 1;
+    player.kind = 1;
     player.pk = 6;
     player.word1f2 = 3;
     Name(player, "not-rival");
@@ -827,7 +827,7 @@ TEST_F(HeroAttackTest, TheGuildWarLooksAtTheEnemyMark)
     States().guild.warOn = 1;
     ActorState& player = Chosen(20);
     player = Client::Tests::UnarmedPlayer();
-    player.byte88 = 1;
+    player.kind = 1;
     EXPECT_FALSE(Client::Combat::IsAttackable(*m_world, m_world->States().guild, true).Value());
     player.byte374 = 2;
     EXPECT_TRUE(Client::Combat::IsAttackable(*m_world, m_world->States().guild, false).Value());
@@ -864,7 +864,7 @@ TEST_F(HeroAttackTest, InADuelOnlyTheRivalIsAttackable)
 {
     ActorState& player = Chosen(20);
     player = Client::Tests::UnarmedPlayer();
-    player.byte88 = 1;
+    player.kind = 1;
     player.key = 0x77;
     player.pk = 6;
     Name(player, "rival");
@@ -886,7 +886,7 @@ TEST_F(HeroAttackTest, ARivalKeyFrom0x8000NeverMatches)
 {
     ActorState& player = Chosen(20);
     player = Client::Tests::UnarmedPlayer();
-    player.byte88 = 1;
+    player.kind = 1;
     player.key = 0x8001;
     Name(player, "rival");
     Client::Kernel::DuelState& duel = m_world->Duel();
@@ -909,7 +909,7 @@ TEST_F(HeroAttackTest, InTheSiegeTheSidesDecideByTheShield)
     Hero().byte360 = 9;
     ActorState& player = Chosen(20);
     player = Client::Tests::UnarmedPlayer();
-    player.byte88 = 1;
+    player.kind = 1;
     player.byte360 = 13;
     EXPECT_TRUE(Client::Combat::IsAttackable(*m_world, m_world->States().guild, false).Value());
     player.flags78 = 0x4000;
@@ -929,7 +929,7 @@ TEST_F(HeroAttackTest, InTheSiegeDefendersCanAttackUnshieldedAttackers)
     Hero().byte360 = 13;
     ActorState& player = Chosen(20);
     player = Client::Tests::UnarmedPlayer();
-    player.byte88 = 1;
+    player.kind = 1;
     player.byte360 = 6;
     EXPECT_TRUE(Client::Combat::IsAttackable(*m_world, m_world->States().guild, false).Value());
     player.flags78 = 0x4000;
@@ -943,7 +943,7 @@ TEST_F(HeroAttackTest, SiegeMarksUseTheShieldAndBothMarkedSidesContinue)
     m_world->CastleFlags().siegeActive = true;
     ActorState& player = Chosen(20);
     player = Client::Tests::UnarmedPlayer();
-    player.byte88 = 1;
+    player.kind = 1;
     player.pk = 3;
     Hero().flags78 = 0x80000;
     player.flags78 = 0;

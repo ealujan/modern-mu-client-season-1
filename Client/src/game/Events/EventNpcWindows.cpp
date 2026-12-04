@@ -28,6 +28,7 @@
 #include "Kernel/ItemState.h"
 #include "Ui/GameUiState.h"
 #include "Protocol/Session/Logout.h"
+#include "Events/EventsTexts.h"
 
 #include <array>
 #include <cstddef>
@@ -104,10 +105,10 @@ constexpr std::size_t OpenBridgeText = 848;
 constexpr std::size_t BloodCastleTitle = 846;
 constexpr std::size_t BloodCastleStory = 832;
 // 0x5e5ab2, 0x5e5ae5 and 0x5e5b1d: too high, too low and no invitation; 0x5e6138: no cloak.
-constexpr std::size_t TooHighText = 686;
-constexpr std::size_t TooLowText = 687;
+constexpr std::size_t TooHighText = Texts::UnderestimatingYourselfText;
+constexpr std::size_t TooLowText = Texts::WantToDieSlowlyText;
 constexpr std::size_t NoInvitationText = 677;
-constexpr std::size_t NoCloakText = 854;
+constexpr std::size_t NoCloakText = Texts::CloakOfAnotherLevelText;
 // [ebp-0x68] and [ebp-0xa8]: 64 bytes for the button's line.
 constexpr std::size_t RowBuffer = 0x40;
 // 0x5f64d2: 832 in at most 7 lines of under 26 bytes.

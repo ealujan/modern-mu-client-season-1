@@ -19,6 +19,8 @@
 #include "Assets/LorenciaModelFiles.h"
 #include "Models/TextureMetadata.h"
 #include "Assets/WorldSpecialModels.h"
+#include "Assets/ModelIds.h"
+#include "Assets/TextureSlots.h"
 
 #include <glm/ext/vector_float2.hpp>
 
@@ -50,7 +52,7 @@ constexpr Data::Textures::Sampling WorldModelSampling{Data::Textures::Filter::Ne
 
 constexpr std::uint8_t LorenciaMap = Maps::LowByte(Maps::LorenciaMap);
 constexpr std::uint8_t CastleSiegeMap = Maps::LowByte(Maps::CastleSiegeMap);
-constexpr Render::TextureSlot SpecialModelsFirstSlot{0x69};
+constexpr Render::TextureSlot SpecialModelsFirstSlot = TextureSlots::Gates;
 
 // "Object56" for map 55: the Object<N> folder of its number (Maps::WorldFolderNumber).
 std::string ObjectFolder(std::uint8_t map)
@@ -238,7 +240,6 @@ void WorldModels::LoadObjects(const std::filesystem::path& dataRoot, std::uint8_
 Core::Expected<void, std::string> WorldModels::ConfigureActions(std::uint8_t map, const WorldSpecialModelSet& specials)
 {
     constexpr std::uint8_t DungeonMap = Maps::LowByte(Maps::DungeonMap);
-    constexpr std::uint16_t DungeonModel = 40;
     constexpr std::size_t DungeonAction = 1;
     if (map == DungeonMap)
     {

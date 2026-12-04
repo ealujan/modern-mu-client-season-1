@@ -113,7 +113,7 @@ TEST_P(GameT16SceneMatrix, RealEntryReachesACompleteSceneFrameOrAnExplicitMapBou
             // 0x618970 and 0x609640: World19's Angel and its chrome 0x5c0 are drawn in the real frame, not an empty
             // map.
             ASSERT_NE(m_states->assets.fauna.Find(Client::Models::ModelId{0x1f7}), nullptr);
-            EXPECT_EQ(Hero().byte88, 1);
+            EXPECT_EQ(Hero().kind, 1);
             EXPECT_FALSE(m_world->Map().objects.empty());
             bool chrome = false;
             for (const auto& event : m_target.frames.back().events)

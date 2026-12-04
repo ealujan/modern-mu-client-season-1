@@ -25,6 +25,7 @@
 #include "Kernel/ItemState.h"
 #include "Ui/GameUiState.h"
 #include "Ui/WindowSends.h"
+#include "Tables/TextIndex.h"
 
 #include <algorithm>
 #include <cstddef>
@@ -42,8 +43,8 @@ namespace
 namespace Npc = Protocol::Npc;
 
 // The Text.bmd texts of the messages (0x76bd1dc + 300 · index) and their 0x555190 type.
-constexpr std::size_t ChaosBoxNotEmptyText = 593;    // 0x76e88c8, 0x65894f
-constexpr std::size_t TrainerBoxNotEmptyText = 1211; // 0x7715d00, 0x658de5
+constexpr std::size_t ChaosBoxNotEmptyText = 593;                                     // 0x76e88c8, 0x65894f
+constexpr std::size_t TrainerBoxNotEmptyText = Tables::Texts::DropTheItemToLeaveText; // 0x7715d00, 0x658de5
 constexpr std::int32_t ErrorMessage = 2;
 // 0x7d2dc80.
 constexpr std::int32_t MixIdle = 0;

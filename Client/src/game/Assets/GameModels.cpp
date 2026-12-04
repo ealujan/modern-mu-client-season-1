@@ -21,6 +21,7 @@
 #include "Models/TextureMetadata.h"
 #include "Models/ModelId.h"
 #include "Tables/AddedEmotes.h"
+#include "Assets/TextureSlots.h"
 
 #include <glm/ext/vector_float2.hpp>
 
@@ -48,7 +49,7 @@ constexpr Render::TextureSlot SkillTexturesStart{0x3b8};
 // 0x615f77: the Fenrir ones, where those of 0x611850 end.
 constexpr Render::TextureSlot FenrirTexturesStart{0x371};
 // 0x61634e..0x616370: Gate02 before the 0x3b8 block; Blood Castle reassigns both Gates in the map.
-constexpr Render::TextureSlot GateTexturesStart{0x69};
+constexpr Render::TextureSlot GateTexturesStart = TextureSlots::Gates;
 // 0x61d753..0x61d78e upload smoke01, smoke02 and smoke05 to 0x5f2, 0x5f3 and 0x5f6, and no call of 0x63b870 or of
 // 0x63bd00 takes the 0x5f5 that the particle of that type reads as its size and its components (0x5485a3..0x5485d3):
 // the place keeps its zeros, and the particle is a billboard with no size.

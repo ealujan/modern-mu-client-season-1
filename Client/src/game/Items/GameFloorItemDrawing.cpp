@@ -17,6 +17,7 @@
 #include "Terrain/SphereFrustum.h"
 #include "Terrain/TerrainLighting.h"
 #include "Tables/PlayerModels.h"
+#include "Tables/ItemCode.h"
 
 #include <glm/ext/vector_float3.hpp>
 
@@ -33,9 +34,9 @@ namespace Client::Items
 {
 namespace
 {
-constexpr std::int16_t FirstArmor = 0x1012;
-constexpr std::int16_t EndArmor = 0x1a12;
-constexpr std::int16_t Money = 0x1e21;
+constexpr std::int16_t FirstArmor = Tables::FirstModelOf(Tables::ItemGroup::Helms);
+constexpr std::int16_t EndArmor = Tables::FirstModelOf(Tables::ItemGroup::Wings);
+constexpr std::int16_t Money = Tables::ItemModels::Zen;
 constexpr std::uint16_t Player = Tables::PlayerSkeletonModel;
 constexpr float VisibleAlpha = 0.01f;
 using Math::F32;

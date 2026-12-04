@@ -420,14 +420,14 @@ Result StrikeTheGroundOf1a4(MonsterHelperPass& pass)
     const glm::vec3 angles{Down, 0.0f, actor.angles.z};
     if (auto struck = StrikeAt(pass, point, angles, actor.angles, actor.light, 0x441b57); !struck.HasValue())
         return struck;
-    constexpr std::uint8_t PlayerClass = 1;
+    using Kernel::PlayerKind;
     constexpr double Near = 200.0, Far = 1100.0; // 0x6b8928 and 0x6b8bdc
     // 0x441c58..0x441c68: it stops at 0x69780 = 400 · 0x438; record 400 (the spare one of 0x5110d0) is not walked.
     constexpr std::size_t SearchedPlayers = 400;
     const glm::vec3 white(1.0f);
     for (const Kernel::ActorState& other : pass.world.Actors().first<SearchedPlayers>())
     {
-        if (other.byte88 != PlayerClass || other.type != Tables::PlayerSkeletonModel || !other.seen || !other.alive)
+        if (other.kind != PlayerKind || other.type != Tables::PlayerSkeletonModel || !other.seen || !other.alive)
             continue;
         const double dx = static_cast<double>(other.position.x) - static_cast<double>(point.x);
         const double dy = static_cast<double>(other.position.y) - static_cast<double>(point.y);

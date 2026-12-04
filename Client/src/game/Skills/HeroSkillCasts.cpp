@@ -188,7 +188,7 @@ Core::Expected<void, std::string> ShootTheArrow(Kernel::ActorState& caster, std:
 {
     if (auto attacked = AttackWith(caster, context); !attacked.HasValue())
         return attacked;
-    if (caster.type == Tables::PlayerSkeletonModel || (skill == 0x18 && caster.byte88 == 1))
+    if (caster.type == Tables::PlayerSkeletonModel || (skill == 0x18 && caster.kind == 1))
         return {};
     std::uint8_t carried = 0;
     {

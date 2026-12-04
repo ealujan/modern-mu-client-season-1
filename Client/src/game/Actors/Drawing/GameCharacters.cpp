@@ -82,9 +82,9 @@ constexpr std::uint32_t HiddenCharacterFlag = 0x10000000;
 using Maps::IsChaosCastle;
 constexpr float ShadowAlphaThreshold = 0.5f;
 // +0x88 of a player (0x511290 and the F3 03) and the flags of 0x609640 its Angel goes with in Chaos Castle.
-constexpr std::uint8_t PlayerKind = 1;
+using Kernel::PlayerKind;
 // +0x88 at 4: an NPC (0x50d2b6).
-constexpr std::uint8_t NpcKind = 4;
+using Kernel::NpcKind;
 constexpr std::uint8_t RedPk = 6;
 using Maps::IsBloodCastle;
 using Math::D;
@@ -191,7 +191,7 @@ DrawnCharacter CharacterToDraw(Kernel::ActorState& actor, std::size_t slot, Char
     character.objectFlags = actor.flags78;
     character.outlined =
         static_cast<std::int32_t>(slot) == pass.hovered || static_cast<std::int32_t>(slot) == pass.targeted;
-    character.kind = actor.byte88;
+    character.kind = actor.kind;
     character.map = static_cast<std::uint8_t>(map);
     character.cloth = cloth;
     character.monster = actor.word376;
@@ -339,7 +339,7 @@ Core::Expected<void, std::string> DrawTheSkeletonBody(Render::ModelBatch& batch,
                                                       Kernel::ActorState& actor, const DrawnCharacter& character,
                                                       const GameCharacterPass& pass, const ItemDrawContext& context)
 {
-    const bool npcOfLorencia = actor.byte88 == NpcKind && Maps::MapId{character.map} == SkeletonNpcMap;
+    const bool npcOfLorencia = actor.kind == NpcKind && Maps::MapId{character.map} == SkeletonNpcMap;
     const std::uint8_t level = npcOfLorencia ? static_cast<std::uint8_t>(actor.level & 15) : std::uint8_t{0};
     return DrawSkeletonBody(batch, models, character, actor, pass.frameClock, static_cast<std::uint16_t>(actor.subtype),
                             level, context);
@@ -480,7 +480,7 @@ Core::Expected<void, std::string> DrawTheBody(Render::ModelBatch& batch, const M
     {
         // 0x50d374: in Chaos Castle, a player goes with the Angel, with the chrome if it is the hero (0x743a170), and
         // jumps to 0x50d4fb, which in those maps does not draw the guild mark.
-        if (actor.byte88 == PlayerKind && IsChaosCastle(Maps::MapId{character.map}))
+        if (actor.kind == PlayerKind && IsChaosCastle(Maps::MapId{character.map}))
         {
             if (pass.worldModels == nullptr)
                 return Core::Unexpected<std::string>(

@@ -127,7 +127,7 @@ struct FrameWorld
         ActorState& striker = world.Actors()[HeroSlot];
         striker = Client::Tests::UnarmedPlayer(2);
         striker.alive = true;
-        striker.byte88 = 1;
+        striker.kind = 1;
         striker.pk = 3;
         striker.animation.action = action;
         striker.animation.frame = frame;

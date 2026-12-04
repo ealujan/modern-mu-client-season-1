@@ -25,6 +25,11 @@ inline constexpr std::int32_t ActorRemovalCountdownSentinel = -0x80;
 // A part's model without an item.
 inline constexpr std::uint16_t NoItemModel = 0xffff;
 
+// The object's kind at +0x88 (ActorState::kind).
+inline constexpr std::uint8_t PlayerKind = 1;
+inline constexpr std::uint8_t MonsterKind = 2;
+inline constexpr std::uint8_t NpcKind = 4;
+
 // The GMs' cape: the 0x1e8-byte object 0x413fe0 creates with +0x360 at 5 (0x414370 with MuSign, 0x12a). Only the
 // animation changes between draws (+0x115 action, +0x116 previous, +0x118 frame, +0x11c previous key), which 0x414470
 // advances with 0x4ec200; the place is recomputed every time.
@@ -238,10 +243,10 @@ struct ActorState
     // +0x389: nonzero, it is dying and 0x508f00 does not put it in the TerrainWall. 0x511290 sets it to 0 (0x511c05);
     // who else writes it, unread.
     std::uint8_t dying = 0;
-    // +0x88, the object's class: 0x511290 and the F3 03 reply set it to 1 (a player); with 8, 0x508f00 does not put it
+    // +0x88, the object's kind: 0x511290 and the F3 03 reply set it to 1 (a player); with 8, 0x508f00 does not put it
     // in the TerrainWall (0x508f60). 0x60cf70 outlines the 4 with other colors and 0x50d374 dresses the 1 with the
     // Angel in Chaos Castle.
-    std::uint8_t byte88 = 0;
+    std::uint8_t kind = 0;
     // +0x89 and +0x8a (a short): the pulse of Kundun's 0x62d (0x192) in action 5 (0x43c7bb..0x43c8e3), which sets +0x8a
     // to 0 outside it. 0x511290 leaves them; the others that write +0x8a (0x4f9f6f, 0x4fdc10, 0x5ff9ec) are paths MuRet
     // does not run with a monster (*static*). 0x4fdc10 leaves 0x558eb0's chosen key in +0x8a (−1 without one) on each

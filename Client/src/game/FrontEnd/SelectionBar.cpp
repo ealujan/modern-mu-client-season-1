@@ -17,6 +17,7 @@
 #include "Ui/GameText.h"
 #include "Ui/NewUi.h"
 #include "Ui/Widget.h"
+#include "Assets/TextureSlots.h"
 
 #include <bit>
 #include <cstddef>
@@ -32,11 +33,11 @@ namespace
 // 0x63e820: the ornament (deco.tga, 0xe) and the buttons of b_create (0xf), server_menu_b_all (0x10),
 // b_connect (0x11) and b_delete (0x12), 54 × 30; create, connect and delete with frame 3 as
 // disabled.
-constexpr Render::TextureSlot DecoSlot{0xe};
-constexpr Render::TextureSlot CreateSlot{0xf};
-constexpr Render::TextureSlot MenuSlot{0x10};
-constexpr Render::TextureSlot ConnectSlot{0x11};
-constexpr Render::TextureSlot DeleteSlot{0x12};
+constexpr Render::TextureSlot DecoSlot = Assets::TextureSlots::SelectionDeco;
+constexpr Render::TextureSlot CreateSlot = Assets::TextureSlots::SelectionCreateButton;
+constexpr Render::TextureSlot MenuSlot = Assets::TextureSlots::SelectionMenuButton;
+constexpr Render::TextureSlot ConnectSlot = Assets::TextureSlots::SelectionConnectButton;
+constexpr Render::TextureSlot DeleteSlot = Assets::TextureSlots::SelectionDeleteButton;
 constexpr int DisabledFrame = 3;
 constexpr int ButtonWidth = 54;
 constexpr int ButtonHeight = 30;

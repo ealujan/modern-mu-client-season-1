@@ -123,7 +123,7 @@ protected:
         actor.alive = true;
         actor.type = Monster;
         actor.key = key;
-        actor.byte88 = 2;
+        actor.kind = 2;
         return actor;
     }
     ActorState& PlayerAt(std::size_t index, std::uint16_t key, std::uint8_t characterClass = 0)
@@ -132,7 +132,7 @@ protected:
         actor = Client::Tests::UnarmedPlayer(characterClass);
         actor.alive = true;
         actor.key = key;
-        actor.byte88 = 1;
+        actor.kind = 1;
         return actor;
     }
     [[nodiscard]] ActorCombatContext Combat()

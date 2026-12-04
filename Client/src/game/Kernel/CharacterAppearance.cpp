@@ -1,6 +1,7 @@
 #include "Kernel/CharacterAppearance.h"
 
 #include "Kernel/CharacterClass.h"
+#include "Tables/ItemCode.h"
 
 #include <algorithm>
 #include <array>
@@ -23,24 +24,24 @@ constexpr std::uint16_t EmptyPartIndex = 0x1ff;
 // 0x513a35/0x513a79: CMP AX,0x1fff. The twelve-bit type never reaches this value (Q-C102).
 constexpr std::uint16_t EmptyHandType = 0x1fff;
 // An item's first model: the type is added.
-constexpr std::uint16_t FirstItemModel = 0x212;
+using Tables::FirstItemModel;
 
 // Class 4 with type 0xa05 on the left (0x420cf0).
 constexpr Kernel::CharacterClass RavenClass = Kernel::CharacterClass::DarkLord;
 constexpr std::uint16_t RavenType = 0xa05;
-constexpr std::uint16_t RavenModel = 0x1c17;
+constexpr std::uint16_t RavenModel = static_cast<std::uint16_t>(Tables::ItemModels::DarkRaven);
 
 // The wings: 0x1a12 plus b[4]'s bits 2 and 3; with 3, b[8] & 7: none, the cape or 0x1a14 plus the value.
-constexpr std::uint16_t FirstWings = 0x1a12;
+constexpr std::uint16_t FirstWings = static_cast<std::uint16_t>(Tables::FirstModelOf(Tables::ItemGroup::Wings));
 constexpr std::uint16_t SecondWings = 0x1a14;
-constexpr std::uint16_t Cape = 0x1c30;
+constexpr std::uint16_t Cape = static_cast<std::uint16_t>(Tables::ItemModels::CapeOfLord);
 constexpr std::uint8_t CapeValue = 5;
 
 // The pet: 0x1c12 plus b[4]'s bits 0 and 1; with 3, b[9]'s bit 0; then b[11]'s bits 0 and 2, which override it.
 constexpr std::uint16_t FirstPet = 0x1c12;
-constexpr std::uint16_t ThirdValuePet = 0x1c15;
-constexpr std::uint16_t Byte11Bit0Pet = 0x1c16;
-constexpr std::uint16_t Byte11Bit2Pet = 0x1c37;
+constexpr std::uint16_t ThirdValuePet = static_cast<std::uint16_t>(Tables::ItemModels::HornOfDinorant);
+constexpr std::uint16_t Byte11Bit0Pet = static_cast<std::uint16_t>(Tables::ItemModels::DarkHorse);
+constexpr std::uint16_t Byte11Bit2Pet = static_cast<std::uint16_t>(Tables::ItemModels::HornOfDoom);
 
 // The helmets that show the head (0x512930).
 constexpr std::array<std::uint16_t, 6> OpenHelmets = {0x1012, 0x1014, 0x101c, 0x101d, 0x101e, 0x101f};

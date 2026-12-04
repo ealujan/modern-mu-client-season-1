@@ -30,6 +30,7 @@
 #include "Terrain/TerrainDefines.h"
 #include "Tables/PlayerModels.h"
 #include "Audio/SoundId.h"
+#include "Tables/ItemCode.h"
 
 #include <bit>
 #include <cmath>
@@ -47,11 +48,11 @@ namespace
 {
 constexpr std::uint16_t PlayerType = Tables::PlayerSkeletonModel;
 constexpr std::int16_t NoWeapon = -1;
-constexpr std::int16_t FirstStaffModel = 0xc12;
-constexpr std::int16_t StaffModelsEnd = 0xe12;
-constexpr std::uint16_t UniriaModel = 0x1c14;
-constexpr std::uint16_t DarkHorseModel = 0x1c16;
-constexpr std::uint16_t FenrirModel = 0x1c37;
+constexpr std::int16_t FirstStaffModel = Tables::FirstModelOf(Tables::ItemGroup::Staffs);
+constexpr std::int16_t StaffModelsEnd = Tables::FirstModelOf(Tables::ItemGroup::Shields);
+constexpr std::uint16_t UniriaModel = static_cast<std::uint16_t>(Tables::ItemModels::HornOfUnilia);
+constexpr std::uint16_t DarkHorseModel = static_cast<std::uint16_t>(Tables::ItemModels::DarkHorse);
+constexpr std::uint16_t FenrirModel = static_cast<std::uint16_t>(Tables::ItemModels::HornOfDoom);
 constexpr std::size_t DarkHorseSlot = 8; // [0x7681eb4] + 0xb6c + 8 · 0x48 (+0x1a, the durability: +0xdc6)
 using Maps::FirstChaosCastleMap;
 using Maps::LastChaosCastleMap;

@@ -127,7 +127,7 @@ struct SkillWorld
     {
         ActorState actor = Client::Tests::UnarmedPlayer(characterClass);
         actor.alive = true;
-        actor.byte88 = 1;
+        actor.kind = 1;
         actor.pk = 3;
         actor.animation.action = 1;
         actor.attackTarget = 0xffff;
@@ -141,7 +141,7 @@ struct SkillWorld
         ActorState& monster = world.Actors()[slot];
         monster = ActorState{};
         monster.alive = true;
-        monster.byte88 = 2;
+        monster.kind = 2;
         monster.type = 0x0e;
         monster.animation.action = 1;
         monster.position = Striker().position + glm::vec3(x, 0.0f, 0.0f);
@@ -1039,7 +1039,7 @@ TEST(AttackSkillCasesTest, TheStrikeAroundAsksWhoIsAttackable)
         tested.controlDown = probe.control;
         tested.Victim().pk = probe.pk;
         tested.Victim().animation.action = probe.action;
-        tested.Victim().byte88 = probe.object;
+        tested.Victim().kind = probe.object;
         // The striker, with PK 3, enters only with Ctrl or in Chaos Castle; the hero never.
         const int others = probe.control || probe.map == 18 ? 1 : 0;
 
@@ -1997,7 +1997,7 @@ TEST(AttackSkillCasesTest, FullJointsKeepAllStrikeAroundSelectors)
         tested.skills = &skills;
         tested.Hero().alive = false;
         tested.Victim().alive = false;
-        tested.Striker().byte88 = 0;
+        tested.Striker().kind = 0;
         tested.Striker().skillTarget4c = static_cast<std::int32_t>(VictimSlot);
         for (int target = 0; target < count; ++target)
             tested.Monster(static_cast<std::size_t>(100 + target), 50.0f);

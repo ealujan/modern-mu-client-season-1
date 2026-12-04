@@ -107,6 +107,8 @@
 #include "Ui/PanelRegistry.h"
 #include "FrontEnd/SelectionBar.h"
 #include "Ui/Widget.h"
+#include "Tables/TextIndex.h"
+#include "Tables/PlayerActions.h"
 
 #include <glm/ext/vector_float2.hpp>
 #include <glm/ext/vector_float3.hpp>
@@ -135,7 +137,7 @@ constexpr Audio::SoundId ButtonClickSound = Sound::ButtonClickSound;
 
 // 0x4f2250 picks it by the pet, the wings and the weapon; the trace's is 3, with a one-handed weapon. The others are
 // unread (P-C14 c): until then, 3.
-constexpr std::uint8_t StandingAction = 3;
+constexpr Tables::PlayerAction StandingAction = Tables::OneHandedStandAction;
 
 // 0x50ba30's light in scene 4: 0.4, and 0.5 for the "hero" (DAT_0743a170: 0x50d219), plus the +0xf4 that 0x634680
 // sets, 1 for the chosen one. The hero is object 0, slot 0's, until the first world entry; after an F1 02 with 1, the
@@ -147,8 +149,8 @@ constexpr float HeroLight = 0.5f;
 constexpr float ChosenExtraLight = 1.0f;
 
 // The texts 0x622c70 looks for in a new one's name.
-constexpr std::size_t OperationText = 457;
-constexpr std::size_t ServerText = 458;
+constexpr std::size_t OperationText = Tables::Texts::OperationText;
+constexpr std::size_t ServerText = Tables::Texts::ServerNameText;
 // 0x63420a: the message format with the list's two pkt[5] numbers.
 constexpr std::size_t AccountNoticeText = 1240;
 
@@ -438,7 +440,7 @@ bool CharacterSelectScene::PrepareTheCharacters()
         return false;
     }
     Preview().characterClass = DefaultPreviewClass;
-    Preview().byte88 = 0;
+    Preview().kind = 0;
     auto window =
         FrontEnd::RebuildPreview(Preview(), m_create.ChosenClass(), m_selectionModels, construction, *m_context.cloth);
     if (!window.HasValue())

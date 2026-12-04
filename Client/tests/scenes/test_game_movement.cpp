@@ -108,7 +108,7 @@ public:
         hero.position = {18250.0f, 11550.0f, 0.0f};
         hero.hands[0].model = hero.hands[1].model = hero.wings.model = hero.pet.model = Client::Kernel::NoItemModel;
         hero.alpha = 1.0f;
-        hero.byte88 = 1;
+        hero.kind = 1;
         hero.baseMovementSpeed = 10;
         skeleton.actions.resize(205);
         for (auto& action : skeleton.actions)
@@ -991,7 +991,7 @@ std::unique_ptr<MovingHero> AHeroClickingAPlayer(std::uint8_t cellX)
     auto& chosen = tested->world.Actors()[ChosenSlot];
     chosen.alive = true;
     chosen.type = Client::Tables::PlayerSkeletonModel;
-    chosen.byte88 = 1;
+    chosen.kind = 1;
     chosen.key = ChosenKey;
     chosen.position = {static_cast<float>(cellX) * 100.0f + 50.0f, 11550.0f, 0.0f};
     return tested;
@@ -1389,7 +1389,7 @@ TEST(GameMovementTest, TheAutomaticAttackClicksAgainAndHoldsTheHead)
         const auto tested = AHeroClickingAPlayer(185);
         tested->world.CurrentMap() = Client::Maps::MapId{map};
         tested->world.SelectedTargets()[4] = 1;
-        tested->world.Actors()[ChosenSlot].byte88 = 2;
+        tested->world.Actors()[ChosenSlot].kind = 2;
         auto context = tested->Context();
         context.input.mouseX = 640;
         context.input.mouseY = 180;

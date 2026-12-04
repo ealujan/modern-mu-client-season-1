@@ -33,6 +33,8 @@
 #include "Sound/SoundIds.h"
 #include "Audio/SoundId.h"
 #include "Kernel/TradeState.h"
+#include "Npc/NpcTexts.h"
+#include "Tables/TextIndex.h"
 
 #include <array>
 #include <cstddef>
@@ -93,11 +95,11 @@ constexpr std::int32_t MixButtonHeight = 0x20;
 constexpr std::int32_t MixDialogLines = 1;
 constexpr std::int32_t MixDialogText = 0x21b;
 // The mix button's warnings (0x5fe982..0x5feb06) and their type (0x555190 with 2).
-constexpr std::size_t NotEnoughZenText = 596;
+constexpr std::size_t NotEnoughZenText = Texts::NotEnoughZenToMixText;
 constexpr std::size_t LevelTooLowText = 1171;
 constexpr std::size_t NotTheSameText = 600;
 constexpr std::size_t NothingToMixText = 580;
-constexpr std::size_t MixingText = 591;
+constexpr std::size_t MixingText = Tables::Texts::CombiningText;
 constexpr std::size_t NoRoomText = 581;
 constexpr std::int32_t ErrorMessageType = 2;
 // 0x5feaab: the hero level that the cape requires, the 10 of the wsprintfA.

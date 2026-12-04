@@ -169,7 +169,7 @@ Core::Expected<void, std::string> ApplyPlayerRecord(const Protocol::Actors::Play
     // 0x4c89f3..0x4c8a2a.
     actor.characterClass = ClassOf(record.classAndState);
     actor.skin = 0;
-    actor.byte88 = 1;
+    actor.kind = 1;
     actor.pk = PkOf(record.directionAndPk);
     if (auto started = StartTheState(actor, state, packet, resources, hooks); !started.HasValue())
         return started;

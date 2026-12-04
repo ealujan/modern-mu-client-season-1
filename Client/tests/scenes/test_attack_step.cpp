@@ -132,7 +132,7 @@ struct AttackWorld
     {
         ActorState actor = Client::Tests::UnarmedPlayer(characterClass);
         actor.alive = true;
-        actor.byte88 = 1;
+        actor.kind = 1;
         actor.pk = 3;
         actor.animation.action = 1;
         return actor;
@@ -166,7 +166,7 @@ struct AttackWorld
         monster.alive = true;
         monster.type = type;
         monster.word376 = kind;
-        monster.byte88 = 2;
+        monster.kind = 2;
         monster.animation.action = 3;
         monster.byte381 = 1;
         monster.attackTarget = static_cast<std::uint16_t>(target);

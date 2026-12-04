@@ -86,10 +86,10 @@ Core::Expected<void, std::string> DrawBase(Ui::GameHudContext& context, CastleSi
     {
         Kernel::ActorState& actor = context.world.Actors()[index];
         if (!actor.alive || index == context.world.HeroIndex() ||
-            (actor.byte88 != 1 && actor.byte88 != 2 && actor.byte88 != 4))
+            (actor.kind != 1 && actor.kind != 2 && actor.kind != 4))
             continue;
         const bool friendly = (actor.flags78 & side) == side;
-        const bool npc = actor.byte88 == 4 || (actor.byte88 == 2 && actor.type == 0x1a8);
+        const bool npc = actor.kind == 4 || (actor.kind == 2 && actor.type == 0x1a8);
         if (kind == 0)
             sprites.SetColor({0.8f, 0.8f, 0.8f, 1.0f});
         else

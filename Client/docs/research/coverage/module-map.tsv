@@ -72,7 +72,8 @@ game/FrontEnd/SessionState.h	49	game/FrontEnd	game/FrontEnd	high	the server sess
 engine/Platform/VSyncMode.h	19	engine/Platform	engine/Platform	high	included by Render, UI and Platform
 engine/Platform/WindowState.cpp	39	engine/Platform	engine/Platform	high	included by Render, UI and Platform
 engine/Platform/WindowState.h	44	engine/Platform	engine/Platform	high	included by Render, UI and Platform
-game/Assets/ModelIds.h	25	game/Assets	game/Assets	high	the model slots the fauna uses, each named after the file the loader puts there (AR1.1)
+game/Assets/ModelIds.h	30	game/Assets	game/Assets	high	the model slots several modules use, the fauna's named after the file the loader puts there (AR1.1)
+game/Assets/TextureSlots.h	40	game/Assets	game/Assets	high	the texture slots several files draw, named after the file their set uploads (named-values home of the texture space)
 game/Assets/EffectTextures.h	12	game/Assets	game/Assets	high	the Data/Effect texture slots that several modules draw with (AR4.3)
 game/Assets/PlayerSkeleton.cpp	37	game/Assets	game/Assets	high	what 0x60dbe0 sets on Player.bmd's skeleton, out of the engine (item vocabulary)
 game/Assets/PlayerSkeleton.h	14	game/Assets	game/Assets	high	what 0x60dbe0 sets on Player.bmd's skeleton, out of the engine (item vocabulary)
@@ -159,6 +160,7 @@ engine/Data/Models/ModelFiles.cpp	106	engine/Data/Models	engine/Data/Models	high
 engine/Data/Models/ModelFiles.h	68	engine/Data/Models	engine/Data/Models	high	engine or protocol layer, no game state
 game/Tables/AddedEmotes.cpp	134	game/Tables	game/Tables	high	MuRet's own emote table (Data/MuRet/Emotes.txt), read once with the other data files
 game/Tables/AddedEmotes.h	42	game/Tables	game/Tables	high	MuRet's own emote table (Data/MuRet/Emotes.txt), read once with the other data files
+game/Tables/ItemCode.h	104	game/Tables	game/Tables	high	an item's group, code and model are Item.bmd's identity, which every module that names an item shares (item vocabulary, Task 9)
 game/Tables/ModelLoadCalls.cpp	51	game/Tables	game/Tables	high	which file main.exe loads into which slot is MU's content, not the engine's (item vocabulary)
 game/Tables/ModelLoadCalls.h	18	game/Tables	game/Tables	high	which file main.exe loads into which slot is MU's content, not the engine's (item vocabulary)
 game/Tables/ModelTextureCalls.cpp	240	game/Tables	game/Tables	high	which file main.exe loads into which slot is MU's content, not the engine's (item vocabulary)
@@ -187,6 +189,7 @@ game/Tables/SkillTable.cpp	28	game/Tables	game/Tables	high	a MU data table; the 
 game/Tables/SkillTable.h	39	game/Tables	game/Tables	high	a MU data table; the generic reader stays in engine/Data (2026-11-21 review)
 game/Tables/SkillRecord.h	24	game/Tables	game/Tables	high	the offsets of a Skill.bmd record the client reads
 game/Tables/SkillId.h	18	game/Tables	game/Tables	high	the Skill.bmd ids several modules compare with (named-values home of the skill space)
+game/Tables/TextIndex.h	71	game/Tables	game/Tables	high	the Text.bmd lines several modules print (named-values home of the text space)
 engine/Data/Tables/TableChecksum.cpp	55	engine/Data/Tables	engine/Data/Tables	high	engine or protocol layer, no game state
 engine/Data/Tables/TableChecksum.h	38	engine/Data/Tables	engine/Data/Tables	high	engine or protocol layer, no game state
 engine/Crypto/K16.cpp	22	engine/Crypto	engine/Crypto	high	MU byte ciphers, apart from sockets and formats; Xor32 leaves Network/Packet in AR1.1 (2026-11-21 review)
@@ -1002,6 +1005,7 @@ game/MapScripts/LandOfTrials/LandOfTrialsObjectServices.cpp	158	game/MapScripts/
 game/MapScripts/LandOfTrials/LandOfTrialsObjectServices.h	44	game/MapScripts/LandOfTrials	game/MapScripts/LandOfTrials	high	what that map does, like TrinityCore's per-zone scripts (2026-11-21 review)
 game/Messenger/LetterPortrait.cpp	970	game/Messenger	game/Messenger	medium	friends and letters (2026-11-21 review)
 game/Messenger/LetterPortrait.h	186	game/Messenger	game/Messenger	medium	friends and letters (2026-11-21 review)
+game/Messenger/MessengerTexts.h	9	game/Messenger	game/Messenger	high	the Text.bmd lines several files of Messenger print
 game/Player/In/LevelUpPointReply.cpp	80	game/Player/In	game/Player/In	high	own record [0x7681eb0], derived stats (addr.), set options, damages, F3 06/F3 10
 game/Player/In/LevelUpPointReply.h	33	game/Player/In	game/Player/In	high	own record [0x7681eb0], derived stats (addr.), set options, damages, F3 06/F3 10
 game/Player/In/SpecialTimeReply.cpp	98	game/Player/In	game/Player/In	high	own record [0x7681eb0], its three timers and the stats they recompute, the 29
@@ -1090,6 +1094,7 @@ game/Npc/NpcWindows.cpp	239	game/Npc	game/Npc	high	NPC talk, shop/warehouse/chao
 game/Npc/In/NpcReplies.h	62	game/Npc/In	game/Npc/In	high	the handlers of the NPC windows' packets, split from the NPC windows (AR4.6)
 game/Npc/In/NpcReplies.cpp	461	game/Npc/In	game/Npc/In	high	the handlers of the NPC windows' packets, split from the NPC windows (AR4.6)
 game/Npc/NpcWindows.h	108	game/Npc	game/Npc	high	NPC talk, shop/warehouse/chaos box/jewel mix/pet trainer windows (CL9 hito 6)
+game/Npc/NpcTexts.h	9	game/Npc	game/Npc	high	the Text.bmd lines several files of Npc print
 game/Events/ObjectCollapse.cpp	232	game/Events	game/Events	high	Devil Square/Blood Castle/Chaos Castle/Crywolf/Kalima event packets, windows, map objects
 game/Events/ObjectCollapse.h	72	game/Events	game/Events	high	Devil Square/Blood Castle/Chaos Castle/Crywolf/Kalima event packets, windows, map objects
 game/WorldObjects/ObjectFrameSprites.cpp	274	game/WorldObjects	game/WorldObjects	high	map objects step/draw ((addr.)/(addr.)), per-map object services, fauna (birds/fish/leaves)
@@ -1181,6 +1186,7 @@ game/Scenes/Screenshots.cpp	175	game/Scenes	game/Scenes	high	scene<->GL contract
 game/Scenes/Screenshots.h	144	game/Scenes	game/Scenes	high	scene<->GL contract; should move below Scenes (Render/UI), see layering
 game/Guild/SecondGuildWindow.cpp	851	game/Guild	game/Guild	high	guild/alliance/war state, packets, windows, marks (CL9 hito 8)
 game/Guild/SecondGuildWindow.h	69	game/Guild	game/Guild	high	guild/alliance/war state, packets, windows, marks (CL9 hito 8)
+game/Guild/GuildTexts.h	9	game/Guild	game/Guild	high	the Text.bmd lines several files of Guild print
 game/FrontEnd/SelectionActor.cpp	172	game/FrontEnd	game/FrontEnd	medium	login and selection logic; the scene script stays in Scenes (2026-11-21 review)
 game/FrontEnd/SelectionActor.h	28	game/FrontEnd	game/FrontEnd	medium	login and selection logic; the scene script stays in Scenes (2026-11-21 review)
 game/FrontEnd/SelectionInventory.cpp	44	game/FrontEnd	game/FrontEnd	medium	login and selection logic; the scene script stays in Scenes (2026-11-21 review)
@@ -1258,6 +1264,7 @@ game/Assets/TextureSets.h	540	game/Assets	game/Assets	medium	models and textures
 game/Tooltips/TooltipLines.h	64	game/Tooltips	game/Tooltips	high	item, skill and pet tooltips, above Items, Skills and Pets (2026-11-21 review)
 game/Tooltips/TooltipWriter.cpp	146	game/Tooltips	game/Tooltips	high	item, skill and pet tooltips, above Items, Skills and Pets (2026-11-21 review)
 game/Tooltips/TooltipWriter.h	92	game/Tooltips	game/Tooltips	high	item, skill and pet tooltips, above Items, Skills and Pets (2026-11-21 review)
+game/Tooltips/TooltipsTexts.h	29	game/Tooltips	game/Tooltips	high	the Text.bmd lines several files of Tooltips print
 game/Items/UiItemDrawing.cpp	860	game/Items	game/Items	medium	the 3D item of the UI windows (AR0.1 review)
 game/Items/UiItemDrawing.h	184	game/Items	game/Items	medium	the 3D item of the UI windows (AR0.1 review)
 game/Actors/Drawing/VertexEffects.cpp	396	game/Actors/Drawing	game/Actors/Drawing	medium	(addr.) player draw: body, cloth, hanging items, item glows, weapon trails; include graph pulls to MonsterRender (3 vs 
@@ -1465,6 +1472,7 @@ game/Particles/EffectParticleKernels.cpp	604	game/Particles	game/Particles	mediu
 game/Particles/EffectParticleKernels.h	76	game/Particles	game/Particles	medium	particles, a module of their own below Effects (2026-11-21 review)
 game/Events/EventMapObjectStep.cpp	130	game/Events	game/Events	medium	rule ^(ChaosCastle|EventMapObject|BloodCastle
 game/Events/EventMapObjectStep.h	51	game/Events	game/Events	medium	rule ^(ChaosCastle|EventMapObject|BloodCastle
+game/Events/EventsTexts.h	11	game/Events	game/Events	high	the Text.bmd lines several files of Events print
 game/Terrain/FaceNormal.cpp	45	game/Terrain	game/Terrain	medium	the terrain, out of Kernel (2026-11-21 review)
 game/Terrain/FaceNormal.h	18	game/Terrain	game/Terrain	medium	the terrain, out of Kernel (2026-11-21 review)
 game/Fauna/Fish.cpp	635	game/Fauna	game/Fauna	medium	ambient fauna (birds, fish), out of WorldObjects (2026-11-21 review)
@@ -1702,6 +1710,7 @@ game/FrontEnd/LoginFlow.h	43	game/FrontEnd	game/FrontEnd	high	what the session k
 game/FrontEnd/LoginFlow.cpp	35	game/FrontEnd	game/FrontEnd	high	what the session keeps of the login, the server list and the selection between packets (AR4.6)
 game/FrontEnd/ISessionLink.h	69	game/FrontEnd	game/FrontEnd	high	the port FrontEnd's handlers and requests use of the session: its state, its server and the world's application (AR4.6)
 game/FrontEnd/SessionWarnings.h	14	game/FrontEnd	game/FrontEnd	high	what the session's warnings say of a packet or a call out of turn (AR4.6)
+game/FrontEnd/FrontEndTexts.h	9	game/FrontEnd	game/FrontEnd	high	the Text.bmd lines several files of FrontEnd print
 game/FrontEnd/In/ServerListReplies.h	14	game/FrontEnd/In	game/FrontEnd/In	high	the handlers of the ConnectServer's hello, server list, GameServer address and busy server (AR4.6)
 game/FrontEnd/In/ServerListReplies.cpp	94	game/FrontEnd/In	game/FrontEnd/In	high	the handlers of the ConnectServer's hello, server list, GameServer address and busy server (AR4.6)
 game/FrontEnd/In/LoginReplies.h	18	game/FrontEnd/In	game/FrontEnd/In	high	the handlers of the GameServer's hello, login result, map server change, logout order and executable check (AR4.6)
@@ -1733,5 +1742,6 @@ engine/Crt/Atoi.h	14	engine/Crt	engine/Crt	high	the MSVC 6 atoi (0x6a0c01) that 
 engine/Crt/Atoi.cpp	25	engine/Crt	engine/Crt	high	the MSVC 6 atoi (0x6a0c01) that the chat, the shops and the warehouse read numbers with (AR6.1)
 game/Ui/WindowSends.h	30	game/Ui	game/Ui	high	what the windows send through the senders the session fills (AR6.1)
 game/Ui/WindowSends.cpp	41	game/Ui	game/Ui	high	what the windows send through the senders the session fills (AR6.1)
+game/Ui/UiTexts.h	14	game/Ui	game/Ui	high	the Text.bmd lines several files of Ui print
 game/Hud/ModuleStates.h	81	game/Hud	game/Hud	high	the other modules' states that the HUD steps and draws (AR6.4j)
 game/Session/RuntimeStates.h	133	game/Session	game/Session	high	the modules' states the world holds, which the composition root hands out (AR6.4k)

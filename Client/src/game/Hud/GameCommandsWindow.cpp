@@ -46,6 +46,8 @@
 #include "Kernel/DuelState.h"
 #include "Kernel/GuildDirectory.h"
 #include "Kernel/ShopTitles.h"
+#include "Tables/TextIndex.h"
+#include "Tables/PlayerActions.h"
 
 #include <array>
 #include <cstddef>
@@ -135,7 +137,7 @@ constexpr float CheckUv = 0.625f;
 
 // Text.bmd texts: (the address − 0x76bd1dc) / 300.
 constexpr std::size_t TitleText = 938;
-constexpr std::size_t CloseHelpText = 927;
+constexpr std::size_t CloseHelpText = Tables::Texts::CloseShortcutText;
 // 0x40a998: the table 0x40aca4, the names of commands 1 to 11.
 constexpr std::array<std::size_t, Ui::CommandCount - 1> CommandTexts{943,  1124, 944, 945, 946, 1352,
                                                                      1321, 1322, 947, 948, 949};
@@ -209,13 +211,13 @@ constexpr std::uint8_t RivalRelation = 2;
 constexpr std::uint8_t MakeRelation = 1;
 constexpr std::uint8_t BreakRelation = 2;
 // 0x409669: the hero's animation (0x4ea030) and 0x409817: the action of command 8's C1 18.
-constexpr std::uint8_t EndOfHostilityAnimation = 0xb7;
+constexpr Tables::PlayerAction EndOfHostilityAnimation = Tables::FirstSharedGestureAction;
 constexpr std::uint8_t EndOfHostilityAction = 0x92;
 // 0x406195 and 0x40619a: at most two cells on each axis.
 constexpr std::int32_t CommandReach = 2;
 // The texts 0x76e1398 and 0x76cff08 (478 and 915, Chat::ChatCommands).
-constexpr std::size_t PersonalShopText = 493;
-constexpr std::size_t NotTheLeaderText = 257;
+constexpr std::size_t PersonalShopText = Tables::Texts::CannotTradeNowText;
+constexpr std::size_t NotTheLeaderText = Tables::Texts::AlreadyInAPartyText;
 
 void ResetTheStates(Ui::CommandsWindowState& window)
 {

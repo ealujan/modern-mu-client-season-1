@@ -23,6 +23,7 @@
 #include "Ui/PanelRegistry.h"
 #include "Ui/WindowSends.h"
 #include "Kernel/ItemState.h"
+#include "Tables/TextIndex.h"
 
 #include <algorithm>
 #include <array>
@@ -88,7 +89,7 @@ constexpr std::uint32_t NoPet = 0xffffffff;
 constexpr std::uint32_t C3SendRandoms = 2;
 
 // 0x449bc7 and 0x658de3: Text.bmd text 1211 (0x7715d00), of error type, with the box occupied.
-constexpr std::size_t BoxNotEmptyText = 1211;
+constexpr std::size_t BoxNotEmptyText = Tables::Texts::DropTheItemToLeaveText;
 
 // 0x44ae40..0x44aea6: what 0x44ae10 counts.
 constexpr std::uint16_t EmptyCell = 0xffff;

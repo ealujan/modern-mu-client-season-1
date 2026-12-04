@@ -161,7 +161,7 @@ struct SkillHero
         world.OwnCharacter().SetSkillAt(0, skill);
         auto& chosen = world.Actors()[ChosenSlot];
         chosen.alive = true;
-        chosen.byte88 = 2; // a monster: 0x558bb0 lets it be attacked
+        chosen.kind = 2; // a monster: 0x558bb0 lets it be attacked
         chosen.position = {18450.0f, 11750.0f, 0.0f};
     }
     Client::Kernel::ActorState& Hero()
@@ -669,7 +669,7 @@ TEST(HeroSkillsTest, AKnightAimsAtTheChosenAndAsksForTheWeaponSkill)
     }
     // 0x57d617: a chosen one that 0x558bb0 does not let be attacked (an NPC) goes as −1.
     const auto tested = AHeroClicking(0x13, Knight);
-    tested->world.Actors()[ChosenSlot].byte88 = 4;
+    tested->world.Actors()[ChosenSlot].kind = 4;
     static_cast<void>(tested->Use());
     EXPECT_EQ(tested->Movement().weaponSkill.target, -1);
 }
@@ -965,7 +965,7 @@ TEST(HeroSkillsTest, TheRavenAttackOrderNeedsAnAttackableChosen)
     {
         SCOPED_TRACE(chosen);
         RavenHero raven(0x7b);
-        raven.tested->world.Actors()[ChosenSlot].byte88 = 4;
+        raven.tested->world.Actors()[ChosenSlot].kind = 4;
         raven.tested->world.SelectedTargets()[2] = chosen;
         const auto result = raven.Use();
         ASSERT_TRUE(result.HasValue()) << result.Error();
@@ -1222,7 +1222,7 @@ TEST(HeroSkillsTest, TheOption12CastsOnTheHeroItself)
         EXPECT_EQ(ClearBytesOf(tested->sent[0]), (std::vector<std::uint8_t>{0xc1, 0x06, 0x19, 0x12, 0x01, 0x23}));
     }
     const auto tested = AHeroClicking(0x3c, Knight);
-    tested->world.Actors()[ChosenSlot].byte88 = 0;
+    tested->world.Actors()[ChosenSlot].kind = 0;
     // Then the knight branch (0x581894), which without a right-hand weapon ends without 0x3c.
     const auto result = tested->Use();
     ASSERT_TRUE(result.HasValue()) << result.Error();

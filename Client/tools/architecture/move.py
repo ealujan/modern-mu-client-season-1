@@ -7,7 +7,7 @@ A move runs git mv on every file whose target is one of the modules (or is under
 Client/src/<target>/<name>. It rewrites the #include lines naming a moved file whose path inside its root changed
 (Scenes/X.h -> game/Guild/X.h is included as "Guild/X.h"; Core/X.h -> engine/Core/X.h keeps "Core/X.h") in the
 client's sources, its tests and the labs, the moved paths in CMakeLists.txt, *.cmake and the workflows, the file
-column of the map, of the named-values baseline and of the function-size baseline and exceptions, and a home of
+column of the map and of the function-size baseline and exceptions, and a home of
 named-values.tsv that names a moved header, and adds each move to moves.tsv without its commit. It lists the lines
 of those build files that still name a folder the move emptied, to fix by hand. After the squash, --record adds it
 to .git-blame-ignore-revs and to the rows of moves.tsv.
@@ -21,7 +21,6 @@ import sys
 SRC = 'Client/src'
 MAP = 'Client/docs/research/coverage/module-map.tsv'
 NAMED_VALUES = 'Client/tools/architecture/named-values.tsv'
-NAMED_VALUES_BASELINE = 'Client/tools/architecture/named-values-baseline.tsv'
 FUNCTION_SIZES = ('Client/tools/architecture/function-size-baseline.tsv',
                   'Client/tools/architecture/function-size-exceptions.tsv')
 MOVES = 'Client/docs/research/coverage/referencia/entradas/moves.tsv'
@@ -164,11 +163,6 @@ def run_move(repo: Repo, modules: list[str], root: str | None) -> int:
     for row in spaces:
         row['home'] = new_of.get(row['home'], row['home'])
     write_tsv(repo, NAMED_VALUES, space_columns, spaces)
-    named_columns, named = read_tsv(repo, NAMED_VALUES_BASELINE)
-    for row in named:
-        row['file'] = new_of.get(row['file'], row['file'])
-    named.sort(key=lambda row: tuple(row[column] for column in named_columns))
-    write_tsv(repo, NAMED_VALUES_BASELINE, named_columns, named)
     for name in FUNCTION_SIZES:
         size_columns, sizes = read_tsv(repo, name)
         for row in sizes:

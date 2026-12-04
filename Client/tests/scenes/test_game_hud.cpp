@@ -1470,7 +1470,7 @@ TEST_F(GameHudTest, TheAttackCursorFollowsWhetherTheChosenCanBeAttacked)
     {
         SCOPED_TRACE(test.map);
         world.CurrentMap() = Client::Maps::MapId{test.map};
-        chosen.byte88 = test.object;
+        chosen.kind = test.object;
         controlDown = test.control;
         sprites.Begin(Screen640);
         ASSERT_TRUE(Cursor().HasValue());
@@ -1480,7 +1480,7 @@ TEST_F(GameHudTest, TheAttackCursorFollowsWhetherTheChosenCanBeAttacked)
     }
     // The mouse over the UI does not attack.
     world.CurrentMap() = Client::Maps::MapId{0};
-    chosen.byte88 = 2;
+    chosen.kind = 2;
     world.GameUi().mouseOnUi = 1;
     sprites.Begin(Screen640);
     ASSERT_TRUE(Cursor().HasValue());

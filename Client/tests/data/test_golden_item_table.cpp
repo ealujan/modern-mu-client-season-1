@@ -1,15 +1,19 @@
 #include "Tables/ItemTable.h"
 
+#include "Tables/ItemCode.h"
 #include "support/FileBytes.h"
 #include "support/GoldenDir.h"
 #include "support/TableFiles.h"
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
+#include <iterator>
 #include <optional>
 #include <span>
+#include <string>
 #include <string_view>
 #include <vector>
 
@@ -59,6 +63,44 @@ TEST_F(GoldenItemTable, ItemTestBmdPassesItsChecksum)
 
     ASSERT_TRUE(loaded.HasValue());
     EXPECT_TRUE(loaded.Value().checksumMatches);
+}
+
+// The items Tables/ItemCode.h names are the rows the file gives those names.
+TEST_F(GoldenItemTable, TheNamedItemsAreTheRowsTheFileNames)
+{
+    namespace Codes = Client::Tables::ItemCodes;
+    const auto path = DataFile(ItemFile);
+    ASSERT_TRUE(path.has_value());
+    const std::optional<std::vector<char>> file = ReadFileBytes(*path);
+    ASSERT_TRUE(file.has_value());
+    const auto loaded = LoadItemTable(std::as_bytes(std::span(*file)));
+    ASSERT_TRUE(loaded.HasValue());
+    const auto nameOf = [&loaded](std::int16_t code)
+    {
+        const auto record = loaded.Value().table.Record(static_cast<std::size_t>(code));
+        if (!record)
+            return std::string{};
+        const auto end = std::find(record->begin(), record->end(), std::byte{0});
+        std::string name;
+        std::transform(record->begin(), end, std::back_inserter(name),
+                       [](std::byte value) { return static_cast<char>(value); });
+        return name;
+    };
+
+    EXPECT_EQ(nameOf(Codes::WingsOfDarkness), "Wings of Darkness");
+    EXPECT_EQ(nameOf(Codes::HornOfUnilia), "Horn of Unilia");
+    EXPECT_EQ(nameOf(Codes::HornOfDinorant), "Horn of Dinorant");
+    EXPECT_EQ(nameOf(Codes::DarkHorse), "Dark Horse");
+    EXPECT_EQ(nameOf(Codes::DarkRaven), "Dark Raven");
+    EXPECT_EQ(nameOf(Codes::AbsoluteWeaponOfArchangel), "Absolute Weapon of Archangel");
+    EXPECT_EQ(nameOf(Codes::CapeOfLord), "Cape of Lord");
+    EXPECT_EQ(nameOf(Codes::HornOfDoom), "Horn of Doom");
+    EXPECT_EQ(nameOf(Codes::Heart), "Heart");
+    EXPECT_EQ(nameOf(Codes::Zen), "Zen");
+    EXPECT_EQ(nameOf(Codes::RemedyOfLove), "Remedy of Love");
+    EXPECT_EQ(nameOf(Codes::Rena), "Rena");
+    EXPECT_EQ(nameOf(Codes::JewelOfCreation), "Jewel of Creation");
+    EXPECT_EQ(nameOf(Codes::ScrollOfTheEmperor), "Scroll of the Emperor");
 }
 
 // Each record is the one the original main.exe held in memory (0x07758550's table) after loading the same Item.bmd: the

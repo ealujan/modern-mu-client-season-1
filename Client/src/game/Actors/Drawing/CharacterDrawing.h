@@ -19,6 +19,7 @@
 #include "Render/SpriteVertex.h"
 #include "Render/TextureSlot.h"
 #include "Actors/Drawing/CharacterCloth.h"
+#include "Assets/TextureSlots.h"
 
 #include <glm/ext/vector_float2.hpp>
 #include <glm/ext/vector_float3.hpp>
@@ -123,7 +124,7 @@ enum class CharacterDrawPass : std::uint8_t
 
 // The texture slots of the glow passes (06): 0x5fc for 0x8, 0x5c0 for 0x4 and 0x620 for 0x200, 0x800 and 0x1000.
 inline constexpr Render::TextureSlot ShinyTextureSlot{0x5fc};
-inline constexpr Render::TextureSlot ChromeTextureSlot{0x5c0};
+inline constexpr Render::TextureSlot ChromeTextureSlot = Assets::TextureSlots::Chrome01;
 inline constexpr Render::TextureSlot MetalTextureSlot{0x620};
 
 // A class's skin, `model + 0x98` (0x50d41c..0x50d431): 2 · (class & 7) + (class >> 3).

@@ -16,6 +16,8 @@
 #include "Ui/OldWindows.h"
 #include "Sound/SoundIds.h"
 #include "Audio/SoundId.h"
+#include "Tables/TextIndex.h"
+#include "Ui/UiTexts.h"
 
 #include <algorithm>
 #include <array>
@@ -49,13 +51,13 @@ constexpr std::size_t WindowsButtonText = 1025;
 constexpr std::size_t SecondLetterButtonText = 1027;
 constexpr std::size_t ThirdLetterButtonText = 1010;
 constexpr std::size_t FourthLetterButtonText = 1011;
-constexpr std::size_t PlaceText = 1022;
+constexpr std::size_t PlaceText = Texts::CurrentPlaceText;
 constexpr std::size_t TypeTheNameText = 1023;
 constexpr std::size_t ReallyDeleteText = 1024;
-constexpr std::size_t StateButtonText = 1035;
+constexpr std::size_t StateButtonText = Texts::ConversationRefusedText;
 constexpr std::size_t GoOfflineText = 1036;
-constexpr std::size_t ConfirmText = 228;
-constexpr std::size_t CancelText = 229;
+constexpr std::size_t ConfirmText = Tables::Texts::ConfirmText;
+constexpr std::size_t CancelText = Tables::Texts::CancelText;
 // 0x460970: the width of a 10-character name (s_ZZZZZZZZZZ_006c7ad4) and the margin.
 constexpr std::string_view WidestName = "ZZZZZZZZZZ";
 constexpr std::int32_t ColumnMargin = 8;
@@ -77,9 +79,9 @@ constexpr std::int32_t TabButtonY = 0x11;
 constexpr std::array<std::int32_t, 4> TabButtonX{2, 0x35, 0x68, 0x9b};
 // 0x463190: +0x130 of the letter list.
 constexpr std::int32_t LetterListHeaders = 0x19;
-constexpr std::size_t SenderColumnText = 1028;
-constexpr std::size_t DateColumnText = 1029;
-constexpr std::size_t SubjectColumnText = 1030;
+constexpr std::size_t SenderColumnText = Texts::ReceptionDateText;
+constexpr std::size_t DateColumnText = Texts::BlankText;
+constexpr std::size_t SubjectColumnText = Texts::TitleText;
 // 0x464510: a letter list row's mark.
 constexpr std::int32_t LetterMarkWidth = 0xc;
 // 0x4a3030: the three 0x35 × 0x13 headers at y + 2 of the inner area; the state button, 0x10 wider than its text, 0x10

@@ -9,6 +9,7 @@
 #include "Combat/ActorCombat.h"
 #include "Kernel/ActorState.h"
 #include "Combat/CombatActionSpeeds.h"
+#include "Tables/ItemCode.h"
 
 #include <cstdint>
 #include <format>
@@ -18,9 +19,9 @@ namespace Client::Skills
 {
 namespace
 {
-constexpr std::uint16_t UniriaModel = 0x1c14;
-constexpr std::uint16_t DinorantModel = 0x1c15;
-constexpr std::uint16_t FenrirModel = 0x1c37;
+constexpr std::uint16_t UniriaModel = static_cast<std::uint16_t>(Tables::ItemModels::HornOfUnilia);
+constexpr std::uint16_t DinorantModel = static_cast<std::uint16_t>(Tables::ItemModels::HornOfDinorant);
+constexpr std::uint16_t FenrirModel = static_cast<std::uint16_t>(Tables::ItemModels::HornOfDoom);
 
 // 0x4f52b5..0x4f52c3: the mount of +0x318 outside the safe zone (+0x3e2).
 bool Riding(const Kernel::ActorState& actor, std::uint16_t mount)

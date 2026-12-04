@@ -10,6 +10,7 @@
 #include "Actors/Drawing/CharacterDrawing.h"
 #include "Actors/Drawing/GameItemSpecialDrawing.h"
 #include "Kernel/WorldObject.h"
+#include "Assets/TextureSlots.h"
 
 #include <glm/ext/vector_float2.hpp>
 #include <glm/ext/vector_float3.hpp>
@@ -25,7 +26,7 @@ namespace Client::Actors::Drawing
 namespace
 {
 using Result = Core::Expected<void, std::string>;
-constexpr Render::TextureSlot ArmorChrome{0x5c1};
+constexpr Render::TextureSlot ArmorChrome = Assets::TextureSlots::Bab2;
 using Math::F32;
 class EarlyItemRenderer
 {

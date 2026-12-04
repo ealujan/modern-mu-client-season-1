@@ -8,6 +8,9 @@
 #include "Tooltips/TooltipWriter.h"
 #include "Kernel/WorldState.h"
 #include "Kernel/ItemState.h"
+#include "Tables/TextIndex.h"
+#include "Tooltips/TooltipsTexts.h"
+#include "Tables/ItemCode.h"
 
 #include <array>
 #include <cstddef>
@@ -45,24 +48,24 @@ constexpr std::array<std::uint16_t, 5> WithoutDurability{0x1a1d, 0x1c07, 0x1a07,
 // 0x5b6aec..0x5b6c3f.
 constexpr std::int32_t LastPotion = 0x1c08;
 constexpr std::size_t CountText = 69;
-constexpr std::uint16_t LordSign = 0x1c15;
+constexpr std::uint16_t LordSign = static_cast<std::uint16_t>(Tables::ItemCodes::Rena);
 constexpr std::int32_t LordSignLevel = 3;
 constexpr std::uint16_t Bolts = 0x807;
 constexpr std::uint16_t Arrows = 0x80f;
 constexpr std::int32_t FirstBox = 0x1a20;
 constexpr std::int32_t SecondBox = 0x1a21;
 constexpr std::uint16_t ThirdBox = 0x1a22;
-constexpr std::size_t RatioText = 1181;
+constexpr std::size_t RatioText = Texts::FractionText;
 constexpr std::int32_t BoxFullCount = 0x14;
 constexpr std::int32_t ThirdBoxFullCount = 0xa;
 constexpr std::uint16_t BlueBox = 0x1a25;
 constexpr std::int32_t LastPet = 0x1a07;
-constexpr std::size_t LifeText = 70;
+constexpr std::size_t LifeText = Texts::LifeText;
 constexpr std::uint16_t TransformationRing = 0x1a0a;
 constexpr std::size_t RingText = 95;
-constexpr std::size_t DurabilityText = 71;
+constexpr std::size_t DurabilityText = Texts::DurabilityText;
 // 0x5b6c80..0x5b6d03: the arrows and the bolts with a level.
-constexpr std::size_t AddDamageText = 577;
+constexpr std::size_t AddDamageText = Texts::DamageIncreaseText;
 constexpr std::size_t ExtraDamageText = 88;
 // 0x5b6d09..0x5b6d6b: Item.bmd+0x4a to +0x50, the seven elements (48 to 54) with 72 and the level + 1.
 constexpr std::size_t FirstResistanceByte = 0x4a;
@@ -70,14 +73,14 @@ constexpr std::size_t ResistanceCount = 7;
 constexpr std::size_t FirstElementText = 48;
 constexpr std::size_t ResistanceText = 72;
 // 0x5b6d6d..0x5b79bc: the requirements; 74 with what is missing.
-constexpr std::size_t LevelText = 76;
+constexpr std::size_t LevelText = Texts::RequiredLevelText;
 constexpr std::uint16_t MonarchCrest = 0x1a0e;
-constexpr std::size_t StrengthText = 73;
-constexpr std::size_t AgilityText = 75;
+constexpr std::size_t StrengthText = Texts::RequiredStrengthText;
+constexpr std::size_t AgilityText = Texts::RequiredAgilityText;
 constexpr std::size_t VitalityText = 1930;
 constexpr std::size_t EnergyText = 77;
-constexpr std::size_t LeadershipText = 698;
-constexpr std::size_t MissingText = 74;
+constexpr std::size_t LeadershipText = Tables::Texts::CommandRequirementText;
+constexpr std::size_t MissingText = Texts::MissingText;
 
 // 0x5b6a3c..0x5b6ae6
 bool ShowsTheDurability(const Frame& frame, std::int32_t type)

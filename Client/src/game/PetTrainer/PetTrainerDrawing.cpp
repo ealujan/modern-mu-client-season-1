@@ -24,6 +24,7 @@
 #include "Ui/PanelRegistry.h"
 #include "Ui/KitColors.h"
 #include "Crt/SprintfFormat.h"
+#include "Tables/TextIndex.h"
 
 #include <array>
 #include <cstddef>
@@ -51,26 +52,26 @@ constexpr Render::Color White{1.0f, 1.0f, 1.0f, 1.0f};
 constexpr std::int32_t IdleMode = 4;
 
 // The Text.bmd texts (0x76bd1dc + 300 · n).
-constexpr std::size_t CloseHelpText = 1002;   // 0x7706814
-constexpr std::size_t HorseText = 1187;       // 0x77140e0
-constexpr std::size_t MenuText = 1202;        // 0x7715274
-constexpr std::size_t NameText = 1203;        // 0x77153a0
-constexpr std::size_t FirstButtonText = 1204; // 0x77154cc, and 1205 the second
-constexpr std::size_t BoxTitleText = 1205;    // 0x77155f8
-constexpr std::size_t MixText = 1212;         // 0x7715e2c
-constexpr std::size_t NoMixText = 1213;       // 0x7715f58
-constexpr std::size_t RavenText = 1214;       // 0x7716084
-constexpr std::size_t TitleText = 1227;       // 0x7716fc0
-constexpr std::size_t RecoveryText = 1228;    // 0x77170ec
-constexpr std::size_t NoPetText = 1229;       // 0x7717218
-constexpr std::size_t FullText = 1230;        // 0x7717344
-constexpr std::size_t ShortText = 1231;       // 0x7717470
-constexpr std::size_t CostText = 1232;        // 0x771759c
-constexpr std::size_t RateText = 584;         // 0x76e7e3c
-constexpr std::size_t JewelText = 586;        // 0x76e8094
-constexpr std::size_t JewelSecondText = 587;  // 0x76e81c0
-constexpr std::size_t PriceText = 1622;       // 0x7733ea4
-constexpr std::size_t TaxText = 1623;         // 0x7733fd0
+constexpr std::size_t CloseHelpText = Tables::Texts::CloseText;               // 0x7706814
+constexpr std::size_t HorseText = Tables::Texts::DarkHorseText;               // 0x77140e0
+constexpr std::size_t MenuText = 1202;                                        // 0x7715274
+constexpr std::size_t NameText = 1203;                                        // 0x77153a0
+constexpr std::size_t FirstButtonText = 1204;                                 // 0x77154cc, and 1205 the second
+constexpr std::size_t BoxTitleText = 1205;                                    // 0x77155f8
+constexpr std::size_t MixText = 1212;                                         // 0x7715e2c
+constexpr std::size_t NoMixText = 1213;                                       // 0x7715f58
+constexpr std::size_t RavenText = Tables::Texts::DarkRavenText;               // 0x7716084
+constexpr std::size_t TitleText = 1227;                                       // 0x7716fc0
+constexpr std::size_t RecoveryText = 1228;                                    // 0x77170ec
+constexpr std::size_t NoPetText = 1229;                                       // 0x7717218
+constexpr std::size_t FullText = 1230;                                        // 0x7717344
+constexpr std::size_t ShortText = 1231;                                       // 0x7717470
+constexpr std::size_t CostText = 1232;                                        // 0x771759c
+constexpr std::size_t RateText = Tables::Texts::SuccessRateText;              // 0x76e7e3c
+constexpr std::size_t JewelText = Tables::Texts::ChaosJewelRequiredText;      // 0x76e8094
+constexpr std::size_t JewelSecondText = Tables::Texts::ToCombineTheItemsText; // 0x76e81c0
+constexpr std::size_t PriceText = Tables::Texts::ZenNeededText;               // 0x7733ea4
+constexpr std::size_t TaxText = Tables::Texts::TaxRateText;                   // 0x7733fd0
 
 // The stack buffers up to what follows: [EBP − 0x68] of 0x44b610 and 0x44d680 and [EBP − 0x84] of 0x44c850 (0x64
 // bytes up to 0x44c850's local [EBP − 0x20]), [EBP − 0x64] of 0x44b190 (up to the saved EBP) and [EBP − 0x1a8] of

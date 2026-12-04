@@ -244,7 +244,7 @@ TEST_F(ViewportPlayersTest, ANewPlayerAppearsInTheCentreOfItsCell)
         EXPECT_EQ(actor.type, PlayerSkeletonModel);
         // ((0x20 & 0x10) | (0x20 >> 4)) >> 1.
         EXPECT_EQ(actor.characterClass, 1);
-        EXPECT_EQ(actor.byte88, 1);
+        EXPECT_EQ(actor.kind, 1);
         EXPECT_EQ(actor.pk, 3);
         EXPECT_EQ(actor.cellX, cell.x);
         EXPECT_EQ(actor.cellY, cell.y);
@@ -610,7 +610,7 @@ TEST_F(ViewportPlayersTest, AFullPoolWritesTheNoneRecord)
     const ActorState& none = Actor(Client::Actors::CreatedActorSearch);
     EXPECT_FALSE(none.alive);
     EXPECT_EQ(none.cellX, cell.x);
-    EXPECT_EQ(none.byte88, 1);
+    EXPECT_EQ(none.kind, 1);
     EXPECT_EQ(std::to_integer<char>(none.name[0]), 'H');
     EXPECT_EQ(game->cloth.random.State(), AfterDraws(Seed, CellDraws + CellDraws).State());
 }
@@ -727,7 +727,7 @@ TEST_F(ViewportPlayersTest, TheTransformedIsCreatedByItsType)
     EXPECT_EQ(actor.key, 0x0456);
     EXPECT_EQ(actor.characterClass, 3);
     EXPECT_EQ(actor.pk, 1);
-    EXPECT_EQ(actor.byte88, 1);
+    EXPECT_EQ(actor.kind, 1);
     EXPECT_EQ(actor.byte3e3, 1);
     EXPECT_EQ(std::to_integer<char>(actor.name[0]), 'T');
     EXPECT_EQ(actor.angles.z, 90.0f);
@@ -776,7 +776,7 @@ TEST_F(ViewportPlayersTest, FinishingTheTransformedWalksOrRaisesItsCircleWhenItA
     EXPECT_EQ(actor.scale, 0.8f);
     EXPECT_EQ(actor.characterClass, 2);
     EXPECT_EQ(actor.pk, 1);
-    EXPECT_EQ(actor.byte88, 1);
+    EXPECT_EQ(actor.kind, 1);
     EXPECT_EQ(actor.byte3e3, 1);
     EXPECT_EQ(actor.angles.z, 90.0f);
     EXPECT_EQ(actor.movement, 1);

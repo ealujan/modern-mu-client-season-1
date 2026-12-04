@@ -136,7 +136,7 @@ python3 -I Client/tools/architecture/check_layers.py --src Client/src --modules 
   --map Client/docs/research/coverage/module-map.tsv
 python3 -I Client/tools/architecture/check_named_values.py --src Client/src --modules Client/modules.tsv \
   --map Client/docs/research/coverage/module-map.tsv --spaces Client/tools/architecture/named-values.tsv \
-  --baseline Client/tools/architecture/named-values-baseline.tsv --clean-root engine
+  --clean-root engine
 ```
 
 A new file needs its row in `Client/docs/research/coverage/module-map.tsv`, or `check_layers.py` fails. Then

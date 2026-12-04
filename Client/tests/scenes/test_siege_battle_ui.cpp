@@ -517,7 +517,7 @@ TEST_F(SiegeUiTest, TheMapReadsEachVisibleActorEvenWhenItsDotEndsOutsideTheMap)
     hero.cellY = 0;
     auto& actor = world->Actors()[5];
     actor.alive = true;
-    actor.byte88 = 1;
+    actor.kind = 1;
     actor.cellX = 0;
     actor.cellY = 255;
     const CrtRandom expected = After(random, 2 + 8 + 8);
@@ -540,7 +540,7 @@ TEST_F(SiegeUiTest, TheCommanderWithoutSideBitsUsesTheMapOffsetAsItsFriendlyMask
     hero.flags78 = 0;
     auto& actor = world->Actors()[5];
     actor.alive = true;
-    actor.byte88 = 1;
+    actor.kind = 1;
     actor.flags78 = 128;
     const CrtRandom expected = After(random, 2 + 8);
     auto draw = DrawContext();

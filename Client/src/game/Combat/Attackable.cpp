@@ -22,8 +22,8 @@ namespace Client::Combat
 {
 namespace
 {
-constexpr std::uint8_t PlayerObject = 1;
-constexpr std::uint8_t MonsterObject = 2;
+using Kernel::MonsterKind;
+using Kernel::PlayerKind;
 using Maps::FirstChaosCastleMap;
 using Maps::LastChaosCastleMap;
 constexpr std::int32_t BrakeSkill = Tables::NovaSkill;
@@ -106,9 +106,9 @@ Core::Expected<bool, std::string> AttackableTarget(const Kernel::WorldState& wor
     if (world.CurrentMap() >= FirstChaosCastleMap && world.CurrentMap() <= LastChaosCastleMap && !isHero)
         return true;
     // 0x558c07: in the war (0x576796c), a monster only with 0x576796d (the war's type, the 61 and the 62).
-    if (target.byte88 == MonsterObject)
+    if (target.kind == MonsterKind)
         return guild.warOn == 0 || guild.warType != 0;
-    if (target.byte88 != PlayerObject)
+    if (target.kind != PlayerKind)
         return false;
     if (world.CastleFlags().siegeActive)
     {

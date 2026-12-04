@@ -46,6 +46,7 @@
 #include "Pathfinding/TerrainWalls.h"
 #include "Terrain/WorldTerrain.h"
 #include "Audio/SoundId.h"
+#include "Tables/PlayerActions.h"
 
 #include <glm/ext/vector_float3.hpp>
 
@@ -93,9 +94,9 @@ constexpr std::uint8_t LastSlideStep = 15;
 constexpr float FasterFactor = 1.5f;
 constexpr float HalfFactor = 0.5f;
 constexpr float TenthFactor = 0.1f;
-constexpr std::uint8_t FirstFasterAction = 3;
-constexpr std::uint8_t LastFasterAction = 4;
-constexpr std::uint8_t SlowedAction = 0x3f;
+constexpr Tables::PlayerAction FirstFasterAction = Tables::OneHandedStandAction;
+constexpr Tables::PlayerAction LastFasterAction = 4;
+constexpr Tables::PlayerAction SlowedAction = Tables::SkillOnFootAction;
 constexpr float SlowedFrame = 6.0f;
 constexpr std::array<std::uint8_t, 3> ParticleActions{0x4d, 0x4f, 0x5a};
 constexpr float ParticleFrame = 5.5f;
@@ -105,25 +106,25 @@ constexpr std::array<std::uint8_t, 3> ClassFourActions{0x94, 0x51, 0x5b};
 constexpr float ClassFourFirstFrame = 1.0f;
 constexpr float ClassFourLastFrame = 3.0f;
 constexpr float PartyClassFourFactor = 0.125f;
-constexpr std::uint8_t HalvedAction = 0x44;
+constexpr Tables::PlayerAction HalvedAction = 0x44;
 // 0x4f973a: with +0x78 & 0x1000 the animation does not advance and 0x4f9580 returns 0, "finished".
 constexpr std::uint32_t FrozenFlag = 0x1000;
 // 0x4fcb10: what it does with the action that finished.
-constexpr std::uint8_t FirstMarkAction = 0xc3;
-constexpr std::uint8_t SecondMarkAction = 0xc4;
+constexpr Tables::PlayerAction FirstMarkAction = Tables::FirstDeathAction;
+constexpr Tables::PlayerAction SecondMarkAction = 0xc4;
 constexpr std::uint8_t FirstStoppedAfter = 0x0d;
 constexpr std::uint8_t FirstSpecialStop = 0xbd;
 constexpr std::uint8_t LastSpecialStop = 0xbf;
 constexpr std::uint8_t FirstCombatStop = 0x54;
 constexpr std::uint8_t LastCombatStop = 0x55;
-constexpr std::uint8_t FirstKeptAction = 0x22;
-constexpr std::uint8_t LastKeptAction = 0xc2;
+constexpr Tables::PlayerAction FirstKeptAction = Tables::FirstBusyAction;
+constexpr Tables::PlayerAction LastKeptAction = Tables::ShockAction;
 constexpr std::array<std::uint8_t, 7> KeptActions{0x8b, 0x8c, 0x46, 0x47, 0x44, 0x49, 0x4b};
 constexpr std::uint8_t FirstKeptRange = 0x6a;
 constexpr std::uint8_t LastKeptRange = 0x75;
 // 0x4fceea..0x4fcf04: before frame 3 (0x6b86b8), except on 0x8d, 0x4fcee0 leaves without a trail.
 constexpr float TrailFrame = 3.0f;
-constexpr std::uint8_t AlwaysTrailedAction = 0x8d;
+constexpr Tables::PlayerAction AlwaysTrailedAction = Tables::SpinAction;
 
 // 0x5068b9..0x5068d4: with +0x78 & 0x20 (or & 0x1000, FrozenFlag) the head does not move.
 constexpr std::uint32_t StillHeadFlag = 0x20;
@@ -154,9 +155,9 @@ constexpr std::array<HandLight, 5> HandLights{
 constexpr Maps::MapId ClockEffectMap = Maps::AtlansMap;
 constexpr Maps::MapId RandomEffectMap = Maps::DevilSquareMap;
 // 0x506e5d..0x506e63 and 0x506f62: the 0x20a actions with effects.
-constexpr std::uint8_t FirstEffectAction = 0x44;
-constexpr std::uint8_t SecondEffectAction = 0x45;
-constexpr std::uint8_t BoneEffectAction = 0x96;
+constexpr Tables::PlayerAction FirstEffectAction = 0x44;
+constexpr Tables::PlayerAction SecondEffectAction = 0x45;
+constexpr Tables::PlayerAction BoneEffectAction = Tables::MagicAttackAction;
 // 0x5086d6..0x508712: in Kalima (maps 24 to 29 and 36), the 0x20a actions that release 0x6f4.
 constexpr std::array<std::uint8_t, 7> KalimaParticleActions{0x20, 0x21, 0x1d, 0x15, 0x1e, 0x1f, 0x4b};
 using Maps::IsKalimaMap;
@@ -1313,7 +1314,7 @@ Core::Expected<void, std::string> StepCharacters(const CharacterStepContext& con
     {
         Kernel::ActorState& actor = actors[slot];
         // 0x508f49..0x509165: alive, not dying and without the 8 of +0x88, it takes its logical cell.
-        if (actor.alive && actor.dying == 0 && actor.byte88 != Pathfinding::NonBlockingKind)
+        if (actor.alive && actor.dying == 0 && actor.kind != Pathfinding::NonBlockingKind)
         {
             const LogicalCell cell = ReadLogicalCell(actor, context.random);
             Pathfinding::MarkCharacterWall(walls, cell.x, cell.y);

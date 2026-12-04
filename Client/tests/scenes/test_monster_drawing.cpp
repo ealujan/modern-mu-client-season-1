@@ -219,7 +219,7 @@ protected:
         actor.word1f2 = 0xffff;
         actor.scale = 1.0f;
         actor.alpha = 1.0f;
-        actor.byte88 = 2;
+        actor.kind = 2;
         actor.byte92 = 1;
         actor.float94 = 1.2f;
         actor.byteE8 = 0;
@@ -457,7 +457,7 @@ TEST_F(MonsterDrawingTest, TheDyingOfBloodCastleSinkToTheGroundUnderTheirShadow)
                      << "alpha " << guard.alpha << ", +0x88 " << int{guard.kind} << ", +0x376 " << guard.monster);
         ActorState& spider = Monster(5, Spider, guard.monster);
         spider.alpha = guard.alpha;
-        spider.byte88 = guard.kind;
+        spider.kind = guard.kind;
         spider.byte1a1 = 1;
         spider.dying = 1;
         m_batch.Begin(Client::Render::Pass3D{});
@@ -616,7 +616,7 @@ TEST_F(MonsterDrawingTest, TheShadowSkipsTheListedMonstersTheFaintAndThe0x92Off)
     Monster(1, Spider, 0x19);
     Monster(2, Spider, 3).alpha = 0.29f;
     Monster(3, Spider, 3).byte92 = 0;
-    Monster(4, Spider, 3).byte88 = 8;
+    Monster(4, Spider, 3).kind = 8;
 
     const auto result = Draw(Pass());
 
@@ -684,7 +684,7 @@ TEST_F(MonsterDrawingTest, TheOutlineGoesBeforeTheBodyWithTheMonsterOrTheNpcColo
     m_world->CurrentMap() = Client::Maps::MapId{2};
     Monster(4, Spider, 3);
     ActorState& npc = Monster(9, DeviasNpc, 241);
-    npc.byte88 = 4;
+    npc.kind = 4;
     GameCharacterPass pass = Pass();
     pass.hovered = 4;
     pass.targeted = 9;
@@ -844,7 +844,7 @@ TEST_F(MonsterDrawingTest, TheFrozenFlagPaintsTheBodyAndAddsAPassWithoutTheBlend
 TEST_F(MonsterDrawingTest, TheLorenciaFairyNpcDrawsTwoSpinningFlaresAndDrawsItsJointRandom)
 {
     ActorState& fairy = Monster(6, FairyNpc, 237);
-    fairy.byte88 = 4;
+    fairy.kind = 4;
 
     const auto result = Draw(Pass());
 
@@ -869,7 +869,7 @@ TEST_F(MonsterDrawingTest, TheFairyLeavesItsBeamAfterItsThreeRandoms)
 {
     // With seed 51 the fourth rand() is 17250: % 30 gives 0, and the three % 100 of the start point are drawn.
     m_clothWorld.random = Client::Crt::CrtRandom{51};
-    Monster(6, FairyNpc, 237).byte88 = 4;
+    Monster(6, FairyNpc, 237).kind = 4;
 
     const auto result = Draw(Pass());
 
@@ -2104,7 +2104,7 @@ protected:
     ActorState& Npc(const DressedNpc& npc)
     {
         ActorState& actor = Monster(6, npc.model, 0xffff);
-        actor.byte88 = 4;
+        actor.kind = 4;
         for (std::size_t index = 0; index < npc.parts.size(); ++index)
             actor.body[index].model = npc.parts[index];
         return actor;

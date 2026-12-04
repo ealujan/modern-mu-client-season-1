@@ -573,7 +573,7 @@ TEST_F(MonsterHelpersTest, The1a4StrikesTheGroundUnderItsHandAndItsVictims)
             other = ActorState{};
             other.alive = true;
             other.seen = seen;
-            other.byte88 = 1;
+            other.kind = 1;
             other.type = 0x20a;
             other.position = hand + offset;
             other.angles = {0.0f, 0.0f, static_cast<float>(slot)};

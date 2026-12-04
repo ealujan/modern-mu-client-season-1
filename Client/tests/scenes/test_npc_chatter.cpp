@@ -78,7 +78,7 @@ protected:
         npc = Client::Tests::UnarmedPlayer();
         npc.alive = true;
         npc.seen = true;
-        npc.byte88 = 4;
+        npc.kind = 4;
         npc.subtype = 0xd2;
         npc.animation.action = 1;
         Name("Arquera");
@@ -179,7 +179,7 @@ TEST_F(NpcChatterTest, TheArcherTurnsInLorenciaAndDevias)
     };
     const std::array cases{
         Case{"Noria", [](ActorState&) {}, 3},
-        Case{"un jugador", [](ActorState& npc) { npc.byte88 = 1; }, Lorencia},
+        Case{"un jugador", [](ActorState& npc) { npc.kind = 1; }, Lorencia},
         Case{"el subtipo 0xd0", [](ActorState& npc) { npc.subtype = 0xd0; }, Lorencia},
         Case{"el subtipo 0xd4", [](ActorState& npc) { npc.subtype = 0xd4; }, Devias},
         Case{"otro modelo", [](ActorState& npc) { npc.type = 0x1d3; }, Devias},
@@ -240,12 +240,12 @@ TEST_F(NpcChatterTest, AnOddRandomOrAnotherKindSaysNothing)
     EXPECT_EQ(Said(), std::nullopt);
     EXPECT_EQ(m_random.State(), AfterDraws(odd, 1).State());
 
-    Npc().byte88 = 2;
+    Npc().kind = 2;
     UseTheSeed(odd);
     ASSERT_TRUE(Client::Monsters::SayTheNpcLine(Npc(), NpcSlot, Context(), ChatState()).HasValue());
     EXPECT_EQ(m_random.State(), AfterDraws(odd, 0).State());
 
-    Npc().byte88 = 4;
+    Npc().kind = 4;
     Npc().type = 0x1cd;
     m_world->CurrentMap() = Client::Maps::MapId{CastleSiege};
     const std::uint32_t even = SeedWhere([](CrtRandom& random) { return random.Next() % 2 == 0; });

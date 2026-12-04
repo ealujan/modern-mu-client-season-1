@@ -112,7 +112,7 @@ struct HeroWorld
         ActorState& hero = world.Actors()[HeroSlot];
         hero.alive = true;
         hero.seen = true;
-        hero.byte88 = 1;
+        hero.kind = 1;
         hero.key = 0x0101;
         hero.position = {5000.0f, 5000.0f, 0.0f};
         Put(5, 0x1005, {1000.0f, 1850.0f, 0.0f});
@@ -124,7 +124,7 @@ struct HeroWorld
         ActorState& monster = world.Actors()[slot];
         monster.alive = true;
         monster.seen = true;
-        monster.byte88 = 2;
+        monster.kind = 2;
         monster.key = key;
         monster.position = position;
     }

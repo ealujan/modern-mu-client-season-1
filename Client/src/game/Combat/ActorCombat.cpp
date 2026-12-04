@@ -3,6 +3,7 @@
 #include "Core/Expected.h"
 #include "Crt/CrtRandom.h"
 #include "Kernel/CharacterClass.h"
+#include "Tables/ItemCode.h"
 #include "Tables/PlayerModels.h"
 #include "Tables/ItemTable.h"
 #include "Tables/MonsterSkillTable.h"
@@ -26,6 +27,7 @@
 #include "Audio/SoundId.h"
 #include "Sound/SoundIds.h"
 #include "Models/Cloth.h"
+#include "Tables/SkillId.h"
 
 #include <algorithm>
 #include <array>
@@ -245,8 +247,8 @@ constexpr std::array<std::uint16_t, 12> KalimaDrawingGroup{0xa0, 0xa1, 0xb4,  0x
                                                            0xc4, 0xc5, 0x10a, 0x10b, 0x112, 0x113};
 // 0x43a3c5: the values of +0x38e − 1 that the table of 0x43a6d0 sends to action 4 (0x43a3d2).
 constexpr std::array<std::uint8_t, 6> KalimaSecondActionSkills{1, 0x11, 0x37, 0xc8, 0xc9, 0xca};
-constexpr std::uint8_t KalimaSkill = 0x11;
-constexpr std::uint8_t FirstKalimaSkill = 1;
+constexpr std::uint8_t KalimaSkill = Tables::EnergyBallSkill;
+constexpr std::uint8_t FirstKalimaSkill = Tables::PoisonSkill;
 constexpr std::uint8_t FirstAttack = 3;
 constexpr std::uint8_t SecondAttack = 4;
 
@@ -300,7 +302,7 @@ Core::Expected<bool, std::string> AttackOfTheTrials(Kernel::ActorState& actor, c
 {
     constexpr Maps::MapId TrialsMap = Maps::LandOfTrialsMap;
     constexpr std::uint16_t TrialsKind = 0x123;
-    constexpr std::uint8_t FirstActionSkill = 0x32;
+    constexpr std::uint8_t FirstActionSkill = Tables::FlameOfEvilSkill;
     if (context.world.CurrentMap() != TrialsMap || actor.word376 != TrialsKind)
         return false;
     const Models::LogicalAccess access(actor.byte38eAccesses, context.random, ByteCloseRandoms);
@@ -316,7 +318,7 @@ Core::Expected<bool, std::string> AttackOfTheTrials(Kernel::ActorState& actor, c
 Core::Expected<bool, std::string> AttackFromTheSkillTable(Kernel::ActorState& actor, const ActorCombatContext& context)
 {
     constexpr std::array<std::uint8_t, Tables::MonsterSkillCount> SkillActions{3, 4, 8, 9, 0xb};
-    constexpr std::uint8_t UsedSkill = 0xff;
+    constexpr std::uint8_t UsedSkill = Tables::NoSkill;
     const Models::LogicalAccess access(actor.byte42eAccesses, context.random, ByteCloseRandoms);
     const Tables::MonsterSkills listed = context.monsterSkills.Of(actor.word376);
     const auto found = std::ranges::find(listed.skills, static_cast<std::int32_t>(actor.byte42e));
@@ -423,9 +425,9 @@ void AttackSound(const Kernel::ActorState& actor, const ActorCombatContext& cont
     if (HasModelSoundSubtype(actor))
         requestSound(Audio::SoundId{static_cast<std::int32_t>((context.random.Next() & 1) + 0x3c)});
     // 0x4f51f1..0x4f5262: WORD 2 or 3 of the model's table (DrawModelSound).
-    constexpr std::size_t FirstAttackSound = 2;
+    constexpr std::size_t FirstAttackSoundIndex = 2;
     if (const auto drawn =
-            Sound::DrawModelSound(SoundsOf(actor, context), FirstAttackSound, actor.subtype, context.random))
+            Sound::DrawModelSound(SoundsOf(actor, context), FirstAttackSoundIndex, actor.subtype, context.random))
         requestSound(Audio::SoundId{*drawn});
 }
 

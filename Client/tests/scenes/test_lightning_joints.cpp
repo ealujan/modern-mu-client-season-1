@@ -337,12 +337,12 @@ TEST(LightningJointsTest, TheChainPicksTheNearMonsters)
     for (std::size_t i = 0; i < actors.size(); ++i)
     {
         actors[i] = Owner({100.0f + static_cast<float>(i) * 10.0f, 0.0f, 0.0f});
-        actors[i].byte88 = 2;
+        actors[i].kind = 2;
         actors[i].seen = true;
     }
     actors[0].position.x = 600.0f; // lejos
     actors[2].dying = 1;
-    actors[3].byte88 = 1;
+    actors[3].kind = 1;
     actors[4].seen = false;
     actors[5].alive = false;
     // Exactly at 400 it gets in (0x53194f: test ah,0x41); just farther, it does not. There are seven candidates: the

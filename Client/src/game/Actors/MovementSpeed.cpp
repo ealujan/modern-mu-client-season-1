@@ -1,5 +1,6 @@
 #include "Actors/MovementSpeed.h"
 #include "Maps/MapId.h"
+#include "Tables/ItemCode.h"
 
 #include <bit>
 #include <cstdint>
@@ -11,10 +12,10 @@ namespace
 // 06 § Caminar: discriminators and constants of 0x508940, without importing Walk's policy.
 constexpr std::uint16_t PlayerType = 0x020a;
 constexpr std::uint8_t SpecialMovementMode = 1;
-constexpr std::uint16_t SharedCounterItem = 0x1c37;
-constexpr std::uint16_t RunningItem = 0x1c16;
-constexpr std::int16_t FirstRunningItem = 0x1c14;
-constexpr std::int16_t LastRunningItem = 0x1c15;
+constexpr std::uint16_t SharedCounterItem = static_cast<std::uint16_t>(Tables::ItemModels::HornOfDoom);
+constexpr std::uint16_t RunningItem = static_cast<std::uint16_t>(Tables::ItemModels::DarkHorse);
+constexpr std::int16_t FirstRunningItem = Tables::ItemModels::HornOfUnilia;
+constexpr std::int16_t LastRunningItem = Tables::ItemModels::HornOfDinorant;
 constexpr std::uint16_t NoWings = 0xffff;
 constexpr std::uint16_t FasterWings = 0x1a17;
 constexpr std::uint8_t RunningThreshold = 40;

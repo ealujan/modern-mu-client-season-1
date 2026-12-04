@@ -1,6 +1,8 @@
 #include "FrontEnd/ServerListModel.h"
 
 #include "Protocol/Session/ServerList.h"
+#include "FrontEnd/FrontEndTexts.h"
+#include "Tables/TextIndex.h"
 
 #include <array>
 #include <cstddef>
@@ -27,12 +29,12 @@ constexpr std::uint16_t CodesPerGroup = 20;
 
 // The name texts (0x4c1860): 0x76e4aac + 300 · g is 540 + g.
 constexpr std::size_t FirstGroupNameText = 540;
-constexpr std::size_t GroupTwelveText = 559;
+constexpr std::size_t GroupTwelveText = Texts::ServerGroupNameText;
 constexpr std::size_t GroupNineteenText = 552;
 constexpr std::size_t GroupTwentyText = 1829;
 
 // The load ones (0x645860): 0x230, 0x231 and 0x232.
-constexpr std::size_t FullLoadText = 560;
+constexpr std::size_t FullLoadText = Tables::Texts::PreparingText;
 constexpr std::size_t BusyLoadText = 561;
 constexpr std::size_t FreeLoadText = 562;
 constexpr std::uint8_t BusyLoad = 100;

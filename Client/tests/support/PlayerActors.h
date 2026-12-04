@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Crt/CrtRandom.h"
+#include "Tables/ItemCode.h"
 #include "Tables/PlayerModels.h"
 #include "Tables/ItemTable.h"
 #include "Models/Skeleton.h"

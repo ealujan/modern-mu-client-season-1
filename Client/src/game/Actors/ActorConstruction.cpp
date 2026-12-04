@@ -13,6 +13,7 @@
 #include "Terrain/TerrainHeight.h"
 #include "Terrain/WorldTerrain.h"
 #include "Terrain/TerrainDefines.h"
+#include "Tables/PlayerActions.h"
 
 #include <glm/ext/vector_float3.hpp>
 
@@ -38,7 +39,7 @@ constexpr float PlayerScale = 0.9f;
 constexpr std::uint8_t ConstructedPk = 3;
 // 0x511c70: +0x93 at 0xa.
 constexpr std::uint16_t NoWord376 = 0xffff;
-constexpr std::uint8_t PlayerStartAction = 1;
+constexpr Tables::PlayerAction PlayerStartAction = Tables::FirstStandAction;
 constexpr std::uint16_t ConstructedMovementSpeed = 10;
 constexpr std::uint8_t RightHandBone = static_cast<std::uint8_t>(Tables::PlayerRightHandBone);
 constexpr std::uint8_t LeftHandBone = static_cast<std::uint8_t>(Tables::PlayerLeftHandBone);
@@ -336,7 +337,7 @@ void SetTheStartingState(Kernel::ActorState& actor, std::uint16_t type)
     actor.seen = false;
     actor.dying = 0;
     actor.dyingTime = 0.0f; // 0x51247a, with the ESI at 0 from 0x5121f6
-    actor.byte88 = 1;
+    actor.kind = 1;
     // 0x511d51, with the ESI at 0 from 0x511c36.
     actor.flags78 = 0;
     actor.byte3e3 = 0;

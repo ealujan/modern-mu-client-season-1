@@ -21,6 +21,7 @@
 #include "Ui/OldWindows.h"
 #include "Ui/KitColors.h"
 #include "Crt/SprintfFormat.h"
+#include "Ui/UiTexts.h"
 
 #include <array>
 #include <cstddef>
@@ -47,9 +48,9 @@ using Ui::OldDraw::WhiteWithTexture;
 // and the window list's (0x7708434), the state button (0x7708ec0) and a friend's place: offline with 0xff, 0xfe and
 // 0xfc (0x7709370), 0xfd (0x77095c8) or the server + 1 (0x77096f4, a format).
 constexpr std::size_t NameColumnText = 1021;
-constexpr std::size_t PlaceColumnText = 1022;
+constexpr std::size_t PlaceColumnText = Texts::CurrentPlaceText;
 constexpr std::size_t WindowColumnText = 1026;
-constexpr std::size_t StateButtonText = 1035;
+constexpr std::size_t StateButtonText = Texts::ConversationRefusedText;
 constexpr std::size_t OfflinePlaceText = 1039;
 constexpr std::size_t FdPlaceText = 1041;
 constexpr std::size_t ServerPlaceText = 1042;
@@ -107,9 +108,9 @@ constexpr std::int32_t FriendNameX = 3;
 constexpr std::int32_t PlaceGap = 4;
 constexpr std::int32_t WindowTitleX = 8;
 // 0x4a0a30 (CL9 milestone 10): the letter list's column titles (0x770868c, 0x77087b8 and 0x77088e4).
-constexpr std::size_t SenderColumnText = 1028;
-constexpr std::size_t DateColumnText = 1029;
-constexpr std::size_t SubjectColumnText = 1030;
+constexpr std::size_t SenderColumnText = Texts::ReceptionDateText;
+constexpr std::size_t DateColumnText = Texts::BlankText;
+constexpr std::size_t SubjectColumnText = Texts::TitleText;
 // 0x4a0a30 and 0x4641f0: the checkbox at x + 1 (the all one at y + 3, a letter's 1 above its row) and win_mail.tga
 // (0x64b) at x + 0xb, 13 × 9 from the top (0, 0, 0.8125 and 0.28125); a read letter's (+0x134 at 1), 13 × 10 from
 // 0.28125 with 0.3125 of height, 2 above its row.

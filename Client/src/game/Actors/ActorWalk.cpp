@@ -4,6 +4,7 @@
 #include "Crt/CrtRandom.h"
 #include "Kernel/CharacterClass.h"
 #include "Maps/MapId.h"
+#include "Tables/ItemCode.h"
 #include "Tables/PlayerModels.h"
 #include "Tables/ItemTable.h"
 #include "Tables/PlayerActions.h"
@@ -354,8 +355,8 @@ Core::Expected<ActorWalkResult, std::string> SetActorWalk(Kernel::ActorState& ac
 std::array<std::optional<std::int32_t>, 2> TakeActorFootstepSounds(Kernel::ActorState& actor, Maps::MapId map,
                                                                    std::int32_t heroCellLayer)
 {
-    constexpr std::uint8_t SpecialWalkAction = 0x8b;
-    constexpr std::uint8_t SpecialRunAction = 0x8c;
+    constexpr Tables::PlayerAction SpecialWalkAction = 0x8b;
+    constexpr Tables::PlayerAction SpecialRunAction = 0x8c;
     std::array<std::optional<std::int32_t>, 2> sounds{};
     const auto action = actor.animation.action;
     if (actor.type != Tables::PlayerSkeletonModel ||

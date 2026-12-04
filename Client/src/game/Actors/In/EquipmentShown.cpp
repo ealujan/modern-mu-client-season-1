@@ -10,7 +10,7 @@
 #include "Protocol/Actors/Viewport.h"
 #include "Assets/ModelIds.h"
 #include "Protocol/Items/InventoryList.h"
-#include "Tables/PlayerModels.h"
+#include "Tables/ItemCode.h"
 
 #include <cstddef>
 #include <cstdint>

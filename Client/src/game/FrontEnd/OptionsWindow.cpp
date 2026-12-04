@@ -20,6 +20,8 @@
 #include "Ui/NewUi.h"
 #include "Ui/Slider.h"
 #include "Ui/Widget.h"
+#include "Tables/TextIndex.h"
+#include "Assets/TextureSlots.h"
 
 #include <array>
 #include <cstddef>
@@ -38,9 +40,9 @@ namespace
 // (0x732, 13 × 13), the bar of op2_volume1 (0x734, 98 × 13) and the fill of op2_volume2 (0x733, 4 × 7)
 // at (3, 3, 95, 10). 0x61e8xx uploads them.
 constexpr Render::TextureSlot TopSlot{0x730};
-constexpr Render::TextureSlot LineSlot{0x72d};
+constexpr Render::TextureSlot LineSlot = Assets::TextureSlots::OptionsBack3;
 constexpr Render::TextureSlot CheckSlot{0x731};
-constexpr Render::TextureSlot CloseSlot{0x72f};
+constexpr Render::TextureSlot CloseSlot = Assets::TextureSlots::OptionsButtons;
 constexpr Ui::SliderParts SliderLook{.thumb = {.slot = Render::TextureSlot{0x732}, .width = 13, .height = 13},
                                      .track = {.slot = Render::TextureSlot{0x734}, .width = 98, .height = 13},
                                      .fill = {.slot = Render::TextureSlot{0x733}, .width = 4, .height = 7},
@@ -73,10 +75,10 @@ constexpr int SliderValueLeft = 0x55;
 constexpr int VolumeMax = 9;
 constexpr int GlowMax = 4;
 
-constexpr std::size_t TitleText = 385;
+constexpr std::size_t TitleText = Tables::Texts::OptionsText;
 constexpr std::array<std::size_t, 3> CheckTexts{386, 387, 919};
 constexpr std::array<std::size_t, 2> SliderTexts{389, 1840};
-constexpr std::size_t CloseText = 388;
+constexpr std::size_t CloseText = Tables::Texts::ExitText;
 // 0x644860 with the font of DAT_05763560, white on 0.
 constexpr Render::Text::TextStyle TextLook{Render::Text::FontKind::OtherFace12,
                                            Render::Text::TextColors{.text = Render::PackedColor{0xffffffff}}};

@@ -30,6 +30,8 @@
 #include "Crt/SprintfFormat.h"
 #include "Kernel/ItemState.h"
 #include "Kernel/TradeState.h"
+#include "Tables/TextIndex.h"
+#include "Tooltips/TooltipsTexts.h"
 
 #include <array>
 #include <cstddef>
@@ -78,11 +80,11 @@ constexpr Render::PackedColor SetWindowBackground{0x64};
 constexpr std::uint8_t RedSetOption = 0xa5;
 // The Text.bmd texts (the address − 0x76bd1dc, over 300): the set's "%s %s" and "%s %s %s" carry them after the name
 // (0x770ce08 and 0x76c8c30).
-constexpr std::size_t SetTitleText = 1089;
-constexpr std::size_t SetLabelTailText = 159;
+constexpr std::size_t SetTitleText = Tables::Texts::OutfitText;
+constexpr std::size_t SetLabelTailText = Texts::BlankText;
 // 0x40d530: the texts of a set's options.
-constexpr std::size_t FirstStatOptionText = 950;
-constexpr std::size_t MagicDamageOptionText = 632;
+constexpr std::size_t FirstStatOptionText = Texts::StrengthIncreaseText;
+constexpr std::size_t MagicDamageOptionText = Texts::MagicDamagePercentText;
 constexpr std::size_t SecondOptionBase = 949;
 constexpr std::size_t IgnoreDefenseOptionText = 970;
 constexpr std::size_t ShieldDefenseOptionText = 984;

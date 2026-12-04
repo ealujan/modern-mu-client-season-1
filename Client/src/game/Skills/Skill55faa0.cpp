@@ -13,6 +13,7 @@
 #include "Items/InventoryMoves.h"
 #include "Skills/Skill4f5290.h"
 #include "Kernel/WorldState.h"
+#include "Tables/ItemCode.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -25,8 +26,8 @@ namespace Client::Skills
 {
 namespace
 {
-constexpr std::uint16_t UniriaModel = 0x1c14;
-constexpr std::uint16_t DinorantModel = 0x1c15;
+constexpr std::uint16_t UniriaModel = static_cast<std::uint16_t>(Tables::ItemModels::HornOfUnilia);
+constexpr std::uint16_t DinorantModel = static_cast<std::uint16_t>(Tables::ItemModels::HornOfDinorant);
 
 bool InHalfOpenRange(std::int32_t value, std::int32_t first, std::int32_t end)
 {

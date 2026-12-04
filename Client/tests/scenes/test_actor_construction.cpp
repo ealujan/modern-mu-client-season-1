@@ -205,7 +205,7 @@ TEST_F(ActorConstructionTest, LeavesThePlayerReadyToDress)
     EXPECT_EQ(actor.alpha, 1.0f);
     EXPECT_EQ(actor.alphaTarget, 1.0f);
     EXPECT_EQ(actor.pk, 3);
-    EXPECT_EQ(actor.byte88, 1);
+    EXPECT_EQ(actor.kind, 1);
     EXPECT_EQ(actor.word376, 0xffff);
 }
 

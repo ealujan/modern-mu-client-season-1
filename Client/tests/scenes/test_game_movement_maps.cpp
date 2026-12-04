@@ -179,7 +179,7 @@ protected:
         // Built state, opaque and idle: avoids the click's native alpha/action guards.
         Hero().alpha = Hero().alphaTarget = 1.0f;
         Hero().animation.action = Hero().animation.previousAction = 1;
-        Hero().byte88 = 1;
+        Hero().kind = 1;
         Hero().baseMovementSpeed = 10;
         Hero().cellX = Hero().targetX = cell.x;
         Hero().cellY = Hero().targetY = cell.y;

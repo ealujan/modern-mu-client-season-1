@@ -90,6 +90,7 @@
 #include "Kernel/CameraTour.h"
 #include "Kernel/TradeState.h"
 #include "Kernel/PersonalShopState.h"
+#include "Tables/ItemCode.h"
 
 #include <algorithm>
 #include <array>
@@ -460,7 +461,7 @@ constexpr std::int32_t OtherShopTooltip = 5;
 // 0x5c43f4..0x5c445d: what the repair does not look at (the pets 0x1a00 to 0x1a04, 0x1a0a, the arrows, 0x1c00 onward,
 // the wings 0x1807 to 0x1813, 0x1a0e to 0x1a13, 0x1c15 and the Wizard's Ring), signed.
 // 0x5c2e4d..0x5c2e5d: the equipment's does not repair the Dark Raven either.
-constexpr std::uint16_t RavenItem = 0x1a05;
+constexpr std::uint16_t RavenItem = static_cast<std::uint16_t>(Tables::ItemCodes::DarkRaven);
 
 bool IsNotRepaired(std::uint16_t id)
 {
@@ -2502,8 +2503,8 @@ void KeepTheChosen(const FramePickingContext& context)
     }
     const auto actors = context.world.Actors();
     const Kernel::ActorState& chosen = actors[static_cast<std::size_t>(targets[2])];
-    constexpr std::uint8_t MonsterKind = 2;
-    if (chosen.dying != 0 || chosen.byte88 != MonsterKind)
+    using Kernel::MonsterKind;
+    if (chosen.dying != 0 || chosen.kind != MonsterKind)
     {
         targets[4] = NoTarget;
         targets[2] = NoTarget;

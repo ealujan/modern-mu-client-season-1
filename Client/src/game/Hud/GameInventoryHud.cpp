@@ -42,6 +42,7 @@
 #include "Kernel/TradeState.h"
 #include "Kernel/PersonalShopState.h"
 #include "Kernel/GuildDirectory.h"
+#include "Tables/TextIndex.h"
 
 #include <algorithm>
 #include <array>
@@ -73,9 +74,9 @@ constexpr Color NumberColor{1.0f, 0.9f, 0.7f, 1.0f};
 
 // The Text.bmd texts (the address − 0x76bd1dc, over 300).
 constexpr std::size_t InventoryTitleText = 223;
-constexpr std::size_t ZenText = 224;
+constexpr std::size_t ZenText = Tables::Texts::ZenText;
 constexpr std::size_t CloseHelpText = 225;
-constexpr std::size_t RepairHelpText = 233;
+constexpr std::size_t RepairHelpText = Tables::Texts::RepairText;
 constexpr std::size_t OpenShopHelpText = 1125;
 constexpr std::size_t ShopOpenHelpText = 1127;
 constexpr std::size_t SetText = 989;
@@ -719,9 +720,9 @@ namespace
 // 0x76d8248 (the level and its format) and 0x76d8374, 0x76d7d98, 0x76d7ec4 and 0x76d7ff0 (the lines).
 constexpr std::size_t TradeTitleText = 226;
 constexpr std::size_t TradeMoneyHelpText = 227;
-constexpr std::size_t TradeOkHelpText = 228;
-constexpr std::size_t TradeCloseHelpText = 229;
-constexpr std::size_t TradeLevelText = 368;
+constexpr std::size_t TradeOkHelpText = Tables::Texts::ConfirmText;
+constexpr std::size_t TradeCloseHelpText = Tables::Texts::CancelText;
+constexpr std::size_t TradeLevelText = Tables::Texts::LevelText;
 constexpr std::size_t TradeLevelFormatText = 369;
 constexpr std::size_t TradeWarningText = 370;
 constexpr std::size_t TradeFirstLineText = 365;
@@ -1020,7 +1021,7 @@ namespace
 // of another's) and 0x77102c4 and 0x77103f0 (the two that pulse). The pulsing warning is the trade's (370).
 constexpr std::size_t ShopTitleText = 1102;
 constexpr std::size_t ShopOpenText = 1103;
-constexpr std::size_t ShopClosedText = 560;
+constexpr std::size_t ShopClosedText = Tables::Texts::PreparingText;
 constexpr std::size_t ShopNoTitleText = 1105;
 constexpr std::size_t ShopApplyText = 1106;
 constexpr std::size_t ShopOpenButtonText = 1107;

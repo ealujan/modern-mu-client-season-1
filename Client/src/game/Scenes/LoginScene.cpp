@@ -136,6 +136,7 @@
 #include "Sound/SoundIds.h"
 #include "Kernel/JointRequest.h"
 #include "Ui/GameUiState.h"
+#include "Tables/TextIndex.h"
 
 #include <glm/ext/vector_float3.hpp>
 
@@ -241,7 +242,7 @@ constexpr std::string_view VersionMark = "%s";
 // The message area's texts: the click on a server (0x64630f and 0x646320), the account submission (0x6427d9 and
 // 0x6427ea) and the reply to F4 03 (0x4e33d0).
 constexpr std::size_t ConnectingText = 470;
-constexpr std::size_t PleaseWaitText = 471;
+constexpr std::size_t PleaseWaitText = Tables::Texts::PleaseWaitText;
 constexpr std::size_t CheckingAccountText = 472;
 constexpr std::size_t WaitAgainText = 473;
 constexpr std::size_t ConnectedText = 481;

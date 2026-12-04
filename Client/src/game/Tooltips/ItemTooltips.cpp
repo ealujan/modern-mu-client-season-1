@@ -24,6 +24,8 @@
 #include "Ui/PanelRegistry.h"
 #include "Math/Ftol.h"
 #include "Kernel/ItemState.h"
+#include "Tables/TextIndex.h"
+#include "Tooltips/TooltipsTexts.h"
 
 #include <array>
 #include <cstddef>
@@ -78,10 +80,10 @@ constexpr std::int32_t CenteredMode = 2;
 constexpr std::size_t RepairPriceText = 238;
 // 0x5b2e26 and 0x5b2f19: the buy price with and without the tax (0x7733c4c) and the sell price (0x76c1bb0).
 constexpr std::size_t BuyPriceText = 1620;
-constexpr std::size_t SellPriceText = 63;
+constexpr std::size_t SellPriceText = Texts::SellingPriceText;
 constexpr char FullDurabilityPrice[] = "0";
-constexpr std::size_t ExcellentText = 620;
-constexpr std::size_t RepairDurabilityText = 71;
+constexpr std::size_t ExcellentText = Tables::Texts::ExcellentText;
+constexpr std::size_t RepairDurabilityText = Texts::DurabilityText;
 constexpr std::uint32_t DesignHeight = 480;
 
 bool IsOneOf(std::uint16_t id, std::span<const std::uint16_t> ids)

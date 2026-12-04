@@ -22,6 +22,7 @@
 #include "Ui/PanelRegistry.h"
 #include "Kernel/ItemState.h"
 #include "Models/Cloth.h"
+#include "Tables/ItemCode.h"
 #include <glm/ext/vector_float3.hpp>
 #include <array>
 #include <cstddef>
@@ -57,7 +58,7 @@ constexpr std::uint8_t KindToRiderByte = 3;
 // 0x421f00: with the slot under 12 (the equipment) and the trainer open, the label does not write the table.
 constexpr std::uint8_t EquipmentSlots = 12;
 constexpr std::uint16_t NoHoveredItem = 0xffff;
-constexpr std::uint16_t DarkHorseItem = 0x1a04;
+constexpr std::uint16_t DarkHorseItem = static_cast<std::uint16_t>(Tables::ItemCodes::DarkHorse);
 constexpr std::size_t HorseEquipmentSlot = 8;
 
 // Whether 0x421db0 writes the pet's entry in the 0x723960 table: always with the window open (0x421e00); with it

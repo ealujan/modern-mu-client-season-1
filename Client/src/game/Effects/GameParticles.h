@@ -122,7 +122,7 @@ ParticleTextureHeightsOf(const Models::IModelLibrary& textures);
 [[nodiscard]] std::function<Kernel::WorldObject*(std::uint64_t)>
 ParticleOwnersAmong(std::span<Kernel::WorldObject> objects);
 
-// 0x5ac/4 (0x544a9d): owner type 0x20a and byte88=1, bone ftol(rotation) of the own pose, local vector `angles` plus
+// 0x5ac/4 (0x544a9d): owner type 0x20a and kind=1, bone ftol(rotation) of the own pose, local vector `angles` plus
 // the owner's position, without scale or model publication. An invalid owner returns nullopt to turn off the light.
 // The others: 0x53fdb0(particle) with an owner from the character pool (ParticleOwnerKind::Actor): the bone is byte +5
 // of the published hero's part ([0x743a170] + 0x2bd + (subtype % 2, signed) · 0x20: the right hand with 0, the left

@@ -1015,7 +1015,7 @@ TEST_F(GameCharacterEffectsTest, TheGuildMarkRisesWithPlus369OutsideTheEventMaps
 {
     struct Case
     {
-        std::uint8_t byte88;
+        std::uint8_t kind;
         std::uint8_t byte369;
         std::int32_t map;
         bool originalFrame;
@@ -1029,8 +1029,8 @@ TEST_F(GameCharacterEffectsTest, TheGuildMarkRisesWithPlus369OutsideTheEventMaps
     };
     for (const Case& probe : cases)
     {
-        SCOPED_TRACE(testing::Message() << int{probe.byte88} << ' ' << int{probe.byte369} << ' ' << probe.map);
-        m_actor.byte88 = probe.byte88;
+        SCOPED_TRACE(testing::Message() << int{probe.kind} << ' ' << int{probe.byte369} << ' ' << probe.map);
+        m_actor.kind = probe.kind;
         m_actor.byte369 = probe.byte369;
         m_actor.dword36c = 0;
         m_random = CrtRandom{1};
@@ -1069,7 +1069,7 @@ TEST_F(GameCharacterEffectsTest, TheGuildMarkRisesWithPlus369OutsideTheEventMaps
         EXPECT_EQ(m_random.State(), expected.State());
     }
     // With 5000 or less since +0x36c, nothing; with more, another 0x140.
-    m_actor.byte88 = 1;
+    m_actor.kind = 1;
     m_actor.byte369 = 1;
     for (auto& effect : m_effects.Effects())
         effect.alive = false;

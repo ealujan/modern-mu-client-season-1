@@ -42,6 +42,7 @@
 #include "Sound/SoundIds.h"
 #include "Audio/SoundId.h"
 #include "Kernel/GuildDirectory.h"
+#include "Guild/GuildTexts.h"
 
 #include <algorithm>
 #include <array>
@@ -108,7 +109,7 @@ constexpr std::int32_t TabTextBelow = 4;
 constexpr double TabTextBox = 52.0;
 constexpr std::array<std::size_t, TabCount> TabTexts{946, 1330, 1352};
 // 0x651cd2..0x651d5d and 0x651d73..0x651dd6: the title and the guild with the score, in bold on background 0.
-constexpr std::size_t TitleText = 180;
+constexpr std::size_t TitleText = Texts::GuildText;
 constexpr std::int32_t TitleLeft = 0x23;
 constexpr std::int32_t TitleTop = 0xc;
 constexpr std::int32_t ScoreTop = 0x35;

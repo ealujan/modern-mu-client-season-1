@@ -1544,7 +1544,7 @@ Core::Expected<void, std::string> StepSparkle(Kernel::JointState& joint, std::si
     constexpr std::int16_t NoKey = -1;
     constexpr double Tenth = Math::TenthAsDouble; // 0x6b87b8
     constexpr double Mirror = -1.0;               // 0x6b8b9c
-    constexpr std::uint8_t MirroredSkill = 1;
+    constexpr std::uint8_t MirroredVariant = 1;
     constexpr double Climb = static_cast<double>(std::bit_cast<float>(0x3f8ccccdu)); // 0x6b8830, 1.1f
     constexpr double Widen = static_cast<double>(std::bit_cast<float>(0x3e4ccccdu)); // 0x6b8854, 0.2f
     constexpr std::int32_t FadeLife = 10, FallenLife = 10;
@@ -1557,7 +1557,7 @@ Core::Expected<void, std::string> StepSparkle(Kernel::JointState& joint, std::si
     {
         const auto twice = std::bit_cast<std::int32_t>(std::bit_cast<std::uint32_t>(joint.life) << 1u);
         argument = (static_cast<double>(twice) + D(joint.velocity.y)) * Tenth;
-        if (joint.skill == MirroredSkill)
+        if (joint.skill == MirroredVariant)
             argument = argument * Mirror;
     }
     else

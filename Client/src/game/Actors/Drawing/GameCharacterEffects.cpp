@@ -41,6 +41,7 @@
 #include "Audio/SoundId.h"
 #include "Kernel/ModelEffectArguments.h"
 #include "Kernel/PartySlot.h"
+#include "Tables/PlayerActions.h"
 
 #include <glm/ext/vector_float3.hpp>
 
@@ -79,9 +80,9 @@ constexpr float MageShinyClock = std::bit_cast<float>(0x3a83126fu);  // 0x6b89c8
 constexpr float MageShinyFactor = std::bit_cast<float>(0x3ecccccdu); // 0x6b87b4, 0.4f
 
 // 0x50f828: the actions with effects and class 4 (the Dark Lord).
-constexpr std::uint8_t LightningAction = 0x94;
-constexpr std::uint8_t FirstEffectAction = 0x51;
-constexpr std::uint8_t SecondEffectAction = 0x5b;
+constexpr Tables::PlayerAction LightningAction = 0x94;
+constexpr Tables::PlayerAction FirstEffectAction = Tables::DarkLordHighAction;
+constexpr Tables::PlayerAction SecondEffectAction = Tables::DarkLordLowAction;
 using Math::Tenth;                                                       // 0x6b87b8, 0.1f
 constexpr float FirstLightningScale = std::bit_cast<float>(0x3e99999au); // 0x6b89dc, 0.3f
 constexpr float ThirdLightningScale = 2.5f;                              // 0x6b89a8
@@ -115,7 +116,7 @@ constexpr float BindingWidth = 20.0f;
 constexpr int BindingRings = 5;
 
 // 0x50fd74: +0x358, every 100 draws with the action below 0xd, effect 0x5ac/3 with the light (0.2f, 0.7f, 0.9f).
-constexpr std::uint8_t LastCounterAction = 0xc;
+constexpr Tables::PlayerAction LastCounterAction = Tables::LastStandAction;
 constexpr std::int32_t CounterPeriod = 100;
 constexpr glm::vec3 CounterFlareLight{std::bit_cast<float>(0x3e4ccccdu), std::bit_cast<float>(0x3f333333u),
                                       std::bit_cast<float>(0x3f666666u)};
@@ -143,7 +144,7 @@ constexpr float SparkleOrbitScale = std::bit_cast<float>(0x3e428f5cu); // 0.19f
 constexpr float SparkleWidth = 10.0f, WideSparkleWidth = 20.0f;
 constexpr std::int32_t TrailType = 0x610, TrailSubtype = 7, TrailKey = 0x28;
 constexpr std::int32_t NoKey = -1, NoTarget = -1;
-constexpr std::int32_t FirstSkill = 0, SecondSkill = 1;
+constexpr std::int32_t FirstJointVariant = 0, SecondJointVariant = 1;
 
 // 0x50ff5e..0x510002: the light of each boot from 0x182f to 0x1833.
 constexpr std::array<glm::vec3, 5> BootsLights{{
@@ -380,7 +381,7 @@ Core::Expected<AfterTheActions, std::string> Actions(Tail& tail)
     // turn).
     if (original && !(frame < SecondWindowStart) && frame < SecondWindowEnd)
     {
-        constexpr std::int16_t DarkLordSkill = 0x117;
+        constexpr std::int16_t DarkLordSkillEffect = 0x117;
         constexpr std::int32_t WideSubtype = 2;                                        // 0x50fb2a
         constexpr glm::vec3 SkillLight{std::bit_cast<float>(0x3f4ccccdu), 0.5f, 1.0f}; // 0x50fb3a..0x50fb48
         constexpr glm::vec3 FirstAngles{180.0f, 45.0f, 0.0f};                          // 0x50fb4f..0x50fb5d
@@ -397,7 +398,7 @@ Core::Expected<AfterTheActions, std::string> Actions(Tail& tail)
         for (const auto& [angles, call] : skills)
         {
             const auto made =
-                tail.pass.effectSpawner->SpawnHighEffect(Kernel::ModelEffectArguments{.type = DarkLordSkill,
+                tail.pass.effectSpawner->SpawnHighEffect(Kernel::ModelEffectArguments{.type = DarkLordSkillEffect,
                                                                                       .position = point.Value(),
                                                                                       .angles = angles,
                                                                                       .light = SkillLight,
@@ -609,10 +610,10 @@ Result SparkleOrbit(const Tail& tail, std::string_view call)
 // The two 0x60f/0x12 of width 20, with skill 0 and 1 (0x5103be and 0x5103db, 0x510435 and 0x510452).
 Result WideSparkles(const Tail& tail, std::string_view first, std::string_view second)
 {
-    if (auto made = tail.Joint(first, SparkleType, WideSparkleSubtype, WideSparkleWidth, NoKey, FirstSkill);
+    if (auto made = tail.Joint(first, SparkleType, WideSparkleSubtype, WideSparkleWidth, NoKey, FirstJointVariant);
         !made.HasValue())
         return made;
-    return tail.Joint(second, SparkleType, WideSparkleSubtype, WideSparkleWidth, NoKey, SecondSkill);
+    return tail.Joint(second, SparkleType, WideSparkleSubtype, WideSparkleWidth, NoKey, SecondJointVariant);
 }
 
 // 0x5102c3..0x5104cb: with the level above 9 and rand() % 20 at 0, the own light at 1 (saved and restored). With +10,
@@ -636,7 +637,7 @@ Result Sparkles(const Tail& tail, std::int32_t level)
     case 11:
         if ((tail.pass.random.Next() & 7) != 0)
             return original ? SparkleOrbit(tail, "0x510339") : Result{};
-        return original ? tail.Joint("0x51037c", SparkleType, SparkleSubtype, SparkleWidth, NoKey, FirstSkill)
+        return original ? tail.Joint("0x51037c", SparkleType, SparkleSubtype, SparkleWidth, NoKey, FirstJointVariant)
                         : Result{};
     case 12:
         if (!original)
@@ -658,7 +659,7 @@ Result Sparkles(const Tail& tail, std::int32_t level)
         {
             if (auto made = SparkleOrbit(tail, "0x51048b"); !made.HasValue())
                 return made;
-            return tail.Joint("0x5104a8", TrailType, TrailSubtype, WideSparkleWidth, TrailKey, SecondSkill);
+            return tail.Joint("0x5104a8", TrailType, TrailSubtype, WideSparkleWidth, TrailKey, SecondJointVariant);
         }
         return {};
     default:
@@ -707,7 +708,7 @@ Result GuildMark(const Tail& tail)
     Kernel::ActorState& actor = tail.actor;
     const Maps::MapId map = tail.pass.map;
     // 0x510a7a: only in scene 5.
-    if (!tail.pass.gameScene || actor.byte88 != 1 || (map >= FirstBloodCastle && map <= LastBloodCastle) ||
+    if (!tail.pass.gameScene || actor.kind != 1 || (map >= FirstBloodCastle && map <= LastBloodCastle) ||
         Maps::IsChaosCastle(map) || map == CastleMap)
         return {};
     if (!tail.pass.originalFrame)
@@ -814,7 +815,7 @@ Core::Expected<void, std::string> DrawTheRavenAttack(Kernel::DarkSpirit& spirit,
             constexpr std::uint8_t SkillStep = 1;
             if (spirit.byte38d == SkillStep)
             {
-                constexpr std::int16_t DarkLordSkill = 0x117;
+                constexpr std::int16_t DarkLordSkillEffect = 0x117;
                 constexpr std::int32_t SkillSubtype = 3;
                 constexpr std::int32_t TurnSpan = 180;                    // 0x418b23: 0xb4
                 constexpr double QuarterTurn = Math::QuarterTurnAsDouble; // 0x6b8948
@@ -826,7 +827,7 @@ Core::Expected<void, std::string> DrawTheRavenAttack(Kernel::DarkSpirit& spirit,
                 if (effectSpawner == nullptr)
                     return Core::Unexpected(std::string("0x418b71: no effect hooks for the raven's 0x117/3"));
                 const auto made =
-                    effectSpawner->SpawnHighEffect(Kernel::ModelEffectArguments{.type = DarkLordSkill,
+                    effectSpawner->SpawnHighEffect(Kernel::ModelEffectArguments{.type = DarkLordSkillEffect,
                                                                                 .position = spirit.position,
                                                                                 .angles = angles,
                                                                                 .light = SkillLight,

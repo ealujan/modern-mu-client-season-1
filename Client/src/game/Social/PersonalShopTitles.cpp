@@ -18,7 +18,7 @@ namespace Client::Social
 namespace
 {
 // +0x88 of a player.
-constexpr std::uint8_t PlayerKind = 1;
+using Kernel::PlayerKind;
 // 0x4524ef: the add stores the key with & 0x7fff at +0x40.
 constexpr std::int32_t StoredKeyMask = 0x7fff;
 // 0x451348..0x451351 and 0x4512ef..0x4512fe: the position that the add and the update give 0x4527d0.
@@ -34,7 +34,7 @@ void AddShopTitle(Kernel::WorldState& world, std::int32_t key, std::size_t index
 {
     const Kernel::ActorState& actor = world.Actors()[index];
     // 0x45122a: "AddShopTitle: there is NOT player" to the log, nothing else.
-    if (actor.byte88 != PlayerKind)
+    if (actor.kind != PlayerKind)
         return;
     Kernel::PersonalShopState& shops = world.PersonalShop();
     const auto found = shops.titles.find(index);
@@ -93,7 +93,7 @@ void CheckTheShopKeys(Kernel::WorldState& world)
     for (auto shop = shops.titles.begin(); shop != shops.titles.end();)
     {
         const Kernel::ActorState& actor = actors[shop->first];
-        if (KeyOf(actor) == shop->second.key && actor.byte88 == PlayerKind)
+        if (KeyOf(actor) == shop->second.key && actor.kind == PlayerKind)
             ++shop;
         else
             shop = shops.titles.erase(shop);

@@ -50,8 +50,8 @@ namespace Client::Skills
 namespace
 {
 constexpr std::uint8_t ChargedSkill = Tables::NovaSkill;
-constexpr std::uint8_t ReleasedChargedSkill = 0x3a;
-constexpr std::uint8_t PlayerObject = 1;
+constexpr std::uint8_t ReleasedChargedSkill = Tables::NovaChargeSkill;
+using Kernel::PlayerKind;
 constexpr std::uint32_t FrozenHeroFlag = 0x1000;
 using Maps::CastleSiegeMap;
 constexpr float CellReciprocal = std::bit_cast<float>(std::uint32_t{0x3c23d70a}); // [0x6b86c0], 0.01
@@ -334,7 +334,7 @@ Core::Expected<void, std::string> WizardBranch::RaiseTheSoulBarrier()
         const auto target = ChosenActor("0x58b034");
         if (!target.HasValue())
             return Core::Unexpected(target.Error());
-        if (target.Value()->byte88 != PlayerObject)
+        if (target.Value()->kind != PlayerKind)
         {
             m_world.SelectedTargets()[4] = -1;
             return {};

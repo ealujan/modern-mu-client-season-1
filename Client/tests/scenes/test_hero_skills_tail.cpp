@@ -150,7 +150,7 @@ struct TailHero
         auto& chosen = Chosen();
         chosen.alive = true;
         chosen.type = 0x20;
-        chosen.byte88 = 2;  // a monster: 0x558bb0 lets it be attacked
+        chosen.kind = 2;    // a monster: 0x558bb0 lets it be attacked
         chosen.byte370 = 2; // and 0x558eb0 gives its key
         chosen.key = ChosenKey;
         chosen.alpha = 1.0f;
@@ -405,7 +405,7 @@ TEST(HeroSkillsTailTest, TheMagicAttacksSendTheChosenKey)
     {
         // The chosen one's key without checking whether it can be attacked: an ally too.
         const auto tested = AHero(0x46);
-        tested->Chosen().byte88 = 1;
+        tested->Chosen().kind = 1;
         tested->Chosen().byte370 = 0;
         ASSERT_TRUE(tested->Use().HasValue());
         ASSERT_EQ(tested->sent.size(), 1u);

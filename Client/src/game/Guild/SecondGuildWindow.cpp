@@ -40,6 +40,8 @@
 #include "Sound/SoundIds.h"
 #include "Audio/SoundId.h"
 #include "Kernel/GuildDirectory.h"
+#include "Guild/GuildTexts.h"
+#include "Tables/TextIndex.h"
 
 #include <algorithm>
 #include <array>
@@ -171,20 +173,20 @@ constexpr std::uint8_t NoGuildStatus = 0xff;
 // Text.bmd (the address − 0x76bd1dc, over 300): each page's title (0x76ca4cc, 0x771c8d0, 0x771c9fc and 0x76cdd0c),
 // the question (0x76ca5f8), "name" (0x76ca724), the editor's two rows (0x76ca850 and 0x76ca97c), the close button's
 // help (0x7706814), the mark button's notice (0x771a0f8) and the buttons' texts (0x45b170 in 0x654900).
-constexpr std::size_t GuildTitleText = 180;
+constexpr std::size_t GuildTitleText = Texts::GuildText;
 constexpr std::size_t QuestionText = 181;
 constexpr std::size_t NameText = 182;
 constexpr std::size_t FirstEditorText = 183;
 constexpr std::size_t SecondEditorText = 184;
-constexpr std::size_t ConfirmTitleText = 228;
-constexpr std::size_t CloseHelpText = 1002;
+constexpr std::size_t ConfirmTitleText = Tables::Texts::ConfirmText;
+constexpr std::size_t CloseHelpText = Tables::Texts::CloseText;
 constexpr std::size_t NotEnabledText = 1269;
 constexpr std::size_t CreateText = 1303;
 constexpr std::size_t MarkText = 1304;
 constexpr std::array<std::size_t, SecondGuildButtonCount> ButtonTexts{1303, 1304, 1305, 1306};
 // 0x622c70: texts 457 and 458.
-constexpr std::size_t OperationText = 457;
-constexpr std::size_t ServerText = 458;
+constexpr std::size_t OperationText = Tables::Texts::OperationText;
+constexpr std::size_t ServerText = Tables::Texts::ServerNameText;
 
 constexpr auto CreatingIndex = static_cast<std::size_t>(Kernel::CreatingGuildIndex);
 

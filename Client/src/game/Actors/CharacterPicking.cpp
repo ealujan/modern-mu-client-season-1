@@ -29,7 +29,7 @@ constexpr std::int32_t NoPick = -1;
 
 bool Matches(const Kernel::ActorState& actor, std::uint8_t mask)
 {
-    return (actor.byte88 & mask) == actor.byte88;
+    return (actor.kind & mask) == actor.kind;
 }
 
 bool Visible(const Kernel::ActorState& actor)
@@ -124,14 +124,14 @@ std::int32_t PickTheCharacter(Kernel::WorldState& world, const Terrain::WorldTer
     std::int32_t picked = NoPick;
     float best = std::bit_cast<float>(0x5368d4a5u);
     constexpr std::uint32_t Hidden = 0x10000000;
-    constexpr std::uint8_t PlayerKind = 1;
+    using Kernel::PlayerKind;
     for (std::size_t slot = 0; slot < PickedActors; ++slot)
     {
         const Kernel::ActorState& actor = actors[slot];
         if (!Visible(actor) || actor.dying != 0 || (actor.flags7c & Hidden) == Hidden)
             continue;
         // 0x59e86a..0x59e948: a player looks for its place in the party before the other conditions.
-        if (actor.byte88 == PlayerKind)
+        if (actor.kind == PlayerKind)
             Kernel::MatchThePartyMembers(world, slot);
         // Without a segment (before the first drawing) there is no box to touch.
         if (!ray)

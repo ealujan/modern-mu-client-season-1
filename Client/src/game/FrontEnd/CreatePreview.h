@@ -20,6 +20,7 @@
 #include "Assets/SceneTextures.h"
 #include "Models/TextureMetadata.h"
 #include "Ui/Widget.h"
+#include "Assets/TextureSlots.h"
 
 #include <glm/ext/vector_float2.hpp>
 
@@ -53,7 +54,7 @@ namespace Client::FrontEnd
 inline constexpr std::uint16_t SelectionLogoModel = 0xa4;
 inline constexpr std::uint16_t FirstNewFaceModel = 0xa8;
 inline constexpr std::size_t NewFaceCount = 5;
-inline constexpr Render::TextureSlot SelectionModelsFirstSlot{0x6f8};
+inline constexpr Render::TextureSlot SelectionModelsFirstSlot = Assets::TextureSlots::SelectionModelTextures;
 
 // In the order 0x61ca30 reads them and gives them textures.
 [[nodiscard]] std::array<Data::Models::ModelFile, 1 + NewFaceCount> SelectionModelFiles();

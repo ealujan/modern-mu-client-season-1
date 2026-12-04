@@ -14,6 +14,7 @@
 #include "Ui/GameText.h"
 #include "Ui/NewUi.h"
 #include "Ui/Widget.h"
+#include "Assets/TextureSlots.h"
 
 #include <array>
 #include <cstddef>
@@ -32,9 +33,9 @@ namespace
 constexpr Render::TextureSlot StoneSlot{0x72a};
 constexpr Render::TextureSlot TopSlot{0x72b};
 constexpr Render::TextureSlot BottomSlot{0x72c};
-constexpr Render::TextureSlot LeftSlot{0x72d};
+constexpr Render::TextureSlot LeftSlot = Assets::TextureSlots::OptionsBack3;
 constexpr Render::TextureSlot RightSlot{0x72e};
-constexpr Render::TextureSlot ButtonSlot{0x72f};
+constexpr Render::TextureSlot ButtonSlot = Assets::TextureSlots::OptionsButtons;
 
 constexpr int FrameWidth = 213;
 constexpr int TopHeight = 64;

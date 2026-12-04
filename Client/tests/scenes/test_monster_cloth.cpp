@@ -221,7 +221,7 @@ protected:
         actor.word1f2 = 0xffff;
         actor.scale = 1.0f;
         actor.alpha = 1.0f;
-        actor.byte88 = 2;
+        actor.kind = 2;
         actor.byte92 = 1;
         actor.float94 = 1.2f;
         actor.dword58 = -1;

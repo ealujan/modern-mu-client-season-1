@@ -19,6 +19,7 @@
 #include "FrontEnd/ServerListModel.h"
 #include "Ui/Widget.h"
 #include "Ui/KitColors.h"
+#include "Assets/TextureSlots.h"
 
 #include <algorithm>
 #include <array>
@@ -36,12 +37,12 @@ namespace
 {
 // 0x6451d0: the group buttons, 108 × 26 with cha_bt (slot 0xc) and four frames, the 3 checked; the server ones,
 // 193 × 26 with server_b2_all (0xd) and three; the load bar, 160 × 4 with server_b2_loding (0xe).
-constexpr Render::TextureSlot GroupButtonSlot{0xc};
-constexpr Render::TextureSlot ServerButtonSlot{0xd};
-constexpr Render::TextureSlot LoadBarSlot{0xe};
+constexpr Render::TextureSlot GroupButtonSlot = Assets::TextureSlots::LoginCharacterButtons;
+constexpr Render::TextureSlot ServerButtonSlot = Assets::TextureSlots::LoginServerButtons;
+constexpr Render::TextureSlot LoadBarSlot = Assets::TextureSlots::LoginServerLoadBar;
 constexpr Render::TextureSlot DescriptionLineSlot{0x19};
 // 0x6451d0: the frame, from server_deco_all; the box, from server_ex03, server_ex01 and server_ex02.
-constexpr Render::TextureSlot FrameSlot{0xf};
+constexpr Render::TextureSlot FrameSlot = Assets::TextureSlots::LoginServerDeco;
 constexpr Render::TextureSlot BoxFillSlot{0x17};
 constexpr Render::TextureSlot BoxEdgeSlot{0x18};
 constexpr int GroupButtonWidth = 108;

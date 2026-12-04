@@ -18,6 +18,7 @@
 #include "Ui/Button.h"
 #include "Ui/NewUi.h"
 #include "Ui/Widget.h"
+#include "Assets/TextureSlots.h"
 
 #include <array>
 #include <cstddef>
@@ -35,8 +36,8 @@ namespace
 // (400, 126)), the ornament (deco.tga, 189 × 103, unscaled), the logo (cr_mu_lo.tga, 290 × 41, at
 // (241, 549)), the untextured bars (800 × 42 at (0, 42 · i)) and the button of message_close_b_all,
 // 54 × 30 with three frames.
-constexpr Render::TextureSlot FirstIllustrationSlot{0x6f8};
-constexpr Render::TextureSlot DecoSlot{0x12};
+constexpr Render::TextureSlot FirstIllustrationSlot = Assets::TextureSlots::CreditIllustrations;
+constexpr Render::TextureSlot DecoSlot = Assets::TextureSlots::LoginDeco;
 constexpr Render::TextureSlot LogoSlot{0x1a};
 constexpr Render::TextureSlot CloseSlot{0x726};
 constexpr int IllustrationSize = 400;

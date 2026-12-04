@@ -1,7 +1,7 @@
 #include "Actors/FullSetScan.h"
 
 #include "Crt/CrtRandom.h"
-#include "Tables/PlayerModels.h"
+#include "Tables/ItemCode.h"
 #include "Tables/ItemTable.h"
 #include "Kernel/OwnCharacterRecord.h"
 #include "support/FileBytes.h"

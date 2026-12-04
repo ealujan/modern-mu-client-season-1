@@ -36,6 +36,7 @@
 #include "Sound/SoundIds.h"
 #include "Movement/GameMovementState.h"
 #include "Models/Cloth.h"
+#include "Tables/ItemCode.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -51,10 +52,10 @@ constexpr std::size_t NoActor = 400;
 // +0x38e and +0x42e: one-byte entries of the protection table, one rand() when closed at 0 (0x40b3f0 and inline).
 constexpr std::uint16_t ActorByteCloseRandoms = 1;
 // The mounts of +0x318 (the item's model).
-constexpr std::uint16_t UniriaModel = 0x1c14;
-constexpr std::uint16_t DinorantModel = 0x1c15;
-constexpr std::uint16_t DarkHorseModel = 0x1c16;
-constexpr std::uint16_t FenrirModel = 0x1c37;
+constexpr std::uint16_t UniriaModel = static_cast<std::uint16_t>(Tables::ItemModels::HornOfUnilia);
+constexpr std::uint16_t DinorantModel = static_cast<std::uint16_t>(Tables::ItemModels::HornOfDinorant);
+constexpr std::uint16_t DarkHorseModel = static_cast<std::uint16_t>(Tables::ItemModels::DarkHorse);
+constexpr std::uint16_t FenrirModel = static_cast<std::uint16_t>(Tables::ItemModels::HornOfDoom);
 // 0x4cd3a5: the type that makes no sound with skill 3.
 constexpr std::uint16_t SilentSkill3Type = 0x1a5;
 // 0x4cd369: with +0x376 at 0x4d, the 0x6f does not sound.
@@ -926,9 +927,9 @@ Core::Expected<void, std::string> ApplyActorEffect(const ActorEffect& effect,
     const std::size_t index = Kernel::ActorWithKey(resources.world, effect.key);
     if (index >= NoActor)
         return {};
-    constexpr std::uint8_t PlayerObject = 1;
+    using Kernel::PlayerKind;
     constexpr std::uint8_t LevelUpKind = 0x10;
-    if (resources.world.Actors()[index].byte88 != PlayerObject || effect.kind != LevelUpKind)
+    if (resources.world.Actors()[index].kind != PlayerKind || effect.kind != LevelUpKind)
         return {};
     return LevelUpEffect(resources.world.Actors()[index], resources);
 }

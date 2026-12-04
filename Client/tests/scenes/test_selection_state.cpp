@@ -177,7 +177,7 @@ TEST_F(SelectionStateTest, TheListConstructsTheCompletePlayerAndKeepsItsHead)
     EXPECT_FLOAT_EQ(actor.angles.z, 25.0f);
     EXPECT_FLOAT_EQ(actor.alpha, 1.0f);
     EXPECT_EQ(actor.pk, 3u);
-    EXPECT_EQ(actor.byte88, 1u);
+    EXPECT_EQ(actor.kind, 1u);
     EXPECT_EQ(actor.controlCode, 0x11u);
     EXPECT_EQ(actor.headTurn.angles, (glm::vec2{17.0f, 23.0f}));
     EXPECT_EQ(actor.headTurn.target, (glm::vec2{31.0f, 47.0f}));

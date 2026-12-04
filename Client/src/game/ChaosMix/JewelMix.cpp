@@ -18,6 +18,7 @@
 #include "Sound/SoundIds.h"
 #include "Audio/SoundId.h"
 #include "Kernel/TradeState.h"
+#include "Tables/TextIndex.h"
 
 #include <array>
 #include <cstddef>
@@ -67,7 +68,7 @@ constexpr std::int32_t BundleCells = 0x40;
 constexpr std::int32_t UnmixPrice = 1000000;
 constexpr std::int32_t PricePerJewel = 50000;
 // 0x402b8c and 0x402b95: 0x402b70's error warnings (Text.bmd).
-constexpr std::size_t MissingJewelsText = 1817;
+constexpr std::size_t MissingJewelsText = Tables::Texts::ItemsMissingToMixText;
 constexpr std::size_t NoBundleText = 1818;
 // 0x401f55: the bundle's cell becomes an inventory slot.
 constexpr std::int32_t InventorySlotBase = 12;

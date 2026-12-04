@@ -192,7 +192,7 @@ Client::Kernel::ActorState TracedActor()
 {
     Client::Kernel::ActorState actor;
     actor.type = 0x20a;
-    actor.byte88 = 1;
+    actor.kind = 1;
     actor.dword58 = -1;
     actor.dword64 = -1;
     actor.float94 = 1.2f;

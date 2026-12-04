@@ -26,6 +26,8 @@
 #include "Terrain/DynamicWorldLight.h"
 #include "Sound/SoundIds.h"
 #include "Audio/SoundId.h"
+#include "Assets/ModelIds.h"
+#include "Tables/ItemCode.h"
 
 #include <glm/ext/vector_float3.hpp>
 
@@ -681,7 +683,8 @@ void FinishTheStep(ModelEffect& effect, const Models::Skeleton* skeleton, const 
     }
     if (tail != Tail::LifeOnly)
     {
-        constexpr std::int16_t FirstAnimatedModel = 0xad, LastAnimatedModel = 0x151;
+        constexpr std::int16_t FirstAnimatedModel = static_cast<std::int16_t>(Assets::FirstAnimatedModel),
+                               LastAnimatedModel = static_cast<std::int16_t>(Assets::AnimatedModelsEnd);
         if (effect.type >= FirstAnimatedModel && effect.type < LastAnimatedModel)
         {
             // 0x52cc21: the action in the model's table; 0x4ec200 with +0xd8 and, when done, the keys and 0xff.
@@ -1033,8 +1036,8 @@ Core::Expected<void, std::string> StepTheSpinningItem(ModelEffect& effect, float
     const glm::vec3* owner = OwnerPosition(effect);
     if (effect.itemType == nullptr || owner == nullptr)
         return Core::Unexpected(Cut("0x5218ac", "el 0xf4 lee +0x8c y la posición de su dueño, que MuRet no tiene"));
-    constexpr std::int16_t FirstLongItem = 0x600, LastLongItem = 0x800;
-    const bool longItem = *effect.itemType >= FirstLongItem && *effect.itemType < LastLongItem;
+    const bool longItem = *effect.itemType >= Tables::FirstCodeOf(Tables::ItemGroup::Spears) &&
+                          *effect.itemType < Tables::FirstCodeOf(Tables::ItemGroup::Bows);
     const glm::vec3 behind{0.0f, longItem ? -180.0f : -150.0f, 0.0f}; // 0xc3340000, 0xc3160000
     const glm::vec3 offset = Rotated(behind, effect.transform.angles);
     glm::vec3& position = effect.transform.position;

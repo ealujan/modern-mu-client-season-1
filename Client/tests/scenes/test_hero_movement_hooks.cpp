@@ -146,7 +146,7 @@ public:
         hero.position = {18250.0f, 11550.0f, 0.0f};
         hero.hands[0].model = hero.hands[1].model = hero.wings.model = hero.pet.model = Client::Kernel::NoItemModel;
         hero.alpha = 1.0f;
-        hero.byte88 = 1;
+        hero.kind = 1;
         hero.baseMovementSpeed = 10;
         skeleton.actions.resize(205);
         for (auto& action : skeleton.actions)

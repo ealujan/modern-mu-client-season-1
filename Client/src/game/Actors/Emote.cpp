@@ -7,6 +7,7 @@
 #include "Actors/ActionSend.h"
 #include "Kernel/ActorState.h"
 #include "Tables/AddedEmotes.h"
+#include "Tables/PlayerActions.h"
 
 #include <cstdint>
 #include <format>
@@ -17,12 +18,12 @@ namespace Client::Actors
 namespace
 {
 // 0x576a84..0x576a94: the current action, from 1 to 12 or 0x8a.
-constexpr std::uint8_t FirstStandAction = 1;
-constexpr std::uint8_t LastStandAction = 0xc;
+using Tables::FirstStandAction;
+using Tables::LastStandAction;
 constexpr std::uint8_t MarkedSpecialStand = 0x8a;
 // 0x576a9d..0x576abc: the elf (+0x1d4 & 7 == 2) and the animations without the elf's, from 0xb7 to 0xc0 (signed CMP).
-constexpr std::uint8_t FirstSharedAnimation = 0xb7;
-constexpr std::uint8_t LastSharedAnimation = 0xc0;
+constexpr Tables::PlayerAction FirstSharedAnimation = Tables::FirstSharedGestureAction;
+constexpr Tables::PlayerAction LastSharedAnimation = Tables::LastSharedGestureAction;
 
 bool IsStanding(std::uint8_t action)
 {

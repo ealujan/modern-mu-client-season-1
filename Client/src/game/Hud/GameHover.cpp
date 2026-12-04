@@ -34,7 +34,7 @@ using Maps::IsChaosCastle;
 // 0x6c9ccc.
 constexpr std::string_view WebzenWord = "webzen";
 // A monster's +0x88.
-constexpr std::uint8_t MonsterKind = 2;
+using Kernel::MonsterKind;
 // 0x5bbcdd..0x5bbce7
 constexpr Render::Text::TextColors MonsterNameColors{.text = Render::PackedColor{0xffc8e6ffu},
                                                      .background = Render::PackedColor{0xff000064u}};
@@ -59,7 +59,7 @@ Core::Expected<void, std::string> NameBubble(GameHoverContext& context, std::int
 Core::Expected<void, std::string> CharacterName(GameHoverContext& context, std::int32_t index)
 {
     const Kernel::ActorState& actor = context.world.Actors()[static_cast<std::size_t>(index)];
-    if (actor.byte88 != MonsterKind)
+    if (actor.kind != MonsterKind)
     {
         // 0x5bbd06..0x5bbd15: with its shop's sign in view (0x451770), nothing; otherwise, the name bubble.
         if (Social::ShopTitleShown(context.world.PersonalShop(), static_cast<std::size_t>(index)))

@@ -83,8 +83,8 @@ Core::Expected<void, std::string> CreateTheChain(Kernel::JointState& joint, cons
     joint.life = ChainLife;
     joint.maximumCount = 0;
     joint.field9ec = 0;
-    constexpr double Reach = 400.0;          // 0x6b87b0
-    constexpr std::uint8_t MonsterClass = 2; // +0x88
+    constexpr double Reach = 400.0; // 0x6b87b0
+    using Kernel::MonsterKind;
     constexpr std::int32_t MostLinks = 6;
     for (std::size_t slot = 0; slot < services->actors.size(); ++slot)
     {
@@ -92,7 +92,7 @@ Core::Expected<void, std::string> CreateTheChain(Kernel::JointState& joint, cons
         const double dx = D(joint.position.x) - D(actor.position.x);
         const double dy = D(joint.position.y) - D(actor.position.y);
         const double distance = std::sqrt(dy * dy + dx * dx);
-        if (!(distance > Reach) && actor.alive && actor.dying == 0 && actor.byte88 == MonsterClass && actor.seen &&
+        if (!(distance > Reach) && actor.alive && actor.dying == 0 && actor.kind == MonsterKind && actor.seen &&
             static_cast<const void*>(&actor) != request.ownerContext)
         {
             const auto link = static_cast<std::size_t>(joint.field9ec);

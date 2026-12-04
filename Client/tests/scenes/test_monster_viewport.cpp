@@ -345,7 +345,7 @@ TEST_F(MonsterViewportTest, TheMonstersOfLorenciaAndDeviasComeFromTheirCase)
         EXPECT_EQ((glm::vec3{actor.boundsMaxX, actor.boundsMaxY, actor.boundsTop}), tested.box);
         EXPECT_EQ(actor.hands[0].bone, 0x21u);
         EXPECT_EQ(actor.hands[1].bone, 0x2au);
-        EXPECT_EQ(actor.byte88, 2);
+        EXPECT_EQ(actor.kind, 2);
         EXPECT_EQ(actor.byte8, 0);
         EXPECT_EQ(actor.attackTarget, HeroSlot);
         EXPECT_EQ(actor.characterClass, 0);
@@ -559,7 +559,7 @@ TEST_F(MonsterViewportTest, ANewNpcStartsTransparentWithItsClass)
         ASSERT_TRUE(applied.HasValue()) << applied.Error();
         const ActorState& actor = Actor(1);
         EXPECT_EQ(actor.type, tested.model);
-        EXPECT_EQ(actor.byte88, 4);
+        EXPECT_EQ(actor.kind, 4);
         EXPECT_EQ(actor.alpha, 0.0f);
         EXPECT_EQ(actor.movement, 0);
         EXPECT_EQ(actor.angles.z, 0.0f);
@@ -596,7 +596,7 @@ TEST_F(MonsterViewportTest, TheCastleSiegeCreatorDrawsAfterTheCreation)
         EXPECT_EQ(actor.scale, 1.0f);
         EXPECT_EQ(actor.hands[0].model, 0xffff);
         EXPECT_EQ(actor.hands[1].model, 0xffff);
-        EXPECT_EQ(actor.byte88, 4);
+        EXPECT_EQ(actor.kind, 4);
         EXPECT_EQ(Client::Monsters::ActorText(actor), "\xb1\xd9\xc0\xa7\xba\xb4");
         EXPECT_EQ(game->cloth.random.State(), AfterDraws(seed, WalkingRecordDraws + 1).State());
     }
@@ -1225,7 +1225,7 @@ TEST_F(MonsterViewportTest, TheSummonsTakeTheirLevelFromTheType)
     EXPECT_EQ(first.word376, 0x98);
     EXPECT_EQ(first.level, 1);
     EXPECT_EQ(first.subtype, 0);
-    EXPECT_EQ(first.byte88, 1);
+    EXPECT_EQ(first.kind, 1);
     EXPECT_EQ(first.pk, 3);
     EXPECT_EQ(first.angles.z, 90.0f);
     EXPECT_EQ(first.dword394, 1);
@@ -1328,7 +1328,7 @@ TEST_F(MonsterViewportTest, TheOtherSummonsTakeTheOwnersName)
     applied = Summons(records);
     ASSERT_TRUE(applied.HasValue()) << applied.Error();
     EXPECT_EQ(Client::Monsters::ActorText(Actor(1)), "Carpincho con su \xb0\xc5\xb9\xcc");
-    EXPECT_EQ(Actor(1).byte88, 1);
+    EXPECT_EQ(Actor(1).kind, 1);
 
     // Ten letters, " con su " and the nine of case 20 (0x515949): 27, with the '\0' in the key's low byte. The WORD at
     // +0x1f2 holds the last two.
@@ -1488,7 +1488,7 @@ TEST_F(MonsterViewportTest, TheObjectsArePlayersOrMonstersByTheirKind)
     EXPECT_EQ(player.key, 0x0d01);
     EXPECT_EQ(player.type, PlayerSkeletonModel);
     EXPECT_EQ(player.characterClass, 1);
-    EXPECT_EQ(player.byte88, 0x80);
+    EXPECT_EQ(player.kind, 0x80);
     EXPECT_EQ(player.dword428, 0x96);
     EXPECT_EQ(player.angles.z, static_cast<float>(expected.Next() % 360));
     EXPECT_EQ(Client::Monsters::ActorText(player), "   ");
@@ -1498,7 +1498,7 @@ TEST_F(MonsterViewportTest, TheObjectsArePlayersOrMonstersByTheirKind)
     const ActorState& monster = Actor(2);
     EXPECT_EQ(monster.key, 0x0d02);
     EXPECT_EQ(monster.type, 0x15b);
-    EXPECT_EQ(monster.byte88, 2);
+    EXPECT_EQ(monster.kind, 2);
     EXPECT_EQ(monster.dword428, 0x96);
     EXPECT_EQ(monster.angles.z, static_cast<float>(expected.Next() % 360));
     EXPECT_FALSE(Actor(3).alive);

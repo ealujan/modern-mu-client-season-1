@@ -19,6 +19,7 @@
 #include "Ui/Notices.h"
 #include "Ui/TextField.h"
 #include "Ui/Widget.h"
+#include "Assets/TextureSlots.h"
 
 #include <cstddef>
 #include <optional>
@@ -36,8 +37,8 @@ namespace
 // 0x725), of three frames, and the code box (delete_secret_number, 0x728); all four uploaded by 0x61ccb0, the whole
 // game's load.
 constexpr Render::TextureSlot BoxSlot{0x727};
-constexpr Render::TextureSlot OkSlot{0x724};
-constexpr Render::TextureSlot CancelSlot{0x725};
+constexpr Render::TextureSlot OkSlot = Assets::TextureSlots::OkButton;
+constexpr Render::TextureSlot CancelSlot = Assets::TextureSlots::CancelButton;
 constexpr Render::TextureSlot CodeBoxSlot{0x728};
 constexpr int BoxWidth = 352;
 constexpr int BoxHeight = 113;

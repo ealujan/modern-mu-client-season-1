@@ -1,6 +1,7 @@
 #include "Skills/Skill4e9c50.h"
 
 #include "Kernel/ActorState.h"
+#include "Tables/PlayerActions.h"
 
 #include <cstdint>
 
@@ -8,10 +9,10 @@ namespace Client::Skills
 {
 namespace
 {
-constexpr std::uint8_t BothHandsAction = 0x63;
-constexpr std::uint8_t RightHandAction = 0x64;
-constexpr std::uint8_t LeftHandAction = 0x65;
-constexpr std::uint8_t NoHandAction = 0x62;
+constexpr Tables::PlayerAction BothHandsAction = 0x63;
+constexpr Tables::PlayerAction RightHandAction = 0x64;
+constexpr Tables::PlayerAction LeftHandAction = 0x65;
+constexpr Tables::PlayerAction NoHandAction = 0x62;
 } // namespace
 
 std::uint8_t ActionByTheHands(const Kernel::ActorState& by)

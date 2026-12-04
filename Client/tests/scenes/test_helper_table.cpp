@@ -233,7 +233,7 @@ public:
         terrain.attributes = std::make_unique<Client::Data::Terrain::TerrainAttributes>();
         Rider() = Client::Tests::UnarmedPlayer(1);
         Rider().alive = true;
-        Rider().byte88 = 1;
+        Rider().kind = 1;
         Rider().position = CellCentre(100, 100);
         Rider().angles = {0.0f, 0.0f, 45.0f};
         Rider().animation.action = StandingRider;
@@ -586,15 +586,15 @@ TEST(HelperTableTest, TheGameStepTurnsOffAHorseWithoutItsRider)
     struct Case
     {
         bool alive;
-        std::uint8_t byte88;
+        std::uint8_t kind;
     };
     for (const Case& probe : {Case{false, 1}, Case{true, 0}, Case{true, 8}})
     {
-        SCOPED_TRACE(::testing::Message() << probe.alive << " con " << static_cast<int>(probe.byte88));
+        SCOPED_TRACE(::testing::Message() << probe.alive << " con " << static_cast<int>(probe.kind));
         HelperWorld tested(0, BreathSeed);
         ASSERT_NO_FATAL_FAILURE(tested.Mount());
         tested.Rider().alive = probe.alive;
-        tested.Rider().byte88 = probe.byte88;
+        tested.Rider().kind = probe.kind;
 
         ASSERT_TRUE(tested.Step().HasValue());
 
@@ -2356,7 +2356,7 @@ TEST(HelperTableTest, TheGameStepTurnsOffAPetWithoutItsRider)
         HelperWorld tested(0, BreathSeed);
         ASSERT_NO_FATAL_FAILURE(tested.Ride(type));
         const auto drawn = tested.random.State();
-        tested.Rider().byte88 = 0;
+        tested.Rider().kind = 0;
         ASSERT_TRUE(tested.Step().HasValue());
         EXPECT_FALSE(tested.Horse().alive);
         EXPECT_EQ(tested.random.State(), drawn);

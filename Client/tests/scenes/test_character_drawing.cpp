@@ -242,7 +242,7 @@ Client::Kernel::ActorState PlayerWearing(const DrawnCharacter& character)
     actor.type = Client::Tables::PlayerSkeletonModel;
     actor.characterClass = appearance.characterClass;
     actor.skin = appearance.skin;
-    actor.byte88 = 1;
+    actor.kind = 1;
     actor.dword58 = -1;
     actor.dword64 = -1;
     actor.float94 = 1.2f;

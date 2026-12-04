@@ -136,7 +136,7 @@ struct ElfHero
         auto& chosen = Chosen();
         chosen.alive = true;
         chosen.type = 0x20;
-        chosen.byte88 = 2;  // a monster: 0x558bb0 lets it be attacked
+        chosen.kind = 2;    // a monster: 0x558bb0 lets it be attacked
         chosen.byte370 = 2; // and 0x558eb0 gives its key
         chosen.key = ChosenKey;
         chosen.alpha = 1.0f;
@@ -161,7 +161,7 @@ struct ElfHero
     {
         auto& chosen = Chosen();
         chosen.type = Client::Tables::PlayerSkeletonModel;
-        chosen.byte88 = 1;
+        chosen.kind = 1;
         chosen.byte370 = 0;
         chosen.hands[0].model = chosen.hands[1].model = Client::Kernel::NoItemModel;
     }

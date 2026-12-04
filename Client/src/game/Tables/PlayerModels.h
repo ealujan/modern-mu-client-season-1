@@ -23,14 +23,6 @@ inline constexpr std::uint16_t PlayerShadowModel = 0x20b;
 // 0x489d models of 0xe0 bytes (0x60dc23).
 inline constexpr std::size_t ModelTableSize = 0x489d;
 
-// 0x60ff50: an item's model is 0x212 plus 512 per group plus its index.
-inline constexpr std::uint16_t FirstItemModel = 0x212;
-inline constexpr std::uint16_t ItemModelsPerGroup = 512;
-[[nodiscard]] constexpr std::uint16_t ItemModel(std::uint8_t group, std::uint16_t index)
-{
-    return static_cast<std::uint16_t>(FirstItemModel + group * ItemModelsPerGroup + index);
-}
-
 // The helms 0x50ba30 draws with their mask in class 4: the model + 0x328b, 0x60dbe0's MaskHelmMale01, 06, 07, 09
 // and 10.
 inline constexpr std::uint16_t MaskHelmOffset = 0x328b;

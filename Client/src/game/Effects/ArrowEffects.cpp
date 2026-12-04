@@ -33,6 +33,7 @@
 #include "Sound/SoundIds.h"
 #include "Audio/SoundId.h"
 #include "Tables/SkillId.h"
+#include "Tables/ItemCode.h"
 
 #include <glm/ext/vector_float3.hpp>
 
@@ -90,7 +91,7 @@ constexpr std::array<std::int16_t, 22> LeftArrows{
     NoArrow,  NoArrow,        NoArrow,    NoArrow,  NoArrow,        NoArrow,   NoArrow,     NoArrow,
     NoArrow,  CelestialArrow, NoArrow,    NoArrow,  TwentiethArrow, ViperArrow};
 // 0x53de6b..0x53de8a: the own record's type plus 0x212, except the empty hand's −1.
-constexpr std::int32_t ItemModelBase = 0x212;
+constexpr std::int32_t ItemModelBase = Tables::FirstItemModel;
 constexpr std::int32_t EmptyHand = -1;
 
 constexpr std::int16_t ToInt16(std::uint16_t value)
@@ -659,7 +660,7 @@ bool HitsSomeone(const Effects::ModelEffect& effect, Kernel::WorldState& world, 
     {
         if (!actor.alive)
             continue;
-        if (kind != 0 && kind == actor.byte88)
+        if (kind != 0 && kind == actor.kind)
             continue;
         if (effect.ownerContext == &actor)
             continue;

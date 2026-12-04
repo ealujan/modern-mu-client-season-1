@@ -1159,7 +1159,7 @@ TEST_F(GameCharacterRenderTest, TheSkeletonNpcOfLorenciaGlowsWithItsWordOf1d6)
             m_world->CurrentMap() = Client::Maps::MapId{map};
             m_world->SetHero(42);
             ActorState& actor = Player(7);
-            actor.byte88 = kind;
+            actor.kind = kind;
             actor.subtype = SkeletonBodyModel;
             actor.level = 7;
             m_clothWorld.random = Client::Crt::CrtRandom{1};
@@ -1195,7 +1195,7 @@ TEST_F(GameCharacterRenderTest, TheGlowDetailOfTheOptionsTrimsTheLevelOfTheSkele
         m_world->CurrentMap() = Client::Maps::MapId{0};
         m_world->SetHero(42);
         ActorState& actor = Player(7);
-        actor.byte88 = 4;
+        actor.kind = 4;
         actor.subtype = SkeletonBodyModel;
         actor.level = 13;
         m_batch.Begin(Client::Render::Pass3D{});
@@ -1254,7 +1254,7 @@ TEST_F(GameCharacterRenderTest, InChaosCastleAPlayerWearsTheAngelAndOnlyTheHeroA
         m_world->Actors()[7].alive = false;
         m_world->Actors()[0].alive = false;
         ActorState& actor = Player(slot);
-        actor.byte88 = 1;
+        actor.kind = 1;
         m_world->SetHero(slot == 0 ? 0 : 42);
         m_clothWorld.random = Client::Crt::CrtRandom{1};
         m_batch.Begin(Client::Render::Pass3D{});
@@ -1302,7 +1302,7 @@ TEST_F(GameCharacterRenderTest, InChaosCastleTheAngelTakesTheObjectStateLikeAPar
 {
     m_world->CurrentMap() = Client::Maps::MapId{18};
     ActorState& actor = Player(7);
-    actor.byte88 = 1;
+    actor.kind = 1;
     actor.flags78 = 1;
     m_world->SetHero(42);
 
@@ -1321,7 +1321,7 @@ TEST_F(GameCharacterRenderTest, ChaosCastleAngelPartsSkipDrawingAtTheAlphaBounda
 {
     m_world->CurrentMap() = Client::Maps::MapId{18};
     ActorState& actor = Player(7);
-    actor.byte88 = 1;
+    actor.kind = 1;
     m_world->SetHero(42);
     actor.field13c = 123.0f;
     GameCharacterPass pass = Pass();
@@ -1345,7 +1345,7 @@ TEST_F(GameCharacterRenderTest, TheChaosCastleOutlineScalesWithTheObjectAndHasIt
 {
     m_world->CurrentMap() = Client::Maps::MapId{18};
     ActorState& actor = Player(7);
-    actor.byte88 = 1;
+    actor.kind = 1;
     actor.scale = 2.0f;
     m_world->SetHero(42);
     GameCharacterPass pass = Pass();
@@ -1376,7 +1376,7 @@ TEST_F(GameCharacterRenderTest, TheChaosCastleOutlineScalesWithTheObjectAndHasIt
 TEST_F(GameCharacterRenderTest, AnNpcKindOutlinesItsPartsWithTheGreenOfTheNpcs)
 {
     ActorState& actor = Player(7);
-    actor.byte88 = 4;
+    actor.kind = 4;
     m_world->SetHero(42);
     GameCharacterPass pass = Pass();
     pass.hovered = 7;
@@ -1404,7 +1404,7 @@ TEST_F(GameCharacterRenderTest, AGuildIndexStopsAfterThePartsExceptInChaosCastle
         SCOPED_TRACE(map);
         m_world->CurrentMap() = Client::Maps::MapId{map};
         ActorState& actor = Player(7);
-        actor.byte88 = 1;
+        actor.kind = 1;
         actor.word1f2 = 5;
         m_world->SetHero(42);
         m_batch.Begin(Client::Render::Pass3D{});

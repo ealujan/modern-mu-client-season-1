@@ -20,6 +20,7 @@
 #include "Sound/SoundIds.h"
 #include "Audio/SoundId.h"
 #include "Models/Cloth.h"
+#include "Tables/PlayerActions.h"
 
 #include <glm/ext/vector_float3.hpp>
 
@@ -35,7 +36,7 @@ namespace
 // 0x4cee16: 0x41ed10(0x76, 0, 0).
 constexpr Audio::SoundId MagicAttackSound = Sound::MagicSound;
 // 0x4cee1d: 0x4ea030(striker, 0x96).
-constexpr std::uint8_t MagicAttackAction = 0x96;
+using Tables::MagicAttackAction;
 // 0x5110d0 when nobody has the key: the slot after the 400.
 constexpr std::size_t NoActor = 400;
 // 0x40b3f0: one rand() for the +0x38e byte when it closes.

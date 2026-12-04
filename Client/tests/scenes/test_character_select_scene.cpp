@@ -1495,7 +1495,7 @@ TEST(CharacterSelectSceneTest, TheFirstNativeStepConstructsBothPreviewsAndResets
     const auto& preview = tested.scene->PreviewActor();
     EXPECT_TRUE(preview.alive);
     EXPECT_EQ(preview.type, 0xa9u);
-    EXPECT_EQ(preview.byte88, 0u);
+    EXPECT_EQ(preview.kind, 0u);
     EXPECT_EQ(preview.revision, 2u);
     EXPECT_EQ(preview.stepStamp, 0) << "637f91 incrementa después del constructor";
     EXPECT_EQ(preview.animation.action, 1u);

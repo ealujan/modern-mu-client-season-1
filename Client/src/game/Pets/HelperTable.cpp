@@ -464,7 +464,7 @@ Core::Expected<void, std::string> StepHelper(Kernel::HelperState& helper, Kernel
                                              const HelperStepContext& context)
 {
     // 0x44402a..0x444047
-    if (context.scene == Kernel::SceneId::Game && (!rider.alive || rider.byte88 != RiderShown))
+    if (context.scene == Kernel::SceneId::Game && (!rider.alive || rider.kind != RiderShown))
     {
         helper.alive = false;
         return {};

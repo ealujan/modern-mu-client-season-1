@@ -26,7 +26,7 @@ namespace Client::Monsters
 namespace
 {
 // 0x4fcd0c, 0x4fc797: the NPCs' object class.
-constexpr std::uint8_t NpcKind = 4;
+using Kernel::NpcKind;
 // 0x4fcd15..0x4fcd24: the turn's maps.
 using Maps::DeviasMap;
 using Maps::LorenciaMap;
@@ -110,7 +110,7 @@ bool HasTheMessageName(const Kernel::ActorState& actor)
 
 bool TurnTheNpc(Kernel::ActorState& actor, Maps::MapId map)
 {
-    if (actor.byte88 != NpcKind || (map != LorenciaMap && map != DeviasMap) ||
+    if (actor.kind != NpcKind || (map != LorenciaMap && map != DeviasMap) ||
         actor.type != Tables::PlayerSkeletonModel || actor.subtype < FirstTurnedSubtype ||
         actor.subtype > LastTurnedSubtype)
         return false;
@@ -121,7 +121,7 @@ bool TurnTheNpc(Kernel::ActorState& actor, Maps::MapId map)
 Core::Expected<void, std::string> SayTheNpcLine(const Kernel::ActorState& actor, std::size_t slot,
                                                 const Actors::CharacterStepContext& context, Chat::ChatRuntime& chat)
 {
-    if (actor.byte88 != NpcKind)
+    if (actor.kind != NpcKind)
         return {};
     // 0x4fc7a4..0x4fc7b5
     if (context.random.Next() % 2 != 0)

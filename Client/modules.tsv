@@ -17,7 +17,7 @@ engine/Render	engine	4	engine/Render/**	*layer<4	SpriteBatch, ModelBatch, text, 
 engine/Render/Gl	engine	5	engine/Render/Gl/**	*layer<5	the OpenGL backend of Render; the library OpenGL (ADR 0028)
 engine/Models	engine	5	engine/Models/**	*layer<5	skeleton, pose, animation, skinning, cloth, IModelLibrary
 game/Protocol	game	6	Protocol/**	*layer<6	packet layouts and writers, per module
-game/Tables	game	6	game/Tables/**	*layer<6	MU's tables: items, sets, skills, quests, gates, texts, NPC names
+game/Tables	game	6	game/Tables/**	*layer<6	MU's tables: items, sets, skills, quests, gates, texts, NPC names; the item groups, codes and models
 game/Maps	game	6	game/Maps/**	*layer<6	named map ids and predicates, each map folder and ambience
 game/Kernel	game	7	game/Kernel/**	*layer<7	GameContext, shared state (actor pool, player, current map) and the ports
 game/Assets	game	8	Assets/**	*layer<8;game/Sound;game/Terrain	game models and textures

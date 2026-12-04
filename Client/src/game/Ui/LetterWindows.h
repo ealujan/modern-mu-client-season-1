@@ -5,6 +5,7 @@
 #include "Ui/LetterModel.h"
 #include "Ui/OldWindows.h"
 #include "Audio/SoundId.h"
+#include "Tables/TextIndex.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -22,8 +23,8 @@ namespace Client::Ui
 // Text.bmd.
 inline constexpr std::size_t ChatTitleText = 994;
 inline constexpr std::size_t ChatClosedText = 995;
-inline constexpr std::size_t ChatLeftText = 402;
-inline constexpr std::size_t LetterReadTitleText = 1054;
+inline constexpr std::size_t ChatLeftText = Tables::Texts::DisconnectedFromTheServerText;
+inline constexpr std::size_t LetterReadTitleText = Tables::Texts::LettersReadText;
 // 0x41ed10: a message in a chat that is not on view (0x4a5e50).
 inline constexpr Audio::SoundId ChatWaitingSound{0x28};
 // For the chat (0x4942d0 and 0x4dc81e check from 0xfd; 0xfc is the everyone-offline one).

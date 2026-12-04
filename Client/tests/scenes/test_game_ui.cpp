@@ -1422,7 +1422,7 @@ TEST(GameUiTest, TheFirstF6LeavesF6Stuck)
 TEST(GameUiTest, ThePreviousMonsterStaysOutsideTheMapSix)
 {
     PickingFrame tested;
-    tested.world.Actors()[5].byte88 = 2;
+    tested.world.Actors()[5].kind = 2;
     tested.world.SelectedTargets()[2] = 5;
     tested.world.SelectedTargets()[4] = 5;
     ASSERT_TRUE(tested.Pick().HasValue());

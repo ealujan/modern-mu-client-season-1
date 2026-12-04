@@ -4,12 +4,13 @@ Recognizes scalar literal initializers of constants and explicit enumerators, in
 std::bit_cast float constants. It does not evaluate C++ expressions. Spaces match the name or declared
 type by full regex. An optional ;values=<min>..<max> limits a match to integer literals in that range.
 A literal=<regex> space instead searches every string literal outside comments, as spelled between its quotes.
-A home is a logical module or a header path relative to the source root. Watch rows track duplicate
-definitions without failing on new ones. A home-only space takes no baseline rows (AR7.1): its findings always fail
-and --write-baseline never writes them. Declaration matching around template parameters is lexical.
+A home is a logical module or a header path relative to the source root. A home-only space fails every definition
+outside its home; a single-definition space fails a literal outside a home that defines the value, or one value
+written as a literal in two files. Every finding fails. Declaration matching around template
+parameters is lexical.
 
     python3 -I Client/tools/architecture/check_named_values.py --src Client/src --modules Client/modules.tsv \\
-        --map <module-map.tsv> --spaces <named-values.tsv> --baseline <named-values-baseline.tsv>
+        --map <module-map.tsv> --spaces <named-values.tsv> --clean-root engine
 """
 import argparse
 import bisect
@@ -29,8 +30,7 @@ import check_layers
 from check_rounded_math import NOT_READ, SOURCE_SUFFIXES, code_of
 
 SPACE_COLUMNS = ('space', 'home', 'match', 'policy', 'note')
-BASELINE_COLUMNS = ('space', 'file', 'name', 'value')
-POLICIES = ('home-only', 'single-definition', 'watch')
+POLICIES = ('home-only', 'single-definition')
 FIELDS = ('name', 'type', 'literal')
 STRING_NAME = 'literal'
 STRING_TYPE = '"string"'
@@ -53,7 +53,6 @@ DECIMAL_LITERAL = re.compile(
 BIT_CAST = re.compile(r'\bstd\s*::\s*bit_cast\s*<\s*(?P<type>float|double)\s*>\s*\((?P<argument>.*)\)', re.DOTALL)
 CAST_DOUBLE = re.compile(r'static_cast\s*<\s*double\s*>\s*\((?P<argument>.*)\)', re.DOTALL)
 BIT_ARGUMENT = re.compile(r'(?:std\s*::\s*)?uint(?:32|64)_t\s*{(?P<bits>.*)}', re.DOTALL)
-TYPED_BASELINE = re.compile(r'(f32|f64|f64-from-f32):(.+)')
 STRING = re.compile(r'(?:u8|[uUL])?(?:R"(?P<delimiter>[^()\\\s]*)\((?P<raw>.*)\)(?P=delimiter)"|"(?P<plain>.*)")',
                     re.DOTALL)
 
@@ -329,66 +328,13 @@ def by_row(findings):
     return rows
 
 
-def load_baseline(path: pathlib.Path, home_only: set[str]) -> set[tuple[str, str, str, str]]:
-    if not path.exists():
-        return set()
-    baseline = set()
-    for row in tsv_rows(path, BASELINE_COLUMNS):
-        space, file, name, spelling = (row[column] for column in BASELINE_COLUMNS)
-        if space in home_only:
-            raise ValueError(f'{path}: {space} is home-only and takes no baseline rows ({file} {name})')
-        if len(spelling) >= 2 and spelling[0] == spelling[-1] == '"':
-            baseline.add((space, file, name, spelling))
-            continue
-        typed = TYPED_BASELINE.fullmatch(spelling)
-        value = literal_value(typed[2] if typed else spelling)
-        if value is None:
-            raise ValueError(f'{path}: invalid baseline value {spelling!r}')
-        spelling = f'{typed[1]}:{value.spelling}' if typed else value.spelling
-        baseline.add((space, file, name, spelling))
-    return baseline
-
-
-def write_baseline(path: pathlib.Path, found) -> int:
-    """Writes the findings outside the home-only spaces; reports those, which no baseline row can hold."""
-    with path.open('w', encoding='utf-8', newline='') as file:
-        writer = csv.writer(file, delimiter='\t', lineterminator='\n', quoting=csv.QUOTE_NONE, quotechar=None)
-        writer.writerow(BASELINE_COLUMNS)
-        writer.writerows(sorted(row for row, finding in found.items() if finding.space.policy != 'home-only'))
-    home_only = sorted(row for row, finding in found.items() if finding.space.policy == 'home-only')
-    print(f'wrote {len(found) - len(home_only)} named values to {path}')
-    if home_only:
-        print(f'{len(home_only)} named values of home-only spaces, which take no baseline rows:')
-        for row in home_only:
-            found[row].report()
-    return int(bool(home_only))
-
-
-def compare_baseline(path: pathlib.Path, found, home_only: set[str]) -> int:
-    known = load_baseline(path, home_only)
-    new = sorted(found.keys() - known)
-    stale = sorted(known - found.keys())
-    if stale:
-        print(f'{len(stale)} baseline rows no longer happen; remove them from {path.name}:')
-        for row in stale:
-            print('\t'.join(row))
-    blocking = sum(found[row].space.policy != 'watch' for row in new)
-    watched = len(new) - blocking
-    watch_summary = f', {watched} new watched' if watched else ''
-    print(f'{len(found)} named values: {len(found) - len(new)} in the baseline, {blocking} new{watch_summary}')
-    for row in new:
-        found[row].report()
-    return int(bool(blocking or stale))
-
-
 def parse_args(argv: list[str] | None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--src', type=pathlib.Path, required=True)
-    for name in ('modules', 'map', 'spaces', 'baseline'):
+    for name in ('modules', 'map', 'spaces'):
         parser.add_argument(f'--{name}', type=pathlib.Path, required=True)
-    parser.add_argument('--write-baseline', action='store_true')
     parser.add_argument('--clean-root', action='append', default=[], metavar='ROOT',
-                        help='a root that may not define game values, even with a baseline row')
+                        help='a root that may not define game values')
     return parser.parse_args(argv)
 
 
@@ -414,9 +360,10 @@ def main(argv: list[str] | None = None) -> int:
 
         found = by_row(finding for (space, _), definitions in groups.items()
                        for finding in policy_findings(space, definitions, module_map))
-        if args.write_baseline:
-            return write_baseline(args.baseline, found)
-        return compare_baseline(args.baseline, found, {space.name for space in spaces if space.policy == 'home-only'})
+        print(f'{len(found)} named values without one home')
+        for row in sorted(found):
+            found[row].report()
+        return int(bool(found))
     except (OSError, ValueError, KeyError, re.error) as error:
         print(error)
         return 1

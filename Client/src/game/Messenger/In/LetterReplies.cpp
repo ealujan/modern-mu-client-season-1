@@ -25,6 +25,8 @@
 #include "Crt/SprintfFormat.h"
 #include "Audio/SoundId.h"
 #include "Ui/GameUiState.h"
+#include "Messenger/MessengerTexts.h"
+#include "Tables/TextIndex.h"
 
 #include <array>
 #include <cstddef>
@@ -41,7 +43,7 @@ namespace
 // Text.bmd.
 constexpr std::size_t LetterSentText = 1046;
 constexpr std::size_t SendFailedText = 1053;
-constexpr std::size_t ReadTitleText = 1054;
+constexpr std::size_t ReadTitleText = Tables::Texts::LettersReadText;
 constexpr std::size_t DeleteFailedText = 1055;
 constexpr std::size_t InviteFailedText = 1056;
 constexpr std::size_t InvitedText = 1057;
@@ -53,14 +55,14 @@ constexpr std::size_t NewLetterText = 1062;
 constexpr std::size_t ChatWaitingText = 1063;
 constexpr std::size_t ReceiverFullText = 1064;
 constexpr std::size_t NoMoneyText = 1065;
-constexpr std::size_t OtherLevelText = 1068;
+constexpr std::size_t OtherLevelText = Texts::OtherAboveLevelSixText;
 constexpr std::size_t NotThereText = 1069;
 constexpr std::size_t OfflineText = 1070;
 constexpr std::size_t LettersFullText = 1073;
-constexpr std::size_t InviteFullText = 1074;
-constexpr std::size_t SeventhSendText = 423;
+constexpr std::size_t InviteFullText = Tables::Texts::FriendListFullText;
+constexpr std::size_t SeventhSendText = Tables::Texts::OutOfZenText;
 // 0x49e480 with FD_CLOSE: the room's connection was cut.
-constexpr std::size_t RoomClosedText = 402;
+constexpr std::size_t RoomClosedText = Tables::Texts::DisconnectedFromTheServerText;
 // 0x4dc840 with the 1 and 0x49d0b0.
 constexpr std::int32_t LetterCost = 1000;
 // 0x41ed10(0x29, 0, 0): a letter arrived. It stays in lastSoundId (CL10).

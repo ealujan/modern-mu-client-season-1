@@ -30,6 +30,9 @@ struct FloorItemGlobals
     std::int32_t pendingDrop = -1;
 };
 
+// The dword +4 of the dialogs' item (0x78a59cc) at 0xff: no item (0x630db4..0x630deb, 0x628582..0x62858e).
+inline constexpr std::uint32_t NoDialogItem = 0xff;
+
 struct ItemsState
 {
     FloorItemGlobals floor{};

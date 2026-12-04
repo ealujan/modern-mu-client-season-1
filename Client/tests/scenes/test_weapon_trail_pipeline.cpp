@@ -82,7 +82,7 @@ TEST(WeaponTrailPipelineTest, TheWholeBodyRunsEveryProducerBeforeAndAfterTheUnco
         Client::Kernel::ActorState actor;
         actor.alive = true;
         actor.type = probe.type;
-        actor.byte88 = 2;
+        actor.kind = 2;
         actor.scale = 1.0f;
         actor.position = {10000, 20000, 0}; // Outside the trapezoid: the suffix asks for no draw effects.
         actor.animation.action = probe.action;
@@ -134,7 +134,7 @@ TEST(WeaponTrailPipelineTest, TheKalimaWeaponTrailReturnsThroughTheCharacterStep
         Client::Kernel::ActorState actor;
         actor.alive = true;
         actor.type = 0x194;
-        actor.byte88 = 2;
+        actor.kind = 2;
         actor.scale = 1.0f;
         actor.position = {10000, 20000, 0};
         actor.animation.action = actor.animation.previousAction = 3;
@@ -192,7 +192,7 @@ TEST(WeaponTrailPipelineTest, AdvancingAgainUsesThePublishedActionForItsSpeed)
     Client::Kernel::ActorState actor;
     actor.alive = true;
     actor.type = 0x153;
-    actor.byte88 = 2;
+    actor.kind = 2;
     actor.word376 = 221;
     actor.scale = 1.0f;
     actor.position = {10000, 20000, 0};

@@ -255,7 +255,7 @@ TEST(ServerSessionTest, TheGuildMastersKeyChatOpensTheSecondGuildWindow)
     Client::Kernel::ActorState& master = world->world.Actors()[20];
     master.alive = true;
     master.seen = true;
-    master.byte88 = 1;
+    master.kind = 1;
     master.key = 0x0042;
     constexpr std::array<std::uint8_t, 10> GuildMaster{0xb1, 0xe6, 0xb5, 0xe5, 0x20, 0xb8, 0xb6, 0xbd, 0xba, 0xc5};
     for (std::size_t i = 0; i < GuildMaster.size(); ++i)

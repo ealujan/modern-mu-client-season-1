@@ -142,12 +142,12 @@ void StepTheFallingBall(Kernel::ActorState& actor, const std::function<double(fl
 bool PlayerNear(const Kernel::ActorState& object, std::span<const Kernel::ActorState> pool, std::uint8_t mode,
                 float range)
 {
-    constexpr std::uint8_t PlayerKind = 1;
+    using Kernel::PlayerKind;
     constexpr std::size_t Pool = 400; // 0x190
     for (std::size_t slot = 0; slot < std::min(pool.size(), Pool); ++slot)
     {
         const Kernel::ActorState& player = pool[slot];
-        if (player.byte88 != PlayerKind || player.type != Tables::PlayerSkeletonModel || !player.seen)
+        if (player.kind != PlayerKind || player.type != Tables::PlayerSkeletonModel || !player.seen)
             continue;
         const double dx = D(object.position.x) - D(player.position.x);
         const double dy = D(object.position.y) - D(player.position.y);

@@ -54,7 +54,7 @@ constexpr int ChaosOffsetSpan = 160;
 constexpr int ChaosOffsetCenter = 80;
 // 0x4fbc1e..0x4fbc9b: the skills that push and up to which step.
 constexpr std::uint8_t PushSkill = Tables::NovaSkill;
-constexpr std::uint8_t SecondPushSkill = 0x3b;
+constexpr std::uint8_t SecondPushSkill = Tables::SecondPushSkill;
 constexpr std::uint8_t LastFlightStep = 14;
 constexpr std::uint8_t LastSparkStep = 30;
 // 0x4fbd45..0x4fbdf5: four 0x607 bubbles on map 7.

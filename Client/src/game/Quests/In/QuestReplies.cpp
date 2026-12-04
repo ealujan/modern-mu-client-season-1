@@ -24,6 +24,7 @@
 #include "Effects/ModelEffects.h"
 #include "Audio/SoundId.h"
 #include "Models/Cloth.h"
+#include "Tables/PlayerActions.h"
 
 #include <glm/ext/vector_float3.hpp>
 
@@ -42,7 +43,7 @@ constexpr Audio::SoundId PrizeSound{0x66};
 // 0x4dde55: the 0xc8's, which returns without the action or the second 0x66.
 constexpr Audio::SoundId PointsPrizeSound{0x65};
 // 0x4de145 (0x4de416, 0x4de4ca): 0x4ea030(character, 0xb8) after 0x513100.
-constexpr std::uint8_t ClassPrizeAction = 0xb8;
+using Tables::ClassPrizeAction;
 
 // 0x4ddb00 and 0x4ddb40 from 0x418ee0: 0x657a90 and 0x4198b0(−1).
 Core::Expected<void, std::string> ShowTheNewState(const Kernel::WorldEntryResources& resources, std::uint8_t index,

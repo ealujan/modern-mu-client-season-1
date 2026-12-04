@@ -8,6 +8,7 @@
 #include "Core/Expected.h"
 #include "Core/Log.h"
 #include "Crt/CrtRandom.h"
+#include "Tables/ItemCode.h"
 #include "Tables/PlayerModels.h"
 #include "Tables/GateRecord.h"
 #include "Tables/GateTable.h"
@@ -375,7 +376,7 @@ TEST_F(WorldEntryTest, TheCableReplyGives13350_12750AndMinus45)
     EXPECT_EQ(hero.skin, 0);
     EXPECT_EQ(hero.pk, 4);
     EXPECT_EQ(hero.controlCode, 0x20);
-    EXPECT_EQ(hero.byte88, 1);
+    EXPECT_EQ(hero.kind, 1);
     EXPECT_EQ(tested.cameraInput.map, 0);
 }
 

@@ -31,8 +31,8 @@ namespace
 {
 using Maps::CastleSiegeMap;
 constexpr double CellsPerUnit = static_cast<double>(0.01f); // 0x6b86c0
-constexpr std::uint8_t MonsterKind = 2;
-constexpr std::uint8_t PlayerKind = 1;
+using Kernel::MonsterKind;
+using Kernel::PlayerKind;
 constexpr std::size_t NativeActorSlots = 400;         // 0x517bf3..0x517c00: MuRet's spare slot 400 is not walked.
 constexpr std::string_view GameMasterName = "webzen"; // 0x6c8c40
 
@@ -66,8 +66,8 @@ Protocol::Skills::SkillHitsSend CollectTheTargets(const SkillHitsRequest& reques
             continue;
         if (distance > request.radius)
             continue;
-        const bool chosen = actor.byte88 == PlayerKind && (actor.key == request.key || siegePlayers);
-        if (actor.byte88 != MonsterKind && !chosen)
+        const bool chosen = actor.kind == PlayerKind && (actor.key == request.key || siegePlayers);
+        if (actor.kind != MonsterKind && !chosen)
             continue;
         MarkTheStunned(actor, skill);
         hits.keys[hits.hits] = actor.key;

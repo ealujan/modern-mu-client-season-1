@@ -31,6 +31,7 @@
 #include "Ui/GameUiState.h"
 #include "Ui/KitColors.h"
 #include "Kernel/GuildDirectory.h"
+#include "Tables/TextIndex.h"
 
 #include <algorithm>
 #include <array>
@@ -119,8 +120,8 @@ constexpr std::size_t BattleMasterText = 1312;
 constexpr std::int32_t BattleMasterTextTop = 0x2e;
 constexpr std::size_t PositionsQuestionText = 1314;
 constexpr std::int32_t PositionsQuestionTop = 0x4b;
-constexpr std::size_t AssistantNameText = 1301;
-constexpr std::size_t BattleMasterNameText = 1302;
+constexpr std::size_t AssistantNameText = Tables::Texts::GuildMasterAssistantText;
+constexpr std::size_t BattleMasterNameText = Tables::Texts::BattleMasterText;
 constexpr std::size_t PositionsHintText = 1315;
 constexpr std::int32_t PositionsHintTop = 0x5d;
 // 0x64f37c..0x64f3cb: the global buttons at (x + 0x37, y + 0x75) and (x + 0x6e, y + 0x75), with the texts 0x64f3e0

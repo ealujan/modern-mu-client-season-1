@@ -722,7 +722,7 @@ TEST(GameSceneTest, TheHorseStepsBeforeMoveHeroAlsoInTheWait)
         Client::Kernel::ActorState& rider = world.Actors()[RiderSlot];
         rider = Client::Tests::UnarmedPlayer(1);
         rider.alive = true;
-        rider.byte88 = 1;
+        rider.kind = 1;
         rider.position = {10050.0f, 10050.0f, 170.0f};
         const auto created = Client::Pets::CreateHelper(world, Client::Pets::DarkHorseModel, rider.position, RiderSlot);
         ASSERT_TRUE(created.HasValue()) << created.Error();
@@ -979,7 +979,7 @@ protected:
         hero.head = Client::Kernel::NoItemModel;
         for (auto& part : hero.body)
             part.model = Client::Kernel::NoItemModel;
-        hero.byte88 = 1;
+        hero.kind = 1;
         hero.pk = 3;
         hero.animation.action = 1;
         hero.position = position;

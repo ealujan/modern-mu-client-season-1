@@ -151,7 +151,7 @@ struct ArrowWorld
     {
         ActorState actor = Client::Tests::UnarmedPlayer(characterClass);
         actor.alive = true;
-        actor.byte88 = 1;
+        actor.kind = 1;
         actor.pk = 3;
         actor.animation.action = 1;
         return actor;
@@ -173,7 +173,7 @@ struct ArrowWorld
             target = ActorState{};
             target.alive = true;
             target.type = 0x2;
-            target.byte88 = 2;
+            target.kind = 2;
         }
         target.position = {990.0f, 940.0f - distance, 0.0f};
         target.seen = true;
@@ -1620,7 +1620,7 @@ TEST(ArrowEffectsTest, TheMonsterMissilesShootWithTheirHands)
                     monster = ActorState{};
                     monster.alive = true;
                     monster.type = type;
-                    monster.byte88 = 2;
+                    monster.kind = 2;
                     monster.word376 = 0xffff;
                     monster.position = {1000.0f, 1000.0f, 0.0f};
                     monster.animation.action = 1;
@@ -1971,7 +1971,7 @@ TEST(ArrowEffectsTest, ArrowHitSearchUsesTheNativePoolBoundAndDistancePredicate)
         {
             ActorState& target = tested.world.Actors()[*test.targetSlot];
             target.alive = true;
-            target.byte88 = 2;
+            target.kind = 2;
             target.seen = test.seen;
             target.dying = test.dying;
             target.position = {0.0f, -test.distance, 0.0f};

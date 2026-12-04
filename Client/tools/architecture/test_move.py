@@ -11,7 +11,6 @@ MAP = 'Client/docs/research/coverage/module-map.tsv'
 SIZES = 'Client/tools/architecture/function-size-baseline.tsv'
 SIZE_EXCEPTIONS = 'Client/tools/architecture/function-size-exceptions.tsv'
 NAMED_VALUES = 'Client/tools/architecture/named-values.tsv'
-NAMED_VALUES_BASELINE = 'Client/tools/architecture/named-values-baseline.tsv'
 MOVES = 'Client/docs/research/coverage/referencia/entradas/moves.tsv'
 WINDOW = 'Client/src/Scenes/GuildWindow.cpp'
 WINDOW_TEXT = '#include "Scenes/GuildState.h"\n#include "Core/Expected.h"\n\nint Draw(); // Scenes/GuildState.h\n'
@@ -41,11 +40,8 @@ class MoveTest(unittest.TestCase):
         self.repo.write(SIZE_EXCEPTIONS, 'file\tfunction\twhy\n'
                                          'Scenes/GuildState.h\tRank\tthe switch of 0x401000\n')
         self.repo.write(NAMED_VALUES, 'space\thome\tmatch\tpolicy\tnote\n'
-                                      'rank\tScenes/GuildState.h\tname=.*Rank\twatch\t\n'
+                                      'rank\tScenes/GuildState.h\tname=.*Rank\tsingle-definition\t\n'
                                       'opcode\tgame/Protocol\tname=.*Opcode\thome-only\t\n')
-        self.repo.write(NAMED_VALUES_BASELINE, 'space\tfile\tname\tvalue\n'
-                                               'rank\tCore/Expected.h\tFirstRank\t0x1\n'
-                                               'rank\tScenes/GuildWindow.cpp\tFirstRank\t0x1\n')
         self.repo.write(MOVES, 'commit\tfrom\tto\n')
         self.repo.write('.git-blame-ignore-revs', '# Commits that git blame skips.\n')
         self.repo.commit('base')
@@ -88,12 +84,9 @@ class MoveTest(unittest.TestCase):
         self.assertIn('engine/Core/Expected.h\t1\tengine/Core\tengine/Core', self.repo.read(MAP))
         self.assertEqual(self.repo.read('.github/workflows/ci.yml'), 'paths: [Client/src/engine/Core/Expected.h]\n')
 
-    def test_move_rewrites_the_named_values_files(self):
+    def test_move_rewrites_a_named_value_home(self):
         code, output = self.move('--modules', 'game/Guild')
         self.assertEqual(code, 0, output)
-        self.assertEqual(self.repo.read(NAMED_VALUES_BASELINE).splitlines()[1:],
-                         ['rank\tCore/Expected.h\tFirstRank\t0x1',
-                          'rank\tgame/Guild/Window/GuildWindow.cpp\tFirstRank\t0x1'])
         self.assertEqual([line.split('\t')[1] for line in self.repo.read(NAMED_VALUES).splitlines()[1:]],
                          ['game/Guild/GuildState.h', 'game/Protocol'])
 
@@ -104,13 +97,6 @@ class MoveTest(unittest.TestCase):
                          ['Core/Expected.h\tCheck\t70', 'game/Guild/Window/GuildWindow.cpp\tDraw\t90'])
         self.assertEqual(self.repo.read(SIZE_EXCEPTIONS).splitlines()[1:],
                          ['game/Guild/GuildState.h\tRank\tthe switch of 0x401000'])
-
-    def test_move_keeps_the_named_values_baseline_sorted(self):
-        code, output = self.move('--root', 'engine')
-        self.assertEqual(code, 0, output)
-        self.assertEqual(self.repo.read(NAMED_VALUES_BASELINE).splitlines()[1:],
-                         ['rank\tScenes/GuildWindow.cpp\tFirstRank\t0x1',
-                          'rank\tengine/Core/Expected.h\tFirstRank\t0x1'])
 
     def test_record_adds_the_squash(self):
         self.move('--modules', 'game/Guild')

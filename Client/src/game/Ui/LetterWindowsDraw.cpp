@@ -20,6 +20,7 @@
 #include "Ui/OldWindows.h"
 #include "Ui/KitColors.h"
 #include "Crt/SprintfFormat.h"
+#include "Ui/UiTexts.h"
 
 #include <algorithm>
 #include <cstddef>
@@ -100,7 +101,7 @@ constexpr float WriteBottomHeight = 19.0f;
 // 0x4986f5..0x49876d: the 1000 and the 1005 at x + 3 and at y + 3 and y + 0x12, in 0xffc8dce6, in the box of the
 // 1000's width.
 constexpr Render::PackedColor WriteTextColor = Ui::KitColors::Pearl;
-constexpr std::size_t ToText = 1000;
+constexpr std::size_t ToText = Texts::RecipientText;
 constexpr std::size_t SubjectText = 1005;
 constexpr std::int32_t WriteLabelX = 3;
 constexpr std::int32_t ToLabelY = 3;

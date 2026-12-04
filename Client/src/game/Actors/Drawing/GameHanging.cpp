@@ -34,6 +34,7 @@
 #include "Particles/Sprites.h"
 #include "Particles/WeaponSparkKernels.h"
 #include "Sound/SoundIds.h"
+#include "Tables/PlayerActions.h"
 
 #include <glm/ext/vector_float3.hpp>
 
@@ -806,7 +807,7 @@ Result HangTheBack(Frame& frame, bool back, std::uint8_t& petExcellent)
     petExcellent = hand.flags1b;
     // 0x50dd8f: with +0x88 at 4 in Lorencia, subtypes 0xd1 to 0xd3 carry Bow+8 (0xa1b).
     const bool guard =
-        actor.byte88 == 4 && frame.pass.map == Maps::LorenciaMap && actor.subtype >= 0xd1 && actor.subtype <= 0xd3;
+        actor.kind == 4 && frame.pass.map == Maps::LorenciaMap && actor.subtype >= 0xd1 && actor.subtype <= 0xd3;
     if (guard)
     {
         model = 0xa1b;
@@ -1172,8 +1173,8 @@ bool SomethingHangs(const Kernel::ActorState& actor)
 
 bool WeaponsOnTheBack(const Kernel::ActorState& actor, Maps::MapId map)
 {
-    constexpr std::uint8_t FirstBackAction = 0x99;
-    constexpr std::uint8_t LastBackAction = 0xb8;
+    constexpr Tables::PlayerAction FirstBackAction = 0x99;
+    constexpr Tables::PlayerAction LastBackAction = Tables::ClassPrizeAction;
     const bool event = map >= Maps::FirstBloodCastleMap && map <= Maps::LastChaosCastleMap;
     const bool restingInFlight =
         (map == Maps::AtlansMap || (map >= Maps::FirstKalimaMap && map <= Maps::LastKalimaMap) ||
@@ -1455,7 +1456,7 @@ Core::Expected<void, std::string> DrawGameHanging(Kernel::ActorState& actor, con
     if (back)
         return {};
     // 0x50e06b..0x50e0ba: before the hands, except the back and +0x4000, an effect of a 0x20a every 30 steps.
-    if (player && pass.originalFrame && (actor.flags78 & 0x4800u) == 0x800u && actor.byte88 == 1 &&
+    if (player && pass.originalFrame && (actor.flags78 & 0x4800u) == 0x800u && actor.kind == 1 &&
         pass.logicSteps % 30 == 0)
     {
         if (auto raised = RaiseTheHandSpirals(frame); !raised.HasValue())

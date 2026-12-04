@@ -11,6 +11,8 @@
 #include "Actors/ActorConstruction.h"
 #include "Kernel/ActorState.h"
 #include "Kernel/WorldState.h"
+#include "Assets/ModelIds.h"
+#include "Assets/MonsterModelTable.h"
 
 #include <array>
 #include <cmath>
@@ -36,10 +38,10 @@ constexpr float SlowerDyingFactor = 0.5f; // 0x6b882c
 // 0x4fcbb8 and 0x4fce68: the type that does not go through 0x4ea030.
 constexpr std::uint16_t NamedModel = 0xc5;
 // 0x4fcbef..0x4fcbfc: type 0x28 in map 1 (Dungeon).
+using Assets::DungeonModel;
 using Maps::DungeonMap;
-constexpr std::uint16_t DungeonModel = 0x28;
 // 0x4fcc11..0x4fcc1b: the monsters, from Monster01 (0x152) to before 0x1ca.
-constexpr std::uint16_t FirstMonsterModel = 0x152;
+using Assets::FirstMonsterModel;
 constexpr std::uint16_t EndOfMonsterModels = 0x1ca;
 // 0x4fcc48..0x4fcc62: the actions that go back to 0.
 constexpr std::array<std::uint8_t, 7> RestingActions{1, 5, 3, 4, 8, 9, 0xb};

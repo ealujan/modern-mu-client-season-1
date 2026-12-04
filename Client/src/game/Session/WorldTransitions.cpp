@@ -187,7 +187,7 @@ Core::Expected<void, std::string> RebuildRegenHero(const Protocol::Movement::Reg
     }
     hero.pk = pk;
     hero.word1f2 = word1f2;
-    hero.byte88 = 1;
+    hero.kind = 1;
     hero.safeZone = 1;
     if (auto dressed = Actors::DressTransitionHero(hero, resources); !dressed.HasValue())
         return dressed;

@@ -1352,7 +1352,7 @@ TEST(SkillRepliesTest, TheLevelUpEffectRespectsBothPoolsAndContinuesToItsSound)
             SCOPED_TRACE(testing::Message() << freeJoints << " joints libres; efectos llenos " << effectsFull);
             auto tested = std::make_unique<Replies>();
             ActorState& actor = tested->Actor(CasterIndex);
-            actor.byte88 = 1;
+            actor.kind = 1;
             actor.light = {0.3f, 0.5f, 0.7f};
             auto& joints = tested->world.DrawTail().joints;
             for (std::size_t i = 0; i < joints.size(); ++i)
@@ -1415,7 +1415,7 @@ TEST(SkillRepliesTest, LevelUpUpdatesTheOwnRecordBeforeEffectsWithoutActorGuards
             own.word4a = 99;
             own.level = level;
             auto& actor = tested->Actor(HeroIndex);
-            actor.byte88 = 2;
+            actor.kind = 2;
             actor.alive = false;
             for (auto& joint : tested->world.DrawTail().joints)
                 joint.alive = full;
@@ -1459,11 +1459,11 @@ TEST(SkillRepliesTest, LevelUpUpdatesTheOwnRecordBeforeEffectsWithoutActorGuards
 TEST(SkillRepliesTest, TheLevelUpEffectChecksItsActorAndKindBeforeEitherPool)
 {
     auto tested = std::make_unique<Replies>();
-    tested->Actor(CasterIndex).byte88 = 1;
+    tested->Actor(CasterIndex).kind = 1;
     const auto before = tested->cloth.random.State();
     EXPECT_TRUE(Client::Skills::In::ApplyActorEffect(ActorEffect{CasterKey, 0x11}, tested->Resources()).HasValue());
     EXPECT_TRUE(Client::Skills::In::ApplyActorEffect(ActorEffect{0x0777, 0x10}, tested->Resources()).HasValue());
-    tested->Actor(CasterIndex).byte88 = 2;
+    tested->Actor(CasterIndex).kind = 2;
     EXPECT_TRUE(Client::Skills::In::ApplyActorEffect(ActorEffect{CasterKey, 0x10}, tested->Resources()).HasValue());
     EXPECT_EQ(tested->cloth.random.State(), before);
     EXPECT_FALSE(tested->world.Map().effects.Effects().front().alive);

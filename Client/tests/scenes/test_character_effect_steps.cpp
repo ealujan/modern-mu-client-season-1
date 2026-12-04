@@ -524,7 +524,7 @@ TEST(SwellLifePipelineTest, RunsFromParentToRetainedActorBonesAndExistingFlareDr
     auto& actor = world->Actors()[3];
     actor.type = 0x20a;
     actor.alive = true;
-    actor.byte88 = 1;
+    actor.kind = 1;
     actor.flags78 = 0x10;
     actor.scale = 7; // Read by other effects: this particle does not apply the scale.
     actor.position = {100, 200, 300};
@@ -569,7 +569,7 @@ TEST(SwellLifePipelineTest, RunsFromParentToRetainedActorBonesAndExistingFlareDr
         EXPECT_EQ(drawn.Value()->rotation, child.rotation);
     }
     EXPECT_EQ(random.State(), 0x2e12d22fu);
-    // Reusing the actor's slot keeps the native address: alive and flags do not invalidate it, type and byte88 do.
+    // Reusing the actor's slot keeps the native address: alive and flags do not invalidate it, type and kind do.
     actor.alive = false;
     actor.flags78 = 0;
     actor.position = {500, 600, 700};
@@ -577,9 +577,9 @@ TEST(SwellLifePipelineTest, RunsFromParentToRetainedActorBonesAndExistingFlareDr
     actor.type = 0x194;
     EXPECT_FALSE(resolver(children[0]).has_value());
     actor.type = 0x20a;
-    actor.byte88 = 0;
+    actor.kind = 0;
     EXPECT_FALSE(resolver(children[0]).has_value());
-    actor.byte88 = 1;
+    actor.kind = 1;
     actor.bodyPose.clear();
     EXPECT_EQ(resolver(children[0]), std::optional(actor.position));
 }
