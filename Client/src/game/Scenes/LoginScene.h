@@ -78,6 +78,11 @@ namespace Client::Actors::Drawing
 struct ItemDrawResources;
 } // namespace Client::Actors::Drawing
 
+namespace Client::Effects
+{
+struct ModelEffectStepServices;
+} // namespace Client::Effects
+
 // Scene 2: the login of 0x634c60, entered with 0x6349a0 and drawn with 0x6350b0 (06 § «El login, al entrar» and §
 // «El login, el dibujo»), with the logo and the character (FrontEnd/LoginModels.h) and without the music. With the
 // session, its UI: the server list while the session waits for the choice, with the bottom bar, which opens with it
@@ -220,6 +225,8 @@ private:
     // with the CRT's rand(): the dragon through Effects::StepGameModelEffect and the 0x59's meteor 0xc2/9 through
     // Effects::StepWizardModelEffect.
     StageResult StepTheModelEffects(StepFrame& step);
+    [[nodiscard]] Effects::ModelEffectStepServices ModelEffectServices(Kernel::WorldState& world,
+                                                                       Models::ClothWorld& cloth);
     // 0x53c670 (0x634d1d), between the model effects and the particles: the step of the world's joints
     // (WorldState::DrawTail), with the game's globals, like the selection (SelectionWorld::StepEffects).
     StageResult StepTheJoints(StepFrame& step);
@@ -270,6 +277,7 @@ private:
     void DrawTheTail(Render::Frame::SceneCanvas& canvas, Kernel::ActorState& actor,
                      const Actors::Drawing::DrawnCharacter& character, const Actors::Drawing::ItemDrawResources& items,
                      const Actors::FullSetScan& scan, int frames);
+    void CopyTheTailSprites(bool originalFrame);
     // The particle pass's cut, in the log: once per entry.
     void ReportParticleFailure(const Particles::ParticleDrawingFailure& failure);
     // The terrain light at (x, y), or 0 without the world's.
@@ -279,6 +287,8 @@ private:
     void DrawTheMessages(Render::Frame::SceneCanvas& canvas, Kernel::HudState& hud);
     // What changed in the session since the last step: opens or closes the windows.
     void FollowSession();
+    void ShowTheServerList();
+    void AskForTheCredentials();
     // The reply to F4 03 (0x4e3341), whether it connects or not: the 481 in the message area, once per address.
     void NoticeTheServerAddress();
     // 0x555190 with Text.bmd text `index` as system and without a name: 0x6e57a4's and 0x5767974's are at 0.
@@ -304,6 +314,7 @@ private:
     void RequestTheMusic();
     // 0x65fc30 at the start of the step, like 0x637700 before 0x634c60: each window in its turn.
     void StepTheWindows(const Input::InputState& input);
+    void StepTheWindow(Ui::NewUiWindow& window, Ui::NewUiTurn turn, const Input::InputState& input);
     // 0x65f690: opens the window with its own and raises it with the focus.
     void OpenNotice(Ui::NoticeId notice);
     void OpenTheEscapeWindow();

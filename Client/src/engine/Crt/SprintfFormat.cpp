@@ -158,30 +158,8 @@ void Pad(std::string& out, const Spec& spec, std::string_view prefix, std::strin
         out.append(count, ' ');
 }
 
-// false if MuRet leaves the conversion written (no argument, or one of the other kind).
-bool Convert(std::string& out, Spec spec, char type, const SprintfArgument* argument, const SprintfArgument* high)
+bool ConvertInteger(std::string& out, Spec spec, char type, std::uint64_t bits, const SprintfArgument* high)
 {
-    if (argument == nullptr)
-        return false;
-    if (type == 's')
-    {
-        if (!argument->IsText())
-            return false;
-        std::string_view text = argument->Text();
-        if (spec.precision >= 0 && text.size() > static_cast<std::size_t>(spec.precision))
-            text = text.substr(0, static_cast<std::size_t>(spec.precision));
-        Pad(out, spec, {}, text);
-        return true;
-    }
-    if (argument->IsText())
-        return false;
-    std::uint64_t bits = argument->Bits();
-    if (type == 'c')
-    {
-        const std::array<char, 1> letter{static_cast<char>(bits & 0xffu)};
-        Pad(out, spec, {}, std::string_view(letter.data(), letter.size()));
-        return true;
-    }
     const bool isSigned = type == 'd' || type == 'i';
     if (spec.wideSize)
     {
@@ -230,6 +208,33 @@ bool Convert(std::string& out, Spec spec, char type, const SprintfArgument* argu
     return true;
 }
 
+// false if MuRet leaves the conversion written (no argument, or one of the other kind).
+bool Convert(std::string& out, Spec spec, char type, const SprintfArgument* argument, const SprintfArgument* high)
+{
+    if (argument == nullptr)
+        return false;
+    if (type == 's')
+    {
+        if (!argument->IsText())
+            return false;
+        std::string_view text = argument->Text();
+        if (spec.precision >= 0 && text.size() > static_cast<std::size_t>(spec.precision))
+            text = text.substr(0, static_cast<std::size_t>(spec.precision));
+        Pad(out, spec, {}, text);
+        return true;
+    }
+    if (argument->IsText())
+        return false;
+    const std::uint64_t bits = argument->Bits();
+    if (type == 'c')
+    {
+        const std::array<char, 1> letter{static_cast<char>(bits & 0xffu)};
+        Pad(out, spec, {}, std::string_view(letter.data(), letter.size()));
+        return true;
+    }
+    return ConvertInteger(out, spec, type, bits, high);
+}
+
 bool IsSupportedType(char type)
 {
     switch (type)
@@ -247,14 +252,87 @@ bool IsSupportedType(char type)
         return false;
     }
 }
+struct SprintfOutput
+{
+    std::span<const SprintfArgument> arguments;
+    std::string text;
+    std::size_t next = 0;
+
+    const SprintfArgument* Take()
+    {
+        return next < arguments.size() ? &arguments[next++] : nullptr;
+    }
+};
+
+std::int32_t StarValue(const SprintfArgument* argument)
+{
+    return argument != nullptr && !argument->IsText() ? static_cast<std::int32_t>(argument->Bits()) : 0;
+}
+
+void SetTheFlag(Spec& spec, char letter)
+{
+    spec.left = spec.left || letter == '-';
+    spec.sign = spec.sign || letter == '+';
+    spec.space = spec.space || letter == ' ';
+    spec.alternate = spec.alternate || letter == '#';
+    spec.zero = spec.zero || letter == '0';
+}
+
+void ReadTheWidth(Spec& spec, char letter, SprintfOutput& output)
+{
+    if (letter != '*')
+    {
+        spec.width = spec.width * Decimal + (letter - '0');
+        return;
+    }
+    const auto width = StarValue(output.Take());
+    spec.left = spec.left || width < 0;
+    spec.width = width < 0 ? -width : width;
+}
+
+void ReadThePrecision(Spec& spec, char letter, SprintfOutput& output)
+{
+    if (letter != '*')
+    {
+        spec.precision = spec.precision * Decimal + (letter - '0');
+        return;
+    }
+    const auto precision = StarValue(output.Take());
+    spec.precision = precision < 0 ? -1 : precision;
+}
+
+void ReadTheSize(Spec& spec, char letter, std::string_view format, std::size_t& i)
+{
+    spec.shortSize = spec.shortSize || letter == 'h';
+    // VC6's _output takes I64 as one size modifier; its two DWORDs follow in low/high order.
+    if (letter == 'I' && format.substr(i + 1, 2) == "64")
+    {
+        spec.wideSize = true;
+        i += 2;
+    }
+}
+
+void WriteTheType(SprintfOutput& output, const Spec& spec, char letter, std::string_view written)
+{
+    if (!IsSupportedType(letter))
+    {
+        output.text.append(written);
+        return;
+    }
+    const std::size_t before = output.next;
+    const SprintfArgument* argument = output.Take();
+    const SprintfArgument* high = spec.wideSize && letter != 's' && letter != 'c' ? output.Take() : nullptr;
+    if (!Convert(output.text, spec, letter, argument, high))
+    {
+        output.next = before;
+        output.text.append(written);
+    }
+}
 } // namespace
 
 std::string FormatLikeSprintf(std::string_view format, std::span<const SprintfArgument> arguments)
 {
-    std::string out;
-    std::size_t next = 0;
-    const auto take = [&]() -> const SprintfArgument*
-    { return next < arguments.size() ? &arguments[next++] : nullptr; };
+    SprintfOutput output{.arguments = arguments, .text = {}, .next = 0};
     State state = State::Normal;
     Spec spec;
     for (std::size_t i = 0; i < format.size() && format[i] != '\0'; ++i)
@@ -264,73 +342,31 @@ std::string FormatLikeSprintf(std::string_view format, std::span<const SprintfAr
         switch (state)
         {
         case State::Normal:
-            out.push_back(letter);
+            output.text.push_back(letter);
             break;
         case State::Percent:
             spec = Spec{.start = i};
             break;
         case State::Flag:
-            spec.left = spec.left || letter == '-';
-            spec.sign = spec.sign || letter == '+';
-            spec.space = spec.space || letter == ' ';
-            spec.alternate = spec.alternate || letter == '#';
-            spec.zero = spec.zero || letter == '0';
+            SetTheFlag(spec, letter);
             break;
         case State::Width:
-            if (letter == '*')
-            {
-                const SprintfArgument* argument = take();
-                const auto width =
-                    argument != nullptr && !argument->IsText() ? static_cast<std::int32_t>(argument->Bits()) : 0;
-                spec.left = spec.left || width < 0;
-                spec.width = width < 0 ? -width : width;
-            }
-            else
-                spec.width = spec.width * Decimal + (letter - '0');
+            ReadTheWidth(spec, letter, output);
             break;
         case State::Dot:
             spec.precision = 0;
             break;
         case State::Precision:
-            if (letter == '*')
-            {
-                const SprintfArgument* argument = take();
-                const auto precision =
-                    argument != nullptr && !argument->IsText() ? static_cast<std::int32_t>(argument->Bits()) : 0;
-                spec.precision = precision < 0 ? -1 : precision;
-            }
-            else
-                spec.precision = spec.precision * Decimal + (letter - '0');
+            ReadThePrecision(spec, letter, output);
             break;
         case State::Size:
-            spec.shortSize = spec.shortSize || letter == 'h';
-            // VC6's _output takes I64 as one size modifier; its two DWORDs follow in low/high order.
-            if (letter == 'I' && format.substr(i + 1, 2) == "64")
-            {
-                spec.wideSize = true;
-                i += 2;
-            }
+            ReadTheSize(spec, letter, format, i);
             break;
         case State::Type:
-        {
-            const std::string_view written = format.substr(spec.start, i + 1 - spec.start);
-            if (!IsSupportedType(letter))
-            {
-                out.append(written);
-                break;
-            }
-            const std::size_t before = next;
-            const SprintfArgument* argument = take();
-            const SprintfArgument* high = spec.wideSize && letter != 's' && letter != 'c' ? take() : nullptr;
-            if (!Convert(out, spec, letter, argument, high))
-            {
-                next = before;
-                out.append(written);
-            }
+            WriteTheType(output, spec, letter, format.substr(spec.start, i + 1 - spec.start));
             break;
         }
-        }
     }
-    return out;
+    return output.text;
 }
 } // namespace Client::Crt

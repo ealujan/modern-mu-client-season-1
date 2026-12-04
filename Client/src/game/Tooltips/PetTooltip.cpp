@@ -216,6 +216,122 @@ Core::Expected<void, std::string> DrawThePetBox(const ItemTooltipContext& contex
         top = raised;
     return DrawTheTooltipBox(hud, context.x, top, count, 0, CenteredMode, WithFrame);
 }
+
+Core::Expected<void, std::string> WriteThePetPrice(Ui::GameHudContext& hud, TooltipWriter& lines,
+                                                   const Kernel::ItemState& item, const PetTable& pets)
+{
+    Ui::PanelRegistry registry(hud.world, hud.random);
+    if (registry.IsOpen(Ui::NpcShopPanel))
+    {
+        constexpr std::uint32_t SaleDivisor = 3;
+        constexpr std::uint32_t PriceRounding = 100;
+        constexpr std::size_t PriceText = Texts::SellingPriceText;
+        const Items::PetPriceLevels levels{.raven = pets[Protocol::Pets::DarkRavenPet].level,
+                                           .horse = pets[Protocol::Pets::DarkHorsePet].level};
+        const std::uint32_t price = Items::PetBasePrice(item.id, levels) / SaleDivisor / PriceRounding * PriceRounding;
+        lines.At("0x422a55");
+        lines.PrintText(PriceText, std::string_view(Ui::FormatZen(price)));
+        lines.Color(TooltipWhite);
+        lines.Bold(1);
+        lines.Next();
+        lines.NewLine();
+        return {};
+    }
+    if (registry.IsOpen(Ui::PersonalShopPanel) || registry.IsOpen(Ui::OtherShopPanel))
+        return WriteThePersonalShopPrice(hud, lines, item);
+    return {};
+}
+
+struct PetRequirements
+{
+    std::int32_t level = 0;
+    std::int32_t leadership = 0;
+};
+
+// 0x423040..0x4230f3: the name, in blue and bold (the color and the bold go before looking at the type), and what they
+// require: the horse the level, the raven the leadership.
+PetRequirements WriteThePetName(TooltipWriter& lines, const Kernel::PetStats& stats, bool horse, std::int32_t& halves)
+{
+    lines.At("0x423040");
+    lines.Color(TooltipBlue);
+    lines.Bold(1);
+    PetRequirements requirements;
+    if (horse)
+    {
+        requirements.level = static_cast<std::int32_t>(stats.level) * LevelRequirementFactor + LevelRequirementBase;
+        lines.PrintText(HorseNameText);
+    }
+    else
+    {
+        requirements.leadership =
+            static_cast<std::int32_t>(stats.level) * LeadershipRequirementFactor + LeadershipRequirementBase;
+        lines.PrintText(RavenNameText);
+    }
+    lines.Next();
+    ++halves;
+    return requirements;
+}
+
+void WriteThePetStats(TooltipWriter& lines, const Kernel::PetStats& stats, bool horse, std::int32_t& halves)
+{
+    // 0x4230fb..0x423143: two "\n", the first in white.
+    lines.At("0x4230fb");
+    lines.Color(TooltipWhite);
+    lines.Print("\n");
+    lines.Next();
+    lines.Print("\n");
+    lines.Next();
+    // 0x42314d..0x4231a5: the experience and the next one, and the level; 0x4231af..0x42320f: the raven's damage (+0xc,
+    // +0xe and +0x12) and speed (+0x10); 0x423212..0x42323b: the durability (+0xa). All are half lines.
+    lines.PrintText(ExperienceText, stats.experience, stats.nextExperience);
+    lines.Next();
+    lines.Print(LevelFormat, lines.Text(LevelText), std::uint32_t{stats.level});
+    lines.Next();
+    halves += 4;
+    if (!horse)
+    {
+        lines.PrintText(DamageText, std::uint32_t{stats.word0c}, std::uint32_t{stats.word0e},
+                        std::uint32_t{stats.word12});
+        lines.Next();
+        lines.PrintText(SpeedText, std::uint32_t{stats.word10});
+        lines.Next();
+        halves += 2;
+    }
+    lines.PrintText(DurabilityText, std::uint32_t{stats.durability});
+    lines.Next();
+    ++halves;
+}
+
+// 0x42323c..0x42324c: the required level, only the horse; 0x423671: the required leadership, only the raven.
+Core::Expected<void, std::string> WriteThePetRequirements(Ui::GameHudContext& hud, TooltipWriter& lines, bool horse,
+                                                          const PetRequirements& requirements)
+{
+    if (horse && requirements.level > 0)
+    {
+        if (auto written = WriteTheLevelRequirement(hud, lines, requirements.level); !written.HasValue())
+            return Core::Unexpected(written.Error());
+    }
+    if (requirements.leadership > 0)
+    {
+        if (auto written = WriteTheLeadershipRequirement(hud, lines, requirements.leadership); !written.HasValue())
+            return Core::Unexpected(written.Error());
+    }
+    return {};
+}
+
+// 0x423b5f..0x423bd5: the horse, the defense (in blue, the bold as it was) with a half line, and its skill.
+void WriteTheHorseDefense(TooltipWriter& lines, std::int32_t level, std::int32_t& halves)
+{
+    lines.At("0x423b6a");
+    lines.PrintText(HorseDefenseText, (level + HorseDefenseBase) / HorseDefenseDivisor);
+    lines.Color(TooltipBlue);
+    lines.Next();
+    ++halves;
+    lines.PrintText(HorseSkillText, HorseSkillArgument);
+    lines.Color(TooltipBlue);
+    lines.Bold(0);
+    lines.Next();
+}
 } // namespace
 
 Core::Expected<bool, std::string> DrawThePetTooltip(const ItemTooltipContext& context)
@@ -246,87 +362,15 @@ Core::Expected<bool, std::string> DrawThePetTooltip(const ItemTooltipContext& co
     std::int32_t next = 0;
     std::int32_t halves = 0;
     TooltipWriter lines(hud.hud.tooltip, hud.texts, next, halves);
-    Ui::PanelRegistry registry(world, hud.random);
-    if (registry.IsOpen(Ui::NpcShopPanel))
-    {
-        constexpr std::uint32_t SaleDivisor = 3;
-        constexpr std::uint32_t PriceRounding = 100;
-        constexpr std::size_t PriceText = Texts::SellingPriceText;
-        const Items::PetPriceLevels levels{.raven = pets[Protocol::Pets::DarkRavenPet].level,
-                                           .horse = pets[Protocol::Pets::DarkHorsePet].level};
-        const std::uint32_t price = Items::PetBasePrice(item.id, levels) / SaleDivisor / PriceRounding * PriceRounding;
-        lines.At("0x422a55");
-        lines.PrintText(PriceText, std::string_view(Ui::FormatZen(price)));
-        lines.Color(TooltipWhite);
-        lines.Bold(1);
-        lines.Next();
-        lines.NewLine();
-    }
-    else if (registry.IsOpen(Ui::PersonalShopPanel) || registry.IsOpen(Ui::OtherShopPanel))
-    {
-        if (auto written = WriteThePersonalShopPrice(hud, lines, item); !written.HasValue())
-            return Core::Unexpected(written.Error());
-    }
+    if (auto priced = WriteThePetPrice(hud, lines, item, pets); !priced.HasValue())
+        return Core::Unexpected(priced.Error());
     if (lines.Failed())
         return Core::Unexpected(lines.Error());
-    // 0x423040..0x4230f3: the name, in blue and bold (the color and the bold go before looking at the type), and what
-    // they require: the horse the level, the raven the leadership.
-    lines.At("0x423040");
-    lines.Color(TooltipBlue);
-    lines.Bold(1);
-    std::int32_t levelRequirement = 0;
-    std::int32_t leadershipRequirement = 0;
     const Kernel::PetStats& stats = pets[pet];
-    if (horse)
-    {
-        levelRequirement = static_cast<std::int32_t>(stats.level) * LevelRequirementFactor + LevelRequirementBase;
-        lines.PrintText(HorseNameText);
-    }
-    else
-    {
-        leadershipRequirement =
-            static_cast<std::int32_t>(stats.level) * LeadershipRequirementFactor + LeadershipRequirementBase;
-        lines.PrintText(RavenNameText);
-    }
-    lines.Next();
-    ++halves;
-    // 0x4230fb..0x423143: two "\n", the first in white.
-    lines.At("0x4230fb");
-    lines.Color(TooltipWhite);
-    lines.Print("\n");
-    lines.Next();
-    lines.Print("\n");
-    lines.Next();
-    // 0x42314d..0x4231a5: the experience and the next one, and the level; 0x4231af..0x42320f: the raven's damage (+0xc,
-    // +0xe and +0x12) and speed (+0x10); 0x423212..0x42323b: the durability (+0xa). All are half lines.
-    lines.PrintText(ExperienceText, stats.experience, stats.nextExperience);
-    lines.Next();
-    lines.Print(LevelFormat, lines.Text(LevelText), std::uint32_t{stats.level});
-    lines.Next();
-    halves += 4;
-    if (!horse)
-    {
-        lines.PrintText(DamageText, std::uint32_t{stats.word0c}, std::uint32_t{stats.word0e},
-                        std::uint32_t{stats.word12});
-        lines.Next();
-        lines.PrintText(SpeedText, std::uint32_t{stats.word10});
-        lines.Next();
-        halves += 2;
-    }
-    lines.PrintText(DurabilityText, std::uint32_t{stats.durability});
-    lines.Next();
-    ++halves;
-    // 0x42323c..0x42324c: the required level, only the horse; 0x423671: the required leadership, only the raven.
-    if (horse && levelRequirement > 0)
-    {
-        if (auto written = WriteTheLevelRequirement(hud, lines, levelRequirement); !written.HasValue())
-            return Core::Unexpected(written.Error());
-    }
-    if (leadershipRequirement > 0)
-    {
-        if (auto written = WriteTheLeadershipRequirement(hud, lines, leadershipRequirement); !written.HasValue())
-            return Core::Unexpected(written.Error());
-    }
+    const PetRequirements requirements = WriteThePetName(lines, stats, horse, halves);
+    WriteThePetStats(lines, stats, horse, halves);
+    if (auto written = WriteThePetRequirements(hud, lines, horse, requirements); !written.HasValue())
+        return Core::Unexpected(written.Error());
     // 0x423a8e..0x423ae4: a "\n" and the classes in color 5, with a half line for each.
     lines.At("0x423a8e");
     lines.Print("\n");
@@ -337,20 +381,8 @@ Core::Expected<bool, std::string> DrawThePetTooltip(const ItemTooltipContext& co
     halves += 2;
     if (auto written = WriteTheOptions(hud, lines, item, halves); !written.HasValue())
         return Core::Unexpected(written.Error());
-    // 0x423b5f..0x423bd5: the horse, the defense (in blue, the bold as it was) with a half line, and its skill.
     if (horse)
-    {
-        lines.At("0x423b6a");
-        const std::int32_t level = pets[pet].level;
-        lines.PrintText(HorseDefenseText, (level + HorseDefenseBase) / HorseDefenseDivisor);
-        lines.Color(TooltipBlue);
-        lines.Next();
-        ++halves;
-        lines.PrintText(HorseSkillText, HorseSkillArgument);
-        lines.Color(TooltipBlue);
-        lines.Bold(0);
-        lines.Next();
-    }
+        WriteTheHorseDefense(lines, pets[pet].level, halves);
     if (lines.Failed())
         return Core::Unexpected(lines.Error());
     if (auto drawn = DrawThePetBox(context, next, halves); !drawn.HasValue())

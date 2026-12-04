@@ -289,6 +289,43 @@ Core::Expected<void, std::string> DrawTheItemBody(Render::ModelBatch& batch, con
 
 // Spear10, which 0x60b3d0 draws with Effect\Chrome01 before its passes (DrawChromeFirstBody).
 constexpr std::uint16_t ChromeFirstObject = 0x81b;
+// The glow's level, capped by the detail; the 0x1e12..0x1e18 glow at 7.
+int TheGlowLevel(std::uint16_t model, std::uint8_t packedLevel, std::uint8_t detail)
+{
+    auto level = ItemLevel(model, packedLevel);
+    if (detail < Models::DefaultGlowDetail)
+        level = std::min(level, 2 * static_cast<int>(detail) + 5);
+    if (model >= 0x1e12 && model <= 0x1e18 && level > 0)
+        level = 7;
+    return level;
+}
+
+DrawnObject WithItsUnlitMesh(const DrawnObject& object, const ItemDrawContext& context)
+{
+    auto base = object;
+    if (context.modelState)
+    {
+        const auto selected = context.modelState->unlitMeshes.find(static_cast<std::int16_t>(base.model));
+        if (selected != context.modelState->unlitMeshes.end())
+            base.unlitMesh = selected->second;
+    }
+    return base;
+}
+
+// The body's color: the state's, or the glow's factor with the pulse of levels 3 to 6.
+void TintTheBase(DrawnObject& base, std::uint32_t stateFlags, float baseFactor, int level, float glowPulse)
+{
+    if (const std::optional<glm::vec3> stateColor = StateColorOf(stateFlags))
+    {
+        base.color = *stateColor;
+        return;
+    }
+    base.color *= baseFactor;
+    if (level >= 3 && level <= 4)
+        base.color *= glm::vec3(glowPulse, glowPulse * 0.6f, glowPulse * 0.6f);
+    else if (level >= 5 && level <= 6)
+        base.color *= glm::vec3(glowPulse * 0.5f, glowPulse * 0.7f, glowPulse);
+}
 } // namespace
 
 Core::Expected<void, std::string> DrawItemFromMeshes(Render::ModelBatch& batch, const Models::IModelLibrary& models,
@@ -302,23 +339,13 @@ Core::Expected<void, std::string> DrawItemFromMeshes(Render::ModelBatch& batch, 
     if (!clock.HasValue())
         return Core::Unexpected(clock.Error());
     frameClock = clock.Value();
-    auto level = ItemLevel(object.model, packedLevel);
-    if (detail < Models::DefaultGlowDetail)
-        level = std::min(level, 2 * static_cast<int>(detail) + 5);
-    if (object.model >= 0x1e12 && object.model <= 0x1e18 && level > 0)
-        level = 7;
+    const int level = TheGlowLevel(object.model, packedLevel, detail);
     const bool hasExcellent =
         (excellent & 0x3f) != 0 && !(object.model >= 0x1a12 && object.model <= 0x1a18) && object.model != 0x1c30;
     const bool hasAncient = (ancient & 3) == 1 || (ancient & 3) == 2;
     const auto glow = Models::ItemGlowOf(static_cast<std::uint8_t>(std::max(0, level)), hasExcellent && detail != 0,
                                          hasAncient && detail != 0);
-    auto base = object;
-    if (context.modelState)
-    {
-        const auto selected = context.modelState->unlitMeshes.find(static_cast<std::int16_t>(base.model));
-        if (selected != context.modelState->unlitMeshes.end())
-            base.unlitMesh = selected->second;
-    }
+    auto base = WithItsUnlitMesh(object, context);
     if (!base.vertexLight)
         base.color *= 0.1f; // 0x5ffce0 before the early RETs.
     const auto early = DrawEarlyItemGlow(batch, models, base, frameClock, meshes, level, packedLevel, context);
@@ -337,18 +364,7 @@ Core::Expected<void, std::string> DrawItemFromMeshes(Render::ModelBatch& batch, 
         *context.storedAlpha = *storedAlpha;
     if (!prepared.HasValue())
         return prepared;
-    if (const std::optional<glm::vec3> stateColor = StateColorOf(object.stateFlags))
-    {
-        base.color = *stateColor;
-    }
-    else
-    {
-        base.color *= glow.baseFactor;
-        if (level >= 3 && level <= 4)
-            base.color *= glm::vec3(context.glowPulse, context.glowPulse * 0.6f, context.glowPulse * 0.6f);
-        else if (level >= 5 && level <= 6)
-            base.color *= glm::vec3(context.glowPulse * 0.5f, context.glowPulse * 0.7f, context.glowPulse);
-    }
+    TintTheBase(base, object.stateFlags, glow.baseFactor, level, context.glowPulse);
     auto special = context.special ? *context.special : ItemSpecialDrawContext{};
     special.publishedObject = &base;
     if (object.model == ChromeFirstObject)
@@ -365,6 +381,28 @@ Core::Expected<void, std::string> DrawItemFromMeshes(Render::ModelBatch& batch, 
     return DrawItemOptionPasses(batch, models, base, frameClock, meshes, glow, context);
 }
 
+namespace
+{
+DrawnObject ThePartObject(const ItemPartOwner& owner, const ItemPart& part, std::uint16_t model)
+{
+    DrawnObject object;
+    object.model = model;
+    object.transform = owner.transform;
+    object.state = Models::ObjectState{
+        .blendMesh = owner.blendMesh,
+        .light = owner.blendMeshLight != nullptr ? *owner.blendMeshLight : 1.0f,
+        .uv = owner.uv,
+        .hiddenMesh = owner.hiddenMesh,
+    };
+    object.color = owner.light;
+    object.alpha = owner.alpha;
+    object.vertexLight = owner.vertexLight;
+    object.stateFlags = owner.stateFlags;
+    object.skin = part.skin;
+    return object;
+}
+} // namespace
+
 Core::Expected<void, std::string> DrawItemPart(Render::ModelBatch& batch, const Models::IModelLibrary& models,
                                                const ItemPartOwner& owner, const ItemPart& part,
                                                Core::Duration frameClock, const ItemDrawContext& context,
@@ -380,20 +418,7 @@ Core::Expected<void, std::string> DrawItemPart(Render::ModelBatch& batch, const 
             onPartBox(owner.transform.position);
         return {};
     }
-    DrawnObject object;
-    object.model = model;
-    object.transform = owner.transform;
-    object.state = Models::ObjectState{
-        .blendMesh = owner.blendMesh,
-        .light = owner.blendMeshLight != nullptr ? *owner.blendMeshLight : 1.0f,
-        .uv = owner.uv,
-        .hiddenMesh = owner.hiddenMesh,
-    };
-    object.color = owner.light;
-    object.alpha = owner.alpha;
-    object.vertexLight = owner.vertexLight;
-    object.stateFlags = owner.stateFlags;
-    object.skin = part.skin;
+    DrawnObject object = ThePartObject(owner, part, model);
     // 0x60d18b: the callers without the part's record pass NULL and skip its cloth.
     PartCloth* cloth = part.record && owner.cloths != nullptr && owner.clothWorld != nullptr
                            ? &owner.cloths->PartAt(*part.record)

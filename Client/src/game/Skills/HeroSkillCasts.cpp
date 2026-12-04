@@ -409,6 +409,34 @@ Core::Expected<bool, std::string> PassesTheSkillBrake(std::int32_t skill, const 
     return Combat::PassesTheActionBrake(context.movement.lastActionTick, skill, context.tickCount);
 }
 
+namespace
+{
+Core::Expected<bool, std::string> WalkTowardTheChosen(Kernel::ActorState& caster, std::int32_t cellX,
+                                                      std::int32_t cellY, float reach, const HeroSkillContext& context)
+{
+    const std::uint8_t y = ReadCell(caster.cellYAccesses, caster.cellY, context.random);
+    const std::uint8_t x = ReadCell(caster.cellXAccesses, caster.cellX, context.random);
+    const Terrain::WorldTerrain& terrain = Terrain::TerrainOrEmpty(context.terrain);
+    if (!terrain.attributes)
+        return Core::Unexpected(std::string("0x55980f: falta TerrainWall para el camino de la skill"));
+    constexpr std::int32_t LastCell = 0xff;
+    if (cellX < 0 || cellX > LastCell || cellY < 0 || cellY > LastCell)
+        return Core::Unexpected(std::format("0x55980f: la celda del elegido ({}, {}) fuera de la grilla, que "
+                                            "PathFinding2 toma como índice lineal",
+                                            cellX, cellY));
+    // 0x55980f: PathFinding2 with the Crywolf altar flag (0x4eac0a..0x4eac41), which does not count with a nonzero
+    // reach (0x4eadd4).
+    const auto path = Actors::FindThePath(context.world, terrain.attributes->cells, {x, y},
+                                          {static_cast<std::uint8_t>(cellX), static_cast<std::uint8_t>(cellY)}, reach);
+    if (!path)
+        return false;
+    caster.path = *path;
+    caster.movement = 1;
+    caster.movementType = 5;
+    return true;
+}
+} // namespace
+
 Core::Expected<bool, std::string> UseTheSkillOnTheChosen(Kernel::ActorState& caster, Kernel::ActorState& hero,
                                                          std::uint8_t skill, const HeroSkillContext& context)
 {
@@ -453,28 +481,78 @@ Core::Expected<bool, std::string> UseTheSkillOnTheChosen(Kernel::ActorState& cas
         return true;
     }
     // 0x559725..0x559822: out of reach, the path from c's logical cells.
-    const std::uint8_t y = ReadCell(caster.cellYAccesses, caster.cellY, context.random);
-    const std::uint8_t x = ReadCell(caster.cellXAccesses, caster.cellX, context.random);
+    return WalkTowardTheChosen(caster, *cellX, *cellY, reach, context);
+}
+
+namespace
+{
+// 0x55b803..0x55bc0c: C1 06 D3 X Y (heading << 4) with the published hero's logical cell, X before Y, through the
+// socket.
+Core::Expected<void, std::string> SendTheHeroTurn(Kernel::ActorState& published, const HeroSkillContext& context)
+{
+    const std::uint8_t x = ReadCell(published.cellXAccesses, published.cellX, context.random);
+    const std::uint8_t y = ReadCell(published.cellYAccesses, published.cellY, context.random);
+    const std::array<Protocol::Movement::Cell, 1> cell{{{x, y}}};
+    auto turn = Protocol::Movement::WriteWalk(cell, cell[0], published.angles.z);
+    if (!turn.HasValue())
+        return Core::Unexpected(std::string("0x55baac: el rumbo del héroe fuera del perfil ftol"));
+    SendTheSkillPacket(context, std::move(turn.Value()));
+    return {};
+}
+
+// 0x55bcf2..0x55bde3.
+Core::Expected<void, std::string> StartTheCastAction(Kernel::ActorState& caster, Kernel::ActorState& hero,
+                                                     std::uint8_t skill, const HeroSkillContext& context)
+{
+    Kernel::WorldState& world = context.world;
+    caster.movement = 0;
+    if (hero.type == Tables::PlayerSkeletonModel)
+    {
+        Combat::RefreshCombatActionSpeeds(world, context.random);
+        if (const auto action = PlayerActionOf(skill, caster, context.movement, world.CurrentMap()))
+        {
+            if (auto set = SetPlayerAction(hero, *action, context, "0x55bdd3"); !set.HasValue())
+                return set;
+        }
+        return {};
+    }
+    return AttackWith(caster, context);
+}
+
+Core::Expected<void, std::string> SendTheElfCell(const Kernel::ActorState& caster, const Kernel::ActorState& hero,
+                                                 std::uint8_t skill, std::uint16_t monster,
+                                                 const HeroSkillContext& context)
+{
+    const auto cellX =
+        Math::OriginalFtolLow(static_cast<double>(caster.attackPosition.x) * static_cast<double>(CellReciprocal));
+    const auto cellY =
+        Math::OriginalFtolLow(static_cast<double>(caster.attackPosition.y) * static_cast<double>(CellReciprocal));
+    if (!cellX || !cellY)
+        return Core::Unexpected(std::string("0x55c662: la celda del blanco fuera del perfil ftol"));
+    auto dfX = static_cast<std::uint8_t>(*cellX & 0xff);
+    auto dfY = static_cast<std::uint8_t>(*cellY & 0xff);
+    if (IsBloodCastle(context.world.CurrentMap()) || skill == 0x3c || skill == 0x39 || skill == 0x2c ||
+        monster == 0x115 || monster == 0x11b || monster == 0x116 || monster == 0x120)
+    {
+        const auto rumbo = Math::OriginalFtolLow(static_cast<double>(hero.angles.z) * static_cast<double>(RumboFactor));
+        if (!rumbo)
+            return Core::Unexpected(std::string("0x55c6e0: el rumbo del héroe fuera del perfil ftol"));
+        StepTheCellByTheRumbo(dfX, dfY, std::abs(*rumbo));
+    }
+    // 0x55c72d..0x55c79b: 0x5f8290 (y · 256 + x) in TerrainWall's attributes.
     const Terrain::WorldTerrain& terrain = Terrain::TerrainOrEmpty(context.terrain);
     if (!terrain.attributes)
-        return Core::Unexpected(std::string("0x55980f: falta TerrainWall para el camino de la skill"));
-    constexpr std::int32_t LastCell = 0xff;
-    if (*cellX < 0 || *cellX > LastCell || *cellY < 0 || *cellY > LastCell)
-        return Core::Unexpected(std::format("0x55980f: la celda del elegido ({}, {}) fuera de la grilla, que "
-                                            "PathFinding2 toma como índice lineal",
-                                            *cellX, *cellY));
-    // 0x55980f: PathFinding2 with the Crywolf altar flag (0x4eac0a..0x4eac41), which does not count with a nonzero
-    // reach (0x4eadd4).
-    const auto path =
-        Actors::FindThePath(world, terrain.attributes->cells, {x, y},
-                            {static_cast<std::uint8_t>(*cellX), static_cast<std::uint8_t>(*cellY)}, reach);
-    if (!path)
-        return false;
-    caster.path = *path;
-    caster.movement = 1;
-    caster.movementType = 5;
-    return true;
+        return Core::Unexpected(std::string("0x55c745: falta TerrainWall para la celda del DF"));
+    const std::uint16_t attribute = terrain.attributes->cells[std::size_t{dfY} * 256u + dfX];
+    if ((attribute & WallAttribute) == WallAttribute || (attribute & BlockedAttribute) == BlockedAttribute)
+        return {};
+    if (skill == 0x2f || skill == 0x2b || skill == 0x31 || skill == 0x3c || skill == 0x3d || skill == 0x4a)
+        return {};
+    // 0x55c7a1..0x55cb48: C1 05 DF X Y, through the socket.
+    SendTheSkillPacket(context, Protocol::Combat::WriteElfCell(dfX, dfY));
+    return {};
 }
+} // namespace
 
 Core::Expected<void, std::string> CastTheSkillAtTheTarget(Kernel::ActorState& caster, Kernel::ActorState& hero,
                                                           const HeroSkillContext& context)
@@ -489,31 +567,11 @@ Core::Expected<void, std::string> CastTheSkillAtTheTarget(Kernel::ActorState& ca
         skill = request.active != 0 ? Kernel::OwnSkillByte(world.OwnCharacter(), request.slot)
                                     : static_cast<std::uint8_t>(request.slot & 0xffu);
     }
-    // 0x55b803..0x55bc0c: C1 06 D3 X Y (heading << 4) with the published hero's logical cell, X before Y, through the
-    // socket.
     Kernel::ActorState& published = world.Hero();
-    const std::uint8_t x = ReadCell(published.cellXAccesses, published.cellX, context.random);
-    const std::uint8_t y = ReadCell(published.cellYAccesses, published.cellY, context.random);
-    const std::array<Protocol::Movement::Cell, 1> cell{{{x, y}}};
-    auto turn = Protocol::Movement::WriteWalk(cell, cell[0], published.angles.z);
-    if (!turn.HasValue())
-        return Core::Unexpected(std::string("0x55baac: el rumbo del héroe fuera del perfil ftol"));
-    SendTheSkillPacket(context, std::move(turn.Value()));
-    // 0x55bcf2..0x55bde3.
-    caster.movement = 0;
-    if (hero.type == Tables::PlayerSkeletonModel)
-    {
-        Combat::RefreshCombatActionSpeeds(world, context.random);
-        if (const auto action = PlayerActionOf(skill, caster, context.movement, world.CurrentMap()))
-        {
-            if (auto set = SetPlayerAction(hero, *action, context, "0x55bdd3"); !set.HasValue())
-                return set;
-        }
-    }
-    else if (auto attacked = AttackWith(caster, context); !attacked.HasValue())
-    {
-        return attacked;
-    }
+    if (auto turned = SendTheHeroTurn(published, context); !turned.HasValue())
+        return turned;
+    if (auto started = StartTheCastAction(caster, hero, skill, context); !started.HasValue())
+        return started;
     // 0x55bde6..0x55be49: except for 0x3c, 0x3d and 0x4a, the 0x5fe shine over `hero` and sound 0x3c or 0x3d.
     if (skill != 0x3c && skill != 0x3d && skill != 0x4a)
     {
@@ -540,35 +598,7 @@ Core::Expected<void, std::string> CastTheSkillAtTheTarget(Kernel::ActorState& ca
     caster.byte381 = 1;
     if ((hero.flags78 & HiddenFlag20) == HiddenFlag20 || caster.pet.model == DarkHorsePet)
         return {};
-    const auto cellX =
-        Math::OriginalFtolLow(static_cast<double>(caster.attackPosition.x) * static_cast<double>(CellReciprocal));
-    const auto cellY =
-        Math::OriginalFtolLow(static_cast<double>(caster.attackPosition.y) * static_cast<double>(CellReciprocal));
-    if (!cellX || !cellY)
-        return Core::Unexpected(std::string("0x55c662: la celda del blanco fuera del perfil ftol"));
-    auto dfX = static_cast<std::uint8_t>(*cellX & 0xff);
-    auto dfY = static_cast<std::uint8_t>(*cellY & 0xff);
-    const std::uint16_t monster = target.Value()->word376;
-    if (IsBloodCastle(world.CurrentMap()) || skill == 0x3c || skill == 0x39 || skill == 0x2c || monster == 0x115 ||
-        monster == 0x11b || monster == 0x116 || monster == 0x120)
-    {
-        const auto rumbo = Math::OriginalFtolLow(static_cast<double>(hero.angles.z) * static_cast<double>(RumboFactor));
-        if (!rumbo)
-            return Core::Unexpected(std::string("0x55c6e0: el rumbo del héroe fuera del perfil ftol"));
-        StepTheCellByTheRumbo(dfX, dfY, std::abs(*rumbo));
-    }
-    // 0x55c72d..0x55c79b: 0x5f8290 (y · 256 + x) in TerrainWall's attributes.
-    const Terrain::WorldTerrain& terrain = Terrain::TerrainOrEmpty(context.terrain);
-    if (!terrain.attributes)
-        return Core::Unexpected(std::string("0x55c745: falta TerrainWall para la celda del DF"));
-    const std::uint16_t attribute = terrain.attributes->cells[std::size_t{dfY} * 256u + dfX];
-    if ((attribute & WallAttribute) == WallAttribute || (attribute & BlockedAttribute) == BlockedAttribute)
-        return {};
-    if (skill == 0x2f || skill == 0x2b || skill == 0x31 || skill == 0x3c || skill == 0x3d || skill == 0x4a)
-        return {};
-    // 0x55c7a1..0x55cb48: C1 05 DF X Y, through the socket.
-    SendTheSkillPacket(context, Protocol::Combat::WriteElfCell(dfX, dfY));
-    return {};
+    return SendTheElfCell(caster, hero, skill, target.Value()->word376, context);
 }
 
 Core::Expected<bool, std::string> UseTheListedWeaponSkill(Kernel::ActorState& hero, const Kernel::ItemState& item,
@@ -603,6 +633,35 @@ Core::Expected<bool, std::string> UseTheListedWeaponSkill(Kernel::ActorState& he
     return UseTheSkillOnTheChosen(hero, hero, skill, context);
 }
 
+namespace
+{
+// 0x55abfa..0x55b45a: the action, and the 19 over the published hero.
+Core::Expected<void, std::string> CastOnTheHero(Kernel::ActorState& hero, std::uint8_t skill,
+                                                const HeroSkillContext& context)
+{
+    hero.movement = 0;
+    if (hero.type == Tables::PlayerSkeletonModel)
+    {
+        if (auto set = SetPlayerAction(hero, 0x98, context, "0x55ac12"); !set.HasValue())
+            return set;
+    }
+    else if (auto attacked = AttackWith(hero, context); !attacked.HasValue())
+    {
+        return attacked;
+    }
+    const Kernel::ActorState& self = context.world.Hero();
+    if (!NamedWebzen(self))
+    {
+        const auto passes = PassesTheSkillBrake(skill, context, "0x55ac98");
+        if (!passes.HasValue())
+            return Core::Unexpected(passes.Error());
+        if (passes.Value())
+            SendTheSkillPacket(context, Protocol::Skills::WriteMagicAttack(skill, self.key));
+    }
+    return {};
+}
+} // namespace
+
 Core::Expected<bool, std::string> UseTheWeaponOptions(Kernel::ActorState& hero, const Kernel::ItemState& item,
                                                       const HeroSkillContext& context)
 {
@@ -635,26 +694,8 @@ Core::Expected<bool, std::string> UseTheWeaponOptions(Kernel::ActorState& hero, 
             continue;
         if (skill == 0x12)
         {
-            // 0x55abfa..0x55b45a: the action, and the 19 over the published hero.
-            hero.movement = 0;
-            if (hero.type == Tables::PlayerSkeletonModel)
-            {
-                if (auto set = SetPlayerAction(hero, 0x98, context, "0x55ac12"); !set.HasValue())
-                    return Core::Unexpected(set.Error());
-            }
-            else if (auto attacked = AttackWith(hero, context); !attacked.HasValue())
-            {
-                return Core::Unexpected(attacked.Error());
-            }
-            const Kernel::ActorState& self = world.Hero();
-            if (!NamedWebzen(self))
-            {
-                const auto passes = PassesTheSkillBrake(skill, context, "0x55ac98");
-                if (!passes.HasValue())
-                    return Core::Unexpected(passes.Error());
-                if (passes.Value())
-                    SendTheSkillPacket(context, Protocol::Skills::WriteMagicAttack(skill, self.key));
-            }
+            if (auto cast = CastOnTheHero(hero, skill, context); !cast.HasValue())
+                return Core::Unexpected(cast.Error());
             used = true;
         }
         else if (InRange(skill, 0x13, 0x17) || skill == 0x31)
@@ -673,6 +714,92 @@ Core::Expected<bool, std::string> UseTheWeaponOptions(Kernel::ActorState& hero, 
     }
     return used;
 }
+
+namespace
+{
+// 0x56291f..0x56292f and 0x563df6..0x563e06: without arrows (0x561c50), the options end.
+Core::Expected<bool, std::string> TheQuiverHasArrows(const HeroSkillContext& context)
+{
+    static const Items::InventoryServices NoServices{};
+    return Items::CheckTheArrows(
+        Items::InventoryMoveContext{.world = context.world,
+                                    .items = context.itemsState,
+                                    .random = context.random,
+                                    .services = context.inventory != nullptr ? *context.inventory : NoServices});
+}
+
+Core::Expected<Protocol::Skills::DurationMagicSend, std::string>
+ComposeTheShot(Kernel::ActorState& hero, std::uint8_t skill, const HeroSkillContext& context)
+{
+    Kernel::WorldState& world = context.world;
+    Movement::GameMovementState& state = context.movement;
+    Protocol::Skills::DurationMagicSend send{.skill = skill};
+    if (skill == 0x36)
+    {
+        // 0x5629b6..0x562a69: c's logical cell (Y before X), towards the target and the back.
+        const std::uint8_t y = ReadCell(hero.cellYAccesses, hero.cellY, context.random);
+        const std::uint8_t x = ReadCell(hero.cellXAccesses, hero.cellX, context.random);
+        send.towards = TowardsTheChosen(state, x, y);
+        const auto back = FtolByte((static_cast<double>(hero.angles.z) + static_cast<double>(HalfTurn)) *
+                                       static_cast<double>(OneOver360) * static_cast<double>(ByteScale),
+                                   "0x562a64");
+        if (!back.HasValue())
+            return Core::Unexpected(back.Error());
+        send.back = back.Value();
+    }
+    // 0x562a6c..0x562a87 and 0x563e8a..0x563eab: the key of 0x558eb0 with 0x7758588, or 0xffff without it.
+    std::int32_t key = 0xffff;
+    if (state.weaponSkill.target != -1)
+    {
+        const auto chosen = Combat::ChosenKeyOf(world, context.guild, SlotOf(world, hero), state.weaponSkill.target,
+                                                context.controlDown);
+        if (!chosen.HasValue())
+            return Core::Unexpected(chosen.Error());
+        key = chosen.Value();
+    }
+    send.key = static_cast<std::uint16_t>(static_cast<std::uint32_t>(key) & 0xffffu);
+    return send;
+}
+
+// 0x562af5..0x563b78 and 0x563f19..0x564e84: 0x5767948, the logical cell again and the 1E.
+Core::Expected<void, std::string> SendTheShot(Kernel::ActorState& hero, Protocol::Skills::DurationMagicSend send,
+                                              const HeroSkillContext& context)
+{
+    const std::uint8_t skill = send.skill;
+    context.world.LastShotSkill() = skill;
+    send.y = ReadCell(hero.cellYAccesses, hero.cellY, context.random);
+    send.x = ReadCell(hero.cellXAccesses, hero.cellX, context.random);
+    const auto direction =
+        skill == 0x36 ? FtolByte(static_cast<double>(hero.angles.z) * static_cast<double>(OneOver360) *
+                                     static_cast<double>(ByteScale),
+                                 "0x563022")
+                      : FtolByte(static_cast<double>(hero.angles.z) * static_cast<double>(TurnToByte), "0x5643f1");
+    if (!direction.HasValue())
+        return Core::Unexpected(direction.Error());
+    send.direction = direction.Value();
+    SendTheSkillPacket(context, Protocol::Skills::WriteDurationMagic(send));
+    return {};
+}
+
+Core::Expected<void, std::string> ShootTheOption(Kernel::ActorState& hero, std::uint8_t skill,
+                                                 const HeroSkillContext& context)
+{
+    // 0x562995..0x5629b0 and 0x563e6c..0x563e92: c's heading towards +0x3a8.
+    hero.angles.z = static_cast<float>(
+        Math::CreateAngle(hero.position.x, hero.position.y, hero.attackPosition.x, hero.attackPosition.y));
+    auto send = ComposeTheShot(hero, skill, context);
+    if (!send.HasValue())
+        return Core::Unexpected(send.Error());
+    // 0x562a8a..0x562af3 and 0x563eae..0x563f17: with "webzen" in the published hero's name, it is not sent (no
+    // brake).
+    if (!NamedWebzen(context.world.Hero()))
+    {
+        if (auto sent = SendTheShot(hero, send.Value(), context); !sent.HasValue())
+            return sent;
+    }
+    return ShootTheArrow(hero, skill, skill == 0x36 ? std::uint8_t{0x36 - 0x34} : std::uint8_t{1}, context);
+}
+} // namespace
 
 Core::Expected<bool, std::string> UseTheElfWeaponOptions(Kernel::ActorState& hero, const Kernel::ItemState& item,
                                                          const HeroSkillContext& context)
@@ -714,69 +841,14 @@ Core::Expected<bool, std::string> UseTheElfWeaponOptions(Kernel::ActorState& her
             return Core::Unexpected(range.Error());
         if (skill != 0x18 && skill != 0x36)
             continue;
-        // 0x56291f..0x56292f and 0x563df6..0x563e06: without arrows (0x561c50), the options end.
-        static const Items::InventoryServices NoServices{};
-        const auto arrows = Items::CheckTheArrows(
-            Items::InventoryMoveContext{.world = world,
-                                        .items = context.itemsState,
-                                        .random = context.random,
-                                        .services = context.inventory != nullptr ? *context.inventory : NoServices});
+        const auto arrows = TheQuiverHasArrows(context);
         if (!arrows.HasValue())
             return Core::Unexpected(arrows.Error());
         if (!arrows.Value())
             break;
         if (!TheChosenCellIsInReach(hero, state, range.Value()))
             continue;
-        // 0x562995..0x5629b0 and 0x563e6c..0x563e92: c's heading towards +0x3a8.
-        hero.angles.z = static_cast<float>(
-            Math::CreateAngle(hero.position.x, hero.position.y, hero.attackPosition.x, hero.attackPosition.y));
-        Protocol::Skills::DurationMagicSend send{.skill = skill};
-        if (skill == 0x36)
-        {
-            // 0x5629b6..0x562a69: c's logical cell (Y before X), towards the target and the back.
-            const std::uint8_t y = ReadCell(hero.cellYAccesses, hero.cellY, context.random);
-            const std::uint8_t x = ReadCell(hero.cellXAccesses, hero.cellX, context.random);
-            send.towards = TowardsTheChosen(state, x, y);
-            const auto back = FtolByte((static_cast<double>(hero.angles.z) + static_cast<double>(HalfTurn)) *
-                                           static_cast<double>(OneOver360) * static_cast<double>(ByteScale),
-                                       "0x562a64");
-            if (!back.HasValue())
-                return Core::Unexpected(back.Error());
-            send.back = back.Value();
-        }
-        // 0x562a6c..0x562a87 and 0x563e8a..0x563eab: the key of 0x558eb0 with 0x7758588, or 0xffff without it.
-        std::int32_t key = 0xffff;
-        if (state.weaponSkill.target != -1)
-        {
-            const auto chosen = Combat::ChosenKeyOf(world, context.guild, SlotOf(world, hero), state.weaponSkill.target,
-                                                    context.controlDown);
-            if (!chosen.HasValue())
-                return Core::Unexpected(chosen.Error());
-            key = chosen.Value();
-        }
-        send.key = static_cast<std::uint16_t>(static_cast<std::uint32_t>(key) & 0xffffu);
-        // 0x562a8a..0x562af3 and 0x563eae..0x563f17: with "webzen" in the published hero's name, it is not sent (no
-        // brake).
-        if (!NamedWebzen(world.Hero()))
-        {
-            // 0x562af5..0x563b78 and 0x563f19..0x564e84: 0x5767948, the logical cell again and the 1E.
-            context.world.LastShotSkill() = skill;
-            send.y = ReadCell(hero.cellYAccesses, hero.cellY, context.random);
-            send.x = ReadCell(hero.cellXAccesses, hero.cellX, context.random);
-            const auto direction =
-                skill == 0x36
-                    ? FtolByte(static_cast<double>(hero.angles.z) * static_cast<double>(OneOver360) *
-                                   static_cast<double>(ByteScale),
-                               "0x563022")
-                    : FtolByte(static_cast<double>(hero.angles.z) * static_cast<double>(TurnToByte), "0x5643f1");
-            if (!direction.HasValue())
-                return Core::Unexpected(direction.Error());
-            send.direction = direction.Value();
-            SendTheSkillPacket(context, Protocol::Skills::WriteDurationMagic(send));
-        }
-        if (auto shot =
-                ShootTheArrow(hero, skill, skill == 0x36 ? std::uint8_t{0x36 - 0x34} : std::uint8_t{1}, context);
-            !shot.HasValue())
+        if (auto shot = ShootTheOption(hero, skill, context); !shot.HasValue())
             return Core::Unexpected(shot.Error());
         used = true;
     }

@@ -688,17 +688,13 @@ void ForgetTheHoveredItem(const InventoryMoveContext& context)
     context.world.GameUi().field78abb28 = 0;
 }
 
-// 0x5bee04..0x5bf1db.
-Core::Expected<bool, std::string> FitsTheSlot(const InventoryMoveContext& context, std::size_t slot)
+bool TheSlotTakesIt(Kernel::WorldState& world, std::span<const std::byte, Tables::ItemRecordSize> record,
+                    std::size_t slot)
 {
-    Kernel::WorldState& world = context.world;
     const Kernel::OwnCharacterRecord& own = world.OwnCharacter();
     const Kernel::ActorState& hero = HeroOf(world);
     const ItemState& cursor = world.Cursor().item;
-    const auto record = ItemRecordOf(context.services.items, cursor.id, "0x5bed9e");
-    if (!record.HasValue())
-        return Core::Unexpected(record.Error());
-    const auto equipSlot = std::to_integer<std::uint8_t>(record.Value()[ItemEquipSlotOffset]);
+    const auto equipSlot = std::to_integer<std::uint8_t>(record[ItemEquipSlotOffset]);
     const std::int32_t right = Signed(own.equipment[RightHandSlot].id);
     const std::int32_t left = Signed(own.equipment[LeftHandSlot].id);
     const std::int32_t type = Signed(cursor.id);
@@ -712,7 +708,7 @@ Core::Expected<bool, std::string> FitsTheSlot(const InventoryMoveContext& contex
     else
     {
         ok = heroClass != Kernel::CharacterClass::DarkLord ||
-             std::to_integer<std::uint8_t>(record.Value()[ItemDarkLordOffset]) != 0;
+             std::to_integer<std::uint8_t>(record[ItemDarkLordOffset]) != 0;
         bool failed = (slot == LeftHandSlot && equipSlot != NoEquipSlot && equipSlot != LeftHandSlot) ||
                       (slot == SecondRingSlot && equipSlot != FirstRingSlot && equipSlot != SecondRingSlot);
         if (!failed &&
@@ -740,12 +736,19 @@ Core::Expected<bool, std::string> FitsTheSlot(const InventoryMoveContext& contex
     }
     if (!skipToTheRequirements && InRange(type, FirstPetForbidden, LastPetForbidden))
         ok = false;
+    return ok;
+}
+
+bool MeetsTheRequirements(Kernel::WorldState& world, std::uint8_t equipSlot)
+{
+    const Kernel::OwnCharacterRecord& own = world.OwnCharacter();
+    const ItemState& cursor = world.Cursor().item;
     // 0x5bef8a..0x5bf00f: the requirements against the own record, in words that wrap around.
     const auto sum = [](std::uint16_t a, std::uint16_t b) { return static_cast<std::uint16_t>(a + b); };
     if (cursor.word1e > sum(own.word2a, own.strength) || cursor.word20 > sum(own.word2c, own.agility) ||
         cursor.word22 > sum(own.word30, own.energy) || cursor.word24 > sum(own.word2e, own.vitality) ||
         cursor.word26 > sum(own.word36, own.leadership) || cursor.word28 > own.level)
-        ok = false;
+        return false;
     // 0x5bf013..0x5bf04a: 0x4221a0 copies the 20 bytes at 0x725a44 − type · 20 with any type, and only 0x1a5 looks at
     // them: 0x725a44 − 0x1a5 · 20 is 0x723960, 0x421db0's pet 0 (the raven), and +8 its level. The dword · 15 + 0xb9,
     // in 16 bits (the upper word does not reach), against the leadership (+0x20) without additions.
@@ -754,21 +757,29 @@ Core::Expected<bool, std::string> FitsTheSlot(const InventoryMoveContext& contex
         const auto required = static_cast<std::uint16_t>(
             (world.PetStats()[Kernel::RavenPetStats].level * RavenLeadershipPerLevel + RavenLeadershipBase) & 0xffffu);
         if (required > own.leadership)
-            ok = false;
+            return false;
     }
     if (equipSlot >= FirstLevelCheckedSlot && equipSlot <= LastLevelCheckedSlot && cursor.word28 > own.level)
-        ok = false;
+        return false;
+    return true;
+}
+
+bool TheMapForbidsIt(Kernel::WorldState& world, std::uint8_t equipSlot)
+{
+    const Kernel::ActorState& hero = HeroOf(world);
+    const ItemState& cursor = world.Cursor().item;
+    const std::int32_t type = Signed(cursor.id);
     // 0x5bf084..0x5bf185: the map, Crywolf and the mount.
     const Maps::MapId map = world.CurrentMap();
     const bool horn = InRange(type, HornOfUnilia, DarkHorseHorn) || cursor.id == HornOfDoom;
     if (equipSlot == PetSlot && (map == AtlansMap || IsChaosCastle(map)) &&
         InRange(type, HornOfUnilia, DarkHorseHorn - 1))
-        return false;
+        return true;
     bool lookAtTheMount = false;
     if (equipSlot == PetSlot && map == IcarusMap)
     {
         if (cursor.id == HornOfUnilia)
-            return false;
+            return true;
         lookAtTheMount = true;
     }
     else if (IsChaosCastle(map))
@@ -782,9 +793,26 @@ Core::Expected<bool, std::string> FitsTheSlot(const InventoryMoveContext& contex
     {
         if (equipSlot == PetSlot && horn && hero.animation.action >= FirstRidingAction &&
             hero.animation.action <= LastRidingAction)
-            return false;
+            return true;
     }
     else if ((equipSlot == PetSlot && horn) || (equipSlot == LeftHandSlot && cursor.id == DarkRaven))
+        return true;
+    return false;
+}
+
+// 0x5bee04..0x5bf1db.
+Core::Expected<bool, std::string> FitsTheSlot(const InventoryMoveContext& context, std::size_t slot)
+{
+    Kernel::WorldState& world = context.world;
+    const ItemState& cursor = world.Cursor().item;
+    const auto record = ItemRecordOf(context.services.items, cursor.id, "0x5bed9e");
+    if (!record.HasValue())
+        return Core::Unexpected(record.Error());
+    const auto equipSlot = std::to_integer<std::uint8_t>(record.Value()[ItemEquipSlotOffset]);
+    bool ok = TheSlotTakesIt(world, record.Value(), slot);
+    if (!MeetsTheRequirements(world, equipSlot))
+        ok = false;
+    if (TheMapForbidsIt(world, equipSlot))
         return false;
     // 0x5bf18c..0x5bf1db.
     if (!ok)
@@ -1628,99 +1656,91 @@ struct AutomaticMoveReset
         pending = false;
     }
 };
-} // namespace
 
-Core::Expected<bool, std::string> DropOnTheInventoryGrid(const InventoryMoveContext& context, const GridDrop& drop)
+struct DropPlace
+{
+    ItemFootprint footprint;
+    GridCell cell;
+};
+
+// The cursor item's footprint and the cell under the mouse (or under the automatic move's); none when the cell is
+// negative.
+template <typename Drop>
+Core::Expected<std::optional<DropPlace>, std::string> PlaceUnderTheMouse(const InventoryMoveContext& context,
+                                                                         const Drop& drop)
 {
     Kernel::WorldState& world = context.world;
-    const ItemState& cursor = world.Cursor().item;
-    const auto footprint = ItemFootprintOf(context.services.items, cursor.id, "0x5ca250 (0x5ca295)");
+    const auto footprint = ItemFootprintOf(context.services.items, world.Cursor().item.id, "0x5ca250 (0x5ca295)");
     if (!footprint.HasValue())
         return Core::Unexpected(footprint.Error());
     const GridCell cell = CellUnderTheMouse(world.GameUi().automaticMove ? world.GameUi().automaticMouseX : drop.mouseX,
                                             world.GameUi().automaticMove ? world.GameUi().automaticMouseY : drop.mouseY,
                                             drop.left, drop.top, footprint.Value());
     if (cell.column < 0 || cell.row < 0)
+        return std::optional<DropPlace>{};
+    return std::optional<DropPlace>{DropPlace{.footprint = footprint.Value(), .cell = cell}};
+}
+
+// 0x5d825b..0x5d82a2: with the jewel mark, the inventory grid (the last argument at 0), the inventory open and Bless,
+// Soul or Life, it goes on the item; otherwise 0x5d8cd7 gives false. From 0x5d8cd3 (with 0x7d368a1 at 0) it gives
+// true.
+Core::Expected<bool, std::string> UseTheJewelOnTheCell(const InventoryMoveContext& context, const GridDrop& drop,
+                                                       std::span<ItemState> cells, std::int32_t index, bool jewelMark)
+{
+    const ItemState& cursor = context.world.Cursor().item;
+    if (!jewelMark || !drop.inventoryOpen ||
+        (cursor.id != JewelOfBless && cursor.id != JewelOfSoul && cursor.id != JewelOfLife))
         return false;
-    const AutomaticMoveReset reset{world.GameUi().automaticMove};
-    // 0x5ca339..0x5ca364: with 0x724580 at 3, 0x44acd0 lets any grid other than the trainer's through.
-    std::span<ItemState> cells(world.Inventory().cells);
-    const bool fits = ItemFitsInTheGrid(cursor, cells, Columns, Rows, cell, footprint.Value());
-    const bool jewelMark = MarkTheFootprint(cursor, cells, Rows, cell, footprint.Value(), fits);
-    // 0x5ca456..0x5ca46c: the click or the warehouse's automatic move.
-    if (!world.Mouse().pendingClick && !world.GameUi().automaticMove)
-        return fits;
-    if (!fits)
+    auto under = CellAt(cells, index, "0x5d82b8");
+    if (!under.HasValue())
+        return Core::Unexpected(under.Error());
+    if (auto jeweled = UseTheJewel(context, drop, *under.Value()); !jeweled.HasValue())
+        return Core::Unexpected(jeweled.Error());
+    return true;
+}
+
+Core::Expected<bool, std::string> FromTheWarehouse(const InventoryMoveContext& context, std::int32_t target)
+{
+    Kernel::WorldState& world = context.world;
+    // 0x5cb386..0x5cb455: with the warehouse lock (0x6c932f) and without 0x78abb1c, the move waits for the password
+    // (2, [0x78a6758], 0 and the target), the keypad is shuffled, 0x78abb20 at 1 and what was typed at 0.
+    Kernel::WarehouseLock& lock = world.WarehouseLock();
+    if (lock.locked != 0 && lock.field78abb1c == 0)
     {
-        // 0x5d825b..0x5d82a2: with the jewel mark, the inventory grid (the last argument at 0), the inventory open and
-        // Bless, Soul or Life, it goes on the item; otherwise 0x5d8cd7 gives false. From 0x5d8cd3 (with 0x7d368a1 at 0)
-        // it gives true.
-        if (!jewelMark || !drop.inventoryOpen ||
-            (cursor.id != JewelOfBless && cursor.id != JewelOfSoul && cursor.id != JewelOfLife))
-            return false;
-        auto under = CellAt(cells, cell.row * Columns + cell.column, "0x5d82b8");
-        if (!under.HasValue())
-            return Core::Unexpected(under.Error());
-        if (auto jeweled = UseTheJewel(context, drop, *under.Value()); !jeweled.HasValue())
-            return Core::Unexpected(jeweled.Error());
+        lock.pendingMove = Kernel::PendingWarehouseMove{.slot = WarehouseMoveGrid,
+                                                        .second = world.Cursor().slot78a6758,
+                                                        .third = InventoryMoveGrid,
+                                                        .fourth = target};
+        ShuffleTheKeypad(context.random, lock.keypad);
+        world.GameUi().field78abb20 = 1;
+        lock.typedNumber = {};
         return true;
     }
-    if (!drop.inventoryOpen)
-        return true;
-    const std::int32_t target = cell.row * Columns + cell.column + FirstGridSlot;
-    context.items.moveTarget = target;
-    if (world.Cursor().grid == Kernel::CursorGrid::NpcGrid)
-    {
-        // 0x5cb386..0x5cb455: with the warehouse lock (0x6c932f) and without 0x78abb1c, the move waits for the password
-        // (2, [0x78a6758], 0 and the target), the keypad is shuffled, 0x78abb20 at 1 and what was typed at 0.
-        Kernel::WarehouseLock& lock = world.WarehouseLock();
-        if (lock.locked != 0 && lock.field78abb1c == 0)
-        {
-            lock.pendingMove = Kernel::PendingWarehouseMove{.slot = WarehouseMoveGrid,
-                                                            .second = world.Cursor().slot78a6758,
-                                                            .third = InventoryMoveGrid,
-                                                            .fourth = target};
-            ShuffleTheKeypad(context.random, lock.keypad);
-            world.GameUi().field78abb20 = 1;
-            lock.typedNumber = {};
-            return true;
-        }
-        // 0x5cb45a..0x5cc2ca: the 24 from the warehouse to the inventory.
-        if (auto sent = SendTheCursorItemBetween(context, WarehouseMoveGrid,
-                                                 static_cast<std::uint8_t>(world.Cursor().slot78a6758 & 0xff),
-                                                 InventoryMoveGrid, static_cast<std::uint8_t>(target & 0xff));
-            !sent.HasValue())
-            return Core::Unexpected(sent.Error());
-        return true;
-    }
-    if (world.Cursor().grid == Kernel::CursorGrid::ChaosBox)
-    {
-        // 0x5cd684..0x5ce4f9: the 24 from the chaos box to the inventory.
-        if (auto sent = SendTheCursorItemBetween(context, ChaosBoxMoveGrid,
-                                                 static_cast<std::uint8_t>(world.Cursor().slot78a6758 & 0xff),
-                                                 InventoryMoveGrid, static_cast<std::uint8_t>(target & 0xff));
-            !sent.HasValue())
-            return Core::Unexpected(sent.Error());
-        return true;
-    }
-    if (world.Cursor().grid == Kernel::CursorGrid::TrainerBox)
-    {
-        // 0x5ce4fe..0x5ce516: 0x449d50, the 24 from the trainer box to the inventory (0x449d80(5, slot, 0, target)).
-        if (auto sent = SendTheCursorItemBetween(context, TrainerBoxMoveGrid,
-                                                 static_cast<std::uint8_t>(world.Cursor().slot78a6758 & 0xff),
-                                                 InventoryMoveGrid, static_cast<std::uint8_t>(target & 0xff));
-            !sent.HasValue())
-            return Core::Unexpected(sent.Error());
-        return true;
-    }
-    if (world.Cursor().grid == Kernel::CursorGrid::OwnTrade)
-        return FromTheTradeGrid(context, target);
-    if (world.Cursor().grid == Kernel::CursorGrid::PersonalShop)
-        return FromTheShopGrid(context, target);
-    if (world.Cursor().grid != Kernel::CursorGrid::Inventory)
-        return Core::Unexpected(std::string("0x5cb37a: el ítem de la grilla del otro en el comercio (0x78a5a20), que "
-                                            "MuRet no levanta, al inventario"));
-    // 0x5ca4b3..0x5ca54a: to another slot, or to the same one with something that stacks.
+    // 0x5cb45a..0x5cc2ca: the 24 from the warehouse to the inventory.
+    if (auto sent = SendTheCursorItemBetween(context, WarehouseMoveGrid,
+                                             static_cast<std::uint8_t>(world.Cursor().slot78a6758 & 0xff),
+                                             InventoryMoveGrid, static_cast<std::uint8_t>(target & 0xff));
+        !sent.HasValue())
+        return Core::Unexpected(sent.Error());
+    return true;
+}
+
+Core::Expected<bool, std::string> FromTheBox(const InventoryMoveContext& context, std::uint8_t box, std::int32_t target)
+{
+    if (auto sent =
+            SendTheCursorItemBetween(context, box, static_cast<std::uint8_t>(context.world.Cursor().slot78a6758 & 0xff),
+                                     InventoryMoveGrid, static_cast<std::uint8_t>(target & 0xff));
+        !sent.HasValue())
+        return Core::Unexpected(sent.Error());
+    return true;
+}
+
+// 0x5ca4b3..0x5ca54a: to another slot, or to the same one with something that stacks.
+Core::Expected<bool, std::string> WithinTheInventory(const InventoryMoveContext& context, std::span<ItemState> cells,
+                                                     std::int32_t target)
+{
+    Kernel::WorldState& world = context.world;
+    const ItemState& cursor = world.Cursor().item;
     bool moves = world.Cursor().slot78a6758 != target;
     auto under = CellAt(cells, target - FirstGridSlot, "0x5ca4cf");
     if (!under.HasValue())
@@ -1749,54 +1769,102 @@ Core::Expected<bool, std::string> DropOnTheInventoryGrid(const InventoryMoveCont
     return true;
 }
 
+Core::Expected<bool, std::string> MoveToTheInventory(const InventoryMoveContext& context, std::span<ItemState> cells,
+                                                     std::int32_t target)
+{
+    const Kernel::CursorGrid grid = context.world.Cursor().grid;
+    if (grid == Kernel::CursorGrid::NpcGrid)
+        return FromTheWarehouse(context, target);
+    // 0x5cd684..0x5ce4f9: the 24 from the chaos box to the inventory.
+    if (grid == Kernel::CursorGrid::ChaosBox)
+        return FromTheBox(context, ChaosBoxMoveGrid, target);
+    // 0x5ce4fe..0x5ce516: 0x449d50, the 24 from the trainer box to the inventory (0x449d80(5, slot, 0, target)).
+    if (grid == Kernel::CursorGrid::TrainerBox)
+        return FromTheBox(context, TrainerBoxMoveGrid, target);
+    if (grid == Kernel::CursorGrid::OwnTrade)
+        return FromTheTradeGrid(context, target);
+    if (grid == Kernel::CursorGrid::PersonalShop)
+        return FromTheShopGrid(context, target);
+    if (grid != Kernel::CursorGrid::Inventory)
+        return Core::Unexpected(std::string("0x5cb37a: el ítem de la grilla del otro en el comercio (0x78a5a20), que "
+                                            "MuRet no levanta, al inventario"));
+    return WithinTheInventory(context, cells, target);
+}
+
+bool TheGridAllows(Kernel::WorldState& world, Kernel::CursorGrid grid, const ItemState& cursor)
+{
+    // 0x5ca31d..0x5ca337: with the mix not at 0 and the Castle Siege list closed, [ebp − 0x2d] at 0 without 0x5c9b40:
+    // it does not fit and the footprint stays marked (Q-C921).
+    if (grid == Kernel::CursorGrid::ChaosBox)
+        return world.NpcGrids().chaosMixState == 0 || world.Panels().delegated.castleSiegeList != 0;
+    if (world.Panels().delegated.trainer == TrainerWithBox && grid == Kernel::CursorGrid::TrainerBox)
+        return std::ranges::find(TrainerBoxItems, cursor.id) != TrainerBoxItems.end();
+    return true;
+}
+
+// 0x5cf3a5..0x5cf40b (07 Q-C963). At 0x5cf3b5 a JMP (eb 12) skips the comparison with 0x1c15 and what followed it: the
+// 0x1c15 passes (*static*).
+bool StaysOutOfTheTrade(const ItemState& cursor)
+{
+    const std::int32_t type = Signed(cursor.id);
+    if (InRange(type, FirstUntradable, LastUntradable) || cursor.id == Untradable1a13 || cursor.id == WizardsRing)
+        return true;
+    return cursor.id == Untradable1c0b && (cursor.scalar1Low & UntradableLevelBits) == UntradableLevel;
+}
+} // namespace
+
+Core::Expected<bool, std::string> DropOnTheInventoryGrid(const InventoryMoveContext& context, const GridDrop& drop)
+{
+    Kernel::WorldState& world = context.world;
+    const ItemState& cursor = world.Cursor().item;
+    const auto place = PlaceUnderTheMouse(context, drop);
+    if (!place.HasValue())
+        return Core::Unexpected(place.Error());
+    if (!place.Value())
+        return false;
+    const auto [footprint, cell] = *place.Value();
+    const AutomaticMoveReset reset{world.GameUi().automaticMove};
+    // 0x5ca339..0x5ca364: with 0x724580 at 3, 0x44acd0 lets any grid other than the trainer's through.
+    std::span<ItemState> cells(world.Inventory().cells);
+    const bool fits = ItemFitsInTheGrid(cursor, cells, Columns, Rows, cell, footprint);
+    const bool jewelMark = MarkTheFootprint(cursor, cells, Rows, cell, footprint, fits);
+    // 0x5ca456..0x5ca46c: the click or the warehouse's automatic move.
+    if (!world.Mouse().pendingClick && !world.GameUi().automaticMove)
+        return fits;
+    if (!fits)
+        return UseTheJewelOnTheCell(context, drop, cells, cell.row * Columns + cell.column, jewelMark);
+    if (!drop.inventoryOpen)
+        return true;
+    const std::int32_t target = cell.row * Columns + cell.column + FirstGridSlot;
+    context.items.moveTarget = target;
+    return MoveToTheInventory(context, cells, target);
+}
+
 Core::Expected<bool, std::string> DropOnOtherGrid(const InventoryMoveContext& context, const OtherGridDrop& drop)
 {
     Kernel::WorldState& world = context.world;
-    Kernel::NpcGrids& grids = world.NpcGrids();
     const bool chaosBox = drop.grid == Kernel::CursorGrid::ChaosBox;
     const bool trainerBox = drop.grid == Kernel::CursorGrid::TrainerBox;
-    const std::span<ItemState> cells = OtherGridCells(grids, drop.grid);
+    const std::span<ItemState> cells = OtherGridCells(world.NpcGrids(), drop.grid);
     const std::int32_t rows = chaosBox || trainerBox
                                   ? Kernel::ChaosBoxRows
                                   : static_cast<std::int32_t>(Kernel::NpcGridCellCount) / Kernel::NpcGridColumns;
     const std::uint8_t kind = chaosBox ? ChaosBoxMoveGrid : (trainerBox ? TrainerBoxMoveGrid : WarehouseMoveGrid);
     const ItemState& cursor = world.Cursor().item;
-    const auto footprint = ItemFootprintOf(context.services.items, cursor.id, "0x5ca250 (0x5ca295)");
-    if (!footprint.HasValue())
-        return Core::Unexpected(footprint.Error());
-    const GridCell cell = CellUnderTheMouse(world.GameUi().automaticMove ? world.GameUi().automaticMouseX : drop.mouseX,
-                                            world.GameUi().automaticMove ? world.GameUi().automaticMouseY : drop.mouseY,
-                                            drop.left, drop.top, footprint.Value());
-    if (cell.column < 0 || cell.row < 0)
+    const auto place = PlaceUnderTheMouse(context, drop);
+    if (!place.HasValue())
+        return Core::Unexpected(place.Error());
+    if (!place.Value())
         return false;
+    const auto [footprint, cell] = *place.Value();
     const AutomaticMoveReset reset{world.GameUi().automaticMove};
     // 0x5ca314..0x5ca364: with 0x724580 at 3, 0x44acd0 with a grid other than the chaos box; if it does not allow it,
     // no 0x5c9b40.
-    bool allowed = true;
-    if (chaosBox)
-    {
-        // 0x5ca31d..0x5ca337: with the mix not at 0 and the Castle Siege list closed, [ebp − 0x2d] at 0 without
-        // 0x5c9b40: it does not fit and the footprint stays marked (Q-C921).
-        if (grids.chaosMixState != 0 && world.Panels().delegated.castleSiegeList == 0)
-            allowed = false;
-    }
-    else if (world.Panels().delegated.trainer == TrainerWithBox && trainerBox)
-        allowed = std::ranges::find(TrainerBoxItems, cursor.id) != TrainerBoxItems.end();
-    const bool fits =
-        allowed && ItemFitsInTheGrid(cursor, cells, Kernel::NpcGridColumns, rows, cell, footprint.Value());
+    const bool fits = TheGridAllows(world, drop.grid, cursor) &&
+                      ItemFitsInTheGrid(cursor, cells, Kernel::NpcGridColumns, rows, cell, footprint);
     // 0x5ca385..0x5ca453: the footprint marks inside the grid.
-    const bool jewel = cursor.id == JewelOfBless || cursor.id == JewelOfSoul || cursor.id == JewelOfLife ||
-                       cursor.id == JewelOfCreation;
-    for (std::int32_t row = cell.row; row < cell.row + footprint.Value().height; ++row)
-    {
-        for (std::int32_t column = cell.column; column < cell.column + footprint.Value().width; ++column)
-        {
-            if (row >= rows || column >= Kernel::NpcGridColumns)
-                continue;
-            ItemState& marked = cells[static_cast<std::size_t>(row * Kernel::NpcGridColumns + column)];
-            marked.warning = fits ? FitsMark : (jewel ? JewelMark : RefusedMark);
-        }
-    }
+    static_assert(Kernel::NpcGridColumns == Columns);
+    static_cast<void>(MarkTheFootprint(cursor, cells, rows, cell, footprint, fits));
     // 0x5ca456..0x5ca471: without the click, or without fitting (the jewel on an item is only for type 0, 0x5d8266).
     if (!world.Mouse().pendingClick && !world.GameUi().automaticMove)
         return fits;
@@ -1824,33 +1892,25 @@ Core::Expected<bool, std::string> DropOnTheTradeGrid(const InventoryMoveContext&
 {
     Kernel::WorldState& world = context.world;
     const ItemState& cursor = world.Cursor().item;
-    const auto footprint = ItemFootprintOf(context.services.items, cursor.id, "0x5ca250 (0x5ca295)");
-    if (!footprint.HasValue())
-        return Core::Unexpected(footprint.Error());
-    const GridCell cell = CellUnderTheMouse(world.GameUi().automaticMove ? world.GameUi().automaticMouseX : drop.mouseX,
-                                            world.GameUi().automaticMove ? world.GameUi().automaticMouseY : drop.mouseY,
-                                            drop.left, drop.top, footprint.Value());
-    if (cell.column < 0 || cell.row < 0)
+    const auto place = PlaceUnderTheMouse(context, drop);
+    if (!place.HasValue())
+        return Core::Unexpected(place.Error());
+    if (!place.Value())
         return false;
+    const auto [footprint, cell] = *place.Value();
     const AutomaticMoveReset reset{world.GameUi().automaticMove};
     // 0x5ca339..0x5ca364: with 0x724580 at 3, 0x44acd0 lets any grid other than the trainer's through.
     // 0x5c9b40 with 0x78a92a8 (0x5c9c5c): no stacking.
     const std::span<ItemState> cells(world.Trade().ownGrid);
-    const bool fits =
-        TheFootprintIsEmpty(cells, Kernel::TradeGridColumns, Kernel::TradeGridRows, cell, footprint.Value());
-    static_cast<void>(MarkTheFootprint(cursor, cells, Kernel::TradeGridRows, cell, footprint.Value(), fits));
+    const bool fits = TheFootprintIsEmpty(cells, Kernel::TradeGridColumns, Kernel::TradeGridRows, cell, footprint);
+    static_cast<void>(MarkTheFootprint(cursor, cells, Kernel::TradeGridRows, cell, footprint, fits));
     // 0x5ca456..0x5ca46c: the click or the warehouse's automatic move.
     if (!world.Mouse().pendingClick && !world.GameUi().automaticMove)
         return fits;
     // 0x5d825b: the jewel on an item is only for the inventory (the last argument at 0); 0x5d8cd7 gives false.
     if (!fits)
         return false;
-    // 0x5cf3a5..0x5cf40b (07 Q-C963). At 0x5cf3b5 a JMP (eb 12) skips the comparison with 0x1c15 and what followed it:
-    // the 0x1c15 passes (*static*).
-    const std::int32_t type = Signed(cursor.id);
-    if (InRange(type, FirstUntradable, LastUntradable) || cursor.id == Untradable1a13 || cursor.id == WizardsRing)
-        return true;
-    if (cursor.id == Untradable1c0b && (cursor.scalar1Low & UntradableLevelBits) == UntradableLevel)
+    if (StaysOutOfTheTrade(cursor))
         return true;
     // 0x5cf41a..0x5cf42c: the target, without the 12.
     const std::int32_t target = cell.row * Kernel::TradeGridColumns + cell.column;
@@ -1884,30 +1944,25 @@ Core::Expected<bool, std::string> DropOnTheShopGrid(const InventoryMoveContext& 
 {
     Kernel::WorldState& world = context.world;
     const ItemState& cursor = world.Cursor().item;
-    const auto footprint = ItemFootprintOf(context.services.items, cursor.id, "0x5ca250 (0x5ca295)");
-    if (!footprint.HasValue())
-        return Core::Unexpected(footprint.Error());
-    const GridCell cell = CellUnderTheMouse(world.GameUi().automaticMove ? world.GameUi().automaticMouseX : drop.mouseX,
-                                            world.GameUi().automaticMove ? world.GameUi().automaticMouseY : drop.mouseY,
-                                            drop.left, drop.top, footprint.Value());
-    if (cell.column < 0 || cell.row < 0)
+    const auto place = PlaceUnderTheMouse(context, drop);
+    if (!place.HasValue())
+        return Core::Unexpected(place.Error());
+    if (!place.Value())
         return false;
+    const auto [footprint, cell] = *place.Value();
     const AutomaticMoveReset reset{world.GameUi().automaticMove};
     // 0x5ca339..0x5ca364: with 0x724580 at 3, 0x44acd0 lets any grid other than the trainer's through.
     // 0x5c9b40 with 0x78ab0b8: no stacking.
     const std::span<ItemState> cells(world.Inventory().secondCells);
-    const bool fits = TheFootprintIsEmpty(cells, ShopGridColumns, ShopGridRows, cell, footprint.Value());
-    static_cast<void>(MarkTheFootprint(cursor, cells, ShopGridRows, cell, footprint.Value(), fits));
+    const bool fits = TheFootprintIsEmpty(cells, ShopGridColumns, ShopGridRows, cell, footprint);
+    static_cast<void>(MarkTheFootprint(cursor, cells, ShopGridRows, cell, footprint, fits));
     if (!world.Mouse().pendingClick && !world.GameUi().automaticMove)
         return fits;
     // 0x5d825b: the jewel on an item is only for the inventory; 0x5d8cd7 gives false.
     if (!fits)
         return false;
     // 0x5cf3a5..0x5cf40b, as in the trade (07 Q-C963).
-    const std::int32_t type = Signed(cursor.id);
-    if (InRange(type, FirstUntradable, LastUntradable) || cursor.id == Untradable1a13 || cursor.id == WizardsRing)
-        return true;
-    if (cursor.id == Untradable1c0b && (cursor.scalar1Low & UntradableLevelBits) == UntradableLevel)
+    if (StaysOutOfTheTrade(cursor))
         return true;
     // 0x5d504f..0x5d5063: the target, from 0x4c.
     const std::int32_t target = cell.row * ShopGridColumns + cell.column + FirstSecondSlot;

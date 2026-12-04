@@ -62,32 +62,17 @@ bool AnArrowIsDown(const Input::InputState& input)
            input.IsDown(Input::Key::Right);
 }
 
-void ApplyKeyToTheEdit(OldEdit& edit, OldEditKey key, bool shift, bool ctrl, Platform::IClipboard* clipboard,
-                       const Render::Text::ITextMeasure* measure, const std::function<void(std::int32_t)>& focusNext)
+namespace
 {
-    switch (key)
-    {
-    case OldEditKey::Backspace:
-    case OldEditKey::Left:
-    case OldEditKey::Right:
-    case OldEditKey::Up:
-    case OldEditKey::Down:
-    case OldEditKey::Tab:
-    case OldEditKey::Copy:
-    case OldEditKey::Cut:
-    case OldEditKey::Paste:
-    case OldEditKey::CtrlA:
-        edit.draws = 0;
-        break;
-    case OldEditKey::Delete:
-    case OldEditKey::Home:
-    case OldEditKey::End:
-    case OldEditKey::PageUp:
-    case OldEditKey::PageDown:
-        break;
-    }
-    if (!edit.compositionText.empty())
-        return;
+// The keys that restart the caret's blink.
+bool RestartsTheBlink(OldEditKey key)
+{
+    return key != OldEditKey::Delete && key != OldEditKey::Home && key != OldEditKey::End &&
+           key != OldEditKey::PageUp && key != OldEditKey::PageDown;
+}
+
+void MoveTheCaretByKey(OldEdit& edit, OldEditKey key, bool shift, bool ctrl, const Render::Text::ITextMeasure* measure)
+{
     // CL9 milestone 10: the multiline EDIT (the letter body) moves the caret by rows.
     const bool lines = edit.multiline == 1 && measure != nullptr;
     const auto moveInTheLines = [&](EditCaretKey move)
@@ -98,18 +83,6 @@ void ApplyKeyToTheEdit(OldEdit& edit, OldEditKey key, bool shift, bool ctrl, Pla
     };
     switch (key)
     {
-    case OldEditKey::Backspace:
-        if (ctrl)
-            edit.text.InsertBytes(std::string(1, '\x7f'));
-        else
-            BackspaceInTheEdit(edit);
-        break;
-    case OldEditKey::Delete:
-        // Ctrl+Delete erases to the end only without a selection; with one, EDIT erases only the selected range.
-        if (ctrl && !edit.text.HasSelection())
-            edit.text.Select(edit.text.Cursor(), edit.text.Size());
-        DeleteInTheEdit(edit);
-        break;
     case OldEditKey::PageUp:
         static_cast<void>(moveInTheLines(EditCaretKey::PageUp));
         break;
@@ -144,21 +117,63 @@ void ApplyKeyToTheEdit(OldEdit& edit, OldEditKey key, bool shift, bool ctrl, Pla
     case OldEditKey::Down:
         static_cast<void>(moveInTheLines(EditCaretKey::Down));
         break;
+    default:
+        break;
+    }
+}
+
+void CopyFromTheEdit(OldEdit& edit, OldEditKey key, bool ctrl, Platform::IClipboard* clipboard)
+{
+    // With ES_PASSWORD the Windows EDIT takes neither WM_COPY nor WM_CUT.
+    if (!ctrl || clipboard == nullptr || !edit.text.HasSelection() || edit.text.Masked())
+        return;
+    if (const std::string copied = Core::DecodeWindows1252(edit.text.Selected());
+        clipboard->WriteText(copied) && key == OldEditKey::Cut)
+    {
+        edit.draws = 0;
+        edit.text.Backspace();
+    }
+}
+} // namespace
+
+void ApplyKeyToTheEdit(OldEdit& edit, OldEditKey key, bool shift, bool ctrl, Platform::IClipboard* clipboard,
+                       const Render::Text::ITextMeasure* measure, const std::function<void(std::int32_t)>& focusNext)
+{
+    if (RestartsTheBlink(key))
+        edit.draws = 0;
+    if (!edit.compositionText.empty())
+        return;
+    switch (key)
+    {
+    case OldEditKey::Backspace:
+        if (ctrl)
+            edit.text.InsertBytes(std::string(1, '\x7f'));
+        else
+            BackspaceInTheEdit(edit);
+        break;
+    case OldEditKey::Delete:
+        // Ctrl+Delete erases to the end only without a selection; with one, EDIT erases only the selected range.
+        if (ctrl && !edit.text.HasSelection())
+            edit.text.Select(edit.text.Cursor(), edit.text.Size());
+        DeleteInTheEdit(edit);
+        break;
+    case OldEditKey::PageUp:
+    case OldEditKey::PageDown:
+    case OldEditKey::Left:
+    case OldEditKey::Right:
+    case OldEditKey::Home:
+    case OldEditKey::End:
+    case OldEditKey::Up:
+    case OldEditKey::Down:
+        MoveTheCaretByKey(edit, key, shift, ctrl, measure);
+        break;
     case OldEditKey::Tab:
         if (edit.base.parent != 0 && edit.next != 0 && focusNext)
             focusNext(edit.next);
         break;
     case OldEditKey::Copy:
     case OldEditKey::Cut:
-        // With ES_PASSWORD the Windows EDIT takes neither WM_COPY nor WM_CUT.
-        if (!ctrl || clipboard == nullptr || !edit.text.HasSelection() || edit.text.Masked())
-            break;
-        if (const std::string copied = Core::DecodeWindows1252(edit.text.Selected());
-            clipboard->WriteText(copied) && key == OldEditKey::Cut)
-        {
-            edit.draws = 0;
-            edit.text.Backspace();
-        }
+        CopyFromTheEdit(edit, key, ctrl, clipboard);
         break;
     case OldEditKey::Paste:
         if (!ctrl || clipboard == nullptr)

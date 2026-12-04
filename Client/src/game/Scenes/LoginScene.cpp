@@ -1130,11 +1130,8 @@ float LoginScene::WorldClock() const
                : 0.0f;
 }
 
-StageResult LoginScene::StepTheModelEffects(StepFrame& /*step*/)
+Effects::ModelEffectStepServices LoginScene::ModelEffectServices(Kernel::WorldState& world, Models::ClothWorld& cloth)
 {
-    Kernel::WorldState& world = CharacterWorld();
-    Models::ClothWorld& cloth = CharacterRandomWorld();
-    const float worldClock = WorldClock();
     const std::function<double(float, float)> terrainHeight = TerrainHeight();
     const Terrain::WorldTerrain* terrain = m_terrain.Terrain();
     const auto sound = [&world](Audio::SoundId id) { world.RequestSound(id); };
@@ -1146,7 +1143,7 @@ StageResult LoginScene::StepTheModelEffects(StepFrame& /*step*/)
     };
     // What 0x5208a0 reads outside the effect, as in the game: the joints an effect drops (0x530860) go to the world's
     // table, which the login steps (0x53c670, StepTheJoints) and draws (0x53c6a0(0), DrawTheJoints).
-    const Effects::ModelEffectStepServices services{
+    return Effects::ModelEffectStepServices{
         .terrainHeight = terrainHeight,
         .sprites = &m_sprites,
         .effects = &world.Map().effects,
@@ -1167,6 +1164,16 @@ StageResult LoginScene::StepTheModelEffects(StepFrame& /*step*/)
         .publishAction = publishAction,
         .soundAt = [&world](Audio::SoundId id, const glm::vec3& origin) { world.RequestSound(id, origin); },
         .hero = &world.Hero()};
+}
+
+StageResult LoginScene::StepTheModelEffects(StepFrame& /*step*/)
+{
+    Kernel::WorldState& world = CharacterWorld();
+    Models::ClothWorld& cloth = CharacterRandomWorld();
+    const float worldClock = WorldClock();
+    const Effects::ModelEffectStepServices services = ModelEffectServices(world, cloth);
+    const Terrain::WorldTerrain* terrain = m_terrain.Terrain();
+    const auto sound = [&world](Audio::SoundId id) { world.RequestSound(id); };
     Effects::WizardEffectServices wizard =
         Effects::WizardEffectServicesOf(world, cloth.random,
                                         Effects::WizardSceneParts{.particles = &world.Particles(),
@@ -1303,6 +1310,40 @@ glm::vec3 LoginScene::GlobalPosePoint(std::size_t bone, const glm::vec3& offset,
     return Actors::Drawing::LastPosedBonePoint(posed, bone, offset).value_or(glm::vec3(0.0f));
 }
 
+void LoginScene::ShowTheServerList()
+{
+    // 0x4c1860 with the F4 06.
+    FrontEnd::ServerGroups groups = FrontEnd::GroupServers(m_session->ServerList());
+    if (groups.ignored > 0)
+    {
+        m_context.log.Warning("{} servidores de la lista no se muestran: son de un grupo sin botón o pasan los "
+                              "20 de su grupo (Q-C62 y Q-C63)",
+                              groups.ignored);
+    }
+    m_ui.Close(m_login);
+    m_serverList.Open(std::move(groups));
+    m_ui.Raise(m_serverList);
+    // And the bar, after the list: it goes above it, with the focus (Q-C84).
+    m_menuBar.Open();
+    m_ui.Raise(m_menuBar);
+}
+
+void LoginScene::AskForTheCredentials()
+{
+    m_ui.Close(m_serverList);
+    // With a result, the login was rejected: its notice, and the OK opens the account (0x643560). Without one, the F1
+    // 00 (0x4c1e20).
+    if (const std::optional<std::uint8_t> result = m_session->LoginResult())
+    {
+        if (const std::optional<Ui::NoticeId> notice = Ui::NoticeOfLoginResult(*result))
+        {
+            OpenNotice(*notice);
+            return;
+        }
+    }
+    OpenLogin();
+}
+
 void LoginScene::FollowSession()
 {
     const FrontEnd::SessionState state = m_session->State();
@@ -1314,36 +1355,10 @@ void LoginScene::FollowSession()
     switch (state)
     {
     case FrontEnd::SessionState::ChoosingServer:
-    {
-        // 0x4c1860 with the F4 06.
-        FrontEnd::ServerGroups groups = FrontEnd::GroupServers(m_session->ServerList());
-        if (groups.ignored > 0)
-        {
-            m_context.log.Warning("{} servidores de la lista no se muestran: son de un grupo sin botón o pasan los "
-                                  "20 de su grupo (Q-C62 y Q-C63)",
-                                  groups.ignored);
-        }
-        m_ui.Close(m_login);
-        m_serverList.Open(std::move(groups));
-        m_ui.Raise(m_serverList);
-        // And the bar, after the list: it goes above it, with the focus (Q-C84).
-        m_menuBar.Open();
-        m_ui.Raise(m_menuBar);
+        ShowTheServerList();
         return;
-    }
     case FrontEnd::SessionState::WaitingCredentials:
-        m_ui.Close(m_serverList);
-        // With a result, the login was rejected: its notice, and the OK opens the account (0x643560). Without one, the
-        // F1 00 (0x4c1e20).
-        if (const std::optional<std::uint8_t> result = m_session->LoginResult())
-        {
-            if (const std::optional<Ui::NoticeId> notice = Ui::NoticeOfLoginResult(*result))
-            {
-                OpenNotice(*notice);
-                return;
-            }
-        }
-        OpenLogin();
+        AskForTheCredentials();
         return;
     case FrontEnd::SessionState::Failed:
         m_ui.Close(m_serverList);
@@ -1577,65 +1592,65 @@ void LoginScene::OpenTheOptions()
     m_ui.Raise(m_options);
 }
 
-void LoginScene::StepTheWindows(const Input::InputState& input)
+void LoginScene::StepTheWindow(Ui::NewUiWindow& window, Ui::NewUiTurn turn, const Input::InputState& input)
 {
     // The original passes each window the frame's milliseconds; MuRet, the step's (Q-C490).
     constexpr double StepMs = std::chrono::duration<double, std::milli>(Kernel::LogicStep).count();
-    m_ui.Step(
-        input, m_screen,
-        [&](Ui::NewUiWindow& window, Ui::NewUiTurn turn)
+    if (&window == &m_notice)
+    {
+        if (const std::optional<Ui::NoticeId> closed = m_notice.Step(input, m_screen, turn))
         {
-            if (&window == &m_notice)
-            {
-                if (const std::optional<Ui::NoticeId> closed = m_notice.Step(input, m_screen, turn))
-                {
-                    OnNoticeClosed(*closed);
-                }
-            }
-            else if (&window == &m_escape)
-            {
-                if (const std::optional<FrontEnd::EscapeWindowEvent> event =
-                        m_escape.Step(input, m_screen, StepMs, turn))
-                {
-                    OnEscapeEvent(*event);
-                }
-            }
-            else if (&window == &m_options)
-            {
-                if (const std::optional<FrontEnd::OptionsEvent> event =
-                        m_options.Step(input, m_screen, StepMs,
-                                       Hud::OptionsSettingsOf(CharacterWorld(), CharacterWorld().States().chat), turn))
-                {
-                    OnOptionsEvent(*event);
-                }
-            }
-            else if (&window == &m_menuBar)
-            {
-                if (const std::optional<Ui::MenuBarClick> click = m_menuBar.Step(input, m_screen, turn))
-                {
-                    OnMenuBarClick(*click);
-                }
-            }
-            else if (&window == &m_serverList)
-            {
-                if (const std::optional<FrontEnd::ServerClick> click = m_serverList.Step(input, m_screen, turn))
-                {
-                    OnServerClick(*click);
-                }
-            }
-            else if (&window == &m_login)
-            {
-                if (const std::optional<FrontEnd::LoginRequest> request =
-                        m_login.Step(input, m_screen, turn, m_context.clipboard))
-                {
-                    OnLoginRequest(*request);
-                }
-            }
-            else if (&window == &m_credits)
-            {
-                FollowTheCredits(m_credits.Step(input, m_screen, StepMs, turn));
-            }
-        },
+            OnNoticeClosed(*closed);
+        }
+    }
+    else if (&window == &m_escape)
+    {
+        if (const std::optional<FrontEnd::EscapeWindowEvent> event = m_escape.Step(input, m_screen, StepMs, turn))
+        {
+            OnEscapeEvent(*event);
+        }
+    }
+    else if (&window == &m_options)
+    {
+        if (const std::optional<FrontEnd::OptionsEvent> event =
+                m_options.Step(input, m_screen, StepMs,
+                               Hud::OptionsSettingsOf(CharacterWorld(), CharacterWorld().States().chat), turn))
+        {
+            OnOptionsEvent(*event);
+        }
+    }
+    else if (&window == &m_menuBar)
+    {
+        if (const std::optional<Ui::MenuBarClick> click = m_menuBar.Step(input, m_screen, turn))
+        {
+            OnMenuBarClick(*click);
+        }
+    }
+    else if (&window == &m_serverList)
+    {
+        if (const std::optional<FrontEnd::ServerClick> click = m_serverList.Step(input, m_screen, turn))
+        {
+            OnServerClick(*click);
+        }
+    }
+    else if (&window == &m_login)
+    {
+        if (const std::optional<FrontEnd::LoginRequest> request =
+                m_login.Step(input, m_screen, turn, m_context.clipboard))
+        {
+            OnLoginRequest(*request);
+        }
+    }
+    else if (&window == &m_credits)
+    {
+        FollowTheCredits(m_credits.Step(input, m_screen, StepMs, turn));
+    }
+}
+
+void LoginScene::StepTheWindows(const Input::InputState& input)
+{
+    m_ui.Step(
+        input, m_screen, [&](Ui::NewUiWindow& window, Ui::NewUiTurn turn) { StepTheWindow(window, turn, input); },
         [&] { CharacterWorld().RequestSound(ButtonClickSound); });
 }
 
@@ -2319,6 +2334,11 @@ void LoginScene::DrawTheTail(Render::Frame::SceneCanvas& canvas, Kernel::ActorSt
             return;
         }
     }
+    CopyTheTailSprites(originalFrame);
+}
+
+void LoginScene::CopyTheTailSprites(bool originalFrame)
+{
     if (originalFrame)
     {
         m_tailSpriteReplay = m_tailSprites;

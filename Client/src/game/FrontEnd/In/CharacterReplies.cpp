@@ -70,6 +70,38 @@ void OnCharacterList(const Network::Packet& packet, LoginFlow& flow, ISessionLin
 // whoever was there; with 0 or 2, a warning that reopens the window. With another value the original does nothing and
 // waits with warning 0x5d open (Q-C114): so does MuRet, and the wait's limit closes the session. A slot over 4 has no
 // position in the original (0x4c2290 leaves the stack's): it is not added.
+namespace
+{
+// False when the session does not take it: the state stays.
+bool AddTheCreatedCharacter(const Protocol::FrontEnd::CharacterCreateResult& created, LoginFlow& flow,
+                            ISessionLink& session)
+{
+    Protocol::FrontEnd::CharacterEntry entry;
+    entry.slot = created.slot;
+    entry.name = created.name;
+    entry.level = created.level;
+    entry.classByte = created.classByte;
+    entry.withoutEquipment = true;
+    entry.guildStatus = Protocol::FrontEnd::NoGuildStatus;
+    std::vector<Protocol::FrontEnd::CharacterEntry>& characters = flow.characters->characters;
+    const auto same = std::ranges::find(characters, entry.slot, &Protocol::FrontEnd::CharacterEntry::slot);
+    if (same != characters.end())
+    {
+        *same = entry;
+    }
+    else
+    {
+        characters.push_back(entry);
+    }
+    if (!session.ApplyCreatedCharacter(entry))
+    {
+        return false;
+    }
+    session.Log().Info("se creó el personaje del lugar {}", entry.slot);
+    return true;
+}
+} // namespace
+
 void OnCreateResult(const Network::Packet& packet, LoginFlow& flow, ISessionLink& session)
 {
     if (session.State() != FrontEnd::SessionState::WaitingCreateResult)
@@ -99,30 +131,9 @@ void OnCreateResult(const Network::Packet& packet, LoginFlow& flow, ISessionLink
         {
             session.Log().Warning("el personaje creado no se suma: el lugar {} no está en la selección", created.slot);
         }
-        else
+        else if (!AddTheCreatedCharacter(created, flow, session))
         {
-            Protocol::FrontEnd::CharacterEntry entry;
-            entry.slot = created.slot;
-            entry.name = created.name;
-            entry.level = created.level;
-            entry.classByte = created.classByte;
-            entry.withoutEquipment = true;
-            entry.guildStatus = Protocol::FrontEnd::NoGuildStatus;
-            std::vector<Protocol::FrontEnd::CharacterEntry>& characters = flow.characters->characters;
-            const auto same = std::ranges::find(characters, entry.slot, &Protocol::FrontEnd::CharacterEntry::slot);
-            if (same != characters.end())
-            {
-                *same = entry;
-            }
-            else
-            {
-                characters.push_back(entry);
-            }
-            if (!session.ApplyCreatedCharacter(entry))
-            {
-                return;
-            }
-            session.Log().Info("se creó el personaje del lugar {}", entry.slot);
+            return;
         }
     }
     else

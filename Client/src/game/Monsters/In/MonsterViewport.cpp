@@ -174,6 +174,37 @@ Core::Expected<std::string, std::string> FormatTheSummonName(std::string_view fo
     return text;
 }
 
+Core::Expected<void, std::string> DropTheArrivalBolts(Kernel::ActorState& actor,
+                                                      const Kernel::WorldEntryResources& resources)
+{
+    // 0x51746e..0x517555: four 0x530860, the bolt that falls on the summon (FaunaJointCreation.cpp); width rand() %
+    // 10 plus 60, 50, 50 and 60 (0x6b86cc and 0x6b86b0; fild and fadd, stored as float). With the pool full, the
+    // rand() still happen.
+    constexpr std::int32_t ArrivalBolt = 0x615, ArrivalSubtype = 1;
+    constexpr int WidthSpan = 10;
+    constexpr std::array<double, 4> WidthBases{60.0, 50.0, 50.0, 60.0};
+    constexpr std::array<std::uint32_t, 4> Calls{0x5174a5, 0x5174de, 0x517517, 0x517550};
+    for (std::size_t bolt = 0; bolt < WidthBases.size(); ++bolt)
+    {
+        const int jitter = resources.cloth.random.Next() % WidthSpan;
+        const Kernel::JointRequest request{.type = ArrivalBolt,
+                                           .firstPosition = actor.position,
+                                           .secondPosition = actor.position,
+                                           .angles = actor.angles,
+                                           .subtype = ArrivalSubtype,
+                                           .ownerContext = nullptr,
+                                           .scale = static_cast<float>(static_cast<double>(jitter) + WidthBases[bolt]),
+                                           .key = -1,
+                                           .skill = 0,
+                                           .skillSerial = 0,
+                                           .target = -1};
+        if (auto made = Joints::CreateFaunaJoint(resources.world.DrawTail().joints, request, resources.cloth.random);
+            !made.HasValue())
+            return Core::Unexpected(std::format("{:#x}: {}", Calls[bolt], made.Error()));
+    }
+    return {};
+}
+
 // 0x517400(owner, key, type, X, Y, just arrived).
 Core::Expected<std::size_t, std::string> CreateSummon(const Protocol::Actors::SummonRecord& record,
                                                       const Kernel::WorldEntryResources& resources)
@@ -206,33 +237,8 @@ Core::Expected<std::size_t, std::string> CreateSummon(const Protocol::Actors::Su
         return Core::Unexpected(put.Error());
     if (record.isNew)
     {
-        // 0x51746e..0x517555: four 0x530860, the bolt that falls on the summon (FaunaJointCreation.cpp); width rand() %
-        // 10 plus 60, 50, 50 and 60 (0x6b86cc and 0x6b86b0; fild and fadd, stored as float). With the pool full, the
-        // rand() still happen.
-        constexpr std::int32_t ArrivalBolt = 0x615, ArrivalSubtype = 1;
-        constexpr int WidthSpan = 10;
-        constexpr std::array<double, 4> WidthBases{60.0, 50.0, 50.0, 60.0};
-        constexpr std::array<std::uint32_t, 4> Calls{0x5174a5, 0x5174de, 0x517517, 0x517550};
-        for (std::size_t bolt = 0; bolt < WidthBases.size(); ++bolt)
-        {
-            const int jitter = resources.cloth.random.Next() % WidthSpan;
-            const Kernel::JointRequest request{.type = ArrivalBolt,
-                                               .firstPosition = actor.position,
-                                               .secondPosition = actor.position,
-                                               .angles = actor.angles,
-                                               .subtype = ArrivalSubtype,
-                                               .ownerContext = nullptr,
-                                               .scale =
-                                                   static_cast<float>(static_cast<double>(jitter) + WidthBases[bolt]),
-                                               .key = -1,
-                                               .skill = 0,
-                                               .skillSerial = 0,
-                                               .target = -1};
-            if (auto made =
-                    Joints::CreateFaunaJoint(resources.world.DrawTail().joints, request, resources.cloth.random);
-                !made.HasValue())
-                return Core::Unexpected(std::format("{:#x}: {}", Calls[bolt], made.Error()));
-        }
+        if (auto dropped = DropTheArrivalBolts(actor, resources); !dropped.HasValue())
+            return Core::Unexpected(dropped.Error());
     }
     return created;
 }
@@ -278,6 +284,37 @@ bool IsSummonType(std::uint16_t type)
     return type >= FirstSummon && type <= LastSummon;
 }
 
+Core::Expected<void, std::string> ArriveAsANewMonster(Kernel::ActorState& actor, std::size_t index, bool summon,
+                                                      const Kernel::WorldEntryResources& resources,
+                                                      const Actors::IViewportHooks& hooks)
+{
+    Kernel::WorldState& world = resources.world;
+    auto& random = resources.cloth.random;
+    if (auto arrived = ArriveAsNew(actor, resources); !arrived.HasValue())
+        return arrived;
+    // 0x4ca5d5..0x4ca611: the magic circle 0xec (0x518cf0, Effects/BlastModelEffects) and the 0x5d5 bolt (0x53fe70)
+    // that follows the character in its step, like the transformed one of 0x4c965c; neither draws rand(). With the
+    // table full, nothing.
+    if (auto circle = hooks.CreateTheMagicCircle(actor); !circle.HasValue())
+        return Core::Unexpected(std::format("0x4ca5f6: {}", circle.Error()));
+    const Particles::ParticleOwner owner{Particles::ParticleOwnerKind::Actor, index};
+    if (auto bolt = world.Particles().CreateOwnedChecked({Particles::LightningParticle, actor.position, actor.angles,
+                                                          actor.light, Particles::LightningFollowSubtype, 1.0f},
+                                                         0.0f, random, 0, owner);
+        !bolt.HasValue())
+        return Core::Unexpected(
+            std::format("0x4ca611: la partícula 0x5d5/2, error {}", static_cast<unsigned>(bolt.Error())));
+    // 0x4ca616..0x4ca642
+    if (summon)
+    {
+        constexpr Audio::SoundId SummonSound = Sound::WallFallSound;
+        actor.animation.frame = 0.0f;
+        actor.animation.previousKey = 0;
+        world.RequestSound(SummonSound);
+    }
+    return {};
+}
+
 Core::Expected<void, std::string> ApplySummonRecord(const Protocol::Actors::SummonRecord& record,
                                                     const Kernel::WorldEntryResources& resources,
                                                     const Actors::IViewportHooks& hooks)
@@ -311,32 +348,7 @@ Core::Expected<void, std::string> ApplySummonRecord(const Protocol::Actors::Summ
     }
     // 0x4ca5c4..0x4ca748.
     if (record.isNew)
-    {
-        if (auto arrived = ArriveAsNew(actor, resources); !arrived.HasValue())
-            return arrived;
-        // 0x4ca5d5..0x4ca611: the magic circle 0xec (0x518cf0, Effects/BlastModelEffects) and the 0x5d5 bolt (0x53fe70)
-        // that follows the character in its step, like the transformed one of 0x4c965c; neither draws rand(). With the
-        // table full, nothing.
-        if (auto circle = hooks.CreateTheMagicCircle(actor); !circle.HasValue())
-            return Core::Unexpected(std::format("0x4ca5f6: {}", circle.Error()));
-        const Particles::ParticleOwner owner{Particles::ParticleOwnerKind::Actor, index};
-        if (auto bolt =
-                world.Particles().CreateOwnedChecked({Particles::LightningParticle, actor.position, actor.angles,
-                                                      actor.light, Particles::LightningFollowSubtype, 1.0f},
-                                                     0.0f, random, 0, owner);
-            !bolt.HasValue())
-            return Core::Unexpected(
-                std::format("0x4ca611: la partícula 0x5d5/2, error {}", static_cast<unsigned>(bolt.Error())));
-        // 0x4ca616..0x4ca642
-        if (summon)
-        {
-            constexpr Audio::SoundId SummonSound = Sound::WallFallSound;
-            actor.animation.frame = 0.0f;
-            actor.animation.previousKey = 0;
-            world.RequestSound(SummonSound);
-        }
-        return {};
-    }
+        return ArriveAsANewMonster(actor, index, summon, resources, hooks);
     return Actors::WalkToTheTarget(actor, record.targetX, record.targetY, resources);
 }
 

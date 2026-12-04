@@ -153,69 +153,83 @@ Core::Expected<void, std::string> NpcWindowOpened(const NpcWindowContext& contex
     return {};
 }
 
+namespace
+{
+Core::Expected<bool, std::string> CloseTheWarehouse(const NpcWindowContext& context)
+{
+    if (context.world.GameUi().field78abb39 != 0)
+        return false;
+    EmptyTheGrid(context.world.NpcGrids().grid);
+    if (context.world.Cursor().count > 0)
+    {
+        const Items::InventoryMoveContext moves{.world = context.world,
+                                                .items = context.states.items,
+                                                .random = context.random,
+                                                .services = context.services};
+        if (auto returned = Items::ReturnTheCursorItem(moves); !returned.HasValue())
+            return Core::Unexpected(returned.Error());
+    }
+    if (auto sent = Ui::SendThrough(context.send, Npc::WriteWarehouseClose(), "0x658567: el C1 03 82");
+        !sent.HasValue())
+        return Core::Unexpected(sent.Error());
+    context.world.WarehouseLock().locked = 0;
+    return true;
+}
+
+Core::Expected<bool, std::string> CloseTheChaosBox(const NpcWindowContext& context)
+{
+    if (!GridIsEmpty(context.world.NpcGrids().chaosBox) || context.world.Cursor().count > 0)
+    {
+        if (auto shown = ShowTheMessage(context.services, ChaosBoxNotEmptyText, ErrorMessage, "0x658959");
+            !shown.HasValue())
+            return Core::Unexpected(shown.Error());
+        return false;
+    }
+    if (auto sent = Ui::SendThrough(context.send, Npc::WriteChaosBoxClose(), "0x658767: el C1 03 87"); !sent.HasValue())
+        return Core::Unexpected(sent.Error());
+    EmptyTheGrid(context.world.NpcGrids().chaosBox);
+    return true;
+}
+
+// 0x658dda..0x658dfd: with something in the box, text 1211 without closing; otherwise, 0x4499b0, which looks at it
+// again.
+Core::Expected<bool, std::string> CloseTheTrainerBox(const NpcWindowContext& context)
+{
+    if (PetTrainer::TrainerBoxHasItems(context.world))
+    {
+        if (auto shown = ShowTheMessage(context.services, TrainerBoxNotEmptyText, ErrorMessage, "0x658def");
+            !shown.HasValue())
+            return Core::Unexpected(shown.Error());
+        return false;
+    }
+    auto closed = PetTrainer::CloseTheTrainer(context.world, &context.services, context.send);
+    if (!closed.HasValue())
+        return Core::Unexpected(std::move(closed).Error());
+    return true;
+}
+
+Core::Expected<bool, std::string> CloseTheShop(const NpcWindowContext& context)
+{
+    if (auto sent = Ui::SendThrough(context.send, Protocol::Session::WriteWindowClose(), "0x659063: el C1 03 31");
+        !sent.HasValue())
+        return Core::Unexpected(sent.Error());
+    EmptyTheGrid(context.world.NpcGrids().grid);
+    return true;
+}
+} // namespace
+
 Core::Expected<bool, std::string> NpcWindowClosing(const NpcWindowContext& context, Ui::PanelId id)
 {
     switch (id)
     {
     case Ui::WarehousePanel:
-    {
-        if (context.world.GameUi().field78abb39 != 0)
-            return false;
-        EmptyTheGrid(context.world.NpcGrids().grid);
-        if (context.world.Cursor().count > 0)
-        {
-            const Items::InventoryMoveContext moves{.world = context.world,
-                                                    .items = context.states.items,
-                                                    .random = context.random,
-                                                    .services = context.services};
-            if (auto returned = Items::ReturnTheCursorItem(moves); !returned.HasValue())
-                return Core::Unexpected(returned.Error());
-        }
-        if (auto sent = Ui::SendThrough(context.send, Npc::WriteWarehouseClose(), "0x658567: el C1 03 82");
-            !sent.HasValue())
-            return Core::Unexpected(sent.Error());
-        context.world.WarehouseLock().locked = 0;
-        return true;
-    }
+        return CloseTheWarehouse(context);
     case Ui::ChaosBoxPanel:
-    {
-        if (!GridIsEmpty(context.world.NpcGrids().chaosBox) || context.world.Cursor().count > 0)
-        {
-            if (auto shown = ShowTheMessage(context.services, ChaosBoxNotEmptyText, ErrorMessage, "0x658959");
-                !shown.HasValue())
-                return Core::Unexpected(shown.Error());
-            return false;
-        }
-        if (auto sent = Ui::SendThrough(context.send, Npc::WriteChaosBoxClose(), "0x658767: el C1 03 87");
-            !sent.HasValue())
-            return Core::Unexpected(sent.Error());
-        EmptyTheGrid(context.world.NpcGrids().chaosBox);
-        return true;
-    }
+        return CloseTheChaosBox(context);
     case Ui::TrainerPanel:
-    {
-        // 0x658dda..0x658dfd: with something in the box, text 1211 without closing; otherwise, 0x4499b0, which looks at
-        // it again.
-        if (PetTrainer::TrainerBoxHasItems(context.world))
-        {
-            if (auto shown = ShowTheMessage(context.services, TrainerBoxNotEmptyText, ErrorMessage, "0x658def");
-                !shown.HasValue())
-                return Core::Unexpected(shown.Error());
-            return false;
-        }
-        auto closed = PetTrainer::CloseTheTrainer(context.world, &context.services, context.send);
-        if (!closed.HasValue())
-            return Core::Unexpected(std::move(closed).Error());
-        return true;
-    }
+        return CloseTheTrainerBox(context);
     case Ui::NpcShopPanel:
-    {
-        if (auto sent = Ui::SendThrough(context.send, Protocol::Session::WriteWindowClose(), "0x659063: el C1 03 31");
-            !sent.HasValue())
-            return Core::Unexpected(sent.Error());
-        EmptyTheGrid(context.world.NpcGrids().grid);
-        return true;
-    }
+        return CloseTheShop(context);
     default:
         return Core::Unexpected(std::format("0x657ab0({:#x}) no es una ventana de NPC", id));
     }

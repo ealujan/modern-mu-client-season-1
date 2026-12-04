@@ -37,6 +37,136 @@ bool Intersect(const Rect& a, const Rect& b)
     return std::max(a.x, b.x) < std::min(a.x + a.width, b.x + b.width) &&
            std::max(a.y, b.y) < std::min(a.y + a.height, b.y + b.height);
 }
+
+// The head while dragged (0x65f720): where it goes, its size and the squares around its four corners.
+struct DraggedHead
+{
+    NewUiWindow& window;
+    bool& stuck;
+    Point at;
+    int width = 0;
+    int height = 0;
+    std::array<Rect, 4> corners;
+};
+
+void PlaceTheHead(const DraggedHead& head, Point to, Core::PixelSize screen)
+{
+    head.window.PlaceAt(to, screen);
+    head.stuck = true;
+}
+
+// 0x65fbb0: only if something stays inside the screen.
+void StickAt(const DraggedHead& head, Point at, Core::PixelSize screen)
+{
+    const Rect bounds = head.window.Bounds(screen);
+    const Rect moved{.x = at.x, .y = at.y, .width = bounds.width, .height = bounds.height};
+    if (Intersect(Rect{.x = 0, .y = 0, .width = screen.width, .height = screen.height}, moved))
+    {
+        PlaceTheHead(head, at, screen);
+    }
+}
+
+// The screen's corners and, if not, its edges (vtable + 8, without 0x65fbb0).
+void StickToTheScreen(const DraggedHead& head, Core::PixelSize screen)
+{
+    const Point at = head.at;
+    const int w = head.width;
+    const int h = head.height;
+    const int screenW = screen.width;
+    const int screenH = screen.height;
+    if (head.corners[0].Contains(Point{0, 0}))
+    {
+        PlaceTheHead(head, Point{0, 0}, screen);
+    }
+    else if (head.corners[1].Contains(Point{screenW, 0}))
+    {
+        PlaceTheHead(head, Point{screenW - w, 0}, screen);
+    }
+    else if (head.corners[2].Contains(Point{0, screenH}))
+    {
+        PlaceTheHead(head, Point{0, screenH - h}, screen);
+    }
+    else if (head.corners[3].Contains(Point{screenW, screenH}))
+    {
+        PlaceTheHead(head, Point{screenW - w, screenH - h}, screen);
+    }
+    else if (at.y - StickDistance < 0 && at.y + StickDistance > 0)
+    {
+        PlaceTheHead(head, Point{at.x, 0}, screen);
+    }
+    else if (at.y + h - StickDistance < screenH && at.y + h + StickDistance > screenH)
+    {
+        PlaceTheHead(head, Point{at.x, screenH - h}, screen);
+    }
+    else if (at.x - StickDistance < 0 && at.x + StickDistance > 0)
+    {
+        PlaceTheHead(head, Point{0, at.y}, screen);
+    }
+    else if (at.x + w - StickDistance < screenW && at.x + w + StickDistance > screenW)
+    {
+        PlaceTheHead(head, Point{screenW - w, at.y}, screen);
+    }
+}
+
+// 0x65f94a: a corner of the other near a different corner of this one sticks the two corners, and it ends (the table
+// at 0x65fb94).
+bool StickToACorner(const DraggedHead& head, const NewUiWindow& other, Core::PixelSize screen)
+{
+    const Rect v = other.Bounds(screen);
+    const std::array<Point, 4> points{Point{v.x, v.y}, Point{v.x + v.width, v.y}, Point{v.x, v.y + v.height},
+                                      Point{v.x + v.width, v.y + v.height}};
+    for (std::size_t i = 0; i < head.corners.size(); ++i)
+    {
+        for (std::size_t j = 0; j < points.size(); ++j)
+        {
+            if (i == j || !head.corners[i].Contains(points[j]))
+            {
+                continue;
+            }
+            const int left = j % 2 == 0 ? v.x : v.x + v.width;
+            const int top = j < 2 ? v.y : v.y + v.height;
+            const int x = i % 2 == 0 ? left : left - head.width;
+            const int y = i < 2 ? top : top - head.height;
+            StickAt(head, Point{x, y}, screen);
+            return true;
+        }
+    }
+    return false;
+}
+
+// 0x65f99d: otherwise, an edge. With the two overlapping in width, above or below the other; otherwise, with the two
+// overlapping in height, to its right or left. Goes on with the rest.
+void StickToAnEdge(const DraggedHead& head, const NewUiWindow& other, Core::PixelSize screen)
+{
+    const Rect v = other.Bounds(screen);
+    const Point at = head.at;
+    const int w = head.width;
+    const int h = head.height;
+    if (v.x < at.x + w - StickDistance && v.x + v.width > at.x + StickDistance)
+    {
+        const int bottom = v.y + v.height;
+        if (bottom > at.y - StickDistance && bottom < at.y + StickDistance)
+        {
+            StickAt(head, Point{at.x, bottom}, screen);
+        }
+        else if (v.y > at.y + h - StickDistance && v.y < at.y + h + StickDistance)
+        {
+            StickAt(head, Point{at.x, v.y - h}, screen);
+        }
+    }
+    else if (v.y < at.y + h - StickDistance && v.y + v.height > at.y + StickDistance)
+    {
+        const int right = v.x + v.width;
+        if (right > at.x - StickDistance && right < at.x + StickDistance)
+        {
+            StickAt(head, Point{right, at.y}, screen);
+        }
+        else if (v.x > at.x + w - StickDistance && v.x < at.x + w + StickDistance)
+        {
+            StickAt(head, Point{v.x - w, at.y}, screen);
+        }
+    }
+}
 } // namespace
 
 std::optional<Point> MouseOfTheTurn(NewUiTurn turn, const Input::InputState& input, Core::PixelSize screen)
@@ -157,31 +287,9 @@ void NewUi::Step(const Input::InputState& input, Core::PixelSize screen, const S
     }
     m_hasTheMouse = false;
     const Point mouse = MouseInPixels(input, screen);
-    const auto underTheMouse = [&]() -> NewUiWindow*
-    {
-        for (const Entry& entry : m_entries)
-        {
-            if (entry.window->Hit(WindowHit::Area, mouse, screen))
-            {
-                return entry.window;
-            }
-        }
-        return nullptr;
-    };
-
-    // 0x65fc61: with the left button pressed, the first from the head with the mouse inside moves to the head with the
-    // focus; outside all of them, the head loses the focus. +0x8de9, which it zeroes on release, is read by nothing in
-    // login or selection.
     if (input.WasPressed(Input::MouseButton::Left))
     {
-        if (NewUiWindow* pressed = underTheMouse())
-        {
-            Raise(*pressed);
-        }
-        else
-        {
-            m_entries.front().focused = false;
-        }
+        FocusThePressed(mouse, screen);
     }
 
     // 0x65fccb: this frame's list, with every window's buttons without the mouse (0x669ed0 with 0), and with it those
@@ -192,7 +300,7 @@ void NewUi::Step(const Input::InputState& input, Core::PixelSize screen, const S
     {
         snapshot.push_back(entry.window);
     }
-    const NewUiWindow* attended = underTheMouse();
+    const NewUiWindow* attended = UnderTheMouse(mouse, screen);
 
     for (NewUiWindow* window : snapshot)
     {
@@ -222,8 +330,39 @@ void NewUi::Step(const Input::InputState& input, Core::PixelSize screen, const S
     }
 
     StickTheDragged(screen);
+    FindWhoHasTheMouse(mouse, screen);
+}
 
-    // 0x65fd8e: any with +0x10 between 1 and 4 (dragging is 2) or, from the head, the first with the mouse inside.
+// 0x65fc61: with the left button pressed, the first from the head with the mouse inside moves to the head with the
+// focus; outside all of them, the head loses the focus. +0x8de9, which it zeroes on release, is read by nothing in
+// login or selection.
+void NewUi::FocusThePressed(Point mouse, Core::PixelSize screen)
+{
+    if (NewUiWindow* pressed = UnderTheMouse(mouse, screen))
+    {
+        Raise(*pressed);
+    }
+    else
+    {
+        m_entries.front().focused = false;
+    }
+}
+
+NewUiWindow* NewUi::UnderTheMouse(Point mouse, Core::PixelSize screen) const
+{
+    for (const Entry& entry : m_entries)
+    {
+        if (entry.window->Hit(WindowHit::Area, mouse, screen))
+        {
+            return entry.window;
+        }
+    }
+    return nullptr;
+}
+
+// 0x65fd8e: any with +0x10 between 1 and 4 (dragging is 2) or, from the head, the first with the mouse inside.
+void NewUi::FindWhoHasTheMouse(Point mouse, Core::PixelSize screen)
+{
     for (const Entry& entry : m_entries)
     {
         if (entry.dragging)
@@ -266,20 +405,6 @@ void NewUi::Drag(Entry& entry, const Input::InputState& input, Point mouse, Core
     entry.dragFrom = mouse;
 }
 
-bool NewUi::StickAt(Entry& entry, Point at, Core::PixelSize screen)
-{
-    // 0x65fbb0: only if something stays inside the screen.
-    const Rect bounds = entry.window->Bounds(screen);
-    const Rect moved{.x = at.x, .y = at.y, .width = bounds.width, .height = bounds.height};
-    if (!Intersect(Rect{.x = 0, .y = 0, .width = screen.width, .height = screen.height}, moved))
-    {
-        return false;
-    }
-    entry.window->PlaceAt(at, screen);
-    entry.stuck = true;
-    return true;
-}
-
 void NewUi::StickTheDragged(Core::PixelSize screen)
 {
     // 0x65f720: only the head, and while dragged.
@@ -287,56 +412,19 @@ void NewUi::StickTheDragged(Core::PixelSize screen)
     {
         return;
     }
-    Entry& head = m_entries.front();
-    head.stuck = false;
-    const Rect bounds = head.window->Bounds(screen);
-    const int w = bounds.width;
-    const int h = bounds.height;
-    const Point at = head.dragAt;
-    const int screenW = screen.width;
-    const int screenH = screen.height;
-    const std::array<Rect, 4> corners{AroundCorner(at), AroundCorner(Point{at.x + w, at.y}),
-                                      AroundCorner(Point{at.x, at.y + h}), AroundCorner(Point{at.x + w, at.y + h})};
-    const auto place = [&](Point to)
-    {
-        head.window->PlaceAt(to, screen);
-        head.stuck = true;
-    };
-
-    // The screen's corners and, if not, its edges (vtable + 8, without 0x65fbb0).
-    if (corners[0].Contains(Point{0, 0}))
-    {
-        place(Point{0, 0});
-    }
-    else if (corners[1].Contains(Point{screenW, 0}))
-    {
-        place(Point{screenW - w, 0});
-    }
-    else if (corners[2].Contains(Point{0, screenH}))
-    {
-        place(Point{0, screenH - h});
-    }
-    else if (corners[3].Contains(Point{screenW, screenH}))
-    {
-        place(Point{screenW - w, screenH - h});
-    }
-    else if (at.y - StickDistance < 0 && at.y + StickDistance > 0)
-    {
-        place(Point{at.x, 0});
-    }
-    else if (at.y + h - StickDistance < screenH && at.y + h + StickDistance > screenH)
-    {
-        place(Point{at.x, screenH - h});
-    }
-    else if (at.x - StickDistance < 0 && at.x + StickDistance > 0)
-    {
-        place(Point{0, at.y});
-    }
-    else if (at.x + w - StickDistance < screenW && at.x + w + StickDistance > screenW)
-    {
-        place(Point{screenW - w, at.y});
-    }
-
+    Entry& entry = m_entries.front();
+    entry.stuck = false;
+    const Rect bounds = entry.window->Bounds(screen);
+    const Point at = entry.dragAt;
+    const DraggedHead head{.window = *entry.window,
+                           .stuck = entry.stuck,
+                           .at = at,
+                           .width = bounds.width,
+                           .height = bounds.height,
+                           .corners = {AroundCorner(at), AroundCorner(Point{at.x + bounds.width, at.y}),
+                                       AroundCorner(Point{at.x, at.y + bounds.height}),
+                                       AroundCorner(Point{at.x + bounds.width, at.y + bounds.height})}};
+    StickToTheScreen(head, screen);
     for (std::size_t k = 1; k < m_entries.size(); ++k)
     {
         const NewUiWindow& other = *m_entries[k].window;
@@ -344,53 +432,11 @@ void NewUi::StickTheDragged(Core::PixelSize screen)
         {
             continue;
         }
-        const Rect v = other.Bounds(screen);
-        const std::array<Point, 4> points{Point{v.x, v.y}, Point{v.x + v.width, v.y}, Point{v.x, v.y + v.height},
-                                          Point{v.x + v.width, v.y + v.height}};
-        // 0x65f94a: a corner of the other near a different corner of this one sticks the two corners, and it ends (the
-        // table at 0x65fb94).
-        for (std::size_t i = 0; i < corners.size(); ++i)
+        if (StickToACorner(head, other, screen))
         {
-            for (std::size_t j = 0; j < points.size(); ++j)
-            {
-                if (i == j || !corners[i].Contains(points[j]))
-                {
-                    continue;
-                }
-                const int left = j % 2 == 0 ? v.x : v.x + v.width;
-                const int top = j < 2 ? v.y : v.y + v.height;
-                const int x = i % 2 == 0 ? left : left - w;
-                const int y = i < 2 ? top : top - h;
-                static_cast<void>(StickAt(head, Point{x, y}, screen));
-                return;
-            }
+            return;
         }
-        // 0x65f99d: otherwise, an edge. With the two overlapping in width, above or below the other; otherwise, with
-        // the two overlapping in height, to its right or left. Goes on with the rest.
-        if (v.x < at.x + w - StickDistance && v.x + v.width > at.x + StickDistance)
-        {
-            const int bottom = v.y + v.height;
-            if (bottom > at.y - StickDistance && bottom < at.y + StickDistance)
-            {
-                static_cast<void>(StickAt(head, Point{at.x, bottom}, screen));
-            }
-            else if (v.y > at.y + h - StickDistance && v.y < at.y + h + StickDistance)
-            {
-                static_cast<void>(StickAt(head, Point{at.x, v.y - h}, screen));
-            }
-        }
-        else if (v.y < at.y + h - StickDistance && v.y + v.height > at.y + StickDistance)
-        {
-            const int right = v.x + v.width;
-            if (right > at.x - StickDistance && right < at.x + StickDistance)
-            {
-                static_cast<void>(StickAt(head, Point{right, at.y}, screen));
-            }
-            else if (v.x > at.x + w - StickDistance && v.x < at.x + w + StickDistance)
-            {
-                static_cast<void>(StickAt(head, Point{v.x - w, at.y}, screen));
-            }
-        }
+        StickToAnEdge(head, other, screen);
     }
 }
 

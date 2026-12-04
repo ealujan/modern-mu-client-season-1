@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "Data/Textures/TextureSet.h"
 #include "EngineApi.h"
 #include "Render/ITextureStore.h"
 #include "Render/SpriteBatch.h"
@@ -130,6 +131,10 @@ private:
     static void DrawPiecesAtPixels(SpriteBatch& batch, const Entry& entry, int pixelX, int pixelY);
     // Evicts the back of the list, the least recently drawn.
     void EvictOldest();
+    [[nodiscard]] TextExtent ExtentOf(const Key& key) const;
+    [[nodiscard]] Core::Expected<void, std::string> FreeSlotsFor(std::size_t boxes, const SpriteBatch& batch);
+    [[nodiscard]] Data::Textures::LoadedTexture PaintTheBox(const Key& key, const TextExtent& extent, std::size_t box,
+                                                            TextureSlot slot) const;
 
     const IGlyphRasterizer* m_rasterizer;
     ITextureStore* m_store;

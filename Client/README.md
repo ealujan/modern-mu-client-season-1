@@ -604,8 +604,8 @@ CI checks the boundaries with the tools in [`tools/architecture/`](tools/archite
 - `check_named_values.py`: a value of a home-only space (opcodes, subcodes, shared numbers) defined outside its home
   fails; in the other spaces, a literal outside the home that defines the value, or one value written as a literal in
   two files, fails. There is no baseline.
-- `check_function_size.py`: a function over 60 lines fails unless the baseline lists it at its size or more; the
-  switches transcribed from the original are listed exceptions.
+- `check_function_size.py`: a function over 60 lines fails; the switches transcribed from the original are listed
+  exceptions. There is no baseline.
 - `check_rounded_math.py`: math the C library or glm rounds is taken from `Math/RoundedMath.h` (ADR 0027).
 - `check_comment_language.py`: a comment in `src/` or `tests/` with a Spanish character outside a cited research title
   fails (CODING_RULES §9).

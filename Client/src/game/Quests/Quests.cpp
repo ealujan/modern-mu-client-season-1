@@ -417,6 +417,46 @@ Core::Expected<bool, std::string> HasTheQuestItems(const QuestContext& context, 
     return true;
 }
 
+namespace
+{
+std::uint16_t OwnLevelOf(const QuestContext& context)
+{
+    const Models::LogicalAccess own(context.world.OwnRecordDepth(), context.random, Models::OwnRecordCloseRandoms);
+    return context.world.OwnCharacter().level;
+}
+
+bool MeetsTheQuestCondition(const QuestContext& context, const Tables::QuestCondition& condition, bool checkZen)
+{
+    QuestState& quest = context.quest;
+    // 0x41902b..0x419044: the required quest, unsigned (0xffff is none).
+    if (static_cast<std::uint16_t>(condition.needQuest) != 0xffffu &&
+        QuestStateOf(quest, context.world.Panels().delegated.quest, static_cast<std::uint16_t>(condition.needQuest)) !=
+            QuestDone)
+        return false;
+    // 0x41904a..0x41922a: the level with the own record open; the minimum is compared unsigned (JA).
+    if (condition.minLevel != 0 && condition.minLevel > OwnLevelOf(context))
+        return false;
+    // 0x419235..0x419313: the maximum, with another opening (JC: the maximum below the level).
+    if (condition.maxLevel != 0 && condition.maxLevel < OwnLevelOf(context))
+        return false;
+    // 0x41931c..0x419407: the zen.
+    if (condition.zen == 0)
+        return true;
+    if (!checkZen)
+    {
+        quest.zen = condition.zen;
+        return true;
+    }
+    std::uint32_t money = 0;
+    {
+        const Models::LogicalAccess own(context.world.OwnRecordDepth(), context.random, Models::OwnRecordCloseRandoms);
+        money = context.world.OwnCharacter().zen;
+    }
+    quest.zen = condition.zen;
+    return condition.zen <= money;
+}
+} // namespace
+
 Core::Expected<bool, std::string> CheckTheQuestConditions(const QuestContext& context, std::size_t record,
                                                           bool checkZen)
 {
@@ -447,53 +487,8 @@ Core::Expected<bool, std::string> CheckTheQuestConditions(const QuestContext& co
             const Tables::QuestCondition& condition = current.conditions[static_cast<std::size_t>(c)];
             if (condition.link != entry.condition && condition.link != AnyEntry)
                 continue;
-            // 0x41902b..0x419044: the required quest, unsigned (0xffff is none).
-            if (static_cast<std::uint16_t>(condition.needQuest) != 0xffffu &&
-                QuestStateOf(quest, context.world.Panels().delegated.quest,
-                             static_cast<std::uint16_t>(condition.needQuest)) != QuestDone)
+            if (!MeetsTheQuestCondition(context, condition, checkZen))
                 return fail(condition);
-            // 0x41904a..0x41922a: the level with the own record open; the minimum is compared unsigned (JA).
-            if (condition.minLevel != 0)
-            {
-                std::uint16_t level = 0;
-                {
-                    const Models::LogicalAccess own(context.world.OwnRecordDepth(), context.random,
-                                                    Models::OwnRecordCloseRandoms);
-                    level = context.world.OwnCharacter().level;
-                }
-                if (condition.minLevel > level)
-                    return fail(condition);
-            }
-            // 0x419235..0x419313: the maximum, with another opening (JC: the maximum below the level).
-            if (condition.maxLevel != 0)
-            {
-                std::uint16_t level = 0;
-                {
-                    const Models::LogicalAccess own(context.world.OwnRecordDepth(), context.random,
-                                                    Models::OwnRecordCloseRandoms);
-                    level = context.world.OwnCharacter().level;
-                }
-                if (condition.maxLevel < level)
-                    return fail(condition);
-            }
-            // 0x41931c..0x419407: the zen.
-            if (condition.zen != 0)
-            {
-                if (!checkZen)
-                {
-                    quest.zen = condition.zen;
-                    continue;
-                }
-                std::uint32_t money = 0;
-                {
-                    const Models::LogicalAccess own(context.world.OwnRecordDepth(), context.random,
-                                                    Models::OwnRecordCloseRandoms);
-                    money = context.world.OwnCharacter().zen;
-                }
-                quest.zen = condition.zen;
-                if (condition.zen > money)
-                    return fail(condition);
-            }
         }
     }
     return true;

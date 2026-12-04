@@ -62,9 +62,7 @@ class CheckFunctionSizeTest(unittest.TestCase):
         self.dir = pathlib.Path(temporary.name)
         self.src = self.dir / 'src'
         self.src.mkdir()
-        self.baseline = self.dir / 'baseline.tsv'
         self.exceptions = self.dir / 'exceptions.tsv'
-        self.baseline.write_text('file\tfunction\tlines\n', encoding='utf-8')
         self.exceptions.write_text('file\tfunction\twhy\n', encoding='utf-8')
 
     def source(self, path, text):
@@ -72,15 +70,10 @@ class CheckFunctionSizeTest(unittest.TestCase):
         file.parent.mkdir(parents=True, exist_ok=True)
         file.write_text(text, encoding='utf-8')
 
-    def baseline_rows(self, *rows):
-        self.baseline.write_text('file\tfunction\tlines\n' + ''.join('\t'.join(map(str, row)) + '\n' for row in rows),
-                                 encoding='utf-8')
-
-    def run_check(self, *extra):
+    def run_check(self):
         output = io.StringIO()
         with contextlib.redirect_stdout(output):
-            code = check_function_size.main(['--src', str(self.src), '--baseline', str(self.baseline),
-                                             '--exceptions', str(self.exceptions), *extra])
+            code = check_function_size.main(['--src', str(self.src), '--exceptions', str(self.exceptions)])
         return code, output.getvalue()
 
     def test_a_function_at_the_limit_passes(self):
@@ -88,58 +81,11 @@ class CheckFunctionSizeTest(unittest.TestCase):
         code, output = self.run_check()
         self.assertEqual(code, 0, output)
 
-    def test_a_new_function_over_the_limit_fails(self):
+    def test_a_function_over_the_limit_fails(self):
         self.source('game/A.cpp', function('Long', 61))
         code, output = self.run_check()
         self.assertEqual(code, 1)
         self.assertIn('game/A.cpp:1 Long: 61 lines; the limit is 60', output)
-
-    def test_a_baseline_row_allows_its_size_and_not_one_line_more(self):
-        self.baseline_rows(('game/A.cpp', 'Long', 70))
-        self.source('game/A.cpp', function('Long', 70))
-        self.assertEqual(self.run_check()[0], 0)
-        self.source('game/A.cpp', function('Long', 71))
-        code, output = self.run_check()
-        self.assertEqual(code, 1)
-        self.assertIn('Long: 71 lines; its baseline row allows 70', output)
-
-    def test_a_shrunk_function_fails_until_the_baseline_shrinks(self):
-        self.baseline_rows(('game/A.cpp', 'Long', 70))
-        self.source('game/A.cpp', function('Long', 65))
-        code, output = self.run_check()
-        self.assertEqual(code, 1)
-        self.assertIn('game/A.cpp Long: 70 -> 65', output)
-        self.assertEqual(self.run_check('--shrink-baseline')[0], 0)
-        self.assertEqual(self.baseline.read_text(encoding='utf-8'), 'file\tfunction\tlines\ngame/A.cpp\tLong\t65\n')
-        self.assertEqual(self.run_check()[0], 0)
-
-    def test_a_row_whose_function_left_is_dropped_by_the_shrink(self):
-        self.baseline_rows(('game/A.cpp', 'Gone', 70), ('game/A.cpp', 'Split', 80))
-        self.source('game/A.cpp', function('Split', 40))
-        code, output = self.run_check()
-        self.assertEqual(code, 1)
-        self.assertIn('game/A.cpp Gone: 70 -> gone', output)
-        self.assertIn('game/A.cpp Split: 80 -> gone', output)
-        self.run_check('--shrink-baseline')
-        self.assertEqual(self.baseline.read_text(encoding='utf-8'), 'file\tfunction\tlines\n')
-
-    def test_the_shrink_never_adds_or_grows_a_row(self):
-        self.baseline_rows(('game/A.cpp', 'Long', 70))
-        self.source('game/A.cpp', function('Long', 75) + function('New', 61))
-        code, output = self.run_check('--shrink-baseline')
-        self.assertEqual(code, 1)
-        self.assertIn('Long: 75 lines; its baseline row allows 70', output)
-        self.assertIn('New: 61 lines; the limit is 60', output)
-        self.assertEqual(self.baseline.read_text(encoding='utf-8'), 'file\tfunction\tlines\ngame/A.cpp\tLong\t70\n')
-
-    def test_functions_of_one_name_match_its_rows_from_the_largest_down(self):
-        self.baseline_rows(('game/A.cpp', 'Draw', 90), ('game/A.cpp', 'Draw', 70))
-        self.source('game/A.cpp', function('Draw', 70) + function('Draw', 90))
-        self.assertEqual(self.run_check()[0], 0)
-        self.source('game/A.cpp', function('Draw', 80) + function('Draw', 80))
-        code, output = self.run_check()
-        self.assertEqual(code, 1)
-        self.assertIn('Draw: 80 lines; its baseline row allows 70', output)
 
     def test_an_exception_is_not_measured(self):
         self.exceptions.write_text('file\tfunction\twhy\ngame/A.cpp\tByType\tthe switch on the type of 0x401000\n',
@@ -162,12 +108,6 @@ class CheckFunctionSizeTest(unittest.TestCase):
         code, output = self.run_check()
         self.assertEqual(code, 1)
         self.assertIn('needs a why', output)
-
-    def test_a_baseline_row_at_the_limit_is_invalid(self):
-        self.baseline_rows(('game/A.cpp', 'Short', 60))
-        code, output = self.run_check()
-        self.assertEqual(code, 1)
-        self.assertIn('not over 60', output)
 
 
 if __name__ == '__main__':

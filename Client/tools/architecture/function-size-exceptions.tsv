@@ -39,6 +39,8 @@ game/Skills/AttackSkillCases.cpp	StepTheTargetSkill	the attack step by skill, on
 game/Skills/In/SkillReplies.cpp	ApplyMagicCancel	the magic cancel of 0x4cecfe, by skill
 game/Skills/In/SkillReplies.cpp	CastTheSkill	the skill cast of the 19 (0x4cde62), by skill
 game/Tooltips/FloorItemNames.cpp	ComposeTheName	the floor item's name by model of 0x5ba7d5..0x5bb811
+game/Ui/PanelRegistry.cpp	PanelRegistry::CloseTheCase	the checks of 0x657ab0, by panel
+game/Ui/PanelRegistry.cpp	PanelRegistry::IsOpen	the cases of 0x659290, by panel
 game/WorldObjects/WorldObjectStepServices.cpp	StepAidaObject	the Aida objects' step, by type
 game/WorldObjects/WorldObjects.cpp	ApplyLorenciaCases	Lorencia's objects, by type
 game/WorldObjects/WorldObjects.cpp	StepLorenciaCases	map 0's cases of 0x604d6f, by type

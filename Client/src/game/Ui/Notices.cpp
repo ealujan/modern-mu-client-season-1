@@ -1,5 +1,6 @@
 #include "Ui/Notices.h"
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <optional>
@@ -17,82 +18,59 @@ NoticeId Notice(NoticeId notice)
 {
     return notice;
 }
+
+struct NoticeText
+{
+    NoticeId notice = 0;
+    std::size_t text = 0;
+};
+
+// The notices of a single text.
+constexpr std::array OneTexts{NoticeText{0x15, 407},
+                              NoticeText{0x16, 414},
+                              NoticeText{0x17, 415},
+                              NoticeText{0x18, 416},
+                              NoticeText{ServerFullNotice, 416},
+                              NoticeText{0x19, 417},
+                              NoticeText{BlockedAccountNotice, 417},
+                              NoticeText{0x1b, 408},
+                              NoticeText{0x1c, 409},
+                              NoticeText{0x25, 433},
+                              NoticeText{0x26, 435},
+                              NoticeText{EmptyAccountNotice, 403},
+                              NoticeText{EmptyPasswordNotice, 404},
+                              NoticeText{ConnectFailedNotice, 402},
+                              NoticeText{LockedCharacterNotice, 434},
+                              NoticeText{CreateRefusedNotice, 1716},
+                              NoticeText{CharacterLimitNotice, 396},
+                              NoticeText{PleaseWaitNotice, 471},
+                              NoticeText{ConfirmDeletionNotice, 1712},
+                              NoticeText{DeletionCodeNotice, 1713},
+                              NoticeText{CharacterDeletedNotice, 1714},
+                              NoticeText{BlockedCharacterNotice, 439},
+                              NoticeText{ForbiddenNameNotice, 1715},
+                              NoticeText{ShortNameNotice, 390},
+                              NoticeText{SymbolNameNotice, 391},
+                              NoticeText{HighLevelNotice, 1711},
+                              NoticeText{InvalidCodeNotice, 401},
+                              NoticeText{GuildMemberNotice, 1654}};
 } // namespace
 
 std::optional<NoticeTexts> TextsOf(NoticeId notice)
 {
     // 0x6431b0's jump table, with the texts at 0x76bd1dc + 300 · index.
-    switch (notice)
-    {
-    case 0x15:
-        return One(407);
-    case 0x16:
-        return One(414);
-    case 0x17:
-        return One(415);
-    case 0x18:
-    case ServerFullNotice:
-        return One(416);
-    case 0x19:
-    case BlockedAccountNotice:
-        return One(417);
-    case 0x1a:
-    case VersionMismatchNotice:
+    if (notice == 0x1a || notice == VersionMismatchNotice)
         return NoticeTexts{.first = 405, .second = 406};
-    case 0x1b:
-        return One(408);
-    case 0x1c:
-        return One(409);
-    case 0x1d:
-    case 0x1e:
-    case 0x1f:
-    case 0x20:
+    if (notice >= 0x1d && notice <= 0x20)
         return One(410 + static_cast<std::size_t>(notice - 0x1d));
-    case 0x22:
-    case 0x23:
-    case 0x24:
+    if (notice >= 0x22 && notice <= 0x24)
         return One(597 + static_cast<std::size_t>(notice - 0x22));
-    case 0x25:
-        return One(433);
-    case 0x26:
-        return One(435);
-    case EmptyAccountNotice:
-        return One(403);
-    case EmptyPasswordNotice:
-        return One(404);
-    case ConnectFailedNotice:
-        return One(402);
-    case LockedCharacterNotice:
-        return One(434);
-    case CreateRefusedNotice:
-        return One(1716);
-    case CharacterLimitNotice:
-        return One(396);
-    case PleaseWaitNotice:
-        return One(471);
-    case ConfirmDeletionNotice:
-        return One(1712);
-    case DeletionCodeNotice:
-        return One(1713);
-    case CharacterDeletedNotice:
-        return One(1714);
-    case BlockedCharacterNotice:
-        return One(439);
-    case ForbiddenNameNotice:
-        return One(1715);
-    case ShortNameNotice:
-        return One(390);
-    case SymbolNameNotice:
-        return One(391);
-    case HighLevelNotice:
-        return One(1711);
-    case InvalidCodeNotice:
-        return One(401);
-    case GuildMemberNotice:
-        return One(1654);
-    default:
-        return std::nullopt;
+    for (const auto& [id, text] : OneTexts)
+    {
+        if (id == notice)
+            return One(text);
     }
+    return std::nullopt;
 }
 
 NoticeKind KindOf(NoticeId notice)

@@ -379,7 +379,28 @@ Core::Expected<void, std::string> SendTheElfCell(Kernel::ActorState& hero, const
 // and +0x379 at 3; the target's cell, ftol(position · 0.01f), to 0x77e1ba8 and 0x77e1bac. If it is not seen from the
 // logical cell (0x558800), nothing else. Otherwise, PathFinding2 to it (in +0x3e8 if found): with a path and no ranged
 // weapon (nor +0x376 at 9), SendMove (0x56acd0); otherwise, 0x561c50 and, with arrows, 0x5650c0(hero, hero, 1), which
-// does not read the third. Without arrows, MoveHero leaves there (Leave).
+// does not read the third. Without arrows, MoveHero leaves there (Leave). 0x59d67d..0x59d8a6: the hands, in another
+// access; the crossbow in the right or the bow in the left (with 0x814 and 0x815) do not walk.
+bool ShootsFromWhereItStands(const Kernel::ActorState& hero, const HeroMovementContext& context)
+{
+    const auto [right, left] = OwnHands(context);
+    const bool shoots = InHalfOpenRange(right, 0x808, 0x80f) || InHalfOpenRange(right, 0x810, 0xa00) ||
+                        InHalfOpenRange(left, 0x800, 0x807) || left == 0x811 || left == 0x814 || left == 0x815;
+    constexpr std::uint16_t ShootingWord376 = 9;
+    return shoots || hero.word376 == ShootingWord376;
+}
+
+// 0x59d65f..0x59d678.
+Core::Expected<bool, std::string> HasTheArrows(const HeroMovementContext& context)
+{
+    static const Items::InventoryServices NoServices{};
+    return Items::CheckTheArrows(
+        Items::InventoryMoveContext{.world = context.world,
+                                    .items = context.itemsState,
+                                    .random = context.random,
+                                    .services = context.inventory != nullptr ? *context.inventory : NoServices});
+}
+
 Core::Expected<MoveHeroEnd, std::string> AttackTheChosen(Kernel::ActorState& hero, const HeroMovementContext& context)
 {
     GameMovementState& state = context.movement;
@@ -422,26 +443,14 @@ Core::Expected<MoveHeroEnd, std::string> AttackTheChosen(Kernel::ActorState& her
     if (path)
     {
         hero.path = *path;
-        // 0x59d67d..0x59d8a6: the hands, in another access; the crossbow in the right or the bow in the left (with
-        // 0x814 and 0x815) do not walk.
-        const auto [right, left] = OwnHands(context);
-        const bool shoots = InHalfOpenRange(right, 0x808, 0x80f) || InHalfOpenRange(right, 0x810, 0xa00) ||
-                            InHalfOpenRange(left, 0x800, 0x807) || left == 0x811 || left == 0x814 || left == 0x815;
-        constexpr std::uint16_t ShootingWord376 = 9;
-        if (!shoots && hero.word376 != ShootingWord376)
+        if (!ShootsFromWhereItStands(hero, context))
         {
             if (auto sent = SendThePath(hero, target, context); !sent.HasValue())
                 return Core::Unexpected(sent.Error());
             return MoveHeroEnd::Continue;
         }
     }
-    // 0x59d65f..0x59d678.
-    static const Items::InventoryServices NoServices{};
-    const auto arrows = Items::CheckTheArrows(
-        Items::InventoryMoveContext{.world = context.world,
-                                    .items = context.itemsState,
-                                    .random = context.random,
-                                    .services = context.inventory != nullptr ? *context.inventory : NoServices});
+    const auto arrows = HasTheArrows(context);
     if (!arrows.HasValue())
         return Core::Unexpected(arrows.Error());
     if (!arrows.Value())
@@ -642,6 +651,80 @@ Core::Expected<void, std::string> FollowTheChosen(Kernel::ActorState& hero, cons
     return SendThePath(hero, target, context);
 }
 
+// 0x59b882..0x59b8cd: the pending click (which is consumed), the held button or the auto attack with the other chosen
+// (0x6c8e38) at 1, which the attack click leaves, and a chosen one (0x6c8e30).
+bool TakeTheClick(Kernel::MouseState& mouse, Kernel::WorldState& world)
+{
+    bool clicked = mouse.leftHeld;
+    if (mouse.pendingClick)
+    {
+        mouse.pendingClick = false;
+        clicked = true;
+    }
+    if (AutoAttacksHere(world, world.CurrentMap()) && world.SelectedTargets()[4] == 1 &&
+        world.SelectedTargets()[2] != -1)
+        clicked = true;
+    return clicked;
+}
+
+Core::Expected<MoveHeroEnd, std::string> ActOnTheClick(Kernel::ActorState& hero, const HeroMovementContext& context)
+{
+    Kernel::MouseState& mouse = context.world.Mouse();
+    if (const auto closed = CloseTheClickRecord(context); !closed.HasValue())
+        return Core::Unexpected(closed.Error());
+    mouse.updateTime = 0;
+    // 0x59cd2e..0x59cd43: outside the safe zone, 0x558bb0 says whether the chosen character is attacked (with none
+    // chosen, or with an item on the cursor, 0x7879fbc, it gives 0 and goes on at 0x59d8c3, as here).
+    bool attacks = false;
+    if (hero.safeZone == 0)
+    {
+        const auto attackable = context.hooks->IsAttackable(context.world, context.input.controlDown);
+        if (!attackable.HasValue())
+            return Core::Unexpected(attackable.Error());
+        attacks = attackable.Value();
+    }
+    // 0x59d8c3..0x59d8f5: without attacking, the chosen object (0x6c8e34) goes on at 0x59d8fb. The mount check (+0x3e2
+    // at 0 and +0x318 between 0x1c14 and 0x1c16 and at 0x1c37) never holds (Q-C1832).
+    const bool toTheObject = !attacks && context.world.SelectedTargets()[3] != -1;
+    // 0x59da75..0x59daa9: without attacking or an object, the chosen NPC (0x6c8e2c), with neither the NPC shop (a
+    // rand() of the protected byte) nor the warehouse open, goes to talk to it and goes on at 0x59e248; otherwise, it
+    // goes on with the floor item.
+    bool toTheNpc = false;
+    if (!attacks && !toTheObject && context.world.SelectedTargets()[1] != -1)
+    {
+        toTheNpc = !context.hooks->IsPanelOpen(context, Ui::NpcShopPanel) &&
+                   !context.hooks->IsPanelOpen(context, Ui::WarehousePanel);
+    }
+    if (attacks)
+    {
+        const auto attacked = AttackTheChosen(hero, context);
+        if (!attacked.HasValue() || attacked.Value() == MoveHeroEnd::Leave)
+            return attacked;
+    }
+    else if (toTheObject)
+    {
+        if (const auto walked = WalkToTheObject(hero, context, context.world.SelectedTargets()[3]); !walked.HasValue())
+            return Core::Unexpected(walked.Error());
+    }
+    else if (toTheNpc)
+    {
+        if (const auto walked = WalkToTheNpc(hero, context, context.world.SelectedTargets()[1]); !walked.HasValue())
+            return Core::Unexpected(walked.Error());
+    }
+    // 0x59dc5e..0x59ddea: with a chosen floor item, walk to it (CL9 milestone 5); otherwise, the terrain.
+    else if (context.world.SelectedTargets()[0] != -1)
+    {
+        if (const auto walked = WalkToTheFloorItem(hero, context, context.world.SelectedTargets()[0]);
+            !walked.HasValue())
+            return Core::Unexpected(walked.Error());
+    }
+    else if (const auto walked = UseGroundClick(hero, context); !walked.HasValue())
+    {
+        return Core::Unexpected(walked.Error());
+    }
+    return MoveHeroEnd::Continue;
+}
+
 Core::Expected<MoveHeroEnd, std::string> ProcessInput(Kernel::ActorState& hero, const HeroMovementContext& context)
 {
     GameMovementState& state = context.movement;
@@ -652,17 +735,7 @@ Core::Expected<MoveHeroEnd, std::string> ProcessInput(Kernel::ActorState& hero, 
     bool clicked = false;
     if (mouse.updateTime >= mouse.updateTimeMax && !state.movementBlocked)
     {
-        // 0x59b882..0x59b8cd: the pending click (which is consumed), the held button or the auto attack with the other
-        // chosen (0x6c8e38) at 1, which the attack click leaves, and a chosen one (0x6c8e30).
-        clicked = mouse.leftHeld;
-        if (mouse.pendingClick)
-        {
-            mouse.pendingClick = false;
-            clicked = true;
-        }
-        if (AutoAttacksHere(context.world, context.world.CurrentMap()) && context.world.SelectedTargets()[4] == 1 &&
-            context.world.SelectedTargets()[2] != -1)
-            clicked = true;
+        clicked = TakeTheClick(mouse, context.world);
         if (!clicked)
         {
             state.heldSince = context.input.worldTime;
@@ -680,63 +753,9 @@ Core::Expected<MoveHeroEnd, std::string> ProcessInput(Kernel::ActorState& hero, 
                 mouse.leftHeld = false;
             else if (CanStartThePath(hero))
             {
-                if (const auto closed = CloseTheClickRecord(context); !closed.HasValue())
-                    return Core::Unexpected(closed.Error());
-                mouse.updateTime = 0;
-                // 0x59cd2e..0x59cd43: outside the safe zone, 0x558bb0 says whether the chosen character is attacked
-                // (with none chosen, or with an item on the cursor, 0x7879fbc, it gives 0 and goes on at 0x59d8c3, as
-                // here).
-                bool attacks = false;
-                if (hero.safeZone == 0)
-                {
-                    const auto attackable = context.hooks->IsAttackable(context.world, context.input.controlDown);
-                    if (!attackable.HasValue())
-                        return Core::Unexpected(attackable.Error());
-                    attacks = attackable.Value();
-                }
-                // 0x59d8c3..0x59d8f5: without attacking, the chosen object (0x6c8e34) goes on at 0x59d8fb. The mount
-                // check (+0x3e2 at 0 and +0x318 between 0x1c14 and 0x1c16 and at 0x1c37) never holds (Q-C1832).
-                const bool toTheObject = !attacks && context.world.SelectedTargets()[3] != -1;
-                // 0x59da75..0x59daa9: without attacking or an object, the chosen NPC (0x6c8e2c), with neither the NPC
-                // shop (a rand() of the protected byte) nor the warehouse open, goes to talk to it and goes on at
-                // 0x59e248; otherwise, it goes on with the floor item.
-                bool toTheNpc = false;
-                if (!attacks && !toTheObject && context.world.SelectedTargets()[1] != -1)
-                {
-                    toTheNpc = !context.hooks->IsPanelOpen(context, Ui::NpcShopPanel) &&
-                               !context.hooks->IsPanelOpen(context, Ui::WarehousePanel);
-                }
-                if (attacks)
-                {
-                    const auto attacked = AttackTheChosen(hero, context);
-                    if (!attacked.HasValue())
-                        return Core::Unexpected(attacked.Error());
-                    if (attacked.Value() == MoveHeroEnd::Leave)
-                        return MoveHeroEnd::Leave;
-                }
-                else if (toTheObject)
-                {
-                    if (const auto walked = WalkToTheObject(hero, context, context.world.SelectedTargets()[3]);
-                        !walked.HasValue())
-                        return Core::Unexpected(walked.Error());
-                }
-                else if (toTheNpc)
-                {
-                    if (const auto walked = WalkToTheNpc(hero, context, context.world.SelectedTargets()[1]);
-                        !walked.HasValue())
-                        return Core::Unexpected(walked.Error());
-                }
-                // 0x59dc5e..0x59ddea: with a chosen floor item, walk to it (CL9 milestone 5); otherwise, the terrain.
-                else if (context.world.SelectedTargets()[0] != -1)
-                {
-                    if (const auto walked = WalkToTheFloorItem(hero, context, context.world.SelectedTargets()[0]);
-                        !walked.HasValue())
-                        return Core::Unexpected(walked.Error());
-                }
-                else if (const auto walked = UseGroundClick(hero, context); !walked.HasValue())
-                {
-                    return Core::Unexpected(walked.Error());
-                }
+                const auto acted = ActOnTheClick(hero, context);
+                if (!acted.HasValue() || acted.Value() == MoveHeroEnd::Leave)
+                    return acted;
             }
         }
     }
@@ -817,9 +836,7 @@ Core::Expected<void, std::string> MoveTheHero(Kernel::ActorState& hero, const He
                { return Terrain::TerrainHeightAt(*terrain.heights, *terrain.attributes, x, y, context.fixedHeight); }});
 }
 
-// 0x59afdf..0x59b185, between the counter and the head: the right click (0x7d36880) on the chosen character
-// (0x6c8e30, the frame's picking). None of this draws rand().
-Core::Expected<void, std::string> NameTheChosen(Kernel::WorldState& world, const IHeroMovementHooks& hooks)
+Core::Expected<void, std::string> NameTheFriendToAdd(Kernel::WorldState& world, const IHeroMovementHooks& hooks)
 {
     // 0x59afdf..0x59b033: with the add-friend box (+0xf0 of [0x5763514], which only 0x49d0b0 writes and 0x490200 sets
     // back to 0; JBE: unsigned) and the right click, if 0x490a00 finds it, the chosen one's name (+0x1d9, without
@@ -851,6 +868,15 @@ Core::Expected<void, std::string> NameTheChosen(Kernel::WorldState& world, const
             edit.text.Deselect();
         }
     }
+    return {};
+}
+
+// 0x59afdf..0x59b185, between the counter and the head: the right click (0x7d36880) on the chosen character
+// (0x6c8e30, the frame's picking). None of this draws rand().
+Core::Expected<void, std::string> NameTheChosen(Kernel::WorldState& world, const IHeroMovementHooks& hooks)
+{
+    if (auto named = NameTheFriendToAdd(world, hooks); !named.HasValue())
+        return named;
     // 0x59b036..0x59b086: the chat open (0x6c8e68), the hero in the safe zone (+0x3e2), a chosen one, the right click
     // and the chosen one's +0x376 at 0xff (only 0x5140c0 writes it, the tail of a monster's creation, with type 255).
     const std::int32_t chosen = world.SelectedTargets()[2];
@@ -886,6 +912,34 @@ Core::Expected<void, std::string> NameTheChosen(Kernel::WorldState& world, const
     return {};
 }
 
+Core::Expected<void, std::string> StopDuringTheTour(Kernel::ActorState& hero, const HeroMovementContext& context)
+{
+    const auto& terrain = Terrain::TerrainOrEmpty(context.terrain);
+    const auto stop =
+        StopContextForActor(hero, context, terrain, "0x59ae24: falta Player.bmd para parar durante el recorrido");
+    if (!stop.HasValue())
+        return Core::Unexpected(stop.Error());
+    const auto stopped = Actors::SetActorStop(hero, stop.Value());
+    if (!stopped.HasValue())
+        return Core::Unexpected(stopped.Error());
+    return {};
+}
+
+Core::Expected<void, std::string> FaceTheMouse(Kernel::ActorState& hero, const HeroMovementContext& context,
+                                               std::int32_t center, bool keepsTheHead)
+{
+    // 0x59b357: IsOpen(0x40000) no saca rand().
+    return StepHeroFacing({.hero = hero,
+                           .movement = context.movement,
+                           .secondGuildOpen = context.hooks->IsPanelOpen(context, Ui::SecondGuildPanel),
+                           .mouseOnUi = context.world.GameUi().mouseOnUi,
+                           .mouseX = context.input.mouseX,
+                           .mouseY = context.input.mouseY,
+                           .centerX = center,
+                           .headTurningAllowed = !keepsTheHead && hero.animation.action != 0x3e,
+                           .sendFacing = context.sendFacing});
+}
+
 } // namespace
 
 Core::Expected<void, std::string> StepHeroMovement(const HeroMovementContext& context)
@@ -897,17 +951,7 @@ Core::Expected<void, std::string> StepHeroMovement(const HeroMovementContext& co
     Kernel::LatchTheLeftButton(context.world.Mouse(), context.input.leftPressed, context.input.leftDown);
     // 0x59ae24: 0x4033d0, the camera tour (Events/Crywolf/CameraTour.h).
     if (context.hooks->CameraTourRunning(context.world))
-    {
-        const auto& terrain = Terrain::TerrainOrEmpty(context.terrain);
-        const auto stop =
-            StopContextForActor(hero, context, terrain, "0x59ae24: falta Player.bmd para parar durante el recorrido");
-        if (!stop.HasValue())
-            return Core::Unexpected(stop.Error());
-        const auto stopped = Actors::SetActorStop(hero, stop.Value());
-        if (!stopped.HasValue())
-            return Core::Unexpected(stopped.Error());
-        return {};
-    }
+        return StopDuringTheTour(hero, context);
     if (context.world.SelectedTargets()[2] != -1 && (hero.flags7c & 0x200000u) != 0)
         return {};
     if (hero.dying != 0 || (hero.flags78 & FrozenHeroFlag) != 0)
@@ -924,18 +968,7 @@ Core::Expected<void, std::string> StepHeroMovement(const HeroMovementContext& co
         return head;
     if (hero.movement == 0)
     {
-        // 0x59b357: IsOpen(0x40000) no saca rand().
-        const auto facing =
-            StepHeroFacing({.hero = hero,
-                            .movement = context.movement,
-                            .secondGuildOpen = context.hooks->IsPanelOpen(context, Ui::SecondGuildPanel),
-                            .mouseOnUi = context.world.GameUi().mouseOnUi,
-                            .mouseX = context.input.mouseX,
-                            .mouseY = context.input.mouseY,
-                            .centerX = center,
-                            .headTurningAllowed = !keepsTheHead && hero.animation.action != 0x3e,
-                            .sendFacing = context.sendFacing});
-        if (!facing.HasValue())
+        if (auto facing = FaceTheMouse(hero, context, center, keepsTheHead); !facing.HasValue())
             return facing;
     }
     if (const auto moved = MoveTheHero(hero, context); !moved.HasValue())

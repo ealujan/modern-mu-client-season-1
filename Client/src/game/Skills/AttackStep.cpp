@@ -76,6 +76,28 @@ std::int32_t TypeOf(const Kernel::ItemState& item)
     return std::bit_cast<std::int16_t>(item.id);
 }
 
+// 0x4fb08c..0x4fb0da: the bow 0x815 in the own record's left hand, whoever strikes: twenty 0x53fe70(0x5c6, o+0x10,
+// o+0x1c, o+0xf4, 12, 2.0f, 0), with six rand() each (none with the pool full).
+Core::Expected<void, std::string> ThrowTheBowSparks(const Kernel::ActorState& actor, std::size_t slot,
+                                                    const Actors::CharacterStepContext& context)
+{
+    constexpr int BowSparks = 20;
+    constexpr float BowSparkScale = 2.0f;
+    if (context.particles == nullptr)
+        return Core::Unexpected(
+            std::format("0x4fb0d1: falta el pool de partículas de las veinte 0x5c6/12 del lugar {}", slot));
+    for (int spark = 0; spark < BowSparks; ++spark)
+    {
+        const auto created = context.particles->CreateChecked({Particles::SparkParticle, actor.position, actor.angles,
+                                                               actor.light, Particles::BowSparkSubtype, BowSparkScale},
+                                                              context.worldClock, context.random);
+        if (!created.HasValue())
+            return Core::Unexpected(std::format("0x4fb0d1: la 0x5c6/12 del lugar {} falla con error {}", slot,
+                                                static_cast<unsigned>(created.Error())));
+    }
+    return {};
+}
+
 // 0x4f97b0(c, o). 0x4f9780(o) (0x4f97bd: the 0x20a with 0x25 or 0x26) does not draw a rand() and only the cases read
 // it.
 Core::Expected<void, std::string> StepTheAttackFrames(Kernel::ActorState& actor, std::size_t slot,
@@ -117,26 +139,11 @@ Core::Expected<void, std::string> StepTheAttackFrames(Kernel::ActorState& actor,
         const LogicalAccess own(context.world.OwnRecordDepth(), context.random, Models::OwnRecordCloseRandoms);
         left = TypeOf(context.world.OwnCharacter().equipment[1]);
     }
-    // 0x4fb08c..0x4fb0da: the bow 0x815 in the own record's left hand, whoever strikes: twenty 0x53fe70(0x5c6, o+0x10,
-    // o+0x1c, o+0xf4, 12, 2.0f, 0), with six rand() each (none with the pool full).
     constexpr std::int32_t SparkBow = 0x815;
-    constexpr int BowSparks = 20;
-    constexpr float BowSparkScale = 2.0f;
     if (actor.byte381 >= 1 && left == SparkBow && actor.type == PlayerType)
     {
-        if (context.particles == nullptr)
-            return Core::Unexpected(
-                std::format("0x4fb0d1: falta el pool de partículas de las veinte 0x5c6/12 del lugar {}", slot));
-        for (int spark = 0; spark < BowSparks; ++spark)
-        {
-            const auto created =
-                context.particles->CreateChecked({Particles::SparkParticle, actor.position, actor.angles, actor.light,
-                                                  Particles::BowSparkSubtype, BowSparkScale},
-                                                 context.worldClock, context.random);
-            if (!created.HasValue())
-                return Core::Unexpected(std::format("0x4fb0d1: la 0x5c6/12 del lugar {} falla con error {}", slot,
-                                                    static_cast<unsigned>(created.Error())));
-        }
+        if (auto sparks = ThrowTheBowSparks(actor, slot, context); !sparks.HasValue())
+            return sparks;
     }
     actor.byte381 = AttackDone;
     return {};
@@ -238,18 +245,109 @@ Core::Expected<void, std::string> BleedOnTheTarget(const Kernel::ActorState& act
     return {};
 }
 
-// 0x5037dd..0x50534a
-Core::Expected<void, std::string> StrikeTheTarget(Kernel::ActorState& actor, std::size_t slot, std::int16_t target,
-                                                  const Actors::CharacterStepContext& context, const glm::vec3& light)
+// 0x5041bf..0x50426f: five rand() & 1; with 0, the target's point with z at (z + 50) + rand() % 30 and
+// 0x518cf0(0x10b, point, o+0x1c, o+0xf4, 0, ownerless, −1, 0, 0, 0, 0) (0x504267, the stone; 0x51bafb).
+void PuffTheSmoke(const Kernel::ActorState& actor, const Kernel::ActorState& victim,
+                  const Actors::CharacterStepContext& context)
 {
-    auto actors = context.world.Actors();
-    // 0x5037e0..0x5037f2: the pool slot, without checking the range.
-    if (target < 0 || static_cast<std::size_t>(target) >= actors.size())
+    constexpr int Puffs = 5;
+    constexpr int HeightSpan = 30;
+    constexpr double Lift = 50.0; // 0x6b86b0
+    for (int i = 0; i < Puffs; ++i)
+    {
+        if ((context.random.Next() & 1) != 0)
+            continue;
+        const float lifted = static_cast<float>(static_cast<double>(victim.position.z) + Lift);
+        const int rise = context.random.Next() % HeightSpan;
+        const glm::vec3 point{victim.position.x, victim.position.y,
+                              static_cast<float>(static_cast<double>(rise) + static_cast<double>(lifted))};
+        static_cast<void>(context.world.Map().effects.CreateDebris(Effects::DebrisEffect, point, actor.angles,
+                                                                   actor.light, context.random));
+    }
+    // 0x50427d: 0x41ed10(0x88, 0, 0).
+    constexpr Audio::SoundId SmokeSound = Sound::HitCristalSound;
+    if (context.soundRequest)
+        context.soundRequest(SmokeSound);
+}
+
+Core::Expected<void, std::string> HitTheCastle(const Kernel::ActorState& victim,
+                                               const Actors::CharacterStepContext& context)
+{
+    const auto heroFlags = context.world.Hero().flags78;
+    return CastleSiege::EmitTheCastleAttackHit(
+        victim, heroFlags, context.random,
+        [&](const Kernel::ModelEffectArguments& arguments) -> Core::Expected<void, std::string>
+        {
+            auto& effects = context.world.Map().effects;
+            if (arguments.type == 0x114)
+                static_cast<void>(effects.CreateWaveEffect(arguments));
+            else if (arguments.type == Effects::DebrisEffect)
+                static_cast<void>(effects.CreateDebris(arguments.type, arguments.position, arguments.angles,
+                                                       arguments.light, context.random));
+            else
+                static_cast<void>(Effects::CreateSiegeVertexEffect(arguments, effects, context.random));
+            return {};
+        });
+}
+
+// 0x5040b9: +0x384, the damage of the last 0x15.
+Core::Expected<void, std::string> ShowTheDamage(Kernel::ActorState& actor, Kernel::ActorState& victim,
+                                                std::int16_t target, const Actors::CharacterStepContext& context)
+{
+    constexpr std::uint16_t NoSparksType = 0x159;
+    constexpr std::uint16_t SmokeType = 0x18e;
+    if (victim.type != NoSparksType)
+    {
+        if (auto bled = BleedOnTheTarget(actor, victim, target, context); !bled.HasValue())
+            return bled;
+    }
+    if (victim.type == SmokeType)
+        PuffTheSmoke(actor, victim, context);
+    // 0x50428c: 0x42ea00(target).
+    constexpr Maps::MapId CastleMap = Maps::CastleSiegeMap;
+    if (context.world.CurrentMap() == CastleMap && (victim.type == 0x19b || victim.type == 0x19c))
+        return HitTheCastle(victim, context);
+    return {};
+}
+
+// 0x505069..0x505107: the target's point, the flag of 0x25 and 0x26 and the light, which the skill cases read. With
+// +0x380 at 2 (the hero's 16, it killed), 0x530860(0x618, target+0x10, target+0x10, o+0x1c, 0 and 1, o, 20.0f, −1,
+// 0, 0, −1) (0x505169, 0x5051a4), without rand().
+Core::Expected<void, std::string> DrawTheKillBeams(Kernel::ActorState& actor, const Kernel::ActorState& victim,
+                                                   std::size_t slot, std::int16_t target,
+                                                   const Actors::CharacterStepContext& context)
+{
+    if (context.joints.empty())
     {
         return Core::Unexpected(
-            std::format("0x5037e0: el blanco {} de +0x3a4 del lugar {} está fuera del pool", target, slot));
+            std::format("0x505169: faltan los joints de los 0x618 del lugar {} hacia el blanco {}", slot, target));
     }
-    Kernel::ActorState& victim = actors[static_cast<std::size_t>(target)];
+    constexpr float KillBeamWidth = 20.0f;
+    glm::vec3 from = victim.position;
+    glm::vec3 to = victim.position;
+    glm::vec3 angles = actor.angles;
+    for (const std::int32_t subtype : {0, 1})
+    {
+        const Kernel::JointRequest request{.type = Joints::KillBeamJoint,
+                                           .firstPosition = from,
+                                           .secondPosition = to,
+                                           .angles = angles,
+                                           .subtype = subtype,
+                                           .ownerContext = &actor,
+                                           .scale = KillBeamWidth,
+                                           .key = -1,
+                                           .skill = 0,
+                                           .skillSerial = 0,
+                                           .target = -1};
+        if (auto created = Joints::CreateFaunaJoint(context.joints, request, context.random); !created.HasValue())
+            return Core::Unexpected(std::format("{:#x}: {}", subtype == 0 ? 0x505169 : 0x5051a4, created.Error()));
+    }
+    return {};
+}
+
+Core::Expected<void, std::string> FireTheArrows(Kernel::ActorState& actor, Kernel::ActorState& victim, std::size_t slot,
+                                                const Actors::CharacterStepContext& context)
+{
     if (actor.type == PlayerType && IsOneOf(RangedActions, actor.animation.action))
     {
         // 0x5038a1..0x504043: two reads of +0x38e; the first is 0x53e2b0's skill (0x503ac7) and the second goes to
@@ -267,61 +365,27 @@ Core::Expected<void, std::string> StrikeTheTarget(Kernel::ActorState& actor, std
         if (auto fired = Effects::FireTheArrow(actor, &victim, slot, 0, 0, 0, context); !fired.HasValue())
             return fired;
     }
-    // 0x5040b9: +0x384, the damage of the last 0x15.
+    return {};
+}
+
+// 0x5037dd..0x50534a
+Core::Expected<void, std::string> StrikeTheTarget(Kernel::ActorState& actor, std::size_t slot, std::int16_t target,
+                                                  const Actors::CharacterStepContext& context, const glm::vec3& light)
+{
+    auto actors = context.world.Actors();
+    // 0x5037e0..0x5037f2: the pool slot, without checking the range.
+    if (target < 0 || static_cast<std::size_t>(target) >= actors.size())
+    {
+        return Core::Unexpected(
+            std::format("0x5037e0: el blanco {} de +0x3a4 del lugar {} está fuera del pool", target, slot));
+    }
+    Kernel::ActorState& victim = actors[static_cast<std::size_t>(target)];
+    if (auto fired = FireTheArrows(actor, victim, slot, context); !fired.HasValue())
+        return fired;
     if (victim.damage != 0)
     {
-        constexpr std::uint16_t NoSparksType = 0x159;
-        constexpr std::uint16_t SmokeType = 0x18e;
-        if (victim.type != NoSparksType)
-        {
-            if (auto bled = BleedOnTheTarget(actor, victim, target, context); !bled.HasValue())
-                return bled;
-        }
-        if (victim.type == SmokeType)
-        {
-            // 0x5041bf..0x50426f: five rand() & 1; with 0, the target's point with z at (z + 50) + rand() % 30 and
-            // 0x518cf0(0x10b, point, o+0x1c, o+0xf4, 0, ownerless, −1, 0, 0, 0, 0) (0x504267, the stone; 0x51bafb).
-            constexpr int Puffs = 5;
-            constexpr int HeightSpan = 30;
-            constexpr double Lift = 50.0; // 0x6b86b0
-            for (int i = 0; i < Puffs; ++i)
-            {
-                if ((context.random.Next() & 1) != 0)
-                    continue;
-                const float lifted = static_cast<float>(static_cast<double>(victim.position.z) + Lift);
-                const int rise = context.random.Next() % HeightSpan;
-                const glm::vec3 point{victim.position.x, victim.position.y,
-                                      static_cast<float>(static_cast<double>(rise) + static_cast<double>(lifted))};
-                static_cast<void>(context.world.Map().effects.CreateDebris(Effects::DebrisEffect, point, actor.angles,
-                                                                           actor.light, context.random));
-            }
-            // 0x50427d: 0x41ed10(0x88, 0, 0).
-            constexpr Audio::SoundId SmokeSound = Sound::HitCristalSound;
-            if (context.soundRequest)
-                context.soundRequest(SmokeSound);
-        }
-        // 0x50428c: 0x42ea00(target).
-        constexpr Maps::MapId CastleMap = Maps::CastleSiegeMap;
-        if (context.world.CurrentMap() == CastleMap && (victim.type == 0x19b || victim.type == 0x19c))
-        {
-            const auto heroFlags = context.world.Hero().flags78;
-            if (auto hit = CastleSiege::EmitTheCastleAttackHit(
-                    victim, heroFlags, context.random,
-                    [&](const Kernel::ModelEffectArguments& arguments) -> Core::Expected<void, std::string>
-                    {
-                        auto& effects = context.world.Map().effects;
-                        if (arguments.type == 0x114)
-                            static_cast<void>(effects.CreateWaveEffect(arguments));
-                        else if (arguments.type == Effects::DebrisEffect)
-                            static_cast<void>(effects.CreateDebris(arguments.type, arguments.position, arguments.angles,
-                                                                   arguments.light, context.random));
-                        else
-                            static_cast<void>(Effects::CreateSiegeVertexEffect(arguments, effects, context.random));
-                        return {};
-                    });
-                !hit.HasValue())
-                return hit;
-        }
+        if (auto shown = ShowTheDamage(actor, victim, target, context); !shown.HasValue())
+            return shown;
     }
     // 0x50429f..0x5042ce: 0x52e740 (AttackSkillCases.h).
     if (actor.animation.action > 0x37 && actor.animation.action < 0x3d)
@@ -334,37 +398,11 @@ Core::Expected<void, std::string> StrikeTheTarget(Kernel::ActorState& actor, std
     const std::uint8_t first = Skills::ReadTheSkill(actor, context.random);
     if (auto cased = Skills::StepTheTargetSkill(actor, victim, slot, first, context, light); !cased.HasValue())
         return cased;
-    // 0x505069..0x505107: the target's point, the flag of 0x25 and 0x26 and the light, which the skill cases read. With
-    // +0x380 at 2 (the hero's 16, it killed), 0x530860(0x618, target+0x10, target+0x10, o+0x1c, 0 and 1, o, 20.0f, −1,
-    // 0, 0, −1) (0x505169, 0x5051a4), without rand().
     constexpr std::uint8_t KillerOnRecord = 2;
     if (actor.byte380 == KillerOnRecord)
     {
-        if (context.joints.empty())
-        {
-            return Core::Unexpected(
-                std::format("0x505169: faltan los joints de los 0x618 del lugar {} hacia el blanco {}", slot, target));
-        }
-        constexpr float KillBeamWidth = 20.0f;
-        glm::vec3 from = victim.position;
-        glm::vec3 to = victim.position;
-        glm::vec3 angles = actor.angles;
-        for (const std::int32_t subtype : {0, 1})
-        {
-            const Kernel::JointRequest request{.type = Joints::KillBeamJoint,
-                                               .firstPosition = from,
-                                               .secondPosition = to,
-                                               .angles = angles,
-                                               .subtype = subtype,
-                                               .ownerContext = &actor,
-                                               .scale = KillBeamWidth,
-                                               .key = -1,
-                                               .skill = 0,
-                                               .skillSerial = 0,
-                                               .target = -1};
-            if (auto created = Joints::CreateFaunaJoint(context.joints, request, context.random); !created.HasValue())
-                return Core::Unexpected(std::format("{:#x}: {}", subtype == 0 ? 0x505169 : 0x5051a4, created.Error()));
-        }
+        if (auto beams = DrawTheKillBeams(actor, victim, slot, target, context); !beams.HasValue())
+            return beams;
     }
     // 0x5051bb
     const std::uint8_t second = Skills::ReadTheSkill(actor, context.random);

@@ -18,53 +18,58 @@
 
 namespace Client::CastleSiege
 {
+namespace
+{
+using Answer = void (*)(std::int32_t, const CastleAnswerContext&);
+
+Core::Expected<bool, std::string> AnswerTheGiveUp(const CastleSender& send, std::uint32_t reason)
+{
+    if (reason == Ui::PanelAnswerConfirm)
+    {
+        if (!send)
+            return Core::Unexpected(std::string("0x64ccd0: renunciar al asedio sin el cable"));
+        send(Protocol::CastleSiege::WriteGiveUp());
+    }
+    return true;
+}
+
+Core::Expected<Answer, std::string> AnswerOf(Ui::PanelDialogOwner owner)
+{
+    switch (owner)
+    {
+    case Ui::PanelDialogOwner::CastleGate:
+        return AnswerTheGateDialog;
+    case Ui::PanelDialogOwner::CastleGateLife:
+        return AnswerTheGateLifeDialog;
+    case Ui::PanelDialogOwner::CastleGateDefense:
+        return AnswerTheGateDefenseDialog;
+    case Ui::PanelDialogOwner::CastleStatue:
+        return AnswerTheStatueDialog;
+    case Ui::PanelDialogOwner::CastleStatueLife:
+        return AnswerTheStatueLifeDialog;
+    case Ui::PanelDialogOwner::CastleStatueDefense:
+        return AnswerTheStatueDefenseDialog;
+    case Ui::PanelDialogOwner::CastleStatueRecovery:
+        return AnswerTheStatueRecoveryDialog;
+    case Ui::PanelDialogOwner::CastleTaxes:
+        return AnswerTheTaxDialog;
+    case Ui::PanelDialogOwner::CastleMoney:
+        return Answer{nullptr};
+    default:
+        return Core::Unexpected(std::string("0x6600d0: el diálogo no tiene dueño del castillo"));
+    }
+}
+} // namespace
+
 Core::Expected<bool, std::string> AnswerTheCastleWindowDialog(Kernel::WorldState& world, CastleData& data,
                                                               const CastleSender& send, Ui::PanelDialogOwner owner,
                                                               std::uint32_t reason)
 {
     if (owner == Ui::PanelDialogOwner::CastleGiveUp)
-    {
-        if (reason == Ui::PanelAnswerConfirm)
-        {
-            if (!send)
-                return Core::Unexpected(std::string("0x64ccd0: renunciar al asedio sin el cable"));
-            send(Protocol::CastleSiege::WriteGiveUp());
-        }
-        return true;
-    }
-    using Answer = void (*)(std::int32_t, const CastleAnswerContext&);
-    Answer answer = nullptr;
-    switch (owner)
-    {
-    case Ui::PanelDialogOwner::CastleGate:
-        answer = AnswerTheGateDialog;
-        break;
-    case Ui::PanelDialogOwner::CastleGateLife:
-        answer = AnswerTheGateLifeDialog;
-        break;
-    case Ui::PanelDialogOwner::CastleGateDefense:
-        answer = AnswerTheGateDefenseDialog;
-        break;
-    case Ui::PanelDialogOwner::CastleStatue:
-        answer = AnswerTheStatueDialog;
-        break;
-    case Ui::PanelDialogOwner::CastleStatueLife:
-        answer = AnswerTheStatueLifeDialog;
-        break;
-    case Ui::PanelDialogOwner::CastleStatueDefense:
-        answer = AnswerTheStatueDefenseDialog;
-        break;
-    case Ui::PanelDialogOwner::CastleStatueRecovery:
-        answer = AnswerTheStatueRecoveryDialog;
-        break;
-    case Ui::PanelDialogOwner::CastleTaxes:
-        answer = AnswerTheTaxDialog;
-        break;
-    case Ui::PanelDialogOwner::CastleMoney:
-        break;
-    default:
-        return Core::Unexpected(std::string("0x6600d0: el diálogo no tiene dueño del castillo"));
-    }
+        return AnswerTheGiveUp(send, reason);
+    const auto answer = AnswerOf(owner);
+    if (!answer.HasValue())
+        return Core::Unexpected(answer.Error());
     const auto wanted = owner == Ui::PanelDialogOwner::CastleMoney ? Ui::PanelAnswerOk : Ui::PanelAnswerConfirm;
     if (reason != wanted)
         return true;
@@ -76,7 +81,7 @@ Core::Expected<bool, std::string> AnswerTheCastleWindowDialog(Kernel::WorldState
     if (owner == Ui::PanelDialogOwner::CastleMoney)
         AnswerTheMoneyDialog(static_cast<std::int32_t>(reason), world.ChatInput().dialogEdit.text.Value(), context);
     else
-        answer(static_cast<std::int32_t>(reason), context);
+        answer.Value()(static_cast<std::int32_t>(reason), context);
     return true;
 }
 } // namespace Client::CastleSiege

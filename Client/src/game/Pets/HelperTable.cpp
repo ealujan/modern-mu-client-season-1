@@ -565,6 +565,83 @@ glm::vec3 FenrirBonePoint(std::span<const Math::BoneTransform> bones, std::size_
     return GlobalPosePoint(bones, bone, offset, "0x4ec110").Value();
 }
 
+// 0x60282f..0x6028c6
+Core::Expected<void, std::string> ThrowTheFenrirSpark(Kernel::HelperState& helper, const HelperDrawContext& context,
+                                                      std::span<const Math::BoneTransform> bones, double pulse)
+{
+    Crt::CrtRandom& random = context.random;
+    const int x = (random.Next() % FenrirSparkSpreadX) - FenrirSparkSpreadX;
+    const int z = (random.Next() % FenrirSparkSpreadZ) - FenrirSparkCentreZ;
+    const glm::vec3 offset(F32(static_cast<double>(x) * Half), 0.0f, F32(static_cast<double>(z) * Half));
+    const glm::vec3 point = FenrirBonePoint(bones, FenrirSparkBone, offset);
+    const float scale = F32(pulse * FenrirSparkScaleStep + FenrirSparkScaleBase);
+    const auto created =
+        context.particles->CreateChecked({Particles::SparkParticle, point, helper.angles, glm::vec3(1.0f, 0.0f, 0.0f),
+                                          Particles::FenrirSparkSubtype, scale},
+                                         context.worldClock, random);
+    if (!created.HasValue())
+        return Core::Unexpected(
+            std::format("0x6028c6: el alta de 0x5c6/15 falla con error {}", static_cast<unsigned>(created.Error())));
+    return {};
+}
+
+// 0x602930..0x602aa2
+void DrawTheFenrirFlares(const HelperDrawContext& context, std::span<const Math::BoneTransform> bones, double pulse)
+{
+    const double halfPulse = pulse * Half;
+    const glm::vec3 eyeLight(F32(pulse + FenrirEyeRed), F32(halfPulse + FenrirEyeGreen),
+                             F32(halfPulse + FenrirEyeBlue));
+    const float eyeScale = F32(pulse * FenrirEyeScaleStep + Half);
+    for (const glm::vec3& eye : {FenrirLeftEye, FenrirRightEye})
+    {
+        const glm::vec3 point = FenrirBonePoint(bones, FenrirEyeBone, eye);
+        static_cast<void>(context.sprites->Create(FenrirFlare, point, eyeScale, eyeLight, 0.0f, 0));
+        static_cast<void>(context.sprites->Create(FenrirFlare, point, eyeScale, eyeLight, 0.0f, 0));
+    }
+    const glm::vec3 chest = FenrirBonePoint(bones, FenrirChestBone, FenrirChest);
+    static_cast<void>(context.sprites->Create(FenrirFlare, chest, FenrirChestScale, FenrirChestLight, 0.0f, 0));
+    static_cast<void>(context.sprites->Create(FenrirFlare, chest, 1.0f, FenrirChestLight, 0.0f, 0));
+}
+
+struct FenrirStrike
+{
+    glm::vec3 light;
+    std::int32_t decal = 0;
+};
+
+FenrirStrike FenrirStrikeOf(std::uint16_t type)
+{
+    if (type == RedFenrir)
+        return {.light = glm::vec3(std::bit_cast<float>(0x3f4ccccdu), 0.0f, 0.0f), .decal = 1};
+    if (type == BlueFenrir)
+        return {.light = glm::vec3(std::bit_cast<float>(0x3dcccccdu), std::bit_cast<float>(0x3dcccccdu),
+                                   std::bit_cast<float>(0x3f4ccccdu)),
+                .decal = 2};
+    return {.light = glm::vec3(1.0f, 1.0f, std::bit_cast<float>(0x3e4ccccdu)), .decal = 3};
+}
+
+// 0x602b55..0x602e75: the 0x14e decals.
+void DrawTheFenrirDecals(Kernel::HelperState& helper, const HelperDrawContext& context,
+                         std::span<const Math::BoneTransform> bones, std::int32_t strike)
+{
+    const std::uint8_t action = helper.horse.animation.action;
+    const float frame = helper.horse.animation.frame;
+    std::span<const std::size_t> strikes{};
+    if (action == FenrirFirstStrikeAction && frame >= 0.0f && frame <= 1.5f)
+        strikes = FenrirStrikeBones;
+    else if (action == FenrirSecondStrikeAction && frame > 1.0f && frame <= std::bit_cast<float>(0x3fb33333u))
+        strikes = std::span(FenrirStrikeBones).first(2);
+    else if (action == FenrirSecondStrikeAction && frame > std::bit_cast<float>(0x4099999au) &&
+             frame <= std::bit_cast<float>(0x40a66666u))
+        strikes = std::span(FenrirStrikeBones).last(2);
+    for (const std::size_t bone : strikes)
+    {
+        const glm::vec3 point = FenrirBonePoint(bones, bone, glm::vec3(0.0f));
+        static_cast<void>(context.effects->CreateLightningDecal(point, helper.angles, glm::vec3(1.0f), strike, &helper,
+                                                                context.systemTime()));
+    }
+}
+
 // 0x60277b..0x602e7d, after 0x5ffdf0. It asks for everything before drawing the first rand().
 Core::Expected<void, std::string> DrawTheFenrir(Kernel::HelperState& helper, const HelperDrawContext& context)
 {
@@ -599,73 +676,21 @@ Core::Expected<void, std::string> DrawTheFenrir(Kernel::HelperState& helper, con
     Crt::CrtRandom& random = context.random;
     if (charging)
     {
-        // 0x60282f..0x6028c6
-        const int x = (random.Next() % FenrirSparkSpreadX) - FenrirSparkSpreadX;
-        const int z = (random.Next() % FenrirSparkSpreadZ) - FenrirSparkCentreZ;
-        const glm::vec3 offset(F32(static_cast<double>(x) * Half), 0.0f, F32(static_cast<double>(z) * Half));
-        const glm::vec3 point = FenrirBonePoint(bones, FenrirSparkBone, offset);
-        const float scale = F32(pulse * FenrirSparkScaleStep + FenrirSparkScaleBase);
-        const auto created =
-            context.particles->CreateChecked({Particles::SparkParticle, point, helper.angles,
-                                              glm::vec3(1.0f, 0.0f, 0.0f), Particles::FenrirSparkSubtype, scale},
-                                             context.worldClock, random);
-        if (!created.HasValue())
-            return Core::Unexpected(std::format("0x6028c6: el alta de 0x5c6/15 falla con error {}",
-                                                static_cast<unsigned>(created.Error())));
+        if (auto spark = ThrowTheFenrirSpark(helper, context, bones, pulse); !spark.HasValue())
+            return spark;
     }
-    // 0x602930..0x602aa2
-    const double halfPulse = pulse * Half;
-    const glm::vec3 eyeLight(F32(pulse + FenrirEyeRed), F32(halfPulse + FenrirEyeGreen),
-                             F32(halfPulse + FenrirEyeBlue));
-    const float eyeScale = F32(pulse * FenrirEyeScaleStep + Half);
-    for (const glm::vec3& eye : {FenrirLeftEye, FenrirRightEye})
-    {
-        const glm::vec3 point = FenrirBonePoint(bones, FenrirEyeBone, eye);
-        static_cast<void>(context.sprites->Create(FenrirFlare, point, eyeScale, eyeLight, 0.0f, 0));
-        static_cast<void>(context.sprites->Create(FenrirFlare, point, eyeScale, eyeLight, 0.0f, 0));
-    }
-    const glm::vec3 chest = FenrirBonePoint(bones, FenrirChestBone, FenrirChest);
-    static_cast<void>(context.sprites->Create(FenrirFlare, chest, FenrirChestScale, FenrirChestLight, 0.0f, 0));
-    static_cast<void>(context.sprites->Create(FenrirFlare, chest, 1.0f, FenrirChestLight, 0.0f, 0));
+    DrawTheFenrirFlares(context, bones, pulse);
     // 0x602aa7..0x602b50: two 0x518cf0(0x14d, place, angles, light, 0, Fenrir, −1).
-    glm::vec3 strikeLight(1.0f, 1.0f, std::bit_cast<float>(0x3e4ccccdu));
-    std::int32_t strike = 3;
-    if (helper.type == RedFenrir)
-    {
-        strikeLight = glm::vec3(std::bit_cast<float>(0x3f4ccccdu), 0.0f, 0.0f);
-        strike = 1;
-    }
-    else if (helper.type == BlueFenrir)
-    {
-        strikeLight = glm::vec3(std::bit_cast<float>(0x3dcccccdu), std::bit_cast<float>(0x3dcccccdu),
-                                std::bit_cast<float>(0x3f4ccccdu));
-        strike = 2;
-    }
+    const FenrirStrike strike = FenrirStrikeOf(helper.type);
     const auto bonePoint = [bones](std::size_t bone) { return FenrirBonePoint(bones, bone, glm::vec3(0.0f)); };
     for (int bolt = 0; bolt < 2; ++bolt)
     {
-        const auto created = context.effects->CreateLightning(helper.position, helper.angles, strikeLight, &helper,
+        const auto created = context.effects->CreateLightning(helper.position, helper.angles, strike.light, &helper,
                                                               random, bonePoint, *context.sprites);
         if (!created.HasValue())
             return Core::Unexpected("0x602b30 → " + created.Error());
     }
-    // 0x602b55..0x602e75: the 0x14e decals.
-    const std::uint8_t action = helper.horse.animation.action;
-    const float frame = helper.horse.animation.frame;
-    std::span<const std::size_t> strikes{};
-    if (action == FenrirFirstStrikeAction && frame >= 0.0f && frame <= 1.5f)
-        strikes = FenrirStrikeBones;
-    else if (action == FenrirSecondStrikeAction && frame > 1.0f && frame <= std::bit_cast<float>(0x3fb33333u))
-        strikes = std::span(FenrirStrikeBones).first(2);
-    else if (action == FenrirSecondStrikeAction && frame > std::bit_cast<float>(0x4099999au) &&
-             frame <= std::bit_cast<float>(0x40a66666u))
-        strikes = std::span(FenrirStrikeBones).last(2);
-    for (const std::size_t bone : strikes)
-    {
-        const glm::vec3 point = FenrirBonePoint(bones, bone, glm::vec3(0.0f));
-        static_cast<void>(context.effects->CreateLightningDecal(point, helper.angles, glm::vec3(1.0f), strike, &helper,
-                                                                context.systemTime()));
-    }
+    DrawTheFenrirDecals(helper, context, bones, strike.decal);
     return {};
 }
 

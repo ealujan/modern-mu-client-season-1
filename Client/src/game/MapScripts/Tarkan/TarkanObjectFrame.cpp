@@ -128,6 +128,37 @@ Core::Expected<void, std::string> SmokeAndStone(Kernel::WorldObject& object, con
         pass.effects->CreateStoneChip(chip, position, object.transform.angles, object.light, *pass.random));
     return {};
 }
+
+// 0x603acc: twenty smokes the first time, with the object's position, angles, light and scale.
+Core::Expected<void, std::string> SmokeTheFirstTime(Kernel::WorldObject& object, const Kernel::GameObjectPass& pass)
+{
+    if (object.state.hiddenMesh != Kernel::HiddenObject)
+    {
+        constexpr int Smokes = 20;
+        for (int smoke = 0; smoke < Smokes; ++smoke)
+        {
+            if (auto smoked = Smoke(pass, object, object.transform.position, 6, object.transform.scale, "0x603af3");
+                !smoked.HasValue())
+                return smoked;
+        }
+    }
+    object.state.hiddenMesh = Kernel::HiddenObject;
+    return {};
+}
+
+// 0x603b0c/0x603b87: the phase with the z angle times 5. The 0x3f takes the light from the x87's s; the 0x40 stores it
+// first and takes it from there.
+Core::Expected<void, std::string> GlowTheImpact(const Kernel::WorldObject& object, const Kernel::GameObjectPass& pass,
+                                                double clock)
+{
+    const double pulse = Pulse((D(object.transform.angles.z) * PhasePerDegree) + clock);
+    const float stored = F32(pulse);
+    const glm::vec3 light = object.type == 0x3f
+                                ? glm::vec3(F32(pulse * SparkRed), stored, stored)
+                                : glm::vec3(stored, F32(D(stored) * ImpactShade), F32(D(stored) * ImpactShade));
+    return Sprite(pass, ImpactTexture, ImpactBone, F32(D(stored) * ImpactScale), light,
+                  object.type == 0x3f ? "0x603b78" : "0x603bf7");
+}
 } // namespace
 
 Core::Expected<void, std::string> StepTarkanObjectFrame(Kernel::WorldObject& object, const Kernel::GameObjectPass& pass)
@@ -144,34 +175,10 @@ Core::Expected<void, std::string> StepTarkanObjectFrame(Kernel::WorldObject& obj
         return Sprite(pass, SparkTexture, SparkBone, F32(D(stored) * SparkScale), light, "0x603abd");
     }
     case 0x3c:
-    {
-        // 0x603acc: twenty smokes the first time, with the object's position, angles, light and scale.
-        if (object.state.hiddenMesh != Kernel::HiddenObject)
-        {
-            constexpr int Smokes = 20;
-            for (int smoke = 0; smoke < Smokes; ++smoke)
-            {
-                if (auto smoked = Smoke(pass, object, object.transform.position, 6, object.transform.scale, "0x603af3");
-                    !smoked.HasValue())
-                    return smoked;
-            }
-        }
-        object.state.hiddenMesh = Kernel::HiddenObject;
-        return {};
-    }
+        return SmokeTheFirstTime(object, pass);
     case 0x3f:
     case 0x40:
-    {
-        // 0x603b0c/0x603b87: the phase with the z angle times 5. The 0x3f takes the light from the x87's s; the 0x40
-        // stores it first and takes it from there.
-        const double pulse = Pulse((D(object.transform.angles.z) * PhasePerDegree) + clock);
-        const float stored = F32(pulse);
-        const glm::vec3 light = object.type == 0x3f
-                                    ? glm::vec3(F32(pulse * SparkRed), stored, stored)
-                                    : glm::vec3(stored, F32(D(stored) * ImpactShade), F32(D(stored) * ImpactShade));
-        return Sprite(pass, ImpactTexture, ImpactBone, F32(D(stored) * ImpactScale), light,
-                      object.type == 0x3f ? "0x603b78" : "0x603bf7");
-    }
+        return GlowTheImpact(object, pass, clock);
     case 0x46:
     {
         // 0x603c06: +0x58 before the rand().

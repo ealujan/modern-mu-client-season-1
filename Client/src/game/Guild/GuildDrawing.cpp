@@ -279,6 +279,65 @@ Core::Expected<void, std::string> DrawTheSoccerScore(Ui::GameHudContext& context
     DrawText(context, left + NameOffset, TheirsTextTop, NameOf(soccer.secondName));
     return {};
 }
+
+// 0x5a7f1c..0x5a8006: both texts use the same world width and the big font; the second is the shadow.
+Core::Expected<void, std::string> DrawTheEventTime(Ui::GameHudContext& context)
+{
+    const auto& battle = context.world.GuildBattle();
+    auto& hud = context.hud;
+    if (battle.timeValue == 0 || battle.timeValue / 60 > 10)
+        return {};
+    SelectFont(context, FontKind::BigBold);
+    hud.textColors.text = Render::PackedColor{0xff0a0affu};
+    hud.textColors.background = Render::PackedColor{};
+    const std::size_t index = battle.timeKind == 3 ? 1392 : battle.timeValue % 60 < 10 ? 1390 : 1391;
+    auto format = PositionsTextOf(context, index, "0x5a7f9b");
+    if (!format.HasValue())
+        return Core::Unexpected(std::move(format).Error());
+    const std::string text = battle.timeKind == 3
+                                 ? Crt::Sprintf(format.Value(), battle.timeValue % 60)
+                                 : Crt::Sprintf(format.Value(), battle.timeValue / 60, battle.timeValue % 60);
+    if (battle.timeKind == 3 || battle.timeValue < 60)
+        hud.textColors.text = Render::PackedColor{0xff0affffu};
+    Ui::PanelRegistry panels(context.world, context.random);
+    const auto center = panels.WorldWidth() / 2;
+    Ui::WindowDrawing::DrawCenteredText(context, center, 350, text);
+    hud.textColors.text = Render::PackedColor{0xffffffffu};
+    Ui::WindowDrawing::DrawCenteredText(context, center + 1, 351, text);
+    SelectFont(context, FontKind::Normal);
+    return {};
+}
+
+Core::Expected<void, std::string> DrawTheOutcomeLine(Ui::GameHudContext& context, std::int32_t x, std::int32_t y,
+                                                     std::size_t index)
+{
+    auto text = PositionsTextOf(context, index, "0x5a7eb0");
+    if (!text.HasValue())
+        return Core::Unexpected(std::move(text).Error());
+    DrawText(context, x, y, Crt::Sprintf(text.Value()));
+    return {};
+}
+
+Core::Expected<void, std::string> DrawTheVerdict(Ui::GameHudContext& context,
+                                                 const Kernel::GuildWarOutcomeState& outcome)
+{
+    auto& hud = context.hud;
+    if (outcome.firstScore == outcome.secondScore)
+    {
+        hud.textColors.text = Render::PackedColor{0xff0affffu};
+        if (auto drawn = DrawTheOutcomeLine(context, 285, 235, 1395); !drawn.HasValue())
+            return drawn;
+        SelectFont(context, FontKind::Normal);
+        hud.textColors.text = Render::PackedColor{0xffffffffu};
+        return {};
+    }
+    const bool firstWon = outcome.firstScore > outcome.secondScore;
+    hud.textColors.text = Render::PackedColor{0x0a0affffu};
+    if (auto drawn = DrawTheOutcomeLine(context, 217, 235, firstWon ? 1396 : 1397); !drawn.HasValue())
+        return drawn;
+    hud.textColors.text = Render::PackedColor{0xff0a0affu};
+    return DrawTheOutcomeLine(context, 388, 235, firstWon ? 1397 : 1396);
+}
 } // namespace
 
 Core::Expected<void, std::string> DrawTheWarScore(Ui::GameHudContext& context, Ui::PanelRegistry& panels,
@@ -295,28 +354,8 @@ Core::Expected<void, std::string> DrawTheEventTimeAndOutcome(Ui::GameHudContext&
 {
     auto& battle = context.world.GuildBattle();
     auto& hud = context.hud;
-    // 0x5a7f1c..0x5a8006: both texts use the same world width and the big font; the second is the shadow.
-    if (battle.timeValue != 0 && battle.timeValue / 60 <= 10)
-    {
-        SelectFont(context, FontKind::BigBold);
-        hud.textColors.text = Render::PackedColor{0xff0a0affu};
-        hud.textColors.background = Render::PackedColor{};
-        const std::size_t index = battle.timeKind == 3 ? 1392 : battle.timeValue % 60 < 10 ? 1390 : 1391;
-        auto format = PositionsTextOf(context, index, "0x5a7f9b");
-        if (!format.HasValue())
-            return Core::Unexpected(std::move(format).Error());
-        const std::string text = battle.timeKind == 3
-                                     ? Crt::Sprintf(format.Value(), battle.timeValue % 60)
-                                     : Crt::Sprintf(format.Value(), battle.timeValue / 60, battle.timeValue % 60);
-        if (battle.timeKind == 3 || battle.timeValue < 60)
-            hud.textColors.text = Render::PackedColor{0xff0affffu};
-        Ui::PanelRegistry panels(context.world, context.random);
-        const auto center = panels.WorldWidth() / 2;
-        Ui::WindowDrawing::DrawCenteredText(context, center, 350, text);
-        hud.textColors.text = Render::PackedColor{0xffffffffu};
-        Ui::WindowDrawing::DrawCenteredText(context, center + 1, 351, text);
-        SelectFont(context, FontKind::Normal);
-    }
+    if (auto time = DrawTheEventTime(context); !time.HasValue())
+        return time;
     const auto& outcome = battle.guildWarOutcome;
     // 0x5a801e: the strcmp compares only one byte with the empty string, without checking present.
     if (outcome.firstName[0] == '\0')
@@ -329,14 +368,8 @@ Core::Expected<void, std::string> DrawTheEventTimeAndOutcome(Ui::GameHudContext&
     sprites.SetBlend(BlendMode::Additive);
     sprites.SetColor(White);
     SelectFont(context, FontKind::BigBold);
-    const auto line = [&](std::int32_t x, std::int32_t y, std::size_t index) -> Core::Expected<void, std::string>
-    {
-        auto text = PositionsTextOf(context, index, "0x5a7eb0");
-        if (!text.HasValue())
-            return Core::Unexpected(std::move(text).Error());
-        DrawText(context, x, y, Crt::Sprintf(text.Value()));
-        return {};
-    };
+    const auto line = [&](std::int32_t x, std::int32_t y, std::size_t index)
+    { return DrawTheOutcomeLine(context, x, y, index); };
     hud.textColors.text = Render::PackedColor{0xfffff0c8u};
     if (auto drawn = line(270, 140, 1393); !drawn.HasValue())
         return drawn;
@@ -355,24 +388,8 @@ Core::Expected<void, std::string> DrawTheEventTimeAndOutcome(Ui::GameHudContext&
     DrawText(context, 400 - static_cast<std::int32_t>(second.size()) * 5, 170, second);
     DrawText(context, 215, 195, std::format("({})", outcome.firstScore));
     DrawText(context, 385, 195, std::format("({})", outcome.secondScore));
-    if (outcome.firstScore == outcome.secondScore)
-    {
-        hud.textColors.text = Render::PackedColor{0xff0affffu};
-        if (auto drawn = line(285, 235, 1395); !drawn.HasValue())
-            return drawn;
-        SelectFont(context, FontKind::Normal);
-        hud.textColors.text = Render::PackedColor{0xffffffffu};
-    }
-    else
-    {
-        const bool firstWon = outcome.firstScore > outcome.secondScore;
-        hud.textColors.text = Render::PackedColor{0x0a0affffu};
-        if (auto drawn = line(217, 235, firstWon ? 1396 : 1397); !drawn.HasValue())
-            return drawn;
-        hud.textColors.text = Render::PackedColor{0xff0a0affu};
-        if (auto drawn = line(388, 235, firstWon ? 1397 : 1396); !drawn.HasValue())
-            return drawn;
-    }
+    if (auto verdict = DrawTheVerdict(context, outcome); !verdict.HasValue())
+        return verdict;
     SelectFont(context, FontKind::Normal);
     const bool hover =
         context.mouse.x >= 285 && context.mouse.x < 355 && context.mouse.y >= 280 && context.mouse.y < 300;
@@ -442,14 +459,10 @@ Core::Expected<void, std::string> DrawTheGuildPositions(Ui::GameHudContext& cont
     return {};
 }
 
-Core::Expected<void, std::string> DrawThePanelDialog(Ui::GameHudContext& context, Ui::PanelDialogState& dialog,
-                                                     GuildState& guild)
+namespace
 {
-    if (Ui::PanelDialogHandle(dialog) == 0)
-        return {};
-    // 0x660846: +0xc, the own drawing that 0x6602b0 sets, instead of everything.
-    if (dialog.hooks == Ui::PanelDialogHooks::GuildPositions)
-        return DrawTheGuildPositions(context, guild);
+Core::Expected<void, std::string> LabelTheButtons(const Ui::GameHudContext& context, Ui::PanelDialogState& dialog)
+{
     for (std::size_t button = 0; button < dialog.buttons.size(); ++button)
     {
         // 0x65feb0 copies them when it is built, after Text.bmd (0x4b9b9f); MuRet, the first time it draws.
@@ -462,6 +475,69 @@ Core::Expected<void, std::string> DrawThePanelDialog(Ui::GameHudContext& context
                             ButtonTexts[button]));
         dialog.buttons[button].label = std::string(*label);
     }
+    return {};
+}
+
+float DrawTheTextField(Ui::GameHudContext& context, const Ui::PanelDialogState& dialog, float y)
+{
+    Render::SpriteBatch& sprites = context.sprites;
+    const auto width = dialog.inputWidth;
+    Quad(sprites, 0x10f, static_cast<float>(320 - width / 2), y, static_cast<float>(width), 18, 0.8828125f, 0.5625f);
+    y = F32(static_cast<double>(y) + 7.0);
+    Ui::OldEdit projected = context.world.ChatInput().dialogEdit;
+    auto& edit = context.projecting ? projected : context.world.ChatInput().dialogEdit;
+    edit.base.state = Ui::ShownWindow;
+    edit.filter = dialog.inputFilter;
+    edit.backgroundColor = Render::PackedColor{};
+    edit.text.SetLimit(dialog.inputMaxChars);
+    edit.base.width = width;
+    edit.base.height = 14;
+    edit.base.x = 325 - width / 2;
+    edit.base.y = static_cast<std::int32_t>(y);
+    if (!context.projecting)
+    {
+        Ui::FocusTheDialogField(context.world.ChatInput());
+        context.world.GameUi().focusedList = edit.base.id;
+    }
+    Ui::OldDraw::DrawTheOldEdit(
+        {.sprites = sprites, .text = context.text, .dcFont = context.hud.dcFont, .textColors = context.hud.textColors},
+        edit, true);
+    y = F32(static_cast<double>(y) + 10.0);
+    return y;
+}
+
+void DrawTheDialogButtons(Ui::GameHudContext& context, const Ui::PanelDialogState& dialog)
+{
+    const Ui::OldWindowDrawContext buttons{.sprites = context.sprites,
+                                           .text = context.text,
+                                           .dcFont = context.hud.dcFont,
+                                           .textColors = context.hud.textColors};
+    const Ui::OldWindowDrawView view{.mouseX = context.mouse.x, .mouseY = context.mouse.y};
+    if ((dialog.flags & Ui::PanelDialogOk) != 0)
+        Ui::DrawTheOldButton(buttons, dialog.buttons[Ui::PanelOkButton], view);
+    else if ((dialog.flags & Ui::PanelDialogYesNo) != 0)
+    {
+        Ui::DrawTheOldButton(buttons, dialog.buttons[Ui::PanelOkButton], view);
+        Ui::DrawTheOldButton(buttons, dialog.buttons[Ui::PanelNoButton], view);
+    }
+    else if ((dialog.flags & Ui::PanelDialogConfirm) != 0)
+    {
+        Ui::DrawTheOldButton(buttons, dialog.buttons[Ui::PanelConfirmButton], view);
+        Ui::DrawTheOldButton(buttons, dialog.buttons[Ui::PanelCancelButton], view);
+    }
+}
+} // namespace
+
+Core::Expected<void, std::string> DrawThePanelDialog(Ui::GameHudContext& context, Ui::PanelDialogState& dialog,
+                                                     GuildState& guild)
+{
+    if (Ui::PanelDialogHandle(dialog) == 0)
+        return {};
+    // 0x660846: +0xc, the own drawing that 0x6602b0 sets, instead of everything.
+    if (dialog.hooks == Ui::PanelDialogHooks::GuildPositions)
+        return DrawTheGuildPositions(context, guild);
+    if (auto labeled = LabelTheButtons(context, dialog); !labeled.HasValue())
+        return labeled;
     // 0x660856..0x6608a1 and the buttons' 0x45a9d0: the box's corner and the buttons' y.
     const Ui::Point corner = Ui::PlaceThePanelDialog(dialog);
     Render::SpriteBatch& sprites = context.sprites;
@@ -481,33 +557,7 @@ Core::Expected<void, std::string> DrawThePanelDialog(Ui::GameHudContext& context
         y = F32(static_cast<double>(y) + static_cast<double>(LineStep));
     }
     if ((dialog.flags & Ui::PanelDialogTextField) != 0)
-    {
-        const auto width = dialog.inputWidth;
-        Quad(sprites, 0x10f, static_cast<float>(320 - width / 2), y, static_cast<float>(width), 18, 0.8828125f,
-             0.5625f);
-        y = F32(static_cast<double>(y) + 7.0);
-        Ui::OldEdit projected = context.world.ChatInput().dialogEdit;
-        auto& edit = context.projecting ? projected : context.world.ChatInput().dialogEdit;
-        edit.base.state = Ui::ShownWindow;
-        edit.filter = dialog.inputFilter;
-        edit.backgroundColor = Render::PackedColor{};
-        edit.text.SetLimit(dialog.inputMaxChars);
-        edit.base.width = width;
-        edit.base.height = 14;
-        edit.base.x = 325 - width / 2;
-        edit.base.y = static_cast<std::int32_t>(y);
-        if (!context.projecting)
-        {
-            Ui::FocusTheDialogField(context.world.ChatInput());
-            context.world.GameUi().focusedList = edit.base.id;
-        }
-        Ui::OldDraw::DrawTheOldEdit({.sprites = sprites,
-                                     .text = context.text,
-                                     .dcFont = context.hud.dcFont,
-                                     .textColors = context.hud.textColors},
-                                    edit, true);
-        y = F32(static_cast<double>(y) + 10.0);
-    }
+        y = DrawTheTextField(context, dialog, y);
     if ((dialog.flags & Ui::PanelDialogTimed) != 0)
     {
         y = F32(static_cast<double>(y) + 7.0);
@@ -519,21 +569,7 @@ Core::Expected<void, std::string> DrawThePanelDialog(Ui::GameHudContext& context
         Quad(sprites, 0x668, 241, y, frame.width, 12, frame.du, 1);
         sprites.SetBlend(BlendMode::Opaque);
     }
-    const Ui::OldWindowDrawContext buttons{
-        .sprites = sprites, .text = context.text, .dcFont = context.hud.dcFont, .textColors = context.hud.textColors};
-    const Ui::OldWindowDrawView view{.mouseX = context.mouse.x, .mouseY = context.mouse.y};
-    if ((dialog.flags & Ui::PanelDialogOk) != 0)
-        Ui::DrawTheOldButton(buttons, dialog.buttons[Ui::PanelOkButton], view);
-    else if ((dialog.flags & Ui::PanelDialogYesNo) != 0)
-    {
-        Ui::DrawTheOldButton(buttons, dialog.buttons[Ui::PanelOkButton], view);
-        Ui::DrawTheOldButton(buttons, dialog.buttons[Ui::PanelNoButton], view);
-    }
-    else if ((dialog.flags & Ui::PanelDialogConfirm) != 0)
-    {
-        Ui::DrawTheOldButton(buttons, dialog.buttons[Ui::PanelConfirmButton], view);
-        Ui::DrawTheOldButton(buttons, dialog.buttons[Ui::PanelCancelButton], view);
-    }
+    DrawTheDialogButtons(context, dialog);
     return {};
 }
 } // namespace Client::Guild

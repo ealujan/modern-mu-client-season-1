@@ -231,6 +231,181 @@ Ui::OldWindow* ChatOf(Ui::OldWindowManager& manager, std::int32_t id)
         return nullptr;
     return window;
 }
+
+Core::Expected<void, std::string> SetTheLetterPortrait(Ui::OldPortraitPart& portrait,
+                                                       const Protocol::Messenger::LetterRead& letter,
+                                                       const Ui::OldWindowStepView& view)
+{
+    // The class (bits 4..6 and the 4 of pkt[8], 0x4977d0), the gear (0x497810), the action (0x4978f0), the angle
+    // (0x497890, with the character built) and the zoom (0x4978d0).
+    const std::uint8_t packed = letter.portraitClass;
+    portrait.portraitClass = static_cast<std::uint8_t>(
+        (static_cast<std::uint8_t>(packed & 0x10U) | static_cast<std::uint8_t>(packed >> 4U)) >> 1U);
+    if (!view.portrait)
+        return Core::Unexpected(std::string("0x4dcd0e: el personaje del retrato de las cartas es de Scenes "
+                                            "(P-C212)"));
+    if (auto set = view.portrait(portrait, Ui::PortraitCallKind::SetClass, 0); !set.HasValue())
+        return set;
+    portrait.equipment = letter.equipment;
+    if (auto set = view.portrait(portrait, Ui::PortraitCallKind::SetEquipment, 0); !set.HasValue())
+        return set;
+    portrait.action = letter.action + ActionBase;
+    if (auto set = view.portrait(portrait, Ui::PortraitCallKind::SetAction, 0); !set.HasValue())
+        return set;
+    if (auto turned = Ui::SetThePortraitAngle(&view, portrait,
+                                              static_cast<float>((letter.direction & 0x3f) * AngleUnit), "0x4dcd4c");
+        !turned.HasValue())
+        return turned;
+    Ui::SetThePortraitZoom(portrait, static_cast<float>(((letter.direction >> 6) * 5 + 0x28) * 2) * ZoomUnit);
+    return {};
+}
+
+Core::Expected<void, std::string> OpenTheChat(const Chat::ChatReceiveContext& context,
+                                              const OldWindowsFromAPacket& windows, const std::string& title,
+                                              const Protocol::Messenger::RoomAnswer& answer)
+{
+    Ui::OldWindowManager& manager = context.world.OldWindows();
+    Ui::ForgetAPendingChat(manager, answer.name);
+    auto created = windows.Create(manager, Ui::ChatCase, ChatPlace, ChatPlace, title, 0, "0x4dce10(1, 0)");
+    if (!created.HasValue())
+        return Core::Unexpected(std::move(created).Error());
+    Ui::OldWindow* chat = ChatOf(manager, created.Value());
+    if (chat == nullptr)
+        return Core::Unexpected(std::string("0x4dcfcf: el chat no se armó y el original sigue con NULL"));
+    return JoinTheRoom(context, *chat, answer);
+}
+
+// 0x4dcf7e: the 2 (minimized), the room, state 5, to the back (the 5 to the manager) and out of the windows tab.
+Core::Expected<void, std::string> OpenTheCalledChat(const Chat::ChatReceiveContext& context,
+                                                    const OldWindowsFromAPacket& windows, const std::string& title,
+                                                    const Protocol::Messenger::RoomAnswer& answer)
+{
+    Ui::OldWindowManager& manager = context.world.OldWindows();
+    auto created = windows.Create(manager, Ui::CalledChatCase, ChatPlace, ChatPlace, title, 0, "0x4dce10(1, 2)");
+    if (!created.HasValue())
+        return Core::Unexpected(std::move(created).Error());
+    const std::int32_t id = created.Value();
+    Ui::OldWindow* chat = ChatOf(manager, id);
+    if (chat == nullptr)
+        return Core::Unexpected(std::string("0x4dcf9c: el chat no se armó y el original sigue con NULL"));
+    if (auto joined = JoinTheRoom(context, *chat, answer); !joined.HasValue())
+        return joined;
+    chat->base.state = MinimizedState;
+    Ui::PostToTheManager(manager, Ui::SendBackMessage, id, 0);
+    Ui::Steps::ForgetTheWindowRow(manager, id);
+    return {};
+}
+
+// 0x4dd1e0.
+Core::Expected<void, std::string> ApplyRoomMember(std::int32_t window, const Network::Packet& packet,
+                                                  const Chat::ChatReceiveContext& context,
+                                                  const OldWindowsFromAPacket& windows)
+{
+    Ui::OldWindowManager& manager = context.world.OldWindows();
+    namespace Chat = Protocol::Messenger;
+    auto member = Chat::ReadMember(packet);
+    if (!member.HasValue())
+        return {};
+    Ui::OldWindow* chat = ChatOf(manager, window);
+    if (chat == nullptr)
+        return {};
+    const Chat::Member& got = member.Value();
+    const std::string name = Ui::FriendName(got.name);
+    if (got.kind == 0)
+    {
+        const auto count = Ui::AddAChatMember(manager, *chat, name, got.index, 0, windows.Texts(),
+                                              windows.View().heroName, windows.Measure());
+        if (!count.HasValue())
+            return Core::Unexpected(std::move(count).Error());
+        if (count.Value() > 2)
+        {
+            auto text = TextOf(context, CameInText, "0x4dd1e0");
+            if (!text.HasValue())
+                return Core::Unexpected(std::move(text).Error());
+            if (auto added =
+                    Ui::AddAChatLine(manager, *chat, NoSpeaker, name + text.Value(), SystemLine, 0, windows.Measure());
+                !added.HasValue())
+                return added;
+        }
+    }
+    else if (got.kind == 1)
+    {
+        if (Ui::ListCount(chat->chat.users, chat->chat.members.size()) > 2)
+        {
+            auto text = TextOf(context, WentOutText, "0x4dd1e0");
+            if (!text.HasValue())
+                return Core::Unexpected(std::move(text).Error());
+            if (auto added =
+                    Ui::AddAChatLine(manager, *chat, NoSpeaker, name + text.Value(), SystemLine, 0, windows.Measure());
+                !added.HasValue())
+                return added;
+        }
+        if (auto removed = Ui::RemoveAChatMember(manager, *chat, name, windows.Texts(), windows.View().heroName,
+                                                 windows.Measure());
+            !removed.HasValue())
+            return removed;
+    }
+    else
+        return {};
+    if (chat->chat.mode == 2)
+        Ui::FillTheInvites(manager, *chat, windows.View().heroName);
+    return {};
+}
+
+// 0x4dd350: 0x490a00 and 0x493c90 without checking that the window exists.
+Core::Expected<void, std::string> ApplyRoomMembers(std::int32_t window, const Network::Packet& packet,
+                                                   const Chat::ChatReceiveContext& context,
+                                                   const OldWindowsFromAPacket& windows)
+{
+    Ui::OldWindowManager& manager = context.world.OldWindows();
+    namespace Chat = Protocol::Messenger;
+    auto members = Chat::ReadMembers(packet);
+    if (!members.HasValue())
+        return {};
+    for (const Chat::MemberRow& row : members.Value().members)
+    {
+        Ui::OldWindow* chat = ChatOf(manager, window);
+        if (chat == nullptr)
+            return Core::Unexpected(std::string("0x4dd3a1: el chat no está y el original sigue con NULL"));
+        if (auto added = Ui::AddAChatMember(manager, *chat, row.name, row.index, 0, windows.Texts(),
+                                            windows.View().heroName, windows.Measure());
+            !added.HasValue())
+            return Core::Unexpected(std::move(added).Error());
+    }
+    return {};
+}
+
+// 0x4dd3d0.
+Core::Expected<void, std::string> ApplyRoomMessage(std::int32_t window, const Network::Packet& packet,
+                                                   const Chat::ChatReceiveContext& context,
+                                                   const OldWindowsFromAPacket& windows)
+{
+    Ui::OldWindowManager& manager = context.world.OldWindows();
+    namespace Chat = Protocol::Messenger;
+    auto message = Chat::ReadMessage(packet);
+    if (!message.HasValue())
+        return {};
+    Ui::OldWindow* chat = ChatOf(manager, window);
+    if (chat == nullptr || message.Value().length > Chat::MessageLimit)
+        return {};
+    if (chat->base.state == MinimizedState)
+    {
+        Ui::MarkTheChatWaiting(manager, window, context.world.LastSoundId(),
+                               [&world = context.world](Audio::SoundId sound) { world.RequestSound(sound); });
+        auto text = TextOf(context, ChatWaitingText, "0x4dd47c");
+        if (!text.HasValue())
+            return Core::Unexpected(std::move(text).Error());
+        if (auto added = SystemMessage(context, text.Value(), "0x4dd47c"); !added.HasValue())
+            return added;
+        chat->base.state = HiddenState;
+        Ui::Steps::AddTheWindowRow(manager, window, chat->frame.title.value_or(std::string()));
+    }
+    else if (chat->base.state == HiddenState || Ui::LastOldWindow(manager) != window)
+        Ui::MarkTheChatWaiting(manager, window, context.world.LastSoundId(),
+                               [&world = context.world](Audio::SoundId sound) { world.RequestSound(sound); });
+    return Ui::AddAChatLine(manager, *chat, message.Value().index, message.Value().text, MemberLine, 0,
+                            windows.Measure());
+}
 } // namespace
 
 Core::Expected<void, std::string> ApplyLetterSendResult(const Protocol::Messenger::LetterSendResult& result,
@@ -359,32 +534,8 @@ Core::Expected<void, std::string> ApplyLetterRead(const Protocol::Messenger::Let
         read->letter.fromWebzen = 1;
         read->letter.portrait.blank = 1;
     }
-    else
-    {
-        // The class (bits 4..6 and the 4 of pkt[8], 0x4977d0), the gear (0x497810), the action (0x4978f0), the angle
-        // (0x497890, with the character built) and the zoom (0x4978d0).
-        Ui::OldPortraitPart& portrait = read->letter.portrait;
-        const std::uint8_t packed = letter.portraitClass;
-        portrait.portraitClass = static_cast<std::uint8_t>(
-            (static_cast<std::uint8_t>(packed & 0x10U) | static_cast<std::uint8_t>(packed >> 4U)) >> 1U);
-        const Ui::OldWindowStepView& view = windows.View();
-        if (!view.portrait)
-            return Core::Unexpected(std::string("0x4dcd0e: el personaje del retrato de las cartas es de Scenes "
-                                                "(P-C212)"));
-        if (auto set = view.portrait(portrait, Ui::PortraitCallKind::SetClass, 0); !set.HasValue())
-            return set;
-        portrait.equipment = letter.equipment;
-        if (auto set = view.portrait(portrait, Ui::PortraitCallKind::SetEquipment, 0); !set.HasValue())
-            return set;
-        portrait.action = letter.action + ActionBase;
-        if (auto set = view.portrait(portrait, Ui::PortraitCallKind::SetAction, 0); !set.HasValue())
-            return set;
-        if (auto turned = Ui::SetThePortraitAngle(
-                &view, portrait, static_cast<float>((letter.direction & 0x3f) * AngleUnit), "0x4dcd4c");
-            !turned.HasValue())
-            return turned;
-        Ui::SetThePortraitZoom(portrait, static_cast<float>(((letter.direction >> 6) * 5 + 0x28) * 2) * ZoomUnit);
-    }
+    else if (auto set = SetTheLetterPortrait(read->letter.portrait, letter, windows.View()); !set.HasValue())
+        return set;
     return Ui::Steps::PostAndStep(manager, *read, Ui::ToTheEndMessage, windows.Globals(), windows.View());
 }
 
@@ -422,16 +573,7 @@ Core::Expected<void, std::string> ApplyRoomAnswer(const Protocol::Messenger::Roo
     if (!title.HasValue())
         return Core::Unexpected(std::move(title).Error());
     if (answer.type == 0)
-    {
-        Ui::ForgetAPendingChat(manager, answer.name);
-        auto created = windows.Create(manager, Ui::ChatCase, ChatPlace, ChatPlace, title.Value(), 0, "0x4dce10(1, 0)");
-        if (!created.HasValue())
-            return Core::Unexpected(std::move(created).Error());
-        Ui::OldWindow* chat = ChatOf(manager, created.Value());
-        if (chat == nullptr)
-            return Core::Unexpected(std::string("0x4dcfcf: el chat no se armó y el original sigue con NULL"));
-        return JoinTheRoom(context, *chat, answer);
-    }
+        return OpenTheChat(context, windows, title.Value(), answer);
     if (answer.type == 1)
     {
         // 0x4a6430: the chat already open with the friend leaves its room and joins the new one.
@@ -453,21 +595,7 @@ Core::Expected<void, std::string> ApplyRoomAnswer(const Protocol::Messenger::Roo
     }
     else if (answer.type != 2)
         return {};
-    // 0x4dcf7e: the 2 (minimized), the room, state 5, to the back (the 5 to the manager) and out of the windows tab.
-    auto created =
-        windows.Create(manager, Ui::CalledChatCase, ChatPlace, ChatPlace, title.Value(), 0, "0x4dce10(1, 2)");
-    if (!created.HasValue())
-        return Core::Unexpected(std::move(created).Error());
-    const std::int32_t id = created.Value();
-    Ui::OldWindow* chat = ChatOf(manager, id);
-    if (chat == nullptr)
-        return Core::Unexpected(std::string("0x4dcf9c: el chat no se armó y el original sigue con NULL"));
-    if (auto joined = JoinTheRoom(context, *chat, answer); !joined.HasValue())
-        return joined;
-    chat->base.state = MinimizedState;
-    Ui::PostToTheManager(manager, Ui::SendBackMessage, id, 0);
-    Ui::Steps::ForgetTheWindowRow(manager, id);
-    return {};
+    return OpenTheCalledChat(context, windows, title.Value(), answer);
 }
 
 Core::Expected<void, std::string> ApplyInviteResult(const Protocol::Messenger::InviteResult& result,
@@ -512,7 +640,6 @@ Core::Expected<void, std::string> ApplyInviteResult(const Protocol::Messenger::I
 Core::Expected<void, std::string> ApplyRoomPacket(std::int32_t window, const Network::Packet& packet,
                                                   const Chat::ChatReceiveContext& context)
 {
-    Ui::OldWindowManager& manager = context.world.OldWindows();
     namespace Chat = Protocol::Messenger;
     const std::optional<Network::Opcode> opcode = packet.Opcode();
     if (!opcode)
@@ -532,101 +659,11 @@ Core::Expected<void, std::string> ApplyRoomPacket(std::int32_t window, const Net
         return Notice(context, JoinFailedText, "0x4dd1b0");
     }
     case Network::ByteOf(Protocol::Messenger::RoomMemberOpcode):
-    {
-        // 0x4dd1e0.
-        auto member = Chat::ReadMember(packet);
-        if (!member.HasValue())
-            return {};
-        Ui::OldWindow* chat = ChatOf(manager, window);
-        if (chat == nullptr)
-            return {};
-        const Chat::Member& got = member.Value();
-        const std::string name = Ui::FriendName(got.name);
-        if (got.kind == 0)
-        {
-            const auto count = Ui::AddAChatMember(manager, *chat, name, got.index, 0, windows.Texts(),
-                                                  windows.View().heroName, windows.Measure());
-            if (!count.HasValue())
-                return Core::Unexpected(std::move(count).Error());
-            if (count.Value() > 2)
-            {
-                auto text = TextOf(context, CameInText, "0x4dd1e0");
-                if (!text.HasValue())
-                    return Core::Unexpected(std::move(text).Error());
-                if (auto added = Ui::AddAChatLine(manager, *chat, NoSpeaker, name + text.Value(), SystemLine, 0,
-                                                  windows.Measure());
-                    !added.HasValue())
-                    return added;
-            }
-        }
-        else if (got.kind == 1)
-        {
-            if (Ui::ListCount(chat->chat.users, chat->chat.members.size()) > 2)
-            {
-                auto text = TextOf(context, WentOutText, "0x4dd1e0");
-                if (!text.HasValue())
-                    return Core::Unexpected(std::move(text).Error());
-                if (auto added = Ui::AddAChatLine(manager, *chat, NoSpeaker, name + text.Value(), SystemLine, 0,
-                                                  windows.Measure());
-                    !added.HasValue())
-                    return added;
-            }
-            if (auto removed = Ui::RemoveAChatMember(manager, *chat, name, windows.Texts(), windows.View().heroName,
-                                                     windows.Measure());
-                !removed.HasValue())
-                return removed;
-        }
-        else
-            return {};
-        if (chat->chat.mode == 2)
-            Ui::FillTheInvites(manager, *chat, windows.View().heroName);
-        return {};
-    }
+        return ApplyRoomMember(window, packet, context, windows);
     case Network::ByteOf(Protocol::Messenger::RoomMembersOpcode):
-    {
-        // 0x4dd350: 0x490a00 and 0x493c90 without checking that the window exists.
-        auto members = Chat::ReadMembers(packet);
-        if (!members.HasValue())
-            return {};
-        for (const Chat::MemberRow& row : members.Value().members)
-        {
-            Ui::OldWindow* chat = ChatOf(manager, window);
-            if (chat == nullptr)
-                return Core::Unexpected(std::string("0x4dd3a1: el chat no está y el original sigue con NULL"));
-            if (auto added = Ui::AddAChatMember(manager, *chat, row.name, row.index, 0, windows.Texts(),
-                                                windows.View().heroName, windows.Measure());
-                !added.HasValue())
-                return Core::Unexpected(std::move(added).Error());
-        }
-        return {};
-    }
+        return ApplyRoomMembers(window, packet, context, windows);
     case Network::ByteOf(Protocol::Messenger::RoomMessageOpcode):
-    {
-        // 0x4dd3d0.
-        auto message = Chat::ReadMessage(packet);
-        if (!message.HasValue())
-            return {};
-        Ui::OldWindow* chat = ChatOf(manager, window);
-        if (chat == nullptr || message.Value().length > Chat::MessageLimit)
-            return {};
-        if (chat->base.state == MinimizedState)
-        {
-            Ui::MarkTheChatWaiting(manager, window, context.world.LastSoundId(),
-                                   [&world = context.world](Audio::SoundId sound) { world.RequestSound(sound); });
-            auto text = TextOf(context, ChatWaitingText, "0x4dd47c");
-            if (!text.HasValue())
-                return Core::Unexpected(std::move(text).Error());
-            if (auto added = SystemMessage(context, text.Value(), "0x4dd47c"); !added.HasValue())
-                return added;
-            chat->base.state = HiddenState;
-            Ui::Steps::AddTheWindowRow(manager, window, chat->frame.title.value_or(std::string()));
-        }
-        else if (chat->base.state == HiddenState || Ui::LastOldWindow(manager) != window)
-            Ui::MarkTheChatWaiting(manager, window, context.world.LastSoundId(),
-                                   [&world = context.world](Audio::SoundId sound) { world.RequestSound(sound); });
-        return Ui::AddAChatLine(manager, *chat, message.Value().index, message.Value().text, MemberLine, 0,
-                                windows.Measure());
-    }
+        return ApplyRoomMessage(window, packet, context, windows);
     case Network::ByteOf(Protocol::Messenger::RoomNoticeOpcode):
     {
         // 0x4dd549: pkt[0x68] = 0 and, if there is text, to the chat.

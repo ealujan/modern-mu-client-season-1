@@ -110,39 +110,59 @@ void GameModels::UseAddedEmotes(std::vector<Tables::AddedEmote> emotes)
     m_addedEmotes = std::move(emotes);
 }
 
+Core::Expected<void, std::string>
+GameModels::LoadModelTables(const std::filesystem::path& dataRoot,
+                            std::initializer_list<std::span<const Data::Models::ModelFile>> tables, Core::Log& log)
+{
+    for (const auto table : tables)
+    {
+        for (const Data::Models::ModelFile& file : table)
+        {
+            auto loaded = Data::Models::LoadModelFile(dataRoot, file);
+            if (!loaded.HasValue())
+            {
+                if (Data::Models::IsRequiredModel(file.name))
+                {
+                    return Core::Unexpected("no se pudo leer " + loaded.Error().path);
+                }
+                log.Warning("un modelo no se puede leer y no se dibuja: {}", loaded.Error().path);
+                continue;
+            }
+            Data::Models::Model model = std::move(loaded).Value();
+            auto skeleton = file.model == Tables::PlayerSkeletonModel ? Assets::MakePlayerSkeleton(model, m_addedEmotes)
+                                                                      : Models::MakeSkeleton(model);
+            std::optional<Models::Skeleton> made;
+            if (skeleton.HasValue())
+                made = std::move(skeleton).Value();
+            m_models.Insert(file.model, std::move(model), std::move(made));
+        }
+    }
+    return {};
+}
+
+void GameModels::UploadTheTextureSets(const std::filesystem::path& dataRoot, Render::ITextureStore& textures,
+                                      Core::Log& log)
+{
+    UploadEach(dataRoot, DamageTextureSet, textures, log, &m_textureMetadata);
+    // 0x61ccb0: the HUD's, before the effects'.
+    UploadEach(dataRoot, HudTextureSet, textures, log);
+    UploadEach(dataRoot, CrywolfTextureSet, textures, log);
+    UploadEach(dataRoot, GlowTextureSet, textures, log, &m_textureMetadata);
+    UploadEach(dataRoot, ClothTextureSet, textures, log);
+    UploadEach(dataRoot, EffectTextureSet, textures, log, &m_textureMetadata);
+    m_textureMetadata.insert_or_assign(UnloadedSmokeSlot, Models::TextureMetadata{});
+    if (UploadEach(dataRoot, StartupSelectionTextureSet, textures, log, &m_textureMetadata) != 0)
+        m_startupTextureStore = &textures;
+    UploadEach(dataRoot, FaunaJointTextureSet, textures, log, &m_textureMetadata);
+    UploadEach(dataRoot, GameTailTextureSet, textures, log, &m_textureMetadata);
+    UploadEach(dataRoot, Tables::PlayerFixedTextures(), textures, log);
+    UploadEach(dataRoot, m_slots.ToLoad(), textures, log, &m_textureMetadata);
+}
+
 Core::Expected<void, std::string> GameModels::LoadResources(const std::filesystem::path& dataRoot,
                                                             Render::ITextureStore& textures, Core::Log& log)
 {
-    const auto loadTables =
-        [&](std::initializer_list<std::span<const Data::Models::ModelFile>> tables) -> Core::Expected<void, std::string>
-    {
-        for (const auto table : tables)
-        {
-            for (const Data::Models::ModelFile& file : table)
-            {
-                auto loaded = Data::Models::LoadModelFile(dataRoot, file);
-                if (!loaded.HasValue())
-                {
-                    if (Data::Models::IsRequiredModel(file.name))
-                    {
-                        return Core::Unexpected("no se pudo leer " + loaded.Error().path);
-                    }
-                    log.Warning("un modelo no se puede leer y no se dibuja: {}", loaded.Error().path);
-                    continue;
-                }
-                Data::Models::Model model = std::move(loaded).Value();
-                auto skeleton = file.model == Tables::PlayerSkeletonModel
-                                    ? Assets::MakePlayerSkeleton(model, m_addedEmotes)
-                                    : Models::MakeSkeleton(model);
-                std::optional<Models::Skeleton> made;
-                if (skeleton.HasValue())
-                    made = std::move(skeleton).Value();
-                m_models.Insert(file.model, std::move(model), std::move(made));
-            }
-        }
-        return {};
-    };
-    const auto playerAndItems = loadTables({Tables::PlayerModelFiles(), Tables::ItemModelFiles()});
+    const auto playerAndItems = LoadModelTables(dataRoot, {Tables::PlayerModelFiles(), Tables::ItemModelFiles()}, log);
     if (!playerAndItems.HasValue())
         return playerAndItems;
     // 0x6117fd..0x611847: the end of 0x60ff50 takes the shine off five item meshes.
@@ -156,7 +176,7 @@ Core::Expected<void, std::string> GameModels::LoadResources(const std::filesyste
     m_slots.SetNext(ItemTexturesStart);
     AssignTextures(Tables::ItemTextureCalls());
     // 0x611850 queries 0xdb with Item\Bow\ before 0x616095 loads its BMD.
-    const auto skills = loadTables({Tables::SkillModelFiles()});
+    const auto skills = LoadModelTables(dataRoot, {Tables::SkillModelFiles()}, log);
     if (!skills.HasValue())
         return skills;
     // 0x61606f/0x61607f: the loader changes HellGate's action 0 after reading its BMD.
@@ -190,20 +210,7 @@ Core::Expected<void, std::string> GameModels::LoadResources(const std::filesyste
         const std::array<Tables::ModelTextureCall, 1> call{{{model, "Skill\\"}}};
         AssignTextures(call);
     }
-    UploadEach(dataRoot, DamageTextureSet, textures, log, &m_textureMetadata);
-    // 0x61ccb0: the HUD's, before the effects'.
-    UploadEach(dataRoot, HudTextureSet, textures, log);
-    UploadEach(dataRoot, CrywolfTextureSet, textures, log);
-    UploadEach(dataRoot, GlowTextureSet, textures, log, &m_textureMetadata);
-    UploadEach(dataRoot, ClothTextureSet, textures, log);
-    UploadEach(dataRoot, EffectTextureSet, textures, log, &m_textureMetadata);
-    m_textureMetadata.insert_or_assign(UnloadedSmokeSlot, Models::TextureMetadata{});
-    if (UploadEach(dataRoot, StartupSelectionTextureSet, textures, log, &m_textureMetadata) != 0)
-        m_startupTextureStore = &textures;
-    UploadEach(dataRoot, FaunaJointTextureSet, textures, log, &m_textureMetadata);
-    UploadEach(dataRoot, GameTailTextureSet, textures, log, &m_textureMetadata);
-    UploadEach(dataRoot, Tables::PlayerFixedTextures(), textures, log);
-    UploadEach(dataRoot, m_slots.ToLoad(), textures, log, &m_textureMetadata);
+    UploadTheTextureSets(dataRoot, textures, log);
     log.Info("se leyeron {} modelos del personaje, de los ítems y del caballo", m_models.Count());
     return {};
 }

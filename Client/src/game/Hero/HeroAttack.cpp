@@ -263,18 +263,55 @@ Skills::HeroSkillContext SkillContextOf(const HeroArrivalContext& context)
 }
 
 // 0x56601f..0x566754: case 5.
+// 0x56601f..0x566106: with the byte at 0x7758580, the 0x7758584 slot of the own record; otherwise 0x7758584 whole.
+// The record is opened and closed either way.
+std::uint32_t PendingSkillOf(Kernel::WorldState& world, Crt::CrtRandom& random,
+                             const Movement::WeaponSkillRequest& request)
+{
+    const Models::LogicalAccess own(world.OwnRecordDepth(), random, Models::OwnRecordCloseRandoms);
+    return (request.active & 0xffu) != 0 ? Kernel::OwnSkillByte(world.OwnCharacter(), request.slot) : request.slot;
+}
+
+bool IsInRange(const Kernel::ActorState& hero, std::int32_t cellX, std::int32_t cellY, float range,
+               bool castsAtTheTarget)
+{
+    const double dx = static_cast<double>(hero.position.x) -
+                      (static_cast<double>(cellX) * static_cast<double>(CellSize) + static_cast<double>(HalfCell));
+    const double dy = static_cast<double>(hero.position.y) -
+                      (static_cast<double>(cellY) * static_cast<double>(CellSize) + static_cast<double>(HalfCell));
+    const double distance = std::sqrt(dx * dx + dy * dy);
+    const double limit = static_cast<double>(range) * static_cast<double>(castsAtTheTarget ? CastReach : CellSize);
+    return distance <= limit;
+}
+
+// 0x56634c..0x5663a7: the line of sight from the hero's logical cell (the Y and the X).
+Core::Expected<void, std::string> UseTheSkillOnSight(Kernel::ActorState& hero, ArrivalSkillKind kind,
+                                                     std::int32_t cellX, std::int32_t cellY,
+                                                     const HeroArrivalContext& context)
+{
+    auto& random = context.combat.random;
+    const std::uint8_t y = ReadTheCell(hero.cellYAccesses, hero.cellY, random);
+    const std::uint8_t x = ReadTheCell(hero.cellXAccesses, hero.cellX, random);
+    const Terrain::WorldTerrain& terrain = Terrain::TerrainOrEmpty(context.combat.terrain);
+    if (!terrain.attributes)
+        return Core::Unexpected(std::string("0x558800: falta TerrainWall para ver el blanco de la skill pendiente"));
+    // 0x56639d: MuRet takes a line that leaves TerrainWall (0x55886d reads outside the 65536 WORDs) as no line (08,
+    // P-C256).
+    const auto seen = Pathfinding::CanSeeTheCell(terrain.attributes->cells, x, y, cellX, cellY);
+    if (!seen || !*seen)
+        return {};
+    const Skills::HeroSkillContext skills = SkillContextOf(context);
+    if (kind == ArrivalSkillKind::OnItsTarget)
+        return Skills::UseTheSkillOnItsTarget(hero, hero, skills);
+    return Skills::UseTheElfSkillOnItsTarget(hero, hero, skills);
+}
+
 Core::Expected<void, std::string> UseTheSkillOnArrival(Kernel::ActorState& hero, const HeroArrivalContext& context)
 {
     Kernel::WorldState& world = context.combat.world;
     auto& random = context.combat.random;
     const Movement::WeaponSkillRequest request = context.movement.weaponSkill;
-    // 0x56601f..0x566106: with the byte at 0x7758580, the 0x7758584 slot of the own record; otherwise 0x7758584 whole.
-    // The record is opened and closed either way.
-    std::uint32_t skill = 0;
-    {
-        const Models::LogicalAccess own(world.OwnRecordDepth(), random, Models::OwnRecordCloseRandoms);
-        skill = (request.active & 0xffu) != 0 ? Kernel::OwnSkillByte(world.OwnCharacter(), request.slot) : request.slot;
-    }
+    const std::uint32_t skill = PendingSkillOf(world, random, request);
     if (skill > LastSkill)
         return Core::Unexpected(std::format("0x566108: la skill {:#x} de 0x7758584 está fuera de Skill.bmd", skill));
     const Skills::HeroSkillContext skills = SkillContextOf(context);
@@ -313,32 +350,11 @@ Core::Expected<void, std::string> UseTheSkillOnArrival(Kernel::ActorState& hero,
     // 0x566194..0x5661f0: the distance to the cell's center against the range · 120.0000076 (0x55b6f0's) or · 100, on
     // the x87. TEST AH, 1: with C0 (less or unordered) it is out; equal is in range (Q-C1216).
     const bool castsAtTheTarget = kind == ArrivalSkillKind::AtTheTarget;
-    const double dx = static_cast<double>(hero.position.x) -
-                      (static_cast<double>(*cellX) * static_cast<double>(CellSize) + static_cast<double>(HalfCell));
-    const double dy = static_cast<double>(hero.position.y) -
-                      (static_cast<double>(*cellY) * static_cast<double>(CellSize) + static_cast<double>(HalfCell));
-    const double distance = std::sqrt(dx * dx + dy * dy);
-    const double limit =
-        static_cast<double>(range.Value()) * static_cast<double>(castsAtTheTarget ? CastReach : CellSize);
-    if (distance <= limit && hero.safeZone == 0)
+    if (IsInRange(hero, *cellX, *cellY, range.Value(), castsAtTheTarget) && hero.safeZone == 0)
     {
         if (castsAtTheTarget)
             return Skills::CastTheSkillAtTheTarget(hero, hero, skills);
-        // 0x56634c..0x5663a7: the line of sight from the hero's logical cell (the Y and the X).
-        const std::uint8_t y = ReadTheCell(hero.cellYAccesses, hero.cellY, random);
-        const std::uint8_t x = ReadTheCell(hero.cellXAccesses, hero.cellX, random);
-        const Terrain::WorldTerrain& terrain = Terrain::TerrainOrEmpty(context.combat.terrain);
-        if (!terrain.attributes)
-            return Core::Unexpected(
-                std::string("0x558800: falta TerrainWall para ver el blanco de la skill pendiente"));
-        // 0x56639d: MuRet takes a line that leaves TerrainWall (0x55886d reads outside the 65536 WORDs) as no line (08,
-        // P-C256).
-        const auto seen = Pathfinding::CanSeeTheCell(terrain.attributes->cells, x, y, *cellX, *cellY);
-        if (!seen || !*seen)
-            return {};
-        if (kind == ArrivalSkillKind::OnItsTarget)
-            return Skills::UseTheSkillOnItsTarget(hero, hero, skills);
-        return Skills::UseTheElfSkillOnItsTarget(hero, hero, skills);
+        return UseTheSkillOnSight(hero, kind, *cellX, *cellY, context);
     }
     // 0x56620d..0x566299: the path to the range (· 1.2 in a float, with 0x55b6f0) from the hero's logical cell.
     const float reach = castsAtTheTarget
@@ -490,6 +506,39 @@ bool OnAMount(const Kernel::ActorState& hero)
 }
 
 // 0x5695b4..0x56ab0c.
+std::int32_t CellsToTheObject(Kernel::ActorState& published, std::int32_t targetX, std::int32_t targetY,
+                              Crt::CrtRandom& random)
+{
+    const std::int32_t x = ReadTheCell(published.cellXAccesses, published.cellX, random);
+    const std::int32_t y = ReadTheCell(published.cellYAccesses, published.cellY, random);
+    return std::abs(x - targetX) > std::abs(y - targetY)
+               ? std::abs(ReadTheCell(published.cellXAccesses, published.cellX, random) - targetX)
+               : std::abs(ReadTheCell(published.cellYAccesses, published.cellY, random) - targetY);
+}
+
+// 0x56994f..0x56a2a3: C1 06 D3 with the object's cell and the published hero's heading, through the socket.
+Core::Expected<void, std::string> SendTheObjectTurn(float heading, std::int32_t targetX, std::int32_t targetY,
+                                                    const HeroArrivalContext& context)
+{
+    if (const auto turn = DirectionOf(heading, "0x569bd1"); !turn.HasValue())
+        return Core::Unexpected(turn.Error());
+    if (context.sendWalk)
+    {
+        const std::array<Protocol::Movement::Cell, 1> cell{
+            {{static_cast<std::uint8_t>(targetX), static_cast<std::uint8_t>(targetY)}}};
+        context.sendWalk(cell, cell[0], heading);
+    }
+    return {};
+}
+
+Core::Expected<void, std::string> LeanOnTheObject(Kernel::ActorState& hero, float heading,
+                                                  const HeroArrivalContext& context)
+{
+    if (auto set = SetTheObjectAction(hero, LeanActions, context, "0x56a2e6"); !set.HasValue())
+        return set;
+    return SendTheObjectAction(heading, Protocol::Movement::LeanOnObjectAction, context, "0x56a375");
+}
+
 Core::Expected<void, std::string> UseTheObjectOnArrival(Kernel::ActorState& hero, const HeroArrivalContext& context)
 {
     Kernel::WorldState& world = context.combat.world;
@@ -499,13 +548,7 @@ Core::Expected<void, std::string> UseTheObjectOnArrival(Kernel::ActorState& hero
     // 0x77e1bac), and again the farther axis (Y when they tie): more than one cell away, nothing.
     const auto targetX = std::bit_cast<std::int32_t>(context.movement.targetX);
     const auto targetY = std::bit_cast<std::int32_t>(context.movement.targetY);
-    const std::int32_t x = ReadTheCell(published.cellXAccesses, published.cellX, random);
-    const std::int32_t y = ReadTheCell(published.cellYAccesses, published.cellY, random);
-    const std::int32_t distance =
-        std::abs(x - targetX) > std::abs(y - targetY)
-            ? std::abs(ReadTheCell(published.cellXAccesses, published.cellX, random) - targetX)
-            : std::abs(ReadTheCell(published.cellYAccesses, published.cellY, random) - targetY);
-    if (distance > 1)
+    if (CellsToTheObject(published, targetX, targetY, random) > 1)
         return {};
     const std::int32_t type = world.ChosenNpc().type;
     const auto objectAngle = std::bit_cast<float>(world.ChosenNpc().angle);
@@ -531,25 +574,14 @@ Core::Expected<void, std::string> UseTheObjectOnArrival(Kernel::ActorState& hero
     }
     if (use.faces)
         published.angles.z = objectAngle;
-    // 0x56994f..0x56a2a3: C1 06 D3 with the object's cell and the published hero's heading, through the socket.
-    if (const auto turn = DirectionOf(published.angles.z, "0x569bd1"); !turn.HasValue())
-        return Core::Unexpected(turn.Error());
-    if (context.sendWalk)
-    {
-        const std::array<Protocol::Movement::Cell, 1> cell{
-            {{static_cast<std::uint8_t>(targetX), static_cast<std::uint8_t>(targetY)}}};
-        context.sendWalk(cell, cell[0], published.angles.z);
-    }
+    if (auto turned = SendTheObjectTurn(published.angles.z, targetX, targetY, context); !turned.HasValue())
+        return turned;
     // 0x56a2c0: the path's count (+0x3ea).
     hero.path.count = 0;
     if (use.leans)
     {
-        if (auto set = SetTheObjectAction(hero, LeanActions, context, "0x56a2e6"); !set.HasValue())
-            return set;
-        if (auto sent =
-                SendTheObjectAction(published.angles.z, Protocol::Movement::LeanOnObjectAction, context, "0x56a375");
-            !sent.HasValue())
-            return sent;
+        if (auto leaned = LeanOnTheObject(hero, published.angles.z, context); !leaned.HasValue())
+            return leaned;
     }
     if (use.sits)
     {

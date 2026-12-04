@@ -965,44 +965,45 @@ Core::Expected<void, std::string> ApplyLevelUp(const Protocol::Skills::LevelUp& 
     return LevelUpEffect(world.Hero(), resources);
 }
 
-Core::Expected<void, std::string> ApplySkillList(const SkillList& list, const Kernel::WorldEntryResources& resources)
+namespace
 {
-    Kernel::WorldState& world = resources.world;
+void WriteTheSkillList(const SkillList& list, Kernel::WorldState& world, Crt::CrtRandom& random)
+{
     Kernel::OwnCharacterRecord& own = world.OwnCharacter();
-    Crt::CrtRandom& random = resources.cloth.random;
+    const Models::LogicalAccess access(world.OwnRecordDepth(), random, Models::OwnRecordCloseRandoms);
+    if (list.count == Protocol::Skills::SkillListRemoveOne)
+        own.SetSkillAt(list.slot, 0);
+    else if (list.count == Protocol::Skills::SkillListAddOne)
+        own.SetSkillAt(list.slot, list.skill);
+    // 0x4c52a6..0x4c52c2: the same slot `count` times.
+    else if (list.list == Protocol::Skills::SkillListClearSlot)
     {
-        const Models::LogicalAccess access(world.OwnRecordDepth(), random, Models::OwnRecordCloseRandoms);
-        if (list.count == Protocol::Skills::SkillListRemoveOne)
+        if (list.count > 0)
             own.SetSkillAt(list.slot, 0);
-        else if (list.count == Protocol::Skills::SkillListAddOne)
-            own.SetSkillAt(list.slot, list.skill);
-        // 0x4c52a6..0x4c52c2: the same slot `count` times.
-        else if (list.list == Protocol::Skills::SkillListClearSlot)
+    }
+    else
+    {
+        // 0x4c535a..0x4c53b7: with the list at 0, all 256 at 0; then the entries and the Dark Lord's four.
+        if (list.list == 0)
         {
-            if (list.count > 0)
-                own.SetSkillAt(list.slot, 0);
+            own.words6c.fill(0);
+            own.skillsAc.fill(0);
         }
-        else
+        for (const Protocol::Skills::SkillListEntry& entry : list.entries)
+            own.SetSkillAt(entry.slot, entry.skill);
+        if (Kernel::BaseClassOf(world.Hero().characterClass) == Kernel::CharacterClass::DarkLord)
         {
-            // 0x4c535a..0x4c53b7: with the list at 0, all 256 at 0; then the entries and the Dark Lord's four.
-            if (list.list == 0)
-            {
-                own.words6c.fill(0);
-                own.skillsAc.fill(0);
-            }
-            for (const Protocol::Skills::SkillListEntry& entry : list.entries)
-                own.SetSkillAt(entry.slot, entry.skill);
-            if (Kernel::BaseClassOf(world.Hero().characterClass) == Kernel::CharacterClass::DarkLord)
-            {
-                for (std::uint8_t order = 0; order < 4; ++order)
-                    own.SetSkillAt(0x78u + order, static_cast<std::uint8_t>(0x78 + order));
-            }
+            for (std::uint8_t order = 0; order < 4; ++order)
+                own.SetSkillAt(0x78u + order, static_cast<std::uint8_t>(0x78 + order));
         }
     }
-    // 0x4c53f6..0x4c5595: open again, the counts and the hero's +0x425.
-    const Models::LogicalAccess access(world.OwnRecordDepth(), random, Models::OwnRecordCloseRandoms);
-    own.byte6a = 0;
-    own.byte6b = 0;
+}
+
+Core::Expected<void, std::string> CountTheSkills(Kernel::OwnCharacterRecord& own,
+                                                 const Kernel::WorldEntryResources& resources)
+{
+    Kernel::WorldState& world = resources.world;
+    Crt::CrtRandom& random = resources.cloth.random;
     constexpr std::size_t CountedSlots = 0x40;
     for (std::size_t slot = 0; slot < CountedSlots; ++slot)
     {
@@ -1026,6 +1027,22 @@ Core::Expected<void, std::string> ApplySkillList(const SkillList& list, const Ke
         if (hidden == 1)
             ++own.byte6b;
     }
+    return {};
+}
+} // namespace
+
+Core::Expected<void, std::string> ApplySkillList(const SkillList& list, const Kernel::WorldEntryResources& resources)
+{
+    Kernel::WorldState& world = resources.world;
+    Kernel::OwnCharacterRecord& own = world.OwnCharacter();
+    Crt::CrtRandom& random = resources.cloth.random;
+    WriteTheSkillList(list, world, random);
+    // 0x4c53f6..0x4c5595: open again, the counts and the hero's +0x425.
+    const Models::LogicalAccess access(world.OwnRecordDepth(), random, Models::OwnRecordCloseRandoms);
+    own.byte6a = 0;
+    own.byte6b = 0;
+    if (auto counted = CountTheSkills(own, resources); !counted.HasValue())
+        return counted;
     Kernel::ActorState& hero = world.Hero();
     if (hero.skillIndex >= own.byte6a)
         hero.skillIndex = 0;

@@ -232,6 +232,79 @@ std::size_t MacroOf(std::string_view text)
     }
     return Tables::MacroCount;
 }
+// 0x56d6ee..0x56d796: "/ver puestos" (strcmp with the text 1136) turns the signs on (0x4516a0 over 0x451d10) with
+// the notice 1138 of type 1, and its pair (the 1137) turns them off (0x4516b0) with the 1139 of type 2. Both
+// comparisons always run and the chain goes on.
+Core::Expected<void, std::string> ToggleTheSigns(const ChatCommandContext& context, std::string_view text,
+                                                 ChatCommandOutcome& outcome)
+{
+    const Tables::TextTable& texts = context.texts;
+    if (text == TextOr(texts, ShopViewOnCommandText))
+    {
+        if (context.signsShown == nullptr)
+            return Core::Unexpected(std::string("0x56d722: \"/ver puestos\" sin el mapa de los carteles"));
+        *context.signsShown = 1;
+        outcome.notices.push_back(ChatCommandNotice{.text = ShopViewOnNoticeText, .type = Ui::SystemMessage});
+    }
+    if (text == TextOr(texts, ShopViewOffCommandText))
+    {
+        if (context.signsShown == nullptr)
+            return Core::Unexpected(std::string("0x56d776: apagar los carteles sin su mapa"));
+        *context.signsShown = 0;
+        outcome.notices.push_back(ChatCommandNotice{.text = ShopViewOffNoticeText, .type = Ui::ErrorMessage});
+    }
+    return {};
+}
+
+// Returns true when Chaos Castle ends the chain with its notice.
+Core::Expected<bool, std::string> RunTheDuelCommands(const ChatCommandContext& context, std::string_view text,
+                                                     ChatCommandOutcome& outcome)
+{
+    const Tables::TextTable& texts = context.texts;
+    // 0x56d7e0..0x56d82b: /duelstart. With the duel in progress, the notice 915; without it, the AA to the selected one
+    // or to the one in front. With or without it, the chain goes on (0x56ea05 and 0x56e07c).
+    if (text == TextOr(texts, DuelStartCommandText) || EqualsIgnoringCase(text, "/duelstart"))
+    {
+        if (IsChaosCastle(context.map))
+        {
+            outcome.notices.push_back(ChatCommandNotice{ChaosCastleCommandText, Ui::SystemMessage});
+            return true;
+        }
+        if (context.duelActive)
+            outcome.notices.push_back(ChatCommandNotice{.text = DuelBusyText, .type = Ui::ErrorMessage});
+        else if (!context.requestADuel)
+            return Core::Unexpected(std::string("0x56d823: /duelstart sin el pedido"));
+        else if (auto asked = context.requestADuel(); !asked.HasValue())
+            return Core::Unexpected(std::move(asked).Error());
+    }
+    // 0x56ea29..0x56ee40: /duelend. With the duel in progress, the C1 03 AB in C3; either way, the chain goes on.
+    if (text == TextOr(texts, DuelEndCommandText) || EqualsIgnoringCase(text, "/duelend"))
+    {
+        if (IsChaosCastle(context.map))
+        {
+            outcome.notices.push_back(ChatCommandNotice{ChaosCastleCommandText, Ui::SystemMessage});
+            return true;
+        }
+        if (context.duelActive)
+        {
+            if (!context.endTheDuel)
+                return Core::Unexpected(std::string("0x56ea6c: /duelend sin el cable"));
+            if (auto ended = context.endTheDuel(); !ended.HasValue())
+                return Core::Unexpected(std::move(ended).Error());
+        }
+    }
+    return false;
+}
+
+Core::Expected<ChatCommandOutcome, std::string> PartyCommand(const ChatCommandContext& context)
+{
+    // 0x56f109..0x56f13e: in Chaos Castle, the notice 1150 and 0; if not, the request of 0x56f13f.
+    if (IsChaosCastle(context.map))
+        return ChatCommandOutcome{.handled = false, .notices = {{ChaosCastleCommandText, Ui::SystemMessage}}};
+    if (!context.requestAParty)
+        return Core::Unexpected(std::string("0x56f13f: /party sin el pedido"));
+    return context.requestAParty();
+}
 } // namespace
 
 Core::Expected<ChatCommandOutcome, std::string> RunTheChatCommand(const ChatCommandContext& context,
@@ -255,56 +328,14 @@ Core::Expected<ChatCommandOutcome, std::string> RunTheChatCommand(const ChatComm
     if (Ui::ContainsLikeTheOriginal(text, TextOr(texts, BuyCommandText)) ||
         Ui::ContainsLikeTheOriginal(text, "/purchase"))
         return PurchaseCommand(context, text);
-    // 0x56d6ee..0x56d796: "/ver puestos" (strcmp with the text 1136) turns the signs on (0x4516a0 over 0x451d10) with
-    // the notice 1138 of type 1, and its pair (the 1137) turns them off (0x4516b0) with the 1139 of type 2. Both
-    // comparisons always run and the chain goes on.
     ChatCommandOutcome outcome;
-    if (text == TextOr(texts, ShopViewOnCommandText))
-    {
-        if (context.signsShown == nullptr)
-            return Core::Unexpected(std::string("0x56d722: \"/ver puestos\" sin el mapa de los carteles"));
-        *context.signsShown = 1;
-        outcome.notices.push_back(ChatCommandNotice{.text = ShopViewOnNoticeText, .type = Ui::SystemMessage});
-    }
-    if (text == TextOr(texts, ShopViewOffCommandText))
-    {
-        if (context.signsShown == nullptr)
-            return Core::Unexpected(std::string("0x56d776: apagar los carteles sin su mapa"));
-        *context.signsShown = 0;
-        outcome.notices.push_back(ChatCommandNotice{.text = ShopViewOffNoticeText, .type = Ui::ErrorMessage});
-    }
-    // 0x56d7e0..0x56d82b: /duelstart. With the duel in progress, the notice 915; without it, the AA to the selected one
-    // or to the one in front. With or without it, the chain goes on (0x56ea05 and 0x56e07c).
-    if (text == TextOr(texts, DuelStartCommandText) || EqualsIgnoringCase(text, "/duelstart"))
-    {
-        if (IsChaosCastle(context.map))
-        {
-            outcome.notices.push_back(ChatCommandNotice{ChaosCastleCommandText, Ui::SystemMessage});
-            return outcome;
-        }
-        if (context.duelActive)
-            outcome.notices.push_back(ChatCommandNotice{.text = DuelBusyText, .type = Ui::ErrorMessage});
-        else if (!context.requestADuel)
-            return Core::Unexpected(std::string("0x56d823: /duelstart sin el pedido"));
-        else if (auto asked = context.requestADuel(); !asked.HasValue())
-            return Core::Unexpected(std::move(asked).Error());
-    }
-    // 0x56ea29..0x56ee40: /duelend. With the duel in progress, the C1 03 AB in C3; either way, the chain goes on.
-    if (text == TextOr(texts, DuelEndCommandText) || EqualsIgnoringCase(text, "/duelend"))
-    {
-        if (IsChaosCastle(context.map))
-        {
-            outcome.notices.push_back(ChatCommandNotice{ChaosCastleCommandText, Ui::SystemMessage});
-            return outcome;
-        }
-        if (context.duelActive)
-        {
-            if (!context.endTheDuel)
-                return Core::Unexpected(std::string("0x56ea6c: /duelend sin el cable"));
-            if (auto ended = context.endTheDuel(); !ended.HasValue())
-                return Core::Unexpected(std::move(ended).Error());
-        }
-    }
+    if (auto toggled = ToggleTheSigns(context, text, outcome); !toggled.HasValue())
+        return Core::Unexpected(toggled.Error());
+    const auto stopped = RunTheDuelCommands(context, text, outcome);
+    if (!stopped.HasValue())
+        return Core::Unexpected(stopped.Error());
+    if (stopped.Value())
+        return outcome;
     if (text == TextOr(texts, GuildCommandText) || EqualsIgnoringCase(text, "/guild") ||
         text == TextOr(texts, AllianceCommandText) || EqualsIgnoringCase(text, "/union") ||
         text == TextOr(texts, RivalCommandText) || EqualsIgnoringCase(text, "/rival") ||
@@ -312,14 +343,7 @@ Core::Expected<ChatCommandOutcome, std::string> RunTheChatCommand(const ChatComm
         return GuildCommand(context, text);
     if (text == TextOr(texts, PartyCommandText) || EqualsIgnoringCase(text, "/party") ||
         EqualsIgnoringCase(text, "/pt"))
-    {
-        // 0x56f109..0x56f13e: in Chaos Castle, the notice 1150 and 0; if not, the request of 0x56f13f.
-        if (IsChaosCastle(context.map))
-            return ChatCommandOutcome{.handled = false, .notices = {{ChaosCastleCommandText, Ui::SystemMessage}}};
-        if (!context.requestAParty)
-            return Core::Unexpected(std::string("0x56f13f: /party sin el pedido"));
-        return context.requestAParty();
-    }
+        return PartyCommand(context);
     if (const std::size_t macro = MacroOf(text); macro < Tables::MacroCount)
         return SetTheMacro(context, text, macro);
     // 0x56f02e..0x56f0ab: "/filter" (the text 753, if not empty, or the literal) and the tail.

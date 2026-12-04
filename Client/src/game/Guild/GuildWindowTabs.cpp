@@ -415,6 +415,61 @@ std::int32_t MostMembersOf(Ui::GameHudContext& context)
     return most > MostMembers ? MostMembers : most;
 }
 
+Core::Expected<void, std::string> DrawTheOwnMark(Ui::GameHudContext& context, GuildState& guild, std::int32_t x,
+                                                 std::int32_t y)
+{
+    Render::SpriteBatch& sprites = context.sprites;
+    Ui::WindowDrawing::DrawTheFrame(sprites, static_cast<float>(x + 0x45), static_cast<float>(y + 0x68), MarkBoxSide,
+                                    MarkBoxSide, false);
+    if (context.guildMarks == nullptr)
+        return Core::Unexpected(std::string("0x64fe4a: la marca del gremio (0x5f16a0) sin la tabla de las marcas"));
+    auto slot = context.guildMarks->Upload(guild, static_cast<std::int16_t>(context.world.Hero().word1f2), true);
+    if (!slot.HasValue())
+        return Core::Unexpected(std::move(slot).Error());
+    Ui::WindowDrawing::Quad(sprites, slot.Value().value, static_cast<float>(x + 0x48), static_cast<float>(y + 0x6b),
+                            MarkSide, MarkSide, 1.0f, 1.0f);
+    return {};
+}
+
+Core::Expected<std::string, std::string> MembersLineOf(Ui::GameHudContext& context, const GuildState& guild)
+{
+    if (context.world.Hero().guildStatus == MasterStatus)
+    {
+        auto format = TextOf(context, MasterMembersText, "0x6500e8");
+        if (!format.HasValue())
+            return Core::Unexpected(std::move(format).Error());
+        const std::int32_t most = MostMembersOf(context);
+        return Crt::Sprintf(format.Value(), guild.memberCount, most);
+    }
+    auto format = TextOf(context, MembersText, "0x650331");
+    if (!format.HasValue())
+        return Core::Unexpected(std::move(format).Error());
+    return Crt::Sprintf(format.Value(), guild.memberCount);
+}
+
+Core::Expected<std::string_view, std::string> NoticeWriterOf(Ui::GameHudContext& context,
+                                                             const GuildWindowState& window)
+{
+    const std::string_view writer = Kernel::GuildTextOf(window.name88);
+    if (!writer.empty())
+        return writer;
+    return TextOf(context, NoNoticeNameText, "0x65021c");
+}
+
+// 0x650298..0x6502c2: the size (the vtable + 8), the place (0x45a9d0) and the draw of the notice list.
+Core::Expected<void, std::string> DrawTheNoticeList(Ui::GameHudContext& context, GuildWindowState& window,
+                                                    std::int32_t x, std::int32_t top)
+{
+    Ui::OldList& list = window.noticeList;
+    list.base.width = NoticeListWidth;
+    list.base.height = ListHeight;
+    list.base.x = x + 0x1c;
+    list.base.y = top + list.base.height;
+    return DrawTheList(context, list, window.notice.size(), {}, {},
+                       [&](std::int32_t row, std::size_t at) -> Core::Expected<std::int32_t, std::string>
+                       { return DrawTheNoticeRow(context, window, row, at); });
+}
+
 // 0x64fdf0.
 Core::Expected<void, std::string> DrawTheNoticeTab(Ui::GameHudContext& context, GuildState& guild)
 {
@@ -423,15 +478,8 @@ Core::Expected<void, std::string> DrawTheNoticeTab(Ui::GameHudContext& context, 
     const std::int32_t x = window.base.x;
     const std::int32_t y = window.base.y;
     const Kernel::ActorState& hero = context.world.Hero();
-    Ui::WindowDrawing::DrawTheFrame(sprites, static_cast<float>(x + 0x45), static_cast<float>(y + 0x68), MarkBoxSide,
-                                    MarkBoxSide, false);
-    if (context.guildMarks == nullptr)
-        return Core::Unexpected(std::string("0x64fe4a: la marca del gremio (0x5f16a0) sin la tabla de las marcas"));
-    auto slot = context.guildMarks->Upload(guild, static_cast<std::int16_t>(hero.word1f2), true);
-    if (!slot.HasValue())
-        return Core::Unexpected(std::move(slot).Error());
-    Ui::WindowDrawing::Quad(sprites, slot.Value().value, static_cast<float>(x + 0x48), static_cast<float>(y + 0x6b),
-                            MarkSide, MarkSide, 1.0f, 1.0f);
+    if (auto mark = DrawTheOwnMark(context, guild, x, y); !mark.HasValue())
+        return mark;
     Ui::WindowDrawing::DrawTheFrame(sprites, static_cast<float>(x + 0x19), static_cast<float>(y + 0xaa), InfoBoxWidth,
                                     InfoBoxHeight, false);
     const std::int32_t left = x + 0x1e;
@@ -447,52 +495,25 @@ Core::Expected<void, std::string> DrawTheNoticeTab(Ui::GameHudContext& context, 
         return Core::Unexpected(std::move(score).Error());
     DrawInTheBox(context, left, top, Crt::Sprintf(score.Value(), guild.score), box);
     top += InfoStep;
-    std::string members;
-    if (hero.guildStatus == MasterStatus)
-    {
-        auto format = TextOf(context, MasterMembersText, "0x6500e8");
-        if (!format.HasValue())
-            return Core::Unexpected(std::move(format).Error());
-        const std::int32_t most = MostMembersOf(context);
-        members = Crt::Sprintf(format.Value(), guild.memberCount, most);
-    }
-    else
-    {
-        auto format = TextOf(context, MembersText, "0x650331");
-        if (!format.HasValue())
-            return Core::Unexpected(std::move(format).Error());
-        members = Crt::Sprintf(format.Value(), guild.memberCount);
-    }
-    DrawInTheBox(context, left, top, members, box);
+    auto members = MembersLineOf(context, guild);
+    if (!members.HasValue())
+        return Core::Unexpected(std::move(members).Error());
+    DrawInTheBox(context, left, top, members.Value(), box);
     top += InfoStep;
     auto noticeName = TextOf(context, NoticeNameText, "0x650222");
     if (!noticeName.HasValue())
         return Core::Unexpected(std::move(noticeName).Error());
-    std::string_view writer = Kernel::GuildTextOf(window.name88);
-    if (writer.empty())
-    {
-        auto nobody = TextOf(context, NoNoticeNameText, "0x65021c");
-        if (!nobody.HasValue())
-            return Core::Unexpected(std::move(nobody).Error());
-        writer = nobody.Value();
-    }
-    DrawInTheBox(context, left, top, Crt::Sprintf("%s : %s", noticeName.Value(), writer), box);
+    auto writer = NoticeWriterOf(context, window);
+    if (!writer.HasValue())
+        return Core::Unexpected(std::move(writer).Error());
+    DrawInTheBox(context, left, top, Crt::Sprintf("%s : %s", noticeName.Value(), writer.Value()), box);
     top += 0x21;
     auto title = TextOf(context, NoticeTitleText, "0x650277");
     if (!title.HasValue())
         return Core::Unexpected(std::move(title).Error());
     DrawInTheBox(context, left, top, title.Value(), BoxOf(context, NoticeTitleBox));
     top += 0xa;
-    // 0x650298..0x6502c2: the size (the vtable + 8), the place (0x45a9d0) and the draw of the notice list.
-    Ui::OldList& list = window.noticeList;
-    list.base.width = NoticeListWidth;
-    list.base.height = ListHeight;
-    list.base.x = x + 0x1c;
-    list.base.y = top + list.base.height;
-    if (auto drawn = DrawTheList(context, list, window.notice.size(), {}, {},
-                                 [&](std::int32_t row, std::size_t at) -> Core::Expected<std::int32_t, std::string>
-                                 { return DrawTheNoticeRow(context, window, row, at); });
-        !drawn.HasValue())
+    if (auto drawn = DrawTheNoticeList(context, window, x, top); !drawn.HasValue())
         return drawn;
     top -= 0xe;
     Ui::WindowDrawing::DrawTheFrame(sprites, static_cast<float>(x + 0x19), static_cast<float>(top), InfoBoxWidth,
@@ -530,54 +551,33 @@ Core::Expected<void, std::string> DrawTheMembersTab(Ui::GameHudContext& context,
     return {};
 }
 
-// 0x651400.
-Core::Expected<void, std::string> DrawTheUnionTab(Ui::GameHudContext& context, GuildState& guild)
+Core::Expected<void, std::string> DrawTheNoUnion(Ui::GameHudContext& context, std::int32_t x, std::int32_t y)
 {
-    GuildWindowState& window = guild.window;
-    const std::int32_t x = window.base.x + 0xf;
-    const std::int32_t y = window.base.y + 0x62;
-    const Kernel::ActorState& hero = context.world.Hero();
-    const auto index = static_cast<std::int16_t>(hero.word1f2);
-    const auto name = Kernel::GuildNameAt(guild, index);
-    const auto alliance = Kernel::UnionNameAt(guild, index);
-    if (!name || !alliance)
-        return Core::Unexpected(std::format("0x651428: el gremio {} del héroe cae fuera de la tabla", index));
-    if (alliance->empty())
+    std::int32_t top = y;
+    for (std::size_t line = 0; line < NoUnionSteps.size(); ++line)
     {
-        std::int32_t top = y;
-        for (std::size_t line = 0; line < NoUnionSteps.size(); ++line)
+        top += NoUnionSteps[line];
+        if (line == FirstColoredText)
         {
-            top += NoUnionSteps[line];
-            if (line == FirstColoredText)
-            {
-                context.hud.textColors.text = NoUnionColor;
-                context.hud.textColors.background = NoUnionBackground;
-            }
-            auto text = TextOf(context, FirstNoUnionText + line, "0x651443");
-            if (!text.HasValue())
-                return Core::Unexpected(std::move(text).Error());
-            Ui::WindowDrawing::DrawText(context, x + 0xa, top, text.Value());
+            context.hud.textColors.text = NoUnionColor;
+            context.hud.textColors.background = NoUnionBackground;
         }
-        // 0x651540: the text in white again (the background stays at 0xff0000cc).
-        context.hud.textColors.text = NoUnionColor;
-        return {};
+        auto text = TextOf(context, FirstNoUnionText + line, "0x651443");
+        if (!text.HasValue())
+            return Core::Unexpected(std::move(text).Error());
+        Ui::WindowDrawing::DrawText(context, x + 0xa, top, text.Value());
     }
-    // 0x651559..0x651580: the size, the place (with the notice list's height, +0x224: Q-C1293) and the draw.
-    Ui::OldList& list = window.unionList;
-    list.base.width = UnionListWidth;
-    list.base.height = ListHeight;
-    list.base.x = x;
-    list.base.y = y + 0xc + window.noticeList.base.height;
-    if (auto drawn =
-            DrawTheList(context, list, window.unions.size(), UnionHeaders, UnionHeaderLefts,
-                        [&](std::int32_t row, std::size_t at) { return DrawTheUnionRow(context, guild, row, at); });
-        !drawn.HasValue())
-        return drawn;
-    if (hero.guildStatus != MasterStatus)
-        return {};
+    // 0x651540: the text in white again (the background stays at 0xff0000cc).
+    context.hud.textColors.text = NoUnionColor;
+    return {};
+}
+
+Core::Expected<void, std::string> DrawTheUnionButtons(Ui::GameHudContext& context, GuildWindowState& window,
+                                                      bool unionMaster)
+{
     Ui::OldButton& leave = window.tabButtons[GuildUnionLeaveButton];
     Ui::OldButton& kick = window.tabButtons[GuildUnionKickButton];
-    if (*name == *alliance)
+    if (unionMaster)
     {
         if (auto labeled = RelabelTheButton(context, leave, UnionMasterButtonText, "0x6515ed"); !labeled.HasValue())
             return labeled;
@@ -593,6 +593,36 @@ Core::Expected<void, std::string> DrawTheUnionTab(Ui::GameHudContext& context, G
     kick.base.state = Ui::DisabledWindow;
     DrawTheButton(context, leave);
     return {};
+}
+
+// 0x651400.
+Core::Expected<void, std::string> DrawTheUnionTab(Ui::GameHudContext& context, GuildState& guild)
+{
+    GuildWindowState& window = guild.window;
+    const std::int32_t x = window.base.x + 0xf;
+    const std::int32_t y = window.base.y + 0x62;
+    const Kernel::ActorState& hero = context.world.Hero();
+    const auto index = static_cast<std::int16_t>(hero.word1f2);
+    const auto name = Kernel::GuildNameAt(guild, index);
+    const auto alliance = Kernel::UnionNameAt(guild, index);
+    if (!name || !alliance)
+        return Core::Unexpected(std::format("0x651428: el gremio {} del héroe cae fuera de la tabla", index));
+    if (alliance->empty())
+        return DrawTheNoUnion(context, x, y);
+    // 0x651559..0x651580: the size, the place (with the notice list's height, +0x224: Q-C1293) and the draw.
+    Ui::OldList& list = window.unionList;
+    list.base.width = UnionListWidth;
+    list.base.height = ListHeight;
+    list.base.x = x;
+    list.base.y = y + 0xc + window.noticeList.base.height;
+    if (auto drawn =
+            DrawTheList(context, list, window.unions.size(), UnionHeaders, UnionHeaderLefts,
+                        [&](std::int32_t row, std::size_t at) { return DrawTheUnionRow(context, guild, row, at); });
+        !drawn.HasValue())
+        return drawn;
+    if (hero.guildStatus != MasterStatus)
+        return {};
+    return DrawTheUnionButtons(context, window, *name == *alliance);
 }
 } // namespace
 

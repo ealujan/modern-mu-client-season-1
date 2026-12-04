@@ -443,6 +443,69 @@ Core::Expected<float, std::string> DrawTheMixName(Ui::GameHudContext& context, s
     return LinesAfterName;
 }
 
+// 0x44da04..0x44da30: the rate, 60 with a mix.
+Core::Expected<void, std::string> DrawTheRateLine(Ui::GameHudContext& context, std::string_view mix, std::uint8_t kind,
+                                                  float y)
+{
+    context.hud.textColors.text = BoxTitleColors.text;
+    auto rateFormat = TextOf(context, RateText, "0x44da19");
+    if (!rateFormat.HasValue())
+        return Core::Unexpected(rateFormat.Error());
+    auto rate = Fits(Crt::Sprintf(rateFormat.Value(), mix, kind != 0 ? MixRate : 0), LineRoom, "0x44da19");
+    if (!rate.HasValue())
+        return Core::Unexpected(rate.Error());
+    DrawCenteredText(context, BoxCenterX, Truncate(static_cast<double>(y)), rate.Value());
+    return {};
+}
+
+// 0x44daf9..0x44dba1: the close button (with whatever color is set) and its help.
+Core::Expected<void, std::string> DrawTheBoxClose(Ui::GameHudContext& context)
+{
+    Quad(context.sprites, CloseSlot, BoxCloseLeft, BoxCloseTop, CloseSize, CloseSize, CloseUv, CloseUv);
+    if (!MouseInFloats(context, BoxCloseLeft, BoxCloseLeft + CloseSize, BoxCloseTop, BoxCloseTop + CloseSize))
+        return {};
+    auto help = TextOf(context, CloseHelpText, "0x44dba1");
+    if (!help.HasValue())
+        return Core::Unexpected(help.Error());
+    DrawTheHelp(context, BoxHelpX, BoxHelpY, help.Value());
+    return {};
+}
+
+// 0x44da4d..0x44da97: the taxed price (0x5b12f0) and 0x5b1130's.
+Core::Expected<void, std::string> DrawThePriceLine(Ui::GameHudContext& context, std::uint8_t kind,
+                                                   const Kernel::CastleTaxes& taxes, float y)
+{
+    const std::uint32_t price = TrainerMixPrice(kind);
+    auto priceFormat = TextOf(context, PriceText, "0x44da80");
+    if (!priceFormat.HasValue())
+        return Core::Unexpected(priceFormat.Error());
+    const std::string taxed = ChaosMix::TaxedPriceText(price, taxes.chaosBox);
+    const std::string plain = ChaosMix::ThousandsText(price);
+    auto line =
+        Fits(Crt::Sprintf(priceFormat.Value(), std::string_view(taxed), std::string_view(plain)), LineRoom, "0x44da80");
+    if (!line.HasValue())
+        return Core::Unexpected(line.Error());
+    DrawCenteredText(context, BoxCenterX, Truncate(static_cast<double>(y)), line.Value());
+    return {};
+}
+
+Core::Expected<void, std::string> DrawTheJewelWarnings(Ui::GameHudContext& context, std::string_view mix, float y)
+{
+    auto jewelFormat = TextOf(context, JewelText, "0x44dabf");
+    auto second = TextOf(context, JewelSecondText, "0x44daf4");
+    if (!jewelFormat.HasValue())
+        return Core::Unexpected(jewelFormat.Error());
+    if (!second.HasValue())
+        return Core::Unexpected(second.Error());
+    auto jewel = Fits(Crt::Sprintf(jewelFormat.Value(), mix), LineRoom, "0x44dabf");
+    if (!jewel.HasValue())
+        return Core::Unexpected(jewel.Error());
+    DrawCenteredText(context, BoxCenterX, Truncate(static_cast<double>(y)), jewel.Value());
+    DrawCenteredText(context, BoxCenterX, Truncate(static_cast<double>(y) + static_cast<double>(LineStep)),
+                     second.Value());
+    return {};
+}
+
 // 0x44d680
 Core::Expected<void, std::string> DrawTheBox(Ui::GameHudContext& context, const Kernel::CastleTaxes& taxes)
 {
@@ -484,54 +547,19 @@ Core::Expected<void, std::string> DrawTheBox(Ui::GameHudContext& context, const 
     if (!top.HasValue())
         return Core::Unexpected(top.Error());
     float y = top.Value();
-    // 0x44da04..0x44da30: the rate, 60 with a mix.
-    hud.textColors.text = BoxTitleColors.text;
-    auto rateFormat = TextOf(context, RateText, "0x44da19");
-    if (!rateFormat.HasValue())
-        return Core::Unexpected(rateFormat.Error());
-    auto rate = Fits(Crt::Sprintf(rateFormat.Value(), mix.Value(), kind != 0 ? MixRate : 0), LineRoom, "0x44da19");
-    if (!rate.HasValue())
-        return Core::Unexpected(rate.Error());
-    DrawCenteredText(context, BoxCenterX, Truncate(static_cast<double>(y)), rate.Value());
+    if (auto rated = DrawTheRateLine(context, mix.Value(), kind, y); !rated.HasValue())
+        return rated;
     y = static_cast<float>(static_cast<double>(y) + static_cast<double>(LineStep));
     if (kind != 0)
     {
-        // 0x44da4d..0x44da97: the taxed price (0x5b12f0) and 0x5b1130's.
-        const std::uint32_t price = TrainerMixPrice(kind);
-        auto priceFormat = TextOf(context, PriceText, "0x44da80");
-        if (!priceFormat.HasValue())
-            return Core::Unexpected(priceFormat.Error());
-        const std::string taxed = ChaosMix::TaxedPriceText(price, taxes.chaosBox);
-        const std::string plain = ChaosMix::ThousandsText(price);
-        auto line = Fits(Crt::Sprintf(priceFormat.Value(), std::string_view(taxed), std::string_view(plain)), LineRoom,
-                         "0x44da80");
-        if (!line.HasValue())
-            return Core::Unexpected(line.Error());
-        DrawCenteredText(context, BoxCenterX, Truncate(static_cast<double>(y)), line.Value());
+        if (auto priced = DrawThePriceLine(context, kind, taxes, y); !priced.HasValue())
+            return priced;
     }
     // 0x44da9f..0x44daf4: the warnings, 135 lower, with 1212.
     y = static_cast<float>(static_cast<double>(y) + static_cast<double>(LineStep) + static_cast<double>(WarningsGap));
-    auto jewelFormat = TextOf(context, JewelText, "0x44dabf");
-    auto second = TextOf(context, JewelSecondText, "0x44daf4");
-    if (!jewelFormat.HasValue())
-        return Core::Unexpected(jewelFormat.Error());
-    if (!second.HasValue())
-        return Core::Unexpected(second.Error());
-    auto jewel = Fits(Crt::Sprintf(jewelFormat.Value(), mix.Value()), LineRoom, "0x44dabf");
-    if (!jewel.HasValue())
-        return Core::Unexpected(jewel.Error());
-    DrawCenteredText(context, BoxCenterX, Truncate(static_cast<double>(y)), jewel.Value());
-    DrawCenteredText(context, BoxCenterX, Truncate(static_cast<double>(y) + static_cast<double>(LineStep)),
-                     second.Value());
-    // 0x44daf9..0x44dba1: the close button (with whatever color is set) and its help.
-    Quad(sprites, CloseSlot, BoxCloseLeft, BoxCloseTop, CloseSize, CloseSize, CloseUv, CloseUv);
-    if (!MouseInFloats(context, BoxCloseLeft, BoxCloseLeft + CloseSize, BoxCloseTop, BoxCloseTop + CloseSize))
-        return {};
-    auto help = TextOf(context, CloseHelpText, "0x44dba1");
-    if (!help.HasValue())
-        return Core::Unexpected(help.Error());
-    DrawTheHelp(context, BoxHelpX, BoxHelpY, help.Value());
-    return {};
+    if (auto warned = DrawTheJewelWarnings(context, mix.Value(), y); !warned.HasValue())
+        return warned;
+    return DrawTheBoxClose(context);
 }
 } // namespace
 

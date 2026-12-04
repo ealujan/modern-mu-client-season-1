@@ -157,6 +157,129 @@ std::string_view CString(std::string_view text)
     return end == std::string_view::npos ? text : text.substr(0, end);
 }
 
+struct BubbleBox
+{
+    std::int32_t x = 0;
+    std::int32_t y = 0;
+    std::int32_t width = 0;
+    int rows = 0;
+    bool clampY = false;
+};
+
+struct BubbleColors
+{
+    Render::PackedColor text{};
+    Render::PackedColor background{};
+    Render::PackedColor prefix{};
+};
+
+// 0x5563a4..0x5565ef: with the owner's sign (0x451810, not +0x54), the text 1104 and the short title in bold, two lines
+// higher, and the others, one (Q-C978).
+Core::Expected<void, std::string> DrawTheShopHeader(ChatBubbleDrawContext& context, const ChatBubble& bubble,
+                                                    const Kernel::ActorState& owner, std::size_t ownerSlot,
+                                                    BubbleBox& box)
+{
+    const auto header = Kernel::ShopSignHeader(context.texts, "0x556421");
+    if (!header.HasValue())
+        return Core::Unexpected(header.Error());
+    // 0x5563bc..0x556405: 0x6c8e5c, 0x6c8e60 and 0x6c8e64 with the sign's +0x60 (0x4517c0).
+    const Kernel::ShopSignColors colors =
+        Kernel::ShopBubbleColorsOf(owner, Kernel::ShopSignHovered(context.world.PersonalShop(), ownerSlot));
+    const Render::Text::TextStyle style{.font = FontKind::Bold,
+                                        .colors = {.text = colors.name, .background = colors.background}};
+    context.dcFont = FontKind::Bold;
+    box.y = Subtract(box.y, Wrapped(Bits(box.rows) * 2u));
+    // 0x556417..0x556486: the text 1104 as 0x553e50's prefix, of its width, at (x, y).
+    const std::int32_t headerWidth = context.text.Measure(FontKind::Bold, header.Value()).width;
+    context.text.DrawBoxed(
+        box.x, box.y, header.Value(), style,
+        Render::Text::BoxShape{
+            .width = headerWidth, .rows = box.rows, .prefixColumns = headerWidth, .prefixColor = colors.header},
+        box.clampY);
+    // 0x5564f6..0x556544: the title, to its right, with what is left of the width (0x77f31b8 minus the text's).
+    context.text.DrawBoxed(Add(box.x, headerWidth), box.y, CString(bubble.shopTitle), style,
+                           Render::Text::BoxShape{.width = Subtract(box.width, headerWidth),
+                                                  .rows = box.rows,
+                                                  .prefixColumns = 0,
+                                                  .prefixColor = colors.header},
+                           box.clampY);
+    // 0x556549..0x556567.
+    context.dcFont = FontKind::Normal;
+    box.y = Add(box.y, box.rows);
+    return {};
+}
+
+BubbleColors BubbleColorsOf(const ChatBubbleDrawContext& context, const ChatBubble& bubble,
+                            const Kernel::ActorState& owner, std::size_t ownerSlot, Core::PixelSize screen)
+{
+    const Kernel::ActorState& hero = context.world.Hero();
+    BubbleColors colors;
+    colors.text = bubble.color < NameColors.size() ? NameColors[bubble.color] : OtherNameColor;
+    if (ownerSlot == context.world.HeroIndex())
+    {
+        colors.background = OwnBackground;
+        colors.prefix = OwnPrefix;
+    }
+    else
+    {
+        const std::uint8_t relation = owner.word1f2 == hero.word1f2 ? SameGuildRelation : owner.byte370;
+        colors.prefix = PrefixColorOf(relation);
+        colors.background = BackgroundOf(relation);
+    }
+    // 0x5566d7..0x5567f4: the mouse over the bubble (with unsigned DIV), the chat field open (0x6c8e68), the hero in
+    // the safe zone and a name other than his.
+    const std::int32_t right = Add(Wrapped(Bits(bubble.width) * Bits(DesignWidth) / Bits(screen.width)), bubble.x);
+    const std::int32_t bottom = Add(Wrapped(Bits(bubble.height) * Bits(DesignHeight) / Bits(screen.height)), bubble.y);
+    if (bubble.x <= context.mouse.x && context.mouse.x < right && bubble.y <= context.mouse.y &&
+        context.mouse.y < bottom && context.world.GameUi().chatOpen && hero.safeZone != 0 &&
+        CString(bubble.name) != Actors::ChatNameOf(hero) && context.blink % BlinkCycle < BlinkSwapped)
+    {
+        std::swap(colors.text, colors.background);
+    }
+    return colors;
+}
+
+void DrawTheBubbleRows(ChatBubbleDrawContext& context, const ChatBubble& bubble, BubbleBox box, BubbleColors colors)
+{
+    const auto line = [&](std::string_view drawn, int prefixColumns)
+    {
+        context.text.DrawBoxed(
+            box.x, box.y, drawn,
+            Render::Text::TextStyle{.font = FontKind::Normal,
+                                    .colors = {.text = colors.text, .background = colors.background}},
+            Render::Text::BoxShape{
+                .width = box.width, .rows = box.rows, .prefixColumns = prefixColumns, .prefixColor = colors.prefix},
+            box.clampY);
+    };
+    // 0x5567ff..0x5568cf and 0x5568cf..0x55699a: the guild and the post, with their prefix cx (0x553e50 measures them).
+    for (const std::string* labeled : {&bubble.guild, &bubble.guildPost})
+    {
+        if (labeled->empty())
+            continue;
+        line(*labeled, context.text.Measure(FontKind::Normal, *labeled).width);
+        box.y = Add(box.y, box.rows);
+    }
+    // 0x55699a..0x5569e9
+    line(bubble.name, 0);
+    box.y = Add(box.y, box.rows);
+    colors.background = bubble.guildByte == 0
+                            ? NoGuildBackground
+                            : (bubble.guildByte == GuildByteOne ? GuildBackground : OtherGuildBackground);
+    // 0x556a24..0x556cd2: the upper line, if it has time, and the lower one.
+    if (bubble.time2 >= 1)
+    {
+        colors.text = bubble.time2 < FadingSteps ? FadingLineColor : LineColor;
+        line(bubble.line2, 0);
+        box.y = Add(box.y, box.rows);
+    }
+    if (bubble.time2 >= 1 || bubble.time1 >= 1)
+    {
+        colors.text = bubble.time1 < FadingSteps ? FadingLineColor : LineColor;
+        line(bubble.line1, 0);
+    }
+    context.textColors = Render::Text::TextColors{.text = colors.text, .background = colors.background};
+}
+
 // 0x55627a..0x556cd2, the path with TextOut other than 1 (06 § Texto): the bubble at (x, y) in 640 × 480.
 Core::Expected<void, std::string> DrawTheBubble(ChatBubbleDrawContext& context, const ChatBubble& bubble, int fontStep)
 {
@@ -177,115 +300,94 @@ Core::Expected<void, std::string> DrawTheBubble(ChatBubbleDrawContext& context, 
     context.sprites.SetColor(White);
     // 0x556297..0x5562ae. The powers of 2 of the width and the height (0x5562b7..0x5562da) go to 0x553e50 and to
     // 0x554000, which do not read them.
-    std::int32_t boxWidth = bubble.width;
+    BubbleBox box;
+    box.width = bubble.width;
     context.boxWidth = bubble.width;
     context.boxHeight = bubble.height;
     context.clampBoxes = 1;
     const Core::PixelSize screen = context.sprites.Screen();
     // 0x5562dc..0x55631f: to pixels, with IMUL and the signed division by 640 and by 480.
-    const std::int32_t x = Scaled(screen.width, bubble.x, DesignWidth);
-    std::int32_t y = Scaled(screen.height, bubble.y, DesignHeight);
-    const int rows = std::min(fontStep, LargestFontStep);
+    box.x = Scaled(screen.width, bubble.x, DesignWidth);
+    box.y = Scaled(screen.height, bubble.y, DesignHeight);
+    box.rows = std::min(fontStep, LargestFontStep);
     // 0x556339..0x55639e: clearing the DIB, row by row, leaves the width at 1280 at most.
-    if (rows > 0 && DibColumns < boxWidth)
+    if (box.rows > 0 && DibColumns < box.width)
     {
-        boxWidth = DibColumns;
+        box.width = DibColumns;
         context.boxWidth = DibColumns;
     }
-    const bool clampY = context.clampBoxes != 0;
-    // 0x5563a4..0x5565ef: with the owner's sign (0x451810, not +0x54), the text 1104 and the short title in bold, two
-    // lines higher, and the others, one (Q-C978).
+    box.clampY = context.clampBoxes != 0;
     if (Kernel::HasShopTitle(context.world.PersonalShop(), ownerSlot))
     {
-        const auto header = Kernel::ShopSignHeader(context.texts, "0x556421");
-        if (!header.HasValue())
-            return Core::Unexpected(header.Error());
-        // 0x5563bc..0x556405: 0x6c8e5c, 0x6c8e60 and 0x6c8e64 with the sign's +0x60 (0x4517c0).
-        const Kernel::ShopSignColors colors =
-            Kernel::ShopBubbleColorsOf(owner, Kernel::ShopSignHovered(context.world.PersonalShop(), ownerSlot));
-        const Render::Text::TextStyle style{.font = FontKind::Bold,
-                                            .colors = {.text = colors.name, .background = colors.background}};
-        context.dcFont = FontKind::Bold;
-        y = Subtract(y, Wrapped(Bits(rows) * 2u));
-        // 0x556417..0x556486: the text 1104 as 0x553e50's prefix, of its width, at (x, y).
-        const std::int32_t headerWidth = context.text.Measure(FontKind::Bold, header.Value()).width;
-        context.text.DrawBoxed(
-            x, y, header.Value(), style,
-            Render::Text::BoxShape{
-                .width = headerWidth, .rows = rows, .prefixColumns = headerWidth, .prefixColor = colors.header},
-            clampY);
-        // 0x5564f6..0x556544: the title, to its right, with what is left of the width (0x77f31b8 minus the text's).
-        context.text.DrawBoxed(Add(x, headerWidth), y, CString(bubble.shopTitle), style,
-                               Render::Text::BoxShape{.width = Subtract(boxWidth, headerWidth),
-                                                      .rows = rows,
-                                                      .prefixColumns = 0,
-                                                      .prefixColor = colors.header},
-                               clampY);
-        // 0x556549..0x556567.
-        context.dcFont = FontKind::Normal;
-        y = Add(y, rows);
+        if (auto drawn = DrawTheShopHeader(context, bubble, owner, ownerSlot, box); !drawn.HasValue())
+            return drawn;
     }
-    Render::PackedColor text = bubble.color < NameColors.size() ? NameColors[bubble.color] : OtherNameColor;
-    Render::PackedColor background{};
-    Render::PackedColor prefix{};
-    if (ownerSlot == context.world.HeroIndex())
-    {
-        background = OwnBackground;
-        prefix = OwnPrefix;
-    }
-    else
-    {
-        const std::uint8_t relation = owner.word1f2 == hero.word1f2 ? SameGuildRelation : owner.byte370;
-        prefix = PrefixColorOf(relation);
-        background = BackgroundOf(relation);
-    }
-    // 0x5566d7..0x5567f4: the mouse over the bubble (with unsigned DIV), the chat field open (0x6c8e68), the hero in
-    // the safe zone and a name other than his.
-    const std::int32_t right = Add(Wrapped(Bits(bubble.width) * Bits(DesignWidth) / Bits(screen.width)), bubble.x);
-    const std::int32_t bottom = Add(Wrapped(Bits(bubble.height) * Bits(DesignHeight) / Bits(screen.height)), bubble.y);
-    if (bubble.x <= context.mouse.x && context.mouse.x < right && bubble.y <= context.mouse.y &&
-        context.mouse.y < bottom && context.world.GameUi().chatOpen && hero.safeZone != 0 &&
-        CString(bubble.name) != Actors::ChatNameOf(hero) && context.blink % BlinkCycle < BlinkSwapped)
-    {
-        std::swap(text, background);
-    }
-    const auto line = [&](std::string_view drawn, int prefixColumns)
-    {
-        context.text.DrawBoxed(
-            x, y, drawn,
-            Render::Text::TextStyle{.font = FontKind::Normal, .colors = {.text = text, .background = background}},
-            Render::Text::BoxShape{
-                .width = boxWidth, .rows = rows, .prefixColumns = prefixColumns, .prefixColor = prefix},
-            clampY);
-    };
-    // 0x5567ff..0x5568cf and 0x5568cf..0x55699a: the guild and the post, with their prefix cx (0x553e50 measures them).
-    for (const std::string* labeled : {&bubble.guild, &bubble.guildPost})
-    {
-        if (labeled->empty())
-            continue;
-        line(*labeled, context.text.Measure(FontKind::Normal, *labeled).width);
-        y = Add(y, rows);
-    }
-    // 0x55699a..0x5569e9
-    line(bubble.name, 0);
-    y = Add(y, rows);
-    background = bubble.guildByte == 0 ? NoGuildBackground
-                                       : (bubble.guildByte == GuildByteOne ? GuildBackground : OtherGuildBackground);
-    // 0x556a24..0x556cd2: the upper line, if it has time, and the lower one.
-    if (bubble.time2 >= 1)
-    {
-        text = bubble.time2 < FadingSteps ? FadingLineColor : LineColor;
-        line(bubble.line2, 0);
-        y = Add(y, rows);
-    }
-    if (bubble.time2 >= 1 || bubble.time1 >= 1)
-    {
-        text = bubble.time1 < FadingSteps ? FadingLineColor : LineColor;
-        line(bubble.line1, 0);
-    }
-    context.textColors = Render::Text::TextColors{.text = text, .background = background};
+    DrawTheBubbleRows(context, bubble, box, BubbleColorsOf(context, bubble, owner, ownerSlot, screen));
     return {};
 }
+// 0x5a906b..0x5a9107: where each one goes and how big it is.
+Core::Expected<void, std::string> PlaceTheBubbles(ChatBubbleDrawContext& context, ChatBubbleTable& bubbles,
+                                                  Core::PixelSize screen, int fontStep)
+{
+    const std::span<const Kernel::ActorState, Kernel::ActorPoolSize> actors = context.world.Actors();
+    for (ChatBubble& bubble : bubbles)
+    {
+        if (!Alive(bubble))
+            continue;
+        if (!bubble.owner)
+            return Core::Unexpected(std::string("0x5a90b2: un globo sin dueño va donde dice +0x288, que solo escribe "
+                                                "0x557430, sin llamadores"));
+        if (context.projection == nullptr)
+            return Core::Unexpected(std::string("0x5a90be: el globo no tiene la proyección del pase del mundo"));
+        // 0x5a90e2: the IDIV by W, which with 0 would be an exception.
+        if (screen.width <= 0 || screen.height <= 0)
+            return Core::Unexpected(std::string("0x5a90e2: la pantalla no tiene tamaño"));
+        const Kernel::ActorState& owner = actors[*bubble.owner];
+        // 0x5a9096..0x5a90ad: FLD, FADD and FADD on the x87, and FSTP to float.
+        const glm::vec3 above{owner.position.x, owner.position.y,
+                              static_cast<float>(static_cast<double>(owner.boundsTop) +
+                                                 static_cast<double>(owner.position.z) + AboveTheTop)};
+        const auto projected = Kernel::ProjectGamePoint(*context.projection, above);
+        if (!projected.HasValue())
+            return Core::Unexpected(projected.Error());
+        if (auto measured = MeasureTheChatBubble(bubble, context.text, fontStep, context.texts); !measured.HasValue())
+            return measured;
+        // 0x5a90d2..0x5a90f8: half the width in 640 × 480, with IDIV and the half truncated toward 0.
+        bubble.x = Subtract(projected.Value().x, Scaled(bubble.width, DesignWidth, screen.width) / 2);
+        bubble.y = Subtract(projected.Value().y, RaisedBy);
+    }
+    return {};
+}
+
+// 0x5a910d..0x5a9210: each overlapping pair moves the first one's y.
+void SeparateTheBubbles(ChatBubbleTable& bubbles, Core::PixelSize screen)
+{
+    for (std::size_t first = 0; first < bubbles.size(); ++first)
+    {
+        ChatBubble& moved = bubbles[first];
+        if (!Alive(moved))
+            continue;
+        for (std::size_t second = 0; second < bubbles.size(); ++second)
+        {
+            const ChatBubble& other = bubbles[second];
+            if (first == second || !Alive(other))
+                continue;
+            if (Add(Scaled(moved.width, DesignWidth, screen.width), moved.x) <= other.x)
+                continue;
+            if (moved.x >= Add(Scaled(other.width, DesignWidth, screen.width), other.x))
+                continue;
+            const std::int32_t movedHeight = Scaled(moved.height, DesignHeight, screen.height);
+            if (Add(moved.y, movedHeight) <= other.y)
+                continue;
+            const std::int32_t otherHeight = Scaled(other.height, DesignHeight, screen.height);
+            const std::int32_t otherBottom = Add(otherHeight, other.y);
+            if (moved.y >= otherBottom)
+                continue;
+            moved.y = moved.y < Add(otherHeight / 2, other.y) ? Subtract(other.y, movedHeight) : otherBottom;
+        }
+    }
+}
+
 } // namespace
 
 Core::Expected<void, std::string> MeasureTheChatBubble(ChatBubble& bubble, const Render::Text::ITextMeasure& measure,
@@ -323,7 +425,6 @@ Core::Expected<void, std::string> MeasureTheChatBubble(ChatBubble& bubble, const
 
 Core::Expected<void, std::string> DrawTheChatBubbles(ChatBubbleDrawContext& context)
 {
-    const std::span<const Kernel::ActorState, Kernel::ActorPoolSize> actors = context.world.Actors();
     const Core::PixelSize screen = context.sprites.Screen();
     const int fontStep = Render::Text::FontStepFor(screen.width);
     // An intermediate draw writes to a copy.
@@ -334,58 +435,9 @@ Core::Expected<void, std::string> DrawTheChatBubbles(ChatBubbleDrawContext& cont
 
     // 0x5a9056..0x5a9065: SelectObject with the normal font.
     context.dcFont = FontKind::Normal;
-    // 0x5a906b..0x5a9107: where each one goes and how big it is.
-    for (ChatBubble& bubble : bubbles)
-    {
-        if (!Alive(bubble))
-            continue;
-        if (!bubble.owner)
-            return Core::Unexpected(std::string("0x5a90b2: un globo sin dueño va donde dice +0x288, que solo escribe "
-                                                "0x557430, sin llamadores"));
-        if (context.projection == nullptr)
-            return Core::Unexpected(std::string("0x5a90be: el globo no tiene la proyección del pase del mundo"));
-        // 0x5a90e2: the IDIV by W, which with 0 would be an exception.
-        if (screen.width <= 0 || screen.height <= 0)
-            return Core::Unexpected(std::string("0x5a90e2: la pantalla no tiene tamaño"));
-        const Kernel::ActorState& owner = actors[*bubble.owner];
-        // 0x5a9096..0x5a90ad: FLD, FADD and FADD on the x87, and FSTP to float.
-        const glm::vec3 above{owner.position.x, owner.position.y,
-                              static_cast<float>(static_cast<double>(owner.boundsTop) +
-                                                 static_cast<double>(owner.position.z) + AboveTheTop)};
-        const auto projected = Kernel::ProjectGamePoint(*context.projection, above);
-        if (!projected.HasValue())
-            return Core::Unexpected(projected.Error());
-        if (auto measured = MeasureTheChatBubble(bubble, context.text, fontStep, context.texts); !measured.HasValue())
-            return measured;
-        // 0x5a90d2..0x5a90f8: half the width in 640 × 480, with IDIV and the half truncated toward 0.
-        bubble.x = Subtract(projected.Value().x, Scaled(bubble.width, DesignWidth, screen.width) / 2);
-        bubble.y = Subtract(projected.Value().y, RaisedBy);
-    }
-    // 0x5a910d..0x5a9210: each overlapping pair moves the first one's y.
-    for (std::size_t first = 0; first < bubbles.size(); ++first)
-    {
-        ChatBubble& moved = bubbles[first];
-        if (!Alive(moved))
-            continue;
-        for (std::size_t second = 0; second < bubbles.size(); ++second)
-        {
-            const ChatBubble& other = bubbles[second];
-            if (first == second || !Alive(other))
-                continue;
-            if (Add(Scaled(moved.width, DesignWidth, screen.width), moved.x) <= other.x)
-                continue;
-            if (moved.x >= Add(Scaled(other.width, DesignWidth, screen.width), other.x))
-                continue;
-            const std::int32_t movedHeight = Scaled(moved.height, DesignHeight, screen.height);
-            if (Add(moved.y, movedHeight) <= other.y)
-                continue;
-            const std::int32_t otherHeight = Scaled(other.height, DesignHeight, screen.height);
-            const std::int32_t otherBottom = Add(otherHeight, other.y);
-            if (moved.y >= otherBottom)
-                continue;
-            moved.y = moved.y < Add(otherHeight / 2, other.y) ? Subtract(other.y, movedHeight) : otherBottom;
-        }
-    }
+    if (auto placed = PlaceTheBubbles(context, bubbles, screen, fontStep); !placed.HasValue())
+        return placed;
+    SeparateTheBubbles(bubbles, screen);
     // 0x5a9216..0x5a9285: against the edges, with the x and the y of 640 × 480 against W and H minus the size in pixels
     // and the unsigned comparison (Q-C522), and the draw.
     for (ChatBubble& bubble : bubbles)

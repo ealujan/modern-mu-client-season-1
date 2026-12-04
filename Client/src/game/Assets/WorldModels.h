@@ -96,6 +96,8 @@ private:
                                                                     WorldModelTextureRequests& textureRequests);
     void UploadTextures(const std::filesystem::path& dataRoot, Render::ITextureStore& textures, Core::Log& log,
                         const WorldModelTextureRequests& textureRequests);
+    // The cursor keeps the order of the requests; only the successful replacements stay published.
+    void PublishTheSharedSlots();
     // The slots of an own model's meshes, or those this map binds to a global one.
     [[nodiscard]] std::vector<Render::TextureSlot>& BindingsOf(std::uint16_t model);
     void ForEachBinding(const std::function<void(Render::TextureSlot)>& visit) const;

@@ -802,30 +802,23 @@ std::int32_t FenrirShade(const Kernel::ActorState& actor)
     return actor.pet.flags1b == BlueFenrir ? 2 : 1;
 }
 
-// 0x502352..0x502949, skill 0x4c: sound 0x27d and the loop over the 400 slots until ten targets are gathered
-// (0x502569): a living monster (+0x88 at 2) not in action 6, or a living player (+0x88 at 1) outside action 0xc3 that
-// 0x5588d0 lets be attacked; for each, the distance and the reach of 0x4c without an owner (0x5526f0(0x4c, 0), with the
-// rand() of its entry), and it enters if the reach is not smaller (FCOMP with C0). Then rand() % 360, unused before the
-// cut. With +0x434 at −1 or from 400 up, nothing more; otherwise two turns for the target of +0x434 and two more for
-// each gathered one (0x5025d7..0x50284e): the point of 0x4f5b10(o, 0, −140, 130), no rand(), the angles (rand() % 360,
-// 0, rand() % 360) and two 0x14f joints towards the target's position, with it as owner: width 100 with the subtype of
-// 0x4f2230(o) and 80 with that plus 3. At the end (0x502853..0x502944), six ownerless 0x62c of width 60 with the
-// subtype of 0x4f2230(o) plus 0xb, from the point of 0x4f5b10(o, 0, rand() % 40 − 20 + 10, 130) towards itself, with
-// the angles (rand() % 360, 0, rand() % 360). With the pool full, 0x530860 creates nothing and draws no rand().
-Core::Expected<void, std::string> StrikeAround(const Kernel::ActorState& actor, std::size_t slot, std::uint8_t skill,
-                                               const Actors::CharacterStepContext& context,
-                                               const Guild::GuildState& guild)
+struct AroundTargets
 {
-    constexpr Audio::SoundId AroundSound{0x27d};
-    constexpr std::size_t MostTargets = 10;
+    // [ebp−0x214]: the gathered ones, in their order (0x50245e, 0x502553).
+    std::array<Kernel::ActorState*, 10> found{};
+    std::size_t gathered = 0;
+};
+
+Core::Expected<AroundTargets, std::string> GatherTheTargets(const Kernel::ActorState& actor, std::size_t slot,
+                                                            std::uint8_t skill,
+                                                            const Actors::CharacterStepContext& context,
+                                                            const Guild::GuildState& guild)
+{
     using Kernel::MonsterKind;
     using Kernel::PlayerKind;
     constexpr std::uint8_t MonsterFallAction = 6;
     constexpr Tables::PlayerAction PlayerFallAction = Tables::FirstDeathAction;
-    RequestTheSound(context, AroundSound);
-    std::size_t gathered = 0;
-    // [ebp−0x214]: the gathered ones, in their order (0x50245e, 0x502553).
-    std::array<Kernel::ActorState*, MostTargets> found{};
+    AroundTargets targets;
     for (Kernel::ActorState& other : context.world.Actors().first<PoolSlots>())
     {
         bool candidate = other.alive && other.kind == MonsterKind && other.animation.action != MonsterFallAction;
@@ -843,64 +836,60 @@ Core::Expected<void, std::string> StrikeAround(const Kernel::ActorState& actor, 
             if (!range.HasValue())
                 return Core::Unexpected(std::format("0x50243d: {} (la 0x4c del lugar {})", range.Error(), slot));
             if (range.Value() >= cells)
-                found[gathered++] = &other;
+                targets.found[targets.gathered++] = &other;
         }
-        if (gathered >= MostTargets)
+        if (targets.gathered >= targets.found.size())
             break;
     }
-    static_cast<void>(context.random.Next());
-    const std::int32_t target = actor.skillTarget4c;
-    if (target == NoTarget || target >= static_cast<std::int32_t>(PoolSlots))
-        return {};
-    if (target < 0)
+    return targets;
+}
+
+struct StrikeAddresses
+{
+    std::uint32_t first = 0;
+    std::uint32_t second = 0;
+};
+
+Core::Expected<void, std::string> StrikeWithPlasma(const Kernel::ActorState& actor, Kernel::ActorState& struck,
+                                                   std::int32_t shade, StrikeAddresses addresses,
+                                                   const Actors::CharacterStepContext& context)
+{
+    constexpr int Rounds = 2, Turn = 360;
+    constexpr std::int32_t PlasmaJoint = 0x14f, Paler = 3;
+    constexpr float Wide = 100.0f, Narrow = 80.0f; // 0x42c80000 and 0x42a00000
+    for (int round = 0; round < Rounds; ++round)
     {
-        return Core::Unexpected(
-            std::format("0x5025b8: el blanco {} de +0x434 del lugar {} está fuera del pool", target, slot));
-    }
-    if (context.joints.empty())
-        return Core::Unexpected(std::string("0x5026a4: faltan los joints del frame (0x530860)"));
-    const std::int32_t shade = FenrirShade(actor);
-    const auto strike = [&](Kernel::ActorState& struck, std::uint32_t first,
-                            std::uint32_t second) -> Core::Expected<void, std::string>
-    {
-        constexpr int Rounds = 2, Turn = 360;
-        constexpr std::int32_t PlasmaJoint = 0x14f, Paler = 3;
-        constexpr float Wide = 100.0f, Narrow = 80.0f; // 0x42c80000 and 0x42a00000
-        for (int round = 0; round < Rounds; ++round)
+        glm::vec3 from = TurnedPoint(actor, {0.0f, -140.0f, 130.0f}); // 0xc30c0000 and 0x43020000
+        const auto pitch = static_cast<float>(context.random.Next() % Turn);
+        const auto yaw = static_cast<float>(context.random.Next() % Turn);
+        glm::vec3 angles{pitch, 0.0f, yaw};
+        glm::vec3 to = struck.position;
+        for (const auto& [address, subtype, width] :
+             {std::tuple{addresses.first, shade, Wide}, std::tuple{addresses.second, shade + Paler, Narrow}})
         {
-            glm::vec3 from = TurnedPoint(actor, {0.0f, -140.0f, 130.0f}); // 0xc30c0000 and 0x43020000
-            const auto pitch = static_cast<float>(context.random.Next() % Turn);
-            const auto yaw = static_cast<float>(context.random.Next() % Turn);
-            glm::vec3 angles{pitch, 0.0f, yaw};
-            glm::vec3 to = struck.position;
-            for (const auto& [address, subtype, width] :
-                 {std::tuple{first, shade, Wide}, std::tuple{second, shade + Paler, Narrow}})
-            {
-                const Kernel::JointRequest request{.type = PlasmaJoint,
-                                                   .firstPosition = from,
-                                                   .secondPosition = to,
-                                                   .angles = angles,
-                                                   .subtype = subtype,
-                                                   .ownerContext = &struck,
-                                                   .scale = width,
-                                                   .key = -1,
-                                                   .skill = 0,
-                                                   .skillSerial = 0,
-                                                   .target = -1};
-                if (auto created = Joints::CreateFaunaJoint(context.joints, request, context.random,
-                                                            Kernel::JointOwnerKind::Actor);
-                    !created.HasValue())
-                    return Core::Unexpected(std::format("{:#x}: {}", address, created.Error()));
-            }
+            const Kernel::JointRequest request{.type = PlasmaJoint,
+                                               .firstPosition = from,
+                                               .secondPosition = to,
+                                               .angles = angles,
+                                               .subtype = subtype,
+                                               .ownerContext = &struck,
+                                               .scale = width,
+                                               .key = -1,
+                                               .skill = 0,
+                                               .skillSerial = 0,
+                                               .target = -1};
+            if (auto created =
+                    Joints::CreateFaunaJoint(context.joints, request, context.random, Kernel::JointOwnerKind::Actor);
+                !created.HasValue())
+                return Core::Unexpected(std::format("{:#x}: {}", address, created.Error()));
         }
-        return {};
-    };
-    if (auto struck = strike(context.world.Actors()[static_cast<std::size_t>(target)], 0x5026a4, 0x5026ed);
-        !struck.HasValue())
-        return struck;
-    for (std::size_t index = 0; index < gathered; ++index)
-        if (auto struck = strike(*found[index], 0x5027f0, 0x502841); !struck.HasValue())
-            return struck;
+    }
+    return {};
+}
+
+Core::Expected<void, std::string> ThrowTheSpirals(const Kernel::ActorState& actor, std::int32_t shade,
+                                                  const Actors::CharacterStepContext& context)
+{
     constexpr int Spirals = 6, Spread = 40, Shift = 20, Turn = 360;
     constexpr std::int32_t SpiralJoint = 0x62c, SpiralShade = 0xb;
     constexpr double Lift = 10.0;  // 0x6b87a8
@@ -927,6 +916,49 @@ Core::Expected<void, std::string> StrikeAround(const Kernel::ActorState& actor, 
             return Core::Unexpected(std::format("0x50293c: {}", created.Error()));
     }
     return {};
+}
+
+// 0x502352..0x502949, skill 0x4c: sound 0x27d and the loop over the 400 slots until ten targets are gathered
+// (0x502569): a living monster (+0x88 at 2) not in action 6, or a living player (+0x88 at 1) outside action 0xc3 that
+// 0x5588d0 lets be attacked; for each, the distance and the reach of 0x4c without an owner (0x5526f0(0x4c, 0), with the
+// rand() of its entry), and it enters if the reach is not smaller (FCOMP with C0). Then rand() % 360, unused before the
+// cut. With +0x434 at −1 or from 400 up, nothing more; otherwise two turns for the target of +0x434 and two more for
+// each gathered one (0x5025d7..0x50284e): the point of 0x4f5b10(o, 0, −140, 130), no rand(), the angles (rand() % 360,
+// 0, rand() % 360) and two 0x14f joints towards the target's position, with it as owner: width 100 with the subtype of
+// 0x4f2230(o) and 80 with that plus 3. At the end (0x502853..0x502944), six ownerless 0x62c of width 60 with the
+// subtype of 0x4f2230(o) plus 0xb, from the point of 0x4f5b10(o, 0, rand() % 40 − 20 + 10, 130) towards itself, with
+// the angles (rand() % 360, 0, rand() % 360). With the pool full, 0x530860 creates nothing and draws no rand().
+Core::Expected<void, std::string> StrikeAround(const Kernel::ActorState& actor, std::size_t slot, std::uint8_t skill,
+                                               const Actors::CharacterStepContext& context,
+                                               const Guild::GuildState& guild)
+{
+    constexpr Audio::SoundId AroundSound{0x27d};
+    RequestTheSound(context, AroundSound);
+    const auto targets = GatherTheTargets(actor, slot, skill, context, guild);
+    if (!targets.HasValue())
+        return Core::Unexpected(targets.Error());
+    static_cast<void>(context.random.Next());
+    const std::int32_t target = actor.skillTarget4c;
+    if (target == NoTarget || target >= static_cast<std::int32_t>(PoolSlots))
+        return {};
+    if (target < 0)
+    {
+        return Core::Unexpected(
+            std::format("0x5025b8: el blanco {} de +0x434 del lugar {} está fuera del pool", target, slot));
+    }
+    if (context.joints.empty())
+        return Core::Unexpected(std::string("0x5026a4: faltan los joints del frame (0x530860)"));
+    const std::int32_t shade = FenrirShade(actor);
+    if (auto struck = StrikeWithPlasma(actor, context.world.Actors()[static_cast<std::size_t>(target)], shade,
+                                       {.first = 0x5026a4, .second = 0x5026ed}, context);
+        !struck.HasValue())
+        return struck;
+    for (std::size_t index = 0; index < targets.Value().gathered; ++index)
+        if (auto struck = StrikeWithPlasma(actor, *targets.Value().found[index], shade,
+                                           {.first = 0x5027f0, .second = 0x502841}, context);
+            !struck.HasValue())
+            return struck;
+    return ThrowTheSpirals(actor, shade, context);
 }
 
 // 0x4feabb..0x4feb36, skill 0x3f: 0x518cf0(0xcb, o+0x10, o+0x1c, o+0xf4, 2, o, −1, …) and (0xcc, …, 3, no owner, −1,

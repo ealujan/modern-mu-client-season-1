@@ -263,6 +263,23 @@ std::optional<std::int32_t> FootstepSound(const Kernel::ActorState& actor, Maps:
     return IsSwimmingMap(map) && actor.safeZone == 0 ? 11 : 8;
 }
 
+// The dark horse's and Fenrir's steps, outside the safe zone.
+std::optional<std::int32_t> TheMountSound(const Kernel::ActorState& actor, Crt::CrtRandom& random)
+{
+    if (Kernel::BaseClassOf(actor.characterClass) == SecondRunningClass && actor.pet.model == DarkHorse &&
+        actor.safeZone == 0)
+        return 0x1c3 + random.Next() % 3;
+    const std::uint8_t action = actor.animation.action;
+    if (actor.pet.model == Fenrir && actor.safeZone == 0)
+    {
+        if (action >= 0x6a && action <= 0x75)
+            return 0x273 + random.Next() % 3;
+        if (action >= 0x7a && action <= 0x7d)
+            return 0x273 + (random.Next() & 1);
+    }
+    return std::nullopt;
+}
+
 Core::Expected<ActorWalkResult, std::string> StepSound(const Kernel::ActorState& actor, const ActorWalkContext& context)
 {
     auto& random = context.stop.random;
@@ -273,28 +290,10 @@ Core::Expected<ActorWalkResult, std::string> StepSound(const Kernel::ActorState&
         requestSound(Audio::SoundId{0x7c});
         return ActorWalkResult{.sound = Audio::SoundId{0x7c}};
     }
-    if (Kernel::BaseClassOf(actor.characterClass) == SecondRunningClass && actor.pet.model == DarkHorse &&
-        actor.safeZone == 0)
+    if (const std::optional<std::int32_t> mount = TheMountSound(actor, random))
     {
-        const std::int32_t sound = 0x1c3 + random.Next() % 3;
-        requestSound(Audio::SoundId{sound});
-        return ActorWalkResult{.sound = Audio::SoundId{sound}};
-    }
-    const std::uint8_t action = actor.animation.action;
-    if (actor.pet.model == Fenrir && actor.safeZone == 0)
-    {
-        if (action >= 0x6a && action <= 0x75)
-        {
-            const std::int32_t sound = 0x273 + random.Next() % 3;
-            requestSound(Audio::SoundId{sound});
-            return ActorWalkResult{.sound = Audio::SoundId{sound}};
-        }
-        if (action >= 0x7a && action <= 0x7d)
-        {
-            const std::int32_t sound = 0x273 + (random.Next() & 1);
-            requestSound(Audio::SoundId{sound});
-            return ActorWalkResult{.sound = Audio::SoundId{sound}};
-        }
+        requestSound(Audio::SoundId{*mount});
+        return ActorWalkResult{.sound = Audio::SoundId{*mount}};
     }
     const int mask = context.hero ? 63 : 15;
     const bool selected = (random.Next() & mask) == 0;

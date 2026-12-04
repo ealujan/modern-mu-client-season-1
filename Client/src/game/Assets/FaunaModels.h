@@ -44,6 +44,9 @@ class ModelTextureSlots;
 }
 namespace Client::Assets
 {
+struct MonsterModelOp;
+struct NpcModelOp;
+
 struct FaunaModelLoadContext
 {
     const std::filesystem::path& dataRoot;
@@ -158,6 +161,12 @@ private:
                                                                      FaunaModelLoadContext& context);
     [[nodiscard]] Core::Expected<void, std::string> ApplyMonsterTables(std::int32_t number, Entry& entry,
                                                                        FaunaModelLoadContext& context);
+    [[nodiscard]] Core::Expected<void, std::string> ApplyTheModelCase(std::int32_t number, Entry& entry,
+                                                                      FaunaModelLoadContext& context);
+    [[nodiscard]] Core::Expected<void, std::string> ApplyModelOp(const MonsterModelOp& op, Entry& target,
+                                                                 std::uint16_t model, FaunaModelLoadContext& context);
+    [[nodiscard]] Core::Expected<void, std::string> LoadNpcModel(const NpcModelOp& op, FaunaModelLoadContext& context);
+    void AddModelSound(std::uint16_t model, const FaunaResourceSound& sound, FaunaModelLoadContext& context);
     void RegisterModelSounds(std::uint16_t model, Audio::IPlayback* audio);
     // Not reset when leaving a map or releasing its textures.
     ConstructedBmdPrefix m_prefix;

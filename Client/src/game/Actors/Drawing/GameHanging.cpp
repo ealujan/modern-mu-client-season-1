@@ -635,6 +635,125 @@ Result ItemSprites(const Frame& frame, std::int32_t model, const glm::vec3& orig
     }
 }
 
+// Where the item hangs: the pose's root, the object's origin and its angles.
+struct HangingPlace
+{
+    BoneTransform root{};
+    glm::vec3 origin{};
+    glm::vec3 angles{};
+};
+
+Core::Expected<HangingPlace, std::string> PlaceTheItem(const Frame& frame, const glm::vec3& offset,
+                                                       const Kernel::ActorItemPart& part, std::int32_t model,
+                                                       bool placed)
+{
+    const Kernel::ActorState& actor = frame.actor;
+    const GameHangingPass& pass = frame.pass;
+    if (part.bone >= pass.body.size())
+        return Core::Unexpected(
+            std::format("0x509340: el hueso {:#x} del cuerpo no existe", static_cast<int>(part.bone)));
+    const BoneTransform& parent = pass.body[part.bone];
+    HangingPlace place{.root = parent, .origin = actor.position};
+    if (placed)
+    {
+        const auto placement = PlacementOf(actor, model);
+        if (!placement.HasValue())
+            return Core::Unexpected(placement.Error());
+        place.root = Actors::PlacedRoot(parent, placement.Value());
+    }
+    else
+    {
+        place.origin = OriginOf(parent, offset, actor, frame.bodyScale);
+    }
+    // 0x50968c..0x5096f1: the object's angles at 0; 0xef (only +0x376 at 0x2a hangs it, 0x50c79a) adds
+    // 0x743a160..0x743a168 to the origin, sets its model's head bone (+0x54) to 0 and takes the world clock's bits
+    // (0x5767b88) to z. The angles go to the model's +0x78 (0x4eb860), and the pose does not read them: its root is
+    // that of 0x68c4a1c. The head subtracts the object's x and y angles, which are 0, and leaves the key's quaternion:
+    // no effect, +0x54 is not stored.
+    if (model == CarriedHead)
+    {
+        for (int k = 0; k < 3; ++k)
+            place.origin[k] = F32(D(CarriedHeadShift[k]) + D(place.origin[k]));
+        place.angles.z = pass.worldClock;
+    }
+    return place;
+}
+
+void TouchTheByte38e(const Frame& frame, Kernel::ActorItemPart& part)
+{
+    Kernel::ActorState& actor = frame.actor;
+    std::uint8_t value = 0;
+    {
+        const Models::LogicalAccess access(actor.byte38eAccesses, frame.pass.random, Byte38eCloseRandoms);
+        value = actor.byte38e;
+    }
+    // 0x509926: with '4', a player between actions 0x22 and 0x97 and from frame 5 to 10.
+    if (value == 0x34 && actor.type == Tables::PlayerSkeletonModel && actor.animation.action >= 0x22 &&
+        actor.animation.action <= 0x97 && actor.animation.frame >= 5.0f && actor.animation.frame <= 10.0f)
+    {
+        part.animation.previousKey = 2;
+        part.animation.frame = 3.2f;
+    }
+}
+
+Core::Expected<Models::AnimationState, std::string> AnimateThePart(const Frame& frame, Kernel::ActorItemPart& part,
+                                                                   const Models::Skeleton& skeleton, std::int32_t model,
+                                                                   bool placed)
+{
+    const Kernel::ActorState& actor = frame.actor;
+    // 0x5093a3 and 0x50997e: the model's action is the part's, except 0x1a18 in the safe zone (with the part's model,
+    // not the one that draws).
+    const std::uint8_t action = part.model == 0x1a18 && actor.safeZone != 0 ? 1 : part.animation.action;
+    // 0x5099a2..0x5099ed: 0x4ec200 advances the animation except with the flag on a weapon from 0xa12 to 0xc11 or with
+    // +0x78 & 0x1000, and without actions (+0x26) it does nothing. It reads the action of +0xa0 without looking at how
+    // many the model has: with one too many, it reads the heap after its array (Q-C1119). What it reads there only
+    // moves the part's frame, and in a model of one action with one key 0x4eb860 poses that key with any frame: the
+    // part stays as it was. With more keys the pose depends on that read, and it stops.
+    const bool still = placed && model >= 0xa12 && model < 0xc12;
+    const bool moves =
+        !still && (actor.flags78 & FrozenAnimationFlag) != FrozenAnimationFlag && !skeleton.actions.empty();
+    const bool readsPastTheActions = moves && action >= skeleton.actions.size();
+    if (readsPastTheActions && (skeleton.actions.size() != 1 || skeleton.actions.front().keyCount > 1))
+        return Core::Unexpected(std::format("0x4ec200: el modelo {:#x} no tiene la acción {}, que lee fuera de su "
+                                            "arreglo (Q-C1119)",
+                                            model, static_cast<int>(action)));
+    const bool advances = moves && !readsPastTheActions;
+    Models::AnimationState animation = part.animation;
+    animation.action = action;
+    if (frame.pass.originalFrame && advances)
+    {
+        static_cast<void>(
+            Models::AdvanceAnimation(animation, skeleton.actions[action], part.speed, Models::AnimationScene::Other));
+        part.animation.frame = animation.frame;
+        part.animation.previousAction = animation.previousAction;
+        part.animation.previousKey = animation.previousKey;
+    }
+    return animation;
+}
+
+// 0x509a8a: 0x60b3d0 with the level · 8, the excellent, no set, and 2 (0x102 with +0x376 at 0x43 or 0x89).
+Result DrawTheHungItem(const Frame& frame, DrawnObject& object, Kernel::PoseBuffer& carry, std::uint8_t level,
+                       std::uint8_t excellent)
+{
+    Kernel::ActorState& actor = frame.actor;
+    const GameHangingPass& pass = frame.pass;
+    ItemDrawContext resources = pass.itemContext != nullptr ? *pass.itemContext : ItemDrawContext{};
+    ItemSpecialDrawContext special = resources.special != nullptr ? *resources.special : ItemSpecialDrawContext{};
+    glm::vec3 objectLight{};
+    special.worldClock = pass.worldClock;
+    special.random = &pass.random;
+    special.sprites = pass.sprites;
+    special.objectFlags = actor.word376 == 0x43 || actor.word376 == 0x89 ? 0x102u : 2u;
+    special.objectLight = &objectLight;
+    special.publishedObject = &object;
+    resources.special = &special;
+    resources.ownerContext = &actor;
+    if (!resources.poseBones)
+        resources.poseBones = [&carry]() { return std::span<const BoneTransform>(carry.bones); };
+    return DrawItemFromMeshes(pass.batch, pass.models, object, pass.frameClock, carry.meshes,
+                              static_cast<std::uint8_t>(level & 15), excellent, 0, resources);
+}
+
 // 0x509340: what hangs from `part`, with the model `model`, from its body bone.
 Result HangItem(const Frame& frame, const glm::vec3& offset, Kernel::ActorItemPart& part, std::int32_t model,
                 std::uint8_t level, std::uint8_t excellent, bool placed)
@@ -650,47 +769,10 @@ Result HangItem(const Frame& frame, const glm::vec3& offset, Kernel::ActorItemPa
     for (std::size_t index = 0; index < HangingRandomCount(type); ++index)
         randoms[index] = pass.random.Next();
     const Models::ObjectState state = Models::NativeItemObjectState(type, pass.frameClock, randoms);
-    if (part.bone >= pass.body.size())
-        return Core::Unexpected(
-            std::format("0x509340: el hueso {:#x} del cuerpo no existe", static_cast<int>(part.bone)));
-    const BoneTransform& parent = pass.body[part.bone];
-    BoneTransform root = parent;
-    glm::vec3 origin = actor.position;
-    if (placed)
-    {
-        const auto placement = PlacementOf(actor, model);
-        if (!placement.HasValue())
-            return Core::Unexpected(placement.Error());
-        root = Actors::PlacedRoot(parent, placement.Value());
-    }
-    else
-    {
-        origin = OriginOf(parent, offset, actor, frame.bodyScale);
-    }
-    // 0x50968c..0x5096f1: the object's angles at 0; 0xef (only +0x376 at 0x2a hangs it, 0x50c79a) adds
-    // 0x743a160..0x743a168 to the origin, sets its model's head bone (+0x54) to 0 and takes the world clock's bits
-    // (0x5767b88) to z. The angles go to the model's +0x78 (0x4eb860), and the pose does not read them: its root is
-    // that of 0x68c4a1c. The head subtracts the object's x and y angles, which are 0, and leaves the key's quaternion:
-    // no effect, +0x54 is not stored.
-    glm::vec3 angles{};
-    if (model == CarriedHead)
-    {
-        for (int k = 0; k < 3; ++k)
-            origin[k] = F32(D(CarriedHeadShift[k]) + D(origin[k]));
-        angles.z = pass.worldClock;
-    }
-    std::uint8_t value = 0;
-    {
-        const Models::LogicalAccess access(actor.byte38eAccesses, pass.random, Byte38eCloseRandoms);
-        value = actor.byte38e;
-    }
-    // 0x509926: with '4', a player between actions 0x22 and 0x97 and from frame 5 to 10.
-    if (value == 0x34 && actor.type == Tables::PlayerSkeletonModel && actor.animation.action >= 0x22 &&
-        actor.animation.action <= 0x97 && actor.animation.frame >= 5.0f && actor.animation.frame <= 10.0f)
-    {
-        part.animation.previousKey = 2;
-        part.animation.frame = 3.2f;
-    }
+    const auto place = PlaceTheItem(frame, offset, part, model, placed);
+    if (!place.HasValue())
+        return Core::Unexpected(place.Error());
+    TouchTheByte38e(frame, part);
     // Q-C102: a model the original does not load is a zeroed table entry, and 0x509340 does not look at it: 0x4ec200
     // and 0x4eb860 do nothing without actions (+0x26), 0x4ebc80 has no meshes to walk (+0x24) and neither does 0x60b3d0
     // (its rand() belongs to the set, which 0x509340 passes at 0). The light of 0x509a92 and the model's case run the
@@ -698,70 +780,30 @@ Result HangItem(const Frame& frame, const glm::vec3& offset, Kernel::ActorItemPa
     // effects of 0x60b3d0 (0x530860, 0x5491e0) on such a model.
     const Models::Skeleton* skeleton = pass.models.SkeletonOf(Models::ModelId{type});
     if (pass.models.Find(Models::ModelId{type}) == nullptr || skeleton == nullptr)
-        return ItemSprites(frame, model, origin);
-    // 0x5093a3 and 0x50997e: the model's action is the part's, except 0x1a18 in the safe zone (with the part's model,
-    // not the one that draws).
-    const std::uint8_t action = part.model == 0x1a18 && actor.safeZone != 0 ? 1 : part.animation.action;
-    // 0x5099a2..0x5099ed: 0x4ec200 advances the animation except with the flag on a weapon from 0xa12 to 0xc11 or with
-    // +0x78 & 0x1000, and without actions (+0x26) it does nothing. It reads the action of +0xa0 without looking at how
-    // many the model has: with one too many, it reads the heap after its array (Q-C1119). What it reads there only
-    // moves the part's frame, and in a model of one action with one key 0x4eb860 poses that key with any frame: the
-    // part stays as it was. With more keys the pose depends on that read, and it stops.
-    const bool still = placed && model >= 0xa12 && model < 0xc12;
-    const bool moves =
-        !still && (actor.flags78 & FrozenAnimationFlag) != FrozenAnimationFlag && !skeleton->actions.empty();
-    const bool readsPastTheActions = moves && action >= skeleton->actions.size();
-    if (readsPastTheActions && (skeleton->actions.size() != 1 || skeleton->actions.front().keyCount > 1))
-        return Core::Unexpected(std::format("0x4ec200: el modelo {:#x} no tiene la acción {}, que lee fuera de su "
-                                            "arreglo (Q-C1119)",
-                                            model, static_cast<int>(action)));
-    const bool advances = moves && !readsPastTheActions;
-    Models::AnimationState animation = part.animation;
-    animation.action = action;
-    if (pass.originalFrame && advances)
-    {
-        static_cast<void>(
-            Models::AdvanceAnimation(animation, skeleton->actions[action], part.speed, Models::AnimationScene::Other));
-        part.animation.frame = animation.frame;
-        part.animation.previousAction = animation.previousAction;
-        part.animation.previousKey = animation.previousKey;
-    }
+        return ItemSprites(frame, model, place.Value().origin);
+    const auto animation = AnimateThePart(frame, part, *skeleton, model, placed);
+    if (!animation.HasValue())
+        return Core::Unexpected(animation.Error());
     // 0x509a1a: 0x4eb860 in the global buffer with the root of 0x68c4a1c; the dummies stay as they were.
     Kernel::PoseBuffer& carry = *pass.carry;
     if (carry.bones.size() < skeleton->bones.size())
         carry.bones.resize(skeleton->bones.size(), BoneTransform(0.0f));
     const auto bones = std::span(carry.bones).first(skeleton->bones.size());
-    if (!Models::PoseAttached(*skeleton, animation, root, bones))
+    if (!Models::PoseAttached(*skeleton, animation.Value(), place.Value().root, bones))
         return Core::Unexpected(std::format("0x4eb860: la pose del modelo {:#x} que cuelga no es válida", model));
     DrawnObject object;
     object.model = type;
-    object.animation = animation;
-    object.transform = {.position = origin, .angles = angles, .scale = actor.scale};
+    object.animation = animation.Value();
+    object.transform = {.position = place.Value().origin, .angles = place.Value().angles, .scale = actor.scale};
     object.state = state;
     object.color = actor.drawnLight;
     object.alpha = actor.alpha;
     if (auto published = PublishPoseRaw(carry, pass.models, type, bones, object.transform, false, true);
         !published.HasValue())
         return published;
-    // 0x509a8a: 0x60b3d0 with the level · 8, the excellent, no set, and 2 (0x102 with +0x376 at 0x43 or 0x89).
-    ItemDrawContext resources = pass.itemContext != nullptr ? *pass.itemContext : ItemDrawContext{};
-    ItemSpecialDrawContext special = resources.special != nullptr ? *resources.special : ItemSpecialDrawContext{};
-    glm::vec3 objectLight{};
-    special.worldClock = pass.worldClock;
-    special.random = &pass.random;
-    special.sprites = pass.sprites;
-    special.objectFlags = actor.word376 == 0x43 || actor.word376 == 0x89 ? 0x102u : 2u;
-    special.objectLight = &objectLight;
-    special.publishedObject = &object;
-    resources.special = &special;
-    resources.ownerContext = &actor;
-    if (!resources.poseBones)
-        resources.poseBones = [&carry]() { return std::span<const BoneTransform>(carry.bones); };
-    if (auto drawn = DrawItemFromMeshes(pass.batch, pass.models, object, pass.frameClock, carry.meshes,
-                                        static_cast<std::uint8_t>(level & 15), excellent, 0, resources);
-        !drawn.HasValue())
+    if (auto drawn = DrawTheHungItem(frame, object, carry, level, excellent); !drawn.HasValue())
         return drawn;
-    return ItemSprites(frame, model, origin);
+    return ItemSprites(frame, model, place.Value().origin);
 }
 
 // 0x50dcda..0x50dd70: with the back, the weapon of BackHandOf; without it, the bolts of the left or the arrows of the
@@ -1318,6 +1360,27 @@ Result DrawTheLayer(const Frame& frame)
     return DrawMuSign(frame, *actor.layer);
 }
 
+// The 0x117 of a hand, with the subtype of its index.
+Result CreateTheHandFlash(Frame& frame, const glm::vec3& point, std::size_t index, std::uint32_t call)
+{
+    constexpr std::int16_t FlashEffect = 0x117;
+    constexpr glm::vec3 SkillLight{1.0f, std::bit_cast<float>(0x3f19999au), // 0x50e0ec..0x50e0fa
+                                   std::bit_cast<float>(0x3e99999au)};
+    const GameHangingPass& pass = frame.pass;
+    const auto made =
+        pass.effectSpawner->SpawnHighEffect(Kernel::ModelEffectArguments{.type = FlashEffect,
+                                                                         .position = point,
+                                                                         .angles = frame.actor.angles,
+                                                                         .light = SkillLight,
+                                                                         .subtype = static_cast<std::int32_t>(index),
+                                                                         .owner = nullptr,
+                                                                         .key = 0xffff},
+                                            *pass.world, pass.random, pass.worldClock);
+    if (!made.HasValue())
+        return Core::Unexpected(std::format("{:#x}: {}", call, made.Error()));
+    return {};
+}
+
 // 0x50e0c0..0x50e283, the effect of +0x78 & 0x800 on a 0x20a: rand() % 20 and, for each hand (the right unless it
 // holds arrows; the left unless it holds bolts or a shield, signed), the point of its bone (0x4ec110 with (0, 0, 0))
 // and 0x518cf0(0x62c, point, angles, light, 1, o, key, bone, 0, 0, 0), whose case (0x51f32e) drops the 0x62c/5, /6
@@ -1327,11 +1390,8 @@ Result DrawTheLayer(const Frame& frame)
 Result RaiseTheHandSpirals(Frame& frame)
 {
     constexpr std::int16_t SpiralEffect = 0x62c;
-    constexpr std::int16_t FlashEffect = 0x117;
-    constexpr std::int32_t BoneSubtype = 1;                                 // 0x50e174
-    constexpr int SkillChance = 20;                                         // 0x50e0c6
-    constexpr glm::vec3 SkillLight{1.0f, std::bit_cast<float>(0x3f19999au), // 0x50e0ec..0x50e0fa
-                                   std::bit_cast<float>(0x3e99999au)};
+    constexpr std::int32_t BoneSubtype = 1; // 0x50e174
+    constexpr int SkillChance = 20;         // 0x50e0c6
     struct Hand
     {
         std::uint32_t point, spiral, skill;
@@ -1375,17 +1435,8 @@ Result RaiseTheHandSpirals(Frame& frame)
             return Core::Unexpected(std::format("{:#x}: {}", Calls[index].spiral, spirals.Error()));
         if (!skill)
             continue;
-        const auto made = pass.effectSpawner->SpawnHighEffect(
-            Kernel::ModelEffectArguments{.type = FlashEffect,
-                                         .position = point,
-                                         .angles = actor.angles,
-                                         .light = SkillLight,
-                                         .subtype = static_cast<std::int32_t>(index),
-                                         .owner = nullptr,
-                                         .key = 0xffff},
-            *pass.world, pass.random, pass.worldClock);
-        if (!made.HasValue())
-            return Core::Unexpected(std::format("{:#x}: {}", Calls[index].skill, made.Error()));
+        if (auto flash = CreateTheHandFlash(frame, point, index, Calls[index].skill); !flash.HasValue())
+            return flash;
     }
     pass.world->RequestSound(Sound::DarkCriticalSound, actor.position);
     return {};

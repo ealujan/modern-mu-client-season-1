@@ -387,6 +387,16 @@ void WriteTheChaosCastleLevels(Frame& frame)
     lines.Next();
 }
 
+void WriteTheBloodCastleTicket(TooltipWriter& lines)
+{
+    lines.Color(TooltipWhite);
+    lines.PrintText(BloodCastleText);
+    lines.Next();
+    lines.NewLine();
+    lines.Line(TooltipWhite, RightClickText);
+    lines.Line(TooltipWhite, EventTimeText);
+}
+
 // 0x5b5e34..0x5b6a2f: the rest of the chain.
 Core::Expected<void, std::string> WriteTheEventItem(Frame& frame, std::int32_t type)
 {
@@ -412,14 +422,7 @@ Core::Expected<void, std::string> WriteTheEventItem(Frame& frame, std::int32_t t
         lines.Next();
     }
     else if (type == BloodCastleTicket)
-    {
-        lines.Color(TooltipWhite);
-        lines.PrintText(BloodCastleText);
-        lines.Next();
-        lines.NewLine();
-        lines.Line(TooltipWhite, RightClickText);
-        lines.Line(TooltipWhite, EventTimeText);
-    }
+        WriteTheBloodCastleTicket(lines);
     else if (type == SiegePotion)
     {
         if (level == 0 || level == 1)

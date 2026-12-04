@@ -577,30 +577,31 @@ private:
 
     // ----- 47 (0x4d6990).
 
+    // 0x4d6a09..0x4d6a3e: the prefix, with sprintf into the first buffer.
+    Core::Expected<std::string, std::string> ItemPrefixOf(std::uint32_t item) const
+    {
+        const std::optional<std::size_t> prefix = (item & FirstPrefixFlag) != 0    ? FirstPrefixText
+                                                  : (item & SecondPrefixFlag) != 0 ? SecondPrefixText
+                                                                                   : std::optional<std::size_t>{};
+        if (!prefix)
+            return std::string();
+        auto argument = TextArgument(*prefix, "0x4d6a3e");
+        if (!argument.HasValue())
+            return Core::Unexpected(std::move(argument).Error());
+        const std::array<Crt::FormatArgument, 1> arguments{argument.Value()};
+        return Format(Crt::FormatFunction::Sprintf, ItemPrefixFormat, arguments, ItemNoticeBuffer, "0x4d6a3e");
+    }
+
     Applied On(const Events::ItemAcquired& packet)
     {
         // 0x4d69ad..0x4d69d1: with the hero's key, nothing.
         const std::size_t owner = Kernel::ActorWithKey(m_world, packet.key);
         if (owner == m_world.HeroIndex())
             return {};
-        // 0x4d6a09..0x4d6a3e: the prefix, with sprintf into the first buffer.
-        std::string line;
-        const std::optional<std::size_t> prefix = (packet.item & FirstPrefixFlag) != 0 ? FirstPrefixText
-                                                  : (packet.item & SecondPrefixFlag) != 0
-                                                      ? SecondPrefixText
-                                                      : std::optional<std::size_t>{};
-        if (prefix)
-        {
-            auto argument = TextArgument(*prefix, "0x4d6a3e");
-            if (!argument.HasValue())
-                return Core::Unexpected(std::move(argument).Error());
-            const std::array<Crt::FormatArgument, 1> arguments{argument.Value()};
-            auto formatted =
-                Format(Crt::FormatFunction::Sprintf, ItemPrefixFormat, arguments, ItemNoticeBuffer, "0x4d6a3e");
-            if (!formatted.HasValue())
-                return Core::Unexpected(std::move(formatted).Error());
-            line = std::move(formatted).Value();
-        }
+        auto prefixed = ItemPrefixOf(packet.item);
+        if (!prefixed.HasValue())
+            return Core::Unexpected(std::move(prefixed).Error());
+        std::string line = std::move(prefixed).Value();
         // 0x4d6a54: 0x5b1c70(type, pkt[0xc]) into the second buffer, zeroed; where it writes nothing it stays empty.
         auto name = Items::ItemNameOf(m_context.items, m_context.texts, &m_context.tables.npcNames,
                                       static_cast<std::uint16_t>(packet.item & ItemTypeMask), packet.level);

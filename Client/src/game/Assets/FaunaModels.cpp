@@ -207,6 +207,75 @@ Core::Expected<void, std::string> FaunaModels::LoadFixedTexture(const Data::Text
     return {};
 }
 
+// 0x613127: the third switch. What it writes into another model (0xc and 0xd both do) only counts if that model is
+// already loaded: its own case writes the same when it loads.
+Core::Expected<void, std::string> FaunaModels::ApplyTheModelCase(std::int32_t number, Entry& entry,
+                                                                 FaunaModelLoadContext& context)
+{
+    const auto model = static_cast<std::uint16_t>(FirstMonsterModel + number);
+    for (const MonsterModelOp& op : MonsterModelCaseOf(number).ops)
+    {
+        Entry* target = &entry;
+        if (op.model != 0 && op.model != model)
+        {
+            const auto other = m_models.find(op.model);
+            if (other == m_models.end())
+                continue;
+            target = &other->second;
+        }
+        if (auto applied = ApplyModelOp(op, *target, model, context); !applied.HasValue())
+            return applied;
+    }
+    return {};
+}
+
+Core::Expected<void, std::string> FaunaModels::ApplyModelOp(const MonsterModelOp& op, Entry& target,
+                                                            std::uint16_t model, FaunaModelLoadContext& context)
+{
+    switch (op.kind)
+    {
+    case MonsterModelOpKind::Sound:
+        AddModelSound(model, SoundOf({static_cast<std::int32_t>(op.value), op.path}), context);
+        break;
+    case MonsterModelOpKind::SoundTable:
+        target.sounds = op.sounds;
+        break;
+    case MonsterModelOpKind::Speed:
+        if (auto set = SetSpeed(target.skeleton, op.index, std::bit_cast<float>(op.value), model, "0x613130");
+            !set.HasValue())
+            return set;
+        break;
+    case MonsterModelOpKind::HeadBone:
+        target.skeleton.headBone = static_cast<std::int16_t>(op.value);
+        break;
+    case MonsterModelOpKind::ModelByte:
+        target.bytes.insert_or_assign(op.index, static_cast<std::uint8_t>(op.value));
+        break;
+    case MonsterModelOpKind::JpegTexture:
+    case MonsterModelOpKind::TgaTexture:
+    {
+        const Data::Textures::TextureSetEntry texture{op.path, static_cast<std::uint16_t>(op.value),
+                                                      SamplingOf(op.filter, op.wrap)};
+        if (auto loaded = LoadFixedTexture(texture, context); !loaded.HasValue())
+            return loaded;
+        break;
+    }
+    }
+    return {};
+}
+
+void FaunaModels::AddModelSound(std::uint16_t model, const FaunaResourceSound& sound, FaunaModelLoadContext& context)
+{
+    m_sounds.push_back(sound);
+    auto& registration = m_modelSoundRegistrations[model];
+    registration.sounds.push_back(sound);
+    if (context.audio != nullptr)
+    {
+        context.audio->RegisterSound(sound.id, sound.path);
+        registration.registered = true;
+    }
+}
+
 Core::Expected<void, std::string> FaunaModels::ApplyMonsterTables(std::int32_t number, Entry& entry,
                                                                   FaunaModelLoadContext& context)
 {
@@ -232,59 +301,7 @@ Core::Expected<void, std::string> FaunaModels::ApplyMonsterTables(std::int32_t n
     // 0x613109..0x613123.
     if (MonsterFirstActionStops(number))
         skeleton.actions[1].repeats = false;
-    // 0x613127: the third switch. What it writes into another model (0xc and 0xd both do) only counts if that model is
-    // already loaded: its own case writes the same when it loads.
-    for (const MonsterModelOp& op : MonsterModelCaseOf(number).ops)
-    {
-        Entry* target = &entry;
-        if (op.model != 0 && op.model != model)
-        {
-            const auto other = m_models.find(op.model);
-            if (other == m_models.end())
-                continue;
-            target = &other->second;
-        }
-        switch (op.kind)
-        {
-        case MonsterModelOpKind::Sound:
-        {
-            const FaunaResourceSound sound = SoundOf({static_cast<std::int32_t>(op.value), op.path});
-            m_sounds.push_back(sound);
-            auto& registration = m_modelSoundRegistrations[model];
-            registration.sounds.push_back(sound);
-            if (context.audio != nullptr)
-            {
-                context.audio->RegisterSound(sound.id, sound.path);
-                registration.registered = true;
-            }
-            break;
-        }
-        case MonsterModelOpKind::SoundTable:
-            target->sounds = op.sounds;
-            break;
-        case MonsterModelOpKind::Speed:
-            if (auto set = SetSpeed(target->skeleton, op.index, std::bit_cast<float>(op.value), model, "0x613130");
-                !set.HasValue())
-                return set;
-            break;
-        case MonsterModelOpKind::HeadBone:
-            target->skeleton.headBone = static_cast<std::int16_t>(op.value);
-            break;
-        case MonsterModelOpKind::ModelByte:
-            target->bytes.insert_or_assign(op.index, static_cast<std::uint8_t>(op.value));
-            break;
-        case MonsterModelOpKind::JpegTexture:
-        case MonsterModelOpKind::TgaTexture:
-        {
-            const Data::Textures::TextureSetEntry texture{op.path, static_cast<std::uint16_t>(op.value),
-                                                          SamplingOf(op.filter, op.wrap)};
-            if (auto loaded = LoadFixedTexture(texture, context); !loaded.HasValue())
-                return loaded;
-            break;
-        }
-        }
-    }
-    return {};
+    return ApplyTheModelCase(number, entry, context);
 }
 
 Core::Expected<void, std::string> FaunaModels::LoadMonster(std::int32_t number, Maps::MapId map,
@@ -323,6 +340,26 @@ Core::Expected<void, std::string> FaunaModels::LoadMonster(std::int32_t number, 
     return {};
 }
 
+Core::Expected<void, std::string> FaunaModels::LoadNpcModel(const NpcModelOp& op, FaunaModelLoadContext& context)
+{
+    auto loaded = Data::Models::LoadModelFile(context.dataRoot, {op.model, op.folder, op.name, op.number});
+    if (!loaded.HasValue())
+    {
+        // 0x60da30 only closes the game for Monster, Player and PlayerTest: the others are skipped (Q-C23).
+        if (loaded.Error().kind != Data::Models::ModelLoadErrorKind::Missing)
+            context.log.Warning("un modelo de NPC no se puede leer y no se dibuja: {}", loaded.Error().path);
+        return {};
+    }
+    auto skeleton = Models::MakeSkeleton(loaded.Value());
+    if (!skeleton.HasValue())
+        return Core::Unexpected(std::format("0x612270: el hueso {} de {} cuelga de uno que no existe",
+                                            skeleton.Error().bone, Data::Models::ModelFileName(op.name, op.number)));
+    auto& entry = m_models[op.model];
+    SetLoaded(entry, std::move(loaded).Value(), std::move(skeleton).Value());
+    entry.textures.clear();
+    return {};
+}
+
 Core::Expected<void, std::string> FaunaModels::LoadNpc(std::uint16_t model, FaunaModelLoadContext& context)
 {
     // 0x61228d..0x61229f: with [0x6c9e0c] at 1, only the actions.
@@ -337,25 +374,9 @@ Core::Expected<void, std::string> FaunaModels::LoadNpc(std::uint16_t model, Faun
         switch (op.kind)
         {
         case NpcModelOpKind::Load:
-        {
-            auto loaded = Data::Models::LoadModelFile(context.dataRoot, {op.model, op.folder, op.name, op.number});
-            if (!loaded.HasValue())
-            {
-                // 0x60da30 only closes the game for Monster, Player and PlayerTest: the others are skipped (Q-C23).
-                if (loaded.Error().kind != Data::Models::ModelLoadErrorKind::Missing)
-                    context.log.Warning("un modelo de NPC no se puede leer y no se dibuja: {}", loaded.Error().path);
-                break;
-            }
-            auto skeleton = Models::MakeSkeleton(loaded.Value());
-            if (!skeleton.HasValue())
-                return Core::Unexpected(std::format("0x612270: el hueso {} de {} cuelga de uno que no existe",
-                                                    skeleton.Error().bone,
-                                                    Data::Models::ModelFileName(op.name, op.number)));
-            auto& entry = m_models[op.model];
-            SetLoaded(entry, std::move(loaded).Value(), std::move(skeleton).Value());
-            entry.textures.clear();
+            if (auto loaded = LoadNpcModel(op, context); !loaded.HasValue())
+                return loaded;
             break;
-        }
         case NpcModelOpKind::Textures:
         {
             // 0x60d5f0 on a model without meshes requests nothing.
@@ -365,18 +386,8 @@ Core::Expected<void, std::string> FaunaModels::LoadNpc(std::uint16_t model, Faun
             break;
         }
         case NpcModelOpKind::Sound:
-        {
-            const FaunaResourceSound sound = SoundOf(op.sound);
-            m_sounds.push_back(sound);
-            auto& registration = m_modelSoundRegistrations[model];
-            registration.sounds.push_back(sound);
-            if (context.audio != nullptr)
-            {
-                context.audio->RegisterSound(sound.id, sound.path);
-                registration.registered = true;
-            }
+            AddModelSound(model, SoundOf(op.sound), context);
             break;
-        }
         }
     }
     // 0x612b4f..0x612b8b. A model of the borrowed library (a map object) without actions but with meshes would only

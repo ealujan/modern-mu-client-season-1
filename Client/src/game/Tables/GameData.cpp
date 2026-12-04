@@ -352,9 +352,7 @@ Core::Expected<std::vector<NpcNameRecord>, std::string> LoadNpcNameFile(const st
         return Core::Unexpected(std::format("{}: {}", NpcNameFile, Data::DescribeDataError(names.Error())));
     return std::move(names).Value();
 }
-} // namespace
-
-Core::Expected<GameData, std::string> LoadGameData(const std::filesystem::path& dataRoot)
+Core::Expected<void, std::string> LoadTheTexts(const std::filesystem::path& dataRoot, GameData& data)
 {
     std::error_code error;
     const auto path = Data::ResolveDataPath(dataRoot, TextTableFile, error);
@@ -377,7 +375,6 @@ Core::Expected<GameData, std::string> LoadGameData(const std::filesystem::path& 
     {
         return Core::Unexpected(std::format("{}: {}", TextTableFile, Data::DescribeDataError(table.Error())));
     }
-    GameData data;
     data.text.emplace(std::move(table).Value());
     auto macros = LoadMacros(dataRoot);
     if (!macros.HasValue())
@@ -397,6 +394,11 @@ Core::Expected<GameData, std::string> LoadGameData(const std::filesystem::path& 
         return Core::Unexpected(std::move(filterName).Error());
     }
     data.filterName = std::move(filterName).Value();
+    return {};
+}
+
+Core::Expected<void, std::string> LoadTheWorldTables(const std::filesystem::path& dataRoot, GameData& data)
+{
     auto gates = LoadGates(dataRoot);
     if (!gates.HasValue())
     {
@@ -434,6 +436,11 @@ Core::Expected<GameData, std::string> LoadGameData(const std::filesystem::path& 
         return Core::Unexpected(std::move(itemSets).Error());
     }
     data.itemSets.emplace(std::move(itemSets).Value());
+    return {};
+}
+
+Core::Expected<void, std::string> LoadTheOtherTables(const std::filesystem::path& dataRoot, GameData& data)
+{
     // 0x61ecdf: MonsterSkill.bmd, after movereq.bmd (0x61ec8f) and the set tables (0x61ecd5).
     auto monsterSkills = LoadMonsterSkills(dataRoot);
     if (!monsterSkills.HasValue())
@@ -471,6 +478,19 @@ Core::Expected<GameData, std::string> LoadGameData(const std::filesystem::path& 
         return Core::Unexpected(std::move(addedEmotes).Error());
     }
     data.addedEmotes = std::move(addedEmotes).Value();
+    return {};
+}
+} // namespace
+
+Core::Expected<GameData, std::string> LoadGameData(const std::filesystem::path& dataRoot)
+{
+    GameData data;
+    if (auto texts = LoadTheTexts(dataRoot, data); !texts.HasValue())
+        return Core::Unexpected(std::move(texts).Error());
+    if (auto world = LoadTheWorldTables(dataRoot, data); !world.HasValue())
+        return Core::Unexpected(std::move(world).Error());
+    if (auto others = LoadTheOtherTables(dataRoot, data); !others.HasValue())
+        return Core::Unexpected(std::move(others).Error());
     return data;
 }
 Core::Expected<void, std::string> WriteMacroFile(const std::filesystem::path& dataRoot, std::string_view content)

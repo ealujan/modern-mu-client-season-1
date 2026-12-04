@@ -185,6 +185,44 @@ std::uint8_t ClassByte(std::span<const std::byte, Tables::ItemRecordSize> record
 }
 } // namespace
 
+namespace
+{
+// 0x5af60c..0x5af6e9: MG only looks at its byte, with any number of classes.
+void WriteTheGladiatorClass(TooltipWriter& lines, std::span<const std::byte, Tables::ItemRecordSize> record,
+                            std::int32_t heroEvolution, std::int32_t other)
+{
+    lines.NewLine();
+    const std::uint8_t mg = ClassByte(record, MagicGladiatorByte);
+    if (mg != 0 && heroEvolution >= mg - 1)
+    {
+        lines.PrintText(CanText, lines.Text(MagicGladiatorText));
+        lines.Color(TooltipWhite);
+    }
+    else
+    {
+        lines.PrintText(CannotText, lines.Text(MagicGladiatorText));
+        lines.Color(other);
+    }
+    lines.Bold(0);
+    lines.Next();
+}
+
+// 0x5af8d3..0x5af92d: with three or four, the ones that do not use it.
+void WriteTheClassesThatCannot(TooltipWriter& lines, std::span<const std::byte, Tables::ItemRecordSize> record,
+                               std::int32_t other)
+{
+    for (std::size_t i = 0; i < ClassCount; ++i)
+    {
+        if (ClassByte(record, FirstClassByte + i) != 0)
+            continue;
+        lines.Color(other);
+        lines.PrintText(CannotText, lines.Text(PlainClassNameText + i));
+        lines.Bold(0);
+        lines.Next();
+    }
+}
+} // namespace
+
 // 0x5af590(record), of the two that call it (ItemTooltipParts.h). `other` is the color of what the hero does not
 // meet: 2 if their class uses it (Item.bmd+0x45 + class non-zero) and 5 if not.
 void WriteTheItemClasses(const Ui::GameHudContext& context, TooltipWriter& lines,
@@ -213,21 +251,7 @@ void WriteTheItemClasses(const Ui::GameHudContext& context, TooltipWriter& lines
         return;
     if (heroClass == Kernel::CharacterClass::MagicGladiator)
     {
-        // 0x5af60c..0x5af6e9: MG only looks at its byte, with any number of classes.
-        lines.NewLine();
-        const std::uint8_t mg = ClassByte(record, MagicGladiatorByte);
-        if (mg != 0 && heroEvolution >= mg - 1)
-        {
-            lines.PrintText(CanText, lines.Text(MagicGladiatorText));
-            lines.Color(TooltipWhite);
-        }
-        else
-        {
-            lines.PrintText(CannotText, lines.Text(MagicGladiatorText));
-            lines.Color(other);
-        }
-        lines.Bold(0);
-        lines.Next();
+        WriteTheGladiatorClass(lines, record, heroEvolution, other);
         return;
     }
     if (count > 4)
@@ -254,16 +278,7 @@ void WriteTheItemClasses(const Ui::GameHudContext& context, TooltipWriter& lines
         }
         return;
     }
-    // 0x5af8d3..0x5af92d: with three or four, the ones that do not use it.
-    for (std::size_t i = 0; i < ClassCount; ++i)
-    {
-        if (ClassByte(record, FirstClassByte + i) != 0)
-            continue;
-        lines.Color(other);
-        lines.PrintText(CannotText, lines.Text(PlainClassNameText + i));
-        lines.Bold(0);
-        lines.Next();
-    }
+    WriteTheClassesThatCannot(lines, record, other);
 }
 
 Core::Expected<void, std::string> WriteAnOption(Ui::GameHudContext& context, TooltipWriter& lines, std::int32_t type,
@@ -464,47 +479,31 @@ Core::Expected<void, std::string> WriteASetOption(Frame& frame, std::uint8_t opt
     return {};
 }
 
-// 0x40eee0(item, N), a thiscall on [0x6eed3c]: with a set in use, its title and its options, in blue the ones the hero
-// has worn (the list at +0x934c, from the set's class: +0x9308 or +0x9328) and in gray the rest.
-Core::Expected<void, std::string> WriteTheSetOptions(Frame& frame)
+// 0x40eefe..0x40ef05: the type's byte & 3 − 1; with & 3 at 0, byte 3 of the previous type, and at type 0 the high
+// byte of the vtable at +0 (0x6b8824, 0x40f2c8): 0.
+Core::Expected<std::uint8_t, std::string> SetOfTheItem(const Tables::ItemSetTypeTable& setTypes,
+                                                       const Kernel::ItemState& item)
 {
-    TooltipWriter& lines = frame.lines;
-    lines.At("0x40eee0");
-    if (lines.Failed())
-        return Core::Unexpected(lines.Error());
-    Ui::GameHudContext& context = frame.context;
-    const Kernel::ItemState& item = frame.item;
-    Player::ItemSetState& sets = context.world.ItemSets();
-    if (context.setTypes == nullptr || context.setOptions == nullptr)
-        return Core::Unexpected(std::string("0x40ef05: las opciones del conjunto sin ItemSetType.bmd ni "
-                                            "ItemSetOption.bmd"));
-    // 0x40eefe..0x40ef05: the type's byte & 3 − 1; with & 3 at 0, byte 3 of the previous type, and at type 0 the high
-    // byte of the vtable at +0 (0x6b8824, 0x40f2c8): 0.
     const auto kind = static_cast<std::size_t>(item.flags1c & SetKindMask);
-    std::uint8_t set = 0;
-    if (kind != 0 || item.id != 0)
-    {
-        const std::size_t type = kind != 0 ? item.id : item.id - 1u;
-        const auto record = context.setTypes->Record(type);
-        if (!record)
-            return Core::Unexpected(std::format("0x40ef05: el tipo {:#x} lee fuera de ItemSetType.bmd", type));
-        set = std::to_integer<std::uint8_t>((*record)[kind != 0 ? kind - 1 : KindZeroByte]);
-    }
-    if (!context.projecting)
-        sets.byte9306 = set;
-    if (set == 0 || set == NoSet)
-        return {};
-    const auto found = context.setOptions->Record(set);
-    if (!found)
-        return Core::Unexpected(std::format("0x40ef22: el conjunto {} lee fuera de los 64 de ItemSetOption.bmd", set));
-    const std::span<const std::byte, Tables::ItemSetOptionRecordSize> record = *found;
-    const auto byteAt = [&record](std::size_t offset) { return std::to_integer<std::uint8_t>(record[offset]); };
-    if (byteAt(SetUsedByte) == NoSet)
-    {
-        if (!context.projecting)
-            sets.byte9306 = 0;
-        return {};
-    }
+    if (kind == 0 && item.id == 0)
+        return std::uint8_t{0};
+    const std::size_t type = kind != 0 ? item.id : item.id - 1u;
+    const auto record = setTypes.Record(type);
+    if (!record)
+        return Core::Unexpected(std::format("0x40ef05: el tipo {:#x} lee fuera de ItemSetType.bmd", type));
+    return std::to_integer<std::uint8_t>((*record)[kind != 0 ? kind - 1 : KindZeroByte]);
+}
+
+struct ActiveSetOptions
+{
+    std::uint8_t active = 0;
+    std::uint8_t start = 0;
+};
+
+Core::Expected<ActiveSetOptions, std::string>
+ActiveOptionsOf(std::span<const std::byte, Tables::ItemSetOptionRecordSize> record, const Player::ItemSetState& sets,
+                std::uint8_t set)
+{
     // 0x40ef48..0x40f005: the set's class. strlen of the record's name, which runs into its options if the name lacks
     // its 0, and of the two names at +0x9308 and +0x9328.
     const auto zero = std::ranges::find(record, std::byte{0});
@@ -524,26 +523,24 @@ Core::Expected<void, std::string> WriteTheSetOptions(Frame& frame)
     const std::string_view second = UpToTheZero(sets.names[1]);
     const Player::ItemSetOptionList& list = sets.list;
     // strncmp(a, b, strlen(a)) gives 0 if b starts with a.
-    auto active = static_cast<std::uint8_t>(list.count9348 - sets.byte9307);
-    std::uint8_t start = 0;
+    ActiveSetOptions options{.active = static_cast<std::uint8_t>(list.count9348 - sets.byte9307), .start = 0};
     if (second.starts_with(name) && std::string_view(name).starts_with(second))
     {
-        start = static_cast<std::uint8_t>(list.count9348 - sets.byte9307);
-        active = list.count9348;
+        options.start = static_cast<std::uint8_t>(list.count9348 - sets.byte9307);
+        options.active = list.count9348;
     }
     else if (!first.starts_with(name) && !std::string_view(name).starts_with(first))
-        active = 0;
-    // 0x40f009..0x40f090: without bold or halves.
-    lines.Print("\n");
-    lines.Next();
-    lines.Print("%s %s", lines.Text(SetTitleText), lines.Text(SetTailText));
-    lines.Color(TooltipGold);
-    lines.Next();
-    lines.Print("\n");
-    lines.Next();
-    lines.Print("\n");
-    lines.Next();
-    // 0x40f0c0..0x40f255: after the sixth pair the second option stays that pair's (Q-C592).
+        options.active = 0;
+    return options;
+}
+
+// 0x40f0c0..0x40f255: after the sixth pair the second option stays that pair's (Q-C592).
+Core::Expected<void, std::string> WriteTheSetSlots(Frame& frame,
+                                                   std::span<const std::byte, Tables::ItemSetOptionRecordSize> record,
+                                                   ActiveSetOptions options)
+{
+    const Player::ItemSetOptionList& list = frame.context.world.ItemSets().list;
+    const auto byteAt = [&record](std::size_t offset) { return std::to_integer<std::uint8_t>(record[offset]); };
     std::uint8_t secondOption = NoSet;
     std::uint8_t secondValue = NoSet;
     for (std::size_t slot = 0; slot < SetSlots; ++slot)
@@ -566,28 +563,79 @@ Core::Expected<void, std::string> WriteTheSetOptions(Frame& frame)
         {
             firstOption = byteAt(SetFullOptions + slot);
             firstValue = byteAt(SetFullValues + slot);
-            if (active != NoSet)
+            if (options.active != NoSet)
             {
-                if (start >= Player::ItemSetOptionCapacity)
+                if (options.start >= Player::ItemSetOptionCapacity)
                     return Core::Unexpected(std::format("0x40f117: las opciones del conjunto leen la entrada {} de 16 "
                                                         "(las marcas de +0x937c como opciones)",
-                                                        start));
-                active = list.entries[start][0] == firstOption ? FullSetActive : NoSet;
+                                                        options.start));
+                options.active = list.entries[options.start][0] == firstOption ? FullSetActive : NoSet;
             }
         }
         if (firstOption != NoSet)
         {
-            if (auto written = WriteASetOption(frame, firstOption, firstValue, slot, active, start);
+            if (auto written = WriteASetOption(frame, firstOption, firstValue, slot, options.active, options.start);
                 !written.HasValue())
                 return written;
         }
         if (secondOption != NoSet)
         {
-            if (auto written = WriteASetOption(frame, secondOption, secondValue, slot, active, start);
+            if (auto written = WriteASetOption(frame, secondOption, secondValue, slot, options.active, options.start);
                 !written.HasValue())
                 return written;
         }
     }
+    return {};
+}
+
+// 0x40eee0(item, N), a thiscall on [0x6eed3c]: with a set in use, its title and its options, in blue the ones the hero
+// has worn (the list at +0x934c, from the set's class: +0x9308 or +0x9328) and in gray the rest.
+Core::Expected<void, std::string> WriteTheSetOptions(Frame& frame)
+{
+    TooltipWriter& lines = frame.lines;
+    lines.At("0x40eee0");
+    if (lines.Failed())
+        return Core::Unexpected(lines.Error());
+    Ui::GameHudContext& context = frame.context;
+    const Kernel::ItemState& item = frame.item;
+    Player::ItemSetState& sets = context.world.ItemSets();
+    if (context.setTypes == nullptr || context.setOptions == nullptr)
+        return Core::Unexpected(std::string("0x40ef05: las opciones del conjunto sin ItemSetType.bmd ni "
+                                            "ItemSetOption.bmd"));
+    const auto setOf = SetOfTheItem(*context.setTypes, item);
+    if (!setOf.HasValue())
+        return Core::Unexpected(setOf.Error());
+    const std::uint8_t set = setOf.Value();
+    if (!context.projecting)
+        sets.byte9306 = set;
+    if (set == 0 || set == NoSet)
+        return {};
+    const auto found = context.setOptions->Record(set);
+    if (!found)
+        return Core::Unexpected(std::format("0x40ef22: el conjunto {} lee fuera de los 64 de ItemSetOption.bmd", set));
+    const std::span<const std::byte, Tables::ItemSetOptionRecordSize> record = *found;
+    const auto byteAt = [&record](std::size_t offset) { return std::to_integer<std::uint8_t>(record[offset]); };
+    if (byteAt(SetUsedByte) == NoSet)
+    {
+        if (!context.projecting)
+            sets.byte9306 = 0;
+        return {};
+    }
+    const auto options = ActiveOptionsOf(record, sets, set);
+    if (!options.HasValue())
+        return Core::Unexpected(options.Error());
+    // 0x40f009..0x40f090: without bold or halves.
+    lines.Print("\n");
+    lines.Next();
+    lines.Print("%s %s", lines.Text(SetTitleText), lines.Text(SetTailText));
+    lines.Color(TooltipGold);
+    lines.Next();
+    lines.Print("\n");
+    lines.Next();
+    lines.Print("\n");
+    lines.Next();
+    if (auto written = WriteTheSetSlots(frame, record, options.Value()); !written.HasValue())
+        return written;
     // 0x40f25b..0x40f292: two "\n" without halves; returns N + 2.
     lines.Print("\n");
     lines.Next();

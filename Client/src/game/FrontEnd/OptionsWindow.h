@@ -106,6 +106,10 @@ public:
               const OptionsSettings& current);
 
 private:
+    std::array<bool, 3> StepTheChecks(const Input::InputState& input, std::optional<Ui::Point> mouse,
+                                      const Ui::NewUiTurn& turn);
+    [[nodiscard]] std::optional<OptionsEvent> CheckboxEvent(const std::array<bool, 3>& checked) const;
+    [[nodiscard]] OptionsEvent CloseOnEscape(const Ui::NewUiTurn& turn);
     // Places the frame and its contents. A slider only moves if its place changed: 0x646890 leaves
     // the knob at its value's place, and the original calls it only when building them.
     void Place(Core::PixelSize screen);

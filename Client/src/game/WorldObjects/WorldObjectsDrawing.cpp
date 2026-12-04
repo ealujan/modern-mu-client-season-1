@@ -311,6 +311,55 @@ void DrawObjectGlows(std::span<const SeenObjectEffects> seen, const ObjectFrameE
         }
     }
 }
+bool DrawsTheLanternGlows(const ObjectFrameEffects& effects)
+{
+    return effects.random != nullptr && effects.sprites != nullptr && effects.scene == WorldObjects::ObjectScene::Login;
+}
+
+void CountTheObjectDraws(const ObjectFrameEffects& effects)
+{
+    if (effects.objectDrawCounter == nullptr)
+        return;
+    for (int frame = 0; frame < effects.frames; ++frame)
+        CountTheObjectDraw(*effects.objectDrawCounter);
+}
+
+// 0x5ffdf0 poses before the hiddenMesh=-2 gate of 0x600328; do not confuse pose with geometry. False ends the draw.
+bool PublishThePose(const Models::IModelLibrary& models, const Kernel::WorldObject& object,
+                    const Kernel::ObjectDraw& draw, float alpha, const ObjectFrameEffects& effects)
+{
+    if (!effects.onPose || !(effects.frames > 0 || effects.publishProjectedPose) || !draw.posed)
+        return true;
+    const auto poseObject =
+        Drawn(object, draw, models.SkeletonOf(Models::ModelId{static_cast<std::uint16_t>(object.type)}), alpha);
+    return poseObject.alpha < .01f || effects.onPose(poseObject).HasValue();
+}
+
+SeenObjectEffects SeenEffectsOf(Kernel::WorldObject& object, std::size_t index, const ObjectFrameEffects& effects,
+                                const Kernel::PoseBuffer* retained,
+                                std::span<const Actors::Drawing::PosedInTheBuffer> posed)
+{
+    SeenObjectEffects entry{.object = &object,
+                            .index = index,
+                            .glowPositions = std::nullopt,
+                            .lastRandom =
+                                index < effects.lastRandoms.size() ? effects.lastRandoms[index] : std::nullopt};
+    if (DrawsTheLanternGlows(effects) && object.type == WorldObjects::StreetLight)
+    {
+        entry.glowPositions.emplace();
+        for (std::size_t k = 0; k < WorldObjects::StreetLightGlowBones.size(); ++k)
+        {
+            const auto bone = WorldObjects::StreetLightGlowBones[k];
+            if (retained != nullptr && bone < retained->bones.size())
+                (*entry.glowPositions)[k] =
+                    Math::OriginalVectorTransform({}, Math::OriginalMatrixOf(retained->bones[bone]));
+            else
+                (*entry.glowPositions)[k] =
+                    Actors::Drawing::LastPosedBonePoint(posed, bone, glm::vec3(0)).value_or(glm::vec3(0));
+        }
+    }
+    return entry;
+}
 } // namespace
 
 Core::Expected<void, std::string> WalkTheObjectSectors(std::span<Kernel::WorldObject> objects,
@@ -394,19 +443,14 @@ void DrawWorldObjects(Render::ModelBatch& batch, const Models::IModelLibrary& mo
 {
     // The global pose buffer, in the order it is overwritten: what came before the objects and each object that
     // 0x5ffdf0 poses. Only needed with the lantern sprites.
-    const bool glows =
-        effects.random != nullptr && effects.sprites != nullptr && effects.scene == WorldObjects::ObjectScene::Login;
+    const bool glows = DrawsTheLanternGlows(effects);
     std::vector<Actors::Drawing::PosedInTheBuffer> posed;
     std::vector<SeenObjectEffects> seen;
     if (glows)
     {
         posed.assign(effects.posedBefore.begin(), effects.posedBefore.end());
     }
-    if (effects.objectDrawCounter != nullptr)
-    {
-        for (int frame = 0; frame < effects.frames; ++frame)
-            CountTheObjectDraw(*effects.objectDrawCounter);
-    }
+    CountTheObjectDraws(effects);
     for (const std::size_t index : WorldObjects::DrawOrder(objects))
     {
         Kernel::WorldObject& object = objects[index];
@@ -419,15 +463,8 @@ void DrawWorldObjects(Render::ModelBatch& batch, const Models::IModelLibrary& mo
         const Kernel::ObjectDraw draw = ObjectDrawAt(object, lighting, map);
         if (draw.posed)
             PublishThePickingBox(object);
-        // 0x5ffdf0 poses before the hiddenMesh=-2 gate of 0x600328; do not confuse pose with geometry.
-        if (effects.onPose && (effects.frames > 0 || effects.publishProjectedPose) && draw.posed)
-        {
-            const auto poseObject =
-                Drawn(object, draw, models.SkeletonOf(Models::ModelId{static_cast<std::uint16_t>(object.type)}), alpha);
-            if (poseObject.alpha >= .01f)
-                if (auto published = effects.onPose(poseObject); !published.HasValue())
-                    return;
-        }
+        if (!PublishThePose(models, object, draw, alpha, effects))
+            return;
         const auto* retained = (effects.frames > 0 || effects.publishProjectedPose) ? effects.retainedPose : nullptr;
         const Actors::Drawing::DrawnObject drawn =
             DrawTheObject(batch, models, object, draw, frameClock, alpha, nullptr, retained);
@@ -439,26 +476,7 @@ void DrawWorldObjects(Render::ModelBatch& batch, const Models::IModelLibrary& mo
         {
             continue;
         }
-        SeenObjectEffects entry{.object = &object,
-                                .index = index,
-                                .glowPositions = std::nullopt,
-                                .lastRandom =
-                                    index < effects.lastRandoms.size() ? effects.lastRandoms[index] : std::nullopt};
-        if (glows && object.type == WorldObjects::StreetLight)
-        {
-            entry.glowPositions.emplace();
-            for (std::size_t k = 0; k < WorldObjects::StreetLightGlowBones.size(); ++k)
-            {
-                const auto bone = WorldObjects::StreetLightGlowBones[k];
-                if (retained != nullptr && bone < retained->bones.size())
-                    (*entry.glowPositions)[k] =
-                        Math::OriginalVectorTransform({}, Math::OriginalMatrixOf(retained->bones[bone]));
-                else
-                    (*entry.glowPositions)[k] =
-                        Actors::Drawing::LastPosedBonePoint(posed, bone, glm::vec3(0)).value_or(glm::vec3(0));
-            }
-        }
-        seen.push_back(entry);
+        seen.push_back(SeenEffectsOf(object, index, effects, retained, posed));
     }
     if (auto advanced = AdvanceObjectEffects(seen, map, frameClock, effects); !advanced.HasValue())
     {
@@ -607,6 +625,233 @@ Core::Expected<void, std::string> FrameCaseOf(Kernel::WorldObject& object, const
     }
     return {};
 }
+bool PassesTheGameDraw(Kernel::WorldObject& object, const Terrain::TerrainPolygon& polygon,
+                       const Kernel::GameObjectPass& pass)
+{
+    PassTheSector(polygon, object);
+    // 0x60473b: an object that is not alive is not looked at.
+    if (!object.alive)
+        return false;
+    object.seen = SeenInTheDraw(polygon, object, ExtraObjectMargin(pass.map));
+    if (!object.seen)
+        return false;
+    return !(pass.map == DeviasMap && object.type == DeviasLeveledObject && !OwnLevelAllows(pass));
+}
+
+struct GameObjectDraw
+{
+    Render::ModelBatch& batch;
+    const Models::IModelLibrary& models;
+    const Terrain::TerrainLighting* lighting;
+    Core::Duration frameClock;
+    const Kernel::GameObjectPass& pass;
+    const Kernel::PoseBuffer* retained;
+};
+
+// The hidden markers also overwrite the global pose before the geometry is skipped.
+Core::Expected<void, std::string> PublishTheGamePose(const GameObjectDraw& scene, const Kernel::ObjectDraw& draw,
+                                                     const Actors::Drawing::DrawnObject& poseObject)
+{
+    const Kernel::GameObjectPass& pass = scene.pass;
+    const Models::IModelLibrary& models = scene.models;
+    if ((pass.originalFrame || pass.publishProjectedPose) && pass.onPose && draw.posed && poseObject.alpha >= 0.01f &&
+        models.Find(Models::ModelId{poseObject.model}) != nullptr &&
+        models.SkeletonOf(Models::ModelId{poseObject.model}) != nullptr)
+        return pass.onPose(poseObject);
+    return {};
+}
+
+Core::Expected<void, std::string> CheckTheKalimaModel(const GameObjectDraw& scene, const Kernel::WorldObject& object,
+                                                      const Kernel::ObjectDraw& draw,
+                                                      const Actors::Drawing::DrawnObject& poseObject)
+{
+    const Models::IModelLibrary& models = scene.models;
+    if (!Maps::IsKalimaMap(Maps::MapId{scene.pass.map}) || draw.kind == Kernel::ObjectDrawKind::Hidden)
+        return {};
+    // 0x438fe0 has global cases outside the public domain 0x43948d: do not use the body as a fallback for a type that
+    // still needs its own handler.
+    if (object.type < 0 || object.type >= MapScripts::Kalima::BodyObjectsEnd)
+        return Core::Unexpected(std::string("0x438fe0: tipo Kalima fuera del cuerpo público0..159"));
+    if (models.Find(Models::ModelId{poseObject.model}) == nullptr ||
+        models.SkeletonOf(Models::ModelId{poseObject.model}) == nullptr)
+        return Core::Unexpected(std::string("0x5ffdf0: falta el modelo o el esqueleto de Kalima"));
+    return {};
+}
+
+// 0x4403b0, the chain of 0x6002e0 on the 31: no rand() or state, in every MuRet draw.
+Core::Expected<void, std::string> DrawTheTrialsBody(const GameObjectDraw& scene, const Kernel::WorldObject& object,
+                                                    Kernel::ObjectDraw& draw)
+{
+    const Kernel::GameObjectPass& pass = scene.pass;
+    const Models::IModelLibrary& models = scene.models;
+    if (!(pass.map == LandOfTrialsMap && draw.kind == Kernel::ObjectDrawKind::Body))
+        return {};
+    const auto body = MapScripts::LandOfTrials::LandOfTrialsBody(object, draw.color, pass.worldClock);
+    if (!body.HasValue())
+        return Core::Unexpected(body.Error());
+    if (body.Value())
+    {
+        draw.color = body.Value()->color;
+        // Q-C317: the 0x34's own RenderBody and, after it, 0x6002e0's with the same color.
+        if (body.Value()->twice)
+            static_cast<void>(DrawTheObject(scene.batch, models, object, draw, scene.frameClock, 0.0f, pass.modelState,
+                                            scene.retained));
+    }
+    return {};
+}
+
+// 0x42cc10, the chain of 0x6002e0 on the 30, with no rand() or state: in every MuRet draw. With a case, 0x6002e0 does
+// not do its RenderBody.
+Core::Expected<void, std::string> DrawTheSiegeBody(const GameObjectDraw& scene, const Kernel::WorldObject& object,
+                                                   Kernel::ObjectDraw& draw)
+{
+    const Kernel::GameObjectPass& pass = scene.pass;
+    const Models::IModelLibrary& models = scene.models;
+    if (!(pass.map == CastleSiegeMap && draw.kind == Kernel::ObjectDrawKind::Body))
+        return {};
+    Kernel::ObjectDraw posed = draw;
+    posed.kind = Kernel::ObjectDrawKind::Hidden;
+    const Actors::Drawing::DrawnObject body =
+        DrawTheObject(scene.batch, models, object, posed, scene.frameClock, 0.0f, pass.modelState, scene.retained);
+    const auto drew = Actors::Drawing::DrawCastleSiegeBody(
+        scene.batch, models, body,
+        Actors::Drawing::CastleSiegeBodyPass{
+            .type = object.type,
+            .field04 = object.field04,
+            .siegeActive = pass.siegeActive,
+            .worldClock = pass.worldClock,
+            .emitGateVertices = [&](const Actors::Drawing::DrawnObject& gate,
+                                    std::span<const Models::SkinnedMesh> meshes) -> Core::Expected<void, std::string>
+            {
+                if (pass.effects == nullptr || pass.random == nullptr)
+                    return Core::Unexpected(std::string("0x42cfcb: falta el pool o CRT para los vértices12f"));
+                return Actors::Drawing::EmitVertexEffects(models, gate, meshes, 0, 0x12f, 0, *pass.effects,
+                                                          pass.effectSpawner, *pass.random);
+            }},
+        scene.frameClock);
+    if (!drew.HasValue())
+        return Core::Unexpected(drew.Error());
+    if (drew.Value())
+        draw.kind = Kernel::ObjectDrawKind::Hidden;
+    return {};
+}
+
+// 0x4306a0, the last link of the chain of 0x6002e0 on the 34: the body and, with an original frame, its random draws,
+// before the common rand().
+Core::Expected<void, std::string> DrawTheCrywolfBody(const GameObjectDraw& scene, Kernel::WorldObject& object,
+                                                     Kernel::ObjectDraw& draw,
+                                                     const Actors::Drawing::DrawnObject& poseObject)
+{
+    const Kernel::GameObjectPass& pass = scene.pass;
+    const Models::IModelLibrary& models = scene.models;
+    if (!(pass.map == CrywolfMap && draw.kind == Kernel::ObjectDrawKind::Body))
+        return {};
+    const bool activeAltar = object.type == MapScripts::Crywolf::AltarObject && pass.crywolf != nullptr &&
+                             pass.crywolf->state == Protocol::Events::CrywolfWarState;
+    // 0x430a46 comes after 0x5ffdf0 and before the RGB: it does not pose the object again this frame.
+    if (activeAltar)
+        object.transform.scale = std::bit_cast<float>(0x3f83d70au);
+    if (auto body = MapScripts::Crywolf::CrywolfObjectBody(object, draw, CrywolfSceneOf(pass)); !body.HasValue())
+        return body;
+    if (activeAltar)
+    {
+        Actors::Drawing::DrawnObject altar = poseObject;
+        altar.color = draw.color;
+        if (scene.retained != nullptr)
+            altar.retainedMeshes = scene.retained->meshes;
+        if (auto drawn = MapScripts::Crywolf::DrawCrywolfAltarMeshes(scene.batch, models, altar, scene.frameClock,
+                                                                     pass.modelState);
+            !drawn.HasValue())
+            return drawn;
+        draw.color = altar.color;
+    }
+    return {};
+}
+
+// 0x600cf2..0x600db0: the 0x1c and the 0x1d of 11 to 17, after their RenderBody, the shadow with the terrain height;
+// +0x58 stays at −1.
+Core::Expected<void, std::string> DrawTheBloodCastleShadow(const GameObjectDraw& scene, Kernel::WorldObject& object,
+                                                           const Kernel::ObjectDraw& draw,
+                                                           const Actors::Drawing::DrawnObject& drawn)
+{
+    const Kernel::GameObjectPass& pass = scene.pass;
+    const Models::IModelLibrary& models = scene.models;
+    if (!(Maps::IsBloodCastle(Maps::MapId{pass.map}) &&
+          (object.type == BloodCastleShadowedFirst || object.type == BloodCastleShadowedSecond) &&
+          draw.kind == Kernel::ObjectDrawKind::Body))
+        return {};
+    if (!pass.terrainHeight)
+        return Core::Unexpected(std::string("0x600d80: falta la altura del terreno (0x5f93c0) para la sombra "
+                                            "del objeto"));
+    Actors::Drawing::DrawBloodCastleShadow(scene.batch, models, drawn,
+                                           pass.terrainHeight(object.transform.position.x, object.transform.position.y),
+                                           scene.frameClock);
+    object.state.hiddenMesh = Models::NoHiddenMesh;
+    return {};
+}
+
+Core::Expected<void, std::string> DrawTheObjectTails(const GameObjectDraw& scene, const Kernel::WorldObject& object,
+                                                     const Kernel::ObjectDraw& draw,
+                                                     const Actors::Drawing::DrawnObject& drawn)
+{
+    const Kernel::GameObjectPass& pass = scene.pass;
+    if (Maps::IsKalimaMap(Maps::MapId{pass.map}) && draw.kind != Kernel::ObjectDrawKind::Hidden)
+    {
+        if (auto tail = MapScripts::Kalima::DrawKalimaObjectTail(scene.batch, scene.models, object, drawn,
+                                                                 scene.frameClock, pass);
+            !tail.HasValue())
+            return tail;
+    }
+    // 0x425260 (from 0x602ed0): Aida's 0x29 and 0x41/0x42 repeat their mesh 0 with 0x4ecc30. With no rand() or state,
+    // they go in every MuRet draw; the order with the common rand() changes nothing.
+    if (pass.map == AidaMap || pass.map == SelectionWorldMap)
+    {
+        if (auto meshPass = Actors::Drawing::DrawAidaMeshPass(scene.batch, scene.models, drawn, object.type,
+                                                              pass.worldClock, scene.frameClock);
+            !meshPass.HasValue())
+            return meshPass;
+    }
+    return {};
+}
+
+Core::Expected<void, std::string> DrawTheGameObject(const GameObjectDraw& scene, Kernel::WorldObject& object)
+{
+    const Kernel::GameObjectPass& pass = scene.pass;
+    const Models::IModelLibrary& models = scene.models;
+    // 0x5ffdff..0x5ffe24: on maps 18 to 23, with the hero's +0x1a1 (only packets write it), the object's alpha drops
+    // 0.15f and stays stored, once per original frame.
+    if (pass.originalFrame && pass.hero != nullptr)
+        object.alpha = Kernel::ChaosCastlePoseAlpha(Maps::MapId{pass.map}, pass.hero->byte1a1, object.alpha);
+    // 0x602e90: 0x5ffdf0 and, if it posed it, 0x6002e0 (on the 0, the 0x69 with its four 0x4ecc30).
+    Kernel::ObjectDraw draw = ObjectDrawAt(object, scene.lighting, pass.map);
+    if (draw.posed)
+        PublishThePickingBox(object);
+    const auto poseObject =
+        Drawn(object, draw, models.SkeletonOf(Models::ModelId{static_cast<std::uint16_t>(object.type)}), 0);
+    if (auto published = PublishTheGamePose(scene, draw, poseObject); !published.HasValue())
+        return published;
+    if (auto checked = CheckTheKalimaModel(scene, object, draw, poseObject); !checked.HasValue())
+        return checked;
+    if (pass.map == LostTowerMap && draw.kind != Kernel::ObjectDrawKind::Hidden)
+        DrawLostTowerChrome(scene.batch, models, object, draw, scene.frameClock, pass, scene.retained);
+    if (auto body = DrawTheTrialsBody(scene, object, draw); !body.HasValue())
+        return body;
+    if (auto body = DrawTheSiegeBody(scene, object, draw); !body.HasValue())
+        return body;
+    if (auto body = DrawTheCrywolfBody(scene, object, draw, poseObject); !body.HasValue())
+        return body;
+    const Actors::Drawing::DrawnObject drawn =
+        DrawTheObject(scene.batch, models, object, draw, scene.frameClock, 0.0f, pass.modelState, scene.retained);
+    if (auto shadow = DrawTheBloodCastleShadow(scene, object, draw, drawn); !shadow.HasValue())
+        return shadow;
+    if (auto tails = DrawTheObjectTails(scene, object, draw, drawn); !tails.HasValue())
+        return tails;
+    // 0x604a4d: 0x602ed0, once per original frame.
+    if (!pass.originalFrame)
+        return {};
+    const int commonRandom = pass.random->Next();
+    return FrameCaseOf(object, pass, models, drawn, commonRandom, draw.posed);
+}
 } // namespace
 
 Core::Expected<void, std::string> DrawGameWorldObjects(Render::ModelBatch& batch, const Models::IModelLibrary& models,
@@ -627,166 +872,20 @@ Core::Expected<void, std::string> DrawGameWorldObjects(Render::ModelBatch& batch
     }
     if (pass.originalFrame && pass.objectDrawCounter != nullptr)
         CountTheObjectDraw(*pass.objectDrawCounter);
+    const GameObjectDraw scene{.batch = batch,
+                               .models = models,
+                               .lighting = lighting,
+                               .frameClock = frameClock,
+                               .pass = pass,
+                               .retained =
+                                   (pass.originalFrame || pass.publishProjectedPose) ? pass.retainedPose : nullptr};
     for (const std::size_t index : WorldObjects::DrawOrder(objects))
     {
         Kernel::WorldObject& object = objects[index];
-        PassTheSector(polygon, object);
-        // 0x60473b: an object that is not alive is not looked at.
-        if (!object.alive)
-        {
+        if (!PassesTheGameDraw(object, polygon, pass))
             continue;
-        }
-        object.seen = SeenInTheDraw(polygon, object, ExtraObjectMargin(pass.map));
-        if (!object.seen)
-        {
-            continue;
-        }
-        if (pass.map == DeviasMap && object.type == DeviasLeveledObject && !OwnLevelAllows(pass))
-        {
-            continue;
-        }
-        // 0x5ffdff..0x5ffe24: on maps 18 to 23, with the hero's +0x1a1 (only packets write it), the object's alpha
-        // drops 0.15f and stays stored, once per original frame.
-        if (pass.originalFrame && pass.hero != nullptr)
-            object.alpha = Kernel::ChaosCastlePoseAlpha(Maps::MapId{pass.map}, pass.hero->byte1a1, object.alpha);
-        // 0x602e90: 0x5ffdf0 and, if it posed it, 0x6002e0 (on the 0, the 0x69 with its four 0x4ecc30).
-        Kernel::ObjectDraw draw = ObjectDrawAt(object, lighting, pass.map);
-        if (draw.posed)
-            PublishThePickingBox(object);
-        const auto poseObject =
-            Drawn(object, draw, models.SkeletonOf(Models::ModelId{static_cast<std::uint16_t>(object.type)}), 0);
-        // The hidden markers also overwrite the global pose before the geometry is skipped.
-        if ((pass.originalFrame || pass.publishProjectedPose) && pass.onPose && draw.posed &&
-            poseObject.alpha >= 0.01f && models.Find(Models::ModelId{poseObject.model}) != nullptr &&
-            models.SkeletonOf(Models::ModelId{poseObject.model}) != nullptr)
-        {
-            if (auto published = pass.onPose(poseObject); !published.HasValue())
-                return published;
-        }
-        const auto* retained = (pass.originalFrame || pass.publishProjectedPose) ? pass.retainedPose : nullptr;
-        if (Maps::IsKalimaMap(Maps::MapId{pass.map}) && draw.kind != Kernel::ObjectDrawKind::Hidden)
-        {
-            // 0x438fe0 has global cases outside the public domain 0x43948d: do not use the body as a fallback for a
-            // type that still needs its own handler.
-            if (object.type < 0 || object.type >= MapScripts::Kalima::BodyObjectsEnd)
-                return Core::Unexpected(std::string("0x438fe0: tipo Kalima fuera del cuerpo público0..159"));
-            if (models.Find(Models::ModelId{poseObject.model}) == nullptr ||
-                models.SkeletonOf(Models::ModelId{poseObject.model}) == nullptr)
-                return Core::Unexpected(std::string("0x5ffdf0: falta el modelo o el esqueleto de Kalima"));
-        }
-        if (pass.map == LostTowerMap && draw.kind != Kernel::ObjectDrawKind::Hidden)
-            DrawLostTowerChrome(batch, models, object, draw, frameClock, pass, retained);
-        // 0x4403b0, the chain of 0x6002e0 on the 31: no rand() or state, in every MuRet draw.
-        if (pass.map == LandOfTrialsMap && draw.kind == Kernel::ObjectDrawKind::Body)
-        {
-            const auto body = MapScripts::LandOfTrials::LandOfTrialsBody(object, draw.color, pass.worldClock);
-            if (!body.HasValue())
-                return Core::Unexpected(body.Error());
-            if (body.Value())
-            {
-                draw.color = body.Value()->color;
-                // Q-C317: the 0x34's own RenderBody and, after it, 0x6002e0's with the same color.
-                if (body.Value()->twice)
-                    static_cast<void>(
-                        DrawTheObject(batch, models, object, draw, frameClock, 0.0f, pass.modelState, retained));
-            }
-        }
-        // 0x42cc10, the chain of 0x6002e0 on the 30, with no rand() or state: in every MuRet draw. With a case,
-        // 0x6002e0 does not do its RenderBody.
-        if (pass.map == CastleSiegeMap && draw.kind == Kernel::ObjectDrawKind::Body)
-        {
-            Kernel::ObjectDraw posed = draw;
-            posed.kind = Kernel::ObjectDrawKind::Hidden;
-            const Actors::Drawing::DrawnObject body =
-                DrawTheObject(batch, models, object, posed, frameClock, 0.0f, pass.modelState, retained);
-            const auto drew = Actors::Drawing::DrawCastleSiegeBody(
-                batch, models, body,
-                Actors::Drawing::CastleSiegeBodyPass{
-                    .type = object.type,
-                    .field04 = object.field04,
-                    .siegeActive = pass.siegeActive,
-                    .worldClock = pass.worldClock,
-                    .emitGateVertices =
-                        [&](const Actors::Drawing::DrawnObject& gate,
-                            std::span<const Models::SkinnedMesh> meshes) -> Core::Expected<void, std::string>
-                    {
-                        if (pass.effects == nullptr || pass.random == nullptr)
-                            return Core::Unexpected(std::string("0x42cfcb: falta el pool o CRT para los vértices12f"));
-                        return Actors::Drawing::EmitVertexEffects(models, gate, meshes, 0, 0x12f, 0, *pass.effects,
-                                                                  pass.effectSpawner, *pass.random);
-                    }},
-                frameClock);
-            if (!drew.HasValue())
-                return Core::Unexpected(drew.Error());
-            if (drew.Value())
-                draw.kind = Kernel::ObjectDrawKind::Hidden;
-        }
-        // 0x4306a0, the last link of the chain of 0x6002e0 on the 34: the body and, with an original frame, its random
-        // draws, before the common rand().
-        if (pass.map == CrywolfMap && draw.kind == Kernel::ObjectDrawKind::Body)
-        {
-            const bool activeAltar = object.type == MapScripts::Crywolf::AltarObject && pass.crywolf != nullptr &&
-                                     pass.crywolf->state == Protocol::Events::CrywolfWarState;
-            // 0x430a46 comes after 0x5ffdf0 and before the RGB: it does not pose the object again this frame.
-            if (activeAltar)
-                object.transform.scale = std::bit_cast<float>(0x3f83d70au);
-            if (auto body = MapScripts::Crywolf::CrywolfObjectBody(object, draw, CrywolfSceneOf(pass));
-                !body.HasValue())
-                return body;
-            if (activeAltar)
-            {
-                Actors::Drawing::DrawnObject altar = poseObject;
-                altar.color = draw.color;
-                if (retained != nullptr)
-                    altar.retainedMeshes = retained->meshes;
-                if (auto drawn =
-                        MapScripts::Crywolf::DrawCrywolfAltarMeshes(batch, models, altar, frameClock, pass.modelState);
-                    !drawn.HasValue())
-                    return drawn;
-                draw.color = altar.color;
-            }
-        }
-        const Actors::Drawing::DrawnObject drawn =
-            DrawTheObject(batch, models, object, draw, frameClock, 0.0f, pass.modelState, retained);
-        // 0x600cf2..0x600db0: the 0x1c and the 0x1d of 11 to 17, after their RenderBody, the shadow with the terrain
-        // height; +0x58 stays at −1.
-        if (Maps::IsBloodCastle(Maps::MapId{pass.map}) &&
-            (object.type == BloodCastleShadowedFirst || object.type == BloodCastleShadowedSecond) &&
-            draw.kind == Kernel::ObjectDrawKind::Body)
-        {
-            if (!pass.terrainHeight)
-                return Core::Unexpected(std::string("0x600d80: falta la altura del terreno (0x5f93c0) para la sombra "
-                                                    "del objeto"));
-            Actors::Drawing::DrawBloodCastleShadow(
-                batch, models, drawn, pass.terrainHeight(object.transform.position.x, object.transform.position.y),
-                frameClock);
-            object.state.hiddenMesh = Models::NoHiddenMesh;
-        }
-        if (Maps::IsKalimaMap(Maps::MapId{pass.map}) && draw.kind != Kernel::ObjectDrawKind::Hidden)
-        {
-            if (auto tail = MapScripts::Kalima::DrawKalimaObjectTail(batch, models, object, drawn, frameClock, pass);
-                !tail.HasValue())
-                return tail;
-        }
-        // 0x425260 (from 0x602ed0): Aida's 0x29 and 0x41/0x42 repeat their mesh 0 with 0x4ecc30. With no rand() or
-        // state, they go in every MuRet draw; the order with the common rand() changes nothing.
-        if (pass.map == AidaMap || pass.map == SelectionWorldMap)
-        {
-            if (auto meshPass =
-                    Actors::Drawing::DrawAidaMeshPass(batch, models, drawn, object.type, pass.worldClock, frameClock);
-                !meshPass.HasValue())
-                return meshPass;
-        }
-        // 0x604a4d: 0x602ed0, once per original frame.
-        if (!pass.originalFrame)
-        {
-            continue;
-        }
-        const int commonRandom = pass.random->Next();
-        if (auto frameCase = FrameCaseOf(object, pass, models, drawn, commonRandom, draw.posed); !frameCase.HasValue())
-        {
-            return frameCase;
-        }
+        if (auto drawn = DrawTheGameObject(scene, object); !drawn.HasValue())
+            return drawn;
     }
     return {};
 }

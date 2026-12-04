@@ -234,6 +234,29 @@ void CloseAfterTheCommand(Ui::DelegatedPanels& delegated)
     ResetTheStates(delegated.commandsWindow);
 }
 
+// 0x4062b6..0x4062f9: both masters and, in the guilds table, the +4 of the hero's.
+Core::Expected<void, std::string> SetTheAllianceState(const Kernel::WorldState& world, Ui::CommandsWindowState& window,
+                                                      const Kernel::ActorState& target)
+{
+    const Kernel::ActorState& hero = world.Hero();
+    auto& state = window.states[AllianceCommand];
+    if (hero.guildStatus != GuildMaster)
+        state = NotMemberState;
+    else if (target.guildStatus != GuildMaster)
+        state = NotMasterState;
+    else
+    {
+        // 0x4062d7..0x4062f5: the +4 of the hero's guild entry (0x787aa4c, without checking −1: Q-C1281): with an
+        // alliance already, 0; otherwise, 1.
+        const auto guildIndex = static_cast<std::int16_t>(hero.word1f2);
+        const std::optional<char> unionByte = Kernel::UnionByteAt(world.GuildDirectory(), guildIndex);
+        if (!unionByte)
+            return Core::Unexpected(std::format("0x4062e4: el gremio {} del héroe cae fuera de la tabla", guildIndex));
+        state = *unionByte != '\0' ? 0 : Ui::CommandReady;
+    }
+    return {};
+}
+
 // 0x4061b7..0x406344: what the chosen command can do with the chosen character, in its state (+0x14 + command): 1 it
 // can, 0 not, 0xff the other is not a guild master, 0xfe nor is the hero. Command 9 always stays at 0.
 Core::Expected<void, std::string> SetTheStates(const Kernel::WorldState& world, Ui::CommandsWindowState& window,
@@ -266,23 +289,7 @@ Core::Expected<void, std::string> SetTheStates(const Kernel::WorldState& world, 
             states[GuildCommand] = NotMasterState;
         return {};
     case AllianceCommand:
-        // 0x4062b6..0x4062f9: both masters and, in the guilds table, the +4 of the hero's.
-        if (hero.guildStatus != GuildMaster)
-            states[AllianceCommand] = NotMemberState;
-        else if (target.guildStatus != GuildMaster)
-            states[AllianceCommand] = NotMasterState;
-        else
-        {
-            // 0x4062d7..0x4062f5: the +4 of the hero's guild entry (0x787aa4c, without checking −1: Q-C1281): with an
-            // alliance already, 0; otherwise, 1.
-            const auto guildIndex = static_cast<std::int16_t>(hero.word1f2);
-            const std::optional<char> unionByte = Kernel::UnionByteAt(world.GuildDirectory(), guildIndex);
-            if (!unionByte)
-                return Core::Unexpected(
-                    std::format("0x4062e4: el gremio {} del héroe cae fuera de la tabla", guildIndex));
-            states[AllianceCommand] = *unionByte != '\0' ? 0 : Ui::CommandReady;
-        }
-        return {};
+        return SetTheAllianceState(world, window, target);
     case HostilityCommand:
     case CancelHostilityCommand:
     {
@@ -528,6 +535,37 @@ Core::Expected<void, std::string> CommandTheEndOfAHostility(const Ui::GameUiCont
                                HostilityEndedText, "0x409a4c");
 }
 
+// The chosen command, on its target.
+Core::Expected<void, std::string> DispatchTheCommand(const Ui::GameUiContext& context, const ModuleStates& states,
+                                                     const Chat::GameChatContext& chat, std::size_t command,
+                                                     std::size_t target)
+{
+    switch (command)
+    {
+    case TradeCommand:
+        return CommandATrade(context, chat, target);
+    case ShopCommand:
+        return CommandAShopView(context, chat, target);
+    case PartyCommand:
+        return CommandAParty(context, chat, target);
+    case WhisperCommand:
+        return CommandAWhisper(context, chat, target);
+    case DuelCommand:
+        return CommandADuel(context, chat, target);
+    case GuildCommand:
+        return CommandAGuildJoin(context, states, chat, target);
+    case AllianceCommand:
+        return CommandAnAlliance(context, chat, target);
+    case HostilityCommand:
+        return CommandAHostility(context, chat, target);
+    case CancelHostilityCommand:
+        return CommandTheEndOfAHostility(context, chat, target);
+    default:
+        // 0x406380: 0 is not chosen; 9 has its state at 0.
+        return {};
+    }
+}
+
 // 0x406050 (from 0x40a499, with ECX = [0x6e592c]), every step with the window open: the twelve states at 1 and, with
 // a chosen command and a chosen character (0x6c8e30), the distance to the hero (its four accesses), the target (+8) if
 // it is a player who can be asked something within two cells, the command's states and, with the right click
@@ -567,31 +605,7 @@ Core::Expected<void, std::string> RunTheCommand(const Ui::GameUiContext& context
     }
     if (context.chat == nullptr || context.chat->texts == nullptr)
         return Core::Unexpected(std::format("0x406386: el comando {} sin la entrada del chat ni Text.bmd", command));
-    const Chat::GameChatContext& chat = *context.chat;
-    switch (command)
-    {
-    case TradeCommand:
-        return CommandATrade(context, chat, target);
-    case ShopCommand:
-        return CommandAShopView(context, chat, target);
-    case PartyCommand:
-        return CommandAParty(context, chat, target);
-    case WhisperCommand:
-        return CommandAWhisper(context, chat, target);
-    case DuelCommand:
-        return CommandADuel(context, chat, target);
-    case GuildCommand:
-        return CommandAGuildJoin(context, states, chat, target);
-    case AllianceCommand:
-        return CommandAnAlliance(context, chat, target);
-    case HostilityCommand:
-        return CommandAHostility(context, chat, target);
-    case CancelHostilityCommand:
-        return CommandTheEndOfAHostility(context, chat, target);
-    default:
-        // 0x406380: 0 is not chosen; 9 has its state at 0.
-        return {};
-    }
+    return DispatchTheCommand(context, states, *context.chat, command, target);
 }
 
 // 0x463090(x, y, checked): the checkbox frame with four untextured rectangles, without blend, and the mark with the
@@ -701,29 +715,12 @@ Core::Expected<void, std::string> StepTheCommandsWindow(const Ui::GameUiContext&
     return {};
 }
 
-Core::Expected<void, std::string> DrawTheCommandsWindow(Ui::GameHudContext& context)
+namespace
 {
-    const Ui::DelegatedPanels& delegated = context.world.Panels().delegated;
-    if (delegated.commands == 0)
-        return {};
-    const Ui::CommandsWindowState& window = delegated.commandsWindow;
-    Render::SpriteBatch& sprites = context.sprites;
-    Kernel::HudState& hud = context.hud;
-    hud.commandsX = WindowLeft;
-    hud.commandsY = WindowTop;
-    const std::int32_t x = hud.commandsX;
-    const std::int32_t y = hud.commandsY;
-    Ui::WindowDrawing::DrawTheWindowBack(sprites, x, y);
-    sprites.SetBlend(BlendMode::Alpha);
-    sprites.SetColor(White);
-    auto title = TextOf(context, TitleText, "0x40a6ed");
-    if (!title.HasValue())
-        return Core::Unexpected(std::move(title).Error());
-    Ui::WindowDrawing::SelectFont(context, FontKind::Bold);
-    hud.textColors = TitleColors;
-    Ui::WindowDrawing::DrawTitle(context, x + TitleLeft, y + TitleTop, title.Value());
-
-    // 0x40a6f9..0x40a78c: the eleven buttons, the y added in float also for 0.
+// 0x40a6f9..0x40a78c: the eleven buttons, the y added in float also for 0.
+void DrawTheCommandButtons(Render::SpriteBatch& sprites, const Ui::CommandsWindowState& window, std::int32_t x,
+                           std::int32_t y)
+{
     const auto buttonsLeft = static_cast<float>(ButtonsLeftOf(x));
     auto top = static_cast<float>(static_cast<double>(y) + ButtonsTop);
     for (std::int32_t command = 0; command < static_cast<std::int32_t>(Ui::CommandCount); ++command)
@@ -735,18 +732,16 @@ Core::Expected<void, std::string> DrawTheCommandsWindow(Ui::GameHudContext& cont
         }
         top = static_cast<float>(static_cast<double>(top) + static_cast<double>(ButtonStepF));
     }
+}
 
-    if (Ui::WindowDrawing::DrawTheCloseButton(context, x, y))
-    {
-        auto help = CloseHelpOf(context);
-        if (!help.HasValue())
-            return Core::Unexpected(std::move(help).Error());
-        Ui::WindowDrawing::DrawTheCloseHelp(context, x, y, help.Value());
-    }
-
-    // 0x40a89f..0x40aa56: the names, with the font and color of the chosen or hovered one, and the checkbox.
-    hud.textColors = NameColors;
-    top = static_cast<float>(static_cast<double>(y) + ButtonsTop);
+// 0x40a89f..0x40aa56: the names, with the font and color of the chosen or hovered one, and the checkbox.
+Core::Expected<void, std::string>
+DrawTheCommandNames(Ui::GameHudContext& context, const Ui::CommandsWindowState& window, std::int32_t x, std::int32_t y)
+{
+    Render::SpriteBatch& sprites = context.sprites;
+    context.hud.textColors = NameColors;
+    const auto buttonsLeft = static_cast<float>(ButtonsLeftOf(x));
+    auto top = static_cast<float>(static_cast<double>(y) + ButtonsTop);
     const Ui::Point mouse = context.mouse;
     const bool click = context.world.Mouse().pendingClick;
     for (std::int32_t command = 0; command < static_cast<std::int32_t>(Ui::CommandCount); ++command)
@@ -779,41 +774,52 @@ Core::Expected<void, std::string> DrawTheCommandsWindow(Ui::GameHudContext& cont
         }
         top = static_cast<float>(static_cast<double>(top) + static_cast<double>(ButtonStepF));
     }
+    return {};
+}
 
-    sprites.SetColor(White);
-    Ui::WindowDrawing::SelectFont(context, FontKind::BigBold);
-    // 0x40aa80..0x40abd8 (CL9 milestone 7, phase 2): with a chosen character (0x6c8e30) that is a player (+0x88 at 1),
-    // not the published hero and of type 0x20a or with +0x3e3, the card (Interface\CursorID_Wnd.jpg, 0x65b) of 128 × 32
-    // at the mouse + 5, the normal blend and their name (+0x1d9) in the title box at (x + 0x23, y + 0x2d), in
-    // 0xff67bfdf over 0x141414; and again centered at (mouse x + 0x45, mouse y + 0xc), in white over 0x141414, with
-    // white glColor if the chosen command is for them (+8) and ready, or (1; 0.2; 0.2).
-    if (const std::int32_t chosen = context.world.SelectedTargets()[2]; chosen >= 0)
+// 0x40aa80..0x40abd8 (CL9 milestone 7, phase 2): with a chosen character (0x6c8e30) that is a player (+0x88 at 1), not
+// the published hero and of type 0x20a or with +0x3e3, the card (Interface\CursorID_Wnd.jpg, 0x65b) of 128 × 32 at the
+// mouse + 5, the normal blend and their name (+0x1d9) in the title box at (x + 0x23, y + 0x2d), in 0xff67bfdf over
+// 0x141414; and again centered at (mouse x + 0x45, mouse y + 0xc), in white over 0x141414, with white glColor if the
+// chosen command is for them (+8) and ready, or (1; 0.2; 0.2).
+Core::Expected<void, std::string> DrawTheChosenName(Ui::GameHudContext& context, const Ui::CommandsWindowState& window)
+{
+    const std::int32_t chosen = context.world.SelectedTargets()[2];
+    if (chosen < 0)
+        return {};
+    if (static_cast<std::size_t>(chosen) >= context.world.Actors().size())
+        return Core::Unexpected(std::format("0x40aa8d: el elegido {} lee fuera de los personajes", chosen));
+    if (!Social::CanBeAsked(context.world, static_cast<std::size_t>(chosen)))
+        return {};
+    Render::SpriteBatch& sprites = context.sprites;
+    const Ui::Point mouse = context.mouse;
+    Ui::WindowDrawing::Quad(sprites, NameCardSlot, F32(static_cast<double>(mouse.x) + NameCardOffset),
+                            F32(static_cast<double>(mouse.y) + NameCardOffset), NameCardWidth, NameCardHeight, 1.0f,
+                            1.0f);
+    sprites.SetBlend(BlendMode::Alpha);
+    const std::string name = Actors::ChatNameOf(context.world.Actors()[static_cast<std::size_t>(chosen)]);
+    context.hud.textColors = Render::Text::TextColors{.text = ChosenNameColor, .background = NameCardBack};
+    Ui::WindowDrawing::DrawTitle(context, context.hud.commandsX + TitleLeft, context.hud.commandsY + ChosenNameTop,
+                                 name);
+    bool ready = false;
+    if (window.target == chosen && window.chosen != -1)
     {
-        if (static_cast<std::size_t>(chosen) >= context.world.Actors().size())
-            return Core::Unexpected(std::format("0x40aa8d: el elegido {} lee fuera de los personajes", chosen));
-        if (Social::CanBeAsked(context.world, static_cast<std::size_t>(chosen)))
-        {
-            Ui::WindowDrawing::Quad(sprites, NameCardSlot, F32(static_cast<double>(mouse.x) + NameCardOffset),
-                                    F32(static_cast<double>(mouse.y) + NameCardOffset), NameCardWidth, NameCardHeight,
-                                    1.0f, 1.0f);
-            sprites.SetBlend(BlendMode::Alpha);
-            const std::string name = Actors::ChatNameOf(context.world.Actors()[static_cast<std::size_t>(chosen)]);
-            hud.textColors = Render::Text::TextColors{.text = ChosenNameColor, .background = NameCardBack};
-            Ui::WindowDrawing::DrawTitle(context, x + TitleLeft, y + ChosenNameTop, name);
-            bool ready = false;
-            if (window.target == chosen && window.chosen != -1)
-            {
-                if (window.chosen < 0 || window.chosen >= static_cast<std::int32_t>(Ui::CommandCount))
-                    return Core::Unexpected(
-                        std::format("0x40ab87: el comando {} lee fuera de los doce estados", window.chosen));
-                ready = window.states[static_cast<std::size_t>(window.chosen)] == Ui::CommandReady;
-            }
-            sprites.SetColor(ready ? White : NotReady);
-            hud.textColors =
-                Render::Text::TextColors{.text = Render::PackedColor{0xffffffffu}, .background = NameCardBack};
-            Ui::WindowDrawing::DrawCenteredText(context, mouse.x + NameNextToMouseX, mouse.y + NameNextToMouseY, name);
-        }
+        if (window.chosen < 0 || window.chosen >= static_cast<std::int32_t>(Ui::CommandCount))
+            return Core::Unexpected(
+                std::format("0x40ab87: el comando {} lee fuera de los doce estados", window.chosen));
+        ready = window.states[static_cast<std::size_t>(window.chosen)] == Ui::CommandReady;
     }
+    sprites.SetColor(ready ? White : NotReady);
+    context.hud.textColors =
+        Render::Text::TextColors{.text = Render::PackedColor{0xffffffffu}, .background = NameCardBack};
+    Ui::WindowDrawing::DrawCenteredText(context, mouse.x + NameNextToMouseX, mouse.y + NameNextToMouseY, name);
+    return {};
+}
+
+// The chosen command's notice, in black.
+Core::Expected<void, std::string> DrawTheCommandNotice(Ui::GameHudContext& context,
+                                                       const Ui::CommandsWindowState& window)
+{
     std::size_t notice = 0;
     if (window.chosen != -1)
     {
@@ -822,20 +828,62 @@ Core::Expected<void, std::string> DrawTheCommandsWindow(Ui::GameHudContext& cont
                 std::format("0x40abe5: el comando {} lee fuera de los doce estados", window.chosen));
         notice = NoticeOf(window);
     }
-    sprites.SetColor(Black);
-    if (notice != 0)
+    context.sprites.SetColor(Black);
+    if (notice == 0)
+        return {};
+    auto text = TextOf(context, notice, "0x40ac6c");
+    if (!text.HasValue())
+        return Core::Unexpected(std::move(text).Error());
+    Ui::WindowDrawing::SelectFont(context, FontKind::Bold);
+    context.hud.textColors.background = Render::PackedColor{};
+    Ui::WindowDrawing::DrawCenteredText(context, context.hud.commandsX + NoticeCenter,
+                                        context.hud.commandsY + NoticeTop, text.Value());
+    return {};
+}
+} // namespace
+
+Core::Expected<void, std::string> DrawTheCommandsWindow(Ui::GameHudContext& context)
+{
+    const Ui::DelegatedPanels& delegated = context.world.Panels().delegated;
+    if (delegated.commands == 0)
+        return {};
+    const Ui::CommandsWindowState& window = delegated.commandsWindow;
+    Render::SpriteBatch& sprites = context.sprites;
+    Kernel::HudState& hud = context.hud;
+    hud.commandsX = WindowLeft;
+    hud.commandsY = WindowTop;
+    const std::int32_t x = hud.commandsX;
+    const std::int32_t y = hud.commandsY;
+    Ui::WindowDrawing::DrawTheWindowBack(sprites, x, y);
+    sprites.SetBlend(BlendMode::Alpha);
+    sprites.SetColor(White);
+    auto title = TextOf(context, TitleText, "0x40a6ed");
+    if (!title.HasValue())
+        return Core::Unexpected(std::move(title).Error());
+    Ui::WindowDrawing::SelectFont(context, FontKind::Bold);
+    hud.textColors = TitleColors;
+    Ui::WindowDrawing::DrawTitle(context, x + TitleLeft, y + TitleTop, title.Value());
+    DrawTheCommandButtons(sprites, window, x, y);
+    if (Ui::WindowDrawing::DrawTheCloseButton(context, x, y))
     {
-        auto text = TextOf(context, notice, "0x40ac6c");
-        if (!text.HasValue())
-            return Core::Unexpected(std::move(text).Error());
-        Ui::WindowDrawing::SelectFont(context, FontKind::Bold);
-        hud.textColors.background = Render::PackedColor{};
-        Ui::WindowDrawing::DrawCenteredText(context, x + NoticeCenter, y + NoticeTop, text.Value());
+        auto help = CloseHelpOf(context);
+        if (!help.HasValue())
+            return Core::Unexpected(std::move(help).Error());
+        Ui::WindowDrawing::DrawTheCloseHelp(context, x, y, help.Value());
     }
+    if (auto names = DrawTheCommandNames(context, window, x, y); !names.HasValue())
+        return names;
+    sprites.SetColor(White);
+    Ui::WindowDrawing::SelectFont(context, FontKind::BigBold);
+    if (auto chosen = DrawTheChosenName(context, window); !chosen.HasValue())
+        return chosen;
+    if (auto notice = DrawTheCommandNotice(context, window); !notice.HasValue())
+        return notice;
     sprites.SetColor(White);
     sprites.SetBlend(BlendMode::Opaque);
     return {};
 }
+
 // 0x573f85..0x574bd5: with a guild (the hero's +0x368 other than 0xff), notice 255 with 1; otherwise, the chosen one
 // or the one in front (TheOneToAsk, 0x573fbb and 0x574587); without them or without the world loaded (0x7d3a101),
 // nothing. With them, 0x78aba40 = their key (MOVSX), the C1 05 50 in clear and notice 477 with their name, with 1. It

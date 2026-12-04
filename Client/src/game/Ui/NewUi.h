@@ -148,7 +148,9 @@ private:
     void MoveToTheTail(NewUiWindow& window);
     void Drag(Entry& entry, const Input::InputState& input, Point mouse, Core::PixelSize screen);
     void StickTheDragged(Core::PixelSize screen);
-    bool StickAt(Entry& entry, Point at, Core::PixelSize screen);
+    [[nodiscard]] NewUiWindow* UnderTheMouse(Point mouse, Core::PixelSize screen) const;
+    void FocusThePressed(Point mouse, Core::PixelSize screen);
+    void FindWhoHasTheMouse(Point mouse, Core::PixelSize screen);
 
     // [0] is the head.
     std::vector<Entry> m_entries;

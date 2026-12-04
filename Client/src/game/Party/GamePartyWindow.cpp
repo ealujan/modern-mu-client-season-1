@@ -218,6 +218,46 @@ std::int32_t TenthsOf(const Kernel::PartySlot& slot)
     return std::min(slot.tenths, MaxTenths);
 }
 
+void DrawTheListRow(Ui::GameHudContext& context, const Kernel::PartySlot& slot, float left, float top)
+{
+    Render::SpriteBatch& sprites = context.sprites;
+    const auto mouseX = static_cast<double>(context.mouse.x);
+    const auto mouseY = static_cast<double>(context.mouse.y);
+    const float barLeft = F32(static_cast<double>(left) - ListBarLeft);
+    const float backLeft = F32(static_cast<double>(left) - ListBackLeft);
+    sprites.SetBlend(BlendMode::Alpha);
+    if (slot.actorIndex != -1)
+    {
+        const bool hover = mouseX >= static_cast<double>(backLeft) &&
+                           mouseX <= static_cast<double>(left) + ListFromTheRight &&
+                           mouseY >= static_cast<double>(top) && mouseY <= static_cast<double>(top) + ListRow;
+        sprites.SetColor(hover ? ListHoverColor : ListBackColor);
+        sprites.ColorQuad(backLeft, top, ListBackWidth, ListBackHeight);
+    }
+    sprites.SetColor(LifeBack);
+    sprites.ColorQuad(barLeft, F32(static_cast<double>(top) + ListBarTop), ListBarWidth, ListBarHeight);
+    sprites.SetColor(LifeTenth);
+    const float tenthTop = F32(static_cast<double>(top) + ListTenthTop);
+    for (std::int32_t tenth = 0; tenth < TenthsOf(slot); ++tenth)
+        sprites.ColorQuad(F32(static_cast<double>(tenth * TenthStep) + static_cast<double>(left)), tenthTop, TenthWidth,
+                          TenthHeight);
+    if (slot.actorIndex == -1)
+    {
+        sprites.SetColor(ListMissingColor);
+        sprites.ColorQuad(backLeft, top, ListBackWidth, ListBackHeight);
+    }
+    else if ((slot.actorFlags & ListFlag) == ListFlag)
+    {
+        sprites.SetColor(ListFlaggedColor);
+        sprites.ColorQuad(backLeft, top, ListBackWidth, ListBackHeight);
+    }
+    sprites.SetColor(White);
+    sprites.SetBlend(BlendMode::Alpha);
+    Ui::WindowDrawing::SelectFont(context, FontKind::Normal);
+    Ui::WindowDrawing::DrawText(context, Truncate(static_cast<double>(left)),
+                                Truncate(static_cast<double>(top)) + ListNameTop, NameView(slot.name));
+}
+
 // 0x5f130a..0x5f168a.
 Core::Expected<void, std::string> DrawThePartyList(Ui::GameHudContext& context, std::int32_t width)
 {
@@ -228,45 +268,10 @@ Core::Expected<void, std::string> DrawThePartyList(Ui::GameHudContext& context, 
     Render::SpriteBatch& sprites = context.sprites;
     const Kernel::PartyState& party = context.world.Party();
     const float left = F32(static_cast<double>(width) - ListFromTheRight);
-    const auto mouseX = static_cast<double>(context.mouse.x);
-    const auto mouseY = static_cast<double>(context.mouse.y);
     float top = ListTop;
-    const float barLeft = F32(static_cast<double>(left) - ListBarLeft);
-    const float backLeft = F32(static_cast<double>(left) - ListBackLeft);
     for (std::size_t at = 0; at < counted.Value(); ++at)
     {
-        const Kernel::PartySlot& slot = party.slots[at];
-        sprites.SetBlend(BlendMode::Alpha);
-        if (slot.actorIndex != -1)
-        {
-            const bool hover = mouseX >= static_cast<double>(backLeft) &&
-                               mouseX <= static_cast<double>(left) + ListFromTheRight &&
-                               mouseY >= static_cast<double>(top) && mouseY <= static_cast<double>(top) + ListRow;
-            sprites.SetColor(hover ? ListHoverColor : ListBackColor);
-            sprites.ColorQuad(backLeft, top, ListBackWidth, ListBackHeight);
-        }
-        sprites.SetColor(LifeBack);
-        sprites.ColorQuad(barLeft, F32(static_cast<double>(top) + ListBarTop), ListBarWidth, ListBarHeight);
-        sprites.SetColor(LifeTenth);
-        const float tenthTop = F32(static_cast<double>(top) + ListTenthTop);
-        for (std::int32_t tenth = 0; tenth < TenthsOf(slot); ++tenth)
-            sprites.ColorQuad(F32(static_cast<double>(tenth * TenthStep) + static_cast<double>(left)), tenthTop,
-                              TenthWidth, TenthHeight);
-        if (slot.actorIndex == -1)
-        {
-            sprites.SetColor(ListMissingColor);
-            sprites.ColorQuad(backLeft, top, ListBackWidth, ListBackHeight);
-        }
-        else if ((slot.actorFlags & ListFlag) == ListFlag)
-        {
-            sprites.SetColor(ListFlaggedColor);
-            sprites.ColorQuad(backLeft, top, ListBackWidth, ListBackHeight);
-        }
-        sprites.SetColor(White);
-        sprites.SetBlend(BlendMode::Alpha);
-        Ui::WindowDrawing::SelectFont(context, FontKind::Normal);
-        Ui::WindowDrawing::DrawText(context, Truncate(static_cast<double>(left)),
-                                    Truncate(static_cast<double>(top)) + ListNameTop, NameView(slot.name));
+        DrawTheListRow(context, party.slots[at], left, top);
         top = F32(static_cast<double>(top) + ListRow);
     }
     const float edgeLeft = F32(static_cast<double>(left) - ListEdgeLeft);
@@ -283,6 +288,50 @@ Core::Expected<void, std::string> DrawThePartyList(Ui::GameHudContext& context, 
     return {};
 }
 
+void DrawTheMemberLife(Ui::GameHudContext& context, const Kernel::PartySlot& slot, std::int32_t x, std::int32_t top)
+{
+    Render::SpriteBatch& sprites = context.sprites;
+    sprites.SetColor(MemberBarColor);
+    sprites.ColorQuad(static_cast<float>(x + MemberBarLeft), static_cast<float>(top + MemberBarTop), MemberBarWidth,
+                      MemberBarHeight);
+    sprites.SetColor(MemberLifeColor);
+    // 0x5f0f71..0x5f0fbb: the lesser, signed, FIDIV by the maximum (with 0, whatever the x87 gives) and · 90
+    // (0x6b8948).
+    const auto life = static_cast<std::int32_t>(slot.life);
+    const auto maxLife = static_cast<std::int32_t>(slot.maxLife);
+    const std::int32_t shown = life < maxLife ? life : maxLife;
+    const float lifeWidth = F32(static_cast<double>(shown) / static_cast<double>(maxLife) * MemberLifeWidth);
+    sprites.ColorQuad(static_cast<float>(x + MemberLeft), static_cast<float>(top + MemberLifeTop), lifeWidth,
+                      MemberLifeHeight);
+    sprites.SetBlend(BlendMode::Alpha);
+    sprites.SetColor(White);
+    Ui::WindowDrawing::DrawText(context, x + MemberNumbersLeft, top + MemberNumbersTop,
+                                std::format("( {} / {} )", life, maxLife));
+}
+
+Core::Expected<void, std::string> DrawTheKickButton(Ui::GameHudContext& context, std::int32_t row)
+{
+    Render::SpriteBatch& sprites = context.sprites;
+    Kernel::HudState& hud = context.hud;
+    const float left = F32(static_cast<double>(hud.partyX) + KickDrawnLeft);
+    const float top = F32(static_cast<double>(row) + static_cast<double>(hud.partyY) + KickDrawnTop);
+    Ui::WindowDrawing::Quad(sprites, KickSlot, left, top, KickDrawnSize, KickDrawnSize, KickUv, KickUv);
+    const auto mouseX = static_cast<double>(context.mouse.x);
+    const auto mouseY = static_cast<double>(context.mouse.y);
+    if (mouseX < static_cast<double>(left) || mouseX >= static_cast<double>(left) + KickDrawnSize ||
+        mouseY < static_cast<double>(top) || mouseY >= static_cast<double>(top) + KickDrawnSize)
+        return {};
+    if (context.leftDown)
+        Ui::WindowDrawing::Quad(sprites, KickPressedSlot, left, top, KickDrawnSize, KickDrawnSize, KickUv, KickUv);
+    auto help = TextOf(context, KickHelpText, "0x5f118f");
+    if (!help.HasValue())
+        return Core::Unexpected(std::move(help).Error());
+    hud.textColors = KickHelpColors;
+    Ui::WindowDrawing::DrawText(context, Truncate(static_cast<double>(left)),
+                                Truncate(static_cast<double>(top)) - KickHelpAbove, help.Value());
+    return {};
+}
+
 // 0x5f0df0..0x5f11ad: the members in the open window at (x, y).
 Core::Expected<void, std::string> DrawTheMembers(Ui::GameHudContext& context, std::int32_t x, std::int32_t y)
 {
@@ -290,7 +339,6 @@ Core::Expected<void, std::string> DrawTheMembers(Ui::GameHudContext& context, st
     auto counted = Members(hud.partyCount, "0x5f0df0");
     if (!counted.HasValue())
         return Core::Unexpected(std::move(counted).Error());
-    Render::SpriteBatch& sprites = context.sprites;
     Kernel::WorldState& world = context.world;
     const Kernel::PartyState& party = world.Party();
     const std::string_view hero = NameView(world.Hero().name);
@@ -310,41 +358,12 @@ Core::Expected<void, std::string> DrawTheMembers(Ui::GameHudContext& context, st
         Ui::WindowDrawing::DrawText(context, x + MemberLeft, row + y + MemberMapTop, map.Value());
         Ui::WindowDrawing::DrawText(context, x + MemberCellLeft, row + y + MemberMapTop,
                                     std::format("{},{}", slot.x, slot.y));
-        sprites.SetColor(MemberBarColor);
-        sprites.ColorQuad(static_cast<float>(x + MemberBarLeft), static_cast<float>(row + y + MemberBarTop),
-                          MemberBarWidth, MemberBarHeight);
-        sprites.SetColor(MemberLifeColor);
-        // 0x5f0f71..0x5f0fbb: the lesser, signed, FIDIV by the maximum (with 0, whatever the x87 gives) and · 90
-        // (0x6b8948).
-        const auto life = static_cast<std::int32_t>(slot.life);
-        const auto maxLife = static_cast<std::int32_t>(slot.maxLife);
-        const std::int32_t shown = life < maxLife ? life : maxLife;
-        const float lifeWidth = F32(static_cast<double>(shown) / static_cast<double>(maxLife) * MemberLifeWidth);
-        sprites.ColorQuad(static_cast<float>(x + MemberLeft), static_cast<float>(row + y + MemberLifeTop), lifeWidth,
-                          MemberLifeHeight);
-        sprites.SetBlend(BlendMode::Alpha);
-        sprites.SetColor(White);
-        Ui::WindowDrawing::DrawText(context, x + MemberNumbersLeft, row + y + MemberNumbersTop,
-                                    std::format("( {} / {} )", life, maxLife));
+        DrawTheMemberLife(context, slot, x, row + y);
         // 0x5f1013..0x5f1089: the button with the hero as leader (the first slot) or in this slot.
         if (!leader && NameView(slot.name) != hero)
             continue;
-        const float left = F32(static_cast<double>(hud.partyX) + KickDrawnLeft);
-        const float top = F32(static_cast<double>(row) + static_cast<double>(hud.partyY) + KickDrawnTop);
-        Ui::WindowDrawing::Quad(sprites, KickSlot, left, top, KickDrawnSize, KickDrawnSize, KickUv, KickUv);
-        const auto mouseX = static_cast<double>(context.mouse.x);
-        const auto mouseY = static_cast<double>(context.mouse.y);
-        if (mouseX < static_cast<double>(left) || mouseX >= static_cast<double>(left) + KickDrawnSize ||
-            mouseY < static_cast<double>(top) || mouseY >= static_cast<double>(top) + KickDrawnSize)
-            continue;
-        if (context.leftDown)
-            Ui::WindowDrawing::Quad(sprites, KickPressedSlot, left, top, KickDrawnSize, KickDrawnSize, KickUv, KickUv);
-        auto help = TextOf(context, KickHelpText, "0x5f118f");
-        if (!help.HasValue())
-            return Core::Unexpected(std::move(help).Error());
-        hud.textColors = KickHelpColors;
-        Ui::WindowDrawing::DrawText(context, Truncate(static_cast<double>(left)),
-                                    Truncate(static_cast<double>(top)) - KickHelpAbove, help.Value());
+        if (auto kick = DrawTheKickButton(context, row); !kick.HasValue())
+            return kick;
     }
     return {};
 }

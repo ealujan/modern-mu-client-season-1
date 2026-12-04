@@ -386,53 +386,62 @@ private:
             m_resources.world.RequestSound(Audio::SoundId{static_cast<std::int32_t>(step.value)});
             return {};
         case MonsterStepKind::Joint:
-            // 0x515f9c and the other normal cases use the same contract as 349: Actor owner and 618/2,3. 0x5165d1, NPC
-            // 257: the 0x60f/0x2a that circles it, width 15, owned by it.
-            if (m_index && ((step.value == 0x618 && (step.offset == 2 || step.offset == 3)) ||
-                            (step.value == 0x60f && step.offset == 0x2a)))
-            {
-                Kernel::ActorState& actor = m_resources.world.Actors()[*m_index];
-                auto created =
-                    Joints::CreateFaunaJoint(m_resources.world.DrawTail().joints,
-                                             Kernel::JointRequest{static_cast<std::int32_t>(step.value), actor.position,
-                                                                  actor.position, actor.angles, step.offset, &actor,
-                                                                  std::bit_cast<float>(step.extra), -1, 0, 0, -1},
-                                             m_resources.cloth.random, Kernel::JointOwnerKind::Actor);
-                if (!created.HasValue())
-                    return Core::Unexpected(std::move(created).Error());
-                return {};
-            }
-            return Core::Unexpected(std::format("{:#x}: el joint {:#x} (0x530860) del tipo {} es de la CL11",
-                                                step.address, step.value, m_type));
+            return ApplyTheJoint(step);
         case MonsterStepKind::Arrival:
-            if (m_index && step.value == ArrivalAuraEffect)
-            {
-                auto& actor = Actor();
-                // 0x42d4c0..0x42d513, 0x42d5af: 0x518cf0 with the key holding the scale.
-                constexpr std::uint16_t ArrivalScaleKey = 120;
-                const Kernel::ModelEffectArguments arguments{.type = ArrivalAuraEffect,
-                                                             .position = actor.position,
-                                                             .angles = actor.angles,
-                                                             .light = actor.light,
-                                                             .owner = &actor,
-                                                             .key = ArrivalScaleKey};
-                const auto created = Effects::CreateHighModelEffect(
-                    arguments, {.world = m_resources.world, .random = m_resources.cloth.random});
-                if (!created.HasValue())
-                    return Core::Unexpected(created.Error());
-                return {};
-            }
-            // 0x518d0f returns to the caller when the pool has no free slot.
-            if (std::ranges::all_of(m_resources.world.Map().effects.Effects(), &Effects::ModelEffect::alive))
-                return {};
-            return Core::Unexpected(std::format("{:#x}: el efecto {:#x} (0x518cf0) del tipo {} es de la CL11",
-                                                step.address, step.value, m_type));
+            return ApplyTheArrival(step);
         default:
             break;
         }
         if (!m_index)
             return Core::Unexpected(std::format("{:#x}: el paso escribe el personaje antes de 0x512870", step.address));
         return ApplyOnTheActor(step);
+    }
+
+    Core::Expected<void, std::string> ApplyTheJoint(const MonsterStep& step)
+    {
+        // 0x515f9c and the other normal cases use the same contract as 349: Actor owner and 618/2,3. 0x5165d1, NPC
+        // 257: the 0x60f/0x2a that circles it, width 15, owned by it.
+        if (m_index && ((step.value == 0x618 && (step.offset == 2 || step.offset == 3)) ||
+                        (step.value == 0x60f && step.offset == 0x2a)))
+        {
+            Kernel::ActorState& actor = m_resources.world.Actors()[*m_index];
+            auto created = Joints::CreateFaunaJoint(
+                m_resources.world.DrawTail().joints,
+                Kernel::JointRequest{static_cast<std::int32_t>(step.value), actor.position, actor.position,
+                                     actor.angles, step.offset, &actor, std::bit_cast<float>(step.extra), -1, 0, 0, -1},
+                m_resources.cloth.random, Kernel::JointOwnerKind::Actor);
+            if (!created.HasValue())
+                return Core::Unexpected(std::move(created).Error());
+            return {};
+        }
+        return Core::Unexpected(std::format("{:#x}: el joint {:#x} (0x530860) del tipo {} es de la CL11", step.address,
+                                            step.value, m_type));
+    }
+
+    Core::Expected<void, std::string> ApplyTheArrival(const MonsterStep& step)
+    {
+        if (m_index && step.value == ArrivalAuraEffect)
+        {
+            auto& actor = Actor();
+            // 0x42d4c0..0x42d513, 0x42d5af: 0x518cf0 with the key holding the scale.
+            constexpr std::uint16_t ArrivalScaleKey = 120;
+            const Kernel::ModelEffectArguments arguments{.type = ArrivalAuraEffect,
+                                                         .position = actor.position,
+                                                         .angles = actor.angles,
+                                                         .light = actor.light,
+                                                         .owner = &actor,
+                                                         .key = ArrivalScaleKey};
+            const auto created = Effects::CreateHighModelEffect(
+                arguments, {.world = m_resources.world, .random = m_resources.cloth.random});
+            if (!created.HasValue())
+                return Core::Unexpected(created.Error());
+            return {};
+        }
+        // 0x518d0f returns to the caller when the pool has no free slot.
+        if (std::ranges::all_of(m_resources.world.Map().effects.Effects(), &Effects::ModelEffect::alive))
+            return {};
+        return Core::Unexpected(std::format("{:#x}: el efecto {:#x} (0x518cf0) del tipo {} es de la CL11", step.address,
+                                            step.value, m_type));
     }
 
     Core::Expected<void, std::string> Create(const MonsterStep& step)
@@ -458,13 +467,7 @@ private:
         case MonsterStepKind::Write:
             return WriteTheField(actor, step);
         case MonsterStepKind::Name:
-        {
-            // The strcpy to +0x1d9 copies its 0.
-            std::vector<std::byte> bytes(std::as_bytes(std::span(step.text)).begin(),
-                                         std::as_bytes(std::span(step.text)).end());
-            bytes.push_back(std::byte{0});
-            return PutActorText(actor, bytes, step.address);
-        }
+            return PutTheName(actor, step);
         case MonsterStepKind::Dress:
             Actors::ApplyHeadAndScale(actor);
             return {};
@@ -495,33 +498,41 @@ private:
             return {};
         }
         case MonsterStepKind::MeshFlag:
-        {
-            MonstersState* monsters = Kernel::MonstersOf(m_resources);
-            if (monsters == nullptr)
-                return NoModelTable(step);
-            monsters->modelPatches.push_back({.model = actor.type,
-                                              .mesh = step.offset,
-                                              .offset = 0,
-                                              .value = static_cast<std::uint8_t>(step.value)});
-            return {};
-        }
         case MonsterStepKind::ModelByte:
-        {
-            MonstersState* monsters = Kernel::MonstersOf(m_resources);
-            if (monsters == nullptr)
-                return NoModelTable(step);
-            monsters->modelPatches.push_back({.model = static_cast<std::uint16_t>(step.extra),
-                                              .mesh = std::nullopt,
-                                              .offset = step.offset,
-                                              .value = static_cast<std::uint8_t>(step.value)});
-            return {};
-        }
+            return PatchTheModel(actor, step);
         case MonsterStepKind::BoneName:
             Actors::NameABone(m_resources.world, *m_index, step.text, step.value);
             return {};
         default:
             return Core::Unexpected(std::format("{:#x}: paso sin portar", step.address));
         }
+    }
+
+    // The strcpy to +0x1d9 copies its 0.
+    static Core::Expected<void, std::string> PutTheName(Kernel::ActorState& actor, const MonsterStep& step)
+    {
+        std::vector<std::byte> bytes(std::as_bytes(std::span(step.text)).begin(),
+                                     std::as_bytes(std::span(step.text)).end());
+        bytes.push_back(std::byte{0});
+        return PutActorText(actor, bytes, step.address);
+    }
+
+    Core::Expected<void, std::string> PatchTheModel(const Kernel::ActorState& actor, const MonsterStep& step)
+    {
+        MonstersState* monsters = Kernel::MonstersOf(m_resources);
+        if (monsters == nullptr)
+            return NoModelTable(step);
+        if (step.kind == MonsterStepKind::MeshFlag)
+            monsters->modelPatches.push_back({.model = actor.type,
+                                              .mesh = step.offset,
+                                              .offset = 0,
+                                              .value = static_cast<std::uint8_t>(step.value)});
+        else
+            monsters->modelPatches.push_back({.model = static_cast<std::uint16_t>(step.extra),
+                                              .mesh = std::nullopt,
+                                              .offset = step.offset,
+                                              .value = static_cast<std::uint8_t>(step.value)});
+        return {};
     }
 
     // 0x4ea030(character, action) with the action count of the type's model.

@@ -112,21 +112,23 @@ Core::Expected<void, std::string> WorldModels::Load(const std::filesystem::path&
         log.Warning("no hay ningún modelo de los objetos del mundo en Data\\{}: el mundo va sin ellos", m_folder);
     UploadTextures(dataRoot, textures, log, textureRequests);
     if (m_sharedTextures != nullptr)
-    {
-        // The cursor keeps the order of the requests; only the successful replacements stay published.
-        m_sharedTextures->Slots() = std::move(*m_slots);
-        m_slots.reset();
-        std::set<std::uint16_t> firstReferences;
-        for (const auto slot : m_uploaded)
-            firstReferences.insert(slot.value);
-        ForEachBinding(
-            [&](Render::TextureSlot slot)
-            {
-                if (slot != Render::UnboundModelTextureSlot && firstReferences.erase(slot.value) == 0)
-                    m_sharedTextures->Acquire(slot);
-            });
-    }
+        PublishTheSharedSlots();
     return {};
+}
+
+void WorldModels::PublishTheSharedSlots()
+{
+    m_sharedTextures->Slots() = std::move(*m_slots);
+    m_slots.reset();
+    std::set<std::uint16_t> firstReferences;
+    for (const auto slot : m_uploaded)
+        firstReferences.insert(slot.value);
+    ForEachBinding(
+        [&](Render::TextureSlot slot)
+        {
+            if (slot != Render::UnboundModelTextureSlot && firstReferences.erase(slot.value) == 0)
+                m_sharedTextures->Acquire(slot);
+        });
 }
 
 void WorldModels::LoadFile(const std::filesystem::path& dataRoot, const Data::Models::ModelFile& file, Core::Log& log,

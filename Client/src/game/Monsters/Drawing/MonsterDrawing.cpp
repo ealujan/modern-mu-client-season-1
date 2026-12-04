@@ -291,50 +291,40 @@ Result StepTheMeshCloth(MonsterFrame& frame, std::span<Models::SkinnedMesh> mesh
     return cloth.Frame(*model, actor.type, meshes, body, *frame.pass.clothWorld, static_cast<std::uint8_t>(frame.map));
 }
 
-// 0x602e90(object, 1, mode, special): 0x5ffdf0 (with its 0x5ffce0) and 0x6002e0: the pose on its own bones, the outline
-// (with Outlined) and the body, with the meshes at `mode`'s scale around their bones. With the cloth on the mesh
-// (0x50bae7), 0x5ffdf0 and 0x6002e0 go apart with the cloth between them, with the fourth argument at 0.
-Result DrawTheBody(MonsterFrame& frame, const Models::Skeleton& skeleton, std::uint16_t special, PoseMode mode)
+// 0x50bafd: without a draw, the cloth is built and simulated anyway, with what the last 0x4ebc80 left in 0x5786f9c,
+// from another model; MuRet uses this one's stored pose (Q-C862, *inferred*).
+Result StepTheUndrawnCloth(MonsterFrame& frame)
 {
     Kernel::ActorState& actor = frame.actor;
-    const bool cloth = Actors::Drawing::WearsClothOnTheMesh(actor.word376);
-    // 0x5ffdf0: in Chaos Castle, with the hero's +0x1a1, the stored alpha drops 0.15f.
-    if (IsChaosCastle(frame.map) && frame.world.Hero().byte1a1 != 0)
-        actor.alpha = F32(D(actor.alpha) - D(ChaosCastleFade));
-    if (actor.alpha < DrawnAlpha)
-    {
-        if (!cloth)
-            return {};
-        // 0x50bafd: without a draw, the cloth is built and simulated anyway, with what the last 0x4ebc80 left in
-        // 0x5786f9c, from another model; MuRet uses this one's stored pose (Q-C862, *inferred*).
-        if (actor.bodyPose.empty())
-            return Core::Unexpected<std::string>(
-                "0x50bb3b: la tela sobre la malla de un monstruo que no se dibujó lee 0x5786f9c de otro modelo");
-        Actors::Drawing::DrawnObject stale;
-        stale.model = actor.type;
-        stale.transform = {.position = actor.position, .angles = actor.angles, .scale = actor.scale};
-        const std::span<Models::SkinnedMesh> meshes =
-            Actors::Drawing::SkinObjectMeshesInto(frame.buffers.meshes, frame.fauna, stale, actor.bodyPose);
-        return StepTheMeshCloth(frame, meshes, actor.bodyPose, actor.position);
-    }
-    // 0x5ffe9d..0x5ffeef: 0x18f and 0x18e go 60 and 120 further in y (0x6b86cc and 0x6b86c8).
+    if (actor.bodyPose.empty())
+        return Core::Unexpected<std::string>(
+            "0x50bb3b: la tela sobre la malla de un monstruo que no se dibujó lee 0x5786f9c de otro modelo");
+    Actors::Drawing::DrawnObject stale;
+    stale.model = actor.type;
+    stale.transform = {.position = actor.position, .angles = actor.angles, .scale = actor.scale};
+    const std::span<Models::SkinnedMesh> meshes =
+        Actors::Drawing::SkinObjectMeshesInto(frame.buffers.meshes, frame.fauna, stale, actor.bodyPose);
+    return StepTheMeshCloth(frame, meshes, actor.bodyPose, actor.position);
+}
+
+// 0x5ffe9d..0x5ffeef: 0x18f and 0x18e go 60 and 120 further in y (0x6b86cc and 0x6b86c8).
+Models::ObjectTransform BodyTransformOf(const Kernel::ActorState& actor)
+{
     Models::ObjectTransform transform{.position = actor.position, .angles = actor.angles, .scale = actor.scale};
     if (actor.type == 0x18f)
         transform.position.y = F32(D(actor.position.y) + 60.0);
     else if (actor.type == 0x18e)
         transform.position.y = F32(D(actor.position.y) + 120.0);
-    // 0x5ffe8b..0x5ffeef: the record's origin, the one the tail's bone points read (also between original frames, on
-    // the copy).
-    frame.modelOrigin = transform.position;
-    // 0x4ec110 copies the shared model's scale and origin before posing; not between original frames.
-    if (frame.originalFrame)
-        frame.world.PlaceModel(actor.type, Kernel::SharedModelPlacement{.scale = transform.scale,
-                                                                        .origin = transform.position,
-                                                                        .action = actor.animation.action});
-    // 0x5ffef2: with an owner (+0x108) with +0x78 & 0x1000, the frame (+0x114) to 0. No spawn or packet writes the
-    // +0x108 of a pool character: it stays at 0 (Q-C224, *inferred*).
-    // 0x4eb860 on the own buffer (+0x120, which 0x511290 gave every character): the dummy bones stay as the previous
-    // draw left them (Q-C318).
+    return transform;
+}
+
+// 0x5ffef2: with an owner (+0x108) with +0x78 & 0x1000, the frame (+0x114) to 0. No spawn or packet writes the +0x108
+// of a pool character: it stays at 0 (Q-C224, *inferred*).
+// 0x4eb860 on the own buffer (+0x120, which 0x511290 gave every character): the dummy bones stay as the previous draw
+// left them (Q-C318).
+Result PoseTheBody(MonsterFrame& frame, const Models::Skeleton& skeleton, const Models::ObjectTransform& transform)
+{
+    Kernel::ActorState& actor = frame.actor;
     std::vector<BoneTransform>& bones = frame.buffers.bones;
     bones.assign(skeleton.bones.size(), BoneTransform(0.0f));
     std::copy_n(actor.bodyPose.begin(), std::min(actor.bodyPose.size(), bones.size()), bones.begin());
@@ -348,9 +338,12 @@ Result DrawTheBody(MonsterFrame& frame, const Models::Skeleton& skeleton, std::u
         if (const auto key = PoseKeyOf(skeleton, actor.animation))
             frame.pass.faunaModels->RecordAnimation(actor.type, actor.animation.frame, *key);
     }
-    if (frame.pass.dynamicLighting == nullptr)
-        return Core::Unexpected<std::string>("0x5ffce0: falta el buffer dinámico de luz del terreno");
-    const ModelLight light = ModelLightOf(actor, *frame.pass.dynamicLighting, frame.worldClock);
+    return {};
+}
+
+Actors::Drawing::DrawnObject BodyObjectOf(const Kernel::ActorState& actor, const Models::ObjectTransform& transform,
+                                          const ModelLight& light)
+{
     Actors::Drawing::DrawnObject object;
     object.model = actor.type;
     object.animation = actor.animation;
@@ -363,33 +356,30 @@ Result DrawTheBody(MonsterFrame& frame, const Models::Skeleton& skeleton, std::u
     object.color = light.color;
     object.alpha = actor.alpha;
     object.vertexLight = light.vertexLight;
-    // 0x5fffb4: the outline, except with +0x78 & 0x4000 (0x60cd74).
-    if (mode == PoseMode::Outlined && (actor.flags78 & RiderFlag) == 0)
-    {
-        const auto passes = OutlinePassesOf(actor, frame.map);
-        // 0x60cdd9: 0xc5 (the Kalima gates) only with its mesh 0, and with the +0x58 texture (0x60ce4e).
-        if (actor.type == KalimaGate && actor.dword58 != -1)
-            return Cut("0x60ce4e", "la textura +0x58 del contorno del 0xc5", actor.type);
-        if (actor.type == KalimaGate)
-            Actors::Drawing::DrawObjectOutlineOfTheFirstMesh(frame.batch, frame.fauna, object, frame.pass.frameClock,
-                                                             bones, passes);
-        else
-            Actors::Drawing::DrawObjectOutline(frame.batch, frame.fauna, object, frame.pass.frameClock, bones, passes);
-    }
-    // 0x600177: the last 0x4ebc80 of 0x5ffdf0, with the 0x6c881c scale of the mode, leaves the meshes in 0x5786f9c.
-    const std::span<Models::SkinnedMesh> meshes =
-        Actors::Drawing::SkinObjectMeshesInto(frame.buffers.meshes, frame.fauna, object, bones, BoneScaleOf(mode));
-    if (!(actor.alpha < DrawnAlpha))
-        PublishMonsterPickingBox(frame, transform.position);
-    if (cloth)
-    {
-        if (auto stepped = StepTheMeshCloth(frame, meshes, bones, transform.position); !stepped.HasValue())
-            return stepped;
-    }
-    // 0x6002e0: with +0x58 at −2 (without the editor mode, 0x77f3b18) it draws nothing.
-    if (actor.dword58 == -2)
-        return {};
-    // 0x600436..0x602e7d: the cases by type and by map, the body and what goes after it (MonsterBody.h).
+    return object;
+}
+
+// 0x5fffb4: the outline, except with +0x78 & 0x4000 (0x60cd74).
+Result DrawTheBodyOutline(MonsterFrame& frame, const Actors::Drawing::DrawnObject& object)
+{
+    const Kernel::ActorState& actor = frame.actor;
+    const auto passes = OutlinePassesOf(actor, frame.map);
+    // 0x60cdd9: 0xc5 (the Kalima gates) only with its mesh 0, and with the +0x58 texture (0x60ce4e).
+    if (actor.type == KalimaGate && actor.dword58 != -1)
+        return Cut("0x60ce4e", "la textura +0x58 del contorno del 0xc5", actor.type);
+    if (actor.type == KalimaGate)
+        Actors::Drawing::DrawObjectOutlineOfTheFirstMesh(frame.batch, frame.fauna, object, frame.pass.frameClock,
+                                                         frame.buffers.bones, passes);
+    else
+        Actors::Drawing::DrawObjectOutline(frame.batch, frame.fauna, object, frame.pass.frameClock, frame.buffers.bones,
+                                           passes);
+    return {};
+}
+
+// 0x600436..0x602e7d: the cases by type and by map, the body and what goes after it (MonsterBody.h).
+Result DrawTheBodyCases(MonsterFrame& frame, const Actors::Drawing::DrawnObject& object,
+                        std::span<Models::SkinnedMesh> meshes, std::uint16_t special, PoseMode mode)
+{
     MonsterBodyModel model{.batch = frame.batch,
                            .models = frame.fauna,
                            .object = object,
@@ -398,8 +388,8 @@ Result DrawTheBody(MonsterFrame& frame, const Models::Skeleton& skeleton, std::u
                            .worldClock = frame.worldClock,
                            .boneScale = BoneScaleOf(mode)};
     MonsterBodyFrame body{.model = model,
-                          .actor = actor,
-                          .bones = bones,
+                          .actor = frame.actor,
+                          .bones = frame.buffers.bones,
                           .map = frame.map,
                           .special = special,
                           .worldClock = frame.worldClock,
@@ -415,6 +405,55 @@ Result DrawTheBody(MonsterFrame& frame, const Models::Skeleton& skeleton, std::u
                           .terrainHeight = BodyTerrainHeight(frame.pass),
                           .joints = frame.originalFrame ? frame.world.DrawTail().joints : frame.pass.joints};
     return DrawMonsterBody(body);
+}
+
+// 0x602e90(object, 1, mode, special): 0x5ffdf0 (with its 0x5ffce0) and 0x6002e0: the pose on its own bones, the outline
+// (with Outlined) and the body, with the meshes at `mode`'s scale around their bones. With the cloth on the mesh
+// (0x50bae7), 0x5ffdf0 and 0x6002e0 go apart with the cloth between them, with the fourth argument at 0.
+Result DrawTheBody(MonsterFrame& frame, const Models::Skeleton& skeleton, std::uint16_t special, PoseMode mode)
+{
+    Kernel::ActorState& actor = frame.actor;
+    const bool cloth = Actors::Drawing::WearsClothOnTheMesh(actor.word376);
+    // 0x5ffdf0: in Chaos Castle, with the hero's +0x1a1, the stored alpha drops 0.15f.
+    if (IsChaosCastle(frame.map) && frame.world.Hero().byte1a1 != 0)
+        actor.alpha = F32(D(actor.alpha) - D(ChaosCastleFade));
+    if (actor.alpha < DrawnAlpha)
+        return cloth ? StepTheUndrawnCloth(frame) : Result{};
+    const Models::ObjectTransform transform = BodyTransformOf(actor);
+    // 0x5ffe8b..0x5ffeef: the record's origin, the one the tail's bone points read (also between original frames, on
+    // the copy).
+    frame.modelOrigin = transform.position;
+    // 0x4ec110 copies the shared model's scale and origin before posing; not between original frames.
+    if (frame.originalFrame)
+        frame.world.PlaceModel(actor.type, Kernel::SharedModelPlacement{.scale = transform.scale,
+                                                                        .origin = transform.position,
+                                                                        .action = actor.animation.action});
+    if (auto posed = PoseTheBody(frame, skeleton, transform); !posed.HasValue())
+        return posed;
+    if (frame.pass.dynamicLighting == nullptr)
+        return Core::Unexpected<std::string>("0x5ffce0: falta el buffer dinámico de luz del terreno");
+    const ModelLight light = ModelLightOf(actor, *frame.pass.dynamicLighting, frame.worldClock);
+    const Actors::Drawing::DrawnObject object = BodyObjectOf(actor, transform, light);
+    if (mode == PoseMode::Outlined && (actor.flags78 & RiderFlag) == 0)
+    {
+        if (auto outlined = DrawTheBodyOutline(frame, object); !outlined.HasValue())
+            return outlined;
+    }
+    // 0x600177: the last 0x4ebc80 of 0x5ffdf0, with the 0x6c881c scale of the mode, leaves the meshes in 0x5786f9c.
+    const std::span<Models::SkinnedMesh> meshes = Actors::Drawing::SkinObjectMeshesInto(
+        frame.buffers.meshes, frame.fauna, object, frame.buffers.bones, BoneScaleOf(mode));
+    if (!(actor.alpha < DrawnAlpha))
+        PublishMonsterPickingBox(frame, transform.position);
+    if (cloth)
+    {
+        if (auto stepped = StepTheMeshCloth(frame, meshes, frame.buffers.bones, transform.position);
+            !stepped.HasValue())
+            return stepped;
+    }
+    // 0x6002e0: with +0x58 at −2 (without the editor mode, 0x77f3b18) it draws nothing.
+    if (actor.dword58 == -2)
+        return {};
+    return DrawTheBodyCases(frame, object, meshes, special, mode);
 }
 
 // 0x50bed8..0x50bf3e: the 0x61e decal of +0x376 at 0xe8 and 0xe9, additive (0x620a90), with v = sin(T · 0.0015f) ·
@@ -657,6 +696,91 @@ Result DrawTheShines(MonsterFrame& frame)
     return DrawTheShinePass(frame, model, monster == 0x43 ? 0x144 : Chrome, factor, OwnTexture);
 }
 
+Result DrawTheChainsOf0x49(MonsterFrame& frame)
+{
+    const Kernel::ActorState& actor = frame.actor;
+    constexpr std::uint16_t Flare = 0x5ac;
+    constexpr float FlareScale = std::bit_cast<float>(0x3f4ccccdu); // 0.8
+    const glm::vec3 light{std::bit_cast<float>(0x3dcccccdu), std::bit_cast<float>(0x3dcccccdu), 1.0f};
+    constexpr std::size_t FirstBone = 13;
+    constexpr std::size_t LastBone = 26;
+    constexpr std::size_t FirstLink = 14;
+    constexpr std::size_t LastLink = 16;
+    constexpr std::size_t LoneLink = 23;
+    constexpr float LinkWidth = 20.0f;
+    if (frame.pass.sprites == nullptr)
+        return Core::Unexpected<std::string>("0x50c43b: falta la tabla de los sprites del frame (0x5491e0)");
+    glm::vec3 previous{};
+    for (std::size_t bone = FirstBone; bone <= LastBone; ++bone)
+    {
+        const glm::vec3 point = PointOnTheBone(frame, bone, glm::vec3(0.0f));
+        static_cast<void>(frame.pass.sprites->Create(Flare, point, FlareScale, light, 0.0f, 0));
+        const bool linked = (bone >= FirstLink && bone <= LastLink) || bone == LoneLink;
+        if (linked && frame.originalFrame)
+        {
+            if (frame.pass.joints.empty())
+                return Core::Unexpected<std::string>("0x50c492: faltan los joints del frame (0x530860)");
+            glm::vec3 from = previous;
+            glm::vec3 to = point;
+            glm::vec3 angles = actor.angles;
+            const Kernel::JointRequest request{.type = 0x614,
+                                               .firstPosition = from,
+                                               .secondPosition = to,
+                                               .angles = angles,
+                                               .subtype = 7,
+                                               .ownerContext = nullptr,
+                                               .scale = LinkWidth,
+                                               .key = -1,
+                                               .skill = 0,
+                                               .skillSerial = 0,
+                                               .target = -1};
+            if (auto made = Joints::CreateFaunaJoint(frame.pass.joints, request, frame.random); !made.HasValue())
+                return Core::Unexpected(std::format("0x50c492: {}", made.Error()));
+        }
+        previous = point;
+    }
+    constexpr std::size_t FirstTail = 52;
+    constexpr std::size_t LastTail = 58;
+    for (std::size_t bone = FirstTail; bone <= LastTail; ++bone)
+        static_cast<void>(frame.pass.sprites->Create(Flare, PointOnTheBone(frame, bone, glm::vec3(0.0f)), FlareScale,
+                                                     light, 0.0f, 0));
+    return {};
+}
+
+Result DrawTheSparkOf0x4b(MonsterFrame& frame)
+{
+    constexpr std::size_t SparkBone = 18;
+    constexpr float SparkScale = std::bit_cast<float>(0x3e99999au); // 0.3
+    if (frame.pass.particles == nullptr)
+        return Core::Unexpected<std::string>("0x50c3e0: falta el arreglo de las partículas (0x53fe70)");
+    const auto created =
+        frame.pass.particles->CreateChecked({Particles::FireParticle, PointOnTheBone(frame, SparkBone, glm::vec3(0.0f)),
+                                             frame.actor.angles, glm::vec3(1.0f), 0, SparkScale},
+                                            frame.worldClock, frame.random);
+    if (!created.HasValue())
+        return Core::Unexpected(std::format("0x50c3e0: la partícula 0x5d9/0 del +0x376 0x4b falla con el error {}",
+                                            static_cast<int>(created.Error())));
+    return {};
+}
+
+Result DrawTheChainShines(MonsterFrame& frame, bool chained)
+{
+    const PosedBody posed = PosedBodyOf(frame);
+    MonsterBodyModel model{.batch = frame.batch,
+                           .models = frame.fauna,
+                           .object = posed.object,
+                           .meshes = posed.meshes,
+                           .frameClock = frame.pass.frameClock};
+    constexpr std::uint32_t SecondColor = 0x100;
+    const std::uint32_t flags = chained ? ChromePass : ChromePass | SecondColor;
+    if (auto shone = DrawTheShinePass(frame, model, flags, 1.0f, OwnTexture); !shone.HasValue())
+        return shone;
+    constexpr std::uint32_t LitChromePass = 0x250;
+    if (chained)
+        return DrawTheLitPass(frame, model, LitChromePass, OwnTexture);
+    return {};
+}
+
 // 0x50c36b..0x50c595, +0x376 at 0x49 and 0x4b, with the offset of [ebp−0x50] at 0. 0x49 (0x50c3ed..0x50c50e): fourteen
 // flare01 (0x5ac) of 0.8f with the light (0.1f, 0.1f, 1) on bones 13 to 26 (+0x270..+0x4e0) and, from the previous
 // bone's point ([ebp−0x8c]) to the current one's, the 0x614/7 joint without owner of width 20 (0x41a00000) with the
@@ -668,86 +792,20 @@ Result DrawTheShines(MonsterFrame& frame)
 Result DrawTheChainsOf0x49And0x4b(MonsterFrame& frame)
 {
     const Kernel::ActorState& actor = frame.actor;
-    const std::uint16_t monster = actor.word376;
     constexpr std::uint16_t Chained = 0x49;
-    if (monster == Chained)
+    const bool chained = actor.word376 == Chained;
+    if (chained)
     {
-        constexpr std::uint16_t Flare = 0x5ac;
-        constexpr float FlareScale = std::bit_cast<float>(0x3f4ccccdu); // 0.8
-        const glm::vec3 light{std::bit_cast<float>(0x3dcccccdu), std::bit_cast<float>(0x3dcccccdu), 1.0f};
-        constexpr std::size_t FirstBone = 13;
-        constexpr std::size_t LastBone = 26;
-        constexpr std::size_t FirstLink = 14;
-        constexpr std::size_t LastLink = 16;
-        constexpr std::size_t LoneLink = 23;
-        constexpr float LinkWidth = 20.0f;
-        if (frame.pass.sprites == nullptr)
-            return Core::Unexpected<std::string>("0x50c43b: falta la tabla de los sprites del frame (0x5491e0)");
-        glm::vec3 previous{};
-        for (std::size_t bone = FirstBone; bone <= LastBone; ++bone)
-        {
-            const glm::vec3 point = PointOnTheBone(frame, bone, glm::vec3(0.0f));
-            static_cast<void>(frame.pass.sprites->Create(Flare, point, FlareScale, light, 0.0f, 0));
-            const bool linked = (bone >= FirstLink && bone <= LastLink) || bone == LoneLink;
-            if (linked && frame.originalFrame)
-            {
-                if (frame.pass.joints.empty())
-                    return Core::Unexpected<std::string>("0x50c492: faltan los joints del frame (0x530860)");
-                glm::vec3 from = previous;
-                glm::vec3 to = point;
-                glm::vec3 angles = actor.angles;
-                const Kernel::JointRequest request{.type = 0x614,
-                                                   .firstPosition = from,
-                                                   .secondPosition = to,
-                                                   .angles = angles,
-                                                   .subtype = 7,
-                                                   .ownerContext = nullptr,
-                                                   .scale = LinkWidth,
-                                                   .key = -1,
-                                                   .skill = 0,
-                                                   .skillSerial = 0,
-                                                   .target = -1};
-                if (auto made = Joints::CreateFaunaJoint(frame.pass.joints, request, frame.random); !made.HasValue())
-                    return Core::Unexpected(std::format("0x50c492: {}", made.Error()));
-            }
-            previous = point;
-        }
-        constexpr std::size_t FirstTail = 52;
-        constexpr std::size_t LastTail = 58;
-        for (std::size_t bone = FirstTail; bone <= LastTail; ++bone)
-            static_cast<void>(frame.pass.sprites->Create(Flare, PointOnTheBone(frame, bone, glm::vec3(0.0f)),
-                                                         FlareScale, light, 0.0f, 0));
+        if (auto drawn = DrawTheChainsOf0x49(frame); !drawn.HasValue())
+            return drawn;
     }
     else if (frame.originalFrame)
     {
-        constexpr std::size_t SparkBone = 18;
-        constexpr float SparkScale = std::bit_cast<float>(0x3e99999au); // 0.3
-        if (frame.pass.particles == nullptr)
-            return Core::Unexpected<std::string>("0x50c3e0: falta el arreglo de las partículas (0x53fe70)");
-        const auto created = frame.pass.particles->CreateChecked({Particles::FireParticle,
-                                                                  PointOnTheBone(frame, SparkBone, glm::vec3(0.0f)),
-                                                                  actor.angles, glm::vec3(1.0f), 0, SparkScale},
-                                                                 frame.worldClock, frame.random);
-        if (!created.HasValue())
-            return Core::Unexpected(std::format("0x50c3e0: la partícula 0x5d9/0 del +0x376 0x4b falla con el error {}",
-                                                static_cast<int>(created.Error())));
+        if (auto drawn = DrawTheSparkOf0x4b(frame); !drawn.HasValue())
+            return drawn;
     }
     if (!actor.bodyPose.empty())
-    {
-        const PosedBody posed = PosedBodyOf(frame);
-        MonsterBodyModel model{.batch = frame.batch,
-                               .models = frame.fauna,
-                               .object = posed.object,
-                               .meshes = posed.meshes,
-                               .frameClock = frame.pass.frameClock};
-        constexpr std::uint32_t SecondColor = 0x100;
-        const std::uint32_t flags = monster == Chained ? ChromePass : ChromePass | SecondColor;
-        if (auto shone = DrawTheShinePass(frame, model, flags, 1.0f, OwnTexture); !shone.HasValue())
-            return shone;
-        constexpr std::uint32_t LitChromePass = 0x250;
-        if (monster == Chained)
-            return DrawTheLitPass(frame, model, LitChromePass, OwnTexture);
-    }
+        return DrawTheChainShines(frame, chained);
     return {};
 }
 
@@ -1210,6 +1268,43 @@ KalimaSiegeHelperPass HelperPassOf(MonsterFrame& frame)
             .modelOrigin = frame.modelOrigin};
 }
 
+constexpr std::uint16_t SpriteFlare = 0x5d5, SpriteShine = 0x5fe, SpriteSpark = 0x5c5, SpriteStar = 0x5ac;
+
+// 0x5108b6 (KalimaSiegeHelpers.h), with the model's bones.
+Result DrawTheSparksOf0x16e(MonsterFrame& frame)
+{
+    const std::uint16_t type = frame.actor.type;
+    const Models::Skeleton* skeleton = frame.fauna.SkeletonOf(Models::ModelId{type});
+    if (skeleton == nullptr)
+        return Core::Unexpected(std::format("0x5108b6: falta el modelo {:#x}", type));
+    return DrawTheBoneSparks(HelperPassOf(frame), *skeleton);
+}
+
+void DrawTheSpritesOf0x174(const MonsterFrame& frame)
+{
+    constexpr std::array<BoneSpriteCall, 6> Calls{{{SpriteFlare, 0.5f, 0x1e, -5.0f},
+                                                   {SpriteFlare, 0.5f, 0x27, -5.0f},
+                                                   {SpriteSpark, 4.0f, 0x1e, -5.0f},
+                                                   {SpriteSpark, 4.0f, 0x27, -5.0f},
+                                                   {SpriteShine, 2.0f, 0x1e, -5.0f},
+                                                   {SpriteShine, 2.0f, 0x27, -5.0f}}};
+    BoneSprites(frame, Calls);
+}
+
+void DrawTheSpritesOf0x176(MonsterFrame& frame)
+{
+    PairOfSprites(frame, 0x2a, 0x2b, 1.0f);
+    constexpr std::array<BoneSpriteCall, 8> Calls{{{SpriteSpark, 2.0f, 0x1a, 0.0f},
+                                                   {SpriteSpark, 2.0f, 0x1f, 0.0f},
+                                                   {SpriteSpark, 2.0f, 0x24, 0.0f},
+                                                   {SpriteSpark, 2.0f, 0x29, 0.0f},
+                                                   {SpriteShine, 1.0f, 0x1a, 0.0f},
+                                                   {SpriteShine, 1.0f, 0x1f, 0.0f},
+                                                   {SpriteShine, 1.0f, 0x24, 0.0f},
+                                                   {SpriteShine, 1.0f, 0x29, 0.0f}}};
+    BoneSprites(frame, Calls);
+}
+
 // 0x50e9fa..0x510a1e: the switch by model (the 0x510b80 table over 0x510b50). Returns true if the type has its case,
 // which skips the 0x510a1e chain.
 Core::Expected<bool, std::string> DrawTheModelCase(MonsterFrame& frame)
@@ -1221,17 +1316,12 @@ Core::Expected<bool, std::string> DrawTheModelCase(MonsterFrame& frame)
         return false;
     if (type == 0x16e)
     {
-        // 0x5108b6 (KalimaSiegeHelpers.h), with the model's bones.
-        const Models::Skeleton* skeleton = frame.fauna.SkeletonOf(Models::ModelId{type});
-        if (skeleton == nullptr)
-            return Core::Unexpected(std::format("0x5108b6: falta el modelo {:#x}", type));
-        if (auto sparks = DrawTheBoneSparks(HelperPassOf(frame), *skeleton); !sparks.HasValue())
+        if (auto sparks = DrawTheSparksOf0x16e(frame); !sparks.HasValue())
             return Core::Unexpected(sparks.Error());
         return true;
     }
     if (frame.pass.sprites == nullptr)
         return Core::Unexpected<std::string>("0x5491e0: falta la tabla de sprites del frame");
-    constexpr std::uint16_t Flare = 0x5d5, Shine = 0x5fe, Spark = 0x5c5, Star = 0x5ac;
     switch (type)
     {
     case 0x152:
@@ -1245,120 +1335,96 @@ Core::Expected<bool, std::string> DrawTheModelCase(MonsterFrame& frame)
         break;
     case 0x177:
     {
-        constexpr std::array<BoneSpriteCall, 2> Calls{{{Flare, 1.0f, 0x3f, 20.0f}, {Shine, 4.0f, 0x3f, 20.0f}}};
+        constexpr std::array<BoneSpriteCall, 2> Calls{
+            {{SpriteFlare, 1.0f, 0x3f, 20.0f}, {SpriteShine, 4.0f, 0x3f, 20.0f}}};
         BoneSprites(frame, Calls);
         break;
     }
     case 0x174:
-    {
-        constexpr std::array<BoneSpriteCall, 6> Calls{{{Flare, 0.5f, 0x1e, -5.0f},
-                                                       {Flare, 0.5f, 0x27, -5.0f},
-                                                       {Spark, 4.0f, 0x1e, -5.0f},
-                                                       {Spark, 4.0f, 0x27, -5.0f},
-                                                       {Shine, 2.0f, 0x1e, -5.0f},
-                                                       {Shine, 2.0f, 0x27, -5.0f}}};
-        BoneSprites(frame, Calls);
+        DrawTheSpritesOf0x174(frame);
         break;
-    }
     case 0x176:
-    {
-        PairOfSprites(frame, 0x2a, 0x2b, 1.0f);
-        constexpr std::array<BoneSpriteCall, 8> Calls{{{Spark, 2.0f, 0x1a, 0.0f},
-                                                       {Spark, 2.0f, 0x1f, 0.0f},
-                                                       {Spark, 2.0f, 0x24, 0.0f},
-                                                       {Spark, 2.0f, 0x29, 0.0f},
-                                                       {Shine, 1.0f, 0x1a, 0.0f},
-                                                       {Shine, 1.0f, 0x1f, 0.0f},
-                                                       {Shine, 1.0f, 0x24, 0.0f},
-                                                       {Shine, 1.0f, 0x29, 0.0f}}};
-        BoneSprites(frame, Calls);
+        DrawTheSpritesOf0x176(frame);
         break;
-    }
     case 0x173:
     {
-        constexpr std::array<BoneSpriteCall, 2> Calls{{{Spark, 4.0f, 9, 5.0f}, {Shine, 3.0f, 9, 5.0f}}};
+        constexpr std::array<BoneSpriteCall, 2> Calls{{{SpriteSpark, 4.0f, 9, 5.0f}, {SpriteShine, 3.0f, 9, 5.0f}}};
         BoneSprites(frame, Calls);
         break;
     }
     case 0x1d8:
-        BoneSprite(frame, Star, 1.5f, 0x20, {});
+        BoneSprite(frame, SpriteStar, 1.5f, 0x20, {});
         break;
     case 0x1d9:
         if (auto drawn = DrawTheFairy(frame); !drawn.HasValue())
             return Core::Unexpected(drawn.Error());
         break;
     default: // 0x1f2
-        BoneSprite(frame, Star, 2.5f, 6, {});
+        BoneSprite(frame, SpriteStar, 2.5f, 6, {});
         break;
     }
     return true;
 }
 
-// 0x50db57..0x510ac2 over the already drawn body.
-Result DrawTheTail(MonsterFrame& frame, const glm::vec3& terrainLight)
+// 0x510a27 and 0x510a36: 0x43c150 and 0x42dfe0 (KalimaSiegeHelpers.h); the first with the type skips the rest.
+Result DrawTheChainOfHelpers(MonsterFrame& frame)
+{
+    const auto helped = DrawKalimaSiegeHelpers(HelperPassOf(frame));
+    if (!helped.HasValue())
+        return Core::Unexpected(helped.Error());
+    if (helped.Value())
+        return {};
+    // 0x510a42..0x510a72: 0x441400, 0x42fa30, 0x434180 and 0x4271d0.
+    // The pass's heights (without it, none) for the marks of 0x434180.
+    const Actors::Drawing::GameCharacterPass& pass = frame.pass;
+    const Terrain::WorldTerrain& terrain = Terrain::TerrainOrEmpty(pass.terrain);
+    MonsterHelperPass helperPass{.actor = frame.actor,
+                                 .slot = frame.slot,
+                                 .world = frame.world,
+                                 .random = frame.random,
+                                 .sprites = pass.sprites,
+                                 .particles = pass.particles,
+                                 .worldClock = frame.worldClock,
+                                 .map = frame.map,
+                                 .originalFrame = frame.originalFrame,
+                                 .batch = &frame.batch,
+                                 .heights = terrain.heights.get()};
+    // 0x4ee770 from 0x441400: mesh 0 of the posed body again, as it left it in 0x5786f9c (Q-C1581).
+    helperPass.vertexEffects = [&frame](std::int32_t type, std::int32_t subtype) -> Core::Expected<void, std::string>
+    {
+        if (frame.actor.bodyPose.empty())
+            return Core::Unexpected(std::string("0x4ee770: el cuerpo no tiene pose para sus vértices"));
+        const PosedBody posed = PosedBodyOf(frame);
+        return Actors::Drawing::EmitVertexEffects(frame.fauna, posed.object, posed.meshes, 0, type, subtype,
+                                                  frame.world.Map().effects, frame.pass.effectSpawner, frame.random);
+    };
+    return DrawTheMonsterHelpers(helperPass);
+}
+
+// 0x510a7a: in scene 5, with +0x88 at 1, outside Blood Castle, Chaos Castle and map 30, 0x510ef0 with +0x369 and +0x36c
+// (Q-C352): effect 0x140 (Effects/GuildMarkEffects) with bone 20 of the freshly posed body. Only in an original frame:
+// between frames, the character is a copy and the tables are the world's.
+Result RaiseTheMonsterGuildMark(MonsterFrame& frame)
+{
+    Kernel::ActorState& actor = frame.actor;
+    if (actor.kind != PlayerKind || IsBloodCastle(frame.map) || IsChaosCastle(frame.map) || frame.map == CastleMap ||
+        !frame.originalFrame || !Effects::GuildMarkIsDue(actor, frame.worldClock))
+        return {};
+    if (frame.pass.particles == nullptr)
+        return Core::Unexpected<std::string>("0x510f4d: el efecto 0x140 pide las partículas del frame");
+    const glm::vec3 point = Effects::ActorBonePoint(actor, Effects::GuildMarkBone, glm::vec3(0.0f), frame.world);
+    if (auto raised = Effects::RaiseTheGuildMark(actor, point, frame.world.Map().effects, *frame.pass.particles,
+                                                 frame.random, frame.worldClock);
+        !raised.HasValue())
+        return Core::Unexpected(std::format("0x510f4d: {}", raised.Error()));
+    return {};
+}
+
+// 0x510abd: 0x420df0, the raven of +0x430, with any type.
+Result DrawTheMonsterRaven(MonsterFrame& frame)
 {
     Kernel::ActorState& actor = frame.actor;
     const Actors::Drawing::GameCharacterPass& pass = frame.pass;
-    // 0x50db94: the light of what hangs; DrawGameHanging takes the rand() of 0x50db57 and the two +0x38e closes of the
-    // hands (Q-C860).
-    actor.drawnLight = Actors::Drawing::HangingLightOf(actor, terrainLight, frame.map);
-    if (auto hung = Actors::Drawing::DrawGameHanging(actor, HangingPassOf(frame, frame.items)); !hung.HasValue())
-        return hung;
-    const auto cased = DrawTheModelCase(frame);
-    if (!cased.HasValue())
-        return Core::Unexpected(cased.Error());
-    if (!cased.Value())
-    {
-        // 0x510a27 and 0x510a36: 0x43c150 and 0x42dfe0 (KalimaSiegeHelpers.h); the first with the type skips the rest.
-        const auto helped = DrawKalimaSiegeHelpers(HelperPassOf(frame));
-        if (!helped.HasValue())
-            return Core::Unexpected(helped.Error());
-        if (!helped.Value())
-        {
-            // 0x510a42..0x510a72: 0x441400, 0x42fa30, 0x434180 and 0x4271d0.
-            // The pass's heights (without it, none) for the marks of 0x434180.
-            const Terrain::WorldTerrain& terrain = Terrain::TerrainOrEmpty(pass.terrain);
-            MonsterHelperPass helperPass{.actor = actor,
-                                         .slot = frame.slot,
-                                         .world = frame.world,
-                                         .random = frame.random,
-                                         .sprites = pass.sprites,
-                                         .particles = pass.particles,
-                                         .worldClock = frame.worldClock,
-                                         .map = frame.map,
-                                         .originalFrame = frame.originalFrame,
-                                         .batch = &frame.batch,
-                                         .heights = terrain.heights.get()};
-            // 0x4ee770 from 0x441400: mesh 0 of the posed body again, as it left it in 0x5786f9c (Q-C1581).
-            helperPass.vertexEffects = [&frame](std::int32_t type,
-                                                std::int32_t subtype) -> Core::Expected<void, std::string>
-            {
-                if (frame.actor.bodyPose.empty())
-                    return Core::Unexpected(std::string("0x4ee770: el cuerpo no tiene pose para sus vértices"));
-                const PosedBody posed = PosedBodyOf(frame);
-                return Actors::Drawing::EmitVertexEffects(frame.fauna, posed.object, posed.meshes, 0, type, subtype,
-                                                          frame.world.Map().effects, frame.pass.effectSpawner,
-                                                          frame.random);
-            };
-            if (auto helpers = DrawTheMonsterHelpers(helperPass); !helpers.HasValue())
-                return helpers;
-        }
-    }
-    // 0x510a7a: in scene 5, with +0x88 at 1, outside Blood Castle, Chaos Castle and map 30, 0x510ef0 with +0x369 and
-    // +0x36c (Q-C352): effect 0x140 (Effects/GuildMarkEffects) with bone 20 of the freshly posed body. Only in an
-    // original frame: between frames, the character is a copy and the tables are the world's.
-    if (actor.kind == PlayerKind && !IsBloodCastle(frame.map) && !IsChaosCastle(frame.map) && frame.map != CastleMap &&
-        frame.originalFrame && Effects::GuildMarkIsDue(actor, frame.worldClock))
-    {
-        if (pass.particles == nullptr)
-            return Core::Unexpected<std::string>("0x510f4d: el efecto 0x140 pide las partículas del frame");
-        const glm::vec3 point = Effects::ActorBonePoint(actor, Effects::GuildMarkBone, glm::vec3(0.0f), frame.world);
-        if (auto raised = Effects::RaiseTheGuildMark(actor, point, frame.world.Map().effects, *pass.particles,
-                                                     frame.random, frame.worldClock);
-            !raised.HasValue())
-            return Core::Unexpected(std::format("0x510f4d: {}", raised.Error()));
-    }
-    // 0x510abd: 0x420df0, the raven of +0x430, with any type.
     if (!actor.darkSpirit)
         return {};
     if (pass.polygon == nullptr)
@@ -1380,6 +1446,45 @@ Result DrawTheTail(MonsterFrame& frame, const glm::vec3& terrainLight)
                                               .worldClock = frame.worldClock,
                                               .world = &frame.world,
                                               .effectSpawner = pass.effectSpawner});
+}
+
+// 0x50db57..0x510ac2 over the already drawn body.
+Result DrawTheTail(MonsterFrame& frame, const glm::vec3& terrainLight)
+{
+    Kernel::ActorState& actor = frame.actor;
+    // 0x50db94: the light of what hangs; DrawGameHanging takes the rand() of 0x50db57 and the two +0x38e closes of the
+    // hands (Q-C860).
+    actor.drawnLight = Actors::Drawing::HangingLightOf(actor, terrainLight, frame.map);
+    if (auto hung = Actors::Drawing::DrawGameHanging(actor, HangingPassOf(frame, frame.items)); !hung.HasValue())
+        return hung;
+    const auto cased = DrawTheModelCase(frame);
+    if (!cased.HasValue())
+        return Core::Unexpected(cased.Error());
+    if (!cased.Value())
+    {
+        if (auto helpers = DrawTheChainOfHelpers(frame); !helpers.HasValue())
+            return helpers;
+    }
+    if (auto raised = RaiseTheMonsterGuildMark(frame); !raised.HasValue())
+        return raised;
+    return DrawTheMonsterRaven(frame);
+}
+
+// 0x50cc55: the terrain light (0x5f99e0) plus its own, in +0x3b4; type 0x189 at 0.6.
+Result DrawTheLitParts(MonsterFrame& frame)
+{
+    Kernel::ActorState& actor = frame.actor;
+    if (frame.pass.dynamicLighting == nullptr)
+        return Core::Unexpected<std::string>("0x50cc55: falta el buffer dinámico de luz del terreno para 0x50ba30");
+    const glm::vec3 terrainLight = Terrain::LightAt(*frame.pass.dynamicLighting, actor.position.x, actor.position.y);
+    actor.drawnLight = terrainLight + actor.light;
+    if (actor.type == 0x189)
+        actor.drawnLight = glm::vec3(std::bit_cast<float>(0x3f19999au));
+    if (auto parts = DrawTheParts(frame); !parts.HasValue())
+        return parts;
+    if (auto clothed = RunTheCloth(frame); !clothed.HasValue())
+        return clothed;
+    return DrawTheTail(frame, terrainLight);
 }
 } // namespace
 
@@ -1439,17 +1544,6 @@ Core::Expected<void, std::string> DrawGameMonster(Render::ModelBatch& batch, con
     // run the block here: the duel does not reach a monster (the keys belong to other objects), and the war only NPCs
     // with +0x1f2 overwritten, which would compare the guild table's names by +0x1f2 (0x787aa55 + i · 0x58) and set
     // bVar23 ([EBP+0xf], which turns on the cloth of 0x50d58b) and its color ([EBP−0x5c..−0x54]) (08 P-C352).
-    // 0x50cc55: the terrain light (0x5f99e0) plus its own, in +0x3b4; type 0x189 at 0.6.
-    if (pass.dynamicLighting == nullptr)
-        return Core::Unexpected<std::string>("0x50cc55: falta el buffer dinámico de luz del terreno para 0x50ba30");
-    const glm::vec3 terrainLight = Terrain::LightAt(*pass.dynamicLighting, actor.position.x, actor.position.y);
-    actor.drawnLight = terrainLight + actor.light;
-    if (actor.type == 0x189)
-        actor.drawnLight = glm::vec3(std::bit_cast<float>(0x3f19999au));
-    if (auto parts = DrawTheParts(frame); !parts.HasValue())
-        return parts;
-    if (auto clothed = RunTheCloth(frame); !clothed.HasValue())
-        return clothed;
-    return DrawTheTail(frame, terrainLight);
+    return DrawTheLitParts(frame);
 }
 } // namespace Client::Monsters::Drawing

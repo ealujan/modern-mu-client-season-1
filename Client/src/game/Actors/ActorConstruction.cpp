@@ -316,32 +316,9 @@ std::int32_t ReadTheStepCounter(Models::ClothWorld& cloth)
     return steps;
 }
 
-// What 0x511290 fixes on a 0x20a, outside the cell, the position and the parts.
-void SetTheStartingState(Kernel::ActorState& actor, std::uint16_t type)
+// The movement, the path and the bytes the construction clears.
+void ResetTheMovementAndTheBytes(Kernel::ActorState& actor)
 {
-    actor.alive = true;
-    actor.type = type;
-    actor.subtype = 0;
-    actor.scale = PlayerScale;
-    PutTheBox(actor, BoxOf(type));
-    actor.alphaTarget = 1.0f;
-    actor.alpha = 1.0f;
-    // 0x511bdf and 0x512499: the alpha in steps of 0.05 (0x4e9980) and the blendMesh light at 1.0.
-    actor.alphaMode = 1;
-    actor.blendMeshLight = 1.0f;
-    if (!IsNewFace(type))
-    {
-        actor.characterClass = 0;
-    }
-    ResetTheAnimation(actor);
-    actor.seen = false;
-    actor.dying = 0;
-    actor.dyingTime = 0.0f; // 0x51247a, with the ESI at 0 from 0x5121f6
-    actor.kind = 1;
-    // 0x511d51, with the ESI at 0 from 0x511c36.
-    actor.flags78 = 0;
-    actor.byte3e3 = 0;
-    actor.word376 = NoWord376;
     actor.movement = 0;
     // 0x511bc0/0x511bc7: writes neither progress nor the path's contents.
     actor.path.count = 0;
@@ -369,6 +346,35 @@ void SetTheStartingState(Kernel::ActorState& actor, std::uint16_t type)
     actor.byte358 = 0;
     // 0x511ca0: +0x35c, with the ESI at 0 from 0x511c36.
     actor.counter35c = 0;
+}
+
+// What 0x511290 fixes on a 0x20a, outside the cell, the position and the parts.
+void SetTheStartingState(Kernel::ActorState& actor, std::uint16_t type)
+{
+    actor.alive = true;
+    actor.type = type;
+    actor.subtype = 0;
+    actor.scale = PlayerScale;
+    PutTheBox(actor, BoxOf(type));
+    actor.alphaTarget = 1.0f;
+    actor.alpha = 1.0f;
+    // 0x511bdf and 0x512499: the alpha in steps of 0.05 (0x4e9980) and the blendMesh light at 1.0.
+    actor.alphaMode = 1;
+    actor.blendMeshLight = 1.0f;
+    if (!IsNewFace(type))
+    {
+        actor.characterClass = 0;
+    }
+    ResetTheAnimation(actor);
+    actor.seen = false;
+    actor.dying = 0;
+    actor.dyingTime = 0.0f; // 0x51247a, with the ESI at 0 from 0x5121f6
+    actor.kind = 1;
+    // 0x511d51, with the ESI at 0 from 0x511c36.
+    actor.flags78 = 0;
+    actor.byte3e3 = 0;
+    actor.word376 = NoWord376;
+    ResetTheMovementAndTheBytes(actor);
     actor.level = 0;
     actor.guildStatus = 0xff;
     actor.light = {};

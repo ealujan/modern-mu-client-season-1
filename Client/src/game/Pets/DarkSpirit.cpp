@@ -186,6 +186,52 @@ void Land(DarkSpirit& spirit, const DarkSpiritOwner& owner)
     }
 }
 
+void ThrowTheSpark(DarkSpirit& spirit, Particles::Particles& particles, float worldClock, Crt::CrtRandom& random)
+{
+    const auto bone = static_cast<std::size_t>(random.Next() % SparkBones);
+    const glm::vec3 from =
+        bone < spirit.pose.size() ? Math::OriginalVectorTransform(glm::vec3(0.0f), spirit.pose[bone]) : spirit.position;
+    (void)particles.Create(
+        {Particles::SparkParticle, from, spirit.angles, SparkLight, Particles::RavenSparkSubtype, SparkScale},
+        worldClock, random);
+}
+
+int Pitch(DarkSpirit& spirit, double z, double flight)
+{
+    if (z < flight)
+    {
+        spirit.angles.x = F32(static_cast<double>(spirit.angles.x) - PitchStep);
+        if (spirit.angles.x < -PitchLimit)
+            spirit.angles.x = -PitchLimit;
+        return LowDraw;
+    }
+    if (z > flight + FlightBand)
+    {
+        spirit.angles.x = F32(static_cast<double>(spirit.angles.x) + PitchStep);
+        if (spirit.angles.x > PitchLimit)
+            spirit.angles.x = PitchLimit;
+        return HighDraw;
+    }
+    return CruiseDraw;
+}
+
+void PushTheDirection(DarkSpirit& spirit, float distanceFloat, Crt::CrtRandom& random)
+{
+    double push = 0.0;
+    if (distanceFloat < NearSquaredFloat)
+    {
+        push = static_cast<double>(F32(static_cast<double>((random.Next() % NearSpan) + NearBase) * MinusTenth));
+        spirit.angles.z = F32(static_cast<double>(random.Next() % NearTurnSpan) + static_cast<double>(spirit.angles.z));
+    }
+    else
+    {
+        push = static_cast<double>((random.Next() % FarSpan) + FarBase) * MinusTenth;
+    }
+    spirit.direction.x = 0.0f;
+    spirit.direction.y = F32((push + static_cast<double>(spirit.direction.y)) * Half);
+    spirit.direction.z = F32(static_cast<double>((random.Next() % ClimbSpan) - ClimbCenter) * Tenth);
+}
+
 // 0x417b33..0x417e10: states 0 and 1, the free flight toward `destination` (the owner or, with +0x1ad at 1, the +8
 // target). The spark checks the owner's flags, and the height its pet.
 void Fly(DarkSpirit& spirit, const DarkSpiritOwner& owner, const glm::vec3& destination, std::uint8_t map,
@@ -198,15 +244,7 @@ void Fly(DarkSpirit& spirit, const DarkSpiritOwner& owner, const glm::vec3& dest
     // 0x417b75: from the translation of a bone of the last draw's pose (0x4ec110 untranslated). Before the first draw
     // the original reads uninitialized memory; MuRet uses the position (Q-C133).
     if ((owner.flags & OwnerHidesSparks) == 0)
-    {
-        const auto bone = static_cast<std::size_t>(random.Next() % SparkBones);
-        const glm::vec3 from = bone < spirit.pose.size()
-                                   ? Math::OriginalVectorTransform(glm::vec3(0.0f), spirit.pose[bone])
-                                   : spirit.position;
-        (void)particles.Create(
-            {Particles::SparkParticle, from, spirit.angles, SparkLight, Particles::RavenSparkSubtype, SparkScale},
-            worldClock, random);
-    }
+        ThrowTheSpark(spirit, particles, worldClock, random);
     // 0x417bcb: distance² on the x87 (fst stores it as float and compares the 53-bit one).
     const double distance =
         (static_cast<double>(dy) * static_cast<double>(dy)) + (static_cast<double>(dx) * static_cast<double>(dx));
@@ -224,44 +262,11 @@ void Fly(DarkSpirit& spirit, const DarkSpiritOwner& owner, const glm::vec3& dest
     spirit.position.z = F32(z);
     const double flight =
         ((owner.pet == HorseIndex || map == LoginMap) ? LoginFlight : Flight) + static_cast<double>(destination.z);
-    int draw = CruiseDraw;
-    if (z < flight)
-    {
-        spirit.angles.x = F32(static_cast<double>(spirit.angles.x) - PitchStep);
-        draw = LowDraw;
-        if (spirit.angles.x < -PitchLimit)
-        {
-            spirit.angles.x = -PitchLimit;
-        }
-    }
-    else if (z > flight + FlightBand)
-    {
-        spirit.angles.x = F32(static_cast<double>(spirit.angles.x) + PitchStep);
-        draw = HighDraw;
-        if (spirit.angles.x > PitchLimit)
-        {
-            spirit.angles.x = PitchLimit;
-        }
-    }
+    const int draw = Pitch(spirit, z, flight);
     // 0x417d25: the direction draw. Near (with distance² as float), the rand() & 7 push and a rand() % 60 turn; far,
     // the rand() & 63 push, without rounding.
     if (random.Next() % draw == 0)
-    {
-        double push = 0.0;
-        if (distanceFloat < NearSquaredFloat)
-        {
-            push = static_cast<double>(F32(static_cast<double>((random.Next() % NearSpan) + NearBase) * MinusTenth));
-            spirit.angles.z =
-                F32(static_cast<double>(random.Next() % NearTurnSpan) + static_cast<double>(spirit.angles.z));
-        }
-        else
-        {
-            push = static_cast<double>((random.Next() % FarSpan) + FarBase) * MinusTenth;
-        }
-        spirit.direction.x = 0.0f;
-        spirit.direction.y = F32((push + static_cast<double>(spirit.direction.y)) * Half);
-        spirit.direction.z = F32(static_cast<double>((random.Next() % ClimbSpan) - ClimbCenter) * Tenth);
-    }
+        PushTheDirection(spirit, distanceFloat, random);
     SetStateOf(spirit, spirit.direction.y < FastBelow ? FastState : SlowState);
 }
 
@@ -340,6 +345,28 @@ void Shout(DarkSpirit& spirit, const DarkSpiritTargets& targets)
         Math::CreateAngle(spirit.position.x, spirit.position.y, targets.attackPosition.x, targets.attackPosition.y));
     spirit.angles.z = F32(Math::TurnAngle(spirit.angles.z, angle, ShoutTurn));
 }
+// 0x417e15..0x417e37: +0x38d rises (with the byte wrap) and stays at 15.
+void CountTheAttack(DarkSpirit& spirit)
+{
+    ++spirit.byte38d;
+    if (spirit.byte38d >= AttackCounterTop)
+        spirit.byte38d = AttackCounterTop;
+}
+
+void CatchUpWithTheOwner(DarkSpirit& spirit, const DarkSpiritOwner& owner)
+{
+    const double farX = static_cast<double>(owner.position.x) - static_cast<double>(spirit.position.x);
+    const double farY = static_cast<double>(owner.position.y) - static_cast<double>(spirit.position.y);
+    if (static_cast<double>(owner.position.z) - Below > static_cast<double>(spirit.position.z) ||
+        (farY * farY) + (farX * farX) > FarSquared)
+        ++spirit.far;
+    if (spirit.far <= FarSteps)
+        return;
+    spirit.position =
+        glm::vec3(owner.position.x, owner.position.y, F32(static_cast<double>(owner.position.z) + JumpHeight));
+    spirit.previousPosition = spirit.position;
+    spirit.far = 0;
+}
 } // namespace
 
 DarkSpirit CreateDarkSpirit(int cellX, int cellY, double groundHeight, Crt::CrtRandom& random,
@@ -414,31 +441,11 @@ DarkSpiritStepped StepDarkSpirit(DarkSpirit& spirit, const Models::Skeleton& ske
     {
         Land(spirit, owner);
     }
-    // 0x417e15..0x417e37: +0x38d rises (with the byte wrap) and stays at 15.
     if (spirit.state == AttackingState || spirit.state == ShoutingState)
-    {
-        ++spirit.byte38d;
-        if (spirit.byte38d >= AttackCounterTop)
-        {
-            spirit.byte38d = AttackCounterTop;
-        }
-    }
+        CountTheAttack(spirit);
     // 0x417e3e: the shout, with rand() % 100 and the signed counter read from 0x7d3a0f0.
     stepped.shouts = random.Next() % ShoutSpan == 0 && counter % ShoutCounter == 0;
-    const double farX = static_cast<double>(owner.position.x) - static_cast<double>(spirit.position.x);
-    const double farY = static_cast<double>(owner.position.y) - static_cast<double>(spirit.position.y);
-    if (static_cast<double>(owner.position.z) - Below > static_cast<double>(spirit.position.z) ||
-        (farY * farY) + (farX * farX) > FarSquared)
-    {
-        ++spirit.far;
-    }
-    if (spirit.far > FarSteps)
-    {
-        spirit.position =
-            glm::vec3(owner.position.x, owner.position.y, F32(static_cast<double>(owner.position.z) + JumpHeight));
-        spirit.previousPosition = spirit.position;
-        spirit.far = 0;
-    }
+    CatchUpWithTheOwner(spirit, owner);
     return stepped;
 }
 } // namespace Client::Pets

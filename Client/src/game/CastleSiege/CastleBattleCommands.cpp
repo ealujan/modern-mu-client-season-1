@@ -222,6 +222,60 @@ void SiegeSide(const Battle::SiegeSide& side, Kernel::ActorState& hero, Maps::Ma
         hero.flags78 &= ~0x40000u;
     hero.flags78 |= flag;
 }
+
+Core::Expected<void, std::string> OpenTheGatePanel(const Battle::GateOpen& received,
+                                                   const CastleReceiveContext& context)
+{
+    if (received.result != 1)
+        return {};
+    Ui::PanelRegistry panels(context.world, context.random);
+    auto opened = panels.Open(Ui::SiegeGatePanel, received.key);
+    if (!opened.HasValue())
+        return Core::Unexpected(std::move(opened).Error());
+    return {};
+}
+
+// 0x44f7b0 for the GateCommand: with result 1, the gate (+0x376 at 0x115) found by its key opens or closes.
+template <typename Received>
+Core::Expected<void, std::string> ApplyTheGate(const Received& received, const CastleReceiveContext& context)
+{
+    auto& world = context.world;
+    if constexpr (std::is_same_v<Received, Battle::GateCommand>)
+        if (received.result != 1)
+            return {};
+    const auto index = Kernel::ActorWithKey(world, received.key);
+    auto& actor = world.Actors()[index];
+    if constexpr (std::is_same_v<Received, Battle::GateCommand>)
+    {
+        if (actor.word376 != 0x115)
+            return {};
+    }
+    else if (received.open != 0 && world.SelectedTargets()[2] == static_cast<std::int32_t>(index) &&
+             world.SelectedTargets()[4] != -1)
+        world.SelectedTargets()[4] = -1;
+    if (context.entryResources == nullptr)
+        return Core::Unexpected(std::string("0x44f340/0x44f560: faltan los recursos de la puerta"));
+    return SetTheCastleGate(actor, actor, received.open != 0, *context.entryResources);
+}
+
+Core::Expected<void, std::string> OpenTheWeapon(const Battle::WeaponOpen& received, const CastleReceiveContext& context)
+{
+    if (received.result == 1)
+        return ApplySiegeWeaponOpen(context, received.key, received.mode);
+    if (received.result == 0)
+        return WeaponFailure(context, false);
+    return {};
+}
+
+Core::Expected<void, std::string> FireTheWeapon(const Battle::WeaponFire& received, const CastleReceiveContext& context)
+{
+    if (received.mode == 0)
+        return WeaponFailure(context, true);
+    if (context.entryResources == nullptr)
+        return Core::Unexpected(std::string("0x44eea0: faltan los recursos del disparo del castillo"));
+    return ApplyTheSiegeWeaponFire(received.key, received.kind, received.mode, received.x, received.y,
+                                   *context.entryResources);
+}
 } // namespace
 
 Core::Expected<void, std::string> ApplyCastleBattleCommand(const Battle::CastleBattlePacket& packet,
@@ -233,36 +287,10 @@ Core::Expected<void, std::string> ApplyCastleBattleCommand(const Battle::CastleB
         {
             using Received = std::decay_t<decltype(received)>;
             if constexpr (std::is_same_v<Received, Battle::GateOpen>)
-            {
-                if (received.result != 1)
-                    return {};
-                Ui::PanelRegistry panels(world, context.random);
-                auto opened = panels.Open(Ui::SiegeGatePanel, received.key);
-                if (!opened.HasValue())
-                    return Core::Unexpected(std::move(opened).Error());
-                return {};
-            }
-            // 0x44f7b0 for the GateCommand: with result 1, the gate (+0x376 at 0x115) found by its key opens or closes.
+                return OpenTheGatePanel(received, context);
             else if constexpr (std::is_same_v<Received, Battle::GateCommand> ||
                                std::is_same_v<Received, Battle::GateState>)
-            {
-                if constexpr (std::is_same_v<Received, Battle::GateCommand>)
-                    if (received.result != 1)
-                        return {};
-                const auto index = Kernel::ActorWithKey(world, received.key);
-                auto& actor = world.Actors()[index];
-                if constexpr (std::is_same_v<Received, Battle::GateCommand>)
-                {
-                    if (actor.word376 != 0x115)
-                        return {};
-                }
-                else if (received.open != 0 && world.SelectedTargets()[2] == static_cast<std::int32_t>(index) &&
-                         world.SelectedTargets()[4] != -1)
-                    world.SelectedTargets()[4] = -1;
-                if (context.entryResources == nullptr)
-                    return Core::Unexpected(std::string("0x44f340/0x44f560: faltan los recursos de la puerta"));
-                return SetTheCastleGate(actor, actor, received.open != 0, *context.entryResources);
-            }
+                return ApplyTheGate(received, context);
             else if constexpr (std::is_same_v<Received, Battle::CrownAccess>)
                 return CrownAccess(received, context);
             else if constexpr (std::is_same_v<Received, Battle::CrownRegistration>)
@@ -290,22 +318,9 @@ Core::Expected<void, std::string> ApplyCastleBattleCommand(const Battle::CastleB
                 return {};
             }
             else if constexpr (std::is_same_v<Received, Battle::WeaponOpen>)
-            {
-                if (received.result == 1)
-                    return ApplySiegeWeaponOpen(context, received.key, received.mode);
-                if (received.result == 0)
-                    return WeaponFailure(context, false);
-                return {};
-            }
+                return OpenTheWeapon(received, context);
             else if constexpr (std::is_same_v<Received, Battle::WeaponFire>)
-            {
-                if (received.mode == 0)
-                    return WeaponFailure(context, true);
-                if (context.entryResources == nullptr)
-                    return Core::Unexpected(std::string("0x44eea0: faltan los recursos del disparo del castillo"));
-                return ApplyTheSiegeWeaponFire(received.key, received.kind, received.mode, received.x, received.y,
-                                               *context.entryResources);
-            }
+                return FireTheWeapon(received, context);
             else if constexpr (std::is_same_v<Received, Battle::WeaponImpact>)
             {
                 if (context.entryResources == nullptr)

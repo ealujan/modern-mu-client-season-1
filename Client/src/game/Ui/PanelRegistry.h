@@ -293,8 +293,31 @@ public:
 private:
     void PlayTheSounds() const;
     [[nodiscard]] IPanel* PanelOf(PanelId id) const;
+    [[nodiscard]] bool IsAnyOpen();
+    // 0x6599a0's cases: false for an id without one.
+    [[nodiscard]] Core::Expected<bool, std::string> OpenTheCase(PanelId id, std::uint32_t auxiliary, PanelId mask);
+    [[nodiscard]] Core::Expected<bool, std::string> OpenTheInventory(std::uint32_t auxiliary, PanelId mask);
+    [[nodiscard]] Core::Expected<void, std::string> OpenTheTrade();
+    [[nodiscard]] Core::Expected<void, std::string> OpenTheShop(PanelId id, std::uint32_t auxiliary);
+    void OpenPanel2000();
+    [[nodiscard]] Core::Expected<void, std::string> OpenTheEventNpc(PanelId id);
+    [[nodiscard]] Core::Expected<void, std::string> OpenThePet(PanelId id, std::uint32_t auxiliary);
+    [[nodiscard]] Core::Expected<bool, std::string> OpenTheCharacter(std::uint32_t auxiliary, PanelId mask);
     // 0x6599a0's case of a panel whose owner does the rest once the mask closed the others.
     [[nodiscard]] Core::Expected<void, std::string> OpenedByItsOwner(PanelId id, std::uint32_t auxiliary);
+    // The same, and then the panel's byte to 1.
+    [[nodiscard]] Core::Expected<void, std::string> OpenedByItsOwner(PanelId id, std::uint32_t auxiliary,
+                                                                     std::uint8_t& opened);
+    // 0x65cae0's pairs: the second closes only if the first did.
+    [[nodiscard]] Core::Expected<bool, std::string> CloseOneThenTheOther(PanelId first, PanelId second, bool aux);
+    [[nodiscard]] Core::Expected<bool, std::string> CloseTheCastleSiegeList(bool aux);
+    // 0x657ab0's check of one open panel: false only for an NPC window that did not close.
+    [[nodiscard]] Core::Expected<bool, std::string> CloseTheCase(PanelId id, bool aux);
+    [[nodiscard]] Core::Expected<bool, std::string> CloseTheTrade(bool aux);
+    [[nodiscard]] Core::Expected<bool, std::string> CloseTheShop(PanelId id, bool aux);
+    [[nodiscard]] Core::Expected<bool, std::string> CloseTheQuests(bool aux);
+    void CloseTheInventory();
+    [[nodiscard]] Core::Expected<bool, std::string> CloseTheEventNpc(PanelId id, bool aux);
     // 0x657ab0's case of a panel whose owner closes it.
     [[nodiscard]] Core::Expected<bool, std::string> ClosedByItsOwner(PanelId id, bool aux);
     // 0x6599a0 with 0x40, 0x100 and 0x10000: with the rest closed, the outside part, the inventory and the panel's

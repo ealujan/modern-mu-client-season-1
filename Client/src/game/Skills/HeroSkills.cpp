@@ -390,13 +390,116 @@ RightButton StepTheRightButton(Kernel::ActorState& hero, std::uint8_t& skill, Ke
     ui.rightClick = false;
     return RightButton::Uses;
 }
+
+bool TheInputUsesTheSkill(Kernel::ActorState& hero, std::uint8_t& skill, const HeroSkillContext& context)
+{
+    Kernel::WorldState& world = context.world;
+    Movement::GameMovementState& state = context.movement;
+    Kernel::MouseState& mouse = world.Mouse();
+    Ui::GameUiState& ui = world.GameUi();
+    if (state.movementBlocked)
+    {
+        // 0x57d261..0x57d282: locked, only the left click (the edge is spent) or the button down, without the clock.
+        if (!mouse.pendingClick && !mouse.leftHeld)
+            return false;
+        mouse.pendingClick = false;
+        return true;
+    }
+    const RightButton right = StepTheRightButton(hero, skill, world);
+    if (right == RightButton::Leaves)
+        return false;
+    bool uses = right == RightButton::Uses;
+    // 0x57d1bc..0x57d1ef: auto attack with the other choice (0x6c8e38) at 2 and a chosen target.
+    if (AutoAttacksHere(world, world.CurrentMap()) && world.SelectedTargets()[4] == 2 &&
+        world.SelectedTargets()[2] != -1)
+        uses = true;
+    if (!uses)
+    {
+        // 0x57d23c..0x57d260.
+        state.actionInputTime = context.worldTime;
+        state.actionInputElapsed = 0.0f;
+        return false;
+    }
+    // 0x57d1f8..0x57d22d: since the last time without use, in s; at 3600 it releases the right button.
+    const double elapsed = (static_cast<double>(context.worldTime) - static_cast<double>(state.actionInputTime)) *
+                           static_cast<double>(SecondsPerMillisecond);
+    state.actionInputElapsed = static_cast<float>(elapsed);
+    if (!(elapsed < MaximumHoldSeconds))
+    {
+        ui.rightClick = false;
+        ui.rightDown = false;
+        return false;
+    }
+    return true;
+}
+
+Core::Expected<bool, std::string> MayUseTheSkill(Kernel::ActorState& hero, std::uint8_t skill,
+                                                 const HeroSkillContext& context)
+{
+    Kernel::WorldState& world = context.world;
+    Movement::GameMovementState& state = context.movement;
+    // 0x57d28f..0x57d2c3.
+    state.followTarget = -1;
+    const Kernel::ActorState& published = world.Hero();
+    if ((published.flags78 & HiddenHeroFlag) != HiddenHeroFlag)
+    {
+        const auto ordered = UseTheRavenOrder(hero, published.skillIndex, context);
+        if (!ordered.HasValue())
+            return Core::Unexpected(ordered.Error());
+        if (ordered.Value())
+            return false;
+    }
+    if (!UsableOnThisMap(skill, world, world.CurrentMap()))
+        return false;
+    const auto party = PartyByteOf(skill, context);
+    if (!party.HasValue())
+        return Core::Unexpected(party.Error());
+    if (party.Value() == 2 && (hero.flags78 & PartySkillFlag) != PartySkillFlag)
+        return false;
+    if (hero.dying != 0)
+        return false;
+    // 0x57d33d..0x57d3a5: in the safe zone, only in Blood Castle or Chaos Castle and with the listed skills.
+    if (hero.safeZone != 0)
+    {
+        if (!(world.CurrentMap() >= FirstBloodCastleMap && world.CurrentMap() <= LastBloodCastleMap) &&
+            !IsChaosCastle(world.CurrentMap()))
+            return false;
+        if (!UsableInTheSafeZone(skill))
+            return false;
+    }
+    return true;
+}
+
+// 0x57d4be..0x57d51f: the target and, from the logical cell (Y before X), whether it is seen. MuRet takes the
+// line that leaves TerrainWall (0x55886d reads past the 65536 WORDs) as no line (08, P-C256). 0x57d4c7: nobody
+// looks at the result.
+Core::Expected<bool, std::string> UseTheSeenWeaponSkill(Kernel::ActorState& hero, CharacterClass heroClass,
+                                                        std::uint8_t skill, const HeroSkillContext& context)
+{
+    Movement::GameMovementState& state = context.movement;
+    if (auto aimed = AimTheHeroSkill(hero, context); !aimed.HasValue())
+        return Core::Unexpected(std::move(aimed).Error());
+    const auto y = ReadCell(hero.cellYAccesses, hero.cellY, context.random);
+    const auto x = ReadCell(hero.cellXAccesses, hero.cellX, context.random);
+    const Terrain::WorldTerrain& terrain = Terrain::TerrainOrEmpty(context.terrain);
+    if (!terrain.attributes)
+        return Core::Unexpected(std::string("0x558800: falta TerrainWall para ver el blanco de la skill"));
+    const bool seen =
+        Pathfinding::CanSeeTheCell(terrain.attributes->cells, x, y, std::bit_cast<std::int32_t>(state.targetX),
+                                   std::bit_cast<std::int32_t>(state.targetY))
+            .value_or(false);
+    if (seen)
+        return UseTheWeaponSkills(hero, heroClass, skill, context);
+    // 0x57d760..0x57d774: the three at 0 and the chosen target at −1.
+    state.weaponSkill = Movement::WeaponSkillRequest{.active = 0, .slot = 0, .target = -1};
+    return false;
+}
 } // namespace
 
 Core::Expected<void, std::string> UseTheHeroSkill(Kernel::ActorState& hero, const HeroSkillContext& context)
 {
     Kernel::WorldState& world = context.world;
     Movement::GameMovementState& state = context.movement;
-    Kernel::MouseState& mouse = world.Mouse();
     Ui::GameUiState& ui = world.GameUi();
     // 0x57cfe2..0x57d00f.
     if (state.inputBlocked || ui.mouseOnUi != 0 || (hero.flags78 & FrozenHeroFlag) == FrozenHeroFlag)
@@ -421,72 +524,13 @@ Core::Expected<void, std::string> UseTheHeroSkill(Kernel::ActorState& hero, cons
     if (!range.HasValue())
         return Core::Unexpected(range.Error());
     state.selectedSkillRange = range.Value();
-    bool uses = false;
-    if (state.movementBlocked)
-    {
-        // 0x57d261..0x57d282: locked, only the left click (the edge is spent) or the button down, without the clock.
-        if (!mouse.pendingClick && !mouse.leftHeld)
-            return {};
-        mouse.pendingClick = false;
-        uses = true;
-    }
-    else
-    {
-        const RightButton right = StepTheRightButton(hero, skill, world);
-        if (right == RightButton::Leaves)
-            return {};
-        uses = right == RightButton::Uses;
-        // 0x57d1bc..0x57d1ef: auto attack with the other choice (0x6c8e38) at 2 and a chosen target.
-        if (AutoAttacksHere(world, world.CurrentMap()) && world.SelectedTargets()[4] == 2 &&
-            world.SelectedTargets()[2] != -1)
-            uses = true;
-        if (!uses)
-        {
-            // 0x57d23c..0x57d260.
-            state.actionInputTime = context.worldTime;
-            state.actionInputElapsed = 0.0f;
-            return {};
-        }
-        // 0x57d1f8..0x57d22d: since the last time without use, in s; at 3600 it releases the right button.
-        const double elapsed = (static_cast<double>(context.worldTime) - static_cast<double>(state.actionInputTime)) *
-                               static_cast<double>(SecondsPerMillisecond);
-        state.actionInputElapsed = static_cast<float>(elapsed);
-        if (!(elapsed < MaximumHoldSeconds))
-        {
-            ui.rightClick = false;
-            ui.rightDown = false;
-            return {};
-        }
-    }
-    // 0x57d28f..0x57d2c3.
-    state.followTarget = -1;
-    const Kernel::ActorState& published = world.Hero();
-    if ((published.flags78 & HiddenHeroFlag) != HiddenHeroFlag)
-    {
-        const auto ordered = UseTheRavenOrder(hero, published.skillIndex, context);
-        if (!ordered.HasValue())
-            return Core::Unexpected(ordered.Error());
-        if (ordered.Value())
-            return {};
-    }
-    if (!UsableOnThisMap(skill, world, world.CurrentMap()))
+    if (!TheInputUsesTheSkill(hero, skill, context))
         return {};
-    const auto party = PartyByteOf(skill, context);
-    if (!party.HasValue())
-        return Core::Unexpected(party.Error());
-    if (party.Value() == 2 && (hero.flags78 & PartySkillFlag) != PartySkillFlag)
+    const auto allowed = MayUseTheSkill(hero, skill, context);
+    if (!allowed.HasValue())
+        return Core::Unexpected(allowed.Error());
+    if (!allowed.Value())
         return {};
-    if (!uses || hero.dying != 0)
-        return {};
-    // 0x57d33d..0x57d3a5: in the safe zone, only in Blood Castle or Chaos Castle and with the listed skills.
-    if (hero.safeZone != 0)
-    {
-        if (!(world.CurrentMap() >= FirstBloodCastleMap && world.CurrentMap() <= LastBloodCastleMap) &&
-            !IsChaosCastle(world.CurrentMap()))
-            return {};
-        if (!UsableInTheSafeZone(skill))
-            return {};
-    }
     if (AutoAttacksHere(world, world.CurrentMap()))
         world.SelectedTargets()[4] = AutoTargetOf(heroClass, skill);
     switch (GateOfTheAction(hero))
@@ -501,33 +545,11 @@ Core::Expected<void, std::string> UseTheHeroSkill(Kernel::ActorState& hero, cons
     }
     if (heroClass != CharacterClass::DarkWizard)
     {
-        // 0x57d4be..0x57d51f: the target and, from the logical cell (Y before X), whether it is seen. MuRet takes the
-        // line that leaves TerrainWall (0x55886d reads past the 65536 WORDs) as no line (08, P-C256). 0x57d4c7: nobody
-        // looks at the result.
-        if (auto aimed = AimTheHeroSkill(hero, context); !aimed.HasValue())
-            return Core::Unexpected(std::move(aimed).Error());
-        const auto y = ReadCell(hero.cellYAccesses, hero.cellY, context.random);
-        const auto x = ReadCell(hero.cellXAccesses, hero.cellX, context.random);
-        const Terrain::WorldTerrain& terrain = Terrain::TerrainOrEmpty(context.terrain);
-        if (!terrain.attributes)
-            return Core::Unexpected(std::string("0x558800: falta TerrainWall para ver el blanco de la skill"));
-        const bool seen =
-            Pathfinding::CanSeeTheCell(terrain.attributes->cells, x, y, std::bit_cast<std::int32_t>(state.targetX),
-                                       std::bit_cast<std::int32_t>(state.targetY))
-                .value_or(false);
-        if (seen)
-        {
-            const auto used = UseTheWeaponSkills(hero, heroClass, skill, context);
-            if (!used.HasValue())
-                return Core::Unexpected(used.Error());
-            if (used.Value())
-                return {};
-        }
-        else
-        {
-            // 0x57d760..0x57d774: the three at 0 and the chosen target at −1.
-            state.weaponSkill = Movement::WeaponSkillRequest{.active = 0, .slot = 0, .target = -1};
-        }
+        const auto used = UseTheSeenWeaponSkill(hero, heroClass, skill, context);
+        if (!used.HasValue())
+            return Core::Unexpected(used.Error());
+        if (used.Value())
+            return {};
     }
     return UseTheClassSkill(hero, heroClass, skill, context);
 }

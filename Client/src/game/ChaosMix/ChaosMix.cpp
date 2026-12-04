@@ -333,12 +333,10 @@ bool CountByType(Tally& tally, const Kernel::ItemState& item, std::int32_t level
     }
 }
 
-// A cell with a type and +0x3c (0x5fd5bd..0x5fd7b7).
-Core::Expected<void, std::string> CountTheItem(Tally& tally, ChaosMixState& mix, const Kernel::ItemState& item,
-                                               const Tables::ItemTable* items, const Kernel::WorldState& world)
+// 0x5fd5ca..0x5fd60d: the largest width and height.
+Core::Expected<void, std::string> WidenTheMix(ChaosMixState& mix, const Kernel::ItemState& item,
+                                              const Tables::ItemTable* items)
 {
-    ++tally.total;
-    // 0x5fd5ca..0x5fd60d: the largest width and height.
     auto footprint = Items::ItemFootprintOf(items, item.id, "0x5fd5ef");
     if (!footprint.HasValue())
         return Core::Unexpected(footprint.Error());
@@ -346,6 +344,61 @@ Core::Expected<void, std::string> CountTheItem(Tally& tally, ChaosMixState& mix,
         mix.mixWidth = footprint.Value().width;
     if (mix.mixHeight <= footprint.Value().height)
         mix.mixHeight = footprint.Value().height;
+    return {};
+}
+
+// 0x5fd631..0x5fd6b1: the first excellent option: the weapon or the armor and its price in mode 1.
+Core::Expected<void, std::string> CountTheExcellent(Tally& tally, ChaosMixState& mix, const Kernel::ItemState& item,
+                                                    const Tables::ItemTable* items, const Kernel::WorldState& world)
+{
+    const std::int32_t type = Signed(item.id);
+    auto excellent = WithTheFirstExcellent(item, "0x5fd63c",
+                                           [&]() -> Core::Expected<void, std::string>
+                                           {
+                                               if (type >= 0 && type < WeaponsEnd)
+                                                   ++tally.excellentWeapons;
+                                               else if (type >= WeaponsEnd)
+                                                   ++tally.excellentArmors;
+                                               auto price =
+                                                   PriceOf(item, items, Items::InventoryPrice, world, "0x5fd671");
+                                               if (!price.HasValue())
+                                                   return Core::Unexpected(price.Error());
+                                               mix.mixExcellentValue = static_cast<std::int32_t>(
+                                                   static_cast<std::uint32_t>(mix.mixExcellentValue) + price.Value());
+                                               if (mix.mixExcellentValue > MaxExcellentValue)
+                                                   mix.mixExcellentValue = MaxExcellentValue;
+                                               return {};
+                                           });
+    if (!excellent.HasValue())
+        return Core::Unexpected(excellent.Error());
+    if (!excellent.Value())
+        ++tally.notExcellent;
+    return {};
+}
+
+// 0x5fd785..0x5fd7b7: luck.
+Core::Expected<void, std::string> ApplyTheLuck(ChaosMixState& mix, const Kernel::ItemState& item, bool writes)
+{
+    for (std::size_t i = 0; i < item.optionCount; ++i)
+    {
+        auto tag = OptionByte(item, i, "0x5fd795");
+        if (!tag.HasValue())
+            return Core::Unexpected(tag.Error());
+        if (tag.Value() != LuckOption)
+            continue;
+        if (writes)
+            mix.mixLuck = 1;
+    }
+    return {};
+}
+
+// A cell with a type and +0x3c (0x5fd5bd..0x5fd7b7).
+Core::Expected<void, std::string> CountTheItem(Tally& tally, ChaosMixState& mix, const Kernel::ItemState& item,
+                                               const Tables::ItemTable* items, const Kernel::WorldState& world)
+{
+    ++tally.total;
+    if (auto widened = WidenTheMix(mix, item, items); !widened.HasValue())
+        return widened;
     const std::int32_t level = LevelOf(item);
     const std::int32_t type = Signed(item.id);
     // [EBP − 8], [EBP − 0x10] and [EBP − 0xb8]: whether it checks luck, whether it also writes it in 0x7d2dc9c by the
@@ -355,28 +408,8 @@ Core::Expected<void, std::string> CountTheItem(Tally& tally, ChaosMixState& mix,
     bool luckIsGlobal = true;
     if (type < FirstWings && level >= ExcellentFromLevel)
     {
-        // 0x5fd631..0x5fd6b1: the first excellent option: the weapon or the armor and its price in mode 1.
-        auto excellent =
-            WithTheFirstExcellent(item, "0x5fd63c",
-                                  [&]() -> Core::Expected<void, std::string>
-                                  {
-                                      if (type >= 0 && type < WeaponsEnd)
-                                          ++tally.excellentWeapons;
-                                      else if (type >= WeaponsEnd)
-                                          ++tally.excellentArmors;
-                                      auto price = PriceOf(item, items, Items::InventoryPrice, world, "0x5fd671");
-                                      if (!price.HasValue())
-                                          return Core::Unexpected(price.Error());
-                                      mix.mixExcellentValue = static_cast<std::int32_t>(
-                                          static_cast<std::uint32_t>(mix.mixExcellentValue) + price.Value());
-                                      if (mix.mixExcellentValue > MaxExcellentValue)
-                                          mix.mixExcellentValue = MaxExcellentValue;
-                                      return {};
-                                  });
-        if (!excellent.HasValue())
-            return Core::Unexpected(excellent.Error());
-        if (!excellent.Value())
-            ++tally.notExcellent;
+        if (auto excellent = CountTheExcellent(tally, mix, item, items, world); !excellent.HasValue())
+            return excellent;
     }
     else if (type != Chaos && type != Life && (type != Fenrir || (item.flags1b & 0x3fu) != 0))
     {
@@ -403,20 +436,9 @@ Core::Expected<void, std::string> CountTheItem(Tally& tally, ChaosMixState& mix,
         if (auto rest = CountTheRest(tally, mix, item, level, checksLuck, items, world); !rest.HasValue())
             return rest;
     }
-    // 0x5fd785..0x5fd7b7: luck.
     if (!checksLuck)
         return {};
-    for (std::size_t i = 0; i < item.optionCount; ++i)
-    {
-        auto tag = OptionByte(item, i, "0x5fd795");
-        if (!tag.HasValue())
-            return Core::Unexpected(tag.Error());
-        if (tag.Value() != LuckOption)
-            continue;
-        if (luckIsGlobal || luckByLevel)
-            mix.mixLuck = 1;
-    }
-    return {};
+    return ApplyTheLuck(mix, item, luckIsGlobal || luckByLevel);
 }
 
 // 0x5fdac0..0x5fdc30: those decided by the total count.

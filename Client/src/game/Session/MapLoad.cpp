@@ -284,6 +284,60 @@ void ReleaseTheFrontEndWorld(Kernel::WorldState& world)
     KillOtherActors(world, NoKey);
 }
 
+namespace
+{
+TerrainFileNames TerrainFileNamesOf(Maps::MapId map, std::uint8_t crywolfState, bool reusePreviousPaths,
+                                    bool siegeActive)
+{
+    // 0x61a6d0: 0x42fe50 reads Crywolf's state after the .map. With 0 (the .bss's, Q-C340) map 34 loads
+    // EncTerrain35.att and TerrainLight; with 1 and 2 (the BD 00, 0x42fe80), EncTerrain351/352.att (world · 10 + state,
+    // 0x61a706, 0x61a710) and TerrainLight1/2 (0x61a8d2, 0x61a8dd). With 3 or more, the .att by the .map's path and the
+    // light by TerrainHeight.bmp's (0x63b490 makes it OZJ).
+    TerrainFileNames names;
+    if (map == CrywolfMap)
+    {
+        if (reusePreviousPaths)
+        {
+            names.reusePreviousPaths = true;
+            names.lightName = "TerrainHeight";
+        }
+        else if (crywolfState != Protocol::Events::CrywolfPeaceState)
+        {
+            names.attributesNumber =
+                static_cast<std::int32_t>(Maps::WorldFolderNumber(Maps::LowByte(CrywolfMap))) * 10 + crywolfState;
+            names.lightName =
+                crywolfState == Protocol::Events::CrywolfOccupiedState ? "TerrainLight1" : "TerrainLight2";
+        }
+    }
+    // 61a6ea/61a8af: the active state picks 312 and TerrainLight2; MAP and OBJ keep world 31.
+    if (map == CastleSiegeMap && siegeActive)
+    {
+        constexpr std::int32_t WarAttributes = 312;
+        names.attributesNumber = WarAttributes;
+        names.lightName = "TerrainLight2";
+    }
+    return names;
+}
+
+Core::Expected<void, std::string> CreateTheKalimaWorld(Kernel::WorldMap& loaded, Maps::MapId map)
+{
+    // 0x61a920 then 0x4377a0: earlier errors keep 0x723c48; only here does 0x4378c0 release it.
+    loaded.kalima.reset();
+    if (Maps::IsKalimaMap(map))
+    {
+        try
+        {
+            loaded.kalima = std::make_unique<MapScripts::Kalima::KalimaWorld>(map);
+        }
+        catch (const std::bad_alloc&)
+        {
+            return Core::Unexpected(std::string("0x4377a0: no se pudo reservar el mundo de Kalima"));
+        }
+    }
+    return {};
+}
+} // namespace
+
 Core::Expected<void, std::string> LoadMap(std::uint8_t argumentMap, const MapLoadContext& context)
 {
     if (context.world.AudioPlayback() != nullptr)
@@ -332,51 +386,13 @@ Core::Expected<void, std::string> LoadMap(std::uint8_t argumentMap, const MapLoa
             return prepared;
     }
     FillTheGrassOffsets(loaded.grassOffsets, context.random);
-    // 0x61a6d0: 0x42fe50 reads Crywolf's state after the .map. With 0 (the .bss's, Q-C340) map 34 loads
-    // EncTerrain35.att and TerrainLight; with 1 and 2 (the BD 00, 0x42fe80), EncTerrain351/352.att (world · 10 + state,
-    // 0x61a706, 0x61a710) and TerrainLight1/2 (0x61a8d2, 0x61a8dd). With 3 or more, the .att by the .map's path and the
-    // light by TerrainHeight.bmp's (0x63b490 makes it OZJ).
-    TerrainFileNames names;
-    if (map == CrywolfMap)
-    {
-        if (reusePreviousPaths)
-        {
-            names.reusePreviousPaths = true;
-            names.lightName = "TerrainHeight";
-        }
-        else if (crywolfState != Protocol::Events::CrywolfPeaceState)
-        {
-            names.attributesNumber =
-                static_cast<std::int32_t>(Maps::WorldFolderNumber(Maps::LowByte(CrywolfMap))) * 10 + crywolfState;
-            names.lightName =
-                crywolfState == Protocol::Events::CrywolfOccupiedState ? "TerrainLight1" : "TerrainLight2";
-        }
-    }
-    // 61a6ea/61a8af: the active state picks 312 and TerrainLight2; MAP and OBJ keep world 31.
-    if (map == CastleSiegeMap && context.world.CastleFlags().siegeActive)
-    {
-        constexpr std::int32_t WarAttributes = 312;
-        names.attributesNumber = WarAttributes;
-        names.lightName = "TerrainLight2";
-    }
+    const TerrainFileNames names =
+        TerrainFileNamesOf(map, crywolfState, reusePreviousPaths, context.world.CastleFlags().siegeActive);
     if (auto files = LoadTheFiles(context, loaded, map, names); !files.HasValue())
     {
         return files;
     }
-    // 0x61a920 then 0x4377a0: earlier errors keep 0x723c48; only here does 0x4378c0 release it.
-    loaded.kalima.reset();
-    if (Maps::IsKalimaMap(map))
-    {
-        try
-        {
-            loaded.kalima = std::make_unique<MapScripts::Kalima::KalimaWorld>(map);
-        }
-        catch (const std::bad_alloc&)
-        {
-            return Core::Unexpected(std::string("0x4377a0: no se pudo reservar el mundo de Kalima"));
-        }
-    }
-    return {};
+    return CreateTheKalimaWorld(loaded, map);
 }
 
 Core::Expected<void, std::string> LoadTheSelectionMap(std::uint8_t map, const FrontEnd::SelectionMapLoad& load)

@@ -285,6 +285,56 @@ Kernel::GameObjectPass ObjectPassOf(GameFrame& frame)
         .crywolfObjects = &world.States().crywolfObjects};
 }
 
+Actors::Drawing::GameCharacterPass CharacterPassOf(GameFrame& frame,
+                                                   const Actors::Drawing::ItemDrawContext& itemContext,
+                                                   std::optional<std::string>& poseFailure)
+{
+    Render::Frame::SceneCanvas& canvas = *frame.canvas;
+    Kernel::WorldState& world = *frame.context.world;
+    return Actors::Drawing::GameCharacterPass{
+        .dynamicLighting = &FrameLighting(frame),
+        .clothWorld = &FrameCloth(frame),
+        .frameClock = canvas.frameClock,
+        .originalFrames = frame.drawFrames,
+        // 0x510d00 outlines the chosen ones the previous draw's picking left (0x59ec80 runs after the characters):
+        // 0x6c8e30 and 0x6c8e2c.
+        .hovered = world.SelectedTargets()[2],
+        .targeted = world.SelectedTargets()[1],
+        .cloths = world.ActorCloths(),
+        .sprites = &FrameSpritesForDraw(frame),
+        .poseCarry = &FramePoseCarry(frame),
+        .joints = FrameTail(frame).joints,
+        .particles = &FrameParticles(frame),
+        .effects = &FrameEffects(frame),
+        .itemContext = &itemContext,
+        .pace = OriginalFramePaceOf(frame.context.pacing),
+        .onPose =
+            [&frame, &poseFailure](std::uint16_t model, std::span<const Math::BoneTransform> bones,
+                                   const Models::ObjectTransform& transform, bool translated)
+        {
+            const auto published = Actors::Drawing::PublishPoseRaw(FramePoseCarry(frame), *frame.models, model, bones,
+                                                                   transform, translated);
+            if (!published.HasValue() && !poseFailure)
+                poseFailure = published.Error();
+        },
+        .publishProjectedPose = true,
+        .pickingBoxes = frame.projectingFrame ? std::span(frame.projection->actorPickingBoxes)
+                                              : std::span<Actors::ActorPickingBox>{},
+        .poseBones = [&frame](std::uint16_t)
+        { return std::span<const Math::BoneTransform>(FramePoseCarry(frame).bones); },
+        .worldModels = frame.worldModelsMap ? &frame.worldModels : nullptr,
+        .polygon = &frame.drawPolygon,
+        .fixedHeight = CameraState(frame).fixedHeight,
+        .terrain = &MapTerrain(frame),
+        .guildMarks = &frame.guildMarks,
+        .kalima = FrameKalima(frame),
+        .cameraShake = frame.projectingFrame ? &frame.projection->cameraShake : &CameraInputState(frame).shake,
+        .faunaModels = &LoadedFaunaModels(frame),
+        .drawBuffers = &frame.characterBuffers,
+        .hooks = &frame.characterDrawHooks,
+        .effectSpawner = &frame.effectSpawner};
+}
+
 // 0x510d00 with the frame's trapezoid and copies; without the models, only the picking boxes and the doors.
 Core::Expected<void, std::string> DrawTheCharacterPass(GameFrame& frame)
 {
@@ -302,50 +352,8 @@ Core::Expected<void, std::string> DrawTheCharacterPass(GameFrame& frame)
     Actors::Drawing::ItemSpecialDrawContext special;
     Actors::Drawing::ItemDrawContext itemContext;
     FillTheItemContexts(frame, special, itemContext, canvas.frameClock, frames);
-    const auto drawn = Actors::Drawing::DrawGameCharacters(
-        canvas.models, *frame.models, world,
-        Actors::Drawing::GameCharacterPass{
-            .dynamicLighting = &FrameLighting(frame),
-            .clothWorld = &FrameCloth(frame),
-            .frameClock = canvas.frameClock,
-            .originalFrames = frames,
-            // 0x510d00 outlines the chosen ones the previous draw's picking left (0x59ec80 runs after the characters):
-            // 0x6c8e30 and 0x6c8e2c.
-            .hovered = world.SelectedTargets()[2],
-            .targeted = world.SelectedTargets()[1],
-            .cloths = world.ActorCloths(),
-            .sprites = &FrameSpritesForDraw(frame),
-            .poseCarry = &FramePoseCarry(frame),
-            .joints = FrameTail(frame).joints,
-            .particles = &FrameParticles(frame),
-            .effects = &FrameEffects(frame),
-            .itemContext = &itemContext,
-            .pace = OriginalFramePaceOf(frame.context.pacing),
-            .onPose =
-                [&](std::uint16_t model, std::span<const Math::BoneTransform> bones,
-                    const Models::ObjectTransform& transform, bool translated)
-            {
-                const auto published = Actors::Drawing::PublishPoseRaw(FramePoseCarry(frame), *frame.models, model,
-                                                                       bones, transform, translated);
-                if (!published.HasValue() && !poseFailure)
-                    poseFailure = published.Error();
-            },
-            .publishProjectedPose = true,
-            .pickingBoxes = frame.projectingFrame ? std::span(frame.projection->actorPickingBoxes)
-                                                  : std::span<Actors::ActorPickingBox>{},
-            .poseBones = [&](std::uint16_t)
-            { return std::span<const Math::BoneTransform>(FramePoseCarry(frame).bones); },
-            .worldModels = frame.worldModelsMap ? &frame.worldModels : nullptr,
-            .polygon = &frame.drawPolygon,
-            .fixedHeight = CameraState(frame).fixedHeight,
-            .terrain = &MapTerrain(frame),
-            .guildMarks = &frame.guildMarks,
-            .kalima = FrameKalima(frame),
-            .cameraShake = frame.projectingFrame ? &frame.projection->cameraShake : &CameraInputState(frame).shake,
-            .faunaModels = &LoadedFaunaModels(frame),
-            .drawBuffers = &frame.characterBuffers,
-            .hooks = &frame.characterDrawHooks,
-            .effectSpawner = &frame.effectSpawner});
+    const auto drawn = Actors::Drawing::DrawGameCharacters(canvas.models, *frame.models, world,
+                                                           CharacterPassOf(frame, itemContext, poseFailure));
     if (poseFailure)
         return Core::Unexpected(*poseFailure);
     return drawn;

@@ -259,6 +259,48 @@ std::string ResultName(const EventMapObject& event, std::size_t record)
     return name;
 }
 
+Result DrawTheRankingHeaders(Ui::GameHudContext& context)
+{
+    for (std::size_t column = 0; column < RankingColumns.size(); ++column)
+    {
+        const std::size_t index = FirstRankingHeaderText + column;
+        if (index == SkippedRankingHeaderText)
+            continue;
+        auto header = TextOf(context, index, "0x40beb9");
+        if (!header.HasValue())
+            return Core::Unexpected(std::move(header).Error());
+        const int x = RankingColumns[column] + (column == 2 ? 10 : 0);
+        DrawLine(context, x, RankingHeaderTop, header.Value());
+    }
+    return {};
+}
+
+Result DrawTheRankingCells(Ui::GameHudContext& context, const EventMapObject& event, std::size_t record, int y)
+{
+    struct Cell
+    {
+        Render::PackedColor color;
+        std::string_view format;
+        std::size_t offset;
+        std::string_view where;
+    };
+    const std::array<Cell, 3> cells{{{PointsColor, ScoreFormat, 0xc, "0x40c011"},
+                                     {ExperienceColor, RewardFormat, 0x10, "0x40c047"},
+                                     {ZenColor, RewardFormat, 0x14, "0x40c07d"}}};
+    for (std::size_t cell = 0; cell < cells.size(); ++cell)
+    {
+        context.hud.textColors.text = cells[cell].color;
+        const std::array<Crt::FormatArgument, 1> value{
+            ResultDword(event, record * ResultRecordBytes + cells[cell].offset)};
+        auto text =
+            Formatted(Crt::FormatFunction::Wsprintf, cells[cell].format, value, CastleTextBuffer, cells[cell].where);
+        if (!text.HasValue())
+            return Core::Unexpected(std::move(text).Error());
+        DrawLine(context, RankingColumns[cell + 2], y, text.Value());
+    }
+    return {};
+}
+
 // 0x40bdd0: Devil Square.
 Result DrawTheDevilSquareRanking(Ui::GameHudContext& context, const EventMapObject& event)
 {
@@ -278,17 +320,8 @@ Result DrawTheDevilSquareRanking(Ui::GameHudContext& context, const EventMapObje
         return Core::Unexpected(std::move(honor).Error());
     DrawLine(context, RankingTitleLeft, 0x56, honor.Value());
     sprites.SetColor(RankingHeaderColor);
-    for (std::size_t column = 0; column < RankingColumns.size(); ++column)
-    {
-        const std::size_t index = FirstRankingHeaderText + column;
-        if (index == SkippedRankingHeaderText)
-            continue;
-        auto header = TextOf(context, index, "0x40beb9");
-        if (!header.HasValue())
-            return Core::Unexpected(std::move(header).Error());
-        const int x = RankingColumns[column] + (column == 2 ? 10 : 0);
-        DrawLine(context, x, RankingHeaderTop, header.Value());
-    }
+    if (auto headers = DrawTheRankingHeaders(context); !headers.HasValue())
+        return headers;
     sprites.SetColor(White);
     int y = RankingFirstRow;
     const std::int32_t count = event.field24;
@@ -318,28 +351,45 @@ Result DrawTheDevilSquareRanking(Ui::GameHudContext& context, const EventMapObje
         context.hud.textColors.text = WhiteText;
         DrawLine(context, RankingColumns[0], y, rankText.Value());
         DrawLine(context, RankingColumns[1], y, ResultName(event, record));
-        struct Cell
-        {
-            Render::PackedColor color;
-            std::string_view format;
-            std::size_t offset;
-            std::string_view where;
-        };
-        const std::array<Cell, 3> cells{{{PointsColor, ScoreFormat, 0xc, "0x40c011"},
-                                         {ExperienceColor, RewardFormat, 0x10, "0x40c047"},
-                                         {ZenColor, RewardFormat, 0x14, "0x40c07d"}}};
-        for (std::size_t cell = 0; cell < cells.size(); ++cell)
-        {
-            context.hud.textColors.text = cells[cell].color;
-            const std::array<Crt::FormatArgument, 1> value{
-                ResultDword(event, record * ResultRecordBytes + cells[cell].offset)};
-            auto text = Formatted(Wsprintf, cells[cell].format, value, CastleTextBuffer, cells[cell].where);
-            if (!text.HasValue())
-                return Core::Unexpected(std::move(text).Error());
-            DrawLine(context, RankingColumns[cell + 2], y, text.Value());
-        }
+        if (auto cells = DrawTheRankingCells(context, event, record, y); !cells.HasValue())
+            return cells;
         y += RankingRowStep;
     }
+    return {};
+}
+
+Result DrawTheResultText(Ui::GameHudContext& context, int y, std::size_t index, std::string_view where)
+{
+    auto text = TextOf(context, index, where);
+    if (!text.HasValue())
+        return Core::Unexpected(std::move(text).Error());
+    DrawCentered(context, BoxCenter, y, text.Value());
+    return {};
+}
+
+Result DrawTheChaosCastleTitles(Ui::GameHudContext& context, bool won)
+{
+    auto quest = TextOf(context, ChaosCastleQuestText, "0x40527c");
+    auto second = TextOf(context, won ? BloodCastleQuestText : BloodCastleFailedText, "0x40527c");
+    if (!quest.HasValue())
+        return Core::Unexpected(std::move(quest).Error());
+    if (!second.HasValue())
+        return Core::Unexpected(std::move(second).Error());
+    const std::array<Crt::FormatArgument, 2> arguments{
+        Crt::TextArgument{.index = ChaosCastleQuestText, .text = quest.Value()},
+        Crt::TextArgument{.index = won ? BloodCastleQuestText : BloodCastleFailedText, .text = second.Value()}};
+    auto joined = Formatted(Crt::FormatFunction::Wsprintf, TwoTextsFormat, arguments, CastleTextBuffer,
+                            won ? "0x40527c" : "0x4052b2");
+    if (!joined.HasValue())
+        return Core::Unexpected(std::move(joined).Error());
+    if (!won)
+    {
+        DrawCentered(context, BoxCenter, 0x50, joined.Value());
+        return DrawTheResultText(context, 0x60, ChaosCastleRetryText, "0x4052d3");
+    }
+    if (auto drawn = DrawTheResultText(context, 0x50, ChaosCastleWonText, "0x405258"); !drawn.HasValue())
+        return drawn;
+    DrawCentered(context, BoxCenter, 0x60, joined.Value());
     return {};
 }
 
@@ -352,14 +402,8 @@ Result DrawTheCastleResult(Ui::GameHudContext& context, const EventMapObject& ev
     Render::SpriteBatch& sprites = context.sprites;
     sprites.SetColor(ResultTitleColor);
     const auto line = [&](int y, std::string_view text) { DrawCentered(context, BoxCenter, y, text); };
-    const auto textLine = [&](int y, std::size_t index, std::string_view where) -> Result
-    {
-        auto text = TextOf(context, index, where);
-        if (!text.HasValue())
-            return Core::Unexpected(std::move(text).Error());
-        line(y, text.Value());
-        return {};
-    };
+    const auto textLine = [&](int y, std::size_t index, std::string_view where)
+    { return DrawTheResultText(context, y, index, where); };
     if (bloodCastle)
     {
         if (auto drawn = textLine(0x46, won ? BloodCastleWonText : BloodCastleLostText, "0x40c478"); !drawn.HasValue())
@@ -368,33 +412,8 @@ Result DrawTheCastleResult(Ui::GameHudContext& context, const EventMapObject& ev
             !drawn.HasValue())
             return drawn;
     }
-    else
-    {
-        auto quest = TextOf(context, ChaosCastleQuestText, "0x40527c");
-        auto second = TextOf(context, won ? BloodCastleQuestText : BloodCastleFailedText, "0x40527c");
-        if (!quest.HasValue())
-            return Core::Unexpected(std::move(quest).Error());
-        if (!second.HasValue())
-            return Core::Unexpected(std::move(second).Error());
-        const std::array<Crt::FormatArgument, 2> arguments{
-            Crt::TextArgument{.index = ChaosCastleQuestText, .text = quest.Value()},
-            Crt::TextArgument{.index = won ? BloodCastleQuestText : BloodCastleFailedText, .text = second.Value()}};
-        auto joined = Formatted(Wsprintf, TwoTextsFormat, arguments, CastleTextBuffer, won ? "0x40527c" : "0x4052b2");
-        if (!joined.HasValue())
-            return Core::Unexpected(std::move(joined).Error());
-        if (won)
-        {
-            if (auto drawn = textLine(0x50, ChaosCastleWonText, "0x405258"); !drawn.HasValue())
-                return drawn;
-            line(0x60, joined.Value());
-        }
-        else
-        {
-            line(0x50, joined.Value());
-            if (auto drawn = textLine(0x60, ChaosCastleRetryText, "0x4052d3"); !drawn.HasValue())
-                return drawn;
-        }
-    }
+    else if (auto titles = DrawTheChaosCastleTitles(context, won); !titles.HasValue())
+        return titles;
     // 0x40c4a9..0x40c4dd and 0x4052db..0x40530a: glColor3f(1, 1, 1), font 0x5763558 and the experience.
     sprites.SetColor(White);
     context.hud.textColors.text = WhiteText;
@@ -429,6 +448,34 @@ Result DrawTheCastleResult(Ui::GameHudContext& context, const EventMapObject& ev
     }
     context.hud.textColors.text = PointsColor;
     return valueLine(y, BloodCastlePointsResultText, 0x38, "0x40c56b");
+}
+Result DrawTheCastlePoints(Ui::GameHudContext& context, bool bloodCastle, std::uint8_t state, std::int32_t kills,
+                           std::int32_t killTarget)
+{
+    const std::size_t format = !bloodCastle                     ? ChaosCastlePointsText
+                               : state == BloodCastleSoccerPlay ? BloodCastleSoccerPointsText
+                                                                : BloodCastlePointsText;
+    const std::array<Crt::FormatArgument, 2> arguments{kills, killTarget};
+    auto points = FormattedText(context, Crt::FormatFunction::Wsprintf, format, arguments, CastleTextBuffer,
+                                bloodCastle ? "0x40c399" : "0x405144");
+    if (!points.HasValue())
+        return Core::Unexpected(std::move(points).Error());
+    context.hud.dcFont = FontKind::Bold;
+    context.hud.textColors.text = CastlePointsColor;
+    DrawCentered(context, CastleColumn, static_cast<int>(CastleFirstRow), points.Value());
+    return {};
+}
+
+void SetTheTrapArea(EventsState& events, std::int32_t kills)
+{
+    for (const TrapArea& trap : TrapAreas)
+    {
+        if (kills > trap.above && kills <= trap.upTo)
+        {
+            events.chaosCastleArea = trap.area;
+            break;
+        }
+    }
 }
 } // namespace
 
@@ -507,17 +554,8 @@ Result DrawTheCastleTimeAndPoints(Ui::GameHudContext& context, EventMapObject& e
     constexpr auto Wsprintf = Crt::FormatFunction::Wsprintf;
     if (killTarget != NoKillTarget)
     {
-        const std::size_t format = !bloodCastle                     ? ChaosCastlePointsText
-                                   : state == BloodCastleSoccerPlay ? BloodCastleSoccerPointsText
-                                                                    : BloodCastlePointsText;
-        const std::array<Crt::FormatArgument, 2> arguments{kills, killTarget};
-        auto points = FormattedText(context, Wsprintf, format, arguments, CastleTextBuffer,
-                                    bloodCastle ? "0x40c399" : "0x405144");
-        if (!points.HasValue())
-            return Core::Unexpected(std::move(points).Error());
-        hud.dcFont = FontKind::Bold;
-        hud.textColors.text = CastlePointsColor;
-        DrawCentered(context, CastleColumn, static_cast<int>(CastleFirstRow), points.Value());
+        if (auto points = DrawTheCastlePoints(context, bloodCastle, state, kills, killTarget); !points.HasValue())
+            return points;
         y = CastleSecondRow;
     }
     hud.dcFont = FontKind::Bold;
@@ -530,14 +568,7 @@ Result DrawTheCastleTimeAndPoints(Ui::GameHudContext& context, EventMapObject& e
         return drawn;
     if (bloodCastle || !write)
         return {};
-    for (const TrapArea& trap : TrapAreas)
-    {
-        if (kills > trap.above && kills <= trap.upTo)
-        {
-            events.chaosCastleArea = trap.area;
-            break;
-        }
-    }
+    SetTheTrapArea(events, kills);
     return {};
 }
 Result DrawTheEventBoxText(Ui::GameHudContext& context, const EventMapObject& event)

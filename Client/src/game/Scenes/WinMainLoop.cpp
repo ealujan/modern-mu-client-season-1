@@ -91,12 +91,14 @@ bool InTheDeviasChurch(Kernel::ActorState& hero, Crt::CrtRandom& random)
            read(hero.cellY, hero.cellYAccesses, hero.cellYLeft) <= 31;
 }
 
-void StepWorldAmbience(Kernel::WorldState& world, Crt::CrtRandom& random)
+namespace
+{
+constexpr Audio::SoundId Wind{0}, Rain{1}, Forest{2}, Dungeon{3}, Tower{5}, Atlans{6}, Tarkan{7}, Icarus{0x14};
+
+void PlayTheMapAmbience(Kernel::WorldState& world, Crt::CrtRandom& random, Maps::MapId map)
 {
     Session::RuntimeStates& runtime = world.States();
-    constexpr Audio::SoundId Wind{0}, Rain{1}, Forest{2}, Dungeon{3}, Tower{5}, Atlans{6}, Tarkan{7}, Icarus{0x14};
     const auto loop = [&world](Audio::SoundId id) { world.RequestSound(id, std::nullopt, true); };
-    const Maps::MapId map = world.CurrentMap();
     switch (Maps::Number(map))
     {
     case Maps::Number(Maps::LorenciaMap):
@@ -143,6 +145,10 @@ void StepWorldAmbience(Kernel::WorldState& world, Crt::CrtRandom& random)
     default:
         break;
     }
+}
+
+void StopTheOtherAmbience(Kernel::WorldState& world, Maps::MapId map)
+{
     if (map != Maps::LorenciaMap && map != Maps::DeviasMap && map != Maps::NoriaMap)
         world.StopSound(Wind, true);
     if (map != Maps::LorenciaMap && map != Maps::DevilSquareMap)
@@ -159,6 +165,14 @@ void StepWorldAmbience(Kernel::WorldState& world, Crt::CrtRandom& random)
         world.StopSound(Tarkan, true);
     if (map != Maps::IcarusMap)
         world.StopSound(Icarus, true);
+}
+} // namespace
+
+void StepWorldAmbience(Kernel::WorldState& world, Crt::CrtRandom& random)
+{
+    const Maps::MapId map = world.CurrentMap();
+    PlayTheMapAmbience(world, random, map);
+    StopTheOtherAmbience(world, map);
 }
 
 void FinishTheWinMainLoop(WinMainLoopState& loop, Kernel::WorldState& world, Crt::CrtRandom& random, Core::Duration now,

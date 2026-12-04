@@ -222,59 +222,68 @@ std::optional<std::uint16_t> HelperOfThePet(const ItemState& item)
     }
 }
 
+Core::Expected<void, std::string> AfterDressingThePet(const ItemState& item,
+                                                      const Kernel::WorldEntryResources& resources)
+{
+    Kernel::WorldState& world = resources.world;
+    Kernel::ActorState& hero = world.Hero();
+    const std::uint16_t type = item.id;
+    if (type == HornOfDoom)
+    {
+        // 0x5bc9d6..0x5bc9db: the item's byte +0x1b to +0x31b, the pet's, before creating it.
+        hero.pet.flags1b = item.flags1b;
+    }
+    const std::optional<std::uint16_t> helper = HelperOfThePet(item);
+    if (!helper)
+    {
+        return {};
+    }
+    // 0x443fa0(helper, hero + 0x10, hero, 0, 0), with the shared rand(): 0x1c12 draws three for its place
+    // (0x443f21..0x443f8c), between 0x512a30's tail and 0x5bcaae's record close.
+    if (resources.helperHooks == nullptr)
+    {
+        return Core::Unexpected(std::string("0x5bc740 (0x5bc8cc): 0x443fa0 sin las mascotas que lo prestan"));
+    }
+    if (auto created = resources.helperHooks->CreateTheHelper(*helper, hero.position, world.HeroIndex());
+        !created.HasValue())
+    {
+        return Core::Unexpected(std::format("0x5bc740 (0x5bc8cc), 0x443fa0: {}", created.Error()));
+    }
+    // 0x5bc967..0x5bca46: other than 0x1c12, with the published hero's +0x3e2 at 0, 0x518cf0(0x61e, hero + 0x10,
+    // hero + 0x1c, hero + 0xf4, 1, hero, −1, 0, 0, 0, 0) creates the decal on the hero, even if 0x443fa0 created
+    // nothing. No rand(); with the table full, none.
+    if (type != GuardianAngel && hero.safeZone == 0)
+    {
+        static_cast<void>(world.Map().effects.CreatePetSummon(hero.position, hero.angles, hero.light, &hero));
+    }
+    return {};
+}
+
+Core::Expected<void, std::string> ReplaceTheHeroRaven(const Kernel::WorldEntryResources& resources)
+{
+    // 0x5bca62: 0x420cf0 releases the raven of +0x430 (0x421d60) and, outside maps 18 to 23, creates it again.
+    if (resources.helperHooks == nullptr)
+    {
+        return Core::Unexpected(std::string("0x5bc740 (0x5bca62): 0x420cf0 sin las mascotas que lo prestan"));
+    }
+    if (auto raven = resources.helperHooks->ReplaceTheRaven(resources.world.Hero(), resources); !raven.HasValue())
+    {
+        return Core::Unexpected(std::format("0x5bc740 (0x5bca62), {}", raven.Error()));
+    }
+    return {};
+}
+
 // 0x5bc88b..0x5bcaa7, with the hero it rereads from 0x743a170: what it creates or releases after dressing it.
 Core::Expected<void, std::string> AfterTheDressing(std::uint8_t slot, const ItemState& item,
                                                    const Kernel::WorldEntryResources& resources)
 {
     Kernel::WorldState& world = resources.world;
     Kernel::ActorState& hero = world.Hero();
-    const Maps::MapId map = world.CurrentMap();
     const std::uint16_t type = item.id;
-    if (slot == PetSlot && !IsChaosCastle(map))
-    {
-        if (type == HornOfDoom)
-        {
-            // 0x5bc9d6..0x5bc9db: the item's byte +0x1b to +0x31b, the pet's, before creating it.
-            hero.pet.flags1b = item.flags1b;
-        }
-        const std::optional<std::uint16_t> helper = HelperOfThePet(item);
-        if (!helper)
-        {
-            return {};
-        }
-        // 0x443fa0(helper, hero + 0x10, hero, 0, 0), with the shared rand(): 0x1c12 draws three for its place
-        // (0x443f21..0x443f8c), between 0x512a30's tail and 0x5bcaae's record close.
-        if (resources.helperHooks == nullptr)
-        {
-            return Core::Unexpected(std::string("0x5bc740 (0x5bc8cc): 0x443fa0 sin las mascotas que lo prestan"));
-        }
-        if (auto created = resources.helperHooks->CreateTheHelper(*helper, hero.position, world.HeroIndex());
-            !created.HasValue())
-        {
-            return Core::Unexpected(std::format("0x5bc740 (0x5bc8cc), 0x443fa0: {}", created.Error()));
-        }
-        // 0x5bc967..0x5bca46: other than 0x1c12, with the published hero's +0x3e2 at 0, 0x518cf0(0x61e, hero + 0x10,
-        // hero + 0x1c, hero + 0xf4, 1, hero, −1, 0, 0, 0, 0) creates the decal on the hero, even if 0x443fa0 created
-        // nothing. No rand(); with the table full, none.
-        if (type != GuardianAngel && hero.safeZone == 0)
-        {
-            static_cast<void>(world.Map().effects.CreatePetSummon(hero.position, hero.angles, hero.light, &hero));
-        }
-        return {};
-    }
+    if (slot == PetSlot && !IsChaosCastle(world.CurrentMap()))
+        return AfterDressingThePet(item, resources);
     if (slot == LeftHandSlot && type == DarkRaven)
-    {
-        // 0x5bca62: 0x420cf0 releases the raven of +0x430 (0x421d60) and, outside maps 18 to 23, creates it again.
-        if (resources.helperHooks == nullptr)
-        {
-            return Core::Unexpected(std::string("0x5bc740 (0x5bca62): 0x420cf0 sin las mascotas que lo prestan"));
-        }
-        if (auto raven = resources.helperHooks->ReplaceTheRaven(hero, resources); !raven.HasValue())
-        {
-            return Core::Unexpected(std::format("0x5bc740 (0x5bca62), {}", raven.Error()));
-        }
-        return {};
-    }
+        return ReplaceTheHeroRaven(resources);
     // 0x5bca6c..0x5bcaa7: slot 11, or 10 with +0x360 outside 1 to 3, with the level 3 Wizard's Ring: 0x414340 releases
     // the layer at +0x364 and +0x360 stays at 4.
     const bool ring = slot == SecondRingSlot ||

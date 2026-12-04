@@ -32,6 +32,8 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <tuple>
+#include <utility>
 
 namespace Client::Hud
 {
@@ -158,6 +160,64 @@ Core::Expected<std::string_view, std::string> TextOf(const Tables::TextTable* te
         return Core::Unexpected(std::format("{}: la ventana /move sin el texto {} de Text.bmd", where, index));
     return *text;
 }
+
+// The texts of the window, in the order the original reads them.
+struct MoveWindowTexts
+{
+    std::string_view title;
+    std::string_view nameColumn;
+    std::string_view levelColumn;
+    std::string_view zenColumn;
+    std::string_view close;
+};
+
+Core::Expected<MoveWindowTexts, std::string> TheWindowTexts(const Tables::TextTable* texts)
+{
+    MoveWindowTexts read;
+    for (const auto& [text, index, where] :
+         {std::tuple{&read.title, TitleText, "0x449142"}, std::tuple{&read.nameColumn, NameColumnText, "0x449180"},
+          std::tuple{&read.levelColumn, LevelColumnText, "0x44919a"},
+          std::tuple{&read.zenColumn, ZenColumnText, "0x4491aa"}, std::tuple{&read.close, CloseText, "0x4496f2"}})
+    {
+        auto found = TextOf(texts, index, where);
+        if (!found.HasValue())
+            return Core::Unexpected(std::move(found).Error());
+        *text = found.Value();
+    }
+    return read;
+}
+
+// One destination's row.
+void DrawTheDestination(Ui::GameHudContext& context, const MoveColumns& columns, std::int32_t rowHeight, std::int32_t y,
+                        const Tables::MoveRequirement& move)
+{
+    Render::SpriteBatch& sprites = context.sprites;
+    Kernel::HudState& hud = context.hud;
+    Kernel::WorldState& world = context.world;
+    const Core::PixelSize screen = sprites.Screen();
+    const auto barWidth = static_cast<float>(columns.width - 5);
+    const auto rowSize = static_cast<float>(rowHeight);
+    const std::int32_t mouseX = context.mouse.x;
+    const std::int32_t mouseY = context.mouse.y;
+    const MoveCheck check = CheckTheMove(world, context.ownRecordDepth, context.random, move);
+    // 0x44955b..0x4495ef: the highlight under the mouse, if it passes and nobody grabbed the mouse (0x5762eb4).
+    const bool hovered = mouseX >= 3 && mouseX < columns.width - 2 && mouseY >= y - 1 && mouseY < rowHeight - 1 + y;
+    if (hovered && check.allowed && world.GameUi().capture == 0)
+    {
+        sprites.SetColor(Highlight);
+        sprites.ColorQuad(3.0f, static_cast<float>(y - 1), barWidth, rowSize);
+        sprites.SetColor(White);
+        sprites.SetBlend(Render::BlendMode::Alpha);
+    }
+    // 0x4495f2..0x4496c6: the name, the level and the zen, each in its color.
+    const Render::PackedColor allowedColor = check.allowed ? AllowedColor : DeniedColor;
+    hud.textColors.text = allowedColor;
+    Ui::DrawHudCentered(context.text, screen, hud, columns.name, y, move.name);
+    hud.textColors.text = check.levelOk ? allowedColor : MissingColor;
+    Ui::DrawHudCentered(context.text, screen, hud, columns.level, y, DecimalOf(check.level));
+    hud.textColors.text = check.zenOk ? allowedColor : MissingColor;
+    Ui::DrawHudCentered(context.text, screen, hud, columns.zen, y, DecimalOf(static_cast<std::int32_t>(move.zen)));
+}
 } // namespace
 
 Core::Expected<void, std::string> StepTheMoveWindow(const Ui::GameUiContext& context, const Tables::TablesState& tables)
@@ -207,23 +267,10 @@ Core::Expected<void, std::string> DrawTheMoveWindow(Ui::GameHudContext& context,
 {
     Render::SpriteBatch& sprites = context.sprites;
     Kernel::HudState& hud = context.hud;
-    Kernel::WorldState& world = context.world;
     const Core::PixelSize screen = sprites.Screen();
-    auto title = TextOf(context.texts, TitleText, "0x449142");
-    if (!title.HasValue())
-        return Core::Unexpected(title.Error());
-    auto nameColumn = TextOf(context.texts, NameColumnText, "0x449180");
-    if (!nameColumn.HasValue())
-        return Core::Unexpected(nameColumn.Error());
-    auto levelColumn = TextOf(context.texts, LevelColumnText, "0x44919a");
-    if (!levelColumn.HasValue())
-        return Core::Unexpected(levelColumn.Error());
-    auto zenColumn = TextOf(context.texts, ZenColumnText, "0x4491aa");
-    if (!zenColumn.HasValue())
-        return Core::Unexpected(zenColumn.Error());
-    auto close = TextOf(context.texts, CloseText, "0x4496f2");
-    if (!close.HasValue())
-        return Core::Unexpected(close.Error());
+    auto texts = TheWindowTexts(context.texts);
+    if (!texts.HasValue())
+        return Core::Unexpected(std::move(texts).Error());
     // 0x448fa3.
     sprites.SetBlend(Render::BlendMode::Alpha);
     const MoveColumns columns = ColumnsOf(screen.width);
@@ -245,41 +292,22 @@ Core::Expected<void, std::string> DrawTheMoveWindow(Ui::GameHudContext& context,
     const std::int32_t middle = columns.width / 2;
     hud.dcFont = Render::Text::FontKind::Bold;
     hud.textColors = Render::Text::TextColors{.text = TitleColor};
-    Ui::DrawHudCentered(context.text, screen, hud, middle, TitleY, title.Value());
+    Ui::DrawHudCentered(context.text, screen, hud, middle, TitleY, texts.Value().title);
     hud.dcFont = Render::Text::FontKind::Normal;
     hud.textColors.text = ColumnColor;
-    Ui::DrawHudCentered(context.text, screen, hud, columns.name, ColumnY, nameColumn.Value());
-    Ui::DrawHudCentered(context.text, screen, hud, columns.level, ColumnY, levelColumn.Value());
-    Ui::DrawHudCentered(context.text, screen, hud, columns.zen, ColumnY, zenColumn.Value());
+    Ui::DrawHudCentered(context.text, screen, hud, columns.name, ColumnY, texts.Value().nameColumn);
+    Ui::DrawHudCentered(context.text, screen, hud, columns.level, ColumnY, texts.Value().levelColumn);
+    Ui::DrawHudCentered(context.text, screen, hud, columns.zen, ColumnY, texts.Value().zenColumn);
     hud.textColors.background = Render::PackedColor{};
-    const std::int32_t mouseX = context.mouse.x;
-    const std::int32_t mouseY = context.mouse.y;
     std::int32_t y = rowHeight + FirstRowText;
     for (const Tables::MoveRequirement& move : tables.moves)
     {
-        const MoveCheck check = CheckTheMove(world, context.ownRecordDepth, context.random, move);
-        // 0x44955b..0x4495ef: the highlight under the mouse, if it passes and nobody grabbed the mouse (0x5762eb4).
-        const bool hovered = mouseX >= 3 && mouseX < columns.width - 2 && mouseY >= y - 1 && mouseY < rowHeight - 1 + y;
-        if (hovered && check.allowed && world.GameUi().capture == 0)
-        {
-            sprites.SetColor(Highlight);
-            sprites.ColorQuad(3.0f, static_cast<float>(y - 1), barWidth, rowSize);
-            sprites.SetColor(White);
-            sprites.SetBlend(Render::BlendMode::Alpha);
-        }
-        // 0x4495f2..0x4496c6: the name, the level and the zen, each in its color.
-        const Render::PackedColor allowedColor = check.allowed ? AllowedColor : DeniedColor;
-        hud.textColors.text = allowedColor;
-        Ui::DrawHudCentered(context.text, screen, hud, columns.name, y, move.name);
-        hud.textColors.text = check.levelOk ? allowedColor : MissingColor;
-        Ui::DrawHudCentered(context.text, screen, hud, columns.level, y, DecimalOf(check.level));
-        hud.textColors.text = check.zenOk ? allowedColor : MissingColor;
-        Ui::DrawHudCentered(context.text, screen, hud, columns.zen, y, DecimalOf(static_cast<std::int32_t>(move.zen)));
+        DrawTheDestination(context, columns, rowHeight, y, move);
         y += rowHeight;
     }
     // 0x4496e9..0x44970b.
     hud.textColors.text = AllowedColor;
-    Ui::DrawHudCentered(context.text, screen, hud, middle, closeTop - 5, close.Value());
+    Ui::DrawHudCentered(context.text, screen, hud, middle, closeTop - 5, texts.Value().close);
     sprites.SetBlend(Render::BlendMode::Opaque);
     return {};
 }

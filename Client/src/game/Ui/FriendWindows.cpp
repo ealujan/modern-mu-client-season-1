@@ -413,41 +413,12 @@ Core::Expected<void, std::string> HandleTheFriendsWindowMessage(Ui::OldWindowMan
     return {};
 }
 
-// 0x49d0b0, the friends tab's vtable + 0x28. Returns 0.
-Core::Expected<void, std::string> HandleTheFriendTabMessage(Ui::OldWindowManager& manager, Ui::OldWindow& tab,
-                                                            const Ui::OldWindowGlobals& globals,
-                                                            const Ui::OldWindowStepView& view)
+// The friends tab's buttons.
+Core::Expected<void, std::string> RunTheFriendTabCommand(Ui::OldWindowManager& manager, Ui::OldWindow& tab,
+                                                         const Ui::OldWindowGlobals& globals,
+                                                         const Ui::OldWindowStepView& view)
 {
-    Ui::OldMessage& message = tab.base.current;
-    // A double click on a friend is the chat button.
-    if (message.type == Ui::ChosenRowMessage)
-    {
-        globals.RequestSound(ButtonSound);
-        message.type = Ui::CommandMessage;
-        message.a = ThirdCommand;
-    }
-    if (message.type == Ui::NameMessage)
-    {
-        // The add box's name: C1 0D C1 and free of the buffer.
-        if (message.b == 0)
-            return {};
-        return Send(view, Ui::FriendSend{.kind = Ui::FriendSendKind::Add, .value = 0, .name = FriendName(message.text)},
-                    "0x49d0b0(11)");
-    }
-    if (message.type == Ui::AnswerMessage)
-    {
-        // "Delete?" with yes: C1 0D C3 with the chosen one.
-        if (message.b != 1)
-            return {};
-        const FriendEntry* selected = SelectedFriend(tab);
-        if (selected == nullptr)
-            return {};
-        return Send(view, Ui::FriendSend{.kind = Ui::FriendSendKind::Delete, .value = 0, .name = selected->name},
-                    "0x49d0b0(12)");
-    }
-    if (message.type != Ui::CommandMessage || manager.modal != 0)
-        return {};
-    switch (message.a)
+    switch (tab.base.current.a)
     {
     case FirstCommand:
     {
@@ -501,6 +472,43 @@ Core::Expected<void, std::string> HandleTheFriendTabMessage(Ui::OldWindowManager
     }
 }
 
+// 0x49d0b0, the friends tab's vtable + 0x28. Returns 0.
+Core::Expected<void, std::string> HandleTheFriendTabMessage(Ui::OldWindowManager& manager, Ui::OldWindow& tab,
+                                                            const Ui::OldWindowGlobals& globals,
+                                                            const Ui::OldWindowStepView& view)
+{
+    Ui::OldMessage& message = tab.base.current;
+    // A double click on a friend is the chat button.
+    if (message.type == Ui::ChosenRowMessage)
+    {
+        globals.RequestSound(ButtonSound);
+        message.type = Ui::CommandMessage;
+        message.a = ThirdCommand;
+    }
+    if (message.type == Ui::NameMessage)
+    {
+        // The add box's name: C1 0D C1 and free of the buffer.
+        if (message.b == 0)
+            return {};
+        return Send(view, Ui::FriendSend{.kind = Ui::FriendSendKind::Add, .value = 0, .name = FriendName(message.text)},
+                    "0x49d0b0(11)");
+    }
+    if (message.type == Ui::AnswerMessage)
+    {
+        // "Delete?" with yes: C1 0D C3 with the chosen one.
+        if (message.b != 1)
+            return {};
+        const FriendEntry* selected = SelectedFriend(tab);
+        if (selected == nullptr)
+            return {};
+        return Send(view, Ui::FriendSend{.kind = Ui::FriendSendKind::Delete, .value = 0, .name = selected->name},
+                    "0x49d0b0(12)");
+    }
+    if (message.type != Ui::CommandMessage || manager.modal != 0)
+        return {};
+    return RunTheFriendTabCommand(manager, tab, globals, view);
+}
+
 // 0x49ea50, the windows tab's vtable + 0x28. Returns 0.
 Core::Expected<void, std::string> HandleTheWindowsTabMessage(Ui::OldWindowManager& manager, Ui::OldWindow& tab,
                                                              const Ui::OldWindowGlobals& globals,
@@ -548,6 +556,57 @@ Core::Expected<void, std::string> HandleTheAddBoxMessage(Ui::OldWindowManager& m
     return {};
 }
 
+// The tab header under the mouse, if any.
+std::optional<std::int32_t> TheHeaderUnderTheMouse(const Ui::OldWindow& window, const Ui::OldWindowStepView& view)
+{
+    for (std::size_t at = 0; at < HeaderX.size(); ++at)
+    {
+        if (Ui::Steps::MouseIn(view, Ui::Steps::ClientX(window, HeaderX[at]), Ui::Steps::ClientY(window, HeaderY),
+                               HeaderWidth, HeaderHeight, TopLeftRect))
+            return static_cast<std::int32_t>(at);
+    }
+    return std::nullopt;
+}
+
+// The state button, to go offline or online.
+Core::Expected<void, std::string> StepTheStateButton(Ui::OldWindowManager& manager, Ui::OldWindow& window,
+                                                     const Ui::OldWindowGlobals& globals,
+                                                     const Ui::OldWindowStepView& view)
+{
+    if (view.measure == nullptr || view.texts == nullptr)
+        return Cut("0x4a3030: el botón del estado sin la medida de su texto");
+    const std::string label = view.texts->At(StateButtonText);
+    const Render::Text::TextExtent extent = view.measure->measure.Measure(view.measure->dcFont, label);
+    const std::int32_t width = Render::Text::DesignX(extent.width, view.measure->screen);
+    const std::int32_t x = Ui::Steps::ClientX(window, 0) + Ui::Steps::ClientWidth(window) - StateButtonPad - width;
+    if (!Ui::Steps::MouseIn(view, x, Ui::Steps::ClientY(window, StateButtonY), width + StateButtonPad,
+                            StateButtonHeight, TopLeftRect))
+        return {};
+    if (!globals.releasedClick)
+        return {};
+    globals.RequestSound(ButtonSound);
+    if (manager.offlineSent != 1)
+    {
+        // "Go offline?": the answer comes back to the window as the 12 (0x4a2be0).
+        const std::string question = view.texts->At(GoOfflineText);
+        auto created = Ui::Steps::CreateFromAStep(
+            manager,
+            Ui::OldWindowRequest{
+                .kind = Ui::ModalQuestionCase, .x = -1, .y = -1, .data = question, .aux = window.base.id, .flags = 0},
+            globals, view, "0x4a3030");
+        if (!created.HasValue())
+            return Core::Unexpected(std::move(created).Error());
+        globals.releasedClick = false;
+        return {};
+    }
+    if (auto sent = Send(view, Ui::FriendSend{.kind = Ui::FriendSendKind::State, .value = 1, .name = {}}, "0x4a3030");
+        !sent.HasValue())
+        return sent;
+    manager.offlineSent = 0;
+    globals.releasedClick = false;
+    return {};
+}
+
 // 0x4a3030, the friends window's vtable + 0x58: the tabs' headers and the state button.
 Core::Expected<void, std::string> AfterTheFriendsWindowMove(Ui::OldWindowManager& manager, Ui::OldWindow& window,
                                                             const Ui::OldWindowGlobals& globals,
@@ -555,55 +614,11 @@ Core::Expected<void, std::string> AfterTheFriendsWindowMove(Ui::OldWindowManager
 {
     if (window.base.state == Ui::ResizedWindow)
         return {};
-    std::optional<std::int32_t> header;
-    for (std::size_t at = 0; at < HeaderX.size(); ++at)
-    {
-        if (Ui::Steps::MouseIn(view, Ui::Steps::ClientX(window, HeaderX[at]), Ui::Steps::ClientY(window, HeaderY),
-                               HeaderWidth, HeaderHeight, TopLeftRect))
-        {
-            header = static_cast<std::int32_t>(at);
-            break;
-        }
-    }
+    const std::optional<std::int32_t> header = TheHeaderUnderTheMouse(window, view);
     if (!header)
     {
         window.friends.hoverTab = window.friends.currentTab;
-        if (view.measure == nullptr || view.texts == nullptr)
-            return Cut("0x4a3030: el botón del estado sin la medida de su texto");
-        const std::string label = view.texts->At(StateButtonText);
-        const Render::Text::TextExtent extent = view.measure->measure.Measure(view.measure->dcFont, label);
-        const std::int32_t width = Render::Text::DesignX(extent.width, view.measure->screen);
-        const std::int32_t x = Ui::Steps::ClientX(window, 0) + Ui::Steps::ClientWidth(window) - StateButtonPad - width;
-        if (!Ui::Steps::MouseIn(view, x, Ui::Steps::ClientY(window, StateButtonY), width + StateButtonPad,
-                                StateButtonHeight, TopLeftRect))
-            return {};
-        if (!globals.releasedClick)
-            return {};
-        globals.RequestSound(ButtonSound);
-        if (manager.offlineSent != 1)
-        {
-            // "Go offline?": the answer comes back to the window as the 12 (0x4a2be0).
-            const std::string question = view.texts->At(GoOfflineText);
-            auto created = Ui::Steps::CreateFromAStep(manager,
-                                                      Ui::OldWindowRequest{.kind = Ui::ModalQuestionCase,
-                                                                           .x = -1,
-                                                                           .y = -1,
-                                                                           .data = question,
-                                                                           .aux = window.base.id,
-                                                                           .flags = 0},
-                                                      globals, view, "0x4a3030");
-            if (!created.HasValue())
-                return Core::Unexpected(std::move(created).Error());
-            globals.releasedClick = false;
-            return {};
-        }
-        if (auto sent =
-                Send(view, Ui::FriendSend{.kind = Ui::FriendSendKind::State, .value = 1, .name = {}}, "0x4a3030");
-            !sent.HasValue())
-            return sent;
-        manager.offlineSent = 0;
-        globals.releasedClick = false;
-        return {};
+        return StepTheStateButton(manager, window, globals, view);
     }
     window.friends.hoverTab = *header;
     if (!globals.leftHeld)
@@ -876,19 +891,10 @@ Core::Expected<void, std::string> SettleTheFriendsKinds(OldWindowManager& manage
     }
 }
 
-Core::Expected<OldWindow, std::string> MakeTheFriendsWindow(OldWindowManager& manager, const OldWindowRequest& request,
-                                                            const OldWindowTexts& texts,
-                                                            const OldWindowMeasure& measure)
+namespace
 {
-    OldWindow window = MakeTheFrame(manager);
-    window.kind = OldWindowKind::FriendsWindow;
-    window.tabs.resize(Ui::FriendsTabCount);
-    // The fields in order: +0xb8 (friends, 0x48fa60), +0x4d0 (windows, 0x48fc80) and +0x738 (letters, 0x48fd90; its
-    // list and its buttons are from milestone 10). Each over the frame (0x491ca0) with the tabs' vtable (0x6b9e80), its
-    // list (0x460970, 0x462010 or 0x463190) and its buttons (0x45ad80).
-    window.tabs[Ui::FriendTabNumber] = Ui::MakeTheTab(manager, OldWindowKind::FriendTab, 4);
-    window.tabs[Ui::WindowsTabNumber] = Ui::MakeTheTab(manager, OldWindowKind::WindowsTab, 1);
-    window.tabs[Ui::LettersTabNumber] = Ui::MakeTheTab(manager, OldWindowKind::LettersTab, 4);
+void MeasureTheLists(OldWindow& window, const OldWindowTexts& texts, const OldWindowMeasure& measure)
+{
     // 0x460970: the two column widths.
     OldList& friendList = window.tabs[Ui::FriendTabNumber].tab.list;
     friendList.nameWidth =
@@ -906,6 +912,23 @@ Core::Expected<OldWindow, std::string> MakeTheFriendsWindow(OldWindowManager& ma
           std::pair{&letterList.subjectWidth, Ui::SubjectColumnText}})
         *width = Render::Text::DesignX(measure.measure.Measure(measure.dcFont, texts.At(text)).width, measure.screen) +
                  Ui::ColumnMargin;
+}
+} // namespace
+
+Core::Expected<OldWindow, std::string> MakeTheFriendsWindow(OldWindowManager& manager, const OldWindowRequest& request,
+                                                            const OldWindowTexts& texts,
+                                                            const OldWindowMeasure& measure)
+{
+    OldWindow window = MakeTheFrame(manager);
+    window.kind = OldWindowKind::FriendsWindow;
+    window.tabs.resize(Ui::FriendsTabCount);
+    // The fields in order: +0xb8 (friends, 0x48fa60), +0x4d0 (windows, 0x48fc80) and +0x738 (letters, 0x48fd90; its
+    // list and its buttons are from milestone 10). Each over the frame (0x491ca0) with the tabs' vtable (0x6b9e80), its
+    // list (0x460970, 0x462010 or 0x463190) and its buttons (0x45ad80).
+    window.tabs[Ui::FriendTabNumber] = Ui::MakeTheTab(manager, OldWindowKind::FriendTab, 4);
+    window.tabs[Ui::WindowsTabNumber] = Ui::MakeTheTab(manager, OldWindowKind::WindowsTab, 1);
+    window.tabs[Ui::LettersTabNumber] = Ui::MakeTheTab(manager, OldWindowKind::LettersTab, 4);
+    MeasureTheLists(window, texts, measure);
     // 0x4a2280.
     OldWindowBase& base = window.base;
     window.frame.title = std::string(request.data);
@@ -1066,33 +1089,40 @@ void SaveTheFriendsPlace(OldWindowManager& manager, const OldWindow& window)
 namespace Client::Ui
 {
 
+namespace
+{
+Core::Expected<bool, std::string> ToggleTheFriendsWindow(Ui::OldWindowManager& manager,
+                                                         const Ui::OldWindowGlobals& globals)
+{
+    // 0x491318..0x49137f: hidden (3), shown with the sounds; shown (0), released (0x4914e0); with another state,
+    // nothing. 0x45a9c0 reads the state of what 0x490a00 gave without checking for NULL.
+    const Ui::OldWindow* friends = Ui::FindTheOldWindow(manager, manager.friends);
+    if (friends == nullptr)
+        return Core::Unexpected(std::string("0x49131f: 0x45a9c0 sobre la ventana de amigos que ya no está"));
+    const std::int32_t state = friends->base.state;
+    if (state == Ui::HiddenWindow)
+    {
+        Ui::Steps::ShowTheWindow(manager, manager.friends, true);
+        // 0x41ed10(0x19) and 0x41ed10(0x1c): the last one stays.
+        globals.RequestSound(ButtonSound);
+        globals.RequestSound(OpenSound);
+        return false;
+    }
+    if (state == Ui::ShownWindow)
+    {
+        if (auto dropped = Ui::DropTheFriendsWindow(manager, globals.pressedButton); !dropped.HasValue())
+            return Core::Unexpected(std::move(dropped).Error());
+    }
+    return false;
+}
+} // namespace
+
 Core::Expected<bool, std::string> OpenTheFriendsWindow(Ui::OldWindowManager& manager, std::int32_t x, std::int32_t y,
                                                        const Ui::OldWindowGlobals& globals,
                                                        const Ui::OldWindowStepView& view)
 {
     if (manager.friends != 0)
-    {
-        // 0x491318..0x49137f: hidden (3), shown with the sounds; shown (0), released (0x4914e0); with another state,
-        // nothing. 0x45a9c0 reads the state of what 0x490a00 gave without checking for NULL.
-        const Ui::OldWindow* friends = Ui::FindTheOldWindow(manager, manager.friends);
-        if (friends == nullptr)
-            return Core::Unexpected(std::string("0x49131f: 0x45a9c0 sobre la ventana de amigos que ya no está"));
-        const std::int32_t state = friends->base.state;
-        if (state == Ui::HiddenWindow)
-        {
-            Ui::Steps::ShowTheWindow(manager, manager.friends, true);
-            // 0x41ed10(0x19) and 0x41ed10(0x1c): the last one stays.
-            globals.RequestSound(ButtonSound);
-            globals.RequestSound(OpenSound);
-            return false;
-        }
-        if (state == Ui::ShownWindow)
-        {
-            if (auto dropped = Ui::DropTheFriendsWindow(manager, globals.pressedButton); !dropped.HasValue())
-                return Core::Unexpected(std::move(dropped).Error());
-        }
-        return false;
-    }
+        return ToggleTheFriendsWindow(manager, globals);
     if (view.texts == nullptr || view.measure == nullptr)
         return Core::Unexpected(std::string("0x491080: la ventana de amigos sin los textos ni la medida"));
     const std::string title = view.texts->At(static_cast<std::size_t>(manager.titleText));

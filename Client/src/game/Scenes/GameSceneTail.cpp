@@ -16,6 +16,7 @@
 #include "Core/Expected.h"
 #include "Core/IClock.h"
 #include "Render/Billboard.h"
+#include "Math/OriginalRotation.h"
 #include "Render/Pass3D.h"
 #include "Math/HalfLifeMath.h"
 #include "Models/Skinning.h"
@@ -215,13 +216,89 @@ StageResult DrawTheHelpers(GameFrame& frame)
          &frame.context.states->camera.trapezoid}));
 }
 
+namespace
+{
+struct EyePassDraw
+{
+    GameFrame& frame;
+    Render::Frame::SceneCanvas& canvas;
+    const Render::Pass3D& pass;
+    int frames;
+    Kernel::WorldState& world;
+    Session::RuntimeStates& runtime;
+    Kernel::GameDrawTailState& tail;
+    float clock;
+    const Math::OriginalMatrix& view;
+    const Joints::JointDrawResources& jointResources;
+    const Effects::ModelEffectDrawResources& effectResources;
+    std::span<Effects::ModelEffect> effects;
+};
+
+void MarkTheSpritesSeen(GameFrame& frame, int frames, std::uint8_t mode)
+{
+    // Replay keeps the sample from before the first eye. The second 0x549510 does not overwrite it: mode 1 keeps
+    // sprites and mode 2 consumes that same table plus the ones emitted between passes.
+    if (mode != 2)
+    {
+        if (frames > 0)
+        {
+            frame.spriteReplay = FrameSpritesForDraw(frame);
+            frame.spriteReplayValid = true;
+        }
+        else if (frame.spriteReplayValid)
+        {
+            FrameSpritesForDraw(frame) = frame.spriteReplay;
+        }
+    }
+    FrameSpritesForDraw(frame).MarkSeen();
+}
+
+Core::Expected<void, std::string> DrawTheTailStage(const EyePassDraw& draw, GameTailStage stage, std::uint8_t mode)
+{
+    GameFrame& frame = draw.frame;
+    Render::Frame::SceneCanvas& canvas = draw.canvas;
+    switch (stage)
+    {
+    case GameTailStage::WorldLeaves:
+    case GameTailStage::EyeLeaves:
+        // 0x5307b2: the 34's 0x66 is drawn only with the Crywolf weather at 1.
+        return DrawGameLeaves(canvas.models, draw.world.Leaves(), draw.world.CurrentMap(), draw.view,
+                              draw.runtime.weather.crywolf);
+    case GameTailStage::Joints:
+        return Joints::DrawJoints(canvas.models, draw.tail.joints, mode, draw.jointResources);
+    case GameTailStage::ModelEffects:
+        return Effects::DrawGameModelEffects(canvas.models, frame.worldModels, draw.effects, frame.frustum,
+                                             &FrameLighting(frame), canvas.frameClock, 0, draw.effectResources, mode);
+    case GameTailStage::Ribbons:
+        return Effects::DrawRibbons(canvas.models, draw.tail.ribbons);
+    case GameTailStage::MarkSpritesSeen:
+        MarkTheSpritesSeen(frame, draw.frames, mode);
+        return {};
+    case GameTailStage::BeginEye:
+    case GameTailStage::BeginWorld:
+        BeginGameTailPass(canvas.models, draw.pass, stage == GameTailStage::BeginEye, canvas.flushModels);
+        return {};
+    case GameTailStage::Sprites:
+        Particles::DrawFrameSprites(canvas.models, FrameSpritesForDraw(frame), frame.worldModels, draw.view, mode);
+        return {};
+    case GameTailStage::Particles:
+        return Effects::DrawGameParticles(canvas.models, FrameParticles(frame), frame.worldModels, draw.view,
+                                          draw.clock, mode);
+    case GameTailStage::Damage:
+        return Combat::DrawDamage(canvas.models, draw.tail.damage, mode, draw.view);
+    case GameTailStage::KalimaWater:
+        return DrawKalimaWater(frame, canvas);
+    }
+    return Core::Unexpected(std::string("0x63750d: etapa de cola desconocida"));
+}
+} // namespace
+
 StageResult RunTheEyePasses(GameFrame& frame)
 {
     Render::Frame::SceneCanvas& canvas = *frame.canvas;
     const Render::Pass3D& pass = frame.drawPass;
     const int frames = frame.drawFrames;
     Kernel::WorldState& world = *frame.context.world;
-    Session::RuntimeStates& runtime = world.States();
     Kernel::GameDrawTailState& tail = FrameTail(frame);
     const float clock = static_cast<float>(std::chrono::duration<double, std::milli>(canvas.frameClock).count());
     Actors::Drawing::ItemSpecialDrawContext special;
@@ -239,58 +316,20 @@ StageResult RunTheEyePasses(GameFrame& frame)
                                             .kalima = FrameKalima(frame)};
     Effects::ModelEffectDrawResources effectResources =
         ModelEffectResourcesOf(frame, clock, attributes, kalimaPass, itemContext);
-    const auto effects = FrameEffects(frame).Effects();
+    const EyePassDraw draw{.frame = frame,
+                           .canvas = canvas,
+                           .pass = pass,
+                           .frames = frames,
+                           .world = world,
+                           .runtime = world.States(),
+                           .tail = tail,
+                           .clock = clock,
+                           .view = view,
+                           .jointResources = jointResources,
+                           .effectResources = effectResources,
+                           .effects = FrameEffects(frame).Effects()};
     const GameTailPassCallbacks callbacks{
-        [&](GameTailStage stage, std::uint8_t mode) -> Core::Expected<void, std::string>
-        {
-            switch (stage)
-            {
-            case GameTailStage::WorldLeaves:
-            case GameTailStage::EyeLeaves:
-                // 0x5307b2: the 34's 0x66 is drawn only with the Crywolf weather at 1.
-                return DrawGameLeaves(canvas.models, world.Leaves(), world.CurrentMap(), view, runtime.weather.crywolf);
-            case GameTailStage::Joints:
-                return Joints::DrawJoints(canvas.models, tail.joints, mode, jointResources);
-            case GameTailStage::ModelEffects:
-                return Effects::DrawGameModelEffects(canvas.models, frame.worldModels, effects, frame.frustum,
-                                                     &FrameLighting(frame), canvas.frameClock, 0, effectResources,
-                                                     mode);
-            case GameTailStage::Ribbons:
-                return Effects::DrawRibbons(canvas.models, tail.ribbons);
-            case GameTailStage::MarkSpritesSeen:
-                // Replay keeps the sample from before the first eye. The second 0x549510 does not overwrite it: mode 1
-                // keeps sprites and mode 2 consumes that same table plus the ones emitted between passes.
-                if (mode != 2)
-                {
-                    if (frames > 0)
-                    {
-                        frame.spriteReplay = FrameSpritesForDraw(frame);
-                        frame.spriteReplayValid = true;
-                    }
-                    else if (frame.spriteReplayValid)
-                    {
-                        FrameSpritesForDraw(frame) = frame.spriteReplay;
-                    }
-                }
-                FrameSpritesForDraw(frame).MarkSeen();
-                return {};
-            case GameTailStage::BeginEye:
-            case GameTailStage::BeginWorld:
-                BeginGameTailPass(canvas.models, pass, stage == GameTailStage::BeginEye, canvas.flushModels);
-                return {};
-            case GameTailStage::Sprites:
-                Particles::DrawFrameSprites(canvas.models, FrameSpritesForDraw(frame), frame.worldModels, view, mode);
-                return {};
-            case GameTailStage::Particles:
-                return Effects::DrawGameParticles(canvas.models, FrameParticles(frame), frame.worldModels, view, clock,
-                                                  mode);
-            case GameTailStage::Damage:
-                return Combat::DrawDamage(canvas.models, tail.damage, mode, view);
-            case GameTailStage::KalimaWater:
-                return DrawKalimaWater(frame, canvas);
-            }
-            return Core::Unexpected(std::string("0x63750d: etapa de cola desconocida"));
-        },
+        [&draw](GameTailStage stage, std::uint8_t mode) { return DrawTheTailStage(draw, stage, mode); },
         [&]() -> Core::Expected<bool, std::string> { return FrameKalima(frame) != nullptr; }};
     return Then(RunGameTailPasses(world.CurrentMap(), world.HeroCellLayer(), callbacks));
 }

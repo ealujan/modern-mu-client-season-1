@@ -137,35 +137,13 @@ void Slider::StepThePress(Point mouse, double elapsedMs, bool pressed)
     const int thumbX = ThumbX();
     const Rect left = FromCorners(m_position.x, top, thumbX, bottom);
     const Rect right = FromCorners(thumbX + m_parts.thumb.width, top, m_position.x + m_parts.track.width, bottom);
-    const auto hold = [&](std::uint8_t side, void (Slider::*move)())
-    {
-        // +0x110 adds up while the mouse is on that side, pressed or not, and goes back to 0 on a press.
-        m_held += elapsedMs;
-        if (pressed)
-        {
-            (this->*move)();
-            m_moving = static_cast<std::uint8_t>(m_moving | side);
-            m_held = 0.0;
-        }
-        if (m_held < FirstRepeatMs || (m_moving & side) == 0)
-        {
-            return;
-        }
-        m_repeat += elapsedMs;
-        if (m_repeat < RepeatMs)
-        {
-            return;
-        }
-        (this->*move)();
-        m_repeat = 0.0;
-    };
     if (left.Contains(mouse))
     {
-        hold(HoldingLeft, &Slider::StepLeft);
+        HoldTheSide(HoldingLeft, &Slider::StepLeft, elapsedMs, pressed);
     }
     else if (right.Contains(mouse))
     {
-        hold(HoldingRight, &Slider::StepRight);
+        HoldTheSide(HoldingRight, &Slider::StepRight, elapsedMs, pressed);
     }
     // 0x63c470: with the thumb already moved by the side, if it ended up under the mouse on the press it grabs it.
     if (m_thumb.Area().Contains(mouse) && pressed)
@@ -178,6 +156,34 @@ void Slider::StepThePress(Point mouse, double elapsedMs, bool pressed)
     {
         return;
     }
+    DragTheThumb(mouse);
+}
+
+void Slider::HoldTheSide(std::uint8_t side, void (Slider::*move)(), double elapsedMs, bool pressed)
+{
+    // +0x110 adds up while the mouse is on that side, pressed or not, and goes back to 0 on a press.
+    m_held += elapsedMs;
+    if (pressed)
+    {
+        (this->*move)();
+        m_moving = static_cast<std::uint8_t>(m_moving | side);
+        m_held = 0.0;
+    }
+    if (m_held < FirstRepeatMs || (m_moving & side) == 0)
+    {
+        return;
+    }
+    m_repeat += elapsedMs;
+    if (m_repeat < RepeatMs)
+    {
+        return;
+    }
+    (this->*move)();
+    m_repeat = 0.0;
+}
+
+void Slider::DragTheThumb(Point mouse)
+{
     int x = m_position.x;
     if (m_grabX < mouse.x)
     {

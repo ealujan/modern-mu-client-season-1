@@ -373,35 +373,12 @@ Core::Expected<bool, std::string> StepTheKeypad(const Ui::GameUiContext& context
     return true;
 }
 
-Core::Expected<void, std::string> DrawTheKeypad(Ui::GameHudContext& context,
-                                                const Client::Npc::NpcWindowState& npcWindows)
+namespace
 {
-    const std::int32_t mode = context.world.GameUi().field78abb20;
-    if (mode == 0)
-        return {};
+void DrawTheTypedNumber(Ui::GameHudContext& context, std::int32_t mode)
+{
     Render::SpriteBatch& sprites = context.sprites;
     Kernel::HudState& hud = context.hud;
-    const Client::Npc::NpcWindowState& npc = npcWindows;
-    const std::int32_t hovered = KeypadKeyAt(context.mouse.x, context.mouse.y);
-
-    sprites.SetColor(White);
-    Quad(sprites, EdgeSlot, FrameLeft, FrameTop, FrameWidth, EdgeHeight, FrameDu, FrameDv);
-    std::int32_t rowTop = FirstRowTop;
-    for (std::int32_t row = 0; row < FrameRows; ++row, rowTop += static_cast<std::int32_t>(RowHeight))
-        Quad(sprites, RowSlot, FrameLeft, static_cast<float>(rowTop), FrameWidth, RowHeight, FrameDu, FrameDv);
-    Quad(sprites, EdgeSlot, FrameLeft, static_cast<float>(rowTop), FrameWidth, EdgeHeight, FrameDu, FrameDv);
-
-    SelectFont(context, FontKind::Bold);
-    hud.textColors = HeadingColors;
-    auto title = TextOf(context, TitleOf(mode), "0x5e9c63");
-    if (!title.HasValue())
-        return Core::Unexpected(title.Error());
-    DrawCenteredText(context, CenterX, TitleTop, title.Value());
-    auto prompt = TextOf(context, PromptOf(mode), "0x5e9cab");
-    if (!prompt.HasValue())
-        return Core::Unexpected(prompt.Error());
-    DrawCenteredText(context, CenterX, PromptTop, prompt.Value());
-
     sprites.SetColor(BarColor);
     const std::int32_t digits = DigitsOf(mode);
     float barWidth = BarBaseWidth;
@@ -416,7 +393,12 @@ Core::Expected<void, std::string> DrawTheKeypad(Ui::GameHudContext& context,
     SelectFont(context, FontKind::BigBold);
     const std::string typed(TypedLength(context.world.WarehouseLock().typedNumber), '*');
     DrawText(context, digits - Truncate(static_cast<double>(half) - BarCenter), TypedTop, typed);
+}
 
+void DrawTheKeys(Ui::GameHudContext& context, const Client::Npc::NpcWindowState& npc, std::int32_t hovered)
+{
+    Render::SpriteBatch& sprites = context.sprites;
+    Kernel::HudState& hud = context.hud;
     for (std::int32_t key = 0; key < KeyCount; ++key)
     {
         bool pressed = false;
@@ -452,6 +434,40 @@ Core::Expected<void, std::string> DrawTheKeypad(Ui::GameHudContext& context,
         hud.textColors.background = Render::PackedColor{};
         DrawText(context, left + DigitLeft, top + DigitTop - (pressed ? 1 : 0), number);
     }
+}
+} // namespace
+
+Core::Expected<void, std::string> DrawTheKeypad(Ui::GameHudContext& context,
+                                                const Client::Npc::NpcWindowState& npcWindows)
+{
+    const std::int32_t mode = context.world.GameUi().field78abb20;
+    if (mode == 0)
+        return {};
+    Render::SpriteBatch& sprites = context.sprites;
+    Kernel::HudState& hud = context.hud;
+    const std::int32_t hovered = KeypadKeyAt(context.mouse.x, context.mouse.y);
+
+    sprites.SetColor(White);
+    Quad(sprites, EdgeSlot, FrameLeft, FrameTop, FrameWidth, EdgeHeight, FrameDu, FrameDv);
+    std::int32_t rowTop = FirstRowTop;
+    for (std::int32_t row = 0; row < FrameRows; ++row, rowTop += static_cast<std::int32_t>(RowHeight))
+        Quad(sprites, RowSlot, FrameLeft, static_cast<float>(rowTop), FrameWidth, RowHeight, FrameDu, FrameDv);
+    Quad(sprites, EdgeSlot, FrameLeft, static_cast<float>(rowTop), FrameWidth, EdgeHeight, FrameDu, FrameDv);
+
+    SelectFont(context, FontKind::Bold);
+    hud.textColors = HeadingColors;
+    auto title = TextOf(context, TitleOf(mode), "0x5e9c63");
+    if (!title.HasValue())
+        return Core::Unexpected(title.Error());
+    DrawCenteredText(context, CenterX, TitleTop, title.Value());
+    auto prompt = TextOf(context, PromptOf(mode), "0x5e9cab");
+    if (!prompt.HasValue())
+        return Core::Unexpected(prompt.Error());
+    DrawCenteredText(context, CenterX, PromptTop, prompt.Value());
+
+    DrawTheTypedNumber(context, mode);
+
+    DrawTheKeys(context, npcWindows, hovered);
 
     sprites.SetColor(White);
     for (std::int32_t button = 0; button < ButtonCount; ++button)

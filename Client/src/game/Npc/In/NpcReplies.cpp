@@ -125,65 +125,65 @@ Items::InventoryMoveContext MovesOf(const Kernel::WorldEntryResources& resources
                                        .random = resources.cloth.random,
                                        .services = services};
 }
+
+Core::Expected<void, std::string> OpenThePanel(Ui::PanelRegistry& registry, Ui::PanelId id)
+{
+    if (auto opened = registry.Open(id); !opened.HasValue())
+        return Core::Unexpected(std::move(opened).Error());
+    return {};
+}
+
+Core::Expected<void, std::string>
+OpenTheTalkPanel(const Npc::TalkResult& talk, const Kernel::WorldEntryResources& resources, Ui::PanelRegistry& registry)
+{
+    ChaosMix::ChaosMixState& chaosMix = Kernel::ChaosMixOf(resources);
+    switch (talk.result)
+    {
+    case TalkWarehouse:
+        return OpenThePanel(registry, Ui::WarehousePanel);
+    case TalkChaosBox:
+    {
+        // 0x4d253b..0x4d2566: opens the box and copies pkt[4..9] to 0x6c9da8, each byte into an int.
+        auto done = OpenThePanel(registry, Ui::ChaosBoxPanel);
+        if (done.HasValue())
+            std::ranges::copy(talk.rates, chaosMix.chaosRates.begin());
+        return done;
+    }
+    case TalkEventNpc:
+        return OpenThePanel(registry, Ui::EventNpcPanel);
+    case TalkPanel2000:
+        return OpenThePanel(registry, Ui::Panel2000);
+    case TalkSecondEventNpc:
+        return OpenThePanel(registry, Ui::SecondEventNpcPanel);
+    case TalkTrainer:
+        return OpenThePanel(registry, Ui::TrainerPanel);
+    case TalkBloodCastle:
+        // 0x4d259d..0x4d25b4: without opening anything.
+        if (chaosMix.field6e5798 == 0)
+            Ui::PushDialog(resources.world.Dialogs(), BloodCastleDialog);
+        return {};
+    case TalkCastleSiegeList:
+        // 0x4d25bc: the byte is written BEFORE the open; only the 1 selects the 87 on closing.
+        Kernel::CastleSiegeOf(resources).senior.closeWith87 = talk.rates[0] == 1;
+        return OpenThePanel(registry, Ui::CastleSiegeListPanel);
+    case TalkCastleSiegeRequest:
+        return Ui::SendThrough(resources.sendNpcWindowPacket, Protocol::CastleSiege::WriteStateRequest(),
+                               "0x4d25dd: el B2 00");
+    default:
+        // 0x4d2881..0x4d288e: the NPC shop (0, 1, 8, 10, 11 and from 14).
+        return OpenThePanel(registry, Ui::NpcShopPanel);
+    }
+}
 } // namespace
 
 Core::Expected<void, std::string> ApplyTalkResult(const Npc::TalkResult& talk,
                                                   const Kernel::WorldEntryResources& resources)
 {
-    ChaosMix::ChaosMixState& chaosMix = Kernel::ChaosMixOf(resources);
     Ui::PanelRegistry registry(resources.world, resources.cloth.random);
     // 0x4d250c..0x4d2512: 0x657a90.
     if (auto closed = registry.CloseAll(); !closed.HasValue())
         return closed;
-    const auto open = [&registry](Ui::PanelId id) -> Core::Expected<void, std::string>
-    {
-        if (auto opened = registry.Open(id); !opened.HasValue())
-            return Core::Unexpected(std::move(opened).Error());
-        return {};
-    };
-    Core::Expected<void, std::string> done{};
-    switch (talk.result)
-    {
-    case TalkWarehouse:
-        done = open(Ui::WarehousePanel);
-        break;
-    case TalkChaosBox:
-        // 0x4d253b..0x4d2566: opens the box and copies pkt[4..9] to 0x6c9da8, each byte into an int.
-        done = open(Ui::ChaosBoxPanel);
-        if (done.HasValue())
-            std::ranges::copy(talk.rates, chaosMix.chaosRates.begin());
-        break;
-    case TalkEventNpc:
-        done = open(Ui::EventNpcPanel);
-        break;
-    case TalkPanel2000:
-        done = open(Ui::Panel2000);
-        break;
-    case TalkSecondEventNpc:
-        done = open(Ui::SecondEventNpcPanel);
-        break;
-    case TalkTrainer:
-        done = open(Ui::TrainerPanel);
-        break;
-    case TalkBloodCastle:
-        // 0x4d259d..0x4d25b4: without opening anything.
-        if (chaosMix.field6e5798 == 0)
-            Ui::PushDialog(resources.world.Dialogs(), BloodCastleDialog);
-        break;
-    case TalkCastleSiegeList:
-        // 0x4d25bc: the byte is written BEFORE the open; only the 1 selects the 87 on closing.
-        Kernel::CastleSiegeOf(resources).senior.closeWith87 = talk.rates[0] == 1;
-        done = open(Ui::CastleSiegeListPanel);
-        break;
-    case TalkCastleSiegeRequest:
-        done = Ui::SendThrough(resources.sendNpcWindowPacket, Protocol::CastleSiege::WriteStateRequest(),
-                               "0x4d25dd: el B2 00");
-        break;
-    default:
-        // 0x4d2881..0x4d288e: the NPC shop (0, 1, 8, 10, 11 and from 14).
-        done = open(Ui::NpcShopPanel);
-        break;
-    }
+    const Core::Expected<void, std::string> done = OpenTheTalkPanel(talk, resources, registry);
     if (!done.HasValue())
         return done;
     // 0x4d2893..0x4d28f6: the two sounds and the SetCursorPos.

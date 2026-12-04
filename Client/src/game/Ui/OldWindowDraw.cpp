@@ -406,6 +406,111 @@ Core::Expected<void, std::string> DrawTheListRows(OldWindowManager& manager, Old
     return {};
 }
 
+void DrawTheShadow(Render::SpriteBatch& sprites, const OldWindowBase& base)
+{
+    SetThePalette(sprites, ShadowIndex, 1.0f);
+    const float height = ToFloat(base.height) - ((base.flags & BorderFlag) != 0 ? ShadowCut : 0.0f);
+    sprites.ColorQuad(ToFloat(base.x), ToFloat(base.y) + ShadowDrop, ToFloat(base.width), height);
+}
+
+// vtable + 0x50: 0x48fb00 (nothing) in the frame.
+Core::Expected<void, std::string> DrawTheContent(OldWindowManager& manager, OldWindow& window,
+                                                 const OldWindowDrawContext& context, const OldWindowDrawView& view)
+{
+    switch (window.kind)
+    {
+    case OldWindowKind::MessageBox:
+        DrawTheBox(manager, window, context, view);
+        return {};
+    case OldWindowKind::AddFriendBox:
+        return Ui::DrawTheAddFriendBox(manager, window, context, view);
+    case OldWindowKind::FriendsWindow:
+        return Ui::DrawTheFriendsWindow(manager, window, context, view);
+    case OldWindowKind::WindowList:
+        return DrawTheListRows(manager, window, context, view);
+    case OldWindowKind::ChatWindow:
+        return Ui::DrawTheChatWindow(manager, window, context, view);
+    case OldWindowKind::LetterReadWindow:
+        return Ui::DrawTheReadWindow(manager, window, context, view);
+    case OldWindowKind::LetterWriteWindow:
+        return Ui::DrawTheWriteWindow(manager, window, context, view);
+    default:
+        return {};
+    }
+}
+
+void DrawTheTitleEdges(Render::SpriteBatch& sprites, const OldWindowBase& base, bool dim)
+{
+    const float x = ToFloat(base.x);
+    const float y = ToFloat(base.y);
+    const float w = ToFloat(base.width);
+    const float right = x + w;
+    Quad(sprites, WindowTitleSlot, x + TitleBarX, y + TitleBarY, w - TitleBarCut, TitleBarHeight, 0.0f, 0.0f, 1.0f,
+         TitleBarDv);
+    SetThePalette(sprites, dim ? 10 : 8, 1.0f);
+    sprites.ColorQuad(x + TitleEdgeLeft, y + TitleEdgeTop, 1.0f, 1.0f);
+    SetThePalette(sprites, dim ? 10 : 9, 1.0f);
+    sprites.ColorQuad(x + TitleEdgeLeft, y + TitleEdgeMiddle, 1.0f, TitleEdgeLength);
+    SetThePalette(sprites, 10, 1.0f);
+    sprites.ColorQuad(x + TitleEdgeLeft, y + TitleEdgeBottom, 1.0f, 1.0f);
+    SetThePalette(sprites, 11, 1.0f);
+    sprites.ColorQuad(right - TitleEdgeRight, y + TitleEdgeTop, 1.0f, 1.0f);
+    SetThePalette(sprites, 12, 1.0f);
+    sprites.ColorQuad(right - TitleEdgeRight, y + TitleEdgeMiddle, 1.0f, TitleEdgeLength);
+    SetThePalette(sprites, 13, 1.0f);
+    sprites.ColorQuad(right - TitleEdgeRight, y + TitleEdgeBottom, 1.0f, 1.0f);
+}
+
+void DrawTheTitleButtons(Render::SpriteBatch& sprites, const OldWindow& window, const OldWindowDrawView& view)
+{
+    const OldWindowBase& base = window.base;
+    const std::int32_t flags = base.flags;
+    const float w = ToFloat(base.width);
+    const float right = ToFloat(base.x) + w;
+    const float buttonY = ToFloat(base.y) + TitleButtonY;
+    if ((flags & MinimizeFlag) != 0)
+    {
+        TitleButtonGray(sprites, window, 1, view);
+        const std::int32_t from = (flags & StretchFlag) != 0 ? MinimizeWithStretchX : MinimizeAloneX;
+        Quad(sprites, WindowTitleButtonsSlot, ToFloat(base.x) + w - ToFloat(from), buttonY, TitleButtonSize,
+             TitleButtonSize, 0.0f, 0.0f, TitleButtonUv, TitleButtonUv);
+    }
+    if ((flags & StretchFlag) != 0)
+    {
+        TitleButtonGray(sprites, window, 2, view);
+        Quad(sprites, WindowTitleButtonsSlot, right - StretchButtonX, buttonY, TitleButtonSize, TitleButtonSize,
+             TitleButtonUv, window.frame.stretched != 0 ? TitleButtonUv : 0.0f, TitleButtonUv, TitleButtonUv);
+    }
+    TitleButtonGray(sprites, window, 3, view);
+    Quad(sprites, WindowTitleButtonsSlot, right - CloseButtonX, buttonY, TitleButtonSize, TitleButtonSize, 0.0f,
+         TitleButtonUv, TitleButtonUv, TitleButtonUv);
+}
+
+Core::Expected<void, std::string> DrawTheTitle(const OldWindow& window, const OldWindowDrawContext& context,
+                                               const OldWindowDrawView& view, bool dim)
+{
+    Render::SpriteBatch& sprites = context.sprites;
+    const OldWindowBase& base = window.base;
+    sprites.SetBlend(Render::BlendMode::Alpha);
+    SetThePalette(sprites, 2, 1.0f);
+    sprites.ColorQuad(ToFloat(base.x) + TitleLineX, ToFloat(base.y) + TitleLineY, ToFloat(base.width) - TitleLineCut,
+                      1.0f);
+    WhiteWithTexture(sprites);
+    context.dcFont = Render::Text::FontKind::Bold;
+    context.textColors = Render::Text::TextColors{.text = dim ? DimTitleColor : TitleColor};
+    // 0x459c70(title, row, w − 0x32, 1, 0x100, 0, 0), with the DC's font.
+    auto wrapped = Ui::WrapByWidth(window.frame.title.value_or(std::string()), context.text, context.dcFont,
+                                   sprites.Screen(), base.width - TitleWrapCut, 1, 0);
+    if (!wrapped.HasValue())
+        return Core::Unexpected(std::move(wrapped).Error());
+    const std::string title = wrapped.Value().lines.empty() ? std::string() : wrapped.Value().lines[0];
+    static_cast<void>(DrawText(context, base.x + TitleTextX, base.y + TitleTextY, title));
+    DrawTheTitleButtons(sprites, window, view);
+    sprites.SetColor(Render::Color{});
+    context.dcFont = Render::Text::FontKind::Normal;
+    return {};
+}
+
 // 0x492500, the vtable + 0x14 of the frame, the box and the list.
 Core::Expected<void, std::string> DrawTheFrame(OldWindowManager& manager, OldWindow& window,
                                                const OldWindowDrawContext& context, const OldWindowDrawView& view)
@@ -414,117 +519,33 @@ Core::Expected<void, std::string> DrawTheFrame(OldWindowManager& manager, OldWin
     sprites.SetBlend(Render::BlendMode::Alpha);
     const std::int32_t flags = window.base.flags;
     if (flags != 0)
-    {
-        SetThePalette(sprites, ShadowIndex, 1.0f);
-        const float height = ToFloat(window.base.height) - ((flags & BorderFlag) != 0 ? ShadowCut : 0.0f);
-        sprites.ColorQuad(ToFloat(window.base.x), ToFloat(window.base.y) + ShadowDrop, ToFloat(window.base.width),
-                          height);
-    }
+        DrawTheShadow(sprites, window.base);
     WhiteWithTexture(sprites);
     context.dcFont = Render::Text::FontKind::Normal;
-    // vtable + 0x50: 0x48fb00 (nothing) in the frame.
-    if (window.kind == OldWindowKind::MessageBox)
-        DrawTheBox(manager, window, context, view);
-    else if (window.kind == OldWindowKind::AddFriendBox)
-    {
-        if (auto drawn = Ui::DrawTheAddFriendBox(manager, window, context, view); !drawn.HasValue())
-            return drawn;
-    }
-    else if (window.kind == OldWindowKind::FriendsWindow)
-    {
-        if (auto drawn = Ui::DrawTheFriendsWindow(manager, window, context, view); !drawn.HasValue())
-            return drawn;
-    }
-    else if (window.kind == OldWindowKind::WindowList)
-    {
-        if (auto rows = DrawTheListRows(manager, window, context, view); !rows.HasValue())
-            return rows;
-    }
-    else if (window.kind == OldWindowKind::ChatWindow)
-    {
-        if (auto drawn = Ui::DrawTheChatWindow(manager, window, context, view); !drawn.HasValue())
-            return drawn;
-    }
-    else if (window.kind == OldWindowKind::LetterReadWindow)
-    {
-        if (auto drawn = Ui::DrawTheReadWindow(manager, window, context, view); !drawn.HasValue())
-            return drawn;
-    }
-    else if (window.kind == OldWindowKind::LetterWriteWindow)
-    {
-        if (auto drawn = Ui::DrawTheWriteWindow(manager, window, context, view); !drawn.HasValue())
-            return drawn;
-    }
+    if (auto drawn = DrawTheContent(manager, window, context, view); !drawn.HasValue())
+        return drawn;
     const OldWindowBase& base = window.base;
     // 0x49258d..0x4925dd: the one at the end of the list with the friends window open is drawn as it is; the rest, in
     // gray.
     const bool dim = LastOldWindow(manager) != base.id || !view.friendsOpen;
     if (dim)
         Gray(sprites, DimGray);
-    const float x = ToFloat(base.x);
-    const float y = ToFloat(base.y);
-    const float w = ToFloat(base.width);
-    const float right = x + w;
     if ((flags & BorderFlag) != 0)
     {
         if ((flags & TitleFlag) != 0)
-        {
-            Quad(sprites, WindowTitleSlot, x + TitleBarX, y + TitleBarY, w - TitleBarCut, TitleBarHeight, 0.0f, 0.0f,
-                 1.0f, TitleBarDv);
-            SetThePalette(sprites, dim ? 10 : 8, 1.0f);
-            sprites.ColorQuad(x + TitleEdgeLeft, y + TitleEdgeTop, 1.0f, 1.0f);
-            SetThePalette(sprites, dim ? 10 : 9, 1.0f);
-            sprites.ColorQuad(x + TitleEdgeLeft, y + TitleEdgeMiddle, 1.0f, TitleEdgeLength);
-            SetThePalette(sprites, 10, 1.0f);
-            sprites.ColorQuad(x + TitleEdgeLeft, y + TitleEdgeBottom, 1.0f, 1.0f);
-            SetThePalette(sprites, 11, 1.0f);
-            sprites.ColorQuad(right - TitleEdgeRight, y + TitleEdgeTop, 1.0f, 1.0f);
-            SetThePalette(sprites, 12, 1.0f);
-            sprites.ColorQuad(right - TitleEdgeRight, y + TitleEdgeMiddle, 1.0f, TitleEdgeLength);
-            SetThePalette(sprites, 13, 1.0f);
-            sprites.ColorQuad(right - TitleEdgeRight, y + TitleEdgeBottom, 1.0f, 1.0f);
-        }
+            DrawTheTitleEdges(sprites, base, dim);
         DrawTheEdges(sprites, base);
         WhiteWithTexture(sprites);
     }
     if ((flags & TitleFlag) != 0)
     {
-        sprites.SetBlend(Render::BlendMode::Alpha);
-        SetThePalette(sprites, 2, 1.0f);
-        sprites.ColorQuad(x + TitleLineX, y + TitleLineY, w - TitleLineCut, 1.0f);
-        WhiteWithTexture(sprites);
-        context.dcFont = Render::Text::FontKind::Bold;
-        context.textColors = Render::Text::TextColors{.text = dim ? DimTitleColor : TitleColor};
-        // 0x459c70(title, row, w − 0x32, 1, 0x100, 0, 0), with the DC's font.
-        auto wrapped = Ui::WrapByWidth(window.frame.title.value_or(std::string()), context.text, context.dcFont,
-                                       sprites.Screen(), base.width - TitleWrapCut, 1, 0);
-        if (!wrapped.HasValue())
-            return Core::Unexpected(std::move(wrapped).Error());
-        const std::string title = wrapped.Value().lines.empty() ? std::string() : wrapped.Value().lines[0];
-        static_cast<void>(DrawText(context, base.x + TitleTextX, base.y + TitleTextY, title));
-        const float buttonY = y + TitleButtonY;
-        if ((flags & MinimizeFlag) != 0)
-        {
-            TitleButtonGray(sprites, window, 1, view);
-            const std::int32_t from = (flags & StretchFlag) != 0 ? MinimizeWithStretchX : MinimizeAloneX;
-            Quad(sprites, WindowTitleButtonsSlot, ToFloat(base.x) + w - ToFloat(from), buttonY, TitleButtonSize,
-                 TitleButtonSize, 0.0f, 0.0f, TitleButtonUv, TitleButtonUv);
-        }
-        if ((flags & StretchFlag) != 0)
-        {
-            TitleButtonGray(sprites, window, 2, view);
-            Quad(sprites, WindowTitleButtonsSlot, right - StretchButtonX, buttonY, TitleButtonSize, TitleButtonSize,
-                 TitleButtonUv, window.frame.stretched != 0 ? TitleButtonUv : 0.0f, TitleButtonUv, TitleButtonUv);
-        }
-        TitleButtonGray(sprites, window, 3, view);
-        Quad(sprites, WindowTitleButtonsSlot, right - CloseButtonX, buttonY, TitleButtonSize, TitleButtonSize, 0.0f,
-             TitleButtonUv, TitleButtonUv, TitleButtonUv);
-        sprites.SetColor(Render::Color{});
-        context.dcFont = Render::Text::FontKind::Normal;
+        if (auto title = DrawTheTitle(window, context, view, dim); !title.HasValue())
+            return title;
     }
     if ((flags & ResizeFlag) != 0)
-        Quad(sprites, WindowResizeSlot, right - ResizeGripInset, ToFloat(base.y + base.height) - ResizeGripInset,
-             ResizeGripSize, ResizeGripSize, 0.0f, 0.0f, ResizeGripUv, ResizeGripUv);
+        Quad(sprites, WindowResizeSlot, ToFloat(base.x) + ToFloat(base.width) - ResizeGripInset,
+             ToFloat(base.y + base.height) - ResizeGripInset, ResizeGripSize, ResizeGripSize, 0.0f, 0.0f, ResizeGripUv,
+             ResizeGripUv);
     if (dim)
     {
         sprites.SetColor(Render::Color{});
@@ -821,6 +842,114 @@ void DrawTheEditBar(const OldWindowDrawContext& context, OldEdit& edit, std::int
          ThumbBottomV, ThumbDu, ThumbDv);
 }
 
+namespace
+{
+// Where the EDIT is painted, in pixels, and whether its caret shows.
+struct EditPaint
+{
+    std::int32_t left = 0;
+    std::int32_t top = 0;
+    std::int32_t width = 0;
+    std::int32_t height = 0;
+    bool focused = false;
+    bool caretOn = false;
+};
+
+// 0x468550..0x4685ec: the text's cx in the DC with whatever font it has; with ES_PASSWORD (+0xb0,
+// TextField::Masked), that of as many '*' as bytes in bold (SelectObject with 0x5763558), and the DC is left with
+// the normal one (0x5763554). The EDIT paints with its font (WinMain's normal one) and one '*' per byte
+// (*inferred*: the ES_PASSWORD character of an EDIT without the comctl32 6 manifest), and its caret ends up at the
+// end of that.
+std::int32_t MeasureTheEditText(const OldWindowDrawContext& context, const OldEdit& edit, const std::string& text)
+{
+    if (!edit.text.Masked())
+        return context.text.Measure(context.dcFont, text).width;
+    const std::int32_t width = context.text.Measure(Render::Text::FontKind::Bold, text).width;
+    context.dcFont = Render::Text::FontKind::Normal;
+    return width;
+}
+
+// The bitmap's width and height, in pixels.
+std::pair<std::int32_t, std::int32_t> EditBitmapOf(const OldEdit& edit, std::int32_t textWidth, std::int32_t lineCount,
+                                                   double rx, double ry)
+{
+    const OldWindowBase& base = edit.base;
+    if (edit.multiline == 0)
+    {
+        // 0x4685ee..0x468622: the bitmap's width, ftol(+0xa8 + 1.5 + cx), up to ftol(w · rx); the height, ftol(h · ry).
+        std::int32_t width = Truncate(CaretWidth + BoxSlack + static_cast<double>(textWidth));
+        const double edge = static_cast<double>(base.width) * rx;
+        if (static_cast<double>(width) > edge)
+            width = Truncate(edge);
+        return {width, Truncate(static_cast<double>(base.height) * ry)};
+    }
+    // 0x468638..0x468687: with +0xc4, the whole width (ftol(w · rx), in one or two textures); with 1 and fewer rows
+    // than +0xd0, ftol(rows · +0xac) high, and otherwise ftol(h · ry).
+    const std::int32_t width = Truncate(static_cast<double>(base.width) * rx);
+    if (edit.multiline == 1 && lineCount < edit.visibleLines)
+        return {width, Truncate(static_cast<double>(lineCount) * static_cast<double>(edit.caretHeight))};
+    return {width, Truncate(static_cast<double>(base.height) * ry)};
+}
+
+void DrawTheSingleLine(const OldWindowDrawContext& context, OldEdit& edit, const std::string& text,
+                       std::int32_t textWidth, const EditPaint& paint)
+{
+    // ES_AUTOHSCROLL: what the Windows EDIT paints starts at its first byte in view and ends at its right margin
+    // (*inferred*, P-C181); the bitmap's width is still the whole text's.
+    const std::int32_t window = Truncate(static_cast<double>(edit.base.width) * RatioX(context.sprites.Screen()));
+    FollowTheCaretAcross(edit, context.text, window);
+    const std::size_t first = edit.text.FirstShown();
+    const std::string_view shown = std::string_view(text).substr(first);
+    const auto relative = [first](std::size_t offset) { return offset > first ? offset - first : std::size_t{0}; };
+    const std::int32_t shownWidth =
+        first == 0
+            ? textWidth
+            : context.text.Measure(edit.text.Masked() ? Render::Text::FontKind::Bold : context.dcFont, shown).width;
+    const std::int32_t textRight = std::min(paint.width, window - EditRightMargin);
+    const std::int32_t visibleTextWidth = std::min(shownWidth, std::max(textRight - EditTextMargin, 0));
+    // The caret's column (GetCaretPos): with ES_PASSWORD, that of the '*' in the normal font the DC has now.
+    const std::int32_t cursorWidth =
+        context.text.Measure(context.dcFont, shown.substr(0, relative(edit.text.Cursor()))).width;
+    const std::int32_t caretColumn = EditTextMargin + cursorWidth + 1;
+    const OldEditTextLayout textLayout{paint.left, paint.top, visibleTextWidth, caretColumn - EditTextMargin,
+                                       paint.caretOn && caretColumn < paint.width};
+    DrawOldEditText(context, edit, shown, textLayout, paint.focused, relative(edit.text.SelectionBegin()),
+                    relative(edit.text.SelectionEnd()));
+    // 0x468320 changes the ink pixels' color to the background and the others' to c8.
+    DrawOldEditCaret(context, edit, shown, textLayout);
+}
+
+// What the multiline Windows EDIT paints: the whole rows that fit in the height from the first in view, each as tall
+// as "Q" (*inferred*, P-C217), with the single-line one's margin and caret (the caret's column in the caret's row).
+void DrawTheLines(const OldWindowDrawContext& context, OldEdit& edit, const std::vector<std::string_view>& lines,
+                  std::int32_t caretLine, const EditPaint& paint)
+{
+    const std::string_view value = edit.text.Value();
+    const double lineHeight = static_cast<double>(edit.caretHeight);
+    const auto lineCount = static_cast<std::int32_t>(lines.size());
+    for (std::int32_t at = edit.firstLine, row = 0; at < lineCount; ++at, ++row)
+    {
+        if (static_cast<double>(row + 1) * lineHeight > static_cast<double>(paint.height))
+            break;
+        const std::string_view line = lines[static_cast<std::size_t>(at)];
+        const auto lineStart = static_cast<std::size_t>(line.data() - value.data());
+        const auto relative = [&](std::size_t offset)
+        { return std::min(offset > lineStart ? offset - lineStart : std::size_t{0}, line.size()); };
+        const std::int32_t lineWidth = context.text.Measure(context.dcFont, line).width;
+        const std::int32_t cursorWidth =
+            context.text.Measure(context.dcFont, line.substr(0, relative(edit.text.Cursor()))).width;
+        const std::int32_t caretColumn = EditTextMargin + cursorWidth + 1;
+        const OldEditTextLayout lineLayout{paint.left, paint.top + Truncate(static_cast<double>(row) * lineHeight),
+                                           std::min(lineWidth, std::max(paint.width - EditTextMargin, 0)),
+                                           caretColumn - EditTextMargin,
+                                           paint.caretOn && at == caretLine && caretColumn < paint.width};
+        DrawOldEditText(context, edit, line, lineLayout, paint.focused, relative(edit.text.SelectionBegin()),
+                        relative(edit.text.SelectionEnd()));
+        DrawOldEditCaret(context, edit, line, lineLayout);
+    }
+}
+} // namespace
+
 void DrawTheOldEdit(const OldWindowDrawContext& context, OldEdit& edit, bool focused, const OldWindowDrawView& view)
 {
     // IsWindowVisible: vtable + 4 (0x468260) hides it with state 3.
@@ -848,107 +977,29 @@ void DrawTheOldEdit(const OldWindowDrawContext& context, OldEdit& edit, bool foc
     // held, the caret stays on (Q-C1304).
     if (context.arrowHeld)
         edit.draws = 0;
-    // 0x468550..0x4685ec: the text's cx in the DC with whatever font it has; with ES_PASSWORD (+0xb0,
-    // TextField::Masked), that of as many '*' as bytes in bold (SelectObject with 0x5763558), and the DC is left with
-    // the normal one (0x5763554). The EDIT paints with its font (WinMain's normal one) and one '*' per byte
-    // (*inferred*: the ES_PASSWORD character of an EDIT without the comctl32 6 manifest), and its caret ends up at the
-    // end of that.
     const std::string text = edit.text.Shown();
-    std::int32_t textWidth = 0;
-    if (edit.text.Masked())
-    {
-        textWidth = context.text.Measure(Render::Text::FontKind::Bold, text).width;
-        context.dcFont = Render::Text::FontKind::Normal;
-    }
-    else
-        textWidth = context.text.Measure(context.dcFont, text).width;
+    const std::int32_t textWidth = MeasureTheEditText(context, edit, text);
     // The rows (one without +0xc4), the first in view and the caret's (CL9 milestone 10).
     const std::vector<std::string_view> lines = EditLines(edit, context.text);
     const auto lineCount = static_cast<std::int32_t>(lines.size());
     const std::int32_t caretLine = EditCaretLine(edit, lines);
     FollowTheEditCaret(edit, lineCount, caretLine);
-    std::int32_t width = 0;
-    std::int32_t height = 0;
-    if (edit.multiline == 0)
-    {
-        // 0x4685ee..0x468622: the bitmap's width, ftol(+0xa8 + 1.5 + cx), up to ftol(w · rx); the height, ftol(h · ry).
-        width = Truncate(CaretWidth + BoxSlack + static_cast<double>(textWidth));
-        const double edge = static_cast<double>(base.width) * rx;
-        if (static_cast<double>(width) > edge)
-            width = Truncate(edge);
-        height = Truncate(static_cast<double>(base.height) * ry);
-    }
-    else
-    {
-        // 0x468638..0x468687: with +0xc4, the whole width (ftol(w · rx), in one or two textures); with 1 and fewer rows
-        // than +0xd0, ftol(rows · +0xac) high, and otherwise ftol(h · ry).
-        width = Truncate(static_cast<double>(base.width) * rx);
-        if (edit.multiline == 1 && lineCount < edit.visibleLines)
-            height = Truncate(static_cast<double>(lineCount) * static_cast<double>(edit.caretHeight));
-        else
-            height = Truncate(static_cast<double>(base.height) * ry);
-    }
+    const auto [width, height] = EditBitmapOf(edit, textWidth, lineCount, rx, ry);
     // 0x4688d8..0x468915: 0x554000 at (ftol(x · rx), ftol(y · ry)), in pixels.
-    const std::int32_t left = Truncate(static_cast<double>(base.x) * rx);
-    const std::int32_t top = Truncate(static_cast<double>(base.y) * ry);
+    const EditPaint paint{.left = Truncate(static_cast<double>(base.x) * rx),
+                          .top = Truncate(static_cast<double>(base.y) * ry),
+                          .width = width,
+                          .height = height,
+                          .focused = focused,
+                          .caretOn = caretOn};
     sprites.SetColor(ColorOf(edit.backgroundColor));
-    sprites.ColorQuad(F32(static_cast<double>(left) / rx), F32(static_cast<double>(top) / ry),
+    sprites.ColorQuad(F32(static_cast<double>(paint.left) / rx), F32(static_cast<double>(paint.top) / ry),
                       F32(static_cast<double>(width) / rx), F32(static_cast<double>(height) / ry));
     WhiteWithTexture(sprites);
     if (edit.multiline == 0)
-    {
-        // ES_AUTOHSCROLL: what the Windows EDIT paints starts at its first byte in view and ends at its right margin
-        // (*inferred*, P-C181); the bitmap's width is still the whole text's.
-        const std::int32_t window = Truncate(static_cast<double>(base.width) * rx);
-        FollowTheCaretAcross(edit, context.text, window);
-        const std::size_t first = edit.text.FirstShown();
-        const std::string_view shown = std::string_view(text).substr(first);
-        const auto relative = [first](std::size_t offset) { return offset > first ? offset - first : std::size_t{0}; };
-        const std::int32_t shownWidth =
-            first == 0
-                ? textWidth
-                : context.text.Measure(edit.text.Masked() ? Render::Text::FontKind::Bold : context.dcFont, shown).width;
-        const std::int32_t textRight = std::min(width, window - EditRightMargin);
-        const std::int32_t visibleTextWidth = std::min(shownWidth, std::max(textRight - EditTextMargin, 0));
-        // The caret's column (GetCaretPos): with ES_PASSWORD, that of the '*' in the normal font the DC has now.
-        const std::int32_t cursorWidth =
-            context.text.Measure(context.dcFont, shown.substr(0, relative(edit.text.Cursor()))).width;
-        const std::int32_t caretColumn = EditTextMargin + cursorWidth + 1;
-        const OldEditTextLayout textLayout{left, top, visibleTextWidth, caretColumn - EditTextMargin,
-                                           caretOn && caretColumn < width};
-        DrawOldEditText(context, edit, shown, textLayout, focused, relative(edit.text.SelectionBegin()),
-                        relative(edit.text.SelectionEnd()));
-        // 0x468320 changes the ink pixels' color to the background and the others' to c8.
-        DrawOldEditCaret(context, edit, shown, textLayout);
-    }
+        DrawTheSingleLine(context, edit, text, textWidth, paint);
     else
-    {
-        // What the multiline Windows EDIT paints: the whole rows that fit in the height from the first in view, each as
-        // tall as "Q" (*inferred*, P-C217), with the single-line one's margin and caret (the caret's column in the
-        // caret's row).
-        const std::string_view value = edit.text.Value();
-        const double lineHeight = static_cast<double>(edit.caretHeight);
-        for (std::int32_t at = edit.firstLine, row = 0; at < lineCount; ++at, ++row)
-        {
-            if (static_cast<double>(row + 1) * lineHeight > static_cast<double>(height))
-                break;
-            const std::string_view line = lines[static_cast<std::size_t>(at)];
-            const auto lineStart = static_cast<std::size_t>(line.data() - value.data());
-            const auto relative = [&](std::size_t offset)
-            { return std::min(offset > lineStart ? offset - lineStart : std::size_t{0}, line.size()); };
-            const std::int32_t lineWidth = context.text.Measure(context.dcFont, line).width;
-            const std::int32_t cursorWidth =
-                context.text.Measure(context.dcFont, line.substr(0, relative(edit.text.Cursor()))).width;
-            const std::int32_t caretColumn = EditTextMargin + cursorWidth + 1;
-            const OldEditTextLayout lineLayout{left, top + Truncate(static_cast<double>(row) * lineHeight),
-                                               std::min(lineWidth, std::max(width - EditTextMargin, 0)),
-                                               caretColumn - EditTextMargin,
-                                               caretOn && at == caretLine && caretColumn < width};
-            DrawOldEditText(context, edit, line, lineLayout, focused, relative(edit.text.SelectionBegin()),
-                            relative(edit.text.SelectionEnd()));
-            DrawOldEditCaret(context, edit, line, lineLayout);
-        }
-    }
+        DrawTheLines(context, edit, lines, caretLine, paint);
     // 0x46894e: with +0xc4 at 1, the bar (0x468970).
     if (edit.multiline == 1)
         DrawTheEditBar(context, edit, lineCount, view);

@@ -4,6 +4,7 @@
 #include "Core/Expected.h"
 #include "Core/Log.h"
 #include "Data/Models/Model.h"
+#include "Data/Models/ModelFiles.h"
 #include "GameApi.h"
 #include "Tables/ModelTextureCalls.h"
 #include "Render/ITextureStore.h"
@@ -21,6 +22,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
+#include <initializer_list>
 #include <map>
 #include <optional>
 #include <span>
@@ -60,6 +62,10 @@ public:
 private:
     [[nodiscard]] Core::Expected<void, std::string> LoadResources(const std::filesystem::path& dataRoot,
                                                                   Render::ITextureStore& textures, Core::Log& log);
+    [[nodiscard]] Core::Expected<void, std::string>
+    LoadModelTables(const std::filesystem::path& dataRoot,
+                    std::initializer_list<std::span<const Data::Models::ModelFile>> tables, Core::Log& log);
+    void UploadTheTextureSets(const std::filesystem::path& dataRoot, Render::ITextureStore& textures, Core::Log& log);
     void AssignTextures(std::span<const Tables::ModelTextureCall> calls);
 
     ModelTable m_models;

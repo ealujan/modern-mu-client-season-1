@@ -25,7 +25,7 @@ file belongs to is the [`muret-module`](../muret-module/SKILL.md) skill.
    It runs `git mv` to `Client/src/<target>/<name>`, rewrites the `#include` lines whose path inside its root changed
    (`"Scenes/GuildState.h"` becomes `"Guild/GuildState.h"`; `"Core/Expected.h"` stays when only its root changes), the
    moved paths in `CMakeLists.txt`, `*.cmake` and the workflows, the `file` column of the map and
-   of the function-size baseline and exceptions, a `home` of `named-values.tsv` that
+   of the function-size exceptions, a `home` of `named-values.tsv` that
    names a moved header, and adds each move to `entradas/moves.tsv` without its commit.
 3. Read what it printed and do by hand only that:
    - `names src/X/, which the move emptied`: a folder in a build file (a `list(FILTER … REGEX "/src/Platform/")`) that
@@ -75,9 +75,7 @@ After the move's squash, on its own branch, titled `docs(AR<epic>.<milestone>): 
 
   It fails if a code token changed (text inside a string or a raw string is code: the GLSL `//` lines of
   `Render/Gl/Shaders.h` stay), if a file other than a `.h`, `.cpp`, `.hpp`, `.inc` or a research `.md` changed, or if an
-  address a comment cited in the base is no longer cited in that file. Shorter comments shorten the long functions
-  around them: run `check_function_size.py --shrink-baseline` (AR7.1), whose lowered or dropped rows the check allows,
-  and never a new or a larger row.
+  address a comment cited in the base is no longer cited in that file.
 - After its squash, `move.py --record <hash>` adds it to `.git-blame-ignore-revs` too.
 
 ## The tools' tests

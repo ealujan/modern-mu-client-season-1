@@ -510,11 +510,78 @@ Core::Expected<void, std::string> DrawTheBody(Render::ModelBatch& batch, const M
     return {};
 }
 
-// 0x50db57..0x510ac2 on the body already posed: what hangs, the effects, in the game (`gameScene`) 0x510ef0, and the
-// raven. Between original frames, on a copy of the character and of the rand(): what hangs and the counters stay as the
-// last frame left them. `modelOrigin` is the position 0x6001b0 copied to the 0x20a's record (0x600247..0x600256, at
-// 0x50bbf7), before the guards and the shadow's floor (0x50bcaf): nothing writes it again inside 0x50ba30 and the tail
-// reads it with 0x4ec110 on [ebp−0x14] (0x50ba7f).
+// The draw of one character: where, with what and in which frame.
+struct OneCharacterDraw
+{
+    Render::ModelBatch& batch;
+    const Models::IModelLibrary& models;
+    Kernel::WorldState& world;
+    const GameCharacterPass& pass;
+    Maps::MapId map{};
+    bool originalFrame = false;
+};
+
+Core::Expected<void, std::string> DrawTheRavenOf(Kernel::ActorState& drawn, const OneCharacterDraw& draw,
+                                                 Crt::CrtRandom& random, float worldClock, bool gameScene)
+{
+    // 0x510abd: 0x420df0, the raven, in every scene. Outside the game, without the trapezoid, the caller draws it
+    // (the login).
+    if (!drawn.darkSpirit || (!gameScene && draw.pass.polygon == nullptr))
+        return {};
+    if (draw.pass.polygon == nullptr)
+        return Core::Unexpected<std::string>("0x418320: falta el trapecio del dibujo para el cuervo");
+    return DrawGameRaven(drawn, GameRavenPass{.batch = draw.batch,
+                                              .models = draw.models,
+                                              .polygon = *draw.pass.polygon,
+                                              .lighting = draw.pass.dynamicLighting,
+                                              .terrain = Terrain::TerrainOrEmpty(draw.pass.terrain),
+                                              .fixedHeight = draw.pass.fixedHeight,
+                                              .carry = draw.pass.poseCarry,
+                                              .frameClock = draw.pass.frameClock,
+                                              .map = draw.map,
+                                              .heroByte1a1 = draw.world.Hero().byte1a1,
+                                              .originalFrame = draw.originalFrame,
+                                              .random = &random,
+                                              .particles = draw.pass.particles,
+                                              .worldClock = worldClock,
+                                              .world = &draw.world,
+                                              .effectSpawner = draw.pass.effectSpawner});
+}
+
+// 0x50db57..0x510ac2 on the body already posed: what hangs, the effects, in the game (`gameScene`) 0x510ef0, and
+// the raven. Between original frames, on a copy of the character and of the rand(): what hangs and the counters
+// stay as the last frame left them. `modelOrigin` is the position 0x6001b0 copied to the 0x20a's record
+// (0x600247..0x600256, at 0x50bbf7), before the guards and the shadow's floor (0x50bcaf): nothing writes it again
+// inside 0x50ba30 and the tail reads it with 0x4ec110 on [ebp−0x14] (0x50ba7f).
+Core::Expected<void, std::string> HangTheItems(Kernel::ActorState& drawn, const OneCharacterDraw& draw,
+                                               std::span<const Math::BoneTransform> body, Crt::CrtRandom& random,
+                                               const glm::vec3& modelOrigin)
+{
+    const float worldClock =
+        static_cast<float>(std::chrono::duration<double, std::milli>(draw.pass.frameClock).count());
+    const GameHangingPass hangingPass{.batch = draw.batch,
+                                      .models = draw.models,
+                                      .body = body,
+                                      .random = random,
+                                      .carry = draw.pass.poseCarry,
+                                      .sprites = draw.pass.sprites,
+                                      .joints = draw.pass.joints,
+                                      .effectSpawner = draw.pass.effectSpawner,
+                                      .particles = draw.pass.particles,
+                                      .world = &draw.world,
+                                      .itemContext = draw.pass.itemContext,
+                                      .frameClock = draw.pass.frameClock,
+                                      .worldClock = worldClock,
+                                      .map = draw.map,
+                                      .heroByte1a1 = draw.world.Hero().byte1a1,
+                                      .siegeActive = draw.world.CastleFlags().siegeActive,
+                                      .logicSteps = draw.pass.clothWorld->logicSteps,
+                                      .originalFrame = draw.originalFrame,
+                                      .guild = &draw.world.GuildDirectory(),
+                                      .modelOrigin = modelOrigin};
+    return DrawGameHanging(drawn, hangingPass);
+}
+
 Core::Expected<void, std::string> DrawTheTail(Render::ModelBatch& batch, const Models::IModelLibrary& models,
                                               Kernel::WorldState& world, Kernel::ActorState& actor, std::size_t slot,
                                               const DrawnCharacter& character, const GameCharacterPass& pass,
@@ -536,29 +603,10 @@ Core::Expected<void, std::string> DrawTheTail(Render::ModelBatch& batch, const M
     Kernel::ActorState& drawn = originalFrame ? actor : projectedActor.emplace(actor);
     Crt::CrtRandom& random = originalFrame ? pass.clothWorld->random : projectedRandom.emplace(pass.clothWorld->random);
     const Maps::MapId map = world.CurrentMap();
-    const std::uint8_t heroByte1a1 = world.Hero().byte1a1;
     const float worldClock = static_cast<float>(std::chrono::duration<double, std::milli>(pass.frameClock).count());
-    const GameHangingPass hangingPass{.batch = batch,
-                                      .models = models,
-                                      .body = body,
-                                      .random = random,
-                                      .carry = pass.poseCarry,
-                                      .sprites = pass.sprites,
-                                      .joints = pass.joints,
-                                      .effectSpawner = pass.effectSpawner,
-                                      .particles = pass.particles,
-                                      .world = &world,
-                                      .itemContext = pass.itemContext,
-                                      .frameClock = pass.frameClock,
-                                      .worldClock = worldClock,
-                                      .map = map,
-                                      .heroByte1a1 = heroByte1a1,
-                                      .siegeActive = world.CastleFlags().siegeActive,
-                                      .logicSteps = pass.clothWorld->logicSteps,
-                                      .originalFrame = originalFrame,
-                                      .guild = &world.GuildDirectory(),
-                                      .modelOrigin = modelOrigin};
-    if (auto hung = DrawGameHanging(drawn, hangingPass); !hung.HasValue())
+    const OneCharacterDraw draw{
+        .batch = batch, .models = models, .world = world, .pass = pass, .map = map, .originalFrame = originalFrame};
+    if (auto hung = HangTheItems(drawn, draw, body, random, modelOrigin); !hung.HasValue())
         return hung;
     const GameCharacterEffectsPass effectsPass{.body = body,
                                                .random = random,
@@ -580,28 +628,10 @@ Core::Expected<void, std::string> DrawTheTail(Render::ModelBatch& batch, const M
                                                .modelOrigin = modelOrigin};
     if (auto effects = DrawGameCharacterEffects(drawn, effectsPass); !effects.HasValue())
         return effects;
-    // 0x510abd: 0x420df0, the raven, in every scene. Outside the game, without the trapezoid, the caller draws it (the
-    // login).
-    if (!drawn.darkSpirit || (!gameScene && pass.polygon == nullptr))
-        return {};
-    if (pass.polygon == nullptr)
-        return Core::Unexpected<std::string>("0x418320: falta el trapecio del dibujo para el cuervo");
-    return DrawGameRaven(drawn, GameRavenPass{.batch = batch,
-                                              .models = models,
-                                              .polygon = *pass.polygon,
-                                              .lighting = pass.dynamicLighting,
-                                              .terrain = Terrain::TerrainOrEmpty(pass.terrain),
-                                              .fixedHeight = pass.fixedHeight,
-                                              .carry = pass.poseCarry,
-                                              .frameClock = pass.frameClock,
-                                              .map = map,
-                                              .heroByte1a1 = heroByte1a1,
-                                              .originalFrame = originalFrame,
-                                              .random = &random,
-                                              .particles = pass.particles,
-                                              .worldClock = worldClock,
-                                              .world = &world,
-                                              .effectSpawner = pass.effectSpawner});
+    return DrawTheRavenOf(
+        drawn,
+        {.batch = batch, .models = models, .world = world, .pass = pass, .map = map, .originalFrame = originalFrame},
+        random, worldClock, gameScene);
 }
 
 // Between original frames, the z of the shadow's floor (0x50bc77..0x50bcbd) is the draw's, but it does not stay on the
@@ -626,6 +656,51 @@ private:
     Kernel::ActorState& m_actor;
     float m_stepped;
 };
+
+// The cloth's look and, in the frames that publish it, the pose of what hangs.
+Core::Expected<void, std::string> DressTheCharacter(DrawnCharacter& character, Kernel::WorldState& world,
+                                                    const Kernel::ActorState& actor, const GameCharacterPass& pass,
+                                                    bool originalFrame)
+{
+    const Maps::MapId map = world.CurrentMap();
+    const auto look = LookOfTheCloth(world, actor, map);
+    if (!look.HasValue())
+        return Core::Unexpected(look.Error());
+    character.wearsCloth = look.Value().wears;
+    character.clothColor = look.Value().color;
+    // Only what hangs goes to the global buffer (0x68b181c) (0x509340); the body stays in its own (DrawTheTail).
+    if ((originalFrame || pass.publishProjectedPose) && pass.onPose)
+        character.onPose = [global = pass.onPose](std::uint16_t model, std::span<const Math::BoneTransform> bones,
+                                                  const Models::ObjectTransform& transform, bool translated)
+        {
+            if (model != Tables::PlayerSkeletonModel && model != ChaosCastleBodyModel)
+                global(model, bones, transform, translated);
+        };
+    return {};
+}
+
+Core::Expected<void, std::string> DrawTheBodyAndTheTail(const OneCharacterDraw& draw, Kernel::ActorState& actor,
+                                                        std::size_t slot, DrawnCharacter& character,
+                                                        const glm::vec3& modelOrigin)
+{
+    if (auto decorated = CheckMonsterDecorations(actor.word376); !decorated.HasValue())
+        return decorated;
+    if (draw.pass.clothWorld == nullptr)
+        return Core::Unexpected<std::string>("0x50c91e: falta el flujo global de rand del scan de los personajes");
+    const FullSetScan scan = ScanTheActor(draw.world, actor, draw.pass.clothWorld->random, draw.originalFrame);
+    const auto terrainLight = LightTheBody(draw.world, actor, slot, draw.pass, draw.originalFrame);
+    if (!terrainLight.HasValue())
+        return Core::Unexpected(terrainLight.Error());
+    character.light = actor.drawnLight;
+    if (auto supported = DrawTheBody(draw.batch, draw.models, draw.world, actor, character, draw.pass,
+                                     slot == draw.world.HeroIndex());
+        !supported.HasValue())
+        return supported;
+    // 0x50db94: the light of what hangs (+0x3b4), the terrain's, the PKs' red or Blood Castle's.
+    actor.drawnLight = HangingLightOf(actor, terrainLight.Value(), draw.map);
+    return DrawTheTail(draw.batch, draw.models, draw.world, actor, slot, character, draw.pass, scan, modelOrigin,
+                       draw.originalFrame, true);
+}
 
 // `slot` is its place in the pool, or ActorPoolSize outside it; `cloth`, its cloth.
 Core::Expected<void, std::string> DrawOne(Render::ModelBatch& batch, const Models::IModelLibrary& models,
@@ -653,19 +728,8 @@ Core::Expected<void, std::string> DrawOne(Render::ModelBatch& batch, const Model
     const Maps::MapId map = world.CurrentMap();
     DrawnCharacter character = CharacterToDraw(actor, slot, cloth, pass, map);
     character.advanceCloth = originalFrame;
-    const auto look = LookOfTheCloth(world, actor, map);
-    if (!look.HasValue())
-        return Core::Unexpected(look.Error());
-    character.wearsCloth = look.Value().wears;
-    character.clothColor = look.Value().color;
-    // Only what hangs goes to the global buffer (0x68b181c) (0x509340); the body stays in its own (DrawTheTail).
-    if ((originalFrame || pass.publishProjectedPose) && pass.onPose)
-        character.onPose = [global = pass.onPose](std::uint16_t model, std::span<const Math::BoneTransform> bones,
-                                                  const Models::ObjectTransform& transform, bool translated)
-        {
-            if (model != Tables::PlayerSkeletonModel && model != ChaosCastleBodyModel)
-                global(model, bones, transform, translated);
-        };
+    if (auto dressed = DressTheCharacter(character, world, actor, pass, originalFrame); !dressed.HasValue())
+        return dressed;
     // 0x50bbf7: 0x6001b0 copies the position to the 0x20a's record (0x600247..0x600256) before the shadow's guards and
     // its floor; the tail reads it from there (DrawTheTail). Between original frames, the step's, before
     // GroundBetweenFrames borrows it.
@@ -690,21 +754,9 @@ Core::Expected<void, std::string> DrawOne(Render::ModelBatch& batch, const Model
     // 0x632/0 and /1 read it on the floor, 0x53c1eb). Only in an original frame.
     if (originalFrame && DrawsTheShadow(character))
         world.PlaceShadowModel(actor);
-    if (auto decorated = CheckMonsterDecorations(actor.word376); !decorated.HasValue())
-        return decorated;
-    if (pass.clothWorld == nullptr)
-        return Core::Unexpected<std::string>("0x50c91e: falta el flujo global de rand del scan de los personajes");
-    const FullSetScan scan = ScanTheActor(world, actor, pass.clothWorld->random, originalFrame);
-    const auto terrainLight = LightTheBody(world, actor, slot, pass, originalFrame);
-    if (!terrainLight.HasValue())
-        return Core::Unexpected(terrainLight.Error());
-    character.light = actor.drawnLight;
-    if (auto supported = DrawTheBody(batch, models, world, actor, character, pass, slot == world.HeroIndex());
-        !supported.HasValue())
-        return supported;
-    // 0x50db94: the light of what hangs (+0x3b4), the terrain's, the PKs' red or Blood Castle's.
-    actor.drawnLight = HangingLightOf(actor, terrainLight.Value(), map);
-    return DrawTheTail(batch, models, world, actor, slot, character, pass, scan, modelOrigin, originalFrame, true);
+    return DrawTheBodyAndTheTail(
+        {.batch = batch, .models = models, .world = world, .pass = pass, .map = map, .originalFrame = originalFrame},
+        actor, slot, character, modelOrigin);
 }
 
 Core::Expected<void, std::string> DrawThePool(Render::ModelBatch& batch, const Models::IModelLibrary& models,

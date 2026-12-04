@@ -154,6 +154,10 @@ private:
     void DrawTheCloths(Render::ModelBatch& batch, const ClothWearer& wearer, const Models::ClothBody& body,
                        float worldTime, bool wears, const glm::vec3& color);
     void Build(const ClothWearer& wearer, const Models::ClothBody& body);
+    // The cloths released and the array emptied, as a class change or a failed simulation leaves them.
+    void DropTheCloths();
+    // Builds the cloths if there are none and refits the Dark Lord's fourth; returns whether it built them.
+    bool PrepareTheCloths(const ClothWearer& wearer, const Models::ClothBody& body, bool darkLord);
     // object + 0x190 and +0x18c.
     void ReleaseTheObjectCloths();
     void ReleaseTheParts();

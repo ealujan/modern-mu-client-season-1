@@ -188,6 +188,23 @@ const Ui::Button& EscapeWindow::ButtonAt(std::size_t index) const
     return m_buttons.at(index);
 }
 
+std::optional<EscapeWindowEvent> EscapeWindow::StepTheCountdown(double elapsedMs)
+{
+    m_elapsed += elapsedMs;
+    if (!(m_elapsed > SecondMs))
+    {
+        return std::nullopt;
+    }
+    const auto left = static_cast<std::int16_t>(*m_countdown - 1);
+    m_countdown = left == NoCountdown ? std::nullopt : std::optional<int>{left};
+    if (left == 0)
+    {
+        return EscapeWindowEvent{.kind = EscapeWindowEvent::Kind::Quit};
+    }
+    m_elapsed = 0.0;
+    return EscapeWindowEvent{.kind = EscapeWindowEvent::Kind::Countdown, .seconds = left};
+}
+
 std::optional<EscapeWindowEvent> EscapeWindow::Step(const Input::InputState& input, Core::PixelSize screen,
                                                     double elapsedMs, Ui::NewUiTurn turn)
 {
@@ -211,19 +228,7 @@ std::optional<EscapeWindowEvent> EscapeWindow::Step(const Input::InputState& inp
     // original: with 0, WM_CLOSE without setting the accumulator to 0.
     if (m_countdown)
     {
-        m_elapsed += elapsedMs;
-        if (!(m_elapsed > SecondMs))
-        {
-            return std::nullopt;
-        }
-        const auto left = static_cast<std::int16_t>(*m_countdown - 1);
-        m_countdown = left == NoCountdown ? std::nullopt : std::optional<int>{left};
-        if (left == 0)
-        {
-            return EscapeWindowEvent{.kind = EscapeWindowEvent::Kind::Quit};
-        }
-        m_elapsed = 0.0;
-        return EscapeWindowEvent{.kind = EscapeWindowEvent::Kind::Countdown, .seconds = left};
+        return StepTheCountdown(elapsedMs);
     }
     if (clicked[ExitButton])
     {

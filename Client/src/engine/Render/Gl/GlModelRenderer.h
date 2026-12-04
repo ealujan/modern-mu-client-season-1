@@ -6,6 +6,7 @@
 #include "Platform/Sdl/GlLoader.h"
 #include "Render/Gl/GlName.h"
 #include "Render/Gl/GlShader.h"
+#include "Render/Gl/GlTexture.h"
 #include "Render/Gl/TextureTable.h"
 #include "Render/ModelBatch.h"
 #include "Render/ModelFog.h"
@@ -56,6 +57,8 @@ private:
     void SetViewProjection(const ModelBatch& batch, ModelCoordinateSpace space) const;
     // Not part of the material: they come with each command.
     void SetTextureEnvAndFog(const ModelDrawCommand& command) const;
+    const GlTexture* FindTheTexture(const ModelDrawState& state, const TextureTable& textures, Core::Log& log);
+    void BindTheTexture(const ModelDrawState& state, const GlTexture* texture) const;
     void SetFog(const std::optional<ModelFog>& fog) const;
 
     const Platform::Sdl::GlFunctions* m_gl;

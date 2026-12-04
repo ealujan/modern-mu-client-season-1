@@ -747,53 +747,49 @@ Core::Expected<void, std::string> ApplyRelationshipRequest(const RelationshipReq
     return {};
 }
 
+std::optional<std::size_t> RelationshipTextOf(const RelationshipResult& result)
+{
+    if (result.result == 1)
+    {
+        if (result.relation != UnionRelation)
+            return result.request == 1 ? 1383 : 1384;
+        if (result.request == 1)
+            return 1381;
+        if (result.request == BreakRequest)
+            return 1382;
+        if (result.request == 0x10)
+            return 1635;
+        return std::nullopt;
+    }
+    if (result.result == 0)
+        return 1328;
+    // 0x4d9a04: the switch on pkt[5].
+    constexpr std::array<std::pair<std::uint8_t, std::size_t>, 13> Results{{{std::uint8_t{0x10}, std::size_t{1637}},
+                                                                            {std::uint8_t{0x11}, std::size_t{1386}},
+                                                                            {std::uint8_t{0x15}, std::size_t{1250}},
+                                                                            {std::uint8_t{0x16}, std::size_t{1251}},
+                                                                            {std::uint8_t{0x17}, std::size_t{1252}},
+                                                                            {std::uint8_t{0x18}, std::size_t{1253}},
+                                                                            {std::uint8_t{0x19}, std::size_t{1254}},
+                                                                            {std::uint8_t{0x1a}, std::size_t{1255}},
+                                                                            {std::uint8_t{0x1b}, std::size_t{1333}},
+                                                                            {std::uint8_t{0x1c}, std::size_t{1329}},
+                                                                            {std::uint8_t{0x1d}, std::size_t{1331}},
+                                                                            {std::uint8_t{0x1e}, std::size_t{1287}},
+                                                                            {std::uint8_t{0x20}, std::size_t{1268}}}};
+    std::optional<std::size_t> index;
+    for (const auto& [code, text] : Results)
+    {
+        if (code == result.result)
+            index = text;
+    }
+    return index;
+}
+
 Core::Expected<void, std::string> ApplyRelationshipResult(const RelationshipResult& result,
                                                           const GuildReceiveContext& context)
 {
-    std::optional<std::size_t> index;
-    if (result.result == 1)
-    {
-        if (result.relation == UnionRelation)
-        {
-            if (result.request == 1)
-                index = 1381;
-            else if (result.request == BreakRequest)
-                index = 1382;
-            else if (result.request == 0x10)
-                index = 1635;
-        }
-        else
-        {
-            index = result.request == 1 ? 1383 : 1384;
-        }
-    }
-    else if (result.result == 0)
-    {
-        index = 1328;
-    }
-    else
-    {
-        // 0x4d9a04: the switch on pkt[5].
-        constexpr std::array<std::pair<std::uint8_t, std::size_t>, 13> Results{
-            {{std::uint8_t{0x10}, std::size_t{1637}},
-             {std::uint8_t{0x11}, std::size_t{1386}},
-             {std::uint8_t{0x15}, std::size_t{1250}},
-             {std::uint8_t{0x16}, std::size_t{1251}},
-             {std::uint8_t{0x17}, std::size_t{1252}},
-             {std::uint8_t{0x18}, std::size_t{1253}},
-             {std::uint8_t{0x19}, std::size_t{1254}},
-             {std::uint8_t{0x1a}, std::size_t{1255}},
-             {std::uint8_t{0x1b}, std::size_t{1333}},
-             {std::uint8_t{0x1c}, std::size_t{1329}},
-             {std::uint8_t{0x1d}, std::size_t{1331}},
-             {std::uint8_t{0x1e}, std::size_t{1287}},
-             {std::uint8_t{0x20}, std::size_t{1268}}}};
-        for (const auto& [code, text] : Results)
-        {
-            if (code == result.result)
-                index = text;
-        }
-    }
+    const std::optional<std::size_t> index = RelationshipTextOf(result);
     const auto added = index ? AddTextMessage(context, *index, Ui::SystemMessage)
                              : AddMessage(context, InvalidRelationship, Ui::SystemMessage);
     if (!added.HasValue())

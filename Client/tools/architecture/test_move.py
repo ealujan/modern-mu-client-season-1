@@ -8,7 +8,6 @@ import move
 from scratch_repo import ScratchRepo, run_main
 
 MAP = 'Client/docs/research/coverage/module-map.tsv'
-SIZES = 'Client/tools/architecture/function-size-baseline.tsv'
 SIZE_EXCEPTIONS = 'Client/tools/architecture/function-size-exceptions.tsv'
 NAMED_VALUES = 'Client/tools/architecture/named-values.tsv'
 MOVES = 'Client/docs/research/coverage/referencia/entradas/moves.tsv'
@@ -34,9 +33,6 @@ class MoveTest(unittest.TestCase):
                              'Core/Expected.h\t1\tCore\tengine/Core\thigh\t\n'
                              'Scenes/GuildState.h\t5\tScenes\tgame/Guild\thigh\t\n'
                              'Scenes/GuildWindow.cpp\t4\tScenes\tgame/Guild/Window\tmedium\t\n')
-        self.repo.write(SIZES, 'file\tfunction\tlines\n'
-                               'Core/Expected.h\tCheck\t70\n'
-                               'Scenes/GuildWindow.cpp\tDraw\t90\n')
         self.repo.write(SIZE_EXCEPTIONS, 'file\tfunction\twhy\n'
                                          'Scenes/GuildState.h\tRank\tthe switch of 0x401000\n')
         self.repo.write(NAMED_VALUES, 'space\thome\tmatch\tpolicy\tnote\n'
@@ -90,11 +86,9 @@ class MoveTest(unittest.TestCase):
         self.assertEqual([line.split('\t')[1] for line in self.repo.read(NAMED_VALUES).splitlines()[1:]],
                          ['game/Guild/GuildState.h', 'game/Protocol'])
 
-    def test_move_rewrites_the_function_size_files(self):
+    def test_move_rewrites_the_function_size_exceptions(self):
         code, output = self.move('--modules', 'game/Guild')
         self.assertEqual(code, 0, output)
-        self.assertEqual(self.repo.read(SIZES).splitlines()[1:],
-                         ['Core/Expected.h\tCheck\t70', 'game/Guild/Window/GuildWindow.cpp\tDraw\t90'])
         self.assertEqual(self.repo.read(SIZE_EXCEPTIONS).splitlines()[1:],
                          ['game/Guild/GuildState.h\tRank\tthe switch of 0x401000'])
 

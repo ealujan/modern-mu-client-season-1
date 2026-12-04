@@ -290,16 +290,11 @@ Core::Expected<void, std::string> EatTheFruit(const Protocol::Items::StatFruit& 
         Crt::Sprintf(format.Value(), statName.Value(), static_cast<std::int32_t>(fruit.points), tail.Value()));
     return {};
 }
-} // namespace
 
-Core::Expected<void, std::string> CreateFloorItem(Kernel::FloorItemState& item, const Protocol::Items::ItemData& bytes,
-                                                  const glm::vec3& position, bool dropped,
-                                                  const FloorItemCreation& creation)
+std::optional<Audio::SoundId> ReadTheItemBytes(Kernel::FloorItemState& item, const Protocol::Items::ItemData& bytes,
+                                               std::int32_t type, bool dropped)
 {
     const auto byte = [&bytes](std::size_t index) { return std::to_integer<std::int32_t>(bytes[index]); };
-    // 0x60835d..0x608370: 0x54b3a0's type in +4.
-    const std::int32_t type = Protocol::Items::InventoryItemType(InventoryItemBytes(bytes));
-    item.itemType = static_cast<std::int16_t>(type);
     std::optional<Audio::SoundId> sound;
     if (type == ZenItem)
     {
@@ -320,6 +315,43 @@ Core::Expected<void, std::string> CreateFloorItem(Kernel::FloorItemState& item, 
         if (dropped)
             sound = IsAJewel(type, false) ? JewelSound : ItemDropSound;
     }
+    return sound;
+}
+
+Core::Expected<void, std::string> DropTheMedal(Kernel::FloorItemState& item, const glm::vec3& position, double height,
+                                               const FloorItemCreation& creation)
+{
+    if (creation.effects == nullptr)
+        return Core::Unexpected(
+            std::format("0x6086ce: la medalla {:#x} recién caída pide la tabla de efectos (0x518cf0)", item.type));
+    // 0x608659..0x6086b8: the point at the requested position's x and y (the item's) with z = 0x5f93c0(x, y) + 3,
+    // the angles at 0 and the light (1, 1, 1).
+    const glm::vec3 point{position.x, position.y, static_cast<float>(height + MedalHeight)};
+    // The owner is the item's object (the entry's +0x4c, ESI): its WORD +0x2 is the model, which MuRet keeps
+    // signed; reading it as std::uint16_t is the access through the unsigned type it has. The step of 0x100 and
+    // 0xfe (0x5227d5 and 0x522b04) does not read it.
+    const Effects::ModelEffectOwner owner{
+        .type = reinterpret_cast<const std::uint16_t*>(&item.type), .effect = nullptr, .angles = &item.angles};
+    // 0x6086ce and 0x6086f1: 0x518cf0(type, point, angles, light, 0, item, 0x37, 0, 0, 0, 0), with no rand(); with
+    // the table full it creates nothing and goes on.
+    for (const std::int16_t crack : MedalCracks)
+        static_cast<void>(creation.effects->CreateEarthquakeCrack(crack, point, glm::vec3(0.0f), glm::vec3(1.0f), 0,
+                                                                  owner, MedalCrackSize));
+    // 0x6086f6..0x60870f: the item 3 above the terrain at its (x, y) and the speed 50.
+    item.position.z = static_cast<float>(height + MedalHeight);
+    item.dropSpeed = MedalDropSpeed;
+    return {};
+}
+} // namespace
+
+Core::Expected<void, std::string> CreateFloorItem(Kernel::FloorItemState& item, const Protocol::Items::ItemData& bytes,
+                                                  const glm::vec3& position, bool dropped,
+                                                  const FloorItemCreation& creation)
+{
+    // 0x60835d..0x608370: 0x54b3a0's type in +4.
+    const std::int32_t type = Protocol::Items::InventoryItemType(InventoryItemBytes(bytes));
+    item.itemType = static_cast<std::int16_t>(type);
+    const std::optional<Audio::SoundId> sound = ReadTheItemBytes(item, bytes, type, dropped);
     if (sound)
     {
         if (creation.soundRequest)
@@ -343,25 +375,8 @@ Core::Expected<void, std::string> CreateFloorItem(Kernel::FloorItemState& item, 
         return Core::Unexpected(height.Error());
     if (dropped && (item.type == SilverMedalModel || item.type == GoldMedalModel))
     {
-        if (creation.effects == nullptr)
-            return Core::Unexpected(
-                std::format("0x6086ce: la medalla {:#x} recién caída pide la tabla de efectos (0x518cf0)", item.type));
-        // 0x608659..0x6086b8: the point at the requested position's x and y (the item's) with z = 0x5f93c0(x, y) + 3,
-        // the angles at 0 and the light (1, 1, 1).
-        const glm::vec3 point{position.x, position.y, static_cast<float>(height.Value() + MedalHeight)};
-        // The owner is the item's object (the entry's +0x4c, ESI): its WORD +0x2 is the model, which MuRet keeps
-        // signed; reading it as std::uint16_t is the access through the unsigned type it has. The step of 0x100 and
-        // 0xfe (0x5227d5 and 0x522b04) does not read it.
-        const Effects::ModelEffectOwner owner{
-            .type = reinterpret_cast<const std::uint16_t*>(&item.type), .effect = nullptr, .angles = &item.angles};
-        // 0x6086ce and 0x6086f1: 0x518cf0(type, point, angles, light, 0, item, 0x37, 0, 0, 0, 0), with no rand(); with
-        // the table full it creates nothing and goes on.
-        for (const std::int16_t crack : MedalCracks)
-            static_cast<void>(creation.effects->CreateEarthquakeCrack(crack, point, glm::vec3(0.0f), glm::vec3(1.0f), 0,
-                                                                      owner, MedalCrackSize));
-        // 0x6086f6..0x60870f: the item 3 above the terrain at its (x, y) and the speed 50.
-        item.position.z = static_cast<float>(height.Value() + MedalHeight);
-        item.dropSpeed = MedalDropSpeed;
+        if (auto medal = DropTheMedal(item, position, height.Value(), creation); !medal.HasValue())
+            return medal;
     }
     else if (dropped)
     {

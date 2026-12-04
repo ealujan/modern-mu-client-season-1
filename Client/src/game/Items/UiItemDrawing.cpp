@@ -260,9 +260,7 @@ void Subtract(float& value, float shift)
     value = F32(static_cast<double>(value) - static_cast<double>(shift));
 }
 
-// 0x5e078e..0x5e0dd6: the table's angles and shifts, in its order.
-Core::Expected<void, std::string> SetAngles(std::int32_t model, std::int32_t step, const Tables::ItemTable* items,
-                                            glm::vec3& position, glm::vec3& angles)
+bool SetTheWeaponAngles(std::int32_t model, glm::vec3& position, glm::vec3& angles)
 {
     const auto set = [&angles](float x, float y, float z) { angles = glm::vec3(x, y, z); };
     if (model == 0xa19 || model == 0xa21)
@@ -314,19 +312,30 @@ Core::Expected<void, std::string> SetAngles(std::int32_t model, std::int32_t ste
         set(90.0f, 180.0f, 20.0f);
     else if (model == 0x81c)
         set(180.0f, 270.0f, 20.0f);
-    else if (model >= 0x212 && model < 0xe12)
-    {
-        // 0x5e09bd: the byte +0x1e of the type's Item.bmd record (two hands): 15 at 0, 25 otherwise.
-        const auto type = static_cast<std::size_t>(model - 0x212);
-        if (items == nullptr)
-            return Core::Unexpected(std::string("0x5e09bd: sin Item.bmd"));
-        const auto record = items->Record(type);
-        if (!record)
-            return Core::Unexpected(std::format("0x5e09bd: Item.bmd no tiene el tipo {:#x}", type));
-        constexpr std::size_t TwoHands = 0x1e;
-        set(180.0f, 270.0f, std::to_integer<std::uint8_t>((*record)[TwoHands]) == 0 ? 15.0f : 25.0f);
-    }
-    else if (model >= 0xe12 && model < 0x1012)
+    else
+        return false;
+    return true;
+}
+
+Core::Expected<void, std::string> SetTheRecordAngles(std::int32_t model, const Tables::ItemTable* items,
+                                                     glm::vec3& angles)
+{
+    // 0x5e09bd: the byte +0x1e of the type's Item.bmd record (two hands): 15 at 0, 25 otherwise.
+    const auto type = static_cast<std::size_t>(model - 0x212);
+    if (items == nullptr)
+        return Core::Unexpected(std::string("0x5e09bd: sin Item.bmd"));
+    const auto record = items->Record(type);
+    if (!record)
+        return Core::Unexpected(std::format("0x5e09bd: Item.bmd no tiene el tipo {:#x}", type));
+    constexpr std::size_t TwoHands = 0x1e;
+    angles = glm::vec3(180.0f, 270.0f, std::to_integer<std::uint8_t>((*record)[TwoHands]) == 0 ? 15.0f : 25.0f);
+    return {};
+}
+
+bool SetTheJewelAngles(std::int32_t model, glm::vec3& position, glm::vec3& angles)
+{
+    const auto set = [&angles](float x, float y, float z) { angles = glm::vec3(x, y, z); };
+    if (model >= 0xe12 && model < 0x1012)
         set(270.0f, 270.0f, 0.0f);
     else if (model == 0x1c15 || model == 0x1c16 || model == 0x1c31)
         set(-90.0f, -90.0f, 0.0f);
@@ -379,7 +388,15 @@ Core::Expected<void, std::string> SetAngles(std::int32_t model, std::int32_t ste
         Add(position.y, Shift004);
         set(270.0f, 0.0f, 0.0f);
     }
-    else if (model >= 0x1c1e && model < 0x1e12 && model != 0x1c20 && model != 0x1c21)
+    else
+        return false;
+    return true;
+}
+
+void SetTheOtherAngles(std::int32_t model, std::int32_t step, glm::vec3& angles)
+{
+    const auto set = [&angles](float x, float y, float z) { angles = glm::vec3(x, y, z); };
+    if (model >= 0x1c1e && model < 0x1e12 && model != 0x1c20 && model != 0x1c21)
         set(360.0f, 0.0f, 0.0f);
     else if (model == HeartModel)
     {
@@ -397,6 +414,18 @@ Core::Expected<void, std::string> SetAngles(std::int32_t model, std::int32_t ste
         set(270.0f, 90.0f, 0.0f);
     else
         set(270.0f, -10.0f, 0.0f);
+}
+
+// 0x5e078e..0x5e0dd6: the table's angles and shifts, in its order.
+Core::Expected<void, std::string> SetAngles(std::int32_t model, std::int32_t step, const Tables::ItemTable* items,
+                                            glm::vec3& position, glm::vec3& angles)
+{
+    if (SetTheWeaponAngles(model, position, angles))
+        return {};
+    if (model >= 0x212 && model < 0xe12)
+        return SetTheRecordAngles(model, items, angles);
+    if (!SetTheJewelAngles(model, position, angles))
+        SetTheOtherAngles(model, step, angles);
     return {};
 }
 
@@ -540,6 +569,23 @@ float ScaleOf(std::int32_t model, std::int32_t& level, glm::vec3& position, glm:
         return Bits(0x3b23d70au);
     }
 }
+
+std::optional<std::int32_t> Model1c0bOf(std::uint32_t steps)
+{
+    if (steps == 8)
+        return 0x223e;
+    if (steps == 0x10 || steps == 0x70 || steps == 0x78)
+        return 0x223f;
+    if (steps == 0x18 || steps == 0x68)
+        return 0x2240;
+    if (steps == 0x28)
+        return 0x2242;
+    if (steps == 0x30)
+        return 0x2243;
+    if (static_cast<std::int32_t>(steps) > 0x3f && static_cast<std::int32_t>(steps) < 0x61)
+        return 0x2244;
+    return std::nullopt;
+}
 } // namespace
 
 std::optional<UiItemCall> UiItemCallOf(std::int32_t type, std::uint32_t level)
@@ -553,18 +599,8 @@ std::optional<UiItemCall> UiItemCallOf(std::int32_t type, std::uint32_t level)
     switch (type)
     {
     case 0x1c0b:
-        if (steps == 8)
-            return call(0x223e);
-        if (steps == 0x10 || steps == 0x70 || steps == 0x78)
-            return call(0x223f);
-        if (steps == 0x18 || steps == 0x68)
-            return call(0x2240);
-        if (steps == 0x28)
-            return call(0x2242);
-        if (steps == 0x30)
-            return call(0x2243);
-        if (static_cast<std::int32_t>(steps) > 0x3f && static_cast<std::int32_t>(steps) < 0x61)
-            return call(0x2244);
+        if (const std::optional<std::int32_t> model = Model1c0bOf(steps))
+            return call(*model);
         break;
     case 0x1a0e:
         if (steps == 8)
@@ -701,6 +737,18 @@ Core::Expected<UiItemPass, std::string> MakeUiItemPass(Core::PixelSize screen, f
     return made;
 }
 
+namespace
+{
+void OpenTheUiItemPass(UiItemResources& resources)
+{
+    if (resources.flushSprites)
+        resources.flushSprites();
+    // 0x5ac120 does not go through 0x620db0: the material, the fog and the texture mode stay as they were.
+    resources.batch.Begin(resources.pass.pass, false);
+    resources.open = true;
+}
+} // namespace
+
 Core::Expected<void, std::string> DrawUiItemModel(UiItemResources& resources, Crt::CrtRandom& random,
                                                   const UiItemPlacement& placement, std::uint8_t excellent,
                                                   std::uint8_t set)
@@ -710,13 +758,7 @@ Core::Expected<void, std::string> DrawUiItemModel(UiItemResources& resources, Cr
         return Core::Unexpected(std::format("0x5e13d9: falta el modelo {:#x} o el esqueleto de {:#x} del ítem de la UI",
                                             placement.model, placement.poseModel));
     if (!resources.open)
-    {
-        if (resources.flushSprites)
-            resources.flushSprites();
-        // 0x5ac120 does not go through 0x620db0: the material, the fog and the texture mode stay as they were.
-        resources.batch.Begin(resources.pass.pass, false);
-        resources.open = true;
-    }
+        OpenTheUiItemPass(resources);
     // 0x5e13c5: 0x4eb860 with the posing model in the global buffer, the action (the model's +0xa0), the frame and the
     // previous one at 0, the angles of 0x78aadcc, the head's (0x78aadd8, which nobody writes) at 0 and without the
     // scale or the position at the root.

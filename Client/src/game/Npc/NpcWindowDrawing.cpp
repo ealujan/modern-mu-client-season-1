@@ -243,28 +243,13 @@ Core::Expected<void, std::string> DrawPanel2000Buttons(Ui::GameHudContext& conte
     }
     return {};
 }
-} // namespace
 
-Core::Expected<void, std::string> DrawTheNpcShop(Ui::GameHudContext& context, Ui::PanelRegistry& panels,
-                                                 const NpcWindowState& npc, const Kernel::CastleTaxes& taxes)
+// 0x5f47b0..0x5f4865: the title and the tax (sprintf of text 1623 with 0x78aba30), in boxes of 120 · W / 640.
+Core::Expected<void, std::string> DrawTheShopTitle(Ui::GameHudContext& context, const Kernel::CastleTaxes& taxes,
+                                                   std::int32_t x, std::int32_t y)
 {
-    if (!panels.IsOpen(Ui::NpcShopPanel))
-        return {};
-    Render::SpriteBatch& sprites = context.sprites;
-    Kernel::HudState& hud = context.hud;
-    const Ui::PanelState& state = context.world.Panels();
-    context.world.GameUi().npcWindowX = ShopLeft;
-    context.world.GameUi().npcWindowY = ShopTop;
-    const std::int32_t x = context.world.GameUi().npcWindowX;
-    const std::int32_t y = context.world.GameUi().npcWindowY;
-    Ui::WindowDrawing::DrawTheWindowBack(sprites, x, y);
-    Ui::WindowDrawing::DrawTheGridBoxes(sprites, Offset(x, GridLeft), Offset(y, GridTop), context.world.NpcGrids().grid,
-                                        GridColumns, GridRows);
-    sprites.SetColor(White);
-
-    // 0x5f47b0..0x5f4865: the title and the tax (sprintf of text 1623 with 0x78aba30), in boxes of 120 · W / 640.
     SelectFont(context, FontKind::Bold);
-    hud.textColors = TitleColors;
+    context.hud.textColors = TitleColors;
     auto title = TextOf(context, ShopTitleText, "0x5f4807");
     if (!title.HasValue())
         return Core::Unexpected(title.Error());
@@ -274,28 +259,14 @@ Core::Expected<void, std::string> DrawTheNpcShop(Ui::GameHudContext& context, Ui
         return Core::Unexpected(taxFormat.Error());
     const std::string tax = Crt::Sprintf(taxFormat.Value(), taxes.shop);
     DrawTitle(context, x + TitleLeft, y + TaxTop, tax);
+    return {};
+}
 
-    // 0x5f486a..0x5f4a37: buy and sell, pressed with the shop mode (0x78abb27) at 0 and at 1.
-    const float footTop = Offset(y, FootTop);
-    if (auto buy = DrawTheFootButton(context, state.repairCursor == 0 ? BuySlot : BuyPressedSlot, Offset(x, BuyLeft),
-                                     footTop, BuyHelpText, "0x5f4930");
-        !buy.HasValue())
-        return buy;
-    if (auto sell = DrawTheFootButton(context, state.repairCursor == 1 ? SellSlot : SellPressedSlot,
-                                      Offset(x, SellLeft), footTop, SellHelpText, "0x5f4a16");
-        !sell.HasValue())
-        return sell;
-    // 0x5f4a39..0x5f4a40: without 0x78abb09 (the shop does not repair), nothing more.
-    if (state.field78abb09 == 0)
-        return {};
-    if (auto repair = DrawTheFootButton(context, state.repairMode != 0 ? RepairPressedSlot : RepairSlot,
-                                        Offset(x, RepairLeft), footTop, RepairHelpText, "0x5f4b09");
-        !repair.HasValue())
-        return repair;
-
-    // 0x5f4b2c..0x5f4c57: repair all, in light blue; with the mouse over it and the click pending (0x7d366d4), it
-    // spends the click and is drawn pressed.
-    const float repairAllLeft = Offset(x, RepairAllLeft);
+// 0x5f4b2c..0x5f4c57: repair all, in light blue; with the mouse over it and the click pending (0x7d366d4), it
+// spends the click and is drawn pressed.
+Core::Expected<void, std::string> DrawTheRepairAll(Ui::GameHudContext& context, float repairAllLeft, float footTop)
+{
+    Render::SpriteBatch& sprites = context.sprites;
     sprites.SetColor(RepairAllColor);
     Quad(sprites, RepairSlot, repairAllLeft, footTop, ButtonSize, ButtonSize, ButtonUv, ButtonUv);
     if (MouseOnTheButton(context, repairAllLeft, footTop))
@@ -311,8 +282,15 @@ Core::Expected<void, std::string> DrawTheNpcShop(Ui::GameHudContext& context, Ui
             !help.HasValue())
             return help;
     }
+    return {};
+}
 
-    // 0x5f4c59..0x5f4e13: the repair-all price (0x78ababc, unsigned) with commas, in its amount's color.
+// 0x5f4c59..0x5f4e13: the repair-all price (0x78ababc, unsigned) with commas, in its amount's color.
+Core::Expected<void, std::string> DrawTheRepairAllPrice(Ui::GameHudContext& context, const NpcWindowState& npc,
+                                                        float repairAllLeft, float footTop)
+{
+    Render::SpriteBatch& sprites = context.sprites;
+    Kernel::HudState& hud = context.hud;
     sprites.SetColor(White);
     const float priceLeft = F32(static_cast<double>(repairAllLeft) - PriceBackLeft);
     const float priceTop = F32(static_cast<double>(footTop) + PriceBackTop);
@@ -332,27 +310,15 @@ Core::Expected<void, std::string> DrawTheNpcShop(Ui::GameHudContext& context, Ui
     return {};
 }
 
-Core::Expected<void, std::string> DrawTheWarehouse(Ui::GameHudContext& context, Ui::PanelRegistry& panels)
+// 0x5f4eba..0x5f4f6b: the title with the bold font, wsprintfA("%s (%s)") of text 234 and 240 or 241, in yellow when
+// locked.
+Core::Expected<void, std::string> DrawTheWarehouseTitle(Ui::GameHudContext& context, bool locked, std::int32_t x,
+                                                        std::int32_t y)
 {
-    if (!panels.IsOpen(Ui::WarehousePanel))
-        return {};
     Render::SpriteBatch& sprites = context.sprites;
     Kernel::HudState& hud = context.hud;
-    Kernel::WorldState& world = context.world;
-    world.GameUi().npcWindowX = ShopLeft;
-    world.GameUi().npcWindowY = ShopTop;
-    const std::int32_t x = world.GameUi().npcWindowX;
-    const std::int32_t y = world.GameUi().npcWindowY;
-    Ui::WindowDrawing::DrawTheWindowBack(sprites, x, y);
-    Ui::WindowDrawing::DrawTheGridBoxes(sprites, Offset(x, GridLeft), Offset(y, GridTop), world.NpcGrids().grid,
-                                        GridColumns, GridRows);
-    sprites.SetColor(White);
-
-    // 0x5f4eba..0x5f4f6b: the title with the bold font, wsprintfA("%s (%s)") of text 234 and 240 or 241, in yellow when
-    // locked.
     SelectFont(context, FontKind::Bold);
     hud.textColors = TitleColors;
-    const bool locked = world.WarehouseLock().locked != 0;
     if (locked)
         sprites.SetColor(LockedTitleColor);
     auto name = TextOf(context, WarehouseTitleText, "0x5f4f22");
@@ -363,8 +329,15 @@ Core::Expected<void, std::string> DrawTheWarehouse(Ui::GameHudContext& context, 
         return Core::Unexpected(state.Error());
     DrawTitle(context, x + TitleLeft, y + WarehouseTitleTop, std::format("{} ({})", name.Value(), state.Value()));
     sprites.SetColor(White);
+    return {};
+}
 
-    // 0x5f4f84..0x5f5322: the stored zen (+0xed0, read with the own record open) over its background.
+// 0x5f4f84..0x5f5322: the stored zen (+0xed0, read with the own record open) over its background.
+Core::Expected<void, std::string> DrawTheStoredZen(Ui::GameHudContext& context, std::int32_t x, std::int32_t y)
+{
+    Render::SpriteBatch& sprites = context.sprites;
+    Kernel::HudState& hud = context.hud;
+    Kernel::WorldState& world = context.world;
     const float zenLeft = Offset(x, ZenBackLeft);
     const float zenTop = Offset(y, static_cast<double>(ZenBackTop));
     Quad(sprites, PriceBackSlot, zenLeft, zenTop, PriceBackWidth, PriceBackHeight, PriceBackDu, PriceBackDv);
@@ -384,9 +357,16 @@ Core::Expected<void, std::string> DrawTheWarehouse(Ui::GameHudContext& context, 
     DrawText(context, zenTextLeft - ZenLabelLeft, zenTextTop, zenLabel.Value());
     hud.textColors.text = Ui::ZenColor(zen);
     DrawText(context, zenTextLeft + PriceAmountLeft, zenTextTop, amount);
+    return {};
+}
 
-    // 0x5f5327..0x5f56d0: text 266 in red and the warehouse fee (the level, read with the own record open) with commas,
-    // in 0xff96dcff.
+// 0x5f5327..0x5f56d0: text 266 in red and the warehouse fee (the level, read with the own record open) with commas,
+// in 0xff96dcff.
+Core::Expected<void, std::string> DrawTheWarehouseFee(Ui::GameHudContext& context, bool locked, std::int32_t x,
+                                                      std::int32_t y)
+{
+    Kernel::HudState& hud = context.hud;
+    Kernel::WorldState& world = context.world;
     hud.textColors = FeeLabelColors;
     const float feeLeft = Offset(x, FeeLeft);
     const float feeTop = Offset(y, FeeTop);
@@ -404,8 +384,15 @@ Core::Expected<void, std::string> DrawTheWarehouse(Ui::GameHudContext& context, 
         fee = WarehouseFee(world.OwnCharacter().level, locked);
     }
     DrawText(context, feeTextLeft + FeeAmountLeft, feeTextTop, Ui::FormatZen(static_cast<std::uint32_t>(fee)));
+    return {};
+}
 
-    // 0x5f56d5..0x5f58cb: the three buttons, with the white on black of their helps.
+// 0x5f56d5..0x5f58cb: the three buttons, with the white on black of their helps.
+Core::Expected<void, std::string> DrawTheWarehouseButtons(Ui::GameHudContext& context, bool locked, std::int32_t x,
+                                                          std::int32_t y)
+{
+    Render::SpriteBatch& sprites = context.sprites;
+    Kernel::HudState& hud = context.hud;
     hud.textColors = WarehouseHelpColors;
     const float buttonTop = Offset(y, WarehouseButtonTop);
     for (std::size_t button = 0; button < WarehouseButtonLefts.size(); ++button)
@@ -427,9 +414,77 @@ Core::Expected<void, std::string> DrawTheWarehouse(Ui::GameHudContext& context, 
             hud.textColors = Render::Text::TextColors{.text = Render::PackedColor{0xffffffffu}};
         }
         // 0x5f5889..0x5f58c4: the lock, also pressed with the password keypad open (0x78abb20).
-        if (button == LockButton && world.GameUi().field78abb20 != 0)
+        if (button == LockButton && context.world.GameUi().field78abb20 != 0)
             Quad(sprites, WarehousePressedSlots[look], left, buttonTop, ButtonSize, ButtonSize, ButtonUv, ButtonUv);
     }
+    return {};
+}
+} // namespace
+
+Core::Expected<void, std::string> DrawTheNpcShop(Ui::GameHudContext& context, Ui::PanelRegistry& panels,
+                                                 const NpcWindowState& npc, const Kernel::CastleTaxes& taxes)
+{
+    if (!panels.IsOpen(Ui::NpcShopPanel))
+        return {};
+    Render::SpriteBatch& sprites = context.sprites;
+    const Ui::PanelState& state = context.world.Panels();
+    context.world.GameUi().npcWindowX = ShopLeft;
+    context.world.GameUi().npcWindowY = ShopTop;
+    const std::int32_t x = context.world.GameUi().npcWindowX;
+    const std::int32_t y = context.world.GameUi().npcWindowY;
+    Ui::WindowDrawing::DrawTheWindowBack(sprites, x, y);
+    Ui::WindowDrawing::DrawTheGridBoxes(sprites, Offset(x, GridLeft), Offset(y, GridTop), context.world.NpcGrids().grid,
+                                        GridColumns, GridRows);
+    sprites.SetColor(White);
+    if (auto titled = DrawTheShopTitle(context, taxes, x, y); !titled.HasValue())
+        return titled;
+
+    // 0x5f486a..0x5f4a37: buy and sell, pressed with the shop mode (0x78abb27) at 0 and at 1.
+    const float footTop = Offset(y, FootTop);
+    if (auto buy = DrawTheFootButton(context, state.repairCursor == 0 ? BuySlot : BuyPressedSlot, Offset(x, BuyLeft),
+                                     footTop, BuyHelpText, "0x5f4930");
+        !buy.HasValue())
+        return buy;
+    if (auto sell = DrawTheFootButton(context, state.repairCursor == 1 ? SellSlot : SellPressedSlot,
+                                      Offset(x, SellLeft), footTop, SellHelpText, "0x5f4a16");
+        !sell.HasValue())
+        return sell;
+    // 0x5f4a39..0x5f4a40: without 0x78abb09 (the shop does not repair), nothing more.
+    if (state.field78abb09 == 0)
+        return {};
+    if (auto repair = DrawTheFootButton(context, state.repairMode != 0 ? RepairPressedSlot : RepairSlot,
+                                        Offset(x, RepairLeft), footTop, RepairHelpText, "0x5f4b09");
+        !repair.HasValue())
+        return repair;
+    const float repairAllLeft = Offset(x, RepairAllLeft);
+    if (auto repairAll = DrawTheRepairAll(context, repairAllLeft, footTop); !repairAll.HasValue())
+        return repairAll;
+    return DrawTheRepairAllPrice(context, npc, repairAllLeft, footTop);
+}
+
+Core::Expected<void, std::string> DrawTheWarehouse(Ui::GameHudContext& context, Ui::PanelRegistry& panels)
+{
+    if (!panels.IsOpen(Ui::WarehousePanel))
+        return {};
+    Render::SpriteBatch& sprites = context.sprites;
+    Kernel::WorldState& world = context.world;
+    world.GameUi().npcWindowX = ShopLeft;
+    world.GameUi().npcWindowY = ShopTop;
+    const std::int32_t x = world.GameUi().npcWindowX;
+    const std::int32_t y = world.GameUi().npcWindowY;
+    Ui::WindowDrawing::DrawTheWindowBack(sprites, x, y);
+    Ui::WindowDrawing::DrawTheGridBoxes(sprites, Offset(x, GridLeft), Offset(y, GridTop), world.NpcGrids().grid,
+                                        GridColumns, GridRows);
+    sprites.SetColor(White);
+    const bool locked = world.WarehouseLock().locked != 0;
+    if (auto titled = DrawTheWarehouseTitle(context, locked, x, y); !titled.HasValue())
+        return titled;
+    if (auto stored = DrawTheStoredZen(context, x, y); !stored.HasValue())
+        return stored;
+    if (auto charged = DrawTheWarehouseFee(context, locked, x, y); !charged.HasValue())
+        return charged;
+    if (auto pressed = DrawTheWarehouseButtons(context, locked, x, y); !pressed.HasValue())
+        return pressed;
     sprites.SetColor(White);
     return {};
 }

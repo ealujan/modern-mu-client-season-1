@@ -85,8 +85,7 @@ void ResetTheInterface(Kernel::WorldState& world)
     Events::Crywolf::In::ResetTheCrywolfInterface(world);
 }
 
-// 0x4c2480: the network callbacks observe the state in its two native places.
-Core::Expected<void, std::string> ResetAfterLogout(const Kernel::WorldEntryResources& resources)
+void ResetTheWorldGlobals(const Kernel::WorldEntryResources& resources)
 {
     Kernel::WorldState& world = resources.world;
     Session::RuntimeStates& runtime = world.States();
@@ -117,6 +116,30 @@ Core::Expected<void, std::string> ResetAfterLogout(const Kernel::WorldEntryResou
     world.GameUi().skillTooltip = -1;
     runtime.chat.area.notices = {};
     world.Panels().overlayMode = 0;
+}
+
+Core::Expected<void, std::string> CloseThePetTrainer(const Kernel::WorldEntryResources& resources)
+{
+    const Items::InventoryServices services = Items::InventoryServicesOf(resources);
+    // 0x4499b0 only sends the second 31 if the box is empty. With the socket closed it tries with no output.
+    const Npc::NpcWindowSender send = [&resources](Protocol::Outgoing) -> Core::Expected<void, std::string>
+    {
+        if (resources.sendWindowClose)
+            resources.sendWindowClose();
+        return {};
+    };
+    const auto trainer = PetTrainer::CloseTheTrainer(resources.world, &services, send);
+    if (!trainer.HasValue())
+        return Core::Unexpected(trainer.Error());
+    return {};
+}
+
+// 0x4c2480: the network callbacks observe the state in its two native places.
+Core::Expected<void, std::string> ResetAfterLogout(const Kernel::WorldEntryResources& resources)
+{
+    Kernel::WorldState& world = resources.world;
+    Session::RuntimeStates& runtime = world.States();
+    ResetTheWorldGlobals(resources);
     {
         // 0x4c2575..0x4c264b: an independent close of 3,848 rand() calls when no accesses remain.
         const Models::LogicalAccess access(world.OwnRecordDepth(), resources.cloth.random,
@@ -147,17 +170,8 @@ Core::Expected<void, std::string> ResetAfterLogout(const Kernel::WorldEntryResou
     // 0x657670: a silent reset of 660090, without a callback or the EDIT's cleanup.
     Ui::ResetThePanelDialog(world.Panels().delegated.panelDialog);
     Guild::ClearTheGuildNotice(runtime.guild.window);
-    const Items::InventoryServices services = Items::InventoryServicesOf(resources);
-    // 0x4499b0 only sends the second 31 if the box is empty. With the socket closed it tries with no output.
-    const Npc::NpcWindowSender send = [&resources](Protocol::Outgoing) -> Core::Expected<void, std::string>
-    {
-        if (resources.sendWindowClose)
-            resources.sendWindowClose();
-        return {};
-    };
-    const auto trainer = PetTrainer::CloseTheTrainer(world, &services, send);
-    if (!trainer.HasValue())
-        return Core::Unexpected(trainer.Error());
+    if (auto trainer = CloseThePetTrainer(resources); !trainer.HasValue())
+        return trainer;
     // A false for a busy box keeps the trainer, but does NOT stop the queue.
     Pets::ResetThePets(runtime.petWindow, world.Panels().delegated.pet, world.PetStats());
     PersonalShop::ResetThePersonalShops(world.PersonalShop());

@@ -233,6 +233,41 @@ const Ui::Slider& OptionsWindow::SliderAt(std::size_t index) const
     return m_sliders.at(index);
 }
 
+std::array<bool, 3> OptionsWindow::StepTheChecks(const Input::InputState& input, std::optional<Ui::Point> mouse,
+                                                 const Ui::NewUiTurn& turn)
+{
+    std::array<bool, 3> checked{};
+    for (std::size_t i = 0; i < m_checks.size(); ++i)
+    {
+        checked[i] = m_checks[i].Step(input, mouse, turn.buttonClicked);
+    }
+    return checked;
+}
+
+std::optional<OptionsEvent> OptionsWindow::CheckboxEvent(const std::array<bool, 3>& checked) const
+{
+    constexpr std::array<OptionsEvent::Kind, 3> CheckKinds{
+        OptionsEvent::Kind::AutoAttack, OptionsEvent::Kind::NoticeSound, OptionsEvent::Kind::SlidesOn};
+    for (std::size_t i = 0; i < m_checks.size(); ++i)
+    {
+        if (checked[i])
+        {
+            return OptionsEvent{.kind = CheckKinds[i], .value = m_checks[i].Checked() ? 1 : 0};
+        }
+    }
+    return std::nullopt;
+}
+
+OptionsEvent OptionsWindow::CloseOnEscape(const Ui::NewUiTurn& turn)
+{
+    if (turn.buttonClicked)
+    {
+        turn.buttonClicked();
+    }
+    Close();
+    return OptionsEvent{.kind = OptionsEvent::Kind::Closed};
+}
+
 std::optional<OptionsEvent> OptionsWindow::Step(const Input::InputState& input, Core::PixelSize screen,
                                                 double elapsedMs, const OptionsSettings& current, Ui::NewUiTurn turn)
 {
@@ -242,11 +277,7 @@ std::optional<OptionsEvent> OptionsWindow::Step(const Input::InputState& input, 
     }
     Place(screen);
     const std::optional<Ui::Point> mouse = Ui::MouseOfTheTurn(turn, input, screen);
-    std::array<bool, 3> checked{};
-    for (std::size_t i = 0; i < m_checks.size(); ++i)
-    {
-        checked[i] = m_checks[i].Step(input, mouse, turn.buttonClicked);
-    }
+    const std::array<bool, 3> checked = StepTheChecks(input, mouse, turn);
     const bool closed = m_close.Step(input, mouse, turn.buttonClicked);
     if (!turn.logic)
     {
@@ -259,14 +290,9 @@ std::optional<OptionsEvent> OptionsWindow::Step(const Input::InputState& input, 
         slider.Step(input, raw, elapsedMs, turn.buttonClicked);
     }
     // A checkbox that changed writes its global and ends the step.
-    constexpr std::array<OptionsEvent::Kind, 3> CheckKinds{
-        OptionsEvent::Kind::AutoAttack, OptionsEvent::Kind::NoticeSound, OptionsEvent::Kind::SlidesOn};
-    for (std::size_t i = 0; i < m_checks.size(); ++i)
+    if (const std::optional<OptionsEvent> event = CheckboxEvent(checked))
     {
-        if (checked[i])
-        {
-            return OptionsEvent{.kind = CheckKinds[i], .value = m_checks[i].Checked() ? 1 : 0};
-        }
+        return event;
     }
     if (closed)
     {
@@ -295,12 +321,7 @@ std::optional<OptionsEvent> OptionsWindow::Step(const Input::InputState& input, 
     // The mouse's +0x31 (0x640850) is always 0.
     if (input.TakePress(Input::Key::Escape))
     {
-        if (turn.buttonClicked)
-        {
-            turn.buttonClicked();
-        }
-        Close();
-        return OptionsEvent{.kind = OptionsEvent::Kind::Closed};
+        return CloseOnEscape(turn);
     }
     return std::nullopt;
 }

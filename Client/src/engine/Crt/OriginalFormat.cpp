@@ -122,6 +122,62 @@ std::size_t Digits(std::string_view format, std::size_t& at)
     }
     return value;
 }
+
+Spec ReadSpec(std::string_view format, std::size_t& at, FormatFunction function)
+{
+    Spec spec;
+    while (at < format.size() && IsFlag(format[at], function))
+        SetFlag(spec, format[at++]);
+    spec.width = Digits(format, at);
+    if (at < format.size() && format[at] == '.')
+    {
+        ++at;
+        spec.precision = Digits(format, at);
+    }
+    while (at < format.size() && (format[at] == 'l' || format[at] == 'h'))
+        ++at;
+    return spec;
+}
+
+bool IsKnownConversion(char conversion)
+{
+    return conversion == 'd' || conversion == 'i' || conversion == 'u' || conversion == 'x' || conversion == 'X' ||
+           conversion == 'c' || conversion == 's';
+}
+
+Core::Expected<std::string, std::string> StringText(const FormatArgument& argument, const Spec& spec,
+                                                    std::string_view format, std::string_view where)
+{
+    std::string_view body;
+    if (const auto* text = std::get_if<TextArgument>(&argument))
+        body = text->text;
+    else if (const auto* string = std::get_if<StringArgument>(&argument))
+        body = string->text;
+    else
+        return Core::Unexpected(std::format("{}: \"{}\" pasa un número ({}) a un %s y el original lo leería "
+                                            "como puntero",
+                                            where, format, std::get<std::int32_t>(argument)));
+    if (spec.precision && body.size() > *spec.precision)
+        body = body.substr(0, *spec.precision);
+    Spec padding = spec;
+    padding.zero = false;
+    return Pad(std::string(body), padding);
+}
+
+std::optional<std::string> NumberText(const FormatArgument& argument, char conversion, const Spec& spec,
+                                      FormatFunction function)
+{
+    const std::optional<std::uint32_t> value = RawValue(argument);
+    if (!value)
+        return std::nullopt;
+    if (conversion == 'c')
+    {
+        Spec padding = spec;
+        padding.zero = false;
+        return Pad(std::string(1, static_cast<char>(*value & 0xffu)), padding);
+    }
+    return Integer(*value, conversion, spec, function);
+}
 } // namespace
 
 Core::Expected<std::string, std::string> FormatOriginal(FormatFunction function, std::string_view format,
@@ -139,17 +195,7 @@ Core::Expected<std::string, std::string> FormatOriginal(FormatFunction function,
             out.push_back(c);
             continue;
         }
-        Spec spec;
-        while (at < format.size() && IsFlag(format[at], function))
-            SetFlag(spec, format[at++]);
-        spec.width = Digits(format, at);
-        if (at < format.size() && format[at] == '.')
-        {
-            ++at;
-            spec.precision = Digits(format, at);
-        }
-        while (at < format.size() && (format[at] == 'l' || format[at] == 'h'))
-            ++at;
+        const Spec spec = ReadSpec(format, at, function);
         if (at >= format.size())
             break;
         const char conversion = format[at++];
@@ -158,9 +204,7 @@ Core::Expected<std::string, std::string> FormatOriginal(FormatFunction function,
             out.push_back('%');
             continue;
         }
-        const bool known = conversion == 'd' || conversion == 'i' || conversion == 'u' || conversion == 'x' ||
-                           conversion == 'X' || conversion == 'c' || conversion == 's';
-        if (!known)
+        if (!IsKnownConversion(conversion))
         {
             if (function == FormatFunction::Wsprintf)
             {
@@ -178,34 +222,17 @@ Core::Expected<std::string, std::string> FormatOriginal(FormatFunction function,
         const FormatArgument& argument = arguments[next++];
         if (conversion == 's')
         {
-            std::string_view body;
-            if (const auto* text = std::get_if<TextArgument>(&argument))
-                body = text->text;
-            else if (const auto* string = std::get_if<StringArgument>(&argument))
-                body = string->text;
-            else
-                return Core::Unexpected(std::format("{}: \"{}\" pasa un número ({}) a un %s y el original lo leería "
-                                                    "como puntero",
-                                                    where, format, std::get<std::int32_t>(argument)));
-            if (spec.precision && body.size() > *spec.precision)
-                body = body.substr(0, *spec.precision);
-            Spec padding = spec;
-            padding.zero = false;
-            out += Pad(std::string(body), padding);
+            auto text = StringText(argument, spec, format, where);
+            if (!text.HasValue())
+                return Core::Unexpected(text.Error());
+            out += text.Value();
             continue;
         }
-        const std::optional<std::uint32_t> value = RawValue(argument);
-        if (!value)
+        const std::optional<std::string> number = NumberText(argument, conversion, spec, function);
+        if (!number)
             return Core::Unexpected(std::format("{}: \"{}\" imprime con %{} la dirección de \"{}\", que MuRet no sabe",
                                                 where, format, conversion, std::get<StringArgument>(argument).text));
-        if (conversion == 'c')
-        {
-            Spec padding = spec;
-            padding.zero = false;
-            out += Pad(std::string(1, static_cast<char>(*value & 0xffu)), padding);
-            continue;
-        }
-        out += Integer(*value, conversion, spec, function);
+        out += *number;
     }
     return out;
 }

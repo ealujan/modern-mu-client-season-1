@@ -274,8 +274,132 @@ enum class AfterTheActions : std::uint8_t
     GuildMark,
 };
 
-// 0x50f828..0x50fba1: actions 0x94, 0x51 and 0x5b. The packets write them: what creates effects stops with the ASM's
-// condition.
+Result DrawTheLightning(Tail& tail)
+{
+    const Kernel::ActorState& actor = tail.actor;
+    const float frame = actor.animation.frame;
+    if ((actor.flags78 & HiddenAttachmentFlag) != 0)
+        return {};
+    const auto point = tail.BodyPoint(actor.hands[0].bone, "0x50f89b");
+    if (!point.HasValue())
+        return Core::Unexpected(point.Error());
+    const float size = F32(D(frame) * D(Tenth));
+    if (auto first = tail.Sprite("0x50f8e3", Lightning, point.Value(), F32(D(size) * D(FirstLightningScale)),
+                                 FirstLightningLight);
+        !first.HasValue())
+        return Core::Unexpected(first.Error());
+    if (auto second = tail.Sprite("0x50f91f", Lightning, point.Value(), size, actor.light,
+                                  ClockRotation(tail.pass.worldClock, true));
+        !second.HasValue())
+        return Core::Unexpected(second.Error());
+    if (auto third = tail.Sprite("0x50f95c", Lightning, point.Value(), F32(D(size) * D(ThirdLightningScale)),
+                                 actor.light, ClockRotation(tail.pass.worldClock, false));
+        !third.HasValue())
+        return Core::Unexpected(third.Error());
+    return {};
+}
+
+Result CreateTheGlow(Tail& tail)
+{
+    const Kernel::ActorState& actor = tail.actor;
+    const std::uint8_t action = actor.animation.action;
+    constexpr std::int16_t GlowEffect = 0x621;
+    constexpr std::int32_t HeldSubtype = 2;    // 0x50f9a3
+    constexpr Audio::SoundId GlowSound{0x1cc}; // 0x50f9bc
+    if (tail.pass.world == nullptr)
+        return Core::Unexpected(std::format("0x50f9b3: falta el mundo para el 0x621/2 de la acción {:#x}", action));
+    if (tail.pass.effectSpawner == nullptr)
+        return Core::Unexpected(std::format("0x50f9b3: no effect hooks for the 0x621/2 of action {:#x}", action));
+    const auto made =
+        tail.pass.effectSpawner->SpawnHighEffect(Kernel::ModelEffectArguments{.type = GlowEffect,
+                                                                              .position = actor.position,
+                                                                              .angles = actor.angles,
+                                                                              .light = actor.light,
+                                                                              .subtype = HeldSubtype,
+                                                                              .owner = &tail.actor,
+                                                                              .key = 0xffff},
+                                                 *tail.pass.world, tail.pass.random, tail.pass.worldClock);
+    if (!made.HasValue())
+        return Core::Unexpected(std::format("0x50f9b3: {}", made.Error()));
+    tail.pass.world->RequestSound(GlowSound);
+    return {};
+}
+
+Result CreateThePartyBeams(Tail& tail)
+{
+    const std::uint8_t action = tail.actor.animation.action;
+    const bool original = tail.pass.originalFrame;
+    for (const Kernel::PartySlot& member : tail.pass.party)
+    {
+        if (!original || member.actorIndex < 0 || static_cast<std::size_t>(member.actorIndex) == tail.pass.slot)
+            continue;
+        const auto index = static_cast<std::size_t>(member.actorIndex);
+        if (index >= tail.pass.actors.size())
+            return Core::Unexpected(std::format(
+                "0x50fa3b: el miembro {} de la party de la acción {:#x} está fuera de los personajes", index, action));
+        if (tail.pass.joints.empty() || tail.pass.effectSpawner == nullptr)
+            return Core::Unexpected(std::string("0x50fa74: faltan los joints del frame (0x530860)"));
+        const glm::vec3& at = tail.pass.actors[index].position;
+        glm::vec3 from{at.x, at.y, F32(D(at.z) + 150.0)}; // 0x6b87ac
+        for (const std::int32_t subtype : {0xc, 0xd})
+        {
+            const Kernel::JointRequest request{.type = BeamJoint,
+                                               .firstPosition = from,
+                                               .secondPosition = from,
+                                               .angles = tail.actor.angles,
+                                               .subtype = subtype,
+                                               .ownerContext = &tail.actor,
+                                               .scale = 20.0f,
+                                               .key = -1,
+                                               .skill = 0,
+                                               .skillSerial = 0,
+                                               .target = NoTarget};
+            const auto created = tail.pass.effectSpawner->SpawnJoint(tail.pass.joints, request, tail.pass.random,
+                                                                     Kernel::JointOwnerKind::ByType);
+            if (!created.HasValue())
+                return Core::Unexpected(
+                    std::format("{}: {}", subtype == 0xc ? "0x50fa74" : "0x50fa97", created.Error()));
+        }
+    }
+    return {};
+}
+
+Result CreateTheDarkLordSkills(Tail& tail)
+{
+    const Kernel::ActorState& actor = tail.actor;
+    const std::uint8_t action = actor.animation.action;
+    constexpr std::int16_t DarkLordSkillEffect = 0x117;
+    constexpr std::int32_t WideSubtype = 2;                                        // 0x50fb2a
+    constexpr glm::vec3 SkillLight{std::bit_cast<float>(0x3f4ccccdu), 0.5f, 1.0f}; // 0x50fb3a..0x50fb48
+    constexpr glm::vec3 FirstAngles{180.0f, 45.0f, 0.0f};                          // 0x50fb4f..0x50fb5d
+    if (tail.pass.world == nullptr)
+        return Core::Unexpected(std::format("0x50fb64: falta el mundo para los 0x117/2 de la acción {:#x}", action));
+    if (tail.pass.effectSpawner == nullptr)
+        return Core::Unexpected(std::format("0x50fb64: no effect hooks for the 0x117/2 of action {:#x}", action));
+    const auto point = tail.BodyPoint(actor.hands[0].bone, "0x50fb16");
+    if (!point.HasValue())
+        return Core::Unexpected(point.Error());
+    const std::array<std::pair<glm::vec3, std::string_view>, 2> skills{
+        {{FirstAngles, "0x50fb64"}, {glm::vec3{0.0f, 0.0f, actor.angles.z}, "0x50fb9c"}}};
+    for (const auto& [angles, call] : skills)
+    {
+        const auto made =
+            tail.pass.effectSpawner->SpawnHighEffect(Kernel::ModelEffectArguments{.type = DarkLordSkillEffect,
+                                                                                  .position = point.Value(),
+                                                                                  .angles = angles,
+                                                                                  .light = SkillLight,
+                                                                                  .subtype = WideSubtype,
+                                                                                  .owner = nullptr,
+                                                                                  .key = 0xffff},
+                                                     *tail.pass.world, tail.pass.random, tail.pass.worldClock);
+        if (!made.HasValue())
+            return Core::Unexpected(std::format("{}: {}", call, made.Error()));
+    }
+    return {};
+}
+
+// 0x50f828..0x50fba1: actions 0x94, 0x51 and 0x5b. The packets write them: what creates effects stops with the
+// ASM's condition.
 Core::Expected<AfterTheActions, std::string> Actions(Tail& tail)
 {
     using enum AfterTheActions;
@@ -286,24 +410,8 @@ Core::Expected<AfterTheActions, std::string> Actions(Tail& tail)
     const float frame = actor.animation.frame;
     if (Kernel::BaseClassOf(actor.characterClass) != Kernel::CharacterClass::DarkLord && action == LightningAction)
     {
-        if ((actor.flags78 & HiddenAttachmentFlag) != 0)
-            return Rest;
-        const auto point = tail.BodyPoint(actor.hands[0].bone, "0x50f89b");
-        if (!point.HasValue())
-            return Core::Unexpected(point.Error());
-        const float size = F32(D(frame) * D(Tenth));
-        if (auto first = tail.Sprite("0x50f8e3", Lightning, point.Value(), F32(D(size) * D(FirstLightningScale)),
-                                     FirstLightningLight);
-            !first.HasValue())
-            return Core::Unexpected(first.Error());
-        if (auto second = tail.Sprite("0x50f91f", Lightning, point.Value(), size, actor.light,
-                                      ClockRotation(tail.pass.worldClock, true));
-            !second.HasValue())
-            return Core::Unexpected(second.Error());
-        if (auto third = tail.Sprite("0x50f95c", Lightning, point.Value(), F32(D(size) * D(ThirdLightningScale)),
-                                     actor.light, ClockRotation(tail.pass.worldClock, false));
-            !third.HasValue())
-            return Core::Unexpected(third.Error());
+        if (auto drawn = DrawTheLightning(tail); !drawn.HasValue())
+            return Core::Unexpected(std::move(drawn).Error());
         return Rest;
     }
     // 0x50f96c..0x50f9c6: with the frame in [1.2, 1.6) (a NaN does not get in), 0x518cf0(0x621, the position, the
@@ -312,25 +420,8 @@ Core::Expected<AfterTheActions, std::string> Actions(Tail& tail)
     const bool original = tail.pass.originalFrame;
     if (original && !(frame < FirstWindowStart) && frame < FirstWindowEnd)
     {
-        constexpr std::int16_t GlowEffect = 0x621;
-        constexpr std::int32_t HeldSubtype = 2;    // 0x50f9a3
-        constexpr Audio::SoundId GlowSound{0x1cc}; // 0x50f9bc
-        if (tail.pass.world == nullptr)
-            return Core::Unexpected(std::format("0x50f9b3: falta el mundo para el 0x621/2 de la acción {:#x}", action));
-        if (tail.pass.effectSpawner == nullptr)
-            return Core::Unexpected(std::format("0x50f9b3: no effect hooks for the 0x621/2 of action {:#x}", action));
-        const auto made =
-            tail.pass.effectSpawner->SpawnHighEffect(Kernel::ModelEffectArguments{.type = GlowEffect,
-                                                                                  .position = actor.position,
-                                                                                  .angles = actor.angles,
-                                                                                  .light = actor.light,
-                                                                                  .subtype = HeldSubtype,
-                                                                                  .owner = &tail.actor,
-                                                                                  .key = 0xffff},
-                                                     *tail.pass.world, tail.pass.random, tail.pass.worldClock);
-        if (!made.HasValue())
-            return Core::Unexpected(std::format("0x50f9b3: {}", made.Error()));
-        tail.pass.world->RequestSound(GlowSound);
+        if (auto glow = CreateTheGlow(tail); !glow.HasValue())
+            return Core::Unexpected(std::move(glow).Error());
     }
     // 0x50f9c9: below 2 (also with NaN, like the fcomp) and with a party (0x78aba48 above 0), 0x59e680. Outside the
     // party it jumps to 0x510a7a, without the flags, the counter or the set, also between frames. In the party, two
@@ -341,39 +432,8 @@ Core::Expected<AfterTheActions, std::string> Actions(Tail& tail)
     {
         if (!Kernel::IsInTheParty(tail.pass.party, actor))
             return GuildMark;
-        for (const Kernel::PartySlot& member : tail.pass.party)
-        {
-            if (!original || member.actorIndex < 0 || static_cast<std::size_t>(member.actorIndex) == tail.pass.slot)
-                continue;
-            const auto index = static_cast<std::size_t>(member.actorIndex);
-            if (index >= tail.pass.actors.size())
-                return Core::Unexpected(
-                    std::format("0x50fa3b: el miembro {} de la party de la acción {:#x} está fuera de los personajes",
-                                index, action));
-            if (tail.pass.joints.empty() || tail.pass.effectSpawner == nullptr)
-                return Core::Unexpected(std::string("0x50fa74: faltan los joints del frame (0x530860)"));
-            const glm::vec3& at = tail.pass.actors[index].position;
-            glm::vec3 from{at.x, at.y, F32(D(at.z) + 150.0)}; // 0x6b87ac
-            for (const std::int32_t subtype : {0xc, 0xd})
-            {
-                const Kernel::JointRequest request{.type = BeamJoint,
-                                                   .firstPosition = from,
-                                                   .secondPosition = from,
-                                                   .angles = tail.actor.angles,
-                                                   .subtype = subtype,
-                                                   .ownerContext = &tail.actor,
-                                                   .scale = 20.0f,
-                                                   .key = -1,
-                                                   .skill = 0,
-                                                   .skillSerial = 0,
-                                                   .target = NoTarget};
-                const auto created = tail.pass.effectSpawner->SpawnJoint(tail.pass.joints, request, tail.pass.random,
-                                                                         Kernel::JointOwnerKind::ByType);
-                if (!created.HasValue())
-                    return Core::Unexpected(
-                        std::format("{}: {}", subtype == 0xc ? "0x50fa74" : "0x50fa97", created.Error()));
-            }
-        }
+        if (auto beams = CreateThePartyBeams(tail); !beams.HasValue())
+            return Core::Unexpected(std::move(beams).Error());
     }
     // 0x50fac5..0x50fb9c: in [7, 8) (a NaN does not get in), the hand's point (0x4ec110 with +0x2bd and the offset of
     // [ebp−0x50]) and two 0x518cf0(0x117, point, angles, (0.8f, 0.5f, 1), 2, no owner, −1, 0, 0, 0, 0): the first with
@@ -381,34 +441,8 @@ Core::Expected<AfterTheActions, std::string> Actions(Tail& tail)
     // turn).
     if (original && !(frame < SecondWindowStart) && frame < SecondWindowEnd)
     {
-        constexpr std::int16_t DarkLordSkillEffect = 0x117;
-        constexpr std::int32_t WideSubtype = 2;                                        // 0x50fb2a
-        constexpr glm::vec3 SkillLight{std::bit_cast<float>(0x3f4ccccdu), 0.5f, 1.0f}; // 0x50fb3a..0x50fb48
-        constexpr glm::vec3 FirstAngles{180.0f, 45.0f, 0.0f};                          // 0x50fb4f..0x50fb5d
-        if (tail.pass.world == nullptr)
-            return Core::Unexpected(
-                std::format("0x50fb64: falta el mundo para los 0x117/2 de la acción {:#x}", action));
-        if (tail.pass.effectSpawner == nullptr)
-            return Core::Unexpected(std::format("0x50fb64: no effect hooks for the 0x117/2 of action {:#x}", action));
-        const auto point = tail.BodyPoint(actor.hands[0].bone, "0x50fb16");
-        if (!point.HasValue())
-            return Core::Unexpected(point.Error());
-        const std::array<std::pair<glm::vec3, std::string_view>, 2> skills{
-            {{FirstAngles, "0x50fb64"}, {glm::vec3{0.0f, 0.0f, actor.angles.z}, "0x50fb9c"}}};
-        for (const auto& [angles, call] : skills)
-        {
-            const auto made =
-                tail.pass.effectSpawner->SpawnHighEffect(Kernel::ModelEffectArguments{.type = DarkLordSkillEffect,
-                                                                                      .position = point.Value(),
-                                                                                      .angles = angles,
-                                                                                      .light = SkillLight,
-                                                                                      .subtype = WideSubtype,
-                                                                                      .owner = nullptr,
-                                                                                      .key = 0xffff},
-                                                         *tail.pass.world, tail.pass.random, tail.pass.worldClock);
-            if (!made.HasValue())
-                return Core::Unexpected(std::format("{}: {}", call, made.Error()));
-        }
+        if (auto skills = CreateTheDarkLordSkills(tail); !skills.HasValue())
+            return Core::Unexpected(std::move(skills).Error());
     }
     return Rest;
 }
@@ -767,76 +801,151 @@ Core::Expected<void, std::string> DrawGameCharacterEffects(Kernel::ActorState& a
     return GuildMark(tail);
 }
 
+// 0x418aab..0x418b08: with the target of +8, which the A8 set before state 5, ten 0x530860(0x5ac, the
+// raven's position twice, its angles, 1, no owner, rand() % 40 + 20, −1, 0, 0, −1).
+Core::Expected<void, std::string> CreateTheAttackJoints(Kernel::DarkSpirit& spirit, const GameRavenPass& pass)
+{
+    Crt::CrtRandom& random = *pass.random;
+    constexpr int AttackJoints = 10;               // 0x418ac9
+    constexpr std::int32_t AttackJoint = 0x5ac;    // 0x418afa
+    constexpr std::int32_t AttackJointSubtype = 1; // 0x418af5
+    for (int made = 0; made < AttackJoints; ++made)
+    {
+        const auto width = static_cast<float>(static_cast<std::int32_t>(random.Next() % JointSpan) + JointBase);
+        // Without the table, it stops at the first 0x530860, after the rand() of 0x418ad6.
+        if (pass.world == nullptr || pass.effectSpawner == nullptr)
+            return Core::Unexpected(std::string("0x418aff: faltan los joints del mundo (0x530860) para el "
+                                                "ataque del cuervo"));
+        const Kernel::JointRequest request{.type = AttackJoint,
+                                           .firstPosition = spirit.position,
+                                           .secondPosition = spirit.position,
+                                           .angles = spirit.angles,
+                                           .subtype = AttackJointSubtype,
+                                           .ownerContext = nullptr,
+                                           .scale = width,
+                                           .key = -1,
+                                           .skill = 0,
+                                           .skillSerial = 0,
+                                           .target = -1};
+        const auto created = pass.effectSpawner->SpawnJoint(pass.world->DrawTail().joints, request, random,
+                                                            Kernel::JointOwnerKind::ByType);
+        if (!created.HasValue())
+            return Core::Unexpected(std::format("0x418aff: {}", created.Error()));
+    }
+    return {};
+}
+
+// 0x418b0a..0x418b71: with +0x38d at 1, 0x518cf0(0x117, the position, (45, rand() % 180 − 90, 0), (1, 0.8f,
+// 0.6f), 3, no owner, −1, 0, 0, 0, 0).
+Core::Expected<void, std::string> CreateTheRavenSkill(const Kernel::DarkSpirit& spirit, const GameRavenPass& pass)
+{
+    Crt::CrtRandom& random = *pass.random;
+    constexpr std::int16_t DarkLordSkillEffect = 0x117;
+    constexpr std::int32_t SkillSubtype = 3;
+    constexpr std::int32_t TurnSpan = 180;                    // 0x418b23: 0xb4
+    constexpr double QuarterTurn = Math::QuarterTurnAsDouble; // 0x6b8948
+    constexpr float Pitch = 45.0f;                            // 0x418b16: 0x42340000
+    constexpr glm::vec3 SkillLight{1.0f, std::bit_cast<float>(0x3f4ccccdu),
+                                   std::bit_cast<float>(0x3f19999au)}; // 0x418b42..0x418b50
+    const auto turn = static_cast<std::int32_t>(random.Next() % TurnSpan);
+    const glm::vec3 angles{Pitch, F32(static_cast<double>(turn) - QuarterTurn), 0.0f};
+    if (pass.effectSpawner == nullptr)
+        return Core::Unexpected(std::string("0x418b71: no effect hooks for the raven's 0x117/3"));
+    const auto made = pass.effectSpawner->SpawnHighEffect(Kernel::ModelEffectArguments{.type = DarkLordSkillEffect,
+                                                                                       .position = spirit.position,
+                                                                                       .angles = angles,
+                                                                                       .light = SkillLight,
+                                                                                       .subtype = SkillSubtype,
+                                                                                       .owner = nullptr,
+                                                                                       .key = 0xffff},
+                                                          *pass.world, random, pass.worldClock);
+    if (!made.HasValue())
+        return Core::Unexpected(std::format("0x418b71: {}", made.Error()));
+    return {};
+}
+
+Core::Expected<void, std::string> CreateTheBeakBlast(Kernel::DarkSpirit& spirit, const GameRavenPass& pass)
+{
+    Crt::CrtRandom& random = *pass.random;
+    constexpr std::size_t BeakBone = 6;                // 0x418bc8: +0x120 plus 0x120
+    constexpr glm::vec3 BeakOffset{50.0f, 0.0f, 0.0f}; // 0x418bcf: 0x42480000
+    constexpr std::int16_t AirForce = 0x113;
+    if (BeakBone >= spirit.pose.size())
+        return Core::Unexpected(std::format("0x418be4: el hueso {} del cuervo pasa los de su pose (+0x120)", BeakBone));
+    if (pass.world == nullptr)
+        return Core::Unexpected(std::string("0x418c0a: falta la tabla de efectos (0x518cf0) para el ataque "
+                                            "del cuervo"));
+    if (pass.effectSpawner == nullptr)
+        return Core::Unexpected(std::string("0x418c0a: no effect hooks for the raven's 0x113"));
+    const glm::vec3 point = Math::OriginalVectorTransform(BeakOffset, spirit.pose[BeakBone]);
+    const auto made = pass.effectSpawner->SpawnBlastEffect(pass.world->Map().effects,
+                                                           {.type = AirForce,
+                                                            .position = point,
+                                                            .angles = spirit.angles,
+                                                            .light = spirit.light,
+                                                            .subtype = 0,
+                                                            .owner = &spirit,
+                                                            .key = 0xffff},
+                                                           random);
+    if (!made.HasValue())
+        return Core::Unexpected(std::format("0x418c0a: {}", made.Error()));
+    return {};
+}
+
+Core::Expected<void, std::string> ReleaseTheShout(const Kernel::DarkSpirit& spirit, const GameRavenPass& pass)
+{
+    Crt::CrtRandom& random = *pass.random;
+    const Models::Skeleton* skeleton = pass.models.SkeletonOf(Models::ModelId{Assets::DarkSpiritModel});
+    if (spirit.pose.empty())
+        return {};
+    if (skeleton == nullptr)
+        return Core::Unexpected(std::string("0x4189e2: falta el modelo 0xc0 del cuervo para el grito"));
+    // 0x4189ad..0x418a46: signed rand() & 1 (rand() is not negative), and the bones two by two that are neither
+    // dummies nor past the model's: 0x4ec110(+0x120 + bone · 0x30, (0, 0, 0), point, 0), the bone in the world, and
+    // 0x53fe70(0x5ac, point, raven+0x1c, (1, 0.6f, 0.4f), 6, 1.3f, 0). With the pool full, none, and it goes on.
+    constexpr glm::vec3 ShoutLight{1.0f, std::bit_cast<float>(0x3f19999au), std::bit_cast<float>(0x3ecccccdu)};
+    constexpr std::int32_t ShoutParticle = 0x5ac, ShoutSubtype = 6;
+    constexpr float ShoutScale = std::bit_cast<float>(0x3fa66666u); // 1.3f
+    const auto first = static_cast<std::size_t>(random.Next() & 1);
+    for (std::size_t bone = first; bone < ShoutBones; bone += 2)
+    {
+        if (bone >= skeleton->bones.size() || skeleton->bones[bone].dummy)
+            continue;
+        if (bone >= spirit.pose.size())
+            return Core::Unexpected(
+                std::format("0x418a07: el hueso {} del grito del cuervo pasa los de su pose (+0x120)", bone));
+        if (pass.particles == nullptr)
+            return Core::Unexpected(std::string("0x418a26: faltan las partículas del grito del cuervo (0x53fe70)"));
+        const glm::vec3 point = Math::OriginalVectorTransform(glm::vec3(0.0f), spirit.pose[bone]);
+        const auto created = pass.particles->CreateChecked(
+            {ShoutParticle, point, spirit.angles, ShoutLight, ShoutSubtype, ShoutScale}, pass.worldClock, random);
+        if (!created.HasValue())
+            return Core::Unexpected(std::format("0x418a26: la partícula 0x5ac/6 del hueso {} del cuervo falla con "
+                                                "el error {}",
+                                                bone, static_cast<unsigned>(created.Error())));
+    }
+    return {};
+}
+
 // 0x418920(CHARACTER, CHARACTER), from 0x41835a after 0x602e90, with the raven in the trapezoid: in states 5 and 6, the
 // attack's effects. In 5, with +0x38d up to 2, ten 0x5ac/1 joints from the raven and, with 1, the 0x117/3; odd from 4
 // on and high, the beak's 0x113/0, in the tables of `world`. The shout of 6 releases the 0x5ac/6 particles (0x418a26).
 // Without the pose (+0x120 at 0 until the first draw), 6 does nothing. The end of the shout (+0x38d at 15) is
 // EndTheShout.
 Core::Expected<void, std::string> DrawTheRavenAttack(Kernel::DarkSpirit& spirit, const Kernel::ActorState& owner,
-                                                     const Models::Skeleton* skeleton, Crt::CrtRandom& random,
-                                                     Particles::Particles* particles, float worldClock,
-                                                     Kernel::WorldState* world,
-                                                     const Kernel::IEffectSpawner* effectSpawner)
+                                                     const GameRavenPass& pass)
 {
     if (spirit.state == FirstOrderState)
     {
         if (spirit.byte38d <= LastJointStep)
         {
-            // 0x418aab..0x418b08: with the target of +8, which the A8 set before state 5, ten 0x530860(0x5ac, the
-            // raven's position twice, its angles, 1, no owner, rand() % 40 + 20, −1, 0, 0, −1).
-            constexpr int AttackJoints = 10;               // 0x418ac9
-            constexpr std::int32_t AttackJoint = 0x5ac;    // 0x418afa
-            constexpr std::int32_t AttackJointSubtype = 1; // 0x418af5
-            for (int made = 0; made < AttackJoints; ++made)
-            {
-                const auto width = static_cast<float>(static_cast<std::int32_t>(random.Next() % JointSpan) + JointBase);
-                // Without the table, it stops at the first 0x530860, after the rand() of 0x418ad6.
-                if (world == nullptr || effectSpawner == nullptr)
-                    return Core::Unexpected(std::string("0x418aff: faltan los joints del mundo (0x530860) para el "
-                                                        "ataque del cuervo"));
-                const Kernel::JointRequest request{.type = AttackJoint,
-                                                   .firstPosition = spirit.position,
-                                                   .secondPosition = spirit.position,
-                                                   .angles = spirit.angles,
-                                                   .subtype = AttackJointSubtype,
-                                                   .ownerContext = nullptr,
-                                                   .scale = width,
-                                                   .key = -1,
-                                                   .skill = 0,
-                                                   .skillSerial = 0,
-                                                   .target = -1};
-                const auto created = effectSpawner->SpawnJoint(world->DrawTail().joints, request, random,
-                                                               Kernel::JointOwnerKind::ByType);
-                if (!created.HasValue())
-                    return Core::Unexpected(std::format("0x418aff: {}", created.Error()));
-            }
-            // 0x418b0a..0x418b71: with +0x38d at 1, 0x518cf0(0x117, the position, (45, rand() % 180 − 90, 0), (1, 0.8f,
-            // 0.6f), 3, no owner, −1, 0, 0, 0, 0).
+            if (auto joints = CreateTheAttackJoints(spirit, pass); !joints.HasValue())
+                return joints;
             constexpr std::uint8_t SkillStep = 1;
             if (spirit.byte38d == SkillStep)
             {
-                constexpr std::int16_t DarkLordSkillEffect = 0x117;
-                constexpr std::int32_t SkillSubtype = 3;
-                constexpr std::int32_t TurnSpan = 180;                    // 0x418b23: 0xb4
-                constexpr double QuarterTurn = Math::QuarterTurnAsDouble; // 0x6b8948
-                constexpr float Pitch = 45.0f;                            // 0x418b16: 0x42340000
-                constexpr glm::vec3 SkillLight{1.0f, std::bit_cast<float>(0x3f4ccccdu),
-                                               std::bit_cast<float>(0x3f19999au)}; // 0x418b42..0x418b50
-                const auto turn = static_cast<std::int32_t>(random.Next() % TurnSpan);
-                const glm::vec3 angles{Pitch, F32(static_cast<double>(turn) - QuarterTurn), 0.0f};
-                if (effectSpawner == nullptr)
-                    return Core::Unexpected(std::string("0x418b71: no effect hooks for the raven's 0x117/3"));
-                const auto made =
-                    effectSpawner->SpawnHighEffect(Kernel::ModelEffectArguments{.type = DarkLordSkillEffect,
-                                                                                .position = spirit.position,
-                                                                                .angles = angles,
-                                                                                .light = SkillLight,
-                                                                                .subtype = SkillSubtype,
-                                                                                .owner = nullptr,
-                                                                                .key = 0xffff},
-                                                   *world, random, worldClock);
-                if (!made.HasValue())
-                    return Core::Unexpected(std::format("0x418b71: {}", made.Error()));
+                if (auto skill = CreateTheRavenSkill(spirit, pass); !skill.HasValue())
+                    return skill;
             }
         }
         // 0x418b7c..0x418c0a: odd from 4 on and 100 above the owner, 0x4ec110(+0x120 + 6 · 0x30, (50, 0, 0), point, 0),
@@ -844,65 +953,11 @@ Core::Expected<void, std::string> DrawTheRavenAttack(Kernel::DarkSpirit& spirit,
         // rand(). 0x418ba6..0x418bb7: FCOMP and TEST AH, 1 go on with C0, which a NaN also sets.
         if (spirit.byte38d > LastQuietStep && (spirit.byte38d & 1u) != 0 &&
             !(static_cast<double>(owner.position.z) + AboveTheOwner >= static_cast<double>(spirit.position.z)))
-        {
-            constexpr std::size_t BeakBone = 6;                // 0x418bc8: +0x120 plus 0x120
-            constexpr glm::vec3 BeakOffset{50.0f, 0.0f, 0.0f}; // 0x418bcf: 0x42480000
-            constexpr std::int16_t AirForce = 0x113;
-            if (BeakBone >= spirit.pose.size())
-                return Core::Unexpected(
-                    std::format("0x418be4: el hueso {} del cuervo pasa los de su pose (+0x120)", BeakBone));
-            if (world == nullptr)
-                return Core::Unexpected(std::string("0x418c0a: falta la tabla de efectos (0x518cf0) para el ataque "
-                                                    "del cuervo"));
-            if (effectSpawner == nullptr)
-                return Core::Unexpected(std::string("0x418c0a: no effect hooks for the raven's 0x113"));
-            const glm::vec3 point = Math::OriginalVectorTransform(BeakOffset, spirit.pose[BeakBone]);
-            const auto made = effectSpawner->SpawnBlastEffect(world->Map().effects,
-                                                              {.type = AirForce,
-                                                               .position = point,
-                                                               .angles = spirit.angles,
-                                                               .light = spirit.light,
-                                                               .subtype = 0,
-                                                               .owner = &spirit,
-                                                               .key = 0xffff},
-                                                              random);
-            if (!made.HasValue())
-                return Core::Unexpected(std::format("0x418c0a: {}", made.Error()));
-        }
+            return CreateTheBeakBlast(spirit, pass);
         return {};
     }
     if (spirit.byte38d <= LastShoutStep)
-    {
-        if (spirit.pose.empty())
-            return {};
-        if (skeleton == nullptr)
-            return Core::Unexpected(std::string("0x4189e2: falta el modelo 0xc0 del cuervo para el grito"));
-        // 0x4189ad..0x418a46: signed rand() & 1 (rand() is not negative), and the bones two by two that are neither
-        // dummies nor past the model's: 0x4ec110(+0x120 + bone · 0x30, (0, 0, 0), point, 0), the bone in the world, and
-        // 0x53fe70(0x5ac, point, raven+0x1c, (1, 0.6f, 0.4f), 6, 1.3f, 0). With the pool full, none, and it goes on.
-        constexpr glm::vec3 ShoutLight{1.0f, std::bit_cast<float>(0x3f19999au), std::bit_cast<float>(0x3ecccccdu)};
-        constexpr std::int32_t ShoutParticle = 0x5ac, ShoutSubtype = 6;
-        constexpr float ShoutScale = std::bit_cast<float>(0x3fa66666u); // 1.3f
-        const auto first = static_cast<std::size_t>(random.Next() & 1);
-        for (std::size_t bone = first; bone < ShoutBones; bone += 2)
-        {
-            if (bone >= skeleton->bones.size() || skeleton->bones[bone].dummy)
-                continue;
-            if (bone >= spirit.pose.size())
-                return Core::Unexpected(
-                    std::format("0x418a07: el hueso {} del grito del cuervo pasa los de su pose (+0x120)", bone));
-            if (particles == nullptr)
-                return Core::Unexpected(std::string("0x418a26: faltan las partículas del grito del cuervo (0x53fe70)"));
-            const glm::vec3 point = Math::OriginalVectorTransform(glm::vec3(0.0f), spirit.pose[bone]);
-            const auto created = particles->CreateChecked(
-                {ShoutParticle, point, spirit.angles, ShoutLight, ShoutSubtype, ShoutScale}, worldClock, random);
-            if (!created.HasValue())
-                return Core::Unexpected(std::format("0x418a26: la partícula 0x5ac/6 del hueso {} del cuervo falla con "
-                                                    "el error {}",
-                                                    bone, static_cast<unsigned>(created.Error())));
-        }
-        return {};
-    }
+        return ReleaseTheShout(spirit, pass);
     return {};
 }
 
@@ -988,6 +1043,49 @@ DrawnObject DrawnDarkSpirit(const Kernel::DarkSpirit& spirit, const Models::Skel
     return drawn;
 }
 
+// The pose and the draw of a raven with enough alpha.
+Core::Expected<void, std::string> DrawThePosedRaven(const Kernel::ActorState& owner, Kernel::DarkSpirit& spirit,
+                                                    const GameRavenPass& pass)
+{
+    if (pass.lighting == nullptr)
+        return Core::Unexpected<std::string>("0x5ffce0: falta el buffer dinámico de luz del terreno para el cuervo");
+    // 0x420e00..0x420e11: with 0x4000 in the owner's +0x78, 0x4182f0(10) and 0x602e90(raven, 0, 0, 10).
+    const bool shell = (owner.flags78 & RiderFlag) != 0;
+    if (!shell && (!pass.terrain.heights || !pass.terrain.attributes))
+        return Core::Unexpected<std::string>("0x600a0b: faltan las alturas del terreno para la sombra del cuervo");
+    const Models::Skeleton* skeleton = pass.models.SkeletonOf(Models::ModelId{Assets::DarkSpiritModel});
+    const glm::vec3 light = Terrain::LightAt(*pass.lighting, spirit.position.x, spirit.position.y);
+    // The game's characters are drawn as the step left them: the raven too (`stepAlpha` at 0).
+    DrawnObject drawn = DrawnDarkSpirit(spirit, skeleton, light, 0.0f);
+    if (pass.carry != nullptr)
+    {
+        if (auto posed = PublishPose(*pass.carry, pass.models, drawn, true); !posed.HasValue())
+            return posed;
+        drawn.retainedMeshes = pass.carry->meshes;
+    }
+    // +0x120: the pose of 0x5ffdf0, before whichever path of 0x6002e0 follows.
+    if (pass.originalFrame)
+        spirit.pose = PosedWorldBones(pass.models, drawn);
+    if (shell)
+    {
+        // 0x60033c: the raven's +0x108 is left at 0 by the rep stos of 0x415c1e and nobody writes it, so the siege
+        // loop (0x600343..0x600399) does not find it in the pool: always DrawChromeShell, without the shadow or the
+        // terrain height, and the shared model stays in its place (0x5ffdf0), not on the floor.
+        if (auto drawnShell = DrawChromeShell(pass.batch, pass.models, drawn, pass.frameClock); !drawnShell.HasValue())
+            return drawnShell;
+    }
+    else
+    {
+        const float ground =
+            F32(Terrain::TerrainHeightAt(*pass.terrain.heights, *pass.terrain.attributes, drawn.transform.position.x,
+                                         drawn.transform.position.y, pass.fixedHeight));
+        DrawDarkSpirit(pass.batch, pass.models, drawn, ground, pass.frameClock, pass.map);
+        if (pass.carry != nullptr)
+            pass.carry->models[drawn.model].position = {drawn.transform.position.x, drawn.transform.position.y, ground};
+    }
+    return {};
+}
+
 Core::Expected<void, std::string> DrawGameRaven(Kernel::ActorState& owner, const GameRavenPass& pass)
 {
     if (!owner.darkSpirit)
@@ -1006,46 +1104,9 @@ Core::Expected<void, std::string> DrawGameRaven(Kernel::ActorState& owner, const
     bool ravenPosed = false;
     if (spirit.alpha >= DrawnAlpha)
     {
-        if (pass.lighting == nullptr)
-            return Core::Unexpected<std::string>(
-                "0x5ffce0: falta el buffer dinámico de luz del terreno para el cuervo");
-        // 0x420e00..0x420e11: with 0x4000 in the owner's +0x78, 0x4182f0(10) and 0x602e90(raven, 0, 0, 10).
-        const bool shell = (owner.flags78 & RiderFlag) != 0;
-        if (!shell && (!pass.terrain.heights || !pass.terrain.attributes))
-            return Core::Unexpected<std::string>("0x600a0b: faltan las alturas del terreno para la sombra del cuervo");
-        const Models::Skeleton* skeleton = pass.models.SkeletonOf(Models::ModelId{Assets::DarkSpiritModel});
-        const glm::vec3 light = Terrain::LightAt(*pass.lighting, spirit.position.x, spirit.position.y);
-        // The game's characters are drawn as the step left them: the raven too (`stepAlpha` at 0).
-        DrawnObject drawn = DrawnDarkSpirit(spirit, skeleton, light, 0.0f);
-        if (pass.carry != nullptr)
-        {
-            if (auto posed = PublishPose(*pass.carry, pass.models, drawn, true); !posed.HasValue())
-                return posed;
-            drawn.retainedMeshes = pass.carry->meshes;
-        }
-        // +0x120: the pose of 0x5ffdf0, before whichever path of 0x6002e0 follows.
-        if (pass.originalFrame)
-            spirit.pose = PosedWorldBones(pass.models, drawn);
+        if (auto drawn = DrawThePosedRaven(owner, spirit, pass); !drawn.HasValue())
+            return drawn;
         ravenPosed = true;
-        if (shell)
-        {
-            // 0x60033c: the raven's +0x108 is left at 0 by the rep stos of 0x415c1e and nobody writes it, so the siege
-            // loop (0x600343..0x600399) does not find it in the pool: always DrawChromeShell, without the shadow or the
-            // terrain height, and the shared model stays in its place (0x5ffdf0), not on the floor.
-            if (auto drawnShell = DrawChromeShell(pass.batch, pass.models, drawn, pass.frameClock);
-                !drawnShell.HasValue())
-                return drawnShell;
-        }
-        else
-        {
-            const float ground =
-                F32(Terrain::TerrainHeightAt(*pass.terrain.heights, *pass.terrain.attributes,
-                                             drawn.transform.position.x, drawn.transform.position.y, pass.fixedHeight));
-            DrawDarkSpirit(pass.batch, pass.models, drawn, ground, pass.frameClock, pass.map);
-            if (pass.carry != nullptr)
-                pass.carry->models[drawn.model].position = {drawn.transform.position.x, drawn.transform.position.y,
-                                                            ground};
-        }
     }
     // 0x41835a: 0x418920, in the original's frames.
     if (pass.originalFrame && (spirit.state == FirstOrderState || spirit.state == SecondOrderState))
@@ -1059,8 +1120,7 @@ Core::Expected<void, std::string> DrawGameRaven(Kernel::ActorState& owner, const
                 scratch = pass.carry->meshes;
             return EndTheShout(spirit, scratch, ravenPosed, pass);
         }
-        return DrawTheRavenAttack(spirit, owner, pass.models.SkeletonOf(Models::ModelId{Assets::DarkSpiritModel}),
-                                  *pass.random, pass.particles, pass.worldClock, pass.world, pass.effectSpawner);
+        return DrawTheRavenAttack(spirit, owner, pass);
     }
     return {};
 }

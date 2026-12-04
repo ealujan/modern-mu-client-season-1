@@ -378,68 +378,82 @@ Result ShakeForKundun(const Helper& helper)
     return {};
 }
 
+constexpr std::int32_t KundunArmed = 100;
+constexpr std::int32_t KundunCast = 0x65;
+constexpr std::int32_t KundunBurst = 0x66;
+constexpr std::int32_t KundunDone = 0x67;
+constexpr std::size_t KundunHandBone = 49;
+
+// Action 3: the 0x128/0 from frame 3.
+Result StepTheKundunCast(const Helper& helper)
+{
+    Kernel::ActorState& actor = helper.Actor();
+    const float frame = actor.animation.frame;
+    if (!(frame >= 2.0f))
+        actor.dword60 = KundunArmed;
+    if (actor.dword60 == KundunArmed && frame > 3.0f)
+    {
+        actor.dword60 = KundunCast;
+        // 0x43cff8..0x43d04e: the object's x and y with bone 49's z (0x930 / 0x30), for the 0x128/0.
+        const glm::vec3 hand = helper.Point(KundunHandBone, {});
+        return helper.KundunCall({actor.position.x, actor.position.y, hand.z}, 0, "0x43d051");
+    }
+    return {};
+}
+
+Result ReleaseTheKundunBurst(const Helper& helper)
+{
+    // 0x43d126..0x43d1b3: twenty-four 0x6ee/14 joints from bone 49 at height 400, every 30 degrees.
+    glm::vec3 point = helper.Point(KundunHandBone, {});
+    point.z = 400.0f;
+    constexpr int TwoTurns = 720;
+    constexpr int TurnStep = 30;
+    constexpr float Width = 100.0f;
+    for (int turn = 0; turn < TwoTurns; turn += TurnStep)
+    {
+        glm::vec3 angles{0.0f, 0.0f, static_cast<float>(turn)};
+        if (auto made = helper.Joint({0x6ee, point, point, angles, 14, nullptr, Width, 0, 0, 0, -1}, "0x43d19f");
+            !made.HasValue())
+            return made;
+    }
+    if (IsKalimaMap(helper.Pass().map))
+    {
+        if (auto disturbed = helper.Disturb(); !disturbed.HasValue())
+            return disturbed;
+    }
+    return {};
+}
+
 // 0x43cfb8..0x43dc81: Kundun's actions 3 and 4.
 Result StepKundunAttacks(const Helper& helper)
 {
     Kernel::ActorState& actor = helper.Actor();
     const std::uint8_t action = actor.animation.action;
     const float frame = actor.animation.frame;
-    constexpr std::int32_t Armed = 100;
-    constexpr std::int32_t Cast = 0x65;
-    constexpr std::int32_t Burst = 0x66;
-    constexpr std::int32_t Done = 0x67;
-    constexpr std::size_t HandBone = 49;
     if (action == 3)
-    {
-        if (!(frame >= 2.0f))
-            actor.dword60 = Armed;
-        if (actor.dword60 == Armed && frame > 3.0f)
-        {
-            actor.dword60 = Cast;
-            // 0x43cff8..0x43d04e: the object's x and y with bone 49's z (0x930 / 0x30), for the 0x128/0.
-            const glm::vec3 hand = helper.Point(HandBone, {});
-            return helper.KundunCall({actor.position.x, actor.position.y, hand.z}, 0, "0x43d051");
-        }
-        return {};
-    }
+        return StepTheKundunCast(helper);
     if (action != 4)
         return {};
     if (!(frame >= 2.0f))
-        actor.dword60 = Armed;
-    if (actor.dword60 == Armed && frame > 5.0f)
+        actor.dword60 = KundunArmed;
+    if (actor.dword60 == KundunArmed && frame > 5.0f)
     {
-        actor.dword60 = Cast;
+        actor.dword60 = KundunCast;
         // 0x43d09b..0x43d0f6: bone 49 with offset (0, 0, 0), at height 400 (0x43c80000), for the 0x128/1.
-        glm::vec3 hand = helper.Point(HandBone, {});
+        glm::vec3 hand = helper.Point(KundunHandBone, {});
         hand.z = 400.0f;
         if (auto made = helper.KundunCall(hand, 1, "0x43d0fd"); !made.HasValue())
             return made;
     }
-    if (actor.dword60 == Cast && frame > 6.0f)
+    if (actor.dword60 == KundunCast && frame > 6.0f)
     {
-        actor.dword60 = Burst;
-        // 0x43d126..0x43d1b3: twenty-four 0x6ee/14 joints from bone 49 at height 400, every 30 degrees.
-        glm::vec3 point = helper.Point(HandBone, {});
-        point.z = 400.0f;
-        constexpr int TwoTurns = 720;
-        constexpr int TurnStep = 30;
-        constexpr float Width = 100.0f;
-        for (int turn = 0; turn < TwoTurns; turn += TurnStep)
-        {
-            glm::vec3 angles{0.0f, 0.0f, static_cast<float>(turn)};
-            if (auto made = helper.Joint({0x6ee, point, point, angles, 14, nullptr, Width, 0, 0, 0, -1}, "0x43d19f");
-                !made.HasValue())
-                return made;
-        }
-        if (IsKalimaMap(helper.Pass().map))
-        {
-            if (auto disturbed = helper.Disturb(); !disturbed.HasValue())
-                return disturbed;
-        }
+        actor.dword60 = KundunBurst;
+        if (auto burst = ReleaseTheKundunBurst(helper); !burst.HasValue())
+            return burst;
     }
-    if (actor.dword60 == Burst && frame > 9.0f)
+    if (actor.dword60 == KundunBurst && frame > 9.0f)
     {
-        actor.dword60 = Done;
+        actor.dword60 = KundunDone;
         if (IsKalimaMap(helper.Pass().map))
         {
             if (auto disturbed = helper.Disturb(); !disturbed.HasValue())
@@ -764,6 +778,50 @@ Core::Expected<bool, std::string> DrawTheKalimaHelpers(const Helper& helper)
     return true;
 }
 
+constexpr std::int32_t Additive = 0x40;
+constexpr std::int32_t Subtractive = 0x80;
+constexpr float WideSide = 9.0f;
+constexpr float NarrowSide = 5.5f;
+constexpr glm::vec3 Amber{ThreeTenths, Fifth, 0.0f};
+constexpr glm::vec3 Gold{0.8f, 0.6f, ThreeTenths};
+
+Result DrawThe1a8(const Helper& helper)
+{
+    const KalimaSiegeHelperPass& pass = helper.Pass();
+    Kernel::ActorState& actor = helper.Actor();
+    const glm::vec3 position = actor.position;
+    if (actor.byte93 >= 5)
+    {
+        actor.blendMeshLight = F32(WaveDouble(helper.Clock(), Thousandth, 0.3) + D(ThreeTenths));
+        glm::vec3 light = Amber;
+        return DrawCastleGlow(pass, Additive, position.x, position.y, WideSide, light);
+    }
+    const glm::vec3 point{position.x, position.y, F32(D(position.z) + 50.0)};
+    helper.Sprite(Star, point, 4.0f, Gold);
+    helper.Sprite(Glow, point, 2.5f, Gold, RandomTurn(helper.Random()));
+    return {};
+}
+
+Result DrawThe1a1(const Helper& helper)
+{
+    const KalimaSiegeHelperPass& pass = helper.Pass();
+    Kernel::ActorState& actor = helper.Actor();
+    const glm::vec3 position = actor.position;
+    if (pass.siegeActive)
+    {
+        actor.byte42c = 1;
+        glm::vec3 point = helper.Point(1, {});
+        point.z = F32(WavePlus(helper.Clock(), Thousandth, 1.0) * 60.0 + D(point.z));
+        helper.Sprite(Star, point, 3.0f, Gold);
+        helper.Sprite(Glow, point, 1.5f, Gold, RandomTurn(helper.Random()));
+        helper.Sprite(Star, helper.Point(2, {}), 4.0f, Gold);
+        return DrawCastleGlow(pass, Subtractive, position.x, position.y, NarrowSide, actor.light);
+    }
+    actor.byte42c = 0;
+    actor.dword58 = -2;
+    return {};
+}
+
 // 0x42dfe0: only in map 30, the switch of 0x42e340/0x42e354 on the type − 0x19c.
 Core::Expected<bool, std::string> DrawTheCastleHelpers(const Helper& helper)
 {
@@ -772,19 +830,13 @@ Core::Expected<bool, std::string> DrawTheCastleHelpers(const Helper& helper)
         return false;
     Kernel::ActorState& actor = helper.Actor();
     const glm::vec3 position = actor.position;
-    constexpr std::int32_t Additive = 0x40;
-    constexpr std::int32_t Subtractive = 0x80;
-    constexpr float WideSide = 9.0f;
-    constexpr float NarrowSide = 5.5f;
-    const glm::vec3 amber{ThreeTenths, Fifth, 0.0f};
-    const glm::vec3 gold{0.8f, 0.6f, ThreeTenths};
     Result drawn;
     switch (actor.type)
     {
     case 0x19c:
         if (pass.siegeActive)
         {
-            glm::vec3 light = amber;
+            glm::vec3 light = Amber;
             drawn = DrawCastleGlow(pass, Additive, position.x, position.y, WideSide, light);
         }
         else
@@ -793,35 +845,10 @@ Core::Expected<bool, std::string> DrawTheCastleHelpers(const Helper& helper)
         }
         break;
     case 0x1a8:
-        if (actor.byte93 >= 5)
-        {
-            actor.blendMeshLight = F32(WaveDouble(helper.Clock(), Thousandth, 0.3) + D(ThreeTenths));
-            glm::vec3 light = amber;
-            drawn = DrawCastleGlow(pass, Additive, position.x, position.y, WideSide, light);
-        }
-        else
-        {
-            const glm::vec3 point{position.x, position.y, F32(D(position.z) + 50.0)};
-            helper.Sprite(Star, point, 4.0f, gold);
-            helper.Sprite(Glow, point, 2.5f, gold, RandomTurn(helper.Random()));
-        }
+        drawn = DrawThe1a8(helper);
         break;
     case 0x1a1:
-        if (pass.siegeActive)
-        {
-            actor.byte42c = 1;
-            glm::vec3 point = helper.Point(1, {});
-            point.z = F32(WavePlus(helper.Clock(), Thousandth, 1.0) * 60.0 + D(point.z));
-            helper.Sprite(Star, point, 3.0f, gold);
-            helper.Sprite(Glow, point, 1.5f, gold, RandomTurn(helper.Random()));
-            helper.Sprite(Star, helper.Point(2, {}), 4.0f, gold);
-            drawn = DrawCastleGlow(pass, Subtractive, position.x, position.y, NarrowSide, actor.light);
-        }
-        else
-        {
-            actor.byte42c = 0;
-            actor.dword58 = -2;
-        }
+        drawn = DrawThe1a1(helper);
         break;
     case 0x1fd:
         if (pass.siegeActive)
@@ -851,7 +878,6 @@ Core::Expected<void, std::string> DrawCastleGlow(const KalimaSiegeHelperPass& pa
     if (pass.heights == nullptr)
         return Core::Unexpected<std::string>("0x42a248: faltan las alturas del terreno para 0x5fb2f0");
     const float lum = F32(Wave(pass.worldClock, 0.0015f, ThreeTenths) + D(0.7f));
-    constexpr std::int32_t Subtractive = 0x80;
     if (mode == Subtractive)
     {
         // 0x42a1de: 0x620b10, and the light at (v, v, v).

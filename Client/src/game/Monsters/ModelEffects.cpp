@@ -907,6 +907,55 @@ CaseResult StepTheTypeCase(ModelEffectsPass& pass, float brightness)
     return true;
 }
 
+CaseResult StepTheKalimaGate(ModelEffectsPass& pass, double clock, double rate)
+{
+    Kernel::ActorState& actor = pass.actor;
+    // 0x43bdfd..0x43bef3: in action 0, two 0x5f3/0 at rand() % 200 + x − 100 and rand() % 100 + y − 50 with its own
+    // light and the 0xc8/0xc9 effects at the actor's position. Both branches reach +0x64 and the pulse of +0x68.
+    if (actor.animation.action == 0)
+    {
+        const float x = F32(static_cast<double>(Roll(pass, 200)) + D(actor.position.x) - 100.0);
+        const float y = F32(static_cast<double>(Roll(pass, 100)) + D(actor.position.y) - 50.0);
+        const glm::vec3 position{x, y, actor.position.z};
+        for (const std::uint32_t address : {0x43be6eu, 0x43be87u})
+            if (auto emitted = Emit(pass, address, Particles::DustParticle, 0, position, actor.angles, actor.light);
+                !emitted.HasValue())
+                return Core::Unexpected(emitted.Error());
+        // 0x43bea5 and 0x43bec6: the owner is 0; skipping a spawn with the pool full does not stop the second
+        // attempt.
+        for (const std::int16_t type : {std::int16_t{0xc8}, std::int16_t{0xc9}})
+            static_cast<void>(
+                pass.world.Map().effects.CreateStoneChip(type, actor.position, actor.angles, actor.light, pass.random));
+    }
+    actor.dword64 = 1;
+    const auto pulse = Math::Detail::SineSumPC53(clock * rate, 1.0);
+    if (!pulse)
+        return Core::Unexpected(std::string("0x43bee5: el reloj del mundo está fuera del dominio de FSIN"));
+    actor.blendMeshLight = F32(*pulse * 0.5);
+    return true;
+}
+
+CaseResult SmokeThe192And197(ModelEffectsPass& pass)
+{
+    const Kernel::ActorState& actor = pass.actor;
+    // 0x43befb and 0x43bfa8: 0x197 in action 6, nothing; otherwise, rand() % 2 at 0 requests from bone 6 (0x192) or
+    // 31 (0x197) at (2, 30, 0) the 0x5f2/0x11 smoke (Particles::GlowSmokeSubtype).
+    if (actor.type == 0x197 && actor.animation.action == 6)
+        return true;
+    if (Roll(pass, 2) != 0)
+        return true;
+    const bool tall = actor.type == 0x197;
+    const glm::vec3 point = BonePoint(actor, tall ? 31 : 6, {2.0f, 30.0f, 0.0f});
+    glm::vec3 light{1.0f, Bits(0x3e4ccccdu), 0.0f};
+    if (tall)
+        light = actor.subtype == 9 ? glm::vec3{1.0f, 0.0f, 0.0f} : glm::vec3{0.0f, Bits(0x3e99999au), 1.0f};
+    if (auto emitted =
+            Emit(pass, tall ? 0x43c04b : 0x43bf75, Particles::BreathParticle, 0x11, point, actor.angles, light);
+        !emitted.HasValue())
+        return Core::Unexpected(emitted.Error());
+    return true;
+}
+
 // 0x43bdd0(c, model), the table 0x43c07c over 0x43c064 from 0xc5. Returns 1 with its own.
 CaseResult StepTheKalimaHelper(ModelEffectsPass& pass)
 {
@@ -916,31 +965,7 @@ CaseResult StepTheKalimaHelper(ModelEffectsPass& pass)
     switch (actor.type)
     {
     case 0xc5:
-    {
-        // 0x43bdfd..0x43bef3: in action 0, two 0x5f3/0 at rand() % 200 + x − 100 and rand() % 100 + y − 50 with its own
-        // light and the 0xc8/0xc9 effects at the actor's position. Both branches reach +0x64 and the pulse of +0x68.
-        if (actor.animation.action == 0)
-        {
-            const float x = F32(static_cast<double>(Roll(pass, 200)) + D(actor.position.x) - 100.0);
-            const float y = F32(static_cast<double>(Roll(pass, 100)) + D(actor.position.y) - 50.0);
-            const glm::vec3 position{x, y, actor.position.z};
-            for (const std::uint32_t address : {0x43be6eu, 0x43be87u})
-                if (auto emitted = Emit(pass, address, Particles::DustParticle, 0, position, actor.angles, actor.light);
-                    !emitted.HasValue())
-                    return Core::Unexpected(emitted.Error());
-            // 0x43bea5 and 0x43bec6: the owner is 0; skipping a spawn with the pool full does not stop the second
-            // attempt.
-            for (const std::int16_t type : {std::int16_t{0xc8}, std::int16_t{0xc9}})
-                static_cast<void>(pass.world.Map().effects.CreateStoneChip(type, actor.position, actor.angles,
-                                                                           actor.light, pass.random));
-        }
-        actor.dword64 = 1;
-        const auto pulse = Math::Detail::SineSumPC53(clock * rate, 1.0);
-        if (!pulse)
-            return Core::Unexpected(std::string("0x43bee5: el reloj del mundo está fuera del dominio de FSIN"));
-        actor.blendMeshLight = F32(*pulse * 0.5);
-        return true;
-    }
+        return StepTheKalimaGate(pass, clock, rate);
     case 0x191:
     case 0x196:
     {
@@ -953,24 +978,7 @@ CaseResult StepTheKalimaHelper(ModelEffectsPass& pass)
     }
     case 0x192:
     case 0x197:
-    {
-        // 0x43befb and 0x43bfa8: 0x197 in action 6, nothing; otherwise, rand() % 2 at 0 requests from bone 6 (0x192) or
-        // 31 (0x197) at (2, 30, 0) the 0x5f2/0x11 smoke (Particles::GlowSmokeSubtype).
-        if (actor.type == 0x197 && actor.animation.action == 6)
-            return true;
-        if (Roll(pass, 2) != 0)
-            return true;
-        const bool tall = actor.type == 0x197;
-        const glm::vec3 point = BonePoint(actor, tall ? 31 : 6, {2.0f, 30.0f, 0.0f});
-        glm::vec3 light{1.0f, Bits(0x3e4ccccdu), 0.0f};
-        if (tall)
-            light = actor.subtype == 9 ? glm::vec3{1.0f, 0.0f, 0.0f} : glm::vec3{0.0f, Bits(0x3e99999au), 1.0f};
-        if (auto emitted =
-                Emit(pass, tall ? 0x43c04b : 0x43bf75, Particles::BreathParticle, 0x11, point, actor.angles, light);
-            !emitted.HasValue())
-            return Core::Unexpected(emitted.Error());
-        return true;
-    }
+        return SmokeThe192And197(pass);
     case 0x193:
     case 0x194:
     case 0x195:

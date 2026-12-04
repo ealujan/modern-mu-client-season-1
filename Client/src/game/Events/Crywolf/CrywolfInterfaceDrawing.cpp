@@ -310,6 +310,37 @@ std::optional<std::size_t> ClassTextOf(std::uint8_t classByte)
     return ClassTexts[base];
 }
 
+Result DrawTheRankingRow(Ui::GameHudContext& context, const Kernel::CrywolfInterface& ui, std::size_t place, int y)
+{
+    const std::int32_t score = ui.dwords6c73e0[place + 1];
+    const std::array<Crt::FormatArgument, 1> placeArguments{static_cast<std::int32_t>(place + 1)};
+    auto placeText = Formatted(NumberFormat, placeArguments, "0x43683c");
+    if (!placeText.HasValue())
+        return Core::Unexpected(std::move(placeText).Error());
+    DrawCentered(context, PlaceColumn, y, placeText.Value());
+    const std::string name = NameOf(ui.rankingNames[place]);
+    const std::array<Crt::FormatArgument, 1> nameArguments{Crt::StringArgument{.text = name}};
+    auto buffer = Formatted(TextFormat, nameArguments, "0x436863");
+    if (!buffer.HasValue())
+        return Core::Unexpected(std::move(buffer).Error());
+    DrawCentered(context, NameColumn, y, buffer.Value());
+    std::string classText = std::move(buffer).Value();
+    if (const std::optional<std::size_t> index = ClassTextOf(ui.rankingClasses[place]))
+    {
+        auto text = TextInBuffer(context, *index, "0x4368a0");
+        if (!text.HasValue())
+            return Core::Unexpected(std::move(text).Error());
+        classText = std::move(text).Value();
+    }
+    DrawCentered(context, ClassColumn, y, classText);
+    const std::array<Crt::FormatArgument, 1> scoreArguments{score};
+    auto scoreText = Formatted(NumberFormat, scoreArguments, "0x4369eb");
+    if (!scoreText.HasValue())
+        return Core::Unexpected(std::move(scoreText).Error());
+    DrawCentered(context, ScoreColumn, y, scoreText.Value());
+    return {};
+}
+
 // 0x4366dc..0x436b93: the results, with 0x723bf9 at 1.
 Result DrawTheResults(Ui::GameHudContext& context, Kernel::CrywolfInterface& ui)
 {
@@ -329,34 +360,10 @@ Result DrawTheResults(Ui::GameHudContext& context, Kernel::CrywolfInterface& ui)
     int y = FirstRow;
     for (std::size_t place = 0; place < ui.rankingNames.size(); ++place, y += RowStep)
     {
-        const std::int32_t score = ui.dwords6c73e0[place + 1];
-        if (score == EmptyRow)
+        if (ui.dwords6c73e0[place + 1] == EmptyRow)
             continue;
-        const std::array<Crt::FormatArgument, 1> placeArguments{static_cast<std::int32_t>(place + 1)};
-        auto placeText = Formatted(NumberFormat, placeArguments, "0x43683c");
-        if (!placeText.HasValue())
-            return Core::Unexpected(std::move(placeText).Error());
-        DrawCentered(context, PlaceColumn, y, placeText.Value());
-        const std::string name = NameOf(ui.rankingNames[place]);
-        const std::array<Crt::FormatArgument, 1> nameArguments{Crt::StringArgument{.text = name}};
-        auto buffer = Formatted(TextFormat, nameArguments, "0x436863");
-        if (!buffer.HasValue())
-            return Core::Unexpected(std::move(buffer).Error());
-        DrawCentered(context, NameColumn, y, buffer.Value());
-        std::string classText = std::move(buffer).Value();
-        if (const std::optional<std::size_t> index = ClassTextOf(ui.rankingClasses[place]))
-        {
-            auto text = TextInBuffer(context, *index, "0x4368a0");
-            if (!text.HasValue())
-                return Core::Unexpected(std::move(text).Error());
-            classText = std::move(text).Value();
-        }
-        DrawCentered(context, ClassColumn, y, classText);
-        const std::array<Crt::FormatArgument, 1> scoreArguments{score};
-        auto scoreText = Formatted(NumberFormat, scoreArguments, "0x4369eb");
-        if (!scoreText.HasValue())
-            return Core::Unexpected(std::move(scoreText).Error());
-        DrawCentered(context, ScoreColumn, y, scoreText.Value());
+        if (auto row = DrawTheRankingRow(context, ui, place, y); !row.HasValue())
+            return row;
     }
     hud.textColors = Render::Text::TextColors{.text = NoticeColor};
     const bool won = ui.message == 1;
@@ -575,6 +582,24 @@ Core::Expected<std::int32_t, std::string> StepTheClock(Kernel::CrywolfInterface&
     return minutes;
 }
 
+Result DrawTheBoss(Ui::GameHudContext& context, const Kernel::CrywolfInterface& ui)
+{
+    Render::SpriteBatch& sprites = context.sprites;
+    sprites.Quad(QuadOf(BossBackSlot, 0.0f, 98.0f, 97.0f, 21.0f, 0.7578125f, 0.65625f));
+    sprites.Quad(QuadOf(BossIconSlot, 4.0f, 101.0f, 15.0f, 15.0f, 0.9375f, 0.9375f));
+    auto bossFormat = TextOf(context, BossText, "0x437369");
+    if (!bossFormat.HasValue())
+        return Core::Unexpected(std::move(bossFormat).Error());
+    auto boss = Formatted(bossFormat.Value(), {}, "0x437369");
+    if (!boss.HasValue())
+        return Core::Unexpected(std::move(boss).Error());
+    DrawCentered(context, 0x26, 0x65, boss.Value());
+    const auto life = static_cast<double>(ui.dword6c73d4);
+    sprites.Quad(
+        QuadOf(BossBarSlot, 25.0f, 109.0f, F32(life * BossBarWidth), 8.0f, F32(life * BossBarUv * UvPerPixel), 1.0f));
+    return {};
+}
+
 // 0x4370a8..0x437564: the defense state.
 Result DrawTheState(Ui::GameHudContext& context, Kernel::CrywolfInterface& ui, std::uint8_t stage)
 {
@@ -602,21 +627,8 @@ Result DrawTheState(Ui::GameHudContext& context, Kernel::CrywolfInterface& ui, s
         // FCOMP and C0: under 21 (or a NaN) drops one more.
         if (!(ui.float723a40 >= DecorationDown))
             ui.float723a40 = F32(static_cast<double>(ui.float723a40) + DecorationStep);
-        else
-        {
-            sprites.Quad(QuadOf(BossBackSlot, 0.0f, 98.0f, 97.0f, 21.0f, 0.7578125f, 0.65625f));
-            sprites.Quad(QuadOf(BossIconSlot, 4.0f, 101.0f, 15.0f, 15.0f, 0.9375f, 0.9375f));
-            auto bossFormat = TextOf(context, BossText, "0x437369");
-            if (!bossFormat.HasValue())
-                return Core::Unexpected(std::move(bossFormat).Error());
-            auto boss = Formatted(bossFormat.Value(), {}, "0x437369");
-            if (!boss.HasValue())
-                return Core::Unexpected(std::move(boss).Error());
-            DrawCentered(context, 0x26, 0x65, boss.Value());
-            const auto life = static_cast<double>(ui.dword6c73d4);
-            sprites.Quad(QuadOf(BossBarSlot, 25.0f, 109.0f, F32(life * BossBarWidth), 8.0f,
-                                F32(life * BossBarUv * UvPerPixel), 1.0f));
-        }
+        else if (auto boss = DrawTheBoss(context, ui); !boss.HasValue())
+            return boss;
     }
     // FCOMP and C0 or C3: above 0 (and not a NaN) rises one.
     if (ui.byte723a3d == 0 && ui.float723a40 > 0.0f)

@@ -402,6 +402,23 @@ StageResult DrawTheEventTime(GameInterface& ui)
     return Then(Guild::DrawTheEventTimeAndOutcome(ui.hud));
 }
 
+using PortraitDrawer = std::function<Core::Expected<void, std::string>(Ui::OldPortraitPart&)>;
+
+PortraitDrawer PortraitDrawerOf(const GameFrame& frame,
+                                const std::optional<Messenger::LetterPortraitDraw>& portraitDraw,
+                                const std::optional<std::string>& portraitPoseFailure)
+{
+    if (!portraitDraw)
+        return {};
+    return [&frame, &portraitDraw, &portraitPoseFailure](Ui::OldPortraitPart& part) -> Core::Expected<void, std::string>
+    {
+        auto drawn = Messenger::DrawTheLetterPortrait(part, *portraitDraw, *frame.context.worldEntry);
+        if (drawn.HasValue() && portraitPoseFailure)
+            return Core::Unexpected(*portraitPoseFailure);
+        return drawn;
+    };
+}
+
 StageResult DrawTheOldWindows(GameInterface& ui)
 {
     GameFrame& frame = ui.frame;
@@ -424,15 +441,7 @@ StageResult DrawTheOldWindows(GameInterface& ui)
     const bool editFocused = frame.context.world->ChatInput().focus == Ui::ChatFocus::OldWindow;
     std::optional<std::string> portraitPoseFailure;
     std::optional<Messenger::LetterPortraitDraw> portraitDraw = LetterPortraitDrawOf(ui, portraitPoseFailure);
-    std::function<Core::Expected<void, std::string>(Ui::OldPortraitPart&)> drawThePortrait;
-    if (portraitDraw)
-        drawThePortrait = [&](Ui::OldPortraitPart& part) -> Core::Expected<void, std::string>
-        {
-            auto drawn = Messenger::DrawTheLetterPortrait(part, *portraitDraw, *frame.context.worldEntry);
-            if (drawn.HasValue() && portraitPoseFailure)
-                return Core::Unexpected(*portraitPoseFailure);
-            return drawn;
-        };
+    const PortraitDrawer drawThePortrait = PortraitDrawerOf(frame, portraitDraw, portraitPoseFailure);
     // An intermediate pass starts from the same state as its copy of the manager and publishes no network effects.
     Ui::GameUiState projectedUi = frame.context.world->GameUi();
     Kernel::MouseState projectedMouse = frame.context.world->Mouse();

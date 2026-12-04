@@ -188,6 +188,75 @@ void FlyFromThePush(Kernel::ActorState& actor)
     actor.position.z = Sum(moved.z, actor.position.z);
 }
 
+namespace
+{
+void FadeTheDying(Kernel::ActorState& actor, std::size_t slot, const ActorDyingContext& context)
+{
+    const double faded =
+        static_cast<double>(FadeStart) - (static_cast<double>(actor.dyingTime) - static_cast<double>(FadeStart));
+    actor.alpha = static_cast<float>(faded);
+    if (faded >= static_cast<double>(LowestAlpha))
+    {
+        actor.position.z = static_cast<float>(static_cast<double>(actor.position.z) - static_cast<double>(SinkStep));
+    }
+    else if (!context.hero)
+    {
+        actor.alive = false;
+        actor.deathSkill = 0;
+        actor.byte1a1 = 0;
+        actor.byte1bc = 0;
+        if (context.world != nullptr)
+            ForgetNamedBones(*context.world, slot);
+    }
+    if (context.world != nullptr && slot < Kernel::ActorPoolSize)
+    {
+        Drawing::CharacterCloth& cloth = context.world->ActorCloths()[slot];
+        cloth.ReleaseResources();
+    }
+}
+
+Core::Expected<void, std::string> StepTheChaosCastleDeath(Kernel::ActorState& actor, std::size_t slot,
+                                                          const ActorDyingContext& context)
+{
+    // 0x4fbb4a..0x4fbc19: with +0x1a1, the flight and the cap 15; without it, 25. From cap − 10 to the cap, on
+    // odd steps, three rand() % 160 around the position and the sparks of 0x51fe10.
+    std::uint8_t last = 25;
+    if (actor.byte1a1 != 0)
+    {
+        FlyFromTheCastle(actor);
+        last = 15;
+    }
+    const std::uint8_t dying = actor.dying;
+    if (dying <= last && dying >= last - 10 && (dying & 1) != 0)
+    {
+        const auto burst = CreateTheChaosCastleBurst(actor, slot, context);
+        if (!burst.HasValue())
+            return Core::Unexpected(std::format("{} (paso {})", burst.Error(), dying));
+    }
+    return {};
+}
+
+Core::Expected<void, std::string> StepThePushedDeath(Kernel::ActorState& actor, std::size_t slot,
+                                                     const ActorDyingContext& context)
+{
+    // 0x4fbc30..0x4fbc84: +0xd0 drops by +0xd8, which rises by 1; below 0 (unordered, no), 0.
+    if (actor.dying <= LastFlightStep)
+    {
+        actor.floatD0 = static_cast<float>(static_cast<double>(actor.floatD0) - static_cast<double>(actor.floatD8));
+        actor.floatD8 = Sum(actor.floatD8, 1.0f);
+        if (!(actor.floatD0 >= 0.0f))
+            actor.floatD0 = 0.0f;
+        FlyFromThePush(actor);
+    }
+    if (actor.dying <= LastSparkStep && actor.deathSkill == PushSkill)
+    {
+        if (auto flare = CreateTheDeathSkillFlares(actor, slot, context); !flare.HasValue())
+            return Core::Unexpected(std::format("{} (paso {})", flare.Error(), actor.dying));
+    }
+    return {};
+}
+} // namespace
+
 Core::Expected<void, std::string> StepActorDying(Kernel::ActorState& actor, std::size_t slot,
                                                  const ActorDyingContext& context)
 {
@@ -206,30 +275,7 @@ Core::Expected<void, std::string> StepActorDying(Kernel::ActorState& actor, std:
     // as float but compared unrounded with 0.01: while it stays above that the Z drops 0.4; below it (or unordered),
     // anyone but the hero is erased. Then 0x4fb1a0(c, o, 0) frees the cloths, which live in the scene (P-C161).
     if (actor.dyingTime >= FadeStart)
-    {
-        const double faded =
-            static_cast<double>(FadeStart) - (static_cast<double>(actor.dyingTime) - static_cast<double>(FadeStart));
-        actor.alpha = static_cast<float>(faded);
-        if (faded >= static_cast<double>(LowestAlpha))
-        {
-            actor.position.z =
-                static_cast<float>(static_cast<double>(actor.position.z) - static_cast<double>(SinkStep));
-        }
-        else if (!context.hero)
-        {
-            actor.alive = false;
-            actor.deathSkill = 0;
-            actor.byte1a1 = 0;
-            actor.byte1bc = 0;
-            if (context.world != nullptr)
-                ForgetNamedBones(*context.world, slot);
-        }
-        if (context.world != nullptr && slot < Kernel::ActorPoolSize)
-        {
-            Drawing::CharacterCloth& cloth = context.world->ActorCloths()[slot];
-            cloth.ReleaseResources();
-        }
-    }
+        FadeTheDying(actor, slot, context);
     const Maps::MapId map = context.map;
     if (map >= FirstBloodCastleMap && map <= LastBloodCastleMap && actor.byte1a1 != 0)
     {
@@ -237,38 +283,13 @@ Core::Expected<void, std::string> StepActorDying(Kernel::ActorState& actor, std:
     }
     else if (map >= FirstChaosCastleMap && map <= LastChaosCastleMap)
     {
-        // 0x4fbb4a..0x4fbc19: with +0x1a1, the flight and the cap 15; without it, 25. From cap − 10 to the cap, on
-        // odd steps, three rand() % 160 around the position and the sparks of 0x51fe10.
-        std::uint8_t last = 25;
-        if (actor.byte1a1 != 0)
-        {
-            FlyFromTheCastle(actor);
-            last = 15;
-        }
-        const std::uint8_t dying = actor.dying;
-        if (dying <= last && dying >= last - 10 && (dying & 1) != 0)
-        {
-            const auto burst = CreateTheChaosCastleBurst(actor, slot, context);
-            if (!burst.HasValue())
-                return Core::Unexpected(std::format("{} (paso {})", burst.Error(), dying));
-        }
+        if (auto burst = StepTheChaosCastleDeath(actor, slot, context); !burst.HasValue())
+            return burst;
     }
     else if (actor.deathSkill == PushSkill || actor.deathSkill == SecondPushSkill)
     {
-        // 0x4fbc30..0x4fbc84: +0xd0 drops by +0xd8, which rises by 1; below 0 (unordered, no), 0.
-        if (actor.dying <= LastFlightStep)
-        {
-            actor.floatD0 = static_cast<float>(static_cast<double>(actor.floatD0) - static_cast<double>(actor.floatD8));
-            actor.floatD8 = Sum(actor.floatD8, 1.0f);
-            if (!(actor.floatD0 >= 0.0f))
-                actor.floatD0 = 0.0f;
-            FlyFromThePush(actor);
-        }
-        if (actor.dying <= LastSparkStep && actor.deathSkill == PushSkill)
-        {
-            if (auto flare = CreateTheDeathSkillFlares(actor, slot, context); !flare.HasValue())
-                return Core::Unexpected(std::format("{} (paso {})", flare.Error(), actor.dying));
-        }
+        if (auto pushed = StepThePushedDeath(actor, slot, context); !pushed.HasValue())
+            return pushed;
     }
     if (context.scene == Kernel::SceneId::Game && map == BubbleMap)
         return BlowTheBubbles(actor, slot, context);

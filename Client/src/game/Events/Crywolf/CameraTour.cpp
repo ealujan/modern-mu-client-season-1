@@ -326,6 +326,44 @@ private:
         return {};
     }
 
+    std::int32_t TurnTowards(Kernel::ActorState& actor, std::size_t slot, std::int32_t x, std::int32_t y, float angle)
+    {
+        if (!m_tour.turning[slot])
+        {
+            // 0x403836: not turning, it walks.
+            actor.byte38a = 1;
+            m_tour.turning[slot] = false;
+            return 0;
+        }
+        std::int32_t target = Math::FtolLow(AngleTo(actor, x, y));
+        const std::int32_t current = Math::FtolLow(static_cast<double>(actor.angles.z));
+        // 0x403808..0x40381d: FILD of the truncated angle − the requested one, FCOMP 180 without C0 or C3.
+        if (static_cast<double>(target) - static_cast<double>(angle) > HalfTurn)
+            target -= static_cast<std::int32_t>(FullTurn);
+        const std::int32_t difference = target - current;
+        actor.byte38a = 0;
+        if (difference <= 3 && difference >= -3)
+        {
+            actor.byte38a = 1;
+            m_tour.turning[slot] = false;
+        }
+        return difference;
+    }
+
+    Core::Expected<void, std::string> MoveForward(Kernel::ActorState& actor, std::int32_t key, std::uint16_t speed)
+    {
+        actor.baseMovementSpeed = speed;
+        if (auto walked = SetAction(actor, WalkAction, 0x403860); !walked.HasValue())
+            return Core::Unexpected(walked.Error());
+        if (!m_context.height)
+            return Core::Unexpected(std::format("0x403866: 0x508a80 mueve al personaje {} sin la altura", key));
+        return Actors::UpdateActorPosition(actor,
+                                           Actors::ActorMotionContext{.movementSpeed = m_context.world.MovementSpeed(),
+                                                                      .map = m_context.world.CurrentMap(),
+                                                                      .random = m_context.random,
+                                                                      .height = m_context.height});
+    }
+
     // 0x403760(key, x, y, angle, speed): on the cell (ftol(ftol(position) · 0.01f)), the cell's center, +0x38 at 1,
     // 0x4ea030(0) and true. Otherwise, while turning (+0x38), the angle to the cell (0x4036d0) against +0x24, both
     // truncated; with 3 or less of difference, it stops turning. With +0x38a, +0x386 with the speed, 0x4ea030(2) and
@@ -349,41 +387,10 @@ private:
                 return Core::Unexpected(stood.Error());
             return true;
         }
-        std::int32_t difference = 0;
-        if (m_tour.turning[slot.Value()])
-        {
-            std::int32_t target = Math::FtolLow(AngleTo(actor, x, y));
-            const std::int32_t current = Math::FtolLow(static_cast<double>(actor.angles.z));
-            // 0x403808..0x40381d: FILD of the truncated angle − the requested one, FCOMP 180 without C0 or C3.
-            if (static_cast<double>(target) - static_cast<double>(angle) > HalfTurn)
-                target -= static_cast<std::int32_t>(FullTurn);
-            difference = target - current;
-            actor.byte38a = 0;
-            if (difference <= 3 && difference >= -3)
-            {
-                actor.byte38a = 1;
-                m_tour.turning[slot.Value()] = false;
-            }
-        }
-        else
-        {
-            // 0x403836: not turning, it walks.
-            actor.byte38a = 1;
-            m_tour.turning[slot.Value()] = false;
-        }
+        const std::int32_t difference = TurnTowards(actor, slot.Value(), x, y, angle);
         if (actor.byte38a != 0)
         {
-            actor.baseMovementSpeed = speed;
-            if (auto walked = SetAction(actor, WalkAction, 0x403860); !walked.HasValue())
-                return Core::Unexpected(walked.Error());
-            if (!m_context.height)
-                return Core::Unexpected(std::format("0x403866: 0x508a80 mueve al personaje {} sin la altura", key));
-            if (auto moved = Actors::UpdateActorPosition(
-                    actor, Actors::ActorMotionContext{.movementSpeed = m_context.world.MovementSpeed(),
-                                                      .map = m_context.world.CurrentMap(),
-                                                      .random = m_context.random,
-                                                      .height = m_context.height});
-                !moved.HasValue())
+            if (auto moved = MoveForward(actor, key, speed); !moved.HasValue())
                 return Core::Unexpected(moved.Error());
             return false;
         }
@@ -562,6 +569,72 @@ private:
         }
     }
 
+    Result CreateTheDefenders()
+    {
+        struct Spawn
+        {
+            std::int32_t type;
+            std::int32_t x;
+            std::int32_t y;
+        };
+        constexpr std::array<Spawn, 13> Spawns{{{0x15c, 0x6e, 0xf0},
+                                                {0x15c, 0x72, 0xf0},
+                                                {0x15c, 0x76, 0xf0},
+                                                {0x155, 0x6e, 0xf2},
+                                                {0x155, 0x70, 0xf2},
+                                                {0x155, 0x72, 0xf2},
+                                                {0x155, 0x74, 0xf2},
+                                                {0x155, 0x76, 0xf2},
+                                                {0x155, 0x6e, 0xf4},
+                                                {0x155, 0x70, 0xf4},
+                                                {0x155, 0x72, 0xf4},
+                                                {0x155, 0x74, 0xf4},
+                                                {0x155, 0x76, 0xf4}}};
+        for (std::size_t index = 0; index < Spawns.size(); ++index)
+        {
+            // The last one advances and carries the sparks.
+            const bool last = index + 1 == Spawns.size();
+            const Spawn& spawn = Spawns[index];
+            if (auto created = Create(spawn.type, spawn.x, spawn.y, 0, last, last, KeepSpeed); !created.HasValue())
+                return created;
+        }
+        return {};
+    }
+
+    Result WalkTheDefenders()
+    {
+        struct Goal
+        {
+            std::int32_t key;
+            std::int32_t x;
+            std::int32_t y;
+            std::uint16_t speed;
+        };
+        constexpr std::array<Goal, 28> Goals{
+            {{10000, 0x72, 0xde, 9},    {0x2711, 0x6e, 0xde, 0xc}, {0x2712, 0x76, 0xde, 0xc},
+             {0x2713, 0x6b, 0xdb, 0xc}, {0x2714, 0x6c, 0xdc, 0xc}, {0x2715, 0x6e, 0xdc, 0xc},
+             {0x2716, 0x6f, 0xdb, 0xc}, {0x2717, 0x74, 0xdb, 0xc}, {0x2718, 0x75, 0xdc, 0xc},
+             {0x2719, 0x77, 0xdc, 0xc}, {0x271a, 0x78, 0xdb, 0xc}, {0x271b, 0x6e, 0xd9, 0xc},
+             {0x271c, 0x70, 0xd9, 0xc}, {0x271d, 0x72, 0xd9, 0xc}, {0x271e, 0x74, 0xd9, 0xc},
+             {0x271f, 0x6e, 0xe3, 0xc}, {0x2720, 0x72, 0xe3, 0xc}, {0x2721, 0x76, 0xe3, 0xc},
+             {0x2722, 0x6e, 0xe5, 0xc}, {0x2723, 0x70, 0xe5, 0xc}, {0x2724, 0x72, 0xe5, 0xc},
+             {0x2725, 0x74, 0xe5, 0xc}, {0x2726, 0x76, 0xe5, 0xc}, {0x2727, 0x6e, 0xe7, 0xc},
+             {0x2728, 0x70, 0xe7, 0xc}, {0x2729, 0x72, 0xe7, 0xc}, {0x272a, 0x74, 0xe7, 0xc},
+             {0x272b, 0x76, 0xe7, 0xc}}};
+        // The 28 walk before checking whether all arrived.
+        bool all = true;
+        for (const Goal& goal : Goals)
+        {
+            const auto arrived = Walk(goal.key, goal.x, goal.y, 0, goal.speed);
+            if (!arrived.HasValue())
+                return Core::Unexpected(arrived.Error());
+            all = all && arrived.Value();
+        }
+        if (all)
+            ++m_tour.step;
+        return {};
+    }
+
     // 0x4042c0: the defenders in rows 0xf0..0xf4, who walk to those of 0xd9..0xe7; then, to (0x72, 0xa0).
     Result TheDefenders()
     {
@@ -573,73 +646,13 @@ private:
         switch (m_tour.step)
         {
         case 0:
-        {
-            struct Spawn
-            {
-                std::int32_t type;
-                std::int32_t x;
-                std::int32_t y;
-            };
-            constexpr std::array<Spawn, 13> Spawns{{{0x15c, 0x6e, 0xf0},
-                                                    {0x15c, 0x72, 0xf0},
-                                                    {0x15c, 0x76, 0xf0},
-                                                    {0x155, 0x6e, 0xf2},
-                                                    {0x155, 0x70, 0xf2},
-                                                    {0x155, 0x72, 0xf2},
-                                                    {0x155, 0x74, 0xf2},
-                                                    {0x155, 0x76, 0xf2},
-                                                    {0x155, 0x6e, 0xf4},
-                                                    {0x155, 0x70, 0xf4},
-                                                    {0x155, 0x72, 0xf4},
-                                                    {0x155, 0x74, 0xf4},
-                                                    {0x155, 0x76, 0xf4}}};
-            for (std::size_t index = 0; index < Spawns.size(); ++index)
-            {
-                // The last one advances and carries the sparks.
-                const bool last = index + 1 == Spawns.size();
-                const Spawn& spawn = Spawns[index];
-                if (auto created = Create(spawn.type, spawn.x, spawn.y, 0, last, last, KeepSpeed); !created.HasValue())
-                    return created;
-            }
-            return {};
-        }
+            return CreateTheDefenders();
         case 1:
         case 3:
             Wait(1000);
             return {};
         case 2:
-        {
-            struct Goal
-            {
-                std::int32_t key;
-                std::int32_t x;
-                std::int32_t y;
-                std::uint16_t speed;
-            };
-            constexpr std::array<Goal, 28> Goals{
-                {{10000, 0x72, 0xde, 9},    {0x2711, 0x6e, 0xde, 0xc}, {0x2712, 0x76, 0xde, 0xc},
-                 {0x2713, 0x6b, 0xdb, 0xc}, {0x2714, 0x6c, 0xdc, 0xc}, {0x2715, 0x6e, 0xdc, 0xc},
-                 {0x2716, 0x6f, 0xdb, 0xc}, {0x2717, 0x74, 0xdb, 0xc}, {0x2718, 0x75, 0xdc, 0xc},
-                 {0x2719, 0x77, 0xdc, 0xc}, {0x271a, 0x78, 0xdb, 0xc}, {0x271b, 0x6e, 0xd9, 0xc},
-                 {0x271c, 0x70, 0xd9, 0xc}, {0x271d, 0x72, 0xd9, 0xc}, {0x271e, 0x74, 0xd9, 0xc},
-                 {0x271f, 0x6e, 0xe3, 0xc}, {0x2720, 0x72, 0xe3, 0xc}, {0x2721, 0x76, 0xe3, 0xc},
-                 {0x2722, 0x6e, 0xe5, 0xc}, {0x2723, 0x70, 0xe5, 0xc}, {0x2724, 0x72, 0xe5, 0xc},
-                 {0x2725, 0x74, 0xe5, 0xc}, {0x2726, 0x76, 0xe5, 0xc}, {0x2727, 0x6e, 0xe7, 0xc},
-                 {0x2728, 0x70, 0xe7, 0xc}, {0x2729, 0x72, 0xe7, 0xc}, {0x272a, 0x74, 0xe7, 0xc},
-                 {0x272b, 0x76, 0xe7, 0xc}}};
-            // The 28 walk before checking whether all arrived.
-            bool all = true;
-            for (const Goal& goal : Goals)
-            {
-                const auto arrived = Walk(goal.key, goal.x, goal.y, 0, goal.speed);
-                if (!arrived.HasValue())
-                    return Core::Unexpected(arrived.Error());
-                all = all && arrived.Value();
-            }
-            if (all)
-                ++m_tour.step;
-            return {};
-        }
+            return WalkTheDefenders();
         case 4:
             return Discard(Act(10000, 8, 1, false, true));
         case 5:

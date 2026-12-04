@@ -359,17 +359,7 @@ private:
         }
         else if (map == TarkanMap || map == AidaMap)
         {
-            fish.model = Bug02Model;
-            auto draw = Read(m_services.Random());
-            if (!draw)
-                return false;
-            const double retainedScale = static_cast<double>(*draw % 4 + 8) * Tenth;
-            fish.scale = static_cast<float>(retainedScale);
-            fish.turnRate = 9;
-            fish.timer = 100;
-            fish.previousPosition = fish.position;
-            fish.speed = static_cast<float>(static_cast<double>(EffectSpeedNumerator) / retainedScale);
-            if (!Effect(fish, 0x618, 4, 30))
+            if (!SpecializeBug(fish))
                 return false;
         }
         else if (map == CrywolfMap)
@@ -381,20 +371,7 @@ private:
                 fish.active = 0;
                 return true;
             }
-            fish.model = ScorpionModel;
-            auto scale = Read(m_services.Random());
-            if (!scale)
-                return false;
-            fish.scale = static_cast<float>(static_cast<double>(*scale % 4 + 8) * Tenth);
-            auto speed = Read(m_services.Random());
-            if (!speed)
-                return false;
-            const double numerator = static_cast<double>(*speed % 8 + 1) * Tenth;
-            fish.previousPosition = fish.position;
-            fish.turnRate = 1;
-            fish.timer = 100;
-            fish.speed = static_cast<float>(numerator / fish.scale);
-            if (!Effect(fish, 0x697, 0, 30))
+            if (!SpecializeScorpion(fish))
                 return false;
         }
         else if (map == AtlansMap)
@@ -406,6 +383,37 @@ private:
             return true;
         map = m_world.map;
         return true;
+    }
+    bool SpecializeBug(FishStepView& fish)
+    {
+        fish.model = Bug02Model;
+        auto draw = Read(m_services.Random());
+        if (!draw)
+            return false;
+        const double retainedScale = static_cast<double>(*draw % 4 + 8) * Tenth;
+        fish.scale = static_cast<float>(retainedScale);
+        fish.turnRate = 9;
+        fish.timer = 100;
+        fish.previousPosition = fish.position;
+        fish.speed = static_cast<float>(static_cast<double>(EffectSpeedNumerator) / retainedScale);
+        return Effect(fish, 0x618, 4, 30);
+    }
+    bool SpecializeScorpion(FishStepView& fish)
+    {
+        fish.model = ScorpionModel;
+        auto scale = Read(m_services.Random());
+        if (!scale)
+            return false;
+        fish.scale = static_cast<float>(static_cast<double>(*scale % 4 + 8) * Tenth);
+        auto speed = Read(m_services.Random());
+        if (!speed)
+            return false;
+        const double numerator = static_cast<double>(*speed % 8 + 1) * Tenth;
+        fish.previousPosition = fish.position;
+        fish.turnRate = 1;
+        fish.timer = 100;
+        fish.speed = static_cast<float>(numerator / fish.scale);
+        return Effect(fish, 0x697, 0, 30);
     }
     bool SpecializeAtlans(FishStepView& fish)
     {

@@ -206,6 +206,36 @@ bool HasRole(const Kernel::ActorState& hero)
 {
     return hero.byte360 == 6 || hero.byte360 == 7 || hero.byte360 == 8 || hero.byte360 == 12;
 }
+
+Core::Expected<std::uint8_t, std::string> TheSkillCost(Ui::GameHudContext& context, const Kernel::ActorState& hero)
+{
+    const Models::LogicalAccess access(context.world.SkillDepths()[hero.byte371], context.random, 60);
+    if (context.skills == nullptr)
+        return Core::Unexpected(std::string("0x652f83: sin Skill.bmd para la barra del asedio"));
+    const auto record = context.skills->Record(hero.byte371);
+    if (!record)
+        return Core::Unexpected(std::string("0x652f83: no está la entrada de la skill del asedio"));
+    return std::to_integer<std::uint8_t>((*record)[0x33]);
+}
+
+void DrawTheSkillArrows(Render::SpriteBatch& sprites, SiegeBattleUiState& ui, const Render::Color& color,
+                        bool projecting)
+{
+    const std::uint8_t pressed = ui.skillPressed;
+    if (pressed > 2)
+        return;
+    if (pressed == 1)
+        sprites.SetColor({0.5f, 0.5f, 0.5f, 1.0f});
+    else if (pressed == 0)
+        sprites.SetColor(color);
+    Quad(sprites, 0x649, 43.0f, 4.0f, 13.0f, 11.0f, 0.0f, 0.125f, 0.8125f, 0.34375f);
+    sprites.SetColor(pressed == 2 ? Render::Color{0.5f, 0.5f, 0.5f, 1.0f} : color);
+    Quad(sprites, 0x649, 43.0f, 17.0f, 13.0f, 12.0f, 0.0f, 0.5f, 0.8125f, 0.375f);
+    if (pressed == 2)
+        sprites.SetColor(color);
+    if (!projecting && pressed != 0)
+        ui.skillPressed = 0;
+}
 } // namespace
 
 Core::Expected<void, std::string> DrawTheSiegeControls(Ui::GameHudContext& context, const CastleSiegeState& castle)
@@ -261,16 +291,10 @@ Core::Expected<void, std::string> DrawTheBattleSkill(Ui::GameHudContext& context
     if (!context.world.CastleFlags().siegeActive || !HasRole(hero) || static_cast<std::int16_t>(hero.word1f2) < 0 ||
         hero.guildStatus == 0)
         return {};
-    std::uint8_t cost = 0;
-    {
-        const Models::LogicalAccess access(context.world.SkillDepths()[hero.byte371], context.random, 60);
-        if (context.skills == nullptr)
-            return Core::Unexpected(std::string("0x652f83: sin Skill.bmd para la barra del asedio"));
-        const auto record = context.skills->Record(hero.byte371);
-        if (!record)
-            return Core::Unexpected(std::string("0x652f83: no está la entrada de la skill del asedio"));
-        cost = std::to_integer<std::uint8_t>((*record)[0x33]);
-    }
+    const auto skillCost = TheSkillCost(context, hero);
+    if (!skillCost.HasValue())
+        return Core::Unexpected(skillCost.Error());
+    const std::uint8_t cost = skillCost.Value();
     Render::SpriteBatch& sprites = context.sprites;
     const bool enough = hero.byte372 >= cost;
     const Render::Color color{1.0f, enough ? 1.0f : 0.0f, enough ? 1.0f : 0.0f, 1.0f};
@@ -282,21 +306,7 @@ Core::Expected<void, std::string> DrawTheBattleSkill(Ui::GameHudContext& context
          static_cast<float>((icon / 8) * 39 + 3) / 256.0f, 0.0703125f, 0.08984375f);
     Ui::DrawNumber(sprites, 65.0f, 10.0f, hero.byte372, 9.0f, 10.0f);
     Ui::DrawNumber(sprites, 85.0f, 10.0f, cost, 9.0f, 10.0f);
-    const std::uint8_t pressed = castle.siegeBattleUi.skillPressed;
-    if (pressed <= 2)
-    {
-        if (pressed == 1)
-            sprites.SetColor({0.5f, 0.5f, 0.5f, 1.0f});
-        else if (pressed == 0)
-            sprites.SetColor(color);
-        Quad(sprites, 0x649, 43.0f, 4.0f, 13.0f, 11.0f, 0.0f, 0.125f, 0.8125f, 0.34375f);
-        sprites.SetColor(pressed == 2 ? Render::Color{0.5f, 0.5f, 0.5f, 1.0f} : color);
-        Quad(sprites, 0x649, 43.0f, 17.0f, 13.0f, 12.0f, 0.0f, 0.5f, 0.8125f, 0.375f);
-        if (pressed == 2)
-            sprites.SetColor(color);
-        if (!context.projecting && pressed != 0)
-            castle.siegeBattleUi.skillPressed = 0;
-    }
+    DrawTheSkillArrows(sprites, castle.siegeBattleUi, color, context.projecting);
     if (Inside(context, 25.0f, 4.0f, 18.0f, 24.0f, false))
     {
         std::int32_t index = 0;

@@ -544,99 +544,88 @@ Result DrawThe1a5(MonsterHelperPass& pass)
     return {};
 }
 
-// 0x4420f7..0x44281f. timeGetTime() (0x4420f7) without using what it returns.
-Result DrawThe1a6(MonsterHelperPass& pass)
+// [ebp−0x18] (0x442107): the particles' light, (0.4, 1, 0.7).
+constexpr glm::vec3 PoisonLight{0.4f, 1.0f, 0.7f};
+
+Result ThrowTheStoneOf1a6(MonsterHelperPass& pass)
 {
-    Kernel::ActorState& actor = pass.actor;
-    const std::uint8_t action = actor.animation.action;
-    if (Idling(actor))
-        SoundOnce(pass, 0x1fa, true);
-    if (action == 6)
+    const Kernel::ActorState& actor = pass.actor;
+    // 0x44217c: with +4 at 0, +4 = 1 and 0x1fe; the stone's angles (−55, FSIN(T · 0.03f) · 45, the object's z) in
+    // [ebp−0x30] (0x4421a0..0x4421c1); rand() % 2 at 0 picks with another rand() % 2 the right poison (0) or the
+    // left one, its point in [ebp−0x24], and rand() % 32 + 50 times 0.025f (0x6b8bd0) is the scale of its 0x5f2/11;
+    // both paths go on to the 0x12e/3 stone (0x442397) at [ebp−0x24].
+    SoundOnce(pass, 0x1fe, false);
+    constexpr float StonePitch = -55.0f;                           // 0x4421af, 0xc25c0000
+    constexpr float StoneRate = std::bit_cast<float>(0x3cf5c28fu); // 0x6b8bd4, 0.03f
+    constexpr float StoneSwing = 45.0f;                            // 0x6b8848
+    const auto swing = ClockSine(pass, StoneRate, StoneSwing, 0x4421b9);
+    if (!swing.HasValue())
+        return Core::Unexpected(swing.Error());
+    const glm::vec3 stoneAngles{StonePitch, F32(swing.Value()), actor.angles.z};
+    std::optional<glm::vec3> stonePoint;
+    if (Coin(pass.random) == 0)
     {
-        // 0x442159..0x442179: 0x4ee770(model, 0, 0x13c, 1, 0, 0) (the small stones 0x12d/2 and 0x12e/2), +0 at 0 and
-        // sound 0x1ff; it goes on at 0x44217c, with the poisons.
-        constexpr std::int32_t Shower = 1, DeathSound = 0x1ff;
-        if (auto died = DieInStones(pass, Shower, 0x442165); !died.HasValue())
-            return died;
-        Sound(pass, Audio::SoundId{DeathSound});
+        const bool right = Coin(pass.random) == 0;
+        const auto point =
+            right ? PointOf(pass, "Monster84_PoisonRight", 0x442240) : PointOf(pass, "Monster84_PoisonLeft", 0x4422f0);
+        if (!point.HasValue())
+            return Core::Unexpected(point.Error());
+        const float scale = F32(static_cast<double>(pass.random.Next() % 32 + 50) * D(0.025f));
+        if (auto made = Particle(pass, Breath, StoneDust, point.Value(), actor.angles, PoisonLight, scale, 0x442370);
+            !made.HasValue())
+            return made;
+        stonePoint = point.Value();
     }
-    // [ebp−0x18] (0x442107): the particles' light, (0.4, 1, 0.7).
-    constexpr glm::vec3 PoisonLight{0.4f, 1.0f, 0.7f};
-    if (action == 3)
+    // With the first rand() % 2 at 1, [ebp−0x24] was not written in this call: it holds what was left on the stack
+    // (Q-C1580).
+    if (!stonePoint)
+        return Cut(0x442397, "la piedra 0x12e/3 en un punto que esta llamada no escribió (Q-C1580)", actor);
+    // 0x518cf0(0x12e, point, angles, the poison's light, 3, no owner, −1, 0, 0, 0, 0). Only in an original frame:
+    // between frames the effect table is still the world's.
+    constexpr std::int16_t ThrownStone = 0x12e;
+    constexpr std::int32_t ThrownSubtype = 3;
+    if (pass.originalFrame)
+        static_cast<void>(Effects::CreateSiegeVertexEffect({.type = ThrownStone,
+                                                            .position = *stonePoint,
+                                                            .angles = stoneAngles,
+                                                            .light = PoisonLight,
+                                                            .subtype = ThrownSubtype},
+                                                           pass.world.Map().effects, pass.random));
+    return {};
+}
+
+Result DustTheHandsOf1a6(MonsterHelperPass& pass)
+{
+    const Kernel::ActorState& actor = pass.actor;
+    SoundOnce(pass, 0x1fc, true);
+    struct Hand
     {
-        // 0x44217c: with +4 at 0, +4 = 1 and 0x1fe; the stone's angles (−55, FSIN(T · 0.03f) · 45, the object's z) in
-        // [ebp−0x30] (0x4421a0..0x4421c1); rand() % 2 at 0 picks with another rand() % 2 the right poison (0) or the
-        // left one, its point in [ebp−0x24], and rand() % 32 + 50 times 0.025f (0x6b8bd0) is the scale of its 0x5f2/11;
-        // both paths go on to the 0x12e/3 stone (0x442397) at [ebp−0x24].
-        SoundOnce(pass, 0x1fe, false);
-        constexpr float StonePitch = -55.0f;                           // 0x4421af, 0xc25c0000
-        constexpr float StoneRate = std::bit_cast<float>(0x3cf5c28fu); // 0x6b8bd4, 0.03f
-        constexpr float StoneSwing = 45.0f;                            // 0x6b8848
-        const auto swing = ClockSine(pass, StoneRate, StoneSwing, 0x4421b9);
-        if (!swing.HasValue())
-            return Core::Unexpected(swing.Error());
-        const glm::vec3 stoneAngles{StonePitch, F32(swing.Value()), actor.angles.z};
-        std::optional<glm::vec3> stonePoint;
-        if (Coin(pass.random) == 0)
-        {
-            const bool right = Coin(pass.random) == 0;
-            const auto point = right ? PointOf(pass, "Monster84_PoisonRight", 0x442240)
-                                     : PointOf(pass, "Monster84_PoisonLeft", 0x4422f0);
-            if (!point.HasValue())
-                return Core::Unexpected(point.Error());
-            const float scale = F32(static_cast<double>(pass.random.Next() % 32 + 50) * D(0.025f));
-            if (auto made =
-                    Particle(pass, Breath, StoneDust, point.Value(), actor.angles, PoisonLight, scale, 0x442370);
-                !made.HasValue())
-                return made;
-            stonePoint = point.Value();
-        }
-        // With the first rand() % 2 at 1, [ebp−0x24] was not written in this call: it holds what was left on the stack
-        // (Q-C1580).
-        if (!stonePoint)
-            return Cut(0x442397, "la piedra 0x12e/3 en un punto que esta llamada no escribió (Q-C1580)", actor);
-        // 0x518cf0(0x12e, point, angles, the poison's light, 3, no owner, −1, 0, 0, 0, 0). Only in an original frame:
-        // between frames the effect table is still the world's.
-        constexpr std::int16_t ThrownStone = 0x12e;
-        constexpr std::int32_t ThrownSubtype = 3;
-        if (pass.originalFrame)
-            static_cast<void>(Effects::CreateSiegeVertexEffect({.type = ThrownStone,
-                                                                .position = *stonePoint,
-                                                                .angles = stoneAngles,
-                                                                .light = PoisonLight,
-                                                                .subtype = ThrownSubtype},
-                                                               pass.world.Map().effects, pass.random));
-    }
-    // 0x44239f..0x4425b8: in action 4 with the frame from 3.5 to 4.2 (0x6b8bcc), with +4 at 0, +4 = 1 and 0x1fc plus
-    // rand() % 2; then, at each hand, the point with the object's z (0x44249d and 0x442579) and rand() % 32 + 50 times
-    // 0.05f (0x6b8a48) for its 0x5f2/11. It goes on with the poisons.
-    const float frame = actor.animation.frame;
-    if (action == 4 && frame >= 3.5f && frame <= 4.2f)
+        std::string_view bone;
+        std::uint32_t call;
+        std::uint32_t particle;
+    };
+    constexpr std::array<Hand, 2> Hands{
+        {{"Monster84_RightHand", 0x442451, 0x4424d7}, {"Monster84_LeftHand", 0x44252d, 0x4425b3}}};
+    for (const Hand& hand : Hands)
     {
-        SoundOnce(pass, 0x1fc, true);
-        struct Hand
-        {
-            std::string_view bone;
-            std::uint32_t call;
-            std::uint32_t particle;
-        };
-        constexpr std::array<Hand, 2> Hands{
-            {{"Monster84_RightHand", 0x442451, 0x4424d7}, {"Monster84_LeftHand", 0x44252d, 0x4425b3}}};
-        for (const Hand& hand : Hands)
-        {
-            auto point = PointOf(pass, hand.bone, hand.call);
-            if (!point.HasValue())
-                return Core::Unexpected(point.Error());
-            glm::vec3 floor = point.Value();
-            floor.z = actor.position.z;
-            const float scale = F32(static_cast<double>(pass.random.Next() % 32 + 50) * D(0.05f));
-            if (auto made = Particle(pass, Breath, StoneDust, floor, actor.angles, PoisonLight, scale, hand.particle);
-                !made.HasValue())
-                return made;
-        }
+        auto point = PointOf(pass, hand.bone, hand.call);
+        if (!point.HasValue())
+            return Core::Unexpected(point.Error());
+        glm::vec3 floor = point.Value();
+        floor.z = actor.position.z;
+        const float scale = F32(static_cast<double>(pass.random.Next() % 32 + 50) * D(0.05f));
+        if (auto made = Particle(pass, Breath, StoneDust, floor, actor.angles, PoisonLight, scale, hand.particle);
+            !made.HasValue())
+            return made;
     }
-    // 0x4425bb..0x442817: three rand() % 10, each at 0 with its 0x5f2/23 poison (Particles::WarmBreathSubtype) at the
-    // bone's point, with the object's angles (+0x1c), the light of 0x442107, scale 1 and no owner.
+    return {};
+}
+
+// 0x4425bb..0x442817: three rand() % 10, each at 0 with its 0x5f2/23 poison (Particles::WarmBreathSubtype) at the
+// bone's point, with the object's angles (+0x1c), the light of 0x442107, scale 1 and no owner.
+Result ReleaseThePoisonsOf1a6(MonsterHelperPass& pass)
+{
+    const Kernel::ActorState& actor = pass.actor;
     struct Poison
     {
         std::string_view bone;
@@ -659,6 +648,39 @@ Result DrawThe1a6(MonsterHelperPass& pass)
             return made;
     }
     return {};
+}
+
+// 0x4420f7..0x44281f. timeGetTime() (0x4420f7) without using what it returns.
+Result DrawThe1a6(MonsterHelperPass& pass)
+{
+    Kernel::ActorState& actor = pass.actor;
+    const std::uint8_t action = actor.animation.action;
+    if (Idling(actor))
+        SoundOnce(pass, 0x1fa, true);
+    if (action == 6)
+    {
+        // 0x442159..0x442179: 0x4ee770(model, 0, 0x13c, 1, 0, 0) (the small stones 0x12d/2 and 0x12e/2), +0 at 0 and
+        // sound 0x1ff; it goes on at 0x44217c, with the poisons.
+        constexpr std::int32_t Shower = 1, DeathSound = 0x1ff;
+        if (auto died = DieInStones(pass, Shower, 0x442165); !died.HasValue())
+            return died;
+        Sound(pass, Audio::SoundId{DeathSound});
+    }
+    if (action == 3)
+    {
+        if (auto thrown = ThrowTheStoneOf1a6(pass); !thrown.HasValue())
+            return thrown;
+    }
+    // 0x44239f..0x4425b8: in action 4 with the frame from 3.5 to 4.2 (0x6b8bcc), with +4 at 0, +4 = 1 and 0x1fc plus
+    // rand() % 2; then, at each hand, the point with the object's z (0x44249d and 0x442579) and rand() % 32 + 50 times
+    // 0.05f (0x6b8a48) for its 0x5f2/11. It goes on with the poisons.
+    const float frame = actor.animation.frame;
+    if (action == 4 && frame >= 3.5f && frame <= 4.2f)
+    {
+        if (auto dusted = DustTheHandsOf1a6(pass); !dusted.HasValue())
+            return dusted;
+    }
+    return ReleaseThePoisonsOf1a6(pass);
 }
 
 // 0x442824..0x442a5d: a 0x5ac at 0.7 on each eye, the left one first; in actions 2 and 10, rand() % 10 at 0 gives the
@@ -761,6 +783,81 @@ void BindTheMark(Render::ModelBatch& batch)
     batch.SetState(state);
 }
 
+// [ebp−0x18], [ebp−0x14] and [ebp−0x10] (the light), [ebp−0x20] (the first one's turn) and [ebp−0x1c] (the second's).
+struct CrywolfMarkLight
+{
+    std::optional<glm::vec3> light;
+    float spin = 0.0f;
+    std::optional<float> backSpin;
+};
+
+Core::Expected<CrywolfMarkLight, std::string> LightOfTheCrywolfMarks(MonsterHelperPass& pass, float b, float g)
+{
+    Kernel::ActorState& actor = pass.actor;
+    constexpr float SpinRate = std::bit_cast<float>(0x3c23d70au); // 0x6b88d4: 0.01
+    constexpr float BackRate = std::bit_cast<float>(0xbc23d70au); // 0x6b8a58: −0.01
+    constexpr float Dim = std::bit_cast<float>(0x3d4ccccdu);      // 0x434260: 0.05
+    constexpr float Pale = std::bit_cast<float>(0x3e19999au);     // 0x6b8ae8 and 0x43431b: 0.15
+    const std::uint32_t flags = actor.flags7c;
+    const auto has = [flags](std::uint32_t bit) { return (flags & bit) == bit; };
+    CrywolfMarkLight lit{.light = std::nullopt, .spin = g, .backSpin = std::nullopt};
+    if (has(0x40000))
+    {
+        lit.light = glm::vec3{g, g, Dim};
+        lit.spin = F32(D(pass.worldClock) * D(SpinRate));
+        lit.backSpin = F32(D(pass.worldClock) * D(BackRate));
+        actor.light = {std::bit_cast<float>(0x3db851ecu), std::bit_cast<float>(0x3db851ecu),
+                       std::bit_cast<float>(0x3d23d70au)};
+        for (const auto& [subtype, call] : {std::pair{0, 0x434281u}, std::pair{1, 0x43429au}})
+        {
+            if (auto made = Particle(pass, ChaseLight, subtype, actor.position, actor.angles, actor.light, 1.0f, call);
+                !made.HasValue())
+                return Core::Unexpected(made.Error());
+        }
+    }
+    // 0x4342a2..0x43432b.
+    if (has(0x100000) || has(0x20000))
+        lit.light = glm::vec3{b, Math::Tenth, Math::Tenth};
+    if (has(0x10000) || has(0x80000))
+    {
+        lit.light = glm::vec3{Pale, Pale, b};
+        lit.spin = F32(D(pass.worldClock) * D(SpinRate));
+    }
+    return lit;
+}
+
+// 0x43436c and 0x43439a.
+Result DrawTheTwoCrywolfMarks(MonsterHelperPass& pass, const CrywolfMarkLight& lit)
+{
+    constexpr float Small = std::bit_cast<float>(0x40333333u); // 2.8
+    constexpr float Large = std::bit_cast<float>(0x40666666u); // 3.6
+    constexpr float Lift = 5.0f;
+    const Kernel::ActorState& actor = pass.actor;
+    Terrain::TerrainDecal mark{.slot = CrywolfMark,
+                               .x = actor.position.x,
+                               .y = actor.position.y,
+                               .width = Small,
+                               .height = Small,
+                               .color = lit.light ? *lit.light + *lit.light : glm::vec3(0.0f),
+                               .angle = lit.spin,
+                               .alpha = 1.0f,
+                               .lift = Lift};
+    for (const std::optional<float> turn : {std::optional(lit.spin), lit.backSpin})
+    {
+        if (lit.light && turn)
+        {
+            mark.angle = *turn;
+            if (auto drawn = Terrain::DrawTerrainDecal(*pass.batch, *pass.heights, mark); !drawn.HasValue())
+                return drawn;
+        }
+        else
+            BindTheMark(*pass.batch);
+        mark.width = Large;
+        mark.height = Large;
+    }
+    return {};
+}
+
 // 0x4341d2..0x4343a2, from 0x204 to 0x208. The clock's sine times 0.002f (0x6b89bc) gives b = sin · 0.1f +
 // 0.28f ([ebp+0xc]) and g = sin · 0.04f + 0.2f ([ebp−0x20], the first mark's turn); then 0x620a90 (additive). +0x7c has
 // at most one of the bits (0x4e6380 writes it with MOV), but the code looks at each one:
@@ -775,7 +872,7 @@ void BindTheMark(Render::ModelBatch& batch)
 // closes.
 Result DrawTheCrywolfMark(MonsterHelperPass& pass)
 {
-    Kernel::ActorState& actor = pass.actor;
+    const Kernel::ActorState& actor = pass.actor;
     if (pass.batch == nullptr || pass.heights == nullptr)
         return Cut(0x43436c, "las marcas 0x69b del piso sin el lote o las alturas del terreno (0x5fb2f0)", actor);
     constexpr float WaveRate = std::bit_cast<float>(0x3b03126fu);   // 0x6b89bc: 0.002
@@ -783,13 +880,6 @@ Result DrawTheCrywolfMark(MonsterHelperPass& pass)
     constexpr float BrightBase = std::bit_cast<float>(0x3e8f5c29u); // 0x6b8af0: 0.28
     constexpr float SoftSwing = std::bit_cast<float>(0x3d23d70au);  // 0x6b8aec: 0.04
     constexpr float SoftBase = std::bit_cast<float>(0x3e4ccccdu);   // 0x6b8854: 0.2
-    constexpr float SpinRate = std::bit_cast<float>(0x3c23d70au);   // 0x6b88d4: 0.01
-    constexpr float BackRate = std::bit_cast<float>(0xbc23d70au);   // 0x6b8a58: −0.01
-    constexpr float Dim = std::bit_cast<float>(0x3d4ccccdu);        // 0x434260: 0.05
-    constexpr float Pale = std::bit_cast<float>(0x3e19999au);       // 0x6b8ae8 and 0x43431b: 0.15
-    constexpr float Small = std::bit_cast<float>(0x40333333u);      // 2.8
-    constexpr float Large = std::bit_cast<float>(0x40666666u);      // 3.6
-    constexpr float Lift = 5.0f;
     const double argument = D(pass.worldClock) * D(WaveRate);
     const auto bright = Math::Detail::SineProductPC53(argument, Tenth);
     const auto soft = Math::Detail::SineProductPC53(argument, SoftSwing);
@@ -798,58 +888,11 @@ Result DrawTheCrywolfMark(MonsterHelperPass& pass)
     const float b = F32(*bright + D(BrightBase));
     const float g = F32(*soft + D(SoftBase));
     pass.batch->SetState(Render::Blended(pass.batch->State(), Render::ModelBlend::Additive));
-    const std::uint32_t flags = actor.flags7c;
-    const auto has = [flags](std::uint32_t bit) { return (flags & bit) == bit; };
-    // [ebp−0x18], [ebp−0x14] and [ebp−0x10] (the light), [ebp−0x20] (the first one's turn) and [ebp−0x1c] (the
-    // second's).
-    std::optional<glm::vec3> light;
-    float spin = g;
-    std::optional<float> backSpin;
-    if (has(0x40000))
-    {
-        light = glm::vec3{g, g, Dim};
-        spin = F32(D(pass.worldClock) * D(SpinRate));
-        backSpin = F32(D(pass.worldClock) * D(BackRate));
-        actor.light = {std::bit_cast<float>(0x3db851ecu), std::bit_cast<float>(0x3db851ecu),
-                       std::bit_cast<float>(0x3d23d70au)};
-        for (const auto& [subtype, call] : {std::pair{0, 0x434281u}, std::pair{1, 0x43429au}})
-        {
-            if (auto made = Particle(pass, ChaseLight, subtype, actor.position, actor.angles, actor.light, 1.0f, call);
-                !made.HasValue())
-                return made;
-        }
-    }
-    // 0x4342a2..0x43432b.
-    if (has(0x100000) || has(0x20000))
-        light = glm::vec3{b, Tenth, Tenth};
-    if (has(0x10000) || has(0x80000))
-    {
-        light = glm::vec3{Pale, Pale, b};
-        spin = F32(D(pass.worldClock) * D(SpinRate));
-    }
-    Terrain::TerrainDecal mark{.slot = CrywolfMark,
-                               .x = actor.position.x,
-                               .y = actor.position.y,
-                               .width = Small,
-                               .height = Small,
-                               .color = light ? *light + *light : glm::vec3(0.0f),
-                               .angle = spin,
-                               .alpha = 1.0f,
-                               .lift = Lift};
-    // 0x43436c and 0x43439a.
-    for (const std::optional<float> turn : {std::optional(spin), backSpin})
-    {
-        if (light && turn)
-        {
-            mark.angle = *turn;
-            if (auto drawn = Terrain::DrawTerrainDecal(*pass.batch, *pass.heights, mark); !drawn.HasValue())
-                return drawn;
-        }
-        else
-            BindTheMark(*pass.batch);
-        mark.width = Large;
-        mark.height = Large;
-    }
+    const auto lit = LightOfTheCrywolfMarks(pass, b, g);
+    if (!lit.HasValue())
+        return Core::Unexpected(lit.Error());
+    if (auto drawn = DrawTheTwoCrywolfMarks(pass, lit.Value()); !drawn.HasValue())
+        return drawn;
     // 0x4343a2: 0x620980.
     pass.batch->SetState(Render::Blended(pass.batch->State(), Render::ModelBlend::Opaque));
     return {};
@@ -936,41 +979,11 @@ Result DrawThe1b2(MonsterHelperPass& pass)
     return {};
 }
 
-// 0x4343ba..0x435569, through the byte table 0x43559c over the jump table 0x43556c.
-Handled DrawTheCrywolfCase(MonsterHelperPass& pass)
+Handled DrawTheVoicedCrywolf(MonsterHelperPass& pass)
 {
     Kernel::ActorState& actor = pass.actor;
     const std::uint16_t type = actor.type;
     const std::uint8_t action = actor.animation.action;
-    if (Within(type, 0x204, 0x208))
-    {
-        // 0x4343a9: returns 0 and the chain goes on.
-        if (auto drawn = DrawTheCrywolfMark(pass); !drawn.HasValue())
-            return Core::Unexpected(drawn.Error());
-        return false;
-    }
-    if (type == 0x1b5)
-    {
-        // 0x4345a8..0x434600: without actions 2 and 10; in 3 and 6 it leaves without touching +4, and in the others it
-        // sets it to 0.
-        if (action == 3 || action == 4)
-            SoundOnce(pass, 0x241, false);
-        else if (action == 6)
-            SoundOnce(pass, 0x242, false);
-        if (action != 3 && action != 6)
-            actor.subtype = 0;
-        return false;
-    }
-    if (type == 0x1ab || type == 0x1ae)
-    {
-        // 0x4343ba..0x434578: both with actions 8 and 9, and they return 0.
-        const std::int32_t base = type == 0x1ab ? 0x22e : 0x235;
-        const std::array<ActionSound, 5> sounds{
-            {{3, base + 2}, {4, base + 3}, {8, base + 5}, {9, base + 6}, {6, base + 4}}};
-        PlayTheSounds(pass, base, sounds);
-        ResetAtRest(actor);
-        return false;
-    }
     struct Voice
     {
         std::uint16_t type;
@@ -1010,6 +1023,44 @@ Handled DrawTheCrywolfCase(MonsterHelperPass& pass)
             return Core::Unexpected(glowing.Error());
     }
     return true;
+}
+
+// 0x4343ba..0x435569, through the byte table 0x43559c over the jump table 0x43556c.
+Handled DrawTheCrywolfCase(MonsterHelperPass& pass)
+{
+    Kernel::ActorState& actor = pass.actor;
+    const std::uint16_t type = actor.type;
+    const std::uint8_t action = actor.animation.action;
+    if (Within(type, 0x204, 0x208))
+    {
+        // 0x4343a9: returns 0 and the chain goes on.
+        if (auto drawn = DrawTheCrywolfMark(pass); !drawn.HasValue())
+            return Core::Unexpected(drawn.Error());
+        return false;
+    }
+    if (type == 0x1b5)
+    {
+        // 0x4345a8..0x434600: without actions 2 and 10; in 3 and 6 it leaves without touching +4, and in the others it
+        // sets it to 0.
+        if (action == 3 || action == 4)
+            SoundOnce(pass, 0x241, false);
+        else if (action == 6)
+            SoundOnce(pass, 0x242, false);
+        if (action != 3 && action != 6)
+            actor.subtype = 0;
+        return false;
+    }
+    if (type == 0x1ab || type == 0x1ae)
+    {
+        // 0x4343ba..0x434578: both with actions 8 and 9, and they return 0.
+        const std::int32_t base = type == 0x1ab ? 0x22e : 0x235;
+        const std::array<ActionSound, 5> sounds{
+            {{3, base + 2}, {4, base + 3}, {8, base + 5}, {9, base + 6}, {6, base + 4}}};
+        PlayTheSounds(pass, base, sounds);
+        ResetAtRest(actor);
+        return false;
+    }
+    return DrawTheVoicedCrywolf(pass);
 }
 
 // The character's +0x3a4 target as a signed WORD within the pool's 0x190 (0x4279cf..0x4279e3 and 0x427fb5..0x427fcd).
@@ -1066,17 +1117,8 @@ Result SparkTheFootAndTheTargetOf1b6(MonsterHelperPass& pass)
     return {};
 }
 
-// 0x42720d..0x427a92, type 0x1b6: r = rand() % 30, v = r · 0.01f + 0.6f; the light (v + 0.5, v − 0.05f, v + 0.5) for
-// five 0x5ad (the left hand at 0.8, z02 at 1.1, z03 at 1, z04 at 1.7 and z05 at 0.8) and, at the point (0, 0, −65) of
-// the foot, the 0x5ad/4 particle of 4 with the light (0.7f, 0.5, 0.7f) and the unwritten angles (those of
-// SparkTheFootAndTheTargetOf1b6). Then its sounds: in actions 2 and 10, rand() % 15 at 0 requests 0x261 plus rand() %
-// 2; with +4 at 0, +4 = 1 and 0x264 in 3, 0x9c plus rand() % 2 and 0x263 in 4, and 0x265 in 6; the foot and target
-// particles, and with the +0x3a4 target in the pool, in action 4 from frame 6, the 0x614/0x10 joint.
-Result DrawThe1b6(MonsterHelperPass& pass)
+Result GlowThe1b6(MonsterHelperPass& pass)
 {
-    if (auto ready = NeedTheSprites(pass, 0x4272ee); !ready.HasValue())
-        return ready;
-    Kernel::ActorState& actor = pass.actor;
     const double v = static_cast<double>(pass.random.Next() % 30) * D(0.01f) + D(0.6f);
     const glm::vec3 light{F32(v + 0.5), F32(v - D(0.05f)), F32(v + 0.5)};
     struct Glow
@@ -1101,8 +1143,48 @@ Result DrawThe1b6(MonsterHelperPass& pass)
     if (!foot.HasValue())
         return Core::Unexpected(foot.Error());
     constexpr glm::vec3 FootLight{std::bit_cast<float>(0x3f333333u), 0.5f, std::bit_cast<float>(0x3f333333u)};
-    if (auto made = Particle(pass, Spark, 4, foot.Value(), {}, FootLight, 4.0f, 0x42769f); !made.HasValue())
-        return made;
+    return Particle(pass, Spark, 4, foot.Value(), {}, FootLight, 4.0f, 0x42769f);
+}
+
+// 0x4279cc..0x427a8d: 6 (0x6b87f4). The 0x614/0x10 without owner from the target up to 100 (0x6b86b4) above it,
+// with the actor's angles and width 10. Only in an original frame (the table is the world's).
+Result LinkTheTargetOf1b6(MonsterHelperPass& pass)
+{
+    const Kernel::ActorState& actor = pass.actor;
+    const Kernel::ActorState& target = pass.world.Actors()[static_cast<std::size_t>(actor.attackTarget)];
+    glm::vec3 from = target.position;
+    glm::vec3 to{target.position.x, target.position.y, F32(D(target.position.z) + 100.0)};
+    glm::vec3 angles = actor.angles;
+    constexpr float Width = 10.0f; // 0x41200000
+    const Kernel::JointRequest request{.type = 0x614,
+                                       .firstPosition = from,
+                                       .secondPosition = to,
+                                       .angles = angles,
+                                       .subtype = 0x10,
+                                       .ownerContext = nullptr,
+                                       .scale = Width,
+                                       .key = -1,
+                                       .skill = 0,
+                                       .skillSerial = 0,
+                                       .target = -1};
+    if (auto made = Joints::CreateFaunaJoint(pass.world.DrawTail().joints, request, pass.random); !made.HasValue())
+        return Core::Unexpected(std::format("0x427a8d: {}", made.Error()));
+    return {};
+}
+
+// 0x42720d..0x427a92, type 0x1b6: r = rand() % 30, v = r · 0.01f + 0.6f; the light (v + 0.5, v − 0.05f, v + 0.5) for
+// five 0x5ad (the left hand at 0.8, z02 at 1.1, z03 at 1, z04 at 1.7 and z05 at 0.8) and, at the point (0, 0, −65) of
+// the foot, the 0x5ad/4 particle of 4 with the light (0.7f, 0.5, 0.7f) and the unwritten angles (those of
+// SparkTheFootAndTheTargetOf1b6). Then its sounds: in actions 2 and 10, rand() % 15 at 0 requests 0x261 plus rand() %
+// 2; with +4 at 0, +4 = 1 and 0x264 in 3, 0x9c plus rand() % 2 and 0x263 in 4, and 0x265 in 6; the foot and target
+// particles, and with the +0x3a4 target in the pool, in action 4 from frame 6, the 0x614/0x10 joint.
+Result DrawThe1b6(MonsterHelperPass& pass)
+{
+    if (auto ready = NeedTheSprites(pass, 0x4272ee); !ready.HasValue())
+        return ready;
+    if (auto glowing = GlowThe1b6(pass); !glowing.HasValue())
+        return glowing;
+    Kernel::ActorState& actor = pass.actor;
     // 0x4276a4..0x427764.
     const std::uint8_t action = actor.animation.action;
     if (Idling(actor))
@@ -1125,29 +1207,59 @@ Result DrawThe1b6(MonsterHelperPass& pass)
         SoundOnce(pass, 0x265, false);
     if (auto sparked = SparkTheFootAndTheTargetOf1b6(pass); !sparked.HasValue())
         return sparked;
-    // 0x4279cc..0x427a8d: 6 (0x6b87f4). The 0x614/0x10 without owner from the target up to 100 (0x6b86b4) above it,
-    // with the actor's angles and width 10. Only in an original frame (the table is the world's).
     if (action == 4 && HasTarget(actor) && actor.animation.frame >= 6.0f && pass.originalFrame)
+        return LinkTheTargetOf1b6(pass);
+    return {};
+}
+
+Result SmokeTheArmOf1b7(MonsterHelperPass& pass)
+{
+    constexpr glm::vec3 White{1.0f, 1.0f, 1.0f};
+    const float frame = pass.actor.animation.frame;
+    constexpr glm::vec3 Tilt{0.0f, 45.0f, 45.0f};     // 0x42340000
+    constexpr glm::vec3 ArmOffset{30.0f, 0.0f, 0.0f}; // 0x41f00000
+    constexpr float Wave = 0.5f;                      // 0x3f000000
+    constexpr glm::vec3 Bright{5.0f, 5.0f, 5.0f};     // 0x40a00000
+    const auto arm = PointOf(pass, "Monster101_L_Arm", 0x427e4e, ArmOffset);
+    if (!arm.HasValue())
+        return Core::Unexpected(arm.Error());
+    if (auto made = Particle(pass, Particles::BreathParticle, Particles::CrywolfTideSmokeSubtype, arm.Value(), Tilt,
+                             White, 1.0f, 0x427eaf);
+        !made.HasValue())
+        return made;
+    if (frame >= 5.0f && frame <= 5.5f)
     {
-        const Kernel::ActorState& target = pass.world.Actors()[static_cast<std::size_t>(actor.attackTarget)];
-        glm::vec3 from = target.position;
-        glm::vec3 to{target.position.x, target.position.y, F32(D(target.position.z) + 100.0)};
-        glm::vec3 angles = actor.angles;
-        constexpr float Width = 10.0f; // 0x41200000
-        const Kernel::JointRequest request{.type = 0x614,
-                                           .firstPosition = from,
-                                           .secondPosition = to,
-                                           .angles = angles,
-                                           .subtype = 0x10,
-                                           .ownerContext = nullptr,
-                                           .scale = Width,
-                                           .key = -1,
-                                           .skill = 0,
-                                           .skillSerial = 0,
-                                           .target = -1};
-        if (auto made = Joints::CreateFaunaJoint(pass.world.DrawTail().joints, request, pass.random); !made.HasValue())
-            return Core::Unexpected(std::format("0x427a8d: {}", made.Error()));
+        const auto wave = PointOf(pass, "Monster101_L_Arm", 0x427f4c, ArmOffset);
+        if (!wave.HasValue())
+            return Core::Unexpected(wave.Error());
+        if (auto made = Particle(pass, Particles::ShockWaveParticle, 3, wave.Value(), Tilt, Bright, Wave, 0x427fad);
+            !made.HasValue())
+            return made;
     }
+    return {};
+}
+
+Result BeamTheTargetOf1b7(MonsterHelperPass& pass)
+{
+    const Kernel::ActorState& actor = pass.actor;
+    Kernel::ActorState& target = pass.world.Actors()[static_cast<std::size_t>(actor.attackTarget)];
+    glm::vec3 from{target.position.x, target.position.y, F32(D(target.position.z) + 100.0)};
+    glm::vec3 to = pass.actor.position;
+    constexpr std::int32_t BeamSubtype = 0x10;
+    constexpr float Width = 20.0f; // 0x41a00000
+    const Kernel::JointRequest request{.type = Joints::JointFamilies::BeamJoint,
+                                       .firstPosition = from,
+                                       .secondPosition = to,
+                                       .angles = target.angles,
+                                       .subtype = BeamSubtype,
+                                       .ownerContext = &pass.actor,
+                                       .scale = Width,
+                                       .key = -1,
+                                       .skill = 0,
+                                       .skillSerial = 0,
+                                       .target = -1};
+    if (auto made = Joints::CreateFaunaJoint(pass.world.DrawTail().joints, request, pass.random); !made.HasValue())
+        return Core::Unexpected(std::format("0x427a8d: {}", made.Error()));
     return {};
 }
 
@@ -1185,49 +1297,12 @@ Result DrawThe1b7(MonsterHelperPass& pass)
     const float frame = actor.animation.frame;
     if (actor.animation.action == 3 && frame >= 4.0f)
     {
-        constexpr glm::vec3 Tilt{0.0f, 45.0f, 45.0f};     // 0x42340000
-        constexpr glm::vec3 ArmOffset{30.0f, 0.0f, 0.0f}; // 0x41f00000
-        constexpr float Wave = 0.5f;                      // 0x3f000000
-        constexpr glm::vec3 Bright{5.0f, 5.0f, 5.0f};     // 0x40a00000
-        const auto arm = PointOf(pass, "Monster101_L_Arm", 0x427e4e, ArmOffset);
-        if (!arm.HasValue())
-            return Core::Unexpected(arm.Error());
-        if (auto made = Particle(pass, Particles::BreathParticle, Particles::CrywolfTideSmokeSubtype, arm.Value(), Tilt,
-                                 White, 1.0f, 0x427eaf);
-            !made.HasValue())
-            return made;
-        if (frame >= 5.0f && frame <= 5.5f)
-        {
-            const auto wave = PointOf(pass, "Monster101_L_Arm", 0x427f4c, ArmOffset);
-            if (!wave.HasValue())
-                return Core::Unexpected(wave.Error());
-            if (auto made = Particle(pass, Particles::ShockWaveParticle, 3, wave.Value(), Tilt, Bright, Wave, 0x427fad);
-                !made.HasValue())
-                return made;
-        }
+        if (auto smoked = SmokeTheArmOf1b7(pass); !smoked.HasValue())
+            return smoked;
     }
     // 0x427fd3: 6.9 (0x6b8a3c). Only in an original frame (the table is the world's).
     if (actor.animation.action == 3 && HasTarget(actor) && actor.animation.frame >= 6.9f && pass.originalFrame)
-    {
-        Kernel::ActorState& target = pass.world.Actors()[static_cast<std::size_t>(actor.attackTarget)];
-        glm::vec3 from{target.position.x, target.position.y, F32(D(target.position.z) + 100.0)};
-        glm::vec3 to = pass.actor.position;
-        constexpr std::int32_t BeamSubtype = 0x10;
-        constexpr float Width = 20.0f; // 0x41a00000
-        const Kernel::JointRequest request{.type = Joints::JointFamilies::BeamJoint,
-                                           .firstPosition = from,
-                                           .secondPosition = to,
-                                           .angles = target.angles,
-                                           .subtype = BeamSubtype,
-                                           .ownerContext = &pass.actor,
-                                           .scale = Width,
-                                           .key = -1,
-                                           .skill = 0,
-                                           .skillSerial = 0,
-                                           .target = -1};
-        if (auto made = Joints::CreateFaunaJoint(pass.world.DrawTail().joints, request, pass.random); !made.HasValue())
-            return Core::Unexpected(std::format("0x427a8d: {}", made.Error()));
-    }
+        return BeamTheTargetOf1b7(pass);
     return {};
 }
 
@@ -1290,16 +1365,8 @@ Result DrawThe1ba(MonsterHelperPass& pass)
                     0x4285a4);
 }
 
-// 0x4285b1..0x428daf, type 0x1bb: r = rand() % 8, the light (r · 0.1f + 0.6f, 0, 0) for five 0x5ad (the eyes at 0.3 and
-// L_Arm00 to L_Arm02 at 1), its sounds and a 0x6ec/6 fanta on each hand, the left one first, with angles (0, 0, 0)
-// (0x4285b1), that light and no owner. In action 4 (0x428a1d), both at 5 (0x40a00000) at the hand's point (0x428adc and
-// 0x428d56); in the others, the left at 2.5 (0x40200000, 0x428c52) and the right at 2.1f (0x40066666, 0x428d56) at the
-// point (0, 0, −10) of the hand (0x428cf8). In action 4 with the frame from 9 (0x6b887c) to 10 (0x6b87a8) the 0x5e8
-// effect follows at the right hand's point.
-Result DrawThe1bb(MonsterHelperPass& pass)
+Core::Expected<glm::vec3, std::string> GlowThe1bb(MonsterHelperPass& pass)
 {
-    if (auto ready = NeedTheSprites(pass, 0x4286b0); !ready.HasValue())
-        return ready;
     const float red = F32(static_cast<double>(pass.random.Next() % 8) * D(0.1f) + D(0.6f));
     const glm::vec3 light{red, 0.0f, 0.0f};
     struct Glow
@@ -1320,6 +1387,23 @@ Result DrawThe1bb(MonsterHelperPass& pass)
             return Core::Unexpected(point.Error());
         Sprite(pass, Spark, point.Value(), glow.scale, light);
     }
+    return light;
+}
+
+// 0x4285b1..0x428daf, type 0x1bb: r = rand() % 8, the light (r · 0.1f + 0.6f, 0, 0) for five 0x5ad (the eyes at 0.3 and
+// L_Arm00 to L_Arm02 at 1), its sounds and a 0x6ec/6 fanta on each hand, the left one first, with angles (0, 0, 0)
+// (0x4285b1), that light and no owner. In action 4 (0x428a1d), both at 5 (0x40a00000) at the hand's point (0x428adc and
+// 0x428d56); in the others, the left at 2.5 (0x40200000, 0x428c52) and the right at 2.1f (0x40066666, 0x428d56) at the
+// point (0, 0, −10) of the hand (0x428cf8). In action 4 with the frame from 9 (0x6b887c) to 10 (0x6b87a8) the 0x5e8
+// effect follows at the right hand's point.
+Result DrawThe1bb(MonsterHelperPass& pass)
+{
+    if (auto ready = NeedTheSprites(pass, 0x4286b0); !ready.HasValue())
+        return ready;
+    const auto glowed = GlowThe1bb(pass);
+    if (!glowed.HasValue())
+        return Core::Unexpected(glowed.Error());
+    const glm::vec3 light = glowed.Value();
     constexpr std::array<ActionSound, 4> Sounds{{{3, 0x25f}, {4, 0x25e}, {8, 0x25d}, {6, 0x260}}};
     PlayTheSounds(pass, 0x25b, Sounds);
     const Kernel::ActorState& actor = pass.actor;
@@ -1493,6 +1577,96 @@ Result SwingThe1b0(Kernel::WorldState& world, Assets::FaunaModels* faunaModels, 
     }
     return {};
 }
+// What the cases of StepTheSwingsOf1abTo1b4 read and write.
+struct SwingStep
+{
+    Kernel::WorldState& world;
+    Assets::FaunaModels* faunaModels;
+    Kernel::ActorState& actor;
+    std::size_t slot;
+    Crt::CrtRandom& random;
+    Particles::Particles* particles;
+    float worldClock;
+};
+
+Result SwingWithTheSpeedOf(const SwingStep& step, std::uint8_t speedAction, std::span<const SwingLeg> legs,
+                           bool weaponBone = false, bool particle640 = false)
+{
+    const auto swing = SwingOf(step.faunaModels, step.actor, speedAction);
+    if (!swing.HasValue())
+        return Core::Unexpected(swing.Error());
+    return EmitSwing(step.world, step.faunaModels, step.actor, swing.Value(), step.particles, legs, step.random,
+                     step.worldClock, weaponBone, particle640);
+}
+
+Result MistTheLeftHandOf1ae(const SwingStep& step)
+{
+    const Kernel::ActorState& actor = step.actor;
+    const auto hand = NamedBonePoint(step.world, actor, step.slot, "Left_Hand", {}, 0x4331de);
+    if (!hand.HasValue())
+        return Core::Unexpected(hand.Error());
+    if (auto mist =
+            CreateParticle(step.particles, actor, Particles::BreathParticle, Particles::CrywolfSwingSmokeSubtype,
+                           hand.Value(), actor.angles, {0.2f, 0.2f, 0.7f}, 1, step.worldClock, step.random, 0x433248);
+        !mist.HasValue())
+        return mist;
+    for (const float scale : {0.8f, 0.6f})
+        if (auto spark =
+                CreateParticle(step.particles, actor, Particles::MagicSparkParticle, 2, hand.Value(), actor.angles,
+                               {0.3f, 0.3f, 0.4f}, scale, step.worldClock, step.random, 0x43328d);
+            !spark.HasValue())
+            return spark;
+    return {};
+}
+
+// 0x432f19: ten poses and 0x640/0 before each ribbon; first a white light and then (0, 0, 5).
+Result SwingThe1ab(const SwingStep& step)
+{
+    if (step.actor.animation.action != 3)
+        return {};
+    constexpr std::array legs{SwingLeg{0, 0, {0, 0, -60}, {0, 0, -150}, {0, 0, 5}, 80}};
+    return SwingWithTheSpeedOf(step, 3, legs, true, true);
+}
+
+// 0x4330a9: in action 8, the left hand's point and its three particles. In action 4 with the frame in (4.5, 5), effect
+// 0x145 before posing; in actions 3 and 4, the trail.
+Result SwingThe1ae(const SwingStep& step)
+{
+    Kernel::ActorState& actor = step.actor;
+    const std::uint8_t action = actor.animation.action;
+    const float frame = actor.animation.frame;
+    if (action == 8)
+        return MistTheLeftHandOf1ae(step);
+    if (action != 3 && action != 4)
+        return {};
+    if (action == 4 && frame > 4.5f && frame < 5.0f)
+    {
+        static_cast<void>(step.world.Map().effects.CreateCrywolfTideEffect({.type = 0x145,
+                                                                            .position = actor.position,
+                                                                            .angles = actor.angles,
+                                                                            .light = actor.light,
+                                                                            .subtype = 2,
+                                                                            .owner = &actor}));
+    }
+    constexpr std::array legs{SwingLeg{0, 0, {0, 0, -60}, {0, 0, -150}, {1, 1, 1}, 80}};
+    return SwingWithTheSpeedOf(step, action, legs, true);
+}
+
+// 0x433451: in actions 3 and 4, with the speed of its own action.
+Result SwingThe1af(const SwingStep& step)
+{
+    Kernel::ActorState& actor = step.actor;
+    const std::uint8_t action = actor.animation.action;
+    if (action != 3 && action != 4)
+        return {};
+    constexpr std::array legs{SwingLeg{27, 27, {0, 250, 0}, {}, {0.2f, 1.0f, 0.4f}, 80}};
+    if (auto emitted = SwingWithTheSpeedOf(step, action, legs); !emitted.HasValue())
+        return emitted;
+    const float frame = actor.animation.frame;
+    if (frame > 4.5f && frame < 5.0f)
+        return EmitDeathSpiritSwing(step.world, actor, step.particles, step.random, step.worldClock);
+    return {};
+}
 } // namespace
 
 Handled DrawTheEffectsOf1a3To1a9(MonsterHelperPass& pass)
@@ -1603,111 +1777,49 @@ Core::Expected<void, std::string> StepTheSwingsOf1abTo1b4(Kernel::ActorState& ac
 {
     // 0x432bf1: before looking at the type.
     static_cast<void>(random.Next());
+    const SwingStep step{.world = world,
+                         .faunaModels = faunaModels,
+                         .actor = actor,
+                         .slot = slot,
+                         .random = random,
+                         .particles = particles,
+                         .worldClock = worldClock};
     const std::uint8_t action = actor.animation.action;
-    const float frame = actor.animation.frame;
     switch (actor.type)
     {
     case 0x1ab:
-    {
-        // 0x432f19: ten poses and 0x640/0 before each ribbon; first a white light and then (0, 0, 5).
-        if (action != 3)
-            return {};
-        const auto swing = SwingOf(faunaModels, actor, 3);
-        if (!swing.HasValue())
-            return Core::Unexpected(swing.Error());
-        constexpr std::array legs{SwingLeg{0, 0, {0, 0, -60}, {0, 0, -150}, {0, 0, 5}, 80}};
-        return EmitSwing(world, faunaModels, actor, swing.Value(), particles, legs, random, worldClock, true, true);
-    }
+        return SwingThe1ab(step);
     case 0x1ae:
-        // 0x4330a9: in action 8, the left hand's point and its three particles. In action 4 with the frame in (4.5, 5),
-        // effect 0x145 before posing; in actions 3 and 4, the trail.
-        if (action == 8)
-        {
-            const auto hand = NamedBonePoint(world, actor, slot, "Left_Hand", {}, 0x4331de);
-            if (!hand.HasValue())
-                return Core::Unexpected(hand.Error());
-            if (auto mist =
-                    CreateParticle(particles, actor, Particles::BreathParticle, Particles::CrywolfSwingSmokeSubtype,
-                                   hand.Value(), actor.angles, {0.2f, 0.2f, 0.7f}, 1, worldClock, random, 0x433248);
-                !mist.HasValue())
-                return mist;
-            for (const float scale : {0.8f, 0.6f})
-                if (auto spark = CreateParticle(particles, actor, Particles::MagicSparkParticle, 2, hand.Value(),
-                                                actor.angles, {0.3f, 0.3f, 0.4f}, scale, worldClock, random, 0x43328d);
-                    !spark.HasValue())
-                    return spark;
-            return {};
-        }
-        if (action != 3 && action != 4)
-            return {};
-        if (action == 4 && frame > 4.5f && frame < 5.0f)
-        {
-            static_cast<void>(world.Map().effects.CreateCrywolfTideEffect({.type = 0x145,
-                                                                           .position = actor.position,
-                                                                           .angles = actor.angles,
-                                                                           .light = actor.light,
-                                                                           .subtype = 2,
-                                                                           .owner = &actor}));
-        }
-        {
-            const auto swing = SwingOf(faunaModels, actor, action);
-            if (!swing.HasValue())
-                return Core::Unexpected(swing.Error());
-            constexpr std::array legs{SwingLeg{0, 0, {0, 0, -60}, {0, 0, -150}, {1, 1, 1}, 80}};
-            return EmitSwing(world, faunaModels, actor, swing.Value(), particles, legs, random, worldClock, true);
-        }
+        return SwingThe1ae(step);
     case 0x1af:
-        // 0x433451: in actions 3 and 4, with the speed of its own action.
-        if (action != 3 && action != 4)
-            return {};
-        {
-            const auto swing = SwingOf(faunaModels, actor, action);
-            if (!swing.HasValue())
-                return Core::Unexpected(swing.Error());
-            constexpr std::array legs{SwingLeg{27, 27, {0, 250, 0}, {}, {0.2f, 1.0f, 0.4f}, 80}};
-            if (auto emitted = EmitSwing(world, faunaModels, actor, swing.Value(), particles, legs, random, worldClock);
-                !emitted.HasValue())
-                return emitted;
-            if (frame > 4.5f && frame < 5.0f)
-                return EmitDeathSpiritSwing(world, actor, particles, random, worldClock);
-            return {};
-        }
+        return SwingThe1af(step);
     case 0x1b0:
         if (action != 4)
             return {};
         return SwingThe1b0(world, faunaModels, actor, random, particles, worldClock);
     case 0x1b1:
+    {
         if (action != 4)
             return {};
-        {
-            const auto swing = SwingOf(faunaModels, actor, 4);
-            if (!swing.HasValue())
-                return Core::Unexpected(swing.Error());
-            constexpr std::array legs{SwingLeg{80, 80, {0, 0, -90}, {}, {1, 1, 1}, 80},
-                                      SwingLeg{82, 82, {0, 0, 90}, {}, {1, 1, 1}, 84}};
-            return EmitSwing(world, faunaModels, actor, swing.Value(), particles, legs, random, worldClock);
-        }
+        constexpr std::array legs{SwingLeg{80, 80, {0, 0, -90}, {}, {1, 1, 1}, 80},
+                                  SwingLeg{82, 82, {0, 0, 90}, {}, {1, 1, 1}, 84}};
+        return SwingWithTheSpeedOf(step, 4, legs);
+    }
     case 0x1b3:
+    {
         if (action != 3)
             return {};
-        {
-            const auto swing = SwingOf(faunaModels, actor, 3);
-            if (!swing.HasValue())
-                return Core::Unexpected(swing.Error());
-            constexpr std::array legs{SwingLeg{25, 25, {0, 0, 120}, {}, {1, 1, 1}, 25}};
-            return EmitSwing(world, faunaModels, actor, swing.Value(), particles, legs, random, worldClock);
-        }
+        constexpr std::array legs{SwingLeg{25, 25, {0, 0, 120}, {}, {1, 1, 1}, 25}};
+        return SwingWithTheSpeedOf(step, 3, legs);
+    }
     case 0x1b4:
+    {
         if (action != 3)
             return {};
-        {
-            const auto swing = SwingOf(faunaModels, actor, 3);
-            if (!swing.HasValue())
-                return Core::Unexpected(swing.Error());
-            constexpr std::array legs{SwingLeg{12, 16, {20, 0, 0}, {60, 0, 0}, {1, 1, 1}, 23},
-                                      SwingLeg{20, 24, {20, 0, 0}, {60, 0, 0}, {1, 1, 1}, 24}};
-            return EmitSwing(world, faunaModels, actor, swing.Value(), particles, legs, random, worldClock);
-        }
+        constexpr std::array legs{SwingLeg{12, 16, {20, 0, 0}, {60, 0, 0}, {1, 1, 1}, 23},
+                                  SwingLeg{20, 24, {20, 0, 0}, {60, 0, 0}, {1, 1, 1}, 24}};
+        return SwingWithTheSpeedOf(step, 3, legs);
+    }
     default:
         // 0x432c05: 0x1ac, 0x1ad, 0x1b2 and those outside the table, nothing else.
         return {};

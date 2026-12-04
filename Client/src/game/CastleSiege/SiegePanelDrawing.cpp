@@ -14,6 +14,7 @@
 #include "Kernel/WorldState.h"
 #include "Ui/HudPrimitives.h"
 #include "Ui/PanelRegistry.h"
+#include "Ui/Widget.h"
 #include "CastleSiege/SiegePanelState.h"
 #include "Math/Ftol.h"
 #include "CastleSiege/CastleSiegeState.h"
@@ -61,27 +62,12 @@ bool InMap(float x, float y, float left, float top)
 }
 
 // 0x40f850: each actor's accesses happen even if its point ends outside the rectangle.
-Core::Expected<void, std::string> DrawBase(Ui::GameHudContext& context, CastleSiege::SiegePanelState& panel,
-                                           std::uint8_t kind)
+void DrawTheActorDots(Ui::GameHudContext& context, const CastleSiege::SiegePanelState& panel, std::uint8_t kind,
+                      std::uint32_t side)
 {
-    Kernel::ActorState& hero = context.world.Hero();
     Render::SpriteBatch& sprites = context.sprites;
-    sprites.SetColor({1.0f, 1.0f, 1.0f, panel.alpha});
-    const std::int32_t heroX = ReadCell(hero, context.random, true, context.cellXDepth) / panel.page;
-    const std::int32_t heroY = (256 - ReadCell(hero, context.random, false, context.cellYDepth)) / panel.page;
-    panel.offsetX = std::max(heroX - panel.page * 64, 0);
-    panel.offsetY = std::clamp(heroY - panel.page * 64, 0, 128);
     const float left = static_cast<float>(panel.x + MapInsetX);
     const float top = static_cast<float>(panel.y + MapInsetY);
-    const float scale = 256.0f / static_cast<float>(panel.page);
-    Quad(sprites, MapSlot, left, top, 128.0f, 128.0f, static_cast<float>(panel.offsetX) / scale,
-         static_cast<float>(panel.offsetY) / scale, static_cast<float>(panel.page) * 0.5f,
-         static_cast<float>(panel.page) * 0.5f);
-    sprites.SetBlend(Render::BlendMode::Alpha);
-    Quad(sprites, FrameSlot, static_cast<float>(panel.x), static_cast<float>(panel.y), 151.0f, 173.0f, 0.0f, 0.0f,
-         151.0f / 256.0f, 173.0f / 256.0f);
-    sprites.SetBlend(Render::BlendMode::Opaque);
-    const std::uint32_t side = SideOf(hero.flags78, panel.offsetY);
     for (std::size_t index = 0; index + 1 < Kernel::ActorPoolSize; ++index)
     {
         Kernel::ActorState& actor = context.world.Actors()[index];
@@ -107,6 +93,30 @@ Core::Expected<void, std::string> DrawBase(Ui::GameHudContext& context, CastleSi
         sprites.ColorQuad(left + static_cast<float>(x / panel.page - panel.offsetX),
                           top + static_cast<float>((256 - y) / panel.page - panel.offsetY), 3.0f, 3.0f);
     }
+}
+
+Core::Expected<void, std::string> DrawBase(Ui::GameHudContext& context, CastleSiege::SiegePanelState& panel,
+                                           std::uint8_t kind)
+{
+    Kernel::ActorState& hero = context.world.Hero();
+    Render::SpriteBatch& sprites = context.sprites;
+    sprites.SetColor({1.0f, 1.0f, 1.0f, panel.alpha});
+    const std::int32_t heroX = ReadCell(hero, context.random, true, context.cellXDepth) / panel.page;
+    const std::int32_t heroY = (256 - ReadCell(hero, context.random, false, context.cellYDepth)) / panel.page;
+    panel.offsetX = std::max(heroX - panel.page * 64, 0);
+    panel.offsetY = std::clamp(heroY - panel.page * 64, 0, 128);
+    const float left = static_cast<float>(panel.x + MapInsetX);
+    const float top = static_cast<float>(panel.y + MapInsetY);
+    const float scale = 256.0f / static_cast<float>(panel.page);
+    Quad(sprites, MapSlot, left, top, 128.0f, 128.0f, static_cast<float>(panel.offsetX) / scale,
+         static_cast<float>(panel.offsetY) / scale, static_cast<float>(panel.page) * 0.5f,
+         static_cast<float>(panel.page) * 0.5f);
+    sprites.SetBlend(Render::BlendMode::Alpha);
+    Quad(sprites, FrameSlot, static_cast<float>(panel.x), static_cast<float>(panel.y), 151.0f, 173.0f, 0.0f, 0.0f,
+         151.0f / 256.0f, 173.0f / 256.0f);
+    sprites.SetBlend(Render::BlendMode::Opaque);
+    const std::uint32_t side = SideOf(hero.flags78, panel.offsetY);
+    DrawTheActorDots(context, panel, kind, side);
     sprites.SetColor({1.0f, 1.0f, 0.0f, 1.0f});
     sprites.ColorQuad(left + static_cast<float>(heroX - panel.offsetX), top + static_cast<float>(heroY - panel.offsetY),
                       3.0f, 3.0f);
@@ -201,6 +211,51 @@ void DrawMemberPoints(Ui::GameHudContext& context, const CastleSiege::SiegePanel
     }
 }
 
+void DrawTheCommandCursor(Render::SpriteBatch& sprites, const CastleSiege::SiegePanelState& panel, Ui::Point mouse,
+                          float& iconWidth, float& iconHeight)
+{
+    float atlasWidth = 16.0f;
+    if (panel.command == 0)
+        iconWidth = iconHeight = 13.0f;
+    else if (panel.command == 1)
+    {
+        iconWidth = 18.0f;
+        iconHeight = 15.0f;
+        atlasWidth = 32.0f;
+    }
+    else if (panel.command == 2)
+    {
+        iconWidth = 11.0f;
+        iconHeight = 12.0f;
+    }
+    Ui::DrawNumber(sprites, static_cast<float>(mouse.x - 10), static_cast<float>(mouse.y - 6), panel.selected, 8.0f,
+                   10.0f);
+    Quad(sprites, static_cast<std::uint16_t>(FirstCommandSlot + panel.command), static_cast<float>(mouse.x - 8),
+         static_cast<float>(mouse.y - 8), iconWidth, iconHeight, 0.0f, 0.0f, (iconWidth - 1.0f) / atlasWidth,
+         (iconHeight - 1.0f) / 16.0f);
+}
+
+void DrawTheCommandMenu(Render::SpriteBatch& sprites, Ui::Point mouse, float menuX, float menuY, std::uint8_t row)
+{
+    if (row == 6)
+        menuY -= 18.0f;
+    else if (row == 7)
+        menuY -= 36.0f;
+    constexpr std::array<float, 3> Widths{13.0f, 18.0f, 11.0f};
+    constexpr std::array<float, 3> Heights{13.0f, 15.0f, 12.0f};
+    constexpr std::array<float, 3> Offsets{8.0f, 7.0f, 10.0f};
+    for (std::uint16_t command = 0; command < 3; ++command)
+    {
+        const float y = menuY + command * 18.0f;
+        const bool hover = Inside(static_cast<float>(mouse.x), static_cast<float>(mouse.y), menuX, y, 30.0f, 18.0f);
+        // 0x411c20/0x411cf3/0x411dc6: the three backgrounds are 30x18, like the rows of the step 0x410773.
+        Quad(sprites, hover ? 0x6a5 : 0x6a4, menuX, y, 30.0f, 18.0f, 0.0f, 0.0f, 0.9375f, 0.5625f);
+        Quad(sprites, static_cast<std::uint16_t>(FirstCommandSlot + command), menuX + Offsets[command],
+             y + (command == 2 ? 3.0f : 2.0f), Widths[command], Heights[command], 0.0f, 0.0f,
+             Widths[command] / (command == 1 ? 32.0f : 16.0f), Heights[command] / 16.0f);
+    }
+}
+
 Core::Expected<void, std::string> DrawCommands(Ui::GameHudContext& context, CastleSiege::SiegePanelState& panel)
 {
     Render::SpriteBatch& sprites = context.sprites;
@@ -216,27 +271,7 @@ Core::Expected<void, std::string> DrawCommands(Ui::GameHudContext& context, Cast
     if (left <= static_cast<float>(mouse.x) && static_cast<float>(mouse.x) <= left + 151.0f &&
         mapTop <= static_cast<float>(mouse.y) && static_cast<float>(mouse.y) <= mapTop + MapSize &&
         panel.selected != 0 && panel.command != 3)
-    {
-        float atlasWidth = 16.0f;
-        if (panel.command == 0)
-            iconWidth = iconHeight = 13.0f;
-        else if (panel.command == 1)
-        {
-            iconWidth = 18.0f;
-            iconHeight = 15.0f;
-            atlasWidth = 32.0f;
-        }
-        else if (panel.command == 2)
-        {
-            iconWidth = 11.0f;
-            iconHeight = 12.0f;
-        }
-        Ui::DrawNumber(sprites, static_cast<float>(mouse.x - 10), static_cast<float>(mouse.y - 6), panel.selected, 8.0f,
-                       10.0f);
-        Quad(sprites, static_cast<std::uint16_t>(FirstCommandSlot + panel.command), static_cast<float>(mouse.x - 8),
-             static_cast<float>(mouse.y - 8), iconWidth, iconHeight, 0.0f, 0.0f, (iconWidth - 1.0f) / atlasWidth,
-             (iconHeight - 1.0f) / 16.0f);
-    }
+        DrawTheCommandCursor(sprites, panel, mouse, iconWidth, iconHeight);
     if (auto status = DrawStatus(context, panel, &iconWidth, &iconHeight); !status.HasValue())
         return status;
     float rowY = top + 54.0f;
@@ -245,31 +280,14 @@ Core::Expected<void, std::string> DrawCommands(Ui::GameHudContext& context, Cast
         if (panel.selected == row)
         {
             sprites.SetColor({1.0f, 1.0f, 1.0f, panel.alpha});
-            float menuY = rowY - 5.0f;
+            const float menuY = rowY - 5.0f;
             Quad(sprites, 0x6a6, left + 3.0f, menuY, iconWidth, iconHeight, 0.0f, 0.0f, iconWidth / 32.0f,
                  iconHeight / 32.0f);
             if (panel.command == 3)
             {
                 iconWidth = 30.0f;
                 iconHeight = 18.0f;
-                if (row == 6)
-                    menuY -= 18.0f;
-                else if (row == 7)
-                    menuY -= 36.0f;
-                constexpr std::array<float, 3> Widths{13.0f, 18.0f, 11.0f};
-                constexpr std::array<float, 3> Heights{13.0f, 15.0f, 12.0f};
-                constexpr std::array<float, 3> Offsets{8.0f, 7.0f, 10.0f};
-                for (std::uint16_t command = 0; command < 3; ++command)
-                {
-                    const float y = menuY + command * 18.0f;
-                    const bool hover =
-                        Inside(static_cast<float>(mouse.x), static_cast<float>(mouse.y), menuX, y, 30.0f, 18.0f);
-                    // 0x411c20/0x411cf3/0x411dc6: the three backgrounds are 30x18, like the rows of the step 0x410773.
-                    Quad(sprites, hover ? 0x6a5 : 0x6a4, menuX, y, 30.0f, 18.0f, 0.0f, 0.0f, 0.9375f, 0.5625f);
-                    Quad(sprites, static_cast<std::uint16_t>(FirstCommandSlot + command), menuX + Offsets[command],
-                         y + (command == 2 ? 3.0f : 2.0f), Widths[command], Heights[command], 0.0f, 0.0f,
-                         Widths[command] / (command == 1 ? 32.0f : 16.0f), Heights[command] / 16.0f);
-                }
+                DrawTheCommandMenu(sprites, mouse, menuX, menuY, row);
             }
         }
         else

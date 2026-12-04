@@ -366,26 +366,23 @@ void CharacterCloth::DrawTheCloths(Render::ModelBatch& batch, const ClothWearer&
     }
 }
 
-void CharacterCloth::RunTheBlock(Render::ModelBatch* batch, const ClothWearer& wearer, const Models::ClothBody& body,
-                                 Models::ClothWorld& world, std::uint8_t map, float worldTime, bool wears,
-                                 const glm::vec3& color)
+void CharacterCloth::DropTheCloths()
 {
-    m_flares.clear();
-    if (!wears)
+    for (Cloth& released : m_cloths)
     {
-        return;
+        released.Release();
     }
-    const bool darkLord = Kernel::BaseClassOf(wearer.characterClass) == Kernel::CharacterClass::DarkLord;
+    m_cloths.clear();
+    m_count = 0;
+}
+
+bool CharacterCloth::PrepareTheCloths(const ClothWearer& wearer, const Models::ClothBody& body, bool darkLord)
+{
     // The array holds four with class 4 and one with the others. If the class changed on the same cloth, the original
     // would read outside the array: MuRet releases them and builds them again.
     if (!m_cloths.empty() && m_cloths.size() != (darkLord ? 4u : 1u))
     {
-        for (Cloth& released : m_cloths)
-        {
-            released.Release();
-        }
-        m_cloths.clear();
-        m_count = 0;
+        DropTheCloths();
     }
     const bool built = m_cloths.empty();
     if (built)
@@ -411,6 +408,20 @@ void CharacterCloth::RunTheBlock(Render::ModelBatch* batch, const ClothWearer& w
             m_count = 3;
         }
     }
+    return built;
+}
+
+void CharacterCloth::RunTheBlock(Render::ModelBatch* batch, const ClothWearer& wearer, const Models::ClothBody& body,
+                                 Models::ClothWorld& world, std::uint8_t map, float worldTime, bool wears,
+                                 const glm::vec3& color)
+{
+    m_flares.clear();
+    if (!wears)
+    {
+        return;
+    }
+    const bool darkLord = Kernel::BaseClassOf(wearer.characterClass) == Kernel::CharacterClass::DarkLord;
+    const bool built = PrepareTheCloths(wearer, body, darkLord);
     if ((wearer.objectFlags & Hidden) != 0)
     {
         // Built on this body and not simulated: an intermediate draw carries them from it, not from the body of an
@@ -437,12 +448,7 @@ void CharacterCloth::RunTheBlock(Render::ModelBatch* batch, const ClothWearer& w
         {
             // 0x4fb1a0(character, object, 0): releases them all and the parts'; the next frame, with +0x190 at 0,
             // builds them again.
-            for (Cloth& released : m_cloths)
-            {
-                released.Release();
-            }
-            m_cloths.clear();
-            m_count = 0;
+            DropTheCloths();
             ReleaseTheParts();
             break;
         }

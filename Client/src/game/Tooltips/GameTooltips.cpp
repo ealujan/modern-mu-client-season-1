@@ -235,6 +235,42 @@ void WriteSetTitle(TooltipLines& lines, std::size_t& next, std::string_view name
     ++next;
 }
 
+struct SetWindowTitles
+{
+    std::int32_t first = 0;
+    std::int32_t second = 0;
+    std::int32_t pieces = 0;
+    std::string_view firstName;
+    std::string_view secondName;
+    std::string_view title;
+};
+
+// The titles before option `i`: the first class's at 0, the second's at its start and, with +0x9307, the other's.
+void WriteTheSetTitles(TooltipLines& lines, std::size_t& next, std::int32_t i, const SetWindowTitles& titles)
+{
+    if (i == 0 && titles.first > 0)
+        WriteSetTitle(lines, next, titles.firstName, titles.title);
+    else if (i == titles.first && titles.second > 0)
+    {
+        WriteNewLine(lines, next);
+        WriteSetTitle(lines, next, titles.secondName, titles.title);
+    }
+    else if (titles.pieces != 0)
+    {
+        // 0x40e9c5..0x40ea64: with +0x9307, the other class's title at +0x9307 from the end of each one.
+        if (titles.first > 0 && titles.first - titles.pieces == i)
+        {
+            WriteNewLine(lines, next);
+            WriteSetTitle(lines, next, titles.secondName, titles.title);
+        }
+        else if (titles.second > 0 && titles.second - titles.pieces == i)
+        {
+            WriteNewLine(lines, next);
+            WriteSetTitle(lines, next, titles.firstName, titles.title);
+        }
+    }
+}
+
 // 0x40e850(x, y), a thiscall on [0x6eed3c]: with +0x9304 and some option in the list, the worn sets with their
 // options, and +0x9304 back at 0.
 Core::Expected<void, std::string> DrawTheSetWindow(Ui::GameHudContext& context, std::int32_t x, std::int32_t y)
@@ -254,12 +290,13 @@ Core::Expected<void, std::string> DrawTheSetWindow(Ui::GameHudContext& context, 
     std::size_t next = 0;
     for (std::size_t i = 0; i < SetWindowFirstLine; ++i)
         WriteNewLine(lines, next);
-    const std::int32_t first = list.count9348;
-    const std::int32_t second = list.count9349;
-    const std::int32_t pieces = sets.byte9307;
-    const std::string_view firstName = TextOrEmpty(sets.names[0]);
-    const std::string_view secondName = TextOrEmpty(sets.names[1]);
-    for (std::int32_t i = 0; i < first + second; ++i)
+    const SetWindowTitles titles{.first = list.count9348,
+                                 .second = list.count9349,
+                                 .pieces = sets.byte9307,
+                                 .firstName = TextOrEmpty(sets.names[0]),
+                                 .secondName = TextOrEmpty(sets.names[1]),
+                                 .title = title.Value()};
+    for (std::int32_t i = 0; i < titles.first + titles.second; ++i)
     {
         const auto entry = static_cast<std::size_t>(i);
         if (entry >= Player::ItemSetOptionCapacity)
@@ -269,27 +306,7 @@ Core::Expected<void, std::string> DrawTheSetWindow(Ui::GameHudContext& context, 
         if (next + 3 > TooltipLineCount)
             return Core::Unexpected(std::string("0x40eb23: la ventana del set pasa de 30 renglones (el original "
                                                 "escribe sobre el ítem del cursor, 0x7879f80)"));
-        if (i == 0 && first > 0)
-            WriteSetTitle(lines, next, firstName, title.Value());
-        else if (i == first && second > 0)
-        {
-            WriteNewLine(lines, next);
-            WriteSetTitle(lines, next, secondName, title.Value());
-        }
-        else if (pieces != 0)
-        {
-            // 0x40e9c5..0x40ea64: with +0x9307, the other class's title at +0x9307 from the end of each one.
-            if (first > 0 && first - pieces == i)
-            {
-                WriteNewLine(lines, next);
-                WriteSetTitle(lines, next, secondName, title.Value());
-            }
-            else if (second > 0 && second - pieces == i)
-            {
-                WriteNewLine(lines, next);
-                WriteSetTitle(lines, next, firstName, title.Value());
-            }
-        }
+        WriteTheSetTitles(lines, next, i, titles);
         const std::array<std::uint8_t, 3>& option = list.entries[entry];
         const auto value = static_cast<std::uint8_t>(static_cast<std::uint32_t>(list.values[entry]) & 0xffu);
         if (auto written = WriteTheSetOption(context.texts, lines.text[next], option[0], value); !written.HasValue())
@@ -340,81 +357,85 @@ Kernel::ItemState* HoveredItemOf(Kernel::WorldState& world)
     }
     return nullptr;
 }
-} // namespace
 
-Core::Expected<void, std::string> DrawTheTooltipBox(Ui::GameHudContext& context, std::int32_t x, std::int32_t y,
-                                                    std::int32_t count, std::int32_t widthOverride,
-                                                    std::int32_t textMode, std::int32_t frame)
+struct TooltipMeasure
 {
-    if (textMode != LeftAlignedMode && textMode != CenteredMode && textMode != RightAlignedMode)
-        return Core::Unexpected(std::format("0x5af471: la caja de los tooltips con el modo {} de 0x467060", textMode));
-    if (count > static_cast<std::int32_t>(TooltipLineCount))
-        return Core::Unexpected(
-            std::format("0x5af0c5: la caja de {} renglones lee más allá de los 30 (0x7879f80)", count));
-    TooltipLines& lines = context.hud.tooltip;
-    Render::SpriteBatch& sprites = context.sprites;
-    const Core::PixelSize screen = sprites.Screen();
-    const double rx = Render::ScaleX(1.0f, screen);
-    const double ry = Render::ScaleY(1.0f, screen);
-    // 0x5af0c5..0x5af139: the measure, up to the first empty line.
     float widest = 0.0f;
     std::int32_t full = 0;
     std::int32_t half = 0;
     std::int32_t cy = 0;
+    std::int32_t count = 0;
+};
+
+// 0x5af0c5..0x5af139: the measure, up to the first empty line.
+TooltipMeasure MeasureTheLines(Ui::GameHudContext& context, std::int32_t count)
+{
+    const TooltipLines& lines = context.hud.tooltip;
+    TooltipMeasure measure{.count = count};
     for (std::int32_t i = 0; i < count; ++i)
     {
         const auto line = static_cast<std::size_t>(i);
         if (lines.text[line].empty())
         {
-            count = i;
+            measure.count = i;
             break;
         }
         context.hud.dcFont = FontOf(lines.bold[line]);
         const Render::Text::TextExtent extent = context.text.Measure(context.hud.dcFont, lines.text[line]);
-        if (widest < static_cast<float>(extent.width))
-            widest = static_cast<float>(extent.width);
-        cy = extent.height;
+        if (measure.widest < static_cast<float>(extent.width))
+            measure.widest = static_cast<float>(extent.width);
+        measure.cy = extent.height;
         if (lines.text[line].front() == '\n')
-            ++half;
+            ++measure.half;
         else
-            ++full;
+            ++measure.full;
     }
-    const auto height = static_cast<float>(
-        (static_cast<double>(half) * static_cast<double>(cy) * 0.5 + static_cast<double>(full * cy)) /
-        (ry * static_cast<double>(LineHeightInverse)));
-    sprites.SetBlend(BlendMode::Alpha);
-    double measured = static_cast<double>(widest) / rx;
-    if (widthOverride > 0)
-        measured = static_cast<double>(widthOverride) / rx * 2.0;
-    const auto width = static_cast<float>(measured + WidthMargin);
-    std::int32_t left = Truncate(static_cast<double>(x) - static_cast<double>(width) * 0.5);
-    if (left < 0)
-        left = 0;
-    const double right = screen.width > 0 ? static_cast<double>(screen.width) / rx : 0.0;
-    if (static_cast<double>(left) + static_cast<double>(width) > right)
-        left = Truncate(right - static_cast<double>(width) - 1.0);
-    if (frame == 1)
-    {
-        // 0x5af1f5..0x5af2da: the four edges and the background, without texture.
-        sprites.SetColor(Color{0.0f, 0.0f, 0.0f, 1.0f});
-        const auto top = static_cast<float>(static_cast<double>(y) - 1.0);
-        const auto edge = static_cast<float>(static_cast<double>(left) - 1.0);
-        const auto tall = static_cast<float>(static_cast<double>(height) + 1.0);
-        sprites.ColorQuad(edge, top, static_cast<float>(static_cast<double>(width) + 1.0), 1.0f);
-        sprites.ColorQuad(edge, top, 1.0f, tall);
-        sprites.ColorQuad(static_cast<float>(static_cast<double>(edge) + static_cast<double>(width) + 1.0), top, 1.0f,
-                          tall);
-        sprites.ColorQuad(edge, static_cast<float>(static_cast<double>(top) + static_cast<double>(height) + 1.0),
-                          static_cast<float>(static_cast<double>(width) + 2.0), 1.0f);
-        sprites.SetColor(Color{0.0f, 0.0f, 0.0f, BackgroundAlpha});
-        sprites.ColorQuad(static_cast<float>(left), static_cast<float>(y), width, height);
-        sprites.EnableTexture();
-    }
-    // 0x5af2e0..0x5af4c5: the lines.
-    const auto textX = static_cast<float>(left + 1);
-    auto textY = static_cast<float>(y);
-    const std::int32_t boxPixels = Truncate((static_cast<double>(width) - TextBoxMargin) * rx);
-    for (std::int32_t i = 0; i < count; ++i)
+    return measure;
+}
+
+struct TooltipFrame
+{
+    std::int32_t left = 0;
+    std::int32_t top = 0;
+    float width = 0.0f;
+    float height = 0.0f;
+};
+
+// 0x5af1f5..0x5af2da: the four edges and the background, without texture.
+void DrawTheFrame(Render::SpriteBatch& sprites, const TooltipFrame& frame)
+{
+    sprites.SetColor(Color{0.0f, 0.0f, 0.0f, 1.0f});
+    const auto top = static_cast<float>(static_cast<double>(frame.top) - 1.0);
+    const auto edge = static_cast<float>(static_cast<double>(frame.left) - 1.0);
+    const auto tall = static_cast<float>(static_cast<double>(frame.height) + 1.0);
+    sprites.ColorQuad(edge, top, static_cast<float>(static_cast<double>(frame.width) + 1.0), 1.0f);
+    sprites.ColorQuad(edge, top, 1.0f, tall);
+    sprites.ColorQuad(static_cast<float>(static_cast<double>(edge) + static_cast<double>(frame.width) + 1.0), top, 1.0f,
+                      tall);
+    sprites.ColorQuad(edge, static_cast<float>(static_cast<double>(top) + static_cast<double>(frame.height) + 1.0),
+                      static_cast<float>(static_cast<double>(frame.width) + 2.0), 1.0f);
+    sprites.SetColor(Color{0.0f, 0.0f, 0.0f, BackgroundAlpha});
+    sprites.ColorQuad(static_cast<float>(frame.left), static_cast<float>(frame.top), frame.width, frame.height);
+    sprites.EnableTexture();
+}
+
+struct TooltipText
+{
+    std::int32_t count = 0;
+    std::int32_t left = 0;
+    std::int32_t top = 0;
+    std::int32_t boxPixels = 0;
+    std::int32_t textMode = 0;
+};
+
+// 0x5af2e0..0x5af4c5: the lines.
+void DrawTheLines(Ui::GameHudContext& context, const TooltipText& box)
+{
+    const TooltipLines& lines = context.hud.tooltip;
+    const double ry = Render::ScaleY(1.0f, context.sprites.Screen());
+    const auto textX = static_cast<float>(box.left + 1);
+    auto textY = static_cast<float>(box.top);
+    for (std::int32_t i = 0; i < box.count; ++i)
     {
         const auto line = static_cast<std::size_t>(i);
         const std::string& text = lines.text[line];
@@ -428,13 +449,52 @@ Core::Expected<void, std::string> DrawTheTooltipBox(Ui::GameHudContext& context,
         else
         {
             const std::int32_t color = lines.colors[line];
-            SetLineColor(sprites, color);
+            SetLineColor(context.sprites, color);
             context.hud.textColors = LineColors(color);
             down = DrawLine(context, Truncate(static_cast<double>(textX)), Truncate(static_cast<double>(textY)), text,
-                            boxPixels, textMode);
+                            box.boxPixels, box.textMode);
         }
         textY = static_cast<float>(static_cast<double>(textY) + down * static_cast<double>(LineAdvance));
     }
+}
+} // namespace
+
+Core::Expected<void, std::string> DrawTheTooltipBox(Ui::GameHudContext& context, std::int32_t x, std::int32_t y,
+                                                    std::int32_t count, std::int32_t widthOverride,
+                                                    std::int32_t textMode, std::int32_t frame)
+{
+    if (textMode != LeftAlignedMode && textMode != CenteredMode && textMode != RightAlignedMode)
+        return Core::Unexpected(std::format("0x5af471: la caja de los tooltips con el modo {} de 0x467060", textMode));
+    if (count > static_cast<std::int32_t>(TooltipLineCount))
+        return Core::Unexpected(
+            std::format("0x5af0c5: la caja de {} renglones lee más allá de los 30 (0x7879f80)", count));
+    Render::SpriteBatch& sprites = context.sprites;
+    const Core::PixelSize screen = sprites.Screen();
+    const double rx = Render::ScaleX(1.0f, screen);
+    const double ry = Render::ScaleY(1.0f, screen);
+    const TooltipMeasure measure = MeasureTheLines(context, count);
+    count = measure.count;
+    const auto height = static_cast<float>((static_cast<double>(measure.half) * static_cast<double>(measure.cy) * 0.5 +
+                                            static_cast<double>(measure.full * measure.cy)) /
+                                           (ry * static_cast<double>(LineHeightInverse)));
+    sprites.SetBlend(BlendMode::Alpha);
+    double measured = static_cast<double>(measure.widest) / rx;
+    if (widthOverride > 0)
+        measured = static_cast<double>(widthOverride) / rx * 2.0;
+    const auto width = static_cast<float>(measured + WidthMargin);
+    std::int32_t left = Truncate(static_cast<double>(x) - static_cast<double>(width) * 0.5);
+    if (left < 0)
+        left = 0;
+    const double right = screen.width > 0 ? static_cast<double>(screen.width) / rx : 0.0;
+    if (static_cast<double>(left) + static_cast<double>(width) > right)
+        left = Truncate(right - static_cast<double>(width) - 1.0);
+    if (frame == 1)
+        DrawTheFrame(sprites, TooltipFrame{.left = left, .top = y, .width = width, .height = height});
+    DrawTheLines(context, TooltipText{.count = count,
+                                      .left = left,
+                                      .top = y,
+                                      .boxPixels = Truncate((static_cast<double>(width) - TextBoxMargin) * rx),
+                                      .textMode = textMode});
     sprites.SetColor(Color{1.0f, 1.0f, 1.0f, 1.0f});
     sprites.SetBlend(BlendMode::Opaque);
     return {};
@@ -518,6 +578,70 @@ Core::Expected<void, std::string> DrawTheTooltips(Ui::GameHudContext& context)
     return DrawTheSetWindow(context, context.hud.inventoryX, context.hud.inventoryY);
 }
 
+namespace
+{
+Core::Expected<void, std::string> WriteTheLabelOption(const Tables::TextTable* texts, TooltipLines& lines,
+                                                      std::size_t& next, std::uint8_t option, std::uint8_t value)
+{
+    if (next >= TooltipLineCount)
+        return Core::Unexpected(std::string("0x40edee: el cartel del set pasa de 30 renglones (el original "
+                                            "escribe sobre el ítem del cursor, 0x7879f80)"));
+    if (auto written = WriteTheSetOption(texts, lines.text[next], option, value); !written.HasValue())
+        return written;
+    lines.colors[next] = TooltipBlue;
+    lines.bold[next] = 0;
+    ++next;
+    return {};
+}
+
+Core::Expected<std::size_t, std::string>
+WriteTheLabelOptions(Ui::GameHudContext& context, std::span<const std::byte, Tables::ItemSetOptionRecordSize> set)
+{
+    TooltipLines& lines = context.hud.tooltip;
+    const auto byteAt = [&set](std::size_t offset) { return std::to_integer<std::uint8_t>(set[offset]); };
+    std::size_t next = SetLabelFirstLine;
+    // 0x40ed11 and 0x40ed15: the second option and its value start at 0xff, and after the sixth pair that pair's remain
+    // (Q-C592).
+    std::uint8_t secondOption = NoSetOption;
+    std::uint8_t secondValue = NoSetOption;
+    for (std::size_t slot = 0; slot < SetLabelSlots; ++slot)
+    {
+        std::uint8_t firstOption = 0;
+        std::uint8_t firstValue = 0;
+        if (slot < SetPairCount)
+        {
+            firstOption = byteAt(SetPairOptions + 2 * slot);
+            secondOption = byteAt(SetPairOptions + 2 * slot + 1);
+            firstValue = byteAt(SetPairValues + 2 * slot);
+            secondValue = byteAt(SetPairValues + 2 * slot + 1);
+        }
+        else if (slot < SetExtraEnd)
+        {
+            firstOption = byteAt(SetExtraOptions + slot);
+            firstValue = byteAt(SetExtraValues + slot);
+        }
+        else
+        {
+            firstOption = byteAt(SetFullOptions + slot);
+            firstValue = byteAt(SetFullValues + slot);
+        }
+        if (firstOption != NoSetOption)
+        {
+            if (auto written = WriteTheLabelOption(context.texts, lines, next, firstOption, firstValue);
+                !written.HasValue())
+                return Core::Unexpected(written.Error());
+        }
+        if (secondOption != NoSetOption)
+        {
+            if (auto written = WriteTheLabelOption(context.texts, lines, next, secondOption, secondValue);
+                !written.HasValue())
+                return Core::Unexpected(written.Error());
+        }
+    }
+    return next;
+}
+} // namespace
+
 Core::Expected<void, std::string> DrawTheSetLabel(Ui::GameHudContext& context)
 {
     Player::ItemSetState& sets = context.world.ItemSets();
@@ -552,55 +676,10 @@ Core::Expected<void, std::string> DrawTheSetLabel(Ui::GameHudContext& context)
     lines.colors[1] = TooltipGold;
     lines.text[2] = "\n";
     lines.text[3] = "\n";
-    std::size_t next = SetLabelFirstLine;
-    // 0x40ed11 and 0x40ed15: the second option and its value start at 0xff, and after the sixth pair that pair's remain
-    // (Q-C592).
-    std::uint8_t secondOption = NoSetOption;
-    std::uint8_t secondValue = NoSetOption;
-    const auto writeOption = [&](std::uint8_t option, std::uint8_t value) -> Core::Expected<void, std::string>
-    {
-        if (next >= TooltipLineCount)
-            return Core::Unexpected(std::string("0x40edee: el cartel del set pasa de 30 renglones (el original "
-                                                "escribe sobre el ítem del cursor, 0x7879f80)"));
-        if (auto written = WriteTheSetOption(context.texts, lines.text[next], option, value); !written.HasValue())
-            return written;
-        lines.colors[next] = TooltipBlue;
-        lines.bold[next] = 0;
-        ++next;
-        return {};
-    };
-    for (std::size_t slot = 0; slot < SetLabelSlots; ++slot)
-    {
-        std::uint8_t firstOption = 0;
-        std::uint8_t firstValue = 0;
-        if (slot < SetPairCount)
-        {
-            firstOption = byteAt(SetPairOptions + 2 * slot);
-            secondOption = byteAt(SetPairOptions + 2 * slot + 1);
-            firstValue = byteAt(SetPairValues + 2 * slot);
-            secondValue = byteAt(SetPairValues + 2 * slot + 1);
-        }
-        else if (slot < SetExtraEnd)
-        {
-            firstOption = byteAt(SetExtraOptions + slot);
-            firstValue = byteAt(SetExtraValues + slot);
-        }
-        else
-        {
-            firstOption = byteAt(SetFullOptions + slot);
-            firstValue = byteAt(SetFullValues + slot);
-        }
-        if (firstOption != NoSetOption)
-        {
-            if (auto written = writeOption(firstOption, firstValue); !written.HasValue())
-                return written;
-        }
-        if (secondOption != NoSetOption)
-        {
-            if (auto written = writeOption(secondOption, secondValue); !written.HasValue())
-                return written;
-        }
-    }
+    const auto written = WriteTheLabelOptions(context, set);
+    if (!written.HasValue())
+        return Core::Unexpected(written.Error());
+    std::size_t next = written.Value();
     if (next + 2 > TooltipLineCount)
         return Core::Unexpected(std::string("0x40ee79: el cartel del set pasa de 30 renglones (el original escribe "
                                             "sobre el ítem del cursor, 0x7879f80)"));

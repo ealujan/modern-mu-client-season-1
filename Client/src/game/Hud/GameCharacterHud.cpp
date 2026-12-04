@@ -37,6 +37,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <utility>
 
 // 0x5ee2e0 (10336 bytes) and the range of 0x5f7440 that follows it, checked against the PE c32bbd5f: 06, "La ventana
 // del personaje".
@@ -204,6 +205,28 @@ struct Window
     std::int32_t y = WindowY;
 };
 
+// 0x5ee629..0x5ee69c: [0x6d5ec4] is the chosen group's slot and [0x6d5ecc] its number; the group's name is that of
+// 0x7d36bb0 + 0x21e · slot, which 0x4c1860 set.
+Core::Expected<std::string, std::string> TheServerLine(const Ui::GameHudContext& context)
+{
+    if (!context.chosenServer)
+        return Core::Unexpected(std::string("0x5ee629: sin el servidor elegido ([0x6d5ec4] y [0x6d5ecc] en −1)"));
+    const std::uint16_t group = FrontEnd::GroupOf(*context.chosenServer);
+    const std::optional<int> slot = FrontEnd::GroupSlot(group);
+    if (!slot)
+        return Core::Unexpected(std::format("0x5ee629: el grupo {} del servidor elegido no tiene lugar", group));
+    const int number = FrontEnd::ServerNumber(*context.chosenServer);
+    const bool nonPvp = FrontEnd::IsNonPvp(*slot, number);
+    // 0x447c70: 460 without PvP and 461 otherwise, like the account title.
+    auto serverFormat = TextOf(context, FrontEnd::LoginTitleText(*slot, number), nonPvp ? "0x5ee668" : "0x5ee696");
+    if (!serverFormat.HasValue())
+        return Core::Unexpected(serverFormat.Error());
+    auto groupName = TextOf(context, FrontEnd::GroupNameText(group), "0x5ee660");
+    if (!groupName.HasValue())
+        return Core::Unexpected(groupName.Error());
+    return Sprintf(serverFormat.Value(), groupName.Value(), static_cast<std::int32_t>(number));
+}
+
 // 0x5ee2e0..0x5ee7f0: the background, the name, the class and the server, and the stats' backgrounds.
 Core::Expected<void, std::string> DrawTheHeader(Window& window)
 {
@@ -242,31 +265,16 @@ Core::Expected<void, std::string> DrawTheHeader(Window& window)
     context.hud.textColors.background = NameBackground;
     context.hud.textColors.text = PkNameColor(window.hero.pk);
     DrawCentered(context, x + 0x23, y + 0xc, name, Ui::WindowDrawing::BoxWidth(context, 120));
-    // 0x5ee629..0x5ee69c: [0x6d5ec4] is the chosen group's slot and [0x6d5ecc] its number; the group's name is that of
-    // 0x7d36bb0 + 0x21e · slot, which 0x4c1860 set.
-    if (!context.chosenServer)
-        return Core::Unexpected(std::string("0x5ee629: sin el servidor elegido ([0x6d5ec4] y [0x6d5ecc] en −1)"));
-    const std::uint16_t group = FrontEnd::GroupOf(*context.chosenServer);
-    const std::optional<int> slot = FrontEnd::GroupSlot(group);
-    if (!slot)
-        return Core::Unexpected(std::format("0x5ee629: el grupo {} del servidor elegido no tiene lugar", group));
-    const int number = FrontEnd::ServerNumber(*context.chosenServer);
-    const bool nonPvp = FrontEnd::IsNonPvp(*slot, number);
-    // 0x447c70: 460 without PvP and 461 otherwise, like the account title.
-    auto serverFormat = TextOf(context, FrontEnd::LoginTitleText(*slot, number), nonPvp ? "0x5ee668" : "0x5ee696");
-    if (!serverFormat.HasValue())
-        return Core::Unexpected(serverFormat.Error());
-    auto groupName = TextOf(context, FrontEnd::GroupNameText(group), "0x5ee660");
-    if (!groupName.HasValue())
-        return Core::Unexpected(groupName.Error());
-    const std::string server = Sprintf(serverFormat.Value(), groupName.Value(), static_cast<std::int32_t>(number));
+    auto server = TheServerLine(context);
+    if (!server.HasValue())
+        return Core::Unexpected(std::move(server).Error());
     // 0x5ee6a1..0x5ee6bf: a = (float)(sin(T · 0.001f) + 1), on the x87.
     const float alpha =
         F32(Math::RoundedSin(static_cast<double>(context.worldClock) * static_cast<double>(0.001f)) + 1.0);
     sprites.SetColor(Color{1.0f, 1.0f, 1.0f, F32(2.0 - static_cast<double>(alpha))});
     DrawCentered(context, x + 0x16, y + 0x16, className, Ui::WindowDrawing::BoxWidth(context, 150));
     sprites.SetColor(Color{1.0f, 1.0f, 1.0f, alpha});
-    DrawCentered(context, x + 0x16, y + 0x16, server, Ui::WindowDrawing::BoxWidth(context, 150));
+    DrawCentered(context, x + 0x16, y + 0x16, server.Value(), Ui::WindowDrawing::BoxWidth(context, 150));
     sprites.SetColor(White);
     // 0x5ee786..0x5ee7f0: [0x6c9330] buttons and one more of backgrounds, every 60.
     const std::int32_t backs = (window.heroClass == CharacterClass::DarkLord ? 5 : 4) + 1;
@@ -339,12 +347,82 @@ Core::Expected<void, std::string> DrawTheLevel(Window& window)
     return {};
 }
 
+// Access 7 (0x5ef450..0x5ef55f).
+std::string TheDamageLine(Window& window, const Player::OwnAttackDamage& attack, std::string_view rateFormat,
+                          std::string_view damageFormat)
+{
+    Ui::GameHudContext& context = window.context;
+    const Kernel::OwnCharacterRecord& own = window.own;
+    const auto access = OwnAccess(context);
+    std::int32_t bonus = own.word4e;
+    if ((window.hero.flags78 & AgilityBonusFlag) == AgilityBonusFlag)
+    {
+        const auto agility = static_cast<std::int32_t>(StatPlus(own.agility, own.word2c));
+        bonus += agility;
+        const std::int32_t party = context.hud.partyCount;
+        if (party >= 3)
+            bonus =
+                Truncate(static_cast<double>(party - 2) * static_cast<double>(0.01f) * static_cast<double>(agility) +
+                         static_cast<double>(bonus));
+    }
+    std::uint32_t min = attack.min;
+    std::uint32_t max = attack.max;
+    if ((window.hero.flags78 & LevelBonusFlag) == LevelBonusFlag)
+    {
+        const std::uint32_t extra = own.level / 3u + 45u;
+        min += extra;
+        max += extra;
+    }
+    return bonus > 0 ? Sprintf(rateFormat, min, max, bonus) : Sprintf(damageFormat, min, max);
+}
+
+constexpr std::size_t FirstArmorSlot = 2;
+constexpr std::size_t LastArmorSlot = 6;
+
+// 0x5ef62a..0x5ef8ac: slots 2 to 6, one access each, up to the first empty or broken one; class 3 may have no helm.
+bool AllTheArmorIsWorn(Window& window)
+{
+    for (std::size_t slot = FirstArmorSlot; slot <= LastArmorSlot; ++slot)
+    {
+        const auto access = OwnAccess(window.context);
+        const Kernel::ItemState& item = window.own.equipment[slot];
+        const bool empty = TypeOf(item) == -1;
+        const bool helmOptional = window.heroClass == CharacterClass::MagicGladiator && slot == FirstArmorSlot;
+        if ((empty && !helmOptional) || (!empty && item.durability == 0))
+            return false;
+    }
+    return true;
+}
+
+// Access 9 (0x5efa0e..0x5efc5f): slots 3 to 6 with the same type % 512 as the helm, or as the armor in class 3, which
+// has to be one of four.
+bool TheArmorIsOneSet(Window& window)
+{
+    const Kernel::OwnCharacterRecord& own = window.own;
+    const auto access = OwnAccess(window.context);
+    std::int32_t reference = 0;
+    if (window.heroClass == CharacterClass::MagicGladiator)
+    {
+        const std::int32_t armor = TypeOf(own.equipment[3]);
+        if (std::ranges::find(GladiatorSetArmors, armor) == std::end(GladiatorSetArmors))
+            return false;
+        reference = armor % 512;
+    }
+    else
+        reference = TypeOf(own.equipment[2]) % 512;
+    for (std::size_t slot = 3; slot <= LastArmorSlot; ++slot)
+    {
+        if (TypeOf(own.equipment[slot]) % 512 != reference)
+            return false;
+    }
+    return true;
+}
+
 // 0x5eee60..0x5efa0e: the strength, the damage and whether the equipment is a full set (the result).
 Core::Expected<bool, std::string> DrawTheStrength(Window& window)
 {
     Ui::GameHudContext& context = window.context;
     const Kernel::OwnCharacterRecord& own = window.own;
-    const Kernel::ActorState& hero = window.hero;
     const std::int32_t x = window.x;
     const std::int32_t y = window.y;
     auto strengthFormat = TextOf(context, StrengthText, "0x5ef04e");
@@ -372,79 +450,10 @@ Core::Expected<bool, std::string> DrawTheStrength(Window& window)
     }
     const Player::OwnAttackDamage attack = Player::AttackDamageOf(
         own, window.heroClass, Player::HeldItemOf(context.world.Cursor()), context.ownRecordDepth, context.random);
-    {
-        // Access 7 (0x5ef450..0x5ef55f).
-        const auto access = OwnAccess(context);
-        std::int32_t bonus = own.word4e;
-        if ((hero.flags78 & AgilityBonusFlag) == AgilityBonusFlag)
-        {
-            const auto agility = static_cast<std::int32_t>(StatPlus(own.agility, own.word2c));
-            bonus += agility;
-            const std::int32_t party = context.hud.partyCount;
-            if (party >= 3)
-                bonus = Truncate(static_cast<double>(party - 2) * static_cast<double>(0.01f) *
-                                     static_cast<double>(agility) +
-                                 static_cast<double>(bonus));
-        }
-        std::uint32_t min = attack.min;
-        std::uint32_t max = attack.max;
-        if ((hero.flags78 & LevelBonusFlag) == LevelBonusFlag)
-        {
-            const std::uint32_t extra = own.level / 3u + 45u;
-            min += extra;
-            max += extra;
-        }
-        text = bonus > 0 ? Sprintf(rateFormat.Value(), min, max, bonus) : Sprintf(damageFormat.Value(), min, max);
-    }
+    text = TheDamageLine(window, attack, rateFormat.Value(), damageFormat.Value());
     SetColors(context, attack.highlighted ? AddedStatColor : LineColor, LineBackground);
     DrawFromLeft(context, x + 0x18, y + 0x8c, text, Ui::WindowDrawing::BoxWidth(context, 130));
-    // 0x5ef62a..0x5ef8ac: slots 2 to 6, one access each, up to the first empty or broken one; class 3 may have no helm.
-    bool fullSet = true;
-    constexpr std::size_t FirstArmorSlot = 2;
-    constexpr std::size_t LastArmorSlot = 6;
-    for (std::size_t slot = FirstArmorSlot; slot <= LastArmorSlot; ++slot)
-    {
-        const auto access = OwnAccess(context);
-        const Kernel::ItemState& item = own.equipment[slot];
-        const bool empty = TypeOf(item) == -1;
-        const bool helmOptional = window.heroClass == CharacterClass::MagicGladiator && slot == FirstArmorSlot;
-        if ((empty && !helmOptional) || (!empty && item.durability == 0))
-        {
-            fullSet = false;
-            break;
-        }
-    }
-    if (!fullSet)
-        return false;
-    {
-        // Access 9 (0x5efa0e..0x5efc5f): slots 3 to 6 with the same type % 512 as the helm, or as the armor in class 3,
-        // which has to be one of four.
-        const auto access = OwnAccess(context);
-        std::int32_t reference = 0;
-        bool compare = true;
-        if (window.heroClass == CharacterClass::MagicGladiator)
-        {
-            const std::int32_t armor = TypeOf(own.equipment[3]);
-            if (std::ranges::find(GladiatorSetArmors, armor) == std::end(GladiatorSetArmors))
-                fullSet = false;
-            reference = armor % 512;
-            compare = fullSet;
-        }
-        else
-            reference = TypeOf(own.equipment[2]) % 512;
-        if (compare)
-        {
-            for (std::size_t slot = 3; slot <= LastArmorSlot; ++slot)
-            {
-                if (TypeOf(own.equipment[slot]) % 512 != reference)
-                {
-                    fullSet = false;
-                    break;
-                }
-            }
-        }
-    }
-    return fullSet;
+    return AllTheArmorIsWorn(window) && TheArmorIsOneSet(window);
 }
 
 // 0x5efc5f..0x5f0236: the agility, the defense and the speed.
@@ -498,6 +507,26 @@ Core::Expected<void, std::string> DrawTheAgility(Window& window, bool fullSet)
     return {};
 }
 
+// The staff's addition: its byte +0x16 by what is left of its durability.
+Core::Expected<std::int32_t, std::string> TheStaffBonus(const Ui::GameHudContext& context,
+                                                        const Kernel::ItemState& right, std::int32_t maxBefore)
+{
+    const std::int32_t type = TypeOf(right);
+    if (context.items == nullptr)
+        return Core::Unexpected(std::string("0x5f05a2: sin Item.bmd"));
+    const auto record = context.items->Record(static_cast<std::size_t>(type));
+    if (!record)
+        return Core::Unexpected(std::format("0x5f05a2: Item.bmd no tiene el tipo {}", type));
+    constexpr std::size_t MagicDurabilityByte = 0x2e;
+    const float share = F32(static_cast<double>(right.byte16) * static_cast<double>(0.01f));
+    const float factor =
+        Player::ItemDurabilityFactor(right.durability, std::to_integer<std::uint8_t>((*record)[MagicDurabilityByte]),
+                                     right.scalar1Low, right.flags1b, right.flags1c);
+    // 0x5f05d1..0x5f05dd: (f − r · f) · max, on the x87.
+    return Truncate((static_cast<double>(share) - static_cast<double>(factor) * static_cast<double>(share)) *
+                    static_cast<double>(maxBefore));
+}
+
 // 0x5f04b1..0x5f0633, with the record open: the magic of classes 0 and 3, with access 13 inside access 12.
 Core::Expected<void, std::string> DrawTheMagic(Window& window)
 {
@@ -540,21 +569,10 @@ Core::Expected<void, std::string> DrawTheMagic(Window& window)
         auto format = TextOf(context, MagicBonusText, "0x5f05f1");
         if (!format.HasValue())
             return Core::Unexpected(format.Error());
-        if (context.items == nullptr)
-            return Core::Unexpected(std::string("0x5f05a2: sin Item.bmd"));
-        const auto record = context.items->Record(static_cast<std::size_t>(type));
-        if (!record)
-            return Core::Unexpected(std::format("0x5f05a2: Item.bmd no tiene el tipo {}", type));
-        constexpr std::size_t MagicDurabilityByte = 0x2e;
-        const float share = F32(static_cast<double>(right.byte16) * static_cast<double>(0.01f));
-        const float factor = Player::ItemDurabilityFactor(right.durability,
-                                                          std::to_integer<std::uint8_t>((*record)[MagicDurabilityByte]),
-                                                          right.scalar1Low, right.flags1b, right.flags1c);
-        // 0x5f05d1..0x5f05dd: (f − r · f) · max, on the x87.
-        const std::int32_t bonus =
-            Truncate((static_cast<double>(share) - static_cast<double>(factor) * static_cast<double>(share)) *
-                     static_cast<double>(maxBefore));
-        text = Sprintf(format.Value(), min, max, bonus);
+        const auto bonus = TheStaffBonus(context, right, maxBefore);
+        if (!bonus.HasValue())
+            return Core::Unexpected(bonus.Error());
+        text = Sprintf(format.Value(), min, max, bonus.Value());
     }
     else
     {
@@ -567,94 +585,81 @@ Core::Expected<void, std::string> DrawTheMagic(Window& window)
     return {};
 }
 
-// 0x5f0236..0x5f0a6c: the vitality, the life, the energy, the mana, the magic, the skill damage, the points to
-// distribute and the letters, all with access 12 open.
-Core::Expected<void, std::string> DrawTheVitality(Window& window)
+struct VitalityFormats
+{
+    std::string_view vitality;
+    std::string_view life;
+    std::string_view energy;
+    std::string_view mana;
+    std::string_view letters;
+};
+
+Core::Expected<VitalityFormats, std::string> TheVitalityFormats(const Ui::GameHudContext& context)
+{
+    auto vitality = TextOf(context, VitalityText, "0x5f0243");
+    auto life = TextOf(context, LifeText, "0x5f02c2");
+    auto energy = TextOf(context, EnergyText, "0x5f0356");
+    auto mana = TextOf(context, ManaText, "0x5f03d5");
+    auto letters = TextOf(context, LettersText, "0x5f093f");
+    for (const auto* text : {&vitality, &life, &energy, &mana, &letters})
+    {
+        if (!text->HasValue())
+            return Core::Unexpected(text->Error());
+    }
+    return VitalityFormats{.vitality = vitality.Value(),
+                           .life = life.Value(),
+                           .energy = energy.Value(),
+                           .mana = mana.Value(),
+                           .letters = letters.Value()};
+}
+
+// 0x5f0633..0x5f06f2: the Dark Knight's and the Dark Lord's skill damage by energy; class 3's, fixed and one line
+// lower.
+Core::Expected<void, std::string> DrawTheSkillDamage(Window& window, std::uint32_t energy)
 {
     Ui::GameHudContext& context = window.context;
-    const Kernel::OwnCharacterRecord& own = window.own;
-    const std::int32_t x = window.x;
-    const std::int32_t y = window.y;
-    auto vitalityFormat = TextOf(context, VitalityText, "0x5f0243");
-    auto lifeFormat = TextOf(context, LifeText, "0x5f02c2");
-    auto energyFormat = TextOf(context, EnergyText, "0x5f0356");
-    auto manaFormat = TextOf(context, ManaText, "0x5f03d5");
-    auto lettersFormat = TextOf(context, LettersText, "0x5f093f");
-    if (!vitalityFormat.HasValue())
-        return Core::Unexpected(vitalityFormat.Error());
-    if (!lifeFormat.HasValue())
-        return Core::Unexpected(lifeFormat.Error());
-    if (!energyFormat.HasValue())
-        return Core::Unexpected(energyFormat.Error());
-    if (!manaFormat.HasValue())
-        return Core::Unexpected(manaFormat.Error());
-    if (!lettersFormat.HasValue())
-        return Core::Unexpected(lettersFormat.Error());
+    auto format = TextOf(context, SkillDamageText, "0x5f065a");
+    if (!format.HasValue())
+        return Core::Unexpected(format.Error());
+    std::uint32_t percent = 200;
+    int line = window.y + 0x14f;
+    if (window.heroClass == CharacterClass::DarkKnight)
+        percent = energy / 10u + 200u;
+    else if (window.heroClass == CharacterClass::DarkLord)
+        percent = energy / 20u + 200u;
+    else
+        line = window.y + 0x15e;
+    const std::string text = Sprintf(format.Value(), percent);
+    DrawFromLeft(context, window.x + 0x18, line, text, Ui::WindowDrawing::BoxWidth(context, 130));
+    return {};
+}
+
+// 0x5f070b..0x5f0884: the points to distribute and one button per stat, pressed with the button down over it.
+Core::Expected<void, std::string> DrawThePointsToDistribute(Window& window)
+{
+    Ui::GameHudContext& context = window.context;
+    auto format = TextOf(context, PointsText, "0x5f0732");
+    if (!format.HasValue())
+        return Core::Unexpected(format.Error());
     SelectFont(context, FontKind::Bold);
-    const auto access = OwnAccess(context);
-    context.hud.textColors.text = StatColor(own.word2e);
-    std::string text = Sprintf(vitalityFormat.Value(), StatPlus(own.vitality, own.word2e));
-    context.hud.textColors.background = Render::PackedColor{};
-    DrawCentered(context, x + 0xe, y + 0xf0, text, Ui::WindowDrawing::BoxWidth(context, 70));
-    SelectFont(context, FontKind::Normal);
-    text = Sprintf(lifeFormat.Value(), static_cast<std::uint32_t>(own.life), static_cast<std::uint32_t>(own.maxLife));
-    SetColors(context, LineColor, LineBackground);
-    DrawFromLeft(context, x + 0x18, y + 0x104, text, Ui::WindowDrawing::BoxWidth(context, 130));
-    SelectFont(context, FontKind::Bold);
-    const std::uint32_t energy = StatPlus(own.energy, own.word30);
-    context.hud.textColors.text = StatColor(own.word30);
-    text = Sprintf(energyFormat.Value(), energy);
-    context.hud.textColors.background = Render::PackedColor{};
-    DrawCentered(context, x + 0xe, y + 300, text, Ui::WindowDrawing::BoxWidth(context, 70));
-    SelectFont(context, FontKind::Normal);
-    text = Sprintf(manaFormat.Value(), static_cast<std::uint32_t>(own.mana), static_cast<std::uint32_t>(own.maxMana));
-    SetColors(context, LineColor, LineBackground);
-    DrawFromLeft(context, x + 0x18, y + 0x140, text, Ui::WindowDrawing::BoxWidth(context, 130));
-    if (window.heroClass == CharacterClass::DarkWizard || window.heroClass == CharacterClass::MagicGladiator)
+    const std::string text = Sprintf(format.Value(), static_cast<std::uint32_t>(window.own.levelUpPoints));
+    SetColors(context, LevelUpColor, LevelUpBackground);
+    DrawCentered(context, window.x + 0x5f, window.y + 0x32, text, Ui::WindowDrawing::BoxWidth(context, 80));
+    const std::int32_t buttons = window.heroClass == CharacterClass::DarkLord ? 5 : 4;
+    const float left = F32(static_cast<double>(static_cast<float>(window.x)) + 125.0);
+    for (std::int32_t i = 0; i < buttons; ++i)
     {
-        if (auto magic = DrawTheMagic(window); !magic.HasValue())
-            return magic;
+        const float top = F32(static_cast<double>(i * 60) + static_cast<double>(static_cast<float>(window.y)) + 115.0);
+        const bool pressed = context.leftDown && Ui::WindowDrawing::MouseInSquare(context, left, top, 24.0f);
+        Quad(context.sprites, pressed ? 0x121 : 0x120, left, top, 24.0f, 24.0f, 0.75f, 0.75f);
     }
-    // 0x5f0633..0x5f06f2: the Dark Knight's and the Dark Lord's skill damage by energy; class 3's, fixed and one line
-    // lower.
-    if (window.heroClass == CharacterClass::DarkKnight || window.heroClass == CharacterClass::MagicGladiator ||
-        window.heroClass == CharacterClass::DarkLord)
-    {
-        auto format = TextOf(context, SkillDamageText, "0x5f065a");
-        if (!format.HasValue())
-            return Core::Unexpected(format.Error());
-        std::uint32_t percent = 200;
-        int line = y + 0x14f;
-        if (window.heroClass == CharacterClass::DarkKnight)
-            percent = energy / 10u + 200u;
-        else if (window.heroClass == CharacterClass::DarkLord)
-            percent = energy / 20u + 200u;
-        else
-            line = y + 0x15e;
-        text = Sprintf(format.Value(), percent);
-        DrawFromLeft(context, x + 0x18, line, text, Ui::WindowDrawing::BoxWidth(context, 130));
-    }
-    if (own.levelUpPoints != 0)
-    {
-        // 0x5f070b..0x5f0884: the points to distribute and one button per stat, pressed with the button down over it.
-        auto format = TextOf(context, PointsText, "0x5f0732");
-        if (!format.HasValue())
-            return Core::Unexpected(format.Error());
-        SelectFont(context, FontKind::Bold);
-        text = Sprintf(format.Value(), static_cast<std::uint32_t>(own.levelUpPoints));
-        SetColors(context, LevelUpColor, LevelUpBackground);
-        DrawCentered(context, x + 0x5f, y + 0x32, text, Ui::WindowDrawing::BoxWidth(context, 80));
-        const std::int32_t buttons = window.heroClass == CharacterClass::DarkLord ? 5 : 4;
-        const float left = F32(static_cast<double>(static_cast<float>(x)) + 125.0);
-        for (std::int32_t i = 0; i < buttons; ++i)
-        {
-            const float top = F32(static_cast<double>(i * 60) + static_cast<double>(static_cast<float>(y)) + 115.0);
-            const bool pressed = context.leftDown && Ui::WindowDrawing::MouseInSquare(context, left, top, 24.0f);
-            Quad(context.sprites, pressed ? 0x121 : 0x120, left, top, 24.0f, 24.0f, 0.75f, 0.75f);
-        }
-    }
-    // 0x5f088a..0x5f0935: the bars' letters. The first, by +0x44 · 100 / +0x46 signed; the second divides +0x48 · 100
-    // by 1 (Q-C670), so past 10 it is always 40.
+    return {};
+}
+
+// 0x5f088a..0x5f0935: the bars' letters. The first, by +0x44 · 100 / +0x46 signed; the second divides +0x48 · 100 by 1
+// (Q-C670), so past 10 it is always 40.
+Core::Expected<std::pair<std::int32_t, std::int32_t>, std::string> TheBarLetters(const Kernel::OwnCharacterRecord& own)
+{
     std::int32_t first = 100;
     const auto added = static_cast<std::int16_t>(own.addedPoints);
     if (added > 10)
@@ -671,8 +676,62 @@ Core::Expected<void, std::string> DrawTheVitality(Window& window)
         const std::int32_t ratio = own.word48 * 100 / 1;
         second = ratio <= 10 ? 70 : ratio <= 30 ? 60 : ratio > 50 ? 40 : 50;
     }
+    return std::pair{first, second};
+}
+
+// 0x5f0236..0x5f0a6c: the vitality, the life, the energy, the mana, the magic, the skill damage, the points to
+// distribute and the letters, all with access 12 open.
+Core::Expected<void, std::string> DrawTheVitality(Window& window)
+{
+    Ui::GameHudContext& context = window.context;
+    const Kernel::OwnCharacterRecord& own = window.own;
+    const std::int32_t x = window.x;
+    const std::int32_t y = window.y;
+    auto formats = TheVitalityFormats(context);
+    if (!formats.HasValue())
+        return Core::Unexpected(std::move(formats).Error());
+    const VitalityFormats& format = formats.Value();
+    SelectFont(context, FontKind::Bold);
+    const auto access = OwnAccess(context);
+    context.hud.textColors.text = StatColor(own.word2e);
+    std::string text = Sprintf(format.vitality, StatPlus(own.vitality, own.word2e));
+    context.hud.textColors.background = Render::PackedColor{};
+    DrawCentered(context, x + 0xe, y + 0xf0, text, Ui::WindowDrawing::BoxWidth(context, 70));
     SelectFont(context, FontKind::Normal);
-    text = Sprintf(lettersFormat.Value(), first, second);
+    text = Sprintf(format.life, static_cast<std::uint32_t>(own.life), static_cast<std::uint32_t>(own.maxLife));
+    SetColors(context, LineColor, LineBackground);
+    DrawFromLeft(context, x + 0x18, y + 0x104, text, Ui::WindowDrawing::BoxWidth(context, 130));
+    SelectFont(context, FontKind::Bold);
+    const std::uint32_t energy = StatPlus(own.energy, own.word30);
+    context.hud.textColors.text = StatColor(own.word30);
+    text = Sprintf(format.energy, energy);
+    context.hud.textColors.background = Render::PackedColor{};
+    DrawCentered(context, x + 0xe, y + 300, text, Ui::WindowDrawing::BoxWidth(context, 70));
+    SelectFont(context, FontKind::Normal);
+    text = Sprintf(format.mana, static_cast<std::uint32_t>(own.mana), static_cast<std::uint32_t>(own.maxMana));
+    SetColors(context, LineColor, LineBackground);
+    DrawFromLeft(context, x + 0x18, y + 0x140, text, Ui::WindowDrawing::BoxWidth(context, 130));
+    if (window.heroClass == CharacterClass::DarkWizard || window.heroClass == CharacterClass::MagicGladiator)
+    {
+        if (auto magic = DrawTheMagic(window); !magic.HasValue())
+            return magic;
+    }
+    if (window.heroClass == CharacterClass::DarkKnight || window.heroClass == CharacterClass::MagicGladiator ||
+        window.heroClass == CharacterClass::DarkLord)
+    {
+        if (auto damage = DrawTheSkillDamage(window, energy); !damage.HasValue())
+            return damage;
+    }
+    if (own.levelUpPoints != 0)
+    {
+        if (auto points = DrawThePointsToDistribute(window); !points.HasValue())
+            return points;
+    }
+    const auto letters = TheBarLetters(own);
+    if (!letters.HasValue())
+        return Core::Unexpected(letters.Error());
+    SelectFont(context, FontKind::Normal);
+    text = Sprintf(format.letters, letters.Value().first, letters.Value().second);
     SetColors(context, PointsLineColor, LineBackground);
     DrawCentered(context, x + 0x5b, y + 0x41, text, Ui::WindowDrawing::BoxWidth(context, 84));
     return {};

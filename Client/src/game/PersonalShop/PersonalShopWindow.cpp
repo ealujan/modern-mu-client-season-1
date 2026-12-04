@@ -332,6 +332,42 @@ Core::Expected<bool, std::string> AnswerThePriceDialog(const Ui::GameUiContext& 
     return false;
 }
 
+void ClearTheWarning(Kernel::TradeState& trade)
+{
+    trade.warningKind = 0;
+    trade.warningByte = NoAnswer;
+}
+
+Core::Expected<bool, std::string> AnswerTheTradeWarning(const Ui::GameUiContext& context, std::uint8_t answer)
+{
+    Kernel::TradeState& trade = context.world.Trade();
+    ClearTheWarning(trade);
+    if (answer == No)
+        return false;
+    // 0x5d966b..0x5d9b74: the own OK flips, 0x78abaa5 at 1 and the C1 04 3C with the new one, in C3.
+    trade.ownOk = trade.ownOk == 0 ? 1 : 0;
+    trade.changed = 1;
+    if (auto sent = SendInC3(context, Protocol::Social::WriteTradeOkButton(trade.ownOk), "0x5d968e"); !sent.HasValue())
+        return Core::Unexpected(std::move(sent).Error());
+    return false;
+}
+
+Core::Expected<bool, std::string> AnswerTheBuyWarning(const Ui::GameUiContext& context, std::uint8_t answer)
+{
+    ClearTheWarning(context.world.Trade());
+    if (answer == No)
+        return false;
+    // 0x5d9c82..0x5da58d: with the owner's key (its low WORD), the 3F 06.
+    const Kernel::PersonalShopState& shops = context.world.PersonalShop();
+    if (shops.ownerKey == 0)
+        return false;
+    const auto slot = static_cast<std::uint8_t>(context.world.Cursor().slot78a6758 & 0xff);
+    if (auto sent = SendInC3(context, Shop::WriteBuyItem(shops.ownerKey, shops.ownerName, slot), "0x5d9c9e");
+        !sent.HasValue())
+        return Core::Unexpected(std::move(sent).Error());
+    return false;
+}
+
 // 0x5d8e00..0x5dc790: the warning `kind` (from 1 to 6) with its answer.
 Core::Expected<bool, std::string> AnswerTheWarning(const Ui::GameUiContext& context,
                                                    const Items::InventoryMoveContext& moves, std::int32_t kind,
@@ -341,11 +377,6 @@ Core::Expected<bool, std::string> AnswerTheWarning(const Ui::GameUiContext& cont
     const std::uint8_t answer = trade.warningByte;
     if (answer != Yes && answer != No)
         return false;
-    const auto clear = [&trade]
-    {
-        trade.warningKind = 0;
-        trade.warningByte = NoAnswer;
-    };
     switch (kind)
     {
     case 1:
@@ -357,38 +388,11 @@ Core::Expected<bool, std::string> AnswerTheWarning(const Ui::GameUiContext& cont
             return Core::Unexpected(std::move(answered).Error());
         return false;
     case TradeWarningKind:
-    {
-        if (answer == No)
-        {
-            clear();
-            return false;
-        }
-        // 0x5d966b..0x5d9b74: the own OK flips, 0x78abaa5 at 1 and the C1 04 3C with the new one, in C3.
-        clear();
-        trade.ownOk = trade.ownOk == 0 ? 1 : 0;
-        trade.changed = 1;
-        if (auto sent = SendInC3(context, Protocol::Social::WriteTradeOkButton(trade.ownOk), "0x5d968e");
-            !sent.HasValue())
-            return Core::Unexpected(std::move(sent).Error());
-        return false;
-    }
+        return AnswerTheTradeWarning(context, answer);
     case BuyWarningKind:
-    {
-        clear();
-        if (answer == No)
-            return false;
-        // 0x5d9c82..0x5da58d: with the owner's key (its low WORD), the 3F 06.
-        const Kernel::PersonalShopState& shops = context.world.PersonalShop();
-        if (shops.ownerKey == 0)
-            return false;
-        const auto slot = static_cast<std::uint8_t>(context.world.Cursor().slot78a6758 & 0xff);
-        if (auto sent = SendInC3(context, Shop::WriteBuyItem(shops.ownerKey, shops.ownerName, slot), "0x5d9c9e");
-            !sent.HasValue())
-            return Core::Unexpected(std::move(sent).Error());
-        return false;
-    }
+        return AnswerTheBuyWarning(context, answer);
     case PriceWarningKind:
-        clear();
+        ClearTheWarning(trade);
         if (answer == No)
         {
             // 0x5dc765..0x5dc778.
@@ -429,6 +433,41 @@ void OpenTheShopDialog(Kernel::WorldState& world, std::int32_t mode)
     edit.base.y = ShopEditY;
 }
 
+namespace
+{
+// 0x626102..0x6261f7: the OK with the click reads the EDIT (the vtable + 0x50, up to 0xff bytes, and its length to
+// 0x7758590) and with the title keeps it if 0x5ebbd0 allows it (otherwise, the 1130 of type 1 with the name of
+// 0x7d3a15c, an empty .bss string); with the price, the atoi to 0x77f3b6c.
+Core::Expected<void, std::string> ReadTheShopDialog(const Ui::GameUiContext& context, Chat::ChatRuntime& chat)
+{
+    Ui::ChatInputState& input = context.world.ChatInput();
+    Kernel::PersonalShopState& shops = context.world.PersonalShop();
+    Ui::CopyIntoTheBuffer(input.messageBuffer, input.dialogEdit.text.Value());
+    input.messageLength = static_cast<std::int32_t>(Ui::CStringOf(input.messageBuffer).size());
+    const std::string_view typed = Ui::CStringOf(input.messageBuffer);
+    if (shops.dialogMode == ShopPriceMode)
+    {
+        input.typedMoney = Crt::Atoi(typed);
+        return {};
+    }
+    if (shops.dialogMode != ShopTitleMode)
+        return {};
+    const std::span<const std::string> filter =
+        context.chat != nullptr ? context.chat->filter : std::span<const std::string>{};
+    if (Ui::IsAShopTitle(typed, filter))
+    {
+        shops.ownTitle = std::string(typed);
+        return {};
+    }
+    const std::optional<std::string_view> text = Ui::TextAt(context.texts, BadTitleText);
+    if (!text)
+        return Core::Unexpected(std::format("0x6261cc: sin el texto {} de Text.bmd", BadTitleText));
+    if (context.measure == nullptr)
+        return Core::Unexpected(std::string("0x6261d6: el mensaje del texto 1130 sin medidor"));
+    return Chat::AddGameMessage(context.world, chat, *context.measure, context.screen, {}, *text, Ui::SystemMessage);
+}
+} // namespace
+
 Core::Expected<void, std::string> StepTheShopDialog(const Ui::GameUiContext& context, Chat::ChatRuntime& chat)
 {
     Ui::ChatInputState& input = context.world.ChatInput();
@@ -439,38 +478,13 @@ Core::Expected<void, std::string> StepTheShopDialog(const Ui::GameUiContext& con
         return context.mouseX >= left && context.mouseY >= ShopButtonTop && context.mouseX <= right &&
                context.mouseY <= ShopButtonBottom;
     };
-    // 0x626102..0x6261f7: the OK with the click reads the EDIT (the vtable + 0x50, up to 0xff bytes, and its length to
-    // 0x7758590) and with the title keeps it if 0x5ebbd0 allows it (otherwise, the 1130 of type 1 with the name of
-    // 0x7d3a15c, an empty .bss string); with the price, the atoi to 0x77f3b6c.
     std::int32_t pressed = -1;
     if (click && in(ShopOkLeft, ShopOkRight))
     {
         pressed = 1;
         click = false;
-        Ui::CopyIntoTheBuffer(input.messageBuffer, input.dialogEdit.text.Value());
-        input.messageLength = static_cast<std::int32_t>(Ui::CStringOf(input.messageBuffer).size());
-        const std::string_view typed = Ui::CStringOf(input.messageBuffer);
-        if (shops.dialogMode == ShopTitleMode)
-        {
-            const std::span<const std::string> filter =
-                context.chat != nullptr ? context.chat->filter : std::span<const std::string>{};
-            if (Ui::IsAShopTitle(typed, filter))
-                shops.ownTitle = std::string(typed);
-            else
-            {
-                const std::optional<std::string_view> text = Ui::TextAt(context.texts, BadTitleText);
-                if (!text)
-                    return Core::Unexpected(std::format("0x6261cc: sin el texto {} de Text.bmd", BadTitleText));
-                if (context.measure == nullptr)
-                    return Core::Unexpected(std::string("0x6261d6: el mensaje del texto 1130 sin medidor"));
-                if (auto said = Chat::AddGameMessage(context.world, chat, *context.measure, context.screen, {}, *text,
-                                                     Ui::SystemMessage);
-                    !said.HasValue())
-                    return said;
-            }
-        }
-        else if (shops.dialogMode == ShopPriceMode)
-            input.typedMoney = Crt::Atoi(typed);
+        if (auto read = ReadTheShopDialog(context, chat); !read.HasValue())
+            return read;
     }
     // 0x6261f7..0x626230: the cancel, with the click that remains.
     if (click && in(ShopCancelLeft, ShopCancelRight))

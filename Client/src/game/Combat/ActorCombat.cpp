@@ -516,6 +516,40 @@ Core::Expected<void, std::string> StartTheAttack(Kernel::ActorState& actor,
     return SetActorAttack(actor, CombatContextOf(resources));
 }
 
+namespace
+{
+// 0x4f4f3a..0x4f4f5b: 0x518cf0(0xd4, +0x10, +0x1c, +0xf4, 0, 0, −1, 0, 0, 0, 0), the ownerless saw (with the table
+// full, nothing). Then sound 0x10.
+Core::Expected<void, std::string> SawAttack(const Kernel::ActorState& actor, const ActorCombatContext& context)
+{
+    const auto sawed = Effects::CreateWizardModelEffect(
+        context.world.Map().effects,
+        Effects::WizardArguments(Effects::SawEffect, actor.position, actor.angles, actor.light, 0), context.random,
+        WizardServicesOf(context));
+    if (!sawed.HasValue())
+        return Core::Unexpected(std::format("0x4f4f5b: la sierra 0xd4 del 0x27: {}", sawed.Error()));
+    context.world.RequestSound(Audio::SoundId{0x10}, actor.position);
+    return {};
+}
+
+// 0x4f4f98..0x4f4fc4: 0x518cf0(0x5da, +0x10, +0x1c, +0xf4, 0, 0, −1, 0, 0, 0, 0), the ownerless strike
+// (Effects/SkillBurstEffects; with the table full, nothing), and sound 0x79.
+Core::Expected<void, std::string> FlameBurstAttack(const Kernel::ActorState& actor, const ActorCombatContext& context)
+{
+    const auto struck = Effects::CreateHighModelEffect(
+        {.type = Effects::FlameBurstEffect, .position = actor.position, .angles = actor.angles, .light = actor.light},
+        Effects::HighEffectContext{.world = context.world,
+                                   .random = context.random,
+                                   .models = context.models,
+                                   .terrain = context.terrain,
+                                   .faunaModels = context.faunaModels});
+    if (!struck.HasValue())
+        return Core::Unexpected(std::format("0x4f4fb9: {}", struck.Error()));
+    context.world.RequestSound(Audio::SoundId{0x79});
+    return {};
+}
+} // namespace
+
 Core::Expected<void, std::string> SetActorAttack(Kernel::ActorState& actor, const ActorCombatContext& context)
 {
     switch (actor.type)
@@ -525,42 +559,18 @@ Core::Expected<void, std::string> SetActorAttack(Kernel::ActorState& actor, cons
             return attacked;
         break;
     case 0x27:
-    {
-        // 0x4f4f3a..0x4f4f5b: 0x518cf0(0xd4, +0x10, +0x1c, +0xf4, 0, 0, −1, 0, 0, 0, 0), the ownerless saw (with the
-        // table full, nothing). Then sound 0x10.
-        const auto sawed = Effects::CreateWizardModelEffect(
-            context.world.Map().effects,
-            Effects::WizardArguments(Effects::SawEffect, actor.position, actor.angles, actor.light, 0), context.random,
-            WizardServicesOf(context));
-        if (!sawed.HasValue())
-            return Core::Unexpected(std::format("0x4f4f5b: la sierra 0xd4 del 0x27: {}", sawed.Error()));
-        context.world.RequestSound(Audio::SoundId{0x10}, actor.position);
+        if (auto sawed = SawAttack(actor, context); !sawed.HasValue())
+            return sawed;
         break;
-    }
     case 0x28:
         if (auto set = SetTheAction(actor, context, 1); !set.HasValue())
             return set;
         context.world.RequestSound(Audio::SoundId{0x10}, actor.position);
         break;
     case 0x33:
-    {
-        // 0x4f4f98..0x4f4fc4: 0x518cf0(0x5da, +0x10, +0x1c, +0xf4, 0, 0, −1, 0, 0, 0, 0), the ownerless strike
-        // (Effects/SkillBurstEffects; with the table full, nothing), and sound 0x79.
-        const auto struck =
-            Effects::CreateHighModelEffect({.type = Effects::FlameBurstEffect,
-                                            .position = actor.position,
-                                            .angles = actor.angles,
-                                            .light = actor.light},
-                                           Effects::HighEffectContext{.world = context.world,
-                                                                      .random = context.random,
-                                                                      .models = context.models,
-                                                                      .terrain = context.terrain,
-                                                                      .faunaModels = context.faunaModels});
-        if (!struck.HasValue())
-            return Core::Unexpected(std::format("0x4f4fb9: {}", struck.Error()));
-        context.world.RequestSound(Audio::SoundId{0x79});
+        if (auto struck = FlameBurstAttack(actor, context); !struck.HasValue())
+            return struck;
         break;
-    }
     case 0x172:
     {
         // 0x4f4fd7..0x4f502f

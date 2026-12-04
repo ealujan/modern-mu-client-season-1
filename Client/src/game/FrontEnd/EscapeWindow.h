@@ -102,6 +102,7 @@ public:
     void Draw(Render::SpriteBatch& sprites, Render::Frame::ITextDrawer& text, Core::PixelSize screen);
 
 private:
+    [[nodiscard]] std::optional<EscapeWindowEvent> StepTheCountdown(double elapsedMs);
     void Place(Core::PixelSize screen);
 
     Ui::TextureSizes m_sizes;

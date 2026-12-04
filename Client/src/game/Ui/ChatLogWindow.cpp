@@ -208,6 +208,90 @@ void HoverTheRows(ChatLogState& log, const ChatLogFrame& frame, const ChatLogGlo
     }
 }
 
+void ClickTheLogTrack(ChatLogState& log, const ChatLogFrame& frame, const ChatLogGlobals& globals,
+                      const ChatLogStepView& view, ChatLogStepResult& result)
+{
+    const std::int32_t inset = log.barMode == 1 ? 8 : 0;
+    const std::int32_t barX = frame.x + inset - 0x13 + frame.width;
+    const std::int32_t thumbWidth = Truncate(frame.thumbWidth);
+    if (InRect(view, barX, Truncate(frame.thumbY), thumbWidth, Truncate(frame.thumbHeight), TopLeftRect))
+    {
+        if (log.state == 0 && globals.capture == 0)
+        {
+            globals.capture = ChatLogId;
+            log.state = 2;
+            log.dragOffset = static_cast<float>(static_cast<double>(view.mouseY) - static_cast<double>(frame.thumbY));
+        }
+    }
+    else if (InRect(view, barX, Truncate(frame.barTop), thumbWidth,
+                    Truncate(static_cast<double>(frame.thumbY) - static_cast<double>(frame.barTop)), TopLeftRect))
+        Repeat(log, globals.modes, log.trackRepeat, -log.rows, std::nullopt, result);
+    else if (InRect(view, barX, Truncate(static_cast<double>(frame.thumbHeight) + static_cast<double>(frame.thumbY)),
+                    thumbWidth,
+                    Truncate(static_cast<double>(frame.barBottom) - static_cast<double>(frame.thumbY) -
+                             static_cast<double>(frame.thumbHeight)),
+                    TopLeftRect))
+        Repeat(log, globals.modes, log.trackRepeat, log.rows, std::nullopt, result);
+}
+
+void ClickTheLog(ChatLogState& log, ChatLogFrame& frame, const ChatLogGlobals& globals, const ChatLogStepView& view,
+                 ChatLogStepResult& result)
+{
+    globals.focusedList = ChatLogId;
+    GrabOrPress(log, frame, globals, view, result);
+    const std::int32_t inset = log.barMode == 1 ? 8 : 0;
+    const std::int32_t margin = log.barMode != 1 ? 8 : 0;
+    const std::int32_t arrowX = frame.x + inset - 0x15 + frame.width;
+    if (InRect(view, arrowX, frame.y - frame.height + margin, ArrowSize, ArrowSize, TopLeftRect))
+        Repeat(log, globals.modes, log.arrowRepeat, -1, ChatButtonSound, result);
+    if (InRect(view, arrowX, frame.y - (margin + ArrowSize), ArrowSize, ArrowSize, TopLeftRect))
+        Repeat(log, globals.modes, log.arrowRepeat, 1, ChatButtonSound, result);
+    if (log.rows <= VisibleInTheLog(log, globals.modes))
+        ClickTheLogTrack(log, frame, globals, view, result);
+}
+
+void ReleaseTheLog(ChatLogState& log, const ChatLogGlobals& globals)
+{
+    log.state = 0;
+    if (globals.capture == ChatLogId)
+        globals.capture = 0;
+}
+
+void ResizeTheLog(ChatLogState& log, const ChatLogFrame& frame, const ChatLogGlobals& globals,
+                  const ChatLogStepView& view)
+{
+    globals.mouseOnUi = 1;
+    log.rows = ((frame.y - view.mouseY + ResizeSlack) / ResizeStep) * 3;
+    if (log.rows < MinRows)
+        log.rows = MinRows;
+    else if (log.rows > MaxRows)
+        log.rows = MaxRows;
+    const std::int32_t visible = VisibleInTheLog(log, globals.modes);
+    if (visible >= log.rows && visible - log.scroll < log.rows)
+        log.scroll = visible - log.rows;
+}
+
+void DragTheLogThumb(ChatLogState& log, ChatLogFrame& frame, const ChatLogGlobals& globals, const ChatLogStepView& view)
+{
+    globals.mouseOnUi = 1;
+    // FILD, FSUB of the float and FST: the count goes on with the unrounded value and the thumb stays in float.
+    const double top = static_cast<double>(view.mouseY) - static_cast<double>(log.dragOffset);
+    frame.thumbY = static_cast<float>(top);
+    const std::int32_t visible = VisibleInTheLog(log, globals.modes);
+    if (top < static_cast<double>(frame.barTop))
+        log.scroll = visible - log.rows;
+    else if (top <= static_cast<double>(frame.barBottom) - static_cast<double>(frame.thumbHeight))
+    {
+        const double small = frame.thumbHeight <= MinThumb ? 1.0 : 0.0;
+        const double below = static_cast<double>(frame.barBottom) - static_cast<double>(frame.thumbY) -
+                             static_cast<double>(frame.thumbHeight) + DragHalf;
+        const double track = static_cast<double>(frame.barBottom) - static_cast<double>(frame.barTop) - small;
+        log.scroll = Truncate(static_cast<double>(visible) * (below / track));
+    }
+    else
+        log.scroll = 0;
+}
+
 // 0x479960, the vtable + 0x20.
 bool StepTheLogMouse(ChatLogState& log, ChatLogFrame& frame, const ChatLogGlobals& globals, const ChatLogStepView& view,
                      ChatLogStepResult& result)
@@ -227,96 +311,16 @@ bool StepTheLogMouse(ChatLogState& log, ChatLogFrame& frame, const ChatLogGlobal
             log.trackRepeat = 0;
         }
         else
-        {
-            globals.focusedList = ChatLogId;
-            GrabOrPress(log, frame, globals, view, result);
-            const std::int32_t inset = log.barMode == 1 ? 8 : 0;
-            const std::int32_t margin = log.barMode != 1 ? 8 : 0;
-            const std::int32_t arrowX = frame.x + inset - 0x15 + frame.width;
-            if (InRect(view, arrowX, frame.y - frame.height + margin, ArrowSize, ArrowSize, TopLeftRect))
-                Repeat(log, globals.modes, log.arrowRepeat, -1, ChatButtonSound, result);
-            if (InRect(view, arrowX, frame.y - (margin + ArrowSize), ArrowSize, ArrowSize, TopLeftRect))
-                Repeat(log, globals.modes, log.arrowRepeat, 1, ChatButtonSound, result);
-            if (log.rows <= VisibleInTheLog(log, globals.modes))
-            {
-                const std::int32_t barX = frame.x + inset - 0x13 + frame.width;
-                const std::int32_t thumbWidth = Truncate(frame.thumbWidth);
-                if (InRect(view, barX, Truncate(frame.thumbY), thumbWidth, Truncate(frame.thumbHeight), TopLeftRect))
-                {
-                    if (log.state == 0 && globals.capture == 0)
-                    {
-                        globals.capture = ChatLogId;
-                        log.state = 2;
-                        log.dragOffset =
-                            static_cast<float>(static_cast<double>(view.mouseY) - static_cast<double>(frame.thumbY));
-                    }
-                }
-                else if (InRect(view, barX, Truncate(frame.barTop), thumbWidth,
-                                Truncate(static_cast<double>(frame.thumbY) - static_cast<double>(frame.barTop)),
-                                TopLeftRect))
-                    Repeat(log, globals.modes, log.trackRepeat, -log.rows, std::nullopt, result);
-                else if (InRect(view, barX,
-                                Truncate(static_cast<double>(frame.thumbHeight) + static_cast<double>(frame.thumbY)),
-                                thumbWidth,
-                                Truncate(static_cast<double>(frame.barBottom) - static_cast<double>(frame.thumbY) -
-                                         static_cast<double>(frame.thumbHeight)),
-                                TopLeftRect))
-                    Repeat(log, globals.modes, log.trackRepeat, log.rows, std::nullopt, result);
-            }
-        }
+            ClickTheLog(log, frame, globals, view, result);
         globals.mouseOnUi = 1;
         handled = true;
     }
-    if (log.state == 1)
-    {
-        if (!globals.leftClick)
-        {
-            log.state = 0;
-            if (globals.capture == ChatLogId)
-                globals.capture = 0;
-        }
-        else
-        {
-            globals.mouseOnUi = 1;
-            log.rows = ((frame.y - view.mouseY + ResizeSlack) / ResizeStep) * 3;
-            if (log.rows < MinRows)
-                log.rows = MinRows;
-            else if (log.rows > MaxRows)
-                log.rows = MaxRows;
-            const std::int32_t visible = VisibleInTheLog(log, globals.modes);
-            if (visible >= log.rows && visible - log.scroll < log.rows)
-                log.scroll = visible - log.rows;
-        }
-    }
+    if ((log.state == 1 || log.state == 2) && !globals.leftClick)
+        ReleaseTheLog(log, globals);
+    else if (log.state == 1)
+        ResizeTheLog(log, frame, globals, view);
     else if (log.state == 2)
-    {
-        if (!globals.leftClick)
-        {
-            log.state = 0;
-            if (globals.capture == ChatLogId)
-                globals.capture = 0;
-        }
-        else
-        {
-            globals.mouseOnUi = 1;
-            // FILD, FSUB of the float and FST: the count goes on with the unrounded value and the thumb stays in float.
-            const double top = static_cast<double>(view.mouseY) - static_cast<double>(log.dragOffset);
-            frame.thumbY = static_cast<float>(top);
-            const std::int32_t visible = VisibleInTheLog(log, globals.modes);
-            if (top < static_cast<double>(frame.barTop))
-                log.scroll = visible - log.rows;
-            else if (top <= static_cast<double>(frame.barBottom) - static_cast<double>(frame.thumbHeight))
-            {
-                const double small = frame.thumbHeight <= MinThumb ? 1.0 : 0.0;
-                const double below = static_cast<double>(frame.barBottom) - static_cast<double>(frame.thumbY) -
-                                     static_cast<double>(frame.thumbHeight) + DragHalf;
-                const double track = static_cast<double>(frame.barBottom) - static_cast<double>(frame.barTop) - small;
-                log.scroll = Truncate(static_cast<double>(visible) * (below / track));
-            }
-            else
-                log.scroll = 0;
-        }
-    }
+        DragTheLogThumb(log, frame, globals, view);
     HoverTheRows(log, frame, globals, view);
     return handled;
 }

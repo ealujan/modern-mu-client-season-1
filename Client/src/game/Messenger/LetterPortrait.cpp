@@ -473,6 +473,39 @@ Core::Expected<std::int32_t, std::string> NextIn(const std::array<std::int32_t, 
         return Core::Unexpected(std::format("0x495a85: el índice {} queda fuera de la lista de 0x495a20", at));
     return actions[static_cast<std::size_t>(at)];
 }
+
+// 0x495b00..0x495b33: SetActorAttack (0x4f4a10, with its rand()) with the world at 0; with the world back, +0x381 at
+// 1, the frame (+0x114) at 0 and the target (+0x3a4) at 0xffff.
+Core::Expected<void, std::string> StrikeInThePortrait(Kernel::ActorState& actor,
+                                                      const Kernel::WorldEntryResources& resources)
+{
+    {
+        const MapAtZero map(resources.world);
+        if (auto attacked = Combat::SetActorAttack(actor, Combat::CombatContextOf(resources)); !attacked.HasValue())
+            return Core::Unexpected(attacked.Error());
+    }
+    actor.byte381 = 1;
+    actor.animation.frame = 0.0f;
+    actor.attackTarget = NoAttackTarget;
+    return {};
+}
+
+Core::Expected<void, std::string> WalkInThePortrait(Kernel::ActorState& actor,
+                                                    const Kernel::WorldEntryResources& resources)
+{
+    const auto* player = PlayerSkeleton(resources);
+    if (player == nullptr)
+        return Core::Unexpected(std::string("0x495b43: falta Player.bmd para 0x4f37c0"));
+    const MapAtZero map(resources.world);
+    auto walked = Actors::SetActorWalk(actor, Actors::ActorWalkContext{.stop = StopContextOf(resources, *player),
+                                                                       .actionSpeeds = resources.world.ActionSpeeds(),
+                                                                       .hero = false,
+                                                                       .actorSkeleton = player});
+    if (!walked.HasValue())
+        return Core::Unexpected(walked.Error());
+    // StepSound (0x4f37c0) sends each request in the original order; the result keeps only the last.
+    return {};
+}
 } // namespace
 
 Core::Expected<void, std::string> BuildThePortrait(LetterPortrait& portrait,
@@ -603,31 +636,13 @@ Core::Expected<std::int32_t, std::string> ShowThePortraitAction(LetterPortrait& 
     }
     else if (chosen == StrikeAction)
     {
-        // 0x495b00..0x495b33: SetActorAttack (0x4f4a10, with its rand()) with the world at 0; with the world back,
-        // +0x381 at 1, the frame (+0x114) at 0 and the target (+0x3a4) at 0xffff.
-        {
-            const MapAtZero map(resources.world);
-            if (auto attacked = Combat::SetActorAttack(actor, Combat::CombatContextOf(resources)); !attacked.HasValue())
-                return Core::Unexpected(attacked.Error());
-        }
-        actor.byte381 = 1;
-        actor.animation.frame = 0.0f;
-        actor.attackTarget = NoAttackTarget;
+        if (auto struck = StrikeInThePortrait(actor, resources); !struck.HasValue())
+            return Core::Unexpected(struck.Error());
     }
     else if (chosen == WalkAction)
     {
-        const auto* player = PlayerSkeleton(resources);
-        if (player == nullptr)
-            return Core::Unexpected(std::string("0x495b43: falta Player.bmd para 0x4f37c0"));
-        const MapAtZero map(resources.world);
-        auto walked =
-            Actors::SetActorWalk(actor, Actors::ActorWalkContext{.stop = StopContextOf(resources, *player),
-                                                                 .actionSpeeds = resources.world.ActionSpeeds(),
-                                                                 .hero = false,
-                                                                 .actorSkeleton = player});
-        if (!walked.HasValue())
+        if (auto walked = WalkInThePortrait(actor, resources); !walked.HasValue())
             return Core::Unexpected(walked.Error());
-        // StepSound (0x4f37c0) sends each request in the original order; the result keeps only the last.
     }
     else if (chosen >= FirstGesture && chosen <= LastGesture)
     {

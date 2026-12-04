@@ -797,32 +797,17 @@ Core::Expected<void, std::string> RightClickWithTheShopOpen(const Ui::GameUiCont
     return {};
 }
 
-// 0x5c41f4..0x5c4b3b and 0x5c52b1..0x5c5894: the item of cell `index` of `grid` under the mouse. Mark 2 on its
-// footprint (on the other's in the trade, without overwriting the 99), the label item (0x78abaa8, its copy at 0x787a518
-// and its slot) and its help's corner. With the other's grid, only 0x5aed40 (0x5c4b2b); with the NPC shop, buy.
-// Otherwise, depending on the personal shops, the repair and the clicks, pick it up, use it, 0x5aed40 and Ctrl with Q,
-// W or E.
-Core::Expected<GridHover, std::string> HoverTheGridItem(const Ui::GameUiContext& context, const ModuleStates& states,
-                                                        Ui::PanelRegistry& panels, const HoverGrid& grid,
-                                                        std::size_t index, std::int32_t left, std::int32_t top)
+// 0x5c41f4..0x5c4284: the mark from the item's column and row, without checking the edges: a placed item fits whole.
+Core::Expected<void, std::string> MarkTheFootprint(std::span<Kernel::ItemState> cells, const Kernel::ItemState& hovered,
+                                                   Items::ItemFootprint footprint, bool otherTrade)
 {
-    Ui::GameUiState& ui = context.world.GameUi();
-    const std::span<Kernel::ItemState> cells = grid.cells;
-    const Kernel::ItemState& hovered = cells[index];
-    const bool ownTrade = grid.place == Ui::HoveredItem::Place::OwnTradeCell;
-    const bool otherTrade = grid.place == Ui::HoveredItem::Place::OtherTradeCell;
-    // 0x5c41f4..0x5c4284: Item.bmd's width and height, and the mark from the item's column and row, without checking
-    // the edges: a placed item fits whole.
-    const auto footprint = Items::ItemFootprintOf(ServicesOf(context).items, hovered.id, "0x5c4110 (0x5c420a)");
-    if (!footprint.HasValue())
-        return Core::Unexpected(footprint.Error());
-    const std::int32_t column = hovered.gridColumn;
-    const std::int32_t row = hovered.gridRow;
     constexpr auto Columns = static_cast<std::int32_t>(Kernel::InventoryColumns);
     static_assert(Columns == Kernel::TradeGridColumns && Columns == Kernel::NpcGridColumns);
-    for (std::int32_t y = row; y < row + footprint.Value().height; ++y)
+    const std::int32_t column = hovered.gridColumn;
+    const std::int32_t row = hovered.gridRow;
+    for (std::int32_t y = row; y < row + footprint.height; ++y)
     {
-        for (std::int32_t x = column; x < column + footprint.Value().width; ++x)
+        for (std::int32_t x = column; x < column + footprint.width; ++x)
         {
             const std::int32_t marked = y * Columns + x;
             if (marked >= static_cast<std::int32_t>(cells.size()))
@@ -836,14 +821,141 @@ Core::Expected<GridHover, std::string> HoverTheGridItem(const Ui::GameUiContext&
             marking.warning = HoveredMark;
         }
     }
+    return {};
+}
+
+// 0x5c4472..0x5c4a89: the click consumed and the C1 05 34 with the slot of the item's corner (row · columns + column +
+// 12) and 0x78abb10; then it goes on with the next cell (0x5c4b3b).
+Core::Expected<GridHover, std::string> RepairTheGridItem(const Ui::GameUiContext& context, const ModuleStates& states,
+                                                         const Kernel::ItemState& hovered)
+{
+    if (IsNotRepaired(hovered.id) || !context.world.Mouse().pendingClick)
+        return GridHover::Stayed;
+    context.world.Mouse().pendingClick = false;
+    constexpr auto Columns = static_cast<std::int32_t>(Kernel::InventoryColumns);
+    const auto position =
+        static_cast<std::uint8_t>((hovered.gridRow * Columns + hovered.gridColumn + FirstGridSlot) & 0xff);
+    if (auto sent = Npc::SendRepair(context.random, context.sendNpcWindow, position,
+                                    static_cast<std::uint8_t>(states.items.field78abb10 & 0xff));
+        !sent.HasValue())
+        return Core::Unexpected(sent.Error());
+    return GridHover::Stayed;
+}
+
+// 0x5c4ab7: 0x5aed40 with the grid: the inventory's with 0 and the cell + 12, the trade's own with 2 and the cell; the
+// shop's, viewing another's (0x5aedee..0x5aee10), with 5 and the cell + 0x4c, and with the own nothing (0x5c4353's
+// stay); the chaos box and the trainer's box (0x449c30) with 4 and the cell, and the warehouse's (with 0x40 open, no
+// rand()) with 1 and the cell.
+void PlaceTheItemHelp(const Ui::GameUiContext& context, Ui::PanelRegistry& panels, const HoverGrid& grid,
+                      std::int32_t cell)
+{
+    Ui::GameUiState& ui = context.world.GameUi();
+    if (grid.place == Ui::HoveredItem::Place::ShopCell)
+    {
+        if (context.world.PersonalShop().mode == Kernel::OtherShopView)
+        {
+            ui.field78abb28 = OtherShopTooltip;
+            ui.field78abb2c = cell + FirstPersonalShopSlot;
+        }
+    }
+    else if (grid.grid == Kernel::CursorGrid::ChaosBox || grid.grid == Kernel::CursorGrid::TrainerBox)
+    {
+        ui.field78abb28 = ChaosBoxHelpPlace;
+        ui.field78abb2c = cell;
+    }
+    else if (grid.grid == Kernel::CursorGrid::NpcGrid)
+    {
+        if (panels.IsOpen(Ui::WarehousePanel))
+        {
+            ui.field78abb28 = WarehouseHelpPlace;
+            ui.field78abb2c = cell;
+        }
+    }
+    else
+    {
+        const bool ownTrade = grid.place == Ui::HoveredItem::Place::OwnTradeCell;
+        ui.field78abb28 = ownTrade ? OwnTradeTooltip : 0;
+        ui.field78abb2c = ownTrade ? cell : cell + FirstGridSlot;
+    }
+}
+
+// 0x5c4abf..0x5c4b29: GetAsyncKeyState(0x11) and 0x553520 of Q, W and E, in that order; the first wins.
+void SetTheQuickSlotByCtrl(const Ui::GameUiContext& context, const Kernel::ItemState& hovered)
+{
+    if (!context.input.IsDown(CtrlKey.key))
+        return;
+    for (std::size_t slot = 0; slot < CtrlQuickSlotLetters.size(); ++slot)
+    {
+        if (!KeyEdge(context.world.GameUi(), context.input, Letter(CtrlQuickSlotLetters[slot])))
+            continue;
+        context.world.Hud().quickSlots.types[slot] = static_cast<std::int16_t>(hovered.id);
+        context.world.Hud().quickSlots.levels[slot] =
+            static_cast<std::int32_t>((hovered.scalar1Low >> LevelShift) & LevelMask);
+        return;
+    }
+}
+
+// The rest of the hover, out of the personal shops: the repair, the pick up, the use, the help and Ctrl with Q, W or E.
+Core::Expected<GridHover, std::string> ClickTheGridItem(const Ui::GameUiContext& context, const ModuleStates& states,
+                                                        Ui::PanelRegistry& panels, const HoverGrid& grid,
+                                                        std::size_t index)
+{
+    const Kernel::ItemState& hovered = grid.cells[index];
+    if (context.world.Panels().repairMode != 0)
+        return RepairTheGridItem(context, states, hovered);
+    // 0x5c4a8e..0x5c4a9f and 0x5c52b1..0x5c5894: pick it up.
+    if (context.world.Mouse().pendingClick && states.movement.gateRequestBlocked == 0)
+    {
+        auto picked = grid.place == Ui::HoveredItem::Place::OwnTradeCell
+                          ? Items::PickUpFromTheTradeGrid(MovesOf(context, states), index)
+                      : grid.place == Ui::HoveredItem::Place::InventoryCell
+                          ? Items::PickUpFromTheGrid(MovesOf(context, states), index)
+                          : Items::PickUpFromOtherGrid(MovesOf(context, states), grid.grid, index);
+        if (!picked.HasValue())
+            return Core::Unexpected(picked.Error());
+        if (auto after = AfterThePickUp(context, panels, grid); !after.HasValue())
+            return Core::Unexpected(after.Error());
+        return GridHover::PickedUp;
+    }
+    // 0x5c4aa5..0x5c4aac.
+    if (context.world.GameUi().rightClick)
+    {
+        if (auto used = UseTheGridItem(context, states, panels, grid, index); !used.HasValue())
+            return Core::Unexpected(used.Error());
+        return GridHover::RightClicked;
+    }
+    PlaceTheItemHelp(context, panels, grid, static_cast<std::int32_t>(index));
+    SetTheQuickSlotByCtrl(context, hovered);
+    return GridHover::Stayed;
+}
+
+// 0x5c41f4..0x5c4b3b and 0x5c52b1..0x5c5894: the item of cell `index` of `grid` under the mouse. Mark 2 on its
+// footprint (on the other's in the trade, without overwriting the 99), the label item (0x78abaa8, its copy at 0x787a518
+// and its slot) and its help's corner. With the other's grid, only 0x5aed40 (0x5c4b2b); with the NPC shop, buy.
+// Otherwise, depending on the personal shops, the repair and the clicks, pick it up, use it, 0x5aed40 and Ctrl with Q,
+// W or E.
+Core::Expected<GridHover, std::string> HoverTheGridItem(const Ui::GameUiContext& context, const ModuleStates& states,
+                                                        Ui::PanelRegistry& panels, const HoverGrid& grid,
+                                                        std::size_t index, std::int32_t left, std::int32_t top)
+{
+    Ui::GameUiState& ui = context.world.GameUi();
+    const Kernel::ItemState& hovered = grid.cells[index];
+    const bool otherTrade = grid.place == Ui::HoveredItem::Place::OtherTradeCell;
+    // 0x5c41f4..0x5c4284: Item.bmd's width and height.
+    const auto footprint = Items::ItemFootprintOf(ServicesOf(context).items, hovered.id, "0x5c4110 (0x5c420a)");
+    if (!footprint.HasValue())
+        return Core::Unexpected(footprint.Error());
+    if (auto marked = MarkTheFootprint(grid.cells, hovered, footprint.Value(), otherTrade); !marked.HasValue())
+        return Core::Unexpected(marked.Error());
     // 0x5c4286..0x5c4302.
     const auto cell = static_cast<std::int32_t>(index);
     ui.field78aba27 = grid.kind;
     ui.hoveredItem = Ui::HoveredItem{.place = grid.place, .index = index};
     states.items.hoveredCopy = hovered;
     ui.field78abb2c = cell + FirstGridSlot;
-    ui.skillTooltipX = left + footprint.Value().width * Ui::ItemCellPixels / 2 + column * Ui::ItemCellPixels;
-    ui.skillTooltipY = top + row * Ui::ItemCellPixels;
+    ui.skillTooltipX =
+        left + footprint.Value().width * Ui::ItemCellPixels / 2 + hovered.gridColumn * Ui::ItemCellPixels;
+    ui.skillTooltipY = top + hovered.gridRow * Ui::ItemCellPixels;
     // 0x5c42fd..0x5c4308 → 0x5c4b2b: the trade's other grid, 0x5aed40 with 3 and the cell, and the next cell.
     if (otherTrade)
     {
@@ -877,83 +989,7 @@ Core::Expected<GridHover, std::string> HoverTheGridItem(const Ui::GameUiContext&
             return Core::Unexpected(clicked.Error());
         return GridHover::RightClicked;
     }
-    if (repairing)
-    {
-        if (IsNotRepaired(hovered.id) || !context.world.Mouse().pendingClick)
-            return GridHover::Stayed;
-        // 0x5c4472..0x5c4a89: the click consumed and the C1 05 34 with the slot of the item's corner (row · columns +
-        // column + 12) and 0x78abb10; then it goes on with the next cell (0x5c4b3b).
-        context.world.Mouse().pendingClick = false;
-        const auto position = static_cast<std::uint8_t>((row * Columns + column + FirstGridSlot) & 0xff);
-        if (auto sent = Npc::SendRepair(context.random, context.sendNpcWindow, position,
-                                        static_cast<std::uint8_t>(states.items.field78abb10 & 0xff));
-            !sent.HasValue())
-            return Core::Unexpected(sent.Error());
-        return GridHover::Stayed;
-    }
-    // 0x5c4a8e..0x5c4a9f and 0x5c52b1..0x5c5894: pick it up.
-    if (context.world.Mouse().pendingClick && states.movement.gateRequestBlocked == 0)
-    {
-        auto picked = ownTrade ? Items::PickUpFromTheTradeGrid(MovesOf(context, states), index)
-                      : grid.place == Ui::HoveredItem::Place::InventoryCell
-                          ? Items::PickUpFromTheGrid(MovesOf(context, states), index)
-                          : Items::PickUpFromOtherGrid(MovesOf(context, states), grid.grid, index);
-        if (!picked.HasValue())
-            return Core::Unexpected(picked.Error());
-        if (auto after = AfterThePickUp(context, panels, grid); !after.HasValue())
-            return Core::Unexpected(after.Error());
-        return GridHover::PickedUp;
-    }
-    // 0x5c4aa5..0x5c4aac.
-    if (ui.rightClick)
-    {
-        if (auto used = UseTheGridItem(context, states, panels, grid, index); !used.HasValue())
-            return Core::Unexpected(used.Error());
-        return GridHover::RightClicked;
-    }
-    // 0x5c4ab7: 0x5aed40 with the grid: the inventory's with 0 and the cell + 12, the trade's own with 2 and the cell;
-    // the shop's, viewing another's (0x5aedee..0x5aee10), with 5 and the cell + 0x4c, and with the own nothing
-    // (0x5c4353's stay); the chaos box and the trainer's box (0x449c30) with 4 and the cell, and the warehouse's (with
-    // 0x40 open, no rand()) with 1 and the cell.
-    if (grid.place == Ui::HoveredItem::Place::ShopCell)
-    {
-        if (context.world.PersonalShop().mode == Kernel::OtherShopView)
-        {
-            ui.field78abb28 = OtherShopTooltip;
-            ui.field78abb2c = cell + FirstPersonalShopSlot;
-        }
-    }
-    else if (grid.grid == Kernel::CursorGrid::ChaosBox || grid.grid == Kernel::CursorGrid::TrainerBox)
-    {
-        ui.field78abb28 = ChaosBoxHelpPlace;
-        ui.field78abb2c = cell;
-    }
-    else if (grid.grid == Kernel::CursorGrid::NpcGrid)
-    {
-        if (panels.IsOpen(Ui::WarehousePanel))
-        {
-            ui.field78abb28 = WarehouseHelpPlace;
-            ui.field78abb2c = cell;
-        }
-    }
-    else
-    {
-        ui.field78abb28 = ownTrade ? OwnTradeTooltip : 0;
-        ui.field78abb2c = ownTrade ? cell : cell + FirstGridSlot;
-    }
-    // 0x5c4abf..0x5c4b29: GetAsyncKeyState(0x11) and 0x553520 of Q, W and E, in that order; the first wins.
-    if (!context.input.IsDown(CtrlKey.key))
-        return GridHover::Stayed;
-    for (std::size_t slot = 0; slot < CtrlQuickSlotLetters.size(); ++slot)
-    {
-        if (!KeyEdge(ui, context.input, Letter(CtrlQuickSlotLetters[slot])))
-            continue;
-        context.world.Hud().quickSlots.types[slot] = static_cast<std::int16_t>(hovered.id);
-        context.world.Hud().quickSlots.levels[slot] =
-            static_cast<std::int32_t>((hovered.scalar1Low >> LevelShift) & LevelMask);
-        break;
-    }
-    return GridHover::Stayed;
+    return ClickTheGridItem(context, states, panels, grid, index);
 }
 
 // 0x5c4110(x, y, grid, 8, rows, kind) with the NPC windows' grids. Returns with the wait, the C3 24 lock or an item on
@@ -1024,6 +1060,19 @@ Core::Expected<void, std::string> StepTheInventoryGrid(const Ui::GameUiContext& 
     return {};
 }
 
+Core::Expected<void, std::string> ToggleThePersonalShop(Ui::PanelRegistry& panels)
+{
+    if (panels.IsOpen(Ui::PersonalShopPanel))
+    {
+        if (auto closed = panels.Close(Ui::PersonalShopPanel); !closed.HasValue())
+            return Core::Unexpected(std::move(closed).Error());
+        return {};
+    }
+    if (auto opened = panels.Open(Ui::PersonalShopPanel); !opened.HasValue())
+        return Core::Unexpected(std::move(opened).Error());
+    return {};
+}
+
 // 0x5e545f..0x5e5717: the foot buttons (repair, close and the personal shop) and the S, without the trainer's box
 // (0x449c00). With an event NPC's window (0x1000 or 0x4000), only close at x + 0x19; MuRet already stopped with it
 // open.
@@ -1036,18 +1085,6 @@ Core::Expected<void, std::string> StepTheFootButtons(const Ui::GameUiContext& co
     const std::int32_t y = context.world.Hud().inventoryY;
     const auto inFoot = [&context, x, y](std::int32_t from, std::int32_t to)
     { return InRect(context, x + from, y + 0x18b, x + to, y + 0x1a3); };
-    const auto toggleThePersonalShop = [&panels]() -> Core::Expected<void, std::string>
-    {
-        if (panels.IsOpen(Ui::PersonalShopPanel))
-        {
-            if (auto closed = panels.Close(Ui::PersonalShopPanel); !closed.HasValue())
-                return Core::Unexpected(std::move(closed).Error());
-            return {};
-        }
-        if (auto opened = panels.Open(Ui::PersonalShopPanel); !opened.HasValue())
-            return Core::Unexpected(std::move(opened).Error());
-        return {};
-    };
     if (state.delegated.trainer == TrainerWithBox)
         return {};
     if (panels.IsOpen(Ui::EventNpcPanel) || panels.IsOpen(Ui::SecondEventNpcPanel))
@@ -1079,7 +1116,7 @@ Core::Expected<void, std::string> StepTheFootButtons(const Ui::GameUiContext& co
         if (mouse.pendingClick)
         {
             mouse.pendingClick = false;
-            if (auto toggled = toggleThePersonalShop(); !toggled.HasValue())
+            if (auto toggled = ToggleThePersonalShop(panels); !toggled.HasValue())
                 return toggled;
         }
     }
@@ -1089,7 +1126,7 @@ Core::Expected<void, std::string> StepTheFootButtons(const Ui::GameUiContext& co
     if (level < PersonalShopLevel || context.world.GameUi().chatOpen || context.world.ChatInput().otherInput ||
         !KeyEdge(context.world.GameUi(), context.input, Letter('S')))
         return {};
-    return toggleThePersonalShop();
+    return ToggleThePersonalShop(panels);
 }
 
 // 0x5e4510: with the character open, the mouse over the window belongs to the UI; with points to spend (+0x68), the
@@ -1293,18 +1330,12 @@ Core::Expected<void, std::string> StepTheShopGrid(const Ui::GameUiContext& conte
     return {};
 }
 
-// 0x5e571c..0x5e5910: the other windows' grids, the trainer's box (0x44ad10) and the set label (0x40e6c0).
-Core::Expected<void, std::string> StepTheOtherGrids(const Ui::GameUiContext& context, const ModuleStates& states,
-                                                    Ui::PanelRegistry& panels)
+// 0x5e577d..0x5e589c: 0x5c4110 from the NPC window's corner, the shop grid with kind 1 and the warehouse's with 0,
+// 8 × 15 at (x + 0xf, y + 0x32), and the 8 × 4 chaos box at (x + 0xf, y + 0x6e) with the mix other than 1.
+Core::Expected<void, std::string> StepTheNpcWindowGrids(const Ui::GameUiContext& context, const ModuleStates& states,
+                                                        Ui::PanelRegistry& panels)
 {
     const Ui::PanelState& state = context.world.Panels();
-    if (panels.IsOpen(Ui::TradePanel))
-    {
-        if (auto trade = StepTheTradeGrids(context, states, panels); !trade.HasValue())
-            return trade;
-    }
-    // 0x5e577d..0x5e589c: 0x5c4110 from the NPC window's corner, the shop grid with kind 1 and the warehouse's with 0,
-    // 8 × 15 at (x + 0xf, y + 0x32), and the 8 × 4 chaos box at (x + 0xf, y + 0x6e) with the mix other than 1.
     Kernel::NpcGrids& grids = context.world.NpcGrids();
     const std::int32_t npcLeft = context.world.GameUi().npcWindowX + 0xf;
     const HoverGrid npcGrid{.cells = grids.grid,
@@ -1342,25 +1373,13 @@ Core::Expected<void, std::string> StepTheOtherGrids(const Ui::GameUiContext& con
             !hovered.HasValue())
             return hovered;
     }
-    if (panels.IsOpen(Ui::PersonalShopPanel) || panels.IsOpen(Ui::OtherShopPanel))
-    {
-        if (auto shop = StepTheShopGrid(context, states, panels); !shop.HasValue())
-            return shop;
-    }
-    // 0x5e58f2: 0x44ad10, with 0x724580 at 3, 0x5c4110(0x113, 0x6e, 0x723c80, 8, 4, 0).
-    if (state.delegated.trainer == TrainerWithBox)
-    {
-        const HoverGrid trainer{.cells = grids.trainerBox,
-                                .place = Ui::HoveredItem::Place::TrainerBoxCell,
-                                .rows = Kernel::ChaosBoxRows,
-                                .kind = 0,
-                                .grid = Kernel::CursorGrid::TrainerBox};
-        if (auto hovered = StepTheGrid(context, states, panels, trainer, TrainerBoxLeft, TrainerBoxTop);
-            !hovered.HasValue())
-            return hovered;
-    }
-    // 0x40e6c0: the mouse over the label, without looking at the click (Q-C472), turns on the set window (+0x9304),
-    // which the tooltips draw (0x40e850), and spends the click's edge.
+    return {};
+}
+
+// 0x40e6c0: the mouse over the label, without looking at the click (Q-C472), turns on the set window (+0x9304),
+// which the tooltips draw (0x40e850), and spends the click's edge.
+void StepTheSetLabel(const Ui::GameUiContext& context)
+{
     const std::int32_t x = context.world.Hud().inventoryX;
     const std::int32_t y = context.world.Hud().inventoryY;
     if (InRect(context, x + 0xe, y + 0x16, x + 0xb0, y + 0x2a))
@@ -1370,12 +1389,42 @@ Core::Expected<void, std::string> StepTheOtherGrids(const Ui::GameUiContext& con
         context.world.Mouse().updateTime = 0;
         context.world.Mouse().updateTimeMax = ButtonMouseUpdateTimeMax;
     }
+}
+
+// 0x5e571c..0x5e5910: the other windows' grids, the trainer's box (0x44ad10) and the set label (0x40e6c0).
+Core::Expected<void, std::string> StepTheOtherGrids(const Ui::GameUiContext& context, const ModuleStates& states,
+                                                    Ui::PanelRegistry& panels)
+{
+    const Ui::PanelState& state = context.world.Panels();
+    if (panels.IsOpen(Ui::TradePanel))
+    {
+        if (auto trade = StepTheTradeGrids(context, states, panels); !trade.HasValue())
+            return trade;
+    }
+    if (auto npc = StepTheNpcWindowGrids(context, states, panels); !npc.HasValue())
+        return npc;
+    if (panels.IsOpen(Ui::PersonalShopPanel) || panels.IsOpen(Ui::OtherShopPanel))
+    {
+        if (auto shop = StepTheShopGrid(context, states, panels); !shop.HasValue())
+            return shop;
+    }
+    // 0x5e58f2: 0x44ad10, with 0x724580 at 3, 0x5c4110(0x113, 0x6e, 0x723c80, 8, 4, 0).
+    if (state.delegated.trainer == TrainerWithBox)
+    {
+        const HoverGrid trainer{.cells = context.world.NpcGrids().trainerBox,
+                                .place = Ui::HoveredItem::Place::TrainerBoxCell,
+                                .rows = Kernel::ChaosBoxRows,
+                                .kind = 0,
+                                .grid = Kernel::CursorGrid::TrainerBox};
+        if (auto hovered = StepTheGrid(context, states, panels, trainer, TrainerBoxLeft, TrainerBoxTop);
+            !hovered.HasValue())
+            return hovered;
+    }
+    StepTheSetLabel(context);
     return {};
 }
 
-// 0x5e4ce0, the inventory. The other windows with a grid stop where they are first queried.
-Core::Expected<void, std::string> StepTheInventoryWindow(const Ui::GameUiContext& context, const ModuleStates& states,
-                                                         Ui::PanelRegistry& panels)
+void NoteTheMouseOverTheWindows(const Ui::GameUiContext& context, Ui::PanelRegistry& panels)
 {
     Kernel::WorldState& world = context.world;
     const Ui::PanelState& state = world.Panels();
@@ -1413,6 +1462,11 @@ Core::Expected<void, std::string> StepTheInventoryWindow(const Ui::GameUiContext
     if ((panels.IsOpen(Ui::PersonalShopPanel) || panels.IsOpen(Ui::OtherShopPanel)) &&
         InRect(context, shops.windowX, shops.windowY, shops.windowX + 0xbe, shops.windowY + 0x1b1))
         world.GameUi().mouseOnUi = 1;
+}
+
+void WarnTheItems(const Ui::GameUiContext& context)
+{
+    Kernel::WorldState& world = context.world;
     // 0x5e4f31..0x5e5128: the twelve equipment slots, each with its access, and +0x44 at 1 with a type.
     for (Kernel::ItemState& item : world.OwnCharacter().equipment)
     {
@@ -1442,6 +1496,16 @@ Core::Expected<void, std::string> StepTheInventoryWindow(const Ui::GameUiContext
     warn(world.NpcGrids().chaosBox);
     warn(world.Inventory().secondCells);
     warn(world.NpcGrids().trainerBox);
+}
+
+// 0x5e4ce0, the inventory. The other windows with a grid stop where they are first queried.
+Core::Expected<void, std::string> StepTheInventoryWindow(const Ui::GameUiContext& context, const ModuleStates& states,
+                                                         Ui::PanelRegistry& panels)
+{
+    Kernel::WorldState& world = context.world;
+    const std::int32_t y = world.Hud().inventoryY;
+    NoteTheMouseOverTheWindows(context, panels);
+    WarnTheItems(context);
     world.GameUi().field78abaac = 0;
     // 0x5e520c..0x5e5256: above y + 200 (_ftol of y + 200f), the equipment; otherwise, the grid.
     if (context.mouseY < y + 200)
@@ -1481,6 +1545,89 @@ Core::Expected<void, std::string> StepTheInventorySiblings(const Ui::GameUiConte
         !shop.HasValue())
         return shop;
     return Npc::StepTheNpcShop(context, panels, states.npcWindows, states.items);
+}
+
+Core::Expected<bool, std::string> DropOnTheNpcWindow(const Ui::GameUiContext& context,
+                                                     const Items::InventoryMoveContext& moves, std::int32_t top,
+                                                     Kernel::CursorGrid grid)
+{
+    return Items::DropOnOtherGrid(moves, Items::OtherGridDrop{.mouseX = context.mouseX,
+                                                              .mouseY = context.mouseY,
+                                                              .left = context.world.GameUi().npcWindowX + 0xf,
+                                                              .top = context.world.GameUi().npcWindowY + top,
+                                                              .grid = grid});
+}
+
+// 0x5debf0..0x5dec1e: 0x5ca250(x + 15, y + 0x6e, 0x78ab0b8, 8, 4, 4), with bl at what it returns (CL9 milestone 7).
+Core::Expected<bool, std::string> DropOnThePersonalShop(const Ui::GameUiContext& context,
+                                                        const Items::InventoryMoveContext& moves)
+{
+    const Kernel::PersonalShopState& shops = context.world.PersonalShop();
+    return Items::DropOnTheShopGrid(moves,
+                                    Items::GridDrop{.mouseX = context.mouseX,
+                                                    .mouseY = context.mouseY,
+                                                    .left = shops.windowX + ShopGridLeft,
+                                                    .top = shops.windowY + ShopGridTop,
+                                                    .inventoryOpen = false,
+                                                    .panels = nullptr},
+                                    [](Kernel::WorldState& shopWorld)
+                                    { PersonalShop::OpenTheShopDialog(shopWorld, PersonalShop::ShopPriceMode); });
+}
+
+// 0x5deb11..0x5dec41: the grids other than the inventory's, each with its IsOpen; true if the item stayed in one.
+Core::Expected<bool, std::string> DropOnTheOtherGrids(const Ui::GameUiContext& context, Ui::PanelRegistry& panels,
+                                                      const Items::InventoryMoveContext& moves)
+{
+    const Ui::PanelState& state = context.world.Panels();
+    bool inAGrid = false;
+    const auto add = [&inAGrid](const Core::Expected<bool, std::string>& dropped)
+    {
+        inAGrid = inAGrid || (dropped.HasValue() && dropped.Value());
+        return dropped.HasValue();
+    };
+    // 0x5deb1c..0x5deb43: 0x5ca250(x + 15, y + 0x10e, 0x78a92a8, 8, 4, 1), with edi at 1 from 0x5d8df3.
+    if (panels.IsOpen(Ui::TradePanel))
+    {
+        if (auto inTrade = Items::DropOnTheTradeGrid(moves, Items::GridDrop{.mouseX = context.mouseX,
+                                                                            .mouseY = context.mouseY,
+                                                                            .left = context.world.Hud().tradeX + 15,
+                                                                            .top = context.world.Hud().tradeY + 0x10e,
+                                                                            .inventoryOpen = false,
+                                                                            .panels = nullptr});
+            !add(inTrade))
+            return inTrade;
+    }
+    // 0x5deb57: 0x5ca250(x + 0xf, y + 0x32, 0x78a7070, 8, 0xf, 2).
+    if (panels.IsOpen(Ui::WarehousePanel))
+    {
+        if (auto dropped = DropOnTheNpcWindow(context, moves, 0x32, Kernel::CursorGrid::NpcGrid); !add(dropped))
+            return dropped;
+    }
+    // 0x5debe4: 0x5ca250(x + 0xf, y + 0x6e, 0x7d2d380, 8, 4, 3).
+    if ((panels.IsOpen(Ui::ChaosBoxPanel) && context.world.NpcGrids().chaosMixState != 1) ||
+        (panels.IsOpen(Ui::CastleSiegeListPanel) && state.delegated.castleSiegeListMode == SiegeListWithInventory &&
+         Ui::HeroCanCraftAtTheCastle(context.world)))
+    {
+        if (auto dropped = DropOnTheNpcWindow(context, moves, 0x6e, Kernel::CursorGrid::ChaosBox); !add(dropped))
+            return dropped;
+    }
+    if (panels.IsOpen(Ui::PersonalShopPanel) || panels.IsOpen(Ui::OtherShopPanel))
+    {
+        if (auto inShop = DropOnThePersonalShop(context, moves); !add(inShop))
+            return inShop;
+    }
+    // 0x5dec41: 0x44aca0, with 0x724580 at 3, 0x5ca250(0x113, 0x6e, 0x723c80, 8, 4, 5).
+    if (state.delegated.trainer == TrainerWithBox)
+    {
+        if (auto dropped = Items::DropOnOtherGrid(moves, Items::OtherGridDrop{.mouseX = context.mouseX,
+                                                                              .mouseY = context.mouseY,
+                                                                              .left = TrainerBoxLeft,
+                                                                              .top = TrainerBoxTop,
+                                                                              .grid = Kernel::CursorGrid::TrainerBox});
+            !add(dropped))
+            return dropped;
+    }
+    return inAGrid;
 }
 
 // 0x5ee140: the panels with their own step, without a dialog and without the Esc menu.
@@ -1529,81 +1676,10 @@ Core::Expected<void, std::string> StepTheCursorItem(const Ui::GameUiContext& con
     if (!inGrid.HasValue())
         return Core::Unexpected(inGrid.Error());
     // 0x5deb11..0x5dec41: the other grids. The siege list already stopped above.
-    bool inAGrid = inGrid.Value();
-    if (panels.IsOpen(Ui::TradePanel))
-    {
-        // 0x5deb1c..0x5deb43: 0x5ca250(x + 15, y + 0x10e, 0x78a92a8, 8, 4, 1), with edi at 1 from 0x5d8df3.
-        const auto inTrade = Items::DropOnTheTradeGrid(moves, Items::GridDrop{.mouseX = context.mouseX,
-                                                                              .mouseY = context.mouseY,
-                                                                              .left = context.world.Hud().tradeX + 15,
-                                                                              .top = context.world.Hud().tradeY + 0x10e,
-                                                                              .inventoryOpen = false,
-                                                                              .panels = nullptr});
-        if (!inTrade.HasValue())
-            return Core::Unexpected(inTrade.Error());
-        inAGrid = inAGrid || inTrade.Value();
-    }
-    const std::int32_t npcLeft = context.world.GameUi().npcWindowX + 0xf;
-    if (panels.IsOpen(Ui::WarehousePanel))
-    {
-        // 0x5deb57: 0x5ca250(x + 0xf, y + 0x32, 0x78a7070, 8, 0xf, 2).
-        const auto dropped =
-            Items::DropOnOtherGrid(moves, Items::OtherGridDrop{.mouseX = context.mouseX,
-                                                               .mouseY = context.mouseY,
-                                                               .left = npcLeft,
-                                                               .top = context.world.GameUi().npcWindowY + 0x32,
-                                                               .grid = Kernel::CursorGrid::NpcGrid});
-        if (!dropped.HasValue())
-            return Core::Unexpected(dropped.Error());
-        inAGrid = inAGrid || dropped.Value();
-    }
-    if ((panels.IsOpen(Ui::ChaosBoxPanel) && context.world.NpcGrids().chaosMixState != 1) ||
-        (panels.IsOpen(Ui::CastleSiegeListPanel) && state.delegated.castleSiegeListMode == SiegeListWithInventory &&
-         Ui::HeroCanCraftAtTheCastle(context.world)))
-    {
-        // 0x5debe4: 0x5ca250(x + 0xf, y + 0x6e, 0x7d2d380, 8, 4, 3).
-        const auto dropped =
-            Items::DropOnOtherGrid(moves, Items::OtherGridDrop{.mouseX = context.mouseX,
-                                                               .mouseY = context.mouseY,
-                                                               .left = npcLeft,
-                                                               .top = context.world.GameUi().npcWindowY + 0x6e,
-                                                               .grid = Kernel::CursorGrid::ChaosBox});
-        if (!dropped.HasValue())
-            return Core::Unexpected(dropped.Error());
-        inAGrid = inAGrid || dropped.Value();
-    }
-    if (panels.IsOpen(Ui::PersonalShopPanel) || panels.IsOpen(Ui::OtherShopPanel))
-    {
-        // 0x5debf0..0x5dec1e: 0x5ca250(x + 15, y + 0x6e, 0x78ab0b8, 8, 4, 4), with bl at what it returns (CL9 milestone
-        // 7).
-        const Kernel::PersonalShopState& shops = context.world.PersonalShop();
-        const auto inShop =
-            Items::DropOnTheShopGrid(moves,
-                                     Items::GridDrop{.mouseX = context.mouseX,
-                                                     .mouseY = context.mouseY,
-                                                     .left = shops.windowX + ShopGridLeft,
-                                                     .top = shops.windowY + ShopGridTop,
-                                                     .inventoryOpen = false,
-                                                     .panels = nullptr},
-                                     [](Kernel::WorldState& shopWorld)
-                                     { PersonalShop::OpenTheShopDialog(shopWorld, PersonalShop::ShopPriceMode); });
-        if (!inShop.HasValue())
-            return Core::Unexpected(inShop.Error());
-        inAGrid = inAGrid || inShop.Value();
-    }
-    // 0x5dec41: 0x44aca0, with 0x724580 at 3, 0x5ca250(0x113, 0x6e, 0x723c80, 8, 4, 5).
-    if (state.delegated.trainer == TrainerWithBox)
-    {
-        const auto dropped =
-            Items::DropOnOtherGrid(moves, Items::OtherGridDrop{.mouseX = context.mouseX,
-                                                               .mouseY = context.mouseY,
-                                                               .left = TrainerBoxLeft,
-                                                               .top = TrainerBoxTop,
-                                                               .grid = Kernel::CursorGrid::TrainerBox});
-        if (!dropped.HasValue())
-            return Core::Unexpected(dropped.Error());
-        inAGrid = inAGrid || dropped.Value();
-    }
+    const auto inOther = DropOnTheOtherGrids(context, panels, moves);
+    if (!inOther.HasValue())
+        return Core::Unexpected(inOther.Error());
+    const bool inAGrid = inGrid.Value() || inOther.Value();
     // 0x5dec46..0x5deca1: the click, consumed, and nothing more if it stayed in a grid.
     if (!context.world.Mouse().pendingClick)
         return {};
@@ -2048,14 +2124,218 @@ Core::Expected<void, std::string> StepTheMacros(const Ui::GameUiContext& context
     return Chat::SayTheMacros(*context.chat, pressed);
 }
 
+// 0x5a03c3..0x5a05e5: the HUD buttons, each with its rectangle: closes it if open, otherwise opens it.
+Core::Expected<void, std::string> StepTheHudButtons(const Ui::GameUiContext& context, Ui::PanelRegistry& panels)
+{
+    Kernel::MouseState& mouse = context.world.Mouse();
+    if (!mouse.pendingClick)
+        return {};
+    struct HudButton
+    {
+        Ui::PanelId id;
+        std::int32_t left, top, right, bottom;
+    };
+    constexpr std::array<HudButton, 6> Buttons{{
+        {Ui::GuildPanel, 0x246, 0x1cb, 0x27a, 0x1dd},
+        {Ui::PartyPanel, 0x15c, 0x1c4, 0x174, 0x1dc},
+        {Ui::CharacterPanel, 0x17b, 0x1c4, 0x193, 0x1dc},
+        {Ui::InventoryPanel, 0x19a, 0x1c4, 0x1b2, 0x1dc},
+        {Ui::FriendsPanel, 0x246, 0x1b3, 0x27a, 0x1c5},
+        {Ui::CommandsPanel, 6, 0x1b2, 0x3b, 0x1c5},
+    }};
+    for (const HudButton& button : Buttons)
+    {
+        if (!InRect(context, button.left, button.top, button.right, button.bottom))
+            continue;
+        mouse.pendingClick = false;
+        if (auto toggled = Toggle(panels, button.id); !toggled.HasValue())
+            return toggled;
+    }
+    return {};
+}
+
+// 0x5a10e7..0x5a116f: the numbers choose the skill (0x59f810), without the 0x73 dialog (0x5a10f0, with 0x6c7b8c at 1:
+// it does not even check the focus), with the focus on the game, without text fields, without a skill charging
+// (0x5a1115, 0x7d368a4 at 0), without the raven's orders (0x420e30, Shift with 1 to 4) and without Alt.
+void StepTheSkillNumbers(const Ui::GameUiContext& context)
+{
+    const Ui::GameUiState& ui = context.world.GameUi();
+    if (context.world.Dialogs().current == MoneyDialog || context.world.ChatInput().focus != Ui::ChatFocus::Game ||
+        ui.chatOpen || context.world.ChatInput().otherInput || ui.rightHoldFrames != 0)
+        return;
+    if (StepThePetOrderKeys(context) || context.input.IsDown(Key::Alt))
+        return;
+    // 0x5a1139..0x5a116a: 1 to 9 and then 0, each one that is down.
+    for (int digit = 1; digit <= 10; ++digit)
+    {
+        if (context.input.IsDown(Digit(digit % 10).key))
+            static_cast<void>(ChooseTheSkillByKey(context, static_cast<std::uint8_t>(digit % 10)));
+    }
+}
+
+// 0x5a2b47..0x5a32dd: the right click on the three quick slots, if the hero is not dying. A slot without its item in
+// the inventory (0x558110 gives −1) goes on with the next.
+Core::Expected<void, std::string> StepTheQuickSlotClick(const Ui::GameUiContext& context, const ModuleStates& states,
+                                                        Ui::PanelRegistry& panels)
+{
+    Ui::GameUiState& ui = context.world.GameUi();
+    if (context.world.Hero().dying != 0 || !ui.rightClick)
+        return {};
+    const std::span<const Kernel::ItemState, Kernel::InventoryCellCount> cells(context.world.Inventory().cells);
+    for (std::int32_t slot = 0; slot < 3; ++slot)
+    {
+        const std::int32_t left = 0xd0 + 0x1f * slot;
+        if (!ui.rightClick || !InRect(context, left, 0x1c4, left + 0x14, 0x1d8))
+            continue;
+        ui.rightClick = false;
+        auto found = Items::FindQuickSlotItem(context.world.Hud().quickSlots, cells, slot,
+                                              states.movement.gateRequestBlocked != 0);
+        if (!found.HasValue())
+            return Core::Unexpected(found.Error());
+        // 0x5a2bc8..0x5a32cc: use it (CL9 milestone 5) and leave the slots.
+        if (found.Value())
+            return Items::UseInventoryItem(MovesOf(context, states), panels, static_cast<std::int32_t>(*found.Value()));
+    }
+    return {};
+}
+
+// 0x5a343e..0x5a359a: Q, W and E only without a text field, with all this closed and the hero alive. The trade and NPC
+// shop queries take one rand() each on every step. 0x77f3b68, between 0x40000 and the dialog (0x5a34c3), was already
+// checked by 0x6578e0, the first.
+Core::Expected<void, std::string> StepTheQuickSlotKeys(const Ui::GameUiContext& context, const ModuleStates& states,
+                                                       Ui::PanelRegistry& panels)
+{
+    if (Ui::GameTextInputBusy(context.world) || panels.IsOpen(Ui::TradePanel) || panels.IsOpen(Ui::WarehousePanel) ||
+        panels.IsOpen(Ui::NpcShopPanel) || panels.IsOpen(Ui::ChaosBoxPanel) || panels.IsOpen(Ui::SecondGuildPanel) ||
+        context.world.Dialogs().current != 0 || context.world.Panels().field78abb00 != 0 ||
+        panels.IsOpen(Ui::QuestPanel) || panels.IsOpen(Ui::EventNpcPanel) || panels.IsOpen(Ui::SecondEventNpcPanel) ||
+        panels.IsOpen(Ui::Panel2000) || panels.IsOpen(Ui::PersonalShopPanel) || panels.IsOpen(Ui::OtherShopPanel) ||
+        panels.IsOpen(Ui::TrainerPanel) || context.world.Hero().dying != 0)
+        return {};
+    const std::span<const Kernel::ItemState, Kernel::InventoryCellCount> cells(context.world.Inventory().cells);
+    // 0x5a35a6, 0x5a3d2a and 0x5a44b1: slot 0, 1 and 2. Without its item in the inventory, the next key.
+    constexpr std::array<char, 3> QuickSlotLetters{'Q', 'W', 'E'};
+    for (int slot = 0; slot < 3; ++slot)
+    {
+        const char letter = QuickSlotLetters[static_cast<std::size_t>(slot)];
+        if (!KeyEdge(context.world.GameUi(), context.input, Letter(letter)))
+            continue;
+        auto found = Items::FindQuickSlotItem(context.world.Hud().quickSlots, cells, slot,
+                                              states.movement.gateRequestBlocked != 0);
+        if (!found.HasValue())
+            return Core::Unexpected(found.Error());
+        // 0x5a35e0.., 0x5a3d64.. and 0x5a44eb..: use it (CL9 milestone 5); the next key is read the same.
+        if (found.Value())
+        {
+            if (auto used = Items::UseInventoryItem(MovesOf(context, states), panels,
+                                                    static_cast<std::int32_t>(*found.Value()));
+                !used.HasValue())
+                return used;
+        }
+    }
+    return {};
+}
+
+// The panel letters: the first one pressed toggles its panel.
+Core::Expected<bool, std::string> ToggleByTheLetter(const Ui::GameUiContext& context, Ui::PanelRegistry& panels)
+{
+    struct PanelLetter
+    {
+        char letter;
+        Ui::PanelId id;
+    };
+    constexpr std::array<PanelLetter, 9> Letters{{
+        {'G', Ui::GuildPanel},
+        {'P', Ui::PartyPanel},
+        {'T', Ui::QuestPanel},
+        {'C', Ui::CharacterPanel},
+        {'I', Ui::InventoryPanel},
+        {'V', Ui::InventoryPanel},
+        {'F', Ui::FriendsPanel},
+        {'M', Ui::MovePanel},
+        {'D', Ui::CommandsPanel},
+    }};
+    for (const PanelLetter& letter : Letters)
+    {
+        if (!KeyEdge(context.world.GameUi(), context.input, Letter(letter.letter)))
+            continue;
+        // 0x5a4ea6: the common tail.
+        if (auto toggled = Toggle(panels, letter.id); !toggled.HasValue())
+            return Core::Unexpected(std::move(toggled).Error());
+        return true;
+    }
+    return false;
+}
+
+// 0x5a4ec2..0x5a4f2e: B, with the NPC shop open and 0x78abb09, the shop's repair mode.
+void ToggleTheShopRepair(const Ui::GameUiContext& context, Ui::PanelRegistry& panels)
+{
+    Ui::PanelState& state = context.world.Panels();
+    if (!panels.IsOpen(Ui::NpcShopPanel) || state.field78abb09 == 0 || context.world.Cursor().count != 0)
+        return;
+    if (state.repairCursor == 0)
+    {
+        state.repairCursor = 2;
+        state.repairMode = 1;
+    }
+    else
+    {
+        state.repairCursor = 0;
+        state.repairMode = 0;
+    }
+}
+
+// 0x5a4f34..0x5a54e6: R, the repair mode with the inventory (level 50 or more).
+void ToggleTheRepairMode(const Ui::GameUiContext& context, Ui::PanelRegistry& panels)
+{
+    Ui::PanelState& state = context.world.Panels();
+    std::uint16_t level = 0;
+    {
+        const Models::LogicalAccess own(context.world.OwnRecordDepth(), context.random, Models::OwnRecordCloseRandoms);
+        level = context.world.OwnCharacter().level;
+    }
+    constexpr std::uint16_t RepairLevel = 0x32;
+    bool toggle = panels.IsOpen(Ui::NpcShopPanel) && state.field78abb09 != 0 && context.world.Cursor().count == 0;
+    if (!toggle && !panels.IsOpen(Ui::TradePanel) && !panels.IsOpen(Ui::NpcShopPanel) &&
+        panels.IsOpen(Ui::InventoryPanel) && level >= RepairLevel && !panels.IsOpen(Ui::WarehousePanel) &&
+        !panels.IsOpen(Ui::ChaosBoxPanel) && !panels.IsOpen(Ui::EventNpcPanel) && state.field78abb00 == 0)
+        toggle = true;
+    if (toggle)
+    {
+        // 0x5a54c8..0x5a54e1.
+        state.repairMode = state.repairMode == 0 ? 1 : 0;
+        state.repairCursor = state.repairMode != 0 ? 2 : 0;
+    }
+}
+
+// 0x5a4c6e..0x5a5504: the panel letters, B and R, without a text field, without a dialog and with the CS list closed.
+// The first one pressed does its thing and the following ones are not read on this step.
+Core::Expected<void, std::string> StepThePanelLetters(const Ui::GameUiContext& context, Ui::PanelRegistry& panels)
+{
+    if (Ui::GameTextInputBusy(context.world) || context.world.Dialogs().current != 0 ||
+        context.world.Panels().delegated.castleSiegeList != 0)
+        return {};
+    auto toggled = ToggleByTheLetter(context, panels);
+    if (!toggled.HasValue())
+        return Core::Unexpected(std::move(toggled).Error());
+    if (toggled.Value())
+        return {};
+    if (KeyEdge(context.world.GameUi(), context.input, Letter('B')))
+    {
+        ToggleTheShopRepair(context, panels);
+        return {};
+    }
+    if (KeyEdge(context.world.GameUi(), context.input, Letter('R')))
+        ToggleTheRepairMode(context, panels);
+    return {};
+}
+
 // 0x59ff10
 Core::Expected<void, std::string> StepTheKeysAndButtons(const Ui::GameUiContext& context, const ModuleStates& states,
                                                         Ui::PanelRegistry& panels)
 {
     Ui::GameUiState& ui = context.world.GameUi();
-    Kernel::MouseState& mouse = context.world.Mouse();
     const Input::InputState& input = context.input;
-    const Kernel::ActorState& hero = context.world.Hero();
     // 0x59ff32..0x59ff3f: with the camera tour (0x4033d0), nothing.
     if (Events::Crywolf::CameraTourRunning(context.world.CameraTour()))
         return {};
@@ -2068,186 +2348,21 @@ Core::Expected<void, std::string> StepTheKeysAndButtons(const Ui::GameUiContext&
         Ui::ScrollTheLog(states.chat.log, ui.chatModes, states.chat.log.rows);
     StepTheArrowKey(context, UpKey, -1);
     StepTheArrowKey(context, DownKey, 1);
-    // 0x5a03c3..0x5a05e5: the HUD buttons, each with its rectangle: closes it if open, otherwise opens it.
-    if (mouse.pendingClick)
-    {
-        struct HudButton
-        {
-            Ui::PanelId id;
-            std::int32_t left, top, right, bottom;
-        };
-        constexpr std::array<HudButton, 6> Buttons{{
-            {Ui::GuildPanel, 0x246, 0x1cb, 0x27a, 0x1dd},
-            {Ui::PartyPanel, 0x15c, 0x1c4, 0x174, 0x1dc},
-            {Ui::CharacterPanel, 0x17b, 0x1c4, 0x193, 0x1dc},
-            {Ui::InventoryPanel, 0x19a, 0x1c4, 0x1b2, 0x1dc},
-            {Ui::FriendsPanel, 0x246, 0x1b3, 0x27a, 0x1c5},
-            {Ui::CommandsPanel, 6, 0x1b2, 0x3b, 0x1c5},
-        }};
-        for (const HudButton& button : Buttons)
-        {
-            if (!InRect(context, button.left, button.top, button.right, button.bottom))
-                continue;
-            mouse.pendingClick = false;
-            if (auto toggled = Toggle(panels, button.id); !toggled.HasValue())
-                return toggled;
-        }
-    }
+    if (auto buttons = StepTheHudButtons(context, panels); !buttons.HasValue())
+        return buttons;
     if (auto bar = StepTheSkillBar(context); !bar.HasValue())
         return bar;
-    // 0x5a10e7..0x5a116f: the numbers choose the skill (0x59f810), without the 0x73 dialog (0x5a10f0, with 0x6c7b8c at
-    // 1: it does not even check the focus), with the focus on the game, without text fields, without a skill charging
-    // (0x5a1115, 0x7d368a4 at 0), without the raven's orders (0x420e30, Shift with 1 to 4) and without Alt.
-    if (context.world.Dialogs().current != MoneyDialog && context.world.ChatInput().focus == Ui::ChatFocus::Game &&
-        !ui.chatOpen && !context.world.ChatInput().otherInput && ui.rightHoldFrames == 0)
-    {
-        if (!StepThePetOrderKeys(context) && !input.IsDown(Key::Alt))
-        {
-            // 0x5a1139..0x5a116a: 1 to 9 and then 0, each one that is down.
-            for (int digit = 1; digit <= 10; ++digit)
-            {
-                if (input.IsDown(Digit(digit % 10).key))
-                    static_cast<void>(ChooseTheSkillByKey(context, static_cast<std::uint8_t>(digit % 10)));
-            }
-        }
-    }
+    StepTheSkillNumbers(context);
     if (auto macros = StepTheMacros(context); !macros.HasValue())
         return macros;
-    // 0x5a2b47..0x5a32dd: the right click on the three quick slots, if the hero is not dying. A slot without its item
-    // in the inventory (0x558110 gives −1) goes on with the next.
-    const std::span<const Kernel::ItemState, Kernel::InventoryCellCount> cells(context.world.Inventory().cells);
-    if (hero.dying == 0 && ui.rightClick)
-    {
-        for (std::int32_t slot = 0; slot < 3; ++slot)
-        {
-            const std::int32_t left = 0xd0 + 0x1f * slot;
-            if (!ui.rightClick || !InRect(context, left, 0x1c4, left + 0x14, 0x1d8))
-                continue;
-            ui.rightClick = false;
-            auto found = Items::FindQuickSlotItem(context.world.Hud().quickSlots, cells, slot,
-                                                  states.movement.gateRequestBlocked != 0);
-            if (!found.HasValue())
-                return Core::Unexpected(found.Error());
-            // 0x5a2bc8..0x5a32cc: use it (CL9 milestone 5) and leave the slots.
-            if (found.Value())
-            {
-                if (auto used = Items::UseInventoryItem(MovesOf(context, states), panels,
-                                                        static_cast<std::int32_t>(*found.Value()));
-                    !used.HasValue())
-                    return used;
-                break;
-            }
-        }
-    }
+    if (auto clicked = StepTheQuickSlotClick(context, states, panels); !clicked.HasValue())
+        return clicked;
     if (Ui::GameTextInputBusy(context.world))
         StepTheChatButtons(context);
-    // 0x5a343e..0x5a359a: Q, W and E only without a text field, with all this closed and the hero alive. The trade and
-    // NPC shop queries take one rand() each on every step. 0x77f3b68, between 0x40000 and the dialog (0x5a34c3), was
-    // already checked by 0x6578e0, the first.
-    if (!Ui::GameTextInputBusy(context.world) && !panels.IsOpen(Ui::TradePanel) && !panels.IsOpen(Ui::WarehousePanel) &&
-        !panels.IsOpen(Ui::NpcShopPanel) && !panels.IsOpen(Ui::ChaosBoxPanel) && !panels.IsOpen(Ui::SecondGuildPanel) &&
-        context.world.Dialogs().current == 0 && context.world.Panels().field78abb00 == 0 &&
-        !panels.IsOpen(Ui::QuestPanel) && !panels.IsOpen(Ui::EventNpcPanel) &&
-        !panels.IsOpen(Ui::SecondEventNpcPanel) && !panels.IsOpen(Ui::Panel2000) &&
-        !panels.IsOpen(Ui::PersonalShopPanel) && !panels.IsOpen(Ui::OtherShopPanel) &&
-        !panels.IsOpen(Ui::TrainerPanel) && hero.dying == 0)
-    {
-        // 0x5a35a6, 0x5a3d2a and 0x5a44b1: slot 0, 1 and 2. Without its item in the inventory, the next key.
-        constexpr std::array<char, 3> QuickSlotLetters{'Q', 'W', 'E'};
-        for (int slot = 0; slot < 3; ++slot)
-        {
-            const char letter = QuickSlotLetters[static_cast<std::size_t>(slot)];
-            if (!KeyEdge(ui, input, Letter(letter)))
-                continue;
-            auto found = Items::FindQuickSlotItem(context.world.Hud().quickSlots, cells, slot,
-                                                  states.movement.gateRequestBlocked != 0);
-            if (!found.HasValue())
-                return Core::Unexpected(found.Error());
-            // 0x5a35e0.., 0x5a3d64.. and 0x5a44eb..: use it (CL9 milestone 5); the next key is read the same.
-            if (found.Value())
-            {
-                if (auto used = Items::UseInventoryItem(MovesOf(context, states), panels,
-                                                        static_cast<std::int32_t>(*found.Value()));
-                    !used.HasValue())
-                    return used;
-            }
-        }
-    }
-    // 0x5a4c6e..0x5a5504: the panel letters, B and R, without a text field, without a dialog and with the CS list
-    // closed. The first one pressed does its thing and the following ones are not read on this step.
-    if (!Ui::GameTextInputBusy(context.world) && context.world.Dialogs().current == 0 &&
-        context.world.Panels().delegated.castleSiegeList == 0)
-    {
-        struct PanelLetter
-        {
-            char letter;
-            Ui::PanelId id;
-        };
-        constexpr std::array<PanelLetter, 9> Letters{{
-            {'G', Ui::GuildPanel},
-            {'P', Ui::PartyPanel},
-            {'T', Ui::QuestPanel},
-            {'C', Ui::CharacterPanel},
-            {'I', Ui::InventoryPanel},
-            {'V', Ui::InventoryPanel},
-            {'F', Ui::FriendsPanel},
-            {'M', Ui::MovePanel},
-            {'D', Ui::CommandsPanel},
-        }};
-        bool done = false;
-        for (const PanelLetter& letter : Letters)
-        {
-            if (!KeyEdge(ui, input, Letter(letter.letter)))
-                continue;
-            // 0x5a4ea6: the common tail.
-            if (auto toggled = Toggle(panels, letter.id); !toggled.HasValue())
-                return toggled;
-            done = true;
-            break;
-        }
-        Ui::PanelState& state = context.world.Panels();
-        // 0x5a4ec2..0x5a4f2e: B, with the NPC shop open and 0x78abb09, the shop's repair mode.
-        if (!done && KeyEdge(ui, input, Letter('B')))
-        {
-            done = true;
-            if (panels.IsOpen(Ui::NpcShopPanel) && state.field78abb09 != 0 && context.world.Cursor().count == 0)
-            {
-                if (state.repairCursor == 0)
-                {
-                    state.repairCursor = 2;
-                    state.repairMode = 1;
-                }
-                else
-                {
-                    state.repairCursor = 0;
-                    state.repairMode = 0;
-                }
-            }
-        }
-        // 0x5a4f34..0x5a54e6: R, the repair mode with the inventory (level 50 or more).
-        if (!done && KeyEdge(ui, input, Letter('R')))
-        {
-            std::uint16_t level = 0;
-            {
-                const Models::LogicalAccess own(context.world.OwnRecordDepth(), context.random,
-                                                Models::OwnRecordCloseRandoms);
-                level = context.world.OwnCharacter().level;
-            }
-            constexpr std::uint16_t RepairLevel = 0x32;
-            bool toggle =
-                panels.IsOpen(Ui::NpcShopPanel) && state.field78abb09 != 0 && context.world.Cursor().count == 0;
-            if (!toggle && !panels.IsOpen(Ui::TradePanel) && !panels.IsOpen(Ui::NpcShopPanel) &&
-                panels.IsOpen(Ui::InventoryPanel) && level >= RepairLevel && !panels.IsOpen(Ui::WarehousePanel) &&
-                !panels.IsOpen(Ui::ChaosBoxPanel) && !panels.IsOpen(Ui::EventNpcPanel) && state.field78abb00 == 0)
-                toggle = true;
-            if (toggle)
-            {
-                // 0x5a54c8..0x5a54e1.
-                state.repairMode = state.repairMode == 0 ? 1 : 0;
-                state.repairCursor = state.repairMode != 0 ? 2 : 0;
-            }
-        }
-    }
+    if (auto keys = StepTheQuickSlotKeys(context, states, panels); !keys.HasValue())
+        return keys;
+    if (auto letters = StepThePanelLetters(context, panels); !letters.HasValue())
+        return letters;
     // 0x5a5504: 0x6529e0, the siege with the wheel or the mouse in its rectangle; without the siege (0x4294b0) it does
     // nothing.
     if (auto siege = CastleSiege::StepTheBattleSkillChoice(context, states.castle); !siege.HasValue())
@@ -2416,6 +2531,31 @@ Core::Expected<void, std::string> StepTheGameUi(const Ui::GameUiContext& context
     return {};
 }
 
+namespace
+{
+void CycleTheChatLogFrame(const Ui::GameUiContext& context, const ModuleStates& states)
+{
+    Ui::CycleTheLogSize(states.chat.log, context.world.GameUi().chatModes);
+    Ui::ChatLogFrame& frame = context.world.Hud().chatFrame;
+    if (context.world.GameUi().chatModes.placement == 1)
+    {
+        Ui::PanelRegistry panels(context.world, context.random);
+        const bool left =
+            panels.IsOpen(Ui::InventoryPanel) &&
+            (panels.IsOpen(Ui::CharacterPanel) || panels.IsOpen(Ui::TradePanel) || panels.IsOpen(Ui::WarehousePanel) ||
+             panels.IsOpen(Ui::ChaosBoxPanel) || panels.IsOpen(Ui::EventNpcPanel) || panels.IsOpen(Ui::NpcShopPanel));
+        frame.x = left ? 0 : 0xba;
+        frame.y = 0x1a4;
+    }
+    else
+    {
+        frame.x = -10;
+        frame.y = 0x51;
+    }
+    context.world.RequestSound(ButtonSound);
+}
+} // namespace
+
 Core::Expected<void, std::string> StepTheFunctionKeys(const Ui::GameUiContext& context, const ModuleStates& states)
 {
     Ui::GameUiState& ui = context.world.GameUi();
@@ -2456,26 +2596,7 @@ Core::Expected<void, std::string> StepTheFunctionKeys(const Ui::GameUiContext& c
     // inventory and the character, the trade, the warehouse, the chaos box, the events NPC or the NPC shop (each query
     // in its order, up to the first open one), 0; outside it, (−10, 0x51).
     if (KeyEdge(ui, input, F4Key))
-    {
-        Ui::CycleTheLogSize(states.chat.log, ui.chatModes);
-        Ui::ChatLogFrame& frame = context.world.Hud().chatFrame;
-        if (ui.chatModes.placement == 1)
-        {
-            Ui::PanelRegistry panels(context.world, context.random);
-            const bool left = panels.IsOpen(Ui::InventoryPanel) &&
-                              (panels.IsOpen(Ui::CharacterPanel) || panels.IsOpen(Ui::TradePanel) ||
-                               panels.IsOpen(Ui::WarehousePanel) || panels.IsOpen(Ui::ChaosBoxPanel) ||
-                               panels.IsOpen(Ui::EventNpcPanel) || panels.IsOpen(Ui::NpcShopPanel));
-            frame.x = left ? 0 : 0xba;
-            frame.y = 0x1a4;
-        }
-        else
-        {
-            frame.x = -10;
-            frame.y = 0x51;
-        }
-        context.world.RequestSound(ButtonSound);
-    }
+        CycleTheChatLogFrame(context, states);
     return {};
 }
 
@@ -2544,16 +2665,89 @@ void ForgetTheOther(std::array<std::int32_t, 5>& targets)
     if (targets[2] == NoTarget)
         targets[4] = NoTarget;
 }
+std::int32_t PickTheCharacter(const FramePickingContext& context, std::uint8_t mask)
+{
+    return Actors::PickTheCharacter(context.world, Terrain::TerrainOrEmpty(context.terrain), mask,
+                                    context.cameraPosition, context.ray, context.pickingBoxes);
+}
+
+// 0x59e2e0, the floor item search (CL9 milestone 5), without an item on the cursor (0x7879fbc: 0x59ef46 and 0x59f4e3).
+void PickTheFloorItem(const FramePickingContext& context)
+{
+    if (context.world.Cursor().count == 0 && context.ray)
+        context.targets[0] = Items::PickTheFloorItem(context.floorItems, *context.ray);
+}
+
+// 0x59eb90, the objects of the registry (0x7d34818), with the same segment.
+void PickTheObject(const FramePickingContext& context)
+{
+    if (!context.ray)
+        return;
+    context.targets[3] =
+        Kernel::PickTheObject(context.objects, context.world.Map().registrations, context.ray->origin, context.ray->end,
+                              context.world.CastleFlags().siegeActive, context.world.CurrentMap());
+}
+
+// 0x59ef46..0x59efb4: the floor item, which jumps to 0x59f52a (with 0x59e3b0); without it, those of mask 4, those of
+// 0x22 and 1, and the objects (0x59efaa).
+void PickWithAlt(const FramePickingContext& context)
+{
+    std::array<std::int32_t, 5>& targets = context.targets;
+    PickTheFloorItem(context);
+    if (targets[0] != NoTarget)
+        Party::FindThePartyInTheViewport(context.world);
+    else
+    {
+        targets[1] = PickTheCharacter(context, 4);
+        if (targets[1] == NoTarget)
+        {
+            targets[2] = PickTheCharacter(context, 0x22);
+            if (targets[2] != NoTarget)
+                return;
+            targets[2] = PickTheCharacter(context, 1);
+            if (targets[2] != NoTarget)
+                return;
+            PickTheObject(context);
+        }
+    }
+    ForgetTheOther(targets);
+}
+
+// 0x59f49a..0x59f509: the two character searches in `order`; without them, the NPCs, the floor item and the objects.
+void PickInTheOrder(const FramePickingContext& context, const std::array<std::uint8_t, 2>& order)
+{
+    std::array<std::int32_t, 5>& targets = context.targets;
+    if (targets[2] == NoTarget)
+    {
+        targets[2] = PickTheCharacter(context, order[0]);
+        if (targets[2] == NoTarget)
+        {
+            targets[2] = PickTheCharacter(context, order[1]);
+            if (targets[2] != NoTarget)
+                return;
+            targets[1] = PickTheCharacter(context, 4);
+            // 0x59f4e3..0x59f509: without an NPC, the floor item and, without an item, the objects (0x59f4ff); both
+            // jump to 0x59f52f, without 0x59e3b0.
+            if (targets[1] == NoTarget)
+            {
+                PickTheFloorItem(context);
+                if (targets[0] == NoTarget)
+                    PickTheObject(context);
+            }
+            ForgetTheOther(targets);
+            return;
+        }
+    }
+    // 0x59f522..0x59f52a: with a chosen one and 0x6c8e38 set, 0x59e3b0.
+    if (targets[4] != NoTarget)
+        Party::FindThePartyInTheViewport(context.world);
+    ForgetTheOther(targets);
+}
 } // namespace
 
 Core::Expected<void, std::string> PickInTheFrame(const FramePickingContext& context)
 {
     std::array<std::int32_t, 5>& targets = context.targets;
-    const auto pick = [&context](std::uint8_t mask)
-    {
-        return Actors::PickTheCharacter(context.world, Terrain::TerrainOrEmpty(context.terrain), mask,
-                                        context.cameraPosition, context.ray, context.pickingBoxes);
-    };
     // 0x59ec97..0x59ee48: nobody turns on the editor modes (0x77f3b18).
     KeepTheChosen(context);
     // 0x59ef16..0x59ef29.
@@ -2567,44 +2761,9 @@ Core::Expected<void, std::string> PickInTheFrame(const FramePickingContext& cont
         ForgetTheOther(targets);
         return {};
     }
-    // 0x59e2e0, the floor item search (CL9 milestone 5), without an item on the cursor (0x7879fbc: 0x59ef46 and
-    // 0x59f4e3).
-    const auto pickTheFloorItem = [&context, &targets]
-    {
-        if (context.world.Cursor().count == 0 && context.ray)
-            targets[0] = Items::PickTheFloorItem(context.floorItems, *context.ray);
-    };
-    // 0x59eb90, the objects of the registry (0x7d34818), with the same segment.
-    const auto pickTheObject = [&context, &targets]
-    {
-        if (!context.ray)
-            return;
-        targets[3] = Kernel::PickTheObject(context.objects, context.world.Map().registrations, context.ray->origin,
-                                           context.ray->end, context.world.CastleFlags().siegeActive,
-                                           context.world.CurrentMap());
-    };
     if (context.altDown)
     {
-        // 0x59ef46..0x59efb4: the floor item, which jumps to 0x59f52a (with 0x59e3b0); without it, those of mask 4,
-        // those of 0x22 and 1, and the objects (0x59efaa).
-        pickTheFloorItem();
-        if (targets[0] != NoTarget)
-            Party::FindThePartyInTheViewport(context.world);
-        else
-        {
-            targets[1] = pick(4);
-            if (targets[1] == NoTarget)
-            {
-                targets[2] = pick(0x22);
-                if (targets[2] != NoTarget)
-                    return {};
-                targets[2] = pick(1);
-                if (targets[2] != NoTarget)
-                    return {};
-                pickTheObject();
-            }
-        }
-        ForgetTheOther(targets);
+        PickWithAlt(context);
         return {};
     }
     const std::array<std::uint8_t, 2> order = CharacterSearchOrder(context);
@@ -2621,32 +2780,7 @@ Core::Expected<void, std::string> PickInTheFrame(const FramePickingContext& cont
         ForgetTheOther(targets);
         return {};
     }
-    // 0x59f49a..0x59f509.
-    if (targets[2] == NoTarget)
-    {
-        targets[2] = pick(order[0]);
-        if (targets[2] == NoTarget)
-        {
-            targets[2] = pick(order[1]);
-            if (targets[2] != NoTarget)
-                return {};
-            targets[1] = pick(4);
-            // 0x59f4e3..0x59f509: without an NPC, the floor item and, without an item, the objects (0x59f4ff); both
-            // jump to 0x59f52f, without 0x59e3b0.
-            if (targets[1] == NoTarget)
-            {
-                pickTheFloorItem();
-                if (targets[0] == NoTarget)
-                    pickTheObject();
-            }
-            ForgetTheOther(targets);
-            return {};
-        }
-    }
-    // 0x59f522..0x59f52a: with a chosen one and 0x6c8e38 set, 0x59e3b0.
-    if (targets[4] != NoTarget)
-        Party::FindThePartyInTheViewport(context.world);
-    ForgetTheOther(targets);
+    PickInTheOrder(context, order);
     return {};
 }
 } // namespace Client::Hud

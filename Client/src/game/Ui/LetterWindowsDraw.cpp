@@ -553,23 +553,40 @@ Core::Expected<void, std::string> DrawTheWriteWindow(Ui::OldWindowManager& manag
     return {};
 }
 
-void DrawTheFriendBarIcons(Ui::OldWindowManager& manager, Render::SpriteBatch& sprites)
+namespace
+{
+bool AnUnreadLetter(const Ui::OldWindowManager& manager)
+{
+    return std::ranges::any_of(manager.letterModel.letters, [](const LetterEntry& letter) { return letter.type == 0; });
+}
+
+void DrawTheLetter(Render::SpriteBatch& sprites, std::int32_t x, std::int32_t y)
+{
+    Ui::OldDraw::Quad(sprites, LetterSlot, ToFloat(x), ToFloat(y), LetterWidth, LetterHeight, 0.0f, 0.0f, LetterDu,
+                      LetterDv);
+}
+
+void BlinkTheNewLetter(Ui::OldWindowListPart& list, Render::SpriteBatch& sprites, std::int32_t x, std::int32_t y)
+{
+    DrawTheLetter(sprites, x, y);
+    if (list.barBlink % BarBlinkPeriod == LetterBlinkStep)
+        ++list.letterBlinks;
+    if (list.letterBlinks > LetterBlinks)
+    {
+        list.letterBlinks = 0;
+        list.newLetter = 0;
+    }
+}
+
+void DrawTheBarIcons(Ui::OldWindowManager& manager, Render::SpriteBatch& sprites)
 {
     Ui::OldWindow& windowList = manager.windowList;
     Ui::OldWindowListPart& list = windowList.list;
     // 0x4a512f..0x4a5146: signed IDIV and SETL.
     const bool lit = list.barBlink % BarBlinkPeriod < BarBlinkLit;
-    // The += of +0x148 on every exit; in 32 bits, like the original.
-    const auto nextDraw = [&list]
-    { list.barBlink = static_cast<std::int32_t>(static_cast<std::uint32_t>(list.barBlink) + 1u); };
     const std::int32_t x = windowList.base.x;
     const std::int32_t y = list.bottom;
     const bool waiting = !list.waiting.empty();
-    const auto unread = [&manager]
-    {
-        return std::ranges::any_of(manager.letterModel.letters,
-                                   [](const LetterEntry& letter) { return letter.type == 0; });
-    };
     std::int32_t letterX = 0;
     std::int32_t letterY = 0;
     if (Ui::FindTheOldWindow(manager, manager.friends) != nullptr)
@@ -586,14 +603,12 @@ void DrawTheFriendBarIcons(Ui::OldWindowManager& manager, Render::SpriteBatch& s
         letterY = y + 7;
         if (list.newLetter == 0)
         {
-            if (unread())
-                Ui::OldDraw::Quad(sprites, LetterSlot, ToFloat(letterX), ToFloat(letterY), LetterWidth, LetterHeight,
-                                  0.0f, 0.0f, LetterDu, LetterDv);
-            nextDraw();
+            if (AnUnreadLetter(manager))
+                DrawTheLetter(sprites, letterX, letterY);
             return;
         }
         // 0x4a5230: with no unread one, 0x4a6420(0); it draws anyway.
-        if (!unread())
+        if (!AnUnreadLetter(manager))
             list.newLetter = 0;
     }
     else
@@ -605,28 +620,22 @@ void DrawTheFriendBarIcons(Ui::OldWindowManager& manager, Render::SpriteBatch& s
         letterY = y + 5;
         if (list.newLetter == 0)
         {
-            if (unread())
-                Ui::OldDraw::Quad(sprites, LetterSlot, ToFloat(letterX), ToFloat(letterY), LetterWidth, LetterHeight,
-                                  0.0f, 0.0f, LetterDu, LetterDv);
-            nextDraw();
+            if (AnUnreadLetter(manager))
+                DrawTheLetter(sprites, letterX, letterY);
             return;
         }
     }
-    if (!lit)
-    {
-        nextDraw();
-        return;
-    }
-    Ui::OldDraw::Quad(sprites, LetterSlot, ToFloat(letterX), ToFloat(letterY), LetterWidth, LetterHeight, 0.0f, 0.0f,
-                      LetterDu, LetterDv);
-    if (list.barBlink % BarBlinkPeriod == LetterBlinkStep)
-        ++list.letterBlinks;
-    if (list.letterBlinks > LetterBlinks)
-    {
-        list.letterBlinks = 0;
-        list.newLetter = 0;
-    }
-    nextDraw();
+    if (lit)
+        BlinkTheNewLetter(list, sprites, letterX, letterY);
+}
+} // namespace
+
+void DrawTheFriendBarIcons(Ui::OldWindowManager& manager, Render::SpriteBatch& sprites)
+{
+    DrawTheBarIcons(manager, sprites);
+    // The += of +0x148 on every exit; in 32 bits, like the original.
+    Ui::OldWindowListPart& list = manager.windowList.list;
+    list.barBlink = static_cast<std::int32_t>(static_cast<std::uint32_t>(list.barBlink) + 1u);
 }
 
 Core::Expected<void, std::string> DrawTheChatsInTheList(Ui::OldWindowManager& manager, const Ui::OldWindow& window,

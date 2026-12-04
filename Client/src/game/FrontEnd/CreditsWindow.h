@@ -100,6 +100,7 @@ private:
     void NextGroup(CreditsStep& step);
     // 0x6400b0 and 0x63fe20.
     void StepRow(std::size_t row, double elapsedMs, CreditsStep& step);
+    void HoldTheNames(double elapsedMs);
     void StepIllustration(double elapsedMs, CreditsStep& step);
     [[nodiscard]] std::uint8_t KindAt(std::size_t index) const;
     void DrawTexts(Render::Frame::ITextDrawer& text, Core::PixelSize screen) const;

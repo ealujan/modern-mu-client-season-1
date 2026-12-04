@@ -139,6 +139,32 @@ Core::Expected<void, std::string> ArriveOrWalk(Kernel::ActorState& actor, const 
     return {};
 }
 
+// 0x4c88e2..0x4c8965.
+std::optional<Kept> KeptBeforeTheTeleport(Kernel::WorldState& world, std::uint16_t key, std::uint8_t state)
+{
+    std::optional<Kept> kept;
+    if (state == TeleportState)
+    {
+        const std::size_t previous = Kernel::ActorWithKey(world, key);
+        if (previous != CreatedActorSearch)
+            kept = KeepFrom(world.Actors()[previous]);
+    }
+    return kept;
+}
+
+// 0x4c920b..0x4c9246.
+void NameAndRestore(Kernel::ActorState& actor, const Protocol::Actors::PlayerRecord& record,
+                    const std::optional<Kept>& kept)
+{
+    actor.byte1e3 = 0;
+    actor.name = record.name;
+    if (kept)
+    {
+        actor.byte360 = kept->byte360;
+        actor.flags78 = kept->flags78;
+    }
+}
+
 Core::Expected<void, std::string> ApplyPlayerRecord(const Protocol::Actors::PlayerRecord& record,
                                                     std::span<const std::byte> packet,
                                                     const Kernel::WorldEntryResources& resources,
@@ -147,14 +173,7 @@ Core::Expected<void, std::string> ApplyPlayerRecord(const Protocol::Actors::Play
     Kernel::WorldState& world = resources.world;
     constexpr std::uint8_t StateMask = 0xf;
     const std::uint8_t state = record.classAndState & StateMask;
-    // 0x4c88e2..0x4c8965.
-    std::optional<Kept> kept;
-    if (state == TeleportState)
-    {
-        const std::size_t previous = Kernel::ActorWithKey(world, record.key);
-        if (previous != CreatedActorSearch)
-            kept = KeepFrom(world.Actors()[previous]);
-    }
+    const std::optional<Kept> kept = KeptBeforeTheTeleport(world, record.key, state);
     // 0x4c8968..0x4c8992.
     const ActorConstructionContext construction{Kernel::TerrainOf(resources), world.CurrentMap(),
                                                 Terrain::CullingScene::Game, resources.camera.fixedHeight};
@@ -193,14 +212,7 @@ Core::Expected<void, std::string> ApplyPlayerRecord(const Protocol::Actors::Play
     if (auto set = ApplyCharacterSet(Kernel::ActorWithKey(world, record.key), record.equipment, resources, hooks);
         !set.HasValue())
         return set;
-    // 0x4c920b..0x4c9246.
-    actor.byte1e3 = 0;
-    actor.name = record.name;
-    if (kept)
-    {
-        actor.byte360 = kept->byte360;
-        actor.flags78 = kept->flags78;
-    }
+    NameAndRestore(actor, record, kept);
     // 0x4c9249..0x4c9256.
     ApplyCastleSiegeFlags(actor, record.effects, world.CurrentMap());
     return hooks.RefreshTheSiegePanel();

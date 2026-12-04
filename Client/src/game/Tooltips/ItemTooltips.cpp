@@ -313,6 +313,35 @@ Core::Expected<void, std::string> DrawTheItemTooltip(const ItemTooltipContext& c
     return DrawTheItemBox(context, *record);
 }
 
+namespace
+{
+// 0x5b895a..0x5b8a2b: the name. 0x180b (0x5b8453) and 0x1a0a (0x5b8915) do not get here: they exit at the start.
+void WriteTheRepairName(TooltipWriter& lines, const Kernel::ItemState& item,
+                        std::span<const std::byte, Tables::ItemRecordSize> record, std::int32_t level,
+                        std::int32_t color)
+{
+    const std::int32_t type = static_cast<std::int16_t>(item.id);
+    lines.At("0x5b895a");
+    const std::string name = Items::ItemRecordName(record);
+    const bool plain = (type >= FirstLateWing && type <= LastLateWing) || type >= CapeOfLord;
+    if (!plain && (item.flags1b & ExcellentBits) != 0)
+    {
+        if (level == 0)
+            lines.Print("%s %s", lines.Text(ExcellentText), std::string_view(name));
+        else
+            lines.Print("%s %s +%d", lines.Text(ExcellentText), std::string_view(name), level);
+    }
+    else if (level == 0)
+        lines.Print("%s", std::string_view(name));
+    else
+        lines.Print("%s +%d", std::string_view(name), level);
+    lines.Bold(1);
+    lines.Color(color);
+    lines.Next();
+    lines.NewLine();
+}
+} // namespace
+
 Core::Expected<void, std::string> DrawTheRepairTooltip(const ItemTooltipContext& context)
 {
     Ui::GameHudContext& hud = context.hud;
@@ -354,25 +383,7 @@ Core::Expected<void, std::string> DrawTheRepairTooltip(const ItemTooltipContext&
     lines.Bold(1);
     lines.Next();
     lines.NewLine();
-    // 0x5b895a..0x5b8a2b: the name. 0x180b (0x5b8453) and 0x1a0a (0x5b8915) do not get here: they exit at the start.
-    lines.At("0x5b895a");
-    const std::string name = Items::ItemRecordName(*record);
-    const bool plain = (type >= FirstLateWing && type <= LastLateWing) || type >= CapeOfLord;
-    if (!plain && (item.flags1b & ExcellentBits) != 0)
-    {
-        if (level == 0)
-            lines.Print("%s %s", lines.Text(ExcellentText), std::string_view(name));
-        else
-            lines.Print("%s %s +%d", lines.Text(ExcellentText), std::string_view(name), level);
-    }
-    else if (level == 0)
-        lines.Print("%s", std::string_view(name));
-    else
-        lines.Print("%s +%d", std::string_view(name), level);
-    lines.Bold(1);
-    lines.Color(color);
-    lines.Next();
-    lines.NewLine();
+    WriteTheRepairName(lines, item, *record, level, color);
     // 0x5b8a6d..0x5b8adc: the durability, in white.
     lines.At("0x5b8a6d");
     lines.Line(TooltipWhite, RepairDurabilityText, static_cast<std::int32_t>(item.durability),

@@ -1070,33 +1070,12 @@ void PaintTheJewelKind(Frame& frame, int kind, bool hovered)
     frame.context.sprites.SetColor(JewelDisabled);
 }
 
-// 0x62ed0a..0x62f36c: 0xa2's jewel and bundle. It leaves the text at 0xfffff0c8 and white.
-Core::Expected<void, std::string> DrawTheJewelChoice(Frame& frame)
+// The bundles' buttons, from y down.
+Core::Expected<void, std::string> DrawTheJewelBundles(Frame& frame, float y)
 {
     Render::SpriteBatch& sprites = frame.context.sprites;
     Kernel::HudState& hud = frame.context.hud;
     const std::uint8_t chosen = frame.states.chaosMix.jewels.kind;
-    sprites.SetColor(White);
-    DrawTheFrame(frame, MixModeTop, JewelChoiceRows);
-    float y = JewelChoiceTop;
-    if (auto drawn = DrawTheNotes(frame, JewelChoiceNotesX, JewelChoiceNotes); !drawn.HasValue())
-        return drawn;
-    for (int kind = 0; kind < 2; ++kind)
-    {
-        // 0x62ee33..0x62ee41: ftol(k · 90), integer, and back to float for the x.
-        const int offset = static_cast<int>(static_cast<float>(kind) * JewelKindStep);
-        const float x = static_cast<float>(offset) + static_cast<float>(JewelKindLeft);
-        PaintTheJewelKind(frame, kind, MouseWithin(frame, x, y, x + JewelKindWidth, y + JewelButtonHeight));
-        Quad(frame, MessageBoxSlot, x, y, JewelKindWidth, JewelButtonHeight, MessageBoxDu, 1.0f);
-        auto text = TextOf(frame, FirstJewelKindText + static_cast<std::size_t>(kind));
-        if (!text.HasValue())
-            return Core::Unexpected(std::move(text).Error());
-        DrawCenteredAt(frame, static_cast<int>(static_cast<float>(offset) + static_cast<float>(JewelKindCenter)),
-                       static_cast<int>(y + JewelKindTextDrop), text.Value());
-    }
-    hud.dcFont = Render::Text::FontKind::Normal;
-    y += JewelKindRowStep;
-    hud.textColors.text = DialogTextColors.text;
     auto format = TextOf(frame, JewelBundleText);
     if (!format.HasValue())
         return Core::Unexpected(std::move(format).Error());
@@ -1124,6 +1103,37 @@ Core::Expected<void, std::string> DrawTheJewelChoice(Frame& frame)
         y += JewelBundleStep;
         hud.textColors.text = DialogTextColors.text;
     }
+    return {};
+}
+
+// 0x62ed0a..0x62f36c: 0xa2's jewel and bundle. It leaves the text at 0xfffff0c8 and white.
+Core::Expected<void, std::string> DrawTheJewelChoice(Frame& frame)
+{
+    Render::SpriteBatch& sprites = frame.context.sprites;
+    Kernel::HudState& hud = frame.context.hud;
+    sprites.SetColor(White);
+    DrawTheFrame(frame, MixModeTop, JewelChoiceRows);
+    float y = JewelChoiceTop;
+    if (auto drawn = DrawTheNotes(frame, JewelChoiceNotesX, JewelChoiceNotes); !drawn.HasValue())
+        return drawn;
+    for (int kind = 0; kind < 2; ++kind)
+    {
+        // 0x62ee33..0x62ee41: ftol(k · 90), integer, and back to float for the x.
+        const int offset = static_cast<int>(static_cast<float>(kind) * JewelKindStep);
+        const float x = static_cast<float>(offset) + static_cast<float>(JewelKindLeft);
+        PaintTheJewelKind(frame, kind, MouseWithin(frame, x, y, x + JewelKindWidth, y + JewelButtonHeight));
+        Quad(frame, MessageBoxSlot, x, y, JewelKindWidth, JewelButtonHeight, MessageBoxDu, 1.0f);
+        auto text = TextOf(frame, FirstJewelKindText + static_cast<std::size_t>(kind));
+        if (!text.HasValue())
+            return Core::Unexpected(std::move(text).Error());
+        DrawCenteredAt(frame, static_cast<int>(static_cast<float>(offset) + static_cast<float>(JewelKindCenter)),
+                       static_cast<int>(y + JewelKindTextDrop), text.Value());
+    }
+    hud.dcFont = Render::Text::FontKind::Normal;
+    y += JewelKindRowStep;
+    hud.textColors.text = DialogTextColors.text;
+    if (auto drawn = DrawTheJewelBundles(frame, y); !drawn.HasValue())
+        return drawn;
     const bool hovered = MouseIn(frame, JewelCancelLeft, JewelChoiceCancelTop, JewelCancelRight,
                                  JewelChoiceCancelTop + static_cast<int>(JewelButtonHeight));
     DrawTheJewelButton(frame, hovered ? White : JewelIdle, static_cast<float>(JewelCancelLeft),
@@ -1142,15 +1152,9 @@ std::int32_t FreeCellsOf(const Kernel::WorldState& world)
                                                            { return cell.id == EmptyCell; }));
 }
 
-// 0x62f371..0x62fae6: unmixing a bundle (0xa4). Without a jewel, the two jewels and the cancel, and the text in white
-// at the end; with one, the jewels, 1821 and 1822, 0x6e5660's list (ChaosMix/JewelBundleList), the OK and the cancel.
-Core::Expected<void, std::string> DrawTheJewelUnmix(Frame& frame)
+// The two jewels' buttons of the unmixing.
+Core::Expected<void, std::string> DrawTheUnmixKinds(Frame& frame)
 {
-    Render::SpriteBatch& sprites = frame.context.sprites;
-    Kernel::HudState& hud = frame.context.hud;
-    const std::uint8_t chosen = frame.states.chaosMix.jewels.kind;
-    sprites.SetColor(White);
-    DrawTheFrame(frame, MixModeTop, chosen == NoDialogItem ? JewelUnmixShortRows : JewelUnmixRows);
     float x = JewelUnmixKindLeft;
     for (int kind = 0; kind < 2; ++kind)
     {
@@ -1165,21 +1169,33 @@ Core::Expected<void, std::string> DrawTheJewelUnmix(Frame& frame)
         DrawCenteredAt(frame, static_cast<int>(x + JewelUnmixKindCenter), JewelUnmixKindTextY, text.Value());
         x += JewelUnmixKindStep;
     }
-    if (chosen == NoDialogItem)
-    {
-        const bool hovered =
-            MouseWithin(frame, JewelUnmixCancelLeft, static_cast<float>(JewelUnmixCancelTop), JewelUnmixCancelRight,
-                        static_cast<float>(JewelUnmixCancelTop) + JewelButtonHeight);
-        DrawTheJewelButton(frame, hovered ? White : JewelIdle, JewelUnmixCancelLeft,
-                           static_cast<float>(JewelUnmixCancelTop), JewelKindWidth, JewelButtonHeight);
-        if (auto drawn = DrawTheJewelButtonText(frame, JewelCancelCenterX, JewelUnmixCancelTextY, JewelCancelText);
-            !drawn.HasValue())
-            return drawn;
-        hud.textColors.text = DialogTextColors.text;
-        // 0x62e914
-        sprites.SetColor(White);
-        return {};
-    }
+    return {};
+}
+
+// Without a jewel, only the cancel.
+Core::Expected<void, std::string> DrawTheUnmixCancelAlone(Frame& frame)
+{
+    Render::SpriteBatch& sprites = frame.context.sprites;
+    Kernel::HudState& hud = frame.context.hud;
+    const bool hovered =
+        MouseWithin(frame, JewelUnmixCancelLeft, static_cast<float>(JewelUnmixCancelTop), JewelUnmixCancelRight,
+                    static_cast<float>(JewelUnmixCancelTop) + JewelButtonHeight);
+    DrawTheJewelButton(frame, hovered ? White : JewelIdle, JewelUnmixCancelLeft,
+                       static_cast<float>(JewelUnmixCancelTop), JewelKindWidth, JewelButtonHeight);
+    if (auto drawn = DrawTheJewelButtonText(frame, JewelCancelCenterX, JewelUnmixCancelTextY, JewelCancelText);
+        !drawn.HasValue())
+        return drawn;
+    hud.textColors.text = DialogTextColors.text;
+    // 0x62e914
+    sprites.SetColor(White);
+    return {};
+}
+
+// 1821 with the free cells and 1822.
+Core::Expected<void, std::string> DrawTheUnmixNotes(Frame& frame)
+{
+    Render::SpriteBatch& sprites = frame.context.sprites;
+    Kernel::HudState& hud = frame.context.hud;
     auto format = TextOf(frame, FreeCellsText);
     if (!format.HasValue())
         return Core::Unexpected(std::move(format).Error());
@@ -1193,12 +1209,13 @@ Core::Expected<void, std::string> DrawTheJewelUnmix(Frame& frame)
     if (!list.HasValue())
         return Core::Unexpected(std::move(list).Error());
     DrawText(frame, UnmixNotesX, UnmixListTextY, list.Value());
-    // 0x62f71a..0x62f739: the list's corner (0x45a9d0) and its drawing (0x402b20 → 0x4832e0).
-    ChaosMix::JewelBundleList& bundles = frame.states.chaosMix.jewels.bundles;
-    if (auto drawn = ChaosMix::DrawTheBundleList(frame.context, frame.states.chaosMix.jewels, UnmixListX,
-                                                 bundles.height + UnmixListBottom);
-        !drawn.HasValue())
-        return drawn;
+    return {};
+}
+
+Core::Expected<void, std::string> DrawTheUnmixButtons(Frame& frame, ChaosMix::JewelBundleList& bundles)
+{
+    Render::SpriteBatch& sprites = frame.context.sprites;
+    Kernel::HudState& hud = frame.context.hud;
     // 0x62f73e..0x62f785: the OK, with the color and the blend the list left.
     const float top = static_cast<float>(bundles.height + UnmixListBottom) + UnmixButtonsDrop;
     Quad(frame, MessageBoxSlot, UnmixOkLeft, top, JewelKindWidth, JewelButtonHeight, MessageBoxDu, 1.0f);
@@ -1229,6 +1246,31 @@ Core::Expected<void, std::string> DrawTheJewelUnmix(Frame& frame)
     DrawCenteredAt(frame, UnmixCancelCenterX, textY, cancel.Value());
     hud.dcFont = Render::Text::FontKind::Normal;
     hud.textColors.text = DialogTextColors.text;
+    return {};
+}
+
+// 0x62f371..0x62fae6: unmixing a bundle (0xa4). Without a jewel, the two jewels and the cancel, and the text in white
+// at the end; with one, the jewels, 1821 and 1822, 0x6e5660's list (ChaosMix/JewelBundleList), the OK and the cancel.
+Core::Expected<void, std::string> DrawTheJewelUnmix(Frame& frame)
+{
+    Render::SpriteBatch& sprites = frame.context.sprites;
+    const std::uint8_t chosen = frame.states.chaosMix.jewels.kind;
+    sprites.SetColor(White);
+    DrawTheFrame(frame, MixModeTop, chosen == NoDialogItem ? JewelUnmixShortRows : JewelUnmixRows);
+    if (auto drawn = DrawTheUnmixKinds(frame); !drawn.HasValue())
+        return drawn;
+    if (chosen == NoDialogItem)
+        return DrawTheUnmixCancelAlone(frame);
+    if (auto drawn = DrawTheUnmixNotes(frame); !drawn.HasValue())
+        return drawn;
+    // 0x62f71a..0x62f739: the list's corner (0x45a9d0) and its drawing (0x402b20 → 0x4832e0).
+    ChaosMix::JewelBundleList& bundles = frame.states.chaosMix.jewels.bundles;
+    if (auto drawn = ChaosMix::DrawTheBundleList(frame.context, frame.states.chaosMix.jewels, UnmixListX,
+                                                 bundles.height + UnmixListBottom);
+        !drawn.HasValue())
+        return drawn;
+    if (auto drawn = DrawTheUnmixButtons(frame, bundles); !drawn.HasValue())
+        return drawn;
     // 0x62e914
     sprites.SetColor(White);
     return {};
@@ -1432,6 +1474,33 @@ Core::Expected<std::string, std::string> TheMixTitle(const Frame& frame)
     return Crt::Sprintf(text.Value());
 }
 
+// A row's color and font, by the warning's kind.
+void PaintTheWarningRow(Frame& frame, std::int32_t choice, std::int32_t row)
+{
+    Render::SpriteBatch& sprites = frame.context.sprites;
+    sprites.SetColor(YesNoRowColor);
+    frame.context.hud.dcFont = Render::Text::FontKind::Bold;
+    if (choice == OnlyFirstRowBoldChoice)
+    {
+        if (row == 0)
+            sprites.SetColor(RedRowColor);
+        else
+        {
+            frame.context.hud.dcFont = Render::Text::FontKind::Normal;
+            sprites.SetColor(White);
+        }
+    }
+    else
+    {
+        if (row == 0 && choice == RedFirstRowChoice)
+            sprites.SetColor(RedRowColor);
+        else if (row == RedFourthRow && choice == RaisedTextChoice)
+            sprites.SetColor(RedFourthRowColor);
+        if (choice == MixChoice)
+            sprites.SetColor(MixRowColor);
+    }
+}
+
 // 0x632637..0x632a2a: the lines of the yes/no dialogs that go to 0x632637, each centered on its x. It does not return
 // to white or the normal font. With 0x78abb14 at 2, except in 0x96 and 0x9a, the mix title goes first.
 Core::Expected<void, std::string> DrawTheWarningRows(Frame& frame, std::int32_t id)
@@ -1477,27 +1546,7 @@ Core::Expected<void, std::string> DrawTheWarningRows(Frame& frame, std::int32_t 
     const Ui::DialogBoxState& box = frame.context.world.DialogBox();
     for (std::int32_t row = 0; row < box.lineCount; ++row, y += Ui::DialogLineStep)
     {
-        sprites.SetColor(YesNoRowColor);
-        frame.context.hud.dcFont = Render::Text::FontKind::Bold;
-        if (choice == OnlyFirstRowBoldChoice)
-        {
-            if (row == 0)
-                sprites.SetColor(RedRowColor);
-            else
-            {
-                frame.context.hud.dcFont = Render::Text::FontKind::Normal;
-                sprites.SetColor(White);
-            }
-        }
-        else
-        {
-            if (row == 0 && choice == RedFirstRowChoice)
-                sprites.SetColor(RedRowColor);
-            else if (row == RedFourthRow && choice == RaisedTextChoice)
-                sprites.SetColor(RedFourthRowColor);
-            if (choice == MixChoice)
-                sprites.SetColor(MixRowColor);
-        }
+        PaintTheWarningRow(frame, choice, row);
         DrawCenteredAt(frame, x, y, Ui::DialogRow(box, static_cast<std::size_t>(row)));
     }
     return {};
@@ -1768,29 +1817,34 @@ Core::Unexpected<std::string> CutTheDialog(std::int32_t id)
         wave = route.wave;
     return Core::Unexpected(std::format("0x62db60: el dibujo del diálogo {:#x} es de la {}", id, wave));
 }
-} // namespace
 
-Core::Expected<void, std::string> DrawTheGameDialogs(Ui::GameHudContext& context, const ModuleStates& states)
+// The dialog's id and what the two halves of the drawing ask of it.
+struct DialogShape
 {
-    Frame frame{.context = context, .states = states};
-    Render::SpriteBatch& sprites = context.sprites;
-    // 0x62db60..0x62dba1: 0x6c8e70 at 0x100 (read by 0x553ae0, which does not run here), no blend, white, the normal
-    // font in the DC and the text colors.
-    sprites.SetBlend(BlendMode::Opaque);
-    sprites.SetColor(White);
-    context.hud.dcFont = Render::Text::FontKind::Normal;
-    context.hud.textColors = DialogTextColors;
-    const std::int32_t id = frame.context.world.Dialogs().current;
+    std::int32_t id = 0;
+    bool box = false;
+    bool yesNo = false;
     std::optional<GenericText> generic{};
+};
+
+DialogShape ShapeOf(std::int32_t id)
+{
+    DialogShape shape{.id = id};
     for (const GenericText& entry : GenericTexts)
     {
         if (entry.id == id)
-            generic = entry;
+            shape.generic = entry;
     }
-    const bool box = id == Ui::MessageBoxDialog || id == Ui::PagedDialog || id == Ui::AnswersDialog || id == 0x8b ||
-                     id == 0x97 || id == 0x9b;
+    shape.box = id == Ui::MessageBoxDialog || id == Ui::PagedDialog || id == Ui::AnswersDialog || id == 0x8b ||
+                id == 0x97 || id == 0x9b;
     // 0x630477..0x6304d4: the yes/no dialogs go to 0x630cc4.
-    const bool yesNo = std::ranges::find(YesNoDialogs, id) != YesNoDialogs.end();
+    shape.yesNo = std::ranges::find(YesNoDialogs, id) != YesNoDialogs.end();
+    return shape;
+}
+
+Core::Expected<void, std::string> DrawTheDialogBody(Frame& frame, const DialogShape& shape)
+{
+    const std::int32_t id = shape.id;
     if (id == Ui::EscapeMenuDialog)
     {
         if (auto drawn = DrawTheEscapeMenu(frame); !drawn.HasValue())
@@ -1811,14 +1865,14 @@ Core::Expected<void, std::string> DrawTheGameDialogs(Ui::GameHudContext& context
         if (auto drawn = (*jewel)(frame); !drawn.HasValue())
             return drawn;
     }
-    else if (box)
+    else if (shape.box)
         DrawTheBox(frame, id);
-    else if (yesNo)
+    else if (shape.yesNo)
     {
         if (auto drawn = DrawTheWarningBox(frame, id); !drawn.HasValue())
             return drawn;
     }
-    else if (generic)
+    else if (shape.generic)
         DrawTheGenericBox(frame);
     else if (id == PartyInviteDialog || id == TradeInviteDialog || id == WarRequestDialog)
         DrawTheYesNoBox(frame);
@@ -1832,8 +1886,37 @@ Core::Expected<void, std::string> DrawTheGameDialogs(Ui::GameHudContext& context
         DrawTheShopBox(frame);
     else if (id != 0)
         return CutTheDialog(id);
-    // 0x63140b: the normal blend and the tail's texts.
-    sprites.SetBlend(BlendMode::Alpha);
+    return {};
+}
+
+Core::Expected<void, std::string> DrawTheNumberText(Frame& frame, std::int32_t id)
+{
+    frame.context.hud.textColors.text = NumberTextColor;
+    if (auto drawn = DrawCenteredText(frame, InvitationRowY - NumberRowStep,
+                                      id == WarehouseNumberDialog ? WarehouseNumberFirstText : NumberFirstText);
+        !drawn.HasValue())
+        return drawn;
+    return DrawCenteredText(frame, InvitationRowY + NumberRowStep,
+                            id == WarehouseNumberDialog ? WarehouseNumberSecondText : NumberSecondText);
+}
+
+Core::Expected<void, std::string> DrawTheGenericText(Frame& frame, const GenericText& generic)
+{
+    if (!generic.fixed.empty())
+    {
+        DrawCentered(frame, GenericTextY, generic.fixed);
+        return {};
+    }
+    if (!generic.second)
+        return DrawCenteredText(frame, GenericTextY, generic.first);
+    if (auto drawn = DrawCenteredText(frame, GenericFirstRowY, generic.first); !drawn.HasValue())
+        return drawn;
+    return DrawCenteredText(frame, GenericSecondRowY, *generic.second);
+}
+
+Core::Expected<void, std::string> DrawTheDialogTail(Frame& frame, const DialogShape& shape)
+{
+    const std::int32_t id = shape.id;
     // 0x631432: the table 0x632bf0 takes 0x8e to 0x632323, 0x8a, 0x8c, 0x8d and 0xaa to 0x632472, and the other boxes
     // to 0x632a2b.
     if (id == ChaosMixModeDialog)
@@ -1847,14 +1930,14 @@ Core::Expected<void, std::string> DrawTheGameDialogs(Ui::GameHudContext& context
         id == Ui::NoticeQuestionDialog)
         return DrawTheBoxText(frame, id);
     // 0x632637 and 0x632a45: the yes/no dialogs' lines.
-    if (yesNo && id == BlessDialog)
+    if (shape.yesNo && id == BlessDialog)
     {
         DrawTheBlessRows(frame);
         return {};
     }
-    if (yesNo)
+    if (shape.yesNo)
         return DrawTheWarningRows(frame, id);
-    if (box)
+    if (shape.box)
     {
         // 0x632a2b: [0x723c60] + 0x10, the event object's box text (0x40bdd0, 0x40c440 or 0x405220), by its kind (CL9
         // milestone 11, Events/EventDrawing). Without the object, nothing.
@@ -1866,32 +1949,32 @@ Core::Expected<void, std::string> DrawTheGameDialogs(Ui::GameHudContext& context
     else if (id == WarRequestDialog)
         return DrawTheWarRequest(frame);
     else if (id == NumberDialog || id == WarehouseNumberDialog)
-    {
-        context.hud.textColors.text = NumberTextColor;
-        if (auto drawn = DrawCenteredText(frame, InvitationRowY - NumberRowStep,
-                                          id == WarehouseNumberDialog ? WarehouseNumberFirstText : NumberFirstText);
-            !drawn.HasValue())
-            return drawn;
-        return DrawCenteredText(frame, InvitationRowY + NumberRowStep,
-                                id == WarehouseNumberDialog ? WarehouseNumberSecondText : NumberSecondText);
-    }
+        return DrawTheNumberText(frame, id);
     else if (id == MoneyDialog)
         return DrawTheMoneyText(frame);
     else if (id == ShopDialog)
         return DrawTheShopText(frame);
-    else if (generic)
-    {
-        if (!generic->fixed.empty())
-        {
-            DrawCentered(frame, GenericTextY, generic->fixed);
-            return {};
-        }
-        if (!generic->second)
-            return DrawCenteredText(frame, GenericTextY, generic->first);
-        if (auto drawn = DrawCenteredText(frame, GenericFirstRowY, generic->first); !drawn.HasValue())
-            return drawn;
-        return DrawCenteredText(frame, GenericSecondRowY, *generic->second);
-    }
+    else if (shape.generic)
+        return DrawTheGenericText(frame, *shape.generic);
     return {};
+}
+} // namespace
+
+Core::Expected<void, std::string> DrawTheGameDialogs(Ui::GameHudContext& context, const ModuleStates& states)
+{
+    Frame frame{.context = context, .states = states};
+    Render::SpriteBatch& sprites = context.sprites;
+    // 0x62db60..0x62dba1: 0x6c8e70 at 0x100 (read by 0x553ae0, which does not run here), no blend, white, the normal
+    // font in the DC and the text colors.
+    sprites.SetBlend(BlendMode::Opaque);
+    sprites.SetColor(White);
+    context.hud.dcFont = Render::Text::FontKind::Normal;
+    context.hud.textColors = DialogTextColors;
+    const DialogShape shape = ShapeOf(frame.context.world.Dialogs().current);
+    if (auto drawn = DrawTheDialogBody(frame, shape); !drawn.HasValue())
+        return drawn;
+    // 0x63140b: the normal blend and the tail's texts.
+    sprites.SetBlend(BlendMode::Alpha);
+    return DrawTheDialogTail(frame, shape);
 }
 } // namespace Client::Hud::Dialogs

@@ -242,12 +242,9 @@ void TaxArrow(Ui::GameHudContext& context, CastleSiege::CastleData& data, std::u
     released = false;
 }
 
-// 0x668230.
-Core::Expected<void, std::string> Taxes(Ui::GameHudContext& context, CastleSiege::CastleSeniorWindow& window,
-                                        CastleSiege::CastleData& data, std::int32_t x)
+Core::Expected<void, std::string> DrawTheTaxRates(Ui::GameHudContext& context, CastleSiege::CastleData& data,
+                                                  std::int32_t x)
 {
-    context.hud.textColors = {.text = Render::PackedColor{0xffffffffu}};
-    context.sprites.SetBlend(Render::BlendMode::Alpha);
     Ui::WindowDrawing::SelectFont(context, Render::Text::FontKind::Bold);
     if (auto title = Text(context, x + 30, Top + 7, 0x773040c); !title.HasValue())
         return title;
@@ -270,6 +267,17 @@ Core::Expected<void, std::string> Taxes(Ui::GameHudContext& context, CastleSiege
                                    data.U32(CastleSiege::StoreTaxAt));
         !line.HasValue())
         return line;
+    return {};
+}
+
+// 0x668230.
+Core::Expected<void, std::string> Taxes(Ui::GameHudContext& context, CastleSiege::CastleSeniorWindow& window,
+                                        CastleSiege::CastleData& data, std::int32_t x)
+{
+    context.hud.textColors = {.text = Render::PackedColor{0xffffffffu}};
+    context.sprites.SetBlend(Render::BlendMode::Alpha);
+    if (auto rates = DrawTheTaxRates(context, data, x); !rates.HasValue())
+        return rates;
     constexpr std::array<std::uint32_t, 3> Labels{0x7730790, 0x77308bc, 0x77309e8};
     for (std::size_t i = 0; i < Labels.size(); ++i)
     {

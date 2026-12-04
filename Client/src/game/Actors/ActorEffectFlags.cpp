@@ -161,41 +161,32 @@ Core::Expected<void, std::string> WrapInIce(Kernel::ActorState& actor, const Ker
     return {};
 }
 
-Core::Expected<void, std::string> ApplyEffectFlags(Kernel::ActorState& actor, std::uint32_t flags, bool publishedHero,
-                                                   const Kernel::WorldEntryResources& resources)
+namespace
 {
-    const auto requestSound = [&resources](Audio::SoundId id) { resources.world.RequestSound(id); };
-    auto& effects = resources.world.Map().effects;
-    // 0x4e6390..0x4e63b7.
-    if (Has(flags, Bit800000))
-    {
-        ClearBit(actor.flags78, Bit40000);
-        actor.flags78 |= Bit800000;
-    }
-    // 0x4e63c0..0x4e63ce.
-    constexpr std::uint32_t Hidden = 0x10000000;
-    if (Has(flags, Hidden))
-        actor.flags7c |= Hidden;
-    // 0x4e63d3..0x4e6412: the four low bits.
-    actor.flags78 |= flags & 0xfu;
-    // 0x4e641a..0x4e6492.
+// 0x4e641a..0x4e6492.
+Core::Expected<void, std::string> ApplyTheBit100(Kernel::ActorState& actor, std::uint32_t flags,
+                                                 const Kernel::WorldEntryResources& resources)
+{
     constexpr std::uint32_t Bit100 = 0x100;
-    if (Has(flags, Bit100))
+    if (!Has(flags, Bit100))
+        return {};
+    if (!Has(actor.flags78, Bit100) && actor.type == Tables::PlayerSkeletonModel)
     {
-        if (!Has(actor.flags78, Bit100) && actor.type == Tables::PlayerSkeletonModel)
-        {
-            constexpr Audio::SoundId Bit100Sound = Sound::SoulBarrierSound;
-            requestSound(Bit100Sound);
-            // 0x4e6447..0x4e6483: turns off its 0x10f/0 (0x534f90) and creates five, 50 wide, that turn around it.
-            auto& joints = resources.world.DrawTail().joints;
-            KillJointsOf(joints, AuraJoint, &actor, 0);
-            for (int ring = 0; ring < 5; ++ring)
-                if (auto created = CreateAura(actor, actor.position, actor.angles, 0, 50, resources);
-                    !created.HasValue())
-                    return created;
-        }
-        actor.flags78 |= Bit100;
+        constexpr Audio::SoundId Bit100Sound = Sound::SoulBarrierSound;
+        resources.world.RequestSound(Bit100Sound);
+        // 0x4e6447..0x4e6483: turns off its 0x10f/0 (0x534f90) and creates five, 50 wide, that turn around it.
+        auto& joints = resources.world.DrawTail().joints;
+        KillJointsOf(joints, AuraJoint, &actor, 0);
+        for (int ring = 0; ring < 5; ++ring)
+            if (auto created = CreateAura(actor, actor.position, actor.angles, 0, 50, resources); !created.HasValue())
+                return created;
     }
+    actor.flags78 |= Bit100;
+    return {};
+}
+
+void ApplyTheBits10000To400000(Kernel::ActorState& actor, std::uint32_t flags)
+{
     constexpr std::uint32_t Bit10000 = 0x10000;
     constexpr std::uint32_t Bit20000 = 0x20000;
     if (Has(flags, Bit10000))
@@ -242,32 +233,37 @@ Core::Expected<void, std::string> ApplyEffectFlags(Kernel::ActorState& actor, st
         ClearBit(actor.flags78, Bit40000);
         actor.flags78 |= Bit400000;
     }
-    // 0x4e65c8..0x4e65ec: the bit goes before the joints.
+}
+
+// 0x4e65c8..0x4e65ec: the bit goes before the joints.
+Core::Expected<void, std::string> ApplyTheBit1000(Kernel::ActorState& actor, std::uint32_t flags,
+                                                  const Kernel::WorldEntryResources& resources)
+{
     constexpr std::uint32_t Bit1000 = 0x1000;
-    if (Has(flags, Bit1000))
+    if (!Has(flags, Bit1000))
+        return {};
+    actor.flags78 |= Bit1000;
+    // 0x4e65df..0x4e66c3: three 0x10f/8, 30 wide, from a copy of its +0x10, turned 90, 180 and 270 in z, the copy 10
+    // lower after each one.
+    glm::vec3 from = actor.position;
+    for (const std::uint32_t turn : {0x42b40000u, 0x43340000u, 0x43870000u})
     {
-        actor.flags78 |= Bit1000;
-        // 0x4e65df..0x4e66c3: three 0x10f/8, 30 wide, from a copy of its +0x10, turned 90, 180 and 270 in z, the
-        // copy 10 lower after each one.
-        glm::vec3 from = actor.position;
-        for (const std::uint32_t turn : {0x42b40000u, 0x43340000u, 0x43870000u})
-        {
-            glm::vec3 angles{0, 0, std::bit_cast<float>(turn)};
-            if (auto created = CreateAura(actor, from, angles, 8, 30, resources); !created.HasValue())
-                return created;
-            from.z = static_cast<float>(static_cast<double>(from.z) - 10);
-        }
+        glm::vec3 angles{0, 0, std::bit_cast<float>(turn)};
+        if (auto created = CreateAura(actor, from, angles, 8, 30, resources); !created.HasValue())
+            return created;
+        from.z = static_cast<float>(static_cast<double>(from.z) - 10);
     }
-    // 0x4e66c6..0x4e6709.
-    for (const std::uint32_t bit : {0x4000u, 0x200u, 0x8000u})
-    {
-        if (Has(flags, bit))
-            actor.flags78 |= bit;
-    }
-    // 0x4e670f..0x4e67a1: always, without checking whether it already had the bit and without rand(), turns off its
-    // 0x5ac/2 (or /1) and creates another with it as owner (0x518ac0 and 0x518cf0, like skills 0x35 and 0x30 of
-    // SkillReplies, without the 0x619/9 joints of 0x35); with the table full, none. Then it sets the bit and goes on.
-    // The step of /1 stops at 0x52a866.
+    return {};
+}
+
+// 0x4e670f..0x4e67a1: always, without checking whether it already had the bit and without rand(), turns off its
+// 0x5ac/2 (or /1) and creates another with it as owner (0x518ac0 and 0x518cf0, like skills 0x35 and 0x30 of
+// SkillReplies, without the 0x619/9 joints of 0x35); with the table full, none. Then it sets the bit and goes on.
+// The step of /1 stops at 0x52a866.
+Core::Expected<void, std::string> ApplyTheFlares(Kernel::ActorState& actor, std::uint32_t flags,
+                                                 const Kernel::WorldEntryResources& resources)
+{
+    auto& effects = resources.world.Map().effects;
     for (const auto& [bit, subtype] : {std::pair{0x400u, GuardFlareSubtype}, std::pair{0x10u, SwellFlareSubtype}})
     {
         if (!Has(flags, bit))
@@ -280,36 +276,82 @@ Core::Expected<void, std::string> ApplyEffectFlags(Kernel::ActorState& actor, st
                                                                    subtype, &actor));
         actor.flags78 |= bit;
     }
-    // 0x4e67a6..0x4e6833: with the bit already set in +0x78, it only sets it again.
+    return {};
+}
+
+// 0x4e67a6..0x4e6833: with the bit already set in +0x78, it only sets it again.
+Core::Expected<void, std::string> ApplyTheIce(Kernel::ActorState& actor, std::uint32_t flags,
+                                              const Kernel::WorldEntryResources& resources)
+{
     constexpr std::uint32_t Bit20 = 0x20;
-    if (Has(flags, Bit20))
+    if (!Has(flags, Bit20))
+        return {};
+    if (!Has(actor.flags78, Bit20))
     {
-        if (!Has(actor.flags78, Bit20))
-        {
-            // 0x4e67bc..0x4e682a.
-            if (auto frozen = WrapInIce(actor, resources, IceCalls{.first = 0x4e67fc, .second = 0x4e6825});
-                !frozen.HasValue())
-                return frozen;
-        }
-        actor.flags78 |= Bit20;
+        // 0x4e67bc..0x4e682a.
+        if (auto frozen = WrapInIce(actor, resources, IceCalls{.first = 0x4e67fc, .second = 0x4e6825});
+            !frozen.HasValue())
+            return frozen;
     }
+    actor.flags78 |= Bit20;
+    return {};
+}
+
+Core::Expected<void, std::string> ApplyTheSkull(Kernel::ActorState& actor, std::uint32_t flags,
+                                                const Kernel::WorldEntryResources& resources)
+{
     constexpr std::uint32_t Bit40 = 0x40;
-    if (Has(flags, Bit40))
+    if (!Has(flags, Bit40))
+        return {};
+    if (!Has(actor.flags78, Bit40))
     {
-        if (!Has(actor.flags78, Bit40))
-        {
-            // 0x4e6842..0x4e6899: the skull 0x628/0 over the character (the previous one, off) and sound 0x85 on it.
-            constexpr Audio::SoundId SkullSound{0x85};
-            if (resources.effectSpawner == nullptr)
-                return Cut("0x4e688c: no effect hooks for the skull of flag 0x40");
-            if (auto skull =
-                    resources.effectSpawner->PutTheSkullOn(actor, resources.world, resources.cloth.random, 0x4e688c);
-                !skull.HasValue())
-                return skull;
-            resources.world.RequestSound(SkullSound, actor.position);
-        }
-        actor.flags78 |= Bit40;
+        // 0x4e6842..0x4e6899: the skull 0x628/0 over the character (the previous one, off) and sound 0x85 on it.
+        constexpr Audio::SoundId SkullSound{0x85};
+        if (resources.effectSpawner == nullptr)
+            return Cut("0x4e688c: no effect hooks for the skull of flag 0x40");
+        if (auto skull =
+                resources.effectSpawner->PutTheSkullOn(actor, resources.world, resources.cloth.random, 0x4e688c);
+            !skull.HasValue())
+            return skull;
+        resources.world.RequestSound(SkullSound, actor.position);
     }
+    actor.flags78 |= Bit40;
+    return {};
+}
+} // namespace
+
+Core::Expected<void, std::string> ApplyEffectFlags(Kernel::ActorState& actor, std::uint32_t flags, bool publishedHero,
+                                                   const Kernel::WorldEntryResources& resources)
+{
+    // 0x4e6390..0x4e63b7.
+    if (Has(flags, Bit800000))
+    {
+        ClearBit(actor.flags78, Bit40000);
+        actor.flags78 |= Bit800000;
+    }
+    // 0x4e63c0..0x4e63ce.
+    constexpr std::uint32_t Hidden = 0x10000000;
+    if (Has(flags, Hidden))
+        actor.flags7c |= Hidden;
+    // 0x4e63d3..0x4e6412: the four low bits.
+    actor.flags78 |= flags & 0xfu;
+    if (auto applied = ApplyTheBit100(actor, flags, resources); !applied.HasValue())
+        return applied;
+    ApplyTheBits10000To400000(actor, flags);
+    if (auto applied = ApplyTheBit1000(actor, flags, resources); !applied.HasValue())
+        return applied;
+    // 0x4e66c6..0x4e6709.
+    for (const std::uint32_t bit : {0x4000u, 0x200u, 0x8000u})
+    {
+        if (Has(flags, bit))
+            actor.flags78 |= bit;
+    }
+    if (auto applied = ApplyTheFlares(actor, flags, resources); !applied.HasValue())
+        return applied;
+    if (auto applied = ApplyTheIce(actor, flags, resources); !applied.HasValue())
+        return applied;
+    if (auto applied = ApplyTheSkull(actor, flags, resources); !applied.HasValue())
+        return applied;
     // 0x4e68a7..0x4e68cc.
     for (const std::uint32_t bit : {0x80u, 0x1000000u})
     {

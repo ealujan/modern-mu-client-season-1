@@ -231,37 +231,30 @@ Render::Color Black(std::int32_t alpha)
     return Render::Color{0.0f, 0.0f, 0.0f, static_cast<float>(alpha & 0xff) / 255.0f};
 }
 
-// 0x46a540(forced): `forced` fades the queue out even if it has text (the normal one, while the thick one scrolls),
-// and it keeps drawing and scrolling its text while it fades.
-Core::Expected<void, std::string> DrawTheQueue(SlideBanner& banner, SlideQueue& queue, bool forced,
-                                               const SlideDrawContext& context)
+// Returns whether the queue is going out.
+bool FadeTheQueue(SlideQueue& queue, bool forced)
 {
-    if (!context.slidesOn)
-        return {};
-    bool goingOut = false;
     if (IsIdle(queue) || forced)
     {
-        goingOut = true;
         if (queue.alpha > 0)
             queue.alpha -= AlphaStep;
         if (queue.alpha < 0)
             queue.alpha = 0;
+        return true;
     }
-    else
-    {
-        if (queue.alpha < MaxAlpha)
-            queue.alpha += AlphaStep;
-        if (queue.alpha > MaxAlpha)
-            queue.alpha = MaxAlpha;
-    }
-    if (queue.alpha <= 0)
-        return {};
-    Render::SpriteBatch& sprites = context.sprites;
-    const Core::PixelSize screen = sprites.Screen();
-    // 0x46a5c3..0x46a6b4: 0x620a00(1), the two 1-pixel lines and the strip, with 0x621aa0 and the width W in pixels as
-    // if it were 640 × 480.
+    if (queue.alpha < MaxAlpha)
+        queue.alpha += AlphaStep;
+    if (queue.alpha > MaxAlpha)
+        queue.alpha = MaxAlpha;
+    return false;
+}
+
+// 0x46a5c3..0x46a6b4: 0x620a00(1), the two 1-pixel lines and the strip, with 0x621aa0 and the width W in pixels as if
+// it were 640 × 480.
+void DrawTheStrip(const SlideQueue& queue, Render::SpriteBatch& sprites)
+{
     sprites.SetBlend(Render::BlendMode::Alpha);
-    const auto width = static_cast<float>(screen.width);
+    const auto width = static_cast<float>(sprites.Screen().width);
     sprites.SetColor(Black(Faded(queue.alpha)));
     sprites.ColorQuad(0.0f, static_cast<float>(queue.y - 3), width, 1.0f);
     sprites.ColorQuad(0.0f, static_cast<float>(queue.lineHeight + 2 + queue.y), width, 1.0f);
@@ -270,6 +263,34 @@ Core::Expected<void, std::string> DrawTheQueue(SlideBanner& banner, SlideQueue& 
     // 0x459ec0: glColor4f(1, 1, 1, 1) and GL_TEXTURE_2D.
     sprites.SetColor(Render::Color{});
     sprites.EnableTexture();
+}
+
+// 0x46a775..0x46a80a: the color's alpha times the opacity (plus 50) over 255, on the x87, and the _ftol byte.
+Render::Text::TextColors TheTextColors(const SlideBanner& banner, const SlideQueue& queue)
+{
+    const std::uint32_t colorAlpha = Render::AlphaOf(queue.color);
+    const double lifted = static_cast<double>(Faded(queue.alpha) + TextLift) * static_cast<double>(colorAlpha);
+    auto textAlpha = static_cast<std::uint32_t>(
+        static_cast<std::uint8_t>(static_cast<std::int32_t>(lifted * static_cast<double>(InverseByte)) & 0xff));
+    if (queue.blink == 1 && banner.drawn % BlinkCycle < BlinkDim)
+        textAlpha >>= 1U;
+    return Render::Text::TextColors{
+        .text = Render::PackedColor{(Render::BitsOf(queue.color) & 0xffffffU) + (textAlpha << 24U)}};
+}
+
+// 0x46a540(forced): `forced` fades the queue out even if it has text (the normal one, while the thick one scrolls),
+// and it keeps drawing and scrolling its text while it fades.
+Core::Expected<void, std::string> DrawTheQueue(SlideBanner& banner, SlideQueue& queue, bool forced,
+                                               const SlideDrawContext& context)
+{
+    if (!context.slidesOn)
+        return {};
+    const bool goingOut = FadeTheQueue(queue, forced);
+    if (queue.alpha <= 0)
+        return {};
+    Render::SpriteBatch& sprites = context.sprites;
+    const Core::PixelSize screen = sprites.Screen();
+    DrawTheStrip(queue, sprites);
     if (goingOut && !forced)
     {
         sprites.SetBlend(Render::BlendMode::Opaque);
@@ -284,15 +305,7 @@ Core::Expected<void, std::string> DrawTheQueue(SlideBanner& banner, SlideQueue& 
         queue.lineHeight = Render::Text::DesignY(context.text.Measure(queue.font, "Z").height, screen);
         queue.y -= queue.lineHeight;
     }
-    // 0x46a775..0x46a80a: the color's alpha times the opacity (plus 50) over 255, on the x87, and the _ftol byte.
-    const std::uint32_t colorAlpha = Render::AlphaOf(queue.color);
-    const double lifted = static_cast<double>(Faded(queue.alpha) + TextLift) * static_cast<double>(colorAlpha);
-    auto textAlpha = static_cast<std::uint32_t>(
-        static_cast<std::uint8_t>(static_cast<std::int32_t>(lifted * static_cast<double>(InverseByte)) & 0xff));
-    if (queue.blink == 1 && banner.drawn % BlinkCycle < BlinkDim)
-        textAlpha >>= 1U;
-    context.textColors = Render::Text::TextColors{
-        .text = Render::PackedColor{(Render::BitsOf(queue.color) & 0xffffffU) + (textAlpha << 24U)}};
+    context.textColors = TheTextColors(banner, queue);
     // 0x46a816..0x46a82b: 0x5542f0(_ftol(x + scroll), y, text, 0, 6, 0).
     const auto x = static_cast<std::int32_t>(static_cast<double>(queue.x) + static_cast<double>(queue.scroll));
     context.text.DrawClippedAtLeft(x, queue.y, queue.text,

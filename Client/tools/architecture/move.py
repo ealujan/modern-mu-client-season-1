@@ -7,7 +7,7 @@ A move runs git mv on every file whose target is one of the modules (or is under
 Client/src/<target>/<name>. It rewrites the #include lines naming a moved file whose path inside its root changed
 (Scenes/X.h -> game/Guild/X.h is included as "Guild/X.h"; Core/X.h -> engine/Core/X.h keeps "Core/X.h") in the
 client's sources, its tests and the labs, the moved paths in CMakeLists.txt, *.cmake and the workflows, the file
-column of the map and of the function-size baseline and exceptions, and a home of
+column of the map and of the function-size exceptions, and a home of
 named-values.tsv that names a moved header, and adds each move to moves.tsv without its commit. It lists the lines
 of those build files that still name a folder the move emptied, to fix by hand. After the squash, --record adds it
 to .git-blame-ignore-revs and to the rows of moves.tsv.
@@ -21,8 +21,7 @@ import sys
 SRC = 'Client/src'
 MAP = 'Client/docs/research/coverage/module-map.tsv'
 NAMED_VALUES = 'Client/tools/architecture/named-values.tsv'
-FUNCTION_SIZES = ('Client/tools/architecture/function-size-baseline.tsv',
-                  'Client/tools/architecture/function-size-exceptions.tsv')
+FUNCTION_SIZE_EXCEPTIONS = 'Client/tools/architecture/function-size-exceptions.tsv'
 MOVES = 'Client/docs/research/coverage/referencia/entradas/moves.tsv'
 IGNORE_REVS = '.git-blame-ignore-revs'
 SOURCES = ('.h', '.cpp', '.hpp', '.inc')
@@ -163,12 +162,11 @@ def run_move(repo: Repo, modules: list[str], root: str | None) -> int:
     for row in spaces:
         row['home'] = new_of.get(row['home'], row['home'])
     write_tsv(repo, NAMED_VALUES, space_columns, spaces)
-    for name in FUNCTION_SIZES:
-        size_columns, sizes = read_tsv(repo, name)
-        for row in sizes:
-            row['file'] = new_of.get(row['file'], row['file'])
-        sizes.sort(key=lambda row: (row['file'], row['function']))
-        write_tsv(repo, name, size_columns, sizes)
+    size_columns, sizes = read_tsv(repo, FUNCTION_SIZE_EXCEPTIONS)
+    for row in sizes:
+        row['file'] = new_of.get(row['file'], row['file'])
+    sizes.sort(key=lambda row: (row['file'], row['function']))
+    write_tsv(repo, FUNCTION_SIZE_EXCEPTIONS, size_columns, sizes)
     move_columns, recorded = read_tsv(repo, MOVES)
     recorded += [{'commit': '', 'from': f'{SRC}/{old}', 'to': f'{SRC}/{new}'} for old, new in moves]
     write_tsv(repo, MOVES, move_columns, recorded)

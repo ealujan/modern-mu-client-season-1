@@ -125,6 +125,12 @@ bool CannotTeleport(const Kernel::ActorState& actor)
     return !(actor.alpha >= VisibleAlpha);
 }
 
+struct TeleportCell
+{
+    std::int32_t x = 0;
+    std::int32_t y = 0;
+};
+
 class WizardBranch
 {
 public:
@@ -148,7 +154,13 @@ private:
     Core::Expected<void, std::string> RaiseTheSoulBarrier();
     Core::Expected<void, std::string> CastAround(std::uint8_t action, std::string_view where);
     Core::Expected<void, std::string> CastTheSkill4c();
+    Core::Expected<void, std::string> WalkToTheSkill4cTarget(std::int32_t aimX, std::int32_t aimY);
+    Core::Expected<std::uint8_t, std::string> RelativeCellOf4c() const;
+    Core::Expected<void, std::string> SendTheSkill4c(std::uint8_t relative, std::int32_t key);
     Core::Expected<void, std::string> UseByReach();
+    Core::Expected<void, std::string> WalkToTheChosen();
+    Core::Expected<bool, std::string> SeesTheTarget();
+    Core::Expected<void, std::string> UseOnTheChosenTarget();
     Core::Expected<void, std::string> CastAtTheCell(std::string_view where);
     Core::Expected<void, std::string> CastTheMagicKey();
     Core::Expected<void, std::string> CastTheAquaBeam();
@@ -157,6 +169,9 @@ private:
     Core::Expected<void, std::string> UseTheWizardOnly();
     Core::Expected<void, std::string> Teleport();
     Core::Expected<void, std::string> TeleportTheAlly();
+    bool AllowsTheAllyTeleport(const Kernel::ActorState& target) const;
+    Core::Expected<std::optional<TeleportCell>, std::string> FindTheAllyCell(std::int32_t heroX, std::int32_t heroY,
+                                                                             const Terrain::WorldTerrain& terrain);
 
     Kernel::ActorState& m_hero;
     std::uint8_t m_skill;
@@ -396,6 +411,52 @@ Core::Expected<void, std::string> WizardBranch::CastAround(std::uint8_t action, 
     return {};
 }
 
+// 0x58ebaa..0x58eca3.
+Core::Expected<void, std::string> WizardBranch::WalkToTheSkill4cTarget(std::int32_t aimX, std::int32_t aimY)
+{
+    if (m_world.SelectedTargets()[2] == -1)
+    {
+        m_world.SelectedTargets()[4] = -1;
+        return {};
+    }
+    // 0x58ec44..0x58ec5a: FMUL and FSTP to a float on the stack.
+    const auto reach =
+        static_cast<float>(static_cast<double>(m_state.selectedSkillRange) * static_cast<double>(WalkReach));
+    return WalkToward(m_hero, aimX, aimY, reach, false, m_context, "0x58ec65");
+}
+
+// 0x58dd50..0x58dd70: the ftol of +0x3ac and +0x3a8, unscaled.
+Core::Expected<std::uint8_t, std::string> WizardBranch::RelativeCellOf4c() const
+{
+    const auto wholeY = Math::OriginalFtolLow(static_cast<double>(m_hero.attackPosition.y));
+    const auto wholeX = Math::OriginalFtolLow(static_cast<double>(m_hero.attackPosition.x));
+    if (!wholeX || !wholeY)
+        return Core::Unexpected(std::string("0x58dd56: la posición del blanco de la 0x4c fuera del perfil ftol"));
+    const auto relative = RelativeTargetCell(m_hero.position.x, m_hero.position.y, *wholeX, *wholeY);
+    if (!relative)
+        return Core::Unexpected(std::string("0x58dd70: un ftol de la celda relativa de la 0x4c fuera de su perfil"));
+    return *relative;
+}
+
+Core::Expected<void, std::string> WizardBranch::SendTheSkill4c(std::uint8_t relative, std::int32_t key)
+{
+    m_context.world.LastShotSkill() = m_skill;
+    const SkillCell cell = ReadTheHeroCell(m_hero, m_context);
+    const auto direction = DirectionOf(m_hero, "0x58e232");
+    if (!direction.HasValue())
+        return Core::Unexpected(direction.Error());
+    // 0x58e6d9..0x58e6fe: 0x57cf90 inline, with the hero's +0x1bd.
+    const std::uint8_t magicKey = NextMagicKey(m_state, m_hero.magicKey);
+    SendTheSkillPacket(m_context, Protocol::Skills::WriteDurationMagic({.skill = m_skill,
+                                                                        .x = cell.x,
+                                                                        .y = cell.y,
+                                                                        .direction = direction.Value(),
+                                                                        .back = relative,
+                                                                        .key = static_cast<std::uint16_t>(key),
+                                                                        .magicKey = magicKey}));
+    return {};
+}
+
 // 0x58dcc4..0x58eca3: skill 0x4c. The cell of +0x3a8 (ftol · 0.01) is the path's goal; in reach and with an
 // attackable chosen target, the relative position (0x4e9920), the angle, the delay (0x552990), the key (0x558eb0),
 // +0x434 and the 1E with the magic key; then +0x378 at 0 and, on a player, 0x4e9c50. Otherwise, with no chosen target
@@ -417,26 +478,10 @@ Core::Expected<void, std::string> WizardBranch::CastTheSkill4c()
         casts = attackable.Value();
     }
     if (!casts)
-    {
-        // 0x58ebaa..0x58eca3.
-        if (m_world.SelectedTargets()[2] == -1)
-        {
-            m_world.SelectedTargets()[4] = -1;
-            return {};
-        }
-        // 0x58ec44..0x58ec5a: FMUL and FSTP to a float on the stack.
-        const auto reach =
-            static_cast<float>(static_cast<double>(m_state.selectedSkillRange) * static_cast<double>(WalkReach));
-        return WalkToward(m_hero, *aimX, *aimY, reach, false, m_context, "0x58ec65");
-    }
-    // 0x58dd50..0x58dd70: the ftol of +0x3ac and +0x3a8, unscaled.
-    const auto wholeY = Math::OriginalFtolLow(static_cast<double>(m_hero.attackPosition.y));
-    const auto wholeX = Math::OriginalFtolLow(static_cast<double>(m_hero.attackPosition.x));
-    if (!wholeX || !wholeY)
-        return Core::Unexpected(std::string("0x58dd56: la posición del blanco de la 0x4c fuera del perfil ftol"));
-    const auto relative = RelativeTargetCell(m_hero.position.x, m_hero.position.y, *wholeX, *wholeY);
-    if (!relative)
-        return Core::Unexpected(std::string("0x58dd70: un ftol de la celda relativa de la 0x4c fuera de su perfil"));
+        return WalkToTheSkill4cTarget(*aimX, *aimY);
+    const auto relative = RelativeCellOf4c();
+    if (!relative.HasValue())
+        return Core::Unexpected(relative.Error());
     const std::int32_t chosen = m_world.SelectedTargets()[2];
     if (chosen == -1)
     {
@@ -457,27 +502,52 @@ Core::Expected<void, std::string> WizardBranch::CastTheSkill4c()
     m_hero.skillTarget4c = chosen;
     if (!HasTheSilentName(m_world))
     {
-        m_context.world.LastShotSkill() = m_skill;
-        const SkillCell cell = ReadTheHeroCell(m_hero, m_context);
-        const auto direction = DirectionOf(m_hero, "0x58e232");
-        if (!direction.HasValue())
-            return Core::Unexpected(direction.Error());
-        // 0x58e6d9..0x58e6fe: 0x57cf90 inline, with the hero's +0x1bd.
-        const std::uint8_t magicKey = NextMagicKey(m_state, m_hero.magicKey);
-        SendTheSkillPacket(m_context,
-                           Protocol::Skills::WriteDurationMagic({.skill = m_skill,
-                                                                 .x = cell.x,
-                                                                 .y = cell.y,
-                                                                 .direction = direction.Value(),
-                                                                 .back = *relative,
-                                                                 .key = static_cast<std::uint16_t>(key.Value()),
-                                                                 .magicKey = magicKey}));
+        if (auto sent = SendTheSkill4c(relative.Value(), key.Value()); !sent.HasValue())
+            return sent;
     }
     // 0x58eb62..0x58eb7a.
     m_hero.movement = 0;
     if (!IsPlayer(m_hero))
         return {};
     return SetTheActorAction(m_hero, ActionByTheHands(m_hero), CombatContextOf(m_context));
+}
+
+// 0x58ecff..0x58edff: with an attackable chosen target, the path up to the reach (+0x379 at 5).
+Core::Expected<void, std::string> WizardBranch::WalkToTheChosen()
+{
+    const auto attackable = Attackable();
+    if (!attackable.HasValue())
+        return Core::Unexpected(attackable.Error());
+    if (!attackable.Value())
+        return {};
+    return WalkToward(m_hero, std::bit_cast<std::int32_t>(m_state.targetX),
+                      std::bit_cast<std::int32_t>(m_state.targetY), m_state.selectedSkillRange, true, m_context,
+                      "0x58edc6");
+}
+
+// 0x58ee05..0x58eeb2: the line of sight from the hero's cell (Y and X). MuRet takes the line that leaves TerrainWall
+// (0x55886d reads past the 65536 WORDs) as no line (08, P-C256).
+Core::Expected<bool, std::string> WizardBranch::SeesTheTarget()
+{
+    const SkillCell cell = ReadTheHeroCell(m_hero, m_context);
+    const Terrain::WorldTerrain& terrain = Terrain::TerrainOrEmpty(m_context.terrain);
+    if (!terrain.attributes)
+        return Core::Unexpected(std::string("0x558800: falta TerrainWall para ver el blanco de la skill"));
+    return Pathfinding::CanSeeTheCell(terrain.attributes->cells, cell.x, cell.y,
+                                      std::bit_cast<std::int32_t>(m_state.targetX),
+                                      std::bit_cast<std::int32_t>(m_state.targetY))
+        .value_or(false);
+}
+
+// 0x58eeb8..0x58eecc.
+Core::Expected<void, std::string> WizardBranch::UseOnTheChosenTarget()
+{
+    const auto attackable = Attackable();
+    if (!attackable.HasValue())
+        return Core::Unexpected(attackable.Error());
+    if (!attackable.Value())
+        return {};
+    return UseTheSkillOnItsTarget(m_hero, m_hero, m_context);
 }
 
 // 0x58c15e..0x58ef17: the others by reach.
@@ -496,47 +566,23 @@ Core::Expected<void, std::string> WizardBranch::UseByReach()
     }
     if (!InReach(m_hero, m_state))
     {
-        // 0x58ecff..0x58edff: with an attackable chosen target, the path up to the reach (+0x379 at 5).
         if (chosen != -1)
         {
-            const auto attackable = Attackable();
-            if (!attackable.HasValue())
-                return Core::Unexpected(attackable.Error());
-            if (attackable.Value())
-            {
-                if (auto walked = WalkToward(m_hero, std::bit_cast<std::int32_t>(m_state.targetX),
-                                             std::bit_cast<std::int32_t>(m_state.targetY), m_state.selectedSkillRange,
-                                             true, m_context, "0x58edc6");
-                    !walked.HasValue())
-                    return walked;
-            }
+            if (auto walked = WalkToTheChosen(); !walked.HasValue())
+                return walked;
         }
         if (!InRange(m_skill, 0x43, 0x47) && m_skill != 0x4c)
             return {};
     }
-    // 0x58ee05..0x58eeb2: the line of sight from the hero's cell (Y and X). MuRet takes the line that leaves
-    // TerrainWall (0x55886d reads past the 65536 WORDs) as no line (08, P-C256).
-    const SkillCell cell = ReadTheHeroCell(m_hero, m_context);
-    const Terrain::WorldTerrain& terrain = Terrain::TerrainOrEmpty(m_context.terrain);
-    if (!terrain.attributes)
-        return Core::Unexpected(std::string("0x558800: falta TerrainWall para ver el blanco de la skill"));
-    const bool seen = Pathfinding::CanSeeTheCell(terrain.attributes->cells, cell.x, cell.y,
-                                                 std::bit_cast<std::int32_t>(m_state.targetX),
-                                                 std::bit_cast<std::int32_t>(m_state.targetY))
-                          .value_or(false);
-    if (!seen)
+    const auto seen = SeesTheTarget();
+    if (!seen.HasValue())
+        return Core::Unexpected(seen.Error());
+    if (!seen.Value())
         return UseTheWizardOnly();
-    // 0x58eeb8..0x58eecc.
     if (m_world.SelectedTargets()[2] != -1)
     {
-        const auto attackable = Attackable();
-        if (!attackable.HasValue())
-            return Core::Unexpected(attackable.Error());
-        if (attackable.Value())
-        {
-            if (auto reached = UseTheSkillOnItsTarget(m_hero, m_hero, m_context); !reached.HasValue())
-                return reached;
-        }
+        if (auto reached = UseOnTheChosenTarget(); !reached.HasValue())
+            return reached;
     }
     if (!m_aimed)
         return UseTheWizardOnly();
@@ -699,15 +745,8 @@ Core::Expected<void, std::string> WizardBranch::Teleport()
     return ActTheTeleport(m_hero, m_context);
 }
 
-// 0x5925d9..0x593050: Teleport Ally (0xf) of the chosen target to a free cell next to the hero.
-Core::Expected<void, std::string> WizardBranch::TeleportTheAlly()
+bool WizardBranch::AllowsTheAllyTeleport(const Kernel::ActorState& target) const
 {
-    if (m_world.SelectedTargets()[2] == -1)
-        return {};
-    const auto chosen = ChosenActor("0x59266d");
-    if (!chosen.HasValue())
-        return Core::Unexpected(chosen.Error());
-    Kernel::ActorState& target = *chosen.Value();
     if (m_world.CastleFlags().siegeActive)
     {
         // 0x5925f3..0x5926c8: the siege post (+0x360) of the published hero and of the hero, in the same pair.
@@ -725,33 +764,19 @@ Core::Expected<void, std::string> WizardBranch::TeleportTheAlly()
                 return 4;
             return 0;
         };
-        if (pairOf(published) != 0 && pairOf(published) != pairOf(own))
-            return {};
+        return pairOf(published) == 0 || pairOf(published) == pairOf(own);
     }
-    else
-    {
-        // 0x5926ca..0x592766: the chosen target's name among the party's (0x77f3cd0, the strncmp of 0x59272c, like
-        // 0x59e680 inline); outside it or with no party, nothing.
-        if (!Party::IsInTheParty(m_world, target))
-            return {};
-    }
-    // 0x592660..0x592799.
-    if (m_world.Cursor().count > 0 || CannotTeleport(target))
-        return {};
-    const auto heroX =
-        Math::OriginalFtolLow(static_cast<double>(m_hero.position.x) * static_cast<double>(CellReciprocal));
-    const auto heroY =
-        Math::OriginalFtolLow(static_cast<double>(m_hero.position.y) * static_cast<double>(CellReciprocal));
-    if (!heroX || !heroY)
-        return Core::Unexpected(std::string("0x5927b2: la celda del héroe fuera del perfil ftol"));
-    const Terrain::WorldTerrain& terrain = Terrain::TerrainOrEmpty(m_context.terrain);
-    if (!terrain.attributes)
-        return Core::Unexpected(std::string("0x59280f: falta TerrainWall para el Teleport Ally"));
-    // 0x5927cb..0x5928f1: one of the eight neighbouring cells (two rand() % 3, without the center) without TerrainWall
-    // (except 0x20), or inside the castle in the siege; with ten blocked cells, nothing.
+    // 0x5926ca..0x592766: the chosen target's name among the party's (0x77f3cd0, the strncmp of 0x59272c, like
+    // 0x59e680 inline); outside it or with no party, nothing.
+    return Party::IsInTheParty(m_world, target);
+}
+
+// 0x5927cb..0x5928f1: one of the eight neighbouring cells (two rand() % 3, without the center) without TerrainWall
+// (except 0x20), or inside the castle in the siege; with ten blocked cells, nothing.
+Core::Expected<std::optional<TeleportCell>, std::string>
+WizardBranch::FindTheAllyCell(std::int32_t heroX, std::int32_t heroY, const Terrain::WorldTerrain& terrain)
+{
     std::int32_t tries = 0;
-    std::int32_t cellX = 0;
-    std::int32_t cellY = 0;
     for (;;)
     {
         const std::int32_t dx = m_context.random.Next() % 3;
@@ -759,11 +784,11 @@ Core::Expected<void, std::string> WizardBranch::TeleportTheAlly()
         if (dx == 1 && dy == 1)
         {
             if (tries > MaximumTries)
-                return {};
+                return std::optional<TeleportCell>{};
             continue;
         }
-        cellX = dx + *heroX - 1;
-        cellY = dy + *heroY - 1;
+        const std::int32_t cellX = dx + heroX - 1;
+        const std::int32_t cellY = dy + heroY - 1;
         m_state.targetX = std::bit_cast<std::uint32_t>(cellX);
         m_state.targetY = std::bit_cast<std::uint32_t>(cellY);
         // 0x5f8290 without a mask: y · 256 + x.
@@ -781,14 +806,45 @@ Core::Expected<void, std::string> WizardBranch::TeleportTheAlly()
             const std::uint8_t x = ReadTheSkillCell(published.cellXAccesses, published.cellX, m_context.random);
             const std::uint8_t y = ReadTheSkillCell(published.cellYAccesses, published.cellY, m_context.random);
             if (InRange(x, 0x96, 0xc8) && InRange(y, 0xb4, 0xe6))
-                break;
+                return std::optional<TeleportCell>{TeleportCell{.x = cellX, .y = cellY}};
         }
         if (wall == 0)
-            break;
+            return std::optional<TeleportCell>{TeleportCell{.x = cellX, .y = cellY}};
         ++tries;
         if (tries > MaximumTries)
-            return {};
+            return std::optional<TeleportCell>{};
     }
+}
+
+// 0x5925d9..0x593050: Teleport Ally (0xf) of the chosen target to a free cell next to the hero.
+Core::Expected<void, std::string> WizardBranch::TeleportTheAlly()
+{
+    if (m_world.SelectedTargets()[2] == -1)
+        return {};
+    const auto chosen = ChosenActor("0x59266d");
+    if (!chosen.HasValue())
+        return Core::Unexpected(chosen.Error());
+    Kernel::ActorState& target = *chosen.Value();
+    if (!AllowsTheAllyTeleport(target))
+        return {};
+    // 0x592660..0x592799.
+    if (m_world.Cursor().count > 0 || CannotTeleport(target))
+        return {};
+    const auto heroX =
+        Math::OriginalFtolLow(static_cast<double>(m_hero.position.x) * static_cast<double>(CellReciprocal));
+    const auto heroY =
+        Math::OriginalFtolLow(static_cast<double>(m_hero.position.y) * static_cast<double>(CellReciprocal));
+    if (!heroX || !heroY)
+        return Core::Unexpected(std::string("0x5927b2: la celda del héroe fuera del perfil ftol"));
+    const Terrain::WorldTerrain& terrain = Terrain::TerrainOrEmpty(m_context.terrain);
+    if (!terrain.attributes)
+        return Core::Unexpected(std::string("0x59280f: falta TerrainWall para el Teleport Ally"));
+    const auto cell = FindTheAllyCell(*heroX, *heroY, terrain);
+    if (!cell.HasValue())
+        return Core::Unexpected(cell.Error());
+    if (!cell.Value())
+        return {};
+    const auto [cellX, cellY] = *cell.Value();
     // 0x5928f6..0x592914: the chosen target's angle towards its own +0x3a8.
     target.angles.z = static_cast<float>(
         Math::CreateAngle(target.position.x, target.position.y, target.attackPosition.x, target.attackPosition.y));

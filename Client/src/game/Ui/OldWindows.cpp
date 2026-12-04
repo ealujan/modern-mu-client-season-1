@@ -18,6 +18,7 @@
 #include <cstdint>
 #include <deque>
 #include <iterator>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -419,6 +420,128 @@ void StepTheButton(OldWindowManager& manager, OldButton& button, std::int32_t ar
     StepTheButtonMouse(manager, button, globals, view);
 }
 
+namespace
+{
+// What the pieces of the EDIT's mouse step (0x468d50) share.
+struct EditMouse
+{
+    OldWindowManager& manager;
+    OldEdit& edit;
+    const OldWindowGlobals& globals;
+    const OldWindowStepView& view;
+};
+
+// EM_GETLINECOUNT. Without the measure (tests that do not give one), one line.
+std::int32_t LineCountOf(const EditMouse& mouse)
+{
+    return mouse.view.measure != nullptr ? EditLineCount(mouse.edit, mouse.view.measure->measure) : 1;
+}
+
+void RepeatTheScroll(const EditMouse& mouse, std::int32_t& counter, std::int32_t code, bool sound)
+{
+    if (counter == 0)
+    {
+        ScrollTheEdit(mouse.edit, LineCountOf(mouse), code);
+        if (sound)
+            mouse.globals.RequestSound(ButtonSound);
+        counter = 1;
+    }
+    else if (counter > EditRepeatSteps)
+        ScrollTheEdit(mouse.edit, LineCountOf(mouse), code);
+    // 0x468e1c and 0x468ff7: without a parent, or with the drawing done (the manager's +0x40 at 1), the counter rises.
+    else if (mouse.edit.base.parent == 0 || mouse.manager.drawn == 1)
+        ++counter;
+}
+
+void ClickTheEditBar(const EditMouse& mouse)
+{
+    OldEdit& edit = mouse.edit;
+    OldWindowBase& base = edit.base;
+    const OldWindowStepView& view = mouse.view;
+    // 0x468f9d: the track, without a parent or with the drawing done.
+    const bool trackMayRun = base.parent == 0 || mouse.manager.drawn != 0;
+    const std::int32_t barX = base.x + base.width - EditBarInset;
+    const double thumbY = static_cast<double>(edit.thumbY);
+    const double thumbBottom = thumbY + static_cast<double>(edit.thumbHeight);
+    const std::int32_t barWidth = OldDraw::Truncate(static_cast<double>(edit.barWidth));
+    if (MouseIn(view, barX, OldDraw::Truncate(thumbY), barWidth,
+                OldDraw::Truncate(static_cast<double>(edit.thumbHeight)), TopLeftRect))
+    {
+        if (base.state == ShownWindow && mouse.globals.capture == 0)
+        {
+            mouse.globals.capture = base.id;
+            base.state = DraggedEdit;
+            edit.dragOffset = static_cast<float>(static_cast<double>(view.mouseY) - thumbY);
+        }
+    }
+    else if (MouseIn(view, barX, OldDraw::Truncate(static_cast<double>(edit.barTop)), barWidth,
+                     OldDraw::Truncate(thumbY - static_cast<double>(edit.barTop)), TopLeftRect))
+    {
+        if (trackMayRun)
+            RepeatTheScroll(mouse, edit.trackRepeat, EditPageUp, false);
+    }
+    else if (MouseIn(view, barX, OldDraw::Truncate(thumbBottom), barWidth,
+                     OldDraw::Truncate(static_cast<double>(edit.barBottom) - thumbY -
+                                       static_cast<double>(edit.thumbHeight)),
+                     TopLeftRect))
+    {
+        if (trackMayRun)
+            RepeatTheScroll(mouse, edit.trackRepeat, EditPageDown, false);
+    }
+}
+
+void ClickTheEditArrows(const EditMouse& mouse)
+{
+    OldEdit& edit = mouse.edit;
+    const OldWindowBase& base = edit.base;
+    const std::int32_t arrowX = base.x + base.width - EditArrowInset;
+    if (MouseIn(mouse.view, arrowX, base.y - EditArrowRise, EditArrowSize, EditArrowSize, TopLeftRect))
+        RepeatTheScroll(mouse, edit.arrowRepeat, EditLineUp, true);
+    if (MouseIn(mouse.view, arrowX, base.y + base.height - EditArrowDrop, EditArrowSize, EditArrowSize, TopLeftRect))
+        RepeatTheScroll(mouse, edit.arrowRepeat, EditLineDown, true);
+    if (LineCountOf(mouse) >= edit.visibleLines)
+        ClickTheEditBar(mouse);
+}
+
+void FocusTheClickedEdit(const EditMouse& mouse)
+{
+    const OldWindowGlobals& globals = mouse.globals;
+    // The focus stops belonging to the EDIT of an already destroyed box (the orphan, CL9 milestone 9).
+    mouse.manager.orphanedEdit.reset();
+    mouse.manager.focusedEditIsOrphan = false;
+    globals.keyboardFocus = Ui::ChatFocus::OldWindow;
+    mouse.manager.focusedEdit = mouse.edit.base.id;
+    globals.focusedList = mouse.edit.base.id;
+    mouse.edit.text.Deselect();
+    if (globals.mouseUpdateTime != nullptr)
+        *globals.mouseUpdateTime = 0;
+    if (globals.mouseUpdateTimeMax != nullptr)
+        *globals.mouseUpdateTimeMax = EditMouseUpdateTimeMax;
+}
+
+void DragTheEditThumb(const EditMouse& mouse)
+{
+    OldEdit& edit = mouse.edit;
+    OldWindowBase& base = edit.base;
+    if (!mouse.globals.leftClick)
+    {
+        base.state = ShownWindow;
+        if (mouse.globals.capture == base.id)
+            mouse.globals.capture = 0;
+        return;
+    }
+    mouse.globals.mouseOnUi = 1;
+    edit.thumbY = static_cast<float>(static_cast<double>(mouse.view.mouseY) - static_cast<double>(edit.dragOffset));
+    const std::int32_t lines = LineCountOf(mouse);
+    const double top = static_cast<double>(edit.barTop);
+    const std::int32_t line =
+        OldDraw::Truncate(static_cast<double>(lines) * ((static_cast<double>(edit.thumbY) - top + EditDragHalf) /
+                                                        (static_cast<double>(edit.barBottom) - top)));
+    edit.firstLine = 0;
+    ScrollTheEditLines(edit, lines, line);
+}
+} // namespace
+
 // 0x468d50, the EDIT's vtable + 0x20 (all of them: the original does not look at +0xc4). With the mouse in
 // (x, y − 4, w, h + 8) and the click with the EDIT idle: the bar's arrows (13 × 13 at x + w − 0xf, y − 4 and
 // y + h − 9) scroll one line, with sound 0x19 the first time, and with as many lines as +0xd0 or more, the thumb is
@@ -430,69 +553,12 @@ void StepTheButton(OldWindowManager& manager, OldButton& button, std::int32_t ar
 void StepTheEditMouse(OldWindowManager& manager, OldEdit& edit, const OldWindowGlobals& globals,
                       const OldWindowStepView& view)
 {
+    const EditMouse mouse{manager, edit, globals, view};
     OldWindowBase& base = edit.base;
-    // EM_GETLINECOUNT. Without the measure (tests that do not give one), one line.
-    const auto lineCount = [&edit, &view]
-    { return view.measure != nullptr ? EditLineCount(edit, view.measure->measure) : 1; };
-    // 0x468e1c and 0x468ff7: without a parent, or with the drawing done (the manager's +0x40 at 1), the counter rises.
-    const auto mayCount = [&manager, &base] { return base.parent == 0 || manager.drawn == 1; };
-    const auto repeat = [&](std::int32_t& counter, std::int32_t code, bool sound)
-    {
-        if (counter == 0)
-        {
-            ScrollTheEdit(edit, lineCount(), code);
-            if (sound)
-                globals.RequestSound(ButtonSound);
-            counter = 1;
-        }
-        else if (counter > EditRepeatSteps)
-            ScrollTheEdit(edit, lineCount(), code);
-        else if (mayCount())
-            ++counter;
-    };
-    // 0x468f9d: the track, without a parent or with the drawing done.
-    const auto trackMayRun = [&manager, &base] { return base.parent == 0 || manager.drawn != 0; };
-    const std::int32_t barX = base.x + base.width - EditBarInset;
     if (MouseIn(view, base.x, base.y - EditArrowRise, base.width, base.height + EditMouseSlack, TopLeftRect))
     {
         if (globals.leftClick && base.state == ShownWindow)
-        {
-            const std::int32_t arrowX = base.x + base.width - EditArrowInset;
-            if (MouseIn(view, arrowX, base.y - EditArrowRise, EditArrowSize, EditArrowSize, TopLeftRect))
-                repeat(edit.arrowRepeat, EditLineUp, true);
-            if (MouseIn(view, arrowX, base.y + base.height - EditArrowDrop, EditArrowSize, EditArrowSize, TopLeftRect))
-                repeat(edit.arrowRepeat, EditLineDown, true);
-            if (lineCount() >= edit.visibleLines)
-            {
-                const double thumbY = static_cast<double>(edit.thumbY);
-                const double thumbBottom = thumbY + static_cast<double>(edit.thumbHeight);
-                const std::int32_t barWidth = OldDraw::Truncate(static_cast<double>(edit.barWidth));
-                if (MouseIn(view, barX, OldDraw::Truncate(thumbY), barWidth,
-                            OldDraw::Truncate(static_cast<double>(edit.thumbHeight)), TopLeftRect))
-                {
-                    if (base.state == ShownWindow && globals.capture == 0)
-                    {
-                        globals.capture = base.id;
-                        base.state = DraggedEdit;
-                        edit.dragOffset = static_cast<float>(static_cast<double>(view.mouseY) - thumbY);
-                    }
-                }
-                else if (MouseIn(view, barX, OldDraw::Truncate(static_cast<double>(edit.barTop)), barWidth,
-                                 OldDraw::Truncate(thumbY - static_cast<double>(edit.barTop)), TopLeftRect))
-                {
-                    if (trackMayRun())
-                        repeat(edit.trackRepeat, EditPageUp, false);
-                }
-                else if (MouseIn(view, barX, OldDraw::Truncate(thumbBottom), barWidth,
-                                 OldDraw::Truncate(static_cast<double>(edit.barBottom) - thumbY -
-                                                   static_cast<double>(edit.thumbHeight)),
-                                 TopLeftRect))
-                {
-                    if (trackMayRun())
-                        repeat(edit.trackRepeat, EditPageDown, false);
-                }
-            }
-        }
+            ClickTheEditArrows(mouse);
         else
         {
             edit.arrowRepeat = 0;
@@ -500,38 +566,10 @@ void StepTheEditMouse(OldWindowManager& manager, OldEdit& edit, const OldWindowG
         }
         globals.mouseOnUi = 1;
         if (globals.leftClick)
-        {
-            // The focus stops belonging to the EDIT of an already destroyed box (the orphan, CL9 milestone 9).
-            manager.orphanedEdit.reset();
-            manager.focusedEditIsOrphan = false;
-            globals.keyboardFocus = Ui::ChatFocus::OldWindow;
-            manager.focusedEdit = base.id;
-            globals.focusedList = base.id;
-            edit.text.Deselect();
-            if (globals.mouseUpdateTime != nullptr)
-                *globals.mouseUpdateTime = 0;
-            if (globals.mouseUpdateTimeMax != nullptr)
-                *globals.mouseUpdateTimeMax = EditMouseUpdateTimeMax;
-        }
+            FocusTheClickedEdit(mouse);
     }
-    if (base.state != DraggedEdit)
-        return;
-    if (!globals.leftClick)
-    {
-        base.state = ShownWindow;
-        if (globals.capture == base.id)
-            globals.capture = 0;
-        return;
-    }
-    globals.mouseOnUi = 1;
-    edit.thumbY = static_cast<float>(static_cast<double>(view.mouseY) - static_cast<double>(edit.dragOffset));
-    const std::int32_t lines = lineCount();
-    const double top = static_cast<double>(edit.barTop);
-    const std::int32_t line =
-        OldDraw::Truncate(static_cast<double>(lines) * ((static_cast<double>(edit.thumbY) - top + EditDragHalf) /
-                                                        (static_cast<double>(edit.barBottom) - top)));
-    edit.firstLine = 0;
-    ScrollTheEditLines(edit, lines, line);
+    if (base.state == DraggedEdit)
+        DragTheEditThumb(mouse);
 }
 
 // 0x45aa80 on an EDIT: the queue (0x45abc0), the mouse and 0x468d50.
@@ -824,95 +862,101 @@ void Grab(OldWindow& window, std::int32_t state, std::int32_t corner, const OldW
         window.frame.stretched = 0;
 }
 
+// The mouse over the frame: a title bar button, a corner or the drag bar.
+Core::Expected<void, std::string> StepTheFrameParts(OldWindowManager& manager, OldWindow& window,
+                                                    const OldWindowGlobals& globals, const OldWindowStepView& view)
+{
+    const OldWindowBase& base = window.base;
+    const std::int32_t flags = base.flags;
+    const std::int32_t buttonY = base.y + TitleButtonY;
+    const std::int32_t minimizeX = (flags & StretchFlag) != 0 ? MinimizeWithStretchX : MinimizeAloneX;
+    Core::Expected<void, std::string> pressed;
+    if ((flags & TitleFlag) != 0 &&
+        MouseIn(view, base.x - CloseButtonX + base.width, buttonY, TitleButtonSize, TitleButtonSize, TopLeftRect))
+        pressed = PressTheTitleButton(manager, window, 3, CloseMessage, globals, view);
+    else if ((flags & StretchFlag) != 0 && MouseIn(view, base.x - StretchButtonX + base.width, buttonY, TitleButtonSize,
+                                                   TitleButtonSize, TopLeftRect))
+        pressed = PressTheTitleButton(manager, window, 2, StretchMessage, globals, view);
+    else if ((flags & MinimizeFlag) != 0 &&
+             MouseIn(view, base.x - minimizeX + base.width, buttonY, TitleButtonSize, TitleButtonSize, TopLeftRect))
+        pressed = PressTheTitleButton(manager, window, 1, MinimizeMessage, globals, view);
+    else if ((flags & ResizeFlag) != 0 && MouseIn(view, base.x, base.y, TopLeftGrip, TopLeftGrip, TopLeftRect))
+        Grab(window, ResizedWindow, TopLeftCorner, globals, view);
+    else if ((flags & DragFlag) != 0 && (flags & TitleFlag) != 0 &&
+             MouseIn(view, base.x, base.y, base.width, DragBarHeight, TopLeftRect))
+        Grab(window, DraggedWindow, 0, globals, view);
+    else if ((flags & ResizeFlag) != 0 &&
+             MouseIn(view, base.x - BottomRightGrip + base.width, base.y - BottomRightGrip + base.height,
+                     BottomRightGrip, BottomRightGrip, TopLeftRect))
+        Grab(window, ResizedWindow, BottomRightCorner, globals, view);
+    else if (globals.capture == base.id && base.state != DraggedWindow && base.state != ResizedWindow)
+    {
+        globals.leftHeld = false;
+        globals.leftClick = false;
+    }
+    globals.mouseOnUi = 1;
+    return pressed;
+}
+
+// Dragged, bounded by the screen.
+void DragTheWindow(OldWindow& window, const OldWindowStepView& view)
+{
+    OldWindowBase& base = window.base;
+    OldFrame& frame = window.frame;
+    const std::int32_t x = base.x - frame.grabX + view.mouseX;
+    if (x < 0)
+        base.x = 0;
+    else if (base.x - frame.grabX + base.width + view.mouseX < ScreenWidth + 1)
+        base.x = x;
+    else
+        base.x = ScreenWidth - base.width;
+    const std::int32_t y = base.y - frame.grabY + view.mouseY;
+    if (y < 0)
+        base.y = 0;
+    else if (base.y - frame.grabY + base.height + view.mouseY < ScreenHeight + 1)
+        base.y = y;
+    else
+        base.y = ScreenHeight - base.height;
+    frame.grabX = view.mouseX;
+    frame.grabY = view.mouseY;
+}
+
+void ReleaseTheWindow(OldWindowBase& base, const OldWindowGlobals& globals)
+{
+    base.state = ShownWindow;
+    if (globals.capture == base.id)
+        globals.capture = 0;
+}
+
 // 0x492ac0, vtable + 0x20 of the three: the bar buttons, the corners and the drag bar; then dragging and resizing
 // with the left button down, or releasing them.
 Core::Expected<void, std::string> StepTheFrameMouse(OldWindowManager& manager, OldWindow& window,
                                                     const OldWindowGlobals& globals, const OldWindowStepView& view)
 {
     OldWindowBase& base = window.base;
-    OldFrame& frame = window.frame;
-    const std::int32_t flags = base.flags;
-    frame.hotButton = 0;
+    window.frame.hotButton = 0;
     if (MouseIn(view, base.x, base.y, base.width, base.height, TopLeftRect))
     {
-        const std::int32_t buttonY = base.y + TitleButtonY;
-        const std::int32_t minimizeX = (flags & StretchFlag) != 0 ? MinimizeWithStretchX : MinimizeAloneX;
-        Core::Expected<void, std::string> pressed;
-        if ((flags & TitleFlag) != 0 &&
-            MouseIn(view, base.x - CloseButtonX + base.width, buttonY, TitleButtonSize, TitleButtonSize, TopLeftRect))
-            pressed = PressTheTitleButton(manager, window, 3, CloseMessage, globals, view);
-        else if ((flags & StretchFlag) != 0 && MouseIn(view, base.x - StretchButtonX + base.width, buttonY,
-                                                       TitleButtonSize, TitleButtonSize, TopLeftRect))
-            pressed = PressTheTitleButton(manager, window, 2, StretchMessage, globals, view);
-        else if ((flags & MinimizeFlag) != 0 &&
-                 MouseIn(view, base.x - minimizeX + base.width, buttonY, TitleButtonSize, TitleButtonSize, TopLeftRect))
-            pressed = PressTheTitleButton(manager, window, 1, MinimizeMessage, globals, view);
-        else if ((flags & ResizeFlag) != 0 && MouseIn(view, base.x, base.y, TopLeftGrip, TopLeftGrip, TopLeftRect))
-            Grab(window, ResizedWindow, TopLeftCorner, globals, view);
-        else if ((flags & DragFlag) != 0 && (flags & TitleFlag) != 0 &&
-                 MouseIn(view, base.x, base.y, base.width, DragBarHeight, TopLeftRect))
-            Grab(window, DraggedWindow, 0, globals, view);
-        else if ((flags & ResizeFlag) != 0 &&
-                 MouseIn(view, base.x - BottomRightGrip + base.width, base.y - BottomRightGrip + base.height,
-                         BottomRightGrip, BottomRightGrip, TopLeftRect))
-            Grab(window, ResizedWindow, BottomRightCorner, globals, view);
-        else if (globals.capture == base.id && base.state != DraggedWindow && base.state != ResizedWindow)
-        {
-            globals.leftHeld = false;
-            globals.leftClick = false;
-        }
-        globals.mouseOnUi = 1;
-        if (!pressed.HasValue())
+        if (auto pressed = StepTheFrameParts(manager, window, globals, view); !pressed.HasValue())
             return pressed;
     }
-    if (base.state == DraggedWindow)
+    const bool dragged = base.state == DraggedWindow;
+    const bool resizedByACorner = base.state == ResizedWindow && (window.frame.resizeCorner == BottomRightCorner ||
+                                                                  window.frame.resizeCorner == TopLeftCorner);
+    if ((dragged || base.state == ResizedWindow) && !globals.leftHeld)
+        ReleaseTheWindow(base, globals);
+    else if (dragged || resizedByACorner)
     {
-        if (globals.leftHeld)
-        {
-            if (globals.hovered == 0)
-                globals.hovered = base.id;
-            globals.mouseOnUi = 1;
-            const std::int32_t x = base.x - frame.grabX + view.mouseX;
-            if (x < 0)
-                base.x = 0;
-            else if (base.x - frame.grabX + base.width + view.mouseX < ScreenWidth + 1)
-                base.x = x;
-            else
-                base.x = ScreenWidth - base.width;
-            const std::int32_t y = base.y - frame.grabY + view.mouseY;
-            if (y < 0)
-                base.y = 0;
-            else if (base.y - frame.grabY + base.height + view.mouseY < ScreenHeight + 1)
-                base.y = y;
-            else
-                base.y = ScreenHeight - base.height;
-            frame.grabX = view.mouseX;
-            frame.grabY = view.mouseY;
-            return AfterTheMove(manager, window, globals, view);
-        }
-        base.state = ShownWindow;
-        if (globals.capture == base.id)
-            globals.capture = 0;
-        return AfterTheMove(manager, window, globals, view);
-    }
-    if (base.state != ResizedWindow)
-        return AfterTheMove(manager, window, globals, view);
-    if (globals.leftHeld)
-    {
-        if (frame.resizeCorner != BottomRightCorner && frame.resizeCorner != TopLeftCorner)
-            return AfterTheMove(manager, window, globals, view);
         if (globals.hovered == 0)
             globals.hovered = base.id;
         globals.mouseOnUi = 1;
-        if (frame.resizeCorner == BottomRightCorner)
+        if (dragged)
+            DragTheWindow(window, view);
+        else if (window.frame.resizeCorner == BottomRightCorner)
             ResizeFromTheBottomRight(window, view);
         else
             ResizeFromTheTopLeft(window, view);
-        return AfterTheMove(manager, window, globals, view);
     }
-    base.state = ShownWindow;
-    if (globals.capture == base.id)
-        globals.capture = 0;
     return AfterTheMove(manager, window, globals, view);
 }
 
@@ -996,6 +1040,30 @@ Core::Expected<void, std::string> PostAndStep(OldWindowManager& manager, OldWind
     return StepTheWindow(manager, window, 1, globals, view);
 }
 
+namespace
+{
+void RaiseTheWindow(OldWindowManager& manager, std::int32_t id, const OldWindowGlobals& globals)
+{
+    // 0x490bad..0x490c5a: without its own EDIT (+0x9c), the keyboard focus to the game window.
+    if (FindTheOldWindow(manager, id)->frame.editField == 0)
+        FocusTheGame(globals);
+    if (FindTheOldWindow(manager, id)->base.state == HiddenWindow)
+        ShowTheWindow(manager, id, true);
+    // 0x490c7d..0x490cd8: raises it to the end, unless it is already there with the focus elsewhere.
+    if (LastOldWindow(manager) != id || globals.keyboardFocus == Ui::ChatFocus::Game)
+    {
+        manager.order.remove(id);
+        manager.order.push_back(id);
+        PostToTheWindow(manager, id, RaisedMessage, 0, 0);
+    }
+    manager.focus = id;
+    // 0x4a60b0(id): stops waiting in the window list's +0x118; 0x4a5e10.
+    std::deque<std::int32_t>& waiting = manager.windowList.list.waiting;
+    waiting.erase(std::remove(waiting.begin(), waiting.end(), id), waiting.end());
+    HideTheWindowList(manager.windowList);
+}
+} // namespace
+
 // 0x490b70
 Core::Expected<void, std::string> HandleTheMessage(OldWindowManager& manager, const OldWindowGlobals& globals,
                                                    const OldWindowStepView& view)
@@ -1004,28 +1072,9 @@ Core::Expected<void, std::string> HandleTheMessage(OldWindowManager& manager, co
     switch (manager.current.type)
     {
     case RaiseMessage:
-    {
-        if (id == 0 || FindTheOldWindow(manager, id) == nullptr)
-            return {};
-        // 0x490bad..0x490c5a: without its own EDIT (+0x9c), the keyboard focus to the game window.
-        if (FindTheOldWindow(manager, id)->frame.editField == 0)
-            FocusTheGame(globals);
-        if (FindTheOldWindow(manager, id)->base.state == HiddenWindow)
-            ShowTheWindow(manager, id, true);
-        // 0x490c7d..0x490cd8: raises it to the end, unless it is already there with the focus elsewhere.
-        if (LastOldWindow(manager) != id || globals.keyboardFocus == Ui::ChatFocus::Game)
-        {
-            manager.order.remove(id);
-            manager.order.push_back(id);
-            PostToTheWindow(manager, id, RaisedMessage, 0, 0);
-        }
-        manager.focus = id;
-        // 0x4a60b0(id): stops waiting in the window list's +0x118; 0x4a5e10.
-        std::deque<std::int32_t>& waiting = manager.windowList.list.waiting;
-        waiting.erase(std::remove(waiting.begin(), waiting.end(), id), waiting.end());
-        HideTheWindowList(manager.windowList);
+        if (id != 0 && FindTheOldWindow(manager, id) != nullptr)
+            RaiseTheWindow(manager, id, globals);
         return {};
-    }
     case MinimizeMessage:
         if (id == 0 || (manager.modal != 0 && manager.friends != 0 && id == manager.friends))
             return {};
@@ -1189,178 +1238,238 @@ void PostToTheWindow(OldWindowManager& manager, std::int32_t id, std::int32_t ty
         window->base.queue.push_back(OldMessage{.type = type, .a = a, .b = b, .text = {}});
 }
 
-Core::Expected<std::int32_t, std::string>
-CreateTheOldWindow(OldWindowManager& manager, const OldWindowRequest& request, const OldWindowTexts& texts,
-                   const OldWindowMeasure& measure, const OldWindowGlobals* globals, const OldWindowStepView* view)
+namespace
 {
-    // 0x48ee93: with 0x6c7b8c at 0 it builds nothing; it is 1 in .data and nobody writes it.
-    OldWindow window;
-    switch (request.kind)
+// What 0x48ee60 builds a window from.
+struct NewWindow
+{
+    OldWindowManager& manager;
+    const OldWindowRequest& request;
+    const OldWindowTexts& texts;
+    const OldWindowMeasure& measure;
+    const OldWindowGlobals* globals;
+    const OldWindowStepView* view;
+};
+
+// The window a case builds, or nothing when the case returns 0.
+using BuiltWindow = Core::Expected<std::optional<OldWindow>, std::string>;
+
+BuiltWindow NoWindow()
+{
+    return std::optional<OldWindow>();
+}
+
+BuiltWindow Built(OldWindow window)
+{
+    return std::optional<OldWindow>(std::move(window));
+}
+
+BuiltWindow MakeTheFriendsCase(const NewWindow& made)
+{
+    OldWindowManager& manager = made.manager;
+    // Only one: with +0x48 set it returns 0.
+    if (manager.friends != 0)
+        return NoWindow();
+    if (made.globals == nullptr || made.view == nullptr)
+        return Core::Unexpected(std::string("0x48ee60(3): la ventana de amigos sin el paso de las ventanas"));
+    auto window = Steps::MakeTheFriendsWindow(manager, made.request, made.texts, made.measure);
+    if (!window.HasValue())
+        return Core::Unexpected(std::move(window).Error());
+    manager.friends = window.Value().base.id;
+    // +0xb0: with a new letter (the window list's +0x144), the letters tab; otherwise the previous one.
+    window.Value().friends.currentTab = manager.windowList.list.newLetter == 1 ? 1 : manager.lastTab;
+    // 0x4a6420(0).
+    manager.windowList.list.newLetter = 0;
+    if (manager.listReceived == 0)
+    {
+        if (!made.view->send)
+            return Core::Unexpected(std::string("0x48ee60(3): el pedido de la lista de amigos (C1 03 C0) sin el "
+                                                "cable"));
+        made.view->send(FriendSend{.kind = FriendSendKind::ListRequest, .value = 0, .name = {}});
+    }
+    return Built(std::move(window).Value());
+}
+
+BuiltWindow MakeTheAddFriendCase(const NewWindow& made)
+{
+    OldWindowManager& manager = made.manager;
+    if (manager.modal != 0)
+        return NoWindow();
+    if (made.globals == nullptr || made.view == nullptr)
+        return Core::Unexpected(std::string("0x48ee60(4): la caja de agregar un amigo sin el paso de las ventanas"));
+    OldWindow window = Steps::MakeTheAddFriendBox(manager, made.request, made.texts);
+    Steps::AddTheWindowRow(manager, window.base.id, made.request.data);
+    manager.modal = window.base.id;
+    return Built(std::move(window));
+}
+
+BuiltWindow MakeTheBoxCase(const NewWindow& made)
+{
+    OldWindowManager& manager = made.manager;
+    const std::int32_t kind = made.request.kind;
+    const bool modal = kind == ModalQuestionCase || kind == ModalNoticeCase;
+    if (modal && manager.modal != 0)
+        return NoWindow();
+    const bool oneButton = kind == ModalNoticeCase || kind == NoticeCase;
+    OldWindow window = MakeTheMessageBox(manager, oneButton ? 1 : 0);
+    // 0x49e6e0(id, text) on the friends window's +0x4d0.
+    Steps::AddTheWindowRow(manager, window.base.id, made.request.data);
+    if (modal)
+        manager.modal = window.base.id;
+    else if (std::ranges::find(manager.boxes, window.base.id) == manager.boxes.end())
+        manager.boxes.push_back(window.base.id);
+    return Built(std::move(window));
+}
+
+BuiltWindow MakeTheLetterCase(const NewWindow& made)
+{
+    // 0x48eee4, 0x48f41f and 0x48f4ee (the writing one, without a modal box). All four are listed in the friends
+    // window's windows tab (0x48f5cd).
+    if (made.request.kind == LetterWriteCase && made.manager.modal != 0)
+        return NoWindow();
+    auto window = Steps::MakeTheLetterKind(made.manager, made.request, made.texts, made.measure, made.view);
+    if (!window.HasValue())
+        return Core::Unexpected(std::move(window).Error());
+    Steps::AddTheWindowRow(made.manager, window.Value().base.id, made.request.data);
+    return Built(std::move(window).Value());
+}
+
+BuiltWindow MakeTheKind(const NewWindow& made)
+{
+    switch (made.request.kind)
     {
     case FrameCase:
-        window = MakeTheFrame(manager);
-        break;
+        return Built(MakeTheFrame(made.manager));
     case FriendsCase:
-    {
-        // Only one: with +0x48 set it returns 0.
-        if (manager.friends != 0)
-            return 0;
-        if (globals == nullptr || view == nullptr)
-            return Core::Unexpected(std::string("0x48ee60(3): la ventana de amigos sin el paso de las ventanas"));
-        auto made = Steps::MakeTheFriendsWindow(manager, request, texts, measure);
-        if (!made.HasValue())
-            return Core::Unexpected(std::move(made).Error());
-        window = std::move(made).Value();
-        manager.friends = window.base.id;
-        // +0xb0: with a new letter (the window list's +0x144), the letters tab; otherwise the previous one.
-        window.friends.currentTab = manager.windowList.list.newLetter == 1 ? 1 : manager.lastTab;
-        // 0x4a6420(0).
-        manager.windowList.list.newLetter = 0;
-        if (manager.listReceived == 0)
-        {
-            if (!view->send)
-                return Core::Unexpected(std::string("0x48ee60(3): el pedido de la lista de amigos (C1 03 C0) sin el "
-                                                    "cable"));
-            view->send(FriendSend{.kind = FriendSendKind::ListRequest, .value = 0, .name = {}});
-        }
-        break;
-    }
+        return MakeTheFriendsCase(made);
     case AddFriendCase:
-    {
-        if (manager.modal != 0)
-            return 0;
-        if (globals == nullptr || view == nullptr)
-            return Core::Unexpected(
-                std::string("0x48ee60(4): la caja de agregar un amigo sin el paso de las ventanas"));
-        window = Steps::MakeTheAddFriendBox(manager, request, texts);
-        Steps::AddTheWindowRow(manager, window.base.id, request.data);
-        manager.modal = window.base.id;
-        break;
-    }
+        return MakeTheAddFriendCase(made);
     case ModalQuestionCase:
     case ModalNoticeCase:
     case QuestionCase:
     case NoticeCase:
-    {
-        const bool modal = request.kind == ModalQuestionCase || request.kind == ModalNoticeCase;
-        if (modal && manager.modal != 0)
-            return 0;
-        const bool oneButton = request.kind == ModalNoticeCase || request.kind == NoticeCase;
-        window = MakeTheMessageBox(manager, oneButton ? 1 : 0);
-        // 0x49e6e0(id, text) on the friends window's +0x4d0.
-        Steps::AddTheWindowRow(manager, window.base.id, request.data);
-        if (modal)
-            manager.modal = window.base.id;
-        else if (std::ranges::find(manager.boxes, window.base.id) == manager.boxes.end())
-            manager.boxes.push_back(window.base.id);
-        break;
-    }
+        return MakeTheBoxCase(made);
     case ChatCase:
     case CalledChatCase:
     case LetterReadCase:
     case LetterWriteCase:
-    {
-        // 0x48eee4, 0x48f41f and 0x48f4ee (the writing one, without a modal box). All four are listed in the friends
-        // window's windows tab (0x48f5cd).
-        if (request.kind == LetterWriteCase && manager.modal != 0)
-            return 0;
-        auto made = Steps::MakeTheLetterKind(manager, request, texts, measure, view);
-        if (!made.HasValue())
-            return Core::Unexpected(std::move(made).Error());
-        window = std::move(made).Value();
-        Steps::AddTheWindowRow(manager, window.base.id, request.data);
-        break;
-    }
+        return MakeTheLetterCase(made);
     default:
         // 0x48ee98..0x48ee9b: outside 0..10 (unsigned), returns 0 without building anything or using up ids.
-        return 0;
+        return NoWindow();
     }
-    std::int32_t x = request.x == -1 ? 0 : request.x;
-    std::int32_t y = request.y == -1 ? DefaultY : request.y;
-    // vtable + 0x2c: 0x4920a0 in the frame and 0x4a38f0 in the box (0x4a2280 and 0x4a35a0, in Steps::MakeThe...).
+}
+
+void SetUpTheBoxButton(OldButton& button, const OldWindowBase& box, std::int32_t command, const std::string& label,
+                       std::int32_t placeX)
+{
+    button.command = command;
+    button.label = label;
+    button.base.parent = box.id;
+    button.base.placeMode = 0;
+    button.base.placeX = placeX;
+    button.base.placeY = BoxButtonsY;
+    button.base.width = BoxButtonWidth;
+    button.base.height = BoxButtonHeight;
+}
+
+Core::Expected<void, std::string> DressTheBox(OldWindow& window, const NewWindow& made)
+{
     OldWindowBase& base = window.base;
-    if (window.kind == OldWindowKind::Frame)
+    OldMessageBox& box = window.box;
+    const OldWindowTexts& texts = made.texts;
+    window.frame.title = box.oneButton == 0 ? texts.question : texts.notice;
+    box.owner = made.request.aux;
+    base.parent = 0;
+    const OldWindowMeasure& measure = made.measure;
+    auto wrapped =
+        Ui::WrapByWidth(made.request.data, measure.measure, measure.dcFont, measure.screen, BoxWrapWidth, BoxLines, 0);
+    if (!wrapped.HasValue())
+        return Core::Unexpected(std::move(wrapped).Error());
+    for (std::size_t line = 0; line < box.lines.size(); ++line)
+        box.lines[line] = line < wrapped.Value().lines.size() ? wrapped.Value().lines[line] : std::string();
+    base.x = BoxPlace;
+    base.y = BoxPlace;
+    base.width = BoxWidth;
+    base.height = BoxHeight;
+    window.frame.minWidth = BoxWidth;
+    window.frame.minHeight = BoxHeight;
+    window.frame.maxWidth = 0;
+    window.frame.maxHeight = 0;
+    base.flags = BoxFlags;
+    if (box.oneButton == 0)
     {
-        window.frame.title = std::string(request.data);
-        base.parent = request.aux;
-        base.x = FramePlace;
-        base.y = FramePlace;
-        base.width = FrameWidth;
-        base.height = FrameHeight;
+        SetUpTheBoxButton(box.buttons[0], base, YesCommand, texts.yes, YesButtonX);
+        SetUpTheBoxButton(box.buttons[1], base, NoCommand, texts.no, NoButtonX);
     }
-    else if (window.kind == OldWindowKind::MessageBox)
+    else
+        SetUpTheBoxButton(box.buttons[0], base, YesCommand, texts.notice, OnlyButtonX);
+    return {};
+}
+
+// vtable + 0x2c: 0x4920a0 in the frame and 0x4a38f0 in the box (0x4a2280 and 0x4a35a0, in Steps::MakeThe...).
+Core::Expected<void, std::string> DressTheWindow(OldWindow& window, const NewWindow& made)
+{
+    if (window.kind == OldWindowKind::MessageBox)
+        return DressTheBox(window, made);
+    if (window.kind != OldWindowKind::Frame)
+        return {};
+    OldWindowBase& base = window.base;
+    window.frame.title = std::string(made.request.data);
+    base.parent = made.request.aux;
+    base.x = FramePlace;
+    base.y = FramePlace;
+    base.width = FrameWidth;
+    base.height = FrameHeight;
+    return {};
+}
+
+// 0x48f606..0x48f6b8: the cascade, through the map in id order. On a shift it goes back to the first one and the ++
+// at the end of the loop skips it (Q-C571). False when it gives up.
+bool CascadeThePlace(const OldWindowManager& manager, const OldWindowBase& base, std::int32_t& x, std::int32_t& y)
+{
+    for (auto it = manager.windows.begin(); it != manager.windows.end(); ++it)
     {
-        OldMessageBox& box = window.box;
-        window.frame.title = box.oneButton == 0 ? texts.question : texts.notice;
-        box.owner = request.aux;
-        base.parent = 0;
-        auto wrapped =
-            Ui::WrapByWidth(request.data, measure.measure, measure.dcFont, measure.screen, BoxWrapWidth, BoxLines, 0);
-        if (!wrapped.HasValue())
-            return Core::Unexpected(std::move(wrapped).Error());
-        for (std::size_t line = 0; line < box.lines.size(); ++line)
-            box.lines[line] = line < wrapped.Value().lines.size() ? wrapped.Value().lines[line] : std::string();
-        base.x = BoxPlace;
-        base.y = BoxPlace;
-        base.width = BoxWidth;
-        base.height = BoxHeight;
-        window.frame.minWidth = BoxWidth;
-        window.frame.minHeight = BoxHeight;
-        window.frame.maxWidth = 0;
-        window.frame.maxHeight = 0;
-        base.flags = BoxFlags;
-        const auto setUp =
-            [&base](OldButton& button, std::int32_t command, const std::string& label, std::int32_t placeX)
+        const OldWindowBase& other = it->second.base;
+        if (other.x != x || other.y != y)
+            continue;
+        if (base.width + x + CascadeStep <= ScreenWidth)
+            x += CascadeStep;
+        if (base.height + y + CascadeStep <= ScreenHeight)
+            y += CascadeStep;
+        if (base.width + x + CascadeStep > ScreenWidth && base.height + y + CascadeStep > ScreenHeight)
         {
-            button.command = command;
-            button.label = label;
-            button.base.parent = base.id;
-            button.base.placeMode = 0;
-            button.base.placeX = placeX;
-            button.base.placeY = BoxButtonsY;
-            button.base.width = BoxButtonWidth;
-            button.base.height = BoxButtonHeight;
-        };
-        if (box.oneButton == 0)
-        {
-            setUp(box.buttons[0], YesCommand, texts.yes, YesButtonX);
-            setUp(box.buttons[1], NoCommand, texts.no, NoButtonX);
+            const std::int32_t rest = y % CascadeWrap;
+            if (rest == CascadeGiveUp)
+                return false;
+            y = rest + 1;
+            x = y;
         }
-        else
-            setUp(box.buttons[0], YesCommand, texts.notice, OnlyButtonX);
+        it = manager.windows.begin();
     }
-    // 0x48f606..0x48f6b8: the cascade, through the map in id order. On a shift it goes back to the first one and the ++
-    // at the end of the loop skips it (Q-C571).
-    if ((request.flags & KeepPlaceFlag) == 0)
-    {
-        for (auto it = manager.windows.begin(); it != manager.windows.end(); ++it)
-        {
-            const OldWindowBase& other = it->second.base;
-            if (other.x != x || other.y != y)
-                continue;
-            if (base.width + x + CascadeStep <= ScreenWidth)
-                x += CascadeStep;
-            if (base.height + y + CascadeStep <= ScreenHeight)
-                y += CascadeStep;
-            if (base.width + x + CascadeStep > ScreenWidth && base.height + y + CascadeStep > ScreenHeight)
-            {
-                const std::int32_t rest = y % CascadeWrap;
-                if (rest == CascadeGiveUp)
-                {
-                    // 0x48f700..0x48f70a destroys the new object, each button's global included (0x45adf0).
-                    if (globals != nullptr)
-                        ReleaseTheDestroyedButtons(window, globals->pressedButton);
-                    return 0;
-                }
-                y = rest + 1;
-                x = y;
-            }
-            it = manager.windows.begin();
-        }
-    }
-    base.x = x;
-    base.y = y;
-    const std::int32_t id = base.id;
+    return true;
+}
+
+Core::Expected<void, std::string> SettleTheLetterKind(OldWindow& placed, const NewWindow& made)
+{
+    // 0x48f810..0x48f847: the chats to the window list's +0xb4 (0x4a4990), vtable + 0x30 and, in case 1, the focus
+    // to the EDIT.
+    const std::int32_t kind = made.request.kind;
+    if (kind == ChatCase || kind == CalledChatCase)
+        Ui::AddTheChatToTheList(made.manager, placed.base.id);
+    if (made.globals == nullptr || made.view == nullptr)
+        return Core::Unexpected(std::string("0x48ee60: el chat o una carta sin el paso de las ventanas"));
+    if (auto settled = SettleTheWindow(made.manager, placed, *made.globals, *made.view); !settled.HasValue())
+        return settled;
+    if (kind == ChatCase || kind == LetterWriteCase)
+        Steps::FocusTheChatEdit(made.manager, placed, *made.globals);
+    return {};
+}
+
+Core::Expected<std::int32_t, std::string> RegisterAndSettle(OldWindow window, const NewWindow& made)
+{
+    OldWindowManager& manager = made.manager;
+    const std::int32_t id = window.base.id;
     const auto [registered, inserted] = manager.windows.try_emplace(id, std::move(window));
     // 0x48f7b2 keeps the previous entry without destroying the new one; 0x48f82d always settles the one just built. It
     // must be findable before settling: the list looks up its tab in the second map (0x490a00).
@@ -1368,27 +1477,45 @@ CreateTheOldWindow(OldWindowManager& manager, const OldWindowRequest& request, c
         manager.unregisteredWindows.push_back(std::move(window));
     OldWindow& placed = inserted ? registered->second : manager.unregisteredWindows.back();
     manager.order.push_back(id);
+    Core::Expected<void, std::string> settled{};
     if (Steps::IsAFriendsKind(placed.kind))
-    {
-        if (auto settled = SettleTheWindow(manager, placed, *globals, *view); !settled.HasValue())
-            return Core::Unexpected(std::move(settled).Error());
-    }
+        settled = SettleTheWindow(manager, placed, *made.globals, *made.view);
     else if (Steps::IsALetterKind(placed.kind))
-    {
-        // 0x48f810..0x48f847: the chats to the window list's +0xb4 (0x4a4990), vtable + 0x30 and, in case 1, the focus
-        // to the EDIT.
-        if (request.kind == ChatCase || request.kind == CalledChatCase)
-            Ui::AddTheChatToTheList(manager, id);
-        if (globals == nullptr || view == nullptr)
-            return Core::Unexpected(std::string("0x48ee60: el chat o una carta sin el paso de las ventanas"));
-        if (auto settled = SettleTheWindow(manager, placed, *globals, *view); !settled.HasValue())
-            return Core::Unexpected(std::move(settled).Error());
-        if (request.kind == ChatCase || request.kind == LetterWriteCase)
-            Steps::FocusTheChatEdit(manager, placed, *globals);
-    }
+        settled = SettleTheLetterKind(placed, made);
     else if (placed.kind == OldWindowKind::MessageBox)
         SettleTheButtons(manager, placed);
+    if (!settled.HasValue())
+        return Core::Unexpected(std::move(settled).Error());
     return id;
+}
+} // namespace
+
+Core::Expected<std::int32_t, std::string>
+CreateTheOldWindow(OldWindowManager& manager, const OldWindowRequest& request, const OldWindowTexts& texts,
+                   const OldWindowMeasure& measure, const OldWindowGlobals* globals, const OldWindowStepView* view)
+{
+    const NewWindow made{manager, request, texts, measure, globals, view};
+    // 0x48ee93: with 0x6c7b8c at 0 it builds nothing; it is 1 in .data and nobody writes it.
+    auto built = MakeTheKind(made);
+    if (!built.HasValue())
+        return Core::Unexpected(std::move(built).Error());
+    if (!built.Value().has_value())
+        return 0;
+    OldWindow window = std::move(*built.Value());
+    std::int32_t x = request.x == -1 ? 0 : request.x;
+    std::int32_t y = request.y == -1 ? DefaultY : request.y;
+    if (auto dressed = DressTheWindow(window, made); !dressed.HasValue())
+        return Core::Unexpected(std::move(dressed).Error());
+    if ((request.flags & KeepPlaceFlag) == 0 && !CascadeThePlace(manager, window.base, x, y))
+    {
+        // 0x48f700..0x48f70a destroys the new object, each button's global included (0x45adf0).
+        if (globals != nullptr)
+            ReleaseTheDestroyedButtons(window, globals->pressedButton);
+        return 0;
+    }
+    window.base.x = x;
+    window.base.y = y;
+    return RegisterAndSettle(std::move(window), made);
 }
 
 Core::Expected<void, std::string> StepTheWindowList(OldWindowManager& manager, const OldWindowGlobals& globals,
@@ -1397,24 +1524,33 @@ Core::Expected<void, std::string> StepTheWindowList(OldWindowManager& manager, c
     return StepTheWindow(manager, manager.windowList, 0, globals, view);
 }
 
+namespace
+{
+// 0x4904bc: the Esc edge is always read; it closes the last one of the list if shown and closable (vtable + 0x4c).
+Core::Expected<void, std::string> CloseTheLastOnEscape(OldWindowManager& manager, const OldWindowGlobals& globals,
+                                                       const OldWindowStepView& view)
+{
+    if (!view.keyEdge || !view.keyEdge(EscapeKey) || manager.order.empty() || manager.order.back() == 0)
+        return {};
+    OldWindow* last = FindTheOldWindow(manager, manager.order.back());
+    if (last == nullptr || !IsShowing(last->base.state))
+        return {};
+    auto may = Steps::MayCloseTheWindow(manager, *last, globals, view);
+    if (!may.HasValue())
+        return Core::Unexpected(std::move(may).Error());
+    if (may.Value())
+        PostToTheManager(manager, CloseMessage, LastOldWindow(manager), 0);
+    return {};
+}
+} // namespace
+
 Core::Expected<void, std::string> StepTheOldWindows(OldWindowManager& manager, const OldWindowGlobals& globals,
                                                     const OldWindowStepView& view)
 {
     if (manager.modal != 0 && FindTheOldWindow(manager, manager.modal) == nullptr)
         manager.modal = 0;
-    // 0x4904bc: the Esc edge is always read; it closes the last one of the list if shown and closable (vtable + 0x4c).
-    if (view.keyEdge && view.keyEdge(EscapeKey) && !manager.order.empty() && manager.order.back() != 0)
-    {
-        OldWindow* last = FindTheOldWindow(manager, manager.order.back());
-        if (last != nullptr && IsShowing(last->base.state))
-        {
-            auto may = Steps::MayCloseTheWindow(manager, *last, globals, view);
-            if (!may.HasValue())
-                return Core::Unexpected(std::move(may).Error());
-            if (may.Value())
-                PostToTheManager(manager, CloseMessage, LastOldWindow(manager), 0);
-        }
-    }
+    if (auto closed = CloseTheLastOnEscape(manager, globals, view); !closed.HasValue())
+        return closed;
     // 0x490538..0x49055c: F5 with the focus on the game window, 0x4a5be0(1) on the window list. With the focus on an
     // old window's EDIT, its subclass (0x467b10) reads it too with every message it gets, except WM_CHAR and the IME
     // ones (0x467d3b), before the step (*inferred*: here, in place of the game window's). The two EDITs of the chat

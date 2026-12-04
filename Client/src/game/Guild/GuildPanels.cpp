@@ -61,6 +61,90 @@ Core::Expected<void, std::string> Send(const GuildSender& send, Protocol::Outgoi
     return {};
 }
 
+// 0x4d6b83: 8 accepts; anything else (Cancel, Esc, the clock) refuses. The key, from 0x78aba40 (SAR 8 and the byte).
+Core::Expected<bool, std::string> AnswerTheJoin(const GuildState& guild, const GuildSender& send, std::uint32_t reason)
+{
+    const auto key = static_cast<std::uint16_t>(guild.requester);
+    if (auto sent = Send(send, Protocol::Guild::WriteJoinAnswer(reason == Ui::PanelAnswerConfirm, key), "0x4d6b60");
+        !sent.HasValue())
+        return Core::Unexpected(std::move(sent).Error());
+    return true;
+}
+
+// 0x653c23 and 0x654289: only Confirm and Cancel send; with anything else, nothing.
+Core::Expected<bool, std::string> AnswerTheRelationship(const GuildState& guild, const GuildSender& send,
+                                                        std::uint32_t reason)
+{
+    if (reason != Ui::PanelAnswerConfirm && reason != Ui::PanelAnswerCancel)
+        return true;
+    const std::uint8_t result = reason == Ui::PanelAnswerConfirm ? RelationshipAccepted : RelationshipRefused;
+    if (auto sent = Send(send,
+                         Protocol::Guild::WriteRelationshipAnswer(guild.relation, guild.relationRequest, result,
+                                                                  guild.relationKeyHigh, guild.relationKeyLow),
+                         "0x653c00");
+        !sent.HasValue())
+        return Core::Unexpected(std::move(sent).Error());
+    return true;
+}
+
+// 0x64df13: with 8, C1 0F E1 03 00 and the name from 0x7d535a8 (10 bytes), and C1 03 52 (0x64e38b); with anything else,
+// nothing.
+Core::Expected<bool, std::string> AnswerTheDismiss(const GuildState& guild, const GuildSender& send,
+                                                   std::uint32_t reason)
+{
+    if (reason != Ui::PanelAnswerConfirm)
+        return true;
+    Protocol::FrontEnd::NameBytes name{};
+    for (std::size_t index = 0; index < name.size(); ++index)
+        name[index] = static_cast<std::byte>(guild.chosenName[index]);
+    if (auto sent = Send(send, Protocol::Guild::WriteAssignStatus(DismissType, 0, name), "0x64def0"); !sent.HasValue())
+        return Core::Unexpected(std::move(sent).Error());
+    if (auto sent = Send(send, Protocol::Guild::WriteMemberListRequest(), "0x64e38b"); !sent.HasValue())
+        return Core::Unexpected(std::move(sent).Error());
+    return true;
+}
+
+// 0x64e553: with 8, the game's dialog 0x7d (0x7d3a10c), which asks for the master's number and sends the C1 53
+// (0x62a878), with the member's slot from 0x7d536c8 in 0x6d5e2c. Unlike 0x64de90, it does not touch the chat fields.
+Core::Expected<bool, std::string> AnswerTheKick(Kernel::WorldState& world, GuildState& guild, std::uint32_t reason)
+{
+    if (reason != Ui::PanelAnswerConfirm)
+        return true;
+    world.Dialogs().current = KickDialogId;
+    guild.kickMember = guild.kickIndex;
+    return true;
+}
+
+// 0x64de93: with 8, 0x6d5e2c at 0 (slot 0 of 0x787a5e8: the master, if the 52 sends it first, *inferred*) and dialog
+// 0x7d with 0x553570(0), the chat field closed (0x6c8e68) and the Tab count (0x6c8e6c) at 1. 0x6c8e78 and 0x77f31c0
+// belong to the input without an EDIT, which MuRet does not have.
+Core::Expected<bool, std::string> AnswerTheDisband(Kernel::WorldState& world, GuildState& guild, std::uint32_t reason)
+{
+    if (reason != Ui::PanelAnswerConfirm)
+        return true;
+    guild.kickMember = 0;
+    world.Dialogs().current = KickDialogId;
+    Ui::ResetTheTextBuffers(world.ChatInput(), false);
+    world.GameUi().chatOpen = false;
+    world.ChatInput().fieldCount = NumberDialogFields;
+    return true;
+}
+
+// 0x650858: with 8, C1 0C EB 01 and the 8 bytes from 0x7d535a8 (the name the +0x6d4 button left); with anything else,
+// nothing.
+Core::Expected<bool, std::string> AnswerTheUnionKick(const GuildState& guild, const GuildSender& send,
+                                                     std::uint32_t reason)
+{
+    if (reason != Ui::PanelAnswerConfirm)
+        return true;
+    Protocol::Guild::GuildName name{};
+    for (std::size_t index = 0; index < name.size(); ++index)
+        name[index] = static_cast<std::byte>(guild.chosenName[index]);
+    if (auto sent = Send(send, Protocol::Guild::WriteUnionKick(name), "0x650830"); !sent.HasValue())
+        return Core::Unexpected(std::move(sent).Error());
+    return true;
+}
+
 // 0x6600d0's cases for every owner but the castle's windows'.
 Core::Expected<bool, std::string> AnswerTheGuildDialog(Kernel::WorldState& world, GuildState& guild,
                                                        const GuildSender& send, Ui::PanelDialogOwner owner,
@@ -69,83 +153,17 @@ Core::Expected<bool, std::string> AnswerTheGuildDialog(Kernel::WorldState& world
     switch (owner)
     {
     case Ui::PanelDialogOwner::GuildJoin:
-    {
-        // 0x4d6b83: 8 accepts; anything else (Cancel, Esc, the clock) refuses. The key, from 0x78aba40 (SAR 8 and the
-        // byte).
-        const auto key = static_cast<std::uint16_t>(guild.requester);
-        if (auto sent = Send(send, Protocol::Guild::WriteJoinAnswer(reason == Ui::PanelAnswerConfirm, key), "0x4d6b60");
-            !sent.HasValue())
-            return Core::Unexpected(std::move(sent).Error());
-        return true;
-    }
+        return AnswerTheJoin(guild, send, reason);
     case Ui::PanelDialogOwner::Relationship:
-    {
-        // 0x653c23 and 0x654289: only Confirm and Cancel send; with anything else, nothing.
-        if (reason != Ui::PanelAnswerConfirm && reason != Ui::PanelAnswerCancel)
-            return true;
-        const std::uint8_t result = reason == Ui::PanelAnswerConfirm ? RelationshipAccepted : RelationshipRefused;
-        if (auto sent = Send(send,
-                             Protocol::Guild::WriteRelationshipAnswer(guild.relation, guild.relationRequest, result,
-                                                                      guild.relationKeyHigh, guild.relationKeyLow),
-                             "0x653c00");
-            !sent.HasValue())
-            return Core::Unexpected(std::move(sent).Error());
-        return true;
-    }
+        return AnswerTheRelationship(guild, send, reason);
     case Ui::PanelDialogOwner::GuildDismiss:
-    {
-        // 0x64df13: with 8, C1 0F E1 03 00 and the name from 0x7d535a8 (10 bytes), and C1 03 52 (0x64e38b); with
-        // anything else, nothing.
-        if (reason != Ui::PanelAnswerConfirm)
-            return true;
-        Protocol::FrontEnd::NameBytes name{};
-        for (std::size_t index = 0; index < name.size(); ++index)
-            name[index] = static_cast<std::byte>(guild.chosenName[index]);
-        if (auto sent = Send(send, Protocol::Guild::WriteAssignStatus(DismissType, 0, name), "0x64def0");
-            !sent.HasValue())
-            return Core::Unexpected(std::move(sent).Error());
-        if (auto sent = Send(send, Protocol::Guild::WriteMemberListRequest(), "0x64e38b"); !sent.HasValue())
-            return Core::Unexpected(std::move(sent).Error());
-        return true;
-    }
+        return AnswerTheDismiss(guild, send, reason);
     case Ui::PanelDialogOwner::GuildKick:
-    {
-        // 0x64e553: with 8, the game's dialog 0x7d (0x7d3a10c), which asks for the master's number and sends the C1 53
-        // (0x62a878), with the member's slot from 0x7d536c8 in 0x6d5e2c. Unlike 0x64de90, it does not touch the chat
-        // fields.
-        if (reason != Ui::PanelAnswerConfirm)
-            return true;
-        world.Dialogs().current = KickDialogId;
-        guild.kickMember = guild.kickIndex;
-        return true;
-    }
+        return AnswerTheKick(world, guild, reason);
     case Ui::PanelDialogOwner::GuildDisband:
-    {
-        // 0x64de93: with 8, 0x6d5e2c at 0 (slot 0 of 0x787a5e8: the master, if the 52 sends it first, *inferred*) and
-        // dialog 0x7d with 0x553570(0), the chat field closed (0x6c8e68) and the Tab count (0x6c8e6c) at 1. 0x6c8e78
-        // and 0x77f31c0 belong to the input without an EDIT, which MuRet does not have.
-        if (reason != Ui::PanelAnswerConfirm)
-            return true;
-        guild.kickMember = 0;
-        world.Dialogs().current = KickDialogId;
-        Ui::ResetTheTextBuffers(world.ChatInput(), false);
-        world.GameUi().chatOpen = false;
-        world.ChatInput().fieldCount = NumberDialogFields;
-        return true;
-    }
+        return AnswerTheDisband(world, guild, reason);
     case Ui::PanelDialogOwner::UnionKick:
-    {
-        // 0x650858: with 8, C1 0C EB 01 and the 8 bytes from 0x7d535a8 (the name the +0x6d4 button left); with anything
-        // else, nothing.
-        if (reason != Ui::PanelAnswerConfirm)
-            return true;
-        Protocol::Guild::GuildName name{};
-        for (std::size_t index = 0; index < name.size(); ++index)
-            name[index] = static_cast<std::byte>(guild.chosenName[index]);
-        if (auto sent = Send(send, Protocol::Guild::WriteUnionKick(name), "0x650830"); !sent.HasValue())
-            return Core::Unexpected(std::move(sent).Error());
-        return true;
-    }
+        return AnswerTheUnionKick(guild, send, reason);
     case Ui::PanelDialogOwner::CastleCrownRegistration:
         return (static_cast<std::uint8_t>(reason) & 0x40u) == 0;
     default:

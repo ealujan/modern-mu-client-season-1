@@ -159,121 +159,169 @@ void Button(Render::SpriteBatch& sprites, std::uint16_t slot, bool pressed, bool
     White(sprites, alpha);
 }
 
+struct LogFramePass
+{
+    Render::SpriteBatch& sprites;
+    const Ui::ChatLogState& log;
+    Ui::ChatLogFrame& frame;
+    const ChatLogDrawView& view;
+    float x = 0.0f;
+    float width = 0.0f;
+    int hover = 0;
+};
+
+void DrawTheSides(const LogFramePass& pass, std::int32_t sides)
+{
+    Render::SpriteBatch& sprites = pass.sprites;
+    const Ui::ChatLogFrame& frame = pass.frame;
+    const std::int32_t top = frame.y - frame.height;
+    const float x = pass.x;
+    const float width = pass.width;
+    sprites.SetBlend(Render::BlendMode::Alpha);
+    sprites.SetColor(Render::Color{0.0f, 0.0f, 0.0f, F32(1.0 - static_cast<double>(pass.log.alpha))});
+    sprites.ColorQuad(x, F32(static_cast<double>(frame.y) - static_cast<double>(frame.height)), width,
+                      F32(static_cast<double>(frame.height) + static_cast<double>(BackgroundExtra)));
+    sprites.SetColor(Render::Color{});
+    sprites.SetBlend(Render::BlendMode::Opaque);
+    Quad(sprites, ChatFrameSlot, x, F32(top), width, SideWidth, 0.0f, 0.0f, FrameDu, FrameDv);
+    const float right = F32(static_cast<double>(x) + static_cast<double>(width) - static_cast<double>(SideWidth));
+    std::int32_t sideY = top + 5;
+    for (std::int32_t side = 0; side < sides; ++side)
+    {
+        Quad(sprites, ChatSideSlot, x, F32(sideY), SideWidth, F32(SideHeight), 0.0f, 0.0f, SideUv, SideUv);
+        Quad(sprites, ChatSideSlot, right, F32(sideY), SideWidth, F32(SideHeight), 0.0f, 0.0f, SideUv, SideUv);
+        sideY += SideHeight;
+    }
+    const float lastY = F32(static_cast<double>(sideY) - static_cast<double>(LastSideRise));
+    Quad(sprites, ChatSideSlot, x, lastY, SideWidth, F32(SideHeight), 0.0f, 0.0f, SideUv, SideUv);
+    Quad(sprites, ChatSideSlot, right, lastY, SideWidth, F32(SideHeight), 0.0f, 0.0f, SideUv, SideUv);
+}
+
+// With the previous bar (this draw's is computed by 0x47a230 after the arrows).
+int HoverOf(const Ui::ChatLogFrame& frame, const ChatLogDrawView& view)
+{
+    if (InRect(view, frame.x - 0x15 + frame.width, frame.y - frame.height + 8, 0xd, 0xd))
+        return 1;
+    if (InRect(view, frame.x - 0x15 + frame.width, frame.y - 0x15, 0xd, 0xd))
+        return 2;
+    if (InRect(view, frame.x - 0x13 + frame.width, Truncate(frame.thumbY), Truncate(frame.thumbWidth),
+               Truncate(frame.thumbHeight)))
+        return 3;
+    return 0;
+}
+
+void DrawTheArrows(const LogFramePass& pass)
+{
+    Render::SpriteBatch& sprites = pass.sprites;
+    const Ui::ChatLogFrame& frame = pass.frame;
+    const bool leftDown = pass.view.leftDown;
+    sprites.SetBlend(Render::BlendMode::Alpha);
+    White(sprites, ArrowAlpha);
+    const float arrowX =
+        F32(static_cast<double>(pass.x) + static_cast<double>(pass.width) - static_cast<double>(ArrowInset));
+    Button(
+        sprites, ChatArrowSlot, pass.hover == 1 && pass.log.state != 2, leftDown, arrowX,
+        F32(static_cast<double>(F32(frame.y)) - static_cast<double>(F32(frame.height)) + static_cast<double>(ArrowTop)),
+        ArrowSize, ArrowSize, ArrowAlpha, false);
+    Button(sprites, ChatArrowSlot, pass.hover == 2 && pass.log.state != 2, leftDown, arrowX,
+           F32(static_cast<double>(F32(frame.y)) - static_cast<double>(ArrowBottom)), ArrowSize, ArrowSize, ArrowAlpha,
+           true);
+}
+
+void DrawTheThumb(const LogFramePass& pass, bool scrolls)
+{
+    Render::SpriteBatch& sprites = pass.sprites;
+    const Ui::ChatLogState& log = pass.log;
+    const Ui::ChatLogFrame& frame = pass.frame;
+    const double right0 =
+        static_cast<double>(pass.x) + static_cast<double>(pass.width) - static_cast<double>(frame.thumbWidth);
+    const float trackHeight = F32(static_cast<double>(frame.barBottom) - static_cast<double>(frame.barTop));
+    Quad(sprites, ChatTrackSlot, F32(right0 - static_cast<double>(TrackInset)), frame.barTop, frame.thumbWidth,
+         trackHeight, 0.0f, 0.0f, TrackUv, TrackUv);
+    const float thumbX = F32(right0 - static_cast<double>(ThumbInset));
+    const float thumbWidth = F32(static_cast<double>(frame.thumbWidth) - static_cast<double>(ThumbNarrower));
+    std::optional<std::array<float, 2>> veil;
+    if (scrolls)
+    {
+        Quad(sprites, ChatThumbSlot, thumbX, frame.barTop, thumbWidth, trackHeight, 0.0f, 0.0f, ThumbUv, ThumbUv);
+        if (pass.hover == 3)
+        {
+            const float shade = pass.view.leftDown ? 0.0f : 1.0f;
+            sprites.SetColor(Render::Color{shade, shade, shade, HighlightAlpha});
+            veil = std::array<float, 2>{frame.barTop, trackHeight};
+        }
+    }
+    else
+    {
+        Quad(sprites, ChatThumbSlot, thumbX, frame.thumbY, thumbWidth, frame.thumbHeight, 0.0f, 0.0f, ThumbUv, ThumbUv);
+        if (pass.hover == 3)
+        {
+            if (log.state == 2)
+                sprites.SetColor(Render::Color{0.0f, 0.0f, 0.0f, HighlightAlpha});
+            else
+                sprites.SetColor(Render::Color{1.0f, 1.0f, 1.0f, HoverAlpha});
+            veil = std::array<float, 2>{frame.thumbY, frame.thumbHeight};
+        }
+    }
+    if (veil)
+    {
+        sprites.ColorQuad(thumbX, (*veil)[0], thumbWidth, (*veil)[1]);
+        sprites.EnableTexture();
+        White(sprites, ArrowAlpha);
+    }
+    const float grip = log.state == 1 ? Pressed : 1.0f;
+    sprites.SetColor(Render::Color{grip, grip, grip, 1.0f});
+    Quad(sprites, ChatGripSlot,
+         F32(static_cast<double>(pass.x) + static_cast<double>(pass.width) - static_cast<double>(GripInset)),
+         F32(static_cast<double>(F32(frame.y)) - static_cast<double>(F32(frame.height)) -
+             static_cast<double>(GripAbove) + static_cast<double>(GripDown)),
+         GripWidth, GripHeight, 0.0f, 0.0f, ThumbUv, GripDv);
+    sprites.SetBlend(Render::BlendMode::Opaque);
+}
+
+void DrawTheFilterTitle(const Ui::ChatLogState& log, const Ui::ChatLogFrame& frame, Ui::ChatModes modes,
+                        const ChatLogDrawContext& context, const ChatLogDrawView& view)
+{
+    const std::string joined = Ui::JoinedChatFilter(log);
+    if (joined.empty())
+        return;
+    Render::SpriteBatch& sprites = context.sprites;
+    // sprintf("%s: %s", Text.bmd 754, the words).
+    const std::string title = std::string(Ui::TextAt(view.texts, Ui::FilterTitleText).value_or("")) + ": " + joined;
+    context.textColors =
+        Render::Text::TextColors{.text = Render::PackedColor{0xffc8dce6u},
+                                 .background = Render::PackedColor{modes.placement != 1 ? 0x96000000u : 0u}};
+    context.dcFont = Render::Text::FontKind::Bold;
+    sprites.SetBlend(Render::BlendMode::Alpha);
+    sprites.SetColor(Render::Color{});
+    context.text.Draw(frame.x + NameX, frame.y, title,
+                      Render::Text::TextStyle{.font = context.dcFont, .colors = context.textColors});
+    sprites.SetBlend(Render::BlendMode::Opaque);
+    context.dcFont = Render::Text::FontKind::Normal;
+}
+
 // 0x45c460, the vtable + 0x7c. The frame and the bar only with the log in its window; the filter's title, always.
 void DrawTheFrame(const Ui::ChatLogState& log, Ui::ChatLogFrame& frame, Ui::ChatModes modes,
                   const ChatLogDrawContext& context, const ChatLogDrawView& view)
 {
-    Render::SpriteBatch& sprites = context.sprites;
     if (modes.placement == 1)
     {
         const std::int32_t sides = log.rows / RowsPerSide;
         frame.height = sides * SideHeight + FrameExtra;
-        const std::int32_t top = frame.y - frame.height;
-        const float x = F32(frame.x);
-        const float width = F32(frame.width);
-        sprites.SetBlend(Render::BlendMode::Alpha);
-        sprites.SetColor(Render::Color{0.0f, 0.0f, 0.0f, F32(1.0 - static_cast<double>(log.alpha))});
-        sprites.ColorQuad(x, F32(static_cast<double>(frame.y) - static_cast<double>(frame.height)), width,
-                          F32(static_cast<double>(frame.height) + static_cast<double>(BackgroundExtra)));
-        sprites.SetColor(Render::Color{});
-        sprites.SetBlend(Render::BlendMode::Opaque);
-        Quad(sprites, ChatFrameSlot, x, F32(top), width, SideWidth, 0.0f, 0.0f, FrameDu, FrameDv);
-        const float right = F32(static_cast<double>(x) + static_cast<double>(width) - static_cast<double>(SideWidth));
-        std::int32_t sideY = top + 5;
-        for (std::int32_t side = 0; side < sides; ++side)
-        {
-            Quad(sprites, ChatSideSlot, x, F32(sideY), SideWidth, F32(SideHeight), 0.0f, 0.0f, SideUv, SideUv);
-            Quad(sprites, ChatSideSlot, right, F32(sideY), SideWidth, F32(SideHeight), 0.0f, 0.0f, SideUv, SideUv);
-            sideY += SideHeight;
-        }
-        const float lastY = F32(static_cast<double>(sideY) - static_cast<double>(LastSideRise));
-        Quad(sprites, ChatSideSlot, x, lastY, SideWidth, F32(SideHeight), 0.0f, 0.0f, SideUv, SideUv);
-        Quad(sprites, ChatSideSlot, right, lastY, SideWidth, F32(SideHeight), 0.0f, 0.0f, SideUv, SideUv);
-
-        // With the previous bar (this draw's is computed by 0x47a230 after the arrows).
-        int hover = 0;
-        if (InRect(view, frame.x - 0x15 + frame.width, frame.y - frame.height + 8, 0xd, 0xd))
-            hover = 1;
-        else if (InRect(view, frame.x - 0x15 + frame.width, frame.y - 0x15, 0xd, 0xd))
-            hover = 2;
-        else if (InRect(view, frame.x - 0x13 + frame.width, Truncate(frame.thumbY), Truncate(frame.thumbWidth),
-                        Truncate(frame.thumbHeight)))
-            hover = 3;
-
-        sprites.SetBlend(Render::BlendMode::Alpha);
-        White(sprites, ArrowAlpha);
-        const float arrowX = F32(static_cast<double>(x) + static_cast<double>(width) - static_cast<double>(ArrowInset));
-        Button(sprites, ChatArrowSlot, hover == 1 && log.state != 2, view.leftDown, arrowX,
-               F32(static_cast<double>(F32(frame.y)) - static_cast<double>(F32(frame.height)) +
-                   static_cast<double>(ArrowTop)),
-               ArrowSize, ArrowSize, ArrowAlpha, false);
-        Button(sprites, ChatArrowSlot, hover == 2 && log.state != 2, view.leftDown, arrowX,
-               F32(static_cast<double>(F32(frame.y)) - static_cast<double>(ArrowBottom)), ArrowSize, ArrowSize,
-               ArrowAlpha, true);
-
+        LogFramePass pass{.sprites = context.sprites,
+                          .log = log,
+                          .frame = frame,
+                          .view = view,
+                          .x = F32(frame.x),
+                          .width = F32(frame.width),
+                          .hover = 0};
+        DrawTheSides(pass, sides);
+        pass.hover = HoverOf(frame, view);
+        DrawTheArrows(pass);
         Ui::PlaceTheLogBar(log, modes, frame);
-        const double right0 =
-            static_cast<double>(x) + static_cast<double>(width) - static_cast<double>(frame.thumbWidth);
-        const float trackHeight = F32(static_cast<double>(frame.barBottom) - static_cast<double>(frame.barTop));
-        Quad(sprites, ChatTrackSlot, F32(right0 - static_cast<double>(TrackInset)), frame.barTop, frame.thumbWidth,
-             trackHeight, 0.0f, 0.0f, TrackUv, TrackUv);
-        const float thumbX = F32(right0 - static_cast<double>(ThumbInset));
-        const float thumbWidth = F32(static_cast<double>(frame.thumbWidth) - static_cast<double>(ThumbNarrower));
-        std::optional<std::array<float, 2>> veil;
-        if (Ui::VisibleInTheLog(log, modes) < log.rows)
-        {
-            Quad(sprites, ChatThumbSlot, thumbX, frame.barTop, thumbWidth, trackHeight, 0.0f, 0.0f, ThumbUv, ThumbUv);
-            if (hover == 3)
-            {
-                const float shade = view.leftDown ? 0.0f : 1.0f;
-                sprites.SetColor(Render::Color{shade, shade, shade, HighlightAlpha});
-                veil = std::array<float, 2>{frame.barTop, trackHeight};
-            }
-        }
-        else
-        {
-            Quad(sprites, ChatThumbSlot, thumbX, frame.thumbY, thumbWidth, frame.thumbHeight, 0.0f, 0.0f, ThumbUv,
-                 ThumbUv);
-            if (hover == 3)
-            {
-                if (log.state == 2)
-                    sprites.SetColor(Render::Color{0.0f, 0.0f, 0.0f, HighlightAlpha});
-                else
-                    sprites.SetColor(Render::Color{1.0f, 1.0f, 1.0f, HoverAlpha});
-                veil = std::array<float, 2>{frame.thumbY, frame.thumbHeight};
-            }
-        }
-        if (veil)
-        {
-            sprites.ColorQuad(thumbX, (*veil)[0], thumbWidth, (*veil)[1]);
-            sprites.EnableTexture();
-            White(sprites, ArrowAlpha);
-        }
-        const float grip = log.state == 1 ? Pressed : 1.0f;
-        sprites.SetColor(Render::Color{grip, grip, grip, 1.0f});
-        Quad(sprites, ChatGripSlot,
-             F32(static_cast<double>(x) + static_cast<double>(width) - static_cast<double>(GripInset)),
-             F32(static_cast<double>(F32(frame.y)) - static_cast<double>(F32(frame.height)) -
-                 static_cast<double>(GripAbove) + static_cast<double>(GripDown)),
-             GripWidth, GripHeight, 0.0f, 0.0f, ThumbUv, GripDv);
-        sprites.SetBlend(Render::BlendMode::Opaque);
+        DrawTheThumb(pass, Ui::VisibleInTheLog(log, modes) < log.rows);
     }
-    const std::string joined = Ui::JoinedChatFilter(log);
-    if (!joined.empty())
-    {
-        // sprintf("%s: %s", Text.bmd 754, the words).
-        const std::string title = std::string(Ui::TextAt(view.texts, Ui::FilterTitleText).value_or("")) + ": " + joined;
-        context.textColors =
-            Render::Text::TextColors{.text = Render::PackedColor{0xffc8dce6u},
-                                     .background = Render::PackedColor{modes.placement != 1 ? 0x96000000u : 0u}};
-        context.dcFont = Render::Text::FontKind::Bold;
-        sprites.SetBlend(Render::BlendMode::Alpha);
-        sprites.SetColor(Render::Color{});
-        context.text.Draw(frame.x + NameX, frame.y, title,
-                          Render::Text::TextStyle{.font = context.dcFont, .colors = context.textColors});
-        sprites.SetBlend(Render::BlendMode::Opaque);
-        context.dcFont = Render::Text::FontKind::Normal;
-    }
+    DrawTheFilterTitle(log, frame, modes, context, view);
     ++frame.blink;
 }
 
@@ -324,6 +372,14 @@ void ClearBlackBackground(Ui::ChatModes modes, Render::Text::TextColors& colors)
         colors.background = Render::PackedColor{};
 }
 
+void ColorTheName(Render::Text::TextColors& colors, std::int32_t type, Ui::ChatModes modes, bool blinking)
+{
+    NameColors(type, colors);
+    ClearBlackBackground(modes, colors);
+    if (blinking)
+        std::swap(colors.text, colors.background);
+}
+
 // 0x45cbb0, the vtable + 0x80: the line `row` (the mode of 0x5763510 + 8 is 0 in this main.exe: without the color
 // codes of "%c%c%s"). It returns the same as 0x45dec0.
 std::int32_t DrawTheRow(const Ui::ChatLogState& log, Ui::ChatLogFrame& frame, Ui::ChatModes modes,
@@ -366,14 +422,8 @@ std::int32_t DrawTheRow(const Ui::ChatLogState& log, Ui::ChatLogFrame& frame, Ui
     std::int32_t nameWidth = 0;
     if (!entry.name.empty())
     {
-        NameColors(entry.type, context.textColors);
-        ClearBlackBackground(modes, context.textColors);
-        if (log.selection == log.scroll + 1 + row && frame.blink % 6 < 3)
-        {
-            const Render::PackedColor background = context.textColors.background;
-            context.textColors.background = context.textColors.text;
-            context.textColors.text = background;
-        }
+        ColorTheName(context.textColors, entry.type, modes,
+                     log.selection == log.scroll + 1 + row && frame.blink % 6 < 3);
         const std::string name = Ui::NameOf(entry) + ": ";
         const std::int32_t y = rowY();
         context.text.Draw(frame.x + NameX, y, name,

@@ -253,25 +253,9 @@ void Cloth::AddSphere(const glm::vec3& local, float radius, std::int32_t bone)
     m_spheres.push_back(ClothSphere{.local = local, .radius = radius, .bone = bone, .world = glm::vec3(0.0f)});
 }
 
-void Cloth::BuildOnTheMesh(const Data::Models::Mesh& mesh, std::int32_t meshIndex, std::int32_t bone,
-                           std::uint32_t flags, std::span<const glm::vec3> vertices)
+// 0x455ff6..0x4561aa: the springs of the edges and of the neighbours; reserves six per triangle.
+void Cloth::LinkTheMeshSprings(const Data::Models::Mesh& mesh)
 {
-    m_bone = bone;
-    m_mesh = meshIndex;
-    m_flags |= flags;
-    m_columns = 0;
-    m_rows = 0;
-    // 0x455f06..0x455ff2: one particle per vertex, at its position in 0x5786f9c, anchored with the cloth's bone.
-    m_particles.assign(mesh.vertices.size(), ClothParticle{});
-    m_vertexBones.resize(mesh.vertices.size());
-    for (std::size_t vertex = 0; vertex < mesh.vertices.size(); ++vertex)
-    {
-        ClothParticle& particle = m_particles[vertex];
-        particle.position = vertex < vertices.size() ? vertices[vertex] : glm::vec3(0.0f);
-        m_vertexBones[vertex] = mesh.vertices[vertex].bone;
-        particle.anchored = mesh.vertices[vertex].bone == bone;
-    }
-    // 0x455ff6..0x4561aa: the springs of the edges and of the neighbours; reserves six per triangle.
     m_springs.clear();
     const auto count = static_cast<std::int32_t>(m_particles.size());
     const auto within = [count](std::int32_t vertex) { return vertex >= 0 && vertex < count; };
@@ -313,6 +297,27 @@ void Cloth::BuildOnTheMesh(const Data::Models::Mesh& mesh, std::int32_t meshInde
                 add(c, d, F(across), springFlags);
         }
     }
+}
+
+void Cloth::BuildOnTheMesh(const Data::Models::Mesh& mesh, std::int32_t meshIndex, std::int32_t bone,
+                           std::uint32_t flags, std::span<const glm::vec3> vertices)
+{
+    m_bone = bone;
+    m_mesh = meshIndex;
+    m_flags |= flags;
+    m_columns = 0;
+    m_rows = 0;
+    // 0x455f06..0x455ff2: one particle per vertex, at its position in 0x5786f9c, anchored with the cloth's bone.
+    m_particles.assign(mesh.vertices.size(), ClothParticle{});
+    m_vertexBones.resize(mesh.vertices.size());
+    for (std::size_t vertex = 0; vertex < mesh.vertices.size(); ++vertex)
+    {
+        ClothParticle& particle = m_particles[vertex];
+        particle.position = vertex < vertices.size() ? vertices[vertex] : glm::vec3(0.0f);
+        m_vertexBones[vertex] = mesh.vertices[vertex].bone;
+        particle.anchored = mesh.vertices[vertex].bone == bone;
+    }
+    LinkTheMeshSprings(mesh);
 }
 
 void Cloth::Build(const ClothShape& shape, const ClothBody& body)
@@ -360,30 +365,8 @@ void Cloth::BuildTheGridOnTheMesh(const ClothShape& shape, std::int32_t meshInde
     }
 }
 
-void Cloth::BuildTheGrid(const ClothShape& shape, const ClothBody& body, Data::Models::Mesh* mesh)
+void Cloth::PlaceTheGrid(const Math::BoneTransform& m, bool hasTheBone, const ClothBody& body, Data::Models::Mesh* mesh)
 {
-    m_bone = shape.bone;
-    m_front = shape.front;
-    m_back = shape.back;
-    m_flags |= shape.flags;
-    m_anchor = shape.anchor;
-    m_width = shape.width;
-    m_height = shape.height;
-    m_columns = shape.columns;
-    m_rows = shape.rows;
-    const auto count = static_cast<std::size_t>(m_columns) * static_cast<std::size_t>(m_rows);
-    m_particles.assign(count, ClothParticle{});
-    m_springs.clear();
-    m_dx = F(D(m_width) / static_cast<double>(m_columns - 1));
-    m_dy = F(D(m_height) / static_cast<double>(m_rows - 1));
-
-    // The provisional grid, with the object's angles and the bone's translation.
-    Math::BoneTransform m = Math::BoneTransformOf(Math::OriginalAngleMatrix(body.angles));
-    const bool hasTheBone = static_cast<std::size_t>(m_bone) < body.bones.size();
-    if (hasTheBone)
-    {
-        m[3] = body.bones[static_cast<std::size_t>(m_bone)][3];
-    }
     const bool tapers = (m_flags & TaperMask) == Tapers;
     const std::uint32_t arch = m_flags & ArchMask;
     for (std::int32_t j = 0; j < m_rows; ++j)
@@ -421,8 +404,11 @@ void Cloth::BuildTheGrid(const ClothShape& shape, const ClothBody& body, Data::M
             particle.position = hasTheBone ? TransformPosition(m, {x, y, z}, body) : glm::vec3{x, y, z};
         }
     }
+}
 
-    // The springs, measured in the provisional grid.
+// The springs, measured in the provisional grid.
+void Cloth::LinkTheGridSprings()
+{
     const bool rises = (m_flags & WindModeMask) == WindRises;
     const std::uint8_t pull = rises ? 0 : Restrains;
     const std::uint8_t diagonal = rises ? 0 : Relaxes;
@@ -460,6 +446,34 @@ void Cloth::BuildTheGrid(const ClothShape& shape, const ClothBody& body, Data::M
             }
         }
     }
+}
+
+void Cloth::BuildTheGrid(const ClothShape& shape, const ClothBody& body, Data::Models::Mesh* mesh)
+{
+    m_bone = shape.bone;
+    m_front = shape.front;
+    m_back = shape.back;
+    m_flags |= shape.flags;
+    m_anchor = shape.anchor;
+    m_width = shape.width;
+    m_height = shape.height;
+    m_columns = shape.columns;
+    m_rows = shape.rows;
+    const auto count = static_cast<std::size_t>(m_columns) * static_cast<std::size_t>(m_rows);
+    m_particles.assign(count, ClothParticle{});
+    m_springs.clear();
+    m_dx = F(D(m_width) / static_cast<double>(m_columns - 1));
+    m_dy = F(D(m_height) / static_cast<double>(m_rows - 1));
+
+    // The provisional grid, with the object's angles and the bone's translation.
+    Math::BoneTransform m = Math::BoneTransformOf(Math::OriginalAngleMatrix(body.angles));
+    const bool hasTheBone = static_cast<std::size_t>(m_bone) < body.bones.size();
+    if (hasTheBone)
+    {
+        m[3] = body.bones[static_cast<std::size_t>(m_bone)][3];
+    }
+    PlaceTheGrid(m, hasTheBone, body, mesh);
+    LinkTheGridSprings();
     // Row 0, anchored to this same matrix and not to the bone: it jumps to the bone on the first step.
     if (hasTheBone)
     {
@@ -695,9 +709,7 @@ void Cloth::PullTheSprings()
     }
 }
 
-// 0x455770: the spheres, the relaxation (Jacobi) and the constraint on the particle below (Gauss-Seidel), which tears
-// the cloth if a spring exceeds 20 times its length.
-bool Cloth::Constrain(const ClothBody& body)
+void Cloth::PushOutOfTheSpheres(const ClothBody& body)
 {
     for (ClothSphere& sphere : m_spheres)
     {
@@ -743,6 +755,10 @@ bool Cloth::Constrain(const ClothBody& body)
             ApplyTheCorrections(particle);
         }
     }
+}
+
+void Cloth::RelaxTheSprings()
+{
     for (const ClothSpring& spring : m_springs)
     {
         if ((spring.flags & Relaxes) == 0)
@@ -765,6 +781,14 @@ bool Cloth::Constrain(const ClothBody& body)
     {
         ApplyTheCorrections(particle);
     }
+}
+
+// 0x455770: the spheres, the relaxation (Jacobi) and the constraint on the particle below (Gauss-Seidel), which tears
+// the cloth if a spring exceeds 20 times its length.
+bool Cloth::Constrain(const ClothBody& body)
+{
+    PushOutOfTheSpheres(body);
+    RelaxTheSprings();
     for (const ClothSpring& spring : m_springs)
     {
         if (spring.b < m_columns || (spring.flags & Restrains) == 0)

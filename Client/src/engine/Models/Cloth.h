@@ -249,7 +249,10 @@ public:
 
 private:
     void Reset();
+    void LinkTheMeshSprings(const Data::Models::Mesh& mesh);
     void BuildTheGrid(const ClothShape& shape, const ClothBody& body, Data::Models::Mesh* mesh);
+    void PlaceTheGrid(const Math::BoneTransform& m, bool hasTheBone, const ClothBody& body, Data::Models::Mesh* mesh);
+    void LinkTheGridSprings();
     void AnchorTheTopRow(const Math::BoneTransform& matrix, const ClothBody& body);
     void AddForces(ClothWorld& world);
     // 0x454240: a particle's force from its Manhattan distance to the wind center.
@@ -258,6 +261,8 @@ private:
     void AddForcesOnTheMesh(ClothWorld& world);
     void AnchorTheMesh(const ClothBody& body);
     void PullTheSprings();
+    void PushOutOfTheSpheres(const ClothBody& body);
+    void RelaxTheSprings();
     [[nodiscard]] bool Constrain(const ClothBody& body);
 
     std::int32_t m_bone = 0;

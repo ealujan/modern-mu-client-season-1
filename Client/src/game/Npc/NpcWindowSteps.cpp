@@ -278,6 +278,60 @@ Core::Expected<void, std::string> TextMessage(const Ui::GameUiContext& context, 
     return ErrorMessage(context, chat, text.Value(), where);
 }
 
+// 0x5fe9bd..0x5fea82.
+Core::Expected<void, std::string> AskToMix(const Ui::GameUiContext& context, const ChaosMix::ChaosMixState& mix,
+                                           Chat::ChatRuntime& chat)
+{
+    const ChaosMix::MixRoom room = ChaosMix::MixRoomFor(mix, mix.mixKind);
+    if (!ChaosMix::HasRoomFor(context.world.Inventory().cells, Kernel::NpcGridColumns, Kernel::NpcGridColumns,
+                              room.width, room.height))
+        return TextMessage(context, chat, NoRoomText, "0x5fea27");
+    if (context.world.Cursor().count > 0)
+        return {};
+    context.world.Trade().warningKind = MixChoice;
+    context.world.Trade().warningByte = NoAnswerYet;
+    if (auto opened = Ui::OpenTextDialog(context.world.DialogBox(), context.world.Dialogs(), context.texts,
+                                         MixDialogLines, MixDialogText, ConfirmDialog);
+        !opened.HasValue())
+        return Core::Unexpected(std::move(opened).Error());
+    return {};
+}
+
+Core::Expected<void, std::string> AnswerTheMixButton(const Ui::GameUiContext& context,
+                                                     const ChaosMix::ChaosMixState& mix, Chat::ChatRuntime& chat)
+{
+    switch (ChaosMix::MixButtonActionFor(mix.mixKind))
+    {
+    case ChaosMix::MixButtonAction::LevelTooLow:
+    {
+        // 0x5feaab..0x5feae2: wsprintfA with text 1171 and 10.
+        auto format = TextOf(context, LevelTooLowText, "0x5feab6");
+        if (!format.HasValue())
+            return Core::Unexpected(format.Error());
+        return ErrorMessage(context, chat, Crt::Sprintf(format.Value(), std::int32_t{CapeLevel}), "0x5feae2");
+    }
+    case ChaosMix::MixButtonAction::NotTheSame:
+        // 0x5fea87..0x5fea93.
+        return TextMessage(context, chat, NotTheSameText, "0x5fea93");
+    case ChaosMix::MixButtonAction::NothingToMix:
+    {
+        // 0x5feac4..0x5feae2: sprintf with text 580 and 591.
+        auto format = TextOf(context, NothingToMixText, "0x5fead2");
+        auto mixing = TextOf(context, MixingText, "0x5fead2");
+        if (!format.HasValue())
+            return Core::Unexpected(format.Error());
+        if (!mixing.HasValue())
+            return Core::Unexpected(mixing.Error());
+        return ErrorMessage(context, chat, Crt::Sprintf(format.Value(), mixing.Value()), "0x5feae2");
+    }
+    case ChaosMix::MixButtonAction::Mix:
+        return AskToMix(context, mix, chat);
+    case ChaosMix::MixButtonAction::Nothing:
+        return {};
+    }
+    return {};
+}
+
 // 0x5fe690..0x5feb0e: the mix button. The own record's zen (+0xecc, opened and closed: 3848 rand() without other
 // accesses) against the price the drawing left (0x7d2dca0, unsigned): with the price equal or greater, warning 596.
 // Otherwise, what the mix kind (0x7d2dc98) asks for: the warnings of the negatives and the 0, or, with room in the
@@ -300,62 +354,8 @@ Core::Expected<void, std::string> PressTheMixButton(const Ui::GameUiContext& con
         return {};
     }
     context.world.Mouse().pendingClick = false;
-    switch (ChaosMix::MixButtonActionFor(mix.mixKind))
-    {
-    case ChaosMix::MixButtonAction::LevelTooLow:
-    {
-        // 0x5feaab..0x5feae2: wsprintfA with text 1171 and 10.
-        auto format = TextOf(context, LevelTooLowText, "0x5feab6");
-        if (!format.HasValue())
-            return Core::Unexpected(format.Error());
-        if (auto shown = ErrorMessage(context, chat, Crt::Sprintf(format.Value(), std::int32_t{CapeLevel}), "0x5feae2");
-            !shown.HasValue())
-            return shown;
-        break;
-    }
-    case ChaosMix::MixButtonAction::NotTheSame:
-        // 0x5fea87..0x5fea93.
-        if (auto shown = TextMessage(context, chat, NotTheSameText, "0x5fea93"); !shown.HasValue())
-            return shown;
-        break;
-    case ChaosMix::MixButtonAction::NothingToMix:
-    {
-        // 0x5feac4..0x5feae2: sprintf with text 580 and 591.
-        auto format = TextOf(context, NothingToMixText, "0x5fead2");
-        auto mixing = TextOf(context, MixingText, "0x5fead2");
-        if (!format.HasValue())
-            return Core::Unexpected(format.Error());
-        if (!mixing.HasValue())
-            return Core::Unexpected(mixing.Error());
-        if (auto shown = ErrorMessage(context, chat, Crt::Sprintf(format.Value(), mixing.Value()), "0x5feae2");
-            !shown.HasValue())
-            return shown;
-        break;
-    }
-    case ChaosMix::MixButtonAction::Mix:
-    {
-        // 0x5fe9bd..0x5fea82.
-        const ChaosMix::MixRoom room = ChaosMix::MixRoomFor(mix, mix.mixKind);
-        if (!ChaosMix::HasRoomFor(context.world.Inventory().cells, Kernel::NpcGridColumns, Kernel::NpcGridColumns,
-                                  room.width, room.height))
-        {
-            if (auto shown = TextMessage(context, chat, NoRoomText, "0x5fea27"); !shown.HasValue())
-                return shown;
-            break;
-        }
-        if (context.world.Cursor().count > 0)
-            break;
-        context.world.Trade().warningKind = MixChoice;
-        context.world.Trade().warningByte = NoAnswerYet;
-        if (auto opened = Ui::OpenTextDialog(context.world.DialogBox(), context.world.Dialogs(), context.texts,
-                                             MixDialogLines, MixDialogText, ConfirmDialog);
-            !opened.HasValue())
-            return Core::Unexpected(std::move(opened).Error());
-        break;
-    }
-    case ChaosMix::MixButtonAction::Nothing:
-        break;
-    }
+    if (auto answered = AnswerTheMixButton(context, mix, chat); !answered.HasValue())
+        return answered;
     context.world.RequestSound(ButtonSound);
     return {};
 }

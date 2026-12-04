@@ -1123,6 +1123,28 @@ Core::Expected<WavedMesh, std::string> WavedItemMesh(const Data::Models::Mesh& i
 }
 } // namespace
 
+namespace
+{
+constexpr std::uint32_t Wave = 0x400;
+
+// 0x400 waves the mesh, unless 0x20 flattens it.
+bool Waving(std::uint32_t flags)
+{
+    return (flags & 0x20) == 0 && (flags & Wave) != 0;
+}
+
+Core::Expected<void, std::string> CheckTheItemPassFlags(std::uint32_t flags, std::optional<float> worldClock)
+{
+    constexpr std::uint32_t Supported =
+        0x1 | 0x2 | 0x4 | 0x8 | 0x10 | 0x20 | 0x40 | 0x80 | 0x200 | 0x400 | 0x800 | 0x1000 | 0x4000;
+    if ((flags & ~Supported) != 0)
+        return Core::Unexpected(std::string("4ecc30: banderas del pase de ítem fuera del contrato portable"));
+    if (Waving(flags) && !worldClock)
+        return Core::Unexpected(std::string("4ed79d: la onda de 0x4ecc30 sin el reloj del mundo (0x5767b88)"));
+    return {};
+}
+} // namespace
+
 Core::Expected<void, std::string> DrawItemMeshPass(Render::ModelBatch& batch, const Models::IModelLibrary& models,
                                                    const DrawnObject& object, Core::Duration frameClock,
                                                    std::span<const Models::SkinnedMesh> meshes, std::int16_t mesh,
@@ -1134,14 +1156,9 @@ Core::Expected<void, std::string> DrawItemMeshPass(Render::ModelBatch& batch, co
         return Core::Unexpected(std::string("4ecc30: falta el modelo del pase de ítem"));
     if (mesh >= 0 && static_cast<std::size_t>(mesh) >= model->meshes.size())
         return {}; // 0x4ecc3d..0x4ecc4f: the native one skips a mesh outside the counter.
-    constexpr std::uint32_t Supported =
-        0x1 | 0x2 | 0x4 | 0x8 | 0x10 | 0x20 | 0x40 | 0x80 | 0x200 | 0x400 | 0x800 | 0x1000 | 0x4000;
-    if ((flags & ~Supported) != 0)
-        return Core::Unexpected(std::string("4ecc30: banderas del pase de ítem fuera del contrato portable"));
-    constexpr std::uint32_t Wave = 0x400;
-    const bool waving = (flags & 0x20) == 0 && (flags & Wave) != 0;
-    if (waving && !worldClock)
-        return Core::Unexpected(std::string("4ed79d: la onda de 0x4ecc30 sin el reloj del mundo (0x5767b88)"));
+    if (auto checked = CheckTheItemPassFlags(flags, worldClock); !checked.HasValue())
+        return checked;
+    const bool waving = Waving(flags);
     const auto slots = models.MeshTextures(Models::ModelId{object.model});
     const auto traits = models.MeshTraitsOf(Models::ModelId{object.model});
     const auto shine = ItemShine(flags);
@@ -1569,6 +1586,123 @@ Core::Expected<void, std::string> DrawFenrirBody(Render::ModelBatch& batch, cons
     return {};
 }
 
+namespace
+{
+constexpr std::uint32_t BaseFlags = 0x2, AdditiveFlags = 0x42, ChromeFlags = 0x44, ShinyFlags = 0x48;
+
+Core::Expected<bool, std::string> Drawn(Core::Expected<void, std::string> drawn)
+{
+    if (!drawn.HasValue())
+        return Core::Unexpected(std::move(drawn).Error());
+    return true;
+}
+
+Core::Expected<void, std::string> EmitTheGateVertices(const Models::IModelLibrary& models, const DrawnObject& object,
+                                                      const Data::Models::Model& model, const CastleSiegeBodyPass& pass)
+{
+    if (model.meshes.empty())
+        return {};
+    if (!pass.emitGateVertices)
+        return Core::Unexpected(std::string("0x42cfcb: falta el emisor de vértices12f de la puerta"));
+    std::vector<Models::SkinnedMesh> skinned;
+    const auto meshes = PosedMeshesOf(models, object, skinned);
+    return pass.emitGateVertices(object, meshes);
+}
+
+// 0x42cc32..0x42cc89: without RenderBody or 0x4ecc10; the model's color at 1.
+Core::Expected<void, std::string> DrawTheBanner(Render::ModelBatch& batch, const Models::IModelLibrary& models,
+                                                const DrawnObject& object, Core::Duration frameClock)
+{
+    constexpr Render::TextureSlot FlagTexture{0x69c};
+    DrawnObject banner = object;
+    banner.color = glm::vec3(1.0f);
+    std::vector<Models::SkinnedMesh> skinned;
+    const auto meshes = PosedMeshesOf(models, banner, skinned);
+    if (meshes.empty())
+        return {};
+    if (auto first = DrawItemMeshPass(batch, models, banner, frameClock, meshes, 0, BaseFlags); !first.HasValue())
+        return first;
+    return DrawItemMeshPass(batch, models, banner, frameClock, meshes, 1, BaseFlags, FlagTexture);
+}
+
+// 0x42cd0a..0x42cd5b: neg before the cdq; the color, the one 0x5ffce0 left.
+Core::Expected<void, std::string> DrawTheFlowing(Render::ModelBatch& batch, const Models::IModelLibrary& models,
+                                                 const DrawnObject& object, const CastleSiegeBodyPass& pass,
+                                                 Core::Duration frameClock)
+{
+    DrawnObject flowing = object;
+    flowing.unlitMesh = std::int16_t{0};
+    const std::int32_t clock = Math::FtolLow(static_cast<double>(pass.worldClock));
+    flowing.state.uv.x = CastleSiegeScroll(static_cast<std::int32_t>(0u - static_cast<std::uint32_t>(clock)));
+    std::vector<Models::SkinnedMesh> skinned;
+    const auto meshes = PosedMeshesOf(models, flowing, skinned);
+    if (meshes.empty())
+        return {};
+    return DrawItemMeshPass(batch, models, flowing, frameClock, meshes, -1, AdditiveFlags);
+}
+
+// 0x42cd6e..0x42cdbf: the clock times 0.001f (0x6b89c8), FSIN, times 0.2f (0x6b8854) and plus 0.3f (0x6b89dc) on the
+// x87 up to the fstp of the light.
+Core::Expected<void, std::string> DrawTheChromed(Render::ModelBatch& batch, const Models::IModelLibrary& models,
+                                                 const DrawnObject& object, const CastleSiegeBodyPass& pass,
+                                                 Core::Duration frameClock)
+{
+    constexpr double Rate = static_cast<double>(std::bit_cast<float>(0x3a83126fu));
+    constexpr float Swing = std::bit_cast<float>(0x3e4ccccdu);
+    constexpr double Base = static_cast<double>(std::bit_cast<float>(0x3e99999au));
+    const auto pulse = Math::Detail::SineProductPC53(static_cast<double>(pass.worldClock) * Rate, Swing);
+    if (!pulse)
+        return Core::Unexpected(std::string("0x42cd9f: la luz del 0x42 del 30 no cabe en el perfil PC53"));
+    DrawnObject chromed = object;
+    chromed.color = glm::vec3(std::bit_cast<float>(0x3dcccccdu), std::bit_cast<float>(0x3ecccccdu),
+                              std::bit_cast<float>(0x3f19999au));
+    chromed.state.light = static_cast<float>(*pulse + Base);
+    std::vector<Models::SkinnedMesh> skinned;
+    const auto meshes = PosedMeshesOf(models, chromed, skinned);
+    if (meshes.empty())
+        return {};
+    return DrawItemMeshPass(batch, models, chromed, frameClock, meshes, -1, ChromeFlags);
+}
+
+// 0x42ce09..0x42cec4: the war one draws only mesh 3; it keeps the object's blendMesh in the three passes.
+Core::Expected<void, std::string> DrawTheWarGlow(Render::ModelBatch& batch, const Models::IModelLibrary& models,
+                                                 const DrawnObject& object, Core::Duration frameClock)
+{
+    DrawnObject glow = object;
+    std::vector<Models::SkinnedMesh> skinned;
+    const auto meshes = PosedMeshesOf(models, glow, skinned);
+    if (meshes.empty())
+        return {};
+    if (auto base = DrawItemMeshPass(batch, models, glow, frameClock, meshes, 3, BaseFlags); !base.HasValue())
+        return base;
+    glow.color = glm::vec3(.3f);
+    if (auto chrome = DrawItemMeshPass(batch, models, glow, frameClock, meshes, 3, ChromeFlags, ChromeTextureSlot);
+        !chrome.HasValue())
+        return chrome;
+    glow.color = {.2f, .2f, .5f};
+    return DrawItemMeshPass(batch, models, glow, frameClock, meshes, 3, ShinyFlags, ChromeTextureSlot);
+}
+
+// 0x42cef9..0x42cf62: the two passes with Chrome01 and the blendMesh at 0, at 0.3 and at (0.2, 0.2, 0.5).
+Core::Expected<void, std::string> DrawTheGlowPasses(Render::ModelBatch& batch, const Models::IModelLibrary& models,
+                                                    const DrawnObject& object, Core::Duration frameClock)
+{
+    DrawnObject glow = object;
+    glow.state.blendMesh = 0;
+    glow.color = glm::vec3(std::bit_cast<float>(0x3e99999au));
+    std::vector<Models::SkinnedMesh> skinned;
+    const auto meshes = PosedMeshesOf(models, glow, skinned);
+    if (meshes.empty())
+        return {};
+    if (auto chrome = DrawItemMeshPass(batch, models, glow, frameClock, meshes, -1, ChromeFlags, ChromeTextureSlot);
+        !chrome.HasValue())
+        return chrome;
+    constexpr float Dim = std::bit_cast<float>(0x3e4ccccdu);
+    glow.color = glm::vec3(Dim, Dim, 0.5f);
+    return DrawItemMeshPass(batch, models, glow, frameClock, meshes, -1, ShinyFlags, ChromeTextureSlot);
+}
+} // namespace
+
 Core::Expected<bool, std::string> DrawCastleSiegeBody(Render::ModelBatch& batch, const Models::IModelLibrary& models,
                                                       const DrawnObject& object, const CastleSiegeBodyPass& pass,
                                                       Core::Duration frameClock)
@@ -1587,35 +1721,10 @@ Core::Expected<bool, std::string> DrawCastleSiegeBody(Render::ModelBatch& batch,
     const Data::Models::Model* model = models.Find(Models::ModelId{object.model});
     if (model == nullptr)
         return true;
-    constexpr std::uint32_t BaseFlags = 0x2, AdditiveFlags = 0x42, ChromeFlags = 0x44, ShinyFlags = 0x48;
-    std::vector<Models::SkinnedMesh> skinned;
     if (gate && pass.field04 != 0)
-    {
-        if (model->meshes.empty())
-            return true;
-        if (!pass.emitGateVertices)
-            return Core::Unexpected(std::string("0x42cfcb: falta el emisor de vértices12f de la puerta"));
-        const auto meshes = PosedMeshesOf(models, object, skinned);
-        if (auto emitted = pass.emitGateVertices(object, meshes); !emitted.HasValue())
-            return Core::Unexpected(emitted.Error());
-        return true;
-    }
+        return Drawn(EmitTheGateVertices(models, object, *model, pass));
     if (type == Banner)
-    {
-        // 0x42cc32..0x42cc89: without RenderBody or 0x4ecc10; the model's color at 1.
-        constexpr Render::TextureSlot FlagTexture{0x69c};
-        DrawnObject banner = object;
-        banner.color = glm::vec3(1.0f);
-        const auto meshes = PosedMeshesOf(models, banner, skinned);
-        if (meshes.empty())
-            return true;
-        if (auto first = DrawItemMeshPass(batch, models, banner, frameClock, meshes, 0, BaseFlags); !first.HasValue())
-            return Core::Unexpected(first.Error());
-        if (auto flag = DrawItemMeshPass(batch, models, banner, frameClock, meshes, 1, BaseFlags, FlagTexture);
-            !flag.HasValue())
-            return Core::Unexpected(flag.Error());
-        return true;
-    }
+        return Drawn(DrawTheBanner(batch, models, object, frameClock));
     if (type == Scrolled)
     {
         // 0x42cc9a..0x42ccf7: mesh 0 without light and with the U and the V scrolled, at 0.45 (0x3ee66666).
@@ -1627,85 +1736,19 @@ Core::Expected<bool, std::string> DrawCastleSiegeBody(Render::ModelBatch& batch,
         return true;
     }
     if (type == Flowing)
-    {
-        // 0x42cd0a..0x42cd5b: neg before the cdq; the color, the one 0x5ffce0 left.
-        DrawnObject flowing = object;
-        flowing.unlitMesh = std::int16_t{0};
-        const std::int32_t clock = Math::FtolLow(static_cast<double>(pass.worldClock));
-        flowing.state.uv.x = CastleSiegeScroll(static_cast<std::int32_t>(0u - static_cast<std::uint32_t>(clock)));
-        const auto meshes = PosedMeshesOf(models, flowing, skinned);
-        if (meshes.empty())
-            return true;
-        if (auto drawn = DrawItemMeshPass(batch, models, flowing, frameClock, meshes, -1, AdditiveFlags);
-            !drawn.HasValue())
-            return Core::Unexpected(drawn.Error());
-        return true;
-    }
+        return Drawn(DrawTheFlowing(batch, models, object, pass, frameClock));
     if (type == Chromed)
-    {
-        // 0x42cd6e..0x42cdbf: the clock times 0.001f (0x6b89c8), FSIN, times 0.2f (0x6b8854) and plus 0.3f (0x6b89dc)
-        // on the x87 up to the fstp of the light.
-        constexpr double Rate = static_cast<double>(std::bit_cast<float>(0x3a83126fu));
-        constexpr float Swing = std::bit_cast<float>(0x3e4ccccdu);
-        constexpr double Base = static_cast<double>(std::bit_cast<float>(0x3e99999au));
-        const auto pulse = Math::Detail::SineProductPC53(static_cast<double>(pass.worldClock) * Rate, Swing);
-        if (!pulse)
-            return Core::Unexpected(std::string("0x42cd9f: la luz del 0x42 del 30 no cabe en el perfil PC53"));
-        DrawnObject chromed = object;
-        chromed.color = glm::vec3(std::bit_cast<float>(0x3dcccccdu), std::bit_cast<float>(0x3ecccccdu),
-                                  std::bit_cast<float>(0x3f19999au));
-        chromed.state.light = static_cast<float>(*pulse + Base);
-        const auto meshes = PosedMeshesOf(models, chromed, skinned);
-        if (meshes.empty())
-            return true;
-        if (auto drawn = DrawItemMeshPass(batch, models, chromed, frameClock, meshes, -1, ChromeFlags);
-            !drawn.HasValue())
-            return Core::Unexpected(drawn.Error());
-        return true;
-    }
+        return Drawn(DrawTheChromed(batch, models, object, pass, frameClock));
     if (type == Glowing && pass.siegeActive)
-    {
-        // 0x42ce09..0x42cec4: the war one draws only mesh 3; it keeps the object's blendMesh in the three passes.
-        DrawnObject glow = object;
-        const auto meshes = PosedMeshesOf(models, glow, skinned);
-        if (meshes.empty())
-            return true;
-        if (auto base = DrawItemMeshPass(batch, models, glow, frameClock, meshes, 3, BaseFlags); !base.HasValue())
-            return Core::Unexpected(base.Error());
-        glow.color = glm::vec3(.3f);
-        if (auto chrome = DrawItemMeshPass(batch, models, glow, frameClock, meshes, 3, ChromeFlags, ChromeTextureSlot);
-            !chrome.HasValue())
-            return Core::Unexpected(chrome.Error());
-        glow.color = {.2f, .2f, .5f};
-        if (auto shiny = DrawItemMeshPass(batch, models, glow, frameClock, meshes, 3, ShinyFlags, ChromeTextureSlot);
-            !shiny.HasValue())
-            return Core::Unexpected(shiny.Error());
-        return true;
-    }
+        return Drawn(DrawTheWarGlow(batch, models, object, frameClock));
     // RenderBody(2, alpha, blendMesh, light, U, V, +0x58, −1): 0x13 (0x42ced0), the gates (0x42cf8e) and the shadow
     // ones (0x42cfe7).
     DrawObject(batch, models, object, frameClock);
     if (type == Glowing)
-    {
-        // 0x42cef9..0x42cf62: the two passes with Chrome01 and the blendMesh at 0, at 0.3 and at (0.2, 0.2, 0.5).
-        DrawnObject glow = object;
-        glow.state.blendMesh = 0;
-        glow.color = glm::vec3(std::bit_cast<float>(0x3e99999au));
-        const auto meshes = PosedMeshesOf(models, glow, skinned);
-        if (meshes.empty())
-            return true;
-        if (auto chrome = DrawItemMeshPass(batch, models, glow, frameClock, meshes, -1, ChromeFlags, ChromeTextureSlot);
-            !chrome.HasValue())
-            return Core::Unexpected(chrome.Error());
-        constexpr float Dim = std::bit_cast<float>(0x3e4ccccdu);
-        glow.color = glm::vec3(Dim, Dim, 0.5f);
-        if (auto shiny = DrawItemMeshPass(batch, models, glow, frameClock, meshes, -1, ShinyFlags, ChromeTextureSlot);
-            !shiny.HasValue())
-            return Core::Unexpected(shiny.Error());
-        return true;
-    }
+        return Drawn(DrawTheGlowPasses(batch, models, object, frameClock));
     if (shadowed && !pass.siegeActive)
     {
+        std::vector<Models::SkinnedMesh> skinned;
         const auto meshes = PosedMeshesOf(models, object, skinned);
         DrawCastleSiegeShadow(batch, *model, object, meshes);
     }

@@ -303,6 +303,67 @@ void DrawTheQuestText(Ui::GameHudContext& context, const QuestState& quest, bool
     sprites.SetColor(White);
 }
 
+Core::Expected<void, std::string> DrawTheFinish(Ui::GameHudContext& context, const QuestState& quest,
+                                                const Tables::TablesState& tables)
+{
+    Kernel::HudState& hud = context.hud;
+    Render::SpriteBatch& sprites = context.sprites;
+    const std::int32_t y = quest.y;
+    const auto left = static_cast<float>(quest.x);
+    Quad(sprites, LineSlot, left, F32(static_cast<double>(y) + 325.0), 190.0f, 10.0f, 0.0f, 0.0f, 0.7421875f, 0.625f);
+    const auto all = DrawTheAskedItems(context, quest, tables, quest.currentState, true);
+    if (!all.HasValue())
+        return Core::Unexpected(all.Error());
+    if (!all.Value())
+        sprites.SetColor(MissingItemsGrey);
+    else
+        hud.textColors.text = BodyText;
+    // 0x41bb03..0x41bb84: the finish button, with the mouse against the floats on the x87.
+    const float button = F32(static_cast<double>(left) + 35.0);
+    const auto mouseX = static_cast<double>(context.mouse.x);
+    const auto mouseY = static_cast<double>(context.mouse.y);
+    Kernel::MouseState& mouse = context.world.Mouse();
+    if (mouseX >= static_cast<double>(button) && mouseX < static_cast<double>(button) + 120.0 && mouseY >= 355.0 &&
+        mouseY < 379.0 && mouse.pendingClick)
+    {
+        sprites.SetColor(PressedGrey);
+        if (mouse.releasedClick && !context.projecting)
+        {
+            mouse.pendingClick = false;
+            mouse.leftHeld = false;
+        }
+    }
+    Ui::WindowDrawing::SelectFont(context, FontKind::Normal);
+    Quad(sprites, FinishSlot, button, 355.0f, 120.0f, 24.0f, 0.0f, 0.0f, 0.83203125f, 1.0f);
+    auto finish = TextOf(context, FinishText, "0x41bbd5");
+    if (!finish.HasValue())
+        return Core::Unexpected(std::move(finish).Error());
+    Ui::WindowDrawing::DrawCenteredText(context, Truncate(static_cast<double>(button) + 60.0), 0x168, finish.Value());
+    sprites.SetColor(White);
+    return {};
+}
+
+// 0x41bc0b..0x41bcca: the zen the quest requires, like the inventory's.
+Core::Expected<void, std::string> DrawTheRequiredZen(Ui::GameHudContext& context, const QuestState& quest)
+{
+    Kernel::HudState& hud = context.hud;
+    const std::int32_t x = quest.x;
+    const std::int32_t y = quest.y;
+    const float zenX = F32(static_cast<double>(x) + 50.0);
+    const float zenY = F32(static_cast<double>(y) + static_cast<double>(367.7f));
+    Quad(context.sprites, ZenSlot, zenX, zenY, 113.0f, 18.0f, 0.0f, 0.0f, 0.8828125f, 0.5625f);
+    hud.textColors = ZenColors;
+    const std::int32_t textY = Truncate(static_cast<double>(zenY)) + 3;
+    const std::int32_t textX = Truncate(static_cast<double>(zenX));
+    auto label = TextOf(context, ZenLabelText, "0x41bc88");
+    if (!label.HasValue())
+        return Core::Unexpected(std::move(label).Error());
+    Ui::WindowDrawing::DrawText(context, textX - 30, textY, label.Value());
+    hud.textColors.text = Ui::ZenColor(quest.zen);
+    Ui::WindowDrawing::DrawText(context, textX + 10, textY, Ui::FormatZen(quest.zen));
+    return {};
+}
+
 // 0x41ba20.
 Core::Expected<void, std::string> DrawTheQuestDialog(Ui::GameHudContext& context, const QuestState& quest,
                                                      const Tables::TablesState& tables)
@@ -317,55 +378,13 @@ Core::Expected<void, std::string> DrawTheQuestDialog(Ui::GameHudContext& context
     hud.textColors = TextColors{.text = BodyText};
     if (quest.currentState == QuestInProgress)
     {
-        const auto left = static_cast<float>(x);
-        Quad(sprites, LineSlot, left, F32(static_cast<double>(y) + 325.0), 190.0f, 10.0f, 0.0f, 0.0f, 0.7421875f,
-             0.625f);
-        const auto all = DrawTheAskedItems(context, quest, tables, quest.currentState, true);
-        if (!all.HasValue())
-            return Core::Unexpected(all.Error());
-        if (!all.Value())
-            sprites.SetColor(MissingItemsGrey);
-        else
-            hud.textColors.text = BodyText;
-        // 0x41bb03..0x41bb84: the finish button, with the mouse against the floats on the x87.
-        const float button = F32(static_cast<double>(left) + 35.0);
-        const auto mouseX = static_cast<double>(context.mouse.x);
-        const auto mouseY = static_cast<double>(context.mouse.y);
-        Kernel::MouseState& mouse = context.world.Mouse();
-        if (mouseX >= static_cast<double>(button) && mouseX < static_cast<double>(button) + 120.0 && mouseY >= 355.0 &&
-            mouseY < 379.0 && mouse.pendingClick)
-        {
-            sprites.SetColor(PressedGrey);
-            if (mouse.releasedClick && !context.projecting)
-            {
-                mouse.pendingClick = false;
-                mouse.leftHeld = false;
-            }
-        }
-        Ui::WindowDrawing::SelectFont(context, FontKind::Normal);
-        Quad(sprites, FinishSlot, button, 355.0f, 120.0f, 24.0f, 0.0f, 0.0f, 0.83203125f, 1.0f);
-        auto finish = TextOf(context, FinishText, "0x41bbd5");
-        if (!finish.HasValue())
-            return Core::Unexpected(std::move(finish).Error());
-        Ui::WindowDrawing::DrawCenteredText(context, Truncate(static_cast<double>(button) + 60.0), 0x168,
-                                            finish.Value());
-        sprites.SetColor(White);
+        if (auto finish = DrawTheFinish(context, quest, tables); !finish.HasValue())
+            return finish;
     }
     else if (quest.currentState == QuestAvailable)
     {
-        // 0x41bc0b..0x41bcca: the zen the quest requires, like the inventory's.
-        const float zenX = F32(static_cast<double>(x) + 50.0);
-        const float zenY = F32(static_cast<double>(y) + static_cast<double>(367.7f));
-        Quad(sprites, ZenSlot, zenX, zenY, 113.0f, 18.0f, 0.0f, 0.0f, 0.8828125f, 0.5625f);
-        hud.textColors = ZenColors;
-        const std::int32_t textY = Truncate(static_cast<double>(zenY)) + 3;
-        const std::int32_t textX = Truncate(static_cast<double>(zenX));
-        auto label = TextOf(context, ZenLabelText, "0x41bc88");
-        if (!label.HasValue())
-            return Core::Unexpected(std::move(label).Error());
-        Ui::WindowDrawing::DrawText(context, textX - 30, textY, label.Value());
-        hud.textColors.text = Ui::ZenColor(quest.zen);
-        Ui::WindowDrawing::DrawText(context, textX + 10, textY, Ui::FormatZen(quest.zen));
+        if (auto zen = DrawTheRequiredZen(context, quest); !zen.HasValue())
+            return zen;
     }
     // 0x41bcd8..0x41bdbe: the close button without a glColor before; the color is already white.
     if (Ui::WindowDrawing::DrawTheCloseButton(context, x, y))
@@ -492,19 +511,9 @@ Core::Expected<void, std::string> DrawTheThirdTab(Ui::GameHudContext& context, c
     return {};
 }
 
-// 0x41c600.
-Core::Expected<void, std::string> DrawTheQuestList(Ui::GameHudContext& context, const QuestState& quest)
+// 0x41c670..0x41c7af: the line at y + 250 (0x6b8920) and the list's frame, in absolute y.
+void DrawTheListFrame(Render::SpriteBatch& sprites, std::int32_t x, std::int32_t y)
 {
-    Kernel::HudState& hud = context.hud;
-    Render::SpriteBatch& sprites = context.sprites;
-    const std::int32_t x = quest.x;
-    const std::int32_t y = quest.y;
-    sprites.SetColor(White);
-    sprites.SetBlend(BlendMode::Alpha);
-    DrawTheWindowBackWithTheLine(sprites, x, y);
-    hud.textColors = TextColors{.text = BodyText};
-    Ui::WindowDrawing::SelectFont(context, FontKind::Normal);
-    // 0x41c670..0x41c7af: the line at y + 250 (0x6b8920) and the list's frame, in absolute y.
     Quad(sprites, LineSlot, static_cast<float>(x), F32(static_cast<double>(y) + 250.0), 190.0f, 10.0f, 0.0f, 0.0f,
          0.7421875f, 0.625f);
     const float frameLeft = F32(static_cast<double>(x) + 10.0);
@@ -513,8 +522,14 @@ Core::Expected<void, std::string> DrawTheQuestList(Ui::GameHudContext& context, 
     Quad(sprites, WindowTopSlot, frameLeft, 260.0f, 1.0f, 125.0f, 0.00390625f, 0.0f, 0.00390625f, 0.48828125f);
     Quad(sprites, WindowTopSlot, F32(static_cast<double>(frameLeft) + 170.0), 260.0f, 1.0f, 125.0f, 0.00390625f, 0.0f,
          0.00390625f, 0.48828125f);
-    // 0x41c7b4..0x41c8d1: the three tabs, 49 wide every 51 from x + 20.
-    const float tabsLeft = F32(static_cast<double>(x) + 20.0);
+}
+
+// 0x41c7b4..0x41c8d1: the three tabs, 49 wide every 51 from x + 20.
+Core::Expected<void, std::string> DrawTheTabs(Ui::GameHudContext& context, const QuestState& quest)
+{
+    Kernel::HudState& hud = context.hud;
+    Render::SpriteBatch& sprites = context.sprites;
+    const float tabsLeft = F32(static_cast<double>(quest.x) + 20.0);
     Ui::WindowDrawing::SelectFont(context, FontKind::Normal);
     hud.textColors.background = Render::PackedColor{};
     for (std::int32_t tab = 0; tab < 3; ++tab)
@@ -538,6 +553,24 @@ Core::Expected<void, std::string> DrawTheQuestList(Ui::GameHudContext& context, 
             context, Truncate(static_cast<double>(tab * 0x33) + static_cast<double>(tabsLeft) + 24.0),
             Truncate(static_cast<double>(top) + 5.0), text.Value());
     }
+    return {};
+}
+
+// 0x41c600.
+Core::Expected<void, std::string> DrawTheQuestList(Ui::GameHudContext& context, const QuestState& quest)
+{
+    Kernel::HudState& hud = context.hud;
+    Render::SpriteBatch& sprites = context.sprites;
+    const std::int32_t x = quest.x;
+    const std::int32_t y = quest.y;
+    sprites.SetColor(White);
+    sprites.SetBlend(BlendMode::Alpha);
+    DrawTheWindowBackWithTheLine(sprites, x, y);
+    hud.textColors = TextColors{.text = BodyText};
+    Ui::WindowDrawing::SelectFont(context, FontKind::Normal);
+    DrawTheListFrame(sprites, x, y);
+    if (auto drawn = DrawTheTabs(context, quest); !drawn.HasValue())
+        return drawn;
     // 0x41c8dd..0x41c9e3: the white, the close button and the help, text 927 with "T".
     if (Ui::WindowDrawing::DrawTheCloseButton(context, x, y))
     {

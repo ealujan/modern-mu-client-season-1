@@ -236,36 +236,13 @@ Core::Expected<void, std::string> StepOtherCharacter(Kernel::ActorState& actor, 
     return StepOtherActorMotion(actor, walk, motion, terrain.attributes->cells);
 }
 
-// 0x4f9580(c, c): the action's speed, its factors and 0x4ec200. Returns whether it finished, which 0x4f9580
-// returns as 0.
-Core::Expected<bool, std::string> AdvanceTheBody(Kernel::ActorState& actor, std::size_t slot,
-                                                 const CharacterStepContext& context)
+// The speed of the published action, by the action, the frame and the character.
+float TheActionSpeed(const Kernel::ActorState& actor, const CharacterStepContext& context,
+                     const Models::ActionInfo& info, std::uint8_t publishedAction)
 {
-    // 0x4f958e..0x4f95a5: the type's shared model.
     const bool player = actor.type == Tables::PlayerSkeletonModel;
-    const Models::Skeleton* skeleton = ModelSkeletonOf(actor, context);
-    if (skeleton == nullptr)
-    {
-        return Core::Unexpected(std::format("0x4f9580: el modelo {:#x} del lugar {} (0x5769ad8 + tipo · 0xe0) no está "
-                                            "cargado",
-                                            actor.type, slot));
-    }
-    const bool frozen = (actor.flags78 & FrozenFlag) == FrozenFlag;
-    // 0x4f95a7: without actions (+0x26 at 0) the speed stays at 0 and 0x4ec200 leaves without advancing (0x4ec214).
-    if (skeleton->actions.empty())
-    {
-        return frozen;
-    }
-    Models::AnimationState& animation = actor.animation;
+    const Models::AnimationState& animation = actor.animation;
     const std::uint8_t action = animation.action;
-    const auto publishedAction = context.world.ModelPlacement(actor.type).action;
-    if (publishedAction >= skeleton->actions.size())
-    {
-        return Core::Unexpected(std::format("0x4f95c0: la acción {:#x} del lugar {} lee fuera de las {} del modelo "
-                                            "{:#x}",
-                                            publishedAction, slot, skeleton->actions.size(), actor.type));
-    }
-    const Models::ActionInfo& info = skeleton->actions[publishedAction];
     // 0x4f95c0..0x4f95d4: a negative or NaN speed counts as 0. Player.bmd's, with each character's.
     const PlayerActionSpeeds& speeds =
         context.actionSpeeds != nullptr ? *context.actionSpeeds : context.world.ActionSpeeds();
@@ -301,7 +278,38 @@ Core::Expected<bool, std::string> AdvanceTheBody(Kernel::ActorState& actor, std:
         speed *= HalfFactor;
     }
     // 0x4f96d4..0x4f9737: the other types (the NewFace, 0x192 and 0x1a9).
-    speed = context.hooks->ModelSpeedOf(actor.type, action, frame, speed);
+    return context.hooks->ModelSpeedOf(actor.type, action, frame, speed);
+}
+
+// 0x4f9580(c, c): the action's speed, its factors and 0x4ec200. Returns whether it finished, which 0x4f9580
+// returns as 0.
+Core::Expected<bool, std::string> AdvanceTheBody(Kernel::ActorState& actor, std::size_t slot,
+                                                 const CharacterStepContext& context)
+{
+    // 0x4f958e..0x4f95a5: the type's shared model.
+    const Models::Skeleton* skeleton = ModelSkeletonOf(actor, context);
+    if (skeleton == nullptr)
+    {
+        return Core::Unexpected(std::format("0x4f9580: el modelo {:#x} del lugar {} (0x5769ad8 + tipo · 0xe0) no está "
+                                            "cargado",
+                                            actor.type, slot));
+    }
+    const bool frozen = (actor.flags78 & FrozenFlag) == FrozenFlag;
+    // 0x4f95a7: without actions (+0x26 at 0) the speed stays at 0 and 0x4ec200 leaves without advancing (0x4ec214).
+    if (skeleton->actions.empty())
+    {
+        return frozen;
+    }
+    Models::AnimationState& animation = actor.animation;
+    const auto publishedAction = context.world.ModelPlacement(actor.type).action;
+    if (publishedAction >= skeleton->actions.size())
+    {
+        return Core::Unexpected(std::format("0x4f95c0: la acción {:#x} del lugar {} lee fuera de las {} del modelo "
+                                            "{:#x}",
+                                            publishedAction, slot, skeleton->actions.size(), actor.type));
+    }
+    const Models::ActionInfo& info = skeleton->actions[publishedAction];
+    const float speed = TheActionSpeed(actor, context, info, publishedAction);
     // 0x4f973a: with +0x78 & 0x1000 it returns 0 without advancing.
     if (frozen)
     {
@@ -473,6 +481,67 @@ Core::Expected<void, std::string> SlideToTheTarget(Kernel::ActorState& actor, st
     return {};
 }
 
+// 0x4fce5e: the other models, to 0x4fcbb0. AdvanceTheBody already found the model.
+Core::Expected<void, std::string> EndTheModelAction(Kernel::ActorState& actor, std::size_t slot,
+                                                    const CharacterStepContext& context)
+{
+    const Models::Skeleton& skeleton = *ModelSkeletonOf(actor, context);
+    const auto end =
+        context.hooks->FinishTheModelAction(actor, skeleton, context.world, context.world.CurrentMap(), context.random);
+    if (!end.HasValue())
+    {
+        return Core::Unexpected(end.Error());
+    }
+    // 0x4fcc35..0x4fcc3c: the monster that finished dying leaves its remains.
+    if (end.Value() == ModelActionEnd::LeaveRemains)
+    {
+        if (auto left = LeaveTheRemainsOf(actor, context); !left.HasValue())
+        {
+            return left;
+        }
+    }
+    // 0x4fcbe3: with 0x42d890 at 1, 0x4f9580 again; what it returns is not looked at.
+    if (end.Value() == ModelActionEnd::AdvanceAgain)
+    {
+        if (auto again = AdvanceTheBody(actor, slot, context); !again.HasValue())
+        {
+            return Core::Unexpected(again.Error());
+        }
+    }
+    // 0x4fce68..0x4fce70: 0xc5, with the frame at 8.
+    if (actor.type == NamedType)
+    {
+        constexpr float NamedFrame = 8.0f; // 0x41000000
+        actor.animation.frame = NamedFrame;
+    }
+    return {};
+}
+
+// 0x4fce7a..0x4fced1: 0x1f5 compares the key the last pose left on its model (+0xa8 of 0x5769ad8 + 0x1f5 · 0xe0,
+// FaunaModels::PoseKey, which the monsters' drawing keeps) with the last key of its action (+0x111, without
+// checking whether the model has it) and, if it is that one, rand() % 32 at 0 sets action 1 with 0x4ea030 and
+// otherwise 0.
+Core::Expected<void, std::string> StepTheTrader(Kernel::ActorState& actor, std::size_t slot,
+                                                const CharacterStepContext& context)
+{
+    constexpr std::uint16_t TraderModel = 0x1f5;
+    if (actor.type != TraderModel)
+        return {};
+    const Models::Skeleton& skeleton = *ModelSkeletonOf(actor, context);
+    const std::uint8_t action = actor.animation.action;
+    if (action >= skeleton.actions.size())
+        return Core::Unexpected(std::format("0x4fce9c: la acción {} del 0x1f5 del lugar {} está fuera de su modelo",
+                                            static_cast<int>(action), slot));
+    const std::int32_t lastKey = skeleton.actions[action].keyCount - 1;
+    if (Assets::FaunaModelsOrEmpty(context.faunaModels).PoseKey(TraderModel) == lastKey)
+    {
+        constexpr int OddsOfTheOtherAction = 32;
+        const std::uint8_t next = context.random.Next() % OddsOfTheOtherAction == 0 ? 1 : 0;
+        Models::SetAction(actor.animation, skeleton, next);
+    }
+    return {};
+}
+
 // 0x4fcd00(c, c, b) from 0x4fd770.
 Core::Expected<void, std::string> StepTheAnimation(Kernel::ActorState& actor, std::size_t slot,
                                                    const CharacterStepContext& context)
@@ -506,58 +575,10 @@ Core::Expected<void, std::string> StepTheAnimation(Kernel::ActorState& actor, st
         {
             return turned ? context.hooks->FinishTheTurnedNpc(actor, slot, context) : StopAtTheEnd(actor, context);
         }
-        // 0x4fce5e: the other models, to 0x4fcbb0. AdvanceTheBody already found the model.
-        const Models::Skeleton& skeleton = *ModelSkeletonOf(actor, context);
-        const auto end = context.hooks->FinishTheModelAction(actor, skeleton, context.world, context.world.CurrentMap(),
-                                                             context.random);
-        if (!end.HasValue())
-        {
-            return Core::Unexpected(end.Error());
-        }
-        // 0x4fcc35..0x4fcc3c: the monster that finished dying leaves its remains.
-        if (end.Value() == ModelActionEnd::LeaveRemains)
-        {
-            if (auto left = LeaveTheRemainsOf(actor, context); !left.HasValue())
-            {
-                return left;
-            }
-        }
-        // 0x4fcbe3: with 0x42d890 at 1, 0x4f9580 again; what it returns is not looked at.
-        if (end.Value() == ModelActionEnd::AdvanceAgain)
-        {
-            if (auto again = AdvanceTheBody(actor, slot, context); !again.HasValue())
-            {
-                return Core::Unexpected(again.Error());
-            }
-        }
-        // 0x4fce68..0x4fce70: 0xc5, with the frame at 8.
-        if (actor.type == NamedType)
-        {
-            constexpr float NamedFrame = 8.0f; // 0x41000000
-            actor.animation.frame = NamedFrame;
-        }
+        if (auto ended = EndTheModelAction(actor, slot, context); !ended.HasValue())
+            return ended;
     }
-    // 0x4fce7a..0x4fced1: 0x1f5 compares the key the last pose left on its model (+0xa8 of 0x5769ad8 + 0x1f5 · 0xe0,
-    // FaunaModels::PoseKey, which the monsters' drawing keeps) with the last key of its action (+0x111, without
-    // checking whether the model has it) and, if it is that one, rand() % 32 at 0 sets action 1 with 0x4ea030 and
-    // otherwise 0.
-    constexpr std::uint16_t TraderModel = 0x1f5;
-    if (actor.type == TraderModel)
-    {
-        const Models::Skeleton& skeleton = *ModelSkeletonOf(actor, context);
-        const std::uint8_t action = actor.animation.action;
-        if (action >= skeleton.actions.size())
-            return Core::Unexpected(std::format("0x4fce9c: la acción {} del 0x1f5 del lugar {} está fuera de su modelo",
-                                                static_cast<int>(action), slot));
-        const std::int32_t lastKey = skeleton.actions[action].keyCount - 1;
-        if (Assets::FaunaModelsOrEmpty(context.faunaModels).PoseKey(TraderModel) == lastKey)
-        {
-            constexpr int OddsOfTheOtherAction = 32;
-            const std::uint8_t next = context.random.Next() % OddsOfTheOtherAction == 0 ? 1 : 0;
-            Models::SetAction(actor.animation, skeleton, next);
-        }
-    }
-    return {};
+    return StepTheTrader(actor, slot, context);
 }
 
 // 0x4fcee0(c, c, b) from 0x505410, with the 0x20a. The particles and the clock are the step's (0x432bd0 creates the
@@ -748,10 +769,8 @@ Core::Expected<void, std::string> CreateTheActionFlare(Kernel::ActorState& actor
     return {};
 }
 
-// 0x4fd5f0(c, c) from 0x508edf, through the path of the still 0x20a (06, "El cuerpo de los personajes
-// (0x4fd5f0)"). `hero` is c == [0x743a170].
-Core::Expected<void, std::string> StepTheBody(Kernel::ActorState& actor, std::size_t slot, bool hero,
-                                              const CharacterStepContext& context)
+Core::Expected<void, std::string> StepBeforeTheDying(Kernel::ActorState& actor, std::size_t slot, bool hero,
+                                                     const CharacterStepContext& context)
 {
     // 0x4fd603..0x4fd698: 0xc5 passes its name and +0x1d6 to 0x4381f0 (MonsterStepCases.h).
     if (actor.type == NamedType)
@@ -798,39 +817,12 @@ Core::Expected<void, std::string> StepTheBody(Kernel::ActorState& actor, std::si
         }
         context.hooks->StepTheFallingBall(actor, height);
     }
-    // 0x4fd722: 0x4fb9e0, dying (+0x389). What follows runs even if it erased it.
-    if (auto died = StepActorDying(actor, slot,
-                                   {.map = context.world.CurrentMap(),
-                                    .scene = context.scene,
-                                    .hero = hero,
-                                    .random = context.random,
-                                    .particles = context.particles,
-                                    .worldClock = context.worldClock,
-                                    .world = &context.world,
-                                    .soundRequest = context.soundRequest});
-        !died.HasValue())
-    {
-        return died;
-    }
-    // 0x4fd72e: 0x4e9980, the alpha toward its goal and the blendMesh light.
-    context.hooks->StepTheAlpha(actor);
-    // 0x4fd736..0x4fd75e: +0x3d8 at 0: on characters only this subtraction writes it (*static*).
-    // 0x4fd770: 0x4fcd00.
-    if (auto animated = StepTheAnimation(actor, slot, context); !animated.HasValue())
-    {
-        return animated;
-    }
-    // 0x4fd77b..0x4fd7dc: dying, +0x389 rises (a byte, which wraps) and from 15 calls 0x4f5660; in Blood Castle
-    // (11 to 17) with +0x1a1, again.
-    if (actor.dying != 0)
-    {
-        if (auto died = DieAgain(actor, context); !died.HasValue())
-            return died;
-    }
-    // 0x4fd7e4: unconditional rand() % 6; (r + 2) · 0.1f goes to a local this path does not read (Q-C247).
-    static_cast<void>(context.random.Next());
-    if (auto emitted = StepTheBoneEmitter(actor, context); !emitted.HasValue())
-        return emitted;
+    return {};
+}
+
+Core::Expected<void, std::string> StepTheActionFlareAndTheAttack(Kernel::ActorState& actor, std::size_t slot,
+                                                                 const CharacterStepContext& context)
+{
     // 0x4fdae0..0x4fdb92: 0x4d, 0x4f and 0x5a past frame 5.5 release particle 0x5ac from bone 42.
     // 0x4fd5f0's local light: (1, 1, 1) at 0x4fd81e and the particle's at 0x4fdb3f.
     std::optional<glm::vec3> flareLight;
@@ -848,6 +840,12 @@ Core::Expected<void, std::string> StepTheBody(Kernel::ActorState& actor, std::si
     {
         return attacked;
     }
+    return {};
+}
+
+Core::Expected<void, std::string> StepAfterTheAttack(Kernel::ActorState& actor, std::size_t slot,
+                                                     const CharacterStepContext& context)
+{
     // 0x5053a2..0x5053f0: counts +0x428 down and, when it expires, runs 0x511070(c, o) without stopping the body.
     if (actor.dword428 > 0)
         --actor.dword428;
@@ -887,6 +885,51 @@ Core::Expected<void, std::string> StepTheBody(Kernel::ActorState& actor, std::si
         actor.flags78 &= ~DyingClearedFlags;
     }
     return {};
+}
+
+// 0x4fd5f0(c, c) from 0x508edf, through the path of the still 0x20a (06, "El cuerpo de los personajes
+// (0x4fd5f0)"). `hero` is c == [0x743a170].
+Core::Expected<void, std::string> StepTheBody(Kernel::ActorState& actor, std::size_t slot, bool hero,
+                                              const CharacterStepContext& context)
+{
+    if (auto stepped = StepBeforeTheDying(actor, slot, hero, context); !stepped.HasValue())
+        return stepped;
+    // 0x4fd722: 0x4fb9e0, dying (+0x389). What follows runs even if it erased it.
+    if (auto died = StepActorDying(actor, slot,
+                                   {.map = context.world.CurrentMap(),
+                                    .scene = context.scene,
+                                    .hero = hero,
+                                    .random = context.random,
+                                    .particles = context.particles,
+                                    .worldClock = context.worldClock,
+                                    .world = &context.world,
+                                    .soundRequest = context.soundRequest});
+        !died.HasValue())
+    {
+        return died;
+    }
+    // 0x4fd72e: 0x4e9980, the alpha toward its goal and the blendMesh light.
+    context.hooks->StepTheAlpha(actor);
+    // 0x4fd736..0x4fd75e: +0x3d8 at 0: on characters only this subtraction writes it (*static*).
+    // 0x4fd770: 0x4fcd00.
+    if (auto animated = StepTheAnimation(actor, slot, context); !animated.HasValue())
+    {
+        return animated;
+    }
+    // 0x4fd77b..0x4fd7dc: dying, +0x389 rises (a byte, which wraps) and from 15 calls 0x4f5660; in Blood Castle
+    // (11 to 17) with +0x1a1, again.
+    if (actor.dying != 0)
+    {
+        if (auto died = DieAgain(actor, context); !died.HasValue())
+            return died;
+    }
+    // 0x4fd7e4: unconditional rand() % 6; (r + 2) · 0.1f goes to a local this path does not read (Q-C247).
+    static_cast<void>(context.random.Next());
+    if (auto emitted = StepTheBoneEmitter(actor, context); !emitted.HasValue())
+        return emitted;
+    if (auto attacked = StepTheActionFlareAndTheAttack(actor, slot, context); !attacked.HasValue())
+        return attacked;
+    return StepAfterTheAttack(actor, slot, context);
 }
 
 // 0x4ec110(model, own bones + bone · 0x30, offset, point, 1) with the scale and position 0x505ec6 copied from the
@@ -1067,6 +1110,138 @@ void BoxTheModelWithoutActions(Kernel::ActorState& actor)
     PublishPickingBox(actor, actor.position, actor.boundsMin, {actor.boundsMaxX, actor.boundsMaxY, actor.boundsTop});
 }
 
+// 0x5068b9..0x5069ab: the head, without +0x78 & 0x20 or & 0x1000 (0x5068be..0x5068d4). 0x5068da: with another
+// model, 0x4ea190 first, which already stopped at 0x505e0b. 0x5068eb..0x5068fb: anyone but the hero, not dying
+// (+0x389), draws rand() % 32 and, if it gives 0, two more for where it looks (+0x34 and +0x38); then both
+// angles turn toward the target (0x4e96f0 and 0x4e9560). The hero neither draws nor spends: it turns toward the
+// target MoveHero writes with the mouse (0x59b1c2..0x59b287), which MuRet does not write yet.
+Core::Expected<void, std::string> StepTheHeadAndTheCooldown(Kernel::ActorState& actor, std::size_t slot, bool hero,
+                                                            const CharacterStepContext& context)
+{
+    const bool player = actor.type == Tables::PlayerSkeletonModel;
+    if ((actor.flags78 & StillHeadFlag) == 0 && (actor.flags78 & FrozenFlag) == 0)
+    {
+        // 0x5068da..0x5068e8: with another model, 0x4ea190 first.
+        if (!player)
+        {
+            if (auto target = context.hooks->SetTheModelHeadTarget(actor, context); !target.HasValue())
+            {
+                return Core::Unexpected(std::format("{} (lugar {})", target.Error(), slot));
+            }
+        }
+        Kernel::StepCharacterHead(actor.headTurn, !hero && actor.dying == 0, context.random);
+    }
+    if (auto cooldown = StepActorCooldown(actor, context.random, CharacterCooldownServices(context));
+        !cooldown.HasValue())
+    {
+        return cooldown;
+    }
+    return {};
+}
+
+// 0x506acf..0x506b62: with +0x375 below 6, the light of each hand, the right one (+0x2b8) and then the
+// left one (+0x2d8): 0x5f9780 with the object's x and y (+0x10, +0x14) over the dynamic buffer
+// 0x7b4ccc4, WorldState's, which 0x5fbf60 restores on each step. No rand().
+Core::Expected<void, std::string> AddTheHandLights(const Kernel::ActorState& actor, std::size_t slot,
+                                                   const CharacterStepContext& context)
+{
+    if (actor.pk >= FirstPkWithoutLights)
+        return {};
+    for (const Kernel::ActorItemPart& hand : actor.hands)
+    {
+        const auto light =
+            std::ranges::find(HandLights, hand.model, [](const HandLight& candidate) { return candidate.model; });
+        if (light == HandLights.end())
+        {
+            continue;
+        }
+        if (auto added = context.hooks->AddTheHandLight(actor.position, light->color, light->radius, context);
+            !added.HasValue())
+        {
+            return Core::Unexpected(std::format("{} (la mano del lugar {})", added.Error(), slot));
+        }
+    }
+    return {};
+}
+
+// 0x5086cf..0x508801: in Kalima, the 0x20a on actions 0x15, 0x1d to 0x21 and 0x4b (with the hero, all of them
+// footstep actions) releases 0x6f4/1 at (0, −40, 0) turned by +0x1c (0x5fc8f0 and 0x5fcbd0), with rand() % 64
+// in the x (0x508793) and in the y (0x5087b6).
+Core::Expected<void, std::string> ReleaseTheKalimaFootstep(const Kernel::ActorState& actor, std::size_t slot,
+                                                           const CharacterStepContext& context)
+{
+    constexpr int FootstepSpan = 64, FootstepCenter = 32;
+    constexpr double FootstepHeight = 50;
+    constexpr std::int32_t FootstepParticle = 0x6f4, FootstepSubtype = 1;
+    const auto matrix = Math::OriginalAngleMatrix(actor.angles);
+    glm::vec3 position = Math::OriginalVectorRotate({0, -40, 0}, matrix);
+    for (int axis = 0; axis < 3; ++axis)
+        position[axis] = static_cast<float>(static_cast<double>(position[axis]) + actor.position[axis]);
+    position.x =
+        static_cast<float>(static_cast<double>(context.random.Next() % FootstepSpan - FootstepCenter) + position.x);
+    position.y =
+        static_cast<float>(static_cast<double>(context.random.Next() % FootstepSpan - FootstepCenter) + position.y);
+    position.z = static_cast<float>(static_cast<double>(position.z) + FootstepHeight);
+    if (context.particles == nullptr)
+        return Core::Unexpected(
+            std::format("0x5087fc: falta el pool de partículas de los pasos de Kalima, lugar {} ", slot));
+    const auto made = context.particles->CreateKalimaChecked(
+        {FootstepParticle, position, actor.angles, glm::vec3(0.3f), FootstepSubtype, 1.0f}, context.worldClock,
+        context.random, static_cast<std::int32_t>(context.scene));
+    if (!made.HasValue())
+        return Core::Unexpected(std::string("0x5087fc: falló el alta6f4/1 de los pasos de Kalima"));
+    return {};
+}
+
+Core::Expected<void, std::string> StepThePlayerEffects(Kernel::ActorState& actor, std::size_t slot, bool hero,
+                                                       const Models::Skeleton& skeleton,
+                                                       const CharacterStepContext& context)
+{
+    const Maps::MapId map = context.world.CurrentMap();
+    static_cast<void>(context.random.Next());
+    if (context.scene == Kernel::SceneId::Game && map == ClockEffectMap)
+    {
+        if (auto bubbled = BlowTheAtlansBubble(actor, slot, context); !bubbled.HasValue())
+        {
+            return bubbled;
+        }
+    }
+    if (map == RandomEffectMap)
+    {
+        if (auto rained = DropTheDevilSquareRain(actor, slot, context); !rained.HasValue())
+        {
+            return rained;
+        }
+    }
+    const std::uint8_t action = actor.animation.action;
+    if (action == FirstEffectAction || action == SecondEffectAction)
+    {
+        if (auto flared = EmitChargedSkillFlares(actor, skeleton, context); !flared.HasValue())
+            return flared;
+    }
+    if (action == BoneEffectAction)
+    {
+        if (auto fired = EmitRandomBoneFires(actor, skeleton, context); !fired.HasValue())
+            return fired;
+    }
+    // 0x506fc1..0x507001: 0x4ec110 with the bone of +0x2bd into a local nobody reads, and to 0x50862f.
+    // 0x50862f..0x5086ca: only with the published hero (0x508641), the footsteps: the sound of 0x505770 with +0x3e0
+    // and +0x3e1.
+    if (hero)
+    {
+        for (const auto sound : TakeActorFootstepSounds(actor, map, context.world.HeroCellLayer()))
+        {
+            if (sound && context.soundRequest)
+            {
+                context.soundRequest(Audio::SoundId{*sound});
+            }
+        }
+    }
+    if (IsKalimaMap(map) && IsOneOf(KalimaParticleActions, action))
+        return ReleaseTheKalimaFootstep(actor, slot, context);
+    return {};
+}
+
 // 0x505de0(c, c) from 0x508ee6, to its end (06, "Los efectos de los personajes (0x505de0)" and "El cuerpo de los
 // monstruos y los NPC"). `hero` is c == [0x743a170].
 Core::Expected<void, std::string> StepTheEffects(Kernel::ActorState& actor, std::size_t slot, bool hero,
@@ -1106,48 +1281,10 @@ Core::Expected<void, std::string> StepTheEffects(Kernel::ActorState& actor, std:
     }
     const std::uint16_t attribute = (*walls)[Data::Terrain::CellIndex(cell.x, cell.y)];
     actor.safeZone = static_cast<std::uint8_t>((attribute & Pathfinding::SafeZoneWallBit) != 0 ? 1 : 0);
-    // 0x5068b9..0x5069ab: the head, without +0x78 & 0x20 or & 0x1000 (0x5068be..0x5068d4). 0x5068da: with another
-    // model, 0x4ea190 first, which already stopped at 0x505e0b. 0x5068eb..0x5068fb: anyone but the hero, not dying
-    // (+0x389), draws rand() % 32 and, if it gives 0, two more for where it looks (+0x34 and +0x38); then both
-    // angles turn toward the target (0x4e96f0 and 0x4e9560). The hero neither draws nor spends: it turns toward the
-    // target MoveHero writes with the mouse (0x59b1c2..0x59b287), which MuRet does not write yet.
-    if ((actor.flags78 & StillHeadFlag) == 0 && (actor.flags78 & FrozenFlag) == 0)
-    {
-        // 0x5068da..0x5068e8: with another model, 0x4ea190 first.
-        if (!player)
-        {
-            if (auto target = context.hooks->SetTheModelHeadTarget(actor, context); !target.HasValue())
-            {
-                return Core::Unexpected(std::format("{} (lugar {})", target.Error(), slot));
-            }
-        }
-        Kernel::StepCharacterHead(actor.headTurn, !hero && actor.dying == 0, context.random);
-    }
-    if (auto cooldown = StepActorCooldown(actor, context.random, CharacterCooldownServices(context));
-        !cooldown.HasValue())
-    {
-        return cooldown;
-    }
-    // 0x506acf..0x506b62: with +0x375 below 6, the light of each hand, the right one (+0x2b8) and then the
-    // left one (+0x2d8): 0x5f9780 with the object's x and y (+0x10, +0x14) over the dynamic buffer
-    // 0x7b4ccc4, WorldState's, which 0x5fbf60 restores on each step. No rand().
-    if (actor.pk < FirstPkWithoutLights)
-    {
-        for (const Kernel::ActorItemPart& hand : actor.hands)
-        {
-            const auto light =
-                std::ranges::find(HandLights, hand.model, [](const HandLight& candidate) { return candidate.model; });
-            if (light == HandLights.end())
-            {
-                continue;
-            }
-            if (auto added = context.hooks->AddTheHandLight(actor.position, light->color, light->radius, context);
-                !added.HasValue())
-            {
-                return Core::Unexpected(std::format("{} (la mano del lugar {})", added.Error(), slot));
-            }
-        }
-    }
+    if (auto head = StepTheHeadAndTheCooldown(actor, slot, hero, context); !head.HasValue())
+        return head;
+    if (auto lights = AddTheHandLights(actor, slot, context); !lights.HasValue())
+        return lights;
     // 0x506b64: +0x3d8 at 0. Positive, with +0x3d4 at 0x611 it draws rand() & 3 and, if it gives 0, three more for a
     // position, and with 0x612 it walks the bones with 0x4ec110; it creates nothing (Q-C266). On characters only
     // 0x4fd5f0 writes +0x3d8, lowering it if positive (0x4fd75e); the others that write +0x3d4 and +0x3d8 belong to the
@@ -1155,77 +1292,11 @@ Core::Expected<void, std::string> StepTheEffects(Kernel::ActorState& actor, std:
     // 0x506cac..0x506cf1: rand() & 7, unconditional, and the case of type − 0x152. With another model, its case or the
     // helpers of 0x5085db (Monsters::StepTheModelEffects); 0x50862f..0x508801 belong to the 0x20a, which falls into
     // 0x506cf8 (it looks at map 7 only in scene 5) and does not read the rand() (*static*, Q-C207).
-    const Maps::MapId map = context.world.CurrentMap();
     if (!player)
     {
         return context.hooks->StepTheModelEffects(actor, slot, *skeleton, context);
     }
-    static_cast<void>(context.random.Next());
-    if (context.scene == Kernel::SceneId::Game && map == ClockEffectMap)
-    {
-        if (auto bubbled = BlowTheAtlansBubble(actor, slot, context); !bubbled.HasValue())
-        {
-            return bubbled;
-        }
-    }
-    if (map == RandomEffectMap)
-    {
-        if (auto rained = DropTheDevilSquareRain(actor, slot, context); !rained.HasValue())
-        {
-            return rained;
-        }
-    }
-    const std::uint8_t action = actor.animation.action;
-    if (action == FirstEffectAction || action == SecondEffectAction)
-    {
-        if (auto flared = EmitChargedSkillFlares(actor, *skeleton, context); !flared.HasValue())
-            return flared;
-    }
-    if (action == BoneEffectAction)
-    {
-        if (auto fired = EmitRandomBoneFires(actor, *skeleton, context); !fired.HasValue())
-            return fired;
-    }
-    // 0x506fc1..0x507001: 0x4ec110 with the bone of +0x2bd into a local nobody reads, and to 0x50862f.
-    // 0x50862f..0x5086ca: only with the published hero (0x508641), the footsteps: the sound of 0x505770 with +0x3e0
-    // and +0x3e1.
-    if (hero)
-    {
-        for (const auto sound : TakeActorFootstepSounds(actor, map, context.world.HeroCellLayer()))
-        {
-            if (sound && context.soundRequest)
-            {
-                context.soundRequest(Audio::SoundId{*sound});
-            }
-        }
-    }
-    // 0x5086cf..0x508801: in Kalima, the 0x20a on actions 0x15, 0x1d to 0x21 and 0x4b (with the hero, all of them
-    // footstep actions) releases 0x6f4/1 at (0, −40, 0) turned by +0x1c (0x5fc8f0 and 0x5fcbd0), with rand() % 64
-    // in the x (0x508793) and in the y (0x5087b6).
-    if (IsKalimaMap(map) && IsOneOf(KalimaParticleActions, action))
-    {
-        constexpr int FootstepSpan = 64, FootstepCenter = 32;
-        constexpr double FootstepHeight = 50;
-        constexpr std::int32_t FootstepParticle = 0x6f4, FootstepSubtype = 1;
-        const auto matrix = Math::OriginalAngleMatrix(actor.angles);
-        glm::vec3 position = Math::OriginalVectorRotate({0, -40, 0}, matrix);
-        for (int axis = 0; axis < 3; ++axis)
-            position[axis] = static_cast<float>(static_cast<double>(position[axis]) + actor.position[axis]);
-        position.x =
-            static_cast<float>(static_cast<double>(context.random.Next() % FootstepSpan - FootstepCenter) + position.x);
-        position.y =
-            static_cast<float>(static_cast<double>(context.random.Next() % FootstepSpan - FootstepCenter) + position.y);
-        position.z = static_cast<float>(static_cast<double>(position.z) + FootstepHeight);
-        if (context.particles == nullptr)
-            return Core::Unexpected(
-                std::format("0x5087fc: falta el pool de partículas de los pasos de Kalima, lugar {} ", slot));
-        const auto made = context.particles->CreateKalimaChecked(
-            {FootstepParticle, position, actor.angles, glm::vec3(0.3f), FootstepSubtype, 1.0f}, context.worldClock,
-            context.random, static_cast<std::int32_t>(context.scene));
-        if (!made.HasValue())
-            return Core::Unexpected(std::string("0x5087fc: falló el alta6f4/1 de los pasos de Kalima"));
-    }
-    return {};
+    return StepThePlayerEffects(actor, slot, hero, *skeleton, context);
 }
 
 Core::Expected<void, std::string> StepACharacter(Kernel::ActorState& actor, std::size_t slot, bool hero,

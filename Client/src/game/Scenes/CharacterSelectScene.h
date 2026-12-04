@@ -155,7 +155,12 @@ private:
     // received recreates its visual, even if it has the same bytes as the previous one.
     void SyncTheCharacters();
     [[nodiscard]] Character MakeCharacter(const Protocol::FrontEnd::CharacterEntry& entry) const;
+    [[nodiscard]] Core::Expected<void, std::string> LoadTheSceneData();
+    void BuildTheUi();
     [[nodiscard]] bool PrepareTheCharacters();
+    [[nodiscard]] bool ConstructThePreview(const Terrain::WorldTerrain& terrain);
+    [[nodiscard]] bool CloseTheSiegeWeapons();
+    [[nodiscard]] bool OpenTheChat();
     // 0x63420a: with either of the list's two pkt[5] numbers, 1240 in the message area.
     [[nodiscard]] Core::Expected<void, std::string> AddTheAccountNotice();
     [[nodiscard]] Actors::CharacterStepContext CharacterContext();

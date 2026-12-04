@@ -76,6 +76,8 @@ private:
     void Release();
     // The rest of 0x646a50: the thumb's two sides with `pressed` (+0x1c) and the drag.
     void StepThePress(Point mouse, double elapsedMs, bool pressed);
+    void HoldTheSide(std::uint8_t side, void (Slider::*move)(), double elapsedMs, bool pressed);
+    void DragTheThumb(Point mouse);
     // 0x646900 and 0x646990
     void StepLeft();
     void StepRight();

@@ -115,9 +115,7 @@ Core::Expected<void, ProjectError> WriteExport(const Project& project, const std
     const std::string text = manifest.dump(IndentSpaces, ' ', false, json::error_handler_t::replace) + "\n";
     return WriteBytes(out / ExportManifestName, std::as_bytes(std::span(text.data(), text.size())));
 }
-} // namespace
-
-Core::Expected<ExportResult, ProjectError> Export(const Project& project, const std::filesystem::path& out, bool dryRun)
+Core::Expected<std::vector<Checks::Finding>, ProjectError> NewWarningsOf(const Project& project)
 {
     auto current = project.Load();
     if (!current.HasValue())
@@ -129,12 +127,12 @@ Core::Expected<ExportResult, ProjectError> Export(const Project& project, const 
     {
         return Core::Unexpected(originals.Error());
     }
-    ExportResult result;
+    std::vector<Checks::Finding> warnings;
     std::vector<Checks::Finding> errors;
     for (Checks::Finding& finding :
          Checks::NewFindings(Checks::RunChecks(current.Value().State()), Checks::RunChecks(originals.Value().State())))
     {
-        (finding.severity == Checks::Severity::Error ? errors : result.warnings).push_back(std::move(finding));
+        (finding.severity == Checks::Severity::Error ? errors : warnings).push_back(std::move(finding));
     }
     if (!errors.empty())
     {
@@ -143,18 +141,41 @@ Core::Expected<ExportResult, ProjectError> Export(const Project& project, const 
         failed.findings = std::move(errors);
         return Core::Unexpected(std::move(failed));
     }
+    return warnings;
+}
+
+Core::Expected<void, ProjectError> CheckNoStaleOriginal(const Project& project)
+{
     auto stale = project.StaleOriginals();
     if (!stale.HasValue())
     {
         return Core::Unexpected(stale.Error());
     }
-    if (!stale.Value().empty())
+    if (stale.Value().empty())
     {
-        const ProjectFile& file = stale.Value().front();
-        const std::filesystem::path& side = SideFolder(project.GetOrigins(), Document::SideOf(file.file.kind));
-        const std::filesystem::path path = PathInside(side, file.relative).value_or(side);
-        return Core::Unexpected(MakeError(ProjectErrorKind::StaleOriginal, path,
-                                          Core::PathText(path) + " changed since the project copied it"));
+        return {};
+    }
+    const ProjectFile& file = stale.Value().front();
+    const std::filesystem::path& side = SideFolder(project.GetOrigins(), Document::SideOf(file.file.kind));
+    const std::filesystem::path path = PathInside(side, file.relative).value_or(side);
+    return Core::Unexpected(MakeError(ProjectErrorKind::StaleOriginal, path,
+                                      Core::PathText(path) + " changed since the project copied it"));
+}
+} // namespace
+
+Core::Expected<ExportResult, ProjectError> Export(const Project& project, const std::filesystem::path& out, bool dryRun)
+{
+    auto warnings = NewWarningsOf(project);
+    if (!warnings.HasValue())
+    {
+        return Core::Unexpected(warnings.Error());
+    }
+    ExportResult result;
+    result.warnings = std::move(warnings).Value();
+    auto fresh = CheckNoStaleOriginal(project);
+    if (!fresh.HasValue())
+    {
+        return Core::Unexpected(fresh.Error());
     }
     auto outside = CheckOutsideTheOriginals(project.GetOrigins(), out);
     if (!outside.HasValue())

@@ -232,30 +232,21 @@ bool TextCache::KeyLess::operator()(const Key& a, const Key& b) const
                                           b.box.rows, b.box.prefixColumns, b.box.prefixColor, b.columns);
 }
 
-Core::Expected<TextCache::Entries::iterator, std::string> TextCache::Find(const Key& key, const SpriteBatch& batch)
+TextExtent TextCache::ExtentOf(const Key& key) const
 {
-    if (const auto indexed = m_index.find(key); indexed != m_index.end())
-    {
-        // The drawn one moves to the front. splice does not move the node: the index stays valid.
-        m_entries.splice(m_entries.begin(), m_entries, indexed->second);
-        return indexed->second;
-    }
-
-    const bool boxed = key.box.width > 0;
     TextExtent extent = m_rasterizer->Measure(key.font, key.text);
     extent.width = std::max(extent.width - key.skipped, 0);
     // 0x4670ba..0x4670d0: an empty text's height is that of "0".
     if (key.columns > 0)
         extent = TextExtent{.width = key.columns,
                             .height = m_rasterizer->Measure(key.font, key.text.empty() ? "0" : key.text).height};
-    if (boxed)
+    if (key.box.width > 0)
         extent = TextExtent{.width = key.box.width, .height = key.box.rows};
-    // A bubble's box is a single one: the quad shows more than 256 columns by repeating the last.
-    const std::size_t boxes = boxed ? 1 : BoxesFor(extent.width);
-    if (boxes > m_slotCount)
-    {
-        return Core::Unexpected(std::format("el texto pide {} cajas y la caché tiene {} slots", boxes, m_slotCount));
-    }
+    return extent;
+}
+
+Core::Expected<void, std::string> TextCache::FreeSlotsFor(std::size_t boxes, const SpriteBatch& batch)
+{
     // With fewer free slots than boxes some slot is taken, so there is an entry at the back. If it is already in the
     // batch, the ones ahead were drawn later in the same frame: stop looking.
     while (m_freeSlots.size() < boxes)
@@ -267,37 +258,65 @@ Core::Expected<TextCache::Entries::iterator, std::string> TextCache::Find(const 
         }
         EvictOldest();
     }
+    return {};
+}
+
+Data::Textures::LoadedTexture TextCache::PaintTheBox(const Key& key, const TextExtent& extent, std::size_t box,
+                                                     TextureSlot slot) const
+{
+    const TextStyle style{key.font, key.colors};
+    const int rows = std::min(extent.height, TextBoxHeight);
+    const int firstColumn = static_cast<int>(box) * TextBoxWidth;
+    const int drawnColumn = key.skipped + firstColumn;
+    Data::Textures::Texture texture{.width = TextBoxWidth,
+                                    .height = TextBoxHeight,
+                                    .textureWidth = TextBoxWidth,
+                                    .textureHeight = TextBoxHeight,
+                                    .format = Data::Textures::PixelFormat::Rgba,
+                                    .pixels = std::vector<std::uint8_t>(TextBoxBytes)};
+    if (key.box.width > 0)
+        PaintBoxedText(*m_rasterizer, style, key.text, key.box, TextBoxPixels(texture.pixels.data(), TextBoxBytes));
+    else
+        PaintTextBox(*m_rasterizer, style, key.text, drawnColumn, std::min(TextBoxWidth, extent.width - firstColumn),
+                     rows, TextBoxPixels(texture.pixels.data(), TextBoxBytes));
+    // Like 0x63bd00 uploads FontInput.tga in slot 0: GL_NEAREST and GL_CLAMP.
+    return Data::Textures::LoadedTexture{
+        slot.value, Data::Textures::Sampling{Data::Textures::Filter::Nearest, Data::Textures::Wrap::Clamp},
+        std::move(texture)};
+}
+
+Core::Expected<TextCache::Entries::iterator, std::string> TextCache::Find(const Key& key, const SpriteBatch& batch)
+{
+    if (const auto indexed = m_index.find(key); indexed != m_index.end())
+    {
+        // The drawn one moves to the front. splice does not move the node: the index stays valid.
+        m_entries.splice(m_entries.begin(), m_entries, indexed->second);
+        return indexed->second;
+    }
+
+    const bool boxed = key.box.width > 0;
+    const TextExtent extent = ExtentOf(key);
+    // A bubble's box is a single one: the quad shows more than 256 columns by repeating the last.
+    const std::size_t boxes = boxed ? 1 : BoxesFor(extent.width);
+    if (boxes > m_slotCount)
+    {
+        return Core::Unexpected(std::format("el texto pide {} cajas y la caché tiene {} slots", boxes, m_slotCount));
+    }
+    if (auto freed = FreeSlotsFor(boxes, batch); !freed.HasValue())
+    {
+        return Core::Unexpected(freed.Error());
+    }
 
     Entry entry{key.font, key.colors, std::string(key.text), key.skipped, key.box, key.columns, extent, {}};
     entry.boxes.reserve(boxes);
     std::vector<Data::Textures::LoadedTexture> textures;
     textures.reserve(boxes);
-    const TextStyle style{key.font, key.colors};
-    const int rows = std::min(extent.height, TextBoxHeight);
     for (std::size_t k = 0; k < boxes; ++k)
     {
         const TextureSlot slot = m_freeSlots.back();
         m_freeSlots.pop_back();
         entry.boxes.push_back(slot);
-
-        const int firstColumn = static_cast<int>(k) * TextBoxWidth;
-        const int drawnColumn = key.skipped + firstColumn;
-        Data::Textures::Texture texture{.width = TextBoxWidth,
-                                        .height = TextBoxHeight,
-                                        .textureWidth = TextBoxWidth,
-                                        .textureHeight = TextBoxHeight,
-                                        .format = Data::Textures::PixelFormat::Rgba,
-                                        .pixels = std::vector<std::uint8_t>(TextBoxBytes)};
-        if (boxed)
-            PaintBoxedText(*m_rasterizer, style, key.text, key.box, TextBoxPixels(texture.pixels.data(), TextBoxBytes));
-        else
-            PaintTextBox(*m_rasterizer, style, key.text, drawnColumn,
-                         std::min(TextBoxWidth, extent.width - firstColumn), rows,
-                         TextBoxPixels(texture.pixels.data(), TextBoxBytes));
-        // Like 0x63bd00 uploads FontInput.tga in slot 0: GL_NEAREST and GL_CLAMP.
-        textures.push_back(Data::Textures::LoadedTexture{
-            slot.value, Data::Textures::Sampling{Data::Textures::Filter::Nearest, Data::Textures::Wrap::Clamp},
-            std::move(texture)});
+        textures.push_back(PaintTheBox(key, extent, k, slot));
     }
 
     if (const Core::Expected<void, std::string> loaded = m_store->Load(textures); !loaded.HasValue())

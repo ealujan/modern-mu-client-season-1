@@ -256,6 +256,47 @@ Ui::Point ShopSignRowAt(Ui::Point at, std::int32_t width, std::int32_t rows, Cor
     return at;
 }
 
+namespace
+{
+struct PlacedSigns
+{
+    std::vector<ShopSignLayout> layouts;
+    std::vector<ShopSignBox> boxes;
+};
+
+// 0x451daf..0x451e23: each one's position (0x452110), in the map's order.
+Core::Expected<PlacedSigns, std::string> PlaceTheShopSigns(const ShopSignDrawContext& context,
+                                                           const std::map<std::size_t, Kernel::ShopTitle>& titles,
+                                                           std::string_view header, int rows, Core::PixelSize screen)
+{
+    const std::span<const Kernel::ActorState, Kernel::ActorPoolSize> actors = context.world.Actors();
+    PlacedSigns placed;
+    placed.layouts.reserve(titles.size());
+    placed.boxes.reserve(titles.size());
+    for (const auto& [index, sign] : titles)
+    {
+        if (context.projection == nullptr)
+            return Core::Unexpected(std::string("0x452146: el cartel no tiene la proyección del pase del mundo"));
+        if (screen.width <= 0 || screen.height <= 0)
+            return Core::Unexpected(std::string("0x452146: la pantalla no tiene tamaño"));
+        ShopSignLayout layout = MeasureTheShopSign(sign, header, context.text, rows);
+        const auto box = PlaceTheShopSign(*context.projection, actors[index], layout.width, screen);
+        if (!box.HasValue())
+            return Core::Unexpected(box.Error());
+        placed.boxes.push_back(
+            ShopSignBox{.x = box.Value().x, .y = box.Value().y, .width = layout.width, .height = layout.height});
+        placed.layouts.push_back(std::move(layout));
+    }
+    return placed;
+}
+
+bool ChoosingAShop(ShopSignDrawContext& context, std::int32_t chosen, std::int32_t blink)
+{
+    return chosen != -1 && blink < BlinkShown && context.panels.IsOpen(Ui::CommandsPanel) &&
+           context.world.Panels().delegated.commandsWindow.chosen == ShopCommand;
+}
+} // namespace
+
 Core::Expected<void, std::string> DrawTheShopSigns(ShopSignDrawContext& context)
 {
     Kernel::PersonalShopState& shops = context.world.PersonalShop();
@@ -279,25 +320,11 @@ Core::Expected<void, std::string> DrawTheShopSigns(ShopSignDrawContext& context)
         return Core::Unexpected(header.Error());
     const std::span<const Kernel::ActorState, Kernel::ActorPoolSize> actors = context.world.Actors();
 
-    // 0x451daf..0x451e23: each one's position (0x452110), in the map's order.
-    std::vector<ShopSignLayout> layouts;
-    std::vector<ShopSignBox> boxes;
-    layouts.reserve(state.titles.size());
-    boxes.reserve(state.titles.size());
-    for (const auto& [index, sign] : state.titles)
-    {
-        if (context.projection == nullptr)
-            return Core::Unexpected(std::string("0x452146: el cartel no tiene la proyección del pase del mundo"));
-        if (screen.width <= 0 || screen.height <= 0)
-            return Core::Unexpected(std::string("0x452146: la pantalla no tiene tamaño"));
-        ShopSignLayout layout = MeasureTheShopSign(sign, header.Value(), context.text, rows);
-        const auto placed = PlaceTheShopSign(*context.projection, actors[index], layout.width, screen);
-        if (!placed.HasValue())
-            return Core::Unexpected(placed.Error());
-        boxes.push_back(
-            ShopSignBox{.x = placed.Value().x, .y = placed.Value().y, .width = layout.width, .height = layout.height});
-        layouts.push_back(std::move(layout));
-    }
+    auto placed = PlaceTheShopSigns(context, state.titles, header.Value(), rows, screen);
+    if (!placed.HasValue())
+        return Core::Unexpected(std::move(placed).Error());
+    const std::vector<ShopSignLayout>& layouts = placed.Value().layouts;
+    std::vector<ShopSignBox>& boxes = placed.Value().boxes;
     // 0x451c39: 0x451e40.
     SpreadTheShopSigns(boxes, screen);
     // 0x451c3e..0x451c50.
@@ -312,16 +339,10 @@ Core::Expected<void, std::string> DrawTheShopSigns(ShopSignDrawContext& context)
         sign.x = boxes[at].x;
         sign.y = boxes[at].y;
         // 0x451c67..0x451cc0: IsOpen(0x200) no saca rand().
-        if (chosen != -1 && state.blink < BlinkShown && context.panels.IsOpen(Ui::CommandsPanel) &&
-            context.world.Panels().delegated.commandsWindow.chosen == ShopCommand)
-        {
-            if (static_cast<std::int64_t>(index) == chosen)
-                sign.hovered = 1;
-        }
-        else
-        {
+        if (!ChoosingAShop(context, chosen, state.blink))
             sign.hovered = 0;
-        }
+        else if (static_cast<std::int64_t>(index) == chosen)
+            sign.hovered = 1;
         // 0x451cc5..0x451cec: in view and with the signs on.
         if (sign.visible && shops.signsShown != 0)
         {

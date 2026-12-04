@@ -63,6 +63,35 @@ ReachedCase CaseOf(std::uint8_t skill)
     }
 }
 
+Core::Expected<void, std::string> CastTheDuration(Kernel::ActorState& user, const Kernel::ActorState& turned,
+                                                  std::uint8_t skill, const Combat::ActorCombatContext& combat,
+                                                  const HeroSkillContext& context)
+{
+    Kernel::WorldState& world = context.world;
+    const Movement::WeaponSkillRequest& request = context.movement.weaponSkill;
+    // 0x55e67e..0x55e699: the key through 0x558eb0(p1, target), no rand(). With the target at −1 the original
+    // leaves 0xffff, but that −1 already cut at 0x55ccd2 (Q-C1239): here the target is always in the pool.
+    const auto chosen =
+        Combat::ChosenKeyOf(world, context.guild, SlotOf(world, user), request.target, context.controlDown);
+    if (!chosen.HasValue())
+        return Core::Unexpected(chosen.Error());
+    const auto key = static_cast<std::uint16_t>(chosen.Value());
+    if (!HasTheSilentName(world))
+    {
+        world.LastShotSkill() = skill;
+        // 0x55e881..0x55ea8e: the cell of p1's +0x3a8/+0x3ac and p2's heading, each the low byte of the ftol.
+        const auto x = LowByteOf(static_cast<double>(user.attackPosition.x) * static_cast<double>(CellReciprocal));
+        const auto y = LowByteOf(static_cast<double>(user.attackPosition.y) * static_cast<double>(CellReciprocal));
+        const auto direction = LowByteOf(static_cast<double>(turned.angles.z) * static_cast<double>(DirectionScale));
+        if (!x || !y || !direction)
+            return Core::Unexpected(std::string("0x55e890: la celda o el rumbo del 1E fuera del perfil ftol"));
+        SendTheSkillPacket(context, Protocol::Skills::WriteDurationMagic(
+                                        {.skill = skill, .x = *x, .y = *y, .direction = *direction, .key = key}));
+    }
+    if (auto hit = SetTheHitAction(user, combat); !hit.HasValue())
+        return hit;
+    return TurnThePublishedHero(context, "0x55f7dd");
+}
 } // namespace
 
 Core::Expected<void, std::string> UseTheSkillOnItsTarget(Kernel::ActorState& user, Kernel::ActorState& turned,
@@ -113,31 +142,7 @@ Core::Expected<void, std::string> UseTheSkillOnItsTarget(Kernel::ActorState& use
         return TurnThePublishedHero(context, "0x55e40e");
     }
     case ReachedCase::Duration:
-    {
-        // 0x55e67e..0x55e699: the key through 0x558eb0(p1, target), no rand(). With the target at −1 the original
-        // leaves 0xffff, but that −1 already cut at 0x55ccd2 (Q-C1239): here the target is always in the pool.
-        const auto chosen =
-            Combat::ChosenKeyOf(world, context.guild, SlotOf(world, user), request.target, context.controlDown);
-        if (!chosen.HasValue())
-            return Core::Unexpected(chosen.Error());
-        const auto key = static_cast<std::uint16_t>(chosen.Value());
-        if (!HasTheSilentName(world))
-        {
-            world.LastShotSkill() = skill;
-            // 0x55e881..0x55ea8e: the cell of p1's +0x3a8/+0x3ac and p2's heading, each the low byte of the ftol.
-            const auto x = LowByteOf(static_cast<double>(user.attackPosition.x) * static_cast<double>(CellReciprocal));
-            const auto y = LowByteOf(static_cast<double>(user.attackPosition.y) * static_cast<double>(CellReciprocal));
-            const auto direction =
-                LowByteOf(static_cast<double>(turned.angles.z) * static_cast<double>(DirectionScale));
-            if (!x || !y || !direction)
-                return Core::Unexpected(std::string("0x55e890: la celda o el rumbo del 1E fuera del perfil ftol"));
-            SendTheSkillPacket(context, Protocol::Skills::WriteDurationMagic(
-                                            {.skill = skill, .x = *x, .y = *y, .direction = *direction, .key = key}));
-        }
-        if (auto hit = SetTheHitAction(user, combat); !hit.HasValue())
-            return hit;
-        return TurnThePublishedHero(context, "0x55f7dd");
-    }
+        return CastTheDuration(user, turned, skill, combat, context);
     case ReachedCase::Nothing:
         break;
     }

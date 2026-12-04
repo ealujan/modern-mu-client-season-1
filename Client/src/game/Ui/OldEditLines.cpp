@@ -257,6 +257,26 @@ void DeleteInTheEdit(OldEdit& edit)
     edit.text.Delete();
 }
 
+namespace
+{
+// The letter of `line` closest to `x`.
+std::size_t TheClosestLetter(const Render::Text::ITextMeasure& measure, std::string_view line, std::int32_t x)
+{
+    std::size_t best = 0;
+    std::int32_t bestDistance = x;
+    for (std::size_t at = 1; at <= line.size(); ++at)
+    {
+        const std::int32_t distance = std::abs(measure.Measure(EditFont, line.substr(0, at)).width - x);
+        if (distance < bestDistance)
+        {
+            best = at;
+            bestDistance = distance;
+        }
+    }
+    return best;
+}
+} // namespace
+
 void MoveTheEditCaret(OldEdit& edit, const Render::Text::ITextMeasure& measure, EditCaretKey key, bool shift)
 {
     const std::string_view text = edit.text.Value();
@@ -310,19 +330,7 @@ void MoveTheEditCaret(OldEdit& edit, const Render::Text::ITextMeasure& measure, 
     // The target row's letter closest to the caret's x.
     const std::size_t column = edit.text.Cursor() - startOf(caretLine);
     const std::int32_t x = measure.Measure(EditFont, current.substr(0, std::min(column, current.size()))).width;
-    const std::string_view line = lines[static_cast<std::size_t>(target)];
-    std::size_t best = 0;
-    std::int32_t bestDistance = x;
-    for (std::size_t at = 1; at <= line.size(); ++at)
-    {
-        const std::int32_t distance = std::abs(measure.Measure(EditFont, line.substr(0, at)).width - x);
-        if (distance < bestDistance)
-        {
-            best = at;
-            bestDistance = distance;
-        }
-    }
-    edit.text.SetCursor(startOf(target) + best, shift);
+    edit.text.SetCursor(startOf(target) + TheClosestLetter(measure, lines[static_cast<std::size_t>(target)], x), shift);
 }
 
 void PasteInTheEdit(OldEdit& edit, std::string_view utf8)

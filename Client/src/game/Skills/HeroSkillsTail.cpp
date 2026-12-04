@@ -96,6 +96,7 @@ private:
     }
     Core::Expected<void, std::string> PayForTheSkill(const SkillCost& cost);
     Core::Expected<void, std::string> CastTheStern();
+    Core::Expected<void, std::string> SendTheStern(std::uint8_t towards, std::uint8_t back, std::uint16_t key);
     Core::Expected<void, std::string> SendTheMagicAttack(const MagicAttackSite& site);
     Core::Expected<void, std::string> ActByTheMount(std::uint8_t standing);
 
@@ -157,6 +158,29 @@ Core::Expected<void, std::string> SharedTail::PayForTheSkill(const SkillCost& co
     return {};
 }
 
+// 0x594137..0x594de1: 0x5767948 and the 1E. 0x4e7e40 reads the logical cell while building it: X (0x5942c9) before Y
+// (0x5943c8).
+Core::Expected<void, std::string> SharedTail::SendTheStern(std::uint8_t towards, std::uint8_t back, std::uint16_t key)
+{
+    m_context.world.LastShotSkill() = m_skill;
+    const std::uint8_t x = ReadTheSkillCell(m_hero.cellXAccesses, m_hero.cellX, m_context.random);
+    const std::uint8_t y = ReadTheSkillCell(m_hero.cellYAccesses, m_hero.cellY, m_context.random);
+    const auto direction = Ftol(static_cast<double>(m_hero.angles.z) * static_cast<double>(DirectionScale), "0x5944d0");
+    if (!direction.HasValue())
+        return Core::Unexpected(direction.Error());
+    SendTheSkillPacket(
+        m_context, Protocol::Skills::WriteDurationMagic(
+                       {.skill = m_skill,
+                        .x = x,
+                        .y = y,
+                        .direction = static_cast<std::uint8_t>(static_cast<std::uint32_t>(direction.Value()) & 0xffu),
+                        .towards = towards,
+                        .back = back,
+                        .key = key,
+                        .magicKey = NoMagicKey}));
+    return {};
+}
+
 // 0x594009..0x594de9: skill 0x43.
 Core::Expected<void, std::string> SharedTail::CastTheStern()
 {
@@ -200,25 +224,8 @@ Core::Expected<void, std::string> SharedTail::CastTheStern()
     // has none).
     if (!HasTheSilentName(m_world))
     {
-        // 0x594137..0x594de1: 0x5767948 and the 1E. 0x4e7e40 reads the logical cell while building it: X (0x5942c9)
-        // before Y (0x5943c8).
-        m_context.world.LastShotSkill() = m_skill;
-        const std::uint8_t x = ReadTheSkillCell(m_hero.cellXAccesses, m_hero.cellX, m_context.random);
-        const std::uint8_t y = ReadTheSkillCell(m_hero.cellYAccesses, m_hero.cellY, m_context.random);
-        const auto direction =
-            Ftol(static_cast<double>(m_hero.angles.z) * static_cast<double>(DirectionScale), "0x5944d0");
-        if (!direction.HasValue())
-            return Core::Unexpected(direction.Error());
-        SendTheSkillPacket(
-            m_context, Protocol::Skills::WriteDurationMagic({.skill = m_skill,
-                                                             .x = x,
-                                                             .y = y,
-                                                             .direction = static_cast<std::uint8_t>(
-                                                                 static_cast<std::uint32_t>(direction.Value()) & 0xffu),
-                                                             .towards = towards,
-                                                             .back = *back,
-                                                             .key = key,
-                                                             .magicKey = NoMagicKey}));
+        if (auto sent = SendTheStern(towards, *back, key); !sent.HasValue())
+            return sent;
     }
     // 0x594de9: the speeds, with the own record still open.
     Combat::RefreshCombatActionSpeeds(m_world, m_context.random);

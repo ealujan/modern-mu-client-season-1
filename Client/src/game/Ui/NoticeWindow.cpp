@@ -83,6 +83,34 @@ bool IsDigit(char byte)
 {
     return byte >= '0' && byte <= '9';
 }
+// One text, in one row or split into two.
+void DrawOneText(Render::Frame::ITextDrawer& text, const Rect& box, std::string_view placed, Core::PixelSize screen)
+{
+    const std::vector<std::string> lines = SplitIntoLines(placed, MaxLines, LineBytes);
+    if (lines.size() == 1)
+    {
+        // 0x642f44..0x642f95: 0x467060 in mode 2, the 352 box from the box's x in 640 × 480, with the text at
+        // (352 − cx) / 2 in pixels.
+        const Render::Text::CenteredInBox centered =
+            Render::Text::CenterInBox(text, NoticeStyle.font, lines[0], BoxWidth);
+        text.DrawColumns(Render::Text::DesignX(box.x, screen), Render::Text::DesignY(box.y + OneLineTop, screen),
+                         lines[0], NoticeStyle, -centered.textColumn, centered.width);
+        return;
+    }
+    const int x = Render::Text::DesignX(box.x + TwoLinesLeft, screen);
+    text.Draw(x, Render::Text::DesignY(box.y + FirstLineTop, screen), lines[0], NoticeStyle);
+    text.Draw(x, Render::Text::DesignY(box.y + SecondLineTop, screen), lines[1], NoticeStyle);
+}
+
+void DrawTwoTexts(Render::Frame::ITextDrawer& text, const Rect& box, std::optional<std::string_view> first,
+                  std::optional<std::string_view> second, Core::PixelSize screen)
+{
+    const int x = Render::Text::DesignX(box.x + TwoLinesLeft, screen);
+    if (first && !first->empty())
+        text.Draw(x, Render::Text::DesignY(box.y + FirstLineTop, screen), *first, NoticeStyle);
+    if (second && !second->empty())
+        text.Draw(x, Render::Text::DesignY(box.y + SecondLineTop, screen), *second, NoticeStyle);
+}
 } // namespace
 
 NoticeLayout LayoutNotice(Core::PixelSize screen)
@@ -231,46 +259,16 @@ void NoticeWindow::Draw(Render::SpriteBatch& sprites, Render::Frame::ITextDrawer
     if (const std::optional<NoticeTexts> texts = TextsOf(*m_notice))
     {
         const std::optional<std::string_view> first = TextAt(m_texts, texts->first);
-        if (!texts->second)
+        if (texts->second)
+            DrawTwoTexts(text, box, first, TextAt(m_texts, *texts->second), screen);
+        else if (first && !first->empty())
         {
-            if (first && !first->empty())
-            {
-                // Only the 0x5e is a format, with the chosen one's name (sprintf in 0x6431b0).
-                const std::string_view argument = m_argument;
-                const std::string placed = *m_notice == ConfirmDeletionNotice
-                                               ? PlaceArguments(*first, std::span(&argument, 1))
-                                               : std::string(*first);
-                const std::vector<std::string> lines = SplitIntoLines(placed, MaxLines, LineBytes);
-                if (lines.size() == 1)
-                {
-                    // 0x642f44..0x642f95: 0x467060 in mode 2, the 352 box from the box's x in 640 × 480, with the text
-                    // at (352 − cx) / 2 in pixels.
-                    const Render::Text::CenteredInBox centered =
-                        Render::Text::CenterInBox(text, NoticeStyle.font, lines[0], BoxWidth);
-                    text.DrawColumns(Render::Text::DesignX(box.x, screen),
-                                     Render::Text::DesignY(box.y + OneLineTop, screen), lines[0], NoticeStyle,
-                                     -centered.textColumn, centered.width);
-                }
-                else
-                {
-                    const int x = Render::Text::DesignX(box.x + TwoLinesLeft, screen);
-                    text.Draw(x, Render::Text::DesignY(box.y + FirstLineTop, screen), lines[0], NoticeStyle);
-                    text.Draw(x, Render::Text::DesignY(box.y + SecondLineTop, screen), lines[1], NoticeStyle);
-                }
-            }
-        }
-        else
-        {
-            const int x = Render::Text::DesignX(box.x + TwoLinesLeft, screen);
-            if (first && !first->empty())
-            {
-                text.Draw(x, Render::Text::DesignY(box.y + FirstLineTop, screen), *first, NoticeStyle);
-            }
-            const std::optional<std::string_view> second = TextAt(m_texts, *texts->second);
-            if (second && !second->empty())
-            {
-                text.Draw(x, Render::Text::DesignY(box.y + SecondLineTop, screen), *second, NoticeStyle);
-            }
+            // Only the 0x5e is a format, with the chosen one's name (sprintf in 0x6431b0).
+            const std::string_view argument = m_argument;
+            const std::string placed = *m_notice == ConfirmDeletionNotice
+                                           ? PlaceArguments(*first, std::span(&argument, 1))
+                                           : std::string(*first);
+            DrawOneText(text, box, placed, screen);
         }
     }
     if (m_layout.codeBox)

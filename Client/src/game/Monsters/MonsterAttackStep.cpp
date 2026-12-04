@@ -675,6 +675,150 @@ Core::Expected<void, std::string> StepTheKalimaSkill(Kernel::ActorState& actor, 
     }
 }
 
+// 0x53fe70 on the target or the hero ([0x743a170]), z + 0x6b87ac.
+Core::Expected<void, std::string> RingTheKalimaTarget(const Kernel::ActorState& actor, std::uint32_t caseAddress,
+                                                      std::size_t slot, const Actors::CharacterStepContext& context)
+{
+    constexpr std::int32_t RingParticle = 0x600;
+    constexpr std::int32_t RingBurstSubtype = 1;
+    constexpr double RingHeight = 150.0; // 0x6b87ac
+    const std::uint32_t address = caseAddress == 0x43a7fe ? 0x43a861 : 0x43abd9;
+    if (context.particles == nullptr)
+        return Core::Unexpected(std::format("{:#x}: falta el pool de partículas para 0x600/1", address));
+    const auto target = std::bit_cast<std::int16_t>(actor.attackTarget);
+    const auto actors = context.world.Actors();
+    const Kernel::ActorState& ringed =
+        target >= 0 && target < PoolSlots ? actors[static_cast<std::size_t>(target)] : context.world.Hero();
+    const glm::vec3 position{ringed.position.x, ringed.position.y,
+                             static_cast<float>(static_cast<double>(ringed.position.z) + RingHeight)};
+    const auto created = context.particles->CreateChecked(
+        {RingParticle, position, actor.angles, glm::vec3(1.0f), RingBurstSubtype, 1.0f}, context.worldClock,
+        context.random);
+    if (!created.HasValue())
+    {
+        return Core::Unexpected(std::format("{:#x}: la partícula 0x600/1 del lugar {} falla con error {}", address,
+                                            slot, static_cast<unsigned>(created.Error())));
+    }
+    return {};
+}
+
+Core::Expected<void, std::string> StepTheKalimaSkillCase(Kernel::ActorState& actor, std::uint32_t caseAddress,
+                                                         std::size_t slot, const Actors::CharacterStepContext& context)
+{
+    const std::uint8_t action = actor.animation.action;
+    const std::uint8_t skill = ReadTheSkill(actor, context.random);
+    if (auto stepped = StepTheKalimaSkill(actor, skill, slot, context); !stepped.HasValue())
+        return Core::Unexpected(stepped.Error());
+    // 0x43ab04..0x43ab6b: +0x381 is read after the switch. The 0x615 drops lightning on c
+    // (Effects/KalimaMonsterEffects); with the table full, there is none.
+    if (caseAddress == 0x43a872 && action == SecondAttack && actor.byte381 == FourteenthStep)
+    {
+        static_cast<void>(CreateKalimaEarthquake(actor, 1, context));
+        if (auto created = Effects::CreateHighModelEffect({.type = Effects::ThunderEffect,
+                                                           .position = actor.position,
+                                                           .angles = actor.angles,
+                                                           .light = actor.light,
+                                                           .owner = &actor,
+                                                           .byte88 = 1},
+                                                          Effects::HighContextOf(context));
+            !created.HasValue())
+            return Core::Unexpected(std::format("0x43ab5f: {}", created.Error()));
+        actor.byte381 = FifteenthStep;
+        return {};
+    }
+    // 0x43b538..0x43b5d4
+    if (caseAddress == 0x43b279 && action == FirstAttack)
+    {
+        constexpr std::uint8_t QuakeStep = 7;
+        if (actor.byte381 == QuakeStep)
+        {
+            static_cast<void>(CreateKalimaEarthquake(actor, 0, context));
+            return {};
+        }
+        if (actor.byte381 >= ThirteenthStep)
+        {
+            // 0x43b5ac, 0x43b5cc
+            if (auto made = CreateOnTheActor(0xf6, 0, actor, &actor, context); !made.HasValue())
+                return Core::Unexpected(made.Error());
+            if (auto made = CreateOnTheActor(Effects::FlameJetEffect, 1, actor, &actor, context); !made.HasValue())
+                return Core::Unexpected(made.Error());
+            actor.byte381 = FifteenthStep;
+        }
+    }
+    return {};
+}
+
+// 0x43b172..0x43b1fd: rand() % 200 − 100 added (fild and fadd) to the hero's x and y ([0x743a170]).
+Core::Expected<void, std::string> RainTheKalimaFires(const Kernel::ActorState& actor, std::size_t slot,
+                                                     const Actors::CharacterStepContext& context)
+{
+    constexpr int Fires = 3;
+    constexpr int Spread = 200;
+    constexpr int Centre = 100;
+    constexpr std::int32_t FireSubtype = 7;
+    constexpr std::uint16_t FireKey = 0;
+    for (int fire = 0; fire < Fires; ++fire)
+    {
+        const auto around = [&context](float axis)
+        {
+            const int offset = context.random.Next() % Spread - Centre;
+            return static_cast<float>(static_cast<double>(offset) + static_cast<double>(axis));
+        };
+        const Kernel::ActorState& hero = context.world.Hero();
+        glm::vec3 point{};
+        point.x = around(hero.position.x);
+        point.y = around(hero.position.y);
+        point.z = hero.position.z;
+        if (auto created = CreateWizard(0x43b1f4,
+                                        Effects::WizardArguments(Effects::FireEffect, point, actor.angles, MeteorLight,
+                                                                 FireSubtype, nullptr, FireKey),
+                                        actor, slot, context);
+            !created.HasValue())
+            return Core::Unexpected(created.Error());
+    }
+    return {};
+}
+
+// 0x43b045..0x43b156 (joints at 0x43b0ed, 0x43b11c, 0x43b14e): each turned z is stored before the next. No
+// rand(); with the pool full, nothing.
+Core::Expected<void, std::string> BoltTheKalimaTarget(const Kernel::ActorState& actor, std::int16_t target,
+                                                      const Actors::CharacterStepContext& context)
+{
+    constexpr std::size_t BoltBone = 60;
+    constexpr std::int32_t BoltJoint = 0x610, BoltSubtype = 6, BoltKey = 0x32;
+    constexpr float BoltWidth = 30.0f;                       // 0x41f00000
+    constexpr std::array<double, 3> Turns{0.0, -30.0, 15.0}; // 0x6b8858, 0x6b87bc
+    constexpr std::array<std::uint32_t, 3> Sites{0x43b0ed, 0x43b11c, 0x43b14e};
+    const glm::vec3 from = BonePoint(actor, BoltBone, glm::vec3(0.0f), context);
+    Kernel::ActorState& victim = context.world.Actors()[static_cast<std::size_t>(target)];
+    glm::vec3 angles = actor.angles;
+    for (std::size_t bolt = 0; bolt < Sites.size(); ++bolt)
+    {
+        if (bolt > 0)
+            angles.z = static_cast<float>(static_cast<double>(angles.z) + Turns[bolt]);
+        if (auto made = CreateTheJoint(victim, context, Sites[bolt], BoltJoint, BoltSubtype, from, victim.position,
+                                       angles, BoltWidth, BoltKey);
+            !made.HasValue())
+            return Core::Unexpected(made.Error());
+    }
+    return {};
+}
+
+Core::Expected<void, std::string> RainOrBoltOnTheKalimaTarget(Kernel::ActorState& actor, std::size_t slot,
+                                                              const Actors::CharacterStepContext& context)
+{
+    constexpr std::uint8_t BurstSkill = Tables::PoisonSkill;
+    const std::uint8_t skill = ReadTheSkill(actor, context.random);
+    if (actor.byte381 != FourteenthStep)
+        return {};
+    if (skill == BurstSkill)
+        return RainTheKalimaFires(actor, slot, context);
+    const auto target = std::bit_cast<std::int16_t>(actor.attackTarget);
+    if (skill == KindSkill && target >= 0 && target < PoolSlots)
+        return BoltTheKalimaTarget(actor, target, context);
+    return {};
+}
+
 // 0x43a7a0(c, target, c, target, model), with the +0x3a4 target in [0, 400) or 0 (0x4f5bdc..0x4f5c08). All its cases
 // return 1.
 Core::Expected<Helped, std::string> StepKalima(Kernel::ActorState& actor, const KindCase& found, std::size_t slot,
@@ -685,76 +829,18 @@ Core::Expected<Helped, std::string> StepKalima(Kernel::ActorState& actor, const 
     {
     case 0x43a7fe:
     case 0x43ab7a:
-        // 0x53fe70 on the target or the hero ([0x743a170]), z + 0x6b87ac.
         if (actor.byte381 == FourteenthStep)
         {
-            constexpr std::int32_t RingParticle = 0x600;
-            constexpr std::int32_t RingBurstSubtype = 1;
-            constexpr double RingHeight = 150.0; // 0x6b87ac
-            const std::uint32_t address = found.address == 0x43a7fe ? 0x43a861 : 0x43abd9;
-            if (context.particles == nullptr)
-                return Core::Unexpected(std::format("{:#x}: falta el pool de partículas para 0x600/1", address));
-            const auto target = std::bit_cast<std::int16_t>(actor.attackTarget);
-            const auto actors = context.world.Actors();
-            const Kernel::ActorState& ringed =
-                target >= 0 && target < PoolSlots ? actors[static_cast<std::size_t>(target)] : context.world.Hero();
-            const glm::vec3 position{ringed.position.x, ringed.position.y,
-                                     static_cast<float>(static_cast<double>(ringed.position.z) + RingHeight)};
-            const auto created = context.particles->CreateChecked(
-                {RingParticle, position, actor.angles, glm::vec3(1.0f), RingBurstSubtype, 1.0f}, context.worldClock,
-                context.random);
-            if (!created.HasValue())
-            {
-                return Core::Unexpected(std::format("{:#x}: la partícula 0x600/1 del lugar {} falla con error {}",
-                                                    address, slot, static_cast<unsigned>(created.Error())));
-            }
+            if (auto ringed = RingTheKalimaTarget(actor, found.address, slot, context); !ringed.HasValue())
+                return Core::Unexpected(ringed.Error());
         }
         return Helped::Exit;
     case 0x43a872:
     case 0x43b279:
     case 0x43b5e4:
-    {
-        const std::uint8_t skill = ReadTheSkill(actor, context.random);
-        if (auto stepped = StepTheKalimaSkill(actor, skill, slot, context); !stepped.HasValue())
+        if (auto stepped = StepTheKalimaSkillCase(actor, found.address, slot, context); !stepped.HasValue())
             return Core::Unexpected(stepped.Error());
-        // 0x43ab04..0x43ab6b: +0x381 is read after the switch. The 0x615 drops lightning on c
-        // (Effects/KalimaMonsterEffects); with the table full, there is none.
-        if (found.address == 0x43a872 && action == SecondAttack && actor.byte381 == FourteenthStep)
-        {
-            static_cast<void>(CreateKalimaEarthquake(actor, 1, context));
-            if (auto created = Effects::CreateHighModelEffect({.type = Effects::ThunderEffect,
-                                                               .position = actor.position,
-                                                               .angles = actor.angles,
-                                                               .light = actor.light,
-                                                               .owner = &actor,
-                                                               .byte88 = 1},
-                                                              Effects::HighContextOf(context));
-                !created.HasValue())
-                return Core::Unexpected(std::format("0x43ab5f: {}", created.Error()));
-            actor.byte381 = FifteenthStep;
-            return Helped::Exit;
-        }
-        // 0x43b538..0x43b5d4
-        if (found.address == 0x43b279 && action == FirstAttack)
-        {
-            constexpr std::uint8_t QuakeStep = 7;
-            if (actor.byte381 == QuakeStep)
-            {
-                static_cast<void>(CreateKalimaEarthquake(actor, 0, context));
-                return Helped::Exit;
-            }
-            if (actor.byte381 >= ThirteenthStep)
-            {
-                // 0x43b5ac, 0x43b5cc
-                if (auto made = CreateOnTheActor(0xf6, 0, actor, &actor, context); !made.HasValue())
-                    return Core::Unexpected(made.Error());
-                if (auto made = CreateOnTheActor(Effects::FlameJetEffect, 1, actor, &actor, context); !made.HasValue())
-                    return Core::Unexpected(made.Error());
-                actor.byte381 = FifteenthStep;
-            }
-        }
         return Helped::Exit;
-    }
     case 0x43abea:
         // 0x43ac07..0x43ac29: the seamanFX on c (Effects/KalimaMonsterEffects; its creation overwrites the light). With
         // the table full, nothing.
@@ -774,65 +860,9 @@ Core::Expected<Helped, std::string> StepKalima(Kernel::ActorState& actor, const 
             static_cast<void>(CreateKalimaEarthquake(actor, 1, context));
         return Helped::Exit;
     case 0x43ae56:
-    {
-        constexpr std::uint8_t BurstSkill = Tables::PoisonSkill;
-        const std::uint8_t skill = ReadTheSkill(actor, context.random);
-        if (actor.byte381 != FourteenthStep)
-            return Helped::Exit;
-        if (skill == BurstSkill)
-        {
-            // 0x43b172..0x43b1fd: rand() % 200 − 100 added (fild and fadd) to the hero's x and y ([0x743a170]).
-            constexpr int Fires = 3;
-            constexpr int Spread = 200;
-            constexpr int Centre = 100;
-            constexpr std::int32_t FireSubtype = 7;
-            constexpr std::uint16_t FireKey = 0;
-            for (int fire = 0; fire < Fires; ++fire)
-            {
-                const auto around = [&context](float axis)
-                {
-                    const int offset = context.random.Next() % Spread - Centre;
-                    return static_cast<float>(static_cast<double>(offset) + static_cast<double>(axis));
-                };
-                const Kernel::ActorState& hero = context.world.Hero();
-                glm::vec3 point{};
-                point.x = around(hero.position.x);
-                point.y = around(hero.position.y);
-                point.z = hero.position.z;
-                if (auto created = CreateWizard(0x43b1f4,
-                                                Effects::WizardArguments(Effects::FireEffect, point, actor.angles,
-                                                                         MeteorLight, FireSubtype, nullptr, FireKey),
-                                                actor, slot, context);
-                    !created.HasValue())
-                    return Core::Unexpected(created.Error());
-            }
-            return Helped::Exit;
-        }
-        // 0x43b045..0x43b156 (joints at 0x43b0ed, 0x43b11c, 0x43b14e): each turned z is stored before the next. No
-        // rand(); with the pool full, nothing.
-        const auto target = std::bit_cast<std::int16_t>(actor.attackTarget);
-        if (skill == KindSkill && target >= 0 && target < PoolSlots)
-        {
-            constexpr std::size_t BoltBone = 60;
-            constexpr std::int32_t BoltJoint = 0x610, BoltSubtype = 6, BoltKey = 0x32;
-            constexpr float BoltWidth = 30.0f;                       // 0x41f00000
-            constexpr std::array<double, 3> Turns{0.0, -30.0, 15.0}; // 0x6b8858, 0x6b87bc
-            constexpr std::array<std::uint32_t, 3> Sites{0x43b0ed, 0x43b11c, 0x43b14e};
-            const glm::vec3 from = BonePoint(actor, BoltBone, glm::vec3(0.0f), context);
-            Kernel::ActorState& victim = context.world.Actors()[static_cast<std::size_t>(target)];
-            glm::vec3 angles = actor.angles;
-            for (std::size_t bolt = 0; bolt < Sites.size(); ++bolt)
-            {
-                if (bolt > 0)
-                    angles.z = static_cast<float>(static_cast<double>(angles.z) + Turns[bolt]);
-                if (auto made = CreateTheJoint(victim, context, Sites[bolt], BoltJoint, BoltSubtype, from,
-                                               victim.position, angles, BoltWidth, BoltKey);
-                    !made.HasValue())
-                    return Core::Unexpected(made.Error());
-            }
-        }
+        if (auto struck = RainOrBoltOnTheKalimaTarget(actor, slot, context); !struck.HasValue())
+            return Core::Unexpected(struck.Error());
         return Helped::Exit;
-    }
     case 0x43b208:
         if (action == FirstAttack && actor.byte381 >= ThirteenthStep)
         {
@@ -961,6 +991,49 @@ Core::Expected<void, std::string> LaunchTheRadialVolley(const Kernel::ActorState
     return {};
 }
 
+Core::Expected<Helped, std::string> LaunchTheCrywolfShot(Kernel::ActorState& actor, std::int16_t type,
+                                                         const Actors::CharacterStepContext& context)
+{
+    const auto created = Effects::CreateTheArrowEffect({.type = type,
+                                                        .position = actor.position,
+                                                        .angles = actor.angles,
+                                                        .light = actor.light,
+                                                        .subtype = 1,
+                                                        .owner = &actor,
+                                                        .key = static_cast<std::uint16_t>(actor.word8a)},
+                                                       context.world, context.random);
+    if (!created.HasValue())
+        return Core::Unexpected(created.Error());
+    return Helped::Exit;
+}
+
+Core::Expected<Helped, std::string> FlameTheCrywolfHands(const Kernel::ActorState& actor, std::size_t slot,
+                                                         const Actors::CharacterStepContext& context)
+{
+    // 0x432a12..0x432a79: six times, 0x4ec110 with the hand bone (+0x2bd, the right one for the first three) and
+    // the offset at [EBP − 0x30], which nothing writes, and rand() % 360; nobody reads the point.
+    constexpr int Turns = 6;
+    for (int turn = 0; turn < Turns; ++turn)
+        static_cast<void>(context.random.Next());
+    // 0x432a7b..0x432a8a
+    if (actor.byte381 == FirstStep)
+        RequestTheSound(context, RoarSound);
+    // 0x432acc: the point only leaves the frame if 0x53fe70 finds a slot. When full, the four yaw draws remain.
+    if (context.particles != nullptr &&
+        std::ranges::all_of(context.particles->All(),
+                            [](const Particles::Particle& particle) { return particle.alive; }))
+    {
+        constexpr int SuppressedFlames = 4;
+        for (int flame = 0; flame < SuppressedFlames; ++flame)
+            static_cast<void>(context.random.Next());
+        return Helped::Continue;
+    }
+    return CutAt(0x432acc,
+                 "0x4ec110 con el offset sin escribir de [EBP − 0x30], antes de las 0x5d9/0 (CL9 con el offset que "
+                 "mida la VM, Q-C1050)",
+                 actor, slot);
+}
+
 // 0x4324c0 in Crywolf (map 34), by type. Except for the effects of those that hit at 14 and 15, it returns 0.
 Core::Expected<Helped, std::string> StepCrywolf(Kernel::ActorState& actor, const KindCase& found, std::size_t slot,
                                                 const Actors::CharacterStepContext& context)
@@ -969,19 +1042,7 @@ Core::Expected<Helped, std::string> StepCrywolf(Kernel::ActorState& actor, const
     {
     case 0x4324fb:
         if (actor.byte381 == FourteenthStep)
-        {
-            const auto created = Effects::CreateTheArrowEffect({.type = 0xe1,
-                                                                .position = actor.position,
-                                                                .angles = actor.angles,
-                                                                .light = actor.light,
-                                                                .subtype = 1,
-                                                                .owner = &actor,
-                                                                .key = static_cast<std::uint16_t>(actor.word8a)},
-                                                               context.world, context.random);
-            if (!created.HasValue())
-                return Core::Unexpected(created.Error());
-            return Helped::Exit;
-        }
+            return LaunchTheCrywolfShot(actor, 0xe1, context);
         return Helped::Continue;
     case 0x432543:
         if (actor.byte381 == FourteenthStep)
@@ -1007,46 +1068,11 @@ Core::Expected<Helped, std::string> StepCrywolf(Kernel::ActorState& actor, const
         return Helped::Continue;
     }
     case 0x432a0c:
-    {
-        // 0x432a12..0x432a79: six times, 0x4ec110 with the hand bone (+0x2bd, the right one for the first three) and
-        // the offset at [EBP − 0x30], which nothing writes, and rand() % 360; nobody reads the point.
-        constexpr int Turns = 6;
-        for (int turn = 0; turn < Turns; ++turn)
-            static_cast<void>(context.random.Next());
-        // 0x432a7b..0x432a8a
-        if (actor.byte381 == FirstStep)
-            RequestTheSound(context, RoarSound);
-        // 0x432acc: the point only leaves the frame if 0x53fe70 finds a slot. When full, the four yaw draws remain.
-        if (context.particles != nullptr &&
-            std::ranges::all_of(context.particles->All(),
-                                [](const Particles::Particle& particle) { return particle.alive; }))
-        {
-            constexpr int SuppressedFlames = 4;
-            for (int flame = 0; flame < SuppressedFlames; ++flame)
-                static_cast<void>(context.random.Next());
-            return Helped::Continue;
-        }
-        return CutAt(0x432acc,
-                     "0x4ec110 con el offset sin escribir de [EBP − 0x30], antes de las 0x5d9/0 (CL9 con el offset que "
-                     "mida la VM, Q-C1050)",
-                     actor, slot);
-    }
+        return FlameTheCrywolfHands(actor, slot, context);
     default:
+        // 0x432b30..0x432b63: the attempt exits with AL 1, even if 0x518cf0 finds the pool full.
         if (actor.byte381 == FifteenthStep)
-        {
-            // 0x432b30..0x432b63: the attempt exits with AL 1, even if 0x518cf0 finds the pool full.
-            const auto created = Effects::CreateTheArrowEffect({.type = 0xed,
-                                                                .position = actor.position,
-                                                                .angles = actor.angles,
-                                                                .light = actor.light,
-                                                                .subtype = 1,
-                                                                .owner = &actor,
-                                                                .key = static_cast<std::uint16_t>(actor.word8a)},
-                                                               context.world, context.random);
-            if (!created.HasValue())
-                return Core::Unexpected(created.Error());
-            return Helped::Exit;
-        }
+            return LaunchTheCrywolfShot(actor, 0xed, context);
         return Helped::Continue;
     }
 }

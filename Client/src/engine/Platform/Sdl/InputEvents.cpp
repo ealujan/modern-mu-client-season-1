@@ -7,6 +7,8 @@
 #include <SDL3/SDL_mouse.h>
 #include <SDL3/SDL_scancode.h>
 
+#include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdint>
 #include <limits>
@@ -136,6 +138,36 @@ std::optional<InputEvent> WheelEventFor(const SDL_MouseWheelEvent& wheel)
     }
     return InputEvent{.kind = InputEvent::Kind::Wheel, .wheel = static_cast<float>(notches)};
 }
+struct NamedKey
+{
+    SDL_Scancode scancode;
+    Key key;
+};
+
+constexpr std::array<NamedKey, 22> NamedKeys{{
+    {SDL_SCANCODE_0, Key::Digit0},
+    {SDL_SCANCODE_ESCAPE, Key::Escape},
+    {SDL_SCANCODE_RETURN, Key::Enter},
+    {SDL_SCANCODE_PAGEUP, Key::PageUp},
+    {SDL_SCANCODE_PAGEDOWN, Key::PageDown},
+    {SDL_SCANCODE_SPACE, Key::Space},
+    {SDL_SCANCODE_PRINTSCREEN, Key::PrintScreen},
+    {SDL_SCANCODE_UP, Key::Up},
+    {SDL_SCANCODE_DOWN, Key::Down},
+    {SDL_SCANCODE_LEFT, Key::Left},
+    {SDL_SCANCODE_RIGHT, Key::Right},
+    {SDL_SCANCODE_HOME, Key::Home},
+    {SDL_SCANCODE_END, Key::End},
+    {SDL_SCANCODE_DELETE, Key::Delete},
+    {SDL_SCANCODE_TAB, Key::Tab},
+    {SDL_SCANCODE_BACKSPACE, Key::Backspace},
+    {SDL_SCANCODE_LSHIFT, Key::ShiftLeft},
+    {SDL_SCANCODE_RSHIFT, Key::ShiftRight},
+    {SDL_SCANCODE_LCTRL, Key::CtrlLeft},
+    {SDL_SCANCODE_RCTRL, Key::CtrlRight},
+    {SDL_SCANCODE_LALT, Key::AltLeft},
+    {SDL_SCANCODE_RALT, Key::AltRight},
+}};
 } // namespace
 
 std::optional<Input::Key> KeyFor(SDL_Scancode scancode)
@@ -153,55 +185,12 @@ std::optional<Input::Key> KeyFor(SDL_Scancode scancode)
     {
         return KeyAfter(Key::F1, scancode - SDL_SCANCODE_F1);
     }
-    switch (scancode)
+    const auto named = std::ranges::find(NamedKeys, scancode, &NamedKey::scancode);
+    if (named == NamedKeys.end())
     {
-    case SDL_SCANCODE_0:
-        return Key::Digit0;
-    case SDL_SCANCODE_ESCAPE:
-        return Key::Escape;
-    case SDL_SCANCODE_RETURN:
-        return Key::Enter;
-    case SDL_SCANCODE_PAGEUP:
-        return Key::PageUp;
-    case SDL_SCANCODE_PAGEDOWN:
-        return Key::PageDown;
-    case SDL_SCANCODE_SPACE:
-        return Key::Space;
-    case SDL_SCANCODE_PRINTSCREEN:
-        return Key::PrintScreen;
-    case SDL_SCANCODE_UP:
-        return Key::Up;
-    case SDL_SCANCODE_DOWN:
-        return Key::Down;
-    case SDL_SCANCODE_LEFT:
-        return Key::Left;
-    case SDL_SCANCODE_RIGHT:
-        return Key::Right;
-    case SDL_SCANCODE_HOME:
-        return Key::Home;
-    case SDL_SCANCODE_END:
-        return Key::End;
-    case SDL_SCANCODE_DELETE:
-        return Key::Delete;
-    case SDL_SCANCODE_TAB:
-        return Key::Tab;
-    case SDL_SCANCODE_BACKSPACE:
-        return Key::Backspace;
-    case SDL_SCANCODE_LSHIFT:
-        return Key::ShiftLeft;
-    case SDL_SCANCODE_RSHIFT:
-        return Key::ShiftRight;
-    case SDL_SCANCODE_LCTRL:
-        return Key::CtrlLeft;
-    case SDL_SCANCODE_RCTRL:
-        return Key::CtrlRight;
-    case SDL_SCANCODE_LALT:
-        return Key::AltLeft;
-    case SDL_SCANCODE_RALT:
-        return Key::AltRight;
-    default:
         return std::nullopt;
     }
+    return named->key;
 }
 
 std::optional<Input::InputEvent> InputEventFor(const SDL_Event& event, float pixelDensity)

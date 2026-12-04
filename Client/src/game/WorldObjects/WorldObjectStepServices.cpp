@@ -216,61 +216,116 @@ Core::Expected<void, std::string> StepAidaObject(Kernel::WorldObject& object, Cr
     return {};
 }
 
-Core::Expected<void, std::string> StepLandOfTrialsObject(Kernel::WorldObject& object, Crt::CrtRandom& random,
-                                                         const Kernel::ObjectStepGlobals& globals)
+namespace
+{
+// 0x43ffd8 leaves timeGetTime in EDI; each call asks for the borrowed clock where the ASM makes it.
+Core::Expected<std::uint32_t, std::string> TrialsTimeOf(const Kernel::ObjectStepGlobals& globals,
+                                                        std::string_view address)
+{
+    if (!globals.systemTime)
+        return Core::Unexpected(std::format("{}: falta timeGetTime() (0x6b8544) para los objetos del 31", address));
+    return globals.systemTime();
+}
+
+Core::Expected<void, std::string> StepTrialsButterfly(Kernel::WorldObject& object, Crt::CrtRandom& random,
+                                                      const Kernel::ObjectStepGlobals& globals, std::int32_t subtype,
+                                                      std::string_view address)
 {
     constexpr std::uint32_t TimeMask = 0x3ff;
     constexpr std::uint32_t ButterflyWindow = 10;
-    constexpr std::uint32_t AmbientPeriod = 300000; // 0x440159: 0x493e0, unsigned (jbe).
-    constexpr Audio::SoundId AmbientSound{0x1ef};
+    const auto time = TrialsTimeOf(globals, address);
+    if (!time.HasValue())
+        return Core::Unexpected(time.Error());
+    // 0x43fffd: the and leaves a non-negative value, and the following jl never jumps.
+    if ((time.Value() & TimeMask) < ButterflyWindow)
+    {
+        if (globals.effects == nullptr)
+            return Core::Unexpected(std::string("0x440044: falta la tabla de efectos de modelo para la mariposa 0xae"));
+        // 0x518cf0(0xae, position, angles, (1, 1, 1), subtype, object, −1, 0, 0, 0, 0): the step runs in the game scene
+        // (5), so the butterfly is not born hidden.
+        static_cast<void>(globals.effects->CreateButterflyEffect(object.transform.position, object.transform.angles,
+                                                                 glm::vec3(1.0f), subtype, object.transform.scale,
+                                                                 false, random));
+    }
+    object.state.hiddenMesh = Kernel::HiddenObject;
+    return {};
+}
+
+Core::Expected<void, std::string> SwayTheTrialsObject(Kernel::WorldObject& object,
+                                                      const Kernel::ObjectStepGlobals& globals)
+{
     // 0x6b8bbc (0.0024f) and 0x6b89dc (0.3f): the 0x1b's sway.
     constexpr double SwayRate = static_cast<double>(std::bit_cast<float>(0x3b1d4952u));
     constexpr float SwayHeight = std::bit_cast<float>(0x3e99999au);
+    // 0x4400ce..0x4400eb: z += sin(clock · 0.0024f + phase) · 0.3f, each step over the previous z; without +0x58's −2.
+    const double argument = static_cast<double>(globals.worldClock) * SwayRate + static_cast<double>(object.field84);
+    const auto sway = Math::Detail::SineProductPC53(argument, SwayHeight);
+    if (!sway)
+        return Core::Unexpected(std::string("0x4400e0: el vaivén del 0x1b del 31 no cabe en el perfil PC53"));
+    object.transform.position.z = static_cast<float>(*sway + static_cast<double>(object.transform.position.z));
+    return {};
+}
+
+Core::Expected<void, std::string> LightTheTrialsTorch(Kernel::WorldObject& object, Crt::CrtRandom& random,
+                                                      const Kernel::ObjectStepGlobals& globals)
+{
     // 0x6b87b8 (0.1f), 0x6b8a1c (0.9f) and 0x6b8854 (0.2f): the 0x2a's light.
     constexpr double TorchStep = static_cast<double>(std::bit_cast<float>(0x3dcccccdu));
     constexpr double TorchRed = static_cast<double>(std::bit_cast<float>(0x3f666666u));
     constexpr double TorchGreen = static_cast<double>(std::bit_cast<float>(0x3e4ccccdu));
     constexpr int TorchMask = 3, TorchBase = 3;
     constexpr std::int32_t TorchRadius = 3;
-    // 0x43ffd8 leaves timeGetTime in EDI; each call asks for the borrowed clock where the ASM makes it.
-    const auto now = [&](std::string_view address) -> Core::Expected<std::uint32_t, std::string>
-    {
-        if (!globals.systemTime)
-            return Core::Unexpected(std::format("{}: falta timeGetTime() (0x6b8544) para los objetos del 31", address));
-        return globals.systemTime();
-    };
-    const auto butterfly = [&](std::int32_t subtype, std::string_view address) -> Core::Expected<void, std::string>
-    {
-        const auto time = now(address);
-        if (!time.HasValue())
-            return Core::Unexpected(time.Error());
-        // 0x43fffd: the and leaves a non-negative value, and the following jl never jumps.
-        if ((time.Value() & TimeMask) < ButterflyWindow)
-        {
-            if (globals.effects == nullptr)
-                return Core::Unexpected(
-                    std::string("0x440044: falta la tabla de efectos de modelo para la mariposa 0xae"));
-            // 0x518cf0(0xae, position, angles, (1, 1, 1), subtype, object, −1, 0, 0, 0, 0): the step runs in the game
-            // scene (5), so the butterfly is not born hidden.
-            static_cast<void>(globals.effects->CreateButterflyEffect(object.transform.position, object.transform.angles,
-                                                                     glm::vec3(1.0f), subtype, object.transform.scale,
-                                                                     false, random));
-        }
-        object.state.hiddenMesh = Kernel::HiddenObject;
+    // 0x4400f0..0x44013f: ((rand() & 3) + 3) · 0.1f stays in the x87 for the three channels.
+    const double level = static_cast<double>((random.Next() & TorchMask) + TorchBase) * TorchStep;
+    const glm::vec3 light(static_cast<float>(level * TorchRed), static_cast<float>(level * TorchGreen),
+                          static_cast<float>(level * TorchStep));
+    if (auto added = AddObjectLight(globals, object.transform.position, light, TorchRadius, "0x440142");
+        !added.HasValue())
+        return added;
+    object.state.hiddenMesh = Kernel::HiddenObject;
+    return {};
+}
+
+// 0x440151..0x440170: with any type, the 0x1ef ambient every more than five system minutes; the time it stores is a
+// second call's.
+Core::Expected<void, std::string> PlayTheTrialsAmbient(const Kernel::ObjectStepGlobals& globals)
+{
+    constexpr std::uint32_t AmbientPeriod = 300000; // 0x440159: 0x493e0, unsigned (jbe).
+    constexpr Audio::SoundId AmbientSound{0x1ef};
+    const auto time = TrialsTimeOf(globals, "0x440151");
+    if (!time.HasValue())
+        return Core::Unexpected(time.Error());
+    if (globals.trialsAmbientTime == nullptr)
+        return Core::Unexpected(std::string("0x440153: falta la hora del último ambiente del 31 (0x723c4c)"));
+    if (time.Value() - *globals.trialsAmbientTime <= AmbientPeriod)
         return {};
-    };
+    const auto stored = TrialsTimeOf(globals, "0x440160");
+    if (!stored.HasValue())
+        return Core::Unexpected(stored.Error());
+    // 0x44016b stores the time before the sound request.
+    *globals.trialsAmbientTime = stored.Value();
+    if (!globals.sound)
+        return Core::Unexpected(std::string("0x440170: falta el emisor sonoro 0x41ed10 del 0x1ef"));
+    globals.sound(AmbientSound);
+    return {};
+}
+} // namespace
+
+Core::Expected<void, std::string> StepLandOfTrialsObject(Kernel::WorldObject& object, Crt::CrtRandom& random,
+                                                         const Kernel::ObjectStepGlobals& globals)
+{
     switch (object.type)
     {
     case 1:
-        if (auto created = butterfly(0, "0x43fffb"); !created.HasValue())
+        if (auto created = StepTrialsButterfly(object, random, globals, 0, "0x43fffb"); !created.HasValue())
             return created;
         break;
     case 0x2c:
-        if (auto created = butterfly(1, "0x440051"); !created.HasValue())
+        if (auto created = StepTrialsButterfly(object, random, globals, 1, "0x440051"); !created.HasValue())
             return created;
         break;
     case 0x2d:
-        if (auto created = butterfly(2, "0x44008e"); !created.HasValue())
+        if (auto created = StepTrialsButterfly(object, random, globals, 2, "0x44008e"); !created.HasValue())
             return created;
         break;
     case 3:
@@ -279,50 +334,16 @@ Core::Expected<void, std::string> StepLandOfTrialsObject(Kernel::WorldObject& ob
         object.state.hiddenMesh = Kernel::HiddenObject;
         break;
     case 0x1b:
-    {
-        // 0x4400ce..0x4400eb: z += sin(clock · 0.0024f + phase) · 0.3f, each step over the previous z; without +0x58's
-        // −2.
-        const double argument =
-            static_cast<double>(globals.worldClock) * SwayRate + static_cast<double>(object.field84);
-        const auto sway = Math::Detail::SineProductPC53(argument, SwayHeight);
-        if (!sway)
-            return Core::Unexpected(std::string("0x4400e0: el vaivén del 0x1b del 31 no cabe en el perfil PC53"));
-        object.transform.position.z = static_cast<float>(*sway + static_cast<double>(object.transform.position.z));
+        if (auto swayed = SwayTheTrialsObject(object, globals); !swayed.HasValue())
+            return swayed;
         break;
-    }
     case 0x2a:
-    {
-        // 0x4400f0..0x44013f: ((rand() & 3) + 3) · 0.1f stays in the x87 for the three channels.
-        const double level = static_cast<double>((random.Next() & TorchMask) + TorchBase) * TorchStep;
-        const glm::vec3 light(static_cast<float>(level * TorchRed), static_cast<float>(level * TorchGreen),
-                              static_cast<float>(level * TorchStep));
-        if (auto added = AddObjectLight(globals, object.transform.position, light, TorchRadius, "0x440142");
-            !added.HasValue())
-            return added;
-        object.state.hiddenMesh = Kernel::HiddenObject;
+        if (auto lit = LightTheTrialsTorch(object, random, globals); !lit.HasValue())
+            return lit;
         break;
-    }
     default:
         break;
     }
-    // 0x440151..0x440170: with any type, the 0x1ef ambient every more than five system minutes; the time it stores is a
-    // second call's.
-    const auto time = now("0x440151");
-    if (!time.HasValue())
-        return Core::Unexpected(time.Error());
-    if (globals.trialsAmbientTime == nullptr)
-        return Core::Unexpected(std::string("0x440153: falta la hora del último ambiente del 31 (0x723c4c)"));
-    if (time.Value() - *globals.trialsAmbientTime > AmbientPeriod)
-    {
-        const auto stored = now("0x440160");
-        if (!stored.HasValue())
-            return Core::Unexpected(stored.Error());
-        // 0x44016b stores the time before the sound request.
-        *globals.trialsAmbientTime = stored.Value();
-        if (!globals.sound)
-            return Core::Unexpected(std::string("0x440170: falta el emisor sonoro 0x41ed10 del 0x1ef"));
-        globals.sound(AmbientSound);
-    }
-    return {};
+    return PlayTheTrialsAmbient(globals);
 }
 } // namespace Client::WorldObjects

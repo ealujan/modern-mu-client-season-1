@@ -204,53 +204,96 @@ std::optional<std::uint32_t> TransformationMonsterOf(std::int32_t level)
     return TransformationMonsters[static_cast<std::size_t>(level)];
 }
 
+namespace
+{
+// 0x5b1c76..0x5b1c8d: the Item.bmd record (ECX), which the cases with the name and the ticket read.
+Core::Expected<std::span<const std::byte, Tables::ItemRecordSize>, std::string> RecordOf(const Tables::ItemTable* items,
+                                                                                         std::uint16_t type)
+{
+    if (items == nullptr)
+        return Core::Unexpected(std::string("0x5b1c76: lee *[0x7758550] (Item.bmd) y no está cargado"));
+    const auto record = items->Record(type);
+    if (!record)
+        return Core::Unexpected(std::format("0x5b1c76: el tipo {:#x} lee fuera de Item.bmd", type));
+    return *record;
+}
+
+Core::Expected<std::string, std::string> RecordName(const Tables::ItemTable* items, std::uint16_t type)
+{
+    const auto record = RecordOf(items, type);
+    if (!record.HasValue())
+        return Core::Unexpected(record.Error());
+    return ItemRecordName(record.Value());
+}
+
+// 0x5b1d52..0x5b1d6e: the level 2 ticket, sprintf(buffer, "%s" (0x6c98f0), 0x6c9350 + byte [ECX + 0x2d] · 100).
+Core::Expected<std::string, std::string> EventTicketName(const Tables::ItemTable* items, std::uint16_t type)
+{
+    const auto record = RecordOf(items, type);
+    if (!record.HasValue())
+        return Core::Unexpected(record.Error());
+    const auto index = std::to_integer<std::uint32_t>(record.Value()[EventTicketPrizeOffset]);
+    const std::optional<std::string_view> prize = EventTicketPrizeOf(index);
+    if (!prize)
+        return Core::Unexpected(std::format("0x5b1d60: el premio {} del boleto (Item.bmd+0x2d) lee 0x6c9350 + {} "
+                                            "· 100, en la .data que sigue a los diez premios, que MuRet no tiene",
+                                            index, index));
+    return Crt::Sprintf("%s", *prize);
+}
+
+Core::Expected<std::string, std::string> Type180bName(const Tables::TextTable* texts)
+{
+    const auto first = TextOf(texts, Type180bFirst);
+    const auto second = TextOf(texts, Type180bSecond);
+    if (!first.HasValue())
+        return Core::Unexpected(first.Error());
+    if (!second.HasValue())
+        return Core::Unexpected(second.Error());
+    return Crt::Sprintf("%s %s", first.Value(), second.Value());
+}
+
+Core::Expected<std::string, std::string> FixedName(const Tables::ItemTable* items, const Tables::TextTable* texts,
+                                                   std::uint16_t type, const NameCase& fixed)
+{
+    switch (fixed.kind)
+    {
+    case NameKind::None:
+        return std::string{};
+    case NameKind::Record:
+        return RecordName(items, type);
+    case NameKind::Text:
+    case NameKind::TextAsFormat:
+    {
+        const auto text = TextOf(texts, fixed.text);
+        if (!text.HasValue())
+            return Core::Unexpected(text.Error());
+        return fixed.kind == NameKind::Text ? std::string(text.Value()) : Crt::Sprintf(text.Value());
+    }
+    case NameKind::TextAndRecord:
+    {
+        const auto text = TextOf(texts, fixed.text);
+        if (!text.HasValue())
+            return Core::Unexpected(text.Error());
+        const auto name = RecordName(items, type);
+        if (!name.HasValue())
+            return name;
+        return Crt::Sprintf("%s %s", text.Value(), std::string_view(name.Value()));
+    }
+    }
+    return std::string{};
+}
+} // namespace
+
 Core::Expected<std::string, std::string> ItemNameOf(const Tables::ItemTable* items, const Tables::TextTable* texts,
                                                     const Monsters::NpcNameTable* npcNames, std::uint16_t type,
                                                     std::int32_t level)
 {
     if (type == TransformationRing)
         return TransformationRingName(texts, npcNames, level);
-    // 0x5b1c76..0x5b1c8d: the Item.bmd record (ECX), which the cases with the name and the ticket read.
-    const auto recordOf = [&]() -> Core::Expected<std::span<const std::byte, Tables::ItemRecordSize>, std::string>
-    {
-        if (items == nullptr)
-            return Core::Unexpected(std::string("0x5b1c76: lee *[0x7758550] (Item.bmd) y no está cargado"));
-        const auto record = items->Record(type);
-        if (!record)
-            return Core::Unexpected(std::format("0x5b1c76: el tipo {:#x} lee fuera de Item.bmd", type));
-        return *record;
-    };
-    const auto recordName = [&]() -> Core::Expected<std::string, std::string>
-    {
-        const auto record = recordOf();
-        if (!record.HasValue())
-            return Core::Unexpected(record.Error());
-        return ItemRecordName(record.Value());
-    };
-    // 0x5b1d52..0x5b1d6e: the level 2 ticket, sprintf(buffer, "%s" (0x6c98f0), 0x6c9350 + byte [ECX + 0x2d] · 100).
     if (type == EventTicket && level == EventTicketTableLevel)
-    {
-        const auto record = recordOf();
-        if (!record.HasValue())
-            return Core::Unexpected(record.Error());
-        const auto index = std::to_integer<std::uint32_t>(record.Value()[EventTicketPrizeOffset]);
-        const std::optional<std::string_view> prize = EventTicketPrizeOf(index);
-        if (!prize)
-            return Core::Unexpected(std::format("0x5b1d60: el premio {} del boleto (Item.bmd+0x2d) lee 0x6c9350 + {} "
-                                                "· 100, en la .data que sigue a los diez premios, que MuRet no tiene",
-                                                index, index));
-        return Crt::Sprintf("%s", *prize);
-    }
+        return EventTicketName(items, type);
     if (type == Type180b)
-    {
-        const auto first = TextOf(texts, Type180bFirst);
-        const auto second = TextOf(texts, Type180bSecond);
-        if (!first.HasValue())
-            return Core::Unexpected(first.Error());
-        if (!second.HasValue())
-            return Core::Unexpected(second.Error());
-        return Crt::Sprintf("%s %s", first.Value(), second.Value());
-    }
+        return Type180bName(texts);
     if (type == 0x1c0b && level >= FirstPlusBox && level <= LastPlusBox)
     {
         const auto text = TextOf(texts, PlusBoxText);
@@ -259,36 +302,10 @@ Core::Expected<std::string, std::string> ItemNameOf(const Tables::ItemTable* ite
         return Crt::Sprintf("%s +%d", text.Value(), level - PlusBoxBase);
     }
     if (const std::optional<NameCase> fixed = FixedCase(type, level))
-    {
-        switch (fixed->kind)
-        {
-        case NameKind::None:
-            return std::string{};
-        case NameKind::Record:
-            return recordName();
-        case NameKind::Text:
-        case NameKind::TextAsFormat:
-        {
-            const auto text = TextOf(texts, fixed->text);
-            if (!text.HasValue())
-                return Core::Unexpected(text.Error());
-            return fixed->kind == NameKind::Text ? std::string(text.Value()) : Crt::Sprintf(text.Value());
-        }
-        case NameKind::TextAndRecord:
-        {
-            const auto text = TextOf(texts, fixed->text);
-            if (!text.HasValue())
-                return Core::Unexpected(text.Error());
-            const auto name = recordName();
-            if (!name.HasValue())
-                return name;
-            return Crt::Sprintf("%s %s", text.Value(), std::string_view(name.Value()));
-        }
-        }
-    }
+        return FixedName(items, texts, type, *fixed);
     // 0x5b21f0..0x5b22a3: the others (also 0x1803..0x1806 and 0x13, 0x812, 0xa0a and 0x40d, which do the same): the
     // name and, with a level, " +level".
-    auto name = recordName();
+    auto name = RecordName(items, type);
     if (!name.HasValue() || level == 0)
         return name;
     return Crt::Sprintf("%s +%d", std::string_view(name.Value()), level);

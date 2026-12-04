@@ -302,6 +302,40 @@ void DrawTheMissingPet(Ui::GameHudContext& context, std::int32_t left, std::stri
     Ui::WindowDrawing::DrawCenteredText(context, left + MissingLeft, MissingTop, text);
 }
 
+// 0x424ac9..0x424b34 and 0x424b3d..0x424ba6: the unselected tab first, then the selected one, rereading 0x723910 on
+// each loop.
+void DrawTheTabs(Render::SpriteBatch& sprites, const PetWindowState& window, std::int32_t left)
+{
+    const auto tabX = [left](std::uint8_t tab) { return F32(static_cast<double>(tab * TabStep + left) + TabLeft); };
+    for (std::uint8_t tab = 0; tab < TabCount; ++tab)
+    {
+        if (window.tab == tab)
+            continue;
+        sprites.SetColor(OtherTabColor);
+        Quad(sprites, TabSlot, tabX(tab), OtherTabTop, TabWidth, OtherTabHeight, 0.0f, 0.0f, TabDu, 1.0f);
+    }
+    for (std::uint8_t tab = 0; tab < TabCount; ++tab)
+    {
+        if (window.tab != tab)
+            continue;
+        sprites.SetColor(White);
+        Quad(sprites, TabSlot, tabX(tab), ChosenTabTop, TabWidth, ChosenTabHeight, 0.0f, 0.0f, TabDu, 1.0f);
+    }
+}
+
+void DrawTheFrameLines(Render::SpriteBatch& sprites, std::int32_t left)
+{
+    const auto x = static_cast<float>(left);
+    Quad(sprites, LineSlot, x, TopLineY, LineWidth, LineHeight, 0.0f, 0.0f, LineDu, LineDv);
+    Quad(sprites, LineSlot, x, BottomLineY, LineWidth, LineHeight, 0.0f, 0.0f, LineDu, LineDv);
+    sprites.SetColor(FrameLineColor);
+    const float frameLeft = F32(static_cast<double>(x) + FrameInset);
+    sprites.ColorQuad(frameLeft, FrameTop, FrameWidth, 1.0f);
+    sprites.ColorQuad(frameLeft, FrameBottom, FrameWidth, 1.0f);
+    sprites.ColorQuad(frameLeft, FrameTop, 1.0f, FrameLeftHeight);
+    sprites.ColorQuad(F32(static_cast<double>(x) + WindowWidth - FrameInset), FrameTop, 1.0f, FrameRightHeight);
+}
+
 // 0x4249a0. Returns the 0x723911 the later parts read. A MuRet in-between draw does not write the closed character's 0
 // (the step writes it again, 0x424230), but returns it anyway.
 Core::Expected<std::uint8_t, std::string> DrawTheButtonAndFrame(Ui::GameHudContext& context, Ui::PanelRegistry& panels,
@@ -331,33 +365,9 @@ Core::Expected<std::uint8_t, std::string> DrawTheButtonAndFrame(Ui::GameHudConte
         return context.world.Panels().delegated.pet;
     const std::int32_t left = WindowLeftOf(panels);
     Ui::WindowDrawing::DrawTheWindowBack(sprites, left, 0);
-    // 0x424ac9..0x424b34 and 0x424b3d..0x424ba6: the unselected tab first, then the selected one, rereading 0x723910 on
-    // each loop.
-    const auto tabX = [left](std::uint8_t tab) { return F32(static_cast<double>(tab * TabStep + left) + TabLeft); };
-    for (std::uint8_t tab = 0; tab < TabCount; ++tab)
-    {
-        if (window.tab == tab)
-            continue;
-        sprites.SetColor(OtherTabColor);
-        Quad(sprites, TabSlot, tabX(tab), OtherTabTop, TabWidth, OtherTabHeight, 0.0f, 0.0f, TabDu, 1.0f);
-    }
-    for (std::uint8_t tab = 0; tab < TabCount; ++tab)
-    {
-        if (window.tab != tab)
-            continue;
-        sprites.SetColor(White);
-        Quad(sprites, TabSlot, tabX(tab), ChosenTabTop, TabWidth, ChosenTabHeight, 0.0f, 0.0f, TabDu, 1.0f);
-    }
+    DrawTheTabs(sprites, window, left);
     sprites.SetColor(White);
-    const auto x = static_cast<float>(left);
-    Quad(sprites, LineSlot, x, TopLineY, LineWidth, LineHeight, 0.0f, 0.0f, LineDu, LineDv);
-    Quad(sprites, LineSlot, x, BottomLineY, LineWidth, LineHeight, 0.0f, 0.0f, LineDu, LineDv);
-    sprites.SetColor(FrameLineColor);
-    const float frameLeft = F32(static_cast<double>(x) + FrameInset);
-    sprites.ColorQuad(frameLeft, FrameTop, FrameWidth, 1.0f);
-    sprites.ColorQuad(frameLeft, FrameBottom, FrameWidth, 1.0f);
-    sprites.ColorQuad(frameLeft, FrameTop, 1.0f, FrameLeftHeight);
-    sprites.ColorQuad(F32(static_cast<double>(x) + WindowWidth - FrameInset), FrameTop, 1.0f, FrameRightHeight);
+    DrawTheFrameLines(sprites, left);
     sprites.SetColor(White);
     sprites.SetBlend(BlendMode::Alpha);
     // 0x424cc8..0x424d8a: the close button at (x + 25, 395) and, with the mouse over it, the help at (_ftol(x + 25),
@@ -384,80 +394,86 @@ Core::Expected<std::uint8_t, std::string> DrawTheButtonAndFrame(Ui::GameHudConte
     return context.world.Panels().delegated.pet;
 }
 
-// 0x4149b0(type, x, y, stats, orders): the horse (type 1, no orders, from 0x424e40) or the raven (the object's +0x444,
-// which only 0x4167b0 writes, to 0, with the orders, from 0x416670).
-Core::Expected<void, std::string> DrawTheStats(Ui::GameHudContext& context, std::int32_t type, std::int32_t x,
-                                               std::int32_t y, const Kernel::PetStats& stats, bool commands)
+// The column of lines: each one clipped to the line box, StatsStep lower than the last.
+struct StatColumn
 {
-    Kernel::WorldState& world = context.world;
-    const Kernel::OwnCharacterRecord& own = world.OwnCharacter();
-    Render::SpriteBatch& sprites = context.sprites;
-    const std::int32_t lineBox = Ui::WindowDrawing::BoxWidth(context, LineBox);
-    const std::int32_t lineLeft = x + LineLeft;
-    // fild y; fst [ebp − 0x20]; fadd 100: the sum comes from the integer, and y's float is kept for the orders.
-    const auto floatY = static_cast<float>(y);
-    float top = F32(static_cast<double>(y) + StatsTop);
-    const auto drawLine = [&](std::string_view text)
-    {
-        Ui::WindowDrawing::DrawClipped(context, lineLeft, Truncate(top), text, lineBox);
-        top = F32(static_cast<double>(top) + StatsStep);
-    };
-    const auto format = [&](std::size_t index, std::string_view where) { return TextOf(context, index, where); };
+    Ui::GameHudContext& context;
+    std::int32_t left;
+    std::int32_t box;
+    float top;
 
-    auto level = format(LevelText, "0x4149da");
+    void DrawLine(std::string_view text)
+    {
+        Ui::WindowDrawing::DrawClipped(context, left, Truncate(top), text, box);
+        top = F32(static_cast<double>(top) + StatsStep);
+    }
+};
+
+Core::Expected<void, std::string> DrawTheLevelAndLife(StatColumn& column, std::int32_t x, const Kernel::PetStats& stats)
+{
+    Ui::GameHudContext& context = column.context;
+    Render::SpriteBatch& sprites = context.sprites;
+    auto level = TextOf(context, LevelText, "0x4149da");
     if (!level.HasValue())
         return Core::Unexpected(std::move(level).Error());
     context.hud.textColors.text = LevelColor;
-    Ui::WindowDrawing::DrawInBox(context, x + LevelLeft, Truncate(top),
+    Ui::WindowDrawing::DrawInBox(context, x + LevelLeft, Truncate(column.top),
                                  Crt::Sprintf(level.Value(), static_cast<std::uint32_t>(stats.level)),
                                  Ui::WindowDrawing::BoxWidth(context, LevelBox));
-    top = F32(static_cast<double>(top) + FirstStep);
+    column.top = F32(static_cast<double>(column.top) + FirstStep);
 
-    auto life = format(LifeText, "0x414a55");
+    auto life = TextOf(context, LifeText, "0x414a55");
     if (!life.HasValue())
         return Core::Unexpected(std::move(life).Error());
     SetColors(context, LineColors);
     Ui::WindowDrawing::DrawClipped(
-        context, lineLeft, Truncate(top),
+        context, column.left, Truncate(column.top),
         Crt::Sprintf(life.Value(), static_cast<std::uint32_t>(stats.durability), std::uint32_t{MaxDurability}),
-        lineBox);
-    top = F32(static_cast<double>(top) + StatsStep);
+        column.box);
+    column.top = F32(static_cast<double>(column.top) + StatsStep);
     // 0x414ac8..0x414b3e
     sprites.SetColor(DurabilityBackColor);
-    sprites.ColorQuad(static_cast<float>(lineLeft), top, DurabilityBackWidth, DurabilityBackHeight);
+    sprites.ColorQuad(static_cast<float>(column.left), column.top, DurabilityBackWidth, DurabilityBackHeight);
     sprites.SetColor(DurabilityColor);
     const std::uint16_t durability = stats.durability < MaxDurability ? stats.durability : MaxDurability;
     const double scaled = static_cast<double>(durability) * static_cast<double>(InverseMaxDurability);
-    sprites.ColorQuad(static_cast<float>(lineLeft + 1), F32(static_cast<double>(top) + 1.0),
+    sprites.ColorQuad(static_cast<float>(column.left + 1), F32(static_cast<double>(column.top) + 1.0),
                       F32(scaled * DurabilityWidth), DurabilityHeight);
-    top = F32(static_cast<double>(top) + StatsStep);
+    column.top = F32(static_cast<double>(column.top) + StatsStep);
     sprites.SetColor(White);
     sprites.SetBlend(BlendMode::Alpha);
 
-    auto experience = format(ExperienceText, "0x414b7b");
+    auto experience = TextOf(context, ExperienceText, "0x414b7b");
     if (!experience.HasValue())
         return Core::Unexpected(std::move(experience).Error());
-    drawLine(Crt::Sprintf(experience.Value(), stats.experience, stats.nextExperience));
+    column.DrawLine(Crt::Sprintf(experience.Value(), stats.experience, stats.nextExperience));
+    return {};
+}
 
-    // 0x414bca..0x414d24: the horse, with its own access to the own record, the scepter's % (byte +0x16 of equipment
-    // slot 0).
-    float scepter = 0.0f;
-    if (type == 1)
-    {
-        const auto access = OwnAccess(context);
-        const Kernel::ItemState& weapon = own.equipment[0];
-        if (weapon.id != Kernel::EmptyOwnItemId)
-        {
-            auto scepterText = format(ScepterText, "0x414cc4");
-            if (!scepterText.HasValue())
-                return Core::Unexpected(std::move(scepterText).Error());
-            const auto percent = static_cast<float>(weapon.byte16);
-            drawLine(Crt::Sprintf(scepterText.Value(), static_cast<std::uint32_t>(weapon.byte16)));
-            scepter = F32(static_cast<double>(percent) * static_cast<double>(Percent));
-        }
-    }
-    // 0x414ebf..0x41518b: the damage of +0xc and +0xe. Type 0 adds the % (which only type 1 reads, so it is 0,
-    // Q-C1040); type 1, that of skill 0x3e (0x5516e0) with the own record open.
+// 0x414bca..0x414d24: the horse, with its own access to the own record, the scepter's % (byte +0x16 of equipment
+// slot 0).
+Core::Expected<float, std::string> DrawTheScepter(StatColumn& column)
+{
+    Ui::GameHudContext& context = column.context;
+    const auto access = OwnAccess(context);
+    const Kernel::ItemState& weapon = context.world.OwnCharacter().equipment[0];
+    if (weapon.id == Kernel::EmptyOwnItemId)
+        return 0.0f;
+    auto scepterText = TextOf(context, ScepterText, "0x414cc4");
+    if (!scepterText.HasValue())
+        return Core::Unexpected(std::move(scepterText).Error());
+    const auto percent = static_cast<float>(weapon.byte16);
+    column.DrawLine(Crt::Sprintf(scepterText.Value(), static_cast<std::uint32_t>(weapon.byte16)));
+    return F32(static_cast<double>(percent) * static_cast<double>(Percent));
+}
+
+// 0x414ebf..0x41518b: the damage of +0xc and +0xe. Type 0 adds the % (which only type 1 reads, so it is 0,
+// Q-C1040); type 1, that of skill 0x3e (0x5516e0) with the own record open.
+Core::Expected<void, std::string> DrawTheDamage(StatColumn& column, std::int32_t type, float scepter,
+                                                const Kernel::PetStats& stats)
+{
+    Ui::GameHudContext& context = column.context;
+    Kernel::WorldState& world = context.world;
     std::int32_t minimum = stats.word0c;
     std::int32_t maximum = stats.word0e;
     if (type == 0)
@@ -481,40 +497,45 @@ Core::Expected<void, std::string> DrawTheStats(Ui::GameHudContext& context, std:
         minimum += damage.min;
         maximum += damage.max;
     }
-    auto damageText = format(DamageText, "0x4151ac");
+    auto damageText = TextOf(context, DamageText, "0x4151ac");
     if (!damageText.HasValue())
         return Core::Unexpected(std::move(damageText).Error());
-    drawLine(Crt::Sprintf(damageText.Value(), minimum, maximum, static_cast<std::uint32_t>(stats.word12)));
-    auto speed = format(AttackSpeedText, "0x41520b");
+    column.DrawLine(Crt::Sprintf(damageText.Value(), minimum, maximum, static_cast<std::uint32_t>(stats.word12)));
+    auto speed = TextOf(context, AttackSpeedText, "0x41520b");
     if (!speed.HasValue())
         return Core::Unexpected(std::move(speed).Error());
-    drawLine(Crt::Sprintf(speed.Value(), static_cast<std::uint32_t>(stats.word10)));
+    column.DrawLine(Crt::Sprintf(speed.Value(), static_cast<std::uint32_t>(stats.word10)));
+    return {};
+}
 
-    // 0x415240..0x4155bd: in red if the own record's (+0x36 + +0x20, 16 bits) falls short. Always positive: the level
-    // is 16 bits.
+// 0x415240..0x4155bd: in red if the own record's (+0x36 + +0x20, 16 bits) falls short. Always positive: the level
+// is 16 bits.
+Core::Expected<void, std::string> DrawTheLeadership(StatColumn& column, const Kernel::PetStats& stats)
+{
+    Ui::GameHudContext& context = column.context;
     const std::int32_t leadership = static_cast<std::int32_t>(stats.level) * LeadershipPerLevel + LeadershipBase;
-    if (leadership > 0)
-    {
-        auto leadershipText = format(LeadershipText, "0x415343");
-        if (!leadershipText.HasValue())
-            return Core::Unexpected(std::move(leadershipText).Error());
-        const auto access = OwnAccess(context);
-        const auto own16 = static_cast<std::uint16_t>(own.word36 + own.leadership);
-        if (static_cast<std::int32_t>(own16) < leadership)
-            context.hud.textColors.text = LackingColor;
-        drawLine(Crt::Sprintf(leadershipText.Value(), leadership));
-        SetColors(context, LineColors);
-    }
+    if (leadership <= 0)
+        return {};
+    auto leadershipText = TextOf(context, LeadershipText, "0x415343");
+    if (!leadershipText.HasValue())
+        return Core::Unexpected(std::move(leadershipText).Error());
+    const auto access = OwnAccess(context);
+    const Kernel::OwnCharacterRecord& own = context.world.OwnCharacter();
+    const auto own16 = static_cast<std::uint16_t>(own.word36 + own.leadership);
+    if (static_cast<std::int32_t>(own16) < leadership)
+        context.hud.textColors.text = LackingColor;
+    column.DrawLine(Crt::Sprintf(leadershipText.Value(), leadership));
+    SetColors(context, LineColors);
+    return {};
+}
 
-    if (!commands)
-    {
-        if (type != 0)
-            return {};
-        return Core::Unexpected(std::string("0x415869: los datos del tipo 0 sin las órdenes no los llama nadie (las "
-                                            "llamadas de 0x424e40 y 0x416670 son con el tipo 1 o con las órdenes)"));
-    }
-    // 0x4155c8..0x4157af
-    auto commandsTitle = format(CommandsTitleText, "0x41560b");
+// 0x4155c8..0x4157af
+Core::Expected<void, std::string> DrawTheCommands(Ui::GameHudContext& context, std::int32_t x, std::int32_t y)
+{
+    Render::SpriteBatch& sprites = context.sprites;
+    // fild y; fst [ebp − 0x20]; fadd 100: the sum comes from the integer, and y's float is kept for the orders.
+    const auto floatY = static_cast<float>(y);
+    auto commandsTitle = TextOf(context, CommandsTitleText, "0x41560b");
     if (!commandsTitle.HasValue())
         return Core::Unexpected(std::move(commandsTitle).Error());
     SetColors(context, CommandsTitleColors);
@@ -524,7 +545,7 @@ Core::Expected<void, std::string> DrawTheStats(Ui::GameHudContext& context, std:
     SetColors(context, LineColors);
     for (std::size_t command = 0; command < CommandTops.size(); ++command)
     {
-        auto text = format(FirstCommandText + command, "0x415691");
+        auto text = TextOf(context, FirstCommandText + command, "0x415691");
         if (!text.HasValue())
             return Core::Unexpected(std::move(text).Error());
         const float commandY = F32(static_cast<double>(floatY) + CommandTops[command]);
@@ -546,7 +567,7 @@ Core::Expected<void, std::string> DrawTheStats(Ui::GameHudContext& context, std:
         if (mouseY < static_cast<double>(commandY) ||
             mouseY > static_cast<double>(commandY) + static_cast<double>(CommandHeight))
             continue;
-        auto help = format(FirstCommandHelpText + command, "0x415845");
+        auto help = TextOf(context, FirstCommandHelpText + command, "0x415845");
         if (!help.HasValue())
             return Core::Unexpected(std::move(help).Error());
         DrawHelp(context, Truncate(static_cast<double>(commandX)), Truncate(static_cast<double>(commandY)),
@@ -554,6 +575,39 @@ Core::Expected<void, std::string> DrawTheStats(Ui::GameHudContext& context, std:
         return {};
     }
     return {};
+}
+
+// 0x4149b0(type, x, y, stats, orders): the horse (type 1, no orders, from 0x424e40) or the raven (the object's +0x444,
+// which only 0x4167b0 writes, to 0, with the orders, from 0x416670).
+Core::Expected<void, std::string> DrawTheStats(Ui::GameHudContext& context, std::int32_t type, std::int32_t x,
+                                               std::int32_t y, const Kernel::PetStats& stats, bool commands)
+{
+    StatColumn column{.context = context,
+                      .left = x + LineLeft,
+                      .box = Ui::WindowDrawing::BoxWidth(context, LineBox),
+                      .top = F32(static_cast<double>(y) + StatsTop)};
+    if (auto drawn = DrawTheLevelAndLife(column, x, stats); !drawn.HasValue())
+        return drawn;
+    float scepter = 0.0f;
+    if (type == 1)
+    {
+        auto percent = DrawTheScepter(column);
+        if (!percent.HasValue())
+            return Core::Unexpected(std::move(percent).Error());
+        scepter = percent.Value();
+    }
+    if (auto damage = DrawTheDamage(column, type, scepter, stats); !damage.HasValue())
+        return damage;
+    if (auto leadership = DrawTheLeadership(column, stats); !leadership.HasValue())
+        return leadership;
+    if (!commands)
+    {
+        if (type != 0)
+            return {};
+        return Core::Unexpected(std::string("0x415869: los datos del tipo 0 sin las órdenes no los llama nadie (las "
+                                            "llamadas de 0x424e40 y 0x416670 son con el tipo 1 o con las órdenes)"));
+    }
+    return DrawTheCommands(context, x, y);
 }
 
 // 0x424e40(hero)

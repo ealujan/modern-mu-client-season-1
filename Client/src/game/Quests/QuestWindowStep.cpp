@@ -121,19 +121,68 @@ DialogRecordOf(const Tables::DialogTable& table, std::int32_t index, std::int32_
     return &table[static_cast<std::size_t>(index)];
 }
 
+// 0x419bf7..0x419c22: ((7 − (answers + lines)) · 0x12) / 2 + lines · 0x12 + 0x42, the signed division.
+std::int32_t AnswersTopOf(const Ui::GameUiContext& context, const QuestState& quest, const Ui::DialogBoxState& box)
+{
+    const std::int32_t top =
+        ((static_cast<std::int32_t>(Ui::DialogRowCount) - (box.answerCount + box.lineCount)) * Ui::DialogLineStep) / 2 +
+        box.lineCount * Ui::DialogLineStep + AnswersTop;
+    if (quest.currentState != QuestInProgress && context.world.Panels().delegated.quest == QuestDialogWindow)
+        return AnswersTopWithoutTheQuest;
+    return top;
+}
+
+// Whether the answer's conditions failed, which keeps its next dialog from showing.
+Core::Expected<bool, std::string> RunTheAnswerAction(const Ui::GameUiContext& context, QuestState& quest,
+                                                     const Tables::TablesState& tables, std::int32_t action)
+{
+    Kernel::MouseState& mouse = context.world.Mouse();
+    switch (action)
+    {
+    case static_cast<std::int32_t>(Tables::DialogAction::CheckAndAccept):
+    {
+        // 0x419cd7..0x419d0e: 0x418fb0(record, 1); if they are not met, 0x419710 with the dialog they left.
+        const QuestContext questContext{
+            .world = context.world, .quest = quest, .tables = tables, .random = context.random, .texts = context.texts};
+        const auto checked = CheckTheQuestConditions(questContext, quest.current, true);
+        if (!checked.HasValue())
+            return Core::Unexpected(checked.Error());
+        if (!checked.Value())
+        {
+            if (auto shown = Ui::ShowTheQuestDialog(context.world.DialogBox(), context.world.Dialogs(), &tables.dialogs,
+                                                    context.texts, quest.dialog);
+                !shown.HasValue())
+                return Core::Unexpected(shown.Error());
+            return true;
+        }
+        if (auto sent = SendTheQuestState(context, quest, "0x419d13"); !sent.HasValue())
+            return Core::Unexpected(sent.Error());
+        return false;
+    }
+    case static_cast<std::int32_t>(Tables::DialogAction::Close):
+        // 0x41a320..0x41a335: the click spent again and 0x419900.
+        SpendTheClick(mouse);
+        if (auto closed = CloseTheQuestWindow(context, "0x41a335"); !closed.HasValue())
+            return Core::Unexpected(closed.Error());
+        return false;
+    case static_cast<std::int32_t>(Tables::DialogAction::Accept):
+        SpendTheClick(mouse);
+        if (auto sent = SendTheQuestState(context, quest, "0x41a35b"); !sent.HasValue())
+            return Core::Unexpected(sent.Error());
+        return false;
+    default:
+        return false;
+    }
+}
+
 // 0x419bd0.
 Core::Expected<void, std::string> StepTheQuestAnswers(const Ui::GameUiContext& context, QuestState& quest,
                                                       const Tables::TablesState& tables)
 {
     Ui::DialogBoxState& box = context.world.DialogBox();
     Kernel::MouseState& mouse = context.world.Mouse();
-    // 0x419bf7..0x419c22: ((7 − (answers + lines)) · 0x12) / 2 + lines · 0x12 + 0x42, the signed division.
     const std::int32_t answers = box.answerCount;
-    std::int32_t top =
-        ((static_cast<std::int32_t>(Ui::DialogRowCount) - (answers + box.lineCount)) * Ui::DialogLineStep) / 2 +
-        box.lineCount * Ui::DialogLineStep + AnswersTop;
-    if (quest.currentState != QuestInProgress && context.world.Panels().delegated.quest == QuestDialogWindow)
-        top = AnswersTopWithoutTheQuest;
+    const std::int32_t top = AnswersTopOf(context, quest, box);
     // 0x419c3f..0x419c7e: leaves with nothing.
     if (context.mouseY < 0)
         return {};
@@ -157,44 +206,10 @@ Core::Expected<void, std::string> StepTheQuestAnswers(const Ui::GameUiContext& c
     const auto record = DialogRecordOf(tables.dialogs, box.dialogIndex, row, "0x419cc7");
     if (!record.HasValue())
         return Core::Unexpected(record.Error());
-    const QuestContext questContext{
-        .world = context.world, .quest = quest, .tables = tables, .random = context.random, .texts = context.texts};
-    bool failed = false;
-    switch (record.Value()->actions[static_cast<std::size_t>(row)])
-    {
-    case static_cast<std::int32_t>(Tables::DialogAction::CheckAndAccept):
-    {
-        // 0x419cd7..0x419d0e: 0x418fb0(record, 1); if they are not met, 0x419710 with the dialog they left.
-        const auto checked = CheckTheQuestConditions(questContext, quest.current, true);
-        if (!checked.HasValue())
-            return Core::Unexpected(checked.Error());
-        if (!checked.Value())
-        {
-            failed = true;
-            if (auto shown =
-                    Ui::ShowTheQuestDialog(box, context.world.Dialogs(), &tables.dialogs, context.texts, quest.dialog);
-                !shown.HasValue())
-                return shown;
-            break;
-        }
-        if (auto sent = SendTheQuestState(context, quest, "0x419d13"); !sent.HasValue())
-            return sent;
-        break;
-    }
-    case static_cast<std::int32_t>(Tables::DialogAction::Close):
-        // 0x41a320..0x41a335: the click spent again and 0x419900.
-        SpendTheClick(mouse);
-        if (auto closed = CloseTheQuestWindow(context, "0x41a335"); !closed.HasValue())
-            return closed;
-        break;
-    case static_cast<std::int32_t>(Tables::DialogAction::Accept):
-        SpendTheClick(mouse);
-        if (auto sent = SendTheQuestState(context, quest, "0x41a35b"); !sent.HasValue())
-            return sent;
-        break;
-    default:
-        break;
-    }
+    const auto failed =
+        RunTheAnswerAction(context, quest, tables, record.Value()->actions[static_cast<std::size_t>(row)]);
+    if (!failed.HasValue())
+        return Core::Unexpected(failed.Error());
     // 0x41a996..0x41a99a: with any action.
     context.world.RequestSound(ButtonSound);
     // 0x41a99f..0x41a9c5: the dialog it leads to, with [0x6d5e28] read again.
@@ -202,7 +217,7 @@ Core::Expected<void, std::string> StepTheQuestAnswers(const Ui::GameUiContext& c
     if (!now.HasValue())
         return Core::Unexpected(now.Error());
     const std::int32_t next = now.Value()->next[static_cast<std::size_t>(row)];
-    if (next <= 0 || failed)
+    if (next <= 0 || failed.Value())
         return {};
     return Ui::ShowTheQuestDialog(box, context.world.Dialogs(), &tables.dialogs, context.texts, next);
 }

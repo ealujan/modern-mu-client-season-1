@@ -350,9 +350,31 @@ void CreditsWindow::NextGroup(CreditsStep& step)
     m_nameCount = count;
 }
 
-void CreditsWindow::StepRow(std::size_t row, double elapsedMs, CreditsStep& step)
+void CreditsWindow::HoldTheNames(double elapsedMs)
 {
     using Tables::CreditKind;
+    m_rowHold += elapsedMs;
+    if (!(m_rowHold > RowHoldMs))
+    {
+        return;
+    }
+    m_rowHold = 0.0;
+    m_rowStates[NameRow] = Leaving;
+    const std::uint8_t next = KindAt(m_next);
+    if (next == static_cast<std::uint8_t>(CreditKind::Name))
+    {
+        return;
+    }
+    m_rowStates[1] = Leaving;
+    if (next == static_cast<std::uint8_t>(CreditKind::Role))
+    {
+        return;
+    }
+    m_rowStates[0] = Leaving;
+}
+
+void CreditsWindow::StepRow(std::size_t row, double elapsedMs, CreditsStep& step)
+{
     std::uint8_t& alpha = m_barAlphas[row];
     switch (m_rowStates[row])
     {
@@ -369,33 +391,13 @@ void CreditsWindow::StepRow(std::size_t row, double elapsedMs, CreditsStep& step
         return;
     }
     case Staying:
-    {
         // Only the names one counts: at 2.3 s the names leave, the role if what follows is not a
         // name and the title if it is not a role either.
-        if (row != NameRow)
+        if (row == NameRow)
         {
-            return;
+            HoldTheNames(elapsedMs);
         }
-        m_rowHold += elapsedMs;
-        if (!(m_rowHold > RowHoldMs))
-        {
-            return;
-        }
-        m_rowHold = 0.0;
-        m_rowStates[NameRow] = Leaving;
-        const std::uint8_t next = KindAt(m_next);
-        if (next == static_cast<std::uint8_t>(CreditKind::Name))
-        {
-            return;
-        }
-        m_rowStates[1] = Leaving;
-        if (next == static_cast<std::uint8_t>(CreditKind::Role))
-        {
-            return;
-        }
-        m_rowStates[0] = Leaving;
         return;
-    }
     case Leaving:
     {
         auto left = static_cast<std::int16_t>(alpha - static_cast<int>(elapsedMs * -BarFade));

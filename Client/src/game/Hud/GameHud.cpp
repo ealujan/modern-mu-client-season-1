@@ -671,6 +671,31 @@ Core::Expected<bool, std::string> DrawTheArrows(Frame& frame)
 // ---------------------------------------------------------------------------------------------------------------
 // 8. The helper and the summon (0x5ab210).
 
+// The helper's name: its text, or its item's name.
+Core::Expected<std::string, std::string> ThePetName(Frame& frame, std::int16_t pet)
+{
+    std::optional<std::size_t> text;
+    if (pet == UniriaModel)
+        text = UniriaText;
+    else if (pet == DinorantModel)
+        text = DinorantText;
+    else if (pet == DarkHorseModel)
+        text = DarkHorseText;
+    else if (pet == FenrirModel)
+        text = FenrirText;
+    if (text)
+    {
+        auto found = TextOf(frame, *text, "0x5ab2f0");
+        if (!found.HasValue())
+            return Core::Unexpected(found.Error());
+        return std::string(found.Value());
+    }
+    auto record = ItemRecordOf(frame, pet - static_cast<std::int32_t>(Tables::FirstItemModel), "0x5ab2f0");
+    if (!record.HasValue())
+        return Core::Unexpected(record.Error());
+    return Items::ItemRecordName(record.Value());
+}
+
 Core::Expected<std::int32_t, std::string> DrawTheHelper(Frame& frame, bool arrowsShown)
 {
     Render::SpriteBatch& sprites = frame.context.sprites;
@@ -690,32 +715,11 @@ Core::Expected<std::int32_t, std::string> DrawTheHelper(Frame& frame, bool arrow
             fill = (static_cast<std::uint32_t>(frame.own.equipment[HelperSlot].durability) * 50u) / 255u;
         }
         sprites.SetBlend(BlendMode::Alpha);
-        std::string name;
-        std::optional<std::size_t> text;
-        if (pet == UniriaModel)
-            text = UniriaText;
-        else if (pet == DinorantModel)
-            text = DinorantText;
-        else if (pet == DarkHorseModel)
-            text = DarkHorseText;
-        else if (pet == FenrirModel)
-            text = FenrirText;
-        if (text)
-        {
-            auto found = TextOf(frame, *text, "0x5ab2f0");
-            if (!found.HasValue())
-                return Core::Unexpected(found.Error());
-            name = std::string(found.Value());
-        }
-        else
-        {
-            auto record = ItemRecordOf(frame, pet - static_cast<std::int32_t>(Tables::FirstItemModel), "0x5ab2f0");
-            if (!record.HasValue())
-                return Core::Unexpected(record.Error());
-            name = Items::ItemRecordName(record.Value());
-        }
-        if (!name.empty())
-            DrawHudText(frame, Truncate(x) + 50, Truncate(y), name, true);
+        auto name = ThePetName(frame, pet);
+        if (!name.HasValue())
+            return Core::Unexpected(std::move(name).Error());
+        if (!name.Value().empty())
+            DrawHudText(frame, Truncate(x) + 50, Truncate(y), name.Value(), true);
         Ui::DrawGauge(sprites, x, F32(static_cast<double>(y) + 12.0), 50.0f, 2.0f, static_cast<float>(fill), false,
                       true);
         top = Truncate(y) + 0x17;
@@ -744,6 +748,44 @@ bool ShowsNoDurability(std::int16_t type)
 {
     return type == static_cast<std::int16_t>(BoltsType) || type == static_cast<std::int16_t>(ArrowsType) ||
            (type >= 0x1a00 && type <= 0x1a03) || type == 0x1a25;
+}
+
+// The warning of `durability` out of `maximum`, with its colors; none above half.
+std::optional<std::uint8_t> DurabilityWarning(Kernel::HudState& hud, std::uint8_t durability, std::uint16_t maximum)
+{
+    if (durability == 0)
+    {
+        hud.textColors = Render::Text::TextColors{.text = Render::PackedColor{0xffffffffu},
+                                                  .background = Render::PackedColor{0x800a0affu}};
+        return std::uint8_t{8};
+    }
+    // 0x5aaf6d..0x5aafce: fild of the maximum, stored in float, times 0.2, 0.3 and 0.5 in float, against the
+    // durability in the x87.
+    const auto current = static_cast<double>(durability);
+    const auto limit = static_cast<double>(static_cast<float>(maximum));
+    if (current <= limit * static_cast<double>(0.2f))
+    {
+        hud.textColors.text = Render::PackedColor{0xff0a0affu};
+        return std::uint8_t{7};
+    }
+    if (current <= limit * static_cast<double>(0.3f))
+    {
+        hud.textColors.text = Render::PackedColor{0xff009cffu};
+        return std::uint8_t{6};
+    }
+    if (current <= limit * static_cast<double>(0.5f))
+    {
+        hud.textColors.text = Render::PackedColor{0xff00e4ffu};
+        return std::uint8_t{5};
+    }
+    return std::nullopt;
+}
+
+bool LacksTheRequirements(const Frame& frame, const Kernel::ItemState& item)
+{
+    return static_cast<std::uint16_t>(frame.own.agility * 2) < item.word20 ||
+           static_cast<std::uint16_t>(frame.own.energy * 2) < item.word22 ||
+           static_cast<std::uint16_t>(frame.own.word2a + frame.own.strength) < item.word1e;
 }
 
 Core::Expected<void, std::string> DrawTheDurability(Frame& frame, std::int32_t top)
@@ -778,38 +820,8 @@ Core::Expected<void, std::string> DrawTheDurability(Frame& frame, std::int32_t t
             if (item.id == 0x1a0a)
                 maximum = 200;
             const std::uint8_t durability = item.durability;
-            bool shown = true;
-            if (durability == 0)
-            {
-                warning = std::uint8_t{8};
-                hud.textColors = Render::Text::TextColors{.text = Render::PackedColor{0xffffffffu},
-                                                          .background = Render::PackedColor{0x800a0affu}};
-            }
-            else
-            {
-                // 0x5aaf6d..0x5aafce: fild of the maximum, stored in float, times 0.2, 0.3 and 0.5 in float, against
-                // the durability in the x87.
-                const auto current = static_cast<double>(durability);
-                const auto limit = static_cast<double>(static_cast<float>(maximum));
-                if (current <= limit * static_cast<double>(0.2f))
-                {
-                    warning = std::uint8_t{7};
-                    hud.textColors.text = Render::PackedColor{0xff0a0affu};
-                }
-                else if (current <= limit * static_cast<double>(0.3f))
-                {
-                    warning = std::uint8_t{6};
-                    hud.textColors.text = Render::PackedColor{0xff009cffu};
-                }
-                else if (current <= limit * static_cast<double>(0.5f))
-                {
-                    warning = std::uint8_t{5};
-                    hud.textColors.text = Render::PackedColor{0xff00e4ffu};
-                }
-                else
-                    shown = false;
-            }
-            if (shown)
+            warning = DurabilityWarning(hud, durability, maximum);
+            if (warning)
             {
                 // 0x6c9304
                 const std::string text =
@@ -820,9 +832,7 @@ Core::Expected<void, std::string> DrawTheDurability(Frame& frame, std::int32_t t
             }
         }
         // 0x5ab04e: without the requirements, warning 3, also on the arrows and the helpers.
-        if (static_cast<std::uint16_t>(frame.own.agility * 2) < item.word20 ||
-            static_cast<std::uint16_t>(frame.own.energy * 2) < item.word22 ||
-            static_cast<std::uint16_t>(frame.own.word2a + frame.own.strength) < item.word1e)
+        if (LacksTheRequirements(frame, item))
             warning = std::uint8_t{3};
         if (warning && !frame.context.projecting)
             item.warning = *warning;
@@ -1174,6 +1184,111 @@ void DrawSkillQuad(Frame& frame, std::uint16_t slot, std::int32_t index, int x, 
          F32((static_cast<double>(height) - 1.0) * Texel));
 }
 
+bool TintedByThePetOrTheMap(Frame& frame, std::uint32_t skill, std::uint8_t kind)
+{
+    const auto pet = static_cast<std::int16_t>(frame.hero.pet.model);
+    const Maps::MapId map = frame.context.world.CurrentMap();
+    bool tinted = false;
+    if ((skill == 0x2c || skill == 0x2d || skill == 0x2e || skill == 0x39 || skill == 0x49 || skill == 0x4a) &&
+        (map != CastleSiegeMap || !frame.context.world.CastleFlags().siegeActive))
+        tinted = true;
+    if ((frame.hero.flags78 & 0x200u) != 0x200u && kind == 2)
+        tinted = true;
+    if (skill == 0x2f)
+    {
+        if (!IsRiding(pet))
+            tinted = true;
+    }
+    else if (((skill > 0x11 && skill < 0x18) || skill == 0x38) && IsRiding(pet))
+        tinted = true;
+    return tinted;
+}
+
+bool TintedByThePartyOrTheHelper(Frame& frame, std::uint32_t skill)
+{
+    const Maps::MapId map = frame.context.world.CurrentMap();
+    bool tinted = false;
+    // 0x5a5c43 and 0x5a5de2: the helper without durability, read with a nested access to the record.
+    const auto helperWornOut = [&frame]
+    {
+        const auto nested = OwnAccess(frame);
+        return frame.own.equipment[HelperSlot].durability == 0;
+    };
+    if (skill == 0x3f)
+    {
+        if (frame.context.hud.partyCount < 1)
+            tinted = true;
+    }
+    else if (skill == 0x3e && helperWornOut())
+        tinted = true;
+    if (map < FirstChaosCastleMap || map > LastChaosCastleMap)
+    {
+        if (skill == 0x3e && helperWornOut())
+            tinted = true;
+    }
+    else if (skill == 0x3e || skill == 0x31 || (skill > 0x77 && skill < 0x7c))
+        tinted = true;
+    return tinted;
+}
+
+// Whether the skill is drawn tinted red: it cannot be used.
+Core::Expected<bool, std::string> IsTheSkillTinted(Frame& frame, std::uint32_t skill)
+{
+    std::uint8_t kind = 0;
+    {
+        auto record = SkillRecordOf(frame, skill, "0x5a5926");
+        if (!record.HasValue())
+            return Core::Unexpected(record.Error());
+        const auto entry = SkillAccess(frame, skill);
+        kind = ByteAt(record.Value(), 0x31);
+    }
+    bool tinted = TintedByThePetOrTheMap(frame, skill, kind);
+    const std::int32_t energy = frame.own.word30 + frame.own.energy;
+    auto cannot = CannotUseTheSkill(frame, skill, energy, 0);
+    if (!cannot.HasValue())
+        return Core::Unexpected(cannot.Error());
+    if (cannot.Value())
+        tinted = true;
+    if (TintedByThePartyOrTheHelper(frame, skill))
+        tinted = true;
+    cannot = CannotUseTheSkill(frame, skill, energy, frame.own.word36 + frame.own.leadership);
+    if (!cannot.HasValue())
+        return Core::Unexpected(cannot.Error());
+    if (cannot.Value())
+        tinted = true;
+    return tinted;
+}
+
+struct IconPlace
+{
+    int x = 0;
+    int y = 0;
+    int width = 0;
+    int height = 0;
+};
+
+// The skill's icon; true for the command skills, which carry their number.
+bool DrawTheIcon(Frame& frame, std::uint32_t skill, const IconPlace& place)
+{
+    const auto [x, y, width, height] = place;
+    if (skill >= 0x78 && skill <= 0x7c)
+    {
+        DrawSkillQuad(frame, 300, static_cast<std::int32_t>(skill) - 0x78, x, y, width, height);
+        return true;
+    }
+    if (skill == 0x4c)
+    {
+        Quad(frame.context.sprites, 300, static_cast<float>(x), static_cast<float>(y), static_cast<float>(width),
+             static_cast<float>(height), F32(static_cast<double>(width * 4) * Texel), 0.0f,
+             F32(static_cast<double>(width) * Texel), F32((static_cast<double>(height) - 1.0) * Texel));
+        return false;
+    }
+    const bool first = skill < 0x39;
+    DrawSkillQuad(frame, first ? 0x12a : 299, static_cast<std::int32_t>(skill) - (first ? 1 : 0x39), x, y, width,
+                  height);
+    return skill > 0x71;
+}
+
 // 0x5a5860(index, x, y, w, h): skill `index` of the own record (+0x6c + index; from 0x78 on, the index is the
 // skill), tinted red if it cannot be used, with its delay and its number.
 Core::Expected<void, std::string> DrawTheSkillIcon(Frame& frame, std::uint32_t index, int x, int y, int width,
@@ -1194,83 +1309,12 @@ Core::Expected<void, std::string> DrawTheSkillIcon(Frame& frame, std::uint32_t i
         }
         if (skill == 0)
             return {};
-        std::uint8_t kind = 0;
-        {
-            auto record = SkillRecordOf(frame, skill, "0x5a5926");
-            if (!record.HasValue())
-                return Core::Unexpected(record.Error());
-            const auto entry = SkillAccess(frame, skill);
-            kind = ByteAt(record.Value(), 0x31);
-        }
-        const auto pet = static_cast<std::int16_t>(frame.hero.pet.model);
-        const Maps::MapId map = frame.context.world.CurrentMap();
-        bool tinted = false;
-        if ((skill == 0x2c || skill == 0x2d || skill == 0x2e || skill == 0x39 || skill == 0x49 || skill == 0x4a) &&
-            (map != CastleSiegeMap || !frame.context.world.CastleFlags().siegeActive))
-            tinted = true;
-        if ((frame.hero.flags78 & 0x200u) != 0x200u && kind == 2)
-            tinted = true;
-        if (skill == 0x2f)
-        {
-            if (!IsRiding(pet))
-                tinted = true;
-        }
-        else if (((skill > 0x11 && skill < 0x18) || skill == 0x38) && IsRiding(pet))
-            tinted = true;
-        const std::int32_t energy = frame.own.word30 + frame.own.energy;
-        auto cannot = CannotUseTheSkill(frame, skill, energy, 0);
-        if (!cannot.HasValue())
-            return Core::Unexpected(cannot.Error());
-        if (cannot.Value())
-            tinted = true;
-        // 0x5a5c43 and 0x5a5de2: the helper without durability, read with a nested access to the record.
-        const auto helperWornOut = [&frame]
-        {
-            const auto nested = OwnAccess(frame);
-            return frame.own.equipment[HelperSlot].durability == 0;
-        };
-        if (skill == 0x3f)
-        {
-            if (frame.context.hud.partyCount < 1)
-                tinted = true;
-        }
-        else if (skill == 0x3e && helperWornOut())
-            tinted = true;
-        if (map < FirstChaosCastleMap || map > LastChaosCastleMap)
-        {
-            if (skill == 0x3e && helperWornOut())
-                tinted = true;
-        }
-        else if (skill == 0x3e || skill == 0x31 || (skill > 0x77 && skill < 0x7c))
-            tinted = true;
-        cannot = CannotUseTheSkill(frame, skill, energy, frame.own.word36 + frame.own.leadership);
-        if (!cannot.HasValue())
-            return Core::Unexpected(cannot.Error());
-        if (cannot.Value())
-            tinted = true;
-        if (tinted)
+        auto tinted = IsTheSkillTinted(frame, skill);
+        if (!tinted.HasValue())
+            return Core::Unexpected(std::move(tinted).Error());
+        if (tinted.Value())
             sprites.SetColor(SkillTint);
-
-        bool numbered = false;
-        if (skill >= 0x78 && skill <= 0x7c)
-        {
-            DrawSkillQuad(frame, 300, static_cast<std::int32_t>(skill) - 0x78, x, y, width, height);
-            numbered = true;
-        }
-        else if (skill == 0x4c)
-        {
-            Quad(sprites, 300, static_cast<float>(x), static_cast<float>(y), static_cast<float>(width),
-                 static_cast<float>(height), F32(static_cast<double>(width * 4) * Texel), 0.0f,
-                 F32(static_cast<double>(width) * Texel), F32((static_cast<double>(height) - 1.0) * Texel));
-        }
-        else
-        {
-            const bool first = skill < 0x39;
-            DrawSkillQuad(frame, first ? 0x12a : 299, static_cast<std::int32_t>(skill) - (first ? 1 : 0x39), x, y,
-                          width, height);
-            numbered = skill > 0x71;
-        }
-        if (numbered)
+        if (DrawTheIcon(frame, skill, IconPlace{.x = x, .y = y, .width = width, .height = height}))
         {
             // 0x5a61e7: the command skill's number, from 1.
             sprites.SetColor(SkillColor);
@@ -1389,12 +1433,8 @@ Core::Expected<void, std::string> HelpWithValues(Frame& frame, int x, int y, std
     return {};
 }
 
-Core::Expected<void, std::string> DrawTheMainBar(Frame& frame)
+Core::Expected<void, std::string> DrawTheOrbs(Frame& frame)
 {
-    Render::SpriteBatch& sprites = frame.context.sprites;
-    Ui::PanelRegistry& panels = frame.panels;
-    sprites.SetBlend(BlendMode::Alpha);
-    sprites.SetColor(White);
     std::uint16_t maxLife = 0;
     std::uint16_t life = 0;
     std::uint16_t maxMana = 0;
@@ -1420,10 +1460,13 @@ Core::Expected<void, std::string> DrawTheMainBar(Frame& frame)
     }
     DrawOrb(frame, 0xeb, 489.0f, missingMana);
     if (MouseIn(frame, 489, 432, 542, 480))
-    {
-        if (auto help = HelpWithValues(frame, 495, 419, ManaHelpText, mana, maxMana, "0x5a9934"); !help.HasValue())
-            return help;
-    }
+        return HelpWithValues(frame, 495, 419, ManaHelpText, mana, maxMana, "0x5a9934");
+    return {};
+}
+
+// The party, character and inventory buttons: their help and, open, their pressed look.
+Core::Expected<void, std::string> DrawTheBarButtons(Frame& frame)
+{
     struct Button
     {
         int left = 0;
@@ -1441,16 +1484,17 @@ Core::Expected<void, std::string> DrawTheMainBar(Frame& frame)
             if (auto help = HelpWithText(frame, button.left, 437, button.help, "0x5a99a0"); !help.HasValue())
                 return help;
         }
-        if (panels.IsOpen(button.panel))
-            Quad(sprites, button.slot, static_cast<float>(button.left), 452.0f, 24.0f, 24.0f, 0.0f, 0.0f, 0.75f, 0.75f);
+        if (frame.panels.IsOpen(button.panel))
+            Quad(frame.context.sprites, button.slot, static_cast<float>(button.left), 452.0f, 24.0f, 24.0f, 0.0f, 0.0f,
+                 0.75f, 0.75f);
     }
-    // 0x5a9c98..0x5a9dd3: with the mouse over the friends button, the three-line help (texts 1043 to 1045) that
-    // 0x78793c8 builds and 0x5af090 draws, the tooltip one of milestone 4; it only draws, but the icons that follow
-    // come out with the blend and color it leaves (P-C63). 0x5a9ddb: 0x4a5120, the friends and letters icons of the old
-    // UI (CL9 milestone 10), with the window list (the projection's copy in an intermediate drawing).
-    Ui::DrawTheFriendBarIcons(
-        frame.context.oldWindows != nullptr ? *frame.context.oldWindows : frame.context.world.OldWindows(), sprites);
-    // 0x5a9de6: 0x40a5b0, the commands button.
+    return {};
+}
+
+// 0x5a9de6: 0x40a5b0, the commands button; and the guild's.
+Core::Expected<void, std::string> DrawTheCommandsAndGuildButtons(Frame& frame)
+{
+    Render::SpriteBatch& sprites = frame.context.sprites;
     if (MouseIn(frame, 6, 435, 59, 454))
     {
         if (auto help = HelpWithText(frame, 6, 420, CommandsHelpText, "0x40a5f6"); !help.HasValue())
@@ -1463,22 +1507,15 @@ Core::Expected<void, std::string> DrawTheMainBar(Frame& frame)
         if (auto help = HelpWithText(frame, 582, 444, GuildHelpText, "0x5a9cb2"); !help.HasValue())
             return help;
     }
-    if (panels.IsOpen(Ui::GuildPanel))
+    if (frame.panels.IsOpen(Ui::GuildPanel))
         Quad(sprites, 0xfa, 582.0f, 459.0f, 52.0f, 18.0f, 0.0f, 0.0f, 0.8125f, 0.5625f);
-    {
-        const auto own = OwnAccess(frame);
-        if (frame.own.byte6a != 0)
-        {
-            sprites.SetColor(SkillColor);
-            if (auto icon = DrawTheSkillIcon(frame, frame.hero.skillIndex, 304, 444, 32, 36); !icon.HasValue())
-                return icon;
-            if (frame.context.world.GameUi().skillListOpen != 0)
-            {
-                if (auto list = DrawTheSkillList(frame); !list.HasValue())
-                    return list;
-            }
-        }
-    }
+    return {};
+}
+
+// The hero's cell, the life and the mana, and the quick slots' counts.
+Core::Expected<void, std::string> DrawTheBarNumbers(Frame& frame)
+{
+    Render::SpriteBatch& sprites = frame.context.sprites;
     sprites.SetBlend(BlendMode::Alpha);
     sprites.SetColor(Color{0.6f, 0.6f, 0.6f, 1.0f});
     std::uint8_t cell = 0;
@@ -1509,6 +1546,42 @@ Core::Expected<void, std::string> DrawTheMainBar(Frame& frame)
         if (count.Value() > 0)
             Ui::DrawNumber(sprites, F32(static_cast<double>(slot) * 31.0 + 226.0), 447.0f, count.Value(), 9.0f, 10.0f);
     }
+    return {};
+}
+
+Core::Expected<void, std::string> DrawTheMainBar(Frame& frame)
+{
+    Render::SpriteBatch& sprites = frame.context.sprites;
+    sprites.SetBlend(BlendMode::Alpha);
+    sprites.SetColor(White);
+    if (auto orbs = DrawTheOrbs(frame); !orbs.HasValue())
+        return orbs;
+    if (auto buttons = DrawTheBarButtons(frame); !buttons.HasValue())
+        return buttons;
+    // 0x5a9c98..0x5a9dd3: with the mouse over the friends button, the three-line help (texts 1043 to 1045) that
+    // 0x78793c8 builds and 0x5af090 draws, the tooltip one of milestone 4; it only draws, but the icons that follow
+    // come out with the blend and color it leaves (P-C63). 0x5a9ddb: 0x4a5120, the friends and letters icons of the old
+    // UI (CL9 milestone 10), with the window list (the projection's copy in an intermediate drawing).
+    Ui::DrawTheFriendBarIcons(
+        frame.context.oldWindows != nullptr ? *frame.context.oldWindows : frame.context.world.OldWindows(), sprites);
+    if (auto buttons = DrawTheCommandsAndGuildButtons(frame); !buttons.HasValue())
+        return buttons;
+    {
+        const auto own = OwnAccess(frame);
+        if (frame.own.byte6a != 0)
+        {
+            sprites.SetColor(SkillColor);
+            if (auto icon = DrawTheSkillIcon(frame, frame.hero.skillIndex, 304, 444, 32, 36); !icon.HasValue())
+                return icon;
+            if (frame.context.world.GameUi().skillListOpen != 0)
+            {
+                if (auto list = DrawTheSkillList(frame); !list.HasValue())
+                    return list;
+            }
+        }
+    }
+    if (auto numbers = DrawTheBarNumbers(frame); !numbers.HasValue())
+        return numbers;
     // 0x5aa980: 0x621a90, the pops of the 2D matrices, which MuRet sets up per pass.
     return {};
 }
@@ -1617,16 +1690,12 @@ std::uint16_t ObjectCursorOf(Maps::MapId map, std::int16_t type)
                        (map == Maps::DeviasMap && type == 0x5b) || (map == Maps::NoriaMap && type == 0x26);
     return leans ? LeanCursor : SitCursor;
 }
-} // namespace
 
-Core::Expected<void, std::string> DrawTheHud(Ui::GameHudContext& context, const ModuleStates& states)
+Core::Expected<void, std::string> DrawTheStatusIndicators(Frame& frame)
 {
+    Ui::GameHudContext& context = frame.context;
+    const ModuleStates& states = frame.states;
     Kernel::WorldState& world = context.world;
-    Ui::PanelRegistry panels(world, context.random);
-    Frame frame{
-        .context = context, .states = states, .own = world.OwnCharacter(), .hero = world.Hero(), .panels = panels};
-    Kernel::HudState& hud = context.hud;
-    hud.textColors.text = Render::PackedColor{0xffffffffu};
     // 1. 0x5a7520.
     DrawTheSands(frame);
     // 2. 0x5a7640..0x5a7cbd: the war and Battle Soccer scoreboards.
@@ -1650,8 +1719,12 @@ Core::Expected<void, std::string> DrawTheHud(Ui::GameHudContext& context, const 
             return bars;
     }
     // 6. 0x42a660.
-    if (auto icons = DrawTheStatusIcons(frame); !icons.HasValue())
-        return icons;
+    return DrawTheStatusIcons(frame);
+}
+
+Core::Expected<void, std::string> DrawTheHeroWarnings(Frame& frame)
+{
+    Ui::GameHudContext& context = frame.context;
     // 7..9. 0x5ab810, 0x5ab210 and 0x5aac20.
     auto arrows = DrawTheArrows(frame);
     if (!arrows.HasValue())
@@ -1665,8 +1738,15 @@ Core::Expected<void, std::string> DrawTheHud(Ui::GameHudContext& context, const 
     DrawTheMacroTime(frame);
     // 11.
     context.sprites.SetColor(White);
-    if (auto event = DrawTheEventObject(frame); !event.HasValue())
-        return event;
+    return DrawTheEventObject(frame);
+}
+
+Core::Expected<void, std::string> DrawTheBubblesAndSigns(Frame& frame)
+{
+    Ui::GameHudContext& context = frame.context;
+    const ModuleStates& states = frame.states;
+    Kernel::WorldState& world = context.world;
+    Kernel::HudState& hud = context.hud;
     // 12. 0x5a9050: the bubbles and the names over the heads (0x77e1be0, Chat/ChatBubbleDraw). It draws no rand() and
     // writes in each entry where it ended up (+0x278..+0x284), which the right click of 0x557650 reads.
     Chat::ChatBubbleDrawContext bubbles{.world = world,
@@ -1696,8 +1776,15 @@ Core::Expected<void, std::string> DrawTheHud(Ui::GameHudContext& context, const 
                                             .dcFont = hud.dcFont,
                                             .texts = context.texts,
                                             .projecting = context.projecting};
-    if (auto drawn = PersonalShop::DrawTheShopSigns(signs); !drawn.HasValue())
-        return drawn;
+    return PersonalShop::DrawTheShopSigns(signs);
+}
+
+Core::Expected<void, std::string> DrawTheDuelSlidesClockAndLog(Frame& frame)
+{
+    Ui::GameHudContext& context = frame.context;
+    const ModuleStates& states = frame.states;
+    Kernel::WorldState& world = context.world;
+    Kernel::HudState& hud = context.hud;
     // 14. 0x5a6cc0: the duel score, with 0x78abad8, which the AA turns on (CL9 milestone 7).
     Social::DrawTheDuelScore(context, frame.panels);
     // 15. 0x46b090: the Slide.bmd banner ([0x5763528]).
@@ -1723,6 +1810,25 @@ Core::Expected<void, std::string> DrawTheHud(Ui::GameHudContext& context, const 
                               .chatOpen = world.GameUi().chatOpen,
                               .crywolfStage = world.Crywolf().stage,
                               .texts = context.texts});
+    return {};
+}
+} // namespace
+
+Core::Expected<void, std::string> DrawTheHud(Ui::GameHudContext& context, const ModuleStates& states)
+{
+    Kernel::WorldState& world = context.world;
+    Ui::PanelRegistry panels(world, context.random);
+    Frame frame{
+        .context = context, .states = states, .own = world.OwnCharacter(), .hero = world.Hero(), .panels = panels};
+    context.hud.textColors.text = Render::PackedColor{0xffffffffu};
+    if (auto scores = DrawTheStatusIndicators(frame); !scores.HasValue())
+        return scores;
+    if (auto warnings = DrawTheHeroWarnings(frame); !warnings.HasValue())
+        return warnings;
+    if (auto texts = DrawTheBubblesAndSigns(frame); !texts.HasValue())
+        return texts;
+    if (auto banners = DrawTheDuelSlidesClockAndLog(frame); !banners.HasValue())
+        return banners;
     // 18. 0x5f7440.
     if (auto windows = DrawTheWindows(frame); !windows.HasValue())
         return windows;
@@ -1784,6 +1890,85 @@ Core::Expected<void, std::string> DrawTheOverlays(Ui::GameHudContext& context, c
     return {};
 }
 
+namespace
+{
+void DrawTheCursor(Ui::GameHudContext& context, std::uint16_t slot)
+{
+    Quad(context.sprites, slot, F32(static_cast<double>(context.mouse.x) - 2.0),
+         F32(static_cast<double>(context.mouse.y) - 2.0), 24.0f, 24.0f, 0.0f, 0.0f, 1.0f, 1.0f);
+}
+
+Core::Expected<std::uint16_t, std::string> TheObjectCursor(Kernel::WorldState& world, std::int32_t target)
+{
+    Kernel::WorldMap& map = world.Map();
+    const Kernel::WorldObject* object = Kernel::RegisteredObject(map.objects, map.registrations, target);
+    if (object == nullptr)
+        return Core::Unexpected(std::format("0x5ac42d: la entrada {} del registro (0x7d34820) no tiene un objeto "
+                                            "del mapa",
+                                            target));
+    return ObjectCursorOf(world.CurrentMap(), object->type);
+}
+
+// 0x5ac53c..0x5ac60b (CL9 milestone 3): attackable (0x558bb0) and the mouse outside the UI (0x775857c), the attack one
+// (4, or 0x68d in 30); otherwise, the commands one with IsOpen(0x200) or the normal one (0x5ac818).
+Core::Expected<std::uint16_t, std::string> TheChosenCursor(Ui::GameHudContext& context, const ModuleStates& states,
+                                                           Ui::PanelRegistry& panels)
+{
+    Kernel::WorldState& world = context.world;
+    const auto attackable = Combat::IsAttackable(world, states.guild, context.controlDown);
+    if (!attackable.HasValue())
+        return Core::Unexpected(attackable.Error());
+    if (attackable.Value() && world.GameUi().mouseOnUi == 0)
+        return static_cast<std::uint16_t>(world.CurrentMap() == CastleSiegeMap ? 0x68d : 4);
+    return static_cast<std::uint16_t>(panels.IsOpen(Ui::CommandsPanel) ? 0x65a : 2);
+}
+
+// 0x5ac6d4: fsin(T · 0.02) against 0; the sign is the same on any CPU.
+void DrawTheTurningRepairCursor(Ui::GameHudContext& context)
+{
+    const double turn = Math::RoundedSin(static_cast<double>(context.worldClock) * static_cast<double>(0.02f));
+    if (turn <= 0.0)
+        context.sprites.RotatedQuad(Render::TextureSlot{7}, F32(static_cast<double>(context.mouse.x) + 5.0),
+                                    F32(static_cast<double>(context.mouse.y) + 18.0), 24.0f, 24.0f, 45.0f);
+    else
+        context.sprites.RotatedQuad(Render::TextureSlot{7}, F32(static_cast<double>(context.mouse.x) + 10.0),
+                                    F32(static_cast<double>(context.mouse.y) + 10.0), 24.0f, 24.0f, 0.0f);
+}
+
+// Without a dialog or a picked item, NPC or object: the chosen one's, the commands', the repair's or the plain cursor.
+Core::Expected<void, std::string> DrawTheCursorOverTheWorld(Ui::GameHudContext& context, const ModuleStates& states)
+{
+    Kernel::WorldState& world = context.world;
+    Ui::PanelRegistry panels(world, context.random);
+    if (world.Hero().safeZone == 0 && world.SelectedTargets()[2] != -1)
+    {
+        auto chosen = TheChosenCursor(context, states, panels);
+        if (!chosen.HasValue())
+            return Core::Unexpected(std::move(chosen).Error());
+        DrawTheCursor(context, chosen.Value());
+        return {};
+    }
+    if (panels.IsOpen(Ui::CommandsPanel))
+    {
+        DrawTheCursor(context, 0x65a);
+        return {};
+    }
+    const std::int32_t repairMode = world.Panels().repairMode;
+    if (repairMode == 1)
+    {
+        DrawTheCursor(context, 7);
+        return {};
+    }
+    if (repairMode == 2)
+    {
+        DrawTheTurningRepairCursor(context);
+        return {};
+    }
+    DrawTheCursor(context, context.leftDown ? (context.hud.pushCursor == 0 ? 3 : 0xa) : 2);
+    return {};
+}
+} // namespace
+
 Core::Expected<void, std::string> DrawTheGameCursor(Ui::GameHudContext& context, const ModuleStates& states)
 {
     Render::SpriteBatch& sprites = context.sprites;
@@ -1794,82 +1979,31 @@ Core::Expected<void, std::string> DrawTheGameCursor(Ui::GameHudContext& context,
     const std::int32_t frameIndex = Truncate(static_cast<double>(context.worldClock) * static_cast<double>(0.01f)) % 6;
     const float u = frameIndex == 1 || frameIndex == 3 || frameIndex == 5 ? 0.5f : 0.0f;
     const float v = frameIndex == 2 || frameIndex == 3 || frameIndex == 4 ? 0.5f : 0.0f;
-    const float x = F32(static_cast<double>(context.mouse.x) - 2.0);
-    const float y = F32(static_cast<double>(context.mouse.y) - 2.0);
-    const auto cursor = [&](std::uint16_t slot) { Quad(sprites, slot, x, y, 24.0f, 24.0f, 0.0f, 0.0f, 1.0f, 1.0f); };
     if (world.GameUi().field78abb20 != 0 || world.Dialogs().current != 0)
     {
-        cursor(2);
+        DrawTheCursor(context, 2);
         return {};
     }
     const std::array<std::int32_t, 5>& targets = world.SelectedTargets();
     if (targets[0] != -1)
     {
-        cursor(5);
+        DrawTheCursor(context, 5);
         return {};
     }
     if (targets[1] != -1)
     {
-        Quad(sprites, 6, x, y, 24.0f, 24.0f, u, v, 0.5f, 0.5f);
+        Quad(sprites, 6, F32(static_cast<double>(context.mouse.x) - 2.0),
+             F32(static_cast<double>(context.mouse.y) - 2.0), 24.0f, 24.0f, u, v, 0.5f, 0.5f);
         return {};
     }
     if (targets[3] != -1)
     {
-        Kernel::WorldMap& map = world.Map();
-        const Kernel::WorldObject* object = Kernel::RegisteredObject(map.objects, map.registrations, targets[3]);
-        if (object == nullptr)
-            return Core::Unexpected(std::format("0x5ac42d: la entrada {} del registro (0x7d34820) no tiene un objeto "
-                                                "del mapa",
-                                                targets[3]));
-        cursor(ObjectCursorOf(world.CurrentMap(), object->type));
+        auto object = TheObjectCursor(world, targets[3]);
+        if (!object.HasValue())
+            return Core::Unexpected(std::move(object).Error());
+        DrawTheCursor(context, object.Value());
         return {};
     }
-    Ui::PanelRegistry panels(world, context.random);
-    const Kernel::ActorState& hero = world.Hero();
-    if (hero.safeZone == 0 && targets[2] != -1)
-    {
-        // 0x5ac53c..0x5ac60b (CL9 milestone 3): attackable (0x558bb0) and the mouse outside the UI (0x775857c), the
-        // attack one (4, or 0x68d in 30); otherwise, the commands one with IsOpen(0x200) or the normal one (0x5ac818).
-        const auto attackable = Combat::IsAttackable(world, states.guild, context.controlDown);
-        if (!attackable.HasValue())
-            return Core::Unexpected(attackable.Error());
-        if (attackable.Value() && world.GameUi().mouseOnUi == 0)
-        {
-            cursor(world.CurrentMap() == CastleSiegeMap ? 0x68d : 4);
-            return {};
-        }
-        cursor(panels.IsOpen(Ui::CommandsPanel) ? 0x65a : 2);
-        return {};
-    }
-    if (panels.IsOpen(Ui::CommandsPanel))
-    {
-        cursor(0x65a);
-        return {};
-    }
-    const std::int32_t repairMode = world.Panels().repairMode;
-    if (repairMode == 1)
-    {
-        cursor(7);
-        return {};
-    }
-    if (repairMode == 2)
-    {
-        // 0x5ac6d4: fsin(T · 0.02) against 0; the sign is the same on any CPU.
-        const double turn = Math::RoundedSin(static_cast<double>(context.worldClock) * static_cast<double>(0.02f));
-        if (turn <= 0.0)
-            sprites.RotatedQuad(Render::TextureSlot{7}, F32(static_cast<double>(context.mouse.x) + 5.0),
-                                F32(static_cast<double>(context.mouse.y) + 18.0), 24.0f, 24.0f, 45.0f);
-        else
-            sprites.RotatedQuad(Render::TextureSlot{7}, F32(static_cast<double>(context.mouse.x) + 10.0),
-                                F32(static_cast<double>(context.mouse.y) + 10.0), 24.0f, 24.0f, 0.0f);
-        return {};
-    }
-    if (context.leftDown)
-    {
-        cursor(context.hud.pushCursor == 0 ? 3 : 0xa);
-        return {};
-    }
-    cursor(2);
-    return {};
+    return DrawTheCursorOverTheWorld(context, states);
 }
 } // namespace Client::Hud

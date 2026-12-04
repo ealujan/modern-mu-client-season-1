@@ -381,6 +381,62 @@ void PlaceTheListBar(OldList& list, std::size_t size)
                                      static_cast<double>(list.thumbHeight));
 }
 
+namespace
+{
+// The bottom edge's drag: the rows, in threes.
+void ResizeTheList(OldList& list, std::size_t size, const OldListGlobals& globals, const OldListView& view)
+{
+    globals.mouseOnUi = 1;
+    list.rows = ((list.base.y - view.mouseY + ResizeSlack) / ResizeStep) * 3;
+    if (list.rows < MinRows)
+        list.rows = MinRows;
+    else if (list.rows > MaxRows)
+        list.rows = MaxRows;
+    const std::int32_t count = ListCount(list, size);
+    if (count >= list.rows && count - list.scroll < list.rows)
+        list.scroll = count - list.rows;
+}
+
+// The thumb's drag.
+void DragTheThumb(OldList& list, std::size_t size, const OldListGlobals& globals, const OldListView& view)
+{
+    globals.mouseOnUi = 1;
+    // FILD, FSUB of the float and FST: the arithmetic goes on with the unrounded value and the thumb stays as float.
+    const double top = static_cast<double>(view.mouseY) - static_cast<double>(list.dragOffset);
+    list.thumbY = static_cast<float>(top);
+    const std::int32_t count = ListCount(list, size);
+    if (top < static_cast<double>(list.barTop))
+        list.scroll = count - list.rows;
+    else if (top <= static_cast<double>(list.barBottom) - static_cast<double>(list.thumbHeight))
+    {
+        const double small = list.thumbHeight <= MinThumb ? 1.0 : 0.0;
+        const double below = static_cast<double>(list.barBottom) - static_cast<double>(list.thumbY) -
+                             static_cast<double>(list.thumbHeight) + DragHalf;
+        const double track = static_cast<double>(list.barBottom) - static_cast<double>(list.barTop) - small;
+        list.scroll = Truncate(static_cast<double>(count) * (below / track));
+    }
+    else
+        list.scroll = 0;
+}
+
+// 0x47b714..0x47b7c6: from the first shown (vtable + 0x74), up to the rows or the end.
+void HoverTheRows(OldList& list, std::size_t size, const OldListRowHover& hover)
+{
+    std::size_t at = FirstShownInTheList(list);
+    for (std::int32_t row = 0; row < list.rows; ++row)
+    {
+        if (at >= size)
+            break;
+        const std::int32_t moved = hover(row, at);
+        if (moved < 0)
+            row -= moved;
+        else if (moved == 0)
+            --row;
+        ++at;
+    }
+}
+} // namespace
+
 bool StepTheListMouse(OldList& list, std::size_t size, const OldListGlobals& globals, const OldListView& view,
                       const OldListRowHover& hover)
 {
@@ -409,59 +465,18 @@ bool StepTheListMouse(OldList& list, std::size_t size, const OldListGlobals& glo
         if (!globals.leftClick)
             LetGo(list, globals);
         else
-        {
-            globals.mouseOnUi = 1;
-            list.rows = ((base.y - view.mouseY + ResizeSlack) / ResizeStep) * 3;
-            if (list.rows < MinRows)
-                list.rows = MinRows;
-            else if (list.rows > MaxRows)
-                list.rows = MaxRows;
-            const std::int32_t count = ListCount(list, size);
-            if (count >= list.rows && count - list.scroll < list.rows)
-                list.scroll = count - list.rows;
-        }
+            ResizeTheList(list, size, globals, view);
     }
     else if (base.state == 2)
     {
         if (!globals.leftClick)
             LetGo(list, globals);
         else
-        {
-            globals.mouseOnUi = 1;
-            // FILD, FSUB of the float and FST: the arithmetic goes on with the unrounded value and the thumb stays as
-            // float.
-            const double top = static_cast<double>(view.mouseY) - static_cast<double>(list.dragOffset);
-            list.thumbY = static_cast<float>(top);
-            const std::int32_t count = ListCount(list, size);
-            if (top < static_cast<double>(list.barTop))
-                list.scroll = count - list.rows;
-            else if (top <= static_cast<double>(list.barBottom) - static_cast<double>(list.thumbHeight))
-            {
-                const double small = list.thumbHeight <= MinThumb ? 1.0 : 0.0;
-                const double below = static_cast<double>(list.barBottom) - static_cast<double>(list.thumbY) -
-                                     static_cast<double>(list.thumbHeight) + DragHalf;
-                const double track = static_cast<double>(list.barBottom) - static_cast<double>(list.barTop) - small;
-                list.scroll = Truncate(static_cast<double>(count) * (below / track));
-            }
-            else
-                list.scroll = 0;
-        }
+            DragTheThumb(list, size, globals, view);
     }
-    // 0x47b714..0x47b7c6: from the first shown (vtable + 0x74), up to the rows or the end.
     if (globals.modal != 0 || !hover)
         return handled;
-    std::size_t at = FirstShownInTheList(list);
-    for (std::int32_t row = 0; row < list.rows; ++row)
-    {
-        if (at >= size)
-            break;
-        const std::int32_t moved = hover(row, at);
-        if (moved < 0)
-            row -= moved;
-        else if (moved == 0)
-            --row;
-        ++at;
-    }
+    HoverTheRows(list, size, hover);
     return handled;
 }
 

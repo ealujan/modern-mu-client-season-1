@@ -24,6 +24,7 @@ namespace
 {
 constexpr Music::Track PeaceTrack = Music::Track::Castle;
 constexpr Music::Track SiegeTrack = Music::Track::Charge;
+constexpr std::int16_t NoHiddenMesh = -1;
 
 // 0x42b5a6 (with the siege) and 0x42b5c3 (without it): 0x4acf60 stops one track and 0x4acfd0 plays the other.
 void TurnTheMusic(Audio::MusicPlayer& music, bool siegeActive)
@@ -46,6 +47,23 @@ Core::Expected<void, std::string> AddTheTorchLight(const Kernel::WorldObject& ob
     const glm::vec3 light(static_cast<float>(level), static_cast<float>(level * Green),
                           static_cast<float>(level * Blue));
     return Terrain::AddDynamicLight(globals.dynamicLighting, object.transform.position, light, Radius, "0x42c904");
+}
+
+// 0x42c967: the −2 before checking the siege.
+Core::Expected<void, std::string> StepTheCrownMarker(Kernel::WorldObject& object,
+                                                     const Kernel::ObjectStepGlobals& globals, bool siege)
+{
+    object.state.hiddenMesh = Kernel::HiddenObject;
+    if (!siege)
+        return {};
+    if (globals.siegeCrownFlags == nullptr)
+        return Core::Unexpected(std::string("0x42c977: faltan las banderas de la corona (0x7239e4)"));
+    constexpr std::uint32_t OpenCrown = 0x20000;
+    if (*globals.siegeCrownFlags != OpenCrown)
+        object.state.hiddenMesh = NoHiddenMesh;
+    constexpr double MarkerScroll = static_cast<double>(std::bit_cast<float>(0x3a83126fu));
+    object.state.uv.y = static_cast<float>(static_cast<double>(globals.worldClock) * MarkerScroll);
+    return {};
 }
 } // namespace
 
@@ -96,7 +114,6 @@ Core::Expected<void, std::string> StepCastleSiegeObject(Kernel::WorldObject& obj
     // 0x6b8a94: 0.0001f, the U of the 4.
     constexpr double Scroll = static_cast<double>(std::bit_cast<float>(0x38d1b717u));
     constexpr std::int16_t Spearman = 0x19f;
-    constexpr std::int16_t NoHiddenMesh = -1;
     switch (object.type)
     {
     case 0:
@@ -128,19 +145,7 @@ Core::Expected<void, std::string> StepCastleSiegeObject(Kernel::WorldObject& obj
         object.state.hiddenMesh = Kernel::HiddenObject;
         return {};
     case 0x42:
-        // 0x42c967: the −2 before checking the siege.
-        object.state.hiddenMesh = Kernel::HiddenObject;
-        if (siege)
-        {
-            if (globals.siegeCrownFlags == nullptr)
-                return Core::Unexpected(std::string("0x42c977: faltan las banderas de la corona (0x7239e4)"));
-            constexpr std::uint32_t OpenCrown = 0x20000;
-            if (*globals.siegeCrownFlags != OpenCrown)
-                object.state.hiddenMesh = NoHiddenMesh;
-            constexpr double MarkerScroll = static_cast<double>(std::bit_cast<float>(0x3a83126fu));
-            object.state.uv.y = static_cast<float>(static_cast<double>(globals.worldClock) * MarkerScroll);
-        }
-        return {};
+        return StepTheCrownMarker(object, globals, siege);
     case Spearman:
         // 0x42c950.
         object.state.hiddenMesh = siege ? Kernel::HiddenObject : NoHiddenMesh;

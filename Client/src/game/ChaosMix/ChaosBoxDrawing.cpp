@@ -166,6 +166,46 @@ Core::Expected<void, std::string> DrawTheTitle(Ui::GameHudContext& context, cons
     return {};
 }
 
+std::optional<std::size_t> PairTextOf(std::int32_t shown)
+{
+    switch (shown)
+    {
+    case 0xf:
+        return 1413;
+    case 0x10:
+        return 1414;
+    case 0x11:
+        return 1415;
+    case 0x19:
+        return 1921;
+    case 0x1a:
+        return 1922;
+    case 0x1b:
+        return 1923;
+    default:
+        return std::nullopt;
+    }
+}
+
+// 0x5ff229..0x5ff280: "%s %s %s" (0x6c648c) with 1923, the cape's and 1412. With another cape the buffer stays as it
+// was; 0x5fd4f0 does not give the 0x1c without cape 3 or 4.
+Core::Expected<std::string, std::string> TheFenrirCapeName(const Ui::GameHudContext& context, const ChaosMixState& mix)
+{
+    if (mix.mixCapeKind != 3 && mix.mixCapeKind != 4)
+        return Core::Unexpected(
+            std::format("0x5ff258: el 0x1c con la capa {} deja el buffer de antes", mix.mixCapeKind));
+    auto first = TextOf(context, 1923, "0x5ff2ab");
+    auto cape = TextOf(context, CapeKindText + (mix.mixCapeKind == 3 ? 0u : 1u), "0x5ff2ab");
+    auto create = TextOf(context, CreateText, "0x5ff2ab");
+    if (!first.HasValue())
+        return Core::Unexpected(first.Error());
+    if (!cape.HasValue())
+        return Core::Unexpected(cape.Error());
+    if (!create.HasValue())
+        return Core::Unexpected(create.Error());
+    return Crt::Sprintf("%s %s %s", first.Value(), cape.Value(), create.Value());
+}
+
 // 0x5ff0c5..0x5ff2ed: the mix's name, from the type (0x7d2dc98) or from EDI (the type, 0 if negative, 7 with the 0xb).
 Core::Expected<std::string, std::string> TheMixName(const Ui::GameHudContext& context, const ChaosMixState& mix,
                                                     std::int32_t shown)
@@ -186,31 +226,7 @@ Core::Expected<std::string, std::string> TheMixName(const Ui::GameHudContext& co
         return Crt::Sprintf(name.Value(), shown - 10);
     }
     // 0x5ff134..0x5ff21f: "%s %s" (0x6c6350) with the name and text 1412.
-    std::optional<std::size_t> pair;
-    switch (shown)
-    {
-    case 0xf:
-        pair = 1413;
-        break;
-    case 0x10:
-        pair = 1414;
-        break;
-    case 0x11:
-        pair = 1415;
-        break;
-    case 0x19:
-        pair = 1921;
-        break;
-    case 0x1a:
-        pair = 1922;
-        break;
-    case 0x1b:
-        pair = 1923;
-        break;
-    default:
-        break;
-    }
-    if (pair)
+    if (const auto pair = PairTextOf(shown))
     {
         auto first = text(*pair);
         auto create = text(CreateText);
@@ -221,23 +237,7 @@ Core::Expected<std::string, std::string> TheMixName(const Ui::GameHudContext& co
         return Crt::Sprintf("%s %s", first.Value(), create.Value());
     }
     if (shown == CapeOfTheFenrirKind)
-    {
-        // 0x5ff229..0x5ff280: "%s %s %s" (0x6c648c) with 1923, the cape's and 1412. With another cape the buffer stays
-        // as it was; 0x5fd4f0 does not give the 0x1c without cape 3 or 4.
-        if (mix.mixCapeKind != 3 && mix.mixCapeKind != 4)
-            return Core::Unexpected(
-                std::format("0x5ff258: el 0x1c con la capa {} deja el buffer de antes", mix.mixCapeKind));
-        auto first = text(1923);
-        auto cape = text(CapeKindText + (mix.mixCapeKind == 3 ? 0u : 1u));
-        auto create = text(CreateText);
-        if (!first.HasValue())
-            return Core::Unexpected(first.Error());
-        if (!cape.HasValue())
-            return Core::Unexpected(cape.Error());
-        if (!create.HasValue())
-            return Core::Unexpected(create.Error());
-        return Crt::Sprintf("%s %s %s", first.Value(), cape.Value(), create.Value());
-    }
+        return TheFenrirCapeName(context, mix);
     // 0x5ff282..0x5ff2ab: sprintf of the type's text, without arguments.
     const auto index = static_cast<std::size_t>(shown <= 4 ? static_cast<std::int32_t>(FirstNameText) + shown
                                                            : static_cast<std::int32_t>(LaterNameText) + shown);

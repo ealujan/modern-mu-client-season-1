@@ -851,6 +851,47 @@ Core::Expected<void, std::string> AnswerTheNotice(const Ui::GameUiContext& conte
     return {};
 }
 
+// 0x628ae4..0x628b63: 0x96. The yes closes and opens 0xa8 with the dialogs' item.
+Core::Expected<void, std::string> AnswerTheItemName(const Ui::GameUiContext& context, const ModuleStates& states,
+                                                    bool yes)
+{
+    if (!yes)
+    {
+        CloseTheDialog(context.world);
+        return {};
+    }
+    context.world.Dialogs().current = context.world.Dialogs().pending;
+    context.world.Dialogs().pending = 0;
+    if (auto opened =
+            Ui::OpenTextDialog(context.world.DialogBox(), context.world.Dialogs(), context.texts, LuckDialogLines,
+                               LuckDialogText, Ui::ItemNameWithLuckDialog, &states.items.dialogItem);
+        !opened.HasValue())
+        return opened;
+    PressTheButton(context.world);
+    return {};
+}
+
+// The jewel on an item: the yes uses it (0x629c57..0x629c85); the no (0x629c41..0x629c4d) drops the jewel and puts it
+// back in its place.
+Core::Expected<void, std::string> AnswerTheJewel(const Ui::GameUiContext& context, const ModuleStates& states, bool yes)
+{
+    if (yes)
+        return UseTheDialogItem(context, states,
+                                {.slot = context.world.DialogBox().jewelCell + Items::FirstInventoryGridSlot,
+                                 .target = context.world.DialogBox().jewelTarget,
+                                 .where = "0x629c85"});
+    context.world.DialogBox().jewelCell = 0;
+    context.world.DialogBox().jewelTarget = 0;
+    const Items::InventoryServices none{};
+    const Items::InventoryServices& services = context.inventory != nullptr ? *context.inventory : none;
+    if (auto returned = Items::ReturnTheCursorItem(Items::InventoryMoveContext{
+            .world = context.world, .items = states.items, .random = context.random, .services = services});
+        !returned.HasValue())
+        return returned;
+    CloseTheDialog(context.world);
+    return {};
+}
+
 // 0x6282dc..0x62a7f6: the yes/no dialogs of 0x6282dc, each choice in the buttons' order. 0x94, 0x98 and 0x99 set
 // 0x6c932e to 1 with the first and to 2 with the second, each with the close (the waiting one becomes open) and the
 // sound; with both, both in that order.
@@ -890,20 +931,8 @@ Core::Expected<void, std::string> StepTheWarning(const Ui::GameUiContext& contex
         }
         else if (id == Ui::ItemNameDialog)
         {
-            // 0x628ae4..0x628b63: the yes closes and opens 0xa8 with the dialogs' item.
-            if (!yes)
-            {
-                CloseTheDialog(context.world);
-                continue;
-            }
-            context.world.Dialogs().current = context.world.Dialogs().pending;
-            context.world.Dialogs().pending = 0;
-            if (auto opened = Ui::OpenTextDialog(context.world.DialogBox(), context.world.Dialogs(), context.texts,
-                                                 LuckDialogLines, LuckDialogText, Ui::ItemNameWithLuckDialog,
-                                                 &states.items.dialogItem);
-                !opened.HasValue())
-                return opened;
-            PressTheButton(context.world);
+            if (auto answered = AnswerTheItemName(context, states, yes); !answered.HasValue())
+                return answered;
         }
         else if (id == Ui::ServerTimeDialog)
         {
@@ -911,30 +940,8 @@ Core::Expected<void, std::string> StepTheWarning(const Ui::GameUiContext& contex
             if (auto answered = ChaosMix::AnswerTheJewelMix(context, states.chaosMix, yes); !answered.HasValue())
                 return answered;
         }
-        else if (yes)
-        {
-            // 0x629c57..0x629c85.
-            if (auto used =
-                    UseTheDialogItem(context, states,
-                                     {.slot = context.world.DialogBox().jewelCell + Items::FirstInventoryGridSlot,
-                                      .target = context.world.DialogBox().jewelTarget,
-                                      .where = "0x629c85"});
-                !used.HasValue())
-                return used;
-        }
-        else
-        {
-            // 0x629c41..0x629c4d: the no drops the jewel and puts it back in its place.
-            context.world.DialogBox().jewelCell = 0;
-            context.world.DialogBox().jewelTarget = 0;
-            const Items::InventoryServices none{};
-            const Items::InventoryServices& services = context.inventory != nullptr ? *context.inventory : none;
-            if (auto returned = Items::ReturnTheCursorItem(Items::InventoryMoveContext{
-                    .world = context.world, .items = states.items, .random = context.random, .services = services});
-                !returned.HasValue())
-                return returned;
-            CloseTheDialog(context.world);
-        }
+        else if (auto answered = AnswerTheJewel(context, states, yes); !answered.HasValue())
+            return answered;
     }
     return {};
 }

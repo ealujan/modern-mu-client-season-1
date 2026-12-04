@@ -260,6 +260,40 @@ const FrontEnd::CreatePreview& CharacterSelectScene::Preview() const
     return m_context.selection != nullptr ? m_context.selection->PreviewActor() : m_preview;
 }
 
+Core::Expected<void, std::string> CharacterSelectScene::LoadTheSceneData()
+{
+    if (auto loaded = m_textures.Load(m_context.dataRoot); !loaded.HasValue())
+    {
+        return loaded;
+    }
+    if (auto loaded = m_windowTextures.Load(m_context.dataRoot); !loaded.HasValue())
+    {
+        return loaded;
+    }
+    // A missing NewFace texture closes the original (0x60d5f0 with its fifth argument at 1).
+    const auto startupTexture =
+        m_startupModels != nullptr ? m_startupModels->TakeStartupSelectionTexture(m_context.textures) : std::nullopt;
+    return m_selectionModels.Load(m_context.dataRoot, m_context.textures, m_context.log, m_gameSlots, startupTexture);
+}
+
+void CharacterSelectScene::BuildTheUi()
+{
+    // 0x65f4b0 (CL8, milestone 8): the notice, the Esc one, the options, the bar and the create one, each at the head.
+    // The original builds it with the list (0x633f20), and until then keeps the login's UI, of which only the notice
+    // opens here; the bar opens with the list (StepTheScene; Q-C495). The options are built again (0x644120) with the
+    // globals (0x6446e0).
+    m_notice.Close();
+    m_create.Close();
+    m_bar.Close();
+    // The login's UI releases the balloons (0x65f300 → 0x63ce50) and they are built with the list (0x65f4b0).
+    m_balloons.Release();
+    m_escape.Arm(Ui::NewUiMode::Selection);
+    m_options.Arm(CurrentOptions());
+    const std::array<Ui::NewUiWindow*, 5> uiWindows{&m_notice, &m_escape, &m_options, &m_bar, &m_create};
+    m_ui.Build(Ui::NewUiMode::Selection, uiWindows);
+    m_openedTheBar = false;
+}
+
 Core::Expected<void, std::string> CharacterSelectScene::Enter()
 {
     m_cameraFrames = {};
@@ -278,20 +312,7 @@ Core::Expected<void, std::string> CharacterSelectScene::Enter()
         else
             m_context.selection->SetScene(Terrain::CullingScene::CharacterSelect);
     }
-    if (auto loaded = m_textures.Load(m_context.dataRoot); !loaded.HasValue())
-    {
-        return loaded;
-    }
-    if (auto loaded = m_windowTextures.Load(m_context.dataRoot); !loaded.HasValue())
-    {
-        return loaded;
-    }
-    // A missing NewFace texture closes the original (0x60d5f0 with its fifth argument at 1).
-    const auto startupTexture =
-        m_startupModels != nullptr ? m_startupModels->TakeStartupSelectionTexture(m_context.textures) : std::nullopt;
-    if (auto loaded =
-            m_selectionModels.Load(m_context.dataRoot, m_context.textures, m_context.log, m_gameSlots, startupTexture);
-        !loaded.HasValue())
+    if (auto loaded = LoadTheSceneData(); !loaded.HasValue())
     {
         return loaded;
     }
@@ -301,20 +322,7 @@ Core::Expected<void, std::string> CharacterSelectScene::Enter()
     {
         FrontEnd::ChoosePreviewClass(Preview(), m_create.ChosenClass(), m_selectionModels);
     }
-    // 0x65f4b0 (CL8, milestone 8): the notice, the Esc one, the options, the bar and the create one, each at the head.
-    // The original builds it with the list (0x633f20), and until then keeps the login's UI, of which only the notice
-    // opens here; the bar opens with the list (StepTheScene; Q-C495). The options are built again (0x644120) with the
-    // globals (0x6446e0).
-    m_notice.Close();
-    m_create.Close();
-    m_bar.Close();
-    // The login's UI releases the balloons (0x65f300 → 0x63ce50) and they are built with the list (0x65f4b0).
-    m_balloons.Release();
-    m_escape.Arm(Ui::NewUiMode::Selection);
-    m_options.Arm(CurrentOptions());
-    const std::array<Ui::NewUiWindow*, 5> uiWindows{&m_notice, &m_escape, &m_options, &m_bar, &m_create};
-    m_ui.Build(Ui::NewUiMode::Selection, uiWindows);
-    m_openedTheBar = false;
+    BuildTheUi();
     // The F3 00 of the entry from the login (0x634dce). After an F1 02 with 1 the session already sent it (0x4c3653)
     // and waits for the list: no other is asked for.
     if (m_session != nullptr && m_session->State() == FrontEnd::SessionState::LoggedIn)
@@ -410,24 +418,9 @@ void CharacterSelectScene::SyncTheCharacters()
     }
 }
 
-bool CharacterSelectScene::PrepareTheCharacters()
+bool CharacterSelectScene::ConstructThePreview(const Terrain::WorldTerrain& terrain)
 {
-    if (m_charactersPrepared)
-    {
-        return true;
-    }
-    if (m_context.world == nullptr || m_context.cloth == nullptr || m_context.selection == nullptr)
-    {
-        m_charactersPrepared = true;
-        return true;
-    }
-    const auto* terrain = m_context.selection->Terrain();
-    if (terrain == nullptr)
-    {
-        m_failure = "0x633f65: falta el terreno 54 del constructor de la vista previa";
-        return false;
-    }
-    const Actors::ActorConstructionContext construction{.terrain = *terrain,
+    const Actors::ActorConstructionContext construction{.terrain = terrain,
                                                         .map = m_context.world->CurrentMap(),
                                                         .scene = Terrain::CullingScene::CharacterSelect,
                                                         .fixedHeight = CameraState().fixedHeight};
@@ -448,8 +441,11 @@ bool CharacterSelectScene::PrepareTheCharacters()
         m_failure = window.Error();
         return false;
     }
-    // 0x633f91: emptying before the partial reset; not the F3/10 one, which touches other fields and grids.
-    FrontEnd::ClearSelectionInventory(*m_context.world, m_context.world->States().chaosMix, m_context.cloth->random);
+    return true;
+}
+
+bool CharacterSelectScene::CloseTheSiegeWeapons()
+{
     // 0x5bc0e5..0x5bc102: first it closes 0x400000, then 0x800000, with aux0; the trade is emptied only afterwards.
     // Both windows share mode 1/2 and their close sends the 31 before lowering that mode (0x657ba7/0x657dc1).
     Ui::PanelRegistry panels(*m_context.world, m_context.cloth->random);
@@ -462,13 +458,11 @@ bool CharacterSelectScene::PrepareTheCharacters()
             return false;
         }
     }
-    // 0x5bc107..0x5bc13f: then it empties the trade.
-    Social::ClearTheTradeForSelection(m_context.world->Trade());
-    // 0x634049..0x634177: the partial reset, with the close of 0x4fc450's same record.
-    const Models::LogicalAccess access(m_context.world->OwnRecordDepth(), m_context.cloth->random,
-                                       Models::OwnRecordCloseRandoms);
-    m_context.world->OwnCharacter().ResetForSelection();
-    m_charactersPrepared = true;
+    return true;
+}
+
+bool CharacterSelectScene::OpenTheChat()
+{
     // 0x634199..0x634227: the dialog fields off (0x77f3b68 the guild registration one, 0x77f3b69 the panels one and
     // 0x77f3b6a the zen mode, CL9 milestone 8), the chat field open (0x6c8e68), the 120 entries empty and, if either of
     // the list's two pkt[5] numbers (0x5767958 and 0x576795c, 0x4c20a0) is not 0, 1240 with them, as system and without
@@ -487,6 +481,47 @@ bool CharacterSelectScene::PrepareTheCharacters()
     if (auto noticed = AddTheAccountNotice(); !noticed.HasValue())
     {
         m_failure = noticed.Error();
+        return false;
+    }
+    return true;
+}
+
+bool CharacterSelectScene::PrepareTheCharacters()
+{
+    if (m_charactersPrepared)
+    {
+        return true;
+    }
+    if (m_context.world == nullptr || m_context.cloth == nullptr || m_context.selection == nullptr)
+    {
+        m_charactersPrepared = true;
+        return true;
+    }
+    const auto* terrain = m_context.selection->Terrain();
+    if (terrain == nullptr)
+    {
+        m_failure = "0x633f65: falta el terreno 54 del constructor de la vista previa";
+        return false;
+    }
+    if (!ConstructThePreview(*terrain))
+    {
+        return false;
+    }
+    // 0x633f91: emptying before the partial reset; not the F3/10 one, which touches other fields and grids.
+    FrontEnd::ClearSelectionInventory(*m_context.world, m_context.world->States().chaosMix, m_context.cloth->random);
+    if (!CloseTheSiegeWeapons())
+    {
+        return false;
+    }
+    // 0x5bc107..0x5bc13f: then it empties the trade.
+    Social::ClearTheTradeForSelection(m_context.world->Trade());
+    // 0x634049..0x634177: the partial reset, with the close of 0x4fc450's same record.
+    const Models::LogicalAccess access(m_context.world->OwnRecordDepth(), m_context.cloth->random,
+                                       Models::OwnRecordCloseRandoms);
+    m_context.world->OwnCharacter().ResetForSelection();
+    m_charactersPrepared = true;
+    if (!OpenTheChat())
+    {
         return false;
     }
     // 0x634271..0x6342a0: the commands window ([0x6e592c]) closed and without a command.

@@ -74,6 +74,10 @@ private:
     void Press(MouseButton button);
     void Release(MouseButton button);
     void ReleaseEverything();
+    void ApplyKeyDown(const InputEvent& event);
+    void ApplyButtonDown(MouseButton button);
+    void ApplyButtonUp(MouseButton button);
+    void ApplyFocusLost();
     // Sets a side's logical key (Shift for ShiftLeft) to the OR of its two sides, with its edge if it changed. Does
     // nothing for a key that is not a side.
     void UpdateLogical(Key side);

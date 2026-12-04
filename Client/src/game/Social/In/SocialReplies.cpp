@@ -197,6 +197,30 @@ Core::Expected<Discarded, std::string> MarkTheFootprint(std::span<ItemState> gri
     return Discarded{};
 }
 
+Core::Expected<Discarded, std::string> MarkTheListedTypes(std::span<ItemState> grid,
+                                                          const std::array<std::int32_t, ChangedListSize>& same,
+                                                          std::size_t count,
+                                                          const Kernel::WorldEntryResources& resources)
+{
+    for (std::size_t at = 0; at < count; ++at)
+    {
+        // 0x5bc589..0x5bc5ca: the count that goes down lives at ebp − 0x14, the list's slot 10: with eleven, the
+        // eleventh type compared is what is left of it, 1.
+        const std::int32_t type = at < same.size() ? same[at] : static_cast<std::int32_t>(count - at);
+        for (std::size_t slot = 0; slot < grid.size(); ++slot)
+        {
+            const ItemState& item = grid[slot];
+            if (!IsEmpty(item) && SignedType(item) == type && item.occupied != 0)
+            {
+                auto marked = MarkTheFootprint(grid, slot, SameAsTheCopy, resources);
+                if (!marked.HasValue() || marked.Value())
+                    return marked;
+            }
+        }
+    }
+    return Discarded{};
+}
+
 // 0x5bc470(0x78a5a20): 0x78abaa5 at 0, +0x44 at 1 in the 32 cells and, for each of the other's items with a copy of
 // the same type in 0x77f3dc8, the comparison (0x5bc300(copy, item)): 1 (the copy was better) marks 99, sets 0x78abaa5
 // and goes on with the next copy; anything else marks 1 and ends (with 0, the type goes to the stack's list of 10). At
@@ -253,23 +277,7 @@ Core::Expected<Discarded, std::string> MarkTheChangedItems(Kernel::TradeState& t
     if (count == 0)
         return Discarded{};
     trade.changed = 0;
-    for (std::size_t at = 0; at < count; ++at)
-    {
-        // 0x5bc589..0x5bc5ca: the count that goes down lives at ebp − 0x14, the list's slot 10: with eleven, the
-        // eleventh type compared is what is left of it, 1.
-        const std::int32_t type = at < same.size() ? same[at] : static_cast<std::int32_t>(count - at);
-        for (std::size_t slot = 0; slot < grid.size(); ++slot)
-        {
-            const ItemState& item = grid[slot];
-            if (!IsEmpty(item) && SignedType(item) == type && item.occupied != 0)
-            {
-                auto marked = MarkTheFootprint(grid, slot, SameAsTheCopy, resources);
-                if (!marked.HasValue() || marked.Value())
-                    return marked;
-            }
-        }
-    }
-    return Discarded{};
+    return MarkTheListedTypes(grid, same, count, resources);
 }
 
 // 0x5bc5e6..0x5bc661: what 0x5bc5e0 does not store, with 0x402b30 (2 or 3 only the bundles 0x181e and 0x181f).

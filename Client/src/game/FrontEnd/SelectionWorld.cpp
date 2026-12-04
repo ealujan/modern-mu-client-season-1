@@ -19,6 +19,7 @@
 #include "Actors/Drawing/CharacterDrawing.h"
 #include "Events/ObjectCollapse.h"
 #include "Actors/Drawing/PosePublishing.h"
+#include "Assets/WorldModels.h"
 #include "Kernel/PoseBuffer.h"
 #include "Joints/EffectSpawner.h"
 #include "Joints/FaunaJointCreation.h"
@@ -84,6 +85,33 @@ float Milliseconds(Core::Duration clock)
     return static_cast<float>(std::chrono::duration<double, std::milli>(clock).count());
 }
 
+Core::Expected<void, std::string> StepTheEffectTable(Kernel::WorldState& world, Crt::CrtRandom& random,
+                                                     const Assets::WorldModels& models, float worldClock,
+                                                     const Effects::ModelEffectStepServices& services)
+{
+    const Joints::EffectSpawner spawner;
+    for (Effects::ModelEffect& effect : world.Map().effects.Effects())
+    {
+        // 0x52a9ad: the full set's 0x5ac/3 reads its owner and creates joints, as in the game.
+        if (effect.type == Effects::IcarusFlareEffect && effect.subtype == Effects::FullSetFlareSubtype)
+        {
+            if (auto stepped = Effects::StepFullSetFlare(effect, world.DrawTail().joints, &spawner, random);
+                !stepped.HasValue())
+                return Core::Unexpected(stepped.Error() + ", en la selección (0x52d220)");
+            continue;
+        }
+        const auto* skeleton = effect.type == Effects::EarthquakeBurstEffect
+                                   ? nullptr
+                                   : models.SkeletonOf(Models::ModelId{static_cast<std::uint16_t>(effect.type)});
+        if (auto stepped = Effects::StepGameModelEffect(effect, skeleton, world.Particles(), worldClock, random,
+                                                        world.Map().kalima.get(), services);
+            !stepped.HasValue())
+        {
+            return Core::Unexpected(stepped.Error() + ", en la selección (0x52d220)");
+        }
+    }
+    return {};
+}
 } // namespace
 
 const Data::Models::Model* SelectionTextureLibrary::Find(Models::ModelId model) const
@@ -280,27 +308,8 @@ Core::Expected<void, std::string> SelectionWorld::StepEffects(Kernel::WorldState
             world.PlaceModel(type, placement);
         },
         .soundAt = [&world](Audio::SoundId id, const glm::vec3& origin) { world.RequestSound(id, origin); }};
-    const Joints::EffectSpawner spawner;
-    for (Effects::ModelEffect& effect : world.Map().effects.Effects())
-    {
-        // 0x52a9ad: the full set's 0x5ac/3 reads its owner and creates joints, as in the game.
-        if (effect.type == Effects::IcarusFlareEffect && effect.subtype == Effects::FullSetFlareSubtype)
-        {
-            if (auto stepped = Effects::StepFullSetFlare(effect, world.DrawTail().joints, &spawner, cloth.random);
-                !stepped.HasValue())
-                return Core::Unexpected(stepped.Error() + ", en la selección (0x52d220)");
-            continue;
-        }
-        const auto* skeleton = effect.type == Effects::EarthquakeBurstEffect
-                                   ? nullptr
-                                   : m_models.SkeletonOf(Models::ModelId{static_cast<std::uint16_t>(effect.type)});
-        if (auto stepped = Effects::StepGameModelEffect(effect, skeleton, world.Particles(), worldClock, cloth.random,
-                                                        world.Map().kalima.get(), services);
-            !stepped.HasValue())
-        {
-            return Core::Unexpected(stepped.Error() + ", en la selección (0x52d220)");
-        }
-    }
+    if (auto stepped = StepTheEffectTable(world, cloth.random, m_models, worldClock, services); !stepped.HasValue())
+        return stepped;
     // 0x634310 → 0x53c670: the same joints step as the game (0x637123), with the same globals: the
     // dynamic light (0x7b4ccc4), the terrain height (0x5f93c0), the 400 characters (0x743a16c), the effects table
     // (0x7491fd8), the hero ([0x743a170]) and the shared models (0x5769ad8). The owner arrow's collision

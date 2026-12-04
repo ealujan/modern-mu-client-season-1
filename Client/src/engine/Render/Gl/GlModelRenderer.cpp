@@ -102,6 +102,34 @@ Core::Expected<GlModelRenderer, std::string> GlModelRenderer::Create(const Platf
     return GlModelRenderer(gl, std::move(shader).Value(), std::move(vertexArray), std::move(vertexBuffer), uniforms);
 }
 
+const GlTexture* GlModelRenderer::FindTheTexture(const ModelDrawState& state, const TextureTable& textures,
+                                                 Core::Log& log)
+{
+    if (!state.texture.has_value())
+        return nullptr;
+    const GlTexture* texture = textures.Find(*state.texture);
+    // Warn once per slot: insert reports whether it is new.
+    if (texture == nullptr && m_warnedSlots.insert(state.texture->value).second)
+    {
+        log.Warning("el slot {:#x} no tiene textura: lo que lo usa sale sin textura (Q-C29)", state.texture->value);
+    }
+    return texture;
+}
+
+void GlModelRenderer::BindTheTexture(const ModelDrawState& state, const GlTexture* texture) const
+{
+    if (texture != nullptr)
+    {
+        m_gl->bindTexture(GL_TEXTURE_2D, texture->Name());
+    }
+    else if (state.rawTextureName.has_value())
+    {
+        m_gl->bindTexture(GL_TEXTURE_2D, *state.rawTextureName);
+    }
+    const bool rawTextured = state.rawTextureName.has_value() && *state.rawTextureName != 0;
+    m_gl->uniform1i(m_uniforms.textured, (texture != nullptr || rawTextured) && state.texture2d.value_or(true) ? 1 : 0);
+}
+
 void GlModelRenderer::Draw(const ModelBatch& batch, const TextureTable& textures, Core::Log& log)
 {
     BeginPass(batch);
@@ -128,30 +156,10 @@ void GlModelRenderer::Draw(const ModelBatch& batch, const TextureTable& textures
             SetOperation(command.state, command.operation);
             continue;
         }
-        const GlTexture* texture = nullptr;
-        if (command.state.texture.has_value())
-        {
-            texture = textures.Find(*command.state.texture);
-            // Warn once per slot: insert reports whether it is new.
-            if (texture == nullptr && m_warnedSlots.insert(command.state.texture->value).second)
-            {
-                log.Warning("el slot {:#x} no tiene textura: lo que lo usa sale sin textura (Q-C29)",
-                            command.state.texture->value);
-            }
-        }
+        const GlTexture* texture = FindTheTexture(command.state, textures, log);
         if (command.operation == ModelStateOperation::Draw)
             SetDrawState(command.state);
-        if (texture != nullptr)
-        {
-            m_gl->bindTexture(GL_TEXTURE_2D, texture->Name());
-        }
-        else if (command.state.rawTextureName.has_value())
-        {
-            m_gl->bindTexture(GL_TEXTURE_2D, *command.state.rawTextureName);
-        }
-        const bool rawTextured = command.state.rawTextureName.has_value() && *command.state.rawTextureName != 0;
-        m_gl->uniform1i(m_uniforms.textured,
-                        (texture != nullptr || rawTextured) && command.state.texture2d.value_or(true) ? 1 : 0);
+        BindTheTexture(command.state, texture);
         if (command.operation == ModelStateOperation::Binding)
             continue;
         m_gl->uniform1i(m_uniforms.alphaTest,

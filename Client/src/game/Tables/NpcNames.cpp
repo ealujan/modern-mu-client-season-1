@@ -93,22 +93,10 @@ public:
             return EndToken;
         for (;;)
         {
-            // 0x54e8f4..0x54e938: "//" up to the '\n'. A lone '/' is lost and it goes on with the next byte.
-            if (c == '/')
-            {
-                c = Get();
-                if (c == '/')
-                {
-                    c = Get();
-                    // 0x54e925: the loop only checks '\n'; at EOF getc returns -1 forever.
-                    while (c != '\n')
-                    {
-                        if (m_position >= m_file.size())
-                            return Core::Unexpected(Data::DataError::InvalidData);
-                        c = Get();
-                    }
-                }
-            }
+            const auto skipped = SkipTheComment(c);
+            if (!skipped.HasValue())
+                return Core::Unexpected(skipped.Error());
+            c = skipped.Value();
             // 0x54e93a: isspace.
             if (IsOutsideTheCrtTable(c))
                 return Core::Unexpected(Data::DataError::InvalidData);
@@ -163,6 +151,25 @@ public:
     }
 
 private:
+    // 0x54e8f4..0x54e938: "//" up to the '\n'. A lone '/' is lost and it goes on with the next byte.
+    Core::Expected<unsigned char, Data::DataError> SkipTheComment(unsigned char c)
+    {
+        if (c != '/')
+            return c;
+        c = Get();
+        if (c != '/')
+            return c;
+        c = Get();
+        // 0x54e925: the loop only checks '\n'; at EOF getc returns -1 forever.
+        while (c != '\n')
+        {
+            if (m_position >= m_file.size())
+                return Core::Unexpected(Data::DataError::InvalidData);
+            c = Get();
+        }
+        return c;
+    }
+
     // 0x6a0641 and 0x6a0672 (getc), as a char: EOF's 0xff or the byte.
     unsigned char Get()
     {

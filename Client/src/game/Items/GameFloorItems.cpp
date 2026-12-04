@@ -24,20 +24,10 @@ bool Between(std::int16_t type, std::int16_t first, std::int16_t end)
 {
     return type >= first && type < end;
 }
-} // namespace
 
-// 0x607fb0..0x608348: no branch consumes the RNG or sets the speed to zero.
-void SettleFloorItem(Kernel::FloorItemState& item)
+bool SettleTheFirstTypes(Kernel::FloorItemState& item)
 {
     const auto type = item.type;
-    item.angles = {0, 0, -45};
-    if (Between(type, 0x212, 0x612))
-    {
-        item.angles.x = 60;
-        if (type == 0x225)
-            item.scale = 0.7f;
-        return;
-    }
     if (Between(type, 0xa1a, 0xa23) || Between(type, 0xa24, 0xc12) || type == 0x223e || type == 0x1e23 ||
         type == 0x1c34)
         item.angles.x = 90;
@@ -70,7 +60,15 @@ void SettleFloorItem(Kernel::FloorItemState& item)
         if (type == 0x224a)
             item.scale = 0.5f;
     }
-    else if (type == 0x1e24)
+    else
+        return false;
+    return true;
+}
+
+void SettleTheOtherTypes(Kernel::FloorItemState& item)
+{
+    const auto type = item.type;
+    if (type == 0x1e24)
         item.angles = {270, 0, 270};
     else if (type == 0x1e25 || type == 0x1e27)
         item.angles = {270, 0, 90};
@@ -114,6 +112,24 @@ void SettleFloorItem(Kernel::FloorItemState& item)
         if (type == 0x1c36)
             item.scale = 1.3f;
     }
+}
+} // namespace
+
+// 0x607fb0..0x608348: no branch consumes the RNG or sets the speed to zero.
+void SettleFloorItem(Kernel::FloorItemState& item)
+{
+    const auto type = item.type;
+    item.angles = {0, 0, -45};
+    if (Between(type, 0x212, 0x612))
+    {
+        item.angles.x = 60;
+        if (type == 0x225)
+            item.scale = 0.7f;
+        return;
+    }
+    if (SettleTheFirstTypes(item))
+        return;
+    SettleTheOtherTypes(item);
 }
 
 namespace

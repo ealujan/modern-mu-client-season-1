@@ -116,6 +116,45 @@ std::string ReadAt(const GuildBytes& bytes, std::size_t at)
     return std::string(CString(std::string_view(bytes.data() + at, bytes.size() - at)));
 }
 
+Core::Expected<void, std::string> PutTheUnionLine(GuildBytes& bytes, const Kernel::ActorState& owner,
+                                                  std::string_view unionName, bool master,
+                                                  const Tables::TextTable* texts)
+{
+    // 0x556eb4: with +0x370 at 1, "<%s> %s" with the 1295, which the default below overwrites with "<%s>".
+    if (owner.byte370 == 1)
+    {
+        auto first = GuildLine('<', '>', unionName, UnionMemberTexts[0], texts, "0x556ecc");
+        if (!first.HasValue())
+            return Core::Unexpected(first.Error());
+        if (auto put = PutAt(bytes, UnionLineAt, first.Value(), "0x556ecc"); !put.HasValue())
+            return put;
+    }
+    std::optional<std::size_t> text;
+    if (owner.byte370 == 4)
+        text = master ? UnionMasterTexts[0] : UnionMemberTexts[0];
+    else if (owner.byte370 == 2)
+        text = master ? UnionMasterTexts[1] : UnionMemberTexts[1];
+    else if (owner.byte370 == 8)
+        text = UnionKind8Text;
+    auto line = GuildLine('<', '>', unionName, text, texts, "0x556ed1");
+    if (!line.HasValue())
+        return Core::Unexpected(line.Error());
+    return PutAt(bytes, UnionLineAt, line.Value(), "0x556ed1");
+}
+
+std::optional<std::size_t> PostTextOf(std::uint8_t status)
+{
+    if (status == 0)
+        return MemberPostText;
+    if (status == MasterStatus)
+        return MasterPostText;
+    if (status == AssistantStatus)
+        return AssistantPostText;
+    if (status == BattleStatus)
+        return BattlePostText;
+    return std::nullopt;
+}
+
 // 0x556dd0(entry, character): without a shop sign (0x451810) the title empty (0x556f23), and with one the short title
 // of 0x4518b0 with strcpy (0x556e26..0x556e60). Then, with a guild (+0x1f2 not negative), the alliance (the entry's
 // +0x4) at +0x18 if it has a name, +0x65 = +0x374 and the guild (+0xd) with the post at +0x36; without a guild, both
@@ -144,39 +183,11 @@ Core::Expected<void, std::string> FillTheGuild(ChatBubble& bubble, const Kernel:
     // 0x557010: without an alliance, +0x18 at 0.
     if (!unionName.empty())
     {
-        // 0x556eb4: with +0x370 at 1, "<%s> %s" with the 1295, which the default below overwrites with "<%s>".
-        if (owner.byte370 == 1)
-        {
-            auto first = GuildLine('<', '>', unionName, UnionMemberTexts[0], texts, "0x556ecc");
-            if (!first.HasValue())
-                return Core::Unexpected(first.Error());
-            if (auto put = PutAt(bytes, UnionLineAt, first.Value(), "0x556ecc"); !put.HasValue())
-                return put;
-        }
-        std::optional<std::size_t> text;
-        if (owner.byte370 == 4)
-            text = master ? UnionMasterTexts[0] : UnionMemberTexts[0];
-        else if (owner.byte370 == 2)
-            text = master ? UnionMasterTexts[1] : UnionMemberTexts[1];
-        else if (owner.byte370 == 8)
-            text = UnionKind8Text;
-        auto line = GuildLine('<', '>', unionName, text, texts, "0x556ed1");
-        if (!line.HasValue())
-            return Core::Unexpected(line.Error());
-        if (auto put = PutAt(bytes, UnionLineAt, line.Value(), "0x556ed1"); !put.HasValue())
+        if (auto put = PutTheUnionLine(bytes, owner, unionName, master, texts); !put.HasValue())
             return put;
     }
     bubble.guildByte = owner.byte374;
-    std::optional<std::size_t> post;
-    if (owner.guildStatus == 0)
-        post = MemberPostText;
-    else if (owner.guildStatus == MasterStatus)
-        post = MasterPostText;
-    else if (owner.guildStatus == AssistantStatus)
-        post = AssistantPostText;
-    else if (owner.guildStatus == BattleStatus)
-        post = BattlePostText;
-    auto line = GuildLine('[', ']', NameOf(entry.guildName), post, texts, "0x557024");
+    auto line = GuildLine('[', ']', NameOf(entry.guildName), PostTextOf(owner.guildStatus), texts, "0x557024");
     if (!line.HasValue())
         return Core::Unexpected(line.Error());
     // With 0x1e bytes or more, its zero (or its tail) lands in the shop title: with 8 letters and the 19-byte posts
@@ -205,6 +216,44 @@ void PutTheLine(ChatBubble& bubble, std::string_view text, std::int32_t steps)
     bubble.line1 = std::string(text);
     bubble.time1 = steps;
 }
+struct FoundBubble
+{
+    ChatBubble* bubble = nullptr;
+    bool ownEntry = false;
+};
+
+FoundBubble FindTheBubbleOf(ChatBubbleTable& bubbles, std::size_t owner)
+{
+    for (ChatBubble& entry : bubbles)
+    {
+        if (entry.owner == owner)
+            return {.bubble = &entry, .ownEntry = true};
+    }
+    for (ChatBubble& entry : bubbles)
+    {
+        if (entry.nameTime <= 0 && entry.time1 <= 0)
+        {
+            // 0x5571ff: the new one belongs to the character before the name is copied.
+            entry.owner = owner;
+            return {.bubble = &entry, .ownEntry = false};
+        }
+    }
+    return {};
+}
+
+// vtable + 0x94 of the log: 0x45bb20(the entry's name, text, 3, 0).
+Core::Expected<void, std::string> LogTheBubble(Kernel::WorldState& world, ChatRuntime& chat,
+                                               const ChatBubbleMeasure& measure, const std::string& name,
+                                               std::string_view text)
+{
+    Ui::MessageSink sink = MessageSinkOf(world, chat, measure.measure, measure.screen);
+    auto sound = Ui::AddToTheLog(sink.log, sink.modes, sink.measure, name, text, Ui::ChatMessage, 0, sink.noticeSound);
+    if (!sound.HasValue())
+        return Core::Unexpected(sound.Error());
+    if (sound.Value())
+        world.RequestSound(Audio::SoundId{*sound.Value()});
+    return {};
+}
 } // namespace
 
 Core::Expected<void, std::string> AddChatBubble(Kernel::WorldState& world, ChatRuntime& chat,
@@ -220,32 +269,11 @@ Core::Expected<void, std::string> AddChatBubble(Kernel::WorldState& world, ChatR
     ChatBubbleTable& bubbles = chat.bubbles;
     // 0x557190..0x5571a6: without a color (−1), the PK; with +0x88 at 4, 0.
     const std::uint8_t shown = color.value_or(speaker.kind == NpcKind ? std::uint8_t{0} : speaker.pk);
-    ChatBubble* bubble = nullptr;
-    bool ownEntry = false;
-    for (ChatBubble& entry : bubbles)
-    {
-        if (entry.owner == owner)
-        {
-            bubble = &entry;
-            ownEntry = true;
-            break;
-        }
-    }
+    const FoundBubble found = FindTheBubbleOf(bubbles, owner);
+    ChatBubble* bubble = found.bubble;
+    const bool ownEntry = found.ownEntry;
     if (bubble == nullptr)
-    {
-        for (ChatBubble& entry : bubbles)
-        {
-            if (entry.nameTime <= 0 && entry.time1 <= 0)
-            {
-                bubble = &entry;
-                break;
-            }
-        }
-        if (bubble == nullptr)
-            return {};
-        // 0x5571ff: the new one belongs to the character before the name is copied.
-        bubble->owner = owner;
-    }
+        return {};
     bubble->name = std::string(name);
     bubble->color = shown;
     if (auto guild = FillTheGuild(*bubble, speaker, world.GuildDirectory(), measure.texts, world.PersonalShop(), owner);
@@ -271,14 +299,8 @@ Core::Expected<void, std::string> AddChatBubble(Kernel::WorldState& world, ChatR
     if (mode == ChatBubbleMode::Log)
     {
         steps = ChatBubbleLogSteps;
-        // vtable + 0x94 of the log: 0x45bb20(the entry's name, text, 3, 0).
-        Ui::MessageSink sink = MessageSinkOf(world, chat, measure.measure, measure.screen);
-        auto sound = Ui::AddToTheLog(sink.log, sink.modes, sink.measure, bubble->name, text, Ui::ChatMessage, 0,
-                                     sink.noticeSound);
-        if (!sound.HasValue())
-            return Core::Unexpected(sound.Error());
-        if (sound.Value())
-            world.RequestSound(Audio::SoundId{*sound.Value()});
+        if (auto logged = LogTheBubble(world, chat, measure, bubble->name, text); !logged.HasValue())
+            return logged;
     }
     PutTheLine(*bubble, text, steps);
     return {};

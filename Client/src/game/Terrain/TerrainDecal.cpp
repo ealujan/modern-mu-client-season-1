@@ -113,25 +113,81 @@ std::array<glm::vec2, 4> TurnedUvs(const std::array<glm::vec2, 4>& uvs, const Ma
     }
     return turned;
 }
+
+Core::Expected<void, std::string> BindTheDecalTexture(Render::ModelBatch& batch, std::int32_t slot)
+{
+    if (slot < 0 || slot >= static_cast<std::int32_t>(Render::OriginalTextureSlotCount))
+    {
+        return Core::Unexpected(
+            std::format("0x5fb355: el slot {:#x} del calco del suelo (0x620780) está fuera de la tabla", slot));
+    }
+    // 0x5fb351: 0x620780(slot), with the blend and depth that were already set.
+    Render::ModelDrawState state = batch.State();
+    state.texture = Render::TextureSlot{static_cast<std::uint16_t>(slot)};
+    state.rawTextureName.reset();
+    batch.SetState(state);
+    return {};
+}
+
+// What 0x5fb2f9..0x5fb3fa leaves for the cells' loop.
+struct DecalGrid
+{
+    Render::Color color;
+    Math::OriginalMatrix rotation{};
+    float columnStart = 0.0f;
+    float rowStart = 0.0f;
+    float startU = 0.0f;
+    float startV = 0.0f;
+    float inverse = 0.0f;
+    float stretch = 0.0f;
+    float first = 0.0f;
+    float last = 0.0f;
+    float lift = 0.0f;
+};
+
+Core::Expected<void, std::string>
+DrawTheDecalRow(Render::ModelBatch& batch, const Data::Terrain::TerrainHeights& heights, const DecalGrid& grid, float j)
+{
+    // 0x5fb42b..0x5fb44e: the row's v values; the bottom one adds the 1 in the register, and the right u starts from a
+    // stored float.
+    const double v = D(j) + D(grid.startV);
+    const float top = F32(v * D(grid.inverse));
+    const float bottom = F32((v + One) * D(grid.inverse));
+    const float startURight = F32(D(grid.startU) + One);
+    for (float i = grid.first; i <= grid.last; i = F32(D(i) + One))
+    {
+        // 0x5fb451..0x5fb4a0: the cell's UVs in the decal, unturned.
+        const float leftU = F32((D(i) + D(grid.startU)) * D(grid.inverse));
+        const float rightU = F32((D(startURight) + D(i)) * D(grid.inverse));
+        const std::array<glm::vec2, 4> uvs{glm::vec2(leftU, top), glm::vec2(rightU, top), glm::vec2(rightU, bottom),
+                                           glm::vec2(leftU, bottom)};
+        // 0x5fb500..0x5fb529: 0x5faec0 with cell (cx + i, cy + j).
+        const float cellX = F32(D(grid.columnStart) + D(i));
+        const float cellY = F32(D(grid.rowStart) + D(j));
+        if (auto drawn = DrawDecalCell(batch, heights, cellX, cellY, TurnedUvs(uvs, grid.rotation, grid.stretch),
+                                       grid.color, grid.lift);
+            !drawn.HasValue())
+        {
+            return drawn;
+        }
+    }
+    return {};
+}
 } // namespace
 
 Core::Expected<void, std::string>
 DrawTerrainDecal(Render::ModelBatch& batch, const Data::Terrain::TerrainHeights& heights, const TerrainDecal& decal)
 {
-    if (decal.slot < 0 || decal.slot >= static_cast<std::int32_t>(Render::OriginalTextureSlotCount))
-    {
-        return Core::Unexpected(
-            std::format("0x5fb355: el slot {:#x} del calco del suelo (0x620780) está fuera de la tabla", decal.slot));
-    }
+    DecalGrid grid;
+    grid.lift = decal.lift;
     // 0x5fb2f9..0x5fb32d: the color. glColor3fv, with the alpha at 1, leaves the same alpha as glColor4f.
-    const Render::Color color{decal.color.x, decal.color.y, decal.color.z, decal.alpha};
+    grid.color = Render::Color{decal.color.x, decal.color.y, decal.color.z, decal.alpha};
     // 0x5fb32d..0x5fb34c: the turn of (0, 0, angle).
-    const Math::OriginalMatrix rotation = Math::OriginalAngleMatrix(glm::vec3(0.0f, 0.0f, decal.angle));
-    // 0x5fb351: 0x620780(slot), with the blend and depth that were already set.
-    Render::ModelDrawState state = batch.State();
-    state.texture = Render::TextureSlot{static_cast<std::uint16_t>(decal.slot)};
-    state.rawTextureName.reset();
-    batch.SetState(state);
+    grid.rotation = Math::OriginalAngleMatrix(glm::vec3(0.0f, 0.0f, decal.angle));
+    if (auto bound = BindTheDecalTexture(batch, decal.slot); !bound.HasValue())
+    {
+        return bound;
+    }
     // 0x5fb35a..0x5fb383: the center in cells, stored as float, and its cell.
     const float centerX = F32(D(decal.x) * D(CellsPerUnit));
     const float centerY = F32(D(decal.y) * D(CellsPerUnit));
@@ -146,47 +202,28 @@ DrawTerrainDecal(Render::ModelBatch& batch, const Data::Terrain::TerrainHeights&
     }
     // 0x5fb3a0..0x5fb3c4: where the center falls in its cell, plus half a side. The x comes from the stored float and
     // the y from the integer in the register.
-    const float columnStart = F32(static_cast<double>(column.Value()));
-    const float rowStart = F32(static_cast<double>(row.Value()));
+    grid.columnStart = F32(static_cast<double>(column.Value()));
+    grid.rowStart = F32(static_cast<double>(row.Value()));
     const double half = D(side) * Half;
-    const float startU = F32((D(columnStart) - D(centerX)) + half);
-    const float startV = F32((static_cast<double>(row.Value()) - D(centerY)) + half);
+    grid.startU = F32((D(grid.columnStart) - D(centerX)) + half);
+    grid.startV = F32((static_cast<double>(row.Value()) - D(centerY)) + half);
     // 0x5fb3c9..0x5fb3d4: 1 / side, stored.
-    const float inverse = F32(One / D(side));
+    grid.inverse = F32(One / D(side));
     // 0x5fb3dc..0x5fb3fa: n = ftol(side) + 1 (inc, with the 32-bit wrap), the width / height stretch and −n.
     const auto reach = std::bit_cast<std::int32_t>(std::bit_cast<std::uint32_t>(whole.Value()) + 1u);
-    const float last = F32(static_cast<double>(reach));
-    const float stretch = F32(D(decal.width) / D(decal.height));
-    const float first = -last;
+    grid.last = F32(static_cast<double>(reach));
+    grid.stretch = F32(D(decal.width) / D(decal.height));
+    grid.first = -grid.last;
     // 0x5fb3f7..0x5fb408: with n < −n, nothing.
-    if (last < first)
+    if (grid.last < grid.first)
     {
         return {};
     }
-    for (float j = first; j <= last; j = F32(D(j) + One))
+    for (float j = grid.first; j <= grid.last; j = F32(D(j) + One))
     {
-        // 0x5fb42b..0x5fb44e: the row's v values; the bottom one adds the 1 in the register, and the right u starts
-        // from a stored float.
-        const double v = D(j) + D(startV);
-        const float top = F32(v * D(inverse));
-        const float bottom = F32((v + One) * D(inverse));
-        const float startURight = F32(D(startU) + One);
-        for (float i = first; i <= last; i = F32(D(i) + One))
+        if (auto drawn = DrawTheDecalRow(batch, heights, grid, j); !drawn.HasValue())
         {
-            // 0x5fb451..0x5fb4a0: the cell's UVs in the decal, unturned.
-            const float leftU = F32((D(i) + D(startU)) * D(inverse));
-            const float rightU = F32((D(startURight) + D(i)) * D(inverse));
-            const std::array<glm::vec2, 4> uvs{glm::vec2(leftU, top), glm::vec2(rightU, top), glm::vec2(rightU, bottom),
-                                               glm::vec2(leftU, bottom)};
-            // 0x5fb500..0x5fb529: 0x5faec0 with cell (cx + i, cy + j).
-            const float cellX = F32(D(columnStart) + D(i));
-            const float cellY = F32(D(rowStart) + D(j));
-            if (auto drawn =
-                    DrawDecalCell(batch, heights, cellX, cellY, TurnedUvs(uvs, rotation, stretch), color, decal.lift);
-                !drawn.HasValue())
-            {
-                return drawn;
-            }
+            return drawn;
         }
     }
     return {};

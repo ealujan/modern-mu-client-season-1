@@ -218,6 +218,64 @@ void HandleThePortraitPointer(Ui::OldPortraitPart& portrait, const Ui::OldWindow
     globals.wheel = 0;
 }
 
+// 0x497bbe..0x497bfc.
+void BlockTheClickOnThePortrait(const Ui::OldWindowBase& base, const Ui::OldWindowGlobals& globals,
+                                const Ui::OldWindowStepView& view)
+{
+    if (base.state != Ui::ShownWindow || !Ui::Steps::MouseIn(view, base.x, base.y, base.width, base.height, 1))
+        return;
+    globals.mouseOnUi = 1;
+    if (globals.leftClick)
+    {
+        globals.leftClick = false;
+        globals.leftHeld = false;
+    }
+}
+
+// 0x4979df..0x497a44: on view, the help icon turns it on or off with the click.
+void StepTheViewedPortrait(Ui::OldPortraitPart& portrait, const Ui::OldWindowGlobals& globals,
+                           const Ui::OldWindowStepView& view)
+{
+    const Ui::OldWindowBase& base = portrait.base;
+    const bool onTheIcon =
+        base.state == Ui::ShownWindow &&
+        Ui::Steps::MouseIn(view, base.x + 1, base.y + base.height - HelpIconBottom, HelpIconSide, HelpIconSide, 1);
+    if (onTheIcon)
+    {
+        globals.mouseOnUi = 1;
+        if (globals.leftClick)
+        {
+            portrait.help = (portrait.help + 1) % 2;
+            globals.leftClick = false;
+            globals.leftHeld = false;
+        }
+    }
+    else if (Ui::Steps::MouseIn(view, base.x, base.y, base.width, base.height, 1))
+    {
+        // 0x497a49..0x497b4b.
+        globals.mouseOnUi = 1;
+        HandleThePortraitPointer(portrait, globals, view);
+    }
+}
+
+// 0x497b51..0x497bb6: while turning, the click turns it by what the mouse moved; without a click, it lets go.
+void TurnThePortrait(Ui::OldPortraitPart& portrait, const Ui::OldWindowGlobals& globals,
+                     const Ui::OldWindowStepView& view)
+{
+    if (globals.leftClick)
+    {
+        globals.mouseOnUi = 1;
+        const double mouseX = static_cast<double>(view.mouseX);
+        portrait.angle =
+            static_cast<float>(mouseX - static_cast<double>(portrait.dragX) + static_cast<double>(portrait.angle));
+        portrait.dragX = static_cast<float>(view.mouseX);
+        return;
+    }
+    portrait.base.state = Ui::ShownWindow;
+    if (globals.capture == portrait.base.id)
+        globals.capture = 0;
+}
+
 // 0x497970 (the portrait's vtable + 0x20) after the queue and 0x45aa80: always returns 1.
 Core::Expected<void, std::string> StepThePortraitMouse(Ui::OldPortraitPart& portrait,
                                                        const Ui::OldWindowGlobals& globals,
@@ -242,54 +300,13 @@ Core::Expected<void, std::string> StepThePortraitMouse(Ui::OldPortraitPart& port
     if (auto stepped = CallThePortrait(&view, portrait, Ui::PortraitCallKind::Step, where); !stepped.HasValue())
         return stepped;
     if ((base.flags & 1) == 0)
+        BlockTheClickOnThePortrait(base, globals, view);
+    else
     {
-        // 0x497bbe..0x497bfc.
-        if (base.state == Ui::ShownWindow && Ui::Steps::MouseIn(view, base.x, base.y, base.width, base.height, 1))
-        {
-            globals.mouseOnUi = 1;
-            if (globals.leftClick)
-            {
-                globals.leftClick = false;
-                globals.leftHeld = false;
-            }
-        }
-        return {};
+        StepTheViewedPortrait(portrait, globals, view);
+        if (base.state == TurnedPortrait)
+            TurnThePortrait(portrait, globals, view);
     }
-    // 0x4979df..0x497a44: on view, the help icon turns it on or off with the click.
-    const bool onTheIcon =
-        base.state == Ui::ShownWindow &&
-        Ui::Steps::MouseIn(view, base.x + 1, base.y + base.height - HelpIconBottom, HelpIconSide, HelpIconSide, 1);
-    if (onTheIcon)
-    {
-        globals.mouseOnUi = 1;
-        if (globals.leftClick)
-        {
-            portrait.help = (portrait.help + 1) % 2;
-            globals.leftClick = false;
-            globals.leftHeld = false;
-        }
-    }
-    else if (Ui::Steps::MouseIn(view, base.x, base.y, base.width, base.height, 1))
-    {
-        // 0x497a49..0x497b4b.
-        globals.mouseOnUi = 1;
-        HandleThePortraitPointer(portrait, globals, view);
-    }
-    // 0x497b51..0x497bb6: while turning, the click turns it by what the mouse moved; without a click, it lets go.
-    if (base.state != TurnedPortrait)
-        return {};
-    if (globals.leftClick)
-    {
-        globals.mouseOnUi = 1;
-        const double mouseX = static_cast<double>(view.mouseX);
-        portrait.angle =
-            static_cast<float>(mouseX - static_cast<double>(portrait.dragX) + static_cast<double>(portrait.angle));
-        portrait.dragX = static_cast<float>(view.mouseX);
-        return {};
-    }
-    base.state = Ui::ShownWindow;
-    if (globals.capture == base.id)
-        globals.capture = 0;
     return {};
 }
 
@@ -670,46 +687,25 @@ void PutTheSubject(Ui::OldWindowManager& manager, Ui::OldWindow& write, std::str
     write.letter.prepared = 2;
 }
 
-// 0x498820 with the 10 and 1 (0x4988b2..0x499590): the three EDITs, the filter, the body with "\r\n" turned into
-// "\n", and the C5.
-Core::Expected<void, std::string> SendTheLetter(Ui::OldWindowManager& manager, Ui::OldWindow& write,
-                                                const Ui::OldWindowGlobals& globals, const Ui::OldWindowStepView& view)
+// 0x4989b6..0x498a10: the modal box (8) for a missing name, subject or body, and the focus to that EDIT.
+Core::Expected<void, std::string> AskForTheField(Ui::OldWindowManager& manager, Ui::OldEdit& edit, std::size_t text,
+                                                 const Ui::OldWindowGlobals& globals, const Ui::OldWindowStepView& view)
 {
-    Ui::OldLetterPart& letter = write.letter;
-    if (letter.sending != 0)
-        return {};
-    // The vtable + 0x50 (GetWindowText) with 0xb, 0x21 and 0x3e9 (0x49893f): up to 10, 0x20 and 1000 bytes.
-    std::string to(letter.to.text.Value().substr(0, ToLimit));
-    std::string subject(letter.subject.text.Value().substr(0, SubjectLimit));
-    std::string body(letter.text.text.Value().substr(0, BodyLimit));
-    // 0x498948 and 0x498982: 0x622b40 with 0 over the subject and the body; if it trips, text 570.
-    if (view.badWord && view.badWord(subject))
-        subject = TextOf(view, FilteredText);
-    if (view.badWord && view.badWord(body))
-        body = TextOf(view, FilteredText);
-    // 0x4989b6..0x498a10: without a name, subject or body, the modal box (8) and the focus to that EDIT.
-    const auto missing = [&](std::size_t text, Ui::OldEdit& edit,
-                             std::int32_t field) -> Core::Expected<void, std::string>
-    {
-        auto created = Ui::Steps::CreateFromAStep(
-            manager,
-            Ui::OldWindowRequest{
-                .kind = Ui::ModalNoticeCase, .x = -1, .y = -1, .data = TextOf(view, text), .aux = 0, .flags = 0},
-            globals, view, "0x498820(1)");
-        if (!created.HasValue())
-            return Core::Unexpected(std::move(created).Error());
-        Ui::Steps::FocusTheEdit(manager, edit, globals);
-        letter.prepared = field;
-        return {};
-    };
-    if (to.empty())
-        return missing(NoNameText, letter.to, 0);
-    if (subject.empty())
-        return missing(NoSubjectText, letter.subject, 1);
-    if (body.empty())
-        return missing(NoBodyText, letter.text, 2);
-    // 0x498a30..0x498a99: '\r' goes out as '\n' and eats the next one; "\r\n\r\n" leaves a space in between (Q-C1003).
-    // It cuts at more than 1000 on either side and copies up to the '\0' inclusive.
+    auto created = Ui::Steps::CreateFromAStep(
+        manager,
+        Ui::OldWindowRequest{
+            .kind = Ui::ModalNoticeCase, .x = -1, .y = -1, .data = TextOf(view, text), .aux = 0, .flags = 0},
+        globals, view, "0x498820(1)");
+    if (!created.HasValue())
+        return Core::Unexpected(std::move(created).Error());
+    Ui::Steps::FocusTheEdit(manager, edit, globals);
+    return {};
+}
+
+// 0x498a30..0x498a99: '\r' goes out as '\n' and eats the next one; "\r\n\r\n" leaves a space in between (Q-C1003).
+// It cuts at more than 1000 on either side and copies up to the '\0' inclusive.
+std::string ConvertTheBody(const std::string& body)
+{
     std::string converted;
     std::size_t from = 0;
     std::size_t into = 0;
@@ -740,24 +736,64 @@ Core::Expected<void, std::string> SendTheLetter(Ui::OldWindowManager& manager, U
     converted = converted.substr(0, converted.find('\0'));
     if (converted.size() > BodyLimit)
         converted.resize(BodyLimit);
-    letter.sending = 1;
-    // 0x498ad0..0x498b27: the portrait's direction and action. The computations run in the x87, without rounding to
-    // float between them, and ftol truncates.
+    return converted;
+}
+
+// 0x498ad0..0x498b27: the portrait's direction. The computations run in the x87, without rounding to float between
+// them, and ftol truncates.
+std::uint8_t PortraitDirectionOf(const Ui::OldPortraitPart& portrait)
+{
     constexpr float AngleStep = 1.0f / 6.0f;
     constexpr float ZoomScale = 100.0f;
     constexpr float ZoomBase = 80.0f;
     constexpr float ZoomStep = 5.0f;
     constexpr float ZoomUnit = 0.1f;
-    constexpr std::int32_t ActionBase = 0x78;
-    const std::int32_t angle = Truncate(static_cast<double>(letter.portrait.angle) * static_cast<double>(AngleStep));
-    const std::int32_t zoom = Truncate((static_cast<double>(letter.portrait.zoom) * static_cast<double>(ZoomScale) -
+    const std::int32_t angle = Truncate(static_cast<double>(portrait.angle) * static_cast<double>(AngleStep));
+    const std::int32_t zoom = Truncate((static_cast<double>(portrait.zoom) * static_cast<double>(ZoomScale) -
                                         static_cast<double>(ZoomBase) + static_cast<double>(ZoomStep)) *
                                        static_cast<double>(ZoomUnit));
-    const auto direction = static_cast<std::uint8_t>((angle & 0x3f) | (zoom << 6));
+    return static_cast<std::uint8_t>((angle & 0x3f) | (zoom << 6));
+}
+
+// 0x498820 with the 10 and 1 (0x4988b2..0x499590): the three EDITs, the filter, the body with "\r\n" turned into
+// "\n", and the C5.
+Core::Expected<void, std::string> SendTheLetter(Ui::OldWindowManager& manager, Ui::OldWindow& write,
+                                                const Ui::OldWindowGlobals& globals, const Ui::OldWindowStepView& view)
+{
+    Ui::OldLetterPart& letter = write.letter;
+    if (letter.sending != 0)
+        return {};
+    // The vtable + 0x50 (GetWindowText) with 0xb, 0x21 and 0x3e9 (0x49893f): up to 10, 0x20 and 1000 bytes.
+    std::string to(letter.to.text.Value().substr(0, ToLimit));
+    std::string subject(letter.subject.text.Value().substr(0, SubjectLimit));
+    std::string body(letter.text.text.Value().substr(0, BodyLimit));
+    // 0x498948 and 0x498982: 0x622b40 with 0 over the subject and the body; if it trips, text 570.
+    if (view.badWord && view.badWord(subject))
+        subject = TextOf(view, FilteredText);
+    if (view.badWord && view.badWord(body))
+        body = TextOf(view, FilteredText);
+    const auto missing = [&](std::size_t text, Ui::OldEdit& edit,
+                             std::int32_t field) -> Core::Expected<void, std::string>
+    {
+        if (auto asked = AskForTheField(manager, edit, text, globals, view); !asked.HasValue())
+            return asked;
+        letter.prepared = field;
+        return {};
+    };
+    if (to.empty())
+        return missing(NoNameText, letter.to, 0);
+    if (subject.empty())
+        return missing(NoSubjectText, letter.subject, 1);
+    if (body.empty())
+        return missing(NoBodyText, letter.text, 2);
+    std::string converted = ConvertTheBody(body);
+    letter.sending = 1;
+    // 0x498ad0..0x498b27: the portrait's action.
+    constexpr std::int32_t ActionBase = 0x78;
     const auto action = static_cast<std::uint8_t>(letter.portrait.action - ActionBase);
     return Send(view,
                 Ui::FriendSend{.kind = Ui::FriendSendKind::LetterSend,
-                               .value = direction,
+                               .value = PortraitDirectionOf(letter.portrait),
                                .name = std::move(to),
                                .index = 0,
                                .room = 0,
@@ -1104,6 +1140,46 @@ Core::Expected<void, std::string> ReadTheNeighbour(Ui::OldWindowManager& manager
     return ReadTheLetter(manager, other, view, where);
 }
 
+// 0x49a22b: the yes to the 1017 question: C1 06 C8 with the letter (0x49a3ab) and the 4 to itself.
+Core::Expected<void, std::string> DeleteTheReadLetter(Ui::OldWindowManager& manager, const Ui::OldWindow& read,
+                                                      const Ui::OldWindowStepView& view)
+{
+    if (auto sent = Send(view,
+                         Ui::FriendSend{.kind = Ui::FriendSendKind::LetterDelete,
+                                        .value = 0,
+                                        .name = {},
+                                        .index = read.letter.entry.index,
+                                        .room = 0,
+                                        .window = 0,
+                                        .action = 0,
+                                        .subject = {},
+                                        .body = {}},
+                         "0x49a1f0(12)");
+        !sent.HasValue())
+        return sent;
+    Ui::PostToTheManager(manager, Ui::CloseMessage, read.base.id, 0);
+    return {};
+}
+
+// 0x49a625: reply: the writing window (without the 8 and the 9) with the sender and sprintf(1016, subject) cut at 0x20
+// by 0x459e30.
+Core::Expected<void, std::string> ReplyToTheLetter(Ui::OldWindowManager& manager, const LetterEntry& entry,
+                                                   const Ui::OldWindowGlobals& globals,
+                                                   const Ui::OldWindowStepView& view)
+{
+    auto opened = OpenTheWriteWindow(manager, globals, view, "0x49a1f0(1)");
+    if (!opened.HasValue())
+        return Core::Unexpected(std::move(opened).Error());
+    Ui::OldWindow* write = Ui::FindTheOldWindow(manager, opened.Value());
+    if (write == nullptr)
+        return {};
+    PutTheName(manager, *write, entry.name, globals);
+    const std::array<Crt::SprintfArgument, 1> subject{Crt::SprintfArgument(std::string_view(entry.subject))};
+    const std::string reply = Crt::FormatLikeSprintf(TextOf(view, ReplyText), subject);
+    PutTheSubject(manager, *write, CutTheSubject(reply), globals);
+    return {};
+}
+
 // 0x49a1f0, the read window's vtable + 0x28. Returns 0.
 Core::Expected<void, std::string> HandleTheReadMessage(Ui::OldWindowManager& manager, Ui::OldWindow& read,
                                                        const Ui::OldWindowGlobals& globals,
@@ -1111,47 +1187,16 @@ Core::Expected<void, std::string> HandleTheReadMessage(Ui::OldWindowManager& man
 {
     const Ui::OldMessage& message = read.base.current;
     const LetterEntry& entry = read.letter.entry;
+    if (message.type == AnswerType && message.b == 1)
+        return DeleteTheReadLetter(manager, read, view);
     if (message.type == AnswerType)
-    {
-        // 0x49a22b: the yes to the 1017 question: C1 06 C8 with the letter (0x49a3ab) and the 4 to itself.
-        if (message.b != 1)
-            return {};
-        if (auto sent = Send(view,
-                             Ui::FriendSend{.kind = Ui::FriendSendKind::LetterDelete,
-                                            .value = 0,
-                                            .name = {},
-                                            .index = entry.index,
-                                            .room = 0,
-                                            .window = 0,
-                                            .action = 0,
-                                            .subject = {},
-                                            .body = {}},
-                             "0x49a1f0(12)");
-            !sent.HasValue())
-            return sent;
-        Ui::PostToTheManager(manager, Ui::CloseMessage, read.base.id, 0);
         return {};
-    }
     if (message.type != CommandType || manager.modal != 0)
         return {};
     switch (message.a)
     {
     case 1:
-    {
-        // 0x49a625: reply: the writing window (without the 8 and the 9) with the sender and sprintf(1016, subject) cut
-        // at 0x20 by 0x459e30.
-        auto opened = OpenTheWriteWindow(manager, globals, view, "0x49a1f0(1)");
-        if (!opened.HasValue())
-            return Core::Unexpected(std::move(opened).Error());
-        Ui::OldWindow* write = Ui::FindTheOldWindow(manager, opened.Value());
-        if (write == nullptr)
-            return {};
-        PutTheName(manager, *write, entry.name, globals);
-        const std::array<Crt::SprintfArgument, 1> subject{Crt::SprintfArgument(std::string_view(entry.subject))};
-        const std::string reply = Crt::FormatLikeSprintf(TextOf(view, ReplyText), subject);
-        PutTheSubject(manager, *write, CutTheSubject(reply), globals);
-        return {};
-    }
+        return ReplyToTheLetter(manager, entry, globals, view);
     case 2:
     {
         // 0x49a702: the 1017 question, with itself as owner.
@@ -1190,120 +1235,111 @@ bool IsALetterKind(OldWindowKind kind)
            kind == OldWindowKind::LetterWriteWindow;
 }
 
-Core::Expected<OldWindow, std::string> MakeTheLetterKind(OldWindowManager& manager, const OldWindowRequest& request,
-                                                         const OldWindowTexts& texts, const OldWindowMeasure& measure,
-                                                         const OldWindowStepView* view)
+namespace
 {
-    OldWindow window = MakeTheFrame(manager);
+// What 0x48ee60 builds a chat or a letter window from.
+struct LetterKindRequest
+{
+    OldWindowManager& manager;
+    const OldWindowRequest& request;
+    const OldWindowTexts& texts;
+    const OldWindowMeasure& measure;
+    const OldWindowStepView* view;
+};
+
+// 0x48eee4: the frame, the EDIT, the lines, the members, a button, the invite list and another button; +0xb0 at 1.
+void MakeTheChatWindow(const LetterKindRequest& made, OldWindow& window)
+{
+    OldWindowManager& manager = made.manager;
     OldWindowBase& base = window.base;
     const std::int32_t id = base.id;
-    if (request.kind == ChatCase || request.kind == CalledChatCase)
-    {
-        // 0x48eee4: the frame, the EDIT, the lines, the members, a button, the invite list and another button; +0xb0
-        // at 1.
-        window.kind = OldWindowKind::ChatWindow;
-        OldChatPart& chat = window.chat;
-        chat.edit = Ui::MakeTheEdit(manager, Ui::ChatEditLimit);
-        chat.lines = Ui::MakeTheWrappedList(manager, 0);
-        chat.users = Ui::Steps::MakeTheList(manager);
-        chat.inviteButton = MakeTheButton(manager);
-        chat.invite = Ui::Steps::MakeTheList(manager);
-        chat.sendButton = MakeTheButton(manager);
-        chat.mode = 1;
-        // 0x493220.
-        chat.lastText.clear();
-        window.frame.title = std::string(request.data);
-        base.parent = request.aux;
-        base.x = Ui::WindowPlace;
-        base.y = Ui::WindowPlace;
-        base.width = Ui::ChatWidth;
-        base.height = Ui::ChatHeight;
-        window.frame.minWidth = Ui::ChatWidth;
-        window.frame.minHeight = Ui::ChatMinHeight;
-        window.frame.maxWidth = 0;
-        window.frame.maxHeight = 0;
-        chat.edit.base.width = 0xb4;
-        chat.edit.base.height = 0xe;
-        chat.edit.filter = Ui::ChatEditFilter;
-        Ui::PlaceTheBase(chat.edit.base, id, 2, 2, 0xc);
-        chat.edit.base.state = 0;
-        Ui::PlaceTheBase(chat.lines.base, id, 2, 0, 0x10);
-        Ui::SizeTheBase(chat.lines.base, 3, 0, -0x10);
-        Ui::PlaceTheBase(chat.users.base, id, 3, 0x4b, 0x10);
-        Ui::SizeTheBase(chat.users.base, 2, 0x4b, -0x10);
-        Ui::PlaceTheBase(chat.invite.base, id, 3, 0x4b, 0x10);
-        Ui::SizeTheBase(chat.invite.base, 2, 0x4b, -0x10);
-        Ui::SetUpTheButton(chat.inviteButton, id, 1, texts.At(Ui::InviteButtonText), 3, 0x36, 0xe, 0x35, 0xd);
-        Ui::SetUpTheButton(chat.sendButton, id, 2, texts.At(Ui::InviteButtonText), 3, 0x4a, 0xe, 0x49, 0xd);
-        chat.aux = 0;
-        return window;
-    }
-    OldLetterPart& letter = window.letter;
-    letter.portrait.base = MakeTheBase(manager);
-    if (request.kind == LetterReadCase)
-    {
-        // 0x48f41f: the frame, the portrait (+0xb0), +0x774 at 2, the body list (+0x8b0) and five buttons.
-        window.kind = OldWindowKind::LetterReadWindow;
-        letter.portraitMode = Ui::ReadPortraitMode;
-        letter.lines = Ui::MakeTheWrappedList(manager, 1);
-        for (std::size_t at = 0; at < Ui::ReadButtonTexts.size(); ++at)
-            letter.buttons.push_back(MakeTheButton(manager));
-        // 0x4999d0.
-        window.frame.title = std::string(request.data);
-        base.parent = request.aux;
-        base.x = Ui::WindowPlace;
-        base.y = Ui::WindowPlace;
-        base.width = Ui::ChatWidth;
-        base.height = Ui::ReadHeight;
-        window.frame.minWidth = Ui::ChatWidth;
-        window.frame.minHeight = Ui::ReadHeight;
-        base.flags = Ui::LetterFlags;
-        Ui::PlaceTheBase(letter.lines.base, id, 2, 0, 0x14);
-        Ui::SizeTheBase(letter.lines.base, 3, 0, -0x24);
-        for (std::size_t at = 0; at < letter.buttons.size(); ++at)
-            Ui::SetUpTheButton(letter.buttons[at], id, Ui::ReadButtonCommands[at], texts.At(Ui::ReadButtonTexts[at]), 2,
-                               Ui::ReadButtonX[at], 0x10, Ui::ReadButtonWidth[at], 0xe);
-        if (auto built = Ui::CallThePortrait(view, letter.portrait, PortraitCallKind::Build, "0x4999d0");
-            !built.HasValue())
-            return Core::Unexpected(std::move(built).Error());
-        letter.portrait.base.flags = 1;
-        Ui::PlaceTheBase(letter.portrait.base, id, 1, 0x77, 0xf);
-        Ui::SizeTheBase(letter.portrait.base, 2, 0x77, -0xf);
-        Ui::SizeTheBase(letter.lines.base, 3, -Ui::PortraitWidth, -0x24);
-        base.width += Ui::PortraitWidth;
-        window.frame.minWidth = Ui::LetterMinWidth;
-        window.frame.minHeight = Ui::ReadHeight;
-        window.frame.maxWidth = 0;
-        window.frame.maxHeight = 0;
-        return window;
-    }
-    // 0x48f4ee: the frame, the portrait (+0xb4), the three EDITs and four buttons.
-    window.kind = OldWindowKind::LetterWriteWindow;
-    letter.to = Ui::MakeTheEdit(manager, Ui::ToLimit);
-    letter.subject = Ui::MakeTheEdit(manager, Ui::SubjectLimit);
-    letter.text = Ui::MakeTheEdit(manager, Ui::BodyLimit);
-    // 0x49817a..0x498192: Tab goes from the name to the subject, to the body and back to the name.
-    letter.to.next = letter.subject.base.id;
-    letter.subject.next = letter.text.base.id;
-    letter.text.next = letter.to.base.id;
-    for (std::size_t at = 0; at < Ui::WriteButtonTexts.size(); ++at)
-        letter.buttons.push_back(MakeTheButton(manager));
-    // 0x497f50.
-    window.frame.title = std::string(request.data);
-    base.parent = request.aux;
+    window.kind = OldWindowKind::ChatWindow;
+    OldChatPart& chat = window.chat;
+    chat.edit = Ui::MakeTheEdit(manager, Ui::ChatEditLimit);
+    chat.lines = Ui::MakeTheWrappedList(manager, 0);
+    chat.users = Ui::Steps::MakeTheList(manager);
+    chat.inviteButton = MakeTheButton(manager);
+    chat.invite = Ui::Steps::MakeTheList(manager);
+    chat.sendButton = MakeTheButton(manager);
+    chat.mode = 1;
+    // 0x493220.
+    chat.lastText.clear();
+    window.frame.title = std::string(made.request.data);
+    base.parent = made.request.aux;
     base.x = Ui::WindowPlace;
     base.y = Ui::WindowPlace;
     base.width = Ui::ChatWidth;
-    base.height = Ui::WriteHeight;
+    base.height = Ui::ChatHeight;
     window.frame.minWidth = Ui::ChatWidth;
-    window.frame.minHeight = Ui::WriteMinHeight;
+    window.frame.minHeight = Ui::ChatMinHeight;
+    window.frame.maxWidth = 0;
+    window.frame.maxHeight = 0;
+    chat.edit.base.width = 0xb4;
+    chat.edit.base.height = 0xe;
+    chat.edit.filter = Ui::ChatEditFilter;
+    Ui::PlaceTheBase(chat.edit.base, id, 2, 2, 0xc);
+    chat.edit.base.state = 0;
+    Ui::PlaceTheBase(chat.lines.base, id, 2, 0, 0x10);
+    Ui::SizeTheBase(chat.lines.base, 3, 0, -0x10);
+    Ui::PlaceTheBase(chat.users.base, id, 3, 0x4b, 0x10);
+    Ui::SizeTheBase(chat.users.base, 2, 0x4b, -0x10);
+    Ui::PlaceTheBase(chat.invite.base, id, 3, 0x4b, 0x10);
+    Ui::SizeTheBase(chat.invite.base, 2, 0x4b, -0x10);
+    Ui::SetUpTheButton(chat.inviteButton, id, 1, made.texts.At(Ui::InviteButtonText), 3, 0x36, 0xe, 0x35, 0xd);
+    Ui::SetUpTheButton(chat.sendButton, id, 2, made.texts.At(Ui::InviteButtonText), 3, 0x4a, 0xe, 0x49, 0xd);
+    chat.aux = 0;
+}
+
+// 0x48f41f: the frame, the portrait (+0xb0), +0x774 at 2, the body list (+0x8b0) and five buttons.
+Core::Expected<void, std::string> MakeTheReadWindow(const LetterKindRequest& made, OldWindow& window)
+{
+    OldWindowBase& base = window.base;
+    const std::int32_t id = base.id;
+    OldLetterPart& letter = window.letter;
+    window.kind = OldWindowKind::LetterReadWindow;
+    letter.portraitMode = Ui::ReadPortraitMode;
+    letter.lines = Ui::MakeTheWrappedList(made.manager, 1);
+    for (std::size_t at = 0; at < Ui::ReadButtonTexts.size(); ++at)
+        letter.buttons.push_back(MakeTheButton(made.manager));
+    // 0x4999d0.
+    window.frame.title = std::string(made.request.data);
+    base.parent = made.request.aux;
+    base.x = Ui::WindowPlace;
+    base.y = Ui::WindowPlace;
+    base.width = Ui::ChatWidth;
+    base.height = Ui::ReadHeight;
+    window.frame.minWidth = Ui::ChatWidth;
+    window.frame.minHeight = Ui::ReadHeight;
     base.flags = Ui::LetterFlags;
+    Ui::PlaceTheBase(letter.lines.base, id, 2, 0, 0x14);
+    Ui::SizeTheBase(letter.lines.base, 3, 0, -0x24);
+    for (std::size_t at = 0; at < letter.buttons.size(); ++at)
+        Ui::SetUpTheButton(letter.buttons[at], id, Ui::ReadButtonCommands[at], made.texts.At(Ui::ReadButtonTexts[at]),
+                           2, Ui::ReadButtonX[at], 0x10, Ui::ReadButtonWidth[at], 0xe);
+    if (auto built = Ui::CallThePortrait(made.view, letter.portrait, PortraitCallKind::Build, "0x4999d0");
+        !built.HasValue())
+        return built;
+    letter.portrait.base.flags = 1;
+    Ui::PlaceTheBase(letter.portrait.base, id, 1, 0x77, 0xf);
+    Ui::SizeTheBase(letter.portrait.base, 2, 0x77, -0xf);
+    Ui::SizeTheBase(letter.lines.base, 3, -Ui::PortraitWidth, -0x24);
+    base.width += Ui::PortraitWidth;
+    window.frame.minWidth = Ui::LetterMinWidth;
+    window.frame.minHeight = Ui::ReadHeight;
+    window.frame.maxWidth = 0;
+    window.frame.maxHeight = 0;
+    return {};
+}
+
+void PlaceTheWriteEdits(const LetterKindRequest& made, OldLetterPart& letter, std::int32_t id)
+{
+    const OldWindowMeasure& measure = made.measure;
     // GetTextExtentPointA of the 1000 with the DC's font ([0x57634f4]) and 0x497fd3..0x497fe2: ftol(cx / rx + 0.5).
     constexpr double HalfPixel = 0.5;
-    const std::int32_t toWidth =
-        OldDraw::Truncate(static_cast<double>(measure.measure.Measure(measure.dcFont, texts.At(Ui::ToText)).width) /
-                              OldDraw::RatioX(measure.screen) +
-                          HalfPixel);
+    const std::int32_t toWidth = OldDraw::Truncate(
+        static_cast<double>(measure.measure.Measure(measure.dcFont, made.texts.At(Ui::ToText)).width) /
+            OldDraw::RatioX(measure.screen) +
+        HalfPixel);
     letter.to.base.width = 0xee;
     letter.to.base.height = 0xe;
     Ui::PlaceTheBase(letter.to.base, id, 0, toWidth, 3);
@@ -1315,36 +1351,90 @@ Core::Expected<OldWindow, std::string> MakeTheLetterKind(OldWindowManager& manag
     letter.text.base.height = 0x87;
     MakeTheEditMultiline(letter.text, measure.measure, measure.dcFont, measure.screen);
     Ui::PlaceTheBase(letter.text.base, id, 0, 5, 0x21);
+}
+
+Core::Expected<void, std::string> SetUpTheWritePortrait(const LetterKindRequest& made, OldWindow& window)
+{
+    OldPortraitPart& portrait = window.letter.portrait;
+    if (auto built = Ui::CallThePortrait(made.view, portrait, PortraitCallKind::Build, "0x497f50"); !built.HasValue())
+        return built;
+    portrait.base.flags = 1;
+    Ui::PlaceTheBase(portrait.base, window.base.id, 1, 0x77, 0x1e);
+    portrait.base.width = 0x77;
+    portrait.base.height = ClientHeight(window) - 0x31;
+    if (auto copied = Ui::CallThePortrait(made.view, portrait, PortraitCallKind::CopyTheHero, "0x497f50");
+        !copied.HasValue())
+        return copied;
+    portrait.follow = 1;
+    portrait.action = Ui::WritePortraitAction;
+    if (auto acted = Ui::CallThePortrait(made.view, portrait, PortraitCallKind::SetAction, "0x497f50");
+        !acted.HasValue())
+        return acted;
+    return Ui::SetThePortraitAngle(made.view, portrait, Ui::WritePortraitAngle, "0x497f50");
+}
+
+// 0x48f4ee: the frame, the portrait (+0xb4), the three EDITs and four buttons.
+Core::Expected<void, std::string> MakeTheWriteWindow(const LetterKindRequest& made, OldWindow& window)
+{
+    OldWindowManager& manager = made.manager;
+    OldWindowBase& base = window.base;
+    const std::int32_t id = base.id;
+    OldLetterPart& letter = window.letter;
+    window.kind = OldWindowKind::LetterWriteWindow;
+    letter.to = Ui::MakeTheEdit(manager, Ui::ToLimit);
+    letter.subject = Ui::MakeTheEdit(manager, Ui::SubjectLimit);
+    letter.text = Ui::MakeTheEdit(manager, Ui::BodyLimit);
+    // 0x49817a..0x498192: Tab goes from the name to the subject, to the body and back to the name.
+    letter.to.next = letter.subject.base.id;
+    letter.subject.next = letter.text.base.id;
+    letter.text.next = letter.to.base.id;
+    for (std::size_t at = 0; at < Ui::WriteButtonTexts.size(); ++at)
+        letter.buttons.push_back(MakeTheButton(manager));
+    // 0x497f50.
+    window.frame.title = std::string(made.request.data);
+    base.parent = made.request.aux;
+    base.x = Ui::WindowPlace;
+    base.y = Ui::WindowPlace;
+    base.width = Ui::ChatWidth;
+    base.height = Ui::WriteHeight;
+    window.frame.minWidth = Ui::ChatWidth;
+    window.frame.minHeight = Ui::WriteMinHeight;
+    base.flags = Ui::LetterFlags;
+    PlaceTheWriteEdits(made, letter, id);
     for (std::size_t at = 0; at < letter.buttons.size(); ++at)
-        Ui::SetUpTheButton(letter.buttons[at], id, Ui::WriteButtonCommands[at], texts.At(Ui::WriteButtonTexts[at]), 2,
-                           Ui::WriteButtonX[at], 0x10, 0x32, 0xe);
+        Ui::SetUpTheButton(letter.buttons[at], id, Ui::WriteButtonCommands[at], made.texts.At(Ui::WriteButtonTexts[at]),
+                           2, Ui::WriteButtonX[at], 0x10, 0x32, 0xe);
     // The name EDIT's +0x30(0): the focus, which MuRet gives it after building the window (Steps::FocusTheChatEdit with
     // the 7); +0x77c at 0 and +0x9c at 1.
     letter.prepared = 0;
     window.frame.editField = 1;
-    if (auto built = Ui::CallThePortrait(view, letter.portrait, PortraitCallKind::Build, "0x497f50"); !built.HasValue())
-        return Core::Unexpected(std::move(built).Error());
-    letter.portrait.base.flags = 1;
-    Ui::PlaceTheBase(letter.portrait.base, id, 1, 0x77, 0x1e);
-    letter.portrait.base.width = 0x77;
-    letter.portrait.base.height = ClientHeight(window) - 0x31;
-    if (auto copied = Ui::CallThePortrait(view, letter.portrait, PortraitCallKind::CopyTheHero, "0x497f50");
-        !copied.HasValue())
-        return Core::Unexpected(std::move(copied).Error());
-    letter.portrait.follow = 1;
-    letter.portrait.action = Ui::WritePortraitAction;
-    if (auto acted = Ui::CallThePortrait(view, letter.portrait, PortraitCallKind::SetAction, "0x497f50");
-        !acted.HasValue())
-        return Core::Unexpected(std::move(acted).Error());
-    if (auto turned = Ui::SetThePortraitAngle(view, letter.portrait, Ui::WritePortraitAngle, "0x497f50");
-        !turned.HasValue())
-        return Core::Unexpected(std::move(turned).Error());
+    if (auto portrait = SetUpTheWritePortrait(made, window); !portrait.HasValue())
+        return portrait;
     letter.withPortrait = 1;
     base.width += Ui::PortraitWidth;
     window.frame.minWidth = Ui::LetterMinWidth;
     window.frame.minHeight = Ui::WriteMinHeight;
     window.frame.maxWidth = 0;
     window.frame.maxHeight = 0;
+    return {};
+}
+} // namespace
+
+Core::Expected<OldWindow, std::string> MakeTheLetterKind(OldWindowManager& manager, const OldWindowRequest& request,
+                                                         const OldWindowTexts& texts, const OldWindowMeasure& measure,
+                                                         const OldWindowStepView* view)
+{
+    const LetterKindRequest made{manager, request, texts, measure, view};
+    OldWindow window = MakeTheFrame(manager);
+    if (request.kind == ChatCase || request.kind == CalledChatCase)
+    {
+        MakeTheChatWindow(made, window);
+        return window;
+    }
+    window.letter.portrait.base = MakeTheBase(manager);
+    auto letter = request.kind == LetterReadCase ? MakeTheReadWindow(made, window) : MakeTheWriteWindow(made, window);
+    if (!letter.HasValue())
+        return Core::Unexpected(std::move(letter).Error());
     return window;
 }
 
@@ -1499,6 +1589,73 @@ Core::Expected<void, std::string> ForgetTheLetterKind(OldWindowManager& manager,
     return {};
 }
 
+namespace
+{
+// "Delete the checked ones?" with yes: one C1 C8 for each (0x4a1349..0x4a17a6).
+Core::Expected<void, std::string> DeleteTheCheckedLetters(const OldWindow& tab, const OldWindowStepView& view)
+{
+    for (const Ui::LetterEntry& letter : tab.tab.letters)
+    {
+        if (letter.selected == 0)
+            continue;
+        if (auto sent = Ui::Send(view,
+                                 FriendSend{.kind = FriendSendKind::LetterDelete,
+                                            .value = 0,
+                                            .name = {},
+                                            .index = letter.index,
+                                            .room = 0,
+                                            .window = 0,
+                                            .action = 0,
+                                            .subject = {},
+                                            .body = {}},
+                                 "0x4a11b0(12)");
+            !sent.HasValue())
+            return sent;
+    }
+    return {};
+}
+
+Core::Expected<void, std::string> ReplyToTheChosenLetter(OldWindowManager& manager, OldWindow& tab,
+                                                         const OldWindowGlobals& globals, const OldWindowStepView& view)
+{
+    const Ui::LetterEntry* selected = Ui::SelectedLetter(tab);
+    if (selected == nullptr)
+        return {};
+    const std::string name = selected->name;
+    const std::string subject = selected->subject;
+    auto opened = Ui::OpenTheWriteWindow(manager, globals, view, "0x4a11b0(3)");
+    if (!opened.HasValue())
+        return Core::Unexpected(std::move(opened).Error());
+    OldWindow* write = FindTheOldWindow(manager, opened.Value());
+    if (write == nullptr)
+        return {};
+    Ui::PutTheName(manager, *write, name, globals);
+    const std::array<Crt::SprintfArgument, 1> argument{Crt::SprintfArgument(std::string_view(subject))};
+    const std::string reply = Ui::CutTheSubject(Crt::FormatLikeSprintf(Ui::TextOf(view, Ui::ReplyText), argument));
+    Ui::PutTheSubject(manager, *write, reply, globals);
+    return Ui::PlaceTheNewWindow(manager, opened.Value(), globals, view);
+}
+
+Core::Expected<void, std::string> AskToDeleteTheChecked(OldWindowManager& manager, const OldWindow& tab,
+                                                        const OldWindowGlobals& globals, const OldWindowStepView& view)
+{
+    const bool question =
+        std::ranges::any_of(tab.tab.letters, [](const Ui::LetterEntry& letter) { return letter.selected == 1; });
+    auto created = Ui::Steps::CreateFromAStep(
+        manager,
+        OldWindowRequest{.kind = question ? ModalQuestionCase : ModalNoticeCase,
+                         .x = -1,
+                         .y = -1,
+                         .data = Ui::TextOf(view, question ? Ui::ReallyDeleteLettersText : Ui::NoneCheckedText),
+                         .aux = question ? tab.base.id : 0,
+                         .flags = 0},
+        globals, view, "0x4a11b0(4)");
+    if (!created.HasValue())
+        return Core::Unexpected(std::move(created).Error());
+    return Ui::PlaceTheNewWindow(manager, created.Value(), globals, view);
+}
+} // namespace
+
 Core::Expected<void, std::string> HandleTheLettersTabMessage(OldWindowManager& manager, OldWindow& tab,
                                                              const OldWindowGlobals& globals,
                                                              const OldWindowStepView& view)
@@ -1511,31 +1668,10 @@ Core::Expected<void, std::string> HandleTheLettersTabMessage(OldWindowManager& m
         message.type = Ui::CommandType;
         message.a = 2;
     }
+    if (message.type == Ui::AnswerType && message.b == 1)
+        return DeleteTheCheckedLetters(tab, view);
     if (message.type == Ui::AnswerType)
-    {
-        // "Delete the checked ones?" with yes: one C1 C8 for each (0x4a1349..0x4a17a6).
-        if (message.b != 1)
-            return {};
-        for (const Ui::LetterEntry& letter : tab.tab.letters)
-        {
-            if (letter.selected == 0)
-                continue;
-            if (auto sent = Ui::Send(view,
-                                     FriendSend{.kind = FriendSendKind::LetterDelete,
-                                                .value = 0,
-                                                .name = {},
-                                                .index = letter.index,
-                                                .room = 0,
-                                                .window = 0,
-                                                .action = 0,
-                                                .subject = {},
-                                                .body = {}},
-                                     "0x4a11b0(12)");
-                !sent.HasValue())
-                return sent;
-        }
         return {};
-    }
     if (message.type != Ui::CommandType || manager.modal != 0)
         return {};
     switch (message.a)
@@ -1556,42 +1692,9 @@ Core::Expected<void, std::string> HandleTheLettersTabMessage(OldWindowManager& m
         return Ui::ReadTheLetter(manager, selected->index, view, "0x4a11b0(2)");
     }
     case 3:
-    {
-        const Ui::LetterEntry* selected = Ui::SelectedLetter(tab);
-        if (selected == nullptr)
-            return {};
-        const std::string name = selected->name;
-        const std::string subject = selected->subject;
-        auto opened = Ui::OpenTheWriteWindow(manager, globals, view, "0x4a11b0(3)");
-        if (!opened.HasValue())
-            return Core::Unexpected(std::move(opened).Error());
-        OldWindow* write = FindTheOldWindow(manager, opened.Value());
-        if (write == nullptr)
-            return {};
-        Ui::PutTheName(manager, *write, name, globals);
-        const std::array<Crt::SprintfArgument, 1> argument{Crt::SprintfArgument(std::string_view(subject))};
-        const std::string reply = Ui::CutTheSubject(Crt::FormatLikeSprintf(Ui::TextOf(view, Ui::ReplyText), argument));
-        Ui::PutTheSubject(manager, *write, reply, globals);
-        return Ui::PlaceTheNewWindow(manager, opened.Value(), globals, view);
-    }
+        return ReplyToTheChosenLetter(manager, tab, globals, view);
     case 4:
-    {
-        const bool anyChecked =
-            std::ranges::any_of(tab.tab.letters, [](const Ui::LetterEntry& letter) { return letter.selected == 1; });
-        const bool question = anyChecked;
-        auto created = Ui::Steps::CreateFromAStep(
-            manager,
-            OldWindowRequest{.kind = question ? ModalQuestionCase : ModalNoticeCase,
-                             .x = -1,
-                             .y = -1,
-                             .data = Ui::TextOf(view, question ? Ui::ReallyDeleteLettersText : Ui::NoneCheckedText),
-                             .aux = question ? tab.base.id : 0,
-                             .flags = 0},
-            globals, view, "0x4a11b0(4)");
-        if (!created.HasValue())
-            return Core::Unexpected(std::move(created).Error());
-        return Ui::PlaceTheNewWindow(manager, created.Value(), globals, view);
-    }
+        return AskToDeleteTheChecked(manager, tab, globals, view);
     case 5:
         return Ui::Send(view, FriendSend{.kind = FriendSendKind::LetterList, .name = {}}, "0x4a11b0(5)");
     default:

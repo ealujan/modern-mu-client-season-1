@@ -259,6 +259,52 @@ Result ScatterKundun(MonsterBodyFrame& frame)
     return {};
 }
 
+// The 0x56 rays of the fallen Kundun, from 200 above it.
+Result ReleaseKundunRays(MonsterBodyFrame& frame)
+{
+    const Kernel::ActorState& actor = frame.actor;
+    constexpr int Rays = 0x56;             // 0x43f23d
+    constexpr std::int32_t Spread = 10;    // 0x43f1ba
+    constexpr double SpreadBase = 10.0;    // 0x6b87a8
+    constexpr double Rise = 200.0;         // 0x6b8928
+    constexpr float Tilt = -10.0f;         // 0x43f1a6: 0xc1200000
+    constexpr float RayWidth = 50.0f;      // 0x43f1cc: 0x42480000
+    constexpr std::int32_t RaySubtype = 3; // 0x43f1d9
+    constexpr std::array<std::int32_t, 2> RayJoints{0x613, 0x6ee};
+    glm::vec3 angles{Tilt, 0.0f, 0.0f};
+    glm::vec3 point{};
+    for (int ray = 0; ray < Rays; ++ray)
+    {
+        angles.x = Tilt;
+        angles.y = 0.0f;
+        const auto spread = static_cast<std::int32_t>(frame.random.Next() % Spread);
+        // Without the table, it cuts at the first 0x530860, after the rand() of 0x43f1b4.
+        if (frame.joints.empty())
+            return Core::Unexpected(std::string("0x43f20d: falta la tabla de joints (0x530860) para Kundun al morir"));
+        point = {actor.position.x, actor.position.y, F32(D(actor.position.z) + Rise)};
+        angles.z = F32((static_cast<double>(spread) + SpreadBase) * static_cast<double>(ray));
+        for (const std::int32_t type : RayJoints)
+        {
+            const Kernel::JointRequest request{.type = type,
+                                               .firstPosition = point,
+                                               .secondPosition = point,
+                                               .angles = angles,
+                                               .subtype = RaySubtype,
+                                               .ownerContext = nullptr,
+                                               .scale = RayWidth,
+                                               .key = 0,
+                                               .skill = 0,
+                                               .skillSerial = 0,
+                                               .target = -1};
+            const auto created = Joints::CreateFaunaJoint(frame.joints, request, frame.random);
+            if (!created.HasValue())
+                return Core::Unexpected(
+                    std::format("{}: {}", type == RayJoints[0] ? "0x43f20d" : "0x43f234", created.Error()));
+        }
+    }
+    return {};
+}
+
 // 0x43edc1..0x43f493: type 0x192 (Kundun; +0x60 at 100 from its spawn, 0x43a155).
 Result DrawKundun(MonsterBodyFrame& frame)
 {
@@ -295,46 +341,8 @@ Result DrawKundun(MonsterBodyFrame& frame)
         actor.dword60 = Fallen;
         if (frame.originalFrame)
         {
-            constexpr int Rays = 0x56;             // 0x43f23d
-            constexpr std::int32_t Spread = 10;    // 0x43f1ba
-            constexpr double SpreadBase = 10.0;    // 0x6b87a8
-            constexpr double Rise = 200.0;         // 0x6b8928
-            constexpr float Tilt = -10.0f;         // 0x43f1a6: 0xc1200000
-            constexpr float RayWidth = 50.0f;      // 0x43f1cc: 0x42480000
-            constexpr std::int32_t RaySubtype = 3; // 0x43f1d9
-            constexpr std::array<std::int32_t, 2> RayJoints{0x613, 0x6ee};
-            glm::vec3 angles{Tilt, 0.0f, 0.0f};
-            glm::vec3 point{};
-            for (int ray = 0; ray < Rays; ++ray)
-            {
-                angles.x = Tilt;
-                angles.y = 0.0f;
-                const auto spread = static_cast<std::int32_t>(frame.random.Next() % Spread);
-                // Without the table, it cuts at the first 0x530860, after the rand() of 0x43f1b4.
-                if (frame.joints.empty())
-                    return Core::Unexpected(
-                        std::string("0x43f20d: falta la tabla de joints (0x530860) para Kundun al morir"));
-                point = {actor.position.x, actor.position.y, F32(D(actor.position.z) + Rise)};
-                angles.z = F32((static_cast<double>(spread) + SpreadBase) * static_cast<double>(ray));
-                for (const std::int32_t type : RayJoints)
-                {
-                    const Kernel::JointRequest request{.type = type,
-                                                       .firstPosition = point,
-                                                       .secondPosition = point,
-                                                       .angles = angles,
-                                                       .subtype = RaySubtype,
-                                                       .ownerContext = nullptr,
-                                                       .scale = RayWidth,
-                                                       .key = 0,
-                                                       .skill = 0,
-                                                       .skillSerial = 0,
-                                                       .target = -1};
-                    const auto created = Joints::CreateFaunaJoint(frame.joints, request, frame.random);
-                    if (!created.HasValue())
-                        return Core::Unexpected(
-                            std::format("{}: {}", type == RayJoints[0] ? "0x43f20d" : "0x43f234", created.Error()));
-                }
-            }
+            if (auto released = ReleaseKundunRays(frame); !released.HasValue())
+                return released;
             if (auto shaken = Shake(frame, "0x43f269"); !shaken.HasValue())
                 return shaken;
         }
@@ -353,6 +361,36 @@ Result DrawKundun(MonsterBodyFrame& frame)
     const bool swinging = (frameNumber > 3.5f && frameNumber < 6.0f) || (frameNumber > 8.0f && frameNumber < 11.0f);
     if (actor.animation.action == 5 && swinging)
         return DrawMeshes(model, {1, 2, 3, 5}, AdditiveFlags, args);
+    return {};
+}
+
+// Subtype 9 shines meshes 0, 1 and 3; the others light meshes 2 and 4 again.
+Result DrawThe197Overlay(MonsterBodyFrame& frame, bool dark, const BodyPassArgs& args)
+{
+    MonsterBodyModel& model = frame.model;
+    if (dark)
+    {
+        // 0x43fa7a..0x43fae8: with 1, meshes 0, 1 and 3 with 0x48, without the blendMesh.
+        model.object.color = glm::vec3(1.0f);
+        if (auto drawn = DrawMeshes(model, {0, 1, 3}, ShinyFlags, args); !drawn.HasValue())
+            return drawn;
+    }
+    else
+    {
+        // 0x43faea..0x43fb47: meshes 2 and 4 with 2, their blendMesh and the light at sin(T · 0.002f) · 0.3f + 0.7f (a
+        // float).
+        const auto light = WaveOf(D(frame.worldClock) * D(PulseRate), ThreeTenths, SevenTenths, "0x43fb00");
+        if (!light.HasValue())
+            return Core::Unexpected(light.Error());
+        BodyPassArgs lit = args;
+        lit.light = F32(light.Value());
+        for (const std::int16_t mesh : {std::int16_t{2}, std::int16_t{4}})
+        {
+            lit.blendMesh = mesh;
+            if (auto drawn = DrawMeshPass(model, mesh, BaseFlags, lit); !drawn.HasValue())
+                return drawn;
+        }
+    }
     return {};
 }
 
@@ -395,29 +433,8 @@ Result DrawThe197(MonsterBodyFrame& frame)
             return drawn;
     }
     args.blendMesh = -1;
-    if (dark)
-    {
-        // 0x43fa7a..0x43fae8: with 1, meshes 0, 1 and 3 with 0x48, without the blendMesh.
-        model.object.color = glm::vec3(1.0f);
-        if (auto drawn = DrawMeshes(model, {0, 1, 3}, ShinyFlags, args); !drawn.HasValue())
-            return drawn;
-    }
-    else
-    {
-        // 0x43faea..0x43fb47: meshes 2 and 4 with 2, their blendMesh and the light at sin(T · 0.002f) · 0.3f + 0.7f (a
-        // float).
-        const auto light = WaveOf(D(frame.worldClock) * D(PulseRate), ThreeTenths, SevenTenths, "0x43fb00");
-        if (!light.HasValue())
-            return Core::Unexpected(light.Error());
-        BodyPassArgs lit = args;
-        lit.light = F32(light.Value());
-        for (const std::int16_t mesh : {std::int16_t{2}, std::int16_t{4}})
-        {
-            lit.blendMesh = mesh;
-            if (auto drawn = DrawMeshPass(model, mesh, BaseFlags, lit); !drawn.HasValue())
-                return drawn;
-        }
-    }
+    if (auto drawn = DrawThe197Overlay(frame, dark, args); !drawn.HasValue())
+        return drawn;
     // 0x43fb4c..0x43fb8b: the light at sin(T · 0.002f) · 0.1f + 0.05f (a float), stored in +0x68, and mesh 6 with 2 and
     // blendMesh 6.
     const auto glow = WaveOf(D(frame.worldClock) * D(PulseRate), Tenth, Twentieth, "0x43fb62");
@@ -430,6 +447,65 @@ Result DrawThe197(MonsterBodyFrame& frame)
         return drawn;
     // 0x43fb97: 0x439d90.
     return StrikeTheGlow(frame);
+}
+
+Result DrawThe195(MonsterBodyFrame& frame)
+{
+    Kernel::ActorState& actor = frame.actor;
+    MonsterBodyModel& model = frame.model;
+    if (auto cut = EmitWhenFading(frame, 0x43f682); !cut.HasValue())
+        return cut;
+    // 0x43f687..0x43f738: with subtype 9, (0.3, 0.1, 0.1); mesh 0 additive and meshes 1 to 3 with 2.
+    const bool dark = actor.subtype == 9;
+    if (dark)
+        model.object.color = {ThreeTenths, Tenth, Tenth};
+    const BodyPassArgs args = MeshArgsOf(actor);
+    if (auto drawn = DrawMeshPass(model, 0, AdditiveFlags, args); !drawn.HasValue())
+        return drawn;
+    if (auto drawn = DrawMeshes(model, {1, 2, 3}, BaseFlags, args); !drawn.HasValue())
+        return drawn;
+    if (dark)
+    {
+        // 0x43f746..0x43f7bc: (1, 0.6, 0.3) with mesh 1 chromed at alpha 0.5, with 1 mesh 1 with 0x240 and then (1,
+        // 0.6, 0.1).
+        model.object.color = {1.0f, SixTenths, ThreeTenths};
+        BodyPassArgs faded = args;
+        faded.alpha = Half;
+        if (auto drawn = DrawMeshPass(model, 1, ChromeFlags, faded); !drawn.HasValue())
+            return drawn;
+        model.object.color = glm::vec3(1.0f);
+        if (auto drawn = DrawMeshPass(model, 1, 0x240, args); !drawn.HasValue())
+            return drawn;
+        model.object.color = {1.0f, SixTenths, Tenth};
+    }
+    else
+    {
+        // 0x43f7ca: (0.1, 0.6, 1).
+        model.object.color = {Tenth, SixTenths, 1.0f};
+    }
+    // 0x43f7df..0x43f836: meshes 0 and 2 chromed and, with subtype 9, 0x439d90.
+    if (auto drawn = DrawMeshes(model, {0, 2}, ChromeFlags, args); !drawn.HasValue())
+        return drawn;
+    return dark ? StrikeTheGlow(frame) : Result{};
+}
+
+Result DrawThe196(MonsterBodyFrame& frame)
+{
+    Kernel::ActorState& actor = frame.actor;
+    MonsterBodyModel& model = frame.model;
+    if (auto cut = EmitWhenFading(frame, 0x43f87d); !cut.HasValue())
+        return cut;
+    // 0x43f882..0x43f8ef: RenderBody(2) and (0.5, sin(T · 0.002f) · 0.3f + 0.7f, 0.5) with mesh 0 chromed at alpha
+    // 0.8.
+    if (auto drawn = DrawBodyPass(model, BaseFlags, ActorPassArgs(actor)); !drawn.HasValue())
+        return drawn;
+    const auto wave = WaveOf(D(frame.worldClock) * D(PulseRate), ThreeTenths, SevenTenths, "0x43f8bf");
+    if (!wave.HasValue())
+        return Core::Unexpected(wave.Error());
+    model.object.color = {Half, F32(wave.Value()), Half};
+    BodyPassArgs args = MeshArgsOf(actor);
+    args.alpha = EightTenths;
+    return DrawMeshPass(model, 0, ChromeFlags, args);
 }
 
 // 0x43ed20 with the types 0x191 to 0x197, up to 0x43fc04.
@@ -473,58 +549,9 @@ Result DrawTheLateChainBody(MonsterBodyFrame& frame)
         return DrawMeshes(model, {0, 2}, ChromeFlags, MeshArgsOf(actor));
     }
     case 0x195:
-    {
-        if (auto cut = EmitWhenFading(frame, 0x43f682); !cut.HasValue())
-            return cut;
-        // 0x43f687..0x43f738: with subtype 9, (0.3, 0.1, 0.1); mesh 0 additive and meshes 1 to 3 with 2.
-        const bool dark = actor.subtype == 9;
-        if (dark)
-            model.object.color = {ThreeTenths, Tenth, Tenth};
-        const BodyPassArgs args = MeshArgsOf(actor);
-        if (auto drawn = DrawMeshPass(model, 0, AdditiveFlags, args); !drawn.HasValue())
-            return drawn;
-        if (auto drawn = DrawMeshes(model, {1, 2, 3}, BaseFlags, args); !drawn.HasValue())
-            return drawn;
-        if (dark)
-        {
-            // 0x43f746..0x43f7bc: (1, 0.6, 0.3) with mesh 1 chromed at alpha 0.5, with 1 mesh 1 with 0x240 and then (1,
-            // 0.6, 0.1).
-            model.object.color = {1.0f, SixTenths, ThreeTenths};
-            BodyPassArgs faded = args;
-            faded.alpha = Half;
-            if (auto drawn = DrawMeshPass(model, 1, ChromeFlags, faded); !drawn.HasValue())
-                return drawn;
-            model.object.color = glm::vec3(1.0f);
-            if (auto drawn = DrawMeshPass(model, 1, 0x240, args); !drawn.HasValue())
-                return drawn;
-            model.object.color = {1.0f, SixTenths, Tenth};
-        }
-        else
-        {
-            // 0x43f7ca: (0.1, 0.6, 1).
-            model.object.color = {Tenth, SixTenths, 1.0f};
-        }
-        // 0x43f7df..0x43f836: meshes 0 and 2 chromed and, with subtype 9, 0x439d90.
-        if (auto drawn = DrawMeshes(model, {0, 2}, ChromeFlags, args); !drawn.HasValue())
-            return drawn;
-        return dark ? StrikeTheGlow(frame) : Result{};
-    }
+        return DrawThe195(frame);
     case 0x196:
-    {
-        if (auto cut = EmitWhenFading(frame, 0x43f87d); !cut.HasValue())
-            return cut;
-        // 0x43f882..0x43f8ef: RenderBody(2) and (0.5, sin(T · 0.002f) · 0.3f + 0.7f, 0.5) with mesh 0 chromed at alpha
-        // 0.8.
-        if (auto drawn = DrawBodyPass(model, BaseFlags, ActorPassArgs(actor)); !drawn.HasValue())
-            return drawn;
-        const auto wave = WaveOf(D(frame.worldClock) * D(PulseRate), ThreeTenths, SevenTenths, "0x43f8bf");
-        if (!wave.HasValue())
-            return Core::Unexpected(wave.Error());
-        model.object.color = {Half, F32(wave.Value()), Half};
-        BodyPassArgs args = MeshArgsOf(actor);
-        args.alpha = EightTenths;
-        return DrawMeshPass(model, 0, ChromeFlags, args);
-    }
+        return DrawThe196(frame);
     default:
         if (auto cut = EmitWhenFading(frame, 0x43f933); !cut.HasValue())
             return cut;
@@ -851,6 +878,25 @@ Result DrawThe1a4(MonsterBodyFrame& frame)
     return DrawMeshPass(model, 1, BaseFlags, args);
 }
 
+// 0x44323e..0x44329b: with +0x88 at 2, mesh 2 with blendMesh 2 and the light at 0.5; with the fourth argument,
+// chromed, and +0xc in the model's +0x68 (the scale 0x5ffdf0 copied to it from the same +0xc: it does not change).
+Result DrawThe1a6LitMesh(MonsterBodyModel& model, const BodyPassArgs& args, const BodyPassArgs& chromed, bool special)
+{
+    model.object.unlitMesh = std::int16_t{2};
+    BodyPassArgs lit = args;
+    lit.blendMesh = 2;
+    lit.light = Half;
+    if (auto drawn = DrawMeshPass(model, 2, BaseFlags, lit); !drawn.HasValue())
+        return drawn;
+    if (special)
+    {
+        if (auto drawn = DrawMeshPass(model, 2, ChromeFlags, chromed); !drawn.HasValue())
+            return drawn;
+    }
+    model.object.unlitMesh.reset();
+    return {};
+}
+
 // 0x4430a9..0x4432a2: type 0x1a6; with the fourth argument, the color at 1 and the chromed passes with Chrome01.
 Result DrawThe1a6(MonsterBodyFrame& frame)
 {
@@ -898,21 +944,7 @@ Result DrawThe1a6(MonsterBodyFrame& frame)
         if (auto drawn = DrawMeshPass(model, 0, ChromeFlags, chromed); !drawn.HasValue())
             return drawn;
     }
-    // 0x44323e..0x44329b: with +0x88 at 2, mesh 2 with blendMesh 2 and the light at 0.5; with the fourth argument,
-    // chromed, and +0xc in the model's +0x68 (the scale 0x5ffdf0 copied to it from the same +0xc: it does not change).
-    model.object.unlitMesh = std::int16_t{2};
-    BodyPassArgs lit = args;
-    lit.blendMesh = 2;
-    lit.light = Half;
-    if (auto drawn = DrawMeshPass(model, 2, BaseFlags, lit); !drawn.HasValue())
-        return drawn;
-    if (special)
-    {
-        if (auto drawn = DrawMeshPass(model, 2, ChromeFlags, chromed); !drawn.HasValue())
-            return drawn;
-    }
-    model.object.unlitMesh.reset();
-    return {};
+    return DrawThe1a6LitMesh(model, args, chromed, special);
 }
 
 // 0x4432b0..0x4433d0: type 0x1a7; with the fourth argument, the color at 1 and the chromed passes with Chrome01.
@@ -1047,6 +1079,72 @@ Core::Expected<float, std::string> ScrollOf(float worldClock, float rate, std::s
     return static_cast<float>(static_cast<double>(negated % 10000) * D(rate));
 }
 
+constexpr std::uint32_t RedChrome = 0x46;
+
+// 0x428e1b..0x428f2d: mesh 0 with 1 and then with (1, 0, 0) and 0x46, with +0x88 at 0; mesh 1 with 1; mesh 2 with +0x88
+// at 1, with 1 and then with (0.5, 0, 0) and 0x46.
+Chained DrawThe1bbBody(MonsterBodyModel& model, const BodyPassArgs& args)
+{
+    model.object.color = glm::vec3(1.0f);
+    model.object.unlitMesh = std::int16_t{0};
+    if (auto drawn = DrawMeshPass(model, 0, BaseFlags, args); !drawn.HasValue())
+        return Core::Unexpected(drawn.Error());
+    model.object.color = {1.0f, 0.0f, 0.0f};
+    if (auto drawn = DrawMeshPass(model, 0, RedChrome, args); !drawn.HasValue())
+        return Core::Unexpected(drawn.Error());
+    model.object.unlitMesh.reset();
+    model.object.color = glm::vec3(1.0f);
+    if (auto drawn = DrawMeshPass(model, 1, BaseFlags, args); !drawn.HasValue())
+        return Core::Unexpected(drawn.Error());
+    model.object.unlitMesh = std::int16_t{1};
+    if (auto drawn = DrawMeshPass(model, 2, BaseFlags, args); !drawn.HasValue())
+        return Core::Unexpected(drawn.Error());
+    model.object.color = {0.5f, 0.0f, 0.0f};
+    const auto drawn = DrawMeshPass(model, 2, RedChrome, args);
+    model.object.unlitMesh.reset();
+    return Drawn(drawn);
+}
+
+// 0x428f39..0x42903b: with 0.9, meshes 0 to 2; with +0x88 at 0, mesh 3 with the U and V at the clock times 0.0006f
+// (0x6b8a50) and mesh 3 with 0x46.
+Chained DrawThe1b8Body(MonsterBodyModel& model, const BodyPassArgs& args, float worldClock)
+{
+    for (const std::int16_t mesh : {std::int16_t{0}, std::int16_t{1}, std::int16_t{2}})
+    {
+        if (auto drawn = DrawMeshPass(model, mesh, BaseFlags, args); !drawn.HasValue())
+            return Core::Unexpected(drawn.Error());
+    }
+    model.object.unlitMesh = std::int16_t{0};
+    const auto scroll = ScrollOf(worldClock, std::bit_cast<float>(0x3a1d4952u), "0x428fcf");
+    if (!scroll.HasValue())
+        return Core::Unexpected(scroll.Error());
+    BodyPassArgs scrolled = args;
+    scrolled.uv = {scroll.Value(), scroll.Value()};
+    if (auto drawn = DrawMeshPass(model, 3, BaseFlags, scrolled); !drawn.HasValue())
+        return Core::Unexpected(drawn.Error());
+    const auto drawn = DrawMeshPass(model, 3, RedChrome, args);
+    model.object.unlitMesh.reset();
+    return Drawn(drawn);
+}
+
+// 0x429047..0x429100: type 0x1b7 with 0.9 and +0x88 at 0: mesh 0 with the U and V at the clock times 0.0003f
+// (0x6b8a4c) and with 0x46; with +0x88 at 0xff, mesh 1.
+Chained DrawThe1b7Body(MonsterBodyModel& model, const BodyPassArgs& args, float worldClock)
+{
+    model.object.unlitMesh = std::int16_t{0};
+    const auto scroll = ScrollOf(worldClock, std::bit_cast<float>(0x399d4952u), "0x429072");
+    if (!scroll.HasValue())
+        return Core::Unexpected(scroll.Error());
+    BodyPassArgs scrolled = args;
+    scrolled.uv = {scroll.Value(), scroll.Value()};
+    if (auto drawn = DrawMeshPass(model, 0, BaseFlags, scrolled); !drawn.HasValue())
+        return Core::Unexpected(drawn.Error());
+    if (auto drawn = DrawMeshPass(model, 0, RedChrome, args); !drawn.HasValue())
+        return Core::Unexpected(drawn.Error());
+    model.object.unlitMesh.reset();
+    return Drawn(DrawMeshPass(model, 1, BaseFlags, args));
+}
+
 // 0x428df0 (from 0x425d90, in every map): types 0x1bb, 0x1b8 and 0x1b7. Between 0x4ecc10 and 0x4ecc20, single passes
 // with the model's +0x88 at 0 or 1 and the light times the object's; returns 1.
 Chained DrawTheMeshCase(MonsterBodyFrame& frame)
@@ -1055,69 +1153,13 @@ Chained DrawTheMeshCase(MonsterBodyFrame& frame)
     const std::uint16_t type = frame.actor.type;
     if (type != 0x1b7 && type != 0x1b8 && type != 0x1bb)
         return false;
-    constexpr std::uint32_t RedChrome = 0x46;
     const BodyPassArgs args = ActorPassArgs(frame.actor);
-    const auto pass = [&](std::int16_t mesh, std::uint32_t flags, const BodyPassArgs& with)
-    { return DrawMeshPass(model, mesh, flags, with); };
     if (type == 0x1bb)
-    {
-        // 0x428e1b..0x428f2d: mesh 0 with 1 and then with (1, 0, 0) and 0x46, with +0x88 at 0; mesh 1 with 1; mesh 2
-        // with +0x88 at 1, with 1 and then with (0.5, 0, 0) and 0x46.
-        model.object.color = glm::vec3(1.0f);
-        model.object.unlitMesh = std::int16_t{0};
-        if (auto drawn = pass(0, BaseFlags, args); !drawn.HasValue())
-            return Core::Unexpected(drawn.Error());
-        model.object.color = {1.0f, 0.0f, 0.0f};
-        if (auto drawn = pass(0, RedChrome, args); !drawn.HasValue())
-            return Core::Unexpected(drawn.Error());
-        model.object.unlitMesh.reset();
-        model.object.color = glm::vec3(1.0f);
-        if (auto drawn = pass(1, BaseFlags, args); !drawn.HasValue())
-            return Core::Unexpected(drawn.Error());
-        model.object.unlitMesh = std::int16_t{1};
-        if (auto drawn = pass(2, BaseFlags, args); !drawn.HasValue())
-            return Core::Unexpected(drawn.Error());
-        model.object.color = {0.5f, 0.0f, 0.0f};
-        const auto drawn = pass(2, RedChrome, args);
-        model.object.unlitMesh.reset();
-        return Drawn(drawn);
-    }
+        return DrawThe1bbBody(model, args);
     model.object.color = glm::vec3(std::bit_cast<float>(0x3f666666u));
     if (type == 0x1b8)
-    {
-        // 0x428f39..0x42903b: with 0.9, meshes 0 to 2; with +0x88 at 0, mesh 3 with the U and V at the clock times
-        // 0.0006f (0x6b8a50) and mesh 3 with 0x46.
-        for (const std::int16_t mesh : {std::int16_t{0}, std::int16_t{1}, std::int16_t{2}})
-        {
-            if (auto drawn = pass(mesh, BaseFlags, args); !drawn.HasValue())
-                return Core::Unexpected(drawn.Error());
-        }
-        model.object.unlitMesh = std::int16_t{0};
-        const auto scroll = ScrollOf(frame.worldClock, std::bit_cast<float>(0x3a1d4952u), "0x428fcf");
-        if (!scroll.HasValue())
-            return Core::Unexpected(scroll.Error());
-        BodyPassArgs scrolled = args;
-        scrolled.uv = {scroll.Value(), scroll.Value()};
-        if (auto drawn = pass(3, BaseFlags, scrolled); !drawn.HasValue())
-            return Core::Unexpected(drawn.Error());
-        const auto drawn = pass(3, RedChrome, args);
-        model.object.unlitMesh.reset();
-        return Drawn(drawn);
-    }
-    // 0x429047..0x429100: type 0x1b7 with 0.9 and +0x88 at 0: mesh 0 with the U and V at the clock times 0.0003f
-    // (0x6b8a4c) and with 0x46; with +0x88 at 0xff, mesh 1.
-    model.object.unlitMesh = std::int16_t{0};
-    const auto scroll = ScrollOf(frame.worldClock, std::bit_cast<float>(0x399d4952u), "0x429072");
-    if (!scroll.HasValue())
-        return Core::Unexpected(scroll.Error());
-    BodyPassArgs scrolled = args;
-    scrolled.uv = {scroll.Value(), scroll.Value()};
-    if (auto drawn = pass(0, BaseFlags, scrolled); !drawn.HasValue())
-        return Core::Unexpected(drawn.Error());
-    if (auto drawn = pass(0, RedChrome, args); !drawn.HasValue())
-        return Core::Unexpected(drawn.Error());
-    model.object.unlitMesh.reset();
-    return Drawn(pass(1, BaseFlags, args));
+        return DrawThe1b8Body(model, args, frame.worldClock);
+    return DrawThe1b7Body(model, args, frame.worldClock);
 }
 
 // 0x425d90: 0x425070 (map 33 or 54, without using what it returns) and 0x428df0 in every map.

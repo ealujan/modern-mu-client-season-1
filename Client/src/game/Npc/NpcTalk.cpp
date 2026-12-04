@@ -134,6 +134,84 @@ Core::Expected<Actors::ActorStopContext, std::string> StopContextForHero(const K
                                     .actorSkeleton = actorSkeleton,
                                     .modelSounds = faunaModels.SoundActions(hero.type)};
 }
+
+Core::Expected<void, std::string> StopTheHero(Kernel::ActorState& hero, const Movement::HeroMovementContext& context)
+{
+    const auto stop = StopContextForHero(hero, context);
+    if (!stop.HasValue())
+        return Core::Unexpected(stop.Error());
+    const auto stopped = Actors::SetActorStop(hero, stop.Value());
+    if (!stopped.HasValue())
+        return Core::Unexpected(stopped.Error());
+    hero.movement = 0;
+    return {};
+}
+
+// 0x567672..0x567697: the quest window (panel 8) closes with 0x65cae0(8, 0), which sends the C1 03 31.
+Core::Expected<void, std::string> CloseTheQuestWindow(const Movement::HeroMovementContext& context)
+{
+    Ui::PanelRegistry panels(context.world, context.random);
+    if (!panels.IsOpen(Ui::QuestPanel))
+        return {};
+    if (auto closed = panels.Close(Ui::QuestPanel); !closed.HasValue())
+        return Core::Unexpected(std::move(closed).Error());
+    return {};
+}
+
+Core::Expected<void, std::string> TalkByTheMap(const Movement::HeroMovementContext& context, Kernel::ActorState& hero,
+                                               const Kernel::ActorState& npc, bool crywolf)
+{
+    if (crywolf)
+    {
+        // 0x567b00..0x567c23 (CL9 milestone 11): the click on an altar. With an elf, 0x4365a0 and 0x435b00 show the
+        // altar's state and go on at 0x569573, without the C1 30; without an elf, the C1 30 of 0x567c2d; another
+        // target, 0x568288's.
+        const auto click =
+            Events::Crywolf::ClickTheCrywolfAltar(context.world, context.world.CurrentMap(), context.texts, hero, npc);
+        if (!click.HasValue())
+            return Core::Unexpected(click.Error());
+        if (click.Value() == Events::Crywolf::AltarClick::Contract)
+            return {};
+        const bool altar = click.Value() == Events::Crywolf::AltarClick::Talk;
+        return SendTheTalk(context, npc, altar ? "0x567c2d" : "0x568288");
+    }
+    if (context.world.CurrentMap() == CrywolfMap)
+    {
+        // 0x5688ca..0x5688fd: on map 34 without the event, an altar does not talk.
+        if (IsACrywolfAltar(npc))
+            return {};
+        return SendTheTalk(context, npc, "0x568908");
+    }
+    return SendTheTalk(context, npc, "0x568f54");
+}
+
+// 0x567521..0x5675ed: the level (+0xe, unsigned) of the own record, opened and closed through the table.
+std::int32_t OwnLevelOf(const Movement::HeroMovementContext& context)
+{
+    const Models::LogicalAccess own(context.world.OwnRecordDepth(), context.random, Models::OwnRecordCloseRandoms);
+    return context.world.OwnCharacter().level;
+}
+
+Core::Expected<void, std::string> WarnTheLevelLimit(const Movement::HeroMovementContext& context,
+                                                    Chat::ChatRuntime& chat)
+{
+    auto format = TextOf(context, LevelLimitText, "0x567618");
+    if (!format.HasValue())
+        return Core::Unexpected(std::move(format).Error());
+    return SayIt(context, chat, Crt::Sprintf(format.Value(), LevelLimit), Ui::SystemMessage, "0x567639");
+}
+
+Core::Expected<void, std::string> RefuseTheFlagLimited(const Movement::HeroMovementContext& context,
+                                                       Chat::ChatRuntime& chat)
+{
+    auto text = TextOf(context, FlagLimitText, "0x567ad3");
+    if (!text.HasValue())
+        return Core::Unexpected(std::move(text).Error());
+    if (auto said = SayIt(context, chat, text.Value(), Ui::ErrorMessage, "0x567add"); !said.HasValue())
+        return said;
+    context.world.ChosenNpc().index = -1;
+    return {};
+}
 } // namespace
 
 Core::Expected<void, std::string> TalkToTheNpc(Kernel::ActorState& hero, const Movement::HeroMovementContext& context,
@@ -146,13 +224,8 @@ Core::Expected<void, std::string> TalkToTheNpc(Kernel::ActorState& hero, const M
     const bool crywolf = Events::Crywolf::InTheCrywolfDefense(context.world.Crywolf(), context.world.CurrentMap());
     if (!crywolf)
     {
-        const auto stop = StopContextForHero(hero, context);
-        if (!stop.HasValue())
-            return Core::Unexpected(stop.Error());
-        const auto stopped = Actors::SetActorStop(hero, stop.Value());
-        if (!stopped.HasValue())
-            return Core::Unexpected(stopped.Error());
-        hero.movement = 0;
+        if (auto stopped = StopTheHero(hero, context); !stopped.HasValue())
+            return stopped;
     }
     // 0x5674f4: with no chosen NPC, nothing more (0x56ab0c).
     if (context.world.ChosenNpc().index == -1)
@@ -168,33 +241,16 @@ Core::Expected<void, std::string> TalkToTheNpc(Kernel::ActorState& hero, const M
         context.world.ChosenNpc().index = -1;
         return {};
     }
-    // 0x567521..0x5675ed: the level (+0xe, unsigned) of the own record, opened and closed through the table.
-    std::int32_t level = 0;
-    {
-        const Models::LogicalAccess own(context.world.OwnRecordDepth(), context.random, Models::OwnRecordCloseRandoms);
-        level = context.world.OwnCharacter().level;
-    }
+    const std::int32_t level = OwnLevelOf(context);
     // 0x567618..0x567651: the warning and the exit, without setting 0x6c8e54 to −1.
     if (npc.word376 == LevelLimitedNpc && level < LevelLimit)
-    {
-        auto format = TextOf(context, LevelLimitText, "0x567618");
-        if (!format.HasValue())
-            return Core::Unexpected(std::move(format).Error());
-        return SayIt(context, chat, Crt::Sprintf(format.Value(), LevelLimit), Ui::SystemMessage, "0x567639");
-    }
+        return WarnTheLevelLimit(context, chat);
     const std::uint16_t word = npc.word376;
     context.world.Panels().field78abb09 =
         (word == FirstFlaggedNpc || word == SecondFlaggedNpc || word == ThirdFlaggedNpc) ? 1 : 0;
     context.world.Panels().repairMode = 0;
-    // 0x567672..0x567697: the quest window (panel 8) closes with 0x65cae0(8, 0), which sends the C1 03 31.
-    {
-        Ui::PanelRegistry panels(context.world, context.random);
-        if (panels.IsOpen(Ui::QuestPanel))
-        {
-            if (auto closed = panels.Close(Ui::QuestPanel); !closed.HasValue())
-                return Core::Unexpected(std::move(closed).Error());
-        }
-    }
+    if (auto closed = CloseTheQuestWindow(context); !closed.HasValue())
+        return closed;
     // 0x56769c..0x567a85: the C3 A0 if the quests do not have the class yet ([0x710148] + 4 at 0xff).
     if (quest.characterClass == Quests::QuestClassUnknown)
     {
@@ -205,42 +261,9 @@ Core::Expected<void, std::string> TalkToTheNpc(Kernel::ActorState& hero, const M
     }
     // 0x567a9b..0x567aff: the 0x101 with the hero's bit 0x2000000 ([0x743a170] + 0x78, the same one that arrives).
     if (word == FlagLimitedNpc && (hero.flags78 & FlagLimitedHeroFlag) == FlagLimitedHeroFlag)
-    {
-        auto text = TextOf(context, FlagLimitText, "0x567ad3");
-        if (!text.HasValue())
-            return Core::Unexpected(std::move(text).Error());
-        if (auto said = SayIt(context, chat, text.Value(), Ui::ErrorMessage, "0x567add"); !said.HasValue())
-            return said;
-        context.world.ChosenNpc().index = -1;
-        return {};
-    }
-    if (crywolf)
-    {
-        // 0x567b00..0x567c23 (CL9 milestone 11): the click on an altar. With an elf, 0x4365a0 and 0x435b00 show the
-        // altar's state and go on at 0x569573, without the C1 30; without an elf, the C1 30 of 0x567c2d; another
-        // target, 0x568288's.
-        const auto click =
-            Events::Crywolf::ClickTheCrywolfAltar(context.world, context.world.CurrentMap(), context.texts, hero, npc);
-        if (!click.HasValue())
-            return Core::Unexpected(click.Error());
-        if (click.Value() != Events::Crywolf::AltarClick::Contract)
-        {
-            const bool altar = click.Value() == Events::Crywolf::AltarClick::Talk;
-            if (auto sent = SendTheTalk(context, npc, altar ? "0x567c2d" : "0x568288"); !sent.HasValue())
-                return sent;
-        }
-    }
-    else if (context.world.CurrentMap() == CrywolfMap)
-    {
-        // 0x5688ca..0x5688fd: on map 34 without the event, an altar does not talk.
-        if (!IsACrywolfAltar(npc))
-        {
-            if (auto sent = SendTheTalk(context, npc, "0x568908"); !sent.HasValue())
-                return sent;
-        }
-    }
-    else if (auto sent = SendTheTalk(context, npc, "0x568f54"); !sent.HasValue())
-        return sent;
+        return RefuseTheFlagLimited(context, chat);
+    if (auto talked = TalkByTheMap(context, hero, npc, crywolf); !talked.HasValue())
+        return talked;
     // 0x569573..0x56959b.
     quest.byte6eeda8 = npc.word376 == QuestDialogNpc ? 1 : 0;
     context.world.ChosenNpc().index = -1;

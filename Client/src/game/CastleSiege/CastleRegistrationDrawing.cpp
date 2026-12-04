@@ -63,39 +63,46 @@ Core::Expected<void, std::string> StatePage(Ui::GameHudContext& context,
                      (window.remaining % 3600) / 60, window.remaining % 60);
 }
 
+Core::Expected<void, std::string> RegisterTheGuild(Ui::GameHudContext& context,
+                                                   CastleSiege::SiegeRegistrationWindow& window)
+{
+    const auto post = context.world.Hero().guildStatus;
+    if (post != CastleUi::Master)
+        return Text(context, Left, ContentTop + 20, 0x771dcbc);
+    if (window.registered != 0)
+        return Text(context, Left, ContentTop + 20, 0x772e6c0);
+    auto names = CastleUi::GuildNames(context.world);
+    if (!names.HasValue())
+        return Core::Unexpected(std::move(names).Error());
+    const std::string_view owner(reinterpret_cast<const char*>(window.ownerGuild.data()));
+    const bool owns = !names.Value().first.empty() && !owner.empty() && names.Value().first == owner;
+    return Button(context, window.button, Left + 70, ContentTop + 10, 0x7726380, owns ? CastleUi::Disabled : 0);
+}
+
+Core::Expected<void, std::string> RegisterTheMarks(Ui::GameHudContext& context,
+                                                   CastleSiege::SiegeRegistrationWindow& window)
+{
+    if (window.registered != 1)
+        return Text(context, Left, ContentTop + 20, 0x772c014);
+    if (auto text = Text(context, Left, ContentTop + 20, 0x77264ac); !text.HasValue())
+        return text;
+    const auto count = CastleUi::CountMarks(context.world, context.random, context.ownRecordDepth);
+    if (auto text = Formatted(context, Left, ContentTop + 50, 0x77265d8, count); !text.HasValue())
+        return text;
+    if (auto text = Formatted(context, Left, ContentTop + 64, 0x7726704, window.marks); !text.HasValue())
+        return text;
+    return Button(context, window.button, Left + 70, ContentTop + 94, 0x7726830, count < 1 ? CastleUi::Disabled : 0);
+}
+
 // 0x64c840.
 Core::Expected<void, std::string> RegisterPage(Ui::GameHudContext& context,
                                                CastleSiege::SiegeRegistrationWindow& window)
 {
     Ui::WindowDrawing::SelectFont(context, Render::Text::FontKind::Normal);
-    const auto post = context.world.Hero().guildStatus;
     if (window.state == 1)
-    {
-        if (post != CastleUi::Master)
-            return Text(context, Left, ContentTop + 20, 0x771dcbc);
-        if (window.registered != 0)
-            return Text(context, Left, ContentTop + 20, 0x772e6c0);
-        auto names = CastleUi::GuildNames(context.world);
-        if (!names.HasValue())
-            return Core::Unexpected(std::move(names).Error());
-        const std::string_view owner(reinterpret_cast<const char*>(window.ownerGuild.data()));
-        const bool owns = !names.Value().first.empty() && !owner.empty() && names.Value().first == owner;
-        return Button(context, window.button, Left + 70, ContentTop + 10, 0x7726380, owns ? CastleUi::Disabled : 0);
-    }
+        return RegisterTheGuild(context, window);
     if (window.state == 3)
-    {
-        if (window.registered != 1)
-            return Text(context, Left, ContentTop + 20, 0x772c014);
-        if (auto text = Text(context, Left, ContentTop + 20, 0x77264ac); !text.HasValue())
-            return text;
-        const auto count = CastleUi::CountMarks(context.world, context.random, context.ownRecordDepth);
-        if (auto text = Formatted(context, Left, ContentTop + 50, 0x77265d8, count); !text.HasValue())
-            return text;
-        if (auto text = Formatted(context, Left, ContentTop + 64, 0x7726704, window.marks); !text.HasValue())
-            return text;
-        return Button(context, window.button, Left + 70, ContentTop + 94, 0x7726830,
-                      count < 1 ? CastleUi::Disabled : 0);
-    }
+        return RegisterTheMarks(context, window);
     if (window.state == 4)
     {
         Ui::WindowDrawing::SelectFont(context, Render::Text::FontKind::Bold);

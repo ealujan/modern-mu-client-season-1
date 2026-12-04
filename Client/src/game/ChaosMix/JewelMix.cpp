@@ -339,6 +339,42 @@ Core::Expected<void, std::string> AskForTheBundle(const Ui::GameUiContext& conte
         return {};
     return AskTheQuestion(context, mix.jewels);
 }
+
+Core::Expected<void, std::string> ChooseTheUnmixKind(const Ui::GameUiContext& context, ChaosMixState& mix,
+                                                     Chat::ChatRuntime& chat)
+{
+    ChaosMix::JewelMixState& jewels = mix.jewels;
+    bool& click = context.world.Mouse().pendingClick;
+    // 0x625d0c: the click, read before the jewels (DL).
+    const bool clicked = click;
+    float left = UnmixKindLeft;
+    for (std::uint8_t kind = 0; kind < 2; ++kind, left += UnmixKindWidth)
+    {
+        if (!WithinFloat(context, left, left + UnmixKindWidth, UnmixKindTop, UnmixKindBottom) || !clicked)
+            continue;
+        // 0x625d73..0x625dac.
+        click = false;
+        jewels.kind = kind;
+        FillTheBundles(context.world, jewels);
+        if (jewels.bundles.rows.empty())
+        {
+            const std::optional<std::string_view> text = Ui::TextAt(context.texts, NoBundleText);
+            if (!text)
+                return Core::Unexpected(std::format("0x625d9a: sin el texto {} de Text.bmd", NoBundleText));
+            if (context.measure == nullptr)
+                return Core::Unexpected(std::format("0x625da4: el mensaje del texto {} sin medidor", NoBundleText));
+            // 0x555190(0x7d3a158, text, 2): the name is a .bss string only this PUSH reads (*inferred*: empty).
+            if (auto added = Chat::AddGameMessage(context.world, chat, *context.measure, context.screen, {}, *text,
+                                                  Ui::ErrorMessage);
+                !added.HasValue())
+                return Core::Unexpected(std::move(added).Error());
+            if (auto back = ReturnToTheChoice(context, mix); !back.HasValue())
+                return back;
+        }
+        break;
+    }
+    return {};
+}
 } // namespace
 
 // 0x402e10: everything to its startup value.
@@ -455,34 +491,8 @@ Core::Expected<void, std::string> StepTheJewelUnmix(const Ui::GameUiContext& con
 {
     ChaosMix::JewelMixState& jewels = mix.jewels;
     bool& click = context.world.Mouse().pendingClick;
-    // 0x625d0c: the click, read before the jewels (DL).
-    const bool clicked = click;
-    float left = UnmixKindLeft;
-    for (std::uint8_t kind = 0; kind < 2; ++kind, left += UnmixKindWidth)
-    {
-        if (!WithinFloat(context, left, left + UnmixKindWidth, UnmixKindTop, UnmixKindBottom) || !clicked)
-            continue;
-        // 0x625d73..0x625dac.
-        click = false;
-        jewels.kind = kind;
-        FillTheBundles(context.world, jewels);
-        if (jewels.bundles.rows.empty())
-        {
-            const std::optional<std::string_view> text = Ui::TextAt(context.texts, NoBundleText);
-            if (!text)
-                return Core::Unexpected(std::format("0x625d9a: sin el texto {} de Text.bmd", NoBundleText));
-            if (context.measure == nullptr)
-                return Core::Unexpected(std::format("0x625da4: el mensaje del texto {} sin medidor", NoBundleText));
-            // 0x555190(0x7d3a158, text, 2): the name is a .bss string only this PUSH reads (*inferred*: empty).
-            if (auto added = Chat::AddGameMessage(context.world, chat, *context.measure, context.screen, {}, *text,
-                                                  Ui::ErrorMessage);
-                !added.HasValue())
-                return Core::Unexpected(std::move(added).Error());
-            if (auto back = ReturnToTheChoice(context, mix); !back.HasValue())
-                return back;
-        }
-        break;
-    }
+    if (auto chosen = ChooseTheUnmixKind(context, mix, chat); !chosen.HasValue())
+        return chosen;
     if (jewels.kind == Unchosen)
     {
         // 0x625f4d..0x625f96 and 0x625f1f..0x625f37: the cancel, without clearing the click (07 Q-C952).

@@ -106,10 +106,10 @@ Only the `editor/Ui` module and the window's composition root use Qt.
 - **Checked in CI.** `Client/tools/architecture/check_layers.py` reads the includes, takes each
   file's module from [`module-map.tsv`](../Client/docs/research/coverage/module-map.tsv) and fails
   on any include that breaks the table, or on a file without a module. Since AR7.1 there is no
-  baseline. In the same job, `check_function_size.py` fails on a function over 60 lines that its
-  baseline does not hold at that size (a baseline that only shrinks; the switches transcribed from
-  the original, and tables with no logic such as the opcode table, are its listed exceptions). The
-  60 lines are the C++ Core Guidelines' screen (F.3).
+  baseline. In the same job, `check_function_size.py` fails on a function over 60 lines; the
+  switches transcribed from the original, and tables with no logic such as the opcode table, are
+  its listed exceptions. Since debt.13 (2026-12-04) it has no baseline either. The 60 lines are the
+  C++ Core Guidelines' screen (F.3).
 - **Anatomy of a game module:** `<Module>.h` is what other modules may use, `<Module>Fwd.h` its
   forward declarations and `<Module>Defines.h` its enums and ids, with no logic. `<Module>State.h`
   holds the part of the original's globals the module owns. `In/` has one handler per incoming

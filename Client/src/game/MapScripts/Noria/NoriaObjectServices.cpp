@@ -81,6 +81,28 @@ Core::Expected<void, std::string> Particle(const Kernel::GameObjectPass& pass, c
     return {};
 }
 
+Core::Expected<void, std::string> ScatterTheFairySparks(const Kernel::WorldObject& object,
+                                                        const Kernel::GameObjectPass& pass, glm::vec3 position)
+{
+    for (int index = 0; index < 8; ++index)
+    {
+        glm::vec3 angles;
+        angles.x = static_cast<float>(pass.random->Next() % 60 + 60);
+        angles.y = 140.0f;
+        angles.z = static_cast<float>(pass.random->Next() % 30);
+        if (!pass.createJoint)
+            return Core::Unexpected(std::string("0x603764: falta el productor durable de juntas617"));
+        const Kernel::JointRequest request{FairyJoint, position, position, angles, 0, nullptr, 10.0f, -1, 0, 0, -1};
+        const auto created = pass.createJoint(request);
+        if (!created.HasValue())
+            return created;
+        const auto emitted = Particle(pass, object, Particles::FairySparkParticle, 0, position, angles);
+        if (!emitted.HasValue())
+            return emitted;
+    }
+    return {};
+}
+
 Core::Expected<void, std::string> Fairy(const Kernel::WorldObject& object, const glm::vec3& light,
                                         const Kernel::GameObjectPass& pass)
 {
@@ -123,24 +145,7 @@ Core::Expected<void, std::string> Fairy(const Kernel::WorldObject& object, const
         return Core::Unexpected(center.Error());
     if ((pass.random->Next() & 7) != 0)
         return {};
-    glm::vec3 position = center.Value();
-    for (int index = 0; index < 8; ++index)
-    {
-        glm::vec3 angles;
-        angles.x = static_cast<float>(pass.random->Next() % 60 + 60);
-        angles.y = 140.0f;
-        angles.z = static_cast<float>(pass.random->Next() % 30);
-        if (!pass.createJoint)
-            return Core::Unexpected(std::string("0x603764: falta el productor durable de juntas617"));
-        const Kernel::JointRequest request{FairyJoint, position, position, angles, 0, nullptr, 10.0f, -1, 0, 0, -1};
-        const auto created = pass.createJoint(request);
-        if (!created.HasValue())
-            return created;
-        const auto emitted = Particle(pass, object, Particles::FairySparkParticle, 0, position, angles);
-        if (!emitted.HasValue())
-            return emitted;
-    }
-    return {};
+    return ScatterTheFairySparks(object, pass, center.Value());
 }
 } // namespace
 

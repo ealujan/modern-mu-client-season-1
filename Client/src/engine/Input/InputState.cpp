@@ -136,6 +136,62 @@ Sides SidesOf(Key logical)
 }
 } // namespace
 
+void InputState::ApplyKeyDown(const InputEvent& event)
+{
+    if (event.repeat)
+    {
+        const bool ctrlDown = IsDown(Key::Ctrl);
+        if (const std::optional<char> typed = TypedCharOf(event.key))
+        {
+            m_text.push_back(*typed);
+        }
+        if (IsEditingKey(event.key, ctrlDown))
+        {
+            m_textInputEvents.push_back(KeyTextEvent(event.key, IsDown(Key::Shift), ctrlDown));
+        }
+        return;
+    }
+    const bool wasDown = IsDown(event.key);
+    Press(event.key);
+    const bool ctrlDown = IsDown(Key::Ctrl);
+    if (!wasDown && IsEditingKey(event.key, ctrlDown))
+    {
+        m_textInputEvents.push_back(KeyTextEvent(event.key, IsDown(Key::Shift), ctrlDown));
+    }
+}
+
+void InputState::ApplyButtonDown(MouseButton button)
+{
+    Press(button);
+    if (button == MouseButton::Left)
+    {
+        m_mouseMessages.leftPress = !m_mouseMessages.leftDown || m_mouseMessages.leftPress;
+        m_mouseMessages.leftDown = true;
+        m_mouseMessages.leftRelease = false;
+    }
+}
+
+void InputState::ApplyButtonUp(MouseButton button)
+{
+    Release(button);
+    if (button == MouseButton::Left)
+    {
+        m_mouseMessages.leftDown = false;
+        m_mouseMessages.leftPress = false;
+        m_mouseMessages.leftRelease = true;
+    }
+}
+
+void InputState::ApplyFocusLost()
+{
+    ReleaseEverything();
+    m_mouseMessages = MouseMessageState{.leftRelease = WasReleased(MouseButton::Left)};
+    m_text.clear();
+    m_textInputEvents.clear();
+    // The consumer must clear the preedit even if the rest of the pump's input is discarded.
+    m_textInputEvents.push_back(TextInputEvent{.kind = TextInputEvent::Kind::Composition, .text = {}});
+}
+
 void InputState::Apply(const InputEvent& event)
 {
     // 0x4b3444: the next message clears the double click, even a key or a window change.
@@ -144,40 +200,13 @@ void InputState::Apply(const InputEvent& event)
     switch (event.kind)
     {
     case InputEvent::Kind::KeyDown:
-        if (event.repeat)
-        {
-            const bool ctrlDown = IsDown(Key::Ctrl);
-            if (const std::optional<char> typed = TypedCharOf(event.key))
-            {
-                m_text.push_back(*typed);
-            }
-            if (IsEditingKey(event.key, ctrlDown))
-            {
-                m_textInputEvents.push_back(KeyTextEvent(event.key, IsDown(Key::Shift), ctrlDown));
-            }
-            return;
-        }
-        {
-            const bool wasDown = IsDown(event.key);
-            Press(event.key);
-            const bool ctrlDown = IsDown(Key::Ctrl);
-            if (!wasDown && IsEditingKey(event.key, ctrlDown))
-            {
-                m_textInputEvents.push_back(KeyTextEvent(event.key, IsDown(Key::Shift), ctrlDown));
-            }
-        }
+        ApplyKeyDown(event);
         return;
     case InputEvent::Kind::KeyUp:
         Release(event.key);
         return;
     case InputEvent::Kind::ButtonDown:
-        Press(event.button);
-        if (event.button == MouseButton::Left)
-        {
-            m_mouseMessages.leftPress = !m_mouseMessages.leftDown || m_mouseMessages.leftPress;
-            m_mouseMessages.leftDown = true;
-            m_mouseMessages.leftRelease = false;
-        }
+        ApplyButtonDown(event.button);
         return;
     case InputEvent::Kind::ButtonDoubleClick:
         Press(event.button);
@@ -185,13 +214,7 @@ void InputState::Apply(const InputEvent& event)
         m_doubleClickMessage = m_mouseMessages.doubleClick;
         return;
     case InputEvent::Kind::ButtonUp:
-        Release(event.button);
-        if (event.button == MouseButton::Left)
-        {
-            m_mouseMessages.leftDown = false;
-            m_mouseMessages.leftPress = false;
-            m_mouseMessages.leftRelease = true;
-        }
+        ApplyButtonUp(event.button);
         return;
     case InputEvent::Kind::Wheel:
         if (std::isfinite(event.wheel))
@@ -205,12 +228,7 @@ void InputState::Apply(const InputEvent& event)
         m_mouseY = event.y;
         return;
     case InputEvent::Kind::FocusLost:
-        ReleaseEverything();
-        m_mouseMessages = MouseMessageState{.leftRelease = WasReleased(MouseButton::Left)};
-        m_text.clear();
-        m_textInputEvents.clear();
-        // The consumer must clear the preedit even if the rest of the pump's input is discarded.
-        m_textInputEvents.push_back(TextInputEvent{.kind = TextInputEvent::Kind::Composition, .text = {}});
+        ApplyFocusLost();
         return;
     case InputEvent::Kind::Text:
         m_text += event.text;

@@ -90,6 +90,43 @@ ChatEntry MakeEntry(std::string_view name, std::string_view text, std::int32_t t
                      .param = param,
                      .age = 0};
 }
+struct DesignMeasure
+{
+    const Render::Text::ITextMeasure& measure;
+    Render::Text::FontKind font = {};
+    double ratio = 1.0;
+};
+
+// The bytes of `rest` that fit in `limit`, by halving steps from `count`.
+int TheCountThatFits(const DesignMeasure& design, std::string_view rest, int count, int limit)
+{
+    const auto length = static_cast<int>(rest.size());
+    int step = Truncate((static_cast<double>(count) + 1.0) * 0.5);
+    while (step != 0)
+    {
+        step = Truncate((static_cast<double>(step) + 1.0) * 0.5);
+        // GetTextExtentPointA of the first `count` bytes. Past the '\0' the original measures what follows in the
+        // caller's buffer; MuRet measures zeros (*inferred*: the texts' buffers start at 0).
+        std::string head(rest.substr(0, static_cast<std::size_t>(std::clamp(count, 0, length))));
+        if (count > length)
+            head.append(static_cast<std::size_t>(count - length), '\0');
+        const double inDesign = static_cast<double>(design.measure.Measure(design.font, head).width) / design.ratio;
+        if (inDesign > static_cast<double>(limit) + WrapSlack)
+        {
+            count -= step;
+            if (step == 1)
+                break;
+            continue;
+        }
+        if (inDesign < static_cast<double>(limit) - WrapSlack)
+        {
+            count += step;
+            continue;
+        }
+        break;
+    }
+    return count;
+}
 } // namespace
 
 std::string NameOf(const ChatEntry& entry)
@@ -257,31 +294,8 @@ Core::Expected<WrappedText, std::string> WrapByWidth(std::string_view text, cons
         if (perLetter == 0)
             return Core::Unexpected(
                 std::format("0x459d21: {} bytes que miden {} dan menos de un punto por letra", length, measured));
-        int count = limit / perLetter;
-        int step = Truncate((static_cast<double>(count) + 1.0) * 0.5);
-        while (step != 0)
-        {
-            step = Truncate((static_cast<double>(step) + 1.0) * 0.5);
-            // GetTextExtentPointA of the first `count` bytes. Past the '\0' the original measures what follows in the
-            // caller's buffer; MuRet measures zeros (*inferred*: the texts' buffers start at 0).
-            std::string head(rest.substr(0, static_cast<std::size_t>(std::clamp(count, 0, length))));
-            if (count > length)
-                head.append(static_cast<std::size_t>(count - length), '\0');
-            const double inDesign = static_cast<double>(measure.Measure(font, head).width) / ratio;
-            if (inDesign > static_cast<double>(limit) + WrapSlack)
-            {
-                count -= step;
-                if (step == 1)
-                    break;
-                continue;
-            }
-            if (inDesign < static_cast<double>(limit) - WrapSlack)
-            {
-                count += step;
-                continue;
-            }
-            break;
-        }
+        const int count = TheCountThatFits(DesignMeasure{.measure = measure, .font = font, .ratio = ratio}, rest,
+                                           limit / perLetter, limit);
         // 0x459dbb..0x459dd7: _mbclen one byte at a time, up to `count` if positive.
         const std::size_t bytes = count > 0 ? static_cast<std::size_t>(count) : 0;
         out = std::string(rest.substr(0, std::min(bytes, rest.size())));

@@ -120,9 +120,14 @@ private:
     Core::Expected<void, std::string> Summon();
     Core::Expected<void, std::string> Shoot();
     Core::Expected<void, std::string> UseByReach();
+    Core::Expected<void, std::string> WalkToThePlayer(std::int32_t chosen);
+    Core::Expected<bool, std::string> UseOnTheSeenTarget();
     Core::Expected<void, std::string> CastTheSupport();
     Core::Expected<void, std::string> CastThe35();
     Core::Expected<void, std::string> CastTheSkill4c();
+    Core::Expected<void, std::string> WalkToTheSkill4cTarget(std::int32_t aimX, std::int32_t aimY);
+    Core::Expected<std::uint8_t, std::string> RelativeCellOf4c() const;
+    Core::Expected<void, std::string> SendTheSkill4c(std::uint8_t relative, std::int32_t key);
 
     Kernel::ActorState& m_hero;
     std::uint8_t m_skill;
@@ -261,6 +266,55 @@ Core::Expected<void, std::string> ElfBranch::Shoot()
     return Combat::SetActorAttack(m_hero, CombatContextOf(m_context));
 }
 
+// 0x57f098..0x57f15e: the path to a chosen player (+0x88 at 1), with 0x1a to 0x1c or attackable.
+Core::Expected<void, std::string> ElfBranch::WalkToThePlayer(std::int32_t chosen)
+{
+    bool walks = InRange(m_skill, 0x1a, 0x1c);
+    if (!walks)
+    {
+        const auto attackable = Attackable();
+        if (!attackable.HasValue())
+            return Core::Unexpected(attackable.Error());
+        walks = attackable.Value();
+    }
+    if (!walks)
+        return {};
+    const auto target = ActorAt(chosen, "0x57f0d5");
+    if (!target.HasValue())
+        return Core::Unexpected(target.Error());
+    if (target.Value()->kind != PlayerKind)
+        return {};
+    return WalkToward(m_hero, std::bit_cast<std::int32_t>(m_state.targetX),
+                      std::bit_cast<std::int32_t>(m_state.targetY), m_state.selectedSkillRange, true, m_context,
+                      "0x57f148");
+}
+
+// Whether the branch ends with the seen chosen target.
+Core::Expected<bool, std::string> ElfBranch::UseOnTheSeenTarget()
+{
+    const auto target = ActorAt(m_world.SelectedTargets()[2], "0x57f211");
+    if (!target.HasValue())
+        return Core::Unexpected(target.Error());
+    // 0x57f203..0x57f251: 0x1a to 0x1c on a player, 0x55faa0 and nothing more.
+    if (target.Value()->kind == PlayerKind && InRange(m_skill, 0x1a, 0x1c))
+    {
+        if (auto used = UseTheElfSkillOnItsTarget(m_hero, m_hero, m_context); !used.HasValue())
+            return Core::Unexpected(used.Error());
+        return true;
+    }
+    // 0x57f9b0..0x57fa25: a player's 0x33 and 0x2e with the weapon, on an attackable target, and it continues.
+    const auto attackable = Attackable();
+    if (!attackable.HasValue())
+        return Core::Unexpected(attackable.Error());
+    if (attackable.Value() && (m_skill == 0x33 || m_skill == 0x2e) && IsPlayer(m_hero) &&
+        HoldsTheElfWeapon(Published()))
+    {
+        if (auto reached = UseTheElfSkillOnItsTarget(m_hero, m_hero, m_context); !reached.HasValue())
+            return Core::Unexpected(reached.Error());
+    }
+    return false;
+}
+
 // 0x57f008..0x57fa3f: the others by reach.
 Core::Expected<void, std::string> ElfBranch::UseByReach()
 {
@@ -271,31 +325,10 @@ Core::Expected<void, std::string> ElfBranch::UseByReach()
             Movement::WeaponSkillRequest{.active = 1, .slot = Published().skillIndex, .target = chosen};
     if (!InReach(m_hero, m_state, true))
     {
-        // 0x57f098..0x57f15e: the path to a chosen player (+0x88 at 1), with 0x1a to 0x1c or attackable.
         if (chosen != -1)
         {
-            bool walks = InRange(m_skill, 0x1a, 0x1c);
-            if (!walks)
-            {
-                const auto attackable = Attackable();
-                if (!attackable.HasValue())
-                    return Core::Unexpected(attackable.Error());
-                walks = attackable.Value();
-            }
-            if (walks)
-            {
-                const auto target = ActorAt(chosen, "0x57f0d5");
-                if (!target.HasValue())
-                    return Core::Unexpected(target.Error());
-                if (target.Value()->kind == PlayerKind)
-                {
-                    if (auto walked = WalkToward(m_hero, std::bit_cast<std::int32_t>(m_state.targetX),
-                                                 std::bit_cast<std::int32_t>(m_state.targetY),
-                                                 m_state.selectedSkillRange, true, m_context, "0x57f148");
-                        !walked.HasValue())
-                        return walked;
-                }
-            }
+            if (auto walked = WalkToThePlayer(chosen); !walked.HasValue())
+                return walked;
         }
         // 0x57f165..0x57f184.
         if (!InRange(m_skill, 0x43, 0x47) && m_skill != Skill4c)
@@ -313,22 +346,11 @@ Core::Expected<void, std::string> ElfBranch::UseByReach()
                           .value_or(false);
     if (seen && m_world.SelectedTargets()[2] != -1)
     {
-        const auto target = ActorAt(m_world.SelectedTargets()[2], "0x57f211");
-        if (!target.HasValue())
-            return Core::Unexpected(target.Error());
-        // 0x57f203..0x57f251: 0x1a to 0x1c on a player, 0x55faa0 and nothing more.
-        if (target.Value()->kind == PlayerKind && InRange(m_skill, 0x1a, 0x1c))
-            return UseTheElfSkillOnItsTarget(m_hero, m_hero, m_context);
-        // 0x57f9b0..0x57fa25: a player's 0x33 and 0x2e with the weapon, on an attackable target, and it continues.
-        const auto attackable = Attackable();
-        if (!attackable.HasValue())
-            return Core::Unexpected(attackable.Error());
-        if (attackable.Value() && (m_skill == 0x33 || m_skill == 0x2e) && IsPlayer(m_hero) &&
-            HoldsTheElfWeapon(Published()))
-        {
-            if (auto reached = UseTheElfSkillOnItsTarget(m_hero, m_hero, m_context); !reached.HasValue())
-                return reached;
-        }
+        const auto ended = UseOnTheSeenTarget();
+        if (!ended.HasValue())
+            return Core::Unexpected(ended.Error());
+        if (ended.Value())
+            return {};
     }
     // 0x57fa28..0x57fa3f: the skill − 0x1a through tables 0x599dac and 0x599d9c.
     switch (m_skill)
@@ -365,6 +387,56 @@ Core::Expected<void, std::string> ElfBranch::CastThe35()
     return UseTheSharedTail(m_hero, m_skill, m_context);
 }
 
+// 0x5817e6..0x581877.
+Core::Expected<void, std::string> ElfBranch::WalkToTheSkill4cTarget(std::int32_t aimX, std::int32_t aimY)
+{
+    if (m_world.SelectedTargets()[2] == -1)
+    {
+        m_world.SelectedTargets()[4] = -1;
+        return UseTheSharedTail(m_hero, m_skill, m_context);
+    }
+    // 0x58182f..0x581848: FMUL and FSTP to a float on the stack.
+    const auto reach =
+        static_cast<float>(static_cast<double>(m_state.selectedSkillRange) * static_cast<double>(WalkReach));
+    if (auto walked = WalkToward(m_hero, aimX, aimY, reach, false, m_context, "0x581853"); !walked.HasValue())
+        return walked;
+    return UseTheSharedTail(m_hero, m_skill, m_context);
+}
+
+// 0x5809fa..0x580a1a: the ftol of +0x3ac and +0x3a8, unscaled.
+Core::Expected<std::uint8_t, std::string> ElfBranch::RelativeCellOf4c() const
+{
+    const auto wholeY = Math::OriginalFtolLow(static_cast<double>(m_hero.attackPosition.y));
+    const auto wholeX = Math::OriginalFtolLow(static_cast<double>(m_hero.attackPosition.x));
+    if (!wholeX || !wholeY)
+        return Core::Unexpected(std::string("0x580a00: la posición del blanco de la 0x4c fuera del perfil ftol"));
+    const auto relative = RelativeTargetCell(m_hero.position.x, m_hero.position.y, *wholeX, *wholeY);
+    if (!relative)
+        return Core::Unexpected(std::string("0x580a1a: un ftol de la celda relativa de la 0x4c fuera de su perfil"));
+    return *relative;
+}
+
+// 0x580af3..0x5817a5: 0x5767948, the logical cell (Y and X), the heading, the relative cell in byte 8 and the magic key
+// (0x57cf90 inline, with +0x1bd).
+Core::Expected<void, std::string> ElfBranch::SendTheSkill4c(std::uint8_t relative, std::int32_t key)
+{
+    m_context.world.LastShotSkill() = m_skill;
+    const SkillCell cell = ReadTheHeroCell(m_hero, m_context);
+    const auto direction = LowByteOf(static_cast<double>(m_hero.angles.z) * static_cast<double>(DirectionScale));
+    if (!direction)
+        return Core::Unexpected(std::string("0x580e90: el rumbo del 1E fuera del perfil ftol"));
+    const std::uint8_t magicKey = NextMagicKey(m_state, m_hero.magicKey);
+    SendTheSkillPacket(m_context, Protocol::Skills::WriteDurationMagic(
+                                      {.skill = m_skill,
+                                       .x = cell.x,
+                                       .y = cell.y,
+                                       .direction = *direction,
+                                       .back = relative,
+                                       .key = static_cast<std::uint16_t>(static_cast<std::uint32_t>(key) & 0xffffu),
+                                       .magicKey = magicKey}));
+    return {};
+}
+
 // 0x58097a..0x581877: skill 0x4c. The cell of +0x3a8 (ftol · 0.01) is the path's goal; in reach (the float limit of
 // 0x57f087) and with the chosen target attackable, the relative position (0x4e9920), with no chosen target +0x434 at
 // −1; otherwise the angle, the delay (0x552990), the key (0x558eb0), +0x434 and the 1E with the magic key; then +0x378
@@ -387,28 +459,10 @@ Core::Expected<void, std::string> ElfBranch::CastTheSkill4c()
         casts = attackable.Value();
     }
     if (!casts)
-    {
-        // 0x5817e6..0x581877.
-        if (m_world.SelectedTargets()[2] == -1)
-        {
-            m_world.SelectedTargets()[4] = -1;
-            return UseTheSharedTail(m_hero, m_skill, m_context);
-        }
-        // 0x58182f..0x581848: FMUL and FSTP to a float on the stack.
-        const auto reach =
-            static_cast<float>(static_cast<double>(m_state.selectedSkillRange) * static_cast<double>(WalkReach));
-        if (auto walked = WalkToward(m_hero, *aimX, *aimY, reach, false, m_context, "0x581853"); !walked.HasValue())
-            return walked;
-        return UseTheSharedTail(m_hero, m_skill, m_context);
-    }
-    // 0x5809fa..0x580a1a: the ftol of +0x3ac and +0x3a8, unscaled.
-    const auto wholeY = Math::OriginalFtolLow(static_cast<double>(m_hero.attackPosition.y));
-    const auto wholeX = Math::OriginalFtolLow(static_cast<double>(m_hero.attackPosition.x));
-    if (!wholeX || !wholeY)
-        return Core::Unexpected(std::string("0x580a00: la posición del blanco de la 0x4c fuera del perfil ftol"));
-    const auto relative = RelativeTargetCell(m_hero.position.x, m_hero.position.y, *wholeX, *wholeY);
-    if (!relative)
-        return Core::Unexpected(std::string("0x580a1a: un ftol de la celda relativa de la 0x4c fuera de su perfil"));
+        return WalkToTheSkill4cTarget(*aimX, *aimY);
+    const auto relative = RelativeCellOf4c();
+    if (!relative.HasValue())
+        return Core::Unexpected(relative.Error());
     const std::int32_t chosen = m_world.SelectedTargets()[2];
     if (chosen == -1)
     {
@@ -431,23 +485,8 @@ Core::Expected<void, std::string> ElfBranch::CastTheSkill4c()
     m_hero.skillTarget4c = chosen;
     if (!HasTheSilentName(m_world))
     {
-        // 0x580af3..0x5817a5: 0x5767948, the logical cell (Y and X), the heading, the relative cell in byte 8 and the
-        // magic key (0x57cf90 inline, with +0x1bd).
-        m_context.world.LastShotSkill() = m_skill;
-        const SkillCell cell = ReadTheHeroCell(m_hero, m_context);
-        const auto direction = LowByteOf(static_cast<double>(m_hero.angles.z) * static_cast<double>(DirectionScale));
-        if (!direction)
-            return Core::Unexpected(std::string("0x580e90: el rumbo del 1E fuera del perfil ftol"));
-        const std::uint8_t magicKey = NextMagicKey(m_state, m_hero.magicKey);
-        SendTheSkillPacket(m_context,
-                           Protocol::Skills::WriteDurationMagic(
-                               {.skill = m_skill,
-                                .x = cell.x,
-                                .y = cell.y,
-                                .direction = *direction,
-                                .back = *relative,
-                                .key = static_cast<std::uint16_t>(static_cast<std::uint32_t>(key.Value()) & 0xffffu),
-                                .magicKey = magicKey}));
+        if (auto sent = SendTheSkill4c(relative.Value(), key.Value()); !sent.HasValue())
+            return sent;
     }
     // 0x5817b6..0x5817d6.
     m_hero.movement = 0;
