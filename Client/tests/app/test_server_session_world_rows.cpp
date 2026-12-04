@@ -693,6 +693,22 @@ TEST(ServerSessionTest, ThePkLevelIsReadByItsRow)
     EXPECT_TRUE(tested.Applied().empty());
 }
 
+// The F3 07 (0x4e30e2 in the F3 sub-dispatcher), the poison's damage the GameServer sends every 3 seconds, takes it
+// off the own life; a short one, a warning. The values are made up.
+TEST(ServerSessionTest, ThePoisonDamageReachesTheOwnLife)
+{
+    const auto world = std::make_unique<BareWorld>();
+    world->world.OwnCharacter().life = 300;
+    Harness tested(IdentityObfuscation::Shared(), Settings(), &world->resources);
+    ASSERT_NO_FATAL_FAILURE(tested.ReachLoggedIn());
+    tested.socket.reads = {Join({Bytes({0xc1, 0x06, 0xf3, 0x07, 0x00, 0x09}), Bytes({0xc1, 0x05, 0xf3, 0x07, 0x00})})};
+    const auto polled = tested.session.Poll();
+    ASSERT_TRUE(polled.HasValue()) << polled.Error();
+    EXPECT_EQ(tested.RoutedReceptions(), 1u);
+    EXPECT_EQ(tested.CountLogged(LogLevel::Warning, "ignoring the poison damage (F3 07): no se puede leer"), 1u);
+    EXPECT_EQ(world->world.OwnCharacter().life, 291);
+}
+
 // The connection encrypts only the gate: the other three world C1 leave with XOR32 and without C3.
 TEST(ServerSessionTest, GateRequestAndTeleportDoneUseTheirDelivery)
 {

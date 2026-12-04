@@ -254,6 +254,7 @@ inline constexpr Network::Subcode SelectSubcode{0x03}; // 0x4c3940
 inline constexpr Network::Subcode RegenSubcode{0x04};
 inline constexpr Network::Subcode LevelUpSubcode{0x05};      // 0x4e30b9
 inline constexpr Network::Subcode LevelUpPointSubcode{0x06}; // 0x5e468e
+inline constexpr Network::Subcode PoisonDamageSubcode{0x07}; // 0x4e30e2
 inline constexpr Network::Subcode PkLevelSubcode{0x08};      // 0x4d3b50
 inline constexpr Network::Subcode InventoryListSubcode{0x10};
 inline constexpr Network::Subcode SkillListSubcode{0x11};

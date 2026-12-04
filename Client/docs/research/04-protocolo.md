@@ -483,7 +483,8 @@ está en [06](06-render-escenas-y-ui.md#la-escena-del-juego).
 | `F3 04` | S->C (C3) | `0x4c4b80` | revivir (abajo) |
 | `F3 05` | S->C (C1) | `0x4e30b9 → 0x4d2ed0` | [subir de nivel](#subir-de-nivel-f3-05) |
 | `F3 06` | C->S y S->C (C1) | `0x5e468e`; `0x4e30cd → 0x4d3200` | [el punto de subir de nivel](#el-f3-06-que-llega) |
-| `F3 08` | S->C (C1) | `0x4e30cd → 0x4d3b50` | [el estado de PK de un personaje](#el-f3-08-el-estado-de-pk) |
+| `F3 07` | S->C (C1) | `0x4e30e2` (en línea) | [el daño del veneno](#el-f3-07-el-daño-del-veneno) |
+| `F3 08` | S->C (C1) | `0x4e3144 → 0x4d3b50` | [el estado de PK de un personaje](#el-f3-08-el-estado-de-pk) |
 | `F3 12` | C->S | `0x4c6e10` | "ya está el mapa", después de un `1C` con gate (abajo) |
 | `0x0F` | S->C | `0x4e36b5` | el clima: la meta de la lluvia (abajo) |
 | `0xBD` | C->S y S->C | `0x4c421a`, `0x4c785d`; `0x4e2b10` → `0x4033b0` | el estado de Crywolf; el recorrido de la cámara (abajo) |
@@ -639,10 +640,31 @@ más el agregado. `0x4e30cd` (el caso 6 de la tabla de `0x4e5ff8`) llama a `0x4d
 y el punto pedido no se veía. Los tests son `test_level_up_point.cpp`, `test_level_up_point_reply.cpp` y
 `ServerSessionTest.TheLevelUpPointReplyReachesTheWorld`.
 
+### El F3 07, el daño del veneno
+
+(2026-12-04, *estático*, contra el ASM de `0x4e30e2` y `GCSend_F3_07`, `0x4259e0`, del GameServer reconstruido.)
+`C1 06 F3 07 <daño:2, el byte alto primero>` (`PMSG_F3_07`). El GameServer lo manda desde `gObjLifeCheck` con
+`DamageSendType` 1: cada 3 segundos mientras el personaje está envenenado (`gObjSkillBeAttackProc`, `0x477380`, el 3 %
+de la vida) y con daño 0 cuando termina el temporizador de `m_i0cfc` (`0x47e000`). El caso 7 de la tabla de
+`0x4e5ff8` lo atiende en línea, sin llamar a otra función:
+
+1. Arma el daño con `(pkt[4] << 8) + pkt[5]` (`0x4e30e6..0x4e30f7`).
+2. Abre el registro propio (`0x4e79a0`, `0x4e30ff`).
+3. Si la vida (`+0x22`, un word sin signo) es al menos el daño, le resta el daño (`0x4e3116..0x4e311c`); si no, la
+   deja en 0 (`0x4e3122`). No da la vuelta.
+4. Lo cierra (`0x40f370`, `0x4e3133`: 3.848 `rand()` si queda sin accesos) y devuelve 1.
+
+No mira la bandera de cifrado ni la escena, y no toca otro campo: ni el sonido, ni el número del daño, ni el color.
+
+**MuRet**: `Protocol::Player::ReadPoisonDamage` (sin los 6 bytes, `TooShort`) y `Player::In::ApplyPoisonDamage`
+(`Player/In/PoisonDamageReply`). Hasta el 2026-12-04 el `F3 07` no tenía fila: la sesión avisaba "un paquete con el
+opcode F3 y el subcódigo 07 no tiene handler" y la vida no bajaba con el veneno. Los tests son
+`test_poison_damage.cpp`, `test_poison_damage_reply.cpp` y `ServerSessionTest.ThePoisonDamageReachesTheOwnLife`.
+
 ### El F3 08, el estado de PK
 
 (2026-11-20, *estático*, contra el ASM de `0x4d3b50`.) `C1 07 F3 08 <clave:2, el byte alto primero> <estado>`, del
-sub-dispatcher del `F3` (`0x4e30cd`). El servidor lo manda al entrar al mundo (en el laboratorio llega después del
+sub-dispatcher del `F3` (`0x4e3144`). El servidor lo manda al entrar al mundo (en el laboratorio llega después del
 `F3 03`) y cuando cambia el estado de un personaje. La auditoría lo llamó "el cambio de clase": no lo es.
 
 1. `0x5110d0(clave)` (`0x4d3b6c`), sin mirar el resultado: el primero de los 400 vivo con la clave, o el registro

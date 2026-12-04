@@ -24,6 +24,7 @@
 #include "Protocol/Player/LevelUpPoint.h"
 #include "Protocol/Player/OptionData.h"
 #include "Protocol/Player/PkLevel.h"
+#include "Protocol/Player/PoisonDamage.h"
 #include "Protocol/Player/SpecialTime.h"
 #include "Protocol/Quests/Quest.h"
 #include "Protocol/Session/Keepalive.h"
@@ -42,6 +43,7 @@
 #include "Guild/In/GuildReceive.h"
 #include "Items/In/ItemReplies.h"
 #include "Player/In/LevelUpPointReply.h"
+#include "Player/In/PoisonDamageReply.h"
 #include "Player/In/SpecialTimeReply.h"
 #include "Combat/In/MagicAttackCount.h"
 #include "Monsters/In/MonsterViewport.h"
@@ -97,7 +99,7 @@ constexpr auto RoutedBattle =
 std::span<const OpcodeRow> GameServerOpcodes()
 {
     using namespace Protocol;
-    static constexpr std::array<OpcodeRow, 218> Rows{
+    static constexpr std::array<OpcodeRow, 219> Rows{
         // 04 § El chat que llega: no case looks at the session's state or the encryption flag. The 00 and the 0D look
         // at the scene (Chat::In::ApplyChat, Chat::In::ApplyNotice).
         Row(ChatOpcode, std::nullopt, 0x4e33e4, "Chat",
@@ -557,6 +559,9 @@ std::span<const OpcodeRow> GameServerOpcodes()
         Row(CharacterOpcode, Character::LevelUpPointSubcode, 0x4e2f93, "Character LevelUpPoint",
             &Route<"se ignora el punto de subir de nivel (F3 06)", &Protocol::Player::ReadLevelUpPointResult,
                    &Client::Player::In::ApplyLevelUpPointResult>),
+        Row(CharacterOpcode, Character::PoisonDamageSubcode, 0x4e2f93, "Character PoisonDamage",
+            &Route<"ignoring the poison damage (F3 07)", &Protocol::Player::ReadPoisonDamage,
+                   &Client::Player::In::ApplyPoisonDamage>),
         Row(CharacterOpcode, Character::PkLevelSubcode, 0x4e2f93, "Character PkLevel",
             &Route<"se ignora el estado de PK (F3 08)", &Protocol::Player::ReadPkLevel,
                    &Client::Actors::In::ApplyPkLevel>),
