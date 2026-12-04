@@ -377,19 +377,20 @@ TEST(GameMouse, TheBarTakesTheClick)                 // 1920x1080, pixel (960, 1
 - Test: `Client/tests/render/test_font_set.cpp`
 
 **Interfaces:**
-- Produces: `int Text::AnchoredFontStep(int textWidth)` (≤ 1,280: `FontStepFor`; above: `lround(15 · textWidth /
-  1280.0)`), `int Text::AnchoredFontHeight(FontKind, int textWidth)` (Normal and Bold `step − 1`, BigBold
-  `2 (step − 1)`, OtherFace12 `12` up to 1,280 then `lround(12 · textWidth / 1280.0)`, Credits the largest of 800,
-  1,024, 1,280 not above `textWidth` (10 below 800), past 1,280 `lround(24 · textWidth / 1280.0)`),
+- Produces: `int Text::AnchoredFontStep(int textWidth)` (≤ 1,024: `FontStepFor`; above: `lround(14 · textWidth /
+  1024.0)`, 1,024 × 768's letters inside the windows, his choice 21:19Z), `int Text::AnchoredFontHeight(FontKind, int
+  textWidth)` (Normal and Bold `step − 1`, BigBold `2 (step − 1)`, OtherFace12 `12` up to 1,024 then
+  `lround(12 · textWidth / 1024.0)`, Credits the largest of 800, 1,024, 1,280 not above `textWidth` (10 below 800),
+  past 1,280 `lround(24 · textWidth / 1280.0)`),
   `int Text::FontStepFor(const Render::ScreenLayout&)` and `int Text::FontHeightFor(FontKind, const
   Render::ScreenLayout&)` (Original: today's functions on `W`; Anchored: the two above on `TextWidth()`).
 
 - [ ] **Step 1: Write the failing tests:**
 
 ```cpp
-TEST(FontSet, AnchoredStepUpTo1280IsTheOriginals) // 640 12, 1024 14, 1280 15
-TEST(FontSet, AnchoredStepGrowsPast1280)          // 1440 17, 1920 23, 2560 30
-TEST(FontSet, AnchoredHeights)                    // 1440: Normal 16, BigBold 32, OtherFace12 14, Credits 27
+TEST(FontSet, AnchoredStepUpTo1024IsTheOriginals) // 640 12, 800 13, 1024 14
+TEST(FontSet, AnchoredStepGrowsPast1024)          // 1100 15, 1280 18, 1440 20, 1920 26, 2560 35
+TEST(FontSet, AnchoredHeights)                    // 1440: Normal 19, BigBold 38, OtherFace12 17, Credits 27
 TEST(FontSet, AnchoredCreditsBelow1280)           // 1100 18, 900 14, 700 10
 TEST(FontSet, OriginalLayoutUsesTheRealWidth)     // layout {1600,1200}: FontStepFor(layout) == FontStepFor(1600)
 ```
@@ -399,8 +400,9 @@ TEST(FontSet, OriginalLayoutUsesTheRealWidth)     // layout {1600,1200}: FontSte
   `grep -rn "screen.width\|Screen().width" Client/src/game` and route every other reader of the real width
   (`0x448580`, `0x448fa0`, `0x5b0550`, `0x4b9b80`) through `TextWidth()`, listing them in the PR. The /move window and
   the item help already lay out with `Render::DesignWidthFor` and `Render::AtPixelSizeOf` (the fix for widths past
-  the four, Q-C1842): in Anchored they take `TextWidth()` with the pixel-size width capped at 1,280, since past it the
-  text grows with `s` and the window keeps 1,280's reference size.
+  the four, Q-C1842), and so does the ammo count (Q-C1843): in Anchored they take `TextWidth()` with the pixel-size
+  width capped at 1,024, since past it the letters grow with `s` from 1,024's and the window keeps 1,024's reference
+  size.
 - [ ] **Step 4: Run** `ctest -R "font|text|golden"`: PASS.
 - [ ] **Step 5: Commit** `feat(text): size text by the 4:3 width of the anchored scale`.
 

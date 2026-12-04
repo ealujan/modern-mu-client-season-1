@@ -20,6 +20,9 @@ Earlier decisions that still hold:
   five sizes the bytes stay the original's.
 - 2026-12-04 16:15Z (memory `sixty-fps-own-behavior`): fidelity binds the original mode only; a new feature takes
   its behavior from how other clients do it.
+- 2026-12-04 21:19Z, his choice on a card after seeing the character window (C) at 1,920 × 1,080 with letters of 16,
+  19 and 26 pixels: in the anchored layout, letters keep **1,024 × 768's** size inside the windows (19 pixels at
+  1,920 × 1,080), not 1,280 × 1,024's (16) nor 640 × 480's (26, where some texts overlap or get cut in their boxes).
 
 **Intent.** Play on today's monitors (16:9, 16:10, 21:9, any size the monitor offers) with the world reaching every
 edge of the screen, the 2D at its proportions and the mouse hitting what it sees, and the original's look untouched
@@ -199,14 +202,17 @@ the follow-up.
     numbers) for its **position**, with its size at `s`, as MuMain's `ScopedScreenStretch`.
 - **3D inside the 2D** (item models in windows, the create preview's `PreviewViewport`) takes its viewport from its
   panel's canvas.
-- **Text** picks its letter step from the 4:3 width at that scale, `640 · s`, not the real width: the original's
-  steps up to 1,280 (12, 13, 14, 15), and past it the height grows in proportion, `15 · 640 s / 1280`, so text keeps
-  its size inside its panel at 1440p and 4K (the fonts are TrueType, any height renders). The credits' font, which
-  matches exact widths (800, 1,024, 1,280), takes the largest of those not above `640 · s` (10 below 800, as at any
-  other width in the original) and grows the same way past 1,280. The code that switches on the real width (the /move
-  window, the item help) lays out for `Render::DesignWidthFor(640 · s)` at that width's pixel size
-  (`Render::AtPixelSizeOf`, from the fix for widths past the four, Q-C1842) with the width capped at 1,280: past it the
-  text grows with `s`, so the window keeps 1,280's reference size and grows with it.
+- **Text** picks its letter step from the 4:3 width at that scale, `640 · s`, not the real width: the original's steps
+  up to 1,024 (12, 13, 14), and past it the step grows in proportion to 1,024's, `14 · 640 s / 1024`, so the letters
+  keep the size they have inside the windows at 1,024 × 768 (his choice, 21:19Z): by that 4:3 width, 18 at 1,280, 20 at
+  1,440 (1080p, letters of 19 pixels) and 35 at 2,560 (the fonts are TrueType, any height renders). Past 1,024 this is
+  larger than the original's 15 at 1,280, which only the Original layout keeps. The credits' font, which matches exact
+  widths (800, 1,024, 1,280), takes the largest of those not above `640 · s` (10 below 800, as at any other width in the
+  original) and grows in proportion to 1,280's past it (its own table, not a window's letters). The code that switches
+  on the real width (the /move window, the item help, the ammo count) lays out for `Render::DesignWidthFor(640 · s)` at
+  that width's pixel size (`Render::AtPixelSizeOf`, from the fix for widths past the four, Q-C1842 and Q-C1843) with the
+  width capped at 1,024: past it the letters grow with `s` from 1,024's, so the window keeps 1,024's reference size and
+  grows with them.
 - **The 800 × 600 screens** (loading, world loading, credits) are drawn on the center canvas, with black at the sides.
 - **The bottom bar stays whole and centered** on the center canvas, with everything drawn on it (orbs, experience,
   potions, buttons) and their mouse tests; beside it the world shows (§ 2), no black, no filler, no new image.
