@@ -207,7 +207,7 @@ inline constexpr std::int16_t SoulShardOfWizard = ModelOf(ItemCodes::SoulShardOf
 inline constexpr std::int16_t JewelOfGuardian = ModelOf(ItemCodes::JewelOfGuardian);
 inline constexpr std::int16_t ScrollOfPoison = ModelOf(ItemCodes::ScrollOfPoison);
 
-// The models past Item.bmd's codes, named by the file each loads (Tables/PlayerModels.cpp, 0x6112be..0x61155f).
+// The models past Item.bmd's codes, named by the file each loads (Tables/PlayerModels.cpp, 0x610faa..0x61155f).
 inline constexpr std::int16_t Event02 = 0x223a;
 inline constexpr std::int16_t Event03 = 0x223b;
 inline constexpr std::int16_t MagicBox02 = 0x223e;
@@ -223,5 +223,6 @@ inline constexpr std::int16_t QuestItem3rd01 = 0x2247;
 inline constexpr std::int16_t RingOfLordEvent00 = 0x2248;
 inline constexpr std::int16_t MagicRing00 = 0x2249;
 inline constexpr std::int16_t DarkLordSleeve = 0x224a;
+inline constexpr std::int16_t LifeStoneItem = 0x224c;
 } // namespace ItemModels
 } // namespace Client::Tables

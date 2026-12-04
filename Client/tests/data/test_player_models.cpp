@@ -31,6 +31,37 @@ using Client::Tables::PlayerModelFiles;
 using Client::Tables::PlayerSkeletonModel;
 using Client::Tables::SkillModelFiles;
 
+// FNV-1a 64 over each row in order: the model (two bytes, little endian), the folder and a 0, the name and a 0, the
+// number (four bytes, little endian).
+std::uint64_t LoadListHash(std::span<const ModelFile> files)
+{
+    constexpr std::uint64_t FnvOffset = 0xcbf29ce484222325ULL;
+    constexpr std::uint64_t FnvPrime = 0x100000001b3ULL;
+    std::uint64_t hash = FnvOffset;
+    const auto mix = [&hash](std::uint8_t byte)
+    {
+        hash ^= byte;
+        hash *= FnvPrime;
+    };
+    const auto mixText = [&mix](std::string_view text)
+    {
+        for (const char letter : text)
+            mix(static_cast<std::uint8_t>(letter));
+        mix(0);
+    };
+    for (const ModelFile& file : files)
+    {
+        mix(static_cast<std::uint8_t>(file.model & 0xffu));
+        mix(static_cast<std::uint8_t>(file.model >> 8));
+        mixText(file.folder);
+        mixText(file.name);
+        const auto number = static_cast<std::uint32_t>(file.number);
+        for (int shift = 0; shift < 32; shift += 8)
+            mix(static_cast<std::uint8_t>(number >> shift));
+    }
+    return hash;
+}
+
 std::vector<ModelFile> Named(std::span<const ModelFile> files, std::string_view name)
 {
     std::vector<ModelFile> named;
@@ -109,6 +140,17 @@ TEST(PlayerModelsTest, HelmMaleOneIsItemZero)
         EXPECT_EQ(armor.model, ItemModel(8, static_cast<std::uint16_t>(armor.number - 1))) << armor.number;
     }
     EXPECT_EQ(helms.front().number, 1);
+}
+
+// The safety net of writing the lists as the original's loops: every row, in order, as the literal rows had them.
+TEST(PlayerModelsTest, TheThreeLoadListsKeepEveryRowInOrder)
+{
+    EXPECT_EQ(PlayerModelFiles().size(), 213u);
+    EXPECT_EQ(LoadListHash(PlayerModelFiles()), 0x3794d8bc0d507deaULL);
+    EXPECT_EQ(ItemModelFiles().size(), 243u);
+    EXPECT_EQ(LoadListHash(ItemModelFiles()), 0xab5f697a4af3ec7cULL);
+    EXPECT_EQ(SkillModelFiles().size(), 106u);
+    EXPECT_EQ(LoadListHash(SkillModelFiles()), 0x377accd992f48473ULL);
 }
 
 // None is loaded twice.

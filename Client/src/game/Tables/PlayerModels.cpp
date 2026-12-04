@@ -1,8 +1,11 @@
 #include "Tables/PlayerModels.h"
 
 #include "Data/Models/ModelFiles.h"
+#include "Tables/ItemCode.h"
 
 #include <array>
+#include <cstddef>
+#include <cstdint>
 #include <span>
 #include <string_view>
 
@@ -17,469 +20,317 @@ constexpr std::string_view SkillFolder = "Skill\\";
 constexpr std::string_view BloodCastleFolder = "Object12\\";
 constexpr std::string_view EffectFolder = "Effect\\";
 
-// Each call to 0x60da30 from 0x60dbe0 in the Data\ mode, from 0x60e8fc, with the call's address (a loop's repeat).
-constexpr std::array<Data::Models::ModelFile, 213> PlayerFiles = {{
-    {0x20a, PlayerFolder, "Player", -1},         // 0x60e90d
-    {0x2212, PlayerFolder, "HelmClass", 1},      // 0x60e980
-    {0x221a, PlayerFolder, "ArmorClass", 1},     // 0x60e991
-    {0x2222, PlayerFolder, "PantClass", 1},      // 0x60e9a5
-    {0x222a, PlayerFolder, "GloveClass", 1},     // 0x60e9b9
-    {0x2232, PlayerFolder, "BootClass", 1},      // 0x60e9d3
-    {0x2213, PlayerFolder, "HelmClass", 2},      // 0x60e980
-    {0x221b, PlayerFolder, "ArmorClass", 2},     // 0x60e991
-    {0x2223, PlayerFolder, "PantClass", 2},      // 0x60e9a5
-    {0x222b, PlayerFolder, "GloveClass", 2},     // 0x60e9b9
-    {0x2233, PlayerFolder, "BootClass", 2},      // 0x60e9d3
-    {0x2214, PlayerFolder, "HelmClass", 3},      // 0x60e980
-    {0x221c, PlayerFolder, "ArmorClass", 3},     // 0x60e991
-    {0x2224, PlayerFolder, "PantClass", 3},      // 0x60e9a5
-    {0x222c, PlayerFolder, "GloveClass", 3},     // 0x60e9b9
-    {0x2234, PlayerFolder, "BootClass", 3},      // 0x60e9d3
-    {0x2215, PlayerFolder, "HelmClass", 4},      // 0x60e980
-    {0x221d, PlayerFolder, "ArmorClass", 4},     // 0x60e991
-    {0x2225, PlayerFolder, "PantClass", 4},      // 0x60e9a5
-    {0x222d, PlayerFolder, "GloveClass", 4},     // 0x60e9b9
-    {0x2235, PlayerFolder, "BootClass", 4},      // 0x60e9d3
-    {0x2216, PlayerFolder, "HelmClass", 5},      // 0x60e980
-    {0x221e, PlayerFolder, "ArmorClass", 5},     // 0x60e991
-    {0x2226, PlayerFolder, "PantClass", 5},      // 0x60e9a5
-    {0x222e, PlayerFolder, "GloveClass", 5},     // 0x60e9b9
-    {0x2236, PlayerFolder, "BootClass", 5},      // 0x60e9d3
-    {0x2217, PlayerFolder, "HelmClass2", 1},     // 0x60ea69
-    {0x221f, PlayerFolder, "ArmorClass2", 1},    // 0x60ea7a
-    {0x2227, PlayerFolder, "PantClass2", 1},     // 0x60ea8e
-    {0x222f, PlayerFolder, "GloveClass2", 1},    // 0x60eaa2
-    {0x2237, PlayerFolder, "BootClass2", 1},     // 0x60eabc
-    {0x2218, PlayerFolder, "HelmClass2", 2},     // 0x60ea69
-    {0x2220, PlayerFolder, "ArmorClass2", 2},    // 0x60ea7a
-    {0x2228, PlayerFolder, "PantClass2", 2},     // 0x60ea8e
-    {0x2230, PlayerFolder, "GloveClass2", 2},    // 0x60eaa2
-    {0x2238, PlayerFolder, "BootClass2", 2},     // 0x60eabc
-    {0x2219, PlayerFolder, "HelmClass2", 3},     // 0x60ea69
-    {0x2221, PlayerFolder, "ArmorClass2", 3},    // 0x60ea7a
-    {0x2229, PlayerFolder, "PantClass2", 3},     // 0x60ea8e
-    {0x2231, PlayerFolder, "GloveClass2", 3},    // 0x60eaa2
-    {0x2239, PlayerFolder, "BootClass2", 3},     // 0x60eabc
-    {0x1012, PlayerFolder, "HelmMale", 1},       // 0x60eaea
-    {0x1212, PlayerFolder, "ArmorMale", 1},      // 0x60eafb
-    {0x1412, PlayerFolder, "PantMale", 1},       // 0x60eb12
-    {0x1612, PlayerFolder, "GloveMale", 1},      // 0x60eb29
-    {0x1812, PlayerFolder, "BootMale", 1},       // 0x60eb43
-    {0x1013, PlayerFolder, "HelmMale", 2},       // 0x60eaea
-    {0x1213, PlayerFolder, "ArmorMale", 2},      // 0x60eafb
-    {0x1413, PlayerFolder, "PantMale", 2},       // 0x60eb12
-    {0x1613, PlayerFolder, "GloveMale", 2},      // 0x60eb29
-    {0x1813, PlayerFolder, "BootMale", 2},       // 0x60eb43
-    {0x1014, PlayerFolder, "HelmMale", 3},       // 0x60eaea
-    {0x1214, PlayerFolder, "ArmorMale", 3},      // 0x60eafb
-    {0x1414, PlayerFolder, "PantMale", 3},       // 0x60eb12
-    {0x1614, PlayerFolder, "GloveMale", 3},      // 0x60eb29
-    {0x1814, PlayerFolder, "BootMale", 3},       // 0x60eb43
-    {0x1015, PlayerFolder, "HelmMale", 4},       // 0x60eaea
-    {0x1215, PlayerFolder, "ArmorMale", 4},      // 0x60eafb
-    {0x1415, PlayerFolder, "PantMale", 4},       // 0x60eb12
-    {0x1615, PlayerFolder, "GloveMale", 4},      // 0x60eb29
-    {0x1815, PlayerFolder, "BootMale", 4},       // 0x60eb43
-    {0x1016, PlayerFolder, "HelmMale", 5},       // 0x60eaea
-    {0x1216, PlayerFolder, "ArmorMale", 5},      // 0x60eafb
-    {0x1416, PlayerFolder, "PantMale", 5},       // 0x60eb12
-    {0x1616, PlayerFolder, "GloveMale", 5},      // 0x60eb29
-    {0x1816, PlayerFolder, "BootMale", 5},       // 0x60eb43
-    {0x1017, PlayerFolder, "HelmMale", 6},       // 0x60eaea
-    {0x1217, PlayerFolder, "ArmorMale", 6},      // 0x60eafb
-    {0x1417, PlayerFolder, "PantMale", 6},       // 0x60eb12
-    {0x1617, PlayerFolder, "GloveMale", 6},      // 0x60eb29
-    {0x1817, PlayerFolder, "BootMale", 6},       // 0x60eb43
-    {0x1018, PlayerFolder, "HelmMale", 7},       // 0x60eaea
-    {0x1218, PlayerFolder, "ArmorMale", 7},      // 0x60eafb
-    {0x1418, PlayerFolder, "PantMale", 7},       // 0x60eb12
-    {0x1618, PlayerFolder, "GloveMale", 7},      // 0x60eb29
-    {0x1818, PlayerFolder, "BootMale", 7},       // 0x60eb43
-    {0x1019, PlayerFolder, "HelmMale", 8},       // 0x60eaea
-    {0x1219, PlayerFolder, "ArmorMale", 8},      // 0x60eafb
-    {0x1419, PlayerFolder, "PantMale", 8},       // 0x60eb12
-    {0x1619, PlayerFolder, "GloveMale", 8},      // 0x60eb29
-    {0x1819, PlayerFolder, "BootMale", 8},       // 0x60eb43
-    {0x101a, PlayerFolder, "HelmMale", 9},       // 0x60eaea
-    {0x121a, PlayerFolder, "ArmorMale", 9},      // 0x60eafb
-    {0x141a, PlayerFolder, "PantMale", 9},       // 0x60eb12
-    {0x161a, PlayerFolder, "GloveMale", 9},      // 0x60eb29
-    {0x181a, PlayerFolder, "BootMale", 9},       // 0x60eb43
-    {0x101b, PlayerFolder, "HelmMale", 10},      // 0x60eaea
-    {0x121b, PlayerFolder, "ArmorMale", 10},     // 0x60eafb
-    {0x141b, PlayerFolder, "PantMale", 10},      // 0x60eb12
-    {0x161b, PlayerFolder, "GloveMale", 10},     // 0x60eb29
-    {0x181b, PlayerFolder, "BootMale", 10},      // 0x60eb43
-    {0x101c, PlayerFolder, "HelmElf", 1},        // 0x60eb75
-    {0x121c, PlayerFolder, "ArmorElf", 1},       // 0x60eb86
-    {0x141c, PlayerFolder, "PantElf", 1},        // 0x60eb9d
-    {0x161c, PlayerFolder, "GloveElf", 1},       // 0x60ebb4
-    {0x181c, PlayerFolder, "BootElf", 1},        // 0x60ebce
-    {0x101d, PlayerFolder, "HelmElf", 2},        // 0x60eb75
-    {0x121d, PlayerFolder, "ArmorElf", 2},       // 0x60eb86
-    {0x141d, PlayerFolder, "PantElf", 2},        // 0x60eb9d
-    {0x161d, PlayerFolder, "GloveElf", 2},       // 0x60ebb4
-    {0x181d, PlayerFolder, "BootElf", 2},        // 0x60ebce
-    {0x101e, PlayerFolder, "HelmElf", 3},        // 0x60eb75
-    {0x121e, PlayerFolder, "ArmorElf", 3},       // 0x60eb86
-    {0x141e, PlayerFolder, "PantElf", 3},        // 0x60eb9d
-    {0x161e, PlayerFolder, "GloveElf", 3},       // 0x60ebb4
-    {0x181e, PlayerFolder, "BootElf", 3},        // 0x60ebce
-    {0x101f, PlayerFolder, "HelmElf", 4},        // 0x60eb75
-    {0x121f, PlayerFolder, "ArmorElf", 4},       // 0x60eb86
-    {0x141f, PlayerFolder, "PantElf", 4},        // 0x60eb9d
-    {0x161f, PlayerFolder, "GloveElf", 4},       // 0x60ebb4
-    {0x181f, PlayerFolder, "BootElf", 4},        // 0x60ebce
-    {0x1020, PlayerFolder, "HelmElf", 5},        // 0x60eb75
-    {0x1220, PlayerFolder, "ArmorElf", 5},       // 0x60eb86
-    {0x1420, PlayerFolder, "PantElf", 5},        // 0x60eb9d
-    {0x1620, PlayerFolder, "GloveElf", 5},       // 0x60ebb4
-    {0x1820, PlayerFolder, "BootElf", 5},        // 0x60ebce
-    {0x1221, PlayerFolder, "ArmorMale", 16},     // 0x60ebf4
-    {0x1421, PlayerFolder, "PantMale", 16},      // 0x60ec0a
-    {0x1621, PlayerFolder, "GloveMale", 16},     // 0x60ec20
-    {0x1821, PlayerFolder, "BootMale", 16},      // 0x60ec36
-    {0x1022, PlayerFolder, "HelmMale", 17},      // 0x60ec4f
-    {0x1222, PlayerFolder, "ArmorMale", 17},     // 0x60ec65
-    {0x1422, PlayerFolder, "PantMale", 17},      // 0x60ec7b
-    {0x1622, PlayerFolder, "GloveMale", 17},     // 0x60ec91
-    {0x1822, PlayerFolder, "BootMale", 17},      // 0x60ecaa
-    {0x429d, PlayerFolder, "MaskHelmMale", 1},   // 0x60ecc0
-    {0x42a2, PlayerFolder, "MaskHelmMale", 6},   // 0x60ecd6
-    {0x42a3, PlayerFolder, "MaskHelmMale", 7},   // 0x60ecec
-    {0x42a5, PlayerFolder, "MaskHelmMale", 9},   // 0x60ed05
-    {0x42a6, PlayerFolder, "MaskHelmMale", 10},  // 0x60ed1b
-    {0x1023, PlayerFolder, "HelmMale", 18},      // 0x60efe6
-    {0x1223, PlayerFolder, "ArmorMale", 18},     // 0x60f000
-    {0x1423, PlayerFolder, "PantMale", 18},      // 0x60f032
-    {0x1623, PlayerFolder, "GloveMale", 18},     // 0x60f04c
-    {0x1823, PlayerFolder, "BootMale", 18},      // 0x60f063
-    {0x1024, PlayerFolder, "HelmMale", 19},      // 0x60efe6
-    {0x1224, PlayerFolder, "ArmorMale", 19},     // 0x60f000
-    {0x1424, PlayerFolder, "t_PantMale", 19},    // 0x60f032
-    {0x1624, PlayerFolder, "GloveMale", 19},     // 0x60f04c
-    {0x1824, PlayerFolder, "BootMale", 19},      // 0x60f063
-    {0x1025, PlayerFolder, "HelmMaleTest", 20},  // 0x60ef66
-    {0x1225, PlayerFolder, "ArmorMaleTest", 20}, // 0x60ef77
-    {0x1425, PlayerFolder, "PantMaleTest", 20},  // 0x60ef8e
-    {0x1625, PlayerFolder, "GloveMaleTest", 20}, // 0x60efa5
-    {0x1825, PlayerFolder, "BootMaleTest", 20},  // 0x60efbf
-    {0x1226, PlayerFolder, "ArmorMale", 21},     // 0x60f000
-    {0x1426, PlayerFolder, "PantMale", 21},      // 0x60f032
-    {0x1626, PlayerFolder, "GloveMale", 21},     // 0x60f04c
-    {0x1826, PlayerFolder, "BootMale", 21},      // 0x60f063
-    {0x1027, PlayerFolder, "HelmMale", 22},      // 0x60f097
-    {0x1227, PlayerFolder, "ArmorMale", 22},     // 0x60f0b1
-    {0x1427, PlayerFolder, "PantMale", 22},      // 0x60f0c8
-    {0x1627, PlayerFolder, "GloveMale", 22},     // 0x60f0df
-    {0x1827, PlayerFolder, "BootMale", 22},      // 0x60f0f6
-    {0x1028, PlayerFolder, "HelmMale", 23},      // 0x60f097
-    {0x1228, PlayerFolder, "ArmorMale", 23},     // 0x60f0b1
-    {0x1428, PlayerFolder, "PantMale", 23},      // 0x60f0c8
-    {0x1628, PlayerFolder, "GloveMale", 23},     // 0x60f0df
-    {0x1828, PlayerFolder, "BootMale", 23},      // 0x60f0f6
-    {0x1229, PlayerFolder, "ArmorMale", 24},     // 0x60f0b1
-    {0x1429, PlayerFolder, "PantMale", 24},      // 0x60f0c8
-    {0x1629, PlayerFolder, "GloveMale", 24},     // 0x60f0df
-    {0x1829, PlayerFolder, "BootMale", 24},      // 0x60f0f6
-    {0x102a, PlayerFolder, "HelmMale", 25},      // 0x60f097
-    {0x122a, PlayerFolder, "ArmorMale", 25},     // 0x60f0b1
-    {0x142a, PlayerFolder, "PantMale", 25},      // 0x60f0c8
-    {0x162a, PlayerFolder, "GloveMale", 25},     // 0x60f0df
-    {0x182a, PlayerFolder, "BootMale", 25},      // 0x60f0f6
-    {0x102b, PlayerFolder, "HelmMale", 26},      // 0x60f128
-    {0x122b, PlayerFolder, "ArmorMale", 26},     // 0x60f139
-    {0x142b, PlayerFolder, "PantMale", 26},      // 0x60f150
-    {0x162b, PlayerFolder, "GloveMale", 26},     // 0x60f167
-    {0x182b, PlayerFolder, "BootMale", 26},      // 0x60f181
-    {0x102c, PlayerFolder, "HelmMale", 27},      // 0x60f128
-    {0x122c, PlayerFolder, "ArmorMale", 27},     // 0x60f139
-    {0x142c, PlayerFolder, "PantMale", 27},      // 0x60f150
-    {0x162c, PlayerFolder, "GloveMale", 27},     // 0x60f167
-    {0x182c, PlayerFolder, "BootMale", 27},      // 0x60f181
-    {0x102d, PlayerFolder, "HelmMale", 28},      // 0x60f128
-    {0x122d, PlayerFolder, "ArmorMale", 28},     // 0x60f139
-    {0x142d, PlayerFolder, "PantMale", 28},      // 0x60f150
-    {0x162d, PlayerFolder, "GloveMale", 28},     // 0x60f167
-    {0x182d, PlayerFolder, "BootMale", 28},      // 0x60f181
-    {0x102e, PlayerFolder, "HelmMale", 29},      // 0x60f128
-    {0x122e, PlayerFolder, "ArmorMale", 29},     // 0x60f139
-    {0x142e, PlayerFolder, "PantMale", 29},      // 0x60f150
-    {0x162e, PlayerFolder, "GloveMale", 29},     // 0x60f167
-    {0x182e, PlayerFolder, "BootMale", 29},      // 0x60f181
-    {0x122f, PlayerFolder, "HDK_ArmorMale", 1},  // 0x60f1b3
-    {0x142f, PlayerFolder, "HDK_PantMale", 1},   // 0x60f1c4
-    {0x162f, PlayerFolder, "HDK_GloveMale", 1},  // 0x60f1db
-    {0x182f, PlayerFolder, "HDK_BootMale", 1},   // 0x60f1f2
-    {0x1230, PlayerFolder, "HDK_ArmorMale", 2},  // 0x60f1b3
-    {0x1430, PlayerFolder, "HDK_PantMale", 2},   // 0x60f1c4
-    {0x1630, PlayerFolder, "HDK_GloveMale", 2},  // 0x60f1db
-    {0x1830, PlayerFolder, "HDK_BootMale", 2},   // 0x60f1f2
-    {0x1231, PlayerFolder, "HDK_ArmorMale", 3},  // 0x60f1b3
-    {0x1431, PlayerFolder, "HDK_PantMale", 3},   // 0x60f1c4
-    {0x1631, PlayerFolder, "HDK_GloveMale", 3},  // 0x60f1db
-    {0x1831, PlayerFolder, "HDK_BootMale", 3},   // 0x60f1f2
-    {0x1232, PlayerFolder, "HDK_ArmorMale", 4},  // 0x60f1b3
-    {0x1432, PlayerFolder, "HDK_PantMale", 4},   // 0x60f1c4
-    {0x1632, PlayerFolder, "HDK_GloveMale", 4},  // 0x60f1db
-    {0x1832, PlayerFolder, "HDK_BootMale", 4},   // 0x60f1f2
-    {0x1233, PlayerFolder, "HDK_ArmorMale", 5},  // 0x60f1b3
-    {0x1433, PlayerFolder, "HDK_PantMale", 5},   // 0x60f1c4
-    {0x1633, PlayerFolder, "HDK_GloveMale", 5},  // 0x60f1db
-    {0x1833, PlayerFolder, "HDK_BootMale", 5},   // 0x60f1f2
-    {0x102f, PlayerFolder, "HDK_HelmMale", 1},   // 0x60f214
-    {0x1030, PlayerFolder, "HDK_HelmMale", 2},   // 0x60f22a
-    {0x1031, PlayerFolder, "HDK_HelmMale", 3},   // 0x60f240
-    {0x1033, PlayerFolder, "HDK_HelmMale", 5},   // 0x60f256
-    {0x20b, PlayerFolder, "Shadow", 1},          // 0x60f2f4
-}};
+// A body loop's file for one part, from the model of its first turn.
+struct PartName
+{
+    std::uint16_t firstModel = 0;
+    std::string_view name;
+};
 
-// 0x60ff50's, in the Data\ mode, from 0x610906.
-constexpr std::array<Data::Models::ModelFile, 243> ItemFiles = {{
-    {0x212, ItemFolder, "Sword", 1},              // 0x61091d
-    {0x213, ItemFolder, "Sword", 2},              // 0x61091d
-    {0x214, ItemFolder, "Sword", 3},              // 0x61091d
-    {0x215, ItemFolder, "Sword", 4},              // 0x61091d
-    {0x216, ItemFolder, "Sword", 5},              // 0x61091d
-    {0x217, ItemFolder, "Sword", 6},              // 0x61091d
-    {0x218, ItemFolder, "Sword", 7},              // 0x61091d
-    {0x219, ItemFolder, "Sword", 8},              // 0x61091d
-    {0x21a, ItemFolder, "Sword", 9},              // 0x61091d
-    {0x21b, ItemFolder, "Sword", 10},             // 0x61091d
-    {0x21c, ItemFolder, "Sword", 11},             // 0x61091d
-    {0x21d, ItemFolder, "Sword", 12},             // 0x61091d
-    {0x21e, ItemFolder, "Sword", 13},             // 0x61091d
-    {0x21f, ItemFolder, "Sword", 14},             // 0x61091d
-    {0x220, ItemFolder, "Sword", 15},             // 0x61091d
-    {0x221, ItemFolder, "Sword", 16},             // 0x61091d
-    {0x222, ItemFolder, "Sword", 17},             // 0x61091d
-    {0x223, ItemFolder, "Sword", 18},             // 0x610983
-    {0x224, ItemFolder, "Sword", 19},             // 0x610999
-    {0x225, ItemFolder, "Sword", 20},             // 0x6109d7
-    {0x226, ItemFolder, "Sword", 21},             // 0x6109f3
-    {0x227, ItemFolder, "Sword", 22},             // 0x610a09
-    {0x231, ItemFolder, "Sword", 32},             // 0x610a1f
-    {0x412, ItemFolder, "Axe", 1},                // 0x610a3e
-    {0x413, ItemFolder, "Axe", 2},                // 0x610a3e
-    {0x414, ItemFolder, "Axe", 3},                // 0x610a3e
-    {0x415, ItemFolder, "Axe", 4},                // 0x610a3e
-    {0x416, ItemFolder, "Axe", 5},                // 0x610a3e
-    {0x417, ItemFolder, "Axe", 6},                // 0x610a3e
-    {0x418, ItemFolder, "Axe", 7},                // 0x610a3e
-    {0x419, ItemFolder, "Axe", 8},                // 0x610a3e
-    {0x41a, ItemFolder, "Axe", 9},                // 0x610a3e
-    {0x612, ItemFolder, "Mace", 1},               // 0x610a69
-    {0x613, ItemFolder, "Mace", 2},               // 0x610a69
-    {0x614, ItemFolder, "Mace", 3},               // 0x610a69
-    {0x615, ItemFolder, "Mace", 4},               // 0x610a69
-    {0x616, ItemFolder, "Mace", 5},               // 0x610a69
-    {0x617, ItemFolder, "Mace", 6},               // 0x610a69
-    {0x618, ItemFolder, "Mace", 7},               // 0x610a69
-    {0x619, ItemFolder, "Mace", 8},               // 0x610a8e
-    {0x61a, ItemFolder, "Mace", 9},               // 0x610aad
-    {0x61b, ItemFolder, "Mace", 10},              // 0x610aad
-    {0x61c, ItemFolder, "Mace", 11},              // 0x610aad
-    {0x61d, ItemFolder, "Mace", 12},              // 0x610aad
-    {0x61e, ItemFolder, "Mace", 13},              // 0x610aad
-    {0x61f, ItemFolder, "Saint", -1},             // 0x610ad2
-    {0x812, ItemFolder, "Spear", 1},              // 0x610af1
-    {0x813, ItemFolder, "Spear", 2},              // 0x610af1
-    {0x814, ItemFolder, "Spear", 3},              // 0x610af1
-    {0x815, ItemFolder, "Spear", 4},              // 0x610af1
-    {0x816, ItemFolder, "Spear", 5},              // 0x610af1
-    {0x817, ItemFolder, "Spear", 6},              // 0x610af1
-    {0x818, ItemFolder, "Spear", 7},              // 0x610af1
-    {0x819, ItemFolder, "Spear", 8},              // 0x610af1
-    {0x81a, ItemFolder, "Spear", 9},              // 0x610af1
-    {0x81b, ItemFolder, "Spear", 10},             // 0x610af1
-    {0x81c, ItemFolder, "Spear", 11},             // 0x610b16
-    {0xe12, ItemFolder, "Shield", 1},             // 0x610b35
-    {0xe13, ItemFolder, "Shield", 2},             // 0x610b35
-    {0xe14, ItemFolder, "Shield", 3},             // 0x610b35
-    {0xe15, ItemFolder, "Shield", 4},             // 0x610b35
-    {0xe16, ItemFolder, "Shield", 5},             // 0x610b35
-    {0xe17, ItemFolder, "Shield", 6},             // 0x610b35
-    {0xe18, ItemFolder, "Shield", 7},             // 0x610b35
-    {0xe19, ItemFolder, "Shield", 8},             // 0x610b35
-    {0xe1a, ItemFolder, "Shield", 9},             // 0x610b35
-    {0xe1b, ItemFolder, "Shield", 10},            // 0x610b35
-    {0xe1c, ItemFolder, "Shield", 11},            // 0x610b35
-    {0xe1d, ItemFolder, "Shield", 12},            // 0x610b35
-    {0xe1e, ItemFolder, "Shield", 13},            // 0x610b35
-    {0xe1f, ItemFolder, "Shield", 14},            // 0x610b35
-    {0xe20, ItemFolder, "Shield", 15},            // 0x610b35
-    {0xe21, ItemFolder, "Shield", 16},            // 0x610b5a
-    {0xe22, ItemFolder, "Shield", 17},            // 0x610b70
-    {0xc12, ItemFolder, "Staff", 1},              // 0x610b8f
-    {0xc13, ItemFolder, "Staff", 2},              // 0x610b8f
-    {0xc14, ItemFolder, "Staff", 3},              // 0x610b8f
-    {0xc15, ItemFolder, "Staff", 4},              // 0x610b8f
-    {0xc16, ItemFolder, "Staff", 5},              // 0x610b8f
-    {0xc17, ItemFolder, "Staff", 6},              // 0x610b8f
-    {0xc18, ItemFolder, "Staff", 7},              // 0x610b8f
-    {0xc19, ItemFolder, "Staff", 8},              // 0x610b8f
-    {0xc1a, ItemFolder, "Staff", 9},              // 0x610b8f
-    {0xc1b, ItemFolder, "Staff", 10},             // 0x610bd9
-    {0xc1c, ItemFolder, "Staff", 11},             // 0x610c17
-    {0xc1d, ItemFolder, "Staff", 12},             // 0x610c2d
-    {0xa12, ItemFolder, "Bow", 1},                // 0x610c52
-    {0xa13, ItemFolder, "Bow", 2},                // 0x610c52
-    {0xa14, ItemFolder, "Bow", 3},                // 0x610c52
-    {0xa15, ItemFolder, "Bow", 4},                // 0x610c52
-    {0xa16, ItemFolder, "Bow", 5},                // 0x610c52
-    {0xa17, ItemFolder, "Bow", 6},                // 0x610c52
-    {0xa18, ItemFolder, "Bow", 7},                // 0x610c52
-    {0xa1a, ItemFolder, "CrossBow", 1},           // 0x610c7d
-    {0xa1b, ItemFolder, "CrossBow", 2},           // 0x610c7d
-    {0xa1c, ItemFolder, "CrossBow", 3},           // 0x610c7d
-    {0xa1d, ItemFolder, "CrossBow", 4},           // 0x610c7d
-    {0xa1e, ItemFolder, "CrossBow", 5},           // 0x610c7d
-    {0xa1f, ItemFolder, "CrossBow", 6},           // 0x610c7d
-    {0xa20, ItemFolder, "CrossBow", 7},           // 0x610c7d
-    {0xa19, ItemFolder, "Arrows", 1},             // 0x610ca1
-    {0xa21, ItemFolder, "Arrows", 2},             // 0x610cb7
-    {0xa22, ItemFolder, "CrossBow", 17},          // 0x610ccd
-    {0xa23, ItemFolder, "Bow", 18},               // 0x610d10
-    {0xa24, ItemFolder, "Bow", 19},               // 0x610d4e
-    {0xa25, ItemFolder, "CrossBow", 20},          // 0x610d6a
-    {0xa26, ItemFolder, "Bow", 20},               // 0x610d80
-    {0x1c12, PlayerFolder, "Helper", 1},          // 0x610d9f
-    {0x1c13, PlayerFolder, "Helper", 2},          // 0x610d9f
-    {0x1c14, PlayerFolder, "Helper", 3},          // 0x610d9f
-    {0x1c1a, ItemFolder, "Ring", 1},              // 0x610dca
-    {0x1c1b, ItemFolder, "Ring", 2},              // 0x610dca
-    {0x1c1c, ItemFolder, "Ring", 1},              // 0x610dee
-    {0x1c1e, ItemFolder, "Necklace", 1},          // 0x610e0d
-    {0x1c1f, ItemFolder, "Necklace", 2},          // 0x610e0d
-    {0x1c15, PlayerFolder, "Helper", 4},          // 0x610e57
-    {0x1c16, ItemFolder, "DarkHorseHorn", -1},    // 0x610e6d
-    {0x1c31, ItemFolder, "DarkHorseSoul", -1},    // 0x610e83
-    {0x1c17, ItemFolder, "SpiritBill", -1},       // 0x610e99
-    {0x1c27, ItemFolder, "FireRing", -1},         // 0x610eb2
-    {0x1c28, ItemFolder, "GroundRing", -1},       // 0x610ec8
-    {0x1c29, ItemFolder, "WindRing", -1},         // 0x610ede
-    {0x1c2a, ItemFolder, "ManaRing", -1},         // 0x610ef4
-    {0x1c2b, ItemFolder, "IceNecklace", -1},      // 0x610f0d
-    {0x1c2c, ItemFolder, "WindNecklace", -1},     // 0x610f23
-    {0x1c2d, ItemFolder, "WaterNecklace", -1},    // 0x610f39
-    {0x1c2e, ItemFolder, "AgNecklace", -1},       // 0x610f4f
-    {0x1c2f, ItemFolder, "EventChaosCastle", -1}, // 0x610f68
-    {0x1c19, ItemFolder, "Covenant", -1},         // 0x610f7e
-    {0x1c1d, ItemFolder, "SummonBook", -1},       // 0x610f94
-    {0x224c, ItemFolder, "LifeStoneItem", -1},    // 0x610faa
-    {0x1c32, ItemFolder, "FR_1", -1},             // 0x610fc3
-    {0x1c33, ItemFolder, "FR_2", -1},             // 0x610fd9
-    {0x1c34, ItemFolder, "FR_3", -1},             // 0x610fef
-    {0x1c35, ItemFolder, "FR_4", -1},             // 0x611005
-    {0x1c36, ItemFolder, "FR_5", -1},             // 0x61101e
-    {0x1c37, ItemFolder, "FR_6", -1},             // 0x611034
-    {0x1e12, ItemFolder, "Potion", 1},            // 0x611053
-    {0x1e13, ItemFolder, "Potion", 2},            // 0x611053
-    {0x1e14, ItemFolder, "Potion", 3},            // 0x611053
-    {0x1e15, ItemFolder, "Potion", 4},            // 0x611053
-    {0x1e16, ItemFolder, "Potion", 5},            // 0x611053
-    {0x1e17, ItemFolder, "Potion", 6},            // 0x611053
-    {0x1e18, ItemFolder, "Potion", 7},            // 0x611053
-    {0x1e1a, ItemFolder, "Antidote", 1},          // 0x611077
-    {0x1e1b, ItemFolder, "Beer", 1},              // 0x61108c
-    {0x1e1c, ItemFolder, "Scroll", 1},            // 0x6110a1
-    {0x1e1d, ItemFolder, "MagicBox", 1},          // 0x6110b6
-    {0x1e1e, ItemFolder, "Event", 1},             // 0x6110ce
-    {0x1e1f, ItemFolder, "Jewel", 1},             // 0x6110ed
-    {0x1e20, ItemFolder, "Jewel", 2},             // 0x6110ed
-    {0x1e21, ItemFolder, "Gold", 1},              // 0x611111
-    {0x1e22, ItemFolder, "Jewel", 3},             // 0x611127
-    {0x1e23, ItemFolder, "Devil", 0},             // 0x611143
-    {0x1e24, ItemFolder, "Devil", 1},             // 0x611143
-    {0x1e25, ItemFolder, "Devil", 2},             // 0x611143
-    {0x1e26, ItemFolder, "Drink", 0},             // 0x611162
-    {0x1e27, ItemFolder, "ConChip", 0},           // 0x611178
-    {0x1e31, ItemFolder, "suho", -1},             // 0x61118e
-    {0x1e19, ItemFolder, "SpecialPotion", -1},    // 0x6111a4
-    {0x1e29, ItemFolder, "Quest", 0},             // 0x611239
-    {0x1e2a, ItemFolder, "Quest", 1},             // 0x611239
-    {0x1e2b, ItemFolder, "Quest", 2},             // 0x611239
-    {0x1e2c, ItemFolder, "Quest", 3},             // 0x611239
-    {0x1e2d, ItemFolder, "godesteel", -1},        // 0x611258
-    {0x1e2e, ItemFolder, "HELLASITEM", 0},        // 0x611274
-    {0x1e2f, ItemFolder, "HELLASITEM", 1},        // 0x611274
-    {0x1a30, ItemFolder, "Jewel", 1},             // 0x611292
-    {0x1a31, ItemFolder, "Jewel", 2},             // 0x6112a8
-    {0x223e, ItemFolder, "MagicBox", 2},          // 0x6112be
-    {0x2240, ItemFolder, "MagicBox", 5},          // 0x6112d4
-    {0x2241, ItemFolder, "Beer", 2},              // 0x6112ed
-    {0x2242, ItemFolder, "MagicBox", 6},          // 0x611303
-    {0x2243, ItemFolder, "MagicBox", 7},          // 0x611319
-    {0x2244, ItemFolder, "MagicBox", 8},          // 0x61132f
-    {0x223f, ItemFolder, "MagicBox", 4},          // 0x611348
-    {0x223a, ItemFolder, "Event", 2},             // 0x61135e
-    {0x223b, ItemFolder, "Event", 3},             // 0x611374
-    {0x1c22, ItemFolder, "EventBloodCastle", 0},  // 0x611417
-    {0x1c23, ItemFolder, "EventBloodCastle", 1},  // 0x611417
-    {0x1c24, ItemFolder, "EventBloodCastle", 2},  // 0x611417
-    {0x2245, ItemFolder, "EventBloodCastle", 3},  // 0x611417
-    {0x2246, ItemFolder, "QuestItem3RD", 0},      // 0x61143c
-    {0x2247, ItemFolder, "QuestItem3RD", 1},      // 0x611451
-    {0x2248, ItemFolder, "RingOfLordEvent", 0},   // 0x611467
-    {0x2249, ItemFolder, "MagicRing", 0},         // 0x6114a5
-    {0x1e28, ItemFolder, "jewel", 22},            // 0x61151b
-    {0x1c20, ItemFolder, "Quest", 4},             // 0x61153a
-    {0x1c21, ItemFolder, "Quest", 5},             // 0x61153a
-    {0x224a, ItemFolder, "DarkLordSleeve", -1},   // 0x61155f
-    {0x1c30, ItemFolder, "DarkLordRobe", -1},     // 0x611575
-    {0x1a12, ItemFolder, "Wing", 1},              // 0x611594
-    {0x1a13, ItemFolder, "Wing", 2},              // 0x611594
-    {0x1a14, ItemFolder, "Wing", 3},              // 0x611594
-    {0x1a15, ItemFolder, "Wing", 4},              // 0x611655
-    {0x1a16, ItemFolder, "Wing", 5},              // 0x611655
-    {0x1a17, ItemFolder, "Wing", 6},              // 0x611655
-    {0x1a18, ItemFolder, "Wing", 7},              // 0x611655
-    {0x1a19, ItemFolder, "Gem", 1},               // 0x6116b9
-    {0x1a1a, ItemFolder, "Gem", 2},               // 0x6116b9
-    {0x1a1b, ItemFolder, "Gem", 3},               // 0x6116b9
-    {0x1a1c, ItemFolder, "Gem", 4},               // 0x6116b9
-    {0x1a1d, ItemFolder, "Gem", 5},               // 0x6116b9
-    {0x1a1e, ItemFolder, "Gem", 6},               // 0x6116b9
-    {0x1a1f, ItemFolder, "Gem", 7},               // 0x6116b9
-    {0x1a20, ItemFolder, "Gem", 8},               // 0x6116b9
-    {0x1a22, ItemFolder, "Gem", 10},              // 0x6116b9
-    {0x1a23, ItemFolder, "Gem", 11},              // 0x6116b9
-    {0x1a24, ItemFolder, "Gem", 12},              // 0x6116b9
-    {0x1a25, ItemFolder, "Gem", 13},              // 0x6116b9
-    {0x1a21, ItemFolder, "Jewel", 15},            // 0x6116db
-    {0x1a26, ItemFolder, "Gem", 14},              // 0x6116f1
-    {0x1a27, ItemFolder, "SkillScroll", -1},      // 0x61170e
-    {0x1a28, ItemFolder, "SkillScroll", -1},      // 0x61170e
-    {0x1a29, ItemFolder, "SkillScroll", -1},      // 0x61170e
-    {0x1a2a, ItemFolder, "SkillScroll", -1},      // 0x61170e
-    {0x1e32, ItemFolder, "giftbox_bp", -1},       // 0x61172d
-    {0x1e33, ItemFolder, "giftbox_br", -1},       // 0x611743
-    {0x1e34, ItemFolder, "giftbox_bb", -1},       // 0x611759
-    {0x2012, ItemFolder, "Book", 1},              // 0x611778
-    {0x2013, ItemFolder, "Book", 2},              // 0x611778
-    {0x2014, ItemFolder, "Book", 3},              // 0x611778
-    {0x2015, ItemFolder, "Book", 4},              // 0x611778
-    {0x2016, ItemFolder, "Book", 5},              // 0x611778
-    {0x2017, ItemFolder, "Book", 6},              // 0x611778
-    {0x2018, ItemFolder, "Book", 7},              // 0x611778
-    {0x2019, ItemFolder, "Book", 8},              // 0x611778
-    {0x201a, ItemFolder, "Book", 9},              // 0x611778
-    {0x201b, ItemFolder, "Book", 10},             // 0x611778
-    {0x201c, ItemFolder, "Book", 11},             // 0x611778
-    {0x201d, ItemFolder, "Book", 12},             // 0x611778
-    {0x201e, ItemFolder, "Book", 13},             // 0x611778
-    {0x201f, ItemFolder, "Book", 14},             // 0x611778
-    {0x2020, ItemFolder, "Book", 15},             // 0x611778
-    {0x2021, ItemFolder, "Book", 16},             // 0x611778
-    {0x2022, ItemFolder, "Book", 17},             // 0x611778
-    {0x2023, ItemFolder, "Book", 18},             // 0x611778
-    {0x2024, ItemFolder, "Book", 19},             // 0x611778
-    {0x228, ItemFolder, "HDK_Sword", -1},         // 0x61179d
-    {0x229, ItemFolder, "HDK_Sword2", -1},        // 0x6117b3
-    {0x620, ItemFolder, "HDK_Mace", -1},          // 0x6117c9
-    {0xa27, ItemFolder, "HDK_Bow", -1},           // 0x6117df
-    {0xc1e, ItemFolder, "HDK_Staff", -1},         // 0x6117f8
-}};
+// Built at compile time from the decompiled loops, as ModelTextureCalls.cpp's CallList: an extra call does not
+// compile, and a missing one fails the count's static_assert.
+template <std::size_t Size> struct FileList
+{
+    std::array<Data::Models::ModelFile, Size> files{};
+    std::size_t count = 0;
+
+    constexpr void Add(std::uint16_t model, std::string_view folder, std::string_view name, int number)
+    {
+        files[count] = Data::Models::ModelFile{model, folder, name, number};
+        ++count;
+    }
+
+    // One loop of the original: `turns` calls, the model and the number one higher each turn.
+    constexpr void AddFamily(std::uint16_t firstModel, std::string_view folder, std::string_view name, int firstNumber,
+                             int turns)
+    {
+        for (int turn = 0; turn < turns; ++turn)
+        {
+            Add(static_cast<std::uint16_t>(firstModel + turn), folder, name, firstNumber + turn);
+        }
+    }
+
+    // A loop that loads one file per part in each turn, part by part (the body loops of 0x60dbe0).
+    constexpr void AddEach(std::span<const PartName> parts, std::string_view folder, int firstNumber, int turns)
+    {
+        for (int turn = 0; turn < turns; ++turn)
+        {
+            for (const PartName& part : parts)
+            {
+                Add(static_cast<std::uint16_t>(part.firstModel + turn), folder, part.name, firstNumber + turn);
+            }
+        }
+    }
+};
+
+[[nodiscard]] constexpr std::uint16_t ModelAt(ItemGroup group, int index)
+{
+    return static_cast<std::uint16_t>(FirstModelOf(group) + index);
+}
+
+// The models past the item codes keep the signed numbering of ItemCode.h.
+[[nodiscard]] constexpr std::uint16_t SlotOf(std::int16_t model)
+{
+    return static_cast<std::uint16_t>(model);
+}
+
+// A body set's file names: helm, armor, pants, gloves and boots.
+using PartNames = std::array<std::string_view, 5>;
+constexpr PartNames Male = {"HelmMale", "ArmorMale", "PantMale", "GloveMale", "BootMale"};
+constexpr PartNames MaleWithTestPants = {"HelmMale", "ArmorMale", "t_PantMale", "GloveMale", "BootMale"};
+constexpr PartNames MaleTest = {"HelmMaleTest", "ArmorMaleTest", "PantMaleTest", "GloveMaleTest", "BootMaleTest"};
+constexpr PartNames Elf = {"HelmElf", "ArmorElf", "PantElf", "GloveElf", "BootElf"};
+constexpr PartNames DarkKnight = {"HDK_HelmMale", "HDK_ArmorMale", "HDK_PantMale", "HDK_GloveMale", "HDK_BootMale"};
+constexpr PartNames Class = {"HelmClass", "ArmorClass", "PantClass", "GloveClass", "BootClass"};
+constexpr PartNames SecondClass = {"HelmClass2", "ArmorClass2", "PantClass2", "GloveClass2", "BootClass2"};
+
+constexpr std::array<ItemGroup, 5> BodyGroups = {ItemGroup::Helms, ItemGroup::Armors, ItemGroup::Pants,
+                                                 ItemGroup::Gloves, ItemGroup::Boots};
+
+// The set at `index` of the five body groups.
+[[nodiscard]] constexpr std::array<PartName, 5> ItemSet(const PartNames& names, int index)
+{
+    std::array<PartName, 5> parts{};
+    for (std::size_t part = 0; part < parts.size(); ++part)
+    {
+        parts[part] = PartName{ModelAt(BodyGroups[part], index), names[part]};
+    }
+    return parts;
+}
+
+// The same set without its helm.
+[[nodiscard]] constexpr std::array<PartName, 4> BodyOnly(const PartNames& names, int index)
+{
+    const auto parts = ItemSet(names, index);
+    return {parts[1], parts[2], parts[3], parts[4]};
+}
+
+// The classes' parts follow the last item's model, eight per part: five classes, then three second classes.
+constexpr int ClassModelsPerPart = 8;
+
+[[nodiscard]] constexpr std::array<PartName, 5> ClassSet(const PartNames& names, int index)
+{
+    std::array<PartName, 5> parts{};
+    for (std::size_t part = 0; part < parts.size(); ++part)
+    {
+        const auto partIndex = static_cast<int>(part);
+        parts[part] = PartName{
+            static_cast<std::uint16_t>(ModelOf(ItemCodesEnd) + partIndex * ClassModelsPerPart + index), names[part]};
+    }
+    return parts;
+}
+
+[[nodiscard]] constexpr std::uint16_t MaskOf(std::uint16_t helm)
+{
+    return static_cast<std::uint16_t>(helm + MaskHelmOffset);
+}
+
+// 0x60dbe0 in the Data\ mode, from 0x60e8fc.
+constexpr FileList<213> MakePlayerFiles()
+{
+    using enum ItemGroup;
+    FileList<213> list;
+    list.Add(PlayerSkeletonModel, PlayerFolder, Data::Models::PlayerSkeletonName, -1); // 0x60e90d
+    list.AddEach(ClassSet(Class, 0), PlayerFolder, 1, 5);                              // 0x60e980..0x60e9d3
+    list.AddEach(ClassSet(SecondClass, 5), PlayerFolder, 1, 3);                        // 0x60ea69..0x60eabc
+    list.AddEach(ItemSet(Male, 0), PlayerFolder, 1, 10);                               // 0x60eaea..0x60eb43
+    list.AddEach(ItemSet(Elf, 10), PlayerFolder, 1, 5);                                // 0x60eb75..0x60ebce
+    list.Add(ModelAt(Armors, 15), PlayerFolder, "ArmorMale", 16);                      // 0x60ebf4
+    list.Add(ModelAt(Pants, 15), PlayerFolder, "PantMale", 16);                        // 0x60ec0a
+    list.Add(ModelAt(Gloves, 15), PlayerFolder, "GloveMale", 16);                      // 0x60ec20
+    list.Add(ModelAt(Boots, 15), PlayerFolder, "BootMale", 16);                        // 0x60ec36
+    list.Add(ModelAt(Helms, 16), PlayerFolder, "HelmMale", 17);                        // 0x60ec4f
+    list.Add(ModelAt(Armors, 16), PlayerFolder, "ArmorMale", 17);                      // 0x60ec65
+    list.Add(ModelAt(Pants, 16), PlayerFolder, "PantMale", 17);                        // 0x60ec7b
+    list.Add(ModelAt(Gloves, 16), PlayerFolder, "GloveMale", 17);                      // 0x60ec91
+    list.Add(ModelAt(Boots, 16), PlayerFolder, "BootMale", 17);                        // 0x60ecaa
+    list.Add(MaskOf(ModelAt(Helms, 0)), PlayerFolder, "MaskHelmMale", 1);              // 0x60ecc0
+    list.Add(MaskOf(ModelAt(Helms, 5)), PlayerFolder, "MaskHelmMale", 6);              // 0x60ecd6
+    list.Add(MaskOf(ModelAt(Helms, 6)), PlayerFolder, "MaskHelmMale", 7);              // 0x60ecec
+    list.Add(MaskOf(ModelAt(Helms, 8)), PlayerFolder, "MaskHelmMale", 9);              // 0x60ed05
+    list.Add(MaskOf(ModelAt(Helms, 9)), PlayerFolder, "MaskHelmMale", 10);             // 0x60ed1b
+    // 0x60ef49..0x60f072: 18 to 21, with t_PantMale at 19, the test set at 20 and no helm at 21.
+    list.AddEach(ItemSet(Male, 17), PlayerFolder, 18, 1);
+    list.AddEach(ItemSet(MaleWithTestPants, 18), PlayerFolder, 19, 1);
+    list.AddEach(ItemSet(MaleTest, 19), PlayerFolder, 20, 1);
+    list.AddEach(BodyOnly(Male, 20), PlayerFolder, 21, 1);
+    // 0x60f07d..0x60f105: 22 to 25, no helm at 24.
+    list.AddEach(ItemSet(Male, 21), PlayerFolder, 22, 2);
+    list.AddEach(BodyOnly(Male, 23), PlayerFolder, 24, 1);
+    list.AddEach(ItemSet(Male, 24), PlayerFolder, 25, 1);
+    list.AddEach(ItemSet(Male, 25), PlayerFolder, 26, 4);          // 0x60f128..0x60f181
+    list.AddEach(BodyOnly(DarkKnight, 29), PlayerFolder, 1, 5);    // 0x60f1b3..0x60f1f2
+    list.Add(ModelAt(Helms, 29), PlayerFolder, "HDK_HelmMale", 1); // 0x60f214
+    list.Add(ModelAt(Helms, 30), PlayerFolder, "HDK_HelmMale", 2); // 0x60f22a
+    list.Add(ModelAt(Helms, 31), PlayerFolder, "HDK_HelmMale", 3); // 0x60f240
+    list.Add(ModelAt(Helms, 33), PlayerFolder, "HDK_HelmMale", 5); // 0x60f256
+    list.Add(PlayerShadowModel, PlayerFolder, "Shadow", 1);        // 0x60f2f4
+    return list;
+}
+
+using ItemList = FileList<243>;
+
+// 0x60ff50's weapons, from 0x61091d.
+constexpr void AddWeapons(ItemList& list)
+{
+    using enum ItemGroup;
+    list.AddFamily(ModelAt(Swords, 0), ItemFolder, "Sword", 1, 17);   // 0x61091d
+    list.Add(ModelAt(Swords, 17), ItemFolder, "Sword", 18);           // 0x610983
+    list.Add(ModelAt(Swords, 18), ItemFolder, "Sword", 19);           // 0x610999
+    list.Add(ModelAt(Swords, 19), ItemFolder, "Sword", 20);           // 0x6109d7
+    list.Add(ModelAt(Swords, 20), ItemFolder, "Sword", 21);           // 0x6109f3
+    list.Add(ModelAt(Swords, 21), ItemFolder, "Sword", 22);           // 0x610a09
+    list.Add(ModelAt(Swords, 31), ItemFolder, "Sword", 32);           // 0x610a1f
+    list.AddFamily(ModelAt(Axes, 0), ItemFolder, "Axe", 1, 9);        // 0x610a3e
+    list.AddFamily(ModelAt(Maces, 0), ItemFolder, "Mace", 1, 7);      // 0x610a69
+    list.Add(ModelAt(Maces, 7), ItemFolder, "Mace", 8);               // 0x610a8e
+    list.AddFamily(ModelAt(Maces, 8), ItemFolder, "Mace", 9, 5);      // 0x610aad
+    list.Add(ModelAt(Maces, 13), ItemFolder, "Saint", -1);            // 0x610ad2
+    list.AddFamily(ModelAt(Spears, 0), ItemFolder, "Spear", 1, 10);   // 0x610af1
+    list.Add(ModelAt(Spears, 10), ItemFolder, "Spear", 11);           // 0x610b16
+    list.AddFamily(ModelAt(Shields, 0), ItemFolder, "Shield", 1, 15); // 0x610b35
+    list.Add(ModelAt(Shields, 15), ItemFolder, "Shield", 16);         // 0x610b5a
+    list.Add(ModelAt(Shields, 16), ItemFolder, "Shield", 17);         // 0x610b70
+    list.AddFamily(ModelAt(Staffs, 0), ItemFolder, "Staff", 1, 9);    // 0x610b8f
+    list.Add(ModelAt(Staffs, 9), ItemFolder, "Staff", 10);            // 0x610bd9
+    list.Add(ModelAt(Staffs, 10), ItemFolder, "Staff", 11);           // 0x610c17
+    list.Add(ModelAt(Staffs, 11), ItemFolder, "Staff", 12);           // 0x610c2d
+    list.AddFamily(ModelAt(Bows, 0), ItemFolder, "Bow", 1, 7);        // 0x610c52
+    list.AddFamily(ModelAt(Bows, 8), ItemFolder, "CrossBow", 1, 7);   // 0x610c7d
+    list.Add(ModelAt(Bows, 7), ItemFolder, "Arrows", 1);              // 0x610ca1
+    list.Add(ModelAt(Bows, 15), ItemFolder, "Arrows", 2);             // 0x610cb7
+    list.Add(ModelAt(Bows, 16), ItemFolder, "CrossBow", 17);          // 0x610ccd
+    list.Add(ModelAt(Bows, 17), ItemFolder, "Bow", 18);               // 0x610d10
+    list.Add(ModelAt(Bows, 18), ItemFolder, "Bow", 19);               // 0x610d4e
+    list.Add(ModelAt(Bows, 19), ItemFolder, "CrossBow", 20);          // 0x610d6a
+    list.Add(ModelAt(Bows, 20), ItemFolder, "Bow", 20);               // 0x610d80
+}
+
+// 0x60ff50's pets, rings and necklaces, from 0x610d9f.
+constexpr void AddHelpers(ItemList& list)
+{
+    using enum ItemGroup;
+    list.AddFamily(ModelAt(Helpers, 0), PlayerFolder, "Helper", 1, 3);            // 0x610d9f
+    list.AddFamily(ModelAt(Helpers, 8), ItemFolder, "Ring", 1, 2);                // 0x610dca
+    list.Add(ModelAt(Helpers, 10), ItemFolder, "Ring", 1);                        // 0x610dee
+    list.AddFamily(ModelAt(Helpers, 12), ItemFolder, "Necklace", 1, 2);           // 0x610e0d
+    list.Add(ModelAt(Helpers, 3), PlayerFolder, "Helper", 4);                     // 0x610e57
+    list.Add(ModelAt(Helpers, 4), ItemFolder, "DarkHorseHorn", -1);               // 0x610e6d
+    list.Add(ModelAt(Helpers, 31), ItemFolder, "DarkHorseSoul", -1);              // 0x610e83
+    list.Add(ModelAt(Helpers, 5), ItemFolder, "SpiritBill", -1);                  // 0x610e99
+    list.Add(ModelAt(Helpers, 21), ItemFolder, "FireRing", -1);                   // 0x610eb2
+    list.Add(ModelAt(Helpers, 22), ItemFolder, "GroundRing", -1);                 // 0x610ec8
+    list.Add(ModelAt(Helpers, 23), ItemFolder, "WindRing", -1);                   // 0x610ede
+    list.Add(ModelAt(Helpers, 24), ItemFolder, "ManaRing", -1);                   // 0x610ef4
+    list.Add(ModelAt(Helpers, 25), ItemFolder, "IceNecklace", -1);                // 0x610f0d
+    list.Add(ModelAt(Helpers, 26), ItemFolder, "WindNecklace", -1);               // 0x610f23
+    list.Add(ModelAt(Helpers, 27), ItemFolder, "WaterNecklace", -1);              // 0x610f39
+    list.Add(ModelAt(Helpers, 28), ItemFolder, "AgNecklace", -1);                 // 0x610f4f
+    list.Add(ModelAt(Helpers, 29), ItemFolder, "EventChaosCastle", -1);           // 0x610f68
+    list.Add(ModelAt(Helpers, 7), ItemFolder, "Covenant", -1);                    // 0x610f7e
+    list.Add(ModelAt(Helpers, 11), ItemFolder, "SummonBook", -1);                 // 0x610f94
+    list.Add(SlotOf(ItemModels::LifeStoneItem), ItemFolder, "LifeStoneItem", -1); // 0x610faa
+    list.Add(ModelAt(Helpers, 32), ItemFolder, "FR_1", -1);                       // 0x610fc3
+    list.Add(ModelAt(Helpers, 33), ItemFolder, "FR_2", -1);                       // 0x610fd9
+    list.Add(ModelAt(Helpers, 34), ItemFolder, "FR_3", -1);                       // 0x610fef
+    list.Add(ModelAt(Helpers, 35), ItemFolder, "FR_4", -1);                       // 0x611005
+    list.Add(ModelAt(Helpers, 36), ItemFolder, "FR_5", -1);                       // 0x61101e
+    list.Add(ModelAt(Helpers, 37), ItemFolder, "FR_6", -1);                       // 0x611034
+}
+
+// 0x60ff50's potions, jewels and quest items, from 0x611053.
+constexpr void AddPotions(ItemList& list)
+{
+    using enum ItemGroup;
+    list.AddFamily(ModelAt(Potions, 0), ItemFolder, "Potion", 1, 7);      // 0x611053
+    list.Add(ModelAt(Potions, 8), ItemFolder, "Antidote", 1);             // 0x611077
+    list.Add(ModelAt(Potions, 9), ItemFolder, "Beer", 1);                 // 0x61108c
+    list.Add(ModelAt(Potions, 10), ItemFolder, "Scroll", 1);              // 0x6110a1
+    list.Add(ModelAt(Potions, 11), ItemFolder, "MagicBox", 1);            // 0x6110b6
+    list.Add(ModelAt(Potions, 12), ItemFolder, "Event", 1);               // 0x6110ce
+    list.AddFamily(ModelAt(Potions, 13), ItemFolder, "Jewel", 1, 2);      // 0x6110ed
+    list.Add(ModelAt(Potions, 15), ItemFolder, "Gold", 1);                // 0x611111
+    list.Add(ModelAt(Potions, 16), ItemFolder, "Jewel", 3);               // 0x611127
+    list.AddFamily(ModelAt(Potions, 17), ItemFolder, "Devil", 0, 3);      // 0x611143
+    list.Add(ModelAt(Potions, 20), ItemFolder, "Drink", 0);               // 0x611162
+    list.Add(ModelAt(Potions, 21), ItemFolder, "ConChip", 0);             // 0x611178
+    list.Add(ModelAt(Potions, 31), ItemFolder, "suho", -1);               // 0x61118e
+    list.Add(ModelAt(Potions, 7), ItemFolder, "SpecialPotion", -1);       // 0x6111a4
+    list.AddFamily(ModelAt(Potions, 23), ItemFolder, "Quest", 0, 4);      // 0x611239
+    list.Add(ModelAt(Potions, 27), ItemFolder, "godesteel", -1);          // 0x611258
+    list.AddFamily(ModelAt(Potions, 28), ItemFolder, "HELLASITEM", 0, 2); // 0x611274
+}
+
+// 0x60ff50's boxes and event items, most of them past the item codes, from 0x611292.
+constexpr void AddEventItems(ItemList& list)
+{
+    using enum ItemGroup;
+    list.Add(ModelAt(Wings, 30), ItemFolder, "Jewel", 1);                // 0x611292
+    list.Add(ModelAt(Wings, 31), ItemFolder, "Jewel", 2);                // 0x6112a8
+    list.Add(SlotOf(ItemModels::MagicBox02), ItemFolder, "MagicBox", 2); // 0x6112be
+    list.Add(SlotOf(ItemModels::MagicBox05), ItemFolder, "MagicBox", 5); // 0x6112d4
+    list.Add(SlotOf(ItemModels::Beer02), ItemFolder, "Beer", 2);         // 0x6112ed
+    list.Add(SlotOf(ItemModels::MagicBox06), ItemFolder, "MagicBox", 6); // 0x611303
+    list.Add(SlotOf(ItemModels::MagicBox07), ItemFolder, "MagicBox", 7); // 0x611319
+    list.Add(SlotOf(ItemModels::MagicBox08), ItemFolder, "MagicBox", 8); // 0x61132f
+    list.Add(SlotOf(ItemModels::MagicBox04), ItemFolder, "MagicBox", 4); // 0x611348
+    list.Add(SlotOf(ItemModels::Event02), ItemFolder, "Event", 2);       // 0x61135e
+    list.Add(SlotOf(ItemModels::Event03), ItemFolder, "Event", 3);       // 0x611374
+    // 0x611417: 0 to 3, the last one past the item models.
+    list.AddFamily(ModelAt(Helpers, 16), ItemFolder, "EventBloodCastle", 0, 3);
+    list.Add(SlotOf(ItemModels::EventBloodCastle03), ItemFolder, "EventBloodCastle", 3);
+    list.Add(SlotOf(ItemModels::QuestItem3rd00), ItemFolder, "QuestItem3RD", 0);       // 0x61143c
+    list.Add(SlotOf(ItemModels::QuestItem3rd01), ItemFolder, "QuestItem3RD", 1);       // 0x611451
+    list.Add(SlotOf(ItemModels::RingOfLordEvent00), ItemFolder, "RingOfLordEvent", 0); // 0x611467
+    list.Add(SlotOf(ItemModels::MagicRing00), ItemFolder, "MagicRing", 0);             // 0x6114a5
+    list.Add(ModelAt(Potions, 22), ItemFolder, "jewel", 22);                           // 0x61151b
+    list.AddFamily(ModelAt(Helpers, 14), ItemFolder, "Quest", 4, 2);                   // 0x61153a
+    list.Add(SlotOf(ItemModels::DarkLordSleeve), ItemFolder, "DarkLordSleeve", -1);    // 0x61155f
+    list.Add(ModelAt(Helpers, 30), ItemFolder, "DarkLordRobe", -1);                    // 0x611575
+}
+
+// 0x60ff50's wings, gems, books and the Dark Knight's weapons, from 0x611594.
+constexpr void AddWingsAndBooks(ItemList& list)
+{
+    using enum ItemGroup;
+    list.AddFamily(ModelAt(Wings, 0), ItemFolder, "Wing", 1, 3); // 0x611594
+    list.AddFamily(ModelAt(Wings, 3), ItemFolder, "Wing", 4, 4); // 0x611655
+    // 0x6116b9: 1 to 13 without 9.
+    list.AddFamily(ModelAt(Wings, 7), ItemFolder, "Gem", 1, 8);
+    list.AddFamily(ModelAt(Wings, 16), ItemFolder, "Gem", 10, 4);
+    list.Add(ModelAt(Wings, 15), ItemFolder, "Jewel", 15); // 0x6116db
+    list.Add(ModelAt(Wings, 20), ItemFolder, "Gem", 14);   // 0x6116f1
+    for (int index = 21; index <= 24; ++index)             // 0x61170e
+    {
+        list.Add(ModelAt(Wings, index), ItemFolder, "SkillScroll", -1);
+    }
+    list.Add(ModelAt(Potions, 32), ItemFolder, "giftbox_bp", -1);   // 0x61172d
+    list.Add(ModelAt(Potions, 33), ItemFolder, "giftbox_br", -1);   // 0x611743
+    list.Add(ModelAt(Potions, 34), ItemFolder, "giftbox_bb", -1);   // 0x611759
+    list.AddFamily(ModelAt(Scrolls, 0), ItemFolder, "Book", 1, 19); // 0x611778
+    list.Add(ModelAt(Swords, 22), ItemFolder, "HDK_Sword", -1);     // 0x61179d
+    list.Add(ModelAt(Swords, 23), ItemFolder, "HDK_Sword2", -1);    // 0x6117b3
+    list.Add(ModelAt(Maces, 14), ItemFolder, "HDK_Mace", -1);       // 0x6117c9
+    list.Add(ModelAt(Bows, 21), ItemFolder, "HDK_Bow", -1);         // 0x6117df
+    list.Add(ModelAt(Staffs, 12), ItemFolder, "HDK_Staff", -1);     // 0x6117f8
+}
+
+// 0x60ff50 in the Data\ mode, from 0x610906.
+constexpr ItemList MakeItemFiles()
+{
+    ItemList list;
+    AddWeapons(list);
+    AddHelpers(list);
+    AddPotions(list);
+    AddEventItems(list);
+    AddWingsAndBooks(list);
+    return list;
+}
+
+constexpr FileList<213> PlayerFiles = MakePlayerFiles();
+constexpr ItemList ItemFiles = MakeItemFiles();
+static_assert(PlayerFiles.count == PlayerFiles.files.size(), "the calls of 0x60dbe0");
+static_assert(ItemFiles.count == ItemFiles.files.size(), "the calls of 0x60ff50");
 
 // 0x615700: the Data branch's loads in ASM order. ManyFlag is optional.
 constexpr std::array<Data::Models::ModelFile, 106> SkillFiles = {{
@@ -594,12 +445,12 @@ constexpr std::array<Data::Models::ModelFile, 106> SkillFiles = {{
 
 std::span<const Data::Models::ModelFile> PlayerModelFiles()
 {
-    return PlayerFiles;
+    return PlayerFiles.files;
 }
 
 std::span<const Data::Models::ModelFile> ItemModelFiles()
 {
-    return ItemFiles;
+    return ItemFiles.files;
 }
 
 std::span<const Data::Models::ModelFile> SkillModelFiles()
