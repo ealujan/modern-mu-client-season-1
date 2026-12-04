@@ -661,6 +661,63 @@ Core::Expected<void, std::string> StepTheSiegePulseJoints(Effects::ModelEffect& 
                            BoltScale, 0x52c342);
 }
 
+// Over 12 life: scale 0.9f more, the speed's y 2 less and the 0x13b/1 with the effect as owner.
+Core::Expected<void, std::string> GrowTheSiegeFlare(Effects::ModelEffect& effect, const HighEffectStepContext& context)
+{
+    constexpr double Fall = 2.0;
+    constexpr double Growth = static_cast<double>(std::bit_cast<float>(0x3f666666u)); // 0x6b8a1c, 0.9f
+    effect.transform.scale = F32(D(effect.transform.scale) + Growth);
+    effect.velocity.y = F32(D(effect.velocity.y) - Fall);
+    const Kernel::ModelEffectArguments spark{.type = SiegeFlareEffect,
+                                             .position = effect.transform.position,
+                                             .angles = effect.transform.angles,
+                                             .light = effect.light,
+                                             .subtype = 1,
+                                             .owner = &effect};
+    if (auto made = CreateHighModelEffect(
+            spark, {.world = context.world, .random = context.random, .worldClock = context.worldClock});
+        !made.HasValue())
+        return Core::Unexpected(made.Error());
+    return {};
+}
+
+// 12 life or less: the fade and the four sparks.
+Core::Expected<void, std::string> FadeTheSiegeFlare(Effects::ModelEffect& effect, const HighEffectStepContext& context)
+{
+    constexpr double Fall = 2.0;
+    constexpr double Shrink = static_cast<double>(std::bit_cast<float>(0x3d4ccccdu));  // 0x6b8a48, 0.05f
+    constexpr double PerLife = static_cast<double>(std::bit_cast<float>(0x3d638e39u)); // 0x6ba204, 1/18
+    effect.transform.scale = F32(D(effect.transform.scale) - Shrink);
+    const float light = F32(static_cast<double>(effect.life) * PerLife);
+    effect.objectState.light = light;
+    effect.alpha = light;
+    effect.light = glm::vec3(light);
+    effect.velocity.y = F32(D(effect.velocity.y) - Fall);
+    constexpr int Spread = 30;
+    constexpr double SpreadCenter = 15.0, Drop = 100.0;
+    glm::vec3 point = effect.transform.position;
+    point.x = F32(static_cast<double>(context.random.Next() % Spread) - SpreadCenter + D(point.x));
+    point.y = F32(static_cast<double>(context.random.Next() % Spread) - SpreadCenter + D(point.y));
+    point.z = F32(D(point.z) - Drop);
+    constexpr int Sparks = 4, PitchSpan = 60, PitchBase = 150;
+    constexpr float SparkJointScale = 10.0f, SparkScale = 1.5f;
+    constexpr std::int32_t SparkSubtype = 2;
+    for (int spark = 0; spark < Sparks; ++spark)
+    {
+        glm::vec3 angles{static_cast<float>(context.random.Next() % PitchSpan + PitchBase), 0.0f,
+                         effect.transform.angles.z};
+        if (auto joint = CreateHighJoint(context.world, context.random, 0x617, point, point, angles, 0, nullptr,
+                                         SparkJointScale, 0x52c4a2);
+            !joint.HasValue())
+            return joint;
+        if (auto made = CreateHighParticle(context.world, context.random, context.worldClock, Particles::FireParticle,
+                                           point, angles, effect.light, SparkSubtype, SparkScale, 0x52c4be);
+            !made.HasValue())
+            return Core::Unexpected(made.Error());
+    }
+    return {};
+}
+
 // 0x52c34e..0x52c537, the part the 0x13b and the 0x61c share (the 0x61c enters after its joints). With the /0 and over
 // 12 life, scale 0.9f more, the speed's y 2 less and the 0x13b/1 with the effect as owner; with 12 or less, scale 0.05f
 // less, +0x68, the alpha and the light at life / 18 (0.0555…f), the speed's y 2 less and, from a point shifted
@@ -681,57 +738,9 @@ Core::Expected<void, std::string> StepTheSiegeFlare(Effects::ModelEffect& effect
     if (effect.subtype != 0)
         return {};
     constexpr std::int32_t GrowingLife = 12;
-    constexpr double Fall = 2.0;
-    if (effect.life > GrowingLife)
-    {
-        constexpr double Growth = static_cast<double>(std::bit_cast<float>(0x3f666666u)); // 0x6b8a1c, 0.9f
-        effect.transform.scale = F32(D(effect.transform.scale) + Growth);
-        effect.velocity.y = F32(D(effect.velocity.y) - Fall);
-        const Kernel::ModelEffectArguments spark{.type = SiegeFlareEffect,
-                                                 .position = effect.transform.position,
-                                                 .angles = effect.transform.angles,
-                                                 .light = effect.light,
-                                                 .subtype = 1,
-                                                 .owner = &effect};
-        if (auto made = CreateHighModelEffect(
-                spark, {.world = context.world, .random = context.random, .worldClock = context.worldClock});
-            !made.HasValue())
-            return Core::Unexpected(made.Error());
-    }
-    else
-    {
-        constexpr double Shrink = static_cast<double>(std::bit_cast<float>(0x3d4ccccdu));  // 0x6b8a48, 0.05f
-        constexpr double PerLife = static_cast<double>(std::bit_cast<float>(0x3d638e39u)); // 0x6ba204, 1/18
-        effect.transform.scale = F32(D(effect.transform.scale) - Shrink);
-        const float light = F32(static_cast<double>(effect.life) * PerLife);
-        effect.objectState.light = light;
-        effect.alpha = light;
-        effect.light = glm::vec3(light);
-        effect.velocity.y = F32(D(effect.velocity.y) - Fall);
-        constexpr int Spread = 30;
-        constexpr double SpreadCenter = 15.0, Drop = 100.0;
-        glm::vec3 point = effect.transform.position;
-        point.x = F32(static_cast<double>(context.random.Next() % Spread) - SpreadCenter + D(point.x));
-        point.y = F32(static_cast<double>(context.random.Next() % Spread) - SpreadCenter + D(point.y));
-        point.z = F32(D(point.z) - Drop);
-        constexpr int Sparks = 4, PitchSpan = 60, PitchBase = 150;
-        constexpr float SparkJointScale = 10.0f, SparkScale = 1.5f;
-        constexpr std::int32_t SparkSubtype = 2;
-        for (int spark = 0; spark < Sparks; ++spark)
-        {
-            glm::vec3 angles{static_cast<float>(context.random.Next() % PitchSpan + PitchBase), 0.0f,
-                             effect.transform.angles.z};
-            if (auto joint = CreateHighJoint(context.world, context.random, 0x617, point, point, angles, 0, nullptr,
-                                             SparkJointScale, 0x52c4a2);
-                !joint.HasValue())
-                return joint;
-            if (auto made =
-                    CreateHighParticle(context.world, context.random, context.worldClock, Particles::FireParticle,
-                                       point, angles, effect.light, SparkSubtype, SparkScale, 0x52c4be);
-                !made.HasValue())
-                return Core::Unexpected(made.Error());
-        }
-    }
+    auto stepped = effect.life > GrowingLife ? GrowTheSiegeFlare(effect, context) : FadeTheSiegeFlare(effect, context);
+    if (!stepped.HasValue())
+        return stepped;
     constexpr glm::vec3 GlowColor{1.0f, std::bit_cast<float>(0x3f4ccccdu), std::bit_cast<float>(0x3f19999au)};
     return Terrain::AddDynamicLight(context.services.lighting, effect.transform.position, GlowColor, 1, "0x52c4f1");
 }
@@ -750,21 +759,10 @@ void StepTheGrowingFlash(Effects::ModelEffect& effect)
     effect.transform.scale = 1.0f;
 }
 
-// 0x52be78..0x52c195, the 0x625: nothing until life 15. From there, the /0 wobbles around the start (x and y at
-// FSIN(rand() % 1000 · 0.01f) · 10 plus the start) and the /1 stays on it; both rise by +0xe4 (which starts negative:
-// they fall), +0xe4 goes down 2 and the start's x 10, and they drop the fire 0x5db (/7 the /0, /0xb the /1) with its
-// scale and the local light (1, 1, 1), the light +0xf4..+0xfc 0.1f more (FST) and two sprites with that light and the
-// effect as owner: the 0x5fd with rotation rand() % 360 and scale ((rand() & 3) + 4) · 0.2f, and the 0x5ac of scale 1
-// with another rotation. The /1, with the terrain (0x5f93c0) above its z, the smoke 0x5f2/0xb 50 higher with the light
-// (0.24, 0.28, 0.8) and scale ((rand() & 31) + 80) · 0.025f, and one in five times (rand() % 5) the ice piece 0xca
-// there with its light. Another subtype, nothing.
-Core::Expected<void, std::string> StepTheFallingStar(Effects::ModelEffect& effect, const HighEffectStepContext& context)
+// The 0x625's place: the /0 wobbles around the start and the /1 stays on it.
+Core::Expected<void, std::string> PlaceTheFallingStar(Effects::ModelEffect& effect, CrtRandom& random)
 {
-    constexpr std::int32_t QuietLife = 15;
-    constexpr std::int32_t WobblySubtype = 0, StraightSubtype = 1;
-    if (effect.life > QuietLife || (effect.subtype != WobblySubtype && effect.subtype != StraightSubtype))
-        return {};
-    CrtRandom& random = context.random;
+    constexpr std::int32_t WobblySubtype = 0;
     glm::vec3& position = effect.transform.position;
     if (effect.subtype == WobblySubtype)
     {
@@ -785,6 +783,56 @@ Core::Expected<void, std::string> StepTheFallingStar(Effects::ModelEffect& effec
         position.x = effect.start.x;
         position.y = effect.start.y;
     }
+    return {};
+}
+
+// The /1 over the terrain: the smoke 0x5f2/0xb 50 higher and, one in five times, the ice piece 0xca.
+Core::Expected<void, std::string> SmokeTheFallingStar(Effects::ModelEffect& effect,
+                                                      const HighEffectStepContext& context)
+{
+    CrtRandom& random = context.random;
+    const glm::vec3& position = effect.transform.position;
+    if (!context.services.terrainHeight)
+        return Core::Unexpected(std::string("0x52c0df: el 0x625/1 pide la altura del terreno (0x5f93c0)"));
+    if (!(context.services.terrainHeight(position.x, position.y) > D(position.z)))
+        return {};
+    constexpr glm::vec3 SmokeLight{std::bit_cast<float>(0x3e75c28fu), std::bit_cast<float>(0x3e8f5c29u),
+                                   std::bit_cast<float>(0x3f4ccccdu)}; // (0.24, 0.28, 0.8)
+    constexpr double SmokeLift = 50.0;                                 // 0x6b86b0
+    const glm::vec3 point{position.x, position.y, F32(D(position.z) + SmokeLift)};
+    constexpr int SmokeSizes = 31, SmokeBase = 0x50;
+    constexpr double SmokeStep = static_cast<double>(std::bit_cast<float>(0x3ccccccdu)); // 0x6b8bd0, 0.025f
+    const float smokeScale = F32(static_cast<double>((random.Next() & SmokeSizes) + SmokeBase) * SmokeStep);
+    if (auto smoke =
+            CreateHighParticle(context.world, random, context.worldClock, Particles::BreathParticle, point,
+                               effect.transform.angles, SmokeLight, Particles::StoneDustSubtype, smokeScale, 0x52c15a);
+        !smoke.HasValue())
+        return Core::Unexpected(smoke.Error());
+    constexpr int ShardOdds = 5;
+    if (random.Next() % ShardOdds != 0)
+        return {};
+    static_cast<void>(context.world.Map().effects.CreateIceShard(point, effect.transform.angles, effect.light, random));
+    return {};
+}
+
+// 0x52be78..0x52c195, the 0x625: nothing until life 15. From there, the /0 wobbles around the start (x and y at
+// FSIN(rand() % 1000 · 0.01f) · 10 plus the start) and the /1 stays on it; both rise by +0xe4 (which starts negative:
+// they fall), +0xe4 goes down 2 and the start's x 10, and they drop the fire 0x5db (/7 the /0, /0xb the /1) with its
+// scale and the local light (1, 1, 1), the light +0xf4..+0xfc 0.1f more (FST) and two sprites with that light and the
+// effect as owner: the 0x5fd with rotation rand() % 360 and scale ((rand() & 3) + 4) · 0.2f, and the 0x5ac of scale 1
+// with another rotation. The /1, with the terrain (0x5f93c0) above its z, the smoke 0x5f2/0xb 50 higher with the light
+// (0.24, 0.28, 0.8) and scale ((rand() & 31) + 80) · 0.025f, and one in five times (rand() % 5) the ice piece 0xca
+// there with its light. Another subtype, nothing.
+Core::Expected<void, std::string> StepTheFallingStar(Effects::ModelEffect& effect, const HighEffectStepContext& context)
+{
+    constexpr std::int32_t QuietLife = 15;
+    constexpr std::int32_t WobblySubtype = 0, StraightSubtype = 1;
+    if (effect.life > QuietLife || (effect.subtype != WobblySubtype && effect.subtype != StraightSubtype))
+        return {};
+    CrtRandom& random = context.random;
+    glm::vec3& position = effect.transform.position;
+    if (auto placed = PlaceTheFallingStar(effect, random); !placed.HasValue())
+        return placed;
     constexpr double RiseLoss = 2.0, Drift = 10.0; // 0x6b8818 and 0x6b87a8
     position.z = F32(D(position.z) + D(effect.turnDirection));
     effect.turnDirection = F32(D(effect.turnDirection) - RiseLoss);
@@ -817,27 +865,7 @@ Core::Expected<void, std::string> StepTheFallingStar(Effects::ModelEffect& effec
         return flare;
     if (wobbly)
         return {};
-    if (!context.services.terrainHeight)
-        return Core::Unexpected(std::string("0x52c0df: el 0x625/1 pide la altura del terreno (0x5f93c0)"));
-    if (!(context.services.terrainHeight(position.x, position.y) > D(position.z)))
-        return {};
-    constexpr glm::vec3 SmokeLight{std::bit_cast<float>(0x3e75c28fu), std::bit_cast<float>(0x3e8f5c29u),
-                                   std::bit_cast<float>(0x3f4ccccdu)}; // (0.24, 0.28, 0.8)
-    constexpr double SmokeLift = 50.0;                                 // 0x6b86b0
-    const glm::vec3 point{position.x, position.y, F32(D(position.z) + SmokeLift)};
-    constexpr int SmokeSizes = 31, SmokeBase = 0x50;
-    constexpr double SmokeStep = static_cast<double>(std::bit_cast<float>(0x3ccccccdu)); // 0x6b8bd0, 0.025f
-    const float smokeScale = F32(static_cast<double>((random.Next() & SmokeSizes) + SmokeBase) * SmokeStep);
-    if (auto smoke =
-            CreateHighParticle(context.world, random, context.worldClock, Particles::BreathParticle, point,
-                               effect.transform.angles, SmokeLight, Particles::StoneDustSubtype, smokeScale, 0x52c15a);
-        !smoke.HasValue())
-        return Core::Unexpected(smoke.Error());
-    constexpr int ShardOdds = 5;
-    if (random.Next() % ShardOdds != 0)
-        return {};
-    static_cast<void>(context.world.Map().effects.CreateIceShard(point, effect.transform.angles, effect.light, random));
-    return {};
+    return SmokeTheFallingStar(effect, context);
 }
 
 // The speed (+0xcc) rotated by the angles (0x5fc8f0 and 0x5fcbd0) and added to the position, one fstp per axis.
@@ -969,6 +997,35 @@ void StepTheDarkLordSkill(Effects::ModelEffect& effect)
         effect.objectState.light = F32(D(effect.objectState.light) * fade);
 }
 
+// Over 30 life: the scale grows by +0xe4 and +0xe4 0.15f more; on passing 1, the 0x138/1 in its place.
+Core::Expected<void, std::string> GrowTheManaRune(Effects::ModelEffect& effect, const HighEffectStepContext& context)
+{
+    constexpr double Acceleration = static_cast<double>(std::bit_cast<float>(0x3e19999au)); // 0x6b8ae8, 0.15f
+    constexpr float SettledGrowth = std::bit_cast<float>(0x3c23d70au);                      // 0.01f
+    effect.transform.scale = F32(D(effect.transform.scale) + D(effect.turnDirection));
+    effect.turnDirection = F32(D(effect.turnDirection) + Acceleration);
+    if (!(effect.transform.scale > 1.0f))
+        return {};
+    effect.transform.scale = 1.0f;
+    effect.turnDirection = SettledGrowth;
+    constexpr std::int16_t ManaRune = 0x138;
+    constexpr std::int32_t FlashSubtype = 1;
+    const HighEffectContext created{.world = context.world,
+                                    .random = context.random,
+                                    .worldClock = context.worldClock,
+                                    .terrain = context.terrain,
+                                    .faunaModels = context.faunaModels};
+    if (auto flash = CreateHighModelEffect({.type = ManaRune,
+                                            .position = effect.transform.position,
+                                            .angles = effect.transform.angles,
+                                            .light = effect.light,
+                                            .subtype = FlashSubtype},
+                                           created);
+        !flash.HasValue())
+        return Core::Unexpected("0x529ae2: " + flash.Error());
+    return {};
+}
+
 // 0x529a4f..0x529b81, the 0x138. The /0: with over 43 life, +0x58 at −2; with over 40, at 0; with over 30, the scale
 // grows by +0xe4 and +0xe4 0.15f more, and on passing 1 the scale stays at 1, +0xe4 at 0.01f and it drops the 0x138/1
 // in its place with its light; with under 15, the scale shrinks by +0xe4 (floor 0), +0xe4 0.2f more, the alpha is
@@ -1002,32 +1059,7 @@ Core::Expected<void, std::string> StepTheManaRune(Effects::ModelEffect& effect, 
         return {};
     }
     if (effect.life > GrowingLife)
-    {
-        constexpr double Acceleration = static_cast<double>(std::bit_cast<float>(0x3e19999au)); // 0x6b8ae8, 0.15f
-        constexpr float SettledGrowth = std::bit_cast<float>(0x3c23d70au);                      // 0.01f
-        effect.transform.scale = F32(D(effect.transform.scale) + D(effect.turnDirection));
-        effect.turnDirection = F32(D(effect.turnDirection) + Acceleration);
-        if (!(effect.transform.scale > 1.0f))
-            return {};
-        effect.transform.scale = 1.0f;
-        effect.turnDirection = SettledGrowth;
-        constexpr std::int16_t ManaRune = 0x138;
-        constexpr std::int32_t FlashSubtype = 1;
-        const HighEffectContext created{.world = context.world,
-                                        .random = context.random,
-                                        .worldClock = context.worldClock,
-                                        .terrain = context.terrain,
-                                        .faunaModels = context.faunaModels};
-        if (auto flash = CreateHighModelEffect({.type = ManaRune,
-                                                .position = effect.transform.position,
-                                                .angles = effect.transform.angles,
-                                                .light = effect.light,
-                                                .subtype = FlashSubtype},
-                                               created);
-            !flash.HasValue())
-            return Core::Unexpected("0x529ae2: " + flash.Error());
-        return {};
-    }
+        return GrowTheManaRune(effect, context);
     if (effect.life >= FadingLife)
         return {};
     constexpr double Acceleration = static_cast<double>(std::bit_cast<float>(0x3e4ccccdu)); // 0x6b8854, 0.2f

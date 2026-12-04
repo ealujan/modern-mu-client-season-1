@@ -117,6 +117,40 @@ Core::Expected<void, std::string> StepTheSpiral(Kernel::JointState& joint)
     return {};
 }
 
+Core::Expected<void, std::string> TraceTheSegment(Kernel::JointState& joint, const JointKernels::StepServices& services,
+                                                  const Math::OriginalMatrix& matrix, glm::vec3& velocity,
+                                                  std::int32_t segment)
+{
+    constexpr double Swing = 40.0;                                                    // 0x6b8bf4
+    constexpr double Shrink = static_cast<double>(std::bit_cast<float>(0x3e19999au)); // 0x6b8ae8, 0.15f
+    constexpr double Lower = static_cast<double>(std::bit_cast<float>(0x3dcccccdu));  // 0x6b87b8, 0.1f
+    constexpr double HalfLight = 0.5;                                                 // 0x6b882c
+    constexpr std::uint16_t Glint = 0x60f;                                            // 0x53bdf8
+    // 0x53bcbe..0x53bd05: the path advances by the velocity rotated by the bone.
+    joint.pathIncrement = Sum(OriginalVectorRotate(velocity, matrix), joint.pathIncrement);
+    // 0x53bce8..0x53bd22: the /5 and /7 turn 40 to one side, the /6 to the other.
+    const double turned = D(joint.targetPosition.y);
+    joint.targetPosition.y = F32(joint.subtype % 2 != 0 ? turned + Swing : turned - Swing);
+    // 0x53bd25..0x53bd96: the position, (0, 0, radius) rotated by (+0x5c, 0, 0) over the path.
+    const auto turn = OriginalAngleMatrix({joint.targetPosition.y, 0.0f, 0.0f});
+    joint.position = Sum(OriginalVectorRotate({0.0f, 0.0f, joint.targetPosition.x}, turn), joint.pathIncrement);
+    // 0x53bda1: 0x535520 with the bone matrix.
+    if (auto appended = JointKernels::AppendJointTail(joint, matrix); !appended.HasValue())
+        return appended;
+    joint.targetPosition.x = F32(D(joint.targetPosition.x) - Shrink);
+    if (joint.key == -1)
+        velocity.y = F32(D(velocity.y) - Lower);
+    // 0x53bdcb..0x53be02: on even segments, the 0x60f sprite on the path with half the red light as scale.
+    if (segment % 2 == 0)
+    {
+        if (services.sprites == nullptr)
+            return Core::Unexpected(std::format("0x53bdfd: faltan los sprites del joint 0x62c/{}", joint.subtype));
+        static_cast<void>(services.sprites->Create(Glint, joint.pathIncrement, F32(D(joint.light.x) * HalfLight),
+                                                   joint.light, 0.0f, 0));
+    }
+    return {};
+}
+
 // 0x53bbf1..0x53be17: the /5..7 with an owner. Puts the owner's position into its type's shared model (only the origin,
 // +0x6c..+0x74; the scale stays whatever it is) and builds the path at the point (0, 20, 0) of its bone +0x9ec
 // (0x4ec110 with +0x120 + bone · 0x30). Then it takes as many segments as the lesser of +0x6c and the batch, each with
@@ -150,38 +184,57 @@ Core::Expected<void, std::string> FollowTheOwnerBone(Kernel::JointState& joint,
     joint.targetPosition.y = joint.targetPosition.z;
     // [ebp−0x3c]: the velocity (+0x9dc) in a local. With the key at −1 it drops 0.1f per segment only there (0x53bdbf).
     glm::vec3 velocity = joint.velocity;
-    constexpr double Swing = 40.0;                                                    // 0x6b8bf4
-    constexpr double Shrink = static_cast<double>(std::bit_cast<float>(0x3e19999au)); // 0x6b8ae8, 0.15f
-    constexpr double Lower = static_cast<double>(std::bit_cast<float>(0x3dcccccdu));  // 0x6b87b8, 0.1f
-    constexpr double HalfLight = 0.5;                                                 // 0x6b882c
-    constexpr std::uint16_t Glint = 0x60f;                                            // 0x53bdf8
     for (std::int32_t segment = 0; segment < segments; ++segment)
-    {
-        // 0x53bcbe..0x53bd05: the path advances by the velocity rotated by the bone.
-        joint.pathIncrement = Sum(OriginalVectorRotate(velocity, matrix), joint.pathIncrement);
-        // 0x53bce8..0x53bd22: the /5 and /7 turn 40 to one side, the /6 to the other.
-        const double turned = D(joint.targetPosition.y);
-        joint.targetPosition.y = F32(joint.subtype % 2 != 0 ? turned + Swing : turned - Swing);
-        // 0x53bd25..0x53bd96: the position, (0, 0, radius) rotated by (+0x5c, 0, 0) over the path.
-        const auto turn = OriginalAngleMatrix({joint.targetPosition.y, 0.0f, 0.0f});
-        joint.position = Sum(OriginalVectorRotate({0.0f, 0.0f, joint.targetPosition.x}, turn), joint.pathIncrement);
-        // 0x53bda1: 0x535520 with the bone matrix.
-        if (auto appended = JointKernels::AppendJointTail(joint, matrix); !appended.HasValue())
-            return appended;
-        joint.targetPosition.x = F32(D(joint.targetPosition.x) - Shrink);
-        if (joint.key == -1)
-            velocity.y = F32(D(velocity.y) - Lower);
-        // 0x53bdcb..0x53be02: on even segments, the 0x60f sprite on the path with half the red light as scale.
-        if (segment % 2 == 0)
-        {
-            if (services.sprites == nullptr)
-                return Core::Unexpected(std::format("0x53bdfd: faltan los sprites del joint 0x62c/{}", joint.subtype));
-            static_cast<void>(services.sprites->Create(Glint, joint.pathIncrement, F32(D(joint.light.x) * HalfLight),
-                                                       joint.light, 0.0f, 0));
-        }
-    }
+        if (auto traced = TraceTheSegment(joint, services, matrix, velocity, segment); !traced.HasValue())
+            return traced;
     ++joint.maximumCount; // 0x53be17
     return {};
+}
+
+void CreateTheTurningSpiral(Kernel::JointState& joint, std::int32_t subtype, Crt::CrtRandom& random)
+{
+    // 0x53477e..0x534887: the batch rand() % 3 + 2 (at 0 for the /3 and /4) is added to life; radius 80 and turn
+    // 180 (−180 for the /2, /4 and /0xb..0xd, which also have their color) set the position.
+    joint.texture = SpiralTexture;
+    joint.speed = -3.0f;
+    joint.targetPosition.x = 80;
+    joint.targetPosition.y = 180;
+    joint.volley = static_cast<std::uint8_t>(random.Next() % 3 + 2);
+    if (subtype == 2 || subtype == 4 || subtype >= 0xb)
+    {
+        constexpr float Soft = std::bit_cast<float>(0x3f333333u); // 0.7f
+        constexpr float Dim = std::bit_cast<float>(0x3f19999au);  // 0.6f
+        if (subtype == 0xb)
+            joint.light = {Soft, 1, Soft};
+        else if (subtype == 0xc)
+            joint.light = {1, Dim, Dim};
+        else if (subtype == 0xd)
+            joint.light = {Soft, Soft, 1};
+        joint.targetPosition.y = -180;
+    }
+    if (subtype == 3 || subtype == 4)
+        joint.volley = 0;
+    joint.life += joint.volley;
+    const auto matrix = OriginalAngleMatrix(joint.targetPosition);
+    joint.position = Sum(OriginalVectorRotate({0, 0, joint.targetPosition.x}, matrix), joint.pathIncrement);
+}
+
+void CreateTheStillSpiral(Kernel::JointState& joint, const Kernel::JointRequest& request, std::int32_t subtype)
+{
+    // 0x534897..0x534926: the other subtypes (the 0x62c/1 effect's /5..7) stay still on the path, with the owner's
+    // bone in +0x9ec (the request's skill), a single tail turn and the turn subtype · 90 in +0x60.
+    joint.skill = 0;
+    joint.speed = 0;
+    joint.field9ec = request.skill & 0xff;
+    joint.velocity = {0, -4, 0};
+    joint.life = 15;
+    joint.maximumCount = 1;
+    joint.targetPosition.z =
+        static_cast<float>(std::bit_cast<std::int32_t>(std::bit_cast<std::uint32_t>(subtype) * 90u));
+    joint.volley = 30;
+    joint.targetPosition.x = 30;
+    if (joint.key != -1)
+        joint.velocity.y = 0;
 }
 } // namespace
 
@@ -204,49 +257,9 @@ Core::Expected<void, std::string> CreateSpiralJoint(Kernel::JointState& joint, c
     joint.volley = 0;
     const std::int32_t subtype = joint.subtype;
     if (Turns(subtype))
-    {
-        // 0x53477e..0x534887: the batch rand() % 3 + 2 (at 0 for the /3 and /4) is added to life; radius 80 and turn
-        // 180 (−180 for the /2, /4 and /0xb..0xd, which also have their color) set the position.
-        joint.texture = SpiralTexture;
-        joint.speed = -3.0f;
-        joint.targetPosition.x = 80;
-        joint.targetPosition.y = 180;
-        joint.volley = static_cast<std::uint8_t>(random.Next() % 3 + 2);
-        if (subtype == 2 || subtype == 4 || subtype >= 0xb)
-        {
-            constexpr float Soft = std::bit_cast<float>(0x3f333333u); // 0.7f
-            constexpr float Dim = std::bit_cast<float>(0x3f19999au);  // 0.6f
-            if (subtype == 0xb)
-                joint.light = {Soft, 1, Soft};
-            else if (subtype == 0xc)
-                joint.light = {1, Dim, Dim};
-            else if (subtype == 0xd)
-                joint.light = {Soft, Soft, 1};
-            joint.targetPosition.y = -180;
-        }
-        if (subtype == 3 || subtype == 4)
-            joint.volley = 0;
-        joint.life += joint.volley;
-        const auto matrix = OriginalAngleMatrix(joint.targetPosition);
-        joint.position = Sum(OriginalVectorRotate({0, 0, joint.targetPosition.x}, matrix), joint.pathIncrement);
-    }
+        CreateTheTurningSpiral(joint, subtype, random);
     else if (subtype != 0)
-    {
-        // 0x534897..0x534926: the other subtypes (the 0x62c/1 effect's /5..7) stay still on the path, with the owner's
-        // bone in +0x9ec (the request's skill), a single tail turn and the turn subtype · 90 in +0x60.
-        joint.skill = 0;
-        joint.speed = 0;
-        joint.field9ec = request.skill & 0xff;
-        joint.velocity = {0, -4, 0};
-        joint.life = 15;
-        joint.maximumCount = 1;
-        joint.targetPosition.z =
-            static_cast<float>(std::bit_cast<std::int32_t>(std::bit_cast<std::uint32_t>(subtype) * 90u));
-        joint.volley = 30;
-        joint.targetPosition.x = 30;
-        if (joint.key != -1)
-            joint.velocity.y = 0;
-    }
+        CreateTheStillSpiral(joint, request, subtype);
     // 0x53492c..0x534954 and 0x534cb6
     if (Orbits(subtype))
         joint.texture = OrbitTexture;

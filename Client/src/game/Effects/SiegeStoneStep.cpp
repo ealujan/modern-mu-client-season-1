@@ -83,6 +83,41 @@ Result ImpactVisuals(Effects::ModelEffect& effect, Crt::CrtRandom& random, const
     static_cast<void>(services.effects->CreateCastleShockWave(wave, random));
     return {};
 }
+Result CollideInFlight(Effects::ModelEffect& effect, const SiegeStoneStepServices& services)
+{
+    if (effect.type == SiegeStoneEffect)
+    {
+        if (!services.collide)
+            return Core::Unexpected(std::string("0x429ec0: faltan los objetos del vuelo"));
+        const auto collided = services.collide(effect, 200, 250, false);
+        if (!collided.HasValue())
+            return Core::Unexpected(collided.Error());
+        if (collided.Value() && effect.seen)
+            Sound(services, Audio::SoundId{0x1eb}, effect.transform.position);
+    }
+    return {};
+}
+// 0x528581..0x52861a and 0x528f52..0x528feb.
+Result ShakeTheGround(Effects::ModelEffect& effect, Crt::CrtRandom& random, const SiegeStoneStepServices& services)
+{
+    const auto& position = effect.transform.position;
+    const auto x = Math::OriginalFtolLow(F32(static_cast<double>(position.x) * static_cast<double>(.01f)));
+    const auto y = Math::OriginalFtolLow(F32(static_cast<double>(position.y) * static_cast<double>(.01f)));
+    if (!x || !y)
+        return Core::Unexpected(std::string("0x52836d: celda de impacto fuera de _ftol"));
+    if (services.cameraShake == nullptr)
+        return Core::Unexpected(std::string("0x5283a6: falta el temblor de impacto"));
+    *services.cameraShake = F32(static_cast<double>(random.Next() % 8 - 8) * static_cast<double>(.1f));
+    if (*y < 104 && effect.seen)
+    {
+        if (!services.deform)
+            return Core::Unexpected(std::string("0x5f9580: falta deformar el terreno del impacto"));
+        if (auto deformed = services.deform(position.x, position.y, *x, *y); !deformed.HasValue())
+            return deformed;
+        *services.cameraShake = F32(static_cast<double>(*services.cameraShake) * .5);
+    }
+    return {};
+}
 Result Contact(Effects::ModelEffect& effect, Crt::CrtRandom& random, const SiegeStoneStepServices& services)
 {
     if (!services.terrainHeight)
@@ -98,19 +133,7 @@ Result Contact(Effects::ModelEffect& effect, Crt::CrtRandom& random, const Siege
         effect.byte89 = 0;
     }
     if (!(static_cast<double>(position.z) < height))
-    {
-        if (effect.type == SiegeStoneEffect)
-        {
-            if (!services.collide)
-                return Core::Unexpected(std::string("0x429ec0: faltan los objetos del vuelo"));
-            const auto collided = services.collide(effect, 200, 250, false);
-            if (!collided.HasValue())
-                return Core::Unexpected(collided.Error());
-            if (collided.Value() && effect.seen)
-                Sound(services, Audio::SoundId{0x1eb}, effect.transform.position);
-        }
-        return {};
-    }
+        return CollideInFlight(effect, services);
     position.z = F32(height - 5.0);
     if (effect.subtype == 0)
     {
@@ -131,23 +154,7 @@ Result Contact(Effects::ModelEffect& effect, Crt::CrtRandom& random, const Siege
     }
     effect.objectState.hiddenMesh = 99;
     if (height > 150)
-    {
-        const auto x = Math::OriginalFtolLow(F32(static_cast<double>(position.x) * static_cast<double>(.01f)));
-        const auto y = Math::OriginalFtolLow(F32(static_cast<double>(position.y) * static_cast<double>(.01f)));
-        if (!x || !y)
-            return Core::Unexpected(std::string("0x52836d: celda de impacto fuera de _ftol"));
-        if (services.cameraShake == nullptr)
-            return Core::Unexpected(std::string("0x5283a6: falta el temblor de impacto"));
-        *services.cameraShake = F32(static_cast<double>(random.Next() % 8 - 8) * static_cast<double>(.1f));
-        if (*y < 104 && effect.seen)
-        {
-            if (!services.deform)
-                return Core::Unexpected(std::string("0x5f9580: falta deformar el terreno del impacto"));
-            if (auto deformed = services.deform(position.x, position.y, *x, *y); !deformed.HasValue())
-                return deformed;
-            *services.cameraShake = F32(static_cast<double>(*services.cameraShake) * .5);
-        }
-    }
+        return ShakeTheGround(effect, random, services);
     return {};
 }
 Result Flight(Effects::ModelEffect& effect, float brightness, Particles::Particles& particles, Crt::CrtRandom& random,

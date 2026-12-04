@@ -83,6 +83,40 @@ Core::Expected<void, std::string> RaiseSwellLifeChildren(const Effects::ModelEff
     }
     return {};
 }
+
+Core::Expected<void, std::string> CircleTheGuard(Effects::ModelEffect& effect, const Kernel::ActorState& owner,
+                                                 std::span<Kernel::JointState> joints,
+                                                 const Kernel::IEffectSpawner* effectSpawner, Crt::CrtRandom& random)
+{
+    constexpr double Step = 1.0; // 0x6b87d4
+    // 0x52a8f7..0x52a91e: fst leaves the sum on the stack for the ftol (0x69fd3c).
+    const double counted = D(effect.speed) + Step;
+    effect.speed = F32(counted);
+    if (Math::FtolLow(counted) % GuardPeriod == 0)
+    {
+        glm::vec3& angles = effect.transform.angles;
+        glm::vec3& position = effect.transform.position;
+        // 0x52a92a: fst; the sine comes from the unrounded sum and the cosine loads the float again (Q-C380).
+        const double turned = D(angles.z) + GuardTurn;
+        angles.z = F32(turned);
+        const auto sine = Math::Detail::SineProductPC53(turned * D(Tenth), GuardRadius);
+        const auto cosine = Math::Detail::CosineProductPC53(D(angles.z) * D(Tenth), GuardRadius);
+        if (!sine || !cosine)
+            return Core::Unexpected<std::string>("0x52a950: el giro del 0x5ac/2 excede el perfil matemático");
+        position.x = F32(*sine + D(owner.position.x));
+        position.y = F32(*cosine + D(owner.position.y));
+        position.z = F32(D(owner.position.z) + GuardRise);
+        if (joints.empty() || effectSpawner == nullptr)
+            return Core::Unexpected<std::string>("0x52a9a0: faltan los joints del paso (0x530860)");
+        const auto created = effectSpawner->SpawnJoint(joints,
+                                                       {EnergyType, position, position, angles, EnergySubtype,
+                                                        effect.ownerContext, GuardWidth, NoKey, 0, 0, NoTarget},
+                                                       random, Kernel::JointOwnerKind::ByType);
+        if (!created.HasValue())
+            return Core::Unexpected(std::format("0x52a9a0: {}", created.Error()));
+    }
+    return {};
+}
 } // namespace
 
 Core::Expected<void, std::string> StepFullSetFlare(Effects::ModelEffect& effect, std::span<Kernel::JointState> joints,
@@ -163,33 +197,8 @@ Core::Expected<void, std::string> StepSkillFlare(Effects::ModelEffect& effect, s
         }
         else
         {
-            constexpr double Step = 1.0; // 0x6b87d4
-            // 0x52a8f7..0x52a91e: fst leaves the sum on the stack for the ftol (0x69fd3c).
-            const double counted = D(effect.speed) + Step;
-            effect.speed = F32(counted);
-            if (Math::FtolLow(counted) % GuardPeriod == 0)
-            {
-                glm::vec3& angles = effect.transform.angles;
-                glm::vec3& position = effect.transform.position;
-                // 0x52a92a: fst; the sine comes from the unrounded sum and the cosine loads the float again (Q-C380).
-                const double turned = D(angles.z) + GuardTurn;
-                angles.z = F32(turned);
-                const auto sine = Math::Detail::SineProductPC53(turned * D(Tenth), GuardRadius);
-                const auto cosine = Math::Detail::CosineProductPC53(D(angles.z) * D(Tenth), GuardRadius);
-                if (!sine || !cosine)
-                    return Core::Unexpected<std::string>("0x52a950: el giro del 0x5ac/2 excede el perfil matemático");
-                position.x = F32(*sine + D(owner.position.x));
-                position.y = F32(*cosine + D(owner.position.y));
-                position.z = F32(D(owner.position.z) + GuardRise);
-                if (joints.empty() || effectSpawner == nullptr)
-                    return Core::Unexpected<std::string>("0x52a9a0: faltan los joints del paso (0x530860)");
-                const auto created = effectSpawner->SpawnJoint(joints,
-                                                               {EnergyType, position, position, angles, EnergySubtype,
-                                                                effect.ownerContext, GuardWidth, NoKey, 0, 0, NoTarget},
-                                                               random, Kernel::JointOwnerKind::ByType);
-                if (!created.HasValue())
-                    return Core::Unexpected(std::format("0x52a9a0: {}", created.Error()));
-            }
+            if (auto circled = CircleTheGuard(effect, owner, joints, effectSpawner, random); !circled.HasValue())
+                return circled;
         }
     }
     // 0x52cb98: 0x5ac does not advance an animation; the speed (0) turned and one life less.

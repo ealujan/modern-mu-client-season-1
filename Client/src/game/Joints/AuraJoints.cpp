@@ -150,6 +150,22 @@ Core::Expected<void, std::string> StepTheSpin(Kernel::JointState& joint)
     return {};
 }
 
+Core::Expected<void, std::string> ReleaseTheWave(const Kernel::JointState& joint,
+                                                 const JointKernels::StepServices& services)
+{
+    constexpr std::int32_t WaveSubtype = 3;
+    if (services.effects == nullptr || services.random == nullptr)
+        return Core::Unexpected(std::format(
+            "0x536626: el joint 0x10f/{} pide la tabla de efectos (0x518cf0) para la onda 0x6eb/3", joint.subtype));
+    static_cast<void>(services.effects->CreateCastleShockWave({.type = Effects::ShockWaveEffect,
+                                                               .position = joint.pathIncrement,
+                                                               .angles = joint.angles,
+                                                               .light = joint.light,
+                                                               .subtype = WaveSubtype},
+                                                              *services.random));
+    return {};
+}
+
 // 0x536526..0x5366a7: 10f/5..7, three rounds per step. Each turns 10 in z, sets itself at its +0x24 plus the turned
 // velocity and appends the tail. With the batch (+0x9eb) at 0, the y velocity brakes (0.95) to −10 below 10; past 40,
 // it falls 20, turns −5 and widens 15. With a negative y: batch 40 of /5 and /6 releases the wave 0x6eb/3 (0x536626:
@@ -191,19 +207,8 @@ Core::Expected<void, std::string> StepTheRise(Kernel::JointState& joint, const J
         if (joint.velocity.y < 0)
         {
             if (volley == BurstVolley && joint.subtype <= 6)
-            {
-                constexpr std::int32_t WaveSubtype = 3;
-                if (services.effects == nullptr || services.random == nullptr)
-                    return Core::Unexpected(std::format(
-                        "0x536626: el joint 0x10f/{} pide la tabla de efectos (0x518cf0) para la onda 0x6eb/3",
-                        joint.subtype));
-                static_cast<void>(services.effects->CreateCastleShockWave({.type = Effects::ShockWaveEffect,
-                                                                           .position = joint.pathIncrement,
-                                                                           .angles = joint.angles,
-                                                                           .light = joint.light,
-                                                                           .subtype = WaveSubtype},
-                                                                          *services.random));
-            }
+                if (auto released = ReleaseTheWave(joint, services); !released.HasValue())
+                    return released;
             joint.volley = static_cast<std::uint8_t>(joint.volley + 1);
             if (joint.volley < FallingVolleys)
             {
@@ -265,6 +270,49 @@ Core::Expected<void, std::string> StepTheBeam(Kernel::JointState& joint, const J
     return {};
 }
 
+Core::Expected<void, std::string> CreateTheRise(Kernel::JointState& joint, const Kernel::JointRequest& request)
+{
+    joint.drawEnabled = 1;
+    joint.tailEnabled = false;
+    joint.life = RiseLife;
+    joint.maximumCount = RingPoints;
+    joint.volley = 0;
+    if (request.subtype == 5)
+        joint.light = {1, 1, Tenth8};
+    else if (request.subtype == 6)
+        joint.light = {1, Tenth8, 1};
+    else
+        joint.light = {Tenth8, 1, 1};
+    joint.texture = RiseTexture;
+    joint.velocity = {0, RiseSpeed, 0};
+    joint.pathIncrement = request.secondPosition;
+    const auto matrix = Math::OriginalAngleMatrix(joint.angles);
+    const auto turned = Math::OriginalVectorRotate(joint.velocity, matrix);
+    for (int axis = 0; axis < 3; ++axis)
+        joint.position[axis] = F32(D(turned[axis]) + D(joint.pathIncrement[axis]));
+    joint.count = -1;
+    // 0x53115b: the tail before the width, with the one left from the previous use.
+    if (auto appended = AppendJointTail(joint, matrix); !appended.HasValue())
+        return appended;
+    return {};
+}
+
+void CreateTheSpin(Kernel::JointState& joint, const Kernel::JointRequest& request)
+{
+    joint.drawEnabled = 1;
+    joint.tailEnabled = false;
+    joint.light = {0.5f, 0.5f, 0.5f};
+    joint.texture = SpinTexture;
+    joint.velocity = {0, SpinSpeed, 0};
+    joint.life = SpinLife;
+    joint.maximumCount = RingPoints;
+    joint.pathIncrement = request.secondPosition;
+    const auto matrix = Math::OriginalAngleMatrix(joint.angles);
+    const auto turned = Math::OriginalVectorRotate(joint.velocity, matrix);
+    for (int axis = 0; axis < 3; ++axis)
+        joint.position[axis] = F32(D(turned[axis]) + D(joint.pathIncrement[axis]));
+}
+
 } // namespace
 
 Core::Expected<void, std::string> CreateAuraJoint(Kernel::JointState& joint, const Kernel::JointRequest& request)
@@ -300,47 +348,12 @@ Core::Expected<void, std::string> CreateAuraJoint(Kernel::JointState& joint, con
     case 5:
     case 6:
     case 7:
-    {
-        joint.drawEnabled = 1;
-        joint.tailEnabled = false;
-        joint.life = RiseLife;
-        joint.maximumCount = RingPoints;
-        joint.volley = 0;
-        if (request.subtype == 5)
-            joint.light = {1, 1, Tenth8};
-        else if (request.subtype == 6)
-            joint.light = {1, Tenth8, 1};
-        else
-            joint.light = {Tenth8, 1, 1};
-        joint.texture = RiseTexture;
-        joint.velocity = {0, RiseSpeed, 0};
-        joint.pathIncrement = request.secondPosition;
-        const auto matrix = Math::OriginalAngleMatrix(joint.angles);
-        const auto turned = Math::OriginalVectorRotate(joint.velocity, matrix);
-        for (int axis = 0; axis < 3; ++axis)
-            joint.position[axis] = F32(D(turned[axis]) + D(joint.pathIncrement[axis]));
-        joint.count = -1;
-        // 0x53115b: the tail before the width, with the one left from the previous use.
-        if (auto appended = AppendJointTail(joint, matrix); !appended.HasValue())
-            return appended;
+        if (auto risen = CreateTheRise(joint, request); !risen.HasValue())
+            return risen;
         break;
-    }
     case 8:
-    {
-        joint.drawEnabled = 1;
-        joint.tailEnabled = false;
-        joint.light = {0.5f, 0.5f, 0.5f};
-        joint.texture = SpinTexture;
-        joint.velocity = {0, SpinSpeed, 0};
-        joint.life = SpinLife;
-        joint.maximumCount = RingPoints;
-        joint.pathIncrement = request.secondPosition;
-        const auto matrix = Math::OriginalAngleMatrix(joint.angles);
-        const auto turned = Math::OriginalVectorRotate(joint.velocity, matrix);
-        for (int axis = 0; axis < 3; ++axis)
-            joint.position[axis] = F32(D(turned[axis]) + D(joint.pathIncrement[axis]));
+        CreateTheSpin(joint, request);
         break;
-    }
     default:
         break; // 0x53120e: only the width.
     }

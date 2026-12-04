@@ -81,17 +81,10 @@ float WithinATurn(float angle)
     return angle;
 }
 
-void StepDragon(ModelEffect& dragon)
+// 0x5209f1..0x520a56: the roll toward 30, −30 or 0 by +0x88, one step a frame.
+void RollTowardTheTurn(ModelEffect& dragon)
 {
     glm::vec3& angles = dragon.transform.angles;
-    const glm::vec3& position = dragon.transform.position;
-    // The distance to the start, on the x87 until the comparison.
-    const double dx = static_cast<double>(position.x) - static_cast<double>(dragon.start.x);
-    const double dy = static_cast<double>(position.y) - static_cast<double>(dragon.start.y);
-    const double dz = static_cast<double>(position.z) - static_cast<double>(dragon.start.z);
-    const double distance = std::sqrt(((dz * dz) + (dy * dy)) + (dx * dx));
-    angles.z = WithinATurn(angles.z);
-    angles.y = WithinATurn(angles.y);
     dragon.reference = dragon.state == TurningRight ? RollTarget : dragon.state == TurningLeft ? -RollTarget : 0.0f;
     if (dragon.reference > angles.y)
     {
@@ -101,41 +94,41 @@ void StepDragon(ModelEffect& dragon)
     {
         angles.y = F32(static_cast<double>(angles.y) - static_cast<double>(RollStep));
     }
-    const double yaw = angles.z;
+}
+
+// 0x520a94..0x520b34.
+void TurnAwayFromTheStart(ModelEffect& dragon, double yaw)
+{
+    glm::vec3& angles = dragon.transform.angles;
     const auto turn = [&dragon, &angles]()
     { angles.z = F32((static_cast<double>(dragon.turnDirection) * TurnRate) + static_cast<double>(angles.z)); };
-    if (distance <= StartRadius && !(distance < -StartRadius))
+    // `test ah, 0x40` (C3): unordered (NaN) also counts as "equal to 0".
+    if (dragon.turnPending < 0.0f || dragon.turnPending > 0.0f)
     {
-        // Near the start: straight, and set to turn around when it moves away.
-        dragon.state = Straight;
-        dragon.flagEc = 0.0f;
-        dragon.turnPending = 1.0f;
+        dragon.reference = angles.z;
+        dragon.turnDirection = -dragon.turnDirection;
+        dragon.turnPending = 0.0f;
+    }
+    if (!(yaw - TurnWindow > static_cast<double>(dragon.reference)))
+    {
+        turn();
+        dragon.state = TurningLeft;
+    }
+    else if (yaw + TurnWindow >= static_cast<double>(dragon.reference))
+    {
+        turn();
+        dragon.state = TurningRight;
     }
     else
     {
-        // `test ah, 0x40` (C3): unordered (NaN) also counts as "equal to 0".
-        if (dragon.turnPending < 0.0f || dragon.turnPending > 0.0f)
-        {
-            dragon.reference = angles.z;
-            dragon.turnDirection = -dragon.turnDirection;
-            dragon.turnPending = 0.0f;
-        }
-        if (!(yaw - TurnWindow > static_cast<double>(dragon.reference)))
-        {
-            turn();
-            dragon.state = TurningLeft;
-        }
-        else if (yaw + TurnWindow >= static_cast<double>(dragon.reference))
-        {
-            turn();
-            dragon.state = TurningRight;
-        }
-        else
-        {
-            dragon.turnPending = 1.0f;
-            dragon.state = Straight;
-        }
+        dragon.turnPending = 1.0f;
+        dragon.state = Straight;
     }
+}
+
+// 0x520b3b..0x520b72.
+void LoopTheDragon(ModelEffect& dragon)
+{
     if (dragon.life <= LifeRefill)
     {
         dragon.life = DragonLife;
@@ -147,6 +140,33 @@ void StepDragon(ModelEffect& dragon)
         dragon.animation.previousKey = 0;
         dragon.animation.action = 0;
     }
+}
+
+void StepDragon(ModelEffect& dragon)
+{
+    glm::vec3& angles = dragon.transform.angles;
+    const glm::vec3& position = dragon.transform.position;
+    // The distance to the start, on the x87 until the comparison.
+    const double dx = static_cast<double>(position.x) - static_cast<double>(dragon.start.x);
+    const double dy = static_cast<double>(position.y) - static_cast<double>(dragon.start.y);
+    const double dz = static_cast<double>(position.z) - static_cast<double>(dragon.start.z);
+    const double distance = std::sqrt(((dz * dz) + (dy * dy)) + (dx * dx));
+    angles.z = WithinATurn(angles.z);
+    angles.y = WithinATurn(angles.y);
+    RollTowardTheTurn(dragon);
+    const double yaw = angles.z;
+    if (distance <= StartRadius && !(distance < -StartRadius))
+    {
+        // Near the start: straight, and set to turn around when it moves away.
+        dragon.state = Straight;
+        dragon.flagEc = 0.0f;
+        dragon.turnPending = 1.0f;
+    }
+    else
+    {
+        TurnAwayFromTheStart(dragon, yaw);
+    }
+    LoopTheDragon(dragon);
 }
 
 float CreationScale(float scale)
@@ -1023,6 +1043,46 @@ float Shifted(int offset, float value)
 {
     return F32(static_cast<double>(offset) + static_cast<double>(value));
 }
+
+// 0x51dc42..0x51dda8: where the bolt goes, by rand() % 30.
+void PlaceTheLightning(ModelEffect& effect, Crt::CrtRandom& random,
+                       const std::function<glm::vec3(std::size_t)>& bonePoint)
+{
+    float& scale = effect.transform.scale;
+    glm::vec3& place = effect.transform.position;
+    const std::int32_t where = random.Next() % LightningPlaces;
+    if (where == 1 || where == 2)
+        place = bonePoint(NeckBone);
+    else if (where == 3)
+    {
+        scale = F32(static_cast<double>(scale) - LightningShrink);
+        place = bonePoint(ShoulderBone);
+    }
+    else if (where == 4 || where == 5)
+        place = bonePoint(BackBone);
+    else if (where == 6 || where == 7)
+    {
+        scale = F32(static_cast<double>(scale) - LightningShrink);
+        place = bonePoint((random.Next() & 1) == 0 ? LeftClawBone : RightClawBone);
+    }
+    else if (where == 8)
+    {
+        scale = F32(static_cast<double>(scale) - LightningShrink);
+        place = bonePoint(TailBone);
+    }
+    else if (where == 9 || where == 10)
+    {
+        effect.alive = false;
+        effect.alpha = 0.0f;
+    }
+    else
+    {
+        scale = F32(static_cast<double>(scale) + LightningGrowth);
+        place.x = Shifted((random.Next() % LightningSpreadX) - LightningCentreX, place.x);
+        place.y = Shifted((random.Next() % LightningSpreadY) - LightningCentreY, place.y);
+        place.z = F32(static_cast<double>(place.z) + LightningLift);
+    }
+}
 } // namespace
 
 Core::Expected<std::optional<std::size_t>, std::string>
@@ -1049,40 +1109,8 @@ ModelEffects::CreateLightning(const glm::vec3& position, const glm::vec3& angles
         for (int axis = 0; axis < 3; ++axis)
             effect.transform.angles[axis] = static_cast<float>(random.Next() % LightningAngleSpan);
         effect.light = light;
-        float& scale = effect.transform.scale;
-        glm::vec3& place = effect.transform.position;
-        const std::int32_t where = random.Next() % LightningPlaces;
-        if (where == 1 || where == 2)
-            place = bonePoint(NeckBone);
-        else if (where == 3)
-        {
-            scale = F32(static_cast<double>(scale) - LightningShrink);
-            place = bonePoint(ShoulderBone);
-        }
-        else if (where == 4 || where == 5)
-            place = bonePoint(BackBone);
-        else if (where == 6 || where == 7)
-        {
-            scale = F32(static_cast<double>(scale) - LightningShrink);
-            place = bonePoint((random.Next() & 1) == 0 ? LeftClawBone : RightClawBone);
-        }
-        else if (where == 8)
-        {
-            scale = F32(static_cast<double>(scale) - LightningShrink);
-            place = bonePoint(TailBone);
-        }
-        else if (where == 9 || where == 10)
-        {
-            effect.alive = false;
-            effect.alpha = 0.0f;
-        }
-        else
-        {
-            scale = F32(static_cast<double>(scale) + LightningGrowth);
-            place.x = Shifted((random.Next() % LightningSpreadX) - LightningCentreX, place.x);
-            place.y = Shifted((random.Next() % LightningSpreadY) - LightningCentreY, place.y);
-            place.z = F32(static_cast<double>(place.z) + LightningLift);
-        }
+        PlaceTheLightning(effect, random, bonePoint);
+        const glm::vec3& place = effect.transform.position;
         effect.previousPosition = place;
         // 0x51ddab..0x51dded: the stored light minus 0.3f, each channel on the x87 until its fstp.
         const glm::vec3 flare(F32(static_cast<double>(effect.light.x) - LightningScaleBase),

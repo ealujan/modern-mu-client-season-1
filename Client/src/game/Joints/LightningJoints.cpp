@@ -534,23 +534,13 @@ Core::Expected<void, std::string> StepTheChain(Kernel::JointState& joint, const 
     return Core::Unexpected(std::string("0x5370e8: la luz de la partícula 0x5ca del joint 0x614/0xf es la que dejó el "
                                         "joint anterior en [ebp-0x18] (indefinido, Q-C1622)"));
 }
-} // namespace
 
-Core::Expected<void, std::string> StepLightningJoint(Kernel::JointState& joint,
-                                                     const JointKernels::StepServices& services)
+// Where the bolt starts and the point it turns toward first.
+Core::Expected<glm::vec3, std::string> StartTheBolt(Kernel::JointState& joint,
+                                                    const JointKernels::StepServices& services, CrtRandom& random)
 {
-    const std::int32_t subtype = joint.subtype;
-    // 0x536956/0x536964: the /0xf does not turn (no points and with its jump) and goes to 0x537064.
-    if (subtype == 0xf)
-        return StepTheChain(joint, services);
-    // 0x536841..0x536856: the /6 is rebuilt only with life at 4 or less; the /8 has no case.
-    if ((subtype == 6 && joint.life > 4) || subtype == 8)
-        return {};
-    if (services.random == nullptr)
-        return StepWithoutRandom(joint);
-    CrtRandom& random = *services.random;
     glm::vec3 scratch{}; // [ebp−0xc]: the point of the /4 and /9, and then each segment's advance.
-    switch (subtype)
+    switch (joint.subtype)
     {
     case 4: // 0x53686f..0x5368f1: at the target, with the 0x5fd sprite 30 higher.
     {
@@ -579,6 +569,13 @@ Core::Expected<void, std::string> StepLightningJoint(Kernel::JointState& joint,
     default:
         break;
     }
+    return scratch;
+}
+
+Core::Expected<void, std::string> DrawTheSegments(Kernel::JointState& joint, const JointKernels::StepServices& services,
+                                                  CrtRandom& random, glm::vec3 scratch)
+{
+    const std::int32_t subtype = joint.subtype;
     // 0x53694a..0x536e8a: one segment per point, unless it arrives.
     for (std::int32_t iteration = 0; iteration < joint.maximumCount; ++iteration)
     {
@@ -613,6 +610,28 @@ Core::Expected<void, std::string> StepLightningJoint(Kernel::JointState& joint,
         for (int axis = 0; axis < 3; ++axis)
             joint.position[axis] = F32(D(moved[axis]) + D(joint.position[axis]));
     }
+    return {};
+}
+} // namespace
+
+Core::Expected<void, std::string> StepLightningJoint(Kernel::JointState& joint,
+                                                     const JointKernels::StepServices& services)
+{
+    const std::int32_t subtype = joint.subtype;
+    // 0x536956/0x536964: the /0xf does not turn (no points and with its jump) and goes to 0x537064.
+    if (subtype == 0xf)
+        return StepTheChain(joint, services);
+    // 0x536841..0x536856: the /6 is rebuilt only with life at 4 or less; the /8 has no case.
+    if ((subtype == 6 && joint.life > 4) || subtype == 8)
+        return {};
+    if (services.random == nullptr)
+        return StepWithoutRandom(joint);
+    CrtRandom& random = *services.random;
+    const auto scratch = StartTheBolt(joint, services, random);
+    if (!scratch.HasValue())
+        return Core::Unexpected(scratch.Error());
+    if (auto drawn = DrawTheSegments(joint, services, random, scratch.Value()); !drawn.HasValue())
+        return drawn;
     // 0x537045..0x53705f: the /7 ends at the target.
     if (subtype == 7)
         joint.position = joint.targetPosition;

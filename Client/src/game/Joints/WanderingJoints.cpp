@@ -138,6 +138,105 @@ void Glint(Particles::FrameSprites& sprites, Crt::CrtRandom& random, std::uint16
     const float scale = F32(static_cast<double>(random.Next() % 2 + 8) * D(factor));
     static_cast<void>(sprites.Create(texture, position, scale, light, rotation, 0));
 }
+
+// 0x53a89e..0x53a96c: the access to the step counter (0x7d3a0f0, 4 rand() when closing it at 0), like the fairy;
+// 0x53a971..0x53a9ba: the phase is the counter (negated in even slots) plus the slot · 53731.
+std::int32_t PhaseOf(const JointKernels::StepServices& services, Crt::CrtRandom& random)
+{
+    const auto steps = std::bit_cast<std::uint32_t>(services.cloth->logicSteps);
+    if (services.cloth->openCounterAccesses == 0)
+        for (std::uint16_t draw = 0; draw < Models::SmallLogicalCloseRandoms; ++draw)
+            static_cast<void>(random.Next());
+    const auto index = static_cast<std::uint32_t>(services.index);
+    constexpr std::uint32_t PhaseStride = 53731;
+    return std::bit_cast<std::int32_t>(index * PhaseStride + ((index & 1u) != 0 ? steps : 0u - steps));
+}
+
+Core::Expected<void, std::string> BlendWithTheOwner(Kernel::JointState& joint, std::int32_t phase, std::uint32_t index,
+                                                    const Reach& reach)
+{
+    const std::int32_t subtype = joint.subtype;
+    // 0x53acda..0x53adf3: per axis, the blend with the owner's point shifted by cos(arg · 0.01f) · 25, with arg the
+    // phase / 10 + k + the slot · 51231 (k by 3711).
+    const glm::vec3* anchor = Anchor(joint);
+    if (anchor == nullptr)
+        return Core::Unexpected(std::format("0x53ad5e: falta el dueño del joint 0x60f/{:#x}", subtype));
+    constexpr double Hundredth = Math::HundredthAsDouble; // 0x6b88d4
+    constexpr std::uint32_t PlaceStride = 51231, AxisStride = 0xe7f;
+    const double rest = 100.0 - D(reach.blend);
+    for (std::uint32_t axis = 0; axis < 3; ++axis)
+    {
+        const std::uint32_t whole = std::bit_cast<std::uint32_t>(phase / 10) + axis * AxisStride + index * PlaceStride;
+        const float argument = F32(static_cast<double>(std::bit_cast<std::int32_t>(whole)) * Hundredth);
+        const auto wave = Math::Detail::CosineDoubleProductPC53(D(argument), 25.0);
+        if (!wave)
+            return Core::Unexpected(
+                std::format("0x53ad53: el vaivén del joint 0x60f/{:#x} excede el perfil PC53", subtype));
+        const double point = (*wave + D((*anchor)[static_cast<int>(axis)])) * rest;
+        auto& coordinate = joint.position[static_cast<int>(axis)];
+        coordinate = F32((D(reach.blend) * D(coordinate) + point) * Hundredth);
+    }
+    return {};
+}
+
+Core::Expected<void, std::string> GlintAndHit(Kernel::JointState& joint, const JointKernels::StepServices& services,
+                                              Crt::CrtRandom& random)
+{
+    const std::int32_t subtype = joint.subtype;
+    // 0x53ae12..0x53aebe: the sprites' light; with skill 1, the arrow follows the joint and hits (0x520170).
+    glm::vec3 glow{0.5f, 0.5f, 1};
+    if (subtype == ArrowWanderSubtype)
+        glow = {std::bit_cast<float>(0x3e99999au), std::bit_cast<float>(0x3e99999au), 0.5f};
+    else if (subtype == PinkWanderSubtype)
+        glow = {std::bit_cast<float>(0x3f666666u), std::bit_cast<float>(0x3ecccccdu),
+                std::bit_cast<float>(0x3f19999au)};
+    if (subtype != WanderSubtype && joint.skill == 1)
+    {
+        Effects::ModelEffect* arrow = ArrowOwner(joint);
+        arrow->transform.position = joint.position;
+        if (services.effectHit == nullptr || !*services.effectHit)
+            return Core::Unexpected(
+                std::format("0x53ae6d: falta el choque de la flecha (0x520170) del joint 0x60f/{:#x}", subtype));
+        if (auto hit = (*services.effectHit)(*arrow); !hit.HasValue())
+            return hit;
+    }
+    // 0x53aec1..0x53afb5: the 0x5fd at 0.1f and two 0x5ac at 0.18f.
+    constexpr std::uint16_t Flare = 0x5fd, Shine = 0x5ac;
+    constexpr float FlareStep = std::bit_cast<float>(0x3dcccccdu); // 0x6b87b8
+    constexpr float ShineStep = std::bit_cast<float>(0x3e3851ecu); // 0x6ba2d0
+    Glint(*services.sprites, random, Flare, joint.position, glow, FlareStep);
+    Glint(*services.sprites, random, Shine, joint.position, glow, ShineStep);
+    Glint(*services.sprites, random, Shine, joint.position, glow, ShineStep);
+    return {};
+}
+
+Core::Expected<void, std::string> BurstAndFade(Kernel::JointState& joint, const JointKernels::StepServices& services,
+                                               Crt::CrtRandom& random)
+{
+    const std::int32_t subtype = joint.subtype;
+    // 0x53afc0..0x53b017: the /7 and /0x19 in their last life, the 0x5ed/1 particle at scale 0.6f.
+    if (subtype != ArrowWanderSubtype && joint.life == 1)
+    {
+        constexpr std::int32_t Burst = 0x5ed;
+        constexpr float BurstScale = std::bit_cast<float>(0x3f19999au);
+        const bool made = services.particles != nullptr &&
+                          services.particles
+                              ->CreateChecked({Burst, joint.position, glm::vec3(0), glm::vec3(1), 1, BurstScale},
+                                              services.worldClock, random)
+                              .HasValue();
+        if (!made)
+            return Core::Unexpected(std::format("0x53b017: falló la partícula 0x5ed/1 del joint 0x60f/{:#x}", subtype));
+    }
+    // 0x53b318..0x53b363: the /7 and /0xb do not fade; the /0x19, by 0.7692308f with less than 10 life.
+    constexpr std::int32_t FadeLife = 10;
+    if (subtype == PinkWanderSubtype && joint.life < FadeLife)
+    {
+        constexpr double Fade = static_cast<double>(std::bit_cast<float>(0x3f44ec4fu)); // 0x6ba240
+        for (int channel = 0; channel < 3; ++channel)
+            joint.light[channel] = F32(D(joint.light[channel]) * Fade);
+    }
+    return {};
+}
 } // namespace
 
 void CreateWanderingJoint(Kernel::JointState& joint, const Kernel::JointRequest& request, Crt::CrtRandom& random)
@@ -194,19 +293,11 @@ Core::Expected<void, std::string> StepWanderingJoint(Kernel::JointState& joint,
             return {};
         }
     }
-    // 0x53a89e..0x53a96c: the access to the step counter (0x7d3a0f0, 4 rand() when closing it at 0), like the fairy.
     if (services.cloth == nullptr || services.random == nullptr || services.sprites == nullptr)
         return Core::Unexpected(
             std::format("0x53a89e: faltan el contador, el RNG o los sprites del joint 0x60f/{:#x}", subtype));
     Crt::CrtRandom& random = *services.random;
-    const auto steps = std::bit_cast<std::uint32_t>(services.cloth->logicSteps);
-    if (services.cloth->openCounterAccesses == 0)
-        for (std::uint16_t draw = 0; draw < Models::SmallLogicalCloseRandoms; ++draw)
-            static_cast<void>(random.Next());
-    // 0x53a971..0x53a9ba: the phase is the counter (negated in even slots) plus the slot · 53731.
-    const auto index = static_cast<std::uint32_t>(services.index);
-    constexpr std::uint32_t PhaseStride = 53731;
-    const auto phase = std::bit_cast<std::int32_t>(index * PhaseStride + ((index & 1u) != 0 ? steps : 0u - steps));
+    const std::int32_t phase = PhaseOf(services, random);
     const Rates rates = subtype == ArrowWanderSubtype
                             ? Rates{std::bit_cast<float>(0x3d9374bcu), // 0x6ba2d8, 0.072f
                                     std::bit_cast<float>(0x3dbc5048u), std::bit_cast<float>(0x3e2af4f1u)}
@@ -227,74 +318,14 @@ Core::Expected<void, std::string> StepWanderingJoint(Kernel::JointState& joint,
     joint.position = {F32(reach.radius * D(x) + D(joint.targetPosition.x)),
                       F32(reach.radius * D(y) + D(joint.targetPosition.y)),
                       F32(reach.radius * D(upward) + D(joint.targetPosition.z))};
-    // 0x53acda..0x53adf3: per axis, the blend with the owner's point shifted by cos(arg · 0.01f) · 25, with arg the
-    // phase / 10 + k + the slot · 51231 (k by 3711).
-    const glm::vec3* anchor = Anchor(joint);
-    if (anchor == nullptr)
-        return Core::Unexpected(std::format("0x53ad5e: falta el dueño del joint 0x60f/{:#x}", subtype));
-    constexpr double Hundredth = Math::HundredthAsDouble; // 0x6b88d4
-    constexpr std::uint32_t PlaceStride = 51231, AxisStride = 0xe7f;
-    const double rest = 100.0 - D(reach.blend);
-    for (std::uint32_t axis = 0; axis < 3; ++axis)
-    {
-        const std::uint32_t whole = std::bit_cast<std::uint32_t>(phase / 10) + axis * AxisStride + index * PlaceStride;
-        const float argument = F32(static_cast<double>(std::bit_cast<std::int32_t>(whole)) * Hundredth);
-        const auto wave = Math::Detail::CosineDoubleProductPC53(D(argument), 25.0);
-        if (!wave)
-            return Core::Unexpected(
-                std::format("0x53ad53: el vaivén del joint 0x60f/{:#x} excede el perfil PC53", subtype));
-        const double point = (*wave + D((*anchor)[static_cast<int>(axis)])) * rest;
-        auto& coordinate = joint.position[static_cast<int>(axis)];
-        coordinate = F32((D(reach.blend) * D(coordinate) + point) * Hundredth);
-    }
+    if (auto blended = BlendWithTheOwner(joint, phase, static_cast<std::uint32_t>(services.index), reach);
+        !blended.HasValue())
+        return blended;
     // 0x53ae06: the /7, 100 higher.
     if (subtype == WanderSubtype)
         joint.position.z = F32(D(joint.position.z) + 100);
-    // 0x53ae12..0x53aebe: the sprites' light; with skill 1, the arrow follows the joint and hits (0x520170).
-    glm::vec3 glow{0.5f, 0.5f, 1};
-    if (subtype == ArrowWanderSubtype)
-        glow = {std::bit_cast<float>(0x3e99999au), std::bit_cast<float>(0x3e99999au), 0.5f};
-    else if (subtype == PinkWanderSubtype)
-        glow = {std::bit_cast<float>(0x3f666666u), std::bit_cast<float>(0x3ecccccdu),
-                std::bit_cast<float>(0x3f19999au)};
-    if (subtype != WanderSubtype && joint.skill == 1)
-    {
-        Effects::ModelEffect* arrow = ArrowOwner(joint);
-        arrow->transform.position = joint.position;
-        if (services.effectHit == nullptr || !*services.effectHit)
-            return Core::Unexpected(
-                std::format("0x53ae6d: falta el choque de la flecha (0x520170) del joint 0x60f/{:#x}", subtype));
-        if (auto hit = (*services.effectHit)(*arrow); !hit.HasValue())
-            return hit;
-    }
-    // 0x53aec1..0x53afb5: the 0x5fd at 0.1f and two 0x5ac at 0.18f.
-    constexpr std::uint16_t Flare = 0x5fd, Shine = 0x5ac;
-    constexpr float FlareStep = std::bit_cast<float>(0x3dcccccdu); // 0x6b87b8
-    constexpr float ShineStep = std::bit_cast<float>(0x3e3851ecu); // 0x6ba2d0
-    Glint(*services.sprites, random, Flare, joint.position, glow, FlareStep);
-    Glint(*services.sprites, random, Shine, joint.position, glow, ShineStep);
-    Glint(*services.sprites, random, Shine, joint.position, glow, ShineStep);
-    // 0x53afc0..0x53b017: the /7 and /0x19 in their last life, the 0x5ed/1 particle at scale 0.6f.
-    if (subtype != ArrowWanderSubtype && joint.life == 1)
-    {
-        constexpr std::int32_t Burst = 0x5ed;
-        constexpr float BurstScale = std::bit_cast<float>(0x3f19999au);
-        const bool made = services.particles != nullptr &&
-                          services.particles
-                              ->CreateChecked({Burst, joint.position, glm::vec3(0), glm::vec3(1), 1, BurstScale},
-                                              services.worldClock, random)
-                              .HasValue();
-        if (!made)
-            return Core::Unexpected(std::format("0x53b017: falló la partícula 0x5ed/1 del joint 0x60f/{:#x}", subtype));
-    }
-    // 0x53b318..0x53b363: the /7 and /0xb do not fade; the /0x19, by 0.7692308f with less than 10 life.
-    constexpr std::int32_t FadeLife = 10;
-    if (subtype == PinkWanderSubtype && joint.life < FadeLife)
-    {
-        constexpr double Fade = static_cast<double>(std::bit_cast<float>(0x3f44ec4fu)); // 0x6ba240
-        for (int channel = 0; channel < 3; ++channel)
-            joint.light[channel] = F32(D(joint.light[channel]) * Fade);
-    }
-    return {};
+    if (auto glinted = GlintAndHit(joint, services, random); !glinted.HasValue())
+        return glinted;
+    return BurstAndFade(joint, services, random);
 }
 } // namespace Client::Joints::JointFamilies

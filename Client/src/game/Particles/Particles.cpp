@@ -26,6 +26,7 @@
 #include <glm/ext/vector_float3.hpp>
 
 #include <algorithm>
+#include <array>
 #include <bit>
 #include <cmath>
 #include <cstddef>
@@ -1092,94 +1093,69 @@ bool IsDrop(const Particle& particle)
     return particle.type == DropParticle && particle.subtype >= 0 && particle.subtype <= LastDropSubtype;
 }
 
-std::optional<ParticleError> BindingError(std::int32_t type, std::int32_t subtype)
+bool TakesAnySubtype(std::int32_t type)
 {
-    if (IsEffectParticle(type, subtype))
-        return std::nullopt;
-    if (IsSwellLifeParticle(type, subtype))
-        return std::nullopt;
     // 0x54109f and 0x54573f: the 5ca handles any subtype; the /1 and the /2 also have their own (0x5410d9, 0x545745).
-    if (type == ThunderParticle)
-        return std::nullopt;
-    if (type == ShinyParticle || type == FairySparkParticle)
-        return IsNoriaParticle(type, subtype) ? std::nullopt : std::optional(ParticleError::UnsupportedSubtype);
-    if (type == Particle67 || type == Particle68)
-    {
-        return subtype == 0 ? std::nullopt : std::optional(ParticleError::UnsupportedSubtype);
-    }
-    // 0x542d60 and 0x546fa2: the 607 from 0 to 4.
-    if (type == DropParticle)
-    {
-        return subtype >= 0 && subtype <= LastDropSubtype ? std::nullopt
-                                                          : std::optional(ParticleError::UnsupportedSubtype);
-    }
     // 0x541172 and 0x5457a5: the fire handles any subtype (those outside its cases, with nothing of their own).
-    if (IsFireType(type))
-        return std::nullopt;
-    // 0x540260 and 0x544e87: the /2, the /3 and the /4 (those of 0x1b6 and Crywolf's hand).
-    if (type == MagicSparkParticle)
-        return subtype >= 2 && subtype <= 4 ? std::nullopt : std::optional(ParticleError::UnsupportedSubtype);
     // 0x540d13..0x54109e and 0x545565: the 5da handles any subtype (those outside 0..9, only with the turn).
-    if (type == MissileFireParticle)
-        return std::nullopt;
-    if (type == BreathParticle)
-    {
-        return subtype == CrywolfTideSmokeSubtype || subtype == CrywolfSwingSmokeSubtype ||
-                       subtype == MissileSmokeSubtype || subtype == ExplosionSmokeSubtype ||
-                       subtype == ViperSmokeSubtype || subtype == BreathSubtype || subtype == WorldSmokeSubtype ||
-                       subtype == CrywolfSmokeSubtype || subtype == CrywolfRisingSmokeSubtype ||
-                       subtype == StoneDustSubtype
-                   ? std::nullopt
-                   : std::optional(ParticleError::UnsupportedSubtype);
-    }
-    if (type == BubbleParticle)
-        return subtype == 0 ? std::nullopt : std::optional(ParticleError::UnsupportedSubtype);
     // 0x542c4b and 0x546da6: the flowers 608..60a are born without reading the subtype and their step only checks the
     // /0 and the /1; 0x542d01 and 0x546f0d: the 62b outside the /0 only has the prefix; 0x543bf1 and 0x547d42: the 6ae
     // does not read the subtype.
-    if (IsFlowerType(type) || type == FlareColumnParticle || type == HoleParticle)
-        return std::nullopt;
+    // 0x542a94 and 0x545ce3: the 5ee does not read the subtype.
+    // 0x543939 and 0x5478d7: the 6ad handles any subtype (those outside /0 and /1 are born with nothing of their own).
+    // 0x5443ae and 0x5481ab: neither does the 6eb.
+    // 0x542b3b and 0x546b04: the 5e4 does not read the subtype.
+    // 0x540bb2 and 0x545419: the 5d5 handles any subtype (those outside the table, like the /0 without its scale).
+    return type == ThunderParticle || IsFireType(type) || type == MissileFireParticle || IsFlowerType(type) ||
+           type == FlareColumnParticle || type == HoleParticle || type == BlazeParticle || type == CinderParticle ||
+           type == ShockWaveParticle || type == BloodParticle || type == SiegeBlessingParticle ||
+           type == LightningParticle;
+}
+
+// Whether a type that reads its subtype takes this one; nothing for a type without a kernel.
+std::optional<bool> AcceptsTheSubtype(std::int32_t type, std::int32_t subtype)
+{
+    if (type == ShinyParticle || type == FairySparkParticle)
+        return IsNoriaParticle(type, subtype);
+    if (type == Particle67 || type == Particle68 || type == BubbleParticle)
+        return subtype == 0;
+    // 0x542d60 and 0x546fa2: the 607 from 0 to 4.
+    if (type == DropParticle)
+        return subtype >= 0 && subtype <= LastDropSubtype;
+    // 0x540260 and 0x544e87: the /2, the /3 and the /4 (those of 0x1b6 and Crywolf's hand).
+    if (type == MagicSparkParticle)
+        return subtype >= 2 && subtype <= 4;
+    if (type == BreathParticle)
+        return subtype == CrywolfTideSmokeSubtype || subtype == CrywolfSwingSmokeSubtype ||
+               subtype == MissileSmokeSubtype || subtype == ExplosionSmokeSubtype || subtype == ViperSmokeSubtype ||
+               subtype == BreathSubtype || subtype == WorldSmokeSubtype || subtype == CrywolfSmokeSubtype ||
+               subtype == CrywolfRisingSmokeSubtype || subtype == StoneDustSubtype;
     // 0x54271f: the 5f3 and the 5f6 with the /0 (Chaos Castle's stones, 0x405630 and 0x405e00) and the /1 (the path,
     // 0x403c0c, and the +0x3e5 brake, 0x506a73).
-    if (IsDustType(type))
-        return subtype == 0 || subtype == 1 ? std::nullopt : std::optional(ParticleError::UnsupportedSubtype);
+    if (IsDustType(type) || type == PoundingBallParticle)
+        return subtype == 0 || subtype == 1;
     if (type == FireworkParticle)
-        return subtype >= -1 && subtype <= 29 ? std::nullopt : std::optional(ParticleError::UnsupportedSubtype);
-    if (type == PoundingBallParticle)
-        return subtype == 0 || subtype == 1 ? std::nullopt : std::optional(ParticleError::UnsupportedSubtype);
+        return subtype >= -1 && subtype <= 29;
     if (type == ExplosionParticle)
-        return subtype >= 0 && subtype <= 2 ? std::nullopt : std::optional(ParticleError::UnsupportedSubtype);
-    // 0x542a94 and 0x545ce3: the 5ee does not read the subtype.
-    if (type == BlazeParticle)
-        return std::nullopt;
-    // 0x543939 and 0x5478d7: the 6ad handles any subtype (those outside /0 and /1 are born with nothing of their own).
-    if (type == CinderParticle)
-        return std::nullopt;
-    // 0x5443ae and 0x5481ab: neither does the 6eb.
-    if (type == ShockWaveParticle)
-        return std::nullopt;
-    // 0x542b3b and 0x546b04: the 5e4 does not read the subtype.
-    if (type == BloodParticle || type == SiegeBlessingParticle)
-        return std::nullopt;
-    // 0x540bb2 and 0x545419: the 5d5 handles any subtype (those outside the table, like the /0 without its scale).
-    if (type == LightningParticle)
-        return std::nullopt;
+        return subtype >= 0 && subtype <= 2;
     if (type == HandShineParticle)
-        return IsHandShine(type, subtype) ? std::nullopt : std::optional(ParticleError::UnsupportedSubtype);
+        return IsHandShine(type, subtype);
     if (type == SparkParticle)
-    {
         return subtype == TeleportSparkSubtype || subtype == RavenSparkSubtype || subtype == MapSparkSubtype ||
-                       subtype == BowSparkSubtype || IsWeaponSpark(type, subtype) || IsFenrirSpark(type, subtype)
-                   ? std::nullopt
-                   : std::optional(ParticleError::UnsupportedSubtype);
-    }
+               subtype == BowSparkSubtype || IsWeaponSpark(type, subtype) || IsFenrirSpark(type, subtype);
     if (type == CloudParticle)
-    {
-        return subtype == LoginCloudSubtype || subtype == 8 || subtype == CrywolfCloudSubtype
-                   ? std::nullopt
-                   : std::optional(ParticleError::UnsupportedSubtype);
-    }
-    return ParticleError::UnsupportedType;
+        return subtype == LoginCloudSubtype || subtype == 8 || subtype == CrywolfCloudSubtype;
+    return std::nullopt;
+}
+
+std::optional<ParticleError> BindingError(std::int32_t type, std::int32_t subtype)
+{
+    if (IsEffectParticle(type, subtype) || IsSwellLifeParticle(type, subtype) || TakesAnySubtype(type))
+        return std::nullopt;
+    const auto accepted = AcceptsTheSubtype(type, subtype);
+    if (!accepted)
+        return ParticleError::UnsupportedType;
+    return *accepted ? std::nullopt : std::optional(ParticleError::UnsupportedSubtype);
 }
 
 // 0x53fe9c..0x53ff37: interleaved copies and a reread of P, without a snapshot or a reset of the reused slot.
@@ -1228,25 +1204,64 @@ void CreateTheTeleportSpark(Particle& particle, Crt::CrtRandom& random)
         Math::OriginalVectorRotate(glm::vec3(0.0f, Speed, 0.0f), Math::OriginalAngleMatrix(particle.angles));
 }
 
+constexpr double FireTallScaleStep = static_cast<double>(std::bit_cast<float>(0x3c449ba6u)); // 0x6ba334, 0.012f
+constexpr int FireTallScaleSpan = 16, FireTallScaleBase = 150;
+
+// 0x541253..0x5412bf: life 20, rises straight and does not use the requested scale.
+void CreateTheFireFountain(Particle& particle, Crt::CrtRandom& random)
+{
+    constexpr std::int32_t ShortFireLife = 20;                                              // 0x541253
+    constexpr double FountainStep = static_cast<double>(std::bit_cast<float>(0x3e19999au)); // 0x6b8ae8, 0.15f
+    constexpr int FountainSpan = 128, FountainBase = 128;
+    particle.life = ShortFireLife;
+    particle.velocity.x = 0.0f;
+    particle.velocity.y = 0.0f;
+    particle.velocity.z = F32(static_cast<double>(random.Next() % FountainSpan + FountainBase) * FountainStep);
+    particle.rotation = static_cast<float>(random.Next() % FullTurn);
+    particle.scale =
+        F32(static_cast<double>(random.Next() % FireTallScaleSpan + FireTallScaleBase) * FireTallScaleStep);
+}
+
+// 0x5412d2 (/7) and 0x54132c (/11, which sets the life back to 24): the speed (0; ((rand() & 31) − 16) · −0.1f; 0) and
+// the scale ((rand() & 63) + 128) · 0.008f plus the requested one.
+void CreateTheSwayingFire(Particle& particle, Crt::CrtRandom& random, std::int32_t subtype, float argumentScale)
+{
+    constexpr double SwayScaleStep = static_cast<double>(std::bit_cast<float>(0x3c03126fu)); // 0x6ba330, 0.008f
+    constexpr int SwaySpan = 32, SwayCenter = 16;
+    if (subtype == FireLongSwaySubtype)
+        particle.life = FireLife;
+    particle.velocity.x = 0.0f;
+    const int sway = random.Next() % SwaySpan - SwayCenter;
+    particle.velocity.z = 0.0f;
+    particle.velocity.y = F32(static_cast<double>(sway) * FireSpeed);
+    particle.scale = F32(static_cast<double>(random.Next() % FireScaleSpan + FireScaleBase) * SwayScaleStep +
+                         static_cast<double>(argumentScale));
+}
+
+// 0x54138a..0x5413bf: the start (+0x6c) is (r; r; 190 − |r| · 1.5) with r = rand() % 60 − 30; the step adds the
+// owner's position.
+void CreateTheFireRing(Particle& particle, Crt::CrtRandom& random)
+{
+    constexpr int RingSpan = 60, RingCenter = 30;
+    constexpr double RingTop = 190.0; // 0x6b8a08
+    constexpr double RingSlope = 1.5; // 0x6b8b94
+    const int offset = random.Next() % RingSpan - RingCenter;
+    particle.start.x = static_cast<float>(offset);
+    particle.start.y = static_cast<float>(offset);
+    particle.start.z = F32(RingTop - static_cast<double>(offset < 0 ? -offset : offset) * RingSlope);
+}
+
 // 0x541172..0x54140a, the same case for 5d9, 5db and 5dc: life 24, the speed (0; ((rand() & 15) + 32) · −0.1f; 0),
 // each subtype's part (read once, after the first rand(), at 0x541197), the /1's scale (0x5413c2 rereads the subtype)
 // and the final turn. The subtypes without a case (2..4, 6, 8, 10 and those outside) only do the common part.
 void CreateTheFire(Particle& particle, Crt::CrtRandom& random)
 {
-    constexpr std::int32_t ShortFireLife = 20;                                               // 0x541253
-    constexpr double FountainStep = static_cast<double>(std::bit_cast<float>(0x3e19999au));  // 0x6b8ae8, 0.15f
-    constexpr double TallScaleStep = static_cast<double>(std::bit_cast<float>(0x3c449ba6u)); // 0x6ba334, 0.012f
-    constexpr double SwayScaleStep = static_cast<double>(std::bit_cast<float>(0x3c03126fu)); // 0x6ba330, 0.008f
-    constexpr int TallScaleSpan = 16, TallScaleBase = 150, FountainSpan = 128, FountainBase = 128;
-    constexpr int SwaySpan = 32, SwayCenter = 16, RingSpan = 60, RingCenter = 30;
-    constexpr double RingTop = 190.0; // 0x6b8a08
-    constexpr double RingSlope = 1.5; // 0x6b8b94
     const float argumentScale = particle.scale;
     particle.life = FireLife;
     particle.velocity.x = 0.0f;
     const int speed = (random.Next() % FireSpeedSpan) + FireSpeedBase;
     particle.velocity.z = 0.0f;
-    const std::int32_t subtype = particle.subtype; // Relectura posterior a R1 (00541197).
+    const std::int32_t subtype = particle.subtype;
     particle.velocity.y = F32(static_cast<double>(speed) * FireSpeed);
     switch (subtype)
     {
@@ -1261,42 +1276,19 @@ void CreateTheFire(Particle& particle, Crt::CrtRandom& random)
         // 0x54120b: the final turn overrides this rand()'s.
         particle.rotation = static_cast<float>(random.Next() % FullTurn);
         particle.scale =
-            F32((static_cast<double>(random.Next() % TallScaleSpan + TallScaleBase) * argumentScale) * TallScaleStep);
+            F32((static_cast<double>(random.Next() % FireTallScaleSpan + FireTallScaleBase) * argumentScale) *
+                FireTallScaleStep);
         break;
     case FireFountainSubtype:
-        // 0x541253..0x5412bf: life 20, rises straight and does not use the requested scale.
-        particle.life = ShortFireLife;
-        particle.velocity.x = 0.0f;
-        particle.velocity.y = 0.0f;
-        particle.velocity.z = F32(static_cast<double>(random.Next() % FountainSpan + FountainBase) * FountainStep);
-        particle.rotation = static_cast<float>(random.Next() % FullTurn);
-        particle.scale = F32(static_cast<double>(random.Next() % TallScaleSpan + TallScaleBase) * TallScaleStep);
+        CreateTheFireFountain(particle, random);
         break;
     case FireSwaySubtype:
     case FireLongSwaySubtype:
-        // 0x5412d2 (/7) and 0x54132c (/11, which sets the life back to 24): the speed (0; ((rand() & 31) − 16) · −0.1f;
-        // 0) and the scale ((rand() & 63) + 128) · 0.008f plus the requested one.
-        if (subtype == FireLongSwaySubtype)
-            particle.life = FireLife;
-        particle.velocity.x = 0.0f;
-        {
-            const int sway = random.Next() % SwaySpan - SwayCenter;
-            particle.velocity.z = 0.0f;
-            particle.velocity.y = F32(static_cast<double>(sway) * FireSpeed);
-        }
-        particle.scale = F32(static_cast<double>(random.Next() % FireScaleSpan + FireScaleBase) * SwayScaleStep +
-                             static_cast<double>(argumentScale));
+        CreateTheSwayingFire(particle, random, subtype, argumentScale);
         break;
     case FireRingSubtype:
-    {
-        // 0x54138a..0x5413bf: the start (+0x6c) is (r; r; 190 − |r| · 1.5) with r = rand() % 60 − 30; the step adds the
-        // owner's position.
-        const int offset = random.Next() % RingSpan - RingCenter;
-        particle.start.x = static_cast<float>(offset);
-        particle.start.y = static_cast<float>(offset);
-        particle.start.z = F32(RingTop - static_cast<double>(offset < 0 ? -offset : offset) * RingSlope);
+        CreateTheFireRing(particle, random);
         break;
-    }
     default:
         break;
     }
@@ -2032,6 +2024,437 @@ Core::Expected<void, ParticleError> StepTheOrbit(Particle& particle, IParticleTr
         return FallTheSetOrbit(particle, actorActions, ownerStates);
     return {};
 }
+
+// What a case of 0x53fe70 reads besides its slot: the spawn and the services of the overload that asked for it.
+struct ParticleCreation
+{
+    const ParticleSpawn& spawn;
+    float legacyClock;
+    const float* worldClock;
+    Crt::CrtRandom& random;
+    IParticleTrigonometry* trigonometry;
+    std::optional<std::int32_t> scene;
+    ParticleOwner typedOwner;
+    const glm::vec3* ownerPosition;
+    const ParticleTerrainHeight* terrainHeight;
+};
+
+using ParticleResult = Core::Expected<void, ParticleError>;
+
+// One case of 0x53fe70: the first kernel of the table whose `matches` holds creates the particle.
+struct CreateKernel
+{
+    bool (*matches)(const ParticleCreation&);
+    ParticleResult (*create)(Particle&, const ParticleCreation&);
+};
+
+template <bool (*Is)(std::int32_t, std::int32_t)> bool Of(const ParticleCreation& creation)
+{
+    return Is(creation.spawn.type, creation.spawn.subtype);
+}
+
+template <bool (*Is)(std::int32_t)> bool OfTypes(const ParticleCreation& creation)
+{
+    return Is(creation.spawn.type);
+}
+
+template <std::int32_t Type> bool OfType(const ParticleCreation& creation)
+{
+    return creation.spawn.type == Type;
+}
+
+template <std::int32_t Type, std::int32_t Subtype> bool OfSubtype(const ParticleCreation& creation)
+{
+    return creation.spawn.type == Type && creation.spawn.subtype == Subtype;
+}
+
+template <void (*Create)(Particle&, Crt::CrtRandom&)>
+ParticleResult WithRandom(Particle& particle, const ParticleCreation& creation)
+{
+    Create(particle, creation.random);
+    return {};
+}
+
+template <void (*Create)(Particle&, float, Crt::CrtRandom&)>
+ParticleResult WithScale(Particle& particle, const ParticleCreation& creation)
+{
+    Create(particle, creation.spawn.scale, creation.random);
+    return {};
+}
+
+bool IsOrbit(const ParticleCreation& creation)
+{
+    return creation.trigonometry != nullptr && creation.spawn.type == OrbitParticle;
+}
+
+bool IsClockedMap8Smoke(const ParticleCreation& creation)
+{
+    return creation.worldClock != nullptr && IsMap8Smoke(creation.spawn.type, creation.spawn.subtype) &&
+           creation.spawn.subtype != 4;
+}
+
+bool IsMissileSmoke(std::int32_t type, std::int32_t subtype)
+{
+    return type == BreathParticle &&
+           (subtype == MissileSmokeSubtype || subtype == ExplosionSmokeSubtype || subtype == ViperSmokeSubtype);
+}
+
+// 0x53fe70: the 5fd without a character owner (0x53fdb0), the three that read their owner's position at birth (5c6/4,
+// 5de/4 and 5c5/5: 0x540686, 0x5417ba and 0x5403ad) and the mist that asks for the terrain height are rejected before
+// the slot changes; then the binding, except for the families with kernels of their own.
+std::optional<ParticleError> RejectionOf(const ParticleCreation& creation)
+{
+    const std::int32_t type = creation.spawn.type;
+    const std::int32_t subtype = creation.spawn.subtype;
+    if (IsOrbit(creation) && !IsOrbitSubtype(subtype))
+        return ParticleError::UnsupportedSubtype;
+    if (type == HandShineParticle && creation.typedOwner.kind != ParticleOwnerKind::Actor)
+        return ParticleError::MissingOwner;
+    if (creation.ownerPosition == nullptr && NeedsOwnerPosition(type, subtype))
+        return ParticleError::MissingOwner;
+    if ((creation.terrainHeight == nullptr || !*creation.terrainHeight) && NeedsTerrainHeight(type, subtype))
+        return ParticleError::MissingTerrainHeight;
+    if (IsKalimaParticle(type, subtype) || IsSelectionParticle(type, subtype) || IsTrialsParticle(type, subtype) ||
+        IsBloodCastleParticle(type, subtype) || IsOrbit(creation) ||
+        (creation.worldClock != nullptr && IsMap8Smoke(type, subtype)))
+        return std::nullopt;
+    return BindingError(type, subtype);
+}
+
+ParticleResult CreateTheKalimaParticle(Particle& particle, const ParticleCreation& creation)
+{
+    particle.typedOwner = creation.typedOwner;
+    return CreateKalimaParticle(particle, creation.random, creation.scene);
+}
+
+ParticleResult CreateTheSelectionParticle(Particle& particle, const ParticleCreation& creation)
+{
+    particle.typedOwner = creation.typedOwner;
+    CreateSelectionParticle(particle, creation.spawn.scale, creation.random);
+    return {};
+}
+
+ParticleResult CreateTheTrialsParticle(Particle& particle, const ParticleCreation& creation)
+{
+    particle.typedOwner = creation.typedOwner;
+    CreateTrialsParticle(particle, creation.random);
+    return {};
+}
+
+ParticleResult CreateTheEffectParticle(Particle& particle, const ParticleCreation& creation)
+{
+    return CreateEffectParticle(particle, creation.random,
+                                {creation.worldClock, creation.trigonometry, creation.ownerPosition,
+                                 creation.legacyClock, creation.terrainHeight});
+}
+
+// 0x540112..0x54012a: the scale argument is the bone index in +0x44; no rand().
+ParticleResult CreateTheSwellLife(Particle& particle, const ParticleCreation& creation)
+{
+    constexpr std::int32_t Life = 10;
+    constexpr float Scale = 2;
+    particle.typedOwner = creation.typedOwner;
+    particle.life = Life;
+    particle.verticalSpeed = 0;
+    particle.rotation = creation.spawn.scale;
+    particle.scale = Scale;
+    return {};
+}
+
+// 0x542b0e..0x542b28: no rand() or clock. The position from 0x53fdb0 is set by whoever creates it, who has the
+// characters.
+ParticleResult CreateTheHandShine(Particle& particle, const ParticleCreation& creation)
+{
+    particle.typedOwner = creation.typedOwner;
+    particle.life = HandShineLife;
+    particle.angles.x = HandShineTilt;
+    return {};
+}
+
+// 0x53fe70, case 0x638: life 20 and the scale argument, X/Y with rand%30−15, Z+240. Any subtype.
+ParticleResult CreateTheSiegeBlessing(Particle& particle, const ParticleCreation& creation)
+{
+    constexpr int Jitter = 30;
+    constexpr float HalfJitter = 15.0f;
+    constexpr float Height = 240.0f;
+    particle.life = 20;
+    particle.scale = creation.spawn.scale;
+    particle.position.x =
+        F32((static_cast<double>(creation.random.Next() % Jitter) - HalfJitter) + particle.position.x);
+    particle.position.y =
+        F32((static_cast<double>(creation.random.Next() % Jitter) - HalfJitter) + particle.position.y);
+    particle.position.z = F32(static_cast<double>(particle.position.z) + Height);
+    return {};
+}
+
+// 0x54109f: the scale ((rand() & 7) + 6) · scale · 0.1f, the turn +0x50 at 20 and +0x44 rand() % 360. The subtypes
+// that are not the /1 or the /2 keep the prefix's life 2, light and angles.
+ParticleResult CreateTheThunder(Particle& particle, const ParticleCreation& creation)
+{
+    constexpr int ScaleSpan = 8;
+    constexpr int ScaleBase = 6;
+    constexpr float ScaleStep = 0.1f;
+    constexpr float RotationStep = 20;
+    const float scale = creation.spawn.scale;
+    Crt::CrtRandom& random = creation.random;
+    particle.scale = F32((static_cast<double>(random.Next() % ScaleSpan + ScaleBase) * scale) * ScaleStep);
+    const int rotation = random.Next() % FullTurn;
+    particle.verticalSpeed = RotationStep;
+    particle.rotation = static_cast<float>(rotation);
+    if (creation.spawn.subtype == ThunderGraySubtype)
+    {
+        // 0x5410ea: life 10 and the light (0.5; 0.5; 0.5).
+        constexpr std::int32_t GrayLife = 10;
+        particle.life = GrayLife;
+        particle.light = glm::vec3(0.5f);
+    }
+    else if (creation.spawn.subtype == ThunderBoltSubtype)
+    {
+        // 0x541112..0x541167: texture 0x61e, life 10, a third rand() for the scale ((rand() & 7) + 6) · scale · 0.1f
+        // + 0.3f, and +0x44 and +0x50 at 0. Copies the slot's light to the caller's vector (0x541154), which is the
+        // one the prefix gave it: it changes nothing.
+        constexpr std::int32_t BoltTexture = 0x61e;
+        constexpr std::int32_t BoltLife = 10;
+        constexpr double BoltBase = static_cast<double>(std::bit_cast<float>(0x3e99999au)); // 0x6b89dc
+        particle.texture = BoltTexture;
+        particle.life = BoltLife;
+        const int size = random.Next() % ScaleSpan + ScaleBase;
+        particle.scale = F32((static_cast<double>(size) * scale) * static_cast<double>(ScaleStep) + BoltBase);
+        particle.rotation = 0.0f;
+        particle.verticalSpeed = 0.0f;
+    }
+    return {};
+}
+
+ParticleResult CreateTheOrbitParticle(Particle& particle, const ParticleCreation& creation)
+{
+    particle.typedOwner = creation.typedOwner;
+    return CreateTheOrbit(particle, creation.spawn.scale, creation.random, *creation.trigonometry);
+}
+
+ParticleResult CreateTheNoriaParticle(Particle& particle, const ParticleCreation& creation)
+{
+    return CreateNoriaParticle(particle, creation.spawn.scale, creation.random, creation.ownerPosition);
+}
+
+// 0x5424bf: the same three-CRT sequence as 640/0, with life 25 and texture 5f2.
+void CreateTheTideSmoke(Particle& particle, Crt::CrtRandom& random)
+{
+    particle.life = 25;
+    particle.scale = F32(static_cast<double>((random.Next() & 63) + 64) * static_cast<double>(0.01f));
+    particle.rotation = static_cast<float>(random.Next() % 360);
+    particle.verticalSpeed = F32(static_cast<double>((random.Next() & 31) + 60) * static_cast<double>(0.1f));
+}
+
+void CreateTheSwingSmoke(Particle& particle, Crt::CrtRandom& random)
+{
+    particle.life = 30;
+    particle.texture = 0x6b1;
+    particle.rotation = static_cast<float>(random.Next() % 360);
+}
+
+// 0x540f7b..0x54108a: /8 rolls six times and /9 three; the final turn overrides the previous one.
+ParticleResult CreateTheMissileFlame(Particle& particle, const ParticleCreation& creation)
+{
+    const std::int32_t subtype = creation.spawn.subtype;
+    Crt::CrtRandom& random = creation.random;
+    particle.life = 32;
+    if (subtype == 8)
+    {
+        for (int axis = 0; axis < 3; ++axis)
+            particle.position[axis] =
+                F32(static_cast<double>(random.Next() % 20 - 10) + static_cast<double>(particle.position[axis]));
+    }
+    else
+        particle.texture = 0x5ae;
+    particle.rotation = static_cast<float>(random.Next() % 360);
+    particle.verticalSpeed =
+        F32(static_cast<double>(random.Next() % 5 + 5) * static_cast<double>(subtype == 8 ? 0.2f : 0.1f));
+    particle.rotation = static_cast<float>(random.Next() % 360);
+    return {};
+}
+
+// 0x541a36..0x541a8c: the /34 and the /35, life 30, the light (1; 0.2f; 0.2f) and the turn rand() % 360; the /35
+// drops 5 in y and the /34 stays still (0x5435bb).
+ParticleResult CreateTheMissileSmoke(Particle& particle, const ParticleCreation& creation)
+{
+    const std::int32_t subtype = creation.spawn.subtype;
+    particle.life = subtype == MissileSmokeSubtype ? 35 : 30;
+    particle.rotation = static_cast<float>(creation.random.Next() % 360);
+    if (subtype == MissileSmokeSubtype)
+        particle.texture = 0x6f1;
+    else
+    {
+        particle.light = {1, 0.2f, 0.2f};
+        particle.velocity = {0, subtype == ExplosionSmokeSubtype ? -5.0f : 0.0f, 0};
+    }
+    return {};
+}
+
+ParticleResult CreateTheFirework(Particle& particle, const ParticleCreation& creation)
+{
+    Crt::CrtRandom& random = creation.random;
+    particle.angles = {};
+    particle.rotation = static_cast<float>(random.Next() % 360);
+    if (creation.spawn.subtype == -1)
+    {
+        particle.life = 2;
+        particle.scale = 0.25f;
+        return {};
+    }
+    const int divisor = creation.spawn.subtype + 15;
+    const int half = divisor / 2;
+    for (int axis = 0; axis < 3; ++axis)
+        particle.velocity[axis] = F32(static_cast<double>(random.Next() % divisor - half) * static_cast<double>(0.15f));
+    particle.velocity.z = F32(static_cast<double>(particle.velocity.z) + 10.0);
+    particle.life = 50;
+    particle.scale = 0.1f;
+    return {};
+}
+
+// 0x54308a: the third roll still happens even though its vertical speed is not used in /1.
+ParticleResult CreateThePoundingBall(Particle& particle, const ParticleCreation& creation)
+{
+    Crt::CrtRandom& random = creation.random;
+    particle.life = 30;
+    particle.scale = F32(static_cast<double>((random.Next() & 63) + 64) * static_cast<double>(0.01f));
+    particle.rotation = static_cast<float>(random.Next() % 360);
+    particle.verticalSpeed = F32(static_cast<double>((random.Next() & 31) + 60) * static_cast<double>(0.1f));
+    if (creation.spawn.subtype == 1)
+    {
+        particle.texture = 0x6ad;
+        particle.position.z = F32(static_cast<double>(particle.position.z) - 45.0);
+    }
+    return {};
+}
+
+ParticleResult CreateTheDustParticle(Particle& particle, const ParticleCreation& creation)
+{
+    CreateTheDust(particle, creation.spawn.angles, creation.spawn.scale, creation.random);
+    return {};
+}
+
+ParticleResult CreateTheExplosionParticle(Particle& particle, const ParticleCreation& creation)
+{
+    CreateTheExplosion(particle, creation.spawn.scale);
+    return {};
+}
+
+// 0x5443b2: life 7, no rand().
+ParticleResult CreateTheShockWave(Particle& particle, const ParticleCreation&)
+{
+    constexpr std::int32_t ShockWaveLife = 7;
+    particle.life = ShockWaveLife;
+    return {};
+}
+
+// 0x542a94..0x542aa4: life 12 and the requested scale again in +0x10. The sound of 0x542aa7 is played by whoever
+// creates it.
+ParticleResult CreateTheBlaze(Particle& particle, const ParticleCreation& creation)
+{
+    constexpr std::int32_t BlazeLife = 12;
+    particle.life = BlazeLife;
+    particle.scale = creation.spawn.scale;
+    return {};
+}
+
+ParticleResult CreateTheBloodParticle(Particle& particle, const ParticleCreation& creation)
+{
+    CreateTheBlood(particle, creation.spawn.angles, creation.random);
+    return {};
+}
+
+ParticleResult CreateTheLightningParticle(Particle& particle, const ParticleCreation& creation)
+{
+    CreateTheLightning(particle, creation.spawn.light);
+    return {};
+}
+
+// 0x5406e5: life 10, the angles (0, 0, yaw) and the speed, the push (−(rand() % 2 + 2), 0, 0) (the and 0x80000001
+// idiom, fild, fadd 2 of 0x6b8818 and fchs) turned by AngleMatrix of those angles.
+ParticleResult CreateThePushedSpark(Particle& particle, const ParticleCreation& creation)
+{
+    particle.life = SparkLife;
+    particle.angles = glm::vec3(0.0f, 0.0f, creation.spawn.angles.z);
+    const glm::vec3 push(-(static_cast<float>(creation.random.Next() % 2) + SparkPush), 0.0f, 0.0f);
+    particle.velocity = Math::OriginalVectorRotate(push, Math::OriginalAngleMatrix(particle.angles));
+    return {};
+}
+
+// 0x54184b: the breath, the case of every type no kernel takes. The rand() % 32 goes with the and 0x8000001f idiom.
+ParticleResult CreateTheBreath(Particle& particle, const ParticleCreation& creation)
+{
+    Crt::CrtRandom& random = creation.random;
+    particle.life = BreathLife;
+    particle.scale = F32(static_cast<double>((random.Next() % 32) + BreathScaleBase) * BreathScaleStep);
+    particle.angles.x = static_cast<float>(random.Next() % FullTurn);
+    particle.rotation =
+        static_cast<float>(Client::Math::FtolLow(static_cast<double>(
+                               creation.worldClock != nullptr ? *creation.worldClock : creation.legacyClock)) %
+                           FullTurn);
+    return {};
+}
+
+// The cases of 0x53fe70 in the order CreateImpl tries them: where two match, the first one creates.
+constexpr std::array CreateKernels{
+    CreateKernel{&Of<IsKalimaParticle>, &CreateTheKalimaParticle},
+    CreateKernel{&Of<IsSelectionParticle>, &CreateTheSelectionParticle},
+    CreateKernel{&Of<IsTrialsParticle>, &CreateTheTrialsParticle},
+    CreateKernel{&Of<IsBloodCastleParticle>, &WithRandom<CreateBloodCastleParticle>},
+    CreateKernel{&Of<IsMissileFireKernel>, &WithRandom<CreateMissileFire>},
+    CreateKernel{&Of<IsEffectParticle>, &CreateTheEffectParticle},
+    CreateKernel{&Of<IsSwellLifeParticle>, &CreateTheSwellLife},
+    CreateKernel{&OfType<HandShineParticle>, &CreateTheHandShine},
+    CreateKernel{&OfType<SiegeBlessingParticle>, &CreateTheSiegeBlessing},
+    CreateKernel{&OfType<ThunderParticle>, &CreateTheThunder},
+    CreateKernel{&IsOrbit, &CreateTheOrbitParticle},
+    CreateKernel{&IsClockedMap8Smoke, &WithScale<CreateTheMap8Smoke>},
+    CreateKernel{&Of<IsNoriaParticle>, &CreateTheNoriaParticle},
+    CreateKernel{&OfType<Particle67>, &WithRandom<CreateTheParticle67>},
+    CreateKernel{&OfType<DropParticle>, &WithRandom<CreateTheDrop>},
+    CreateKernel{&OfTypes<IsFlowerType>, &WithRandom<CreateTheFlower>},
+    CreateKernel{&OfType<FlareColumnParticle>, &WithRandom<CreateTheFlareColumn>},
+    CreateKernel{&OfType<HoleParticle>, &WithRandom<CreateTheHole>},
+    CreateKernel{&OfTypes<IsFireType>, &WithRandom<CreateTheFire>},
+    CreateKernel{&OfSubtype<BreathParticle, WorldSmokeSubtype>, &WithRandom<CreateTheWorldSmoke>},
+    CreateKernel{&OfSubtype<BreathParticle, CrywolfSmokeSubtype>, &WithRandom<CreateTheCrywolfSmoke>},
+    CreateKernel{&OfSubtype<BreathParticle, CrywolfRisingSmokeSubtype>, &WithRandom<CreateTheRisingSmoke>},
+    CreateKernel{&OfSubtype<BreathParticle, StoneDustSubtype>, &WithRandom<CreateTheStoneDust>},
+    CreateKernel{&OfSubtype<CloudParticle, CrywolfCloudSubtype>, &WithRandom<CreateTheCloud9>},
+    CreateKernel{&OfType<BubbleParticle>, &WithRandom<CreateTheBubble>},
+    CreateKernel{&OfSubtype<BreathParticle, CrywolfTideSmokeSubtype>, &WithRandom<CreateTheTideSmoke>},
+    CreateKernel{&OfType<MagicSparkParticle>, &WithRandom<CreateTheMagicSpark>},
+    CreateKernel{&OfSubtype<BreathParticle, CrywolfSwingSmokeSubtype>, &WithRandom<CreateTheSwingSmoke>},
+    CreateKernel{&OfType<MissileFireParticle>, &CreateTheMissileFlame},
+    CreateKernel{&Of<IsMissileSmoke>, &CreateTheMissileSmoke},
+    CreateKernel{&OfType<FireworkParticle>, &CreateTheFirework},
+    CreateKernel{&OfType<PoundingBallParticle>, &CreateThePoundingBall},
+    CreateKernel{&OfTypes<IsDustType>, &CreateTheDustParticle},
+    CreateKernel{&OfType<ExplosionParticle>, &CreateTheExplosionParticle},
+    CreateKernel{&OfType<CinderParticle>, &WithRandom<CreateTheCinder>},
+    CreateKernel{&OfType<ShockWaveParticle>, &CreateTheShockWave},
+    CreateKernel{&OfType<BlazeParticle>, &CreateTheBlaze},
+    CreateKernel{&OfType<BloodParticle>, &CreateTheBloodParticle},
+    CreateKernel{&OfSubtype<CloudParticle, 8>, &WithScale<CreateTheCloud8>},
+    CreateKernel{&OfType<Particle68>, &WithRandom<CreateTheParticle68>},
+    CreateKernel{&OfType<CloudParticle>, &WithRandom<CreateTheCloud>},
+    CreateKernel{&OfSubtype<SparkParticle, TeleportSparkSubtype>, &WithRandom<CreateTheTeleportSpark>},
+    CreateKernel{&OfSubtype<SparkParticle, MapSparkSubtype>, &WithRandom<CreateTheMapSpark>},
+    CreateKernel{&OfSubtype<SparkParticle, BowSparkSubtype>, &WithScale<CreateTheBowSpark>},
+    CreateKernel{&OfType<LightningParticle>, &CreateTheLightningParticle},
+    CreateKernel{&Of<IsWeaponSpark>, &WithRandom<CreateWeaponSpark>},
+    CreateKernel{&Of<IsFenrirSpark>, &WithRandom<CreateFenrirSpark>},
+    CreateKernel{&OfType<SparkParticle>, &CreateThePushedSpark},
+};
+
+ParticleResult CreateByKernel(Particle& particle, const ParticleCreation& creation)
+{
+    for (const CreateKernel& kernel : CreateKernels)
+        if (kernel.matches(creation))
+            return kernel.create(particle, creation);
+    return CreateTheBreath(particle, creation);
+}
+
 } // namespace
 
 void MoveParticle(Particle& particle)
@@ -2178,430 +2601,20 @@ Particles::CreateImpl(const ParticleSpawn& spawn, float legacyClock, const float
                       ParticleOwner typedOwner, const glm::vec3* ownerPosition,
                       const ParticleTerrainHeight* terrainHeight)
 {
+    const auto free = std::ranges::find_if(m_particles, [](const Particle& particle) { return !particle.alive; });
+    if (free == m_particles.end())
+        return std::optional<std::size_t>{};
+    const ParticleCreation creation{spawn, legacyClock, worldClock,    random,       trigonometry,
+                                    scene, typedOwner,  ownerPosition, terrainHeight};
+    if (const auto rejected = RejectionOf(creation))
+        return Core::Unexpected(*rejected);
     const auto& [type, position, angles, light, subtype, scale] = spawn;
-    for (std::size_t index = 0; index < m_particles.size(); ++index)
-    {
-        Particle& particle = m_particles[index];
-        if (particle.alive)
-        {
-            continue;
-        }
-        const bool kalima = IsKalimaParticle(type, subtype);
-        const bool selection = IsSelectionParticle(type, subtype);
-        const bool trials = IsTrialsParticle(type, subtype);
-        const bool bloodCastle = IsBloodCastleParticle(type, subtype);
-        const bool orbit = trigonometry != nullptr && type == OrbitParticle;
-        if (orbit && !IsOrbitSubtype(subtype))
-        {
-            return Core::Unexpected(ParticleError::UnsupportedSubtype);
-        }
-        // The 5fd without a character owner: the step would have nowhere to take the hand from (0x53fdb0).
-        if (type == HandShineParticle && typedOwner.kind != ParticleOwnerKind::Actor)
-        {
-            return Core::Unexpected(ParticleError::MissingOwner);
-        }
-        // 5c6/4, 5de/4 and 5c5/5 read the owner's position at birth (0x540686, 0x5417ba and 0x5403ad): without it there
-        // is nowhere to read it from.
-        if (ownerPosition == nullptr && NeedsOwnerPosition(type, subtype))
-        {
-            return Core::Unexpected(ParticleError::MissingOwner);
-        }
-        // The mist 5f2/28..30 asks for the terrain height at birth (0x5f93c0): without it there is nowhere to read it
-        // from.
-        if ((terrainHeight == nullptr || !*terrainHeight) && NeedsTerrainHeight(type, subtype))
-        {
-            return Core::Unexpected(ParticleError::MissingTerrainHeight);
-        }
-        if (!kalima && !selection && !trials && !bloodCastle && !orbit &&
-            !(worldClock != nullptr && IsMap8Smoke(type, subtype)))
-        {
-            if (const auto error = BindingError(type, subtype))
-            {
-                return Core::Unexpected(*error);
-            }
-        }
-        Initialize(particle, type, position, angles, light, subtype, scale, owner);
-        if (typedOwner.kind == ParticleOwnerKind::ModelEffect || FollowsItsOwner(type, subtype))
-            particle.typedOwner = typedOwner;
-        if (kalima)
-        {
-            particle.typedOwner = typedOwner;
-            const auto created = CreateKalimaParticle(particle, random, scene);
-            if (!created.HasValue())
-                return Core::Unexpected(created.Error());
-            return std::optional(index);
-        }
-        if (selection)
-        {
-            particle.typedOwner = typedOwner;
-            CreateSelectionParticle(particle, scale, random);
-            return std::optional(index);
-        }
-        if (trials)
-        {
-            particle.typedOwner = typedOwner;
-            CreateTrialsParticle(particle, random);
-            return std::optional(index);
-        }
-        if (bloodCastle)
-        {
-            CreateBloodCastleParticle(particle, random);
-            return std::optional(index);
-        }
-        if (IsMissileFireKernel(type, subtype))
-        {
-            CreateMissileFire(particle, random);
-            return std::optional(index);
-        }
-        if (IsEffectParticle(type, subtype))
-        {
-            const auto created = CreateEffectParticle(
-                particle, random, {worldClock, trigonometry, ownerPosition, legacyClock, terrainHeight});
-            if (!created.HasValue())
-                return Core::Unexpected(created.Error());
-            return std::optional(index);
-        }
-        if (IsSwellLifeParticle(type, subtype))
-        {
-            // 0x540112..0x54012a: the scale argument is the bone index in +0x44; no rand().
-            constexpr std::int32_t Life = 10;
-            constexpr float Scale = 2;
-            particle.typedOwner = typedOwner;
-            particle.life = Life;
-            particle.verticalSpeed = 0;
-            particle.rotation = scale;
-            particle.scale = Scale;
-            return std::optional(index);
-        }
-        if (type == HandShineParticle)
-        {
-            // 0x542b0e..0x542b28: no rand() or clock. The position from 0x53fdb0 is set by whoever creates it, who has
-            // the characters.
-            particle.typedOwner = typedOwner;
-            particle.life = HandShineLife;
-            particle.angles.x = HandShineTilt;
-            return std::optional(index);
-        }
-        if (type == SiegeBlessingParticle)
-        {
-            // 0x53fe70, case 0x638: life 20 and the scale argument, X/Y with rand%30−15, Z+240. Any subtype.
-            constexpr int Jitter = 30;
-            constexpr float HalfJitter = 15.0f;
-            constexpr float Height = 240.0f;
-            particle.life = 20;
-            particle.scale = scale;
-            particle.position.x = F32((static_cast<double>(random.Next() % Jitter) - HalfJitter) + particle.position.x);
-            particle.position.y = F32((static_cast<double>(random.Next() % Jitter) - HalfJitter) + particle.position.y);
-            particle.position.z = F32(static_cast<double>(particle.position.z) + Height);
-            return std::optional(index);
-        }
-        if (type == ThunderParticle)
-        {
-            // 0x54109f: the scale ((rand() & 7) + 6) · scale · 0.1f, the turn +0x50 at 20 and +0x44 rand() % 360. The
-            // subtypes that are not the /1 or the /2 keep the prefix's life 2, light and angles.
-            constexpr int ScaleSpan = 8;
-            constexpr int ScaleBase = 6;
-            constexpr float ScaleStep = 0.1f;
-            constexpr float RotationStep = 20;
-            particle.scale = F32((static_cast<double>(random.Next() % ScaleSpan + ScaleBase) * scale) * ScaleStep);
-            const int rotation = random.Next() % FullTurn;
-            particle.verticalSpeed = RotationStep;
-            particle.rotation = static_cast<float>(rotation);
-            if (subtype == ThunderGraySubtype)
-            {
-                // 0x5410ea: life 10 and the light (0.5; 0.5; 0.5).
-                constexpr std::int32_t GrayLife = 10;
-                particle.life = GrayLife;
-                particle.light = glm::vec3(0.5f);
-            }
-            else if (subtype == ThunderBoltSubtype)
-            {
-                // 0x541112..0x541167: texture 0x61e, life 10, a third rand() for the scale ((rand() & 7) + 6) · scale ·
-                // 0.1f + 0.3f, and +0x44 and +0x50 at 0. Copies the slot's light to the caller's vector (0x541154),
-                // which is the one the prefix gave it: it changes nothing.
-                constexpr std::int32_t BoltTexture = 0x61e;
-                constexpr std::int32_t BoltLife = 10;
-                constexpr double BoltBase = static_cast<double>(std::bit_cast<float>(0x3e99999au)); // 0x6b89dc
-                particle.texture = BoltTexture;
-                particle.life = BoltLife;
-                const int size = random.Next() % ScaleSpan + ScaleBase;
-                particle.scale = F32((static_cast<double>(size) * scale) * static_cast<double>(ScaleStep) + BoltBase);
-                particle.rotation = 0.0f;
-                particle.verticalSpeed = 0.0f;
-            }
-            return std::optional(index);
-        }
-        if (orbit)
-        {
-            particle.typedOwner = typedOwner;
-            const auto created = CreateTheOrbit(particle, scale, random, *trigonometry);
-            if (!created.HasValue())
-            {
-                return Core::Unexpected(created.Error());
-            }
-            return std::optional(index);
-        }
-        if (worldClock != nullptr && IsMap8Smoke(type, subtype) && subtype != 4)
-        {
-            CreateTheMap8Smoke(particle, scale, random);
-            return std::optional(index);
-        }
-        if (IsNoriaParticle(type, subtype))
-        {
-            const auto created = CreateNoriaParticle(particle, scale, random, ownerPosition);
-            if (!created.HasValue())
-                return Core::Unexpected(created.Error());
-            return std::optional(index);
-        }
-        if (type == Particle67)
-        {
-            CreateTheParticle67(particle, random);
-            return std::optional(index);
-        }
-        if (type == DropParticle)
-        {
-            CreateTheDrop(particle, random);
-            return std::optional(index);
-        }
-        if (IsFlowerType(type))
-        {
-            CreateTheFlower(particle, random);
-            return std::optional(index);
-        }
-        if (type == FlareColumnParticle)
-        {
-            CreateTheFlareColumn(particle, random);
-            return std::optional(index);
-        }
-        if (type == HoleParticle)
-        {
-            CreateTheHole(particle, random);
-            return std::optional(index);
-        }
-        if (type == FireParticle || type == DeathSpiritFireParticle || type == BlueTrailFireParticle)
-        {
-            CreateTheFire(particle, random);
-            return std::optional(index);
-        }
-        if (type == BreathParticle && subtype == WorldSmokeSubtype)
-        {
-            CreateTheWorldSmoke(particle, random);
-            return std::optional(index);
-        }
-        if (type == BreathParticle && subtype == CrywolfSmokeSubtype)
-        {
-            CreateTheCrywolfSmoke(particle, random);
-            return std::optional(index);
-        }
-        if (type == BreathParticle && subtype == CrywolfRisingSmokeSubtype)
-        {
-            CreateTheRisingSmoke(particle, random);
-            return std::optional(index);
-        }
-        if (type == BreathParticle && subtype == StoneDustSubtype)
-        {
-            CreateTheStoneDust(particle, random);
-            return std::optional(index);
-        }
-        if (type == CloudParticle && subtype == CrywolfCloudSubtype)
-        {
-            CreateTheCloud9(particle, random);
-            return std::optional(index);
-        }
-        if (type == BubbleParticle)
-        {
-            CreateTheBubble(particle, random);
-            return std::optional(index);
-        }
-        if (type == BreathParticle && subtype == CrywolfTideSmokeSubtype)
-        {
-            // 0x5424bf: the same three-CRT sequence as 640/0, with life 25 and texture 5f2.
-            particle.life = 25;
-            particle.scale = F32(static_cast<double>((random.Next() & 63) + 64) * static_cast<double>(0.01f));
-            particle.rotation = static_cast<float>(random.Next() % 360);
-            particle.verticalSpeed = F32(static_cast<double>((random.Next() & 31) + 60) * static_cast<double>(0.1f));
-            return std::optional(index);
-        }
-        if (type == MagicSparkParticle)
-        {
-            CreateTheMagicSpark(particle, random);
-            return std::optional(index);
-        }
-        if (type == BreathParticle && subtype == CrywolfSwingSmokeSubtype)
-        {
-            particle.life = 30;
-            particle.texture = 0x6b1;
-            particle.rotation = static_cast<float>(random.Next() % 360);
-            return std::optional(index);
-        }
-        if (type == MissileFireParticle)
-        {
-            // 0x540f7b..0x54108a: /8 rolls six times and /9 three; the final turn overrides the previous one.
-            particle.life = 32;
-            if (subtype == 8)
-            {
-                for (int axis = 0; axis < 3; ++axis)
-                    particle.position[axis] = F32(static_cast<double>(random.Next() % 20 - 10) +
-                                                  static_cast<double>(particle.position[axis]));
-            }
-            else
-                particle.texture = 0x5ae;
-            particle.rotation = static_cast<float>(random.Next() % 360);
-            particle.verticalSpeed =
-                F32(static_cast<double>(random.Next() % 5 + 5) * static_cast<double>(subtype == 8 ? 0.2f : 0.1f));
-            particle.rotation = static_cast<float>(random.Next() % 360);
-            return std::optional(index);
-        }
-        // 0x541a36..0x541a8c: the /34 and the /35, life 30, the light (1; 0.2f; 0.2f) and the turn rand() % 360; the
-        // /35 drops 5 in y and the /34 stays still (0x5435bb).
-        if (type == BreathParticle &&
-            (subtype == MissileSmokeSubtype || subtype == ExplosionSmokeSubtype || subtype == ViperSmokeSubtype))
-        {
-            particle.life = subtype == MissileSmokeSubtype ? 35 : 30;
-            particle.rotation = static_cast<float>(random.Next() % 360);
-            if (subtype == MissileSmokeSubtype)
-                particle.texture = 0x6f1;
-            else
-            {
-                particle.light = {1, 0.2f, 0.2f};
-                particle.velocity = {0, subtype == ExplosionSmokeSubtype ? -5.0f : 0.0f, 0};
-            }
-            return std::optional(index);
-        }
-        if (type == FireworkParticle)
-        {
-            particle.angles = {};
-            particle.rotation = static_cast<float>(random.Next() % 360);
-            if (subtype == -1)
-            {
-                particle.life = 2;
-                particle.scale = 0.25f;
-                return std::optional(index);
-            }
-            const int divisor = subtype + 15;
-            const int half = divisor / 2;
-            for (int axis = 0; axis < 3; ++axis)
-                particle.velocity[axis] =
-                    F32(static_cast<double>(random.Next() % divisor - half) * static_cast<double>(0.15f));
-            particle.velocity.z = F32(static_cast<double>(particle.velocity.z) + 10.0);
-            particle.life = 50;
-            particle.scale = 0.1f;
-            return std::optional(index);
-        }
-        if (type == PoundingBallParticle)
-        {
-            // 0x54308a: the third roll still happens even though its vertical speed is not used in /1.
-            particle.life = 30;
-            particle.scale = F32(static_cast<double>((random.Next() & 63) + 64) * static_cast<double>(0.01f));
-            particle.rotation = static_cast<float>(random.Next() % 360);
-            particle.verticalSpeed = F32(static_cast<double>((random.Next() & 31) + 60) * static_cast<double>(0.1f));
-            if (subtype == 1)
-            {
-                particle.texture = 0x6ad;
-                particle.position.z = F32(static_cast<double>(particle.position.z) - 45.0);
-            }
-            return std::optional(index);
-        }
-        if (IsDustType(type))
-        {
-            CreateTheDust(particle, angles, scale, random);
-            return std::optional(index);
-        }
-        if (type == ExplosionParticle)
-        {
-            CreateTheExplosion(particle, scale);
-            return std::optional(index);
-        }
-        if (type == CinderParticle)
-        {
-            CreateTheCinder(particle, random);
-            return std::optional(index);
-        }
-        if (type == ShockWaveParticle)
-        {
-            // 0x5443b2: life 7, no rand().
-            constexpr std::int32_t ShockWaveLife = 7;
-            particle.life = ShockWaveLife;
-            return std::optional(index);
-        }
-        if (type == BlazeParticle)
-        {
-            // 0x542a94..0x542aa4: life 12 and the requested scale again in +0x10. The sound of 0x542aa7 is played by
-            // whoever creates it.
-            constexpr std::int32_t BlazeLife = 12;
-            particle.life = BlazeLife;
-            particle.scale = scale;
-            return std::optional(index);
-        }
-        if (type == BloodParticle)
-        {
-            CreateTheBlood(particle, angles, random);
-            return std::optional(index);
-        }
-        if (type == CloudParticle && subtype == 8)
-        {
-            CreateTheCloud8(particle, scale, random);
-            return std::optional(index);
-        }
-        if (type == Particle68)
-        {
-            CreateTheParticle68(particle, random);
-            return std::optional(index);
-        }
-        if (type == CloudParticle)
-        {
-            CreateTheCloud(particle, random);
-            return std::optional(index);
-        }
-        if (type == SparkParticle && subtype == TeleportSparkSubtype)
-        {
-            CreateTheTeleportSpark(particle, random);
-            return std::optional(index);
-        }
-        if (type == SparkParticle && subtype == MapSparkSubtype)
-        {
-            CreateTheMapSpark(particle, random);
-            return std::optional(index);
-        }
-        if (type == SparkParticle && subtype == BowSparkSubtype)
-        {
-            CreateTheBowSpark(particle, scale, random);
-            return std::optional(index);
-        }
-        if (type == LightningParticle)
-        {
-            CreateTheLightning(particle, light);
-            return std::optional(index);
-        }
-        if (IsWeaponSpark(type, subtype))
-        {
-            CreateWeaponSpark(particle, random);
-            return std::optional(index);
-        }
-        if (IsFenrirSpark(type, subtype))
-        {
-            CreateFenrirSpark(particle, random);
-            return std::optional(index);
-        }
-        if (type == SparkParticle)
-        {
-            // 0x5406e5: life 10, the angles (0, 0, yaw) and the speed, the push (−(rand() % 2 + 2), 0, 0) (the and
-            // 0x80000001 idiom, fild, fadd 2 of 0x6b8818 and fchs) turned by AngleMatrix of those angles.
-            particle.life = SparkLife;
-            particle.angles = glm::vec3(0.0f, 0.0f, angles.z);
-            const glm::vec3 push(-(static_cast<float>(random.Next() % 2) + SparkPush), 0.0f, 0.0f);
-            particle.velocity = Math::OriginalVectorRotate(push, Math::OriginalAngleMatrix(particle.angles));
-            return std::optional(index);
-        }
-        // 0x54184b: the breath. The rand() % 32 goes with the and 0x8000001f idiom.
-        particle.life = BreathLife;
-        particle.scale = F32(static_cast<double>((random.Next() % 32) + BreathScaleBase) * BreathScaleStep);
-        particle.angles.x = static_cast<float>(random.Next() % FullTurn);
-        particle.rotation = static_cast<float>(
-            Client::Math::FtolLow(static_cast<double>(worldClock != nullptr ? *worldClock : legacyClock)) % FullTurn);
-        return std::optional(index);
-    }
-    return std::optional<std::size_t>{};
+    Initialize(*free, type, position, angles, light, subtype, scale, owner);
+    if (typedOwner.kind == ParticleOwnerKind::ModelEffect || FollowsItsOwner(type, subtype))
+        free->typedOwner = typedOwner;
+    if (const auto created = CreateByKernel(*free, creation); !created.HasValue())
+        return Core::Unexpected(created.Error());
+    return std::optional(static_cast<std::size_t>(free - m_particles.begin()));
 }
 
 void Particles::Clear()
@@ -2646,6 +2659,420 @@ const ParticleWind& Particles::Wind() const
 
 namespace
 {
+// What a case of 0x5446e0 reads besides its particle: the pool and the services of the overload that steps it.
+struct ParticleStepContext
+{
+    Particles& particles;
+    Crt::CrtRandom& random;
+    const float* worldClock;
+    const Maps::MapId* map;
+    IParticleTrigonometry* trigonometry;
+    const ParticleTerrainHeight& terrainHeight;
+    const ParticleObjectOwners& owners;
+    const ParticleActorActions& actorActions;
+    const ParticleTextureHeight& textureHeight;
+    Terrain::TerrainLighting* lighting;
+    const ParticleActorHands& actorHands;
+    const ParticleOwnerBones& ownerBones;
+    const std::function<void(Audio::SoundId)>& sound;
+    const ParticleOwnerStates& ownerStates;
+    FrameSprites* sprites;
+};
+
+// One case of 0x5446e0: the first kernel of its table whose `matches` holds steps the particle.
+struct StepKernel
+{
+    bool (*matches)(const Particle&, const ParticleStepContext&);
+    ParticleResult (*step)(Particle&, const ParticleStepContext&);
+};
+
+template <bool (*Is)(std::int32_t, std::int32_t)> bool StepOf(const Particle& particle, const ParticleStepContext&)
+{
+    return Is(particle.type, particle.subtype);
+}
+
+template <bool (*Is)(std::int32_t)> bool StepOfTypes(const Particle& particle, const ParticleStepContext&)
+{
+    return Is(particle.type);
+}
+
+template <bool (*Is)(const Particle&)> bool StepOfParticle(const Particle& particle, const ParticleStepContext&)
+{
+    return Is(particle);
+}
+
+template <std::int32_t Type> bool StepOfType(const Particle& particle, const ParticleStepContext&)
+{
+    return particle.type == Type;
+}
+
+template <std::int32_t Type, std::int32_t Subtype>
+bool StepOfSubtype(const Particle& particle, const ParticleStepContext&)
+{
+    return particle.type == Type && particle.subtype == Subtype;
+}
+
+template <void (*Step)(Particle&)> ParticleResult Plainly(Particle& particle, const ParticleStepContext&)
+{
+    Step(particle);
+    return {};
+}
+
+template <void (*Step)(Particle&, Crt::CrtRandom&)>
+ParticleResult StepWithRandom(Particle& particle, const ParticleStepContext& context)
+{
+    Step(particle, context.random);
+    return {};
+}
+
+bool IsSteppedOrbit(const Particle& particle, const ParticleStepContext& context)
+{
+    return context.trigonometry != nullptr && particle.type == OrbitParticle;
+}
+
+bool IsSteppedMap8Smoke(const Particle& particle, const ParticleStepContext& context)
+{
+    return context.worldClock != nullptr && IsMap8Smoke(particle.type, particle.subtype);
+}
+
+ParticleResult StepTheSwellLifeParticle(Particle& particle, const ParticleStepContext& context)
+{
+    StepTheSwellLife(particle, context.random, context.ownerBones);
+    return {};
+}
+
+ParticleResult StepTheKalimaParticle(Particle& particle, const ParticleStepContext& context)
+{
+    return StepKalimaParticle(particle, context.random, context.worldClock, context.trigonometry,
+                              context.particles.Wind().wind, context.ownerStates);
+}
+
+ParticleResult StepTheSelectionParticle(Particle& particle, const ParticleStepContext& context)
+{
+    return StepSelectionParticle(particle, context.worldClock, context.trigonometry, context.owners);
+}
+
+ParticleResult StepTheTrialsParticle(Particle& particle, const ParticleStepContext& context)
+{
+    return StepTrialsParticle(particle, context.worldClock);
+}
+
+ParticleResult StepTheMissileFireKernel(Particle& particle, const ParticleStepContext& context)
+{
+    return StepMissileFire(particle, context.trigonometry);
+}
+
+ParticleResult StepTheEffectParticle(Particle& particle, const ParticleStepContext& context)
+{
+    return StepEffectParticle(particle, context.random, context.trigonometry, context.ownerStates);
+}
+
+ParticleResult StepTheOrbitParticle(Particle& particle, const ParticleStepContext& context)
+{
+    if (!IsSteppedOrbitSubtype(particle.subtype))
+        return Core::Unexpected(ParticleError::UnsupportedSubtype);
+    return StepTheOrbit(particle, *context.trigonometry, context.actorActions, context.ownerStates);
+}
+
+ParticleResult StepTheSkillShineParticle(Particle& particle, const ParticleStepContext& context)
+{
+    return StepTheSkillShine(particle, context.trigonometry, context.ownerBones);
+}
+
+ParticleResult StepTheMap8Smoke(Particle& particle, const ParticleStepContext& context)
+{
+    if (particle.subtype == 4)
+        StepTheMap8Four(particle);
+    else if (particle.subtype == 6)
+    {
+        const auto stepped = StepTheMap8Six(particle, *context.worldClock, *context.trigonometry);
+        if (!stepped.HasValue())
+            return Core::Unexpected(stepped.Error());
+    }
+    else if (particle.subtype == 7)
+        StepTheMap8Seven(particle);
+    else
+        StepTheMap8Eight(particle);
+    return {};
+}
+
+// The cases of 0x5446e0 that skip the binding check, in the order StepParticlesImpl tries them.
+constexpr std::array EarlyStepKernels{
+    StepKernel{&StepOf<IsSwellLifeParticle>, &StepTheSwellLifeParticle},
+    StepKernel{&StepOf<IsKalimaParticle>, &StepTheKalimaParticle},
+    StepKernel{&StepOf<IsSelectionParticle>, &StepTheSelectionParticle},
+    StepKernel{&StepOf<IsTrialsParticle>, &StepTheTrialsParticle},
+    StepKernel{&StepOf<IsBloodCastleParticle>, &StepWithRandom<StepBloodCastleParticle>},
+    StepKernel{&StepOf<IsMissileFireKernel>, &StepTheMissileFireKernel},
+    StepKernel{&StepOf<IsEffectParticle>, &StepTheEffectParticle},
+    StepKernel{&IsSteppedOrbit, &StepTheOrbitParticle},
+    StepKernel{&StepOfType<SkillShineParticle>, &StepTheSkillShineParticle},
+    StepKernel{&IsSteppedMap8Smoke, &StepTheMap8Smoke},
+};
+
+void StepTheSiegeBlessing(Particle& particle, Crt::CrtRandom& random)
+{
+    constexpr double Shrink = static_cast<double>(0.01f);
+    constexpr double Fade = static_cast<double>(0.05f);
+    constexpr float Rise = 2.0f;
+    particle.scale = F32(static_cast<double>(particle.scale) - Shrink);
+    particle.position.x = F32(static_cast<double>(particle.position.x) + (random.Next() & 1) - 1);
+    particle.position.y = F32(static_cast<double>(particle.position.y) + (random.Next() & 1) - 1);
+    particle.position.z = F32(static_cast<double>(particle.position.z) + Rise);
+    particle.light = glm::vec3(F32(static_cast<double>(particle.life) * Fade));
+}
+
+// 0x54573f: runs even after the last common movement with alive=0.
+void StepTheThunderParticle(Particle& particle)
+{
+    particle.rotation = F32(static_cast<double>(particle.verticalSpeed) + particle.rotation);
+    if (particle.subtype == ThunderGraySubtype)
+    {
+        // 0x545750..0x54576b: the light life · 0.0666667f (0x6ba1e0) and the scale + 0.1f.
+        constexpr double GrayFade = static_cast<double>(std::bit_cast<float>(0x3d888889u));
+        constexpr double GrayGrowth = static_cast<double>(std::bit_cast<float>(0x3dcccccdu)); // 0x6b87b8
+        particle.light = glm::vec3(F32(static_cast<double>(particle.life) * GrayFade));
+        particle.scale = F32(static_cast<double>(particle.scale) + GrayGrowth);
+    }
+    else if (particle.subtype == ThunderBoltSubtype)
+    {
+        // 0x54577c..0x54579d: the light drops 0.01f (0x6b88d4) per channel.
+        constexpr double BoltFade = static_cast<double>(std::bit_cast<float>(0x3c23d70au));
+        for (int channel = 0; channel < 3; ++channel)
+            particle.light[channel] = F32(static_cast<double>(particle.light[channel]) - BoltFade);
+    }
+}
+
+ParticleResult StepTheFallingShineParticle(Particle& particle, const ParticleStepContext& context)
+{
+    return StepTheFallingShine(particle, context.random, context.sprites);
+}
+
+ParticleResult StepTheNoriaParticle(Particle& particle, const ParticleStepContext& context)
+{
+    return StepNoriaParticle(particle, context.terrainHeight, context.ownerStates);
+}
+
+bool IsParticle67Or68(std::int32_t type)
+{
+    return type == Particle67 || type == Particle68;
+}
+
+ParticleResult StepTheParticle67Or68Particle(Particle& particle, const ParticleStepContext& context)
+{
+    if (const auto error = StepTheParticle67Or68(particle, context.map))
+        return Core::Unexpected(*error);
+    return {};
+}
+
+ParticleResult StepTheFireParticle(Particle& particle, const ParticleStepContext& context)
+{
+    return StepTheFire(particle, context.random, context.ownerStates);
+}
+
+void StepTheTideSmoke(Particle& particle)
+{
+    particle.light = glm::vec3(F32(static_cast<double>(particle.life) * static_cast<double>(0.05f)));
+    particle.scale = F32(static_cast<double>(particle.scale) + static_cast<double>(0.09f));
+}
+
+void StepTheSwingSmoke(Particle& particle)
+{
+    for (int channel = 0; channel < 3; ++channel)
+        particle.light[channel] =
+            F32(static_cast<double>(particle.light[channel]) * static_cast<double>(std::bit_cast<float>(0x3f6b851fu)));
+    particle.scale = F32(static_cast<double>(particle.scale) - static_cast<double>(0.05f));
+}
+
+void StepTheMissileFlame(Particle& particle)
+{
+    particle.scale = F32(static_cast<double>(particle.scale) + static_cast<double>(0.13f));
+    particle.rotation = F32(static_cast<double>(particle.rotation) + static_cast<double>(particle.verticalSpeed));
+    constexpr double Fade = static_cast<double>(std::bit_cast<float>(0x3f628c76u));
+    for (int channel = 0; channel < 3; ++channel)
+        particle.light[channel] = F32(static_cast<double>(particle.light[channel]) * Fade);
+}
+
+void StepTheMissileSmoke(Particle& particle)
+{
+    const float growth = particle.subtype == MissileSmokeSubtype ? 0.09f : std::bit_cast<float>(0x3d75c28fu);
+    if (particle.subtype == MissileSmokeSubtype)
+        particle.scale = F32(static_cast<double>(particle.scale) + static_cast<double>(growth));
+    constexpr double Fade = static_cast<double>(std::bit_cast<float>(0x3f762763u));
+    for (int channel = 0; channel < 3; ++channel)
+        particle.light[channel] = F32(static_cast<double>(particle.light[channel]) * Fade);
+    if (particle.subtype != MissileSmokeSubtype)
+        particle.scale = F32(static_cast<double>(particle.scale) + static_cast<double>(growth));
+}
+
+void StepTheFirework(Particle& particle)
+{
+    particle.velocity.z = F32(static_cast<double>(particle.velocity.z) - 0.5);
+}
+
+void StepThePoundingBall(Particle& particle)
+{
+    particle.light = glm::vec3(F32(static_cast<double>(particle.life) * static_cast<double>(0.05f)));
+    particle.scale =
+        F32(static_cast<double>(particle.scale) + static_cast<double>(particle.subtype == 1 ? 0.19f : 0.05f));
+    if (particle.subtype == 1)
+        particle.position.z = F32(static_cast<double>(particle.position.z) + 5.0);
+}
+
+ParticleResult StepTheDustParticle(Particle& particle, const ParticleStepContext& context)
+{
+    return StepTheDust(particle, context.terrainHeight, context.textureHeight);
+}
+
+ParticleResult StepTheFlowerParticle(Particle& particle, const ParticleStepContext& context)
+{
+    return StepTheFlower(particle, context.random, context.terrainHeight);
+}
+
+ParticleResult StepTheExplosionParticle(Particle& particle, const ParticleStepContext& context)
+{
+    return StepTheExplosion(particle, context.particles, context.random, context.worldClock, context.lighting,
+                            context.sound);
+}
+
+// 0x5481ab..0x5481d8: the light by 0.5555556f (0x6ba234) and the scale plus 0.3f (0x6b89dc).
+void StepTheShockWave(Particle& particle)
+{
+    for (int channel = 0; channel < 3; ++channel)
+        particle.light[channel] =
+            F32(static_cast<double>(particle.light[channel]) * static_cast<double>(std::bit_cast<float>(0x3f0e38e4u)));
+    particle.scale = F32(static_cast<double>(particle.scale) + static_cast<double>(std::bit_cast<float>(0x3e99999au)));
+}
+
+// 0x545ce3..0x545cfb: the frame (+0x48) is (12 − life) / 3, the quotient of imul by 0x55555556 (toward 0).
+void StepTheBlaze(Particle& particle)
+{
+    constexpr std::int32_t BlazeLife = 12, BlazeFrameLength = 3;
+    particle.field48 = std::bit_cast<float>((BlazeLife - particle.life) / BlazeFrameLength);
+}
+
+ParticleResult StepTheHandShineParticle(Particle& particle, const ParticleStepContext& context)
+{
+    return StepTheHandShine(particle, context.trigonometry, context.actorHands);
+}
+
+// 0x5450ce: the stored start rules even after the common movement and death.
+ParticleResult StepThePiercingSpark(Particle& particle, const ParticleStepContext& context)
+{
+    constexpr std::int32_t DetachedLife = 5;
+    constexpr double Brightness = static_cast<double>(0.2f);
+    constexpr double Growth = static_cast<double>(0.05f);
+    if (particle.life > DetachedLife)
+    {
+        if (!context.ownerBones)
+            return Core::Unexpected(ParticleError::MissingOwner);
+        if (!context.ownerBones(particle))
+            particle.life = DetachedLife;
+    }
+    particle.light = glm::vec3(F32(static_cast<double>(particle.life) * Brightness));
+    particle.scale = F32(static_cast<double>(particle.scale) + Growth);
+    for (int axis = 0; axis < 3; ++axis)
+    {
+        const float position = F32(static_cast<double>(particle.start[axis]) + particle.velocity[axis]);
+        particle.position[axis] = position;
+        particle.start[axis] = position;
+    }
+    return {};
+}
+
+ParticleResult StepTheLightningParticle(Particle& particle, const ParticleStepContext& context)
+{
+    return StepTheLightning(particle, context.worldClock, context.lighting, context.ownerStates);
+}
+
+// 0x5450a9: subtracts 2 and dies under 0.2 (also unordered); it does not change the light.
+void StepTheTeleportSpark(Particle& particle)
+{
+    constexpr double Shrink = 2.0;
+    constexpr double Minimum = static_cast<double>(0.2f);
+    const double changed = static_cast<double>(particle.scale) - Shrink;
+    particle.scale = F32(changed);
+    if (!(changed >= Minimum))
+        particle.alive = false;
+}
+
+// The cases of 0x5446e0 after the binding check, in the order StepParticlesImpl tries them.
+constexpr std::array BoundStepKernels{
+    StepKernel{&StepOfType<SiegeBlessingParticle>, &StepWithRandom<StepTheSiegeBlessing>},
+    StepKernel{&StepOfType<ThunderParticle>, &Plainly<StepTheThunderParticle>},
+    StepKernel{&StepOf<IsFallingShine>, &StepTheFallingShineParticle},
+    StepKernel{&StepOf<IsNoriaParticle>, &StepTheNoriaParticle},
+    StepKernel{&StepOfTypes<IsParticle67Or68>, &StepTheParticle67Or68Particle},
+    StepKernel{&StepOfParticle<IsCloud8>, &Plainly<StepTheCloud8>},
+    StepKernel{&StepOfType<BubbleParticle>, &Plainly<StepTheBubble>},
+    StepKernel{&StepOfParticle<IsDrop>, &StepWithRandom<StepTheDrop>},
+    StepKernel{&StepOfParticle<IsFire>, &StepTheFireParticle},
+    StepKernel{&StepOfParticle<IsWorldSmoke>, &Plainly<StepTheWorldSmoke>},
+    StepKernel{&StepOfParticle<IsRisingSmoke>, &Plainly<StepTheRisingSmoke>},
+    StepKernel{&StepOfParticle<IsStoneDust>, &Plainly<StepTheStoneDust>},
+    StepKernel{&StepOfParticle<IsBreath>, &Plainly<StepTheBreath>},
+    StepKernel{&StepOfSubtype<BreathParticle, CrywolfTideSmokeSubtype>, &Plainly<StepTheTideSmoke>},
+    StepKernel{&StepOfType<MagicSparkParticle>, &Plainly<StepTheMagicSpark>},
+    StepKernel{&StepOfSubtype<BreathParticle, CrywolfSwingSmokeSubtype>, &Plainly<StepTheSwingSmoke>},
+    StepKernel{&StepOfType<MissileFireParticle>, &Plainly<StepTheMissileFlame>},
+    StepKernel{&StepOf<IsMissileSmoke>, &Plainly<StepTheMissileSmoke>},
+    StepKernel{&StepOfType<FireworkParticle>, &Plainly<StepTheFirework>},
+    StepKernel{&StepOfType<PoundingBallParticle>, &Plainly<StepThePoundingBall>},
+    StepKernel{&StepOfParticle<IsDust>, &StepTheDustParticle},
+    StepKernel{&StepOfTypes<IsFlowerType>, &StepTheFlowerParticle},
+    StepKernel{&StepOfType<FlareColumnParticle>, &Plainly<StepTheFlareColumn>},
+    StepKernel{&StepOfType<HoleParticle>, &Plainly<StepTheHole>},
+    StepKernel{&StepOfType<ExplosionParticle>, &StepTheExplosionParticle},
+    StepKernel{&StepOfType<CinderParticle>, &Plainly<StepTheCinder>},
+    StepKernel{&StepOfType<ShockWaveParticle>, &Plainly<StepTheShockWave>},
+    StepKernel{&StepOfType<BlazeParticle>, &Plainly<StepTheBlaze>},
+    StepKernel{&StepOfType<BloodParticle>, &Plainly<StepTheBlood>},
+    StepKernel{&StepOfType<HandShineParticle>, &StepTheHandShineParticle},
+    StepKernel{&StepOfParticle<IsMapSpark>, &Plainly<StepTheMapSpark>},
+    StepKernel{&StepOfSubtype<SparkParticle, PiercingSparkSubtype>, &StepThePiercingSpark},
+    StepKernel{&StepOfSubtype<SparkParticle, BowSparkSubtype>, &StepWithRandom<StepTheBowSpark>},
+    StepKernel{&StepOfType<LightningParticle>, &StepTheLightningParticle},
+    StepKernel{&StepOfSubtype<SparkParticle, TeleportSparkSubtype>, &Plainly<StepTheTeleportSpark>},
+    StepKernel{&StepOfParticle<IsSpark>, &Plainly<StepTheSpark>},
+    StepKernel{&StepOf<IsWeaponSpark>, &Plainly<StepWeaponSpark>},
+    StepKernel{&StepOf<IsFenrirSpark>, &Plainly<StepFenrirSpark>},
+    StepKernel{&StepOfParticle<IsLoginCloud>, &Plainly<StepTheCloud>},
+};
+
+const StepKernel* FirstMatching(std::span<const StepKernel> kernels, const Particle& particle,
+                                const ParticleStepContext& context)
+{
+    const auto found =
+        std::ranges::find_if(kernels, [&](const StepKernel& kernel) { return kernel.matches(particle, context); });
+    return found != kernels.end() ? &*found : nullptr;
+}
+
+// 67, 68, the cloud 622/8 and the piercing spark have no binding of their own to check.
+bool NeedsItsBinding(const Particle& particle)
+{
+    return particle.type != Particle67 && particle.type != Particle68 && !IsCloud8(particle) &&
+           !(particle.type == SparkParticle && particle.subtype == PiercingSparkSubtype);
+}
+
+// 0x5446e0 for one live particle: life drops by one and at 0 it goes off, with +0x4c it moves (0x4e98d0), then its
+// type's case.
+ParticleResult StepTheParticle(Particle& particle, const ParticleStepContext& context)
+{
+    particle.life = WrapSubtract(particle.life, 1);
+    if (particle.life <= 0)
+        particle.alive = false;
+    if (particle.moves)
+        MoveParticle(particle);
+    if (const StepKernel* kernel = FirstMatching(EarlyStepKernels, particle, context))
+        return kernel->step(particle, context);
+    if (NeedsItsBinding(particle))
+        if (const auto error = BindingError(particle.type, particle.subtype))
+            return Core::Unexpected(*error);
+    if (const StepKernel* kernel = FirstMatching(BoundStepKernels, particle, context))
+        return kernel->step(particle, context);
+    return {};
+}
+
 Core::Expected<void, ParticleError> StepParticlesImpl(
     Particles& particles, Crt::CrtRandom& random, const float* worldClock, const Maps::MapId* map,
     IParticleTrigonometry* trigonometry, const ParticleTerrainHeight& terrainHeight, const ParticleObjectOwners& owners,
@@ -2656,365 +3083,15 @@ Core::Expected<void, ParticleError> StepParticlesImpl(
     // The private pointers only tell legacy apart from the required public API. The live overload always provides the
     // clock and the evaluator; there is no optional public service.
     StepTheWind(particles.Wind(), random);
+    const ParticleStepContext context{particles,     random,     worldClock,   map,           trigonometry,
+                                      terrainHeight, owners,     actorActions, textureHeight, lighting,
+                                      actorHands,    ownerBones, sound,        ownerStates,   sprites};
     for (Particle& particle : particles.All())
     {
         if (!particle.alive)
-        {
             continue;
-        }
-        particle.life = WrapSubtract(particle.life, 1);
-        if (particle.life <= 0)
-        {
-            particle.alive = false;
-        }
-        if (particle.moves)
-        {
-            MoveParticle(particle);
-        }
-        if (IsSwellLifeParticle(particle.type, particle.subtype))
-        {
-            StepTheSwellLife(particle, random, ownerBones);
-            continue;
-        }
-        if (IsKalimaParticle(particle.type, particle.subtype))
-        {
-            const auto stepped =
-                StepKalimaParticle(particle, random, worldClock, trigonometry, particles.Wind().wind, ownerStates);
-            if (!stepped.HasValue())
-                return stepped;
-            continue;
-        }
-        if (IsSelectionParticle(particle.type, particle.subtype))
-        {
-            const auto stepped = StepSelectionParticle(particle, worldClock, trigonometry, owners);
-            if (!stepped.HasValue())
-                return stepped;
-            continue;
-        }
-        if (IsTrialsParticle(particle.type, particle.subtype))
-        {
-            const auto stepped = StepTrialsParticle(particle, worldClock);
-            if (!stepped.HasValue())
-                return stepped;
-            continue;
-        }
-        if (IsBloodCastleParticle(particle.type, particle.subtype))
-        {
-            StepBloodCastleParticle(particle, random);
-            continue;
-        }
-        if (IsMissileFireKernel(particle.type, particle.subtype))
-        {
-            const auto stepped = StepMissileFire(particle, trigonometry);
-            if (!stepped.HasValue())
-                return stepped;
-            continue;
-        }
-        if (IsEffectParticle(particle.type, particle.subtype))
-        {
-            const auto stepped = StepEffectParticle(particle, random, trigonometry, ownerStates);
-            if (!stepped.HasValue())
-                return stepped;
-            continue;
-        }
-        if (trigonometry != nullptr && particle.type == OrbitParticle)
-        {
-            if (!IsSteppedOrbitSubtype(particle.subtype))
-            {
-                return Core::Unexpected(ParticleError::UnsupportedSubtype);
-            }
-            const auto stepped = StepTheOrbit(particle, *trigonometry, actorActions, ownerStates);
-            if (!stepped.HasValue())
-            {
-                return stepped;
-            }
-            continue;
-        }
-        if (particle.type == SkillShineParticle)
-        {
-            const auto stepped = StepTheSkillShine(particle, trigonometry, ownerBones);
-            if (!stepped.HasValue())
-                return stepped;
-            continue;
-        }
-        const bool map8 = worldClock != nullptr && IsMap8Smoke(particle.type, particle.subtype);
-        if (map8)
-        {
-            if (particle.subtype == 4)
-                StepTheMap8Four(particle);
-            else if (particle.subtype == 6)
-            {
-                const auto stepped = StepTheMap8Six(particle, *worldClock, *trigonometry);
-                if (!stepped.HasValue())
-                {
-                    return Core::Unexpected(stepped.Error());
-                }
-            }
-            else if (particle.subtype == 7)
-                StepTheMap8Seven(particle);
-            else
-                StepTheMap8Eight(particle);
-            continue;
-        }
-        if (particle.type != Particle67 && particle.type != Particle68 && !IsCloud8(particle) &&
-            !(particle.type == SparkParticle && particle.subtype == PiercingSparkSubtype))
-        {
-            if (const auto error = BindingError(particle.type, particle.subtype))
-            {
-                return Core::Unexpected(*error);
-            }
-        }
-        if (particle.type == SiegeBlessingParticle)
-        {
-            constexpr double Shrink = static_cast<double>(0.01f);
-            constexpr double Fade = static_cast<double>(0.05f);
-            constexpr float Rise = 2.0f;
-            particle.scale = F32(static_cast<double>(particle.scale) - Shrink);
-            particle.position.x = F32(static_cast<double>(particle.position.x) + (random.Next() & 1) - 1);
-            particle.position.y = F32(static_cast<double>(particle.position.y) + (random.Next() & 1) - 1);
-            particle.position.z = F32(static_cast<double>(particle.position.z) + Rise);
-            particle.light = glm::vec3(F32(static_cast<double>(particle.life) * Fade));
-        }
-        else if (particle.type == ThunderParticle)
-        {
-            // 0x54573f: runs even after the last common movement with alive=0.
-            particle.rotation = F32(static_cast<double>(particle.verticalSpeed) + particle.rotation);
-            if (particle.subtype == ThunderGraySubtype)
-            {
-                // 0x545750..0x54576b: the light life · 0.0666667f (0x6ba1e0) and the scale + 0.1f.
-                constexpr double GrayFade = static_cast<double>(std::bit_cast<float>(0x3d888889u));
-                constexpr double GrayGrowth = static_cast<double>(std::bit_cast<float>(0x3dcccccdu)); // 0x6b87b8
-                particle.light = glm::vec3(F32(static_cast<double>(particle.life) * GrayFade));
-                particle.scale = F32(static_cast<double>(particle.scale) + GrayGrowth);
-            }
-            else if (particle.subtype == ThunderBoltSubtype)
-            {
-                // 0x54577c..0x54579d: the light drops 0.01f (0x6b88d4) per channel.
-                constexpr double BoltFade = static_cast<double>(std::bit_cast<float>(0x3c23d70au));
-                for (int channel = 0; channel < 3; ++channel)
-                    particle.light[channel] = F32(static_cast<double>(particle.light[channel]) - BoltFade);
-            }
-        }
-        else if (IsFallingShine(particle.type, particle.subtype))
-        {
-            const auto stepped = StepTheFallingShine(particle, random, sprites);
-            if (!stepped.HasValue())
-                return stepped;
-        }
-        else if (IsNoriaParticle(particle.type, particle.subtype))
-        {
-            const auto stepped = StepNoriaParticle(particle, terrainHeight, ownerStates);
-            if (!stepped.HasValue())
-                return stepped;
-        }
-        else if (particle.type == Particle67 || particle.type == Particle68)
-        {
-            if (const auto error = StepTheParticle67Or68(particle, map))
-            {
-                return Core::Unexpected(*error);
-            }
-        }
-        else if (IsCloud8(particle))
-        {
-            StepTheCloud8(particle);
-        }
-        else if (particle.type == BubbleParticle)
-        {
-            StepTheBubble(particle);
-        }
-        else if (IsDrop(particle))
-        {
-            StepTheDrop(particle, random);
-        }
-        else if (IsFire(particle))
-        {
-            const auto stepped = StepTheFire(particle, random, ownerStates);
-            if (!stepped.HasValue())
-                return stepped;
-        }
-        else if (IsWorldSmoke(particle))
-        {
-            StepTheWorldSmoke(particle);
-        }
-        else if (IsRisingSmoke(particle))
-        {
-            StepTheRisingSmoke(particle);
-        }
-        else if (IsStoneDust(particle))
-        {
-            StepTheStoneDust(particle);
-        }
-        else if (IsBreath(particle))
-        {
-            StepTheBreath(particle);
-        }
-        else if (particle.type == BreathParticle && particle.subtype == CrywolfTideSmokeSubtype)
-        {
-            particle.light = glm::vec3(F32(static_cast<double>(particle.life) * static_cast<double>(0.05f)));
-            particle.scale = F32(static_cast<double>(particle.scale) + static_cast<double>(0.09f));
-        }
-        else if (particle.type == MagicSparkParticle)
-        {
-            StepTheMagicSpark(particle);
-        }
-        else if (particle.type == BreathParticle && particle.subtype == CrywolfSwingSmokeSubtype)
-        {
-            for (int channel = 0; channel < 3; ++channel)
-                particle.light[channel] = F32(static_cast<double>(particle.light[channel]) *
-                                              static_cast<double>(std::bit_cast<float>(0x3f6b851fu)));
-            particle.scale = F32(static_cast<double>(particle.scale) - static_cast<double>(0.05f));
-        }
-        else if (particle.type == MissileFireParticle)
-        {
-            particle.scale = F32(static_cast<double>(particle.scale) + static_cast<double>(0.13f));
-            particle.rotation =
-                F32(static_cast<double>(particle.rotation) + static_cast<double>(particle.verticalSpeed));
-            constexpr double Fade = static_cast<double>(std::bit_cast<float>(0x3f628c76u));
-            for (int channel = 0; channel < 3; ++channel)
-                particle.light[channel] = F32(static_cast<double>(particle.light[channel]) * Fade);
-        }
-        else if (particle.type == BreathParticle &&
-                 (particle.subtype == MissileSmokeSubtype || particle.subtype == ExplosionSmokeSubtype ||
-                  particle.subtype == ViperSmokeSubtype))
-        {
-            const float growth = particle.subtype == MissileSmokeSubtype ? 0.09f : std::bit_cast<float>(0x3d75c28fu);
-            if (particle.subtype == MissileSmokeSubtype)
-                particle.scale = F32(static_cast<double>(particle.scale) + static_cast<double>(growth));
-            constexpr double Fade = static_cast<double>(std::bit_cast<float>(0x3f762763u));
-            for (int channel = 0; channel < 3; ++channel)
-                particle.light[channel] = F32(static_cast<double>(particle.light[channel]) * Fade);
-            if (particle.subtype != MissileSmokeSubtype)
-                particle.scale = F32(static_cast<double>(particle.scale) + static_cast<double>(growth));
-        }
-        else if (particle.type == FireworkParticle)
-        {
-            particle.velocity.z = F32(static_cast<double>(particle.velocity.z) - 0.5);
-        }
-        else if (particle.type == PoundingBallParticle)
-        {
-            particle.light = glm::vec3(F32(static_cast<double>(particle.life) * static_cast<double>(0.05f)));
-            particle.scale =
-                F32(static_cast<double>(particle.scale) + static_cast<double>(particle.subtype == 1 ? 0.19f : 0.05f));
-            if (particle.subtype == 1)
-                particle.position.z = F32(static_cast<double>(particle.position.z) + 5.0);
-        }
-        else if (IsDust(particle))
-        {
-            const auto stepped = StepTheDust(particle, terrainHeight, textureHeight);
-            if (!stepped.HasValue())
-                return stepped;
-        }
-        else if (IsFlowerType(particle.type))
-        {
-            const auto stepped = StepTheFlower(particle, random, terrainHeight);
-            if (!stepped.HasValue())
-                return stepped;
-        }
-        else if (particle.type == FlareColumnParticle)
-        {
-            StepTheFlareColumn(particle);
-        }
-        else if (particle.type == HoleParticle)
-        {
-            StepTheHole(particle);
-        }
-        else if (particle.type == ExplosionParticle)
-        {
-            const auto stepped = StepTheExplosion(particle, particles, random, worldClock, lighting, sound);
-            if (!stepped.HasValue())
-                return stepped;
-        }
-        else if (particle.type == CinderParticle)
-        {
-            StepTheCinder(particle);
-        }
-        else if (particle.type == ShockWaveParticle)
-        {
-            // 0x5481ab..0x5481d8: the light by 0.5555556f (0x6ba234) and the scale plus 0.3f (0x6b89dc).
-            for (int channel = 0; channel < 3; ++channel)
-                particle.light[channel] = F32(static_cast<double>(particle.light[channel]) *
-                                              static_cast<double>(std::bit_cast<float>(0x3f0e38e4u)));
-            particle.scale =
-                F32(static_cast<double>(particle.scale) + static_cast<double>(std::bit_cast<float>(0x3e99999au)));
-        }
-        else if (particle.type == BlazeParticle)
-        {
-            // 0x545ce3..0x545cfb: the frame (+0x48) is (12 − life) / 3, the quotient of imul by 0x55555556 (toward 0).
-            constexpr std::int32_t BlazeLife = 12, BlazeFrameLength = 3;
-            particle.field48 = std::bit_cast<float>((BlazeLife - particle.life) / BlazeFrameLength);
-        }
-        else if (particle.type == BloodParticle)
-        {
-            StepTheBlood(particle);
-        }
-        else if (particle.type == HandShineParticle)
-        {
-            const auto stepped = StepTheHandShine(particle, trigonometry, actorHands);
-            if (!stepped.HasValue())
-                return stepped;
-        }
-        else if (IsMapSpark(particle))
-        {
-            StepTheMapSpark(particle);
-        }
-        else if (particle.type == SparkParticle && particle.subtype == PiercingSparkSubtype)
-        {
-            // 0x5450ce: the stored start rules even after the common movement and death.
-            constexpr std::int32_t DetachedLife = 5;
-            constexpr double Brightness = static_cast<double>(0.2f);
-            constexpr double Growth = static_cast<double>(0.05f);
-            if (particle.life > DetachedLife)
-            {
-                if (!ownerBones)
-                    return Core::Unexpected(ParticleError::MissingOwner);
-                if (!ownerBones(particle))
-                    particle.life = DetachedLife;
-            }
-            particle.light = glm::vec3(F32(static_cast<double>(particle.life) * Brightness));
-            particle.scale = F32(static_cast<double>(particle.scale) + Growth);
-            for (int axis = 0; axis < 3; ++axis)
-            {
-                const float position = F32(static_cast<double>(particle.start[axis]) + particle.velocity[axis]);
-                particle.position[axis] = position;
-                particle.start[axis] = position;
-            }
-        }
-        else if (particle.type == SparkParticle && particle.subtype == BowSparkSubtype)
-        {
-            StepTheBowSpark(particle, random);
-        }
-        else if (particle.type == LightningParticle)
-        {
-            const auto stepped = StepTheLightning(particle, worldClock, lighting, ownerStates);
-            if (!stepped.HasValue())
-                return stepped;
-        }
-        else if (particle.type == SparkParticle && particle.subtype == TeleportSparkSubtype)
-        {
-            // 0x5450a9: subtracts 2 and dies under 0.2 (also unordered); it does not change the light.
-            constexpr double Shrink = 2.0;
-            constexpr double Minimum = static_cast<double>(0.2f);
-            const double changed = static_cast<double>(particle.scale) - Shrink;
-            particle.scale = F32(changed);
-            if (!(changed >= Minimum))
-                particle.alive = false;
-        }
-        else if (IsSpark(particle))
-        {
-            StepTheSpark(particle);
-        }
-        else if (IsWeaponSpark(particle.type, particle.subtype))
-        {
-            StepWeaponSpark(particle);
-        }
-        else if (IsFenrirSpark(particle.type, particle.subtype))
-        {
-            StepFenrirSpark(particle);
-        }
-        else if (IsLoginCloud(particle))
-        {
-            StepTheCloud(particle);
-        }
+        if (const auto stepped = StepTheParticle(particle, context); !stepped.HasValue())
+            return stepped;
     }
     return {};
 }

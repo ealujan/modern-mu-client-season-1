@@ -50,18 +50,90 @@ namespace
 using Math::F32;
 } // namespace
 
+namespace
+{
+constexpr int GlowFullCircle = 360;
+constexpr std::int32_t HeldGlowSubtype = 1, ThrownGlowSubtype = 2;
+
+// 0x52be64 and 0x52bd02: the spark from the point toward the glow, with scale (rand() % 50 + 10) · 0.01f.
+void EmitTheGlowSpark(const ModelEffect& effect, Particles::Particles& particles, Crt::CrtRandom& random,
+                      const Particles::ParticleOwner& owner, const glm::vec3& point)
+{
+    constexpr double ParticleScale = static_cast<double>(0.01f);
+    const float scale = F32(static_cast<double>(random.Next() % 50 + 10) * ParticleScale);
+    static_cast<void>(particles.CreatePiercingSpark(point, scale, owner, effect.transform.position));
+}
+
+// The sprite 0x5fd on the glow, with the rotation rand() % 360 and the scale ((rand() & 7) + 8) · `step`.
+void EmitTheGlowSprite(const ModelEffect& effect, Crt::CrtRandom& random, Particles::FrameSprites& sprites, double step)
+{
+    const float rotation = static_cast<float>(random.Next() % GlowFullCircle);
+    const float spriteScale = F32(static_cast<double>((random.Next() & 7) + 8) * step);
+    static_cast<void>(sprites.Create(0x5fd, effect.transform.position, spriteScale, effect.light, rotation, 0));
+}
+
+// 0x52bca5..0x52bcc4 and 0x52bd61..0x52bd80: with even life, 0x530860(0x614, point, position, angles, 3, 0, 10.0f, 10,
+// 10, 0, −1), without rand().
+Core::Expected<void, std::string> JoinTheGlowSpark(const ModelEffect& effect, const glm::vec3& point, glm::vec3& angles,
+                                                   const ModelEffectStepServices& services)
+{
+    constexpr std::int32_t SparkJoint = 0x614, SparkJointSubtype = 3, JointKey = 10, NoJointTarget = -1;
+    constexpr float SparkJointSize = 10.0f; // 0x41200000
+    const char* address = effect.subtype == HeldGlowSubtype ? "0x52bcc4" : "0x52bd80";
+    if (!services.joint)
+        return Core::Unexpected(
+            std::format("{}: el brillo 0x621/{} pide el servicio de joints 0x614/3", address, effect.subtype));
+    glm::vec3 first = point;
+    glm::vec3 second = effect.transform.position;
+    const Kernel::JointRequest request{SparkJoint,     first,    second,   angles, SparkJointSubtype, nullptr,
+                                       SparkJointSize, JointKey, JointKey, 0,      NoJointTarget};
+    if (auto created = services.joint(request); !created.HasValue())
+        return Core::Unexpected(std::format("{}: {}", address, created.Error()));
+    return {};
+}
+
+// One of the glow's three emissions: two rand() % 360 for the angles, a point 120 away, and what its subtype drops.
+Core::Expected<void, std::string> EmitOneGlow(const ModelEffect& effect, Particles::Particles& particles,
+                                              Crt::CrtRandom& random, const ModelEffectStepServices& services,
+                                              const Particles::ParticleOwner& owner)
+{
+    constexpr glm::vec3 Radius{0, 120, 0};
+    constexpr double SpriteScale = static_cast<double>(0.3f);                                  // 0x6b89dc
+    constexpr double HeldSpriteScale = static_cast<double>(std::bit_cast<float>(0x3e4ccccdu)); // 0x6b8854: 0.2f
+    glm::vec3 angles{};
+    angles.x = static_cast<float>(random.Next() % GlowFullCircle);
+    angles.z = static_cast<float>(random.Next() % GlowFullCircle);
+    const glm::vec3 offset = Math::OriginalVectorRotate(Radius, Math::OriginalAngleMatrix(angles));
+    glm::vec3 point{};
+    for (int axis = 0; axis < 3; ++axis)
+        point[axis] = F32(static_cast<double>(offset[axis]) + effect.transform.position[axis]);
+    if (effect.subtype != HeldGlowSubtype && effect.subtype != ThrownGlowSubtype)
+    {
+        // 0x52bddd..0x52be64: the sprite and then the spark.
+        EmitTheGlowSprite(effect, random, *services.sprites, SpriteScale);
+        EmitTheGlowSpark(effect, particles, random, owner, point);
+        return {};
+    }
+    if (effect.life % 2 == 0)
+    {
+        if (auto joined = JoinTheGlowSpark(effect, point, angles, services); !joined.HasValue())
+            return joined;
+    }
+    else if (effect.subtype == HeldGlowSubtype)
+    {
+        // 0x52bcce..0x52bd02: the /1 with odd life, the spark before the sprite.
+        EmitTheGlowSpark(effect, particles, random, owner, point);
+    }
+    // 0x52bd0a..0x52bdd3: the sprite of both, with ((rand() & 7) + 8) · 0.2f (0x6b8854).
+    EmitTheGlowSprite(effect, random, *services.sprites, HeldSpriteScale);
+    return {};
+}
+} // namespace
+
 Core::Expected<void, std::string> EmitPiercingShotGlow(ModelEffect& effect, Particles::Particles& particles,
                                                        Crt::CrtRandom& random, const ModelEffectStepServices& services)
 {
     constexpr int Emissions = 3;
-    constexpr int FullCircle = 360;
-    constexpr glm::vec3 Radius{0, 120, 0};
-    constexpr double SpriteScale = static_cast<double>(0.3f);                                  // 0x6b89dc
-    constexpr double HeldSpriteScale = static_cast<double>(std::bit_cast<float>(0x3e4ccccdu)); // 0x6b8854: 0.2f
-    constexpr double ParticleScale = static_cast<double>(0.01f);
-    constexpr std::int32_t HeldSubtype = 1, ThrownSubtype = 2;
-    constexpr std::int32_t SparkJoint = 0x614, SparkJointSubtype = 3, JointKey = 10, NoJointTarget = -1;
-    constexpr float SparkJointSize = 10.0f; // 0x41200000
     if (services.sprites == nullptr || services.effects == nullptr)
         return Core::Unexpected(std::string("0x52bbf6: faltan los pools del brillo621/0"));
     const auto pool = services.effects->Effects();
@@ -72,55 +144,8 @@ Core::Expected<void, std::string> EmitPiercingShotGlow(ModelEffect& effect, Part
                                          static_cast<std::uint64_t>(found - pool.begin())};
     for (int emission = 0; emission < Emissions; ++emission)
     {
-        glm::vec3 angles{};
-        angles.x = static_cast<float>(random.Next() % FullCircle);
-        angles.z = static_cast<float>(random.Next() % FullCircle);
-        const glm::vec3 offset = Math::OriginalVectorRotate(Radius, Math::OriginalAngleMatrix(angles));
-        glm::vec3 point{};
-        for (int axis = 0; axis < 3; ++axis)
-            point[axis] = F32(static_cast<double>(offset[axis]) + effect.transform.position[axis]);
-        const auto spark = [&]
-        {
-            const float scale = F32(static_cast<double>(random.Next() % 50 + 10) * ParticleScale);
-            static_cast<void>(particles.CreatePiercingSpark(point, scale, owner, effect.transform.position));
-        };
-        const auto sprite = [&](double step)
-        {
-            const float rotation = static_cast<float>(random.Next() % FullCircle);
-            const float spriteScale = F32(static_cast<double>((random.Next() & 7) + 8) * step);
-            static_cast<void>(
-                services.sprites->Create(0x5fd, effect.transform.position, spriteScale, effect.light, rotation, 0));
-        };
-        if (effect.subtype != HeldSubtype && effect.subtype != ThrownSubtype)
-        {
-            // 0x52bddd..0x52be64: the sprite and then the spark.
-            sprite(SpriteScale);
-            spark();
-            continue;
-        }
-        if (effect.life % 2 == 0)
-        {
-            // 0x52bca5..0x52bcc4 and 0x52bd61..0x52bd80: with even life, 0x530860(0x614, point, position, angles, 3,
-            // 0, 10.0f, 10, 10, 0, −1), without rand().
-            if (!services.joint)
-                return Core::Unexpected(std::format("{}: el brillo 0x621/{} pide el servicio de joints 0x614/3",
-                                                    effect.subtype == HeldSubtype ? "0x52bcc4" : "0x52bd80",
-                                                    effect.subtype));
-            glm::vec3 first = point;
-            glm::vec3 second = effect.transform.position;
-            const Kernel::JointRequest request{SparkJoint,     first,    second,   angles, SparkJointSubtype, nullptr,
-                                               SparkJointSize, JointKey, JointKey, 0,      NoJointTarget};
-            if (auto created = services.joint(request); !created.HasValue())
-                return Core::Unexpected(
-                    std::format("{}: {}", effect.subtype == HeldSubtype ? "0x52bcc4" : "0x52bd80", created.Error()));
-        }
-        else if (effect.subtype == HeldSubtype)
-        {
-            // 0x52bcce..0x52bd02: the /1 with odd life, the spark before the sprite.
-            spark();
-        }
-        // 0x52bd0a..0x52bdd3: the sprite of both, with ((rand() & 7) + 8) · 0.2f (0x6b8854).
-        sprite(HeldSpriteScale);
+        if (auto emitted = EmitOneGlow(effect, particles, random, services, owner); !emitted.HasValue())
+            return emitted;
     }
     return {};
 }
@@ -338,6 +363,36 @@ Core::Expected<void, std::string> StepFallingStone(ModelEffect& effect, const Mo
     return {};
 }
 
+// 0x523ad2..0x523b5e: outside the /10, one rand() % 10 and, at 0, the ice piece's breath 0x5f2/0, nothing for the 0xe5
+// and the 0xe6, or the fire 0x5d9 with subtype rand() % 3 + 1.
+Core::Expected<void, std::string> DropFromTheChip(const ModelEffect& effect, Particles::Particles& particles,
+                                                  float worldClock, Crt::CrtRandom& random)
+{
+    constexpr int FireChance = 10, FireSubtypes = 3;
+    const glm::vec3& position = effect.transform.position;
+    if (effect.subtype == GroundStoneChipSubtype || random.Next() % FireChance != 0)
+        return {};
+    if (effect.type == IceShardEffect)
+    {
+        constexpr std::int32_t BreathSubtype = 0;
+        const auto breath = particles.CreateChecked(
+            {Particles::BreathParticle, position, effect.transform.angles, effect.light, BreathSubtype, 1.0f},
+            worldClock, random);
+        if (!breath.HasValue())
+            return Core::Unexpected(std::format("0x523b5e: no se pudo crear el aliento 5f2/0 del pedazo de hielo ({})",
+                                                static_cast<int>(breath.Error())));
+        return {};
+    }
+    // 0x523b06..0x523b10: the 0xe5 and the 0xe6 draw the rand() % 10 and drop nothing.
+    if (effect.type == FirstSplinterEffect || effect.type == SecondSplinterEffect)
+        return {};
+    const int subtype = random.Next() % FireSubtypes + 1;
+    const auto created = particles.CreateChecked(
+        {Particles::FireParticle, position, effect.transform.angles, effect.light, subtype, 1.0f}, worldClock, random);
+    if (!created.HasValue())
+        return Core::Unexpected(std::format("0x523b3a: no se pudo crear el fuego 5d9/{} de la piedrita", subtype));
+    return {};
+}
 // 0x523985 with subtype 1 of 0xc8/0xc9: adds the turned velocity, applies the drag and accelerates in Z without reading
 // the ground; the /2 does the same and also turns 20 in z (0x523a3f..0x523a4d, after the movement).
 // 0x5239c8..0x523b3a with subtypes 0, 10 and 0xc: the unturned velocity added and times 0.9f (0x6b8a1c), the fall
@@ -364,7 +419,6 @@ Core::Expected<void, std::string> StepStoneChip(ModelEffect& effect, Particles::
     constexpr double Drag = static_cast<double>(std::bit_cast<float>(0x3f666666u));
     constexpr double Fall = 3.0, Bounce = -0.5, GroundTilt = 128.0, AirTilt = 32.0;
     constexpr std::int32_t BounceLife = 4;
-    constexpr int FireChance = 10, FireSubtypes = 3;
     glm::vec3& position = effect.transform.position;
     const glm::vec3 movement =
         rising ? Math::OriginalVectorRotate(effect.velocity, Math::OriginalAngleMatrix(effect.transform.angles))
@@ -396,28 +450,7 @@ Core::Expected<void, std::string> StepStoneChip(ModelEffect& effect, Particles::
         tilt = static_cast<double>(effect.transform.scale) * GroundTilt;
     }
     effect.transform.angles.x = F32(static_cast<double>(effect.transform.angles.x) - tilt);
-    if (effect.subtype == GroundStoneChipSubtype || random.Next() % FireChance != 0)
-        return {};
-    if (effect.type == IceShardEffect)
-    {
-        constexpr std::int32_t BreathSubtype = 0;
-        const auto breath = particles.CreateChecked(
-            {Particles::BreathParticle, position, effect.transform.angles, effect.light, BreathSubtype, 1.0f},
-            worldClock, random);
-        if (!breath.HasValue())
-            return Core::Unexpected(std::format("0x523b5e: no se pudo crear el aliento 5f2/0 del pedazo de hielo ({})",
-                                                static_cast<int>(breath.Error())));
-        return {};
-    }
-    // 0x523b06..0x523b10: the 0xe5 and the 0xe6 draw the rand() % 10 and drop nothing.
-    if (effect.type == FirstSplinterEffect || effect.type == SecondSplinterEffect)
-        return {};
-    const int subtype = random.Next() % FireSubtypes + 1;
-    const auto created = particles.CreateChecked(
-        {Particles::FireParticle, position, effect.transform.angles, effect.light, subtype, 1.0f}, worldClock, random);
-    if (!created.HasValue())
-        return Core::Unexpected(std::format("0x523b3a: no se pudo crear el fuego 5d9/{} de la piedrita", subtype));
-    return {};
+    return DropFromTheChip(effect, particles, worldClock, random);
 }
 
 // 0x52ae9a..0x52b019, the 0x5de/3 (the column of the 0x1a4's right hand, 0x441b7c): three times the flame 0x5de/6 at
@@ -867,6 +900,73 @@ Core::Expected<void, std::string> ScatterCrywolfImpact(const glm::vec3& position
     return {};
 }
 
+// 0x525ab1..0x525bb7: under 80 above the ground, the 0xee fades, falls, drops the flame 0x6ac/0 and, the first time,
+// the impact and the crater 0x636; then it shakes the camera and marks itself with +0x58 at 99.
+Core::Expected<void, std::string> LandTheCrywolfMissile(ModelEffect& effect, Particles::Particles& particles,
+                                                        float worldClock, Crt::CrtRandom& random,
+                                                        const ModelEffectStepServices& services)
+{
+    if (!(effect.alpha > 0.1f))
+        effect.life = 0;
+    effect.alpha = F32(static_cast<double>(effect.alpha) * static_cast<double>(std::bit_cast<float>(0x3f73cf3eu)));
+    effect.velocity = {0, 0, -30};
+    const auto flame = particles.CreateChecked(
+        {0x6ac, effect.transform.position, effect.transform.angles, {1, 0.6f, 0.2f}, 0, 1}, worldClock, random);
+    if (!flame.HasValue())
+        return Core::Unexpected(std::string("0x525b3b: falta6ac/0 de la caídaCrywolf"));
+    if (effect.objectState.hiddenMesh != 99)
+    {
+        if (auto burst = ScatterCrywolfImpact(effect.transform.position, particles, worldClock, random, services);
+            !burst.HasValue())
+            return burst;
+        effect.start = effect.transform.position;
+        if (services.effects == nullptr)
+            return Core::Unexpected(std::string("0x525b89: falta el pool del cráterCrywolf"));
+        static_cast<void>(services.effects->CreateCraterEffect({.type = 0x636,
+                                                                .position = effect.transform.position,
+                                                                .angles = effect.transform.angles,
+                                                                .light = effect.light}));
+    }
+    const int shake = (random.Next() & 7) - 8;
+    if (services.cameraShake == nullptr)
+        return Core::Unexpected(std::string("0x525bb7: falta el temblor del impactoCrywolf"));
+    *services.cameraShake = F32((static_cast<double>(shake) * static_cast<double>(0.1f)) * 0.5);
+    effect.objectState.hiddenMesh = 99;
+    return {};
+}
+
+// 0x525c95..0x525d09: the drawn 0xee drops the 0x5da/8, the 0x5f2/38 and the 0x5da/9 with itself as owner.
+Core::Expected<void, std::string> TrailTheCrywolfMissile(ModelEffect& effect, Particles::Particles& particles,
+                                                         float worldClock, Crt::CrtRandom& random,
+                                                         const ModelEffectStepServices& services)
+{
+    // 0x525c95 transforms global bone 2 into a local that no continuation reads. It neither poses nor modifies globals.
+    effect.light = glm::vec3(1);
+    if (services.effects == nullptr)
+        return Core::Unexpected(std::string("0x525cb5: falta el pool durable del dueño0xee"));
+    const auto pool = services.effects->Effects();
+    const auto found = std::ranges::find_if(pool, [&](const ModelEffect& candidate) { return &candidate == &effect; });
+    if (found == pool.end())
+        return Core::Unexpected(std::string("0x525cb5: dueño0xee fuera de su pool durable"));
+    const Particles::ParticleOwner owner{Particles::ParticleOwnerKind::ModelEffect,
+                                         static_cast<std::uint64_t>(found - pool.begin())};
+    Particles::PortableParticleTrigonometry trig;
+    const auto emit = [&](std::int32_t type, std::int32_t subtype, float scale)
+    {
+        return particles.CreateChecked(
+            {type, effect.transform.position, effect.transform.angles, effect.light, subtype, scale},
+            std::cref(worldClock), random, 0, trig, owner);
+    };
+    if (!emit(0x5da, 8, F32(static_cast<double>(effect.transform.scale) - static_cast<double>(0.4f))).HasValue())
+        return Core::Unexpected(std::string("0x525cb5: falta5da/8 del0xee"));
+    if (!emit(0x5f2, 38, effect.transform.scale).HasValue())
+        return Core::Unexpected(std::string("0x525ccc: falta5f2/38 del0xee"));
+    effect.light = {1, 0.4f, 0};
+    if (!emit(0x5da, 9, F32(static_cast<double>(effect.transform.scale) - static_cast<double>(0.4f))).HasValue())
+        return Core::Unexpected(std::string("0x525d09: falta5da/9 del0xee"));
+    return {};
+}
+
 Core::Expected<void, std::string> StepCrywolfMissile(ModelEffect& effect, Particles::Particles& particles,
                                                      float worldClock, Crt::CrtRandom& random,
                                                      const ModelEffectStepServices& services)
@@ -876,32 +976,8 @@ Core::Expected<void, std::string> StepCrywolfMissile(ModelEffect& effect, Partic
     const double ground = services.terrainHeight(effect.transform.position.x, effect.transform.position.y) + 80.0;
     if (ground > static_cast<double>(effect.transform.position.z))
     {
-        if (!(effect.alpha > 0.1f))
-            effect.life = 0;
-        effect.alpha = F32(static_cast<double>(effect.alpha) * static_cast<double>(std::bit_cast<float>(0x3f73cf3eu)));
-        effect.velocity = {0, 0, -30};
-        const auto flame = particles.CreateChecked(
-            {0x6ac, effect.transform.position, effect.transform.angles, {1, 0.6f, 0.2f}, 0, 1}, worldClock, random);
-        if (!flame.HasValue())
-            return Core::Unexpected(std::string("0x525b3b: falta6ac/0 de la caídaCrywolf"));
-        if (effect.objectState.hiddenMesh != 99)
-        {
-            if (auto burst = ScatterCrywolfImpact(effect.transform.position, particles, worldClock, random, services);
-                !burst.HasValue())
-                return burst;
-            effect.start = effect.transform.position;
-            if (services.effects == nullptr)
-                return Core::Unexpected(std::string("0x525b89: falta el pool del cráterCrywolf"));
-            static_cast<void>(services.effects->CreateCraterEffect({.type = 0x636,
-                                                                    .position = effect.transform.position,
-                                                                    .angles = effect.transform.angles,
-                                                                    .light = effect.light}));
-        }
-        const int shake = (random.Next() & 7) - 8;
-        if (services.cameraShake == nullptr)
-            return Core::Unexpected(std::string("0x525bb7: falta el temblor del impactoCrywolf"));
-        *services.cameraShake = F32((static_cast<double>(shake) * static_cast<double>(0.1f)) * 0.5);
-        effect.objectState.hiddenMesh = 99;
+        if (auto landed = LandTheCrywolfMissile(effect, particles, worldClock, random, services); !landed.HasValue())
+            return landed;
     }
     if (effect.objectState.hiddenMesh == 99)
     {
@@ -912,32 +988,8 @@ Core::Expected<void, std::string> StepCrywolfMissile(ModelEffect& effect, Partic
     }
     if (effect.seen)
     {
-        // 0x525c95 transforms global bone 2 into a local that no continuation reads. It neither poses nor modifies
-        // globals.
-        effect.light = glm::vec3(1);
-        if (services.effects == nullptr)
-            return Core::Unexpected(std::string("0x525cb5: falta el pool durable del dueño0xee"));
-        const auto pool = services.effects->Effects();
-        const auto found =
-            std::ranges::find_if(pool, [&](const ModelEffect& candidate) { return &candidate == &effect; });
-        if (found == pool.end())
-            return Core::Unexpected(std::string("0x525cb5: dueño0xee fuera de su pool durable"));
-        const Particles::ParticleOwner owner{Particles::ParticleOwnerKind::ModelEffect,
-                                             static_cast<std::uint64_t>(found - pool.begin())};
-        Particles::PortableParticleTrigonometry trig;
-        const auto emit = [&](std::int32_t type, std::int32_t subtype, float scale)
-        {
-            return particles.CreateChecked(
-                {type, effect.transform.position, effect.transform.angles, effect.light, subtype, scale},
-                std::cref(worldClock), random, 0, trig, owner);
-        };
-        if (!emit(0x5da, 8, F32(static_cast<double>(effect.transform.scale) - static_cast<double>(0.4f))).HasValue())
-            return Core::Unexpected(std::string("0x525cb5: falta5da/8 del0xee"));
-        if (!emit(0x5f2, 38, effect.transform.scale).HasValue())
-            return Core::Unexpected(std::string("0x525ccc: falta5f2/38 del0xee"));
-        effect.light = {1, 0.4f, 0};
-        if (!emit(0x5da, 9, F32(static_cast<double>(effect.transform.scale) - static_cast<double>(0.4f))).HasValue())
-            return Core::Unexpected(std::string("0x525d09: falta5da/9 del0xee"));
+        if (auto trailed = TrailTheCrywolfMissile(effect, particles, worldClock, random, services); !trailed.HasValue())
+            return trailed;
     }
     if (effect.objectState.hiddenMesh == 99)
     {
@@ -1010,48 +1062,75 @@ Core::Expected<void, std::string> StepFirework(ModelEffect& effect, float lumino
 // the scale. Then a negative scale goes back to 0 (0x52c74e) and, with subtypes 0 to 3, the light is the life, or 40
 // minus the life past 20, times 0.05f (0x6b8ad0) in the three channels; with another, with life under 6, the light
 // times 0.769f (0x6ba240).
-Core::Expected<void, std::string> StepShockWave(ModelEffect& effect, Crt::CrtRandom& random,
-                                                const ModelEffectStepServices& services)
+// The /1 and the /2: the scale grows (rand() % 5) by 0.1f or 0.025f and the position shakes (rand() & 7) − 4 in x and
+// in y.
+void ShakeTheShockWave(ModelEffect& effect, Crt::CrtRandom& random)
 {
     constexpr int GrowthSpan = 5;
     constexpr double GrowthStep = static_cast<double>(std::bit_cast<float>(0x3dcccccdu)); // 0x6b8a34: 0.1f.
     constexpr int ShakeSpan = 8;
     constexpr double ShakeCentre = static_cast<double>(std::bit_cast<float>(0x40800000u)); // 0x6b8a44: 4.
-    constexpr std::int32_t FadeTurn = 20, FadeEnd = 40;
-    constexpr double LightPerLife = static_cast<double>(std::bit_cast<float>(0x3d4ccccdu)); // 0x6b8ad0: 0.05f.
-    constexpr double Shrink = 1.0;                                                          // 0x6b87d4.
     constexpr std::int32_t TremorSubtype = 2;
     constexpr double TremorStep = static_cast<double>(std::bit_cast<float>(0x3ccccccdu)); // 0x6ba1fc: 0.025f.
+    const int growth = random.Next() % GrowthSpan;
+    const double step = effect.subtype == TremorSubtype ? TremorStep : GrowthStep;
+    effect.transform.scale = F32((static_cast<double>(growth) * step) + static_cast<double>(effect.transform.scale));
+    for (int axis = 0; axis < 2; ++axis)
+    {
+        const int shake = random.Next() % ShakeSpan;
+        effect.transform.position[axis] =
+            F32((static_cast<double>(shake) - ShakeCentre) + static_cast<double>(effect.transform.position[axis]));
+    }
+}
+
+// 0x52c710: the siege's /6, every 8 of life, the wave /5.
+Core::Expected<void, std::string> EchoTheShockWave(const ModelEffect& effect, Crt::CrtRandom& random,
+                                                   const ModelEffectStepServices& services)
+{
+    if (effect.life % 8 != 0)
+        return {};
+    if (services.effects == nullptr)
+        return Core::Unexpected(std::string("0x52c710: falta el pool para la onda6eb/5"));
+    const Kernel::ModelEffectArguments child{.type = ShockWaveEffect,
+                                             .position = effect.transform.position,
+                                             .angles = effect.transform.angles,
+                                             .light = effect.light,
+                                             .subtype = 5};
+    static_cast<void>(services.effects->CreateCastleShockWave(child, random));
+    return {};
+}
+
+// 0x52c74e on: with subtypes 0 to 3, the light is the life, or 40 minus the life past 20, times 0.05f (0x6b8ad0); with
+// another, with life under 6, the light times 0.769f (0x6ba240).
+void LightTheShockWave(ModelEffect& effect)
+{
+    constexpr std::int32_t FadeTurn = 20, FadeEnd = 40;
+    constexpr double LightPerLife = static_cast<double>(std::bit_cast<float>(0x3d4ccccdu)); // 0x6b8ad0: 0.05f.
+    if (effect.subtype < 0 || effect.subtype > 3)
+    {
+        if (effect.life < 6)
+        {
+            constexpr double Fade = static_cast<double>(std::bit_cast<float>(0x3f44ec4fu)); // 0x6ba240.
+            for (int channel = 0; channel < 3; ++channel)
+                effect.light[channel] = F32(static_cast<double>(effect.light[channel]) * Fade);
+        }
+        return;
+    }
+    const std::int32_t fade = effect.life > FadeTurn ? FadeEnd - effect.life : effect.life;
+    effect.light = glm::vec3(F32(static_cast<double>(fade) * LightPerLife));
+}
+
+Core::Expected<void, std::string> StepShockWave(ModelEffect& effect, Crt::CrtRandom& random,
+                                                const ModelEffectStepServices& services)
+{
+    constexpr double Shrink = 1.0; // 0x6b87d4.
+    constexpr std::int32_t TremorSubtype = 2;
     if (effect.subtype == StompShockWaveSubtype)
         effect.transform.scale = F32(static_cast<double>(effect.transform.scale) - Shrink);
     else if (effect.subtype == GallopShockWaveSubtype || effect.subtype == TremorSubtype)
-    {
-        const int growth = random.Next() % GrowthSpan;
-        const double step = effect.subtype == TremorSubtype ? TremorStep : GrowthStep;
-        effect.transform.scale =
-            F32((static_cast<double>(growth) * step) + static_cast<double>(effect.transform.scale));
-        for (int axis = 0; axis < 2; ++axis)
-        {
-            const int shake = random.Next() % ShakeSpan;
-            effect.transform.position[axis] =
-                F32((static_cast<double>(shake) - ShakeCentre) + static_cast<double>(effect.transform.position[axis]));
-        }
-    }
+        ShakeTheShockWave(effect, random);
     else if (effect.subtype == 6)
-    {
-        if (effect.life % 8 == 0)
-        {
-            if (services.effects == nullptr)
-                return Core::Unexpected(std::string("0x52c710: falta el pool para la onda6eb/5"));
-            const Kernel::ModelEffectArguments child{.type = ShockWaveEffect,
-                                                     .position = effect.transform.position,
-                                                     .angles = effect.transform.angles,
-                                                     .light = effect.light,
-                                                     .subtype = 5};
-            static_cast<void>(services.effects->CreateCastleShockWave(child, random));
-        }
-        return {};
-    }
+        return EchoTheShockWave(effect, random, services);
     else if (effect.subtype == 3)
         effect.transform.scale = F32(static_cast<double>(effect.transform.scale) + 2.0); // 0x6b8818
     else if (effect.subtype == 4)
@@ -1066,18 +1145,7 @@ Core::Expected<void, std::string> StepShockWave(ModelEffect& effect, Crt::CrtRan
     // fcomp with 0 and C0: unordered too.
     if (!(effect.transform.scale >= 0.0f))
         effect.transform.scale = 0.0f;
-    if (effect.subtype < 0 || effect.subtype > 3)
-    {
-        if (effect.life < 6)
-        {
-            constexpr double Fade = static_cast<double>(std::bit_cast<float>(0x3f44ec4fu)); // 0x6ba240.
-            for (int channel = 0; channel < 3; ++channel)
-                effect.light[channel] = F32(static_cast<double>(effect.light[channel]) * Fade);
-        }
-        return {};
-    }
-    const std::int32_t fade = effect.life > FadeTurn ? FadeEnd - effect.life : effect.life;
-    effect.light = glm::vec3(F32(static_cast<double>(fade) * LightPerLife));
+    LightTheShockWave(effect);
     return {};
 }
 
@@ -1268,21 +1336,15 @@ Core::Expected<void, std::string> EmitEarthquakeBurst(ModelEffect& effect, Parti
     return {};
 }
 
-// 0x521c8f..0x5221f0, life 11, with the local light in white and the local angles at 0.
-Core::Expected<void, std::string> StepEarthquakeAtEleven(ModelEffect& effect, Particles::Particles& particles,
-                                                         float worldClock, Crt::CrtRandom& random,
-                                                         Kernel::KalimaWater* kalima,
-                                                         const ModelEffectStepServices& services)
+// 0x521c8f..0x521dce: the start behind the owner (unless anchored), the Kalima wave or its lift, and the start on the
+// ground.
+Core::Expected<void, std::string> SetTheQuakeStart(ModelEffect& effect, Crt::CrtRandom& random,
+                                                   Kernel::KalimaWater* kalima, const ModelEffectStepServices& services)
 {
     constexpr glm::vec3 Behind{-25.0f, -80.0f, 0.0f}; // 0x521cda..0x521cee.
     constexpr std::uint8_t Unanchored = 3, Anchored = 2;
     constexpr double Lift = 25.0, KalimaLift = 100.0;                   // 0x521d5a and 0x521d7e.
-    constexpr double SinkBack = 27.0;                                   // 0x6b9ff8
     constexpr std::int32_t DisturbRadius = 2, DisturbAmplitude = -1000; // 0x521d93..0x521d98.
-    constexpr float ExplosionScale = 0.5f;                              // 0x521dd8: 0x3f000000.
-    constexpr std::int16_t FirstCrackSize = 0x96;
-    const glm::vec3 white(1.0f);
-    glm::vec3 local(0.0f);
     glm::vec3& start = effect.start;
     if (effect.state != Unanchored)
     {
@@ -1316,8 +1378,18 @@ Core::Expected<void, std::string> StepEarthquakeAtEleven(ModelEffect& effect, Pa
     if (!ground.HasValue())
         return Core::Unexpected(ground.Error());
     start.z = F32(ground.Value() + lift);
+    return {};
+}
+
+// 0x521dd8..0x521dfd: the explosion 0x5ed/0 at the start, with its sound 0x40 (0x542a82) when it is born.
+Core::Expected<void, std::string> ExplodeTheQuake(const ModelEffect& effect, Particles::Particles& particles,
+                                                  float worldClock, Crt::CrtRandom& random,
+                                                  const ModelEffectStepServices& services)
+{
+    constexpr float ExplosionScale = 0.5f; // 0x521dd8: 0x3f000000.
     const auto exploded = particles.CreateChecked(
-        {Particles::ExplosionParticle, start, local, white, 0, ExplosionScale}, worldClock, random);
+        {Particles::ExplosionParticle, effect.start, glm::vec3(0.0f), glm::vec3(1.0f), 0, ExplosionScale}, worldClock,
+        random);
     if (!exploded.HasValue())
         return Core::Unexpected(std::format("0x521dfd: falló la explosión 5ed/0 del terremoto ({})",
                                             static_cast<unsigned>(exploded.Error())));
@@ -1327,67 +1399,131 @@ Core::Expected<void, std::string> StepEarthquakeAtEleven(ModelEffect& effect, Pa
             return Core::Unexpected(std::string("0x542a82: la explosión 5ed pide el sonido 0x41ed10(0x40, 0, 0)"));
         services.sound(ExplosionSound);
     }
-    if (effect.state == 0)
-        if (auto emitted = EmitEarthquakeBurst(effect, particles, worldClock, random, services); !emitted.HasValue())
-            return emitted;
-    start.z = F32(static_cast<double>(start.z) - SinkBack);
+    return {};
+}
+
+// 0x521f90..0x521ffc: with an owner not of type 0x1b1, the cracks 0xfd, 0xfb and 0xfc at the start, whose owner is
+// this effect (ebx).
+Core::Expected<void, std::string> CrackUnderTheQuake(ModelEffect& effect, const ModelEffectStepServices& services)
+{
+    constexpr std::int16_t FirstCrackSize = 0x96;
     const auto ownerType = LiveOwnerType(effect, "0x521f90");
     if (!ownerType.HasValue())
         return Core::Unexpected(ownerType.Error());
-    if (ownerType.Value() && *ownerType.Value() != SeparateOwnerType)
+    if (!ownerType.Value() || *ownerType.Value() == SeparateOwnerType)
+        return {};
+    const ModelEffectOwner self{nullptr, &effect, &effect.transform.angles};
+    const glm::vec3 local(0.0f);
+    for (const auto& [type, address] : {std::pair<std::int16_t, std::string_view>{std::int16_t{0xfd}, "0x521fb9"},
+                                        std::pair<std::int16_t, std::string_view>{std::int16_t{0xfb}, "0x521fd9"},
+                                        std::pair<std::int16_t, std::string_view>{std::int16_t{0xfc}, "0x521ffc"}})
     {
-        // 0x521f98..0x521ffc: the owner of the three is this effect (ebx).
-        const ModelEffectOwner self{nullptr, &effect, &effect.transform.angles};
-        for (const auto& [type, address] : {std::pair<std::int16_t, std::string_view>{std::int16_t{0xfd}, "0x521fb9"},
-                                            std::pair<std::int16_t, std::string_view>{std::int16_t{0xfb}, "0x521fd9"},
-                                            std::pair<std::int16_t, std::string_view>{std::int16_t{0xfc}, "0x521ffc"}})
-        {
-            if (auto created =
-                    CreateQuakeCrack(services, type, start, local, effect.light, self, FirstCrackSize, address);
-                !created.HasValue())
-                return created;
-        }
+        if (auto created =
+                CreateQuakeCrack(services, type, effect.start, local, effect.light, self, FirstCrackSize, address);
+            !created.HasValue())
+            return created;
     }
-    // 0x522004..0x5221ea: five rays 72° apart plus the subtype.
-    constexpr int Spokes = 5, ReachSpan = 150, ReachBase = 100, SizeSpan = 50, SizeBase = 40, TiltSpan = 30,
-                  TiltCentre = 15;
+    return {};
+}
+
+// 0x522004..0x5221ea: one of the five rays 72° apart plus the subtype, with its reach, size and tilt drawn; where the
+// cell has none of the three bits, the pair 0xfe/0xff on the ground.
+Core::Expected<void, std::string> CrackOneSpoke(const ModelEffect& effect, int spoke, Crt::CrtRandom& random,
+                                                const ModelEffectStepServices& services)
+{
+    constexpr int ReachSpan = 150, ReachBase = 100, SizeSpan = 50, SizeBase = 40, TiltSpan = 30, TiltCentre = 15;
     constexpr double SpokeAngle = 72.0; // 0x6b8ba0
     constexpr double Rise = 3.0;        // 0x6b86b8
     constexpr double Tilt = 45.0;       // 0x6b8848
     constexpr std::uint8_t Blocked = 0x4 | 0x8 | 0x10;
+    const glm::vec3& start = effect.start;
+    const auto reach = static_cast<float>(random.Next() % ReachSpan + ReachBase);
+    glm::vec3 local{0.0f, 0.0f,
+                    F32(static_cast<double>(spoke) * SpokeAngle + static_cast<double>(effect.subtype))}; // fild/fmul.
+    const glm::vec3 ray = Turned({0.0f, reach, 0.0f}, local);
+    glm::vec3 point{F32(static_cast<double>(ray.x) + static_cast<double>(start.x)),
+                    F32(static_cast<double>(ray.y) + static_cast<double>(start.y)),
+                    F32((static_cast<double>(ray.z) + static_cast<double>(start.z)) + Rise)};
+    const auto size = static_cast<std::int16_t>(random.Next() % SizeSpan + SizeBase);
+    local = {0.0f, 0.0f, F32(static_cast<double>(random.Next() % TiltSpan - TiltCentre) + Tilt)};
+    const auto attribute = QuakeCellAttribute(services, point, Blocked, "0x52211d");
+    if (!attribute.HasValue())
+        return Core::Unexpected(attribute.Error());
+    // 0x52212d..0x52214d: any of the low byte's three bits leaves it without a crack.
+    if ((static_cast<std::uint8_t>(attribute.Value()) & Blocked) != 0)
+        return {};
+    const auto kalimaHere = QuakeInKalima(services, "0x522153");
+    if (!kalimaHere.HasValue())
+        return Core::Unexpected(kalimaHere.Error());
+    const auto height = QuakeHeight(services, point.x, point.y, "0x52217c");
+    if (!height.HasValue())
+        return Core::Unexpected(height.Error());
+    point.z = F32(height.Value() + (kalimaHere.Value() ? KalimaCrackRise : CrackRise));
+    for (const auto& [type, address] : {std::pair<std::int16_t, std::string_view>{std::int16_t{0xfe}, "0x5221b0"},
+                                        std::pair<std::int16_t, std::string_view>{std::int16_t{0xff}, "0x5221d8"}})
+    {
+        if (auto created = CreateQuakeCrack(services, type, point, local, effect.light, effect.owner, size, address);
+            !created.HasValue())
+            return created;
+    }
+    return {};
+}
+
+// 0x521c8f..0x5221f0, life 11, with the local light in white and the local angles at 0.
+Core::Expected<void, std::string> StepEarthquakeAtEleven(ModelEffect& effect, Particles::Particles& particles,
+                                                         float worldClock, Crt::CrtRandom& random,
+                                                         Kernel::KalimaWater* kalima,
+                                                         const ModelEffectStepServices& services)
+{
+    constexpr double SinkBack = 27.0; // 0x6b9ff8
+    constexpr int Spokes = 5;
+    if (auto set = SetTheQuakeStart(effect, random, kalima, services); !set.HasValue())
+        return set;
+    if (auto exploded = ExplodeTheQuake(effect, particles, worldClock, random, services); !exploded.HasValue())
+        return exploded;
+    if (effect.state == 0)
+        if (auto emitted = EmitEarthquakeBurst(effect, particles, worldClock, random, services); !emitted.HasValue())
+            return emitted;
+    effect.start.z = F32(static_cast<double>(effect.start.z) - SinkBack);
+    if (auto cracked = CrackUnderTheQuake(effect, services); !cracked.HasValue())
+        return cracked;
     for (int spoke = 0; spoke < Spokes; ++spoke)
     {
-        const auto reach = static_cast<float>(random.Next() % ReachSpan + ReachBase);
-        local = {
-            0.0f, 0.0f,
-            F32(static_cast<double>(spoke) * SpokeAngle + static_cast<double>(effect.subtype))}; // fild/fmul/fiadd.
-        const glm::vec3 ray = Turned({0.0f, reach, 0.0f}, local);
-        glm::vec3 point{F32(static_cast<double>(ray.x) + static_cast<double>(start.x)),
-                        F32(static_cast<double>(ray.y) + static_cast<double>(start.y)),
-                        F32((static_cast<double>(ray.z) + static_cast<double>(start.z)) + Rise)};
-        const auto size = static_cast<std::int16_t>(random.Next() % SizeSpan + SizeBase);
-        local = {0.0f, 0.0f, F32(static_cast<double>(random.Next() % TiltSpan - TiltCentre) + Tilt)};
-        const auto attribute = QuakeCellAttribute(services, point, Blocked, "0x52211d");
-        if (!attribute.HasValue())
-            return Core::Unexpected(attribute.Error());
-        // 0x52212d..0x52214d: any of the low byte's three bits leaves it without a crack.
-        if ((static_cast<std::uint8_t>(attribute.Value()) & Blocked) != 0)
-            continue;
-        const auto kalimaHere = QuakeInKalima(services, "0x522153");
-        if (!kalimaHere.HasValue())
-            return Core::Unexpected(kalimaHere.Error());
-        const auto height = QuakeHeight(services, point.x, point.y, "0x52217c");
-        if (!height.HasValue())
-            return Core::Unexpected(height.Error());
-        point.z = F32(height.Value() + (kalimaHere.Value() ? KalimaCrackRise : CrackRise));
-        for (const auto& [type, address] : {std::pair<std::int16_t, std::string_view>{std::int16_t{0xfe}, "0x5221b0"},
-                                            std::pair<std::int16_t, std::string_view>{std::int16_t{0xff}, "0x5221d8"}})
-        {
-            if (auto created =
-                    CreateQuakeCrack(services, type, point, local, effect.light, effect.owner, size, address);
-                !created.HasValue())
-                return created;
-        }
+        if (auto cracked = CrackOneSpoke(effect, spoke, random, services); !cracked.HasValue())
+            return cracked;
+    }
+    return {};
+}
+
+// 0x522378..0x522440: where the cell does not have the three bits together, the pair 0x101/0x102 on the ground, turned
+// back 270.
+Core::Expected<void, std::string> CrackTheRing(const ModelEffect& effect, glm::vec3& point, glm::vec3 local,
+                                               const ModelEffectStepServices& services)
+{
+    constexpr double Flip = 270.0; // 0x6ba10c
+    constexpr std::int16_t CrackSize = 100;
+    constexpr std::uint8_t Blocked = 0x4 | 0x8 | 0x10;
+    const auto attribute = QuakeCellAttribute(services, point, Blocked, "0x522378");
+    if (!attribute.HasValue())
+        return Core::Unexpected(attribute.Error());
+    // 0x522388..0x5223a0: only the three bits together leave it without a crack (at life 11, any of them; Q-C424).
+    if ((static_cast<std::uint8_t>(attribute.Value()) & Blocked) == Blocked)
+        return {};
+    const auto kalimaHere = QuakeInKalima(services, "0x5223a6");
+    if (!kalimaHere.HasValue())
+        return Core::Unexpected(kalimaHere.Error());
+    const auto height = QuakeHeight(services, point.x, point.y, "0x5223c0");
+    if (!height.HasValue())
+        return Core::Unexpected(height.Error());
+    point.z = F32(height.Value() + (kalimaHere.Value() ? KalimaCrackRise : CrackRise));
+    local.z = F32(static_cast<double>(local.z) + Flip);
+    for (const auto& [type, address] : {std::pair<std::int16_t, std::string_view>{std::int16_t{0x101}, "0x522417"},
+                                        std::pair<std::int16_t, std::string_view>{std::int16_t{0x102}, "0x522440"}})
+    {
+        if (auto created =
+                CreateQuakeCrack(services, type, point, local, effect.light, effect.owner, CrackSize, address);
+            !created.HasValue())
+            return created;
     }
     return {};
 }
@@ -1400,9 +1536,6 @@ Core::Expected<void, std::string> StepEarthquakeAtTen(ModelEffect& effect, Crt::
                   TurnBase = 62;
     constexpr std::size_t Cracks = 5;
     constexpr double StepBase = 85.0; // 0x6ba104
-    constexpr double Flip = 270.0;    // 0x6ba10c
-    constexpr std::int16_t CrackSize = 100;
-    constexpr std::uint8_t Blocked = 0x4 | 0x8 | 0x10;
     std::array<glm::vec3, Cracks> points{};
     points.fill(effect.start);
     std::array<float, Cracks> sums{};
@@ -1425,30 +1558,8 @@ Core::Expected<void, std::string> StepEarthquakeAtTen(ModelEffect& effect, Crt::
             glm::vec3& point = points[crack];
             for (int axis = 0; axis < 3; ++axis)
                 point[axis] = F32(static_cast<double>(step[axis]) + static_cast<double>(point[axis]));
-            const auto attribute = QuakeCellAttribute(services, point, Blocked, "0x522378");
-            if (!attribute.HasValue())
-                return Core::Unexpected(attribute.Error());
-            // 0x522388..0x5223a0: only the three bits together leave it without a crack (at life 11, any of them;
-            // Q-C424).
-            if ((static_cast<std::uint8_t>(attribute.Value()) & Blocked) == Blocked)
-                continue;
-            const auto kalimaHere = QuakeInKalima(services, "0x5223a6");
-            if (!kalimaHere.HasValue())
-                return Core::Unexpected(kalimaHere.Error());
-            const auto height = QuakeHeight(services, point.x, point.y, "0x5223c0");
-            if (!height.HasValue())
-                return Core::Unexpected(height.Error());
-            point.z = F32(height.Value() + (kalimaHere.Value() ? KalimaCrackRise : CrackRise));
-            local.z = F32(static_cast<double>(local.z) + Flip);
-            for (const auto& [type, address] :
-                 {std::pair<std::int16_t, std::string_view>{std::int16_t{0x101}, "0x522417"},
-                  std::pair<std::int16_t, std::string_view>{std::int16_t{0x102}, "0x522440"}})
-            {
-                if (auto created =
-                        CreateQuakeCrack(services, type, point, local, effect.light, effect.owner, CrackSize, address);
-                    !created.HasValue())
-                    return created;
-            }
+            if (auto cracked = CrackTheRing(effect, point, local, services); !cracked.HasValue())
+                return cracked;
         }
         ++parity;
     }
@@ -1603,98 +1714,132 @@ Core::Expected<void, std::string> DropACrackChip(const ModelEffect& effect, Crt:
     return {};
 }
 
-// 0x52276a..0x522bd2, with L, the local light of the first rand(). +0x68 is the meshes' light and z drops 0.5f
-// (0x6b882c).
+constexpr double CrackTenth = Math::TenthAsDouble; // 0x6b87b8 and 0x6b8a34.
+constexpr std::int32_t CrackFaded = 5;
+
+// z drops 0.5f (0x6b882c).
+void SinkTheCrack(ModelEffect& effect)
+{
+    constexpr double Sink = 0.5;
+    effect.transform.position.z = F32(static_cast<double>(effect.transform.position.z) - Sink);
+}
+
+// 0x52276a: the 0xfb fades, sinks under 10 and, past 15 every 3 lives, shakes the camera.
+Core::Expected<void, std::string> StepTheShakingCrack(ModelEffect& effect, Crt::CrtRandom& random,
+                                                      const ModelEffectStepServices& services)
+{
+    constexpr double Third = Math::ThirdAsDouble; // 0x6ba2a0
+    constexpr std::int32_t ShakeEvery = 3, ShakeAfter = 15, ShakeSpan = 8, ShakeCentre = 4;
+    const std::int32_t life = effect.life;
+    effect.objectState.light = F32(static_cast<double>(life) * CrackTenth * Third);
+    if (life < 10)
+        SinkTheCrack(effect);
+    if (life > ShakeAfter && life % ShakeEvery == 0)
+    {
+        const int shake = random.Next() % ShakeSpan - ShakeCentre;
+        if (services.cameraShake == nullptr)
+            return Core::Unexpected(
+                std::string("0x5227ca: la grieta 0xfb tiembla la cámara (0x7d325c8) y no la tiene"));
+        *services.cameraShake = F32(static_cast<double>(shake) * CrackTenth);
+    }
+    return {};
+}
+
+// 0x5227f0: the 0xfc, wider than 50, dies; it brightens up to life 10 and then fades, sinks under 5 and sometimes
+// drops a pebble.
+Core::Expected<void, std::string> StepTheWideCrack(ModelEffect& effect, float luminosity, Crt::CrtRandom& random,
+                                                   const ModelEffectStepServices& services)
+{
+    constexpr float Wide = 50.0f; // 0x6b86b0
+    constexpr std::int32_t Bright = 10, Peak = 20, ChipChance = 10;
+    float& glow = effect.objectState.light;
+    // fcomp with 50: only greater (not less, not equal, not unordered) turns off the life.
+    if (effect.transform.scale > Wide)
+        effect.life = 0;
+    const std::int32_t left = effect.life;
+    if (left >= Bright)
+        glow = F32(static_cast<double>(Peak - left) * CrackTenth);
+    else
+    {
+        if (left < CrackFaded)
+            SinkTheCrack(effect);
+        glow = F32(static_cast<double>(left) * CrackTenth);
+        if (left >= CrackFaded && random.Next() % ChipChance == 0)
+        {
+            if (auto chipped = DropACrackChip(effect, random, services, "0x522a94"); !chipped.HasValue())
+                return chipped;
+        }
+    }
+    return LightTheCrack(effect, luminosity, services, "0x522ab2", "0x522af7");
+}
+
+// 0x52294c: the 0xff brightens up to life 30 and then fades, sinks under 15 and sometimes drops a pebble.
+Core::Expected<void, std::string> StepTheLongCrack(ModelEffect& effect, float luminosity, Crt::CrtRandom& random,
+                                                   const ModelEffectStepServices& services)
+{
+    constexpr std::int32_t Bright = 30, Peak = 40, Low = 15, ChipChance = 15;
+    float& glow = effect.objectState.light;
+    const std::int32_t life = effect.life;
+    if (life >= Bright)
+        glow = F32(static_cast<double>(Peak - life) * CrackTenth);
+    else
+    {
+        if (life < Low)
+            SinkTheCrack(effect);
+        glow = F32(static_cast<double>(life) * CrackTenth);
+        if (life >= CrackFaded && random.Next() % ChipChance == 0)
+        {
+            if (auto chipped = DropACrackChip(effect, random, services, "0x522a94"); !chipped.HasValue())
+                return chipped;
+        }
+    }
+    return LightTheCrack(effect, luminosity, services, "0x522ab2", "0x522af7");
+}
+
+// 0x522b31: the 0x102 brightens up to life 30 and then fades, sinks under 15 and, from 13 on, draws a rand().
+Core::Expected<void, std::string> StepTheLastCrack(ModelEffect& effect, float luminosity, Crt::CrtRandom& random,
+                                                   const ModelEffectStepServices& services)
+{
+    constexpr std::int32_t Bright = 30, Peak = 40, Low = 15, Noisy = 13;
+    const std::int32_t life = effect.life;
+    effect.objectState.light = F32(static_cast<double>(life >= Bright ? Peak - life : life) * CrackTenth);
+    if (life < Low)
+        SinkTheCrack(effect);
+    // 0x522b6f: a rand() nobody uses (Q-C428).
+    if (life >= Noisy)
+        static_cast<void>(random.Next());
+    return LightTheCrack(effect, luminosity, services, "0x522b8a", "0x5212da");
+}
+
+// 0x52276a..0x522bd2, with L, the local light of the first rand(). +0x68 is the meshes' light.
 Core::Expected<void, std::string> StepEarthquakeCrack(ModelEffect& effect, float luminosity, Crt::CrtRandom& random,
                                                       const ModelEffectStepServices& services)
 {
-    constexpr double Tenth = Math::TenthAsDouble; // 0x6b87b8 and 0x6b8a34.
     constexpr double Third = Math::ThirdAsDouble; // 0x6ba2a0
-    constexpr double Sink = 0.5;
-    constexpr float Wide = 50.0f; // 0x6b86b0
-    constexpr std::int32_t Faded = 5, ShakeEvery = 3, ShakeAfter = 15, ShakeSpan = 8, ShakeCentre = 4;
     float& glow = effect.objectState.light;
-    glm::vec3& position = effect.transform.position;
-    const auto sink = [&position] { position.z = F32(static_cast<double>(position.z) - Sink); };
     const std::int32_t life = effect.life;
     switch (effect.type)
     {
     case FirstEarthquakeCrack: // 0x52276a
-        glow = F32(static_cast<double>(life) * Tenth * Third);
-        if (life < 10)
-            sink();
-        if (life > ShakeAfter && life % ShakeEvery == 0)
-        {
-            const int shake = random.Next() % ShakeSpan - ShakeCentre;
-            if (services.cameraShake == nullptr)
-                return Core::Unexpected(
-                    std::string("0x5227ca: la grieta 0xfb tiembla la cámara (0x7d325c8) y no la tiene"));
-            *services.cameraShake = F32(static_cast<double>(shake) * Tenth);
-        }
-        return {};
+        return StepTheShakingCrack(effect, random, services);
     case 0xfd:  // 0x5227d5
     case 0x100: // 0x5227d5
-        glow = F32(static_cast<double>(life) * Tenth * Tenth);
+        glow = F32(static_cast<double>(life) * CrackTenth * CrackTenth);
         if (life < 13)
-            sink();
+            SinkTheCrack(effect);
         return {};
     case 0xfe:  // 0x522b04
     case 0x101: // 0x522b04
-        glow = F32(static_cast<double>(life) * Tenth * Third);
+        glow = F32(static_cast<double>(life) * CrackTenth * Third);
         if (life < 10)
-            sink();
+            SinkTheCrack(effect);
         return {};
     case 0xfc: // 0x5227f0
-    {
-        // fcomp with 50: only greater (not less, not equal, not unordered) turns off the life.
-        if (effect.transform.scale > Wide)
-            effect.life = 0;
-        const std::int32_t left = effect.life;
-        constexpr std::int32_t Bright = 10, Peak = 20, ChipChance = 10;
-        if (left >= Bright)
-            glow = F32(static_cast<double>(Peak - left) * Tenth);
-        else
-        {
-            if (left < Faded)
-                sink();
-            glow = F32(static_cast<double>(left) * Tenth);
-            if (left >= Faded && random.Next() % ChipChance == 0)
-            {
-                if (auto chipped = DropACrackChip(effect, random, services, "0x522a94"); !chipped.HasValue())
-                    return chipped;
-            }
-        }
-        return LightTheCrack(effect, luminosity, services, "0x522ab2", "0x522af7");
-    }
+        return StepTheWideCrack(effect, luminosity, random, services);
     case 0xff: // 0x52294c
-    {
-        constexpr std::int32_t Bright = 30, Peak = 40, Low = 15, ChipChance = 15;
-        if (life >= Bright)
-            glow = F32(static_cast<double>(Peak - life) * Tenth);
-        else
-        {
-            if (life < Low)
-                sink();
-            glow = F32(static_cast<double>(life) * Tenth);
-            if (life >= Faded && random.Next() % ChipChance == 0)
-            {
-                if (auto chipped = DropACrackChip(effect, random, services, "0x522a94"); !chipped.HasValue())
-                    return chipped;
-            }
-        }
-        return LightTheCrack(effect, luminosity, services, "0x522ab2", "0x522af7");
-    }
+        return StepTheLongCrack(effect, luminosity, random, services);
     default: // 0x102, 0x522b31.
-    {
-        constexpr std::int32_t Bright = 30, Peak = 40, Low = 15, Noisy = 13;
-        glow = F32(static_cast<double>(life >= Bright ? Peak - life : life) * Tenth);
-        if (life < Low)
-            sink();
-        // 0x522b6f: a rand() nobody uses (Q-C428).
-        if (life >= Noisy)
-            static_cast<void>(random.Next());
-        return LightTheCrack(effect, luminosity, services, "0x522b8a", "0x5212da");
-    }
+        return StepTheLastCrack(effect, luminosity, random, services);
     }
 }
 
@@ -1788,7 +1933,380 @@ Core::Expected<void, std::string> StepTheTrailSpark(ModelEffect& effect, Crt::Cr
         services.sprites->Create(SparkSprite, effect.transform.position, scale, glm::vec3(1.0f), rotation, 0));
     return {};
 }
+// What 0x5208a0's cases share: the step's first rand() (the local light), the position from before the step and the
+// services.
+struct GameStep
+{
+    const Models::Skeleton* skeleton;
+    Particles::Particles& particles;
+    float worldClock;
+    Crt::CrtRandom& random;
+    int lightDraw;
+    Kernel::KalimaWater* kalima;
+    const ModelEffectStepServices& services;
+    glm::vec3 before;
+};
+
+// How a case leaves the common tail 0x52cb98: as it is, with previousPosition at the position from before the whole
+// step, or already done by the case.
+enum class GameTail : std::uint8_t
+{
+    Partial,
+    Whole,
+    Done
+};
+
+using GameStepped = Core::Expected<GameTail, std::string>;
+
+GameStepped Ending(const Core::Expected<void, std::string>& stepped, GameTail tail)
+{
+    if (!stepped.HasValue())
+        return Core::Unexpected(stepped.Error());
+    return tail;
+}
+
+GameStepped Partially(const Core::Expected<void, std::string>& stepped)
+{
+    return Ending(stepped, GameTail::Partial);
+}
+
+GameStepped Wholly(const Core::Expected<void, std::string>& stepped)
+{
+    return Ending(stepped, GameTail::Whole);
+}
+
+// 0x523b8b..0x523d2c with the arrow alive: the trail turns and takes the arrow's place and angles; the /1 drops its
+// spark and, in Kalima behind the hero's arrow, the trail disturbs the water.
+Core::Expected<void, std::string> FollowTheArrow(ModelEffect& effect, const ModelEffect& arrow, Crt::CrtRandom& random,
+                                                 Kernel::KalimaWater* kalima, const ModelEffectStepServices& services)
+{
+    constexpr double Turn = 90;
+    effect.turnDirection = F32(static_cast<double>(effect.turnDirection) + Turn);
+    effect.transform.angles = arrow.transform.angles;
+    effect.copiedAngles = arrow.transform.angles;
+    effect.start = effect.transform.position;
+    effect.transform.position = arrow.transform.position;
+    // 0x523c3e..0x523ccd: the /1, the joint 0x614/3 (scale 20, key 7) and the sprite 0x5fd with the effect as owner,
+    // the light (1, 1, 1), the rotation rand() % 360 and the scale ((rand() & 7) + 8) · 0.2f.
+    if (effect.subtype == 1)
+    {
+        if (auto made = StepTheTrailSpark(effect, random, services); !made.HasValue())
+            return made;
+    }
+    if (services.map == nullptr)
+        return Core::Unexpected(std::string("0x523cd0: la estela 0x105 necesita el mapa"));
+    if (Maps::IsKalimaMap(*services.map) && arrow.ownerContext != nullptr && arrow.ownerContext == services.hero)
+    {
+        if (kalima == nullptr)
+            return Core::Unexpected(std::string("0x523d24: la estela 0x105 necesita las ondas de Kalima"));
+        constexpr double TileFactor = static_cast<double>(0.01f);
+        constexpr std::int32_t Radius = 2, Amplitude = -200;
+        const auto tileX = Math::FtolLow(static_cast<double>(effect.transform.position.x) * TileFactor);
+        const auto tileY = Math::FtolLow(static_cast<double>(effect.transform.position.y) * TileFactor);
+        if (auto disturbed = kalima->Disturb(tileX, tileY, Radius, Amplitude, random); !disturbed.HasValue())
+            return disturbed;
+    }
+    effect.copiedAngles.y = effect.turnDirection; // 0x523d2c, after the disturbance.
+    return {};
+}
+
+constexpr std::int16_t ArrowTrailEffect = 0x105;
+
+// 0x523b8b..0x523d35, the 0x105 (the arrows' trail, 0x51c590, and the 0xf8/1's pulse 0x105/3, 0x523f72).
+GameStepped ArrowTrailCase(ModelEffect& effect, const GameStep& step)
+{
+    const ModelEffectStepServices& services = step.services;
+    // 0x523b8b..0x523d2c: the pointer keeps the slot, without filtering its type or generation.
+    const ModelEffect* arrow = effect.owner.effect;
+    if (arrow == nullptr || !arrow->alive)
+        effect.life = -1;
+    else if (auto followed = FollowTheArrow(effect, *arrow, step.random, step.kalima, services); !followed.HasValue())
+        return Core::Unexpected(followed.Error());
+    if (services.publishAction)
+        services.publishAction(ArrowTrailEffect, effect.animation.action);
+    StepModelEffect(effect, step.skeleton);
+    effect.previousPosition = step.before;
+    return GameTail::Done;
+}
+
+GameStepped PiercingGlowCase(ModelEffect& effect, const GameStep& step)
+{
+    return Partially(EmitPiercingShotGlow(effect, step.particles, step.random, step.services));
+}
+
+GameStepped KalimaCase(ModelEffect& effect, const GameStep& step)
+{
+    return Partially(StepKalimaEffect(effect, step.kalima, step.random));
+}
+
+GameStepped TowerCase(ModelEffect& effect, const GameStep& step)
+{
+    return Partially(StepTower(effect, step.worldClock));
+}
+
+GameStepped TeleportCase(ModelEffect& effect, const GameStep& step)
+{
+    return Partially(EmitTeleportSparks(effect, step.particles, step.worldClock, step.random));
+}
+
+GameStepped ButterflyCase(ModelEffect& effect, const GameStep& step)
+{
+    return Partially(StepButterfly(effect, step.particles, step.worldClock, step.random, step.services));
+}
+
+GameStepped FallingStoneCase(ModelEffect& effect, const GameStep& step)
+{
+    return Wholly(StepFallingStone(effect, step.services));
+}
+
+GameStepped StoneChipCase(ModelEffect& effect, const GameStep& step)
+{
+    return Wholly(StepStoneChip(effect, step.particles, step.worldClock, step.random, step.services));
+}
+
+GameStepped GroundStoneCase(ModelEffect& effect, const GameStep& step)
+{
+    return Partially(StepGroundStone(effect, step.particles, step.worldClock, step.random, step.services));
+}
+
+GameStepped FlameJetCase(ModelEffect& effect, const GameStep& step)
+{
+    const float luminosity = StepLuminosity(step.lightDraw, effect.life);
+    return Wholly(StepFlameJet(effect, luminosity, step.particles, step.worldClock, step.random, step.services));
+}
+
+GameStepped IcarusFlareCase(ModelEffect& effect, const GameStep& step)
+{
+    return Partially(StepIcarusFlare(effect, step.particles, step.worldClock, step.random));
+}
+
+GameStepped AidaWispCase(ModelEffect& effect, const GameStep& step)
+{
+    return Partially(StepAidaWisp(effect, step.particles, step.worldClock, step.random));
+}
+
+GameStepped GatePlaneCase(ModelEffect& effect, const GameStep& step)
+{
+    return Partially(StepGatePlane(effect, step.worldClock));
+}
+
+GameStepped FadingDecalCase(ModelEffect& effect, const GameStep& step)
+{
+    return Partially(StepFadingDecal(effect, step.particles, step.worldClock, step.random, step.services));
+}
+
+GameStepped CrywolfTideCase(ModelEffect& effect, const GameStep& step)
+{
+    return Partially(StepCrywolfTide(effect, step.particles, step.worldClock, step.random,
+                                     StepLuminosity(step.lightDraw, effect.life), step.services));
+}
+
+GameStepped WaveCase(ModelEffect& effect, const GameStep&)
+{
+    return Partially(StepWaveEffect(effect));
+}
+
+GameStepped PiercingCase(ModelEffect& effect, const GameStep& step)
+{
+    return Partially(StepPiercingEffect(effect, step.services));
+}
+
+GameStepped CrywolfMissileCase(ModelEffect& effect, const GameStep& step)
+{
+    return Partially(StepCrywolfMissile(effect, step.particles, step.worldClock, step.random, step.services));
+}
+
+GameStepped FireworkCase(ModelEffect& effect, const GameStep& step)
+{
+    return Partially(StepFirework(effect, StepLuminosity(step.lightDraw, effect.life), step.particles, step.worldClock,
+                                  step.random, step.services));
+}
+
+GameStepped CraterCase(ModelEffect& effect, const GameStep& step)
+{
+    // 0x52c53c..0x52c5a0: Crywolf's crater, with the color and alpha from the life BEFORE the common descent.
+    constexpr std::int32_t FadeLife = 10;
+    constexpr double FadeStep = static_cast<double>(std::bit_cast<float>(0x3dcccccdu));
+    constexpr glm::vec3 Shadow{-0.5f, -0.5f, -0.5f};
+    if (effect.life < FadeLife)
+    {
+        effect.light = glm::vec3(F32(static_cast<double>(effect.life) * FadeStep));
+        effect.alpha = effect.light.x;
+    }
+    const auto radius = Math::FtolLow(static_cast<double>(effect.start.x) - 1.0);
+    return Partially(
+        Terrain::AddDynamicLight(step.services.lighting, effect.transform.position, Shadow, radius, "0x528790"));
+}
+
+GameStepped ShockWaveCase(ModelEffect& effect, const GameStep& step)
+{
+    return Partially(StepShockWave(effect, step.random, step.services));
+}
+
+GameStepped LightningCase(ModelEffect& effect, const GameStep&)
+{
+    StepLightning(effect);
+    return GameTail::Partial;
+}
+
+GameStepped LightningDecalCase(ModelEffect& effect, const GameStep& step)
+{
+    return Partially(StepLightningDecal(effect, step.services));
+}
+
+GameStepped EarthquakeBurstCase(ModelEffect& effect, const GameStep& step)
+{
+    constexpr double Expansion = static_cast<double>(1.2f), Fall = static_cast<double>(1.8f),
+                     Growth = static_cast<double>(0.1f);
+    const bool expanding = !(effect.transform.scale > 2.0f);
+    effect.transform.scale = F32(static_cast<double>(effect.transform.scale) + (expanding ? Expansion : Growth));
+    effect.transform.position.x = F32(static_cast<double>(effect.transform.position.x) - (expanding ? Expansion : 1.0));
+    effect.transform.position.z = F32(static_cast<double>(effect.transform.position.z) - (expanding ? Fall : 1.5));
+    if (!expanding)
+        effect.objectState.light =
+            F32(static_cast<double>(effect.life) * static_cast<double>(std::bit_cast<float>(0x3d088889u)));
+    const glm::vec3 shadow(F32(-0.5 * static_cast<double>(StepLuminosity(step.lightDraw, effect.life))));
+    if (auto lit = Terrain::AddDynamicLight(step.services.lighting, effect.transform.position, shadow, 5, "0x5212da");
+        !lit.HasValue())
+        return Core::Unexpected(lit.Error());
+    if (step.services.publishAction)
+        step.services.publishAction(EarthquakeBurstEffect, effect.animation.action);
+    return GameTail::Whole;
+}
+
+GameStepped SpiritTrailCase(ModelEffect& effect, const GameStep&)
+{
+    StepSpiritTrail(effect);
+    return GameTail::Whole;
+}
+
+GameStepped EarthquakeCase(ModelEffect& effect, const GameStep& step)
+{
+    if (auto stepped = StepEarthquake(effect, step.particles, step.worldClock, step.random, step.kalima, step.services);
+        !stepped.HasValue())
+        return Core::Unexpected(stepped.Error());
+    // 0x52cbb0: the 0xfa skips the animation and 0x51fc80; it only loses one life and, at 0 or less, dies.
+    effect.previousPosition = step.before;
+    --effect.life;
+    if (effect.life <= 0)
+        effect.alive = false;
+    return GameTail::Done;
+}
+
+GameStepped SiegeVertexCase(ModelEffect& effect, const GameStep& step)
+{
+    return Wholly(Effects::StepSiegeVertexEffect(effect, step.particles, step.random, step.services, step.worldClock));
+}
+
+GameStepped SkinShellCase(ModelEffect& effect, const GameStep& step)
+{
+    // 0x529926: the shells of the 0x632/0 and /1 (Effects/SkinShellEffects.h).
+    return Wholly(StepSkinShell(effect, step.services));
+}
+
+GameStepped DebrisCase(ModelEffect& effect, const GameStep& step)
+{
+    return Wholly(StepDebris(effect, step.particles, step.random, step.services));
+}
+
+GameStepped EarthquakeCrackCase(ModelEffect& effect, const GameStep& step)
+{
+    const float luminosity = StepLuminosity(step.lightDraw, effect.life);
+    return Wholly(StepEarthquakeCrack(effect, luminosity, step.random, step.services));
+}
+
+GameStepped TailOnlyCase(ModelEffect&, const GameStep&)
+{
+    return GameTail::Partial;
+}
+
+template <std::int16_t Type> bool OfType(const ModelEffect& effect)
+{
+    return effect.type == Type;
+}
+
+template <std::int16_t First, std::int16_t Second> bool OfEither(const ModelEffect& effect)
+{
+    return effect.type == First || effect.type == Second;
+}
+
+template <std::int16_t First, std::int16_t Last> bool OfRange(const ModelEffect& effect)
+{
+    return effect.type >= First && effect.type <= Last;
+}
+
+bool IsThePiercingGlow(const ModelEffect& effect)
+{
+    return effect.type == PiercingShotGlowEffect && effect.subtype == 0;
+}
+
+bool IsAStoneChip(const ModelEffect& effect)
+{
+    return effect.type == FirstStoneChipEffect || effect.type == SecondStoneChipEffect ||
+           effect.type == IceShardEffect ||
+           (effect.type == FirstSplinterEffect && effect.subtype == GroundStoneChipSubtype) ||
+           ((effect.type == FirstSplinterEffect || effect.type == SecondSplinterEffect) && effect.subtype == 0);
+}
+
+bool IsASiegeVertex(const ModelEffect& effect)
+{
+    return Effects::IsSiegeVertexEffect(effect.type);
+}
+
+// Tables 0x52cef4/0x52ce14: 3d..40 jump to 0x52cb98 without a case of their own and keep the common epilogue. The
+// 0x62c (the 0x41's, 0x51f25e) falls outside the table 0x52d17c (0x52b57e..0x52b586) and is born with life 0.
+bool OnlyTakesTheTail(const ModelEffect& effect)
+{
+    return effect.type == DragonEffect || effect.type == ArrivalEffect || effect.type == IcarusCloudEffect ||
+           Effects::IsCastleGateEffect(effect.type) || effect.type == 0x62c;
+}
+
+struct GameStepCase
+{
+    bool (*matches)(const ModelEffect& effect);
+    GameStepped (*step)(ModelEffect& effect, const GameStep& step);
+};
+
+constexpr std::int16_t KalimaType = 9;
+constexpr std::int16_t FirstTower = 322;
+constexpr std::int16_t LastTower = 324;
+
+// 0x5208a0's cases, in the order MuRet tests them: the first that matches steps the effect.
+constexpr std::array GameStepCases{
+    GameStepCase{&OfType<ArrowTrailEffect>, &ArrowTrailCase},
+    GameStepCase{&IsThePiercingGlow, &PiercingGlowCase},
+    GameStepCase{&OfType<KalimaType>, &KalimaCase},
+    GameStepCase{&OfRange<FirstTower, LastTower>, &TowerCase},
+    GameStepCase{&OfType<TeleportEffect>, &TeleportCase},
+    GameStepCase{&OfType<ButterflyEffect>, &ButterflyCase},
+    GameStepCase{&OfType<FallingStoneEffect>, &FallingStoneCase},
+    GameStepCase{&IsAStoneChip, &StoneChipCase},
+    GameStepCase{&OfEither<FirstGroundStoneEffect, SecondGroundStoneEffect>, &GroundStoneCase},
+    GameStepCase{&OfType<FlameJetEffect>, &FlameJetCase},
+    GameStepCase{&OfType<IcarusFlareEffect>, &IcarusFlareCase},
+    GameStepCase{&OfType<AidaWispEffect>, &AidaWispCase},
+    GameStepCase{&OfType<GatePlaneEffect>, &GatePlaneCase},
+    GameStepCase{&OfType<FadingDecalEffect>, &FadingDecalCase},
+    GameStepCase{&OfType<0x145>, &CrywolfTideCase},
+    GameStepCase{&OfType<0x114>, &WaveCase},
+    GameStepCase{&OfType<0x115>, &PiercingCase},
+    GameStepCase{&OfType<0xee>, &CrywolfMissileCase},
+    GameStepCase{&OfEither<0x60d, 0x60e>, &FireworkCase},
+    GameStepCase{&OfType<0x636>, &CraterCase},
+    GameStepCase{&OfType<ShockWaveEffect>, &ShockWaveCase},
+    GameStepCase{&OfType<LightningEffect>, &LightningCase},
+    GameStepCase{&OfType<LightningDecalEffect>, &LightningDecalCase},
+    GameStepCase{&OfType<EarthquakeBurstEffect>, &EarthquakeBurstCase},
+    GameStepCase{&OfType<SpiritTrailEffect>, &SpiritTrailCase},
+    GameStepCase{&OfType<EarthquakeEffect>, &EarthquakeCase},
+    GameStepCase{&IsASiegeVertex, &SiegeVertexCase},
+    GameStepCase{&OfType<SkinShellEffect>, &SkinShellCase},
+    GameStepCase{&OfEither<FirstDebrisEffect, DebrisEffect>, &DebrisCase},
+    GameStepCase{&OfRange<FirstEarthquakeCrack, LastEarthquakeCrack>, &EarthquakeCrackCase},
+    GameStepCase{&OnlyTakesTheTail, &TailOnlyCase},
+};
 } // namespace
+
 Core::Expected<void, std::string> StepGameModelEffect(ModelEffect& effect, const Models::Skeleton* skeleton,
                                                       Particles::Particles& particles, float worldClock,
                                                       Crt::CrtRandom& random, Kernel::KalimaWater* kalima,
@@ -1802,262 +2320,22 @@ Core::Expected<void, std::string> StepGameModelEffect(ModelEffect& effect, const
     if (StepsAsBlastModelEffect(effect))
         return StepBlastModelEffect(effect, skeleton, particles, worldClock, random, lightDraw, kalima, services);
     const glm::vec3 before = effect.transform.position;
-    bool wholeStep = false;
-    constexpr std::int16_t FirstTower = 322;
-    constexpr std::int16_t LastTower = 324;
-    constexpr std::int16_t KalimaType = 9;
-    // 0x523b8b..0x523d35, the 0x105 (the arrows' trail, 0x51c590, and the 0xf8/1's pulse 0x105/3, 0x523f72).
-    constexpr std::int16_t ArrowTrailEffect = 0x105;
-    if (effect.type == ArrowTrailEffect)
-    {
-        // 0x523b8b..0x523d2c: the pointer keeps the slot, without filtering its type or generation.
-        const ModelEffect* arrow = effect.owner.effect;
-        if (arrow == nullptr || !arrow->alive)
-            effect.life = -1;
-        else
-        {
-            constexpr double Turn = 90;
-            effect.turnDirection = F32(static_cast<double>(effect.turnDirection) + Turn);
-            effect.transform.angles = arrow->transform.angles;
-            effect.copiedAngles = arrow->transform.angles;
-            effect.start = effect.transform.position;
-            effect.transform.position = arrow->transform.position;
-            // 0x523c3e..0x523ccd: the /1, the joint 0x614/3 (scale 20, key 7) and the sprite 0x5fd with the effect as
-            // owner, the light (1, 1, 1), the rotation rand() % 360 and the scale ((rand() & 7) + 8) · 0.2f.
-            if (effect.subtype == 1)
-            {
-                if (auto made = StepTheTrailSpark(effect, random, services); !made.HasValue())
-                    return made;
-            }
-            if (services.map == nullptr)
-                return Core::Unexpected(std::string("0x523cd0: la estela 0x105 necesita el mapa"));
-            if (Maps::IsKalimaMap(*services.map) && arrow->ownerContext != nullptr &&
-                arrow->ownerContext == services.hero)
-            {
-                if (kalima == nullptr)
-                    return Core::Unexpected(std::string("0x523d24: la estela 0x105 necesita las ondas de Kalima"));
-                constexpr double TileFactor = static_cast<double>(0.01f);
-                constexpr std::int32_t Radius = 2, Amplitude = -200;
-                const auto tileX = Math::FtolLow(static_cast<double>(effect.transform.position.x) * TileFactor);
-                const auto tileY = Math::FtolLow(static_cast<double>(effect.transform.position.y) * TileFactor);
-                if (auto disturbed = kalima->Disturb(tileX, tileY, Radius, Amplitude, random); !disturbed.HasValue())
-                    return disturbed;
-            }
-            effect.copiedAngles.y = effect.turnDirection; // 0x523d2c, after the disturbance.
-        }
-        if (services.publishAction)
-            services.publishAction(ArrowTrailEffect, effect.animation.action);
-        StepModelEffect(effect, skeleton);
-        effect.previousPosition = before;
-        return {};
-    }
-    if (effect.type == PiercingShotGlowEffect && effect.subtype == 0)
-    {
-        if (auto emitted = EmitPiercingShotGlow(effect, particles, random, services); !emitted.HasValue())
-            return emitted;
-    }
-    else if (effect.type == KalimaType)
-    {
-        if (auto stepped = StepKalimaEffect(effect, kalima, random); !stepped.HasValue())
-            return stepped;
-    }
-    else if (effect.type >= FirstTower && effect.type <= LastTower)
-    {
-        if (auto stepped = StepTower(effect, worldClock); !stepped.HasValue())
-            return stepped;
-    }
-    else if (effect.type == TeleportEffect)
-    {
-        if (auto emitted = EmitTeleportSparks(effect, particles, worldClock, random); !emitted.HasValue())
-            return emitted;
-    }
-    else if (effect.type == ButterflyEffect)
-    {
-        if (auto stepped = StepButterfly(effect, particles, worldClock, random, services); !stepped.HasValue())
-            return stepped;
-    }
-    else if (effect.type == FallingStoneEffect)
-    {
-        wholeStep = true;
-        if (auto stepped = StepFallingStone(effect, services); !stepped.HasValue())
-            return stepped;
-    }
-    else if (effect.type == FirstStoneChipEffect || effect.type == SecondStoneChipEffect ||
-             effect.type == IceShardEffect ||
-             (effect.type == FirstSplinterEffect && effect.subtype == GroundStoneChipSubtype) ||
-             ((effect.type == FirstSplinterEffect || effect.type == SecondSplinterEffect) && effect.subtype == 0))
-    {
-        wholeStep = true;
-        if (auto stepped = StepStoneChip(effect, particles, worldClock, random, services); !stepped.HasValue())
-            return stepped;
-    }
-    else if (effect.type == FirstGroundStoneEffect || effect.type == SecondGroundStoneEffect)
-    {
-        if (auto stepped = StepGroundStone(effect, particles, worldClock, random, services); !stepped.HasValue())
-            return stepped;
-    }
-    else if (effect.type == FlameJetEffect)
-    {
-        wholeStep = true;
-        const float luminosity = StepLuminosity(lightDraw, effect.life);
-        if (auto stepped = StepFlameJet(effect, luminosity, particles, worldClock, random, services);
-            !stepped.HasValue())
-            return stepped;
-    }
-    else if (effect.type == IcarusFlareEffect)
-    {
-        if (auto stepped = StepIcarusFlare(effect, particles, worldClock, random); !stepped.HasValue())
-            return stepped;
-    }
-    else if (effect.type == AidaWispEffect)
-    {
-        if (auto stepped = StepAidaWisp(effect, particles, worldClock, random); !stepped.HasValue())
-            return stepped;
-    }
-    else if (effect.type == GatePlaneEffect)
-    {
-        if (auto stepped = StepGatePlane(effect, worldClock); !stepped.HasValue())
-            return stepped;
-    }
-    else if (effect.type == FadingDecalEffect)
-    {
-        if (auto stepped = StepFadingDecal(effect, particles, worldClock, random, services); !stepped.HasValue())
-            return stepped;
-    }
-    else if (effect.type == 0x145)
-    {
-        if (auto stepped = StepCrywolfTide(effect, particles, worldClock, random,
-                                           StepLuminosity(lightDraw, effect.life), services);
-            !stepped.HasValue())
-            return stepped;
-    }
-    else if (effect.type == 0x114)
-    {
-        if (auto stepped = StepWaveEffect(effect); !stepped.HasValue())
-            return stepped;
-    }
-    else if (effect.type == 0x115)
-    {
-        if (auto stepped = StepPiercingEffect(effect, services); !stepped.HasValue())
-            return stepped;
-    }
-    else if (effect.type == 0xee)
-    {
-        if (auto stepped = StepCrywolfMissile(effect, particles, worldClock, random, services); !stepped.HasValue())
-            return stepped;
-    }
-    else if (effect.type == 0x60d || effect.type == 0x60e)
-    {
-        if (auto stepped =
-                StepFirework(effect, StepLuminosity(lightDraw, effect.life), particles, worldClock, random, services);
-            !stepped.HasValue())
-            return stepped;
-    }
-    else if (effect.type == 0x636)
-    {
-        // 0x52c53c..0x52c5a0: Crywolf's crater, with the color and alpha from the life BEFORE the common descent.
-        constexpr std::int32_t FadeLife = 10;
-        constexpr double FadeStep = static_cast<double>(std::bit_cast<float>(0x3dcccccdu));
-        constexpr glm::vec3 Shadow{-0.5f, -0.5f, -0.5f};
-        if (effect.life < FadeLife)
-        {
-            effect.light = glm::vec3(F32(static_cast<double>(effect.life) * FadeStep));
-            effect.alpha = effect.light.x;
-        }
-        const auto radius = Math::FtolLow(static_cast<double>(effect.start.x) - 1.0);
-        if (auto lit =
-                Terrain::AddDynamicLight(services.lighting, effect.transform.position, Shadow, radius, "0x528790");
-            !lit.HasValue())
-            return lit;
-    }
-    else if (effect.type == ShockWaveEffect)
-    {
-        if (auto stepped = StepShockWave(effect, random, services); !stepped.HasValue())
-            return stepped;
-    }
-    else if (effect.type == LightningEffect)
-    {
-        StepLightning(effect);
-    }
-    else if (effect.type == LightningDecalEffect)
-    {
-        if (auto stepped = StepLightningDecal(effect, services); !stepped.HasValue())
-            return stepped;
-    }
-    else if (effect.type == EarthquakeBurstEffect)
-    {
-        wholeStep = true;
-        constexpr double Expansion = static_cast<double>(1.2f), Fall = static_cast<double>(1.8f),
-                         Growth = static_cast<double>(0.1f);
-        const bool expanding = !(effect.transform.scale > 2.0f);
-        effect.transform.scale = F32(static_cast<double>(effect.transform.scale) + (expanding ? Expansion : Growth));
-        effect.transform.position.x =
-            F32(static_cast<double>(effect.transform.position.x) - (expanding ? Expansion : 1.0));
-        effect.transform.position.z = F32(static_cast<double>(effect.transform.position.z) - (expanding ? Fall : 1.5));
-        if (!expanding)
-            effect.objectState.light =
-                F32(static_cast<double>(effect.life) * static_cast<double>(std::bit_cast<float>(0x3d088889u)));
-        const glm::vec3 shadow(F32(-0.5 * static_cast<double>(StepLuminosity(lightDraw, effect.life))));
-        if (auto lit = Terrain::AddDynamicLight(services.lighting, effect.transform.position, shadow, 5, "0x5212da");
-            !lit.HasValue())
-            return lit;
-        if (services.publishAction)
-            services.publishAction(EarthquakeBurstEffect, effect.animation.action);
-    }
-    else if (effect.type == SpiritTrailEffect)
-    {
-        wholeStep = true;
-        StepSpiritTrail(effect);
-    }
-    else if (effect.type == EarthquakeEffect)
-    {
-        if (auto stepped = StepEarthquake(effect, particles, worldClock, random, kalima, services); !stepped.HasValue())
-            return stepped;
-        // 0x52cbb0: the 0xfa skips the animation and 0x51fc80; it only loses one life and, at 0 or less, dies.
-        effect.previousPosition = before;
-        --effect.life;
-        if (effect.life <= 0)
-            effect.alive = false;
-        return {};
-    }
-    else if (Effects::IsSiegeVertexEffect(effect.type))
-    {
-        wholeStep = true;
-        if (auto stepped = Effects::StepSiegeVertexEffect(effect, particles, random, services, worldClock);
-            !stepped.HasValue())
-            return stepped;
-    }
-    else if (effect.type == SkinShellEffect)
-    {
-        // 0x529926: the shells of the 0x632/0 and /1 (Effects/SkinShellEffects.h).
-        wholeStep = true;
-        if (auto stepped = StepSkinShell(effect, services); !stepped.HasValue())
-            return stepped;
-    }
-    else if (effect.type == FirstDebrisEffect || effect.type == DebrisEffect)
-    {
-        wholeStep = true;
-        if (auto stepped = StepDebris(effect, particles, random, services); !stepped.HasValue())
-            return stepped;
-    }
-    else if (effect.type >= FirstEarthquakeCrack && effect.type <= LastEarthquakeCrack)
-    {
-        wholeStep = true;
-        const float luminosity = StepLuminosity(lightDraw, effect.life);
-        if (auto stepped = StepEarthquakeCrack(effect, luminosity, random, services); !stepped.HasValue())
-            return stepped;
-    }
-    // Tables 0x52cef4/0x52ce14: 3d..40 jump to 0x52cb98 without a case of their own and keep the common epilogue. The
-    // 0x62c (the 0x41's, 0x51f25e) falls outside the table 0x52d17c (0x52b57e..0x52b586) and is born with life 0.
-    else if (effect.type != DragonEffect && effect.type != ArrivalEffect && effect.type != IcarusCloudEffect &&
-             !Effects::IsCastleGateEffect(effect.type) && effect.type != 0x62c)
+    const auto found = std::ranges::find_if(GameStepCases, [&effect](const GameStepCase& stepCase)
+                                            { return stepCase.matches(effect); });
+    if (found == GameStepCases.end())
         return Core::Unexpected(std::string("0x5208a0: el paso del tipo de efecto con modelo no está portado"));
+    const GameStepped tail =
+        found->step(effect, {skeleton, particles, worldClock, random, lightDraw, kalima, services, before});
+    if (!tail.HasValue())
+        return Core::Unexpected(tail.Error());
+    if (tail.Value() == GameTail::Done)
+        return {};
     // 0x52cbf4..0x52cc04: only the BMDs in [0xad, 0x151) advance the common animation.
     constexpr std::int16_t FirstAnimatedModel = 0xad;
     constexpr std::int16_t LastAnimatedModel = 0x151;
     const bool animated = effect.type >= FirstAnimatedModel && effect.type < LastAnimatedModel;
     StepModelEffect(effect, animated && effect.type != EarthquakeBurstEffect ? skeleton : nullptr);
-    if (wholeStep)
+    if (tail.Value() == GameTail::Whole)
         effect.previousPosition = before;
     // 0x52cdb3..0x52cdfb: the live 0x5ac/0 with odd life takes another whole step, with its own rand().
     if (effect.alive && effect.type == IcarusFlareEffect && effect.subtype == 0 && (effect.life & 1) != 0)

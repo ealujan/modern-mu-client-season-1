@@ -603,6 +603,32 @@ Core::Expected<void, std::string> CarryThePhoenix(const Kernel::JointState& join
     return {};
 }
 
+Core::Expected<void, std::string> SplashFromAbove(Kernel::JointState& joint, const JointKernels::StepServices& services,
+                                                  glm::vec3 from)
+{
+    constexpr double Tenth = Math::TenthAsDouble; // 0x6b87b8
+    constexpr float Hover = 350.0f;               // 0x43af0000
+    constexpr double Span = 40.0;                 // 0x6b8bf4
+    from.z = Hover;
+    const double radius = Span - static_cast<double>(joint.key) * Tenth;
+    const auto sine = Math::Detail::SineDoubleProductPC53(D(joint.angles.z), radius);
+    const auto cosine = Math::Detail::CosineDoubleProductPC53(D(joint.angles.z), radius);
+    if (!sine || !cosine)
+        return Core::Unexpected(std::format("0x5391d3: el giro del joint {:#x}/0xf excede el perfil", joint.type));
+    from.x = F32(D(from.x) - *sine);
+    from.y = F32(*cosine + D(from.y));
+    constexpr int Pieces = 2;
+    constexpr double Spread = 3.0; // 0x6b86b8
+    constexpr std::int32_t SplashSubtype = 0xe;
+    for (int piece = 0; piece < Pieces; ++piece)
+    {
+        glm::vec3 angles{0.0f, 0.0f, F32(static_cast<double>(piece) * Spread)};
+        if (auto released = Release(joint, services, 0x539228, from, angles, SplashSubtype); !released.HasValue())
+            return released;
+    }
+    return {};
+}
+
 // 0x539133..0x53931e: the /0xf. The key (WORD) adds 30. With life under 35, at a copy of the position: the 0x5d9/7
 // particle at scale 1 with light 1 (0x53918a); with rand() & 1 at 0, the copy becomes (x − FSIN(z) · k, FCOS(z) · k +
 // y, 350) with k = 40 − key · 0.1f retained on the x87 stack and releases two 0x613/0xe joints from it with angles (0,
@@ -626,29 +652,8 @@ Core::Expected<void, std::string> StepTheSpiral(Kernel::JointState& joint, const
         if (!random.HasValue())
             return Core::Unexpected(random.Error());
         if ((random.Value()->Next() & 1) == 0)
-        {
-            constexpr float Hover = 350.0f; // 0x43af0000
-            constexpr double Span = 40.0;   // 0x6b8bf4
-            from.z = Hover;
-            const double radius = Span - static_cast<double>(joint.key) * Tenth;
-            const auto sine = Math::Detail::SineDoubleProductPC53(D(joint.angles.z), radius);
-            const auto cosine = Math::Detail::CosineDoubleProductPC53(D(joint.angles.z), radius);
-            if (!sine || !cosine)
-                return Core::Unexpected(
-                    std::format("0x5391d3: el giro del joint {:#x}/0xf excede el perfil", joint.type));
-            from.x = F32(D(from.x) - *sine);
-            from.y = F32(*cosine + D(from.y));
-            constexpr int Pieces = 2;
-            constexpr double Spread = 3.0; // 0x6b86b8
-            constexpr std::int32_t SplashSubtype = 0xe;
-            for (int piece = 0; piece < Pieces; ++piece)
-            {
-                glm::vec3 angles{0.0f, 0.0f, F32(static_cast<double>(piece) * Spread)};
-                if (auto released = Release(joint, services, 0x539228, from, angles, SplashSubtype);
-                    !released.HasValue())
-                    return released;
-            }
-        }
+            if (auto splashed = SplashFromAbove(joint, services, from); !splashed.HasValue())
+                return splashed;
         if (joint.ownerContext != nullptr)
         {
             if (joint.ownerKind != Kernel::JointOwnerKind::ModelEffect)
@@ -803,6 +808,29 @@ Core::Expected<void, std::string> StepTheVolley(Kernel::JointState& joint, const
     return Terrain::AddDynamicLight(services.lighting, joint.position, shade, ShadeRadius, "0x539cbf");
 }
 
+// 0x539a60: with the siege on and bit 0x100 at its point, speed at 0 and life at _ftol(life · 0.2f).
+Core::Expected<bool, std::string> StopsInTheSiege(Kernel::JointState& joint, const JointKernels::VolleyServices& volley)
+{
+    constexpr std::uint16_t SiegeCell = 0x100;
+    constexpr double Shrink = static_cast<double>(std::bit_cast<float>(0x3e4ccccdu)); // 0x6b8cfc: 0.2f
+    if (!volley.siegeActive)
+        return false;
+    if (volley.attributes == nullptr)
+        return Core::Unexpected(std::string("0x539a60: faltan los atributos de las celdas (0x7d0d348)"));
+    const auto cell = Terrain::TerrainAttributeQueryAt(*volley.attributes, volley.neighbours, joint.position.x,
+                                                       joint.position.y, SiegeCell);
+    if (!cell.HasValue())
+        return Core::Unexpected(std::string("0x539a60: 0x5f82c0 lee fuera de la tabla de atributos y de lo que "
+                                            "MuRet representa antes de ella (Q-C1837)"));
+    if ((cell.Value() & SiegeCell) == SiegeCell)
+    {
+        joint.speed = 0.0f;
+        joint.life = Math::FtolLow(static_cast<double>(joint.life) * Shrink);
+        return true;
+    }
+    return false;
+}
+
 // 0x539a0e..0x539ae5: the 0x613/0, /5 and /0x13 of width 80. Releases the 0xd0 (0x518cf0(0xd0, position, angles,
 // light, 3 for the /5 and 0 for the others, no owner, −1, 0, 0, 0, 0), the falling ray, which draws no rand()). With
 // the siege on (0x4294b0) and bit 0x100 of 0x5f82c0 at its point, speed at 0 and life at _ftol(life · 0.2f), and it
@@ -814,10 +842,8 @@ Core::Expected<bool, std::string> VolleyFromTheSky(Kernel::JointState& joint,
 {
     constexpr std::int32_t ShieldSubtype = 5;
     constexpr std::int32_t FallingRay = 3; // 0x539a2f
-    constexpr std::uint16_t SiegeCell = 0x100;
-    constexpr double Shrink = static_cast<double>(std::bit_cast<float>(0x3e4ccccdu)); // 0x6b8cfc: 0.2f
-    constexpr std::int32_t HitEvery = 15;                                             // 0x539aa0
-    constexpr float HitRadius = 150.0f;                                               // 0x539ad6: 0x43160000
+    constexpr std::int32_t HitEvery = 15;  // 0x539aa0
+    constexpr float HitRadius = 150.0f;    // 0x539ad6: 0x43160000
     if (services.effects == nullptr || services.random == nullptr)
         return Core::Unexpected(std::format("0x539a48: el joint {:#x}/{:#x} de ancho 80 pide la tabla de efectos "
                                             "(0x518cf0) para el 0xd0",
@@ -837,22 +863,11 @@ Core::Expected<bool, std::string> VolleyFromTheSky(Kernel::JointState& joint,
         return Core::Unexpected(std::format("0x539a50: el joint {:#x}/{:#x} de ancho 80 pide el asedio, los atributos "
                                             "y los blancos del héroe",
                                             joint.type, joint.subtype));
-    if (services.volley->siegeActive)
-    {
-        if (services.volley->attributes == nullptr)
-            return Core::Unexpected(std::string("0x539a60: faltan los atributos de las celdas (0x7d0d348)"));
-        const auto cell = Terrain::TerrainAttributeQueryAt(*services.volley->attributes, services.volley->neighbours,
-                                                           joint.position.x, joint.position.y, SiegeCell);
-        if (!cell.HasValue())
-            return Core::Unexpected(std::string("0x539a60: 0x5f82c0 lee fuera de la tabla de atributos y de lo que "
-                                                "MuRet representa antes de ella (Q-C1837)"));
-        if ((cell.Value() & SiegeCell) == SiegeCell)
-        {
-            joint.speed = 0.0f;
-            joint.life = Math::FtolLow(static_cast<double>(joint.life) * Shrink);
-            return false;
-        }
-    }
+    const auto stopped = StopsInTheSiege(joint, *services.volley);
+    if (!stopped.HasValue())
+        return Core::Unexpected(stopped.Error());
+    if (stopped.Value())
+        return false;
     if (joint.life % HitEvery != 0)
         return true;
     if (services.hero == nullptr)

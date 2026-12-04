@@ -274,10 +274,67 @@ Core::Expected<void, std::string> InitializeEffectItem(Effects::ModelEffect& eff
     effect.objectState = Models::NativeItemObjectState(static_cast<std::uint16_t>(effect.type), clock, randoms);
     return {};
 }
-Core::Expected<void, std::string> DrawItemModelEffect(Render::ModelBatch& batch, const Models::IModelLibrary& models,
-                                                      Effects::ModelEffect& effect,
-                                                      const Terrain::TerrainLighting* lighting, Core::Duration clock,
-                                                      const ModelEffectDrawResources* resources)
+struct EffectDrawPass
+{
+    Render::ModelBatch& batch;
+    const Models::IModelLibrary& models;
+    const Terrain::TerrainLighting* lighting;
+    Core::Duration frameClock;
+    float alpha;
+    const ModelEffectDrawResources* resources;
+};
+
+void SpinTheItem(Effects::ModelEffect& effect)
+{
+    const double angularVelocity = static_cast<double>(effect.velocity.z) - 30;
+    effect.velocity.z = F32(angularVelocity);
+    effect.transform.angles.z = F32(angularVelocity + effect.transform.angles.z);
+    effect.transform.angles.y = 90;
+    effect.transform.position.z = F32(static_cast<double>(effect.transform.position.z) + 100);
+}
+
+Actors::Drawing::DrawnObject EffectItemObject(const Effects::ModelEffect& effect, std::uint16_t model, float alpha)
+{
+    Actors::Drawing::DrawnObject object;
+    object.model = model;
+    object.animation = effect.animation;
+    object.transform = effect.transform;
+    object.state = effect.objectState;
+    object.alpha = alpha;
+    object.vertexLight = effect.vertexLight;
+    // 0x52d3c1 and 0x52d55c: 0x60cf70 with +0x99 at 1, without the skin and hair meshes.
+    object.hidesSkin = true;
+    return object;
+}
+
+void ColorTheItem(Actors::Drawing::DrawnObject& object, const glm::vec3& light,
+                  const Terrain::TerrainLighting* lighting, const glm::vec3& place)
+{
+    const auto terrain = lighting != nullptr ? Terrain::LightAt(*lighting, place.x, place.y) : glm::vec3(0);
+    for (int axis = 0; axis < 3; ++axis)
+        object.color[axis] = F32(static_cast<double>(terrain[axis]) + light[axis]);
+}
+
+Core::Expected<void, std::string> DrawTheEffectItem(const EffectDrawPass& pass, Effects::ModelEffect& effect,
+                                                    Actors::Drawing::DrawnObject& object,
+                                                    std::span<const Models::SkinnedMesh> meshes)
+{
+    const ModelEffectDrawResources* resources = pass.resources;
+    auto itemContext = resources != nullptr && resources->itemContext != nullptr ? *resources->itemContext
+                                                                                 : Actors::Drawing::ItemDrawContext{};
+    auto special = itemContext.special ? *itemContext.special : Actors::Drawing::ItemSpecialDrawContext{};
+    special.objectLight = &effect.light;
+    special.publishedObject = &object;
+    itemContext.special = &special;
+    itemContext.ownerContext = &effect; // The real opaque owner; not to be reinterpreted as FaunaObject.
+    itemContext.storedAlpha = &effect.alpha;
+    const auto drawn = Actors::Drawing::DrawItemFromMeshes(pass.batch, pass.models, object, pass.frameClock, meshes,
+                                                           *effect.itemLevel, 0, 0, itemContext);
+    effect.objectState = object.state;
+    return drawn;
+}
+
+Core::Expected<void, std::string> DrawItemModelEffect(const EffectDrawPass& pass, Effects::ModelEffect& effect)
 {
     const bool spinning = effect.type == 0xf4;
     if (!spinning && (effect.life <= 10 || effect.state != 0))
@@ -292,61 +349,30 @@ Core::Expected<void, std::string> DrawItemModelEffect(Render::ModelBatch& batch,
     const float originalTurnDirection = effect.turnDirection;
     const auto model = static_cast<std::uint16_t>(static_cast<std::int32_t>(*effect.itemType) + 0x212);
     if (spinning)
-    {
-        const double angularVelocity = static_cast<double>(effect.velocity.z) - 30;
-        effect.velocity.z = F32(angularVelocity);
-        effect.transform.angles.z = F32(angularVelocity + effect.transform.angles.z);
-        effect.transform.angles.y = 90;
-        effect.transform.position.z = F32(static_cast<double>(effect.transform.position.z) + 100);
-    }
+        SpinTheItem(effect);
     effect.type = std::bit_cast<std::int16_t>(model);
-    if (auto initialized = InitializeEffectItem(effect, clock, resources); !initialized.HasValue())
+    if (auto initialized = InitializeEffectItem(effect, pass.frameClock, pass.resources); !initialized.HasValue())
         return initialized;
     if (!spinning)
         effect.turnDirection = originalTurnDirection; // 0x52d4b9 after returning from 0x607b60.
-    Actors::Drawing::DrawnObject object;
-    object.model = model;
-    object.animation = effect.animation;
-    object.transform = effect.transform;
-    object.state = effect.objectState;
-    object.alpha = originalAlpha;
-    object.vertexLight = effect.vertexLight;
-    // 0x52d3c1 and 0x52d55c: 0x60cf70 with +0x99 at 1, without the skin and hair meshes.
-    object.hidesSkin = true;
-    const auto setColor = [&]
-    {
-        const auto terrain =
-            lighting != nullptr ? Terrain::LightAt(*lighting, originalPosition.x, originalPosition.y) : glm::vec3(0);
-        for (int axis = 0; axis < 3; ++axis)
-            object.color[axis] = F32(static_cast<double>(terrain[axis]) + effect.light[axis]);
-    };
+    Actors::Drawing::DrawnObject object = EffectItemObject(effect, model, originalAlpha);
     if (!spinning)
-        setColor(); // 0xfa: 0x52d4c5 comes before the 0x52d52b pose.
-    if (auto posed = PublishEffectItem(models, object, resources); !posed.HasValue())
+        ColorTheItem(object, effect.light, pass.lighting,
+                     originalPosition); // 0xfa: 0x52d4c5 comes before the 0x52d52b pose.
+    if (auto posed = PublishEffectItem(pass.models, object, pass.resources); !posed.HasValue())
         return posed;
     if (spinning)
-        setColor(); // 0xf4: 0x52d36c follows the 0x52d35b pose.
+        ColorTheItem(object, effect.light, pass.lighting,
+                     originalPosition); // 0xf4: 0x52d36c follows the 0x52d35b pose.
     if (effect.itemLevel == nullptr)
         return Core::Unexpected(std::string(spinning ? "0x52d3a6: falta el nivel del ítem del dueño de f4"
                                                      : "0x52d549: falta el nivel del ítem del dueño de fa"));
-    const auto meshes = EffectItemMeshes(models, object, resources);
+    const auto meshes = EffectItemMeshes(pass.models, object, pass.resources);
     if (!meshes.HasValue())
         return Core::Unexpected(meshes.Error());
     if (originalAlpha > 0.01f)
     {
-        auto itemContext = resources != nullptr && resources->itemContext != nullptr
-                               ? *resources->itemContext
-                               : Actors::Drawing::ItemDrawContext{};
-        auto special = itemContext.special ? *itemContext.special : Actors::Drawing::ItemSpecialDrawContext{};
-        special.objectLight = &effect.light;
-        special.publishedObject = &object;
-        itemContext.special = &special;
-        itemContext.ownerContext = &effect; // The real opaque owner; not to be reinterpreted as FaunaObject.
-        itemContext.storedAlpha = &effect.alpha;
-        const auto drawn = Actors::Drawing::DrawItemFromMeshes(batch, models, object, clock, meshes.Value(),
-                                                               *effect.itemLevel, 0, 0, itemContext);
-        effect.objectState = object.state;
-        if (!drawn.HasValue())
+        if (auto drawn = DrawTheEffectItem(pass, effect, object, meshes.Value()); !drawn.HasValue())
             return drawn;
     }
     effect.type = originalType;
@@ -358,25 +384,11 @@ Core::Expected<void, std::string> DrawItemModelEffect(Render::ModelBatch& batch,
     return {};
 }
 
-Core::Expected<void, std::string>
-DrawPlainModelEffect(Render::ModelBatch& batch, Effects::ModelEffect& effect, const Models::IModelLibrary& models,
-                     const Terrain::TerrainLighting* lighting, Core::Duration frameClock, float alpha,
-                     const ModelEffectDrawResources* resources, std::uint64_t physicalSlot)
+Actors::Drawing::DrawnObject PlainObjectOf(const Effects::ModelEffect& effect, const Terrain::TerrainLighting* lighting,
+                                           float alpha)
 {
-    // 0x602e90 calls 0x5ffdf0 first (0x602ea6). 0x5ffdff..0x5ffe24: on maps 18 to 23, with the hero's +0x1a1, the
-    // effect's alpha (+0x174) drops 0.15f and stays stored, once per call on an original frame (like the objects in
-    // WorldObjectsDrawing). 0x5ffe2a..0x5ffe3d: below 0.01f (0x6b88d4; fcomp and test ah,1, also unordered, with NaN)
-    // it returns al = 0 without posing, and 0x602eb0 skips 0x6002e0: neither the pose, nor the body, nor the own case
-    // (0x438fe0 of 0x125, its sprites, nor 0x11b's rand() calls).
-    if (resources != nullptr && resources->originalFrame && resources->kalimaPass != nullptr)
-        effect.alpha =
-            Kernel::ChaosCastlePoseAlpha(Maps::MapId{resources->kalimaPass->map}, resources->heroByte1a1, effect.alpha);
-    constexpr float VisibleAlpha = 0.01f; // 0x6b88d4
-    if (!(effect.alpha >= VisibleAlpha))
-        return {};
-    const auto model = static_cast<std::uint16_t>(effect.type);
     Actors::Drawing::DrawnObject object;
-    object.model = model;
+    object.model = static_cast<std::uint16_t>(effect.type);
     object.animation = effect.animation;
     object.transform = effect.transform;
     object.transform.position += (effect.transform.position - effect.previousPosition) * alpha;
@@ -387,138 +399,242 @@ DrawPlainModelEffect(Render::ModelBatch& batch, Effects::ModelEffect& effect, co
     object.color = terrain + effect.light;
     object.alpha = effect.alpha;
     object.vertexLight = effect.vertexLight;
-    if ((effect.type == 0xe1 && effect.subtype == 1) || effect.type == Effects::SpiritTrailEffect ||
-        effect.type == 0x145 || effect.type == 0x147 || effect.type == 0x10a || effect.type == 0x10b ||
-        (effect.type >= 0x12b && effect.type <= 0x133) ||
-        (effect.type == 0x114 && (effect.subtype == 2 || effect.subtype == 6)) ||
-        (effect.type == 0x115 && effect.subtype == 1) || effect.type == 0xed || effect.type == 0xee)
-    {
-        if (resources != nullptr && resources->onPose)
+    return object;
+}
+
+bool DrawsAsCastleWeapon(const Effects::ModelEffect& effect)
+{
+    return (effect.type == 0xe1 && effect.subtype == 1) || effect.type == Effects::SpiritTrailEffect ||
+           effect.type == 0x145 || effect.type == 0x147 || effect.type == 0x10a || effect.type == 0x10b ||
+           (effect.type >= 0x12b && effect.type <= 0x133) ||
+           (effect.type == 0x114 && (effect.subtype == 2 || effect.subtype == 6)) ||
+           (effect.type == 0x115 && effect.subtype == 1) || effect.type == 0xed || effect.type == 0xee;
+}
+
+Core::Expected<void, std::string> PoseWithTheResources(const ModelEffectDrawResources* resources,
+                                                       Actors::Drawing::DrawnObject& object)
+{
+    if (resources == nullptr || !resources->onPose)
+        return {};
+    if (auto posed = resources->onPose(object); !posed.HasValue())
+        return posed;
+    if (resources->posedMeshes)
+        object.retainedMeshes = resources->posedMeshes();
+    return {};
+}
+
+Core::Expected<void, std::string> DrawTheCastleWeapon(const EffectDrawPass& pass, Effects::ModelEffect& effect,
+                                                      Actors::Drawing::DrawnObject& object, std::uint64_t physicalSlot)
+{
+    const ModelEffectDrawResources* resources = pass.resources;
+    if (auto posed = PoseWithTheResources(resources, object); !posed.HasValue())
+        return posed;
+    const auto body = Effects::DrawCastleWeaponBody(
+        pass.batch, pass.models, effect, object, pass.frameClock,
+        [&](std::int32_t type, const Actors::Drawing::DrawnObject& owner,
+            std::span<const Models::SkinnedMesh> meshes) -> Core::Expected<void, std::string>
         {
-            if (auto posed = resources->onPose(object); !posed.HasValue())
-                return posed;
-            if (resources->posedMeshes)
-                object.retainedMeshes = resources->posedMeshes();
-        }
-        const auto body = Effects::DrawCastleWeaponBody(
-            batch, models, effect, object, frameClock,
-            [&](std::int32_t type, const Actors::Drawing::DrawnObject& owner,
-                std::span<const Models::SkinnedMesh> meshes) -> Core::Expected<void, std::string>
+            if (resources == nullptr || resources->effects == nullptr || resources->random == nullptr)
+                return Core::Unexpected(std::string("0x601c90: falta pool o CRT del impacto por vértices"));
+            return Actors::Drawing::EmitVertexEffects(pass.models, owner, meshes, 0, type, 0, *resources->effects,
+                                                      resources->effectSpawner, *resources->random);
+        });
+    if (!body.HasValue())
+        return body;
+    if ((effect.type == 0xed || effect.type == 0xee) && effect.objectState.hiddenMesh != Kernel::HiddenObject)
+    {
+        if (resources == nullptr || resources->particles == nullptr || resources->sprites == nullptr ||
+            resources->random == nullptr || !resources->posedBones)
+            return Core::Unexpected(std::string("0x602596: faltan los servicios de la cola del misil de Crywolf"));
+        return Effects::DrawCrywolfMissileTail(effect, physicalSlot, *resources->particles, *resources->sprites,
+                                               *resources->random, resources->posedBones(), resources->worldClock);
+    }
+    return {};
+}
+
+Core::Expected<void, std::string> DrawTheCastleGate(const EffectDrawPass& pass, const Effects::ModelEffect& effect,
+                                                    Actors::Drawing::DrawnObject& object)
+{
+    const ModelEffectDrawResources& resources = *pass.resources;
+    if (auto posed = PoseWithTheResources(&resources, object); !posed.HasValue())
+        return posed;
+    const auto drawn = Actors::Drawing::DrawCastleSiegeBody(
+        pass.batch, pass.models, object,
+        Actors::Drawing::CastleSiegeBodyPass{
+            .type = effect.type,
+            .field04 = effect.subtype,
+            .siegeActive = resources.siegeActive,
+            .worldClock = resources.worldClock,
+            .emitGateVertices = [&](const Actors::Drawing::DrawnObject& gate,
+                                    std::span<const Models::SkinnedMesh> meshes) -> Core::Expected<void, std::string>
             {
-                if (resources == nullptr || resources->effects == nullptr || resources->random == nullptr)
-                    return Core::Unexpected(std::string("0x601c90: falta pool o CRT del impacto por vértices"));
-                return Actors::Drawing::EmitVertexEffects(models, owner, meshes, 0, type, 0, *resources->effects,
-                                                          resources->effectSpawner, *resources->random);
-            });
-        if (!body.HasValue())
-            return body;
-        if ((effect.type == 0xed || effect.type == 0xee) && effect.objectState.hiddenMesh != Kernel::HiddenObject)
-        {
-            if (resources == nullptr || resources->particles == nullptr || resources->sprites == nullptr ||
-                resources->random == nullptr || !resources->posedBones)
-                return Core::Unexpected(std::string("0x602596: faltan los servicios de la cola del misil de Crywolf"));
-            return Effects::DrawCrywolfMissileTail(effect, physicalSlot, *resources->particles, *resources->sprites,
-                                                   *resources->random, resources->posedBones(), resources->worldClock);
-        }
-        return {};
-    }
-    const bool castleGate = effect.type >= 0x3d && effect.type <= 0x40 && resources != nullptr &&
-                            resources->kalimaPass != nullptr && resources->kalimaPass->map == 30;
-    if (castleGate && effect.objectState.hiddenMesh != Kernel::HiddenObject)
+                if (resources.effects == nullptr || resources.random == nullptr)
+                    return Core::Unexpected(std::string("0x42cfcb: falta el pool o CRT del fragmento de puerta"));
+                return Actors::Drawing::EmitVertexEffects(pass.models, gate, meshes, 0, 0x12f, 0, *resources.effects,
+                                                          resources.effectSpawner, *resources.random);
+            }},
+        pass.frameClock);
+    if (!drawn.HasValue())
+        return Core::Unexpected(drawn.Error());
+    return {};
+}
+
+// 0x6004aa (+0x74 at 0x80) and the colors of 0xcc/3, /4 and 0xcb/2, /3 (Effects/WizardEffectDrawing, CL11); 0x137
+// (Effects/SkinShells, 0x600557); 0x13d and 0x13e through 0x442e10 (Effects/MeteorEffects); 0x11b, 0x114/3..5,
+// 0x140 and, through 0x438fe0, 0x125 (Effects/HighEffectDrawing), after the +0x74 at 0x80, which 0x6002e0 looks at
+// before the type.
+Core::Expected<bool, std::string> DrawTheSpecialBody(const EffectDrawPass& pass, Effects::ModelEffect& effect,
+                                                     Actors::Drawing::DrawnObject& object)
+{
+    const ModelEffectDrawResources* resources = pass.resources;
+    if (effect.type == Effects::SkinShellEffect && effect.renderFlags != Effects::CrackRenderFlags)
+        return Effects::DrawTheSkinShellBody(pass.batch, pass.models, effect, object, pass.frameClock);
+    if (effect.type == Effects::MeteorEffect || effect.type == Effects::MeteorShellEffect)
+        return Effects::DrawTheMeteorBody(pass.batch, pass.models, effect, object, pass.frameClock,
+                                          resources != nullptr ? std::optional<float>(resources->worldClock)
+                                                               : std::nullopt);
+    if (effect.renderFlags != Effects::CrackRenderFlags && Effects::HasHighEffectBody(effect))
     {
-        if (resources->onPose)
-        {
-            if (auto posed = resources->onPose(object); !posed.HasValue())
-                return posed;
-            if (resources->posedMeshes)
-                object.retainedMeshes = resources->posedMeshes();
-        }
-        const auto drawn = Actors::Drawing::DrawCastleSiegeBody(
-            batch, models, object,
-            Actors::Drawing::CastleSiegeBodyPass{
-                .type = effect.type,
-                .field04 = effect.subtype,
-                .siegeActive = resources->siegeActive,
-                .worldClock = resources->worldClock,
-                .emitGateVertices =
-                    [&](const Actors::Drawing::DrawnObject& gate,
-                        std::span<const Models::SkinnedMesh> meshes) -> Core::Expected<void, std::string>
-                {
-                    if (resources->effects == nullptr || resources->random == nullptr)
-                        return Core::Unexpected(std::string("0x42cfcb: falta el pool o CRT del fragmento de puerta"));
-                    return Actors::Drawing::EmitVertexEffects(models, gate, meshes, 0, 0x12f, 0, *resources->effects,
-                                                              resources->effectSpawner, *resources->random);
-                }},
-            frameClock);
-        if (!drawn.HasValue())
-            return Core::Unexpected(drawn.Error());
-        return {};
+        Effects::HighEffectDrawServices services;
+        if (resources != nullptr)
+            services = {.sprites = resources->sprites,
+                        .random = resources->random,
+                        .posedBones = resources->posedBones,
+                        .worldClock = resources->worldClock};
+        return Effects::DrawTheHighEffectBody(pass.batch, pass.models, effect, object, pass.frameClock, services);
     }
-    // 0x6004aa (+0x74 at 0x80) and the colors of 0xcc/3, /4 and 0xcb/2, /3 (Effects/WizardEffectDrawing, CL11); 0x137
-    // (Effects/SkinShells, 0x600557); 0x13d and 0x13e through 0x442e10 (Effects/MeteorEffects); 0x11b, 0x114/3..5,
-    // 0x140 and, through 0x438fe0, 0x125 (Effects/HighEffectDrawing), after the +0x74 at 0x80, which 0x6002e0 looks at
-    // before the type.
-    const auto drawTheSpecialBody = [&]() -> Core::Expected<bool, std::string>
-    {
-        if (effect.type == Effects::SkinShellEffect && effect.renderFlags != Effects::CrackRenderFlags)
-            return Effects::DrawTheSkinShellBody(batch, models, effect, object, frameClock);
-        if (effect.type == Effects::MeteorEffect || effect.type == Effects::MeteorShellEffect)
-            return Effects::DrawTheMeteorBody(batch, models, effect, object, frameClock,
-                                              resources != nullptr ? std::optional<float>(resources->worldClock)
-                                                                   : std::nullopt);
-        if (effect.renderFlags != Effects::CrackRenderFlags && Effects::HasHighEffectBody(effect))
-        {
-            Effects::HighEffectDrawServices services;
-            if (resources != nullptr)
-                services = {.sprites = resources->sprites,
-                            .random = resources->random,
-                            .posedBones = resources->posedBones,
-                            .worldClock = resources->worldClock};
-            return Effects::DrawTheHighEffectBody(batch, models, effect, object, frameClock, services);
-        }
-        return Effects::DrawTheWizardEffectBody(batch, models, effect, object, frameClock);
-    };
-    if (resources != nullptr && resources->onPose && models.Find(Models::ModelId{model}) != nullptr &&
-        models.SkeletonOf(Models::ModelId{model}) != nullptr)
+    return Effects::DrawTheWizardEffectBody(pass.batch, pass.models, effect, object, pass.frameClock);
+}
+
+Core::Expected<void, std::string> DrawTheBody(const EffectDrawPass& pass, Effects::ModelEffect& effect,
+                                              Actors::Drawing::DrawnObject& object)
+{
+    const ModelEffectDrawResources* resources = pass.resources;
+    const Models::ModelId model{object.model};
+    if (resources != nullptr && resources->onPose && pass.models.Find(model) != nullptr &&
+        pass.models.SkeletonOf(model) != nullptr)
     {
         if (auto published = resources->onPose(object); !published.HasValue())
             return published;
         // 0x600328: with +0x58 at −2 (the selection's butterfly 0xae), 0x6002e0 leaves after posing.
-        if (effect.objectState.hiddenMesh != Kernel::HiddenObject)
-        {
-            if (resources->posedMeshes)
-                object.retainedMeshes = resources->posedMeshes();
-            const auto special = drawTheSpecialBody();
-            if (!special.HasValue())
-                return Core::Unexpected(special.Error());
-            if (!special.Value())
-            {
-                if (auto drawn =
-                        Actors::Drawing::DrawPublishedObject(batch, models, object, frameClock, resources->posedMeshes);
-                    !drawn.HasValue())
-                    return drawn;
-            }
-        }
-    }
-    else if (effect.objectState.hiddenMesh != Kernel::HiddenObject)
-    {
-        const auto special = drawTheSpecialBody();
+        if (effect.objectState.hiddenMesh == Kernel::HiddenObject)
+            return {};
+        if (resources->posedMeshes)
+            object.retainedMeshes = resources->posedMeshes();
+        const auto special = DrawTheSpecialBody(pass, effect, object);
         if (!special.HasValue())
             return Core::Unexpected(special.Error());
         if (!special.Value())
-            Actors::Drawing::DrawObject(batch, models, object, frameClock);
+            return Actors::Drawing::DrawPublishedObject(pass.batch, pass.models, object, pass.frameClock,
+                                                        resources->posedMeshes);
     }
-    constexpr std::int16_t KalimaType = 9;
-    if (effect.type == KalimaType && resources != nullptr && resources->kalimaPass != nullptr &&
-        Maps::IsKalimaMap(Maps::MapId{resources->kalimaPass->map}))
+    else if (effect.objectState.hiddenMesh != Kernel::HiddenObject)
     {
-        if (resources->kalimaTail == nullptr)
-            return Core::Unexpected(std::string("0x438fe0: falta quien dibuje la cola de los objetos de Kalima"));
-        Kernel::WorldObject view;
-        view.type = effect.type;
-        return resources->kalimaTail(batch, models, view, object, frameClock, *resources->kalimaPass);
+        const auto special = DrawTheSpecialBody(pass, effect, object);
+        if (!special.HasValue())
+            return Core::Unexpected(special.Error());
+        if (!special.Value())
+            Actors::Drawing::DrawObject(pass.batch, pass.models, object, pass.frameClock);
     }
     return {};
+}
+
+Core::Expected<void, std::string> DrawTheKalimaTail(const EffectDrawPass& pass, const Effects::ModelEffect& effect,
+                                                    const Actors::Drawing::DrawnObject& object)
+{
+    const ModelEffectDrawResources* resources = pass.resources;
+    constexpr std::int16_t KalimaType = 9;
+    if (effect.type != KalimaType || resources == nullptr || resources->kalimaPass == nullptr ||
+        !Maps::IsKalimaMap(Maps::MapId{resources->kalimaPass->map}))
+        return {};
+    if (resources->kalimaTail == nullptr)
+        return Core::Unexpected(std::string("0x438fe0: falta quien dibuje la cola de los objetos de Kalima"));
+    Kernel::WorldObject view;
+    view.type = effect.type;
+    return resources->kalimaTail(pass.batch, pass.models, view, object, pass.frameClock, *resources->kalimaPass);
+}
+
+Core::Expected<void, std::string> DrawPlainModelEffect(const EffectDrawPass& pass, Effects::ModelEffect& effect,
+                                                       std::uint64_t physicalSlot)
+{
+    // 0x602e90 calls 0x5ffdf0 first (0x602ea6). 0x5ffdff..0x5ffe24: on maps 18 to 23, with the hero's +0x1a1, the
+    // effect's alpha (+0x174) drops 0.15f and stays stored, once per call on an original frame (like the objects in
+    // WorldObjectsDrawing). 0x5ffe2a..0x5ffe3d: below 0.01f (0x6b88d4; fcomp and test ah,1, also unordered, with NaN)
+    // it returns al = 0 without posing, and 0x602eb0 skips 0x6002e0: neither the pose, nor the body, nor the own case
+    // (0x438fe0 of 0x125, its sprites, nor 0x11b's rand() calls).
+    const ModelEffectDrawResources* resources = pass.resources;
+    if (resources != nullptr && resources->originalFrame && resources->kalimaPass != nullptr)
+        effect.alpha =
+            Kernel::ChaosCastlePoseAlpha(Maps::MapId{resources->kalimaPass->map}, resources->heroByte1a1, effect.alpha);
+    constexpr float VisibleAlpha = 0.01f; // 0x6b88d4
+    if (!(effect.alpha >= VisibleAlpha))
+        return {};
+    Actors::Drawing::DrawnObject object = PlainObjectOf(effect, pass.lighting, pass.alpha);
+    if (DrawsAsCastleWeapon(effect))
+        return DrawTheCastleWeapon(pass, effect, object, physicalSlot);
+    const bool castleGate = effect.type >= 0x3d && effect.type <= 0x40 && resources != nullptr &&
+                            resources->kalimaPass != nullptr && resources->kalimaPass->map == 30;
+    if (castleGate && effect.objectState.hiddenMesh != Kernel::HiddenObject)
+        return DrawTheCastleGate(pass, effect, object);
+    if (auto body = DrawTheBody(pass, effect, object); !body.HasValue())
+        return body;
+    return DrawTheKalimaTail(pass, effect, object);
+}
+
+Core::Expected<bool, std::string> SkippedByTheBlendMesh(const Models::IModelLibrary& models,
+                                                        const Effects::ModelEffect& effect)
+{
+    const auto blendMesh = effect.objectState.blendMesh;
+    if (blendMesh == -1 || blendMesh < -2)
+        return true;
+    const auto modelId = static_cast<std::uint16_t>(effect.type);
+    if (modelId >= Tables::ModelTableSize)
+        return Core::Unexpected(std::format("0x52d68c: modelo {:#x} fuera de la tabla", modelId));
+    const auto* model = models.Find(Models::ModelId{modelId});
+    // 0x60dbe0 initializes the table to zero. A missing BMD leaves its mesh count at zero.
+    const auto meshCount = model != nullptr ? static_cast<std::int64_t>(model->meshes.size()) : 0;
+    return meshCount < blendMesh;
+}
+
+Core::Expected<bool, std::string> GoesOn(const Core::Expected<void, std::string>& drawn)
+{
+    if (!drawn.HasValue())
+        return Core::Unexpected(drawn.Error());
+    return false;
+}
+
+// 0x52d86a..0x52d89f: two bodies; the reflection at +184+200 stays written, without being restored.
+Core::Expected<void, std::string> DrawTheReflectedEffect(const EffectDrawPass& pass, Effects::ModelEffect& effect,
+                                                         std::size_t slot)
+{
+    if (auto drawn = DrawPlainModelEffect(pass, effect, slot); !drawn.HasValue())
+        return drawn;
+    const double plane = static_cast<double>(effect.start.z) + 400.0;
+    const double distance = static_cast<double>(effect.transform.position.z) - effect.start.z;
+    effect.transform.position.z = F32(plane - distance);
+    return DrawPlainModelEffect(pass, effect, slot);
+}
+
+// True when the effect returns the whole pass.
+Core::Expected<bool, std::string> DrawTheEffect(const EffectDrawPass& pass, Effects::ModelEffect& effect,
+                                                std::size_t slot)
+{
+    if ((effect.type == 0xcf && effect.subtype >= 3 && effect.subtype <= 7) || effect.type == 0x14e)
+        return GoesOn(DrawModelDecal(pass.batch, effect, pass.resources));
+    if (effect.type == 0x135)
+        return GoesOn(DrawTheReflectedEffect(pass, effect, slot));
+    if (effect.type >= 0x5e8 && effect.type <= 0x5ea)
+        return DrawMovingLightEffect(pass.batch, effect, pass.resources);
+    if (effect.type == 0xf4 || effect.type == 0xfa)
+        return GoesOn(DrawItemModelEffect(pass, effect));
+    if (effect.type == 0x10f)
+        return GoesOn(DrawBloodCastleModelEffect(pass.batch, pass.models, effect, pass.frameClock, pass.resources));
+    if (SpecialEffect(effect))
+        return Core::Unexpected(std::format("0x52d699: el caso de dibujo del efecto {} ({:#x}/{}) no está portado",
+                                            slot, effect.type, effect.subtype));
+    if (GenericEffect(effect.type))
+        return GoesOn(DrawPlainModelEffect(pass, effect, slot));
+    return false;
 }
 
 Core::Expected<void, std::string>
@@ -527,6 +643,7 @@ DrawGameModelEffectsChecked(Render::ModelBatch& batch, const Models::IModelLibra
                             const Terrain::TerrainLighting* lighting, Core::Duration frameClock, float alpha,
                             const ModelEffectDrawResources* resources, std::uint8_t mode)
 {
+    const EffectDrawPass pass{batch, models, lighting, frameClock, alpha, resources};
     for (std::size_t i = 0; i < effects.size(); ++i)
     {
         auto& effect = effects[i];
@@ -540,72 +657,19 @@ DrawGameModelEffectsChecked(Render::ModelBatch& batch, const Models::IModelLibra
         // 0x13b, 0x141 and 0xc1a) too; 0x19f and 0x61c have no case and are not drawn.
         if (mode != 0)
         {
-            const auto blendMesh = effect.objectState.blendMesh;
-            if (blendMesh == -1 || blendMesh < -2)
-                continue;
-            const auto modelId = static_cast<std::uint16_t>(effect.type);
-            if (modelId >= Tables::ModelTableSize)
-                return Core::Unexpected(std::format("0x52d68c: modelo {:#x} fuera de la tabla", modelId));
-            const auto* model = models.Find(Models::ModelId{modelId});
-            // 0x60dbe0 initializes the table to zero. A missing BMD leaves its mesh count at zero.
-            const auto meshCount = model != nullptr ? static_cast<std::int64_t>(model->meshes.size()) : 0;
-            if (meshCount < blendMesh)
+            const auto skipped = SkippedByTheBlendMesh(models, effect);
+            if (!skipped.HasValue())
+                return Core::Unexpected(skipped.Error());
+            if (skipped.Value())
                 continue;
         }
         if (OmittedEffect(effect))
             continue;
-        if ((effect.type == 0xcf && effect.subtype >= 3 && effect.subtype <= 7) || effect.type == 0x14e)
-        {
-            if (auto drawn = DrawModelDecal(batch, effect, resources); !drawn.HasValue())
-                return drawn;
-            continue;
-        }
-        if (effect.type == 0x135)
-        {
-            // 0x52d86a..0x52d89f: two bodies; the reflection at +184+200 stays written, without being restored.
-            if (auto drawn = DrawPlainModelEffect(batch, effect, models, lighting, frameClock, alpha, resources, i);
-                !drawn.HasValue())
-                return drawn;
-            const double plane = static_cast<double>(effect.start.z) + 400.0;
-            const double distance = static_cast<double>(effect.transform.position.z) - effect.start.z;
-            effect.transform.position.z = F32(plane - distance);
-            if (auto drawn = DrawPlainModelEffect(batch, effect, models, lighting, frameClock, alpha, resources, i);
-                !drawn.HasValue())
-                return drawn;
-            continue;
-        }
-        if (effect.type >= 0x5e8 && effect.type <= 0x5ea)
-        {
-            const auto drawn = DrawMovingLightEffect(batch, effect, resources);
-            if (!drawn.HasValue())
-                return Core::Unexpected(drawn.Error());
-            if (drawn.Value())
-                return {};
-            continue;
-        }
-        if (effect.type == 0xf4 || effect.type == 0xfa)
-        {
-            if (auto drawn = DrawItemModelEffect(batch, models, effect, lighting, frameClock, resources);
-                !drawn.HasValue())
-                return drawn;
-            continue;
-        }
-        if (effect.type == 0x10f)
-        {
-            if (auto drawn = DrawBloodCastleModelEffect(batch, models, effect, frameClock, resources);
-                !drawn.HasValue())
-                return drawn;
-            continue;
-        }
-        if (SpecialEffect(effect))
-            return Core::Unexpected(std::format("0x52d699: el caso de dibujo del efecto {} ({:#x}/{}) no está portado",
-                                                i, effect.type, effect.subtype));
-        if (GenericEffect(effect.type))
-        {
-            if (auto drawn = DrawPlainModelEffect(batch, effect, models, lighting, frameClock, alpha, resources, i);
-                !drawn.HasValue())
-                return drawn;
-        }
+        const auto drawn = DrawTheEffect(pass, effect, i);
+        if (!drawn.HasValue())
+            return Core::Unexpected(drawn.Error());
+        if (drawn.Value())
+            return {};
     }
     return {};
 }

@@ -381,6 +381,42 @@ Core::Expected<void, std::string> Follow(Kernel::JointState& joint, const JointK
     return Particle(joint, services, 0x538309, Particles::LightningParticle, RedSubtype,
                     {F32(glow), F32(glow * Tenth), F32(glow * Tenth)}, 1.0f);
 }
+
+// 0x53214b..0x5321db
+void CreateTheHomingBeam(Kernel::JointState& joint, std::int32_t subtype, CrtRandom& random)
+{
+    joint.speed = 3;
+    joint.life = 120;
+    joint.maximumCount = 8;
+    if (Swerves(subtype))
+    {
+        joint.field9ec = random.Next() % 2 != 0 ? 1 : -1;
+        joint.speed = 10;
+        constexpr std::int32_t Tilt = 45;
+        joint.angles.x = static_cast<float>(random.Next() % Tilt);
+        joint.angles.y = static_cast<float>(random.Next() % Tilt);
+    }
+}
+
+// 0x532238..0x5322c9
+Core::Expected<void, std::string> CreateTheFollowingBeam(Kernel::JointState& joint, std::int32_t subtype)
+{
+    constexpr std::int32_t FollowLife = 999999999;
+    joint.speed = 0;
+    joint.life = FollowLife;
+    joint.maximumCount = subtype == 5                       ? 10
+                         : subtype == 0xa || subtype == 0xb ? 5
+                         : subtype == 0xe || subtype == 0xf ? 15
+                                                            : 20;
+    const auto owner = OwnerOf(joint);
+    if (!owner)
+        return Core::Unexpected(std::format("0x53229c: falta el dueño del joint 0x618/{:#x} (0x530860)", subtype));
+    const auto point = PointOf(joint, *owner, 0x5322b5);
+    if (!point.HasValue())
+        return Core::Unexpected(point.Error());
+    joint.position = point.Value();
+    return {};
+}
 } // namespace
 
 Core::Expected<void, std::string> CreateBeamJoint(Kernel::JointState& joint, const Kernel::JointRequest& request,
@@ -418,38 +454,9 @@ Core::Expected<void, std::string> CreateBeamJoint(Kernel::JointState& joint, con
         joint.speed = 3;
     }
     else if (Homes(subtype))
-    {
-        // 0x53214b..0x5321db
-        joint.speed = 3;
-        joint.life = 120;
-        joint.maximumCount = 8;
-        if (Swerves(subtype))
-        {
-            joint.field9ec = random.Next() % 2 != 0 ? 1 : -1;
-            joint.speed = 10;
-            constexpr std::int32_t Tilt = 45;
-            joint.angles.x = static_cast<float>(random.Next() % Tilt);
-            joint.angles.y = static_cast<float>(random.Next() % Tilt);
-        }
-    }
-    else
-    {
-        // 0x532238..0x5322c9
-        constexpr std::int32_t FollowLife = 999999999;
-        joint.speed = 0;
-        joint.life = FollowLife;
-        joint.maximumCount = subtype == 5                       ? 10
-                             : subtype == 0xa || subtype == 0xb ? 5
-                             : subtype == 0xe || subtype == 0xf ? 15
-                                                                : 20;
-        const auto owner = OwnerOf(joint);
-        if (!owner)
-            return Core::Unexpected(std::format("0x53229c: falta el dueño del joint 0x618/{:#x} (0x530860)", subtype));
-        const auto point = PointOf(joint, *owner, 0x5322b5);
-        if (!point.HasValue())
-            return Core::Unexpected(point.Error());
-        joint.position = point.Value();
-    }
+        CreateTheHomingBeam(joint, subtype, random);
+    else if (auto following = CreateTheFollowingBeam(joint, subtype); !following.HasValue())
+        return following;
     PaintTheBeam(joint);
     if (joint.maximumCount > MostPoints)
         joint.maximumCount = MostPoints;

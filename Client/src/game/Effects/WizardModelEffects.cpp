@@ -349,51 +349,126 @@ Core::Expected<void, std::string> CreateChipCase(ModelEffect& effect, CrtRandom&
     return {};
 }
 
+constexpr std::int32_t FireLife = 40;
+constexpr double FireAhead = 130.0, FireAbove = 400.0; // 0x6ba194 and 0x6b87b0.
+
+float FireScale(CrtRandom& random, int mask, int base)
+{
+    return F32(static_cast<double>((random.Next() & mask) + base) * Tenth);
+}
+
+// 0x51adc7 and 0x51aeb7: the /0 and the /4 fall ahead from 400 above, the /4 with a drawn slant.
+void CreateTheFallingFire(ModelEffect& effect, CrtRandom& random)
+{
+    glm::vec3& at = effect.transform.position;
+    effect.life = FireLife;
+    effect.transform.scale =
+        effect.subtype == 0 ? FireScale(random, 7, 10) : F32(static_cast<double>(random.Next() % 10 + 15) * Tenth);
+    at.x = F32((static_cast<double>(random.Next() & 31) + D(at.x)) + FireAhead);
+    at.z = F32(D(at.z) + FireAbove);
+    effect.velocity.x = 0.0f;
+    if (effect.subtype == 0)
+    {
+        effect.velocity.y = 0.0f;
+        effect.velocity.z = -50.0f;
+    }
+    else
+    {
+        effect.velocity.y = F32(-(static_cast<double>(random.Next() % 20) + 10.0));
+        effect.velocity.z = F32(-(static_cast<double>(random.Next() % 10) + 20.0));
+    }
+    effect.transform.angles = {0.0f, 20.0f, 0.0f};
+}
+
+// 0x51afab..0x51afeb: hidden, the scale, +0xd8 with the signed key and +0x8a at −1.
+void KeyTheFall(ModelEffect& effect, std::uint16_t key, CrtRandom& random)
+{
+    effect.life = FireLife;
+    effect.objectState.hiddenMesh = -2;
+    effect.transform.scale = FireScale(random, 7, 15);
+    effect.speed = static_cast<float>(static_cast<std::int16_t>(key));
+    effect.disturbanceState = NoKey;
+}
+
+// 0x51afa4 and 0x51b0b0: the /6 and the /7 fall from 500 to 800 above, drawn around; the /6 with its trail.
+Core::Expected<void, std::string> CreateTheMeteorRain(ModelEffect& effect, std::uint16_t key, CrtRandom& random,
+                                                      const WizardEffectServices& services)
+{
+    glm::vec3& at = effect.transform.position;
+    KeyTheFall(effect, key, random);
+    at.x = F32(static_cast<double>(random.Next() % 100 + 200) + D(at.x));
+    at.y = F32(static_cast<double>(random.Next() % 100 - 50) + D(at.y));
+    at.z = F32(static_cast<double>(random.Next() % 300 + 500) + D(at.z));
+    effect.velocity.x = 0.0f;
+    effect.velocity.y = 0.0f;
+    effect.velocity.z = F32(-50.0 - static_cast<double>(random.Next() % 50));
+    effect.copiedAngles = {0.0f, 20.0f, 0.0f};
+    if (effect.subtype == 7)
+        return {};
+    // 0x51b098: 0x530860(0x5f2, position, position, +0x28, 0, effect, 100, −1, 0, 0, −1).
+    return Joint(services, "0x51b098",
+                 {.type = FireTrailJoint,
+                  .first = at,
+                  .second = at,
+                  .angles = effect.copiedAngles,
+                  .subtype = 0,
+                  .owner = &effect,
+                  .scale = 100.0f,
+                  .key = -1});
+}
+
+// 0x51b19c: the /8 falls straight from 500 to 800 above with a drawn pitch and its trail.
+Core::Expected<void, std::string> CreateTheMeteorDrop(ModelEffect& effect, std::uint16_t key, CrtRandom& random,
+                                                      const WizardEffectServices& services)
+{
+    glm::vec3& at = effect.transform.position;
+    KeyTheFall(effect, key, random);
+    at.z = F32(static_cast<double>(random.Next() % 300 + 500) + D(at.z));
+    effect.velocity.x = 0.0f;
+    effect.velocity.y = 0.0f;
+    effect.velocity.z = F32(-50.0 - static_cast<double>(random.Next() % 50));
+    effect.copiedAngles.x = 0.0f;
+    effect.copiedAngles.y = static_cast<float>(random.Next() % 5 + 5);
+    effect.copiedAngles.z = 0.0f;
+    return Joint(services, "0x51b268",
+                 {.type = FireTrailJoint,
+                  .first = at,
+                  .second = at,
+                  .angles = effect.copiedAngles,
+                  .subtype = 0,
+                  .owner = &effect,
+                  .scale = 60.0f,
+                  .key = -1});
+}
+
+// 0x51b280: the /9, dark, 600 lives, slow and drawn.
+void CreateTheSlowMeteor(ModelEffect& effect, CrtRandom& random)
+{
+    glm::vec3& at = effect.transform.position;
+    effect.objectState.light = 0.0f;
+    effect.life = 600;
+    effect.transform.scale = F32(static_cast<double>(random.Next() % 10 + 20) * MeteorScaleStep);
+    at.x = F32((static_cast<double>(random.Next() & 31) + D(at.x)) + FireAhead);
+    at.z = F32((static_cast<double>(random.Next() & 31) + D(at.z)) + FireAbove);
+    effect.velocity.x = 0.0f;
+    effect.velocity.y = F32(static_cast<double>((-random.Next()) % 5) - 8.0);
+    effect.velocity.z = F32(-10.0 - static_cast<double>(random.Next() % 10));
+    effect.transform.angles = {};
+}
+
 Core::Expected<void, std::string> CreateFire(ModelEffect& effect, const Kernel::ModelEffectArguments& arguments,
                                              CrtRandom& random, const WizardEffectServices& services)
 {
-    constexpr std::int32_t FireLife = 40;
-    constexpr double Ahead = 130.0, Above = 400.0; // 0x6ba194 and 0x6b87b0.
-    glm::vec3& at = effect.transform.position;
     effect.objectState.blendMesh = 1; // 0x51adb5
-    const auto scaleFrom = [&random](int mask, int base)
-    { return F32(static_cast<double>((random.Next() & mask) + base) * Tenth); };
-    const auto keyedFall = [&]()
-    {
-        // 0x51afab..0x51afeb: hidden, the scale, +0xd8 with the signed key and +0x8a at −1.
-        effect.life = FireLife;
-        effect.objectState.hiddenMesh = -2;
-        effect.transform.scale = scaleFrom(7, 15);
-        effect.speed = static_cast<float>(static_cast<std::int16_t>(arguments.key));
-        effect.disturbanceState = NoKey;
-    };
     switch (effect.subtype)
     {
     case 0: // 0x51adc7
     case 4: // 0x51aeb7
-    {
-        effect.life = FireLife;
-        effect.transform.scale =
-            effect.subtype == 0 ? scaleFrom(7, 10) : F32(static_cast<double>(random.Next() % 10 + 15) * Tenth);
-        at.x = F32((static_cast<double>(random.Next() & 31) + D(at.x)) + Ahead);
-        at.z = F32(D(at.z) + Above);
-        effect.velocity.x = 0.0f;
-        if (effect.subtype == 0)
-        {
-            effect.velocity.y = 0.0f;
-            effect.velocity.z = -50.0f;
-        }
-        else
-        {
-            effect.velocity.y = F32(-(static_cast<double>(random.Next() % 20) + 10.0));
-            effect.velocity.z = F32(-(static_cast<double>(random.Next() % 10) + 20.0));
-        }
-        effect.transform.angles = {0.0f, 20.0f, 0.0f};
+        CreateTheFallingFire(effect, random);
         return {};
-    }
     case 2: // 0x51ae4f
         effect.life = FireLife;
-        effect.transform.scale = scaleFrom(7, 10);
+        effect.transform.scale = FireScale(random, 7, 10);
         effect.velocity = {0.0f, 0.0f, -50.0f};
         return {};
     case 3: // 0x51ae9b → 0x51a9b1: the 3's ray (Fauna::StepFaunaLightning does its step).
@@ -408,63 +483,16 @@ Core::Expected<void, std::string> CreateFire(ModelEffect& effect, const Kernel::
         return {};
     case 6: // 0x51afa4
     case 7: // 0x51b0b0
-    {
-        keyedFall();
-        at.x = F32(static_cast<double>(random.Next() % 100 + 200) + D(at.x));
-        at.y = F32(static_cast<double>(random.Next() % 100 - 50) + D(at.y));
-        at.z = F32(static_cast<double>(random.Next() % 300 + 500) + D(at.z));
-        effect.velocity.x = 0.0f;
-        effect.velocity.y = 0.0f;
-        effect.velocity.z = F32(-50.0 - static_cast<double>(random.Next() % 50));
-        effect.copiedAngles = {0.0f, 20.0f, 0.0f};
-        if (effect.subtype == 7)
-            return {};
-        // 0x51b098: 0x530860(0x5f2, position, position, +0x28, 0, effect, 100, −1, 0, 0, −1).
-        return Joint(services, "0x51b098",
-                     {.type = FireTrailJoint,
-                      .first = at,
-                      .second = at,
-                      .angles = effect.copiedAngles,
-                      .subtype = 0,
-                      .owner = &effect,
-                      .scale = 100.0f,
-                      .key = -1});
-    }
+        return CreateTheMeteorRain(effect, arguments.key, random, services);
     case 8: // 0x51b19c
-    {
-        keyedFall();
-        at.z = F32(static_cast<double>(random.Next() % 300 + 500) + D(at.z));
-        effect.velocity.x = 0.0f;
-        effect.velocity.y = 0.0f;
-        effect.velocity.z = F32(-50.0 - static_cast<double>(random.Next() % 50));
-        effect.copiedAngles.x = 0.0f;
-        effect.copiedAngles.y = static_cast<float>(random.Next() % 5 + 5);
-        effect.copiedAngles.z = 0.0f;
-        return Joint(services, "0x51b268",
-                     {.type = FireTrailJoint,
-                      .first = at,
-                      .second = at,
-                      .angles = effect.copiedAngles,
-                      .subtype = 0,
-                      .owner = &effect,
-                      .scale = 60.0f,
-                      .key = -1});
-    }
+        return CreateTheMeteorDrop(effect, arguments.key, random, services);
     case 9: // 0x51b280
-        effect.objectState.light = 0.0f;
-        effect.life = 600;
-        effect.transform.scale = F32(static_cast<double>(random.Next() % 10 + 20) * MeteorScaleStep);
-        at.x = F32((static_cast<double>(random.Next() & 31) + D(at.x)) + Ahead);
-        at.z = F32((static_cast<double>(random.Next() & 31) + D(at.z)) + Above);
-        effect.velocity.x = 0.0f;
-        effect.velocity.y = F32(static_cast<double>((-random.Next()) % 5) - 8.0);
-        effect.velocity.z = F32(-10.0 - static_cast<double>(random.Next() % 10));
-        effect.transform.angles = {};
+        CreateTheSlowMeteor(effect, random);
         return {};
     default: // 0x51b345: the 1 and from 10 on.
         effect.life = 60;
-        effect.transform.scale = scaleFrom(3, 8);
-        at.z = F32(D(at.z) + 120.0);
+        effect.transform.scale = FireScale(random, 3, 8);
+        effect.transform.position.z = F32(D(effect.transform.position.z) + 120.0);
         effect.velocity = {0.0f, -50.0f, 0.0f};
         return {};
     }
@@ -842,34 +870,75 @@ Core::Expected<void, std::string> StepChip(ModelEffect& effect, CrtRandom& rando
     return {};
 }
 
+// 0x524688: from frame 5, still, sometimes smoke, and it fades by 0.05f.
+Core::Expected<void, std::string> MeltTheIce(ModelEffect& effect, float luminosity, CrtRandom& random,
+                                             const WizardEffectServices& services)
+{
+    glm::vec3& at = effect.transform.position;
+    if (!(effect.animation.frame < 5.0f))
+    {
+        effect.speed = 0.0f;
+        if ((random.Next() & 1) == 0)
+        {
+            const glm::vec3 point = ScatteredAround(at, random);
+            if (auto smoke = Emit(services, random, "0x524743", Particles::BreathParticle, point,
+                                  effect.transform.angles, effect.light, 0, 1.0f);
+                !smoke.HasValue())
+                return smoke;
+        }
+        const double alpha = D(effect.alpha) - Twentieth;
+        effect.alpha = F32(alpha);
+        if (alpha < 0.0)
+            effect.alive = false;
+    }
+    const glm::vec3 shade{F32(D(luminosity) * NegativeFourTenths), F32(D(luminosity) * NegativeThreeTenths),
+                          F32(D(luminosity) * NegativeFifth)};
+    return Light(services, at, shade, 2, "0x5247a4");
+}
+
+// 0x5244fb..0x52458d: the player in actions 0xd..0x21 and 0x46..0x47, or the monster in 2, freezes.
+void FreezeOnTheOwner(ModelEffect& effect, const WizardOwnerView& frozen)
+{
+    const std::uint8_t action = frozen.action;
+    const bool still = frozen.type == PlayerType
+                           ? (action >= 0xd && action <= 0x21) || (action >= 0x46 && action <= 0x47)
+                           : action == 2;
+    if (still)
+    {
+        effect.animation.frame = 0.0f;
+        effect.animation.previousKey = 0;
+        effect.objectState.hiddenMesh = -2;
+    }
+    else
+        effect.objectState.hiddenMesh = -1;
+    effect.transform.position = frozen.position;
+    if (!(effect.animation.frame < 4.0f))
+        effect.animation.frame = 4.0f;
+    effect.life = 10;
+}
+
+// 0x5245b2..0x52467b: the flame 0x5db/10 that turns around the owner and rises and falls with the clock's sine.
+Core::Expected<void, std::string> CircleTheFrozenOwner(ModelEffect& effect, const WizardOwnerView& frozen,
+                                                       CrtRandom& random, const WizardEffectServices& services)
+{
+    effect.copiedAngles.z = F32(D(effect.copiedAngles.z) + 20.0);
+    const auto sine = Math::Detail::SineProductPC53(D(services.worldClock) * Hundredth, 20.0f);
+    if (!sine)
+        return Core::Unexpected(std::string("0x5245d5: el seno del 0xc1/1 no cabe en el perfil PC53"));
+    effect.turnDirection = F32(*sine + 30.0);
+    const glm::vec3 reach = Turned(glm::vec3(60.0f, 0.0f, 0.0f), effect.copiedAngles);
+    const glm::vec3 point{F32(D(reach.x) + D(frozen.position.x)), F32(D(reach.y) + D(frozen.position.y)),
+                          F32((D(reach.z) + D(frozen.position.z)) + D(effect.turnDirection))};
+    return Emit(services, random, "0x52467b", Particles::DeathSpiritFireParticle, point, effect.transform.angles,
+                glm::vec3(1.0f), 10, 2.0f);
+}
+
 // 0x5244b9..0x5247ac.
 Core::Expected<void, std::string> StepIce(ModelEffect& effect, float luminosity, CrtRandom& random,
                                           const WizardEffectServices& services)
 {
-    glm::vec3& at = effect.transform.position;
     if (effect.subtype == 0)
-    {
-        // 0x524688: from frame 5, still, sometimes smoke, and it fades by 0.05f.
-        if (!(effect.animation.frame < 5.0f))
-        {
-            effect.speed = 0.0f;
-            if ((random.Next() & 1) == 0)
-            {
-                const glm::vec3 point = ScatteredAround(at, random);
-                if (auto smoke = Emit(services, random, "0x524743", Particles::BreathParticle, point,
-                                      effect.transform.angles, effect.light, 0, 1.0f);
-                    !smoke.HasValue())
-                    return smoke;
-            }
-            const double alpha = D(effect.alpha) - Twentieth;
-            effect.alpha = F32(alpha);
-            if (alpha < 0.0)
-                effect.alive = false;
-        }
-        const glm::vec3 shade{F32(D(luminosity) * NegativeFourTenths), F32(D(luminosity) * NegativeThreeTenths),
-                              F32(D(luminosity) * NegativeFifth)};
-        return Light(services, at, shade, 2, "0x5247a4");
-    }
+        return MeltTheIce(effect, luminosity, random, services);
     if (effect.subtype < 0 || effect.subtype > 2)
         return {};
     if (effect.ownerContext == nullptr)
@@ -883,40 +952,12 @@ Core::Expected<void, std::string> StepIce(ModelEffect& effect, float luminosity,
     const WizardOwnerView& frozen = owner.Value();
     constexpr std::uint32_t FrozenFlag = 0x20; // the owner's +0x78
     if (frozen.alive && (frozen.flags78 & FrozenFlag) == FrozenFlag)
-    {
-        // 0x5244fb..0x52458d: the player in actions 0xd..0x21 and 0x46..0x47, or the monster in 2, freezes.
-        const std::uint8_t action = frozen.action;
-        const bool still = frozen.type == PlayerType
-                               ? (action >= 0xd && action <= 0x21) || (action >= 0x46 && action <= 0x47)
-                               : action == 2;
-        if (still)
-        {
-            effect.animation.frame = 0.0f;
-            effect.animation.previousKey = 0;
-            effect.objectState.hiddenMesh = -2;
-        }
-        else
-            effect.objectState.hiddenMesh = -1;
-        at = frozen.position;
-        if (!(effect.animation.frame < 4.0f))
-            effect.animation.frame = 4.0f;
-        effect.life = 10;
-    }
+        FreezeOnTheOwner(effect, frozen);
     else
         effect.alpha = F32(D(effect.alpha) - Twentieth);
     if (effect.subtype != 1)
         return {};
-    // 0x5245b2..0x52467b: the flame 0x5db/10 that turns around the owner and rises and falls with the clock's sine.
-    effect.copiedAngles.z = F32(D(effect.copiedAngles.z) + 20.0);
-    const auto sine = Math::Detail::SineProductPC53(D(services.worldClock) * Hundredth, 20.0f);
-    if (!sine)
-        return Core::Unexpected(std::string("0x5245d5: el seno del 0xc1/1 no cabe en el perfil PC53"));
-    effect.turnDirection = F32(*sine + 30.0);
-    const glm::vec3 reach = Turned(glm::vec3(60.0f, 0.0f, 0.0f), effect.copiedAngles);
-    const glm::vec3 point{F32(D(reach.x) + D(frozen.position.x)), F32(D(reach.y) + D(frozen.position.y)),
-                          F32((D(reach.z) + D(frozen.position.z)) + D(effect.turnDirection))};
-    return Emit(services, random, "0x52467b", Particles::DeathSpiritFireParticle, point, effect.transform.angles,
-                glm::vec3(1.0f), 10, 2.0f);
+    return CircleTheFrozenOwner(effect, frozen, random, services);
 }
 
 // The cell of 0x5f82a0(ftol(x · 0.01f), ftol(y · 0.01f)), with each one's low byte, and its attribute (0x7d0d348).
@@ -1038,150 +1079,233 @@ Core::Expected<void, std::string> FireGlow(ModelEffect& effect, float luminosity
     return {};
 }
 
+// 0x5247f1..0x52494b: the /5 bounces against the terrain and, in a cell with the 8 or on its last step, explodes.
+Core::Expected<void, std::string> BounceTheFire(ModelEffect& effect, float luminosity, glm::vec3& local,
+                                                CrtRandom& random, const WizardEffectServices& services)
+{
+    glm::vec3& at = effect.transform.position;
+    at.z = F32(D(at.z) + D(effect.turnDirection));
+    effect.turnDirection = F32(D(effect.turnDirection) - 2.0);
+    const auto height = Height(services, at.x, at.y, "0x524819");
+    if (!height.HasValue())
+        return Core::Unexpected(height.Error());
+    const float ground = F32(height.Value());
+    if (at.z < ground)
+    {
+        effect.turnDirection = 10.0f;
+        at.z = F32(D(at.z) + 10.0);
+        effect.velocity.y = F32(D(effect.velocity.y) * 0.5);
+        effect.transform.scale = F32(D(effect.transform.scale) * ElevenTenths);
+    }
+    bool lands = effect.life == 1;
+    if (!lands)
+    {
+        const auto cell = MaskedCellAttribute(services, at, "0x524894");
+        if (!cell.HasValue())
+            return Core::Unexpected(cell.Error());
+        lands = (static_cast<std::uint8_t>(cell.Value()) & BlockedCell) == BlockedCell;
+    }
+    if (lands)
+    {
+        at.z = ground;
+        effect.velocity = {};
+        const glm::vec3 point{at.x, at.y, F32(D(at.z) + 80.0)};
+        if (auto burst = Emit(services, random, "0x5248fa", Particles::ExplosionParticle, point,
+                              effect.transform.angles, local, 0, 1.0f);
+            !burst.HasValue())
+            return burst;
+        for (int chip = 0; chip < 6; ++chip)
+            if (auto created = Chip(services, random, "0x524937", at, effect.transform.angles, effect.light, 0);
+                !created.HasValue())
+                return created;
+        effect.alive = false;
+    }
+    return FireGlow(effect, luminosity, local, random, services);
+}
+
+// 0x524959..0x5249f6: the /9's two smokes with the speed as light and the effect as owner (push ebx), its own light,
+// and it dies on passing the terrain. The 0x25 keeps the owner but its step (0x545f68) does not read it.
+Core::Expected<void, std::string> TrailTheSlowMeteor(ModelEffect& effect, float luminosity, glm::vec3& local,
+                                                     CrtRandom& random, const WizardEffectServices& services)
+{
+    constexpr std::int32_t FirstTrailSubtype = 0x24, SecondTrailSubtype = 0x25;
+    glm::vec3& at = effect.transform.position;
+    if (auto smoke =
+            EmitOwned(services, random, "0x52497d", effect, Particles::BreathParticle, at, effect.transform.angles,
+                      effect.velocity, FirstTrailSubtype, F32(D(effect.transform.scale) + 1.0));
+        !smoke.HasValue())
+        return smoke;
+    if (auto smoke = Emit(services, random, "0x5249a0", Particles::BreathParticle, at, effect.transform.angles,
+                          effect.velocity, SecondTrailSubtype, F32(D(effect.transform.scale) + 2.0));
+        !smoke.HasValue())
+        return smoke;
+    effect.light = {1.0f, std::bit_cast<float>(0x3e4ccccdu), std::bit_cast<float>(0x3e4ccccdu)};
+    if (auto lit = Light(services, at, effect.light, 4, "0x5249d1"); !lit.HasValue())
+        return lit;
+    const auto height = Height(services, at.x, at.y, "0x5249dd");
+    if (!height.HasValue())
+        return Core::Unexpected(height.Error());
+    if (height.Value() > D(at.z))
+    {
+        effect.alive = false;
+        return {};
+    }
+    return FireGlow(effect, luminosity, local, random, services);
+}
+
+// 0x524a04..0x524b46: the /4 falls; on the ground it shakes the camera and pushes the characters around.
+Core::Expected<void, std::string> CrashTheFire(ModelEffect& effect, float luminosity, glm::vec3& local,
+                                               CrtRandom& random, const WizardEffectServices& services)
+{
+    glm::vec3& at = effect.transform.position;
+    const auto cell = MaskedCellAttribute(services, at, "0x524a2c");
+    if (!cell.HasValue())
+        return Core::Unexpected(cell.Error());
+    if ((static_cast<std::uint8_t>(cell.Value()) & BlockedCell) == BlockedCell)
+    {
+        if (!(at.z < -200.0f))
+            return FireGlow(effect, luminosity, local, random, services);
+        if (auto landed = LandTheFire(effect, D(at.z), local, random, services); !landed.HasValue())
+            return landed;
+        return FireGlow(effect, luminosity, local, random, services);
+    }
+    const auto height = Height(services, at.x, at.y, "0x524a49");
+    if (!height.HasValue())
+        return Core::Unexpected(height.Error());
+    const float ground = F32(height.Value());
+    if (!(at.z < ground))
+        return FireGlow(effect, luminosity, local, random, services);
+    if (services.cameraShake == nullptr)
+        return Core::Unexpected(std::string("0x524a87: falta el temblor de la cámara (0x7d325c8)"));
+    *services.cameraShake = F32(static_cast<double>((random.Next() & 3) - 4) * Tenth);
+    // 0x524a8d..0x524b21: the nearby characters go to 0x4e9cd0 (the 0x20a with +0x318 at 0x1c37) or to 0x4ea030 (0xc2
+    // the 0x20a, 5 the others).
+    if (!services.pushAround)
+        return Core::Unexpected(std::string("0x524a8d: faltan los personajes del pool (0x743a16c)"));
+    if (auto pushed = services.pushAround(at.x, at.y); !pushed.HasValue())
+        return pushed;
+    // 0x524b27: with or without pushed ones, it falls on the ground (fld [ebp-0x7c]; jmp 0x524c64).
+    if (auto landed = LandTheFire(effect, D(ground), local, random, services); !landed.HasValue())
+        return landed;
+    return FireGlow(effect, luminosity, local, random, services);
+}
+
+// 0x524b5e..0x524c1b: the head's three sprites and the angles of +0x28.
+Core::Expected<void, std::string> CrownTheMeteor(ModelEffect& effect, glm::vec3& local, CrtRandom& random,
+                                                 const WizardEffectServices& services)
+{
+    const glm::vec3& at = effect.transform.position;
+    if (auto sprite = Sprite(services, "0x524b8a", FlareSprite, at, 3.0f, {0.5f, 0.5f, 1.0f}, 0.0f, 0);
+        !sprite.HasValue())
+        return sprite;
+    local = glm::vec3(1.0f);
+    if (auto sprite =
+            Sprite(services, "0x524bd0", ShineSprite, at, 3.0f, local, static_cast<float>(random.Next() % 360), 1);
+        !sprite.HasValue())
+        return sprite;
+    if (auto sprite = Sprite(services, "0x524c04", ShineSprite, at, 4.0f, effect.light,
+                             static_cast<float>(random.Next() % 360), 0);
+        !sprite.HasValue())
+        return sprite;
+    effect.transform.angles = effect.copiedAngles;
+    return {};
+}
+
+// 0x524c1e..0x524c5e: under the ground, the fire lands; in Kalima (24..29 and 36) the ground is 50 higher.
+Core::Expected<void, std::string> GroundTheFire(ModelEffect& effect, glm::vec3& local, CrtRandom& random,
+                                                const WizardEffectServices& services)
+{
+    const glm::vec3& at = effect.transform.position;
+    if (services.map == nullptr)
+        return Core::Unexpected(std::string("0x524c1e: falta el mapa (0x6c9dd0)"));
+    const Maps::MapId map = *services.map;
+    const double lift =
+        (map >= Maps::FirstKalimaMap && map <= Maps::LastKalimaMap) || map == Maps::SeventhKalimaMap ? 50.0 : 0.0;
+    const auto height = Height(services, at.x, at.y, "0x524c4b");
+    if (!height.HasValue())
+        return Core::Unexpected(height.Error());
+    const double ground = height.Value() + lift;
+    if (ground > D(at.z))
+        return LandTheFire(effect, ground, local, random, services);
+    return {};
+}
+
 // 0x5247b1..0x5251b1.
 Core::Expected<void, std::string> StepFire(ModelEffect& effect, float luminosity, glm::vec3& local, CrtRandom& random,
                                            const WizardEffectServices& services)
 {
-    glm::vec3& at = effect.transform.position;
     const std::int32_t subtype = effect.subtype;
     if (subtype == 3)
         return Core::Unexpected(std::string("0x52500e: el paso del 0xc2/3 lo da Scenes::StepFaunaLightning"));
     if (subtype == 5)
-    {
-        // 0x5247f1..0x52494b: it bounces against the terrain and, in a cell with the 8 or on its last step, explodes.
-        at.z = F32(D(at.z) + D(effect.turnDirection));
-        effect.turnDirection = F32(D(effect.turnDirection) - 2.0);
-        const auto height = Height(services, at.x, at.y, "0x524819");
-        if (!height.HasValue())
-            return Core::Unexpected(height.Error());
-        const float ground = F32(height.Value());
-        if (at.z < ground)
-        {
-            effect.turnDirection = 10.0f;
-            at.z = F32(D(at.z) + 10.0);
-            effect.velocity.y = F32(D(effect.velocity.y) * 0.5);
-            effect.transform.scale = F32(D(effect.transform.scale) * ElevenTenths);
-        }
-        bool lands = effect.life == 1;
-        if (!lands)
-        {
-            const auto cell = MaskedCellAttribute(services, at, "0x524894");
-            if (!cell.HasValue())
-                return Core::Unexpected(cell.Error());
-            lands = (static_cast<std::uint8_t>(cell.Value()) & BlockedCell) == BlockedCell;
-        }
-        if (lands)
-        {
-            at.z = ground;
-            effect.velocity = {};
-            const glm::vec3 point{at.x, at.y, F32(D(at.z) + 80.0)};
-            if (auto burst = Emit(services, random, "0x5248fa", Particles::ExplosionParticle, point,
-                                  effect.transform.angles, local, 0, 1.0f);
-                !burst.HasValue())
-                return burst;
-            for (int chip = 0; chip < 6; ++chip)
-                if (auto created = Chip(services, random, "0x524937", at, effect.transform.angles, effect.light, 0);
-                    !created.HasValue())
-                    return created;
-            effect.alive = false;
-        }
-        return FireGlow(effect, luminosity, local, random, services);
-    }
+        return BounceTheFire(effect, luminosity, local, random, services);
     if (subtype == 9)
-    {
-        // 0x524959..0x5249f6: two smokes with the speed as light and the effect as owner (push ebx), its own light, and
-        // it dies on passing the terrain. The 0x25 keeps the owner but its step (0x545f68) does not read it.
-        constexpr std::int32_t FirstTrailSubtype = 0x24, SecondTrailSubtype = 0x25;
-        if (auto smoke =
-                EmitOwned(services, random, "0x52497d", effect, Particles::BreathParticle, at, effect.transform.angles,
-                          effect.velocity, FirstTrailSubtype, F32(D(effect.transform.scale) + 1.0));
-            !smoke.HasValue())
-            return smoke;
-        if (auto smoke = Emit(services, random, "0x5249a0", Particles::BreathParticle, at, effect.transform.angles,
-                              effect.velocity, SecondTrailSubtype, F32(D(effect.transform.scale) + 2.0));
-            !smoke.HasValue())
-            return smoke;
-        effect.light = {1.0f, std::bit_cast<float>(0x3e4ccccdu), std::bit_cast<float>(0x3e4ccccdu)};
-        if (auto lit = Light(services, at, effect.light, 4, "0x5249d1"); !lit.HasValue())
-            return lit;
-        const auto height = Height(services, at.x, at.y, "0x5249dd");
-        if (!height.HasValue())
-            return Core::Unexpected(height.Error());
-        if (height.Value() > D(at.z))
-        {
-            effect.alive = false;
-            return {};
-        }
-        return FireGlow(effect, luminosity, local, random, services);
-    }
+        return TrailTheSlowMeteor(effect, luminosity, local, random, services);
     if (subtype == 4)
-    {
-        // 0x524a04..0x524b46.
-        const auto cell = MaskedCellAttribute(services, at, "0x524a2c");
-        if (!cell.HasValue())
-            return Core::Unexpected(cell.Error());
-        if ((static_cast<std::uint8_t>(cell.Value()) & BlockedCell) == BlockedCell)
-        {
-            if (!(at.z < -200.0f))
-                return FireGlow(effect, luminosity, local, random, services);
-            if (auto landed = LandTheFire(effect, D(at.z), local, random, services); !landed.HasValue())
-                return landed;
-            return FireGlow(effect, luminosity, local, random, services);
-        }
-        const auto height = Height(services, at.x, at.y, "0x524a49");
-        if (!height.HasValue())
-            return Core::Unexpected(height.Error());
-        const float ground = F32(height.Value());
-        if (!(at.z < ground))
-            return FireGlow(effect, luminosity, local, random, services);
-        if (services.cameraShake == nullptr)
-            return Core::Unexpected(std::string("0x524a87: falta el temblor de la cámara (0x7d325c8)"));
-        *services.cameraShake = F32(static_cast<double>((random.Next() & 3) - 4) * Tenth);
-        // 0x524a8d..0x524b21: the nearby characters go to 0x4e9cd0 (the 0x20a with +0x318 at 0x1c37) or to 0x4ea030
-        // (0xc2 the 0x20a, 5 the others).
-        if (!services.pushAround)
-            return Core::Unexpected(std::string("0x524a8d: faltan los personajes del pool (0x743a16c)"));
-        if (auto pushed = services.pushAround(at.x, at.y); !pushed.HasValue())
-            return pushed;
-        // 0x524b27: with or without pushed ones, it falls on the ground (fld [ebp-0x7c]; jmp 0x524c64).
-        if (auto landed = LandTheFire(effect, D(ground), local, random, services); !landed.HasValue())
-            return landed;
-        return FireGlow(effect, luminosity, local, random, services);
-    }
+        return CrashTheFire(effect, luminosity, local, random, services);
     if (subtype == 6 || subtype == 7 || subtype == 8)
     {
-        // 0x524b5e..0x524c1b: the head's three sprites and the angles of +0x28.
-        if (auto sprite = Sprite(services, "0x524b8a", FlareSprite, at, 3.0f, {0.5f, 0.5f, 1.0f}, 0.0f, 0);
-            !sprite.HasValue())
-            return sprite;
-        local = glm::vec3(1.0f);
-        if (auto sprite =
-                Sprite(services, "0x524bd0", ShineSprite, at, 3.0f, local, static_cast<float>(random.Next() % 360), 1);
-            !sprite.HasValue())
-            return sprite;
-        if (auto sprite = Sprite(services, "0x524c04", ShineSprite, at, 4.0f, effect.light,
-                                 static_cast<float>(random.Next() % 360), 0);
-            !sprite.HasValue())
-            return sprite;
-        effect.transform.angles = effect.copiedAngles;
+        if (auto crowned = CrownTheMeteor(effect, local, random, services); !crowned.HasValue())
+            return crowned;
     }
     if (subtype == 0 || subtype == 2 || subtype == 6 || subtype == 7 || subtype == 8)
     {
-        // 0x524c1e..0x524c5e: in Kalima (24..29 and 36) the ground is 50 higher.
-        if (services.map == nullptr)
-            return Core::Unexpected(std::string("0x524c1e: falta el mapa (0x6c9dd0)"));
-        const Maps::MapId map = *services.map;
-        const double lift =
-            (map >= Maps::FirstKalimaMap && map <= Maps::LastKalimaMap) || map == Maps::SeventhKalimaMap ? 50.0 : 0.0;
-        const auto height = Height(services, at.x, at.y, "0x524c4b");
-        if (!height.HasValue())
-            return Core::Unexpected(height.Error());
-        const double ground = height.Value() + lift;
-        if (ground > D(at.z))
-            if (auto landed = LandTheFire(effect, ground, local, random, services); !landed.HasValue())
-                return landed;
+        if (auto grounded = GroundTheFire(effect, local, random, services); !grounded.HasValue())
+            return grounded;
     }
     return FireGlow(effect, luminosity, local, random, services);
+}
+
+// 0x5231f6..0x5232f8: 36 joints 0x613/6 fanned out and, with life at 45 − +0x1bc, a 0x613/7 behind each one. The local
+// angles are (−10, 0, z) and the point (x, y, z + 100), the same for both positions; the effect is the owner, width
+// 60, with key 0, skill 0 and no target.
+Core::Expected<void, std::string> FanTheSnowRays(ModelEffect& effect, std::uint8_t byte1bc, CrtRandom& random,
+                                                 const WizardEffectServices& services)
+{
+    constexpr int Rays = 36;               // 0x5232f2: 0x24
+    constexpr std::int32_t Spread = 10;    // 0x523225: rand() % 10
+    constexpr double SpreadBase = 10.0;    // 0x6b87a8
+    constexpr double Rise = 100.0;         // 0x6b86b4
+    constexpr float Tilt = -10.0f;         // 0x523208: 0xc1200000
+    constexpr float RayWidth = 60.0f;      // 0x523234: 0x42700000
+    constexpr std::int32_t RayKey = 0;     // 0x523230
+    constexpr std::int32_t FirstStep = 45; // 0x523299: 0x2d − +0x1bc
+    const std::int32_t firstStep = FirstStep - byte1bc;
+    glm::vec3 angles{Tilt, 0.0f, 0.0f};
+    for (int ray = 0; ray < Rays; ++ray)
+    {
+        const auto turn = static_cast<float>(ray); // 0x523205: fild and fstp to [ebp+8]
+        const auto spread = static_cast<std::int32_t>(random.Next() % Spread);
+        angles.z = F32((static_cast<double>(spread) + SpreadBase) * D(turn));
+        glm::vec3 point{effect.transform.position.x, effect.transform.position.y,
+                        F32(D(effect.transform.position.z) + Rise)};
+        if (auto joint = Joint(services, "0x52328c",
+                               {.type = SnowBlastJoint,
+                                .first = point,
+                                .second = point,
+                                .angles = angles,
+                                .subtype = 6,
+                                .owner = &effect,
+                                .scale = RayWidth,
+                                .key = RayKey});
+            !joint.HasValue())
+            return joint;
+        if (effect.life != firstStep)
+            continue;
+        angles.z = F32(D(turn) * SpreadBase); // 0x5232b0
+        if (auto joint = Joint(services, "0x5232e9",
+                               {.type = SnowBlastJoint,
+                                .first = point,
+                                .second = point,
+                                .angles = angles,
+                                .subtype = 7,
+                                .owner = &effect,
+                                .scale = RayWidth,
+                                .key = RayKey});
+            !joint.HasValue())
+            return joint;
+    }
+    return {};
 }
 
 // 0x5231be..0x52336f.
@@ -1196,53 +1320,7 @@ Core::Expected<void, std::string> StepInnerCircle(ModelEffect& effect, CrtRandom
             return Core::Unexpected(owner.Error());
         if (effect.life <= 44 - owner.Value().byte1bc)
             return {};
-        // 0x5231f6..0x5232f8: 36 joints 0x613/6 fanned out and, with life at 45 − +0x1bc, a 0x613/7 behind each one.
-        // The local angles are (−10, 0, z) and the point (x, y, z + 100), the same for both positions; the effect is
-        // the owner, width 60, with key 0, skill 0 and no target.
-        constexpr int Rays = 36;               // 0x5232f2: 0x24
-        constexpr std::int32_t Spread = 10;    // 0x523225: rand() % 10
-        constexpr double SpreadBase = 10.0;    // 0x6b87a8
-        constexpr double Rise = 100.0;         // 0x6b86b4
-        constexpr float Tilt = -10.0f;         // 0x523208: 0xc1200000
-        constexpr float RayWidth = 60.0f;      // 0x523234: 0x42700000
-        constexpr std::int32_t RayKey = 0;     // 0x523230
-        constexpr std::int32_t FirstStep = 45; // 0x523299: 0x2d − +0x1bc
-        const std::int32_t firstStep = FirstStep - owner.Value().byte1bc;
-        glm::vec3 angles{Tilt, 0.0f, 0.0f};
-        for (int ray = 0; ray < Rays; ++ray)
-        {
-            const auto turn = static_cast<float>(ray); // 0x523205: fild and fstp to [ebp+8]
-            const auto spread = static_cast<std::int32_t>(random.Next() % Spread);
-            angles.z = F32((static_cast<double>(spread) + SpreadBase) * D(turn));
-            glm::vec3 point{effect.transform.position.x, effect.transform.position.y,
-                            F32(D(effect.transform.position.z) + Rise)};
-            if (auto joint = Joint(services, "0x52328c",
-                                   {.type = SnowBlastJoint,
-                                    .first = point,
-                                    .second = point,
-                                    .angles = angles,
-                                    .subtype = 6,
-                                    .owner = &effect,
-                                    .scale = RayWidth,
-                                    .key = RayKey});
-                !joint.HasValue())
-                return joint;
-            if (effect.life != firstStep)
-                continue;
-            angles.z = F32(D(turn) * SpreadBase); // 0x5232b0
-            if (auto joint = Joint(services, "0x5232e9",
-                                   {.type = SnowBlastJoint,
-                                    .first = point,
-                                    .second = point,
-                                    .angles = angles,
-                                    .subtype = 7,
-                                    .owner = &effect,
-                                    .scale = RayWidth,
-                                    .key = RayKey});
-                !joint.HasValue())
-                return joint;
-        }
-        return {};
+        return FanTheSnowRays(effect, owner.Value().byte1bc, random, services);
     }
     if (effect.subtype == 2)
     {
@@ -1257,50 +1335,69 @@ Core::Expected<void, std::string> StepInnerCircle(ModelEffect& effect, CrtRandom
     return {};
 }
 
+// The /3 and the /4 of 0x523374..0x5238b9: they fade in and out, scroll, sometimes raise a column 0x62b with its joint
+// 0x62b/0x13 600 above, and light the ground.
+Core::Expected<void, std::string> PulseTheColumnCircle(ModelEffect& effect, CrtRandom& random,
+                                                       const WizardEffectServices& services)
+{
+    glm::vec3& at = effect.transform.position;
+    const bool big = effect.subtype == 3;
+    const std::int32_t edge = big ? 240 : 10;
+    const std::int32_t rise = effect.life >= edge ? (big ? 250 : 20) - effect.life : effect.life;
+    effect.objectState.light = F32(LifeTimes(rise, Tenth));
+    if (effect.objectState.light > 0.5f)
+        effect.objectState.light = 0.5f;
+    effect.objectState.uv.x = F32(LifeTimes(effect.life, NegativeHundredth));
+    const bool column = big ? effect.life > 30 && (random.Next() & 1) == 0 : random.Next() % 5 == 0 && effect.life > 5;
+    if (column)
+    {
+        const glm::vec3 reach{0.0f, static_cast<float>(random.Next() % (big ? 200 : 100)), 0.0f};
+        const glm::vec3 turn{0.0f, 0.0f, static_cast<float>(random.Next() % 360)};
+        glm::vec3 point = Turned(reach, turn);
+        AddTo(point, at);
+        if (auto beam = Emit(services, random, big ? "0x523677" : "0x52384c", ColumnParticle, point,
+                             effect.transform.angles, effect.light, 0, 1.0f);
+            !beam.HasValue())
+            return beam;
+        if (!big || effect.life > 40)
+        {
+            point.z = F32(D(point.z) + 600.0); // 0x6b8c08
+            if (auto joint = Joint(services, big ? "0x5236ce" : "0x523898",
+                                   {.type = ColumnJoint,
+                                    .first = point,
+                                    .second = point,
+                                    .angles = {0.0f, 0.0f, 45.0f},
+                                    .subtype = 0x13,
+                                    .owner = nullptr,
+                                    .scale = 40.0f,
+                                    .key = -1});
+                !joint.HasValue())
+                return joint;
+        }
+    }
+    return Light(services, at, glm::vec3(effect.objectState.light), 4, big ? "0x5236fb" : "0x5212da");
+}
+
+// 0x5233f3..0x5234e1: a rising pebble (subtype 1) at rand() % 300 rotated by rand() % 360.
+Core::Expected<void, std::string> RaiseAPebble(const ModelEffect& effect, CrtRandom& random,
+                                               const WizardEffectServices& services)
+{
+    const glm::vec3 reach{0.0f, static_cast<float>(random.Next() % 300), 0.0f};
+    const glm::vec3 turn{0.0f, 0.0f, static_cast<float>(random.Next() % 360)};
+    const glm::vec3 offset = Turned(reach, turn);
+    glm::vec3 point{};
+    for (int axis = 0; axis < 3; ++axis)
+        point[axis] = F32(D(offset[axis]) + D(effect.transform.position[axis]));
+    return Chip(services, random, "0x5234e1", point, effect.transform.angles, effect.light, RisingStoneChipSubtype);
+}
+
 // 0x523374..0x5238b9.
 Core::Expected<void, std::string> StepOuterCircle(ModelEffect& effect, float luminosity, CrtRandom& random,
                                                   const WizardEffectServices& services)
 {
     glm::vec3& at = effect.transform.position;
     if (effect.subtype == 3 || effect.subtype == 4)
-    {
-        const bool big = effect.subtype == 3;
-        const std::int32_t edge = big ? 240 : 10;
-        const std::int32_t rise = effect.life >= edge ? (big ? 250 : 20) - effect.life : effect.life;
-        effect.objectState.light = F32(LifeTimes(rise, Tenth));
-        if (effect.objectState.light > 0.5f)
-            effect.objectState.light = 0.5f;
-        effect.objectState.uv.x = F32(LifeTimes(effect.life, NegativeHundredth));
-        const bool column =
-            big ? effect.life > 30 && (random.Next() & 1) == 0 : random.Next() % 5 == 0 && effect.life > 5;
-        if (column)
-        {
-            const glm::vec3 reach{0.0f, static_cast<float>(random.Next() % (big ? 200 : 100)), 0.0f};
-            const glm::vec3 turn{0.0f, 0.0f, static_cast<float>(random.Next() % 360)};
-            glm::vec3 point = Turned(reach, turn);
-            AddTo(point, at);
-            if (auto beam = Emit(services, random, big ? "0x523677" : "0x52384c", ColumnParticle, point,
-                                 effect.transform.angles, effect.light, 0, 1.0f);
-                !beam.HasValue())
-                return beam;
-            if (!big || effect.life > 40)
-            {
-                point.z = F32(D(point.z) + 600.0); // 0x6b8c08
-                if (auto joint = Joint(services, big ? "0x5236ce" : "0x523898",
-                                       {.type = ColumnJoint,
-                                        .first = point,
-                                        .second = point,
-                                        .angles = {0.0f, 0.0f, 45.0f},
-                                        .subtype = 0x13,
-                                        .owner = nullptr,
-                                        .scale = 40.0f,
-                                        .key = -1});
-                    !joint.HasValue())
-                    return joint;
-            }
-        }
-        return Light(services, at, glm::vec3(effect.objectState.light), 4, big ? "0x5236fb" : "0x5212da");
-    }
+        return PulseTheColumnCircle(effect, random, services);
     const std::int32_t rise = effect.life >= 30 ? 40 - effect.life : effect.life;
     effect.objectState.light = F32(LifeTimes(rise, Tenth));
     effect.objectState.uv.x = F32(LifeTimes(effect.life, NegativeHundredth));
@@ -1309,16 +1406,7 @@ Core::Expected<void, std::string> StepOuterCircle(ModelEffect& effect, float lum
     *services.cameraShake = F32(static_cast<double>(random.Next() % 6 - 6) * Tenth);
     if ((random.Next() & 3) == 0)
     {
-        // 0x5233f3..0x5234e1: a rising pebble (subtype 1) at rand() % 300 rotated by rand() % 360.
-        const glm::vec3 reach{0.0f, static_cast<float>(random.Next() % 300), 0.0f};
-        const glm::vec3 turn{0.0f, 0.0f, static_cast<float>(random.Next() % 360)};
-        const glm::vec3 offset = Turned(reach, turn);
-        glm::vec3 point{};
-        for (int axis = 0; axis < 3; ++axis)
-            point[axis] = F32(D(offset[axis]) + D(at[axis]));
-        if (auto created = Chip(services, random, "0x5234e1", point, effect.transform.angles, effect.light,
-                                RisingStoneChipSubtype);
-            !created.HasValue())
+        if (auto created = RaiseAPebble(effect, random, services); !created.HasValue())
             return created;
     }
     const glm::vec3 glow{luminosity, F32(D(luminosity) * EightTenths), F32(D(luminosity) * Fifth)};
@@ -1359,6 +1447,115 @@ Core::Expected<void, std::string> StepMagic(ModelEffect& effect, float luminosit
     return Sprite(services, "0x522daa", FlareSprite, point, 3.5f, local, static_cast<float>(random.Next() % 360), 0);
 }
 
+// 0x523101..0x52b155: the /3 and on shake the camera, drop three mists on the ground and sometimes a pebble.
+Core::Expected<void, std::string> ShakeTheStormGround(const ModelEffect& effect, CrtRandom& random,
+                                                      const WizardEffectServices& services)
+{
+    const glm::vec3& at = effect.transform.position;
+    if (services.cameraShake == nullptr)
+        return Core::Unexpected(std::string("0x52313e: falta el temblor de la cámara (0x7d325c8)"));
+    *services.cameraShake = F32(static_cast<double>((random.Next() & 7) - 4) * Tenth);
+    // 0x523144, 0x52315d and 0x523176: the mist 0x5f2/28, /29 and /30 at the effect's point, with its angles and
+    // light.
+    constexpr std::array<std::pair<std::int32_t, std::string_view>, 3> Mists{
+        {{Particles::StormMistSubtype, "0x523144"},
+         {Particles::DarkStormMistSubtype, "0x52315d"},
+         {Particles::ShortStormMistSubtype, "0x523176"}}};
+    for (const auto& [mist, address] : Mists)
+        if (auto created = EmitOnGround(services, random, address, Particles::BreathParticle, at,
+                                        effect.transform.angles, effect.light, mist, 1.0f);
+            !created.HasValue())
+            return created;
+    if ((random.Next() & 1) != 0)
+        return {};
+    return Chip(services, random, "0x52b14d", at, effect.transform.angles, effect.light, 2);
+}
+
+// 0x522e69..0x522ebf: on each side, 200 to the left and to the right, a bolt 0x614/0 from 700 above, one rand() each.
+Core::Expected<void, std::string> StrikeTheStormBolts(ModelEffect& effect, CrtRandom& random,
+                                                      const WizardEffectServices& services)
+{
+    glm::vec3& at = effect.transform.position;
+    const glm::vec3 down{90.0f, 0.0f, effect.transform.angles.z};
+    for (const double side : {-200.0, 200.0})
+    {
+        if ((random.Next() & 1) != 0)
+            continue;
+        const glm::vec3 top{F32(D(at.x) + side), at.y, F32(D(at.z) + 700.0)}; // 0x6b8928 and 0x6b8bec
+        if (auto joint = Joint(services, side < 0.0 ? "0x522e69" : "0x522ebf",
+                               {.type = StormJoint,
+                                .first = top,
+                                .second = at,
+                                .angles = down,
+                                .subtype = 0,
+                                .owner = &effect,
+                                .scale = 10.0f,
+                                .key = -1,
+                                .effectOwner = true});
+            !joint.HasValue())
+            return joint;
+    }
+    return {};
+}
+
+// 0x522f6d..0x522fa9: in the siege, against the siege wall it stops and keeps a fifth of its life. True when it stops.
+Core::Expected<bool, std::string> StopsAtTheSiegeWall(ModelEffect& effect, const WizardEffectServices& services)
+{
+    if (!services.siegeActive)
+        return false;
+    if (services.terrainAttributes == nullptr)
+        return Core::Unexpected(std::string("0x522f6d: faltan los atributos de las celdas (0x7d0d348)"));
+    const auto attribute = Terrain::TerrainAttributeQueryAt(*services.terrainAttributes, effect.transform.position.x,
+                                                            effect.transform.position.y);
+    if (!attribute.HasValue())
+        return Core::Unexpected(std::string("0x522f6d: la celda del 0xcf/0 cae fuera de la tabla"));
+    constexpr std::uint32_t SiegeWall = 0x100;
+    if ((attribute.Value() & SiegeWall) != SiegeWall)
+        return false;
+    effect.speed = 0.0f;
+    effect.velocity = {};
+    effect.life = Math::FtolLow(LifeTimes(effect.life, Fifth));
+    return true;
+}
+
+// 0x522db7..0x522ff7: the /0 fades and scrolls, drops smoke, its bolts, sits on the ground, sometimes drops a pebble,
+// shades the ground and, as the hero's every 15 lives, hits within 150.
+Core::Expected<void, std::string> SweepTheStorm(ModelEffect& effect, float luminosity, CrtRandom& random,
+                                                const WizardEffectServices& services)
+{
+    glm::vec3& at = effect.transform.position;
+    effect.objectState.light = F32(LifeTimes(effect.life, Tenth));
+    effect.objectState.uv.x = F32(LifeTimes(effect.life, NegativeTenth));
+    if (auto created = Emit(services, random, "0x522dff", Particles::BreathParticle, at, effect.transform.angles,
+                            effect.light, 3, 1.0f);
+        !created.HasValue())
+        return created;
+    if (auto struck = StrikeTheStormBolts(effect, random, services); !struck.HasValue())
+        return struck;
+    const auto height = Height(services, at.x, at.y, "0x522ece");
+    if (!height.HasValue())
+        return Core::Unexpected(height.Error());
+    at.z = F32(height.Value());
+    if ((random.Next() & 3) == 0)
+        if (auto created = Chip(services, random, "0x522f17", at, effect.transform.angles, effect.light, 2);
+            !created.HasValue())
+            return created;
+    const glm::vec3 shade{F32(D(luminosity) * NegativeFourTenths), F32(D(luminosity) * NegativeThreeTenths),
+                          F32(D(luminosity) * NegativeFifth)};
+    if (auto lit = Light(services, at, shade, 5, "0x522f55"); !lit.HasValue())
+        return lit;
+    const auto stopped = StopsAtTheSiegeWall(effect, services);
+    if (!stopped.HasValue())
+        return Core::Unexpected(stopped.Error());
+    if (stopped.Value())
+        return {};
+    if (effect.life % 15 != 0 || services.hero == nullptr || effect.ownerContext != services.hero)
+        return {};
+    if (!services.skillHits)
+        return Core::Unexpected(std::string("0x522ff7: el 0xcf/0 del héroe pide 0x517a20 (Scenes/SkillHits)"));
+    return services.skillHits(effect, 150.0f);
+}
+
 // 0x522db7..0x52b155.
 Core::Expected<void, std::string> StepStorm(ModelEffect& effect, float luminosity, CrtRandom& random,
                                             const WizardEffectServices& services)
@@ -1368,88 +1565,9 @@ Core::Expected<void, std::string> StepStorm(ModelEffect& effect, float luminosit
     if (subtype < 0 || subtype > 7)
         return {};
     if (subtype >= 3)
-    {
-        // 0x523101..0x52b155.
-        if (services.cameraShake == nullptr)
-            return Core::Unexpected(std::string("0x52313e: falta el temblor de la cámara (0x7d325c8)"));
-        *services.cameraShake = F32(static_cast<double>((random.Next() & 7) - 4) * Tenth);
-        // 0x523144, 0x52315d and 0x523176: the mist 0x5f2/28, /29 and /30 at the effect's point, with its angles and
-        // light.
-        constexpr std::array<std::pair<std::int32_t, std::string_view>, 3> Mists{
-            {{Particles::StormMistSubtype, "0x523144"},
-             {Particles::DarkStormMistSubtype, "0x52315d"},
-             {Particles::ShortStormMistSubtype, "0x523176"}}};
-        for (const auto& [mist, address] : Mists)
-            if (auto created = EmitOnGround(services, random, address, Particles::BreathParticle, at,
-                                            effect.transform.angles, effect.light, mist, 1.0f);
-                !created.HasValue())
-                return created;
-        if ((random.Next() & 1) != 0)
-            return {};
-        return Chip(services, random, "0x52b14d", at, effect.transform.angles, effect.light, 2);
-    }
+        return ShakeTheStormGround(effect, random, services);
     if (subtype == 0)
-    {
-        effect.objectState.light = F32(LifeTimes(effect.life, Tenth));
-        effect.objectState.uv.x = F32(LifeTimes(effect.life, NegativeTenth));
-        if (auto created = Emit(services, random, "0x522dff", Particles::BreathParticle, at, effect.transform.angles,
-                                effect.light, 3, 1.0f);
-            !created.HasValue())
-            return created;
-        const glm::vec3 down{90.0f, 0.0f, effect.transform.angles.z};
-        for (const double side : {-200.0, 200.0})
-        {
-            if ((random.Next() & 1) != 0)
-                continue;
-            const glm::vec3 top{F32(D(at.x) + side), at.y, F32(D(at.z) + 700.0)}; // 0x6b8928 and 0x6b8bec
-            if (auto joint = Joint(services, side < 0.0 ? "0x522e69" : "0x522ebf",
-                                   {.type = StormJoint,
-                                    .first = top,
-                                    .second = at,
-                                    .angles = down,
-                                    .subtype = 0,
-                                    .owner = &effect,
-                                    .scale = 10.0f,
-                                    .key = -1,
-                                    .effectOwner = true});
-                !joint.HasValue())
-                return joint;
-        }
-        const auto height = Height(services, at.x, at.y, "0x522ece");
-        if (!height.HasValue())
-            return Core::Unexpected(height.Error());
-        at.z = F32(height.Value());
-        if ((random.Next() & 3) == 0)
-            if (auto created = Chip(services, random, "0x522f17", at, effect.transform.angles, effect.light, 2);
-                !created.HasValue())
-                return created;
-        const glm::vec3 shade{F32(D(luminosity) * NegativeFourTenths), F32(D(luminosity) * NegativeThreeTenths),
-                              F32(D(luminosity) * NegativeFifth)};
-        if (auto lit = Light(services, at, shade, 5, "0x522f55"); !lit.HasValue())
-            return lit;
-        if (services.siegeActive)
-        {
-            if (services.terrainAttributes == nullptr)
-                return Core::Unexpected(std::string("0x522f6d: faltan los atributos de las celdas (0x7d0d348)"));
-            const auto attribute = Terrain::TerrainAttributeQueryAt(*services.terrainAttributes, at.x, at.y);
-            if (!attribute.HasValue())
-                return Core::Unexpected(std::string("0x522f6d: la celda del 0xcf/0 cae fuera de la tabla"));
-            constexpr std::uint32_t SiegeWall = 0x100;
-            if ((attribute.Value() & SiegeWall) == SiegeWall)
-            {
-                // 0x522f81..0x522fa9: against the siege wall it stops and keeps a fifth of its life.
-                effect.speed = 0.0f;
-                effect.velocity = {};
-                effect.life = Math::FtolLow(LifeTimes(effect.life, Fifth));
-                return {};
-            }
-        }
-        if (effect.life % 15 != 0 || services.hero == nullptr || effect.ownerContext != services.hero)
-            return {};
-        if (!services.skillHits)
-            return Core::Unexpected(std::string("0x522ff7: el 0xcf/0 del héroe pide 0x517a20 (Scenes/SkillHits)"));
-        return services.skillHits(effect, 150.0f);
-    }
+        return SweepTheStorm(effect, luminosity, random, services);
     if (subtype == 1)
     {
         effect.objectState.light = F32(LifeTimes(effect.life, Hundredth));

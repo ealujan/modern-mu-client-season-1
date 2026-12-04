@@ -207,6 +207,112 @@ Core::Expected<void, std::string> StepTheFallingPiece(Effects::ModelEffect& effe
         effect.alpha = F32(D(effect.alpha) - FadeStep);
     return {};
 }
+
+// Owned, it waits for its call (+0x108): still while the call's +0x8a is 0, and then free.
+Core::Expected<void, std::string> WaitForTheCall(Effects::ModelEffect& effect)
+{
+    const Effects::ModelEffect* call = effect.owner.effect;
+    if (call == nullptr)
+        return Core::Unexpected(std::string("0x5277ba: el dueño (+0x108) del 0x127 no es un efecto con modelo (CL11)"));
+    if (call->disturbanceState == 0)
+    {
+        effect.animation.frame = 0.0f;
+        return {};
+    }
+    effect.ownerContext = nullptr;
+    effect.hasOwner = false;
+    effect.owner = {};
+    return {};
+}
+
+// Past frame 6, it climbs by +0x8a · 0.8f and leaves three puffs of the smoke 0x5f2/0x14 around it.
+Core::Expected<void, std::string> RiseInSmoke(Effects::ModelEffect& effect, const HighEffectStepContext& context)
+{
+    CrtRandom& random = context.random;
+    glm::vec3& position = effect.transform.position;
+    constexpr double Climb = static_cast<double>(std::bit_cast<float>(0x3f4ccccdu)); // 0x6b8a38, 0.8f
+    constexpr int Spread = 120, Center = 60, Lift = 60;                              // 0x78, 0x3c and 0x3c
+    constexpr std::int32_t SmokeParticle = 0x5f2, SmokeSubtype = 0x14, Puffs = 3;
+    constexpr float SmokeScale = 10.0f; // 0x41200000
+    effect.disturbanceState = static_cast<std::uint16_t>(effect.disturbanceState + 1U);
+    position.z = F32(static_cast<double>(static_cast<std::int16_t>(effect.disturbanceState)) * Climb + D(position.z));
+    glm::vec3 point = position;
+    point.x = F32(static_cast<double>(random.Next() % Spread - Center) + D(point.x));
+    point.y = F32(static_cast<double>(random.Next() % Spread - Center) + D(point.y));
+    point.z = F32(static_cast<double>(random.Next() % Lift) + D(point.z));
+    for (int puff = 0; puff < Puffs; ++puff)
+    {
+        const auto made =
+            CreateHighParticle(context.world, random, context.worldClock, SmokeParticle, point, effect.transform.angles,
+                               glm::vec3(1.0f), SmokeSubtype, SmokeScale, 0x5278a7);
+        if (!made.HasValue())
+            return Core::Unexpected(made.Error());
+    }
+    return {};
+}
+
+// Up to frame 6, it turns toward 45 by +0x89 · 0.3f and moves toward the hero's (x + 300, y − 300) by +0x89 · 0.2f.
+Core::Expected<void, std::string> FollowTheHero(Effects::ModelEffect& effect, double count,
+                                                const HighEffectStepContext& context)
+{
+    glm::vec3& position = effect.transform.position;
+    constexpr double Turn = static_cast<double>(std::bit_cast<float>(0x3e99999au)); // 0x6b89dc, 0.3f
+    constexpr float Facing = 45.0f;                                                 // 0x6b8848
+    float& yaw = effect.transform.angles.z;
+    if (BelowOrUnordered(D(yaw), D(Facing)))
+        yaw = F32(count * Turn + D(yaw));
+    if (yaw > Facing)
+        yaw = F32(D(yaw) - count * Turn);
+    if (context.world.HeroIndex() >= context.world.Actors().size())
+        return Core::Unexpected(std::string("0x527919: el héroe publicado ([0x743a170]) no está en el pool"));
+    const glm::vec3& hero = context.world.Hero().position;
+    constexpr double Pull = static_cast<double>(std::bit_cast<float>(0x3e4ccccdu)); // 0x6b8854, 0.2f
+    constexpr double Margin = 300.0;                                                // 0x6b8900
+    // 0x527919..0x5279e1: four comparisons with what the previous one left; the two on C0 also go on when unordered.
+    if (D(hero.x) + Margin > D(position.x))
+        position.x = F32(count * Pull + D(position.x));
+    if (BelowOrUnordered(D(hero.x) + Margin, D(position.x)))
+        position.x = F32(D(position.x) - count * Pull);
+    if (D(hero.y) - Margin > D(position.y))
+        position.y = F32(count * Pull + D(position.y));
+    if (BelowOrUnordered(D(hero.y) - Margin, D(position.y)))
+        position.y = F32(D(position.y) - count * Pull);
+    return {};
+}
+
+// The fire 0xc2/0 within 600 of it in x and y, its scale 0.02f more and the camera's shake.
+Core::Expected<void, std::string> DropTheEchoFire(Effects::ModelEffect& effect, const HighEffectStepContext& context)
+{
+    CrtRandom& random = context.random;
+    const glm::vec3& position = effect.transform.position;
+    constexpr int Spread = 1200, Center = 600, Spokes = 10; // 0x4b0, 0x258 and 0xa
+    constexpr double SpokeTurn = 20.0;                      // 0x6b86d0
+    glm::vec3 point = position;
+    point.x = F32(static_cast<double>(random.Next() % Spread - Center) + D(point.x));
+    point.y = F32(static_cast<double>(random.Next() % Spread - Center) + D(point.y));
+    const glm::vec3 angles{0.0f, 0.0f, F32(static_cast<double>(random.Next() % Spokes) * SpokeTurn)};
+    constexpr std::uint16_t FireKey = 0; // ESI at 0x527a6f
+    const Effects::WizardEffectServices services =
+        WizardEffectServicesOf(context.world, random,
+                               WizardSceneParts{.particles = &context.world.Particles(),
+                                                .worldClock = context.worldClock,
+                                                .terrain = context.terrain,
+                                                .dynamicLighting = context.services.lighting,
+                                                .faunaModels = context.faunaModels});
+    const auto fire = Effects::CreateWizardModelEffect(
+        context.world.Map().effects, WizardArguments(FireEffect, point, angles, glm::vec3(1.0f), 0, nullptr, FireKey),
+        random, services);
+    if (!fire.HasValue())
+        return Core::Unexpected(std::format("0x527a97: {}", fire.Error()));
+    constexpr double Growth = static_cast<double>(std::bit_cast<float>(0x3ca3d70au)); // 0x6b8b90, 0.02f
+    effect.transform.scale = F32(D(effect.transform.scale) + Growth);
+    const std::int32_t shake = random.Next() % 8 - 8;
+    if (context.services.cameraShake == nullptr)
+        return Core::Unexpected(std::string("0x527acb: falta el temblor de la cámara (0x7d325c8)"));
+    constexpr double Tenth = Math::TenthAsDouble; // 0x6b87b8, 0.1f
+    *context.services.cameraShake = F32(static_cast<double>(shake) * Tenth);
+    return {};
+}
 } // namespace
 
 Core::Expected<void, std::string> BeginTheKundunPiece(Effects::ModelEffect& effect, CrtRandom& random,
@@ -354,96 +460,14 @@ Core::Expected<void, std::string> StepTheKundunPiece(Effects::ModelEffect& effec
 Core::Expected<void, std::string> StepTheKundunEcho(Effects::ModelEffect& effect, const HighEffectStepContext& context)
 {
     if (effect.ownerContext != nullptr)
-    {
-        const Effects::ModelEffect* call = effect.owner.effect;
-        if (call == nullptr)
-            return Core::Unexpected(
-                std::string("0x5277ba: el dueño (+0x108) del 0x127 no es un efecto con modelo (CL11)"));
-        if (call->disturbanceState == 0)
-        {
-            effect.animation.frame = 0.0f;
-            return {};
-        }
-        effect.ownerContext = nullptr;
-        effect.hasOwner = false;
-        effect.owner = {};
-        return {};
-    }
-    CrtRandom& random = context.random;
-    glm::vec3& position = effect.transform.position;
+        return WaitForTheCall(effect);
     constexpr float RiseFrame = 6.0f; // 0x6b87f4
     if (effect.animation.frame > RiseFrame)
-    {
-        constexpr double Climb = static_cast<double>(std::bit_cast<float>(0x3f4ccccdu)); // 0x6b8a38, 0.8f
-        constexpr int Spread = 120, Center = 60, Lift = 60;                              // 0x78, 0x3c and 0x3c
-        constexpr std::int32_t SmokeParticle = 0x5f2, SmokeSubtype = 0x14, Puffs = 3;
-        constexpr float SmokeScale = 10.0f; // 0x41200000
-        effect.disturbanceState = static_cast<std::uint16_t>(effect.disturbanceState + 1U);
-        position.z =
-            F32(static_cast<double>(static_cast<std::int16_t>(effect.disturbanceState)) * Climb + D(position.z));
-        glm::vec3 point = position;
-        point.x = F32(static_cast<double>(random.Next() % Spread - Center) + D(point.x));
-        point.y = F32(static_cast<double>(random.Next() % Spread - Center) + D(point.y));
-        point.z = F32(static_cast<double>(random.Next() % Lift) + D(point.z));
-        for (int puff = 0; puff < Puffs; ++puff)
-        {
-            const auto made =
-                CreateHighParticle(context.world, random, context.worldClock, SmokeParticle, point,
-                                   effect.transform.angles, glm::vec3(1.0f), SmokeSubtype, SmokeScale, 0x5278a7);
-            if (!made.HasValue())
-                return Core::Unexpected(made.Error());
-        }
-        return {};
-    }
+        return RiseInSmoke(effect, context);
     effect.byte89 = static_cast<std::uint8_t>(effect.byte89 + 1U);
     const double count = static_cast<double>(effect.byte89);
-    constexpr double Turn = static_cast<double>(std::bit_cast<float>(0x3e99999au)); // 0x6b89dc, 0.3f
-    constexpr double Pull = static_cast<double>(std::bit_cast<float>(0x3e4ccccdu)); // 0x6b8854, 0.2f
-    constexpr float Facing = 45.0f;                                                 // 0x6b8848
-    float& yaw = effect.transform.angles.z;
-    if (BelowOrUnordered(D(yaw), D(Facing)))
-        yaw = F32(count * Turn + D(yaw));
-    if (yaw > Facing)
-        yaw = F32(D(yaw) - count * Turn);
-    if (context.world.HeroIndex() >= context.world.Actors().size())
-        return Core::Unexpected(std::string("0x527919: el héroe publicado ([0x743a170]) no está en el pool"));
-    const glm::vec3& hero = context.world.Hero().position;
-    constexpr double Margin = 300.0; // 0x6b8900
-    // 0x527919..0x5279e1: four comparisons with what the previous one left; the two on C0 also go on when unordered.
-    if (D(hero.x) + Margin > D(position.x))
-        position.x = F32(count * Pull + D(position.x));
-    if (BelowOrUnordered(D(hero.x) + Margin, D(position.x)))
-        position.x = F32(D(position.x) - count * Pull);
-    if (D(hero.y) - Margin > D(position.y))
-        position.y = F32(count * Pull + D(position.y));
-    if (BelowOrUnordered(D(hero.y) - Margin, D(position.y)))
-        position.y = F32(D(position.y) - count * Pull);
-    constexpr int Spread = 1200, Center = 600, Spokes = 10; // 0x4b0, 0x258 and 0xa
-    constexpr double SpokeTurn = 20.0;                      // 0x6b86d0
-    glm::vec3 point = position;
-    point.x = F32(static_cast<double>(random.Next() % Spread - Center) + D(point.x));
-    point.y = F32(static_cast<double>(random.Next() % Spread - Center) + D(point.y));
-    const glm::vec3 angles{0.0f, 0.0f, F32(static_cast<double>(random.Next() % Spokes) * SpokeTurn)};
-    constexpr std::uint16_t FireKey = 0; // ESI at 0x527a6f
-    const Effects::WizardEffectServices services =
-        WizardEffectServicesOf(context.world, random,
-                               WizardSceneParts{.particles = &context.world.Particles(),
-                                                .worldClock = context.worldClock,
-                                                .terrain = context.terrain,
-                                                .dynamicLighting = context.services.lighting,
-                                                .faunaModels = context.faunaModels});
-    const auto fire = Effects::CreateWizardModelEffect(
-        context.world.Map().effects, WizardArguments(FireEffect, point, angles, glm::vec3(1.0f), 0, nullptr, FireKey),
-        random, services);
-    if (!fire.HasValue())
-        return Core::Unexpected(std::format("0x527a97: {}", fire.Error()));
-    constexpr double Growth = static_cast<double>(std::bit_cast<float>(0x3ca3d70au)); // 0x6b8b90, 0.02f
-    effect.transform.scale = F32(D(effect.transform.scale) + Growth);
-    const std::int32_t shake = random.Next() % 8 - 8;
-    if (context.services.cameraShake == nullptr)
-        return Core::Unexpected(std::string("0x527acb: falta el temblor de la cámara (0x7d325c8)"));
-    constexpr double Tenth = Math::TenthAsDouble; // 0x6b87b8, 0.1f
-    *context.services.cameraShake = F32(static_cast<double>(shake) * Tenth);
-    return {};
+    if (auto followed = FollowTheHero(effect, count, context); !followed.HasValue())
+        return followed;
+    return DropTheEchoFire(effect, context);
 }
 } // namespace Client::Effects

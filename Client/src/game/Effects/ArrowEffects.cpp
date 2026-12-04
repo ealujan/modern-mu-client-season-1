@@ -47,6 +47,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <utility>
 
 // 0x53e2b0, 0x53d9a0, the arrow cases of 0x518cf0 and of 0x5208a0, 0x520170, 0x517850 and 0x51fe10, checked against
 // the PE c32bbd5f (06, "La flecha"). CL9 milestone 4: 0x53e741, 0x53e2e0, the 0x13a and 0x105 cases of 0x518cf0,
@@ -212,9 +213,8 @@ void BeginTheSiegeArrow(Effects::ModelEffect& effect, Kernel::WorldState& world,
     effect.transform.angles.x = -10.0f;
 }
 
-// 0x51c43b..0x51c722: the common creation of arrows 0xdb..0xe1, 0xe3, 0xf9 and 0x11c.
-Core::Expected<void, std::string> BeginTheArrow(Effects::ModelEffect& effect, Kernel::WorldState& world,
-                                                CrtRandom& random)
+// 0x51c43b..0x51c4e3: the blend by type, and +0xd8 at 1, life 30 and the muzzle added to the position.
+void ShapeTheArrow(Effects::ModelEffect& effect)
 {
     const std::int16_t type = effect.type;
     // 0x51c43b..0x51c477: +0x64 (the blendMesh) at 1 with the 0xdb, at −2 with the 0xe1 and at 0 (ESI) with the 0xdd,
@@ -232,7 +232,13 @@ Core::Expected<void, std::string> BeginTheArrow(Effects::ModelEffect& effect, Ke
     effect.life = ArrowLife;
     AddRotated(effect.transform.position,
                Math::OriginalVectorRotate(Muzzle, Math::OriginalAngleMatrix(effect.transform.angles)));
-    // 0x51c4e6..0x51c587: the scale and the velocity's y.
+}
+
+// 0x51c4e6..0x51c587: the scale and the velocity's y, by type; the viper's trail joint.
+Core::Expected<void, std::string> LaunchTheArrow(Effects::ModelEffect& effect, Kernel::WorldState& world,
+                                                 CrtRandom& random)
+{
+    const std::int16_t type = effect.type;
     if (type == TourArrow)
     {
         // 0x51c507..0x51c536: the Crywolf shot turns after applying the muzzle.
@@ -266,6 +272,36 @@ Core::Expected<void, std::string> BeginTheArrow(Effects::ModelEffect& effect, Ke
         effect.transform.scale = std::bit_cast<float>(0x3f4ccccdu);
         effect.velocity.y = -70.0f;
     }
+    return {};
+}
+
+// 0x51c6dd..0x51c713: the 0x11c's +0x64 at 1 and the angles' y at rand() % 360, before its trail joint.
+Core::Expected<void, std::string> BeginTheTwentiethArrow(Effects::ModelEffect& effect, Kernel::WorldState& world,
+                                                         CrtRandom& random)
+{
+    constexpr int FullTurn = Math::FullTurn;
+    effect.objectState.blendMesh = 1;
+    effect.transform.angles.y = static_cast<float>(random.Next() % FullTurn);
+    // 0x51c6ef..0x51c713: 0x530860(0x610, position, position, angles, 0xc, arrow, 40, 80, 0, 0, −1).
+    constexpr std::int32_t TwentiethTrailSubtype = 0xc, TwentiethTrailKey = 0x50;
+    constexpr float TwentiethTrailWidth = 40.0f; // 0x42200000
+    const auto made =
+        world.CreateJoint({0x610, effect.transform.position, effect.transform.position, effect.transform.angles,
+                           TwentiethTrailSubtype, &effect, TwentiethTrailWidth, TwentiethTrailKey, 0, 0, -1},
+                          random, Kernel::JointOwnerKind::ModelEffect);
+    if (!made.HasValue())
+        return Core::Unexpected(std::format("0x51c713: {}", made.Error()));
+    return {};
+}
+
+// 0x51c43b..0x51c722: the common creation of arrows 0xdb..0xe1, 0xe3, 0xf9 and 0x11c.
+Core::Expected<void, std::string> BeginTheArrow(Effects::ModelEffect& effect, Kernel::WorldState& world,
+                                                CrtRandom& random)
+{
+    const std::int16_t type = effect.type;
+    ShapeTheArrow(effect);
+    if (auto launched = LaunchTheArrow(effect, world, random); !launched.HasValue())
+        return launched;
     // 0x51c58a..0x51c5ba: with subtype 2 (skill 0x34), the 0x105 trail with the arrow as owner and then +0x100 at 0 and
     // +0x88 at 1 (0x5201ed's hit), whether it was created or not.
     constexpr std::int32_t PiercingSubtype = 2;
@@ -292,19 +328,8 @@ Core::Expected<void, std::string> BeginTheArrow(Effects::ModelEffect& effect, Ke
     }
     if (type == TwentiethArrow)
     {
-        // 0x51c6dd..0x51c705: +0x64 at 1 and the angles' y at rand() % 360, before the joint.
-        constexpr int FullTurn = Math::FullTurn;
-        effect.objectState.blendMesh = 1;
-        effect.transform.angles.y = static_cast<float>(random.Next() % FullTurn);
-        // 0x51c6ef..0x51c713: 0x530860(0x610, position, position, angles, 0xc, arrow, 40, 80, 0, 0, −1).
-        constexpr std::int32_t TwentiethTrailSubtype = 0xc, TwentiethTrailKey = 0x50;
-        constexpr float TwentiethTrailWidth = 40.0f; // 0x42200000
-        const auto made =
-            world.CreateJoint({0x610, effect.transform.position, effect.transform.position, effect.transform.angles,
-                               TwentiethTrailSubtype, &effect, TwentiethTrailWidth, TwentiethTrailKey, 0, 0, -1},
-                              random, Kernel::JointOwnerKind::ModelEffect);
-        if (!made.HasValue())
-            return Core::Unexpected(std::format("0x51c713: {}", made.Error()));
+        if (auto begun = BeginTheTwentiethArrow(effect, world, random); !begun.HasValue())
+            return begun;
     }
     CopyTheOwnCount(effect, world, random);
     return {};
@@ -539,15 +564,11 @@ Core::Expected<void, std::string> CreateTheReignHandShine(Kernel::ActorState& ac
     return {};
 }
 
-// 0x53d9a0(c, o, target, slot, flag, skill).
-Core::Expected<void, std::string> ShootTheArrows(Kernel::ActorState& actor, Kernel::ActorState* target,
-                                                 std::int32_t skillIndex, std::uint8_t flag, std::uint8_t skill,
-                                                 const Actors::CharacterStepContext& context)
+// 0x53d9ac..0x53d9cf: the models at +0x2b8 and +0x2d8 (MOVSX); with the hero ([0x743a170]), 0x53d9d5..0x53de8a: those
+// of the own record (+0xb6c and +0xbb4, MOVSX) plus 0x212, with the record opened and closed inline.
+std::pair<std::int32_t, std::int32_t> ArrowHandsOf(const Kernel::ActorState& actor,
+                                                   const Actors::CharacterStepContext& context)
 {
-    if (context.world.HeroIndex() >= context.world.Actors().size())
-        return Core::Unexpected(std::string("0x53d9cf: el héroe publicado ([0x743a170]) no está en el pool"));
-    // 0x53d9ac..0x53d9cf: those at +0x2b8 and +0x2d8 (MOVSX); with the hero ([0x743a170]), 0x53d9d5..0x53de8a: those of
-    // the own record (+0xb6c and +0xbb4, MOVSX) plus 0x212, with the record opened and closed inline.
     std::int32_t right = ToInt16(actor.hands[0].model);
     std::int32_t left = ToInt16(actor.hands[1].model);
     if (&actor == &context.world.Hero())
@@ -561,7 +582,13 @@ Core::Expected<void, std::string> ShootTheArrows(Kernel::ActorState& actor, Kern
         if (left != EmptyHand)
             left += ItemModelBase;
     }
-    // 0x53de8d..0x53def9: the arrows' subtype and the skills' sounds (0x41ed10(sound, o, 0), CL10).
+    return {right, left};
+}
+
+// 0x53de8d..0x53def9: the arrows' subtype and the skills' sounds (0x41ed10(sound, o, 0), CL10).
+std::int32_t ArrowSubtypeOf(const Kernel::ActorState& actor, std::uint8_t flag, std::uint8_t skill,
+                            const Actors::CharacterStepContext& context)
+{
     constexpr std::uint8_t PiercingSkill = Tables::PenetrationSkill;
     constexpr std::uint8_t ArrowRainSkill = 0x33;
     constexpr Audio::SoundId PiercingSound{0x55};
@@ -587,6 +614,18 @@ Core::Expected<void, std::string> ShootTheArrows(Kernel::ActorState& actor, Kern
     constexpr std::int32_t MarkedSubtype = 0x63;
     if (flag == MarkedFlag)
         subtype = MarkedSubtype;
+    return subtype;
+}
+
+// 0x53d9a0(c, o, target, slot, flag, skill).
+Core::Expected<void, std::string> ShootTheArrows(Kernel::ActorState& actor, Kernel::ActorState* target,
+                                                 std::int32_t skillIndex, std::uint8_t flag, std::uint8_t skill,
+                                                 const Actors::CharacterStepContext& context)
+{
+    if (context.world.HeroIndex() >= context.world.Actors().size())
+        return Core::Unexpected(std::string("0x53d9cf: el héroe publicado ([0x743a170]) no está en el pool"));
+    const auto [right, left] = ArrowHandsOf(actor, context);
+    const std::int32_t subtype = ArrowSubtypeOf(actor, flag, skill, context);
     // 0x53def9..0x53df38: with skill 0x2e, only the 0x13a effect (with the target as owner and the slot) and it
     // returns.
     constexpr std::uint8_t BlastSkill = 0x2e;
@@ -684,45 +723,37 @@ Core::Expected<void, std::string> CreatePiercingImpactJoint(Effects::ModelEffect
     return {};
 }
 
-Core::Expected<void, std::string> HitWithTheMarkedArrow(Effects::ModelEffect& effect, const ArrowStepContext& context)
+// 0x520217..0x520415 and 0x5205cd..0x5207d1: the skill in slot +0x89, with the own record opened and closed inline.
+std::uint8_t OwnSkillOf(const Effects::ModelEffect& effect, Kernel::WorldState& world, CrtRandom& random)
 {
-    Kernel::WorldState& world = context.world;
-    // 0x5201ed..0x5201fe: rand() & 1 (signed, over a non-negative rand()); with 1, nothing.
-    if ((context.random.Next() & 1) != 0)
-        return {};
-    // 0x520204..0x520211: only with the hero ([0x743a170]) as owner (+0x108).
-    const Kernel::ActorState& hero = world.Hero();
-    if (effect.ownerContext != static_cast<const void*>(&hero))
-        return {};
-    // 0x520217..0x520415: the skill in slot +0x89, with the own record opened and closed inline.
-    std::uint8_t skill = 0;
+    const LogicalAccess own(world.OwnRecordDepth(), random, Models::OwnRecordCloseRandoms);
+    return Kernel::OwnSkillByte(world.OwnCharacter(), effect.byte89);
+}
+
+// 0x520422..0x520473: with the piercing skill, the 0xe2 farther than 500 (0x6b8a98) from the hero in the plane does not
+// hit (the root stays on the x87 with PC53; NaN goes on), and with +0x100 positive it loses one and does not hit.
+bool PausesThePiercing(Effects::ModelEffect& effect, const Kernel::ActorState& hero)
+{
+    constexpr double FarAway = 500.0;
+    if (effect.type == AquagoldArrow)
     {
-        const LogicalAccess own(world.OwnRecordDepth(), context.random, Models::OwnRecordCloseRandoms);
-        skill = Kernel::OwnSkillByte(world.OwnCharacter(), effect.byte89);
+        const double dx = D(effect.transform.position.x) - D(hero.position.x);
+        const double dy = D(effect.transform.position.y) - D(hero.position.y);
+        if (std::sqrt((dy * dy) + (dx * dx)) > FarAway)
+            return true;
     }
-    constexpr std::uint8_t ArrowRainSkill = 0x33;
-    constexpr std::uint8_t PiercingSkill = Tables::PenetrationSkill;
-    constexpr std::int32_t PiercingSubtype = 2;
-    if (skill == PiercingSkill)
+    // 0x52045c..0x520473: with +0x100 positive, one less and nothing.
+    if (effect.dword100 > 0)
     {
-        // 0x520422..0x520456: the 0xe2 farther than 500 (0x6b8a98) from the hero in the plane does not hit (the root
-        // stays on the x87 with PC53; NaN goes on).
-        constexpr double FarAway = 500.0;
-        if (effect.type == AquagoldArrow)
-        {
-            const double dx = D(effect.transform.position.x) - D(hero.position.x);
-            const double dy = D(effect.transform.position.y) - D(hero.position.y);
-            if (std::sqrt((dy * dy) + (dx * dx)) > FarAway)
-                return {};
-        }
-        // 0x52045c..0x520473: with +0x100 positive, one less and nothing.
-        if (effect.dword100 > 0)
-        {
-            --effect.dword100;
-            return {};
-        }
+        --effect.dword100;
+        return true;
     }
-    // 0x520474..0x5204a1: 0x517a20(+0x89, the position, 100, the byte +0x8c, +0x8a, 0); without targets, nothing.
+    return false;
+}
+
+// 0x520474..0x5204a1: 0x517a20(+0x89, the position, 100, the byte +0x8c, +0x8a, 0); whether it found targets.
+Core::Expected<bool, std::string> HitAroundTheArrow(const Effects::ModelEffect& effect, const ArrowStepContext& context)
+{
     constexpr float HitRadius = 100.0f; // 0x42c80000
     const Actors::SkillHitsRequest request{.skillIndex = effect.byte89,
                                            .point = effect.transform.position,
@@ -730,12 +761,20 @@ Core::Expected<void, std::string> HitWithTheMarkedArrow(Effects::ModelEffect& ef
                                            .volley = static_cast<std::uint8_t>(effect.word8c & 0xff),
                                            .key = effect.disturbanceState,
                                            .extra = 0};
-    const auto hit = Actors::HitTheTargetsAround(request, world, Terrain::TerrainOrEmpty(context.terrain),
+    const auto hit = Actors::HitTheTargetsAround(request, context.world, Terrain::TerrainOrEmpty(context.terrain),
                                                  context.random, context.send);
     if (!hit.HasValue())
         return Core::Unexpected(hit.Error());
-    if (!hit.Value())
-        return {};
+    return hit.Value();
+}
+
+// 0x5204b5..0x5205ad: what the marked arrow does after hitting, by the skill.
+Core::Expected<void, std::string> EndTheMarkedHit(Effects::ModelEffect& effect, std::uint8_t skill,
+                                                  const ArrowStepContext& context)
+{
+    constexpr std::uint8_t ArrowRainSkill = 0x33;
+    constexpr std::uint8_t PiercingSkill = Tables::PenetrationSkill;
+    constexpr std::int32_t PiercingSubtype = 2;
     const bool bursts = effect.type == AquagoldArrow || effect.type == CelestialArrow;
     if (skill == ArrowRainSkill)
     {
@@ -769,45 +808,52 @@ Core::Expected<void, std::string> HitWithTheMarkedArrow(Effects::ModelEffect& ef
     return bursts ? BurstAt(effect.transform.position, context) : Core::Expected<void, std::string>{};
 }
 
-// 0x520170(effect).
-Core::Expected<void, std::string> HitWithTheArrow(Effects::ModelEffect& effect, const ArrowStepContext& context)
+Core::Expected<void, std::string> HitWithTheMarkedArrow(Effects::ModelEffect& effect, const ArrowStepContext& context)
 {
-    // 0x520179..0x5201d2: with the siege (0x4294b0), the cell's bit 0x100 (0x5f82c0) stops it and leaves it half its
-    // life.
-    if (context.world.CastleFlags().siegeActive)
-    {
-        const auto& attributes = Terrain::TerrainOrEmpty(context.terrain).attributes;
-        if (!attributes)
-            return Core::Unexpected(std::string("0x52018d: faltan los atributos para el choque de la flecha"));
-        const auto query =
-            Terrain::TerrainAttributeQueryAt(*attributes, effect.transform.position.x, effect.transform.position.y);
-        if (!query.HasValue())
-            return Core::Unexpected(std::string("0x52018d: dirección del atributo fuera de la tabla del mundo"));
-        if ((query.Value() & 0x100) != 0)
-        {
-            effect.speed = 0;
-            effect.velocity = glm::vec3(0);
-            effect.life /= 2;
-            return {};
-        }
-    }
-    // 0x5201d3..0x5201e7: with +0x88 (0x53d9a0's flag, or subtype 2's 1) and without subtype 0x63, rand() & 1, the hero
-    // as owner, the own record's skill and 0x517a20.
-    constexpr std::int32_t MarkedSubtype = 0x63;
-    if (effect.state != 0 && effect.subtype != MarkedSubtype)
-        return HitWithTheMarkedArrow(effect, context);
-    // 0x5205ae..0x5205c7: 0x517850(efecto, 100, +0x8a, 0).
-    constexpr float HitRadius = 100.0f;
-    if (context.world.HeroIndex() >= context.world.Actors().size())
-        return Core::Unexpected(std::string("0x517850: el héroe publicado ([0x743a170]) no está en el pool"));
-    if (!HitsSomeone(effect, context.world, context.world.Hero(), HitRadius, 0))
+    Kernel::WorldState& world = context.world;
+    // 0x5201ed..0x5201fe: rand() & 1 (signed, over a non-negative rand()); with 1, nothing.
+    if ((context.random.Next() & 1) != 0)
         return {};
-    // 0x5205cd..0x5207d1: the own record opened and closed inline to read the skill in slot +0x89.
-    std::uint8_t skill = 0;
-    {
-        const LogicalAccess own(context.world.OwnRecordDepth(), context.random, Models::OwnRecordCloseRandoms);
-        skill = Kernel::OwnSkillByte(context.world.OwnCharacter(), effect.byte89);
-    }
+    // 0x520204..0x520211: only with the hero ([0x743a170]) as owner (+0x108).
+    const Kernel::ActorState& hero = world.Hero();
+    if (effect.ownerContext != static_cast<const void*>(&hero))
+        return {};
+    const std::uint8_t skill = OwnSkillOf(effect, world, context.random);
+    if (skill == Tables::PenetrationSkill && PausesThePiercing(effect, hero))
+        return {};
+    const auto hit = HitAroundTheArrow(effect, context);
+    if (!hit.HasValue())
+        return Core::Unexpected(hit.Error());
+    if (!hit.Value())
+        return {};
+    return EndTheMarkedHit(effect, skill, context);
+}
+
+// 0x520179..0x5201d2: with the siege (0x4294b0), the cell's bit 0x100 (0x5f82c0) stops it and leaves it half its life.
+// True when it stops.
+Core::Expected<bool, std::string> StopsAtTheSiegeWall(Effects::ModelEffect& effect, const ArrowStepContext& context)
+{
+    if (!context.world.CastleFlags().siegeActive)
+        return false;
+    const auto& attributes = Terrain::TerrainOrEmpty(context.terrain).attributes;
+    if (!attributes)
+        return Core::Unexpected(std::string("0x52018d: faltan los atributos para el choque de la flecha"));
+    const auto query =
+        Terrain::TerrainAttributeQueryAt(*attributes, effect.transform.position.x, effect.transform.position.y);
+    if (!query.HasValue())
+        return Core::Unexpected(std::string("0x52018d: dirección del atributo fuera de la tabla del mundo"));
+    if ((query.Value() & 0x100) == 0)
+        return false;
+    effect.speed = 0;
+    effect.velocity = glm::vec3(0);
+    effect.life /= 2;
+    return true;
+}
+
+// 0x5207e3..0x520887: what the arrow does after hitting, by the skill.
+Core::Expected<void, std::string> EndTheArrowHit(Effects::ModelEffect& effect, std::uint8_t skill,
+                                                 const ArrowStepContext& context)
+{
     const bool bursts = effect.type == AquagoldArrow || effect.type == CelestialArrow;
     constexpr std::uint8_t ArrowRainSkill = 0x33;
     constexpr std::uint8_t PiercingSkill = Tables::PenetrationSkill;
@@ -832,6 +878,29 @@ Core::Expected<void, std::string> HitWithTheArrow(Effects::ModelEffect& effect, 
     if (bursts && effect.subtype != 1)
         return BurstAt(effect.transform.position, context);
     return {};
+}
+
+// 0x520170(effect).
+Core::Expected<void, std::string> HitWithTheArrow(Effects::ModelEffect& effect, const ArrowStepContext& context)
+{
+    const auto stopped = StopsAtTheSiegeWall(effect, context);
+    if (!stopped.HasValue())
+        return Core::Unexpected(stopped.Error());
+    if (stopped.Value())
+        return {};
+    // 0x5201d3..0x5201e7: with +0x88 (0x53d9a0's flag, or subtype 2's 1) and without subtype 0x63, rand() & 1, the hero
+    // as owner, the own record's skill and 0x517a20.
+    constexpr std::int32_t MarkedSubtype = 0x63;
+    if (effect.state != 0 && effect.subtype != MarkedSubtype)
+        return HitWithTheMarkedArrow(effect, context);
+    // 0x5205ae..0x5205c7: 0x517850(efecto, 100, +0x8a, 0).
+    constexpr float HitRadius = 100.0f;
+    if (context.world.HeroIndex() >= context.world.Actors().size())
+        return Core::Unexpected(std::string("0x517850: el héroe publicado ([0x743a170]) no está en el pool"));
+    if (!HitsSomeone(effect, context.world, context.world.Hero(), HitRadius, 0))
+        return {};
+    const std::uint8_t skill = OwnSkillOf(effect, context.world, context.random);
+    return EndTheArrowHit(effect, skill, context);
 }
 
 // ftol([0x5767b88]) · 0.1f, the arrow sprites' turn; `negated`, with the integer's NEG.
@@ -1089,6 +1158,58 @@ Core::Expected<void, std::string> StepBluewingArrow(Effects::ModelEffect& effect
     return HitWithTheArrow(effect, context);
 }
 
+Core::Expected<void, std::string> FallAndBounce(Effects::ModelEffect& effect, const ArrowStepContext& context)
+{
+    // 0x52435d..0x5243bd: the fall. z plus +0xe4 and +0xe4 minus 1 (0x6b87d4), each on the x87 and stored as float;
+    // with the ground (0x5f93c0) above z (the FCOM without C0 or C3: not less, not equal, not NaN), z to the ground,
+    // +0xe4 times −0.4f (0x6ba18c) and the velocity's y (+0xd0) times 0.4f (0x6b87b4): it bounces.
+    if (!context.terrainHeight)
+        return Core::Unexpected(
+            std::string("0x524382: la caída de la flecha 0xe2 pide la altura del terreno (0x5f93c0)"));
+    glm::vec3& position = effect.transform.position;
+    position.z = F32(D(position.z) + D(effect.turnDirection));
+    constexpr double Fall = 1.0; // 0x6b87d4
+    effect.turnDirection = F32(D(effect.turnDirection) - Fall);
+    const double ground = context.terrainHeight(position.x, position.y);
+    if (ground > D(position.z))
+    {
+        constexpr double Bounce = static_cast<double>(std::bit_cast<float>(0xbecccccdu)); // 0x6ba18c
+        constexpr double Brake = static_cast<double>(std::bit_cast<float>(0x3ecccccdu));  // 0x6b87b4
+        position.z = F32(ground);
+        effect.turnDirection = F32(D(effect.turnDirection) * Bounce);
+        effect.velocity.y = F32(D(effect.velocity.y) * Brake);
+    }
+    return {};
+}
+
+// 0x5243bf..0x52440a: on the last life, 0x51fe10(position, 1) and, with the hero ([0x743a170]) as owner (+0x108)
+// and without subtype 0x63, 0x517a20(+0x89, position, 100, +0x8c, +0x8a, 0).
+Core::Expected<void, std::string> BurstOnTheLastLife(Effects::ModelEffect& effect, const ArrowStepContext& context)
+{
+    if (effect.life != 1)
+        return {};
+    const glm::vec3& position = effect.transform.position;
+    if (auto burst = BurstAt(position, context); !burst.HasValue())
+        return burst;
+    if (context.world.HeroIndex() >= context.world.Actors().size())
+        return Core::Unexpected(std::string("0x5243d3: el héroe publicado ([0x743a170]) no está en el pool"));
+    constexpr std::int32_t MarkedSubtype = 0x63;
+    if (effect.ownerContext == &context.world.Hero() && effect.subtype != MarkedSubtype)
+    {
+        const Actors::SkillHitsRequest hits{.skillIndex = effect.byte89,
+                                            .point = position,
+                                            .radius = 100.0f,
+                                            .volley = static_cast<std::uint8_t>(effect.word8c),
+                                            .key = static_cast<std::uint16_t>(effect.disturbanceState),
+                                            .extra = 0};
+        if (auto hit = Actors::HitTheTargetsAround(hits, context.world, Terrain::TerrainOrEmpty(context.terrain),
+                                                   context.random, context.send);
+            !hit.HasValue())
+            return Core::Unexpected(hit.Error());
+    }
+    return {};
+}
+
 // 0x524237..0x52443f.
 Core::Expected<void, std::string> StepAquagoldArrow(Effects::ModelEffect& effect, float luminosity,
                                                     const ArrowStepContext& context)
@@ -1110,48 +1231,10 @@ Core::Expected<void, std::string> StepAquagoldArrow(Effects::ModelEffect& effect
             return Core::Unexpected(std::format("0x52434e: la 0x607/1 de la flecha 0xe2 falla con error {} (CL11)",
                                                 static_cast<unsigned>(created.Error())));
     }
-    // 0x52435d..0x5243bd: the fall. z plus +0xe4 and +0xe4 minus 1 (0x6b87d4), each on the x87 and stored as float;
-    // with the ground (0x5f93c0) above z (the FCOM without C0 or C3: not less, not equal, not NaN), z to the ground,
-    // +0xe4 times −0.4f (0x6ba18c) and the velocity's y (+0xd0) times 0.4f (0x6b87b4): it bounces.
-    if (!context.terrainHeight)
-        return Core::Unexpected(
-            std::string("0x524382: la caída de la flecha 0xe2 pide la altura del terreno (0x5f93c0)"));
-    glm::vec3& position = effect.transform.position;
-    position.z = F32(D(position.z) + D(effect.turnDirection));
-    constexpr double Fall = 1.0; // 0x6b87d4
-    effect.turnDirection = F32(D(effect.turnDirection) - Fall);
-    const double ground = context.terrainHeight(position.x, position.y);
-    if (ground > D(position.z))
-    {
-        constexpr double Bounce = static_cast<double>(std::bit_cast<float>(0xbecccccdu)); // 0x6ba18c
-        constexpr double Brake = static_cast<double>(std::bit_cast<float>(0x3ecccccdu));  // 0x6b87b4
-        position.z = F32(ground);
-        effect.turnDirection = F32(D(effect.turnDirection) * Bounce);
-        effect.velocity.y = F32(D(effect.velocity.y) * Brake);
-    }
-    // 0x5243bf..0x52440a: on the last life, 0x51fe10(position, 1) and, with the hero ([0x743a170]) as owner (+0x108)
-    // and without subtype 0x63, 0x517a20(+0x89, position, 100, +0x8c, +0x8a, 0).
-    if (effect.life == 1)
-    {
-        if (auto burst = BurstAt(position, context); !burst.HasValue())
-            return burst;
-        if (context.world.HeroIndex() >= context.world.Actors().size())
-            return Core::Unexpected(std::string("0x5243d3: el héroe publicado ([0x743a170]) no está en el pool"));
-        constexpr std::int32_t MarkedSubtype = 0x63;
-        if (effect.ownerContext == &context.world.Hero() && effect.subtype != MarkedSubtype)
-        {
-            const Actors::SkillHitsRequest hits{.skillIndex = effect.byte89,
-                                                .point = position,
-                                                .radius = 100.0f,
-                                                .volley = static_cast<std::uint8_t>(effect.word8c),
-                                                .key = static_cast<std::uint16_t>(effect.disturbanceState),
-                                                .extra = 0};
-            if (auto hit = Actors::HitTheTargetsAround(hits, context.world, Terrain::TerrainOrEmpty(context.terrain),
-                                                       context.random, context.send);
-                !hit.HasValue())
-                return Core::Unexpected(hit.Error());
-        }
-    }
+    if (auto fell = FallAndBounce(effect, context); !fell.HasValue())
+        return fell;
+    if (auto burst = BurstOnTheLastLife(effect, context); !burst.HasValue())
+        return burst;
     // 0x52440d..0x52443f: the light (light · 0.6f; · 0.8f; · 0.8f) and the hit.
     if (auto lit = GreenLight(effect, luminosity, context, "0x52443a"); !lit.HasValue())
         return lit;
@@ -1316,6 +1399,51 @@ Core::Expected<void, std::string> StepAdvancedArrow(Effects::ModelEffect& effect
     return HitWithTheArrow(effect, context);
 }
 
+// 0x53e2d4..0x53e611: with the flag at 1 (0x502b12's skill 0x18), the shots with o's +0x24 shifted (each shift,
+// fld/fadd or fsub/fstp).
+Core::Expected<void, std::string> ShootTheSpread(float& yaw, std::uint16_t right,
+                                                 const std::function<Core::Expected<void, std::string>()>& shoot)
+{
+    const auto add = [&yaw](double by) { yaw = F32(D(yaw) + by); };
+    const auto subtract = [&yaw](double by) { yaw = F32(D(yaw) - by); };
+    constexpr double Five = 5.0, Ten = 10.0, Fifteen = 15.0, Twenty = 20.0, Thirty = 30.0;
+    constexpr std::uint16_t ArchangelCrossbow = 0xa24;
+    constexpr std::uint16_t ReignCrossbow = 0xa25;
+    Core::Expected<void, std::string> shot;
+    if (right == ArchangelCrossbow || right == ReignCrossbow)
+    {
+        // 0x53e445..0x53e4da: four, at a + 5 (0x6b87f8), + 10 (0x6b87a8), − 20 (0x6b86d0) and − 10, and + 30
+        // (0x6b8858): +0x24 ends at a + 15 (Q-C1218).
+        add(Five);
+        if (shot = shoot(); !shot.HasValue())
+            return shot;
+        add(Ten);
+        if (shot = shoot(); !shot.HasValue())
+            return shot;
+        subtract(Twenty);
+        if (shot = shoot(); !shot.HasValue())
+            return shot;
+        subtract(Ten);
+        if (shot = shoot(); !shot.HasValue())
+            return shot;
+        add(Thirty);
+    }
+    else
+    {
+        // 0x53e300..0x53e362: three, at a, + 15 (0x6b87bc) and − 30 (0x6b8858), and + 15: back to a.
+        if (shot = shoot(); !shot.HasValue())
+            return shot;
+        add(Fifteen);
+        if (shot = shoot(); !shot.HasValue())
+            return shot;
+        subtract(Thirty);
+        if (shot = shoot(); !shot.HasValue())
+            return shot;
+        add(Fifteen);
+    }
+    return {};
+}
+
 } // namespace
 
 Core::Expected<void, std::string> ScatterCombatBurstAt(const glm::vec3& position,
@@ -1440,50 +1568,12 @@ Core::Expected<void, std::string> FireTheArrow(Kernel::ActorState& actor, Kernel
         CountTheVolley(context.world, context.random);
         return {};
     }
-    // 0x53e2d4..0x53e611: with the flag at 1 (0x502b12's skill 0x18), the shots with o's +0x24 shifted (each shift,
-    // fld/fadd or fsub/fstp) and the volley count.
+    // 0x53e2d4..0x53e611: with the flag at 1, the spread and the volley count.
     if (flag == 1)
     {
-        float& yaw = actor.angles.z;
-        const auto add = [&yaw](double by) { yaw = F32(D(yaw) + by); };
-        const auto subtract = [&yaw](double by) { yaw = F32(D(yaw) - by); };
         const auto shoot = [&]() { return ShootTheArrows(actor, target, skillIndex, flag, skill, context); };
-        constexpr double Five = 5.0, Ten = 10.0, Fifteen = 15.0, Twenty = 20.0, Thirty = 30.0;
-        constexpr std::uint16_t ArchangelCrossbow = 0xa24;
-        constexpr std::uint16_t ReignCrossbow = 0xa25;
-        const std::uint16_t right = actor.hands[0].model;
-        Core::Expected<void, std::string> shot;
-        if (right == ArchangelCrossbow || right == ReignCrossbow)
-        {
-            // 0x53e445..0x53e4da: four, at a + 5 (0x6b87f8), + 10 (0x6b87a8), − 20 (0x6b86d0) and − 10, and + 30
-            // (0x6b8858): +0x24 ends at a + 15 (Q-C1218).
-            add(Five);
-            if (shot = shoot(); !shot.HasValue())
-                return shot;
-            add(Ten);
-            if (shot = shoot(); !shot.HasValue())
-                return shot;
-            subtract(Twenty);
-            if (shot = shoot(); !shot.HasValue())
-                return shot;
-            subtract(Ten);
-            if (shot = shoot(); !shot.HasValue())
-                return shot;
-            add(Thirty);
-        }
-        else
-        {
-            // 0x53e300..0x53e362: three, at a, + 15 (0x6b87bc) and − 30 (0x6b8858), and + 15: back to a.
-            if (shot = shoot(); !shot.HasValue())
-                return shot;
-            add(Fifteen);
-            if (shot = shoot(); !shot.HasValue())
-                return shot;
-            subtract(Thirty);
-            if (shot = shoot(); !shot.HasValue())
-                return shot;
-            add(Fifteen);
-        }
+        if (auto spread = ShootTheSpread(actor.angles.z, actor.hands[0].model, shoot); !spread.HasValue())
+            return spread;
         CountTheVolley(context.world, context.random);
     }
     else

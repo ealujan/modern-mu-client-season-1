@@ -27,6 +27,7 @@
 #include "Joints/JointKernels.h"
 #include "Terrain/DynamicWorldLight.h"
 #include <glm/ext/vector_float3.hpp>
+#include <algorithm>
 #include <array>
 #include <bit>
 #include <cstddef>
@@ -36,6 +37,7 @@
 #include <optional>
 #include <span>
 #include <string>
+#include <type_traits>
 #include <utility>
 
 namespace Client::Joints
@@ -759,252 +761,291 @@ Core::Expected<void, std::string> CreatePiercingTrailJoint(Kernel::JointState& j
     return {};
 }
 
-Core::Expected<void, std::string> CreateCase(Kernel::JointState& joint, const Kernel::JointRequest& request,
-                                             Crt::CrtRandom& random, const JointKernels::CreationServices* services)
+// 0x530a2a..0x530a55: the 0x697 (the fish trail of 0x4473f9, its only requester, with subtype 0) does not read the
+// subtype: the count at −1, without the first segment.
+void CreateTheFishTrail(Kernel::JointState& joint, const Kernel::JointRequest& request)
+{
+    joint.count = -1;
+    joint.width = request.scale;
+    joint.life = 120;
+    joint.maximumCount = 28;
+    joint.speed = 3;
+}
+
+Core::Expected<void, std::string> CreateTheKalimaBeam(Kernel::JointState& joint, const Kernel::JointRequest& request)
+{
+    const std::optional<KalimaBeamOwner> beamOwner = KalimaBeamOwnerOf(joint);
+    joint.count = -1;
+    joint.life = joint.key; // 0x531c43..0x531c60, before the color selector and the /8 writes.
+    joint.maximumCount = 50;
+    joint.key = 0;
+    if (joint.skill == 3)
+    {
+        joint.width = 20;
+        if (!beamOwner)
+            return Core::Unexpected(std::string("0x531c7b: falta el color del dueño del joint 0x610"));
+        joint.light = *beamOwner->light;
+    }
+    joint.width = request.scale;
+    joint.life = 100;
+    joint.maximumCount = 20;
+    joint.drawEnabled = 2;
+    joint.blend = 4;
+    joint.category = 1;
+    joint.field9ec = joint.skill;
+    joint.light = {1, 1, 1};
+    if (!beamOwner)
+    {
+        joint.alive = false;
+        return Core::Unexpected(std::string("0x531f50: falta el dueño durable del joint 0x610/8"));
+    }
+    joint.position = *beamOwner->position;
+    joint.angles = *beamOwner->angles;
+    joint.position.z = 300;
+    joint.targetPosition = request.secondPosition;
+    return {};
+}
+
+// 0x530a32..0x530a55: the 618/0xa, /0xb, /0xe and /0xf (like the 0x697) leave the count at −1 and jump to table
+// 0x530a5c without the first segment of 0x530afa: point 0 keeps what the slot had.
+Core::Expected<void, std::string> CreateTheUncountedBeam(Kernel::JointState& joint, const Kernel::JointRequest& request,
+                                                         Crt::CrtRandom& random)
+{
+    joint.count = -1;
+    return JointFamilies::CreateBeamJoint(joint, request, random);
+}
+
+// 534e9c: /0→53202f,/1→5320a4,/2→5320dd,/3→532085.
+void CreateTheBolt(Kernel::JointState& joint, const Kernel::JointRequest& request, Crt::CrtRandom& random)
+{
+    joint.width = request.subtype == 2 ? 4.0f : 2.0f;
+    joint.speed =
+        request.subtype == 2 ? 30.0f : static_cast<float>(random.Next() % 20 + (request.subtype == 1 ? 16 : 6));
+    joint.life = random.Next() % (request.subtype == 1 || request.subtype == 2 ? 4 : 8) +
+                 (request.subtype == 1 || request.subtype == 2 ? 4 : 8);
+    joint.maximumCount = 2;
+    joint.light = request.subtype == 2 ? glm::vec3(0.3f, 0.3f, 1) : glm::vec3(1);
+}
+
+// 0x531c43..0x531cc7 and 0x531fa3..0x53200e: arrow trails 0x610/0xc (the 0x11c, 0x51c713), /0xd (Crywolf's 0xe1/1
+// missile) and /0xe (the 0xf9, 0x51c56c). The key is the life; light (0.6f; 0.2f; 0.8f) with blend 4 for the /0xc,
+// (0.7f; 0.7f; 0.3f) with 4 for the /0xd and 1 with 1 for the /0xe; the width, 16 points and speed 70.
+Core::Expected<void, std::string> CreateTheArrowTrail(Kernel::JointState& joint, const Kernel::JointRequest& request)
+{
+    if (joint.skill == 3 && joint.ownerContext == nullptr)
+        return Core::Unexpected(std::format("0x531c7b: falta la luz del dueño del 0x610/{}", request.subtype));
+    joint.life = joint.key;
+    joint.key = 0;
+    joint.maximumCount = 16; // 0x531ff2
+    if (request.subtype == ArrowTrailFirst)
+    {
+        joint.light = {std::bit_cast<float>(0x3f19999au), std::bit_cast<float>(0x3e4ccccdu),
+                       std::bit_cast<float>(0x3f4ccccdu)}; // 0x531fa6..0x531fb3
+        joint.blend = 4;
+    }
+    else if (request.subtype == ArrowTrailLast)
+    {
+        joint.light = glm::vec3(1.0f); // 0x531fe3..0x531fe8
+        joint.blend = 1;
+    }
+    else
+    {
+        joint.light = {.7f, .7f, .3f};
+        joint.blend = 4;
+    }
+    joint.width = request.scale;
+    joint.speed = 70; // 428c0000 en531ff9.
+    joint.targetPosition = request.secondPosition;
+    return {};
+}
+
+Core::Expected<void, std::string> CreateTheFaunaAura(Kernel::JointState& joint, const Kernel::JointRequest& request,
+                                                     Crt::CrtRandom& random)
 {
     const auto* owner = (joint.type == 0x613 || joint.type == 0x614)
                             ? nullptr
                             : static_cast<const Fauna::FaunaObject*>(joint.ownerContext);
-    // 0x530a2a..0x530a55: the 0x697 (the fish trail of 0x4473f9, its only requester, with subtype 0) does not read the
-    // subtype: the count at −1, without the first segment.
-    if (request.type == 0x697)
+    if (owner == nullptr)
+        return Core::Unexpected(std::string("0x530ee0: falta el dueño durable del joint 0x10f"));
+    joint.targetPosition = owner->position;
+    if (request.subtype == 1)
+        joint.light = {0.2f, 0.2f, 0.2f};
+    else
     {
-        joint.count = -1;
-        joint.width = request.scale;
-        joint.life = 120;
-        joint.maximumCount = 28;
-        joint.speed = 3;
+        joint.light = owner->light;
+        joint.angles = {-90, 0, 0};
+        joint.velocity.y = static_cast<float>(random.Next() % 500);
+        joint.speed = static_cast<float>(random.Next() % 5 + 5);
+    }
+    joint.life = 999999;
+    joint.maximumCount = 30;
+    joint.texture = 0x613;
+    joint.width = request.scale;
+    return {};
+}
+
+struct JointCreation
+{
+    Kernel::JointState& joint;
+    const Kernel::JointRequest& request;
+    Crt::CrtRandom& random;
+    const JointKernels::CreationServices* services;
+};
+
+using JointResult = Core::Expected<void, std::string>;
+
+struct CreateCaseKernel
+{
+    bool (*matches)(std::int32_t type, std::int32_t subtype);
+    JointResult (*create)(const JointCreation& creation);
+};
+
+// Calls a case with the arguments it takes; a case that cannot fail succeeds.
+template <auto Create> JointResult Creating(const JointCreation& creation)
+{
+    using Case = decltype(Create);
+    const auto call = [&creation]
+    {
+        if constexpr (std::is_invocable_v<Case, Kernel::JointState&, const Kernel::JointRequest&, Crt::CrtRandom&,
+                                          const JointKernels::CreationServices*>)
+            return Create(creation.joint, creation.request, creation.random, creation.services);
+        else if constexpr (std::is_invocable_v<Case, Kernel::JointState&, const Kernel::JointRequest&, Crt::CrtRandom&>)
+            return Create(creation.joint, creation.request, creation.random);
+        else if constexpr (std::is_invocable_v<Case, Kernel::JointState&, const Kernel::JointRequest&>)
+            return Create(creation.joint, creation.request);
+        else
+            return Create(creation.joint);
+    };
+    if constexpr (std::is_void_v<decltype(call())>)
+    {
+        call();
         return {};
     }
-    if (request.type == 0x610 && request.subtype == 8)
-    {
-        const std::optional<KalimaBeamOwner> beamOwner = KalimaBeamOwnerOf(joint);
-        joint.count = -1;
-        joint.life = joint.key; // 0x531c43..0x531c60, before the color selector and the /8 writes.
-        joint.maximumCount = 50;
-        joint.key = 0;
-        if (joint.skill == 3)
-        {
-            joint.width = 20;
-            if (!beamOwner)
-                return Core::Unexpected(std::string("0x531c7b: falta el color del dueño del joint 0x610"));
-            joint.light = *beamOwner->light;
-        }
-        joint.width = request.scale;
-        joint.life = 100;
-        joint.maximumCount = 20;
-        joint.drawEnabled = 2;
-        joint.blend = 4;
-        joint.category = 1;
-        joint.field9ec = joint.skill;
-        joint.light = {1, 1, 1};
-        if (!beamOwner)
-        {
-            joint.alive = false;
-            return Core::Unexpected(std::string("0x531f50: falta el dueño durable del joint 0x610/8"));
-        }
-        joint.position = *beamOwner->position;
-        joint.angles = *beamOwner->angles;
-        joint.position.z = 300;
-        joint.targetPosition = request.secondPosition;
-        return {};
-    }
-    // 0x530c5d..0x530c71: the 10f/5..7 skips the first segment; 0x530a46, the 632/6.
-    if (request.type == JointFamilies::AuraJoint && request.subtype >= 5 && request.subtype <= 7)
-        return JointFamilies::CreateAuraJoint(joint, request);
-    if (request.type == JointFamilies::StormJoint && request.subtype == JointFamilies::BoltSubtype)
-        return JointFamilies::CreateStormJoint(joint, request, random);
-    // 0x530aa5..0x530abf: the 62c/5..7 too.
-    if (request.type == JointFamilies::SpiralJoint && request.subtype >= 5 && request.subtype <= 7)
-        return JointFamilies::CreateSpiralJoint(joint, request, random);
-    // 0x530a32..0x530a55: the 618/0xa, /0xb, /0xe and /0xf (like the 0x697) leave the count at −1 and jump to table
-    // 0x530a5c without the first segment of 0x530afa: point 0 keeps what the slot had.
-    if (request.type == JointFamilies::BeamJoint &&
-        (request.subtype == 0xa || request.subtype == 0xb || request.subtype == 0xe || request.subtype == 0xf))
-    {
-        joint.count = -1;
-        return JointFamilies::CreateBeamJoint(joint, request, random);
-    }
-    FirstQuad(joint);
-    if (JointFamilies::IsHelix(request.type, request.subtype))
-        return JointFamilies::CreateHelixJoint(joint, request, random);
-    if (request.type == SparkleJoint && request.subtype == 0x17)
-    {
-        CreateSkill39Bolt(joint, request);
-        return {};
-    }
-    if ((request.type == SparkleJoint || request.type == SparkImpactJoint) && request.subtype == 6)
-        return CreatePiercingImpact(joint, request, random);
-    if (request.type == 0x610 && request.subtype >= 0 && request.subtype <= 3)
-        return CreatePiercingTrailJoint(joint, request);
+    else
+        return call();
+}
+
+template <std::int32_t Type> bool OfType(std::int32_t type, std::int32_t)
+{
+    return type == Type;
+}
+
+template <std::int32_t Type, std::int32_t... Subtypes> bool OfSubtypes(std::int32_t type, std::int32_t subtype)
+{
+    return type == Type && ((subtype == Subtypes) || ...);
+}
+
+template <std::int32_t Type, std::int32_t First, std::int32_t Last>
+bool OfRange(std::int32_t type, std::int32_t subtype)
+{
+    return type == Type && subtype >= First && subtype <= Last;
+}
+
+bool IsHelperBeam(std::int32_t type, std::int32_t subtype)
+{
     // 0x5332b8: the 613/4 and the 6ee/4 (the same table 0x534f18) and 0x531813, the 614/14.
-    if (((request.type == 0x613 || request.type == 0x6ee) && request.subtype == 4) ||
-        (request.type == 0x614 && request.subtype == 14))
-        return CreateHelperBeam(joint, request);
-    if (request.type == 0x614 && request.subtype == 10)
-        return CreateSwordBeam(joint, request, random);
-    if (request.type == JointFamilies::LightningJoint)
-        return JointFamilies::CreateLightningJoint(joint, request, random, services);
-    if (request.type == JointFamilies::RedHandBoltJoint || request.type == JointFamilies::BlueHandBoltJoint)
-    {
-        JointFamilies::CreateHandBoltJoint(joint);
-        return {};
-    }
-    if (request.type == 0x615 && request.subtype == 0)
-        return CreateSkyBolt(joint, request, random);
-    if (request.type == 0x615 && (request.subtype == 1 || request.subtype == 2 || request.subtype == 5 ||
-                                  request.subtype == 6 || request.subtype == 7))
-        return CreateTrapBolt(joint, request, random);
-    if ((request.type == 0x6ee || request.type == 0x613) && request.subtype == 9) // 0x5333f6, the same table.
-    {
-        CreateMeteor(joint, request);
-        return {};
-    }
-    if (request.type == JointFamilies::SpiritJoint || request.type == JointFamilies::SecondSpiritJoint)
-        return JointFamilies::CreateSpiritJoint(joint, request, random, services);
-    if (JointFamilies::IsDrop(request.type, request.subtype))
-    {
-        JointFamilies::CreateDropJoint(joint, request, random);
-        return {};
-    }
-    if (JointFamilies::IsOrbit(request.type, request.subtype))
-        return JointFamilies::CreateOrbitJoint(joint, request, random);
-    if (JointFamilies::IsSpark(request.type, request.subtype))
-        return JointFamilies::CreateSparkJoint(joint, request, random);
-    if (JointFamilies::IsInferno(request.type, request.subtype))
-    {
-        JointFamilies::CreateInfernoJoint(joint, request);
-        return {};
-    }
-    if (IsWandering(request.type, request.subtype))
-    {
-        JointFamilies::CreateWanderingJoint(joint, request, random);
-        return {};
-    }
-    if (request.type == JointFamilies::FireTrailJoint)
-    {
-        JointFamilies::CreateFireTrailJoint(joint, request);
-        return {};
-    }
-    if (request.type == JointFamilies::AuraJoint && request.subtype != 1 && request.subtype != 3)
-        return JointFamilies::CreateAuraJoint(joint, request);
-    if (request.type == JointFamilies::StormJoint)
-        return JointFamilies::CreateStormJoint(joint, request, random);
-    if (request.type == 0x617 && request.subtype >= 0 && request.subtype <= 3)
-    {
-        // 534e9c: /0→53202f,/1→5320a4,/2→5320dd,/3→532085.
-        joint.width = request.subtype == 2 ? 4.0f : 2.0f;
-        joint.speed =
-            request.subtype == 2 ? 30.0f : static_cast<float>(random.Next() % 20 + (request.subtype == 1 ? 16 : 6));
-        joint.life = random.Next() % (request.subtype == 1 || request.subtype == 2 ? 4 : 8) +
-                     (request.subtype == 1 || request.subtype == 2 ? 4 : 8);
-        joint.maximumCount = 2;
-        joint.light = request.subtype == 2 ? glm::vec3(0.3f, 0.3f, 1) : glm::vec3(1);
-        return {};
-    }
-    if (request.type == JointFamilies::BeamJoint)
-        return JointFamilies::CreateBeamJoint(joint, request, random);
-    if (request.type == JointFamilies::SpiralJoint)
-        return JointFamilies::CreateSpiralJoint(joint, request, random);
-    if (request.type == JointFamilies::FlareJoint)
-    {
-        JointFamilies::CreateFlareJoint(joint, request, random);
-        return {};
-    }
-    if (request.type == JointFamilies::InfernoJoint && request.subtype == JointFamilies::SweepSubtype)
-    {
-        JointFamilies::CreateSweepJoint(joint, request);
-        return {};
-    }
-    if (request.type == JointFamilies::PlasmaJoint)
-    {
-        JointFamilies::CreatePlasmaJoint(joint, request);
-        return {};
-    }
-    // 0x531c43..0x531cc7 and 0x531fa3..0x53200e: arrow trails 0x610/0xc (the 0x11c, 0x51c713), /0xd (Crywolf's 0xe1/1
-    // missile) and /0xe (the 0xf9, 0x51c56c). The key is the life; light (0.6f; 0.2f; 0.8f) with blend 4 for the /0xc,
-    // (0.7f; 0.7f; 0.3f) with 4 for the /0xd and 1 with 1 for the /0xe; the width, 16 points and speed 70.
-    if (request.type == 0x610 && request.subtype >= ArrowTrailFirst && request.subtype <= ArrowTrailLast)
-    {
-        if (joint.skill == 3 && joint.ownerContext == nullptr)
-            return Core::Unexpected(std::format("0x531c7b: falta la luz del dueño del 0x610/{}", request.subtype));
-        joint.life = joint.key;
-        joint.key = 0;
-        joint.maximumCount = 16; // 0x531ff2
-        if (request.subtype == ArrowTrailFirst)
-        {
-            joint.light = {std::bit_cast<float>(0x3f19999au), std::bit_cast<float>(0x3e4ccccdu),
-                           std::bit_cast<float>(0x3f4ccccdu)}; // 0x531fa6..0x531fb3
-            joint.blend = 4;
-        }
-        else if (request.subtype == ArrowTrailLast)
-        {
-            joint.light = glm::vec3(1.0f); // 0x531fe3..0x531fe8
-            joint.blend = 1;
-        }
-        else
-        {
-            joint.light = {.7f, .7f, .3f};
-            joint.blend = 4;
-        }
-        joint.width = request.scale;
-        joint.speed = 70; // 428c0000 en531ff9.
-        joint.targetPosition = request.secondPosition;
-        return {};
-    }
-    if (request.type == 0x610 && request.subtype == 4)
-        return CreateSwordTrail(joint, request);
-    if (request.type == 0x610 && request.subtype == 6)
-        return CreateTargetBolt(joint, request);
-    if (request.type == LaserJoint && request.subtype == LaserSubtype)
-        return CreateLaserJoint(joint, request);
-    if (request.type == SwirlJoint && (request.subtype == 0 || request.subtype == 1))
-    {
-        CreateSwirl(joint, request, random);
-        return {};
-    }
-    if (request.type == SparkleJoint && (request.subtype == SparkleSubtype || request.subtype == WideSparkleSubtype ||
-                                         request.subtype == FallingSparkleSubtype))
-        return CreateSparkle(joint, request, random);
-    if (request.type == SetTrailJoint && request.subtype == SetTrailSubtype)
-        return CreateSetTrail(joint, request, random);
-    if (request.type == EnergyJoint && (request.subtype == SetEnergySubtype || request.subtype == SkillEnergySubtype))
-        return CreateSetEnergy(joint, request);
-    if (request.type == EnergyJoint && RisesTowardItsOwner(request.subtype))
-    {
-        CreateSummonEnergy(joint, request);
-        return {};
-    }
-    if (request.type == EnergyJoint && request.subtype == BoltEnergySubtype)
-    {
-        CreateBoltEnergy(joint, request);
-        return {};
-    }
-    if (request.type == EnergyJoint && request.subtype == ChargedEnergySubtype)
-    {
-        CreateChargedEnergy(joint, request, random);
-        return {};
-    }
-    if (request.type == 0x10f && (request.subtype == 1 || request.subtype == 3))
-    {
-        if (owner == nullptr)
-            return Core::Unexpected(std::string("0x530ee0: falta el dueño durable del joint 0x10f"));
-        joint.targetPosition = owner->position;
-        if (request.subtype == 1)
-            joint.light = {0.2f, 0.2f, 0.2f};
-        else
-        {
-            joint.light = owner->light;
-            joint.angles = {-90, 0, 0};
-            joint.velocity.y = static_cast<float>(random.Next() % 500);
-            joint.speed = static_cast<float>(random.Next() % 5 + 5);
-        }
-        joint.life = 999999;
-        joint.maximumCount = 30;
-        joint.texture = 0x613;
-        joint.width = request.scale;
-        return {};
-    }
+    return ((type == 0x613 || type == 0x6ee) && subtype == 4) || (type == 0x614 && subtype == 14);
+}
+
+bool IsHandBolt(std::int32_t type, std::int32_t)
+{
+    return type == JointFamilies::RedHandBoltJoint || type == JointFamilies::BlueHandBoltJoint;
+}
+
+bool IsMeteor(std::int32_t type, std::int32_t subtype)
+{
+    return (type == 0x6ee || type == 0x613) && subtype == 9; // 0x5333f6, the same table.
+}
+
+bool IsSpirit(std::int32_t type, std::int32_t)
+{
+    return type == JointFamilies::SpiritJoint || type == JointFamilies::SecondSpiritJoint;
+}
+
+bool IsAura(std::int32_t type, std::int32_t subtype)
+{
+    return type == JointFamilies::AuraJoint && subtype != 1 && subtype != 3;
+}
+
+bool IsSummonEnergy(std::int32_t type, std::int32_t subtype)
+{
+    return type == EnergyJoint && RisesTowardItsOwner(subtype);
+}
+
+// The cases of 0x530a2a that skip the first segment (FirstQuad), in their order.
+constexpr std::array BeforeTheFirstQuad{
+    CreateCaseKernel{&OfType<0x697>, &Creating<CreateTheFishTrail>},
+    CreateCaseKernel{&OfSubtypes<0x610, 8>, &Creating<CreateTheKalimaBeam>},
+    // 0x530c5d..0x530c71: the 10f/5..7 skips the first segment; 0x530a46, the 632/6.
+    CreateCaseKernel{&OfRange<JointFamilies::AuraJoint, 5, 7>, &Creating<JointFamilies::CreateAuraJoint>},
+    CreateCaseKernel{&OfSubtypes<JointFamilies::StormJoint, JointFamilies::BoltSubtype>,
+                     &Creating<JointFamilies::CreateStormJoint>},
+    // 0x530aa5..0x530abf: the 62c/5..7 too.
+    CreateCaseKernel{&OfRange<JointFamilies::SpiralJoint, 5, 7>, &Creating<JointFamilies::CreateSpiralJoint>},
+    CreateCaseKernel{&OfSubtypes<JointFamilies::BeamJoint, 0xa, 0xb, 0xe, 0xf>, &Creating<CreateTheUncountedBeam>},
+};
+
+// The cases after the first segment, in the order the chain tried them.
+constexpr std::array AfterTheFirstQuad{
+    CreateCaseKernel{&JointFamilies::IsHelix, &Creating<JointFamilies::CreateHelixJoint>},
+    CreateCaseKernel{&OfSubtypes<SparkleJoint, 0x17>, &Creating<CreateSkill39Bolt>},
+    CreateCaseKernel{&OfSubtypes<SparkleJoint, 6>, &Creating<CreatePiercingImpact>},
+    CreateCaseKernel{&OfSubtypes<SparkImpactJoint, 6>, &Creating<CreatePiercingImpact>},
+    CreateCaseKernel{&OfRange<0x610, 0, 3>, &Creating<CreatePiercingTrailJoint>},
+    CreateCaseKernel{&IsHelperBeam, &Creating<CreateHelperBeam>},
+    CreateCaseKernel{&OfSubtypes<0x614, 10>, &Creating<CreateSwordBeam>},
+    CreateCaseKernel{&OfType<JointFamilies::LightningJoint>, &Creating<JointFamilies::CreateLightningJoint>},
+    CreateCaseKernel{&IsHandBolt, &Creating<JointFamilies::CreateHandBoltJoint>},
+    CreateCaseKernel{&OfSubtypes<0x615, 0>, &Creating<CreateSkyBolt>},
+    CreateCaseKernel{&OfSubtypes<0x615, 1, 2, 5, 6, 7>, &Creating<CreateTrapBolt>},
+    CreateCaseKernel{&IsMeteor, &Creating<CreateMeteor>},
+    CreateCaseKernel{&IsSpirit, &Creating<JointFamilies::CreateSpiritJoint>},
+    CreateCaseKernel{&JointFamilies::IsDrop, &Creating<JointFamilies::CreateDropJoint>},
+    CreateCaseKernel{&JointFamilies::IsOrbit, &Creating<JointFamilies::CreateOrbitJoint>},
+    CreateCaseKernel{&JointFamilies::IsSpark, &Creating<JointFamilies::CreateSparkJoint>},
+    CreateCaseKernel{&JointFamilies::IsInferno, &Creating<JointFamilies::CreateInfernoJoint>},
+    CreateCaseKernel{&IsWandering, &Creating<JointFamilies::CreateWanderingJoint>},
+    CreateCaseKernel{&OfType<JointFamilies::FireTrailJoint>, &Creating<JointFamilies::CreateFireTrailJoint>},
+    CreateCaseKernel{&IsAura, &Creating<JointFamilies::CreateAuraJoint>},
+    CreateCaseKernel{&OfType<JointFamilies::StormJoint>, &Creating<JointFamilies::CreateStormJoint>},
+    CreateCaseKernel{&OfRange<0x617, 0, 3>, &Creating<CreateTheBolt>},
+    CreateCaseKernel{&OfType<JointFamilies::BeamJoint>, &Creating<JointFamilies::CreateBeamJoint>},
+    CreateCaseKernel{&OfType<JointFamilies::SpiralJoint>, &Creating<JointFamilies::CreateSpiralJoint>},
+    CreateCaseKernel{&OfType<JointFamilies::FlareJoint>, &Creating<JointFamilies::CreateFlareJoint>},
+    CreateCaseKernel{&OfSubtypes<JointFamilies::InfernoJoint, JointFamilies::SweepSubtype>,
+                     &Creating<JointFamilies::CreateSweepJoint>},
+    CreateCaseKernel{&OfType<JointFamilies::PlasmaJoint>, &Creating<JointFamilies::CreatePlasmaJoint>},
+    CreateCaseKernel{&OfRange<0x610, ArrowTrailFirst, ArrowTrailLast>, &Creating<CreateTheArrowTrail>},
+    CreateCaseKernel{&OfSubtypes<0x610, 4>, &Creating<CreateSwordTrail>},
+    CreateCaseKernel{&OfSubtypes<0x610, 6>, &Creating<CreateTargetBolt>},
+    CreateCaseKernel{&OfSubtypes<LaserJoint, LaserSubtype>, &Creating<CreateLaserJoint>},
+    CreateCaseKernel{&OfSubtypes<SwirlJoint, 0, 1>, &Creating<CreateSwirl>},
+    CreateCaseKernel{&OfSubtypes<SparkleJoint, SparkleSubtype, WideSparkleSubtype, FallingSparkleSubtype>,
+                     &Creating<CreateSparkle>},
+    CreateCaseKernel{&OfSubtypes<SetTrailJoint, SetTrailSubtype>, &Creating<CreateSetTrail>},
+    CreateCaseKernel{&OfSubtypes<EnergyJoint, SetEnergySubtype, SkillEnergySubtype>, &Creating<CreateSetEnergy>},
+    CreateCaseKernel{&IsSummonEnergy, &Creating<CreateSummonEnergy>},
+    CreateCaseKernel{&OfSubtypes<EnergyJoint, BoltEnergySubtype>, &Creating<CreateBoltEnergy>},
+    CreateCaseKernel{&OfSubtypes<EnergyJoint, ChargedEnergySubtype>, &Creating<CreateChargedEnergy>},
+    CreateCaseKernel{&OfSubtypes<0x10f, 1, 3>, &Creating<CreateTheFaunaAura>},
+};
+
+const CreateCaseKernel* FirstMatching(std::span<const CreateCaseKernel> kernels, const Kernel::JointRequest& request)
+{
+    const auto found = std::ranges::find_if(kernels, [&request](const CreateCaseKernel& kernel)
+                                            { return kernel.matches(request.type, request.subtype); });
+    return found == kernels.end() ? nullptr : &*found;
+}
+
+Core::Expected<void, std::string> CreateCase(Kernel::JointState& joint, const Kernel::JointRequest& request,
+                                             Crt::CrtRandom& random, const JointKernels::CreationServices* services)
+{
+    const JointCreation creation{joint, request, random, services};
+    if (const CreateCaseKernel* kernel = FirstMatching(BeforeTheFirstQuad, request))
+        return kernel->create(creation);
+    FirstQuad(joint);
+    if (const CreateCaseKernel* kernel = FirstMatching(AfterTheFirstQuad, request))
+        return kernel->create(creation);
     return Core::Unexpected(
         std::format("0x530c18: la creación del joint {:#x}/{} no está portada", request.type, request.subtype));
 }
@@ -1042,31 +1083,34 @@ Core::Expected<void, std::string> CreateStormBolts(std::span<Kernel::JointState>
     }
     return {};
 }
-} // namespace
 
-Core::Expected<std::optional<std::size_t>, std::string>
-CreateFaunaJoint(std::span<Kernel::JointState> joints, const Kernel::JointRequest& request, Crt::CrtRandom& random,
-                 Kernel::JointOwnerKind ownerKind, const JointKernels::CreationServices* services)
+// What MuRet reads from a helper or raven owner: only the light and the action of the 60f/0 and the 60f/0x12.
+bool ReadsTheHelper(const Kernel::JointRequest& request)
 {
-    // What MuRet reads from a helper or raven owner: only the light and the action of the 60f/0 and the 60f/0x12.
-    const bool helperSparkle =
-        request.type == SparkleJoint && (request.subtype == SparkleSubtype || request.subtype == WideSparkleSubtype);
+    return request.type == SparkleJoint && (request.subtype == SparkleSubtype || request.subtype == WideSparkleSubtype);
+}
+
+bool ReadsTheActor(const Kernel::JointRequest& request)
+{
     // And from a character outside its type: the position, angles, light and alive byte of the 610/8 (0x4c91dc); and
     // the target's position for the 610/6 of Kalima's 0x95 (0x43b0ed).
     const bool kalimaBeam = request.type == 0x610 && (request.subtype == 8 || request.subtype == 6);
     // The JointFamilies.h families read the owner character with JointKernels::ActorOwner.
-    const bool familyJoint =
-        request.type == JointFamilies::LightningJoint || request.type == JointFamilies::RedHandBoltJoint ||
-        request.type == JointFamilies::BlueHandBoltJoint || request.type == JointFamilies::SpiritJoint ||
-        request.type == JointFamilies::SecondSpiritJoint || request.type == JointFamilies::BeamJoint ||
-        request.type == JointFamilies::SpiralJoint ||
-        (request.type == JointFamilies::DropJoint && request.subtype == JointFamilies::WanderSubtype) ||
-        (JointFamilies::IsOrbit(request.type, request.subtype) && request.subtype == JointFamilies::ColumnSubtype) ||
-        request.type == JointFamilies::PlasmaJoint ||
-        (request.type == JointFamilies::AuraJoint && request.subtype != 1 && request.subtype != 3) ||
-        (request.type == JointFamilies::StormJoint && request.subtype >= 0 &&
-         request.subtype <= JointFamilies::LastFallingSubtype) ||
-        (request.type == JointFamilies::DropJoint && request.subtype == JointFamilies::SpinningSparkleSubtype);
+    return kalimaBeam || request.type == JointFamilies::LightningJoint ||
+           request.type == JointFamilies::RedHandBoltJoint || request.type == JointFamilies::BlueHandBoltJoint ||
+           request.type == JointFamilies::SpiritJoint || request.type == JointFamilies::SecondSpiritJoint ||
+           request.type == JointFamilies::BeamJoint || request.type == JointFamilies::SpiralJoint ||
+           (request.type == JointFamilies::DropJoint && request.subtype == JointFamilies::WanderSubtype) ||
+           (JointFamilies::IsOrbit(request.type, request.subtype) && request.subtype == JointFamilies::ColumnSubtype) ||
+           request.type == JointFamilies::PlasmaJoint ||
+           (request.type == JointFamilies::AuraJoint && request.subtype != 1 && request.subtype != 3) ||
+           (request.type == JointFamilies::StormJoint && request.subtype >= 0 &&
+            request.subtype <= JointFamilies::LastFallingSubtype) ||
+           (request.type == JointFamilies::DropJoint && request.subtype == JointFamilies::SpinningSparkleSubtype);
+}
+
+bool ReadsTheModelEffect(const Kernel::JointRequest& request)
+{
     // The 0x618 that follows an effect with a model (the arrows' /5 and the 0x11b/1's /0xa and /0xb) and the 0xf8
     // arrow's 0x60f/0xb and /0x19.
     const bool effectBeam =
@@ -1096,37 +1140,46 @@ CreateFaunaJoint(std::span<Kernel::JointState> joints, const Kernel::JointReques
     // branch with their owner (0x53703d).
     const bool stormBolt =
         request.type == JointFamilies::LightningJoint && (request.subtype == 0 || request.subtype == 1);
-    for (std::size_t i = 0; i < joints.size(); ++i)
-    {
-        if (joints[i].alive)
-            continue;
-        if ((ownerKind == Kernel::JointOwnerKind::Helper || ownerKind == Kernel::JointOwnerKind::Raven) &&
-            !helperSparkle)
-            return Core::Unexpected(std::format("0x530860: el joint {:#x}/{} con un ayudante o el cuervo de dueño no "
-                                                "está portado",
-                                                request.type, request.subtype));
-        if (ownerKind == Kernel::JointOwnerKind::Actor && !kalimaBeam && !familyJoint)
-            return Core::Unexpected(
-                std::format("0x530860: el joint {:#x}/{} con el ActorState de dueño fuera de su tipo no está portado",
-                            request.type, request.subtype));
-        if (ownerKind == Kernel::JointOwnerKind::ModelEffect &&
-            !((request.type == EnergyJoint &&
-               (request.subtype == SummonEnergySubtype || request.subtype == SummonDecalEnergySubtype)) ||
-              (request.type == 0x610 && ((request.subtype >= ArrowTrailFirst && request.subtype <= ArrowTrailLast) ||
-                                         (request.subtype >= 0 && request.subtype <= 3))) ||
-              (request.type == SparkleJoint && request.subtype == 6) || effectBeam || pulseJoint || kundunSpirit ||
-              whirl || stormBolt || request.type == JointFamilies::FireTrailJoint))
-            return Core::Unexpected(
-                std::string("0x530860: el dueño ModelEffect no está portado para este tipo y subtipo"));
-        Prefix(joints[i], request, ownerKind);
-        if (auto created = CreateCase(joints[i], request, random, services); !created.HasValue())
-            return Core::Unexpected(created.Error());
-        if (request.type == JointFamilies::StormJoint && request.subtype == JointFamilies::StormSubtype)
-            if (auto bolts = CreateStormBolts(joints, joints[i], random); !bolts.HasValue())
-                return Core::Unexpected(bolts.Error());
-        return std::optional<std::size_t>(i);
-    }
-    return std::optional<std::size_t>{};
+    return (request.type == EnergyJoint &&
+            (request.subtype == SummonEnergySubtype || request.subtype == SummonDecalEnergySubtype)) ||
+           (request.type == 0x610 && ((request.subtype >= ArrowTrailFirst && request.subtype <= ArrowTrailLast) ||
+                                      (request.subtype >= 0 && request.subtype <= 3))) ||
+           (request.type == SparkleJoint && request.subtype == 6) || effectBeam || pulseJoint || kundunSpirit ||
+           whirl || stormBolt || request.type == JointFamilies::FireTrailJoint;
+}
+
+std::optional<std::string> OwnerError(const Kernel::JointRequest& request, Kernel::JointOwnerKind ownerKind)
+{
+    if ((ownerKind == Kernel::JointOwnerKind::Helper || ownerKind == Kernel::JointOwnerKind::Raven) &&
+        !ReadsTheHelper(request))
+        return std::format("0x530860: el joint {:#x}/{} con un ayudante o el cuervo de dueño no está portado",
+                           request.type, request.subtype);
+    if (ownerKind == Kernel::JointOwnerKind::Actor && !ReadsTheActor(request))
+        return std::format("0x530860: el joint {:#x}/{} con el ActorState de dueño fuera de su tipo no está portado",
+                           request.type, request.subtype);
+    if (ownerKind == Kernel::JointOwnerKind::ModelEffect && !ReadsTheModelEffect(request))
+        return std::string("0x530860: el dueño ModelEffect no está portado para este tipo y subtipo");
+    return std::nullopt;
+}
+} // namespace
+
+Core::Expected<std::optional<std::size_t>, std::string>
+CreateFaunaJoint(std::span<Kernel::JointState> joints, const Kernel::JointRequest& request, Crt::CrtRandom& random,
+                 Kernel::JointOwnerKind ownerKind, const JointKernels::CreationServices* services)
+{
+    const auto free = std::ranges::find_if(joints, [](const Kernel::JointState& joint) { return !joint.alive; });
+    if (free == joints.end())
+        return std::optional<std::size_t>{};
+    if (auto error = OwnerError(request, ownerKind))
+        return Core::Unexpected(*error);
+    Kernel::JointState& joint = *free;
+    Prefix(joint, request, ownerKind);
+    if (auto created = CreateCase(joint, request, random, services); !created.HasValue())
+        return Core::Unexpected(created.Error());
+    if (request.type == JointFamilies::StormJoint && request.subtype == JointFamilies::StormSubtype)
+        if (auto bolts = CreateStormBolts(joints, joint, random); !bolts.HasValue())
+            return Core::Unexpected(bolts.Error());
+    return std::optional(static_cast<std::size_t>(free - joints.begin()));
 }
 
 namespace
@@ -1280,6 +1333,90 @@ Core::Expected<void, std::string> StepSkyBolt(Kernel::JointState& joint, Crt::Cr
     return {};
 }
 
+void JitterTheBolt(float& axis, Crt::CrtRandom& random)
+{
+    constexpr int JitterSpan = 20, JitterCenter = 10;
+    axis = static_cast<float>(static_cast<double>(random.Next() % JitterSpan - JitterCenter) + axis);
+}
+
+Core::Expected<void, std::string> RebuildTheTrapBolt(Kernel::JointState& joint, Crt::CrtRandom& random, double drop)
+{
+    constexpr std::int32_t Approach = 5;
+    constexpr double Step = static_cast<double>(std::bit_cast<float>(0x3e4ccccdu));
+    joint.position = joint.pathIncrement;
+    const auto matrix = Math::OriginalAngleMatrix(joint.angles);
+    for (std::int32_t i = 0; i < joint.maximumCount - Approach; ++i)
+    {
+        JitterTheBolt(joint.position.x, random);
+        JitterTheBolt(joint.position.y, random);
+        joint.position.z = static_cast<float>(static_cast<double>(joint.position.z) - drop);
+        if (auto appended = AppendJointTail(joint, matrix); !appended.HasValue())
+            return appended;
+    }
+    // 0x53777b..0x5377b9: the x subtraction stays on the x87 stack; the y and z ones are stored before multiplying.
+    const double toX = static_cast<double>(joint.targetPosition.x) - joint.position.x;
+    const auto toY = static_cast<float>(static_cast<double>(joint.targetPosition.y) - joint.position.y);
+    const auto toZ = static_cast<float>(static_cast<double>(joint.targetPosition.z) - joint.position.z);
+    const glm::vec3 step{static_cast<float>(toX * Step), static_cast<float>(static_cast<double>(toY) * Step),
+                         static_cast<float>(static_cast<double>(toZ) * Step)};
+    for (std::int32_t i = joint.maximumCount - Approach; i < joint.maximumCount - 1; ++i)
+    {
+        MoveJoint(joint, step);
+        JitterTheBolt(joint.position.x, random);
+        JitterTheBolt(joint.position.y, random);
+        if (auto appended = AppendJointTail(joint, matrix); !appended.HasValue())
+            return appended;
+    }
+    joint.position = joint.targetPosition;
+    if (auto appended = AppendJointTail(joint, matrix); !appended.HasValue())
+        return appended;
+    return {};
+}
+
+Core::Expected<void, std::string> LeaveTheChaosSparks(const Kernel::JointState& joint, Crt::CrtRandom& random,
+                                                      Particles::FrameSprites& sprites, Particles::Particles& particles,
+                                                      float worldClock)
+{
+    constexpr std::uint16_t ShinyTexture = 0x5fd;
+    constexpr float ShinyScale = 1.5f;
+    constexpr int FullTurn = Math::FullTurn;
+    constexpr double HalfRed = 0.5;
+    constexpr double GreenShare = static_cast<double>(std::bit_cast<float>(0x3f19999au));
+    const glm::vec3 light{static_cast<float>(static_cast<double>(joint.light.x) * HalfRed),
+                          static_cast<float>(static_cast<double>(joint.light.y) * GreenShare), joint.light.z};
+    for (int sprite = 0; sprite < 2; ++sprite)
+    {
+        // 0x5491e0(0x5fd, target, 1.5, light, 0, turn, 0): MuRet does not store the sprite's owner (Q-C303).
+        const auto rotation = static_cast<float>(random.Next() % FullTurn);
+        static_cast<void>(sprites.Create(ShinyTexture, joint.targetPosition, ShinyScale, light, rotation, 0));
+    }
+    auto created = particles.CreateChecked({Particles::KalimaFanta, joint.targetPosition, joint.angles, light, 0, 1},
+                                           worldClock, random);
+    if (!created.HasValue())
+        return Core::Unexpected(std::format("0x537920: falló la partícula 0x6ed del joint 0x615/2 ({})",
+                                            static_cast<int>(created.Error())));
+    return {};
+}
+
+Core::Expected<void, std::string> StrikeTheGround(Kernel::JointState& joint, Crt::CrtRandom& random,
+                                                  Particles::Particles& particles, float worldClock,
+                                                  const std::function<double(float, float)>& terrainHeight)
+{
+    // 0x53797b..0x5379ac: the target's z, the terrain height at its x and y plus 30 (0x6b8858), and the 6ed/0 at
+    // scale 2 there with the angles. The light is [ebp−0x18..−0x10], which this path does not write (Q-C1625): the
+    // 6ed does not read it at creation and its step (0x547d2b, which runs later in the same logical step, 0x637128)
+    // overwrites it with life · 0.04f before any draw, so MuRet passes (0, 0, 0).
+    constexpr double Above = 30.0;
+    constexpr float StrikeScale = 2.0f; // 0x40000000
+    joint.targetPosition.z = F32(terrainHeight(joint.targetPosition.x, joint.targetPosition.y) + Above);
+    auto created = particles.CreateChecked(
+        {Particles::KalimaFanta, joint.targetPosition, joint.angles, glm::vec3(0), 0, StrikeScale}, worldClock, random);
+    if (!created.HasValue())
+        return Core::Unexpected(std::format("0x5379a7: falló la partícula 0x6ed del joint 0x615/6 ({})",
+                                            static_cast<int>(created.Error())));
+    return {};
+}
+
 // 0x53768f..0x5379ef: the 615/1, /2, /5, /6 and /7. Rebuilds the bolt from +0x24 with its angle matrix (0x5fc8f0): the
 // first 50 − 5 segments shift x and y by rand() % 20 − 10 and lower z by 16 (0x6b8f00; the /6, 13, 0x6b8834; the /7,
 // 20, 0x6b86d0); the next four advance a fifth of what is left to the target (x with the subtraction unrounded, y and z
@@ -1300,43 +1437,13 @@ Core::Expected<void, std::string> StepTrapBolt(Kernel::JointState& joint, Crt::C
         return Core::Unexpected(std::format("0x53770a: faltan el RNG, los sprites, las partículas o la altura del "
                                             "terreno del joint 0x615/{}",
                                             joint.subtype));
-    constexpr std::int32_t Approach = 5;
-    constexpr int JitterSpan = 20, JitterCenter = 10;
     const double drop = strike                            ? 13.0  // 0x6b8834
                         : joint.subtype == ArrivalSubtype ? 20.0  // 0x6b86d0
                                                           : 16.0; // 0x6b8f00
-    constexpr double Step = static_cast<double>(std::bit_cast<float>(0x3e4ccccdu));
     constexpr std::int32_t FadeLife = 4, TailLife = 10;
     constexpr double Fade = static_cast<double>(std::bit_cast<float>(0x3f555555u));
-    const auto jitter = [&](float& axis)
-    { axis = static_cast<float>(static_cast<double>(random->Next() % JitterSpan - JitterCenter) + axis); };
-    joint.position = joint.pathIncrement;
-    const auto matrix = Math::OriginalAngleMatrix(joint.angles);
-    for (std::int32_t i = 0; i < joint.maximumCount - Approach; ++i)
-    {
-        jitter(joint.position.x);
-        jitter(joint.position.y);
-        joint.position.z = static_cast<float>(static_cast<double>(joint.position.z) - drop);
-        if (auto appended = AppendJointTail(joint, matrix); !appended.HasValue())
-            return appended;
-    }
-    // 0x53777b..0x5377b9: the x subtraction stays on the x87 stack; the y and z ones are stored before multiplying.
-    const double toX = static_cast<double>(joint.targetPosition.x) - joint.position.x;
-    const auto toY = static_cast<float>(static_cast<double>(joint.targetPosition.y) - joint.position.y);
-    const auto toZ = static_cast<float>(static_cast<double>(joint.targetPosition.z) - joint.position.z);
-    const glm::vec3 step{static_cast<float>(toX * Step), static_cast<float>(static_cast<double>(toY) * Step),
-                         static_cast<float>(static_cast<double>(toZ) * Step)};
-    for (std::int32_t i = joint.maximumCount - Approach; i < joint.maximumCount - 1; ++i)
-    {
-        MoveJoint(joint, step);
-        jitter(joint.position.x);
-        jitter(joint.position.y);
-        if (auto appended = AppendJointTail(joint, matrix); !appended.HasValue())
-            return appended;
-    }
-    joint.position = joint.targetPosition;
-    if (auto appended = AppendJointTail(joint, matrix); !appended.HasValue())
-        return appended;
+    if (auto rebuilt = RebuildTheTrapBolt(joint, *random, drop); !rebuilt.HasValue())
+        return rebuilt;
     if (joint.life < FadeLife)
         joint.light = {static_cast<float>(static_cast<double>(joint.light.x) * Fade),
                        static_cast<float>(static_cast<double>(joint.light.y) * Fade),
@@ -1346,42 +1453,11 @@ Core::Expected<void, std::string> StepTrapBolt(Kernel::JointState& joint, Crt::C
     if (joint.subtype == ArrivalSubtype || joint.subtype == SummonSubtype)
         return {};
     if (chaos)
-    {
-        constexpr std::uint16_t ShinyTexture = 0x5fd;
-        constexpr float ShinyScale = 1.5f;
-        constexpr int FullTurn = Math::FullTurn;
-        constexpr double HalfRed = 0.5;
-        constexpr double GreenShare = static_cast<double>(std::bit_cast<float>(0x3f19999au));
-        const glm::vec3 light{static_cast<float>(static_cast<double>(joint.light.x) * HalfRed),
-                              static_cast<float>(static_cast<double>(joint.light.y) * GreenShare), joint.light.z};
-        for (int sprite = 0; sprite < 2; ++sprite)
-        {
-            // 0x5491e0(0x5fd, target, 1.5, light, 0, turn, 0): MuRet does not store the sprite's owner (Q-C303).
-            const auto rotation = static_cast<float>(random->Next() % FullTurn);
-            static_cast<void>(sprites->Create(ShinyTexture, joint.targetPosition, ShinyScale, light, rotation, 0));
-        }
-        auto created = particles->CreateChecked(
-            {Particles::KalimaFanta, joint.targetPosition, joint.angles, light, 0, 1}, worldClock, *random);
-        if (!created.HasValue())
-            return Core::Unexpected(std::format("0x537920: falló la partícula 0x6ed del joint 0x615/2 ({})",
-                                                static_cast<int>(created.Error())));
-    }
+        if (auto left = LeaveTheChaosSparks(joint, *random, *sprites, *particles, worldClock); !left.HasValue())
+            return left;
     if (strike)
-    {
-        // 0x53797b..0x5379ac: the target's z, the terrain height at its x and y plus 30 (0x6b8858), and the 6ed/0 at
-        // scale 2 there with the angles. The light is [ebp−0x18..−0x10], which this path does not write (Q-C1625): the
-        // 6ed does not read it at creation and its step (0x547d2b, which runs later in the same logical step, 0x637128)
-        // overwrites it with life · 0.04f before any draw, so MuRet passes (0, 0, 0).
-        constexpr double Above = 30.0;
-        constexpr float StrikeScale = 2.0f; // 0x40000000
-        joint.targetPosition.z = F32(terrainHeight(joint.targetPosition.x, joint.targetPosition.y) + Above);
-        auto created = particles->CreateChecked(
-            {Particles::KalimaFanta, joint.targetPosition, joint.angles, glm::vec3(0), 0, StrikeScale}, worldClock,
-            *random);
-        if (!created.HasValue())
-            return Core::Unexpected(std::format("0x5379a7: falló la partícula 0x6ed del joint 0x615/6 ({})",
-                                                static_cast<int>(created.Error())));
-    }
+        if (auto struck = StrikeTheGround(joint, *random, *particles, worldClock, terrainHeight); !struck.HasValue())
+            return struck;
     joint.tailEnabled = joint.life > TailLife;
     return {};
 }
@@ -2171,6 +2247,259 @@ Core::Expected<void, std::string> StepFamilyJoint(Kernel::JointState& joint, Fam
     return {};
 }
 
+// What a joint outside the families is, for the step of 0x535840.
+struct JointCase
+{
+    bool skill39 = false;
+    bool piercingImpact = false;
+    bool crywolf = false;
+    bool bloodCastle = false;
+    bool fairy = false;
+    bool spiritBeam = false;
+    bool icarus = false;
+    bool piercingTrail = false;
+    bool crywolfArrowTrail = false;
+    bool targetBolt = false;
+    bool swirl = false;
+    bool laser = false;
+    bool noria = false;
+    bool skyBolt = false;
+    bool trapBolt = false;
+    bool meteor = false;
+    bool swordTrail = false;
+    bool sparkle = false;
+    bool fallenSparkle = false;
+    bool setTrail = false;
+    bool setEnergy = false;
+    bool summonEnergy = false;
+    bool boltEnergy = false;
+    bool chargedEnergy = false;
+
+    [[nodiscard]] bool FullSet() const
+    {
+        return sparkle || fallenSparkle || setTrail || setEnergy;
+    }
+    [[nodiscard]] bool Known() const
+    {
+        return crywolf || bloodCastle || fairy || spiritBeam || icarus || noria || skyBolt || trapBolt || meteor ||
+               swordTrail || FullSet() || summonEnergy || boltEnergy || chargedEnergy || crywolfArrowTrail ||
+               piercingTrail || piercingImpact || skill39 || targetBolt || swirl || laser;
+    }
+    [[nodiscard]] bool ActorOwned() const
+    {
+        return swordTrail || FullSet() || summonEnergy || crywolfArrowTrail || piercingTrail || targetBolt;
+    }
+    [[nodiscard]] bool Ownerless() const
+    {
+        return spiritBeam || icarus || noria || skyBolt || trapBolt || meteor || ActorOwned() || piercingImpact ||
+               skill39 || boltEnergy || chargedEnergy || swirl || laser;
+    }
+};
+
+JointCase CaseOf(const Kernel::JointState& joint)
+{
+    const std::int32_t type = joint.type;
+    const std::int32_t subtype = joint.subtype;
+    JointCase kind;
+    kind.skill39 = type == SparkleJoint && subtype == 0x17;
+    kind.piercingImpact = (type == SparkleJoint || type == SparkImpactJoint) && subtype == 6;
+    kind.crywolf = type == 0x697; // 0x5381cb: the step does not read the subtype either.
+    kind.bloodCastle = type == 0x10f && subtype == 3;
+    kind.fairy = type == 0x10f && subtype == 1;
+    kind.spiritBeam = (type == 0x613 || type == 0x6ee) && subtype == 4;
+    kind.icarus = type == 0x610 && subtype == 8;
+    kind.piercingTrail = type == 0x610 && subtype >= 0 && subtype <= 3;
+    kind.crywolfArrowTrail = type == 0x610 && subtype >= ArrowTrailFirst && subtype <= ArrowTrailLast;
+    // The one of Kalima's 0x95 (0x43b0ed), owned by the target character.
+    kind.targetBolt = type == 0x610 && subtype == 6;
+    // The 0x114/1's swirls (0x51c25f), ownerless.
+    kind.swirl = type == SwirlJoint && (subtype == 0 || subtype == 1);
+    // The ray of the 0xd0/1 laser (0x51a5dd), owned by the effect.
+    kind.laser = type == LaserJoint && subtype == LaserSubtype;
+    kind.noria = type == 0x617 && subtype >= 0 && subtype <= 3;
+    kind.skyBolt = type == 0x615 && subtype == 0;
+    kind.trapBolt = type == 0x615 && (subtype == 1 || subtype == 2 || subtype == 5 || subtype == 6 || subtype == 7);
+    kind.meteor = (type == 0x6ee || type == 0x613) && subtype == 9;
+    // Those of what hangs from a player, with the character's ActorState as owner.
+    kind.swordTrail = type == 0x610 && subtype == 4;
+    // The full set's (0x5102c3) and the 5ac/3's (0x52aa5d), with the character's ActorState.
+    // And the quest reward's (0x4ddb80), the 60f/0 and the 60f/0xa.
+    kind.sparkle = type == SparkleJoint &&
+                   (subtype == SparkleSubtype || subtype == WideSparkleSubtype || subtype == FallingSparkleSubtype);
+    kind.fallenSparkle = type == SparkleJoint && subtype == FallenSparkleSubtype;
+    kind.setTrail = type == SetTrailJoint && subtype == SetTrailSubtype;
+    kind.setEnergy = type == EnergyJoint && (subtype == SetEnergySubtype || subtype == SkillEnergySubtype);
+    // The 0x61e decals' (0x518900), owned by the decal's character.
+    kind.summonEnergy = type == EnergyJoint && RisesTowardItsOwner(subtype);
+    // The 0x813's bolts (0x52cb85), ownerless.
+    kind.boltEnergy = type == EnergyJoint && subtype == BoltEnergySubtype;
+    // The charged skill's (0x5189f0), owned by the character, which the step does not read.
+    kind.chargedEnergy = type == EnergyJoint && subtype == ChargedEnergySubtype;
+    return kind;
+}
+
+// What a joint outside the families reads from the step.
+struct JointCaseStep
+{
+    std::size_t index = 0;
+    Crt::CrtRandom* random = nullptr;
+    Models::ClothWorld* cloth = nullptr;
+    Particles::Particles* particles = nullptr;
+    float worldClock = 0;
+    Particles::FrameSprites* sprites = nullptr;
+    Terrain::TerrainLighting* lighting = nullptr;
+    const std::function<double(float, float)>& terrainHeight;
+};
+
+// The cases that do not read their owner, in the original's order.
+Core::Expected<void, std::string> StepTheCase(Kernel::JointState& joint, const JointCase& kind,
+                                              const JointCaseStep& step)
+{
+    if (kind.skill39)
+        if (auto result = StepSkill39Bolt(joint); !result.HasValue())
+            return result;
+    if (kind.skyBolt)
+        if (auto result = StepSkyBolt(joint, step.random); !result.HasValue())
+            return result;
+    if (kind.trapBolt)
+        if (auto result =
+                StepTrapBolt(joint, step.random, step.sprites, step.particles, step.worldClock, step.terrainHeight);
+            !result.HasValue())
+            return result;
+    if (kind.meteor)
+        if (auto result = StepMeteor(joint, step.random); !result.HasValue())
+            return result;
+    if (kind.piercingImpact)
+        if (auto result = StepPiercingImpact(joint); !result.HasValue())
+            return result;
+    if (kind.sparkle)
+        if (auto result = StepSparkle(joint, step.index); !result.HasValue())
+            return result;
+    if (kind.fallenSparkle && joint.life < 10)
+        FadeJointLight(joint, 0x3f44ec4fu); // 0x53b339: the /1 only fades.
+    if (kind.setTrail)
+        if (auto result = StepSetTrail(joint, step.index); !result.HasValue())
+            return result;
+    if (kind.setEnergy)
+        if (auto result = StepSetEnergy(joint, step.index); !result.HasValue())
+            return result;
+    if (kind.piercingTrail)
+        if (auto result = StepPiercingTrailJoint(joint); !result.HasValue())
+            return result;
+    if (kind.crywolfArrowTrail)
+        if (auto result =
+                StepArrowTrail(joint, step.random, step.lighting, step.sprites, step.particles, step.worldClock);
+            !result.HasValue())
+            return result;
+    if (kind.summonEnergy)
+        if (auto result = StepSummonEnergy(joint, step.index, step.random, step.sprites); !result.HasValue())
+            return result;
+    if (kind.boltEnergy)
+        if (auto result = StepBoltEnergy(joint, step.index, step.random, step.sprites); !result.HasValue())
+            return result;
+    if (kind.chargedEnergy)
+        if (auto result = StepChargedEnergy(joint, step.index, step.sprites); !result.HasValue())
+            return result;
+    if (kind.targetBolt)
+        if (auto result = StepTargetBolt(joint, step.random, step.lighting); !result.HasValue())
+            return result;
+    if (kind.swirl)
+        if (auto result = StepSwirl(joint); !result.HasValue())
+            return result;
+    if (kind.laser)
+        StepLaserJoint(joint);
+    return {};
+}
+
+const Fauna::FaunaObject* FaunaOwnerOf(const Kernel::JointState& joint, const JointCase& kind)
+{
+    return (joint.type == 0x613 || joint.type == 0x614 || joint.type == 0x615 || kind.meteor || kind.ActorOwned() ||
+            kind.boltEnergy || kind.chargedEnergy || kind.swirl || kind.laser)
+               ? nullptr
+               : static_cast<const Fauna::FaunaObject*>(joint.ownerContext);
+}
+
+// 0x53801e..0x538055: a null owner turns it off; a dead one also copies. Both go on to tail/life. The owner is the fish
+// or the Kalima player (KalimaBeamOwnerOf).
+void FollowTheKalimaBeamOwner(Kernel::JointState& joint)
+{
+    const std::optional<KalimaBeamOwner> beamOwner = KalimaBeamOwnerOf(joint);
+    joint.alive = beamOwner && beamOwner->alive;
+    if (beamOwner)
+    {
+        joint.position = *beamOwner->position;
+        joint.position.z = 300;
+    }
+}
+
+// 0x538074: the other two branches go straight on to tail/life, without RNG.
+void FadeTheBolt(Kernel::JointState& joint)
+{
+    joint.speed =
+        static_cast<float>(static_cast<double>(joint.speed) + static_cast<double>(joint.subtype == 1 ? 0.3f : 0.1f));
+    constexpr float FirstFade = std::bit_cast<float>(0x3f36db6eu);
+    constexpr float ThirdFade = std::bit_cast<float>(0x3f68ba2eu);
+    const auto faded = static_cast<float>(static_cast<double>(joint.light.x) *
+                                          static_cast<double>(joint.subtype == 1 ? FirstFade : ThirdFade));
+    joint.light = glm::vec3(faded);
+}
+
+// The cases after the owner check, in the original's order.
+Core::Expected<void, std::string> StepTheOwnedCase(Kernel::JointState& joint, const JointCase& kind,
+                                                   const JointCaseStep& step, const Fauna::FaunaObject* owner)
+{
+    if (kind.swordTrail)
+        if (auto result = StepSwordTrail(joint, step.index); !result.HasValue())
+            return result;
+    if (kind.icarus)
+        FollowTheKalimaBeamOwner(joint);
+    if (kind.fairy)
+        if (auto result = StepFairyJoint(joint, *owner, step.index, step.random, step.cloth); !result.HasValue())
+            return result;
+    if (kind.bloodCastle)
+        if (auto result = StepBloodCastleJoint(joint, *owner, step.random); !result.HasValue())
+            return result;
+    if (kind.noria && (joint.subtype == 1 || joint.subtype == 3))
+        FadeTheBolt(joint);
+    return {};
+}
+
+Core::Expected<void, std::string> StepCaseJoint(Kernel::JointState& joint, const JointCaseStep& step,
+                                                std::optional<Math::OriginalMatrix>& frameMatrix)
+{
+    const JointCase kind = CaseOf(joint);
+    if (!kind.Known())
+        return Core::Unexpected(std::format("0x535840: el paso del joint {} ({:#x}/{}) no está portado", step.index,
+                                            joint.type, joint.subtype));
+    // 0x5358bc: the 60f/1 and the 6e8 (the 0x53585e list) neither move nor compute the matrix of 0x53590e; with the
+    // tail, 0x53c393 uses the one the previous joint left in [ebp−0xe8] (AppendWithFrameMatrix).
+    // 0x53590e..0x53597a: the common move precedes the owner read, even if it dies. 0x535932 also skips the sums for
+    // unordered, keeping signed zeros and the position.
+    if (!SkipsTheCommonMove(joint))
+        frameMatrix = MoveCommonly(joint);
+    if (auto stepped = StepTheCase(joint, kind, step); !stepped.HasValue())
+        return stepped;
+    const auto* owner = FaunaOwnerOf(joint, kind);
+    if (owner == nullptr && !kind.Ownerless())
+        return Core::Unexpected(std::format("{}: falta el dueño durable del joint {:#x}/{}",
+                                            kind.fairy         ? "0x536076"
+                                            : kind.bloodCastle ? "0x535efe"
+                                                               : "0x5381ce",
+                                            joint.type, joint.subtype));
+    // The 0x697 copies before checking active.
+    if (kind.crywolf)
+        joint.position = owner->previousPosition;
+    if (!kind.bloodCastle && !kind.fairy && !kind.Ownerless() && owner->active == 0)
+    {
+        joint.alive = false;
+        return {}; // 0x5381e9: no tail and no life decrement.
+    }
+    if (auto stepped = StepTheOwnedCase(joint, kind, step, owner); !stepped.HasValue())
+        return stepped;
+    // 0x53c393: 0x535520 with the matrix of 0x53590e, the one from the start of the step, even if the case turned.
+    return CommonTail(joint, frameMatrix);
+}
+
 Core::Expected<void, std::string>
 StepJointsChecked(std::span<Kernel::JointState> joints, Crt::CrtRandom* random, Models::ClothWorld* cloth,
                   Particles::Particles* particles, float worldClock, Particles::FrameSprites* sprites,
@@ -2210,176 +2539,16 @@ StepJointsChecked(std::span<Kernel::JointState> joints, Crt::CrtRandom* random, 
                 return stepped;
             continue;
         }
-        const bool skill39 = joint.type == SparkleJoint && joint.subtype == 0x17;
-        const bool piercingImpact =
-            (joint.type == SparkleJoint || joint.type == SparkImpactJoint) && joint.subtype == 6;
-        const bool crywolf = joint.type == 0x697; // 0x5381cb: the step does not read the subtype either.
-        const bool bloodCastle = joint.type == 0x10f && joint.subtype == 3;
-        const bool fairy = joint.type == 0x10f && joint.subtype == 1;
-        const bool spiritBeam = (joint.type == 0x613 || joint.type == 0x6ee) && joint.subtype == 4;
-        const bool icarus = joint.type == 0x610 && joint.subtype == 8;
-        const bool piercingTrail = joint.type == 0x610 && joint.subtype >= 0 && joint.subtype <= 3;
-        const bool crywolfArrowTrail =
-            joint.type == 0x610 && joint.subtype >= ArrowTrailFirst && joint.subtype <= ArrowTrailLast;
-        // The one of Kalima's 0x95 (0x43b0ed), owned by the target character.
-        const bool targetBolt = joint.type == 0x610 && joint.subtype == 6;
-        // The 0x114/1's swirls (0x51c25f), ownerless.
-        const bool swirl = joint.type == SwirlJoint && (joint.subtype == 0 || joint.subtype == 1);
-        // The ray of the 0xd0/1 laser (0x51a5dd), owned by the effect.
-        const bool laser = joint.type == LaserJoint && joint.subtype == LaserSubtype;
-        const bool noria = joint.type == 0x617 && joint.subtype >= 0 && joint.subtype <= 3;
-        const bool skyBolt = joint.type == 0x615 && joint.subtype == 0;
-        const bool trapBolt = joint.type == 0x615 && (joint.subtype == 1 || joint.subtype == 2 || joint.subtype == 5 ||
-                                                      joint.subtype == 6 || joint.subtype == 7);
-        const bool meteor = (joint.type == 0x6ee || joint.type == 0x613) && joint.subtype == 9;
-        // Those of what hangs from a player, with the character's ActorState as owner.
-        const bool swordTrail = joint.type == 0x610 && joint.subtype == 4;
-        // The full set's (0x5102c3) and the 5ac/3's (0x52aa5d), with the character's ActorState.
-        // And the quest reward's (0x4ddb80), the 60f/0 and the 60f/0xa.
-        const bool sparkle =
-            joint.type == SparkleJoint && (joint.subtype == SparkleSubtype || joint.subtype == WideSparkleSubtype ||
-                                           joint.subtype == FallingSparkleSubtype);
-        const bool fallenSparkle = joint.type == SparkleJoint && joint.subtype == FallenSparkleSubtype;
-        const bool setTrail = joint.type == SetTrailJoint && joint.subtype == SetTrailSubtype;
-        const bool setEnergy =
-            joint.type == EnergyJoint && (joint.subtype == SetEnergySubtype || joint.subtype == SkillEnergySubtype);
-        const bool fullSet = sparkle || fallenSparkle || setTrail || setEnergy;
-        // The 0x61e decals' (0x518900), owned by the decal's character.
-        const bool summonEnergy = joint.type == EnergyJoint && RisesTowardItsOwner(joint.subtype);
-        // The 0x813's bolts (0x52cb85), ownerless.
-        const bool boltEnergy = joint.type == EnergyJoint && joint.subtype == BoltEnergySubtype;
-        // The charged skill's (0x5189f0), owned by the character, which the step does not read.
-        const bool chargedEnergy = joint.type == EnergyJoint && joint.subtype == ChargedEnergySubtype;
-        if (!crywolf && !bloodCastle && !fairy && !spiritBeam && !icarus && !noria && !skyBolt && !trapBolt &&
-            !meteor && !swordTrail && !fullSet && !summonEnergy && !boltEnergy && !chargedEnergy &&
-            !crywolfArrowTrail && !piercingTrail && !piercingImpact && !skill39 && !targetBolt && !swirl && !laser)
-            return Core::Unexpected(
-                std::format("0x535840: el paso del joint {} ({:#x}/{}) no está portado", i, joint.type, joint.subtype));
-        // 0x5358bc: the 60f/1 and the 6e8 (the 0x53585e list) neither move nor compute the matrix of 0x53590e; with the
-        // tail, 0x53c393 uses the one the previous joint left in [ebp−0xe8] (AppendWithFrameMatrix).
-        // 0x53590e..0x53597a: the common move precedes the owner read, even if it dies.
-        const bool still = SkipsTheCommonMove(joint);
-        if (!still)
-            frameMatrix = Math::OriginalAngleMatrix(joint.angles);
-        // 0x535932 also skips the sums for unordered, keeping signed zeros and the position.
-        if (!still && (joint.speed < 0 || joint.speed > 0))
-        {
-            const auto moved = Math::OriginalVectorRotate({0, -joint.speed, 0}, *frameMatrix);
-            joint.position = {static_cast<float>(static_cast<double>(joint.position.x) + moved.x),
-                              static_cast<float>(static_cast<double>(joint.position.y) + moved.y),
-                              static_cast<float>(static_cast<double>(joint.position.z) + moved.z)};
-        }
-        if (skill39)
-            if (auto result = StepSkill39Bolt(joint); !result.HasValue())
-                return result;
-        if (skyBolt)
-            if (auto result = StepSkyBolt(joint, random); !result.HasValue())
-                return result;
-        if (trapBolt)
-            if (auto result = StepTrapBolt(joint, random, sprites, particles, worldClock, terrainHeight);
-                !result.HasValue())
-                return result;
-        if (meteor)
-            if (auto result = StepMeteor(joint, random); !result.HasValue())
-                return result;
-        if (piercingImpact)
-            if (auto result = StepPiercingImpact(joint); !result.HasValue())
-                return result;
-        if (sparkle)
-            if (auto result = StepSparkle(joint, i); !result.HasValue())
-                return result;
-        if (fallenSparkle && joint.life < 10)
-            FadeJointLight(joint, 0x3f44ec4fu); // 0x53b339: the /1 only fades.
-        if (setTrail)
-            if (auto result = StepSetTrail(joint, i); !result.HasValue())
-                return result;
-        if (setEnergy)
-            if (auto result = StepSetEnergy(joint, i); !result.HasValue())
-                return result;
-        if (piercingTrail)
-            if (auto result = StepPiercingTrailJoint(joint); !result.HasValue())
-                return result;
-        if (crywolfArrowTrail)
-            if (auto result = StepArrowTrail(joint, random, lighting, sprites, particles, worldClock);
-                !result.HasValue())
-                return result;
-        if (summonEnergy)
-            if (auto result = StepSummonEnergy(joint, i, random, sprites); !result.HasValue())
-                return result;
-        if (boltEnergy)
-            if (auto result = StepBoltEnergy(joint, i, random, sprites); !result.HasValue())
-                return result;
-        if (chargedEnergy)
-            if (auto result = StepChargedEnergy(joint, i, sprites); !result.HasValue())
-                return result;
-        if (targetBolt)
-            if (auto result = StepTargetBolt(joint, random, lighting); !result.HasValue())
-                return result;
-        if (swirl)
-            if (auto result = StepSwirl(joint); !result.HasValue())
-                return result;
-        if (laser)
-            StepLaserJoint(joint);
-        const bool actorOwned =
-            swordTrail || fullSet || summonEnergy || crywolfArrowTrail || piercingTrail || targetBolt;
-        const auto* owner = (joint.type == 0x613 || joint.type == 0x614 || joint.type == 0x615 || meteor ||
-                             actorOwned || boltEnergy || chargedEnergy || swirl || laser)
-                                ? nullptr
-                                : static_cast<const Fauna::FaunaObject*>(joint.ownerContext);
-        const bool ownerless = spiritBeam || icarus || noria || skyBolt || trapBolt || meteor || actorOwned ||
-                               piercingImpact || skill39 || boltEnergy || chargedEnergy || swirl || laser;
-        if (owner == nullptr && !ownerless)
-            return Core::Unexpected(std::format("{}: falta el dueño durable del joint {:#x}/{}",
-                                                fairy         ? "0x536076"
-                                                : bloodCastle ? "0x535efe"
-                                                              : "0x5381ce",
-                                                joint.type, joint.subtype));
-        // The 0x697 copies before checking active.
-        if (crywolf)
-            joint.position = owner->previousPosition;
-        if (!bloodCastle && !fairy && !ownerless && owner->active == 0)
-        {
-            joint.alive = false;
-            continue; // 0x5381e9: no tail and no life decrement.
-        }
-        if (swordTrail)
-            if (auto result = StepSwordTrail(joint, i); !result.HasValue())
-                return result;
-        if (icarus)
-        {
-            // 0x53801e..0x538055: a null owner turns it off; a dead one also copies. Both go on to tail/life. The owner
-            // is the fish or the Kalima player (KalimaBeamOwnerOf).
-            const std::optional<KalimaBeamOwner> beamOwner = KalimaBeamOwnerOf(joint);
-            joint.alive = beamOwner && beamOwner->alive;
-            if (beamOwner)
-            {
-                joint.position = *beamOwner->position;
-                joint.position.z = 300;
-            }
-        }
-        if (fairy)
-            if (auto result = StepFairyJoint(joint, *owner, i, random, cloth); !result.HasValue())
-                return result;
-        if (bloodCastle)
-            if (auto result = StepBloodCastleJoint(joint, *owner, random); !result.HasValue())
-                return result;
-        if (noria && (joint.subtype == 1 || joint.subtype == 3))
-        {
-            // 0x538074: the other two branches go straight on to tail/life, without RNG.
-            joint.speed = static_cast<float>(static_cast<double>(joint.speed) +
-                                             static_cast<double>(joint.subtype == 1 ? 0.3f : 0.1f));
-            constexpr float FirstFade = std::bit_cast<float>(0x3f36db6eu);
-            constexpr float ThirdFade = std::bit_cast<float>(0x3f68ba2eu);
-            const auto faded = static_cast<float>(static_cast<double>(joint.light.x) *
-                                                  static_cast<double>(joint.subtype == 1 ? FirstFade : ThirdFade));
-            joint.light = glm::vec3(faded);
-        }
-        // 0x53c393: 0x535520 with the matrix of 0x53590e, the one from the start of the step, even if the case turned.
-        if (auto appended = AppendWithFrameMatrix(joint, frameMatrix); !appended.HasValue())
-            return appended;
-        joint.life = std::bit_cast<std::int32_t>(std::bit_cast<std::uint32_t>(joint.life) - 1u);
-        if (joint.life < 0)
-            joint.alive = false;
+        const JointCaseStep step{.index = i,
+                                 .random = random,
+                                 .cloth = cloth,
+                                 .particles = particles,
+                                 .worldClock = worldClock,
+                                 .sprites = sprites,
+                                 .lighting = lighting,
+                                 .terrainHeight = terrainHeight};
+        if (auto stepped = StepCaseJoint(joint, step, frameMatrix); !stepped.HasValue())
+            return stepped;
     }
     return {};
 }

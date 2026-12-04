@@ -86,6 +86,61 @@ void CreateBootsMist(Particle& p, Crt::CrtRandom& random, const glm::vec3& light
     p.scale = F32(static_cast<double>(random.Next() % ScaleSpan + ScaleSpan) * ScaleStep);
     Jitter(p, random, ShortLife, 40);
 }
+Core::Expected<void, ParticleError> CreateTheWaterfallMist(Particle& p, Crt::CrtRandom& random,
+                                                           std::optional<std::int32_t> scene, float scaleArgument,
+                                                           const glm::vec3& lightArgument)
+{
+    constexpr int MistSpan = 6, FallSpan = 3, ObjectMistLife = 40;
+    if (p.subtype == ObjectSubtype)
+    {
+        p.life = ObjectMistLife;
+        p.scale = F32(static_cast<double>(random.Next() % MistSpan + MistSpan) * Tenth + scaleArgument);
+    }
+    else
+        p.scale = F32(static_cast<double>(random.Next() % MistSpan + MistSpan) * Tenth);
+    const int fall = -3 - random.Next() % FallSpan;
+    // 0x543fcd queries Scene after R2 and before the vz store at 0x543fd8. The /1 overrides that light (0x544057)
+    // without reading it: it does not ask for it.
+    const bool arm = p.subtype == ArmMistSubtype;
+    if (!scene && !arm)
+        return Core::Unexpected(ParticleError::MissingScene);
+    p.velocity.z = static_cast<float>(fall);
+    if (scene)
+        p.light = glm::vec3(*scene == SelectionScene ? 0.25f : 0.4f);
+    Jitter(p, random, ShortLife, 40);
+    if (arm)
+    {
+        // 0x544057..0x544085: the light (0; 0.4f; 0.4f) from ebx, life 50 and another fall −3 − rand() % 3: seven
+        // rand().
+        constexpr float Cyan = std::bit_cast<float>(0x3ecccccdu);
+        constexpr std::int32_t ArmLife = 50;
+        p.light = {0.0f, Cyan, Cyan};
+        p.life = ArmLife;
+        p.velocity.z = static_cast<float>(-3 - random.Next() % FallSpan);
+    }
+    if (p.subtype == BootsMistSubtype)
+        CreateBootsMist(p, random, lightArgument);
+    return {};
+}
+void CreateTheWaterfallFall(Particle& p, Crt::CrtRandom& random, float scaleArgument)
+{
+    constexpr int FallSpan = 5, FallBase = 7;
+    constexpr float FallScale = 1.6f;
+    if (p.type == KalimaWaterfallLast && p.subtype == BrazierFallSubtype)
+    {
+        // 0x543f21..0x543f47: the argument's scale plus 0.6f (0x6b8a20) and the fall −12 − rand() % 5.
+        constexpr int BrazierFallBase = 12;
+        constexpr double BrazierGrowth = static_cast<double>(std::bit_cast<float>(0x3f19999au));
+        p.scale = F32(static_cast<double>(scaleArgument) + BrazierGrowth);
+        p.velocity.z = static_cast<float>(-BrazierFallBase - random.Next() % FallSpan);
+    }
+    else
+    {
+        p.scale = p.subtype == ObjectSubtype ? F32(static_cast<double>(scaleArgument) + FallScale) : FallScale;
+        p.velocity.z = static_cast<float>(-FallBase - random.Next() % FallSpan);
+    }
+    p.light = glm::vec3(0.2f);
+}
 Core::Expected<void, ParticleError> CreateWaterfall(Particle& p, Crt::CrtRandom& random,
                                                     std::optional<std::int32_t> scene)
 {
@@ -103,55 +158,8 @@ Core::Expected<void, ParticleError> CreateWaterfall(Particle& p, Crt::CrtRandom&
     p.life = LongLife;
     p.rotation = static_cast<float>(random.Next() % FullTurn);
     if (p.type == KalimaWaterfallMist)
-    {
-        constexpr int MistSpan = 6, FallSpan = 3, ObjectMistLife = 40;
-        if (p.subtype == ObjectSubtype)
-        {
-            p.life = ObjectMistLife;
-            p.scale = F32(static_cast<double>(random.Next() % MistSpan + MistSpan) * Tenth + scaleArgument);
-        }
-        else
-            p.scale = F32(static_cast<double>(random.Next() % MistSpan + MistSpan) * Tenth);
-        const int fall = -3 - random.Next() % FallSpan;
-        // 0x543fcd queries Scene after R2 and before the vz store at 0x543fd8. The /1 overrides that light (0x544057)
-        // without reading it: it does not ask for it.
-        const bool arm = p.subtype == ArmMistSubtype;
-        if (!scene && !arm)
-            return Core::Unexpected(ParticleError::MissingScene);
-        p.velocity.z = static_cast<float>(fall);
-        if (scene)
-            p.light = glm::vec3(*scene == SelectionScene ? 0.25f : 0.4f);
-        Jitter(p, random, ShortLife, 40);
-        if (arm)
-        {
-            // 0x544057..0x544085: the light (0; 0.4f; 0.4f) from ebx, life 50 and another fall −3 − rand() % 3: seven
-            // rand().
-            constexpr float Cyan = std::bit_cast<float>(0x3ecccccdu);
-            constexpr std::int32_t ArmLife = 50;
-            p.light = {0.0f, Cyan, Cyan};
-            p.life = ArmLife;
-            p.velocity.z = static_cast<float>(-3 - random.Next() % FallSpan);
-        }
-        if (p.subtype == BootsMistSubtype)
-            CreateBootsMist(p, random, lightArgument);
-        return {};
-    }
-    constexpr int FallSpan = 5, FallBase = 7;
-    constexpr float FallScale = 1.6f;
-    if (p.type == KalimaWaterfallLast && p.subtype == BrazierFallSubtype)
-    {
-        // 0x543f21..0x543f47: the argument's scale plus 0.6f (0x6b8a20) and the fall −12 − rand() % 5.
-        constexpr int BrazierFallBase = 12;
-        constexpr double BrazierGrowth = static_cast<double>(std::bit_cast<float>(0x3f19999au));
-        p.scale = F32(static_cast<double>(scaleArgument) + BrazierGrowth);
-        p.velocity.z = static_cast<float>(-BrazierFallBase - random.Next() % FallSpan);
-    }
-    else
-    {
-        p.scale = p.subtype == ObjectSubtype ? F32(static_cast<double>(scaleArgument) + FallScale) : FallScale;
-        p.velocity.z = static_cast<float>(-FallBase - random.Next() % FallSpan);
-    }
-    p.light = glm::vec3(0.2f);
+        return CreateTheWaterfallMist(p, random, scene, scaleArgument, lightArgument);
+    CreateTheWaterfallFall(p, random, scaleArgument);
     return {};
 }
 // 0x544295..0x544318 (6f2/2, 6f3/2) and 0x543e14..0x543e97 (6f4/4), the splashes of Kundun's joint: life 6, the rise
@@ -336,32 +344,48 @@ void StepFanta(Particle& p)
     p.position.z = F32(static_cast<double>(p.position.z) + 1);
     p.light = glm::vec3(F32(static_cast<double>(p.life) * FantaLight));
 }
+void StepTheWaterfallMist(Particle& p, Crt::CrtRandom& random)
+{
+    p.scale = F32(static_cast<double>(p.scale) + MistGrowth);
+    for (int axis = 0; axis < 2; ++axis)
+        p.velocity[axis] = F32(static_cast<double>(random.Next() % ShortLife - LifeSpan) * Tenth);
+    // 0x548059: fst, the sum stays on the x87 stack for the 6f1/3 subtraction.
+    const double rise = static_cast<double>(p.velocity.z) + Tenth;
+    p.velocity.z = F32(rise);
+    if (p.life < LifeSpan)
+        ScaleParticleLight(p, MistFade);
+    // 0x54808a..0x5480ab: the /1 also fades by 0.95238101f (0x6ba264).
+    if (p.subtype == ArmMistSubtype)
+        ScaleParticleLight(p, static_cast<double>(std::bit_cast<float>(0x3f73cf3eu)));
+    if (p.subtype == BootsMistSubtype)
+    {
+        // 0x5480b7..0x5480ed: the scale drops 0.038f, vz is the unrounded sum minus 0.02f and the light by
+        // 0.98039216f.
+        constexpr double Shrink = static_cast<double>(std::bit_cast<float>(0x3d1ba5e3u));    // 0x6ba344, 0.038f
+        constexpr double Sink = static_cast<double>(std::bit_cast<float>(0x3ca3d70au));      // 0x6b8b90, 0.02f
+        constexpr double BootsFade = static_cast<double>(std::bit_cast<float>(0x3f7afafbu)); // 0x6ba340
+        p.scale = F32(static_cast<double>(p.scale) - Shrink);
+        p.velocity.z = F32(rise - Sink);
+        ScaleParticleLight(p, BootsFade);
+    }
+}
+void StepTheFootstep(Particle& p, Crt::CrtRandom& random)
+{
+    constexpr int WalkSpan = 10, WalkCenter = 5;
+    p.scale = F32(static_cast<double>(p.scale) + Tenth);
+    for (int axis = 0; axis < 2; ++axis)
+        p.position[axis] = F32(static_cast<double>(random.Next() % WalkSpan - WalkCenter) + p.position[axis]);
+    constexpr int FootstepFade = 8;
+    if (p.life < FootstepFade)
+        ScaleParticleLight(p, Fade);
+    else if (p.life > ShortLife)
+        ScaleParticleLight(p, Brighten);
+}
 void StepWaterfall(Particle& p, Crt::CrtRandom& random)
 {
     if (p.type == KalimaWaterfallMist)
     {
-        p.scale = F32(static_cast<double>(p.scale) + MistGrowth);
-        for (int axis = 0; axis < 2; ++axis)
-            p.velocity[axis] = F32(static_cast<double>(random.Next() % ShortLife - LifeSpan) * Tenth);
-        // 0x548059: fst, the sum stays on the x87 stack for the 6f1/3 subtraction.
-        const double rise = static_cast<double>(p.velocity.z) + Tenth;
-        p.velocity.z = F32(rise);
-        if (p.life < LifeSpan)
-            ScaleParticleLight(p, MistFade);
-        // 0x54808a..0x5480ab: the /1 also fades by 0.95238101f (0x6ba264).
-        if (p.subtype == ArmMistSubtype)
-            ScaleParticleLight(p, static_cast<double>(std::bit_cast<float>(0x3f73cf3eu)));
-        if (p.subtype == BootsMistSubtype)
-        {
-            // 0x5480b7..0x5480ed: the scale drops 0.038f, vz is the unrounded sum minus 0.02f and the light by
-            // 0.98039216f.
-            constexpr double Shrink = static_cast<double>(std::bit_cast<float>(0x3d1ba5e3u));    // 0x6ba344, 0.038f
-            constexpr double Sink = static_cast<double>(std::bit_cast<float>(0x3ca3d70au));      // 0x6b8b90, 0.02f
-            constexpr double BootsFade = static_cast<double>(std::bit_cast<float>(0x3f7afafbu)); // 0x6ba340
-            p.scale = F32(static_cast<double>(p.scale) - Shrink);
-            p.velocity.z = F32(rise - Sink);
-            ScaleParticleLight(p, BootsFade);
-        }
+        StepTheWaterfallMist(p, random);
         return;
     }
     if (p.type == WaterfallSplash || p.type == WaterfallSplash + 1)
@@ -373,15 +397,7 @@ void StepWaterfall(Particle& p, Crt::CrtRandom& random)
     }
     if (p.type == KalimaWaterfallLast && p.subtype == 1)
     {
-        constexpr int WalkSpan = 10, WalkCenter = 5;
-        p.scale = F32(static_cast<double>(p.scale) + Tenth);
-        for (int axis = 0; axis < 2; ++axis)
-            p.position[axis] = F32(static_cast<double>(random.Next() % WalkSpan - WalkCenter) + p.position[axis]);
-        constexpr int FootstepFade = 8;
-        if (p.life < FootstepFade)
-            ScaleParticleLight(p, Fade);
-        else if (p.life > ShortLife)
-            ScaleParticleLight(p, Brighten);
+        StepTheFootstep(p, random);
         return;
     }
     if (p.type == KalimaWaterfallLast && p.subtype == KundunDebrisSubtype)
@@ -412,6 +428,94 @@ void StepWaterfall(Particle& p, Crt::CrtRandom& random)
     else if (p.life > ShortLife)
         ScaleParticleLight(p, Brighten);
 }
+// 0x54007f: the 5ac/1 (the trail of Icarus's 0x5ac effect) only lives 50, without rand(). 0x540140: the /5
+// lives 25, without rand(). 0x53ffb9: the 5ac/9 lives ftol(scale · 40), without rand().
+void CreateTheKalimaFlare(Particle& p, Crt::CrtRandom& random)
+{
+    constexpr std::int32_t TrailLife = 50, FiveLife = 25;
+    constexpr double NineLifePerScale = 40.0;
+    if (p.subtype == FlareTrail)
+        p.life = TrailLife;
+    else if (p.subtype == FlareFive)
+        p.life = FiveLife;
+    else if (p.subtype == FlareNine)
+        p.life = Math::FtolLow(static_cast<double>(p.scale) * NineLifePerScale);
+    else
+        CreateFlare(p, random);
+}
+
+// 0x543b82..0x543be5: life 24, the two speed rand() and, with the /5, the life at 20 (the /6, 32). 0x543aed:
+// the /7 lives 15, with the scale rand() % 30 · 0.01f plus the requested one and the position shifted (rand() %
+// 10) · 0.1f − 0.5 in x, y and z, before the speed.
+void CreateTheFanta(Particle& p, Crt::CrtRandom& random)
+{
+    constexpr int FantaLife = 24, ShortFantaLife = 20, LongFantaLife = 32, Center = 5, SwirlLife = 15;
+    constexpr int SwirlSpan = 30, ShiftSpan = 10;
+    if (p.subtype == SwirlFantaSubtype)
+    {
+        p.life = SwirlLife;
+        p.scale = F32(static_cast<double>(random.Next() % SwirlSpan) * Hundredth + static_cast<double>(p.scale));
+        for (int axis = 0; axis < 3; ++axis)
+            p.position[axis] = F32((static_cast<double>(random.Next() % ShiftSpan) * Tenth - 0.5) +
+                                   static_cast<double>(p.position[axis]));
+    }
+    else
+        p.life = FantaLife;
+    p.velocity.x = F32(static_cast<double>(random.Next() % LifeSpan - Center) * static_cast<double>(0.4f));
+    p.velocity.y = 0;
+    p.velocity.z = F32(static_cast<double>(random.Next() % LifeSpan + Center) * static_cast<double>(0.2f));
+    if (p.subtype == ShortFantaSubtype)
+        p.life = ShortFantaLife;
+    else if (p.subtype == LongFantaSubtype)
+        p.life = LongFantaLife; // 0x543bdc..0x543be5
+    p.start = p.position;
+}
+
+// 0x543d68..0x543dba: life 20, the turn (the 0.5 scale is written between the rand() and its remainder), 50
+// higher (0x6b86b0, fld, fadd and fstp) and the rise rand() % 5 + 10 (fild). It does not touch the light: the
+// requested one stays.
+void CreateTheKundunDebris(Particle& p, Crt::CrtRandom& random)
+{
+    constexpr int RiseSpan = 5, RiseBase = 10;
+    constexpr double Lift = 50.0;
+    p.life = ShortLife;
+    p.scale = 0.5f;
+    p.rotation = static_cast<float>(random.Next() % FullTurn);
+    p.position.z = F32(static_cast<double>(p.position.z) + Lift);
+    p.velocity.z = static_cast<float>(random.Next() % RiseSpan + RiseBase);
+}
+
+// 0x543dc0..0x543e0a: life 20, the turn, the scale 1.6f (0x3fcccccd) and the fall −7 − rand() % 5. Unlike the
+// 6f4/0, it does not touch the light: the requested one stays.
+void CreateTheKundunFall(Particle& p, Crt::CrtRandom& random)
+{
+    constexpr int FallSpan = 5, FallBase = 7;
+    p.life = ShortLife;
+    p.rotation = static_cast<float>(random.Next() % FullTurn);
+    p.scale = std::bit_cast<float>(0x3fcccccdu);
+    p.velocity.z = static_cast<float>(-FallBase - random.Next() % FallSpan);
+}
+
+void CreateTheSplash(Particle& p, Crt::CrtRandom& random)
+{
+    constexpr int RiseSpan = 5, RiseBase = 2;
+    if (p.subtype == SplashObjectSubtype)
+    {
+        const float scaleArgument = p.scale;
+        p.rotation = static_cast<float>(random.Next() % FullTurn);
+        p.scale = F32(static_cast<double>(random.Next() % LifeSpan + LifeSpan) * FantaShrink);
+        p.life = ShortLife;
+        p.velocity.z = static_cast<float>(random.Next() % RiseSpan + RiseBase);
+        p.scale = F32(static_cast<double>(random.Next() % LifeSpan + LifeSpan) * FantaShrink + scaleArgument);
+        Jitter(p, random, 40, ShortLife);
+        return;
+    }
+    p.life = ShortLife;
+    p.velocity.z = static_cast<float>(random.Next() % RiseSpan + RiseBase);
+    p.rotation = static_cast<float>(random.Next() % FullTurn);
+    p.scale = F32(static_cast<double>(random.Next() % LifeSpan + LifeSpan) * FantaShrink);
+    Jitter(p, random, 40, ShortLife);
+}
 } // namespace
 bool IsKalimaParticle(std::int32_t type, std::int32_t subtype)
 {
@@ -435,104 +539,23 @@ Core::Expected<void, ParticleError> CreateKalimaParticle(Particle& p, Crt::CrtRa
                                                          std::optional<std::int32_t> scene)
 {
     if (p.type == KalimaFlare)
-    {
-        // 0x54007f: the 5ac/1 (the trail of Icarus's 0x5ac effect) only lives 50, without rand(). 0x540140: the /5
-        // lives 25, without rand(). 0x53ffb9: the 5ac/9 lives ftol(scale · 40), without rand().
-        constexpr std::int32_t TrailLife = 50, FiveLife = 25;
-        constexpr double NineLifePerScale = 40.0;
-        if (p.subtype == FlareTrail)
-            p.life = TrailLife;
-        else if (p.subtype == FlareFive)
-            p.life = FiveLife;
-        else if (p.subtype == FlareNine)
-            p.life = Math::FtolLow(static_cast<double>(p.scale) * NineLifePerScale);
-        else
-            CreateFlare(p, random);
-        return {};
-    }
-    if (p.type == KalimaFanta || p.type == CrywolfFanta)
-    {
-        // 0x543b82..0x543be5: life 24, the two speed rand() and, with the /5, the life at 20 (the /6, 32). 0x543aed:
-        // the /7 lives 15, with the scale rand() % 30 · 0.01f plus the requested one and the position shifted (rand() %
-        // 10) · 0.1f − 0.5 in x, y and z, before the speed.
-        constexpr int FantaLife = 24, ShortFantaLife = 20, LongFantaLife = 32, Center = 5, SwirlLife = 15;
-        constexpr int SwirlSpan = 30, ShiftSpan = 10;
-        if (p.subtype == SwirlFantaSubtype)
-        {
-            p.life = SwirlLife;
-            p.scale = F32(static_cast<double>(random.Next() % SwirlSpan) * Hundredth + static_cast<double>(p.scale));
-            for (int axis = 0; axis < 3; ++axis)
-                p.position[axis] = F32((static_cast<double>(random.Next() % ShiftSpan) * Tenth - 0.5) +
-                                       static_cast<double>(p.position[axis]));
-        }
-        else
-            p.life = FantaLife;
-        p.velocity.x = F32(static_cast<double>(random.Next() % LifeSpan - Center) * static_cast<double>(0.4f));
-        p.velocity.y = 0;
-        p.velocity.z = F32(static_cast<double>(random.Next() % LifeSpan + Center) * static_cast<double>(0.2f));
-        if (p.subtype == ShortFantaSubtype)
-            p.life = ShortFantaLife;
-        else if (p.subtype == LongFantaSubtype)
-            p.life = LongFantaLife; // 0x543bdc..0x543be5
-        p.start = p.position;
-        return {};
-    }
-    if (p.type == KalimaWaterfallLast && p.subtype == KundunDebrisSubtype)
-    {
-        // 0x543d68..0x543dba: life 20, the turn (the 0.5 scale is written between the rand() and its remainder), 50
-        // higher (0x6b86b0, fld, fadd and fstp) and the rise rand() % 5 + 10 (fild). It does not touch the light: the
-        // requested one stays.
-        constexpr int RiseSpan = 5, RiseBase = 10;
-        constexpr double Lift = 50.0;
-        p.life = ShortLife;
-        p.scale = 0.5f;
-        p.rotation = static_cast<float>(random.Next() % FullTurn);
-        p.position.z = F32(static_cast<double>(p.position.z) + Lift);
-        p.velocity.z = static_cast<float>(random.Next() % RiseSpan + RiseBase);
-        return {};
-    }
-    if (p.type == KalimaWaterfallLast && p.subtype == KundunFallSubtype)
-    {
-        // 0x543dc0..0x543e0a: life 20, the turn, the scale 1.6f (0x3fcccccd) and the fall −7 − rand() % 5. Unlike the
-        // 6f4/0, it does not touch the light: the requested one stays.
-        constexpr int FallSpan = 5, FallBase = 7;
-        p.life = ShortLife;
-        p.rotation = static_cast<float>(random.Next() % FullTurn);
-        p.scale = std::bit_cast<float>(0x3fcccccdu);
-        p.velocity.z = static_cast<float>(-FallBase - random.Next() % FallSpan);
-        return {};
-    }
-    if (p.type == KalimaWaterfallLast && p.subtype == KundunSplashLastSubtype)
-    {
-        // 0x543e14..0x543e97: like the 6f2/2, with a scale of 0.2f (0x6b8854) per step.
+        CreateTheKalimaFlare(p, random);
+    else if (p.type == KalimaFanta || p.type == CrywolfFanta)
+        CreateTheFanta(p, random);
+    else if (p.type == KalimaWaterfallLast && p.subtype == KundunDebrisSubtype)
+        CreateTheKundunDebris(p, random);
+    else if (p.type == KalimaWaterfallLast && p.subtype == KundunFallSubtype)
+        CreateTheKundunFall(p, random);
+    // 0x543e14..0x543e97: like the 6f2/2, with a scale of 0.2f (0x6b8854) per step.
+    else if (p.type == KalimaWaterfallLast && p.subtype == KundunSplashLastSubtype)
         CreateKundunSplash(p, random, static_cast<double>(std::bit_cast<float>(0x3e4ccccdu)));
-        return {};
-    }
-    if (p.subtype == KundunSplashSubtype && (p.type == WaterfallSplash || p.type == WaterfallSplash + 1))
-    {
-        // 0x544295..0x544318: a scale of 0.1f (0x6b87b8) per step.
+    // 0x544295..0x544318: a scale of 0.1f (0x6b87b8) per step.
+    else if (p.subtype == KundunSplashSubtype && (p.type == WaterfallSplash || p.type == WaterfallSplash + 1))
         CreateKundunSplash(p, random, Tenth);
-        return {};
-    }
-    if (p.type < WaterfallSplash || p.type == KalimaWaterfallLast)
+    else if (p.type < WaterfallSplash || p.type == KalimaWaterfallLast)
         return CreateWaterfall(p, random, scene);
-    constexpr int RiseSpan = 5, RiseBase = 2;
-    if (p.subtype == SplashObjectSubtype)
-    {
-        const float scaleArgument = p.scale;
-        p.rotation = static_cast<float>(random.Next() % FullTurn);
-        p.scale = F32(static_cast<double>(random.Next() % LifeSpan + LifeSpan) * FantaShrink);
-        p.life = ShortLife;
-        p.velocity.z = static_cast<float>(random.Next() % RiseSpan + RiseBase);
-        p.scale = F32(static_cast<double>(random.Next() % LifeSpan + LifeSpan) * FantaShrink + scaleArgument);
-        Jitter(p, random, 40, ShortLife);
-        return {};
-    }
-    p.life = ShortLife;
-    p.velocity.z = static_cast<float>(random.Next() % RiseSpan + RiseBase);
-    p.rotation = static_cast<float>(random.Next() % FullTurn);
-    p.scale = F32(static_cast<double>(random.Next() % LifeSpan + LifeSpan) * FantaShrink);
-    Jitter(p, random, 40, ShortLife);
+    else
+        CreateTheSplash(p, random);
     return {};
 }
 Core::Expected<void, ParticleError> StepKalimaParticle(Particle& p, Crt::CrtRandom& random, const float* clock,

@@ -88,20 +88,102 @@ bool IsOwnerBirthFairySpark(std::int32_t type, std::int32_t subtype)
     return type == FairySparkParticle && subtype == OwnerBirthSparkSubtype;
 }
 
+namespace
+{
+void CreateTheShine(Particle& particle, Crt::CrtRandom& random)
+{
+    // 0x542ab9..0x542acd: the subtypes other than the /2 return without rand and keep the prefix's scale.
+    particle.life = 18;
+    particle.angles.x = 45.0f;
+    if (particle.subtype != FallingShineSubtype)
+        return;
+    particle.life = FallingShineLife;
+    const int turn = random.Next() % FallingShineTurns;
+    particle.velocity = FallingShineVelocity;
+    particle.rotation = static_cast<float>(turn);
+}
+
+void CreateTheMovingSpark(Particle& particle, float scale, Crt::CrtRandom& random)
+{
+    const std::int32_t subtype = particle.subtype;
+    particle.life = (random.Next() & 15) + 24;
+    particle.angles.z = static_cast<float>(random.Next() % 360);
+    const auto matrix = Math::OriginalAngleMatrix(particle.angles);
+    particle.verticalSpeed = static_cast<float>((random.Next() & 15) + 6);
+    float forward = static_cast<float>(static_cast<double>(random.Next() % 20 + 20) * SparkScaleStep);
+    if (subtype == PushSparkSubtype)
+    {
+        // 0x5404ad..0x5404ca: after the five rolls and the matrix, before turning the local vector.
+        particle.scale *= PushSparkScale;
+        forward = static_cast<float>(static_cast<double>(forward) * PushSparkSpeed);
+    }
+    else if (subtype == StrongSparkSubtype)
+    {
+        particle.scale = static_cast<float>(static_cast<double>(particle.scale) * StrongSparkScale);
+        forward = static_cast<float>(static_cast<double>(forward) * StrongSparkSpeed);
+    }
+    else if (subtype == OwnedSparkSubtype)
+    {
+        constexpr int OwnedLifeMask = 3, OwnedLifeBase = 4;
+        particle.life = (random.Next() & OwnedLifeMask) + OwnedLifeBase;
+        particle.scale = scale;
+        particle.verticalSpeed = 0.0f;
+        particle.texture = OwnedSparkTexture;
+        forward = static_cast<float>(static_cast<double>(random.Next() % 20 + 20) * OwnedSparkStep);
+    }
+    particle.velocity = Math::OriginalVectorRotate(glm::vec3(0.0f, forward, 0.0f), matrix);
+}
+
+Core::Expected<void, ParticleError> StepTheShine(Particle& particle)
+{
+    // 0x546ca3..0x546ccc: fst of the scale without pop; the /1 multiplies the RETAINED sine by 0.75.
+    const double argument = static_cast<double>(particle.life) * ShinySineStep;
+    const auto sine = Math::Detail::SineProductPC53(argument, 1.0f);
+    if (!sine)
+        return Core::Unexpected(ParticleError::UnrepresentableTrigonometry);
+    particle.scale = static_cast<float>(*sine);
+    if (particle.subtype == 1)
+    {
+        const auto scaled = Math::Detail::SineProductPC53(argument, ShinyOneScale);
+        if (!scaled)
+            return Core::Unexpected(ParticleError::UnrepresentableTrigonometry);
+        particle.scale = static_cast<float>(*scaled);
+        particle.rotation = static_cast<float>(static_cast<double>(particle.rotation) - ShinyTurn);
+    }
+    return {};
+}
+
+Core::Expected<void, ParticleError> FollowTheOwner(Particle& particle, const ParticleOwnerStates& ownerStates)
+{
+    // 0x544fbd..0x545040: the y and the z stored in a float (0x544fd2, 0x544fde) and the x retained; then they subtract
+    // what the owner (+0x40) moved since the start (+0x6c), which becomes its position. It does not check whether the
+    // owner is alive.
+    const double x = static_cast<double>(particle.velocity.x) + static_cast<double>(particle.position.x);
+    particle.position.x = static_cast<float>(x);
+    const float y = static_cast<float>(static_cast<double>(particle.velocity.y) + particle.position.y);
+    particle.position.y = y;
+    const float z = static_cast<float>(static_cast<double>(particle.velocity.z) + particle.position.z);
+    particle.position.z = z;
+    const auto owner = ownerStates ? ownerStates(particle.typedOwner) : std::nullopt;
+    if (!owner)
+        return Core::Unexpected(ParticleError::MissingOwner);
+    const double movedX = static_cast<double>(particle.start.x) - static_cast<double>(owner->position.x);
+    const float movedY = static_cast<float>(static_cast<double>(particle.start.y) - owner->position.y);
+    const float movedZ = static_cast<float>(static_cast<double>(particle.start.z) - owner->position.z);
+    particle.start = owner->position;
+    particle.position.x = static_cast<float>(x - movedX);
+    particle.position.y = static_cast<float>(static_cast<double>(y) - movedY);
+    particle.position.z = static_cast<float>(static_cast<double>(z) - movedZ);
+    return {};
+}
+} // namespace
+
 Core::Expected<void, ParticleError> CreateNoriaParticle(Particle& particle, float scale, Crt::CrtRandom& random,
                                                         const glm::vec3* ownerPosition)
 {
     if (particle.type == ShinyParticle)
     {
-        // 0x542ab9..0x542acd: the subtypes other than the /2 return without rand and keep the prefix's scale.
-        particle.life = 18;
-        particle.angles.x = 45.0f;
-        if (particle.subtype != FallingShineSubtype)
-            return {};
-        particle.life = FallingShineLife;
-        const int turn = random.Next() % FallingShineTurns;
-        particle.velocity = FallingShineVelocity;
-        particle.rotation = static_cast<float>(turn);
+        CreateTheShine(particle, random);
         return {};
     }
     // 0x540333..0x54055a, subtype 0: the matrix AFTER writing the yaw, without changing pitch/roll.
@@ -135,32 +217,7 @@ Core::Expected<void, ParticleError> CreateNoriaParticle(Particle& particle, floa
         particle.life = (random.Next() & StaffLifeMask) + StaffLifeBase;
         return {};
     }
-    particle.life = (random.Next() & 15) + 24;
-    particle.angles.z = static_cast<float>(random.Next() % 360);
-    const auto matrix = Math::OriginalAngleMatrix(particle.angles);
-    particle.verticalSpeed = static_cast<float>((random.Next() & 15) + 6);
-    float forward = static_cast<float>(static_cast<double>(random.Next() % 20 + 20) * SparkScaleStep);
-    if (subtype == PushSparkSubtype)
-    {
-        // 0x5404ad..0x5404ca: after the five rolls and the matrix, before turning the local vector.
-        particle.scale *= PushSparkScale;
-        forward = static_cast<float>(static_cast<double>(forward) * PushSparkSpeed);
-    }
-    else if (subtype == StrongSparkSubtype)
-    {
-        particle.scale = static_cast<float>(static_cast<double>(particle.scale) * StrongSparkScale);
-        forward = static_cast<float>(static_cast<double>(forward) * StrongSparkSpeed);
-    }
-    else if (subtype == OwnedSparkSubtype)
-    {
-        constexpr int OwnedLifeMask = 3, OwnedLifeBase = 4;
-        particle.life = (random.Next() & OwnedLifeMask) + OwnedLifeBase;
-        particle.scale = scale;
-        particle.verticalSpeed = 0.0f;
-        particle.texture = OwnedSparkTexture;
-        forward = static_cast<float>(static_cast<double>(random.Next() % 20 + 20) * OwnedSparkStep);
-    }
-    particle.velocity = Math::OriginalVectorRotate(glm::vec3(0.0f, forward, 0.0f), matrix);
+    CreateTheMovingSpark(particle, scale, random);
     return {};
 }
 
@@ -168,23 +225,7 @@ Core::Expected<void, ParticleError> StepNoriaParticle(Particle& particle, const 
                                                       const ParticleOwnerStates& ownerStates)
 {
     if (particle.type == ShinyParticle)
-    {
-        // 0x546ca3..0x546ccc: fst of the scale without pop; the /1 multiplies the RETAINED sine by 0.75.
-        const double argument = static_cast<double>(particle.life) * ShinySineStep;
-        const auto sine = Math::Detail::SineProductPC53(argument, 1.0f);
-        if (!sine)
-            return Core::Unexpected(ParticleError::UnrepresentableTrigonometry);
-        particle.scale = static_cast<float>(*sine);
-        if (particle.subtype == 1)
-        {
-            const auto scaled = Math::Detail::SineProductPC53(argument, ShinyOneScale);
-            if (!scaled)
-                return Core::Unexpected(ParticleError::UnrepresentableTrigonometry);
-            particle.scale = static_cast<float>(*scaled);
-            particle.rotation = static_cast<float>(static_cast<double>(particle.rotation) - ShinyTurn);
-        }
-        return {};
-    }
+        return StepTheShine(particle);
     // 0x544f29..0x544fe9: light, Z and speed before querying the terrain; the common movement already ran.
     const float light = static_cast<float>(static_cast<double>(particle.life) * SparkLifeLight);
     particle.light = glm::vec3(light);
@@ -212,26 +253,7 @@ Core::Expected<void, ParticleError> StepNoriaParticle(Particle& particle, const 
                 static_cast<float>(static_cast<double>(particle.position[axis]) + particle.velocity[axis]);
         return {};
     }
-    // 0x544fbd..0x545040: the y and the z stored in a float (0x544fd2, 0x544fde) and the x retained; then they subtract
-    // what the owner (+0x40) moved since the start (+0x6c), which becomes its position. It does not check whether the
-    // owner is alive.
-    const double x = static_cast<double>(particle.velocity.x) + static_cast<double>(particle.position.x);
-    particle.position.x = static_cast<float>(x);
-    const float y = static_cast<float>(static_cast<double>(particle.velocity.y) + particle.position.y);
-    particle.position.y = y;
-    const float z = static_cast<float>(static_cast<double>(particle.velocity.z) + particle.position.z);
-    particle.position.z = z;
-    const auto owner = ownerStates ? ownerStates(particle.typedOwner) : std::nullopt;
-    if (!owner)
-        return Core::Unexpected(ParticleError::MissingOwner);
-    const double movedX = static_cast<double>(particle.start.x) - static_cast<double>(owner->position.x);
-    const float movedY = static_cast<float>(static_cast<double>(particle.start.y) - owner->position.y);
-    const float movedZ = static_cast<float>(static_cast<double>(particle.start.z) - owner->position.z);
-    particle.start = owner->position;
-    particle.position.x = static_cast<float>(x - movedX);
-    particle.position.y = static_cast<float>(static_cast<double>(y) - movedY);
-    particle.position.z = static_cast<float>(static_cast<double>(z) - movedZ);
-    return {};
+    return FollowTheOwner(particle, ownerStates);
 }
 
 Core::Expected<void, ParticleError> StepTheFallingShine(Particle& particle, Crt::CrtRandom& random,

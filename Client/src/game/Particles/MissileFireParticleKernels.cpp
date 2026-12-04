@@ -113,6 +113,22 @@ Core::Expected<void, ParticleError> Swirl(Particle& particle, IParticleTrigonome
     particle.rotation = F32(static_cast<double>(particle.rotation) + 1.0);
     return {};
 }
+
+// 0x540dcf..0x540e67: life 100, the rise plus 1, the x speed rand() % 300 − 150 (the lap's phase), the scale, the
+// angles at 0, a turn that the final one overrides and the start at the position.
+void CreateTheMissileOrbit(Particle& particle, Crt::CrtRandom& random)
+{
+    constexpr double OrbitGrowth = static_cast<double>(std::bit_cast<float>(0x3e19999au)); // 0x6b8ae8, 0.15f
+    constexpr int SpreadSpan = 300, SpreadCenter = 150;
+    particle.life = 100;
+    particle.verticalSpeed = F32(Lift(random) + 1.0);
+    particle.velocity.x = static_cast<float>(random.Next() % SpreadSpan - SpreadCenter);
+    Grow(particle, random, OrbitGrowth);
+    const int turn = random.Next() % FullTurn;
+    particle.angles = glm::vec3(0.0f);
+    particle.rotation = static_cast<float>(turn);
+    particle.start = particle.position;
+}
 } // namespace
 
 bool IsMissileFireKernel(std::int32_t type, std::int32_t subtype)
@@ -123,12 +139,10 @@ bool IsMissileFireKernel(std::int32_t type, std::int32_t subtype)
 
 void CreateMissileFire(Particle& particle, Crt::CrtRandom& random)
 {
-    constexpr double Back = static_cast<double>(std::bit_cast<float>(0xbe99999au));        // 0x6ba274, −0.3f
-    constexpr double SlowBack = static_cast<double>(std::bit_cast<float>(0xbdcccccdu));    // 0x6b8930, −0.1f
-    constexpr double OrbitGrowth = static_cast<double>(std::bit_cast<float>(0x3e19999au)); // 0x6b8ae8, 0.15f
-    constexpr double SwirlTilt = static_cast<double>(std::bit_cast<float>(0x3f99999au));   // 0x6b8bb0, 1.2f
-    constexpr double RiseBase = 5.0;                                                       // 0x6b87f8
-    constexpr int SpreadSpan = 300, SpreadCenter = 150;
+    constexpr double Back = static_cast<double>(std::bit_cast<float>(0xbe99999au));      // 0x6ba274, −0.3f
+    constexpr double SlowBack = static_cast<double>(std::bit_cast<float>(0xbdcccccdu));  // 0x6b8930, −0.1f
+    constexpr double SwirlTilt = static_cast<double>(std::bit_cast<float>(0x3f99999au)); // 0x6b8bb0, 1.2f
+    constexpr double RiseBase = 5.0;                                                     // 0x6b87f8
     switch (particle.subtype)
     {
     case MissileTrailSubtype:
@@ -146,19 +160,8 @@ void CreateMissileFire(Particle& particle, Crt::CrtRandom& random)
         Push(particle, random, 7, SlowBack);
         break;
     case MissileOrbitSubtype:
-    {
-        // 0x540dcf..0x540e67: life 100, the rise plus 1, the x speed rand() % 300 − 150 (the lap's phase), the scale,
-        // the angles at 0, a turn that the final one overrides and the start at the position.
-        particle.life = 100;
-        particle.verticalSpeed = F32(Lift(random) + 1.0);
-        particle.velocity.x = static_cast<float>(random.Next() % SpreadSpan - SpreadCenter);
-        Grow(particle, random, OrbitGrowth);
-        const int turn = random.Next() % FullTurn;
-        particle.angles = glm::vec3(0.0f);
-        particle.rotation = static_cast<float>(turn);
-        particle.start = particle.position;
+        CreateTheMissileOrbit(particle, random);
         break;
-    }
     case MissileSwirlSubtype:
         // 0x540e74..0x540edd: life 6, the rise plus the x angle · 1.2f, the scale and the turn; the start.
         particle.life = 6;

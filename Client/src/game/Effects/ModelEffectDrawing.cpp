@@ -58,6 +58,39 @@ void StepModelEffects(std::span<ModelEffect> effects, const Models::IModelLibrar
     }
 }
 
+namespace
+{
+Actors::Drawing::DrawnObject DrawnEffectOf(const ModelEffect& effect, const Terrain::TerrainLighting* lighting,
+                                           float alpha)
+{
+    const glm::vec3 terrain =
+        lighting != nullptr ? Terrain::LightAt(*lighting, effect.transform.position.x, effect.transform.position.y)
+                            : glm::vec3(0.0f);
+    Actors::Drawing::DrawnObject drawn;
+    drawn.model = static_cast<std::uint16_t>(effect.type);
+    drawn.animation = effect.animation;
+    drawn.transform = effect.transform;
+    drawn.transform.position += (effect.transform.position - effect.previousPosition) * alpha;
+    drawn.state = effect.objectState;
+    // 0x5ffce0: with per-vertex light, the terrain plus the light; without it (the 0xbb cloud), the terrain times
+    // 0.1f plus the light, with x unrounded before the sum and y and z rounded (0x5ffda5..0x5ffde7).
+    if (effect.vertexLight)
+        drawn.color = terrain + effect.light;
+    else
+    {
+        constexpr double Tenth = Math::TenthAsDouble;
+        drawn.color.x = static_cast<float>(static_cast<double>(terrain.x) * Tenth + effect.light.x);
+        for (int axis = 1; axis < 3; ++axis)
+            drawn.color[axis] =
+                static_cast<float>(static_cast<double>(static_cast<float>(static_cast<double>(terrain[axis]) * Tenth)) +
+                                   effect.light[axis]);
+    }
+    drawn.alpha = effect.alpha;
+    drawn.vertexLight = effect.vertexLight;
+    return drawn;
+}
+} // namespace
+
 void DrawModelEffects(Render::ModelBatch& batch, const Models::IModelLibrary& models, std::span<ModelEffect> effects,
                       const Terrain::SphereFrustum& frustum, const Terrain::TerrainLighting* lighting,
                       Core::Duration frameClock, float alpha)
@@ -93,30 +126,7 @@ Core::Expected<void, std::string> DrawModelEffects(Render::ModelBatch& batch, co
         {
             continue;
         }
-        const glm::vec3 terrain =
-            lighting != nullptr ? Terrain::LightAt(*lighting, effect.transform.position.x, effect.transform.position.y)
-                                : glm::vec3(0.0f);
-        Actors::Drawing::DrawnObject drawn;
-        drawn.model = static_cast<std::uint16_t>(effect.type);
-        drawn.animation = effect.animation;
-        drawn.transform = effect.transform;
-        drawn.transform.position += (effect.transform.position - effect.previousPosition) * alpha;
-        drawn.state = effect.objectState;
-        // 0x5ffce0: with per-vertex light, the terrain plus the light; without it (the 0xbb cloud), the terrain times
-        // 0.1f plus the light, with x unrounded before the sum and y and z rounded (0x5ffda5..0x5ffde7).
-        if (effect.vertexLight)
-            drawn.color = terrain + effect.light;
-        else
-        {
-            constexpr double Tenth = Math::TenthAsDouble;
-            drawn.color.x = static_cast<float>(static_cast<double>(terrain.x) * Tenth + effect.light.x);
-            for (int axis = 1; axis < 3; ++axis)
-                drawn.color[axis] = static_cast<float>(
-                    static_cast<double>(static_cast<float>(static_cast<double>(terrain[axis]) * Tenth)) +
-                    effect.light[axis]);
-        }
-        drawn.alpha = effect.alpha;
-        drawn.vertexLight = effect.vertexLight;
+        const Actors::Drawing::DrawnObject drawn = DrawnEffectOf(effect, lighting, alpha);
         if (onPose && !(drawn.alpha < 0.01f) && models.Find(Models::ModelId{drawn.model}) != nullptr &&
             models.SkeletonOf(Models::ModelId{drawn.model}) != nullptr)
         {
