@@ -8,11 +8,11 @@ namespace Client::Kernel
 {
 enum class PacingMode : std::uint8_t
 {
-    // MuRet's: the whole frame goes to the accumulator, capped at MaxFrameTime, and the drawing is interpolated between
-    // steps (D-C4).
-    Decoupled,
+    // 60 FPS, experimental (ADR 0030). Until the logic runs at 60, MuRet's decoupled loop: the whole frame goes to the
+    // accumulator, capped at MaxFrameTime, and the drawing is interpolated between steps (D-C4).
+    Smooth,
     // The original's (0x637700): only the drawing, the swap and the 40 ms GetTickCount wait go to the accumulator, with
     // no cap and no interpolation.
-    Faithful,
+    Original,
 };
 } // namespace Client::Kernel

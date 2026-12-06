@@ -304,7 +304,7 @@ Actors::Drawing::GameCharacterPass CharacterPassOf(GameFrame& frame,
         .particles = &FrameParticles(frame),
         .effects = &FrameEffects(frame),
         .itemContext = &itemContext,
-        .pace = OriginalFramePaceOf(frame.context.pacing),
+        .pace = OriginalFramePaceOf(frame.context),
         .onPose =
             [&frame, &poseFailure](std::uint16_t model, std::span<const Math::BoneTransform> bones,
                                    const Models::ObjectTransform& transform, bool translated)

@@ -216,15 +216,16 @@ Core::Expected<Platform::VSyncMode, std::string> ParseVSync(std::string_view val
 
 Core::Expected<Kernel::PacingMode, std::string> ParsePacing(std::string_view value)
 {
-    if (EqualsIgnoringAsciiCase(value, "decoupled"))
+    // decoupled and faithful are the names before ADR 0030.
+    if (EqualsIgnoringAsciiCase(value, "smooth") || EqualsIgnoringAsciiCase(value, "decoupled"))
     {
-        return Kernel::PacingMode::Decoupled;
+        return Kernel::PacingMode::Smooth;
     }
-    if (EqualsIgnoringAsciiCase(value, "faithful"))
+    if (EqualsIgnoringAsciiCase(value, "original") || EqualsIgnoringAsciiCase(value, "faithful"))
     {
-        return Kernel::PacingMode::Faithful;
+        return Kernel::PacingMode::Original;
     }
-    return Unexpected(std::string("tiene que ser decoupled o faithful"));
+    return Unexpected(std::string("tiene que ser original o smooth"));
 }
 
 // The file is UTF-8, and path(std::string) on Windows reads the ANSI code page: a folder with a non-ASCII letter
@@ -526,11 +527,11 @@ void ApplyTheCommandLine(ClientConfig& config, const CommandLine& commandLine)
     }
 }
 
-// In faithful mode VSync is off, like the original (CL3.2), and there is no FPS cap; in normal mode it is On unless
+// In original pacing VSync is off, like the original (CL3.2), and there is no FPS cap; in smooth it is On unless
 // given. Otherwise, why the two do not go together.
 std::optional<std::string> ChooseTheVSync(ClientConfig& config)
 {
-    if (config.pacing != Kernel::PacingMode::Faithful)
+    if (config.pacing != Kernel::PacingMode::Original)
     {
         if (!config.vsync)
         {
@@ -540,13 +541,15 @@ std::optional<std::string> ChooseTheVSync(ClientConfig& config)
     }
     if (config.vsync && *config.vsync != Platform::VSyncMode::Off)
     {
-        return "el modo fiel (Pacing o --pacing faithful) necesita VSync off (VSync o --vsync): el original no pide "
+        return "el modo original (Pacing o --pacing original) necesita VSync off (VSync o --vsync): el original no "
+               "pide "
                "VSync";
     }
     config.vsync = Platform::VSyncMode::Off;
     if (config.maxFps != 0)
     {
-        return "el modo fiel (Pacing o --pacing faithful) no lleva tope de FPS (MaxFps o --max-fps): espera como el "
+        return "el modo original (Pacing o --pacing original) no lleva tope de FPS (MaxFps o --max-fps): espera como "
+               "el "
                "original";
     }
     return std::nullopt;
@@ -660,5 +663,18 @@ bool HasServerHost(const ClientConfig& config)
 int EffectiveMaxFps(int maxFps, Platform::VSyncMode vsync)
 {
     return vsync == Platform::VSyncMode::Off ? maxFps : 0;
+}
+
+PaceVideo VideoOfThePace(const ClientConfig& config, Kernel::PacingMode pace)
+{
+    if (pace == Kernel::PacingMode::Original)
+    {
+        return PaceVideo{.vsync = Platform::VSyncMode::Off, .maxFps = 0};
+    }
+    if (config.pacing == Kernel::PacingMode::Original)
+    {
+        return PaceVideo{.vsync = Platform::VSyncMode::On, .maxFps = 0};
+    }
+    return PaceVideo{.vsync = config.vsync.value_or(Platform::VSyncMode::On), .maxFps = config.maxFps};
 }
 } // namespace Client::App

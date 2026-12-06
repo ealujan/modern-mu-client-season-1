@@ -102,7 +102,8 @@ Core::Expected<void, std::string> StepTheDialogs(GameFrame& frame)
                                                      .inventory = &inventory,
                                                      .worldEntry = frame.context.worldEntry,
                                                      .sendNpcWindow = NpcWindowSenderOf(frame.session),
-                                                     .terrain = &MapTerrain(frame)},
+                                                     .terrain = &MapTerrain(frame),
+                                                     .pacing = frame.context.pacing},
                                    Session::HudModuleStatesOf(*frame.context.world));
 }
 
@@ -131,7 +132,8 @@ Core::Expected<void, std::string> StepTheUi(GameFrame& frame)
                                                 .skills = frame.skills,
                                                 .worldEntry = frame.context.worldEntry,
                                                 .sendNpcWindow = NpcWindowSenderOf(frame.session),
-                                                .terrain = &MapTerrain(frame)},
+                                                .terrain = &MapTerrain(frame),
+                                                .pacing = frame.context.pacing},
                               Session::HudModuleStatesOf(*frame.context.world));
 }
 

@@ -23,7 +23,7 @@ namespace Client::Hud::Dialogs
 //     (0.8; 0.6; 0.4), and the texts 381, 382, 383, 385 and 384 centered;
 //   - 0x93, the options: the 7 rows, the texts 385, "%s  On"/"%s  Off" with 386, 387 and 919, 389 with the volume bar
 //     (its corner stays in 0x7d3a120 and 0x7d3a124 for the step), the glow frame and its 5 boxes with their digits,
-//     and the texts 1840 and 388;
+//     and the texts 1840 and 388; MuRet adds the 60 FPS row below the volume (ADR 0030);
 //   - the boxes (0x8a, 0x8c, 0x8b, 0x97 and 0x9b): the frame (0xfc, 4 or 7 rows of 0xfb and 0xfc), the buttons with a
 //     state (0xf0 + state), 0x8c's arrows (which spend the click, Q-C553) and the lines of 0x8a and 0x8c centered;
 //     those of 0x8b, 0x97 and 0x9b are drawn by the event object ([0x723c60] + 0x10, CL9.5): without it, nothing, and

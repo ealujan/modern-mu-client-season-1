@@ -24,6 +24,8 @@
 #include "Render/Frame/ITextDrawer.h"
 #include "ChaosMix/JewelBundleList.h"
 #include "ChaosMix/ChaosMixState.h"
+#include "Kernel/PacingControl.h"
+#include "Kernel/PacingMode.h"
 #include "Kernel/PartyMembers.h"
 #include "Social/SocialState.h"
 #include "Kernel/WorldState.h"
@@ -111,12 +113,14 @@ constexpr int MenuButtonHeight = 22;
 constexpr std::array<std::size_t, 5> MenuTexts{381, 382, 383, 385, 384};
 constexpr std::array<int, 5> MenuTextYs{0x41, 0x5f, 0x7d, 0x9b, 0xb9};
 
-// 0x62df4a..0x62df8c: 7 rows at y = (3i + 3) · 10, 22 high; row 5 is 44 high and row 6 is at y = 232.
-constexpr int OptionRows = 7;
-constexpr int TallOptionRow = 5;
+// 0x62df4a..0x62df8c: 7 rows at y = (3i + 3) · 10, 22 high; row 5 is 44 high and row 6 is at y = 232. MuRet's 60 FPS
+// row (ADR 0030) is row 4, right below the volume, and moves the rows after it down one.
+constexpr int AddedRow = 30;
+constexpr int OptionRows = 8;
+constexpr int TallOptionRow = 6;
 constexpr int TallOptionRowHeight = 44;
-constexpr int LastOptionRow = 6;
-constexpr int LastOptionRowY = 232;
+constexpr int LastOptionRow = 7;
+constexpr int LastOptionRowY = 232 + AddedRow;
 constexpr std::size_t OptionsTitleText = Tables::Texts::OptionsText;
 constexpr int OptionsTitleY = 0x23;
 constexpr std::size_t AutoAttackText = 386;
@@ -125,12 +129,15 @@ constexpr std::size_t NoticeSoundText = 387;
 constexpr int NoticeSoundY = 0x5f;
 constexpr std::size_t VolumeText = 389;
 constexpr int VolumeY = 0x7d;
+// The same in every language: it needs no Text.bmd line.
+constexpr std::string_view SixtyFpsText = "60 FPS (experimental)";
+constexpr int SixtyFpsY = 0x9b;
 constexpr std::size_t SlidesText = 919;
-constexpr int SlidesY = 0x9b;
+constexpr int SlidesY = 0x9b + AddedRow;
 constexpr std::size_t GlowText = 1840;
-constexpr int GlowTextY = 0xb9;
+constexpr int GlowTextY = 0xb9 + AddedRow;
 constexpr std::size_t CloseText = Tables::Texts::ExitText;
-constexpr int CloseY = 0xed;
+constexpr int CloseY = 0xed + AddedRow;
 // 0x6d6298..0x6d62c0: what the three switches' formats ("%s  On" and "%s  Off") put after the text.
 constexpr std::string_view OnSuffix = "  On";
 constexpr std::string_view OffSuffix = "  Off";
@@ -145,14 +152,16 @@ constexpr float VolumeFillWidth = 48.0f;
 constexpr float VolumeFillHeight = 6.0f;
 constexpr float VolumeStepWidth = 4.8f;
 // 0x62e33b..0x62e45a: the glow frame, gray at (268, 198, 102, 22) and black at (269, 199, 100, 20); the 5 boxes of 18
-// from x = 0x10e every 0x14 at y = 200; and the digits 5, 7, 9, 11 and 13, 12 × 12, from x = 0x118 at y = 202.
+// from x = 0x10e every 0x14 at y = 200; and the digits 5, 7, 9, 11 and 13, 12 × 12, from x = 0x118 at y = 202. All
+// one row lower in MuRet.
+constexpr float GlowFrameTop = 198.0f + AddedRow;
 constexpr int GlowBoxes = 5;
 constexpr int GlowBoxFirstX = 0x10e;
 constexpr int GlowStep = 0x14;
-constexpr float GlowBoxTop = 200.0f;
+constexpr float GlowBoxTop = 200.0f + AddedRow;
 constexpr float GlowBoxSize = 18.0f;
 constexpr int GlowDigitFirstX = 0x118;
-constexpr float GlowDigitTop = 202.0f;
+constexpr float GlowDigitTop = 202.0f + AddedRow;
 constexpr float GlowDigitSize = 12.0f;
 constexpr int GlowFirstDigit = 5;
 constexpr int GlowDigitStep = 2;
@@ -713,12 +722,17 @@ Core::Expected<void, std::string> DrawTheEscapeMenu(Frame& frame)
 }
 
 // 0x69fd9b(buffer, "%s  On" or "%s  Off", text)
+void DrawTheSwitch(Frame& frame, int y, std::string_view label, bool on)
+{
+    DrawCentered(frame, y, std::format("{}{}", label, on ? OnSuffix : OffSuffix));
+}
+
 Core::Expected<void, std::string> DrawTheSwitch(Frame& frame, int y, std::size_t index, bool on)
 {
     auto text = TextOf(frame, index);
     if (!text.HasValue())
         return Core::Unexpected(std::move(text).Error());
-    DrawCentered(frame, y, std::format("{}{}", text.Value(), on ? OnSuffix : OffSuffix));
+    DrawTheSwitch(frame, y, text.Value(), on);
     return {};
 }
 
@@ -765,9 +779,9 @@ void DrawTheGlow(Frame& frame)
     const std::int32_t detail = frame.context.world.GameUi().glowDetail;
     sprites.SetBlend(BlendMode::Alpha);
     sprites.SetColor(FrameGrey);
-    sprites.ColorQuad(268.0f, 198.0f, 102.0f, 22.0f);
+    sprites.ColorQuad(268.0f, GlowFrameTop, 102.0f, 22.0f);
     sprites.SetColor(Black);
-    sprites.ColorQuad(269.0f, 199.0f, 100.0f, 20.0f);
+    sprites.ColorQuad(269.0f, GlowFrameTop + 1.0f, 100.0f, 20.0f);
     for (int box = 0; box < GlowBoxes; ++box)
     {
         sprites.SetColor(detail < box ? Black : GlowColor);
@@ -803,6 +817,9 @@ Core::Expected<void, std::string> DrawTheOptions(Frame& frame)
         return drawn;
     if (auto drawn = DrawTheVolume(frame); !drawn.HasValue())
         return drawn;
+    const Kernel::PacingControl* pacing = frame.context.pacing;
+    DrawTheSwitch(frame, SixtyFpsY, SixtyFpsText,
+                  pacing == nullptr || Kernel::ShownPace(*pacing) == Kernel::PacingMode::Smooth);
     if (auto drawn = DrawTheSwitch(frame, SlidesY, SlidesText, frame.states.chat.slidesOn); !drawn.HasValue())
         return drawn;
     // 0x62e2c4: 0x69fd9b(buffer, text 1840), the text as the format. MuRet copies it as is: a '%' would come out

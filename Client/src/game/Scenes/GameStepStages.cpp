@@ -231,7 +231,8 @@ StageResult StepTheFunctionKeys(GameFrame& frame)
                                                            .inventory = &inventory,
                                                            .fixedHeight = CameraState(frame).fixedHeight,
                                                            .worldEntry = frame.context.worldEntry,
-                                                           .terrain = &MapTerrain(frame)},
+                                                           .terrain = &MapTerrain(frame),
+                                                           .pacing = frame.context.pacing},
                                          Session::HudModuleStatesOf(*frame.context.world)));
 }
 

@@ -636,7 +636,7 @@ TEST(ServerSessionTest, KeepsTheKeepaliveWhileMinimized)
     SceneManager scenes([](SceneId) -> std::unique_ptr<IScene> { return std::make_unique<IdleScene>(); }, frame,
                         tested.clock, hooks, tested.log);
     ASSERT_TRUE(scenes.Start(SceneId::CharacterSelect).HasValue());
-    GameLoop loop{tested.clock, scenes, PacingMode::Decoupled};
+    GameLoop loop{tested.clock, scenes, PacingMode::Smooth};
     WindowState minimized;
     minimized.minimized = true;
     InputState input;

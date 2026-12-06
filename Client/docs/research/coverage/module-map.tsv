@@ -33,6 +33,7 @@ app/App/FontFiles.cpp	54	app/App	app/App	high	engine or protocol layer, no game 
 app/App/FontFiles.h	42	app/App	app/App	high	engine or protocol layer, no game state
 app/App/FrameRateMeter.cpp	28	app/App	app/App	high	engine or protocol layer, no game state
 app/App/FrameRateMeter.h	37	app/App	app/App	high	engine or protocol layer, no game state
+app/App/FrameStats.h	24	app/App	app/App	high	what the loop counts, which --stats and the frame stats line average (ADR 0030)
 app/App/GameClient.cpp	378	app/App	app/App	high	composition root: builds the game's pieces in WinMain's order (AR1.4)
 app/App/GameClient.h	196	app/App	app/App	high	composition root: builds the game's pieces in WinMain's order (AR1.4)
 app/App/GameLoop.cpp	166	app/App	app/App	high	engine or protocol layer, no game state
@@ -61,6 +62,7 @@ game/Kernel/ModelSounds.h	18	game/Kernel	game/Kernel	high	the per-model sound ta
 app/App/MakeObfuscation.h	12	app/App	app/App	high	composition root: the build's choice of obfuscation layer (AR1.1)
 app/App/MakeObfuscationNone.cpp	14	app/App	app/App	high	composition root: the factory of a build without the XOR and remap layer (AR1.1)
 app/App/MakeObfuscationXorRemap.cpp	15	app/App	app/App	high	composition root: the factory of a build with the XOR and remap layer (AR1.1)
+game/Kernel/PacingControl.h	28	game/Kernel	game/Kernel	high	the loop's pace and the Options window's request to change it (ADR 0030)
 game/Kernel/PacingMode.h	18	game/Kernel	game/Kernel	high	the loop's pacing mode, read by the scenes' context, the loop and the config (AR4.5 Step 0)
 engine/Platform/Resolution.cpp	36	engine/Platform	engine/Platform	high	included by Render, UI and Platform
 engine/Platform/Resolution.h	36	engine/Platform	engine/Platform	high	included by Render, UI and Platform

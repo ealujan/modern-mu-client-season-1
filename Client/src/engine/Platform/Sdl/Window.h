@@ -2,6 +2,7 @@
 
 #include "Platform/VSyncMode.h"
 #include "Core/Expected.h"
+#include "Core/IClock.h"
 #include "Core/PixelPoint.h"
 #include "Core/PixelSize.h"
 #include "Platform/Sdl/GlLoader.h"
@@ -12,6 +13,7 @@
 #include <SDL3/SDL_video.h>
 
 #include <memory>
+#include <optional>
 #include <string>
 
 // The context is a resource that lives inside the window: created after it and destroyed before it.
@@ -59,6 +61,11 @@ public:
     [[nodiscard]] Core::PixelSize PixelSize() const;
     // So PumpEvents drops other windows' events.
     [[nodiscard]] SDL_WindowID Id() const;
+    // ApplySwapInterval again, when the Options switch the pace (ADR 0030); VSync() and VSyncError() say what stuck.
+    void SetVSync(VSyncMode mode);
+    // The refresh interval of the display the window is on (SDL_GetCurrentDisplayMode), rounded to the nanosecond.
+    // Empty if SDL does not know it.
+    [[nodiscard]] std::optional<Core::Duration> RefreshInterval() const;
     // What stuck after ApplySwapInterval.
     [[nodiscard]] VSyncMode VSync() const;
     // Why the request did not stick (the SDL_GetError()); empty if it did.

@@ -2,6 +2,7 @@
 
 #include "Platform/VSyncMode.h"
 #include "Core/Expected.h"
+#include "Core/IClock.h"
 #include "Core/PixelPoint.h"
 #include "Core/PixelSize.h"
 #include "Platform/Sdl/GlLoader.h"
@@ -14,7 +15,10 @@
 #include <SDL3/SDL_messagebox.h>
 #include <SDL3/SDL_video.h>
 
+#include <chrono>
 #include <cmath>
+#include <cstdint>
+#include <optional>
 #include <string>
 #include <utility>
 
@@ -92,6 +96,24 @@ Core::PixelSize Window::PixelSize() const
 SDL_WindowID Window::Id() const
 {
     return SDL_GetWindowID(m_window.get());
+}
+
+void Window::SetVSync(VSyncMode mode)
+{
+    m_vsync = ApplySwapInterval(mode);
+}
+
+std::optional<Core::Duration> Window::RefreshInterval() const
+{
+    const SDL_DisplayID display = SDL_GetDisplayForWindow(m_window.get());
+    const SDL_DisplayMode* mode = display == 0 ? nullptr : SDL_GetCurrentDisplayMode(display);
+    if (mode == nullptr || mode->refresh_rate_numerator <= 0 || mode->refresh_rate_denominator <= 0)
+    {
+        return std::nullopt;
+    }
+    const std::int64_t numerator = mode->refresh_rate_numerator;
+    const std::int64_t second = Core::Duration{std::chrono::seconds{1}}.count();
+    return Core::Duration{(second * mode->refresh_rate_denominator + numerator / 2) / numerator};
 }
 
 VSyncMode Window::VSync() const

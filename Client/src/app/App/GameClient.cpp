@@ -25,6 +25,7 @@
 #include "Joints/FaunaJointCreation.h"
 #include "Network/Connection.h"
 #include "Kernel/OwnCharacterRecord.h"
+#include "Kernel/PacingMode.h"
 #include "Scenes/SceneContext.h"
 #include "Kernel/SceneId.h"
 #include "Scenes/SceneTransitions.h"
@@ -119,7 +120,8 @@ struct GameClient::Online
 GameClient::GameClient(const Tables::GameData& data, const GameClientDevices& devices, GameClientOptions options,
                        std::optional<GameClientServer> server)
     : m_data(data), m_devices(devices), m_sounds(devices.playback), m_options(std::move(options)),
-      m_cloth{.random = Crt::CrtRandom(m_options.crtSeed)}, m_selection(m_world, m_world.States().guild),
+      m_pacing{.mode = m_options.pacing}, m_cloth{.random = Crt::CrtRandom(m_options.crtSeed)},
+      m_selection(m_world, m_world.States().guild),
       m_onScreenMessages(m_world, m_world.States().chat, devices.textMeasure, devices.screen),
       m_worldEntry{.world = m_world,
                    .selection = m_selection,
@@ -151,7 +153,7 @@ GameClient::GameClient(const Tables::GameData& data, const GameClientDevices& de
                 .clock = &devices.clock,
                 .cloth = &m_cloth,
                 .input = &devices.input,
-                .pacing = m_options.pacing,
+                .pacing = &m_pacing,
                 .camera = &m_camera,
                 .cameraInput = &m_cameraInput,
                 .selection = &m_selection,
@@ -218,8 +220,37 @@ GameClient::~GameClient()
 
 Core::Expected<void, std::string> GameClient::Start()
 {
+    if (m_pacing.mode == Kernel::PacingMode::Smooth)
+    {
+        WarnThatSixtyFpsIsExperimental();
+    }
     Scenes::StepTheWinMainLoop(m_winMainLoop.counters, m_cloth.random);
     return m_manager.Start(Scenes::FirstScene);
+}
+
+Kernel::PacingControl& GameClient::Pacing()
+{
+    return m_pacing;
+}
+
+std::optional<Kernel::PacingMode> GameClient::TakePacingRequest()
+{
+    const std::optional<Kernel::PacingMode> requested = std::exchange(m_pacing.requested, std::nullopt);
+    if (!requested || *requested == m_pacing.mode)
+    {
+        return std::nullopt;
+    }
+    m_pacing.mode = *requested;
+    if (m_pacing.mode == Kernel::PacingMode::Smooth)
+    {
+        WarnThatSixtyFpsIsExperimental();
+    }
+    return m_pacing.mode;
+}
+
+void GameClient::WarnThatSixtyFpsIsExperimental()
+{
+    m_devices.log.Warning("60 FPS is experimental (ADR 0030): the original pace is the faithful one");
 }
 
 Scenes::ILoopClient& GameClient::Loop()
@@ -357,7 +388,7 @@ bool GameClient::Connecting() const
 
 void GameClient::BeforeSceneFrame(Core::Duration now)
 {
-    if (m_itemFrameCarry.FramesAt(now, Scenes::OriginalFramePaceOf(m_options.pacing)) == 0)
+    if (m_itemFrameCarry.FramesAt(now, Scenes::OriginalFramePaceOf(m_pacing.mode)) == 0)
     {
         return;
     }
@@ -369,7 +400,7 @@ void GameClient::AfterSceneFrame(Core::Duration now)
 {
     // 0x6381ac: after WM_DESTROY the frame jumps over the ambience and the music (0x63942a).
     Scenes::FinishTheWinMainLoop(m_winMainLoop, m_world, m_cloth.random, now,
-                                 Scenes::OriginalFramePaceOf(m_options.pacing),
+                                 Scenes::OriginalFramePaceOf(m_pacing.mode),
                                  m_manager.Current() == Kernel::SceneId::Game && !Destroyed());
     // 0x6385aa..0x6385e1: a held frame with the screenshot requested is still cleared and read, without the swap.
     if (m_screenshots.WantsTheHeldFrame(Connecting()))

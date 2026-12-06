@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Kernel/PacingControl.h"
 #include "Kernel/PacingMode.h"
 #include "Core/IClock.h"
 #include "Core/Log.h"
@@ -64,9 +65,10 @@ struct SceneContext
     // The loop's keyboard and mouse, those of each step: what the original reads in the draw from the WndProc's
     // globals, like the cursor (0x5ac2d0, Ui/GameCursor.h). nullptr without a loop: no cursor.
     const Input::InputState* input = nullptr;
-    // The loop's pacing (Kernel/PacingMode.h): in Faithful, what the original runs once per drawn frame (the cloth and
-    // the scepter's glow) runs once per draw (OriginalFramePaceOf).
-    Kernel::PacingMode pacing = Kernel::PacingMode::Decoupled;
+    // The app's pace and the Options window's request to change it (Kernel/PacingControl.h): in Original, what the
+    // original runs once per drawn frame (the cloth and the scepter's glow) runs once per draw (OriginalFramePaceOf).
+    // nullptr without a loop: Smooth.
+    Kernel::PacingControl* pacing = nullptr;
     // 0x635ae0's global state: it lives in main and survives the scene changes.
     Camera::GameCamera* camera = nullptr;
     // 0x635ae0's inputs, not a full copy of the Hero actor. SelectionState publishes the position each reception
@@ -100,7 +102,17 @@ struct SceneContext
 // How the cloth and the scepter count the original's frames with the pace `pacing`.
 [[nodiscard]] constexpr Models::OriginalFramePace OriginalFramePaceOf(Kernel::PacingMode pacing)
 {
-    return pacing == Kernel::PacingMode::Faithful ? Models::OriginalFramePace::OncePerDraw
+    return pacing == Kernel::PacingMode::Original ? Models::OriginalFramePace::OncePerDraw
                                                   : Models::OriginalFramePace::ByTheClock;
+}
+
+[[nodiscard]] constexpr Kernel::PacingMode PaceOf(const SceneContext& context)
+{
+    return context.pacing != nullptr ? context.pacing->mode : Kernel::PacingMode::Smooth;
+}
+
+[[nodiscard]] constexpr Models::OriginalFramePace OriginalFramePaceOf(const SceneContext& context)
+{
+    return OriginalFramePaceOf(PaceOf(context));
 }
 } // namespace Client::Scenes

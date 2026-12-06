@@ -1802,7 +1802,7 @@ StageResult LoginScene::PlaceTheCamera(DrawFrame& draw)
     cameraInput.scene = Terrain::CullingScene::Login;
     cameraInput.map = m_world ? m_world->map : EmberMap;
     m_drawnCamera = Camera::CameraForFrame(CameraState(), cameraInput, m_cameraFrames, draw.canvas.frameClock,
-                                           OriginalFramePaceOf(m_context.pacing));
+                                           OriginalFramePaceOf(m_context));
     draw.pass = Render::MakePass3D(draw.canvas.screen, Camera::WorldViewport, m_drawnCamera);
     return FrameFlow::Next;
 }
@@ -1891,7 +1891,7 @@ StageResult LoginScene::DrawTheTexts(DrawFrame& draw)
 // 0x554819..0x554845) and the old area (0x5554e0).
 StageResult LoginScene::DrawTheNotices(DrawFrame& draw)
 {
-    draw.projecting = m_messageFrames.FramesAt(draw.canvas.frameClock, OriginalFramePaceOf(m_context.pacing)) == 0;
+    draw.projecting = m_messageFrames.FramesAt(draw.canvas.frameClock, OriginalFramePaceOf(m_context)) == 0;
     Kernel::HudState& hud = CharacterWorld().Hud();
     draw.hud = draw.projecting ? &(draw.projectedHud = hud) : &hud;
     DrawTheMessages(draw.canvas, *draw.hud);
@@ -1982,7 +1982,7 @@ StageResult LoginScene::DrawTheTerrain(DrawFrame& draw)
 // (Q-C133).
 StageResult LoginScene::DrawTheCharacters(DrawFrame& draw)
 {
-    draw.nativeFrames = m_objectEffectFrames.FramesAt(draw.canvas.frameClock, OriginalFramePaceOf(m_context.pacing));
+    draw.nativeFrames = m_objectEffectFrames.FramesAt(draw.canvas.frameClock, OriginalFramePaceOf(m_context));
     if (draw.nativeFrames == 0)
         draw.projection = CharacterWorld().PoseCarry();
     draw.carry = draw.nativeFrames > 0 ? &CharacterWorld().PoseCarry() : &draw.projection;
@@ -2019,9 +2019,8 @@ StageResult LoginScene::DrawTheCharacters(DrawFrame& draw)
 void LoginScene::DrawTheCharacter(DrawFrame& draw, Kernel::ActorState& actor)
 {
     Render::Frame::SceneCanvas& canvas = draw.canvas;
-    const Actors::FullSetScan scan =
-        ScanTheCharacter(draw.character.appearance,
-                         m_fullSetScanFrames.FramesAt(canvas.frameClock, OriginalFramePaceOf(m_context.pacing)));
+    const Actors::FullSetScan scan = ScanTheCharacter(
+        draw.character.appearance, m_fullSetScanFrames.FramesAt(canvas.frameClock, OriginalFramePaceOf(m_context)));
     const Models::Skeleton* skeleton = m_models.SkeletonOf(Tables::PlayerSkeletonModelId);
     if (m_context.cloth == nullptr || skeleton == nullptr || skeleton->actions.empty())
         return;
@@ -2273,7 +2272,7 @@ Actors::Drawing::DrawnCharacter LoginScene::TheCharacterToDraw(float alpha)
     character.clothWorld = m_context.cloth;
     character.map = m_world ? m_world->map : 0;
     character.sprites = &m_sprites;
-    character.pace = OriginalFramePaceOf(m_context.pacing);
+    character.pace = OriginalFramePaceOf(m_context);
     return character;
 }
 

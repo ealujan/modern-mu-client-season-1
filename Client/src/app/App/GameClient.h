@@ -6,6 +6,7 @@
 #include "FrontEnd/Credentials.h"
 #include "Scenes/ILoopClient.h"
 #include "Scenes/ISceneFrameHooks.h"
+#include "Kernel/PacingControl.h"
 #include "Kernel/PacingMode.h"
 #include "Session/ServerSession.h"
 #include "Core/Expected.h"
@@ -104,7 +105,7 @@ struct GameClientOptions
     std::string version{};
     // The login's saved account (SceneContext::savedAccount).
     std::string savedAccount{};
-    Kernel::PacingMode pacing = Kernel::PacingMode::Decoupled;
+    Kernel::PacingMode pacing = Kernel::PacingMode::Smooth;
     bool music = true;
     // 0x4bad9a: srand(time(NULL)).
     std::uint32_t crtSeed = 0;
@@ -160,6 +161,11 @@ public:
     [[nodiscard]] std::uint32_t RandomState() const;
     // nullptr without a host.
     [[nodiscard]] const Session::ServerSession* Session() const;
+    // The pace and the Options' 60 FPS row's request (ADR 0030).
+    [[nodiscard]] Kernel::PacingControl& Pacing();
+    // The request of the frame that just ended: the pace becomes it, 60 FPS warns that it is experimental, and main
+    // applies it to the loop and the window. A request for the pace it already has is dropped.
+    [[nodiscard]] std::optional<Kernel::PacingMode> TakePacingRequest();
 
 private:
     struct Online;
@@ -167,6 +173,7 @@ private:
     [[nodiscard]] Session::ServerSession* MutableSession();
     void AttachTheAudio();
     void KeepTheTables(const Tables::GameData& data);
+    void WarnThatSixtyFpsIsExperimental();
     [[nodiscard]] std::unique_ptr<Scenes::IScene> MakeScene(Kernel::SceneId id);
     [[nodiscard]] Core::Expected<void, std::string> PollNetwork() override;
     [[nodiscard]] std::optional<Kernel::SceneId> TakeSceneOrder() override;
@@ -186,6 +193,7 @@ private:
     GameClientDevices m_devices;
     Sound::SoundRequests m_sounds;
     GameClientOptions m_options;
+    Kernel::PacingControl m_pacing;
     Models::ClothWorld m_cloth;
     Camera::GameCamera m_camera;
     // 0x4bafa6..0x4bafc2: WinMain zeroes the pool of 401 characters and the own record; 0x4bafad..0x4bafdf: the hero

@@ -216,7 +216,7 @@ TEST_F(InitialGameWaitTest, TheFirstGameStepKeepsSelectionTerrainAndStepsEffects
     Advance(expected.random, AfterFishBeforeCloth);
     Client::Models::StepTheClothWorld(expected);
     Advance(expected.random, 4); // PrepareFrame queries/closes the wait after the cloth.
-    Client::App::GameLoop loop(online.clock, manager, Client::Kernel::PacingMode::Faithful);
+    Client::App::GameLoop loop(online.clock, manager, Client::Kernel::PacingMode::Original);
 
     ASSERT_EQ(loop.RunFrame(Client::Platform::WindowState{}, input), 1);
 

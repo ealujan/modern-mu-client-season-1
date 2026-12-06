@@ -25,7 +25,7 @@
 //   Width = 640
 //   Height = 480
 //   VSync = on                 ; on, adaptive or off
-//   Pacing = decoupled         ; decoupled or faithful
+//   Pacing = smooth            ; original or smooth (60 FPS, experimental)
 //   MaxFps = 0                 ; FPS cap with VSync off: 0 (no cap), or MinFpsLimit to MaxFpsLimit
 //   FontFile = letra.ttf       ; the TrueType font of the text (CL5.3)
 //   BoldFontFile = negrita.ttf ; its bold; if not given, FontFile's is widened
@@ -76,7 +76,7 @@ struct ClientConfig
     // [Video] VSync. Empty: Resolve decides it (step 4) from the Pacing.
     std::optional<Platform::VSyncMode> vsync;
     // [Video] Pacing.
-    Kernel::PacingMode pacing = Kernel::PacingMode::Decoupled;
+    Kernel::PacingMode pacing = Kernel::PacingMode::Smooth;
     // [Video] MaxFps, 0 or MinFpsLimit to MaxFpsLimit: the normal mode's FPS cap (MuMain's FpsCap), used only with
     // VSync off (EffectiveMaxFps). 0 means no cap, like MuMain.
     int maxFps = 0;
@@ -104,9 +104,9 @@ Core::Expected<ClientConfig, ConfigError> ParseConfig(std::string_view text);
 //   2. ParseConfig: an error names the file and the line. A relative path in the config (the data folder, the log
 //      and the fonts) is taken from exeFolder, not from the current folder;
 //   3. the command line overrides the config (/u /p, --data, --pacing, --vsync, --max-fps);
-//   4. in faithful mode, a VSync that is not off is an error (it names Pacing and VSync), and without VSync it stays
-//      off; a MaxFps that is not 0 too (it names Pacing and MaxFps): faithful mode waits like the original. In
-//      normal mode, without VSync it stays on. --auto-login without a host (HasServerHost) is an error too (CL5.5);
+//   4. in original pacing, a VSync that is not off is an error (it names Pacing and VSync), and without VSync it stays
+//      off; a MaxFps that is not 0 too (it names Pacing and MaxFps): original pacing waits like the original. In
+//      smooth, without VSync it stays on. --auto-login without a host (HasServerHost) is an error too (CL5.5);
 //   5. the data folder, only if given, must exist.
 // Without --auto-login, an empty host is not an error here: Main goes on without network.
 Core::Expected<ClientConfig, std::string> Resolve(const std::filesystem::path& exeFolder,
@@ -120,4 +120,18 @@ Core::Expected<ClientConfig, std::string> Resolve(const std::filesystem::path& e
 // (ApplyVSyncPreferenceNow in Winmain.cpp). With VSync the swap already paces to the refresh, and a cap that does
 // not divide it (50 at 60 Hz) would draw in jerks.
 [[nodiscard]] int EffectiveMaxFps(int maxFps, Platform::VSyncMode vsync);
+
+// What a pace asks of the window and the loop when the Options switch it (ADR 0030).
+struct PaceVideo
+{
+    Platform::VSyncMode vsync = Platform::VSyncMode::On;
+    // Before EffectiveMaxFps.
+    int maxFps = 0;
+
+    friend bool operator==(const PaceVideo&, const PaceVideo&) = default;
+};
+
+// The original pace waits like the original: VSync off and no cap. 60 FPS takes the resolved config's VSync and cap,
+// or VSync on and no cap if the client started in the original pace, whose rules turned them off.
+[[nodiscard]] PaceVideo VideoOfThePace(const ClientConfig& config, Kernel::PacingMode pace);
 } // namespace Client::App

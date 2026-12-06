@@ -63,15 +63,26 @@ TEST(CommandLineTest, FramesRejectsWhatIsNotAPositiveNumber)
     }
 }
 
-TEST(CommandLineTest, ParsesPacing)
+TEST(CommandLineTest, PacingTakesOriginalAndSmooth)
 {
-    EXPECT_EQ(Parsed({"--pacing", "decoupled"}).pacing, PacingMode::Decoupled);
-    EXPECT_EQ(Parsed({"--pacing=faithful"}).pacing, PacingMode::Faithful);
-    for (const std::string_view value : {"Faithful", "fiel", ""})
+    EXPECT_EQ(Parsed({"--pacing", "original"}).pacing, PacingMode::Original);
+    EXPECT_EQ(Parsed({"--pacing=smooth"}).pacing, PacingMode::Smooth);
+    for (const std::string_view value : {"Original", "fiel", "60", ""})
     {
         EXPECT_EQ(UsageErrorLine({"--pacing", value}),
-                  "Main: --pacing needs decoupled or faithful, not \"" + std::string(value) + "\"");
+                  "Main: --pacing needs original or smooth, not \"" + std::string(value) + "\"");
     }
+}
+
+TEST(CommandLineTest, PacingKeepsTheOldNames)
+{
+    EXPECT_EQ(Parsed({"--pacing", "faithful"}).pacing, PacingMode::Original);
+    EXPECT_EQ(Parsed({"--pacing=decoupled"}).pacing, PacingMode::Smooth);
+}
+
+TEST(CommandLineTest, TheHelpCallsSmoothExperimental)
+{
+    EXPECT_TRUE(Contains(ExitOf({"--help"}).text, "60 FPS, experimental")) << ExitOf({"--help"}).text;
 }
 
 TEST(CommandLineTest, ParsesVSync)

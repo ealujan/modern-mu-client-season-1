@@ -1349,7 +1349,7 @@ Render::Camera3D CharacterSelectScene::StepTheCameraAndTheTrapezoid(const Camera
                                                                     Core::Duration clock)
 {
     // Like CameraForFrame: an intermediate draw only queries the last frame's camera.
-    const int frames = m_cameraFrames.FramesAt(clock, OriginalFramePaceOf(m_context.pacing));
+    const int frames = m_cameraFrames.FramesAt(clock, OriginalFramePaceOf(m_context));
     if (frames == 0)
     {
         const Render::Camera3D camera = Camera::GameCameraOf(CameraState(), input);
@@ -1521,7 +1521,7 @@ StageResult CharacterSelectScene::DrawTheWorldPass(DrawFrame& draw)
     {
         canvas.world.Draw(*draw.world, draw.pass, draw.alpha);
     }
-    draw.scanFrames = m_fullSetScanFrames.FramesAt(canvas.frameClock, OriginalFramePaceOf(m_context.pacing));
+    draw.scanFrames = m_fullSetScanFrames.FramesAt(canvas.frameClock, OriginalFramePaceOf(m_context));
     if (draw.scanFrames == 0 && m_context.world != nullptr)
         draw.projection = m_context.world->PoseCarry();
     draw.poseCarry = m_context.world == nullptr ? nullptr
@@ -1620,7 +1620,7 @@ StageResult CharacterSelectScene::BeginTheWorldFrame(DrawFrame& draw)
     Render::Frame::SceneCanvas& canvas = draw.canvas;
     if (auto loaded = m_world.Load(m_context.dataRoot, draw.map, m_gameSlots, &m_models); !loaded.HasValue())
         return Core::Unexpected(loaded.Error());
-    const int frames = m_worldFrames.FramesAt(canvas.frameClock, OriginalFramePaceOf(m_context.pacing));
+    const int frames = m_worldFrames.FramesAt(canvas.frameClock, OriginalFramePaceOf(m_context));
     m_world.BeginFrame(*m_context.world, SelectionWorldStatesOf(*m_context.world),
                        m_context.states->terrain.dynamicLight.Lighting(), *m_context.cloth, frames);
     draw.frame.emplace(FrontEnd::SelectionWorldFrame{.batch = canvas.models,
@@ -1751,7 +1751,7 @@ Actors::Drawing::DrawnCharacter CharacterSelectScene::DrawnCharacterOf(const Dra
     drawn.cloth = &character.cloth;
     drawn.clothWorld = m_context.cloth;
     drawn.map = draw.map;
-    drawn.pace = OriginalFramePaceOf(m_context.pacing);
+    drawn.pace = OriginalFramePaceOf(m_context);
     HookThePoses(drawn, draw.poseCarry, actor);
     return drawn;
 }
@@ -2042,7 +2042,7 @@ void CharacterSelectScene::DrawTheTail(Render::Frame::SceneCanvas& canvas, Kerne
                                                   .particles = &m_world.FrameParticles(),
                                                   .effects = &m_world.FrameEffects(),
                                                   .itemContext = &itemContext,
-                                                  .pace = OriginalFramePaceOf(m_context.pacing),
+                                                  .pace = OriginalFramePaceOf(m_context),
                                                   .polygon = &m_polygon,
                                                   .fixedHeight = CameraState().fixedHeight,
                                                   .terrain = StepTerrain(),
@@ -2072,7 +2072,7 @@ void CharacterSelectScene::DrawTheMessages(Render::Frame::SceneCanvas& canvas)
 {
     if (m_context.world == nullptr)
         return;
-    const int frames = m_messageFrames.FramesAt(canvas.frameClock, OriginalFramePaceOf(m_context.pacing));
+    const int frames = m_messageFrames.FramesAt(canvas.frameClock, OriginalFramePaceOf(m_context));
     Kernel::HudState projected;
     Kernel::HudState& hud = frames > 0 ? m_context.world->Hud() : (projected = m_context.world->Hud());
     const Ui::Point mouse =
@@ -2151,7 +2151,7 @@ void CharacterSelectScene::DrawTheCreateWindow(Render::Frame::SceneCanvas& canva
     m_create.DrawBase(canvas.sprites, canvas.screen);
     canvas.flushSprites();
     const Ui::Rect box = FrontEnd::LayoutCreateWindow(canvas.screen, m_create.ChosenClass()).box;
-    const int frames = m_previewDrawFrames.FramesAt(canvas.frameClock, OriginalFramePaceOf(m_context.pacing));
+    const int frames = m_previewDrawFrames.FramesAt(canvas.frameClock, OriginalFramePaceOf(m_context));
     const float stepAlpha = m_previewAdvanced ? alpha : 0.0f;
     Actors::Drawing::DrawnObject drawn;
     for (int frame = 0; frame < frames; ++frame)

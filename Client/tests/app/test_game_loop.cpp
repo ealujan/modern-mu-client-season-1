@@ -1,5 +1,6 @@
 #include "App/GameLoop.h"
 
+#include "Kernel/LoopTiming.h"
 #include "Kernel/PacingMode.h"
 #include "Platform/WindowState.h"
 #include "Core/Expected.h"
@@ -22,6 +23,7 @@
 #include <gtest/gtest.h>
 
 #include <algorithm>
+#include <array>
 #include <chrono>
 #include <cmath>
 #include <cstddef>
@@ -30,6 +32,7 @@
 #include <numeric>
 #include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 // Client::App::GameLoop in normal mode (Decoupled): the fixed step with the fake clock. And the network Poll in both
@@ -111,7 +114,7 @@ private:
 // NoStepOnAbort is observed through the real manager, in both modes and with several steps pending.
 TEST(GameLoopTest, ASessionApplicationFailureStopsTheSceneInTheSameFrame)
 {
-    for (const PacingMode mode : {PacingMode::Decoupled, PacingMode::Faithful})
+    for (const PacingMode mode : {PacingMode::Smooth, PacingMode::Original})
     {
         for (const auto elapsed : {0ms, 16ms, 120ms})
         {
@@ -184,7 +187,7 @@ TEST_P(GameLoopTest, TwentyFiveStepsPerSecondAtAnyFrameRate)
     const std::int64_t framesPerSecond = GetParam();
     FakeClock clock;
     RecordingClient client{clock};
-    GameLoop loop{clock, client, PacingMode::Decoupled};
+    GameLoop loop{clock, client, PacingMode::Smooth};
     InputState input;
     ASSERT_EQ(loop.RunFrame(WindowState{}, input), 0);
 
@@ -210,7 +213,7 @@ TEST(GameLoopTest, ASlowFrameCatchesUpWithThreeSteps)
 {
     FakeClock clock;
     RecordingClient client{clock};
-    GameLoop loop{clock, client, PacingMode::Decoupled};
+    GameLoop loop{clock, client, PacingMode::Smooth};
     InputState input;
     client.renderCost = 130ms;
     ASSERT_EQ(loop.RunFrame(WindowState{}, input), 0);
@@ -227,7 +230,7 @@ TEST(GameLoopTest, AFrameLongerThanTheCapRunsOnlyTheCap)
 {
     FakeClock clock;
     RecordingClient client{clock};
-    GameLoop loop{clock, client, PacingMode::Decoupled};
+    GameLoop loop{clock, client, PacingMode::Smooth};
     InputState input;
     client.renderCost = 10s;
     ASSERT_EQ(loop.RunFrame(WindowState{}, input), 0);
@@ -254,7 +257,7 @@ TEST(GameLoopTest, TheTimeOfASceneChangeDoesNotCount)
         SCOPED_TRACE(changesTheScene);
         FakeClock clock;
         RecordingClient client{clock};
-        GameLoop loop{clock, client, PacingMode::Decoupled};
+        GameLoop loop{clock, client, PacingMode::Smooth};
         InputState input;
         ASSERT_EQ(loop.RunFrame(WindowState{}, input), 0);
         clock.Advance(40ms);
@@ -273,7 +276,7 @@ TEST(GameLoopTest, AClockThatGoesBackRunsNoSteps)
 {
     FakeClock clock;
     RecordingClient client{clock};
-    GameLoop loop{clock, client, PacingMode::Decoupled};
+    GameLoop loop{clock, client, PacingMode::Smooth};
     InputState input;
     // Far from 0: Now() does not go below 0 (IClock).
     clock.Advance(100ms);
@@ -294,7 +297,7 @@ TEST(GameLoopTest, AClockThatDoesNotMoveRunsNoSteps)
 {
     FakeClock clock;
     RecordingClient client{clock};
-    GameLoop loop{clock, client, PacingMode::Decoupled};
+    GameLoop loop{clock, client, PacingMode::Smooth};
     InputState input;
     ASSERT_EQ(loop.RunFrame(WindowState{}, input), 0);
     clock.Advance(10ms);
@@ -314,7 +317,7 @@ TEST(GameLoopTest, AMinimizedWindowStepsWithoutDrawing)
 {
     FakeClock clock;
     RecordingClient client{clock};
-    GameLoop loop{clock, client, PacingMode::Decoupled};
+    GameLoop loop{clock, client, PacingMode::Smooth};
     InputState input;
     WindowState minimized;
     minimized.minimized = true;
@@ -337,7 +340,7 @@ TEST(GameLoopTest, AHeldFrameStepsWithoutDrawing)
 {
     FakeClock clock;
     RecordingClient client{clock};
-    GameLoop loop{clock, client, PacingMode::Decoupled};
+    GameLoop loop{clock, client, PacingMode::Smooth};
     InputState input;
     client.holdsTheLastFrame = true;
 
@@ -363,7 +366,7 @@ TEST(GameLoopTest, AHoldFromAStepSkipsThatFramesDrawing)
 {
     FakeClock clock;
     RecordingClient client{clock};
-    GameLoop loop{clock, client, PacingMode::Decoupled};
+    GameLoop loop{clock, client, PacingMode::Smooth};
     InputState input;
     client.holdsAfterAStep = true;
 
@@ -379,7 +382,7 @@ TEST(GameLoopTest, AMinimizedWindowSleepsWhatIsLeftOfTheStep)
 {
     FakeClock clock;
     RecordingClient client{clock};
-    GameLoop loop{clock, client, PacingMode::Decoupled};
+    GameLoop loop{clock, client, PacingMode::Smooth};
     InputState input;
     client.renderCost = 10ms;
     ASSERT_EQ(loop.RunFrame(WindowState{}, input), 0);
@@ -397,7 +400,7 @@ TEST(GameLoopTest, TheFirstFrameOnlySetsTheStart)
 {
     FakeClock clock;
     RecordingClient client{clock};
-    GameLoop loop{clock, client, PacingMode::Decoupled};
+    GameLoop loop{clock, client, PacingMode::Smooth};
     InputState input;
     clock.Advance(5s);
 
@@ -413,7 +416,7 @@ TEST(GameLoopTest, AlphaGrowsBetweenSteps)
     constexpr std::int64_t FramesPerSecond = 240;
     FakeClock clock;
     RecordingClient client{clock};
-    GameLoop loop{clock, client, PacingMode::Decoupled};
+    GameLoop loop{clock, client, PacingMode::Smooth};
     InputState input;
     ASSERT_EQ(loop.RunFrame(WindowState{}, input), 0);
 
@@ -448,7 +451,7 @@ TEST(GameLoopTest, APressIsSeenByExactlyOneStep)
     FakeClock clock;
     RecordingClient client{clock};
     client.watchedKey = Key::A;
-    GameLoop loop{clock, client, PacingMode::Decoupled};
+    GameLoop loop{clock, client, PacingMode::Smooth};
     InputState input;
     ASSERT_EQ(loop.RunFrame(WindowState{}, input), 0);
 
@@ -469,7 +472,7 @@ TEST(GameLoopTest, APressInAFrameWithoutStepsWaitsForTheNextStep)
     FakeClock clock;
     RecordingClient client{clock};
     client.watchedKey = Key::Space;
-    GameLoop loop{clock, client, PacingMode::Decoupled};
+    GameLoop loop{clock, client, PacingMode::Smooth};
     InputState input;
     ASSERT_EQ(loop.RunFrame(WindowState{}, input), 0);
 
@@ -497,7 +500,7 @@ TEST(GameLoopTest, AnFpsCapSleepsWhatIsLeftOfTheFrame)
 {
     FakeClock clock;
     RecordingClient client{clock};
-    GameLoop loop{clock, client, PacingMode::Decoupled, 100};
+    GameLoop loop{clock, client, PacingMode::Smooth, 100};
     InputState input;
     client.renderCost = 3ms;
 
@@ -520,7 +523,7 @@ TEST(GameLoopTest, TheFpsCapCountsTheStepsToo)
 {
     FakeClock clock;
     RecordingClient client{clock};
-    GameLoop loop{clock, client, PacingMode::Decoupled, 50};
+    GameLoop loop{clock, client, PacingMode::Smooth, 50};
     InputState input;
     client.stepCost = 5ms;
 
@@ -543,7 +546,7 @@ TEST(GameLoopTest, AFrameLongerThanTheFpsCapDoesNotSleep)
     {
         FakeClock clock;
         RecordingClient client{clock};
-        GameLoop loop{clock, client, PacingMode::Decoupled, maxFps};
+        GameLoop loop{clock, client, PacingMode::Smooth, maxFps};
         InputState input;
         client.renderCost = maxFps == 0 ? 3ms : 15ms;
 
@@ -564,7 +567,7 @@ TEST(GameLoopTest, AMinimizedWindowIgnoresTheFpsCap)
 {
     FakeClock clock;
     RecordingClient client{clock};
-    GameLoop loop{clock, client, PacingMode::Decoupled, 40};
+    GameLoop loop{clock, client, PacingMode::Smooth, 40};
     InputState input;
     WindowState minimized;
     minimized.minimized = true;
@@ -587,7 +590,7 @@ TEST(GameLoopTest, AClockThatGoesBackDuringTheFrameDoesNotSleep)
 {
     FakeClock clock;
     RecordingClient client{clock};
-    GameLoop loop{clock, client, PacingMode::Decoupled, 100};
+    GameLoop loop{clock, client, PacingMode::Smooth, 100};
     InputState input;
     clock.Advance(100ms);
     client.renderCost = -5ms;
@@ -604,7 +607,7 @@ TEST(GameLoopTest, TheFpsCapDoesNotAddTheTimeBetweenFrames)
 {
     FakeClock clock;
     RecordingClient client{clock};
-    GameLoop loop{clock, client, PacingMode::Decoupled, 100};
+    GameLoop loop{clock, client, PacingMode::Smooth, 100};
     InputState input;
     client.renderCost = 2ms;
 
@@ -629,7 +632,7 @@ TEST(GameLoopTest, AfterAMissedDeadlineTheTimeBetweenFramesStillCounts)
 {
     FakeClock clock;
     RecordingClient client{clock};
-    GameLoop loop{clock, client, PacingMode::Decoupled, 100};
+    GameLoop loop{clock, client, PacingMode::Smooth, 100};
     InputState input;
     client.renderCost = 6ms;
 
@@ -651,7 +654,7 @@ TEST(GameLoopTest, ATimeBetweenFramesLongerThanTheFpsCapCountsToo)
 {
     FakeClock clock;
     RecordingClient client{clock};
-    GameLoop loop{clock, client, PacingMode::Decoupled, 100};
+    GameLoop loop{clock, client, PacingMode::Smooth, 100};
     InputState input;
     client.renderCost = 2ms;
 
@@ -677,7 +680,7 @@ TEST(GameLoopTest, AClockThatGoesBackBetweenFramesStartsTheFpsCapOver)
 {
     FakeClock clock;
     RecordingClient client{clock};
-    GameLoop loop{clock, client, PacingMode::Decoupled, 100};
+    GameLoop loop{clock, client, PacingMode::Smooth, 100};
     InputState input;
     client.renderCost = 2ms;
 
@@ -697,7 +700,7 @@ TEST(GameLoopTest, AfterALongFrameTheFpsCapStartsOver)
 {
     FakeClock clock;
     RecordingClient client{clock};
-    GameLoop loop{clock, client, PacingMode::Decoupled, 100};
+    GameLoop loop{clock, client, PacingMode::Smooth, 100};
     InputState input;
 
     client.renderCost = 3ms;
@@ -722,7 +725,7 @@ TEST(GameLoopTest, AFaithfulLoopIgnoresTheFpsCap)
     {
         FakeClock clock;
         RecordingClient client{clock};
-        GameLoop loop{clock, client, PacingMode::Faithful, maxFps};
+        GameLoop loop{clock, client, PacingMode::Original, maxFps};
         InputState input;
         client.renderCost = 3ms;
         for (int frame = 0; frame < 10; ++frame)
@@ -750,7 +753,7 @@ TEST(GameLoopTest, PollsOncePerFrameBeforeTheSteps)
         Duration betweenFrames;
     };
     for (const Case& mode :
-         {Case{PacingMode::Decoupled, "Decoupled", 0ms, 80ms}, Case{PacingMode::Faithful, "Faithful", 100ms, 0ms}})
+         {Case{PacingMode::Smooth, "Decoupled", 0ms, 80ms}, Case{PacingMode::Original, "Faithful", 100ms, 0ms}})
     {
         FakeClock clock;
         RecordingClient client{clock};
@@ -780,7 +783,7 @@ TEST(GameLoopTest, EachLoopNotMinimizedFinishesAfterTheDrawing)
 {
     WindowState minimized;
     minimized.minimized = true;
-    for (const PacingMode mode : {PacingMode::Decoupled, PacingMode::Faithful})
+    for (const PacingMode mode : {PacingMode::Smooth, PacingMode::Original})
     {
         FakeClock clock;
         RecordingClient client{clock};
@@ -815,7 +818,7 @@ TEST(GameLoopTest, PollsWhileMinimized)
     {
         FakeClock clock;
         RecordingClient client{clock};
-        GameLoop loop{clock, client, PacingMode::Decoupled};
+        GameLoop loop{clock, client, PacingMode::Smooth};
         InputState input;
         for (int frame = 0; frame < 26; ++frame)
         {
@@ -829,7 +832,7 @@ TEST(GameLoopTest, PollsWhileMinimized)
     {
         FakeClock clock;
         RecordingClient client{clock};
-        GameLoop loop{clock, client, PacingMode::Faithful};
+        GameLoop loop{clock, client, PacingMode::Original};
         InputState input;
         for (int frame = 0; frame < 26; ++frame)
         {
@@ -858,7 +861,7 @@ TEST(GameLoopTest, FaithfulDoesNotMeasureThePoll)
     {
         FakeClock clock;
         RecordingClient client{clock};
-        GameLoop loop{clock, client, PacingMode::Faithful};
+        GameLoop loop{clock, client, PacingMode::Original};
         InputState input;
         client.pollCost = expected.pollCost;
 
@@ -875,5 +878,157 @@ TEST(GameLoopTest, FaithfulDoesNotMeasureThePoll)
         EXPECT_EQ(client.polls, frames) << "polls de " << pollMs << " ms";
         EXPECT_EQ(clock.Now(), 3s) << "polls de " << pollMs << " ms";
     }
+}
+// ADR 0030: switching the pace restarts the loop's measure. Ten seconds in one pace do not run as steps in the other.
+TEST(GameLoopTest, SwitchingThePaceRunsNoBurst)
+{
+    FakeClock clock;
+    RecordingClient client{clock};
+    GameLoop loop{clock, client, PacingMode::Smooth};
+    InputState input;
+    for (int frame = 0; frame < 625; ++frame)
+    {
+        loop.RunFrame(WindowState{}, input);
+        clock.Advance(16ms);
+    }
+    loop.SetMode(PacingMode::Original, 0, Client::Kernel::StepRate::Original);
+    EXPECT_LE(loop.RunFrame(WindowState{}, input), 1);
+    for (int frame = 0; frame < 200; ++frame)
+    {
+        loop.RunFrame(WindowState{}, input);
+    }
+    loop.SetMode(PacingMode::Smooth, 0, Client::Kernel::StepRate::Original);
+    EXPECT_EQ(loop.RunFrame(WindowState{}, input), 0);
+    clock.Advance(40ms);
+    EXPECT_EQ(loop.RunFrame(WindowState{}, input), 1);
+}
+
+// ADR 0030: one Debug line every 10 s with the steps and draws per second and the draw time, in both paces.
+TEST(GameLoopTest, TheFrameStatsLineCountsTheDraws)
+{
+    for (const PacingMode mode : {PacingMode::Smooth, PacingMode::Original})
+    {
+        FakeClock clock;
+        RecordingClient client{clock};
+        Client::Tests::RecordingSink sink;
+        Client::Core::Log log{sink, Client::Core::LogLevel::Debug};
+        GameLoop loop{clock, client, mode, 0, &log};
+        InputState input;
+        const auto statsLines = [&sink]
+        {
+            return std::count_if(sink.lines.begin(), sink.lines.end(),
+                                 [](const std::string& line) { return line.find("frame stats") != std::string::npos; });
+        };
+        client.renderCost = 4ms;
+        std::uint64_t frames = 0;
+        while (clock.Now() < 9s)
+        {
+            client.renderCost = frames == 7 ? 9ms : 4ms;
+            loop.RunFrame(WindowState{}, input);
+            ++frames;
+            if (mode == PacingMode::Smooth)
+            {
+                clock.Advance(16ms);
+            }
+        }
+        EXPECT_EQ(statsLines(), 0);
+        EXPECT_EQ(loop.Stats().draws, frames);
+        while (statsLines() == 0 && clock.Now() < 12s)
+        {
+            loop.RunFrame(WindowState{}, input);
+            if (mode == PacingMode::Smooth)
+            {
+                clock.Advance(16ms);
+            }
+        }
+        ASSERT_EQ(statsLines(), 1);
+        const std::string& line = sink.lines.back();
+        EXPECT_NE(line.find("steps/s"), std::string::npos) << line;
+        EXPECT_NE(line.find("draws/s"), std::string::npos) << line;
+        EXPECT_NE(line.find("9.00 ms worst"), std::string::npos) << line;
+        EXPECT_EQ(sink.levels.back(), Client::Core::LogLevel::Debug);
+    }
+}
+// ADR 0030, Decision 3: at 60 steps per second, one draw per step. A loop at 60 Hz whose first frame waits for the
+// first step; `render` is what each draw and its swap take, which paces the loop as VSync does.
+class SixtyHertzLoop
+{
+public:
+    explicit SixtyHertzLoop(std::optional<Duration> display)
+    {
+        loop.SetMode(PacingMode::Smooth, 0, Client::Kernel::StepRate::Sixty);
+        loop.SetDisplayInterval(display);
+        EXPECT_EQ(loop.RunFrame(WindowState{}, input), 0);
+        EXPECT_TRUE(client.alphas.empty());
+    }
+
+    // One frame whose draw takes `render`: its steps, and whether it drew.
+    std::pair<int, bool> Frame(Duration render)
+    {
+        client.renderCost = render;
+        const std::size_t draws = client.alphas.size();
+        const int steps = loop.RunFrame(WindowState{}, input);
+        return {steps, client.alphas.size() == draws + 1};
+    }
+
+    FakeClock clock;
+    RecordingClient client{clock};
+    GameLoop loop{clock, client, PacingMode::Smooth};
+    InputState input;
+};
+
+constexpr Duration SixtyHertz = 16'666'667ns;
+
+TEST(GameLoopTest, ASixtyHertzDisplayRunsOneStepPerDraw)
+{
+    SixtyHertzLoop tested(SixtyHertz);
+    const std::array<Duration, 5> jitter{-400us, 400us, -250us, 250us, 0us};
+    for (std::size_t frame = 0; frame < 6'000; ++frame)
+    {
+        const auto [steps, drew] = tested.Frame(SixtyHertz + jitter[frame % jitter.size()]);
+        ASSERT_EQ(steps, 1) << "frame " << frame;
+        ASSERT_TRUE(drew) << "frame " << frame;
+    }
+    EXPECT_EQ(tested.client.alphas.back(), 0.0f);
+}
+
+TEST(GameLoopTest, ASlowerDisplayRunsTwoStepsSometimes)
+{
+    // 59.94 Hz: 1001 / 60000 s.
+    constexpr Duration Ntsc = 16'683'333ns;
+    SixtyHertzLoop tested(Ntsc);
+    std::uint64_t frames = 0;
+    while (tested.clock.Now() < 600s)
+    {
+        const auto [steps, drew] = tested.Frame(Ntsc);
+        ASSERT_GE(steps, 1) << "frame " << frames;
+        ASSERT_TRUE(drew) << "frame " << frames;
+        ++frames;
+    }
+    // No drift: the steps are the time drawn so far, at 60 per second.
+    const std::int64_t expected = (tested.clock.Now() - Ntsc).count() * 60 / Duration{1s}.count();
+    EXPECT_NEAR(static_cast<double>(tested.client.steps), static_cast<double>(expected), 1.0);
+    EXPECT_GT(tested.client.steps, frames);
+}
+
+TEST(GameLoopTest, NoStepNoDraw)
+{
+    SixtyHertzLoop tested(std::nullopt);
+    ASSERT_EQ(tested.Frame(0ms), (std::pair<int, bool>{1, true}));
+    tested.clock.Advance(5ms);
+    const std::size_t sleeps = tested.clock.Sleeps().size();
+    EXPECT_EQ(tested.Frame(0ms), (std::pair<int, bool>{0, false}));
+    // It waits for the next step: 1/60 s after the last one, rounded up to the nanosecond.
+    ASSERT_EQ(tested.clock.Sleeps().size(), sleeps + 1);
+    EXPECT_EQ(tested.clock.Sleeps().back(), 11'666'667ns);
+    EXPECT_EQ(tested.Frame(0ms), (std::pair<int, bool>{1, true}));
+}
+
+TEST(GameLoopTest, AHitchRunsAtMostOneSecond)
+{
+    SixtyHertzLoop tested(SixtyHertz);
+    ASSERT_EQ(tested.Frame(3s).first, 1);
+    EXPECT_EQ(tested.Frame(0ms), (std::pair<int, bool>{60, true}));
+    EXPECT_EQ(tested.loop.Stats().clampedFrames, 1u);
 }
 } // namespace

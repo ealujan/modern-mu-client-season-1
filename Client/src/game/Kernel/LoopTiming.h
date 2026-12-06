@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/IClock.h"
+#include "Kernel/PacingMode.h"
 
 #include <chrono>
 #include <cstdint>
@@ -11,6 +12,32 @@ namespace Client::Kernel
 {
 // 02 § El ritmo: CMP [0x6d5ee4],0x28 at 0x637791, SUB EAX,0x28 at 0x638167.
 inline constexpr Core::Duration LogicStep = std::chrono::milliseconds{40};
+
+// The logic steps per second (ADR 0030): the original's 25, or 60 in the 60 FPS pace.
+enum class StepRate : std::uint8_t
+{
+    Original = 25,
+    Sixty = 60,
+};
+
+// The rate of each pace. 60 FPS still steps at 25 until its modules convert their per-step amounts (the plan's Task
+// 10 turns it to Sixty).
+[[nodiscard]] constexpr StepRate StepRateOf(PacingMode /*pace*/)
+{
+    return StepRate::Original;
+}
+
+// One step: 40 ms, or 1/60 s rounded to the nanosecond. FixedStep counts exactly; this is for waits and the log.
+[[nodiscard]] constexpr Core::Duration StepLength(StepRate rate)
+{
+    const std::int64_t perSecond = static_cast<std::int64_t>(rate);
+    const std::int64_t second = Core::Duration{std::chrono::seconds{1}}.count();
+    return Core::Duration{(second + perSecond / 2) / perSecond};
+}
+
+// A frame within this of the display's refresh interval counts as exactly one interval, so VSync's jitter runs one
+// step per draw (ADR 0030, Decision 3).
+inline constexpr Core::Duration DisplaySnap = std::chrono::microseconds{500};
 // Question 2: a longer frame counts as this one and the rest is lost. It is not like MuMain (ADR 0001): there, below
 // 25 FPS, the frame factor is capped at 1 step and the game goes in slow motion (ZzzAI.cpp:678); MuRet catches up
 // with up to 25 steps per frame.

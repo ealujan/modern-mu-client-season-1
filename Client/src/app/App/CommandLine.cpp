@@ -70,8 +70,9 @@ void AddOptions(CLI::App& app, OptionTexts& texts)
     AddValue(app, OptionNames::Data, texts.dataPath, "PATH",
              "The original client's data folder, instead of [Data] Path");
     AddValue(app, OptionNames::Frames, texts.frames, "N", "Draw N frames and exit");
-    AddValue(app, OptionNames::Pacing, texts.pacing, "MODE", "decoupled (MuRet's) or faithful (the original's pace)");
-    AddValue(app, OptionNames::VSync, texts.vsync, "MODE", "on, adaptive or off; faithful pacing takes only off");
+    AddValue(app, OptionNames::Pacing, texts.pacing, "MODE",
+             "original (the original's pace) or smooth (60 FPS, experimental)");
+    AddValue(app, OptionNames::VSync, texts.vsync, "MODE", "on, adaptive or off; original pacing takes only off");
     AddValue(app, OptionNames::MaxFps, texts.maxFps, "N",
              std::format("The FPS cap with VSync off: 0 (none) or {} to {}", Client::Kernel::MinFpsLimit,
                          Client::Kernel::MaxFpsLimit));

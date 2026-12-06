@@ -41,7 +41,7 @@ struct FaithfulLoop
 {
     FakeClock clock;
     RecordingClient client{clock};
-    GameLoop loop{clock, client, PacingMode::Faithful};
+    GameLoop loop{clock, client, PacingMode::Original};
     // Empty: these tests do not look at the input.
     Client::Input::InputState input;
 

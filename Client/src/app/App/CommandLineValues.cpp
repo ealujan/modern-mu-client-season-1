@@ -59,13 +59,14 @@ std::optional<int> ParseMaxFps(std::string_view text)
 
 std::optional<PacingMode> ParsePacing(std::string_view text)
 {
-    if (text == "decoupled")
+    // decoupled and faithful are the names before ADR 0030.
+    if (text == "smooth" || text == "decoupled")
     {
-        return PacingMode::Decoupled;
+        return PacingMode::Smooth;
     }
-    if (text == "faithful")
+    if (text == "original" || text == "faithful")
     {
-        return PacingMode::Faithful;
+        return PacingMode::Original;
     }
     return std::nullopt;
 }
@@ -113,7 +114,7 @@ std::optional<std::string> ReadTiming(const OptionTexts& texts, CommandLine& com
         return error;
     }
     if (auto error =
-            ReadValue(OptionNames::Pacing, texts.pacing, ParsePacing, "decoupled or faithful", commandLine.pacing))
+            ReadValue(OptionNames::Pacing, texts.pacing, ParsePacing, "original or smooth", commandLine.pacing))
     {
         return error;
     }

@@ -84,7 +84,7 @@ TEST(CommandLineWindowsTest, AnEmptyValueAfterTheColonIsAUsageError)
 TEST(CommandLineWindowsTest, AMissingValueComesBeforeWhatIsLeftOver)
 {
     EXPECT_EQ(UsageErrorLine({"--pacing", "--vsync", "off"}),
-              "Main: --pacing needs decoupled or faithful, not \"--vsync\"");
+              "Main: --pacing needs original or smooth, not \"--vsync\"");
 }
 
 TEST(CommandLineWindowsTest, AcceptsConnectWithHostAndPort)

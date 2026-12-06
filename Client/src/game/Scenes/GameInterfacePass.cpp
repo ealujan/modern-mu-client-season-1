@@ -196,7 +196,8 @@ Ui::GameHudContext HudContextOf(GameFrame& frame, const Kernel::GameProjection* 
         .arrowHeld = Ui::AnArrowIsDown(input),
         .controlDown = input.IsDown(Input::Key::Ctrl),
         .chosenServer = frame.session != nullptr ? frame.session->ChosenServer() : std::nullopt,
-        .guildMarks = &frame.guildMarks};
+        .guildMarks = &frame.guildMarks,
+        .pacing = frame.context.pacing};
     if (frame.session != nullptr)
     {
         if (const auto* chosen = frame.session->ChosenCharacter(); chosen != nullptr)
@@ -234,8 +235,7 @@ std::optional<Messenger::LetterPortraitDraw> LetterPortraitDrawOf(GameInterface&
                 .particles = &FrameParticles(frame),
                 .effects = &FrameEffects(frame),
                 .itemContext = &ui.itemContext,
-                .pace =
-                    originalFrame ? Models::OriginalFramePace::OncePerDraw : OriginalFramePaceOf(frame.context.pacing),
+                .pace = originalFrame ? Models::OriginalFramePace::OncePerDraw : OriginalFramePaceOf(frame.context),
                 .onPose =
                     [&frame, &poseFailure](std::uint16_t model, std::span<const Math::BoneTransform> bones,
                                            const Models::ObjectTransform& transform, bool translated)
@@ -347,7 +347,8 @@ Ui::OldWindowStepView OldWindowStepViewOf(GameInterface& ui, Ui::GameUiState& dr
                                             .chosenSlot = chosenSlot,
                                             .requests = &parts.requests,
                                             .worldEntry = frame.context.worldEntry,
-                                            .terrain = &MapTerrain(frame)},
+                                            .terrain = &MapTerrain(frame),
+                                            .pacing = frame.context.pacing},
                           ui.states.chat, !frame.projectingFrame);
     step.field78abaac = drawUi.field78abaac;
     return step;

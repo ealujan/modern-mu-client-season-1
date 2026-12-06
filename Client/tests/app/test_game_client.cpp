@@ -9,6 +9,7 @@
 #include "Core/PixelSize.h"
 #include "Input/InputState.h"
 #include "Input/Key.h"
+#include "Kernel/PacingMode.h"
 #include "Tables/GameData.h"
 #include "support/BlackScreenReader.h"
 #include "support/FakeClock.h"
@@ -31,6 +32,7 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <utility>
 
 namespace Client::App
@@ -87,6 +89,19 @@ protected:
         m_clock.Advance(std::chrono::milliseconds{40});
     }
 
+    [[nodiscard]] int Warnings(std::string_view text) const
+    {
+        int count = 0;
+        for (std::size_t i = 0; i < m_sink.lines.size(); ++i)
+        {
+            if (m_sink.levels[i] == Core::LogLevel::Warning && m_sink.lines[i].find(text) != std::string::npos)
+            {
+                ++count;
+            }
+        }
+        return count;
+    }
+
     std::unique_ptr<Tables::GameData> m_data;
     Tests::RecordingSink m_sink;
     Core::Log m_log{m_sink, Core::LogLevel::Info};
@@ -124,6 +139,49 @@ TEST_F(GameClientTest, RunsWithoutAServer)
     EXPECT_TRUE(client.CurrentScene().has_value());
     EXPECT_EQ(client.Session(), nullptr);
     EXPECT_FALSE(client.Exit().has_value());
+}
+
+// ADR 0030: the 60 FPS row's request reaches the app after the frame, once, and 60 FPS warns that it is experimental.
+TEST_F(GameClientTest, SwitchingToSmoothWarnsOnce)
+{
+    GameClient client(*m_data, m_devices,
+                      GameClientOptions{.dataRoot = m_dataRoot,
+                                        .version = "0.0.0",
+                                        .pacing = Kernel::PacingMode::Original,
+                                        .crtSeed = 1,
+                                        .loginSeed = [] { return std::uint32_t{1}; }},
+                      std::nullopt);
+    ASSERT_TRUE(client.Start().HasValue());
+    EXPECT_EQ(Warnings("60 FPS is experimental"), 0);
+    EXPECT_FALSE(client.TakePacingRequest().has_value());
+
+    client.Pacing().requested = Kernel::PacingMode::Smooth;
+    EXPECT_EQ(client.TakePacingRequest(), Kernel::PacingMode::Smooth);
+    EXPECT_EQ(client.Pacing().mode, Kernel::PacingMode::Smooth);
+    EXPECT_FALSE(client.Pacing().requested.has_value());
+    EXPECT_FALSE(client.TakePacingRequest().has_value());
+    EXPECT_EQ(Warnings("60 FPS is experimental"), 1);
+
+    client.Pacing().requested = Kernel::PacingMode::Original;
+    EXPECT_EQ(client.TakePacingRequest(), Kernel::PacingMode::Original);
+    EXPECT_EQ(Warnings("60 FPS is experimental"), 1);
+}
+
+TEST_F(GameClientTest, StartingInSmoothWarnsAndARequestForTheSamePaceIsDropped)
+{
+    GameClient client(*m_data, m_devices,
+                      GameClientOptions{.dataRoot = m_dataRoot,
+                                        .version = "0.0.0",
+                                        .pacing = Kernel::PacingMode::Smooth,
+                                        .crtSeed = 1,
+                                        .loginSeed = [] { return std::uint32_t{1}; }},
+                      std::nullopt);
+    ASSERT_TRUE(client.Start().HasValue());
+    EXPECT_EQ(Warnings("60 FPS is experimental"), 1);
+    client.Pacing().requested = Kernel::PacingMode::Smooth;
+    EXPECT_FALSE(client.TakePacingRequest().has_value());
+    EXPECT_FALSE(client.Pacing().requested.has_value());
+    EXPECT_EQ(Warnings("60 FPS is experimental"), 1);
 }
 
 // 0x63835d..0x6384f5: the frame's glClear takes the map's color: Icarus's, Kalima's, and black in the rest.

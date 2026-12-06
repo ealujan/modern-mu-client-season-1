@@ -424,7 +424,7 @@ TEST(SceneManagerTest, PollFailureInGameLoopLeavesExactlyOnceWithoutDrawing)
         SceneManager manager(tested.Factory(), tested.stage.target, tested.clock, hooks, tested.log);
         ASSERT_TRUE(manager.Start(SceneId::Loading).HasValue());
         EXPECT_EQ(tested.stage.textures.loaded, (std::vector<std::uint16_t>{0x71e, 0x723}));
-        GameLoop loop(tested.clock, manager, PacingMode::Decoupled);
+        GameLoop loop(tested.clock, manager, PacingMode::Smooth);
         tested.clock.Advance(milliseconds{100});
         loop.RunFrame(WindowState{}, tested.input);
         ASSERT_TRUE(manager.Failure().has_value());
@@ -917,7 +917,7 @@ TEST(SceneManagerTest, PollsTheNetworkOncePerFrame)
     EXPECT_EQ(tested.polls, 1);
     ASSERT_TRUE(tested.manager.Start(FirstScene).HasValue());
 
-    GameLoop loop{tested.clock, tested.manager, PacingMode::Decoupled};
+    GameLoop loop{tested.clock, tested.manager, PacingMode::Smooth};
     WindowState minimized;
     minimized.minimized = true;
     for (int frame = 0; frame < 10; ++frame)

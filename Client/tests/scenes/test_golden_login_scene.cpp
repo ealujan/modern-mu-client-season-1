@@ -20,6 +20,7 @@
 #include "support/FakeSocket.h"
 #include "support/SessionPackets.h"
 
+#include "Kernel/PacingControl.h"
 #include "Kernel/PacingMode.h"
 #include "Session/ServerSession.h"
 #include "FrontEnd/SessionState.h"
@@ -1184,11 +1185,12 @@ TEST_F(GoldenLoginWorld, InTheFaithfulModeTheClothAndTheScepterRunOncePerDrawnFr
     using Client::Models::OriginalFrameTime;
     Client::Models::ClothWorld faithfulCloth;
     Client::Models::ClothWorld exactCloth;
+    Client::Kernel::PacingControl originalPace{.mode = Client::Kernel::PacingMode::Original};
     LoginScene faithful(SceneContext{.dataRoot = m_dataRoot,
                                      .textures = m_store,
                                      .log = m_log,
                                      .cloth = &faithfulCloth,
-                                     .pacing = Client::Kernel::PacingMode::Faithful},
+                                     .pacing = &originalPace},
                         *m_data, m_models, nullptr, Version, FixedSeed, &m_models.TextureSlots());
     LoginScene exact(SceneContext{.dataRoot = m_dataRoot, .textures = m_store, .log = m_log, .cloth = &exactCloth},
                      *m_data, m_models, nullptr, Version, FixedSeed, &m_models.TextureSlots());
@@ -1250,15 +1252,18 @@ TEST_F(GoldenLoginWorld, AfterAHeldFrameTheClothAndTheScepterRunOneFrame)
     constexpr int FramesBefore = 3;
     constexpr int MaxSteps = 10;
     std::array<LoginWithASession, 2> logins;
-    const std::array<Client::Kernel::PacingMode, 2> pacings{Client::Kernel::PacingMode::Decoupled,
-                                                            Client::Kernel::PacingMode::Faithful};
+    std::array<Client::Kernel::PacingControl, 2> pacings{
+        Client::Kernel::PacingControl{.mode = Client::Kernel::PacingMode::Smooth},
+        Client::Kernel::PacingControl{.mode = Client::Kernel::PacingMode::Original}};
     for (std::size_t k = 0; k < logins.size(); ++k)
     {
         LoginWithASession& login = logins[k];
-        login.scene.emplace(
-            SceneContext{
-                .dataRoot = m_dataRoot, .textures = m_store, .log = m_log, .cloth = &login.cloth, .pacing = pacings[k]},
-            *m_data, m_models, &login.online.session, Version, FixedSeed, &m_models.TextureSlots());
+        login.scene.emplace(SceneContext{.dataRoot = m_dataRoot,
+                                         .textures = m_store,
+                                         .log = m_log,
+                                         .cloth = &login.cloth,
+                                         .pacing = &pacings[k]},
+                            *m_data, m_models, &login.online.session, Version, FixedSeed, &m_models.TextureSlots());
         ASSERT_TRUE(login.scene->Enter().HasValue());
         // The CS hello and list, and the choice: the session asks for the GS address.
         login.online.socket.reads = {Client::Tests::Hello()};
@@ -1500,12 +1505,11 @@ TEST_F(GoldenLoginWorld, TheLanternGlowsAtTheToesOfTheDragonsOwner)
 TEST_F(GoldenLoginWorld, EverySeenObjectTakesARandInTheDraw)
 {
     Client::Models::ClothWorld cloth;
-    LoginScene scene(SceneContext{.dataRoot = m_dataRoot,
-                                  .textures = m_store,
-                                  .log = m_log,
-                                  .cloth = &cloth,
-                                  .pacing = Client::Kernel::PacingMode::Faithful},
-                     *m_data, m_models, nullptr, Version, FixedSeed, &m_models.TextureSlots());
+    Client::Kernel::PacingControl originalPace{.mode = Client::Kernel::PacingMode::Original};
+    LoginScene scene(
+        SceneContext{
+            .dataRoot = m_dataRoot, .textures = m_store, .log = m_log, .cloth = &cloth, .pacing = &originalPace},
+        *m_data, m_models, nullptr, Version, FixedSeed, &m_models.TextureSlots());
     ASSERT_TRUE(scene.Enter().HasValue());
     scene.Step(Client::Input::InputState{});
     {

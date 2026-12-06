@@ -131,7 +131,7 @@ Core::Expected<Terrain::TerrainPolygon, std::string> PolygonOfTheFrame(GameFrame
 
 StageResult CountTheOriginalFrames(GameFrame& frame)
 {
-    const int frames = frame.cameraFrames.FramesAtDraw(OriginalFramePaceOf(frame.context.pacing));
+    const int frames = frame.cameraFrames.FramesAtDraw(OriginalFramePaceOf(frame.context));
     frame.drawFrames = frames;
     if (frames > 0)
         frame.frameStarts = true;

@@ -1,6 +1,6 @@
 #include "App/FrameRateMeter.h"
 
-#include "App/GameLoop.h"
+#include "App/FrameStats.h"
 
 #include <gtest/gtest.h>
 
@@ -54,5 +54,18 @@ TEST(FrameRateMeterTest, AClockThatGoesBackGivesNothing)
     FrameRateMeter meter{10s};
 
     EXPECT_FALSE(meter.Update(4s, FrameStats{.frames = 100, .steps = 125}).has_value());
+}
+// In 10 s, 300 draws that took 1.2 s: 30 draws per second, 4 ms each on average.
+TEST(FrameRateMeterTest, AveragesTheDrawsAndTheirTime)
+{
+    FrameRateMeter meter{0s, 10s};
+    ASSERT_FALSE(
+        meter.Update(5s, FrameStats{.frames = 150, .steps = 125, .draws = 150, .drawTime = 600ms}).has_value());
+
+    const auto rates = meter.Update(10s, FrameStats{.frames = 300, .steps = 250, .draws = 300, .drawTime = 1200ms});
+
+    ASSERT_TRUE(rates.has_value());
+    EXPECT_DOUBLE_EQ(rates->drawsPerSecond, 30.0);
+    EXPECT_EQ(rates->meanDraw, 4ms);
 }
 } // namespace

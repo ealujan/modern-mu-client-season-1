@@ -31,8 +31,10 @@ using Client::App::ConfigError;
 using Client::App::EffectiveMaxFps;
 using Client::App::HasServerHost;
 using Client::App::MaxWindowSize;
+using Client::App::PaceVideo;
 using Client::App::ParseConfig;
 using Client::App::Resolve;
+using Client::App::VideoOfThePace;
 using Client::FrontEnd::DefaultConnectPort;
 using Client::FrontEnd::MaxHostBytes;
 using Client::FrontEnd::ServerAddress;
@@ -71,7 +73,7 @@ TEST(ConfigTest, ReadsTheSections)
     EXPECT_EQ(config.Value().width, 800);
     EXPECT_EQ(config.Value().height, 600);
     EXPECT_EQ(config.Value().vsync, VSyncMode::Adaptive);
-    EXPECT_EQ(config.Value().pacing, PacingMode::Faithful);
+    EXPECT_EQ(config.Value().pacing, PacingMode::Original);
     EXPECT_TRUE(config.Value().soundOnOff);
     EXPECT_TRUE(config.Value().musicOnOff);
     EXPECT_EQ(config.Value().logPath, std::filesystem::path("cliente.log"));
@@ -89,7 +91,7 @@ TEST(ConfigTest, DefaultsWhenAKeyIsMissing)
     EXPECT_TRUE(empty.Value().soundOnOff);
     EXPECT_TRUE(empty.Value().musicOnOff);
     EXPECT_FALSE(empty.Value().vsync.has_value());
-    EXPECT_EQ(empty.Value().pacing, PacingMode::Decoupled);
+    EXPECT_EQ(empty.Value().pacing, PacingMode::Smooth);
     EXPECT_FALSE(empty.Value().logPath.has_value());
 
     const auto onlyHost = ParseConfig("[Server]\nHost = 10.0.0.1\n");
@@ -197,7 +199,7 @@ TEST(ConfigTest, RejectsAnUnknownPacingValue)
     const ConfigError error = ErrorOf("[Video]\nPacing = fast\n");
 
     EXPECT_EQ(error.line, 2u);
-    EXPECT_EQ(error.message, "[Video] Pacing: tiene que ser decoupled o faithful");
+    EXPECT_EQ(error.message, "[Video] Pacing: tiene que ser original o smooth");
 }
 
 // The build chooses the server's packet shape (MU_XOR_REMAP): an .ini that still has the key says so, with its line.
@@ -237,7 +239,7 @@ TEST(ConfigTest, IgnoresTheCaseOfSectionsKeysAndModes)
 
     ASSERT_TRUE(config.HasValue());
     EXPECT_EQ(config.Value().vsync, VSyncMode::Off);
-    EXPECT_EQ(config.Value().pacing, PacingMode::Faithful);
+    EXPECT_EQ(config.Value().pacing, PacingMode::Original);
 }
 
 TEST(ConfigTest, RejectsARepeatedKey)
@@ -309,11 +311,14 @@ TEST(ConfigTest, ReadsEachVSyncAndPacingValue)
     EXPECT_EQ(ParseConfig("[Video]\nVSync = on\n").Value().vsync, VSyncMode::On);
     EXPECT_EQ(ParseConfig("[Video]\nVSync = adaptive\n").Value().vsync, VSyncMode::Adaptive);
     EXPECT_EQ(ParseConfig("[Video]\nVSync = off\n").Value().vsync, VSyncMode::Off);
-    EXPECT_EQ(ParseConfig("[Video]\nPacing = faithful\n").Value().pacing, PacingMode::Faithful);
-    // Decoupled is also the default: this checks that it is not an error.
-    const auto decoupled = ParseConfig("[Video]\nPacing = decoupled\n");
-    ASSERT_TRUE(decoupled.HasValue());
-    EXPECT_EQ(decoupled.Value().pacing, PacingMode::Decoupled);
+    EXPECT_EQ(ParseConfig("[Video]\nPacing = original\n").Value().pacing, PacingMode::Original);
+    EXPECT_EQ(ParseConfig("[Video]\nPacing = Original\n").Value().pacing, PacingMode::Original);
+    EXPECT_EQ(ParseConfig("[Video]\nPacing = faithful\n").Value().pacing, PacingMode::Original);
+    // Smooth is also the default: this checks that it is not an error.
+    const auto smooth = ParseConfig("[Video]\nPacing = smooth\n");
+    ASSERT_TRUE(smooth.HasValue());
+    EXPECT_EQ(smooth.Value().pacing, PacingMode::Smooth);
+    EXPECT_EQ(ParseConfig("[Video]\nPacing = decoupled\n").Value().pacing, PacingMode::Smooth);
 }
 
 TEST(ConfigTest, ReadsTheLastLineWithoutANewline)
@@ -463,7 +468,7 @@ TEST(ConfigTest, AMissingDefaultFileMeansDefaults)
     ASSERT_TRUE(config.HasValue()) << config.Error();
     EXPECT_FALSE(config.Value().server.has_value());
     EXPECT_FALSE(config.Value().dataPath.has_value());
-    EXPECT_EQ(config.Value().pacing, PacingMode::Decoupled);
+    EXPECT_EQ(config.Value().pacing, PacingMode::Smooth);
     EXPECT_EQ(config.Value().vsync, VSyncMode::On);
 }
 
@@ -523,7 +528,7 @@ TEST(ConfigTest, TheCommandLineWins)
     exeFolder.Write("[Server]\nHost = 10.0.0.1\nPort = 44405\n[Video]\nPacing = decoupled\n");
     CommandLine commandLine;
     commandLine.connect = ServerAddress{"192.168.0.2", 55901};
-    commandLine.pacing = PacingMode::Faithful;
+    commandLine.pacing = PacingMode::Original;
 
     const auto config = Resolve(exeFolder.Path(), commandLine);
 
@@ -531,7 +536,7 @@ TEST(ConfigTest, TheCommandLineWins)
     ASSERT_TRUE(config.Value().server.has_value());
     EXPECT_EQ(config.Value().server->host, "192.168.0.2");
     EXPECT_EQ(config.Value().server->port, 55901);
-    EXPECT_EQ(config.Value().pacing, PacingMode::Faithful);
+    EXPECT_EQ(config.Value().pacing, PacingMode::Original);
     EXPECT_EQ(config.Value().vsync, VSyncMode::Off);
 
     // --vsync off overrides a VSync = on that faithful mode does not allow.
@@ -610,10 +615,10 @@ TEST(ConfigTest, ResolveStopsAtTheFirstErrorInOrder)
     EXPECT_NE(faithful.Error().find("Pacing"), std::string::npos) << faithful.Error();
 }
 
-TEST(ConfigTest, FaithfulWithVSyncOnIsAnError)
+TEST(ConfigTest, PacingOriginalNeedsVSyncOff)
 {
     const TempFolder exeFolder;
-    exeFolder.Write("[Video]\nPacing = faithful\nVSync = on\n");
+    exeFolder.Write("[Video]\nPacing = original\nVSync = on\n");
     const auto fromConfig = Resolve(exeFolder.Path(), CommandLine{});
     ASSERT_FALSE(fromConfig.HasValue());
     EXPECT_NE(fromConfig.Error().find("Pacing"), std::string::npos) << fromConfig.Error();
@@ -622,7 +627,7 @@ TEST(ConfigTest, FaithfulWithVSyncOnIsAnError)
     // The config asks for VSync and the command line for faithful mode: the same error.
     exeFolder.Write("[Video]\nVSync = adaptive\n");
     CommandLine commandLine;
-    commandLine.pacing = PacingMode::Faithful;
+    commandLine.pacing = PacingMode::Original;
     const auto mixed = Resolve(exeFolder.Path(), commandLine);
     ASSERT_FALSE(mixed.HasValue());
     EXPECT_EQ(mixed.Error(), fromConfig.Error());
@@ -632,19 +637,19 @@ TEST(ConfigTest, FaithfulWithVSyncOnIsAnError)
     for (const VSyncMode vsync : {VSyncMode::On, VSyncMode::Adaptive})
     {
         CommandLine both;
-        both.pacing = PacingMode::Faithful;
+        both.pacing = PacingMode::Original;
         both.vsync = vsync;
         const auto config = Resolve(empty.Path(), both);
         ASSERT_FALSE(config.HasValue());
-        EXPECT_NE(config.Error().find("--pacing faithful"), std::string::npos) << config.Error();
+        EXPECT_NE(config.Error().find("--pacing original"), std::string::npos) << config.Error();
         EXPECT_NE(config.Error().find("--vsync"), std::string::npos) << config.Error();
     }
     CommandLine off;
-    off.pacing = PacingMode::Faithful;
+    off.pacing = PacingMode::Original;
     off.vsync = VSyncMode::Off;
     EXPECT_TRUE(Resolve(empty.Path(), off).HasValue());
     CommandLine decoupled;
-    decoupled.pacing = PacingMode::Decoupled;
+    decoupled.pacing = PacingMode::Smooth;
     decoupled.vsync = VSyncMode::On;
     EXPECT_TRUE(Resolve(empty.Path(), decoupled).HasValue());
 }
@@ -850,7 +855,7 @@ TEST(ConfigTest, FaithfulWithAnFpsCapIsAnError)
 
     const TempFolder empty;
     CommandLine both;
-    both.pacing = PacingMode::Faithful;
+    both.pacing = PacingMode::Original;
     both.maxFps = 144;
     const auto fromCommandLine = Resolve(empty.Path(), both);
     ASSERT_FALSE(fromCommandLine.HasValue());
@@ -870,7 +875,7 @@ TEST(ConfigTest, FaithfulWithAnFpsCapIsAnError)
     const TempFolder capConfig;
     capConfig.Write("[Video]\nMaxFps = 60\n");
     CommandLine faithfulOnly;
-    faithfulOnly.pacing = PacingMode::Faithful;
+    faithfulOnly.pacing = PacingMode::Original;
     EXPECT_FALSE(Resolve(capConfig.Path(), faithfulOnly).HasValue());
 }
 
@@ -881,5 +886,22 @@ TEST(ConfigTest, TheFpsCapIsOnlyForVSyncOff)
     EXPECT_EQ(EffectiveMaxFps(60, VSyncMode::On), 0);
     EXPECT_EQ(EffectiveMaxFps(60, VSyncMode::Adaptive), 0);
     EXPECT_EQ(EffectiveMaxFps(0, VSyncMode::Off), 0);
+}
+// ADR 0030: switching at run time, the original pace turns the VSync off with no cap, and 60 FPS goes back to the
+// config's VSync and cap, or to VSync on if the client started in the original pace.
+TEST(ConfigTest, EachPaceAsksForItsVSyncAndCap)
+{
+    ClientConfig smooth;
+    smooth.pacing = PacingMode::Smooth;
+    smooth.vsync = VSyncMode::Off;
+    smooth.maxFps = 120;
+    EXPECT_EQ(VideoOfThePace(smooth, PacingMode::Original), (PaceVideo{.vsync = VSyncMode::Off, .maxFps = 0}));
+    EXPECT_EQ(VideoOfThePace(smooth, PacingMode::Smooth), (PaceVideo{.vsync = VSyncMode::Off, .maxFps = 120}));
+
+    ClientConfig original;
+    original.pacing = PacingMode::Original;
+    original.vsync = VSyncMode::Off;
+    EXPECT_EQ(VideoOfThePace(original, PacingMode::Smooth), (PaceVideo{.vsync = VSyncMode::On, .maxFps = 0}));
+    EXPECT_EQ(VideoOfThePace(original, PacingMode::Original), (PaceVideo{.vsync = VSyncMode::Off, .maxFps = 0}));
 }
 } // namespace

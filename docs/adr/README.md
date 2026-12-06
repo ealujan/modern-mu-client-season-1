@@ -110,3 +110,9 @@ Numbers 0023 to 0025 are taken by open branches (the refactor's module architect
 | [0023](0023-client-module-architecture.md) | The client in modules: three roots, layers and one handler per packet | accepted in AR7.1 (2026-12-03); proposed in AR0.1 (2026-11-21) |
 | [0028](0028-shared-library-modules.md) | The engine ships as four shared libraries | accepted, the shape decided by Emanuel (2026-11-25); AR1 Task 8 builds it |
 | [0029](0029-game-module-boundaries.md) | The game's module boundaries: who may use whom, the state, the rows, the library | accepted with the AR4 plan's seven recommendations (2026-11-27); AR4 Task 1 applies the rows |
+
+## The client's pace
+
+| ADR | Title | Status |
+| --- | --- | --- |
+| [0030](0030-sixty-fps-and-original-pace.md) | Two paces: the original's and 60 FPS (experimental), with the logic at 60 | proposed with the 60 FPS plan (2026-12-04); amends [0005](0005-ritmo-del-bucle.md) |

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "App/CommandLine.h"
+#include "App/FrameStats.h"
 #include "App/GameLoop.h"
 #include "Core/IClock.h"
 #include "Core/Log.h"

@@ -3,6 +3,8 @@
 - **Estado:** aceptado. El dibujo desacoplado y el modo fiel son D-C4 del roadmap, de Emanuel
   (2026-10-30); el tope de 1 s es la recomendación de Claude en la pregunta 2 del plan de la CL3,
   que Emanuel no cambió (2026-11-02).
+- **Enmendado por:** [ADR 0030](0030-sixty-fps-and-original-pace.md) (2026-12-04): dos ritmos, el original y
+  60 FPS (experimental), con la lógica a 60 en el segundo.
 - **Fila:** Q-C44 del [07 del cliente](../../Client/docs/research/07-quirks-y-bugs.md).
 - **Código:** `Client::App::GameLoop`, `FixedStep`, `FaithfulPacer` y las constantes de
   `Client/src/App/LoopTiming.h`; `[Video] Pacing` en la config.

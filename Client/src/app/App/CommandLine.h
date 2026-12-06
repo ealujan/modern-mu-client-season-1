@@ -20,8 +20,8 @@
 //   --config PATH            read this config instead of muret-client.ini next to the executable
 //   --data PATH              the data folder, instead of [Data] Path
 //   --frames N               draw N frames and exit
-//   --pacing MODE            decoupled (MuRet's) or faithful (the original's pace)
-//   --vsync MODE             on, adaptive or off; faithful pacing takes only off
+//   --pacing MODE            original (the original's pace) or smooth (60 FPS, experimental)
+//   --vsync MODE             on, adaptive or off; original pacing takes only off
 //   --max-fps N              the FPS cap with VSync off: 0 (none) or MinFpsLimit to MaxFpsLimit
 //   --stats                  print the FPS and the steps per second every StatsInterval (App/FrameRateMeter.h)
 //

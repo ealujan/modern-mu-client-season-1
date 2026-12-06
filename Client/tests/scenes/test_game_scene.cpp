@@ -3,6 +3,7 @@
 #include "Models/IModelLibrary.h"
 #include "Scenes/GameScene.h"
 
+#include "Kernel/PacingControl.h"
 #include "Kernel/PacingMode.h"
 #include "Audio/Playback.h"
 #include "Crt/CrtRandom.h"
@@ -1007,19 +1008,20 @@ protected:
     // With `texts`, the Data's Text.bmd (without it, what reads it stops); with faithful pacing, each draw is a frame
     // of the original.
     [[nodiscard]] GameScene Scene(const Client::Tables::TextTable* texts = nullptr,
-                                  Client::Kernel::PacingMode pacing = Client::Kernel::PacingMode::Decoupled)
+                                  Client::Kernel::PacingMode pacing = Client::Kernel::PacingMode::Smooth)
     {
-        return GameScene(SceneContext{.dataRoot = m_dataRoot,
-                                      .textures = store,
-                                      .log = log,
-                                      .cloth = &cloth,
-                                      .pacing = pacing,
-                                      .camera = &camera,
-                                      .cameraInput = &cameraInput,
-                                      .world = &world,
-                                      .states = &states},
-                         nullptr, &playerModels, &data.items->table, &playerModels.TextureSlots(), &*data.gates,
-                         &*data.skills, texts);
+        return GameScene(
+            SceneContext{.dataRoot = m_dataRoot,
+                         .textures = store,
+                         .log = log,
+                         .cloth = &cloth,
+                         .pacing = pacing == Client::Kernel::PacingMode::Original ? &originalPace : nullptr,
+                         .camera = &camera,
+                         .cameraInput = &cameraInput,
+                         .world = &world,
+                         .states = &states},
+            nullptr, &playerModels, &data.items->table, &playerModels.TextureSlots(), &*data.gates, &*data.skills,
+            texts);
     }
 
     static constexpr std::size_t HeroSlot = 42;
@@ -1027,6 +1029,7 @@ protected:
     Client::Core::Log log{sink, Client::Core::LogLevel::Debug};
     FakeTextureStore store;
     ClothWorld cloth{.random = CrtRandom(Seed)};
+    Client::Kernel::PacingControl originalPace{.mode = Client::Kernel::PacingMode::Original};
     WorldState world;
     ModuleStates states;
     Client::Tests::WindowPanels windowPanels{world, cloth.random};
@@ -1380,7 +1383,7 @@ TEST_F(GameSceneDrawTest, TheCameraFollowsTheTourWhileItRunsAndThenTheHeroAgain)
         {
             ASSERT_NO_FATAL_FAILURE(Prepare(probe.map, probe.x, probe.y));
             startTheTour(0);
-            GameScene scene = Scene(nullptr, Client::Kernel::PacingMode::Faithful);
+            GameScene scene = Scene(nullptr, Client::Kernel::PacingMode::Original);
             ASSERT_TRUE(scene.Enter().HasValue());
             Client::Tests::RecordingFrameTarget target;
             const Drawn first = draw(scene, target, FirstFrame);
@@ -1415,7 +1418,7 @@ TEST_F(GameSceneDrawTest, TheCameraFollowsTheTourWhileItRunsAndThenTheHeroAgain)
         // D's target are already level 2's; the far, from the second.
         ASSERT_NO_FATAL_FAILURE(Prepare(probe.map, probe.x, probe.y));
         startTheTour(2);
-        GameScene scene = Scene(nullptr, Client::Kernel::PacingMode::Faithful);
+        GameScene scene = Scene(nullptr, Client::Kernel::PacingMode::Original);
         ASSERT_TRUE(scene.Enter().HasValue());
         Client::Tests::RecordingFrameTarget target;
         Client::Core::Duration at = FirstFrame;

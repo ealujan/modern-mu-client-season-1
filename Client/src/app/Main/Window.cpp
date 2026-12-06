@@ -58,7 +58,7 @@ std::optional<Platform::Sdl::Window> OpenWindow(const Platform::Sdl::SdlContext&
     {
         return std::nullopt;
     }
-    // Resolve always sets the VSync: On in normal mode and Off in faithful, if not given.
+    // Resolve always sets the VSync: On in smooth pacing and Off in original, if not given.
     const Platform::Sdl::WindowOptions options{
         .width = config.width, .height = config.height, .vsync = config.vsync.value_or(Platform::VSyncMode::On)};
     auto created = Platform::Sdl::Window::Create(sdl, options);
