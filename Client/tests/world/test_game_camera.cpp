@@ -1,5 +1,7 @@
 #include "Camera/GameCamera.h"
 
+#include "Kernel/LoopTiming.h"
+#include "Kernel/StepTime.h"
 #include "Render/Pass3D.h"
 #include "Terrain/TerrainCulling.h"
 #include "support/HexFloatFixture.h"
@@ -32,7 +34,7 @@ using Client::Terrain::CullingScene;
 
 GameCameraInput Lorencia()
 {
-    return {{14350.0f, 12050.0f, 165.0f}, 0x01, 0, CullingScene::Game, 0.0f, 0.0f, false, {}, {}};
+    return {{14350.0f, 12050.0f, 165.0f}, 0x01, 0, CullingScene::Game, 0.0f, 0.0f, false, {}, {}, nullptr};
 }
 
 void ExpectBits(float actual, std::uint32_t expected)
@@ -168,6 +170,43 @@ TEST(GameCameraTest, TheDistanceSettlesAt0x447a0001)
         static_cast<void>(StepGameCamera(state, Lorencia()));
     ExpectBits(state.distance, 0x447a0001u);
     EXPECT_EQ(state.targetDistance, 1000.0f);
+}
+
+// The camera after `draws` draws at the time base's pace, with the hero on a cell of that attribute.
+GameCamera AfterDraws(GameCamera state, Client::Kernel::StepTime& time, std::uint8_t attribute, int draws)
+{
+    auto input = Lorencia();
+    input.cellAttribute = attribute;
+    input.time = &time;
+    for (int draw = 0; draw < draws; ++draw)
+    {
+        time.Advance();
+        static_cast<void>(StepGameCamera(state, input));
+    }
+    return state;
+}
+
+// ADR 0030: 750 ms are 16 original frames and 45 draws at 60; the zoom goes in for 1.5 s and out for 1.5 s while the
+// distance eases from 1400.
+TEST(GameCameraTest, AtSixtyTheZoomAndTheDistanceTakeTheOriginalsTime)
+{
+    constexpr int OriginalFrames = 16;
+    constexpr int SixtyDraws = 45;
+    Client::Kernel::StepTime originalTime(Client::Kernel::StepRate::Original);
+    Client::Kernel::StepTime sixtyTime(Client::Kernel::StepRate::Sixty);
+    GameCamera original;
+    original.distance = 1400.0f;
+    GameCamera sixty = original;
+    for (int span = 1; span <= 4; ++span)
+    {
+        const std::uint8_t attribute = span <= 2 ? 0x80 : 0x00;
+        original = AfterDraws(original, originalTime, attribute, OriginalFrames);
+        sixty = AfterDraws(sixty, sixtyTime, attribute, SixtyDraws);
+        EXPECT_NEAR(sixty.zoom, original.zoom, 0.01f) << span;
+        EXPECT_NEAR(sixty.distance, original.distance, 0.01f) << span;
+    }
+    EXPECT_EQ(original.zoom, 0.0f);
+    EXPECT_EQ(sixty.zoom, 0.0f);
 }
 
 TEST(GameCameraTest, TheShakeAddsToThePitch)

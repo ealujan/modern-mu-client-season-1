@@ -4,6 +4,7 @@
 #include "Core/Expected.h"
 #include "Data/Models/Model.h"
 #include "Maps/ClothWind.h"
+#include "Kernel/StepTime.h"
 #include "Models/Cloth.h"
 #include "Models/Skinning.h"
 #include "Render/TextureSlot.h"
@@ -90,7 +91,7 @@ Core::Expected<PartClothFrame, std::string> PartCloth::Frame(std::uint16_t model
                                                              Render::TextureSlot texture,
                                                              std::span<Models::SkinnedMesh> meshes,
                                                              const Models::ClothBody& body, Models::ClothWorld& world,
-                                                             std::uint8_t map)
+                                                             std::uint8_t map, const Kernel::StepTime& time)
 {
     const bool puts = PutsAClothOnThePart(model);
     if (!Cloth() && puts)
@@ -112,7 +113,8 @@ Core::Expected<PartClothFrame, std::string> PartCloth::Frame(std::uint16_t model
     if (index < meshes.size())
         onTheMesh.meshVertices = meshes[index].positions;
     m_state->simulatedBody = SimulatedBodyOf(onTheMesh);
-    if (!cloth.Simulate(StepTime, StepsPerFrame, onTheMesh, world, Maps::ClothWindForMap(map)))
+    const int steps = time.FrameSteps(StepsPerFrame); // 0x60d3d7
+    if (!cloth.Simulate(StepTime, steps, onTheMesh, world, Maps::ClothWindForMap(map)))
     {
         Release();
         return PartClothFrame::Released;

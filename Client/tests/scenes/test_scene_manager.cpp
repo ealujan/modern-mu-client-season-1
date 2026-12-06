@@ -248,6 +248,7 @@ struct Harness
         };
         hooks.takeSceneOrder = [this]() { return std::exchange(order, std::nullopt); };
         hooks.afterSceneFrame = [this](Duration now) { afterFrames.push_back(now); };
+        hooks.beforeSceneStep = [this]() { beforeSteps.push_back(stage.journal.size()); };
         hooks.afterSceneStep = [this]() -> Expected<void, std::string>
         {
             afterSteps.push_back(stage.journal.size());
@@ -311,6 +312,8 @@ struct Harness
     std::optional<SceneId> order;
     // The clocks afterSceneFrame ran with (WinMain's loop in main.cpp).
     std::vector<Duration> afterFrames;
+    // How many lines the journal had at each beforeSceneStep (the step's time base in main.cpp).
+    std::vector<std::size_t> beforeSteps;
     // How many lines the journal had at each afterSceneStep (the message clocks in main.cpp), and its error.
     std::vector<std::size_t> afterSteps;
     std::optional<std::string> afterStepFailure;
@@ -679,6 +682,22 @@ TEST(SceneManagerTest, AStepFailureStopsTheSceneBeforeItsRequest)
     EXPECT_EQ(tested.stage.journal, (std::vector<std::string>{"enter Loading", "step Loading"}));
     EXPECT_TRUE(tested.stage.target.frames.empty());
     EXPECT_FALSE(tested.manager.TakeTheSceneChange());
+}
+
+// ADR 0030: the step's time base advances once per step, before the scene's step, and not when no scene steps.
+TEST(SceneManagerTest, BeforeTheStepRunsOncePerStepBeforeTheScene)
+{
+    Harness tested;
+    ASSERT_TRUE(tested.manager.Start(SceneId::Loading).HasValue());
+    tested.manager.Step(tested.input);
+    tested.manager.Step(tested.input);
+    ASSERT_EQ(tested.beforeSteps.size(), 2u);
+    EXPECT_EQ(tested.stage.journal[tested.beforeSteps[1]], "step Loading");
+
+    tested.afterStepFailure = "0x45bb20: falta algo";
+    tested.manager.Step(tested.input);
+    tested.manager.Step(tested.input);
+    EXPECT_EQ(tested.beforeSteps.size(), 3u);
 }
 
 // The 0x637700 part after the step (afterSceneStep) runs after a step that went well, before the scene's request;

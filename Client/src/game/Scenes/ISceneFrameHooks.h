@@ -28,6 +28,8 @@ public:
     // The end of each loop turn with the window not minimized, drawn or held, with a scene and without an error: the
     // tail of 0x63945d and the start of WinMain's next turn (P-C61).
     virtual void AfterSceneFrame(Core::Duration now) = 0;
+    // Before each scene step: the step's time base advances (ADR 0030).
+    virtual void BeforeSceneStep() = 0;
     // After each successful step, before the scene's request for another: the message clocks (0x637cf3 and 0x637cf8).
     [[nodiscard]] virtual Core::Expected<void, std::string> AfterSceneStep() = 0;
     // Before BeginFrame (0x6381bb..0x63835a), and after the scene's draw and before Present, with its canvas

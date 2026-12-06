@@ -1,6 +1,7 @@
 #pragma once
 
 #include "GameApi.h"
+#include "Kernel/StepTime.h"
 
 #include <glm/ext/vector_float3.hpp>
 
@@ -43,6 +44,7 @@ struct LogicalCellEffects
 };
 // 0x4ea270. Disjoint, live referents; actor/buffers not relocated during the call. Valid path: count<=MaxPathCells
 // and progress<=3; the callbacks may alter their live values within that domain. Returns the arrival; does not move XY
-// except on arrival.
-[[nodiscard]] GAME_API bool MovePath(MovePathState state, std::uint8_t rotate, const LogicalCellEffects& effects = {});
+// except on arrival. The turn halves what is left once per original step: `time` converts it (ADR 0030).
+[[nodiscard]] GAME_API bool MovePath(MovePathState state, std::uint8_t rotate, const LogicalCellEffects& effects = {},
+                                     const Kernel::StepTime& time = Kernel::OriginalStepTime());
 } // namespace Client::Actors

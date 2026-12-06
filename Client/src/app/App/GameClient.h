@@ -184,6 +184,7 @@ private:
     void FollowTheDestroy();
     void BeforeSceneFrame(Core::Duration now) override;
     void AfterSceneFrame(Core::Duration now) override;
+    void BeforeSceneStep() override;
     [[nodiscard]] Core::Expected<void, std::string> AfterSceneStep() override;
     [[nodiscard]] Scenes::ScreenshotFrameContext ScreenshotFrame();
     [[nodiscard]] Core::Expected<void, std::string> BeforeSceneDraw() override;

@@ -24,6 +24,7 @@
 #include "Models/Skeleton.h"
 #include "Models/Skinning.h"
 #include "Kernel/ActorState.h"
+#include "Kernel/StepTime.h"
 #include "Actors/ActorPickingBox.h"
 #include "Actors/Drawing/CharacterCloth.h"
 #include "Models/SkinningBuffers.h"
@@ -294,7 +295,8 @@ Result StepTheMeshCloth(MonsterFrame& frame, std::span<Models::SkinnedMesh> mesh
     const Data::Models::Model* model = frame.fauna.Find(Models::ModelId{actor.type});
     if (model == nullptr)
         return Core::Unexpected(std::format("0x455ea0: falta el modelo {:#x} de la tela sobre la malla", actor.type));
-    return cloth.Frame(*model, actor.type, meshes, body, *frame.pass.clothWorld, static_cast<std::uint8_t>(frame.map));
+    return cloth.Frame(*model, actor.type, meshes, body, *frame.pass.clothWorld, static_cast<std::uint8_t>(frame.map),
+                       frame.world.Time());
 }
 
 // 0x50bafd: without a draw, the cloth is built and simulated anyway, with what the last 0x4ebc80 left in 0x5786f9c,
@@ -835,7 +837,7 @@ Result RunTheGridCloth(MonsterFrame& frame, std::string_view address)
         .bones = actor.bodyPose, .angles = actor.angles, .scale = actor.scale, .position = actor.position};
     if (frame.originalFrame)
         cloth.FrameTheMonsterCloth(frame.batch, actor.word376, body, *frame.pass.clothWorld,
-                                   static_cast<std::uint8_t>(frame.map), frame.worldClock);
+                                   static_cast<std::uint8_t>(frame.map), frame.worldClock, frame.world.Time());
     else
         cloth.DrawTheMonsterCloth(frame.batch, body, frame.worldClock);
     return {};
@@ -948,6 +950,7 @@ Actors::Drawing::GameHangingPass HangingPassOf(MonsterFrame& frame, const Models
                                             .siegeActive = frame.world.CastleFlags().siegeActive,
                                             .logicSteps = pass.clothWorld->logicSteps,
                                             .originalFrame = frame.originalFrame,
+                                            .time = &frame.world.Time(),
                                             .modelOrigin = frame.modelOrigin};
 }
 
@@ -1098,6 +1101,7 @@ Actors::Drawing::ItemPartOwner PartOwnerOf(MonsterFrame& frame,
     if (frame.slot < frame.pass.cloths.size())
         owner.cloths = &frame.pass.cloths[frame.slot];
     owner.clothWorld = frame.pass.clothWorld;
+    owner.time = &frame.world.Time();
     return owner;
 }
 
@@ -1169,7 +1173,8 @@ Result RunTheCloth(MonsterFrame& frame)
     const Models::ClothBody body{
         .bones = actor.bodyPose, .angles = actor.angles, .scale = actor.scale, .position = actor.position};
     if (frame.originalFrame)
-        cloth.Frame(frame.batch, wearer, body, *frame.pass.clothWorld, map, frame.worldClock, wears);
+        cloth.Frame(frame.batch, wearer, body, *frame.pass.clothWorld, map, frame.worldClock, wears,
+                    Actors::Drawing::PlainClothColor, frame.world.Time());
     else
         cloth.DrawCurrent(frame.batch, wearer, body, frame.pass.frameClock, wears);
     if (frame.pass.sprites != nullptr)

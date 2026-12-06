@@ -3,6 +3,7 @@
 #include "Core/Expected.h"
 #include "Actors/ActorActions.h"
 #include "GameApi.h"
+#include "Kernel/StepTime.h"
 #include "Maps/MapId.h"
 
 #include <array>
@@ -28,6 +29,8 @@ struct ActorWalkContext
     // +0xaa of the character's model (0x612c80, Assets::FaunaModels::SoundActions), the sounds of its actions that
     // 0x4f3f0f reads with a model other than 0x20a. Empty, those of the world's ModelSounds() (MonsterSounds.h).
     std::span<const std::int16_t> modelSounds{};
+    // The step's time base (ADR 0030); a packet's walk is one original step.
+    const Kernel::StepTime& time = Kernel::OriginalStepTime();
 };
 using ActorWalkResult = ActorStopResult;
 // 0x4f37c0: Run, shared speeds, action and sound suffix, in that order.

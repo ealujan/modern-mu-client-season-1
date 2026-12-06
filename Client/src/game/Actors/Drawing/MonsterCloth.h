@@ -6,6 +6,7 @@
 #include "Models/Cloth.h"
 #include "Models/Skinning.h"
 #include "Actors/Drawing/ClothCarry.h"
+#include "Kernel/StepTime.h"
 
 #include <cstdint>
 #include <optional>
@@ -30,11 +31,13 @@ public:
     // 0x5786f9c) and 0x455cd0 gives it its two spheres; then 0x455190(0.005f, 5) with `body` (its own bones and, in
     // meshVertices, mesh 2 of `meshes`). If a step breaks it, 0x4fb1a0 releases it and the mesh stays as 0x4ebc80 left
     // it; otherwise the +0x18 (0x4568f0) writes its particles into mesh 2 of `meshes`, which the RenderBody of 0x6002e0
-    // draws. Without mesh 2 in `model` or in `meshes`, it cuts with 0x455f06 before building it.
+    // draws. Without mesh 2 in `model` or in `meshes`, it cuts with 0x455f06 before building it. At 60, the frame takes
+    // `time`'s share of the five steps (ADR 0030).
     [[nodiscard]] Core::Expected<void, std::string> Frame(const Data::Models::Model& model, std::uint16_t type,
                                                           std::span<Models::SkinnedMesh> meshes,
                                                           const Models::ClothBody& body, Models::ClothWorld& world,
-                                                          std::uint8_t map);
+                                                          std::uint8_t map,
+                                                          const Kernel::StepTime& time = Kernel::OriginalStepTime());
 
     // A draw between frames of the original (what MuRet adds, #307): without building or simulating it, its particles
     // to mesh 2 of `meshes`, carried with bone 0x12 from the body of its last simulation to `body`. Without cloth,

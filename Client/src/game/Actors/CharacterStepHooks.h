@@ -23,6 +23,7 @@ class WorldState;
 struct ActorState;
 struct ModelEffectArguments;
 struct QueuedHealthBar;
+class StepTime;
 } // namespace Client::Kernel
 
 namespace Client::Models
@@ -75,10 +76,10 @@ public:
     [[nodiscard]] virtual Core::Expected<void, std::string>
     StepTheOwnTimers(const CharacterStepContext& context) const = 0;
     // 0x4fd70e: 0x4fb910, the 0xf1 that falls.
-    virtual void StepTheFallingBall(Kernel::ActorState& actor,
-                                    const std::function<double(float, float)>& height) const = 0;
+    virtual void StepTheFallingBall(Kernel::ActorState& actor, const std::function<double(float, float)>& height,
+                                    const Kernel::StepTime& time) const = 0;
     // 0x4fd72e: 0x4e9980, the alpha toward its goal and the blendMesh light.
-    virtual void StepTheAlpha(Kernel::ActorState& actor) const = 0;
+    virtual void StepTheAlpha(Kernel::ActorState& actor, const Kernel::StepTime& time) const = 0;
 
     // The animation (0x4fcd00).
     // 0x4fcd0c..0x4fcd55: the NPC that turns on maps 0 and 2.

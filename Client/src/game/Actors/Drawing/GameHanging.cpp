@@ -24,6 +24,7 @@
 #include "Actors/Drawing/ItemDrawing.h"
 #include "Actors/Drawing/PosePublishing.h"
 #include "Kernel/PoseBuffer.h"
+#include "Kernel/StepTime.h"
 #include "Kernel/EffectSpawner.h"
 #include "Actors/Drawing/GameItemSpecialDrawing.h"
 #include "Kernel/GuildDirectory.h"
@@ -735,8 +736,10 @@ Core::Expected<Models::AnimationState, std::string> AnimateThePart(const Frame& 
     animation.action = action;
     if (frame.pass.originalFrame && advances)
     {
+        const Kernel::StepTime& time = frame.pass.time != nullptr ? *frame.pass.time : Kernel::OriginalStepTime();
+        const float keys = time.FrameRate(part.speed); // 0x5099a2
         static_cast<void>(
-            Models::AdvanceAnimation(animation, skeleton.actions[action], part.speed, Models::AnimationScene::Other));
+            Models::AdvanceAnimation(animation, skeleton.actions[action], keys, Models::AnimationScene::Other));
         part.animation.frame = animation.frame;
         part.animation.previousAction = animation.previousAction;
         part.animation.previousKey = animation.previousKey;
@@ -1294,8 +1297,12 @@ Result DrawMuSign(const Frame& frame, Kernel::GameMasterLayer& layer)
     // 0x414555: 0x4ec200 on the action of +0x115 (0). Without actions or with one key it does nothing; between original
     // frames, it draws it as it was left.
     if (pass.originalFrame && layer.animation.action < skeleton->actions.size())
-        static_cast<void>(Models::AdvanceAnimation(layer.animation, skeleton->actions[layer.animation.action],
-                                                   MuSignSpeed, Models::AnimationScene::Other));
+    {
+        const Kernel::StepTime& time = pass.time != nullptr ? *pass.time : Kernel::OriginalStepTime();
+        const float keys = time.FrameRate(MuSignSpeed); // 0x414555
+        static_cast<void>(Models::AdvanceAnimation(layer.animation, skeleton->actions[layer.animation.action], keys,
+                                                   Models::AnimationScene::Other));
+    }
     object.animation = layer.animation;
     // 0x414370: the blendMesh (+0x68) and the hidden mesh (+0x5c) at −1, the blendMesh's light at 1, the per-vertex
     // light (+0xec) on and the alpha at 1. 0x5ffce0 adds the terrain's light, which 0x6002e0 overwrites. The U, the V

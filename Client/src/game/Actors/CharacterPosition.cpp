@@ -1,5 +1,6 @@
 #include "Actors/CharacterPosition.h"
 
+#include "Kernel/StepTime.h"
 #include "Maps/MapId.h"
 #include "Math/OriginalRotation.h"
 #include "Math/RoundedMath.h"
@@ -41,11 +42,11 @@ double HeightOffset(CharacterPositionState state)
 } // namespace
 
 bool TryUpdateCharacterPosition(CharacterPositionState state, const std::function<double()>& speed,
-                                const std::function<double(float, float)>& height)
+                                const std::function<double(float, float)>& height, const Kernel::StepTime& time)
 {
     const auto matrix = Math::OriginalAngleMatrix(state.angles);
     assert(speed);
-    const auto forward = static_cast<float>(-speed());
+    const float forward = time.Rate(static_cast<float>(-speed())); // 0x508a80
     const glm::vec3 delta = Math::OriginalVectorRotate({0.0f, forward, 0.0f}, matrix);
     const auto x = static_cast<float>(static_cast<double>(delta.x) + static_cast<double>(state.position.x));
     state.position.x = x;
@@ -67,14 +68,15 @@ bool TryUpdateCharacterPosition(CharacterPositionState state, const std::functio
         const double product = std::fabs(static_cast<double>(sine)) * BobbingAmplitude;
         state.position.z = static_cast<float>((static_cast<double>(state.position.z) - product) + BobbingAmplitude);
     }
-    state.phase = static_cast<float>(static_cast<double>(state.phase) + static_cast<double>(PhaseIncrement));
+    const float phaseIncrement = time.Rate(PhaseIncrement); // 0x508a80
+    state.phase = static_cast<float>(static_cast<double>(state.phase) + static_cast<double>(phaseIncrement));
     return true;
 }
 
 void UpdateCharacterPosition(CharacterPositionState state, const std::function<double()>& speed,
-                             const std::function<double(float, float)>& height)
+                             const std::function<double(float, float)>& height, const Kernel::StepTime& time)
 {
     assert(height);
-    static_cast<void>(TryUpdateCharacterPosition(state, speed, height));
+    static_cast<void>(TryUpdateCharacterPosition(state, speed, height, time));
 }
 } // namespace Client::Actors

@@ -40,6 +40,11 @@ struct FakeSceneFrameHooks final : Scenes::ISceneFrameHooks
         if (afterSceneFrame)
             afterSceneFrame(now);
     }
+    void BeforeSceneStep() override
+    {
+        if (beforeSceneStep)
+            beforeSceneStep();
+    }
     Done AfterSceneStep() override
     {
         return afterSceneStep ? afterSceneStep() : Done{};
@@ -57,6 +62,7 @@ struct FakeSceneFrameHooks final : Scenes::ISceneFrameHooks
     std::function<std::optional<Kernel::SceneId>()> takeSceneOrder;
     std::function<void(Core::Duration)> beforeSceneFrame;
     std::function<void(Core::Duration)> afterSceneFrame;
+    std::function<void()> beforeSceneStep;
     std::function<Done()> afterSceneStep;
     std::function<Done()> beforeSceneDraw;
     std::function<Done(Render::Frame::SceneCanvas&)> afterSceneDraw;

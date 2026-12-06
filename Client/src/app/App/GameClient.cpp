@@ -25,7 +25,9 @@
 #include "Joints/FaunaJointCreation.h"
 #include "Network/Connection.h"
 #include "Kernel/OwnCharacterRecord.h"
+#include "Kernel/LoopTiming.h"
 #include "Kernel/PacingMode.h"
+#include "Kernel/StepTime.h"
 #include "Scenes/SceneContext.h"
 #include "Kernel/SceneId.h"
 #include "Scenes/SceneTransitions.h"
@@ -120,8 +122,8 @@ struct GameClient::Online
 GameClient::GameClient(const Tables::GameData& data, const GameClientDevices& devices, GameClientOptions options,
                        std::optional<GameClientServer> server)
     : m_data(data), m_devices(devices), m_sounds(devices.playback), m_options(std::move(options)),
-      m_pacing{.mode = m_options.pacing}, m_cloth{.random = Crt::CrtRandom(m_options.crtSeed)},
-      m_selection(m_world, m_world.States().guild),
+      m_pacing{.mode = m_options.pacing, .time = Kernel::StepTime(Kernel::StepRateOf(m_options.pacing))},
+      m_cloth{.random = Crt::CrtRandom(m_options.crtSeed)}, m_selection(m_world, m_world.States().guild),
       m_onScreenMessages(m_world, m_world.States().chat, devices.textMeasure, devices.screen),
       m_worldEntry{.world = m_world,
                    .selection = m_selection,
@@ -166,6 +168,7 @@ GameClient::GameClient(const Tables::GameData& data, const GameClientDevices& de
       m_manager([this](Kernel::SceneId id) { return MakeScene(id); }, devices.frame, devices.clock, *this, devices.log)
 {
     m_world.LendEffectSpawner(m_effectSpawner);
+    m_world.LendStepTime(m_pacing.time);
     AttachTheAudio();
     KeepTheTables(data);
     // 0x4bada2..0x4bade0: the angle table, once, with WinMain's CRT.
@@ -241,6 +244,7 @@ std::optional<Kernel::PacingMode> GameClient::TakePacingRequest()
         return std::nullopt;
     }
     m_pacing.mode = *requested;
+    m_pacing.time = Kernel::StepTime(Kernel::StepRateOf(m_pacing.mode));
     if (m_pacing.mode == Kernel::PacingMode::Smooth)
     {
         WarnThatSixtyFpsIsExperimental();
@@ -388,7 +392,7 @@ bool GameClient::Connecting() const
 
 void GameClient::BeforeSceneFrame(Core::Duration now)
 {
-    if (m_itemFrameCarry.FramesAt(now, Scenes::OriginalFramePaceOf(m_pacing.mode)) == 0)
+    if (m_itemFrameCarry.FramesAt(now, Scenes::OriginalFramePaceOf(m_pacing)) == 0)
     {
         return;
     }
@@ -399,8 +403,7 @@ void GameClient::BeforeSceneFrame(Core::Duration now)
 void GameClient::AfterSceneFrame(Core::Duration now)
 {
     // 0x6381ac: after WM_DESTROY the frame jumps over the ambience and the music (0x63942a).
-    Scenes::FinishTheWinMainLoop(m_winMainLoop, m_world, m_cloth.random, now,
-                                 Scenes::OriginalFramePaceOf(m_pacing.mode),
+    Scenes::FinishTheWinMainLoop(m_winMainLoop, m_world, m_cloth.random, now, Scenes::OriginalFramePaceOf(m_pacing),
                                  m_manager.Current() == Kernel::SceneId::Game && !Destroyed());
     // 0x6385aa..0x6385e1: a held frame with the screenshot requested is still cleared and read, without the swap.
     if (m_screenshots.WantsTheHeldFrame(Connecting()))
@@ -408,6 +411,11 @@ void GameClient::AfterSceneFrame(Core::Duration now)
         m_manager.RenderTheHeldFrame();
     }
     m_screenshots.FinishTheLoop();
+}
+
+void GameClient::BeforeSceneStep()
+{
+    m_pacing.time.Advance();
 }
 
 // 0x637cf3 and 0x637cf8: the message clocks, and 0x637cfd: Print Screen, after the step of every scene.

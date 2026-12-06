@@ -22,6 +22,8 @@
 #include "Models/Skeleton.h"
 #include "Render/Pass3D.h"
 #include "Kernel/ActorState.h"
+#include "Kernel/LoopTiming.h"
+#include "Kernel/StepTime.h"
 #include "Kernel/CharacterHead.h"
 #include "Actors/Drawing/CharacterCloth.h"
 #include "Pets/DarkSpirit.h"
@@ -460,6 +462,118 @@ TEST(CharacterStepTest, ADfSlidesTheHeroToTheCellCenterForSixteenSteps)
     }
     ASSERT_TRUE(tested.Step(Everything).HasValue());
     EXPECT_EQ(hero.position.x, x) << "with +0x399 at 0 it stays";
+}
+
+// ADR 0030: a world stepped at 60 next to one at the original pace, both from the same state.
+struct TwoPaces
+{
+    TwoPaces()
+    {
+        sixty.world.LendStepTime(time);
+    }
+
+    void StepTheOriginal(int steps)
+    {
+        for (int step = 0; step < steps; ++step)
+            ASSERT_TRUE(original.Step(Everything).HasValue());
+    }
+
+    void StepTheSixty(int steps)
+    {
+        for (int step = 0; step < steps; ++step)
+        {
+            time.Advance();
+            ASSERT_TRUE(sixty.Step(Everything).HasValue());
+        }
+    }
+
+    // 200 ms: 5 original steps and 12 at 60.
+    void RunTheSharedInstants(int instants)
+    {
+        ASSERT_NO_FATAL_FAILURE(StepTheOriginal(5 * instants));
+        ASSERT_NO_FATAL_FAILURE(StepTheSixty(12 * instants));
+    }
+
+    GameWorld original;
+    GameWorld sixty;
+    Client::Kernel::StepTime time{Client::Kernel::StepRate::Sixty};
+};
+
+// At 60 the skill hit's spin turns on every step by 5/12 of its count's turn, and the count drops on the reference
+// steps: from the first 1/60 s it turns, and in 200 ms it turns within one 60 Hz step's turn of the original.
+TEST(CharacterStepTest, AtSixtyTheSpinTurnsOnEveryStep)
+{
+    constexpr std::uint8_t Count = 10;
+    constexpr float FirstTurnAtSixty = 10.0f * Count * 5.0f / 12.0f;
+    TwoPaces paces;
+    for (GameWorld* world : {&paces.original, &paces.sixty})
+        world->Hero().byte398 = Count;
+    ASSERT_NO_FATAL_FAILURE(paces.StepTheSixty(1));
+    EXPECT_NEAR(paces.sixty.Hero().angles.z, FirstTurnAtSixty, 1e-3f);
+    EXPECT_EQ(paces.sixty.Hero().byte398, Count);
+    ASSERT_NO_FATAL_FAILURE(paces.StepTheSixty(11));
+    ASSERT_NO_FATAL_FAILURE(paces.StepTheOriginal(5));
+    EXPECT_EQ(paces.sixty.Hero().byte398, paces.original.Hero().byte398);
+    EXPECT_NEAR(paces.sixty.Hero().angles.z, paces.original.Hero().angles.z, FirstTurnAtSixty);
+}
+
+// At 60 the DF's slide closes 1 − 0.8^(5/12) of the way on every step: from the first 1/60 s it moves, in 200 ms it
+// closes the original's share, and it ends on the reference step of the original's sixteenth.
+TEST(CharacterStepTest, AtSixtyADfSlideMovesOnEveryStep)
+{
+    TwoPaces paces;
+    for (GameWorld* world : {&paces.original, &paces.sixty})
+    {
+        world->terrain.heights = std::make_unique<Client::Data::Terrain::TerrainHeights>();
+        world->Hero().position = {500.0f, 600.0f, 123.0f};
+        world->Hero().targetX = 8;
+        world->Hero().targetY = 9;
+        world->Hero().byte399 = 1;
+    }
+    ASSERT_NO_FATAL_FAILURE(paces.StepTheSixty(1));
+    EXPECT_GT(paces.sixty.Hero().position.x, 500.0f);
+    EXPECT_EQ(paces.sixty.Hero().byte399, 1);
+    ASSERT_NO_FATAL_FAILURE(paces.StepTheSixty(11));
+    ASSERT_NO_FATAL_FAILURE(paces.StepTheOriginal(5));
+    EXPECT_NEAR(paces.sixty.Hero().position.x, paces.original.Hero().position.x, 0.01f);
+    EXPECT_NEAR(paces.sixty.Hero().position.y, paces.original.Hero().position.y, 0.01f);
+    EXPECT_EQ(paces.sixty.Hero().byte399, paces.original.Hero().byte399);
+    ASSERT_NO_FATAL_FAILURE(paces.RunTheSharedInstants(2));
+    EXPECT_NE(paces.sixty.Hero().byte399, 0);
+    ASSERT_NO_FATAL_FAILURE(paces.RunTheSharedInstants(1));
+    EXPECT_EQ(paces.original.Hero().byte399, 0);
+    EXPECT_EQ(paces.sixty.Hero().byte399, 0);
+}
+
+// At 60 a dying character fades and sinks by 5/12 of the original's amounts on every step: from the first 1/60 s, and
+// in 400 ms within one original step's sink of the original. The fade rebuilds the alpha on every step and the alpha's
+// step (0x4e9980) then closes its share of the way to the target, 10% at 25 and 1 − 0.9^(5/12) at 60: the drawn alpha
+// is within that 10% of the original's.
+TEST(CharacterStepTest, AtSixtyADyingCharacterFadesAndSinksOnEveryStep)
+{
+    constexpr std::size_t Slot = 7;
+    TwoPaces paces;
+    for (GameWorld* world : {&paces.original, &paces.sixty})
+    {
+        ActorState& other = world->Other(Slot);
+        other.dying = 1;
+        other.dyingTime = 1.0f;
+        other.alpha = 1.0f;
+        other.position.z = 100.0f;
+    }
+    const ActorState& original = paces.original.world.Actors()[Slot];
+    const ActorState& sixty = paces.sixty.world.Actors()[Slot];
+    ASSERT_NO_FATAL_FAILURE(paces.StepTheSixty(1));
+    EXPECT_GT(sixty.dyingTime, 1.0f);
+    EXPECT_LT(sixty.position.z, 100.0f);
+    EXPECT_GT(sixty.position.z, 99.6f);
+    ASSERT_NO_FATAL_FAILURE(paces.StepTheSixty(23));
+    ASSERT_NO_FATAL_FAILURE(paces.StepTheOriginal(10));
+    ASSERT_LT(original.alpha, 1.0f);
+    EXPECT_NEAR(sixty.dyingTime, original.dyingTime, 1e-4f);
+    EXPECT_NEAR(sixty.alpha, original.alpha, 0.1f * original.alpha);
+    EXPECT_NEAR(sixty.position.z, original.position.z, 0.4f);
+    EXPECT_EQ(sixty.dying, original.dying);
 }
 
 // 0x4fb3f7..0x4fb879: in Chaos Castle the slide goes to the corner of the cell, and the step that leaves +0x399 above

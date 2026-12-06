@@ -1,5 +1,8 @@
 #include "Effects/ObjectAlpha.h"
 
+#include "Kernel/LoopTiming.h"
+#include "Kernel/StepTime.h"
+
 #include <gtest/gtest.h>
 
 #include <bit>
@@ -278,5 +281,47 @@ TEST(ObjectAlphaTest, RepeatedStepsReverseAfterOvershootingTarget)
     Effects::StepObjectAlpha(target, current, ceiling, 1);
     EXPECT_EQ(std::bit_cast<std::uint32_t>(current), 0x3f000000u);
     EXPECT_EQ(std::bit_cast<std::uint32_t>(ceiling), 0x3f000000u);
+}
+// ADR 0030: at 60 the fade toward the target (mode 0) and the fixed steps (other modes) take the original's time.
+TEST(ObjectAlphaTest, AtSixtyTheFadeTakesTheOriginalsTime)
+{
+    constexpr int OriginalSteps = 5;
+    constexpr int SixtySteps = 12;
+    for (const std::uint8_t mode : {std::uint8_t{0}, std::uint8_t{1}})
+    {
+        const float target = 1.0f;
+        float original = 0.0f;
+        float originalCeiling = 1.0f;
+        for (int step = 0; step < OriginalSteps; ++step)
+            Effects::StepObjectAlpha(target, original, originalCeiling, mode);
+        float sixty = 0.0f;
+        float sixtyCeiling = 1.0f;
+        Kernel::StepTime time(Kernel::StepRate::Sixty);
+        for (int step = 0; step < SixtySteps; ++step)
+        {
+            time.Advance();
+            Effects::StepObjectAlpha(target, sixty, sixtyCeiling, mode, time);
+        }
+        EXPECT_NEAR(sixty, original, 1e-5f) << int{mode};
+    }
+}
+
+TEST(ObjectAlphaTest, AtTheOriginalPaceTheTimeBaseChangesNoBit)
+{
+    for (const std::uint8_t mode : {std::uint8_t{0}, std::uint8_t{1}})
+    {
+        for (const std::uint32_t start : {0x00000000u, 0x3e000000u, 0x3f7d70a4u, 0xbf000000u})
+        {
+            const float target = std::bit_cast<float>(0x3f400000u);
+            float plain = std::bit_cast<float>(start);
+            float plainCeiling = 1.0f;
+            float timed = plain;
+            float timedCeiling = 1.0f;
+            Effects::StepObjectAlpha(target, plain, plainCeiling, mode);
+            Effects::StepObjectAlpha(target, timed, timedCeiling, mode, Kernel::OriginalStepTime());
+            EXPECT_EQ(std::bit_cast<std::uint32_t>(timed), std::bit_cast<std::uint32_t>(plain)) << start;
+            EXPECT_EQ(std::bit_cast<std::uint32_t>(timedCeiling), std::bit_cast<std::uint32_t>(plainCeiling)) << start;
+        }
+    }
 }
 } // namespace Client::World

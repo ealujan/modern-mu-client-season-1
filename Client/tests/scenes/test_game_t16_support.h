@@ -27,6 +27,7 @@
 #include "Kernel/WorldEntryResources.h"
 #include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
+#include "Kernel/PacingControl.h"
 #include "Camera/GameCamera.h"
 #include "support/Bytes.h"
 #include "support/FakeClock.h"
@@ -86,6 +87,7 @@ protected:
         auto data = Tables::LoadGameData(m_dataRoot);
         ASSERT_TRUE(data.HasValue()) << data.Error();
         m_data = std::move(data).Value();
+        m_world->LendStepTime(m_pacing.time);
         // The same initializers as WinMain and loading advance 1, without inventing the BMD offset.
         Actors::Drawing::InitializeGameItemRenderState(m_world->States().itemRender, m_cloth->random);
         Scenes::LoadingScene loading(Context(), m_models.get());
@@ -174,6 +176,7 @@ protected:
                 .clock = &m_clock,
                 .cloth = m_cloth.get(),
                 .input = &m_input,
+                .pacing = &m_pacing,
                 .camera = &m_camera,
                 .cameraInput = &m_cameraInput,
                 .selection = m_selection.get(),
@@ -313,6 +316,8 @@ protected:
     std::unique_ptr<FrontEnd::SelectionState> m_selection =
         std::make_unique<FrontEnd::SelectionState>(*m_world, m_world->States().guild);
     std::unique_ptr<Assets::GameModels> m_models = std::make_unique<Assets::GameModels>();
+    // The app's pace and time base (ADR 0030), lent to the world.
+    Kernel::PacingControl m_pacing;
     Camera::GameCamera m_camera;
     Camera::GameCameraInput m_cameraInput;
     Input::InputState m_input;

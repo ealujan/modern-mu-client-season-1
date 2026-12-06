@@ -8,6 +8,7 @@
 #include "Actors/ActorCreation.h"
 #include "Kernel/ActorState.h"
 #include "Kernel/SceneId.h"
+#include "Kernel/StepTime.h"
 #include "Kernel/GameContext.h"
 #include "Kernel/WorldState.h"
 #include "Particles/KalimaParticleKernels.h"
@@ -71,6 +72,11 @@ constexpr Audio::SoundId DeathSkillSound = Sound::ExplosionSound;
 float Sum(float a, float b)
 {
     return static_cast<float>(static_cast<double>(a) + static_cast<double>(b));
+}
+
+const Kernel::StepTime& TimeOf(const ActorDyingContext& context)
+{
+    return context.world != nullptr ? context.world->Time() : Kernel::OriginalStepTime();
 }
 
 // 0x4fbd52..0x4fbdf5: each bubble, x and y with rand() & 0x7f − 64 and z with rand() & 0xff, over the position, with
@@ -165,27 +171,29 @@ Core::Expected<void, std::string> CreateTheDeathSkillFlares(const Kernel::ActorS
 }
 } // namespace
 
-void FlyFromTheCastle(Kernel::ActorState& actor)
+void FlyFromTheCastle(Kernel::ActorState& actor, const Kernel::StepTime& time)
 {
     const auto matrix = Math::OriginalAngleMatrix(actor.push);
     const glm::vec3 turned = Math::OriginalVectorRotate({0.0f, actor.floatD0, 0.0f}, matrix);
-    actor.floatD0 = Sum(actor.floatCC, actor.floatD0);
-    actor.floatE4 = Sum(actor.floatD8, actor.floatE4);
-    actor.floatD8 = static_cast<float>(static_cast<double>(actor.floatD8) - static_cast<double>(actor.floatD4));
-    actor.angles.x = static_cast<float>(static_cast<double>(actor.angles.x) - static_cast<double>(CastleSpin));
+    actor.floatD0 = Sum(time.Rate(actor.floatCC), actor.floatD0); // 0x4fb30d
+    actor.floatE4 = Sum(time.Rate(actor.floatD8), actor.floatE4); // 0x4fb322
+    actor.floatD8 = static_cast<float>(static_cast<double>(actor.floatD8) -
+                                       static_cast<double>(time.Rate(actor.floatD4))); // 0x4fb334
+    actor.angles.x = static_cast<float>(static_cast<double>(actor.angles.x) -
+                                        static_cast<double>(time.Rate(CastleSpin))); // 0x4fb343
     actor.position.x = Sum(turned.x, actor.pushOrigin.x);
     actor.position.y = Sum(turned.y, actor.pushOrigin.y);
     actor.position.z = Sum(actor.pushOrigin.z, actor.floatE4);
 }
 
-void FlyFromThePush(Kernel::ActorState& actor)
+void FlyFromThePush(Kernel::ActorState& actor, const Kernel::StepTime& time)
 {
     const glm::vec3 angles{actor.headTurn.angles.x, actor.headTurn.angles.y, actor.angle30};
     const auto matrix = Math::OriginalAngleMatrix(angles);
     const glm::vec3 moved = Math::OriginalVectorRotate({actor.floatCC, actor.floatD0, actor.floatD4}, matrix);
-    actor.position.x = Sum(moved.x, actor.position.x);
-    actor.position.y = Sum(moved.y, actor.position.y);
-    actor.position.z = Sum(moved.z, actor.position.z);
+    actor.position.x = Sum(time.Rate(moved.x), actor.position.x); // 0x51fd62
+    actor.position.y = Sum(time.Rate(moved.y), actor.position.y); // 0x51fd6e
+    actor.position.z = Sum(time.Rate(moved.z), actor.position.z); // 0x51fd77
 }
 
 namespace
@@ -197,7 +205,8 @@ void FadeTheDying(Kernel::ActorState& actor, std::size_t slot, const ActorDyingC
     actor.alpha = static_cast<float>(faded);
     if (faded >= static_cast<double>(LowestAlpha))
     {
-        actor.position.z = static_cast<float>(static_cast<double>(actor.position.z) - static_cast<double>(SinkStep));
+        actor.position.z = static_cast<float>(static_cast<double>(actor.position.z) -
+                                              static_cast<double>(TimeOf(context).Rate(SinkStep))); // 0x4fbad0
     }
     else if (!context.hero)
     {
@@ -223,11 +232,12 @@ Core::Expected<void, std::string> StepTheChaosCastleDeath(Kernel::ActorState& ac
     std::uint8_t last = 25;
     if (actor.byte1a1 != 0)
     {
-        FlyFromTheCastle(actor);
+        FlyFromTheCastle(actor, TimeOf(context));
         last = 15;
     }
+    // ADR 0030: at 60 the bursts follow the count, which changes on the reference steps.
     const std::uint8_t dying = actor.dying;
-    if (dying <= last && dying >= last - 10 && (dying & 1) != 0)
+    if (TimeOf(context).ReferenceStep() && dying <= last && dying >= last - 10 && (dying & 1) != 0) // 0x4fbb8b
     {
         const auto burst = CreateTheChaosCastleBurst(actor, slot, context);
         if (!burst.HasValue())
@@ -240,15 +250,18 @@ Core::Expected<void, std::string> StepThePushedDeath(Kernel::ActorState& actor, 
                                                      const ActorDyingContext& context)
 {
     // 0x4fbc30..0x4fbc84: +0xd0 drops by +0xd8, which rises by 1; below 0 (unordered, no), 0.
+    const Kernel::StepTime& time = TimeOf(context);
     if (actor.dying <= LastFlightStep)
     {
-        actor.floatD0 = static_cast<float>(static_cast<double>(actor.floatD0) - static_cast<double>(actor.floatD8));
-        actor.floatD8 = Sum(actor.floatD8, 1.0f);
+        actor.floatD0 = static_cast<float>(static_cast<double>(actor.floatD0) -
+                                           static_cast<double>(time.Rate(actor.floatD8))); // 0x4fbc3f
+        actor.floatD8 = Sum(actor.floatD8, time.Rate(1.0f));                               // 0x4fbc51
         if (!(actor.floatD0 >= 0.0f))
             actor.floatD0 = 0.0f;
-        FlyFromThePush(actor);
+        FlyFromThePush(actor, time);
     }
-    if (actor.dying <= LastSparkStep && actor.deathSkill == PushSkill)
+    // ADR 0030: at 60 the sparks keep the original's count, one burst per reference step.
+    if (time.ReferenceStep() && actor.dying <= LastSparkStep && actor.deathSkill == PushSkill) // 0x4fbc84
     {
         if (auto flare = CreateTheDeathSkillFlares(actor, slot, context); !flare.HasValue())
             return Core::Unexpected(std::format("{} (paso {})", flare.Error(), actor.dying));
@@ -270,7 +283,7 @@ Core::Expected<void, std::string> StepActorDying(Kernel::ActorState& actor, std:
         step = FastDyingStep;
     else if (actor.type == SlowDyingType && actor.dword60 >= SlowDyingLevel)
         step = SlowDyingStep;
-    actor.dyingTime = Sum(actor.dyingTime, step);
+    actor.dyingTime = Sum(actor.dyingTime, TimeOf(context).Rate(step)); // 0x4fba5f
     // 0x4fba95..0x4fbb0d: with +0x3c8 at 1 or more (unordered, no), the alpha is 1 − (+0x3c8 − 1) on the x87, stored
     // as float but compared unrounded with 0.01: while it stays above that the Z drops 0.4; below it (or unordered),
     // anyone but the hero is erased. Then 0x4fb1a0(c, o, 0) frees the cloths, which live in the scene (P-C161).
@@ -279,7 +292,7 @@ Core::Expected<void, std::string> StepActorDying(Kernel::ActorState& actor, std:
     const Maps::MapId map = context.map;
     if (map >= FirstBloodCastleMap && map <= LastBloodCastleMap && actor.byte1a1 != 0)
     {
-        FlyFromTheCastle(actor);
+        FlyFromTheCastle(actor, TimeOf(context));
     }
     else if (map >= FirstChaosCastleMap && map <= LastChaosCastleMap)
     {
@@ -291,7 +304,8 @@ Core::Expected<void, std::string> StepActorDying(Kernel::ActorState& actor, std:
         if (auto pushed = StepThePushedDeath(actor, slot, context); !pushed.HasValue())
             return pushed;
     }
-    if (context.scene == Kernel::SceneId::Game && map == BubbleMap)
+    // ADR 0030: at 60 the bubbles keep the original's count, four per reference step.
+    if (context.scene == Kernel::SceneId::Game && map == BubbleMap && TimeOf(context).ReferenceStep()) // 0x4fbd52
         return BlowTheBubbles(actor, slot, context);
     return {};
 }

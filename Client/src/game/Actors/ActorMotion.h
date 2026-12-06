@@ -5,6 +5,7 @@
 #include "Actors/ActorWalk.h"
 #include "Actors/ActorCooldownServices.h"
 #include "GameApi.h"
+#include "Kernel/StepTime.h"
 #include "Maps/MapId.h"
 
 #include <cstdint>
@@ -35,9 +36,12 @@ struct ActorMotionContext
     // 0x4eac0a..0x4eac41: the A* flag 0x4eac00 computes on entry (Actors::CrywolfAltarGoal) for the path
     // retry (0x508e0e). Nothing in 0x508ba0 before the retry changes what it looks at.
     bool altarGoal = false;
+    // The step's time base (ADR 0030).
+    const Kernel::StepTime& time = Kernel::OriginalStepTime();
 };
 // MovePath's logical accesses are kept before and after each store, without touching the target.
-[[nodiscard]] GAME_API bool MoveActorPath(Kernel::ActorState& actor, std::uint8_t rotate, Crt::CrtRandom& random);
+[[nodiscard]] GAME_API bool MoveActorPath(Kernel::ActorState& actor, std::uint8_t rotate, Crt::CrtRandom& random,
+                                          const Kernel::StepTime& time = Kernel::OriginalStepTime());
 [[nodiscard]] GAME_API Core::Expected<void, std::string> UpdateActorPosition(Kernel::ActorState& actor,
                                                                              const ActorMotionContext& context);
 // 0x508ba0. The caller leaves the hero out. Standing still it retries without moving; walking it advances even

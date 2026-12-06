@@ -101,6 +101,7 @@ void SceneManager::Step(const Input::InputState& input)
             return;
         }
     }
+    m_hooks.BeforeSceneStep();
     m_scene->Step(input);
     if (TakeTheSceneFailure("avanzar"))
     {

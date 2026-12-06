@@ -26,6 +26,7 @@
 namespace Client::Kernel
 {
 struct ActorState;
+class StepTime;
 } // namespace Client::Kernel
 
 namespace Client::Models
@@ -64,6 +65,8 @@ struct ItemPartOwner
     // they read. Without both, the parts go without their cloth.
     CharacterCloth* cloths = nullptr;
     Models::ClothWorld* clothWorld = nullptr;
+    // Whose share of the five steps each part's cloth frame takes (ADR 0030); without it, the original's.
+    const Kernel::StepTime* time = nullptr;
 };
 
 struct ItemPart

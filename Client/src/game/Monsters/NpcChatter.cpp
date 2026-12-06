@@ -8,6 +8,7 @@
 #include "Maps/MapId.h"
 #include "Models/Animation.h"
 #include "Kernel/ActorState.h"
+#include "Kernel/StepTime.h"
 #include "Actors/CharacterStep.h"
 #include "Chat/ChatBubbles.h"
 #include "Kernel/WorldState.h"
@@ -123,8 +124,8 @@ Core::Expected<void, std::string> SayTheNpcLine(const Kernel::ActorState& actor,
 {
     if (actor.kind != NpcKind)
         return {};
-    // 0x4fc7a4..0x4fc7b5
-    if (context.random.Next() % 2 != 0)
+    constexpr int OneInTwo = 2;
+    if (!context.world.Time().Chance(OneInTwo, context.random)) // 0x4fc7a4
         return {};
     const Maps::MapId map = context.world.CurrentMap();
     for (const NpcLine& line : NpcLines)

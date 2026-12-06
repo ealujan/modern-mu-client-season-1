@@ -118,6 +118,7 @@ struct WorldStates;
 namespace Client::Kernel
 {
 class IEffectSpawner;
+class StepTime;
 
 // 0x4c20a0 puts each list character in chars[place], with the place from 0 to 4.
 inline constexpr std::size_t SelectionActorCount = 5;
@@ -300,6 +301,9 @@ public:
     [[nodiscard]] const Kernel::GameDrawTailState& DrawTail() const;
     // The composition root lends its Joints::EffectSpawner.
     void LendEffectSpawner(const IEffectSpawner& spawner);
+    // The app lends the time base of its steps (ADR 0030); until then, the original's 25 steps.
+    void LendStepTime(const StepTime& time);
+    [[nodiscard]] const StepTime& Time() const;
     // 0x530860 into `joints`, or into DrawTail's. Without the lent creation, an error before reading the request or the
     // RNG.
     [[nodiscard]] Core::Expected<std::optional<std::size_t>, std::string>
@@ -348,6 +352,7 @@ private:
     PoseBuffer m_poseCarry;
     std::unique_ptr<Kernel::GameDrawTailState> m_drawTail = std::make_unique<Kernel::GameDrawTailState>();
     const IEffectSpawner* m_effectSpawner = nullptr;
+    const StepTime* m_time = nullptr;
     SharedModelPlacement m_playerModel;
     std::map<std::uint16_t, SharedModelPlacement> m_modelPlacements;
 };

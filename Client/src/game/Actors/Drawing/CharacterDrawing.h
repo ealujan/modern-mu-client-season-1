@@ -37,6 +37,7 @@ namespace Client::Kernel
 {
 struct JointRequest;
 struct ObjectModelStepState;
+class StepTime;
 } // namespace Client::Kernel
 
 namespace Client::Particles
@@ -101,6 +102,8 @@ struct DrawnCharacter
     // How the cloth counts the original's frames (Models::OriginalFrameCarry): by the frame's clock, or one per draw in
     // the faithful mode (SceneContext::pacing).
     Models::OriginalFramePace pace = Models::OriginalFramePace::ByTheClock;
+    // The time base whose share of the five steps each cloth frame takes (ADR 0030); without it, the original's.
+    const Kernel::StepTime* time = nullptr;
     // Publishes matrices already computed: the body with the head (also Chaos Castle's) and what hangs, with its real
     // root. The body goes to the character's own buffer (+0x120, 0x511bf7), not to the global one: whoever receives it
     // decides where to keep it.

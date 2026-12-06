@@ -11,6 +11,8 @@
 #include "Render/Pass3D.h"
 #include "Render/SpriteVertex.h"
 #include "support/ClothVectors.h"
+#include "Kernel/LoopTiming.h"
+#include "Kernel/StepTime.h"
 
 #include <glm/ext/matrix_float3x3.hpp>
 #include <glm/ext/vector_float3.hpp>
@@ -432,6 +434,35 @@ TEST(CharacterClothTest, InTheFaithfulModeEachDrawRunsTheBlockOnceWhateverItsClo
         EXPECT_EQ(ours.Vertices().size(), theirs.Vertices().size()) << "frame " << frame;
     }
     ExpectTheSameCloths(cloth, reference);
+}
+
+// ADR 0030: at 60 each draw takes its share of the five steps of a frame (0x50db0c): 45 draws, 16 frames of the
+// original. The cloths take the world's rand() in another order, so only the count is the original's.
+TEST(CharacterClothTest, AtSixtyTheDrawsShareTheFrameSteps)
+{
+    const LoginLord lord = ReadTheLoginLord();
+    ClothWorld world{.random = CrtRandom(3)};
+    ClothWorld referenceWorld{.random = CrtRandom(3)};
+    CharacterCloth cloth;
+    CharacterCloth reference;
+    Client::Kernel::StepTime sixty(Client::Kernel::StepRate::Sixty);
+    for (int draw = 0; draw < 45; ++draw)
+    {
+        sixty.Advance();
+        ModelBatch ours;
+        ours.Begin(Client::Render::Pass3D{});
+        cloth.Advance(ours, lord.wearer, lord.body, world, lord.map,
+                      Client::Kernel::StepLength(sixty.StepsPerSecond()) * draw, true,
+                      Client::Actors::Drawing::PlainClothColor, Client::Models::OriginalFramePace::OncePerDraw, sixty);
+        EXPECT_FALSE(ours.Vertices().empty()) << "draw " << draw;
+    }
+    for (int frame = 0; frame < 16; ++frame)
+    {
+        ModelBatch theirs;
+        theirs.Begin(Client::Render::Pass3D{});
+        reference.Frame(theirs, lord.wearer, lord.body, referenceWorld, lord.map, 0.0f, true);
+    }
+    EXPECT_EQ(world.random.State(), referenceWorld.random.State());
 }
 
 // After a held frame (Q-C85, P-C27 f), RestartTheClock: the next Advance runs the block once, like the original in the

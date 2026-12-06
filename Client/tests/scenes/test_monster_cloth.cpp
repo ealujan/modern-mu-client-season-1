@@ -16,6 +16,8 @@
 #include "Render/Pass3D.h"
 #include "Render/TextureSlot.h"
 #include "Kernel/ActorState.h"
+#include "Kernel/LoopTiming.h"
+#include "Kernel/StepTime.h"
 #include "Actors/Drawing/CharacterCloth.h"
 #include "Kernel/PoseBuffer.h"
 #include "Assets/FaunaModels.h"
@@ -160,6 +162,26 @@ TEST(MonsterMeshClothTest, TheMeshRobeUsesTheMapWind)
         EXPECT_EQ(wind, login ? 0x3f51eb85u : std::bit_cast<std::uint32_t>(world.windBase));
         EXPECT_EQ(world.random.State(), AfterRandoms(login ? FrameRandoms + 5 : FrameRandoms));
     }
+}
+
+// ADR 0030: at 60 each frame takes its share of the five steps (0x50bba0): 45 frames step it as 16 of the original.
+TEST(MonsterMeshClothTest, AtSixtyTheFramesShareTheFiveSteps)
+{
+    Client::Data::Models::Model model;
+    model.meshes = {Triangle(), Triangle(), Robe()};
+    const std::vector<Client::Math::BoneTransform> bones(19, Client::Math::BoneTransform{1.0f});
+    const ClothBody body{.bones = bones};
+    Client::Actors::Drawing::MonsterMeshCloth cloth;
+    std::array<Client::Models::SkinnedMesh, 3> meshes;
+    meshes[2].positions = RobeAt({0.0f, 0.0f, 0.0f});
+    ClothWorld world;
+    Client::Kernel::StepTime sixty(Client::Kernel::StepRate::Sixty);
+    for (int frame = 0; frame < 45; ++frame)
+    {
+        sixty.Advance();
+        ASSERT_TRUE(cloth.Frame(model, Spider, meshes, body, world, 0, sixty).HasValue());
+    }
+    EXPECT_EQ(world.random.State(), AfterRandoms(16 * FrameRandoms));
 }
 
 // What 0x6a0210, the +0x24 and the two 0x455cd0 build (0x50bb0b..0x50bb84).

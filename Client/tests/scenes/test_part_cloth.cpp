@@ -1,4 +1,6 @@
 #include "Actors/Drawing/PartCloth.h"
+#include "Kernel/LoopTiming.h"
+#include "Kernel/StepTime.h"
 
 #include "Actors/Drawing/CharacterCloth.h"
 #include "Crt/CrtRandom.h"
@@ -218,6 +220,23 @@ TEST_F(PartClothTest, AFrameDrawsTwentyRandOfTheWorld)
 
     CrtRandom expected(5);
     expected.Discard(20);
+    EXPECT_EQ(m_world.random.State(), expected.State());
+}
+
+// ADR 0030: at 60 each frame takes its share of the five steps (0x60d3d7): 45 frames draw 16 frames' rand().
+TEST_F(PartClothTest, AtSixtyTheFramesShareTheFiveSteps)
+{
+    PartCloth cloth;
+    std::vector<SkinnedMesh> meshes = SkinnedOf(PantsRecord(GridPants));
+    const Client::Data::Models::Model record = PantsRecord(GridPants);
+    Client::Kernel::StepTime sixty(Client::Kernel::StepRate::Sixty);
+    for (int frame = 0; frame < 45; ++frame)
+    {
+        sixty.Advance();
+        ASSERT_TRUE(cloth.Frame(GridPants, record, Texture, meshes, Body(), m_world, 0, sixty).HasValue());
+    }
+    CrtRandom expected(5);
+    expected.Discard(16 * 20);
     EXPECT_EQ(m_world.random.State(), expected.State());
 }
 

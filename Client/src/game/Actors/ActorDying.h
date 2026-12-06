@@ -22,6 +22,7 @@ class Particles;
 namespace Client::Kernel
 {
 struct ActorState;
+class StepTime;
 class WorldState;
 } // namespace Client::Kernel
 
@@ -56,9 +57,10 @@ struct ActorDyingContext
 
 // 0x4fb2b0(c, o): the flight of one who dies in a castle: (0, +0xd0, 0) turned by +0x1a4 (0x5fc8f0 and 0x5fcbd0)
 // from +0x1b0, +0xd0 plus +0xcc, +0xe4 plus +0xd8, +0xd8 minus +0xd4, the X angle minus 5 and the Z at +0x1b8 + +0xe4.
-void FlyFromTheCastle(Kernel::ActorState& actor);
+// ADR 0030: at 60 each sum takes 5/12 of its amount.
+void FlyFromTheCastle(Kernel::ActorState& actor, const Kernel::StepTime& time);
 
 // 0x51fd20(o, o + 0x28): the position plus (+0xcc, +0xd0, +0xd4) turned by the angles of +0x28 (those of the head and
 // +0x30).
-void FlyFromThePush(Kernel::ActorState& actor);
+void FlyFromThePush(Kernel::ActorState& actor, const Kernel::StepTime& time);
 } // namespace Client::Actors

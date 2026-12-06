@@ -1184,6 +1184,8 @@ game/Camera/SceneCameras.h	40	game/Camera	game/Camera	medium	the camera (2026-11
 engine/Render/Frame/SceneCanvas.h	40	engine/Render/Frame	engine/Render/Frame	high	the scene to GL frame contract, below the scenes (AR1.1)
 game/Scenes/SceneContext.h	102	game/Scenes	game/Scenes	high	what the scenes share: data folder, texture store, log, clock (AR0.1 review)
 game/Kernel/SceneId.h	39	game/Kernel	game/Kernel	high	the five scenes' numbers, which the session, the characters and the windows read, out of Scenes (AR4.2)
+game/Kernel/StepTime.cpp	157	game/Kernel	game/Kernel	high	the time base of the logic steps: how a per-step amount of the original advances at 60 (ADR 0030)
+game/Kernel/StepTime.h	57	game/Kernel	game/Kernel	high	the time base of the logic steps: how a per-step amount of the original advances at 60 (ADR 0030)
 game/Scenes/SceneManager.cpp	304	game/Scenes	game/Scenes	high	scene machine: IScene/SceneManager/transitions/loop timing (CL5.4)
 game/Scenes/SceneManager.h	149	game/Scenes	game/Scenes	high	scene machine: IScene/SceneManager/transitions/loop timing (CL5.4)
 engine/Render/Frame/SceneText.cpp	64	engine/Render/Frame	engine/Render/Frame	high	the scene to GL frame contract, below the scenes (AR1.1)

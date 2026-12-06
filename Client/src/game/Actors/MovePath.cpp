@@ -1,5 +1,6 @@
 #include "Actors/MovePath.h"
 
+#include "Kernel/StepTime.h"
 #include "Pathfinding/Path.h"
 #include "Math/OriginalAngles.h"
 #include "Terrain/TerrainDefines.h"
@@ -22,7 +23,8 @@ constexpr double CellScale = Terrain::CellSizeAsDouble;
 constexpr double CellCenter = 0.5;
 constexpr double NearDistance = 20.0;
 constexpr double SnapAngle = 45.0;
-constexpr double TurnFraction = 0.5;
+// The share of the angle left after each original step's turn.
+constexpr float TurnLeft = 0.5f;
 constexpr std::uint8_t LastQuarter = 3;
 constexpr std::array<std::array<double, 4>, 3> Weights{{{9.0 / 128.0, 111.0 / 128.0, 29.0 / 128.0, 3.0 / 128.0},
                                                         {1.0 / 16.0, 9.0 / 16.0, 9.0 / 16.0, 1.0 / 16.0},
@@ -109,7 +111,7 @@ bool AdvancePath(MovePathState state, const glm::vec2& target, const LogicalCell
     return true;
 }
 
-void UpdateHeading(MovePathState state, const glm::vec2& target)
+void UpdateHeading(MovePathState state, const glm::vec2& target, const Kernel::StepTime& time)
 {
     using Math::AngleDistance;
     using Math::CreateAngle;
@@ -121,12 +123,13 @@ void UpdateHeading(MovePathState state, const glm::vec2& target)
         state.yaw = heading;
         return;
     }
-    const auto step = static_cast<float>(distance * TurnFraction);
+    const double turned = 1.0 - static_cast<double>(time.Decay(TurnLeft)); // 0x4ea270
+    const auto step = static_cast<float>(distance * turned);
     state.yaw = static_cast<float>(TurnAngle(state.yaw, heading, step));
 }
 } // namespace
 
-bool MovePath(MovePathState state, std::uint8_t rotate, const LogicalCellEffects& effects)
+bool MovePath(MovePathState state, std::uint8_t rotate, const LogicalCellEffects& effects, const Kernel::StepTime& time)
 {
     if (state.path.current >= state.path.count)
     {
@@ -150,7 +153,7 @@ bool MovePath(MovePathState state, std::uint8_t rotate, const LogicalCellEffects
     }
     if (rotate != 0)
     {
-        UpdateHeading(state, target);
+        UpdateHeading(state, target, time);
     }
     return false;
 }

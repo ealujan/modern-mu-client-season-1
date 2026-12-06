@@ -3,6 +3,7 @@
 #include "Core/Expected.h"
 #include "Data/Models/Model.h"
 #include "Maps/ClothWind.h"
+#include "Kernel/StepTime.h"
 #include "Models/Cloth.h"
 #include "Models/Skinning.h"
 #include "Actors/Drawing/ClothCarry.h"
@@ -37,7 +38,7 @@ const Models::SkinnedMesh* ClothMeshOf(std::span<Models::SkinnedMesh> meshes)
 Core::Expected<void, std::string> MonsterMeshCloth::Frame(const Data::Models::Model& model, std::uint16_t type,
                                                           std::span<Models::SkinnedMesh> meshes,
                                                           const Models::ClothBody& body, Models::ClothWorld& world,
-                                                          std::uint8_t map)
+                                                          std::uint8_t map, const Kernel::StepTime& time)
 {
     constexpr auto Index = static_cast<std::size_t>(MeshClothMesh);
     const Models::SkinnedMesh* skinned = ClothMeshOf(meshes);
@@ -56,7 +57,8 @@ Core::Expected<void, std::string> MonsterMeshCloth::Frame(const Data::Models::Mo
     Models::ClothBody onTheMesh = body;
     onTheMesh.meshVertices = skinned->positions;
     m_simulatedBody = Actors::Drawing::SimulatedBodyOf(onTheMesh);
-    if (!m_cloth->Simulate(StepTime, StepsPerFrame, onTheMesh, world, Maps::ClothWindForMap(map)))
+    const int steps = time.FrameSteps(StepsPerFrame); // 0x50bba0
+    if (!m_cloth->Simulate(StepTime, steps, onTheMesh, world, Maps::ClothWindForMap(map)))
     {
         // 0x50bbb5: 0x4fb1a0(character, object, 0); the next frame, with +0x190 at 0, builds it again.
         Release();

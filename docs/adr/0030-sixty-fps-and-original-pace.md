@@ -32,9 +32,9 @@ Doom's source ports) keep the logic at its rate and interpolate the draw. Emanue
    draw per step, VSync on, and a frame within 0.5 ms of the display's interval counts as one interval. A hitch runs at
    most one second of steps, as ADR 0005 decided.
 4. **One time base.** `Kernel::StepTime` converts each per-step amount of the original into the same amount per 1/60 s
-   by its class: a rate takes `k = 5/12`, a decay `f^k`, a chance `1 − (1 − p)^k`, a hidden counter counts reference
-   steps, a visible counter loses `k` per step, a tail keeps `N·12/5` points, and a value set at creation or rebuilt
-   each step takes nothing. The drawn-frame work uses `kf = 16/45`. In the original pace every conversion returns its
+   by its class: a rate takes `k = 5/12`, a decay `f^k`, a chance `p·k` (so the events per second and the mean wait
+   are the original's), a hidden counter counts reference steps, a visible counter loses `k` per step, a tail keeps
+   `N·12/5` points, and a value set at creation or rebuilt each step takes nothing. The drawn-frame work uses `kf = 16/45`. In the original pace every conversion returns its
    argument unchanged.
 5. **Stored state keeps the original's units.** The factor applies only where a step advances a value, so a switch
    converts nothing and nothing is scaled twice.

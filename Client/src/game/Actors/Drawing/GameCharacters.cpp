@@ -26,6 +26,7 @@
 #include "Math/X87.h"
 #include "Models/Skeleton.h"
 #include "Kernel/ActorState.h"
+#include "Kernel/StepTime.h"
 #include "Actors/ActorAppearance.h"
 #include "Actors/Drawing/CharacterCloth.h"
 #include "Actors/Drawing/CharacterDrawing.h"
@@ -580,6 +581,7 @@ Core::Expected<void, std::string> HangTheItems(Kernel::ActorState& drawn, const 
                                       .siegeActive = draw.world.CastleFlags().siegeActive,
                                       .logicSteps = draw.pass.clothWorld->logicSteps,
                                       .originalFrame = draw.originalFrame,
+                                      .time = &draw.world.Time(),
                                       .guild = &draw.world.GuildDirectory(),
                                       .modelOrigin = modelOrigin};
     return DrawGameHanging(drawn, hangingPass);
@@ -730,6 +732,7 @@ Core::Expected<void, std::string> DrawOne(Render::ModelBatch& batch, const Model
         return supported;
     const Maps::MapId map = world.CurrentMap();
     DrawnCharacter character = CharacterToDraw(actor, slot, cloth, pass, map);
+    character.time = &world.Time();
     character.advanceCloth = originalFrame;
     if (auto dressed = DressTheCharacter(character, world, actor, pass, originalFrame); !dressed.HasValue())
         return dressed;

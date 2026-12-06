@@ -70,11 +70,12 @@ public:
     {
         return Record("StepTheOwnTimers");
     }
-    void StepTheFallingBall(ActorState&, const std::function<double(float, float)>&) const override
+    void StepTheFallingBall(ActorState&, const std::function<double(float, float)>&,
+                            const Client::Kernel::StepTime&) const override
     {
         static_cast<void>(Record("StepTheFallingBall"));
     }
-    void StepTheAlpha(ActorState&) const override
+    void StepTheAlpha(ActorState&, const Client::Kernel::StepTime&) const override
     {
         static_cast<void>(Record("StepTheAlpha"));
     }

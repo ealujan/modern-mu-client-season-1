@@ -7,6 +7,9 @@
 #include "Data/Terrain/TerrainGrid.h"
 #include "Models/Skeleton.h"
 #include "Kernel/ActorState.h"
+#include "Kernel/LoopTiming.h"
+#include "Kernel/StepTime.h"
+#include "Math/RoundedMath.h"
 #include "Actors/Drawing/GameCharacters.h"
 #include "Monsters/MonsterCreation.h"
 #include "Kernel/WorldTextQueue.h"
@@ -23,8 +26,10 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <limits>
 #include <memory>
+#include <numbers>
 #include <span>
 #include <string>
 #include <string_view>
@@ -452,4 +457,39 @@ TEST(MonsterStepCasesTest, TheEndOfTheFrameOpensTheGatesUnlessTheLockStepped)
     Client::Actors::Drawing::FinishTheCastleFrame(nullptr, *walls);
     EXPECT_EQ((*walls)[cell], 0);
 }
+// ADR 0030: at 60 the 0xf1 falls and spins as far in 400 ms: its velocity and spin are per original step, so each 60 Hz
+// step adds 5/12 of them and its damping is 0.8 to the 5/12. The 60 Hz sums lie between the original's and the
+// continuous fall's and spin.
+TEST(MonsterStepCasesTest, AtSixtyTheFallingBallFallsAndSpinsAsFarInTheSameTime)
+{
+    const std::function<double(float, float)> flat = [](float, float) { return 0.0; };
+    constexpr float Start = 2000.0f;
+    constexpr float Spin = 10.0f;
+    ActorState original;
+    original.position.z = Start;
+    original.floatCC = Spin;
+    ActorState sixty = original;
+    constexpr int OriginalSteps = 10;
+    for (int step = 0; step < OriginalSteps; ++step)
+        Client::Monsters::StepTheFallingBall(original, flat);
+    Client::Kernel::StepTime time(Client::Kernel::StepRate::Sixty);
+    for (int step = 0; step < 24; ++step)
+    {
+        time.Advance();
+        Client::Monsters::StepTheFallingBall(sixty, flat, time);
+    }
+    constexpr double Gravity = 6.0;
+    const double continuousDrop = Gravity * OriginalSteps * OriginalSteps / 2.0;
+    constexpr double Damping = 0.8;
+    double damping = 1.0;
+    for (int step = 0; step < OriginalSteps; ++step)
+        damping *= Damping;
+    const double continuousSpin = Spin * (1.0 - damping) / (-Client::Math::RoundedLog10(Damping) * std::numbers::ln10);
+    EXPECT_GT(Start - sixty.position.z, Start - original.position.z);
+    EXPECT_LT(Start - sixty.position.z, continuousDrop);
+    EXPECT_LT(sixty.angles.x, original.angles.x);
+    EXPECT_GT(sixty.angles.x, continuousSpin);
+    EXPECT_NEAR(sixty.floatCC, original.floatCC, 1e-4f);
+}
+
 } // namespace

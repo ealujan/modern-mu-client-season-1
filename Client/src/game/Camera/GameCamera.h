@@ -9,6 +9,11 @@
 #include <cstdint>
 #include <optional>
 
+namespace Client::Kernel
+{
+class StepTime;
+} // namespace Client::Kernel
+
 // 06 § La cámara del juego: 0x635ae0 per drawn frame, with the hero of the last step. While the CCameraMove tour of
 // 0x6e57a8 runs (BD 00, Kernel::CameraTour), the camera looks at its position (0x635ead) and takes its +0x150 as level.
 namespace Client::Camera
@@ -53,6 +58,8 @@ struct GameCameraInput
     // 0x635ead and 0x637324 (0x4033d0): the running camera tour, which the game's draw fills. Scenes 2 and 4 do not:
     // the tour does not run there (0x4c26f2 resets it with 0x403300 on returning to the selection).
     std::optional<GameCameraTour> tour{};
+    // ADR 0030: the pace of the draws, which shares out the original frame's zoom and distance; the original's without.
+    const Kernel::StepTime* time = nullptr;
 };
 
 // 0x44dc60: 0x724588's offset if a component is ordered and nonzero; otherwise the hero.

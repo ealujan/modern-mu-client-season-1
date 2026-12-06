@@ -5,6 +5,7 @@
 #include "Kernel/ActorState.h"
 #include "Kernel/CharacterClass.h"
 #include "Kernel/ItemState.h"
+#include "Kernel/StepTime.h"
 #include "Maps/MapId.h"
 #include "Math/HalfLifeMath.h"
 #include "Math/X87.h"
@@ -163,7 +164,8 @@ Core::Expected<PartClothFrame, std::string> WearTheCloth(PartCloth& cloth, const
     const std::span<const Render::TextureSlot> textures = models.MeshTextures(Models::ModelId{model});
     const Render::TextureSlot texture = GridMesh < textures.size() ? textures[GridMesh] : Render::TextureSlot{0};
     return cloth.Frame(model, *models.Find(Models::ModelId{model}), texture, meshes, body, *owner.clothWorld,
-                       static_cast<std::uint8_t>(context.map));
+                       static_cast<std::uint8_t>(context.map),
+                       owner.time != nullptr ? *owner.time : Kernel::OriginalStepTime());
 }
 
 // 0x60b4aa..0x60b6d5 and the three tables 0x60ccfc/0x60cd1c/0x60cd30.
@@ -636,6 +638,7 @@ Core::Expected<void, std::string> DrawPlayerParts(Render::ModelBatch& batch, con
     ItemPartOwner owner = CharacterOwnerOf(character, actor, body, outline, context.originalFrame, copies);
     owner.cloths = character.cloth;
     owner.clothWorld = character.clothWorld;
+    owner.time = character.time;
     ItemSpecialDrawContext special;
     const ItemDrawContext resources = CharacterContextOf(character, actor, context, special, PartFlags);
     return DrawWornParts(batch, models, owner, WornPartsOf(actor), actor.characterClass, frameClock, resources,

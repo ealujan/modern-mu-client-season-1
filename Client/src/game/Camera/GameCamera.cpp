@@ -1,5 +1,7 @@
 #include "Camera/GameCamera.h"
 
+#include "Kernel/LoopTiming.h"
+#include "Kernel/StepTime.h"
 #include "Maps/MapId.h"
 #include "Math/FloatConstants.h"
 #include "Math/X87.h"
@@ -10,6 +12,7 @@
 
 #include <glm/ext/vector_float3.hpp>
 
+#include <algorithm>
 #include <array>
 #include <bit>
 #include <cstddef>
@@ -109,15 +112,43 @@ void SetFixedSceneCamera(Render::Camera3D& camera, const GameCameraInput& input)
     camera.angles.x = F32(static_cast<double>(input.shake) + static_cast<double>(pitch));
 }
 
-void AdvanceZoom(GameCamera& state, std::uint8_t attribute)
+bool AtTheOriginalPace(const Kernel::StepTime& time)
 {
-    if ((attribute & ZoomAttribute) != 0)
+    return time.StepsPerSecond() == Kernel::StepRate::Original;
+}
+
+const Kernel::StepTime& TimeOf(const GameCameraInput& input)
+{
+    return input.time != nullptr ? *input.time : Kernel::OriginalStepTime();
+}
+
+void AdvanceZoom(GameCamera& state, std::uint8_t attribute, const Kernel::StepTime& time)
+{
+    const bool zoomIn = (attribute & ZoomAttribute) != 0;
+    if (!AtTheOriginalPace(time))
+    {
+        // ADR 0030: a draw's share of the frame's 10, stopping where the original's frames stop (210 and 0), which the
+        // shares do not land on.
+        const float step = time.FrameRate(ZoomStep); // 0x636008
+        state.zoom = zoomIn ? std::min(state.zoom + step, ZoomLimit + ZoomStep) : std::max(state.zoom - step, 0.0f);
+        return;
+    }
+    if (zoomIn)
     {
         if (state.zoom <= ZoomLimit)
             state.zoom = F32(static_cast<double>(state.zoom) + ZoomStep);
     }
     else if (state.zoom > 0.0f)
         state.zoom = F32(static_cast<double>(state.zoom) - ZoomStep);
+}
+
+// The share of the gap to the target D that a draw closes: the original frame's third, or at 60 what leaves the same
+// remainder after the original frame's time.
+double DistanceShare(const Kernel::StepTime& time)
+{
+    if (AtTheOriginalPace(time))
+        return Third;
+    return 1.0 - static_cast<double>(time.FrameDecay(static_cast<float>(1.0 - Third))); // 0x636241
 }
 
 bool IsOrderedNonZero(float value)
@@ -188,7 +219,8 @@ void FinishFrame(GameCamera& state, const GameCameraInput& input)
     if (state.level < 0 || state.level >= static_cast<int>(LevelDistance.size()))
         return;
     state.targetDistance = LevelDistance[static_cast<std::size_t>(state.level)];
-    state.distance = F32(((static_cast<double>(state.targetDistance) - static_cast<double>(state.distance)) * Third) +
+    const double share = DistanceShare(TimeOf(input));
+    state.distance = F32(((static_cast<double>(state.targetDistance) - static_cast<double>(state.distance)) * share) +
                          static_cast<double>(state.distance));
 }
 } // namespace
@@ -216,7 +248,7 @@ Render::Camera3D StepGameCamera(GameCamera& state, const GameCameraInput& input)
         state.level = input.tour ? static_cast<std::int16_t>(input.tour->level) : 0;
         if ((input.cellAttribute & FixedHeightAttribute) != 0)
             state.fixedHeight = AttributeHeight;
-        AdvanceZoom(state, input.cellAttribute);
+        AdvanceZoom(state, input.cellAttribute, TimeOf(input));
     }
     Render::Camera3D camera = webzen ? WebzenCamera(state.distance)
                                      : NormalCamera(state.distance, state.yaw, state.farPlane, state.zoom, input);

@@ -115,14 +115,15 @@ CharacterStepHooks::StepTheOwnTimers(const Actors::CharacterStepContext& context
 }
 
 void CharacterStepHooks::StepTheFallingBall(Kernel::ActorState& actor,
-                                            const std::function<double(float, float)>& height) const
+                                            const std::function<double(float, float)>& height,
+                                            const Kernel::StepTime& time) const
 {
-    Monsters::StepTheFallingBall(actor, height);
+    Monsters::StepTheFallingBall(actor, height, time);
 }
 
-void CharacterStepHooks::StepTheAlpha(Kernel::ActorState& actor) const
+void CharacterStepHooks::StepTheAlpha(Kernel::ActorState& actor, const Kernel::StepTime& time) const
 {
-    Effects::StepObjectAlpha(actor.alphaTarget, actor.alpha, actor.blendMeshLight, actor.alphaMode);
+    Effects::StepObjectAlpha(actor.alphaTarget, actor.alpha, actor.blendMeshLight, actor.alphaMode, time);
 }
 
 bool CharacterStepHooks::TurnTheNpc(Kernel::ActorState& actor, Maps::MapId map) const

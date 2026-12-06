@@ -41,6 +41,7 @@ struct ActorState;
 struct GuildDirectory;
 class IEffectSpawner;
 struct PoseBuffer;
+class StepTime;
 class WorldState;
 } // namespace Client::Kernel
 
@@ -85,6 +86,8 @@ struct GameHangingPass
     std::int32_t logicSteps = 0; // 0x7d3a0f0
     // In an original frame the animation of what hangs advances; between frames, it is drawn as it was left.
     bool originalFrame = true;
+    // The time base whose share of an original frame's keys each frame advances (ADR 0030); without it, the original's.
+    const Kernel::StepTime* time = nullptr;
     // 0x414820 reads the guild and alliance names only for a master of role 6, 7, 8 or 12.
     const Kernel::GuildDirectory* guild = nullptr;
     // +0x6c..+0x74 of the type's model ([ebp−0x14] of 0x50ba30, 0x50ba7f): the position 0x6001b0 copied to it for the

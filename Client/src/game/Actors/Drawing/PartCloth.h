@@ -7,6 +7,7 @@
 #include "Models/Skinning.h"
 #include "Render/TextureSlot.h"
 #include "Actors/Drawing/ClothCarry.h"
+#include "Kernel/StepTime.h"
 
 #include <cstdint>
 #include <memory>
@@ -47,11 +48,12 @@ public:
     // them. Without a cloth and with pants that put one, it builds it: 0x1424 and 0x1428, the grid on mesh 2
     // (0x4561d0) over the record that ModelOf gives, if there is one, or `record`, with `texture` as 0x1428's; 0x1425,
     // the cloth on mesh 3 (0x455ea0); and their spheres on bone 2 (0x455cd0). Then 0x455190(0.005f, 5) with `body` and,
-    // in meshVertices, its mesh of `meshes`. Without that mesh in `record` or in `meshes`, it cuts with 0x455f06.
+    // in meshVertices, its mesh of `meshes`. Without that mesh in `record` or in `meshes`, it cuts with 0x455f06. At
+    // 60, the frame takes `time`'s share of the five steps (ADR 0030).
     [[nodiscard]] Core::Expected<PartClothFrame, std::string>
     Frame(std::uint16_t model, const Data::Models::Model& record, Render::TextureSlot texture,
           std::span<Models::SkinnedMesh> meshes, const Models::ClothBody& body, Models::ClothWorld& world,
-          std::uint8_t map);
+          std::uint8_t map, const Kernel::StepTime& time = Kernel::OriginalStepTime());
 
     // A draw between frames of the original: without building or simulating it, its particles to its mesh of
     // `meshes`, carried with its bone from the body of its last simulation to `body`. Without a cloth, nothing.

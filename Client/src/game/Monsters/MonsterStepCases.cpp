@@ -9,6 +9,7 @@
 #include "Kernel/ActorState.h"
 #include "Monsters/MonsterCreation.h"
 #include "Kernel/CastleSiegeFlags.h"
+#include "Kernel/StepTime.h"
 #include "Kernel/WorldTextQueue.h"
 #include "Crt/SprintfFormat.h"
 
@@ -118,12 +119,18 @@ Core::Expected<void, std::string> QueueTheGateName(const Kernel::ActorState& act
 
 void StepTheFallingBall(Kernel::ActorState& actor, const std::function<double(float, float)>& height)
 {
-    actor.position.z = F32(D(actor.position.z) + D(actor.floatE4));
-    constexpr double Gravity = 6.0; // 0x6b87f4
-    constexpr double Lift = 30.0;   // 0x6b8858
-    constexpr float Bounce = -0.4f; // 0x6ba18c
-    constexpr float Damping = 0.8f; // 0x6b8a38
-    actor.floatE4 = F32(D(actor.floatE4) - Gravity);
+    StepTheFallingBall(actor, height, Kernel::OriginalStepTime());
+}
+
+void StepTheFallingBall(Kernel::ActorState& actor, const std::function<double(float, float)>& height,
+                        const Kernel::StepTime& time)
+{
+    actor.position.z = F32(D(actor.position.z) + D(time.Rate(actor.floatE4))); // 0x4fb91f
+    constexpr float Gravity = 6.0f;                                            // 0x6b87f4
+    constexpr double Lift = 30.0;                                              // 0x6b8858
+    constexpr float Bounce = -0.4f;                                            // 0x6ba18c
+    constexpr float Damping = 0.8f;                                            // 0x6b8a38
+    actor.floatE4 = F32(D(actor.floatE4) - D(time.Rate(Gravity)));             // 0x4fb936
     const double ground = height(actor.position.x, actor.position.y) + Lift;
     // 0x4fb950: fcom with the stored z; with the height above (ordered), z takes it.
     if (ground > D(actor.position.z))
@@ -131,12 +138,13 @@ void StepTheFallingBall(Kernel::ActorState& actor, const std::function<double(fl
         actor.position.z = F32(ground);
         actor.floatE4 = F32(D(actor.floatE4) * D(Bounce));
     }
-    actor.angles.x = F32(D(actor.angles.x) + D(actor.floatCC));
-    actor.angles.y = F32(D(actor.angles.y) + D(actor.floatD0));
-    actor.angles.z = F32(D(actor.floatD4) + D(actor.angles.z));
-    actor.floatCC = F32(D(actor.floatCC) * D(Damping));
-    actor.floatD0 = F32(D(actor.floatD0) * D(Damping));
-    actor.floatD4 = F32(D(actor.floatD4) * D(Damping));
+    actor.angles.x = F32(D(actor.angles.x) + D(time.Rate(actor.floatCC))); // 0x4fb976
+    actor.angles.y = F32(D(actor.angles.y) + D(time.Rate(actor.floatD0))); // 0x4fb982
+    actor.angles.z = F32(D(time.Rate(actor.floatD4)) + D(actor.angles.z)); // 0x4fb991
+    const float damping = time.Decay(Damping);                             // 0x4fb99d
+    actor.floatCC = F32(D(actor.floatCC) * D(damping));
+    actor.floatD0 = F32(D(actor.floatD0) * D(damping));
+    actor.floatD4 = F32(D(actor.floatD4) * D(damping));
 }
 
 bool PlayerNear(const Kernel::ActorState& object, std::span<const Kernel::ActorState> pool, std::uint8_t mode,

@@ -3,6 +3,7 @@
 #include "Tables/ItemCode.h"
 #include "Core/IClock.h"
 #include "Kernel/CharacterClass.h"
+#include "Kernel/StepTime.h"
 #include "Maps/ClothWind.h"
 #include "Maps/MapId.h"
 #include "Render/ModelBatch.h"
@@ -197,7 +198,7 @@ bool WearsAGridClothOfItsOwn(std::uint16_t monster)
 
 void CharacterCloth::FrameTheMonsterCloth(Render::ModelBatch& batch, std::uint16_t monster,
                                           const Models::ClothBody& body, Models::ClothWorld& world, std::uint8_t map,
-                                          float worldTime)
+                                          float worldTime, const Kernel::StepTime& time)
 {
     m_flares.clear();
     if (m_cloths.empty())
@@ -220,7 +221,8 @@ void CharacterCloth::FrameTheMonsterCloth(Render::ModelBatch& batch, std::uint16
     }
     m_simulatedBody = SimulatedBodyOf(body);
     // 0x50c337 and 0x50c648: 0x455190(0.005f, 5) on the first, with the fixed dt.
-    if (!m_cloths[0].Simulate(StepTime, StepsPerFrame, body, world, Maps::ClothWindForMap(map)))
+    const int steps = time.FrameSteps(StepsPerFrame); // 0x50c328
+    if (!m_cloths[0].Simulate(StepTime, steps, body, world, Maps::ClothWindForMap(map)))
     {
         // 0x4fb1a0(character, object, 0): releases them, and the parts'; the next frame, with +0x190 at 0, builds it
         // again.
@@ -317,15 +319,16 @@ void CharacterCloth::Build(const ClothWearer& wearer, const Models::ClothBody& b
 
 void CharacterCloth::Frame(Render::ModelBatch& batch, const ClothWearer& wearer, const Models::ClothBody& body,
                            Models::ClothWorld& world, std::uint8_t map, float worldTime, bool wears,
-                           const glm::vec3& color)
+                           const glm::vec3& color, const Kernel::StepTime& time)
 {
-    RunTheBlock(&batch, wearer, body, world, map, worldTime, wears, color);
+    RunTheBlock(&batch, wearer, body, world, map, worldTime, wears, color, time.FrameSteps(StepsPerFrame)); // 0x50db0c
 }
 
 void CharacterCloth::Advance(Render::ModelBatch& batch, const ClothWearer& wearer, const Models::ClothBody& body,
                              Models::ClothWorld& world, std::uint8_t map, Core::Duration clock, bool wears,
-                             const glm::vec3& color, Models::OriginalFramePace pace)
+                             const glm::vec3& color, Models::OriginalFramePace pace, const Kernel::StepTime& time)
 {
+    const int steps = time.FrameSteps(StepsPerFrame); // 0x50db0c
     const auto worldTime = static_cast<float>(std::chrono::duration_cast<std::chrono::milliseconds>(clock).count());
     const int frames = m_frames.FramesAt(clock, pace);
     if (frames == 0)
@@ -335,9 +338,9 @@ void CharacterCloth::Advance(Render::ModelBatch& batch, const ClothWearer& weare
     }
     for (int frame = 0; frame + 1 < frames; ++frame)
     {
-        RunTheBlock(nullptr, wearer, body, world, map, worldTime, wears, color);
+        RunTheBlock(nullptr, wearer, body, world, map, worldTime, wears, color, steps);
     }
-    RunTheBlock(&batch, wearer, body, world, map, worldTime, wears, color);
+    RunTheBlock(&batch, wearer, body, world, map, worldTime, wears, color, steps);
 }
 
 void CharacterCloth::DrawCurrent(Render::ModelBatch& batch, const ClothWearer& wearer, const Models::ClothBody& body,
@@ -416,7 +419,7 @@ bool CharacterCloth::PrepareTheCloths(const ClothWearer& wearer, const Models::C
 
 void CharacterCloth::RunTheBlock(Render::ModelBatch* batch, const ClothWearer& wearer, const Models::ClothBody& body,
                                  Models::ClothWorld& world, std::uint8_t map, float worldTime, bool wears,
-                                 const glm::vec3& color)
+                                 const glm::vec3& color, int steps)
 {
     m_flares.clear();
     if (!wears)
@@ -447,7 +450,7 @@ void CharacterCloth::RunTheBlock(Render::ModelBatch* batch, const ClothWearer& w
         }
         const float dt = (wearer.objectFlags & Still) != 0 ? 0.0f : StepTime;
         Cloth& cloth = m_cloths[index];
-        if (!cloth.Simulate(dt, StepsPerFrame, body, world, fallbackWind))
+        if (!cloth.Simulate(dt, steps, body, world, fallbackWind))
         {
             // 0x4fb1a0(character, object, 0): releases them all and the parts'; the next frame, with +0x190 at 0,
             // builds them again.

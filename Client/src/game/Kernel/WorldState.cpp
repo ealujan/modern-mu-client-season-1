@@ -14,6 +14,7 @@
 #include "Kernel/HelperTable.h"
 #include "Kernel/DrawTailState.h"
 #include "Kernel/EffectSpawner.h"
+#include "Kernel/StepTime.h"
 #include "Kernel/JointRequest.h"
 #include "Core/Expected.h"
 #include "Kernel/OwnCharacterRecord.h"
@@ -260,6 +261,16 @@ const Kernel::GameDrawTailState& WorldState::DrawTail() const
 void WorldState::LendEffectSpawner(const IEffectSpawner& spawner)
 {
     m_effectSpawner = &spawner;
+}
+
+void WorldState::LendStepTime(const StepTime& time)
+{
+    m_time = &time;
+}
+
+const StepTime& WorldState::Time() const
+{
+    return m_time != nullptr ? *m_time : OriginalStepTime();
 }
 
 Core::Expected<std::optional<std::size_t>, std::string> WorldState::CreateJoint(std::span<JointState> joints,

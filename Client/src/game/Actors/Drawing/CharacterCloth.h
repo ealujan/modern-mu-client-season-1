@@ -8,6 +8,7 @@
 #include "Actors/Drawing/ClothCarry.h"
 #include "Actors/Drawing/MonsterCloth.h"
 #include "Actors/Drawing/PartCloth.h"
+#include "Kernel/StepTime.h"
 
 #include <glm/ext/vector_float3.hpp>
 
@@ -68,18 +69,19 @@ public:
     // and the next frame builds them again. `wears` is bVar23 and `color` that of 0x50ba30.
     void Frame(Render::ModelBatch& batch, const ClothWearer& wearer, const Models::ClothBody& body,
                Models::ClothWorld& world, std::uint8_t map, float worldTime, bool wears,
-               const glm::vec3& color = PlainClothColor);
+               const glm::vec3& color = PlainClothColor, const Kernel::StepTime& time = Kernel::OriginalStepTime());
 
     // What runs in a MuRet frame (DrawCharacter). Q-C124 fixed as Q-C20: the block runs once per original frame
     // (Models::OriginalFrameTime, 46.875 ms) that passed since the previous frame, the last one with its draw, and with
     // none the current state is drawn; the first runs one. So the cloth flaps as in the original at any FPS. In the
     // faithful mode (`pace` OncePerDraw), one per draw, like the original (Models::OriginalFrameCarry). A jump of more
     // than MaxClothFramesPerAdvance frames runs those and drops the rest. `clock` is also the glow's WorldTime. With
-    // none, the draw is DrawCurrent's with `body`.
+    // none, the draw is DrawCurrent's with `body`. At 60, each frame takes `time`'s share of the five steps (ADR 0030).
     void Advance(Render::ModelBatch& batch, const ClothWearer& wearer, const Models::ClothBody& body,
                  Models::ClothWorld& world, std::uint8_t map, Core::Duration clock, bool wears,
                  const glm::vec3& color = PlainClothColor,
-                 Models::OriginalFramePace pace = Models::OriginalFramePace::ByTheClock);
+                 Models::OriginalFramePace pace = Models::OriginalFramePace::ByTheClock,
+                 const Kernel::StepTime& time = Kernel::OriginalStepTime());
 
     // A draw between original frames: only the cloths that already exist and their flares, without building or
     // simulating them or advancing their clock. Also valid before the first Advance. Each cloth is carried with its
@@ -95,7 +97,8 @@ public:
     // (0x455930) draws it in `batch` with the null color, (1, 1, 1). An array already built keeps whatever shape it
     // has, like the original.
     void FrameTheMonsterCloth(Render::ModelBatch& batch, std::uint16_t monster, const Models::ClothBody& body,
-                              Models::ClothWorld& world, std::uint8_t map, float worldTime);
+                              Models::ClothWorld& world, std::uint8_t map, float worldTime,
+                              const Kernel::StepTime& time = Kernel::OriginalStepTime());
     // Between original frames: the first cloth as it was left, not simulated, carried to `body`. Without a cloth,
     // nothing.
     void DrawTheMonsterCloth(Render::ModelBatch& batch, const Models::ClothBody& body, float worldTime);
@@ -149,7 +152,8 @@ public:
 private:
     // The block, with its draw in `batch`, or undrawn with nullptr.
     void RunTheBlock(Render::ModelBatch* batch, const ClothWearer& wearer, const Models::ClothBody& body,
-                     Models::ClothWorld& world, std::uint8_t map, float worldTime, bool wears, const glm::vec3& color);
+                     Models::ClothWorld& world, std::uint8_t map, float worldTime, bool wears, const glm::vec3& color,
+                     int steps);
     // The cloths as they were left, with the loop's rules, not simulated, carried to `body`.
     void DrawTheCloths(Render::ModelBatch& batch, const ClothWearer& wearer, const Models::ClothBody& body,
                        float worldTime, bool wears, const glm::vec3& color);

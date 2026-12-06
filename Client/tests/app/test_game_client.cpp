@@ -10,6 +10,9 @@
 #include "Input/InputState.h"
 #include "Input/Key.h"
 #include "Kernel/PacingMode.h"
+#include "Kernel/LoopTiming.h"
+#include "Kernel/StepTime.h"
+#include "Kernel/WorldState.h"
 #include "Tables/GameData.h"
 #include "support/BlackScreenReader.h"
 #include "support/FakeClock.h"
@@ -33,6 +36,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <vector>
 #include <utility>
 
 namespace Client::App
@@ -165,6 +169,43 @@ TEST_F(GameClientTest, SwitchingToSmoothWarnsOnce)
     client.Pacing().requested = Kernel::PacingMode::Original;
     EXPECT_EQ(client.TakePacingRequest(), Kernel::PacingMode::Original);
     EXPECT_EQ(Warnings("60 FPS is experimental"), 1);
+}
+
+// ADR 0030: each step advances the pace's time base once, so a hidden counter at 60 counts 5 steps in 12.
+TEST_F(GameClientTest, EachStepAdvancesTheTimeBase)
+{
+    GameClient client(
+        *m_data, m_devices,
+        GameClientOptions{
+            .dataRoot = m_dataRoot, .version = "0.0.0", .crtSeed = 1, .loginSeed = [] { return std::uint32_t{1}; }},
+        std::nullopt);
+    ASSERT_TRUE(client.Start().HasValue());
+    client.Pacing().time = Kernel::StepTime(Kernel::StepRate::Sixty);
+    EXPECT_EQ(&client.World().Time(), &client.Pacing().time) << "the world lends the app's time base";
+    std::vector<bool> references;
+    for (int frame = 0; frame < 5; ++frame)
+    {
+        RunFrame(client);
+        references.push_back(client.Pacing().time.ReferenceStep());
+    }
+    EXPECT_EQ(references, (std::vector<bool>{false, false, true, false, true}));
+}
+
+// A switch rebuilds the time base at the new pace's rate.
+TEST_F(GameClientTest, ASwitchRestartsTheTimeBaseAtTheNewPacesRate)
+{
+    GameClient client(*m_data, m_devices,
+                      GameClientOptions{.dataRoot = m_dataRoot,
+                                        .version = "0.0.0",
+                                        .pacing = Kernel::PacingMode::Original,
+                                        .crtSeed = 1,
+                                        .loginSeed = [] { return std::uint32_t{1}; }},
+                      std::nullopt);
+    ASSERT_TRUE(client.Start().HasValue());
+    client.Pacing().time = Kernel::StepTime(Kernel::StepRate::Sixty);
+    client.Pacing().requested = Kernel::PacingMode::Smooth;
+    ASSERT_TRUE(client.TakePacingRequest().has_value());
+    EXPECT_EQ(client.Pacing().time.StepsPerSecond(), Kernel::StepRateOf(Kernel::PacingMode::Smooth));
 }
 
 TEST_F(GameClientTest, StartingInSmoothWarnsAndARequestForTheSamePaceIsDropped)

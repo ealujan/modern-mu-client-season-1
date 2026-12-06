@@ -25,6 +25,7 @@ class WorldState;
 struct ActorState;
 struct ModelEffectArguments;
 struct QueuedHealthBar;
+class StepTime;
 } // namespace Client::Kernel
 
 namespace Client::Models
@@ -53,9 +54,9 @@ public:
     QueueTheGateName(const Kernel::ActorState& actor, const Actors::CharacterStepContext& context) const override;
     [[nodiscard]] Core::Expected<void, std::string>
     StepTheOwnTimers(const Actors::CharacterStepContext& context) const override;
-    void StepTheFallingBall(Kernel::ActorState& actor,
-                            const std::function<double(float, float)>& height) const override;
-    void StepTheAlpha(Kernel::ActorState& actor) const override;
+    void StepTheFallingBall(Kernel::ActorState& actor, const std::function<double(float, float)>& height,
+                            const Kernel::StepTime& time) const override;
+    void StepTheAlpha(Kernel::ActorState& actor, const Kernel::StepTime& time) const override;
 
     [[nodiscard]] bool TurnTheNpc(Kernel::ActorState& actor, Maps::MapId map) const override;
     [[nodiscard]] Core::Expected<void, std::string>

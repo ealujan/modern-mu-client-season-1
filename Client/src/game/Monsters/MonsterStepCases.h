@@ -24,6 +24,7 @@ namespace Client::Kernel
 {
 struct ActorState;
 struct CastleSiegeFlags;
+class StepTime;
 } // namespace Client::Kernel
 
 // The per-type cases of the character step that are not the 0x20a (0x4fd5f0 and 0x508ea0): the name of the 0xc5, the
@@ -42,6 +43,9 @@ QueueTheGateName(const Kernel::ActorState& actor, const Tables::TextTable* texts
 // plus 30 is above, z takes it and +0xe4 is multiplied by −0.4f; the angles add +0xcc, +0xd0 and +0xd4, which shrink by
 // 0.8f. `height` is 0x5f93c0(x, y).
 GAME_API void StepTheFallingBall(Kernel::ActorState& actor, const std::function<double(float, float)>& height);
+// ADR 0030: the same at the step time's pace; its velocity and spin stay per original step.
+GAME_API void StepTheFallingBall(Kernel::ActorState& actor, const std::function<double(float, float)>& height,
+                                 const Kernel::StepTime& time);
 
 // 0x42a020(object, mode, range): whether any player of the pool (+0x88 at 1, type 0x20a and +0x16c) is near the object.
 // Mode 0: dx and dy (object minus player) below the range and below 100; 1: |dx| below 1 and dy between 0 and the

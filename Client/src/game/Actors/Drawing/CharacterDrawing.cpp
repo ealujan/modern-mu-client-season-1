@@ -11,6 +11,7 @@
 #include "Data/Models/ModelTextures.h"
 #include "Data/Textures/TextureSet.h"
 #include "Kernel/CharacterAppearance.h"
+#include "Kernel/StepTime.h"
 #include "Maps/MapId.h"
 #include "Render/ModelBatch.h"
 #include "Render/ModelVertex.h"
@@ -566,7 +567,8 @@ void DrawTheCloth(const CharacterFrame& frame, std::span<const BoneTransform> bo
     if (character.advanceCloth)
     {
         character.cloth->Advance(frame.batch, wearer, clothBody, *character.clothWorld, character.map, frame.clock,
-                                 wears, character.clothColor, character.pace);
+                                 wears, character.clothColor, character.pace,
+                                 character.time != nullptr ? *character.time : Kernel::OriginalStepTime());
     }
     else
     {

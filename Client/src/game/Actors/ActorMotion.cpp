@@ -12,6 +12,7 @@
 #include "Actors/ActorActions.h"
 #include "Actors/ActorCooldownServices.h"
 #include "Kernel/ActorState.h"
+#include "Kernel/StepTime.h"
 #include "Actors/ActorWalk.h"
 
 #include <cstdint>
@@ -57,7 +58,7 @@ void RetryPath(Kernel::ActorState& actor, Crt::CrtRandom& random, Data::Terrain:
 }
 } // namespace
 
-bool MoveActorPath(Kernel::ActorState& actor, std::uint8_t rotate, Crt::CrtRandom& random)
+bool MoveActorPath(Kernel::ActorState& actor, std::uint8_t rotate, Crt::CrtRandom& random, const Kernel::StepTime& time)
 {
     std::uint32_t x = actor.cellX;
     std::uint32_t y = actor.cellY;
@@ -79,7 +80,7 @@ bool MoveActorPath(Kernel::ActorState& actor, std::uint8_t rotate, Crt::CrtRando
             stored = static_cast<std::uint8_t>(cell);
             access.reset();
         }};
-    return Actors::MovePath({actor.path, actor.position, actor.angles.z, x, y}, rotate, effects);
+    return Actors::MovePath({actor.path, actor.position, actor.angles.z, x, y}, rotate, effects, time);
 }
 
 Core::Expected<void, std::string> UpdateActorPosition(Kernel::ActorState& actor, const ActorMotionContext& context)
@@ -100,7 +101,7 @@ Core::Expected<void, std::string> UpdateActorPosition(Kernel::ActorState& actor,
     const bool updated = Actors::TryUpdateCharacterPosition({actor.position, actor.angles, actor.movementPhase,
                                                              std::cref(actor.type), std::cref(actor.pet.model),
                                                              std::cref(actor.safeZone), std::cref(context.map)},
-                                                            speed, context.height);
+                                                            speed, context.height, context.time);
     if (!updated)
     {
         return Core::Unexpected(std::string("0x508a80: falta la consulta de altura 0x5f93c0"));
@@ -135,7 +136,7 @@ Core::Expected<void, std::string> StepOtherActorMotion(Kernel::ActorState& actor
     {
         return Core::Unexpected(walked.Error());
     }
-    if (MoveActorPath(actor, 1, motion.random))
+    if (MoveActorPath(actor, 1, motion.random, motion.time))
     {
         actor.movement = 0;
         ActorStopContext stop = walk.stop;

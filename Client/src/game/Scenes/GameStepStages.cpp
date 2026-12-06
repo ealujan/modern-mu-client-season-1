@@ -13,6 +13,7 @@
 #include "Hud/GameUi.h"
 #include "Items/InventoryMoves.h"
 #include "Kernel/SceneId.h"
+#include "Kernel/StepTime.h"
 #include "Kernel/WorldState.h"
 #include "Maps/MapId.h"
 #include "Math/X87.h"
@@ -125,7 +126,8 @@ StageResult EnterTheLoadedWorld(GameFrame& frame)
 StageResult CalmTheCameraShake(GameFrame& frame)
 {
     Camera::GameCameraInput& cameraInput = CameraInputState(frame);
-    cameraInput.shake = Math::F32(static_cast<double>(cameraInput.shake) * static_cast<double>(ShakeDecay));
+    const float decay = frame.context.world->Time().Decay(ShakeDecay); // 0x636dce
+    cameraInput.shake = Math::F32(static_cast<double>(cameraInput.shake) * static_cast<double>(decay));
     return FrameFlow::Next;
 }
 

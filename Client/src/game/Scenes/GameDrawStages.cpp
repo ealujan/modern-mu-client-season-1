@@ -9,6 +9,7 @@
 #include "Data/Terrain/TerrainAttributes.h"
 #include "Data/Terrain/TerrainGrid.h"
 #include "Events/Crywolf/CameraTour.h"
+#include "Kernel/StepTime.h"
 #include "Kernel/WorldState.h"
 #include "Maps/MapId.h"
 #include "Math/X87.h"
@@ -79,6 +80,7 @@ Render::Camera3D CameraOfTheFrame(GameFrame& frame, Render::Frame::SceneCanvas& 
     input.scene = Terrain::CullingScene::Game;
     // 0x635b3d: the hero's name, with 0x576960 (Q-C152).
     input.webzen = Actors::ActorNameContains(hero, "webzen");
+    input.time = &world.Time();
     input.worldTime =
         static_cast<float>(std::chrono::duration_cast<std::chrono::milliseconds>(canvas.frameClock).count());
     // 0x635ead and 0x637324: 0x4033d0 on [0x6e5904] and, if true, 0x4034b0. Nothing between the camera and the world

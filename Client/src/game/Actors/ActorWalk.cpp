@@ -11,6 +11,7 @@
 #include "Tables/PlayerActions.h"
 #include "Models/Animation.h"
 #include "Kernel/ActorState.h"
+#include "Kernel/StepTime.h"
 #include "Sound/MonsterSounds.h"
 #include "Actors/PlayerActionSpeeds.h"
 #include "Kernel/WorldState.h"
@@ -63,14 +64,16 @@ bool IsSwimmingMap(Maps::MapId map)
     return map == Atlans || (map >= FirstKalima && map <= LastKalima) || map == SeventhKalima;
 }
 
-void UpdateRun(Kernel::ActorState& actor, MovementSpeedSharedState& speed, Maps::MapId map)
+void UpdateRun(Kernel::ActorState& actor, MovementSpeedSharedState& speed, Maps::MapId map,
+               const Kernel::StepTime& time)
 {
     if (actor.safeZone != 0)
     {
         actor.run = 0;
         return;
     }
-    if (actor.run >= RunThreshold)
+    // Run and Fenrir's counter count original steps.
+    if (actor.run >= RunThreshold || !time.ReferenceStep()) // 0x4f37c0
     {
         return;
     }
@@ -326,7 +329,7 @@ Core::Expected<ActorWalkResult, std::string> StepSound(const Kernel::ActorState&
 
 Core::Expected<ActorWalkResult, std::string> SetActorWalk(Kernel::ActorState& actor, const ActorWalkContext& context)
 {
-    UpdateRun(actor, context.stop.world.MovementSpeed(), context.stop.map);
+    UpdateRun(actor, context.stop.world.MovementSpeed(), context.stop.map, context.time);
     if (actor.type == Tables::PlayerSkeletonModel)
     {
         context.actionSpeeds.SetWalking((actor.flags78 & SlowFlag) != 0);

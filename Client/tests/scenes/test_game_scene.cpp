@@ -5,6 +5,9 @@
 
 #include "Kernel/PacingControl.h"
 #include "Kernel/PacingMode.h"
+#include "Tables/ItemCode.h"
+#include "Kernel/LoopTiming.h"
+#include "Kernel/StepTime.h"
 #include "Audio/Playback.h"
 #include "Crt/CrtRandom.h"
 #include "Sound/MonsterSounds.h"
@@ -1008,20 +1011,19 @@ protected:
     // With `texts`, the Data's Text.bmd (without it, what reads it stops); with faithful pacing, each draw is a frame
     // of the original.
     [[nodiscard]] GameScene Scene(const Client::Tables::TextTable* texts = nullptr,
-                                  Client::Kernel::PacingMode pacing = Client::Kernel::PacingMode::Smooth)
+                                  Client::Kernel::PacingControl* pacing = nullptr)
     {
-        return GameScene(
-            SceneContext{.dataRoot = m_dataRoot,
-                         .textures = store,
-                         .log = log,
-                         .cloth = &cloth,
-                         .pacing = pacing == Client::Kernel::PacingMode::Original ? &originalPace : nullptr,
-                         .camera = &camera,
-                         .cameraInput = &cameraInput,
-                         .world = &world,
-                         .states = &states},
-            nullptr, &playerModels, &data.items->table, &playerModels.TextureSlots(), &*data.gates, &*data.skills,
-            texts);
+        return GameScene(SceneContext{.dataRoot = m_dataRoot,
+                                      .textures = store,
+                                      .log = log,
+                                      .cloth = &cloth,
+                                      .pacing = pacing,
+                                      .camera = &camera,
+                                      .cameraInput = &cameraInput,
+                                      .world = &world,
+                                      .states = &states},
+                         nullptr, &playerModels, &data.items->table, &playerModels.TextureSlots(), &*data.gates,
+                         &*data.skills, texts);
     }
 
     static constexpr std::size_t HeroSlot = 42;
@@ -1383,7 +1385,7 @@ TEST_F(GameSceneDrawTest, TheCameraFollowsTheTourWhileItRunsAndThenTheHeroAgain)
         {
             ASSERT_NO_FATAL_FAILURE(Prepare(probe.map, probe.x, probe.y));
             startTheTour(0);
-            GameScene scene = Scene(nullptr, Client::Kernel::PacingMode::Original);
+            GameScene scene = Scene(nullptr, &originalPace);
             ASSERT_TRUE(scene.Enter().HasValue());
             Client::Tests::RecordingFrameTarget target;
             const Drawn first = draw(scene, target, FirstFrame);
@@ -1418,7 +1420,7 @@ TEST_F(GameSceneDrawTest, TheCameraFollowsTheTourWhileItRunsAndThenTheHeroAgain)
         // D's target are already level 2's; the far, from the second.
         ASSERT_NO_FATAL_FAILURE(Prepare(probe.map, probe.x, probe.y));
         startTheTour(2);
-        GameScene scene = Scene(nullptr, Client::Kernel::PacingMode::Original);
+        GameScene scene = Scene(nullptr, &originalPace);
         ASSERT_TRUE(scene.Enter().HasValue());
         Client::Tests::RecordingFrameTarget target;
         Client::Core::Duration at = FirstFrame;
@@ -1637,6 +1639,38 @@ TEST_F(GameSceneDrawTest, TheFrameDrawsTheChatBubblesWithTheWorldProjection)
     ASSERT_TRUE(named->box.has_value());
     EXPECT_EQ(named->x, bubble.x);
     EXPECT_EQ(named->y, bubble.y);
+    scene.Leave();
+}
+
+// ADR 0030: at 60 steps a second with one draw per step, the drawn-frame work runs on every draw, so the 20 joints the
+// Wings of Darkness (0x1a18) hang on each original frame (0x60c3b6) are there in every draw. At 25 steps, the steps
+// between two original frames killed them and the draws in between showed no 0x614/14 beams: the wings blinked.
+TEST_F(GameSceneDrawTest, TheMagicGladiatorWingBeamsShowInEveryDraw)
+{
+    ASSERT_NO_FATAL_FAILURE(Prepare(0, 143, 120));
+    MakeTheHeroAPlayer(143, 120);
+    world.Actors()[HeroSlot].wings.model = Client::Tables::ItemModels::WingsOfDarkness;
+    // 0x59b357: with 0x78abb18 at 1 the standing hero does not turn to the mouse, which would send a C1 18.
+    world.States().movement.facingMode = 1;
+    Client::Kernel::PacingControl sixty{.time = Client::Kernel::StepTime(Client::Kernel::StepRate::Sixty)};
+    GameScene scene = Scene(nullptr, &sixty);
+    ASSERT_TRUE(scene.Enter().HasValue());
+    Client::Tests::RecordingFrameTarget target;
+    const Client::Input::InputState input;
+    Client::Core::Duration now = std::chrono::milliseconds{1000};
+    for (int draw = 0; draw < 180; ++draw)
+    {
+        scene.Step(input);
+        world.Actors()[HeroSlot].seen = true;
+        scene.PrepareFrame();
+        scene.Render(target.BeginFrame(now), 0.0f);
+        target.Present();
+        ASSERT_FALSE(scene.Failure().has_value()) << *scene.Failure();
+        const auto beams = std::ranges::count_if(world.DrawTail().joints, [](const Client::Kernel::JointState& joint)
+                                                 { return joint.alive && joint.type == 0x614 && joint.subtype == 14; });
+        ASSERT_GT(beams, 0) << "draw " << draw;
+        now += Client::Kernel::StepLength(Client::Kernel::StepRate::Sixty);
+    }
     scene.Leave();
 }
 
