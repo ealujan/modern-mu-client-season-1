@@ -24,6 +24,9 @@
 #include "Tables/GameData.h"
 #include "Kernel/OwnCharacterRecord.h"
 #include "Kernel/SceneId.h"
+#include "Kernel/LoopTiming.h"
+#include "Kernel/PacingMode.h"
+#include "Kernel/StepTime.h"
 #include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 #include "Ui/ChatLog.h"
@@ -41,6 +44,14 @@
 #include "support/TemporaryFolder.h"
 #include "support/TestGameServer.h"
 #include "Chat/ChatRuntime.h"
+#include "Assets/FaunaModels.h"
+#include "Assets/ModelTextureTable.h"
+#include "Data/Models/Model.h"
+#include "Data/Models/ModelTextures.h"
+#include "Models/ModelId.h"
+#include "Models/ModelTextureSlots.h"
+#include "Render/TextureSlot.h"
+#include "Session/ModuleStates.h"
 
 #include <gtest/gtest.h>
 
@@ -341,6 +352,7 @@ public:
                                      .music = &m_audio},
               App::GameClientOptions{.dataRoot = dataRoot,
                                      .version = std::string(Version),
+                                     .pacing = Kernel::PacingMode::Smooth,
                                      .crtSeed = CrtSeed,
                                      .loginSeed = [] { return LoginSeed; },
                                      .screenshotFolder = screenshotFolder},
@@ -352,6 +364,9 @@ public:
                   .autoLogin = FrontEnd::Credentials{"user0001", "pass0002"},
                   .paddingSeed = PaddingSeed})
     {
+        // The goldens were recorded at the decoupled pace, Smooth at 25 steps; it leaves with the cleanup PR after the
+        // flip (plan #704, Task 10), which records them again.
+        m_client.Pacing().time = Kernel::StepTime(Kernel::StepRate::Original);
     }
 
     ScriptedClient(const ScriptedClient&) = delete;
@@ -457,6 +472,16 @@ public:
             return std::nullopt;
         }
         return exit->message.empty() ? std::string("the client quit") : exit->message;
+    }
+
+    [[nodiscard]] App::GameClient& Client()
+    {
+        return m_client;
+    }
+
+    [[nodiscard]] const FakeTextureStore& Textures() const
+    {
+        return m_textures;
     }
 
     [[nodiscard]] std::optional<Kernel::SceneId> CurrentScene() const
@@ -737,6 +762,39 @@ protected:
         EXPECT_FALSE(audioDifference.has_value()) << scene << ": " << audioDifference.value_or("");
     }
 
+    // LoginToLorencia with `extra` rows, played to its end: the client, or nullptr after a failure.
+    std::unique_ptr<ScriptedClient> PlayLoginToLorenciaWith(const std::vector<ScriptRow>& extra)
+    {
+        auto script = ReadScript(CharacterizationDir() / "scenes" / "LoginToLorencia.tsv");
+        EXPECT_TRUE(script.HasValue()) << script.Error();
+        if (!script.HasValue())
+            return nullptr;
+        std::vector<ScriptRow>& rows = script.Value().rows;
+        rows.insert(rows.end(), extra.begin(), extra.end());
+        std::ranges::stable_sort(rows, {}, &ScriptRow::frame);
+        auto client = std::make_unique<ScriptedClient>(m_dataRoot, *m_data);
+        const auto started = client->Start();
+        EXPECT_TRUE(started.HasValue()) << started.Error();
+        if (!started.HasValue())
+            return nullptr;
+        auto row = rows.begin();
+        for (int frame = 0; frame <= script.Value().frames; ++frame)
+        {
+            for (; row != rows.end() && row->frame == frame; ++row)
+            {
+                const auto applied = client->Apply(*row);
+                EXPECT_TRUE(applied.HasValue()) << "frame " << frame << ": " << applied.Error();
+            }
+            static_cast<void>(client->RunFrame());
+            if (const auto failure = client->Failure())
+            {
+                ADD_FAILURE() << "frame " << frame << ": " << *failure;
+                return nullptr;
+            }
+        }
+        return client;
+    }
+
     std::unique_ptr<Tables::GameData> m_data;
 };
 
@@ -798,6 +856,63 @@ TEST_F(CharacterizationTest, IsDeterministic)
     EXPECT_FALSE(difference.has_value()) << difference.value_or("");
     const std::optional<std::string> audioDifference = FirstAudioDifference(first.audio, second.audio);
     EXPECT_FALSE(audioDifference.has_value()) << audioDifference.value_or("");
+}
+
+// Each mesh of `model` whose slot does not hold its texture's name or whose texture is not uploaded.
+std::vector<std::string> MisplacedTextures(ScriptedClient& client, std::uint16_t model)
+{
+    Assets::FaunaModels& fauna = client.Client().States().assets.fauna;
+    const Models::ModelTextureSlots& slots = fauna.TextureTable().Slots();
+    const Data::Models::Model* found = fauna.Find(Models::ModelId{model});
+    if (found == nullptr || found->meshes.empty())
+        return {std::format("model {:#x} is not loaded", model)};
+    const std::span<const Render::TextureSlot> textures = fauna.MeshTextures(Models::ModelId{model});
+    std::vector<std::string> misplaced;
+    for (std::size_t mesh = 0; mesh < found->meshes.size(); ++mesh)
+    {
+        const std::string& name = found->meshes[mesh].textureName;
+        if (Data::Models::SkinSlotOf(name).has_value())
+            continue;
+        const Render::TextureSlot slot = textures[mesh];
+        if (slots.NameOf(slot) != name || !client.Textures().Find(slot).has_value())
+            misplaced.push_back(std::format("model {:#x} mesh {} wants {} and slot {:#x} holds {}", model, mesh, name,
+                                            slot.value, slots.NameOf(slot)));
+    }
+    return misplaced;
+}
+
+// 0x4c41d4 → 0x61a560 → 0x616ec0: the world entry loads the map's object models and their textures (0x60d5f0) before
+// the next packet, so NPCs that arrive in the same read take their slots after the objects'.
+TEST_F(CharacterizationTest, NpcsThatArriveWithTheWorldEntryKeepTheirTextures)
+{
+    constexpr int WorldEntryFrame = 38;
+    constexpr std::uint16_t SmithModel = 0x1ce;
+    constexpr std::uint16_t ChaosGoblinModel = 0x1d8;
+    // The smith (251) on (116, 141) and the Chaos Goblin (238) on (130, 121), both new.
+    const auto client = PlayLoginToLorenciaWith({{WorldEntryFrame, "gs",
+                                                  "c2 00 25 13 02 80 10 00 fb 00 00 00 00 74 8d 74 8d 30 00 00 00 "
+                                                  "80 11 00 ee 00 00 00 00 82 79 82 79 30 00 00 00"}});
+    ASSERT_NE(client, nullptr);
+    EXPECT_EQ(MisplacedTextures(*client, SmithModel), std::vector<std::string>{});
+    EXPECT_EQ(MisplacedTextures(*client, ChaosGoblinModel), std::vector<std::string>{});
+}
+
+// 0x4c4eab → 0x61a560: a map change loads them before the next packet too. Devias's objects take fewer slots than
+// Lorencia's, so the way back is where Lorencia's would land on the NPCs'.
+TEST_F(CharacterizationTest, NpcsThatArriveWithAMapChangeKeepTheirTextures)
+{
+    constexpr int ToDeviasFrame = 60;
+    constexpr int BackToLorenciaFrame = 100;
+    constexpr std::uint16_t SmithModel = 0x1ce;
+    constexpr std::uint16_t ChaosGoblinModel = 0x1d8;
+    const auto client = PlayLoginToLorenciaWith({{ToDeviasFrame, "gs-encrypted", "c1 08 1c 16 02 db 18 01"},
+                                                 {BackToLorenciaFrame, "gs-encrypted", "c1 08 1c 11 00 85 7f 01"},
+                                                 {BackToLorenciaFrame, "gs",
+                                                  "c2 00 25 13 02 80 10 00 fb 00 00 00 00 74 8d 74 8d 30 00 00 00 "
+                                                  "80 11 00 ee 00 00 00 00 82 79 82 79 30 00 00 00"}});
+    ASSERT_NE(client, nullptr);
+    EXPECT_EQ(MisplacedTextures(*client, SmithModel), std::vector<std::string>{});
+    EXPECT_EQ(MisplacedTextures(*client, ChaosGoblinModel), std::vector<std::string>{});
 }
 } // namespace
 } // namespace Client::Tests

@@ -20,11 +20,10 @@ enum class StepRate : std::uint8_t
     Sixty = 60,
 };
 
-// The rate of each pace. 60 FPS still steps at 25 until its modules convert their per-step amounts (the plan's Task
-// 10 turns it to Sixty).
-[[nodiscard]] constexpr StepRate StepRateOf(PacingMode /*pace*/)
+// The rate of each pace: 60 FPS runs the logic at 60 steps a second, and the original pace at 25.
+[[nodiscard]] constexpr StepRate StepRateOf(PacingMode pace)
 {
-    return StepRate::Original;
+    return pace == PacingMode::Smooth ? StepRate::Sixty : StepRate::Original;
 }
 
 // One step: 40 ms, or 1/60 s rounded to the nanosecond. FixedStep counts exactly; this is for waits and the log.

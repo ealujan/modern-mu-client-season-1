@@ -2,6 +2,8 @@
 #include "Kernel/JointRequest.h"
 #include "Fauna/IFishStepServices.h"
 #include "Core/Expected.h"
+#include "Kernel/LoopTiming.h"
+#include "Kernel/StepTime.h"
 #include "Maps/MapId.h"
 #include "Math/OriginalRotation.h"
 
@@ -70,6 +72,7 @@ public:
     std::vector<std::int32_t> movementModes;
     std::vector<EffectObservation> effects;
     std::vector<std::int32_t> modes;
+    const Client::Kernel::StepTime* time = nullptr;
     Expected<void, std::error_code> Mark(const std::string& name)
     {
         calls.push_back(name);
@@ -199,6 +202,10 @@ public:
             return Unexpected(r.Error());
         return product;
     }
+    const Client::Kernel::StepTime& Time() override
+    {
+        return time != nullptr ? *time : Client::Kernel::OriginalStepTime();
+    }
 };
 class FishLifecycleTest : public ::testing::Test
 {
@@ -219,7 +226,42 @@ protected:
                                            m_slots[8].View(), m_slots[9].View()};
         return StepFish(views, {m_map, m_hero, m_surfaces, m_attributes}, m_services);
     }
+    // Three fish with no model swim on for the steps given; the services turn each step into 10 forward.
+    void SwimFor(Client::Kernel::StepTime time, int steps)
+    {
+        for (auto& fish : m_slots)
+        {
+            fish = Storage{};
+            fish.active = 1;
+            fish.counter = 0;
+            fish.timer = 1000;
+        }
+        m_services.random.assign(static_cast<std::size_t>(steps) * 3, 0);
+        m_services.cursor = 0;
+        m_services.rotated = {10, 0, 0};
+        m_services.time = &time;
+        for (int step = 0; step < steps; ++step)
+        {
+            time.Advance();
+            ASSERT_TRUE(Step().HasValue()) << step;
+        }
+        m_services.time = nullptr;
+    }
 };
+// ADR 0030: at 60 a fish swims in a second as far as in the original's 25 steps.
+TEST_F(FishLifecycleTest, AtSixtyAFishSwimsAsFarInTheSameTime)
+{
+    SwimFor(Client::Kernel::StepTime(Client::Kernel::StepRate::Original), 25);
+    const float original = m_slots[0].position.x;
+    EXPECT_FLOAT_EQ(original, 251);
+    SwimFor(Client::Kernel::StepTime(Client::Kernel::StepRate::Sixty), 60);
+    EXPECT_NEAR(m_slots[0].position.x, original, 1e-3f);
+}
+TEST_F(FishLifecycleTest, AtSixtyAFishsTimerCountsTheOriginalsSteps)
+{
+    SwimFor(Client::Kernel::StepTime(Client::Kernel::StepRate::Sixty), 60);
+    EXPECT_EQ(m_slots[0].timer, 975);
+}
 TEST_F(FishLifecycleTest, RejectedCandidatesKeepStoresAndSkipFinalizer)
 {
     m_services.random = {512, 512, 513, 514, 515, 516};

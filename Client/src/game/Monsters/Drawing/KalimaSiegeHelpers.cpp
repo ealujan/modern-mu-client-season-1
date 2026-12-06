@@ -13,6 +13,7 @@
 #include "Kernel/ActorState.h"
 #include "Actors/CharacterStep.h"
 #include "Joints/FaunaJointCreation.h"
+#include "Kernel/DrawTailState.h"
 #include "Effects/KundunEffects.h"
 #include "Kernel/JointRequest.h"
 #include "Kernel/KalimaWater.h"
@@ -448,7 +449,9 @@ Result StepKundunAttacks(const Helper& helper)
     if (actor.dword60 == KundunCast && frame > 6.0f)
     {
         actor.dword60 = KundunBurst;
-        if (auto burst = ReleaseTheKundunBurst(helper); !burst.HasValue())
+        if (auto burst = Kernel::MakingInAnOriginalFrame(helper.Pass().joints,
+                                                         [&helper] { return ReleaseTheKundunBurst(helper); });
+            !burst.HasValue())
             return burst;
     }
     if (actor.dword60 == KundunBurst && frame > 9.0f)

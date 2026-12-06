@@ -4,6 +4,7 @@
 #include "Crt/CrtRandom.h"
 #include "Kernel/KalimaWater.h"
 #include "Kernel/ModelEffectArguments.h"
+#include "Kernel/StepTime.h"
 #include "Maps/MapId.h"
 #include "Math/FloatConstants.h"
 #include "Math/X87.h"
@@ -15,6 +16,7 @@
 #include "Render/TextureSlot.h"
 #include "Effects/ColoredDecals.h"
 #include "Math/Ftol.h"
+#include "Effects/ModelEffectPace.h"
 #include "Effects/ModelEffects.h"
 #include "Terrain/TerrainDecal.h"
 
@@ -68,9 +70,37 @@ using Math::D;
 using Math::F32;
 
 // A 32-bit SUB, even at the edges of the signed integer.
+const Kernel::StepTime& TimeOf(const GroundEffectResources& resources)
+{
+    return resources.time != nullptr ? *resources.time : Kernel::OriginalStepTime();
+}
+
 std::int32_t Difference(std::int32_t left, std::int32_t right)
 {
     return std::bit_cast<std::int32_t>(std::bit_cast<std::uint32_t>(left) - std::bit_cast<std::uint32_t>(right));
+}
+
+// The life a draw shows (ADR 0030): the effect's, and the share of the lives its last own step counted that the steps
+// since have not taken yet, which is 0 at 25, so every product there is the original's.
+struct ShownLife
+{
+    std::int32_t life = 0;
+    double still = 0.0;
+
+    [[nodiscard]] double Value() const
+    {
+        return static_cast<double>(life) + still;
+    }
+    // `whole` minus the life shown, with the original's 32-bit SUB.
+    [[nodiscard]] double Below(std::int32_t whole) const
+    {
+        return static_cast<double>(Difference(whole, life)) - still;
+    }
+};
+
+ShownLife ShownLifeOf(const Effects::ModelEffect& effect, const GroundEffectResources& resources)
+{
+    return {effect.life, Effects::LivesStillShown(effect, TimeOf(resources))};
 }
 
 void SetBlend(Render::ModelBatch& batch, Render::ModelBlend blend)
@@ -162,14 +192,14 @@ void DrawArrivalRing(Render::ModelBatch& batch, const glm::vec3& position, float
     }
 }
 
-double ArrivalBrightness(std::int32_t life)
+double ArrivalBrightness(const ShownLife& life)
 {
-    return life < FadeLife ? 1.0 - (static_cast<double>(Difference(FadeLife, life)) * D(Fifth)) : 1.0;
+    return life.Value() < FadeLife ? 1.0 - (life.Below(FadeLife) * D(Fifth)) : 1.0;
 }
 
-float ArrivalSide(std::int32_t life)
+float ArrivalSide(const ShownLife& life)
 {
-    return F32(static_cast<double>(Difference(FullArrivalLife, life)) * D(ArrivalGrowth));
+    return F32(life.Below(FullArrivalLife) * D(ArrivalGrowth));
 }
 
 Core::Expected<void, std::string> DrawArrival(Render::ModelBatch& batch, const Effects::ModelEffect& effect,
@@ -182,6 +212,7 @@ Core::Expected<void, std::string> DrawArrival(Render::ModelBatch& batch, const E
         return Core::Unexpected(std::string("0x52e1cd: el ftol del reloj no da un entero de 64 bits"));
     }
     const float angle = F32(static_cast<double>(*clock % ClockTurn) * D(Tenth));
+    const ShownLife life = ShownLifeOf(effect, resources); // 0x52e253, 0x52e297
     double brightness = 1.0;
     float side = 0.0f;
     if (effect.subtype == 2)
@@ -191,14 +222,14 @@ Core::Expected<void, std::string> DrawArrival(Render::ModelBatch& batch, const E
         {
             return Core::Unexpected(std::string("0x52e312: el 0x61f/2 lee un lado local previo sin reconstruir"));
         }
-        side = F32(static_cast<double>(Difference(FullArrivalLife, effect.life)) * D(SecondArrivalGrowth));
+        side = F32(life.Below(FullArrivalLife) * D(SecondArrivalGrowth));
     }
     else
     {
         DrawArrivalRing(batch, effect.transform.position, angle);
         DrawArrivalRing(batch, effect.transform.position, -angle);
-        brightness = ArrivalBrightness(effect.life);
-        side = ArrivalSide(effect.life);
+        brightness = ArrivalBrightness(life);
+        side = ArrivalSide(life);
     }
     // 0x52e2d5..0x52e303: R is stored without popping the extended value G and B use.
     const glm::vec3 color(F32(brightness), F32(brightness * D(TwoFifths)), F32(brightness * D(Fifth)));
@@ -218,11 +249,13 @@ Core::Expected<void, std::string> DrawFadingDecal(Render::ModelBatch& batch, Eff
     {
         return drawn;
     }
-    // 0x52dccf..0x52dcfe: the drawing happens before these four persistent writes.
-    effect.light.x = F32(D(effect.light.x) * D(LightDecay));
-    effect.light.y = F32(D(effect.light.y) * D(LightDecay));
-    effect.light.z = F32(D(effect.light.z) * D(LightDecay));
-    effect.transform.scale = F32(D(effect.transform.scale) + D(SmallGrowth));
+    // 0x52dccf..0x52dcfe: the drawing happens before these four persistent writes, once per drawn frame.
+    const Kernel::StepTime& time = TimeOf(resources);
+    const float decay = time.FrameDecay(LightDecay); // 0x52dccf
+    effect.light.x = F32(D(effect.light.x) * D(decay));
+    effect.light.y = F32(D(effect.light.y) * D(decay));
+    effect.light.z = F32(D(effect.light.z) * D(decay));
+    effect.transform.scale = F32(D(effect.transform.scale) + D(time.FrameRate(SmallGrowth))); // 0x52dcfe
     return {};
 }
 
@@ -243,8 +276,8 @@ Core::Expected<void, std::string> DrawGrowingDecal(Render::ModelBatch& batch, Ef
                                                    const GroundEffectResources& resources)
 {
     // 0x52dd7b..0x52dd98: the side changes before entering 0x5fb2f0.
-    effect.transform.scale = F32(D(effect.transform.scale) + D(Fifth));
-    const float light = F32(static_cast<double>(effect.life) * D(Tenth));
+    effect.transform.scale = F32(D(effect.transform.scale) + D(TimeOf(resources).FrameRate(Fifth))); // 0x52dd7b
+    const float light = F32(ShownLifeOf(effect, resources).Value() * D(Tenth));                      // 0x52dd9e
     return DrawDecal(batch, effect, resources, effect.type, effect.transform.scale, effect.transform.scale,
                      glm::vec3(light), -effect.transform.angles.z);
 }
@@ -290,36 +323,39 @@ Core::Expected<void, std::string> DrawColoredDecal(Render::ModelBatch& batch, Ef
 {
     // 0x52dddc..0x52de2a: light 1, that of the last five lives and, in /7 above 30, (40 − life) · 0.1f.
     constexpr std::int32_t ChildFadeInLife = 30, ChildFullLife = 40;
-    double brightness = ArrivalBrightness(effect.life);
-    if (effect.life >= FadeLife && effect.subtype == BindingChildSubtype && effect.life > ChildFadeInLife)
-        brightness = static_cast<double>(Difference(ChildFullLife, effect.life)) * D(Tenth);
+    const ShownLife life = ShownLifeOf(effect, resources); // 0x52dddc
+    double brightness = ArrivalBrightness(life);
+    if (life.Value() >= FadeLife && effect.subtype == BindingChildSubtype && life.Value() > ChildFadeInLife)
+        brightness = life.Below(ChildFullLife) * D(Tenth);
     // 0x52de30..0x52de96: the side. /4 and /0xa, the scale (and, with the light at 1, the pulse); /7, life · 0.07f; /9,
     // the scale; the rest, (20 − life) · 0.15f (/6 computes its own and is not drawn).
     constexpr float ChildGrowth = std::bit_cast<float>(0x3d8f5c29u); // 0x6ba190, 0.07f
     const bool pulse = effect.subtype == PulsingDecalSubtype || effect.subtype == CoolPulsingDecalSubtype;
-    float side = ArrivalSide(effect.life);
+    float side = ArrivalSide(life);
     if (pulse || effect.subtype == GrowingDecalSubtype)
         side = effect.transform.scale;
     else if (effect.subtype == BindingChildSubtype)
-        side = F32(static_cast<double>(effect.life) * D(ChildGrowth));
+        side = F32(life.Value() * D(ChildGrowth));
     if (pulse && brightness == 1.0)
     {
-        brightness =
-            Math::RoundedSin(static_cast<double>(Difference(PulseLife, effect.life)) * D(SmallGrowth)) + D(Half);
+        brightness = Math::RoundedSin(life.Below(PulseLife) * D(SmallGrowth)) + D(Half);
     }
     if (effect.subtype == BindingChildSubtype)
     {
         // 0x52ded0..0x52df00: the owner's position (+0x108 → +0x10), read on each drawing, and the z angle 10 more.
-        constexpr double ChildTurn = 10.0; // 0x6b87a8
+        constexpr float ChildTurn = 10.0f; // 0x6b87a8
         const auto owner = resources.ownerPosition ? resources.ownerPosition(effect.ownerContext) : std::nullopt;
         if (!owner.has_value())
             return Core::Unexpected(std::string("0x52ded0: el 0x61e/7 lee la posición de un dueño que no es un "
                                                 "personaje"));
         effect.transform.position = *owner;
-        effect.transform.angles.z = F32(D(effect.transform.angles.z) + ChildTurn);
+        const float turn = TimeOf(resources).FrameRate(ChildTurn); // 0x52df00
+        effect.transform.angles.z = F32(D(effect.transform.angles.z) + D(turn));
     }
     if (effect.subtype == 5 || effect.subtype == BindingDecalSubtype || effect.subtype == SpawningDecalSubtype)
     {
+        if (!TimeOf(resources).DrawnFrame()) // 0x52e010
+            return {};
         if (effect.subtype == BindingDecalSubtype && effect.life % SpawnInterval == 0)
             SpawnColoredDecal(effect, resources, BindingChildSubtype);
         else if (effect.subtype == SpawningDecalSubtype && effect.life % 2 == 0)

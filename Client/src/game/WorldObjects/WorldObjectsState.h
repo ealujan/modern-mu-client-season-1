@@ -1,8 +1,10 @@
 #pragma once
 
 #include "Kernel/WorldObject.h"
+#include "Particles/Sprites.h"
 
 #include <cstdint>
+#include <vector>
 
 namespace Client::WorldObjects
 {
@@ -14,5 +16,7 @@ struct WorldObjectsState
     std::int32_t drawCounter = 0;
     // 0x723c4c, .bss 0: the system time (timeGetTime) of Land of Trials' last 0x1ef ambience (0x44016b).
     std::uint32_t trialsAmbientTime = 0;
+    // The sprites the last drawn frame's 0x602ed0 created, drawn again on the draws until the next one.
+    std::vector<Particles::Sprite> sampledSprites;
 };
 } // namespace Client::WorldObjects

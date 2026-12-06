@@ -4,6 +4,7 @@
 #include "Math/OriginalAngles.h"
 #include "Actors/ActionSend.h"
 #include "Kernel/ActorState.h"
+#include "Kernel/StepTime.h"
 #include "Movement/GameMovementState.h"
 #include "Math/Ftol.h"
 
@@ -19,7 +20,9 @@ Core::Expected<void, std::string> StepHeroFacing(const HeroFacingContext& contex
     GameMovementState& state = context.movement;
     if (hero.movement != 0 || state.inputBlocked)
         return {};
-    state.movementTarget = std::bit_cast<std::int32_t>(std::bit_cast<std::uint32_t>(state.movementTarget) + 1u);
+    const Kernel::StepTime& time = context.time != nullptr ? *context.time : Kernel::OriginalStepTime();
+    if (time.ReferenceStep()) // 0x59b34b
+        state.movementTarget = std::bit_cast<std::int32_t>(std::bit_cast<std::uint32_t>(state.movementTarget) + 1u);
     // 0x59b357..0x59b367: 0x65972c → 0x6570a0, guild window 2, reads a plain byte, without a logical close or rand().
     if (!context.secondGuildOpen && state.facingMode == 1)
         return {};

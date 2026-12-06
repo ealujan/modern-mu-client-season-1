@@ -1,5 +1,7 @@
 #include "Crt/CrtRandom.h"
 #include "Data/Terrain/TerrainGrid.h"
+#include "Kernel/LoopTiming.h"
+#include "Kernel/StepTime.h"
 #include "Kernel/WorldObject.h"
 #include "Particles/Particles.h"
 #include "Terrain/TerrainLighting.h"
@@ -10,7 +12,9 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <bit>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <limits>
@@ -22,6 +26,8 @@ namespace
 {
 using Client::Crt::CrtRandom;
 using Client::Kernel::ObjectStepGlobals;
+using Client::Kernel::StepRate;
+using Client::Kernel::StepTime;
 using Client::Kernel::WorldObject;
 using Client::Particles::Particles;
 using Client::Terrain::TerrainLighting;
@@ -415,5 +421,134 @@ TEST(ObjectStepServicesTest, UnorderedDoorComparisonsKeepTheirNativeBranches)
     hinged.copiedAngles.z = std::numeric_limits<float>::quiet_NaN();
     ASSERT_TRUE(StepWorldObjectChecked(hinged, 2, nullptr, random, globals).HasValue());
     EXPECT_EQ(hinged.transform.angles.z, 250.0f);
+}
+// ADR 0030: at 60 steps a second a fire throws as many particles a second as the original's.
+TEST(ObjectStepServicesTest, AtSixtyAFireThrowsAsManyParticlesASecond)
+{
+    const auto thrown = [](StepRate rate)
+    {
+        auto lighting = std::make_unique<TerrainLighting>();
+        auto particles = std::make_unique<Particles>();
+        StepTime time(rate);
+        ObjectStepGlobals globals;
+        globals.dynamicLighting = lighting.get();
+        globals.particles = particles.get();
+        globals.time = &time;
+        auto object = Object(0x32);
+        CrtRandom random(7);
+        int count = 0;
+        for (int step = 0; step < 20 * static_cast<int>(rate); ++step)
+        {
+            time.Advance();
+            EXPECT_TRUE(StepWorldObjectChecked(object, 0, nullptr, random, globals).HasValue());
+            for (auto& particle : particles->All())
+            {
+                count += particle.alive ? 1 : 0;
+                particle.alive = false;
+            }
+        }
+        return count;
+    };
+    const int original = thrown(StepRate::Original);
+    EXPECT_GT(original, 200);
+    EXPECT_NEAR(thrown(StepRate::Sixty), original, original / 8);
+}
+
+// The red each light of `object` adds under it in every step of 2 s at `rate`, light by light.
+std::vector<std::vector<float>> LightsUnder(WorldObject object, std::uint8_t map, StepRate rate)
+{
+    constexpr int Seconds = 2;
+    auto lighting = std::make_unique<TerrainLighting>();
+    std::vector<Client::Terrain::TerrainLightAdd> journal;
+    lighting->journal = &journal;
+    auto particles = std::make_unique<Particles>();
+    StepTime time(rate);
+    ObjectStepGlobals globals;
+    globals.dynamicLighting = lighting.get();
+    globals.particles = particles.get();
+    globals.time = &time;
+    const bool noSiege = false;
+    globals.siegeActive = &noSiege;
+    std::uint32_t lastAmbient = 0;
+    globals.trialsAmbientTime = &lastAmbient;
+    globals.systemTime = [] { return std::uint32_t{0}; };
+    globals.sound = [](Client::Audio::SoundId) {};
+    CrtRandom random(7);
+    std::vector<std::vector<float>> reds;
+    for (int step = 0; step < Seconds * static_cast<int>(rate); ++step)
+    {
+        time.Advance();
+        journal.clear();
+        const auto stepped = StepWorldObjectChecked(object, map, nullptr, random, globals);
+        EXPECT_TRUE(stepped.HasValue()) << stepped.Error();
+        reds.resize(journal.size());
+        for (std::size_t light = 0; light < journal.size(); ++light)
+            reds[light].push_back(journal[light].color[0]);
+    }
+    return reds;
+}
+
+// The widest a light's red changes from one step to the next, and how far apart its lowest and highest are.
+struct Flicker
+{
+    float widestStep = 0.0f;
+    float span = 0.0f;
+};
+
+Flicker FlickerOf(const std::vector<float>& reds)
+{
+    Flicker flicker;
+    for (std::size_t step = 1; step < reds.size(); ++step)
+        flicker.widestStep = std::max(flicker.widestStep, std::abs(reds[step] - reds[step - 1]));
+    const auto [lowest, highest] = std::ranges::minmax(reds);
+    flicker.span = highest - lowest;
+    return flicker;
+}
+
+// At 60 a flickering light takes its next level every 6 steps (100 ms) and glides to it.
+constexpr std::size_t GlideSteps = 6;
+
+// Whether the light changes by the same amount in every step of each glide, after the first one.
+bool GlidesEvenly(const std::vector<float>& reds)
+{
+    constexpr float Rounding = 1e-5f;
+    for (std::size_t step = GlideSteps + 1; step < reds.size(); ++step)
+        if (step % GlideSteps != 0 &&
+            std::abs((reds[step] - reds[step - 1]) - (reds[step - 1] - reds[step - 2])) > Rounding)
+            return false;
+    return true;
+}
+
+struct Torch
+{
+    std::int16_t type;
+    std::uint8_t map;
+    std::size_t lights;
+    // From the dimmest red its rand() gives to the brightest.
+    float widest;
+};
+
+// ADR 0030: at 60 every light a map object draws again in each step to flicker (the fires of Lorencia's bridge and of
+// FireLight02 by the blacksmith, its street lamps and candles, the torches of Land of Trials, Crywolf and Castle Siege,
+// Aida's glows) takes ten levels a second and glides to each a sixth at a time, instead of crossing the whole flicker
+// in 40 ms: it does not shimmer at the display's rate.
+TEST(ObjectStepServicesTest, AtSixtyEveryFlickeringObjectLightGlidesToTenLevelsASecond)
+{
+    constexpr float Rounding = 1e-5f;
+    for (const Torch torch :
+         {Torch{0x50, 0, 2, 0.5f}, Torch{0x33, 0, 1, 0.5f}, Torch{0x5a, 0, 1, 0.1f}, Torch{0x96, 0, 1, 0.3f},
+          Torch{0x2a, 31, 1, 0.3f}, Torch{0x39, 34, 1, 0.3f}, Torch{0, 30, 1, 0.3f}, Torch{0x1e, 33, 1, 0.04f}})
+    {
+        SCOPED_TRACE(torch.type);
+        const auto reds = LightsUnder(Object(torch.type), torch.map, StepRate::Sixty);
+        ASSERT_EQ(reds.size(), torch.lights);
+        for (const auto& light : reds)
+        {
+            const Flicker flicker = FlickerOf(light);
+            EXPECT_LE(flicker.widestStep, torch.widest / static_cast<float>(GlideSteps) + Rounding);
+            EXPECT_GT(flicker.span, torch.widest / 2.0f);
+            EXPECT_TRUE(GlidesEvenly(light));
+        }
+    }
 }
 } // namespace

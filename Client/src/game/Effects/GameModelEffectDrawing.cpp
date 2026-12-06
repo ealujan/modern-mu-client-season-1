@@ -11,6 +11,7 @@
 #include "Kernel/KalimaWater.h"
 #include "Kernel/WorldObject.h"
 #include "Kernel/ChaosCastleAlpha.h"
+#include "Kernel/StepTime.h"
 
 #include "Core/IClock.h"
 #include "Models/ObjectState.h"
@@ -278,9 +279,16 @@ struct EffectDrawPass
     const ModelEffectDrawResources* resources;
 };
 
-void SpinTheItem(Effects::ModelEffect& effect)
+const Kernel::StepTime& TimeOf(const ModelEffectDrawResources* resources)
 {
-    const double angularVelocity = static_cast<double>(effect.velocity.z) - 30;
+    return resources != nullptr && resources->time != nullptr ? *resources->time : Kernel::OriginalStepTime();
+}
+
+void SpinTheItem(Effects::ModelEffect& effect, const Kernel::StepTime& time)
+{
+    constexpr float SpinPerFrame = 30.0f; // 0x6b8858
+    const double angularVelocity =
+        static_cast<double>(effect.velocity.z) - static_cast<double>(time.FrameRate(SpinPerFrame)); // 0x52d279
     effect.velocity.z = F32(angularVelocity);
     effect.transform.angles.z = F32(angularVelocity + effect.transform.angles.z);
     effect.transform.angles.y = 90;
@@ -343,7 +351,7 @@ Core::Expected<void, std::string> DrawItemModelEffect(const EffectDrawPass& pass
     const float originalTurnDirection = effect.turnDirection;
     const auto model = static_cast<std::uint16_t>(static_cast<std::int32_t>(*effect.itemType) + Tables::FirstItemModel);
     if (spinning)
-        SpinTheItem(effect);
+        SpinTheItem(effect, TimeOf(pass.resources));
     effect.type = std::bit_cast<std::int16_t>(model);
     if (auto initialized = InitializeEffectItem(effect, pass.frameClock, pass.resources); !initialized.HasValue())
         return initialized;
@@ -558,8 +566,8 @@ Core::Expected<void, std::string> DrawPlainModelEffect(const EffectDrawPass& pas
     // (0x438fe0 of 0x125, its sprites, nor 0x11b's rand() calls).
     const ModelEffectDrawResources* resources = pass.resources;
     if (resources != nullptr && resources->originalFrame && resources->kalimaPass != nullptr)
-        effect.alpha =
-            Kernel::ChaosCastlePoseAlpha(Maps::MapId{resources->kalimaPass->map}, resources->heroByte1a1, effect.alpha);
+        effect.alpha = Kernel::ChaosCastlePoseAlpha(Maps::MapId{resources->kalimaPass->map}, resources->heroByte1a1,
+                                                    effect.alpha, TimeOf(resources));
     constexpr float VisibleAlpha = 0.01f; // 0x6b88d4
     if (!(effect.alpha >= VisibleAlpha))
         return {};

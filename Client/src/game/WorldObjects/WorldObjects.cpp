@@ -4,6 +4,8 @@
 #include "Crt/CrtRandom.h"
 #include "Data/Terrain/TerrainObjects.h"
 #include "Kernel/WorldObject.h"
+#include "Kernel/LightFlicker.h"
+#include "Kernel/StepTime.h"
 #include "Maps/MapId.h"
 #include "Math/Angles.h"
 #include "Math/FloatConstants.h"
@@ -496,23 +498,25 @@ namespace
 // 0x4e9980 and 0x4ec200, the common part of 0x604ab0: the alpha toward its target and, if it did not fall below 0.01
 // (0x604c3d, which exits), the animation at `speed` (the object's, except Tarkan's 8) with `skeleton`'s action, if it
 // has one. Returns whether it goes on.
-bool AdvanceTheObject(Kernel::WorldObject& object, const Models::Skeleton* skeleton, float speed)
+bool AdvanceTheObject(Kernel::WorldObject& object, const Models::Skeleton* skeleton, float speed,
+                      const Kernel::StepTime& time)
 {
-    Effects::StepObjectAlpha(object.targetAlpha, object.alpha, object.state.light, 0);
+    Effects::StepObjectAlpha(object.targetAlpha, object.alpha, object.state.light, 0, time);
     if (object.alpha < MinimumAlpha)
     {
         return false;
     }
     if (skeleton != nullptr && object.animation.action < skeleton->actions.size())
     {
-        Models::AdvanceAnimation(object.animation, skeleton->actions[object.animation.action], speed,
+        const float advance = time.Rate(speed); // 0x604cb2
+        Models::AdvanceAnimation(object.animation, skeleton->actions[object.animation.action], advance,
                                  Models::AnimationScene::Other);
     }
     return true;
 }
 
 // The map 0x37 cases of 0x604ab0: the markers hide and the whirlpools turn.
-void ApplyLoginStepCases(Kernel::WorldObject& object)
+void ApplyLoginStepCases(Kernel::WorldObject& object, const Kernel::StepTime& time)
 {
     if (IsLoginMarker(object.type))
     {
@@ -520,14 +524,14 @@ void ApplyLoginStepCases(Kernel::WorldObject& object)
     }
     else if (object.type == RedWhirlpool)
     {
-        object.transform.angles.z -= RedWhirlpoolTurn;
+        object.transform.angles.z -= time.Rate(RedWhirlpoolTurn); // 0x605a2b
         object.alpha = RedWhirlpoolAlpha;
         object.light = glm::vec3(1.0f, 0.0f, 0.0f);
         object.state.blendMesh = Models::EveryMeshBlends;
     }
     else if (object.type == DarkWhirlpool)
     {
-        object.transform.angles.z -= DarkWhirlpoolTurn;
+        object.transform.angles.z -= time.Rate(DarkWhirlpoolTurn); // 0x6059f4
         object.state.blendMesh = Models::EveryMeshBlends;
         object.alpha = 1.0f;
         object.light = glm::vec3(1.0f);
@@ -564,6 +568,14 @@ float FlickeringLight(Crt::CrtRandom& random)
 {
     const int step = (random.Next() & 3) + FlickerBase;
     return static_cast<float>(static_cast<double>(step) * static_cast<double>(Tenth));
+}
+
+// MuRet's (ADR 0030): a stored light the original draws again in every step, drawn by `draw` only when it takes its
+// next level, and glided to at 60.
+template <typename Draw> float StoredFlicker(Kernel::LightFlicker& flicker, const Kernel::StepTime& time, Draw draw)
+{
+    const float drawn = Particles::FlickersAgain(flicker, time) ? draw() : flicker.to;
+    return Particles::FlickeringIntensity(flicker, drawn, time);
 }
 
 // 0x604d8e: the blendMesh V (+0x70) with the clock, (−ftol(T) % 1000) · 0.001f (0x6b89c8): neg on the low dword, cdq
@@ -625,7 +637,8 @@ Core::Expected<void, std::string> StepLorenciaCases(Kernel::WorldObject& object,
         return Core::Unexpected(std::string("0x604d94: ftol del reloj del mundo fuera de lo acreditado"));
     case 0x75:
     case 0x7a:
-        object.state.light = FlickeringLight(random);
+        object.state.light = StoredFlicker(object.flickers[0], Kernel::TimeOf(globals),
+                                           [&random] { return FlickeringLight(random); }); // 0x604db9
         return {};
     case 0x32:
     case 0x33:
@@ -636,9 +649,10 @@ Core::Expected<void, std::string> StepLorenciaCases(Kernel::WorldObject& object,
     case 0x83:
     case 0x84:
     {
-        const auto fire = [&](std::int32_t kind, const glm::vec3& offset) -> Core::Expected<void, std::string>
+        const auto fire = [&](std::int32_t kind, const glm::vec3& offset,
+                              Kernel::LightFlicker& flicker) -> Core::Expected<void, std::string>
         {
-            const auto emitted = Particles::EmitObjectFire(kind, object, offset, random, globals);
+            const auto emitted = Particles::EmitObjectFire(kind, object, offset, flicker, random, globals);
             if (!emitted.HasValue())
             {
                 return Core::Unexpected(std::format("{}: {}", LorenciaFireCase(object.type), emitted.Error()));
@@ -647,7 +661,7 @@ Core::Expected<void, std::string> StepLorenciaCases(Kernel::WorldObject& object,
         };
         if (object.type >= 0x82)
         {
-            const auto emitted = fire(object.type - 0x82, glm::vec3(0.0f));
+            const auto emitted = fire(object.type - 0x82, glm::vec3(0.0f), object.flickers[0]);
             if (!emitted.HasValue())
             {
                 return emitted;
@@ -658,24 +672,28 @@ Core::Expected<void, std::string> StepLorenciaCases(Kernel::WorldObject& object,
         if (object.type == 0x50 || object.type == 0x37)
         {
             const bool bridge = object.type == 0x50;
-            const auto first = fire(0, bridge ? glm::vec3(90.0f, -200.0f, 30.0f) : glm::vec3(-150.0f, -150.0f, 140.0f));
+            const auto first = fire(0, bridge ? glm::vec3(90.0f, -200.0f, 30.0f) : glm::vec3(-150.0f, -150.0f, 140.0f),
+                                    object.flickers[0]);
             if (!first.HasValue())
             {
                 return first;
             }
-            return fire(0, bridge ? glm::vec3(90.0f, 200.0f, 30.0f) : glm::vec3(150.0f, -150.0f, 140.0f));
+            return fire(0, bridge ? glm::vec3(90.0f, 200.0f, 30.0f) : glm::vec3(150.0f, -150.0f, 140.0f),
+                        object.flickers[1]);
         }
         const glm::vec3 offset = object.type == 0x32   ? glm::vec3(0.0f, 0.0f, 200.0f)
                                  : object.type == 0x33 ? glm::vec3(0.0f, -30.0f, 60.0f)
                                                        : glm::vec3(0.0f, 0.0f, 60.0f);
-        const auto emitted = fire(0, offset);
+        const auto emitted = fire(0, offset, object.flickers[0]);
         if (!emitted.HasValue())
         {
             return emitted;
         }
-        if (object.type == 0x34)
+        if (object.type == 0x34) // 0x604f36
         {
-            object.state.light = static_cast<float>(static_cast<double>(random.Next() % 6 + 4) * Tenth);
+            object.state.light =
+                StoredFlicker(object.flickers[1], Kernel::TimeOf(globals), [&random]
+                              { return static_cast<float>(static_cast<double>(random.Next() % 6 + 4) * Tenth); });
         }
         return {};
     }
@@ -694,12 +712,14 @@ Core::Expected<void, std::string> StepDeviasCases(Kernel::WorldObject& object, C
     switch (object.type)
     {
     case 0x4e:
-        object.state.light = FlickeringLight(random);
+        object.state.light = StoredFlicker(object.flickers[0], Kernel::TimeOf(globals),
+                                           [&random] { return FlickeringLight(random); }); // 0x60508f
         return {};
     case 0x1e:
     case 0x42:
     {
-        const auto emitted = Particles::EmitObjectFire(0, object, glm::vec3(0.0f, 0.0f, 50.0f), random, globals);
+        const auto emitted =
+            Particles::EmitObjectFire(0, object, glm::vec3(0.0f, 0.0f, 50.0f), object.flickers[0], random, globals);
         if (!emitted.HasValue())
         {
             return Core::Unexpected(std::format("0x6050b9: {}", emitted.Error()));
@@ -721,8 +741,7 @@ constexpr int DropSpread = 32;
 constexpr int DropCenter = 16;
 } // namespace
 
-Core::Expected<void, std::string> StepTheWaterspoutFrame(Kernel::WorldObject& object, Crt::CrtRandom& random,
-                                                         float worldClock)
+Core::Expected<void, std::string> ScrollTheWaterspout(Kernel::WorldObject& object, float worldClock)
 {
     // 0x603011: the blendMesh light at 1.0 (0x3f800000), before the ftol.
     object.state.light = 1.0f;
@@ -732,6 +751,16 @@ Core::Expected<void, std::string> StepTheWaterspoutFrame(Kernel::WorldObject& ob
         return Core::Unexpected(std::string("0x60301e: ftol del reloj del mundo fuera de lo acreditado"));
     }
     object.state.uv.y = *v;
+    return {};
+}
+
+Core::Expected<void, std::string> StepTheWaterspoutFrame(Kernel::WorldObject& object, Crt::CrtRandom& random,
+                                                         float worldClock)
+{
+    if (auto scrolled = ScrollTheWaterspout(object, worldClock); !scrolled.HasValue())
+    {
+        return scrolled;
+    }
     // 0x60303c: rand() % 2; with 1 there are no drops.
     if ((random.Next() % 2) != 0)
     {
@@ -746,11 +775,12 @@ Core::Expected<void, std::string> StepTheWaterspoutFrame(Kernel::WorldObject& ob
                                         x, z));
 }
 
-void StepWorldObject(Kernel::WorldObject& object, std::uint8_t map, const Models::Skeleton* skeleton)
+void StepWorldObject(Kernel::WorldObject& object, std::uint8_t map, const Models::Skeleton* skeleton,
+                     const Kernel::StepTime& time)
 {
-    if (AdvanceTheObject(object, skeleton, object.speed) && map == LoginMap)
+    if (AdvanceTheObject(object, skeleton, object.speed, time) && map == LoginMap)
     {
-        ApplyLoginStepCases(object);
+        ApplyLoginStepCases(object, time);
     }
 }
 
@@ -795,7 +825,7 @@ Core::Expected<void, std::string> StepWorldObjectChecked(Kernel::WorldObject& ob
     // 0x604c67..0x604c8e: the speed goes from +0xd8 to a copy, which Tarkan's 8 multiplies.
     const float speed =
         map == TarkanMap ? MapScripts::Tarkan::TarkanAnimationSpeed(object.type, object.speed) : object.speed;
-    if (!AdvanceTheObject(object, skeleton, speed))
+    if (!AdvanceTheObject(object, skeleton, speed, Kernel::TimeOf(globals)))
     {
         return {};
     }
@@ -855,7 +885,7 @@ Core::Expected<void, std::string> StepWorldObjectChecked(Kernel::WorldObject& ob
         // 0x605ae8 sends it to the chain of 0x605a62, which does nothing on the 9.
         return {};
     default:
-        ApplyLoginStepCases(object);
+        ApplyLoginStepCases(object, Kernel::TimeOf(globals));
         return {};
     }
 }

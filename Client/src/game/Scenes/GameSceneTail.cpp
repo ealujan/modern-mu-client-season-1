@@ -104,6 +104,7 @@ Effects::ModelEffectDrawResources ModelEffectResourcesOf(GameFrame& frame, float
     effectResources.effectSpawner = &frame.effectSpawner;
     effectResources.posedBones = [&frame]()
     { return std::span<const Math::BoneTransform>(FramePoseCarry(frame).bones); };
+    effectResources.time = &frame.context.world->Time();
     return effectResources;
 }
 } // namespace
@@ -125,7 +126,8 @@ Fauna::FaunaDrawContext FaunaDrawContextOf(GameFrame& frame)
                                    &FrameParticles(frame),
                                    frame.drawFrames > 0,
                                    CameraState(frame).fixedHeight,
-                                   true};
+                                   true,
+                                   &world.Time()};
 }
 
 void FillTheItemContexts(GameFrame& frame, Actors::Drawing::ItemSpecialDrawContext& special,
@@ -141,7 +143,8 @@ void FillTheItemContexts(GameFrame& frame, Actors::Drawing::ItemSpecialDrawConte
                                                            .effects = FrameEffects(frame),
                                                            .map = frame.context.world->CurrentMap(),
                                                            .originalFrame = frames > 0,
-                                                           .glowDetail = frame.context.world->GameUi().glowDetail};
+                                                           .glowDetail = frame.context.world->GameUi().glowDetail,
+                                                           .time = &frame.context.world->Time()};
     Actors::Drawing::FillItemDrawContexts(special, item, itemResources);
     Session::FillItemCreators(item, itemResources);
 }
@@ -306,7 +309,7 @@ StageResult RunTheEyePasses(GameFrame& frame)
     FillTheItemContexts(frame, special, itemContext, canvas.frameClock, frames);
     const auto view = Render::ViewRows(pass.view);
     const Joints::JointDrawResources jointResources{FrameCloth(frame).random, FrameSpritesForDraw(frame), frames > 0,
-                                                    clock};
+                                                    clock, &world.Time()};
     TailAttributeQuery attributes(*MapTerrain(frame).attributes);
     const Kernel::GameObjectPass kalimaPass{.map = static_cast<std::uint8_t>(world.CurrentMap()),
                                             .originalFrame = false,

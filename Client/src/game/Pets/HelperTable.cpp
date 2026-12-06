@@ -26,6 +26,7 @@
 #include "Pets/PetHelperSteps.h"
 #include "Pets/TransitionRaven.h"
 #include "Kernel/SceneId.h"
+#include "Kernel/StepTime.h"
 #include "Kernel/WorldState.h"
 #include "Kernel/ChaosCastleAlpha.h"
 #include "Kernel/JointRequest.h"
@@ -374,30 +375,11 @@ Core::Expected<void, std::string> RaiseTheOrbits(Kernel::HelperState& helper, co
     return {};
 }
 
-// 0x4440b8..0x444766
-Core::Expected<void, std::string> StepTheDarkHorse(Kernel::HelperState& helper, Kernel::ActorState& rider,
-                                                   const Models::Skeleton& skeleton, const HelperStepContext& context)
+// 0x444145..0x444758: the dust of a gallop, the breath, the Dark Lord's earthquake and the orbits; the rider's orbit
+// request is spent.
+Core::Expected<void, std::string> RaiseTheHorseEffects(Kernel::HelperState& helper, Kernel::ActorState& rider,
+                                                       std::uint8_t riderAction, const HelperStepContext& context)
 {
-    const auto safe = InTheRidersSafeCell(context, rider, "0x4440db");
-    if (!safe.HasValue())
-    {
-        return Core::Unexpected(safe.Error());
-    }
-    // 0x4440eb: with the second argument not 0 (the card portrait), the cell does not hide it.
-    if (safe.Value() && !context.ignoresTheSafeCell)
-    {
-        // 0x4440f2..0x4440f8: on to the advance with the action and speed it had.
-        helper.horse.alpha = HiddenAlpha;
-        return {};
-    }
-    // 0x444103..0x444142: the model's head bone (+0x54) at 7 and the rider's head (+0x28..+0x30): in DarkHorse.bmd bone
-    // 7 is a childless root no vertex uses, and MuRet does not keep it.
-    helper.position = rider.position;
-    helper.angles = rider.angles;
-    const std::uint8_t riderAction = rider.animation.action;
-    // 0x444145..0x444535. With another action, 0x444523 also sets +0x8e to 0, which only the action 3 effect (0x4453e0,
-    // below) reads.
-    TakeTheRidersGait(helper.horse, skeleton, riderAction);
     if (riderAction == GallopingRiderAction)
     {
         if (auto dust = RaiseTheDust(helper, rider, context); !dust.HasValue())
@@ -429,7 +411,42 @@ Core::Expected<void, std::string> StepTheDarkHorse(Kernel::HelperState& helper, 
             return orbits;
         }
     }
-    rider.byte8 = 0;            // 0x444758
+    rider.byte8 = 0; // 0x444758
+    return {};
+}
+
+// 0x4440b8..0x444766
+Core::Expected<void, std::string> StepTheDarkHorse(Kernel::HelperState& helper, Kernel::ActorState& rider,
+                                                   const Models::Skeleton& skeleton, const HelperStepContext& context)
+{
+    const auto safe = InTheRidersSafeCell(context, rider, "0x4440db");
+    if (!safe.HasValue())
+    {
+        return Core::Unexpected(safe.Error());
+    }
+    // 0x4440eb: with the second argument not 0 (the card portrait), the cell does not hide it.
+    if (safe.Value() && !context.ignoresTheSafeCell)
+    {
+        // 0x4440f2..0x4440f8: on to the advance with the action and speed it had.
+        helper.horse.alpha = HiddenAlpha;
+        return {};
+    }
+    // 0x444103..0x444142: the model's head bone (+0x54) at 7 and the rider's head (+0x28..+0x30): in DarkHorse.bmd bone
+    // 7 is a childless root no vertex uses, and MuRet does not keep it.
+    helper.position = rider.position;
+    helper.angles = rider.angles;
+    const std::uint8_t riderAction = rider.animation.action;
+    // 0x444145..0x444535. With another action, 0x444523 also sets +0x8e to 0, which only the action 3 effect (0x4453e0,
+    // below) reads.
+    TakeTheRidersGait(helper.horse, skeleton, riderAction);
+    // ADR 0030: the dust, the breath, the quake and the orbits once per original step.
+    if (context.world.Time().ReferenceStep()) // 0x44416b
+    {
+        if (auto effects = RaiseTheHorseEffects(helper, rider, riderAction, context); !effects.HasValue())
+        {
+            return effects;
+        }
+    }
     helper.alive = rider.alive; // 0x44475c..0x444764
     return {};
 }
@@ -469,7 +486,7 @@ Core::Expected<void, std::string> StepHelper(Kernel::HelperState& helper, Kernel
         helper.alive = false;
         return {};
     }
-    FadeInDarkHorse(helper.horse); // 0x444054
+    FadeInDarkHorse(helper.horse, context.world.Time()); // 0x444054
     if (!HasItsBody(helper.type))
     {
         return Core::Unexpected(std::format("0x444083: el paso del ayudante {:#x} no está portado", helper.type));
@@ -491,10 +508,11 @@ Core::Expected<void, std::string> StepHelper(Kernel::HelperState& helper, Kernel
     // 0x445006..0x445039: the model's +0xa0 with the action, which the ported code does not read, and the advance.
     AdvanceDarkHorse(helper.horse, *skeleton,
                      context.scene == Kernel::SceneId::CharacterSelect ? Models::AnimationScene::CharacterSelect
-                                                                       : Models::AnimationScene::Other);
+                                                                       : Models::AnimationScene::Other,
+                     context.world.Time());
     if (helper.type == RiderlessHelper)
     {
-        FlyTheGuardianAngel(helper, rider, riderStart, context.random);
+        FlyTheGuardianAngel(helper, rider, riderStart, context.random, context.world.Time());
     }
     return {};
 }
@@ -802,7 +820,8 @@ Core::Expected<void, std::string> DrawHelper(Kernel::HelperState& helper, const 
     // 0x602e90 → 0x5ffdf0: on maps 18 to 23, with the hero's +0x1a1, alpha drops 0.15f and is stored, once per original
     // frame.
     if (context.originalFrame)
-        helper.horse.alpha = Kernel::ChaosCastlePoseAlpha(world.CurrentMap(), world.Hero().byte1a1, helper.horse.alpha);
+        helper.horse.alpha =
+            Kernel::ChaosCastlePoseAlpha(world.CurrentMap(), world.Hero().byte1a1, helper.horse.alpha, world.Time());
     // 0x5ffe2a..0x5ffe3b: below 0.01 (or unordered) it is not drawn.
     if (helper.horse.alpha >= DrawnAlpha)
     {

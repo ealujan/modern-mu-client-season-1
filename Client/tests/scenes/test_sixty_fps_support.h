@@ -8,9 +8,11 @@
 #include "Kernel/PacingMode.h"
 #include "Kernel/StepTime.h"
 #include "Models/Animation.h"
+#include "Models/Cloth.h"
 #include "Network/Packet.h"
 #include "Pathfinding/Path.h"
 #include "Pathfinding/PathCell.h"
+#include "Session/ModuleStates.h"
 
 #include <gtest/gtest.h>
 
@@ -166,6 +168,10 @@ public:
     {
         return m_cloth->random;
     }
+    [[nodiscard]] Models::ClothWorld& Cloth()
+    {
+        return *m_cloth;
+    }
     [[nodiscard]] Kernel::WorldState& World()
     {
         return *m_world;
@@ -173,6 +179,10 @@ public:
     [[nodiscard]] Camera::GameCameraInput& CameraInput()
     {
         return m_cameraInput;
+    }
+    [[nodiscard]] Session::ModuleStates& States()
+    {
+        return *m_states;
     }
 
 private:
@@ -197,6 +207,7 @@ private:
     {
         m_clock.Advance(m_start + at - m_clock.Now());
         Draw();
+        m_pacing.time.Drawn();
         // Only the last frame: a run of seconds would keep every vertex it drew.
         if (m_target.frames.size() > 1)
             m_target.frames.erase(m_target.frames.begin(), m_target.frames.end() - 1);

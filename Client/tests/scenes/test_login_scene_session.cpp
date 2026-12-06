@@ -35,6 +35,8 @@
 #include "Assets/SceneTextures.h"
 #include "Assets/TextureSets.h"
 #include "Session/RuntimeStates.h"
+#include "Kernel/LoopTiming.h"
+#include "Kernel/StepTime.h"
 #include "Kernel/WorldState.h"
 #include "FrontEnd/EscapeWindow.h"
 #include "FrontEnd/LoginWindow.h"
@@ -81,6 +83,7 @@
 #include <initializer_list>
 #include <iterator>
 #include <map>
+#include <memory>
 #include <optional>
 #include <span>
 #include <string>
@@ -687,6 +690,65 @@ TEST(LoginSceneSessionTest, ClickingAServerChoosesIt)
     EXPECT_EQ(Harness::QuadsOf(tested.Frame(), GroupButtonSlot), 0u);
 }
 
+// The login's world 56 with a flat terrain, so its character has somewhere to stand (0x511b9f), and the scene entered
+// in it, without the character's raven: the test's library does not have it.
+void EnterTheLoginWorld(Harness& tested, Client::Kernel::WorldState& world)
+{
+    const std::filesystem::path& root = tested.folder.Path();
+    Client::Tests::WriteSceneFile(root, "World56/TerrainHeight.OZB",
+                                  std::vector<std::byte>(Client::Data::Terrain::TerrainHeightsSize));
+    Client::Tests::WriteSceneFile(root, "World56/TerrainLight.OZJ",
+                                  Client::Tests::OzjOf(Client::Tests::ReadJpegVector("light-256.jpg")));
+    Client::Tests::WriteSceneFile(root, "World56/EncTerrain56.att",
+                                  Client::Tests::EncryptTerrainAttributes(
+                                      Client::Tests::PlainTerrainAttributes(56, Client::Tests::AttributeCells::Bytes)));
+    Client::Tests::WriteSceneFile(root, "World56/EncTerrain56.map",
+                                  Client::Tests::EncryptK16(Client::Tests::PlainTerrainMapping(56)));
+    for (const char* texture : {"Interface/accept_box01.OZJ", "World56/TileGrass01.OZJ", "Object8/drop01.OZJ"})
+        Client::Tests::WriteSceneFile(root, texture,
+                                      Client::Tests::OzjOf(Client::Tests::ReadJpegVector("baseline-420.jpg")));
+    tested.models.Set(Client::Tables::PlayerSkeletonModel, Client::Data::Models::Model{},
+                      Client::Tests::PlayerActionsSkeleton(), {});
+    const auto entered = tested.scene->Enter();
+    ASSERT_TRUE(entered.HasValue()) << entered.Error();
+    for (auto& actor : world.Actors())
+        actor.darkSpirit.reset();
+}
+
+// At 60 the windows take the step's share of a second (0x63778c): the exit's countdown (0x647d47) still lasts five
+// seconds.
+TEST(LoginSceneSessionTest, AtSixtyTheExitCountdownLastsFiveSeconds)
+{
+    const auto world = std::make_unique<Client::Kernel::WorldState>();
+    Client::Kernel::StepTime time(Client::Kernel::StepRate::Sixty);
+    world->LendStepTime(time);
+    Harness tested(false, world.get());
+    ASSERT_NO_FATAL_FAILURE(EnterTheLoginWorld(tested, *world));
+    tested.socket.reads = {Hello()};
+    tested.Step();
+    tested.socket.reads = {ServerList({400})};
+    tested.Step();
+    const auto line = static_cast<int>(tested.BufferHeight(TextureSlot{0x72d}));
+    const Client::FrontEnd::EscapeWindowLayout escape =
+        Client::FrontEnd::LayoutEscapeWindow(PixelSize{640, 480}, 6, line);
+    tested.ClickOn(Client::Ui::LayoutMenuBar(PixelSize{640, 480}).menu);
+    tested.ClickOn(escape.buttons[0]);
+    ASSERT_FALSE(tested.scene->Failure().has_value()) << *tested.scene->Failure();
+    const auto stepFor = [&](int steps)
+    {
+        for (int step = 0; step < steps; ++step)
+        {
+            time.Advance();
+            tested.Step();
+        }
+    };
+
+    stepFor(270);
+    EXPECT_FALSE(tested.scene->WantsToQuit()) << "4.5 s";
+    stepFor(60);
+    EXPECT_TRUE(tested.scene->WantsToQuit()) << "5.5 s";
+}
+
 // A server with load 100 to 127: notice 0x63 with its text, no F4 03, and the list stays below; with OK the notice
 // closes and the list goes on.
 TEST(LoginSceneSessionTest, AFullServerShowsItsNotice)
@@ -748,31 +810,11 @@ TEST(LoginSceneSessionTest, TheLoginWritesItsStepsInTheMessageArea)
 {
     Client::Kernel::WorldState world;
     Harness tested(false, &world);
-    // The login's world 56 with a flat terrain, so its character has somewhere to stand (0x511b9f).
-    const std::filesystem::path& root = tested.folder.Path();
-    Client::Tests::WriteSceneFile(root, "World56/TerrainHeight.OZB",
-                                  std::vector<std::byte>(Client::Data::Terrain::TerrainHeightsSize));
-    Client::Tests::WriteSceneFile(root, "World56/TerrainLight.OZJ",
-                                  Client::Tests::OzjOf(Client::Tests::ReadJpegVector("light-256.jpg")));
-    Client::Tests::WriteSceneFile(root, "World56/EncTerrain56.att",
-                                  Client::Tests::EncryptTerrainAttributes(
-                                      Client::Tests::PlainTerrainAttributes(56, Client::Tests::AttributeCells::Bytes)));
-    Client::Tests::WriteSceneFile(root, "World56/EncTerrain56.map",
-                                  Client::Tests::EncryptK16(Client::Tests::PlainTerrainMapping(56)));
-    for (const char* texture : {"Interface/accept_box01.OZJ", "World56/TileGrass01.OZJ", "Object8/drop01.OZJ"})
-        Client::Tests::WriteSceneFile(root, texture,
-                                      Client::Tests::OzjOf(Client::Tests::ReadJpegVector("baseline-420.jpg")));
     const Client::Ui::MessageAreaState& area = world.States().chat.area;
     const auto row = [&area](std::int32_t back) -> const Client::Ui::MessageAreaRow&
     { return area.rows[static_cast<std::size_t>(area.count - back)]; };
 
-    tested.models.Set(Client::Tables::PlayerSkeletonModel, Client::Data::Models::Model{},
-                      Client::Tests::PlayerActionsSkeleton(), {});
-    const auto entered = tested.scene->Enter();
-    ASSERT_TRUE(entered.HasValue()) << entered.Error();
-    // Without the login character's raven: this library does not have it.
-    for (auto& actor : world.Actors())
-        actor.darkSpirit.reset();
+    ASSERT_NO_FATAL_FAILURE(EnterTheLoginWorld(tested, world));
     tested.socket.reads = {Hello()};
     tested.Step();
     tested.socket.reads = {ServerList({400})};

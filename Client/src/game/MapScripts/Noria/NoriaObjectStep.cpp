@@ -4,6 +4,7 @@
 #include "Crt/CrtRandom.h"
 #include "Math/FloatConstants.h"
 #include "Math/Ftol.h"
+#include "Kernel/StepTime.h"
 #include "Kernel/WorldObject.h"
 #include "Particles/Particles.h"
 
@@ -37,7 +38,7 @@ Core::Expected<void, std::string> StepNoriaObject(Kernel::WorldObject& object, C
             return Core::Unexpected(std::string("0x6052e1/0x6053a5: falta el estado durable model+88 de Noria"));
         globals.modelState->unlitMeshes[object.type] = 0;
     }
-    if (object.type == 0x142)
+    if (object.type == 0x142 && Kernel::TimeOf(globals).ReferenceStep()) // 0x60536e
     {
         const glm::vec3 position(object.transform.position.x,
                                  static_cast<float>(static_cast<double>(object.transform.position.y) - 50.0),

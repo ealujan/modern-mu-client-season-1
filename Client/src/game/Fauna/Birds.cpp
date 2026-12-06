@@ -3,6 +3,7 @@
 #include "Maps/MapId.h"
 #include "Fauna/IBirdStepServices.h"
 #include "Fauna/FaunaObject.h"
+#include "Kernel/StepTime.h"
 
 #include "Crt/CrtRandom.h"
 
@@ -60,7 +61,8 @@ std::size_t BirdStepCount(Maps::MapId map)
     return OrdinaryCount;
 }
 
-void FinishOrdinaryBirdMotion(const BirdStepTail& bird, const Maps::MapId& map, const std::uint16_t& tileAttributes)
+void FinishOrdinaryBirdMotion(const BirdStepTail& bird, const Maps::MapId& map, const std::uint16_t& tileAttributes,
+                              const Kernel::StepTime& time)
 {
     if (bird.timer <= 0 && map == AtlansMap && tileAttributes == 1)
     {
@@ -73,7 +75,8 @@ void FinishOrdinaryBirdMotion(const BirdStepTail& bird, const Maps::MapId& map, 
     }
     if (bird.state >= 2)
         bird.alive = 0;
-    bird.timer = std::bit_cast<std::int32_t>(static_cast<std::uint32_t>(bird.timer) - 1u);
+    if (time.ReferenceStep()) // 0x446962
+        bird.timer = std::bit_cast<std::int32_t>(static_cast<std::uint32_t>(bird.timer) - 1u);
 }
 
 std::optional<glm::vec3> BirdGlowLight(std::int16_t model, Crt::CrtRandom& random)
@@ -154,7 +157,7 @@ std::error_code Prefix(IBirdStepServices& s)
     if (s.Mode() == 0)
         return {};
     const glm::vec3& cachedActor = s.ActorPosition();
-    if (s.Random() % 40 == 0)
+    if (s.Time().Chance(40, s.Random())) // 0x44613e
     {
         const int x = s.Random() % 600 - 200;
         const float px = StoreFloat(static_cast<double>(x) + s.ActorPosition().x);
@@ -235,7 +238,7 @@ std::error_code OrdinaryBirth(BirdRecord b, std::int32_t index, Maps::MapId map,
 }
 std::error_code SpecialBirth(BirdRecord b, IBirdStepServices& s)
 {
-    if (s.Random() % 300 != 0)
+    if (!s.Time().Chance(300, s.Random())) // 0x4462e1
         return {};
     Byte(b, Active, 1);
     if (auto error = s.PrepareSpecial())
@@ -270,26 +273,31 @@ std::error_code SpecialBirth(BirdRecord b, IBirdStepServices& s)
 }
 std::error_code SpecialMotion(BirdRecord b, IBirdStepServices& s)
 {
+    const auto& time = s.Time();
     if (auto error = s.Rotation(b))
         return error;
     const glm::vec3 vector{StoreFloat(static_cast<double>(Read<float>(b, BodyScale)) * 40), 0, 0};
     const auto delta = s.Transform(b, vector);
-    Write(b, Position, StoreFloat(static_cast<double>(Read<float>(b, Position)) + delta.x));
-    Write(b, Position + Y, StoreFloat(static_cast<double>(Read<float>(b, Position + Y)) + delta.y));
-    Write(b, Position + Z, StoreFloat(static_cast<double>(Read<float>(b, Position + Z)) + delta.z));
+    Write(b, Position, StoreFloat(static_cast<double>(Read<float>(b, Position)) + time.Rate(delta.x))); // 0x44675d
+    Write(b, Position + Y,
+          StoreFloat(static_cast<double>(Read<float>(b, Position + Y)) + time.Rate(delta.y))); // 0x446767
+    Write(b, Position + Z,
+          StoreFloat(static_cast<double>(Read<float>(b, Position + Z)) + time.Rate(delta.z))); // 0x44677c
     const auto height = s.Height(Read<float>(b, Position), Read<float>(b, Position + Y));
     Write(b, Position + Z, StoreFloat(height + 300));
     const float sine = s.SinSpill(Read<float>(b, Phase));
     const double wave = Round53(s.Wave(sine) * 100.0);
-    const auto timer = Decrement(Read<std::int32_t>(b, Timer));
+    const auto timer = time.ReferenceStep() ? Decrement(Read<std::int32_t>(b, Timer)) // 0x4467c0
+                                            : Read<std::int32_t>(b, Timer);
     Write(b, Timer, timer);
     const double lowered = Round53(static_cast<double>(Read<float>(b, Position + Z)) - wave);
     Write(b, Position + Z, StoreFloat(lowered + 100.0));
-    const double phaseStep = Round53(static_cast<double>(Read<float>(b, BodyScale)) * static_cast<double>(0.05f));
+    const double phaseStep =
+        time.Rate(Round53(static_cast<double>(Read<float>(b, BodyScale)) * static_cast<double>(0.05f))); // 0x4467e3
     Write(b, Phase, StoreFloat(phaseStep + Read<float>(b, Phase)));
     if (timer <= 0)
         Byte(b, Active, 0);
-    if (s.Random() % 128 == 0)
+    if (time.Chance(128, s.Random())) // 0x4467fe
         return s.Audio(0x14e, nullptr);
     return {};
 }
@@ -299,22 +307,23 @@ std::error_code OrdinaryAudio(BirdRecord b, std::int32_t tile, IBirdStepServices
     if (!s.AudioDistance(Read<glm::vec3>(b, Position), actor))
         return {};
     const auto model = Read<std::int16_t>(b, Model);
+    const auto& time = s.Time();
     if (model == BirdModel)
     {
-        if (s.Random() % 512 == 0)
+        if (time.Chance(512, s.Random())) // 0x4469a8
             if (auto error = s.Audio(0xc, b.data()))
                 return error;
-        if (s.Random() % 512 == 0)
+        if (time.Chance(512, s.Random())) // 0x4469ca
             return s.Audio(0xd, b.data());
     }
     else if (model == BatModel)
     {
-        if (s.Random() % 256 == 0)
+        if (time.Chance(256, s.Random())) // 0x4469ec
             return s.Audio(0xe, b.data());
     }
     else if (model == CrowModel && s.TileAttributes(tile) == 1)
     {
-        if (s.Random() % 128 == 0)
+        if (time.Chance(128, s.Random())) // 0x446a1c
             return s.Audio(0x8a, b.data());
     }
     return {};
@@ -356,7 +365,7 @@ std::error_code OrdinaryMotion(BirdRecord b, std::int32_t index, std::int32_t ti
     // Avoids map/tile queries that the original does not reach.
     const Maps::MapId map = timer <= 0 ? s.Map() : Maps::MapId{};
     const std::uint16_t attributes = timer <= 0 && map == AtlansMap ? s.TileAttributes(tile) : 0;
-    FinishOrdinaryBirdMotion({alive, state, timer, angles}, map, attributes);
+    FinishOrdinaryBirdMotion({alive, state, timer, angles}, map, attributes, s.Time());
     Byte(b, Active, alive);
     Write(b, Counter, state);
     Write(b, Timer, timer);
@@ -375,7 +384,7 @@ std::error_code Update(BirdRecord b, std::int32_t index, std::int32_t tile, IBir
         if (auto error = s.Call(BirdHandler::SelectAction, b, 7).error)
             return error;
     *borrowed.action = Read<std::uint8_t>(b, Action);
-    if (auto error = s.Pose(borrowed, b, factor))
+    if (auto error = s.Pose(borrowed, b, s.Time().Rate(factor))) // 0x446717, 0x44685a
         return error;
     return special ? SpecialMotion(b, s) : OrdinaryMotion(b, index, tile, s);
 }
@@ -414,7 +423,7 @@ BirdStepResult StepBirds(std::span<BirdRecord> birds, IBirdStepServices& service
         bool gate = true;
         if (IsKalimaMap(map))
         {
-            gate = services.Random() % 10 == 0;
+            gate = services.Time().Chance(10, services.Random()); // 0x446293
             if (i >= 2)
                 break; // The terminal draw precedes the limit, 0x446289..0x4462aa.
             map = services.Map();

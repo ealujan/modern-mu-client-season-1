@@ -22,9 +22,12 @@
 #include "Actors/ActorCreation.h"
 #include "Kernel/ActorState.h"
 #include "Joints/FaunaJointCreation.h"
+#include "Joints/JointPace.h"
 #include "Assets/FaunaModels.h"
 #include "Kernel/WorldState.h"
 #include "Kernel/WorldMap.h"
+#include "Kernel/LoopTiming.h"
+#include "Kernel/StepTime.h"
 #include "Particles/ParticleOwner.h"
 #include "Particles/Particles.h"
 #include "Particles/Sprites.h"
@@ -1495,6 +1498,64 @@ TEST_F(MonsterHelpersTest, BetweenOriginalFramesTheHelpersLeaveTheWorldTablesAlo
         const auto beamed = Client::Monsters::Drawing::DrawTheMonsterHelpers(lorencia);
         ASSERT_TRUE(beamed.HasValue()) << beamed.Error();
         EXPECT_EQ(born(), expected(original, {Born{true, 0x618, 0x10}}));
+    }
+}
+
+// ADR 0030: the helpers make their attacks' joints only in the original's drawn frames (0x1a4's 0x61c/6, 0x441b33;
+// 0x1b6's 0x614/0x10, 0x4279cc; 0x1b7's 0x618/0x10, 0x427fd3), so at 60 they count their life on their own steps on
+// the marks, as in the original.
+TEST_F(MonsterHelpersTest, AtSixtyTheAttackJointsCountTheirLifeOnlyOnTheirOwnSteps)
+{
+    Name("Monster82_LHand", 34);
+    Name("Monster82_RHand", 45);
+    Name("Monster82_Eye", 48);
+    Name("Monster82_Back", 46);
+    Name("Monster101_L_Arm", 12);
+    Name("Monster101_R_Arm", 13);
+    Name("Monster101_Head", 14);
+    Name("Monster100_L_Hand", 76);
+    for (const auto& [bone, index] :
+         {std::pair{"Monster100_z02", 107u}, std::pair{"Monster100_z03", 108u}, std::pair{"Monster100_z04", 109u},
+          std::pair{"Monster100_z05", 110u}, std::pair{"Monster100_Footstepst", 0u}})
+        Name(bone, index);
+    m_world->Actors()[0x18f].position = {500.0f, 600.0f, 70.0f};
+    struct Case
+    {
+        std::uint16_t type;
+        std::uint8_t action;
+        float frame;
+        std::int32_t map;
+        std::int32_t joint;
+        std::int32_t subtype;
+    };
+    const std::uint32_t quiet = FirstSeedWhere([](CrtRandom& draw) { return draw.Next() % 20 != 0; });
+    for (const Case& probe : {Case{0x1a4, 3, 9.0f, Devias, 0x61c, 6}, Case{0x1b6, 4, 6.0f, Devias, 0x614, 0x10},
+                              Case{0x1b7, 3, 6.9f, Lorencia, 0x618, 0x10}})
+    {
+        SCOPED_TRACE(probe.type);
+        for (auto& joint : m_world->DrawTail().joints)
+            joint.alive = false;
+        FillParticles();
+        ActorState& attacker = Monster(probe.type, probe.action, probe.frame);
+        attacker.subtype = probe.type == 0x1b6 ? 1 : 0;
+        attacker.attackTarget = 0x18f;
+        CrtRandom random(quiet);
+        MonsterHelperPass pass = Pass(probe.map, random);
+        const auto drawn = Client::Joints::DrawMakingJoints(
+            m_world->DrawTail().joints, [&] { return Client::Monsters::Drawing::DrawTheMonsterHelpers(pass); });
+        ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
+        const auto& joints = m_world->DrawTail().joints;
+        const auto made = std::ranges::find_if(joints, [&probe](const Client::Kernel::JointState& joint)
+                                               { return joint.alive && joint.type == probe.joint; });
+        ASSERT_NE(made, joints.end());
+        EXPECT_EQ(made->subtype, probe.subtype);
+        const std::int32_t born = made->life;
+        Client::Kernel::StepTime sixty(Client::Kernel::StepRate::Sixty);
+        sixty.Advance();
+        ASSERT_FALSE(sixty.ReferenceStep());
+        Client::Joints::GoOnWithTheOwnSteps(m_world->DrawTail().joints, sixty);
+
+        EXPECT_EQ(made->life, born);
     }
 }
 

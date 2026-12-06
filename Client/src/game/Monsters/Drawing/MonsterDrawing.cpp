@@ -24,6 +24,7 @@
 #include "Models/Skeleton.h"
 #include "Models/Skinning.h"
 #include "Kernel/ActorState.h"
+#include "Kernel/ChaosCastleAlpha.h"
 #include "Kernel/StepTime.h"
 #include "Actors/ActorPickingBox.h"
 #include "Actors/Drawing/CharacterCloth.h"
@@ -95,7 +96,6 @@ constexpr Maps::MapId NoShadowMap = Maps::IcarusMap;
 // 0x5ffdf0: below 0.01f (0x6b88d4) it neither poses nor draws; in Chaos Castle, with the hero's +0x1a1, 0.15f less
 // (0x6b8ae8) on each call.
 constexpr float DrawnAlpha = std::bit_cast<float>(0x3c23d70au);
-constexpr float ChaosCastleFade = std::bit_cast<float>(0x3e19999au);
 // 0x50be04: the shadow from 0.3f (0x6b89dc) on.
 constexpr float ShadowAlpha = std::bit_cast<float>(0x3e99999au);
 // 0x5ffdf0..0x600135: the outline's constants.
@@ -411,7 +411,8 @@ Result DrawTheBodyCases(MonsterFrame& frame, const Actors::Drawing::DrawnObject&
                           .effectSpawner = frame.pass.effectSpawner,
                           .particles = frame.pass.particles,
                           .terrainHeight = BodyTerrainHeight(frame.pass),
-                          .joints = frame.originalFrame ? frame.world.DrawTail().joints : frame.pass.joints};
+                          .joints = frame.originalFrame ? frame.world.DrawTail().joints : frame.pass.joints,
+                          .time = &frame.world.Time()};
     return DrawMonsterBody(body);
 }
 
@@ -423,8 +424,7 @@ Result DrawTheBody(MonsterFrame& frame, const Models::Skeleton& skeleton, std::u
     Kernel::ActorState& actor = frame.actor;
     const bool cloth = Actors::Drawing::WearsClothOnTheMesh(actor.word376);
     // 0x5ffdf0: in Chaos Castle, with the hero's +0x1a1, the stored alpha drops 0.15f.
-    if (IsChaosCastle(frame.map) && frame.world.Hero().byte1a1 != 0)
-        actor.alpha = F32(D(actor.alpha) - D(ChaosCastleFade));
+    actor.alpha = Kernel::ChaosCastlePoseAlpha(frame.map, frame.world.Hero().byte1a1, actor.alpha, frame.world.Time());
     if (actor.alpha < DrawnAlpha)
         return cloth ? StepTheUndrawnCloth(frame) : Result{};
     const Models::ObjectTransform transform = BodyTransformOf(actor);
@@ -552,7 +552,7 @@ Result DrawTheSparksOf0x45(MonsterFrame& frame)
         if (bones <= 0)
             return Cut("0x50c0a9", "el hueso al azar de un modelo sin huesos (IDIV por 0) del +0x376 0x45", actor.type);
         const auto bone = static_cast<std::size_t>(drawn % bones);
-        if (!frame.originalFrame)
+        if (!frame.originalFrame || !frame.world.Time().DrawnFrame()) // 0x50c0db
             continue;
         if (frame.pass.particles == nullptr)
             return Core::Unexpected<std::string>("0x50c0db: falta el arreglo de las partículas (0x53fe70)");
@@ -814,7 +814,7 @@ Result DrawTheChainsOf0x49And0x4b(MonsterFrame& frame)
         if (auto drawn = DrawTheChainsOf0x49(frame); !drawn.HasValue())
             return drawn;
     }
-    else if (frame.originalFrame)
+    else if (frame.originalFrame && frame.world.Time().DrawnFrame()) // 0x50c3e0
     {
         if (auto drawn = DrawTheSparkOf0x4b(frame); !drawn.HasValue())
             return drawn;

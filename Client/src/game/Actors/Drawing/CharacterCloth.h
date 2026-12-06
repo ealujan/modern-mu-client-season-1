@@ -153,7 +153,7 @@ private:
     // The block, with its draw in `batch`, or undrawn with nullptr.
     void RunTheBlock(Render::ModelBatch* batch, const ClothWearer& wearer, const Models::ClothBody& body,
                      Models::ClothWorld& world, std::uint8_t map, float worldTime, bool wears, const glm::vec3& color,
-                     int steps);
+                     Kernel::FrameSubsteps steps);
     // The cloths as they were left, with the loop's rules, not simulated, carried to `body`.
     void DrawTheCloths(Render::ModelBatch& batch, const ClothWearer& wearer, const Models::ClothBody& body,
                        float worldTime, bool wears, const glm::vec3& color);

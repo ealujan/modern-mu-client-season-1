@@ -220,6 +220,7 @@ Core::Expected<void, std::string> StepTheFauna(GameFrame& frame)
     context.fixedHeight = CameraState(frame).fixedHeight;
     context.prefixModel = LoadedFaunaModels(frame).PrefixModel();
     context.world = &world;
+    context.time = &world.Time();
     auto* slots = frame.worldModels.TextureSlots();
     if (!slots)
         return Core::Unexpected(std::string("612d90: falta la tabla de texturas del mundo"));
@@ -285,6 +286,7 @@ Core::Expected<void, std::string> StepTheLeaves(GameFrame& frame)
     context.movementSpeed = &world.States().movementSpeed;
     // 0x5304f6: the Crywolf weather (0x5763358), rolled by 0x430510.
     context.crywolfState = &world.States().weather.crywolf;
+    context.time = &world.Time();
     return Weather::StepGameLeaves(context);
 }
 } // namespace Client::Scenes

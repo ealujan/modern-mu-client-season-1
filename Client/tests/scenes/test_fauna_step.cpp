@@ -2,6 +2,11 @@
 #include "Models/IModelLibrary.h"
 #include "Fauna/FaunaStep.h"
 
+#include "Assets/ModelIds.h"
+#include "Fauna/Birds.h"
+#include "Kernel/LoopTiming.h"
+#include "Kernel/StepTime.h"
+
 #include "Crt/CrtRandom.h"
 #include "Data/Terrain/TerrainAttributes.h"
 #include "Data/Terrain/TerrainHeights.h"
@@ -23,6 +28,7 @@
 
 #include <gtest/gtest.h>
 
+#include <cmath>
 #include <memory>
 #include <cstdint>
 #include <cstddef>
@@ -67,6 +73,49 @@ protected:
     Client::Fauna::FaunaStepContext Context(float time = 0)
     {
         return {m_fauna, m_map, m_storm, m_hero, m_action, m_flag, m_terrain, m_light, m_models, m_cloth, time};
+    }
+    // A bird flying away from the hero, alone, for the steps given; how far it flew.
+    double FlownFor(Client::Kernel::StepTime time, int steps)
+    {
+        m_fauna.Clear();
+        auto& bird = m_fauna.Birds()[0];
+        bird = Client::Fauna::FaunaObject{};
+        bird.active = 1;
+        bird.model = Client::Assets::BirdModel;
+        bird.scale = 1;
+        bird.position = m_hero;
+        auto context = Context();
+        context.time = &time;
+        for (int step = 0; step < steps; ++step)
+        {
+            time.Advance();
+            static_cast<void>(RunFaunaBirdHandler(context, Client::Fauna::BirdHandler::CommonMotion, bird, 0));
+        }
+        const double dx = static_cast<double>(bird.position.x) - m_hero.x;
+        const double dy = static_cast<double>(bird.position.y) - m_hero.y;
+        return std::sqrt(dx * dx + dy * dy);
+    }
+    // A bird whose flock lies at 45 degrees, after the steps given; its heading.
+    float TurnedFor(Client::Kernel::StepTime time, int steps)
+    {
+        m_fauna.Clear();
+        auto& bird = m_fauna.Birds()[0];
+        bird = Client::Fauna::FaunaObject{};
+        bird.active = 1;
+        bird.turnRate = 13;
+        bird.position = m_hero;
+        auto& neighbor = m_fauna.Birds()[39];
+        neighbor = Client::Fauna::FaunaObject{};
+        neighbor.active = 1;
+        neighbor.position = m_hero + glm::vec3(100, 100, 0);
+        neighbor.aheadX = neighbor.position.x + 10;
+        neighbor.aheadY = neighbor.position.y + 10;
+        for (int step = 0; step < steps; ++step)
+        {
+            time.Advance();
+            Client::Fauna::SteerFauna(bird, 0, m_fauna.Birds(), time);
+        }
+        return bird.angles.z;
     }
     void SetUp() override
     {
@@ -240,12 +289,42 @@ TEST_F(FaunaStepTest, MissingJointBindingStopsAfterTheIcarusBirthPrefix)
         static_cast<void>(expected.Next());
     EXPECT_EQ(m_cloth.random.State(), expected.State());
 }
-TEST_F(FaunaStepTest, IntegerSteeringPreservesTheNativeEqualityAndOppositeTies)
+// ADR 0030: at 60 a bird flies in a second as far as in the original's 25 steps.
+TEST_F(FaunaStepTest, AtSixtyABirdFliesAsFarInTheSameTime)
 {
-    EXPECT_EQ(Client::Fauna::TurnFaunaAngle(90, 90, 13), 180);
-    EXPECT_EQ(Client::Fauna::TurnFaunaAngle(0, 180, 13), 347);
-    EXPECT_EQ(Client::Fauna::TurnFaunaAngle(180, 0, 13), 193);
-    EXPECT_EQ(Client::Fauna::TurnFaunaAngle(359, 0, 13), 12);
+    const double original = FlownFor(Client::Kernel::StepTime(Client::Kernel::StepRate::Original), 25);
+    EXPECT_DOUBLE_EQ(original, 625);
+    EXPECT_NEAR(FlownFor(Client::Kernel::StepTime(Client::Kernel::StepRate::Sixty), 60), original, 1e-2);
+}
+// The original turns 13 degrees a step: 39 in 120 ms. At 60 the turn is within one step of it at the same instant.
+TEST_F(FaunaStepTest, AtSixtyABirdTurnsTowardItsFlockAsFast)
+{
+    const Client::Kernel::StepTime sixty(Client::Kernel::StepRate::Sixty);
+    const float original = TurnedFor(Client::Kernel::StepTime(Client::Kernel::StepRate::Original), 3);
+    EXPECT_FLOAT_EQ(original, 39);
+    EXPECT_NEAR(TurnedFor(sixty, 7), original, sixty.Rate(13.0f));
+}
+TEST_F(FaunaStepTest, AtSixtyABirdsTimerCountsTheOriginalsSteps)
+{
+    Client::Kernel::StepTime sixty(Client::Kernel::StepRate::Sixty);
+    std::uint8_t alive = 1;
+    std::int32_t state = 0;
+    std::int32_t timer = 100;
+    glm::vec3 angles{};
+    const std::uint16_t attributes = 0;
+    for (int step = 0; step < 60; ++step)
+    {
+        sixty.Advance();
+        Client::Fauna::FinishOrdinaryBirdMotion({alive, state, timer, angles}, m_map, attributes, sixty);
+    }
+    EXPECT_EQ(timer, 75);
+}
+TEST_F(FaunaStepTest, WholeSteeringPreservesTheNativeEqualityAndOppositeTies)
+{
+    EXPECT_EQ(Client::Fauna::TurnFaunaAngle(90.0f, 90, 13.0f), 180.0f);
+    EXPECT_EQ(Client::Fauna::TurnFaunaAngle(0.0f, 180, 13.0f), 347.0f);
+    EXPECT_EQ(Client::Fauna::TurnFaunaAngle(180.0f, 0, 13.0f), 193.0f);
+    EXPECT_EQ(Client::Fauna::TurnFaunaAngle(359.0f, 0, 13.0f), 12.0f);
 }
 TEST_F(FaunaStepTest, TheOrdinaryFamiliesAndAtlansRunBothRealSteps)
 {

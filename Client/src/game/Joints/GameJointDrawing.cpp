@@ -6,10 +6,12 @@
 
 #include "Crt/CrtRandom.h"
 #include "Kernel/JointRequest.h"
+#include "Kernel/StepTime.h"
 #include "Kernel/GameTailDrawingPrimitives.h"
 #include "Fauna/FaunaObject.h"
 #include "Kernel/ActorState.h"
 #include "Joints/JointKernels.h"
+#include "Joints/JointPace.h"
 #include "Core/Expected.h"
 #include "Render/ModelBatch.h"
 #include "Render/TextureSlot.h"
@@ -66,19 +68,20 @@ glm::vec3 JointCenter(const Kernel::JointState& joint, std::size_t segment)
 
 void IcarusSprites(Kernel::JointState& joint, const JointDrawResources& resources)
 {
-    if (!resources.originalFrame && !joint.icarusRotations.has_value())
-        return; // Without a previous original sample, do not invent turns for the intermediate draws.
-    if (resources.originalFrame)
+    const Kernel::StepTime& time = resources.time != nullptr ? *resources.time : Kernel::OriginalStepTime();
+    // The turns are drawn anew once per drawn frame and kept between them.
+    const bool sampled = resources.originalFrame && time.DrawnFrame(); // 0x53cd83
+    if (!sampled && !joint.icarusRotations.has_value())
+        return;
+    if (sampled)
         joint.icarusRotations = std::array<float, 2>{};
     const auto center = JointCenter(joint, 0);
     const float firstScale = joint.subtype == 6 ? 0.5f : 0.3f;
     const float secondScale = joint.subtype == 6 ? 1.5f : 1.0f;
-    const auto first =
-        resources.originalFrame ? static_cast<float>(resources.random.Next() % 360) : (*joint.icarusRotations)[0];
+    const auto first = sampled ? static_cast<float>(resources.random.Next() % 360) : (*joint.icarusRotations)[0];
     (*joint.icarusRotations)[0] = first;
     static_cast<void>(resources.sprites.Create(0x62b, center, firstScale, joint.light, first, 3));
-    const auto second =
-        resources.originalFrame ? static_cast<float>(resources.random.Next() % 360) : (*joint.icarusRotations)[1];
+    const auto second = sampled ? static_cast<float>(resources.random.Next() % 360) : (*joint.icarusRotations)[1];
     (*joint.icarusRotations)[1] = second;
     static_cast<void>(resources.sprites.Create(0x5fd, center, secondScale, joint.light, second, 3));
 }
@@ -325,6 +328,7 @@ Core::Expected<void, std::string> DrawJointsChecked(Render::ModelBatch& batch, s
             state.depthTest = false;
             batch.ApplyState(state);
         }
+        const FlowingTail flowing(joint, resources != nullptr ? resources->time : nullptr);
         if (auto drawn = CommonJoint(batch, joint, resources); !drawn.HasValue())
             return drawn;
         if (joint.type == 0x619 && joint.subtype == 8)

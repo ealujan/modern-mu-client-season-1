@@ -6,6 +6,7 @@
 #include "Models/ObjectState.h"
 #include "Models/Pose.h"
 #include "Models/Skeleton.h"
+#include "Particles/StepEmissions.h"
 
 #include <glm/ext/vector_float3.hpp>
 
@@ -159,6 +160,23 @@ struct ModelEffectOwner
     const bool* seen = nullptr;
 };
 
+// +0x111 at 0xff: the effect's action ended (0x52cc7b) and nothing animates it.
+inline constexpr std::uint8_t EndedEffectAction = 0xff;
+
+// MuRet's own (ADR 0030): what an effect's last original step changed, which the 60 FPS steps up to the next 40 ms mark
+// go on with.
+struct ModelEffectStepChange
+{
+    glm::vec3 motion{};
+    glm::vec3 turn{};
+    float growth = 0.0f;
+    float fade = 0.0f;
+    glm::vec3 shade{};
+    float keys = 0.0f;
+    // The lives it counted, for the draws that grow or fade with the life.
+    float lives = 0.0f;
+};
+
 // The fields shared by the 0x1d4-byte effects.
 struct ModelEffect
 {
@@ -189,6 +207,9 @@ struct ModelEffect
     glm::vec3 start{}; // +0x17c, the start
     // MuRet's own: the position before the last step, to draw between two steps (D-C4).
     glm::vec3 previousPosition{};
+    ModelEffectStepChange stepChange{};
+    // MuRet's own (ADR 0030): what its last own step left for the draw, for the 60 FPS steps up to the next mark.
+    Particles::StepEmissions emissions{};
     std::int32_t textureFrame = 0;           // +0x1c4: signed selector of the 0x14e decal at 0x52d8f2.
     std::uint32_t textureTime = 0;           // +0x1c0: the timeGetTime() of the 0x14e decal's last change.
     const std::int16_t* itemType = nullptr;  // the effect's +0x108 → the durable owner's +0x8c, for 0xf4/0xfa.

@@ -294,6 +294,8 @@ struct ItemDrawContext
     // +0x10, +0x1c, light, 5, object, −1, 0, 0, 0, 0) turn off the skull stack of the object and create it again with
     // the light 0x60b3d0 received. Bound by whoever knows the object; without it, such an object stops.
     std::function<Core::Expected<void, std::string>(const glm::vec3& light)> stackTheSkull{};
+    // The world's time base, for what an original frame emits once (ADR 0030); without it, the original's.
+    const Kernel::StepTime* time = nullptr;
 };
 
 // The object's meshes skinned as its draw poses them, for a pass that lends them to DrawItemMeshPass; none with the

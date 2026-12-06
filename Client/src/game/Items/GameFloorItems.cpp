@@ -5,6 +5,7 @@
 #include "Crt/CrtRandom.h"
 #include "Math/OriginalRotation.h"
 #include "Kernel/DrawTailState.h"
+#include "Kernel/StepTime.h"
 #include "Particles/Particles.h"
 #include "Terrain/TerrainHeight.h"
 
@@ -148,6 +149,8 @@ namespace
 Core::Expected<void, std::string> Spark(Kernel::FloorItemState& item, const FloorItemStepContext& context)
 {
     constexpr std::int32_t Interval = 48;
+    if (!context.time.ReferenceStep()) // 0x608798
+        return {};
     const auto old = item.effectCounter;
     item.effectCounter = std::bit_cast<std::int32_t>(std::bit_cast<std::uint32_t>(old) + 1u);
     if (old % Interval != 0)
@@ -177,8 +180,11 @@ Core::Expected<void, std::string> StepFloorItems(std::span<Kernel::FloorItemStat
     {
         if (!item.alive)
             continue;
-        item.position.z = static_cast<float>(static_cast<double>(item.dropSpeed) + item.position.z);
-        item.dropSpeed = static_cast<float>(static_cast<double>(item.dropSpeed) - 6.0);
+        constexpr float Gravity = 6.0f; // 0x6b87f4
+        item.position.z =
+            static_cast<float>(static_cast<double>(context.time.Rate(item.dropSpeed)) + item.position.z); // 0x60889b
+        item.dropSpeed =
+            static_cast<float>(static_cast<double>(item.dropSpeed) - context.time.Rate(Gravity)); // 0x6088ad
         constexpr float GroundHeight = 30.0f; // 6088c5:6b8858=00 00 f0 41.
         double ground = Terrain::TerrainHeightAt(context.heights, context.attributes, item.position.x, item.position.y,
                                                  context.fixedHeight) +

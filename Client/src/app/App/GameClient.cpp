@@ -295,6 +295,11 @@ const Kernel::WorldState& GameClient::World() const
     return m_world;
 }
 
+Session::ModuleStates& GameClient::States()
+{
+    return m_states;
+}
+
 std::uint32_t GameClient::RandomState() const
 {
     return m_cloth.random.State();
@@ -459,6 +464,7 @@ Core::Expected<void, std::string> GameClient::BeforeSceneDraw()
 
 Core::Expected<void, std::string> GameClient::AfterSceneDraw(Render::Frame::SceneCanvas& canvas)
 {
+    m_pacing.time.Drawn();
     return m_screenshots.AfterTheDraw(ScreenshotFrame(), canvas, m_devices.screenReader);
 }
 } // namespace Client::App

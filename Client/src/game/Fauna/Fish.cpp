@@ -14,6 +14,7 @@
 #include "Math/Angles.h"
 #include "Math/FloatConstants.h"
 #include "Fauna/IFishStepServices.h"
+#include "Kernel/StepTime.h"
 
 namespace Client::Fauna
 {
@@ -461,7 +462,8 @@ private:
             if (!borrowed)
                 return false;
             borrowed->action = fish.action;
-            const float speed = static_cast<float>(static_cast<double>(fish.speed) * 0.5);
+            const float speed =
+                m_services.Time().Rate(static_cast<float>(static_cast<double>(fish.speed) * 0.5)); // 0x447642
             if (!Accept(m_services.AdvanceModel(*borrowed, fish, speed)))
                 return false;
         }
@@ -473,7 +475,8 @@ private:
                 return false;
             const double shifted = *product + 0.5;
             fish.oscillation = static_cast<float>(shifted);
-            fish.phase = static_cast<float>(static_cast<double>(fish.phase) + Tenth);
+            fish.phase =
+                static_cast<float>(static_cast<double>(fish.phase) + m_services.Time().Rate(Tenth)); // 0x44768e
         }
         const auto movement = FishMovementFor(model, fish.timer);
         const auto mode = movement == FishMovement::Complete ? FishMovementMode(model) : 0;
@@ -496,11 +499,12 @@ private:
         auto output = Read(m_services.Rotate(glm::vec3(length, 0, 0), fish.matrix));
         if (!output)
             return false;
-        fish.position.x = static_cast<float>(static_cast<double>(output->x) + fish.position.x);
+        const auto& time = m_services.Time();
+        fish.position.x = static_cast<float>(static_cast<double>(time.Rate(output->x)) + fish.position.x); // 0x44772f
         const float savedX = fish.position.x;
-        fish.position.y = static_cast<float>(static_cast<double>(output->y) + fish.position.y);
+        fish.position.y = static_cast<float>(static_cast<double>(time.Rate(output->y)) + fish.position.y); // 0x44773b
         const float savedY = fish.position.y;
-        fish.position.z = static_cast<float>(static_cast<double>(output->z) + fish.position.z);
+        fish.position.z = static_cast<float>(static_cast<double>(time.Rate(output->z)) + fish.position.z); // 0x44774a
         auto height = Read(m_services.Height(savedX, savedY));
         if (!height)
             return false;
@@ -537,7 +541,8 @@ private:
         auto sound = Read(m_services.Random());
         if (!sound)
             return false;
-        if (*sound % 256 == 0 && (!Context(fish) || !Accept(m_services.Sound(15, fish.context, 0))))
+        if (m_services.Time().Chance(256, *sound) && // 0x44793a
+            (!Context(fish) || !Accept(m_services.Sound(15, fish.context, 0))))
             return false;
         return true;
     }
@@ -612,13 +617,15 @@ private:
     }
     bool Epilogue(FishStepView& fish)
     {
-        fish.timer = std::bit_cast<std::int32_t>(static_cast<std::uint32_t>(fish.timer) - 1U);
+        const auto& time = m_services.Time();
+        if (time.ReferenceStep()) // 0x44796c
+            fish.timer = std::bit_cast<std::int32_t>(static_cast<std::uint32_t>(fish.timer) - 1U);
         if (fish.timer <= 0 && fish.model != Bug01Model)
         {
             auto reset = Read(m_services.Random());
             if (!reset)
                 return false;
-            if (*reset % 64 == 0)
+            if (time.Chance(64, *reset)) // 0x44797e
             {
                 auto timer = Read(m_services.Random());
                 if (!timer)

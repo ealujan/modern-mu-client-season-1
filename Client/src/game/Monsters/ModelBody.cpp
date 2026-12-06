@@ -222,8 +222,9 @@ void LookAtTheTarget(Kernel::ActorState& actor, const Kernel::ActorState& target
             actor.headTurn.target[axis] += FullTurn;
 }
 
-Core::Expected<void, std::string>
-SetTheModelHeadTarget(Kernel::ActorState& actor, std::span<const Kernel::ActorState> pool, Crt::CrtRandom& random)
+Core::Expected<void, std::string> SetTheModelHeadTarget(Kernel::ActorState& actor,
+                                                        std::span<const Kernel::ActorState> pool,
+                                                        Crt::CrtRandom& random, const Kernel::StepTime& time)
 {
     const std::uint8_t action = actor.animation.action;
     if (action == DyingAction)
@@ -231,7 +232,7 @@ SetTheModelHeadTarget(Kernel::ActorState& actor, std::span<const Kernel::ActorSt
     if (action == 0)
     {
         constexpr int OneIn = 32;
-        if (random.Next() % OneIn != 0)
+        if (!time.Chance(OneIn, random)) // 0x4ea1ab
             return {};
         constexpr int TurnSpan = 128;
         constexpr int TurnCentre = 64;

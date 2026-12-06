@@ -1,0 +1,368 @@
+address	file	function	what	class	test
+0x4fb30d	game/Actors/ActorDying.cpp	FlyFromTheCastle	the Chaos Castle death flight's lift per step	rate	-
+0x4fb322	game/Actors/ActorDying.cpp	FlyFromTheCastle	the Chaos Castle death flight's height per step	rate	-
+0x4fb334	game/Actors/ActorDying.cpp	FlyFromTheCastle	the Chaos Castle death flight's turn per step	rate	-
+0x4fb343	game/Actors/ActorDying.cpp	FlyFromTheCastle	the Chaos Castle death flight's spin per step	rate	-
+0x51fd62	game/Actors/ActorDying.cpp	FlyFromThePush	a pushed death's flight, x per step	rate	-
+0x51fd6e	game/Actors/ActorDying.cpp	FlyFromThePush	a pushed death's flight, y per step	rate	-
+0x51fd77	game/Actors/ActorDying.cpp	FlyFromThePush	a pushed death's flight, z per step	rate	-
+0x4fbad0	game/Actors/ActorDying.cpp	FadeTheDying	the dying body's sink per step	rate	CharacterStepTest.AtSixtyADyingCharacterFadesAndSinksOnEveryStep
+0x4fbb8b	game/Actors/ActorDying.cpp	StepTheChaosCastleDeath	the Chaos Castle death's bursts, once per 40 ms	hidden-counter	-
+0x4fbc3f	game/Actors/ActorDying.cpp	StepThePushedDeath	a pushed death's lift per step	rate	-
+0x4fbc51	game/Actors/ActorDying.cpp	StepThePushedDeath	a pushed death's gravity per step	rate	-
+0x4fbc84	game/Actors/ActorDying.cpp	StepThePushedDeath	a pushed death's sparks, once per 40 ms	hidden-counter	-
+0x4fba5f	game/Actors/ActorDying.cpp	StepActorDying	the dying time per step	rate	CharacterStepTest.AtSixtyADyingCharacterFadesAndSinksOnEveryStep
+0x4fbd52	game/Actors/ActorDying.cpp	StepActorDying	the underwater bubbles of a death, once per 40 ms	hidden-counter	-
+0x4f37c0	game/Actors/ActorWalk.cpp	UpdateRun	the run counter (+0x1e4) counts the 40 ms steps before running	hidden-counter	SixtyFpsMotionTest.AWalkArrivesAtTheSameInstant
+0x508a80	game/Actors/CharacterPosition.cpp	TryUpdateCharacterPosition	the walk's distance and its bob's phase per step	rate	SixtyFpsMotionTest.AWalkArrivesAtTheSameInstant
+0x4fd77b	game/Actors/CharacterStep.cpp	StepTheBody	the rest of the body's step after the keys (DieAgain, the rand() % 6, the emitters, the flare, the attack counter, the removal) on the 40 ms marks	hidden-counter	SixtyFpsMotionTest.AnAttackTakesTheOriginalsTimeToWithinAStep
+0x4f9774	game/Actors/CharacterStep.cpp	AdvanceTheBody	the body's animation keys per step	rate	SixtyFpsMotionTest.AnAttackTakesTheOriginalsTimeToWithinAStep
+0x4fb898	game/Actors/CharacterStep.cpp	SlideShare	the share of the way a slide closes per step	decay	CharacterStepTest.AtSixtyADfSlideMovesOnEveryStep
+0x4fb43b	game/Actors/CharacterStep.cpp	SlideInTheChaosCastle	the Chaos Castle slide's count (+0x399) on the 40 ms marks	hidden-counter	-
+0x4fb8ec	game/Actors/CharacterStep.cpp	SlideToTheTarget	the slide's count (+0x399) on the 40 ms marks	hidden-counter	CharacterStepTest.AtSixtyADfSlideMovesOnEveryStep
+0x4fd6fe	game/Actors/CharacterStep.cpp	StepBeforeTheDying	the hero's own timers on the 40 ms marks	hidden-counter	-
+0x4fb3a5	game/Actors/CharacterStep.cpp	StepBeforeTheDying	the spin of skills 8 and 9 per step	rate	CharacterStepTest.AtSixtyTheSpinTurnsOnEveryStep
+0x4fb3ae	game/Actors/CharacterStep.cpp	StepBeforeTheDying	the spin's count (+0x398) on the 40 ms marks	hidden-counter	CharacterStepTest.AtSixtyTheSpinTurnsOnEveryStep
+0x50c328	game/Actors/Drawing/CharacterCloth.cpp	CharacterCloth::FrameTheMonsterCloth	the monster grid cloth's 5 substeps per drawn frame	rate	-
+0x50db0c	game/Actors/Drawing/CharacterCloth.cpp	CharacterCloth::Advance	the character cloth's 5 substeps per drawn frame, the same shortened ones on every step	rate	CharacterClothTest.AtSixtyEachDrawRunsTheSameSteps
+0x5099a2	game/Actors/Drawing/GameHanging.cpp	AnimateThePart	a hanging part's keys per drawn frame (pets, wings)	rate	SixtyFpsMotionTest.APetAdvancesTheSameKeysPerSecond
+0x414555	game/Actors/Drawing/GameHanging.cpp	DrawMuSign	the MuSign layer's keys per drawn frame	rate	-
+0x50bba0	game/Actors/Drawing/MonsterCloth.cpp	MonsterMeshCloth::Frame	the monster mesh cloth's 5 substeps per drawn frame, the same shortened ones on every step	rate	MonsterMeshClothTest.AtSixtyEachFrameRunsTheSameSteps
+0x60d3d7	game/Actors/Drawing/PartCloth.cpp	PartCloth::Frame	an item part cloth's 5 substeps per drawn frame, the same shortened ones on every step	rate	PartClothTest.AtSixtyEachFrameRunsTheSameSteps
+0x4ea270	game/Actors/MovePath.cpp	UpdateHeading	the turn closes half the angle per step	decay	SixtyFpsMotionTest.AWalkArrivesAtTheSameInstant
+0x4ea711	game/Actors/MovePath.cpp	NearTheTarget	the snap onto the last target from within the 20 units, the share one step walks	rate	SixtyFpsMotionTest.AWalkEndsWithoutALunge
+0x636008	game/Camera/GameCamera.cpp	AdvanceZoom	the zoom's 10 per drawn frame, up to 210 and down to 0	rate	GameCameraTest.AtSixtyTheZoomAndTheDistanceTakeTheOriginalsTime
+0x636241	game/Camera/GameCamera.cpp	DistanceShare	a third of the gap to the target distance per drawn frame	decay	GameCameraTest.AtSixtyTheZoomAndTheDistanceTakeTheOriginalsTime
+0x557664	game/Chat/ChatBubbles.cpp	StepTheChatBubbles	a bubble's three clocks on the 40 ms marks	hidden-counter	ChatBubblesTest.AtSixtyABubbleStaysAsLong
+0x548f4e	game/Combat/DamageNumberDrawing.cpp	StepDamage	a damage number's wait on the 40 ms marks	hidden-counter	GameDrawTailTest.AtSixtyADamageNumberRisesAsHighAndLivesAsLong
+0x548f5b	game/Combat/DamageNumberDrawing.cpp	StepDamage	a damage number's rise per step	rate	GameDrawTailTest.AtSixtyADamageNumberRisesAsHighAndLivesAsLong
+0x548f64	game/Combat/DamageNumberDrawing.cpp	StepDamage	a damage number's slowdown per step	rate	GameDrawTailTest.AtSixtyADamageNumberRisesAsHighAndLivesAsLong
+0x548f80	game/Combat/DamageNumberDrawing.cpp	StepDamage	a damage number's shrink per step	rate	GameDrawTailTest.AtSixtyADamageNumberRisesAsHighAndLivesAsLong
+0x4e9a12	game/Effects/ObjectAlpha.cpp	StepObjectAlpha	the alpha's share of the gap to its target per step (mode 0)	decay	ObjectAlphaTest.AtSixtyTheFadeTakesTheOriginalsTime
+0x4e99a9	game/Effects/ObjectAlpha.cpp	StepObjectAlpha	the alpha's 0.05 per step (the other modes)	rate	ObjectAlphaTest.AtSixtyTheFadeTakesTheOriginalsTime
+0x446962	game/Fauna/Birds.cpp	FinishOrdinaryBirdMotion	a bird's timer	hidden-counter	FaunaStepTest.AtSixtyABirdsTimerCountsTheOriginalsSteps
+0x44613e	game/Fauna/Birds.cpp	Prefix	the storm's lightning, one in 40 per step	chance	-
+0x4462e1	game/Fauna/Birds.cpp	SpecialBirth	a storm bird's birth, one in 300 per step	chance	-
+0x44675d	game/Fauna/Birds.cpp	SpecialMotion	a storm bird's flight along x per step	rate	-
+0x446767	game/Fauna/Birds.cpp	SpecialMotion	a storm bird's flight along y per step	rate	-
+0x44677c	game/Fauna/Birds.cpp	SpecialMotion	a storm bird's flight along z per step	rate	-
+0x4467c0	game/Fauna/Birds.cpp	SpecialMotion	a storm bird's timer	hidden-counter	-
+0x4467e3	game/Fauna/Birds.cpp	SpecialMotion	a storm bird's wave phase per step	rate	-
+0x4467fe	game/Fauna/Birds.cpp	SpecialMotion	a storm bird's cry, one in 128 per step	chance	-
+0x4469a8	game/Fauna/Birds.cpp	OrdinaryAudio	a bird's first song, one in 512 per step	chance	-
+0x4469ca	game/Fauna/Birds.cpp	OrdinaryAudio	a bird's second song, one in 512 per step	chance	-
+0x4469ec	game/Fauna/Birds.cpp	OrdinaryAudio	a bat's squeak, one in 256 per step	chance	-
+0x446a1c	game/Fauna/Birds.cpp	OrdinaryAudio	a crow's caw, one in 128 per step	chance	-
+0x446717	game/Fauna/Birds.cpp	Update	a bird's keys per step (0x44685a for the ordinary ones)	rate	-
+0x446293	game/Fauna/Birds.cpp	StepBirds	Kalima's bird births, one in 10 per step	chance	-
+0x445a94	game/Fauna/FaunaBirdHandlers.cpp	MoveButterfly	a butterfly's new heading, one in 32 per step	chance	-
+0x445afa	game/Fauna/FaunaBirdHandlers.cpp	MoveButterfly	a butterfly's climb nudge per step	rate	-
+0x445b2c	game/Fauna/FaunaBirdHandlers.cpp	MoveButterfly	a low butterfly's climb settling toward its rise (0x445b32)	decay	-
+0x445b54	game/Fauna/FaunaBirdHandlers.cpp	MoveButterfly	a high butterfly's climb settling toward its fall (0x445b5a)	decay	-
+0x445b7c	game/Fauna/FaunaBirdHandlers.cpp	MoveButterfly	a butterfly's height jitter per step	rate	-
+0x445c2f	game/Fauna/FaunaBirdHandlers.cpp	MoveBirdOrCrow	a flying bird's height jitter per step	rate	-
+0x445cce	game/Fauna/FaunaBirdHandlers.cpp	MoveBirdOrCrow	a perched bird's take-off, one in 256 per step	chance	-
+0x445d28	game/Fauna/FaunaBirdHandlers.cpp	MoveBirdOrCrow	a rising bird's height jitter per step	rate	-
+0x445d34	game/Fauna/FaunaBirdHandlers.cpp	MoveBirdOrCrow	a rising bird's shrink per step	rate	-
+0x439aaa	game/Fauna/FaunaBirdHandlers.cpp	MoveMonster34	a Kalima bird's turn per step	rate	-
+0x439ab3	game/Fauna/FaunaBirdHandlers.cpp	MoveMonster34	a Kalima bird's turn flip, one in 5 per step	chance	-
+0x439ae4	game/Fauna/FaunaBirdHandlers.cpp	MoveMonster34	a leaving Kalima bird's fade per step	decay	-
+0x439af6	game/Fauna/FaunaBirdHandlers.cpp	MoveMonster34	a leaving Kalima bird's growth per step	rate	-
+0x439b05	game/Fauna/FaunaBirdHandlers.cpp	MoveMonster34	a leaving Kalima bird's pitch per step	rate	-
+0x445e1c	game/Fauna/FaunaBirdHandlers.cpp	MoveRidingSpear	a riding spear's flight along x per step	rate	-
+0x445e2d	game/Fauna/FaunaBirdHandlers.cpp	MoveRidingSpear	a riding spear's flight along y per step	rate	-
+0x445e58	game/Fauna/FaunaBirdHandlers.cpp	MoveRidingSpear	a riding spear's weave per step	rate	-
+0x445e8f	game/Fauna/FaunaBirdHandlers.cpp	MoveRidingSpear	a riding spear's end, one in 5120 per step	chance	-
+0x446006	game/Fauna/FaunaBirdHandlers.cpp	CommonMotion	Atlans' fish-bird speed phase per step	rate	-
+0x44605b	game/Fauna/FaunaBirdHandlers.cpp	CommonMotion	a bird's flight along x per step	rate	FaunaStepTest.AtSixtyABirdFliesAsFarInTheSameTime
+0x446069	game/Fauna/FaunaBirdHandlers.cpp	CommonMotion	a bird's flight along y per step	rate	FaunaStepTest.AtSixtyABirdFliesAsFarInTheSameTime
+0x446072	game/Fauna/FaunaBirdHandlers.cpp	CommonMotion	a bird's flight along z per step	rate	FaunaStepTest.AtSixtyABirdFliesAsFarInTheSameTime
+0x4460e9	game/Fauna/FaunaBirdHandlers.cpp	CommonMotion	a bird's leaving, one in 512 per step	chance	-
+0x445a75	game/Fauna/FaunaBirdHandlers.cpp	RunFaunaBirdHandler	a bat's wave phase per step	rate	-
+0x4e9b5f	game/Fauna/FaunaMotion.cpp	SteerFauna	a bird's or a fish's turn toward its flock per step	rate	FaunaStepTest.AtSixtyABirdTurnsTowardItsFlockAsFast
+0x447642	game/Fauna/Fish.cpp	Update	a fish's keys per step	rate	-
+0x44768e	game/Fauna/Fish.cpp	Update	an Atlans fish's sway phase per step	rate	-
+0x44772f	game/Fauna/Fish.cpp	FullMovement	a fish's swim along x per step	rate	FishLifecycleTest.AtSixtyAFishSwimsAsFarInTheSameTime
+0x44773b	game/Fauna/Fish.cpp	FullMovement	a fish's swim along y per step	rate	FishLifecycleTest.AtSixtyAFishSwimsAsFarInTheSameTime
+0x44774a	game/Fauna/Fish.cpp	FullMovement	a fish's swim along z per step	rate	FishLifecycleTest.AtSixtyAFishSwimsAsFarInTheSameTime
+0x44793a	game/Fauna/Fish.cpp	FullMovement	a rat's squeak, one in 256 per step	chance	-
+0x44796c	game/Fauna/Fish.cpp	Epilogue	a fish's timer	hidden-counter	FishLifecycleTest.AtSixtyAFishsTimerCountsTheOriginalsSteps
+0x44797e	game/Fauna/Fish.cpp	Epilogue	a fish's new timer, one in 64 per step	chance	-
+0x60889b	game/Items/GameFloorItems.cpp	StepFloorItems	a floor item's fall per step	rate	GameDrawTailTest.AtSixtyAFloorItemLandsAtTheSameInstantAndSparksAsOften
+0x6088ad	game/Items/GameFloorItems.cpp	StepFloorItems	a floor item's gravity per step	rate	GameDrawTailTest.AtSixtyAFloorItemLandsAtTheSameInstantAndSparksAsOften
+0x608798	game/Items/GameFloorItems.cpp	Spark	the floor sparks' count (+0x4) on the 40 ms marks	hidden-counter	GameDrawTailTest.AtSixtyAFloorItemLandsAtTheSameInstantAndSparksAsOften
+0x4fb91f	game/Monsters/MonsterStepCases.cpp	StepTheFallingBall	the 0xf1 ball's fall per step	rate	MonsterStepCasesTest.AtSixtyTheFallingBallFallsAndSpinsAsFarInTheSameTime
+0x4fb936	game/Monsters/MonsterStepCases.cpp	StepTheFallingBall	the 0xf1 ball's gravity per step	rate	MonsterStepCasesTest.AtSixtyTheFallingBallFallsAndSpinsAsFarInTheSameTime
+0x4fb976	game/Monsters/MonsterStepCases.cpp	StepTheFallingBall	the 0xf1 ball's spin, x per step	rate	MonsterStepCasesTest.AtSixtyTheFallingBallFallsAndSpinsAsFarInTheSameTime
+0x4fb982	game/Monsters/MonsterStepCases.cpp	StepTheFallingBall	the 0xf1 ball's spin, y per step	rate	MonsterStepCasesTest.AtSixtyTheFallingBallFallsAndSpinsAsFarInTheSameTime
+0x4fb991	game/Monsters/MonsterStepCases.cpp	StepTheFallingBall	the 0xf1 ball's spin, z per step	rate	MonsterStepCasesTest.AtSixtyTheFallingBallFallsAndSpinsAsFarInTheSameTime
+0x4fb99d	game/Monsters/MonsterStepCases.cpp	StepTheFallingBall	the 0xf1 ball's spin damping per step	decay	MonsterStepCasesTest.AtSixtyTheFallingBallFallsAndSpinsAsFarInTheSameTime
+0x4fc7a4	game/Monsters/NpcChatter.cpp	SayTheNpcLine	an NPC's line, one in two per step	chance	-
+0x59e248	game/Movement/GameMovement.cpp	ProcessInput	the click repeat count (MouseUpdateTime) on the 40 ms marks	hidden-counter	-
+0x59af0a	game/Movement/GameMovement.cpp	StepTheCounter	the warp wait on the 40 ms marks	hidden-counter	-
+0x59b34b	game/Movement/GameHeroFacing.cpp	StepHeroFacing	the standing count before the hero turns to the mouse on the 40 ms marks	hidden-counter	SixtyFpsMotionTest.AStandingHeroTurnsToTheMouseAfterTheOriginalsTime
+0x4e9a12	game/Pets/DarkHorse.cpp	FadeInDarkHorse	the dark horse's fade in per step	decay	HelperTableTest.AtSixtyTheHorseFadesInAndTakesItsKeysInTheOriginalsTime
+0x445039	game/Pets/DarkHorse.cpp	AdvanceDarkHorse	the dark horse's keys per step	rate	HelperTableTest.AtSixtyTheHorseFadesInAndTakesItsKeysInTheOriginalsTime
+0x444831	game/Pets/HelperStepParts.cpp	FadeWithTheRider	a helper's fade out with its rider, per step	rate	-
+0x44416b	game/Pets/HelperTable.cpp	StepTheDarkHorse	the dark horse's dust, breath, quake and orbits, once per 40 ms	hidden-counter	HelperTableTest.AtSixtyTheRearingCountsTheQuakeOnceAnOriginalStep
+0x4449bf	game/Pets/PetHelperSteps.cpp	StepRidingHelper	a galloping helper's dust, once per 40 ms	hidden-counter	-
+0x444c55	game/Pets/PetHelperSteps.cpp	StepFenrir	Fenrir's dust and sparks, once per 40 ms	hidden-counter	-
+0x444f64	game/Pets/PetHelperSteps.cpp	SparkleTheGuardianAngel	the guardian angel's sparkle, once per 40 ms	hidden-counter	-
+0x4450a8	game/Pets/PetHelperSteps.cpp	FlyTheGuardianAngel	the guardian angel's turn per step	rate	-
+0x4450de	game/Pets/PetHelperSteps.cpp	FlyTheGuardianAngel	the guardian angel's move in x per step	rate	-
+0x4450e8	game/Pets/PetHelperSteps.cpp	FlyTheGuardianAngel	the guardian angel's move in y per step	rate	-
+0x4450f1	game/Pets/PetHelperSteps.cpp	FlyTheGuardianAngel	the guardian angel's move in z per step	rate	-
+0x445111	game/Pets/PetHelperSteps.cpp	FlyTheGuardianAngel	the guardian angel's height jitter per step	rate	-
+0x445117	game/Pets/PetHelperSteps.cpp	FlyTheGuardianAngel	the guardian angel's new course, one in 32 a step	chance	-
+0x4451f0	game/Pets/PetHelperSteps.cpp	FlyTheGuardianAngel	the guardian angel's climb per step	rate	-
+0x445215	game/Pets/PetHelperSteps.cpp	FlyTheGuardianAngel	the guardian angel's descent per step	rate	-
+0x636dce	game/Scenes/GameStepStages.cpp	CalmTheCameraShake	the camera shake's 0.2 per step	decay	SixtyFpsMotionTest.TheCameraShakeCalmsInTheSameTime
+0x637078	game/Scenes/GameStepStages.cpp	StepTheFloorItems	the floor items' step	stage	-
+0x6370f9	game/Scenes/GameStepStages.cpp	StepTheChatBubbles	the chat bubbles' step	stage	-
+0x637114	game/Scenes/GameStepStages.cpp	StepTheDamageNumbers	the damage numbers' step	stage	-
+0x63712d	game/Scenes/GameStepStages.cpp	StepTheGroundMarks	the ground marks' step	stage	-
+0x637082	game/Scenes/GameStepStages.cpp	StepTheLeaves	the leaves, the rain and the snow	stage	-
+0x6370ea	game/Scenes/GameStepStages.cpp	StepTheFauna	the birds and the fish	stage	-
+0	game/Scenes/GameStepStages.cpp	ForgetTheFaunaSounds	MuRet's: the fauna's sounds of the last step are forgotten, no amount	none	-
+0x6370f4	game/Scenes/GameStepStages.cpp	StepTheHelpers	the helpers	stage	-
+0x5490a4	game/Terrain/GroundMarks.cpp	StepMark	a ground mark's life on the 40 ms marks	hidden-counter	GroundMarksTest.AtSixtyAMarkAgesInTheOriginalsTime
+0x5490c5	game/Terrain/GroundMarks.cpp	StepMark	the shrinking mark's 0.05 per step	rate	GroundMarksTest.AtSixtyAMarkAgesInTheOriginalsTime
+0x5490ef	game/Terrain/GroundMarks.cpp	StepMark	the blood mark's growth per step	rate	GroundMarksTest.AtSixtyAMarkAgesInTheOriginalsTime
+0x530010	game/Weather/GameLeaves.cpp	StepRain	a raindrop's fall per step (0x52ffe0, 0x5300c0, 0x5301a0)	rate	GameLeavesTest.AtSixtyARainDropFallsInTheOriginalsTime
+0x530261	game/Weather/GameLeaves.cpp	Flutter	a drifting leaf's push per step	rate	-
+0x5302b6	game/Weather/GameLeaves.cpp	Flutter	a drifting leaf's drift per step	rate	-
+0x5302eb	game/Weather/GameLeaves.cpp	Flutter	a drifting leaf's spin push per step	rate	-
+0x530340	game/Weather/GameLeaves.cpp	Flutter	a drifting leaf's turn per step	rate	-
+0x530520	game/Weather/GameLeaves.cpp	StepGameLeaves	the rain's ramp toward its target on the 40 ms marks	hidden-counter	GameLeavesTest.AtSixtyTheRainRampsAsFast
+0x530421	game/Weather/Leaves.cpp	Fall	a falling leaf's push per step	rate	-
+0x530476	game/Weather/Leaves.cpp	Fall	a falling leaf's fall per step	rate	-
+0x5303c7	game/Weather/Leaves.cpp	Fall	a fallen leaf's fade per step	rate	-
+0x63706a	game/Scenes/GameStepStages.cpp	StepTheObjects	the world's objects (0x606560) with the preludes of 0x6061c0	stage	-
+0x6061c0	game/Scenes/GameObjectStep.cpp	RunTheObjectPreludes	the preludes (Kalima, Chaos Castle, Icarus, Blood Castle, Castle Siege), their selections and the collapse with its count run on the 40 ms marks	hidden-counter	-
+0x604cb2	game/WorldObjects/WorldObjects.cpp	AdvanceTheObject	an object's animation per step	rate	WorldObjectsTest.AtSixtyAnObjectFadesInTheOriginalsTime
+0x605a2b	game/WorldObjects/WorldObjects.cpp	ApplyLoginStepCases	the red whirlpool's turn per step	rate	WorldObjectsTest.AtSixtyAWhirlpoolTurnsAsFarInTheSameTime
+0x6059f4	game/WorldObjects/WorldObjects.cpp	ApplyLoginStepCases	the dark whirlpool's turn per step	rate	WorldObjectsTest.AtSixtyAWhirlpoolTurnsAsFarInTheSameTime
+0x604db9	game/WorldObjects/WorldObjects.cpp	StepLorenciaCases	the windows' stored flicker: a new one drawn on each flicker turn and glided to (0x52f4ad, 0x52f534)	stage	WorldObjectsTest.AtSixtyAWindowGlidesToTenFlickersASecond
+0x604f36	game/WorldObjects/WorldObjects.cpp	StepLorenciaCases	Bonfire01's stored light: a new one drawn on each flicker turn and glided to (0x52f4ad, 0x52f534)	stage	-
+0x60508f	game/WorldObjects/WorldObjects.cpp	StepDeviasCases	the 0x4e's stored flicker: a new one drawn on each flicker turn and glided to (0x52f4ad, 0x52f534)	stage	-
+0x605247	game/WorldObjects/WorldObjectStepServices.cpp	StepDeviasObjectDoor	a closing door's turn per step	rate	WorldObjectsTest.AtSixtyADoorClosesInTheOriginalsTime
+0x60525e	game/WorldObjects/WorldObjectStepServices.cpp	StepDeviasObjectDoor	a closing door's share of the way back per step	decay	WorldObjectsTest.AtSixtyADoorClosesInTheOriginalsTime
+0x425129	game/WorldObjects/WorldObjectStepServices.cpp	StepAidaObject	the Aida water's V scroll per step	rate	-
+0x43fffd	game/WorldObjects/WorldObjectStepServices.cpp	StepTrialsButterfly	the butterflies' 10 ms window is looked at on the 40 ms marks	hidden-counter	-
+0x4400e8	game/WorldObjects/WorldObjectStepServices.cpp	SwayTheTrialsObject	the 0x1b's sway added per step	rate	-
+0x52f4e4	game/Particles/ObjectFire.cpp	EmitObjectFire	a class 0 fire's particle, one step in two	chance	ObjectStepServicesTest.AtSixtyAFireThrowsAsManyParticlesASecond
+0x52f434	game/Particles/ObjectFire.cpp	EmitObjectFire	a class 1 or 2 fire's breath or smoke, one step in two	chance	-
+0x52f4ad	game/Particles/ObjectFire.cpp	FlickersAgain	a light the original draws again in every step to flicker (a class 0 fire's warm light; the lamps, 0x604ee9 and 0x604f5c; the stored lights of the windows, of Bonfire01 and of Devias' 0x4e; the torches of Land of Trials, 0x440142, Crywolf, 0x430497, and Castle Siege, 0x42c904; Aida's glows, 0x42517c) takes the level drawn on each flicker turn: every step at 25, ten a second at 60	hidden-counter	ObjectStepServicesTest.AtSixtyEveryFlickeringObjectLightGlidesToTenLevelsASecond
+0x52f534	game/Particles/ObjectFire.cpp	FlickeringIntensity	that light goes from the level it showed on its last turn to the one it took there a sixth of the way in each step at 60	rate	StepTimeTest.AtSixtyAFlickerTakesTenLevelsASecondAndGlidesToEach
+0x604aee	game/Events/EventMapObjectStep.cpp	StepDevilSquarePrelude	Devil Square's flash, one step in 100 inside its window	chance	-
+0x60556e	game/MapScripts/Atlans/AtlansObjectStep.cpp	StepBubbles	the bubbles' phase and their emission on the 40 ms marks	hidden-counter	-
+0x604fb4	game/MapScripts/Dungeon/DungeonObjectStep.cpp	StepDungeonObject	the 0x34's falling stone, one step in three	chance	-
+0x605476	game/MapScripts/Dungeon/DungeonObjectStep.cpp	StepLostTowerObject	the 0x18's flame jet, one step in 64	chance	-
+0x52f60e	game/MapScripts/Dungeon/DungeonObjectStep.cpp	KickObject	a kicked object's velocity and spin slow per step	decay	DungeonObjectsTest.AtSixtyAKickedObjectSlowsInTheOriginalsTime
+0x52f671	game/MapScripts/Dungeon/DungeonObjectStep.cpp	KickObject	a kicked object's slide in x per step	rate	DungeonObjectsTest.AtSixtyAKickedObjectSlowsInTheOriginalsTime
+0x52f67a	game/MapScripts/Dungeon/DungeonObjectStep.cpp	KickObject	a kicked object's slide in y per step	rate	-
+0x52f683	game/MapScripts/Dungeon/DungeonObjectStep.cpp	KickObject	a kicked object's slide in z per step	rate	-
+0x52f68c	game/MapScripts/Dungeon/DungeonObjectStep.cpp	KickObject	a kicked object's spin per step	rate	DungeonObjectsTest.AtSixtyAKickedObjectSlowsInTheOriginalsTime
+0x60536e	game/MapScripts/Noria/NoriaObjectStep.cpp	StepNoriaObject	the 0x142's spark on the 40 ms marks	hidden-counter	-
+0x637cec	game/Scenes/GameStepStages.cpp	BlowTheClothWind	the wind's walk, the water's texture frame and the logic step count (0x637f8c) on the 40 ms marks	hidden-counter	SixtyFpsMotionTest.TheLogicStepsCountTheOriginalSteps
+0x636de8	game/Scenes/GameStepStages.cpp	LightTheWaves	the dynamic light is copied fresh on every step and the waves read the real clock	none	-
+0x0	game/Scenes/GameStepStages.cpp	ReadTheWorldClock	the world clock is the real clock, read once per step	none	-
+0x637138	game/Scenes/GameStepStages.cpp	StepTheCameraTour	the camera tour (0x403590): its script's waits read the real clock; the camera's leg and the script characters' turn and walk are rows of their own	stage	-
+0x403533	game/Events/Crywolf/CameraTour.cpp	MoveTheCamera	the camera's travel along its leg per step (the leg's speed, 300 or 40); the walk of the script characters (0x403866) takes the world's time	rate	CameraTourTest.AtSixtyTheCameraGoesAsFarEachSecond
+0x403889	game/Events/Crywolf/CameraTour.cpp	Walk	a script character's 3-degree turn toward its cell per step (0x403894 the other way)	rate	CameraTourTest.AtSixtyTheScriptActorsTurnAndWalkAsFarEachSecond
+0x0	game/Scenes/LoginScene.cpp	LoginScene::FollowTheConnection	the music request on entering	none	-
+0x63778c	game/Scenes/LoginScene.cpp	LoginScene::StepTheScene	the scene's step (0x634c60) with the new UI before it	stage	-
+0x637cec	game/Scenes/LoginScene.cpp	LoginScene::BlowTheClothWind	the wind's walk and the logic step count on the 40 ms marks	hidden-counter	LoginSceneModelsTest.AtSixtyTheWindAndTheRoutesCountTheOriginalSteps
+0x0	game/Scenes/LoginScene.cpp	LoginScene::FollowTheSession	what changed with the session's Poll	none	-
+0x634cca	game/Scenes/LoginScene.cpp	LoginScene::StepTheWorld	the world's step: the gesture, the light, the objects, the horse, the embers, the characters, the effects, the particles and the routes	stage	-
+0x634d2c	game/Scenes/LoginScene.cpp	LoginScene::OpenTheEscapeWindowOnEsc	Esc opens the window once per press	none	-
+0x0	game/Scenes/LoginScene.cpp	LoginScene::FollowTheSessionAgain	what changed with what the scene asked of the session	none	-
+0x634cca	game/Scenes/LoginScene.cpp	LoginScene::TakeTheGesture	the gesture's rand() % 6 in its 100 ms window, rolled on the 40 ms marks so a window rolls as often	hidden-counter	LoginSceneModelsTest.AtSixtyTheGestureAndTheBreathRollOnlyOnTheOriginalSteps
+0x634cf0	game/Scenes/LoginScene.cpp	LoginScene::StopForTheCredits	the credits stop the world step	none	-
+0x634cff	game/Scenes/LoginScene.cpp	LoginScene::LightTheTerrain	the dynamic light is copied fresh on every step and the waves read the real clock	none	-
+0x634d04	game/Scenes/LoginScene.cpp	LoginScene::StepTheObjects	the objects (0x606560) with the world's time; their amounts are WorldObjects.cpp's rows	stage	WorldObjectsTest.AtSixtyTheLoginsWhirlpoolTurnsAsFarInTheSameTime
+0x604cb2	game/Scenes/LoginScene.cpp	LoginScene::StepTheLogo	the logo's animation per step (0x604ab0's advance)	rate	-
+0x634d09	game/Scenes/LoginScene.cpp	LoginScene::StepTheHorse	the horse's fade (0x4e9a12) and advance (0x445039) with the world's time	stage	LoginSceneModelsTest.AtSixtyTheHorseFadesInAsFarEachSecond
+0x44416b	game/Scenes/LoginScene.cpp	LoginScene::BreatheTheHorse	the horse's breath, rand() % 3 per step, on the 40 ms marks as the game's horse effects	hidden-counter	LoginSceneModelsTest.AtSixtyTheGestureAndTheBreathRollOnlyOnTheOriginalSteps
+0x634d0e	game/Scenes/LoginScene.cpp	LoginScene::StepTheEmbers	the embers (0x530490) with the world's time; their amounts are Leaves.cpp's rows	stage	-
+0x634d13	game/Scenes/LoginScene.cpp	LoginScene::StepTheCharacters	the characters (0x508f00) on the world, whose time CharacterStep.cpp's rows read	stage	-
+0x633920	game/Scenes/LoginScene.cpp	LoginScene::AdvanceTheRoutes	the routes' count, which the logo's light reads, on the 40 ms marks	hidden-counter	LoginSceneModelsTest.AtSixtyTheWindAndTheRoutesCountTheOriginalSteps
+0x63778c	game/Scenes/CharacterSelectScene.cpp	CharacterSelectScene::StepTheScene	the scene's step (0x6342c0) with the new UI before it	stage	-
+0x637cec	game/Scenes/CharacterSelectScene.cpp	CharacterSelectScene::BlowTheClothWind	the cloth's wind and the logic step count on the 40 ms marks	hidden-counter	CharacterSelectSceneTest.AtSixtyTheClothWindCountsTheOriginalSteps
+0x63778c	game/Scenes/CharacterSelectScene.cpp	CharacterSelectScene::StepTheNewUi	the new UI's windows (0x65fc30), with the step's milliseconds	stage	CharacterSelectSceneTest.AtSixtyTheExitCountdownLastsFiveSeconds
+0x65fc30	game/Scenes/CharacterSelectScene.cpp	CharacterSelectScene::StepTheWindows	the milliseconds each window adds per step: the Esc window's countdown (0x647d40), the options' sliders	rate	CharacterSelectSceneTest.AtSixtyTheExitCountdownLastsFiveSeconds
+0x0	game/Scenes/CharacterSelectScene.cpp	CharacterSelectScene::NoticeTheSessionFailure	the session's failure notice, once	none	-
+0x6342e5	game/Scenes/CharacterSelectScene.cpp	CharacterSelectScene::EnterWithTheList	world 54 and the bar, once the list arrives	none	-
+0x6342ea	game/Scenes/CharacterSelectScene.cpp	CharacterSelectScene::LightTheTerrain	the light's copy and the waves, by the clock	none	-
+0x6342ef	game/Scenes/CharacterSelectScene.cpp	CharacterSelectScene::StepTheCharacters	the characters' stages, with the double click's clock	stage	-
+0x640940	game/Scenes/CharacterSelectScene.cpp	CharacterSelectScene::StepTheCharacters	the double click's clock per step	rate	CharacterSelectSceneTest.AtSixtyADoubleClickKeepsItsHalfSecond
+0x0	game/Scenes/CharacterSelectScene.cpp	CharacterSelectScene::TakeTheReplies	the F3 replies and the bar's buttons	none	-
+0x634341	game/Scenes/CharacterSelectScene.cpp	CharacterSelectScene::EnterOrEscape	Enter or Esc, once per press	none	-
+0x6344d3	game/Scenes/CharacterSelectScene.cpp	CharacterSelectScene::FollowTheMouse	the choice under the mouse; its double click reads the clock StepTheCharacters advances	none	-
+0x0	game/Scenes/CharacterSelectScene.cpp	CharacterSelectScene::StepThePresentation	without the world, the characters' animation with the original's time; CharacterAnimation.cpp's rows	stage	-
+0x6342ef	game/Scenes/CharacterSelectScene.cpp	CharacterSelectScene::StepTheObjects	the 54's objects (0x606560) with the world's time; their amounts are WorldObjects.cpp's rows	stage	CharacterSelectSceneTest.AtSixtyTheObjectsAnimateAsFarEachSecond
+0x6342f4	game/Scenes/CharacterSelectScene.cpp	CharacterSelectScene::StepTheHelpers	the helpers (0x445230) on the world, whose time HelperTable.cpp's rows read	stage	-
+0x6342f9	game/Scenes/CharacterSelectScene.cpp	CharacterSelectScene::StepTheListCharacters	the characters (0x508f00) on the world, whose time CharacterStep.cpp's rows read	stage	-
+0x634303	game/Scenes/CharacterSelectScene.cpp	CharacterSelectScene::StepTheNewFace	the NewFace (0x508ea0), as the characters	stage	-
+0x63430b	game/Scenes/CharacterSelectScene.cpp	CharacterSelectScene::StepTheEffects	the model effects (0x52d220) and the joints (0x53c670), the game's	stage	-
+0x634315	game/Scenes/CharacterSelectScene.cpp	CharacterSelectScene::StepTheParticles	the particles (0x5446e0), the game's	stage	-
+0x0	game/Scenes/CharacterSelectScene.cpp	CharacterSelectScene::FollowTheAnimations	the wings and the pet by the step's length; CharacterAnimation.cpp's rows	stage	-
+0x6346ca	game/Scenes/CharacterSelectScene.cpp	CharacterSelectScene::StepTheCameraAndTheTrapezoid	the camera (0x635ae0) with the world's time and the trapezoid (0x5fbb00), once per drawn frame; the camera's amounts are GameCamera.cpp's rows	stage	CharacterSelectSceneTest.AtSixtyTheCameraZoomsOutInTheOriginalsTime
+0x0	game/Scenes/CharacterSelectScene.cpp	CharacterSelectScene::DrawTheMessages	an intermediate draw draws a copy of the HUD	none	-
+0x63e637	game/Scenes/CharacterSelectScene.cpp	CharacterSelectScene::DrawTheCreateWindow	the preview's camera and pose, rebuilt each drawn frame	none	-
+0x6061c0	game/FrontEnd/SelectionWorld.cpp	SelectionWorld::StepObjects	the collapse and its count on the 40 ms marks, as the game's	hidden-counter	-
+0x0	game/FrontEnd/SelectionWorld.cpp	SelectionWorld::BeginFrame	an intermediate draw projects on copies	none	-
+0x53c6a0	game/FrontEnd/SelectionWorld.cpp	SelectionWorld::DrawAfterCharacters	the joints' and the model effects' draws, whose drawn-frame work is Joints' and Effects' rows	stage	-
+0x63778c	game/Scenes/LoginScene.cpp	LoginScene::StepTheNewUi	the new UI's windows (0x65fc30), with the step's milliseconds	stage	LoginSceneSessionTest.AtSixtyTheExitCountdownLastsFiveSeconds
+0x65fc30	game/Scenes/LoginScene.cpp	LoginScene::StepTheWindow	the milliseconds each window adds per step: the Esc window's countdown (0x647d40), the options' sliders, the credits	rate	LoginSceneSessionTest.AtSixtyTheExitCountdownLastsFiveSeconds
+0x50ba30	game/Scenes/LoginScene.cpp	LoginScene::DrawTheCharacter	the character's items on the drawn frames, whose amounts are ItemDrawing.cpp's and GameItemGlowEffects.cpp's rows	stage	-
+0x0	game/Scenes/LoginScene.cpp	LoginScene::CopyTheTailSprites	an intermediate draw replays the last frame's sprites	none	-
+0x4ec200	game/Actors/CharacterAnimation.cpp	StepCharacterAnimation	the body's keys per step, without the world	rate	-
+0x50ba30	game/Actors/CharacterAnimation.cpp	StepCharacterAttachments	the wings' and the pet's time per step	rate	CharacterMotionAnimationTest.AtSixtyTheWingsTakeTheirKeysInTheOriginalsTime
+0x60c3b6	game/Actors/Drawing/GameItemGlowEffects.cpp	Joint	the 0x614/14 and 0x613/4 joints of the wings on each original frame: at 60 every draw is one, so the beams show in every draw	none	GameSceneDrawTest.TheMagicGladiatorWingBeamsShowInEveryDraw
+0x52d220	game/Effects/ModelEffectPace.h	StepAtTheWorldsPace	an effect's own step (0x5208a0 and its tail 0x52cb98) on the 40 ms marks: its life, its rand() draws and what it creates keep their time	hidden-counter	SixtyFpsEffectsTest.AModelEffectLivesAndTravelsTheSame
+0x51fc80	game/Effects/ModelEffectPace.cpp	SpreadTheOwnStep	what the own step moved, taken a step's share at a time up to the next mark	rate	SixtyFpsEffectsTest.AModelEffectLivesAndTravelsTheSame
+0x5208a0	game/Effects/ModelEffectPace.cpp	SpreadTheOwnStep	what the own step turned, grew, faded and lit, taken a step's share at a time	rate	-
+0x52cc04	game/Effects/ModelEffectPace.cpp	SpreadTheOwnStep	the keys the own step's animation advanced, taken a step's share at a time	rate	-
+0x52cd97	game/Effects/ModelEffectPace.cpp	LivesStillShown	the life its own step counted on the mark, shown a step's share at a time to the draws that grow or fade with it (the 0x61e, 0x61f and 0x5d5 decals: 0x52dddc, 0x52e253, 0x52e297, 0x52dd9e)	rate	SixtyFpsEffectsTest.ALevelUpRingGrowsInEveryStep
+0x52d220	game/Scenes/GameSceneLogic.cpp	StepTheModelEffects	the camera's effect target, cleared on the steps the effects take their own, which write it again	hidden-counter	-
+0x63711e	game/Scenes/GameStepStages.cpp	StepTheModelEffects	the model effects, at the world's pace (ModelEffectPace's rows)	stage	SixtyFpsEffectsTest.AModelEffectLivesAndTravelsTheSame
+0x52d220	game/Scenes/LoginScene.cpp	LoginScene::StepTheModelEffects	the camera's effect target, cleared on the steps the effects take their own	hidden-counter	-
+0x634d18	game/Scenes/LoginScene.cpp	LoginScene::StepTheModelEffects	the login's model effects, at the world's pace (ModelEffectPace's rows)	stage	-
+0x52d220	game/FrontEnd/SelectionWorld.cpp	StepTheEffectTable	the selection's model effects, at the world's pace (ModelEffectPace's rows)	stage	-
+0x53c670	game/Joints/JointPace.h	StepJointsAtTheWorldsPace	each joint's own step (0x535840), with its tail's new point, on the 40 ms marks: its life, its rand() draws, what it creates and the time its tail spans	hidden-counter	SixtyFpsEffectsTest.AJointLivesTravelsAndKeepsItsTailTheSame
+0x53c670	game/Joints/JointPace.cpp	SpreadTheOwnSteps	what each joint's own step moved, turned, faded and widened, taken a step's share at a time with the tail's first stretch	rate	SixtyFpsEffectsTest.AJointMovesInEveryStep
+0x53b239	game/Joints/JointPace.cpp	SpreadTheOwnSteps	a turning sparkle 60f/0, /0xa or /0x12 (the full set's) on its circle around its target, at the life it has the share of a step past the mark (SparklePlace), so it turns the same arc in every step	rate	SixtyFpsEffectsTest.ASetSparkleTurnsOnItsCircleTheSameArcInEveryStep
+0x637123	game/Scenes/GameStepStages.cpp	StepTheJoints	the joints, at the world's pace (JointPace's rows)	stage	SixtyFpsEffectsTest.AJointLivesTravelsAndKeepsItsTailTheSame
+0x634d1d	game/Scenes/LoginScene.cpp	LoginScene::StepTheJoints	the login's joints, at the world's pace (JointPace's rows)	stage	-
+0x5446e0	game/Particles/ParticlePace.h	StepParticlesAtTheWorldsPace	each particle's own step on the 40 ms marks: its life, its rand() draws and what it creates	hidden-counter	SixtyFpsEffectsTest.AParticleLivesAndTravelsTheSame
+0x4e98d0	game/Particles/ParticlePace.cpp	SpreadTheOwnSteps	what each particle's own step moved, taken a step's share at a time	rate	SixtyFpsEffectsTest.AParticleMovesAndFadesInEveryStep
+0x5446e0	game/Particles/ParticlePace.cpp	SpreadTheOwnSteps	what each particle's own step turned, faded, grew and spun, taken a step's share at a time	rate	SixtyFpsEffectsTest.AParticleMovesAndFadesInEveryStep
+0x5471bd	game/Particles/ParticlePace.cpp	SpreadTheOwnSteps	a turning orbit 60f/0, /3 or /4 (the full set's) on its circle, at the life it has the share of a step past the mark (PlaceTheOrbit), so it turns the same arc in every step	rate	SixtyFpsEffectsTest.ASetOrbitTurnsOnItsCircleTheSameArcInEveryStep
+0x637128	game/Scenes/GameStepStages.cpp	StepTheParticles	the particles, at the world's pace (ParticlePace's rows)	stage	SixtyFpsEffectsTest.AParticleLivesAndTravelsTheSame
+0x634d22	game/Scenes/LoginScene.cpp	LoginScene::StepTheParticles	the login's particles and wind, at the world's pace (ParticlePace's rows)	stage	-
+0x5ffdff	game/Kernel/ChaosCastleAlpha.cpp	ChaosCastlePoseAlpha	the Chaos Castle fade of what is drawn (0.15f) per drawn frame	rate	ChaosCastleTest.AtSixtyTheHerosFlagFadesAsFastPerSecond
+0x50e06b	game/Actors/Drawing/GameHanging.cpp	DrawGameHanging	the 0x20a hand spirals of every 30 logic steps, once per drawn frame	hidden-counter	-
+0x50fa1c	game/Actors/Drawing/GameCharacterEffects.cpp	CreateThePartyBeams	the party's 0x618/0xc and /0xd beams of actions 0x51 and 0x5b, once per drawn frame	hidden-counter	-
+0x50f96c	game/Actors/Drawing/GameCharacterEffects.cpp	Actions	the 0x621/2 glow and its sound of frames 1.2 to 1.6, once per drawn frame	hidden-counter	-
+0x50fdc3	game/Actors/Drawing/GameCharacterEffects.cpp	Counter	the counter's count (+0x35c) and its 0x5ac/3 flare, once per drawn frame	hidden-counter	-
+0x51008d	game/Actors/Drawing/GameCharacterEffects.cpp	GlowingBoots	the glowing boots' 0x6f1/3 mist, once per drawn frame	hidden-counter	-
+0x5102c3	game/Actors/Drawing/GameCharacterEffects.cpp	Sparkles	the full set's sparkles and their joints, once per drawn frame	hidden-counter	-
+0x41835a	game/Actors/Drawing/GameCharacterEffects.cpp	DrawGameRaven	the raven's attack and shout (0x418920), once per drawn frame; its Chaos Castle fade is ChaosCastleAlpha.cpp's row	hidden-counter	-
+0x50fcff	game/Actors/Drawing/GameCharacterEffects.cpp	Flags	the binding rings, created only while none of the character's is alive	none	-
+0x510f00	game/Actors/Drawing/GameCharacterEffects.cpp	GuildMark	the guild mark, raised when its clock says it is due	none	-
+0x5ffdf0	game/Actors/Drawing/GameCharacterEffects.cpp	DrawThePosedRaven	the raven's pose (+0x120), taken on every draw	none	-
+0x60cc29	game/Actors/Drawing/ItemDrawing.cpp	DrawItemOptionPasses	the ancient glow's rand() % 100 choice while the pulse is off, once per drawn frame	hidden-counter	-
+0x60c6a5	game/Actors/Drawing/ItemDrawing.cpp	DrawTheItemBody	the still object's skull stack (0x628/5) made again, once per drawn frame	hidden-counter	-
+0x60b3d0	game/Actors/Drawing/ItemDrawing.cpp	CharacterOwnerOf	which owner's light and blend light the parts write, on every draw	none	-
+0x60d3d7	game/Actors/Drawing/ItemDrawing.cpp	WearTheCloth	an item part's cloth frame on every draw, whose substeps are PartCloth.cpp's row	stage	-
+0x446d1e	game/Fauna/FaunaDrawing.cpp	BirdExtras	the storm bird's 0x5d9/0 particle, once per drawn frame; the glow sprites are drawn on every draw	hidden-counter	-
+0x446c35	game/Fauna/FaunaDrawing.cpp	DrawOne	the bird's extras on an original frame, whose particle is BirdExtras' row	stage	-
+0x446b40	game/Fauna/FaunaDrawing.cpp	DrawPool	the pool drawn as the step left it, or a projected copy between original frames	none	-
+0x53cd83	game/Joints/GameJointDrawing.cpp	IcarusSprites	the Icarus joint sprites' rand() % 360 turns, drawn anew once per drawn frame and kept between them	hidden-counter	-
+0x43ed6c	game/Monsters/Drawing/MonsterBodyChain.cpp	EmitWhenFading	the fading dead's 0x607/2 vertex particles, once per drawn frame	hidden-counter	-
+0x439dc5	game/Monsters/Drawing/MonsterBodyChain.cpp	StrikeTheGlow	the struck glow's stones, once: +0x110 goes back to 0 in the same draw	none	-
+0x43ee7e	game/Monsters/Drawing/MonsterBodyChain.cpp	DrawKundun	Kundun's fall (the shake, the pieces and the rays), once: +0x60 changes in the same draw	none	-
+0x601be5	game/Monsters/Drawing/MonsterBody.cpp	EmitTheDeathMesh	the death's vertex effects and sound, once: the alive byte goes to 0 in the same draw	none	-
+0x41ed10	game/Monsters/Drawing/MonsterBodyPasses.cpp	RequestBodySound	the body's sounds, each asked once by a branch that changes its state in the same draw	none	-
+0x50c0db	game/Monsters/Drawing/MonsterDrawing.cpp	DrawTheSparksOf0x45	the 0x45's sparks, once per drawn frame	hidden-counter	-
+0x50c3e0	game/Monsters/Drawing/MonsterDrawing.cpp	DrawTheChainsOf0x49And0x4b	the 0x4b's spark, once per drawn frame	hidden-counter	-
+0x50c492	game/Monsters/Drawing/MonsterDrawing.cpp	DrawTheChainsOf0x49	the 0x49's chain links, joints of life 1 made on every draw so the chain is always there	none	-
+0x50bb96	game/Monsters/Drawing/MonsterDrawing.cpp	StepTheMeshCloth	the mesh cloth's frame on every draw, whose substeps are MonsterCloth.cpp's row	stage	-
+0x50c328	game/Monsters/Drawing/MonsterDrawing.cpp	RunTheGridCloth	the grid cloth's frame on every draw, whose substeps are CharacterCloth.cpp's row	stage	-
+0x50db0c	game/Monsters/Drawing/MonsterDrawing.cpp	RunTheCloth	the character cloth's frame on every draw, whose substeps are CharacterCloth.cpp's row	stage	-
+0x4eb8b3	game/Monsters/Drawing/MonsterDrawing.cpp	PoseTheBody	the shared model's frame and key, recorded on every draw	none	-
+0x5ffdf0	game/Monsters/Drawing/MonsterDrawing.cpp	DrawTheBody	the shared model's scale and origin, placed on every draw; the Chaos Castle fade is ChaosCastleAlpha.cpp's row	none	-
+0x50c177	game/Monsters/Drawing/MonsterDrawing.cpp	DrawTheSecondPhoenixModel	the phoenix bones, kept on every draw	none	-
+0x50c20b	game/Monsters/Drawing/MonsterDrawing.cpp	DrawThePhoenix	the phoenix tail bone, kept on every draw	none	-
+0x510f4d	game/Monsters/Drawing/MonsterDrawing.cpp	RaiseTheMonsterGuildMark	the guild mark, raised when its clock says it is due	none	-
+0x50ba30	game/Monsters/Drawing/MonsterDrawing.cpp	DrawGameMonster	the stored monster on every draw, or a projected copy between original frames	none	-
+0x434180	game/Monsters/Drawing/MonsterHelpers.cpp	PlayTheSounds	the idle sounds' rand() % 15, once per drawn frame	hidden-counter	-
+0x4414fb	game/Monsters/Drawing/MonsterHelpers.cpp	DrawThe1a3	the idle sound's rand() % 15, once per drawn frame	hidden-counter	-
+0x441a0a	game/Monsters/Drawing/MonsterHelpers.cpp	DrawThe1a4	the sound's rand() % 20, once per drawn frame	hidden-counter	-
+0x4428e6	game/Monsters/Drawing/MonsterHelpers.cpp	DrawThe1a7	the idle dust and sound's rand() % 10, once per drawn frame	hidden-counter	-
+0x4276a4	game/Monsters/Drawing/MonsterHelpers.cpp	DrawThe1b6	the idle sound's rand() % 15 and the target's 0x614/0x10 link from frame 6 (0x4279cc), once per drawn frame	hidden-counter	-
+0x4279cc	game/Monsters/Drawing/MonsterHelpers.cpp	DrawThe1b6	the target's 0x614/0x10 link from frame 6, once per drawn frame	hidden-counter	-
+0x441b33	game/Monsters/Drawing/MonsterHelpers.cpp	StrikeAt	the crater, the laser and the column of a strike, once per drawn frame	hidden-counter	-
+0x442397	game/Monsters/Drawing/MonsterHelpers.cpp	ThrowTheStoneOf1a6	the thrown 0x12e/3 stone, once per drawn frame	hidden-counter	-
+0x434eb0	game/Monsters/Drawing/MonsterHelpers.cpp	DrawTheVoicedCrywolf	the 0x1b3's 0x115/1 piercing of frames 4 to 6, once per drawn frame	hidden-counter	-
+0x427fd3	game/Monsters/Drawing/MonsterHelpers.cpp	DrawThe1b7	the target's 0x618/0x10 beam from frame 6.9, once per drawn frame	hidden-counter	-
+0x428d5b	game/Monsters/Drawing/MonsterHelpers.cpp	DrawThe1bb	the 0x5e8/1 white ray of frames 9 to 10, once per drawn frame	hidden-counter	-
+0x441696	game/Monsters/Drawing/MonsterHelpers.cpp	DieInStones	the death's stones, once: the character stops being there in the same draw	none	-
+0x442c9a	game/Monsters/Drawing/MonsterHelpers.cpp	DrawThe1a9	the meteor call, once: +4 goes to 1 in the same draw	none	-
+0x41ed10	game/Monsters/Drawing/MonsterHelpers.cpp	Sound	a helper's sound, whose repeated callers take the drawn frame	none	-
+0x6047cb	game/WorldObjects/WorldObjectsDrawing.cpp	OwnLevelAllows	the own record's opening and closing (its 3848 rand()) for Devias' 0x64, once per drawn frame	hidden-counter	-
+0x600b80	game/WorldObjects/WorldObjectsDrawing.cpp	DrawLostTowerChrome	map 4's discarded rand() of the 0x17, 0x13, 0x14, 3 and 4, once per drawn frame	hidden-counter	-
+0x6046be	game/WorldObjects/WorldObjectsDrawing.cpp	DrawGameWorldObjects	the objects' draw counter (0x5763538) and 0x602ed0's cases, once per drawn frame; the draws between them draw that frame's sprites again	hidden-counter	SixtyFpsEffectsTest.TheMapObjectsKeepTheOriginalsFramesPerSecond
+0x604a4d	game/WorldObjects/WorldObjectsDrawing.cpp	DrawTheGameObject	0x602ed0's cases on the drawn frames DrawGameWorldObjects counts, but Lorencia's fountain (0x603011) runs its case in every draw: its water scrolls with the clock and it breathes by GameParticles.cpp's 0x60303c; the Chaos Castle fade is ChaosCastleAlpha.cpp's row	stage	WorldObjectsDrawingTest.AtSixtyTheFountainBreathesInAnyDrawAsOftenASecond
+0x60303c	game/Effects/GameParticles.cpp	StepGameWaterspoutFrame	the fountain's breath, two 0x5f2/0 one frame in 2, rolled once per drawn frame or, at 60, in every draw	chance	StepTimeTest.AtSixtyAFrameChanceInEveryStepFiresAsOftenPerSecond
+0x5ffdf0	game/WorldObjects/WorldObjectsDrawing.cpp	PublishTheGamePose	the object's pose, published on every draw	none	-
+0x602f09	game/WorldObjects/WorldObjectsDrawing.cpp	DrawObjectGlows	the lantern glows' sample, renewed on the frames LoginScene::DrawTheObjects counts and kept between them	none	-
+0x5ffdf0	game/WorldObjects/WorldObjectsDrawing.cpp	PublishThePose	the login object's pose, published on every draw	none	-
+0x6046a0	game/WorldObjects/WorldObjectsDrawing.cpp	DrawWorldObjects	the login's objects, whose effects run on the frames LoginScene::DrawTheObjects counts	stage	-
+0x604a4d	game/Scenes/LoginScene.cpp	LoginScene::DrawTheObjects	the login objects' common rand(), clouds, meteors and draw count, once per drawn frame	hidden-counter	-
+0x5ffdff	game/Effects/GameModelEffectDrawing.cpp	DrawPlainModelEffect	the model effect's Chaos Castle fade on every draw, whose amount is ChaosCastleAlpha.cpp's row	stage	-
+0x5ffdff	game/Pets/HelperTable.cpp	DrawHelper	the helper's Chaos Castle fade on every draw, whose amount is ChaosCastleAlpha.cpp's row; the Guardian Angel's glow takes its rand() on every draw	stage	-
+0x445230	game/Pets/HelperTable.cpp	DrawHelpers	the helpers drawn as the step left them, or a projected copy between original frames	none	-
+0x4eb620	game/Scenes/GameStepStages.cpp	StartTheFrame	the skill delays count the ms of timeGetTime() since the last frame start, no amount per step	none	-
+0x638640	game/Scenes/GameStepStages.cpp	FollowTheLostConnection	the disconnect window on a failed session, once	none	-
+0x623e70	game/Scenes/GameStepStages.cpp	StepTheDialogs	the dialogs on the step's input, with no amount of their own	none	-
+0x6362b2	game/Scenes/GameStepStages.cpp	StepEntry	the first step's yaw and text buffers, once	none	-
+0x636da3	game/Scenes/GameStepStages.cpp	StepTheLoadedWorld	the world's stages, whose amounts are their own rows	stage	-
+0x0	game/Scenes/GameStepStages.cpp	PlaceTheCursorRequests	the SetCursorPos the step requested, placed once	none	-
+0x0	game/Scenes/GameStepStages.cpp	SendTheChatRoomOrders	the chat rooms' orders, sent once	none	-
+0x636da3	game/Scenes/GameStepStages.cpp	EnterTheLoadedWorld	the drawing switch on entering the loaded world	none	-
+0x636dd4	game/Scenes/GameStepStages.cpp	LookForTheSiegeSkill	the first siege skill's lookup with the marker 0x43	none	-
+0x636ded	game/Scenes/GameStepStages.cpp	StepTheUi	the interface; its counters are rows of their own (the trade's OK wait)	stage	-
+0x6370fe	game/Scenes/GameStepStages.cpp	CheckTheShopKeys	the shop signs that changed key or type	none	-
+0x63710a	game/Scenes/GameStepStages.cpp	StepTheHero	the hero's step, whose amounts are CharacterStep.cpp's and the motion's rows	stage	-
+0x63710f	game/Scenes/GameStepStages.cpp	StepTheCharacters	the characters' step (0x508f00), whose amounts are CharacterStep.cpp's rows	stage	-
+0x63717f	game/Scenes/GameStepStages.cpp	StepTheFunctionKeys	the function keys, on each press	none	-
+0x637cf3	game/Chat/GameMessages.cpp	StepTheMessageClocks	the message and notice clocks and the chat and macro brakes, on the 40 ms marks	hidden-counter	-
+0x5ecde0	game/Social/GameSocialSteps.cpp	StepTheTradeWindow	the trade OK button's wait (0x96 steps), on the 40 ms marks	hidden-counter	-
+0x5554e0	game/Ui/MessageArea.cpp	DrawTheMessageArea	the area's blink, once per drawn frame	hidden-counter	-
+0x554810	game/Ui/MessageArea.cpp	DrawTheNotices	the notices' blink, once per drawn frame	hidden-counter	-
+0x479080	game/Chat/ChatLogDraw.cpp	DrawTheChatLog	the chat log's blink, once per drawn frame	hidden-counter	-
+0x52dccf	game/Effects/GroundEffectDrawing.cpp	DrawFadingDecal	the 0x61d/1 decal's light per drawn frame	decay	-
+0x52dcfe	game/Effects/GroundEffectDrawing.cpp	DrawFadingDecal	the 0x61d/1 decal's side per drawn frame	rate	-
+0x52dd7b	game/Effects/GroundEffectDrawing.cpp	DrawGrowingDecal	the 0x5d5 decal's side per drawn frame	rate	-
+0x52df00	game/Effects/GroundEffectDrawing.cpp	DrawColoredDecal	the 0x61e/7's turn per drawn frame	rate	-
+0x52d279	game/Effects/GameModelEffectDrawing.cpp	SpinTheItem	the 0xf4 item's spin per drawn frame	rate	GameSpecialModelEffectsTest.AtSixtyTheSpinningItemSpinsAsFastInTheSameTime
+0x52e010	game/Effects/GroundEffectDrawing.cpp	DrawColoredDecal	the 0x61e/6 and /8 shedding their /7 and /9 by their lives, looked at once per drawn frame	hidden-counter	-
+0x52dc20	game/Effects/GroundEffectFrame.cpp	GroundEffectFrame::Draw	the ground effects as the step left them on every draw, or replayed from the last original frame's copy between them	none	-
+0x50ccb5	game/Actors/Drawing/GameCharacters.cpp	HeroBodyColor	the own record's access for the hero's color, once per drawn frame	hidden-counter	-
+0x505820	game/Actors/Drawing/GameCharacters.cpp	ScanTheActor	the full set's scan and its record access, once per drawn frame	hidden-counter	-
+0x509340	game/Actors/Drawing/GameCharacters.cpp	DrawTheTail	the body's pose and the shared model's place, kept on every draw	none	-
+0x509340	game/Actors/Drawing/GameCharacters.cpp	DressTheCharacter	the parts' pose, published on every draw	none	-
+0x50ba30	game/Actors/Drawing/GameCharacters.cpp	DrawOne	the cloth's frame on every draw, whose substeps are CharacterCloth.cpp's row	stage	-
+0x510ea9	game/Actors/Drawing/GameCharacters.cpp	DrawThePool	the siege blessing's particles by the logic step count, once per drawn frame	hidden-counter	-
+0x510d00	game/Actors/Drawing/GameCharacters.cpp	DrawGameCharacters	the pool, drawn once per draw; at the original pace a draw of two frames draws and discards the first	none	-
+0x505820	game/Actors/FullSetScan.cpp	ScanTheDrawnCharacter	the full set's scan in the login and the selection, once per drawn frame	hidden-counter	-
+0x497c10	game/Messenger/LetterPortrait.cpp	DrawTheLetterPortrait	the portrait's own step on every draw with the world's time, or a projected copy between original frames; its amounts are CharacterStep.cpp's rows	stage	-
+0x497c10	game/Scenes/GameInterfacePass.cpp	LetterPortraitDrawOf	the portrait's pace, once per draw on an original frame	none	-
+0x635ae0	game/Scenes/GameDrawStages.cpp	CameraOfTheFrame	the camera's step on every draw with the world's time, or the last one's camera without an original frame	stage	-
+0x5fb570	game/Scenes/GameDrawStages.cpp	PolygonOfTheFrame	the terrain polygon the frame's camera leaves, on every draw	none	-
+0x0	game/Scenes/GameDrawStages.cpp	CountTheOriginalFrames	MuRet's count of the original frames a draw stands for: one per draw at 60	none	-
+0x0	game/Scenes/GameSceneProjection.cpp	PrepareDrawProjection	the projection copies of a draw without an original frame, which the 60 pace never makes	none	-
+0x549510	game/Scenes/GameSceneTail.cpp	MarkTheSpritesSeen	the sprites' seen mark; a draw without an original frame replays the last one's sprites	none	-
+0x63750d	game/Scenes/GameSceneTail.cpp	RunTheEyePasses	the tail's passes on every draw; their emissions are rows of their own	none	-
+0x600436	game/Monsters/Drawing/MonsterDrawing.cpp	DrawTheBodyCases	the body's cases on every draw with the world's joints, or a projected copy between original frames; their emissions are MonsterBody*.cpp's rows	stage	-
+0x416a20	game/Pets/DarkSpirit.cpp	SpreadTheRavensStep	what the raven's step on a 40 ms mark moved, turned and animated, kept a step's share at a time; perched or after the jump, where the step left it	rate	DarkSpiritTest.AtSixtyTheRavenFliesInEveryStep
+0x416a20	game/Pets/DarkSpirit.cpp	GoOnWithTheRavensStep	between two marks the raven goes on with a step's share of the last change, or sits on the shoulder	rate	DarkSpiritTest.AtSixtyTheRavenFliesInEveryStep
+0x416a20	game/Session/CharacterStepHooks.cpp	CharacterStepHooks::StepTheRaven	the raven's step (its states, rand() draws, spark and shout) on the 40 ms marks, its go-on between them	hidden-counter	DarkSpiritTest.AtSixtyTheRavenFliesInEveryStep
+0x506cac	game/Session/CharacterStepHooks.cpp	CharacterStepHooks::StepTheModelEffects	what the monsters' type cases create, sound and roll into 0x15d's +0x68 on the 40 ms marks; their lights (s gliding to ten levels a second, Particles::FlickeringIntensity) and sprites on every step	chance	ModelEffectsTest.AtSixtyTheSmithsLightGlidesToTenLevelsASecond
+0x431470	game/Monsters/ModelEffects.cpp	InTheStrike	the Crywolf strikes' window of one step: the step's share of the action's speed, and its creations on that step	rate	-
+0x5079c0	game/Monsters/ModelEffects.cpp	StepThe177	the 0x177's +0x68 rise and fall of 0.1 per step	rate	-
+0x505de0	game/Actors/CharacterStep.cpp	StepThePlayerEffects	what the players' effects create (the Atlans bubble, the Devil Square rain, the skill flares, the bone fires, Kalima's steps) on the 40 ms marks	chance	-
+0x5091d0	game/Actors/CharacterStep.cpp	StepCharacters	the ribbons' life and history shift on the 40 ms marks, with the trails' new points; the trail's head follows the blade in between	hidden-counter	-
+0x5068fd	game/Kernel/CharacterHead.cpp	StepCharacterHead	the one step in 32 a head looks somewhere new	chance	CharacterHeadTest.AtSixtyAHeadLooksSomewhereNewAsOftenInASecond
+0x506988	game/Kernel/CharacterHead.cpp	StepCharacterHead	the share of the way a head turns toward where it looks per step	decay	CharacterHeadTest.AtSixtyAHeadTurnsAsFarInTheSameTime
+0x4ea1ab	game/Monsters/ModelBody.cpp	SetTheModelHeadTarget	the one step in 32 a standing model looks somewhere new	chance	ModelBodyTest.AtSixtyAStandingModelLooksSomewhereNewAsOftenInASecond
+0x53c670	game/Joints/JointPace.cpp	FlowingTail::FlowingTail	what the draw shows of each stretch a joint's own step moved on: the share of the way the spread steps have taken it	rate	SixtyFpsEffectsTest.AJointsWholeTailFlowsInEveryStep
+0x53c3c6	game/Joints/JointPace.cpp	FlowingTail::FlowIn	what the draw shows of the stretches a joint's own step moved its tail on by at once (a helix's twelve whole steps): the share the spread steps have taken of them come in, head first, and the ones it dropped go out at the end	rate	SixtyFpsEffectsTest.AHelixsTailFlowsInEveryStepBetweenTheMarks
+0x539a48	game/Joints/JointPace.cpp	KeepWhatTheyReleasedOnThem	where the model effect a joint's own step released at its place to live until its next one (an Evil Spirit's laser) stands: as far behind the step as the joint's draw, and on with the joint's motion	rate	SixtyFpsEffectsTest.AnEvilSpiritsLaserStaysOnItsSpiritInEveryStep
+0x4f9774	game/FrontEnd/CreatePreview.cpp	StepPreview	the keys the create window's preview advances per step (its action speed times 2, 0x63e430)	rate	CreatePreviewTest.AtSixtyThePreviewAnimatesAsFastInTheSameTime
+0x46a957	game/Ui/SlideBanner.cpp	Scroll	the banner's speeding up (1 per drawn frame, or slowing by 1 with the mouse over it), up to its maximum	rate	SlideBannerTest.AtSixtyTheTextScrollsAsFarInTheSameTime
+0x46a984	game/Ui/SlideBanner.cpp	Scroll	the banner's scroll, its speed per drawn frame	rate	SlideBannerTest.AtSixtyTheTextScrollsAsFarInTheSameTime
+0x46a5a0	game/Ui/SlideBanner.cpp	FadeTheQueue	the banner's fade out, 30 of opacity per drawn frame down to 0	rate	SlideBannerTest.AtSixtyTheBandFadesInInTheSameTime
+0x46a6ed	game/Ui/SlideBanner.cpp	FadeTheQueue	the banner's fade in, 30 of opacity per drawn frame up to 205	rate	SlideBannerTest.AtSixtyTheBandFadesInInTheSameTime

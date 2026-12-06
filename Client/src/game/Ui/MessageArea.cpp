@@ -11,6 +11,7 @@
 #include "Render/Text/TextLayout.h"
 #include "Render/Text/TextStyle.h"
 #include "Render/Frame/ITextDrawer.h"
+#include "Kernel/StepTime.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -22,6 +23,11 @@ namespace Client::Ui
 {
 namespace
 {
+const Kernel::StepTime& TimeOf(const MessageDrawContext& context)
+{
+    return context.time != nullptr ? *context.time : Kernel::OriginalStepTime();
+}
+
 // 0x555190 and 0x554610 split from 256 pixels (cx < 0x100 and cx > 0xff).
 constexpr int SplitWidth = 0x100;
 // 0x555190 with the table full: leaves it at 0x77 and shifts the rows.
@@ -260,7 +266,8 @@ void DrawTheMessageArea(const MessageAreaState& area, MessageFrameState& frame, 
                               Render::Text::TextStyle{.font = context.dcFont, .colors = context.textColors});
         KeepTheSize(context, context.text.Measure(context.dcFont, line));
     }
-    ++frame.areaBlink;
+    if (TimeOf(context).DrawnFrame()) // 0x5554e0
+        ++frame.areaBlink;
 }
 
 void DrawTheNotices(const MessageAreaState& area, MessageFrameState& frame, const MessageDrawContext& context,
@@ -287,6 +294,7 @@ void DrawTheNotices(const MessageAreaState& area, MessageFrameState& frame, cons
         KeepTheSize(context, context.text.Measure(context.dcFont, notice.text));
         y += RowHeight;
     }
-    ++frame.noticeBlink;
+    if (TimeOf(context).DrawnFrame()) // 0x554810
+        ++frame.noticeBlink;
 }
 } // namespace Client::Ui

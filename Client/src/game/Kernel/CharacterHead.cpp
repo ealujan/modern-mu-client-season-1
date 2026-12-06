@@ -1,6 +1,7 @@
 #include "Kernel/CharacterHead.h"
 
 #include "Crt/CrtRandom.h"
+#include "Kernel/StepTime.h"
 #include "Math/X87.h"
 #include "Math/OriginalAngles.h"
 
@@ -21,10 +22,10 @@ constexpr double Share = static_cast<double>(0.2f); // 0x6b8854
 using Math::F32;
 } // namespace
 
-void StepCharacterHead(CharacterHead& head, bool sorts, Crt::CrtRandom& random)
+void StepCharacterHead(CharacterHead& head, bool sorts, Crt::CrtRandom& random, const StepTime& time)
 {
-    // 0x5068fd: rand() & 0x8000001f with the sign fix-up, C's % 32.
-    if (sorts && random.Next() % SortOneIn == 0)
+    // rand() & 0x8000001f with the sign fix-up, C's % 32.
+    if (sorts && time.Chance(SortOneIn, random)) // 0x5068fd
     {
         head.target.x = static_cast<float>((random.Next() % TurnSpan) - TurnCenter);
         head.target.y = static_cast<float>((random.Next() % NodSpan) - NodCenter);
@@ -38,7 +39,8 @@ void StepCharacterHead(CharacterHead& head, bool sorts, Crt::CrtRandom& random)
     }
     for (int k = 0; k < 2; ++k)
     {
-        const float step = F32(Math::AngleDistance(head.angles[k], head.target[k], true) * Share);
+        const float step =
+            F32(Math::AngleDistance(head.angles[k], head.target[k], true) * time.Approach(Share)); // 0x506988
         head.angles[k] = F32(Math::TurnAngle(head.angles[k], head.target[k], step));
     }
 }

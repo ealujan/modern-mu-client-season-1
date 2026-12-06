@@ -61,6 +61,8 @@ struct MapLoadContext
     std::function<void()> requestCastleSiegeState{};
     // The models whose sound stamps the load resets with the audio (0x5769ad8). nullptr: the load stops there.
     Assets::FaunaModels* faunaModels = nullptr;
+    // 0x61a5df: the object models' load (AssetsState::objectModels). Empty, the load leaves them to the scene.
+    std::function<Core::Expected<void, std::string>(Maps::MapId)> objectModels{};
 };
 
 // 0x61a560(argument), with the current world already written by the caller: the guard from 32 to 9 (Q-C58); releases

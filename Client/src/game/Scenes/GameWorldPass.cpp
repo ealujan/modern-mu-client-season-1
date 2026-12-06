@@ -219,6 +219,19 @@ bool HasTheObjectCases(Maps::MapId map)
            map == CastleMap || map == LandOfTrialsMap || map == AidaMap || map == CrywolfMap || Maps::IsKalimaMap(map);
 }
 
+// The objects' sounds, only in a drawn frame that is not the projection's.
+std::function<void(Audio::SoundId)> SoundRequesterOf(GameFrame& frame)
+{
+    return [&frame](Audio::SoundId sound)
+    {
+        if (frame.drawFrames > 0 && !frame.projectingFrame)
+        {
+            frame.context.world->Fauna().Sound(sound.Value(), nullptr);
+            frame.context.world->RequestSound(sound);
+        }
+    };
+}
+
 // What 0x6046a0 reads of the frame. The terrain light at a point (0x5f99e0) reads the dynamic buffer 0x7b4ccc4: the
 // step adds the lights of the fires, the lamps and the fauna to the dynamic buffer. The world clock (0x5767b88), the
 // frame's, like the camera's.
@@ -253,15 +266,7 @@ Kernel::GameObjectPass ObjectPassOf(GameFrame& frame)
         .waterTextureFrame = FrameCloth(frame).waterTextureFrame,
         .hero = &hero,
         .kalima = FrameKalima(frame),
-        .requestSound =
-            [&frame](Audio::SoundId sound)
-        {
-            if (frame.drawFrames > 0 && !frame.projectingFrame)
-            {
-                frame.context.world->Fauna().Sound(sound.Value(), nullptr);
-                frame.context.world->RequestSound(sound);
-            }
-        },
+        .requestSound = SoundRequesterOf(frame),
         .effects = &FrameEffects(frame),
         .effectSpawner = &frame.effectSpawner,
         // Q-C304: Aida's 0x46 reads timeGetTime (0x6b8544); MuRet lends it the draw clock.
@@ -279,7 +284,9 @@ Kernel::GameObjectPass ObjectPassOf(GameFrame& frame)
         .objectDrawCounter = &world.States().worldObjects.drawCounter,
         .crywolf = &world.Crywolf(),
         .crywolfWeather = &world.States().weather.crywolf,
-        .crywolfObjects = &world.States().crywolfObjects};
+        .crywolfObjects = &world.States().crywolfObjects,
+        .time = &world.Time(),
+        .sampledSprites = &world.States().worldObjects.sampledSprites};
 }
 
 Actors::Drawing::GameCharacterPass CharacterPassOf(GameFrame& frame,
@@ -432,7 +439,8 @@ StageResult DrawTheGroundEffects(GameFrame& frame)
                                            .worldClock = FrameMillisecondsOf(canvas),
                                            .map = static_cast<std::uint8_t>(map),
                                            .kalima = FrameKalima(frame),
-                                           .ownerPosition = Effects::ActorPositionOf(*frame.context.world)},
+                                           .ownerPosition = Effects::ActorPositionOf(*frame.context.world),
+                                           .time = &frame.context.world->Time()},
             frame.drawFrames > 0);
         !ground.HasValue())
         return Core::Unexpected(ground.Error() + ", en el " + MapText(map));

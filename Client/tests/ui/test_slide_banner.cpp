@@ -2,6 +2,8 @@
 
 #include "Core/PixelSize.h"
 #include "Crt/CrtRandom.h"
+#include "Kernel/LoopTiming.h"
+#include "Kernel/StepTime.h"
 #include "Tables/SlideTable.h"
 #include "Render/SpriteBatch.h"
 #include "Render/Text/FontSet.h"
@@ -39,6 +41,10 @@ using Client::Ui::SlideStepContext;
 constexpr PixelSize Screen640{640, 480};
 // 640 / 6 · 1: the spaces 0x46a9c0 puts before a text, at 6 columns per space.
 constexpr std::size_t SpacesAt640 = 106;
+// 0x46a6e4: the band's full opacity.
+constexpr float MaxOpacity = 205.0f;
+// More draws than any pace takes to fade in.
+constexpr int ManyDraws = 100;
 
 class SlideBannerTest : public ::testing::Test
 {
@@ -64,7 +70,7 @@ protected:
             .HasValue();
     }
 
-    [[nodiscard]] bool Draw(bool slidesOn = true)
+    [[nodiscard]] bool Draw(bool slidesOn = true, const Client::Kernel::StepTime* time = nullptr)
     {
         return Client::Ui::DrawTheSlides(m_banner, SlideDrawContext{.sprites = m_sprites,
                                                                     .text = m_text,
@@ -72,8 +78,50 @@ protected:
                                                                     .textColors = m_colors,
                                                                     .mouseX = m_mouseX,
                                                                     .mouseY = m_mouseY,
-                                                                    .slidesOn = slidesOn})
+                                                                    .slidesOn = slidesOn,
+                                                                    .time = time})
             .HasValue();
+    }
+
+    // How far the text went in `draws` draws at the pace of `rate`: the scroll plus the chunks it dropped.
+    [[nodiscard]] float Scrolled(Client::Kernel::StepRate rate, int draws)
+    {
+        m_banner = SlideBanner{};
+        Client::Ui::ResetTheSlideQueues(m_banner, 0);
+        Client::Ui::QueueTheSlide(m_banner, 1, 0, "hola", 2, 2.0f, PackedColor{0xffffffffu});
+        if (!Step(0))
+            return 0.0f;
+        const std::size_t bytes = m_banner.normal.text.size();
+        Client::Kernel::StepTime time(rate);
+        for (int draw = 0; draw < draws; ++draw)
+        {
+            time.Advance();
+            if (!Draw(true, &time))
+                return 0.0f;
+        }
+        const auto dropped =
+            static_cast<float>((bytes - m_banner.normal.text.size()) * RecordingTextDrawer::LetterWidth);
+        return dropped - m_banner.normal.scroll;
+    }
+
+    // The draws the band takes to fade in whole at the pace of `rate`.
+    [[nodiscard]] int DrawsToFadeIn(Client::Kernel::StepRate rate)
+    {
+        m_banner = SlideBanner{};
+        Client::Ui::ResetTheSlideQueues(m_banner, 0);
+        Client::Ui::QueueTheSlide(m_banner, 1, 0, "hola", 2, 2.0f, PackedColor{0xffffffffu});
+        if (!Step(0))
+            return 0;
+        Client::Kernel::StepTime time(rate);
+        int draws = 0;
+        while (m_banner.normal.alpha < MaxOpacity && draws < ManyDraws)
+        {
+            time.Advance();
+            if (!Draw(true, &time))
+                return 0;
+            ++draws;
+        }
+        return draws;
     }
 };
 
@@ -229,7 +277,7 @@ TEST_F(SlideBannerTest, DrawingFadesInAndScrolls)
 
     ASSERT_TRUE(Draw());
 
-    EXPECT_EQ(m_banner.normal.alpha, 30);
+    EXPECT_EQ(m_banner.normal.alpha, 30.0f);
     EXPECT_EQ(m_banner.normal.lineHeight, RecordingTextDrawer::Height);
     EXPECT_EQ(m_banner.normal.y, 0x1ad - RecordingTextDrawer::Height);
     ASSERT_EQ(m_text.texts.size(), 1U);
@@ -247,9 +295,31 @@ TEST_F(SlideBannerTest, DrawingFadesInAndScrolls)
     EXPECT_EQ(m_banner.normal.chunkWidth, 4 * RecordingTextDrawer::LetterWidth);
 
     ASSERT_TRUE(Draw());
-    EXPECT_EQ(m_banner.normal.alpha, 60);
+    EXPECT_EQ(m_banner.normal.alpha, 60.0f);
     EXPECT_EQ(m_text.texts[1].x, -1);
     EXPECT_EQ(m_banner.normal.scroll, -3.0f);
+}
+
+// At 60 a draw stands for 16/45 of an original drawn frame: the text goes as far in the same time, 16 frames (750 ms)
+// against 45 draws, within the one pixel the speeding up at the start spreads differently.
+TEST_F(SlideBannerTest, AtSixtyTheTextScrollsAsFarInTheSameTime)
+{
+    const float original = Scrolled(Client::Kernel::StepRate::Original, 16);
+    const float sixty = Scrolled(Client::Kernel::StepRate::Sixty, 45);
+
+    EXPECT_FLOAT_EQ(original, 31.0f);
+    EXPECT_NEAR(sixty, original, 1.0f);
+}
+
+// The band fades in over the same time: 7 frames of 30 up to 205 against 205 / (30 · 16/45) draws at 60.
+TEST_F(SlideBannerTest, AtSixtyTheBandFadesInInTheSameTime)
+{
+    constexpr double DrawsPerFrame = 45.0 / 16.0;
+    const int original = DrawsToFadeIn(Client::Kernel::StepRate::Original);
+    const int sixty = DrawsToFadeIn(Client::Kernel::StepRate::Sixty);
+
+    EXPECT_EQ(original, 7);
+    EXPECT_NEAR(sixty, original * DrawsPerFrame, 1.0);
 }
 
 // 0x46a850: with the scroll past the chunk, it drops it and adds its width.
@@ -291,18 +361,18 @@ TEST_F(SlideBannerTest, TheBoldQueueWaitsForTheNormalToFade)
     ASSERT_TRUE(Step(0));
     ASSERT_TRUE(Draw());
     ASSERT_TRUE(Draw());
-    ASSERT_EQ(m_banner.normal.alpha, 60);
+    ASSERT_EQ(m_banner.normal.alpha, 60.0f);
     Client::Ui::QueueTheSlide(m_banner, 1, 0, "grueso", 5, 2.0f, PackedColor{0xffffffffu});
     ASSERT_TRUE(Step(0));
     ASSERT_FALSE(m_banner.bold.text.empty());
 
     ASSERT_TRUE(Draw());
-    EXPECT_EQ(m_banner.normal.alpha, 30);
-    EXPECT_EQ(m_banner.bold.alpha, 0);
+    EXPECT_EQ(m_banner.normal.alpha, 30.0f);
+    EXPECT_EQ(m_banner.bold.alpha, 0.0f);
     EXPECT_EQ(m_text.texts.back().style.font, FontKind::Normal);
     ASSERT_TRUE(Draw());
-    EXPECT_EQ(m_banner.normal.alpha, 0);
-    EXPECT_EQ(m_banner.bold.alpha, 30);
+    EXPECT_EQ(m_banner.normal.alpha, 0.0f);
+    EXPECT_EQ(m_banner.bold.alpha, 30.0f);
     EXPECT_EQ(m_text.texts.back().style.font, FontKind::Bold);
 }
 
@@ -314,7 +384,7 @@ TEST_F(SlideBannerTest, SlidesOffDrawNothing)
 
     ASSERT_TRUE(Draw(false));
 
-    EXPECT_EQ(m_banner.normal.alpha, 0);
+    EXPECT_EQ(m_banner.normal.alpha, 0.0f);
     EXPECT_TRUE(m_text.texts.empty());
     EXPECT_TRUE(m_sprites.Commands().empty());
 }
@@ -324,7 +394,7 @@ TEST_F(SlideBannerTest, SlidesOffDrawNothing)
 TEST_F(SlideBannerTest, DroppingMoreThanIsLeftIsCut)
 {
     SlideQueue& normal = m_banner.normal;
-    normal.alpha = 60;
+    normal.alpha = 60.0f;
     normal.chunkBytes = 3;
     normal.chunkWidth = 0;
     normal.scroll = -1.0f;

@@ -32,6 +32,7 @@ class Particles;
 namespace Client::Kernel
 {
 struct PoseBuffer;
+class StepTime;
 } // namespace Client::Kernel
 
 namespace Client::Fauna
@@ -54,6 +55,8 @@ struct FaunaDrawContext
     bool originalFrame = true;
     float fixedHeight = 1200;
     bool projectedCarry = false;
+    // The world's time base, for what an original frame emits once (ADR 0030); without it, the original's.
+    const Kernel::StepTime* time = nullptr;
 };
 [[nodiscard]] GAME_API Core::Expected<void, std::string> DrawGameBirds(Render::ModelBatch& batch,
                                                                        FaunaDrawContext& context);

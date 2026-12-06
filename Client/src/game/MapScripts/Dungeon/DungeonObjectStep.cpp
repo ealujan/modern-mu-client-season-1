@@ -6,6 +6,7 @@
 #include "Math/X87.h"
 #include "Math/Ftol.h"
 #include "Effects/ModelEffects.h"
+#include "Kernel/StepTime.h"
 #include "Kernel/WorldObject.h"
 #include "Particles/ObjectFire.h"
 #include "Audio/SoundId.h"
@@ -50,11 +51,11 @@ std::optional<float> LostTowerScroll(float worldClock)
     return F32(static_cast<double>(negated % ScrollPeriod) * Thousandth);
 }
 
-Core::Expected<void, std::string> Fire(const Kernel::WorldObject& object, const glm::vec3& offset,
-                                       Crt::CrtRandom& random, const Kernel::ObjectStepGlobals& globals,
-                                       const char* address)
+Core::Expected<void, std::string> Fire(Kernel::WorldObject& object, const glm::vec3& offset, Crt::CrtRandom& random,
+                                       const Kernel::ObjectStepGlobals& globals, const char* address)
 {
-    if (auto emitted = Particles::EmitObjectFire(0, object, offset, random, globals); !emitted.HasValue())
+    if (auto emitted = Particles::EmitObjectFire(0, object, offset, object.flickers[0], random, globals);
+        !emitted.HasValue())
         return Core::Unexpected(std::format("{}: {}", address, emitted.Error()));
     return {};
 }
@@ -91,7 +92,7 @@ Core::Expected<void, std::string> StepDungeonObject(Kernel::WorldObject& object,
     case 0x34:
     {
         constexpr int StoneChance = 3;
-        if (random.Next() % StoneChance == 0)
+        if (Kernel::TimeOf(globals).Chance(StoneChance, random.Next())) // 0x604fb4
         {
             if (globals.effects == nullptr)
                 return Core::Unexpected(std::string("0x604fdb: la piedra 0xda del 0x34 pide la tabla de efectos "
@@ -134,8 +135,8 @@ Core::Expected<void, std::string> StepLostTowerObject(Kernel::WorldObject& objec
     case 0x18:
     {
         object.state.hiddenMesh = Kernel::HiddenObject;
-        constexpr int JetMask = 63;
-        if ((random.Next() & JetMask) != 0)
+        constexpr int JetChance = 64;
+        if (!Kernel::TimeOf(globals).Chance(JetChance, random.Next())) // 0x605476
             return {};
         if (globals.effects == nullptr || globals.ownRecordDepth == nullptr)
             return Core::Unexpected(std::string("0x6054a9: el chorro 0x5de del 0x18 pide la tabla de efectos "
@@ -186,7 +187,7 @@ Core::Expected<void, std::string> KickObject(Kernel::WorldObject& object, const 
     constexpr double KickReach = 50.0;
     constexpr double Push = static_cast<double>(std::bit_cast<float>(0xbecccccdu));
     constexpr double Spin = -4.0;
-    constexpr double Decay = static_cast<double>(std::bit_cast<float>(0x3f19999au));
+    constexpr float KickDecay = std::bit_cast<float>(0x3f19999au);
     constexpr Audio::SoundId KickSound{0x7c};
     const std::uint8_t action = *globals.heroAction;
     if (action >= Tables::FirstWalkAction && action <= Tables::LastWalkAction && !(object.velocity.x >= StillSpeed))
@@ -211,19 +212,21 @@ Core::Expected<void, std::string> KickObject(Kernel::WorldObject& object, const 
         }
     }
     // 0x52f608..0x52f6a1: the x of the velocity is added from the x87 stack (fst), the others from their float.
-    const double pushX = static_cast<double>(object.velocity.x) * Decay;
+    const Kernel::StepTime& time = Kernel::TimeOf(globals);
+    const auto decay = static_cast<double>(time.Decay(KickDecay)); // 0x52f60e
+    const double pushX = static_cast<double>(object.velocity.x) * decay;
     object.velocity.x = F32(pushX);
-    object.velocity.y = F32(static_cast<double>(object.velocity.y) * Decay);
-    object.velocity.z = F32(static_cast<double>(object.velocity.z) * Decay);
+    object.velocity.y = F32(static_cast<double>(object.velocity.y) * decay);
+    object.velocity.z = F32(static_cast<double>(object.velocity.z) * decay);
     for (int axis = 0; axis < 3; ++axis)
-        object.copiedAngles[axis] = F32(static_cast<double>(object.copiedAngles[axis]) * Decay);
+        object.copiedAngles[axis] = F32(static_cast<double>(object.copiedAngles[axis]) * decay);
     glm::vec3& position = object.transform.position;
-    position.x = F32(pushX + static_cast<double>(position.x));
-    position.y = F32(static_cast<double>(object.velocity.y) + static_cast<double>(position.y));
-    position.z = F32(static_cast<double>(object.velocity.z) + static_cast<double>(position.z));
+    position.x = F32(time.Rate(pushX) + static_cast<double>(position.x));                                  // 0x52f671
+    position.y = F32(static_cast<double>(time.Rate(object.velocity.y)) + static_cast<double>(position.y)); // 0x52f67a
+    position.z = F32(static_cast<double>(time.Rate(object.velocity.z)) + static_cast<double>(position.z)); // 0x52f683
     for (int axis = 0; axis < 3; ++axis)
-        object.transform.angles[axis] =
-            F32(static_cast<double>(object.copiedAngles[axis]) + static_cast<double>(object.transform.angles[axis]));
+        object.transform.angles[axis] = F32(static_cast<double>(time.Rate(object.copiedAngles[axis])) + // 0x52f68c
+                                            static_cast<double>(object.transform.angles[axis]));
     return {};
 }
 } // namespace Client::MapScripts::Dungeon

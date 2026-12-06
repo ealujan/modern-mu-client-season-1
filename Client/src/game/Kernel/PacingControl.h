@@ -11,7 +11,7 @@ namespace Client::Kernel
 {
 struct PacingControl
 {
-    PacingMode mode = PacingMode::Smooth;
+    PacingMode mode = PacingMode::Original;
     // The 60 FPS row's click: the app applies it after the frame and clears it.
     std::optional<PacingMode> requested{};
     // At the rate the loop steps: the app advances it before each step and rebuilds it on a switch.

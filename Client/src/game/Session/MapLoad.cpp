@@ -319,6 +319,14 @@ TerrainFileNames TerrainFileNamesOf(Maps::MapId map, std::uint8_t crywolfState, 
     return names;
 }
 
+// 0x61a5df: the objects take their texture slots before any later packet creates a character.
+Core::Expected<void, std::string> LoadTheObjectModels(Maps::MapId map, const MapLoadContext& context)
+{
+    if (!context.objectModels)
+        return {};
+    return context.objectModels(map);
+}
+
 Core::Expected<void, std::string> CreateTheKalimaWorld(Kernel::WorldMap& loaded, Maps::MapId map)
 {
     // 0x61a920 then 0x4377a0: earlier errors keep 0x723c48; only here does 0x4378c0 release it.
@@ -374,6 +382,8 @@ Core::Expected<void, std::string> LoadMap(std::uint8_t argumentMap, const MapLoa
     {
         return Core::Unexpected(std::string("0x616ec0: los especiales del mapa 55 (0x6188ae) no están leídos"));
     }
+    if (auto models = LoadTheObjectModels(map, context); !models.HasValue())
+        return models;
     const std::vector<Data::Terrain::TerrainObject> specials = SpecialObjectsOf(map);
     if (auto created = CreateTheObjects(specials, "los especiales de 0x616ec0", loaded, map, context);
         !created.HasValue())

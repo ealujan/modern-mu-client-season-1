@@ -2,6 +2,7 @@
 #include "Scenes/LoginScene.h"
 #include "Kernel/WorldState.h"
 
+#include "Core/Expected.h"
 #include "Core/ILogSink.h"
 #include "Core/Log.h"
 #include "Crt/CrtRandom.h"
@@ -33,6 +34,8 @@
 #include "Models/Animation.h"
 #include "Models/ModelId.h"
 #include "Kernel/JointRequest.h"
+#include "Kernel/LoopTiming.h"
+#include "Kernel/StepTime.h"
 #include "Effects/ModelEffects.h"
 #include "Particles/Particles.h"
 #include "Effects/WizardModelEffects.h"
@@ -1103,5 +1106,169 @@ TEST(LoginSceneModelsTest, TheLoginStepsAndDrawsTheJointsOfTheWorld)
     ASSERT_EQ(tested.scene->Failure(), std::nullopt);
     EXPECT_EQ(ray.life, life - 1);
     tested.scene->Leave();
+}
+// ADR 0030: the login at a pace, the time advanced before each step as the loop does.
+struct PacedLogin
+{
+    explicit PacedLogin(Client::Kernel::StepRate rate = Client::Kernel::StepRate::Sixty, std::uint32_t seed = 3)
+        : time(rate), cloth{.random = Client::Crt::CrtRandom(seed)}
+    {
+        world->LendStepTime(time);
+    }
+
+    // The world 56 the login loads with a world, without objects.
+    [[nodiscard]] Client::Core::Expected<void, std::string> Enter()
+    {
+        auto attributes = Client::Tests::PlainTerrainAttributes(56, Client::Tests::AttributeCells::Bytes);
+        std::fill(attributes.begin() + 4, attributes.end(), std::byte{0});
+        const std::filesystem::path root = tested.folder.Path();
+        Client::Tests::WriteSceneFile(root, "World56/EncTerrain56.att",
+                                      Client::Tests::EncryptTerrainAttributes(std::move(attributes)));
+        Client::Tests::WriteSceneFile(root, "World56/EncTerrain56.map",
+                                      Client::Tests::EncryptK16(Client::Tests::PlainTerrainMapping(56)));
+        const std::vector<std::byte> ozj = Client::Tests::OzjOf(Client::Tests::ReadJpegVector("baseline-420.jpg"));
+        Client::Tests::WriteSceneFile(root, "Interface/accept_box01.OZJ", ozj);
+        Client::Tests::WriteSceneFile(root, "World56/TileGrass01.OZJ", ozj);
+        Client::Tests::WriteSceneFile(root, "Object8/drop01.OZJ", ozj);
+        Client::Tests::WriteSceneFile(root, "World56/EncTerrain56.obj",
+                                      Client::Tests::EncryptK16(Client::Tests::PlainTerrainObjects(
+                                          56, 0, std::span<const Client::Data::Terrain::TerrainObject>{})));
+        auto entered = tested.Make(FixedSeed, &clock, &cloth, world.get()).Enter();
+        // The test's models have no raven (0x416a20).
+        for (auto& actor : world->Actors())
+            actor.darkSpirit.reset();
+        return entered;
+    }
+
+    void Steps(int count)
+    {
+        for (int step = 0; step < count; ++step)
+        {
+            time.Advance();
+            tested.scene->Step(tested.input);
+            ASSERT_EQ(tested.scene->Failure(), std::nullopt) << "step " << step;
+        }
+    }
+
+    // Before the scene, which keeps them.
+    std::unique_ptr<Client::Kernel::WorldState> world = std::make_unique<Client::Kernel::WorldState>();
+    Client::Kernel::StepTime time;
+    Client::Models::ClothWorld cloth;
+    FakeClock clock;
+    Harness tested;
+};
+
+// The login's character draws with the world's time: at 60 its cape (0x50db0c) and its parts' cloths (0x60d3d7) take
+// their share of a frame's five steps, not five on every draw.
+TEST(LoginSceneModelsTest, TheCharacterDrawsWithTheWorldsTime)
+{
+    PacedLogin login;
+    const auto entered = login.Enter();
+    ASSERT_TRUE(entered.HasValue()) << entered.Error();
+    EXPECT_EQ(login.tested.scene->TheCharacterToDraw(0.0f).time, &login.world->Time());
+    login.tested.scene->Leave();
+}
+
+// At 60 the horse fades in (0x4e9a12) as far in a second as in the original's 25 steps.
+TEST(LoginSceneModelsTest, AtSixtyTheHorseFadesInAsFarEachSecond)
+{
+    PacedLogin login;
+    const auto entered = login.Enter();
+    ASSERT_TRUE(entered.HasValue()) << entered.Error();
+    ASSERT_NO_FATAL_FAILURE(login.Steps(12));
+    const FrameEvent models = login.tested.ModelsOfAFrame();
+    ASSERT_LT(HorseCommand(models), models.modelCommands.size());
+    const float alpha = models.modelVertices[models.modelCommands[HorseCommand(models)].firstVertex].color.alpha;
+    // 12 steps at 60 are 200 ms, the original's 5 steps: each leaves 0.9 of the gap.
+    constexpr float Left = 0.9f * 0.9f * 0.9f * 0.9f * 0.9f;
+    EXPECT_NEAR(alpha, 1.0f - Left, 1e-4f);
+    login.tested.scene->Leave();
+}
+
+// At 60 the cloth's wind with the logic step count (0x637cec) and the routes with the logo's light (0x633920) go on the
+// 40 ms marks: after a second, where the original's 25 steps leave them.
+TEST(LoginSceneModelsTest, AtSixtyTheWindAndTheRoutesCountTheOriginalSteps)
+{
+    struct Second
+    {
+        std::int32_t logicSteps = 0;
+        glm::vec3 logoColor{};
+    };
+    const auto aSecondAt = [](Client::Kernel::StepRate rate)
+    {
+        PacedLogin login(rate);
+        const auto entered = login.Enter();
+        EXPECT_TRUE(entered.HasValue()) << entered.Error();
+        static_cast<void>(login.tested.ModelsOfAFrame());
+        const std::int32_t before = login.cloth.logicSteps;
+        login.Steps(static_cast<int>(rate));
+        const FrameEvent models = login.tested.ModelsOfAFrame();
+        const auto logo =
+            std::ranges::find(models.modelCommands, std::optional{LogoSlot},
+                              [](const Client::Render::ModelDrawCommand& command) { return command.state.texture; });
+        EXPECT_NE(logo, models.modelCommands.end());
+        Second second{.logicSteps = login.cloth.logicSteps - before};
+        if (logo != models.modelCommands.end())
+            second.logoColor = ColorOf(models.modelVertices[logo->firstVertex]);
+        login.tested.scene->Leave();
+        return second;
+    };
+    const Second original = aSecondAt(Client::Kernel::StepRate::Original);
+    const Second sixty = aSecondAt(Client::Kernel::StepRate::Sixty);
+    EXPECT_EQ(original.logicSteps, 25);
+    EXPECT_EQ(sixty.logicSteps, original.logicSteps);
+    ExpectNear(sixty.logoColor, original.logoColor);
+}
+// A login entered at `rate` and `clock`, whose CRT, after the entry, rolls `remainder` of `oneIn` next.
+std::unique_ptr<PacedLogin> EnteredWithTheNextRoll(Client::Kernel::StepRate rate, Client::Core::Duration clock,
+                                                   int oneIn, int remainder)
+{
+    for (std::uint32_t seed = 0;; ++seed)
+    {
+        auto login = std::make_unique<PacedLogin>(rate, seed);
+        login->clock.Advance(clock);
+        const auto entered = login->Enter();
+        EXPECT_TRUE(entered.HasValue()) << entered.Error();
+        Client::Crt::CrtRandom next = login->cloth.random;
+        if (!entered.HasValue() || next.Next() % oneIn == remainder)
+            return login;
+        login->tested.scene->Leave();
+    }
+}
+
+std::uint8_t FirstStepAction(Client::Kernel::StepRate rate)
+{
+    // 0x634cca's window, and a CRT whose roll there gives 0x54.
+    constexpr int GestureOneIn = 6;
+    const auto login = EnteredWithTheNextRoll(rate, std::chrono::milliseconds{(3 * 2300) + 50}, GestureOneIn, 1);
+    login->Steps(1);
+    const std::uint8_t action = login->world->Actors()[Client::FrontEnd::LoginActorSlot].animation.action;
+    login->tested.scene->Leave();
+    return action;
+}
+
+std::size_t FirstStepBreaths(Client::Kernel::StepRate rate)
+{
+    // Outside the gesture's window, the horse's rand() % 3 is the step's first roll; 0 breathes (0x44416b).
+    constexpr int BreathOneIn = 3;
+    const auto login = EnteredWithTheNextRoll(rate, std::chrono::milliseconds{1000}, BreathOneIn, 0);
+    login->Steps(1);
+    const auto particles = login->world->Particles().All();
+    const auto breaths = static_cast<std::size_t>(
+        std::ranges::count_if(particles, [](const auto& particle)
+                              { return particle.alive && particle.type == Client::Particles::BreathParticle; }));
+    login->tested.scene->Leave();
+    return breaths;
+}
+
+// At 60 the gesture's roll (0x634cca) and the horse's breath (0x44416b) go on the 40 ms marks: the first step, which
+// crosses none, takes neither, while the original's first step takes both with the same rolls.
+TEST(LoginSceneModelsTest, AtSixtyTheGestureAndTheBreathRollOnlyOnTheOriginalSteps)
+{
+    constexpr std::uint8_t Gesture = 0x54;
+    EXPECT_EQ(FirstStepAction(Client::Kernel::StepRate::Original), Gesture);
+    EXPECT_NE(FirstStepAction(Client::Kernel::StepRate::Sixty), Gesture);
+    EXPECT_EQ(FirstStepBreaths(Client::Kernel::StepRate::Original), 1u);
+    EXPECT_EQ(FirstStepBreaths(Client::Kernel::StepRate::Sixty), 0u);
 }
 } // namespace

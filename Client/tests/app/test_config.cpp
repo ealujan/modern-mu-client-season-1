@@ -91,7 +91,7 @@ TEST(ConfigTest, DefaultsWhenAKeyIsMissing)
     EXPECT_TRUE(empty.Value().soundOnOff);
     EXPECT_TRUE(empty.Value().musicOnOff);
     EXPECT_FALSE(empty.Value().vsync.has_value());
-    EXPECT_EQ(empty.Value().pacing, PacingMode::Smooth);
+    EXPECT_EQ(empty.Value().pacing, PacingMode::Original);
     EXPECT_FALSE(empty.Value().logPath.has_value());
 
     const auto onlyHost = ParseConfig("[Server]\nHost = 10.0.0.1\n");
@@ -468,8 +468,20 @@ TEST(ConfigTest, AMissingDefaultFileMeansDefaults)
     ASSERT_TRUE(config.HasValue()) << config.Error();
     EXPECT_FALSE(config.Value().server.has_value());
     EXPECT_FALSE(config.Value().dataPath.has_value());
-    EXPECT_EQ(config.Value().pacing, PacingMode::Smooth);
-    EXPECT_EQ(config.Value().vsync, VSyncMode::On);
+    EXPECT_EQ(config.Value().pacing, PacingMode::Original);
+    EXPECT_EQ(config.Value().vsync, VSyncMode::Off);
+}
+
+// ADR 0030: 60 FPS is experimental, so the pace that comes without a config is the original's, and 60 FPS with no
+// VSync given takes it on.
+TEST(ConfigTest, TheDefaultPaceIsOriginal)
+{
+    EXPECT_EQ(ClientConfig{}.pacing, PacingMode::Original);
+    const TempFolder exeFolder;
+    exeFolder.Write("[Video]\nPacing = smooth\n");
+    const auto smooth = Resolve(exeFolder.Path(), CommandLine{});
+    ASSERT_TRUE(smooth.HasValue()) << smooth.Error();
+    EXPECT_EQ(smooth.Value().vsync, VSyncMode::On);
 }
 
 TEST(ConfigTest, ResolveChoosesTheVSyncByThePacing)
@@ -480,7 +492,7 @@ TEST(ConfigTest, ResolveChoosesTheVSyncByThePacing)
     ASSERT_TRUE(faithful.HasValue()) << faithful.Error();
     EXPECT_EQ(faithful.Value().vsync, VSyncMode::Off);
 
-    exeFolder.Write("[Video]\nVSync = adaptive\n");
+    exeFolder.Write("[Video]\nPacing = smooth\nVSync = adaptive\n");
     const auto given = Resolve(exeFolder.Path(), CommandLine{});
     ASSERT_TRUE(given.HasValue()) << given.Error();
     EXPECT_EQ(given.Value().vsync, VSyncMode::Adaptive);
@@ -827,7 +839,7 @@ TEST(ConfigTest, RejectsAMaxFpsOutOfRange)
 TEST(ConfigTest, TheCommandLineMaxFpsWins)
 {
     const TempFolder exeFolder;
-    exeFolder.Write("[Video]\nMaxFps = 144\n");
+    exeFolder.Write("[Video]\nPacing = smooth\nMaxFps = 144\n");
     const auto fromConfig = Resolve(exeFolder.Path(), CommandLine{});
     ASSERT_TRUE(fromConfig.HasValue()) << fromConfig.Error();
     EXPECT_EQ(fromConfig.Value().maxFps, 144);

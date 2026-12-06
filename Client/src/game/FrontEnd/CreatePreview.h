@@ -16,6 +16,7 @@
 #include "Render/TextureSlot.h"
 #include "Actors/Drawing/CharacterDrawing.h"
 #include "Kernel/ActorState.h"
+#include "Kernel/StepTime.h"
 #include "Assets/ModelTable.h"
 #include "Assets/SceneTextures.h"
 #include "Models/TextureMetadata.h"
@@ -110,7 +111,8 @@ GAME_API void ChoosePreviewClass(CreatePreview& preview, std::uint8_t characterC
 // One step of 0x63e430: 0x4f9580 advances it (the action speed times 2 with the NewFace) and, if the
 // action ended, action 0. It also runs besides 0x508ea0 from the scene logic: with the window up it
 // advances twice, and with a notice, only from the scene.
-GAME_API void StepPreview(CreatePreview& preview, const Models::IModelLibrary& models);
+GAME_API void StepPreview(CreatePreview& preview, const Models::IModelLibrary& models,
+                          const Kernel::StepTime& time = Kernel::OriginalStepTime());
 
 // 0x63e460: the class's offset stays on the actor for each original frame. The camera reads
 // the position before that offset; the intermediate draws keep the last frame's.

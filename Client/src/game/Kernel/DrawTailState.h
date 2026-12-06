@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Kernel/JointRequest.h"
+#include "Kernel/StepChange.h"
 #include "Models/ObjectState.h"
 #include "Models/Pose.h"
 #include "Models/RayPicking.h"
@@ -11,6 +12,9 @@
 #include <cstddef>
 #include <cstdint>
 #include <optional>
+#include <span>
+#include <utility>
+#include <vector>
 
 // The lists the draw tail draws (0x6374fe..0x637572): the floor items, the joints (0x74a8d78), the ribbons and the
 // damage numbers, which the characters, the effects and the windows fill.
@@ -47,6 +51,10 @@ struct FloorItemState
     // picking reads it (0x59e2e0). Without a draw the previous one stays.
     Models::Box pickBox{};
 };
+
+// MuRet's own (ADR 0030): the most stretches a joint's own step moves its tail on by, with the tail it found behind
+// them, that the draw at 60 shows flowing in: the helix's twelve whole steps in one (0x53c3c6).
+inline constexpr std::size_t MostStretchesAStepMovesOn = 12;
 
 struct JointState
 {
@@ -92,7 +100,40 @@ struct JointState
     // +0xa0c: the character slot that 0x10f/4 and /9 look at in their step (0x535d4f). Only the creation of those two
     // with a target ≠ −1 writes it (0x53098d); otherwise, the previous use's stays (the BSS starts at 0).
     std::int32_t target = 0;
+    // MuRet's own (ADR 0030): what the joint's last original step changed, for the 60 FPS steps up to the next mark.
+    StepChange stepChange{};
+    // MuRet's own (ADR 0030): an actor's draw made it, and at 60 makes it again in every draw (Joints/JointPace.h).
+    bool madeByTheDraw = false;
+    // MuRet's own (ADR 0030): a draw made it only in one of the original's drawn frames (StepTime::DrawnFrame), as
+    // often as the original, so it is not one that the draw makes again in every draw.
+    bool madeInAnOriginalFrame = false;
+    // MuRet's own (ADR 0030): how many stretches the last own step moved the tail on, with the tail it found behind
+    // them (0 when it did not), and the ones it dropped off the end of a full tail, the nearest first, for what the
+    // draw shows of the tail at 60 (Joints/JointPace.h, FlowingTail).
+    std::int32_t stretchesMovedOn = 0;
+    std::int32_t stretchesDropped = 0;
+    std::array<std::array<glm::vec3, 4>, MostStretchesAStepMovesOn> droppedStretches{};
+    // MuRet's own (ADR 0030): an own step of it drew more than one stretch of its tail at once, a whole path (a bolt),
+    // so at 60 it stands where its steps drew it (Joints/JointPace.h).
+    bool drawsItsPath = false;
+    // MuRet's own (ADR 0030): the model effect its last own step released to live until the next one (an Evil Spirit's
+    // laser, 0x539a48), which the draw at 60 keeps on the joint up to the next mark (Joints/JointPace.h).
+    std::optional<std::size_t> releasedForAStep{};
 };
+
+// MuRet's own (ADR 0030): the joints `make` creates, a draw makes only in the original's drawn frames or once, as often
+// as the original (JointState::madeInAnOriginalFrame), so at 60 they count their life on their own steps.
+template <typename Make> auto MakingInAnOriginalFrame(std::span<JointState> joints, Make&& make)
+{
+    std::vector<bool> aliveBefore(joints.size());
+    for (std::size_t slot = 0; slot < joints.size(); ++slot)
+        aliveBefore[slot] = joints[slot].alive;
+    auto made = std::forward<Make>(make)();
+    for (std::size_t slot = 0; slot < joints.size(); ++slot)
+        if (joints[slot].alive && !aliveBefore[slot])
+            joints[slot].madeInAnOriginalFrame = true;
+    return made;
+}
 
 inline constexpr std::size_t RibbonPointCount = 30;
 struct RibbonState

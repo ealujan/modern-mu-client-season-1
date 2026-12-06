@@ -239,7 +239,7 @@ Core::Expected<void, std::string> RebuildPreview(CreatePreview& preview, std::ui
     return {};
 }
 
-void StepPreview(CreatePreview& preview, const Models::IModelLibrary& models)
+void StepPreview(CreatePreview& preview, const Models::IModelLibrary& models, const Kernel::StepTime& time)
 {
     const Models::Skeleton* skeleton = models.SkeletonOf(Models::ModelId{NewFaceOf(preview.characterClass)});
     if (skeleton == nullptr || preview.animation.action >= skeleton->actions.size())
@@ -247,8 +247,8 @@ void StepPreview(CreatePreview& preview, const Models::IModelLibrary& models)
         return;
     }
     const Models::ActionInfo& action = skeleton->actions[preview.animation.action];
-    if (Models::AdvanceAnimation(preview.animation, action, action.speed * NewFaceSpeedFactor,
-                                 Models::AnimationScene::CharacterSelect))
+    const float speed = time.Rate(action.speed * NewFaceSpeedFactor); // 0x4f9774
+    if (Models::AdvanceAnimation(preview.animation, action, speed, Models::AnimationScene::CharacterSelect))
     {
         Models::SetAction(preview.animation, *skeleton, StandingAction);
     }

@@ -73,6 +73,7 @@ seguí el estilo del código que está alrededor.
 | where a client file goes and how a module is built | [`muret-module`](.claude/skills/muret-module/SKILL.md) skill |
 | moving client files to their module, and the comments PR after a move | [`muret-move`](.claude/skills/muret-move/SKILL.md) skill |
 | a packet the client reads: its layout, its handler, its row in the opcode table and its tests | [`muret-packet`](.claude/skills/muret-packet/SKILL.md) skill |
+| the client's two paces (the original's and 60 FPS), MU's three rhythms and what a future engine should learn from them | [ADR 0030](docs/adr/0030-sixty-fps-and-original-pace.md), [note on frame rate and time](docs/engine/2026-12-05-frame-rate-and-time.md) |
 
 El contrato con el GameServer 1.02 es el wire (puerto 55960, C1/C2, 22 heads) y el SQL que
 describe el research. Toda diferencia con el original se documenta en un ADR y se cubre con un

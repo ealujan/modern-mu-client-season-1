@@ -7,6 +7,7 @@
 #include "Protocol/Outgoing.h"
 #include "Protocol/Social/Trade.h"
 #include "Ui/GameUiContext.h"
+#include "Kernel/StepTime.h"
 #include "Kernel/WorldState.h"
 #include "Ui/ChatInput.h"
 #include "Ui/Dialogs.h"
@@ -151,7 +152,7 @@ Core::Expected<void, std::string> StepTheTradeWindow(const Ui::GameUiContext& co
     const std::int32_t y = context.world.Hud().tradeY;
     if (OnTheButton(context, x, y, MoneyButtonLeft) && context.world.Mouse().pendingClick)
         PressTheMoneyButton(context);
-    if (trade.okWait > 0)
+    if (trade.okWait > 0 && context.world.Time().ReferenceStep()) // 0x5ecde0
         --trade.okWait;
     if (trade.okWait == 0 && context.world.Cursor().count == 0 && OnTheButton(context, x, y, OkButtonLeft) &&
         context.world.Mouse().pendingClick)

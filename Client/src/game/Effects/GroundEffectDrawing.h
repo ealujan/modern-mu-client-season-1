@@ -28,6 +28,7 @@ class CrtRandom;
 namespace Client::Kernel
 {
 class KalimaWater;
+class StepTime;
 } // namespace Client::Kernel
 
 // The cases of 0x52dc20 after the alive/seen filter, the common rand() and the additive blend. Static contract: 06 §
@@ -47,6 +48,8 @@ struct GroundEffectResources
     // The position (+0x10) of an effect's owner (+0x108), read live: that of 0x61e/7 (0x52ded0). nullopt if the owner
     // is not a character.
     std::function<std::optional<glm::vec3>(const void*)> ownerPosition{};
+    // The world's time base, for what the drawing changes once per drawn frame (ADR 0030); without it, the original's.
+    const Kernel::StepTime* time = nullptr;
 };
 
 // 0x620a90 before the case: publishes the additive profile without binding a texture.

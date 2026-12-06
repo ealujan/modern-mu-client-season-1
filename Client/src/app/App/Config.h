@@ -24,8 +24,8 @@
 //   [Video]
 //   Width = 640
 //   Height = 480
-//   VSync = on                 ; on, adaptive or off
-//   Pacing = smooth            ; original or smooth (60 FPS, experimental)
+//   VSync = off                ; on, adaptive or off (the original pace takes only off)
+//   Pacing = original          ; original (the default) or smooth (60 FPS, experimental)
 //   MaxFps = 0                 ; FPS cap with VSync off: 0 (no cap), or MinFpsLimit to MaxFpsLimit
 //   FontFile = letra.ttf       ; the TrueType font of the text (CL5.3)
 //   BoldFontFile = negrita.ttf ; its bold; if not given, FontFile's is widened
@@ -76,7 +76,7 @@ struct ClientConfig
     // [Video] VSync. Empty: Resolve decides it (step 4) from the Pacing.
     std::optional<Platform::VSyncMode> vsync;
     // [Video] Pacing.
-    Kernel::PacingMode pacing = Kernel::PacingMode::Smooth;
+    Kernel::PacingMode pacing = Kernel::PacingMode::Original;
     // [Video] MaxFps, 0 or MinFpsLimit to MaxFpsLimit: the normal mode's FPS cap (MuMain's FpsCap), used only with
     // VSync off (EffectiveMaxFps). 0 means no cap, like MuMain.
     int maxFps = 0;

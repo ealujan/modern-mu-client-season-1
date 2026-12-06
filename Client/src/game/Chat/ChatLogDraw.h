@@ -18,6 +18,11 @@ namespace Client::Render::Frame
 class ITextDrawer;
 }
 
+namespace Client::Kernel
+{
+class StepTime;
+} // namespace Client::Kernel
+
 // The chat log's drawing (CL8 milestone 3; 06 § El chat): 0x479080, its vtable + 0x14, which the HUD calls in the
 // game (0x5a7320, step 17). It builds the frame with the bar (0x45c460, only with the log in its window), the lines
 // (0x45cbb0) and the buttons (0x45d420), all in 640 × 480.
@@ -44,6 +49,8 @@ struct ChatLogDrawContext
     Render::Text::FontKind& dcFont;
     // 0x6c8e5c and 0x6c8e64.
     Render::Text::TextColors& textColors;
+    // The world's time base, for the blink's count of drawn frames (ADR 0030); without it, the original's.
+    const Kernel::StepTime* time = nullptr;
 };
 
 struct ChatLogDrawView

@@ -1,5 +1,6 @@
 #include "Scenes/GameScene.h"
 
+#include "Assets/AssetsState.h"
 #include "Assets/MonsterModelTable.h"
 #include "Assets/TerrainTiles.h"
 #include "Assets/WorldModels.h"
@@ -17,6 +18,7 @@
 #include "Kernel/GuildDirectory.h"
 #include "Kernel/SceneId.h"
 #include "Kernel/TradeState.h"
+#include "Session/ModuleStates.h"
 #include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 #include "MapScripts/Tarkan/TarkanObjectStep.h"
@@ -105,6 +107,8 @@ Core::Expected<void, std::string> GameScene::Enter()
         textureTable.Seed(*m_frame->gameSlots, m_frame->models);
     }
     m_frame->tiles.BindTextureTable(textureTable);
+    m_frame->context.states->assets.objectModels = [frame = m_frame.get()](Maps::MapId map)
+    { return LoadTheObjectModels(*frame, map); };
     // The original uploads them in the load (0x61ccb0) and in the login (0x61c7c0) and does not release them; MuRet,
     // with each scene.
     if (auto loaded = m_frame->windowTextures.Load(m_frame->context.dataRoot); !loaded.HasValue())
@@ -355,7 +359,10 @@ Particles::FrameSprites& FrameSpritesForDraw(GameFrame& frame)
 void GameScene::Leave()
 {
     if (m_frame->context.states != nullptr)
+    {
         LoadedFaunaModels(*m_frame).Bind(nullptr);
+        m_frame->context.states->assets.objectModels = {};
+    }
     m_frame->tiles.Release();
     m_frame->worldModels.Release();
     m_frame->worldModelsMap.reset();

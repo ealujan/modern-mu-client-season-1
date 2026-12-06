@@ -38,7 +38,6 @@
 #include "Actors/Drawing/GameRibbonCreation.h"
 #include "Kernel/SceneId.h"
 #include "Kernel/StepTime.h"
-#include "Kernel/LoopTiming.h"
 #include "Kernel/GameContext.h"
 #include "Kernel/WorldState.h"
 #include "Actors/Drawing/WeaponTrail.h"
@@ -423,9 +422,7 @@ Core::Expected<void, std::string> StopAtTheEnd(Kernel::ActorState& actor, const 
 // 0030).
 double SlideShare(double factor, const Kernel::StepTime& time)
 {
-    if (time.StepsPerSecond() == Kernel::StepRate::Original)
-        return factor;
-    return 1.0 - static_cast<double>(time.Decay(static_cast<float>(1.0 - factor))); // 0x4fb898
+    return time.Approach(factor); // 0x4fb898
 }
 
 // 0x4fb3f7..0x4fb879: in Chaos Castle the slide goes toward the corner of the cell, and its last step stands the
@@ -909,6 +906,22 @@ Core::Expected<void, std::string> StepAfterTheAttack(Kernel::ActorState& actor, 
     return {};
 }
 
+// Between two 40 ms marks at 60: 0x5053fc's health bar, the head of 0x4fcee0's trail and 0x420dd0's raven.
+Core::Expected<void, std::string> GoOnAfterTheKeys(Kernel::ActorState& actor, std::size_t slot,
+                                                   const CharacterStepContext& context)
+{
+    context.hooks->QueueTheHealthBar(actor, context.world.HealthBars());
+    if (actor.animation.frame >= TrailFrame || actor.animation.action == AlwaysTrailedAction)
+    {
+        if (auto followed = Actors::Drawing::FollowWeaponTrail(actor, ModelSkeletonOf(actor, context), context);
+            !followed.HasValue())
+            return followed;
+    }
+    if (actor.darkSpirit && (actor.flags78 & FrozenFlag) == 0)
+        return context.hooks->StepTheRaven(actor, slot, context);
+    return {};
+}
+
 // 0x4fd5f0(c, c) from 0x508edf, through the path of the still 0x20a (06, "El cuerpo de los personajes
 // (0x4fd5f0)"). `hero` is c == [0x743a170].
 Core::Expected<void, std::string> StepTheBody(Kernel::ActorState& actor, std::size_t slot, bool hero,
@@ -938,13 +951,10 @@ Core::Expected<void, std::string> StepTheBody(Kernel::ActorState& actor, std::si
     {
         return animated;
     }
-    // ADR 0030: at 60 what follows the keys counts and emits on the original's 40 ms steps until the audit converts
-    // it; the health bar is queued for every draw.
+    // ADR 0030: at 60 what follows the keys counts and emits on the original's 40 ms steps; the health bar is queued
+    // for every draw, and the trail's head and the raven go on in every step.
     if (!context.world.Time().ReferenceStep()) // 0x4fd77b
-    {
-        context.hooks->QueueTheHealthBar(actor, context.world.HealthBars()); // 0x5053fc
-        return {};
-    }
+        return GoOnAfterTheKeys(actor, slot, context);
     // 0x4fd77b..0x4fd7dc: dying, +0x389 rises (a byte, which wraps) and from 15 calls 0x4f5660; in Blood Castle
     // (11 to 17) with +0x1a1, again.
     if (actor.dying != 0)
@@ -1158,7 +1168,7 @@ Core::Expected<void, std::string> StepTheHeadAndTheCooldown(Kernel::ActorState& 
                 return Core::Unexpected(std::format("{} (lugar {})", target.Error(), slot));
             }
         }
-        Kernel::StepCharacterHead(actor.headTurn, !hero && actor.dying == 0, context.random);
+        Kernel::StepCharacterHead(actor.headTurn, !hero && actor.dying == 0, context.random, context.world.Time());
     }
     if (auto cooldown = StepActorCooldown(actor, context.random, CharacterCooldownServices(context));
         !cooldown.HasValue())
@@ -1228,14 +1238,16 @@ Core::Expected<void, std::string> StepThePlayerEffects(Kernel::ActorState& actor
 {
     const Maps::MapId map = context.world.CurrentMap();
     static_cast<void>(context.random.Next());
-    if (context.scene == Kernel::SceneId::Game && map == ClockEffectMap)
+    // ADR 0030: what the player's effects create goes on the original's 40 ms marks.
+    const bool emits = context.world.Time().ReferenceStep(); // 0x505de0
+    if (emits && context.scene == Kernel::SceneId::Game && map == ClockEffectMap)
     {
         if (auto bubbled = BlowTheAtlansBubble(actor, slot, context); !bubbled.HasValue())
         {
             return bubbled;
         }
     }
-    if (map == RandomEffectMap)
+    if (emits && map == RandomEffectMap)
     {
         if (auto rained = DropTheDevilSquareRain(actor, slot, context); !rained.HasValue())
         {
@@ -1243,12 +1255,12 @@ Core::Expected<void, std::string> StepThePlayerEffects(Kernel::ActorState& actor
         }
     }
     const std::uint8_t action = actor.animation.action;
-    if (action == FirstEffectAction || action == SecondEffectAction)
+    if (emits && (action == FirstEffectAction || action == SecondEffectAction))
     {
         if (auto flared = EmitChargedSkillFlares(actor, skeleton, context); !flared.HasValue())
             return flared;
     }
-    if (action == BoneEffectAction)
+    if (emits && action == BoneEffectAction)
     {
         if (auto fired = EmitRandomBoneFires(actor, skeleton, context); !fired.HasValue())
             return fired;
@@ -1266,7 +1278,7 @@ Core::Expected<void, std::string> StepThePlayerEffects(Kernel::ActorState& actor
             }
         }
     }
-    if (IsKalimaMap(map) && IsOneOf(KalimaParticleActions, action))
+    if (emits && IsKalimaMap(map) && IsOneOf(KalimaParticleActions, action))
         return ReleaseTheKalimaFootstep(actor, slot, context);
     return {};
 }
@@ -1431,7 +1443,10 @@ Core::Expected<void, std::string> StepCharacters(const CharacterStepContext& con
             return stepped;
         }
     }
-    // 0x5091d0: once after the last 0x508ea0, also at login and before the selection's preview.
+    // 0x5091d0: once after the last 0x508ea0, also at login and before the selection's preview. At 60 on the 40 ms
+    // marks, with the trails' new points (ADR 0030).
+    if (!world.Time().ReferenceStep()) // 0x5091d0
+        return {};
     return Actors::Drawing::StepRibbons(world.DrawTail().ribbons);
 }
 

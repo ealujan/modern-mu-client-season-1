@@ -28,6 +28,11 @@ class CrtRandom;
 // around the hero (0x42b1e0), fall with their random velocity (0x5303a0) and go out on the ground, and their draw,
 // 0x5306a0. Contract: 06 § Los efectos del login. Verified bit for bit against the emulated real code
 // (tests/vectors/world55/leaves.txt).
+namespace Client::Kernel
+{
+class StepTime;
+} // namespace Client::Kernel
+
 namespace Client::Weather
 {
 inline constexpr std::size_t LeafCount = 200;
@@ -71,6 +76,8 @@ struct EmberWorld
     const Data::Terrain::TerrainHeights* heights = nullptr;
     const Data::Terrain::TerrainAttributes* attributes = nullptr;
     float fixedHeight = Terrain::FixedTerrainHeight;
+    // ADR 0030: the drift and the fade per step.
+    const Kernel::StepTime* time = nullptr;
 };
 
 // 0x530490 on map 0x37, with the CRT rand(): the first 80, in order; the dead one is born (with the light at 1 and the

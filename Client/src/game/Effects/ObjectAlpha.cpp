@@ -1,6 +1,5 @@
 #include "Effects/ObjectAlpha.h"
 
-#include "Kernel/LoopTiming.h"
 #include "Kernel/StepTime.h"
 
 #include <bit>
@@ -80,13 +79,8 @@ void StepObjectAlpha(const float& target, float& current, float& ceiling, std::u
 void StepObjectAlpha(const float& target, float& current, float& ceiling, std::uint8_t mode,
                      const Kernel::StepTime& time)
 {
-    if (time.StepsPerSecond() == Kernel::StepRate::Original)
-    {
-        StepObjectAlpha(target, current, ceiling, mode);
-        return;
-    }
-    const float rate = 1.0f - time.Decay(1.0f - AlphaRate); // 0x4e9a12
-    const float step = time.Rate(AlphaStep);                // 0x4e99a9
+    const float rate = time.Approach(AlphaRate); // 0x4e9a12
+    const float step = time.Rate(AlphaStep);     // 0x4e99a9
     StepTheAlpha(target, current, ceiling, mode, rate, step);
 }
 } // namespace Client::Effects

@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "Crt/CrtRandom.h"
+#include "Kernel/StepTime.h"
 #include "Kernel/WorldObject.h"
 #include "Math/FloatConstants.h"
 #include "Math/OriginalAngles.h"
@@ -95,13 +96,14 @@ void OpenHingedDoor(Kernel::WorldObject& object, double opening)
 }
 } // namespace
 
-Core::Expected<void, std::string> StepObjectLamp(const Kernel::WorldObject& object, Crt::CrtRandom& random,
+Core::Expected<void, std::string> StepObjectLamp(Kernel::WorldObject& object, Crt::CrtRandom& random,
                                                  const Kernel::ObjectStepGlobals& globals)
 {
     const bool candle = object.type == 0x96;
     const int intensity = (random.Next() & (candle ? 3 : 1)) + (candle ? 3 : 6);
-    const glm::vec3 light =
-        Particles::WarmLight(intensity, candle ? WarmGreen : LampGreen, candle ? CandleBlue : WarmGreen);
+    const glm::vec3 light = Particles::WarmLight(
+        Particles::FlickeringIntensity(object.flickers[0], static_cast<float>(intensity), Kernel::TimeOf(globals)),
+        candle ? WarmGreen : LampGreen, candle ? CandleBlue : WarmGreen);
     return AddObjectLight(globals, object.transform.position, light, LampRadius, "0x605718");
 }
 
@@ -139,13 +141,16 @@ Core::Expected<void, std::string> StepDeviasObjectDoor(Kernel::WorldObject& obje
         globals.sound(Audio::SoundId{sliding ? SlidingDoorSound : HingedDoorSound});
         return {};
     }
+    const Kernel::StepTime& time = Kernel::TimeOf(globals);
+    const float turn = time.Rate(DoorTurn); // 0x605247
     object.transform.angles.z =
-        static_cast<float>(Math::TurnAngle(object.transform.angles.z, object.copiedAngles.z, DoorTurn));
+        static_cast<float>(Math::TurnAngle(object.transform.angles.z, object.copiedAngles.z, turn));
+    const auto share = static_cast<double>(time.Approach(DoorApproach)); // 0x60525e
     for (int axis = 0; axis < 2; ++axis)
     {
         const double current = object.transform.position[axis];
-        object.transform.position[axis] = static_cast<float>(
-            (static_cast<double>(object.copiedPosition[axis]) - current) * static_cast<double>(DoorApproach) + current);
+        object.transform.position[axis] =
+            static_cast<float>((static_cast<double>(object.copiedPosition[axis]) - current) * share + current);
     }
     return {};
 }
@@ -169,13 +174,17 @@ Core::Expected<void, std::string> StepAidaObject(Kernel::WorldObject& object, Cr
     {
     case 0x19:
     case 0x1c:
-        object.state.uv.y = static_cast<float>(static_cast<double>(object.state.uv.y) - Scroll);
+        object.state.uv.y = static_cast<float>(static_cast<double>(object.state.uv.y) -
+                                               Kernel::TimeOf(globals).Rate(Scroll)); // 0x425129
         break;
     case 0x1e:
     case 0x47:
     {
         // 0x425137/0x425186: the draw times 0.01 stays in the x87; each channel is stored from its sum.
-        const double base = static_cast<double>(random.Next() % LightSpan) * Hundredth;
+        const auto drawn = static_cast<float>(random.Next() % LightSpan);
+        const double base =
+            static_cast<double>(Particles::FlickeringIntensity(object.flickers[0], drawn, Kernel::TimeOf(globals))) *
+            Hundredth;
         const bool green = object.type == 0x1e;
         const float first = static_cast<float>(base + (green ? GreenLow : RedHigh));
         const float second = static_cast<float>(base + (green ? GreenHigh : RedLow));
@@ -237,7 +246,7 @@ Core::Expected<void, std::string> StepTrialsButterfly(Kernel::WorldObject& objec
     if (!time.HasValue())
         return Core::Unexpected(time.Error());
     // 0x43fffd: the and leaves a non-negative value, and the following jl never jumps.
-    if ((time.Value() & TimeMask) < ButterflyWindow)
+    if ((time.Value() & TimeMask) < ButterflyWindow && Kernel::TimeOf(globals).ReferenceStep()) // 0x43fffd
     {
         if (globals.effects == nullptr)
             return Core::Unexpected(std::string("0x440044: falta la tabla de efectos de modelo para la mariposa 0xae"));
@@ -262,7 +271,8 @@ Core::Expected<void, std::string> SwayTheTrialsObject(Kernel::WorldObject& objec
     const auto sway = Math::Detail::SineProductPC53(argument, SwayHeight);
     if (!sway)
         return Core::Unexpected(std::string("0x4400e0: el vaivén del 0x1b del 31 no cabe en el perfil PC53"));
-    object.transform.position.z = static_cast<float>(*sway + static_cast<double>(object.transform.position.z));
+    const double rise = Kernel::TimeOf(globals).Rate(*sway); // 0x4400e8
+    object.transform.position.z = static_cast<float>(rise + static_cast<double>(object.transform.position.z));
     return {};
 }
 
@@ -276,7 +286,10 @@ Core::Expected<void, std::string> LightTheTrialsTorch(Kernel::WorldObject& objec
     constexpr int TorchMask = 3, TorchBase = 3;
     constexpr std::int32_t TorchRadius = 3;
     // 0x4400f0..0x44013f: ((rand() & 3) + 3) · 0.1f stays in the x87 for the three channels.
-    const double level = static_cast<double>((random.Next() & TorchMask) + TorchBase) * TorchStep;
+    const auto drawn = static_cast<float>((random.Next() & TorchMask) + TorchBase);
+    const double level =
+        static_cast<double>(Particles::FlickeringIntensity(object.flickers[0], drawn, Kernel::TimeOf(globals))) *
+        TorchStep;
     const glm::vec3 light(static_cast<float>(level * TorchRed), static_cast<float>(level * TorchGreen),
                           static_cast<float>(level * TorchStep));
     if (auto added = AddObjectLight(globals, object.transform.position, light, TorchRadius, "0x440142");

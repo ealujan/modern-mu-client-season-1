@@ -9,6 +9,7 @@
 #include "Effects/GroundEffectFrame.h"
 #include "Guild/GuildMarks.h"
 #include "Joints/EffectSpawner.h"
+#include "Joints/JointPace.h"
 #include "Kernel/PoseBuffer.h"
 #include "Maps/MapId.h"
 #include "Models/ModelTextureSlots.h"
@@ -93,6 +94,8 @@ struct GameFrame
     std::optional<std::uint32_t> lastFrameStart;
     Effects::GroundEffectFrame groundEffects;
     Particles::FrameSprites sprites;
+    // What each joint's own step left for the draw, for the 60 FPS steps up to the next mark (Joints/JointPace.h).
+    Joints::JointEmissions jointEmissions;
     Particles::FrameSprites spriteReplay;
     bool spriteReplayValid = false;
     Particles::FrameSprites projectedSprites;

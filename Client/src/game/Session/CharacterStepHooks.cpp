@@ -6,6 +6,7 @@
 #include "Core/Expected.h"
 #include "Kernel/ActorSpirit.h"
 #include "Kernel/ActorState.h"
+#include "Kernel/StepTime.h"
 #include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 #include "Maps/MapId.h"
@@ -254,8 +255,10 @@ Core::Expected<void, std::string>
 CharacterStepHooks::EmitTheFallingBallFire(const Kernel::ActorState& actor,
                                            const Actors::CharacterStepContext& context) const
 {
-    const Kernel::ObjectStepGlobals globals{
-        .worldClock = context.worldClock, .dynamicLighting = context.dynamicLighting, .particles = context.particles};
+    const Kernel::ObjectStepGlobals globals{.worldClock = context.worldClock,
+                                            .dynamicLighting = context.dynamicLighting,
+                                            .particles = context.particles,
+                                            .time = &context.world.Time()};
     return Particles::EmitObjectFire(0, actor.angles, actor.position, actor.light, glm::vec3(0.0f), context.random,
                                      globals);
 }
@@ -269,24 +272,31 @@ Core::Expected<void, std::string> CharacterStepHooks::StepTheRaven(Kernel::Actor
         return Core::Unexpected(
             std::format("0x416a20: faltan el modelo o las partículas del cuervo del lugar {}", slot));
     }
+    const Kernel::SharedModelPlacement& player = context.world.PlayerModel();
+    const Pets::DarkSpiritOwner owner{.position = actor.position,
+                                      .flags = actor.flags78,
+                                      .angles = actor.angles,
+                                      .pet = actor.pet.model,
+                                      .safeZone = actor.safeZone,
+                                      .pose = actor.bodyPose,
+                                      .modelScale = player.scale,
+                                      .modelOrigin = player.origin};
+    const Kernel::StepTime& time = context.world.Time();
+    if (!time.ReferenceStep()) // 0x416a20
+    {
+        Pets::GoOnWithTheRavensStep(*actor.darkSpirit, *context.darkSpiritSkeleton, owner, time);
+        return {};
+    }
     auto targets = RavenTargetsOf(*actor.darkSpirit, context.world, slot);
     if (!targets.HasValue())
     {
         return Core::Unexpected(targets.Error());
     }
-    const Kernel::SharedModelPlacement& player = context.world.PlayerModel();
-    const Pets::DarkSpiritStepped stepped =
-        Pets::StepDarkSpirit(*actor.darkSpirit, *context.darkSpiritSkeleton,
-                             {.position = actor.position,
-                              .flags = actor.flags78,
-                              .angles = actor.angles,
-                              .pet = actor.pet.model,
-                              .safeZone = actor.safeZone,
-                              .pose = actor.bodyPose,
-                              .modelScale = player.scale,
-                              .modelOrigin = player.origin},
-                             static_cast<std::uint8_t>(context.world.CurrentMap()), *context.particles,
-                             context.worldClock, context.random, context.counter, targets.Value());
+    const Pets::DarkSpiritBefore before = Pets::BeforeTheRavensStep(*actor.darkSpirit);
+    const Pets::DarkSpiritStepped stepped = Pets::StepDarkSpirit(
+        *actor.darkSpirit, *context.darkSpiritSkeleton, owner, static_cast<std::uint8_t>(context.world.CurrentMap()),
+        *context.particles, context.worldClock, context.random, context.counter, targets.Value());
+    Pets::SpreadTheRavensStep(*actor.darkSpirit, before, stepped, time);
     // 0x416fc8 and 0x4175de: the A7 that stops the attack, through send(); without the session, it does not go out.
     if (stepped.stopsTheAttack && context.send)
     {
@@ -305,7 +315,7 @@ Core::Expected<void, std::string> CharacterStepHooks::StepTheRaven(Kernel::Actor
 Core::Expected<void, std::string>
 CharacterStepHooks::SetTheModelHeadTarget(Kernel::ActorState& actor, const Actors::CharacterStepContext& context) const
 {
-    return Monsters::SetTheModelHeadTarget(actor, context.world.Actors(), context.random);
+    return Monsters::SetTheModelHeadTarget(actor, context.world.Actors(), context.random, context.world.Time());
 }
 
 Core::Expected<void, std::string> CharacterStepHooks::AddTheHandLight(const glm::vec3& position, const glm::vec3& color,
@@ -330,7 +340,8 @@ CharacterStepHooks::StepTheModelEffects(Kernel::ActorState& actor, std::size_t s
                                     .map = context.world.CurrentMap(),
                                     .groundMarks = context.groundMarks,
                                     .dynamicLighting = context.dynamicLighting,
-                                    .faunaModels = context.faunaModels};
+                                    .faunaModels = context.faunaModels,
+                                    .emits = context.world.Time().ReferenceStep()}; // 0x506cac
     return Monsters::StepTheModelEffects(pass);
 }
 

@@ -38,17 +38,22 @@
 #include "Kernel/WorldMap.h"
 #include "WorldObjects/WorldObjectsDrawing.h"
 #include "Particles/SpriteDrawing.h"
+#include "Kernel/StepTime.h"
 #include "Kernel/WorldState.h"
 #include "Effects/CharacterEffectSteps.h"
 #include "Effects/GameModelEffects.h"
 #include "Kernel/JointRequest.h"
 #include "Terrain/GroundMarks.h"
 #include "Effects/ModelEffects.h"
+#include "Effects/ModelEffectPace.h"
+#include "Joints/JointPace.h"
+#include "Particles/ParticlePace.h"
 #include "Kernel/WorldObject.h"
 #include "Particles/Particles.h"
 #include "Particles/PortableParticleTrigonometry.h"
 #include "Terrain/SphereFrustum.h"
 #include "Particles/Sprites.h"
+#include "Particles/StepEmissions.h"
 #include "Terrain/TerrainCells.h"
 #include "Terrain/TerrainCulling.h"
 #include "Terrain/TerrainLighting.h"
@@ -92,23 +97,21 @@ Core::Expected<void, std::string> StepTheEffectTable(Kernel::WorldState& world, 
     const Joints::EffectSpawner spawner;
     for (Effects::ModelEffect& effect : world.Map().effects.Effects())
     {
-        // 0x52a9ad: the full set's 0x5ac/3 reads its owner and creates joints, as in the game.
-        if (effect.type == Effects::IcarusFlareEffect && effect.subtype == Effects::FullSetFlareSubtype)
-        {
-            if (auto stepped = Effects::StepFullSetFlare(effect, world.DrawTail().joints, &spawner, random);
-                !stepped.HasValue())
-                return Core::Unexpected(stepped.Error() + ", en la selección (0x52d220)");
-            continue;
-        }
         const auto* skeleton = effect.type == Effects::EarthquakeBurstEffect
                                    ? nullptr
                                    : models.SkeletonOf(Models::ModelId{static_cast<std::uint16_t>(effect.type)});
-        if (auto stepped = Effects::StepGameModelEffect(effect, skeleton, world.Particles(), worldClock, random,
-                                                        world.Map().kalima.get(), services);
-            !stepped.HasValue())
+        const auto ownStep = [&]() -> Core::Expected<void, std::string>
         {
+            // 0x52a9ad: the full set's 0x5ac/3 reads its owner and creates joints, as in the game.
+            if (effect.type == Effects::IcarusFlareEffect && effect.subtype == Effects::FullSetFlareSubtype)
+                return Effects::StepFullSetFlare(effect, world.DrawTail().joints, &spawner, random);
+            return Effects::StepGameModelEffect(effect, skeleton, world.Particles(), worldClock, random,
+                                                world.Map().kalima.get(), services);
+        };
+        if (auto stepped = Effects::StepAtTheWorldsPace(
+                effect, skeleton, world.Time(), {services.sprites, services.lighting, &world.Particles()}, ownStep);
+            !stepped.HasValue())
             return Core::Unexpected(stepped.Error() + ", en la selección (0x52d220)");
-        }
     }
     return {};
 }
@@ -253,15 +256,20 @@ Core::Expected<void, std::string> SelectionWorld::StepObjects(Kernel::WorldState
                                                         .heroZ = world.Hero().position.z,
                                                         .cameraShake = nullptr,
                                                         .attributes = terrain.attributes.get()};
-    const WorldObjects::AfterObjectStep collapse = [&collapseContext](Kernel::WorldObject& object)
-    { return Events::CollapseTheObject(object, collapseContext); };
+    // The collapse and its count run on the 40 ms marks, as the game's (0x6061c0).
+    const bool referenceStep = world.Time().ReferenceStep(); // 0x6061c0
+    WorldObjects::AfterObjectStep collapse;
+    if (referenceStep)
+        collapse = [&collapseContext](Kernel::WorldObject& object)
+        { return Events::CollapseTheObject(object, collapseContext); };
     // Without a seen object (before the first draw that reaches 0x6046a0), 0x606560 steps none of them: what
     // remains is the collapse with the live ones and the count (0x606610).
     if (std::ranges::none_of(objects, [](const Kernel::WorldObject& object) { return object.alive && object.seen; }))
     {
         if (auto walked = WorldObjects::WalkTheObjectSectors(objects, {}, collapse); !walked.HasValue())
             return Core::Unexpected(walked.Error() + ", en la selección");
-        Events::CountDownTheObjectCollapse(world.ObjectCollapse());
+        if (referenceStep)
+            Events::CountDownTheObjectCollapse(world.ObjectCollapse());
         return {};
     }
     const auto map = static_cast<std::uint8_t>(world.CurrentMap());
@@ -270,13 +278,15 @@ Core::Expected<void, std::string> SelectionWorld::StepObjects(Kernel::WorldState
                                             .dynamicLighting = &dynamicLighting,
                                             .particles = &world.Particles(),
                                             .sound = [&world](Audio::SoundId id) { world.RequestSound(id); },
-                                            .modelState = &states.objects.modelState};
+                                            .modelState = &states.objects.modelState,
+                                            .time = &world.Time()};
     if (auto stepped = WorldObjects::StepGameWorldObjects(objects, map, m_models, random, globals, {}, collapse);
         !stepped.HasValue())
     {
         return Core::Unexpected(stepped.Error() + ", en la selección");
     }
-    Events::CountDownTheObjectCollapse(world.ObjectCollapse());
+    if (referenceStep)
+        Events::CountDownTheObjectCollapse(world.ObjectCollapse());
     return {};
 }
 
@@ -320,10 +330,15 @@ Core::Expected<void, std::string> SelectionWorld::StepEffects(Kernel::WorldState
     const auto actors = world.Actors();
     const std::size_t heroSlot = world.HeroIndex();
     const Kernel::ActorState* hero = heroSlot < actors.size() ? &actors[heroSlot] : nullptr;
-    if (auto stepped = Joints::StepJoints(
-            world.DrawTail().joints, cloth.random, &cloth, &world.Particles(), worldClock, &m_sprites, &dynamicLighting,
-            [&world](Audio::SoundId id) { world.RequestSound(id); }, height, actors, {}, &world.Map().effects, hero,
-            &world);
+    if (auto stepped = Joints::StepJointsAtTheWorldsPace(
+            world.DrawTail().joints, world.Time(), m_jointEmissions, {&m_sprites, &dynamicLighting, &world.Particles()},
+            [&](std::span<Particles::StepEmissions> emissions)
+            {
+                return Joints::StepJoints(
+                    world.DrawTail().joints, cloth.random, &cloth, &world.Particles(), worldClock, &m_sprites,
+                    &dynamicLighting, [&world](Audio::SoundId id) { world.RequestSound(id); }, height, actors, {},
+                    &world.Map().effects, hero, &world, nullptr, nullptr, emissions);
+            });
         !stepped.HasValue())
     {
         return Core::Unexpected(stepped.Error() + ", en la selección (0x53c670)");
@@ -338,12 +353,18 @@ Core::Expected<void, std::string> SelectionWorld::StepParticles(Kernel::WorldSta
 {
     const auto actors = world.Actors();
     Particles::PortableParticleTrigonometry trigonometry;
-    const auto stepped = Particles::StepParticlesChecked(
-        world.Particles(), random, std::cref(worldClock), &world.CurrentMap(), trigonometry, height,
-        Effects::ParticleOwnersAmong(world.Map().objects), Effects::ParticleActorActionsAmong(actors),
-        Effects::ParticleTextureHeightsOf(m_models), dynamicLighting,
-        Effects::ParticleActorHandsAmong(actors, world.HeroIndex()), Effects::ParticleOwnerBonesOf(world),
-        [&world](Audio::SoundId id) { world.RequestSound(id); }, Effects::ParticleOwnerStatesOf(world), &m_sprites);
+    const auto stepped = Particles::StepParticlesAtTheWorldsPace(
+        world.Particles().All(), world.Time(), {&m_sprites, dynamicLighting},
+        [&]
+        {
+            return Particles::StepParticlesChecked(
+                world.Particles(), random, std::cref(worldClock), &world.CurrentMap(), trigonometry, height,
+                Effects::ParticleOwnersAmong(world.Map().objects), Effects::ParticleActorActionsAmong(actors),
+                Effects::ParticleTextureHeightsOf(m_models), dynamicLighting,
+                Effects::ParticleActorHandsAmong(actors, world.HeroIndex()), Effects::ParticleOwnerBonesOf(world),
+                [&world](Audio::SoundId id) { world.RequestSound(id); }, Effects::ParticleOwnerStatesOf(world),
+                &m_sprites);
+        });
     if (!stepped.HasValue())
         return Core::Unexpected(std::format("0x634315 → 0x5446e0: el paso de las partículas falla con error {}",
                                             static_cast<unsigned>(stepped.Error())));
@@ -498,7 +519,9 @@ Core::Expected<void, std::string> SelectionWorld::DrawObjects(Kernel::WorldState
                                       .systemTime = [systemTime]() { return systemTime; },
                                       .scene = SelectionScene,
                                       .objectDrawCounter = &objects.drawCounter,
-                                      .crywolf = &world.Crywolf()};
+                                      .crywolf = &world.Crywolf(),
+                                      .time = &world.Time(),
+                                      .sampledSprites = &objects.sampledSprites};
     if (auto drawn = WorldObjects::DrawGameWorldObjects(frame.batch, m_models, FrameObjects(), frame.polygon,
                                                         &FrameLighting(), frame.frameClock, pass);
         !drawn.HasValue())
@@ -520,7 +543,7 @@ Core::Expected<void, std::string> SelectionWorld::DrawAfterCharacters(Kernel::Wo
     if (auto ribbons = Effects::DrawRibbons(frame.batch, tail.ribbons); !ribbons.HasValue())
         return ribbons;
     // 0x53c6a0(0)
-    const Joints::JointDrawResources joints{FrameRandom(), FrameSprites(), frame.frames > 0, clock};
+    const Joints::JointDrawResources joints{FrameRandom(), FrameSprites(), frame.frames > 0, clock, &world.Time()};
     if (auto drawn = Joints::DrawJoints(frame.batch, tail.joints, 0, joints); !drawn.HasValue())
         return drawn;
     // 0x52d620(0): the model effects; the scene 4 butterfly comes out with +0x58 = −2 (0x600328).
@@ -537,6 +560,7 @@ Core::Expected<void, std::string> SelectionWorld::DrawAfterCharacters(Kernel::Wo
     resources.sprites = &FrameSprites();
     resources.dynamicLighting = &FrameLighting();
     resources.random = &FrameRandom();
+    resources.time = &world.Time();
     const Terrain::SphereFrustum frustum = Terrain::SphereFrustumOf(frame.batch.Pass().view, camera);
     if (auto drawn = Effects::DrawGameModelEffects(frame.batch, m_models, FrameEffects().Effects(), frustum,
                                                    &FrameLighting(), frame.frameClock, 0, resources, 0);

@@ -4,6 +4,7 @@
 #include "GameApi.h"
 #include "Kernel/ActorSpirit.h"
 #include "Math/HalfLifeMath.h"
+#include "Models/Pose.h"
 
 #include <glm/ext/vector_float3.hpp>
 
@@ -29,6 +30,11 @@ namespace Client::Particles
 {
 class Particles;
 } // namespace Client::Particles
+
+namespace Client::Kernel
+{
+class StepTime;
+} // namespace Client::Kernel
 
 // The raven: the bird of item 0x1c17 in the Dark Lord's hand, model 0xc0 (Skill\DarkSpirit.bmd). 0x420d60 creates it
 // with 0x4167b0 (a 0x460-byte object with a CHARACTER at +0xc), 0x416a20 moves it on each owner step and 0x4182f0 draws
@@ -82,6 +88,8 @@ struct DarkSpiritStepped
 {
     bool shouts = false;
     bool stopsTheAttack = false;
+    // MuRet's: the far count passed 90 and the raven jumped next to its owner.
+    bool jumps = false;
 };
 
 struct DarkSpiritBirthAccesses
@@ -108,4 +116,22 @@ struct DarkSpiritBirthAccesses
                                                         Particles::Particles& particles, float worldClock,
                                                         Crt::CrtRandom& random, std::int32_t counter,
                                                         const DarkSpiritTargets& targets = {});
+
+// ADR 0030: the raven at the world's pace. Its step runs on the original's 40 ms marks, so its states, its rand() draws
+// and what it creates keep the original's time; what that step moved, turned and animated spreads over every step. A
+// perched raven sits on the shoulder in every step, and one that jumped is there at once.
+struct DarkSpiritBefore
+{
+    glm::vec3 position{};
+    glm::vec3 angles{};
+    Models::AnimationState animation;
+};
+
+[[nodiscard]] GAME_API DarkSpiritBefore BeforeTheRavensStep(const DarkSpirit& spirit);
+// After the step on a mark: the raven keeps this step's share of what it changed. At 25 it keeps the step's values.
+GAME_API void SpreadTheRavensStep(DarkSpirit& spirit, const DarkSpiritBefore& before, const DarkSpiritStepped& stepped,
+                                  const Kernel::StepTime& time);
+// Between two marks: the raven goes on with this step's share of the last change, or stays on the shoulder.
+GAME_API void GoOnWithTheRavensStep(DarkSpirit& spirit, const Models::Skeleton& skeleton, const DarkSpiritOwner& owner,
+                                    const Kernel::StepTime& time);
 } // namespace Client::Pets

@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "GameApi.h"
+#include "Kernel/StepTime.h"
 #include "Maps/MapId.h"
 #include "Math/OriginalRotation.h"
 #include "Particles/ParticleOwner.h"
@@ -63,17 +64,20 @@ using WaterspoutBonePoint =
     std::function<Core::Expected<glm::vec3, std::string>(std::size_t bone, const glm::vec3& offset)>;
 
 // 0x603011..0x60313f, after 0x602ef4's common rand(): light and V, the half-of-the-frames guard, and two 0x5f2/0 with
-// their interleaved rand() and bones 1 and 4. A full pool consumes no Create rand().
+// their interleaved rand() and bones 1 and 4. A full pool consumes no Create rand(). The guard is `time`'s chance once
+// per drawn frame, for a caller that runs the case in every draw at 60.
 [[nodiscard]] GAME_API Core::Expected<void, std::string>
 StepGameWaterspoutFrame(Kernel::WorldObject& object, Particles::Particles& particles, Crt::CrtRandom& random,
-                        const float& worldClock, const WaterspoutBonePoint& bonePoint);
+                        const float& worldClock, const WaterspoutBonePoint& bonePoint,
+                        const Kernel::StepTime& time = Kernel::OriginalStepTime());
 
 // With the loan, 0x4ec110(Translate=0) reads the exact global matrix, even dummy/low alpha.
 // Without it, only the bone written by this model is credited; a missing matrix stops after X/Z.
 [[nodiscard]] Core::Expected<void, std::string>
 StepGameWaterspoutFrame(Kernel::WorldObject& object, Particles::Particles& particles, Crt::CrtRandom& random,
                         const float& worldClock, const Models::IModelLibrary& models,
-                        const Actors::Drawing::DrawnObject& drawn, const Kernel::PoseBuffer* retainedPose = nullptr);
+                        const Actors::Drawing::DrawnObject& drawn, const Kernel::PoseBuffer* retainedPose = nullptr,
+                        const Kernel::StepTime& time = Kernel::OriginalStepTime());
 
 // 0x637128 → 0x5446e0: even with the pool empty it consumes the wind's two rand(). worldClock lends the caller's
 // lvalue during the pass; it neither keeps nor copies that owner. `owners` resolves the 0x622/1's owner among the map's

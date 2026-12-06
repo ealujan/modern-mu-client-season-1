@@ -1,6 +1,5 @@
 #include "Camera/GameCamera.h"
 
-#include "Kernel/LoopTiming.h"
 #include "Kernel/StepTime.h"
 #include "Maps/MapId.h"
 #include "Math/FloatConstants.h"
@@ -112,11 +111,6 @@ void SetFixedSceneCamera(Render::Camera3D& camera, const GameCameraInput& input)
     camera.angles.x = F32(static_cast<double>(input.shake) + static_cast<double>(pitch));
 }
 
-bool AtTheOriginalPace(const Kernel::StepTime& time)
-{
-    return time.StepsPerSecond() == Kernel::StepRate::Original;
-}
-
 const Kernel::StepTime& TimeOf(const GameCameraInput& input)
 {
     return input.time != nullptr ? *input.time : Kernel::OriginalStepTime();
@@ -125,30 +119,20 @@ const Kernel::StepTime& TimeOf(const GameCameraInput& input)
 void AdvanceZoom(GameCamera& state, std::uint8_t attribute, const Kernel::StepTime& time)
 {
     const bool zoomIn = (attribute & ZoomAttribute) != 0;
-    if (!AtTheOriginalPace(time))
-    {
-        // ADR 0030: a draw's share of the frame's 10, stopping where the original's frames stop (210 and 0), which the
-        // shares do not land on.
-        const float step = time.FrameRate(ZoomStep); // 0x636008
-        state.zoom = zoomIn ? std::min(state.zoom + step, ZoomLimit + ZoomStep) : std::max(state.zoom - step, 0.0f);
-        return;
-    }
-    if (zoomIn)
-    {
-        if (state.zoom <= ZoomLimit)
-            state.zoom = F32(static_cast<double>(state.zoom) + ZoomStep);
-    }
-    else if (state.zoom > 0.0f)
-        state.zoom = F32(static_cast<double>(state.zoom) - ZoomStep);
+    // The original's frames go by 10 from 0 to 210 (its test, zoom <= 200, on those values); a share at 60 stops at the
+    // same bounds, which it does not land on.
+    const float step = time.FrameRate(ZoomStep); // 0x636008
+    if (zoomIn && state.zoom < ZoomLimit + ZoomStep)
+        state.zoom = std::min(F32(static_cast<double>(state.zoom) + step), ZoomLimit + ZoomStep);
+    else if (!zoomIn && state.zoom > 0.0f)
+        state.zoom = std::max(F32(static_cast<double>(state.zoom) - step), 0.0f);
 }
 
 // The share of the gap to the target D that a draw closes: the original frame's third, or at 60 what leaves the same
 // remainder after the original frame's time.
 double DistanceShare(const Kernel::StepTime& time)
 {
-    if (AtTheOriginalPace(time))
-        return Third;
-    return 1.0 - static_cast<double>(time.FrameDecay(static_cast<float>(1.0 - Third))); // 0x636241
+    return time.FrameApproach(Third); // 0x636241
 }
 
 bool IsOrderedNonZero(float value)

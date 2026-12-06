@@ -8,6 +8,7 @@
 #include "Camera/GameCamera.h"
 
 #include "Joints/EffectSpawner.h"
+#include "Joints/JointPace.h"
 #include "Session/CharacterDrawHooks.h"
 #include "Session/ServerSession.h"
 #include "FrontEnd/SessionState.h"
@@ -189,6 +190,8 @@ public:
     [[nodiscard]] static std::span<const FrameStage<DrawFrame>> WorldPassStages();
 
 private:
+    // ADR 0030: a draw stage whose joints live their life in draws (Joints/JointPace.h).
+    template <auto Stage> static StageResult MakingJoints(DrawFrame& draw);
     // 0x60da30 and 0x60d5f0 with the 0xa2 (LoginLogoFile), without a 0x60d530 before (Q-C92).
     [[nodiscard]] Core::Expected<void, std::string> LoadTheLogo();
     StageResult ResetTheEntry(EnterFrame& entry);
@@ -378,6 +381,8 @@ private:
     std::optional<std::size_t> m_logoIndex;
     // A frame's sprites (0x760f990): the cloth's sparkles and the scepter's glow.
     Particles::FrameSprites m_sprites;
+    // What each joint's own step left for the draw, for the 60 FPS steps up to the next mark (Joints/JointPace.h).
+    Joints::JointEmissions m_jointEmissions;
     // The leaves (0x75e34b8): on map 55, the 80 embers.
     Weather::Leaves m_leaves;
     // Whether a frame was drawn since entering: before, the global pose buffer has nothing of the login (P-C26).

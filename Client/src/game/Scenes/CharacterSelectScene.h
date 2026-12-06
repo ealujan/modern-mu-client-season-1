@@ -68,6 +68,7 @@ namespace Client::Kernel
 {
 struct ActorState;
 struct PoseBuffer;
+class StepTime;
 } // namespace Client::Kernel
 
 // Scene 4, the character selection (0x633f20 on entering, 0x6342c0 the logic and 0x634680 the draw): the list's
@@ -138,6 +139,8 @@ public:
     [[nodiscard]] static std::span<const FrameStage<DrawFrame>> WorldPassStages();
 
 private:
+    // ADR 0030: a draw stage whose joints live their life in draws (Joints/JointPace.h).
+    template <auto Stage> static StageResult MakingJoints(DrawFrame& draw);
     // A list character at its slot, with the entry it came from.
     struct Character
     {
@@ -225,6 +228,8 @@ private:
                                                                 Core::Duration clock);
     // Whether world 54 runs: with WorldState, the cloth, the selection initialized and map 54 current.
     [[nodiscard]] bool HasTheWorld() const;
+    // The world's time base, or the original's without the world.
+    [[nodiscard]] const Kernel::StepTime& Time() const;
     // The terrain 54 height (0x5f93c0) for the butterfly and the particles; empty without terrain.
     [[nodiscard]] std::function<double(float, float)> TerrainHeight();
     StageResult WaitForTheList(DrawFrame& draw);
@@ -362,8 +367,10 @@ private:
     // for the next frame.
     std::optional<std::uint8_t> m_hovered;
     Core::PixelSize m_screen = Render::ReferenceScreen;
-    // The steps since entering: the double click's clock.
+    // The steps since entering.
     std::uint64_t m_steps = 0;
+    // The double click's clock: the time those steps took.
+    Core::Duration m_mouseClock{};
     std::optional<Kernel::SceneId> m_next;
     bool m_failureShown = false;
     bool m_quit = false;

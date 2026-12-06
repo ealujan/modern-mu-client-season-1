@@ -138,18 +138,19 @@ cmake --preset linux-x64-debug
 cmake --build --preset linux-x64-debug
 ./build/linux-x64-debug/bin/main              # corre hasta que se cierre la ventana
 ./build/linux-x64-debug/bin/main --frames 60  # dibuja 60 frames y sale
-./build/linux-x64-debug/bin/main --vsync off --stats  # sin VSync: FPS y pasos por segundo cada 5 s
-./build/linux-x64-debug/bin/main --vsync off --max-fps 144 --stats  # sin VSync, hasta 144 FPS
+./build/linux-x64-debug/bin/main --stats      # FPS y pasos por segundo cada 5 s
+./build/linux-x64-debug/bin/main --pacing smooth --stats  # 60 FPS (experimental)
 ```
 
-Al salir, `Main` imprime los frames y los pasos que corrió. La lógica va a 25 pasos por segundo con
-cualquier tasa de frames (CL3.2). En Linux con Xvfb (sin retrazo, así que VSync no frena), `--stats`
-da cientos de FPS y 25 pasos por segundo; con `--max-fps N`, hasta N FPS. Sin VSync y sin tope, el
-bucle no duerme y usa un núcleo entero: `--max-fps` (o `[Video] MaxFps`) le pone un tope, como el
-`FpsCap` de MuMain, que tampoco topea por defecto y también va solo con VSync apagado. Con VSync
-el tope no se usa (el log lo dice): el swap ya frena al refresco, y un tope que no lo divide
-dibujaría a saltos. Con `--pacing faithful` (el ritmo del original, VSync apagado), da 21,33 FPS y
-25 pasos por segundo, y no lleva tope. En Windows queda por probar a mano (Emanuel).
+Al salir, `Main` imprime los frames y los pasos que corrió. Por defecto corre el ritmo original
+(`--pacing original`, VSync apagado y sin tope): 25 pasos y 21,33 dibujos por segundo, como el
+`main.exe`. Con `--pacing smooth` (60 FPS, experimental,
+[ADR 0030](../docs/adr/0030-sixty-fps-and-original-pace.md)), la lógica va a 60 pasos por segundo,
+con un dibujo por paso y VSync; en Linux con Xvfb (sin retrazo, así que VSync no frena), `--stats`
+da 60 FPS y 60 pasos por segundo. Con VSync apagado, `--max-fps` (o `[Video] MaxFps`) le pone un
+tope a los dibujos, como el `FpsCap` de MuMain, que tampoco topea por defecto y también va solo con
+VSync apagado; como cada dibujo sigue a un paso, no pasan de 60 por segundo. Con VSync el tope no se
+usa (el log lo dice): el swap ya frena al refresco. En Windows queda por probar a mano (Emanuel).
 
 En Windows: `cmake --preset windows-x64`, `cmake --build --preset windows-x64-debug` y
 `build\windows-x64\bin\Debug\main.exe`. Or, in one command, `Client\tools\windows\build.cmd` (the
@@ -202,7 +203,8 @@ stderr with exit code 2.
 | `connect /u<host> /p<port>` | Windows only: the server, as the launcher passes it. `connect` is optional, the letters go in any case and order, and the value is attached to the letter, with the same limits as `--host` and `--port`. One without the other, a repeat, `/y`, `/z` or this form together with `--host` is an error (Q-C36). Linux ignores it |
 | `--config <ruta>` | lee esa config en vez de `muret-client.ini`; si no existe, es un error que la nombra |
 | `--data <ruta>` | la carpeta de datos del cliente original, en vez de `[Data] Path`; si no existe o no es una carpeta, es un error que la nombra (Q-C35) |
-| `--max-fps <N>` | el tope de FPS del modo normal con VSync apagado, en vez de `[Video] MaxFps`: 0 (sin tope), o de 25 (un frame por paso de la lógica) a 1000. Después de dibujar, `Main` duerme hasta la meta del frame: 1 s / N después de la del anterior, o de donde terminó el anterior si se pasó. Así lo que corre entre frames no se suma, y el tope nunca da menos FPS que no tenerlo. Con VSync no se usa. Con `--pacing faithful`, un tope que no es 0 es un error que nombra `--pacing faithful` y `--max-fps`; `--max-fps 0` vale, y saca un `MaxFps` de la config |
+| `--max-fps <N>` | el tope de FPS de `--pacing smooth` con VSync apagado, en vez de `[Video] MaxFps`: 0 (sin tope), o de 25 a 1000. Después de dibujar, `Main` duerme hasta la meta del frame: 1 s / N después de la del anterior, o de donde terminó el anterior si se pasó. Así lo que corre entre frames no se suma, y el tope nunca da menos FPS que no tenerlo. Con VSync no se usa. Con `--pacing original`, un tope que no es 0 es un error que nombra `--pacing original` y `--max-fps`; `--max-fps 0` vale, y saca un `MaxFps` de la config |
+| `--pacing <modo>` | el ritmo, en vez de `[Video] Pacing`: `original` (por defecto: el del original, 25 pasos y 21,33 dibujos por segundo, VSync apagado) o `smooth` (60 FPS, experimental: la lógica a 60 pasos por segundo, un dibujo por paso y VSync encendido; [ADR 0030](../docs/adr/0030-sixty-fps-and-original-pace.md)). Los nombres viejos `faithful` y `decoupled` siguen valiendo. En el juego lo cambia la casilla `60 FPS (experimental)` de la ventana de opciones |
 
 Las rutas de `--config` y `--data` se toman desde la carpeta actual, como cualquier argumento.
 En Windows llegan en UTF-8, como las de la config, así que andan aunque tengan letras que no están
@@ -389,8 +391,8 @@ Path = C:\MU\Data        ; la carpeta de datos del cliente original
 [Video]
 Width = 640
 Height = 480
-VSync = on               ; on, adaptive u off
-Pacing = decoupled       ; decoupled o faithful
+VSync = off              ; on, adaptive u off (el ritmo original pide off)
+Pacing = original        ; original o smooth (60 FPS, experimental)
 MaxFps = 0               ; tope de FPS con VSync off: 0 (sin tope), o de 25 a 1000
 FontFile = letra.ttf     ; la fuente TrueType del texto
 BoldFontFile = negrita.ttf ; su negrita (sin darla, se ensancha la de FontFile)
@@ -412,9 +414,9 @@ Path = muret-client.log
 | `[Server] Port` | 44405 | el puerto del ConnectServer, el compilado en el original (`0x6d5dc4`) |
 | `[Data] Path` | ninguna | la carpeta `Data\` de una instalación del cliente original |
 | `[Video] Width`, `Height` | 640, 480 | el tamaño de la ventana, que no cambia. Tiene que ser una de las cinco del original (640 × 480, 800 × 600, 1024 × 768, 1280 × 1024 y 1600 × 1200) o un modo del monitor, el del escritorio o uno de pantalla completa; si no, `Main` no abre la ventana y el log dice cuáles valen |
-| `[Video] VSync` | `on`, y `off` en el modo fiel | como `--vsync`. Con `Pacing = faithful` (o `--pacing faithful`), `on` o `adaptive` es un error que nombra `Pacing` y `VSync` |
-| `[Video] Pacing` | `decoupled` | como `--pacing` |
-| `[Video] MaxFps` | 0 (sin tope) | como `--max-fps`. Con `Pacing = faithful`, un tope que no es 0 es un error que nombra `Pacing` y `MaxFps` |
+| `[Video] VSync` | `off` en el ritmo original, `on` en 60 FPS | como `--vsync`. Con `Pacing = original` (o `--pacing original`), `on` o `adaptive` es un error que nombra `Pacing` y `VSync` |
+| `[Video] Pacing` | `original` | como `--pacing` |
+| `[Video] MaxFps` | 0 (sin tope) | como `--max-fps`. Con `Pacing = original`, un tope que no es 0 es un error que nombra `Pacing` y `MaxFps` |
 | `[Video] FontFile` | ninguna | la fuente TrueType (o una colección TTC: su primera cara) de todo el texto. El original pide la suya por nombre a Windows; MuRet necesita un archivo. Las cuatro fuentes del original salen de esta, cada una con su alto (`Render/Text/FontSet.h`). Sin la clave, en Windows se busca la cara del original en la lista de fuentes del sistema; en Linux, o si la cara está vacía (como en el `Text.bmd` del laboratorio), es un error |
 | `[Video] BoldFontFile` | ninguna | la de la negrita. Sin darla, la negrita es la de `FontFile` ensanchada un píxel, como la que simula Windows |
 | `[Audio] SoundOnOff` | 1 | efectos de sonido; `0` los apaga sin cambiar el volumen configurado en las opciones |

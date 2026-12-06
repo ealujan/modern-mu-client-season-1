@@ -40,6 +40,9 @@ public:
     // 0x549510: sets +0x16c of the live ones, before the pass.
     void MarkSeen();
     void Clear();
+    // Copies each sprite created from now on to `journal`, until it is called with nullptr; returns the journal it
+    // replaces.
+    std::vector<Sprite>* Record(std::vector<Sprite>* journal) noexcept;
 
     [[nodiscard]] std::span<Sprite> Sprites();
     [[nodiscard]] bool Any() const;
@@ -47,6 +50,7 @@ public:
 private:
     // On the heap: the scene that holds it must fit on the stack.
     std::vector<Sprite> m_sprites = std::vector<Sprite>(SpriteCount);
+    std::vector<Sprite>* m_journal = nullptr;
 };
 
 // 0x549290, when drawing: seen, alpha rises 0.1 up to 1; unseen, it falls 0.1 down to 0.2. In 53 bits, stored as

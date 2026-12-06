@@ -29,6 +29,8 @@
 #include "Kernel/OwnCharacterRecord.h"
 #include "Pets/PetHelperSteps.h"
 #include "Kernel/SceneId.h"
+#include "Kernel/LoopTiming.h"
+#include "Kernel/StepTime.h"
 #include "Kernel/GameContext.h"
 #include "Kernel/WorldState.h"
 #include "Effects/ModelEffects.h"
@@ -77,6 +79,8 @@ using Client::Kernel::HelperCount;
 using Client::Kernel::HelperState;
 using Client::Kernel::JointState;
 using Client::Kernel::SceneId;
+using Client::Kernel::StepRate;
+using Client::Kernel::StepTime;
 using Client::Kernel::TurnOffHelpersOf;
 using Client::Kernel::WorldState;
 using Client::Math::RoundedCos;
@@ -1293,6 +1297,52 @@ TEST(HelperTableTest, TheQuakeWithoutTheCameraShakeStops)
 }
 
 // Without the 0xbf skeleton or the map loaded, a live horse's step stops; with the table empty it needs neither.
+// ADR 0030: at 60 the horse fades in, takes its keys and counts the quake in the original's time. Each world steps the
+// rider's horse for `seconds` at its pace.
+struct PacedHorse
+{
+    explicit PacedHorse(StepRate rate) : time(rate)
+    {
+        tested.world.LendStepTime(time);
+    }
+    void Step(double seconds, std::uint8_t riderAction)
+    {
+        tested.Rider().animation.action = riderAction;
+        float shake = 0.0f;
+        const int steps = static_cast<int>(seconds * static_cast<int>(time.StepsPerSecond()) + 0.5);
+        for (int step = 0; step < steps; ++step)
+        {
+            time.Advance();
+            ASSERT_TRUE(tested.StepCounting(step + 1, &shake).HasValue()) << step;
+        }
+    }
+    StepTime time;
+    HelperWorld tested;
+};
+
+TEST(HelperTableTest, AtSixtyTheHorseFadesInAndTakesItsKeysInTheOriginalsTime)
+{
+    PacedHorse original(StepRate::Original);
+    PacedHorse sixty(StepRate::Sixty);
+    for (PacedHorse* paced : {&original, &sixty})
+    {
+        ASSERT_NO_FATAL_FAILURE(paced->tested.Mount());
+        ASSERT_NO_FATAL_FAILURE(paced->Step(0.2, GestureRider));
+    }
+    EXPECT_FLOAT_EQ(original.tested.Horse().horse.animation.frame, 5.0f);
+    EXPECT_NEAR(sixty.tested.Horse().horse.animation.frame, 5.0f, 1e-4f);
+    EXPECT_NEAR(sixty.tested.Horse().horse.alpha, original.tested.Horse().horse.alpha, 1e-4f);
+}
+
+TEST(HelperTableTest, AtSixtyTheRearingCountsTheQuakeOnceAnOriginalStep)
+{
+    PacedHorse sixty(StepRate::Sixty);
+    ASSERT_NO_FATAL_FAILURE(sixty.tested.Mount());
+    sixty.tested.PoseTheGlobalBones();
+    ASSERT_NO_FATAL_FAILURE(sixty.Step(0.4, RearingRider));
+    EXPECT_EQ(sixty.tested.Horse().horse.effectCount, 10u);
+}
+
 TEST(HelperTableTest, ALiveHorseNeedsItsSkeletonAndTheMap)
 {
     HelperWorld empty;

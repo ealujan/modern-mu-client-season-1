@@ -45,6 +45,7 @@ namespace Client::Kernel
 struct ActorState;
 class IEffectSpawner;
 struct JointState;
+class StepTime;
 } // namespace Client::Kernel
 
 namespace Client::Monsters::Drawing
@@ -132,6 +133,8 @@ struct MonsterBodyFrame
     // it only in an original frame; between frames, the projected copy (GameCharacterPass::joints). Empty: it cuts
     // there.
     std::span<Kernel::JointState> joints{};
+    // The world's time base, for what a drawn frame emits once (ADR 0030); without it, the original's.
+    const Kernel::StepTime* time = nullptr;
 };
 
 // 0x41ed10(id, object, 0) in an original frame: records it for CL10.

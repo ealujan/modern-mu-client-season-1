@@ -7,6 +7,7 @@
 #include "Models/ObjectState.h"
 #include "Math/OriginalRetainedMath.h"
 #include "Particles/Particles.h"
+#include "Kernel/StepTime.h"
 #include "Kernel/WorldObject.h"
 
 #include <bit>
@@ -51,8 +52,10 @@ Core::Expected<void, std::string> StepBubbles(Kernel::WorldObject& object, Crt::
     constexpr double Rise = static_cast<double>(std::bit_cast<float>(0x3dcccccdu));
     constexpr double Ceiling = 10.0;
     constexpr float Threshold = 5.0f;
-    const double phase = static_cast<double>(object.field84) + Rise;
     object.state.hiddenMesh = Kernel::HiddenObject;
+    if (!Kernel::TimeOf(globals).ReferenceStep()) // 0x60556e
+        return {};
+    const double phase = static_cast<double>(object.field84) + Rise;
     object.field84 = F32(phase);
     if (phase > Ceiling)
         object.field84 = 0.0f; // EDX, still 0 from 0x604d50.

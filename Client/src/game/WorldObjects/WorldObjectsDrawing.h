@@ -51,7 +51,8 @@ using SpecialObjectStep = std::function<bool(Kernel::WorldObject&)>;
 // by sector like the draw (WorldObjects::DrawOrder). Those not seen stay as they are (Q-C135). `special`, if set, goes
 // first with each one.
 GAME_API void StepWorldObjects(std::span<Kernel::WorldObject> objects, std::uint8_t map,
-                               const Models::IModelLibrary& models, const SpecialObjectStep& special = {});
+                               const Models::IModelLibrary& models, const Kernel::StepTime& time,
+                               const SpecialObjectStep& special = {});
 
 // 0x6063d0 with each object, after its 0x604ab0: what the map does with it (Icarus).
 using AfterObjectStep = std::function<Core::Expected<void, std::string>(Kernel::WorldObject&)>;

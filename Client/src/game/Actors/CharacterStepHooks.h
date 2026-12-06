@@ -138,7 +138,7 @@ public:
     // 0x505425..0x505444: 0x52f360, the 0xf1's class 0 fire.
     [[nodiscard]] virtual Core::Expected<void, std::string>
     EmitTheFallingBallFire(const Kernel::ActorState& actor, const CharacterStepContext& context) const = 0;
-    // 0x50544b: 0x420dd0, the raven of +0x430.
+    // 0x50544b: 0x420dd0, the raven of +0x430; between two 40 ms marks at 60, the go-on of its last step (ADR 0030).
     [[nodiscard]] virtual Core::Expected<void, std::string> StepTheRaven(Kernel::ActorState& actor, std::size_t slot,
                                                                          const CharacterStepContext& context) const = 0;
 

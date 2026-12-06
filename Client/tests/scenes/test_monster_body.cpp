@@ -19,10 +19,13 @@
 #include "Actors/Drawing/CharacterDrawing.h"
 #include "Joints/EffectSpawner.h"
 #include "Joints/FaunaJointCreation.h"
+#include "Joints/JointPace.h"
 #include "Kernel/DrawTailState.h"
 #include "Monsters/Drawing/MonsterBodyPasses.h"
 #include "Actors/Drawing/VertexEffects.h"
 #include "Kernel/JointRequest.h"
+#include "Kernel/LoopTiming.h"
+#include "Kernel/StepTime.h"
 #include "Effects/ModelEffects.h"
 #include "Particles/Particles.h"
 #include "Audio/SoundId.h"
@@ -1171,6 +1174,29 @@ TEST_F(MonsterBodyTest, KundunDrawsItsChromeUntilItFalls)
         ASSERT_TRUE(Draw(0x192, map).HasValue());
         EXPECT_TRUE(m_batch.Vertices().empty());
     }
+}
+
+// ADR 0030: the fallen Kundun releases its 0x613/3 and 0x6ee/3 rays once (0x43f1a6), so at 60 they count their life on
+// their own steps on the marks, as in the original, and not in every step as what a draw makes in every draw.
+TEST_F(MonsterBodyTest, AtSixtyTheFallenKundunsRaysCountTheirLifeOnlyOnTheirOwnSteps)
+{
+    m_actor->dword60 = 100;
+    m_actor->animation = {.action = 6, .frame = 8.0f};
+    m_joints.assign(KundunJointTable, Client::Kernel::JointState{});
+    m_batch.Begin(Client::Render::Pass3D{});
+    const auto result = Client::Joints::DrawMakingJoints(m_joints, [this] { return Draw(0x192, 0); });
+    ASSERT_TRUE(result.HasValue()) << result.Error();
+    std::vector<std::int32_t> born;
+    for (const auto& joint : m_joints)
+        born.push_back(joint.life);
+    Client::Kernel::StepTime sixty(Client::Kernel::StepRate::Sixty);
+    sixty.Advance();
+    ASSERT_FALSE(sixty.ReferenceStep());
+    Client::Joints::GoOnWithTheOwnSteps(m_joints, sixty);
+
+    EXPECT_EQ(std::ranges::count_if(m_joints, [](const auto& joint) { return joint.alive; }), 2 * 0x56);
+    for (std::size_t slot = 0; slot < m_joints.size(); ++slot)
+        EXPECT_EQ(m_joints[slot].life, born[slot]) << slot;
 }
 
 // 0x43ee84..0x43f144, on every map: past 14.8, after the shake, Kundun drops its eight pieces at bone 4 (0x518cf0 with

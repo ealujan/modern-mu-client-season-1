@@ -15,12 +15,14 @@
 #include "Kernel/ActorState.h"
 #include "Actors/Drawing/CharacterDrawing.h"
 #include "Joints/FaunaJointCreation.h"
+#include "Kernel/DrawTailState.h"
 #include "Effects/KundunEffects.h"
 #include "Effects/KundunFallEffects.h"
 #include "Monsters/Drawing/MonsterBodyPasses.h"
 #include "Actors/Drawing/VertexEffects.h"
 #include "Math/Ftol.h"
 #include "Kernel/JointRequest.h"
+#include "Kernel/StepTime.h"
 #include "Effects/ModelEffects.h"
 #include "Sound/SoundIds.h"
 #include "Audio/SoundId.h"
@@ -105,7 +107,9 @@ Result EmitWhenFading(MonsterBodyFrame& frame, std::uint32_t address)
 {
     constexpr std::int32_t FadingParticles = 0x607;
     const Kernel::ActorState& actor = frame.actor;
-    if (actor.animation.action != DeathAction || actor.alpha >= Half || !frame.originalFrame)
+    const Kernel::StepTime& time = frame.time != nullptr ? *frame.time : Kernel::OriginalStepTime();
+    if (actor.animation.action != DeathAction || actor.alpha >= Half || !frame.originalFrame ||
+        !time.DrawnFrame()) // 0x43ed6c
         return {};
     const MonsterBodyModel& model = frame.model;
     const auto* found = model.models.Find(Models::ModelId{model.object.model});
@@ -341,7 +345,9 @@ Result DrawKundun(MonsterBodyFrame& frame)
         actor.dword60 = Fallen;
         if (frame.originalFrame)
         {
-            if (auto released = ReleaseKundunRays(frame); !released.HasValue())
+            if (auto released =
+                    Kernel::MakingInAnOriginalFrame(frame.joints, [&frame] { return ReleaseKundunRays(frame); });
+                !released.HasValue())
                 return released;
             if (auto shaken = Shake(frame, "0x43f269"); !shaken.HasValue())
                 return shaken;

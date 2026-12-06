@@ -1,6 +1,6 @@
 #include "Actors/CharacterAnimation.h"
 
-#include "Kernel/LoopTiming.h"
+#include "Kernel/StepTime.h"
 #include "Tables/PlayerModels.h"
 #include "Tables/PlayerActions.h"
 #include "Kernel/CharacterAppearance.h"
@@ -28,28 +28,30 @@ float WingKeysPerOriginalFrame(std::uint8_t characterAction)
 }
 
 bool StepCharacterAnimation(CharacterAnimation& animation, const Kernel::CharacterAppearance& appearance,
-                            const Models::IModelLibrary& models, Models::AnimationScene scene)
+                            const Models::IModelLibrary& models, Models::AnimationScene scene,
+                            const Kernel::StepTime& time)
 {
     bool finished = false;
     const Models::Skeleton* skeleton = models.SkeletonOf(Tables::PlayerSkeletonModelId);
     if (skeleton != nullptr && animation.body.action < skeleton->actions.size())
     {
         const Models::ActionInfo& action = skeleton->actions[animation.body.action];
-        finished = Models::AdvanceAnimation(animation.body, action, action.speed, scene);
+        finished = Models::AdvanceAnimation(animation.body, action, time.Rate(action.speed), scene); // 0x4ec200
     }
-    StepCharacterAttachments(animation, appearance, models);
+    StepCharacterAttachments(animation, appearance, models, time);
     return finished;
 }
 
 void StepCharacterAttachments(CharacterAnimation& animation, const Kernel::CharacterAppearance& appearance,
-                              const Models::IModelLibrary& models)
+                              const Models::IModelLibrary& models, const Kernel::StepTime& time)
 {
     if (appearance.pet)
     {
         const Models::Skeleton* pet = models.SkeletonOf(Models::ModelId{*appearance.pet});
         if (pet != nullptr && !pet->actions.empty())
         {
-            Models::AdvanceByTime(animation.pet, pet->actions[0], Models::PetKeysPerOriginalFrame, Kernel::LogicStep);
+            Models::AdvanceByTime(animation.pet, pet->actions[0], Models::PetKeysPerOriginalFrame,
+                                  time.Length()); // 0x50ba30
         }
     }
     if (appearance.wings)
@@ -58,7 +60,7 @@ void StepCharacterAttachments(CharacterAnimation& animation, const Kernel::Chara
         if (wings != nullptr && !wings->actions.empty())
         {
             Models::AdvanceByTime(animation.wings, wings->actions[0], WingKeysPerOriginalFrame(animation.body.action),
-                                  Kernel::LogicStep);
+                                  time.Length()); // 0x50ba30
         }
     }
 }

@@ -69,6 +69,9 @@ struct ModelEffectsPass
     Terrain::TerrainLighting* dynamicLighting = nullptr;
     // The models a creation loads (Assets::AssetsState::fauna). nullptr: readers find no model, writers stop.
     Assets::FaunaModels* faunaModels = nullptr;
+    // ADR 0030: whether the step creates in the pools, sounds and rolls 0x15d's glow. At 60 only on the 40 ms marks;
+    // the lights, the sprites and the strikes, whose window is one step, go on every step.
+    bool emits = true;
 };
 
 [[nodiscard]] GAME_API Core::Expected<void, std::string> StepTheModelEffects(ModelEffectsPass& pass);

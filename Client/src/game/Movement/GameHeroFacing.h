@@ -10,6 +10,7 @@
 namespace Client::Kernel
 {
 struct ActorState;
+class StepTime;
 } // namespace Client::Kernel
 
 namespace Client::Movement
@@ -31,6 +32,8 @@ struct HeroFacingContext
     // BL published by MoveHero's head prefix (0x59b25a..0x59b292).
     bool headTurningAllowed = true;
     std::function<Core::Expected<void, std::string>(std::uint8_t)> sendFacing{};
+    // The original's when null.
+    const Kernel::StepTime* time = nullptr;
 };
 
 // Idle branch 0x59b333..0x59b83a. Call it before walking; an arrival does not run this branch.

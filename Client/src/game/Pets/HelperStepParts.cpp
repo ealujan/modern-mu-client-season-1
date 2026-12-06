@@ -9,6 +9,7 @@
 #include "Math/OriginalRotation.h"
 #include "Kernel/ActorState.h"
 #include "Pets/HelperTable.h"
+#include "Kernel/StepTime.h"
 #include "Kernel/WorldState.h"
 #include "Math/Ftol.h"
 #include "Particles/Particles.h"
@@ -173,14 +174,14 @@ Core::Expected<void, std::string> PuffTheIcarusDust(const glm::vec3& base, const
     return {};
 }
 
-void FadeWithTheRider(Kernel::HelperState& helper, const Kernel::ActorState& rider)
+void FadeWithTheRider(Kernel::HelperState& helper, const Kernel::ActorState& rider, const Kernel::StepTime& time)
 {
     if (rider.byte80 != FadingRider && rider.byte80 != OtherFadingRider)
     {
         helper.horse.alpha = ShownAlpha;
         return;
     }
-    const double faded = static_cast<double>(helper.horse.alpha) - FadeRate;
+    const double faded = static_cast<double>(helper.horse.alpha) - time.Rate(FadeRate); // 0x444831, 0x444b61
     helper.horse.alpha = faded < 0.0 ? HiddenAlpha : F32(faded);
 }
 } // namespace Client::Pets

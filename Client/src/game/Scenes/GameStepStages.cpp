@@ -81,8 +81,12 @@ StageResult StepTheLoadedWorld(GameFrame& frame)
 // 0x637cec: the cloth's wind, after the scene's logic (02, "Qué corre en cada paso").
 StageResult BlowTheClothWind(GameFrame& frame)
 {
-    if (frame.context.cloth != nullptr)
-        Models::StepTheClothWorld(*frame.context.cloth);
+    if (frame.context.cloth == nullptr)
+        return FrameFlow::Next;
+    // The wind's walk, the water's texture frame and the logic step count go on the 40 ms marks (ADR 0030).
+    if (frame.context.world != nullptr && !frame.context.world->Time().ReferenceStep()) // 0x637cec
+        return FrameFlow::Next;
+    Models::StepTheClothWorld(*frame.context.cloth);
     return FrameFlow::Next;
 }
 
@@ -203,7 +207,7 @@ StageResult CheckTheShopKeys(GameFrame& frame)
 // 0x637114: 0x548f40, the damage numbers.
 StageResult StepTheDamageNumbers(GameFrame& frame)
 {
-    Combat::StepDamage(frame.context.world->DrawTail().damage);
+    Combat::StepDamage(frame.context.world->DrawTail().damage, frame.context.world->Time());
     return FrameFlow::Next;
 }
 
@@ -211,7 +215,7 @@ StageResult StepTheDamageNumbers(GameFrame& frame)
 // stays empty while MuRet has nothing to fill it (08 P-C49).
 StageResult StepTheGroundMarks(GameFrame& frame)
 {
-    Terrain::StepGroundMarks(frame.context.states->terrain.groundMarks);
+    Terrain::StepGroundMarks(frame.context.states->terrain.groundMarks, frame.context.world->Time());
     return FrameFlow::Next;
 }
 

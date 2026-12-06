@@ -423,6 +423,19 @@ registró, con la escena quieta y sin carteles:
 - Lo que el swap no puede probar: que la espera sea la de `0x637700` y los 75 pasos cada 64
   frames. Eso sigue siendo *estático* y *análisis* (arriba).
 
+**En MuRet hay dos ritmos** ([ADR 0030](../../../docs/adr/0030-sixty-fps-and-original-pace.md)). El
+`original`, el que viene por defecto, reproduce este bucle: 25 pasos, el reloj de 15,625 ms y 21,33
+dibujos por segundo. El `smooth` (60 FPS, experimental) corre la lógica a 60 pasos por segundo, de
+1/60 s exacto, con un dibujo por paso y VSync. `Kernel::StepTime` es la base de tiempo de los dos:
+cada cantidad por paso del original se convierte por su clase (un ritmo por 5/12, un decaimiento a la
+5/12, una chance por 5/12, un contador escondido que cuenta las marcas de 40 ms), y en el ritmo
+original cada conversión devuelve su argumento. Lo que el dibujo del original hace en sus cuadros de
+46,875 ms corre, a 60, en el dibujo que sigue al paso que cruzó uno (`StepTime::DrawnFrame`). La
+tabla `Client/docs/research/coverage/step-scaling.tsv` lista cada cantidad con su clase, y
+`check_step_scaling.py` falla si falta una. El servidor no cambia: mide tiempo de reloj
+(`GetTickCount`) y a 60 los paquetes salen al mismo instante que en el ritmo original, como mucho un
+paso de 1/60 s antes.
+
 ### Qué corre en cada paso y qué en cada frame
 
 *Estático*, del decompilado de `0x637700`. **Por paso de 40 ms**, en orden:

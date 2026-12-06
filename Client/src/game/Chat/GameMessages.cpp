@@ -7,6 +7,7 @@
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Kernel/ActorState.h"
 #include "Render/Frame/ITextDrawer.h"
+#include "Kernel/StepTime.h"
 #include "Kernel/WorldState.h"
 #include "Ui/ChatLog.h"
 #include "Ui/MessageArea.h"
@@ -82,6 +83,9 @@ Core::Expected<void, std::string> StepTheMessageClocks(Kernel::WorldState& world
                                                        const Render::Text::ITextMeasure& measure,
                                                        Core::PixelSize screen)
 {
+    // ADR 0030: the clocks and the brakes count the 40 ms marks.
+    if (!world.Time().ReferenceStep()) // 0x637cf3
+        return {};
     Ui::StepTheNoticeClock(chat.area, measure, world.Hud().dcFont);
     auto sound = Ui::StepTheMessageClock(MessageSinkOf(world, chat, measure, screen));
     if (!sound.HasValue())
@@ -105,7 +109,8 @@ void DrawTheMessages(const Kernel::WorldState& world, const ChatRuntime& chat, K
                                          .dcFont = hud.dcFont,
                                          .textColors = hud.textColors,
                                          .textWidth = hud.arrowsTextWidth,
-                                         .textHeight = hud.arrowsTextHeight};
+                                         .textHeight = hud.arrowsTextHeight,
+                                         .time = &world.Time()};
     Ui::DrawTheNotices(chat.area, hud.messageFrame, context, world.GameUi().chatModes.placement);
     if (world.GameUi().chatModes.placement != 1 && inTheGame)
         return;

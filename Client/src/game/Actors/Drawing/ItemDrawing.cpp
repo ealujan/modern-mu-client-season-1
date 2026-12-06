@@ -67,6 +67,11 @@ constexpr Kernel::CharacterClass MaskedClass = Kernel::CharacterClass::DarkLord;
 constexpr std::int32_t ZeroedModelRecords = 0x449d;
 using Kernel::NpcKind;
 namespace ItemModels = Tables::ItemModels;
+
+const Kernel::StepTime& TimeOf(const ItemDrawContext& context)
+{
+    return context.time != nullptr ? *context.time : Kernel::OriginalStepTime();
+}
 constexpr float OuterSpan = std::bit_cast<float>(0x3dcccccdu);   // 0.1 (0x6b87b8)
 constexpr float OutlineStep = std::bit_cast<float>(0x3d23d70au); // 0.04 (0x6b8aec)
 constexpr float InnerStep = std::bit_cast<float>(0x3ca3d70au);   // 0.02 (0x6b8b90)
@@ -236,7 +241,8 @@ Core::Expected<void, std::string> DrawItemOptionPasses(Render::ModelBatch& batch
     const double pulse = Models::SetPulseAt(milliseconds);
     const auto theAncientsRand = [&](const Models::GlowPass& pass) -> Core::Expected<void, std::string>
     {
-        if (pass.shine != Models::ShinePass::Chrome3 || !Models::SetPulseIsOff(pulse) || !context.originalFrame)
+        if (pass.shine != Models::ShinePass::Chrome3 || !Models::SetPulseIsOff(pulse) || !context.originalFrame ||
+            !TimeOf(context).DrawnFrame()) // 0x60cc29
             return {};
         if (!context.special || !context.special->random)
             return Core::Unexpected(std::string("0x60cc29: falta el CRT del brillo ancient"));
@@ -288,7 +294,8 @@ Core::Expected<void, std::string> DrawTheItemBody(Render::ModelBatch& batch, con
 {
     if (Has(base.stateFlags, HiddenFlag))
         return DrawChromeShellBody(batch, models, base, frameClock, meshes, base.color);
-    if (Has(base.stateFlags, StillFlag) && !Has(base.stateFlags, PoisonFlag) && context.originalFrame)
+    const bool drawnFrame = context.originalFrame && TimeOf(context).DrawnFrame(); // 0x60c6a5
+    if (Has(base.stateFlags, StillFlag) && !Has(base.stateFlags, PoisonFlag) && drawnFrame)
     {
         if (!context.stackTheSkull)
             return Core::Unexpected(

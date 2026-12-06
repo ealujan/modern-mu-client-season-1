@@ -6,6 +6,8 @@
 #include "Data/Terrain/TerrainHeights.h"
 #include "Actors/MovementSpeed.h"
 #include "Kernel/ActorState.h"
+#include "Kernel/LoopTiming.h"
+#include "Kernel/StepTime.h"
 #include "Maps/MapId.h"
 #include "Weather/ILeafWaveEvaluator.h"
 #include "Weather/LeafWeather.h"
@@ -575,5 +577,55 @@ TEST_F(GameLeavesTest, WaveFailurePreservesOnlyTheWeatherIntensityPrefix)
     EXPECT_EQ(m_weather.phase, 73);
     EXPECT_FALSE(m_leaves.Any());
     EXPECT_EQ(m_random.State(), 1u);
+}
+// ADR 0030: at 60 Icarus's rain ramps up one drop's worth per 40 ms mark, as at the original pace.
+TEST_F(GameLeavesTest, AtSixtyTheRainRampsAsFast)
+{
+    constexpr int OriginalStepsPerSecond = 25;
+    constexpr int SixtyStepsPerSecond = 60;
+    m_map = Client::Maps::IcarusMap;
+    Client::Kernel::StepTime sixty(Client::Kernel::StepRate::Sixty);
+    m_context.time = &sixty;
+    for (int step = 0; step < SixtyStepsPerSecond; ++step)
+    {
+        sixty.Advance();
+        ASSERT_TRUE(Client::Weather::StepGameLeaves(m_context).HasValue());
+    }
+    EXPECT_EQ(m_weather.current, OriginalStepsPerSecond);
+}
+
+// ADR 0030: at 60 a drop of Devil Square's rain reaches the ground within one 40 ms step of the original pace.
+TEST_F(GameLeavesTest, AtSixtyARainDropFallsInTheOriginalsTime)
+{
+    constexpr double OriginalStepMs = 40.0;
+    constexpr double SixtyStepMs = 1000.0 / 60.0;
+    const auto fall = [this](Client::Kernel::StepTime* time)
+    {
+        m_leaves.Clear();
+        m_random = CrtRandom(1);
+        m_hero = {1000, 2000, 0};
+        m_map = Client::Maps::DevilSquareMap;
+        auto particles = std::make_unique<Client::Particles::Particles>();
+        m_context.particles = particles.get();
+        m_context.time = time;
+        int steps = 0;
+        bool born = false;
+        while (steps < 1000)
+        {
+            if (time != nullptr)
+                time->Advance();
+            EXPECT_TRUE(Client::Weather::StepGameLeaves(m_context).HasValue());
+            ++steps;
+            if (born && !m_leaves.All()[0].alive)
+                break;
+            born = true;
+        }
+        return steps - 1;
+    };
+    const int originalSteps = fall(nullptr);
+    Client::Kernel::StepTime sixty(Client::Kernel::StepRate::Sixty);
+    const int sixtySteps = fall(&sixty);
+    ASSERT_GT(originalSteps, 1);
+    EXPECT_NEAR(sixtySteps * SixtyStepMs, originalSteps * OriginalStepMs, OriginalStepMs);
 }
 } // namespace

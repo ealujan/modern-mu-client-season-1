@@ -4,6 +4,7 @@
 #include "Crt/CrtRandom.h"
 #include "GameApi.h"
 #include "Kernel/DrawTailState.h"
+#include "Kernel/StepTime.h"
 
 #include <span>
 #include <string>
@@ -27,6 +28,8 @@ struct FloorItemStepContext
     Particles::Particles& particles;
     float worldClock = 0;
     float fixedHeight = 1200;
+    // ADR 0030: the fall and its turn per step, the sparks' count on the 40 ms marks.
+    const Kernel::StepTime& time = Kernel::OriginalStepTime();
 };
 // 0x607fb0: the angles and scale of the item at rest on the floor, by its model. It draws no rand().
 void SettleFloorItem(Kernel::FloorItemState& item);

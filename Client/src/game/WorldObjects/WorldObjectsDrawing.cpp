@@ -42,6 +42,7 @@
 #include "Effects/ParticleDrawServices.h"
 #include "Weather/Leaves.h"
 #include "Kernel/ChaosCastleAlpha.h"
+#include "Kernel/StepTime.h"
 #include "Kernel/KalimaWater.h"
 #include "Math/Ftol.h"
 #include "Effects/ModelEffects.h"
@@ -422,7 +423,7 @@ Core::Expected<void, std::string> StepGameWorldObjects(std::span<Kernel::WorldOb
 }
 
 void StepWorldObjects(std::span<Kernel::WorldObject> objects, std::uint8_t map, const Models::IModelLibrary& models,
-                      const SpecialObjectStep& special)
+                      const Kernel::StepTime& time, const SpecialObjectStep& special)
 {
     for (const std::size_t index : WorldObjects::DrawOrder(objects))
     {
@@ -431,8 +432,8 @@ void StepWorldObjects(std::span<Kernel::WorldObject> objects, std::uint8_t map, 
         {
             continue;
         }
-        WorldObjects::StepWorldObject(object, map,
-                                      models.SkeletonOf(Models::ModelId{static_cast<std::uint16_t>(object.type)}));
+        WorldObjects::StepWorldObject(
+            object, map, models.SkeletonOf(Models::ModelId{static_cast<std::uint16_t>(object.type)}), time);
     }
 }
 
@@ -513,6 +514,11 @@ constexpr Kernel::CharacterClass SecondLowLevelClass = Kernel::CharacterClass::D
 constexpr int LowLevelThreshold = 0x35;
 constexpr int LevelThreshold = 0x50;
 
+const Kernel::StepTime& TimeOf(const Kernel::GameObjectPass& pass)
+{
+    return pass.time != nullptr ? *pass.time : Kernel::OriginalStepTime();
+}
+
 // 0x6047a7..0x604a36: the hero's class, before the access; the level, with the own record opened (0x6047cb) and
 // closed (0x604a1a: with the count at 0, 0x40b4d0 encrypts it again with its 3848 rand()). An intermediate MuRet draw
 // has no original frame and does not open it.
@@ -521,7 +527,8 @@ bool OwnLevelAllows(const Kernel::GameObjectPass& pass)
     const Kernel::CharacterClass heroClass = Kernel::BaseClassOf(pass.heroClass);
     const int threshold =
         heroClass == FirstLowLevelClass || heroClass == SecondLowLevelClass ? LowLevelThreshold : LevelThreshold;
-    if (pass.originalFrame && pass.random != nullptr && pass.ownRecordDepth != nullptr)
+    if (pass.originalFrame && TimeOf(pass).DrawnFrame() && pass.random != nullptr && // 0x6047cb
+        pass.ownRecordDepth != nullptr)
     {
         const Models::LogicalAccess access(*pass.ownRecordDepth, *pass.random, Models::OwnRecordCloseRandoms);
         return static_cast<int>(pass.ownLevel) >= threshold;
@@ -542,7 +549,7 @@ void DrawLostTowerChrome(Render::ModelBatch& batch, const Models::IModelLibrary&
     const bool chrome = type == 0x13 || type == 0x14 || type == 3 || type == 4;
     if (!chrome && type != 0x17)
         return;
-    if (pass.originalFrame)
+    if (pass.originalFrame && TimeOf(pass).DrawnFrame()) // 0x600b80
         static_cast<void>(pass.random->Next());
     if (!chrome)
         return;
@@ -613,7 +620,7 @@ Core::Expected<void, std::string> FrameCaseOf(Kernel::WorldObject& object, const
         if (pass.particles != nullptr)
         {
             return Effects::StepGameWaterspoutFrame(object, *pass.particles, *pass.random, pass.worldClock, models,
-                                                    drawn, pass.retainedPose);
+                                                    drawn, pass.retainedPose, TimeOf(pass));
         }
         return WorldObjects::StepTheWaterspoutFrame(object, *pass.random, pass.worldClock);
     }
@@ -646,6 +653,8 @@ struct GameObjectDraw
     Core::Duration frameClock;
     const Kernel::GameObjectPass& pass;
     const Kernel::PoseBuffer* retained;
+    // Whether 0x602ed0 runs in this draw: once per drawn frame.
+    bool drawnFrame = false;
 };
 
 // The hidden markers also overwrite the global pose before the geometry is skipped.
@@ -814,6 +823,19 @@ Core::Expected<void, std::string> DrawTheObjectTails(const GameObjectDraw& scene
     return {};
 }
 
+// 0x603011 between two drawn frames at 60: the water scrolls with the clock and, with the pool, the fountain breathes
+// under its chance once per drawn frame, so as many a second and in any draw.
+Core::Expected<void, std::string> BreatheBetweenTheFrames(Kernel::WorldObject& object,
+                                                          const Kernel::GameObjectPass& pass,
+                                                          const Models::IModelLibrary& models,
+                                                          const Actors::Drawing::DrawnObject& drawn)
+{
+    if (pass.particles == nullptr)
+        return WorldObjects::ScrollTheWaterspout(object, pass.worldClock);
+    return Effects::StepGameWaterspoutFrame(object, *pass.particles, *pass.random, pass.worldClock, models, drawn,
+                                            pass.retainedPose, TimeOf(pass));
+}
+
 Core::Expected<void, std::string> DrawTheGameObject(const GameObjectDraw& scene, Kernel::WorldObject& object)
 {
     const Kernel::GameObjectPass& pass = scene.pass;
@@ -821,7 +843,8 @@ Core::Expected<void, std::string> DrawTheGameObject(const GameObjectDraw& scene,
     // 0x5ffdff..0x5ffe24: on maps 18 to 23, with the hero's +0x1a1 (only packets write it), the object's alpha drops
     // 0.15f and stays stored, once per original frame.
     if (pass.originalFrame && pass.hero != nullptr)
-        object.alpha = Kernel::ChaosCastlePoseAlpha(Maps::MapId{pass.map}, pass.hero->byte1a1, object.alpha);
+        object.alpha =
+            Kernel::ChaosCastlePoseAlpha(Maps::MapId{pass.map}, pass.hero->byte1a1, object.alpha, TimeOf(pass));
     // 0x602e90: 0x5ffdf0 and, if it posed it, 0x6002e0 (on the 0, the 0x69 with its four 0x4ecc30).
     Kernel::ObjectDraw draw = ObjectDrawAt(object, scene.lighting, pass.map);
     if (draw.posed)
@@ -846,11 +869,29 @@ Core::Expected<void, std::string> DrawTheGameObject(const GameObjectDraw& scene,
         return shadow;
     if (auto tails = DrawTheObjectTails(scene, object, draw, drawn); !tails.HasValue())
         return tails;
-    // 0x604a4d: 0x602ed0, once per original frame.
-    if (!pass.originalFrame)
-        return {};
+    // 0x604a4d: 0x602ed0, once per drawn frame; its sprites are kept for the draws until the next one, and Lorencia's
+    // fountain runs its case in each draw.
+    if (!scene.drawnFrame)
+        return pass.originalFrame && pass.map == LorenciaMap && object.type == WorldObjects::Waterspout
+                   ? BreatheBetweenTheFrames(object, pass, models, drawn)
+                   : Core::Expected<void, std::string>{};
     const int commonRandom = pass.random->Next();
-    return FrameCaseOf(object, pass, models, drawn, commonRandom, draw.posed);
+    if (pass.sprites != nullptr)
+        pass.sprites->Record(pass.sampledSprites);
+    auto framed = FrameCaseOf(object, pass, models, drawn, commonRandom, draw.posed);
+    if (pass.sprites != nullptr)
+        pass.sprites->Record(nullptr);
+    return framed;
+}
+
+// The sprites of the last drawn frame's 0x602ed0, on a draw between drawn frames.
+void DrawTheSampledSprites(const Kernel::GameObjectPass& pass)
+{
+    if (pass.sprites == nullptr || pass.sampledSprites == nullptr)
+        return;
+    for (const Particles::Sprite& sprite : *pass.sampledSprites)
+        static_cast<void>(pass.sprites->Create(sprite.texture, sprite.position, sprite.scale, sprite.light,
+                                               sprite.rotation, sprite.blend));
 }
 } // namespace
 
@@ -870,15 +911,19 @@ Core::Expected<void, std::string> DrawGameWorldObjects(Render::ModelBatch& batch
     {
         return Core::Unexpected(std::string("0x602ef4: el frame del original saca rand() por objeto, y no lo tiene"));
     }
-    if (pass.originalFrame && pass.objectDrawCounter != nullptr)
+    const bool drawnFrame = pass.originalFrame && TimeOf(pass).DrawnFrame(); // 0x6046be
+    if (drawnFrame && pass.objectDrawCounter != nullptr)
         CountTheObjectDraw(*pass.objectDrawCounter);
+    if (drawnFrame && pass.sampledSprites != nullptr)
+        pass.sampledSprites->clear();
     const GameObjectDraw scene{.batch = batch,
                                .models = models,
                                .lighting = lighting,
                                .frameClock = frameClock,
                                .pass = pass,
                                .retained =
-                                   (pass.originalFrame || pass.publishProjectedPose) ? pass.retainedPose : nullptr};
+                                   (pass.originalFrame || pass.publishProjectedPose) ? pass.retainedPose : nullptr,
+                               .drawnFrame = drawnFrame};
     for (const std::size_t index : WorldObjects::DrawOrder(objects))
     {
         Kernel::WorldObject& object = objects[index];
@@ -887,6 +932,8 @@ Core::Expected<void, std::string> DrawGameWorldObjects(Render::ModelBatch& batch
         if (auto drawn = DrawTheGameObject(scene, object); !drawn.HasValue())
             return drawn;
     }
+    if (pass.originalFrame && !drawnFrame)
+        DrawTheSampledSprites(pass);
     return {};
 }
 } // namespace Client::WorldObjects

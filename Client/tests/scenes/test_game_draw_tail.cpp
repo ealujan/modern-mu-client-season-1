@@ -8,6 +8,8 @@
 #include "Data/Terrain/TerrainHeights.h"
 #include "Data/Terrain/TerrainAttributes.h"
 #include "Items/GameFloorItems.h"
+#include "Kernel/LoopTiming.h"
+#include "Kernel/StepTime.h"
 #include "Render/TextureSlot.h"
 #include "Render/Pass3D.h"
 #include "Kernel/JointRequest.h"
@@ -51,6 +53,8 @@
 #include <limits>
 #include <memory>
 #include <optional>
+#include <tuple>
+#include <utility>
 #include <vector>
 #include <glm/ext/vector_int2.hpp>
 #include <glm/ext/vector_float3.hpp>
@@ -325,6 +329,44 @@ TEST(GameDrawTailTest, DamageStepDelaysMotionUntilTheTimerIsNegative)
     Client::Combat::StepDamage(std::span(&damage, 1));
     EXPECT_FALSE(damage.alive);
     EXPECT_FLOAT_EQ(damage.scale, 15);
+}
+
+// ADR 0030: at 60 a damage number waits, rises and shrinks for the original pace's time.
+TEST(GameDrawTailTest, AtSixtyADamageNumberRisesAsHighAndLivesAsLong)
+{
+    constexpr int OriginalStepMs = 40;
+    constexpr double SixtyStepMs = 1000.0 / 60.0;
+    const auto run =
+        [](const Client::Kernel::StepTime& time, Client::Kernel::StepTime* advanced, double stepMs, int stepsIn200Ms)
+    {
+        Client::Kernel::DamageNumberState damage;
+        damage.alive = true;
+        damage.timer = 4;
+        damage.rise = true;
+        damage.speed = 6;
+        damage.scale = 50;
+        int steps = 0;
+        float scaleAt200Ms = 0;
+        while (damage.alive && steps < 1000)
+        {
+            if (advanced != nullptr)
+                advanced->Advance();
+            Client::Combat::StepDamage(std::span(&damage, 1), time);
+            ++steps;
+            if (steps == stepsIn200Ms)
+                scaleAt200Ms = damage.scale;
+        }
+        return std::tuple{steps * stepMs, damage.position.z, scaleAt200Ms};
+    };
+    Client::Kernel::StepTime sixty(Client::Kernel::StepRate::Sixty);
+    const auto [originalLife, originalHeight, originalScale] =
+        run(Client::Kernel::OriginalStepTime(), nullptr, OriginalStepMs, 5);
+    const auto [sixtyLife, sixtyHeight, sixtyScale] = run(sixty, &sixty, SixtyStepMs, 12);
+    EXPECT_NEAR(sixtyLife, originalLife, OriginalStepMs);
+    EXPECT_NEAR(sixtyHeight, originalHeight, 0.05f * originalHeight);
+    // The original shrinks a whole step's 5 at the 40 ms mark; at 60 the shrink starts on that mark and spreads.
+    constexpr float OneStepsShrink = 5.0f;
+    EXPECT_NEAR(sixtyScale, originalScale, OneStepsShrink);
 }
 
 TEST(GameDrawTailTest, CommonHorseJointsDrawTheirSelectedFacesWithSegmentUvs)
@@ -1101,6 +1143,45 @@ TEST(GameDrawTailTest, FloorStepFallsBeforeClampingAndSettlesItsWeaponWithoutRes
     item.dropSpeed = 0;
     ASSERT_TRUE(Client::Items::StepFloorItems(std::span(&item, 1), context).HasValue());
     EXPECT_FLOAT_EQ(item.position.z, 30);
+}
+
+// ADR 0030: at 60 a dropped item lands within one 40 ms step of the original pace's instant, and its sparks' count
+// keeps the original's per second.
+TEST(GameDrawTailTest, AtSixtyAFloorItemLandsAtTheSameInstantAndSparksAsOften)
+{
+    auto heights = std::make_unique<Client::Data::Terrain::TerrainHeights>();
+    auto attributes = std::make_unique<Client::Data::Terrain::TerrainAttributes>();
+    Client::Particles::Particles particles;
+    Client::Crt::CrtRandom random(7);
+    constexpr float Ground = 30.0f;
+    constexpr int OriginalStepMs = 40;
+    constexpr double SixtyStepMs = 1000.0 / 60.0;
+    const auto run = [&](const Client::Kernel::StepTime& time, Client::Kernel::StepTime* advanced, int steps)
+    {
+        Client::Kernel::FloorItemState item;
+        item.alive = true;
+        item.type = 0x1e21;
+        item.position = {100, 200, 1000};
+        const Client::Items::FloorItemStepContext context{
+            .heights = *heights, .attributes = *attributes, .random = random, .particles = particles, .time = time};
+        int landed = 0;
+        for (int step = 1; step <= steps; ++step)
+        {
+            if (advanced != nullptr)
+                advanced->Advance();
+            EXPECT_TRUE(Client::Items::StepFloorItems(std::span(&item, 1), context).HasValue());
+            if (landed == 0 && item.position.z == Ground)
+                landed = step;
+        }
+        return std::pair{landed, item.effectCounter};
+    };
+    Client::Kernel::StepTime sixty(Client::Kernel::StepRate::Sixty);
+    const auto [originalSteps, originalSparks] = run(Client::Kernel::OriginalStepTime(), nullptr, 75);
+    const auto [sixtySteps, sixtySparks] = run(sixty, &sixty, 180);
+    ASSERT_GT(originalSteps, 0);
+    ASSERT_GT(sixtySteps, 0);
+    EXPECT_NEAR(sixtySteps * SixtyStepMs, originalSteps * OriginalStepMs, OriginalStepMs);
+    EXPECT_EQ(sixtySparks, originalSparks);
 }
 
 TEST(GameDrawTailTest, FloorStepTakesItsTwoCallerRandomsEvenWhenTheParticlePoolIsFull)

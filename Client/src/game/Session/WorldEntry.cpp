@@ -108,7 +108,8 @@ Core::Expected<void, std::string> LoadTheWorld(std::uint8_t map, std::uint16_t p
                                                     .playerKey = playerKey,
                                                     .random = resources.cloth.random,
                                                     .requestCastleSiegeState = resources.requestCastleSiegeState,
-                                                    .faunaModels = &resources.states->assets.fauna});
+                                                    .faunaModels = &resources.states->assets.fauna,
+                                                    .objectModels = resources.states->assets.objectModels});
     if (!loaded.HasValue())
     {
         return loaded;

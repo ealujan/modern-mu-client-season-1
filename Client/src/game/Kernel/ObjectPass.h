@@ -10,6 +10,7 @@
 #include <functional>
 #include <optional>
 #include <string>
+#include <vector>
 
 namespace Client::Actors::Drawing
 {
@@ -40,6 +41,7 @@ namespace Client::Particles
 {
 class FrameSprites;
 class Particles;
+struct Sprite;
 } // namespace Client::Particles
 
 // What the draw of a world's objects in the game (0x6046a0) reads outside them: what game/WorldObjects hands the map
@@ -52,6 +54,7 @@ class IEffectSpawner;
 struct JointRequest;
 struct ObjectModelStepState;
 struct PoseBuffer;
+class StepTime;
 
 struct GameObjectPass
 {
@@ -106,6 +109,11 @@ struct GameObjectPass
     std::int32_t* crywolfWeather = nullptr;
     // 0x723c0c and 0x723c10, which only 0x430510 keeps.
     MapScripts::Crywolf::CrywolfObjectState* crywolfObjects = nullptr;
+    // The world's time base, for what an original frame emits once per drawn frame (ADR 0030); without it, the
+    // original's.
+    const StepTime* time = nullptr;
+    // Where 0x602ed0's sprites of a drawn frame are kept, to draw them again until the next one. nullptr: not kept.
+    std::vector<Particles::Sprite>* sampledSprites = nullptr;
 };
 
 // 0x4ec110(0x68b181c + bone · 0x30, offset, output, 0): the bone's point in the pose's global buffer, the last posed

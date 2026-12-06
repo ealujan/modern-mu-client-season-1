@@ -20,6 +20,7 @@
 
 #include <glm/ext/vector_float3.hpp>
 
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -214,6 +215,38 @@ Result SampleParticles(Kernel::ActorState& actor, const Trail& trail, const glm:
     return {};
 }
 
+// The blade's two points as the global pose of `frame` leaves them, in the world.
+Core::Expected<std::array<glm::vec3, 2>, std::string> SampledPoints(Kernel::ActorState& actor, const Trail& trail,
+                                                                    const Models::Skeleton& skeleton, float frame,
+                                                                    const CharacterStepContext& context)
+{
+    if (auto posed =
+            Actors::Drawing::PoseWorldModel(context.world, context.faunaModels, actor, skeleton, frame, actor.angles);
+        !posed.HasValue())
+        return Core::Unexpected(posed.Error());
+    const auto& bones = context.world.PoseCarry().bones;
+    const auto offsets = OffsetsOf(trail.mode);
+    return std::array<glm::vec3, 2>{
+        Math::OriginalVectorTransform(offsets[0],
+                                      Math::OriginalMatrixOf(BoneOf(bones, actor.hands[trail.firstHand].bone))),
+        Math::OriginalVectorTransform(offsets[1],
+                                      Math::OriginalMatrixOf(BoneOf(bones, actor.hands[trail.secondHand].bone)))};
+}
+
+// The blade's two points from the own bones of the last draw, with the type's shared scale and position.
+std::array<glm::vec3, 2> DrawnPoints(const Kernel::ActorState& actor, const Trail& trail,
+                                     const CharacterStepContext& context)
+{
+    const Kernel::SharedModelPlacement placement = context.world.ModelPlacement(actor.type);
+    const auto offsets = OffsetsOf(trail.mode);
+    return {Math::OriginalTransformPosition(
+                Math::OriginalMatrixOf(BoneOf(actor.bodyPose, actor.hands[trail.firstHand].bone)), offsets[0],
+                placement.scale, placement.origin),
+            Math::OriginalTransformPosition(
+                Math::OriginalMatrixOf(BoneOf(actor.bodyPose, actor.hands[trail.secondHand].bone)), offsets[1],
+                placement.scale, placement.origin)};
+}
+
 Result SampleRibbon(Kernel::ActorState& actor, const Trail& trail, const Models::Skeleton& skeleton,
                     const CharacterStepContext& context)
 {
@@ -225,18 +258,12 @@ Result SampleRibbon(Kernel::ActorState& actor, const Trail& trail, const Models:
     const float speed = actor.type == Tables::PlayerSkeletonModel ? speeds.Speed(placement.action, base) : base;
     float frame = F32(static_cast<double>(actor.animation.frame) - speed);
     const float step = F32(static_cast<double>(speed) * SampleStep);
-    const auto offsets = OffsetsOf(trail.mode);
     for (int sample = 0; sample < TrailSamples; ++sample)
     {
-        if (auto posed = Actors::Drawing::PoseWorldModel(context.world, context.faunaModels, actor, skeleton, frame,
-                                                         actor.angles);
-            !posed.HasValue())
-            return posed;
-        const auto& bones = context.world.PoseCarry().bones;
-        const auto first = Math::OriginalVectorTransform(
-            offsets[0], Math::OriginalMatrixOf(BoneOf(bones, actor.hands[trail.firstHand].bone)));
-        const auto second = Math::OriginalVectorTransform(
-            offsets[1], Math::OriginalMatrixOf(BoneOf(bones, actor.hands[trail.secondHand].bone)));
+        const auto points = SampledPoints(actor, trail, skeleton, frame, context);
+        if (!points.HasValue())
+            return Core::Unexpected(points.Error());
+        const auto [first, second] = points.Value();
         if (auto emitted = SampleParticles(actor, trail, second, context, sample); !emitted.HasValue())
             return emitted;
         if (auto added = Append(actor, trail, first, second, context.world, true); !added.HasValue())
@@ -259,14 +286,35 @@ Core::Expected<void, std::string> EmitWeaponTrail(Kernel::ActorState& actor, con
             return Core::Unexpected(std::string("0x4fd482: falta el modelo de la estela"));
         return SampleRibbon(actor, trail, *skeleton, context);
     }
-    const Kernel::SharedModelPlacement placement = context.world.ModelPlacement(actor.type);
-    const auto offsets = OffsetsOf(trail.mode);
-    const auto first = Math::OriginalTransformPosition(
-        Math::OriginalMatrixOf(BoneOf(actor.bodyPose, actor.hands[trail.firstHand].bone)), offsets[0], placement.scale,
-        placement.origin);
-    const auto second = Math::OriginalTransformPosition(
-        Math::OriginalMatrixOf(BoneOf(actor.bodyPose, actor.hands[trail.secondHand].bone)), offsets[1], placement.scale,
-        placement.origin);
+    const auto [first, second] = DrawnPoints(actor, trail, context);
     return Append(actor, trail, first, second, context.world, false);
+}
+
+Core::Expected<void, std::string> FollowWeaponTrail(Kernel::ActorState& actor, const Models::Skeleton* skeleton,
+                                                    const CharacterStepContext& context)
+{
+    const Trail trail = TrailOf(actor);
+    if (trail.mode == 0)
+        return {};
+    auto& ribbons = context.world.DrawTail().ribbons;
+    const auto ribbon = std::ranges::find_if(ribbons, [&actor](const Kernel::RibbonState& kept)
+                                             { return kept.alive && kept.ownerContext == &actor; });
+    if (ribbon == ribbons.end())
+        return {};
+    std::array<glm::vec3, 2> points{};
+    if (SingleSample(actor, trail.model))
+        points = DrawnPoints(actor, trail, context);
+    else
+    {
+        if (skeleton == nullptr)
+            return Core::Unexpected(std::string("0x4fd482: falta el modelo de la estela"));
+        const auto sampled = SampledPoints(actor, trail, *skeleton, actor.animation.frame, context);
+        if (!sampled.HasValue())
+            return Core::Unexpected(sampled.Error());
+        points = sampled.Value();
+    }
+    ribbon->first[0] = points[0];
+    ribbon->second[0] = points[1];
+    return {};
 }
 } // namespace Client::Actors::Drawing

@@ -191,6 +191,23 @@ TEST_F(GameClientTest, EachStepAdvancesTheTimeBase)
     EXPECT_EQ(references, (std::vector<bool>{false, false, true, false, true}));
 }
 
+// ADR 0030: 60 FPS runs the logic at 60 steps a second, and the original pace at 25.
+TEST_F(GameClientTest, SmoothRunsSixtyStepsPerSecond)
+{
+    for (const auto& [pace, rate] : {std::pair{Kernel::PacingMode::Smooth, Kernel::StepRate::Sixty},
+                                     std::pair{Kernel::PacingMode::Original, Kernel::StepRate::Original}})
+    {
+        GameClient client(*m_data, m_devices,
+                          GameClientOptions{.dataRoot = m_dataRoot,
+                                            .version = "0.0.0",
+                                            .pacing = pace,
+                                            .crtSeed = 1,
+                                            .loginSeed = [] { return std::uint32_t{1}; }},
+                          std::nullopt);
+        EXPECT_EQ(client.Pacing().time.StepsPerSecond(), rate);
+    }
+}
+
 // A switch rebuilds the time base at the new pace's rate.
 TEST_F(GameClientTest, ASwitchRestartsTheTimeBaseAtTheNewPacesRate)
 {

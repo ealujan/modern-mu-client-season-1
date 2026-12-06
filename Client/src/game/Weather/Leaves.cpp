@@ -2,6 +2,7 @@
 
 #include "Crt/CrtRandom.h"
 #include "Math/FloatConstants.h"
+#include "Kernel/StepTime.h"
 #include "Math/X87.h"
 #include "Math/OriginalRotation.h"
 #include "Terrain/TerrainHeight.h"
@@ -76,28 +77,33 @@ void Born(Leaf& leaf, const EmberWorld& world, Crt::CrtRandom& random, bool embe
 // 0.05; with the red at 0 or less, it dies.
 void Fall(Leaf& leaf, const EmberWorld& world, Crt::CrtRandom& random)
 {
+    const Kernel::StepTime& time = world.time != nullptr ? *world.time : Kernel::OriginalStepTime();
     const double ground = Terrain::TerrainHeightAt(*world.heights, *world.attributes, leaf.position.x, leaf.position.y,
                                                    world.fixedHeight);
     const auto z = static_cast<double>(leaf.position.z);
     if (ground < z || std::isnan(ground) || std::isnan(z))
     {
-        leaf.velocity.x =
-            F32((static_cast<double>(Around(random, 16, -8)) * Tenth) + static_cast<double>(leaf.velocity.x));
-        leaf.velocity.y =
-            F32((static_cast<double>(Around(random, 16, -8)) * Tenth) + static_cast<double>(leaf.velocity.y));
-        const double rise =
-            (static_cast<double>(Around(random, 16, -8)) * Tenth) + static_cast<double>(leaf.velocity.z);
+        const double pushX = time.Rate(static_cast<double>(Around(random, 16, -8)) * Tenth); // 0x530421
+        leaf.velocity.x = F32(pushX + static_cast<double>(leaf.velocity.x));
+        const double pushY = time.Rate(static_cast<double>(Around(random, 16, -8)) * Tenth); // 0x530421
+        leaf.velocity.y = F32(pushY + static_cast<double>(leaf.velocity.y));
+        const double pushZ = time.Rate(static_cast<double>(Around(random, 16, -8)) * Tenth); // 0x530421
+        const double rise = pushZ + static_cast<double>(leaf.velocity.z);
         leaf.velocity.z = F32(rise);
-        leaf.position.x = F32(static_cast<double>(leaf.position.x) + static_cast<double>(leaf.velocity.x));
-        leaf.position.y = F32(static_cast<double>(leaf.velocity.y) + static_cast<double>(leaf.position.y));
-        leaf.position.z = F32(rise + z);
+        const double fallX = time.Rate(static_cast<double>(leaf.velocity.x)); // 0x530476
+        const double fallY = time.Rate(static_cast<double>(leaf.velocity.y)); // 0x530476
+        const double fallZ = time.Rate(rise);                                 // 0x530476
+        leaf.position.x = F32(static_cast<double>(leaf.position.x) + fallX);
+        leaf.position.y = F32(fallY + static_cast<double>(leaf.position.y));
+        leaf.position.z = F32(fallZ + z);
         return;
     }
     leaf.position.z = F32(ground);
-    const double red = static_cast<double>(leaf.light.x) - Fade;
+    const double fade = time.Rate(Fade); // 0x5303c7
+    const double red = static_cast<double>(leaf.light.x) - fade;
     leaf.light.x = F32(red);
-    leaf.light.y = F32(static_cast<double>(leaf.light.y) - Fade);
-    leaf.light.z = F32(static_cast<double>(leaf.light.z) - Fade);
+    leaf.light.y = F32(static_cast<double>(leaf.light.y) - fade);
+    leaf.light.z = F32(static_cast<double>(leaf.light.z) - fade);
     // `fcomp` with 0 and `test ah, 0x41`: greater goes on; less, equal or unordered, it dies.
     if (!(red > 0.0))
     {

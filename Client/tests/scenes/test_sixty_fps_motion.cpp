@@ -6,6 +6,7 @@
 #include "Network/Packet.h"
 #include "Pathfinding/PathCell.h"
 #include "Tables/ItemCode.h"
+#include "support/Bytes.h"
 #include "support/UiInput.h"
 #include "support/ViewportPackets.h"
 
@@ -24,6 +25,7 @@
 #include <optional>
 #include <span>
 #include <tuple>
+#include <utility>
 #include <vector>
 
 // ADR 0030: at 60 steps a second the characters and the camera take the original pace's wall time.
@@ -127,6 +129,55 @@ TEST(SixtyFpsMotionTest, AWalkArrivesAtTheSameInstant)
     }
 }
 
+// The step that put a walker on its last cell, and the walking step before it.
+struct LastSteps
+{
+    float onto = 0.0f;
+    float walking = 0.0f;
+};
+
+// MovePath (0x4ea270) puts the walker on its last cell from within 20 units, no more than two of the original's walking
+// steps (the hero's 12 units, a spider's 10).
+constexpr float LongestSnap = 2.0f;
+
+// Steps until the walker stops, after it set out.
+LastSteps StepsUntilTheStop(PaceRun& run, const Client::Kernel::ActorState& walker)
+{
+    LastSteps steps;
+    glm::vec2 last(walker.position);
+    bool setOut = walker.movement != 0;
+    std::ignore = run.RunUntil(
+        [&walker, &steps, &last, &setOut]()
+        {
+            const glm::vec2 now(walker.position);
+            steps.walking = steps.onto;
+            steps.onto = glm::distance(now, last);
+            last = now;
+            setOut = setOut || walker.movement != 0;
+            return setOut && walker.movement == 0;
+        },
+        run.Now() + 10s);
+    return steps;
+}
+
+TEST(SixtyFpsMotionTest, AWalkEndsWithoutALunge)
+{
+    for (const auto& [dx, dy, turn] : {std::tuple{1, 0, 0}, std::tuple{1, 1, 0}, std::tuple{0, 1, 5}})
+    {
+        const auto cells = TenCellsFromTheField(dx, dy, turn);
+        for (const StepRate rate : {StepRate::Original, StepRate::Sixty})
+        {
+            const auto run = HeroWalking(rate, cells);
+            ASSERT_NE(run, nullptr);
+            const LastSteps steps = StepsUntilTheStop(*run, run->Hero());
+            ASSERT_EQ(run->Hero().movement, 0);
+            ASSERT_GT(steps.walking, 0.0f);
+            EXPECT_LE(steps.onto, LongestSnap * steps.walking)
+                << dx << "," << dy << " turn " << turn << " at " << static_cast<int>(rate);
+        }
+    }
+}
+
 // The instant the hero reaches the path's last cell, with the pace switched to the next of `paces` every second.
 std::optional<Instant> ArrivalSwitchingEverySecond(std::span<const StepRate> paces, std::span<const PathCell> cells)
 {
@@ -188,6 +239,26 @@ float ShakeAfterAHit(StepRate rate)
     run->CameraInput().shake = 1.0f;
     run->RunFor(SharedInstant);
     return run->CameraInput().shake;
+}
+
+// The logic steps (0x637f91) the cloth wind's stage counted in a second.
+std::int32_t LogicStepsInASecond(StepRate rate)
+{
+    const auto run = std::make_unique<PaceRun>(rate);
+    run->Enter(Lorencia, FieldX, FieldY);
+    if (::testing::Test::HasFatalFailure())
+        return -1;
+    const std::int32_t before = run->Cloth().logicSteps;
+    run->RunFor(1s);
+    return run->Cloth().logicSteps - before;
+}
+
+// 0x637cec: the wind, the water's texture frame and the logic step count go on the original's 40 ms steps, which the
+// preludes, the helpers and the fauna read as such.
+TEST(SixtyFpsMotionTest, TheLogicStepsCountTheOriginalSteps)
+{
+    EXPECT_EQ(LogicStepsInASecond(StepRate::Original), 25);
+    EXPECT_EQ(LogicStepsInASecond(StepRate::Sixty), 25);
 }
 
 // 0x636dce: the shake shrinks to a fifth on each step, 0.2^5 in 200 ms.
@@ -286,5 +357,119 @@ TEST(SixtyFpsMotionTest, AnAttackTakesTheOriginalsTimeToWithinAStep)
         for (std::size_t sent = 0; sent < std::min(original.size(), sixty.size()); ++sent)
             EXPECT_EQ(sixty[sent].packet.Opcode(), original[sent].packet.Opcode()) << attackSpeed << " " << sent;
     }
+}
+
+constexpr std::uint8_t SpiderX = FieldX + 2;
+
+// A spider two cells east of the hero; nothing if it did not come.
+const Client::Kernel::ActorState* SpiderBesideTheHero(PaceRun& run)
+{
+    const std::array<Client::Tests::MonsterRecordBytes, 1> spider{{{.key = MonsterKey,
+                                                                    .isNew = true,
+                                                                    .typeLow = Spider,
+                                                                    .x = SpiderX,
+                                                                    .y = FieldY,
+                                                                    .targetX = SpiderX,
+                                                                    .targetY = FieldY}}};
+    run.Receive(Client::Network::Packet(Client::Tests::MonstersPacket(spider)).TakeBytes(), false);
+    const auto& actors = run.World().Actors();
+    const auto found =
+        std::ranges::find_if(actors, [](const auto& actor) { return actor.alive && actor.key == MonsterKey; });
+    EXPECT_NE(found, actors.end());
+    return found == actors.end() ? nullptr : &*found;
+}
+
+// The steps of a second in which a spider beside the hero changed its pose (its action or its frame), out of all.
+std::pair<int, int> SpiderPosesInASecond(StepRate rate)
+{
+    const auto run = std::make_unique<PaceRun>(rate);
+    run->Enter(Lorencia, FieldX, FieldY);
+    if (::testing::Test::HasFatalFailure())
+        return {};
+    const auto* spider = SpiderBesideTheHero(*run);
+    if (spider == nullptr)
+        return {};
+    const auto& animation = spider->animation;
+    std::pair<int, int> poses{};
+    auto last = std::make_pair(animation.action, animation.frame);
+    bool before = true;
+    // Before each step it looks at what the last one left; the first has nothing before it.
+    const auto count = [&animation, &last, &poses, &before]()
+    {
+        const auto now = std::make_pair(animation.action, animation.frame);
+        if (!before)
+        {
+            poses.first += now != last ? 1 : 0;
+            ++poses.second;
+        }
+        before = false;
+        last = now;
+    };
+    run->beforeEachStep = count;
+    run->RunFor(1s);
+    count();
+    return poses;
+}
+
+// ADR 0030: at 60 a monster's body takes its keys on every step, and every draw shows a new pose.
+TEST(SixtyFpsMotionTest, AMonsterPosesInEveryStep)
+{
+    const auto [changed, steps] = SpiderPosesInASecond(StepRate::Sixty);
+    EXPECT_GE(steps, 59);
+    EXPECT_EQ(changed, steps);
+}
+
+// The server's D3 (0x4c6790) sends the spider four cells east and two north, to face the way it walks there: direction
+// 4, 135°, in the byte's high half.
+constexpr int SpiderWalkX = 4;
+constexpr int SpiderWalkY = 2;
+constexpr int AlongTheWalk = 0x40;
+// From there a monster walks one more step on the server's direction (0x508a80) before it stands.
+constexpr float LongestMonsterStepOnto = LongestSnap + 1.0f;
+
+TEST(SixtyFpsMotionTest, AMonsterEndsItsWalkWithoutALunge)
+{
+    for (const StepRate rate : {StepRate::Original, StepRate::Sixty})
+    {
+        const auto run = std::make_unique<PaceRun>(rate);
+        run->Enter(Lorencia, FieldX, FieldY);
+        ASSERT_FALSE(::testing::Test::HasFatalFailure());
+        const auto* spider = SpiderBesideTheHero(*run);
+        ASSERT_NE(spider, nullptr);
+        run->RunFor(SharedInstant);
+        run->Receive(Client::Tests::Bytes({0xc1, 8, 0xd3, MonsterKey >> 8, MonsterKey & 0xff, SpiderX + SpiderWalkX,
+                                           FieldY + SpiderWalkY, AlongTheWalk}),
+                     false);
+        const LastSteps steps = StepsUntilTheStop(*run, *spider);
+        ASSERT_EQ(spider->movement, 0);
+        ASSERT_GT(steps.walking, 0.0f);
+        EXPECT_LE(steps.onto, LongestMonsterStepOnto * steps.walking) << static_cast<int>(rate);
+    }
+}
+
+// After 40 original steps standing (0x59b36d), the hero turns to the mouse.
+std::optional<Instant> FacingTheMouseAfterAWalk(StepRate rate)
+{
+    const auto run = HeroWalking(rate, TenCellsFromTheField(1, 0));
+    if (run == nullptr)
+        return std::nullopt;
+    const auto& hero = run->Hero();
+    const auto arrival = run->RunUntil([&hero]() { return hero.movement == 0; }, 10s);
+    if (!arrival)
+        return std::nullopt;
+    const float arrivalYaw = hero.angles.z;
+    const auto turn = run->RunUntil([&hero, arrivalYaw]() { return hero.angles.z != arrivalYaw; }, *arrival + 5s);
+    if (!turn)
+        return std::nullopt;
+    return *turn - *arrival;
+}
+
+TEST(SixtyFpsMotionTest, AStandingHeroTurnsToTheMouseAfterTheOriginalsTime)
+{
+    const auto original = FacingTheMouseAfterAWalk(StepRate::Original);
+    ASSERT_TRUE(original.has_value());
+    const auto sixty = FacingTheMouseAfterAWalk(StepRate::Sixty);
+    ASSERT_TRUE(sixty.has_value());
+    EXPECT_LT(std::chrono::abs(*sixty - *original), OriginalStep);
 }
 } // namespace

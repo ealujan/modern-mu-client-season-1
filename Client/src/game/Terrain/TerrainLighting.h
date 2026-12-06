@@ -13,6 +13,7 @@
 #include <filesystem>
 #include <memory>
 #include <string>
+#include <vector>
 
 // A world's terrain light with the shade of its heights, and the light at a point of the world, as the models that do
 // not use per-vertex light use it (Client/docs/research/06-render-escenas-y-ui.md, "La luz del terreno en un
@@ -24,9 +25,20 @@ inline constexpr std::uint8_t BrightShadingMap = Maps::LowByte(Maps::CastleSiege
 
 // A 256 × 256 RGB table: the shaded base of 0x7c0ccc4 or an explicit destination for the window and the sums of
 // 0x7b4ccc4. The type does not decide when it is initialized or updated.
+// A light AddTerrainLight added to a table: the call's arguments.
+struct TerrainLightAdd
+{
+    float worldX = 0.0f;
+    float worldY = 0.0f;
+    Data::Terrain::TerrainLightColor color{};
+    std::int32_t radius = 0;
+};
+
 struct TerrainLighting
 {
     Data::Terrain::TerrainLayer<Data::Terrain::TerrainLightColor> cells;
+    // MuRet's own (ADR 0030): while not null, each AddTerrainLight to this table is also copied here.
+    std::vector<TerrainLightAdd>* journal = nullptr;
 };
 
 // 0x5f8b10 and 0x5f8d90, when a world loads (0x5f8f40):

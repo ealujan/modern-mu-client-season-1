@@ -859,6 +859,7 @@ Core::Expected<bool, std::string> VolleyFromTheSky(Kernel::JointState& joint,
         Effects::CreateWizardModelEffect(*services.effects, ray, *services.random, Effects::WizardEffectServices{});
     if (!created.HasValue())
         return Core::Unexpected(std::format("0x539a48: {}", created.Error()));
+    joint.releasedForAStep = created.Value();
     if (services.volley == nullptr)
         return Core::Unexpected(std::format("0x539a50: el joint {:#x}/{:#x} de ancho 80 pide el asedio, los atributos "
                                             "y los blancos del héroe",

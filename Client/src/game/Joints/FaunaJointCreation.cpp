@@ -15,6 +15,7 @@
 #include "Particles/KalimaParticleKernels.h"
 #include "Particles/Particles.h"
 #include "Effects/ModelEffects.h"
+#include "Particles/StepEmissions.h"
 #include "Particles/Sprites.h"
 #include "Audio/SoundId.h"
 #include <cmath>
@@ -26,6 +27,7 @@
 #include "Joints/JointFamilies.h"
 #include "Joints/JointKernels.h"
 #include "Terrain/DynamicWorldLight.h"
+#include <glm/ext/vector_float2.hpp>
 #include <glm/ext/vector_float3.hpp>
 #include <algorithm>
 #include <array>
@@ -47,6 +49,13 @@ namespace
 void Prefix(Kernel::JointState& joint, const Kernel::JointRequest& request, Kernel::JointOwnerKind ownerKind)
 {
     joint.alive = true;
+    joint.stepChange = {};
+    joint.madeByTheDraw = false;
+    joint.madeInAnOriginalFrame = false;
+    joint.stretchesMovedOn = 0;
+    joint.stretchesDropped = 0;
+    joint.drawsItsPath = false;
+    joint.releasedForAStep.reset();
     joint.type = request.type;
     joint.texture = static_cast<std::uint16_t>(request.type);
     joint.subtype = request.subtype;
@@ -1539,29 +1548,30 @@ Core::Expected<void, std::string> StepPiercingImpact(Kernel::JointState& joint)
 // below 10 the light times 0.7692308f (0x6ba240). With the width below 40 and the owner's action (+0x111, the
 // character's or the horse's) in [0xd, 0x21] or [0x38, 0x3c], it becomes the /1: no tail and life at most 10 (Q-C383).
 // At 40 or more it does not read the owner.
-Core::Expected<void, std::string> StepSparkle(Kernel::JointState& joint, std::size_t index)
+double SparkleArgument(const Kernel::JointState& joint, double life, double twiceLife)
 {
     constexpr std::int16_t NoKey = -1;
     constexpr double Tenth = Math::TenthAsDouble; // 0x6b87b8
     constexpr double Mirror = -1.0;               // 0x6b8b9c
     constexpr std::uint8_t MirroredVariant = 1;
+    if (joint.key != NoKey)
+        return (life + D(joint.velocity.y)) / static_cast<double>(joint.key);
+    if (joint.subtype != WideSparkleSubtype)
+        return (life + D(joint.velocity.y)) * Tenth;
+    const double argument = (twiceLife + D(joint.velocity.y)) * Tenth;
+    return joint.skill == MirroredVariant ? argument * Mirror : argument;
+}
+
+Core::Expected<void, std::string> StepSparkle(Kernel::JointState& joint, std::size_t index)
+{
+    constexpr double Tenth = Math::TenthAsDouble;                                    // 0x6b87b8
     constexpr double Climb = static_cast<double>(std::bit_cast<float>(0x3f8ccccdu)); // 0x6b8830, 1.1f
     constexpr double Widen = static_cast<double>(std::bit_cast<float>(0x3e4ccccdu)); // 0x6b8854, 0.2f
     constexpr std::int32_t FadeLife = 10, FallenLife = 10;
     constexpr float FallWidth = 40; // 0x6b8bf4
     constexpr std::uint8_t FirstFall = 0xd, LastFall = 0x21, SecondFirstFall = 0x38, SecondLastFall = 0x3c;
-    double argument = 0;
-    if (joint.key != NoKey)
-        argument = (static_cast<double>(joint.life) + D(joint.velocity.y)) / static_cast<double>(joint.key);
-    else if (joint.subtype == WideSparkleSubtype)
-    {
-        const auto twice = std::bit_cast<std::int32_t>(std::bit_cast<std::uint32_t>(joint.life) << 1u);
-        argument = (static_cast<double>(twice) + D(joint.velocity.y)) * Tenth;
-        if (joint.skill == MirroredVariant)
-            argument = argument * Mirror;
-    }
-    else
-        argument = (static_cast<double>(joint.life) + D(joint.velocity.y)) * Tenth;
+    const auto twice = std::bit_cast<std::int32_t>(std::bit_cast<std::uint32_t>(joint.life) << 1u);
+    const double argument = SparkleArgument(joint, static_cast<double>(joint.life), static_cast<double>(twice));
     const auto cosine = Math::Detail::CosineProductPC53(argument, joint.speed);
     const auto sine = Math::Detail::SineProductPC53(argument, joint.speed);
     if (!cosine || !sine)
@@ -2507,7 +2517,7 @@ StepJointsChecked(std::span<Kernel::JointState> joints, Crt::CrtRandom* random, 
                   const std::function<double(float, float)>& terrainHeight, std::span<const Kernel::ActorState> actors,
                   const JointKernels::EffectHit& effectHit, Effects::ModelEffects* effects,
                   const Kernel::ActorState* hero, Kernel::WorldState* world, const JointKernels::VolleyServices* volley,
-                  const Models::IModelLibrary* models)
+                  const Models::IModelLibrary* models, std::span<Particles::StepEmissions> emissions)
 {
     // [ebp−0xe8]: the matrix of the last joint of this loop that computed it (0x53590e).
     std::optional<Math::OriginalMatrix> frameMatrix;
@@ -2516,6 +2526,9 @@ StepJointsChecked(std::span<Kernel::JointState> joints, Crt::CrtRandom* random, 
         auto& joint = joints[i];
         if (!joint.alive)
             continue;
+        std::optional<Particles::RecordedEmissions> recorded;
+        if (i < emissions.size())
+            recorded.emplace(emissions[i], Particles::EmissionTables{sprites, lighting, particles});
         if (const auto family = FamilyStep(joint))
         {
             const JointKernels::StepServices services{.joints = joints,
@@ -2557,7 +2570,7 @@ StepJointsChecked(std::span<Kernel::JointState> joints, Crt::CrtRandom* random, 
 Core::Expected<void, std::string> StepJoints(std::span<Kernel::JointState> joints)
 {
     return StepJointsChecked(joints, nullptr, nullptr, nullptr, 0, nullptr, nullptr, {}, {}, {}, {}, nullptr, nullptr,
-                             nullptr, nullptr, nullptr);
+                             nullptr, nullptr, nullptr, {});
 }
 
 Core::Expected<void, std::string>
@@ -2566,9 +2579,28 @@ StepJoints(std::span<Kernel::JointState> joints, Crt::CrtRandom& random, Models:
            Terrain::TerrainLighting* lighting, const std::function<void(Audio::SoundId)>& soundRequest,
            const std::function<double(float, float)>& terrainHeight, std::span<const Kernel::ActorState> actors,
            const JointKernels::EffectHit& effectHit, Effects::ModelEffects* effects, const Kernel::ActorState* hero,
-           Kernel::WorldState* world, const JointKernels::VolleyServices* volley, const Models::IModelLibrary* models)
+           Kernel::WorldState* world, const JointKernels::VolleyServices* volley, const Models::IModelLibrary* models,
+           std::span<Particles::StepEmissions> emissions)
 {
     return StepJointsChecked(joints, &random, cloth, particles, worldClock, sprites, lighting, soundRequest,
-                             terrainHeight, actors, effectHit, effects, hero, world, volley, models);
+                             terrainHeight, actors, effectHit, effects, hero, world, volley, models, emissions);
+}
+
+std::optional<glm::vec2> SparklePlace(const Kernel::JointState& joint, float sinceTheMark)
+{
+    constexpr double Tenth = Math::TenthAsDouble; // 0x6b87b8
+    const bool turns = joint.subtype == SparkleSubtype || joint.subtype == WideSparkleSubtype ||
+                       joint.subtype == FallingSparkleSubtype;
+    if (!joint.alive || joint.type != SparkleJoint || !turns)
+        return std::nullopt;
+    const double since = static_cast<double>(sinceTheMark);
+    const double life = static_cast<double>(joint.life) + 1.0 - since;
+    const double radius = joint.subtype == WideSparkleSubtype ? D(joint.speed) - Tenth * (1.0 - since) : D(joint.speed);
+    const double argument = SparkleArgument(joint, life, life + life);
+    const auto cosine = Math::Detail::CosineProductPC53(argument, F32(radius));
+    const auto sine = Math::Detail::SineProductPC53(argument, F32(radius));
+    if (!cosine || !sine)
+        return std::nullopt;
+    return glm::vec2(F32(*cosine + D(joint.targetPosition.x)), F32(D(joint.targetPosition.y) - *sine));
 }
 } // namespace Client::Joints

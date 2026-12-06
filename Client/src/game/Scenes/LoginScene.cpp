@@ -10,7 +10,6 @@
 #include "Assets/FaunaModels.h"
 #include "WorldObjects/WorldObjectsState.h"
 
-#include "Kernel/LoopTiming.h"
 #include "Maps/MapId.h"
 #include "Music/Tracks.h"
 #include "Audio/Playback.h"
@@ -93,6 +92,7 @@
 #include "Particles/SpriteDrawing.h"
 #include "Weather/LeafDrawing.h"
 #include "Session/RuntimeStates.h"
+#include "Kernel/StepTime.h"
 #include "Kernel/WorldState.h"
 #include "Effects/WizardEffects.h"
 #include "Terrain/DynamicWorldLight.h"
@@ -119,12 +119,16 @@
 #include "Weather/Leaves.h"
 #include "Effects/GameModelEffects.h"
 #include "Effects/ModelEffects.h"
+#include "Effects/ModelEffectPace.h"
+#include "Joints/JointPace.h"
+#include "Particles/ParticlePace.h"
 #include "Kernel/WorldObject.h"
 #include "Terrain/SphereFrustum.h"
 #include "Particles/Sprites.h"
 #include "Particles/ParticleDrawing.h"
 #include "Particles/Particles.h"
 #include "Particles/PortableParticleTrigonometry.h"
+#include "Particles/StepEmissions.h"
 #include "Terrain/TerrainLighting.h"
 #include "Effects/WizardModelEffects.h"
 #include "WorldObjects/WorldObjects.h"
@@ -918,10 +922,10 @@ StageResult LoginScene::StepTheScene(StepFrame& step)
     return Then(RunTheStages(SceneStepStages(), step));
 }
 
-// 0x637cec moves the wind and 0x637f91 raises the counter.
+// 0x637cec moves the wind and 0x637f91 raises the counter, on the 40 ms marks (ADR 0030).
 StageResult LoginScene::BlowTheClothWind(StepFrame& step)
 {
-    if (!step.connecting && m_context.cloth != nullptr)
+    if (!step.connecting && m_context.cloth != nullptr && CharacterWorld().Time().ReferenceStep()) // 0x637cec
         Models::StepTheClothWorld(*m_context.cloth);
     return FrameFlow::Next;
 }
@@ -990,6 +994,9 @@ StageResult LoginScene::TakeTheGesture(StepFrame& /*step*/)
     const Models::Skeleton* player = m_models.SkeletonOf(Tables::PlayerSkeletonModelId);
     if (m_context.clock == nullptr || player == nullptr)
         return FrameFlow::Next;
+    // The roll in the window goes on the 40 ms marks, so a window rolls as often as the original's (ADR 0030).
+    if (!CharacterWorld().Time().ReferenceStep()) // 0x634cca
+        return FrameFlow::Next;
     const std::optional<std::uint8_t> action =
         FrontEnd::LoginCharacterActionAt(m_context.clock->Now(), CharacterRandomWorld().random);
     if (action)
@@ -1019,7 +1026,7 @@ StageResult LoginScene::LightTheTerrain(StepFrame& /*step*/)
 // cases, and the logo with its own.
 StageResult LoginScene::StepTheObjects(StepFrame& /*step*/)
 {
-    WorldObjects::StepWorldObjects(m_objects, m_world ? m_world->map : 0, m_worldModels,
+    WorldObjects::StepWorldObjects(m_objects, m_world ? m_world->map : 0, m_worldModels, CharacterWorld().Time(),
                                    [this](Kernel::WorldObject& object)
                                    {
                                        if (!m_logoIndex || &object != &m_objects[*m_logoIndex])
@@ -1041,7 +1048,8 @@ StageResult LoginScene::StepTheHorse(StepFrame& /*step*/)
         // The breath reads the previous draw's pose: the horse from before this step (in 0x444010, 0x4ec200's advance
         // runs after the breath; the action it looks at is this step's).
         const Kernel::DarkHorse drawn = m_horse;
-        Pets::StepDarkHorse(m_horse, *horse, CharacterWorld().Actors()[FrontEnd::LoginActorSlot].animation.action);
+        Pets::StepDarkHorse(m_horse, *horse, CharacterWorld().Actors()[FrontEnd::LoginActorSlot].animation.action,
+                            CharacterWorld().Time());
         BreatheTheHorse(drawn);
     }
     return FrameFlow::Next;
@@ -1060,7 +1068,8 @@ StageResult LoginScene::StepTheEmbers(StepFrame& /*step*/)
                                      .cameraY = m_drawnSinceEntering ? m_drawnCamera.position.y : 0.0f,
                                      .heights = terrain->heights.get(),
                                      .attributes = terrain->attributes.get(),
-                                     .fixedHeight = CameraState().fixedHeight};
+                                     .fixedHeight = CameraState().fixedHeight,
+                                     .time = &CharacterWorld().Time()};
     Weather::StepLoginEmbers(m_leaves, embers, m_context.cloth->random);
     return FrameFlow::Next;
 }
@@ -1108,10 +1117,11 @@ StageResult LoginScene::StepTheCharacters(StepFrame& /*step*/)
                                 .hooks = &hooks}));
 }
 
-// 0x633920, the last of the world step.
+// 0x633920, the last of the world step: its count, which the logo's light reads, goes on the 40 ms marks (ADR 0030).
 StageResult LoginScene::AdvanceTheRoutes(StepFrame& /*step*/)
 {
-    FrontEnd::AdvanceRoutes(m_routes);
+    if (CharacterWorld().Time().ReferenceStep()) // 0x633920
+        FrontEnd::AdvanceRoutes(m_routes);
     return FrameFlow::Next;
 }
 
@@ -1186,8 +1196,11 @@ StageResult LoginScene::StepTheModelEffects(StepFrame& /*step*/)
                                                                   .sound = sound,
                                                                   .dynamicLighting = &DynamicLight().Lighting(),
                                                                   .faunaModels = &States().assets.fauna});
-    // 0x52d222..0x52d22d: 0x44dc40(0, 0, 0) clears the camera offset before the first effect.
-    CameraInputState().effectTarget = glm::vec3(0.0f);
+    const Kernel::StepTime& time = world.Time();
+    // 0x52d222..0x52d22d: 0x44dc40(0, 0, 0) clears the camera offset before the first effect, on the steps the effects
+    // take their own.
+    if (time.ReferenceStep()) // 0x52d220
+        CameraInputState().effectTarget = glm::vec3(0.0f);
     const LoginEffectModels models(m_worldModels, m_models);
     for (Effects::ModelEffect& effect : world.Map().effects.Effects())
     {
@@ -1196,10 +1209,15 @@ StageResult LoginScene::StepTheModelEffects(StepFrame& /*step*/)
         const Models::Skeleton* skeleton = models.SkeletonOf(Models::ModelId{static_cast<std::uint16_t>(effect.type)});
         // 0x5208a0 with its first rand() (0x5208c5) for all: the spells' (the meteor 0xc2/9) through
         // Effects/WizardModelEffects and the others (the dragon 0xb4) through Effects::StepGameModelEffect.
-        const auto stepped = Effects::IsWizardModelEffect(effect.type)
-                                 ? Effects::StepWizardModelEffect(effect, skeleton, cloth.random, wizard)
-                                 : Effects::StepGameModelEffect(effect, skeleton, world.Particles(), worldClock,
-                                                                cloth.random, world.Map().kalima.get(), services);
+        const auto stepped = Effects::StepAtTheWorldsPace(
+            effect, skeleton, time, {services.sprites, services.lighting, &world.Particles()},
+            [&]
+            {
+                return Effects::IsWizardModelEffect(effect.type)
+                           ? Effects::StepWizardModelEffect(effect, skeleton, cloth.random, wizard)
+                           : Effects::StepGameModelEffect(effect, skeleton, world.Particles(), worldClock, cloth.random,
+                                                          world.Map().kalima.get(), services);
+            });
         if (!stepped.HasValue())
             return Core::Unexpected(stepped.Error() + ", en el login (0x634d18 → 0x52d220)");
     }
@@ -1217,10 +1235,16 @@ StageResult LoginScene::StepTheJoints(StepFrame& /*step*/)
     const auto actors = world.Actors();
     const std::size_t heroSlot = world.HeroIndex();
     const Kernel::ActorState* hero = heroSlot < actors.size() ? &actors[heroSlot] : nullptr;
-    const auto stepped = Joints::StepJoints(
-        world.DrawTail().joints, cloth.random, &cloth, &world.Particles(), WorldClock(), &m_sprites,
-        &DynamicLight().Lighting(), [&world](Audio::SoundId id) { world.RequestSound(id); }, TerrainHeight(), actors,
-        {}, &world.Map().effects, hero, &world);
+    const auto stepped = Joints::StepJointsAtTheWorldsPace(
+        world.DrawTail().joints, world.Time(), m_jointEmissions,
+        {&m_sprites, &DynamicLight().Lighting(), &world.Particles()},
+        [&](std::span<Particles::StepEmissions> emissions)
+        {
+            return Joints::StepJoints(
+                world.DrawTail().joints, cloth.random, &cloth, &world.Particles(), WorldClock(), &m_sprites,
+                &DynamicLight().Lighting(), [&world](Audio::SoundId id) { world.RequestSound(id); }, TerrainHeight(),
+                actors, {}, &world.Map().effects, hero, &world, nullptr, nullptr, emissions);
+        });
     if (!stepped.HasValue())
         return Core::Unexpected(stepped.Error() + ", en el login (0x634d1d → 0x53c670)");
     return FrameFlow::Next;
@@ -1234,12 +1258,18 @@ StageResult LoginScene::StepTheParticles(StepFrame& /*step*/)
     Kernel::WorldState& world = CharacterWorld();
     const float worldClock = WorldClock();
     Particles::PortableParticleTrigonometry trigonometry;
-    const auto stepped = Particles::StepParticlesChecked(
-        world.Particles(), m_context.cloth->random, std::cref(worldClock), &world.CurrentMap(), trigonometry,
-        TerrainHeight(), Effects::ParticleOwnersAmong(m_objects), Effects::ParticleActorActionsAmong(world.Actors()),
-        Effects::ParticleTextureHeightsOf(m_models), &DynamicLight().Lighting(),
-        Effects::ParticleActorHandsAmong(world.Actors(), world.HeroIndex()), Effects::ParticleOwnerBonesOf(world),
-        [&world](Audio::SoundId id) { world.RequestSound(id); }, Effects::ParticleOwnerStatesOf(world), &m_sprites);
+    const auto stepped = Particles::StepParticlesAtTheWorldsPace(
+        world.Particles().All(), world.Time(), {&m_sprites, &DynamicLight().Lighting()},
+        [&]
+        {
+            return Particles::StepParticlesChecked(
+                world.Particles(), m_context.cloth->random, std::cref(worldClock), &world.CurrentMap(), trigonometry,
+                TerrainHeight(), Effects::ParticleOwnersAmong(m_objects),
+                Effects::ParticleActorActionsAmong(world.Actors()), Effects::ParticleTextureHeightsOf(m_models),
+                &DynamicLight().Lighting(), Effects::ParticleActorHandsAmong(world.Actors(), world.HeroIndex()),
+                Effects::ParticleOwnerBonesOf(world), [&world](Audio::SoundId id) { world.RequestSound(id); },
+                Effects::ParticleOwnerStatesOf(world), &m_sprites);
+        });
     if (!stepped.HasValue())
         return Core::Unexpected(std::format("0x634d22 → 0x5446e0: el paso de las partículas del login falla con el "
                                             "error {}",
@@ -1258,6 +1288,11 @@ void LoginScene::BreatheTheHorse(const Kernel::DarkHorse& drawn)
     constexpr glm::vec3 BreathOffset{50.0f, -4.0f, 0.0f};
     constexpr glm::vec3 HorseLight{3.0f, 3.0f, 3.0f};
     if (m_context.cloth == nullptr || m_horse.animation.action == DustAction)
+    {
+        return;
+    }
+    // As the game's horse, the effects go on the 40 ms marks (ADR 0030).
+    if (!CharacterWorld().Time().ReferenceStep()) // 0x44416b
     {
         return;
     }
@@ -1596,7 +1631,8 @@ void LoginScene::OpenTheOptions()
 void LoginScene::StepTheWindow(Ui::NewUiWindow& window, Ui::NewUiTurn turn, const Input::InputState& input)
 {
     // The original passes each window the frame's milliseconds; MuRet, the step's (Q-C490).
-    constexpr double StepMs = std::chrono::duration<double, std::milli>(Kernel::LogicStep).count();
+    const double stepMs =
+        std::chrono::duration<double, std::milli>(CharacterWorld().Time().Length()).count(); // 0x65fc30
     if (&window == &m_notice)
     {
         if (const std::optional<Ui::NoticeId> closed = m_notice.Step(input, m_screen, turn))
@@ -1606,7 +1642,7 @@ void LoginScene::StepTheWindow(Ui::NewUiWindow& window, Ui::NewUiTurn turn, cons
     }
     else if (&window == &m_escape)
     {
-        if (const std::optional<FrontEnd::EscapeWindowEvent> event = m_escape.Step(input, m_screen, StepMs, turn))
+        if (const std::optional<FrontEnd::EscapeWindowEvent> event = m_escape.Step(input, m_screen, stepMs, turn))
         {
             OnEscapeEvent(*event);
         }
@@ -1614,7 +1650,7 @@ void LoginScene::StepTheWindow(Ui::NewUiWindow& window, Ui::NewUiTurn turn, cons
     else if (&window == &m_options)
     {
         if (const std::optional<FrontEnd::OptionsEvent> event =
-                m_options.Step(input, m_screen, StepMs,
+                m_options.Step(input, m_screen, stepMs,
                                Hud::OptionsSettingsOf(CharacterWorld(), CharacterWorld().States().chat), turn))
         {
             OnOptionsEvent(*event);
@@ -1644,7 +1680,7 @@ void LoginScene::StepTheWindow(Ui::NewUiWindow& window, Ui::NewUiTurn turn, cons
     }
     else if (&window == &m_credits)
     {
-        FollowTheCredits(m_credits.Step(input, m_screen, StepMs, turn));
+        FollowTheCredits(m_credits.Step(input, m_screen, stepMs, turn));
     }
 }
 
@@ -1776,12 +1812,18 @@ std::span<const FrameStage<LoginScene::DrawFrame>> LoginScene::DrawStages()
     return Stages;
 }
 
+template <auto Stage> StageResult LoginScene::MakingJoints(DrawFrame& draw)
+{
+    return Joints::DrawMakingJoints(draw.scene.CharacterWorld().DrawTail().joints,
+                                    [&draw] { return OnTheScene<Stage>(draw); });
+}
+
 std::span<const FrameStage<LoginScene::DrawFrame>> LoginScene::WorldPassStages()
 {
     static constexpr std::array<FrameStage<DrawFrame>, 9> Stages{{
         {"credits", 0x6351f0, &OnTheScene<&LoginScene::SkipTheWorldForTheCredits>},
         {"terrain", 0x635201, &OnTheScene<&LoginScene::DrawTheTerrain>},
-        {"characters", 0x635206, &OnTheScene<&LoginScene::DrawTheCharacters>},
+        {"characters", 0x635206, &MakingJoints<&LoginScene::DrawTheCharacters>},
         {"horse", 0x63520b, &OnTheScene<&LoginScene::DrawTheHorse>},
         {"objects", 0x635210, &OnTheScene<&LoginScene::DrawTheObjects>},
         {"joints", 0x635217, &OnTheScene<&LoginScene::DrawTheJoints>},
@@ -2042,7 +2084,8 @@ void LoginScene::DrawTheCharacter(DrawFrame& draw, Kernel::ActorState& actor)
         .effects = world.Map().effects,
         .map = world.CurrentMap(),
         .originalFrame = originalFrame,
-        .glowDetail = world.GameUi().glowDetail};
+        .glowDetail = world.GameUi().glowDetail,
+        .time = &world.Time()};
     Actors::Drawing::DrawCharacter(canvas.models, m_models, draw.character, canvas.frameClock,
                                    Actors::Drawing::CharacterDrawPass::Shadow);
     Actors::Drawing::ItemSpecialDrawContext special;
@@ -2099,7 +2142,8 @@ StageResult LoginScene::DrawTheObjects(DrawFrame& draw)
                                          .particles = &CharacterWorld().Particles(),
                                          .posedBefore = posed,
                                          .scene = WorldObjects::ObjectScene::Login,
-                                         .frames = draw.nativeFrames,
+                                         .frames =
+                                             CharacterWorld().Time().DrawnFrame() ? draw.nativeFrames : 0, // 0x604a4d
                                          .lastRandoms = m_objectEffectRandoms,
                                          .onPose =
                                              [this, carry, &objects](const Actors::Drawing::DrawnObject& object)
@@ -2125,9 +2169,9 @@ StageResult LoginScene::DrawTheJoints(DrawFrame& draw)
     const float jointClock =
         static_cast<float>(std::chrono::duration<double, std::milli>(draw.canvas.frameClock).count());
     Crt::CrtRandom projectedJointRandom = CharacterRandomWorld().random;
-    const Joints::JointDrawResources jointResources{draw.nativeFrames > 0 ? CharacterRandomWorld().random
-                                                                          : projectedJointRandom,
-                                                    m_sprites, draw.nativeFrames > 0, jointClock};
+    const Joints::JointDrawResources jointResources{
+        draw.nativeFrames > 0 ? CharacterRandomWorld().random : projectedJointRandom, m_sprites, draw.nativeFrames > 0,
+        jointClock, &CharacterWorld().Time()};
     if (auto joints = Joints::DrawJoints(draw.canvas.models, CharacterWorld().DrawTail().joints, 0, jointResources);
         !joints.HasValue())
         m_failure = joints.Error();
@@ -2159,6 +2203,7 @@ StageResult LoginScene::DrawTheModelEffects(DrawFrame& draw)
         resources.posedMeshes = [&]() { return std::span<const Models::SkinnedMesh>(carry.meshes); };
         resources.dynamicLighting = &DynamicLight().Lighting();
         resources.originalFrame = draw.nativeFrames > 0;
+        resources.time = &CharacterWorld().Time();
         effects = Effects::DrawGameModelEffects(canvas.models, effectModels, table, frustum, lighting,
                                                 canvas.frameClock, draw.alpha, resources, 0);
     }
@@ -2273,6 +2318,7 @@ Actors::Drawing::DrawnCharacter LoginScene::TheCharacterToDraw(float alpha)
     character.map = m_world ? m_world->map : 0;
     character.sprites = &m_sprites;
     character.pace = OriginalFramePaceOf(m_context);
+    character.time = &CharacterWorld().Time();
     return character;
 }
 
@@ -2312,7 +2358,8 @@ void LoginScene::DrawTheTail(Render::Frame::SceneCanvas& canvas, Kernel::ActorSt
                                                                .effects = items.effects,
                                                                .map = items.map,
                                                                .originalFrame = items.originalFrame,
-                                                               .glowDetail = items.glowDetail};
+                                                               .glowDetail = items.glowDetail,
+                                                               .time = items.time};
         Actors::Drawing::FillItemDrawContexts(special, itemContext, itemResources);
         Session::FillItemCreators(itemContext, itemResources);
         const Actors::Drawing::GameCharacterPass pass{.dynamicLighting = &DynamicLight().Lighting(),
@@ -2397,7 +2444,8 @@ void LoginScene::StepTheLogo(Kernel::WorldObject& logo) const
     if (const Models::Skeleton* skeleton = m_logo.SkeletonOf(Models::ModelId{FrontEnd::LoginLogoModel});
         skeleton != nullptr && logo.animation.action < skeleton->actions.size())
     {
-        Models::AdvanceAnimation(logo.animation, skeleton->actions[logo.animation.action], logo.speed,
+        Models::AdvanceAnimation(logo.animation, skeleton->actions[logo.animation.action],
+                                 CharacterWorld().Time().Rate(logo.speed), // 0x604cb2
                                  Models::AnimationScene::Other);
     }
 }

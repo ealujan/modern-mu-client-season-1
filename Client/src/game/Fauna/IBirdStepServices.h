@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Kernel/StepTime.h"
 #include "Maps/MapId.h"
 
 #include <glm/ext/vector_float3.hpp>
@@ -87,5 +88,10 @@ public:
     virtual float SinSpill(float phase) = 0;
     virtual double Wave(float sine) = 0;                                           // 622110
     virtual bool AudioDistance(const glm::vec3& bird, const glm::vec3& actor) = 0; // FSQRT XY C0: <600 or unordered
+    // ADR 0030: the world's time base.
+    [[nodiscard]] virtual const Kernel::StepTime& Time()
+    {
+        return Kernel::OriginalStepTime();
+    }
 };
 } // namespace Client::Fauna

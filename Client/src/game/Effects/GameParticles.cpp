@@ -22,6 +22,7 @@
 #include "Particles/ParticleOwner.h"
 #include "Particles/Particles.h"
 #include "Kernel/WorldObject.h"
+#include "Kernel/StepTime.h"
 #include "Tables/PlayerModels.h"
 #include "Audio/SoundId.h"
 
@@ -125,7 +126,8 @@ Core::Expected<glm::vec3, std::string> PosedDropPoint(const Models::IModelLibrar
 
 Core::Expected<void, std::string> StepGameWaterspoutFrame(Kernel::WorldObject& object, Particles::Particles& particles,
                                                           Crt::CrtRandom& random, const float& worldClock,
-                                                          const WaterspoutBonePoint& bonePoint)
+                                                          const WaterspoutBonePoint& bonePoint,
+                                                          const Kernel::StepTime& time)
 {
     object.state.light = 1.0f; // 0x603011, even when the next ftol fails.
     const std::optional<std::int32_t> clock = Math::OriginalFtolLow(static_cast<double>(worldClock));
@@ -136,7 +138,7 @@ Core::Expected<void, std::string> StepGameWaterspoutFrame(Kernel::WorldObject& o
     const auto negated = std::bit_cast<std::int32_t>(0u - std::bit_cast<std::uint32_t>(*clock));
     object.state.uv.y =
         static_cast<float>(static_cast<double>(negated % ScrollPeriod) * static_cast<double>(ScrollFactor));
-    if (random.Next() % DropGuard != 0)
+    if (!time.FrameChance(DropGuard, random.Next())) // 0x60303c
     {
         return {};
     }
@@ -155,11 +157,12 @@ Core::Expected<void, std::string> StepGameWaterspoutFrame(Kernel::WorldObject& o
                                                           Crt::CrtRandom& random, const float& worldClock,
                                                           const Models::IModelLibrary& models,
                                                           const Actors::Drawing::DrawnObject& drawn,
-                                                          const Kernel::PoseBuffer* retainedPose)
+                                                          const Kernel::PoseBuffer* retainedPose,
+                                                          const Kernel::StepTime& time)
 {
     const auto point = [&models, &drawn, retainedPose](std::size_t bone, const glm::vec3& offset)
     { return PosedDropPoint(models, drawn, bone, offset, retainedPose); };
-    return StepGameWaterspoutFrame(object, particles, random, worldClock, point);
+    return StepGameWaterspoutFrame(object, particles, random, worldClock, point, time);
 }
 
 Core::Expected<void, std::string>

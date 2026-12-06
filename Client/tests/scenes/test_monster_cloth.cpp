@@ -164,8 +164,9 @@ TEST(MonsterMeshClothTest, TheMeshRobeUsesTheMapWind)
     }
 }
 
-// ADR 0030: at 60 each frame takes its share of the five steps (0x50bba0): 45 frames step it as 16 of the original.
-TEST(MonsterMeshClothTest, AtSixtyTheFramesShareTheFiveSteps)
+// ADR 0030: at 60 each frame runs the same two shorter steps of the five (0x50bba0): 45 frames take the rand() of 18
+// of the original.
+TEST(MonsterMeshClothTest, AtSixtyEachFrameRunsTheSameSteps)
 {
     Client::Data::Models::Model model;
     model.meshes = {Triangle(), Triangle(), Robe()};
@@ -181,7 +182,7 @@ TEST(MonsterMeshClothTest, AtSixtyTheFramesShareTheFiveSteps)
         sixty.Advance();
         ASSERT_TRUE(cloth.Frame(model, Spider, meshes, body, world, 0, sixty).HasValue());
     }
-    EXPECT_EQ(world.random.State(), AfterRandoms(16 * FrameRandoms));
+    EXPECT_EQ(world.random.State(), AfterRandoms(18 * FrameRandoms));
 }
 
 // What 0x6a0210, the +0x24 and the two 0x455cd0 build (0x50bb0b..0x50bb84).

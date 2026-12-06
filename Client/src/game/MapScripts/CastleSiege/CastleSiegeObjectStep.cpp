@@ -5,6 +5,7 @@
 #include "Kernel/ModelEffectArguments.h"
 #include "MapScripts/CastleSiege/CastleSiegeEmission.h"
 #include "MapScripts/CastleSiege/CastleSiegeObjectState.h"
+#include "Particles/ObjectFire.h"
 #include "Effects/ModelEffects.h"
 #include "Terrain/DynamicWorldLight.h"
 #include "Kernel/WorldObject.h"
@@ -35,7 +36,7 @@ void TurnTheMusic(Audio::MusicPlayer& music, bool siegeActive)
 
 // 0x42c8d4..0x42c904: ((rand() & 3) + 3) · 0.1f (0x6b87b8) stays on the x87; red is stored with fst, green is that
 // value times 0.6f (0x6b8a20) and blue times 0.2f (0x6b8854), each with its fstp. Radius 3.
-Core::Expected<void, std::string> AddTheTorchLight(const Kernel::WorldObject& object, int draw,
+Core::Expected<void, std::string> AddTheTorchLight(Kernel::WorldObject& object, int draw,
                                                    const Kernel::ObjectStepGlobals& globals)
 {
     constexpr int Mask = 3, Base = 3;
@@ -43,7 +44,9 @@ Core::Expected<void, std::string> AddTheTorchLight(const Kernel::WorldObject& ob
     constexpr double Step = static_cast<double>(std::bit_cast<float>(0x3dcccccdu));
     constexpr double Green = static_cast<double>(std::bit_cast<float>(0x3f19999au));
     constexpr double Blue = static_cast<double>(std::bit_cast<float>(0x3e4ccccdu));
-    const double level = static_cast<double>((draw & Mask) + Base) * Step;
+    const auto drawn = static_cast<float>((draw & Mask) + Base);
+    const double level =
+        static_cast<double>(Particles::FlickeringIntensity(object.flickers[0], drawn, Kernel::TimeOf(globals))) * Step;
     const glm::vec3 light(static_cast<float>(level), static_cast<float>(level * Green),
                           static_cast<float>(level * Blue));
     return Terrain::AddDynamicLight(globals.dynamicLighting, object.transform.position, light, Radius, "0x42c904");

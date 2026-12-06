@@ -35,7 +35,8 @@ Doom's source ports) keep the logic at its rate and interpolate the draw. Emanue
    by its class: a rate takes `k = 5/12`, a decay `f^k`, a chance `p·k` (so the events per second and the mean wait
    are the original's), a hidden counter counts reference steps, a visible counter loses `k` per step, a tail keeps
    `N·12/5` points, and a value set at creation or rebuilt each step takes nothing. The drawn-frame work uses `kf = 16/45`. In the original pace every conversion returns its
-   argument unchanged.
+   argument unchanged. A walk's snap onto its last cell, from within 20 units (`0x4ea711`), takes `k` too, so the
+   last step of a walk is no longer, against the others, than the original's.
 5. **Stored state keeps the original's units.** The factor applies only where a step advances a value, so a switch
    converts nothing and nothing is scaled twice.
 6. **An audit lists every per-step amount** of the client with its class, and a check fails when one is missing.
@@ -47,6 +48,49 @@ Doom's source ports) keep the logic at its rate and interpolate the draw. Emanue
    attack range (`0x47c790`) and the walk (`0x459e80`). If a check trips, the client is fixed first; only if it cannot
    match the original would `commonserver.cfg`'s `[GameServerInfo]` keys change, and the plan's § The server lists
    them.
+9. **What the draw makes, once per original frame.** At 60 every step draws, but what the original's draw creates,
+   sounds, draws from `rand()` or counts on its 46.875 ms frames (the map objects' cases of `0x602ed0`, the ground
+   marks, the blinks, the scans) runs only on a draw after a step that crossed one of those frames
+   (`StepTime::DrawnFrame`). The map objects keep that frame's sprites and draw them again until the next one, so their
+   flicker keeps the original's rate; the water of Lorencia's fountain, which scrolls with the clock, scrolls in every
+   draw, and its breath, one drawn frame in two, is rolled in every draw by `StepTime::FrameChance` (`0x60303c`), so as
+   many puffs a second come out evenly and not in bursts. What the draw advances takes `kf`.
+10. **An own step on the 40 ms marks, spread.** Whatever has a step of its own whose `rand()` draws and creations must
+    keep their time (a model effect, a joint, the Dark Lord's raven) runs it on the marks; what that step moved, turned
+    and animated is kept a step's share at a time (`StepTime::Spread`) and goes on in the steps up to the next mark. A
+    raven perched on the shoulder sits there in every step, and a jump is not spread. The monsters' type effects and the
+    players' effects create, sound and roll random lights on the marks, while their lights and sprites go on every step;
+    a strike whose window is one step at 25 takes one step at 60. The weapon trails grow and age on the marks, and their
+    head follows the blade in between. A joint's tail moves on by one stretch on a mark, and its draw shows each stretch
+    as far as the steps since that mark have taken it (`StepTime::SpreadSoFar`, `Joints::FlowingTail`), so a life or
+    mana ray flows in every step. A joint whose step draws more than one stretch at once, a whole path (the monsters'
+    hand bolts and lightning, `JointState::drawsItsPath`), stands as its steps drew it, head and all, until the next
+    mark draws it again. One whose step moves a tail it already has on by several stretches at once (a helix's twelve
+    whole steps, the Dark Lord's rising rays, a bolt that reaches on toward its target; `JointState::stretchesMovedOn`)
+    shows its head going along what that step drew, as far as the steps since the mark have taken it, and its end going
+    along the stretches it dropped, while every other stretch stays where a step drew it. A model effect's light spreads
+    like its alpha, and one a joint's own step releases at its place to live until its next one (an Evil Spirit's laser,
+    `JointState::releasedForAStep`) stays on the joint in every step. A model effect's life counts on the marks too, and
+    a draw that grows or fades with it (the level-up ring, the arrival decal) shows it the same way
+    (`Effects::LivesStillShown`). What a step places by its life alone on a circle (the full set's orbits and sparkles)
+    stands at the life it has the share of a step past the mark (`StepTime::SinceTheMark`, `Particles::PlaceTheOrbit`,
+    `Joints::SparklePlace`), so it turns on its circle the same arc in every step instead of chasing it.
+11. **What lives a frame, in every draw.** What an own step on a mark leaves only for the next draw, its frame sprites
+    and its dynamic lights (a Power Slash wave's glow, a bolt's light), is kept with the model effect, joint or
+    particle that left it and left again in each step up to the next mark, moved as far as its emitter went
+    (`Particles::StepEmissions`). The particles such a step makes (an Energy Ball's ball and sparks, a kill ray's
+    sparkles) go along with their emitter the same way, so they keep their place beside it in every step. The joints a character's, a floor item's or a helper's draw makes in every draw (the
+    Magic Gladiator's wing beams, the monsters' links) count their life on every step, so one set shows in each draw
+    as in each frame of the original, never two or three piled up between the marks; the ones it makes only in the
+    original's drawn frames or once (the full set's sparkles, the party's beams, the raven's attack, the monsters'
+    attack beams, Kundun's rays; `JointState::madeInAnOriginalFrame`, `Kernel::MakingInAnOriginalFrame`) count it on
+    their own steps. A light an object's step draws again in each step to flicker (a fire's, a lamp's or a torch's
+    on the dynamic light; a window's or a bonfire's stored light) takes a new level ten times a second, as Quake's
+    light styles do, and glides to it (`StepTime::FlickerTurn`, `StepTime::FlickerSoFar`,
+    `Particles::FlickeringIntensity`): a new level on every mark, crossed whole in 40 ms, shimmered at the display's
+    rate on the ground and on the objects it lights. The light a character's model effects draw in each step (`s` of
+    `0x506cac`: the smith's forge under Lorencia's blacksmith, the trader's and the monsters' glows) does the same,
+    with its glow on the model (+0x68).
 
 ## Consequences
 
@@ -57,3 +101,6 @@ Doom's source ports) keep the logic at its rate and interpolate the draw. Emanue
 - **Pinned by:** `CommandLineTest.PacingTakesOriginalAndSmooth`, `CommandLineTest.PacingKeepsTheOldNames`,
   `CommandLineTest.TheHelpCallsSmoothExperimental` and `ConfigTest.PacingOriginalNeedsVSyncOff` from the first task;
   the plan names the tests of the loop, the time base, the audit and the equal-time comparisons of the later tasks.
+- **Background:** [frame rate and time](../engine/2026-12-05-frame-rate-and-time.md) explains the original's three
+  rhythms, what runs at 60 and what runs through the own steps, the effects each mechanism above answers, and what
+  Doom, Quake, Half-Life and engines such as Godot teach for a future engine.

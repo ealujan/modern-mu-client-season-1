@@ -223,8 +223,8 @@ TEST_F(PartClothTest, AFrameDrawsTwentyRandOfTheWorld)
     EXPECT_EQ(m_world.random.State(), expected.State());
 }
 
-// ADR 0030: at 60 each frame takes its share of the five steps (0x60d3d7): 45 frames draw 16 frames' rand().
-TEST_F(PartClothTest, AtSixtyTheFramesShareTheFiveSteps)
+// ADR 0030: at 60 each frame runs the same two shorter steps of the five (0x60d3d7): 45 frames draw 18 frames' rand().
+TEST_F(PartClothTest, AtSixtyEachFrameRunsTheSameSteps)
 {
     PartCloth cloth;
     std::vector<SkinnedMesh> meshes = SkinnedOf(PantsRecord(GridPants));
@@ -236,7 +236,7 @@ TEST_F(PartClothTest, AtSixtyTheFramesShareTheFiveSteps)
         ASSERT_TRUE(cloth.Frame(GridPants, record, Texture, meshes, Body(), m_world, 0, sixty).HasValue());
     }
     CrtRandom expected(5);
-    expected.Discard(16 * 20);
+    expected.Discard(18 * 20);
     EXPECT_EQ(m_world.random.State(), expected.State());
 }
 

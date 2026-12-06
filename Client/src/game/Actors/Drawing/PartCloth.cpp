@@ -113,8 +113,8 @@ Core::Expected<PartClothFrame, std::string> PartCloth::Frame(std::uint16_t model
     if (index < meshes.size())
         onTheMesh.meshVertices = meshes[index].positions;
     m_state->simulatedBody = SimulatedBodyOf(onTheMesh);
-    const int steps = time.FrameSteps(StepsPerFrame); // 0x60d3d7
-    if (!cloth.Simulate(StepTime, steps, onTheMesh, world, Maps::ClothWindForMap(map)))
+    const Kernel::FrameSubsteps steps = time.EvenFrameSteps(StepsPerFrame); // 0x60d3d7
+    if (!cloth.Simulate(StepTime * steps.length, steps.count, onTheMesh, world, Maps::ClothWindForMap(map)))
     {
         Release();
         return PartClothFrame::Released;

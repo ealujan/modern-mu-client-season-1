@@ -9,6 +9,7 @@
 #include "Data/Terrain/TerrainAttributes.h"
 #include "Data/Terrain/TerrainGrid.h"
 #include "Events/Crywolf/CameraTour.h"
+#include "Joints/JointPace.h"
 #include "Kernel/StepTime.h"
 #include "Kernel/WorldState.h"
 #include "Maps/MapId.h"
@@ -224,6 +225,12 @@ StageResult DrawTheWorld(GameFrame& frame)
     return Then(std::move(drawn));
 }
 
+// ADR 0030: the joints an actor's draw makes (Joints/JointPace.h).
+template <StageResult (*Draw)(GameFrame&)> StageResult MakingJoints(GameFrame& frame)
+{
+    return Joints::DrawMakingJoints(FrameTail(frame).joints, [&frame] { return Draw(frame); });
+}
+
 // 0x63723a..0x6376eb, in 06's order.
 constexpr std::array<FrameStage<GameFrame>, 9> DrawStages{{
     {"original frames", 0, &CountTheOriginalFrames},
@@ -245,10 +252,10 @@ constexpr std::array<FrameStage<GameFrame>, 12> WorldPassStages{{
     {"objects", 0x6374ce, &DrawTheObjects},
     {"ground effects", 0x6374d3, &DrawTheGroundEffects},
     {"birds", 0x6374d8, &DrawTheBirds},
-    {"characters", 0x6374dd, &DrawTheCharacters},
-    {"floor items", 0x6374fe, &DrawTheFloorItems},
+    {"characters", 0x6374dd, &MakingJoints<&DrawTheCharacters>},
+    {"floor items", 0x6374fe, &MakingJoints<&DrawTheFloorItems>},
     {"fish", 0x637503, &DrawTheFish},
-    {"helpers", 0x637508, &DrawTheHelpers},
+    {"helpers", 0x637508, &MakingJoints<&DrawTheHelpers>},
     {"tail", 0x63750d, &RunTheEyePasses},
     {"castle siege fog off", 0x6375ea, &LiftTheCastleSiegeFog},
 }};

@@ -57,8 +57,8 @@ Core::Expected<void, std::string> MonsterMeshCloth::Frame(const Data::Models::Mo
     Models::ClothBody onTheMesh = body;
     onTheMesh.meshVertices = skinned->positions;
     m_simulatedBody = Actors::Drawing::SimulatedBodyOf(onTheMesh);
-    const int steps = time.FrameSteps(StepsPerFrame); // 0x50bba0
-    if (!m_cloth->Simulate(StepTime, steps, onTheMesh, world, Maps::ClothWindForMap(map)))
+    const Kernel::FrameSubsteps steps = time.EvenFrameSteps(StepsPerFrame); // 0x50bba0
+    if (!m_cloth->Simulate(StepTime * steps.length, steps.count, onTheMesh, world, Maps::ClothWindForMap(map)))
     {
         // 0x50bbb5: 0x4fb1a0(character, object, 0); the next frame, with +0x190 at 0, builds it again.
         Release();

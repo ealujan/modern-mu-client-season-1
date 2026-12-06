@@ -7,6 +7,7 @@
 #include "Models/LogicalAccess.h"
 #include "Kernel/ActorState.h"
 #include "Kernel/OwnCharacterRecord.h"
+#include "Kernel/StepTime.h"
 #include "Kernel/WorldState.h"
 
 #include <algorithm>
@@ -137,9 +138,9 @@ FullSetScan ScanFullSet(const ScannedCharacter& character, const Kernel::OwnChar
 FullSetScan ScanTheDrawnCharacter(Kernel::WorldState& world, const ScannedCharacter& character, Crt::CrtRandom& random,
                                   int frames)
 {
-    if (frames == 0)
+    if (frames == 0 || !world.Time().DrawnFrame()) // 0x505820
     {
-        // A drawing between frames neither consumes nor publishes the original's scan again.
+        // A drawing between drawn frames neither consumes nor publishes the original's scan again.
         std::uint8_t depth = 1;
         Crt::CrtRandom copy = random;
         return ScanFullSet(character, world.OwnCharacter(), depth, copy);

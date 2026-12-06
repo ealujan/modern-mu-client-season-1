@@ -1674,6 +1674,44 @@ TEST_F(GameSceneDrawTest, TheMagicGladiatorWingBeamsShowInEveryDraw)
     scene.Leave();
 }
 
+// ADR 0030: the wing beams are the draw's (0x60c3b6), made again in every draw with no life left. At 60 each one lives
+// that draw, as each lives its frame in the original: one set in every draw, never two or three piled up between the
+// 40 ms marks.
+TEST_F(GameSceneDrawTest, AtSixtyTheMagicGladiatorWingBeamsKeepOneSetInEveryDraw)
+{
+    ASSERT_NO_FATAL_FAILURE(Prepare(0, 143, 120));
+    MakeTheHeroAPlayer(143, 120);
+    world.Actors()[HeroSlot].wings.model = Client::Tables::ItemModels::WingsOfDarkness;
+    world.States().movement.facingMode = 1;
+    Client::Kernel::PacingControl sixty{.time = Client::Kernel::StepTime(Client::Kernel::StepRate::Sixty)};
+    world.LendStepTime(sixty.time);
+    GameScene scene = Scene(nullptr, &sixty);
+    ASSERT_TRUE(scene.Enter().HasValue());
+    Client::Tests::RecordingFrameTarget target;
+    const Client::Input::InputState input;
+    Client::Core::Duration now = std::chrono::milliseconds{1000};
+    std::optional<std::ptrdiff_t> oneSet;
+    for (int draw = 0; draw < 180; ++draw)
+    {
+        sixty.time.Advance();
+        scene.Step(input);
+        world.Actors()[HeroSlot].seen = true;
+        scene.PrepareFrame();
+        scene.Render(target.BeginFrame(now), 0.0f);
+        target.Present();
+        sixty.time.Drawn();
+        ASSERT_FALSE(scene.Failure().has_value()) << *scene.Failure();
+        const auto beams = std::ranges::count_if(world.DrawTail().joints, [](const Client::Kernel::JointState& joint)
+                                                 { return joint.alive && joint.type == 0x614 && joint.subtype == 14; });
+        if (!oneSet)
+            oneSet = beams;
+        ASSERT_GT(*oneSet, 0);
+        ASSERT_EQ(beams, *oneSet) << "draw " << draw;
+        now += Client::Kernel::StepLength(Client::Kernel::StepRate::Sixty);
+    }
+    scene.Leave();
+}
+
 // 0x5a7eb0 (0x637668): with the F3 22 word (0x5767816) at 1 or more and up to 10 minutes (659 s), the time comes out
 // after the HUD with texts 1390 and 1391 of the Data's Text.bmd (test_event_drawing looks at the drawing); with 11
 // minutes (660 s) or at 0, it leaves without drawing. It never stops.

@@ -15,6 +15,7 @@ namespace Client::Kernel
 {
 struct ActorState;
 struct HelperState;
+class StepTime;
 class WorldState;
 } // namespace Client::Kernel
 
@@ -66,5 +67,5 @@ ScatterTheDust(const Kernel::HelperState& helper, const HelperStepContext& conte
 
 // 0x44480b..0x44484a and 0x444b3b..0x444b7a: with the rider's +0x80 at 1 or 2 alpha falls 0.1f, the x87 subtraction
 // stored as float and compared unrounded: below 0, 0. Otherwise, 1.
-void FadeWithTheRider(Kernel::HelperState& helper, const Kernel::ActorState& rider);
+void FadeWithTheRider(Kernel::HelperState& helper, const Kernel::ActorState& rider, const Kernel::StepTime& time);
 } // namespace Client::Pets

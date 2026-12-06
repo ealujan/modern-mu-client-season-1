@@ -42,6 +42,11 @@ namespace Client::Render::Frame
 class ITextDrawer;
 }
 
+namespace Client::Kernel
+{
+class StepTime;
+}
+
 // The banner that crosses the screen in the game (CL8 milestone 3; 06 § El cartel de Slide.bmd): the object
 // [0x5763528] (0x46aea0, 0x121c bytes) with its two queues (0x46a020, 0x8d4 bytes: the normal one at +4 and the bold
 // font one at +0x8d8) and the Slide.bmd ranges. The 0x3eb timer (0x46b0e0, Hud/Slides) and the 0D of 10 to 15
@@ -88,8 +93,9 @@ struct SlideQueue
     float push = 1.0f;
     float velocity = 0.0f;
     float maxSpeed = 2.5f;
-    // +0x8bc: the opacity, from 0 to 205 by 30.
-    std::int32_t alpha = 0;
+    // +0x8bc: the opacity, from 0 to 205 by 30 a drawn frame. The original's is an int; a float here, so that a draw at
+    // 60 adds its share of the 30 (ADR 0030), and whole at 25.
+    float alpha = 0.0f;
     // +0x8c0 and +0x8c4: the bytes and the pixel width of the front chunk, of up to 4 letters (0x46ab30).
     std::uint32_t chunkBytes = 0;
     std::int32_t chunkWidth = 0;
@@ -172,6 +178,8 @@ struct SlideDrawContext
     std::int32_t mouseX = 0;
     std::int32_t mouseY = 0;
     bool slidesOn = true;
+    // The world's time base, for what a draw fades and scrolls (ADR 0030); without it, the original's.
+    const Kernel::StepTime* time = nullptr;
 };
 
 // 0x46b090: with the bold one scrolling, the normal one fades out (0x46a540(1)); with the bold one empty and already

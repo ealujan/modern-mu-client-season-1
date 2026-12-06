@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "GameApi.h"
+#include "Kernel/StepTime.h"
 #include "Maps/MapId.h"
 
 #include <cstdint>
@@ -58,7 +59,8 @@ FinishTheModelAction(Kernel::ActorState& actor, const Models::Skeleton& skeleton
 // one (rand() % 32 at 0: x = rand() % 128 − 64 and y = rand() % 48 − 16, plus 360 if negative); action 2 with +0x3a4
 // other than −1 looks at that pool character (0x4ea0e0); the rest sets it to 0. A +0x3a4 outside the pool cuts.
 [[nodiscard]] GAME_API Core::Expected<void, std::string>
-SetTheModelHeadTarget(Kernel::ActorState& actor, std::span<const Kernel::ActorState> pool, Crt::CrtRandom& random);
+SetTheModelHeadTarget(Kernel::ActorState& actor, std::span<const Kernel::ActorState> pool, Crt::CrtRandom& random,
+                      const Kernel::StepTime& time = Kernel::OriginalStepTime());
 
 // 0x4ea0e0(c, target): with the heading from c to the target (0x4e93f0, as a float) under 90 degrees from +0x24
 // (0x4e96f0 unsigned), the head's target is +0x24 minus the heading and (the target's z − (z + 50)) · 0.2f, plus 360 if

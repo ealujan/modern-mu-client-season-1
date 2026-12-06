@@ -8,6 +8,7 @@
 #include "Kernel/GuildDirectory.h"
 #include "Kernel/ShopTitles.h"
 #include "Kernel/GameContext.h"
+#include "Kernel/StepTime.h"
 #include "Kernel/WorldState.h"
 #include "Ui/ChatInput.h"
 #include "Ui/ChatLog.h"
@@ -330,13 +331,15 @@ Core::Expected<void, std::string> StepTheChatBubbles(Kernel::WorldState& world, 
 {
     const std::span<const Kernel::ActorState, Kernel::ActorPoolSize> actors = world.Actors();
     const Kernel::ActorState& hero = world.Hero();
+    // ADR 0030: the three clocks count the 40 ms marks.
+    const bool counts = world.Time().ReferenceStep(); // 0x557664
     for (ChatBubble& bubble : chat.bubbles)
     {
-        if (bubble.nameTime > 0)
+        if (bubble.nameTime > 0 && counts)
             --bubble.nameTime;
-        if (bubble.time1 > 0)
+        if (bubble.time1 > 0 && counts)
             --bubble.time1;
-        if (bubble.time2 > 0)
+        if (bubble.time2 > 0 && counts)
             --bubble.time2;
         if (bubble.owner && (!actors[*bubble.owner].alive || !actors[*bubble.owner].seen))
         {

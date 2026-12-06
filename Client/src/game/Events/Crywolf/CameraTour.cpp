@@ -18,6 +18,7 @@
 #include "Joints/FaunaJointCreation.h"
 #include "Kernel/DrawTailState.h"
 #include "Kernel/JointRequest.h"
+#include "Kernel/StepTime.h"
 #include "Effects/ModelEffects.h"
 #include "Particles/Particles.h"
 #include "Kernel/CameraTour.h"
@@ -154,7 +155,7 @@ void MeasureTheLeg(Kernel::CameraTour& tour, const Kernel::ActorState& hero)
 // start; travelled adds +0x74. With the norm of travelled (from before) at the length or more, it arrives: the
 // position and the start at the target, +0x36 at 1, +0x35 and travelled at 0. It returns whether the camera was on
 // its way (the script waits).
-bool MoveTheCamera(Kernel::CameraTour& tour, const Kernel::ActorState& hero)
+bool MoveTheCamera(Kernel::CameraTour& tour, const Kernel::ActorState& hero, const Kernel::StepTime& time)
 {
     if (!tour.moving)
         return false;
@@ -167,7 +168,7 @@ bool MoveTheCamera(Kernel::CameraTour& tour, const Kernel::ActorState& hero)
     const double z = travelled * static_cast<double>(tour.direction.z);
     tour.position = {F32(x + static_cast<double>(tour.start.x)), F32(y + static_cast<double>(tour.start.y)),
                      F32(z + static_cast<double>(tour.start.z))};
-    tour.travelled = F32(static_cast<double>(tour.speed) + travelled);
+    tour.travelled = F32(static_cast<double>(time.Rate(tour.speed)) + travelled); // 0x403533
     // 0x403539..0x403559: (z² + y²) + x², and FCOMP with C0 (less or NaN) stays on its way.
     const double length = std::sqrt((z * z + y * y) + x * x);
     if (!(length >= static_cast<double>(tour.distance)))
@@ -237,7 +238,7 @@ public:
     Result Step()
     {
         Kernel::WorldState& world = m_context.world;
-        if (MoveTheCamera(m_tour, world.Hero()))
+        if (MoveTheCamera(m_tour, world.Hero(), world.Time()))
             return {};
         switch (m_tour.scriptStage)
         {
@@ -361,7 +362,8 @@ private:
                                            Actors::ActorMotionContext{.movementSpeed = m_context.world.MovementSpeed(),
                                                                       .map = m_context.world.CurrentMap(),
                                                                       .random = m_context.random,
-                                                                      .height = m_context.height});
+                                                                      .height = m_context.height,
+                                                                      .time = m_context.world.Time()}); // 0x403866
     }
 
     // 0x403760(key, x, y, angle, speed): on the cell (ftol(ftol(position) · 0.01f)), the cell's center, +0x38 at 1,
@@ -395,7 +397,8 @@ private:
             return false;
         }
         const bool left = difference > 3 && difference <= static_cast<std::int32_t>(HalfTurn);
-        actor.angles.z = F32(static_cast<double>(actor.angles.z) + static_cast<double>(left ? TurnStep : -TurnStep));
+        const float turn = m_context.world.Time().Rate(TurnStep); // 0x403889, 0x403894
+        actor.angles.z = F32(static_cast<double>(actor.angles.z) + static_cast<double>(left ? turn : -turn));
         if (auto stood = SetAction(actor, StandAction, 0x4038a0); !stood.HasValue())
             return Core::Unexpected(stood.Error());
         return false;

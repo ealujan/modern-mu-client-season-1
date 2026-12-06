@@ -436,9 +436,10 @@ TEST(CharacterClothTest, InTheFaithfulModeEachDrawRunsTheBlockOnceWhateverItsClo
     ExpectTheSameCloths(cloth, reference);
 }
 
-// ADR 0030: at 60 each draw takes its share of the five steps of a frame (0x50db0c): 45 draws, 16 frames of the
-// original. The cloths take the world's rand() in another order, so only the count is the original's.
-TEST(CharacterClothTest, AtSixtyTheDrawsShareTheFrameSteps)
+// ADR 0030: at 60 each draw runs the same two shorter steps of a frame's five (0x50db0c): 45 draws, the wind's rand()
+// of 18 frames of the original (90 steps). The cloths take the world's rand() in another order, so only the count is
+// the original's.
+TEST(CharacterClothTest, AtSixtyEachDrawRunsTheSameSteps)
 {
     const LoginLord lord = ReadTheLoginLord();
     ClothWorld world{.random = CrtRandom(3)};
@@ -456,7 +457,7 @@ TEST(CharacterClothTest, AtSixtyTheDrawsShareTheFrameSteps)
                       Client::Actors::Drawing::PlainClothColor, Client::Models::OriginalFramePace::OncePerDraw, sixty);
         EXPECT_FALSE(ours.Vertices().empty()) << "draw " << draw;
     }
-    for (int frame = 0; frame < 16; ++frame)
+    for (int frame = 0; frame < 18; ++frame)
     {
         ModelBatch theirs;
         theirs.Begin(Client::Render::Pass3D{});

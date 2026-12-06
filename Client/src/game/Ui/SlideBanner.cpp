@@ -3,6 +3,7 @@
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
 #include "Crt/CrtRandom.h"
+#include "Kernel/StepTime.h"
 #include "Tables/SlideTable.h"
 #include "Math/X87.h"
 #include "Render/PackedColor.h"
@@ -53,8 +54,8 @@ constexpr std::size_t ChunkLetters = 4;
 constexpr float DefaultSpeed = 2.5f;
 // 0x46a540: the opacity rises and falls by 30 up to 205; the strips subtract 25 up to 180 (0xb4), and the text adds
 // 50.
-constexpr std::int32_t AlphaStep = 0x1e;
-constexpr std::int32_t MaxAlpha = 0xcd;
+constexpr float AlphaStep = 30.0f;
+constexpr float MaxAlpha = 205.0f;
 constexpr std::int32_t PlainBandAlpha = 0xb4;
 constexpr std::int32_t BandFade = 0x19;
 constexpr std::int32_t TextLift = 0x32;
@@ -90,7 +91,7 @@ void ResetTheQueue(SlideQueue& queue, FontKind font, std::uint32_t now)
     queue.chunkBytes = 0;
     queue.chunkWidth = 0;
     queue.lineHeight = 0;
-    queue.alpha = 0;
+    queue.alpha = 0.0f;
 }
 
 // 0x46abf0(repeats, gap, text, kind, speed, color), with the scene and the text already checked.
@@ -203,12 +204,13 @@ Core::Expected<void, std::string> DropTheChunk(SlideQueue& queue, const Render::
 
 // 0x46a910: with the mouse over the strip it slows by 1 per draw, otherwise it speeds up to the maximum. The
 // comparisons use the sum on the x87; the speed is stored as float.
-void Scroll(SlideQueue& queue, const SlideDrawContext& context)
+void Scroll(SlideQueue& queue, const SlideDrawContext& context, const Kernel::StepTime& time)
 {
     const bool hovered = Ui::MouseInRect(context.mouseX, context.mouseY, 0, queue.y - HoverAbove,
                                          context.sprites.Screen().width, queue.lineHeight + HoverExtra, HoverMode);
     queue.push = hovered ? -1.0f : 1.0f;
-    const double sum = static_cast<double>(queue.velocity) + static_cast<double>(queue.push);
+    const double sum =
+        static_cast<double>(queue.velocity) + static_cast<double>(time.FrameRate(queue.push)); // 0x46a957
     if (sum >= static_cast<double>(queue.maxSpeed))
         queue.velocity = queue.maxSpeed;
     else
@@ -217,7 +219,14 @@ void Scroll(SlideQueue& queue, const SlideDrawContext& context)
         if (sum < 0.0)
             queue.velocity = 0.0f;
     }
-    queue.scroll = F32(static_cast<double>(queue.scroll) - static_cast<double>(queue.velocity));
+    queue.scroll =
+        F32(static_cast<double>(queue.scroll) - static_cast<double>(time.FrameRate(queue.velocity))); // 0x46a984
+}
+
+// The original's whole opacity.
+std::int32_t Opacity(const SlideQueue& queue)
+{
+    return static_cast<std::int32_t>(queue.alpha);
 }
 
 // The opacity of the thin strips and the text: up to 180 it subtracts 25, without going below 0.
@@ -232,18 +241,18 @@ Render::Color Black(std::int32_t alpha)
 }
 
 // Returns whether the queue is going out.
-bool FadeTheQueue(SlideQueue& queue, bool forced)
+bool FadeTheQueue(SlideQueue& queue, bool forced, const Kernel::StepTime& time)
 {
     if (IsIdle(queue) || forced)
     {
-        if (queue.alpha > 0)
-            queue.alpha -= AlphaStep;
-        if (queue.alpha < 0)
-            queue.alpha = 0;
+        if (queue.alpha > 0.0f)
+            queue.alpha -= time.FrameRate(AlphaStep); // 0x46a5a0
+        if (queue.alpha < 0.0f)
+            queue.alpha = 0.0f;
         return true;
     }
     if (queue.alpha < MaxAlpha)
-        queue.alpha += AlphaStep;
+        queue.alpha += time.FrameRate(AlphaStep); // 0x46a6ed
     if (queue.alpha > MaxAlpha)
         queue.alpha = MaxAlpha;
     return false;
@@ -255,10 +264,10 @@ void DrawTheStrip(const SlideQueue& queue, Render::SpriteBatch& sprites)
 {
     sprites.SetBlend(Render::BlendMode::Alpha);
     const auto width = static_cast<float>(sprites.Screen().width);
-    sprites.SetColor(Black(Faded(queue.alpha)));
+    sprites.SetColor(Black(Faded(Opacity(queue))));
     sprites.ColorQuad(0.0f, static_cast<float>(queue.y - 3), width, 1.0f);
     sprites.ColorQuad(0.0f, static_cast<float>(queue.lineHeight + 2 + queue.y), width, 1.0f);
-    sprites.SetColor(Black(std::max(queue.alpha - BandFade, 0)));
+    sprites.SetColor(Black(std::max(Opacity(queue) - BandFade, 0)));
     sprites.ColorQuad(0.0f, static_cast<float>(queue.y - 2), width, static_cast<float>(queue.lineHeight + 4));
     // 0x459ec0: glColor4f(1, 1, 1, 1) and GL_TEXTURE_2D.
     sprites.SetColor(Render::Color{});
@@ -269,7 +278,7 @@ void DrawTheStrip(const SlideQueue& queue, Render::SpriteBatch& sprites)
 Render::Text::TextColors TheTextColors(const SlideBanner& banner, const SlideQueue& queue)
 {
     const std::uint32_t colorAlpha = Render::AlphaOf(queue.color);
-    const double lifted = static_cast<double>(Faded(queue.alpha) + TextLift) * static_cast<double>(colorAlpha);
+    const double lifted = static_cast<double>(Faded(Opacity(queue)) + TextLift) * static_cast<double>(colorAlpha);
     auto textAlpha = static_cast<std::uint32_t>(
         static_cast<std::uint8_t>(static_cast<std::int32_t>(lifted * static_cast<double>(InverseByte)) & 0xff));
     if (queue.blink == 1 && banner.drawn % BlinkCycle < BlinkDim)
@@ -285,8 +294,9 @@ Core::Expected<void, std::string> DrawTheQueue(SlideBanner& banner, SlideQueue& 
 {
     if (!context.slidesOn)
         return {};
-    const bool goingOut = FadeTheQueue(queue, forced);
-    if (queue.alpha <= 0)
+    const Kernel::StepTime& time = context.time != nullptr ? *context.time : Kernel::OriginalStepTime();
+    const bool goingOut = FadeTheQueue(queue, forced, time);
+    if (queue.alpha <= 0.0f)
         return {};
     Render::SpriteBatch& sprites = context.sprites;
     const Core::PixelSize screen = sprites.Screen();
@@ -311,7 +321,7 @@ Core::Expected<void, std::string> DrawTheQueue(SlideBanner& banner, SlideQueue& 
     context.text.DrawClippedAtLeft(x, queue.y, queue.text,
                                    Render::Text::TextStyle{.font = queue.font, .colors = context.textColors});
     sprites.SetBlend(Render::BlendMode::Opaque);
-    Scroll(queue, context);
+    Scroll(queue, context, time);
     ++banner.drawn;
     return {};
 }
@@ -393,12 +403,12 @@ Core::Expected<void, std::string> DrawTheSlides(SlideBanner& banner, const Slide
         if (auto normal = DrawTheQueue(banner, banner.normal, true, context); !normal.HasValue())
             return normal;
     }
-    else if (banner.bold.alpha <= 0)
+    else if (banner.bold.alpha <= 0.0f)
     {
         if (auto normal = DrawTheQueue(banner, banner.normal, false, context); !normal.HasValue())
             return normal;
     }
-    if (banner.normal.alpha > 0)
+    if (banner.normal.alpha > 0.0f)
         return {};
     return DrawTheQueue(banner, banner.bold, false, context);
 }

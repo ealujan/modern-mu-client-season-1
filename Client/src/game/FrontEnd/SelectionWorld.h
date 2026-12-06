@@ -23,6 +23,7 @@
 #include "Models/TextureMetadata.h"
 #include "Assets/WorldModels.h"
 #include "Effects/ModelEffects.h"
+#include "Joints/JointPace.h"
 #include "Particles/Particles.h"
 #include "Particles/Sprites.h"
 #include "Terrain/GroundMarks.h"
@@ -207,6 +208,8 @@ private:
     std::optional<std::uint8_t> m_modelsMap;
     Terrain::TerrainWater m_water;
     Particles::FrameSprites m_sprites;
+    // What each joint's own step left for the draw, for the 60 FPS steps up to the next mark (Joints/JointPace.h).
+    Joints::JointEmissions m_jointEmissions;
     Particles::FrameSprites m_spriteReplay;
     bool m_spriteReplayValid = false;
     Particles::FrameSprites m_projectedSprites;

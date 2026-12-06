@@ -45,6 +45,11 @@ struct DarkSpirit
     std::uint16_t word45a = 0;
     // MuRet's, to draw between two steps (D-C4).
     glm::vec3 previousPosition{};
+    // MuRet's, ADR 0030: what the last 40 ms step moved, turned and animated, which the steps up to the next mark go on
+    // with.
+    glm::vec3 stepMotion{};
+    glm::vec3 stepTurn{};
+    float stepKeys = 0.0f;
     // +0x120, its bones in the world as the last draw left them (0x602e90); empty before the first (Q-C133).
     std::vector<Math::OriginalMatrix> pose;
 };

@@ -2,6 +2,9 @@
 #include "Models/ObjectState.h"
 #include "MapScripts/Dungeon/DungeonObjectStep.h"
 #include "Effects/ModelEffects.h"
+#include "Kernel/LoopTiming.h"
+#include "Kernel/LightFlicker.h"
+#include "Kernel/StepTime.h"
 #include "Kernel/WorldObject.h"
 #include "Particles/Particles.h"
 #include "Terrain/TerrainLighting.h"
@@ -15,6 +18,7 @@
 #include <gtest/gtest.h>
 
 #include <bit>
+#include <cmath>
 #include <cstdint>
 #include <limits>
 #include <memory>
@@ -30,6 +34,8 @@ using Client::Crt::CrtRandom;
 using Client::Effects::ModelEffects;
 using Client::Kernel::ObjectModelStepState;
 using Client::Kernel::ObjectStepGlobals;
+using Client::Kernel::StepRate;
+using Client::Kernel::StepTime;
 using Client::Kernel::WorldObject;
 using Client::MapScripts::Dungeon::KickObject;
 using Client::MapScripts::Dungeon::StepArenaObject;
@@ -149,7 +155,9 @@ TEST(DungeonObjectsTest, TheMapOneFiresAreClassZeroAtTheirNativeOffsets)
         direct.dynamicLighting = expectedLighting.get();
         direct.particles = expectedParticles.get();
         CrtRandom expected(5);
-        ASSERT_TRUE(Client::Particles::EmitObjectFire(0, Object(fire.type), fire.offset, expected, direct).HasValue());
+        Client::Kernel::LightFlicker flicker;
+        ASSERT_TRUE(
+            Client::Particles::EmitObjectFire(0, Object(fire.type), fire.offset, flicker, expected, direct).HasValue());
         EXPECT_EQ(random.State(), expected.State());
         EXPECT_EQ(lighting->cells, expectedLighting->cells);
         ASSERT_TRUE(particles->All().front().alive);
@@ -452,5 +460,30 @@ TEST(DungeonObjectsTest, TheKickCutsWithoutItsBorrowedBindings)
     ASSERT_TRUE(StepLostTowerObject(ball, random, routed.globals).HasValue());
     EXPECT_EQ(routed.sounds, std::vector<std::int32_t>{0x7c});
     EXPECT_EQ(random.State(), 7u);
+}
+// ADR 0030: at 60 steps a second a kicked object slows as fast as the original's, and slides about as far.
+TEST(DungeonObjectsTest, AtSixtyAKickedObjectSlowsInTheOriginalsTime)
+{
+    const auto kicked = [](StepRate rate, int originalSteps)
+    {
+        Kick kick;
+        StepTime time(rate);
+        kick.globals.time = &time;
+        auto object = Object(0x26);
+        for (int step = 0; step < originalSteps * static_cast<int>(rate) / static_cast<int>(StepRate::Original); ++step)
+        {
+            time.Advance();
+            EXPECT_TRUE(KickObject(object, kick.globals).HasValue());
+            kick.action = 0;
+        }
+        return object;
+    };
+    const WorldObject original = kicked(StepRate::Original, 5);
+    const WorldObject sixty = kicked(StepRate::Sixty, 5);
+    EXPECT_NEAR(sixty.velocity.x, original.velocity.x, 0.01f * std::abs(original.velocity.x));
+    EXPECT_NEAR(sixty.copiedAngles.y, original.copiedAngles.y, 0.01f * std::abs(original.copiedAngles.y));
+    const float slid = original.transform.position.x - 1000.0f;
+    EXPECT_LT(slid, -10.0f);
+    EXPECT_NEAR(sixty.transform.position.x - 1000.0f, slid, 0.2f * std::abs(slid));
 }
 } // namespace

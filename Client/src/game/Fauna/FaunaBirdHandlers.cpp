@@ -13,6 +13,7 @@
 #include "Fauna/FaunaState.h"
 #include "Math/Ftol.h"
 #include "Fauna/IBirdStepServices.h"
+#include "Kernel/StepTime.h"
 
 #include <glm/ext/vector_float3.hpp>
 
@@ -185,18 +186,20 @@ std::error_code SpawnKalima(FaunaStepContext& c, FaunaObject& b)
 }
 void MoveButterfly(FaunaStepContext& c, FaunaObject& b)
 {
-    if (Random(c) % 32 == 0)
+    const auto& time = FaunaTime(c);
+    if (time.Chance(32, c.cloth.random)) // 0x445a94
     {
         b.angles.z = static_cast<float>(Random(c) % FullTurn);
         b.vertical = static_cast<float>(Random(c) % 15 - 7);
     }
-    b.vertical = F32((Random(c) % 15 - 7) * static_cast<double>(.2f) + b.vertical);
+    b.vertical = F32(time.Rate((Random(c) % 15 - 7) * static_cast<double>(.2f)) + b.vertical); // 0x445afa
     const double h = FaunaHeight(c, b.position.x, b.position.y);
+    constexpr float Settle = .8f; // 0x6b8a38
     if (h + 50 > b.position.z)
-        b.vertical = F32(static_cast<double>(b.vertical) * .8f + 1);
+        b.vertical = F32(static_cast<double>(b.vertical) * time.Decay(Settle) + time.Rate(1.0)); // 0x445b2c, 0x445b32
     if (!(h + 300 >= b.position.z))
-        b.vertical = F32(static_cast<double>(b.vertical) * .8f - 1);
-    b.position.z = F32((Random(c) % 15 - 7) * static_cast<double>(.3f) + b.position.z);
+        b.vertical = F32(static_cast<double>(b.vertical) * time.Decay(Settle) - time.Rate(1.0));   // 0x445b54, 0x445b5a
+    b.position.z = F32(time.Rate((Random(c) % 15 - 7) * static_cast<double>(.3f)) + b.position.z); // 0x445b7c
 }
 void TakeOff(FaunaObject& b)
 {
@@ -207,6 +210,7 @@ void TakeOff(FaunaObject& b)
 }
 void MoveBirdOrCrow(FaunaStepContext& c, FaunaObject& b)
 {
+    const auto& time = FaunaTime(c);
     if (b.motionState == 0)
     {
         if (Math::FtolLow(c.worldTime) % 8192 < 2048)
@@ -216,7 +220,8 @@ void MoveBirdOrCrow(FaunaStepContext& c, FaunaObject& b)
                 b.motionState = 1;
         }
         b.scale = 1;
-        const double z = static_cast<double>(b.position.z) + (Random(c) % 16 - 8);
+        const double z =
+            static_cast<double>(b.position.z) + time.Rate(static_cast<double>(Random(c) % 16 - 8)); // 0x445c2f
         b.position.z = F32(z);
         if (!(z >= 200))
             b.vertical = 10;
@@ -229,12 +234,14 @@ void MoveBirdOrCrow(FaunaStepContext& c, FaunaObject& b)
         if (FaunaHeight(c, b.position.x, b.position.y) > b.position.z)
             TakeOff(b);
     }
-    if (b.motionState == 2 && (c.heroAction >= 13 || Random(c) % 256 == 0))
+    if (b.motionState == 2 && (c.heroAction >= 13 || time.Chance(256, c.cloth.random))) // 0x445cce
         TakeOff(b);
     if (b.motionState == 3)
     {
-        b.position.z = F32(static_cast<double>(b.position.z) + (Random(c) % 16 - 8));
-        const double scale = static_cast<double>(b.scale) - static_cast<double>(.005f);
+        b.position.z =
+            F32(static_cast<double>(b.position.z) + time.Rate(static_cast<double>(Random(c) % 16 - 8))); // 0x445d28
+        constexpr float Shrink = .005f;
+        const double scale = static_cast<double>(b.scale) - static_cast<double>(time.Rate(Shrink)); // 0x445d34
         b.scale = F32(scale);
         if (!(scale > 1))
             b.motionState = 0;
@@ -242,27 +249,30 @@ void MoveBirdOrCrow(FaunaStepContext& c, FaunaObject& b)
 }
 void MoveMonster34(FaunaStepContext& c, FaunaObject& b)
 {
-    b.angles.z = F32(static_cast<double>(b.angles.z) + b.turnRate);
-    if (Random(c) % 5 == 0)
+    const auto& time = FaunaTime(c);
+    b.angles.z = F32(static_cast<double>(b.angles.z) + time.Rate(b.turnRate)); // 0x439aaa
+    if (time.Chance(5, c.cloth.random))                                        // 0x439ab3
         b.turnRate = -b.turnRate;
     if (b.timer < 20)
     {
-        b.alpha = F32(static_cast<double>(b.alpha) * std::bit_cast<float>(0x3f555555U));
-        b.scale = F32(static_cast<double>(b.scale) + .5);
-        b.angles.x = F32(static_cast<double>(b.angles.x) + 2);
+        constexpr float Fade = std::bit_cast<float>(0x3f555555U);           // 0x6b8b98
+        b.alpha = F32(static_cast<double>(b.alpha) * time.Decay(Fade));     // 0x439ae4
+        b.scale = F32(static_cast<double>(b.scale) + time.Rate(.5));        // 0x439af6
+        b.angles.x = F32(static_cast<double>(b.angles.x) + time.Rate(2.0)); // 0x439b05
     }
     if (b.timer < 0)
         b.active = 0;
 }
 void MoveRidingSpear(FaunaStepContext& c, FaunaObject& b, std::int32_t index)
 {
+    const auto& time = FaunaTime(c);
     const auto steps = ReadSteps(c);
     const auto sine = Math::Detail::SineProductPC53(b.angles.z, b.scale);
     const auto cosine = Math::Detail::CosineProductPC53(b.angles.z, b.scale);
     if (sine)
-        b.position.x = F32(*sine + b.position.x);
+        b.position.x = F32(time.Rate(*sine) + b.position.x); // 0x445e1c
     if (cosine)
-        b.position.y = F32(static_cast<double>(b.position.y) - *cosine);
+        b.position.y = F32(static_cast<double>(b.position.y) - time.Rate(*cosine)); // 0x445e2d
     const auto a = std::bit_cast<std::int32_t>(static_cast<std::uint32_t>(steps) +
                                                5161U * static_cast<std::uint32_t>(index) + 17732U);
     const auto z = std::bit_cast<std::int32_t>(static_cast<std::uint32_t>(steps) +
@@ -271,10 +281,10 @@ void MoveRidingSpear(FaunaStepContext& c, FaunaObject& b, std::int32_t index)
     const auto wave =
         Math::Detail::SineCosineProductPC53(static_cast<double>(a) * .0003f, static_cast<double>(z) * .0003f);
     if (wave)
-        b.angles.z = F32(*wave * .01f + b.angles.z);
+        b.angles.z = F32(time.Rate(*wave * .01f) + b.angles.z); // 0x445e58
     if (Distance(b.position, c.heroPosition) >= 1500)
         b.active = 0;
-    if (Random(c) % 5120 == 0)
+    if (time.Chance(5120, c.cloth.random)) // 0x445e8f
         b.active = 0;
     if (c.map >= Maps::FirstBloodCastleMap && c.map <= Maps::LastBloodCastleMap && b.timer <= 0)
         b.active = 0;
@@ -283,8 +293,9 @@ void CommonMotion(FaunaStepContext& c, FaunaObject& b, std::int32_t index)
 {
     if (b.motionState == 2)
         return;
+    const auto& time = FaunaTime(c);
     if (b.model != ButterflyModel || Random(c) % 4 == 0)
-        SteerFauna(b, static_cast<std::size_t>(index), c.fauna.Birds());
+        SteerFauna(b, static_cast<std::size_t>(index), c.fauna.Birds(), time);
     b.matrix = Math::OriginalAngleMatrix(b.angles);
     float length;
     if (c.map == Maps::AtlansMap)
@@ -299,7 +310,7 @@ void CommonMotion(FaunaStepContext& c, FaunaObject& b, std::int32_t index)
             length = F32((Random(c) % 32 + 32) * static_cast<double>(b.scale));
             b.turnRate = 5;
         }
-        const double phase = static_cast<double>(b.phase) + static_cast<double>(.1f);
+        const double phase = static_cast<double>(b.phase) + static_cast<double>(time.Rate(.1f)); // 0x446006
         b.phase = F32(phase);
         if (phase >= 10)
             b.phase = 0;
@@ -307,16 +318,16 @@ void CommonMotion(FaunaStepContext& c, FaunaObject& b, std::int32_t index)
     else
         length = F32(static_cast<double>(b.scale) * 25);
     const auto delta = Math::OriginalVectorRotate({length, 0, b.vertical}, b.matrix);
-    const double newX = static_cast<double>(delta.x) + b.position.x;
+    const double newX = static_cast<double>(time.Rate(delta.x)) + b.position.x; // 0x44605b
     b.position.x = F32(newX);
-    b.position.y = F32(static_cast<double>(delta.y) + b.position.y);
-    b.position.z = F32(static_cast<double>(delta.z) + b.position.z);
+    b.position.y = F32(static_cast<double>(time.Rate(delta.y)) + b.position.y); // 0x446069
+    b.position.z = F32(static_cast<double>(time.Rate(delta.z)) + b.position.z); // 0x446072
     b.aheadX = F32(static_cast<double>(delta.x) * 3 + newX);
     b.aheadY = F32(static_cast<double>(delta.y) * 3 + b.position.y);
     const double dx = newX - c.heroPosition.x, dy = static_cast<double>(b.position.y) - c.heroPosition.y;
     const float distance = F32(std::sqrt(dx * dx + dy * dy));
     const float limit = b.model == IcarusBird ? 4000.0f : b.model == KalimaBird ? 3000.0f : 1500.0f;
-    if (b.model != IcarusBird && b.model != KalimaBird && Random(c) % 512 == 0)
+    if (b.model != IcarusBird && b.model != KalimaBird && time.Chance(512, c.cloth.random)) // 0x4460e9
         b.active = 0;
     if (distance >= limit)
         b.active = 0;
@@ -343,7 +354,7 @@ Fauna::BirdCallResult RunFaunaBirdHandler(FaunaStepContext& c, Fauna::BirdHandle
     case Fauna::BirdHandler::MoveBat:
         b.position.z = F32(FaunaHeight(c, b.position.x, b.position.y));
         b.position.z = F32(static_cast<double>(b.position.z) - FaunaWave(FaunaSine(b.phase)) * 150 + 350);
-        b.phase = F32(static_cast<double>(b.phase) + static_cast<double>(.2f));
+        b.phase = F32(static_cast<double>(b.phase) + static_cast<double>(FaunaTime(c).Rate(.2f))); // 0x445a75
         break;
     case Fauna::BirdHandler::MoveButterfly:
         MoveButterfly(c, b);
@@ -361,7 +372,7 @@ Fauna::BirdCallResult RunFaunaBirdHandler(FaunaStepContext& c, Fauna::BirdHandle
         CommonMotion(c, b, index);
         break;
     case Fauna::BirdHandler::Finalize:
-        FinalizeFauna(b);
+        FinalizeFauna(b, FaunaTime(c));
         break;
     case Fauna::BirdHandler::SelectAction:
         Select(c, b, static_cast<std::uint8_t>(index));

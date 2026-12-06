@@ -11,6 +11,8 @@
 #include "Kernel/CameraTour.h"
 #include "Assets/FaunaModels.h"
 #include "Kernel/DrawTailState.h"
+#include "Kernel/LoopTiming.h"
+#include "Kernel/StepTime.h"
 #include "FrontEnd/LoginModels.h"
 #include "Monsters/MonsterCreation.h"
 #include "FrontEnd/SelectionState.h"
@@ -392,6 +394,43 @@ TEST(CameraTourTest, TheScriptActorsTurnThenWalkToTheirCell)
         EXPECT_EQ(tour.step, 5);
         EXPECT_TRUE(tour.turning[2]);
     }
+}
+
+// ADR 0030: at 60 steps a second the camera goes 5/12 of the original's 300 per step, so a second covers as much.
+TEST(CameraTourTest, AtSixtyTheCameraGoesAsFarEachSecond)
+{
+    auto tested = std::make_unique<Tour>();
+    const Client::Kernel::StepTime time(Client::Kernel::StepRate::Sixty);
+    tested->world.LendStepTime(time);
+    tested->world.Actors()[0].position = {CellCenter(0x71), CellCenter(0xe8) - 900.0f, 50.0f};
+    tested->Running(0);
+    ASSERT_TRUE(tested->Step().HasValue());
+    ASSERT_TRUE(tested->Step().HasValue());
+    EXPECT_FLOAT_EQ(tested->State().travelled, 125.0f);
+}
+
+// ADR 0030: at 60 a script character turns 5/12 of the original's 3 degrees per step and walks with the world's time.
+TEST(CameraTourTest, AtSixtyTheScriptActorsTurnAndWalkAsFarEachSecond)
+{
+    auto tested = std::make_unique<Tour>();
+    const Client::Kernel::StepTime time(Client::Kernel::StepRate::Sixty);
+    tested->world.LendStepTime(time);
+    tested->Running(1, true, 4);
+    tested->ScriptActor(1, 10000, {CellCenter(0x72), CellCenter(0xea), 0.0f});
+    ActorState& turning = tested->ScriptActor(2, 0x2711, {CellCenter(0x70), CellCenter(0xe8) - 500.0f, 0.0f});
+    ActorState& facing = tested->ScriptActor(3, 0x2712, {CellCenter(0x74), CellCenter(0xe8) - 500.0f, 0.0f}, 180.0f);
+    tested->State().turning[2] = true;
+    ActorState walked = facing;
+    walked.baseMovementSpeed = 0xc;
+    ASSERT_TRUE(Client::Actors::UpdateActorPosition(walked, {.movementSpeed = tested->world.MovementSpeed(),
+                                                             .map = tested->world.CurrentMap(),
+                                                             .random = tested->cloth.random,
+                                                             .height = [](float, float) { return 0.0; },
+                                                             .time = time})
+                    .HasValue());
+    ASSERT_TRUE(tested->Step().HasValue());
+    EXPECT_FLOAT_EQ(turning.angles.z, 1.25f);
+    EXPECT_EQ(facing.position, walked.position);
 }
 
 // 0x403900: the action changes once per turn (+0x111 different), with +0x114 at 0, and counts in +0x78; with the

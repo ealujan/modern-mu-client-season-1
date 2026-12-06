@@ -3,6 +3,7 @@
 #include "Core/Expected.h"
 #include "Crt/CrtRandom.h"
 #include "Data/Terrain/TerrainAttributes.h"
+#include "Kernel/StepTime.h"
 #include "Maps/MapId.h"
 #include "Math/X87.h"
 #include "Math/OriginalRetainedMath.h"
@@ -125,6 +126,11 @@ private:
 
 using Math::F32;
 
+const Kernel::StepTime& TimeOf(const GameLeafContext& context)
+{
+    return context.time != nullptr ? *context.time : Kernel::OriginalStepTime();
+}
+
 bool EventRain(Maps::MapId map)
 {
     return map >= FirstEventRainMap && map <= LastEventRainMap;
@@ -150,7 +156,8 @@ Weather::EmberWorld FallingWorld(const GameLeafContext& context)
             .cameraY = context.cameraY,
             .heights = &context.heights,
             .attributes = &context.attributes,
-            .fixedHeight = context.fixedHeight};
+            .fixedHeight = context.fixedHeight,
+            .time = &TimeOf(context)};
 }
 
 void BirthPosition(Weather::Leaf& leaf, GameLeafContext& context, int heightSpan, int heightBase)
@@ -240,28 +247,41 @@ Core::Expected<void, std::string> Spawn(Weather::Leaf& leaf, GameLeafContext& co
     return {};
 }
 
+// 0x530261 and 0x5302eb: a push of (rand() % span − center) · step, in the x87 until its sum.
+double Pushed(GameLeafContext& context, int span, int center, double step)
+{
+    return static_cast<double>(context.random.Next() % span - center) * step;
+}
+
 void Flutter(Weather::Leaf& leaf, GameLeafContext& context)
 {
-    leaf.velocity.x =
-        F32(static_cast<double>(context.random.Next() % FlutterSpan - FlutterCenter) * FlutterStep + leaf.velocity.x);
-    leaf.velocity.y =
-        F32(static_cast<double>(context.random.Next() % FlutterSpan - FlutterCenter) * FlutterStep + leaf.velocity.y);
-    const double velocityZ =
-        static_cast<double>(context.random.Next() % FlutterSpan - FlutterCenter) * FlutterStep + leaf.velocity.z;
+    const Kernel::StepTime& time = TimeOf(context);
+    const double pushX = time.Rate(Pushed(context, FlutterSpan, FlutterCenter, FlutterStep)); // 0x530261
+    leaf.velocity.x = F32(pushX + leaf.velocity.x);
+    const double pushY = time.Rate(Pushed(context, FlutterSpan, FlutterCenter, FlutterStep)); // 0x530261
+    leaf.velocity.y = F32(pushY + leaf.velocity.y);
+    const double pushZ = time.Rate(Pushed(context, FlutterSpan, FlutterCenter, FlutterStep)); // 0x530261
+    const double velocityZ = pushZ + leaf.velocity.z;
     leaf.velocity.z = F32(velocityZ);
-    leaf.position.x = F32(static_cast<double>(leaf.position.x) + leaf.velocity.x);
-    leaf.position.y = F32(static_cast<double>(leaf.position.y) + leaf.velocity.y);
-    leaf.position.z = F32(velocityZ + leaf.position.z);
-    leaf.spin.x =
-        F32(static_cast<double>(context.random.Next() % OuterSpinSpan - OuterSpinCenter) * SpinStep + leaf.spin.x);
-    leaf.spin.y =
-        F32(static_cast<double>(context.random.Next() % FlutterSpan - FlutterCenter) * SpinStep + leaf.spin.y);
-    const double spinZ =
-        static_cast<double>(context.random.Next() % OuterSpinSpan - OuterSpinCenter) * SpinStep + leaf.spin.z;
+    const double driftX = time.Rate(static_cast<double>(leaf.velocity.x)); // 0x5302b6
+    const double driftY = time.Rate(static_cast<double>(leaf.velocity.y)); // 0x5302b6
+    const double driftZ = time.Rate(velocityZ);                            // 0x5302b6
+    leaf.position.x = F32(static_cast<double>(leaf.position.x) + driftX);
+    leaf.position.y = F32(static_cast<double>(leaf.position.y) + driftY);
+    leaf.position.z = F32(driftZ + leaf.position.z);
+    const double spinX = time.Rate(Pushed(context, OuterSpinSpan, OuterSpinCenter, SpinStep)); // 0x5302eb
+    leaf.spin.x = F32(spinX + leaf.spin.x);
+    const double spinY = time.Rate(Pushed(context, FlutterSpan, FlutterCenter, SpinStep)); // 0x5302eb
+    leaf.spin.y = F32(spinY + leaf.spin.y);
+    const double pushedSpinZ = time.Rate(Pushed(context, OuterSpinSpan, OuterSpinCenter, SpinStep)); // 0x5302eb
+    const double spinZ = pushedSpinZ + leaf.spin.z;
     leaf.spin.z = F32(spinZ);
-    leaf.angles.x = F32(static_cast<double>(leaf.spin.x) + leaf.angles.x);
-    leaf.angles.y = F32(static_cast<double>(leaf.spin.y) + leaf.angles.y);
-    leaf.angles.z = F32(spinZ + leaf.angles.z);
+    const double turnX = time.Rate(static_cast<double>(leaf.spin.x)); // 0x530340
+    const double turnY = time.Rate(static_cast<double>(leaf.spin.y)); // 0x530340
+    const double turnZ = time.Rate(spinZ);                            // 0x530340
+    leaf.angles.x = F32(turnX + leaf.angles.x);
+    leaf.angles.y = F32(turnY + leaf.angles.y);
+    leaf.angles.z = F32(turnZ + leaf.angles.z);
     const double x = static_cast<double>(leaf.start.x) - leaf.position.x;
     const double y = static_cast<double>(leaf.start.y) - leaf.position.y;
     const double z = static_cast<double>(leaf.start.z) - leaf.position.z;
@@ -291,8 +311,12 @@ Core::Expected<void, std::string> Splash(Weather::Leaf& leaf, GameLeafContext& c
 Core::Expected<void, std::string> StepRain(Weather::Leaf& leaf, GameLeafContext& context, bool eventRain,
                                            bool heavyRain)
 {
+    const Kernel::StepTime& time = TimeOf(context);
     for (glm::vec3::length_type axis = 0; axis < 3; ++axis)
-        leaf.position[axis] = F32(static_cast<double>(leaf.velocity[axis]) + leaf.position[axis]);
+    {
+        const float moved = time.Rate(leaf.velocity[axis]); // 0x530010, 0x5300e1, 0x5301c6
+        leaf.position[axis] = F32(static_cast<double>(moved) + leaf.position[axis]);
+    }
     const double height = Terrain::TerrainHeightAt(context.heights, context.attributes, leaf.position.x,
                                                    leaf.position.y, context.fixedHeight);
     // 0x53010e stores the height in binary32 first; the other two keep the intermediate.
@@ -334,6 +358,7 @@ Core::Expected<void, std::string> Step(Weather::Leaf& leaf, GameLeafContext& con
     Weather::StepFallingLeaf(leaf, FallingWorld(context), context.random);
     return {};
 }
+
 } // namespace
 
 Core::Expected<void, std::string> StepGameLeaves(GameLeafContext& context)
@@ -354,9 +379,10 @@ Core::Expected<void, std::string> StepGameLeaves(GameLeafContext& context)
         else if (*context.crywolfState == CrywolfEffectState)
             count = CrywolfEffectCount;
     }
-    if (context.weather.current > context.weather.target)
+    const bool ramps = TimeOf(context).ReferenceStep(); // 0x530520
+    if (context.weather.current > context.weather.target && ramps)
         --context.weather.current;
-    else if (context.weather.current < context.weather.target)
+    else if (context.weather.current < context.weather.target && ramps)
         ++context.weather.current;
     RetainedWaveEvaluator retained;
     auto* evaluator = context.waveEvaluator != nullptr ? context.waveEvaluator : &retained;

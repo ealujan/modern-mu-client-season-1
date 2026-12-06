@@ -157,6 +157,10 @@ public:
         const double x = static_cast<double>(bird.x) - actor.x, y = static_cast<double>(bird.y) - actor.y;
         return !(std::sqrt(x * x + y * y) >= 600);
     }
+    const Kernel::StepTime& Time() override
+    {
+        return FaunaTime(m_context);
+    }
 
 private:
     FaunaStepContext& m_context;
@@ -218,7 +222,7 @@ public:
     Core::Expected<void, std::error_code> Steer(Fauna::FishStepView& fish, std::size_t index,
                                                 std::span<Fauna::FishStepView, Fauna::FishPoolSize>) override
     {
-        SteerFauna(*static_cast<FaunaObject*>(fish.context), index, m_context.fauna.Fish());
+        SteerFauna(*static_cast<FaunaObject*>(fish.context), index, m_context.fauna.Fish(), FaunaTime(m_context));
         return {};
     }
     Core::Expected<void, std::error_code> AngleMatrix(Fauna::FishStepView& fish) override
@@ -244,8 +248,12 @@ public:
     }
     Core::Expected<void, std::error_code> Finalize(Fauna::FishStepView& fish) override
     {
-        FinalizeFauna(*static_cast<FaunaObject*>(fish.context));
+        FinalizeFauna(*static_cast<FaunaObject*>(fish.context), FaunaTime(m_context));
         return {};
+    }
+    const Kernel::StepTime& Time() override
+    {
+        return FaunaTime(m_context);
     }
     Core::Expected<double, std::error_code> OscillationProductPC53(float phase) override
     {

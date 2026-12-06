@@ -3,6 +3,7 @@
 #include "Core/Expected.h"
 #include "Kernel/DrawTailState.h"
 #include "Kernel/GameTailDrawingPrimitives.h"
+#include "Kernel/StepTime.h"
 #include "Math/OriginalRotation.h"
 #include "Math/X87.h"
 #include "Render/Billboard.h"
@@ -30,22 +31,25 @@ using Kernel::TailDrawing::Blend;
 using Kernel::TailDrawing::Quad;
 using Math::F32;
 } // namespace
-void StepDamage(std::span<Kernel::DamageNumberState> damage)
+void StepDamage(std::span<Kernel::DamageNumberState> damage, const Kernel::StepTime& time)
 {
+    constexpr float SlowDown = 0.3f; // 0x6b89dc
+    constexpr float Shrink = 5.0f;   // 0x6b87f8
     for (auto& number : damage)
     {
         if (!number.alive)
             continue;
-        number.timer = std::bit_cast<std::int32_t>(std::bit_cast<std::uint32_t>(number.timer) - 1u);
+        if (time.ReferenceStep()) // 0x548f4e
+            number.timer = std::bit_cast<std::int32_t>(std::bit_cast<std::uint32_t>(number.timer) - 1u);
         if (number.timer >= 0)
             continue;
         if (number.rise)
-            number.position.z = F32(static_cast<double>(number.position.z) + number.speed);
-        const double speed = static_cast<double>(number.speed) - static_cast<double>(0.3f);
+            number.position.z = F32(static_cast<double>(number.position.z) + time.Rate(number.speed));     // 0x548f5b
+        const double speed = static_cast<double>(number.speed) - static_cast<double>(time.Rate(SlowDown)); // 0x548f64
         number.speed = F32(speed);
         if (!(speed > 0))
             number.alive = false;
-        const double scale = static_cast<double>(number.scale) - 5;
+        const double scale = static_cast<double>(number.scale) - static_cast<double>(time.Rate(Shrink)); // 0x548f80
         number.scale = F32(scale);
         if (!(scale >= 15))
             number.scale = 15;

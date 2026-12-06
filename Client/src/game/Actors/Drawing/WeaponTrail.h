@@ -27,4 +27,9 @@ namespace Client::Actors::Drawing
 // scratch. The continuation of the four helpers belongs to the caller.
 [[nodiscard]] GAME_API Core::Expected<void, std::string>
 EmitWeaponTrail(Kernel::ActorState& actor, const Models::Skeleton* skeleton, const CharacterStepContext& context);
+
+// ADR 0030: between two 40 ms marks at 60, the head of the actor's trail follows the weapon. Its first points take the
+// blade as the body is now, as the last sample of 0x4fcee0 would; the next mark pushes them into the history.
+[[nodiscard]] GAME_API Core::Expected<void, std::string>
+FollowWeaponTrail(Kernel::ActorState& actor, const Models::Skeleton* skeleton, const CharacterStepContext& context);
 } // namespace Client::Actors::Drawing

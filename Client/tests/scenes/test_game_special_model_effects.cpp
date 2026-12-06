@@ -5,6 +5,8 @@
 #include "Crt/CrtRandom.h"
 #include "Models/ObjectState.h"
 #include "Effects/ModelEffects.h"
+#include "Kernel/LoopTiming.h"
+#include "Kernel/StepTime.h"
 #include "Actors/Drawing/CharacterDrawing.h"
 #include "Actors/Drawing/PosePublishing.h"
 #include "Kernel/PoseBuffer.h"
@@ -373,6 +375,39 @@ TEST(GameSpecialModelEffectsTest, SpinningItemPublishesItsTemporaryPoseAndRestor
     EXPECT_EQ(effect.transform.angles, (glm::vec3{10, 20, 30}));
     EXPECT_FLOAT_EQ(effect.velocity.z, 30);
     EXPECT_EQ(random.State(), expected.State());
+}
+
+// ADR 0030: the 0xf4 item's draw takes 30 from its spin in every draw (0x52d279); at 60 it takes that frame's share
+// (16/45 of it), so the item spins as fast in the same time as at the original's 21.33 draws a second.
+TEST(GameSpecialModelEffectsTest, AtSixtyTheSpinningItemSpinsAsFastInTheSameTime)
+{
+    TriangleModels models;
+    Client::Kernel::PoseBuffer carry;
+    Client::Render::ModelBatch batch;
+    auto heights = std::make_unique<Client::Data::Terrain::TerrainHeights>();
+    Client::Crt::CrtRandom random(3);
+    std::int16_t itemType = 0;
+    std::uint8_t itemLevel = 0;
+    Client::Effects::ModelEffect effect;
+    effect.alive = true;
+    effect.type = 0xf4;
+    effect.velocity.z = 60;
+    effect.itemType = &itemType;
+    effect.itemLevel = &itemLevel;
+    const Client::Kernel::StepTime sixty(Client::Kernel::StepRate::Sixty);
+    Client::Effects::ModelEffectDrawResources resources{*heights};
+    resources.random = &random;
+    resources.time = &sixty;
+    resources.onUntranslatedPose = [&](const Client::Actors::Drawing::DrawnObject& object)
+    { return Client::Actors::Drawing::PublishPose(carry, models, object, false); };
+    resources.posedMeshes = [&] { return std::span<const Client::Models::SkinnedMesh>(carry.meshes); };
+
+    ASSERT_TRUE(
+        Client::Effects::DrawGameModelEffects(batch, models, std::span(&effect, 1), {}, nullptr, {}, 0, resources)
+            .HasValue());
+
+    constexpr double DrawsPerOriginalFrame = 45.0 / 16.0;
+    EXPECT_FLOAT_EQ(effect.velocity.z, static_cast<float>(60.0 - 30.0 / DrawsPerOriginalFrame));
 }
 
 TEST(GameSpecialModelEffectsTest, BloodCastleBodyUsesThePublishedPoseAndAdditiveFlagFortyTwo)

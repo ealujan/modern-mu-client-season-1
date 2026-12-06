@@ -36,7 +36,8 @@ Core::Expected<void, std::string> StepCrywolfObject(Kernel::WorldObject& object,
     case 0x47:
     {
         // 0x43044d..0x430494: fst of the red; the green and the blue come from the unrounded product.
-        const std::int32_t intensity = (random.Next() & TorchMask) + TorchBase;
+        const auto drawn = static_cast<float>((random.Next() & TorchMask) + TorchBase);
+        const float intensity = Particles::FlickeringIntensity(object.flickers[0], drawn, Kernel::TimeOf(globals));
         return Terrain::AddDynamicLight(globals.dynamicLighting, object.transform.position,
                                         Particles::WarmLight(intensity, TorchGreen, TorchBlue), TorchRadius,
                                         "0x430497");

@@ -1,5 +1,7 @@
 #include "Events/ChaosCastle/ChaosCastle.h"
 #include "Kernel/ChaosCastleAlpha.h"
+#include "Kernel/LoopTiming.h"
+#include "Kernel/StepTime.h"
 
 #include "Core/Expected.h"
 #include "Crt/CrtRandom.h"
@@ -426,11 +428,28 @@ TEST(ChaosCastleTest, TheSeenTrapsCountAndOnlyTheSelectedOneFires)
 TEST(ChaosCastleTest, TheHerosFlagFadesTheObjectsOnlyInChaosCastle)
 {
     const float fade = std::bit_cast<float>(0x3e19999au);
-    EXPECT_EQ(Client::Kernel::ChaosCastlePoseAlpha(Client::Maps::MapId{18}, 1, 1.0f), F32(1.0 - D(fade)));
-    EXPECT_EQ(Client::Kernel::ChaosCastlePoseAlpha(Client::Maps::MapId{23}, 1, 0.5f), F32(0.5 - D(fade)));
-    EXPECT_EQ(Client::Kernel::ChaosCastlePoseAlpha(Client::Maps::MapId{18}, 0, 1.0f), 1.0f);
-    EXPECT_EQ(Client::Kernel::ChaosCastlePoseAlpha(Client::Maps::MapId{17}, 1, 1.0f), 1.0f);
-    EXPECT_EQ(Client::Kernel::ChaosCastlePoseAlpha(Client::Maps::MapId{24}, 1, 1.0f), 1.0f);
+    const Client::Kernel::StepTime& time = Client::Kernel::OriginalStepTime();
+    EXPECT_EQ(Client::Kernel::ChaosCastlePoseAlpha(Client::Maps::MapId{18}, 1, 1.0f, time), F32(1.0 - D(fade)));
+    EXPECT_EQ(Client::Kernel::ChaosCastlePoseAlpha(Client::Maps::MapId{23}, 1, 0.5f, time), F32(0.5 - D(fade)));
+    EXPECT_EQ(Client::Kernel::ChaosCastlePoseAlpha(Client::Maps::MapId{18}, 0, 1.0f, time), 1.0f);
+    EXPECT_EQ(Client::Kernel::ChaosCastlePoseAlpha(Client::Maps::MapId{17}, 1, 1.0f, time), 1.0f);
+    EXPECT_EQ(Client::Kernel::ChaosCastlePoseAlpha(Client::Maps::MapId{24}, 1, 1.0f, time), 1.0f);
+}
+
+// ADR 0030: drawn once per step at 60, the fade takes as long as over the original's drawn frames.
+TEST(ChaosCastleTest, AtSixtyTheHerosFlagFadesAsFastPerSecond)
+{
+    using Client::Kernel::StepRate;
+    const auto faded = [](StepRate rate, int draws)
+    {
+        const Client::Kernel::StepTime time(rate);
+        float alpha = 100.0f;
+        for (int draw = 0; draw < draws; ++draw)
+            alpha = Client::Kernel::ChaosCastlePoseAlpha(Client::Maps::MapId{18}, 1, alpha, time);
+        return alpha;
+    };
+    // 3 s: the original's 64 drawn frames, 180 draws at 60.
+    EXPECT_NEAR(faded(StepRate::Sixty, 180), faded(StepRate::Original, 64), 1e-3f);
 }
 
 // 0x405abb..0x405c5c: the clouds from 6 to 0xc the first time, with the object as owner, and then +0x58 = −2.

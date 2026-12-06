@@ -258,6 +258,14 @@ jobs:
           python3 -I Client/tools/architecture/check_rounded_math.py --src Client/src Client/tests \
             --exceptions Client/tools/architecture/rounded-math-exceptions.tsv
 
+      # ADR 0030: every per-step amount, step stage and original frame branch has its row in the audit, and every call
+      # to StepTime cites one.
+      - name: Client step scaling
+        if: matrix.kind == 'includes'
+        run: |
+          python3 -I Client/tools/architecture/check_step_scaling.py --src Client/src \
+            --audit Client/docs/research/coverage/step-scaling.tsv
+
       # CODING_RULES §9 (AR7.2): a comment with a Spanish character outside a cited research title fails.
       - name: Client comments in English
         if: matrix.kind == 'includes'

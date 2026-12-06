@@ -48,6 +48,10 @@
 #include "Kernel/OwnInventory.h"
 #include "Kernel/OwnCharacterRecord.h"
 #include "Session/RuntimeStates.h"
+#include "Kernel/LoopTiming.h"
+#include "Kernel/PacingControl.h"
+#include "Kernel/PacingMode.h"
+#include "Kernel/StepTime.h"
 #include "Kernel/WorldState.h"
 #include "Session/GamePanelSet.h"
 #include "Session/ModuleStates.h"
@@ -412,6 +416,7 @@ struct Harness
                          .clock = selection != nullptr ? &online.clock : nullptr,
                          .cloth = sharedCloth,
                          .input = withTheMouse ? &input : nullptr,
+                         .pacing = &pacing,
                          .camera = selection != nullptr || worldState != nullptr ? &camera : nullptr,
                          .cameraInput = selection != nullptr || worldState != nullptr ? &cameraInput : nullptr,
                          .selection = selection,
@@ -596,6 +601,9 @@ struct Harness
     LoggedInSession online;
     Client::Camera::GameCamera camera;
     Client::Camera::GameCameraInput cameraInput;
+    // Smooth at 25 steps, as without a loop, until a test sets it: the decoupled pace these tests were written for,
+    // which leaves with the cleanup PR after the flip (plan #704, Task 10).
+    Client::Kernel::PacingControl pacing{.mode = Client::Kernel::PacingMode::Smooth};
     Client::FrontEnd::SelectionState* selection;
     Client::Models::ClothWorld* sharedRandom;
     RecordingFrameTarget target;
@@ -964,6 +972,31 @@ TEST(CharacterSelectSceneTest, ADoubleClickEnters)
 
     EXPECT_EQ(tested.scene->Next(), SceneId::WorldLoading);
     EXPECT_EQ(tested.online.session.ChosenCharacter()->slot, 3);
+}
+
+// At 60 the double click's clock (0x640940) keeps the wall time: two clicks 400 ms apart, 24 steps, still enter.
+TEST(CharacterSelectSceneTest, AtSixtyADoubleClickKeepsItsHalfSecond)
+{
+    const auto world = std::make_unique<Client::Kernel::WorldState>();
+    Client::Kernel::StepTime time(Client::Kernel::StepRate::Sixty);
+    world->LendStepTime(time);
+    Client::FrontEnd::SelectionState selection(*world, world->States().guild);
+    Client::Models::ClothWorld cloth;
+    ASSERT_NO_FATAL_FAILURE(RetainLoginTerrain(selection));
+    Harness tested(true, false, false, &selection, world.get(), &cloth);
+    ASSERT_NO_FATAL_FAILURE(tested.ReachTheChoiceWith(Bare(TwoCharacters())));
+    const glm::vec2 point = tested.OnScreen(3);
+
+    tested.ClickAt(point);
+    for (int step = 0; step < 23; ++step)
+    {
+        time.Advance();
+        tested.Step();
+    }
+    tested.ClickAt(point);
+
+    ASSERT_FALSE(tested.scene->Failure().has_value()) << *tested.scene->Failure();
+    EXPECT_EQ(tested.scene->Next(), SceneId::WorldLoading);
 }
 
 // With bit 0x1 of the flags, notice 0x84 and no entry.
@@ -1738,6 +1771,108 @@ TEST(CharacterSelectSceneTest, ThePreviewSortsBeforeBothGlobalWindsAndTheStepCou
     EXPECT_EQ(cloth.random.State(), Client::Tests::AfterDraws(Seed, 32).State());
     EXPECT_EQ(cloth.logicSteps, 42);
     EXPECT_NE(world.Particles().Wind().wind, glm::vec2(0.0f));
+}
+
+// At 60 the cloth's wind and the logic step count (0x637cec) go on the 40 ms marks: after a second, where the
+// original's 25 steps leave them.
+TEST(CharacterSelectSceneTest, AtSixtyTheClothWindCountsTheOriginalSteps)
+{
+    const auto stepsOfASecondAt = [](Client::Kernel::StepRate rate)
+    {
+        const auto world = std::make_unique<Client::Kernel::WorldState>();
+        Client::Kernel::StepTime time(rate);
+        world->LendStepTime(time);
+        Client::FrontEnd::SelectionState selection(*world, world->States().guild);
+        Client::Models::ClothWorld cloth;
+        EXPECT_NO_FATAL_FAILURE(RetainLoginTerrain(selection));
+        Harness tested(true, false, false, &selection, world.get(), &cloth);
+        EXPECT_NO_FATAL_FAILURE(tested.ReachTheChoiceWith({}));
+        const std::int32_t before = cloth.logicSteps;
+        for (int step = 0; step < static_cast<int>(rate); ++step)
+        {
+            time.Advance();
+            tested.Step();
+        }
+        EXPECT_FALSE(tested.scene->Failure().has_value()) << *tested.scene->Failure();
+        return cloth.logicSteps - before;
+    };
+
+    EXPECT_EQ(stepsOfASecondAt(Client::Kernel::StepRate::Original), 25);
+    EXPECT_EQ(stepsOfASecondAt(Client::Kernel::StepRate::Sixty), 25);
+}
+
+// At 60 the 54's objects (0x6342ef → 0x606560) take the world's time: their animations (0x604cb2) go as far in a
+// second as in the original's 25 steps.
+TEST(CharacterSelectSceneTest, AtSixtyTheObjectsAnimateAsFarEachSecond)
+{
+    const auto framesAfterASecondAt = [](Client::Kernel::StepRate rate)
+    {
+        const auto world = std::make_unique<Client::Kernel::WorldState>();
+        Client::Kernel::StepTime time(rate);
+        world->LendStepTime(time);
+        Client::FrontEnd::SelectionState selection(*world, world->States().guild);
+        Client::Models::ClothWorld cloth;
+        EXPECT_NO_FATAL_FAILURE(RetainLoginTerrain(selection));
+        Harness tested(true, false, false, &selection, world.get(), &cloth);
+        EXPECT_NO_FATAL_FAILURE(tested.ReachTheChoiceWith({}));
+        static_cast<void>(tested.Frame());
+        std::vector<float> before;
+        for (const Client::Kernel::WorldObject& object : world->Map().objects)
+            before.push_back(object.animation.frame);
+        for (int step = 0; step < static_cast<int>(rate); ++step)
+        {
+            time.Advance();
+            tested.Step();
+        }
+        EXPECT_FALSE(tested.scene->Failure().has_value()) << *tested.scene->Failure();
+        std::vector<float> advanced;
+        for (std::size_t index = 0; index < before.size(); ++index)
+            advanced.push_back(world->Map().objects[index].animation.frame - before[index]);
+        return advanced;
+    };
+
+    const std::vector<float> original = framesAfterASecondAt(Client::Kernel::StepRate::Original);
+    const std::vector<float> sixty = framesAfterASecondAt(Client::Kernel::StepRate::Sixty);
+
+    ASSERT_EQ(sixty.size(), original.size());
+    ASSERT_TRUE(std::ranges::any_of(original, [](float advanced) { return advanced != 0.0f; }));
+    for (std::size_t index = 0; index < original.size(); ++index)
+        EXPECT_NEAR(sixty[index], original[index], 1e-3f) << "object " << index;
+}
+
+// At 60 the selection's camera takes the world's time (0x635ae0), and each draw is an original frame: from a game's
+// zoom it closes in half a second what the original's ten frames close (0x636008).
+TEST(CharacterSelectSceneTest, AtSixtyTheCameraZoomsOutInTheOriginalsTime)
+{
+    const auto zoomAfterHalfASecondAt = [](Client::Kernel::StepRate rate)
+    {
+        const auto world = std::make_unique<Client::Kernel::WorldState>();
+        Client::FrontEnd::SelectionState selection(*world, world->States().guild);
+        Client::Models::ClothWorld cloth;
+        EXPECT_NO_FATAL_FAILURE(RetainLoginTerrain(selection));
+        Harness tested(true, false, false, &selection, world.get(), &cloth);
+        tested.pacing.time = Client::Kernel::StepTime(rate);
+        world->LendStepTime(tested.pacing.time);
+        EXPECT_NO_FATAL_FAILURE(tested.ReachTheChoiceWith({}));
+        constexpr float GameZoom = 200.0f;
+        tested.camera.zoom = GameZoom;
+        const Client::Core::Duration start = std::chrono::seconds{10};
+        const Client::Core::Duration step = Client::Kernel::StepLength(rate);
+        for (Client::Core::Duration clock = step; clock <= std::chrono::milliseconds{500}; clock += step)
+        {
+            auto& canvas = tested.target.BeginFrame(start + clock);
+            tested.scene->Render(canvas, 0.0f);
+            tested.target.Present();
+        }
+        EXPECT_FALSE(tested.scene->Failure().has_value()) << *tested.scene->Failure();
+        return GameZoom - tested.camera.zoom;
+    };
+
+    const float original = zoomAfterHalfASecondAt(Client::Kernel::StepRate::Original);
+    const float sixty = zoomAfterHalfASecondAt(Client::Kernel::StepRate::Sixty);
+
+    EXPECT_FLOAT_EQ(original, 100.0f);
+    EXPECT_NEAR(sixty, original, 10.0f);
 }
 
 TEST(CharacterSelectSceneTest, RavenSparksAgeAfterThePreviewAndTheirSlotsAreReused)
@@ -2956,6 +3091,52 @@ TEST(CharacterSelectSceneTest, TheRavenOfALordInTheListIsDrawnAfterHim)
     EXPECT_FALSE(world.Actors()[4].darkSpirit->pose.empty());
 }
 
+// The cloths of the list take the world's time (0x50db0c): at 60 a draw runs 2 of the original frame's 5 substeps.
+TEST(CharacterSelectSceneTest, TheClothsDrawWithTheWorldsTime)
+{
+    const auto drawsOfAFrameAt = [](Client::Kernel::StepRate rate)
+    {
+        const auto world = std::make_unique<Client::Kernel::WorldState>();
+        Client::Kernel::StepTime time(rate);
+        time.Advance();
+        world->LendStepTime(time);
+        Client::FrontEnd::SelectionState selection(*world, world->States().guild);
+        Client::Models::ClothWorld cloth;
+        EXPECT_NO_FATAL_FAILURE(RetainLoginTerrain(selection));
+        Harness tested(true, true, false, &selection, world.get(), &cloth);
+        tested.models.EnableRaven();
+        CharacterEntryFields lord{.slot = 4, .classByte = 0x80};
+        lord.equipment[1] = 5;
+        lord.equipment[12] = 0xa0;
+        lord.equipment[4] = 3;
+        EXPECT_NO_FATAL_FAILURE(tested.ReachTheChoiceWith({lord}));
+        const auto drawAt = [&tested](Client::Core::Duration clock)
+        {
+            auto& canvas = tested.target.BeginFrame(clock);
+            tested.scene->Render(canvas, 0.0f);
+            tested.target.Present();
+        };
+        drawAt(Client::Models::OriginalFrameTime);
+        const Client::Crt::CrtRandom before = cloth.random;
+        drawAt(Client::Models::OriginalFrameTime * 2);
+        EXPECT_FALSE(tested.scene->Failure().has_value()) << *tested.scene->Failure();
+        return DrawsBetween(before, cloth.random.State());
+    };
+
+    const int original = drawsOfAFrameAt(Client::Kernel::StepRate::Original);
+    const int sixty = drawsOfAFrameAt(Client::Kernel::StepRate::Sixty);
+
+    // The lord's hair and cloak, 3 substeps fewer, each with the counter's 4 rand() (0x4552a0); the 54's objects and
+    // effects take a few more or fewer.
+    constexpr int OriginalSubsteps = 5;
+    constexpr int SixtySubsteps = 2;
+    constexpr int LordsCloths = 2;
+    constexpr int CounterRandoms = 4;
+    ASSERT_GT(original, 0);
+    EXPECT_GE(original - sixty, (OriginalSubsteps - SixtySubsteps) * LordsCloths * CounterRandoms)
+        << original << " and " << sixty;
+}
+
 // Q-C410: 0x63e3e0 builds the preview with 0x511290 (0x63e409), which sets its +0x11c to 1 and gives it its buffer
 // (+0x120); 0x63e637 → 0x50ba30 → 0x602e90 → 0x5ffdf0 poses it there (0x5fff13..0x5fff4c). It does not reach the
 // global one, and an intermediate draw, which interpolates another pose, does not touch its own.
@@ -3176,6 +3357,36 @@ TEST(CharacterSelectSceneTest, TheEscapeWindowAsksToJoinAnotherServer)
     EXPECT_TRUE(DrawsTheSlot(open, Bar));
     EXPECT_EQ(joined.online.session.State(), SessionState::ChoosingCharacter);
     EXPECT_EQ(joined.scene->Next(), std::nullopt);
+}
+
+// At 60 the Esc window's windows take the step's share of a second (0x63778c): the exit's countdown (0x647d47) still
+// lasts five seconds.
+TEST(CharacterSelectSceneTest, AtSixtyTheExitCountdownLastsFiveSeconds)
+{
+    const auto world = std::make_unique<Client::Kernel::WorldState>();
+    Client::Kernel::StepTime time(Client::Kernel::StepRate::Sixty);
+    world->LendStepTime(time);
+    Harness tested(true, false, false, nullptr, world.get());
+    ASSERT_NO_FATAL_FAILURE(tested.ReachTheChoice());
+    tested.Tap(Key::Escape);
+    const auto line = tested.store.Find(TextureSlot{0x72d});
+    ASSERT_TRUE(line.has_value());
+    const Client::Ui::Rect exit =
+        Client::FrontEnd::LayoutEscapeWindow(PixelSize{640, 480}, 10, line->texture.textureHeight).buttons[0];
+    tested.ClickAt({static_cast<float>(exit.x + 5), static_cast<float>(exit.y + 5)});
+    const auto stepFor = [&](int steps)
+    {
+        for (int step = 0; step < steps; ++step)
+        {
+            time.Advance();
+            tested.Step();
+        }
+    };
+
+    stepFor(270);
+    EXPECT_FALSE(tested.scene->WantsToQuit()) << "4.5 s";
+    stepFor(60);
+    EXPECT_TRUE(tested.scene->WantsToQuit()) << "5.5 s";
 }
 
 // The selection's options (0x647e75, in mode 4 between the Esc window and the bar): the Esc window's 2 opens them on

@@ -111,6 +111,29 @@ bool AdvancePath(MovePathState state, const glm::vec2& target, const LogicalCell
     return true;
 }
 
+bool IsTheLastTarget(const Pathfinding::Path& path)
+{
+    return path.progress == LastQuarter && static_cast<int>(path.current) + 2 >= static_cast<int>(path.count);
+}
+
+// Near enough to take the target. On the last one AdvancePath snaps the walker there: at 60 it has to be within the
+// share of the 20 units one step walks, so the snap is no longer, against a step, than the original's; or within 20
+// still once the target falls 45° off its heading, where the original would turn it on the spot.
+bool NearTheTarget(const MovePathState& state, const glm::vec2& target, double distance, const Kernel::StepTime& time)
+{
+    // TEST AH,0x41 includes unordered; do not replace with <=.
+    if (distance > NearDistance)
+    {
+        return false;
+    }
+    if (!IsTheLastTarget(state.path) || !(distance > time.Rate(NearDistance))) // 0x4ea711
+    {
+        return true;
+    }
+    const double heading = Math::CreateAngle(state.position.x, state.position.y, target.x, target.y);
+    return Math::AngleDistance(state.yaw, static_cast<float>(heading), 1) >= SnapAngle;
+}
+
 void UpdateHeading(MovePathState state, const glm::vec2& target, const Kernel::StepTime& time)
 {
     using Math::AngleDistance;
@@ -146,8 +169,7 @@ bool MovePath(MovePathState state, std::uint8_t rotate, const LogicalCellEffects
     const double dx = static_cast<double>(state.position.x) - static_cast<double>(target.x);
     const double dy = static_cast<double>(state.position.y) - static_cast<double>(target.y);
     const double distance = std::sqrt((dy * dy) + (dx * dx));
-    // TEST AH,0x41 includes unordered; do not replace with <=.
-    if (!(distance > NearDistance) && AdvancePath(state, target, effects))
+    if (NearTheTarget(state, target, distance, time) && AdvancePath(state, target, effects))
     {
         return true;
     }

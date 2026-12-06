@@ -5,6 +5,8 @@
 #include "Data/Terrain/TerrainAttributes.h"
 #include "Data/Terrain/TerrainHeights.h"
 #include "Kernel/ActorSpirit.h"
+#include "Kernel/LoopTiming.h"
+#include "Kernel/StepTime.h"
 #include "Math/X87.h"
 #include "Math/HalfLifeMath.h"
 #include "Math/OriginalRotation.h"
@@ -557,5 +559,52 @@ TEST(DarkSpiritTest, ItFliesHigherInTheLoginMap)
     EXPECT_GT(login, 350.0);
     EXPECT_LT(login, 500.0);
     EXPECT_GT(login - other, 75.0);
+}
+
+// What one 40 ms step on a mark moved the raven 12 forward, turned it 12° and advanced its frame 0.4.
+DarkSpirit MovedByAStep(const Client::Kernel::StepTime& time, const Client::Pets::DarkSpiritStepped& stepped = {})
+{
+    DarkSpirit spirit;
+    spirit.animation.action = 1;
+    const Client::Pets::DarkSpiritBefore before = Client::Pets::BeforeTheRavensStep(spirit);
+    spirit.position.y = 12.0f;
+    spirit.angles.z = 12.0f;
+    spirit.animation.frame = 0.4f;
+    Client::Pets::SpreadTheRavensStep(spirit, before, stepped, time);
+    return spirit;
+}
+
+// ADR 0030: at 60 the raven keeps 5/12 of what its step on a mark changed, and goes on with as much in each step up to
+// the next mark.
+TEST(DarkSpiritTest, AtSixtyTheRavenFliesInEveryStep)
+{
+    const Client::Kernel::StepTime time(Client::Kernel::StepRate::Sixty);
+    const Client::Models::Skeleton skeleton = RavenSkeleton();
+    DarkSpirit spirit = MovedByAStep(time);
+    EXPECT_FLOAT_EQ(spirit.position.y, 5.0f);
+    EXPECT_FLOAT_EQ(spirit.angles.z, 5.0f);
+    EXPECT_FLOAT_EQ(spirit.animation.frame, 0.4f * 5.0f / 12.0f);
+    Client::Pets::GoOnWithTheRavensStep(spirit, skeleton, {}, time);
+    EXPECT_FLOAT_EQ(spirit.position.y, 10.0f);
+    EXPECT_FLOAT_EQ(spirit.angles.z, 10.0f);
+    EXPECT_FLOAT_EQ(spirit.animation.frame, 0.4f * 10.0f / 12.0f);
+}
+
+TEST(DarkSpiritTest, AtTwentyFiveTheRavenKeepsTheWholeStep)
+{
+    const DarkSpirit spirit = MovedByAStep(Client::Kernel::StepTime(Client::Kernel::StepRate::Original));
+    EXPECT_EQ(spirit.position.y, 12.0f);
+    EXPECT_EQ(spirit.angles.z, 12.0f);
+    EXPECT_EQ(spirit.animation.frame, 0.4f);
+}
+
+// A jump next to the owner is not spread: the raven is there at once and waits for the next mark.
+TEST(DarkSpiritTest, AtSixtyTheJumpIsNotSpread)
+{
+    const Client::Kernel::StepTime time(Client::Kernel::StepRate::Sixty);
+    DarkSpirit spirit = MovedByAStep(time, {.jumps = true});
+    EXPECT_EQ(spirit.position.y, 12.0f);
+    Client::Pets::GoOnWithTheRavensStep(spirit, RavenSkeleton(), {}, time);
+    EXPECT_EQ(spirit.position.y, 12.0f);
 }
 } // namespace

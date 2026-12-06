@@ -70,6 +70,7 @@
 #include "Maps/MapId.h"
 #include "WorldObjects/WorldObjects.h"
 #include "Assets/WorldModels.h"
+#include "Kernel/StepTime.h"
 
 #include <glm/ext/matrix_double4x4.hpp>
 #include <glm/ext/matrix_float4x4.hpp>
@@ -1431,7 +1432,7 @@ TEST_F(GoldenLoginWorld, TheLanternGlowsAtTheToesOfTheDragonsOwner)
         // 0x606560 only advances the ones seen in the last draw.
         if (owner.seen)
         {
-            Client::WorldObjects::StepWorldObject(owner, 0x37, dragon);
+            Client::WorldObjects::StepWorldObject(owner, 0x37, dragon, Client::Kernel::OriginalStepTime());
         }
         Client::Pets::StepDarkHorse(horse, *horseSkeleton, Client::FrontEnd::LoginCharacterStandingAction);
         RecordingFrameTarget target;

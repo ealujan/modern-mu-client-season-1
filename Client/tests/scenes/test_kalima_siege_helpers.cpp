@@ -12,8 +12,11 @@
 #include "Render/TextureSlot.h"
 #include "Kernel/ActorState.h"
 #include "Actors/CharacterStep.h"
+#include "Joints/JointPace.h"
 #include "Kernel/DrawTailState.h"
 #include "Kernel/KalimaWater.h"
+#include "Kernel/LoopTiming.h"
+#include "Kernel/StepTime.h"
 #include "MapScripts/Kalima/KalimaWorld.h"
 #include "Effects/ModelEffects.h"
 #include "Particles/Particles.h"
@@ -655,6 +658,30 @@ TEST_F(KalimaSiegeHelperTest, KundunAttacksCallTheirEffectsAndCutInTheirJoints)
         EXPECT_EQ(striking.dword60, 0x67);
         EXPECT_EQ(m_shake, shake);
         EXPECT_EQ(m_random.State(), expected.State());
+    }
+}
+
+// ADR 0030: Kundun releases its twenty-four 0x6ee/0xe joints once (0x43d126), so at 60 they count their life on their
+// own steps on the marks, as in the original, and not in every step as what a draw makes in every draw.
+TEST_F(KalimaSiegeHelperTest, AtSixtyKundunsBurstCountsItsLifeOnlyOnItsOwnSteps)
+{
+    ActorState& burst = Actor(0x192, 4, 6.5f);
+    burst.dword60 = 0x65;
+    FillParticles();
+    const auto result = Client::Joints::DrawMakingJoints(m_joints, [this] { return Draw(0); });
+    ASSERT_TRUE(result.HasValue()) << result.Error();
+    Client::Kernel::StepTime sixty(Client::Kernel::StepRate::Sixty);
+    sixty.Advance();
+    ASSERT_FALSE(sixty.ReferenceStep());
+    Client::Joints::GoOnWithTheOwnSteps(m_joints, sixty);
+
+    EXPECT_EQ(std::ranges::count_if(m_joints, [](const Client::Kernel::JointState& joint) { return joint.alive; }), 24);
+    for (const Client::Kernel::JointState& joint : m_joints)
+    {
+        if (joint.alive)
+        {
+            EXPECT_EQ(joint.life, 10);
+        }
     }
 }
 

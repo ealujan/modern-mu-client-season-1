@@ -12,6 +12,8 @@
 #include "Assets/FaunaModels.h"
 #include "Kernel/DrawTailState.h"
 #include "Kernel/WorldMap.h"
+#include "Kernel/LoopTiming.h"
+#include "Kernel/StepTime.h"
 #include "Kernel/WorldState.h"
 #include "Math/Ftol.h"
 #include "Terrain/GroundMarks.h"
@@ -30,6 +32,7 @@
 #include <gtest/gtest.h>
 
 #include <algorithm>
+#include <cmath>
 #include <array>
 #include <bit>
 #include <cstddef>
@@ -41,6 +44,7 @@
 #include <string>
 #include <tuple>
 #include <utility>
+#include <vector>
 
 // The 0x505de0 cases and the 0x5085db helpers of a character other than 0x20a (Monsters::StepTheModelEffects).
 namespace
@@ -392,6 +396,44 @@ TEST_F(ModelEffectsTest, TheFountainSparksAtTheStartOfItsRest)
         ASSERT_TRUE(Step(0x1ce, map, quiet).HasValue());
         EXPECT_EQ(m_actor.dword64, 0);
         EXPECT_EQ(quiet.State(), AfterDraws(Seed, 1).State());
+    }
+}
+
+// ADR 0030: at 60 the light a character draws again in each step (s of 0x506cac, the smith's 0x1ce under Lorencia's
+// forge) takes ten levels a second and glides to each a sixth at a time, and its glow (+0x68) shows the same, instead
+// of crossing the whole flicker in each step.
+TEST_F(ModelEffectsTest, AtSixtyTheSmithsLightGlidesToTenLevelsASecond)
+{
+    constexpr int Steps = 2 * 60;
+    constexpr std::size_t GlideSteps = 6;
+    // From s = 0.2 to s = 0.9.
+    constexpr float Widest = 0.7f;
+    constexpr float Rounding = 1e-5f;
+    Client::Kernel::StepTime time(Client::Kernel::StepRate::Sixty);
+    m_world->LendStepTime(time);
+    m_actor.animation.action = 1;
+    CrtRandom random(Seed);
+    std::vector<float> reds;
+    for (int step = 0; step < Steps; ++step)
+    {
+        time.Advance();
+        RedAtTheActor() = 0.0f;
+        ASSERT_TRUE(Step(0x1ce, 0, random).HasValue());
+        reds.push_back(RedAtTheActor());
+        EXPECT_EQ(m_actor.blendMeshLight, RedAtTheActor()) << step;
+    }
+    float widestStep = 0.0f;
+    for (std::size_t step = 1; step < reds.size(); ++step)
+        widestStep = std::max(widestStep, std::abs(reds[step] - reds[step - 1]));
+    const auto [lowest, highest] = std::ranges::minmax(reds);
+    EXPECT_LE(widestStep, Widest / static_cast<float>(GlideSteps) + Rounding);
+    EXPECT_GT(highest - lowest, Widest / 2.0f);
+    for (std::size_t step = GlideSteps + 1; step < reds.size(); ++step)
+    {
+        if (step % GlideSteps != 0)
+        {
+            EXPECT_NEAR(reds[step] - reds[step - 1], reds[step - 1] - reds[step - 2], Rounding) << step;
+        }
     }
 }
 

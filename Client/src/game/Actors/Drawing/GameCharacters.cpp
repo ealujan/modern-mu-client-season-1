@@ -153,9 +153,9 @@ glm::vec3 HeroColor(std::uint8_t bits)
 
 glm::vec3 HeroBodyColor(Kernel::WorldState& world, Crt::CrtRandom& random, bool originalFrame)
 {
-    if (!originalFrame)
+    if (!originalFrame || !world.Time().DrawnFrame()) // 0x50ccb5
         return HeroColor(world.OwnCharacter().speedAdjustBits);
-    // 0x50ccb5..0x50d219: one access, even with all the bits off.
+    // 0x50ccb5..0x50d219: one access, even with all the bits off, once per drawn frame.
     const Models::LogicalAccess access(world.OwnRecordDepth(), random, Models::OwnRecordCloseRandoms);
     return HeroColor(world.OwnCharacter().speedAdjustBits);
 }
@@ -167,7 +167,7 @@ FullSetScan ScanTheActor(Kernel::WorldState& world, const Kernel::ActorState& ac
     // tail does not read them without the set.
     if (actor.byte3e4 != 0)
         return FullSetScan{};
-    if (originalFrame)
+    if (originalFrame && world.Time().DrawnFrame()) // 0x505820
     {
         FullSetScan scan = ScanFullSet(ScannedCharacterOf(actor), world.OwnCharacter(), world.OwnRecordDepth(), random);
         world.FullSetScan() = scan.globals;
@@ -781,7 +781,7 @@ Core::Expected<void, std::string> DrawThePool(Render::ModelBatch& batch, const M
         // 0x510ea9..0x510eb3: with the 0x20a, 0x42afe0, which only in map 30, with the siege and with +0x16c calls
         // 0x42ddb0(character, 380); without the siege it does nothing.
         if (world.CurrentMap() == Maps::CastleSiegeMap && actor.type == Tables::PlayerSkeletonModel &&
-            world.CastleFlags().siegeActive && actor.seen && originalFrame)
+            world.CastleFlags().siegeActive && actor.seen && originalFrame && world.Time().DrawnFrame()) // 0x510ea9
         {
             if (pass.clothWorld == nullptr || pass.particles == nullptr)
                 return Core::Unexpected(std::string("0x42de7f: faltan partículas o CRT para la bendición del asedio"));

@@ -11,6 +11,7 @@
 #include "Kernel/ActorState.h"
 #include "Pets/HelperStepParts.h"
 #include "Pets/HelperTable.h"
+#include "Kernel/StepTime.h"
 #include "Kernel/WorldState.h"
 #include "Effects/ModelEffects.h"
 #include "Particles/Particles.h"
@@ -255,7 +256,7 @@ Core::Expected<void, std::string> StepRidingHelper(Kernel::HelperState& helper, 
         helper.horse.alpha = 0.0f; // 0x444800: the EBX at 0.
         return {};
     }
-    FadeWithTheRider(helper, rider);
+    FadeWithTheRider(helper, rider, context.world.Time());
     const Maps::MapId map = context.world.CurrentMap();
     helper.position = rider.position;
     if (helper.type == DinorantModel)
@@ -265,7 +266,7 @@ Core::Expected<void, std::string> StepRidingHelper(Kernel::HelperState& helper, 
     helper.angles = rider.angles;
     const RidingGait gait = RidingGaitOf(helper.type, map, rider.animation.action);
     Models::SetAction(helper.horse.animation, skeleton, gait.action);
-    if (gait.gallop)
+    if (gait.gallop && context.world.Time().ReferenceStep()) // 0x4449bf
     {
         if (auto dust = RaiseTheRidingDust(helper, rider, context); !dust.HasValue())
         {
@@ -291,11 +292,15 @@ Core::Expected<void, std::string> StepFenrir(Kernel::HelperState& helper, const 
         helper.horse.alpha = 0.0f; // 0x444b2c
         return {};
     }
-    FadeWithTheRider(helper, rider);
+    FadeWithTheRider(helper, rider, context.world.Time());
     // 0x444b84..0x444b96: also the rider's head (+0x28..+0x30), which the ported code does not read.
     helper.position = rider.position;
     helper.angles = rider.angles;
     if (!TakeTheFenrirGait(helper, skeleton, rider.animation.action))
+    {
+        return {};
+    }
+    if (!context.world.Time().ReferenceStep()) // 0x444c55
     {
         return {};
     }
@@ -306,7 +311,7 @@ Core::Expected<void, std::string> SparkleTheGuardianAngel(const Kernel::HelperSt
                                                           const Kernel::ActorState& rider,
                                                           const HelperStepContext& context)
 {
-    if ((rider.flags78 & RiderWithoutDust) != 0)
+    if ((rider.flags78 & RiderWithoutDust) != 0 || !context.world.Time().ReferenceStep()) // 0x444f64
     {
         return {};
     }
@@ -330,7 +335,7 @@ Core::Expected<void, std::string> SparkleTheGuardianAngel(const Kernel::HelperSt
 }
 
 void FlyTheGuardianAngel(Kernel::HelperState& helper, const Kernel::ActorState& rider, glm::vec2 riderStart,
-                         Crt::CrtRandom& random)
+                         Crt::CrtRandom& random, const Kernel::StepTime& time)
 {
     const float reach = F32(static_cast<double>(GuardianReach) * static_cast<double>(GuardianReach));
     // 0x445057..0x445078: the squared distance on the x87; the float is stored for the course change.
@@ -342,15 +347,20 @@ void FlyTheGuardianAngel(Kernel::HelperState& helper, const Kernel::ActorState& 
     if (distance >= static_cast<double>(reach))
     {
         const float course = F32(Math::CreateAngle(helper.position.x, helper.position.y, riderStart.x, riderStart.y));
-        helper.angles.z = F32(Math::TurnAngle(helper.angles.z, course, GuardianTurn));
+        helper.angles.z = F32(Math::TurnAngle(helper.angles.z, course, time.Rate(GuardianTurn))); // 0x4450a8
     }
     // 0x4450ba..0x4450f4: the speed rotated by its angle matrix (+0x9c), added axis by axis.
     const glm::vec3 move = Math::OriginalVectorRotate(helper.velocity, Math::OriginalAngleMatrix(helper.angles));
-    helper.position.x = F32(static_cast<double>(move.x) + static_cast<double>(helper.position.x));
-    helper.position.y = F32(static_cast<double>(move.y) + static_cast<double>(helper.position.y));
-    helper.position.z = F32(static_cast<double>(move.z) + static_cast<double>(helper.position.z));
-    helper.position.z = Shifted((random.Next() % FlightJitter) - FlightJitterCentre, helper.position.z);
-    if (random.Next() % NewCourseOneIn == 0)
+    helper.position.x =
+        F32(static_cast<double>(time.Rate(move.x)) + static_cast<double>(helper.position.x)); // 0x4450de
+    helper.position.y =
+        F32(static_cast<double>(time.Rate(move.y)) + static_cast<double>(helper.position.y)); // 0x4450e8
+    helper.position.z =
+        F32(static_cast<double>(time.Rate(move.z)) + static_cast<double>(helper.position.z)); // 0x4450f1
+    const int jitter = (random.Next() % FlightJitter) - FlightJitterCentre;
+    helper.position.z =
+        F32(time.Rate(static_cast<double>(jitter)) + static_cast<double>(helper.position.z)); // 0x445111
+    if (time.Chance(NewCourseOneIn, random))                                                  // 0x445117
     {
         // 0x44512e..0x445139: less or unordered, near.
         if (!(storedDistance >= reach))
@@ -369,12 +379,12 @@ void FlyTheGuardianAngel(Kernel::HelperState& helper, const Kernel::ActorState& 
     // 0x4451d1..0x4451f6: below 100 over the rider (greater and ordered), it climbs.
     if (static_cast<double>(rider.position.z) + FlightFloor > static_cast<double>(helper.position.z))
     {
-        helper.velocity.z = F32(static_cast<double>(helper.velocity.z) + FlightClimb);
+        helper.velocity.z = F32(static_cast<double>(helper.velocity.z) + time.Rate(FlightClimb)); // 0x4451f0
     }
     // 0x4451fc..0x44521b: above 200 (less or unordered), it descends.
     if (!(static_cast<double>(rider.position.z) + FlightCeiling >= static_cast<double>(helper.position.z)))
     {
-        helper.velocity.z = F32(static_cast<double>(helper.velocity.z) - FlightClimb);
+        helper.velocity.z = F32(static_cast<double>(helper.velocity.z) - time.Rate(FlightClimb)); // 0x445215
     }
 }
 } // namespace Client::Pets

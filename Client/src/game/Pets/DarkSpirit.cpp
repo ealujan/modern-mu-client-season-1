@@ -2,6 +2,8 @@
 
 #include "Tables/ItemCode.h"
 #include "Crt/CrtRandom.h"
+#include "Kernel/StepChange.h"
+#include "Kernel/StepTime.h"
 #include "Maps/MapId.h"
 #include "Math/FloatConstants.h"
 #include "Math/X87.h"
@@ -356,7 +358,7 @@ void CountTheAttack(DarkSpirit& spirit)
         spirit.byte38d = AttackCounterTop;
 }
 
-void CatchUpWithTheOwner(DarkSpirit& spirit, const DarkSpiritOwner& owner)
+bool CatchUpWithTheOwner(DarkSpirit& spirit, const DarkSpiritOwner& owner)
 {
     const double farX = static_cast<double>(owner.position.x) - static_cast<double>(spirit.position.x);
     const double farY = static_cast<double>(owner.position.y) - static_cast<double>(spirit.position.y);
@@ -364,11 +366,18 @@ void CatchUpWithTheOwner(DarkSpirit& spirit, const DarkSpiritOwner& owner)
         (farY * farY) + (farX * farX) > FarSquared)
         ++spirit.far;
     if (spirit.far <= FarSteps)
-        return;
+        return false;
     spirit.position =
         glm::vec3(owner.position.x, owner.position.y, F32(static_cast<double>(owner.position.z) + JumpHeight));
     spirit.previousPosition = spirit.position;
     spirit.far = 0;
+    return true;
+}
+
+// 0x417791: beyond the table, action 0.
+std::uint8_t ActionOfTheState(std::uint8_t state)
+{
+    return state < ActionOfState.size() ? ActionOfState[state] : 0;
 }
 } // namespace
 
@@ -416,9 +425,7 @@ DarkSpiritStepped StepDarkSpirit(DarkSpirit& spirit, const Models::Skeleton& ske
         Models::AdvanceAnimation(spirit.animation, skeleton.actions[spirit.animation.action], FrameStep,
                                  Models::AnimationScene::Other))
     {
-        // 0x417791: beyond the table, action 0.
-        Models::SetAction(spirit.animation, skeleton,
-                          spirit.state < ActionOfState.size() ? ActionOfState[spirit.state] : 0);
+        Models::SetAction(spirit.animation, skeleton, ActionOfTheState(spirit.state));
     }
     // 0x4177b1..0x417822: the destination, and the float distance before moving.
     const glm::vec3 destination = spirit.byte1ad == 1 ? targets.target : owner.position;
@@ -448,7 +455,52 @@ DarkSpiritStepped StepDarkSpirit(DarkSpirit& spirit, const Models::Skeleton& ske
         CountTheAttack(spirit);
     // 0x417e3e: the shout, with rand() % 100 and the signed counter read from 0x7d3a0f0.
     stepped.shouts = random.Next() % ShoutSpan == 0 && counter % ShoutCounter == 0;
-    CatchUpWithTheOwner(spirit, owner);
+    stepped.jumps = CatchUpWithTheOwner(spirit, owner);
     return stepped;
+}
+
+DarkSpiritBefore BeforeTheRavensStep(const DarkSpirit& spirit)
+{
+    return {spirit.position, spirit.angles, spirit.animation};
+}
+
+void SpreadTheRavensStep(DarkSpirit& spirit, const DarkSpiritBefore& before, const DarkSpiritStepped& stepped,
+                         const Kernel::StepTime& time)
+{
+    const bool placed = stepped.jumps || spirit.state == PerchedState;
+    spirit.stepMotion = {};
+    spirit.stepTurn = {};
+    for (glm::vec3::length_type axis = 0; axis < glm::vec3::length() && !placed; ++axis)
+    {
+        spirit.stepMotion[axis] = spirit.position[axis] - before.position[axis];
+        spirit.position[axis] = time.Spread(before.position[axis], spirit.position[axis]); // 0x416a20
+        spirit.stepTurn[axis] = Kernel::TurnBetween(before.angles[axis], spirit.angles[axis]);
+        spirit.angles[axis] = time.Spread(spirit.angles[axis] - spirit.stepTurn[axis], spirit.angles[axis]); // 0x416a20
+    }
+    const Models::AnimationState& animation = spirit.animation;
+    const bool advanced = animation.action == before.animation.action && animation.frame >= before.animation.frame;
+    spirit.stepKeys = advanced ? animation.frame - before.animation.frame : 0.0f;
+    if (advanced)
+        spirit.animation.frame = time.Spread(before.animation.frame, animation.frame); // 0x416a20
+}
+
+void GoOnWithTheRavensStep(DarkSpirit& spirit, const Models::Skeleton& skeleton, const DarkSpiritOwner& owner,
+                           const Kernel::StepTime& time)
+{
+    if ((owner.flags & OwnerStops) != 0)
+        return;
+    spirit.previousPosition = spirit.position;
+    if (spirit.state == PerchedState)
+        Perch(spirit, owner);
+    for (glm::vec3::length_type axis = 0; axis < glm::vec3::length(); ++axis)
+    {
+        spirit.position[axis] += time.Rate(spirit.stepMotion[axis]); // 0x416a20
+        spirit.angles[axis] += time.Rate(spirit.stepTurn[axis]);     // 0x416a20
+    }
+    if (spirit.stepKeys <= 0.0f || spirit.animation.action >= skeleton.actions.size())
+        return;
+    if (Models::AdvanceAnimation(spirit.animation, skeleton.actions[spirit.animation.action],
+                                 time.Rate(spirit.stepKeys), Models::AnimationScene::Other)) // 0x416a20
+        Models::SetAction(spirit.animation, skeleton, ActionOfTheState(spirit.state));
 }
 } // namespace Client::Pets

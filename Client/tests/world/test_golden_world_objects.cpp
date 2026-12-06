@@ -14,6 +14,7 @@
 #include "support/GoldenDir.h"
 #include "support/RecordingSink.h"
 #include "support/WorldObjectVectors.h"
+#include "Kernel/StepTime.h"
 
 #include <glm/ext/vector_float2.hpp>
 #include <glm/ext/vector_float3.hpp>
@@ -93,7 +94,8 @@ protected:
     {
         object.seen = true;
         Client::WorldObjects::StepWorldObject(
-            object, Login, m_models.SkeletonOf(Client::Models::ModelId{static_cast<std::uint16_t>(object.type)}));
+            object, Login, m_models.SkeletonOf(Client::Models::ModelId{static_cast<std::uint16_t>(object.type)}),
+            Client::Kernel::OriginalStepTime());
     }
 
     WorldObjectVectors m_vectors;

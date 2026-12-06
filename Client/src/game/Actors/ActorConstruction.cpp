@@ -361,6 +361,7 @@ void SetTheStartingState(Kernel::ActorState& actor, std::uint16_t type)
     // 0x511bdf and 0x512499: the alpha in steps of 0.05 (0x4e9980) and the blendMesh light at 1.0.
     actor.alphaMode = 1;
     actor.blendMeshLight = 1.0f;
+    actor.lightFlicker = {};
     if (!IsNewFace(type))
     {
         actor.characterClass = 0;

@@ -3,6 +3,7 @@
 #include "Core/Expected.h"
 #include "Crt/CrtRandom.h"
 #include "Data/Terrain/TerrainHeights.h"
+#include "Kernel/StepTime.h"
 #include "Math/X87.h"
 #include "Render/ModelBatch.h"
 #include "Terrain/TerrainDecal.h"
@@ -63,14 +64,15 @@ bool Fades(std::int32_t type)
 }
 
 // 0x5490a1..0x549119: a live mark, in one step.
-void StepMark(GroundMark& mark)
+void StepMark(GroundMark& mark, const Kernel::StepTime& time)
 {
-    mark.life = Decremented(mark.life);
+    if (time.ReferenceStep()) // 0x5490a4
+        mark.life = Decremented(mark.life);
     if (mark.type == ShrinkingType)
     {
         // 0x5490c3..0x5490da: fsub, fst and fcomp: stores the side and compares the register's, unrounded; below 0.1,
         // or NaN, it turns off.
-        const double shrunk = static_cast<double>(mark.size) - static_cast<double>(ShrinkStep);
+        const double shrunk = static_cast<double>(mark.size) - static_cast<double>(time.Rate(ShrinkStep)); // 0x5490c5
         mark.size = F32(shrunk);
         if (!(shrunk >= static_cast<double>(SmallestSize)))
         {
@@ -84,7 +86,7 @@ void StepMark(GroundMark& mark)
     }
     if (mark.type == BloodType)
     {
-        mark.size = F32(static_cast<double>(mark.size) + static_cast<double>(BloodGrowth));
+        mark.size = F32(static_cast<double>(mark.size) + static_cast<double>(time.Rate(BloodGrowth))); // 0x5490ef
     }
     // 0x5490f7..0x549119.
     mark.color = glm::vec3(FadingRed, 0.0f, 0.0f);
@@ -142,13 +144,13 @@ Core::Expected<void, std::string> AddGroundMark(GroundMarkTable& marks, const Gr
     return {};
 }
 
-void StepGroundMarks(GroundMarkTable& marks)
+void StepGroundMarks(GroundMarkTable& marks, const Kernel::StepTime& time)
 {
     for (GroundMark& mark : marks)
     {
         if (mark.live)
         {
-            StepMark(mark);
+            StepMark(mark, time);
         }
     }
 }

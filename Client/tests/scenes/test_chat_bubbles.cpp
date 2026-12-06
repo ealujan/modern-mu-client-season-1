@@ -9,6 +9,8 @@
 #include "Guild/GuildState.h"
 #include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
+#include "Kernel/LoopTiming.h"
+#include "Kernel/StepTime.h"
 #include "Ui/ChatInput.h"
 #include "Audio/SoundId.h"
 #include "support/LetterMeasure.h"
@@ -331,6 +333,27 @@ TEST_F(ChatBubblesTest, TheStepAgesTheBubblesAndForgetsTheDead)
     EXPECT_EQ(Bubbles()[0].time1, 2 * 4 + 0xa0 - 1);
     EXPECT_EQ(Bubbles()[1].time1, 0);
     EXPECT_EQ(Bubbles()[1].owner, std::optional<std::size_t>(6));
+}
+
+// ADR 0030: at 60 the clocks count the 40 ms marks, so a bubble stays as long as at the original pace.
+TEST_F(ChatBubblesTest, AtSixtyABubbleStaysAsLong)
+{
+    Speaker(4, "Tordo");
+    ASSERT_TRUE(Client::Chat::AddChatBubble(*m_world, m_world->States().chat, Measure(), "Tordo", "hola", 4,
+                                            ChatBubbleMode::Chat)
+                    .HasValue());
+    const std::int32_t start = Bubbles()[0].time1;
+    Client::Kernel::StepTime sixty(Client::Kernel::StepRate::Sixty);
+    m_world->LendStepTime(sixty);
+    const Client::Chat::ChatBubbleStepInput input{.mouseX = 0, .mouseY = 0, .screen = {640, 480}};
+    constexpr int SixtyStepsPerTwelve = 12;
+    constexpr int OriginalStepsPerTwelve = 5;
+    for (int step = 0; step < SixtyStepsPerTwelve; ++step)
+    {
+        sixty.Advance();
+        ASSERT_TRUE(Client::Chat::StepTheChatBubbles(*m_world, m_world->States().chat, input).HasValue());
+    }
+    EXPECT_EQ(Bubbles()[0].time1, start - OriginalStepsPerTwelve);
 }
 
 // 0x5577a2: with the chat field open, in the safe zone, the right click on another's bubble with +0x376 at 0xff puts

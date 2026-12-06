@@ -28,6 +28,7 @@ struct TerrainLighting;
 } // namespace Client::Terrain
 namespace Client::Kernel
 {
+class StepTime;
 class WorldState;
 } // namespace Client::Kernel
 
@@ -59,6 +60,8 @@ struct FaunaStepContext
     const Models::Skeleton* prefixModel = nullptr;
     float fixedHeight = 1200;
     Kernel::WorldState* world = nullptr;
+    // The world's time base; the original's until one is lent.
+    const Kernel::StepTime* time = nullptr;
 };
 // 0x6370ea/0x6370ef. A single CRT; the views point to the owner's physical slots.
 [[nodiscard]] Core::Expected<void, std::string> StepGameBirds(FaunaStepContext& context);

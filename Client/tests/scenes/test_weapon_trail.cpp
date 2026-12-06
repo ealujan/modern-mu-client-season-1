@@ -62,6 +62,16 @@ protected:
                                                          .faunaModels = &m_faunaModels});
     }
 
+    Client::Core::Expected<void, std::string> Follow()
+    {
+        return Client::Actors::Drawing::FollowWeaponTrail(m_actor, &m_skeleton,
+                                                          {.world = *m_world,
+                                                           .random = m_random,
+                                                           .playerSkeleton = &m_skeleton,
+                                                           .particles = &m_world->Particles(),
+                                                           .faunaModels = &m_faunaModels});
+    }
+
     std::unique_ptr<Client::Kernel::WorldState> m_world = std::make_unique<Client::Kernel::WorldState>();
     Client::Assets::FaunaModels m_faunaModels;
     Client::Kernel::ActorState m_actor;
@@ -99,6 +109,38 @@ TEST_F(WeaponTrailTest, TheSingleSampleUsesTheRetainedOwnBoneAndSharedPlacement)
     EXPECT_EQ(ribbon.life, 30);
     EXPECT_EQ(ribbon.first[0], (glm::vec3{106, 168, 310}));
     EXPECT_EQ(ribbon.second[0], (glm::vec3{106, -32, 310}));
+}
+
+// ADR 0030: between two 40 ms marks the head of the trail takes the blade where it is now; its history and its life
+// wait for the next mark.
+TEST_F(WeaponTrailTest, BetweenTheMarksTheTrailsHeadFollowsTheBlade)
+{
+    m_actor.hands[0].model = 0x215;
+    m_actor.bodyPose.assign(1, BoneTransform(1.0f));
+    m_actor.bodyPose[0][3] = {3, 4, 5};
+    ASSERT_TRUE(Emit().HasValue());
+    m_actor.bodyPose[0][3] = {13, 4, 5};
+
+    const auto followed = Follow();
+
+    ASSERT_TRUE(followed.HasValue()) << followed.Error();
+    const auto& ribbon = m_world->DrawTail().ribbons[0];
+    EXPECT_EQ(ribbon.count, 1);
+    EXPECT_EQ(ribbon.life, 30);
+    EXPECT_EQ(ribbon.first[0], (glm::vec3{126, 168, 310}));
+    EXPECT_EQ(ribbon.second[0], (glm::vec3{126, -32, 310}));
+}
+
+// Without a trail of its own, the follow creates none.
+TEST_F(WeaponTrailTest, TheFollowCreatesNoTrail)
+{
+    m_actor.hands[0].model = 0x215;
+    m_actor.bodyPose.assign(1, BoneTransform(1.0f));
+
+    const auto followed = Follow();
+
+    ASSERT_TRUE(followed.HasValue()) << followed.Error();
+    EXPECT_FALSE(m_world->DrawTail().ribbons[0].alive);
 }
 
 // 0x4fcf3e..0x4fcf4a: 0x25 and 0x26 choose the left hand's level, model and bone for both ends.

@@ -2,6 +2,7 @@
 #include "Maps/MapId.h"
 #include "Scenes/GameScene.h"
 #include "App/GameLoop.h"
+#include "Kernel/LoopTiming.h"
 #include "Kernel/PacingMode.h"
 #include "Platform/WindowState.h"
 #include "Core/Expected.h"
@@ -77,6 +78,13 @@ std::size_t MovingLightVertices(const Client::Tests::RecordedFrame& recorded)
             }
         }
     return count;
+}
+
+// Smooth at the original's 25 steps a second: the decoupled path, whose first frame draws or publishes without a step.
+// It leaves with these tests' rewrite in the cleanup PR after the flip (plan #704, Task 10).
+void DecoupleTheLoop(Client::App::GameLoop& loop)
+{
+    loop.SetMode(Client::Kernel::PacingMode::Smooth, 0, Client::Kernel::StepRate::Original);
 }
 
 struct FrameFixture
@@ -405,6 +413,7 @@ TEST_F(GameSceneTailIntegrationTest, HeldGameLoopFramePublishesThePulseBeforeThe
     frame.clock.Advance(std::chrono::milliseconds{1000});
     Client::Input::InputState input;
     Client::App::GameLoop loop(frame.clock, *manager, Client::Kernel::PacingMode::Smooth, 0);
+    DecoupleTheLoop(loop);
     EXPECT_EQ(loop.RunFrame(Client::Platform::WindowState{}, input), 0);
     EXPECT_EQ(frame.target.frames.size(), frames);
     EXPECT_TRUE(manager->HoldsTheLastFrame());
@@ -424,6 +433,7 @@ TEST_F(GameSceneTailIntegrationTest, ADisabledWorldPublishesWithoutReadingTheWar
     const auto random = frame.cloth.random.State();
     Client::Input::InputState input;
     Client::App::GameLoop loop(frame.clock, *manager, Client::Kernel::PacingMode::Smooth, 0);
+    DecoupleTheLoop(loop);
     EXPECT_EQ(loop.RunFrame(Client::Platform::WindowState{}, input), 0);
     EXPECT_TRUE(manager->HoldsTheLastFrame());
     EXPECT_EQ(frame.target.frames.size(), frames);
@@ -439,6 +449,7 @@ TEST_F(GameSceneTailIntegrationTest, TheOrchestratorPublishesDuringTheRealWorldL
     frame.clock.Advance(std::chrono::milliseconds{1000});
     Client::Input::InputState input;
     Client::App::GameLoop loop(frame.clock, *manager, Client::Kernel::PacingMode::Smooth, 0);
+    DecoupleTheLoop(loop);
     EXPECT_EQ(loop.RunFrame(Client::Platform::WindowState{}, input), 0);
     ASSERT_EQ(frame.target.frames.size(), 1u);
     EXPECT_TRUE(frame.target.frames[0].presented);

@@ -15,6 +15,7 @@
 #include "Ui/ChatLogWindow.h"
 #include "Ui/GameText.h"
 #include "Ui/HudPrimitives.h"
+#include "Kernel/StepTime.h"
 
 #include <array>
 #include <cstddef>
@@ -322,7 +323,9 @@ void DrawTheFrame(const Ui::ChatLogState& log, Ui::ChatLogFrame& frame, Ui::Chat
         DrawTheThumb(pass, Ui::VisibleInTheLog(log, modes) < log.rows);
     }
     DrawTheFilterTitle(log, frame, modes, context, view);
-    ++frame.blink;
+    const Kernel::StepTime& time = context.time != nullptr ? *context.time : Kernel::OriginalStepTime();
+    if (time.DrawnFrame()) // 0x479080
+        ++frame.blink;
 }
 
 // 0x45cbb0: the name's colors by type; 0x45cbb0 has no case for 7 or more and the previous ones stay.

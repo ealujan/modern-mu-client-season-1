@@ -4,6 +4,7 @@
 #include "Core/Expected.h"
 #include "Data/Terrain/TerrainObjects.h"
 #include "GameApi.h"
+#include "Kernel/StepTime.h"
 #include "Kernel/WorldObject.h"
 #include "Maps/MapId.h"
 #include "Models/Skeleton.h"
@@ -129,7 +130,8 @@ CreateWorldObjects(std::span<const Data::Terrain::TerrainObject> records, std::u
 // animation at its speed (0x4ec200, with `skeleton`'s action, if it has one) and the map cases: on the 0x37, markers
 // 0x54, 0x55, 0x57 and 0x59 hide, whirlpool 0x56 turns −0.6° (alpha 0.2, light (1, 0, 0) and every mesh through the
 // blendMesh) and the 0x5a −0.23° (alpha 1 and white light, also through the blendMesh).
-GAME_API void StepWorldObject(Kernel::WorldObject& object, std::uint8_t map, const Models::Skeleton* skeleton);
+GAME_API void StepWorldObject(Kernel::WorldObject& object, std::uint8_t map, const Models::Skeleton* skeleton,
+                              const Kernel::StepTime& time);
 
 // 0x604ab0 with an object seen in the game, on maps 0 to 4, 6 to 17, 30, 31, 33 and 34 (*static*, 06 § Los objetos del
 // juego; those of the 1, the 4 and the 6, MapScripts/Dungeon/DungeonObjectStep.h; those of the 7,
@@ -163,6 +165,11 @@ inline constexpr std::int16_t Waterspout = 0x69;
 // at 0x60301e with the light already at 1, without touching the V or taking a rand().
 [[nodiscard]] GAME_API Core::Expected<void, std::string>
 StepTheWaterspoutFrame(Kernel::WorldObject& object, Crt::CrtRandom& random, float worldClock);
+
+// 0x603011's part before its rand(): the blendMesh light at 1 and the V with the world clock. At 60 a draw between two
+// of the original's frames runs it alone, so the water scrolls in every draw (ADR 0030).
+[[nodiscard]] GAME_API Core::Expected<void, std::string> ScrollTheWaterspout(Kernel::WorldObject& object,
+                                                                             float worldClock);
 
 // An object's 16 × 16 cell sector, 0 to 15: the one 0x606660 gave it with the file position times 0.000625f, the
 // unrounded product (the x87) and ftol's low dword. Outside the grid, 0x606660 does not create it; with a NaN, the

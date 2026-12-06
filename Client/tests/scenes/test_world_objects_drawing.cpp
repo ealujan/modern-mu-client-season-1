@@ -39,6 +39,8 @@
 #include "Effects/ModelEffects.h"
 #include "Effects/GroundEffectDrawing.h"
 #include "Kernel/KalimaWater.h"
+#include "Kernel/LoopTiming.h"
+#include "Kernel/StepTime.h"
 #include "MapScripts/Kalima/KalimaWorld.h"
 #include "Data/Terrain/TerrainHeights.h"
 #include "Terrain/SphereFrustum.h"
@@ -219,14 +221,14 @@ TEST(WorldObjectsDrawingTest, OnlyTheObjectsDrawnLastFrameStep)
     const TwoMeshModels models;
     std::vector<WorldObject> objects{ObjectAt(Rock, 1000.0f, 1000.0f)};
     objects[0].alpha = 0.0f;
-    StepWorldObjects(objects, Login, models);
+    StepWorldObjects(objects, Login, models, Client::Kernel::OriginalStepTime());
     EXPECT_EQ(objects[0].alpha, 0.0f);
     EXPECT_FALSE(objects[0].seen);
 
     ModelBatch batch;
     Draw(batch, models, objects);
     EXPECT_TRUE(objects[0].seen);
-    StepWorldObjects(objects, Login, models);
+    StepWorldObjects(objects, Login, models, Client::Kernel::OriginalStepTime());
     EXPECT_EQ(std::bit_cast<std::uint32_t>(objects[0].alpha), 0x3DCCCCCDu) << "0,1";
 }
 
@@ -707,6 +709,94 @@ TEST(WorldObjectsDrawingTest, TheLorenciaWaterspoutRunsItsFrameCase)
         }
         EXPECT_EQ(random.State(), expected.State());
     }
+}
+
+// At 60, without the particle pool, a draw between two of the original's frames takes no rand() and leaves no drop,
+// but the water goes on scrolling with the clock, as 0x603011 scrolls it in each frame (ADR 0030).
+TEST(WorldObjectsDrawingTest, AtSixtyTheWaterspoutScrollsItsWaterInEveryDraw)
+{
+    const FourMeshModels models;
+    std::vector<WorldObject> objects{
+        ObjectAt(Client::WorldObjects::Waterspout, 200.0f, 100.0f, Lorencia, Client::WorldObjects::ObjectScene::Other)};
+    Client::Kernel::StepTime sixty(Client::Kernel::StepRate::Sixty);
+    sixty.Advance();
+    ASSERT_FALSE(sixty.DrawnFrame());
+    Client::Crt::CrtRandom random(7);
+    const std::uint32_t state = random.State();
+    ModelBatch batch;
+
+    const auto drawn =
+        DrawGame(batch, models, objects, {.map = Lorencia, .random = &random, .worldClock = 1500.0f, .time = &sixty});
+
+    ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
+    EXPECT_EQ(objects[0].state.uv.y, static_cast<float>(-500.0 * static_cast<double>(0.001f)));
+    EXPECT_EQ(objects[0].state.light, 1.0f);
+    EXPECT_EQ(random.State(), state);
+}
+
+struct FountainBreaths
+{
+    std::size_t draws = 0;
+    std::size_t drops = 0;
+    std::size_t dropsBetweenFrames = 0;
+};
+
+// Lorencia's fountain drawn `draws` times at `rate`, one step before each draw, with the pool and a pose of five
+// bones; each drop is freed after its draw, so the pool never fills.
+FountainBreaths BreatheTheFountain(Client::Kernel::StepRate rate, std::size_t draws)
+{
+    const FourMeshModels models;
+    std::vector<WorldObject> objects{
+        ObjectAt(Client::WorldObjects::Waterspout, 200.0f, 100.0f, Lorencia, Client::WorldObjects::ObjectScene::Other)};
+    constexpr std::size_t PoseBones = 5;
+    Client::Kernel::PoseBuffer pose;
+    pose.bones.resize(PoseBones);
+    Client::Kernel::StepTime time(rate);
+    Client::Crt::CrtRandom random(7);
+    Client::Particles::Particles particles;
+    std::vector<std::size_t> made;
+    particles.Record(&made);
+    FountainBreaths breaths{.draws = draws};
+    for (std::size_t draw = 0; draw < draws; ++draw)
+    {
+        time.Advance();
+        const bool drawnFrame = time.DrawnFrame();
+        ModelBatch batch;
+        const auto drawn = DrawGame(batch, models, objects,
+                                    {.map = Lorencia,
+                                     .random = &random,
+                                     .worldClock = 1500.0f,
+                                     .particles = &particles,
+                                     .retainedPose = &pose,
+                                     .time = &time});
+        EXPECT_TRUE(drawn.HasValue()) << drawn.Error();
+        time.Drawn();
+        breaths.drops += made.size();
+        breaths.dropsBetweenFrames += drawnFrame ? 0 : made.size();
+        for (const std::size_t slot : made)
+            particles.All()[slot].alive = false;
+        made.clear();
+    }
+    particles.Record(nullptr);
+    return breaths;
+}
+
+// At 60 the fountain breathes its 0x5f2/0 in any draw, not only in the 21.33 drawn frames a second, and as many a
+// second as the original's rand() % 2 once per drawn frame (0x60303c).
+TEST(WorldObjectsDrawingTest, AtSixtyTheFountainBreathesInAnyDrawAsOftenASecond)
+{
+    constexpr std::size_t Seconds = 120;
+    constexpr std::size_t OriginalFramesEveryThreeSeconds = 64;
+    constexpr std::size_t ThreeSeconds = 3;
+    constexpr std::size_t SixtyDraws = Seconds * static_cast<std::size_t>(Client::Kernel::StepRate::Sixty);
+    constexpr std::size_t OriginalDraws = Seconds / ThreeSeconds * OriginalFramesEveryThreeSeconds;
+
+    const FountainBreaths sixty = BreatheTheFountain(Client::Kernel::StepRate::Sixty, SixtyDraws);
+    const FountainBreaths original = BreatheTheFountain(Client::Kernel::StepRate::Original, OriginalDraws);
+
+    EXPECT_EQ(original.dropsBetweenFrames, 0u);
+    EXPECT_GT(sixty.dropsBetweenFrames, sixty.drops / 2);
+    EXPECT_NEAR(static_cast<double>(sixty.drops) / static_cast<double>(original.drops), 1.0, 0.08);
 }
 
 // 0x52dc2d..0x52dc50: the retained +0x16c decides the common rand and the blend change, even in a type that has no
@@ -1529,7 +1619,7 @@ TEST(WorldObjectsDrawingTest, TheTwoRedWhirlpoolsAddUp)
     std::vector<WorldObject> objects{ObjectAt(RedWhirlpool, 0.0f, 0.0f), ObjectAt(RedWhirlpool, 0.0f, 0.0f)};
     ModelBatch batch;
     Draw(batch, models, objects);
-    StepWorldObjects(objects, Login, models);
+    StepWorldObjects(objects, Login, models, Client::Kernel::OriginalStepTime());
     Draw(batch, models, objects);
     EXPECT_EQ(VerticesWith(batch, ModelBlend::Additive), 2u * 2u * 3u);
     EXPECT_EQ(batch.Vertices().size(), 2u * 2u * 3u);
@@ -1544,7 +1634,7 @@ TEST(WorldObjectsDrawingTest, TheDarkWhirlpoolGoesSubtractive)
     ModelBatch batch;
     Draw(batch, models, objects);
     EXPECT_TRUE(batch.Vertices().empty());
-    StepWorldObjects(objects, Login, models);
+    StepWorldObjects(objects, Login, models, Client::Kernel::OriginalStepTime());
     Draw(batch, models, objects);
     ASSERT_EQ(batch.Commands().size(), 1u);
     EXPECT_EQ(batch.Commands()[0].state.blend, ModelBlend::Subtractive);
@@ -1568,7 +1658,7 @@ TEST(WorldObjectsDrawingTest, AnObjectThatLeavesTheViewStopsStepping)
         Client::Terrain::TerrainPolygonOf(Client::Terrain::CullingScene::Game, 0, {14350.0f, 12050.0f, 165.0f}, -45.0f);
     Draw(batch, models, objects, away);
     EXPECT_FALSE(objects[0].seen);
-    StepWorldObjects(objects, Login, models);
+    StepWorldObjects(objects, Login, models, Client::Kernel::OriginalStepTime());
     EXPECT_EQ(objects[0].alpha, 0.0f) << "no avanzó";
 }
 
@@ -1582,7 +1672,7 @@ TEST(WorldObjectsDrawingTest, TheObjectsStepSectorBySector)
     ModelBatch batch;
     Draw(batch, models, objects);
     std::vector<float> order;
-    StepWorldObjects(objects, Login, models,
+    StepWorldObjects(objects, Login, models, Client::Kernel::OriginalStepTime(),
                      [&order](WorldObject& object)
                      {
                          order.push_back(object.transform.position.x);
@@ -1599,7 +1689,7 @@ TEST(WorldObjectsDrawingTest, ASpecialObjectIsSteppedByItsOwner)
     ModelBatch batch;
     Draw(batch, models, objects);
     int calls = 0;
-    StepWorldObjects(objects, Login, models,
+    StepWorldObjects(objects, Login, models, Client::Kernel::OriginalStepTime(),
                      [&calls](WorldObject&)
                      {
                          ++calls;

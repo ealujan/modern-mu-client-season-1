@@ -348,6 +348,27 @@ TEST_F(GameHangingTest, AHandWhoseModelNobodyLoadsDrawsNothing)
     EXPECT_EQ(m_random.State(), AfterRandoms(5));
 }
 
+// 0x51257f: an Iron Wheel (0x17b, 49 bones, the sword 0xa20 in its right hand) whose slot a Beam Knight (0x17e) used
+// before keeps that knight's left bone, 70. 0x509340 reads a hand's bone only to hang its item, and the left one has
+// none.
+TEST_F(GameHangingTest, AnEmptyHandsBoneIsNotLookedAt)
+{
+    constexpr std::uint16_t IronWheel = 0x17b;
+    constexpr std::uint16_t IronWheelSword = 0xa20;
+    constexpr std::uint8_t IronWheelRightBone = 23;
+    constexpr std::uint8_t BeamKnightLeftBone = 70;
+    const HangingModels models({});
+    m_actor.type = IronWheel;
+    m_actor.hands[0].model = IronWheelSword;
+    m_actor.hands[0].bone = IronWheelRightBone;
+    m_actor.hands[1].bone = BeamKnightLeftBone;
+    ASSERT_LE(m_body.size(), BeamKnightLeftBone);
+
+    const auto result = Client::Actors::Drawing::DrawGameHanging(m_actor, Pass(models));
+
+    ASSERT_TRUE(result.HasValue()) << result.Error();
+}
+
 // 0x50e896..0x50e9ea: the flash of 0x21d at −150 from the hand's bone, with the light of level 7 (0.5, 0.4 and 0.3 of
 // [ebp+0xc]). The reds (+0x375 from 6) and +0x1d6 at 4 do not carry it.
 TEST_F(GameHangingTest, TheHandSwordFlareUsesTheLevelLight)

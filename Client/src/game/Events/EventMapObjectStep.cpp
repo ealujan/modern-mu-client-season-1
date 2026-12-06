@@ -9,6 +9,7 @@
 #include "Particles/Particles.h"
 #include "Particles/PortableParticleTrigonometry.h"
 #include "Terrain/DynamicWorldLight.h"
+#include "Kernel/StepTime.h"
 #include "Kernel/WorldObject.h"
 #include "Audio/SoundId.h"
 
@@ -76,7 +77,7 @@ Core::Expected<void, std::string> StepDevilSquarePrelude(Crt::CrtRandom& random,
     const std::optional<std::int32_t> clock = Math::OriginalFtolLow(static_cast<double>(globals.worldClock));
     if (!clock)
         return Core::Unexpected(std::string("0x604acf: el reloj del mundo no tiene un ftol acreditado"));
-    if (*clock % FlashPeriod < FlashWindow && random.Next() % FlashOdds == 0)
+    if (*clock % FlashPeriod < FlashWindow && Kernel::TimeOf(globals).Chance(FlashOdds, random.Next())) // 0x604aee
     {
         const double level = static_cast<double>(random.Next() % FlashSpan + FlashBase) * Tenth;
         const glm::vec3 color{F32(level * FlashRed), F32(level * FlashGreen), F32(level * FlashBlue)};

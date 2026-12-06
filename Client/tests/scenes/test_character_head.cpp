@@ -1,6 +1,8 @@
 #include "Kernel/CharacterHead.h"
 
 #include "Crt/CrtRandom.h"
+#include "Kernel/LoopTiming.h"
+#include "Kernel/StepTime.h"
 #include "Math/X87.h"
 #include "Math/OriginalAngles.h"
 
@@ -122,6 +124,58 @@ TEST(CharacterHeadTest, TheHeroOnlyTurns)
     EXPECT_EQ(random.State(), before);
     EXPECT_FLOAT_EQ(state.angles.x, 10.0f);
     EXPECT_FLOAT_EQ(state.angles.y, 2.0f);
+}
+
+// ADR 0030: at 60 a head turns as far in the same wall time, 200 ms here (five steps of 40 ms, twelve of 1/60 s).
+TEST(CharacterHeadTest, AtSixtyAHeadTurnsAsFarInTheSameTime)
+{
+    using Client::Kernel::StepRate;
+    using Client::Kernel::StepTime;
+    constexpr int OriginalSteps = 5;
+    constexpr int SixtySteps = 12;
+    constexpr float Tolerance = 0.01f;
+    CrtRandom random(3);
+    CharacterHead original{.angles = {0.0f, 0.0f}, .target = {100.0f, 30.0f}};
+    CharacterHead sixty = original;
+    StepTime time(StepRate::Sixty);
+
+    for (int step = 0; step < OriginalSteps; ++step)
+        StepCharacterHead(original, false, random);
+    for (int step = 0; step < SixtySteps; ++step)
+    {
+        time.Advance();
+        StepCharacterHead(sixty, false, random, time);
+    }
+
+    EXPECT_NEAR(sixty.angles.x, original.angles.x, Tolerance);
+    EXPECT_NEAR(sixty.angles.y, original.angles.y, Tolerance);
+}
+
+// ADR 0030: at 60 a head looks somewhere new as often in a second as at 25 (one step in 32, at random).
+TEST(CharacterHeadTest, AtSixtyAHeadLooksSomewhereNewAsOftenInASecond)
+{
+    using Client::Kernel::StepRate;
+    using Client::Kernel::StepTime;
+    constexpr int Seconds = 200;
+    const auto lookedAway = [](StepRate rate, int steps)
+    {
+        CrtRandom random(7);
+        StepTime time(rate);
+        CharacterHead head;
+        int looks = 0;
+        for (int step = 0; step < steps; ++step)
+        {
+            time.Advance();
+            const glm::vec2 before = head.target;
+            StepCharacterHead(head, true, random, time);
+            looks += head.target != before ? 1 : 0;
+        }
+        return looks;
+    };
+    const int original = lookedAway(StepRate::Original, Seconds * 25);
+    const int sixty = lookedAway(StepRate::Sixty, Seconds * 60);
+
+    EXPECT_NEAR(sixty, original, original / 6);
 }
 
 // 0x4e96f0: the difference, or the way round the other side, and with the third argument, unsigned.

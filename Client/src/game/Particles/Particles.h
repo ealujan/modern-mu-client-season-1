@@ -2,8 +2,10 @@
 
 #include "Core/Expected.h"
 #include "GameApi.h"
+#include "Kernel/StepChange.h"
 #include "Maps/MapId.h"
 #include "Particles/ParticleOwner.h"
+#include "Particles/StepEmissions.h"
 #include "Audio/SoundId.h"
 
 #include <glm/ext/vector_float2.hpp>
@@ -215,6 +217,10 @@ struct Particle
     glm::vec3 start{};           // +0x6c
     // In the Kalima families this identity is the owner; the DWORD `owner` above only keeps the legacy API.
     ParticleOwner typedOwner{};
+    // MuRet's own (ADR 0030): what the particle's last original step changed, for the 60 FPS steps up to the next mark.
+    Kernel::StepChange stepChange{};
+    // MuRet's own (ADR 0030): what its last own step left for the draw, for the 60 FPS steps up to the next mark.
+    StepEmissions emissions{};
 };
 
 // 0x7609bb8 (x, y), between −1.7 and 1.7, and its change per step, 0x7609bc4, between −0.6 and 0.6.
@@ -347,8 +353,13 @@ public:
     [[nodiscard]] bool Any() const;
     [[nodiscard]] ParticleWind& Wind();
     [[nodiscard]] const ParticleWind& Wind() const;
+    // Adds the slot of each particle made from now on to `journal`, until it is called with nullptr; returns the
+    // journal it replaces.
+    std::vector<std::size_t>* Record(std::vector<std::size_t>* journal) noexcept;
 
 private:
+    // The slot made, also in the journal.
+    std::size_t Made(std::size_t slot);
     [[nodiscard]] Core::Expected<std::optional<std::size_t>, ParticleError>
     CreateImpl(const ParticleSpawn& spawn, float legacyClock, const float* worldClock, Crt::CrtRandom& random,
                std::uint32_t owner, IParticleTrigonometry* trigonometry,
@@ -357,6 +368,7 @@ private:
     // On the heap: the scene that holds it must fit on the stack.
     std::vector<Particle> m_particles = std::vector<Particle>(ParticleCount);
     ParticleWind m_wind;
+    std::vector<std::size_t>* m_journal = nullptr;
 };
 
 // 0x4e98d0: the position plus the speed rotated by AngleMatrix of the angles, each sum in 53 bits.
@@ -412,5 +424,10 @@ StepParticlesChecked(Particles& particles, Crt::CrtRandom& random, std::referenc
                      Terrain::TerrainLighting* lighting, const ParticleActorHands& actorHands,
                      const ParticleOwnerBones& ownerBones, const std::function<void(Audio::SoundId)>& sound,
                      const ParticleOwnerStates& ownerStates = {}, FrameSprites* sprites = nullptr);
+
+// MuRet's (ADR 0030): a turning orbit 60f/0, /3 or /4 where it stands `sinceTheMark` of an original step after its last
+// own step: on its circle (0x5471bd) at the life it would have then; at 0, where that step left it. Any other particle
+// stays as it is, and so does an orbit the trigonometry rejects.
+GAME_API void PlaceTheOrbit(Particle& particle, float sinceTheMark, IParticleTrigonometry& trigonometry);
 
 } // namespace Client::Particles

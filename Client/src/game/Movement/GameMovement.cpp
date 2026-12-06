@@ -952,7 +952,8 @@ Core::Expected<void, std::string> FaceTheMouse(Kernel::ActorState& hero, const H
                            .mouseY = context.input.mouseY,
                            .centerX = center,
                            .headTurningAllowed = !keepsTheHead && hero.animation.action != 0x3e,
-                           .sendFacing = context.sendFacing});
+                           .sendFacing = context.sendFacing,
+                           .time = &context.world.Time()});
 }
 
 } // namespace

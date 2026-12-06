@@ -1,6 +1,8 @@
 #include "Terrain/GroundMarks.h"
 
 #include "Crt/CrtRandom.h"
+#include "Kernel/LoopTiming.h"
+#include "Kernel/StepTime.h"
 #include "Data/Terrain/TerrainHeights.h"
 #include "Render/ModelBatch.h"
 #include "Render/Pass3D.h"
@@ -17,6 +19,7 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <tuple>
 
 // Client::Terrain::AddGroundMark, StepGroundMarks and DrawGroundMarks: the table at 0x760cab0 that 0x548fe0 fills,
 // 0x549090 ages and 0x549130 draws (06 § Las marcas del suelo).
@@ -86,6 +89,41 @@ ModelBatch BatchBeforeTheMarks()
     batch.SetState(ModelDrawState{
         .texture = TextureSlot{0x32}, .blend = ModelBlend::Alpha, .depthTest = false, .cullEnabled = true});
     return batch;
+}
+// ADR 0030: at 60 a blood mark lives and grows for the original pace's time, and a shrinking one turns off as soon.
+TEST(GroundMarksTest, AtSixtyAMarkAgesInTheOriginalsTime)
+{
+    constexpr int SixtyStepsPerOriginalSecond = 60;
+    constexpr int OriginalStepsPerSecond = 25;
+    const auto age = [](const Client::Kernel::StepTime& time, Client::Kernel::StepTime* advanced, int steps)
+    {
+        GroundMarkTable marks{};
+        marks[0] = LiveMark(BloodType, 20);
+        marks[1] = LiveMark(7, 1000);
+        marks[1].size = 1.0f;
+        int bloodSteps = 0;
+        int shrinkSteps = 0;
+        for (int step = 1; step <= steps; ++step)
+        {
+            if (advanced != nullptr)
+                advanced->Advance();
+            StepGroundMarks(marks, time);
+            if (bloodSteps == 0 && !marks[0].live)
+                bloodSteps = step;
+            if (shrinkSteps == 0 && !marks[1].live)
+                shrinkSteps = step;
+        }
+        return std::tuple{bloodSteps, shrinkSteps, marks[0].size};
+    };
+    Client::Kernel::StepTime sixty(Client::Kernel::StepRate::Sixty);
+    const auto [originalBlood, originalShrink, originalSize] =
+        age(Client::Kernel::OriginalStepTime(), nullptr, OriginalStepsPerSecond);
+    const auto [sixtyBlood, sixtyShrink, sixtySize] = age(sixty, &sixty, SixtyStepsPerOriginalSecond);
+    constexpr double OriginalStepMs = 40.0;
+    constexpr double SixtyStepMs = 1000.0 / 60.0;
+    EXPECT_NEAR(sixtyBlood * SixtyStepMs, originalBlood * OriginalStepMs, OriginalStepMs);
+    EXPECT_NEAR(sixtyShrink * SixtyStepMs, originalShrink * OriginalStepMs, OriginalStepMs);
+    EXPECT_NEAR(sixtySize, originalSize, 0.004f);
 }
 } // namespace
 

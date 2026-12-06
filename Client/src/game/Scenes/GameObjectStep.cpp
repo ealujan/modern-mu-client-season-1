@@ -16,6 +16,7 @@
 #include "Kernel/JointRequest.h"
 #include "Kernel/ModelEffectArguments.h"
 #include "Kernel/ObjectPass.h"
+#include "Kernel/StepTime.h"
 #include "Kernel/WorldObject.h"
 #include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
@@ -78,6 +79,9 @@ struct ObjectPreludes
     std::int32_t icarusSelector = 0;
     // The step's clock, which the Blood Castles' prelude reads first (0x6062e6).
     float worldClock = 0.0f;
+    // Whether the step crossed an original one: the preludes, the selections they hand the seen objects and the
+    // collapse run only then (ADR 0030).
+    bool referenceStep = true;
 };
 
 // The step's clock for the objects, in whole ms.
@@ -188,7 +192,8 @@ Core::Expected<ObjectPreludes, std::string> RunTheObjectPreludes(GameFrame& fram
     Kernel::WorldState& world = *frame.context.world;
     const Maps::MapId map = world.CurrentMap();
     ObjectPreludes preludes;
-    if (Maps::IsKalimaMap(map))
+    preludes.referenceStep = world.Time().ReferenceStep(); // 0x6061c0
+    if (Maps::IsKalimaMap(map) && preludes.referenceStep)
     {
         // 0x606572 before the early return and the 0x60657a reset, even without a seen object.
         const auto selector = MapScripts::Kalima::StepKalimaObjectPrelude(world, *frame.context.cloth);
@@ -198,20 +203,20 @@ Core::Expected<ObjectPreludes, std::string> RunTheObjectPreludes(GameFrame& fram
         // 0x6063d0: not Icarus; 0x4055b0 and 0x42c500 return AL 0 for Kalima, without using the selector.
     }
     preludes.chaosCastle = Maps::IsChaosCastle(map);
-    if (preludes.chaosCastle)
+    if (preludes.chaosCastle && preludes.referenceStep)
         if (auto stepped = StepTheChaosCastlePrelude(frame, preludes); !stepped.HasValue())
             return Core::Unexpected(stepped.Error());
-    if (map == IcarusMap)
+    if (map == IcarusMap && preludes.referenceStep)
         if (auto stepped = StepTheIcarusPrelude(frame, preludes); !stepped.HasValue())
             return Core::Unexpected(stepped.Error());
     // 0x6062e6: the Blood Castles, also before the early return, with the step's clock.
     preludes.worldClock = ObjectClockOf(frame);
-    if (IsBloodCastle(map))
+    if (IsBloodCastle(map) && preludes.referenceStep)
         if (auto orb = Events::StepBloodCastlePrelude(frame.context.cloth->random, world.Hero().position,
                                                       &world.Particles(), preludes.worldClock);
             !orb.HasValue())
             return Core::Unexpected(orb.Error());
-    if (map == CastleSiegeMap)
+    if (map == CastleSiegeMap && preludes.referenceStep)
         if (auto stepped = StepTheCastleSiegePrelude(frame); !stepped.HasValue())
             return Core::Unexpected(stepped.Error());
     return preludes;
@@ -251,7 +256,8 @@ Kernel::ObjectStepGlobals ObjectStepGlobalsOf(GameFrame& frame, float worldClock
         .systemTime = [&frame]() { return SystemTimeOf(frame); },
         .trialsAmbientTime = &world.States().worldObjects.trialsAmbientTime,
         .siegeActive = &world.CastleFlags().siegeActive,
-        .siegeCrownFlags = &world.CastleFlags().castleFlags7239e4};
+        .siegeCrownFlags = &world.CastleFlags().castleFlags7239e4,
+        .time = &world.Time()};
 }
 
 // 0x6063d0 → 0x42c500 on 30, with the step's clock.
@@ -278,6 +284,8 @@ WorldObjects::AfterObjectStep AfterTheSeenObject(Kernel::WorldState& world, Obje
     if (map == CastleSiegeMap)
         return [&world, worldClock](Kernel::WorldObject& object)
         { return StepTheCastleSeenObject(world, object, worldClock); };
+    if (!preludes.referenceStep)
+        return {};
     if (preludes.chaosCastle)
         return [&world, &preludes](Kernel::WorldObject& object) -> Core::Expected<void, std::string>
         {
@@ -317,15 +325,18 @@ Core::Expected<void, std::string> StepTheObjects(GameFrame& frame)
                                                         .heroZ = world.Hero().position.z,
                                                         .cameraShake = &CameraInputState(frame).shake,
                                                         .attributes = MapTerrain(frame).attributes.get()};
-    const WorldObjects::AfterObjectStep collapse = [&collapseContext](Kernel::WorldObject& object)
-    { return Events::CollapseTheObject(object, collapseContext); };
+    WorldObjects::AfterObjectStep collapse;
+    if (preludes.Value().referenceStep)
+        collapse = [&collapseContext](Kernel::WorldObject& object)
+        { return Events::CollapseTheObject(object, collapseContext); };
     // Without a seen object (before the first draw that reaches 0x6046a0), 0x606560 steps none of them: the collapse
     // with the living ones and the count remain (0x606610).
     if (std::ranges::none_of(objects, [](const Kernel::WorldObject& object) { return object.alive && object.seen; }))
     {
         if (auto walked = WorldObjects::WalkTheObjectSectors(objects, {}, collapse); !walked.HasValue())
             return Core::Unexpected(walked.Error() + ", en el " + MapText(map));
-        Events::CountDownTheObjectCollapse(world.ObjectCollapse());
+        if (preludes.Value().referenceStep)
+            Events::CountDownTheObjectCollapse(world.ObjectCollapse());
         return {};
     }
     if (!HasTheObjectCases(map, preludes.Value()))
@@ -339,7 +350,8 @@ Core::Expected<void, std::string> StepTheObjects(GameFrame& frame)
         !stepped.HasValue())
         return Core::Unexpected(stepped.Error() + ", en el " + MapText(map));
     // 0x606610..0x606618: the collapse count, at the end of each step.
-    Events::CountDownTheObjectCollapse(world.ObjectCollapse());
+    if (preludes.Value().referenceStep)
+        Events::CountDownTheObjectCollapse(world.ObjectCollapse());
     return {};
 }
 } // namespace Client::Scenes

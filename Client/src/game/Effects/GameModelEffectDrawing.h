@@ -17,6 +17,7 @@ namespace Client::Kernel
 {
 struct GameObjectPass;
 class IEffectSpawner;
+class StepTime;
 struct WorldObject;
 } // namespace Client::Kernel
 
@@ -96,6 +97,8 @@ struct ModelEffectDrawResources
     std::function<std::span<const Math::BoneTransform>()> posedBones{};
     // Who creates those stones and fragments. nullptr: they stop at their address.
     const Kernel::IEffectSpawner* effectSpawner = nullptr;
+    // The world's time base, for what an original frame draws per drawn frame (ADR 0030); without it, the original's.
+    const Kernel::StepTime* time = nullptr;
 };
 [[nodiscard]] GAME_API Core::Expected<void, std::string>
 DrawGameModelEffects(Render::ModelBatch& batch, const Models::IModelLibrary& models,

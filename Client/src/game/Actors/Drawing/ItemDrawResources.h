@@ -12,6 +12,7 @@ namespace Client::Kernel
 {
 struct ObjectModelStepState;
 struct PoseBuffer;
+class StepTime;
 } // namespace Client::Kernel
 
 namespace Client::Crt
@@ -54,6 +55,8 @@ struct ItemDrawResources
     Maps::MapId map{};
     bool originalFrame = true;
     std::uint8_t glowDetail = Models::DefaultGlowDetail;
+    // The world's time base (ADR 0030); without it, the original's.
+    const Kernel::StepTime* time = nullptr;
 };
 
 // Sets up `special` and `item` on `resources`, except what the items create in other modules (Session/ItemCreators.h).

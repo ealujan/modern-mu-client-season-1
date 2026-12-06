@@ -33,6 +33,7 @@ struct LeafWeather;
 namespace Client::Kernel
 {
 struct ActorState;
+class StepTime;
 } // namespace Client::Kernel
 
 // 0x637082 → 0x530490: tables and globals borrowed from the durable world, before birds and fish.
@@ -59,6 +60,8 @@ struct GameLeafContext
     // Only the cloud creators 0x443990/0x435600: Movement/angles and the real state of 0x508940.
     Kernel::ActorState* cloudHero = nullptr;
     Actors::MovementSpeedSharedState* movementSpeed = nullptr;
+    // ADR 0030: the motions per step and the rain's ramp on the 40 ms marks; nullptr is the original's.
+    const Kernel::StepTime* time = nullptr;
 };
 
 // Keeps the executed prefix if a binding is missing; never goes on with skipped effects.

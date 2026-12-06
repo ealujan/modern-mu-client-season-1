@@ -1,6 +1,8 @@
 #include "Kernel/CharacterAppearance.h"
 #include "Models/IModelLibrary.h"
 #include "Actors/CharacterAnimation.h"
+#include "Kernel/LoopTiming.h"
+#include "Kernel/StepTime.h"
 
 #include "Data/Models/Model.h"
 #include "Models/Skeleton.h"
@@ -79,8 +81,26 @@ TEST(CharacterMotionAnimationTest, AttachmentsAdvanceWingsAtTheRateOfTheBodyActi
     Client::Actors::CharacterAnimation animation;
     animation.body.action = 30;
 
-    Client::Actors::StepCharacterAttachments(animation, appearance, models);
-    Client::Actors::StepCharacterAttachments(animation, appearance, models);
+    Client::Actors::StepCharacterAttachments(animation, appearance, models, Client::Kernel::OriginalStepTime());
+    Client::Actors::StepCharacterAttachments(animation, appearance, models, Client::Kernel::OriginalStepTime());
 
+    EXPECT_FLOAT_EQ(animation.wings.state.frame, 1.0f);
+}
+
+// At 60 a step is 1/60 s: the wings take their keys once an original frame passed, two steps after, at the third.
+TEST(CharacterMotionAnimationTest, AtSixtyTheWingsTakeTheirKeysInTheOriginalsTime)
+{
+    WalkingModels models;
+    models.skeleton.actions[0] = {.repeats = true, .speed = 0.8f, .keyCount = 20};
+    Client::Kernel::CharacterAppearance appearance;
+    appearance.wings = std::uint16_t{0x1a12};
+    Client::Actors::CharacterAnimation animation;
+    animation.body.action = 30;
+    const Client::Kernel::StepTime sixty(Client::Kernel::StepRate::Sixty);
+
+    Client::Actors::StepCharacterAttachments(animation, appearance, models, sixty);
+    Client::Actors::StepCharacterAttachments(animation, appearance, models, sixty);
+    EXPECT_FLOAT_EQ(animation.wings.state.frame, 0.0f);
+    Client::Actors::StepCharacterAttachments(animation, appearance, models, sixty);
     EXPECT_FLOAT_EQ(animation.wings.state.frame, 1.0f);
 }

@@ -3,6 +3,7 @@
 #include "Core/Expected.h"
 #include "Data/Terrain/TerrainHeights.h"
 #include "GameApi.h"
+#include "Kernel/StepTime.h"
 #include "Render/ModelBatch.h"
 
 #include <glm/ext/vector_float3.hpp>
@@ -71,8 +72,9 @@ AddGroundMark(GroundMarkTable& marks, const GroundMarkRequest& request, Crt::Crt
 
 // 0x549090, from the game step (0x63712d): lowers the life of each live mark. 0x5e3 grows 0.004 per side; 0x5e3,
 // 0x5e4 and 0x606 take the color (0.1, 0, 0), turn off without life and, below 50, carry the alpha at life · 0.02. 7
-// shrinks the side by 0.05 and turns off below 0.1. No rand().
-GAME_API void StepGroundMarks(GroundMarkTable& marks);
+// shrinks the side by 0.05 and turns off below 0.1. No rand(). ADR 0030: the life counts the 40 ms marks, and the
+// growth and the shrink go by the step's share.
+GAME_API void StepGroundMarks(GroundMarkTable& marks, const Kernel::StepTime& time = Kernel::OriginalStepTime());
 
 // The components of the slot's texture (+0x28 of the 0x7d3a198 slot): no value for a slot MuRet did not upload.
 using SlotComponents = std::function<std::optional<std::uint8_t>(std::int32_t slot)>;

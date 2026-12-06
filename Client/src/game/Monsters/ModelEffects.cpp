@@ -24,12 +24,14 @@
 #include "Effects/ModelEffects.h"
 #include "Actors/Drawing/PosePublishing.h"
 #include "Kernel/PoseBuffer.h"
+#include "Kernel/StepTime.h"
 #include "Joints/FaunaJointCreation.h"
 #include "Assets/FaunaModels.h"
 #include "Kernel/DrawTailState.h"
 #include "Kernel/WorldState.h"
 #include "Terrain/GroundMarks.h"
 #include "Kernel/JointRequest.h"
+#include "Particles/ObjectFire.h"
 #include "Particles/Particles.h"
 #include "Particles/PortableParticleTrigonometry.h"
 #include "Particles/SelectionParticleKernels.h"
@@ -86,6 +88,8 @@ glm::vec3 BonePoint(const Kernel::ActorState& actor, std::size_t bone, const glm
 Result Emit(ModelEffectsPass& pass, std::uint32_t address, std::int32_t type, std::int32_t subtype,
             const glm::vec3& position, const glm::vec3& angles, const glm::vec3& light)
 {
+    if (!pass.emits)
+        return {};
     if (pass.particles == nullptr)
         return Core::Unexpected(std::format("{:#x}: faltan las partículas del modelo {:#x} (lugar {})", address,
                                             pass.actor.type, pass.slot));
@@ -109,6 +113,8 @@ Result Light(ModelEffectsPass& pass, std::string_view address, const glm::vec3& 
 Result Joint(ModelEffectsPass& pass, std::uint32_t address, std::int32_t type, std::int32_t subtype, glm::vec3 first,
              glm::vec3 second, glm::vec3 angles, float width)
 {
+    if (!pass.emits)
+        return {};
     const Kernel::JointRequest request{.type = type,
                                        .firstPosition = first,
                                        .secondPosition = second,
@@ -130,7 +136,8 @@ Result Joint(ModelEffectsPass& pass, std::uint32_t address, std::int32_t type, s
 // 0x41ed10(sonido, 0, 0) (CL10).
 void Sound(ModelEffectsPass& pass, Audio::SoundId sound)
 {
-    pass.world.RequestSound(sound);
+    if (pass.emits)
+        pass.world.RequestSound(sound);
 }
 
 // FLD of the world clock, _ftol and IDIV: the signed remainder.
@@ -256,10 +263,14 @@ Core::Expected<float, std::string> PoseTheModel(ModelEffectsPass& pass, std::uin
 }
 
 // The strike window of 0x431470: the frame from `first` and before the speed plus `first` (FLD of the speed stored as a
-// float, FADD and FCOMP with the frame on the x87). NaN does not enter.
-bool InTheStrike(float frame, float speed, float first)
+// float, FADD and FCOMP with the frame on the x87). NaN does not enter. At 60 the window is the step's share of the
+// speed, one step as in the original, and what the strike creates goes out on that step (ADR 0030).
+bool InTheStrike(ModelEffectsPass& pass, float frame, float speed, float first)
 {
-    return frame >= first && D(speed) + D(first) > D(frame);
+    const bool struck = frame >= first && D(pass.world.Time().Rate(speed)) + D(first) > D(frame); // 0x431470
+    if (struck)
+        pass.emits = true;
+    return struck;
 }
 
 // rand() % the model's bone count (MOVSX of +0x22).
@@ -323,7 +334,7 @@ Result StepThe185(ModelEffectsPass& pass)
 // earlier code left there: 0x549130 does not read it (only x and y).
 Result StepThe182(ModelEffectsPass& pass)
 {
-    if (Roll(pass, 5) != 0)
+    if (!pass.emits || Roll(pass, 5) != 0)
         return {};
     const Kernel::ActorState& actor = pass.actor;
     const double step = D(Bits(0x406a0ea1u)); // 3.657f (0x6ba1a8)
@@ -348,15 +359,16 @@ void StepThe177(ModelEffectsPass& pass)
 {
     Kernel::ActorState& actor = pass.actor;
     const std::uint8_t action = actor.animation.action;
+    const double step = D(pass.world.Time().Rate(Tenth)); // 0x5079c0
     if (action >= 3 && action <= 4)
     {
-        const double raised = D(actor.blendMeshLight) + D(Tenth);
+        const double raised = D(actor.blendMeshLight) + step;
         actor.blendMeshLight = F32(raised);
         if (raised > 1.0)
             actor.blendMeshLight = 1.0f;
         return;
     }
-    const double lowered = D(actor.blendMeshLight) - D(Tenth);
+    const double lowered = D(actor.blendMeshLight) - step;
     actor.blendMeshLight = F32(lowered);
     if (!(lowered >= 0.0))
         actor.blendMeshLight = 0.0f;
@@ -429,7 +441,8 @@ Result StepThe172(ModelEffectsPass& pass)
 Result StepThe15d(ModelEffectsPass& pass, float brightness)
 {
     Kernel::ActorState& actor = pass.actor;
-    actor.blendMeshLight = F32(static_cast<double>(Roll(pass, 10)) * D(Tenth));
+    if (pass.emits)
+        actor.blendMeshLight = F32(static_cast<double>(Roll(pass, 10)) * D(Tenth));
     if (actor.level != 2)
         return {};
     constexpr int Flames = 10;
@@ -626,6 +639,8 @@ Result StepThe17c(ModelEffectsPass& pass)
 Result Flame(ModelEffectsPass& pass, std::uint32_t address, std::int32_t subtype, const glm::vec3& position,
              const glm::vec3& angles, const glm::vec3& light, float scale)
 {
+    if (!pass.emits)
+        return {};
     if (pass.particles == nullptr)
         return Core::Unexpected(std::format("{:#x}: faltan las partículas del modelo {:#x} (lugar {})", address,
                                             pass.actor.type, pass.slot));
@@ -924,8 +939,9 @@ CaseResult StepTheKalimaGate(ModelEffectsPass& pass, double clock, double rate)
         // 0x43bea5 and 0x43bec6: the owner is 0; skipping a spawn with the pool full does not stop the second
         // attempt.
         for (const std::int16_t type : {std::int16_t{0xc8}, std::int16_t{0xc9}})
-            static_cast<void>(
-                pass.world.Map().effects.CreateStoneChip(type, actor.position, actor.angles, actor.light, pass.random));
+            if (pass.emits)
+                static_cast<void>(pass.world.Map().effects.CreateStoneChip(type, actor.position, actor.angles,
+                                                                           actor.light, pass.random));
     }
     actor.dword64 = 1;
     const auto pulse = Math::Detail::SineSumPC53(clock * rate, 1.0);
@@ -1167,6 +1183,8 @@ Result CrywolfNamedSprites(ModelEffectsPass& pass, std::uint32_t centerAddress)
 
 Result CrywolfPiercingStrike(ModelEffectsPass& pass)
 {
+    if (!pass.emits)
+        return {};
     // 0x431edc and 0x42f5e3 compute a turned speed in a local that is never read afterwards.
     static_cast<void>(pass.world.Map().effects.CreatePiercingEffect({.type = 0x115,
                                                                      .position = pass.actor.position,
@@ -1197,7 +1215,7 @@ Result StepTheCrywolfHelper(ModelEffectsPass& pass)
             return Core::Unexpected(speed.Error());
         if (action == 4)
         {
-            if (InTheStrike(frame, speed.Value(), 7.5f))
+            if (InTheStrike(pass, frame, speed.Value(), 7.5f))
                 return CrywolfHeavyStrike(pass);
             return {};
         }
@@ -1214,6 +1232,7 @@ Result StepTheCrywolfHelper(ModelEffectsPass& pass)
         if (stage != Siege || flag == 0)
             return {};
         flag = 0;
+        pass.emits = true;
         const glm::vec3 point = BonePoint(actor, 27, NoOffset);
         auto& effects = pass.world.Map().effects;
         const Kernel::ModelEffectArguments crater{
@@ -1243,7 +1262,7 @@ Result StepTheCrywolfHelper(ModelEffectsPass& pass)
             return Core::Unexpected(speed.Error());
         if (action == 3)
         {
-            if (InTheStrike(frame, speed.Value(), 6.5f))
+            if (InTheStrike(pass, frame, speed.Value(), 6.5f))
                 return CrywolfWaveStrike(pass);
             return {};
         }
@@ -1261,7 +1280,7 @@ Result StepTheCrywolfHelper(ModelEffectsPass& pass)
             const auto speed = SpeedOf(pass, 0x431d9e);
             if (!speed.HasValue())
                 return Core::Unexpected(speed.Error());
-            if (InTheStrike(frame, speed.Value(), 2.5f))
+            if (InTheStrike(pass, frame, speed.Value(), 2.5f))
             {
                 const glm::vec3 point = BonePoint(actor, 20, {0, 0, 100});
                 if (actor.scale > 1.25f)
@@ -1292,7 +1311,7 @@ Result StepTheCrywolfHelper(ModelEffectsPass& pass)
             return Core::Unexpected(speed.Error());
         if (action == 4)
         {
-            if (InTheStrike(frame, speed.Value(), 5.5f))
+            if (InTheStrike(pass, frame, speed.Value(), 5.5f))
             {
                 const glm::vec3 first = CrywolfGlobalPoint(pass, 24);
                 const glm::vec3 second = CrywolfGlobalPoint(pass, 16);
@@ -1414,8 +1433,11 @@ Result StepTheHelpers(ModelEffectsPass& pass)
 
 Core::Expected<void, std::string> StepTheModelEffects(ModelEffectsPass& pass)
 {
-    // 0x506c82..0x506cc6: the local light at (1, 1, 1), the offset at 0 and s = ((rand() & 7) + 2) · 0.1f.
-    const float brightness = F32(static_cast<double>(pass.random.Next() % 8 + 2) * D(Tenth));
+    // 0x506c82..0x506cc6: the local light at (1, 1, 1), the offset at 0 and s = ((rand() & 7) + 2) · 0.1f, which at 60
+    // takes ten levels a second and glides to each.
+    const float drawn = F32(static_cast<double>(pass.random.Next() % 8 + 2) * D(Tenth));
+    const float brightness =
+        Particles::FlickeringIntensity(pass.actor.lightFlicker, drawn, pass.world.Time()); // 0x506cac
     const auto handled = StepTheTypeCase(pass, brightness);
     if (!handled.HasValue())
         return Core::Unexpected(handled.Error());

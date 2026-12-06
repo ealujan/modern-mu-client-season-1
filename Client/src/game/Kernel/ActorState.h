@@ -7,6 +7,7 @@
 #include "Models/Pose.h"
 #include "Protocol/FrontEnd/CharacterName.h"
 #include "Kernel/CharacterHead.h"
+#include "Kernel/LightFlicker.h"
 
 #include <glm/ext/vector_float3.hpp>
 
@@ -215,6 +216,8 @@ struct ActorState
     // +0x68: the blendMesh's light, which 0x4e9980 lowers to alpha when greater and never raises (Q-C112). 0x511290
     // sets it to 1.0 (0x512499).
     float blendMeshLight = 0.0f;
+    // MuRet's (ADR 0030): how the light that 0x505de0's cases draw in each step (s, 0x506cac) shows at 60.
+    LightFlicker lightFlicker{};
     // +0x6c and +0x70: the U and V of 0x4ef0c0's and 0x4ecc30's passes of the character and its parts (0x60cf70).
     // 0x511290 sets them to 0 (0x511d7b and 0x511d7e); 0x433b2f (0x1af on map 34) stores U, and 0x505de0's cases store
     // U for 0x186 and 0x16c and V for 0x189, 0x16f, 0x16d and 0x161 (Monsters::StepTheModelEffects).

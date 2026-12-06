@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "Kernel/JointRequest.h"
+#include "Kernel/StepTime.h"
 #include "Maps/MapId.h"
 #include "Math/OriginalRotation.h"
 
@@ -99,5 +100,10 @@ public:
     // Pure boundary without mutations: SineProductPC53(double(phase), F32 bits 0x3ecccccd). Returns the retained
     // product before adding 0.5 PC53 and storing F32; profile errors when reached.
     [[nodiscard]] virtual Core::Expected<double, std::error_code> OscillationProductPC53(float phase) = 0;
+    // ADR 0030: the world's time base.
+    [[nodiscard]] virtual const Kernel::StepTime& Time()
+    {
+        return Kernel::OriginalStepTime();
+    }
 };
 } // namespace Client::Fauna

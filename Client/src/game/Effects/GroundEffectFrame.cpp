@@ -39,7 +39,8 @@ Core::Expected<void, std::string> GroundEffectFrame::Draw(Render::ModelBatch& ba
                                                 .worldClock = m_worldClock,
                                                 .map = *m_map,
                                                 .kalima = m_kalimaSnapshot.get(),
-                                                .ownerPosition = resources.ownerPosition};
+                                                .ownerPosition = resources.ownerPosition,
+                                                .time = resources.time};
     return Effects::DrawGroundEffects(batch, m_replayEffects, replay);
 }
 

@@ -3,6 +3,8 @@
 
 #include "Core/PixelSize.h"
 #include "Data/Models/Model.h"
+#include "Kernel/LoopTiming.h"
+#include "Kernel/StepTime.h"
 #include "Math/HalfLifeMath.h"
 #include "Models/Pose.h"
 #include "Models/Skeleton.h"
@@ -156,6 +158,20 @@ TEST(CreatePreviewTest, ActionOneThenZero)
     EXPECT_EQ(preview.characterClass, 3u);
     EXPECT_EQ(preview.animation.action, 1u);
     EXPECT_FLOAT_EQ(preview.animation.frame, 0.0f);
+}
+
+// ADR 0030: at 60 the preview animates as fast in wall time, 5/12 of the original step's keys in each step.
+TEST(CreatePreviewTest, AtSixtyThePreviewAnimatesAsFastInTheSameTime)
+{
+    const FaceModels models;
+    CreatePreview preview;
+    ChoosePreviewClass(preview, 2, models);
+    Client::Kernel::StepTime time(Client::Kernel::StepRate::Sixty);
+    time.Advance();
+
+    StepPreview(preview, models, time);
+
+    EXPECT_FLOAT_EQ(preview.animation.frame, 0.25f);
 }
 
 TEST(CreatePreviewTest, DrawingKeepsTheClassOffsetForTheFollowingCommonStep)

@@ -13,6 +13,8 @@
 #include "Kernel/ActorState.h"
 #include "Render/TextureSlot.h"
 #include "Kernel/CharacterHead.h"
+#include "Kernel/LoopTiming.h"
+#include "Kernel/StepTime.h"
 #include "Actors/CharacterStep.h"
 #include "Session/CharacterStepHooks.h"
 #include "Assets/FaunaModels.h"
@@ -32,6 +34,7 @@
 #include "Effects/ModelEffects.h"
 
 #include <gtest/gtest.h>
+#include <glm/ext/vector_float2.hpp>
 
 #include <array>
 #include <bit>
@@ -280,6 +283,34 @@ TEST(ModelBodyTest, TheHeadOfAnotherModelLooksAtItsTarget)
     ASSERT_TRUE(Client::Monsters::SetTheModelHeadTarget(actor, pool, random).HasValue());
     CrtRandom expected(Seed);
     EXPECT_EQ(random.State(), Client::Tests::AfterDraws(Seed, expected.Next() % 32 == 0 ? 3 : 1).State());
+}
+
+// ADR 0030: at 60 a standing model looks somewhere new as often in a second as at 25 (one step in 32, at random).
+TEST(ModelBodyTest, AtSixtyAStandingModelLooksSomewhereNewAsOftenInASecond)
+{
+    using Client::Kernel::StepRate;
+    using Client::Kernel::StepTime;
+    constexpr int Seconds = 200;
+    const auto lookedAway = [](StepRate rate, int steps)
+    {
+        std::vector<Client::Kernel::ActorState> pool(1);
+        Client::Kernel::ActorState& actor = pool.front();
+        CrtRandom random(7);
+        StepTime time(rate);
+        int looks = 0;
+        for (int step = 0; step < steps; ++step)
+        {
+            time.Advance();
+            actor.headTurn.target = {};
+            EXPECT_TRUE(Client::Monsters::SetTheModelHeadTarget(actor, pool, random, time).HasValue());
+            looks += actor.headTurn.target != glm::vec2{} ? 1 : 0;
+        }
+        return looks;
+    };
+    const int original = lookedAway(StepRate::Original, Seconds * 25);
+    const int sixty = lookedAway(StepRate::Sixty, Seconds * 60);
+
+    EXPECT_NEAR(sixty, original, original / 6);
 }
 
 // A Monster02 (model 0x153) loaded by 0x612d90 into Assets::AssetsState::fauna steps outside the pool: it advances with

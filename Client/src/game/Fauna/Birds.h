@@ -11,6 +11,7 @@
 #include <system_error>
 
 #include "Fauna/IBirdStepServices.h"
+#include "Kernel/StepTime.h"
 #include "Maps/MapId.h"
 
 namespace Client::Crt
@@ -52,9 +53,11 @@ struct BirdStepTail
 
 // Ordinary tail 0x4468df..0x44696a, AFTER 0x445ec0 and BEFORE the audio/distance/0x4e9980. Rereads map and
 // tileAttributes only with timer<=0; the turn needs map 7 and the exact word 1. Always deactivates with state>=2 and
-// decrements the timer, even after deactivating. Does not include other handlers.
+// decrements the timer, even after deactivating. Does not include other handlers. At 60 the timer counts the reference
+// steps.
 GAME_API void FinishOrdinaryBirdMotion(const BirdStepTail& bird, const Maps::MapId& map,
-                                       const std::uint16_t& tileAttributes);
+                                       const std::uint16_t& tileAttributes,
+                                       const Kernel::StepTime& time = Kernel::OriginalStepTime());
 
 // Color of the AE/BC cases after the render. BC must call it after its first transform and reuse the result for both
 // sprites, without another draw or reinitialization between them. Other types: nullopt without consuming RNG; does

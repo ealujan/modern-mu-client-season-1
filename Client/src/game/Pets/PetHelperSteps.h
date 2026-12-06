@@ -18,6 +18,7 @@ namespace Client::Kernel
 {
 struct ActorState;
 struct HelperState;
+class StepTime;
 } // namespace Client::Kernel
 
 // The 0x444010 bodies of the pets other than the Dark Horse: the Uniria (0xc6), the Dinorant (0x110), the Fenrir
@@ -61,5 +62,5 @@ inline constexpr std::uint16_t GuardianAngelModel = static_cast<std::uint16_t>(T
 // (rand() & 15) − 8 in z, with rand() % 32 == 0 takes another speed (and another course if near), and raises or lowers
 // its z speed by 1.5 to stay between 100 and 200 above the rider.
 void FlyTheGuardianAngel(Kernel::HelperState& helper, const Kernel::ActorState& rider, glm::vec2 riderStart,
-                         Crt::CrtRandom& random);
+                         Crt::CrtRandom& random, const Kernel::StepTime& time);
 } // namespace Client::Pets

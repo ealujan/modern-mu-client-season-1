@@ -40,6 +40,7 @@ void FillItemDrawContexts(ItemSpecialDrawContext& special, ItemDrawContext& item
     item.modelState = &resources.modelState;
     item.map = resources.map;
     item.glowDetail = resources.glowDetail;
+    item.time = resources.time;
     item.poseBones = [carry]() { return std::span<const Math::BoneTransform>(carry->bones); };
 }
 } // namespace Client::Actors::Drawing

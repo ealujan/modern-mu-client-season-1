@@ -19,6 +19,7 @@
 #include "Actors/Drawing/CharacterDrawing.h"
 #include "Actors/Drawing/PosePublishing.h"
 #include "Kernel/PoseBuffer.h"
+#include "Kernel/StepTime.h"
 #include "Fauna/FaunaObject.h"
 #include "Fauna/FaunaState.h"
 #include "Fauna/Birds.h"
@@ -174,6 +175,9 @@ Core::Expected<void, std::string> BirdExtras(FaunaObject& bird, FaunaDrawContext
         return {};
     const auto position = BonePoint(context, bird, 11, {0, -50, 0}, false);
     static_cast<void>(context.sprites.Create(0x5d5, position, 1, {1, 0, 0}, 0, 0));
+    const Kernel::StepTime& time = context.time != nullptr ? *context.time : Kernel::OriginalStepTime();
+    if (!time.DrawnFrame()) // 0x446d1e
+        return {};
     if (context.particles == nullptr)
         return Core::Unexpected(std::string("446d1e: pool de partículas de fauna ausente"));
     const float clock =

@@ -16,6 +16,11 @@ namespace Client::Render
 class SpriteBatch;
 }
 
+namespace Client::Kernel
+{
+class StepTime;
+} // namespace Client::Kernel
+
 namespace Client::Render::Frame
 {
 class ITextDrawer;
@@ -129,6 +134,8 @@ struct MessageDrawContext
     // 0x77f31b8 and 0x77f31bc: the last text's size, in 640 × 480.
     std::int32_t& textWidth;
     std::int32_t& textHeight;
+    // The world's time base, for the blinks' count of drawn frames (ADR 0030); without it, the original's.
+    const Kernel::StepTime* time = nullptr;
 };
 
 // 0x5549a0(text, tail, head, length): cuts `text` at the first space from half minus 2 or at half plus 2, whichever

@@ -4,6 +4,8 @@
 
 #include <cstdint>
 #include <span>
+#include <utility>
+#include <vector>
 
 namespace Client::Particles
 {
@@ -33,6 +35,8 @@ bool FrameSprites::Create(std::uint16_t texture, const glm::vec3& position, floa
                         .rotation = rotation,
                         .alpha = 1.0f,
                         .seen = false};
+        if (m_journal != nullptr)
+            m_journal->push_back(sprite);
         return true;
     }
     return false;
@@ -55,6 +59,11 @@ void FrameSprites::Clear()
     {
         sprite.alive = false;
     }
+}
+
+std::vector<Sprite>* FrameSprites::Record(std::vector<Sprite>* journal) noexcept
+{
+    return std::exchange(m_journal, journal);
 }
 
 bool FrameSprites::Any() const

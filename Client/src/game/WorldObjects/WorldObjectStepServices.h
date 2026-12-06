@@ -23,8 +23,8 @@ struct TerrainLighting;
 namespace Client::WorldObjects
 {
 // 0x604ee9/0x604f5c: lamps 0x5a/0x96 of map 0, on the durable dynamic light.
-[[nodiscard]] Core::Expected<void, std::string>
-StepObjectLamp(const Kernel::WorldObject& object, Crt::CrtRandom& random, const Kernel::ObjectStepGlobals& globals);
+[[nodiscard]] Core::Expected<void, std::string> StepObjectLamp(Kernel::WorldObject& object, Crt::CrtRandom& random,
+                                                               const Kernel::ObjectStepGlobals& globals);
 
 // 0x6050d4: doors of map 2; zero RNG. The sound request follows the opening stores.
 [[nodiscard]] Core::Expected<void, std::string> StepDeviasObjectDoor(Kernel::WorldObject& object,
