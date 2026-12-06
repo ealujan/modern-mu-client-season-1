@@ -230,11 +230,6 @@ std::uint8_t ReadProtected(const std::uint8_t& value, std::uint8_t& accesses, Cr
     return value;
 }
 
-template <typename T, std::size_t N> bool IsOneOf(const std::array<T, N>& values, T value)
-{
-    return std::ranges::find(values, value) != values.end();
-}
-
 // 0x43a2f0's +0x376 groups (the byte table of 0x43a644 over +0x376 − 0x91 and its jumps at 0x43a628).
 constexpr std::array<std::uint16_t, 6> KalimaFirstGroup{0x91, 0xaf, 0xb7, 0xbf, 0x105, 0x10d};
 constexpr std::array<std::uint16_t, 12> KalimaElevenGroups{0x93, 0xb1, 0xb9, 0xc1, 0x107, 0x10f,
@@ -256,19 +251,20 @@ Core::Expected<bool, std::string> AttackOfKalima(Kernel::ActorState& actor, cons
 {
     const std::uint16_t kind = actor.word376;
     std::optional<std::uint8_t> action;
-    if (IsOneOf(KalimaFirstGroup, kind))
+    if (std::ranges::find(KalimaFirstGroup, kind) != KalimaFirstGroup.end())
     {
         // 0x43a322..0x43a3e6: the inline close (0x43a385..0x43a3ab) and the switch at 0x43a3cb.
         const std::uint8_t skill = ReadProtected(actor.byte38e, actor.byte38eAccesses, context.random);
-        action = IsOneOf(KalimaSecondActionSkills, skill) ? SecondAttack : FirstAttack;
+        action = std::ranges::find(KalimaSecondActionSkills, skill) != KalimaSecondActionSkills.end() ? SecondAttack
+                                                                                                      : FirstAttack;
     }
-    else if (IsOneOf(KalimaElevenGroups, kind))
+    else if (std::ranges::find(KalimaElevenGroups, kind) != KalimaElevenGroups.end())
     {
         // 0x43a3fa..0x43a48b (closes with 0x40b0a0) and 0x43a48c..0x43a533 (inline): 0x11, action 4; otherwise 3.
         const std::uint8_t skill = ReadProtected(actor.byte38e, actor.byte38eAccesses, context.random);
         action = skill == KalimaSkill ? SecondAttack : FirstAttack;
     }
-    else if (IsOneOf(KalimaFourthGroup, kind))
+    else if (std::ranges::find(KalimaFourthGroup, kind) != KalimaFourthGroup.end())
     {
         // 0x43a534..0x43a5ce: 1, action 4; 0x11, action 3; anything else, none.
         const std::uint8_t skill = ReadProtected(actor.byte38e, actor.byte38eAccesses, context.random);
@@ -277,7 +273,7 @@ Core::Expected<bool, std::string> AttackOfKalima(Kernel::ActorState& actor, cons
         else if (skill == KalimaSkill)
             action = FirstAttack;
     }
-    else if (IsOneOf(KalimaDrawingGroup, kind))
+    else if (std::ranges::find(KalimaDrawingGroup, kind) != KalimaDrawingGroup.end())
     {
         action = static_cast<std::uint8_t>((context.random.Next() & 1) + FirstAttack);
     }
@@ -337,9 +333,10 @@ Core::Expected<bool, std::string> AttackOfTheSkillMaps(Kernel::ActorState& actor
     constexpr std::array<std::uint16_t, 3> DoppelgangerKinds{0x130, 0x131, 0x135};
     constexpr std::array<std::uint16_t, 5> CrywolfKinds{0x154, 0x155, 0x158, 0x159, 0x15d};
     const Maps::MapId map = context.world.CurrentMap();
-    const bool doppelganger =
-        (map == Maps::AidaMap || map == Maps::CharacterSelectMap) && IsOneOf(DoppelgangerKinds, actor.word376);
-    const bool crywolf = map == Maps::CrywolfMap && IsOneOf(CrywolfKinds, actor.word376);
+    const bool doppelganger = (map == Maps::AidaMap || map == Maps::CharacterSelectMap) &&
+                              std::ranges::find(DoppelgangerKinds, actor.word376) != DoppelgangerKinds.end();
+    const bool crywolf =
+        map == Maps::CrywolfMap && std::ranges::find(CrywolfKinds, actor.word376) != CrywolfKinds.end();
     if (!doppelganger && !crywolf)
         return false;
     return AttackFromTheSkillTable(actor, context);

@@ -158,11 +158,6 @@ enum class Helped : std::uint8_t
     Exit,
 };
 
-template <typename T, std::size_t N> bool IsOneOf(const std::array<T, N>& values, T value)
-{
-    return std::ranges::find(values, value) != values.end();
-}
-
 template <std::size_t N> const KindCase* CaseOf(const std::array<KindCase, N>& cases, std::uint16_t kind)
 {
     const auto found = std::ranges::find(cases, kind, &KindCase::kind);
@@ -1089,7 +1084,7 @@ Core::Expected<Helped, std::string> StepTheMapHelpers(Kernel::ActorState& actor,
             return StepKalima(actor, *found, slot, context);
     }
     // 0x4436f0 (0x4f5c22): map 31 (0x43ff10).
-    if (map == Maps::LandOfTrialsMap && IsOneOf(TrialsQuietKinds, actor.word376))
+    if (map == Maps::LandOfTrialsMap && std::ranges::find(TrialsQuietKinds, actor.word376) != TrialsQuietKinds.end())
         return Helped::Exit;
     // 0x42dcf0 (0x4f5c35): map 30.
     if (map == Maps::CastleSiegeMap)

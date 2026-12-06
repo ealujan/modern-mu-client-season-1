@@ -70,11 +70,6 @@ constexpr std::array<std::uint8_t, 8> RangedActions{0x2e, 0x2f, 0x30, 0x31, 0x36
 constexpr std::array<std::uint16_t, 3> MissileTypes{0x168, 0x175, 0x17a};
 constexpr std::uint16_t MissileTypeWithoutTarget = 0x180;
 
-template <typename T, std::size_t N> bool IsOneOf(const std::array<T, N>& values, T value)
-{
-    return std::ranges::find(values, value) != values.end();
-}
-
 // MOVSX: a signed WORD.
 std::int32_t TypeOf(const Kernel::ItemState& item)
 {
@@ -172,7 +167,9 @@ Core::Expected<void, std::string> StrikeNothing(Kernel::ActorState& actor, std::
     // 0x502b12..0x502ef9: +0x38e; with 0x18, the flag (0x53e2b0's fifth argument) at 1.
     constexpr std::uint8_t FlaggedSkill = Tables::TripleShotSkill;
     const std::uint8_t flag = Skills::ReadTheSkill(actor, context.random) == FlaggedSkill ? 1 : 0;
-    const bool shoots = actor.type == PlayerType ? IsOneOf(RangedActions, actor.animation.action) : actor.kind == 1;
+    const bool shoots = actor.type == PlayerType
+                            ? std::ranges::find(RangedActions, actor.animation.action) != RangedActions.end()
+                            : actor.kind == 1;
     if (shoots)
     {
         // 0x502fbe..0x503760: two more reads; the first is 0x53e2b0's skill (0x5031e4) and the second goes to 0x59fb80
@@ -184,7 +181,7 @@ Core::Expected<void, std::string> StrikeNothing(Kernel::ActorState& actor, std::
             return fired;
     }
     // 0x503785..0x5037d0: 0x53e2b0(c, o, 0, 0, 0, 0).
-    if (IsOneOf(MissileTypes, actor.type) || actor.type == MissileTypeWithoutTarget)
+    if (std::ranges::find(MissileTypes, actor.type) != MissileTypes.end() || actor.type == MissileTypeWithoutTarget)
         return Effects::FireTheArrow(actor, nullptr, slot, 0, 0, 0, context);
     return {};
 }
@@ -353,7 +350,7 @@ Core::Expected<void, std::string> DrawTheKillBeams(Kernel::ActorState& actor, co
 Core::Expected<void, std::string> FireTheArrows(Kernel::ActorState& actor, Kernel::ActorState& victim, std::size_t slot,
                                                 const Actors::CharacterStepContext& context)
 {
-    if (actor.type == PlayerType && IsOneOf(RangedActions, actor.animation.action))
+    if (actor.type == PlayerType && std::ranges::find(RangedActions, actor.animation.action) != RangedActions.end())
     {
         // 0x5038a1..0x504043: two reads of +0x38e; the first is 0x53e2b0's skill (0x503ac7) and the second goes to
         // 0x59fb80 (0x504048), which gives the slot. 0x504060: 0x53e2b0(c, o, the target, slot, 0, skill), and it goes
@@ -365,7 +362,7 @@ Core::Expected<void, std::string> FireTheArrows(Kernel::ActorState& actor, Kerne
             return fired;
     }
     // 0x504068..0x5040a9: 0x53e2b0(c, o, the target, 0, 0, 0).
-    if (IsOneOf(MissileTypes, actor.type))
+    if (std::ranges::find(MissileTypes, actor.type) != MissileTypes.end())
     {
         if (auto fired = Effects::FireTheArrow(actor, &victim, slot, 0, 0, 0, context); !fired.HasValue())
             return fired;
@@ -411,7 +408,7 @@ Core::Expected<void, std::string> StrikeTheTarget(Kernel::ActorState& actor, std
     }
     // 0x5051bb
     const std::uint8_t second = Skills::ReadTheSkill(actor, context.random);
-    if (IsOneOf(QuietSkills, second) || (actor.word376 >= 0x44 && actor.word376 <= 0x4b))
+    if (std::ranges::find(QuietSkills, second) != QuietSkills.end() || (actor.word376 >= 0x44 && actor.word376 <= 0x4b))
         return {};
     PlayTheStrikeSound(actor, context);
     return {};
