@@ -7,6 +7,7 @@
 #include "Kernel/KalimaWater.h"
 #include "MapScripts/Kalima/KalimaSurfaceDecal.h"
 #include "MapScripts/Kalima/KalimaWaves.h"
+#include "Models/Cloth.h"
 #include "Render/ModelBatch.h"
 #include "Render/ModelVertex.h"
 #include "Render/SpriteVertex.h"
@@ -293,7 +294,7 @@ Core::Expected<void, std::string> KalimaWorld::Update(const Kernel::KalimaFrameC
 {
     if (!Maps::IsKalimaMap(m_storage->map) || !std::isfinite(context.worldTime))
         return Core::Unexpected(std::string("0x41cca0: mapa o tiempo fuera del contrato portable"));
-    if (context.logicSteps % DisturbInterval == 0)
+    if (Models::ReadTheStepCounterRaw(context.stepCounter) % DisturbInterval == 0) // 0x41ccc1
     {
         const auto heroX = ReadHeroCoordinate(context.readHeroX, context.heroTileX);
         if (!heroX.HasValue())

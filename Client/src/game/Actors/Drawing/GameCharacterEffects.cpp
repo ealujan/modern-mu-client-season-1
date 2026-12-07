@@ -16,6 +16,7 @@
 #include "Kernel/ActorSpirit.h"
 #include "Actors/Drawing/CharacterDrawing.h"
 #include "Assets/ModelIds.h"
+#include "Models/Cloth.h"
 #include "Models/Skeleton.h"
 #include "Tables/PlayerBones.h"
 #include "Terrain/TerrainCulling.h"
@@ -658,19 +659,20 @@ Result WideSparkles(const Tail& tail, std::string_view first, std::string_view s
 }
 
 // 0x5102c3..0x5104cb: with the level above 9 and rand() % 20 at 0, the own light at 1 (saved and restored). With +10,
-// the orbit; with +11, rand() & 7 chooses the orbit or the 0x60f/0 of width 10; with +12, every 6 logic steps the two
-// 0x60f/0x12 and otherwise every 3 the orbit; with +13, every 6 the two 0x60f/0x12 and, separately, every 4 the orbit
-// and the 0x610/7 (Q-C381). Between drawn frames, only the rand() that choose. The original reads 0x7d3a0f0 without
-// opening the access, with the encrypted garbage of the last close (Q-C125); as with the raven's shout, MuRet uses the
-// steps (P-C22 a).
+// the orbit; with +11, rand() & 7 chooses the orbit or the 0x60f/0 of width 10; with +12, with the counter a multiple
+// of 6 the two 0x60f/0x12 and otherwise of 3 the orbit; with +13, with 6 the two 0x60f/0x12 and, separately, with 4 the
+// orbit and the 0x610/7 (Q-C381). Between drawn frames, only the rand() that choose. The counter is 0x7d3a0f0 read
+// without opening the access (0x51038e, 0x510408, 0x51045a): the garbage of the last close (Q-C125).
 Result Sparkles(const Tail& tail, std::int32_t level)
 {
     if (tail.pass.random.Next() % GlowChance != 0)
         return {};
     Kernel::ActorState& actor = tail.actor;
     const SavedLight light(actor, glm::vec3(1.0f));
-    const std::int32_t steps = tail.pass.logicSteps;
     const bool original = TimeOf(tail.pass.world).DrawnFrame(); // 0x5102c3
+    const Models::ClothWorld* counter = tail.pass.stepCounter;
+    if (original && (level == 12 || level == 13) && counter == nullptr)
+        return Core::Unexpected<std::string>("0x51038e: the step counter (0x7d3a0f0) is missing");
     switch (level)
     {
     case 10:
@@ -681,22 +683,25 @@ Result Sparkles(const Tail& tail, std::int32_t level)
         return original ? tail.Joint("0x51037c", SparkleType, SparkleSubtype, SparkleWidth, NoKey, FirstJointVariant)
                         : Result{};
     case 12:
+    {
         if (!original)
             return {};
+        const std::int32_t steps = Models::ReadTheStepCounterRaw(*counter);
         if (steps % 6 == 0)
             return WideSparkles(tail, "0x5103be", "0x5103db");
         if (steps % 3 == 0)
             return SparkleOrbit(tail, "0x510339");
         return {};
+    }
     case 13:
         if (!original)
             return {};
-        if (steps % 6 == 0)
+        if (Models::ReadTheStepCounterRaw(*counter) % 6 == 0)
         {
             if (auto made = WideSparkles(tail, "0x510435", "0x510452"); !made.HasValue())
                 return made;
         }
-        if (steps % 4 == 0)
+        if (Models::ReadTheStepCounterRaw(*counter) % 4 == 0)
         {
             if (auto made = SparkleOrbit(tail, "0x51048b"); !made.HasValue())
                 return made;

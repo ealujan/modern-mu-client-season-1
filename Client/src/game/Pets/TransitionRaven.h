@@ -33,6 +33,7 @@ struct RavenPlacement
     float fixedHeight = 0.0f;
     Crt::CrtRandom& random;
     std::int32_t openCounterAccesses = 0;
+    std::uint32_t* counterLeft = nullptr;
 };
 
 // 0x420d60: with the 0x1c17 in the left hand (+0x2d8), releases the raven of +0x430 (0x421d60) and creates it again

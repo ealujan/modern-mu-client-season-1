@@ -11,6 +11,7 @@
 #include "Render/ModelBatch.h"
 #include "Render/ModelVertex.h"
 #include "Math/HalfLifeMath.h"
+#include "Models/Cloth.h"
 #include "Models/LogicalAccess.h"
 #include "Math/OriginalAngles.h"
 #include "Math/OriginalRetainedMath.h"
@@ -289,16 +290,19 @@ public:
                                              .terrain = &terrain});
     }
 
-    // The game step with the logic step count (0x7d3a0f0) and the camera shake (0x7d325c8).
-    Client::Core::Expected<void, std::string> StepCounting(std::int32_t logicSteps, float* shake)
+    // The game step with 0x7d3a0f0 as the last close left it (the steps never match it, Q-C125) and the camera shake
+    // (0x7d325c8).
+    Client::Core::Expected<void, std::string> StepCounting(std::int32_t left, float* shake)
     {
+        counter.logicSteps = left + 1;
+        counter.counterLeft = static_cast<std::uint32_t>(left);
         return StepHelpers(HelperStepContext{.world = world,
                                              .models = &models,
                                              .random = random,
                                              .worldClock = clock,
                                              .scene = SceneId::Game,
                                              .terrain = &terrain,
-                                             .logicSteps = logicSteps,
+                                             .stepCounter = &counter,
                                              .cameraShake = shake});
     }
 
@@ -388,6 +392,7 @@ public:
     WorldState& world = *m_world;
     Client::Terrain::WorldTerrain terrain;
     CrtRandom random;
+    Client::Models::ClothWorld counter{.random = CrtRandom(1)};
     // The world clock (0x5767b88) with which 0x53fe70 turns the 0x5f2: 12345 ms, 105 degrees.
     float clock = 12345.0f;
     HorseModels models;

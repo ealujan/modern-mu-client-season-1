@@ -246,8 +246,7 @@ protected:
                 .sprites = &m_sprites,
                 .joints = m_joints,
                 .effectSpawner = &Spawner,
-                .particles = &m_particles,
-                .logicSteps = 1};
+                .particles = &m_particles};
     }
 
     std::vector<Client::Particles::Sprite> LiveSprites()

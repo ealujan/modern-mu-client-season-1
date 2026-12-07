@@ -2,6 +2,7 @@
 
 #include "Crt/CrtRandom.h"
 #include "Maps/MapId.h"
+#include "Models/Cloth.h"
 #include "Render/ModelBatch.h"
 #include "Render/Pass3D.h"
 #include "Render/SpriteVertex.h"
@@ -70,7 +71,8 @@ TEST(KalimaSurfaceDecalTest, UsesPlaneZeroRegardlessOfTheSelectedPlaneAndPeriodi
     Client::Crt::CrtRandom random;
     ASSERT_TRUE(world.Disturb(50, 50, 3, 1000000, random).HasValue());
     ASSERT_EQ(world.Waves().planes[0][100 * 256 + 100], 3u);
-    ASSERT_TRUE(world.Update({1, 1000, 50, 50, random}).HasValue());
+    const Client::Models::ClothWorld counter{.random = Client::Crt::CrtRandom(1), .counterLeft = 1};
+    ASSERT_TRUE(world.Update({counter, 1000, 50, 50, random}).HasValue());
     ASSERT_TRUE(world.Waves().selected);
     ModelBatch batch;
     batch.Begin(Client::Render::Pass3D{});

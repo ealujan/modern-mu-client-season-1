@@ -558,7 +558,7 @@ Core::Expected<void, std::string> HangTheItems(Kernel::ActorState& drawn, const 
                                       .map = draw.map,
                                       .heroByte1a1 = draw.world.Hero().byte1a1,
                                       .siegeActive = draw.world.CastleFlags().siegeActive,
-                                      .logicSteps = draw.pass.clothWorld->logicSteps,
+                                      .stepCounter = draw.pass.clothWorld,
                                       .time = &draw.world.Time(),
                                       .guild = &draw.world.GuildDirectory(),
                                       .modelOrigin = modelOrigin};
@@ -597,7 +597,7 @@ Core::Expected<void, std::string> DrawTheTail(Render::ModelBatch& batch, const M
                                                .actors = world.Actors(),
                                                .worldClock = worldClock,
                                                .map = map,
-                                               .logicSteps = pass.clothWorld->logicSteps,
+                                               .stepCounter = pass.clothWorld,
                                                .gameScene = gameScene,
                                                .modelOrigin = modelOrigin};
     if (auto effects = DrawGameCharacterEffects(actor, effectsPass); !effects.HasValue())
@@ -718,10 +718,9 @@ Core::Expected<void, std::string> DrawThePool(Render::ModelBatch& batch, const M
         {
             if (pass.clothWorld == nullptr || pass.particles == nullptr)
                 return Core::Unexpected(std::string("0x42de7f: faltan partículas o CRT para la bendición del asedio"));
-            if (auto blessed =
-                    Actors::DrawTheCastleBlessing(actor, world.Actors()[hero].word1f2, world.CastleFlags().castleMarkX,
-                                                  world.CastleFlags().castleMarkY, pass.clothWorld->logicSteps,
-                                                  *pass.particles, pass.clothWorld->random);
+            if (auto blessed = Actors::DrawTheCastleBlessing(
+                    actor, world.Actors()[hero].word1f2, world.CastleFlags().castleMarkX,
+                    world.CastleFlags().castleMarkY, *pass.clothWorld, *pass.particles, pass.clothWorld->random);
                 !blessed.HasValue())
                 return blessed;
         }

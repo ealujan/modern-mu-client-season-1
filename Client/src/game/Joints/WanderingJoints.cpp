@@ -144,9 +144,7 @@ void Glint(Particles::FrameSprites& sprites, Crt::CrtRandom& random, std::uint16
 std::int32_t PhaseOf(const JointKernels::StepServices& services, Crt::CrtRandom& random)
 {
     const auto steps = std::bit_cast<std::uint32_t>(services.cloth->logicSteps);
-    if (services.cloth->openCounterAccesses == 0)
-        for (std::uint16_t draw = 0; draw < Models::SmallLogicalCloseRandoms; ++draw)
-            static_cast<void>(random.Next());
+    Models::CloseTheStepCounter(*services.cloth, random);
     const auto index = static_cast<std::uint32_t>(services.index);
     constexpr std::uint32_t PhaseStride = 53731;
     return std::bit_cast<std::int32_t>(index * PhaseStride + ((index & 1u) != 0 ? steps : 0u - steps));

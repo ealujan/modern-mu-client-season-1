@@ -3,6 +3,7 @@
 #include "Core/Expected.h"
 #include "Crt/CrtRandom.h"
 #include "Kernel/ModelEffectArguments.h"
+#include "Models/Cloth.h"
 #include "MapScripts/CastleSiege/CastleSiegeObjectStep.h"
 #include "Effects/ModelEffects.h"
 #include "Terrain/TerrainDefines.h"
@@ -72,7 +73,8 @@ Result EmitTheRock(const CastleSiegePrelude& prelude, std::int32_t y)
 // 0x42c198..0x42c31e: FSUBP subtracts n*60; each loop adds 60 BEFORE emitting. Two rand per loop, one discarded.
 Result EmitTheArrowRow(const CastleSiegePrelude& prelude, std::int32_t y)
 {
-    if (prelude.logicSteps % 60 != 0 || !((y > 58 && y < 113) || (y > 117 && y < 159)))
+    if (Models::ReadTheStepCounterRaw(*prelude.stepCounter) % 60 != 0 || // 0x42c183
+        !((y > 58 && y < 113) || (y > 117 && y < 159)))
         return {};
     CrtRandom& random = *prelude.random;
     const int count = ((random.Next() & 3) + 2) / 2;
@@ -106,7 +108,7 @@ int ArrowSubtype(std::int32_t y, CrtRandom& random)
 
 Result EmitTheSingleArrow(const CastleSiegePrelude& prelude, std::int32_t y)
 {
-    if (prelude.logicSteps % 10 != 0 || y <= 58 || y >= 159)
+    if (Models::ReadTheStepCounterRaw(*prelude.stepCounter) % 10 != 0 || y <= 58 || y >= 159) // 0x42c330
         return {};
     CrtRandom& random = *prelude.random;
     const int offset = SeparateFromTheHero(random.Next() % 1400 - 700, 100, random);
@@ -143,7 +145,9 @@ Core::Expected<void, std::string> EmitTheCastleBattle(const CastleSiegePrelude& 
     }
     if (!prelude.heroY)
         return Core::Unexpected(std::string("0x42b6d6/0x42bd09: falta la lectura protegida de la Y del héroe"));
-    if (prelude.logicSteps % 20 == 0)
+    if (prelude.stepCounter == nullptr)
+        return Core::Unexpected(std::string("0x42b6c0: the step counter (0x7d3a0f0) is missing"));
+    if (Models::ReadTheStepCounterRaw(*prelude.stepCounter) % 20 == 0) // 0x42b6c0
     {
         const std::int32_t y = prelude.heroY();
         if (auto rock = EmitTheRock(prelude, y); !rock.HasValue())

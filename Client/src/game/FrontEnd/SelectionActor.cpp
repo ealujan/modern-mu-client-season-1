@@ -94,9 +94,11 @@ Core::Expected<void, std::string> EquipSelectionActor(Kernel::WorldState& world,
                 ? 0.0
                 : Terrain::TerrainHeightAt(*construction.terrain.heights, *construction.terrain.attributes, CellCentre,
                                            CellCentre, construction.fixedHeight);
-        actor.darkSpirit = Pets::CreateDarkSpirit(
-            actor.cellX, actor.cellY, height, cloth.random,
-            {.cellX = actor.cellXAccesses, .cellY = actor.cellYAccesses, .counter = cloth.openCounterAccesses});
+        actor.darkSpirit = Pets::CreateDarkSpirit(actor.cellX, actor.cellY, height, cloth.random,
+                                                  {.cellX = actor.cellXAccesses,
+                                                   .cellY = actor.cellYAccesses,
+                                                   .counter = cloth.openCounterAccesses,
+                                                   .counterLeft = &cloth.counterLeft});
     }
     actor.wings.model = appearance.wings.value_or(Kernel::NoItemModel);
     if (!appearance.wings)

@@ -56,7 +56,8 @@ void RegionSoundOf(Kernel::WorldState& world, Models::ClothWorld& cloth)
         return static_cast<std::int32_t>(hero.cellY);
     }();
     constexpr std::int32_t MinX = 25, MaxX = 51, MinY = 44, MaxY = 119;
-    if (x >= MinX && x <= MaxX && y >= MinY && y <= MaxY && cloth.logicSteps % RegionPeriod == 0)
+    if (x >= MinX && x <= MaxX && y >= MinY && y <= MaxY &&
+        Models::ReadTheStepCounterRaw(cloth) % RegionPeriod == 0) // 0x43880d
         PlayKalimaSound(world, Audio::SoundId{RegionSound + cloth.random.Next() % SoundAlternatives});
 }
 
@@ -89,7 +90,7 @@ std::uint8_t KalimaLevelOf(std::uint8_t characterClass, std::uint16_t level)
 Core::Expected<std::int32_t, std::string> StepKalimaObjectPrelude(Kernel::WorldState& world, Models::ClothWorld& cloth)
 {
     PlayKalimaSound(world, AmbientSound);
-    if (cloth.logicSteps % AmbientPeriod == 0)
+    if (Models::ReadTheStepCounterRaw(cloth) % AmbientPeriod == 0) // 0x4385d0
         PlayKalimaSound(world, Audio::SoundId{PeriodicSound + cloth.random.Next() % SoundAlternatives});
     OwnRecordSound(world, cloth);
     // 0x438904: its own close before the gate. The count is read only if the gate accepts.

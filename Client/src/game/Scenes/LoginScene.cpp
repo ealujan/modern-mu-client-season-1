@@ -1100,7 +1100,7 @@ StageResult LoginScene::StepTheCharacters(StepFrame& /*step*/)
                                 .darkSpiritSkeleton = m_models.SkeletonOf(Models::ModelId{Pets::DarkSpiritModel}),
                                 .particles = &CharacterWorld().Particles(),
                                 .worldClock = clock,
-                                .counter = cloth.logicSteps,
+                                .stepCounter = &cloth,
                                 .soundRequest = [this](Audio::SoundId sound) { CharacterWorld().RequestSound(sound); },
                                 .soundAt = [this](Audio::SoundId sound, const glm::vec3& origin)
                                 { CharacterWorld().RequestSound(sound, origin); },

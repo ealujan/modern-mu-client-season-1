@@ -411,7 +411,7 @@ Actors::CharacterStepContext StepContextOf(const Kernel::WorldEntryResources& re
         .darkSpiritSkeleton = resources.models.SkeletonOf(Models::ModelId{Pets::DarkSpiritModel}),
         .particles = &world.Particles(),
         .worldClock = worldClock,
-        .counter = resources.cloth.logicSteps,
+        .stepCounter = &resources.cloth,
         .actionSpeeds = &world.ActionSpeeds(),
         .fixedHeight = resources.camera.fixedHeight,
         .soundRequest = [&world](Audio::SoundId sound) { world.RequestSound(sound); },
@@ -438,7 +438,7 @@ Pets::HelperStepContext HelperStepContextOf(const Kernel::WorldEntryResources& r
                                    .worldClock = worldClock,
                                    .scene = Kernel::SceneId::Game,
                                    .terrain = &Kernel::TerrainOf(resources),
-                                   .logicSteps = resources.cloth.logicSteps,
+                                   .stepCounter = &resources.cloth,
                                    .cameraShake = &resources.cameraInput.shake};
 }
 

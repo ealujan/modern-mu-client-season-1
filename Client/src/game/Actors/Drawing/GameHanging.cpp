@@ -9,6 +9,7 @@
 #include "Tables/PlayerModels.h"
 #include "Math/X87.h"
 #include "Models/Animation.h"
+#include "Models/Cloth.h"
 #include "Actors/Attachment.h"
 #include "Math/HalfLifeMath.h"
 #include "Models/LogicalAccess.h"
@@ -1536,12 +1537,18 @@ Core::Expected<void, std::string> DrawGameHanging(Kernel::ActorState& actor, con
     }
     if (back)
         return {};
-    // 0x50e06b..0x50e0ba: before the hands, except the back and +0x4000, an effect of a 0x20a every 30 steps.
+    // 0x50e06b..0x50e0ba: before the hands, except the back and +0x4000, an effect of a 0x20a when 0x7d3a0f0, read
+    // without its access, is a multiple of 30: the last close's garbage (Q-C125), so no fixed rhythm.
     const bool drawnFrame = TimeOf(pass).DrawnFrame(); // 0x50e06b
-    if (player && drawnFrame && (actor.flags78 & 0x4800u) == 0x800u && actor.kind == 1 && pass.logicSteps % 30 == 0)
+    if (player && drawnFrame && (actor.flags78 & 0x4800u) == 0x800u && actor.kind == 1)
     {
-        if (auto raised = RaiseTheHandSpirals(frame); !raised.HasValue())
-            return raised;
+        if (pass.stepCounter == nullptr)
+            return Core::Unexpected<std::string>("0x50e0ab: the step counter (0x7d3a0f0) is missing");
+        if (Models::ReadTheStepCounterRaw(*pass.stepCounter) % 30 == 0)
+        {
+            if (auto raised = RaiseTheHandSpirals(frame); !raised.HasValue())
+                return raised;
+        }
     }
     for (std::size_t index = 0; index < actor.hands.size(); ++index)
     {

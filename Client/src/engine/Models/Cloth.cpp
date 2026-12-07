@@ -94,13 +94,7 @@ glm::vec3 TransformPosition(const Math::BoneTransform& m, const glm::vec3& v, co
 // the product in 32 bits.
 std::optional<std::int32_t> WindCenter(ClothWorld& world, std::size_t particles)
 {
-    if (world.openCounterAccesses == 0)
-    {
-        for (int i = 0; i < ProtectionRandoms; ++i)
-        {
-            static_cast<void>(world.random.Next());
-        }
-    }
+    CloseTheStepCounter(world, world.random);
     const auto count = static_cast<std::int32_t>(particles);
     if (count == 0)
     {
@@ -208,13 +202,28 @@ void StepTheClothWorld(ClothWorld& world)
     // The ADD at 0x637f91 stores the 32 bits before the counter is read back as signed.
     const std::uint32_t nextLogicStepsBits = static_cast<std::uint32_t>(world.logicSteps) + 1u;
     world.logicSteps = std::bit_cast<std::int32_t>(nextLogicStepsBits);
+    CloseTheStepCounter(world, world.random);
+}
+
+std::uint32_t CounterCloseBytes(Crt::CrtRandom& random)
+{
+    // AND 0x800000ff of a non-negative rand(), into byte i of the variable.
+    constexpr std::uint32_t ByteMask = 0xff;
+    std::uint32_t left = 0;
+    for (int index = 0; index < ProtectionRandoms; ++index)
+        left |= (static_cast<std::uint32_t>(random.Next()) & ByteMask) << (8 * index);
+    return left;
+}
+
+void CloseTheStepCounter(ClothWorld& world, Crt::CrtRandom& random)
+{
     if (world.openCounterAccesses == 0)
-    {
-        for (int i = 0; i < ProtectionRandoms; ++i)
-        {
-            static_cast<void>(world.random.Next());
-        }
-    }
+        world.counterLeft = CounterCloseBytes(random);
+}
+
+std::int32_t ReadTheStepCounterRaw(const ClothWorld& world)
+{
+    return world.openCounterAccesses != 0 ? world.logicSteps : std::bit_cast<std::int32_t>(world.counterLeft);
 }
 
 void Cloth::Reset()

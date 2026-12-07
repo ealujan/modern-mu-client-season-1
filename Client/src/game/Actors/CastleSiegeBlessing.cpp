@@ -3,6 +3,7 @@
 #include "Core/Expected.h"
 #include "Crt/CrtRandom.h"
 #include "Kernel/ActorState.h"
+#include "Models/Cloth.h"
 #include "Particles/Particles.h"
 #include <array>
 #include <cmath>
@@ -25,7 +26,7 @@ bool InRange(const Kernel::ActorState& actor, float x, float y)
 }
 } // namespace
 Core::Expected<void, std::string> DrawTheCastleBlessing(const Kernel::ActorState& actor, std::uint16_t heroGuildIndex,
-                                                        float markX, float markY, std::int32_t logicSteps,
+                                                        float markX, float markY, const Models::ClothWorld& stepCounter,
                                                         Particles::Particles& particles, Crt::CrtRandom& random)
 {
     bool close = false;
@@ -41,7 +42,7 @@ Core::Expected<void, std::string> DrawTheCastleBlessing(const Kernel::ActorState
     else if (markX != 0.0f && !std::isnan(markX) && markY != 0.0f && !std::isnan(markY) &&
              heroGuildIndex == actor.word1f2)
         close = InRange(actor, markX, markY);
-    if (!close || logicSteps % 10 != 0)
+    if (!close || Models::ReadTheStepCounterRaw(stepCounter) % 10 != 0) // 0x42de56
         return {};
     const auto emitted = particles.CreateChecked(
         {Particles::SiegeBlessingParticle, actor.position, actor.angles, actor.light, 0, 1.0f}, 0.0f, random);

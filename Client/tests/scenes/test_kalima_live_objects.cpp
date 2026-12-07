@@ -124,13 +124,14 @@ TEST_P(KalimaLiveObjectsTest, HotEntryDrawFinishesMovementBodiesAndWaterOverlays
 }
 
 // Object 40 drops the 0x6f1 with rand() % 4 at 0 (0x438c10). With the 3848 rand() of 0x4eb620 at the start of each
-// frame (the skill wait, CL9 milestone 4), the first that draws it with the fixture's seed is the third.
+// frame (the skill wait, CL9 milestone 4) and the counter's garbage at 0x4385d0 (Q-C125), which skips the periodic
+// sound's rand(), the first that draws it with the fixture's seed is the first.
 TEST_P(KalimaLiveObjectsTest, TheFirstPopulatedFramesFinishWithNativeWaterfallParticles)
 {
     Teleport(static_cast<std::uint8_t>(GetParam()), 64, 64);
     ASSERT_FALSE(m_pollFailure.has_value()) << *m_pollFailure;
     OpenScene();
-    constexpr int FramesUntilTheMist = 3;
+    constexpr int FramesUntilTheMist = 1;
     std::ptrdiff_t alive = 0;
     for (int frame = 0; frame < FramesUntilTheMist; ++frame)
     {

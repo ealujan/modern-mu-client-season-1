@@ -14,6 +14,11 @@ namespace Client::Crt
 class CrtRandom;
 } // namespace Client::Crt
 
+namespace Client::Models
+{
+struct ClothWorld;
+} // namespace Client::Models
+
 namespace Client::Render
 {
 class ModelBatch;
@@ -30,7 +35,8 @@ namespace Client::Kernel
 {
 struct KalimaFrameContext
 {
-    std::int32_t logicSteps;
+    // The owner of 0x7d3a0f0, which 0x41ccc1 reads without its access (Models::ReadTheStepCounterRaw, Q-C125).
+    const Models::ClothWorld& stepCounter;
     float worldTime;
     std::uint8_t heroTileX;
     std::uint8_t heroTileY;

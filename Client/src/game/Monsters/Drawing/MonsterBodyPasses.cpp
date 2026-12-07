@@ -1,7 +1,7 @@
 #include "Monsters/Drawing/MonsterBodyPasses.h"
 
 #include "Core/Expected.h"
-#include "Crt/CrtRandom.h"
+#include "Models/Cloth.h"
 #include "Render/TextureSlot.h"
 #include "Kernel/ActorState.h"
 #include "Actors/Drawing/CharacterDrawing.h"
@@ -94,11 +94,7 @@ void RequestBodySound(MonsterBodyFrame& frame, Audio::SoundId sound)
 std::int32_t ReadLogicSteps(MonsterBodyFrame& frame)
 {
     const std::int32_t steps = frame.cloth.logicSteps;
-    if (frame.cloth.openCounterAccesses == 0)
-    {
-        for (int index = 0; index < 4; ++index)
-            static_cast<void>(frame.random.Next());
-    }
+    Models::CloseTheStepCounter(frame.cloth, frame.random);
     return steps;
 }
 } // namespace Client::Monsters::Drawing

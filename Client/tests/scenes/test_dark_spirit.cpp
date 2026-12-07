@@ -492,6 +492,24 @@ TEST(DarkSpiritTest, TheBirthRoundsTheGroundFirstAndWrapsTheCells)
     EXPECT_EQ(spirit.position.z, 750.0f) << "f(f(h) + 300); con f(h + 300) daría 750,00006";
 }
 
+// 0x4167b0 closes the owner's Y, then its X, then 0x415be0 the counter: that close leaves rand() 9 to 12 & 0xff in
+// 0x7d3a0f0, the first one lowest.
+TEST(DarkSpiritTest, TheBirthLeavesTheCounterCloseInTheVariable)
+{
+    CrtRandom random(1);
+    CrtRandom replay(1);
+    replay.Discard(8);
+    std::uint32_t expected = 0;
+    for (std::uint32_t index = 0; index < 4; ++index)
+        expected |= (static_cast<std::uint32_t>(replay.Next()) & 0xffu) << (8u * index);
+    std::uint32_t left = 0;
+
+    static_cast<void>(Client::Pets::CreateDarkSpirit(3, 1, 450.0, random, {.counterLeft = &left}));
+
+    EXPECT_EQ(left, expected);
+    EXPECT_EQ(random.State(), replay.State());
+}
+
 // 0x418365: a raven outside the trapezoid goes at speed 3 and, except in state 4, to state 0.
 TEST(DarkSpiritTest, OutOfTheViewItSlowsDownAndForgetsItsState)
 {

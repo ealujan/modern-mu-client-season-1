@@ -9,6 +9,7 @@
 #include "Math/FloatConstants.h"
 #include "Math/X87.h"
 #include "Models/Animation.h"
+#include "Models/Cloth.h"
 #include "Math/HalfLifeMath.h"
 #include "Math/OriginalRetainedMath.h"
 #include "Math/OriginalRotation.h"
@@ -282,7 +283,9 @@ Core::Expected<void, std::string> ShakeTheEarth(Kernel::HelperState& helper, con
 {
     ++helper.horse.effectCount;
     Effects::ModelEffects& effects = context.world.Map().effects;
-    if (context.logicSteps % ShockWaveEvery == 0)
+    if (context.stepCounter == nullptr)
+        return Core::Unexpected<std::string>("0x4453f8: the step counter (0x7d3a0f0) is missing");
+    if (Models::ReadTheStepCounterRaw(*context.stepCounter) % ShockWaveEvery == 0)
     {
         static_cast<void>(effects.CreateStompShockWave(helper.position, helper.angles, helper.light)); // 0x445425
     }

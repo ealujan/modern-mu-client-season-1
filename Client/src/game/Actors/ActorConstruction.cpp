@@ -306,13 +306,7 @@ void WriteTheCell(Kernel::ActorState& actor, const ActorPlacement& placement, Cr
 std::int32_t ReadTheStepCounter(Models::ClothWorld& cloth)
 {
     const std::int32_t steps = cloth.logicSteps;
-    if (cloth.openCounterAccesses == 0)
-    {
-        for (std::uint16_t i = 0; i < Models::SmallLogicalCloseRandoms; ++i)
-        {
-            static_cast<void>(cloth.random.Next());
-        }
-    }
+    Models::CloseTheStepCounter(cloth, cloth.random);
     return steps;
 }
 

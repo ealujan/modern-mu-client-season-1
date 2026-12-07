@@ -30,6 +30,8 @@ struct ClothWorld
     // Open counter accesses (the table at 0x57630c8): with 0, each cloth step encrypts it again and draws 4 unused
     // rand(). No other access is open while drawing.
     std::int32_t openCounterAccesses = 0;
+    // What the last close of the counter left in 0x7d3a0f0 (0x4128e2..0x4128f9, Q-C125).
+    std::uint32_t counterLeft = 0;
     // DAT_07d2d360 is in .bss: 0. 637d63/637d7c advance the 32-cycle after the wind, before the logic counter. The
     // owner only publishes values 0..31 and survives maps and scenes.
     std::uint32_t waterTextureFrame = 0;
@@ -43,6 +45,17 @@ enum class ClothWindSource
 
 // 0x456b10: the base wind walk, b = f(b + (rand() % 200 − 100) · 0.001), between −0.2 and 1.
 ENGINE_API void WalkTheWind(ClothWorld& world);
+
+// 0x4128e2..0x4128f9: what a close of 0x7d3a0f0 leaves in the variable, 4 rand() & 0xff, the first one lowest.
+[[nodiscard]] ENGINE_API std::uint32_t CounterCloseBytes(Crt::CrtRandom& random);
+
+// 0x412890 on 0x7d3a0f0: with no access open, the close leaves CounterCloseBytes in counterLeft. With one open,
+// nothing.
+ENGINE_API void CloseTheStepCounter(ClothWorld& world, Crt::CrtRandom& random);
+
+// What a read of 0x7d3a0f0 that does not open the access sees (Q-C125): the steps while one is open, otherwise what the
+// last close left. Only 0x637700's own reads open it.
+[[nodiscard]] ENGINE_API std::int32_t ReadTheStepCounterRaw(const ClothWorld& world);
 
 // What 0x637700 does for the cloth on each logic step of scenes 2, 4 and 5: the wind walk five times (0x637cec) and the
 // counter plus 1 (0x637f8c), which draws another 4 rand() when its access closes.

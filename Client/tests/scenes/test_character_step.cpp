@@ -4,6 +4,7 @@
 #include "Session/CharacterStepHooks.h"
 
 #include "Assets/PlayerSkeleton.h"
+#include "Audio/SoundId.h"
 #include "Core/Expected.h"
 #include "Crt/CrtRandom.h"
 #include "Data/Models/ModelFiles.h"
@@ -870,6 +871,50 @@ TEST(CharacterStepTest, TheRavenRunsInsideTheBodyBeforeTheCellAndHead)
     EXPECT_FLOAT_EQ(actor.darkSpirit->direction.y, -7.55f);
     EXPECT_FLOAT_EQ(actor.darkSpirit->direction.z, 2.9f);
     EXPECT_EQ(actor.headTurn.target, glm::vec2(0.0f));
+}
+
+// 0x417e3e..0x417e67: the raven shouts with rand() % 100 at 0 and 0x7d3a0f0, read without its access, a multiple of
+// 60: what the last close left, not the steps (Q-C125).
+TEST(CharacterStepTest, TheRavensShoutReadsWhatTheLastCloseLeft)
+{
+    const auto shouts = [](std::int32_t steps, std::uint32_t left)
+    {
+        std::size_t count = 0;
+        for (std::uint32_t seed = 1; seed <= 400; ++seed)
+        {
+            GameWorld tested(LoginMap);
+            tested.random = CrtRandom(seed);
+            tested.Hero().alive = false;
+            ActorState& actor = tested.Other(2, 0, 0);
+            actor.position = {10603.0f, 14112.0f, 580.0f};
+            actor.darkSpirit.emplace();
+            actor.darkSpirit->position = {50.0f, 50.0f, 300.0f};
+            tested.trapezoid = Everything;
+            Skeleton raven;
+            raven.actions.resize(4);
+            Client::Particles::Particles particles;
+            const Client::Models::ClothWorld counter{.random = CrtRandom(1), .logicSteps = steps, .counterLeft = left};
+            const auto stepped = StepCharacters(
+                {.world = tested.world,
+                 .random = tested.random,
+                 .scene = SceneId::Login,
+                 .playerSkeleton = tested.player,
+                 .terrain = &tested.terrain,
+                 .darkSpiritSkeleton = &raven,
+                 .particles = &particles,
+                 .stepCounter = &counter,
+                 .soundRequest = [&count](Client::Audio::SoundId sound) { count += sound.Value() == 0x1d1 ? 1u : 0u; },
+                 .trapezoid = &tested.trapezoid,
+                 .dynamicLighting = &tested.light.Lighting(),
+                 .faunaModels = &tested.faunaModels,
+                 .hooks = &StepHooks});
+            EXPECT_TRUE(stepped.HasValue()) << stepped.Error();
+        }
+        return count;
+    };
+
+    EXPECT_GT(shouts(1, 60), 0u);
+    EXPECT_EQ(shouts(60, 1), 0u);
 }
 
 // 0x4fd69b..0x4fd6ef publishes the placement before 0x4fb9e0 sinks the owner; 0x420dd0 consumes that snapshot.

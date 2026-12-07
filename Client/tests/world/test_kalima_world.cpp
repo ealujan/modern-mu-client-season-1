@@ -8,6 +8,7 @@
 #include "Data/Textures/Texture.h"
 #include "Render/ModelBatch.h"
 #include "Render/ModelVertex.h"
+#include "Models/Cloth.h"
 #include "Models/LogicalAccess.h"
 #include "Render/Pass3D.h"
 #include "Render/SpriteVertex.h"
@@ -36,6 +37,12 @@ using Client::Kernel::KalimaFrameContext;
 using Client::MapScripts::Kalima::KalimaWorld;
 using Client::Render::ModelBatch;
 using Client::Render::TextureSlot;
+
+// 0x41ccc1 reads 0x7d3a0f0 without its access: `left` is what the last close left; the steps never match it (Q-C125).
+Client::Models::ClothWorld Counter(std::int32_t left)
+{
+    return {.random = CrtRandom(1), .logicSteps = left + 1, .counterLeft = static_cast<std::uint32_t>(left)};
+}
 
 TEST(KalimaWorldTest, MapMembershipDoesNotCreateAnOwner)
 {
@@ -88,7 +95,7 @@ TEST(KalimaWorldTest, TogglesBeforeTheRealWaveKernelAndConsumesNoRandomOutsideTh
     expected->selected = true;
     Client::MapScripts::Kalima::UpdateKalimaWaves(*expected);
     const auto state = random.State();
-    ASSERT_TRUE(world.Update(KalimaFrameContext{1, 0, 64, 64, random}).HasValue());
+    ASSERT_TRUE(world.Update(KalimaFrameContext{Counter(1), 0, 64, 64, random}).HasValue());
     EXPECT_EQ(random.State(), state);
     EXPECT_TRUE(world.Waves().selected);
     EXPECT_EQ(world.Waves().planes, expected->planes);
@@ -99,7 +106,7 @@ TEST(KalimaWorldTest, FortiethGateConsumesExactlyOneCrtDrawAndDisturbsBeforeTogg
     CrtRandom random(1);
     CrtRandom expected(1);
     static_cast<void>(expected.Next());
-    ASSERT_TRUE(world.Update(KalimaFrameContext{40, 1000, 64, 64, random}).HasValue());
+    ASSERT_TRUE(world.Update(KalimaFrameContext{Counter(40), 1000, 64, 64, random}).HasValue());
     EXPECT_EQ(random.State(), expected.State());
     EXPECT_TRUE(world.Waves().selected);
     EXPECT_TRUE(std::ranges::all_of(world.Waves().planes[0], [](auto value) { return value == 0; }));
@@ -140,7 +147,7 @@ TEST(KalimaWorldTest, HighlightKeepsTheUnspilledLightForBlueOnTheUpdatedSurface)
 {
     KalimaWorld world(Client::Maps::MapId{24});
     CrtRandom random;
-    ASSERT_TRUE(world.Update(KalimaFrameContext{1, 1000, 64, 64, random}).HasValue());
+    ASSERT_TRUE(world.Update(KalimaFrameContext{Counter(1), 1000, 64, 64, random}).HasValue());
     ModelBatch batch;
     batch.Begin(Client::Render::Pass3D{});
     ASSERT_TRUE(world.Draw(batch, 64, 64).HasValue());
@@ -183,7 +190,7 @@ TEST(KalimaWorldTest, NativeGateConsumesAnExtraDrawWhenThePerturbationCenterIsNe
     CrtRandom expected(1);
     ASSERT_LT(expected.Next() % 30 - 15, 0);
     static_cast<void>(expected.Next());
-    ASSERT_TRUE(world.Update(KalimaFrameContext{0, 0, 0, 0, random}).HasValue());
+    ASSERT_TRUE(world.Update(KalimaFrameContext{Counter(0), 0, 0, 0, random}).HasValue());
     EXPECT_EQ(random.State(), expected.State());
 }
 
@@ -191,10 +198,10 @@ TEST(KalimaWorldTest, PeriodicFieldsPersistOutsideTheNextHeroWindowAndSurvivePro
 {
     KalimaWorld world(Client::Maps::MapId{24});
     CrtRandom random;
-    ASSERT_TRUE(world.Update(KalimaFrameContext{1, 1000, 64, 64, random}).HasValue());
+    ASSERT_TRUE(world.Update(KalimaFrameContext{Counter(1), 1000, 64, 64, random}).HasValue());
     EXPECT_EQ(world.Height(6400, 6400), 177.625f);
     auto projected = world.CloneForFrame();
-    ASSERT_TRUE(projected->Update(KalimaFrameContext{2, 2000, 255, 255, random}).HasValue());
+    ASSERT_TRUE(projected->Update(KalimaFrameContext{Counter(2), 2000, 255, 255, random}).HasValue());
     EXPECT_EQ(projected->Height(6400, 6400), 177.625f);
     EXPECT_EQ(world.Height(6400, 6400), 177.625f);
     ModelBatch batch;
@@ -230,7 +237,7 @@ TEST(KalimaWorldTest, ExplicitProjectionCopiesAllStateAndHasIndependentLifetime)
     ASSERT_TRUE(world->Disturb(64, 64, 4, 1000000, random).HasValue());
     auto projected = world->CloneForFrame();
     EXPECT_EQ(Client::Tests::WavesOf(*projected).planes, world->Waves().planes);
-    ASSERT_TRUE(projected->Update(KalimaFrameContext{1, 1000, 64, 64, random}).HasValue());
+    ASSERT_TRUE(projected->Update(KalimaFrameContext{Counter(1), 1000, 64, 64, random}).HasValue());
     EXPECT_FALSE(world->Waves().selected);
     EXPECT_TRUE(Client::Tests::WavesOf(*projected).selected);
     world.reset();
@@ -253,7 +260,8 @@ TEST(KalimaWorldTest, ReadsAndClosesTheHeroAtTheNativePointsAroundTheConditional
     CrtRandom expected(1);
     static_cast<void>(expected.Next());
     std::vector<std::pair<std::string, std::uint32_t>> reads;
-    KalimaFrameContext context{40, 1000, 0, 0, random};
+    const Client::Models::ClothWorld counter = Counter(40);
+    KalimaFrameContext context{counter, 1000, 0, 0, random};
     context.readHeroX = [&]() -> Client::Core::Expected<std::int32_t, std::string>
     {
         reads.emplace_back("X", random.State());
@@ -303,7 +311,8 @@ TEST(KalimaWorldTest, RealLogicalHeroReadersCloseBeforeTheGateAndKeepAllFourNati
         reads.emplace_back(x ? "X" : "Y", random.State());
         return x ? 0 : 64;
     };
-    KalimaFrameContext context{40, 1000, 64, 64, random};
+    const Client::Models::ClothWorld counter = Counter(40);
+    KalimaFrameContext context{counter, 1000, 64, 64, random};
     context.readHeroX = [&] { return read(true); };
     context.readHeroY = [&] { return read(false); };
     ASSERT_TRUE(world.Update(context).HasValue());
@@ -322,7 +331,8 @@ TEST(KalimaWorldTest, AFailedConditionalYReadKeepsItsRandomButDoesNotToggleThePl
     CrtRandom random(1);
     CrtRandom expected(1);
     static_cast<void>(expected.Next());
-    KalimaFrameContext context{40, 1000, 0, 0, random};
+    const Client::Models::ClothWorld counter = Counter(40);
+    KalimaFrameContext context{counter, 1000, 0, 0, random};
     context.readHeroX = []() -> Client::Core::Expected<std::int32_t, std::string> { return 64; };
     context.readHeroY = []() -> Client::Core::Expected<std::int32_t, std::string>
     { return Client::Core::Unexpected(std::string("Y lógico no disponible")); };
@@ -342,7 +352,8 @@ TEST(KalimaWorldTest, AFailedPeriodicReadKeepsTheAlreadyToggledAndUpdatedWaveKer
     auto expected = std::make_unique<Client::MapScripts::Kalima::KalimaWaveState>(world.Waves());
     expected->selected = true;
     Client::MapScripts::Kalima::UpdateKalimaWaves(*expected);
-    KalimaFrameContext context{1, 1000, 64, 64, random};
+    const Client::Models::ClothWorld counter = Counter(1);
+    KalimaFrameContext context{counter, 1000, 64, 64, random};
     context.readHeroX = []() -> Client::Core::Expected<std::int32_t, std::string>
     { return Client::Core::Unexpected(std::string("X periódico no disponible")); };
     context.readHeroY = []() -> Client::Core::Expected<std::int32_t, std::string>

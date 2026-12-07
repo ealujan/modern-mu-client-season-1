@@ -52,9 +52,7 @@ double Distance(const glm::vec3& a, const glm::vec3& b)
 std::int32_t ReadSteps(FaunaStepContext& c)
 {
     const auto steps = c.cloth.logicSteps;
-    if (c.cloth.openCounterAccesses == 0)
-        for (int i = 0; i < 4; ++i)
-            static_cast<void>(Random(c));
+    Models::CloseTheStepCounter(c.cloth, c.cloth.random);
     return steps;
 }
 std::error_code Prepare(FaunaStepContext& c, std::int32_t model)

@@ -570,7 +570,7 @@ Actors::CharacterStepContext CharacterSelectScene::CharacterContext()
             .darkSpiritSkeleton = m_models.SkeletonOf(Models::ModelId{Pets::DarkSpiritModel}),
             .particles = &m_context.world->Particles(),
             .worldClock = clock,
-            .counter = m_context.cloth->logicSteps,
+            .stepCounter = m_context.cloth,
             .newFaceSkeleton = m_selectionModels.SkeletonOf(Models::ModelId{Preview().type}),
             .soundRequest = [this](Audio::SoundId sound) { m_context.world->RequestSound(sound); },
             .soundAt = [this](Audio::SoundId sound, const glm::vec3& origin)
@@ -1098,7 +1098,7 @@ StageResult CharacterSelectScene::StepTheHelpers(StepFrame& step)
                                                                  .worldClock = step.worldClock,
                                                                  .scene = Kernel::SceneId::CharacterSelect,
                                                                  .terrain = StepTerrain(),
-                                                                 .logicSteps = m_context.cloth->logicSteps});
+                                                                 .stepCounter = m_context.cloth});
         !helpers.HasValue())
     {
         return Core::Unexpected("0x6342f4 → " + helpers.Error());

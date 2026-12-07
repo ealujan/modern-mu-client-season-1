@@ -419,6 +419,77 @@ TEST(ClothTest, ALogicStepWalksFiveTimesAndCounts)
     EXPECT_EQ(world.random.State(), walked.random.State());
 }
 
+// 0x4128e2..0x4128f9: what a close of 0x7d3a0f0 leaves in the variable, the rand() & 0xff of each byte, first lowest.
+std::uint32_t BytesOfTheNextFour(CrtRandom random)
+{
+    std::uint32_t left = 0;
+    for (std::uint32_t index = 0; index < 4; ++index)
+        left |= (static_cast<std::uint32_t>(random.Next()) & 0xffu) << (8u * index);
+    return left;
+}
+
+TEST(ClothTest, ClosingTheCounterLeavesTheBytesOfItsFourRands)
+{
+    ClothWorld world{.random = CrtRandom(7), .logicSteps = 30};
+    CrtRandom random(21);
+    const std::uint32_t expected = BytesOfTheNextFour(random);
+
+    Client::Models::CloseTheStepCounter(world, random);
+
+    EXPECT_EQ(world.counterLeft, expected);
+    EXPECT_EQ(random.State(),
+              []
+              {
+                  CrtRandom four(21);
+                  four.Discard(4);
+                  return four.State();
+              }());
+    EXPECT_EQ(Client::Models::ReadTheStepCounterRaw(world), std::bit_cast<std::int32_t>(expected));
+    EXPECT_EQ(world.logicSteps, 30);
+    EXPECT_EQ(world.random.State(), 7u);
+}
+
+// With another access open the close does not encrypt: no rand(), and the variable holds the steps in the clear.
+TEST(ClothTest, AnOpenAccessKeepsTheCounterInTheClear)
+{
+    ClothWorld world{.random = CrtRandom(7), .logicSteps = 30, .openCounterAccesses = 1, .counterLeft = 0x12345678u};
+    CrtRandom random(21);
+
+    Client::Models::CloseTheStepCounter(world, random);
+
+    EXPECT_EQ(random.State(), 21u);
+    EXPECT_EQ(world.counterLeft, 0x12345678u);
+    EXPECT_EQ(Client::Models::ReadTheStepCounterRaw(world), 30);
+}
+
+// 0x63815d: the step's close is the last thing it draws, after the five walks.
+TEST(ClothTest, ALogicStepLeavesTheBytesOfItsClose)
+{
+    ClothWorld world{.random = CrtRandom(7), .logicSteps = 29};
+    ClothWorld walked{.random = CrtRandom(7)};
+    for (int i = 0; i < 5; ++i)
+        Client::Models::WalkTheWind(walked);
+
+    Client::Models::StepTheClothWorld(world);
+
+    EXPECT_EQ(world.counterLeft, BytesOfTheNextFour(walked.random));
+    EXPECT_EQ(world.logicSteps, 30);
+}
+
+// 0x4552a0: the randomized wind samples, then the counter's close leaves its bytes.
+TEST(ClothTest, TheWindCenterLeavesTheBytesOfItsClose)
+{
+    const std::array bones{BoneTransform{1.0f}};
+    const ClothBody body{.bones = bones};
+    Cloth cloth;
+    cloth.Build(ClothShape{.width = 20.0f, .height = 20.0f}, body);
+    ClothWorld world{.random = CrtRandom(7), .windBase = 0.3f};
+
+    ASSERT_TRUE(cloth.Step(0.0f, body, world, ClothWindSource::Randomized));
+
+    EXPECT_EQ(world.counterLeft, BytesOfTheNextFour(CrtRandom(4029102u)));
+}
+
 // 0x637f91 adds in 32 bits; the counter is still read as signed after the store.
 TEST(ClothTest, ALogicStepWrapsTheCounterAt32Bits)
 {

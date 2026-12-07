@@ -667,7 +667,7 @@ TEST_F(LetterPortraitTest, PreparingTheDrawStepsTheLiveHelperAfterTheCharacter)
                                             .worldClock = 0.0f,
                                             .scene = Client::Kernel::SceneId::Game,
                                             .terrain = &twin->states.terrain.current,
-                                            .logicSteps = twin->cloth.logicSteps,
+                                            .stepCounter = &twin->cloth,
                                             .cameraShake = &twin->input.shake});
         twin->world.CurrentMap() = Client::Maps::MapId{map};
         ASSERT_TRUE(stepped.HasValue()) << stepped.Error();

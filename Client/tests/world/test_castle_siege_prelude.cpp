@@ -3,6 +3,7 @@
 #include "Core/Expected.h"
 #include "Crt/CrtRandom.h"
 #include "Kernel/ModelEffectArguments.h"
+#include "Models/Cloth.h"
 #include "Models/LogicalAccess.h"
 #include "Effects/ModelEffects.h"
 #include "Audio/SoundId.h"
@@ -35,14 +36,17 @@ protected:
         m_player.Attach(&m_stream);
     }
 
+    // `frame` is 0x7d3a0f0 as the last close left it; the steps never match it (Q-C125).
     Client::MapScripts::CastleSiege::CastleSiegePrelude Prelude(std::int32_t frame)
     {
+        m_counter.logicSteps = frame + 1;
+        m_counter.counterLeft = static_cast<std::uint32_t>(frame);
         return {.siegeActive = true,
                 .musicTime = &m_music,
                 .systemTime = [] { return 7000u; },
                 .sound = [this](Client::Audio::SoundId sound) { m_sounds.push_back(sound.Value()); },
                 .random = &m_random,
-                .logicSteps = frame,
+                .stepCounter = &m_counter,
                 .heroPosition = {10000.0f, 10000.0f, 270.0f},
                 .heroY =
                     [this]
@@ -64,6 +68,7 @@ protected:
     Client::Tests::RecordingMusicStream m_stream;
     Client::Audio::MusicPlayer m_player;
     CrtRandom m_random{1};
+    Client::Models::ClothWorld m_counter{.random = CrtRandom(1)};
     std::uint8_t m_depth = 0;
     std::int32_t m_y = 0;
     std::int32_t m_reads = 0;
@@ -155,6 +160,24 @@ TEST_F(CastleSiegePreludeTest, TheSixtiethFrameEmitsTheNativeArgumentsInOrder)
     EXPECT_EQ(m_emitted[5].position, (glm::vec3{9453.0f, 10974.0f, 350.0f}));
     EXPECT_EQ(m_random.State(), 0x491c86cdu);
 }
+// 0x42b6c0, 0x42c183 and 0x42c330 each read 0x7d3a0f0 again: a close inside the rock's emission (20) leaves 60, and the
+// row of arrows comes out after it.
+TEST_F(CastleSiegePreludeTest, EachFrameCheckReadsTheCounterAgain)
+{
+    m_y = 100;
+    auto prelude = Prelude(20);
+    prelude.emit = [this](const ModelEffectArguments& args) -> Client::Core::Expected<void, std::string>
+    {
+        m_emitted.push_back(args);
+        m_counter.counterLeft = 60;
+        return {};
+    };
+    ASSERT_TRUE(Client::MapScripts::CastleSiege::StepCastleSiegePrelude(prelude).HasValue());
+    ASSERT_FALSE(m_emitted.empty());
+    EXPECT_TRUE(m_emitted[0].type == 0x12b || m_emitted[0].type == 0x12c);
+    EXPECT_TRUE(std::ranges::any_of(m_emitted, [](const auto& args) { return args.subtype == 4; }));
+}
+
 TEST_F(CastleSiegePreludeTest, BothRockFamiliesKeepTheirStrictLogicalYBounds)
 {
     for (const auto& [y, emits] :

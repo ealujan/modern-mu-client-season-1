@@ -10,6 +10,7 @@
 #include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 #include "Maps/MapId.h"
+#include "Models/Cloth.h"
 #include "Player/OwnTimers.h"
 #include "Protocol/Pets/PetOrders.h"
 #include "Combat/ActorCombat.h"
@@ -293,9 +294,12 @@ Core::Expected<void, std::string> CharacterStepHooks::StepTheRaven(Kernel::Actor
         return Core::Unexpected(targets.Error());
     }
     const Pets::DarkSpiritBefore before = Pets::BeforeTheRavensStep(*actor.darkSpirit);
+    // Nothing in the raven's step closes the counter: read before it, the same as at 0x417e4f.
+    const std::int32_t counter =
+        context.stepCounter != nullptr ? Models::ReadTheStepCounterRaw(*context.stepCounter) : 0;
     const Pets::DarkSpiritStepped stepped = Pets::StepDarkSpirit(
         *actor.darkSpirit, *context.darkSpiritSkeleton, owner, static_cast<std::uint8_t>(context.world.CurrentMap()),
-        *context.particles, context.worldClock, context.random, context.counter, targets.Value());
+        *context.particles, context.worldClock, context.random, counter, targets.Value());
     Pets::SpreadTheRavensStep(*actor.darkSpirit, before, stepped, time);
     // 0x416fc8 and 0x4175de: the A7 that stops the attack, through send(); without the session, it does not go out.
     if (stepped.stopsTheAttack && context.send)

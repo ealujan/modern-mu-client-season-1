@@ -166,7 +166,7 @@ Core::Expected<void, std::string> StepTheCastleSiegePrelude(GameFrame& frame)
         .musicTime = &world.CastleFlags().siegeMusicTime,
         .sound = [&world](Audio::SoundId id) { world.RequestSound(id); },
         .random = &frame.context.cloth->random,
-        .logicSteps = frame.context.cloth->logicSteps,
+        .stepCounter = frame.context.cloth,
         .heroPosition = world.Hero().position,
         .heroY =
             [&world, &frame]()

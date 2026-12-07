@@ -94,9 +94,11 @@ Core::Expected<void, std::string> ConstructLoginActor(Kernel::ActorState& actor,
     constexpr float CellCentre = 50.0f;
     const double ground = Terrain::TerrainHeightAt(*construction.terrain.heights, *construction.terrain.attributes,
                                                    CellCentre, CellCentre, construction.fixedHeight);
-    actor.darkSpirit = Pets::CreateDarkSpirit(
-        actor.cellX, actor.cellY, ground, cloth.random,
-        {.cellX = actor.cellXAccesses, .cellY = actor.cellYAccesses, .counter = cloth.openCounterAccesses});
+    actor.darkSpirit = Pets::CreateDarkSpirit(actor.cellX, actor.cellY, ground, cloth.random,
+                                              {.cellX = actor.cellXAccesses,
+                                               .cellY = actor.cellYAccesses,
+                                               .counter = cloth.openCounterAccesses,
+                                               .counterLeft = &cloth.counterLeft});
     return {};
 }
 } // namespace Client::FrontEnd

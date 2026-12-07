@@ -37,8 +37,9 @@ Core::Expected<void, std::string> CreateTheRaven(Kernel::ActorState& actor, cons
     const double height = Terrain::TerrainHeightAt(
         *terrain.heights, *terrain.attributes, static_cast<float>(actor.cellX) * CellSize + Center,
         static_cast<float>(actor.cellY) * CellSize + Center, placement.fixedHeight);
-    actor.darkSpirit = CreateDarkSpirit(actor.cellX, actor.cellY, height, placement.random,
-                                        {actor.cellXAccesses, actor.cellYAccesses, placement.openCounterAccesses});
+    actor.darkSpirit = CreateDarkSpirit(
+        actor.cellX, actor.cellY, height, placement.random,
+        {actor.cellXAccesses, actor.cellYAccesses, placement.openCounterAccesses, placement.counterLeft});
     return {};
 }
 } // namespace
@@ -68,7 +69,8 @@ RavenPlacement RavenPlacementOf(const Kernel::WorldEntryResources& resources)
     return {.terrain = Kernel::TerrainOf(resources),
             .fixedHeight = resources.camera.fixedHeight,
             .random = resources.cloth.random,
-            .openCounterAccesses = resources.cloth.openCounterAccesses};
+            .openCounterAccesses = resources.cloth.openCounterAccesses,
+            .counterLeft = &resources.cloth.counterLeft};
 }
 
 Core::Expected<void, std::string> ReplaceTheRaven(Kernel::ActorState& actor,

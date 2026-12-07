@@ -184,7 +184,7 @@ StageResult StepTheHelpers(GameFrame& frame)
                                                           .worldClock = frame.worldClock,
                                                           .scene = Kernel::SceneId::Game,
                                                           .terrain = &MapTerrain(frame),
-                                                          .logicSteps = frame.context.cloth->logicSteps,
+                                                          .stepCounter = frame.context.cloth,
                                                           .cameraShake = &CameraInputState(frame).shake}));
 }
 

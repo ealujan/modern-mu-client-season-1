@@ -1,4 +1,5 @@
 #include "Models/IModelLibrary.h"
+#include "Models/Cloth.h"
 #include "Actors/Drawing/GameCharacterEffects.h"
 
 #include "Core/IClock.h"
@@ -189,7 +190,7 @@ protected:
                 .actors = m_actors,
                 .worldClock = 1000.0f,
                 .map = Client::Maps::MapId{0},
-                .logicSteps = 1};
+                .stepCounter = &m_counter};
     }
 
     glm::vec3 At(std::int32_t bone, const glm::vec3& offset) const
@@ -206,6 +207,8 @@ protected:
     std::vector<Client::Kernel::JointState> m_joints = std::vector<Client::Kernel::JointState>(16);
     std::vector<ActorState> m_actors = std::vector<ActorState>(400);
     Client::Effects::ModelEffects m_effects;
+    // 0x7d3a0f0 as the last close left it, which the glints read.
+    Client::Models::ClothWorld m_counter{.random = CrtRandom(1), .counterLeft = 1};
 };
 
 TEST_F(GameCharacterEffectsTest, TheMageSkinPutsTheSparkAndTheShinyOnBoneNineteenWithoutRandoms)
@@ -865,7 +868,7 @@ TEST_F(GameCharacterEffectsTest, TheSparklesOfEachLevelCreateTheirOrbitsAndJoint
             static_cast<void>(m_random.Next());
         const glm::vec3 light = m_actor.light;
         GameCharacterEffectsPass pass = Pass();
-        pass.logicSteps = probe.steps;
+        m_counter.counterLeft = static_cast<std::uint32_t>(probe.steps);
         pass.scan = {.complete = true, .globals = {.dword743a178 = probe.level}};
 
         const auto result = Client::Actors::Drawing::DrawGameCharacterEffects(m_actor, pass);
@@ -1026,7 +1029,7 @@ TEST_F(GameCharacterEffectsTest, BetweenDrawnFramesTheSparklesOnlyDrawTheirChoic
             static_cast<void>(m_random.Next());
         GameCharacterEffectsPass pass = Pass();
         pass.world = world.get();
-        pass.logicSteps = 12;
+        m_counter.counterLeft = 12;
         pass.scan = {.complete = true, .globals = {.dword743a178 = level}};
 
         const auto result = Client::Actors::Drawing::DrawGameCharacterEffects(m_actor, pass);
@@ -1046,7 +1049,7 @@ TEST_F(GameCharacterEffectsTest, TheWideSparklesNeedTheJoints)
         static_cast<void>(m_random.Next());
     GameCharacterEffectsPass pass = Pass();
     pass.joints = {};
-    pass.logicSteps = 6;
+    m_counter.counterLeft = 6;
     pass.scan = {.complete = true, .globals = {.dword743a178 = 13}};
 
     const auto result = Client::Actors::Drawing::DrawGameCharacterEffects(m_actor, pass);

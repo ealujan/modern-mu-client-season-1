@@ -748,8 +748,9 @@ TEST_F(UnarmedGameCharacterTest, OutsideThePoolTheLetterPortraitDrawsWithoutItsS
     }
 }
 
-// 0x50e06b..0x50e0ba: the effect of +0x78 & 0x800 only with 0x800 without 0x4000, +0x88 at 1 and the step counter a
-// multiple of 30; otherwise its rand() does not run. It comes before the first access to +0x38e, and the draw ends
+// 0x50e06b..0x50e0ba: the effect of +0x78 & 0x800 only with 0x800 without 0x4000, +0x88 at 1 and 0x7d3a0f0 a multiple
+// of 30, read without opening its access: what the last close left, not the steps (Q-C125); otherwise its rand() does
+// not run. It comes before the first access to +0x38e, and the draw ends
 // (0x42da60 opens the gates at the end of the pass: the cell loses the 0x04).
 TEST_F(UnarmedGameCharacterTest, ThePeriodicEffectOfTheFlag800RunsBeforeTheHandByteReads)
 {
@@ -769,7 +770,8 @@ TEST_F(UnarmedGameCharacterTest, ThePeriodicEffectOfTheFlag800RunsBeforeTheHandB
     for (const Case& probe : cases)
     {
         SCOPED_TRACE(testing::Message() << probe.counter << ' ' << int{probe.kind} << ' ' << probe.flags);
-        m_cloth.logicSteps = probe.counter;
+        m_cloth.logicSteps = 60;
+        m_cloth.counterLeft = static_cast<std::uint32_t>(probe.counter);
         m_cloth.random = Client::Crt::CrtRandom(1);
         m_world->LastSoundId().reset();
         Actor().kind = probe.kind;
@@ -802,7 +804,8 @@ TEST_F(UnarmedGameCharacterTest, TheFlag800RaisesTheSpiralsOfBothHands)
     {
         SCOPED_TRACE(seed);
         SetUp();
-        m_cloth.logicSteps = 30;
+        m_cloth.logicSteps = 1;
+        m_cloth.counterLeft = 30;
         m_cloth.random = Client::Crt::CrtRandom(seed);
         Actor().kind = 1;
         Actor().flags78 = 0x800;
@@ -945,6 +948,39 @@ TEST_F(UnarmedGameCharacterTest, OutsideTheGameWithoutTheTrapezoidTheCallerDraws
                                                                  Drawn(Actor()), Pass(), Client::Actors::FullSetScan{});
 
     ASSERT_TRUE(tail.HasValue()) << tail.Error();
+}
+
+// 0x5102c3..0x5104cb: the +12 set's glints read 0x7d3a0f0 without its access, as the last close left it (Q-C125). With
+// 6 there, the two 0x60f/0x12 come out whenever rand() % 20 lets them; with 6 only in the steps, never.
+TEST_F(UnarmedGameCharacterTest, TheFullSetGlintsReadWhatTheLastCloseLeft)
+{
+    const auto wideSparkles = [this](std::int32_t steps, std::uint32_t left)
+    {
+        std::size_t count = 0;
+        for (std::uint32_t seed = 1; seed <= 100; ++seed)
+        {
+            SetUp();
+            m_cloth.logicSteps = steps;
+            m_cloth.counterLeft = left;
+            m_cloth.random = Client::Crt::CrtRandom(seed);
+            Actor().kind = 1;
+            Actor().flags78 = 0x4000; // without the hand flares (0x50fe4c)
+            Client::Particles::FrameSprites sprites;
+            auto pass = Pass();
+            pass.joints = m_world->DrawTail().joints;
+            pass.sprites = &sprites;
+            const Client::Actors::FullSetScan scan{.complete = true, .globals = {.dword743a178 = 12}};
+            const auto tail = Client::Actors::Drawing::DrawCharacterTail(m_batch, m_models, *m_world, Actor(), 7,
+                                                                         Drawn(Actor()), pass, scan);
+            EXPECT_TRUE(tail.HasValue()) << tail.Error();
+            for (const auto& joint : m_world->DrawTail().joints)
+                count += joint.alive && joint.type == 0x60f && joint.subtype == 0x12 ? 1u : 0u;
+        }
+        return count;
+    };
+
+    EXPECT_GT(wideSparkles(1, 6), 0u);
+    EXPECT_EQ(wideSparkles(6, 1), 0u);
 }
 
 // Without the global rand flow, there is no tail.

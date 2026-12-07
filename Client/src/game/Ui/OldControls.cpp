@@ -223,13 +223,6 @@ void SetTheListRows(OldList& list, std::size_t size, std::int32_t rows)
     list.rows = rows;
 }
 
-void GrowTheListRows(OldList& list, std::int32_t steps)
-{
-    list.rows += steps * 3;
-    if (list.rows < MinRows)
-        list.rows = MinRows;
-}
-
 void SelectInTheList(OldList& list, std::size_t size, std::int32_t selection)
 {
     list.selection = selection;

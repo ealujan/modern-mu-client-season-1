@@ -316,7 +316,7 @@ Core::Expected<void, std::string> DrawKalimaWater(GameFrame& frame, Render::Fram
     if (kalima == nullptr)
         return {}; // 0x4378a0, no owner: the wrapper does not enter 0x41cca0/0x41cf00.
     const float time = static_cast<float>(std::chrono::duration<double, std::milli>(canvas.frameClock).count());
-    Kernel::KalimaFrameContext context{FrameCloth(frame).logicSteps, time, 0, 0, FrameCloth(frame).random};
+    Kernel::KalimaFrameContext context{FrameCloth(frame), time, 0, 0, FrameCloth(frame).random};
     context.readHeroX = [&]() -> Core::Expected<std::int32_t, std::string> { return ReadFrameHeroCell(frame, true); };
     context.readHeroY = [&]() -> Core::Expected<std::int32_t, std::string> { return ReadFrameHeroCell(frame, false); };
     if (auto updated = kalima->Update(context); !updated.HasValue())

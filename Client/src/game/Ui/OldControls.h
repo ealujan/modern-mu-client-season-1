@@ -107,8 +107,7 @@ GAME_API void ScrollTheList(OldList& list, std::size_t size, std::int32_t lines)
 // otherwise, more than the count resets the scroll to 0, and sets them.
 GAME_API void SetTheListRows(OldList& list, std::size_t size, std::int32_t rows);
 
-// 0x47a9a0, vtable + 0x44: 3 rows per step, at least 3.
-void GrowTheListRows(OldList& list, std::int32_t steps);
+// 0x47a9a0, vtable + 0x44 (3 rows per step, at least 3): not ported, no call in the original reaches it.
 
 // 0x47aef0, vtable + 0x58: up to the count.
 GAME_API void SelectInTheList(OldList& list, std::size_t size, std::int32_t selection);

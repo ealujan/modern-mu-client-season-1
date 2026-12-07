@@ -78,9 +78,7 @@ Core::Expected<void, std::string> StepFaunaLightning(Effects::ModelEffect& effec
     const std::array<float, 3> terrainLight{light, f32(static_cast<double>(light) * .1f), 0};
     Terrain::AddTerrainLight(lighting, effect.transform.position.x, effect.transform.position.y, terrainLight, 2);
     const auto steps = cloth.logicSteps;
-    if (cloth.openCounterAccesses == 0)
-        for (int byte = 0; byte < 4; ++byte)
-            static_cast<void>(cloth.random.Next());
+    Models::CloseTheStepCounter(cloth, cloth.random);
     const auto phase = std::bit_cast<std::int32_t>(static_cast<std::uint32_t>(steps) +
                                                    5371U * static_cast<std::uint32_t>(physicalIndex));
     const auto direction = Math::Detail::FaunaDirectionPC53(phase);

@@ -112,7 +112,7 @@ TEST(KalimaObjectStepTest, ASelectedRetainedCountReturnsBeforeTheSpawnGuardAndDo
     bool selected = false;
     for (std::uint32_t seed = 1; seed < 200 && !selected; ++seed)
     {
-        Client::Models::ClothWorld cloth{.random = Client::Crt::CrtRandom{seed}, .logicSteps = 1};
+        Client::Models::ClothWorld cloth{.random = Client::Crt::CrtRandom{seed}, .counterLeft = 1};
         auto expected = cloth.random;
         if (expected.Next() % 10 != 0)
             continue;
@@ -138,7 +138,7 @@ TEST(KalimaObjectStepTest, RegionCellClosesStoreTheNativeRandomBytesOnlyAtDepthZ
         bool selected = false;
         for (std::uint32_t seed = 1; seed < 200 && !selected; ++seed)
         {
-            Client::Models::ClothWorld cloth{.random = Client::Crt::CrtRandom{seed}, .logicSteps = 1};
+            Client::Models::ClothWorld cloth{.random = Client::Crt::CrtRandom{seed}, .counterLeft = 1};
             auto expected = cloth.random;
             const auto close = [&expected, depth]
             {

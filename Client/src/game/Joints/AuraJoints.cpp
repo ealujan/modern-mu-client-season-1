@@ -1,8 +1,6 @@
 #include "Core/Expected.h"
-#include "Crt/CrtRandom.h"
 #include "Math/X87.h"
 #include "Models/Cloth.h"
-#include "Models/LogicalAccess.h"
 #include "Math/OriginalRetainedMath.h"
 #include "Math/OriginalRotation.h"
 #include "Kernel/ActorState.h"
@@ -117,9 +115,7 @@ Core::Expected<void, std::string> StepTheRing(Kernel::JointState& joint, const J
         return Core::Unexpected(
             std::format("0x536187: falta el contador compartido del joint 0x10f/{}", joint.subtype));
     const auto steps = std::bit_cast<std::uint32_t>(services.cloth->logicSteps);
-    if (services.cloth->openCounterAccesses == 0)
-        for (std::uint16_t draw = 0; draw < Models::SmallLogicalCloseRandoms; ++draw)
-            static_cast<void>(services.random->Next());
+    Models::CloseTheStepCounter(*services.cloth, *services.random);
     const auto index = static_cast<std::uint32_t>(services.index);
     constexpr std::uint32_t PhaseStride = 53731;
     const auto phase = std::bit_cast<std::int32_t>(index * PhaseStride + ((index & 1u) != 0 ? steps : 0u - steps));
@@ -252,9 +248,7 @@ Core::Expected<void, std::string> StepTheBeam(Kernel::JointState& joint, const J
     if (services.cloth == nullptr || services.random == nullptr)
         return Core::Unexpected(std::string("0x535e66: falta el contador compartido del joint 0x10f/2"));
     const auto steps = std::bit_cast<std::uint32_t>(services.cloth->logicSteps);
-    if (services.cloth->openCounterAccesses == 0)
-        for (std::uint16_t draw = 0; draw < Models::SmallLogicalCloseRandoms; ++draw)
-            static_cast<void>(services.random->Next());
+    Models::CloseTheStepCounter(*services.cloth, *services.random);
     constexpr std::uint32_t PhaseStride = 17721;                        // 0x535e4e..0x535e62
     constexpr float DirectionScale = std::bit_cast<float>(0x3fb33333u); // 0x535e3f, 1.4f
     const auto phase = std::bit_cast<std::int32_t>(static_cast<std::uint32_t>(services.index) * PhaseStride + steps);

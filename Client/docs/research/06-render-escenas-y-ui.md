@@ -4382,7 +4382,7 @@ de `0x443d70` en el mapa 55 y la escena 2; los slots, **verificados** en `lor_sl
   `+0xa0` del modelo.
 - **El terremoto** (`0x4453e0(caballo, modelo)`, con la acción 3). Sube `+0x8e` (un byte; lo borra sólo la
   rama de las otras acciones del jinete, la que da la 0, en `0x44452e`) y, con `0x7d3a0f0` múltiplo de 10
-  (el resto con signo de `idiv`), la onda `0x6eb`/0 en la posición y los ángulos del caballo con su luz:
+  (el resto con signo de `idiv`; leído sin abrir el acceso, `0x4453f8`: la basura del último cierre, Q-C125), la onda `0x6eb`/0 en la posición y los ángulos del caballo con su luz:
   vida 30 y escala 20, sin `rand()` (`0x51f4ad`); su paso le resta 1 a la escala (`0x52c74b`) y se dibuja en
   el piso como la del galope (`0x52e0d2`). Con el frame (`+0x114`) en [8; 9,5] (`fcomp` con `test ah,1` y
   `0x41`: un NaN cae afuera):
@@ -5180,8 +5180,9 @@ mismo** en 8 semillas × 5.000 pasos, y `raven_stats.py` lo corre en 40 semillas
   [los efectos del jugador](#los-efectos-del-jugador)): con la luz del buffer dinámico, sin interpolar
   entre pasos (como el personaje), con las reglas de la sombra por mapa y el alpha de Chaos Castle.
   Las 12 `rand()` del constructor salen de la CRT de la tela al entrar. Antes del primer dibujo la chispa
-  sale de su posición (Q-C133). El grito lee `0x7d3a0f0` crudo, que sin un acceso abierto es la basura
-  cifrada del contador (Q-C125): MuRet le pasa los pasos de la tela, y no suena (no hay sonido): el paso
+  sale de su posición (Q-C133). El grito lee `0x7d3a0f0` crudo (`0x417e4f`), que sin un acceso abierto es la
+  basura cifrada del contador (Q-C125): MuRet le pasa lo mismo, lo que dejó el último cierre
+  (`Models::ReadTheStepCounterRaw`), y no suena (no hay sonido): el paso
   lo devuelve. Las chispas, desde la CL7.6 C2, bit a bit contra el código real (`particles.txt`, 8
   casos de la chispa): el paso genérico de `0x5446e0` (la vida y el movimiento, con el doble giro de
   Q-C134), lo propio del subtipo 5 (`0x545209` → `0x545f9e`: la escala por 0,9f, `0x3f666666`, y
@@ -9214,8 +9215,9 @@ y el lugar de los monstruos `0x84` a `0x86` (`0x5093f3`) están portados con lo 
 fase 8, [El dibujo de los monstruos y los NPC](#el-dibujo-de-los-monstruos-y-los-npc)); con otro modelo en ese lugar,
 la matriz sin iniciar de `0x5095e0` corta. Un modelo cuya acción no está corta en `0x4ec200` si `0x509340` lo avanza,
 salvo el de una sola acción con una key, que se posa igual con cualquier frame (Q-C1119). Cortan con su dirección: las capas del 6 al 13 (`0x4140d5`) y la de los GM en
-Chaos Castle (`0x5ffe09`). **El efecto cada 30 pasos de `+0x78 & 0x800`** (`0x50e06b..0x50e283`, portado el
-2026-12-02): en un `0x20a`, fuera de la espalda, con `0x800` sin `0x4000`, `+0x88` en 1 y `0x7d3a0f0 % 30` en 0, un
+Chaos Castle (`0x5ffe09`). **El efecto de `+0x78 & 0x800`** (`0x50e06b..0x50e283`, portado el
+2026-12-02): en un `0x20a`, fuera de la espalda, con `0x800` sin `0x4000`, `+0x88` en 1 y `0x7d3a0f0 % 30` en 0 (leído sin abrir el
+acceso, `0x50e0ab`: la basura del último cierre, Q-C125, que no sigue a los pasos; MuRet lee lo mismo), un
 `rand() % 20` y, por cada mano (la derecha salvo con flechas `0xa21`; la izquierda salvo con virotes `0xa19` o un
 escudo, `0xe12..0x1011`, con signo), el punto de su hueso (`0x4ec110` con (0, 0, 0)) y `0x518cf0(0x62c, punto, +0x1c,
 +0xf4, 1, o, clave, hueso, 0, 0, 0)`: su caso (`0x51f32e`) suelta los `0x62c/5`, `/6` y `/7` de ancho 20 que siguen
@@ -9295,7 +9297,7 @@ frame del original:
   10; el 12, con los pasos múltiplos de 6 dos joints `60f/0x12` de ancho 20 (skill 0 y 1) y si no, de 3, la
   órbita; el 13, los dos `60f/0x12` con 6 y, aparte, con 4 la órbita y el joint `610/7` (Q-C381). Esos
   pasos son `0x7d3a0f0`, que el original lee sin abrir el acceso, con la basura cifrada que dejó el último
-  cierre (Q-C125); MuRet usa los pasos de lógica, como en el grito del cuervo (P-C22 a). El 14 y
+  cierre (Q-C125), y MuRet lee lo mismo (`Models::ReadTheStepCounterRaw`). El 14 y
   el 15, nada (Q-C351). Entre frames sólo corren los `rand()` que eligen; lo que nace en las partículas y
   los joints, sólo en un frame del original. Sin el pool de partículas o sin los joints, corta con la
   dirección de la llamada (`0x510339`, `0x51037c`, `0x5103be`, `0x510435`, `0x51048b` y `0x5104a8`).

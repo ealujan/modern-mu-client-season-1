@@ -17,6 +17,11 @@ struct ObjectStepGlobals;
 struct WorldObject;
 } // namespace Client::Kernel
 
+namespace Client::Models
+{
+struct ClothWorld;
+} // namespace Client::Models
+
 namespace Client::Crt
 {
 class CrtRandom;
@@ -46,7 +51,9 @@ struct CastleSiegePrelude
     std::function<std::uint32_t()> systemTime{};
     std::function<void(Audio::SoundId)> sound{};
     Crt::CrtRandom* random = nullptr;
-    std::int32_t logicSteps = 0;
+    // The owner of 0x7d3a0f0, which 0x42b6c0, 0x42c183 and 0x42c330 read without its access, each time again
+    // (Models::ReadTheStepCounterRaw, Q-C125).
+    const Models::ClothWorld* stepCounter = nullptr;
     glm::vec3 heroPosition{};
     // Each call opens and closes the protected +0x420; two native reads keep two closes.
     std::function<std::int32_t()> heroY{};

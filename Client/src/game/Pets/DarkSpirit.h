@@ -97,6 +97,8 @@ struct DarkSpiritBirthAccesses
     std::uint8_t cellX = 0;
     std::uint8_t cellY = 0;
     std::int32_t counter = 0;
+    // Where the counter's close leaves its bytes (Models::ClothWorld::counterLeft); none, they are drawn and dropped.
+    std::uint32_t* counterLeft = nullptr;
 };
 
 // 0x4167b0 with 0x415be0: the 12 rand() with the counts closed, from the closes of the owner's cells and of the counter

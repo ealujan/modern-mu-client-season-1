@@ -26,6 +26,7 @@ class CrtRandom;
 
 namespace Client::Models
 {
+struct ClothWorld;
 class IModelLibrary;
 struct SkinnedMesh;
 } // namespace Client::Models
@@ -100,9 +101,9 @@ struct HelperStepContext
     Kernel::SceneId scene = Kernel::SceneId::Game;
     // The attributes (0x7d0d348) of scene 4's load; without it, an empty terrain's.
     const Terrain::WorldTerrain* terrain = nullptr;
-    // 0x7d3a0f0, the logic step count 0x4453e0 reads raw for the horse's action 3 wave 0x6eb/0 (P-C22 a: in the
-    // original it is the encrypted count, Q-C125).
-    std::int32_t logicSteps = 0;
+    // The owner of 0x7d3a0f0, which 0x4453f8 reads without its access for the horse's action 3 wave 0x6eb/0
+    // (Models::ReadTheStepCounterRaw, Q-C125). Needed only by that wave.
+    const Models::ClothWorld* stepCounter = nullptr;
     // 0x7d325c8, written by 0x4453e0 (0x445577). nullptr: cuts if the branch asks for it.
     float* cameraShake = nullptr;
     // 0x444010's second argument, not 0 from the card portrait (StepTheHelperOutsideTheTable): the rider's safe cell is

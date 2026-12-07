@@ -921,7 +921,7 @@ Actors::Drawing::GameHangingPass HangingPassOf(MonsterFrame& frame, const Models
                                             .map = frame.map,
                                             .heroByte1a1 = frame.world.Hero().byte1a1,
                                             .siegeActive = frame.world.CastleFlags().siegeActive,
-                                            .logicSteps = pass.clothWorld->logicSteps,
+                                            .stepCounter = pass.clothWorld,
                                             .time = &frame.world.Time(),
                                             .modelOrigin = frame.modelOrigin};
 }

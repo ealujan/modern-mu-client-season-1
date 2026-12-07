@@ -48,6 +48,7 @@ class Particles;
 
 namespace Client::Models
 {
+struct ClothWorld;
 class IModelLibrary;
 struct Skeleton;
 } // namespace Client::Models
@@ -99,8 +100,10 @@ struct GameCharacterEffectsPass
     std::span<const Kernel::ActorState> actors{};
     // DAT_05767b88: the world clock in ms, as a float.
     float worldClock = 0.0f;
-    Maps::MapId map{};           // 0x6c9dd0
-    std::int32_t logicSteps = 0; // 0x7d3a0f0
+    Maps::MapId map{}; // 0x6c9dd0
+    // The owner of 0x7d3a0f0, which the +12 and +13 glints read without its access (Models::ReadTheStepCounterRaw,
+    // Q-C125).
+    const Models::ClothWorld* stepCounter = nullptr;
     // 0x510a80: the scene (0x6d5dc8) is 5. In the login and the selection, 0x510ef0 does not run.
     bool gameScene = true;
     // +0x6c..+0x74 of the 0x20a ([ebp−0x14] of 0x50ba30): the position 0x6001b0 copied to it at 0x50bbf7, before the

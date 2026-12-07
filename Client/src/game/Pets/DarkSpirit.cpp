@@ -8,6 +8,7 @@
 #include "Math/FloatConstants.h"
 #include "Math/X87.h"
 #include "Models/Animation.h"
+#include "Models/Cloth.h"
 #include "Models/LogicalAccess.h"
 #include "Math/OriginalAngles.h"
 #include "Math/OriginalRotation.h"
@@ -385,17 +386,17 @@ DarkSpirit CreateDarkSpirit(int cellX, int cellY, double groundHeight, Crt::CrtR
                             DarkSpiritBirthAccesses accesses)
 {
     // 0x4167b0 reads the owner's Y and X, and 0x415be0 the counter: they only spend if they close at zero.
-    const std::array closes{accesses.cellY == 0, accesses.cellX == 0, accesses.counter == 0};
-    for (const bool closesInZero : closes)
+    const std::array cellCloses{accesses.cellY == 0, accesses.cellX == 0};
+    for (const bool closesInZero : cellCloses)
     {
-        if (!closesInZero)
-        {
-            continue;
-        }
-        for (std::uint16_t k = 0; k < Models::SmallLogicalCloseRandoms; ++k)
-        {
-            static_cast<void>(random.Next());
-        }
+        if (closesInZero)
+            random.Discard(Models::SmallLogicalCloseRandoms);
+    }
+    if (accesses.counter == 0)
+    {
+        const std::uint32_t left = Models::CounterCloseBytes(random);
+        if (accesses.counterLeft != nullptr)
+            *accesses.counterLeft = left;
     }
     DarkSpirit spirit;
     // 0x415c25: the cells with `and 0xff`; 0x415ea7 stores the terrain height as float and 0x4169ec adds 300 to that.

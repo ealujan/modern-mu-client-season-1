@@ -1246,9 +1246,7 @@ Core::Expected<void, std::string> StepFairyJoint(Kernel::JointState& joint, cons
     if (cloth == nullptr || random == nullptr)
         return Core::Unexpected(std::string("0x536187: falta el contador compartido del joint0x10f/1"));
     const auto steps = std::bit_cast<std::uint32_t>(cloth->logicSteps);
-    if (cloth->openCounterAccesses == 0)
-        for (std::uint16_t draw = 0; draw < Models::SmallLogicalCloseRandoms; ++draw)
-            static_cast<void>(random->Next());
+    Models::CloseTheStepCounter(*cloth, *random);
     const auto physicalIndex = static_cast<std::uint32_t>(index);
     constexpr std::uint32_t PhaseStride = 53731;
     const auto phase =

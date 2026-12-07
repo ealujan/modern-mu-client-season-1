@@ -119,7 +119,7 @@ Core::Expected<void, std::string> StepTheCharacters(GameFrame& frame)
         .sprites = &frame.sprites,
         .joints = frame.context.world->DrawTail().joints,
         .worldClock = frame.worldClock,
-        .counter = frame.context.cloth->logicSteps,
+        .stepCounter = frame.context.cloth,
         .actionSpeeds = &frame.context.world->ActionSpeeds(),
         .fixedHeight = CameraState(frame).fixedHeight,
         .soundRequest = [&](Audio::SoundId sound) { frame.context.world->RequestSound(sound); },

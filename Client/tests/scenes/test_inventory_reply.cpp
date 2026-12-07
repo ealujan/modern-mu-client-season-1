@@ -1214,8 +1214,7 @@ TEST_F(InventoryReplyTest, EncodedEmptyHandsReachTheHangingConsumerWithTheirNati
                                                                            .body = bones,
                                                                            .random = tested.cloth.random,
                                                                            .carry = &carry,
-                                                                           .sprites = sprites.get(),
-                                                                           .logicSteps = 1});
+                                                                           .sprites = sprites.get()});
         ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
         EXPECT_TRUE(batch.Vertices().empty());
         EXPECT_EQ(tested.cloth.random.State(), AfterDraws(before.State(), 7).State());

@@ -29,6 +29,7 @@ class CrtRandom;
 
 namespace Client::Models
 {
+struct ClothWorld;
 class IModelLibrary;
 struct Skeleton;
 } // namespace Client::Models
@@ -121,7 +122,9 @@ struct CharacterStepContext
     // Empty, the attack step stops there.
     std::span<Kernel::JointState> joints{};
     float worldClock = 0.0f;
-    std::int32_t counter = 0;
+    // The owner of 0x7d3a0f0, which the raven's shout (0x417e4f) reads without its access
+    // (Models::ReadTheStepCounterRaw, Q-C125). Without it, 0.
+    const Models::ClothWorld* stepCounter = nullptr;
     // The loose object of 0x7437050 (NewFace 0xa8..0xac), outside the pool's 400.
     const Models::Skeleton* newFaceSkeleton = nullptr;
     // If empty, world's durable overlay. Each Walk writes it before animating that actor.
