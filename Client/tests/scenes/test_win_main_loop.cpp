@@ -6,9 +6,12 @@
 #include "Models/LogicalAccess.h"
 #include "Kernel/ActorState.h"
 #include "Kernel/WorldState.h"
+#include "Session/RuntimeStates.h"
 #include "Ui/SlideBanner.h"
 #include "Audio/SoundId.h"
 #include "Ui/GameUiState.h"
+#include "Weather/LeafWeather.h"
+#include "Weather/WeatherState.h"
 
 #include <gtest/gtest.h>
 
@@ -244,6 +247,25 @@ TEST(WinMainLoopTest, TheGameMusicStepsBeforeTheFrameCounterCloses)
     tail.FinishAt(FirstTurn, true);
 
     EXPECT_EQ(tail.world->LastSoundId(), Client::Audio::SoundId{ForestSound});
+}
+
+// 0x63869c..0x6388a8: in the game scene, Lorencia's ambience loops the wind and, with the leaves' rain falling, the
+// rain after it.
+TEST(WinMainLoopTest, TheGameSceneLoopsLorenciasRainOnlyWhileItRains)
+{
+    constexpr std::int32_t WindSound = 0;
+    constexpr std::int32_t RainSound = 1;
+    for (const bool raining : {false, true})
+    {
+        SCOPED_TRACE(raining);
+        LoopTail tail;
+        tail.world->CurrentMap() = Client::Maps::MapId{0};
+        tail.world->States().weather.leaves.current = raining ? 1 : 0;
+
+        tail.FinishAt(FirstTurn, true);
+
+        EXPECT_EQ(tail.world->LastSoundId(), Client::Audio::SoundId{raining ? RainSound : WindSound});
+    }
 }
 
 TEST(WinMainLoopTest, TheCrywolfSoundNeedsItsMapAndItsStage)

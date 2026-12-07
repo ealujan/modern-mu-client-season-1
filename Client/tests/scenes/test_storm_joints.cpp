@@ -16,6 +16,9 @@
 #include "Kernel/DrawTailState.h"
 #include "Kernel/WorldState.h"
 #include "Kernel/JointRequest.h"
+#include "Kernel/PoseBuffer.h"
+#include "Math/HalfLifeMath.h"
+#include "Models/Pose.h"
 #include "Effects/ModelEffects.h"
 #include "Particles/Particles.h"
 #include "Effects/SkinShellEffects.h"
@@ -787,6 +790,41 @@ TEST(StormJointsTest, TheOwnedFallingSubtypesShedTheShellsOfTheShadow)
         ASSERT_FALSE(missing.HasValue());
         EXPECT_TRUE(missing.Error().starts_with("0x53c1eb")) << missing.Error();
     }
+}
+
+// 0x53c1eb and 0x53c210 pose the 0x20b on the global buffer 0x68b181c and its vertices on the scratch 0x5786f9c, so
+// whoever reads those before the next draw poses gets the shadow's (P-C520): its bones in the world, its scale and
+// origin and its posed vertices. A dummy bone (0x4eb973) keeps what the buffer had.
+TEST(StormJointsTest, TheShellsLeaveTheShadowsPoseInTheGlobalBuffer)
+{
+    ShadowModels models;
+    Client::Models::SkeletonBone dummy;
+    dummy.dummy = true;
+    models.skeleton.bones.push_back(dummy);
+    const glm::vec3 origin{100.0f, 200.0f, 300.0f};
+    auto world = std::make_unique<Client::Kernel::WorldState>();
+    world->PlaceModel(Client::Tables::PlayerShadowModel, {.scale = 2.0f, .origin = origin, .action = 0});
+    const Client::Math::BoneTransform earlier(7.0f);
+    world->PoseCarry().bones.assign(2, earlier);
+    Falling owned;
+    owned.ground = 5000.0;
+    ASSERT_TRUE(owned.Create(0, &owned.target, Client::Kernel::JointOwnerKind::Actor).HasValue());
+
+    const auto stepped = owned.Step(&models, world.get());
+
+    ASSERT_TRUE(stepped.HasValue()) << stepped.Error();
+    const Client::Kernel::PoseBuffer& carry = world->PoseCarry();
+    ASSERT_TRUE(carry.models.contains(Client::Tables::PlayerShadowModel));
+    const Client::Models::ObjectTransform& placed = carry.models.at(Client::Tables::PlayerShadowModel);
+    EXPECT_EQ(placed.position, origin);
+    EXPECT_EQ(placed.scale, 2.0f);
+    ASSERT_EQ(carry.bones.size(), 2U);
+    EXPECT_NE(carry.bones[0], earlier);
+    EXPECT_EQ(carry.bones[1], earlier);
+    ASSERT_FALSE(carry.meshes.empty());
+    EXPECT_EQ(carry.meshes[0].positions,
+              (std::vector<glm::vec3>{glm::vec3{102.0f, 204.0f, 306.0f}, glm::vec3{92.0f, 210.0f, 312.0f},
+                                      glm::vec3{114.0f, 184.0f, 318.0f}}));
 }
 
 // 0x53c1c6..0x53c210 with the owner's angles and a root bone that is not the identity: 0x4eb860 builds the root with

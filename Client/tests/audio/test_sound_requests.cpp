@@ -2,14 +2,11 @@
 #include "Kernel/WorldState.h"
 #include "Audio/Playback.h"
 #include "Maps/MapId.h"
-#include "Scenes/WinMainLoop.h"
-#include "Session/RuntimeStates.h"
 #include "Ui/ChatInput.h"
 #include "Ui/OldWindows.h"
 #include "Audio/SoundId.h"
+#include "Sound/MapAmbience.h"
 #include "Sound/SoundRequests.h"
-#include "Weather/LeafWeather.h"
-#include "Weather/WeatherState.h"
 
 #include <glm/ext/vector_float3.hpp>
 #include <gtest/gtest.h>
@@ -116,8 +113,7 @@ TEST(WorldStateAudioTest, TheInnStopsRainAndAtlantisStartsOnlyItsOwnAmbience)
     Crt::CrtRandom random(1);
     world->CurrentMap() = Client::Maps::MapId{0};
     world->HeroCellLayer() = 4;
-    world->States().weather.leaves.current = 1;
-    StepWorldAmbience(*world, random);
+    Sound::StepTheMapAmbience(*world, random, true);
 
     EXPECT_TRUE(playback.sounds.empty());
     EXPECT_EQ(playback.stops,
@@ -125,12 +121,31 @@ TEST(WorldStateAudioTest, TheInnStopsRainAndAtlantisStartsOnlyItsOwnAmbience)
                   {0, true}, {1, true}, {3, true}, {2, true}, {5, true}, {6, true}, {7, true}, {0x14, true}}));
     playback.stops.clear();
     world->CurrentMap() = Client::Maps::MapId{7};
-    StepWorldAmbience(*world, random);
+    Sound::StepTheMapAmbience(*world, random, true);
 
     EXPECT_EQ(playback.sounds, std::vector<std::int32_t>{6});
     EXPECT_EQ(playback.loops, std::vector<bool>{true});
     EXPECT_EQ(playback.stops, (std::vector<std::pair<std::int32_t, bool>>{
                                   {0, true}, {1, true}, {3, true}, {2, true}, {5, true}, {7, true}, {0x14, true}}));
+}
+
+// 0x63869c..0x6388a8: outside the inn (layer 4), Lorencia loops the wind and, while it rains, the rain.
+TEST(WorldStateAudioTest, LorenciaLoopsTheRainOnlyWhileItRains)
+{
+    for (const bool raining : {false, true})
+    {
+        SCOPED_TRACE(raining);
+        RecordingPlayback playback;
+        const auto world = std::make_unique<Kernel::WorldState>();
+        Sound::SoundRequests requests(&playback);
+        world->SoundRequests() = &requests;
+        Crt::CrtRandom random(1);
+        world->CurrentMap() = Client::Maps::MapId{0};
+
+        Sound::StepTheMapAmbience(*world, random, raining);
+
+        EXPECT_EQ(playback.sounds, raining ? (std::vector<std::int32_t>{0, 1}) : std::vector<std::int32_t>{0});
+    }
 }
 
 TEST(WorldStateAudioTest, AmbienceDrawsEvenWithoutAnAudioSink)
@@ -140,13 +155,13 @@ TEST(WorldStateAudioTest, AmbienceDrawsEvenWithoutAnAudioSink)
     Crt::CrtRandom expected(1);
     world->CurrentMap() = Client::Maps::MapId{3};
     expected.Discard(1);
-    StepWorldAmbience(*world, random);
+    Sound::StepTheMapAmbience(*world, random, false);
     EXPECT_EQ(random.State(), expected.State());
 
     world->CurrentMap() = Client::Maps::MapId{10};
     if (expected.Next() % 100 != 0)
         expected.Discard(1);
-    StepWorldAmbience(*world, random);
+    Sound::StepTheMapAmbience(*world, random, false);
     EXPECT_EQ(random.State(), expected.State());
 }
 

@@ -49,9 +49,6 @@ GAME_API void CloseTheFrameCounter(Crt::CrtRandom& random);
 // 0x638ae4..0x6391e4: in Devias, each comparison of the rectangle opens and closes the cell on its own.
 [[nodiscard]] GAME_API bool InTheDeviasChurch(Kernel::ActorState& hero, Crt::CrtRandom& random);
 
-// 0x63869c..0x6388a8: the world scene's ambience and stops precede the music selection.
-GAME_API void StepWorldAmbience(Kernel::WorldState& world, Crt::CrtRandom& random);
-
 // The end of a loop turn. 0x63b0b7: the tail of 0x63945d switches off the dialogs' Enter (0x5763588). Then: in the
 // game scene the ambience, the map's music and Crywolf's (0x430250); the frame counter of 0x63945d; the Slide banner's
 // WM_TIMER 0x3eb if it is due (P-C80, with the loop's time in ms as timeGetTime); and the counters of the next turn

@@ -2,7 +2,6 @@
 
 #include "Core/IClock.h"
 #include "Crt/CrtRandom.h"
-#include "Maps/MapId.h"
 #include "Models/LogicalAccess.h"
 #include "Kernel/ActorState.h"
 #include "Events/Crywolf/CrywolfMusic.h"
@@ -10,14 +9,13 @@
 #include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 #include "Music/MapMusic.h"
-#include "Audio/SoundId.h"
+#include "Sound/MapAmbience.h"
 #include "Ui/GameUiState.h"
 #include "Weather/LeafWeather.h"
 #include "Weather/WeatherState.h"
 
 #include <chrono>
 #include <cstdint>
-#include <optional>
 
 namespace Client::Scenes
 {
@@ -38,7 +36,7 @@ void Draw(Crt::CrtRandom& random, std::uint16_t count)
 
 void StepTheGameMusic(Kernel::WorldState& world, Crt::CrtRandom& random)
 {
-    StepWorldAmbience(world, random);
+    Sound::StepTheMapAmbience(world, random, world.States().weather.leaves.current > 0);
     Kernel::ActorState& hero = world.Hero();
     Music::StepTheMapMusic(world.Music(), world.CurrentMap(), hero.safeZone != 0, world.HeroCellLayer(),
                            [&hero, &random] { return InTheDeviasChurch(hero, random); });
@@ -88,90 +86,6 @@ bool InTheDeviasChurch(Kernel::ActorState& hero, Crt::CrtRandom& random)
            read(hero.cellX, hero.cellXAccesses, hero.cellXLeft) <= 214 &&
            read(hero.cellY, hero.cellYAccesses, hero.cellYLeft) >= 13 &&
            read(hero.cellY, hero.cellYAccesses, hero.cellYLeft) <= 31;
-}
-
-namespace
-{
-constexpr Audio::SoundId Wind{0}, Rain{1}, Forest{2}, Dungeon{3}, Tower{5}, Atlans{6}, Tarkan{7}, Icarus{0x14};
-
-void PlayTheMapAmbience(Kernel::WorldState& world, Crt::CrtRandom& random, Maps::MapId map)
-{
-    Session::RuntimeStates& runtime = world.States();
-    const auto loop = [&world](Audio::SoundId id) { world.RequestSound(id, std::nullopt, true); };
-    switch (Maps::Number(map))
-    {
-    case Maps::Number(Maps::LorenciaMap):
-        if (world.HeroCellLayer() == 4)
-        {
-            world.StopSound(Wind, true);
-            world.StopSound(Rain, true);
-        }
-        else
-        {
-            loop(Wind);
-            if (runtime.weather.leaves.current > 0)
-                loop(Rain);
-        }
-        break;
-    case Maps::Number(Maps::DungeonMap):
-        loop(Dungeon);
-        break;
-    case Maps::Number(Maps::DeviasMap):
-        if (world.HeroCellLayer() == 3 || world.HeroCellLayer() >= 10)
-            world.StopSound(Wind, true);
-        else
-            loop(Wind);
-        break;
-    case Maps::Number(Maps::NoriaMap):
-        loop(Wind);
-        if (random.Next() % 512 == 0)
-            world.RequestSound(Forest);
-        break;
-    case Maps::Number(Maps::LostTowerMap):
-        loop(Tower);
-        break;
-    case Maps::Number(Maps::AtlansMap):
-        loop(Atlans);
-        break;
-    case Maps::Number(Maps::TarkanMap):
-        loop(Tarkan);
-        break;
-    case Maps::Number(Maps::IcarusMap):
-        loop(Icarus);
-        if (random.Next() % 100 != 0)
-            random.Discard(1);
-        break;
-    default:
-        break;
-    }
-}
-
-void StopTheOtherAmbience(Kernel::WorldState& world, Maps::MapId map)
-{
-    if (map != Maps::LorenciaMap && map != Maps::DeviasMap && map != Maps::NoriaMap)
-        world.StopSound(Wind, true);
-    if (map != Maps::LorenciaMap && map != Maps::DevilSquareMap)
-        world.StopSound(Rain, true);
-    if (map != Maps::DungeonMap)
-        world.StopSound(Dungeon, true);
-    if (map != Maps::NoriaMap)
-        world.StopSound(Forest, true);
-    if (map != Maps::LostTowerMap)
-        world.StopSound(Tower, true);
-    if (map != Maps::AtlansMap)
-        world.StopSound(Atlans, true);
-    if (map != Maps::TarkanMap)
-        world.StopSound(Tarkan, true);
-    if (map != Maps::IcarusMap)
-        world.StopSound(Icarus, true);
-}
-} // namespace
-
-void StepWorldAmbience(Kernel::WorldState& world, Crt::CrtRandom& random)
-{
-    const Maps::MapId map = world.CurrentMap();
-    PlayTheMapAmbience(world, random, map);
-    StopTheOtherAmbience(world, map);
 }
 
 void FinishTheWinMainLoop(WinMainLoopState& loop, Kernel::WorldState& world, Crt::CrtRandom& random, Core::Duration now,

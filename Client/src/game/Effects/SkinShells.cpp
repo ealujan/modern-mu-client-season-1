@@ -8,7 +8,6 @@
 #include "Render/ModelBatch.h"
 #include "Math/HalfLifeMath.h"
 #include "Models/IModelLibrary.h"
-#include "Math/OriginalRotation.h"
 #include "Models/Pose.h"
 #include "Models/Skeleton.h"
 #include "Models/Skinning.h"
@@ -16,6 +15,8 @@
 #include "Actors/ActorPickingBox.h"
 #include "Kernel/ActorState.h"
 #include "Actors/Drawing/CharacterDrawing.h"
+#include "Actors/Drawing/PosePublishing.h"
+#include "Kernel/PoseBuffer.h"
 #include "Actors/Drawing/VertexEffects.h"
 #include "Kernel/WorldState.h"
 #include "Kernel/EffectSpawner.h"
@@ -67,19 +68,21 @@ Core::Expected<void, std::string> ShedTheSkinShells(Kernel::ActorState& owner, s
     // (0x5fff82, 0x60d01e) and the only modes 2 and 3 (0x50c20b, 0x50c217) are followed by 0x50c248 (Q-C1730; in Chaos
     // Castle each 0x5ffdf0 subtracts 0.15f from the alpha and does not jump at 0x5ffe3b below 0.01f: it would stay at
     // 1.4f if 0x50c248 does not run, or at 1.2f if 0x50c217 does not either, P-C521).
-    std::vector<Models::SkinnedMesh> meshes(model->meshes.size());
-    for (std::size_t index = 0; index < model->meshes.size(); ++index)
+    for (const Data::Models::Mesh& mesh : model->meshes)
     {
-        for (const Data::Models::Vertex& vertex : model->meshes[index].vertices)
+        for (const Data::Models::Vertex& vertex : mesh.vertices)
         {
-            const auto bone = static_cast<std::size_t>(vertex.bone);
-            if (vertex.bone < 0 || bone >= bones.size())
+            if (vertex.bone < 0 || static_cast<std::size_t>(vertex.bone) >= bones.size())
                 return Core::Unexpected(std::string("0x53c210: un vértice del 0x20b nombra un hueso que no está"));
-            const glm::vec3 local{vertex.position[0], vertex.position[1], vertex.position[2]};
-            meshes[index].positions.push_back(
-                Math::OriginalVectorTransform(local, Math::OriginalMatrixOf(bones[bone])));
         }
     }
+    // Both calls name the global buffer 0x68b181c (and the scratch 0x5786f9c), which whoever does not pose reads until
+    // the next pose (P-C520): the bones in the world except the dummies (0x4eb973), the vertices and normals.
+    Kernel::PoseBuffer& carry = world.PoseCarry();
+    if (auto published = Actors::Drawing::PublishPoseRaw(carry, models, Shadow, bones, transform, true);
+        !published.HasValue())
+        return published;
+    const std::span<const Models::SkinnedMesh> meshes = std::span(carry.meshes).first(model->meshes.size());
     // 0x4ec04d..0x4ec0f6 (without the editor mode, 0x77f3b18): the owner's box, from its +0x124..+0x138, from the
     // model's origin.
     Actors::PublishPickingBox(owner, placement.origin, owner.boundsMin,
