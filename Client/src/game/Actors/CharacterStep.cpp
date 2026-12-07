@@ -171,11 +171,6 @@ std::string MapText(Maps::MapId map)
     return "mapa " + std::to_string(Maps::Number(map));
 }
 
-template <std::size_t N> bool IsOneOf(const std::array<std::uint8_t, N>& actions, std::uint8_t action)
-{
-    return std::ranges::find(actions, action) != actions.end();
-}
-
 // The model of 0x5769ad8 + type · 0xe0 that 0x4f9580, 0x4fcbb0 and 0x505de0 read: Player.bmd, the loose NewFace or
 // that of the monsters and NPCs (Assets::AssetsState::fauna, with the map's library behind it; 08, P-C176).
 // A monster's or an NPC's record always exists: that of a model that was not loaded (a .bmd missing in Npc or
@@ -265,15 +260,16 @@ float TheActionSpeed(const Kernel::ActorState& actor, const CharacterStepContext
             speed *= HalfFactor;
         }
     }
-    else if (IsOneOf(ParticleActions, action))
+    else if (std::ranges::find(ParticleActions, action) != ParticleActions.end())
     {
         if (frame > ParticleFrame)
         {
             speed *= TenthFactor;
         }
     }
-    else if ((actor.characterClass & ClassMask) == ClassFour && IsOneOf(ClassFourActions, action) &&
-             frame > ClassFourFirstFrame && frame < ClassFourLastFrame)
+    else if ((actor.characterClass & ClassMask) == ClassFour &&
+             std::ranges::find(ClassFourActions, action) != ClassFourActions.end() && frame > ClassFourFirstFrame &&
+             frame < ClassFourLastFrame)
     {
         // 0x4f969d..0x4f96ba: 0x59e680 with the character.
         speed *= context.hooks->IsInTheParty(context.world, actor) ? PartyClassFourFactor : HalfFactor;
@@ -401,7 +397,8 @@ Core::Expected<void, std::string> StopAtTheEnd(Kernel::ActorState& actor, const 
     // 0x4fcb25..0x4fcb63: these go back to the standing one (0x4f2250): those before 0x0d, 0xbd to 0xbf, 0x54
     // and 0x55 and, from 0x22 to 0xc2, those that are not 0x8b, 0x8c, 0x46, 0x47, 0x44, 0x49, 0x4b or from 0x6a to
     // 0x75.
-    const bool kept = action < FirstKeptAction || action > LastKeptAction || IsOneOf(KeptActions, action) ||
+    const bool kept = action < FirstKeptAction || action > LastKeptAction ||
+                      std::ranges::find(KeptActions, action) != KeptActions.end() ||
                       (action >= FirstKeptRange && action <= LastKeptRange);
     const bool stops = action < FirstStoppedAfter || (action >= FirstSpecialStop && action <= LastSpecialStop) ||
                        (action >= FirstCombatStop && action <= LastCombatStop) || !kept;
@@ -846,7 +843,7 @@ Core::Expected<void, std::string> StepTheActionFlareAndTheAttack(Kernel::ActorSt
     // 0x4fd5f0's local light: (1, 1, 1) at 0x4fd81e and the particle's at 0x4fdb3f.
     std::optional<glm::vec3> flareLight;
     const std::uint8_t action = actor.animation.action;
-    if (IsOneOf(ParticleActions, action) && actor.animation.frame > ParticleFrame)
+    if (std::ranges::find(ParticleActions, action) != ParticleActions.end() && actor.animation.frame > ParticleFrame)
     {
         flareLight = ActionFlareLight;
         if (auto flare = CreateTheActionFlare(actor, context); !flare.HasValue())
@@ -1278,7 +1275,7 @@ Core::Expected<void, std::string> StepThePlayerEffects(Kernel::ActorState& actor
             }
         }
     }
-    if (emits && IsKalimaMap(map) && IsOneOf(KalimaParticleActions, action))
+    if (emits && IsKalimaMap(map) && std::ranges::find(KalimaParticleActions, action) != KalimaParticleActions.end())
         return ReleaseTheKalimaFootstep(actor, slot, context);
     return {};
 }

@@ -29,12 +29,12 @@
 #include "Tables/TextIndex.h"
 #include "Tooltips/TooltipsTexts.h"
 
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
 #include <format>
 #include <optional>
-#include <span>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -85,16 +85,6 @@ constexpr char FullDurabilityPrice[] = "0";
 constexpr std::size_t ExcellentText = Tables::Texts::ExcellentText;
 constexpr std::size_t RepairDurabilityText = Texts::DurabilityText;
 
-bool IsOneOf(std::uint16_t id, std::span<const std::uint16_t> ids)
-{
-    for (const std::uint16_t candidate : ids)
-    {
-        if (id == candidate)
-            return true;
-    }
-    return false;
-}
-
 // [EBP−0x1c]
 std::int32_t NameColorOf(const Kernel::ItemState& item, std::int32_t level)
 {
@@ -102,11 +92,13 @@ std::int32_t NameColorOf(const Kernel::ItemState& item, std::int32_t level)
     const bool options = item.optionCount > 0;
     const std::int32_t plain = options ? TooltipBlue : TooltipWhite;
     std::int32_t color = plain;
-    if (IsOneOf(id, GoldJewels) || IsOneOf(id, JewelBundles) || IsOneOf(id, GoldOthers))
+    if (std::ranges::find(GoldJewels, id) != GoldJewels.end() ||
+        std::ranges::find(JewelBundles, id) != JewelBundles.end() ||
+        std::ranges::find(GoldOthers, id) != GoldOthers.end())
         color = TooltipGold;
     else if (Tables::IsArchangelWeaponCode(id))
         color = TooltipPurple;
-    else if (IsOneOf(id, GoldQuestItems))
+    else if (std::ranges::find(GoldQuestItems, id) != GoldQuestItems.end())
         color = TooltipGold;
     else if (const auto kind = item.flags1c & SetKindMask; kind == 1 || kind == 2)
         color = TooltipGreenOnRed;
@@ -197,7 +189,8 @@ std::int32_t RepairNameColorOf(const Kernel::ItemState& item, std::int32_t level
     const bool options = item.optionCount > 0;
     const std::int32_t plain = options ? TooltipBlue : TooltipWhite;
     std::int32_t color = plain;
-    if (id == Codes::JewelOfBless || id == Codes::JewelOfSoul || id == Codes::JewelOfChaos || IsOneOf(id, JewelBundles))
+    if (id == Codes::JewelOfBless || id == Codes::JewelOfSoul || id == Codes::JewelOfChaos ||
+        std::ranges::find(JewelBundles, id) != JewelBundles.end())
         color = TooltipGold;
     else if (Tables::IsArchangelWeaponCode(id))
         color = TooltipPurple;

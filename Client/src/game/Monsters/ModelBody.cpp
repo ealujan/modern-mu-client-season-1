@@ -14,6 +14,7 @@
 #include "Assets/ModelIds.h"
 #include "Assets/MonsterModelTable.h"
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstddef>
@@ -54,14 +55,6 @@ constexpr int TalkingNpcResting = 12; // 0x4fccab
 // 0x42d893..0x42d8c5: map 30 and the byte table 0x42d9f8 over the jump table 0x42d9e8, with +0x376 − 221.
 constexpr Maps::MapId CastleMap = Maps::CastleSiegeMap;
 constexpr std::uint32_t CarriedFlag = 0x20000; // 0x42d99d
-
-bool IsOneOf(std::span<const std::uint8_t> values, std::uint8_t value)
-{
-    for (const std::uint8_t candidate : values)
-        if (candidate == value)
-            return true;
-    return false;
-}
 
 // 0x4ea030 with the character's model.
 void SetModelAction(Kernel::ActorState& actor, const Models::Skeleton& skeleton, std::uint8_t action)
@@ -179,7 +172,7 @@ Core::Expected<ModelActionEnd, std::string> FinishTheModelAction(Kernel::ActorSt
             actor.byte38a = 1;
             return ModelActionEnd::LeaveRemains;
         }
-        if (IsOneOf(RestingActions, action))
+        if (std::ranges::find(RestingActions, action) != RestingActions.end())
             SetModelAction(actor, skeleton, 0);
         return ModelActionEnd::Done;
     }
