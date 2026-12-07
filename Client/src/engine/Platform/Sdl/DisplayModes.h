@@ -17,4 +17,7 @@ namespace Client::Platform::Sdl
 // gives 0). Needs the SdlContext alive. The error, with no primary monitor or no mode, carries SDL_GetError().
 [[nodiscard]] PLATFORM_API Core::Expected<std::vector<Resolution>, std::string>
 MonitorResolutions(const SdlContext& sdl);
+
+// The primary monitor's desktop mode, which a borderless window takes. The error carries SDL_GetError().
+[[nodiscard]] PLATFORM_API Core::Expected<Resolution, std::string> DesktopResolution(const SdlContext& sdl);
 } // namespace Client::Platform::Sdl

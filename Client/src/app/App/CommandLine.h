@@ -2,6 +2,8 @@
 
 #include "Kernel/PacingMode.h"
 #include "FrontEnd/ServerAddress.h"
+#include "Platform/DisplayMode.h"
+#include "Platform/Resolution.h"
 #include "Platform/VSyncMode.h"
 #include "Core/Expected.h"
 
@@ -20,6 +22,8 @@
 //   --config PATH            read this config instead of muret-client.ini next to the executable
 //   --data PATH              the data folder, instead of [Data] Path
 //   --frames N               draw N frames and exit
+//   --resolution WxH         the window's size, instead of [Video] Width and Height (1920x1080 or 1920×1080)
+//   --display-mode MODE      windowed, borderless or fullscreen, instead of [Video] DisplayMode
 //   --pacing MODE            original (the original's pace) or smooth (60 FPS, experimental)
 //   --vsync MODE             on, adaptive or off; original pacing takes only off
 //   --max-fps N              the FPS cap with VSync off: 0 (none) or MinFpsLimit to MaxFpsLimit
@@ -33,6 +37,8 @@ namespace Client::App
 struct CommandLine
 {
     std::optional<std::uint64_t> maxFrames;
+    std::optional<Platform::Resolution> resolution;
+    std::optional<Platform::DisplayMode> displayMode;
     std::optional<Kernel::PacingMode> pacing;
     std::optional<Platform::VSyncMode> vsync;
     std::optional<int> maxFps;

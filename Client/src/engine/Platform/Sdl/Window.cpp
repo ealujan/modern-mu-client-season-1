@@ -1,5 +1,6 @@
 #include "Platform/Sdl/Window.h"
 
+#include "Platform/DisplayMode.h"
 #include "Platform/VSyncMode.h"
 #include "Core/Expected.h"
 #include "Core/IClock.h"
@@ -24,6 +25,53 @@
 
 namespace Client::Platform::Sdl
 {
+namespace
+{
+// The display's own refresh rate, for SDL_GetClosestFullscreenDisplayMode.
+constexpr float DesktopRefreshRate = 0.0f;
+
+// The mode Fullscreen switches the display to: the closest it has to the size asked, as MuMain's.
+Core::Expected<SDL_DisplayMode, std::string> ClosestMode(SDL_Window* window, const WindowOptions& options)
+{
+    SDL_DisplayMode mode{};
+    if (!SDL_GetClosestFullscreenDisplayMode(SDL_GetDisplayForWindow(window), options.width, options.height,
+                                             DesktopRefreshRate, false, &mode))
+    {
+        return Core::Unexpected(std::string("the display has no mode for fullscreen: ") + SDL_GetError());
+    }
+    return mode;
+}
+
+// Borderless: over the desktop at its mode (a null mode). Fullscreen: the display's closest mode. Then it waits for
+// the window manager, so the first frame reads the size the window got.
+Core::Expected<void, std::string> CoverTheDisplay(SDL_Window* window, const WindowOptions& options)
+{
+    if (options.mode == DisplayMode::Windowed)
+    {
+        return {};
+    }
+    std::optional<SDL_DisplayMode> exclusive;
+    if (options.mode == DisplayMode::Fullscreen)
+    {
+        auto closest = ClosestMode(window, options);
+        if (!closest.HasValue())
+        {
+            return Core::Unexpected(closest.Error());
+        }
+        exclusive = closest.Value();
+    }
+    if (!SDL_SetWindowFullscreenMode(window, exclusive ? &*exclusive : nullptr) ||
+        !SDL_SetWindowFullscreen(window, true))
+    {
+        return Core::Unexpected(std::string("the window could not go ") + std::string(DisplayModeName(options.mode)) +
+                                ": " + SDL_GetError());
+    }
+    // False only when the window manager takes too long: the frame still reads the size each time.
+    static_cast<void>(SDL_SyncWindow(window));
+    return {};
+}
+} // namespace
+
 void WindowDeleter::operator()(SDL_Window* window) const
 {
     SDL_DestroyWindow(window);
@@ -54,6 +102,10 @@ Core::Expected<Window, std::string> Window::Create(const SdlContext& /*sdl*/, co
     if (!window)
     {
         return Core::Unexpected(std::string("no se pudo crear la ventana: ") + SDL_GetError());
+    }
+    if (auto covered = CoverTheDisplay(window.get(), options); !covered.HasValue())
+    {
+        return Core::Unexpected(covered.Error());
     }
     // SDL_GL_CreateContext also makes it this thread's current context.
     GlContextPtr context(SDL_GL_CreateContext(window.get()));

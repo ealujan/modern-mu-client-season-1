@@ -2,13 +2,17 @@
 
 #include "App/CommandLine.h"
 #include "App/CommandLineSystem.h"
+#include "App/Config.h"
 #include "Kernel/LoopTiming.h"
 #include "Kernel/PacingMode.h"
 #include "FrontEnd/ServerAddress.h"
+#include "Platform/DisplayMode.h"
+#include "Platform/Resolution.h"
 #include "Platform/VSyncMode.h"
 #include "Core/Expected.h"
 
 #include <charconv>
+#include <cstddef>
 #include <cstdint>
 #include <filesystem>
 #include <format>
@@ -26,6 +30,7 @@ using Client::App::ServerTexts;
 using Client::Core::Unexpected;
 using Client::FrontEnd::ServerAddress;
 using Client::Kernel::PacingMode;
+using Client::Platform::Resolution;
 using Client::Platform::VSyncMode;
 namespace OptionNames = Client::App::OptionNames;
 
@@ -55,6 +60,43 @@ std::optional<int> ParseMaxFps(std::string_view text)
         return std::nullopt;
     }
     return static_cast<int>(value);
+}
+
+// 1 to MaxWindowSize, with no sign and nothing after it.
+std::optional<int> ParseWindowSide(std::string_view text)
+{
+    int value = 0;
+    const char* const last = text.data() + text.size();
+    const auto [end, error] = std::from_chars(text.data(), last, value);
+    if (error != std::errc() || end != last || value <= 0 || value > Client::App::MaxWindowSize)
+    {
+        return std::nullopt;
+    }
+    return value;
+}
+
+// The × sign in UTF-8, as the arguments come.
+constexpr std::string_view TimesSign = "\xC3\x97";
+constexpr std::string_view LetterX = "x";
+
+// WxH, with an x or the × sign between the two sides.
+std::optional<Resolution> ParseResolution(std::string_view text)
+{
+    for (const std::string_view separator : {LetterX, TimesSign})
+    {
+        const std::size_t at = text.find(separator);
+        if (at == std::string_view::npos)
+        {
+            continue;
+        }
+        const auto width = ParseWindowSide(text.substr(0, at));
+        const auto height = ParseWindowSide(text.substr(at + separator.size()));
+        if (width && height)
+        {
+            return Resolution{*width, *height};
+        }
+    }
+    return std::nullopt;
 }
 
 std::optional<PacingMode> ParsePacing(std::string_view text)
@@ -110,6 +152,17 @@ std::optional<std::string> ReadTiming(const OptionTexts& texts, CommandLine& com
 {
     if (auto error = ReadValue(OptionNames::Frames, texts.frames, ParsePositive, "a number greater than 0",
                                commandLine.maxFrames))
+    {
+        return error;
+    }
+    const std::string resolution = std::format("a size like 1920x1080, each side 1 to {}", Client::App::MaxWindowSize);
+    if (auto error =
+            ReadValue(OptionNames::Resolution, texts.resolution, ParseResolution, resolution, commandLine.resolution))
+    {
+        return error;
+    }
+    if (auto error = ReadValue(OptionNames::DisplayMode, texts.displayMode, Client::Platform::ParseDisplayMode,
+                               "windowed, borderless or fullscreen", commandLine.displayMode))
     {
         return error;
     }

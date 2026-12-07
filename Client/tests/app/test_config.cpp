@@ -5,6 +5,8 @@
 #include "Kernel/LoopTiming.h"
 #include "Kernel/PacingMode.h"
 #include "FrontEnd/ServerAddress.h"
+#include "Platform/DisplayMode.h"
+#include "Platform/Resolution.h"
 #include "Platform/VSyncMode.h"
 
 #include "support/AppPrinters.h"
@@ -41,6 +43,7 @@ using Client::FrontEnd::ServerAddress;
 using Client::Kernel::MaxFpsLimit;
 using Client::Kernel::MinFpsLimit;
 using Client::Kernel::PacingMode;
+using Client::Platform::DisplayMode;
 using Client::Platform::VSyncMode;
 
 ConfigError ErrorOf(std::string_view text)
@@ -192,6 +195,18 @@ TEST(ConfigTest, ReadsAPathThatIsNotAscii)
     ASSERT_TRUE(config.HasValue());
     EXPECT_EQ(config.Value().dataPath, std::filesystem::path(u8"C:\\Juegos\\M\u00DA"));
     EXPECT_EQ(config.Value().logPath, std::filesystem::path(u8"registro-\u00F1.log"));
+}
+
+TEST(ConfigTest, ReadsDisplayMode)
+{
+    EXPECT_EQ(ClientConfig{}.displayMode, DisplayMode::Windowed);
+    const auto config = ParseConfig("[Video]\nDisplayMode = Borderless\n");
+    ASSERT_TRUE(config.HasValue());
+    EXPECT_EQ(config.Value().displayMode, DisplayMode::Borderless);
+
+    const ConfigError error = ErrorOf("[Video]\nDisplayMode = x\n");
+    EXPECT_EQ(error.line, 2u);
+    EXPECT_EQ(error.message, "[Video] DisplayMode: tiene que ser windowed, borderless o fullscreen");
 }
 
 TEST(ConfigTest, RejectsAnUnknownPacingValue)
@@ -496,6 +511,22 @@ TEST(ConfigTest, ResolveChoosesTheVSyncByThePacing)
     const auto given = Resolve(exeFolder.Path(), CommandLine{});
     ASSERT_TRUE(given.HasValue()) << given.Error();
     EXPECT_EQ(given.Value().vsync, VSyncMode::Adaptive);
+}
+
+TEST(ConfigTest, ResolutionOverridesTheConfig)
+{
+    const TempFolder exeFolder;
+    exeFolder.Write("[Video]\nWidth = 800\nHeight = 600\nDisplayMode = windowed\n");
+    CommandLine commandLine;
+    commandLine.resolution = Client::Platform::Resolution{1920, 1080};
+    commandLine.displayMode = DisplayMode::Fullscreen;
+
+    const auto config = Resolve(exeFolder.Path(), commandLine);
+
+    ASSERT_TRUE(config.HasValue()) << config.Error();
+    EXPECT_EQ(config.Value().width, 1920);
+    EXPECT_EQ(config.Value().height, 1080);
+    EXPECT_EQ(config.Value().displayMode, DisplayMode::Fullscreen);
 }
 
 TEST(ConfigTest, AMissingConfigPathIsAnError)

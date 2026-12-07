@@ -70,6 +70,10 @@ void AddOptions(CLI::App& app, OptionTexts& texts)
     AddValue(app, OptionNames::Data, texts.dataPath, "PATH",
              "The original client's data folder, instead of [Data] Path");
     AddValue(app, OptionNames::Frames, texts.frames, "N", "Draw N frames and exit");
+    AddValue(app, OptionNames::Resolution, texts.resolution, "WxH",
+             "The window's size, instead of [Video] Width and Height");
+    AddValue(app, OptionNames::DisplayMode, texts.displayMode, "MODE",
+             "windowed, borderless (over the desktop, at its size) or fullscreen");
     AddValue(app, OptionNames::Pacing, texts.pacing, "MODE", "original (the default) or smooth (60 FPS, experimental)");
     AddValue(app, OptionNames::VSync, texts.vsync, "MODE", "on, adaptive or off; original pacing takes only off");
     AddValue(app, OptionNames::MaxFps, texts.maxFps, "N",

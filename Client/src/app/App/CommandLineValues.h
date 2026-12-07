@@ -18,6 +18,8 @@ inline constexpr std::string_view AutoLogin = "--auto-login";
 inline constexpr std::string_view Config = "--config";
 inline constexpr std::string_view Data = "--data";
 inline constexpr std::string_view Frames = "--frames";
+inline constexpr std::string_view Resolution = "--resolution";
+inline constexpr std::string_view DisplayMode = "--display-mode";
 inline constexpr std::string_view Pacing = "--pacing";
 inline constexpr std::string_view VSync = "--vsync";
 inline constexpr std::string_view MaxFps = "--max-fps";
@@ -32,6 +34,8 @@ struct OptionTexts
     std::optional<std::string> configPath;
     std::optional<std::string> dataPath;
     std::optional<std::string> frames;
+    std::optional<std::string> resolution;
+    std::optional<std::string> displayMode;
     std::optional<std::string> pacing;
     std::optional<std::string> vsync;
     std::optional<std::string> maxFps;

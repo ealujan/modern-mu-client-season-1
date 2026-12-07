@@ -203,6 +203,8 @@ stderr with exit code 2.
 | `connect /u<host> /p<port>` | Windows only: the server, as the launcher passes it. `connect` is optional, the letters go in any case and order, and the value is attached to the letter, with the same limits as `--host` and `--port`. One without the other, a repeat, `/y`, `/z` or this form together with `--host` is an error (Q-C36). Linux ignores it |
 | `--config <ruta>` | lee esa config en vez de `muret-client.ini`; si no existe, es un error que la nombra |
 | `--data <ruta>` | la carpeta de datos del cliente original, en vez de `[Data] Path`; si no existe o no es una carpeta, es un error que la nombra (Q-C35) |
+| `--display-mode <modo>` | cómo cubre la pantalla, en vez de `[Video] DisplayMode`: `windowed` (por defecto, la ventana con marco), `borderless` (sin bordes sobre el escritorio, al tamaño del escritorio, sea cual sea `--resolution`) o `fullscreen` (la pantalla pasa al modo del monitor más cercano a `--resolution`) |
+| `--resolution <W>x<H>` | el tamaño de la ventana, en vez de `[Video] Width` y `Height` (`1920x1080` o `1920×1080`); vale lo mismo que en la config |
 | `--max-fps <N>` | el tope de FPS de `--pacing smooth` con VSync apagado, en vez de `[Video] MaxFps`: 0 (sin tope), o de 25 a 1000. Después de dibujar, `Main` duerme hasta la meta del frame: 1 s / N después de la del anterior, o de donde terminó el anterior si se pasó. Así lo que corre entre frames no se suma, y el tope nunca da menos FPS que no tenerlo. Con VSync no se usa. Con `--pacing original`, un tope que no es 0 es un error que nombra `--pacing original` y `--max-fps`; `--max-fps 0` vale, y saca un `MaxFps` de la config |
 | `--pacing <modo>` | el ritmo, en vez de `[Video] Pacing`: `original` (por defecto: el del original, 25 pasos y 21,33 dibujos por segundo, VSync apagado) o `smooth` (60 FPS, experimental: la lógica a 60 pasos por segundo, un dibujo por paso y VSync encendido; [ADR 0030](../docs/adr/0030-sixty-fps-and-original-pace.md)). Los nombres viejos `faithful` y `decoupled` siguen valiendo. En el juego lo cambia la casilla `60 FPS (experimental)` de la ventana de opciones |
 
@@ -391,6 +393,7 @@ Path = C:\MU\Data        ; la carpeta de datos del cliente original
 [Video]
 Width = 640
 Height = 480
+DisplayMode = windowed   ; windowed, borderless o fullscreen
 VSync = off              ; on, adaptive u off (el ritmo original pide off)
 Pacing = original        ; original o smooth (60 FPS, experimental)
 MaxFps = 0               ; tope de FPS con VSync off: 0 (sin tope), o de 25 a 1000
@@ -413,7 +416,8 @@ Path = muret-client.log
 | `[Server] Host` | ninguno | el host del ConnectServer; lo pide la red (CL4) |
 | `[Server] Port` | 44405 | el puerto del ConnectServer, el compilado en el original (`0x6d5dc4`) |
 | `[Data] Path` | ninguna | la carpeta `Data\` de una instalación del cliente original |
-| `[Video] Width`, `Height` | 640, 480 | el tamaño de la ventana, que no cambia. Tiene que ser una de las cinco del original (640 × 480, 800 × 600, 1024 × 768, 1280 × 1024 y 1600 × 1200) o un modo del monitor, el del escritorio o uno de pantalla completa; si no, `Main` no abre la ventana y el log dice cuáles valen |
+| `[Video] Width`, `Height` | 640, 480 | el tamaño de la ventana, que no cambia. Tiene que ser una de las cinco del original (640 × 480, 800 × 600, 1024 × 768, 1280 × 1024 y 1600 × 1200) o un modo del monitor de al menos 640 × 480, el del escritorio o uno de pantalla completa; si no, `Main` no abre la ventana y el log dice cuáles valen. En las cinco del original el 2D se estira como en el `main.exe`; en otro tamaño se ancla a los bordes y el mundo llega a toda la pantalla ([ADR 0031](../docs/adr/0031-screen-layouts.md)). El log dice el tamaño que quedó y el layout |
+| `[Video] DisplayMode` | `windowed` | como `--display-mode` |
 | `[Video] VSync` | `off` en el ritmo original, `on` en 60 FPS | como `--vsync`. Con `Pacing = original` (o `--pacing original`), `on` o `adaptive` es un error que nombra `Pacing` y `VSync` |
 | `[Video] Pacing` | `original` | como `--pacing` |
 | `[Video] MaxFps` | 0 (sin tope) | como `--max-fps`. Con `Pacing = original`, un tope que no es 0 es un error que nombra `Pacing` y `MaxFps` |

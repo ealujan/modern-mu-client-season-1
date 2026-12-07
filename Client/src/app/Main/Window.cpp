@@ -2,6 +2,8 @@
 
 #include "App/Config.h"
 #include "Core/Log.h"
+#include "Core/PixelSize.h"
+#include "Platform/DisplayMode.h"
 #include "Platform/Resolution.h"
 #include "Platform/Sdl/DisplayModes.h"
 #include "Platform/Sdl/GlLoader.h"
@@ -10,6 +12,8 @@
 #include "Platform/Sdl/SwapInterval.h"
 #include "Platform/Sdl/Window.h"
 #include "Platform/VSyncMode.h"
+#include "Platform/WindowPlan.h"
+#include "Render/ScreenLayout.h"
 
 #include <cstdio>
 #include <memory>
@@ -29,7 +33,8 @@ void PrintGlInfo(const Platform::Sdl::GlFunctions& gl)
     std::fflush(stdout);
 }
 
-bool CheckResolution(const Platform::Sdl::SdlContext& sdl, const App::ClientConfig& config, Core::Log& log)
+std::optional<Platform::WindowPlan> PlanTheWindow(const Platform::Sdl::SdlContext& sdl, const App::ClientConfig& config,
+                                                  Core::Log& log)
 {
     std::vector<Platform::Resolution> monitorModes;
     auto modes = Platform::Sdl::MonitorResolutions(sdl);
@@ -41,26 +46,42 @@ bool CheckResolution(const Platform::Sdl::SdlContext& sdl, const App::ClientConf
     {
         log.Warning("{}: valen solo las resoluciones del original", modes.Error());
     }
-    const Platform::Resolution resolution{config.width, config.height};
-    if (Platform::IsValidResolution(resolution, monitorModes))
+    std::optional<Platform::Resolution> desktop;
+    if (auto read = Platform::Sdl::DesktopResolution(sdl); read.HasValue())
     {
-        return true;
+        desktop = read.Value();
     }
-    log.Error("[Video] {} × {} no es una resolución que valga: van las del original y las del monitor ({})",
-              resolution.width, resolution.height, Platform::DescribeValidResolutions(monitorModes));
-    return false;
+    auto plan = Platform::WindowPlanFor(config.displayMode, {config.width, config.height}, desktop, monitorModes);
+    if (!plan.HasValue())
+    {
+        log.Error("[Video] {}", plan.Error());
+        return std::nullopt;
+    }
+    return plan.Value();
+}
+
+// The size the window got, which the frame reads, and the layout it picks (ADR 0031).
+void LogTheScreen(const Platform::Sdl::Window& window, Platform::DisplayMode mode, Core::Log& log)
+{
+    const Core::PixelSize size = window.PixelSize();
+    const Render::ScreenLayout layout = Render::ScreenLayout::For(size);
+    log.Info("window: {} {} × {}, layout {}, s = {}", Platform::DisplayModeName(mode), size.width, size.height,
+             layout.Kind() == Render::LayoutKind::Original ? "original" : "anchored", layout.Scale());
 }
 
 std::optional<Platform::Sdl::Window> OpenWindow(const Platform::Sdl::SdlContext& sdl, const App::ClientConfig& config,
                                                 Core::Log& log)
 {
-    if (!CheckResolution(sdl, config, log))
+    const std::optional<Platform::WindowPlan> plan = PlanTheWindow(sdl, config, log);
+    if (!plan)
     {
         return std::nullopt;
     }
     // Resolve always sets the VSync: On in smooth pacing and Off in original, if not given.
-    const Platform::Sdl::WindowOptions options{
-        .width = config.width, .height = config.height, .vsync = config.vsync.value_or(Platform::VSyncMode::On)};
+    const Platform::Sdl::WindowOptions options{.width = plan->size.width,
+                                               .height = plan->size.height,
+                                               .vsync = config.vsync.value_or(Platform::VSyncMode::On),
+                                               .mode = plan->mode};
     auto created = Platform::Sdl::Window::Create(sdl, options);
     if (!created.HasValue())
     {
@@ -69,6 +90,7 @@ std::optional<Platform::Sdl::Window> OpenWindow(const Platform::Sdl::SdlContext&
     }
     Platform::Sdl::Window window = std::move(created).Value();
     PrintGlInfo(window.Gl());
+    LogTheScreen(window, plan->mode, log);
     if (window.VSync() != options.vsync)
     {
         log.Warning("VSync: se pidió {} y quedó {}: {}", Platform::Sdl::VSyncModeName(options.vsync),

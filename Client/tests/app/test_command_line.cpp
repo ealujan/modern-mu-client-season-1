@@ -2,6 +2,8 @@
 
 #include "Kernel/PacingMode.h"
 #include "FrontEnd/ServerAddress.h"
+#include "Platform/DisplayMode.h"
+#include "Platform/Resolution.h"
 #include "Platform/VSyncMode.h"
 #include "Core/PathText.h"
 #include "support/CommandLineTesting.h"
@@ -22,6 +24,8 @@ using Client::App::CommandLineExit;
 using Client::App::UsageErrorExitCode;
 using Client::FrontEnd::ServerAddress;
 using Client::Kernel::PacingMode;
+using Client::Platform::DisplayMode;
+using Client::Platform::Resolution;
 using Client::Platform::VSyncMode;
 using Client::Tests::Contains;
 using Client::Tests::ExitOf;
@@ -33,6 +37,8 @@ TEST(CommandLineTest, NoArgumentsSetNothing)
     const CommandLine commandLine = Parsed({});
 
     EXPECT_FALSE(commandLine.maxFrames.has_value());
+    EXPECT_FALSE(commandLine.resolution.has_value());
+    EXPECT_FALSE(commandLine.displayMode.has_value());
     EXPECT_FALSE(commandLine.pacing.has_value());
     EXPECT_FALSE(commandLine.vsync.has_value());
     EXPECT_FALSE(commandLine.maxFps.has_value());
@@ -61,6 +67,34 @@ TEST(CommandLineTest, FramesRejectsWhatIsNotAPositiveNumber)
         EXPECT_EQ(UsageErrorLine({"--frames", value}),
                   "Main: --frames needs a number greater than 0, not \"" + std::string(value) + "\"");
     }
+}
+
+TEST(CommandLineTest, ReadsResolutionAndDisplayMode)
+{
+    const CommandLine commandLine = Parsed({"--resolution", "2560x1080", "--display-mode", "fullscreen"});
+    EXPECT_EQ(commandLine.resolution, (Resolution{2560, 1080}));
+    EXPECT_EQ(commandLine.displayMode, DisplayMode::Fullscreen);
+    EXPECT_EQ(Parsed({"--resolution=1920\xC3\x97"
+                      "1080"})
+                  .resolution,
+              (Resolution{1920, 1080}));
+    EXPECT_EQ(Parsed({"--display-mode=Borderless"}).displayMode, DisplayMode::Borderless);
+}
+
+TEST(CommandLineTest, ResolutionRejectsWhatIsNotASize)
+{
+    for (const std::string_view value : {"1920", "1920x", "x1080", "0x480", "1920x-1", "1920 x 1080", "16385x480"})
+    {
+        EXPECT_EQ(UsageErrorLine({"--resolution", value}),
+                  "Main: --resolution needs a size like 1920x1080, each side 1 to 16384, not \"" + std::string(value) +
+                      "\"");
+    }
+}
+
+TEST(CommandLineTest, DisplayModeRejectsAnotherWord)
+{
+    EXPECT_EQ(UsageErrorLine({"--display-mode", "window"}),
+              "Main: --display-mode needs windowed, borderless or fullscreen, not \"window\"");
 }
 
 TEST(CommandLineTest, PacingTakesOriginalAndSmooth)
@@ -244,7 +278,8 @@ TEST(CommandLineTest, HelpPrintsTheUsageWithEveryOption)
         EXPECT_TRUE(earlyExit.text.starts_with("Usage: Main [OPTIONS]")) << earlyExit.text;
         for (const std::string_view option :
              {"--help", "--version", "--host HOST", "--port PORT", "--auto-login", "--config PATH", "--data PATH",
-              "--frames N", "--pacing MODE", "--vsync MODE", "--max-fps N", "--stats"})
+              "--frames N", "--resolution WxH", "--display-mode MODE", "--pacing MODE", "--vsync MODE", "--max-fps N",
+              "--stats"})
         {
             EXPECT_TRUE(Contains(earlyExit.text, option)) << option << '\n' << earlyExit.text;
         }

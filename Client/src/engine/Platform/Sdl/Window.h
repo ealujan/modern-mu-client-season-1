@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Platform/DisplayMode.h"
 #include "Platform/VSyncMode.h"
 #include "Core/Expected.h"
 #include "Core/IClock.h"
@@ -19,7 +20,7 @@
 // The context is a resource that lives inside the window: created after it and destroyed before it.
 namespace Client::Platform::Sdl
 {
-// The window does not resize, like the original's: its size is a valid resolution (App/Resolution.h), which main.cpp
+// The window does not resize, like the original's: its size is a valid resolution (Platform/WindowPlan.h), which Main
 // checks before creating it.
 struct WindowOptions
 {
@@ -28,6 +29,9 @@ struct WindowOptions
     int height = 480;
     std::string title = "MuRet";
     VSyncMode vsync = VSyncMode::On;
+    // Borderless takes the desktop's mode and Fullscreen the display's closest to width × height; the frame reads the
+    // size the window got (PixelSize).
+    DisplayMode mode = DisplayMode::Windowed;
 };
 
 struct PLATFORM_API WindowDeleter

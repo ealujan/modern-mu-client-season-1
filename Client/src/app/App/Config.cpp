@@ -4,6 +4,7 @@
 #include "App/ConfigError.h"
 #include "Kernel/LoopTiming.h"
 #include "Kernel/PacingMode.h"
+#include "Platform/DisplayMode.h"
 #include "FrontEnd/Credentials.h"
 #include "FrontEnd/ServerAddress.h"
 #include "Platform/VSyncMode.h"
@@ -44,6 +45,7 @@ enum class Key : std::uint8_t
     ServerPort,
     VideoWidth,
     VideoHeight,
+    VideoDisplayMode,
     VideoVSync,
     VideoPacing,
     VideoMaxFps,
@@ -68,6 +70,7 @@ constexpr std::array KnownKeys = {
     KnownKey{"Server", "Port", Key::ServerPort},
     KnownKey{"Video", "Width", Key::VideoWidth},
     KnownKey{"Video", "Height", Key::VideoHeight},
+    KnownKey{"Video", "DisplayMode", Key::VideoDisplayMode},
     KnownKey{"Video", "VSync", Key::VideoVSync},
     KnownKey{"Video", "Pacing", Key::VideoPacing},
     KnownKey{"Video", "MaxFps", Key::VideoMaxFps},
@@ -214,6 +217,15 @@ Core::Expected<Platform::VSyncMode, std::string> ParseVSync(std::string_view val
     return Unexpected(std::string("tiene que ser on, adaptive u off"));
 }
 
+Core::Expected<Platform::DisplayMode, std::string> ParseDisplayMode(std::string_view value)
+{
+    if (const auto mode = Platform::ParseDisplayMode(value))
+    {
+        return *mode;
+    }
+    return Unexpected(std::string("tiene que ser windowed, borderless o fullscreen"));
+}
+
 Core::Expected<Kernel::PacingMode, std::string> ParsePacing(std::string_view value)
 {
     // decoupled and faithful are the names before ADR 0030.
@@ -326,6 +338,8 @@ std::optional<std::string> Store(ClientConfig& config, Key key, std::string_view
     case Key::VideoHeight:
         return StoreParsed(value, ParseSize,
                            [&](int size) { (key == Key::VideoWidth ? config.width : config.height) = size; });
+    case Key::VideoDisplayMode:
+        return StoreParsed(value, ParseDisplayMode, [&](Platform::DisplayMode mode) { config.displayMode = mode; });
     case Key::VideoMaxFps:
         return StoreParsed(value, ParseMaxFps, [&](int maxFps) { config.maxFps = maxFps; });
     case Key::VideoVSync:
@@ -512,6 +526,15 @@ void ApplyTheCommandLine(ClientConfig& config, const CommandLine& commandLine)
     if (commandLine.dataPath)
     {
         config.dataPath = commandLine.dataPath;
+    }
+    if (commandLine.resolution)
+    {
+        config.width = commandLine.resolution->width;
+        config.height = commandLine.resolution->height;
+    }
+    if (commandLine.displayMode)
+    {
+        config.displayMode = *commandLine.displayMode;
     }
     if (commandLine.pacing)
     {

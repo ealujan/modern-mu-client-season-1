@@ -4,6 +4,7 @@
 #include "App/ConfigError.h"
 #include "Kernel/PacingMode.h"
 #include "FrontEnd/ServerAddress.h"
+#include "Platform/DisplayMode.h"
 #include "Platform/VSyncMode.h"
 #include "Core/Expected.h"
 
@@ -24,6 +25,7 @@
 //   [Video]
 //   Width = 640
 //   Height = 480
+//   DisplayMode = windowed     ; windowed, borderless (over the desktop, at its size) or fullscreen
 //   VSync = off                ; on, adaptive or off (the original pace takes only off)
 //   Pacing = original          ; original (the default) or smooth (60 FPS, experimental)
 //   MaxFps = 0                 ; FPS cap with VSync off: 0 (no cap), or MinFpsLimit to MaxFpsLimit
@@ -37,9 +39,9 @@
 //   [Log]
 //   Path = muret-client.log
 //
-// Sections, keys and the VSync and Pacing values are case-insensitive. A `;` at the start of a line, or after a
-// space, starts a comment; `#` is not a comment, and a line that starts with `#` is an error. The UTF-8 BOM and the
-// Windows line end are accepted. A pair of double quotes around a path or the host is stripped (what Explorer's
+// Sections, keys and the DisplayMode, VSync and Pacing values are case-insensitive. A `;` at the start of a line, or
+// after a space, starts a comment; `#` is not a comment, and a line that starts with `#` is an error. The UTF-8 BOM and
+// the Windows line end are accepted. A pair of double quotes around a path or the host is stripped (what Explorer's
 // "Copy as path" gives); a lone quote stays part of the value. Errors, naming their line: a line that is neither
 // `[Section]` nor `Key = value`, a section or key that does not exist, a repeated key or one without a value, a value
 // that cannot be read, a \r without \n, a path with control characters or that is not UTF-8, a host that is not
@@ -73,6 +75,8 @@ struct ClientConfig
     // (Platform/Resolution.h): main.cpp checks that against the monitor's modes after SDL_Init.
     int width = 640;
     int height = 480;
+    // [Video] DisplayMode. Borderless takes the desktop's size instead of Width and Height (Platform/WindowPlan.h).
+    Platform::DisplayMode displayMode = Platform::DisplayMode::Windowed;
     // [Video] VSync. Empty: Resolve decides it (step 4) from the Pacing.
     std::optional<Platform::VSyncMode> vsync;
     // [Video] Pacing.
@@ -103,7 +107,8 @@ Core::Expected<ClientConfig, ConfigError> ParseConfig(std::string_view text);
 //      missing, the defaults (so Main --frames 60 works with nothing);
 //   2. ParseConfig: an error names the file and the line. A relative path in the config (the data folder, the log
 //      and the fonts) is taken from exeFolder, not from the current folder;
-//   3. the command line overrides the config (/u /p, --data, --pacing, --vsync, --max-fps);
+//   3. the command line overrides the config (/u /p, --data, --resolution, --display-mode, --pacing, --vsync,
+//      --max-fps);
 //   4. in original pacing, a VSync that is not off is an error (it names Pacing and VSync), and without VSync it stays
 //      off; a MaxFps that is not 0 too (it names Pacing and MaxFps): original pacing waits like the original. In
 //      smooth, without VSync it stays on. --auto-login without a host (HasServerHost) is an error too (CL5.5);

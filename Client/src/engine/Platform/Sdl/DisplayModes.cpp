@@ -49,4 +49,15 @@ Core::Expected<std::vector<Resolution>, std::string> MonitorResolutions(const Sd
     }
     return resolutions;
 }
+
+Core::Expected<Resolution, std::string> DesktopResolution(const SdlContext& /*sdl*/)
+{
+    const SDL_DisplayID display = SDL_GetPrimaryDisplay();
+    const SDL_DisplayMode* desktop = display == 0 ? nullptr : SDL_GetDesktopDisplayMode(display);
+    if (desktop == nullptr)
+    {
+        return Core::Unexpected(std::string("the desktop's mode is not known: ") + SDL_GetError());
+    }
+    return Resolution{desktop->w, desktop->h};
+}
 } // namespace Client::Platform::Sdl
