@@ -3,6 +3,7 @@
 #include "Core/Expected.h"
 #include "Core/PathText.h"
 #include "Core/Windows1252.h"
+#include "Render/ScreenLayout.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Render/Text/TextBox.h"
@@ -312,7 +313,7 @@ FreeTypeRasterizer::~FreeTypeRasterizer() = default;
 
 Core::Expected<std::unique_ptr<FreeTypeRasterizer>, std::string>
 FreeTypeRasterizer::Open(const std::filesystem::path& regular, const std::optional<std::filesystem::path>& bold,
-                         int screenWidth)
+                         const ScreenLayout& layout)
 {
     auto state = std::make_unique<State>();
     const std::string regularName = Core::PathText(regular);
@@ -363,7 +364,7 @@ FreeTypeRasterizer::Open(const std::filesystem::path& regular, const std::option
         }
         Font& font = state->fonts[static_cast<std::size_t>(kind)];
         font.face = std::move(face).Value();
-        const auto ready = SetUp(font, FontHeightFor(kind, screenWidth), IsBold(kind) && !fromBoldFile, name);
+        const auto ready = SetUp(font, FontHeightFor(kind, layout), IsBold(kind) && !fromBoldFile, name);
         if (!ready.HasValue())
         {
             return Unexpected(ready.Error());

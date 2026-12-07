@@ -39,16 +39,6 @@ int PixelsY(int y, Core::PixelSize screen)
     return static_cast<int>(PixelsFromReferenceY(static_cast<std::uint32_t>(y), screen));
 }
 
-// 0x620db0: the rectangle scaled in integers (0x620db3..0x620dfa, MUL) and GL's y from the bottom (0x620d10).
-glm::ivec4 ScaledViewport(Core::PixelSize screen, const ViewportRect& rect)
-{
-    const int x = PixelsX(rect.x, screen);
-    const int y = PixelsY(rect.y, screen);
-    const int width = PixelsX(rect.width, screen);
-    const int height = PixelsY(rect.height, screen);
-    return {x, screen.height - y - height, width, height};
-}
-
 // glRotatef in Y, in X if needed, in Z, and glTranslatef(−position): each multiplies on the right, as on GL's stack.
 glm::mat4 CameraView(const Camera3D& camera)
 {
@@ -62,14 +52,47 @@ glm::mat4 CameraView(const Camera3D& camera)
 }
 } // namespace
 
+// 0x620db0: the rectangle scaled in integers (0x620db3..0x620dfa, MUL) and GL's y from the bottom (0x620d10).
+glm::ivec4 ScaledViewport(Core::PixelSize screen, const ViewportRect& rect)
+{
+    const int x = PixelsX(rect.x, screen);
+    const int y = PixelsY(rect.y, screen);
+    const int width = PixelsX(rect.width, screen);
+    const int height = PixelsY(rect.height, screen);
+    return {x, screen.height - y - height, width, height};
+}
+
+glm::mat4 ExtendedPerspective(float fovY, float aspect, float nearPlane, float farPlane, float pictureHeight,
+                              float extendedBelow)
+{
+    glm::mat4 projection = Math::RoundedPerspective(fovY, aspect, nearPlane, farPlane);
+    if (extendedBelow <= 0.0f)
+        return projection;
+    // The frustum's bottom goes down by extendedBelow / pictureHeight of its height and its top stays: the vertical
+    // scale shrinks by the rows added and the center moves down by them.
+    const float fullHeight = pictureHeight + extendedBelow;
+    projection[1][1] = projection[1][1] * pictureHeight / fullHeight;
+    projection[2][1] = -extendedBelow / fullHeight;
+    return projection;
+}
+
 Pass3D MakePass3D(Core::PixelSize screen, const ViewportRect& rect, const Camera3D& camera)
+{
+    return MakePass3D(screen, ScaledViewport(screen, rect), 0, camera);
+}
+
+Pass3D MakePass3D(Core::PixelSize screen, const glm::ivec4& viewport, std::int32_t extendedBelow,
+                  const Camera3D& camera)
 {
     Pass3D pass;
     pass.screen = screen;
-    pass.viewport = ScaledViewport(screen, rect);
-    const float aspect = static_cast<float>(pass.viewport.z) / static_cast<float>(pass.viewport.w);
-    pass.projection = Math::RoundedPerspective(glm::radians(camera.fieldOfView), aspect, camera.nearPlane,
-                                               camera.farPlane * FarScale);
+    pass.viewport = viewport;
+    pass.extendedBelow = extendedBelow;
+    const int pictureHeight = viewport.w - extendedBelow;
+    const float aspect = static_cast<float>(viewport.z) / static_cast<float>(pictureHeight);
+    pass.projection =
+        ExtendedPerspective(glm::radians(camera.fieldOfView), aspect, camera.nearPlane, camera.farPlane * FarScale,
+                            static_cast<float>(pictureHeight), static_cast<float>(extendedBelow));
     pass.view = CameraView(camera);
     pass.farPlane = camera.farPlane;
     return pass;
@@ -78,15 +101,17 @@ Pass3D MakePass3D(Core::PixelSize screen, const ViewportRect& rect, const Camera
 // 0x620480 builds the point (dx · tx · d, −dy · ty · d, −d) in camera space, with d the camera's far and 0x6203c0's
 // tangents, and takes it to the world with the inverse view. Here dx and dy are the pixel's in the viewport, −1 to 1,
 // and the tangents come from the perspective itself; the vertical one times screen height over viewport height, as
-// 0x6203c0 builds it (Q-C109): the ray misses the pixel in y except on the center row.
+// 0x6203c0 builds it (Q-C109): the ray misses the pixel in y except on the center row. An extended pass keeps that
+// ratio with its picture's height, and its rows move by the frustum's off-center term, the picture's center row.
 std::pair<glm::vec3, glm::vec3> Pass3D::RayThrough(float x, float y) const
 {
     const float glY = static_cast<float>(screen.height) - y;
     const float dx = 2.0f * (x - static_cast<float>(viewport.x)) / static_cast<float>(viewport.z) - 1.0f;
-    const float dy = 2.0f * (glY - static_cast<float>(viewport.y)) / static_cast<float>(viewport.w) - 1.0f;
+    const float fromTheCenter = 2.0f * (glY - static_cast<float>(viewport.y)) / static_cast<float>(viewport.w) - 1.0f;
+    const float dy = extendedBelow > 0 ? fromTheCenter + projection[2][1] : fromTheCenter;
     const float tangentX = 1.0f / projection[0][0];
     const float tangentY =
-        1.0f / projection[1][1] * (static_cast<float>(screen.height) / static_cast<float>(viewport.w));
+        1.0f / projection[1][1] * (static_cast<float>(screen.height) / static_cast<float>(viewport.w - extendedBelow));
     const glm::vec4 inCamera(dx * tangentX * farPlane, dy * tangentY * farPlane, -farPlane, 1.0f);
     const glm::mat4 toWorld = glm::inverse(view);
     const glm::vec3 origin(toWorld * glm::vec4(0.0f, 0.0f, 0.0f, 1.0f));

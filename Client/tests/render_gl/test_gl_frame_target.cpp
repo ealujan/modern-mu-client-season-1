@@ -1,4 +1,6 @@
 #include "Render/Gl/GlFrameTarget.h"
+
+#include "Render/ScreenLayout.h"
 #include "Render/ModelBatch.h"
 #include "Render/ModelFog.h"
 
@@ -10,6 +12,7 @@
 #include "Data/Textures/TextureSet.h"
 #include "Platform/Sdl/GlLoader.h"
 #include "Render/Gl/GlFramebuffer.h"
+#include "Render/CanvasTransform.h"
 #include "Render/Gl/TextureTable.h"
 #include "Render/OriginalQuad.h"
 #include "Render/SpriteBatch.h"
@@ -133,8 +136,10 @@ protected:
     // The fake rasterizer, with letters an eighth of the width wide, and the widths it was opened with.
     RasterizerFactory Fonts()
     {
-        return [this](int screenWidth) -> Client::Core::Expected<std::unique_ptr<IGlyphRasterizer>, std::string>
+        return [this](const Client::Render::ScreenLayout& layout)
+                   -> Client::Core::Expected<std::unique_ptr<IGlyphRasterizer>, std::string>
         {
+            const int screenWidth = layout.Screen().width;
             m_fontWidths.push_back(screenWidth);
             return std::unique_ptr<IGlyphRasterizer>(std::make_unique<FakeGlyphRasterizer>(screenWidth / 8, 8));
         };
@@ -190,6 +195,24 @@ TEST_F(GlFrameTargetTest, TheEndOfTheTwoDimensionsDrawsWhatCameBefore)
 
     EXPECT_EQ(Cells(2, 1), (std::vector<std::optional<Rgba8>>{Red, White}));
     EXPECT_EQ(m_presents, 1);
+}
+
+// ADR 0031: the end of the 2D inside a canvas scope (the first UI item's) leaves the canvas to what follows.
+TEST_F(GlFrameTargetTest, TheEndOfTheTwoDimensionsKeepsTheCanvas)
+{
+    SceneCanvas& canvas = m_target->BeginFrame(std::chrono::milliseconds{40});
+    const Client::Render::CanvasTransform right{.canvas = Client::Render::Canvas::Right,
+                                                .screen = m_screen,
+                                                .area = PixelSize{48, 36},
+                                                .offsetX = 16,
+                                                .offsetY = 14};
+    canvas.sprites.SetCanvas(right);
+    canvas.sprites.Quad(PixelQuad(0, 0, Half, Half));
+    canvas.flushSprites();
+
+    EXPECT_TRUE(canvas.sprites.Vertices().empty());
+    EXPECT_EQ(canvas.sprites.ActiveCanvas(), right);
+    m_target->Present();
 }
 
 TEST_F(GlFrameTargetTest, TheEndOfTheModelsDrawsThePassAndTheTwoDGoesOver)

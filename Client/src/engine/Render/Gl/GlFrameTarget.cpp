@@ -41,7 +41,7 @@ GlFrameTarget::Create(const Platform::Sdl::GlFunctions& gl, TextureTable& textur
     std::unique_ptr<GlFrameTarget> target(new GlFrameTarget(gl, textures, std::move(renderer).Value(),
                                                             std::move(models).Value(), std::move(screen),
                                                             std::move(present), log));
-    auto text = Frame::SceneText::Create(textures, target->m_sprites, std::move(fonts), first.width, log);
+    auto text = Frame::SceneText::Create(textures, target->m_sprites, std::move(fonts), first, log);
     if (!text.HasValue())
     {
         return Core::Unexpected(text.Error());
@@ -66,7 +66,7 @@ void GlFrameTarget::SetBackground(const glm::vec3& color)
 Frame::SceneCanvas& GlFrameTarget::BeginFrame(Core::Duration frameClock)
 {
     const Core::PixelSize screen = m_screen();
-    m_text->FollowScreenWidth(screen.width);
+    m_text->FollowScreenLayout(screen);
     m_gl->clearColor(m_background.x, m_background.y, m_background.z, 1.0f);
     // The depth glClear honors the mask, which the previous frame's additive blend may have left off. In the original
     // the first pass of 0x637700, 0x620db0(0, 0, 640, 480), turns it on; it runs before the glClear and draws nothing
@@ -96,7 +96,7 @@ void GlFrameTarget::Present()
 
 void GlFrameTarget::Discard()
 {
-    m_sprites.Begin(m_sprites.Screen());
+    m_sprites.Begin(m_sprites.PixelScreen());
     m_models.Begin(Render::Pass3D{}, false);
     m_canvas.reset();
 }
@@ -112,7 +112,7 @@ void GlFrameTarget::FlushSprites()
     {
         m_renderer.Draw(m_sprites, m_textures, m_log);
     }
-    m_sprites.Begin(m_sprites.Screen());
+    m_sprites.Restart();
 }
 
 void GlFrameTarget::FlushModels()

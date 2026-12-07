@@ -1,4 +1,5 @@
 #include "Core/Expected.h"
+#include "Core/PixelSize.h"
 #include "Items/ItemsState.h"
 #include "Kernel/MouseState.h"
 #include "Crt/CrtRandom.h"
@@ -21,6 +22,7 @@
 #include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 #include "FrontEnd/SelectionInventory.h"
+#include "Ui/GameCursor.h"
 #include "Ui/GameUiState.h"
 #include "Ui/PanelRegistry.h"
 #include "Kernel/ItemState.h"
@@ -28,10 +30,12 @@
 
 #include "Maps/MapId.h"
 #include "Session/SessionContexts.h"
+#include "Ui/Widget.h"
 #include "support/Bytes.h"
 #include "support/ItemFiles.h"
 #include "support/RegisteredPanel.h"
 #include "support/SameBytes.h"
+#include "support/UiInput.h"
 #include "Kernel/QuickSlots.h"
 #include "Movement/GameMovementState.h"
 #include "Ui/GameUiContext.h"
@@ -97,6 +101,19 @@ protected:
             Client::Session::HudModuleStatesOf(world));
     }
 
+    // A step on a 1920 × 1080 screen with the mouse at that pixel, read over the whole screen as the scene's base
+    // context does.
+    Client::Core::Expected<void, std::string> StepAtPixel(int x, int y)
+    {
+        constexpr Client::Core::PixelSize Wide{1920, 1080};
+        Client::Tests::MoveMouse(input, x, y);
+        const Client::Ui::Point mouse = Client::Ui::MouseInReferenceUnits(input, Wide);
+        return Client::Hud::StepTheGameUi(
+            GameUiContext{
+                .world = world, .random = random, .input = input, .mouseX = mouse.x, .mouseY = mouse.y, .screen = Wide},
+            Client::Session::HudModuleStatesOf(world));
+    }
+
     void Click()
     {
         Client::Kernel::LatchTheLeftButton(world.Mouse(), true, true);
@@ -147,6 +164,20 @@ TEST_F(InventoryStepTest, TheMouseOverTheWindowBelongsToTheUi)
     ASSERT_TRUE(Step(WindowX + 0xbd, 300).HasValue());
     EXPECT_EQ(world.GameUi().mouseOnUi, 1);
     ASSERT_TRUE(Step(WindowX - 1, 300).HasValue());
+    EXPECT_EQ(world.GameUi().mouseOnUi, 0);
+}
+
+// ADR 0031: on a wide screen the window is the right canvas's, the 1440 × 1080 area at the screen's right edge: from
+// pixel 480 + 450 · 2.25 = 1492.5 on it takes the mouse, and the world left of it keeps it.
+TEST_F(InventoryStepTest, OnAWideScreenTheWindowTakesTheMouseOnItsCanvas)
+{
+    ASSERT_TRUE(StepAtPixel(1600, 540).HasValue());
+    EXPECT_EQ(world.GameUi().mouseOnUi, 1);
+    ASSERT_TRUE(StepAtPixel(1493, 540).HasValue());
+    EXPECT_EQ(world.GameUi().mouseOnUi, 1);
+    ASSERT_TRUE(StepAtPixel(1492, 540).HasValue());
+    EXPECT_EQ(world.GameUi().mouseOnUi, 0);
+    ASSERT_TRUE(StepAtPixel(1400, 540).HasValue());
     EXPECT_EQ(world.GameUi().mouseOnUi, 0);
 }
 

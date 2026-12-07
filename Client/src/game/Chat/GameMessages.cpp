@@ -18,6 +18,9 @@
 #include "Ui/ChatInput.h"
 #include "Ui/GameUiState.h"
 #include "Render/ReferenceScreen.h"
+#include "Render/ScreenLayout.h"
+#include "Render/CanvasScope.h"
+#include "Render/CanvasTransform.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -32,11 +35,13 @@ namespace Client::Chat
 Ui::MessageSink MessageSinkOf(Kernel::WorldState& world, ChatRuntime& chat, const Render::Text::ITextMeasure& measure,
                               Core::PixelSize screen)
 {
+    // The chat and the notices are drawn on the left and center canvases (ADR 0031): measured on their area.
     return Ui::MessageSink{.log = chat.log,
                            .area = chat.area,
                            .modes = world.GameUi().chatModes,
-                           .measure =
-                               Ui::ChatMeasure{.measure = measure, .dcFont = world.Hud().dcFont, .screen = screen},
+                           .measure = Ui::ChatMeasure{.measure = measure,
+                                                      .dcFont = world.Hud().dcFont,
+                                                      .screen = Render::ScreenLayout::For(screen).CanvasArea()},
                            .noticeSound = chat.noticeSound};
 }
 
@@ -111,7 +116,14 @@ void DrawTheMessages(const Kernel::WorldState& world, const ChatRuntime& chat, K
                                          .textWidth = hud.arrowsTextWidth,
                                          .textHeight = hud.arrowsTextHeight,
                                          .time = &world.Time()};
-    Ui::DrawTheNotices(chat.area, hud.messageFrame, context, world.GameUi().chatModes.placement);
+    {
+        // In the game the notices are centered on the world, the center canvas's (ADR 0031); the area stays on the
+        // canvas it came with.
+        std::optional<Render::CanvasScope> center;
+        if (inTheGame)
+            center.emplace(sprites, Render::Canvas::Center);
+        Ui::DrawTheNotices(chat.area, hud.messageFrame, context, world.GameUi().chatModes.placement);
+    }
     if (world.GameUi().chatModes.placement != 1 && inTheGame)
         return;
     const Kernel::ActorState& hero = world.Hero();

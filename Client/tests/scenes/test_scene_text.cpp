@@ -4,6 +4,7 @@
 #include "Core/ILogSink.h"
 #include "Core/Log.h"
 #include "Core/PixelSize.h"
+#include "Render/ScreenLayout.h"
 #include "Render/SpriteBatch.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/IGlyphRasterizer.h"
@@ -41,14 +42,22 @@ using Client::Tests::RecordingSink;
 constexpr TextStyle Login{FontKind::Normal, TextColors{PackedColor{0xffffffff}, PackedColor{0x80000000}}};
 constexpr const char* Synthetic = "abc";
 
+// A 4:3 screen `width` wide.
+constexpr PixelSize ScreenOf(int width)
+{
+    return PixelSize{width, width * 3 / 4};
+}
+
 // A fake rasterizer whose letter measures the screen width divided by 100, so a test sees which width it was opened
 // with. The widths in `failing` do not open.
 struct Fonts
 {
     RasterizerFactory Factory()
     {
-        return [this](int screenWidth) -> Client::Core::Expected<std::unique_ptr<IGlyphRasterizer>, std::string>
+        return [this](const Client::Render::ScreenLayout& layout)
+                   -> Client::Core::Expected<std::unique_ptr<IGlyphRasterizer>, std::string>
         {
+            const int screenWidth = layout.Screen().width;
             opened.push_back(screenWidth);
             for (const int width : failing)
             {
@@ -71,7 +80,7 @@ struct Harness
 
     std::unique_ptr<SceneText> Make(int width)
     {
-        auto made = SceneText::Create(store, batch, fonts.Factory(), width, log);
+        auto made = SceneText::Create(store, batch, fonts.Factory(), ScreenOf(width), log);
         EXPECT_TRUE(made.HasValue()) << made.Error();
         return made.HasValue() ? std::move(made).Value() : nullptr;
     }
@@ -100,7 +109,7 @@ TEST(SceneTextTest, FontsThatDoNotOpenFailTheCreate)
     Harness tested;
     tested.fonts.failing = {640};
 
-    const auto made = SceneText::Create(tested.store, tested.batch, tested.fonts.Factory(), 640, tested.log);
+    const auto made = SceneText::Create(tested.store, tested.batch, tested.fonts.Factory(), ScreenOf(640), tested.log);
 
     ASSERT_FALSE(made.HasValue());
     EXPECT_NE(made.Error().find("la fuente falsa no abre"), std::string::npos) << made.Error();
@@ -112,8 +121,8 @@ TEST(SceneTextTest, TheSameWidthKeepsTheFonts)
     const auto text = tested.Make(640);
     ASSERT_NE(text, nullptr);
 
-    text->FollowScreenWidth(640);
-    text->FollowScreenWidth(640);
+    text->FollowScreenLayout(ScreenOf(640));
+    text->FollowScreenLayout(ScreenOf(640));
 
     EXPECT_EQ(tested.fonts.opened, std::vector<int>{640});
 }
@@ -128,15 +137,15 @@ TEST(SceneTextTest, AnotherWidthOpensOtherFonts)
     text->Drawer().Draw(0, 0, Synthetic, Login);
     ASSERT_EQ(tested.store.Size(), 1u);
 
-    text->FollowScreenWidth(1280);
-    text->FollowScreenWidth(1280);
+    text->FollowScreenLayout(ScreenOf(1280));
+    text->FollowScreenLayout(ScreenOf(1280));
 
     EXPECT_EQ(tested.fonts.opened, (std::vector<int>{640, 1280}));
     EXPECT_EQ(text->Drawer().Measure(FontKind::Normal, Synthetic).width, 3 * 12);
     EXPECT_EQ(tested.store.Size(), 0u);
 
     // And back, the first width's fonts again.
-    text->FollowScreenWidth(640);
+    text->FollowScreenLayout(ScreenOf(640));
     EXPECT_EQ(tested.fonts.opened, (std::vector<int>{640, 1280, 640}));
 }
 
@@ -151,7 +160,7 @@ TEST(SceneTextTest, FontsThatDoNotOpenKeepTheOldOnes)
 
     for (int frame = 0; frame < 3; ++frame)
     {
-        text->FollowScreenWidth(1280);
+        text->FollowScreenLayout(ScreenOf(1280));
     }
 
     EXPECT_EQ(text->Drawer().Measure(FontKind::Normal, Synthetic).width, 3 * 6);
@@ -161,12 +170,12 @@ TEST(SceneTextTest, FontsThatDoNotOpenKeepTheOldOnes)
     EXPECT_EQ(tested.fonts.opened, (std::vector<int>{640, 1280}));
 
     // With another width that does open, it changes.
-    text->FollowScreenWidth(800);
+    text->FollowScreenLayout(ScreenOf(800));
     EXPECT_EQ(text->Drawer().Measure(FontKind::Normal, Synthetic).width, 3 * 8);
 
     // And the one that did not open is tried again if it comes back after another, with its warning: it is not marked
     // forever.
-    text->FollowScreenWidth(1280);
+    text->FollowScreenLayout(ScreenOf(1280));
     EXPECT_EQ(tested.fonts.opened, (std::vector<int>{640, 1280, 800, 1280}));
     EXPECT_EQ(tested.sink.lines.size(), 2u);
     EXPECT_EQ(text->Drawer().Measure(FontKind::Normal, Synthetic).width, 3 * 8);

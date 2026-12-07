@@ -3,9 +3,15 @@
 #include "Core/Expected.h"
 #include "GameApi.h"
 #include "Hud/ModuleStates.h"
+#include "Ui/BarDragons.h"
 #include "Ui/GameHudContext.h"
 
 #include <string>
+
+namespace Client::Render
+{
+class ScreenLayout;
+} // namespace Client::Render
 
 // The game's HUD (06 § HUD y ventanas, CL8 milestone 2): 0x5a7320(1), which the game's draw calls at 0x637660, the
 // overlays of 0x5b0550 (0x6376bb) and the game cursor 0x5ac2d0, called twice (0x6376d7 and 0x6376e1). In 640 × 480,
@@ -35,4 +41,8 @@ namespace Client::Hud
 // object without its object stops with its address.
 [[nodiscard]] GAME_API Core::Expected<void, std::string> DrawTheGameCursor(Ui::GameHudContext& context,
                                                                            const ModuleStates& states);
+
+// [Video] BarDragons (ADR 0031): whether the bottom bar draws its two dragons on `layout`. Auto draws them while the
+// bar fills the width: at the original's sizes, and anchored while the center canvas starts at the screen's left edge.
+[[nodiscard]] GAME_API bool BarDragonsShown(const Render::ScreenLayout& layout, Ui::BarDragons dragons);
 } // namespace Client::Hud

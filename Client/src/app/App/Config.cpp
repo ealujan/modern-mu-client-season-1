@@ -5,6 +5,7 @@
 #include "Kernel/LoopTiming.h"
 #include "Kernel/PacingMode.h"
 #include "Platform/DisplayMode.h"
+#include "Ui/BarDragons.h"
 #include "FrontEnd/Credentials.h"
 #include "FrontEnd/ServerAddress.h"
 #include "Platform/VSyncMode.h"
@@ -48,6 +49,7 @@ enum class Key : std::uint8_t
     VideoDisplayMode,
     VideoVSync,
     VideoPacing,
+    VideoBarDragons,
     VideoMaxFps,
     VideoFontFile,
     VideoBoldFontFile,
@@ -73,6 +75,7 @@ constexpr std::array KnownKeys = {
     KnownKey{"Video", "DisplayMode", Key::VideoDisplayMode},
     KnownKey{"Video", "VSync", Key::VideoVSync},
     KnownKey{"Video", "Pacing", Key::VideoPacing},
+    KnownKey{"Video", "BarDragons", Key::VideoBarDragons},
     KnownKey{"Video", "MaxFps", Key::VideoMaxFps},
     KnownKey{"Video", "FontFile", Key::VideoFontFile},
     KnownKey{"Video", "BoldFontFile", Key::VideoBoldFontFile},
@@ -240,6 +243,23 @@ Core::Expected<Kernel::PacingMode, std::string> ParsePacing(std::string_view val
     return Unexpected(std::string("tiene que ser original o smooth"));
 }
 
+Core::Expected<Ui::BarDragons, std::string> ParseBarDragons(std::string_view value)
+{
+    if (EqualsIgnoringAsciiCase(value, "auto"))
+    {
+        return Ui::BarDragons::Auto;
+    }
+    if (EqualsIgnoringAsciiCase(value, "shown"))
+    {
+        return Ui::BarDragons::Shown;
+    }
+    if (EqualsIgnoringAsciiCase(value, "hidden"))
+    {
+        return Ui::BarDragons::Hidden;
+    }
+    return Unexpected(std::string("tiene que ser auto, shown o hidden"));
+}
+
 // The file is UTF-8, and path(std::string) on Windows reads the ANSI code page: a folder with a non-ASCII letter
 // would come out wrong. Core::PathFromUtf8 reads it as UTF-8 and rejects text that is not.
 Core::Expected<std::filesystem::path, std::string> ParsePath(std::string_view value)
@@ -346,6 +366,8 @@ std::optional<std::string> Store(ClientConfig& config, Key key, std::string_view
         return StoreParsed(value, ParseVSync, [&](Platform::VSyncMode vsync) { config.vsync = vsync; });
     case Key::VideoPacing:
         return StoreParsed(value, ParsePacing, [&](Kernel::PacingMode pacing) { config.pacing = pacing; });
+    case Key::VideoBarDragons:
+        return StoreParsed(value, ParseBarDragons, [&](Ui::BarDragons dragons) { config.barDragons = dragons; });
     case Key::AudioSoundOnOff:
     case Key::AudioMusicOnOff:
         return StoreParsed(value, ParseOnOff, [&](bool enabled)

@@ -3,6 +3,7 @@
 #include "Core/PixelSize.h"
 #include "Math/X87.h"
 #include "Math/OriginalRotation.h"
+#include "Render/CanvasTransform.h"
 #include "Render/OriginalQuad.h"
 #include "Render/OriginalSkewedQuad.h"
 #include "Render/QuadCorner.h"
@@ -11,6 +12,7 @@
 #include "Render/TextureSlot.h"
 #include "Render/UiImage.h"
 
+#include <glm/ext/vector_float2.hpp>
 #include <glm/ext/vector_float3.hpp>
 
 #include <algorithm>
@@ -51,8 +53,25 @@ using Math::F32;
 void SpriteBatch::Begin(Core::PixelSize screen)
 {
     m_screen = screen;
+    m_canvas = CanvasTransform{.screen = screen, .area = screen};
     m_vertices.clear();
     m_commands.clear();
+}
+
+void SpriteBatch::Restart()
+{
+    m_vertices.clear();
+    m_commands.clear();
+}
+
+void SpriteBatch::SetCanvas(const CanvasTransform& canvas)
+{
+    m_canvas = canvas;
+}
+
+const CanvasTransform& SpriteBatch::ActiveCanvas() const
+{
+    return m_canvas;
 }
 
 void SpriteBatch::SetBlend(BlendMode blend)
@@ -94,16 +113,16 @@ void SpriteBatch::Quad(const OriginalQuad& quad)
     if (quad.alpha > 0.0f)
     {
         const Color vertexColor = Clamped(Color{.alpha = quad.alpha});
-        Append(FanCorners(quad, m_screen), FourOf(vertexColor), quad.slot);
+        Append(FanCorners(quad, Screen()), FourOf(vertexColor), quad.slot);
         m_color = Color{};
         return;
     }
-    Append(FanCorners(quad, m_screen), FourOf(m_color), quad.slot);
+    Append(FanCorners(quad, Screen()), FourOf(m_color), quad.slot);
 }
 
 void SpriteBatch::SkewedQuad(const OriginalSkewedQuad& quad)
 {
-    Append(SkewedFanCorners(quad, m_screen), FourOf(m_color), quad.slot);
+    Append(SkewedFanCorners(quad, Screen()), FourOf(m_color), quad.slot);
 }
 
 void SpriteBatch::ColorQuad(float x, float y, float width, float height)
@@ -120,7 +139,7 @@ void SpriteBatch::ColorQuad(float x, float y, float width, float height)
                                  .dv = 0.0f,
                                  .scaleSize = true,
                                  .scalePosition = true};
-    Append(FanCorners(rectangle, m_screen), FourOf(m_color), std::nullopt);
+    Append(FanCorners(rectangle, Screen()), FourOf(m_color), std::nullopt);
 }
 
 void SpriteBatch::Image(const UiImage& image)
@@ -128,16 +147,17 @@ void SpriteBatch::Image(const UiImage& image)
     // 0x647650: GL_TEXTURE_2D on with a slot and off without one, and glColor4ub with its color, which stays (Q-C75).
     m_textureOn = image.slot.has_value();
     m_color = Clamped(image.color);
-    Append(UiImageCorners(image, m_screen), FourOf(m_color), image.slot);
+    Append(UiImageCorners(image, Screen()), FourOf(m_color), image.slot);
 }
 
 void SpriteBatch::RotatedQuad(TextureSlot slot, float x, float y, float width, float height, float degrees)
 {
     // 0x621cc0..0x621d31: the center and size in pixels, with y flipped (H − y on the x87).
-    const float centerX = ScaleX(x, m_screen);
-    const float centerY = F32(static_cast<double>(m_screen.height) - static_cast<double>(ScaleY(y, m_screen)));
-    const float pixelWidth = ScaleX(width, m_screen);
-    const float pixelHeight = ScaleY(height, m_screen);
+    const Core::PixelSize screen = Screen();
+    const float centerX = ScaleX(x, screen);
+    const float centerY = F32(static_cast<double>(screen.height) - static_cast<double>(ScaleY(y, screen)));
+    const float pixelWidth = ScaleX(width, screen);
+    const float pixelHeight = ScaleY(height, screen);
     // 0x621d34..0x621d82: corners (−w/2, h/2), (−w/2, −h/2), (w/2, −h/2) and (w/2, h/2), with 0x6ba298's −0.5 and
     // 0x6b882c's 0.5, and z at 0.
     const float left = F32(static_cast<double>(pixelWidth) * -0.5);
@@ -163,6 +183,11 @@ void SpriteBatch::RotatedQuad(TextureSlot slot, float x, float y, float width, f
 
 Core::PixelSize SpriteBatch::Screen() const
 {
+    return m_canvas.area;
+}
+
+Core::PixelSize SpriteBatch::PixelScreen() const
+{
     return m_screen;
 }
 
@@ -182,10 +207,11 @@ void SpriteBatch::Append(const QuadCorners& corners, const std::array<Color, 4>&
     // With GL_TEXTURE_2D off, the bound texture is unused (Q-C75).
     const std::optional<TextureSlot> used = m_textureOn ? texture : std::nullopt;
     const std::size_t first = m_vertices.size();
+    const glm::vec2 shift = m_canvas.GlShift();
     for (const std::size_t corner : FanTriangles)
     {
         const QuadCorner& from = corners[corner];
-        m_vertices.push_back(SpriteVertex{from.x, from.y, from.u, from.v, colors[corner]});
+        m_vertices.push_back(SpriteVertex{from.x + shift.x, from.y + shift.y, from.u, from.v, colors[corner]});
     }
 
     const bool continues = !m_commands.empty() && m_commands.back().texture == used &&

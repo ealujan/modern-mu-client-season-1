@@ -23,24 +23,43 @@ frustum. bernatvadell/muonline draws its UI on a virtual 1,280 × 720 screen.
 1. **Two layouts, picked by the drawing area's pixel size alone** (`Render::ScreenLayout::For`). **Original** at the
    original's five sizes (`Platform::OriginalResolutions`), and below 640 × 480: today's code path, byte for byte.
    **Anchored** at any other size: one scale `s = min(W / 640, H / 480)` and three canvases of 640 × 480 reference
-   units at it, on the left, center and right edges, vertically centered. A piece keeps its reference coordinates and
-   picks its canvas (`Render::Canvas`); the mouse reads it back through the same transform. A Stretch canvas keeps the
-   original's mapping for what covers the screen, and Projected places what comes from the world as Stretch and sizes
-   it at `s`. What the original centers on `0x5bb8d0`'s world width takes Center: with the windows on Right, the middle
-   of that width on Center is the middle of the world the windows leave free, so no canvas of its own is needed.
+   units at it, on the left, center and right edges, vertically centered. Each canvas is the original's 2D on a screen
+   of its own, the area `{lround(640 s), lround(480 s)}` (never past the screen), moved by whole pixels: 0,
+   `(W − area) / 2` or `W − area` across and `(H − area) / 2` down (`Render::CanvasTransform`). The batch reports that
+   area as its screen while a canvas is active, so the code that measures the screen (`RatioX`, the text's pixel boxes,
+   the pixel quads) runs unchanged and lands on the area; the vertices move by the offsets at the end. A piece keeps its
+   reference coordinates and picks its canvas (`Render::Canvas`, `Render::CanvasScope`, `Ui::HudCanvasScope`); its
+   step reads the mouse through the same canvas (`Ui::OnCanvas`), so a window's own hit tests (`mouseOnUi`) hold on the
+   pixels it covers, and beside the bar the world keeps the mouse. A Stretch canvas keeps the original's mapping for
+   what covers the screen, and Projected, for what comes from the world, is Stretch exactly: the projection gives
+   screen pixels and the boxes measured around a name need the same ratio on both axes. What the original centers on
+   `0x5bb8d0`'s world width takes Center: with the windows on Right, the middle of that width on Center is the middle
+   of the world the windows leave free, so no canvas of its own is needed. The world is drawn to the screen's bottom
+   and its mouse ray reads the pixel itself.
 2. **The culling widens with the real aspect in Anchored** (`Terrain::CullingWidthOf`): the width the world pass's 432
    reference rows have at its viewport's aspect, never less than `0x5bb8d0`'s, goes where that width goes today (the
    trapezoid, the block range and the planes). At 4:3 it rounds back to the world width; at 16:9 it is 853 and at 21:9
    1,138. The original's zoom levels widen with it, since each level scales by the same width.
 3. **The same world.** Nothing here draws more than the original's view in depth; the side strips show the ground and
    the client's own objects, and monsters there only once the server sends them (spec § The server).
+4. **Letters as at 1,024 × 768 on the canvas** (his choice of 2026-12-04 21:19Z): up to an area 1,024 wide the step
+   is the original's for that width, past it `lround(14 · width / 1024)` (`Text::AnchoredFontStep`), and the code that
+   switches on the real width (the /move window, the item help, the arrows' count) reads `ScreenLayout::SwitchScreen`,
+   the area with its width capped at 1,024: a window laid out for 1,024 grows with its letters.
+5. **The bar's dragons** (`[Video] BarDragons`, 20:18Z card): `auto` draws the two Menu04 dragons only while the bar
+   fills the width (Original, or Anchored with the center canvas at the left edge); `shown` and `hidden` force them,
+   and a row of the game's Options under the 60 FPS one cycles the three for the session.
 
 ## Consequences
 
 - **Gained:** no black squares from 5:4 to 21:9, with the original's camera; one place says how the 2D lies on the
   window, so every later step (display modes, the anchored 2D, the front end) reads it.
-- **Lost:** every 2D draw site needs a canvas (the plan's Task 7 lists them in a table a check keeps complete), and a
-  size that is not one of the five is a new feature, not the original.
+- **Lost:** every 2D draw site needs a canvas: `Client/tools/architecture/canvas-sites.tsv` lists each function of
+  the game that draws 2D with its canvas, and `check_canvas_sites.py` fails CI on a function it does not list. A size
+  that is not one of the five is a new feature, not the original.
 - **Pinned by:** `ScreenLayout.OriginalSizesAreOriginal`, `ScreenLayout.StretchIsScaleXBitForBit`,
-  `CullingWidth.OriginalKeepsTheWorldWidth`, `WideScreenCoverage.TheOriginalSizesHaveNoBlackSquares` and
-  `WideScreenCoverage.EveryGroundHitIsInsideAt16x10And16x9And21x9`; the goldens stay green at the five sizes.
+  `ScreenLayout.TheThreeCanvasesShareOneArea`, `SpriteBatchCanvas.OriginalLayoutIsBitForBit`,
+  `CullingWidth.OriginalKeepsTheWorldWidth`, `WideScreenCoverage.TheOriginalSizesHaveNoBlackSquares`,
+  `WideScreenCoverage.EveryGroundHitIsInsideAt16x10And16x9And21x9`, `GameHudTest.OnAWideScreenTheBarIsWholeAndCentered`,
+  `GameCursorTest.OnAWideScreenEachCanvasReadsItsArea` and the `FontSetTest.Anchored*` tests; the goldens stay green at
+  the five sizes.

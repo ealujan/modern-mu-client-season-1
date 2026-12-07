@@ -1,6 +1,7 @@
 #include "Render/Text/FontSet.h"
 
 #include "Platform/Resolution.h"
+#include "Render/ScreenLayout.h"
 
 #include <gtest/gtest.h>
 
@@ -11,6 +12,9 @@
 // Q-C59).
 namespace
 {
+using Client::Render::ScreenLayout;
+using Client::Render::Text::AnchoredFontHeight;
+using Client::Render::Text::AnchoredFontStep;
 using Client::Render::Text::FontHeightFor;
 using Client::Render::Text::FontKind;
 using Client::Render::Text::FontStepFor;
@@ -86,5 +90,53 @@ TEST(FontSetTest, OnlyTheBoldOnesAreBold)
     EXPECT_TRUE(IsBold(FontKind::BigBold));
     EXPECT_FALSE(IsBold(FontKind::OtherFace12));
     EXPECT_TRUE(IsBold(FontKind::Credits));
+}
+// ADR 0031: the anchored letters keep the original's steps up to 1,024 and grow in proportion to 1,024's past it.
+TEST(FontSetTest, AnchoredStepUpTo1024IsTheOriginals)
+{
+    EXPECT_EQ(AnchoredFontStep(640), 12);
+    EXPECT_EQ(AnchoredFontStep(800), 13);
+    EXPECT_EQ(AnchoredFontStep(1024), 14);
+}
+
+TEST(FontSetTest, AnchoredStepGrowsPast1024)
+{
+    EXPECT_EQ(AnchoredFontStep(1100), 15);
+    EXPECT_EQ(AnchoredFontStep(1280), 18);
+    EXPECT_EQ(AnchoredFontStep(1440), 20);
+    EXPECT_EQ(AnchoredFontStep(1920), 26);
+    EXPECT_EQ(AnchoredFontStep(2560), 35);
+}
+
+TEST(FontSetTest, AnchoredHeights)
+{
+    EXPECT_EQ(AnchoredFontHeight(FontKind::Normal, 1440), 19);
+    EXPECT_EQ(AnchoredFontHeight(FontKind::Bold, 1440), 19);
+    EXPECT_EQ(AnchoredFontHeight(FontKind::BigBold, 1440), 38);
+    EXPECT_EQ(AnchoredFontHeight(FontKind::OtherFace12, 1440), 17);
+    EXPECT_EQ(AnchoredFontHeight(FontKind::OtherFace12, 1024), 12);
+    EXPECT_EQ(AnchoredFontHeight(FontKind::Credits, 1440), 27);
+}
+
+TEST(FontSetTest, AnchoredCreditsBelow1280)
+{
+    EXPECT_EQ(AnchoredFontHeight(FontKind::Credits, 1280), 24);
+    EXPECT_EQ(AnchoredFontHeight(FontKind::Credits, 1100), 18);
+    EXPECT_EQ(AnchoredFontHeight(FontKind::Credits, 900), 14);
+    EXPECT_EQ(AnchoredFontHeight(FontKind::Credits, 700), 10);
+}
+
+TEST(FontSetTest, OriginalLayoutUsesTheRealWidth)
+{
+    const ScreenLayout original = ScreenLayout::For({1600, 1200});
+    EXPECT_EQ(FontStepFor(original), FontStepFor(1600));
+    EXPECT_EQ(FontHeightFor(FontKind::Credits, original), FontHeightFor(FontKind::Credits, 1600));
+}
+
+TEST(FontSetTest, AnchoredLayoutUsesItsTextWidth)
+{
+    const ScreenLayout wide = ScreenLayout::For({1920, 1080});
+    EXPECT_EQ(FontStepFor(wide), 20);
+    EXPECT_EQ(FontHeightFor(FontKind::Normal, wide), 19);
 }
 } // namespace

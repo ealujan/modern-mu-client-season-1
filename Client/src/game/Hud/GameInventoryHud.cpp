@@ -10,6 +10,7 @@
 #include "Core/PixelSize.h"
 #include "Math/FloatConstants.h"
 #include "Models/LogicalAccess.h"
+#include "Render/ScreenLayout.h"
 #include "Render/OriginalQuad.h"
 #include "Render/PackedColor.h"
 #include "Render/ReferenceScreen.h"
@@ -749,7 +750,7 @@ Core::Expected<void, std::string> DrawTheDialogItem(Ui::GameHudContext& context,
     // 0x633163..0x6331f7: its own pass; 0x633288..0x633293, the two glPopMatrix. 0x5ac120's pass is put back for the
     // next frame.
     Items::UiItemResources& resources = *context.uiItems;
-    auto pass = Items::MakeUiItemPass(resources.pass.pass.screen, farPlane);
+    auto pass = Items::UiItemPassFor(resources, context.sprites.ActiveCanvas(), farPlane);
     if (!pass.HasValue())
         return Core::Unexpected(pass.Error());
     const Items::UiItemPass itemsPass = resources.pass;
@@ -1217,7 +1218,8 @@ Core::Expected<void, std::string> DrawTheShopStatus(Ui::GameHudContext& context,
     if (screenWidth == 0)
         return Core::Unexpected(std::string("0x5f314e: el alto de la franja de la tienda sin pantalla (DIV por 0)"));
     sprites.SetColor(open ? OpenStatusColor : ClosedStatusColor);
-    const auto step = static_cast<std::uint32_t>(Render::Text::FontStepFor(sprites.Screen().width));
+    const auto step =
+        static_cast<std::uint32_t>(Render::Text::FontStepFor(Render::ScreenLayout::For(sprites.PixelScreen())));
     // 0x5f3148..0x5f314e: the step times 640, DIV by the width.
     const auto height = static_cast<std::int32_t>(Render::ReferenceFromPixelsX(step, sprites.Screen())) + StatusGap;
     sprites.ColorQuad(static_cast<float>(x + StatusLeft), static_cast<float>(y + StatusTop), StatusWidth,

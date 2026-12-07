@@ -7,6 +7,7 @@
 #include "Tables/SlideTable.h"
 #include "Math/X87.h"
 #include "Render/PackedColor.h"
+#include "Render/CanvasTransform.h"
 #include "Render/ReferenceScreen.h"
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
@@ -202,12 +203,23 @@ Core::Expected<void, std::string> DropTheChunk(SlideQueue& queue, const Render::
     return {};
 }
 
+// 0x46a5c3..0x46a6b4: the band W units wide, the screen's width in pixels as if it were 640 × 480. On a canvas narrower
+// than the screen (ADR 0031), the canvas's 640 units: the band ends at the bar's edges.
+float BandWidth(const Render::SpriteBatch& sprites)
+{
+    const Render::CanvasTransform& canvas = sprites.ActiveCanvas();
+    if (canvas.area != canvas.screen)
+        return static_cast<float>(Render::ReferenceWidth);
+    return static_cast<float>(sprites.Screen().width);
+}
+
 // 0x46a910: with the mouse over the strip it slows by 1 per draw, otherwise it speeds up to the maximum. The
 // comparisons use the sum on the x87; the speed is stored as float.
 void Scroll(SlideQueue& queue, const SlideDrawContext& context, const Kernel::StepTime& time)
 {
     const bool hovered = Ui::MouseInRect(context.mouseX, context.mouseY, 0, queue.y - HoverAbove,
-                                         context.sprites.Screen().width, queue.lineHeight + HoverExtra, HoverMode);
+                                         static_cast<std::int32_t>(BandWidth(context.sprites)),
+                                         queue.lineHeight + HoverExtra, HoverMode);
     queue.push = hovered ? -1.0f : 1.0f;
     const double sum =
         static_cast<double>(queue.velocity) + static_cast<double>(time.FrameRate(queue.push)); // 0x46a957
@@ -258,12 +270,11 @@ bool FadeTheQueue(SlideQueue& queue, bool forced, const Kernel::StepTime& time)
     return false;
 }
 
-// 0x46a5c3..0x46a6b4: 0x620a00(1), the two 1-pixel lines and the strip, with 0x621aa0 and the width W in pixels as if
-// it were 640 × 480.
+// 0x46a5c3..0x46a6b4: 0x620a00(1), the two 1-pixel lines and the strip, with 0x621aa0, BandWidth wide.
 void DrawTheStrip(const SlideQueue& queue, Render::SpriteBatch& sprites)
 {
     sprites.SetBlend(Render::BlendMode::Alpha);
-    const auto width = static_cast<float>(sprites.Screen().width);
+    const float width = BandWidth(sprites);
     sprites.SetColor(Black(Faded(Opacity(queue))));
     sprites.ColorQuad(0.0f, static_cast<float>(queue.y - 3), width, 1.0f);
     sprites.ColorQuad(0.0f, static_cast<float>(queue.lineHeight + 2 + queue.y), width, 1.0f);

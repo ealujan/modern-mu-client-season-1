@@ -7,5 +7,7 @@ struct PixelSize
 {
     int width = 0;
     int height = 0;
+
+    friend bool operator==(const PixelSize&, const PixelSize&) = default;
 };
 } // namespace Client::Core

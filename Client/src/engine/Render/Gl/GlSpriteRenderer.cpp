@@ -51,7 +51,7 @@ Core::Expected<GlSpriteRenderer, std::string> GlSpriteRenderer::Create(const Pla
 
 void GlSpriteRenderer::Draw(const SpriteBatch& batch, const TextureTable& textures, Core::Log& log)
 {
-    m_renderer.Upload(batch.Vertices(), batch.Screen());
+    m_renderer.Upload(batch.Vertices(), batch.PixelScreen());
     // 0x6219b0 → 0x620870: the 2D runs without depth or culling, even if the previous 3D pass left them on.
     m_gl->disable(GL_DEPTH_TEST);
     m_gl->disable(GL_CULL_FACE);

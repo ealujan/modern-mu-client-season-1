@@ -1,5 +1,7 @@
 #include "App/SceneStartup.h"
 
+#include "Render/ScreenLayout.h"
+
 #include "App/Config.h"
 #include "App/FontFiles.h"
 #include "Core/Log.h"
@@ -62,7 +64,7 @@ TEST(SceneStartupTest, TheFactorysErrorNamesTheConfigsFile)
     config.fontFile = "no-esta-la-fuente.ttf";
     const auto factory = FontFactory(config, FontFiles{.regular = "no-esta-la-fuente.ttf", .bold = std::nullopt});
 
-    const auto opened = factory(640);
+    const auto opened = factory(Client::Render::ScreenLayout::For({640, 480}));
 
     ASSERT_FALSE(opened.HasValue());
     EXPECT_NE(opened.Error().find("no-esta-la-fuente.ttf"), std::string::npos) << opened.Error();

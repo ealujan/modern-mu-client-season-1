@@ -24,6 +24,11 @@
 // - Outlines only: the font's own bitmaps are not used (FT_LOAD_NO_BITMAP).
 //
 // FreeType is under the FTL (credited in the client README). Its headers do not leave here.
+namespace Client::Render
+{
+class ScreenLayout;
+} // namespace Client::Render
+
 namespace Client::Render::Text
 {
 class ENGINE_API FreeTypeRasterizer final : public IGlyphRasterizer
@@ -31,7 +36,8 @@ class ENGINE_API FreeTypeRasterizer final : public IGlyphRasterizer
 public:
     // Error with the path if a file cannot be read or FreeType does not open it, or if a font gives no one-bit letters.
     [[nodiscard]] static Core::Expected<std::unique_ptr<FreeTypeRasterizer>, std::string>
-    Open(const std::filesystem::path& regular, const std::optional<std::filesystem::path>& bold, int screenWidth);
+    Open(const std::filesystem::path& regular, const std::optional<std::filesystem::path>& bold,
+         const ScreenLayout& layout);
 
     ~FreeTypeRasterizer() override;
     FreeTypeRasterizer(const FreeTypeRasterizer&) = delete;

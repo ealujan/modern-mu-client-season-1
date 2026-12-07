@@ -10,6 +10,8 @@
 #include "Input/InputState.h"
 #include "Protocol/Chat/ChatSend.h"
 #include "Protocol/Outgoing.h"
+#include "Render/CanvasScope.h"
+#include "Render/CanvasTransform.h"
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
@@ -60,6 +62,7 @@ using Client::Ui::GameUiContext;
 
 constexpr Client::Core::PixelSize Screen640{640, 480};
 constexpr Client::Core::PixelSize Screen1280{1280, 1024};
+constexpr Client::Core::PixelSize Screen1600{1600, 1200};
 constexpr Client::Core::PixelSize Screen1920{1920, 1080};
 constexpr std::uint32_t Seed = 0x5eed1234u;
 // 0x40b4d0: the own record, on closing, for each destination it looks at.
@@ -385,32 +388,56 @@ TEST_F(GameMoveWindowTest, AnEmptyListDrawsTheFrameAndTheClose)
     ASSERT_FALSE(drawn.HasValue());
     EXPECT_NE(drawn.Error().find("933"), std::string::npos) << drawn.Error();
 }
-// Q-C1842: past the four widths the original leaves every column at 0, so nothing can be picked. At 1920 × 1080 MuRet
-// lays the window out as at 1280, at its pixel size: 86 wide (130 · 1280 / 1920), rows of 5 + 2 from y 33 (letter step
-// 15), so a destination answers up to x 83.
-TEST_F(GameMoveWindowTest, PastTheFourWidthsItKeepsThePixelSizeOf1280)
+// Q-C1842: past the four widths the original leaves every column at 0, so nothing can be picked. On an anchored screen
+// (ADR 0031) MuRet lays the window out as at 1024 on the left canvas: 150 wide, rows of 8 + 2 from y 36 (letter step
+// 20 over the canvas's 1440 pixels), so a destination answers up to x 147.
+TEST_F(GameMoveWindowTest, OnAWideScreenItIsLaidOutAs1024)
 {
     UseScreen(Screen1920);
     HoldTheButton();
-    ASSERT_TRUE(Step(84, 33).HasValue());
+    ASSERT_TRUE(Step(148, 36).HasValue());
     EXPECT_TRUE(m_sent.empty());
-    ASSERT_TRUE(Step(83, 33).HasValue());
+    ASSERT_TRUE(Step(147, 36).HasValue());
     EXPECT_TRUE(Said("/mover Campo"));
 }
 
-// The background is 86 units wide at 1920 (258 pixels) and the original's 130 at 1280 × 1024 (260 pixels).
+// At 1600 × 1200 the window keeps 1280's pixel size: 104 wide (130 · 1280 / 1600), rows of 6 + 2 from y 34 (letter step
+// 15), so a destination answers up to x 101.
+TEST_F(GameMoveWindowTest, PastTheFourWidthsItKeepsThePixelSizeOf1280)
+{
+    UseScreen(Screen1600);
+    HoldTheButton();
+    ASSERT_TRUE(Step(102, 34).HasValue());
+    EXPECT_TRUE(m_sent.empty());
+    ASSERT_TRUE(Step(101, 34).HasValue());
+    EXPECT_TRUE(Said("/mover Campo"));
+}
+
+// The background is 130 units wide at 1280 × 1024 (260 pixels), 104 at 1600 × 1200 (260 pixels), and on a wide screen
+// 150 units of the 1440 pixels wide left canvas (337.5 pixels), as 1024's 240 pixels grown by 1440 / 1024, from the
+// screen's left edge as in the original.
 TEST_F(GameMoveWindowTest, TheBackgroundKeepsItsPixelWidth)
 {
-    UseScreen(Screen1920);
+    UseScreen(Screen1280);
     ASSERT_TRUE(Draw(0, 0).HasValue());
     std::vector<DrawnQuad> quads = ColorQuadsOf(m_sprites);
     ASSERT_FALSE(quads.empty());
-    EXPECT_NEAR(quads[0].third.x - quads[0].first.x, 258.0f, 1e-3f);
+    EXPECT_NEAR(quads[0].third.x - quads[0].first.x, 260.0f, 1e-3f);
 
-    UseScreen(Screen1280);
+    UseScreen(Screen1600);
     ASSERT_TRUE(Draw(0, 0).HasValue());
     quads = ColorQuadsOf(m_sprites);
     ASSERT_FALSE(quads.empty());
     EXPECT_NEAR(quads[0].third.x - quads[0].first.x, 260.0f, 1e-3f);
+
+    UseScreen(Screen1920);
+    {
+        const Client::Render::CanvasScope center(m_sprites, Client::Render::Canvas::Center);
+        ASSERT_TRUE(Draw(0, 0).HasValue());
+    }
+    quads = ColorQuadsOf(m_sprites);
+    ASSERT_FALSE(quads.empty());
+    EXPECT_NEAR(quads[0].first.x, 2.25f, 1e-3f);
+    EXPECT_NEAR(quads[0].third.x - quads[0].first.x, 337.5f, 1e-3f);
 }
 } // namespace

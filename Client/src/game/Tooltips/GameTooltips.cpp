@@ -1,5 +1,6 @@
 #include "Tooltips/GameTooltips.h"
 
+#include "Render/CanvasTransform.h"
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
 #include "Tables/ItemSetTables.h"
@@ -27,6 +28,7 @@
 #include "Ui/GameText.h"
 #include "Ui/GameUiState.h"
 #include "Ui/PanelRegistry.h"
+#include "Ui/UiCanvas.h"
 #include "Crt/SprintfFormat.h"
 #include "Kernel/ItemState.h"
 #include "Kernel/TradeState.h"
@@ -526,6 +528,23 @@ Core::Expected<void, std::string> WriteTheSetOption(const Tables::TextTable* tex
     return {};
 }
 
+namespace
+{
+// 0x5f7dfe..0x5f7f12: with the sale's warning (0x78abb14 at 1, the 0x98 of 0x5df417) and the mouse over the dialog's
+// item, 0x5b2aa0(0x109, 0x78, the cursor's item, 0) with the own record open.
+Core::Expected<void, std::string> DrawTheSaleTooltip(Ui::GameHudContext& context)
+{
+    if (context.mouse.x < SaleItemLeft || context.mouse.x >= SaleItemRight || context.mouse.y < SaleItemTop ||
+        context.mouse.y >= SaleItemBottom)
+        return {};
+    Kernel::WorldState& world = context.world;
+    const Models::LogicalAccess own(context.ownRecordDepth, context.random, Models::OwnRecordCloseRandoms);
+    Kernel::ItemState& item = world.Cursor().item;
+    const ItemTooltipContext body{.hud = context, .x = SaleItemTooltipX, .y = SaleItemTooltipY, .item = item};
+    return DrawTheItemTooltip(body);
+}
+} // namespace
+
 Core::Expected<void, std::string> DrawTheTooltips(Ui::GameHudContext& context)
 {
     Kernel::WorldState& world = context.world;
@@ -540,6 +559,8 @@ Core::Expected<void, std::string> DrawTheTooltips(Ui::GameHudContext& context)
     }
     if (Kernel::ItemState* hovered = HoveredItemOf(world); hovered != nullptr)
     {
+        // On the canvas of what was hovered: a window's or the bar's (ADR 0031).
+        const Ui::HudCanvasScope canvas(context, ui.tooltipCanvas);
         const bool overTheInventory =
             context.mouse.x >= context.hud.inventoryX && context.mouse.x < Render::ReferenceWidth &&
             context.mouse.y >= context.hud.inventoryY && context.mouse.y < Render::ReferenceHeight;
@@ -552,19 +573,16 @@ Core::Expected<void, std::string> DrawTheTooltips(Ui::GameHudContext& context)
         if (!drawn.HasValue())
             return drawn;
     }
-    else if (world.Trade().warningKind == SaleWarning && context.mouse.x >= SaleItemLeft &&
-             context.mouse.x < SaleItemRight && context.mouse.y >= SaleItemTop && context.mouse.y < SaleItemBottom)
+    else if (world.Trade().warningKind == SaleWarning)
     {
-        // 0x5f7dfe..0x5f7f12: with the sale's warning (0x78abb14 at 1, the 0x98 of 0x5df417) and the mouse over the
-        // dialog's item, 0x5b2aa0(0x109, 0x78, the cursor's item, 0) with the own record open.
-        const Models::LogicalAccess own(context.ownRecordDepth, context.random, Models::OwnRecordCloseRandoms);
-        Kernel::ItemState& item = world.Cursor().item;
-        const ItemTooltipContext body{.hud = context, .x = SaleItemTooltipX, .y = SaleItemTooltipY, .item = item};
-        if (auto drawn = DrawTheItemTooltip(body); !drawn.HasValue())
+        // The sale's warning is a dialog at the screen's middle: the center canvas (ADR 0031).
+        const Ui::HudCanvasScope center(context, Render::Canvas::Center);
+        if (auto drawn = DrawTheSaleTooltip(context); !drawn.HasValue())
             return drawn;
     }
     if (ui.skillTooltip != -1)
     {
+        const Ui::HudCanvasScope canvas(context, ui.tooltipCanvas);
         if (auto drawn = DrawTheSkillTooltip(context, ui.skillTooltipX, ui.skillTooltipY, ui.skillTooltip, 0);
             !drawn.HasValue())
             return drawn;

@@ -26,6 +26,7 @@
 #include "Ui/ChatInput.h"
 #include "Ui/Dialogs.h"
 #include "Ui/GameDialogs.h"
+#include "Ui/BarDragons.h"
 #include "Ui/GameUiState.h"
 #include "Ui/OldControls.h"
 #include "Ui/OldWindowBase.h"
@@ -286,13 +287,14 @@ TEST(GameDialogDrawingTest, TheOptionsDrawTheVolumeBarAndTheGlow)
 
         ASSERT_TRUE(tested.Draw().HasValue());
         const std::vector<std::string> expected{
-            "opciones",     "ataque  On", "aviso  Off", "volumen", "60 FPS (experimental)  Off",
-            "carteles  On", "brillo",     "listo"};
+            "opciones",          "ataque  On",   "aviso  Off", "volumen", "60 FPS (experimental)  Off",
+            "Bar dragons  Auto", "carteles  On", "brillo",     "listo"};
         EXPECT_EQ(tested.Texts(), expected);
         EXPECT_EQ(tested.text.texts[4].y, 0x9b);
         EXPECT_EQ(tested.text.texts[5].y, 0x9b + 30);
-        EXPECT_EQ(tested.text.texts[6].y, 0xb9 + 30);
-        EXPECT_EQ(tested.text.texts[7].y, 0xed + 30);
+        EXPECT_EQ(tested.text.texts[6].y, 0x9b + 60);
+        EXPECT_EQ(tested.text.texts[7].y, 0xb9 + 60);
+        EXPECT_EQ(tested.text.texts[8].y, 0xed + 60);
         // The volume at x = 0x140 − (42 + 0x36) / 2 and the bar at x + 0x144 + 42.
         const int volumeX = -((7 * LetterWidth + 0x36) / 2);
         EXPECT_EQ(tested.text.texts[3].x, volumeX + 0x140);
@@ -301,25 +303,26 @@ TEST(GameDialogDrawingTest, TheOptionsDrawTheVolumeBarAndTheGlow)
         EXPECT_EQ(tested.world.GameUi().volumeBarY, 0x7f);
 
         const std::vector<DrawnQuad> quads = QuadsOf(tested.sprites);
-        // 8 rows, 3 of the bar, 2 of the glow's frame, 5 boxes and the digits 5, 7, 9, 1 1 and 1 3.
-        ASSERT_EQ(quads.size(), 8u + 3u + 2u + 5u + 7u);
+        // 9 rows, 3 of the bar, 2 of the glow's frame, 5 boxes and the digits 5, 7, 9, 1 1 and 1 3.
+        ASSERT_EQ(quads.size(), 9u + 3u + 2u + 5u + 7u);
         EXPECT_FLOAT_EQ(quads[4].y, 150.0f);
         EXPECT_FLOAT_EQ(quads[5].y, 180.0f);
-        EXPECT_FLOAT_EQ(quads[6].y, 180.0f + 30.0f);
-        EXPECT_FLOAT_EQ(quads[7].y, 232.0f + 30.0f);
-        const DrawnQuad& fill = quads[10];
+        EXPECT_FLOAT_EQ(quads[6].y, 210.0f);
+        EXPECT_FLOAT_EQ(quads[7].y, 180.0f + 60.0f);
+        EXPECT_FLOAT_EQ(quads[8].y, 232.0f + 60.0f);
+        const DrawnQuad& fill = quads[11];
         EXPECT_FALSE(fill.slot.has_value());
         EXPECT_FLOAT_EQ(fill.x, static_cast<float>(tested.world.GameUi().volumeBarX + 1));
-        EXPECT_FLOAT_EQ(quads[11].y, 198.0f + 30.0f);
+        EXPECT_FLOAT_EQ(quads[12].y, 198.0f + 60.0f);
         // The boxes up to 1 lit; the digits of the unlit ones, in color.
-        EXPECT_FLOAT_EQ(quads[13].color.red, 0.8f);
-        EXPECT_FLOAT_EQ(quads[13].y, 200.0f + 30.0f);
         EXPECT_FLOAT_EQ(quads[14].color.red, 0.8f);
-        EXPECT_FLOAT_EQ(quads[15].color.red, 0.0f);
-        EXPECT_EQ(quads[18].slot, 1);
-        EXPECT_FLOAT_EQ(quads[18].color.red, 0.0f);
-        EXPECT_FLOAT_EQ(quads[18].y, 202.0f + 30.0f);
-        EXPECT_FLOAT_EQ(quads[20].color.red, 0.8f);
+        EXPECT_FLOAT_EQ(quads[14].y, 200.0f + 60.0f);
+        EXPECT_FLOAT_EQ(quads[15].color.red, 0.8f);
+        EXPECT_FLOAT_EQ(quads[16].color.red, 0.0f);
+        EXPECT_EQ(quads[19].slot, 1);
+        EXPECT_FLOAT_EQ(quads[19].color.red, 0.0f);
+        EXPECT_FLOAT_EQ(quads[19].y, 202.0f + 60.0f);
+        EXPECT_FLOAT_EQ(quads[21].color.red, 0.8f);
     }
 }
 
@@ -339,6 +342,23 @@ TEST(GameDialogDrawingTest, TheSixtyFpsRowShowsTheShownPace)
     requested.pacing.requested = Client::Kernel::PacingMode::Original;
     ASSERT_TRUE(requested.Draw().HasValue());
     EXPECT_EQ(requested.Texts()[4], "60 FPS (experimental)  Off");
+}
+
+// ADR 0031: the bar dragons' row shows the UI's value.
+TEST(GameDialogDrawingTest, TheBarDragonsRowShowsItsValue)
+{
+    DrawingDialogs tested(Lorencia);
+    tested.world.Dialogs().current = Client::Ui::OptionsDialog;
+    tested.world.GameUi().barDragons = Client::Ui::BarDragons::Hidden;
+    ASSERT_TRUE(tested.Draw().HasValue());
+    EXPECT_EQ(tested.Texts()[5], "Bar dragons  Hidden");
+    EXPECT_EQ(tested.text.texts[5].x, CenteredX("Bar dragons  Hidden"));
+
+    DrawingDialogs shown(Lorencia);
+    shown.world.Dialogs().current = Client::Ui::OptionsDialog;
+    shown.world.GameUi().barDragons = Client::Ui::BarDragons::Shown;
+    ASSERT_TRUE(shown.Draw().HasValue());
+    EXPECT_EQ(shown.Texts()[5], "Bar dragons  Shown");
 }
 
 // 0x630e14: the short frame of 0x8a, the button with its state and the lines centered from y = ((7 − 2) · 0x12) / 2

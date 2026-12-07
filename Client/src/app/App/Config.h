@@ -6,6 +6,7 @@
 #include "FrontEnd/ServerAddress.h"
 #include "Platform/DisplayMode.h"
 #include "Platform/VSyncMode.h"
+#include "Ui/BarDragons.h"
 #include "Core/Expected.h"
 
 #include <cstdint>
@@ -28,6 +29,7 @@
 //   DisplayMode = windowed     ; windowed, borderless (over the desktop, at its size) or fullscreen
 //   VSync = off                ; on, adaptive or off (the original pace takes only off)
 //   Pacing = original          ; original (the default) or smooth (60 FPS, experimental)
+//   BarDragons = auto          ; the bottom bar's dragons: auto (while the bar fills the width), shown or hidden
 //   MaxFps = 0                 ; FPS cap with VSync off: 0 (no cap), or MinFpsLimit to MaxFpsLimit
 //   FontFile = letra.ttf       ; the TrueType font of the text (CL5.3)
 //   BoldFontFile = negrita.ttf ; its bold; if not given, FontFile's is widened
@@ -39,12 +41,12 @@
 //   [Log]
 //   Path = muret-client.log
 //
-// Sections, keys and the DisplayMode, VSync and Pacing values are case-insensitive. A `;` at the start of a line, or
-// after a space, starts a comment; `#` is not a comment, and a line that starts with `#` is an error. The UTF-8 BOM and
-// the Windows line end are accepted. A pair of double quotes around a path or the host is stripped (what Explorer's
-// "Copy as path" gives); a lone quote stays part of the value. Errors, naming their line: a line that is neither
-// `[Section]` nor `Key = value`, a section or key that does not exist, a repeated key or one without a value, a value
-// that cannot be read, a \r without \n, a path with control characters or that is not UTF-8, a host that is not
+// Sections, keys and the DisplayMode, VSync, Pacing and BarDragons values are case-insensitive. A `;` at the start of a
+// line, or after a space, starts a comment; `#` is not a comment, and a line that starts with `#` is an error. The
+// UTF-8 BOM and the Windows line end are accepted. A pair of double quotes around a path or the host is stripped (what
+// Explorer's "Copy as path" gives); a lone quote stays part of the value. Errors, naming their line: a line that is
+// neither `[Section]` nor `Key = value`, a section or key that does not exist, a repeated key or one without a value, a
+// value that cannot be read, a \r without \n, a path with control characters or that is not UTF-8, a host that is not
 // visible ASCII (ParseHost), and a saved account that is not UTF-8, has control characters or passes
 // FrontEnd::MaxCredentialBytes in the code page.
 //
@@ -81,6 +83,8 @@ struct ClientConfig
     std::optional<Platform::VSyncMode> vsync;
     // [Video] Pacing.
     Kernel::PacingMode pacing = Kernel::PacingMode::Original;
+    // [Video] BarDragons (ADR 0031): the game starts with it and the Options' row changes it until the client closes.
+    Ui::BarDragons barDragons = Ui::BarDragons::Auto;
     // [Video] MaxFps, 0 or MinFpsLimit to MaxFpsLimit: the normal mode's FPS cap (MuMain's FpsCap), used only with
     // VSync off (EffectiveMaxFps). 0 means no cap, like MuMain.
     int maxFps = 0;

@@ -8,6 +8,7 @@
 #include "Pets/PetWindowState.h"
 
 #include "Core/Expected.h"
+#include "Render/CanvasTransform.h"
 #include "Render/ReferenceScreen.h"
 #include "Hud/ModuleStates.h"
 #include "Kernel/CrywolfGlobals.h"
@@ -83,6 +84,7 @@
 #include "Ui/OldWindows.h"
 #include "Ui/PanelRegistry.h"
 #include "Ui/SlideBanner.h"
+#include "Ui/UiCanvas.h"
 #include "Kernel/ItemState.h"
 #include "Terrain/WorldTerrain.h"
 #include "Audio/SoundId.h"
@@ -178,6 +180,17 @@ constexpr std::uint32_t UsedLevelBits = 0x78;
 constexpr std::uint32_t UsedBoxLevelBits = 0x70;
 // 0x636e11: from this y on, the mouse is over the bar.
 constexpr std::int32_t HudTop = 0x1b0;
+
+// 0x636e0b's test on the center canvas. At the original's sizes only y counts, as there; on an anchored screen the bar
+// also ends left and right of its 640 units.
+bool IsOverTheBar(const Ui::GameUiContext& center)
+{
+    if (center.mouseY < HudTop)
+        return false;
+    if (center.canvas.canvas == Render::Canvas::Stretch)
+        return true;
+    return center.mouseX >= 0 && center.mouseX < Render::ReferenceWidth;
+}
 // 0x5a1181..0x5a1189: Chaos Castle.
 using Maps::FirstChaosCastleMap;
 using Maps::LastChaosCastleMap;
@@ -957,6 +970,7 @@ Core::Expected<GridHover, std::string> HoverTheGridItem(const Ui::GameUiContext&
     const auto cell = static_cast<std::int32_t>(index);
     ui.field78aba27 = grid.kind;
     ui.hoveredItem = Ui::HoveredItem{.place = grid.place, .index = index};
+    ui.tooltipCanvas = context.canvas.canvas;
     states.items.hoveredCopy = hovered;
     ui.field78abb2c = cell + FirstGridSlot;
     ui.skillTooltipX =
@@ -1636,6 +1650,15 @@ Core::Expected<bool, std::string> DropOnTheOtherGrids(const Ui::GameUiContext& c
     return inAGrid;
 }
 
+// 0x5d8dee..0x5dc798 and 0x5deaa7..0x5deac0: the warnings are dialogs at the screen's middle (0x5f7dfe), on the center
+// canvas.
+Core::Expected<bool, std::string> StepTheWarnings(const Ui::GameUiContext& context, const ModuleStates& states,
+                                                  const Items::InventoryMoveContext& moves)
+{
+    return PersonalShop::StepTheWarningAnswers(Ui::OnCanvas(context, Render::Canvas::Center), moves, states.items,
+                                               states.chaosMix);
+}
+
 // 0x5ee140: the panels with their own step, without a dialog and without the Esc menu.
 // 0x5d8d50: the cursor item, from 0x5ee1de with 0x78abaac at 0. With the chaos box open, the value and the mix type
 // (0x5d8db6, ChaosMix::ScanTheChaosBox); the siege list with the inventory stops at the start (no rand(), CL9.5); with
@@ -1662,8 +1685,7 @@ Core::Expected<void, std::string> StepTheCursorItem(const Ui::GameUiContext& con
     if (context.world.GameUi().field78abb39 != 0)
         return {};
     const Items::InventoryMoveContext moves = MovesOf(context, states);
-    // 0x5d8dee..0x5dc798 and 0x5deaa7..0x5deac0.
-    const auto answered = PersonalShop::StepTheWarningAnswers(context, moves, states.items, states.chaosMix);
+    const auto answered = StepTheWarnings(context, states, moves);
     if (!answered.HasValue())
         return Core::Unexpected(answered.Error());
     if (!answered.Value())
@@ -1712,7 +1734,8 @@ Core::Expected<void, std::string> StepThePanels(const Ui::GameUiContext& context
     if (context.world.Dialogs().current == Ui::EscapeMenuDialog)
         return {};
     // 0x5e7bf0: with 0x78abb20 at 0 it returns 0; otherwise, the password box and 1, and 0x5ee140 does not go on.
-    auto keypad = Warehouse::StepTheKeypad(context, panels, states.npcWindows);
+    // The keypad is a dialog at the screen's middle (0xdf, 0x96): the center canvas's.
+    auto keypad = Warehouse::StepTheKeypad(Ui::OnCanvas(context, Render::Canvas::Center), panels, states.npcWindows);
     if (!keypad.HasValue())
         return Core::Unexpected(std::move(keypad).Error());
     if (keypad.Value())
@@ -1772,6 +1795,7 @@ void PointAtTheSkill(const Ui::GameUiContext& context, std::uint8_t index, std::
 {
     Ui::GameUiState& ui = context.world.GameUi();
     ui.skillTooltipX = tooltipX;
+    ui.tooltipCanvas = context.canvas.canvas;
     ui.skillTooltip = index;
     ui.skillTooltipY = tooltipY;
     ui.mouseOnUi = 1;
@@ -1958,6 +1982,7 @@ Core::Expected<void, std::string> StepTheSkillBar(const Ui::GameUiContext& conte
     if (InRect(context, 0x130, 0x1bc, 0x150, 0x1e0))
     {
         ui.skillTooltipX = 0x140;
+        ui.tooltipCanvas = context.canvas.canvas;
         ui.skillTooltip = context.world.Hero().skillIndex;
         ui.skillTooltipY = 0x1bc;
         ui.mouseOnUi = 1;
@@ -2373,9 +2398,10 @@ Core::Expected<void, std::string> StepTheKeysAndButtons(const Ui::GameUiContext&
     // nothing.
     if (auto siege = CastleSiege::StepTheBattleSkillChoice(context, states.castle); !siege.HasValue())
         return siege;
-    // 0x5a5511: with no panel open, the siege panel's step (0x4125a0). 0x413c90 does nothing.
+    // 0x5a5511: with no panel open, the siege panel's step (0x4125a0), on the right edge as it is drawn. 0x413c90 does
+    // nothing.
     if (!panels.IsOpen(Ui::AnyPanel))
-        return CastleSiege::StepTheBattlePanel(context, states.castle);
+        return CastleSiege::StepTheBattlePanel(Ui::OnCanvas(context, Render::Canvas::Right), states.castle);
     return {};
 }
 
@@ -2479,40 +2505,44 @@ Core::Expected<void, std::string> StepTheGameUi(const Ui::GameUiContext& context
     ui.hoveredItem = {};
     ui.skillTooltip = -1;
     ui.mouseOnUi = 0;
-    // 0x636e0b: nobody writes 0x7d36899.
-    if (context.mouseY >= HudTop)
+    // ADR 0031: each piece reads the mouse on the canvas it is drawn on; at the original's sizes all three are one.
+    const Ui::GameUiContext center = Ui::OnCanvas(context, Render::Canvas::Center);
+    const Ui::GameUiContext right = Ui::OnCanvas(context, Render::Canvas::Right);
+    const Ui::GameUiContext left = Ui::OnCanvas(context, Render::Canvas::Left);
+    // 0x636e0b: nobody writes 0x7d36899. On an anchored screen the bar is the center canvas's: beside it is the world.
+    if (IsOverTheBar(center))
         ui.mouseOnUi = 1;
-    const OldWindowSight sight(context, states.chat);
-    Ui::PanelRegistry panels(context);
+    const OldWindowSight sight(center, states.chat);
+    Ui::PanelRegistry panels(right);
     // 0x636e24: 0x5ecdc0, the /move window, with nobody holding the mouse (0x5ecdd1).
     if (panels.IsOpen(Ui::MovePanel) && ui.capture == 0)
     {
-        if (auto moved = StepTheMoveWindow(context, states.tables); !moved.HasValue())
+        if (auto moved = StepTheMoveWindow(left, states.tables); !moved.HasValue())
             return moved;
     }
     ui.hovered = 0;
-    // 0x636e35: 0x46b7b0, the two queues of the Slide.bmd banner (0x46add0).
+    // 0x636e35: 0x46b7b0, the two queues of the Slide.bmd banner (0x46add0), on the bar's canvas, where it is drawn.
     if (auto slides =
             Ui::StepTheSlides(context.world.Hud().slides, Ui::SlideStepContext{.measure = context.measure,
                                                                                .dcFont = context.world.Hud().dcFont,
-                                                                               .screen = context.screen,
+                                                                               .screen = center.screen,
                                                                                .now = context.systemTime});
         !slides.HasValue())
         return slides;
-    if (auto old = StepTheOldWindows(context, sight); !old.HasValue())
+    if (auto old = StepTheOldWindows(center, sight); !old.HasValue())
         return old;
-    if (auto chat = StepTheChat(context, states); !chat.HasValue())
+    if (auto chat = StepTheChat(left, states); !chat.HasValue())
         return chat;
     StepTheUnownedClick(context.world);
     // 0x636ed6: 0x5ebca0, does nothing with 0x78abad9 at 0.
-    if (auto duel = Social::StepTheDuelRequest(context); !duel.HasValue())
+    if (auto duel = Social::StepTheDuelRequest(center); !duel.HasValue())
         return duel;
     // 0x636edb.
-    if (auto crywolf = StepTheCrywolfInterface(context); !crywolf.HasValue())
+    if (auto crywolf = StepTheCrywolfInterface(center); !crywolf.HasValue())
         return crywolf;
-    if (auto stepped = StepThePanels(context, states, panels); !stepped.HasValue())
+    if (auto stepped = StepThePanels(right, states, panels); !stepped.HasValue())
         return stepped;
-    if (auto keys = StepTheKeysAndButtons(context, states, panels); !keys.HasValue())
+    if (auto keys = StepTheKeysAndButtons(center, states, panels); !keys.HasValue())
         return keys;
     // 0x5a7cc0: the help rectangle of the F3 24 (0x5767920), which nobody turns on: it does not consume the click.
     if (context.world.Dialogs().current != Ui::EscapeMenuDialog)

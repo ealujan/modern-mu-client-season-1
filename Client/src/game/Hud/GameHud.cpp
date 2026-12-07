@@ -56,6 +56,7 @@
 #include "PersonalShop/ShopSigns.h"
 #include "Tooltips/TooltipLines.h"
 #include "Items/UiItemDrawing.h"
+#include "Ui/BarDragons.h"
 #include "Warehouse/WarehouseKeypad.h"
 #include "Guild/GuildDrawing.h"
 #include "Kernel/WorldObject.h"
@@ -75,6 +76,9 @@
 #include "Ui/MessageArea.h"
 #include "Ui/PanelRegistry.h"
 #include "Ui/SlideBanner.h"
+#include "Ui/UiCanvas.h"
+#include "Render/CanvasTransform.h"
+#include "Render/ScreenLayout.h"
 #include "Crt/SprintfFormat.h"
 #include "Ui/Widget.h"
 #include "Kernel/ItemState.h"
@@ -110,6 +114,7 @@ namespace Codes = Tables::ItemCodes;
 namespace ItemModels = Tables::ItemModels;
 
 using Render::BlendMode;
+using Render::Canvas;
 using Render::Color;
 
 constexpr Color White{1.0f, 1.0f, 1.0f, 1.0f};
@@ -616,7 +621,8 @@ void DrawTheChatInput(Frame& frame)
 Core::Expected<bool, std::string> DrawTheArrows(Frame& frame)
 {
     const float partyOffset = PartyOffset(frame);
-    const int countOffset = AmmoCountOffset(frame.context.sprites.Screen());
+    const int countOffset =
+        AmmoCountOffset(Render::ScreenLayout::For(frame.context.sprites.PixelScreen()).SwitchScreen());
     bool shown = false;
     const auto own = OwnAccess(frame);
     const std::span<const Kernel::ItemState, Kernel::InventoryCellCount> cells(frame.context.world.Inventory().cells);
@@ -857,6 +863,7 @@ Core::Expected<void, std::string> DrawTheEventObject(Frame& frame)
         frame.context.sprites.SetBlend(BlendMode::Alpha);
         frame.context.hud.textColors =
             Render::Text::TextColors{.text = EventCountdownTextColor, .background = EventCountdownBackground};
+        const Ui::HudCanvasScope left(frame.context, Canvas::Left);
         DrawHudText(frame, EventCountdownLeft, EventCountdownTop, *countdown.Value(), false);
     }
     // Method +4: Blood Castle's (0x40c2d0), Chaos Castle's (0x405090) and Devil Square's (0x40bdb0), a ret. The 9B
@@ -886,8 +893,11 @@ void DrawTheBottomBar(Frame& frame)
     frame.context.hud.durabilityWarning = 0;
     frame.context.hud.textColors = Render::Text::TextColors{.text = Render::PackedColor{0xffffffffu},
                                                             .background = Render::PackedColor{0xff000000u}};
-    Quad(sprites, 0xe9, 0.0f, 387.0f, 108.0f, 45.0f, 0.0f, 0.0f, 0.84375f, 0.703125f);
-    Quad(sprites, 0xe9, 532.0f, 387.0f, 108.0f, 45.0f, 0.84375f, 0.0f, -0.84375f, 0.703125f);
+    if (BarDragonsShown(Render::ScreenLayout::For(sprites.PixelScreen()), frame.context.world.GameUi().barDragons))
+    {
+        Quad(sprites, 0xe9, 0.0f, 387.0f, 108.0f, 45.0f, 0.0f, 0.0f, 0.84375f, 0.703125f);
+        Quad(sprites, 0xe9, 532.0f, 387.0f, 108.0f, 45.0f, 0.84375f, 0.0f, -0.84375f, 0.703125f);
+    }
     sprites.SetBlend(BlendMode::Opaque);
     Quad(sprites, 0xe6, 0.0f, 432.0f, 256.0f, 48.0f, 0.0f, 0.0f, 1.0f, 0.75f);
     {
@@ -1000,6 +1010,9 @@ Core::Expected<void, std::string> DrawTheAg(Frame& frame)
 Core::Expected<void, std::string> DrawTheUi3DItems(Frame& frame)
 {
     const Ui::PanelState& state = frame.context.world.Panels();
+    // The windows' items, on the right edge as their windows.
+    std::optional<Ui::HudCanvasScope> canvas;
+    canvas.emplace(frame.context, Canvas::Right);
     // 0x5ac1c7 (CL9 milestone 2): 0x41b9e0, the quest window's requested items.
     if (auto quest = Quests::DrawTheQuestItems(frame.context, frame.states.quest, frame.states.tables);
         !quest.HasValue())
@@ -1011,6 +1024,9 @@ Core::Expected<void, std::string> DrawTheUi3DItems(Frame& frame)
     // 0x5f7610: the open grids' items, in their order, and the trainer's box (0x44ad40(0)).
     if (auto grids = DrawTheGridItems(frame.context, frame.panels); !grids.HasValue())
         return grids;
+    // The cursor's item goes with the cursor.
+    canvas.reset();
+    canvas.emplace(frame.context, Canvas::Projected);
     // 0x5ac1e9..0x5ac204: the cursor item (0x5f7b10), with 0x7879fbc above 0 (DrawTheCursorItem checks it), without a
     // pending notice (0x78abb14 at 0: 0x633110 draws the selling one in its dialog) and without the own shop's price
     // dialog (0x78aba60 other than 2).
@@ -1022,7 +1038,9 @@ Core::Expected<void, std::string> DrawTheUi3DItems(Frame& frame)
             return cursor;
     }
     // 0x5ac209..0x5ac267: the three quick slots, each with 0x5e1480((float)(208 + 31i), 454, 20, 20, type, +4, 0, 0,
-    // 0).
+    // 0), on the bar.
+    canvas.reset();
+    canvas.emplace(frame.context, Canvas::Center);
     const std::span<const Kernel::ItemState, Kernel::InventoryCellCount> cells(frame.context.world.Inventory().cells);
     for (int slot = 0; slot < 3; ++slot)
     {
@@ -1682,38 +1700,54 @@ Core::Expected<void, std::string> DrawTheStatusIndicators(Frame& frame)
     Ui::GameHudContext& context = frame.context;
     const ModuleStates& states = frame.states;
     Kernel::WorldState& world = context.world;
-    // 1. 0x5a7520.
-    DrawTheSands(frame);
-    // 2. 0x5a7640..0x5a7cbd: the war and Battle Soccer scoreboards.
+    // 1. 0x5a7520, over the whole screen.
+    {
+        const Ui::HudCanvasScope stretch(context, Canvas::Stretch);
+        DrawTheSands(frame);
+    }
+    // 2. 0x5a7640..0x5a7cbd: the war and Battle Soccer scoreboards, centered on the world.
     if (auto war = Guild::DrawTheWarScore(context, frame.panels, states.guild, states.events.battleScores);
         !war.HasValue())
         return war;
-    // 3. 0x5a89b0: the party's bars.
-    if (auto life = Party::DrawThePartyLife(context); !life.HasValue())
-        return life;
-    // 4. 0x5a6fc0: who holds the switches.
-    if (auto holders = DrawTheSwitchHolders(frame); !holders.HasValue())
-        return holders;
+    // 3. 0x5a89b0: the party's bars, on the world's right edge.
+    {
+        const Ui::HudCanvasScope right(context, Canvas::Right);
+        if (auto life = Party::DrawThePartyLife(context); !life.HasValue())
+            return life;
+    }
+    // 4. 0x5a6fc0: who holds the switches, from the left edge.
+    {
+        const Ui::HudCanvasScope left(context, Canvas::Left);
+        if (auto holders = DrawTheSwitchHolders(frame); !holders.HasValue())
+            return holders;
+    }
     // 5. 0x42a4d0: the health bars of the 0x7239a8 queue (Hud/HealthBars).
-    if (auto bars = DrawTheHealthBars(world.HealthBars(), context.projection, context.sprites); !bars.HasValue())
-        return bars;
-    // 6. 0x42a660.
+    {
+        const Ui::HudCanvasScope projected(context, Canvas::Projected);
+        if (auto bars = DrawTheHealthBars(world.HealthBars(), context.projection, context.sprites); !bars.HasValue())
+            return bars;
+    }
+    // 6. 0x42a660, from the left edge.
+    const Ui::HudCanvasScope left(context, Canvas::Left);
     return DrawTheStatusIcons(frame);
 }
 
 Core::Expected<void, std::string> DrawTheHeroWarnings(Frame& frame)
 {
     Ui::GameHudContext& context = frame.context;
-    // 7..9. 0x5ab810, 0x5ab210 and 0x5aac20.
-    auto arrows = DrawTheArrows(frame);
-    if (!arrows.HasValue())
-        return Core::Unexpected(arrows.Error());
-    auto top = DrawTheHelper(frame, arrows.Value());
-    if (!top.HasValue())
-        return Core::Unexpected(top.Error());
-    if (auto durability = DrawTheDurability(frame, top.Value()); !durability.HasValue())
-        return durability;
-    // 10. The macro.
+    // 7..9. 0x5ab810, 0x5ab210 and 0x5aac20, on the world's right edge.
+    {
+        const Ui::HudCanvasScope right(context, Canvas::Right);
+        auto arrows = DrawTheArrows(frame);
+        if (!arrows.HasValue())
+            return Core::Unexpected(arrows.Error());
+        auto top = DrawTheHelper(frame, arrows.Value());
+        if (!top.HasValue())
+            return Core::Unexpected(top.Error());
+        if (auto durability = DrawTheDurability(frame, top.Value()); !durability.HasValue())
+            return durability;
+    }
+    // 10. The macro, centered on the world.
     DrawTheMacroTime(frame);
     // 11.
     context.sprites.SetColor(White);
@@ -1726,6 +1760,7 @@ Core::Expected<void, std::string> DrawTheBubblesAndSigns(Frame& frame)
     const ModuleStates& states = frame.states;
     Kernel::WorldState& world = context.world;
     Kernel::HudState& hud = context.hud;
+    const Ui::HudCanvasScope projected(context, Canvas::Projected);
     // 12. 0x5a9050: the bubbles and the names over the heads (0x77e1be0, Chat/ChatBubbleDraw). It draws no rand() and
     // writes in each entry where it ended up (+0x278..+0x284), which the right click of 0x557650 reads.
     Chat::ChatBubbleDrawContext bubbles{.world = world,
@@ -1764,7 +1799,9 @@ Core::Expected<void, std::string> DrawTheDuelSlidesClockAndLog(Frame& frame)
     Kernel::HudState& hud = context.hud;
     // 14. 0x5a6cc0: the duel score, with 0x78abad8, which the AA turns on (CL9 milestone 7).
     Social::DrawTheDuelScore(context, frame.panels);
-    // 15. 0x46b090: the Slide.bmd banner ([0x5763528]).
+    // 15. 0x46b090: the Slide.bmd banner ([0x5763528]), over the bar, as wide as it.
+    std::optional<Ui::HudCanvasScope> canvas;
+    canvas.emplace(context, Canvas::Center);
     if (auto slides = Ui::DrawTheSlides(hud.slides, Ui::SlideDrawContext{.sprites = context.sprites,
                                                                          .text = context.text,
                                                                          .dcFont = hud.dcFont,
@@ -1776,8 +1813,10 @@ Core::Expected<void, std::string> DrawTheDuelSlidesClockAndLog(Frame& frame)
         !slides.HasValue())
         return slides;
     // 16. 0x413ca0.
+    canvas.reset();
     CastleSiege::DrawTheBattleClock(context, states.castle);
-    // 17. [[0x576350c]] + 0x14: the chat log (0x479080).
+    // 17. [[0x576350c]] + 0x14: the chat log (0x479080), on the left edge.
+    canvas.emplace(context, Canvas::Left);
     Chat::DrawTheChatLog(states.chat.log, hud.chatFrame, world.GameUi().chatModes,
                          Chat::ChatLogDrawContext{.sprites = context.sprites,
                                                   .text = context.text,
@@ -1791,6 +1830,13 @@ Core::Expected<void, std::string> DrawTheDuelSlidesClockAndLog(Frame& frame)
                                                .crywolfStage = world.Crywolf().stage,
                                                .texts = context.texts});
     return {};
+}
+
+// 0x4125b0: the siege's battle panel, at x 489 against the right edge.
+Core::Expected<void, std::string> DrawTheSiegePanel(Frame& frame)
+{
+    const Ui::HudCanvasScope right(frame.context, Canvas::Right);
+    return CastleSiege::DrawTheBattlePanel(frame.context, frame.states.castle);
 }
 } // namespace
 
@@ -1809,9 +1855,12 @@ Core::Expected<void, std::string> DrawTheHud(Ui::GameHudContext& context, const 
         return texts;
     if (auto banners = DrawTheDuelSlidesClockAndLog(frame); !banners.HasValue())
         return banners;
-    // 18. 0x5f7440.
-    if (auto windows = DrawTheWindows(frame); !windows.HasValue())
-        return windows;
+    // 18. 0x5f7440, on the right edge.
+    {
+        const Ui::HudCanvasScope right(context, Canvas::Right);
+        if (auto windows = DrawTheWindows(frame); !windows.HasValue())
+            return windows;
+    }
     // 19. 0x65dd70: the banner with the map's name ([0x5763534]).
     DrawTheMapBanner(frame);
     // 20. 0x5a9290.
@@ -1837,8 +1886,11 @@ Core::Expected<void, std::string> DrawTheHud(Ui::GameHudContext& context, const 
     // 27. and 28. 0x5ac120 and 0x5f7840.
     if (auto ui3D = DrawTheUi3D(frame); !ui3D.HasValue())
         return ui3D;
-    if (auto grids = DrawTheGrids(frame); !grids.HasValue())
-        return grids;
+    {
+        const Ui::HudCanvasScope right(context, Canvas::Right);
+        if (auto grids = DrawTheGrids(frame); !grids.HasValue())
+            return grids;
+    }
     // 29. 0x5a9630.
     if (auto bar = DrawTheMainBar(frame); !bar.HasValue())
         return bar;
@@ -1846,7 +1898,7 @@ Core::Expected<void, std::string> DrawTheHud(Ui::GameHudContext& context, const 
     if (auto keypad = Warehouse::DrawTheKeypad(frame.context, states.npcWindows); !keypad.HasValue())
         return keypad;
     // 31. With no window, 0x4125b0.
-    return CastleSiege::DrawTheBattlePanel(context, states.castle);
+    return DrawTheSiegePanel(frame);
 }
 
 Core::Expected<void, std::string> DrawTheOverlays(Ui::GameHudContext& context, const ModuleStates& states)
@@ -1863,10 +1915,13 @@ Core::Expected<void, std::string> DrawTheOverlays(Ui::GameHudContext& context, c
         return Tooltips::DrawTheFunctionHelp(context, Ui::SecondHelpMode);
     if (mode == Ui::ItemHelpMode)
         return Tooltips::DrawTheItemHelp(context);
-    // 0x5b10cf..0x5b10e0: IsOpen(2), the /move window.
+    // 0x5b10cf..0x5b10e0: IsOpen(2), the /move window, at the left edge as in the original.
     Ui::PanelRegistry panels(world, context.random);
     if (panels.IsOpen(Ui::MovePanel))
+    {
+        const Ui::HudCanvasScope left(context, Canvas::Left);
         return DrawTheMoveWindow(context, states.tables);
+    }
     return {};
 }
 
@@ -1985,5 +2040,19 @@ Core::Expected<void, std::string> DrawTheGameCursor(Ui::GameHudContext& context,
         return {};
     }
     return DrawTheCursorOverTheWorld(context, states);
+}
+
+bool BarDragonsShown(const Render::ScreenLayout& layout, Ui::BarDragons dragons)
+{
+    switch (dragons)
+    {
+    case Ui::BarDragons::Shown:
+        return true;
+    case Ui::BarDragons::Hidden:
+        return false;
+    case Ui::BarDragons::Auto:
+        break;
+    }
+    return layout.Transform(Render::Canvas::Center).offsetX == 0;
 }
 } // namespace Client::Hud

@@ -2,9 +2,10 @@
 
 #include "Core/PixelSize.h"
 #include "EngineApi.h"
-#include "Render/ReferenceScreen.h"
+#include "Render/CanvasTransform.h"
+#include "Render/Pass3D.h"
 
-#include <glm/ext/vector_float2.hpp>
+#include <glm/ext/vector_int4.hpp>
 
 #include <cstdint>
 
@@ -17,35 +18,6 @@ enum class LayoutKind : std::uint8_t
 {
     Original,
     Anchored,
-};
-
-// Where a 2D piece is drawn. Stretch: the original's mapping over the whole screen. Left, Center and Right: the canvas
-// on that edge. Projected: placed as Stretch, since it comes from the world, and sized at the uniform scale. What the
-// original centers on a world width of 0x5bb8d0 takes Center: with the windows on Right, the middle of that width on
-// Center is the middle of the world they leave free.
-enum class Canvas : std::uint8_t
-{
-    Stretch,
-    Left,
-    Center,
-    Right,
-    Projected,
-};
-
-// Reference units to pixels, y from the top, on one canvas.
-struct ENGINE_API CanvasTransform
-{
-    Canvas canvas = Canvas::Stretch;
-    Core::PixelSize screen = ReferenceScreen;
-    float scale = 1.0f;
-    float offsetX = 0.0f;
-    float offsetY = 0.0f;
-
-    [[nodiscard]] float X(float x) const;
-    [[nodiscard]] float Y(float y) const;
-    [[nodiscard]] float Width(float width) const;
-    [[nodiscard]] float Height(float height) const;
-    [[nodiscard]] glm::vec2 ToReference(glm::vec2 pixel) const;
 };
 
 class ENGINE_API ScreenLayout
@@ -68,17 +40,32 @@ public:
     }
     // Original: Stretch for every canvas.
     [[nodiscard]] CanvasTransform Transform(Canvas canvas) const;
-    // The width the letters are picked by. Original: W. Anchored: the 4:3 width at the scale, 640 · s.
+    // The screen Left, Center and Right lay their 2D out on. Original: the screen. Anchored: 640 · s by 480 · s,
+    // rounded.
+    [[nodiscard]] Core::PixelSize CanvasArea() const;
+    // The width the letters are picked by: CanvasArea's.
     [[nodiscard]] std::int32_t TextWidth() const;
+    // What the code that switches on the real width lays out for (0x448580, 0x448fa0, 0x5b0550, 0x5ab810). Original:
+    // the screen. Anchored: the canvas area with its width capped at 1,024, since past it the letters grow with s from
+    // 1,024's and those windows keep 1,024's reference size.
+    [[nodiscard]] Core::PixelSize SwitchScreen() const;
+
+    // The game's world pass for 0x620db0's `rect`, GL's y from the bottom. Original: ScaledViewport, narrowed by the
+    // windows as main.exe. Anchored: the whole width from the rectangle's top row down to the screen's bottom, whatever
+    // the windows: they are drawn over it.
+    [[nodiscard]] glm::ivec4 WorldViewport(const ViewportRect& rect) const;
+    // The rows WorldViewport adds under the rectangle's own: Pass3D::extendedBelow. Original: 0.
+    [[nodiscard]] std::int32_t WorldExtensionBelow(const ViewportRect& rect) const;
+    // A front-end scene's pass: the whole width over the rectangle's own rows (Anchored), or ScaledViewport.
+    [[nodiscard]] glm::ivec4 SceneViewport(const ViewportRect& rect) const;
+    // A 3D picture inside a 2D piece (the items in a window): the rectangle through that piece's canvas.
+    [[nodiscard]] glm::ivec4 PanelViewport(Canvas canvas, const ViewportRect& rect) const;
 
 private:
     ScreenLayout(LayoutKind kind, Core::PixelSize screen, float scale);
 
-    // W − 640 · s: the pixels the three canvases leave free across.
-    [[nodiscard]] double SpareWidth() const;
-    [[nodiscard]] float CenterOffset() const;
-    [[nodiscard]] float RightOffset() const;
-    [[nodiscard]] float VerticalOffset() const;
+    // The pixel row of reference row `y`, floored, from the top.
+    [[nodiscard]] std::int32_t RowOf(std::int32_t y) const;
 
     LayoutKind m_kind;
     Core::PixelSize m_screen;

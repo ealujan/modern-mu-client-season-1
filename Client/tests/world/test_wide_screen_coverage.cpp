@@ -14,6 +14,7 @@
 #include <glm/ext/vector_float2.hpp>
 #include <glm/ext/vector_float3.hpp>
 #include <glm/ext/vector_float4.hpp>
+#include <glm/ext/vector_int4.hpp>
 #include <glm/matrix.hpp>
 
 #include <cmath>
@@ -49,6 +50,9 @@ struct Coverage
 {
     int ground = 0;
     int undrawn = 0;
+    // In the rows an anchored pass adds under the picture.
+    int groundBelow = 0;
+    int undrawnBelow = 0;
 };
 
 // Lorencia's camera of the terrain trace, and the game's world pass without windows.
@@ -93,12 +97,26 @@ bool IsDrawn(const Client::Terrain::TerrainRange& range, const Client::Terrain::
                                             Client::Terrain::CellMargin);
 }
 
-// The world pass and the culling of GameDrawStages' CutTheTrapezoid, without windows, with the layout `kind`.
+// GameDrawStages' world pass without windows: 0x620db0's in Original, and in Anchored the whole width down to the
+// screen's bottom (ADR 0031).
+Client::Render::Pass3D WorldPassAt(const SceneView& view, PixelSize screen, LayoutKind kind)
+{
+    if (kind == LayoutKind::Original)
+        return Client::Render::MakePass3D(screen, view.pass, view.camera);
+    const Client::Render::ScreenLayout layout = Client::Render::ScreenLayout::For(screen);
+    return Client::Render::MakePass3D(screen, layout.WorldViewport(view.pass), layout.WorldExtensionBelow(view.pass),
+                                      view.camera);
+}
+
+// The world pass and the culling of GameDrawStages' CutTheTrapezoid, without windows, with the layout `kind`. The
+// culling width comes from the picture's rows; every row of the pass is counted, the extension's apart.
 Coverage CoverageAt(const SceneView& view, PixelSize screen, LayoutKind kind)
 {
-    const Client::Render::Pass3D pass = Client::Render::MakePass3D(screen, view.pass, view.camera);
+    const Client::Render::Pass3D pass = WorldPassAt(view, screen, kind);
+    const glm::ivec4 picture{pass.viewport.x, pass.viewport.y + pass.extendedBelow, pass.viewport.z,
+                             pass.viewport.w - pass.extendedBelow};
     const std::int32_t width =
-        Client::Terrain::CullingWidthOf(kind, Client::Render::ReferenceWidth, pass.viewport, view.pass.height);
+        Client::Terrain::CullingWidthOf(kind, Client::Render::ReferenceWidth, picture, view.pass.height);
     const float widthFactor =
         Client::Math::F32(static_cast<double>(width) * static_cast<double>(Client::Render::InverseOfReferenceWidth));
     const Client::Terrain::TerrainRange range = Client::Terrain::TerrainRangeOf(pass.view, view.camera, widthFactor);
@@ -106,6 +124,7 @@ Coverage CoverageAt(const SceneView& view, PixelSize screen, LayoutKind kind)
         Client::Terrain::TerrainPolygonOf(view.scene, view.map, view.hero, view.camera.angles.z, width);
     const glm::mat4 toWorld = glm::inverse(pass.projection * pass.view);
     const int top = screen.height - pass.viewport.y - pass.viewport.w;
+    const int pictureBottom = top + picture.w;
     Coverage coverage;
     for (int y = top; y < top + pass.viewport.w; y += PixelStep)
     {
@@ -115,9 +134,10 @@ Coverage CoverageAt(const SceneView& view, PixelSize screen, LayoutKind kind)
                 GroundAt(pass, toWorld, view.hero.z, static_cast<float>(x) + 0.5f, static_cast<float>(y) + 0.5f);
             if (!ground)
                 continue;
-            ++coverage.ground;
+            const bool below = y >= pictureBottom;
+            ++(below ? coverage.groundBelow : coverage.ground);
             if (!IsDrawn(range, polygon, *ground))
-                ++coverage.undrawn;
+                ++(below ? coverage.undrawnBelow : coverage.undrawn);
         }
     }
     return coverage;
@@ -149,6 +169,17 @@ TEST(WideScreenCoverage, EveryGroundHitIsInsideAt16x10And16x9And21x9)
         EXPECT_GT(coverage.ground, 0);
         EXPECT_EQ(coverage.undrawn, 0) << screen.width << " x " << screen.height << ": " << coverage.undrawn << " of "
                                        << coverage.ground;
+    }
+}
+
+TEST(WideScreenCoverage, TheExtensionRowsAreInsideAt16x9And21x9)
+{
+    for (const PixelSize screen : {PixelSize{1920, 1080}, PixelSize{2560, 1080}})
+    {
+        const Coverage coverage = CoverageAt(Lorencia(), screen, LayoutKind::Anchored);
+        EXPECT_GT(coverage.groundBelow, 0);
+        EXPECT_EQ(coverage.undrawnBelow, 0) << screen.width << " x " << screen.height << ": " << coverage.undrawnBelow
+                                            << " of " << coverage.groundBelow;
     }
 }
 } // namespace

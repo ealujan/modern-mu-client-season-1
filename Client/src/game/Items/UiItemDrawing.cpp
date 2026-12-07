@@ -31,6 +31,7 @@
 #include "Tables/ItemCode.h"
 
 #include <glm/ext/matrix_float4x4.hpp>
+#include <glm/ext/vector_float2.hpp>
 #include <glm/ext/vector_float3.hpp>
 #include <glm/ext/vector_int2.hpp>
 #include <glm/ext/vector_int4.hpp>
@@ -43,6 +44,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <utility>
 
 namespace Client::Items
 {
@@ -744,7 +746,28 @@ Core::Expected<UiItemPass, std::string> MakeUiItemPass(Core::PixelSize screen, f
     if (!projection.HasValue())
         return Core::Unexpected(projection.Error());
     made.projection = projection.Value();
+    made.canvas = Render::CanvasTransform{.screen = screen, .area = screen};
     return made;
+}
+
+Core::Expected<UiItemPass, std::string> MakeUiItemPass(const Render::CanvasTransform& canvas, float farPlane)
+{
+    auto made = MakeUiItemPass(canvas.area, farPlane);
+    if (!made.HasValue())
+        return made;
+    const glm::vec2 shift = canvas.GlShift();
+    made.Value().pass.viewport.x += static_cast<std::int32_t>(shift.x);
+    made.Value().pass.viewport.y += static_cast<std::int32_t>(shift.y);
+    made.Value().canvas = canvas;
+    return made;
+}
+
+Core::Expected<UiItemPass, std::string> UiItemPassFor(const UiItemResources& resources,
+                                                      const Render::CanvasTransform& canvas, float farPlane)
+{
+    if (canvas.area == canvas.screen)
+        return MakeUiItemPass(resources.pass.canvas.screen, farPlane);
+    return MakeUiItemPass(canvas, farPlane);
 }
 
 namespace
@@ -854,6 +877,25 @@ void SpendUiItemRandoms(Ui::GameHudContext& context, std::int32_t model, std::ui
         Models::SetPulseIsOff(Models::SetPulseAt(static_cast<double>(context.worldClock))))
         context.world.ItemRender().selections[static_cast<std::uint16_t>(model)] = context.random.Next() % 100;
 }
+
+bool CoversTheScreen(const Render::CanvasTransform& canvas)
+{
+    return canvas.area == canvas.screen;
+}
+
+// An item on another canvas than the pass's (ADR 0031) closes what the pass drew and goes on with that canvas's pass.
+// At the original's sizes every canvas covers the screen and nothing closes.
+Core::Expected<void, std::string> FollowTheCanvas(UiItemResources& resources, const Render::CanvasTransform& canvas)
+{
+    if (resources.pass.canvas == canvas || (CoversTheScreen(resources.pass.canvas) && CoversTheScreen(canvas)))
+        return {};
+    auto made = UiItemPassFor(resources, canvas, resources.pass.pass.farPlane);
+    if (!made.HasValue())
+        return Core::Unexpected(made.Error());
+    CloseUiItemPass(resources);
+    resources.pass = std::move(made).Value();
+    return {};
+}
 } // namespace
 
 Core::Expected<UiItemBox, std::string> ItemSizeOf(const Ui::GameHudContext& context, std::int32_t type,
@@ -894,6 +936,8 @@ Core::Expected<void, std::string> DrawUiItem(Ui::GameHudContext& context, const 
         return {};
     }
     UiItemResources& resources = *context.uiItems;
+    if (auto followed = FollowTheCanvas(resources, context.sprites.ActiveCanvas()); !followed.HasValue())
+        return followed;
     const Kernel::UnprojectedPoint point =
         Kernel::UnprojectGamePoint(resources.pass.projection, anchor.Value().x, anchor.Value().y);
     auto placement =

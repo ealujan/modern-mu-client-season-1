@@ -19,6 +19,11 @@ namespace Client::Crt
 class CrtRandom;
 } // namespace Client::Crt
 
+namespace Client::Input
+{
+class InputState;
+} // namespace Client::Input
+
 namespace Client::Items
 {
 struct ItemsState;
@@ -90,8 +95,10 @@ struct GameHudContext
     // The frame's GetTickCount (Kernel::TickCountMs), read by the events' countdown (0x40bab0) and Crywolf's interface
     // clock (0x437410 and 0x437426), which MuRet also gives for the timeGetTime() of 0x63b0e3 (0x430180).
     std::uint32_t tickCount = 0;
-    // 0x7d3682c and 0x7d36828, in 640 × 480 (Ui::MouseInReferenceUnits).
+    // 0x7d3682c and 0x7d36828, in 640 × 480 (Ui::MouseInReferenceUnits), on the drawn canvas (Ui::HudCanvasScope).
     Ui::Point mouse{};
+    // Where `mouse` comes from, for each canvas; without it, `mouse` stays.
+    const Input::InputState* input = nullptr;
     // 0x7d36874
     bool leftDown = false;
     // GetAsyncKeyState of the arrows (0x25..0x28) at draw time: the EDIT subclass (0x467b10) checks them with the

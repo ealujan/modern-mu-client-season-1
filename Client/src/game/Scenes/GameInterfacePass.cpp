@@ -24,6 +24,7 @@
 #include "Kernel/FaithfulPacer.h"
 #include "Kernel/GameProjection.h"
 #include "Kernel/MouseState.h"
+#include "Render/CanvasTransform.h"
 #include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 #include "Math/HalfLifeMath.h"
@@ -47,6 +48,7 @@
 #include "Ui/OldWindowDraw.h"
 #include "Ui/OldWindows.h"
 #include "Ui/PanelRegistry.h"
+#include "Ui/UiCanvas.h"
 
 #include <array>
 #include <chrono>
@@ -73,18 +75,19 @@ StageResult PickInTheFrame(GameFrame& frame)
 {
     const Input::InputState& input = DrawInputOf(frame);
     // 0x637641: 0x59ec80, the frame's picking.
-    return Then(
-        Hud::PickInTheFrame(Hud::FramePickingContext{.world = *frame.context.world,
-                                                     .random = FrameCloth(frame).random,
-                                                     .ownRecordDepth = frame.context.world->OwnRecordDepth(),
-                                                     .targets = frame.context.world->SelectedTargets(),
-                                                     .altDown = input.IsDown(Input::Key::Alt),
-                                                     .ray = frame.mouseRay,
-                                                     .mouse = Ui::MouseInReferenceUnits(input, frame.canvas->screen),
-                                                     .cameraPosition = frame.drawnCamera.position,
-                                                     .floorItems = FrameTail(frame).floorItems,
-                                                     .objects = FrameObjects(frame),
-                                                     .terrain = &MapTerrain(frame)}));
+    return Then(Hud::PickInTheFrame(Hud::FramePickingContext{
+        .world = *frame.context.world,
+        .random = FrameCloth(frame).random,
+        .ownRecordDepth = frame.context.world->OwnRecordDepth(),
+        .targets = frame.context.world->SelectedTargets(),
+        .altDown = input.IsDown(Input::Key::Alt),
+        .ray = frame.mouseRay,
+        // The party list sits on the world's right edge, the right canvas's (ADR 0031).
+        .mouse = Ui::MouseInReferenceUnits(input, frame.canvas->Layout(), Render::Canvas::Right),
+        .cameraPosition = frame.drawnCamera.position,
+        .floorItems = FrameTail(frame).floorItems,
+        .objects = FrameObjects(frame),
+        .terrain = &MapTerrain(frame)}));
 }
 
 StageResult UploadTheMapBanner(GameFrame& frame)
@@ -128,6 +131,7 @@ Ui::GameHudContext HudContextOf(GameFrame& frame, const Kernel::GameProjection* 
         .worldClock = static_cast<float>(std::chrono::duration<double, std::milli>(canvas.frameClock).count()),
         .tickCount = Kernel::TickCountMs(canvas.frameClock),
         .mouse = Ui::MouseInReferenceUnits(input, canvas.screen),
+        .input = &input,
         .leftDown = input.MouseMessages().leftDown,
         .arrowHeld = Ui::AnArrowIsDown(input),
         .controlDown = input.IsDown(Input::Key::Ctrl),
@@ -438,22 +442,31 @@ StageResult DrawTheDialogItem(GameInterface& ui)
     return Then(Hud::DrawTheDialogItem(ui.hud, ui.states.items, ui.frame.drawnCamera.farPlane));
 }
 
-// 0x637646..0x6376e6: the 2D pass, in this order (06 § El dibujo del juego).
+// ADR 0031: the stage drawn on `Where`, its quads, text and mouse. Pieces on another canvas open their own scope.
+template <Render::Canvas Where, StageResult (*Draw)(GameInterface&)> StageResult DrawnOn(GameInterface& ui)
+{
+    const Ui::HudCanvasScope scope(ui.hud, Where);
+    return Draw(ui);
+}
+
+using Render::Canvas;
+
+// 0x637646..0x6376e6: the 2D pass, in this order (06 § El dibujo del juego), each stage on its canvas.
 constexpr std::array<FrameStage<GameInterface>, 14> InterfaceStages{{
-    {"world texts", 0x63764b, &DrawTheWorldTexts},
-    {"hover", 0x637650, &DrawTheHover},
-    {"hud", 0x637660, &DrawTheHud},
-    {"event time", 0x637668, &DrawTheEventTime},
-    {"old windows", 0x637673, &DrawTheOldWindows},
-    {"duel request", 0x637683, &DrawTheDuelRequest},
-    {"dialogs", 0x637696, &DrawTheDialogs},
-    {"tooltips", 0x63769b, &DrawTheTooltips},
-    {"messages", 0x6376a0, &DrawTheMessages},
-    {"overlays", 0x6376bb, &DrawTheOverlays},
-    {"set label", 0x6376c6, &DrawTheSetLabel},
-    {"cursor", 0x6376d7, &DrawTheCursor},
-    {"dialog item", 0x6376dc, &DrawTheDialogItem},
-    {"cursor again", 0x6376e1, &DrawTheCursor},
+    {"world texts", 0x63764b, &DrawnOn<Canvas::Projected, &DrawTheWorldTexts>},
+    {"hover", 0x637650, &DrawnOn<Canvas::Projected, &DrawTheHover>},
+    {"hud", 0x637660, &DrawnOn<Canvas::Center, &DrawTheHud>},
+    {"event time", 0x637668, &DrawnOn<Canvas::Center, &DrawTheEventTime>},
+    {"old windows", 0x637673, &DrawnOn<Canvas::Center, &DrawTheOldWindows>},
+    {"duel request", 0x637683, &DrawnOn<Canvas::Center, &DrawTheDuelRequest>},
+    {"dialogs", 0x637696, &DrawnOn<Canvas::Center, &DrawTheDialogs>},
+    {"tooltips", 0x63769b, &DrawnOn<Canvas::Right, &DrawTheTooltips>},
+    {"messages", 0x6376a0, &DrawnOn<Canvas::Left, &DrawTheMessages>},
+    {"overlays", 0x6376bb, &DrawnOn<Canvas::Center, &DrawTheOverlays>},
+    {"set label", 0x6376c6, &DrawnOn<Canvas::Center, &DrawTheSetLabel>},
+    {"cursor", 0x6376d7, &DrawnOn<Canvas::Projected, &DrawTheCursor>},
+    {"dialog item", 0x6376dc, &DrawnOn<Canvas::Center, &DrawTheDialogItem>},
+    {"cursor again", 0x6376e1, &DrawnOn<Canvas::Projected, &DrawTheCursor>},
 }};
 } // namespace
 

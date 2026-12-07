@@ -10,6 +10,9 @@
 #include "Models/LogicalAccess.h"
 #include "Models/Skeleton.h"
 #include "Render/Pass3D.h"
+#include "Render/CanvasTransform.h"
+#include "Render/ScreenLayout.h"
+#include "Ui/UiCanvas.h"
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
 #include "Render/TextureSlot.h"
@@ -232,7 +235,12 @@ protected:
                                               .models = uiModels,
                                               .poseCarry = poseCarry,
                                               .itemContext = itemContext,
-                                              .flushSprites = [this] { events.emplace_back("2d"); },
+                                              .flushSprites =
+                                                  [this]
+                                              {
+                                                  events.emplace_back("2d");
+                                                  sprites.Restart();
+                                              },
                                               .flushModels = [this] { events.emplace_back("3d"); },
                                               .pass = pass.HasValue() ? pass.Value() : Client::Items::UiItemPass{}};
     }
@@ -241,7 +249,12 @@ protected:
     glm::vec3 PlacedAt(Client::Core::PixelSize screen, std::int32_t type, std::uint32_t level,
                        const Client::Items::UiItemBox& box, bool always, glm::vec3& angles)
     {
-        const auto pass = Client::Items::MakeUiItemPass(screen);
+        return PlacedAt(Client::Items::MakeUiItemPass(screen), type, level, box, always, angles);
+    }
+
+    glm::vec3 PlacedAt(const Client::Core::Expected<Client::Items::UiItemPass, std::string>& pass, std::int32_t type,
+                       std::uint32_t level, const Client::Items::UiItemBox& box, bool always, glm::vec3& angles)
+    {
         const auto anchor = Client::Items::UiItemAnchor(type, level, box);
         const auto call = Client::Items::UiItemCallOf(type, level);
         if (!pass.HasValue() || !anchor.HasValue() || !call)
@@ -970,6 +983,41 @@ TEST_F(GameInventoryHudTest, TheGridItemsDrawInTheUiPassInTwoMapsAndTwoResolutio
             EXPECT_EQ(world.Hud().uiItemAngles, angles);
         }
     }
+}
+
+// ADR 0031: on a wide screen the inventory's items draw in the right canvas's pass, as its window.
+TEST_F(GameInventoryHudTest, OnAWideScreenTheGridItemsDrawInTheRightCanvasPass)
+{
+    constexpr Client::Core::PixelSize Wide{1920, 1080};
+    world.Hud().inventoryX = 0x1c2;
+    PutItem(0, 0x000e, 1, 3);
+    PutItem(1, 0x0c0e, 2, 3);
+    ItemState& weapon = world.OwnCharacter().equipment[0];
+    weapon.id = 0x0a07;
+    weapon.occupied = 1;
+    sprites.Begin(Wide);
+    models.Begin(Client::Render::Pass3D{});
+    Client::Items::UiItemResources resources = UiItems(Wide);
+    {
+        Client::Ui::PanelRegistry panels(world, random);
+        GameHudContext context = Context();
+        context.uiItems = &resources;
+        const Client::Ui::HudCanvasScope right(context, Client::Render::Canvas::Right);
+        const auto drawn = Client::Hud::DrawTheGridItems(context, panels);
+        ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
+    }
+    Client::Items::CloseUiItemPass(resources);
+
+    const auto canvas = Client::Render::ScreenLayout::For(Wide).Transform(Client::Render::Canvas::Right);
+    EXPECT_EQ(models.Pass().viewport, glm::ivec4(480, 0, 1440, 1080));
+    const auto pass = Client::Items::MakeUiItemPass(canvas, 2000.0f);
+    glm::vec3 angles{};
+    const std::vector<glm::vec3> expected{
+        PlacedAt(pass, 0x0a07, 0, {.x = 465.0f, .y = 89.0f, .width = 40.0f, .height = 60.0f}, false, angles),
+        PlacedAt(pass, 0x000e, 0, {.x = 465.0f, .y = 200.0f, .width = 20.0f, .height = 60.0f}, false, angles),
+        PlacedAt(pass, 0x0c0e, 0, {.x = 485.0f, .y = 200.0f, .width = 40.0f, .height = 60.0f}, false, angles),
+    };
+    EXPECT_EQ(TriangleOrigins(), expected);
 }
 
 // 0x5f7b10 with the models: the cursor item centered on the mouse, at 0.07 from the camera and turning with the clock

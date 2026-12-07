@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
+#include "Render/ScreenLayout.h"
 #include "Render/PackedColor.h"
 #include "Render/ReferenceScreen.h"
 #include "Render/SpriteBatch.h"
@@ -300,7 +301,7 @@ Core::Expected<void, std::string> DrawTheShopSigns(ShopSignDrawContext& context)
     // 0x451d6a: 0x5bb8d0, the world's width, with its rand(); the rectangle is the world pass's.
     static_cast<void>(context.panels.WorldWidth());
     const Core::PixelSize screen = context.sprites.Screen();
-    const int rows = Render::Text::FontStepFor(screen.width);
+    const int rows = Render::Text::FontStepFor(Render::ScreenLayout::For(context.sprites.PixelScreen()));
     const auto header = Kernel::ShopSignHeader(context.texts, "0x452776");
     if (!header.HasValue())
         return Core::Unexpected(header.Error());

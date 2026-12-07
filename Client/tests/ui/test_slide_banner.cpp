@@ -6,6 +6,9 @@
 #include "Kernel/StepTime.h"
 #include "Tables/SlideTable.h"
 #include "Render/SpriteBatch.h"
+#include "Render/SpriteVertex.h"
+#include "Render/CanvasTransform.h"
+#include "Render/CanvasScope.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/TextStyle.h"
 #include "Render/PackedColor.h"
@@ -13,6 +16,8 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
+#include <ranges>
 #include <cstddef>
 #include <cstdint>
 #include <iterator>
@@ -63,10 +68,10 @@ protected:
     std::int32_t m_mouseX = 700;
     std::int32_t m_mouseY = 0;
 
-    [[nodiscard]] bool Step(std::uint32_t now)
+    [[nodiscard]] bool Step(std::uint32_t now, PixelSize screen = Screen640)
     {
         return Client::Ui::StepTheSlides(
-                   m_banner, SlideStepContext{.measure = &m_text, .dcFont = m_dcFont, .screen = Screen640, .now = now})
+                   m_banner, SlideStepContext{.measure = &m_text, .dcFont = m_dcFont, .screen = screen, .now = now})
             .HasValue();
     }
 
@@ -298,6 +303,26 @@ TEST_F(SlideBannerTest, DrawingFadesInAndScrolls)
     EXPECT_EQ(m_banner.normal.alpha, 60.0f);
     EXPECT_EQ(m_text.texts[1].x, -1);
     EXPECT_EQ(m_banner.normal.scroll, -3.0f);
+}
+
+// ADR 0031: on a wide screen the banner goes over the bar on the center canvas, as wide as it: the band from x 240 to
+// 1680 at 1920 × 1080, and the text comes in at the bar's right edge, after 1440 / 6 spaces.
+TEST_F(SlideBannerTest, OnAWideScreenTheBandIsAsWideAsTheBar)
+{
+    m_sprites.Begin(PixelSize{1920, 1080});
+    const Client::Render::CanvasScope center(m_sprites, Client::Render::Canvas::Center);
+    Client::Ui::QueueTheSlide(m_banner, 1, 0, "hola", 2, 2.0f, PackedColor{0xff112233u});
+    ASSERT_TRUE(Step(0, m_sprites.Screen()));
+    EXPECT_EQ(m_banner.normal.text.size(), 240U + 4U);
+
+    ASSERT_TRUE(Draw());
+
+    constexpr std::size_t BandVertices = 3 * 6;
+    ASSERT_GE(m_sprites.Vertices().size(), BandVertices);
+    const auto band = m_sprites.Vertices().first(BandVertices);
+    const auto [left, right] = std::ranges::minmax(band | std::views::transform(&Client::Render::SpriteVertex::x));
+    EXPECT_FLOAT_EQ(left, 240.0f);
+    EXPECT_FLOAT_EQ(right, 1680.0f);
 }
 
 // At 60 a draw stands for 16/45 of an original drawn frame: the text goes as far in the same time, 16 frames (750 ms)

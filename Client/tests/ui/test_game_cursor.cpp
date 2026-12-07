@@ -1,9 +1,12 @@
 #include "Ui/GameCursor.h"
 
+#include "Core/PixelPoint.h"
 #include "Core/PixelSize.h"
 #include "Input/InputEvent.h"
 #include "Input/InputState.h"
+#include "Render/CanvasTransform.h"
 #include "Render/OriginalQuad.h"
+#include "Render/ScreenLayout.h"
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
 #include "Render/TextureSlot.h"
@@ -22,6 +25,7 @@ using Client::Core::PixelSize;
 using Client::Input::InputEvent;
 using Client::Input::InputState;
 using Client::Render::BlendMode;
+using Client::Render::Canvas;
 using Client::Render::Color;
 using Client::Render::OriginalQuad;
 using Client::Render::SpriteBatch;
@@ -29,6 +33,7 @@ using Client::Render::TextureSlot;
 using Client::Ui::CursorQuad;
 using Client::Ui::DrawGameCursor;
 using Client::Ui::MouseInReferenceUnits;
+using Client::Ui::MousePixelOverTheWorld;
 using Client::Ui::Point;
 
 constexpr PixelSize Screen1024{1024, 768};
@@ -45,6 +50,49 @@ TEST(GameCursorTest, TheMouseOfTheWndProcIsIn640x480)
 
     Client::Tests::MoveMouse(input, 3, 5);
     EXPECT_EQ(MouseInReferenceUnits(input, Screen1024), (Point{1, 3}));
+}
+
+// ADR 0031: at the original's sizes every canvas reads the WndProc's integer division.
+TEST(GameCursorTest, AtTheOriginalSizesEveryCanvasReadsTheSameMouse)
+{
+    InputState input;
+    Client::Tests::MoveMouse(input, 513, 385);
+    const Client::Render::ScreenLayout layout = Client::Render::ScreenLayout::For(Screen1024);
+    for (const Canvas canvas : {Canvas::Left, Canvas::Center, Canvas::Right, Canvas::Stretch, Canvas::Projected})
+    {
+        SCOPED_TRACE(static_cast<int>(canvas));
+        EXPECT_EQ(MouseInReferenceUnits(input, layout, canvas), (Point{320, 240}));
+    }
+}
+
+// ADR 0031: on a wide screen each canvas reads the mouse on its 1440 × 1080 area, 0, 240 or 480 pixels from the left,
+// rounding down past its edges; the whole-screen ones keep the integer division.
+TEST(GameCursorTest, OnAWideScreenEachCanvasReadsItsArea)
+{
+    InputState input;
+    const Client::Render::ScreenLayout layout = Client::Render::ScreenLayout::For(PixelSize{1920, 1080});
+    Client::Tests::MoveMouse(input, 1900, 540);
+    EXPECT_EQ(MouseInReferenceUnits(input, layout, Canvas::Right), (Point{631, 240}));
+    EXPECT_EQ(MouseInReferenceUnits(input, layout, Canvas::Center), (Point{737, 240}));
+    EXPECT_EQ(MouseInReferenceUnits(input, layout, Canvas::Left), (Point{844, 240}));
+    Client::Tests::MoveMouse(input, 100, 1050);
+    EXPECT_EQ(MouseInReferenceUnits(input, layout, Canvas::Left), (Point{44, 466}));
+    EXPECT_EQ(MouseInReferenceUnits(input, layout, Canvas::Center), (Point{-63, 466}));
+    EXPECT_EQ(MouseInReferenceUnits(input, layout, Canvas::Right), (Point{-169, 466}));
+    EXPECT_EQ(MouseInReferenceUnits(input, layout, Canvas::Stretch), (Point{33, 466}));
+    EXPECT_EQ(MouseInReferenceUnits(input, layout, Canvas::Projected), (Point{33, 466}));
+}
+
+// The world's ray: on a wide screen the pixel itself, at the original's sizes the integer division's pixel.
+TEST(GameCursorTest, TheWorldReadsThePixelOnAWideScreen)
+{
+    InputState input;
+    Client::Tests::MoveMouse(input, 1001, 777);
+    EXPECT_EQ(MousePixelOverTheWorld(input, Client::Render::ScreenLayout::For(PixelSize{1920, 1080})),
+              (Client::Core::PixelPoint{1001, 777}));
+    Client::Tests::MoveMouse(input, 513, 385);
+    EXPECT_EQ(MousePixelOverTheWorld(input, Client::Render::ScreenLayout::For(Screen1024)),
+              (Client::Core::PixelPoint{512, 384}));
 }
 
 // Unclamped (Q-C47): past the edge it keeps going, and a negative one is a large LOWORD. The original does not get the

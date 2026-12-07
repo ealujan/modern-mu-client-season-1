@@ -1,4 +1,5 @@
 #include "Messenger/In/FriendReplies.h"
+#include "Render/ScreenLayout.h"
 
 #include "Messenger/GameFriends.h"
 #include "Actors/ActorName.h"
@@ -63,8 +64,9 @@ Core::Expected<std::int32_t, std::string> OpenABox(const Chat::ChatReceiveContex
     return Ui::CreateTheOldWindow(
         context.world.OldWindows(),
         Ui::OldWindowRequest{.kind = kind, .x = -1, .y = -1, .data = text, .aux = aux, .flags = 0}, texts,
-        Ui::OldWindowMeasure{
-            .measure = *context.measure, .dcFont = context.world.Hud().dcFont, .screen = context.screen},
+        Ui::OldWindowMeasure{.measure = *context.measure,
+                             .dcFont = context.world.Hud().dcFont,
+                             .screen = Render::ScreenLayout::For(context.screen).CanvasArea()},
         &globals);
 }
 
@@ -209,8 +211,9 @@ Core::Expected<void, std::string> ApplyFriendState(const Protocol::Messenger::Fr
         // 0x4a75c0: every chat with a friend receives the 402 and closes.
         std::optional<Ui::OldWindowMeasure> measure;
         if (context.measure != nullptr)
-            measure.emplace(Ui::OldWindowMeasure{
-                .measure = *context.measure, .dcFont = context.world.Hud().dcFont, .screen = context.screen});
+            measure.emplace(Ui::OldWindowMeasure{.measure = *context.measure,
+                                                 .dcFont = context.world.Hud().dcFont,
+                                                 .screen = Render::ScreenLayout::For(context.screen).CanvasArea()});
         if (auto closed = Ui::CloseTheChats(manager, texts, measure ? &*measure : nullptr); !closed.HasValue())
             return closed;
         Ui::MarkTheFriendList(manager, 0, texts);

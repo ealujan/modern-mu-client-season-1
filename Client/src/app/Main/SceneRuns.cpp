@@ -50,6 +50,7 @@ App::GameClientOptions OptionsOf(const App::ClientConfig& config)
                                   .version = App::LoginVersionOf(App::MainExeFileVersion),
                                   .savedAccount = config.savedAccount,
                                   .pacing = config.pacing,
+                                  .barDragons = config.barDragons,
                                   .music = config.musicOnOff,
                                   .crtSeed = static_cast<std::uint32_t>(std::time(nullptr)),
                                   .loginSeed = [] { return static_cast<std::uint32_t>(std::random_device{}()); },

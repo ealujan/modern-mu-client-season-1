@@ -2,6 +2,7 @@
 
 #include "Core/PixelSize.h"
 #include "EngineApi.h"
+#include "Render/CanvasTransform.h"
 #include "Render/OriginalQuad.h"
 #include "Render/OriginalSkewedQuad.h"
 #include "Render/QuadCorner.h"
@@ -48,8 +49,18 @@ struct DrawCommand
 class ENGINE_API SpriteBatch
 {
 public:
-    // Like 0x6219b0: empties the vertices and ranges, and does not touch the GL state it tracks.
+    // Like 0x6219b0: empties the vertices and ranges, and does not touch the GL state it tracks. The canvas goes back
+    // to Stretch.
     void Begin(Core::PixelSize screen);
+
+    // The end of the 2D in the middle of a frame (SceneCanvas::flushSprites): empties the vertices and ranges and
+    // keeps the screen and the canvas, so the canvas scope it falls in goes on (ADR 0031).
+    void Restart();
+
+    // The canvas the following quads, images and text go on (ADR 0031): they are laid out as the original's on a
+    // screen of its area, then moved to its place. Render::CanvasScope sets it for a piece of the 2D.
+    void SetCanvas(const CanvasTransform& canvas);
+    [[nodiscard]] const CanvasTransform& ActiveCanvas() const;
 
     // 0x620a00(1), 0x620a90 or 0x620980: the blend, and with it texture on and the alpha test on (Alpha) or off
     // (Additive and Opaque). Runs even if the blend is the same, like the original.
@@ -89,7 +100,10 @@ public:
     // 1) and (1, 0) and the current color. The spinning repair cursor (0x5ac2d0).
     void RotatedQuad(TextureSlot slot, float x, float y, float width, float height, float degrees);
 
+    // The screen the 2D lays out on: the active canvas's area, the window's pixels on Stretch.
     [[nodiscard]] Core::PixelSize Screen() const;
+    // The window's pixels, whatever the canvas.
+    [[nodiscard]] Core::PixelSize PixelScreen() const;
     [[nodiscard]] std::span<const SpriteVertex> Vertices() const;
     [[nodiscard]] std::span<const DrawCommand> Commands() const;
 
@@ -99,6 +113,7 @@ private:
     void Append(const QuadCorners& corners, const std::array<Color, 4>& colors, std::optional<TextureSlot> texture);
 
     Core::PixelSize m_screen;
+    CanvasTransform m_canvas{.screen = Core::PixelSize{}, .area = Core::PixelSize{}};
     // What 0x620a00(1) with glColor4f(1, 1, 1, 1) leaves, as the login starts drawing (06 § «El login, el dibujo»):
     // scenes set their own.
     Color m_color{};

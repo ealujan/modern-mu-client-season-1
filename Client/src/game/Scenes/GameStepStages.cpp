@@ -1,5 +1,7 @@
 #include "Scenes/GameStepStages.h"
 
+#include "Render/CanvasTransform.h"
+#include "Render/ScreenLayout.h"
 #include "CastleSiege/SiegeBattleUi.h"
 #include "Camera/GameCamera.h"
 #include "Chat/ChatBubbles.h"
@@ -35,6 +37,7 @@
 #include "Terrain/GroundMarks.h"
 #include "Terrain/TerrainCells.h"
 #include "Terrain/WorldTerrain.h"
+#include "Ui/UiCanvas.h"
 #include "Ui/GameCursor.h"
 #include "Ui/GameUiContext.h"
 #include "Ui/Widget.h"
@@ -96,8 +99,11 @@ StageResult PlaceTheCursorRequests(GameFrame& frame)
     if (frame.context.world == nullptr)
         return FrameFlow::Next;
     const Ui::Point mouse = Ui::MouseInReferenceUnits(*frame.input, frame.screen);
-    if (const std::optional<Core::PixelPoint> warp =
-            TakeTheCursorRequests(frame.context.world->States(), mouse.x, mouse.y, frame.screen))
+    const std::optional<Core::PixelPoint> warp =
+        TakeTheCursorRequests(frame.context.world->States(), mouse.x, mouse.y, frame.screen);
+    // The warps follow the world as the windows narrow it; on an anchored screen it does not narrow (ADR 0031), so the
+    // cursor stays where it is.
+    if (warp && Render::ScreenLayout::For(frame.screen).Kind() == Render::LayoutKind::Original)
         frame.cursorWarp = warp;
     return FrameFlow::Next;
 }
@@ -226,19 +232,21 @@ StageResult StepTheFunctionKeys(GameFrame& frame)
     const Ui::Point mouse = Ui::MouseInReferenceUnits(*frame.input, frame.screen);
     const Chat::GameChatContext chat = ChatContext(frame);
     const Items::InventoryServices inventory = InventoryContext(frame);
-    return Then(Hud::StepTheFunctionKeys(Ui::GameUiContext{.world = *frame.context.world,
-                                                           .random = frame.context.cloth->random,
-                                                           .input = *frame.input,
-                                                           .mouseX = mouse.x,
-                                                           .mouseY = mouse.y,
-                                                           .measure = frame.context.textMeasure,
-                                                           .screen = frame.screen,
-                                                           .chat = &chat,
-                                                           .inventory = &inventory,
-                                                           .fixedHeight = CameraState(frame).fixedHeight,
-                                                           .worldEntry = frame.context.worldEntry,
-                                                           .terrain = &MapTerrain(frame),
-                                                           .pacing = frame.context.pacing},
+    const Ui::GameUiContext context{.world = *frame.context.world,
+                                    .random = frame.context.cloth->random,
+                                    .input = *frame.input,
+                                    .mouseX = mouse.x,
+                                    .mouseY = mouse.y,
+                                    .measure = frame.context.textMeasure,
+                                    .screen = frame.screen,
+                                    .chat = &chat,
+                                    .inventory = &inventory,
+                                    .fixedHeight = CameraState(frame).fixedHeight,
+                                    .worldEntry = frame.context.worldEntry,
+                                    .terrain = &MapTerrain(frame),
+                                    .pacing = frame.context.pacing};
+    // The function keys act on the bar and what it holds: the center canvas (ADR 0031).
+    return Then(Hud::StepTheFunctionKeys(Ui::OnCanvas(context, Render::Canvas::Center),
                                          Session::HudModuleStatesOf(*frame.context.world)));
 }
 

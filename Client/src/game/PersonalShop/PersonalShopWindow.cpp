@@ -9,10 +9,12 @@
 #include "Protocol/Outgoing.h"
 #include "Protocol/PersonalShop/PersonalShop.h"
 #include "Protocol/Social/Trade.h"
+#include "Render/ScreenLayout.h"
 #include "Render/PackedColor.h"
 #include "Render/Text/FontSet.h"
 #include "Chat/GameChat.h"
 #include "Chat/GameMessages.h"
+#include "Ui/UiCanvas.h"
 #include "Ui/GameUiContext.h"
 #include "Items/InventoryMoves.h"
 #include "Items/ItemPrice.h"
@@ -554,7 +556,8 @@ Core::Expected<void, std::string> StepTheConfirmBox(const Ui::GameUiContext& con
         return {};
     // 0x471956..0x471978: the height, integer, and its float.
     const auto lines = static_cast<std::int32_t>(box.lines.size());
-    const std::int32_t height = (Render::Text::FontStepFor(context.screen.width) + ConfirmLineGap) * lines;
+    const std::int32_t height =
+        (Render::Text::FontStepFor(Render::ScreenLayout::For(Ui::PixelScreenOf(context))) + ConfirmLineGap) * lines;
     const auto top = static_cast<double>(static_cast<float>(static_cast<double>(height) + ConfirmBoxTop));
     const auto y = static_cast<double>(context.mouseY);
     const bool inRow = top + ConfirmButtonTop <= y && y <= top + ConfirmButtonBottom;

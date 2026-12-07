@@ -1,13 +1,18 @@
 #include "Ui/GameCursor.h"
 
+#include "Core/PixelPoint.h"
 #include "Core/PixelSize.h"
 #include "Input/InputState.h"
 #include "Input/Key.h"
+#include "Render/CanvasTransform.h"
 #include "Render/OriginalQuad.h"
+#include "Render/ScreenLayout.h"
 #include "Render/ReferenceScreen.h"
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
 #include "Ui/Widget.h"
+
+#include <glm/ext/vector_float2.hpp>
 
 #include <cmath>
 #include <cstdint>
@@ -42,6 +47,25 @@ Point MouseInReferenceUnits(const Input::InputState& input, Core::PixelSize scre
     }
     return Point{static_cast<int>(Render::ReferenceFromPixelsX(x, screen)),
                  static_cast<int>(Render::ReferenceFromPixelsY(y, screen))};
+}
+
+Point MouseInReferenceUnits(const Input::InputState& input, const Render::ScreenLayout& layout, Render::Canvas canvas)
+{
+    const Render::CanvasTransform transform = layout.Transform(canvas);
+    if (transform.canvas == Render::Canvas::Stretch || transform.canvas == Render::Canvas::Projected)
+        return MouseInReferenceUnits(input, layout.Screen());
+    const glm::vec2 reference = transform.ToReference(
+        {static_cast<float>(LowWordOf(input.MouseX())), static_cast<float>(LowWordOf(input.MouseY()))});
+    return Point{static_cast<int>(std::floor(reference.x)), static_cast<int>(std::floor(reference.y))};
+}
+
+Core::PixelPoint MousePixelOverTheWorld(const Input::InputState& input, const Render::ScreenLayout& layout)
+{
+    if (layout.Kind() == Render::LayoutKind::Anchored)
+        return {static_cast<int>(LowWordOf(input.MouseX())), static_cast<int>(LowWordOf(input.MouseY()))};
+    const Point mouse = MouseInReferenceUnits(input, layout.Screen());
+    return {static_cast<int>(Render::PixelsFromReferenceX(static_cast<std::uint32_t>(mouse.x), layout.Screen())),
+            static_cast<int>(Render::PixelsFromReferenceY(static_cast<std::uint32_t>(mouse.y), layout.Screen()))};
 }
 
 Render::OriginalQuad CursorQuad(Point mouse, bool leftDown)

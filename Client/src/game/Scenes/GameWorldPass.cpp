@@ -1,5 +1,6 @@
 #include "Render/ModelFog.h"
 
+#include "Core/PixelPoint.h"
 #include "Actors/ActorPickingBox.h"
 #include "Actors/Drawing/GameCharacters.h"
 #include "Actors/Drawing/GameItemSpecialDrawing.h"
@@ -23,7 +24,6 @@
 #include "MapScripts/Crywolf/CrywolfWater.h"
 #include "Math/HalfLifeMath.h"
 #include "Render/ModelBatch.h"
-#include "Render/ReferenceScreen.h"
 #include "Scenes/FrameScript.h"
 #include "Scenes/GameFrame.h"
 #include "Scenes/GameStages.h"
@@ -36,7 +36,6 @@
 #include "Terrain/TerrainHeight.h"
 #include "Terrain/TerrainPickingSegment.h"
 #include "Ui/GameCursor.h"
-#include "Ui/Widget.h"
 #include "Weather/WeatherState.h"
 #include "WorldObjects/WorldObjectsDrawing.h"
 #include "WorldObjects/WorldObjectsState.h"
@@ -366,10 +365,8 @@ StageResult CastTheMouseRay(GameFrame& frame)
     const Render::Frame::SceneCanvas& canvas = *frame.canvas;
     // 0x6374aa: 0x620480(x, y, &0x7d366c0, 1) with the mouse at 640 × 480 (0x7d3682c and 0x7d36828), which goes back to
     // the screen pixels in integers (0x620486..0x6204b0).
-    const Ui::Point mouse = Ui::MouseInReferenceUnits(DrawInputOf(frame), canvas.screen);
-    const auto pixelX = Render::PixelsFromReferenceX(static_cast<std::uint32_t>(mouse.x), canvas.screen);
-    const auto pixelY = Render::PixelsFromReferenceY(static_cast<std::uint32_t>(mouse.y), canvas.screen);
-    const auto [origin, end] = frame.drawPass.RayThrough(static_cast<float>(pixelX), static_cast<float>(pixelY));
+    const Core::PixelPoint pixel = Ui::MousePixelOverTheWorld(DrawInputOf(frame), canvas.Layout());
+    const auto [origin, end] = frame.drawPass.RayThrough(static_cast<float>(pixel.x), static_cast<float>(pixel.y));
     frame.mouseRay = Terrain::TerrainPickingSegment{.origin = origin, .end = end};
     return FrameFlow::Next;
 }

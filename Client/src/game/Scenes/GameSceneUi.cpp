@@ -8,6 +8,8 @@
 #include "Items/InventoryMoves.h"
 #include "Items/Out/ItemRequests.h"
 #include "Kernel/MouseState.h"
+#include "Render/CanvasTransform.h"
+#include "Render/ScreenLayout.h"
 #include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 #include "Npc/NpcWindows.h"
@@ -21,6 +23,7 @@
 #include "Session/SessionContexts.h"
 #include "Social/SocialRequests.h"
 #include "Tables/TablesState.h"
+#include "Ui/UiCanvas.h"
 #include "Ui/GameCursor.h"
 #include "Ui/GameUiState.h"
 #include "Ui/Widget.h"
@@ -65,7 +68,9 @@ Core::Expected<void, std::string> StepTheDialogs(GameFrame& frame)
     if (frame.context.world == nullptr || frame.context.cloth == nullptr)
         return {};
     // The mouse messages the WndProc handled before this turn of the WinMain loop.
-    const Ui::Point mouse = Ui::MouseInReferenceUnits(input, frame.screen);
+    // The dialogs are at the screen's middle: the center canvas's mouse (ADR 0031).
+    const Ui::Point mouse =
+        Ui::MouseInReferenceUnits(input, Render::ScreenLayout::For(frame.screen), Render::Canvas::Center);
     const Input::MouseMessageState& mouseMessages = input.MouseMessages();
     Kernel::LatchTheLeftRelease(frame.context.world->Mouse(), mouseMessages.leftPress, mouseMessages.leftRelease,
                                 mouseMessages.leftDown, mouse.x, mouse.y);
@@ -89,21 +94,22 @@ Core::Expected<void, std::string> StepTheDialogs(GameFrame& frame)
             chosenSlot = chosen->slot;
     }
     const Items::InventoryServices inventory = InventoryContext(frame);
-    return Hud::StepTheGameDialogs(Ui::GameUiContext{.world = *frame.context.world,
-                                                     .random = frame.context.cloth->random,
-                                                     .input = input,
-                                                     .mouseX = mouse.x,
-                                                     .mouseY = mouse.y,
-                                                     .measure = frame.context.textMeasure,
-                                                     .screen = frame.screen,
-                                                     .texts = frame.texts,
-                                                     .chosenSlot = chosenSlot,
-                                                     .requests = &requests,
-                                                     .inventory = &inventory,
-                                                     .worldEntry = frame.context.worldEntry,
-                                                     .sendNpcWindow = NpcWindowSenderOf(frame.session),
-                                                     .terrain = &MapTerrain(frame),
-                                                     .pacing = frame.context.pacing},
+    const Ui::GameUiContext context{.world = *frame.context.world,
+                                    .random = frame.context.cloth->random,
+                                    .input = input,
+                                    .mouseX = mouse.x,
+                                    .mouseY = mouse.y,
+                                    .measure = frame.context.textMeasure,
+                                    .screen = frame.screen,
+                                    .texts = frame.texts,
+                                    .chosenSlot = chosenSlot,
+                                    .requests = &requests,
+                                    .inventory = &inventory,
+                                    .worldEntry = frame.context.worldEntry,
+                                    .sendNpcWindow = NpcWindowSenderOf(frame.session),
+                                    .terrain = &MapTerrain(frame),
+                                    .pacing = frame.context.pacing};
+    return Hud::StepTheGameDialogs(Ui::OnCanvas(context, Render::Canvas::Center),
                                    Session::HudModuleStatesOf(*frame.context.world));
 }
 

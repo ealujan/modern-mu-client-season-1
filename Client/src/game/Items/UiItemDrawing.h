@@ -5,6 +5,7 @@
 #include "Core/PixelSize.h"
 #include "GameApi.h"
 #include "Tables/ItemTable.h"
+#include "Render/CanvasTransform.h"
 #include "Render/Pass3D.h"
 #include "Kernel/GameProjection.h"
 #include "Ui/Widget.h"
@@ -125,10 +126,14 @@ struct UiItemPass
 {
     Render::Pass3D pass{};
     Kernel::GameProjection projection{};
+    // The 2D canvas the pass draws on (ADR 0031): the original's pass on a screen of its area, moved to its place.
+    Render::CanvasTransform canvas{};
 };
 
 [[nodiscard]] GAME_API Core::Expected<UiItemPass, std::string> MakeUiItemPass(Core::PixelSize screen,
                                                                               float farPlane = 2000.0f);
+[[nodiscard]] GAME_API Core::Expected<UiItemPass, std::string> MakeUiItemPass(const Render::CanvasTransform& canvas,
+                                                                              float farPlane);
 
 // What the frame's owner lends the UI's 3D stretch to draw its items: the models' batch and the ends of the two
 // batches (SceneCanvas), the models, the pose's global buffer (0x68b181c), 0x60b3d0's contexts and the pass. The
@@ -147,6 +152,11 @@ struct UiItemResources
     // Whether the models' batch already runs with the UI pass.
     bool open = false;
 };
+
+// The pass for an item on `canvas`: the frame's whole screen for Stretch and Projected, the canvas's area for the
+// others (ADR 0031).
+[[nodiscard]] GAME_API Core::Expected<UiItemPass, std::string>
+UiItemPassFor(const UiItemResources& resources, const Render::CanvasTransform& canvas, float farPlane);
 
 // 0x5e13c5..0x5e146d: poses with `placement` in the global buffer, builds the local object (0x607b60, with its
 // rand()) and draws it with 0x60cf70(object, model, 0, (1, 1, 1), 1, level, excellent, set, 1, 1, 1, 0, 2): the

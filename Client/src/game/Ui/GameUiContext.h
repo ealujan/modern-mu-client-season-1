@@ -5,6 +5,7 @@
 #include "Protocol/Outgoing.h"
 #include "Protocol/Player/OptionData.h"
 #include "Tables/SkillTable.h"
+#include "Render/CanvasTransform.h"
 #include "Render/ReferenceScreen.h"
 
 #include <cstdint>
@@ -99,12 +100,15 @@ struct GameUiContext
     // 0x7d3682c and 0x7d36828, in 640 × 480.
     std::int32_t mouseX = 0;
     std::int32_t mouseY = 0;
+    // The canvas the step lays out on (Ui::OnCanvas, ADR 0031): the mouse and `screen` are its own, and what the step
+    // places for the draw goes there.
+    Render::CanvasTransform canvas{};
     // GetTextExtentPointA on the text DC (0x57634f4): the mouse over the chat log's names (0x45dec0) and the banner's
     // spaces and piece (0x46a9c0) measure with it. nullptr without text (the tests that do not check it): it chooses
     // none, and the banner that has to add a text stops.
     const Render::Text::ITextMeasure* measure = nullptr;
     // The screen in pixels (0x6d5d60 and 0x6d5d64): the old area's right click scales to 640 the widths its draw left,
-    // and the banner uses it in its rx (0x46a9c0 and 0x46abc0).
+    // and the banner uses it in its rx (0x46a9c0 and 0x46abc0). On a canvas, its area (SpriteBatch::Screen).
     Core::PixelSize screen = Render::ReferenceScreen;
     // What the macros (0x5a116f) send and notify. nullptr (the tests that do not check them): a macro is the error.
     const Chat::GameChatContext* chat = nullptr;

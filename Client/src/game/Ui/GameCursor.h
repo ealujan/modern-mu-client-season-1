@@ -1,9 +1,12 @@
 #pragma once
 
 #include "Core/PixelSize.h"
+#include "Core/PixelPoint.h"
 #include "GameApi.h"
 #include "Input/InputState.h"
+#include "Render/CanvasTransform.h"
 #include "Render/OriginalQuad.h"
+#include "Render/ScreenLayout.h"
 #include "Render/SpriteBatch.h"
 #include "Render/TextureSlot.h"
 #include "Ui/Widget.h"
@@ -24,6 +27,17 @@ inline constexpr Render::TextureSlot CursorPushSlot{3};
 // the original gets no movement (it does not capture the mouse); SDL does, with a button down, and then the cursor
 // follows outside (08, P-C27 g). A position that is not a number or an empty screen gives 0.
 [[nodiscard]] GAME_API Point MouseInReferenceUnits(const Input::InputState& input, Core::PixelSize screen);
+
+// The mouse on the canvas a piece is drawn on (ADR 0031), so its hit tests read what it draws. Original, Stretch and
+// Projected: the overload above. Anchored: (pixel − offset) / s, floored, from the same low words; left of the canvas
+// it is negative.
+[[nodiscard]] GAME_API Point MouseInReferenceUnits(const Input::InputState& input, const Render::ScreenLayout& layout,
+                                                   Render::Canvas canvas);
+
+// The mouse pixel the world's ray goes through: 0x620480's round trip through 640 × 480 in Original, and the pixel
+// itself on an anchored screen, whose world fills it.
+[[nodiscard]] GAME_API Core::PixelPoint MousePixelOverTheWorld(const Input::InputState& input,
+                                                               const Render::ScreenLayout& layout);
 
 // 0x5ac7da: the 24 × 24 cursor at (x − 2, y − 2) of 640 × 480, scaled in size and position, whole and without alpha;
 // with the left button down (0x7d36874, which in login and selection only WM_LBUTTONDOWN and WM_LBUTTONUP write), the

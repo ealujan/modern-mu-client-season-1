@@ -12,6 +12,9 @@
 #include "Tables/SkillTable.h"
 #include "Protocol/Items/Inventory.h"
 #include "Models/LogicalAccess.h"
+#include "Render/CanvasScope.h"
+#include "Render/CanvasTransform.h"
+#include "Render/ScreenLayout.h"
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
 #include "Render/Text/TextStyle.h"
@@ -51,6 +54,7 @@
 #include "CastleSiege/CastleSiegeState.h"
 #include "Chat/ChatRuntime.h"
 #include "Ui/Dialogs.h"
+#include "Ui/BarDragons.h"
 #include "Ui/GameUiState.h"
 #include "Ui/PanelDialog.h"
 #include "Ui/PanelRegistry.h"
@@ -61,6 +65,7 @@
 #include <gtest/gtest.h>
 
 #include <algorithm>
+#include <initializer_list>
 #include <array>
 #include <bit>
 #include <cmath>
@@ -778,8 +783,8 @@ TEST_F(GameHudTest, PastTheFourWidthsTheArrowsKeepThePixelOffsetOf1280)
     ItemState& arrows = world.OwnCharacter().equipment[0];
     arrows.id = 0x80f;
     arrows.durability = 100;
-    constexpr std::array<std::pair<Client::Core::PixelSize, int>, 4> Offsets{
-        {{{1024, 768}, 0x41}, {{1280, 1024}, 0x3a}, {{1600, 1200}, 46}, {{1920, 1080}, 38}}};
+    constexpr std::array<std::pair<Client::Core::PixelSize, int>, 3> Offsets{
+        {{{1024, 768}, 0x41}, {{1280, 1024}, 0x3a}, {{1600, 1200}, 46}}};
     for (const auto& [screen, offset] : Offsets)
     {
         SCOPED_TRACE(screen.width);
@@ -791,6 +796,122 @@ TEST_F(GameHudTest, PastTheFourWidthsTheArrowsKeepThePixelOffsetOf1280)
         ASSERT_FALSE(text.texts.empty());
         EXPECT_EQ(text.texts[0].x, 640 - offset);
     }
+}
+
+// ADR 0031: on an anchored screen the arrows count switches on its canvas as at 1024, the widest it takes.
+TEST_F(GameHudTest, OnAWideScreenTheArrowsCountIsPlacedAsAt1024)
+{
+    ItemState& arrows = world.OwnCharacter().equipment[0];
+    arrows.id = 0x80f;
+    arrows.durability = 100;
+    sprites.Begin(Client::Core::PixelSize{1920, 1080});
+
+    ASSERT_TRUE(Hud().HasValue());
+
+    ASSERT_FALSE(text.texts.empty());
+    EXPECT_EQ(text.texts[0].x, 640 - 0x41);
+}
+
+// The batch's quads of `slots`, in order.
+std::vector<DrawnQuad> QuadsOfSlots(const SpriteBatch& sprites, std::initializer_list<std::uint16_t> slots)
+{
+    std::vector<DrawnQuad> quads;
+    for (const DrawnQuad& quad : QuadsOf(sprites))
+    {
+        if (quad.slot && std::ranges::find(slots, *quad.slot) != slots.end())
+            quads.push_back(quad);
+    }
+    return quads;
+}
+
+constexpr std::uint16_t DragonSlot = 0xe9;
+
+// ADR 0031 (the bar whole and centered, his choice of 2026-12-04): on a wide screen the bottom bar is drawn on the
+// center canvas, with the world at its sides. Its three pieces and the two orbs sit where 640 × 480 puts them, grown by
+// 2.25 and 240 pixels to the right. The dragons, which frame a bar as wide as the screen, are not drawn.
+TEST_F(GameHudTest, OnAWideScreenTheBarIsWholeAndCentered)
+{
+    const std::initializer_list<std::uint16_t> barSlots{0xe6, 0xe7, 0xe8, 0xea, 0xeb};
+    ASSERT_TRUE(Hud().HasValue());
+    const std::vector<DrawnQuad> at640 = QuadsOfSlots(sprites, barSlots);
+    ASSERT_EQ(QuadsOfSlots(sprites, {DragonSlot}).size(), 2U);
+
+    sprites.Begin(Client::Core::PixelSize{1920, 1080});
+    {
+        const Client::Render::CanvasScope center(sprites, Client::Render::Canvas::Center);
+        ASSERT_TRUE(Hud().HasValue());
+    }
+
+    const std::vector<DrawnQuad> at1920 = QuadsOfSlots(sprites, barSlots);
+    EXPECT_TRUE(QuadsOfSlots(sprites, {DragonSlot}).empty());
+    ASSERT_EQ(at1920.size(), at640.size());
+    ASSERT_GE(at1920.size(), 5U);
+    for (std::size_t quad = 0; quad < at1920.size(); ++quad)
+    {
+        SCOPED_TRACE(quad);
+        EXPECT_EQ(at1920[quad].slot, at640[quad].slot);
+        EXPECT_NEAR(at1920[quad].first.x, 240.0f + 2.25f * at640[quad].first.x, 1e-3f);
+        EXPECT_NEAR(at1920[quad].third.x, 240.0f + 2.25f * at640[quad].third.x, 1e-3f);
+        EXPECT_NEAR(at1920[quad].first.y, 2.25f * at640[quad].first.y, 1e-3f);
+        EXPECT_NEAR(at1920[quad].third.y, 2.25f * at640[quad].third.y, 1e-3f);
+    }
+    EXPECT_EQ(at1920[0].slot, 0xe6);
+    EXPECT_FLOAT_EQ(at1920[0].first.x, 240.0f);
+    EXPECT_EQ(at1920[2].slot, 0xe8);
+    EXPECT_FLOAT_EQ(at1920[2].third.x, 1680.0f);
+}
+
+// At 4:3 anchored (1152 × 864, not one of the original's sizes) the bar fills the width, so the dragons stand on its
+// ends as at the original's sizes.
+TEST_F(GameHudTest, AtFourByThreeTheDragonsStandOnTheBar)
+{
+    sprites.Begin(Client::Core::PixelSize{1152, 864});
+    {
+        const Client::Render::CanvasScope center(sprites, Client::Render::Canvas::Center);
+        ASSERT_TRUE(Hud().HasValue());
+    }
+
+    const std::vector<DrawnQuad> dragons = QuadsOfSlots(sprites, {DragonSlot});
+    ASSERT_EQ(dragons.size(), 2U);
+    EXPECT_FLOAT_EQ(dragons[0].first.x, 0.0f);
+    EXPECT_FLOAT_EQ(dragons[1].third.x, 1152.0f);
+}
+
+// [Video] BarDragons forces them: hidden takes them away at 1024 × 768, and shown puts them on a wide screen, at the
+// bar's ends.
+TEST_F(GameHudTest, TheConfigForcesTheDragons)
+{
+    world.GameUi().barDragons = Client::Ui::BarDragons::Hidden;
+    sprites.Begin(Screen1024);
+    ASSERT_TRUE(Hud().HasValue());
+    EXPECT_TRUE(QuadsOfSlots(sprites, {DragonSlot}).empty());
+
+    world.GameUi().barDragons = Client::Ui::BarDragons::Shown;
+    sprites.Begin(Client::Core::PixelSize{1920, 1080});
+    {
+        const Client::Render::CanvasScope center(sprites, Client::Render::Canvas::Center);
+        ASSERT_TRUE(Hud().HasValue());
+    }
+    const std::vector<DrawnQuad> dragons = QuadsOfSlots(sprites, {DragonSlot});
+    ASSERT_EQ(dragons.size(), 2U);
+    EXPECT_FLOAT_EQ(dragons[0].first.x, 240.0f);
+    EXPECT_FLOAT_EQ(dragons[1].third.x, 1680.0f);
+}
+
+TEST(BarDragonsTest, AutoDrawsThemWhileTheBarFillsTheWidth)
+{
+    using Client::Hud::BarDragonsShown;
+    using Client::Render::ScreenLayout;
+    using Client::Ui::BarDragons;
+    EXPECT_TRUE(BarDragonsShown(ScreenLayout::For(Screen640), BarDragons::Auto));
+    EXPECT_TRUE(BarDragonsShown(ScreenLayout::For({1280, 1024}), BarDragons::Auto));
+    EXPECT_TRUE(BarDragonsShown(ScreenLayout::For({1152, 864}), BarDragons::Auto));
+    EXPECT_TRUE(BarDragonsShown(ScreenLayout::For({1600, 1280}), BarDragons::Auto));
+    EXPECT_FALSE(BarDragonsShown(ScreenLayout::For({1680, 1050}), BarDragons::Auto));
+    EXPECT_FALSE(BarDragonsShown(ScreenLayout::For({1920, 1080}), BarDragons::Auto));
+    EXPECT_FALSE(BarDragonsShown(ScreenLayout::For({2560, 1080}), BarDragons::Auto));
+    EXPECT_TRUE(BarDragonsShown(ScreenLayout::For({1920, 1080}), BarDragons::Shown));
+    EXPECT_FALSE(BarDragonsShown(ScreenLayout::For(Screen640), BarDragons::Hidden));
 }
 
 // 10 and 22 (CL8 milestone 3): the macro brake draws "Macro Time" centered in the world, at y = 0x188; with the chat

@@ -38,7 +38,8 @@ Core::PixelSize ScreenOf(const GameProjection& projection)
 Core::Expected<GameProjection, std::string> MakeGameProjection(const Render::Pass3D& pass, float fieldOfView)
 {
     const auto width = pass.viewport.z;
-    const auto height = pass.viewport.w;
+    // An extended pass (ADR 0031) keeps 0x620db0's picture in its top rows: the projection is that picture's.
+    const auto height = pass.viewport.w - pass.extendedBelow;
     if (width < 2 || height < 2 || pass.screen.width <= 0 || pass.screen.height <= 0)
         return Core::Unexpected(std::string("0x6203c0: viewport o pantalla sin semilados positivos"));
     constexpr float HalfDegree =
@@ -51,7 +52,7 @@ Core::Expected<GameProjection, std::string> MakeGameProjection(const Render::Pas
     projection.verticalScale =
         static_cast<float>((tangent / (height / 2)) * (static_cast<double>(pass.screen.height) / height));
     projection.centerX = WrappedAdd(pass.viewport.x, width / 2);
-    const auto top = WrappedSubtract(WrappedSubtract(pass.screen.height, pass.viewport.y), height);
+    const auto top = WrappedSubtract(WrappedSubtract(pass.screen.height, pass.viewport.y), pass.viewport.w);
     projection.centerY = WrappedAdd(top, height / 2);
     projection.screenWidth = pass.screen.width;
     projection.screenHeight = pass.screen.height;

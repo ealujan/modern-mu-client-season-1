@@ -37,6 +37,7 @@
 #include "Ui/ChatLog.h"
 #include "Ui/Dialogs.h"
 #include "Ui/GameDialogs.h"
+#include "Ui/BarDragons.h"
 #include "Ui/GameUiState.h"
 #include "Ui/MessageArea.h"
 #include "Ui/PanelRegistry.h"
@@ -105,9 +106,12 @@ constexpr std::int32_t ExitGameY = 65;
 constexpr std::int32_t AnotherServerY = 95;
 constexpr std::int32_t AnotherCharacterY = 125;
 constexpr std::int32_t OptionsY = 155;
-// MuRet's 60 FPS row (ADR 0030) sits below the volume, at the banners' 0x96, and moves the rows after it down one.
+// MuRet's 60 FPS row (ADR 0030) sits below the volume, at the banners' 0x96, and the bar dragons' row (ADR 0031) below
+// it: the rows after them move down two.
 constexpr std::int32_t SixtyFpsRowY = 0x96;
 constexpr std::int32_t AddedRow = 0x1e;
+constexpr std::int32_t BarDragonsRowY = SixtyFpsRowY + AddedRow;
+constexpr std::int32_t AddedRows = 2 * AddedRow;
 constexpr std::int32_t ChosenSlot = 2;
 constexpr std::size_t ChaosBoxText = 592;
 constexpr std::int32_t Lorencia = 0;
@@ -419,7 +423,7 @@ TEST(GameDialogStepsTest, TheOptionRowsToggleTheirSettings)
     EXPECT_FALSE(tested.world.GameUi().autoAttack);
     ASSERT_TRUE(tested.Click(0x17b, 0x5a + 0x15).HasValue());
     EXPECT_TRUE(runtime.chat.noticeSound);
-    ASSERT_TRUE(tested.Click(0x110, 0x96 + AddedRow).HasValue());
+    ASSERT_TRUE(tested.Click(0x110, 0x96 + AddedRows).HasValue());
     EXPECT_FALSE(runtime.chat.slidesOn);
     EXPECT_EQ(tested.world.LastSoundId(), Client::Audio::SoundId{0x19});
     // Outside the rows, nothing.
@@ -427,7 +431,7 @@ TEST(GameDialogStepsTest, TheOptionRowsToggleTheirSettings)
     EXPECT_FALSE(tested.world.GameUi().autoAttack);
     // Closing goes on to the pending one.
     tested.world.Dialogs().pending = 0x8b;
-    ASSERT_TRUE(tested.Click(0x110, 0xe8 + AddedRow).HasValue());
+    ASSERT_TRUE(tested.Click(0x110, 0xe8 + AddedRows).HasValue());
     EXPECT_EQ(tested.world.Dialogs().current, 0x8b);
     EXPECT_EQ(tested.world.Dialogs().pending, 0);
 }
@@ -454,7 +458,7 @@ TEST(GameDialogStepsTest, OptionsAndGenericOkKeepTheirNativeSoundAndPendingDialo
         tested.world.AudioPlayback() = &playback;
         Client::Sound::SoundRequests playbackRequests(&playback);
         tested.world.SoundRequests() = &playbackRequests;
-        ASSERT_TRUE(tested.Click(options ? 0x110 : 0x161, options ? 0xe8 + AddedRow : 0x76).HasValue());
+        ASSERT_TRUE(tested.Click(options ? 0x110 : 0x161, options ? 0xe8 + AddedRows : 0x76).HasValue());
         EXPECT_EQ(sounds, 1);
         EXPECT_EQ(tested.world.Dialogs().current, 0x8b);
         EXPECT_EQ(tested.world.Dialogs().pending, 0);
@@ -498,7 +502,7 @@ TEST(GameDialogStepsTest, GoingBackLeavesTheMenuWaitingBehindTheOptions)
     ASSERT_TRUE(tested.Click(0x110, 0x1e).HasValue());
     EXPECT_EQ(tested.world.Dialogs().current, Client::Ui::OptionsDialog);
     EXPECT_EQ(tested.world.Dialogs().pending, Client::Ui::EscapeMenuDialog);
-    ASSERT_TRUE(tested.Click(0x110, 0xe8 + AddedRow).HasValue());
+    ASSERT_TRUE(tested.Click(0x110, 0xe8 + AddedRows).HasValue());
     EXPECT_EQ(tested.world.Dialogs().current, Client::Ui::EscapeMenuDialog);
 }
 
@@ -547,11 +551,11 @@ TEST(GameDialogStepsTest, TheGlowBoxesKeepTheClick)
 {
     SteppingDialogs tested(Lorencia);
     tested.world.Dialogs().current = Client::Ui::OptionsDialog;
-    ASSERT_TRUE(tested.Click(0x10e + 0x14 + 0x12, 0xda + AddedRow).HasValue());
+    ASSERT_TRUE(tested.Click(0x10e + 0x14 + 0x12, 0xda + AddedRows).HasValue());
     EXPECT_EQ(tested.world.GameUi().glowDetail, 1);
     EXPECT_TRUE(tested.world.Mouse().pendingClick);
     EXPECT_FALSE(tested.world.LastSoundId().has_value());
-    ASSERT_TRUE(tested.Click(0x10e, 0xc8 + AddedRow).HasValue());
+    ASSERT_TRUE(tested.Click(0x10e, 0xc8 + AddedRows).HasValue());
     EXPECT_EQ(tested.world.GameUi().glowDetail, 0);
 }
 
@@ -569,10 +573,29 @@ TEST(GameDialogStepsTest, TheSixtyFpsRowAsksForTheOtherPace)
     EXPECT_FALSE(tested.world.Mouse().pendingClick);
     ASSERT_TRUE(tested.Click(0x110, SixtyFpsRowY + 0x15).HasValue());
     EXPECT_EQ(tested.pacing.requested, Client::Kernel::PacingMode::Original);
-    // The next row is the banners'.
-    ASSERT_TRUE(tested.Click(0x110, SixtyFpsRowY + AddedRow).HasValue());
+    // The next row is the bar dragons'.
+    ASSERT_TRUE(tested.Click(0x110, BarDragonsRowY).HasValue());
     EXPECT_EQ(tested.pacing.requested, Client::Kernel::PacingMode::Original);
-    EXPECT_FALSE(tested.world.States().chat.slidesOn);
+    EXPECT_TRUE(tested.world.States().chat.slidesOn);
+}
+
+// ADR 0031: MuRet's row cycles the bar's dragons, auto, shown, hidden and auto again, with the rows' sound.
+TEST(GameDialogStepsTest, TheBarDragonsRowCyclesItsThreeValues)
+{
+    using Client::Ui::BarDragons;
+    SteppingDialogs tested(Lorencia);
+    tested.world.Dialogs().current = Client::Ui::OptionsDialog;
+    ASSERT_EQ(tested.world.GameUi().barDragons, BarDragons::Auto);
+    ASSERT_TRUE(tested.Click(0x110, BarDragonsRowY).HasValue());
+    EXPECT_EQ(tested.world.GameUi().barDragons, BarDragons::Shown);
+    EXPECT_EQ(tested.world.LastSoundId(), Client::Audio::SoundId{0x19});
+    EXPECT_FALSE(tested.world.Mouse().pendingClick);
+    ASSERT_TRUE(tested.Click(0x110, BarDragonsRowY + 0x15).HasValue());
+    EXPECT_EQ(tested.world.GameUi().barDragons, BarDragons::Hidden);
+    ASSERT_TRUE(tested.Click(0x110, BarDragonsRowY).HasValue());
+    EXPECT_EQ(tested.world.GameUi().barDragons, BarDragons::Auto);
+    EXPECT_TRUE(tested.world.States().chat.slidesOn);
+    EXPECT_EQ(tested.pacing.requested, std::nullopt);
 }
 
 // 0x6263df: the generic OK closes with its button or with Enter, which turns off; the ones that close the game send

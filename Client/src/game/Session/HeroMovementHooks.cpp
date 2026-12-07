@@ -1,5 +1,6 @@
 #include "Session/HeroMovementHooks.h"
 
+#include "Render/ReferenceScreen.h"
 #include "Core/Expected.h"
 #include "Events/Crywolf/CameraTour.h"
 #include "Events/EventChipWindow.h"
@@ -11,6 +12,7 @@
 #include "Items/InventoryMoves.h"
 #include "Kernel/ActorState.h"
 #include "Kernel/WorldState.h"
+#include "Render/ScreenLayout.h"
 #include "Movement/GameMovement.h"
 #include "Npc/NpcTalk.h"
 #include "Skills/HeroSkills.h"
@@ -66,7 +68,11 @@ Ui::OldWindowGlobals HeroMovementHooks::OldWindowGlobalsOf(Kernel::WorldState& w
 std::int32_t HeroMovementHooks::WorldWidth(const Movement::HeroMovementContext& context) const
 {
     Ui::PanelRegistry panels(context.world, context.random);
-    return panels.WorldWidth();
+    const std::int32_t width = panels.WorldWidth();
+    // ADR 0031: an anchored world keeps the whole width under the windows, so the hero stays at its middle.
+    if (Render::ScreenLayout::For(context.screen).Kind() == Render::LayoutKind::Anchored)
+        return Render::ReferenceWidth;
+    return width;
 }
 
 bool HeroMovementHooks::IsPanelOpen(const Movement::HeroMovementContext& context, Ui::PanelId panel) const

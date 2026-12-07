@@ -220,7 +220,7 @@ private:
         FrameEvent flush;
         flush.kind = FrameEvent::Kind::Flush;
         frames.back().events.push_back(flush);
-        m_sprites.Begin(m_screen);
+        m_sprites.Restart();
         m_synced = 0;
     }
 

@@ -1,6 +1,8 @@
 #include "Events/EventsState.h"
 #include "Maps/MapId.h"
 #include "Pathfinding/PathCell.h"
+#include "Render/CanvasTransform.h"
+#include "Render/ScreenLayout.h"
 #include "Scenes/GameScene.h"
 #include "Scenes/GameStages.h"
 #include "Core/Expected.h"
@@ -140,7 +142,9 @@ Core::Expected<void, std::string> StepTheHero(GameFrame& frame)
 {
     const Input::InputState& input = *frame.input;
     Kernel::WorldState& world = *frame.context.world;
-    const Ui::Point mouse = Ui::MouseInReferenceUnits(input, frame.screen);
+    // The hero turns to the mouse from the world's middle, which is the center canvas's (ADR 0031).
+    const Ui::Point mouse =
+        Ui::MouseInReferenceUnits(input, Render::ScreenLayout::For(frame.screen), Render::Canvas::Center);
     const auto ticks = frame.context.clock
                            ? std::chrono::duration_cast<std::chrono::milliseconds>(frame.context.clock->Now()).count()
                            : 0;

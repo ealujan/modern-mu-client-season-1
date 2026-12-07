@@ -37,6 +37,7 @@
 #include "Session/GamePanelSet.h"
 #include "Scenes/WinMainLoop.h"
 #include "Session/ModuleStates.h"
+#include "Ui/BarDragons.h"
 #include "Kernel/WorldEntryResources.h"
 #include "Sound/SoundRequests.h"
 #include "Kernel/WorldState.h"
@@ -105,6 +106,8 @@ struct GameClientOptions
     // The login's saved account (SceneContext::savedAccount).
     std::string savedAccount{};
     Kernel::PacingMode pacing = Kernel::PacingMode::Original;
+    // [Video] BarDragons, which the game's UI starts with.
+    Ui::BarDragons barDragons = Ui::BarDragons::Auto;
     bool music = true;
     // 0x4bad9a: srand(time(NULL)).
     std::uint32_t crtSeed = 0;

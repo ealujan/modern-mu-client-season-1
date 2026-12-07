@@ -1,7 +1,9 @@
 #include "Core/Expected.h"
+#include "Core/PixelSize.h"
 #include "Kernel/MouseState.h"
 #include "Crt/CrtRandom.h"
 #include "Tables/SkillTable.h"
+#include "Tables/MoveRequirements.h"
 #include "Input/InputEvent.h"
 #include "Input/InputState.h"
 #include "Input/Key.h"
@@ -24,6 +26,7 @@
 #include "Ui/ChatLog.h"
 #include "Ui/Dialogs.h"
 #include "Ui/FriendWindows.h"
+#include "Ui/GameCursor.h"
 #include "Ui/GameUiState.h"
 #include "Ui/OldWindowBase.h"
 #include "Ui/OldWindows.h"
@@ -33,11 +36,13 @@
 
 #include "Maps/MapId.h"
 #include "Session/SessionContexts.h"
+#include "Ui/Widget.h"
 #include "support/Bytes.h"
 #include "support/ChatTexts.h"
 #include "support/SameBytes.h"
 #include "support/SceneDataFiles.h"
 #include "support/TableFiles.h"
+#include "support/UiInput.h"
 #include "Chat/ChatRuntime.h"
 #include "CastleSiege/CastleSiegeState.h"
 
@@ -105,6 +110,23 @@ public:
         context.skills = skills;
         return Client::Hud::StepTheGameUi(context, Client::Session::HudModuleStatesOf(context.world));
     }
+    // A step on a 1920 × 1080 screen with the mouse at that pixel: the scene's base context reads it over the whole
+    // screen, and each piece again on its canvas.
+    Client::Core::Expected<void, std::string> StepAtPixel(int x, int y)
+    {
+        constexpr Client::Core::PixelSize Wide{1920, 1080};
+        Client::Tests::MoveMouse(input, x, y);
+        const Client::Ui::Point mouse = Client::Ui::MouseInReferenceUnits(input, Wide);
+        GameUiContext context{.world = world,
+                              .random = random,
+                              .input = input,
+                              .mouseX = mouse.x,
+                              .mouseY = mouse.y,
+                              .screen = Wide,
+                              .inventory = inventory};
+        context.skills = skills;
+        return Client::Hud::StepTheGameUi(context, Client::Session::HudModuleStatesOf(context.world));
+    }
     Client::Core::Expected<void, std::string> Dialogs(std::int32_t x = 0, std::int32_t y = 0)
     {
         return Client::Hud::StepTheGameDialogs(
@@ -167,6 +189,37 @@ TEST(GameUiTest, TheMouseOverTheBarBelongsToTheUi)
     EXPECT_EQ(tested.Ui().mouseOnUi, 0);
     ASSERT_TRUE(tested.Step(320, 0x1b0).HasValue());
     EXPECT_EQ(tested.Ui().mouseOnUi, 1);
+}
+
+// ADR 0031: on a wide screen the bar is the center canvas's, whole and centered; the world drawn beside it, down to the
+// screen's bottom, keeps the mouse.
+TEST(GameUiTest, OnAWideScreenTheWorldBesideTheBarKeepsTheMouse)
+{
+    SteppingUi tested;
+    ASSERT_TRUE(tested.StepAtPixel(100, 1050).HasValue());
+    EXPECT_EQ(tested.Ui().mouseOnUi, 0);
+    ASSERT_TRUE(tested.StepAtPixel(960, 1050).HasValue());
+    EXPECT_EQ(tested.Ui().mouseOnUi, 1);
+    ASSERT_TRUE(tested.StepAtPixel(1700, 1050).HasValue());
+    EXPECT_EQ(tested.Ui().mouseOnUi, 0);
+    ASSERT_TRUE(tested.StepAtPixel(960, 971).HasValue());
+    EXPECT_EQ(tested.Ui().mouseOnUi, 0);
+    ASSERT_TRUE(tested.StepAtPixel(960, 972).HasValue());
+    EXPECT_EQ(tested.Ui().mouseOnUi, 1);
+}
+
+// ADR 0031: on a wide screen the /move window is at the left edge, as in the original, and so is its mouse: 150 units
+// of the left canvas, 337.5 pixels.
+TEST(GameUiTest, OnAWideScreenTheMoveWindowTakesTheMouseAtTheLeftEdge)
+{
+    SteppingUi tested;
+    tested.Panels().overlayMode = Client::Ui::MoveOverlayMode;
+    tested.world.States().tables.moves = {Client::Tables::MoveRequirement{
+        .index = 1, .name = "Campo", .searchName = {}, .level = 10, .zen = 100, .gate = 0}};
+    ASSERT_TRUE(tested.StepAtPixel(100, 100).HasValue());
+    EXPECT_EQ(tested.Ui().mouseOnUi, 1);
+    ASSERT_TRUE(tested.StepAtPixel(450, 100).HasValue());
+    EXPECT_EQ(tested.Ui().mouseOnUi, 0);
 }
 
 TEST(GameUiTest, EscapeOpensTheMenuWithTheTwoQueriesOfThePanelKey)

@@ -4,6 +4,11 @@
 
 #include <cstdint>
 
+namespace Client::Render
+{
+class ScreenLayout;
+} // namespace Client::Render
+
 // WinMain's four fonts (02 § Resolución, fuentes y texto): four CreateFontA without antialiasing
 // (NONANTIALIASED_QUALITY) at 0x4ba737, 0x4ba777, 0x4ba7b9 and 0x4ba813, with a height that grows one point with the
 // screen width. MuRet takes the heights and the weight from here; the face comes from the config ([Video] FontFile and
@@ -35,6 +40,20 @@ enum class FontKind : std::uint8_t
 // The cell height CreateFontA asks for (positive: the cell, not the letter): n − 1 for normal and bold, 2 (n − 1) for
 // big bold, 12 for the other face, and the credits' by width.
 [[nodiscard]] ENGINE_API int FontHeightFor(FontKind font, int screenWidth);
+
+// The anchored layout's step by its text width, 640 · s (ADR 0031): FontStepFor's up to 1,024 and, past it, 1,024's
+// grown in proportion, lround(14 · width / 1,024), so the letters keep the size they have inside the windows at
+// 1,024 × 768 (his choice, 2026-12-04 21:19Z). The fonts are TrueType: any height renders.
+[[nodiscard]] ENGINE_API int AnchoredFontStep(int textWidth);
+
+// The heights by AnchoredFontStep: n − 1, 2 (n − 1), the other face's 12 grown as the step past 1,024, and the credits'
+// by the largest of 800, 1,024 and 1,280 not above the width (10 below 800), grown in proportion to 1,280's past it.
+[[nodiscard]] ENGINE_API int AnchoredFontHeight(FontKind font, int textWidth);
+
+// The step and the heights on `layout`: Original, the functions above on the screen's width; Anchored, the anchored
+// ones on its TextWidth.
+[[nodiscard]] ENGINE_API int FontStepFor(const ScreenLayout& layout);
+[[nodiscard]] ENGINE_API int FontHeightFor(FontKind font, const ScreenLayout& layout);
 
 // Whether CreateFontA asks for weight 700 (FW_BOLD) rather than 400 (FW_NORMAL).
 [[nodiscard]] ENGINE_API bool IsBold(FontKind font);

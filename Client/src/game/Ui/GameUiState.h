@@ -1,5 +1,7 @@
 #pragma once
 
+#include "Render/CanvasTransform.h"
+#include "Ui/BarDragons.h"
 #include "Ui/ChatLog.h"
 
 #include <array>
@@ -71,6 +73,8 @@ struct GameUiState
     // 0x78a9bac and 0x78a9ba8 (0x5a06a4, 0x5a06ba).
     std::int32_t skillTooltipX = 0;
     std::int32_t skillTooltipY = 0;
+    // The canvas that position is on (ADR 0031): the window's of the item, the bar's of the skill.
+    Render::Canvas tooltipCanvas = Render::Canvas::Stretch;
     // 0x78abaa8: the item under the mouse, a pointer in the original. 0x636df2 zeroes it each step, the inventory and
     // trade grids (0x5c429e) point it at the cell and the equipment (0x5c3aad) at the slot; picking up zeroes it. Read
     // by Ctrl+Q/W/E (0x5c4b09) and the tooltip.
@@ -161,6 +165,8 @@ struct GameUiState
     // 0x6c9dcc (.data 4): the items' glow detail (Models/ItemGlow.h). Changed by the options (0x64480a) and the game's
     // Esc menu (0x62589b).
     std::uint8_t glowDetail = 4;
+    // Not from the original: [Video] BarDragons (ADR 0031), changed by the Options' row below the 60 FPS one.
+    BarDragons barDragons = BarDragons::Auto;
     // 0x7d366d8: (short) HIWORD(wParam) / 120 of the last WM_MOUSEWHEEL (0x4b4c19). Nobody zeroes it per step: it stays
     // until someone uses it (the chat log, 0x479960; the menu's volume, 0x625782).
     std::int32_t wheel = 0;

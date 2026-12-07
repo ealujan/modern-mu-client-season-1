@@ -8,6 +8,7 @@
 #include "Platform/DisplayMode.h"
 #include "Platform/Resolution.h"
 #include "Platform/VSyncMode.h"
+#include "Ui/BarDragons.h"
 
 #include "support/AppPrinters.h"
 
@@ -334,6 +335,20 @@ TEST(ConfigTest, ReadsEachVSyncAndPacingValue)
     ASSERT_TRUE(smooth.HasValue());
     EXPECT_EQ(smooth.Value().pacing, PacingMode::Smooth);
     EXPECT_EQ(ParseConfig("[Video]\nPacing = decoupled\n").Value().pacing, PacingMode::Smooth);
+}
+
+// ADR 0031: the bottom bar's dragons, auto unless the config says otherwise.
+TEST(ConfigTest, ReadsEachBarDragonsValue)
+{
+    using Client::Ui::BarDragons;
+    EXPECT_EQ(ParseConfig("[Video]\nWidth = 800\n").Value().barDragons, BarDragons::Auto);
+    EXPECT_EQ(ParseConfig("[Video]\nBarDragons = auto\n").Value().barDragons, BarDragons::Auto);
+    EXPECT_EQ(ParseConfig("[Video]\nBarDragons = Shown\n").Value().barDragons, BarDragons::Shown);
+    EXPECT_EQ(ParseConfig("[Video]\nbardragons = HIDDEN\n").Value().barDragons, BarDragons::Hidden);
+
+    const ConfigError error = ErrorOf("[Video]\nBarDragons = off\n");
+    EXPECT_EQ(error.line, 2u);
+    EXPECT_EQ(error.message, "[Video] BarDragons: tiene que ser auto, shown o hidden");
 }
 
 TEST(ConfigTest, ReadsTheLastLineWithoutANewline)

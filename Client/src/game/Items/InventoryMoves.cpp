@@ -7,6 +7,7 @@
 #include "Core/PixelSize.h"
 #include "Crt/CrtRandom.h"
 #include "Kernel/PetStats.h"
+#include "Render/CanvasTransform.h"
 #include "Tables/ItemRecord.h"
 #include "Tables/ItemTable.h"
 #include "Pathfinding/PathCell.h"
@@ -1417,6 +1418,8 @@ void HoverTheEquipment(const InventoryMoveContext& context, std::size_t slot, st
     // 0x5c3acc..0x5c3ae3: _ftol of the width, / 2 signed.
     world.GameUi().skillTooltipX = left + Math::FtolLow(static_cast<double>(width)) / 2;
     world.GameUi().skillTooltipY = top;
+    // The equipment is the character window's, on the right canvas (ADR 0031).
+    world.GameUi().tooltipCanvas = Render::Canvas::Right;
 }
 
 namespace

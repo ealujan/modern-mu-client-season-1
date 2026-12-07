@@ -1,5 +1,6 @@
 #include "Scenes/GameDrawStages.h"
 
+#include "Render/ScreenLayout.h"
 #include "Actors/ActorName.h"
 #include "Actors/CharacterStep.h"
 #include "Actors/Drawing/GameItemRenderState.h"
@@ -33,6 +34,7 @@
 #include <chrono>
 #include <cstdint>
 #include <functional>
+#include <glm/ext/vector_int4.hpp>
 #include <memory>
 #include <optional>
 #include <span>
@@ -101,6 +103,23 @@ Render::Camera3D CameraOfTheFrame(GameFrame& frame, Render::Frame::SceneCanvas& 
     return Camera::StepGameCamera(CameraState(frame), input);
 }
 
+// 0x620db0(0, 0, w, 432). On an anchored screen (ADR 0031) the world fills the width and goes on to the screen's
+// bottom, under the windows and the bar, with the picture of the top rows unchanged.
+Render::Pass3D WorldPassOf(const Render::Frame::SceneCanvas& canvas, std::int32_t worldWidth,
+                           const Render::Camera3D& camera)
+{
+    const Render::ScreenLayout layout = canvas.Layout();
+    const Render::ViewportRect rect{0, 0, worldWidth, GameWorldViewport.height};
+    return Render::MakePass3D(canvas.screen, layout.WorldViewport(rect), layout.WorldExtensionBelow(rect), camera);
+}
+
+// The rows of the pass that keep 0x620db0's picture, without the extension below.
+glm::ivec4 PictureOf(const Render::Pass3D& pass)
+{
+    return {pass.viewport.x, pass.viewport.y + pass.extendedBelow, pass.viewport.z,
+            pass.viewport.w - pass.extendedBelow};
+}
+
 Core::Expected<Terrain::TerrainPolygon, std::string> PolygonOfTheFrame(GameFrame& frame, const Render::Camera3D& camera,
                                                                        const glm::vec3& target, std::int32_t worldWidth)
 {
@@ -157,11 +176,11 @@ StageResult CutTheTrapezoid(GameFrame& frame)
     // open): 640 without windows, 450 with one and 260 with two.
     const std::int32_t worldWidth = Ui::PanelRegistry(*frame.context.world, FrameCloth(frame).random).WorldWidth();
     // 0x63734d: the 0x620db0(0, 0, w, 48) pass does not draw; its modelview is the world pass's.
-    const Render::Pass3D worldPass =
-        Render::MakePass3D(canvas.screen, Render::ViewportRect{0, 0, worldWidth, GameWorldViewport.height}, camera);
-    // ADR 0031: on an anchored screen the culling widens with the world pass's aspect; at the five sizes it is w.
+    const Render::Pass3D worldPass = WorldPassOf(canvas, worldWidth, camera);
+    // ADR 0031: on an anchored screen the culling widens with the aspect of the world pass's picture; at the five sizes
+    // it is w.
     const std::int32_t cullingWidth =
-        Terrain::CullingWidthOf(canvas.Layout().Kind(), worldWidth, worldPass.viewport, GameWorldViewport.height);
+        Terrain::CullingWidthOf(canvas.Layout().Kind(), worldWidth, PictureOf(worldPass), GameWorldViewport.height);
     // 0x637352..0x637366: 0x5fbb00(w · 0.0015625f, &p), the five planes, the block range and the trapezoid; with w at
     // 640, 1. The trapezoid and its level stay in the world's globals, which 0x5fba90 reads on the next step.
     const float widthFactor = F32(static_cast<double>(cullingWidth) * static_cast<double>(WorldWidthFactor));
@@ -182,8 +201,7 @@ StageResult DrawTheWorld(GameFrame& frame)
     const std::int32_t passWidth = Ui::PanelRegistry(*frame.context.world, FrameCloth(frame).random).WorldWidth();
     // 0x637391..0x637404: the map's glClearColor, which nobody uses (Q-C143). 0x637410: the world pass,
     // 0x620db0(0, 0, w, 432), with its viewport's aspect.
-    frame.drawPass = Render::MakePass3D(canvas.screen, Render::ViewportRect{0, 0, passWidth, GameWorldViewport.height},
-                                        frame.drawnCamera);
+    frame.drawPass = WorldPassOf(canvas, passWidth, frame.drawnCamera);
     canvas.models.Begin(frame.drawPass);
     auto drawn = RunTheStages(GameWorldPassStages(), frame);
     canvas.flushModels();

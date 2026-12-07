@@ -9,6 +9,7 @@
 #include <glm/ext/vector_float3.hpp>
 #include <glm/ext/vector_int4.hpp>
 
+#include <cstdint>
 #include <optional>
 #include <utility>
 
@@ -46,12 +47,15 @@ struct ENGINE_API Pass3D
     glm::mat4 view{1.0f};
     // The camera's, without the × 1.4.
     float farPlane = 0.0f;
+    // The rows the viewport reaches below the original's picture, on an anchored screen (ADR 0031): the picture keeps
+    // the top `viewport.w − extendedBelow` rows as 0x620db0's, and the frustum goes on below. 0 at the five sizes.
+    std::int32_t extendedBelow = 0;
     // glClear(GL_DEPTH_BUFFER_BIT) when the pass starts with the material (ModelBatch::Begin with initializeMaterial):
     // only the card portrait's (0x495949), which clears the world's depth before its model.
     bool clearDepth = false;
 
     // 0x620480's mouse segment: from the camera position to the point of screen pixel (x, y), y from the top, which
-    // lies farPlane ahead of the camera along its axis.
+    // lies farPlane ahead of the camera along its axis. An extended frustum shifts the rows by its off-center term.
     [[nodiscard]] std::pair<glm::vec3, glm::vec3> RayThrough(float x, float y) const;
 
     // Where a world point lands, in pixels with y from the top; std::nullopt if it is behind the camera.
@@ -63,4 +67,18 @@ struct ENGINE_API Pass3D
 // (0x6203c0, 0x6b8c00), and the view of glRotatef in Y, in X (unless skipXRotation) and in Z, and
 // glTranslatef(−position).
 [[nodiscard]] ENGINE_API Pass3D MakePass3D(Core::PixelSize screen, const ViewportRect& rect, const Camera3D& camera);
+
+// The pass on an already scaled viewport, GL's y from the bottom. With `extendedBelow` above 0, the projection is
+// ExtendedPerspective on the top `viewport.w − extendedBelow` rows; at 0, 0x620db0's gluPerspective, bit for bit.
+[[nodiscard]] ENGINE_API Pass3D MakePass3D(Core::PixelSize screen, const glm::ivec4& viewport,
+                                           std::int32_t extendedBelow, const Camera3D& camera);
+
+// 0x620db0's rectangle scaled in integers (x · W / 640, y · H / 480), GL's y from the bottom (0x620d10: H − y − h).
+[[nodiscard]] ENGINE_API glm::ivec4 ScaledViewport(Core::PixelSize screen, const ViewportRect& rect);
+
+// gluPerspective(fovY, aspect, near, far) for a picture `pictureHeight` rows high, with the frustum going on
+// `extendedBelow` rows under it: the off-center frustum whose top rows keep gluPerspective's picture (ADR 0031). At 0,
+// gluPerspective's matrix.
+[[nodiscard]] ENGINE_API glm::mat4 ExtendedPerspective(float fovY, float aspect, float nearPlane, float farPlane,
+                                                       float pictureHeight, float extendedBelow);
 } // namespace Client::Render

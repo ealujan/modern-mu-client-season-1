@@ -6,6 +6,7 @@
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
 #include "Items/ItemsState.h"
+#include "Render/ScreenLayout.h"
 #include "Render/PackedColor.h"
 #include "Render/ReferenceScreen.h"
 #include "Render/SpriteBatch.h"
@@ -33,6 +34,7 @@
 #include "Ui/Dialogs.h"
 #include "Ui/GameDialogs.h"
 #include "Ui/GameText.h"
+#include "Ui/BarDragons.h"
 #include "Ui/GameUiState.h"
 #include "Ui/HudPrimitives.h"
 #include "Ui/OldControls.h"
@@ -116,11 +118,12 @@ constexpr std::array<int, 5> MenuTextYs{0x41, 0x5f, 0x7d, 0x9b, 0xb9};
 // 0x62df4a..0x62df8c: 7 rows at y = (3i + 3) · 10, 22 high; row 5 is 44 high and row 6 is at y = 232. MuRet's 60 FPS
 // row (ADR 0030) is row 4, right below the volume, and moves the rows after it down one.
 constexpr int AddedRow = 30;
-constexpr int OptionRows = 8;
-constexpr int TallOptionRow = 6;
+constexpr int AddedRows = 2 * AddedRow;
+constexpr int OptionRows = 9;
+constexpr int TallOptionRow = 7;
 constexpr int TallOptionRowHeight = 44;
-constexpr int LastOptionRow = 7;
-constexpr int LastOptionRowY = 232 + AddedRow;
+constexpr int LastOptionRow = 8;
+constexpr int LastOptionRowY = 232 + AddedRows;
 constexpr std::size_t OptionsTitleText = Tables::Texts::OptionsText;
 constexpr int OptionsTitleY = 0x23;
 constexpr std::size_t AutoAttackText = 386;
@@ -132,12 +135,15 @@ constexpr int VolumeY = 0x7d;
 // The same in every language: it needs no Text.bmd line.
 constexpr std::string_view SixtyFpsText = "60 FPS (experimental)";
 constexpr int SixtyFpsY = 0x9b;
+// ADR 0031, below it and in every language too.
+constexpr std::string_view BarDragonsText = "Bar dragons";
+constexpr int BarDragonsY = SixtyFpsY + AddedRow;
 constexpr std::size_t SlidesText = 919;
-constexpr int SlidesY = 0x9b + AddedRow;
+constexpr int SlidesY = 0x9b + AddedRows;
 constexpr std::size_t GlowText = 1840;
-constexpr int GlowTextY = 0xb9 + AddedRow;
+constexpr int GlowTextY = 0xb9 + AddedRows;
 constexpr std::size_t CloseText = Tables::Texts::ExitText;
-constexpr int CloseY = 0xed + AddedRow;
+constexpr int CloseY = 0xed + AddedRows;
 // 0x6d6298..0x6d62c0: what the three switches' formats ("%s  On" and "%s  Off") put after the text.
 constexpr std::string_view OnSuffix = "  On";
 constexpr std::string_view OffSuffix = "  Off";
@@ -154,14 +160,14 @@ constexpr float VolumeStepWidth = 4.8f;
 // 0x62e33b..0x62e45a: the glow frame, gray at (268, 198, 102, 22) and black at (269, 199, 100, 20); the 5 boxes of 18
 // from x = 0x10e every 0x14 at y = 200; and the digits 5, 7, 9, 11 and 13, 12 × 12, from x = 0x118 at y = 202. All
 // one row lower in MuRet.
-constexpr float GlowFrameTop = 198.0f + AddedRow;
+constexpr float GlowFrameTop = 198.0f + AddedRows;
 constexpr int GlowBoxes = 5;
 constexpr int GlowBoxFirstX = 0x10e;
 constexpr int GlowStep = 0x14;
-constexpr float GlowBoxTop = 200.0f + AddedRow;
+constexpr float GlowBoxTop = 200.0f + AddedRows;
 constexpr float GlowBoxSize = 18.0f;
 constexpr int GlowDigitFirstX = 0x118;
-constexpr float GlowDigitTop = 202.0f + AddedRow;
+constexpr float GlowDigitTop = 202.0f + AddedRows;
 constexpr float GlowDigitSize = 12.0f;
 constexpr int GlowFirstDigit = 5;
 constexpr int GlowDigitStep = 2;
@@ -721,6 +727,21 @@ Core::Expected<void, std::string> DrawTheEscapeMenu(Frame& frame)
     return {};
 }
 
+// The bar dragons' row's value (ADR 0031).
+std::string_view BarDragonsName(Ui::BarDragons dragons)
+{
+    switch (dragons)
+    {
+    case Ui::BarDragons::Shown:
+        return "Shown";
+    case Ui::BarDragons::Hidden:
+        return "Hidden";
+    case Ui::BarDragons::Auto:
+        break;
+    }
+    return "Auto";
+}
+
 // 0x69fd9b(buffer, "%s  On" or "%s  Off", text)
 void DrawTheSwitch(Frame& frame, int y, std::string_view label, bool on)
 {
@@ -817,6 +838,8 @@ Core::Expected<void, std::string> DrawTheOptions(Frame& frame)
     const Kernel::PacingControl* pacing = frame.context.pacing;
     DrawTheSwitch(frame, SixtyFpsY, SixtyFpsText,
                   pacing == nullptr || Kernel::ShownPace(*pacing) == Kernel::PacingMode::Smooth);
+    DrawCentered(frame, BarDragonsY,
+                 std::format("{}  {}", BarDragonsText, BarDragonsName(frame.context.world.GameUi().barDragons)));
     if (auto drawn = DrawTheSwitch(frame, SlidesY, SlidesText, frame.states.chat.slidesOn); !drawn.HasValue())
         return drawn;
     // 0x62e2c4: 0x69fd9b(buffer, text 1840), the text as the format. MuRet copies it as is: a '%' would come out
@@ -1723,7 +1746,8 @@ void DrawTheConfirmBox(Frame& frame)
 {
     frame.context.world.Dialogs().current = ConfirmDialog;
     const Social::ConfirmBoxState& box = frame.states.social.confirmBox;
-    const std::int32_t step = Render::Text::FontStepFor(frame.context.sprites.Screen().width) + ConfirmLineGap;
+    const std::int32_t step =
+        Render::Text::FontStepFor(Render::ScreenLayout::For(frame.context.sprites.PixelScreen())) + ConfirmLineGap;
     const std::int32_t height = step * static_cast<std::int32_t>(box.lines.size());
     const auto rows = static_cast<float>(height + ConfirmRowsExtra);
     Quad(frame, BoxEdgeSlot, BoxLeft, ConfirmEdgeTop, BoxWidth, BoxEdgeHeight, MessageBoxDu, BoxDv);

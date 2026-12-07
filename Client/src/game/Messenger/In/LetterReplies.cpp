@@ -1,4 +1,5 @@
 #include "Messenger/In/LetterReplies.h"
+#include "Render/ScreenLayout.h"
 
 #include "Messenger/GameLetters.h"
 #include "Actors/ActorName.h"
@@ -117,8 +118,10 @@ std::optional<Ui::OldWindowMeasure> OldWindowMeasureOf(const Chat::ChatReceiveCo
 {
     if (context.measure == nullptr)
         return std::nullopt;
-    return Ui::OldWindowMeasure{
-        .measure = *context.measure, .dcFont = context.world.Hud().dcFont, .screen = context.screen};
+    // The old windows are drawn on the center canvas (ADR 0031): measured on its area.
+    return Ui::OldWindowMeasure{.measure = *context.measure,
+                                .dcFont = context.world.Hud().dcFont,
+                                .screen = Render::ScreenLayout::For(context.screen).CanvasArea()};
 }
 
 // What the factory and the old windows' steps read from the game from a packet: the texts, the measure, the globals

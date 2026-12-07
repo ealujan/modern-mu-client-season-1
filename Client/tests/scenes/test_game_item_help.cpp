@@ -10,6 +10,8 @@
 #include "Tables/ItemTable.h"
 #include "Tables/TextTable.h"
 #include "Models/LogicalAccess.h"
+#include "Render/CanvasScope.h"
+#include "Render/CanvasTransform.h"
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
@@ -598,8 +600,8 @@ TEST_P(GameItemHelpTest, AnEmptyTitleDrawsNothing)
     EXPECT_EQ(m_text.texts[5].text, " 30");
 }
 
-// Q-C615: past the four widths the original divides by 0. MuRet lays the help out as at 1280, the first column at its
-// pixel size: "Niv" at the same pixel at 1280 × 1024 and at 1920 × 1080.
+// Q-C615: past the four widths the original divides by 0. At 1600 × 1200 MuRet lays the help out as at 1280, the first
+// column at its pixel size: "Niv" at the same pixel at 1280 × 1024 and at 1600 × 1200.
 TEST_P(GameItemHelpTest, PastTheFourWidthsItIsLaidOutAs1280)
 {
     m_sprites.Begin(Client::Core::PixelSize{1280, 1024});
@@ -608,14 +610,34 @@ TEST_P(GameItemHelpTest, PastTheFourWidthsItIsLaidOutAs1280)
     const RecordedText at1280 = m_text.texts[4];
     ASSERT_EQ(at1280.text, "Niv");
 
+    m_sprites.Begin(Client::Core::PixelSize{1600, 1200});
+    const auto drawn = Help(Sword);
+    ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
+    EXPECT_EQ(m_text.texts.size(), count);
+    const RecordedText& at1600 = m_text.texts[4];
+    ASSERT_EQ(at1600.text, "Niv");
+    EXPECT_NEAR(at1600.x * 5, at1280.x * 4, 5);
+}
+
+// ADR 0031: on an anchored screen the help is laid out on the center canvas as at 1024 × 768, the widest its switch
+// takes: "Niv" in the same column, give or take the half width the recording drawer's letters lose (they keep their
+// pixels while the canvas grows).
+TEST_P(GameItemHelpTest, OnAWideScreenItIsLaidOutAs1024)
+{
+    m_sprites.Begin(Client::Core::PixelSize{1024, 768});
+    ASSERT_TRUE(Help(Sword).HasValue());
+    const std::size_t count = m_text.texts.size();
+    const RecordedText at1024 = m_text.texts[4];
+    ASSERT_EQ(at1024.text, "Niv");
+
     m_sprites.Begin(Client::Core::PixelSize{1920, 1080});
+    const Client::Render::CanvasScope center(m_sprites, Client::Render::Canvas::Center);
     const auto drawn = Help(Sword);
     ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
     EXPECT_EQ(m_text.texts.size(), count);
     const RecordedText& at1920 = m_text.texts[4];
     ASSERT_EQ(at1920.text, "Niv");
-    EXPECT_EQ(at1920.y, at1280.y);
-    EXPECT_NEAR(at1920.x * 3, at1280.x * 2, 3);
+    EXPECT_NEAR(at1920.x, at1024.x, 2);
 }
 
 INSTANTIATE_TEST_SUITE_P(LorenciaAndDevias, GameItemHelpTest, ::testing::Values(0, 2));

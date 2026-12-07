@@ -6,6 +6,7 @@
 #include "Kernel/CharacterClass.h"
 #include "Tables/MoveRequirements.h"
 #include "Models/LogicalAccess.h"
+#include "Render/ScreenLayout.h"
 #include "Render/PackedColor.h"
 #include "Render/ReferenceScreen.h"
 #include "Render/SpriteBatch.h"
@@ -15,6 +16,7 @@
 #include "Kernel/ActorState.h"
 #include "Chat/GameChat.h"
 #include "Tables/TablesState.h"
+#include "Ui/UiCanvas.h"
 #include "Ui/GameHudContext.h"
 #include "Ui/GameUiContext.h"
 #include "Ui/HudText.h"
@@ -96,8 +98,10 @@ MoveColumns DesignedColumnsOf(int designWidth)
     }
 }
 
-MoveColumns ColumnsOf(Core::PixelSize screen)
+// The columns on `layout`'s switch screen (ADR 0031): the screen's width at the original's sizes.
+MoveColumns ColumnsOf(const Render::ScreenLayout& layout)
 {
+    const Core::PixelSize screen = layout.SwitchScreen();
     const int design = Render::DesignWidthFor(screen.width);
     const MoveColumns designed = DesignedColumnsOf(design);
     const auto atPixelSize = [&](std::int32_t x) { return Render::AtPixelSizeOf(x, design, screen); };
@@ -107,11 +111,12 @@ MoveColumns ColumnsOf(Core::PixelSize screen)
                        .zen = atPixelSize(designed.zen)};
 }
 
-// 0x4485f0..0x448603 and 0x449062..0x44907a: the font's step (0x7758568) times 640 over the width, unsigned.
-std::int32_t RowOf(Core::PixelSize screen)
+// 0x4485f0..0x448603 and 0x449062..0x44907a: the font's step (0x7758568) times 640 over the width, unsigned. On an
+// anchored screen, the step of its letters over the canvas the window is drawn on.
+std::int32_t RowOf(const Render::ScreenLayout& layout)
 {
-    const auto step = static_cast<std::uint32_t>(Render::Text::FontStepFor(screen.width));
-    return static_cast<std::int32_t>(Render::ReferenceFromPixelsX(step, screen));
+    const auto step = static_cast<std::uint32_t>(Render::Text::FontStepFor(layout));
+    return static_cast<std::int32_t>(Render::ReferenceFromPixelsX(step, layout.CanvasArea()));
 }
 
 struct MoveCheck
@@ -234,8 +239,9 @@ void DrawTheDestination(Ui::GameHudContext& context, const MoveColumns& columns,
 Core::Expected<void, std::string> StepTheMoveWindow(const Ui::GameUiContext& context, const Tables::TablesState& tables)
 {
     Kernel::WorldState& world = context.world;
-    const MoveColumns columns = ColumnsOf(context.screen);
-    const std::int32_t row = RowOf(context.screen);
+    const Render::ScreenLayout layout = Render::ScreenLayout::For(Ui::PixelScreenOf(context));
+    const MoveColumns columns = ColumnsOf(layout);
+    const std::int32_t row = RowOf(layout);
     const std::int32_t rowHeight = row + 2;
     const auto count = static_cast<std::int32_t>(tables.moves.size());
     const std::int32_t bottom = count * rowHeight + ExtraHeight;
@@ -284,8 +290,9 @@ Core::Expected<void, std::string> DrawTheMoveWindow(Ui::GameHudContext& context,
         return Core::Unexpected(std::move(texts).Error());
     // 0x448fa3.
     sprites.SetBlend(Render::BlendMode::Alpha);
-    const MoveColumns columns = ColumnsOf(screen);
-    const std::int32_t row = RowOf(screen);
+    const Render::ScreenLayout layout = Render::ScreenLayout::For(sprites.PixelScreen());
+    const MoveColumns columns = ColumnsOf(layout);
+    const std::int32_t row = RowOf(layout);
     const std::int32_t rowHeight = row + 2;
     const auto count = static_cast<std::int32_t>(tables.moves.size());
     const std::int32_t height = count * rowHeight + ExtraHeight;

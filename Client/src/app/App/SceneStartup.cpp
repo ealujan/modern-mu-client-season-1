@@ -5,6 +5,7 @@
 #include "Core/Expected.h"
 #include "Core/Log.h"
 #include "Render/Frame/SceneText.h"
+#include "Render/ScreenLayout.h"
 #include "Render/Text/FreeTypeRasterizer.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Tables/GameData.h"
@@ -43,10 +44,10 @@ std::optional<SceneStartup> ReadSceneStartup(const ClientConfig& config, const S
 
 Render::Frame::RasterizerFactory FontFactory(const ClientConfig& config, FontFiles files)
 {
-    return [&config, files = std::move(files)](
-               int screenWidth) -> Core::Expected<std::unique_ptr<Render::Text::IGlyphRasterizer>, std::string>
+    return [&config, files = std::move(files)](const Render::ScreenLayout& layout)
+               -> Core::Expected<std::unique_ptr<Render::Text::IGlyphRasterizer>, std::string>
     {
-        auto opened = Render::Text::FreeTypeRasterizer::Open(files.regular, files.bold, screenWidth);
+        auto opened = Render::Text::FreeTypeRasterizer::Open(files.regular, files.bold, layout);
         if (!opened.HasValue())
         {
             return Core::Unexpected(FontOpenError(config, opened.Error()));

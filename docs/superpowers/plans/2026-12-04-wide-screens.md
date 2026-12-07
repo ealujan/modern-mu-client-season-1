@@ -406,6 +406,37 @@ TEST(FontSet, OriginalLayoutUsesTheRealWidth)     // layout {1600,1200}: FontSte
 - [ ] **Step 4: Run** `ctest -R "font|text|golden"`: PASS.
 - [ ] **Step 5: Commit** `feat(text): size text by the 4:3 width of the anchored scale`.
 
+### M3 as built
+
+ADR 0031 holds the design M3 ended with; where it differs from the tasks above:
+
+- **Canvases are virtual screens.** Each canvas is the original's 2D on an area of `{lround(640 s), lround(480 s)}`
+  pixels at whole-pixel offsets, and `SpriteBatch::Screen()` is that area while the canvas is active, so
+  `OriginalQuad`, `TextLayout` and the text cache keep their screen overloads (no `CanvasTransform` parameter) and
+  the vertices move by `CanvasTransform::GlShift()`. `Projected` is Stretch exactly, not "sizes at `s`": the boxes
+  measured around names need one ratio on both axes. There is no `World` canvas (M1): what centers on the world takes
+  Center. An end of the 2D inside a frame (`SceneCanvas::flushSprites`, which the first UI item, a portrait or a
+  preview calls) empties the batch with `SpriteBatch::Restart` and keeps the canvas: `Begin` there put Stretch back, and
+  every UI item after the first drew stretched over the whole screen.
+- **The mouse** is read per piece with `Ui::OnCanvas` (logic) and `Ui::HudCanvasScope` (draws); at the original's
+  sizes both leave the context as it came. No `MouseOverTheWorld`: the original's own `mouseOnUi` tests, read on each
+  piece's canvas, already leave the world the mouse beside the bar and left of a window, and the world's ray reads
+  the pixel (`MousePixelOverTheWorld`). Its tests are in `test_game_cursor.cpp`, `test_game_ui.cpp` and
+  `test_game_inventory_step.cpp`.
+- **The 2D canvas tests** live in `test_game_hud.cpp` (its fixture already draws the HUD): the bar whole and centered,
+  the dragons at 4:3, `BarDragons` forcing them, and `BarDragonsShown`. The table has a `caller` canvas for helpers
+  that draw on whichever canvas their caller set.
+- **The bar dragons' row** is in the game's Options dialog (0x93, `GameDialogSteps.cpp` and `GameDialogDrawing.cpp`),
+  where the 60 FPS row is, not in the front end's `OptionsWindow`; nothing in the client writes the config, so the row
+  lasts the session, as the 60 FPS one.
+- **The switch screen** (`ScreenLayout::SwitchScreen`) caps the width the /move window, the item help and the arrows'
+  count switch on at 1,024, on the canvas's area: at 1,920 × 1,080 they lay out as at 1,024 × 768 and grow with their
+  letters. The siege's battle panel (x 489) moved to the right canvas with its step, and the /move window to the left
+  canvas, at the screen's left edge as in the original, with its step.
+- **The Slide.bmd banner** goes over the bar on the center canvas, as wide as it: its band takes the canvas's 640 units
+  (the original's W units would run to the screen's right edge) and its step measures the spaces and the speed on that
+  canvas, so the text comes in at the bar's right edge.
+
 ---
 
 ## M4: the anchored front end (PR `feat/wide-screens-front-end`)

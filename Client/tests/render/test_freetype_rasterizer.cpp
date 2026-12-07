@@ -1,5 +1,7 @@
 #include "Render/Text/FreeTypeRasterizer.h"
 
+#include "Render/ScreenLayout.h"
+
 #include "Core/PathText.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/IGlyphRasterizer.h"
@@ -35,6 +37,7 @@ using Client::Render::PackedColor;
 // themselves, not with GDI (Q-C76). The ones that open a file that is not a font always run.
 namespace
 {
+using Client::Render::ScreenLayout;
 using Client::Render::Text::FontHeightFor;
 using Client::Render::Text::FontKind;
 using Client::Render::Text::FreeTypeRasterizer;
@@ -65,7 +68,9 @@ protected:
     std::unique_ptr<FreeTypeRasterizer> OpenFont(int screenWidth,
                                                  const std::optional<std::filesystem::path>& bold = std::nullopt)
     {
-        auto opened = FreeTypeRasterizer::Open(m_fontFile, bold, screenWidth);
+        // One of the original's sizes of that width: its letters (Original layout).
+        const int screenHeight = screenWidth == 1280 ? 1024 : screenWidth * 3 / 4;
+        auto opened = FreeTypeRasterizer::Open(m_fontFile, bold, ScreenLayout::For({screenWidth, screenHeight}));
         if (!opened.HasValue())
         {
             ADD_FAILURE() << opened.Error();
@@ -290,7 +295,7 @@ TEST(FreeTypeRasterizerOpenTest, DecodesEuroByteBeforeLoadingTheGlyph)
         file.write(reinterpret_cast<const char*>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
     }
 
-    const auto opened = FreeTypeRasterizer::Open(font, std::nullopt, 640);
+    const auto opened = FreeTypeRasterizer::Open(font, std::nullopt, ScreenLayout::For({640, 480}));
 
     ASSERT_TRUE(opened.HasValue()) << opened.Error();
     const FreeTypeRasterizer& rasterizer = *opened.Value();
@@ -318,7 +323,7 @@ TEST_F(FreeTypeRasterizerTest, AMissingBoldFileSaysItsPath)
     const Client::Tests::TemporaryFolder folder("freetype");
     const std::filesystem::path missing = folder.Path() / "negrita.ttf";
 
-    const auto opened = FreeTypeRasterizer::Open(m_fontFile, missing, 640);
+    const auto opened = FreeTypeRasterizer::Open(m_fontFile, missing, ScreenLayout::For({640, 480}));
 
     ASSERT_FALSE(opened.HasValue());
     EXPECT_NE(opened.Error().find(Client::Core::PathText(missing)), std::string::npos) << opened.Error();
@@ -330,7 +335,7 @@ TEST(FreeTypeRasterizerOpenTest, AMissingFileSaysItsPath)
     const Client::Tests::TemporaryFolder folder("freetype");
     const std::filesystem::path missing = folder.Path() / "no-esta.ttf";
 
-    const auto opened = FreeTypeRasterizer::Open(missing, std::nullopt, 640);
+    const auto opened = FreeTypeRasterizer::Open(missing, std::nullopt, ScreenLayout::For({640, 480}));
 
     ASSERT_FALSE(opened.HasValue());
     EXPECT_NE(opened.Error().find(Client::Core::PathText(missing)), std::string::npos) << opened.Error();
@@ -345,7 +350,7 @@ TEST(FreeTypeRasterizerOpenTest, AFileThatIsNotAFontSaysItsPath)
         file << "esto no es una fuente";
     }
 
-    const auto opened = FreeTypeRasterizer::Open(notAFont, std::nullopt, 640);
+    const auto opened = FreeTypeRasterizer::Open(notAFont, std::nullopt, ScreenLayout::For({640, 480}));
 
     ASSERT_FALSE(opened.HasValue());
     EXPECT_NE(opened.Error().find(Client::Core::PathText(notAFont)), std::string::npos) << opened.Error();
@@ -365,7 +370,7 @@ TEST(FreeTypeRasterizerOpenTest, ALetterWithoutAreaIsBoldToo)
         file.write(reinterpret_cast<const char*>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
     }
 
-    const auto opened = FreeTypeRasterizer::Open(font, std::nullopt, 640);
+    const auto opened = FreeTypeRasterizer::Open(font, std::nullopt, ScreenLayout::For({640, 480}));
 
     ASSERT_TRUE(opened.HasValue()) << opened.Error();
     const FreeTypeRasterizer& rasterizer = *opened.Value();

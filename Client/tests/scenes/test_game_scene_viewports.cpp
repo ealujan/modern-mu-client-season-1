@@ -15,6 +15,8 @@
 #include "Models/Cloth.h"
 #include "Math/RoundedTransforms.h"
 #include "Render/Pass3D.h"
+#include "Render/CanvasTransform.h"
+#include "Render/ScreenLayout.h"
 #include "Kernel/ActorState.h"
 #include "Session/IWorldEntryPublisher.h"
 #include "Tables/GameData.h"
@@ -45,6 +47,7 @@
 
 #include <glm/ext/matrix_float4x4.hpp>
 #include <glm/ext/vector_float3.hpp>
+#include <glm/ext/vector_float2.hpp>
 #include <glm/ext/vector_int4.hpp>
 #include <glm/trigonometric.hpp>
 
@@ -93,12 +96,15 @@ struct ViewportProbe
     float projectionX;
     glm::vec3 rayDelta;
     PolygonOffsets polygon;
+    // ADR 0031: on an anchored screen the world pass goes on under the picture to the screen's bottom.
+    std::int32_t extendedBelow;
     std::string_view name;
 };
 
 // 0x620db0: height 432/480 and integer division. The 768 leaves 691 world pixels and 77 of strip.
 // 0x620480: analytic rays for pitch -48.5°, yaw -45°, fov 35° and far 2000, after the mouse's two truncations
-// (WndProc and back to pixels). They do not use MakePass3D/RayThrough as the oracle.
+// (WndProc and back to pixels); on an anchored screen the ray takes the mouse's pixel, floored (ADR 0031). They do not
+// use MakePass3D/RayThrough as the oracle.
 constexpr std::array<ViewportProbe, 3> Viewports{{
     {{640, 480},
      {0, 48, 640, 432},
@@ -107,6 +113,7 @@ constexpr std::array<ViewportProbe, 3> Viewports{{
      2.14082649f,
      {-890.96847f, 1555.68950f, -1062.85695f},
      WorldWidthPolygon,
+     0,
      "640x480"},
     {{1024, 768},
      {0, 77, 1024, 691},
@@ -115,16 +122,33 @@ constexpr std::array<ViewportProbe, 3> Viewports{{
      2.14020704f,
      {-892.40699f, 1555.77170f, -1061.64153f},
      WorldWidthPolygon,
+     0,
      "1024x768"},
     {{1920, 1080},
      {0, 108, 1920, 972},
      1445.25f,
      244.6875f,
      1.60561987f,
-     {-780.18163f, 1666.47634f, -1062.85695f},
+     {-777.67115f, 1667.63582f, -1063.93672f},
      WidenedPolygon,
+     108,
      "1920x1080"},
 }};
+
+// The viewport the world is drawn in: 0x620db0's picture, and on an anchored screen the rows under it.
+glm::ivec4 DrawnViewportOf(const ViewportProbe& probe)
+{
+    return {probe.viewport.x, probe.viewport.y - probe.extendedBelow, probe.viewport.z,
+            probe.viewport.w + probe.extendedBelow};
+}
+
+// gluPerspective's 1 / tan(17.5°), shrunk by the rows an extended pass adds under the picture.
+float ProjectionYOf(const ViewportProbe& probe)
+{
+    constexpr float OriginalProjectionY = 3.17159480f;
+    return OriginalProjectionY * static_cast<float>(probe.viewport.w) /
+           static_cast<float>(probe.viewport.w + probe.extendedBelow);
+}
 
 struct EntryProbe
 {
@@ -337,12 +361,13 @@ TEST_P(GameSceneViewportTest, TheFirstGameDrawKeepsTheNativeViewportCameraRayAnd
     ASSERT_TRUE(models->pass.has_value());
     EXPECT_FALSE(models->modelVertices.empty());
     const Client::Render::Pass3D& pass = *models->pass;
-    EXPECT_EQ(pass.viewport, viewport.viewport);
+    EXPECT_EQ(pass.viewport, DrawnViewportOf(viewport));
+    EXPECT_EQ(pass.extendedBelow, viewport.extendedBelow);
     EXPECT_EQ(pass.screen.width, viewport.screen.width);
     EXPECT_EQ(pass.screen.height, viewport.screen.height);
     EXPECT_FLOAT_EQ(pass.farPlane, 2000.0f);
     EXPECT_NEAR(pass.projection[0][0], viewport.projectionX, 0.000001f);
-    EXPECT_NEAR(pass.projection[1][1], 3.17159480f, 0.000001f);
+    EXPECT_NEAR(pass.projection[1][1], ProjectionYOf(viewport), 0.000001f);
     EXPECT_EQ(m_cameraInput.hero, Hero().position);
     EXPECT_EQ(m_cameraInput.map, entry.map);
     EXPECT_FLOAT_EQ(m_camera.distance, 1000.0f);
@@ -401,9 +426,16 @@ TEST_P(GameSceneViewportTest, TheInventoryNarrowsTheWorldPass)
     ASSERT_NE(models, nullptr);
     ASSERT_TRUE(models->pass.has_value());
     const Client::Render::Pass3D& pass = *models->pass;
+    EXPECT_NEAR(pass.projection[1][1], ProjectionYOf(viewport), 0.000001f);
+    // ADR 0031: an anchored world is drawn under the windows, at the width it has without them.
+    if (viewport.extendedBelow > 0)
+    {
+        EXPECT_EQ(pass.viewport, DrawnViewportOf(viewport));
+        EXPECT_NEAR(pass.projection[0][0], viewport.projectionX, 0.000001f);
+        return;
+    }
     const int width = 450 * viewport.screen.width / 640;
     EXPECT_EQ(pass.viewport, glm::ivec4(0, viewport.viewport.y, width, viewport.viewport.w));
-    EXPECT_NEAR(pass.projection[1][1], 3.17159480f, 0.000001f);
     EXPECT_NEAR(pass.projection[0][0],
                 3.17159480f * static_cast<float>(viewport.viewport.w) / static_cast<float>(width), 0.00001f);
 }
@@ -411,7 +443,8 @@ TEST_P(GameSceneViewportTest, TheInventoryNarrowsTheWorldPass)
 // 0x5ac120 with Item.bmd's models (P-C70): with the inventory open, the weapon of slot 0 and the shield of the first
 // cell go in their own model batch, after the world's and a 2D close, with the full screen, the 1° perspective with
 // 20 and 2000 and the view at identity; the vertices end up in front of the UI camera, 200 from it (0.1 of the way to
-// −2000).
+// −2000). On an anchored screen (ADR 0031) that screen is the right canvas's area, in its place, for both items: the
+// weapon's 2D close keeps the canvas.
 TEST_P(GameSceneViewportTest, TheInventoryItemsGoInTheUiPassAfterTheWorld)
 {
     const auto& [viewport, steps, entry] = GetParam();
@@ -444,8 +477,12 @@ TEST_P(GameSceneViewportTest, TheInventoryItemsGoInTheUiPassAfterTheWorld)
     EXPECT_EQ(events[ui - 1].kind, Client::Tests::FrameEvent::Kind::Flush);
     ASSERT_TRUE(events[ui].pass.has_value());
     const Client::Render::Pass3D& pass = *events[ui].pass;
-    EXPECT_EQ(pass.viewport, glm::ivec4(0, 0, viewport.screen.width, viewport.screen.height));
-    const float aspect = static_cast<float>(static_cast<double>(viewport.screen.width) / viewport.screen.height);
+    const Client::Render::CanvasTransform right =
+        Client::Render::ScreenLayout::For(viewport.screen).Transform(Client::Render::Canvas::Right);
+    const glm::vec2 shift = right.GlShift();
+    EXPECT_EQ(pass.viewport,
+              glm::ivec4(static_cast<int>(shift.x), static_cast<int>(shift.y), right.area.width, right.area.height));
+    const float aspect = static_cast<float>(static_cast<double>(right.area.width) / right.area.height);
     EXPECT_EQ(pass.projection, Client::Math::RoundedPerspective(glm::radians(1.0f), aspect, 20.0f, 2000.0f));
     EXPECT_EQ(pass.view, glm::mat4(1.0f));
     ASSERT_FALSE(events[ui].modelVertices.empty());

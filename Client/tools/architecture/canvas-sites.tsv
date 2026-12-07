@@ -1,0 +1,147 @@
+file	function	canvas	address	note
+game/CastleSiege/CastleGuildListDrawing.cpp	Head	right	0x46fe00	a window on the right edge, drawn by 0x5f7440 under the right canvas
+game/CastleSiege/CastleGuildListDrawing.cpp	Row	right	0x470360	a window on the right edge, drawn by 0x5f7440 under the right canvas
+game/CastleSiege/CastleHuntDrawing.cpp	Admin	right	0x64a2bb	a window on the right edge, drawn by 0x5f7440 under the right canvas
+game/CastleSiege/CastleRegistrationDrawing.cpp	RegistrationTabs	right	0x64dd27	a window on the right edge, drawn by 0x5f7440 under the right canvas
+game/CastleSiege/CastleSeniorDrawing.cpp	DrawTheTaxRates	right	0x668230	a window on the right edge, drawn by 0x5f7440 under the right canvas
+game/CastleSiege/CastleSeniorDrawing.cpp	NpcIcon	right	0x662010	a window on the right edge, drawn by 0x5f7440 under the right canvas
+game/CastleSiege/CastleSeniorDrawing.cpp	Tabs	right	0x6694c0	a window on the right edge, drawn by 0x5f7440 under the right canvas
+game/CastleSiege/SiegeControlsDrawing.cpp	DrawWeaponChoice	right	0x44e930	the siege weapon window, on the right edge with the windows
+game/CastleSiege/SiegeControlsDrawing.cpp	Quad	caller	0x44e930	a helper: it draws on the canvas its caller set
+game/CastleSiege/SiegePanelDrawing.cpp	DrawBase	right	0x410261	the siege panel at x 489, against the right edge (its step reads the same canvas)
+game/CastleSiege/SiegePanelDrawing.cpp	DrawMemberPoints	right	0x4125b0	the siege panel at x 489, against the right edge (its step reads the same canvas)
+game/CastleSiege/SiegePanelDrawing.cpp	DrawTheActorDots	right	0x40f850	the siege panel at x 489, against the right edge (its step reads the same canvas)
+game/CastleSiege/SiegePanelDrawing.cpp	Quad	caller	0x4125b0	a helper: it draws on the canvas its caller set
+game/ChaosMix/JewelBundleList.cpp	DrawTheFrame	right	0x46ebe0	a window on the right edge, drawn by 0x5f7440 under the right canvas
+game/ChaosMix/JewelBundleList.cpp	DrawTheRow	right	0x46f020	a window on the right edge, drawn by 0x5f7440 under the right canvas
+game/ChaosMix/JewelBundleList.cpp	Quad	caller	0x621b60	a helper: it draws on the canvas its caller set
+game/Chat/ChatBubbleDraw.cpp	DrawTheBubbleRows	projected	0x5567ff	over the heads, placed by the projection
+game/Chat/ChatBubbleDraw.cpp	DrawTheShopHeader	projected	0x5563a4	over the heads, placed by the projection
+game/Chat/ChatLogDraw.cpp	Button	caller	0x45d230	a helper: it draws on the canvas its caller set
+game/Chat/ChatLogDraw.cpp	DrawTheFilterTitle	left	0x479080	the chat log, from the left edge
+game/Chat/ChatLogDraw.cpp	DrawTheRow	left	0x45cbb0	the chat log, from the left edge
+game/Chat/ChatLogDraw.cpp	DrawTheSides	left	0x479080	the chat log, from the left edge
+game/Chat/ChatLogDraw.cpp	DrawTheThumb	left	0x479080	the chat log, from the left edge
+game/Chat/ChatLogDraw.cpp	Quad	caller	0x621b60	a helper: it draws on the canvas its caller set
+game/Events/Crywolf/CrywolfInterfaceDrawing.cpp	DrawTheAltars	center	0x437113	the Crywolf interface, centered on the world
+game/Events/Crywolf/CrywolfInterfaceDrawing.cpp	DrawTheBoss	center	0x437369	the Crywolf interface, centered on the world
+game/Events/Crywolf/CrywolfInterfaceDrawing.cpp	DrawTheCrywolfContract	center	0x436264	the Crywolf interface, centered on the world
+game/Events/Crywolf/CrywolfInterfaceDrawing.cpp	DrawTheNotice	center	0x436b97	the Crywolf interface, centered on the world
+game/Events/Crywolf/CrywolfInterfaceDrawing.cpp	DrawTheRank	center	0x436dba	the Crywolf interface, centered on the world
+game/Events/Crywolf/CrywolfInterfaceDrawing.cpp	DrawTheResults	center	0x4366dc	the Crywolf interface, centered on the world
+game/Events/Crywolf/CrywolfInterfaceDrawing.cpp	DrawTheState	center	0x4370a8	the Crywolf interface, centered on the world
+game/FrontEnd/CharacterBalloons.cpp	CharacterBalloons::Draw	stretch	0x63ca47	the balloons over the selection characters, placed by the projection; M4 decides
+game/FrontEnd/CharacterBalloons.cpp	DrawLine	caller	0x5542f0	a helper: it draws on the canvas its caller set
+game/FrontEnd/CreateCharacterWindow.cpp	CreateCharacterWindow::Draw	stretch	0x620a00	front end: the whole screen until M4 anchors it
+game/FrontEnd/CreateCharacterWindow.cpp	CreateCharacterWindow::DrawAttributes	stretch	0x63d1a0	front end: the whole screen until M4 anchors it
+game/FrontEnd/CreateCharacterWindow.cpp	CreateCharacterWindow::DrawBase	stretch	0x63d1a0	front end: the whole screen until M4 anchors it
+game/FrontEnd/CreateCharacterWindow.cpp	CreateCharacterWindow::DrawDescription	stretch	0x63d1a0	front end: the whole screen until M4 anchors it
+game/FrontEnd/CreateCharacterWindow.cpp	CreateCharacterWindow::DrawTheName	stretch	0x63d1a0	front end: the whole screen until M4 anchors it
+game/FrontEnd/CreditsWindow.cpp	CreditsWindow::Draw	stretch	0x66a050	front end: the whole screen until M4 anchors it
+game/FrontEnd/CreditsWindow.cpp	DrawCentered	caller	0x5542f0	a helper: it draws on the canvas its caller set
+game/FrontEnd/EscapeWindow.cpp	EscapeWindow::Draw	stretch	0x6478c0	front end: the whole screen until M4 anchors it
+game/FrontEnd/LoginWindow.cpp	LoginWindow::Draw	stretch	0x6415c0	front end: the whole screen until M4 anchors it
+game/FrontEnd/OptionsWindow.cpp	DrawAt	caller	0x5542f0	a helper: it draws on the canvas its caller set
+game/FrontEnd/OptionsWindow.cpp	OptionsWindow::Draw	stretch	0x5542f0	front end: the whole screen until M4 anchors it
+game/FrontEnd/SelectionBar.cpp	SelectionBar::Draw	stretch	0x620a00	front end: the whole screen until M4 anchors it
+game/FrontEnd/ServerListWindow.cpp	ServerListWindow::DrawBoxAndDescription	stretch	0x645ba0	front end: the whole screen until M4 anchors it
+game/FrontEnd/ServerListWindow.cpp	ServerListWindow::DrawButtons	stretch	0x66a090	front end: the whole screen until M4 anchors it
+game/FrontEnd/ServerListWindow.cpp	ServerListWindow::DrawGroupTwentyTexts	stretch	0x6451d0	front end: the whole screen until M4 anchors it
+game/Guild/GuildDrawing.cpp	DrawInTheMiddle	caller	0x5542f0	a helper: it draws on the canvas its caller set
+game/Guild/GuildDrawing.cpp	DrawTheLine	caller	0x5542f0	a helper: it draws on the canvas its caller set
+game/Guild/GuildWindow.cpp	DrawInTheTabBox	caller	0x5542f0	a helper: it draws on the canvas its caller set
+game/Guild/GuildWindow.cpp	DrawTheTabs	right	0x651f1c	a window on the right edge, drawn by 0x5f7440 under the right canvas
+game/Guild/GuildWindowTabs.cpp	DrawInTheBox	caller	0x5542f0	a helper: it draws on the canvas its caller set
+game/Guild/GuildWindowTabs.cpp	DrawTheListHead	right	0x46be20	a window on the right edge, drawn by 0x5f7440 under the right canvas
+game/Guild/GuildWindowTabs.cpp	DrawTheMemberRow	right	0x46d050	a window on the right edge, drawn by 0x5f7440 under the right canvas
+game/Guild/GuildWindowTabs.cpp	DrawTheRowBand	right	0x46c2c0	a window on the right edge, drawn by 0x5f7440 under the right canvas
+game/Guild/SecondGuildWindow.cpp	DrawInTheBox	caller	0x5542f0	a helper: it draws on the canvas its caller set
+game/Guild/SecondGuildWindow.cpp	QuadAt	caller	0x621b60	a helper: it draws on the canvas its caller set
+game/Hud/Dialogs/GameDialogDrawing.cpp	DrawText	caller	0x554180	a helper: it draws on the canvas its caller set
+game/Hud/Dialogs/GameDialogDrawing.cpp	DrawTheArrow	center	0x62db60	the dialogs (0x62db60), centered
+game/Hud/Dialogs/GameDialogDrawing.cpp	DrawTheGlow	center	0x62e2ce	the dialogs (0x62db60), centered
+game/Hud/Dialogs/GameDialogDrawing.cpp	DrawTheVolume	center	0x62e1ba	the dialogs (0x62db60), centered
+game/Hud/GameCharacterHud.cpp	DrawCentered	caller	0x554180	a helper: it draws on the canvas its caller set
+game/Hud/GameCharacterHud.cpp	DrawFromLeft	caller	0x554180	a helper: it draws on the canvas its caller set
+game/Hud/GameCommandsWindow.cpp	DrawTheCheckbox	right	0x463090	a window on the right edge, drawn by 0x5f7440 under the right canvas
+game/Hud/GameHud.cpp	DrawHudText	caller	0x465950	a helper: it draws on the canvas its caller set
+game/Hud/GameHud.cpp	DrawSand	stretch	0x622000	the sands and the smoke, over the whole screen
+game/Hud/GameHud.cpp	DrawTheExperience	center	0x5abe3b	the experience fill, on the bottom bar
+game/Hud/GameHud.cpp	DrawTheMapBanner	center	0x65dd70	the map's name banner, centered
+game/Hud/GameHud.cpp	DrawTheSkillDelay	center	0x5531d0	the current skill's delay, on the bottom bar
+game/Hud/GameHud.cpp	DrawTheTurningRepairCursor	projected	0x5ac6d4	the repair cursor, at the mouse
+game/Hud/GameHud.cpp	Quad	caller	0x621b60	a helper: it draws on the canvas its caller set
+game/Hud/GameInventoryHud.cpp	DrawText	caller	0x554180	a helper: it draws on the canvas its caller set
+game/Hud/GameInventoryHud.cpp	DrawTextCenteredInBox	caller	0x554180	a helper: it draws on the canvas its caller set
+game/Hud/GameInventoryHud.cpp	DrawTheOthersNameAndArrow	right	0x5f4430	a window on the right edge, drawn by 0x5f7440 under the right canvas
+game/Hud/GameInventoryHud.cpp	DrawTheShopStatus	right	0x5f310f	a window on the right edge, drawn by 0x5f7440 under the right canvas
+game/Hud/GameMoveWindow.cpp	DrawTheDestination	left	0x44955b	a row of the /move window
+game/Hud/GameMoveWindow.cpp	DrawTheMoveWindow	left	0x448fa3	the /move window, an overlay of 0x5b0550 at the left edge
+game/Messenger/LetterPortrait.cpp	DrawTheBlankPortrait	center	0x497c22	the letters, old windows on the center canvas
+game/Party/GamePartyWindow.cpp	DrawTheListRow	right	0x5e3c80	a window on the right edge, drawn by 0x5f7440 under the right canvas
+game/Party/GamePartyWindow.cpp	DrawTheMemberLife	right	0x5f0f71	a member's bar, on the world's right edge
+game/Party/GamePartyWindow.cpp	DrawThePartyLife	right	0x5a89e5	the party's bars, on the world's right edge (0x5a89b0)
+game/Party/GamePartyWindow.cpp	DrawThePartyList	right	0x5f130a	a window on the right edge, drawn by 0x5f7440 under the right canvas
+game/PersonalShop/ShopSigns.cpp	DrawTheRow	projected	0x452d50	the shop signs over the sellers, placed by the projection
+game/Pets/GamePetWindow.cpp	DrawTheFrameLines	right	0x424759	a window on the right edge, drawn by 0x5f7440 under the right canvas
+game/Pets/GamePetWindow.cpp	DrawTheLevelAndLife	right	0x4149da	a window on the right edge, drawn by 0x5f7440 under the right canvas
+game/Pets/GamePetWindow.cpp	DrawTheRavenHud	right	0x4182e0	the raven's top-right label, with the windows
+game/Pets/GamePetWindow.cpp	Quad	caller	0x621b60	a helper: it draws on the canvas its caller set
+game/Quests/QuestWindowDrawing.cpp	Quad	caller	0x621b60	a helper: it draws on the canvas its caller set
+game/Scenes/CharacterSelectScene.cpp	Background	caller	0x621b60	a helper: it draws on the canvas its caller set
+game/Scenes/CharacterSelectScene.cpp	CharacterSelectScene::DrawTheBackgrounds	stretch	0x6219b0	front end: the whole screen until M4 anchors it
+game/Scenes/LoadingScene.cpp	LoadingScene::Render	stretch	0x640580	front end: the whole screen until M4 anchors it
+game/Scenes/LoginScene.cpp	Background	caller	0x621b60	a helper: it draws on the canvas its caller set
+game/Scenes/LoginScene.cpp	LoginScene::DrawTexts	stretch	0x634c60	front end: the whole screen until M4 anchors it
+game/Scenes/LoginScene.cpp	LoginScene::DrawTheBackgrounds	stretch	0x621a90	front end: the whole screen until M4 anchors it
+game/Scenes/LoginScene.cpp	LoginScene::DrawTheSands	stretch	0x634c60	front end: the whole screen until M4 anchors it
+game/Scenes/WorldLoadingScene.cpp	WorldLoadingScene::Render	stretch	0x6356f0	the loading screen, over the whole screen until M4
+game/Social/GameSocialDrawing.cpp	DrawTheDuelScore	center	0x5a6cd6	the duel score, centered on the world
+game/Tooltips/GameTooltips.cpp	DrawLine	caller	0x465950	the tooltip box: right for the hovered item, center for the sale, the canvas its caller set
+game/Tooltips/GameTooltips.cpp	DrawTheFrame	caller	0x5af1f5	the tooltip box: right for the hovered item, center for the sale, the canvas its caller set
+game/Ui/Button.cpp	Button::DrawLabel	caller	0x63c7bf	a helper: it draws on the canvas its caller set
+game/Ui/FriendWindowsDraw.cpp	DrawCenteredInABox	caller	0x465950	a helper: it draws on the canvas its caller set
+game/Ui/FriendWindowsDraw.cpp	DrawInABox	caller	0x465950	a helper: it draws on the canvas its caller set
+game/Ui/FriendWindowsDraw.cpp	DrawTheColumnBar	center	0x492500	the friends window, an old window on the center canvas
+game/Ui/FriendWindowsDraw.cpp	DrawTheFriendTab	center	0x49cc20	the friends window, an old window on the center canvas
+game/Ui/FriendWindowsDraw.cpp	DrawTheFriendsWindow	center	0x492500	the friends window, an old window on the center canvas
+game/Ui/FriendWindowsDraw.cpp	DrawTheLettersTab	center	0x4a0a30	the friends window, an old window on the center canvas
+game/Ui/FriendWindowsDraw.cpp	DrawTheTabBottom	center	0x49cc20	the friends window, an old window on the center canvas
+game/Ui/GameCursor.cpp	DrawGameCursor	projected	0x5ac2d0	the cursor, at the mouse over the whole screen
+game/Ui/GameWindowDrawing.cpp	DrawClipped	caller	0x467060	a helper: it draws on the canvas its caller set
+game/Ui/GameWindowDrawing.cpp	DrawInBoxWithoutMeasure	caller	0x465950	a helper: it draws on the canvas its caller set
+game/Ui/GameWindowDrawing.cpp	DrawTextWithoutMeasure	caller	0x5f0be0	a helper: it draws on the canvas its caller set
+game/Ui/GameWindowDrawing.cpp	DrawTheFrame	caller	0x471532	a helper: it draws on the canvas its caller set
+game/Ui/GameWindowDrawing.cpp	Quad	caller	0x5f0be0	a helper: it draws on the canvas its caller set
+game/Ui/HudPrimitives.cpp	DrawGauge	caller	0x6218f0	a helper: it draws on the canvas its caller set
+game/Ui/HudPrimitives.cpp	DrawHelp	caller	0x554346	a helper: it draws on the canvas its caller set
+game/Ui/HudPrimitives.cpp	DrawNumber	caller	0x62191e	a helper: it draws on the canvas its caller set
+game/Ui/HudText.cpp	DrawHudLine	caller	0x554180	a helper: it draws on the canvas its caller set
+game/Ui/LetterWindowsDraw.cpp	DrawRightAligned	caller	0x5542f0	a helper: it draws on the canvas its caller set
+game/Ui/LetterWindowsDraw.cpp	DrawTheChatRowsOfTheList	center	0x4a5750	the letter and chat windows, old windows on the center canvas
+game/Ui/LetterWindowsDraw.cpp	DrawTheChatWindow	center	0x492500	the letter and chat windows, old windows on the center canvas
+game/Ui/LetterWindowsDraw.cpp	DrawTheChatsInTheList	center	0x492500	the letter and chat windows, old windows on the center canvas
+game/Ui/LetterWindowsDraw.cpp	DrawTheListSeparator	center	0x491ba0	the letter and chat windows, old windows on the center canvas
+game/Ui/LetterWindowsDraw.cpp	DrawTheReadWindow	center	0x492500	the letter and chat windows, old windows on the center canvas
+game/Ui/LetterWindowsDraw.cpp	DrawTheWriteWindow	center	0x6c8e5c	the letter and chat windows, old windows on the center canvas
+game/Ui/MenuBar.cpp	MenuBar::Draw	stretch	0x641000	front end: the whole screen until M4 anchors it
+game/Ui/MessageArea.cpp	DrawTheMessageArea	left	0x6c8eb4	the message area, from the left edge
+game/Ui/MessageArea.cpp	DrawTheNotices	center	0x554810	the server's notices, centered (Chat/GameMessages.cpp sets the canvas)
+game/Ui/NoticeWindow.cpp	DrawOneText	caller	0x642f44	a helper: it draws on the canvas its caller set
+game/Ui/NoticeWindow.cpp	DrawTwoTexts	caller	0x6429b0	a helper: it draws on the canvas its caller set
+game/Ui/NoticeWindow.cpp	NoticeWindow::Draw	stretch	0x642f00	front end: the whole screen until M4 anchors it
+game/Ui/OldWindowDraw.cpp	DrawOldEditTextColumns	center	0x490390	the old windows (0x490390), on the center canvas
+game/Ui/OldWindowDraw.cpp	DrawText	caller	0x5542f0	a helper: it draws on the canvas its caller set
+game/Ui/OldWindowDraw.cpp	DrawTheCheckbox	center	0x490390	the old windows (0x490390), on the center canvas
+game/Ui/OldWindowDraw.cpp	DrawTheChosenRow	center	0x490390	the old windows (0x490390), on the center canvas
+game/Ui/OldWindowDraw.cpp	DrawTheEdges	center	0x492180	the old windows (0x490390), on the center canvas
+game/Ui/OldWindowDraw.cpp	DrawTheEditBar	center	0x490390	the old windows (0x490390), on the center canvas
+game/Ui/OldWindowDraw.cpp	DrawTheListBar	center	0x461a53	the old windows (0x490390), on the center canvas
+game/Ui/OldWindowDraw.cpp	DrawTheOldEdit	center	0x468260	the old windows (0x490390), on the center canvas
+game/Ui/OldWindowDraw.cpp	DrawTheShadow	center	0x490390	the old windows (0x490390), on the center canvas
+game/Ui/OldWindowDraw.cpp	DrawTheTabHeaders	center	0x490390	the old windows (0x490390), on the center canvas
+game/Ui/OldWindowDraw.cpp	DrawTheTitle	center	0x459c70	the old windows (0x490390), on the center canvas
+game/Ui/OldWindowDraw.cpp	DrawTheTitleEdges	center	0x490390	the old windows (0x490390), on the center canvas
+game/Ui/OldWindowDraw.cpp	Quad	caller	0x621b60	a helper: it draws on the canvas its caller set
+game/Ui/SlideBanner.cpp	DrawTheQueue	center	0x46a540	the Slide.bmd banner, over the bar and as wide as it
+game/Ui/SlideBanner.cpp	DrawTheStrip	center	0x46a5c3	the Slide.bmd banner, over the bar and as wide as it
