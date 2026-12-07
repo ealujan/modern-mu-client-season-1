@@ -198,6 +198,21 @@ TEST(ScreenLayout, SceneViewportUsesTheFullWidth)
     EXPECT_EQ(layout.SceneViewport({0, 25, 640, 430}), glm::ivec4(0, 57, 1920, 967));
 }
 
+// A front-end scene's 2D behind and over its pass: the screen's width over the center canvas's rows, as SceneViewport.
+TEST(ScreenLayout, SceneSpansTheWidthOverTheCenterRows)
+{
+    const ScreenLayout layout = ScreenLayout::For({1600, 1280});
+    const CanvasTransform scene = layout.Transform(Canvas::Scene);
+    const CanvasTransform center = layout.Transform(Canvas::Center);
+    EXPECT_EQ(scene.canvas, Canvas::Scene);
+    EXPECT_EQ(scene.area, (PixelSize{1600, 1200}));
+    EXPECT_EQ(scene.offsetX, 0);
+    EXPECT_EQ(scene.offsetY, center.offsetY);
+    EXPECT_EQ(scene.Y(25.0f), center.Y(25.0f));
+    EXPECT_EQ(scene.X(640.0f), 1600.0f);
+    EXPECT_EQ(ScreenLayout::For({1024, 768}).Transform(Canvas::Scene).canvas, Canvas::Stretch);
+}
+
 // The items' 3D in a window on the right canvas: 480 + x · 2.25, rows from the top.
 TEST(ScreenLayout, PanelViewportOnTheRightCanvas)
 {

@@ -3,6 +3,7 @@
 #include "Core/PixelSize.h"
 #include "Input/InputState.h"
 #include "Input/Key.h"
+#include "Render/CanvasTransform.h"
 #include "Ui/Widget.h"
 
 #include <algorithm>
@@ -169,13 +170,18 @@ void StickToAnEdge(const DraggedHead& head, const NewUiWindow& other, Core::Pixe
 }
 } // namespace
 
-std::optional<Point> MouseOfTheTurn(NewUiTurn turn, const Input::InputState& input, Core::PixelSize screen)
+Point MouseOfTheWindows(const NewUiTurn& turn, const Input::InputState& input, Core::PixelSize screen)
+{
+    return turn.canvas ? MouseInPixels(input, *turn.canvas) : MouseInPixels(input, screen);
+}
+
+std::optional<Point> MouseOfTheTurn(const NewUiTurn& turn, const Input::InputState& input, Core::PixelSize screen)
 {
     if (!turn.mouse)
     {
         return std::nullopt;
     }
-    return MouseInPixels(input, screen);
+    return MouseOfTheWindows(turn, input, screen);
 }
 
 bool NewUiWindow::Hit(WindowHit hit, Point mouse, Core::PixelSize screen) const
@@ -281,12 +287,19 @@ void NewUi::MoveToTheTail(NewUiWindow& window)
 void NewUi::Step(const Input::InputState& input, Core::PixelSize screen, const StepWindow& step,
                  const std::function<void()>& buttonClicked)
 {
+    Step(input, Render::CanvasTransform{.screen = screen, .area = screen}, step, buttonClicked);
+}
+
+void NewUi::Step(const Input::InputState& input, const Render::CanvasTransform& canvas, const StepWindow& step,
+                 const std::function<void()>& buttonClicked)
+{
     if (m_mode == NewUiMode::None || m_entries.empty())
     {
         return;
     }
     m_hasTheMouse = false;
-    const Point mouse = MouseInPixels(input, screen);
+    const Core::PixelSize screen = canvas.area;
+    const Point mouse = MouseInPixels(input, canvas);
     if (input.WasPressed(Input::MouseButton::Left))
     {
         FocusThePressed(mouse, screen);
@@ -320,9 +333,11 @@ void NewUi::Step(const Input::InputState& input, Core::PixelSize screen, const S
         {
             Drag(*entry, input, mouse, screen);
         }
-        step(*window,
-             NewUiTurn{
-                 .buttons = buttons, .mouse = window == attended, .logic = focused, .buttonClicked = buttonClicked});
+        step(*window, NewUiTurn{.buttons = buttons,
+                                .mouse = window == attended,
+                                .logic = focused,
+                                .buttonClicked = buttonClicked,
+                                .canvas = canvas});
         if (!window->IsOpen())
         {
             MoveToTheTail(*window);

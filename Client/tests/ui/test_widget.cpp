@@ -3,12 +3,17 @@
 #include "Core/PixelSize.h"
 #include "Input/InputEvent.h"
 #include "Input/InputState.h"
+#include "Render/CanvasTransform.h"
+#include "Render/ScreenLayout.h"
+#include "Render/SpriteBatch.h"
+#include "Render/SpriteVertex.h"
 #include "Render/TextureSlot.h"
 #include "Assets/SceneTextures.h"
 #include "support/UiInput.h"
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <limits>
 
 namespace
@@ -17,6 +22,10 @@ using Client::Assets::TextureBufferSize;
 using Client::Core::PixelSize;
 using Client::Input::InputEvent;
 using Client::Input::InputState;
+using Client::Render::Canvas;
+using Client::Render::CanvasTransform;
+using Client::Render::ScreenLayout;
+using Client::Render::SpriteBatch;
 using Client::Render::TextureSlot;
 using Client::Ui::MouseInPixels;
 using Client::Ui::PixelImage;
@@ -55,6 +64,59 @@ TEST(WidgetTest, ANanMouseIsZero)
                            .y = std::numeric_limits<float>::infinity()});
 
     EXPECT_EQ(MouseInPixels(input, Screen640), (Point{0, 479}));
+}
+
+// On the center canvas of 1,920 × 1,080 (240 to 1,680): the pixel from its corner, clamped to its area, which is the
+// windows' screen.
+TEST(WidgetTest, OnACanvasTheMouseIsReadFromItsCorner)
+{
+    const CanvasTransform center = ScreenLayout::For({1920, 1080}).Transform(Canvas::Center);
+    InputState input;
+    Client::Tests::MoveMouse(input, 250, 30);
+    EXPECT_EQ(MouseInPixels(input, center), (Point{10, 30}));
+
+    Client::Tests::MoveMouse(input, 100, 1100);
+    EXPECT_EQ(MouseInPixels(input, center), (Point{0, 1079}));
+    Client::Tests::MoveMouse(input, 1900, 5);
+    EXPECT_EQ(MouseInPixels(input, center), (Point{1439, 5}));
+}
+
+// On the whole screen, the canvas reads as the screen does.
+TEST(WidgetTest, OnTheWholeScreenTheCanvasMouseIsTheScreens)
+{
+    InputState input;
+    Client::Tests::MoveMouse(input, -5, 700);
+    EXPECT_EQ(MouseInPixels(input, CanvasTransform{.screen = Screen640, .area = Screen640}), (Point{0, 479}));
+}
+
+// A full-screen window's darkening covers the whole window from any canvas, and the canvas stays.
+TEST(WidgetTest, TheDarkeningCoversTheWholeScreen)
+{
+    SpriteBatch batch;
+    batch.Begin({1920, 1080});
+    const CanvasTransform center = ScreenLayout::For({1920, 1080}).Transform(Canvas::Center);
+    batch.SetCanvas(center);
+
+    Client::Ui::DarkenTheWholeScreen(batch, 0.5f);
+
+    ASSERT_EQ(batch.Vertices().size(), 6u);
+    float left = 1e9f;
+    float right = -1e9f;
+    float bottom = 1e9f;
+    float top = -1e9f;
+    for (const Client::Render::SpriteVertex& vertex : batch.Vertices())
+    {
+        left = std::min(left, vertex.x);
+        right = std::max(right, vertex.x);
+        bottom = std::min(bottom, vertex.y);
+        top = std::max(top, vertex.y);
+        EXPECT_EQ(vertex.color.alpha, 0.5f);
+    }
+    EXPECT_EQ(left, 0.0f);
+    EXPECT_EQ(right, 1920.0f);
+    EXPECT_EQ(bottom, 0.0f);
+    EXPECT_EQ(top, 1080.0f);
+    EXPECT_EQ(batch.ActiveCanvas(), center);
 }
 
 // Like PtInRect: the left and top edges belong to the rectangle; the right and bottom ones do not.

@@ -2,11 +2,16 @@
 
 #include "Core/PixelSize.h"
 #include "Input/InputState.h"
+#include "Render/CanvasScope.h"
+#include "Render/CanvasTransform.h"
+#include "Render/SpriteVertex.h"
+#include "Render/SpriteBatch.h"
 #include "Render/TextureSlot.h"
 #include "Render/UiImage.h"
 #include "Assets/SceneTextures.h"
 
 #include <algorithm>
+#include <optional>
 
 namespace Client::Ui
 {
@@ -37,6 +42,24 @@ bool Rect::Contains(Point point) const
 Point MouseInPixels(const Input::InputState& input, Core::PixelSize screen)
 {
     return Point{ClampToPixel(input.MouseX(), screen.width), ClampToPixel(input.MouseY(), screen.height)};
+}
+
+Point MouseInPixels(const Input::InputState& input, const Render::CanvasTransform& canvas)
+{
+    return Point{ClampToPixel(input.MouseX() - static_cast<float>(canvas.offsetX), canvas.area.width),
+                 ClampToPixel(input.MouseY() - static_cast<float>(canvas.offsetY), canvas.area.height)};
+}
+
+void DarkenTheWholeScreen(Render::SpriteBatch& sprites, float alpha)
+{
+    const Render::CanvasScope whole(sprites, Render::Canvas::Stretch);
+    const Core::PixelSize screen = sprites.Screen();
+    sprites.Image(Render::UiImage{.slot = std::nullopt,
+                                  .x = 0,
+                                  .y = 0,
+                                  .width = screen.width,
+                                  .height = screen.height,
+                                  .color = Render::Color{.red = 0.0f, .green = 0.0f, .blue = 0.0f, .alpha = alpha}});
 }
 
 Render::UiImage PixelImage(Render::TextureSlot slot, Rect area, Assets::TextureBufferSize buffer)

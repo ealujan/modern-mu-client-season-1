@@ -4,6 +4,8 @@
 #include "Core/PixelSize.h"
 #include "Crt/CrtRandom.h"
 #include "Input/InputState.h"
+#include "Render/CanvasScope.h"
+#include "Render/CanvasTransform.h"
 #include "Render/SpriteBatch.h"
 #include "Render/TextureSlot.h"
 #include "Render/UiImage.h"
@@ -118,17 +120,20 @@ Core::Expected<void, std::string> LoadingScene::LoadModels()
     return m_models->Load(m_context.dataRoot, m_context.textures, m_context.log);
 }
 
+// The 800 × 600 design on the center canvas, with black beside it (ADR 0031).
 void LoadingScene::Render(Render::Frame::SceneCanvas& canvas)
 {
+    const Render::CanvasScope center(canvas.sprites, Render::Canvas::Center);
+    const Core::PixelSize screen = canvas.sprites.Screen();
     canvas.sprites.SetBlend(Render::BlendMode::Alpha);
     for (const LoadingImage& image : Images)
     {
-        canvas.sprites.Image(ImageOf(image, m_textures, canvas.screen));
+        canvas.sprites.Image(ImageOf(image, m_textures, screen));
     }
     // 0x640580(actual, 10): the width is 656 · actual / 10, in unsigned integers (with actual from 0 to 10, the same as
     // signed), and 0x647370(width, 0, 1) sets it: the right u reaches the width, without half a texel. The bottom v
     // already reached 15 / th: 0x6402d0 builds it 4 wide and calls 0x647370(0, 15, 2).
-    Render::UiImage bar = ImageOf(Bar, m_textures, canvas.screen);
+    Render::UiImage bar = ImageOf(Bar, m_textures, screen);
     bar.width = Bar.width * m_progress / LoadingAdvances;
     bar.resizedWidth = true;
     bar.resizedHeight = true;

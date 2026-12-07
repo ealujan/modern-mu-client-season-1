@@ -40,9 +40,12 @@
 #include "Render/OriginalQuad.h"
 #include "Render/OriginalSkewedQuad.h"
 #include "Render/Billboard.h"
+#include "Render/CanvasScope.h"
+#include "Render/CanvasTransform.h"
 #include "Render/ModelBatch.h"
 #include "Render/PackedColor.h"
 #include "Render/Pass3D.h"
+#include "Render/ScreenLayout.h"
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
@@ -1626,39 +1629,39 @@ void LoginScene::StepTheWindow(Ui::NewUiWindow& window, Ui::NewUiTurn turn, cons
     // The original passes each window the frame's milliseconds; MuRet, the step's (Q-C490).
     const double stepMs =
         std::chrono::duration<double, std::milli>(CharacterWorld().Time().Length()).count(); // 0x65fc30
+    const Core::PixelSize screen = WindowCanvas().area;
     if (&window == &m_notice)
     {
-        if (const std::optional<Ui::NoticeId> closed = m_notice.Step(input, m_screen, turn))
+        if (const std::optional<Ui::NoticeId> closed = m_notice.Step(input, screen, turn))
         {
             OnNoticeClosed(*closed);
         }
     }
     else if (&window == &m_escape)
     {
-        if (const std::optional<FrontEnd::EscapeWindowEvent> event = m_escape.Step(input, m_screen, stepMs, turn))
+        if (const std::optional<FrontEnd::EscapeWindowEvent> event = m_escape.Step(input, screen, stepMs, turn))
         {
             OnEscapeEvent(*event);
         }
     }
     else if (&window == &m_options)
     {
-        if (const std::optional<FrontEnd::OptionsEvent> event =
-                m_options.Step(input, m_screen, stepMs,
-                               Hud::OptionsSettingsOf(CharacterWorld(), CharacterWorld().States().chat), turn))
+        if (const std::optional<FrontEnd::OptionsEvent> event = m_options.Step(
+                input, screen, stepMs, Hud::OptionsSettingsOf(CharacterWorld(), CharacterWorld().States().chat), turn))
         {
             OnOptionsEvent(*event);
         }
     }
     else if (&window == &m_menuBar)
     {
-        if (const std::optional<Ui::MenuBarClick> click = m_menuBar.Step(input, m_screen, turn))
+        if (const std::optional<Ui::MenuBarClick> click = m_menuBar.Step(input, screen, turn))
         {
             OnMenuBarClick(*click);
         }
     }
     else if (&window == &m_serverList)
     {
-        if (const std::optional<FrontEnd::ServerClick> click = m_serverList.Step(input, m_screen, turn))
+        if (const std::optional<FrontEnd::ServerClick> click = m_serverList.Step(input, screen, turn))
         {
             OnServerClick(*click);
         }
@@ -1666,22 +1669,27 @@ void LoginScene::StepTheWindow(Ui::NewUiWindow& window, Ui::NewUiTurn turn, cons
     else if (&window == &m_login)
     {
         if (const std::optional<FrontEnd::LoginRequest> request =
-                m_login.Step(input, m_screen, turn, m_context.clipboard))
+                m_login.Step(input, screen, turn, m_context.clipboard))
         {
             OnLoginRequest(*request);
         }
     }
     else if (&window == &m_credits)
     {
-        FollowTheCredits(m_credits.Step(input, m_screen, stepMs, turn));
+        FollowTheCredits(m_credits.Step(input, screen, stepMs, turn));
     }
 }
 
 void LoginScene::StepTheWindows(const Input::InputState& input)
 {
     m_ui.Step(
-        input, m_screen, [&](Ui::NewUiWindow& window, Ui::NewUiTurn turn) { StepTheWindow(window, turn, input); },
+        input, WindowCanvas(), [&](Ui::NewUiWindow& window, Ui::NewUiTurn turn) { StepTheWindow(window, turn, input); },
         [&] { CharacterWorld().RequestSound(ButtonClickSound); });
+}
+
+Render::CanvasTransform LoginScene::WindowCanvas() const
+{
+    return Render::ScreenLayout::For(m_screen).Transform(Render::Canvas::Center);
 }
 
 void LoginScene::OnOptionsEvent(const FrontEnd::OptionsEvent& event)
@@ -1830,15 +1838,18 @@ StageResult LoginScene::PlaceTheCamera(DrawFrame& draw)
     cameraInput.scene = Terrain::CullingScene::Login;
     cameraInput.map = m_world ? m_world->map : EmberMap;
     m_drawnCamera = Camera::StepGameCamera(CameraState(), cameraInput);
-    draw.pass = Render::MakePass3D(draw.canvas.screen, Camera::WorldViewport, m_drawnCamera);
+    draw.pass = Render::MakePass3D(draw.canvas.screen,
+                                   Render::ScreenLayout::For(draw.canvas.screen).SceneViewport(Camera::WorldViewport),
+                                   0, m_drawnCamera);
     return FrameFlow::Next;
 }
 
-// 1 and 2: the normal blend, the white and the two backgrounds. 3: the end of the 2D (0x621a90); the pass that draws
-// nothing, from 0x620db0(0, 0, w, 48), does not go.
+// 1 and 2: the normal blend, the white and the two backgrounds, behind the pass across its width. 3: the end of the 2D
+// (0x621a90); the pass that draws nothing, from 0x620db0(0, 0, w, 48), does not go.
 StageResult LoginScene::DrawTheBackgrounds(DrawFrame& draw)
 {
     Render::SpriteBatch& sprites = draw.canvas.sprites;
+    const Render::CanvasScope scene(sprites, Render::Canvas::Scene);
     sprites.SetBlend(Render::BlendMode::Alpha);
     sprites.SetColor(White);
     sprites.Quad(Background(0x15, 0.0f));
@@ -1892,10 +1903,11 @@ StageResult LoginScene::DrawTheEyePass(DrawFrame& draw)
     return FrameFlow::Next;
 }
 
-// 5: the two sands, additive.
+// 5: the two sands, additive, over the pass across its width.
 StageResult LoginScene::DrawTheSands(DrawFrame& draw)
 {
     Render::SpriteBatch& sprites = draw.canvas.sprites;
+    const Render::CanvasScope scene(sprites, Render::Canvas::Scene);
     sprites.SetBlend(Render::BlendMode::Alpha);
     sprites.SetColor(HalfWhite);
     sprites.SetBlend(Render::BlendMode::Additive);
@@ -1928,15 +1940,17 @@ StageResult LoginScene::DrawTheWindows(DrawFrame& draw)
 {
     Render::Frame::SceneCanvas& canvas = draw.canvas;
     Render::SpriteBatch& sprites = canvas.sprites;
+    const Render::CanvasScope center(sprites, Render::Canvas::Center);
+    const Core::PixelSize screen = sprites.Screen();
     for (Ui::NewUiWindow* window : m_ui.DrawOrder())
     {
         if (window == &m_serverList)
         {
-            m_serverList.Draw(sprites, canvas.text, canvas.screen);
+            m_serverList.Draw(sprites, canvas.text, screen);
         }
         else if (window == &m_menuBar)
         {
-            m_menuBar.Draw(sprites, canvas.screen);
+            m_menuBar.Draw(sprites, screen);
         }
         else if (window == &m_login)
         {
@@ -1946,24 +1960,24 @@ StageResult LoginScene::DrawTheWindows(DrawFrame& draw)
                                                   .textColors = draw.hud->textColors,
                                                   .arrowHeld = m_context.input != nullptr &&
                                                                Ui::AnArrowIsDown(*m_context.input)},
-                         canvas.screen);
+                         screen);
         }
         else if (window == &m_notice)
         {
-            m_notice.Draw(sprites, canvas.text, canvas.screen);
+            m_notice.Draw(sprites, canvas.text, screen);
         }
         else if (window == &m_escape)
         {
-            m_escape.Draw(sprites, canvas.text, canvas.screen);
+            m_escape.Draw(sprites, canvas.text, screen);
         }
         else if (window == &m_options)
         {
-            m_options.Draw(sprites, canvas.text, canvas.screen,
+            m_options.Draw(sprites, canvas.text, screen,
                            Hud::OptionsSettingsOf(CharacterWorld(), CharacterWorld().States().chat));
         }
         else if (window == &m_credits)
         {
-            m_credits.Draw(sprites, canvas.text, canvas.screen);
+            m_credits.Draw(sprites, canvas.text, screen);
         }
     }
     return FrameFlow::Next;
@@ -2386,31 +2400,40 @@ void LoginScene::DrawTheMessages(Render::Frame::SceneCanvas& canvas, Kernel::Hud
 {
     if (m_context.world == nullptr)
         return;
-    const Ui::Point mouse =
-        m_context.input != nullptr ? Ui::MouseInReferenceUnits(*m_context.input, canvas.screen) : Ui::Point{};
+    const Render::CanvasScope left(canvas.sprites, Render::Canvas::Left);
+    const Ui::Point mouse = m_context.input != nullptr
+                                ? Ui::MouseInReferenceUnits(*m_context.input, Render::ScreenLayout::For(canvas.screen),
+                                                            Render::Canvas::Left)
+                                : Ui::Point{};
     Chat::DrawTheMessages(*m_context.world, m_context.world->States().chat, hud, canvas.sprites, canvas.text, mouse,
                           false);
 }
 
+// The two texts meet at the middle, on the center canvas; the version, at the left edge, on the left one.
 void LoginScene::DrawTexts(Render::Frame::SceneCanvas& canvas) const
 {
     Render::Frame::ITextDrawer& text = canvas.text;
-    if (m_left)
     {
-        const Render::Text::TextExtent extent = text.Measure(LoginTextStyle.font, *m_left);
-        text.Draw(Render::Text::RightAlignedAt(TextSplit, extent, canvas.screen),
-                  Render::Text::BottomAlignedAt(TextBottom, extent, canvas.screen), *m_left, LoginTextStyle);
-    }
-    if (m_right)
-    {
-        const Render::Text::TextExtent extent = text.Measure(LoginTextStyle.font, *m_right);
-        text.Draw(TextSplit, Render::Text::BottomAlignedAt(TextBottom, extent, canvas.screen), *m_right,
-                  LoginTextStyle);
+        const Render::CanvasScope center(canvas.sprites, Render::Canvas::Center);
+        const Core::PixelSize screen = canvas.sprites.Screen();
+        if (m_left)
+        {
+            const Render::Text::TextExtent extent = text.Measure(LoginTextStyle.font, *m_left);
+            text.Draw(Render::Text::RightAlignedAt(TextSplit, extent, screen),
+                      Render::Text::BottomAlignedAt(TextBottom, extent, screen), *m_left, LoginTextStyle);
+        }
+        if (m_right)
+        {
+            const Render::Text::TextExtent extent = text.Measure(LoginTextStyle.font, *m_right);
+            text.Draw(TextSplit, Render::Text::BottomAlignedAt(TextBottom, extent, screen), *m_right, LoginTextStyle);
+        }
     }
     if (m_version)
     {
+        const Render::CanvasScope left(canvas.sprites, Render::Canvas::Left);
         const Render::Text::TextExtent extent = text.Measure(LoginTextStyle.font, *m_version);
-        text.Draw(0, Render::Text::BottomAlignedAt(TextBottom, extent, canvas.screen), *m_version, LoginTextStyle);
+        text.Draw(0, Render::Text::BottomAlignedAt(TextBottom, extent, canvas.sprites.Screen()), *m_version,
+                  LoginTextStyle);
     }
 }
 

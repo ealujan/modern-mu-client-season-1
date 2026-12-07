@@ -22,6 +22,7 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
@@ -108,6 +109,33 @@ TEST(WorldLoadingSceneTest, DrawsTheFourTilesAndGoesToTheGame)
     EXPECT_FLOAT_EQ(events[3].vertices[0].x, 400.0f);
     EXPECT_FLOAT_EQ(events[3].vertices[0].y, 88.0f);
     EXPECT_EQ(tested.scene.Next(), SceneId::Game);
+}
+
+// On 1,920 × 1,080 the 800 × 600 mosaic lies on the center canvas, 240 to 1,680, with black beside it (ADR 0031).
+TEST(WorldLoadingSceneTest, AWideScreenDrawsTheMosaicOnTheCenterCanvas)
+{
+    Harness tested;
+    ASSERT_TRUE(tested.scene.Enter().HasValue());
+    tested.target.SetScreen({1920, 1080});
+
+    auto& canvas = tested.target.BeginFrame(std::chrono::milliseconds{40});
+    tested.scene.Render(canvas);
+    tested.target.Present();
+
+    const std::vector<FrameEvent>& events = tested.target.frames.back().events;
+    ASSERT_EQ(events.size(), 4u);
+    float left = 1e9f;
+    float right = -1e9f;
+    for (const FrameEvent& event : events)
+    {
+        for (const auto& vertex : event.vertices)
+        {
+            left = std::min(left, vertex.x);
+            right = std::max(right, vertex.x);
+        }
+    }
+    EXPECT_EQ(left, 240.0f);
+    EXPECT_EQ(right, 1680.0f);
 }
 
 TEST(WorldLoadingSceneTest, ReleasesItsFourImages)

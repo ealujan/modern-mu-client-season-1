@@ -334,14 +334,14 @@ std::optional<CreateWindowEvent> CreateCharacterWindow::Step(const Input::InputS
     return std::nullopt;
 }
 
-void CreateCharacterWindow::DrawBase(Render::SpriteBatch& sprites, Core::PixelSize screen) const
+void CreateCharacterWindow::DrawBase(Render::SpriteBatch& sprites) const
 {
     if (!m_open)
     {
         return;
     }
     sprites.SetBlend(Render::BlendMode::Alpha);
-    sprites.Image(BlackBox(Area(0, 0, screen.width, screen.height), BaseAlpha));
+    Ui::DarkenTheWholeScreen(sprites, BaseAlpha);
 }
 
 void CreateCharacterWindow::Draw(Render::SpriteBatch& sprites, Render::Frame::ITextDrawer& text, Core::PixelSize screen)

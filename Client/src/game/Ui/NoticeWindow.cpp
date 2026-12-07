@@ -7,12 +7,10 @@
 #include "Input/Key.h"
 #include "Render/PackedColor.h"
 #include "Render/SpriteBatch.h"
-#include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/TextLayout.h"
 #include "Render/Text/TextStyle.h"
 #include "Render/TextureSlot.h"
-#include "Render/UiImage.h"
 #include "Render/Frame/ITextDrawer.h"
 #include "Ui/GameText.h"
 #include "Ui/NewUi.h"
@@ -246,13 +244,7 @@ void NoticeWindow::Draw(Render::SpriteBatch& sprites, Render::Frame::ITextDrawer
     }
     Place(screen);
     sprites.SetBlend(Render::BlendMode::Alpha);
-    sprites.Image(
-        Render::UiImage{.slot = std::nullopt,
-                        .x = 0,
-                        .y = 0,
-                        .width = screen.width,
-                        .height = screen.height,
-                        .color = Render::Color{.red = 0.0f, .green = 0.0f, .blue = 0.0f, .alpha = BaseAlpha}});
+    DarkenTheWholeScreen(sprites, BaseAlpha);
     const Rect& box = m_layout.box;
     sprites.Image(PixelImage(BoxSlot, box, m_sizes(BoxSlot)));
     // 0x642f00: the box, the rows, the code box and its field, and the buttons.

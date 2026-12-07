@@ -1,7 +1,8 @@
 # Wide screens: more resolutions, widescreen and the world to the screen's edges
 
-- **Status:** design for Emanuel's review. Implementation starts after the 60 FPS project (plan
-  [`2026-12-04-smooth-60-fps.md`](../plans/2026-12-04-smooth-60-fps.md)), as he asked.
+- **Status:** implemented on 2026-12-07 in the plan's four stacked milestones (PRs #715, #716, #718 and the front
+  end's), after the 60 FPS project (plan [`2026-12-04-smooth-60-fps.md`](../plans/2026-12-04-smooth-60-fps.md)), as he
+  asked; his look at his own monitor is pending.
 - **Plan:** [`2026-12-04-wide-screens.md`](../plans/2026-12-04-wide-screens.md).
 
 ## The ask

@@ -2,6 +2,8 @@
 
 #include "Core/PixelSize.h"
 #include "Input/InputState.h"
+#include "Render/CanvasTransform.h"
+#include "Render/ScreenLayout.h"
 #include "Ui/Widget.h"
 
 #include "support/UiInput.h"
@@ -407,6 +409,32 @@ TEST(NewUiTest, NearTheBottomOfAnotherWindowItSticksUnderIt)
     DragTo(ui, input, Point{150, 155});
 
     EXPECT_EQ(dragged.Bounds(Screen640), (Rect{150, 150, 100, 100}));
+}
+
+// On the center canvas of 1,920 × 1,080 (240 to 1,680), the windows lay out on its area and read the mouse from its
+// corner: a press over the window at pixel 300 raises it, and its turn carries the canvas.
+TEST(NewUiTest, OnACanvasTheWindowsReadTheMouseThere)
+{
+    FakeWindow window{Rect{50, 50, 100, 100}};
+    NewUi ui;
+    const std::array<NewUiWindow*, 1> windows{&window};
+    ui.Build(NewUiMode::Login, windows);
+    window.Open();
+    const Client::Render::CanvasTransform center =
+        Client::Render::ScreenLayout::For({1920, 1080}).Transform(Client::Render::Canvas::Center);
+    InputState input;
+    Client::Tests::MoveMouse(input, 300, 60);
+    Client::Tests::PressLeft(input);
+
+    std::vector<Turn> turns;
+    ui.Step(input, center, [&](NewUiWindow& stepped, NewUiTurn turn) { turns.push_back({&stepped, turn}); });
+
+    ASSERT_EQ(turns.size(), 1U);
+    EXPECT_TRUE(turns[0].turn.mouse);
+    EXPECT_TRUE(turns[0].turn.logic);
+    EXPECT_EQ(turns[0].turn.canvas, center);
+    EXPECT_EQ(Client::Ui::MouseOfTheTurn(turns[0].turn, input, center.area), (Point{60, 60}));
+    EXPECT_TRUE(ui.HasTheMouse());
 }
 
 TEST(NewUiTest, AWindowWithoutTheMouseSeesNone)

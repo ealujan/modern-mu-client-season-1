@@ -93,7 +93,7 @@ public:
 
     // 0x66a050: the full-screen black base with alpha 0x80. The preview goes between this and
     // Draw, which is not darkened.
-    void DrawBase(Render::SpriteBatch& sprites, Core::PixelSize screen) const;
+    void DrawBase(Render::SpriteBatch& sprites) const;
     // 0x63e0a0 after the preview: the name background, the attributes box and the strip,
     // the seven buttons, the attributes, the description and the field.
     void Draw(Render::SpriteBatch& sprites, Render::Frame::ITextDrawer& text, Core::PixelSize screen);

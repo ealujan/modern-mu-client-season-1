@@ -14,7 +14,9 @@ namespace Client::Render
 // Where a 2D piece is drawn. Stretch: the original's mapping over the whole screen. Left, Center and Right: the canvas
 // on that edge. Projected: what comes from the world, placed and sized as Stretch, since its boxes are measured from
 // its text with the same ratios. What the original centers on a world width of 0x5bb8d0 takes Center: with the windows
-// on Right, the middle of that width on Center is the middle of the world they leave free.
+// on Right, the middle of that width on Center is the middle of the world they leave free. Scene: the screen's width
+// over the center canvas's rows, where a front-end scene's 3D is drawn (ScreenLayout::SceneViewport), for the 2D that
+// lies behind or over it.
 enum class Canvas : std::uint8_t
 {
     Stretch,
@@ -22,6 +24,7 @@ enum class Canvas : std::uint8_t
     Center,
     Right,
     Projected,
+    Scene,
 };
 
 // A canvas is the original's 2D on a screen of `area` pixels, moved to (offsetX, offsetY) on the window's `screen`.

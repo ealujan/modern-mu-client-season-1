@@ -463,6 +463,23 @@ ADR 0031 holds the design M3 ended with; where it differs from the tasks above:
 - [ ] **Step 4: Run** `ctest -R "login|selection|loading|credits|create|golden"` and the canvas check: PASS.
 - [ ] **Step 5: Commit** `feat(front-end): anchor the login, selection, loading and credits`.
 
+### M4 as built
+
+ADR 0031's sixth decision holds the design; where it differs from Task 9:
+
+- **No `UiImage` change.** The 800 × 600 screens lay out on the batch's screen, which is the canvas's area under
+  `CanvasScope`, so the loading screens, the world loading and the credits only draw under Center.
+- **A fifth canvas, Scene,** for the 2D that lies behind or over a front-end pass (the backgrounds and the login's
+  sands): the screen's width over Center's rows, matching `SceneViewport`, so the picture behind the 3D has no gap
+  beside it.
+- **The windows' mouse.** The new UI reads it on the canvas (`NewUi::Step` with a canvas puts it in each turn) and
+  clamps it to the area, so the full-screen windows (Esc, options, notices, credits, create) keep it anywhere; their
+  darkening goes through `Ui::DarkenTheWholeScreen` over the whole screen. Nothing at the edge of a canvas is
+  clickable (the bars start 22 and 30 pixels in).
+- **Tests** live with each scene's fixture instead of a new file: `test_login_scene_session.cpp`,
+  `test_character_select_scene.cpp`, `test_loading_scene.cpp`, `test_world_loading_scene.cpp`, plus `test_widget.cpp`,
+  `test_new_ui.cpp` and `test_screen_layout.cpp`.
+
 ### Task 10: docs and the visual check
 
 **Files:**

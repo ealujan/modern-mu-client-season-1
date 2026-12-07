@@ -22,9 +22,11 @@
 #include "Models/Animation.h"
 #include "Models/Skeleton.h"
 #include "Models/Skinning.h"
+#include "Render/CanvasTransform.h"
 #include "Render/ModelBatch.h"
 #include "Render/ModelVertex.h"
 #include "Render/Pass3D.h"
+#include "Render/ScreenLayout.h"
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
 #include "Render/TextureSlot.h"
@@ -68,6 +70,7 @@
 #include "FrontEnd/EscapeWindow.h"
 #include "Ui/MessageArea.h"
 #include "FrontEnd/OptionsWindow.h"
+#include "FrontEnd/SelectionBar.h"
 #include "Ui/Widget.h"
 #include "Camera/GameCamera.h"
 #include "Terrain/TerrainCulling.h"
@@ -2744,6 +2747,48 @@ TEST(CharacterSelectSceneTest, TheWindowDrawsThePreviewInItsOwnPass)
     ASSERT_NE(base, events.end());
     EXPECT_LT(base, preview);
     EXPECT_LT(preview, back);
+}
+
+// On 1,920 × 1,080 (ADR 0031): the pass spans the screen's width over the 4:3 rows, the bar's buttons lie on the center
+// canvas (240 to 1,680) and read the mouse there, and the create window's preview takes its viewport through that
+// canvas, under a darkening of the whole screen.
+TEST(CharacterSelectSceneTest, AWideScreenAnchorsTheBarAndThePreview)
+{
+    constexpr PixelSize Wide{1920, 1080};
+    Harness tested;
+    ASSERT_NO_FATAL_FAILURE(WriteNewFace(tested, 1));
+    tested.target.SetScreen(Wide);
+    ASSERT_NO_FATAL_FAILURE(tested.ReachTheChoice());
+    const Client::Render::ScreenLayout layout = Client::Render::ScreenLayout::For(Wide);
+    const Client::Render::CanvasTransform center = layout.Transform(Client::Render::Canvas::Center);
+
+    const std::vector<FrameEvent> chosen = tested.Frame();
+    const std::vector<FrameEvent> scene = ModelPasses(chosen);
+    ASSERT_EQ(scene.size(), 1u);
+    EXPECT_EQ(scene[0].pass->viewport, layout.SceneViewport({0, 25, 640, 430}));
+    const auto create = std::ranges::find(chosen, std::optional<TextureSlot>{TextureSlot{0xf}}, &FrameEvent::texture);
+    ASSERT_NE(create, chosen.end());
+    EXPECT_GE(std::ranges::min(create->vertices, {}, &Client::Render::SpriteVertex::x).x, 240.0f);
+
+    // The new UI lays its buttons out in pixels of its screen, the canvas's area.
+    const Client::Ui::Rect button = Client::FrontEnd::LayoutSelectionBar(center.area).create;
+    tested.ClickAt({static_cast<float>(center.offsetX + button.x + button.width / 2),
+                    static_cast<float>(center.offsetY + button.y + button.height / 2)});
+
+    const std::vector<FrameEvent> events = tested.Frame();
+    EXPECT_TRUE(ShowsTheCreateWindow(events));
+    const std::vector<FrameEvent> passes = ModelPasses(events);
+    ASSERT_EQ(passes.size(), 2u);
+    EXPECT_EQ(passes[1].pass->viewport,
+              layout.PanelViewport(Client::Render::Canvas::Center,
+                                   Client::FrontEnd::PreviewViewport(
+                                       Client::FrontEnd::LayoutCreateWindow(center.area, 1).box, center.area)));
+    const auto base = std::ranges::find_if(
+        events, [](const FrameEvent& event)
+        { return event.kind == Kind::Quad && !event.texture && event.vertices[0].color.alpha == 128.0f / 255.0f; });
+    ASSERT_NE(base, events.end());
+    EXPECT_EQ(std::ranges::min(base->vertices, {}, &Client::Render::SpriteVertex::x).x, 0.0f);
+    EXPECT_EQ(std::ranges::max(base->vertices, {}, &Client::Render::SpriteVertex::x).x, 1920.0f);
 }
 
 // The preview follows the window's class (0x63d7c0 → 0x63e3e0), with its scale: the Elf's is 9.1 and the Dark

@@ -24,6 +24,9 @@
 #include "Protocol/Session/BuildConstants.h"
 #include "Protocol/Session/Login.h"
 #include "Protocol/Session/ServerList.h"
+#include "Render/CanvasTransform.h"
+#include "Render/Pass3D.h"
+#include "Render/ScreenLayout.h"
 #include "Render/SpriteBatch.h"
 #include "Models/Cloth.h"
 #include "Render/TextureSlot.h"
@@ -246,6 +249,31 @@ std::vector<std::byte> CreditFile(std::initializer_list<CreditRecord> records)
 int MiddleX(const Rect& rect)
 {
     return rect.x + rect.width / 2;
+}
+
+// The leftmost and rightmost x of the quads with `slot`.
+std::pair<float, float> XSpanOf(const std::vector<FrameEvent>& events, std::optional<TextureSlot> slot)
+{
+    std::pair<float, float> span{1e9f, -1e9f};
+    for (const FrameEvent& event : events)
+    {
+        if (event.kind != FrameEvent::Kind::Quad || event.texture != slot)
+            continue;
+        for (const auto& vertex : event.vertices)
+        {
+            span.first = std::min(span.first, vertex.x);
+            span.second = std::max(span.second, vertex.x);
+        }
+    }
+    return span;
+}
+
+// `rect` of a canvas, on the screen.
+Rect OnTheScreen(Rect rect, const Client::Render::CanvasTransform& canvas)
+{
+    rect.x += canvas.offsetX;
+    rect.y += canvas.offsetY;
+    return rect;
 }
 
 int MiddleY(const Rect& rect)
@@ -577,6 +605,43 @@ TEST(LoginSceneSessionTest, TheBarStepsWithTheList)
     ASSERT_EQ(Harness::QuadsOf(tested.Frame(), NoticeBoxSlot), 1u);
     tested.HoverOn(bar.credit);
     EXPECT_EQ(Harness::TopV(tested.Frame(), CreditSlot), 0.5f / height);
+}
+
+// On 1,920 × 1,080 (ADR 0031): the backgrounds and the pass span the screen's width over the 4:3 rows, the windows lie
+// on the center canvas (240 to 1,680) and read the mouse there, and the Esc one darkens the whole screen.
+TEST(LoginSceneSessionTest, AWideScreenAnchorsTheWindowsOnTheCenterCanvas)
+{
+    constexpr PixelSize Wide{1920, 1080};
+    Harness tested;
+    tested.target.SetScreen(Wide);
+    ASSERT_NO_FATAL_FAILURE(tested.ReachTheList(ServerListOf({{400, 100}})));
+    const std::vector<FrameEvent> events = tested.Frame();
+    const Client::Render::ScreenLayout layout = Client::Render::ScreenLayout::For(Wide);
+    const Client::Render::CanvasTransform center = layout.Transform(Client::Render::Canvas::Center);
+
+    EXPECT_EQ(XSpanOf(events, TextureSlot{0x15}).first, 0.0f);
+    EXPECT_EQ(XSpanOf(events, TextureSlot{0x16}).second, 1920.0f);
+    const auto pass = std::ranges::find_if(events, [](const FrameEvent& event)
+                                           { return event.kind == Kind::Models && event.pass.has_value(); });
+    ASSERT_NE(pass, events.end());
+    EXPECT_EQ(pass->pass->viewport, layout.SceneViewport({0, 25, 640, 430}));
+    for (const TextureSlot slot : {GroupButtonSlot, MenuSlot, CreditSlot})
+    {
+        SCOPED_TRACE(slot.value);
+        const auto [left, right] = XSpanOf(events, slot);
+        EXPECT_GE(left, 240.0f);
+        EXPECT_LE(right, 1680.0f);
+    }
+
+    const Client::Ui::MenuBarLayout bar = Client::Ui::LayoutMenuBar(center.area);
+    const std::size_t sent = tested.socket.sent.size();
+    tested.ClickOn(OnTheScreen(bar.credit, center));
+    EXPECT_EQ(tested.socket.sent.size(), sent + 8u);
+    tested.ClickOn(OnTheScreen(bar.menu, center));
+    const std::vector<FrameEvent> escape = tested.Frame();
+    EXPECT_EQ(Harness::QuadsOf(escape, EscapeButtonSlot), 3u);
+    EXPECT_GE(XSpanOf(escape, EscapeButtonSlot).first, 240.0f);
+    EXPECT_EQ(XSpanOf(escape, std::nullopt), (std::pair<float, float>{0.0f, 1920.0f}));
 }
 
 // And with the account (Q-C84): the account is on top, but the mouse belongs to the first from the top that has it

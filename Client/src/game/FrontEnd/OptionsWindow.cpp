@@ -284,7 +284,7 @@ std::optional<OptionsEvent> OptionsWindow::Step(const Input::InputState& input, 
         return std::nullopt;
     }
     // 0x644730: the sliders first, with the mouse of 0x640850.
-    const Ui::Point raw = Ui::MouseInPixels(input, screen);
+    const Ui::Point raw = Ui::MouseOfTheWindows(turn, input, screen);
     for (Ui::Slider& slider : m_sliders)
     {
         slider.Step(input, raw, elapsedMs, turn.buttonClicked);
@@ -335,13 +335,7 @@ void OptionsWindow::Draw(Render::SpriteBatch& sprites, Render::Frame::ITextDrawe
     }
     Place(screen);
     sprites.SetBlend(Render::BlendMode::Alpha);
-    sprites.Image(
-        Render::UiImage{.slot = std::nullopt,
-                        .x = 0,
-                        .y = 0,
-                        .width = screen.width,
-                        .height = screen.height,
-                        .color = Render::Color{.red = 0.0f, .green = 0.0f, .blue = 0.0f, .alpha = BaseAlpha}});
+    Ui::DarkenTheWholeScreen(sprites, BaseAlpha);
     sprites.SetColor(Render::Color{});
     for (const Render::UiImage& image : StoneFrameImages(m_layout.frame, TopSlot, TopHeight, m_sizes))
     {

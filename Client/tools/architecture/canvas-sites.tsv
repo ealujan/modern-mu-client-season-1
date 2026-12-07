@@ -30,23 +30,22 @@ game/Events/Crywolf/CrywolfInterfaceDrawing.cpp	DrawTheNotice	center	0x436b97	th
 game/Events/Crywolf/CrywolfInterfaceDrawing.cpp	DrawTheRank	center	0x436dba	the Crywolf interface, centered on the world
 game/Events/Crywolf/CrywolfInterfaceDrawing.cpp	DrawTheResults	center	0x4366dc	the Crywolf interface, centered on the world
 game/Events/Crywolf/CrywolfInterfaceDrawing.cpp	DrawTheState	center	0x4370a8	the Crywolf interface, centered on the world
-game/FrontEnd/CharacterBalloons.cpp	CharacterBalloons::Draw	stretch	0x63ca47	the balloons over the selection characters, placed by the projection; M4 decides
+game/FrontEnd/CharacterBalloons.cpp	CharacterBalloons::Draw	projected	0x63ca47	the balloons over the selection characters, placed by the projection over the whole screen
 game/FrontEnd/CharacterBalloons.cpp	DrawLine	caller	0x5542f0	a helper: it draws on the canvas its caller set
-game/FrontEnd/CreateCharacterWindow.cpp	CreateCharacterWindow::Draw	stretch	0x620a00	front end: the whole screen until M4 anchors it
-game/FrontEnd/CreateCharacterWindow.cpp	CreateCharacterWindow::DrawAttributes	stretch	0x63d1a0	front end: the whole screen until M4 anchors it
-game/FrontEnd/CreateCharacterWindow.cpp	CreateCharacterWindow::DrawBase	stretch	0x63d1a0	front end: the whole screen until M4 anchors it
-game/FrontEnd/CreateCharacterWindow.cpp	CreateCharacterWindow::DrawDescription	stretch	0x63d1a0	front end: the whole screen until M4 anchors it
-game/FrontEnd/CreateCharacterWindow.cpp	CreateCharacterWindow::DrawTheName	stretch	0x63d1a0	front end: the whole screen until M4 anchors it
-game/FrontEnd/CreditsWindow.cpp	CreditsWindow::Draw	stretch	0x66a050	front end: the whole screen until M4 anchors it
+game/FrontEnd/CreateCharacterWindow.cpp	CreateCharacterWindow::Draw	center	0x620a00	a login or selection window, on the center canvas the scene sets
+game/FrontEnd/CreateCharacterWindow.cpp	CreateCharacterWindow::DrawAttributes	center	0x63d1a0	a login or selection window, on the center canvas the scene sets
+game/FrontEnd/CreateCharacterWindow.cpp	CreateCharacterWindow::DrawDescription	center	0x63d1a0	a login or selection window, on the center canvas the scene sets
+game/FrontEnd/CreateCharacterWindow.cpp	CreateCharacterWindow::DrawTheName	center	0x63d1a0	a login or selection window, on the center canvas the scene sets
+game/FrontEnd/CreditsWindow.cpp	CreditsWindow::Draw	center	0x66a050	the credits, an 800 x 600 design on the center canvas; their black covers the whole screen
 game/FrontEnd/CreditsWindow.cpp	DrawCentered	caller	0x5542f0	a helper: it draws on the canvas its caller set
-game/FrontEnd/EscapeWindow.cpp	EscapeWindow::Draw	stretch	0x6478c0	front end: the whole screen until M4 anchors it
-game/FrontEnd/LoginWindow.cpp	LoginWindow::Draw	stretch	0x6415c0	front end: the whole screen until M4 anchors it
+game/FrontEnd/EscapeWindow.cpp	EscapeWindow::Draw	center	0x6478c0	a login or selection window, on the center canvas the scene sets; its darkening covers the whole screen
+game/FrontEnd/LoginWindow.cpp	LoginWindow::Draw	center	0x6415c0	a login or selection window, on the center canvas the scene sets
 game/FrontEnd/OptionsWindow.cpp	DrawAt	caller	0x5542f0	a helper: it draws on the canvas its caller set
-game/FrontEnd/OptionsWindow.cpp	OptionsWindow::Draw	stretch	0x5542f0	front end: the whole screen until M4 anchors it
-game/FrontEnd/SelectionBar.cpp	SelectionBar::Draw	stretch	0x620a00	front end: the whole screen until M4 anchors it
-game/FrontEnd/ServerListWindow.cpp	ServerListWindow::DrawBoxAndDescription	stretch	0x645ba0	front end: the whole screen until M4 anchors it
-game/FrontEnd/ServerListWindow.cpp	ServerListWindow::DrawButtons	stretch	0x66a090	front end: the whole screen until M4 anchors it
-game/FrontEnd/ServerListWindow.cpp	ServerListWindow::DrawGroupTwentyTexts	stretch	0x6451d0	front end: the whole screen until M4 anchors it
+game/FrontEnd/OptionsWindow.cpp	OptionsWindow::Draw	center	0x5542f0	a login or selection window, on the center canvas the scene sets; its darkening covers the whole screen
+game/FrontEnd/SelectionBar.cpp	SelectionBar::Draw	center	0x620a00	a login or selection window, on the center canvas the scene sets
+game/FrontEnd/ServerListWindow.cpp	ServerListWindow::DrawBoxAndDescription	center	0x645ba0	a login or selection window, on the center canvas the scene sets
+game/FrontEnd/ServerListWindow.cpp	ServerListWindow::DrawButtons	center	0x66a090	a login or selection window, on the center canvas the scene sets
+game/FrontEnd/ServerListWindow.cpp	ServerListWindow::DrawGroupTwentyTexts	center	0x6451d0	a login or selection window, on the center canvas the scene sets
 game/Guild/GuildDrawing.cpp	DrawInTheMiddle	caller	0x5542f0	a helper: it draws on the canvas its caller set
 game/Guild/GuildDrawing.cpp	DrawTheLine	caller	0x5542f0	a helper: it draws on the canvas its caller set
 game/Guild/GuildWindow.cpp	DrawInTheTabBox	caller	0x5542f0	a helper: it draws on the canvas its caller set
@@ -89,13 +88,13 @@ game/Pets/GamePetWindow.cpp	DrawTheRavenHud	right	0x4182e0	the raven's top-right
 game/Pets/GamePetWindow.cpp	Quad	caller	0x621b60	a helper: it draws on the canvas its caller set
 game/Quests/QuestWindowDrawing.cpp	Quad	caller	0x621b60	a helper: it draws on the canvas its caller set
 game/Scenes/CharacterSelectScene.cpp	Background	caller	0x621b60	a helper: it draws on the canvas its caller set
-game/Scenes/CharacterSelectScene.cpp	CharacterSelectScene::DrawTheBackgrounds	stretch	0x6219b0	front end: the whole screen until M4 anchors it
-game/Scenes/LoadingScene.cpp	LoadingScene::Render	stretch	0x640580	front end: the whole screen until M4 anchors it
+game/Scenes/CharacterSelectScene.cpp	CharacterSelectScene::DrawTheBackgrounds	scene	0x6219b0	the backgrounds behind the selection pass, across its width
+game/Scenes/LoadingScene.cpp	LoadingScene::Render	center	0x640580	the loading screen, an 800 x 600 design on the center canvas with black beside it
 game/Scenes/LoginScene.cpp	Background	caller	0x621b60	a helper: it draws on the canvas its caller set
-game/Scenes/LoginScene.cpp	LoginScene::DrawTexts	stretch	0x634c60	front end: the whole screen until M4 anchors it
-game/Scenes/LoginScene.cpp	LoginScene::DrawTheBackgrounds	stretch	0x621a90	front end: the whole screen until M4 anchors it
-game/Scenes/LoginScene.cpp	LoginScene::DrawTheSands	stretch	0x634c60	front end: the whole screen until M4 anchors it
-game/Scenes/WorldLoadingScene.cpp	WorldLoadingScene::Render	stretch	0x6356f0	the loading screen, over the whole screen until M4
+game/Scenes/LoginScene.cpp	LoginScene::DrawTexts	center	0x634c60	the two texts meeting at the middle; the version, at the left edge, on the left canvas
+game/Scenes/LoginScene.cpp	LoginScene::DrawTheBackgrounds	scene	0x621a90	the backgrounds behind the login pass, across its width
+game/Scenes/LoginScene.cpp	LoginScene::DrawTheSands	scene	0x634c60	the sands over the login pass, across its width
+game/Scenes/WorldLoadingScene.cpp	WorldLoadingScene::Render	center	0x6356f0	the world loading screen, an 800 x 600 design on the center canvas with black beside it
 game/Social/GameSocialDrawing.cpp	DrawTheDuelScore	center	0x5a6cd6	the duel score, centered on the world
 game/Tooltips/GameTooltips.cpp	DrawLine	caller	0x465950	the tooltip box: right for the hovered item, center for the sale, the canvas its caller set
 game/Tooltips/GameTooltips.cpp	DrawTheFrame	caller	0x5af1f5	the tooltip box: right for the hovered item, center for the sale, the canvas its caller set
@@ -124,12 +123,12 @@ game/Ui/LetterWindowsDraw.cpp	DrawTheChatsInTheList	center	0x492500	the letter a
 game/Ui/LetterWindowsDraw.cpp	DrawTheListSeparator	center	0x491ba0	the letter and chat windows, old windows on the center canvas
 game/Ui/LetterWindowsDraw.cpp	DrawTheReadWindow	center	0x492500	the letter and chat windows, old windows on the center canvas
 game/Ui/LetterWindowsDraw.cpp	DrawTheWriteWindow	center	0x6c8e5c	the letter and chat windows, old windows on the center canvas
-game/Ui/MenuBar.cpp	MenuBar::Draw	stretch	0x641000	front end: the whole screen until M4 anchors it
+game/Ui/MenuBar.cpp	MenuBar::Draw	center	0x641000	a login or selection window, on the center canvas the scene sets
 game/Ui/MessageArea.cpp	DrawTheMessageArea	left	0x6c8eb4	the message area, from the left edge
 game/Ui/MessageArea.cpp	DrawTheNotices	center	0x554810	the server's notices, centered (Chat/GameMessages.cpp sets the canvas)
 game/Ui/NoticeWindow.cpp	DrawOneText	caller	0x642f44	a helper: it draws on the canvas its caller set
 game/Ui/NoticeWindow.cpp	DrawTwoTexts	caller	0x6429b0	a helper: it draws on the canvas its caller set
-game/Ui/NoticeWindow.cpp	NoticeWindow::Draw	stretch	0x642f00	front end: the whole screen until M4 anchors it
+game/Ui/NoticeWindow.cpp	NoticeWindow::Draw	center	0x642f00	a login or selection window, on the center canvas the scene sets; its darkening covers the whole screen
 game/Ui/OldWindowDraw.cpp	DrawOldEditTextColumns	center	0x490390	the old windows (0x490390), on the center canvas
 game/Ui/OldWindowDraw.cpp	DrawText	caller	0x5542f0	a helper: it draws on the canvas its caller set
 game/Ui/OldWindowDraw.cpp	DrawTheCheckbox	center	0x490390	the old windows (0x490390), on the center canvas
@@ -145,3 +144,4 @@ game/Ui/OldWindowDraw.cpp	DrawTheTitleEdges	center	0x490390	the old windows (0x4
 game/Ui/OldWindowDraw.cpp	Quad	caller	0x621b60	a helper: it draws on the canvas its caller set
 game/Ui/SlideBanner.cpp	DrawTheQueue	center	0x46a540	the Slide.bmd banner, over the bar and as wide as it
 game/Ui/SlideBanner.cpp	DrawTheStrip	center	0x46a5c3	the Slide.bmd banner, over the bar and as wide as it
+game/Ui/Widget.cpp	DarkenTheWholeScreen	stretch	0x66a050	the full-screen windows' darkening, over the whole screen whatever canvas the caller set

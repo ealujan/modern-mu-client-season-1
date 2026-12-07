@@ -214,12 +214,7 @@ void CreditsWindow::Draw(Render::SpriteBatch& sprites, Render::Frame::ITextDrawe
     m_close.MoveTo(Ui::Point{m_layout.close.x, m_layout.close.y});
     sprites.SetBlend(Render::BlendMode::Alpha);
     // 0x66a050: the base of 0x669c70 with alpha at 0xff (0x63f13b).
-    sprites.Image(Render::UiImage{.slot = std::nullopt,
-                                  .x = 0,
-                                  .y = 0,
-                                  .width = screen.width,
-                                  .height = screen.height,
-                                  .color = Render::Color{.red = 0.0f, .green = 0.0f, .blue = 0.0f, .alpha = 1.0f}});
+    Ui::DarkenTheWholeScreen(sprites, 1.0f);
     sprites.SetColor(Render::Color{});
     // 0x63f6c8: +0x40, +0xe8, +0x190 and +0x238 (0x647650).
     for (std::uint16_t half = 0; half < 2; ++half)

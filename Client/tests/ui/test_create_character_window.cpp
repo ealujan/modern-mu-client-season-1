@@ -251,7 +251,7 @@ TEST(CreateCharacterWindowTest, TheDrawGoesBaseBacksButtonsAndTexts)
     batch.Begin(Screen640);
     Client::Tests::RecordingTextDrawer text(batch);
 
-    window.DrawBase(batch, Screen640);
+    window.DrawBase(batch);
     window.Draw(batch, text, Screen640);
 
     const std::uint16_t marker = Client::Tests::TextMarkerSlot.value;

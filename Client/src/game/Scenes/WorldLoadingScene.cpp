@@ -1,10 +1,13 @@
 #include "Scenes/WorldLoadingScene.h"
 
 #include "Core/Expected.h"
+#include "Core/PixelSize.h"
 #include "Input/InputState.h"
 #include "Models/Cloth.h"
 #include "Models/LogicalAccess.h"
 #include "Movement/GameMovementState.h"
+#include "Render/CanvasScope.h"
+#include "Render/CanvasTransform.h"
 #include "Render/SpriteBatch.h"
 #include "Render/TextureSlot.h"
 #include "Render/UiImage.h"
@@ -85,8 +88,11 @@ void WorldLoadingScene::Step(const Input::InputState& /*input*/)
     m_done = m_drawn;
 }
 
+// The 800 × 600 design on the center canvas, with black beside it (ADR 0031).
 void WorldLoadingScene::Render(Render::Frame::SceneCanvas& canvas)
 {
+    const Render::CanvasScope center(canvas.sprites, Render::Canvas::Center);
+    const Core::PixelSize screen = canvas.sprites.Screen();
     canvas.sprites.SetBlend(Render::BlendMode::Alpha);
     for (const Tile& tile : Tiles)
     {
@@ -98,8 +104,8 @@ void WorldLoadingScene::Render(Render::Frame::SceneCanvas& canvas)
                                              .height = tile.height,
                                              .textureWidth = static_cast<float>(buffer.width),
                                              .textureHeight = static_cast<float>(buffer.height),
-                                             .scaleX = Render::DesignScale(canvas.screen.width, MosaicWidth),
-                                             .scaleY = Render::DesignScale(canvas.screen.height, MosaicHeight)});
+                                             .scaleX = Render::DesignScale(screen.width, MosaicWidth),
+                                             .scaleY = Render::DesignScale(screen.height, MosaicHeight)});
     }
     m_drawn = true;
 }

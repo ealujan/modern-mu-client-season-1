@@ -25,6 +25,15 @@ qué la cámara usa la distancia anterior al suavizado; cómo dibujar desde el h
 consumir otro paso de cámara; y qué prueba un oráculo emulado cuando su `FSIN` puede diferir del
 hardware. Pendiente de Emanuel, como los otros ejemplos trabajados.
 
+## Pantallas anchas (2026-12-07)
+
+Resueltas por Claude, con el [plan](../superpowers/plans/2026-12-04-wide-screens.md) en cuatro PRs apilados: el recorte
+del mundo por el aspecto real (#715), los modos de pantalla y `--resolution` (#716), el 2D del juego en lienzos
+anclados (#718) y el de la entrada (login, selección, cargas y créditos). El porqué está en el
+[ADR 0031](../adr/0031-screen-layouts.md). Para explicar: por qué un lienzo es una pantalla virtual (el batch informa
+su área y corre los vértices al final), por qué el mouse de cada pieza se lee en su lienzo, y por qué en las cinco
+medidas del original nada cambia, bit a bit.
+
 ## Dónde estamos
 
 - Ola: 0 (Fundaciones)

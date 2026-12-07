@@ -3,6 +3,7 @@
 #include "Core/PixelSize.h"
 #include "GameApi.h"
 #include "Input/InputState.h"
+#include "Render/CanvasTransform.h"
 #include "Ui/Widget.h"
 
 #include <cstdint>
@@ -45,10 +46,17 @@ struct NewUiTurn
     bool mouse = true;
     bool logic = true;
     std::function<void()> buttonClicked{};
+    // The canvas the windows are on (ADR 0031), whose area is their screen: the mouse is read there. Without one, on
+    // the whole screen.
+    std::optional<Render::CanvasTransform> canvas{};
 };
 
-// The mouse a window's buttons see in its turn: the new UI's (MouseInPixels), or none with `mouse` false.
-[[nodiscard]] GAME_API std::optional<Point> MouseOfTheTurn(NewUiTurn turn, const Input::InputState& input,
+// The windows' mouse in their turn, whether or not their buttons get it: the new UI's (MouseInPixels), on the turn's
+// canvas.
+[[nodiscard]] GAME_API Point MouseOfTheWindows(const NewUiTurn& turn, const Input::InputState& input,
+                                               Core::PixelSize screen);
+// The mouse a window's buttons see in its turn: MouseOfTheWindows, or none with `mouse` false.
+[[nodiscard]] GAME_API std::optional<Point> MouseOfTheTurn(const NewUiTurn& turn, const Input::InputState& input,
                                                            Core::PixelSize screen);
 
 // As the manager sees it.
@@ -118,6 +126,9 @@ public:
     // with `step` (and 0x669f40's drag), the drag's sticking (0x65f720) and +0x8de8. A window that closed itself in its
     // turn goes through 0x65f6c0, like the original's, which call it themselves.
     void Step(const Input::InputState& input, Core::PixelSize screen, const StepWindow& step,
+              const std::function<void()>& buttonClicked = {});
+    // The same with the windows on `canvas` (ADR 0031): they lay out on its area and read the mouse there.
+    void Step(const Input::InputState& input, const Render::CanvasTransform& canvas, const StepWindow& step,
               const std::function<void()>& buttonClicked = {});
 
     // +0x8de8: some window has the mouse (or is being dragged) in this step. With it, the selection does not pick

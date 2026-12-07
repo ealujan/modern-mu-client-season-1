@@ -2,8 +2,8 @@
 
 A function draws 2D when its body calls one of the batch's or the text's drawing members (`sprites.Quad(`,
 `text.Draw(`, `canvas.ColorQuad(` and the like) or `ScaledQuad(`. Each one has a row in the table: its file under the
-source root, its name as check_function_size.py reads it, the canvas (left, center, right, stretch, projected, or caller
-for a helper that draws on whichever canvas its caller set), the original's address and a note. A drawing function
+source root, its name as check_function_size.py reads it, the canvas (left, center, right, stretch, projected, scene,
+or caller for a helper that draws on whichever canvas its caller set), the original's address and a note. A drawing function
 without a row fails as UNLISTED, a row that names no drawing function fails as STALE, and a row with another canvas,
 twice, or without an address or a note fails as BAD.
 
@@ -24,7 +24,7 @@ from check_function_size import SOURCE_SUFFIXES, functions
 from check_rounded_math import code_of
 
 COLUMNS = ('file', 'function', 'canvas', 'address', 'note')
-CANVASES = ('left', 'center', 'right', 'stretch', 'projected', 'caller')
+CANVASES = ('left', 'center', 'right', 'stretch', 'projected', 'scene', 'caller')
 SCOPE = 'game'
 DRAW_MEMBERS = ('Quad', 'ColorQuad', 'Image', 'RotatedQuad', 'SkewedQuad', 'Draw', 'DrawBoxed', 'DrawColumns',
                 'DrawClippedAtLeft', 'DrawColumnsAtPixels')

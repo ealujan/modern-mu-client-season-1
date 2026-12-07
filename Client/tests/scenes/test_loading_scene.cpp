@@ -223,6 +223,29 @@ TEST(LoadingSceneTest, DrawsTheFiveImagesAndTheBar)
     }
 }
 
+// On 1,920 × 1,080 the 800 × 600 design lies on the center canvas, 240 to 1,680, with black beside it (ADR 0031).
+TEST(LoadingSceneTest, AWideScreenDrawsTheDesignOnTheCenterCanvas)
+{
+    Harness tested(PixelSize{1920, 1080});
+    ASSERT_TRUE(tested.scene.Enter().HasValue());
+
+    const std::vector<FrameEvent> events = tested.Frame();
+
+    ASSERT_EQ(events.size(), Images.size() + 1);
+    float left = 1e9f;
+    float right = -1e9f;
+    for (std::size_t i = 0; i < Images.size(); ++i)
+    {
+        for (const auto& vertex : events[i].vertices)
+        {
+            left = std::min(left, vertex.x);
+            right = std::max(right, vertex.x);
+        }
+    }
+    EXPECT_EQ(left, 240.0f);
+    EXPECT_EQ(right, 1680.0f);
+}
+
 // 0x622e40 sets the normal blending (0x620a00(1)) before drawing: with additive in the batch (the state carries from
 // one frame to the next, Q-C75), the images come out the same with normal and the alpha test.
 TEST(LoadingSceneTest, DrawsWithTheNormalBlendWhateverCameBefore)

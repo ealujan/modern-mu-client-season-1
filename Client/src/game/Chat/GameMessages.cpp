@@ -117,11 +117,8 @@ void DrawTheMessages(const Kernel::WorldState& world, const ChatRuntime& chat, K
                                          .textHeight = hud.arrowsTextHeight,
                                          .time = &world.Time()};
     {
-        // In the game the notices are centered on the world, the center canvas's (ADR 0031); the area stays on the
-        // canvas it came with.
-        std::optional<Render::CanvasScope> center;
-        if (inTheGame)
-            center.emplace(sprites, Render::Canvas::Center);
+        // The notices are centered on the center canvas (ADR 0031); the area stays on the canvas it came with.
+        const Render::CanvasScope center(sprites, Render::Canvas::Center);
         Ui::DrawTheNotices(chat.area, hud.messageFrame, context, world.GameUi().chatModes.placement);
     }
     if (world.GameUi().chatModes.placement != 1 && inTheGame)

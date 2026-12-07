@@ -20,6 +20,7 @@
 #include "Protocol/FrontEnd/CharacterList.h"
 #include "Models/ModelTextureSlots.h"
 #include "Models/Pose.h"
+#include "Render/CanvasTransform.h"
 #include "Render/Pass3D.h"
 #include "Render/TextureSlot.h"
 #include "Actors/Drawing/CharacterCloth.h"
@@ -202,6 +203,8 @@ private:
     void OpenTheOptions();
     // 0x65fc30 at the start of the step, like 0x637700 before 0x6342c0: each window with its turn.
     void StepTheWindows(const Input::InputState& input);
+    // Where the windows lie (ADR 0031): the center canvas of the last frame's screen.
+    [[nodiscard]] Render::CanvasTransform WindowCanvas() const;
     // 0x647d40: what happened in the Esc one.
     void OnEscapeEvent(const FrontEnd::EscapeWindowEvent& event);
     // The options globals (Hud/OptionsSettings.h), or the scene's without the world.

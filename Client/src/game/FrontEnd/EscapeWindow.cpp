@@ -267,13 +267,7 @@ void EscapeWindow::Draw(Render::SpriteBatch& sprites, Render::Frame::ITextDrawer
     }
     Place(screen);
     sprites.SetBlend(Render::BlendMode::Alpha);
-    sprites.Image(
-        Render::UiImage{.slot = std::nullopt,
-                        .x = 0,
-                        .y = 0,
-                        .width = screen.width,
-                        .height = screen.height,
-                        .color = Render::Color{.red = 0.0f, .green = 0.0f, .blue = 0.0f, .alpha = BaseAlpha}});
+    Ui::DarkenTheWholeScreen(sprites, BaseAlpha);
     sprites.SetColor(Render::Color{});
     for (const Render::UiImage& image : EscapeFrameImages(m_layout.frame, m_sizes))
     {

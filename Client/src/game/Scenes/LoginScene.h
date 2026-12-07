@@ -3,6 +3,7 @@
 #include "GameApi.h"
 #include "Models/Cloth.h"
 #include "Models/IModelLibrary.h"
+#include "Render/CanvasTransform.h"
 #include "Render/Pass3D.h"
 #include "Camera/GameCamera.h"
 
@@ -317,6 +318,8 @@ private:
     // 0x65fc30 at the start of the step, like 0x637700 before 0x634c60: each window in its turn.
     void StepTheWindows(const Input::InputState& input);
     void StepTheWindow(Ui::NewUiWindow& window, Ui::NewUiTurn turn, const Input::InputState& input);
+    // Where the windows lie (ADR 0031): the center canvas of the last frame's screen.
+    [[nodiscard]] Render::CanvasTransform WindowCanvas() const;
     // 0x65f690: opens the window with its own and raises it with the focus.
     void OpenNotice(Ui::NoticeId notice);
     void OpenTheEscapeWindow();
@@ -415,8 +418,8 @@ private:
     std::optional<FrontEnd::SessionState> m_seen;
     // Whether the last step saw the F4 03 address in the session.
     bool m_sawTheAddress = false;
-    // The last frame's screen: the windows place themselves and read the mouse with it. Until the first, the reference
-    // one.
+    // The last frame's screen: the windows place themselves and read the mouse on its center canvas. Until the first,
+    // the reference one.
     Core::PixelSize m_screen = Render::ReferenceScreen;
     bool m_quit = false;
     // Who creates the joints of the character's draw (0x530860).

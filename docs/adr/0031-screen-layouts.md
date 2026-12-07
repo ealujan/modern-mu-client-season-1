@@ -49,6 +49,15 @@ frustum. bernatvadell/muonline draws its UI on a virtual 1,280 × 720 screen.
 5. **The bar's dragons** (`[Video] BarDragons`, 20:18Z card): `auto` draws the two Menu04 dragons only while the bar
    fills the width (Original, or Anchored with the center canvas at the left edge); `shown` and `hidden` force them,
    and a row of the game's Options under the 60 FPS one cycles the three for the session.
+6. **The front end on the center canvas.** The login and selection windows, the loading screens' 800 × 600 design and
+   the credits lie on Center: the new UI lays its windows out on the canvas's area and reads the mouse from its corner,
+   clamped to it (`Ui::MouseInPixels` with a canvas, `NewUi::Step` with a canvas, `NewUiTurn::canvas`), so a
+   full-screen window keeps the mouse wherever it is, as in the original. The full-screen windows' darkening covers the
+   whole screen (`Ui::DarkenTheWholeScreen`). The scenes' 3D pass takes the screen's width over the 4:3 rows
+   (`ScreenLayout::SceneViewport`), and the backgrounds behind it and the login's sands over it take a fifth canvas,
+   Scene, of the same rows and the screen's width; the create preview's pass goes through Center
+   (`ScreenLayout::PanelViewport`). The messages go on Left and the notices on Center, as in the game; the login's
+   version text on Left; the balloons over the selection characters and the cursor stay Projected.
 
 ## Consequences
 
@@ -61,5 +70,7 @@ frustum. bernatvadell/muonline draws its UI on a virtual 1,280 × 720 screen.
   `ScreenLayout.TheThreeCanvasesShareOneArea`, `SpriteBatchCanvas.OriginalLayoutIsBitForBit`,
   `CullingWidth.OriginalKeepsTheWorldWidth`, `WideScreenCoverage.TheOriginalSizesHaveNoBlackSquares`,
   `WideScreenCoverage.EveryGroundHitIsInsideAt16x10And16x9And21x9`, `GameHudTest.OnAWideScreenTheBarIsWholeAndCentered`,
-  `GameCursorTest.OnAWideScreenEachCanvasReadsItsArea` and the `FontSetTest.Anchored*` tests; the goldens stay green at
-  the five sizes.
+  `GameCursorTest.OnAWideScreenEachCanvasReadsItsArea`, the `FontSetTest.Anchored*` tests and the front end's
+  `LoginSceneSessionTest.AWideScreenAnchorsTheWindowsOnTheCenterCanvas`,
+  `CharacterSelectSceneTest.AWideScreenAnchorsTheBarAndThePreview` and the loading screens' `AWideScreen*` tests; the
+  goldens stay green at the five sizes.

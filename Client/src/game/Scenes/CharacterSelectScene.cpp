@@ -34,7 +34,10 @@
 #include "Models/RayPicking.h"
 #include "Models/Skeleton.h"
 #include "Render/OriginalQuad.h"
+#include "Render/CanvasScope.h"
+#include "Render/CanvasTransform.h"
 #include "Render/Pass3D.h"
+#include "Render/ScreenLayout.h"
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
 #include "Render/TextureSlot.h"
@@ -636,7 +639,7 @@ bool CharacterSelectScene::TakeTheCreationResult()
 
 void CharacterSelectScene::StepTheCreateWindow(const Input::InputState& input, Ui::NewUiTurn turn)
 {
-    if (m_create.Step(input, m_screen, turn) == FrontEnd::CreateWindowEvent::Submitted)
+    if (m_create.Step(input, WindowCanvas().area, turn) == FrontEnd::CreateWindowEvent::Submitted)
     {
         SubmitTheCreation();
     }
@@ -743,7 +746,7 @@ bool CharacterSelectScene::TakeTheDeletionResult()
 // delete confirmation opens the code one, and the code one sends the F3 02. The others just close.
 void CharacterSelectScene::StepTheNotice(const Input::InputState& input, Ui::NewUiTurn turn)
 {
-    const std::optional<Ui::NoticeId> closed = m_notice.Step(input, m_screen, turn);
+    const std::optional<Ui::NoticeId> closed = m_notice.Step(input, WindowCanvas().area, turn);
     if (!closed)
     {
         return;
@@ -1158,8 +1161,10 @@ void CharacterSelectScene::StepTheWindows(const Input::InputState& input)
 {
     // The original passes each window the frame's milliseconds; MuRet, the step's (Q-C490).
     const double stepMs = std::chrono::duration<double, std::milli>(Time().Length()).count(); // 0x65fc30
+    const Render::CanvasTransform windows = WindowCanvas();
+    const Core::PixelSize screen = windows.area;
     m_ui.Step(
-        input, m_screen,
+        input, windows,
         [&](Ui::NewUiWindow& window, Ui::NewUiTurn turn)
         {
             if (&window == &m_notice)
@@ -1168,8 +1173,7 @@ void CharacterSelectScene::StepTheWindows(const Input::InputState& input)
             }
             else if (&window == &m_escape)
             {
-                if (const std::optional<FrontEnd::EscapeWindowEvent> event =
-                        m_escape.Step(input, m_screen, stepMs, turn))
+                if (const std::optional<FrontEnd::EscapeWindowEvent> event = m_escape.Step(input, screen, stepMs, turn))
                 {
                     OnEscapeEvent(*event);
                 }
@@ -1177,14 +1181,14 @@ void CharacterSelectScene::StepTheWindows(const Input::InputState& input)
             else if (&window == &m_options)
             {
                 if (const std::optional<FrontEnd::OptionsEvent> event =
-                        m_options.Step(input, m_screen, stepMs, CurrentOptions(), turn))
+                        m_options.Step(input, screen, stepMs, CurrentOptions(), turn))
                 {
                     OnOptionsEvent(*event);
                 }
             }
             else if (&window == &m_bar)
             {
-                if (const std::optional<FrontEnd::SelectionBarClick> click = m_bar.Step(input, m_screen, turn))
+                if (const std::optional<FrontEnd::SelectionBarClick> click = m_bar.Step(input, screen, turn))
                 {
                     OnTheBar(*click);
                 }
@@ -1201,6 +1205,11 @@ void CharacterSelectScene::StepTheWindows(const Input::InputState& input)
                 m_context.world->RequestSound(ButtonClickSound);
             }
         });
+}
+
+Render::CanvasTransform CharacterSelectScene::WindowCanvas() const
+{
+    return Render::ScreenLayout::For(m_screen).Transform(Render::Canvas::Center);
 }
 
 void CharacterSelectScene::OnEscapeEvent(const FrontEnd::EscapeWindowEvent& event)
@@ -1436,7 +1445,10 @@ StageResult CharacterSelectScene::WaitForTheList(DrawFrame& draw)
     if (!WaitingForTheList() &&
         (m_context.selection == nullptr || m_session == nullptr || m_context.selection->IsInitialized()))
         return FrameFlow::Next;
-    m_notice.Draw(draw.canvas.sprites, draw.canvas.text, draw.canvas.screen);
+    {
+        const Render::CanvasScope center(draw.canvas.sprites, Render::Canvas::Center);
+        m_notice.Draw(draw.canvas.sprites, draw.canvas.text, draw.canvas.sprites.Screen());
+    }
     if (m_notice.IsOpen())
     {
         DrawTheCursor(draw.canvas);
@@ -1464,7 +1476,9 @@ StageResult CharacterSelectScene::PlaceTheCamera(DrawFrame& draw)
     draw.camera = StepTheCameraAndTheTrapezoid(cameraInput);
     if (m_failure)
         return Core::Unexpected(*m_failure);
-    draw.pass = Render::MakePass3D(draw.canvas.screen, Camera::WorldViewport, draw.camera);
+    draw.pass = Render::MakePass3D(draw.canvas.screen,
+                                   Render::ScreenLayout::For(draw.canvas.screen).SceneViewport(Camera::WorldViewport),
+                                   0, draw.camera);
     m_terrainRange = Terrain::TerrainRangeOf(draw.pass.view, draw.camera);
     if (m_context.world != nullptr && m_context.states != nullptr)
     {
@@ -1474,10 +1488,11 @@ StageResult CharacterSelectScene::PlaceTheCamera(DrawFrame& draw)
     return FrameFlow::Next;
 }
 
-// The 2D (0x6219b0), the two backgrounds and its end (0x621a90).
+// The 2D (0x6219b0), the two backgrounds behind the pass across its width, and its end (0x621a90).
 StageResult CharacterSelectScene::DrawTheBackgrounds(DrawFrame& draw)
 {
     Render::SpriteBatch& sprites = draw.canvas.sprites;
+    const Render::CanvasScope scene(sprites, Render::Canvas::Scene);
     sprites.SetBlend(Render::BlendMode::Alpha);
     sprites.SetColor(Render::Color{});
     sprites.Quad(Background(0x717, 0.0f));
@@ -1523,11 +1538,13 @@ StageResult CharacterSelectScene::DrawTheWindows(DrawFrame& draw)
     if (m_context.world != nullptr && m_context.world->States().chat.selectionNotice)
         serverNotice = *m_context.world->States().chat.selectionNotice;
     Render::SpriteBatch& sprites = canvas.sprites;
+    const Render::CanvasScope center(sprites, Render::Canvas::Center);
+    const Core::PixelSize screen = sprites.Screen();
     for (Ui::NewUiWindow* window : m_ui.DrawOrder())
     {
         if (window == &m_bar)
         {
-            m_bar.Draw(sprites, canvas.text, canvas.screen, serverNotice);
+            m_bar.Draw(sprites, canvas.text, screen, serverNotice);
         }
         else if (window == &m_create)
         {
@@ -1535,15 +1552,15 @@ StageResult CharacterSelectScene::DrawTheWindows(DrawFrame& draw)
         }
         else if (window == &m_notice)
         {
-            m_notice.Draw(sprites, canvas.text, canvas.screen);
+            m_notice.Draw(sprites, canvas.text, screen);
         }
         else if (window == &m_escape)
         {
-            m_escape.Draw(sprites, canvas.text, canvas.screen);
+            m_escape.Draw(sprites, canvas.text, screen);
         }
         else if (window == &m_options)
         {
-            m_options.Draw(sprites, canvas.text, canvas.screen, CurrentOptions());
+            m_options.Draw(sprites, canvas.text, screen, CurrentOptions());
         }
     }
     return FrameFlow::Next;
@@ -2035,8 +2052,11 @@ void CharacterSelectScene::DrawTheMessages(Render::Frame::SceneCanvas& canvas)
     if (m_context.world == nullptr)
         return;
     Kernel::HudState& hud = m_context.world->Hud();
-    const Ui::Point mouse =
-        m_context.input != nullptr ? Ui::MouseInReferenceUnits(*m_context.input, canvas.screen) : Ui::Point{};
+    const Render::CanvasScope left(canvas.sprites, Render::Canvas::Left);
+    const Ui::Point mouse = m_context.input != nullptr
+                                ? Ui::MouseInReferenceUnits(*m_context.input, Render::ScreenLayout::For(canvas.screen),
+                                                            Render::Canvas::Left)
+                                : Ui::Point{};
     Chat::DrawTheMessages(*m_context.world, m_context.world->States().chat, hud, canvas.sprites, canvas.text, mouse,
                           false);
 }
@@ -2105,13 +2125,18 @@ void CharacterSelectScene::DrawTheCreateWindow(Render::Frame::SceneCanvas& canva
     {
         return;
     }
-    m_create.DrawBase(canvas.sprites, canvas.screen);
+    const Render::CanvasScope center(canvas.sprites, Render::Canvas::Center);
+    const Core::PixelSize screen = canvas.sprites.Screen();
+    m_create.DrawBase(canvas.sprites);
     canvas.flushSprites();
-    const Ui::Rect box = FrontEnd::LayoutCreateWindow(canvas.screen, m_create.ChosenClass()).box;
+    const Ui::Rect box = FrontEnd::LayoutCreateWindow(screen, m_create.ChosenClass()).box;
     m_previewCamera = FrontEnd::PreviewCamera(Preview());
     const Actors::Drawing::DrawnObject drawn = FrontEnd::DrawnPreview(Preview());
     const Render::Pass3D pass =
-        Render::MakePass3D(canvas.screen, FrontEnd::PreviewViewport(box, canvas.screen), m_previewCamera);
+        Render::MakePass3D(canvas.screen,
+                           Render::ScreenLayout::For(canvas.screen)
+                               .PanelViewport(Render::Canvas::Center, FrontEnd::PreviewViewport(box, screen)),
+                           0, m_previewCamera);
     canvas.models.Begin(pass);
     if (m_context.world != nullptr)
     {
@@ -2133,7 +2158,7 @@ void CharacterSelectScene::DrawTheCreateWindow(Render::Frame::SceneCanvas& canva
     else
         Actors::Drawing::DrawObject(canvas.models, m_selectionModels, drawn, canvas.frameClock);
     canvas.flushModels();
-    m_create.Draw(canvas.sprites, canvas.text, canvas.screen);
+    m_create.Draw(canvas.sprites, canvas.text, screen);
 }
 
 std::optional<Kernel::SceneId> CharacterSelectScene::Next() const
