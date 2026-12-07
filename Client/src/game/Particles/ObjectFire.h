@@ -30,7 +30,7 @@ namespace Client::Particles
 
 // MuRet's (ADR 0030): the intensity a light the original draws again in each 40 ms step shows in this step. `drawn` at
 // 25; at 60 it goes from what it showed on its last flicker turn (Kernel::StepTime::FlickerTurn) to the one drawn
-// there, a sixth of the way in each step.
+// there, a quarter of the way in each step.
 [[nodiscard]] GAME_API float FlickeringIntensity(Kernel::LightFlicker& flicker, float drawn,
                                                  const Kernel::StepTime& time);
 // Whether FlickeringIntensity takes `drawn` in this step: on a flicker turn, or the first time the light is lit. A

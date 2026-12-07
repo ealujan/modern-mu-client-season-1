@@ -10,6 +10,7 @@
 
 #include <cstdint>
 #include <functional>
+#include <limits>
 #include <string>
 
 namespace Client::Crt
@@ -41,9 +42,11 @@ struct ActorMotionContext
 };
 // MovePath's logical accesses are kept before and after each store, without touching the target.
 [[nodiscard]] GAME_API bool MoveActorPath(Kernel::ActorState& actor, std::uint8_t rotate, Crt::CrtRandom& random,
-                                          const Kernel::StepTime& time = Kernel::OriginalStepTime());
-[[nodiscard]] GAME_API Core::Expected<void, std::string> UpdateActorPosition(Kernel::ActorState& actor,
-                                                                             const ActorMotionContext& context);
+                                          const Kernel::StepTime& time = Kernel::OriginalStepTime(),
+                                          double stride = std::numeric_limits<double>::infinity());
+// `snapped`, the way MovePath's arrival put the actor on its last cell in this step, which 60 takes off the step.
+[[nodiscard]] GAME_API Core::Expected<void, std::string>
+UpdateActorPosition(Kernel::ActorState& actor, const ActorMotionContext& context, float snapped = 0.0f);
 // 0x508ba0. The caller leaves the hero out. Standing still it retries without moving; walking it advances even
 // after the arrival snap and after fixing the yaw of D3. It uses the live TerrainWall, without rebuilding it.
 [[nodiscard]] GAME_API Core::Expected<void, std::string>

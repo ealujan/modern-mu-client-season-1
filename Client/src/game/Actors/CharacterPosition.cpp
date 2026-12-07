@@ -42,11 +42,13 @@ double HeightOffset(CharacterPositionState state)
 } // namespace
 
 bool TryUpdateCharacterPosition(CharacterPositionState state, const std::function<double()>& speed,
-                                const std::function<double(float, float)>& height, const Kernel::StepTime& time)
+                                const std::function<double(float, float)>& height, const Kernel::StepTime& time,
+                                float snapped)
 {
     const auto matrix = Math::OriginalAngleMatrix(state.angles);
     assert(speed);
-    const float forward = time.Rate(static_cast<float>(-speed())); // 0x508a80
+    const float stride = time.Rate(static_cast<float>(speed())); // 0x508a80
+    const float forward = -time.StrideLeft(stride, snapped);     // 0x508a80
     const glm::vec3 delta = Math::OriginalVectorRotate({0.0f, forward, 0.0f}, matrix);
     const auto x = static_cast<float>(static_cast<double>(delta.x) + static_cast<double>(state.position.x));
     state.position.x = x;

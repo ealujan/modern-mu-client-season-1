@@ -85,12 +85,18 @@ Doom's source ports) keep the logic at its rate and interpolate the draw. Emanue
     original's drawn frames or once (the full set's sparkles, the party's beams, the raven's attack, the monsters'
     attack beams, Kundun's rays; `JointState::madeInAnOriginalFrame`, `Kernel::MakingInAnOriginalFrame`) count it on
     their own steps. A light an object's step draws again in each step to flicker (a fire's, a lamp's or a torch's
-    on the dynamic light; a window's or a bonfire's stored light) takes a new level ten times a second, as Quake's
-    light styles do, and glides to it (`StepTime::FlickerTurn`, `StepTime::FlickerSoFar`,
+    on the dynamic light; a window's or a bonfire's stored light) takes a new level fifteen times a second, between
+    Quake's light styles (ten) and the original's 25, and glides to it (`StepTime::FlickerTurn`, `StepTime::FlickerSoFar`,
     `Particles::FlickeringIntensity`): a new level on every mark, crossed whole in 40 ms, shimmered at the display's
     rate on the ground and on the objects it lights. The light a character's model effects draw in each step (`s` of
     `0x506cac`: the smith's forge under Lorencia's blacksmith, the trader's and the monsters' glows) does the same,
     with its glow on the model (+0x68).
+12. **What 60 changes on purpose.** Measured equal in wall time, two things still looked wrong once smooth, and 60 FPS
+    changes them as its own behavior. The field birds and crows fly the original's paths at 60 % of its speed, their
+    turns slowed alike (`StepTime::CalmRate`), while their wings, sounds and lives keep the original's time. A walker
+    other than the hero (a monster, another player) is put on its last cell only from within the way it walks in a
+    step (`StepTime::LastCellReach`), and its step on along the server's direction takes only what that snap left
+    of the step (`StepTime::StrideLeft`): the last step of a walk is one step long, not three.
 
 ## Consequences
 

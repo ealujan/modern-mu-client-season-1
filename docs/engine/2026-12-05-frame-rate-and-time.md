@@ -171,7 +171,7 @@ that is not needed its own answer. This is the list as of PR #712.
 | Is made by a character's draw in every draw (the wing beams `0x614/14`, `0x613/4`; the monsters' links) | 1 to 3 sets piled up between marks, a flicker | they count their life in every step, so one set shows per draw (`JointState::madeByTheDraw`) |
 | Is made by the draw once per drawn frame or once (the set's sparkles, the party's beams `0x50fa1c`, Kundun's rays `0x43f1a6`) | they lived 2.4 times less | they count their life on their own steps (`Kernel::MakingInAnOriginalFrame`) |
 | Leaves sprites or a ground light for one frame (Power Slash's glow, `0x522bd2`) or makes particles (the Energy Ball, `0x52ac16`) | they showed in 25 of 60 draws, a blink | the effect keeps what its step left and leaves it again in each step, moved with it (`Particles::StepEmissions`) |
-| Rolls a new light intensity every step (the bridge's fires, `0x52f4ad`; street lamps, windows, torches; the characters' model lights, `0x506cac`, such as the blacksmith's forge) | a 60 Hz flicker on the ground and the flags; glided toward a new level on each mark, it still shimmered | ten new levels a second, as Quake's light styles, glided toward (`StepTime::FlickerTurn`, `Particles::FlickeringIntensity`) |
+| Rolls a new light intensity every step (the bridge's fires, `0x52f4ad`; street lamps, windows, torches; the characters' model lights, `0x506cac`, such as the blacksmith's forge) | a 60 Hz flicker on the ground and the flags; glided toward a new level on each mark, it still shimmered | fifteen new levels a second, between Quake's light styles (ten) and the original's 25, glided toward (`StepTime::FlickerTurn`, `Particles::FlickeringIntensity`) |
 | Mutates something in the draw ("spin 30 degrees", `0x52d279`) | spun 2.8 times faster | the per-draw amount takes `kf` (`StepTime::FrameRate`) |
 | Scrolls with a clock (the fountain's water, `0x603011`) | scrolled only on drawn frames | evaluated in every draw |
 | Is born by a `rand()` roll once per drawn frame (the fountain's breath, `0x60303c`) | the puffs came out in bursts, 21 times a second | rolled in every draw with the chance scaled to it, the same puffs a second (`StepTime::FrameChance`) |
@@ -295,7 +295,7 @@ times each script runs, so every count of steps or frames has to be found and co
    samples the points by time. A step that adds 12 points at once, or redraws the whole path, is then just data.
 8. **Flicker as a function of time.** A light's intensity from noise over time, not a new roll per frame. Quake's
    light styles step their pattern ten times a second (`cl.time * 10`), Doom's fire flicker takes a new level every 4
-   of its 35 tics, and MuRet at 60 takes ten levels a second and glides between them (`StepTime::FlickerTurn`).
+   of its 35 tics, and MuRet at 60 takes fifteen levels a second and glides between them (`StepTime::FlickerTurn`).
 9. **State in per-second units.** Speeds per second, decays per second (`f^(dt / step)`), chances per second
    (`1 − (1 − p)^(dt / step)`). MuRet's conversion classes are the recipe for porting each of MU's per-step amounts to
    these units: the class says which formula applies.

@@ -426,6 +426,8 @@ constexpr int SpiderWalkY = 2;
 constexpr int AlongTheWalk = 0x40;
 // From there a monster walks one more step on the server's direction (0x508a80) before it stands.
 constexpr float LongestMonsterStepOnto = LongestSnap + 1.0f;
+// ADR 0030, item 12: at 60 the snap is no longer than its stride, and the step on takes only what the snap left of it.
+constexpr float LongestSmoothStepOnto = 1.0f + 1e-3f;
 
 TEST(SixtyFpsMotionTest, AMonsterEndsItsWalkWithoutALunge)
 {
@@ -443,7 +445,8 @@ TEST(SixtyFpsMotionTest, AMonsterEndsItsWalkWithoutALunge)
         const LastSteps steps = StepsUntilTheStop(*run, *spider);
         ASSERT_EQ(spider->movement, 0);
         ASSERT_GT(steps.walking, 0.0f);
-        EXPECT_LE(steps.onto, LongestMonsterStepOnto * steps.walking) << static_cast<int>(rate);
+        const float longest = rate == StepRate::Sixty ? LongestSmoothStepOnto : LongestMonsterStepOnto;
+        EXPECT_LE(steps.onto, longest * steps.walking) << static_cast<int>(rate);
     }
 }
 

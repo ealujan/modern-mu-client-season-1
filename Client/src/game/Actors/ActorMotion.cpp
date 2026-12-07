@@ -14,6 +14,10 @@
 #include "Kernel/ActorState.h"
 #include "Kernel/StepTime.h"
 #include "Actors/ActorWalk.h"
+#include "Maps/MapId.h"
+
+#include <glm/ext/vector_float2.hpp>
+#include <glm/geometric.hpp>
 
 #include <cstdint>
 #include <functional>
@@ -58,7 +62,8 @@ void RetryPath(Kernel::ActorState& actor, Crt::CrtRandom& random, Data::Terrain:
 }
 } // namespace
 
-bool MoveActorPath(Kernel::ActorState& actor, std::uint8_t rotate, Crt::CrtRandom& random, const Kernel::StepTime& time)
+bool MoveActorPath(Kernel::ActorState& actor, std::uint8_t rotate, Crt::CrtRandom& random, const Kernel::StepTime& time,
+                   double stride)
 {
     std::uint32_t x = actor.cellX;
     std::uint32_t y = actor.cellY;
@@ -80,28 +85,46 @@ bool MoveActorPath(Kernel::ActorState& actor, std::uint8_t rotate, Crt::CrtRando
             stored = static_cast<std::uint8_t>(cell);
             access.reset();
         }};
-    return Actors::MovePath({actor.path, actor.position, actor.angles.z, x, y}, rotate, effects, time);
+    return Actors::MovePath({actor.path, actor.position, actor.angles.z, x, y}, rotate, effects, time, stride);
 }
 
-Core::Expected<void, std::string> UpdateActorPosition(Kernel::ActorState& actor, const ActorMotionContext& context)
+namespace
+{
+Actors::MovementSpeedInput SpeedInputOf(const Kernel::ActorState& actor, Maps::MapId map)
+{
+    return {.type = actor.type,
+            .baseSpeed = actor.baseMovementSpeed,
+            .item = actor.pet.model,
+            .wings = actor.wings.model,
+            .movementMode = actor.kind,
+            .itemVariant = actor.pet.flags1b,
+            .safeZone = actor.safeZone,
+            .flags = actor.flags78,
+            .map = map};
+}
+
+// What the actor walks in an original step as it sets out on this one, read on copies: the run count and the shared
+// item latch keep what 0x508a80 reads after a stop.
+double WalkingStride(const Kernel::ActorState& actor, const ActorMotionContext& context)
+{
+    std::uint8_t run = actor.run;
+    Actors::MovementSpeedSharedState shared = context.movementSpeed;
+    return static_cast<double>(Actors::UpdateMovementSpeed(run, shared, SpeedInputOf(actor, context.map)));
+}
+} // namespace
+
+Core::Expected<void, std::string> UpdateActorPosition(Kernel::ActorState& actor, const ActorMotionContext& context,
+                                                      float snapped)
 {
     const auto speed = [&]()
     {
-        const Actors::MovementSpeedInput input{.type = actor.type,
-                                               .baseSpeed = actor.baseMovementSpeed,
-                                               .item = actor.pet.model,
-                                               .wings = actor.wings.model,
-                                               .movementMode = actor.kind,
-                                               .itemVariant = actor.pet.flags1b,
-                                               .safeZone = actor.safeZone,
-                                               .flags = actor.flags78,
-                                               .map = context.map};
-        return static_cast<double>(Actors::UpdateMovementSpeed(actor.run, context.movementSpeed, input));
+        return static_cast<double>(
+            Actors::UpdateMovementSpeed(actor.run, context.movementSpeed, SpeedInputOf(actor, context.map)));
     };
     const bool updated = Actors::TryUpdateCharacterPosition({actor.position, actor.angles, actor.movementPhase,
                                                              std::cref(actor.type), std::cref(actor.pet.model),
                                                              std::cref(actor.safeZone), std::cref(context.map)},
-                                                            speed, context.height, context.time);
+                                                            speed, context.height, context.time, snapped);
     if (!updated)
     {
         return Core::Unexpected(std::string("0x508a80: falta la consulta de altura 0x5f93c0"));
@@ -136,8 +159,11 @@ Core::Expected<void, std::string> StepOtherActorMotion(Kernel::ActorState& actor
     {
         return Core::Unexpected(walked.Error());
     }
-    if (MoveActorPath(actor, 1, motion.random, motion.time))
+    const glm::vec2 setOutFrom(actor.position);
+    float snapped = 0.0f;
+    if (MoveActorPath(actor, 1, motion.random, motion.time, WalkingStride(actor, motion)))
     {
+        snapped = glm::distance(setOutFrom, glm::vec2(actor.position));
         actor.movement = 0;
         ActorStopContext stop = walk.stop;
         stop.modelSounds = walk.modelSounds;
@@ -150,7 +176,7 @@ Core::Expected<void, std::string> StepOtherActorMotion(Kernel::ActorState& actor
         }
         actor.angles.z = static_cast<float>(static_cast<int>(actor.direction) - 1) * DirectionDegrees;
     }
-    return UpdateActorPosition(actor, motion);
+    return UpdateActorPosition(actor, motion, snapped);
 }
 Core::Expected<void, std::string> StepActorCooldown(Kernel::ActorState& actor, Crt::CrtRandom& random,
                                                     const ActorCooldownServices& services)

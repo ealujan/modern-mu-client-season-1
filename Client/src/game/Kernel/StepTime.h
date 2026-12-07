@@ -57,6 +57,15 @@ public:
     // step and one whole less on each mark, so a place the original's own step takes on the mark can be taken where
     // each step stands in time.
     [[nodiscard]] float SinceTheMark() const noexcept;
+    // MuRet's own at 60 (ADR 0030): a field bird's flight or turn in a step: the amount itself at 25; at 60 three
+    // fifths of Rate, so the birds fly the original's paths at 60 % of its speed.
+    [[nodiscard]] float CalmRate(float perOriginalStep) const noexcept;
+    // How near the last cell of its walk a walker must be to be put on it, for one that walks `stride` units an
+    // original step: `reach` at 25; at 60 Rate of the shorter of the two, so the snap is no longer than one step.
+    [[nodiscard]] double LastCellReach(double reach, double stride) const noexcept;
+    // What a walker put on its last cell walks on in the same step, of the `stride` one step walks: all of it at 25;
+    // at 60 what the `snapped` way left, so that step walks one stride in all.
+    [[nodiscard]] float StrideLeft(float stride, float snapped) const noexcept;
     // A share of the gap to a target closed once per original step (an alpha's 0.1, a slide's): the share itself at 25;
     // at 60 1 − (1 − share)^(5/12), so the remainder after the same time is the original's.
     [[nodiscard]] float Approach(float share) const noexcept;
@@ -79,11 +88,11 @@ public:
     [[nodiscard]] bool ReferenceStep() const noexcept;
     [[nodiscard]] bool ReferenceFrame() const noexcept;
     // Whether a light the original draws again in every step to flicker (a fire's, a lamp's, a window's) takes the
-    // level drawn in this step: always at 25; at 60 every 100 ms, ten levels a second, so it does not shimmer at the
-    // display's rate.
+    // level drawn in this step: always at 25; at 60 every 4 steps, fifteen levels a second, so it does not shimmer at
+    // the display's rate.
     [[nodiscard]] bool FlickerTurn() const noexcept;
     // Where that light stands between the level it showed on its last turn and the one it took there: `to` at 25; at
-    // 60 a sixth of the way more in each step from the turn, that one included.
+    // 60 a quarter of the way more in each step from the turn, that one included.
     [[nodiscard]] float FlickerSoFar(float from, float to) const noexcept;
     // Whether the steps since the last draw crossed a 46.875 ms mark: the draw stands for one of the original's drawn
     // frames, for what the original emits, sounds or counts once per frame. Every draw is one at 25.

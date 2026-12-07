@@ -14,7 +14,7 @@ address	file	function	what	class	test
 0x4fba5f	game/Actors/ActorDying.cpp	StepActorDying	the dying time per step	rate	CharacterStepTest.AtSixtyADyingCharacterFadesAndSinksOnEveryStep
 0x4fbd52	game/Actors/ActorDying.cpp	StepActorDying	the underwater bubbles of a death, once per 40 ms	hidden-counter	-
 0x4f37c0	game/Actors/ActorWalk.cpp	UpdateRun	the run counter (+0x1e4) counts the 40 ms steps before running	hidden-counter	SixtyFpsMotionTest.AWalkArrivesAtTheSameInstant
-0x508a80	game/Actors/CharacterPosition.cpp	TryUpdateCharacterPosition	the walk's distance and its bob's phase per step	rate	SixtyFpsMotionTest.AWalkArrivesAtTheSameInstant
+0x508a80	game/Actors/CharacterPosition.cpp	TryUpdateCharacterPosition	the walk's distance and its bob's phase per step; at 60 the step after an arrival less the way the snap took (StrideLeft)	rate	SixtyFpsMotionTest.AMonsterEndsItsWalkWithoutALunge
 0x4fd77b	game/Actors/CharacterStep.cpp	StepTheBody	the rest of the body's step after the keys (DieAgain, the rand() % 6, the emitters, the flare, the attack counter, the removal) on the 40 ms marks	hidden-counter	SixtyFpsMotionTest.AnAttackTakesTheOriginalsTimeToWithinAStep
 0x4f9774	game/Actors/CharacterStep.cpp	AdvanceTheBody	the body's animation keys per step	rate	SixtyFpsMotionTest.AnAttackTakesTheOriginalsTimeToWithinAStep
 0x4fb898	game/Actors/CharacterStep.cpp	SlideShare	the share of the way a slide closes per step	decay	CharacterStepTest.AtSixtyADfSlideMovesOnEveryStep
@@ -30,7 +30,7 @@ address	file	function	what	class	test
 0x50bba0	game/Actors/Drawing/MonsterCloth.cpp	MonsterMeshCloth::Frame	the monster mesh cloth's 5 substeps per drawn frame, the same shortened ones on every step	rate	MonsterMeshClothTest.AtSixtyEachFrameRunsTheSameSteps
 0x60d3d7	game/Actors/Drawing/PartCloth.cpp	PartCloth::Frame	an item part cloth's 5 substeps per drawn frame, the same shortened ones on every step	rate	PartClothTest.AtSixtyEachFrameRunsTheSameSteps
 0x4ea270	game/Actors/MovePath.cpp	UpdateHeading	the turn closes half the angle per step	decay	SixtyFpsMotionTest.AWalkArrivesAtTheSameInstant
-0x4ea711	game/Actors/MovePath.cpp	NearTheTarget	the snap onto the last target from within the 20 units, the share one step walks	rate	SixtyFpsMotionTest.AWalkEndsWithoutALunge
+0x4ea711	game/Actors/MovePath.cpp	NearTheTarget	the snap onto the last target from within the 20 units, the share one step walks; for a walker that gives its stride, no farther than it at 60 (LastCellReach)	rate	SixtyFpsMotionTest.AMonsterEndsItsWalkWithoutALunge
 0x636008	game/Camera/GameCamera.cpp	AdvanceZoom	the zoom's 10 per drawn frame, up to 210 and down to 0	rate	GameCameraTest.AtSixtyTheZoomAndTheDistanceTakeTheOriginalsTime
 0x636241	game/Camera/GameCamera.cpp	DistanceShare	a third of the gap to the target distance per drawn frame	decay	GameCameraTest.AtSixtyTheZoomAndTheDistanceTakeTheOriginalsTime
 0x557664	game/Chat/ChatBubbles.cpp	StepTheChatBubbles	a bubble's three clocks on the 40 ms marks	hidden-counter	ChatBubblesTest.AtSixtyABubbleStaysAsLong
@@ -74,12 +74,12 @@ address	file	function	what	class	test
 0x445e58	game/Fauna/FaunaBirdHandlers.cpp	MoveRidingSpear	a riding spear's weave per step	rate	-
 0x445e8f	game/Fauna/FaunaBirdHandlers.cpp	MoveRidingSpear	a riding spear's end, one in 5120 per step	chance	-
 0x446006	game/Fauna/FaunaBirdHandlers.cpp	CommonMotion	Atlans' fish-bird speed phase per step	rate	-
-0x44605b	game/Fauna/FaunaBirdHandlers.cpp	CommonMotion	a bird's flight along x per step	rate	FaunaStepTest.AtSixtyABirdFliesAsFarInTheSameTime
-0x446069	game/Fauna/FaunaBirdHandlers.cpp	CommonMotion	a bird's flight along y per step	rate	FaunaStepTest.AtSixtyABirdFliesAsFarInTheSameTime
-0x446072	game/Fauna/FaunaBirdHandlers.cpp	CommonMotion	a bird's flight along z per step	rate	FaunaStepTest.AtSixtyABirdFliesAsFarInTheSameTime
+0x44605b	game/Fauna/FaunaBirdHandlers.cpp	CommonMotion	a bird's flight along x per step; a field bird or crow 3/5 of it at 60, MuRet's own (CalmRate)	rate	FaunaStepTest.AtSixtyAFieldBirdFliesThreeFifthsAsFarInTheSameTime
+0x446069	game/Fauna/FaunaBirdHandlers.cpp	CommonMotion	a bird's flight along y per step; a field bird or crow 3/5 of it at 60, MuRet's own (CalmRate)	rate	FaunaStepTest.AtSixtyAFieldBirdFliesThreeFifthsAsFarInTheSameTime
+0x446072	game/Fauna/FaunaBirdHandlers.cpp	CommonMotion	a bird's flight along z per step; a field bird or crow 3/5 of it at 60, MuRet's own (CalmRate)	rate	FaunaStepTest.AtSixtyAFieldBirdFliesThreeFifthsAsFarInTheSameTime
 0x4460e9	game/Fauna/FaunaBirdHandlers.cpp	CommonMotion	a bird's leaving, one in 512 per step	chance	-
 0x445a75	game/Fauna/FaunaBirdHandlers.cpp	RunFaunaBirdHandler	a bat's wave phase per step	rate	-
-0x4e9b5f	game/Fauna/FaunaMotion.cpp	SteerFauna	a bird's or a fish's turn toward its flock per step	rate	FaunaStepTest.AtSixtyABirdTurnsTowardItsFlockAsFast
+0x4e9b5f	game/Fauna/FaunaMotion.cpp	SteerFauna	a bird's or a fish's turn toward its flock per step; a field bird or crow 3/5 of it at 60 (CalmRate)	rate	FaunaStepTest.AtSixtyABirdTurnsTowardItsFlockAsFast
 0x447642	game/Fauna/Fish.cpp	Update	a fish's keys per step	rate	-
 0x44768e	game/Fauna/Fish.cpp	Update	an Atlans fish's sway phase per step	rate	-
 0x44772f	game/Fauna/Fish.cpp	FullMovement	a fish's swim along x per step	rate	FishLifecycleTest.AtSixtyAFishSwimsAsFarInTheSameTime
@@ -142,7 +142,7 @@ address	file	function	what	class	test
 0x604cb2	game/WorldObjects/WorldObjects.cpp	AdvanceTheObject	an object's animation per step	rate	WorldObjectsTest.AtSixtyAnObjectFadesInTheOriginalsTime
 0x605a2b	game/WorldObjects/WorldObjects.cpp	ApplyLoginStepCases	the red whirlpool's turn per step	rate	WorldObjectsTest.AtSixtyAWhirlpoolTurnsAsFarInTheSameTime
 0x6059f4	game/WorldObjects/WorldObjects.cpp	ApplyLoginStepCases	the dark whirlpool's turn per step	rate	WorldObjectsTest.AtSixtyAWhirlpoolTurnsAsFarInTheSameTime
-0x604db9	game/WorldObjects/WorldObjects.cpp	StepLorenciaCases	the windows' stored flicker: a new one drawn on each flicker turn and glided to (0x52f4ad, 0x52f534)	stage	WorldObjectsTest.AtSixtyAWindowGlidesToTenFlickersASecond
+0x604db9	game/WorldObjects/WorldObjects.cpp	StepLorenciaCases	the windows' stored flicker: a new one drawn on each flicker turn and glided to (0x52f4ad, 0x52f534)	stage	WorldObjectsTest.AtSixtyAWindowGlidesToFifteenFlickersASecond
 0x604f36	game/WorldObjects/WorldObjects.cpp	StepLorenciaCases	Bonfire01's stored light: a new one drawn on each flicker turn and glided to (0x52f4ad, 0x52f534)	stage	-
 0x60508f	game/WorldObjects/WorldObjects.cpp	StepDeviasCases	the 0x4e's stored flicker: a new one drawn on each flicker turn and glided to (0x52f4ad, 0x52f534)	stage	-
 0x605247	game/WorldObjects/WorldObjectStepServices.cpp	StepDeviasObjectDoor	a closing door's turn per step	rate	WorldObjectsTest.AtSixtyADoorClosesInTheOriginalsTime
@@ -152,8 +152,8 @@ address	file	function	what	class	test
 0x4400e8	game/WorldObjects/WorldObjectStepServices.cpp	SwayTheTrialsObject	the 0x1b's sway added per step	rate	-
 0x52f4e4	game/Particles/ObjectFire.cpp	EmitObjectFire	a class 0 fire's particle, one step in two	chance	ObjectStepServicesTest.AtSixtyAFireThrowsAsManyParticlesASecond
 0x52f434	game/Particles/ObjectFire.cpp	EmitObjectFire	a class 1 or 2 fire's breath or smoke, one step in two	chance	-
-0x52f4ad	game/Particles/ObjectFire.cpp	FlickersAgain	a light the original draws again in every step to flicker (a class 0 fire's warm light; the lamps, 0x604ee9 and 0x604f5c; the stored lights of the windows, of Bonfire01 and of Devias' 0x4e; the torches of Land of Trials, 0x440142, Crywolf, 0x430497, and Castle Siege, 0x42c904; Aida's glows, 0x42517c) takes the level drawn on each flicker turn: every step at 25, ten a second at 60	hidden-counter	ObjectStepServicesTest.AtSixtyEveryFlickeringObjectLightGlidesToTenLevelsASecond
-0x52f534	game/Particles/ObjectFire.cpp	FlickeringIntensity	that light goes from the level it showed on its last turn to the one it took there a sixth of the way in each step at 60	rate	StepTimeTest.AtSixtyAFlickerTakesTenLevelsASecondAndGlidesToEach
+0x52f4ad	game/Particles/ObjectFire.cpp	FlickersAgain	a light the original draws again in every step to flicker (a class 0 fire's warm light; the lamps, 0x604ee9 and 0x604f5c; the stored lights of the windows, of Bonfire01 and of Devias' 0x4e; the torches of Land of Trials, 0x440142, Crywolf, 0x430497, and Castle Siege, 0x42c904; Aida's glows, 0x42517c) takes the level drawn on each flicker turn: every step at 25, fifteen a second at 60	hidden-counter	ObjectStepServicesTest.AtSixtyEveryFlickeringObjectLightGlidesToFifteenLevelsASecond
+0x52f534	game/Particles/ObjectFire.cpp	FlickeringIntensity	that light goes from the level it showed on its last turn to the one it took there a quarter of the way in each step at 60	rate	StepTimeTest.AtSixtyAFlickerTakesFifteenLevelsASecondAndGlidesToEach
 0x604aee	game/Events/EventMapObjectStep.cpp	StepDevilSquarePrelude	Devil Square's flash, one step in 100 inside its window	chance	-
 0x60556e	game/MapScripts/Atlans/AtlansObjectStep.cpp	StepBubbles	the bubbles' phase and their emission on the 40 ms marks	hidden-counter	-
 0x604fb4	game/MapScripts/Dungeon/DungeonObjectStep.cpp	StepDungeonObject	the 0x34's falling stone, one step in three	chance	-
@@ -346,7 +346,7 @@ address	file	function	what	class	test
 0x416a20	game/Pets/DarkSpirit.cpp	SpreadTheRavensStep	what the raven's step on a 40 ms mark moved, turned and animated, kept a step's share at a time; perched or after the jump, where the step left it	rate	DarkSpiritTest.AtSixtyTheRavenFliesInEveryStep
 0x416a20	game/Pets/DarkSpirit.cpp	GoOnWithTheRavensStep	between two marks the raven goes on with a step's share of the last change, or sits on the shoulder	rate	DarkSpiritTest.AtSixtyTheRavenFliesInEveryStep
 0x416a20	game/Session/CharacterStepHooks.cpp	CharacterStepHooks::StepTheRaven	the raven's step (its states, rand() draws, spark and shout) on the 40 ms marks, its go-on between them	hidden-counter	DarkSpiritTest.AtSixtyTheRavenFliesInEveryStep
-0x506cac	game/Session/CharacterStepHooks.cpp	CharacterStepHooks::StepTheModelEffects	what the monsters' type cases create, sound and roll into 0x15d's +0x68 on the 40 ms marks; their lights (s gliding to ten levels a second, Particles::FlickeringIntensity) and sprites on every step	chance	ModelEffectsTest.AtSixtyTheSmithsLightGlidesToTenLevelsASecond
+0x506cac	game/Session/CharacterStepHooks.cpp	CharacterStepHooks::StepTheModelEffects	what the monsters' type cases create, sound and roll into 0x15d's +0x68 on the 40 ms marks; their lights (s gliding to fifteen levels a second, Particles::FlickeringIntensity) and sprites on every step	chance	ModelEffectsTest.AtSixtyTheSmithsLightGlidesToFifteenLevelsASecond
 0x431470	game/Monsters/ModelEffects.cpp	InTheStrike	the Crywolf strikes' window of one step: the step's share of the action's speed, and its creations on that step	rate	-
 0x5079c0	game/Monsters/ModelEffects.cpp	StepThe177	the 0x177's +0x68 rise and fall of 0.1 per step	rate	-
 0x505de0	game/Actors/CharacterStep.cpp	StepThePlayerEffects	what the players' effects create (the Atlans bubble, the Devil Square rain, the skill flares, the bone fires, Kalima's steps) on the 40 ms marks	chance	-

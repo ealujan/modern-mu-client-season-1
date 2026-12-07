@@ -1434,7 +1434,7 @@ Result StepTheHelpers(ModelEffectsPass& pass)
 Core::Expected<void, std::string> StepTheModelEffects(ModelEffectsPass& pass)
 {
     // 0x506c82..0x506cc6: the local light at (1, 1, 1), the offset at 0 and s = ((rand() & 7) + 2) · 0.1f, which at 60
-    // takes ten levels a second and glides to each.
+    // takes fifteen levels a second and glides to each.
     const float drawn = F32(static_cast<double>(pass.random.Next() % 8 + 2) * D(Tenth));
     const float brightness =
         Particles::FlickeringIntensity(pass.actor.lightFlicker, drawn, pass.world.Time()); // 0x506cac

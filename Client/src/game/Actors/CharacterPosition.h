@@ -30,8 +30,10 @@ GAME_API void UpdateCharacterPosition(CharacterPositionState state, const std::f
                                       const std::function<double(float, float)>& height,
                                       const Kernel::StepTime& time = Kernel::OriginalStepTime());
 // Adapter variant: without height it keeps the XYZ/speed prefix and returns false before the height store and the
-// phase advance. The speed callback is still required.
+// phase advance. The speed callback is still required. `snapped`, the way an arrival already took in this step,
+// shortens the step at 60 (Kernel::StepTime::StrideLeft).
 [[nodiscard]] bool TryUpdateCharacterPosition(CharacterPositionState state, const std::function<double()>& speed,
                                               const std::function<double(float, float)>& height,
-                                              const Kernel::StepTime& time = Kernel::OriginalStepTime());
+                                              const Kernel::StepTime& time = Kernel::OriginalStepTime(),
+                                              float snapped = 0.0f);
 } // namespace Client::Actors

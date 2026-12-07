@@ -5,7 +5,8 @@ class through Kernel::StepTime. The audit lists each place, one row per amount, 
 Client/src), function, what, class and test. The classes:
 
     rate             an amount or a time added per step or per drawn frame: Rate, FrameRate, EvenFrameSteps, Length,
-                     Spread, SpreadSoFar, SinceTheMark for a place a step's own life puts it, and FlickerSoFar
+                     Spread, SpreadSoFar, SinceTheMark for a place a step's own life puts it, FlickerSoFar, and
+                     MuRet's own CalmRate, LastCellReach and StrideLeft
     decay            a factor applied per step or per drawn frame: Decay, FrameDecay
     chance           a rand() roll per step or per drawn frame: Chance, FrameChance
     hidden-counter   something that runs on the original's 40 ms or 46.875 ms marks: ReferenceStep, ReferenceFrame,
@@ -53,7 +54,8 @@ FRAME_COUNT = re.compile(r'\b(?:frames|originalFrames)\s*(?:==|!=|>=?|<=?)\s*0\b
 CONDITION = re.compile(r'\bif\s*\(|\?|&&|\|\||![\s\w.>-]*\boriginalFrame\b')
 CALL = re.compile(r'(?:\b\w*[tT]ime\b|\b\w*Time\w*\([^()]*\))\s*(?:\.|->)\s*(?:Rate|FrameRate|Decay|FrameDecay|Chance|FrameChance'
                   r'|ReferenceStep|ReferenceFrame|DrawnFrame|EvenFrameSteps|TailPoints|Approach|FrameApproach'
-                  r'|Whole|Length|Spread|SpreadSoFar|SinceTheMark|FlickerTurn|FlickerSoFar)\s*\(')
+                  r'|Whole|Length|Spread|SpreadSoFar|SinceTheMark|FlickerTurn|FlickerSoFar|CalmRate|LastCellReach'
+                  r'|StrideLeft)\s*\(')
 CITATION = re.compile(r'//.*?\b(0x[0-9a-f]+)\b')
 PACE_QUESTION = re.compile(r'\bStepsPerSecond\(\)\s*[!=]=')
 COMPOSITION = re.compile(r'^(?:app/|game/Scenes/)')

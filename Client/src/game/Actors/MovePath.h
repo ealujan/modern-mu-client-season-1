@@ -7,6 +7,7 @@
 
 #include <cstdint>
 #include <functional>
+#include <limits>
 
 namespace Client::Pathfinding
 {
@@ -44,7 +45,10 @@ struct LogicalCellEffects
 };
 // 0x4ea270. Disjoint, live referents; actor/buffers not relocated during the call. Valid path: count<=MaxPathCells
 // and progress<=3; the callbacks may alter their live values within that domain. Returns the arrival; does not move XY
-// except on arrival. The turn halves what is left once per original step: `time` converts it (ADR 0030).
+// except on arrival. The turn halves what is left once per original step: `time` converts it (ADR 0030). `stride`, the
+// units the walker walks an original step, keeps its snap onto the last cell within one step at 60; unknown, the
+// share of the 20 units does.
 [[nodiscard]] GAME_API bool MovePath(MovePathState state, std::uint8_t rotate, const LogicalCellEffects& effects = {},
-                                     const Kernel::StepTime& time = Kernel::OriginalStepTime());
+                                     const Kernel::StepTime& time = Kernel::OriginalStepTime(),
+                                     double stride = std::numeric_limits<double>::infinity());
 } // namespace Client::Actors

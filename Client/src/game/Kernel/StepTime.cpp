@@ -39,10 +39,13 @@ static_assert(FrameShare.numerator == 16 && FrameShare.denominator == 45);
 constexpr std::int64_t ReferenceCycle = 180;
 static_assert(ReferenceCycle % StepShare.denominator == 0 && ReferenceCycle % FrameShare.denominator == 0);
 
-// At 60, a flickering light's next level every 6 steps: 100 ms, ten a second, as Quake's light styles (Doom's fire
-// flicker takes one every 4 of its 35 tics).
-constexpr std::int64_t FlickerSteps = 6;
+// At 60, a flickering light's next level every 4 steps: 67 ms, fifteen a second, between Quake's light styles (ten a
+// second) and the original's 25.
+constexpr std::int64_t FlickerSteps = 4;
 static_assert(ReferenceCycle % FlickerSteps == 0);
+
+// At 60, the share of a field bird's speed MuRet keeps.
+constexpr Share CalmShare{3, 5};
 
 // rand() (0x69fd70) gives 0 to 0x7fff.
 constexpr std::int64_t RandomValues = 0x8000;
@@ -158,6 +161,29 @@ std::int64_t StepTime::StepsSinceTheMark() const noexcept
          ++steps)
         step = step > 1 ? step - 1 : ReferenceCycle;
     return steps;
+}
+
+float StepTime::CalmRate(float perOriginalStep) const noexcept
+{
+    return AtTheOriginalRate() ? perOriginalStep : Scaled(Scaled(perOriginalStep, StepShare), CalmShare);
+}
+
+double StepTime::LastCellReach(double reach, double stride) const noexcept
+{
+    if (AtTheOriginalRate())
+    {
+        return reach;
+    }
+    return Rate(stride > 0.0 && stride < reach ? stride : reach);
+}
+
+float StepTime::StrideLeft(float stride, float snapped) const noexcept
+{
+    if (AtTheOriginalRate() || !(snapped > 0.0f))
+    {
+        return stride;
+    }
+    return snapped < stride ? stride - snapped : 0.0f;
 }
 
 float StepTime::FrameRate(float perOriginalFrame) const noexcept

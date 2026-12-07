@@ -318,10 +318,14 @@ void CommonMotion(FaunaStepContext& c, FaunaObject& b, std::int32_t index)
     else
         length = F32(static_cast<double>(b.scale) * 25);
     const auto delta = Math::OriginalVectorRotate({length, 0, b.vertical}, b.matrix);
-    const double newX = static_cast<double>(time.Rate(delta.x)) + b.position.x; // 0x44605b
+    const bool calm = FliesCalmly(b.model);
+    const double newX =
+        static_cast<double>(calm ? time.CalmRate(delta.x) : time.Rate(delta.x)) + b.position.x; // 0x44605b
     b.position.x = F32(newX);
-    b.position.y = F32(static_cast<double>(time.Rate(delta.y)) + b.position.y); // 0x446069
-    b.position.z = F32(static_cast<double>(time.Rate(delta.z)) + b.position.z); // 0x446072
+    b.position.y =
+        F32(static_cast<double>(calm ? time.CalmRate(delta.y) : time.Rate(delta.y)) + b.position.y); // 0x446069
+    b.position.z =
+        F32(static_cast<double>(calm ? time.CalmRate(delta.z) : time.Rate(delta.z)) + b.position.z); // 0x446072
     b.aheadX = F32(static_cast<double>(delta.x) * 3 + newX);
     b.aheadY = F32(static_cast<double>(delta.y) * 3 + b.position.y);
     const double dx = newX - c.heroPosition.x, dy = static_cast<double>(b.position.y) - c.heroPosition.y;

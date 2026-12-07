@@ -393,11 +393,11 @@ TEST(StepTimeTest, AFlickerTakesEveryLevelWholeAtTheOriginalPace)
     }
 }
 
-// ADR 0030: at 60 a flickering light takes its next level ten times a second (every 100 ms, as Quake's light styles)
-// and glides to it a sixth at a time, so it does not shimmer at the display's rate.
-TEST(StepTimeTest, AtSixtyAFlickerTakesTenLevelsASecondAndGlidesToEach)
+// ADR 0030: at 60 a flickering light takes its next level fifteen times a second (every 4 steps) and glides to it a
+// quarter at a time, so it does not shimmer at the display's rate.
+TEST(StepTimeTest, AtSixtyAFlickerTakesFifteenLevelsASecondAndGlidesToEach)
 {
-    constexpr int GlideSteps = 6;
+    constexpr int GlideSteps = 4;
     StepTime sixty(StepRate::Sixty);
     int turns = 0;
     for (int step = 0; step < static_cast<int>(StepRate::Sixty); ++step)
@@ -405,9 +405,44 @@ TEST(StepTimeTest, AtSixtyAFlickerTakesTenLevelsASecondAndGlidesToEach)
         sixty.Advance();
         turns += sixty.FlickerTurn() ? 1 : 0;
         EXPECT_EQ(sixty.FlickerTurn(), step % GlideSteps == 0) << step;
-        EXPECT_FLOAT_EQ(sixty.FlickerSoFar(0.0f, 6.0f), static_cast<float>(step % GlideSteps + 1)) << step;
+        EXPECT_FLOAT_EQ(sixty.FlickerSoFar(0.0f, 4.0f), static_cast<float>(step % GlideSteps + 1)) << step;
     }
-    EXPECT_EQ(turns, 10);
+    EXPECT_EQ(turns, 15);
+}
+
+// ADR 0030, item 12: MuRet's own amounts at 60 leave the original pace bit for bit.
+TEST(StepTimeTest, TheOwnAmountsOfSixtyAreTheOriginalsAtTheOriginalPace)
+{
+    const StepTime original(StepRate::Original);
+    EXPECT_EQ(original.CalmRate(25.0f), 25.0f);
+    EXPECT_EQ(original.LastCellReach(20.0, 10.0), 20.0);
+    EXPECT_EQ(original.StrideLeft(10.0f, 7.0f), 10.0f);
+}
+
+// A field bird's flight at 60 is 3/5 of what Rate gives.
+TEST(StepTimeTest, AtSixtyACalmRateIsThreeFifthsOfTheRate)
+{
+    const StepTime sixty(StepRate::Sixty);
+    EXPECT_FLOAT_EQ(sixty.CalmRate(25.0f), sixty.Rate(25.0f) * 3.0f / 5.0f);
+}
+
+// At 60 a walker is put on its last cell from within the shorter of the reach and its stride, at the step's share.
+TEST(StepTimeTest, AtSixtyTheLastCellIsReachedFromWithinAStride)
+{
+    const StepTime sixty(StepRate::Sixty);
+    EXPECT_DOUBLE_EQ(sixty.LastCellReach(20.0, 10.0), sixty.Rate(10.0));
+    EXPECT_DOUBLE_EQ(sixty.LastCellReach(20.0, 30.0), sixty.Rate(20.0));
+    EXPECT_DOUBLE_EQ(sixty.LastCellReach(20.0, 0.0), sixty.Rate(20.0));
+    EXPECT_DOUBLE_EQ(sixty.LastCellReach(20.0, std::numeric_limits<double>::infinity()), sixty.Rate(20.0));
+}
+
+// At 60 the step after an arrival walks what the snap left of it, so the two make one stride.
+TEST(StepTimeTest, AtSixtyTheStepAfterAnArrivalTakesWhatTheSnapLeft)
+{
+    const StepTime sixty(StepRate::Sixty);
+    EXPECT_FLOAT_EQ(sixty.StrideLeft(4.0f, 0.0f), 4.0f);
+    EXPECT_FLOAT_EQ(sixty.StrideLeft(4.0f, 1.5f), 2.5f);
+    EXPECT_FLOAT_EQ(sixty.StrideLeft(4.0f, 6.0f), 0.0f);
 }
 
 TEST(StepTimeTest, TheDefaultIsTheOriginalRate)

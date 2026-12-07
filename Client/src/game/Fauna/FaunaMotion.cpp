@@ -1,5 +1,6 @@
 #include "Fauna/FaunaMotion.h"
 
+#include "Assets/ModelIds.h"
 #include "Math/Angles.h"
 #include "Math/X87.h"
 #include "Models/Animation.h"
@@ -75,6 +76,10 @@ float TurnFaunaAngle(float from, std::int32_t target, float step)
         delta = distance < std::abs(from - to + Turn) ? turn : -turn;
     return std::fmod(from + delta + Turn, Turn);
 }
+bool FliesCalmly(std::int16_t model)
+{
+    return model == Assets::BirdModel || model == Assets::CrowModel;
+}
 void SteerFauna(FaunaObject& object, std::size_t index, std::span<FaunaObject> pool, const Kernel::StepTime& time)
 {
     double sumX = 0, sumY = 0;
@@ -110,8 +115,9 @@ void SteerFauna(FaunaObject& object, std::size_t index, std::span<FaunaObject> p
     const float targetX = F32(sumX / denominator + object.position.x);
     const float targetY = F32(static_cast<double>(savedY) / denominator + object.position.y);
     const auto target = TargetAngle(object.position.x, object.position.y, targetX, targetY);
-    const float turn = time.Rate(static_cast<float>(Math::FtolLow(object.turnRate))); // 0x4e9b5f
-    const float from = time.Whole(object.angles.z);                                   // 0x4e9b5f
+    const auto turnRate = static_cast<float>(Math::FtolLow(object.turnRate));
+    const float turn = FliesCalmly(object.model) ? time.CalmRate(turnRate) : time.Rate(turnRate); // 0x4e9b5f
+    const float from = time.Whole(object.angles.z);                                               // 0x4e9b5f
     object.angles.z = TurnFaunaAngle(from, target, turn);
 }
 void SetFaunaAction(FaunaObject& object, const Models::Skeleton& skeleton, std::uint8_t action)

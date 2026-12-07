@@ -24,6 +24,8 @@ struct FaunaStepContext;
 [[nodiscard]] double FaunaWave(float sine);
 // 0x4e94c0 on whole degrees at the original pace; at 60 the angle keeps the fraction of a step's share (ADR 0030).
 [[nodiscard]] GAME_API float TurnFaunaAngle(float from, std::int32_t target, float step);
+// MuRet's own at 60: the field birds and crows fly calmer than the original (Kernel::StepTime::CalmRate).
+[[nodiscard]] bool FliesCalmly(std::int16_t model);
 GAME_API void SteerFauna(FaunaObject& object, std::size_t index, std::span<FaunaObject> pool,
                          const Kernel::StepTime& time);
 GAME_API void SetFaunaAction(FaunaObject& object, const Models::Skeleton& skeleton, std::uint8_t action);

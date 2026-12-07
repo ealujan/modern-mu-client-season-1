@@ -505,8 +505,8 @@ Flicker FlickerOf(const std::vector<float>& reds)
     return flicker;
 }
 
-// At 60 a flickering light takes its next level every 6 steps (100 ms) and glides to it.
-constexpr std::size_t GlideSteps = 6;
+// At 60 a flickering light takes its next level every 4 steps and glides to it.
+constexpr std::size_t GlideSteps = 4;
 
 // Whether the light changes by the same amount in every step of each glide, after the first one.
 bool GlidesEvenly(const std::vector<float>& reds)
@@ -530,9 +530,9 @@ struct Torch
 
 // ADR 0030: at 60 every light a map object draws again in each step to flicker (the fires of Lorencia's bridge and of
 // FireLight02 by the blacksmith, its street lamps and candles, the torches of Land of Trials, Crywolf and Castle Siege,
-// Aida's glows) takes ten levels a second and glides to each a sixth at a time, instead of crossing the whole flicker
-// in 40 ms: it does not shimmer at the display's rate.
-TEST(ObjectStepServicesTest, AtSixtyEveryFlickeringObjectLightGlidesToTenLevelsASecond)
+// Aida's glows) takes fifteen levels a second and glides to each a quarter at a time, instead of crossing the whole
+// flicker in 40 ms: it does not shimmer at the display's rate.
+TEST(ObjectStepServicesTest, AtSixtyEveryFlickeringObjectLightGlidesToFifteenLevelsASecond)
 {
     constexpr float Rounding = 1e-5f;
     for (const Torch torch :

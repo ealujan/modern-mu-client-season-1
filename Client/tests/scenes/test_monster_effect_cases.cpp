@@ -400,12 +400,12 @@ TEST_F(ModelEffectsTest, TheFountainSparksAtTheStartOfItsRest)
 }
 
 // ADR 0030: at 60 the light a character draws again in each step (s of 0x506cac, the smith's 0x1ce under Lorencia's
-// forge) takes ten levels a second and glides to each a sixth at a time, and its glow (+0x68) shows the same, instead
-// of crossing the whole flicker in each step.
-TEST_F(ModelEffectsTest, AtSixtyTheSmithsLightGlidesToTenLevelsASecond)
+// forge) takes fifteen levels a second and glides to each a quarter at a time, and its glow (+0x68) shows the same,
+// instead of crossing the whole flicker in each step.
+TEST_F(ModelEffectsTest, AtSixtyTheSmithsLightGlidesToFifteenLevelsASecond)
 {
     constexpr int Steps = 2 * 60;
-    constexpr std::size_t GlideSteps = 6;
+    constexpr std::size_t GlideSteps = 4;
     // From s = 0.2 to s = 0.9.
     constexpr float Widest = 0.7f;
     constexpr float Rounding = 1e-5f;
