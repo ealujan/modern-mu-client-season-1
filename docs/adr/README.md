@@ -116,3 +116,9 @@ Numbers 0023 to 0025 are taken by open branches (the refactor's module architect
 | ADR | Title | Status |
 | --- | --- | --- |
 | [0030](0030-sixty-fps-and-original-pace.md) | Two paces: the original's and 60 FPS (experimental), with the logic at 60 | proposed with the 60 FPS plan (2026-12-04); amends [0005](0005-ritmo-del-bucle.md) |
+
+## The client's screen
+
+| ADR | Title | Status |
+| --- | --- | --- |
+| [0031](0031-screen-layouts.md) | Two screen layouts: the original's stretch and anchored canvases | accepted with the wide screens plan's first milestone (2026-12-07) |

@@ -6,11 +6,13 @@
 #include "Render/ModelBatch.h"
 #include "Render/Pass3D.h"
 #include "Render/ReferenceScreen.h"
+#include "Render/ScreenLayout.h"
 #include "Terrain/TerrainCells.h"
 
 #include <glm/ext/matrix_float4x4.hpp>
 #include <glm/ext/vector_float2.hpp>
 #include <glm/ext/vector_float3.hpp>
+#include <glm/ext/vector_int4.hpp>
 
 #include <array>
 #include <cstdint>
@@ -39,6 +41,12 @@ enum class CullingScene : std::uint8_t
 // width of 0x5bb8d0 (640 without windows) times 0.0015625.
 [[nodiscard]] GAME_API TerrainRange TerrainRangeOf(const glm::mat4& view, const Render::Camera3D& camera,
                                                    float widthFactor = 1.0f);
+
+// The width the trapezoid of 0x5fb570 and the planes of 0x5fbb00 are sized by, in reference units. Original: the world
+// width of 0x5bb8d0 (640, 450 or 260). Anchored (ADR 0031): the width that `referenceHeight` rows have at the aspect of
+// the pass's `viewport` (GL pixels), never less than the world width, so a wide screen's sides pass as a 4:3 one's do.
+[[nodiscard]] GAME_API std::int32_t CullingWidthOf(Render::LayoutKind kind, std::int32_t worldWidth,
+                                                   const glm::ivec4& viewport, std::int32_t referenceHeight);
 
 // The trapezoid of 0x5fb570 in cells: far left, far right, near right, near left. The original's global (0x78ecbf0
 // and 0x78ecc00) is Camera::CameraState::trapezoid; the default value, the zeros of the .bss.

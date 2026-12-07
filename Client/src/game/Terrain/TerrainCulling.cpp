@@ -7,11 +7,13 @@
 #include "Render/ModelBatch.h"
 #include "Math/OriginalRotation.h"
 #include "Render/Pass3D.h"
+#include "Render/ScreenLayout.h"
 #include "Terrain/TerrainCells.h"
 #include "Terrain/SphereFrustum.h"
 
 #include <glm/ext/matrix_float4x4.hpp>
 #include <glm/ext/vector_float3.hpp>
+#include <glm/ext/vector_int4.hpp>
 
 #include <algorithm>
 #include <array>
@@ -212,6 +214,16 @@ int ClampBlock(int value)
     return std::clamp(value, 0, LastBlock);
 }
 } // namespace
+
+std::int32_t CullingWidthOf(Render::LayoutKind kind, std::int32_t worldWidth, const glm::ivec4& viewport,
+                            std::int32_t referenceHeight)
+{
+    if (kind == Render::LayoutKind::Original || viewport.w <= 0)
+        return worldWidth;
+    const double aspect = static_cast<double>(viewport.z) / static_cast<double>(viewport.w);
+    const auto widened = static_cast<std::int32_t>(std::lround(static_cast<double>(referenceHeight) * aspect));
+    return std::max(worldWidth, widened);
+}
 
 TerrainRange TerrainRangeOf(const glm::mat4& view, const Render::Camera3D& camera, float widthFactor)
 {

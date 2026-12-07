@@ -70,6 +70,20 @@ namespace
 {
 constexpr float SelectionFar = std::bit_cast<float>(std::uint32_t{0x4633ff9a});
 
+// The game's 0x5fb570 around the entry cell's centre: F/T/N=2400/1128/456, half widths 1190 k and 540 k and 45° turn.
+struct PolygonOffsets
+{
+    std::array<float, 4> x;
+    std::array<float, 4> y;
+};
+
+// k = 1 for the world width 640 (0x5bb8d0) of the original sizes.
+constexpr PolygonOffsets WorldWidthPolygon{.x = {-17.40896797f, -0.57982755f, 8.57013416f, 0.93338096f},
+                                           .y = {0.57982755f, 17.40896797f, -0.93338096f, -8.57013416f}};
+// ADR 0031: 1920 x 1080 is anchored, so the culling width is lround(432 · 1920 / 972) = 853.
+constexpr PolygonOffsets WidenedPolygon{.x = {-20.20944281f, 2.22064670f, 9.84093744f, -0.33742251f},
+                                        .y = {-2.22064670f, 20.20944281f, 0.33742251f, -9.84093744f}};
+
 struct ViewportProbe
 {
     Client::Core::PixelSize screen;
@@ -78,6 +92,7 @@ struct ViewportProbe
     float mouseY;
     float projectionX;
     glm::vec3 rayDelta;
+    PolygonOffsets polygon;
     std::string_view name;
 };
 
@@ -85,13 +100,21 @@ struct ViewportProbe
 // 0x620480: analytic rays for pitch -48.5°, yaw -45°, fov 35° and far 2000, after the mouse's two truncations
 // (WndProc and back to pixels). They do not use MakePass3D/RayThrough as the oracle.
 constexpr std::array<ViewportProbe, 3> Viewports{{
-    {{640, 480}, {0, 48, 640, 432}, 481.75f, 108.75f, 2.14082649f, {-890.96847f, 1555.68950f, -1062.85695f}, "640x480"},
+    {{640, 480},
+     {0, 48, 640, 432},
+     481.75f,
+     108.75f,
+     2.14082649f,
+     {-890.96847f, 1555.68950f, -1062.85695f},
+     WorldWidthPolygon,
+     "640x480"},
     {{1024, 768},
      {0, 77, 1024, 691},
      770.8f,
      174.0f,
      2.14020704f,
      {-892.40699f, 1555.77170f, -1061.64153f},
+     WorldWidthPolygon,
      "1024x768"},
     {{1920, 1080},
      {0, 108, 1920, 972},
@@ -99,6 +122,7 @@ constexpr std::array<ViewportProbe, 3> Viewports{{
      244.6875f,
      1.60561987f,
      {-780.18163f, 1666.47634f, -1062.85695f},
+     WidenedPolygon,
      "1920x1080"},
 }};
 
@@ -236,16 +260,14 @@ protected:
 
     void ExpectGamePolygon() const
     {
-        // The game's 0x5fb570: F/T/N=2400/1128/456, half widths 1190/540 and 45° turn.
-        constexpr std::array<float, 4> OffsetX{-17.40896797f, -0.57982755f, 8.57013416f, 0.93338096f};
-        constexpr std::array<float, 4> OffsetY{0.57982755f, 17.40896797f, -0.93338096f, -8.57013416f};
+        const PolygonOffsets& offsets = std::get<0>(GetParam()).polygon;
         const EntryProbe& entry = std::get<2>(GetParam());
         const auto& polygon = m_states.camera.trapezoid;
-        for (std::size_t corner = 0; corner < OffsetX.size(); ++corner)
+        for (std::size_t corner = 0; corner < offsets.x.size(); ++corner)
         {
             SCOPED_TRACE(corner);
-            EXPECT_NEAR(polygon.x[corner], static_cast<float>(entry.x) + 0.5f + OffsetX[corner], 0.00005f);
-            EXPECT_NEAR(polygon.y[corner], static_cast<float>(entry.y) + 0.5f + OffsetY[corner], 0.00005f);
+            EXPECT_NEAR(polygon.x[corner], static_cast<float>(entry.x) + 0.5f + offsets.x[corner], 0.00005f);
+            EXPECT_NEAR(polygon.y[corner], static_cast<float>(entry.y) + 0.5f + offsets.y[corner], 0.00005f);
         }
         EXPECT_FALSE(polygon.everything);
         EXPECT_EQ(m_states.camera.trapezoidLevel.effectiveLevel, 0);

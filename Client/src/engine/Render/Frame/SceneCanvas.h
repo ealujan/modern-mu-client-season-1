@@ -3,6 +3,7 @@
 #include "Core/IClock.h"
 #include "Core/PixelSize.h"
 #include "Render/ModelBatch.h"
+#include "Render/ScreenLayout.h"
 #include "Render/SpriteBatch.h"
 #include "Render/Frame/ITextDrawer.h"
 #include "Render/Frame/IWorldView.h"
@@ -31,5 +32,11 @@ struct SceneCanvas
     // The loop IClock's Now() at frame start. In Main it is SDL's, counting from MuRet's start: it moves the login sand
     // (Q-C65).
     Core::Duration frameClock{};
+
+    // Picked by the drawing area alone, so it follows the size the window really got (ADR 0031).
+    [[nodiscard]] Render::ScreenLayout Layout() const
+    {
+        return Render::ScreenLayout::For(screen);
+    }
 };
 } // namespace Client::Render::Frame

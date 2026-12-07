@@ -26,7 +26,6 @@
 #include "Terrain/SphereFrustum.h"
 #include "Terrain/TerrainCulling.h"
 
-#include <glm/ext/matrix_float4x4.hpp>
 #include <glm/ext/vector_float2.hpp>
 #include <glm/ext/vector_float3.hpp>
 
@@ -158,14 +157,18 @@ StageResult CutTheTrapezoid(GameFrame& frame)
     // open): 640 without windows, 450 with one and 260 with two.
     const std::int32_t worldWidth = Ui::PanelRegistry(*frame.context.world, FrameCloth(frame).random).WorldWidth();
     // 0x63734d: the 0x620db0(0, 0, w, 48) pass does not draw; its modelview is the world pass's.
-    const glm::mat4 view = Render::MakePass3D(canvas.screen, GameWorldViewport, camera).view;
+    const Render::Pass3D worldPass =
+        Render::MakePass3D(canvas.screen, Render::ViewportRect{0, 0, worldWidth, GameWorldViewport.height}, camera);
+    // ADR 0031: on an anchored screen the culling widens with the world pass's aspect; at the five sizes it is w.
+    const std::int32_t cullingWidth =
+        Terrain::CullingWidthOf(canvas.Layout().Kind(), worldWidth, worldPass.viewport, GameWorldViewport.height);
     // 0x637352..0x637366: 0x5fbb00(w · 0.0015625f, &p), the five planes, the block range and the trapezoid; with w at
     // 640, 1. The trapezoid and its level stay in the world's globals, which 0x5fba90 reads on the next step.
-    const float widthFactor = F32(static_cast<double>(worldWidth) * static_cast<double>(WorldWidthFactor));
-    frame.frustum = Terrain::SphereFrustumOf(view, camera, widthFactor);
-    frame.terrainRange = Terrain::TerrainRangeOf(view, camera, widthFactor);
+    const float widthFactor = F32(static_cast<double>(cullingWidth) * static_cast<double>(WorldWidthFactor));
+    frame.frustum = Terrain::SphereFrustumOf(worldPass.view, camera, widthFactor);
+    frame.terrainRange = Terrain::TerrainRangeOf(worldPass.view, camera, widthFactor);
     DynamicLight(frame).PublishRange(frame.terrainRange);
-    auto polygon = PolygonOfTheFrame(frame, camera, target, worldWidth);
+    auto polygon = PolygonOfTheFrame(frame, camera, target, cullingWidth);
     if (!polygon.HasValue())
         return Core::Unexpected(polygon.Error());
     frame.drawPolygon = polygon.Value();
