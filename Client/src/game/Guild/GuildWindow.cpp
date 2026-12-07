@@ -190,7 +190,7 @@ void DrawInTheTabBox(Ui::GameHudContext& context, std::int32_t x, std::int32_t y
 }
 
 // 0x6519ad..0x651ba4: the first time the union tab is chosen, with a union (+4 of the hero's guild entry, without
-// checking −1: Q-C1281), C1 03 E9 in the clear through the socket (0x6c82a0) and +0x84 at 1.
+// checking −1, which MuRet reads empty: Q-C1281), C1 03 E9 in the clear through the socket (0x6c82a0) and +0x84 at 1.
 Core::Expected<void, std::string> AskForTheUnionList(const GuildWindowStepContext& context)
 {
     GuildState& guild = context.guild;
@@ -439,7 +439,8 @@ Core::Expected<void, std::string> StepTheMembersTab(const GuildWindowStepContext
     return StepTheMasterButtons(context);
 }
 
-// The guild (+0xd) and the union (+4) of the hero's entry (+0x1f2), without checking −1 (Q-C1281).
+// The guild (+0xd) and the union (+4) of the hero's entry (+0x1f2), without checking −1, which MuRet reads empty
+// (Q-C1281).
 struct HeroGuildNames
 {
     std::string_view guild;

@@ -934,8 +934,8 @@ TEST_F(FloorItemNameTest, TheBoxesGoWithTheirTexts)
 }
 
 // 0x5bb2eb..0x5bb338: the transformation ring on the floor (model 0x1c1c): the level's monster at 0x6c9338 and the
-// first record of 0x7681eb8 with that type, "%s %s" with its name and the 103. With none, the buffer stays unwritten
-// (0x5bb30f, Q-C1242).
+// first record of 0x7681eb8 with that type, "%s %s" with its name and the 103. With none, or with a level past the six
+// rings (07 Q-C1822), the buffer stays unwritten (0x5bb30f, Q-C1242).
 TEST_F(FloorItemNameTest, TheTransformationRingNamesItsFirstMonster)
 {
     Client::Monsters::NpcNameTable& names = m_stage->world.States().tables.npcNames;
@@ -945,9 +945,13 @@ TEST_F(FloorItemNameTest, TheTransformationRingNamesItsFirstMonster)
     std::ranges::copy(std::string_view("Gigante B"), names[10].name.begin());
     ASSERT_TRUE(Draw(Item(0x1a0a, 1 << 3)).HasValue());
     EXPECT_EQ(Last().text, "Gigante A Anillo");
-    const auto unwritten = Draw(Item(0x1a0a, 2 << 3));
-    ASSERT_FALSE(unwritten.HasValue());
-    EXPECT_NE(unwritten.Error().find("0x5bb30f"), std::string::npos) << unwritten.Error();
+    for (const int level : {2, 6})
+    {
+        SCOPED_TRACE(level);
+        const auto unwritten = Draw(Item(0x1a0a, level << 3));
+        ASSERT_FALSE(unwritten.HasValue());
+        EXPECT_NE(unwritten.Error().find("0x5bb30f"), std::string::npos) << unwritten.Error();
+    }
 }
 
 TEST_F(FloorItemNameTest, TheTransformationRingStopsWithoutTheMonsters)

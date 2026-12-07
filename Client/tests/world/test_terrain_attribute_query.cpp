@@ -2,9 +2,7 @@
 
 #include "Core/Expected.h"
 #include "Data/Terrain/TerrainAttributes.h"
-#include "Data/Terrain/TerrainHeights.h"
 #include "Terrain/ITerrainAttributeQuerySource.h"
-#include "Terrain/TerrainAttributeNeighbours.h"
 
 #include <gtest/gtest.h>
 
@@ -240,40 +238,17 @@ TEST(TerrainAttributeQueryTest, TheCanonicalWorldOverloadKeepsNegativeScaleAndNo
     EXPECT_EQ(boundary.Value() & 0xffff, 0x8008u);
 }
 
-// 0x5f82df with a negative coordinate: 0x7d0d348 − index · 2 falls before the table, where the heights file's header
-// lies (Q-C1837). The high half is the address's, as inside the table.
-TEST(TerrainAttributeQueryTest, WithTheNeighboursAnAddressBeforeTheTableGivesItsWord)
+// 0x5f82df with a negative coordinate: 0x7d0d348 − index · 2 falls before the table, and with a large one after it.
+// The original reads other memory there; MuRet gives the WORD 0, a cell without marks (07 Q-C1837). The high half is
+// the address's, as inside the table.
+TEST(TerrainAttributeQueryTest, OutsideTheTableTheBlankQueryGivesZero)
 {
     const auto attributes = std::make_unique<Client::Data::Terrain::TerrainAttributes>();
-    std::array<std::byte, Client::Data::Terrain::TerrainHeightsBitmapHeaderSize> header{};
-    header[0x270] = std::byte{0x08};
-    header[0x271] = std::byte{0x01};
-    const Client::Terrain::TerrainAttributeNeighbours neighbours{.heightsHeader = &header};
-    constexpr std::uint16_t Wall = 0x100;
-
-    attributes->cells[513] = 0x0100;
-    const auto inside = Client::Terrain::TerrainAttributeQueryAt(*attributes, neighbours, 150.0f, 250.0f, Wall);
-    ASSERT_TRUE(inside.HasValue());
-    EXPECT_EQ(inside.Value(), 0x07d00100u);
-    // −200 · −0.01f is 1.99…: row 1 and column 0, and 0x7d0d348 − 0x200 is the header's byte 0x270.
-    const auto before = Client::Terrain::TerrainAttributeQueryAt(*attributes, neighbours, 0.0f, -200.0f, Wall);
-    ASSERT_TRUE(before.HasValue());
-    EXPECT_EQ(before.Value(), 0x07d00108u);
-    // Column 22 of row 0 is 0x7d0d31c, which stops with its bit 0x02 among the tested ones; column 60 of row 2 is in
-    // the frustum (0x7d0ce9c).
-    const auto pass = Client::Terrain::TerrainAttributeQueryAt(*attributes, neighbours, -2250.0f, 0.0f, 0x02);
-    ASSERT_FALSE(pass.HasValue());
-    EXPECT_EQ(pass.Error(), Client::Terrain::TerrainAttributeQueryError::UnrepresentedAddress);
-    const auto unlooked = Client::Terrain::TerrainAttributeQueryAt(*attributes, neighbours, -2250.0f, 0.0f, Wall);
-    ASSERT_TRUE(unlooked.HasValue());
-    EXPECT_EQ(unlooked.Value(), 0x07d00000u);
-    const auto frustum = Client::Terrain::TerrainAttributeQueryAt(*attributes, neighbours, -6050.0f, -250.0f, Wall);
-    ASSERT_FALSE(frustum.HasValue());
-    EXPECT_EQ(frustum.Error(), Client::Terrain::TerrainAttributeQueryError::UnrepresentedAddress);
-    const auto after = Client::Terrain::TerrainAttributeQueryAt(*attributes, neighbours, 0.0f, 25700.0f, Wall);
-    ASSERT_FALSE(after.HasValue());
-    const Client::Terrain::TerrainAttributeNeighbours nothing;
-    const auto unread = Client::Terrain::TerrainAttributeQueryAt(*attributes, nothing, 0.0f, -200.0f, Wall);
-    ASSERT_FALSE(unread.HasValue());
-    EXPECT_EQ(unread.Error(), Client::Terrain::TerrainAttributeQueryError::UnrepresentedAddress);
+    attributes->cells.fill(0x0100);
+    EXPECT_EQ(Client::Terrain::TerrainAttributeOrBlankAt(*attributes, 150.0f, 250.0f), 0x07d00100u);
+    // −200 · −0.01f is 1.99…: row 1 and column 0, 0x7d0d348 − 0x200.
+    EXPECT_EQ(Client::Terrain::TerrainAttributeOrBlankAt(*attributes, 0.0f, -200.0f), 0x07d00000u);
+    // Column 60 of row 2 (the original's frustum) and row −257 (after the table).
+    EXPECT_EQ(Client::Terrain::TerrainAttributeOrBlankAt(*attributes, -6050.0f, -250.0f) & 0xffffu, 0u);
+    EXPECT_EQ(Client::Terrain::TerrainAttributeOrBlankAt(*attributes, 0.0f, 25700.0f) & 0xffffu, 0u);
 }

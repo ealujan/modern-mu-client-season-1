@@ -3,7 +3,6 @@
 #include "Core/Expected.h"
 #include "Crt/CrtRandom.h"
 #include "Data/Terrain/TerrainAttributes.h"
-#include "Data/Terrain/TerrainHeights.h"
 #include "Math/X87.h"
 #include "Protocol/Outgoing.h"
 #include "Protocol/Skills/Skill.h"
@@ -17,7 +16,6 @@
 #include "Kernel/WorldState.h"
 #include "Kernel/JointRequest.h"
 #include "Particles/Particles.h"
-#include "Terrain/TerrainAttributeNeighbours.h"
 #include "Terrain/WorldTerrain.h"
 
 #include "Maps/MapId.h"
@@ -148,7 +146,6 @@ void Attach(SweepWorld& sweep, HeroWorld& hero)
         std::make_unique<Client::Joints::JointKernels::VolleyServices>(Client::Joints::JointKernels::VolleyServices{
             .siegeActive = hero.world.CastleFlags().siegeActive,
             .attributes = hero.terrain.attributes.get(),
-            .neighbours = Client::Terrain::TerrainAttributeNeighboursOf(hero.terrain),
             .skillHits = [&sweep, &hero](const Client::Actors::SkillHitsRequest& request)
                 -> Client::Core::Expected<void, std::string>
             {
@@ -490,55 +487,24 @@ TEST(SweepJointsTest, TheSiegeStopsTheHeroSweepOnTheMarkedCells)
     }
 }
 
-// 0x5f82df with the segment before the first row (Q-C1837): the WORD is one of the heights file's header (0x7d0ced8),
-// and its bit 0x100 stops the sweep like a cell's. Without the file MuRet stops at 0x53b57a.
-TEST(SweepJointsTest, TheSiegeReadsTheHeightsHeaderForASegmentBeforeTheFirstRow)
+// 0x5f82df with the segment before the first row: 0x7d0d348 − index · 2 falls before the table, where the original
+// reads the heights file's header. MuRet reads an open cell there (07 Q-C1837): the sweep goes on.
+TEST(SweepJointsTest, TheSiegeLetsASegmentBeforeTheFirstRowGoOn)
 {
     constexpr glm::vec3 Edge{1000.0f, -20.0f, 400.0f};
-    for (const std::uint8_t headerByte : {std::uint8_t{0x01}, std::uint8_t{0xfe}})
-    {
-        SCOPED_TRACE(headerByte);
-        HeroWorld hero;
-        hero.world.CastleFlags().siegeActive = true;
-        hero.terrain.attributes = std::make_unique<Client::Data::Terrain::TerrainAttributes>();
-        hero.terrain.heights = std::make_unique<Client::Data::Terrain::TerrainHeights>();
-        hero.terrain.heights->bitmapHeader.fill(std::byte{headerByte});
-        SweepWorld tested;
-        tested.start = Edge;
-        Attach(tested, hero);
-        ActorState& owner = hero.world.Actors()[HeroSlot];
-        ASSERT_TRUE(tested.Create({0.0f, 0.0f, -30.0f}, &owner).HasValue());
-        JointState& joint = tested.joints[Last];
-        joint.speed = 5.0f;
-
-        const auto stepped = tested.Step(&owner);
-        ASSERT_TRUE(stepped.HasValue()) << stepped.Error();
-
-        if (headerByte != 0x01)
-        {
-            EXPECT_EQ(joint.count, 7);
-            EXPECT_EQ(joint.speed, 5.0f);
-            continue;
-        }
-        CrtRandom replay{Seed};
-        auto particles = std::make_unique<Client::Particles::Particles>();
-        ReplaySegment(replay, *particles, SegmentPoint(glm::vec3(0.0f), Edge));
-        EXPECT_EQ(tested.random.State(), replay.State());
-        EXPECT_EQ(joint.count, 0);
-        EXPECT_EQ(joint.speed, 0.0f);
-        EXPECT_EQ(joint.life, 3);
-    }
-
     HeroWorld hero;
     hero.world.CastleFlags().siegeActive = true;
     hero.terrain.attributes = std::make_unique<Client::Data::Terrain::TerrainAttributes>();
-    SweepWorld unread;
-    unread.start = Edge;
-    Attach(unread, hero);
+    SweepWorld tested;
+    tested.start = Edge;
+    Attach(tested, hero);
     ActorState& owner = hero.world.Actors()[HeroSlot];
-    ASSERT_TRUE(unread.Create({0.0f, 0.0f, -30.0f}, &owner).HasValue());
-    const auto cut = unread.Step(&owner);
-    ASSERT_FALSE(cut.HasValue());
-    EXPECT_TRUE(cut.Error().starts_with("0x53b57a")) << cut.Error();
-    EXPECT_NE(cut.Error().find("Q-C1837"), std::string::npos) << cut.Error();
+    ASSERT_TRUE(tested.Create({0.0f, 0.0f, -30.0f}, &owner).HasValue());
+    JointState& joint = tested.joints[Last];
+    joint.speed = 5.0f;
+
+    const auto stepped = tested.Step(&owner);
+    ASSERT_TRUE(stepped.HasValue()) << stepped.Error();
+    EXPECT_EQ(joint.count, 7);
+    EXPECT_EQ(joint.speed, 5.0f);
 }

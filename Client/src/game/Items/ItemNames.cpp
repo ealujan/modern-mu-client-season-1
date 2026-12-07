@@ -134,9 +134,8 @@ Core::Expected<std::string_view, std::string> TextOf(const Tables::TextTable* te
         return Core::Unexpected(std::format("0x5b1c70: falta el texto {} de Text.bmd", index));
     return *text;
 }
-// 0x6c9338..0x6c9377 of the c32bbd5f: from 0x18 on, the bytes of 0x6c9350.
-constexpr std::array<std::uint32_t, 16> TransformationMonsters{
-    0x2, 0x7, 0xe, 0x8, 0x9, 0x29, 0xf9b5f7c8, 0xb020a9c5, 0x20e2c7ed, 0xe0c7a9bf, 0xc7b1, 0x0, 0x0, 0x0, 0x0, 0x0};
+// 0x6c9338..0x6c934f of the c32bbd5f: the six rings' monsters.
+constexpr std::array<std::uint32_t, 6> TransformationMonsters{0x2, 0x7, 0xe, 0x8, 0x9, 0x29};
 constexpr std::uint16_t TransformationRing = static_cast<std::uint16_t>(Codes::TransformationRing);
 constexpr std::size_t TransformationRingText = Tables::Texts::TransformationRingText;
 
@@ -173,13 +172,11 @@ TransformationRingName(const Tables::TextTable* texts, const Monsters::NpcNameTa
     if (npcNames == nullptr)
         return Core::Unexpected(std::string("0x5b21a6: el nombre del anillo de transformación lee los monstruos de "
                                             "0x7681eb8 y no están"));
-    const std::optional<std::uint32_t> monster = TransformationMonsterOf(level);
-    if (!monster)
-        return Core::Unexpected(std::format("0x5b21bb: el nivel {} del anillo de transformación lee 0x6c9338 fuera "
-                                            "de lo que MuRet tiene de la .data",
-                                            level));
     // With none, the buffer stays unwritten.
     std::string name;
+    const std::optional<std::uint32_t> monster = TransformationMonsterOf(level);
+    if (!monster)
+        return name;
     for (std::size_t index = 0; index < npcNames->size(); ++index)
     {
         // 0x5b21c2..0x5b21ca: the type's word, unsigned, against the level's dword, which is read again.
@@ -315,7 +312,7 @@ bool ItemNameIsWritten(std::uint16_t type, std::int32_t level, const Monsters::N
     if (type == TransformationRing && npcNames != nullptr)
     {
         const std::optional<std::uint32_t> monster = TransformationMonsterOf(level);
-        return !monster || HasTheMonster(*npcNames, *monster);
+        return monster && HasTheMonster(*npcNames, *monster);
     }
     // The 0x180b, the 0x1c0b boxes from 8 to 12 and the 0x1c0c of level 2 (0x5b1d52) write before the table.
     if (type == Type180b || (type == BoxOfLuck && level >= FirstPlusBox && level <= LastPlusBox) ||

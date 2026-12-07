@@ -555,15 +555,16 @@ TEST_P(GuildWindowTest, WithAGuildItDrawsTheScoreAndTheTabs)
     EXPECT_EQ(Draws(m_random), 0);
 }
 
-// With +0x368 set and +0x1f2 at −1, the name comes from byte 9 of member 74 (Q-C1281); outside the table, it stops.
-TEST_P(GuildWindowTest, TheHerosGuildNameReadsBeforeTheTable)
+// With +0x368 set and +0x1f2 at −1, the original takes the name from byte 9 of member 74; MuRet's entry −1 is empty
+// (07 Q-C1281). Outside the table, it stops.
+TEST_P(GuildWindowTest, TheHerosGuildNameWithoutAGuildIsEmpty)
 {
     JoinTheGuild("");
     Hero().word1f2 = 0xffff;
     Guild().members[74].name[9] = 'x';
     static_cast<void>(Draw());
     ASSERT_GE(m_text.texts.size(), 2U);
-    EXPECT_EQ(m_text.texts[1].text, "x ( Score:17 )");
+    EXPECT_EQ(m_text.texts[1].text, " ( Score:17 )");
     Hero().word1f2 = 2000;
     const auto cut = Draw();
     ASSERT_FALSE(cut.HasValue());

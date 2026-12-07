@@ -48,6 +48,7 @@
 #include "Kernel/PersonalShopState.h"
 #include "Tables/PlayerActions.h"
 #include "Tables/ItemCode.h"
+#include "Tables/KalimaLevels.h"
 #include "Render/ReferenceScreen.h"
 
 #include <algorithm>
@@ -888,12 +889,18 @@ Core::Expected<bool, std::string> CheckTheWizardsRing(const InventoryMoveContext
     return throws;
 }
 
-// 0x4379f0: the signed DWORD lower bounds from 0x6b8b10. The item level has four bits; the ends also read the
-// adjacent .data constants, as the original does.
-constexpr std::array<std::int32_t, 23> TicketLowerLevels{
-    1101529088, 40,         131,        181,         231,        281,        331,       350,
-    20,         111,        161,        211,         261,        311,        350,       1136197632,
-    1017370378, 1062557013, 1116733440, -1038090240, 1067030938, 1097649357, 1059481190};
+// 0x4379f0: [(first + level) · 8 + 0x6b8b10] is the minimum of row first + level − 1 of 0x6b8b18 (first is 0, or
+// KalimaCount for classes 3 and 4). The map's level has four bits: level 0, and from 8 for classes 3 and 4 or 15 for
+// the others, read .rdata floats before or after the table, which refuse the drop in 8 of those 9 cases. MuRet
+// refuses it in all (07 Q-C1844). The other classes' levels 8 to 14 read the rows of 3 and 4, inside the table, as the
+// original does.
+std::optional<std::int32_t> TicketMinimumLevel(std::size_t firstRow, std::uint8_t mapLevel)
+{
+    const std::size_t row = firstRow + std::size_t{mapLevel};
+    if (row == 0 || row > Tables::KalimaLevels.size())
+        return std::nullopt;
+    return Tables::KalimaLevels[row - 1].minimum;
+}
 
 Core::Expected<bool, std::string> CheckTheEntryTicket(const InventoryMoveContext& context)
 {
@@ -901,7 +908,7 @@ Core::Expected<bool, std::string> CheckTheEntryTicket(const InventoryMoveContext
     if (world.Cursor().item.id != EventTicket)
         return true;
     const Models::LogicalAccess own(world.OwnRecordDepth(), context.random, Models::OwnRecordCloseRandoms);
-    constexpr std::size_t SpecialClassOffset = 7;
+    constexpr std::size_t SpecialClassOffset = Tables::KalimaCount;
     constexpr Maps::MapId FirstEventMap = Maps::FirstKalimaMap;
     constexpr Maps::MapId LastEventMap = Maps::LastKalimaMap;
     constexpr Maps::MapId FinalEventMap = Maps::SeventhKalimaMap;
@@ -911,8 +918,8 @@ Core::Expected<bool, std::string> CheckTheEntryTicket(const InventoryMoveContext
             ? SpecialClassOffset
             : 0;
     const std::int32_t level = world.OwnCharacter().level;
-    if (level < TicketLowerLevels[offset + LevelOf(world.Cursor().item)] ||
-        (world.CurrentMap() >= FirstEventMap && world.CurrentMap() <= LastEventMap) ||
+    const std::optional<std::int32_t> lowest = TicketMinimumLevel(offset, LevelOf(world.Cursor().item));
+    if (!lowest || level < *lowest || (world.CurrentMap() >= FirstEventMap && world.CurrentMap() <= LastEventMap) ||
         world.CurrentMap() == FinalEventMap)
         return false;
     // 0x437a20(1), with the nested access: the close consumes no rand() while the caller's goes on.
@@ -923,7 +930,7 @@ Core::Expected<bool, std::string> CheckTheEntryTicket(const InventoryMoveContext
             return Core::Unexpected(shown.Error());
         return false;
     }
-    const std::int32_t minimum = TicketLowerLevels[offset + 1];
+    const std::int32_t minimum = Tables::KalimaLevels[offset].minimum;
     if (level >= minimum)
         return true;
     const auto format = Ui::TextAt(context.services.texts, 1123);

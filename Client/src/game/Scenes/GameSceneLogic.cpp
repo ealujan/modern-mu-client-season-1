@@ -57,7 +57,6 @@
 #include "Camera/GameCamera.h"
 #include "Terrain/GroundMarks.h"
 #include "Effects/WizardModelEffects.h"
-#include "Terrain/TerrainAttributeNeighbours.h"
 #include "Terrain/WorldTerrain.h"
 #include "Audio/SoundId.h"
 
@@ -172,7 +171,6 @@ Effects::ModelEffectStepServices ModelEffectServicesOf(GameFrame& frame,
         .systemTime = [&frame]() { return SystemTimeOf(frame); },
         // 0x5f8290/0x7d0d348 and 0x6c9dd0: the cell and the map the earthquake 0xfa reads for its cracks.
         .terrainAttributes = StepTerrain(frame).attributes.get(),
-        .attributeNeighbours = Terrain::TerrainAttributeNeighboursOf(StepTerrain(frame)),
         .map = &frame.context.world->CurrentMap(),
         // 0x5227ca: the crack 0xfb writes the logic step's camera shake.
         .cameraShake = &CameraInputState(frame).shake,
@@ -408,7 +406,6 @@ Core::Expected<void, std::string> StepTheJoints(GameFrame& frame)
     // 0x5f82c0's attribute and send the hero's targets.
     const Joints::JointKernels::VolleyServices volley{.siegeActive = frame.context.world->CastleFlags().siegeActive,
                                                       .attributes = terrain.attributes.get(),
-                                                      .neighbours = Terrain::TerrainAttributeNeighboursOf(terrain),
                                                       .skillHits = [&frame](const Actors::SkillHitsRequest& request)
                                                       { return HitTheTargetsAround(frame, request); }};
     auto stepped = Joints::StepJointsAtTheWorldsPace(

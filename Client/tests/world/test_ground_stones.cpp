@@ -6,11 +6,9 @@
 #include "Crt/CrtRandom.h"
 #include "Data/Terrain/TerrainAttributes.h"
 #include "Data/Terrain/TerrainGrid.h"
-#include "Data/Terrain/TerrainHeights.h"
 #include "Models/ObjectState.h"
 #include "Math/OriginalRotation.h"
 #include "Particles/Particles.h"
-#include "Terrain/TerrainAttributeNeighbours.h"
 #include "Terrain/TerrainLighting.h"
 #include "Terrain/DynamicWorldLight.h"
 
@@ -22,7 +20,6 @@
 
 #include <gtest/gtest.h>
 
-#include <array>
 #include <bit>
 #include <cstddef>
 #include <cstdint>
@@ -43,8 +40,6 @@ using Client::Effects::ModelEffect;
 using Client::Effects::ModelEffects;
 
 constexpr double Hundredth = static_cast<double>(std::bit_cast<float>(0x3c23d70au)); // 0x6b86c0.
-// 0x51cc9b..0x51ccbb: the bits the stones look at.
-constexpr std::uint16_t StoneBits = 0x04 | 0x08 | 0x10;
 
 using Client::Math::F32;
 
@@ -64,9 +59,8 @@ TEST(GroundStonesTest, TheCellAttributeIsTheRowTimes256PlusTheColumnWithoutAMask
     attributes->cells[257] = 0x77;
     attributes->cells[255] = 0x55;
 
-    const Client::Terrain::TerrainAttributeNeighbours nothing;
     const auto at = [&](const glm::vec3& position, std::string_view address)
-    { return Client::Effects::UnmaskedCellAttribute(attributes.get(), nothing, position, StoneBits, address); };
+    { return Client::Effects::UnmaskedCellAttribute(attributes.get(), position, address); };
     const auto inside = at({1250.5f, 3499.9f, 0.0f}, "test");
     ASSERT_TRUE(inside.HasValue()) << inside.Error();
     EXPECT_EQ(inside.Value(), 0x1234);
@@ -83,63 +77,33 @@ TEST(GroundStonesTest, TheCellAttributeIsTheRowTimes256PlusTheColumnWithoutAMask
     ASSERT_TRUE(behind.HasValue());
     EXPECT_EQ(behind.Value(), 0x55);
 
-    // After the table, or with a coordinate ftol cannot represent, it stops.
-    for (const glm::vec3 outside :
-         {glm::vec3(0.0f, 25650.0f, 0.0f), glm::vec3(std::numeric_limits<float>::infinity(), 0.0f, 0.0f)})
-    {
-        const auto cut = at(outside, "0xdead");
-        ASSERT_FALSE(cut.HasValue());
-        EXPECT_NE(cut.Error().find("0xdead"), std::string::npos) << cut.Error();
-    }
-    const auto blind = Client::Effects::UnmaskedCellAttribute(nullptr, nothing, {}, StoneBits, "0xbeef");
+    // With a coordinate ftol cannot represent, it stops.
+    const auto cut = at({std::numeric_limits<float>::infinity(), 0.0f, 0.0f}, "0xdead");
+    ASSERT_FALSE(cut.HasValue());
+    EXPECT_NE(cut.Error().find("0xdead"), std::string::npos) << cut.Error();
+    const auto blind = Client::Effects::UnmaskedCellAttribute(nullptr, {}, "0xbeef");
     ASSERT_FALSE(blind.HasValue());
     EXPECT_NE(blind.Error().find("0xbeef"), std::string::npos) << blind.Error();
 }
 
-// 0x51cc90: [eax*2 + 0x7d0d348] with a negative index reads what lies before the table (Q-C1837): the .bss of
-// 0x7d0d320..0x7d0d347 for the cell before the first, and the header of the heights file (0x7d0ced8) for the rows −1
-// and −2; row −3 from its column 170 on is the frustum, which stops.
-TEST(GroundStonesTest, ACellBeforeTheTableReadsTheHeightsHeaderAndTheBss)
+// 0x51cc90: [eax*2 + 0x7d0d348] outside the 65536 cells reads, in the original, the memory before the table (the .bss,
+// the heights file's header, the frustum, an object, the alpha layer) or after it. MuRet gives 0, a cell without
+// marks, wherever the index falls (07 Q-C1837).
+TEST(GroundStonesTest, ACellOutsideTheTableIsOpen)
 {
     const auto attributes = OpenGround(0x1c);
-    std::array<std::byte, Client::Data::Terrain::TerrainHeightsBitmapHeaderSize> header{};
-    header[0x270 + 2 * 12] = std::byte{0x34};
-    header[0x271 + 2 * 12] = std::byte{0x12};
-    header[0x70 + 2 * 255] = std::byte{0x08};
-    const Client::Terrain::TerrainAttributeNeighbours neighbours{.heightsHeader = &header};
     const auto at = [&](const glm::vec3& position)
-    { return Client::Effects::UnmaskedCellAttribute(attributes.get(), neighbours, position, StoneBits, "0xdead"); };
-
-    const auto beforeTheFirst = at({-150.0f, 0.0f, 0.0f});
-    ASSERT_TRUE(beforeTheFirst.HasValue()) << beforeTheFirst.Error();
-    EXPECT_EQ(beforeTheFirst.Value(), 0);
-    const auto rowBefore = at({1250.0f, -150.0f, 0.0f});
-    ASSERT_TRUE(rowBefore.HasValue()) << rowBefore.Error();
-    EXPECT_EQ(rowBefore.Value(), 0x1234);
-    const auto twoRowsBefore = at({25550.0f, -250.0f, 0.0f});
-    ASSERT_TRUE(twoRowsBefore.HasValue()) << twoRowsBefore.Error();
-    EXPECT_EQ(twoRowsBefore.Value(), 0x0008);
-    // Cell (234, −1) is 0x7d0d31c, the terrain pass: the stones do not look at its bit 0x02.
-    const auto terrainPass = at({23450.0f, -150.0f, 0.0f});
-    ASSERT_TRUE(terrainPass.HasValue()) << terrainPass.Error();
-    EXPECT_EQ(terrainPass.Value(), 0);
-    // Row −3: the object nobody draws up to column 169 and the header from 200 on.
-    const auto object = at({16950.0f, -350.0f, 0.0f});
-    ASSERT_TRUE(object.HasValue()) << object.Error();
-    EXPECT_EQ(object.Value(), 0);
-    const auto frustum = at({17050.0f, -350.0f, 0.0f});
-    ASSERT_FALSE(frustum.HasValue());
-    EXPECT_NE(frustum.Error().find("0xdead: la celda (170, -3) de 0x5f8290"), std::string::npos) << frustum.Error();
-    EXPECT_NE(frustum.Error().find("0x7d0ce9c"), std::string::npos) << frustum.Error();
-    const auto headerStart = at({20050.0f, -350.0f, 0.0f});
-    ASSERT_TRUE(headerStart.HasValue()) << headerStart.Error();
-    EXPECT_EQ(headerStart.Value(), 0);
-
-    const Client::Terrain::TerrainAttributeNeighbours nothing;
-    const auto withoutTheFile = Client::Effects::UnmaskedCellAttribute(attributes.get(), nothing,
-                                                                       {1250.0f, -150.0f, 0.0f}, StoneBits, "0xdead");
-    ASSERT_FALSE(withoutTheFile.HasValue());
-    EXPECT_NE(withoutTheFile.Error().find("0x7d0ced8"), std::string::npos) << withoutTheFile.Error();
+    { return Client::Effects::UnmaskedCellAttribute(attributes.get(), position, "0xdead"); };
+    for (const glm::vec3 outside :
+         {glm::vec3(-150.0f, 0.0f, 0.0f), glm::vec3(1250.0f, -150.0f, 0.0f), glm::vec3(17050.0f, -350.0f, 0.0f),
+          glm::vec3(1250.0f, -2550.0f, 0.0f), glm::vec3(0.0f, 25650.0f, 0.0f)})
+    {
+        SCOPED_TRACE(outside.x);
+        SCOPED_TRACE(outside.y);
+        const auto cell = at(outside);
+        ASSERT_TRUE(cell.HasValue()) << cell.Error();
+        EXPECT_EQ(cell.Value(), 0);
+    }
 }
 
 // 0x51cc6b and 0x51cd1b on an open cell (bits 0x01, 0x02 and 0x20 and the high byte do not count): the common
@@ -153,7 +117,7 @@ TEST(GroundStonesTest, TheGroundStonesAreBornWithTwoRandomsOnAnOpenCell)
         ModelEffects effects;
         CrtRandom random(7);
         const auto created = effects.CreateGroundStone(type, {1000.5f, 2000.25f, 300.0f}, {10.0f, 20.0f, 30.0f},
-                                                       {0.25f, 0.5f, 0.75f}, attributes.get(), {}, random);
+                                                       {0.25f, 0.5f, 0.75f}, attributes.get(), random);
         ASSERT_TRUE(created.HasValue()) << created.Error();
         ASSERT_EQ(created.Value(), std::optional<std::size_t>(0));
         const ModelEffect& stone = effects.Effects()[0];
@@ -183,8 +147,8 @@ TEST(GroundStonesTest, TheGroundStonesAreBornWithTwoRandomsOnAnOpenCell)
 }
 
 // 0x51cc9b..0x51cdc0: with bit 0x04, 0x08 or 0x10 of the low byte, the slot keeps the written prefix and the alive
-// byte at 0, and no rand(). Without the table or outside it, it stops after the prefix; another type or the effect
-// table full, nothing.
+// byte at 0, and no rand(). Without the table, it stops after the prefix; another type or the effect table full,
+// nothing.
 TEST(GroundStonesTest, ABlockedCellLeavesTheStoneWrittenButDeadWithoutRandoms)
 {
     for (const std::uint16_t bit : {std::uint16_t{0x04}, std::uint16_t{0x08}, std::uint16_t{0x10}})
@@ -195,7 +159,7 @@ TEST(GroundStonesTest, ABlockedCellLeavesTheStoneWrittenButDeadWithoutRandoms)
         effects.Effects()[0].life = 3;
         CrtRandom random(5);
         const auto created = effects.CreateGroundStone(Client::Effects::SecondGroundStoneEffect, {100.0f, 200.0f, 5.0f},
-                                                       {}, glm::vec3(1.0f), attributes.get(), {}, random);
+                                                       {}, glm::vec3(1.0f), attributes.get(), random);
         ASSERT_TRUE(created.HasValue()) << created.Error();
         EXPECT_FALSE(created.Value().has_value());
         const ModelEffect& slot = effects.Effects()[0];
@@ -208,21 +172,16 @@ TEST(GroundStonesTest, ABlockedCellLeavesTheStoneWrittenButDeadWithoutRandoms)
 
     ModelEffects effects;
     CrtRandom random(5);
-    auto cut = effects.CreateGroundStone(Client::Effects::FirstGroundStoneEffect, {}, {}, glm::vec3(1.0f), nullptr, {},
-                                         random);
+    const auto cut =
+        effects.CreateGroundStone(Client::Effects::FirstGroundStoneEffect, {}, {}, glm::vec3(1.0f), nullptr, random);
     ASSERT_FALSE(cut.HasValue());
     EXPECT_NE(cut.Error().find("0x51cc8b"), std::string::npos) << cut.Error();
     EXPECT_TRUE(effects.Effects()[0].alive);
     EXPECT_EQ(random.State(), 5u);
     auto attributes = OpenGround();
-    // A cell after the table.
-    cut = effects.CreateGroundStone(Client::Effects::SecondGroundStoneEffect, {0.0f, 25650.0f, 0.0f}, {},
-                                    glm::vec3(1.0f), attributes.get(), {}, random);
-    ASSERT_FALSE(cut.HasValue());
-    EXPECT_NE(cut.Error().find("0x51cd3b"), std::string::npos) << cut.Error();
 
     ModelEffects other;
-    const auto none = other.CreateGroundStone(0x11a, {}, {}, glm::vec3(1.0f), attributes.get(), {}, random);
+    const auto none = other.CreateGroundStone(0x11a, {}, {}, glm::vec3(1.0f), attributes.get(), random);
     ASSERT_TRUE(none.HasValue());
     EXPECT_FALSE(none.Value().has_value());
     EXPECT_FALSE(other.Effects()[0].alive);
@@ -230,7 +189,7 @@ TEST(GroundStonesTest, ABlockedCellLeavesTheStoneWrittenButDeadWithoutRandoms)
     for (ModelEffect& effect : full.Effects())
         effect.alive = true;
     const auto crowded = full.CreateGroundStone(Client::Effects::FirstGroundStoneEffect, {}, {}, glm::vec3(1.0f),
-                                                attributes.get(), {}, random);
+                                                attributes.get(), random);
     ASSERT_TRUE(crowded.HasValue());
     EXPECT_FALSE(crowded.Value().has_value());
     EXPECT_EQ(random.State(), 5u);

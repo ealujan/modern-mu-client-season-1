@@ -18,7 +18,6 @@
 #include "Kernel/WorldMap.h"
 #include "Kernel/JointRequest.h"
 #include "Data/Terrain/TerrainAttributes.h"
-#include "Data/Terrain/TerrainHeights.h"
 #include "Math/OriginalRetainedMath.h"
 #include "Math/OriginalRotation.h"
 #include "Models/Skeleton.h"
@@ -30,7 +29,6 @@
 #include "Particles/ParticleOwner.h"
 #include "Particles/SelectionParticleKernels.h"
 #include "Particles/Sprites.h"
-#include "Terrain/TerrainAttributeNeighbours.h"
 #include "Terrain/TerrainLighting.h"
 #include "Terrain/DynamicWorldLight.h"
 #include "Audio/SoundId.h"
@@ -2300,75 +2298,52 @@ TEST(GameModelEffectsTest, TheEarthquakeCutsTheDarkLordStateAndWhatItLacks)
     EXPECT_NE(cutWith(2, 10, horse, [](QuakeScene&, auto& services) { services.terrainAttributes = nullptr; })
                   .find("0x522378"),
               std::string::npos);
-    // Q-C425: 0x5f8290 does not mask; a ray before the first row reads the heights file's header, and without the file
-    // it stops.
     const auto outside = cutWith(3, 11, horse, [](QuakeScene&, auto&) {});
     EXPECT_EQ(outside, "sin corte");
-    ModelEffect far = Earthquake(3, 11, horse);
-    far.start = {5000.5f, -50.0f, 0.0f};
-    QuakeScene scene;
-    Client::Particles::Particles particles;
-    Client::Crt::CrtRandom random(1);
-    const auto cut =
-        Client::Effects::StepGameModelEffect(far, nullptr, particles, 0.0f, random, nullptr, scene.Services());
-    ASSERT_FALSE(cut.HasValue());
-    EXPECT_NE(cut.Error().find("0x52211d: la celda ("), std::string::npos) << cut.Error();
-    EXPECT_NE(cut.Error().find("de 0x5f8290 cae fuera"), std::string::npos) << cut.Error();
-    EXPECT_NE(cut.Error().find("0x7d0ced8"), std::string::npos) << cut.Error();
 }
 
-// 0x522122 with a ray before the first row (Q-C1837): [eax*2 + 0x7d0d348] is a WORD of the heights file's header
-// (0x7d0ced8), and its bits 0x04, 0x08 and 0x10 leave the ray without cracks like a cell's.
-TEST(GameModelEffectsTest, TheEarthquakeBeforeTheFirstRowReadsTheHeightsHeader)
+// 0x522122 with a ray before the first row (Q-C425): [eax*2 + 0x7d0d348] falls before the table, where the original
+// reads the heights file's header. MuRet reads an open cell there (07 Q-C1837): every ray opens its cracks.
+TEST(GameModelEffectsTest, TheEarthquakeBeforeTheFirstRowOpensItsCracks)
 {
     const ModelEffectOwner owner{};
-    for (const std::uint8_t headerByte : {std::uint8_t{0x00}, std::uint8_t{0x23}, std::uint8_t{0x10}})
-    {
-        SCOPED_TRACE(headerByte);
-        ModelEffect quake = Earthquake(3, 11, owner);
-        quake.start = {5000.5f, -50.0f, 0.0f};
-        QuakeScene scene;
-        std::array<std::byte, Client::Data::Terrain::TerrainHeightsBitmapHeaderSize> header{};
-        header.fill(std::byte{headerByte});
-        auto services = scene.Services();
-        services.attributeNeighbours = {.heightsHeader = &header};
-        Client::Particles::Particles particles;
-        Client::Crt::CrtRandom random(9);
-        const auto stepped =
-            Client::Effects::StepGameModelEffect(quake, nullptr, particles, 0.0f, random, nullptr, services);
-        ASSERT_TRUE(stepped.HasValue()) << stepped.Error();
+    ModelEffect quake = Earthquake(3, 11, owner);
+    quake.start = {5000.5f, -50.0f, 0.0f};
+    QuakeScene scene;
+    auto services = scene.Services();
+    Client::Particles::Particles particles;
+    Client::Crt::CrtRandom random(9);
+    const auto stepped =
+        Client::Effects::StepGameModelEffect(quake, nullptr, particles, 0.0f, random, nullptr, services);
+    ASSERT_TRUE(stepped.HasValue()) << stepped.Error();
 
-        Client::Crt::CrtRandom draws(9);
-        static_cast<void>(draws.Next());
-        glm::vec3 start{5000.5f, -50.0f, Narrow(QuakeGround(5000.5f, -50.0f) + 25.0)};
-        Client::Particles::Particles expectedParticles;
-        ASSERT_TRUE(
-            expectedParticles
-                .CreateChecked({Client::Particles::ExplosionParticle, start, glm::vec3(0.0f), glm::vec3(1.0f), 0, 0.5f},
-                               0.0f, draws)
-                .HasValue());
-        start.z = Narrow(Wide(start.z) - 27.0);
-        auto expected = std::make_unique<ModelEffects>();
-        int before = 0;
-        for (const QuakeSpoke& spoke : QuakeSpokes(draws, start, quake.subtype))
-        {
-            const bool beforeTheTable =
-                static_cast<std::int32_t>(Wide(spoke.point.y) * Wide(std::bit_cast<float>(0x3c23d70au))) < 0;
-            before += beforeTheTable ? 1 : 0;
-            if (beforeTheTable && (headerByte & 0x1c) != 0)
-                continue;
-            const glm::vec3 point{spoke.point.x, spoke.point.y,
-                                  Narrow(QuakeGround(spoke.point.x, spoke.point.y) + 3.0)};
-            for (const std::int16_t type : {std::int16_t{0xfe}, std::int16_t{0xff}})
-                ASSERT_TRUE(expected->CreateEarthquakeCrack(type, point, spoke.tilt, QuakeLight, 0, owner, spoke.size)
-                                .has_value());
-        }
-        EXPECT_GT(before, 0);
-        EXPECT_LT(before, 5);
-        ExpectSameEffects(*scene.effects, *expected);
-        EXPECT_EQ(random.State(), draws.State());
-        EXPECT_EQ(quake.life, 10);
+    Client::Crt::CrtRandom draws(9);
+    static_cast<void>(draws.Next());
+    glm::vec3 start{5000.5f, -50.0f, Narrow(QuakeGround(5000.5f, -50.0f) + 25.0)};
+    Client::Particles::Particles expectedParticles;
+    ASSERT_TRUE(
+        expectedParticles
+            .CreateChecked({Client::Particles::ExplosionParticle, start, glm::vec3(0.0f), glm::vec3(1.0f), 0, 0.5f},
+                           0.0f, draws)
+            .HasValue());
+    start.z = Narrow(Wide(start.z) - 27.0);
+    auto expected = std::make_unique<ModelEffects>();
+    int before = 0;
+    for (const QuakeSpoke& spoke : QuakeSpokes(draws, start, quake.subtype))
+    {
+        const bool beforeTheTable =
+            static_cast<std::int32_t>(Wide(spoke.point.y) * Wide(std::bit_cast<float>(0x3c23d70au))) < 0;
+        before += beforeTheTable ? 1 : 0;
+        const glm::vec3 point{spoke.point.x, spoke.point.y, Narrow(QuakeGround(spoke.point.x, spoke.point.y) + 3.0)};
+        for (const std::int16_t type : {std::int16_t{0xfe}, std::int16_t{0xff}})
+            ASSERT_TRUE(
+                expected->CreateEarthquakeCrack(type, point, spoke.tilt, QuakeLight, 0, owner, spoke.size).has_value());
     }
+    EXPECT_GT(before, 0);
+    EXPECT_LT(before, 5);
+    ExpectSameEffects(*scene.effects, *expected);
+    EXPECT_EQ(random.State(), draws.State());
+    EXPECT_EQ(quake.life, 10);
 }
 
 // 0x5221fe..0x522493, life 10: four rings of five cracks 0x101 and 0x102 of size 100 coming out of the start. Each ring

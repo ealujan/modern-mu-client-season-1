@@ -10,6 +10,7 @@
 #include "Tables/TextIndex.h"
 #include "Tooltips/TooltipsTexts.h"
 #include "Tables/ItemCode.h"
+#include "Tables/KalimaLevels.h"
 
 #include <algorithm>
 #include <array>
@@ -153,24 +154,10 @@ constexpr std::uint16_t LordSign = static_cast<std::uint16_t>(Tables::ItemCodes:
 constexpr std::int32_t LordSignLevel = 3;
 constexpr std::size_t LordSignText = 1291;
 constexpr std::uint16_t LostMap = static_cast<std::uint16_t>(Codes::LostMap);
-// 0x437d14..0x437d26: classes 3 and 4 (+0x1d4 & 7) read from the eighth row of 0x6b8b18 ([EBP − 4] at 7).
-constexpr std::size_t KalimaCount = 7;
-// 0x6b8b18 (.rdata), signed dwords: each Kalima's minimum and maximum level, seven rows for the other classes and
-// seven for 3 and 4. 0x4380c1 points at the maximum (0x6b8b1c) and reads the minimum at −4.
-constexpr std::array<LevelRange, 2 * KalimaCount> KalimaLevels{{{40, 999},
-                                                                {131, 999},
-                                                                {181, 999},
-                                                                {231, 999},
-                                                                {281, 999},
-                                                                {331, 999},
-                                                                {350, 999},
-                                                                {20, 999},
-                                                                {111, 999},
-                                                                {161, 999},
-                                                                {211, 999},
-                                                                {261, 999},
-                                                                {311, 999},
-                                                                {350, 999}}};
+// 0x437d14..0x437d26: classes 3 and 4 (+0x1d4 & 7) read from the eighth row of 0x6b8b18 ([EBP − 4] at 7); 0x4380c1
+// points at the maximum (0x6b8b1c) and reads the minimum at −4.
+using Tables::KalimaCount;
+using Tables::KalimaLevels;
 // 0x6c7468 and 0x6c7444, from the .data.
 constexpr std::string_view KalimaHeaderFormat = "%s %s       %s    ";
 constexpr std::string_view KalimaRowFormat = "        %d             %3d~%3d     ";
@@ -324,7 +311,7 @@ void WriteTheKalimaLevels(Frame& frame)
     lines.Next();
     for (std::size_t i = 0; i < KalimaCount; ++i)
     {
-        const LevelRange& range = KalimaLevels[first + i];
+        const Tables::KalimaLevelRange& range = KalimaLevels[first + i];
         const auto row = static_cast<std::int32_t>(i + 1);
         lines.Print(KalimaRowFormat, row, range.minimum, std::min(range.maximum, ShownMaximumLevel));
         lines.Color(frame.level == row ? TooltipWhiteOnTeal : TooltipWhite);

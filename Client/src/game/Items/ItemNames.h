@@ -21,10 +21,8 @@ class TextTable;
 namespace Client::Items
 {
 // The transformation ring's (0x1a0a) monster for each level: the dword at 0x6c9338 + level · 4, which 0x5b21bb,
-// 0x5b41dc and 0x5bb2ed read. From 0 to 5, the six rings' (2, 7, 14, 8, 9 and 41); from 6 to 10, the bytes of the
-// table that follows in the .data (0x6c9350, the names of the 0x1c0c of level 2): 6 to 9 do not fit in 16 bits and
-// match no type, and 10's is 0xc7b1, which NpcName.txt does not have; from 11 to 15, 0. Outside 0..15, what MuRet
-// does not have of the .data: nothing.
+// 0x5b41dc and 0x5bb2ed read. From 0 to 5, the six rings' (2, 7, 14, 8, 9 and 41). From 6 the original reads past the
+// table, into the ticket's prizes (0x6c9350); MuRet gives no monster instead, so the ring has no name (07 Q-C1822).
 [[nodiscard]] std::optional<std::uint32_t> TransformationMonsterOf(std::int32_t level);
 
 // The ticket's prizes (0x1c0c of level 2): the table at 0x6c9350, ten 100-byte names in Korean (EUC-KR) that 0x5b1d60
@@ -45,9 +43,9 @@ namespace Client::Items
                                                                            std::uint16_t type, std::int32_t level);
 
 // False in the cases where 0x5b1c70 writes nothing in the buffer: a level without a name for the types with one name
-// per level and the 0x1a0a without a record of its monster in `npcNames` (the ones ItemNameOf gives empty; without
-// `npcNames`, true, and ItemNameOf stops). Whoever does not zero the buffer before, like 0x41b810 (Q-C874), reads the
-// stack.
+// per level and the 0x1a0a without a monster or without its record in `npcNames` (the ones ItemNameOf gives empty;
+// without `npcNames`, true, and ItemNameOf stops). Whoever does not zero the buffer before, like 0x41b810 (Q-C874),
+// reads the stack.
 [[nodiscard]] GAME_API bool ItemNameIsWritten(std::uint16_t type, std::int32_t level,
                                               const Monsters::NpcNameTable* npcNames);
 } // namespace Client::Items

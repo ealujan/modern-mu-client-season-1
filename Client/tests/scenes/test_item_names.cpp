@@ -68,20 +68,28 @@ TEST_F(ItemNamesTest, TheTransformationRingTakesTheLastMonsterOfItsLevel)
 }
 
 // Without a record of the monster (level 2's 14) it does not write the buffer: empty, like the others ItemNameOf does
-// not write. From 6 to 10, 0x6c9338 reads the bytes of the next table (0x6c9350): 6 to 9 do not fit in 16 bits and
-// 10's is 0xc7b1, which the table does not have. From 11 to 15, 0, the type of the table's empty records: the last one
-// stays, with an empty name.
+// not write.
 TEST_F(ItemNamesTest, TheTransformationRingWithoutItsMonsterLeavesTheBuffer)
 {
-    for (const std::int32_t level : {2, 6, 7, 10})
+    const auto name = Name(2);
+    ASSERT_TRUE(name.HasValue()) << name.Error();
+    EXPECT_EQ(name.Value(), "");
+    EXPECT_FALSE(Client::Items::ItemNameIsWritten(TransformationRing, 2, &table));
+}
+
+// From 6, 0x6c9338 + level · 4 reads past the six rings, into the ticket's prizes (0x6c9350). MuRet gives no monster
+// there (07 Q-C1822): the ring has no name, even with records of type 0, which the original's 11 to 15 would name.
+TEST_F(ItemNamesTest, TheTransformationRingPastTheSixRingsHasNoName)
+{
+    table[20] = Record(0, "Cero");
+    for (const std::int32_t level : {6, 10, 11, 15})
     {
+        SCOPED_TRACE(level);
         const auto name = Name(level);
         ASSERT_TRUE(name.HasValue()) << name.Error();
-        EXPECT_EQ(name.Value(), "") << level;
+        EXPECT_EQ(name.Value(), "");
+        EXPECT_FALSE(Client::Items::ItemNameIsWritten(TransformationRing, level, &table));
     }
-    const auto empty = Name(11);
-    ASSERT_TRUE(empty.HasValue()) << empty.Error();
-    EXPECT_EQ(empty.Value(), " Anillo");
 }
 
 // 0x5b1d52..0x5b1d6e: the level 2 0x1c0c (the ticket), sprintf(buffer, "%s" (0x6c98f0), 0x6c9350 + Item.bmd+0x2d ·

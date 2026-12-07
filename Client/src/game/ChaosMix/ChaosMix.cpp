@@ -3,7 +3,6 @@
 #include "Core/Expected.h"
 #include "Crt/CrtRandom.h"
 #include "Kernel/PetStats.h"
-#include "Maps/MapId.h"
 #include "Tables/ItemTable.h"
 #include "Models/LogicalAccess.h"
 #include "Items/InventoryMoves.h"
@@ -16,7 +15,6 @@
 #include "Tables/ItemCode.h"
 
 #include <array>
-#include <bit>
 #include <cstddef>
 #include <cstdint>
 #include <format>
@@ -775,7 +773,7 @@ std::string TaxedPriceText(std::uint32_t price, std::int32_t taxRate)
     return ThousandsText(price + tax);
 }
 
-Core::Expected<MixQuote, std::string> MixQuoteOf(const ChaosMixState& mix, const MixQuoteData& data)
+Core::Expected<MixQuote, std::string> MixQuoteOf(const ChaosMixState& mix)
 {
     // 0x5fedac..0x5fede8: the chance from what the box is worth (/ 20000 signed, capped at 100) and its price.
     std::int32_t rate = mix.chaosBoxValue / 20'000;
@@ -797,35 +795,16 @@ Core::Expected<MixQuote, std::string> MixQuoteOf(const ChaosMixState& mix, const
         return quote(0, 0);
     case 2:
     {
-        // 0x5fee23..0x5fee88: the chance of the level's rate (0x6c9da0 + 4 · level) and the table's price.
+        // 0x5fee23..0x5fee88: the chance of the level's rate (0x6c9da0 + 4 · level) and the table's price. From level
+        // 8 the original reads past the six rates, into the "%s + %d%%" format and six live globals; MuRet gives the
+        // chance 0 instead, as the −0x18 does (07 Q-C942).
         if (mix.mixLevel <= 0)
             return result;
         std::int32_t chance = 60;
         if (mix.mixLevel != 1)
         {
-            const std::int32_t at = mix.mixLevel - 2;
-            if (at < static_cast<std::int32_t>(mix.chaosRates.size()))
-                chance = mix.chaosRates[static_cast<std::size_t>(at)];
-            else
-            {
-                // 0x6c9dc0..0x6c9de0: three DWORDs of the format and six live globals, loaded signed. LevelOf has four
-                // bits: the mix level reaches 16.
-                const std::array<std::int32_t, 9> ratesPastTheTable{0x2b207325,
-                                                                    0x25642520,
-                                                                    0x25,
-                                                                    data.glowDetail,
-                                                                    Maps::Number(data.map),
-                                                                    data.collapseType,
-                                                                    Maps::Number(data.collapseMap),
-                                                                    data.collapseCounter,
-                                                                    std::bit_cast<std::int32_t>(data.collapseDelay)};
-                const auto past = static_cast<std::size_t>(at) - mix.chaosRates.size();
-                if (past >= ratesPastTheTable.size())
-                    return Core::Unexpected(std::format("0x5fee3a: nivel de mezcla {} fuera de los cuatro bits del "
-                                                        "ítem que llegan a 0x6c9de0",
-                                                        mix.mixLevel));
-                chance = ratesPastTheTable[past];
-            }
+            const auto at = static_cast<std::size_t>(mix.mixLevel - 2);
+            chance = at < mix.chaosRates.size() ? mix.chaosRates[at] : 0;
         }
         constexpr std::array<std::uint32_t, 7> Prices{100'000, 100'000,   200'000,  400'000,
                                                       700'000, 1'100'000, 1'600'000};

@@ -12,7 +12,6 @@
 #include "Kernel/OwnCharacterRecord.h"
 #include "Kernel/WorldState.h"
 #include "Math/Ftol.h"
-#include "Terrain/TerrainAttributeNeighbours.h"
 #include "Terrain/TerrainAttributeQuery.h"
 #include "Terrain/WorldTerrain.h"
 
@@ -97,14 +96,9 @@ Core::Expected<bool, std::string> HitTheTargetsAround(const SkillHitsRequest& re
         const auto& attributes = terrain.attributes;
         if (!attributes)
             return Core::Unexpected(std::string("0x517b1e: faltan los atributos del punto de la skill"));
-        // The 0x613 and the 0x61c/0 pass their own position, which may lie before the table (Q-C1837).
+        // The 0x613 and the 0x61c/0 pass their own position, which may leave the map (Q-C1837).
         constexpr std::uint16_t Blocked = 0x100;
-        const auto query = Terrain::TerrainAttributeQueryAt(*attributes, Terrain::TerrainAttributeNeighboursOf(terrain),
-                                                            request.point.x, request.point.y, Blocked);
-        if (!query.HasValue())
-            return Core::Unexpected(std::string("0x517b1e: 0x5f82c0 lee fuera de la tabla de atributos y de lo que "
-                                                "MuRet representa antes de ella (Q-C1837)"));
-        if ((query.Value() & Blocked) != 0)
+        if ((Terrain::TerrainAttributeOrBlankAt(*attributes, request.point.x, request.point.y) & Blocked) != 0)
             return false;
         siegePlayers = true;
     }

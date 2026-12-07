@@ -2,7 +2,6 @@
 
 #include "Core/Expected.h"
 #include "GameApi.h"
-#include "Maps/MapId.h"
 #include "Tables/ItemTable.h"
 #include "Items/ItemPrice.h"
 #include "Kernel/ItemState.h"
@@ -89,19 +88,7 @@ struct MixQuote
     std::uint32_t price = 0;
     std::string priceText;
 };
-// The live DWORDs after the format at 0x6c9dc0 that the 2's rate also reaches (Q-C942). The defaults are those of
-// .data; the drawing lends the current world's globals.
-struct MixQuoteData
-{
-    std::int32_t glowDetail = 4;   // 0x6c9dcc.
-    Maps::MapId map = Maps::NoMap; // 0x6c9dd0.
-    std::int32_t collapseType = -1;
-    Maps::MapId collapseMap = Maps::NoMap;
-    std::int32_t collapseCounter = -1;
-    float collapseDelay = -1.0f;
-};
-[[nodiscard]] GAME_API Core::Expected<MixQuote, std::string> MixQuoteOf(const ChaosMixState& mix,
-                                                                        const MixQuoteData& data = {});
+[[nodiscard]] GAME_API Core::Expected<MixQuote, std::string> MixQuoteOf(const ChaosMixState& mix);
 
 // 0x5b1130(n, buffer): n unsigned with the thousands separated by commas ("%d,%03d" and its siblings).
 [[nodiscard]] GAME_API std::string ThousandsText(std::uint32_t value);

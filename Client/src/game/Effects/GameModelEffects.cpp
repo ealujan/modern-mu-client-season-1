@@ -1277,15 +1277,13 @@ Core::Expected<double, std::string> QuakeHeight(const ModelEffectStepServices& s
 }
 
 // 0x5f8290(ftol(x · 0.01f), ftol(y · 0.01f)) is y · 256 + x, without 0x5f82a0's mask, and the WORD of 0x7d0d348 at
-// that slot (the same reader as the stones, UnmaskedCellAttribute): outside the 256 × 256 cells the original reads
-// what lies before the table (Q-C425, Q-C1837).
+// that slot (the same reader as the stones, UnmaskedCellAttribute): outside the 256 × 256 cells, 0 (Q-C425, Q-C1837).
 Core::Expected<std::uint16_t, std::string> QuakeCellAttribute(const ModelEffectStepServices& services,
-                                                              const glm::vec3& point, std::uint16_t tested,
-                                                              std::string_view address)
+                                                              const glm::vec3& point, std::string_view address)
 {
     if (services.terrainAttributes == nullptr)
         return Core::Unexpected(std::format("{}: el terremoto lee los atributos de las celdas (0x7d0d348)", address));
-    return UnmaskedCellAttribute(services.terrainAttributes, services.attributeNeighbours, point, tested, address);
+    return UnmaskedCellAttribute(services.terrainAttributes, point, address);
 }
 
 // 0x518cf0(type, point, angles, light, 0, owner, size, 0, 0, 0, 0) from the earthquake's step.
@@ -1447,7 +1445,7 @@ Core::Expected<void, std::string> CrackOneSpoke(const ModelEffect& effect, int s
                     F32((static_cast<double>(ray.z) + static_cast<double>(start.z)) + Rise)};
     const auto size = static_cast<std::int16_t>(random.Next() % SizeSpan + SizeBase);
     local = {0.0f, 0.0f, F32(static_cast<double>(random.Next() % TiltSpan - TiltCentre) + Tilt)};
-    const auto attribute = QuakeCellAttribute(services, point, Blocked, "0x52211d");
+    const auto attribute = QuakeCellAttribute(services, point, "0x52211d");
     if (!attribute.HasValue())
         return Core::Unexpected(attribute.Error());
     // 0x52212d..0x52214d: any of the low byte's three bits leaves it without a crack.
@@ -1504,7 +1502,7 @@ Core::Expected<void, std::string> CrackTheRing(const ModelEffect& effect, glm::v
     constexpr double Flip = 270.0; // 0x6ba10c
     constexpr std::int16_t CrackSize = 100;
     constexpr std::uint8_t Blocked = 0x4 | 0x8 | 0x10;
-    const auto attribute = QuakeCellAttribute(services, point, Blocked, "0x522378");
+    const auto attribute = QuakeCellAttribute(services, point, "0x522378");
     if (!attribute.HasValue())
         return Core::Unexpected(attribute.Error());
     // 0x522388..0x5223a0: only the three bits together leave it without a crack (at life 11, any of them; Q-C424).

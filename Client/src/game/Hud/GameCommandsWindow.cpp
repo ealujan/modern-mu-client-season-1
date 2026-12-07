@@ -246,8 +246,8 @@ Core::Expected<void, std::string> SetTheAllianceState(const Kernel::WorldState& 
         state = NotMasterState;
     else
     {
-        // 0x4062d7..0x4062f5: the +4 of the hero's guild entry (0x787aa4c, without checking −1: Q-C1281): with an
-        // alliance already, 0; otherwise, 1.
+        // 0x4062d7..0x4062f5: the +4 of the hero's guild entry (0x787aa4c, without checking −1, which MuRet reads
+        // empty: Q-C1281): with an alliance already, 0; otherwise, 1.
         const auto guildIndex = static_cast<std::int16_t>(hero.word1f2);
         const std::optional<char> unionByte = Kernel::UnionByteAt(world.GuildDirectory(), guildIndex);
         if (!unionByte)

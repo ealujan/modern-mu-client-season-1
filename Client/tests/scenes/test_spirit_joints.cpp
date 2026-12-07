@@ -3,7 +3,6 @@
 #include "Core/Expected.h"
 #include "Crt/CrtRandom.h"
 #include "Data/Terrain/TerrainAttributes.h"
-#include "Data/Terrain/TerrainHeights.h"
 #include "Math/X87.h"
 #include "Render/ModelBatch.h"
 #include "Models/Cloth.h"
@@ -719,56 +718,33 @@ TEST(SpiritJointsTest, TheWideVolleyStopsOverTheCastleWall)
     EXPECT_EQ(going.random.State(), thin.random.State());
 }
 
-// 0x5f82df with the joint before the first row (Q-C1837): 0x7d0d348 − index · 2 is a WORD of the heights file's header
-// (0x7d0ced8), whose bit 0x100 stops the volley like a cell's. Without the file MuRet stops.
-TEST(SpiritJointsTest, TheWideVolleyBeforeTheFirstRowReadsTheHeightsHeader)
+// 0x5f82df with the joint before the first row: 0x7d0d348 − index · 2 falls before the table, where the original reads
+// the heights file's header. MuRet reads an open cell there (07 Q-C1837): the volley goes on as the thin one does.
+TEST(SpiritJointsTest, TheWideVolleyBeforeTheFirstRowGoesOn)
 {
-    using Header = std::array<std::byte, Client::Data::Terrain::TerrainHeightsBitmapHeaderSize>;
     const auto open = std::make_unique<Client::Data::Terrain::TerrainAttributes>();
-    Header marked{};
-    marked.fill(std::byte{0x01});
-    const Header clear{};
     const ActorState someoneElse = Owner({});
     ActorState owner = Owner({50.0f, 60.0f, 70.0f});
-    const Client::Joints::JointKernels::VolleyServices wall{
-        .siegeActive = true, .attributes = open.get(), .neighbours = {.heightsHeader = &marked}};
-    const Client::Joints::JointKernels::VolleyServices field{
-        .siegeActive = true, .attributes = open.get(), .neighbours = {.heightsHeader = &clear}};
-    const Client::Joints::JointKernels::VolleyServices blind{.siegeActive = true, .attributes = open.get()};
-    Pool stopped;
+    const Client::Joints::JointKernels::VolleyServices field{.siegeActive = true, .attributes = open.get()};
     Pool going;
     Pool thin;
-    Pool unread;
-    for (Pool* pool : {&stopped, &going, &thin, &unread})
+    for (Pool* pool : {&going, &thin})
     {
         pool->terrainHeight = [](float, float) { return 150.0; };
         pool->hero = &someoneElse;
         pool->volley = &field;
     }
-    stopped.volley = &wall;
-    unread.volley = &blind;
     constexpr glm::vec3 Before{100.0f, -200.0f, 300.0f};
-    ASSERT_TRUE(stopped.Create(0x613, 0, Before, 80.0f, &owner, JointOwnerKind::Actor).HasValue());
     ASSERT_TRUE(going.Create(0x613, 0, Before, 80.0f, &owner, JointOwnerKind::Actor).HasValue());
     ASSERT_TRUE(thin.Create(0x613, 0, Before, 20.0f, &owner, JointOwnerKind::Actor).HasValue());
-    ASSERT_TRUE(unread.Create(0x613, 0, Before, 80.0f, &owner, JointOwnerKind::Actor).HasValue());
-    ASSERT_LT(stopped.joints[0].position.y, -100.0f);
-    const std::uint32_t created = stopped.random.State();
-    const auto stepped = stopped.Step();
+    ASSERT_LT(going.joints[0].position.y, -100.0f);
+    const auto stepped = going.Step();
     ASSERT_TRUE(stepped.HasValue()) << stepped.Error();
-    ASSERT_TRUE(going.Step().HasValue());
     ASSERT_TRUE(thin.Step().HasValue());
-    const std::int32_t tail = thin.joints[0].life - 49;
-    EXPECT_EQ(stopped.joints[0].life, 9 + tail);
-    EXPECT_EQ(stopped.joints[0].speed, 0.0f);
-    EXPECT_EQ(stopped.random.State(), created);
+    EXPECT_NE(going.joints[0].speed, 0.0f);
     EXPECT_EQ(going.joints[0].life, thin.joints[0].life);
     EXPECT_EQ(going.joints[0].angles, thin.joints[0].angles);
     EXPECT_EQ(going.random.State(), thin.random.State());
-    const auto cut = unread.Step();
-    ASSERT_FALSE(cut.HasValue());
-    EXPECT_TRUE(cut.Error().starts_with("0x539a60")) << cut.Error();
-    EXPECT_NE(cut.Error().find("Q-C1837"), std::string::npos) << cut.Error();
 }
 
 // 0x539a9a..0x539add: with life a multiple of 15 and the hero as owner, 0x517a20's targets with the skill (+0x9ea), the

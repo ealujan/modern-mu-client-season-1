@@ -119,8 +119,6 @@ constexpr std::uint8_t RefreshEmpty = 0;
 constexpr std::uint8_t RefreshAgain = 1;
 // 0x4d9bb7: the union list's count from which it asks for the list again.
 constexpr std::size_t UnionRowsBeforeAsking = 2;
-// 0x4d9940 with index −1: 0x787aa4c − 0x58 = 0x787a9f4, the first byte of member 74 (Q-C1281,
-// Kernel::MemberBeforeTheTable).
 // 0x4d7b60: the connected-server bit and what stays without it.
 constexpr std::uint8_t ConnectedBit = 0x80;
 constexpr std::uint8_t ServerMask = 0x7f;
@@ -649,17 +647,18 @@ Core::Expected<void, std::string> ApplyViewportUnion(const ViewportUnion& viewpo
         const std::size_t index = Kernel::ActorWithKey(world, entry.key);
         if (index >= ActorCount)
             continue;
-        // 0x4e44c6..0x4e44e5: the union name at +4..+0xc of 0x447b00's entry, even if it is −1: then it goes to bytes 0
-        // to 8 of member 74's name (Q-C1281, Q-C1284).
+        // 0x4e44c6..0x4e44e5: the union name at +4..+0xc of 0x447b00's entry. With −1 the original writes bytes 0 to 8
+        // of member 74's name; MuRet writes nothing there (07 Q-C1281, Q-C1284).
         const auto found = Kernel::FindGuild(guild, entry.guildKey);
         if (!found)
             return Core::Unexpected(std::string("0x447b00: la búsqueda pasa de las 2.000 entradas de la tabla"));
-        std::span<char> target = *found == -1
-                                     ? std::span<char>(guild.members[Kernel::MemberBeforeTheTable].name)
-                                     : std::span<char>(guild.table[static_cast<std::size_t>(*found)].unionName);
-        for (std::size_t i = 0; i < GuildNameSize; ++i)
-            target[i] = std::to_integer<char>(entry.unionName[i]);
-        target[GuildNameSize] = '\0';
+        if (*found != Kernel::NoGuildIndex)
+        {
+            std::span<char> target(guild.table[static_cast<std::size_t>(*found)].unionName);
+            for (std::size_t i = 0; i < GuildNameSize; ++i)
+                target[i] = std::to_integer<char>(entry.unionName[i]);
+            target[GuildNameSize] = '\0';
+        }
         world.Actors()[index].byte370 = entry.relation;
     }
     return {};
@@ -798,14 +797,12 @@ Core::Expected<void, std::string> ApplyRelationshipResult(const RelationshipResu
     if (result.key != context.playerKey || result.result != 1 || result.relation != UnionRelation ||
         result.request != BreakRequest)
         return {};
-    // 0x4d9b2b: the first byte of the union name of the hero's guild. With −1, member 74's (Q-C1281).
+    // 0x4d9b2b: the first byte of the union name of the hero's guild. With −1 the original clears member 74's;
+    // MuRet's entry −1 is already empty (07 Q-C1281).
     GuildState& guild = context.guild;
     const std::int16_t heroGuild = GuildIndexOf(HeroOf(context));
     if (heroGuild == Kernel::NoGuildIndex)
-    {
-        guild.members[Kernel::MemberBeforeTheTable].name[0] = '\0';
         return {};
-    }
     auto entry = EntryOf(guild, heroGuild, "0x4d9b2b");
     if (!entry.HasValue())
         return Core::Unexpected(entry.Error());

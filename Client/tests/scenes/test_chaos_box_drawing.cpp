@@ -23,7 +23,6 @@
 #include "Audio/SoundId.h"
 #include "support/RecordingTextDrawer.h"
 #include "support/SceneDataFiles.h"
-#include "Kernel/ObjectCollapse.h"
 #include "Ui/GameUiState.h"
 
 #include <gtest/gtest.h>
@@ -35,7 +34,6 @@
 #include <memory>
 #include <optional>
 #include <string>
-#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -409,9 +407,9 @@ TEST_F(ChaosBoxDrawingTest, TheOtherModesAndTheRequestedMix)
     EXPECT_EQ(m_world->GameUi().npcWindowX, 7);
 }
 
-// 0x5fee3a: the level-8 2 reads the first dword of 0x6c9dc0's format and keeps drawing; without Text.bmd, the error
-// keeps the title's address.
-TEST_F(ChaosBoxDrawingTest, TheNativeDataPastTheRatesStillDrawsItsQuote)
+// 0x5fee3a: past the six rates the level-8 2 draws the chance 0 (07 Q-C942) and keeps drawing; without Text.bmd, the
+// error keeps the title's address.
+TEST_F(ChaosBoxDrawingTest, AnInvitationPastTheRatesDrawsNoChance)
 {
     Mix().mixKind = 2;
     Mix().mixLevel = 8;
@@ -420,7 +418,7 @@ TEST_F(ChaosBoxDrawingTest, TheNativeDataPastTheRatesStillDrawsItsQuote)
     EXPECT_EQ(Mix().mixPrice, 1'600'000u);
     bool rateDrawn = false;
     for (const auto& text : m_text.texts)
-        rateDrawn = rateDrawn || text.text == "mezcla: 723546917%";
+        rateDrawn = rateDrawn || text.text == "mezcla: 0%";
     EXPECT_TRUE(rateDrawn);
 
     Restart();
@@ -430,22 +428,3 @@ TEST_F(ChaosBoxDrawingTest, TheNativeDataPastTheRatesStillDrawsItsQuote)
     EXPECT_NE(missing.Error().find("0x5fed39"), std::string::npos) << missing.Error();
 }
 } // namespace
-
-TEST_F(ChaosBoxDrawingTest, HighInvitationsReadTheLiveGlowMapAndCollapseGlobals)
-{
-    m_world->GameUi().glowDetail = 2;
-    m_world->CurrentMap() = Client::Maps::MapId{3};
-    m_world->ObjectCollapse() = {.map = Client::Maps::MapId{18}, .type = 77, .counter = 99, .delay = 1.25f};
-    Mix().mixKind = 2;
-    const std::array<std::string_view, 6> expected{"mezcla: 2%",  "mezcla: 3%",  "mezcla: 77%",
-                                                   "mezcla: 18%", "mezcla: 99%", "mezcla: 1067450368%"};
-    for (std::size_t index = 0; index < expected.size(); ++index)
-    {
-        Restart();
-        Mix().mixLevel = 11 + static_cast<std::int32_t>(index);
-        const auto drawn = Draw();
-        ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
-        ASSERT_GE(Lines().size(), 2u);
-        EXPECT_EQ(Lines()[1].text, expected[index]);
-    }
-}

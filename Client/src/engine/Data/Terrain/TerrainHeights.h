@@ -42,8 +42,7 @@ struct TerrainHeights
 {
     // In world units: the byte times TerrainHeightsScale.
     TerrainLayer<float> cells;
-    // 0x7d0ced8, copied at 0x5f9212. The saver at 0x5f92b0 writes it back, and it lies 0x38 bytes before the attribute
-    // table (0x7d0d348): the readers without a mask reach it with a cell outside the map (Q-C425).
+    // 0x7d0ced8, copied at 0x5f9212. The saver at 0x5f92b0 writes it back.
     std::array<std::byte, TerrainHeightsBitmapHeaderSize> bitmapHeader{};
 };
 

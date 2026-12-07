@@ -175,6 +175,7 @@ engine/Data/Models/ModelTextures.h	42	engine/Data/Models	engine/Data/Models	high
 game/Tables/PlayerActions.cpp	83	game/Tables	game/Tables	high	which file main.exe loads into which slot is MU's content, not the engine's (item vocabulary)
 game/Tables/PlayerActions.h	52	game/Tables	game/Tables	high	which file main.exe loads into which slot is MU's content, not the engine's (item vocabulary)
 game/Tables/PlayerBones.h	18	game/Tables	game/Tables	high	the Player.bmd bones the game hangs things from are MU's content, not the engine's (item vocabulary)
+game/Tables/KalimaLevels.h	36	game/Tables	game/Tables	high	the Kalima entry levels (a .rdata table) that the Lost Map and the Kalima sounds share
 game/Tables/PlayerModels.cpp	610	game/Tables	game/Tables	high	which file main.exe loads into which slot is MU's content, not the engine's (item vocabulary)
 game/Tables/PlayerModels.h	66	game/Tables	game/Tables	high	which file main.exe loads into which slot is MU's content, not the engine's (item vocabulary)
 game/Tables/GateRecord.cpp	24	game/Tables	game/Tables	high	a MU data table; the generic reader stays in engine/Data (2026-11-21 review)
@@ -1596,8 +1597,6 @@ game/Particles/SpriteDrawing.h	29	game/Particles	game/Particles	high	the frame s
 game/MapScripts/Tarkan/TarkanObjectStep.cpp	206	game/MapScripts/Tarkan	game/MapScripts/Tarkan	medium	what that map does, like TrinityCore's per-zone scripts (2026-11-21 review)
 game/MapScripts/Tarkan/TarkanObjectStep.h	45	game/MapScripts/Tarkan	game/MapScripts/Tarkan	medium	what that map does, like TrinityCore's per-zone scripts (2026-11-21 review)
 game/MapScripts/Tarkan/Tarkan.h	10	game/MapScripts/Tarkan	game/MapScripts/Tarkan	high	the Tarkan object types its script and the world objects' chains name (AR4.6)
-game/Terrain/TerrainAttributeNeighbours.cpp	111	game/Terrain	game/Terrain	medium	the terrain: what the original holds before its attribute table (Q-C1837)
-game/Terrain/TerrainAttributeNeighbours.h	51	game/Terrain	game/Terrain	medium	the terrain: what the original holds before its attribute table (Q-C1837)
 game/Terrain/TerrainAttributeQuery.cpp	66	game/Terrain	game/Terrain	medium	the terrain, out of Kernel (2026-11-21 review)
 game/Terrain/TerrainAttributeQuery.h	35	game/Terrain	game/Terrain	medium	the terrain, out of Kernel (2026-11-21 review)
 game/Terrain/TerrainDefines.h	12	game/Terrain	game/Terrain	high	the terrain's shared values: the cell size (AR4.1)

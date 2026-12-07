@@ -5,7 +5,6 @@
 #include "Data/Terrain/TerrainGrid.h"
 #include "Math/Ftol.h"
 #include "Terrain/ITerrainAttributeQuerySource.h"
-#include "Terrain/TerrainAttributeNeighbours.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -73,21 +72,12 @@ TerrainAttributeQueryAt(const Data::Terrain::TerrainAttributes& attributes, floa
     return TerrainAttributeQueryAt(source, x, y);
 }
 
-Core::Expected<std::uint32_t, TerrainAttributeQueryError>
-TerrainAttributeQueryAt(const Data::Terrain::TerrainAttributes& attributes,
-                        const TerrainAttributeNeighbours& neighbours, float x, float y, std::uint16_t tested)
+std::uint32_t TerrainAttributeOrBlankAt(const Data::Terrain::TerrainAttributes& attributes, float x, float y)
 {
     const std::uint32_t address = QueriedAddress(x, y, TerrainAttributeQueryScale, TerrainAttributeQueryScale);
     const std::uint32_t offset = address - AttributeBase;
-    if (offset < AttributeBytes)
-    {
-        return (address & HighHalfMask) | attributes.cells[static_cast<std::size_t>(offset >> WordShift)];
-    }
-    const auto word = TerrainAttributeNeighbourAt(neighbours, address, tested);
-    if (!word.HasValue())
-    {
-        return Core::Unexpected(TerrainAttributeQueryError::UnrepresentedAddress);
-    }
-    return (address & HighHalfMask) | word.Value();
+    const std::uint16_t word =
+        offset < AttributeBytes ? attributes.cells[static_cast<std::size_t>(offset >> WordShift)] : std::uint16_t{0};
+    return (address & HighHalfMask) | word;
 }
 } // namespace Client::Terrain

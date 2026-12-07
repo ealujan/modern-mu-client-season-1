@@ -135,7 +135,6 @@
 #include "Terrain/TerrainLighting.h"
 #include "Effects/WizardModelEffects.h"
 #include "WorldObjects/WorldObjects.h"
-#include "Terrain/TerrainAttributeNeighbours.h"
 #include "Terrain/WorldTerrain.h"
 #include "Terrain/GroundMarks.h"
 #include "Assets/ModelTextureTable.h"
@@ -1156,8 +1155,6 @@ Effects::ModelEffectStepServices LoginScene::ModelEffectServices(Kernel::WorldSt
         .effects = &world.Map().effects,
         .lighting = &DynamicLight().Lighting(),
         .terrainAttributes = terrain != nullptr ? terrain->attributes.get() : nullptr,
-        .attributeNeighbours = terrain != nullptr ? Terrain::TerrainAttributeNeighboursOf(*terrain)
-                                                  : Terrain::TerrainAttributeNeighbours{},
         .map = &world.CurrentMap(),
         .cameraShake = &CameraInputState().shake,
         .sound = sound,

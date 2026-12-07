@@ -403,7 +403,7 @@ TEST(ChaosMixKindForModeTest, TheModeFiltersTheChaosWeapon)
 }
 
 // 0x5fedac..0x5ff0c2: without its own case, the worth / 20000 (capped at 100) and · 10000; the 2 with its level's rate
-// (60 for 1, 0x6c9da8's from 2 to 7) and its price table; from level 8 it reads the dwords of the adjacent .data.
+// (60 for 1, 0x6c9da8's from 2 to 7) and its price table.
 TEST(MixQuoteTest, TheQuoteFollowsTheKind)
 {
     auto mix = std::make_unique<ChaosMixState>();
@@ -512,19 +512,19 @@ TEST(MixRoomTest, TheRoomAndTheButton)
 }
 
 // 0x5b1130 and 0x5b12f0: the thousands unsigned and the tax (signed, in 64 bits) added to the price.
-// 0x5fee3a reads dwords after the rates. The eye's level has four bits: mixLevel reaches 16.
-TEST(MixQuoteTest, HighInvitationsReadTheNativeDataAfterTheRates)
+// From level 8, 0x5fee3a reads past the six rates, into the format and the live globals after them. MuRet gives the
+// chance 0 (07 Q-C942), with the last price. The eye's level has four bits: mixLevel reaches 16.
+TEST(MixQuoteTest, HighInvitationsHaveNoChance)
 {
     auto mix = std::make_unique<ChaosMixState>();
     mix->mixKind = 2;
-    constexpr std::array<std::int32_t, 9> Rates{0x2b207325, 0x25642520, 0x25, 4, -1, -1, -1, -1, -1082130432};
-    for (std::size_t i = 0; i < Rates.size(); ++i)
+    for (std::int32_t level = 8; level <= 16; ++level)
     {
-        mix->mixLevel = 8 + static_cast<std::int32_t>(i);
-        SCOPED_TRACE(mix->mixLevel);
+        mix->mixLevel = level;
+        SCOPED_TRACE(level);
         const auto quote = Client::ChaosMix::MixQuoteOf(*mix);
         ASSERT_TRUE(quote.HasValue()) << quote.Error();
-        EXPECT_EQ(quote.Value().rate, Rates[i]);
+        EXPECT_EQ(quote.Value().rate, 0);
         EXPECT_EQ(quote.Value().price, 1'600'000u);
         EXPECT_EQ(quote.Value().priceText, "1,600,000");
     }

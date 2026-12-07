@@ -141,7 +141,7 @@ Core::Expected<std::pair<std::string_view, std::string_view>, std::string> Guild
     const auto alliance = Kernel::UnionNameAt(state, index);
     if (!guild || !alliance)
         return Core::Unexpected(std::string("el castillo lee el gremio del héroe fuera de la tabla 0x787aa48"));
-    // Index −1 overwrites member 74 before the table; the shared helpers keep that alias, Q-C1281.
+    // Index −1, without a guild: both names empty (Q-C1281).
     return std::pair<std::string_view, std::string_view>{*alliance, *guild};
 }
 

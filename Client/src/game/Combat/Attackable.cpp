@@ -83,7 +83,8 @@ std::optional<bool> SiegeDecides(const Kernel::ActorState& hero, const Kernel::A
 
 // 0x558d97..0x558df3 (0x558aa9 in 0x5588d0, 0x558f29 in 0x558eb0): in the guild war (0x576796c), a player with a PK of
 // 6 or more and a guild (+0x1f2 other than 0xffff) strcmps its guild's name (0x787aa55 + i · 0x58, the table's +0xd)
-// with the hero's. The hero's index is not checked: with −1 it reads what is before the table (GuildNameAt, Q-C1281).
+// with the hero's. The hero's index is not checked: with −1 the original reads before the table; MuRet compares the
+// empty name (GuildNameAt, Q-C1281).
 // An index outside the table would read other memory: it stops.
 Core::Expected<bool, std::string> SameGuildAsTheHero(const Guild::GuildState& guild, const Kernel::ActorState& hero,
                                                      const Kernel::ActorState& target, std::string_view where)

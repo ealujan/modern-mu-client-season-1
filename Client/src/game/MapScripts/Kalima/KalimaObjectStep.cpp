@@ -13,6 +13,7 @@
 #include "Effects/ModelEffects.h"
 #include "Particles/ParticleOwner.h"
 #include "Audio/SoundId.h"
+#include "Tables/KalimaLevels.h"
 #include <glm/ext/vector_float3.hpp>
 
 #include <array>
@@ -73,17 +74,18 @@ void OwnRecordSound(Kernel::WorldState& world, Models::ClothWorld& cloth)
 
 std::uint8_t KalimaLevelOf(std::uint8_t characterClass, std::uint16_t level)
 {
-    // 0x6b8b18..0x6b8b80: the seven upper bounds are 999, even where they overlap.
-    // The first range that accepts returns its ordinal; with none, 0x4379dd returns 7.
-    constexpr std::array<std::uint16_t, 14> Lower{40, 131, 181, 231, 281, 331, 350, 20, 111, 161, 211, 261, 311, 350};
-    constexpr std::uint16_t Upper = 999;
+    // 0x4379a0: the first range of the class's seven in 0x6b8b18 that accepts returns its ordinal; with none,
+    // 0x4379dd returns 7.
     constexpr std::uint8_t ClassMask = 7;
-    constexpr std::uint8_t LevelsPerGroup = 7;
-    const auto base = static_cast<std::size_t>(
-        (characterClass & ClassMask) == 3 || (characterClass & ClassMask) == 4 ? LevelsPerGroup : 0);
+    constexpr auto LevelsPerGroup = static_cast<std::uint8_t>(Tables::KalimaCount);
+    const std::size_t base =
+        (characterClass & ClassMask) == 3 || (characterClass & ClassMask) == 4 ? Tables::KalimaCount : 0;
     for (std::uint8_t index = 0; index < LevelsPerGroup; ++index)
-        if (level >= Lower[base + index] && level <= Upper)
+    {
+        const Tables::KalimaLevelRange& range = Tables::KalimaLevels[base + index];
+        if (level >= range.minimum && level <= range.maximum)
             return static_cast<std::uint8_t>(index + 1);
+    }
     return LevelsPerGroup;
 }
 

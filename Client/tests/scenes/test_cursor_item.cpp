@@ -1089,7 +1089,10 @@ TEST_F(CursorItemTest, TheSeniorCraftWindowKeepsTheDropWithItsNativeSignedGuildM
     }
 }
 
-// 0x5dfb3e and 0x4379f0: the table's dwords and the maps cutoff are different from 0x437a20's safe zone.
+// 0x5dfb3e and 0x4379f0: the table's dwords and the maps cutoff are different from 0x437a20's safe zone. The other
+// classes' level 8 reads the first row of 3 and 4 (20) and then warns with their own first row (40). Outside 0x6b8b18
+// (level 0 of the other classes, 8 or more of 3 and 4) MuRet refuses without a warning (07 Q-C1844), where the
+// original's level 12 of the class 4 reads a negative float and warns.
 TEST_F(CursorItemTest, EntryTicketsRespectTheNativeThresholdMapAndSafeZone)
 {
     struct Case
@@ -1102,15 +1105,17 @@ TEST_F(CursorItemTest, EntryTicketsRespectTheNativeThresholdMapAndSafeZone)
         bool sends;
         bool warns;
     };
-    constexpr std::array<Case, 9> Cases{{{0, 40, 1, 0, 0, true, false},
-                                         {0, 39, 1, 0, 0, false, false},
-                                         {0, 65535, 0, 0, 0, false, false},
-                                         {3, 350, 0, 0, 0, true, false},
-                                         {4, 20, 1, 0, 0, true, false},
-                                         {0, 40, 1, 24, 0, false, false},
-                                         {0, 40, 1, 36, 0, false, false},
-                                         {0, 40, 1, 0, 1, false, true},
-                                         {4, 19, 12, 0, 0, false, true}}};
+    constexpr std::array<Case, 11> Cases{{{0, 40, 1, 0, 0, true, false},
+                                          {0, 39, 1, 0, 0, false, false},
+                                          {0, 65535, 0, 0, 0, false, false},
+                                          {3, 350, 0, 0, 0, true, false},
+                                          {4, 20, 1, 0, 0, true, false},
+                                          {0, 40, 1, 24, 0, false, false},
+                                          {0, 40, 1, 36, 0, false, false},
+                                          {0, 40, 1, 0, 1, false, true},
+                                          {0, 39, 8, 0, 0, false, true},
+                                          {4, 19, 12, 0, 0, false, false},
+                                          {3, 65535, 15, 0, 0, false, false}}};
     const auto texts = Client::Tests::MakeTextTable({{1123, "Desde %d"}});
     services.texts = &texts;
     std::vector<std::string> lines;
@@ -1152,9 +1157,9 @@ TEST_F(CursorItemTest, EntryTicketsRespectTheNativeThresholdMapAndSafeZone)
         {
             EXPECT_EQ(outside.messages, std::vector<std::size_t>{1238});
         }
-        if (entry.characterClass == 4 && entry.heroLevel == 19)
+        if (entry.characterClass == 0 && entry.itemLevel == 8)
         {
-            EXPECT_EQ(lines, std::vector<std::string>{"Desde 20"});
+            EXPECT_EQ(lines, std::vector<std::string>{"Desde 40"});
         }
     }
 }

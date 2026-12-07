@@ -815,12 +815,9 @@ Core::Expected<bool, std::string> StopsInTheSiege(Kernel::JointState& joint, con
         return false;
     if (volley.attributes == nullptr)
         return Core::Unexpected(std::string("0x539a60: faltan los atributos de las celdas (0x7d0d348)"));
-    const auto cell = Terrain::TerrainAttributeQueryAt(*volley.attributes, volley.neighbours, joint.position.x,
-                                                       joint.position.y, SiegeCell);
-    if (!cell.HasValue())
-        return Core::Unexpected(std::string("0x539a60: 0x5f82c0 lee fuera de la tabla de atributos y de lo que "
-                                            "MuRet representa antes de ella (Q-C1837)"));
-    if ((cell.Value() & SiegeCell) == SiegeCell)
+    const std::uint32_t cell =
+        Terrain::TerrainAttributeOrBlankAt(*volley.attributes, joint.position.x, joint.position.y);
+    if ((cell & SiegeCell) == SiegeCell)
     {
         joint.speed = 0.0f;
         joint.life = Math::FtolLow(static_cast<double>(joint.life) * Shrink);

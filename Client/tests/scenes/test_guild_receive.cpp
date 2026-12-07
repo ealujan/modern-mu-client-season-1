@@ -770,8 +770,9 @@ TEST_F(GuildReceiveTest, AViewportGuildEntryOfSomeoneOutOfSightIsDiscarded)
     }
 }
 
-// 0x4e44aa: the 67 sets the union name in the guild's entry and the relation in the character; a guild the table does
-// not have writes into member 74 (Q-C1284). The key does not lose bit 7, as in the 65: with it, nobody.
+// 0x4e44aa: the 67 sets the union name in the guild's entry and the relation in the character. A guild the table does
+// not have writes into member 74 in the original; MuRet writes only the relation (07 Q-C1281, Q-C1284). The key does
+// not lose bit 7, as in the 65: with it, nobody.
 TEST_F(GuildReceiveTest, TheViewportUnionNamesTheAllianceAndTheRelation)
 {
     GuildOf().tableCount = 1;
@@ -784,9 +785,12 @@ TEST_F(GuildReceiveTest, TheViewportUnionNamesTheAllianceAndTheRelation)
     EXPECT_EQ(other.byte370, 1);
 
     viewport.entries[0].guildKey = 72;
+    viewport.entries[0].relation = 3;
     viewport.entries[0].unionName = GuildNameOf("Talas");
     ASSERT_TRUE(Apply(viewport).HasValue());
-    EXPECT_EQ(std::string(GuildOf().members[74].name.data()), "Talas");
+    EXPECT_EQ(std::string(GuildOf().members[74].name.data()), "");
+    EXPECT_EQ(Client::Kernel::UnionNameAt(GuildOf(), Client::Kernel::NoGuildIndex), "");
+    EXPECT_EQ(other.byte370, 3);
 
     // 0x4e44f5: with key 0x8077 there is nobody and the original writes the relation past the 400 (Q-C1300): MuRet
     // drops the whole entry, also the union name, and the session goes on.
@@ -797,7 +801,7 @@ TEST_F(GuildReceiveTest, TheViewportUnionNamesTheAllianceAndTheRelation)
     const auto applied = Apply(viewport);
     ASSERT_TRUE(applied.HasValue()) << applied.Error();
     EXPECT_EQ(TextOf(GuildOf().table[1].unionName), "Ceibos");
-    EXPECT_EQ(other.byte370, 1);
+    EXPECT_EQ(other.byte370, 3);
 }
 
 // 0x6565e0: the union asks with the name of whoever proposes it; Confirm (0x653c00 with 8) sends C1 08 E6 with 1. With
@@ -904,14 +908,14 @@ TEST_F(GuildReceiveTest, BreakingTheAllianceClearsItsName)
     EXPECT_EQ(Messages(), expected);
 }
 
-// 0x4d9940 without a guild (−1): writes the first byte of member 74 (Q-C1281).
-TEST_F(GuildReceiveTest, BreakingWithoutAGuildWritesTheMemberBeforeTheTable)
+// 0x4d9940 without a guild (−1): the original clears the first byte of member 74; MuRet leaves the members alone
+// (07 Q-C1281).
+TEST_F(GuildReceiveTest, BreakingWithoutAGuildLeavesTheMembers)
 {
     Fill(GuildOf().members[74].name, "Chingolo");
     ASSERT_TRUE(
         Apply(Guild::RelationshipResult{.relation = 1, .request = 2, .result = 1, .key = PlayerKey}).HasValue());
-    EXPECT_EQ(GuildOf().members[74].name[0], '\0');
-    EXPECT_EQ(GuildOf().members[74].name[1], 'h');
+    EXPECT_EQ(std::string(GuildOf().members[74].name.data()), "Chingolo");
 }
 
 // 0x4d9e50 adds the rows with the mark in nibbles, each at the front (0x6517e0 → 0x46d900); 0x4d9b80 with 1 asks for

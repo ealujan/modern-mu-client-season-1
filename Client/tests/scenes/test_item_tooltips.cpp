@@ -773,8 +773,9 @@ TEST_F(ItemTooltipsTest, TheTicketPastTheTenPrizesPrintsAnEmptyLine)
 }
 
 // 0x5b41d0..0x5b421a: the title of the transformation ring (0x1a0a): the level's monster in 0x6c9338 and the first
-// record of 0x7681eb8 with that type (it cuts at the first), "%s %s" with its name and 103. With none (level 2's 14),
-// it jumps to 0x5b459d without writing the line, which 0x5b2aa0 emptied at the start.
+// record of 0x7681eb8 with that type (it cuts at the first), "%s %s" with its name and 103. With none (level 2's 14,
+// or a level past the six rings, 07 Q-C1822), it jumps to 0x5b459d without writing the line, which 0x5b2aa0 emptied
+// at the start.
 TEST_F(ItemTooltipsTest, TheTransformationRingNamesItsFirstMonster)
 {
     Client::Monsters::NpcNameTable& names = world.States().tables.npcNames;
@@ -791,10 +792,14 @@ TEST_F(ItemTooltipsTest, TheTransformationRingNamesItsFirstMonster)
     ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
     EXPECT_EQ(Lines().text[1], "Gigante A Anillo");
 
-    ring.scalar1Low = 2u << 3u;
-    const auto unnamed = Draw(ring);
-    ASSERT_TRUE(unnamed.HasValue()) << unnamed.Error();
-    EXPECT_EQ(Lines().text[1], "");
+    for (const std::uint32_t level : {2u, 6u, 15u})
+    {
+        SCOPED_TRACE(level);
+        ring.scalar1Low = level << 3u;
+        const auto unnamed = Draw(ring);
+        ASSERT_TRUE(unnamed.HasValue()) << unnamed.Error();
+        EXPECT_EQ(Lines().text[1], "");
+    }
 }
 
 TEST_F(ItemTooltipsTest, TheTooltipsDrawTheBodyOfTheHoveredItemWithTheOwnRecordOpen)

@@ -18,7 +18,6 @@
 #include "Ui/HudPrimitives.h"
 #include "Ui/PanelRegistry.h"
 #include "Crt/SprintfFormat.h"
-#include "Kernel/ObjectCollapse.h"
 #include "Ui/GameUiState.h"
 #include "Ui/KitColors.h"
 #include "Tables/TextIndex.h"
@@ -420,13 +419,7 @@ Core::Expected<void, std::string> DrawTheChaosBox(Ui::GameHudContext& context, U
     mix.mixPrice = 0;
     if (context.world.NpcGrids().chaosMixState >= 2)
         return {};
-    const auto& collapse = context.world.ObjectCollapse();
-    auto quote = MixQuoteOf(mix, {.glowDetail = context.world.GameUi().glowDetail,
-                                  .map = context.world.CurrentMap(),
-                                  .collapseType = collapse.type,
-                                  .collapseMap = collapse.map,
-                                  .collapseCounter = collapse.counter,
-                                  .collapseDelay = collapse.delay});
+    auto quote = MixQuoteOf(mix);
     if (!quote.HasValue())
         return Core::Unexpected(std::move(quote).Error());
     mix.mixPrice = quote.Value().price;

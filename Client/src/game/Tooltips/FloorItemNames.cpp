@@ -270,9 +270,7 @@ Name TransformationRingName(const NameFrame& frame)
 {
     const std::optional<std::uint32_t> monster = Items::TransformationMonsterOf(frame.level);
     if (!monster)
-        return Core::Unexpected(std::format("0x5bb2ed: el nivel {} del anillo de transformación lee 0x6c9338 fuera de "
-                                            "lo que MuRet tiene de la .data",
-                                            frame.level));
+        return Unwritten(frame, 0x5bb30f);
     if (frame.context.tables == nullptr)
         return Core::Unexpected(std::string("0x5bb2ed: el anillo de transformación sin los monstruos (0x7681eb8)"));
     const std::optional<std::string> name =

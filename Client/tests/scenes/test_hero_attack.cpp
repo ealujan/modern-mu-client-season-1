@@ -847,7 +847,7 @@ TEST_F(HeroAttackTest, TheGuildWarLooksAtTheEnemyMark)
     player.byte374 = 0;
     EXPECT_FALSE(Client::Combat::IsAttackable(*m_world, m_world->States().guild, true).Value());
 
-    // A hero without a guild (−1) compares with what lies before the table (Q-C1281): byte 9 of member 74.
+    // A hero without a guild (−1) compares the empty name, where the original reads byte 9 of member 74 (Q-C1281).
     Hero().word1f2 = 0xffff;
     player.byte374 = 2;
     EXPECT_TRUE(Client::Combat::IsAttackable(*m_world, m_world->States().guild, false).Value());

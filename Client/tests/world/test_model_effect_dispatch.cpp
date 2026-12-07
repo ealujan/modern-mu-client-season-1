@@ -418,7 +418,7 @@ TEST_F(ModelEffectDispatchTest, StepGameModelEffectOnEveryBareEffect)
         const Step step = [this, &services](ModelEffect& effect, Crt::CrtRandom& random)
         { return StepAsTheGame(effect, random, services); };
         EXPECT_EQ(StepEveryBareEffect(step, owned, 4), owned ? 0x9b1d2217e2394adcull : 0xf50a49c07d9ec4ccull) << owned;
-        EXPECT_EQ(StepEveryBareEffect(step, owned, 14), owned ? 0x66b97a2f6d127df1ull : 0xfdcdf3e2ee5ed20bull) << owned;
+        EXPECT_EQ(StepEveryBareEffect(step, owned, 14), owned ? 0xb56b3aaa865dff74ull : 0xfdcdf3e2ee5ed20bull) << owned;
     }
 }
 

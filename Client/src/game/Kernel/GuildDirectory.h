@@ -52,7 +52,8 @@ struct GuildMemberSlot
 
 struct GuildDirectory
 {
-    // 0x787a5e8 and 0x787aa48: the two arrays are contiguous, and the original writes to one from the other (Q-C1281).
+    // 0x787a5e8 and 0x787aa48: contiguous in the original, where entry −1 (the guild of whoever has none) is bytes of
+    // member 74's name. MuRet keeps them apart: entry −1 reads empty and takes no writes (07 Q-C1281).
     std::array<GuildMemberSlot, GuildMemberSlots> members{};
     std::array<GuildTableEntry, GuildTableSize> table{};
     // [0x723c58] + 4 (0x723c5c): how many entries the table has.
@@ -115,37 +116,28 @@ inline void ResetTheGuildTable(GuildDirectory& guild)
         entry.key = -1;
 }
 
-// 0x787a5e8 (the members, of 0xe) and 0x787aa48 (the table, of 0x58) are contiguous (Q-C1281): entry −1 starts at
-// byte 10 of member 73's name, its +4 is byte 0 of member 74's name and its +0xd, byte 9.
-inline constexpr std::size_t MemberBeforeTheTable = 74;
-
 // A table name up to the first 0, as strcmp and sprintf read it.
 template <std::size_t Size> [[nodiscard]] std::string_view GuildTextOf(const std::array<char, Size>& text)
 {
     return {text.data(), static_cast<std::size_t>(std::ranges::find(text, '\0') - text.begin())};
 }
 
-// The guild (+0xd) of entry `index` as strcmp and sprintf read it: −1 gives byte 9 of member 74's name and the 0 of
-// its byte 10 (+0xa, always 0). Outside the table, nullopt (the original would read other memory).
+// The guild (+0xd) of entry `index` as strcmp and sprintf read it: −1 gives the empty name. Outside the table, nullopt
+// (the original would read other memory).
 [[nodiscard]] inline std::optional<std::string_view> GuildNameAt(const GuildDirectory& guild, std::int16_t index)
 {
-    constexpr std::size_t NameByteBeforeTheTable = 9;
     if (index == NoGuildIndex)
-    {
-        const auto& name = guild.members[MemberBeforeTheTable].name;
-        return std::string_view(name.data() + NameByteBeforeTheTable, name[NameByteBeforeTheTable] == '\0' ? 0 : 1);
-    }
+        return std::string_view{};
     if (index < 0 || static_cast<std::size_t>(index) >= GuildTableSize)
         return std::nullopt;
     return GuildTextOf(guild.table[static_cast<std::size_t>(index)].guildName);
 }
 
-// The union (+4) of entry `index` as strcmp reads it: −1 gives member 74's name (its bytes 0 to 9 and the 0 of +0xa).
-// Outside the table, nullopt.
+// The union (+4) of entry `index` as strcmp reads it: −1 gives the empty name. Outside the table, nullopt.
 [[nodiscard]] inline std::optional<std::string_view> UnionNameAt(const GuildDirectory& guild, std::int16_t index)
 {
     if (index == NoGuildIndex)
-        return GuildTextOf(guild.members[MemberBeforeTheTable].name);
+        return std::string_view{};
     if (index < 0 || static_cast<std::size_t>(index) >= GuildTableSize)
         return std::nullopt;
     return GuildTextOf(guild.table[static_cast<std::size_t>(index)].unionName);
@@ -171,11 +163,11 @@ inline constexpr std::uint8_t GuildMasterStatus = 0x80;
     return !alliance->empty() && *alliance != *name;
 }
 
-// The first byte of the union (+4) of entry `index`: −1 gives byte 0 of member 74's name. Outside the table, nullopt.
+// The first byte of the union (+4) of entry `index`: −1 gives 0. Outside the table, nullopt.
 [[nodiscard]] inline std::optional<char> UnionByteAt(const GuildDirectory& guild, std::int16_t index)
 {
     if (index == NoGuildIndex)
-        return guild.members[MemberBeforeTheTable].name[0];
+        return '\0';
     if (index < 0 || static_cast<std::size_t>(index) >= GuildTableSize)
         return std::nullopt;
     return guild.table[static_cast<std::size_t>(index)].unionName[0];

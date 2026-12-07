@@ -582,7 +582,8 @@ TEST_F(GameCharacterRenderTest, TheDuelDressesTheRivalInRedAndTheHeroInBlue)
 // 0x50c972..0x50caaa (CL9 milestone 8): with the war (0x576796d) and +0x1f2 other than −1, the hero's guild wears the
 // cloth of its team's color ((1, 0.2, 0) with 0x576796e at 0, (0, 0.2, 1) with 1) and the rival's (0x5767804) the
 // other one, even in class 1 and in Chaos Castle (0x12); without the war or without a guild, not. With the hero
-// guildless, strcmp reads byte 9 of member 74's name (Q-C1281). An index outside the table stops. Invented guilds.
+// guildless, the original's strcmp reads byte 9 of member 74's name; MuRet's entry −1 is empty (07 Q-C1281). An index
+// outside the table stops. Invented guilds.
 TEST_F(GameCharacterRenderTest, TheGuildWarDressesBothGuildsInTheirTeamColors)
 {
     constexpr glm::vec3 Red{1.0f, 0.2f, 0.0f};
@@ -598,7 +599,6 @@ TEST_F(GameCharacterRenderTest, TheGuildWarDressesBothGuildsInTheirTeamColors)
         guild.table[4].guildName = {'O', 'm', 'b', 'u'};
         guild.table[7].guildName = {};
         guild.rival = {'O', 'm', 'b', 'u'};
-        guild.members[74].name[9] = '\0';
         guild.warType = 0;
         guild.warTeam = 0;
         m_world->Duel() = {};
@@ -647,14 +647,14 @@ TEST_F(GameCharacterRenderTest, TheGuildWarDressesBothGuildsInTheirTeamColors)
         EXPECT_EQ(ClothVerticesIn(m_batch, Red), 0u);
         EXPECT_EQ(ClothVerticesIn(m_batch, Blue), 0u);
 
-        // The guildless hero: "" (member 74's byte 9 at 0) is entry 7's empty name.
+        // The guildless hero: entry −1's empty name is entry 7's, whatever member 74 holds.
         m_world->Actors()[5].word1f2 = NoGuild;
         player.word1f2 = 7;
         ASSERT_TRUE(draw().HasValue());
         EXPECT_GT(ClothVerticesIn(m_batch, Blue), 0u);
         guild.members[74].name[9] = 'x';
         ASSERT_TRUE(draw().HasValue());
-        EXPECT_EQ(ClothVerticesIn(m_batch, Blue), 0u);
+        EXPECT_GT(ClothVerticesIn(m_batch, Blue), 0u);
 
         player.word1f2 = 2000;
         const auto cut = draw();
@@ -710,7 +710,6 @@ TEST_F(GameCharacterRenderTest, SoccerDressesTheCurrentGuildNamesAndTheSecondTea
     runtime.guild.warType = 0;
     soccer.firstName = {};
     soccer.secondName = {};
-    runtime.guild.members[74].name[9] = '\0';
     ASSERT_TRUE(draw().HasValue());
     EXPECT_GT(ClothVerticesIn(m_batch, {0, 0.2f, 1}), 0u);
     player.word1f2 = 2000;

@@ -2,7 +2,6 @@
 
 #include "Kernel/ActorState.h"
 #include "Guild/GuildState.h"
-#include "Kernel/GuildDirectory.h"
 
 #include <gtest/gtest.h>
 
@@ -72,15 +71,16 @@ TEST_F(CastleBattleActorsTest, EveryAliveSeenActorLosesItsLayerBeforeTheComparis
     }
 }
 
-// The −1 alias of 0x787aa4c points to member 74's name, not to a made-up empty string.
-TEST_F(CastleBattleActorsTest, TheNegativeOneGuildIndexReadsTheMemberAlias)
+// Index −1 at 0x787aa4c reads member 74's name in the original; MuRet's entry −1 has no union (07 Q-C1281), so a
+// guildless actor is never the owner, whatever member 74 holds.
+TEST_F(CastleBattleActorsTest, TheGuildlessActorHasNoUnion)
 {
     auto& actor = (*m_actors)[0];
     actor.alive = actor.seen = true;
     actor.word1f2 = 0xffff;
-    m_guild->members[Client::Kernel::MemberBeforeTheTable].name = {'P', 'i', 'n', 'o', 's'};
+    m_guild->members[74].name = {'P', 'i', 'n', 'o', 's'};
     ChangeOwner();
-    EXPECT_EQ(actor.byte360, 12);
-    EXPECT_EQ(actor.flags78, 0x40000u);
+    EXPECT_EQ(actor.byte360, 0);
+    EXPECT_EQ(actor.flags78, 0u);
 }
 } // namespace
