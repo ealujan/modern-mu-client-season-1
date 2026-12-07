@@ -541,9 +541,7 @@ Core::Expected<void, std::string> DrawTheMagic(Window& window)
     if (!skill)
         return Core::Unexpected(
             std::format("0x5f04cd: el byte +0x6c + {} del registro propio no está en MuRet", window.hero.skillIndex));
-    // An intermediate drawing does not leave the list's marks: it works on a copy.
-    Player::ItemSetOptionList projected = world.ItemSets().list;
-    Player::ItemSetOptionList& setOptions = context.projecting ? projected : world.ItemSets().list;
+    Player::ItemSetOptionList& setOptions = world.ItemSets().list;
     Player::OwnMagicDamage damage;
     {
         // Access 13, inside access 12: it draws nothing when it closes.

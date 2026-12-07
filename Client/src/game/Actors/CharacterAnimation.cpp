@@ -8,7 +8,6 @@
 #include "Models/IModelLibrary.h"
 #include "Models/Pose.h"
 #include "Models/Skeleton.h"
-#include "Actors/PlayerActionSpeeds.h"
 
 #include <cstdint>
 
@@ -63,18 +62,5 @@ void StepCharacterAttachments(CharacterAnimation& animation, const Kernel::Chara
                                   time.Length()); // 0x50ba30
         }
     }
-}
-
-Models::AnimationState BodyBetweenSteps(const CharacterAnimation& animation, const Models::IModelLibrary& models,
-                                        float alpha, const PlayerActionSpeeds* speeds)
-{
-    const Models::Skeleton* skeleton = models.SkeletonOf(Tables::PlayerSkeletonModelId);
-    if (skeleton == nullptr || animation.body.action >= skeleton->actions.size())
-    {
-        return animation.body;
-    }
-    const Models::ActionInfo& action = skeleton->actions[animation.body.action];
-    const float speed = speeds != nullptr ? speeds->Speed(animation.body.action, action.speed) : action.speed;
-    return Models::Interpolated(animation.body, action, speed, alpha);
 }
 } // namespace Client::Actors

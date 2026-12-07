@@ -169,7 +169,7 @@ protected:
         return m_world->OwnCharacter();
     }
 
-    Client::Core::Expected<void, std::string> Draw(std::int32_t x = 0, std::int32_t y = 0, bool projecting = false)
+    Client::Core::Expected<void, std::string> Draw(std::int32_t x = 0, std::int32_t y = 0)
     {
         Client::Session::RuntimeStates& runtime = States();
         Client::Kernel::ActorState& hero = Hero();
@@ -181,7 +181,6 @@ protected:
                                .hud = runtime.hud,
                                .crywolfSandOverlay = runtime.crywolf.sandOverlay,
                                .sound = m_sound,
-                               .projecting = projecting,
                                .sprites = m_sprites,
                                .text = m_text,
                                .texts = &m_texts,
@@ -254,13 +253,10 @@ protected:
     Client::Tables::SkillTable m_skills = HorseSkills();
 };
 
-// 0x4249a6..0x424d9f: with the character window closed, 0x723911 at 0 and nothing else; no raven, no rand(). An
-// intermediate draw does not write the 0.
+// 0x4249a6..0x424d9f: with the character window closed, 0x723911 at 0 and nothing else; no raven, no rand().
 TEST_P(GamePetWindowTest, WithTheCharacterClosedItOnlyClearsTheWindow)
 {
     m_world->Panels().delegated.pet = 2;
-    ASSERT_TRUE(Draw(0, 0, true).HasValue());
-    EXPECT_EQ(m_world->Panels().delegated.pet, 2) << "un dibujo intermedio";
     ASSERT_TRUE(Draw().HasValue());
     EXPECT_EQ(m_world->Panels().delegated.pet, 0);
     EXPECT_TRUE(QuadsOf(m_sprites).empty());

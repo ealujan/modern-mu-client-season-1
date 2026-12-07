@@ -60,8 +60,7 @@ void StepModelEffects(std::span<ModelEffect> effects, const Models::IModelLibrar
 
 namespace
 {
-Actors::Drawing::DrawnObject DrawnEffectOf(const ModelEffect& effect, const Terrain::TerrainLighting* lighting,
-                                           float alpha)
+Actors::Drawing::DrawnObject DrawnEffectOf(const ModelEffect& effect, const Terrain::TerrainLighting* lighting)
 {
     const glm::vec3 terrain =
         lighting != nullptr ? Terrain::LightAt(*lighting, effect.transform.position.x, effect.transform.position.y)
@@ -70,7 +69,6 @@ Actors::Drawing::DrawnObject DrawnEffectOf(const ModelEffect& effect, const Terr
     drawn.model = static_cast<std::uint16_t>(effect.type);
     drawn.animation = effect.animation;
     drawn.transform = effect.transform;
-    drawn.transform.position += (effect.transform.position - effect.previousPosition) * alpha;
     drawn.state = effect.objectState;
     // 0x5ffce0: with per-vertex light, the terrain plus the light; without it (the 0xbb cloud), the terrain times
     // 0.1f plus the light, with x unrounded before the sum and y and z rounded (0x5ffda5..0x5ffde7).
@@ -93,17 +91,17 @@ Actors::Drawing::DrawnObject DrawnEffectOf(const ModelEffect& effect, const Terr
 
 void DrawModelEffects(Render::ModelBatch& batch, const Models::IModelLibrary& models, std::span<ModelEffect> effects,
                       const Terrain::SphereFrustum& frustum, const Terrain::TerrainLighting* lighting,
-                      Core::Duration frameClock, float alpha)
+                      Core::Duration frameClock)
 {
-    // Without a callback there is no error exit: keeps the 7-argument legacy API.
-    static_cast<void>(DrawModelEffects(batch, models, effects, frustum, lighting, frameClock, alpha, {}, {}));
+    // Without a callback there is no error exit: keeps the 6-argument legacy API.
+    static_cast<void>(DrawModelEffects(batch, models, effects, frustum, lighting, frameClock, {}, {}));
 }
 
 Core::Expected<void, std::string> DrawModelEffects(Render::ModelBatch& batch, const Models::IModelLibrary& models,
                                                    std::span<ModelEffect> effects,
                                                    const Terrain::SphereFrustum& frustum,
                                                    const Terrain::TerrainLighting* lighting, Core::Duration frameClock,
-                                                   float alpha, const Actors::Drawing::TailPoseObserver& onPose,
+                                                   const Actors::Drawing::TailPoseObserver& onPose,
                                                    const Actors::Drawing::TailMeshProvider& posedMeshes)
 {
     for (ModelEffect& effect : effects)
@@ -113,7 +111,7 @@ Core::Expected<void, std::string> DrawModelEffects(Render::ModelBatch& batch, co
             continue;
         }
         // 0x52d63c..0x52d655: publishes +0x16c before the type, the model or the alpha. The next frame's ground pass
-        // reads it as is. The sphere uses +0x10 without MuRet's extrapolation.
+        // reads it as is. The sphere uses +0x10.
         constexpr float Radius = 400.0f;
         effect.seen = Terrain::SphereVisible(frustum, effect.transform.position, Radius);
         if (!effect.seen)
@@ -126,7 +124,7 @@ Core::Expected<void, std::string> DrawModelEffects(Render::ModelBatch& batch, co
         {
             continue;
         }
-        const Actors::Drawing::DrawnObject drawn = DrawnEffectOf(effect, lighting, alpha);
+        const Actors::Drawing::DrawnObject drawn = DrawnEffectOf(effect, lighting);
         if (onPose && !(drawn.alpha < 0.01f) && models.Find(Models::ModelId{drawn.model}) != nullptr &&
             models.SkeletonOf(Models::ModelId{drawn.model}) != nullptr)
         {

@@ -109,8 +109,6 @@ struct ShopSignDrawContext
     // 0x452d50's SelectObject: the last drawn row's font stays.
     Render::Text::FontKind& dcFont;
     const Tables::TextTable* texts = nullptr;
-    // A MuRet intermediate draw does not write +0x10, the +0x60 or the positions (+0x48 and +0x4c): they go to a copy.
-    bool projecting = false;
 };
 
 // 0x451c20, the HUD's child 13: with the map empty (+0xc at 0), nothing. Otherwise, 0x451d60 (0x5bb8d0 with its

@@ -119,40 +119,6 @@ TEST(GameCharactersTest, TheHeroWithControlBitFourIsNotDrawn)
     EXPECT_NE(other.Error().find("0x510ea1"), std::string::npos) << other.Error();
 }
 
-TEST(GameCharactersTest, ProjectedHeroSuppressionWritesOnlyTheProjectionBox)
-{
-    auto actors = std::make_unique<std::array<ActorState, 400>>();
-    ActorState& hero = (*actors)[Hero];
-    hero.alive = true;
-    hero.seen = true;
-    hero.controlCode = Client::Actors::Drawing::UndrawnHeroControlBit;
-    hero.field13c = 10.0f;
-    hero.field140 = 20.0f;
-    hero.field144 = 30.0f;
-    hero.field148 = 40.0f;
-    hero.field158 = 50.0f;
-    hero.field168 = 60.0f;
-    std::array<Client::Actors::ActorPickingBox, 400> boxes{};
-    boxes[Hero] = {.origin = {1.0f, 2.0f, 3.0f},
-                   .axisX = {4.0f, 5.0f, 6.0f},
-                   .axisY = {7.0f, 8.0f, 9.0f},
-                   .axisZ = {10.0f, 11.0f, 12.0f}};
-    auto walls = GateWalls();
-
-    ASSERT_TRUE(Client::Actors::Drawing::DrawGameCharacters(*actors, Hero, *walls, nullptr, boxes).HasValue());
-
-    EXPECT_EQ(hero.field13c, 10.0f);
-    EXPECT_EQ(hero.field140, 20.0f);
-    EXPECT_EQ(hero.field144, 30.0f);
-    EXPECT_EQ(hero.field148, 40.0f);
-    EXPECT_EQ(hero.field158, 50.0f);
-    EXPECT_EQ(hero.field168, 60.0f);
-    EXPECT_EQ(boxes[Hero].origin, (glm::vec3{1000.0f, 2.0f, 3.0f}));
-    EXPECT_EQ(boxes[Hero].axisX, (glm::vec3{1.0f, 5.0f, 6.0f}));
-    EXPECT_EQ(boxes[Hero].axisY, (glm::vec3{7.0f, 1.0f, 9.0f}));
-    EXPECT_EQ(boxes[Hero].axisZ, (glm::vec3{10.0f, 11.0f, 1.0f}));
-}
-
 // 0x510ea1: the first character alive and seen, by slot, goes to 0x50ba30, which MuRet does not have in the game: it
 // stops with its slot, without opening the gates (0x42da60 comes after the loop).
 TEST(GameCharactersTest, TheFirstSeenCharacterStopsThePass)
@@ -568,21 +534,6 @@ TEST_F(UnarmedGameCharacterTest, AnIntermediateDrawDoesNotOpenTheHandBytesOrAdva
     EXPECT_EQ(Actor().animation.frame, before.animation.frame);
     EXPECT_EQ(Actor().animation.action, before.animation.action);
     EXPECT_TRUE(Actor().bodyPose.empty());
-}
-
-TEST_F(UnarmedGameCharacterTest, CatchUpSpendsTwoHandByteClosesPerOriginalFrame)
-{
-    auto pass = Pass();
-    pass.originalFrames = 2;
-
-    const auto result = Client::Actors::Drawing::DrawGameCharacters(m_batch, m_models, *m_world, pass);
-
-    ASSERT_TRUE(result.HasValue()) << result.Error();
-    EXPECT_EQ(m_batch.Vertices().size(), 6u);
-    EXPECT_EQ(m_cloth.random.State(), 0x3d6c1037u); // six rand calls: (body + two hands) times two frames
-    EXPECT_EQ(Actor().byte38eAccesses, 0);
-    // 0x509340 leaves the body's pose in the own bones (+0x120) for the next step (0x506d25).
-    EXPECT_EQ(Actor().bodyPose.size(), m_models.SkeletonOf(Client::Tables::PlayerSkeletonModelId)->bones.size());
 }
 
 // Q-C412: 0x6001b0 copies the character's scale and position to Player.bmd's shared model before posing, with the alpha

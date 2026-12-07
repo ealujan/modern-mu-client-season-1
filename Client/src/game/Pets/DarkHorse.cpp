@@ -101,17 +101,12 @@ void StepDarkHorse(Kernel::DarkHorse& horse, const Models::Skeleton& skeleton, s
     StepDarkHorse(horse, skeleton, riderAction, false, time);
 }
 
-Actors::Drawing::DrawnObject DrawnDarkHorse(const Kernel::DarkHorse& horse, const Models::Skeleton* skeleton,
-                                            const Models::ObjectTransform& place, float scale, float stepAlpha)
+Actors::Drawing::DrawnObject DrawnDarkHorse(const Kernel::DarkHorse& horse, const Models::ObjectTransform& place,
+                                            float scale)
 {
     Actors::Drawing::DrawnObject drawn;
     drawn.model = DarkHorseModel;
     drawn.animation = horse.animation;
-    if (skeleton != nullptr && horse.animation.action < skeleton->actions.size())
-    {
-        drawn.animation =
-            Models::Interpolated(horse.animation, skeleton->actions[horse.animation.action], horse.speed, stepAlpha);
-    }
     drawn.transform = place;
     drawn.transform.scale = scale;
     drawn.alpha = horse.alpha;

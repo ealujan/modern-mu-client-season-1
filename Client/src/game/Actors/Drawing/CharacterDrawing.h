@@ -6,7 +6,6 @@
 #include "Kernel/CharacterAppearance.h"
 #include "Maps/MapId.h"
 #include "Render/ModelBatch.h"
-#include "Models/Animation.h"
 #include "Models/Cloth.h"
 #include "Math/HalfLifeMath.h"
 #include "Models/IModelLibrary.h"
@@ -99,9 +98,6 @@ struct DrawnCharacter
     // The frame's sprite table (0x5491e0, World/Sprites.h): the cloth's 30 flares, when drawing it. Without it, they
     // are not requested.
     Particles::FrameSprites* sprites = nullptr;
-    // How the cloth counts the original's frames (Models::OriginalFrameCarry): by the frame's clock, or one per draw in
-    // the faithful mode (SceneContext::pacing).
-    Models::OriginalFramePace pace = Models::OriginalFramePace::ByTheClock;
     // The time base whose share of the five steps each cloth frame takes (ADR 0030); without it, the original's.
     const Kernel::StepTime* time = nullptr;
     // Publishes matrices already computed: the body with the head (also Chaos Castle's) and what hangs, with its real

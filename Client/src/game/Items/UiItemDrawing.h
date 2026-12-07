@@ -166,12 +166,6 @@ GAME_API void CloseUiItemPass(UiItemResources& resources);
 // durable token that is not read either.
 [[nodiscard]] GAME_API void* UiItemLocalObject();
 
-// Those joints are born in the UI draw, after the joints' draw (0x637516 and 0x637592), and die in the next frame's
-// first step (life at 0, 0x53c3ad..0x53c3bd), before the following draw: the original never draws them. MuRet's
-// intermediate draws (GameScene::PrepareDrawProjection) turn them off in their copy of the tail; the real table keeps
-// them for the step, with their rand().
-GAME_API void HideUiItemJoints(Kernel::GameDrawTailState& tail);
-
 // 0x5e1480(x, y, w, h, type, level, excellent, set, always): the item of `box` with the type and the level (+4, as
 // signed 32 bits). With the context's models (GameHudContext::uiItems), it places it in front of the UI camera and
 // draws it in its pass (below), with the rand() of 0x607b60, 0x609640 and 0x60b3d0's set pass; without

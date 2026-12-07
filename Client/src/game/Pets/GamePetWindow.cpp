@@ -346,8 +346,7 @@ Core::Expected<std::uint8_t, std::string> DrawTheButtonAndFrame(Ui::GameHudConte
 {
     if (!panels.IsOpen(Ui::CharacterPanel))
     {
-        if (!context.projecting)
-            context.world.Panels().delegated.pet = 0;
+        context.world.Panels().delegated.pet = 0;
         return std::uint8_t{0};
     }
     Render::SpriteBatch& sprites = context.sprites;
@@ -486,8 +485,7 @@ Core::Expected<void, std::string> DrawTheDamage(StatColumn& column, std::int32_t
     }
     else if (type == 1)
     {
-        Player::ItemSetOptionList projected = world.ItemSets().list;
-        Player::ItemSetOptionList& setOptions = context.projecting ? projected : world.ItemSets().list;
+        Player::ItemSetOptionList& setOptions = world.ItemSets().list;
         Player::OwnSkillDamage damage{};
         {
             const auto access = OwnAccess(context);

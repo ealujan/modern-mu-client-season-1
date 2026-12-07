@@ -211,7 +211,7 @@ void Draw(ModelBatch& batch, const TwoMeshModels& models, std::span<WorldObject>
           const Client::Terrain::TerrainPolygon& polygon = Everything, std::uint8_t map = Login)
 {
     batch.Begin(Client::Render::Pass3D{});
-    DrawWorldObjects(batch, models, objects, polygon, nullptr, map, {}, 0.0f);
+    DrawWorldObjects(batch, models, objects, polygon, nullptr, map, {});
 }
 
 // 0x606560 only advances those seen in the last draw (+0x16c): freshly created, the alpha does not move; after one
@@ -338,7 +338,7 @@ TEST(WorldObjectsDrawingTest, EachSeenObjectTakesARand)
     Client::Crt::CrtRandom random(7);
     ModelBatch batch;
     batch.Begin(Client::Render::Pass3D{});
-    DrawWorldObjects(batch, models, objects, polygon, nullptr, Login, {}, 0.0f,
+    DrawWorldObjects(batch, models, objects, polygon, nullptr, Login, {},
                      Client::WorldObjects::ObjectFrameEffects{.random = &random});
     Client::Crt::CrtRandom expected(7);
     for (int k = 0; k < 3; ++k)
@@ -356,7 +356,7 @@ TEST(WorldObjectsDrawingTest, DrawingStillUpdatesGeometryAndSeenWithoutAnOrigina
     Client::Crt::CrtRandom random(4);
     ModelBatch batch;
     batch.Begin(Client::Render::Pass3D{});
-    DrawWorldObjects(batch, models, objects, Everything, nullptr, Login, {}, 0.0f,
+    DrawWorldObjects(batch, models, objects, Everything, nullptr, Login, {},
                      Client::WorldObjects::ObjectFrameEffects{.random = &random, .frames = 0});
     EXPECT_TRUE(objects[0].seen);
     EXPECT_EQ(batch.Vertices().size(), 6u);
@@ -1243,7 +1243,7 @@ TEST(WorldObjectsDrawingTest, HiddenLoginObjectsPublishNativeOrProjectedPoseWith
             return Client::Actors::Drawing::PublishPose(target, models, pose, true);
         };
         DrawWorldObjects(batch, models, objects, Client::Terrain::TerrainPolygon{.everything = true}, nullptr, Login,
-                         {}, 0.0f, effects);
+                         {}, effects);
         EXPECT_EQ(publications, 1);
         EXPECT_TRUE(batch.Vertices().empty());
         EXPECT_TRUE(batch.Commands().empty());
@@ -1283,7 +1283,7 @@ TEST(WorldObjectsDrawingTest, AlphaRejectedObjectsDoNotPublishPoseEvenWithProjec
     effects.publishProjectedPose = true;
     effects.onPose = observe;
     DrawWorldObjects(batch, models, objects, Client::Terrain::TerrainPolygon{.everything = true}, nullptr, Login, {},
-                     0.0f, effects);
+                     effects);
     EXPECT_EQ(publications, 0);
     EXPECT_TRUE(batch.Vertices().empty());
 }
@@ -1446,7 +1446,7 @@ LanternGlow GlowOf(std::vector<WorldObject>& objects, Client::WorldObjects::Obje
     Client::Particles::FrameSprites sprites;
     ModelBatch batch;
     batch.Begin(Client::Render::Pass3D{});
-    DrawWorldObjects(batch, models, objects, Everything, nullptr, Login, {}, 0.0f,
+    DrawWorldObjects(batch, models, objects, Everything, nullptr, Login, {},
                      Client::WorldObjects::ObjectFrameEffects{
                          .random = &random, .sprites = &sprites, .posedBefore = before, .scene = scene});
     LanternGlow glow;
@@ -1481,7 +1481,7 @@ TEST(WorldObjectsDrawingTest, AZeroFrameDrawReplaysTheLanternWithoutConsumingRan
     const auto draw = [&](int frames)
     {
         batch.Begin(Client::Render::Pass3D{});
-        DrawWorldObjects(batch, models, objects, Everything, nullptr, Login, {}, 0.0f,
+        DrawWorldObjects(batch, models, objects, Everything, nullptr, Login, {},
                          Client::WorldObjects::ObjectFrameEffects{.random = &random,
                                                                   .sprites = &sprites,
                                                                   .posedBefore = before,
@@ -1522,7 +1522,7 @@ TEST(WorldObjectsDrawingTest, ANotSeenLanternLosesItsSampleOnlyAfterAnOriginalFr
     {
         sprites.Clear();
         batch.Begin(Client::Render::Pass3D{});
-        DrawWorldObjects(batch, models, objects, polygon, nullptr, Login, {}, 0.0f,
+        DrawWorldObjects(batch, models, objects, polygon, nullptr, Login, {},
                          Client::WorldObjects::ObjectFrameEffects{.random = &random,
                                                                   .sprites = &sprites,
                                                                   .scene = Client::WorldObjects::ObjectScene::Login,
@@ -1699,14 +1699,13 @@ TEST(WorldObjectsDrawingTest, ASpecialObjectIsSteppedByItsOwner)
     EXPECT_EQ(objects[0].alpha, 0.0f);
 }
 
-// A live model effect like the dragon, at (1000; 1000; 3400), with its previous step 70 further back in y.
+// A live model effect like the dragon, at (1000; 1000; 3400).
 Client::Effects::ModelEffect LiveEffect()
 {
     Client::Effects::ModelEffect effect;
     effect.alive = true;
     effect.type = Client::Effects::DragonEffect;
     effect.transform.position = {1000.0f, 1000.0f, 3400.0f};
-    effect.previousPosition = {1000.0f, 1070.0f, 3400.0f};
     effect.light = glm::vec3(1.0f);
     return effect;
 }
@@ -1721,8 +1720,7 @@ TEST(ModelEffectsDrawingTest, TheDragonTakesTheTerrainLightPlusItsOwn)
     std::array<Client::Effects::ModelEffect, 1> effects{LiveEffect()};
     ModelBatch batch;
     batch.Begin(Client::Render::Pass3D{});
-    Client::Effects::DrawModelEffects(batch, models, effects, Client::Terrain::SphereFrustum{}, lighting.get(), {},
-                                      0.0f);
+    Client::Effects::DrawModelEffects(batch, models, effects, Client::Terrain::SphereFrustum{}, lighting.get(), {});
     ASSERT_EQ(batch.Vertices().size(), 6u);
     const float light = Client::Models::NormalLight(glm::vec3(0.0f, 0.0f, 1.0f));
     const auto& color = batch.Vertices()[0].color;
@@ -1740,21 +1738,18 @@ TEST(ModelEffectsDrawingTest, CullingUsesTheLogicalPositionAndRetainsDeadSlotHis
     frustum.normals[0] = {1.0f, 0.0f, 0.0f};
     effects[0].seen = true;
     effects[0].transform.position.x = -401.0f;
-    effects[0].previousPosition.x = -1000.0f;
-    // The extrapolation would come on screen; the culling uses +0x10, not that drawn position.
     effects[1].seen = false;
     effects[1].transform.position.x = 0.0f;
-    effects[1].previousPosition.x = 1000.0f;
     effects[2].alive = false;
     effects[2].seen = true;
     ModelBatch batch;
     batch.Begin(Client::Render::Pass3D{});
-    Client::Effects::DrawModelEffects(batch, models, effects, frustum, nullptr, {}, 1.0f);
+    Client::Effects::DrawModelEffects(batch, models, effects, frustum, nullptr, {});
     EXPECT_FALSE(effects[0].seen);
     EXPECT_TRUE(effects[1].seen);
     EXPECT_TRUE(effects[2].seen);
     ASSERT_EQ(batch.Vertices().size(), 6u);
-    EXPECT_EQ(batch.Vertices()[0].position.x, -1000.0f);
+    EXPECT_EQ(batch.Vertices()[0].position.x, 0.0f);
 }
 
 struct MissingEffectModels final : Client::Models::IModelLibrary
@@ -1787,11 +1782,11 @@ TEST(ModelEffectsDrawingTest, VisibilityIsPublishedBeforeLookingForTheModel)
     effects[0].transform.position.x = -401.0f;
     ModelBatch batch;
     batch.Begin(Client::Render::Pass3D{});
-    Client::Effects::DrawModelEffects(batch, models, effects, frustum, nullptr, {}, 0.0f);
+    Client::Effects::DrawModelEffects(batch, models, effects, frustum, nullptr, {});
     EXPECT_FALSE(effects[0].seen);
     EXPECT_EQ(models.lookups, 0);
     effects[0].transform.position.x = 0.0f;
-    Client::Effects::DrawModelEffects(batch, models, effects, frustum, nullptr, {}, 0.0f);
+    Client::Effects::DrawModelEffects(batch, models, effects, frustum, nullptr, {});
     EXPECT_TRUE(effects[0].seen);
     EXPECT_GT(models.lookups, 0);
     EXPECT_TRUE(batch.Vertices().empty());
@@ -1807,20 +1802,6 @@ TEST(ModelEffectsDrawingTest, OnlyLiveEffectsStep)
     Client::Effects::StepModelEffects(effects, models);
     EXPECT_EQ(effects[0].life, 99);
     EXPECT_EQ(effects[1].life, 100);
-}
-
-// Outside the faithful mode, the draw goes between two steps (D-C4): the position, `alpha` one step further, with what
-// it moved in the last one; not the frame, which is whole.
-TEST(ModelEffectsDrawingTest, TheDragonIsDrawnBetweenTwoSteps)
-{
-    const TwoMeshModels models;
-    std::array<Client::Effects::ModelEffect, 1> effects{LiveEffect()};
-    ModelBatch batch;
-    batch.Begin(Client::Render::Pass3D{});
-    Client::Effects::DrawModelEffects(batch, models, effects, Client::Terrain::SphereFrustum{}, nullptr, {}, 0.5f);
-    ASSERT_FALSE(batch.Vertices().empty());
-    EXPECT_FLOAT_EQ(batch.Vertices()[0].position.y, 1000.0f - 35.0f);
-    EXPECT_FLOAT_EQ(batch.Vertices()[0].position.x, 1000.0f);
 }
 
 // A library with the size of the sprites' texture (0x5ac, 64 × 32) and the breath's (0x5f2): both are JPG, 3
@@ -2194,7 +2175,7 @@ TEST(WorldObjectsDrawingTest, TheAidaBodiesRepeatTheirFirstMeshWithTheClockScrol
 
 // 0x4403b0 (the chain of 0x6002e0 on the 31): the 0x1b, the 0x36 and the 0x34 multiply the model color by their
 // phase's pulse; the 0x34 is drawn twice with that color (Q-C317); the 0xa goes at (0.56; 0.8; 0.81). No rand() or
-// state: the same in an intermediate draw and in an original one.
+// state.
 TEST(WorldObjectsDrawingTest, TheLandOfTrialsBodiesPulseAndTheBrazierBaseIsDrawnTwice)
 {
     constexpr std::uint8_t Trials = 31;

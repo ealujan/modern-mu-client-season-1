@@ -18,7 +18,6 @@
 #include "Render/ModelBatch.h"
 #include "Render/ModelVertex.h"
 #include "Render/TextureSlot.h"
-#include "Models/Animation.h"
 #include "Models/Cloth.h"
 #include "Math/HalfLifeMath.h"
 #include "Models/LogicalAccess.h"
@@ -46,7 +45,6 @@
 #include "Kernel/EffectSpawner.h"
 #include "Kernel/ModelEffectArguments.h"
 #include "Kernel/WorldState.h"
-#include "Particles/Sprites.h"
 #include "Terrain/TerrainHeight.h"
 #include "Terrain/TerrainLighting.h"
 #include "Pathfinding/TerrainWalls.h"
@@ -115,26 +113,16 @@ std::optional<double> GroundHeight(const GameCharacterPass& pass, float x, float
 constexpr std::uint32_t ChaosCastleBodyFlags = 2;
 constexpr std::uint32_t ChaosCastleHeroFlags = 6;
 
-bool SuppressTheHero(Kernel::ActorState& actor, bool hero, std::span<ActorPickingBox> pickingBoxes, std::size_t slot)
+bool SuppressTheHero(Kernel::ActorState& actor, bool hero)
 {
     if (!hero || (actor.controlCode & UndrawnHeroControlBit) == 0)
     {
         return false;
     }
-    if (slot < pickingBoxes.size())
-    {
-        pickingBoxes[slot].origin.x = UndrawnHeroMark;
-        pickingBoxes[slot].axisX.x = 1.0f;
-        pickingBoxes[slot].axisY.y = 1.0f;
-        pickingBoxes[slot].axisZ.z = 1.0f;
-    }
-    else
-    {
-        actor.field13c = UndrawnHeroMark;
-        actor.field148 = 1.0f;
-        actor.field158 = 1.0f;
-        actor.field168 = 1.0f;
-    }
+    actor.field13c = UndrawnHeroMark;
+    actor.field148 = 1.0f;
+    actor.field158 = 1.0f;
+    actor.field168 = 1.0f;
     return true;
 }
 
@@ -201,16 +189,11 @@ DrawnCharacter CharacterToDraw(Kernel::ActorState& actor, std::size_t slot, Char
     character.monster = actor.word376;
     character.clothWorld = pass.clothWorld;
     character.sprites = pass.sprites;
-    character.pace = pass.pace;
     character.drawBuffers = pass.drawBuffers;
-    character.onPartBox = [&actor, slot, boxes = pass.pickingBoxes](const glm::vec3& position)
+    character.onPartBox = [&actor](const glm::vec3& position)
     {
         const glm::vec3 max{actor.boundsMaxX, actor.boundsMaxY, actor.boundsTop};
-        const ActorPickingBox box = PickingBoxFor(position, actor.boundsMin, max);
-        if (slot < boxes.size())
-            boxes[slot] = box;
-        else
-            PublishPickingBox(actor, position, actor.boundsMin, max);
+        PublishPickingBox(actor, position, actor.boundsMin, max);
     };
     // 0x511290 gives the character its bone buffer (+0x11c at 1 at 0x511bf7, +0x120): 0x5ffdf0 poses the body there,
     // starting from what the previous draw left (actor.bodyPose, Q-C318), not from the global one.
@@ -773,7 +756,7 @@ Core::Expected<void, std::string> DrawThePool(Render::ModelBatch& batch, const M
     for (std::size_t slot = 0; slot < DrawnActorCount; ++slot)
     {
         Kernel::ActorState& actor = world.Actors()[slot];
-        if (SuppressTheHero(actor, slot == hero, pass.pickingBoxes, slot) || !actor.alive || !actor.seen)
+        if (SuppressTheHero(actor, slot == hero) || !actor.alive || !actor.seen)
             continue;
         CharacterCloth* cloth = slot < pass.cloths.size() ? &pass.cloths[slot] : nullptr;
         if (auto drawn = DrawOne(batch, models, world, actor, slot, cloth, pass, originalFrame); !drawn.HasValue())
@@ -830,42 +813,7 @@ void FinishTheCastleFrame(Kernel::CastleSiegeFlags* castleFlags, Data::Terrain::
 Core::Expected<void, std::string> DrawGameCharacters(Render::ModelBatch& batch, const Models::IModelLibrary& models,
                                                      Kernel::WorldState& world, const GameCharacterPass& pass)
 {
-    if (pass.originalFrames < 0 || pass.originalFrames > Models::MaxOriginalFramesPerDraw)
-        return Core::Unexpected<std::string>(
-            "0x510d00: cantidad de frames del original fuera del presupuesto del dibujo");
-    const int frames = std::max(pass.originalFrames, 1);
-    std::optional<Particles::FrameSprites> discardedSprites;
-    if (frames > 1 && pass.sprites != nullptr)
-        discardedSprites.emplace();
-    for (int frame = 0; frame < frames; ++frame)
-    {
-        const bool lastFrame = frame + 1 == frames;
-        Render::ModelBatch discarded;
-        if (!lastFrame)
-            discarded = batch;
-        Render::ModelBatch& destination = lastFrame ? batch : discarded;
-        GameCharacterPass current = pass;
-        if (!lastFrame && discardedSprites.has_value())
-        {
-            // Each frame starts from the world's prefix. Only a completed frame can discard its transient output: the
-            // stop keeps the shadow, parts and cloth from before the branch.
-            *discardedSprites = *pass.sprites;
-            current.sprites = &*discardedSprites;
-        }
-        if (pass.originalFrames > 0)
-            current.pace = Models::OriginalFramePace::OncePerDraw;
-        if (auto drawn = DrawThePool(destination, models, world, current, pass.originalFrames > 0); !drawn.HasValue())
-        {
-            if (!lastFrame)
-            {
-                batch = std::move(discarded);
-                if (discardedSprites.has_value())
-                    *pass.sprites = std::move(*discardedSprites);
-            }
-            return drawn;
-        }
-    }
-    return {};
+    return DrawThePool(batch, models, world, pass, pass.originalFrames > 0);
 }
 
 Core::Expected<void, std::string> DrawCharacterOutsideThePool(Render::ModelBatch& batch,
@@ -892,14 +840,13 @@ Core::Expected<void, std::string> DrawCharacterTail(Render::ModelBatch& batch, c
 
 Core::Expected<void, std::string> DrawGameCharacters(std::span<Kernel::ActorState> actors, std::size_t hero,
                                                      Data::Terrain::TerrainLayer<std::uint16_t>& walls,
-                                                     Kernel::CastleSiegeFlags* castleFlags,
-                                                     std::span<ActorPickingBox> pickingBoxes)
+                                                     Kernel::CastleSiegeFlags* castleFlags)
 {
     for (std::size_t slot = 0; slot < std::min(actors.size(), DrawnActorCount); ++slot)
     {
         Kernel::ActorState& actor = actors[slot];
         // 0x510e40: the hero with +0x1d8 & 4 in scene 5.
-        if (SuppressTheHero(actor, slot == hero, pickingBoxes, slot))
+        if (SuppressTheHero(actor, slot == hero))
         {
             continue;
         }

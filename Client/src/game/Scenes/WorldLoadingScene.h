@@ -33,7 +33,7 @@ public:
     // After the first frame, the game.
     void Step(const Input::InputState& input) override;
     // The four, with the scale W / 800 and H / 600, like the loading's UI.
-    void Render(Render::Frame::SceneCanvas& canvas, float alpha) override;
+    void Render(Render::Frame::SceneCanvas& canvas) override;
     void Leave() override;
     [[nodiscard]] std::optional<Kernel::SceneId> Next() const override;
     [[nodiscard]] bool WantsToQuit() const override;

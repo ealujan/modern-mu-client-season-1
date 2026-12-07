@@ -8,7 +8,6 @@
 #include "Models/Skeleton.h"
 #include "Models/ModelId.h"
 #include "Render/TextureSlot.h"
-#include "Actors/PlayerActionSpeeds.h"
 #include "support/PlayerActors.h"
 
 #include <gtest/gtest.h>
@@ -38,24 +37,6 @@ public:
     Client::Models::Skeleton skeleton = Client::Tests::PlayerActionsSkeleton();
 };
 } // namespace
-
-TEST(CharacterMotionAnimationTest, BetweenStepsUsesDurableSharedSpeedWithoutChangingTheResource)
-{
-    WalkingModels models;
-    models.skeleton.actions[13] = {.repeats = true, .speed = 0.6f, .keyCount = 20};
-    Client::Actors::CharacterAnimation animation;
-    animation.body.action = 13;
-    animation.body.frame = 1.0f;
-    Client::Actors::PlayerActionSpeeds speeds;
-    speeds.SetWalking(true);
-    const auto slowed = Client::Actors::BodyBetweenSteps(animation, models, 0.5f, &speeds);
-    EXPECT_FLOAT_EQ(slowed.frame, 1.0825f);
-    EXPECT_FLOAT_EQ(animation.body.frame, 1.0f);
-    EXPECT_FLOAT_EQ(models.skeleton.actions[13].speed, 0.6f);
-    speeds.SetWalking(false);
-    const auto running = Client::Actors::BodyBetweenSteps(animation, models, 0.5f, &speeds);
-    EXPECT_FLOAT_EQ(running.frame, 1.165f);
-}
 
 // 0x50ba30
 TEST(CharacterMotionAnimationTest, TheWingsRunFasterInThirtyAndThirtyOne)

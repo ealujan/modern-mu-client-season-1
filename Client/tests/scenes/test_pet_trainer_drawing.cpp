@@ -148,7 +148,7 @@ protected:
     }
 
     Client::Core::Expected<void, std::string> Draw(std::int32_t mode, std::int32_t x = 0, std::int32_t y = 0,
-                                                   bool leftDown = false, bool projecting = false)
+                                                   bool leftDown = false)
     {
         Client::Session::RuntimeStates& runtime = States();
         runtime.panels.delegated.trainer = mode;
@@ -161,7 +161,6 @@ protected:
                                .hud = runtime.hud,
                                .crywolfSandOverlay = runtime.crywolf.sandOverlay,
                                .sound = m_sound,
-                               .projecting = projecting,
                                .sprites = m_sprites,
                                .text = m_text,
                                .texts = &m_texts,
@@ -293,16 +292,16 @@ TEST_F(PetTrainerDrawingTest, TheRecoveryQuotesEachPetWithItsRecordCloses)
     }
 }
 
-// With plenty of zen, the price without the doubling (Q-C955) in the labels' color; a MuRet intermediate draw takes
-// the same rand() but does not write 0x78abb10. Full, "esta entero" with a single close in 0x44b190.
+// With plenty of zen, the price without the doubling (Q-C955) in the labels' color, and 0x78abb10 at 0. Full, "esta
+// entero" with a single close in 0x44b190.
 TEST_F(PetTrainerDrawingTest, TheRecoveryWithZenShowsTheCost)
 {
     m_world->OwnCharacter().equipment[HorseSlot] = ItemState{.id = Horse, .durability = 100, .occupied = 1};
     m_world->OwnCharacter().zen = 2'000'000'000;
     const CrtRandom expected = Advanced(m_random, 5 * Own);
-    ASSERT_TRUE(Draw(2, 0, 0, false, true).HasValue());
+    ASSERT_TRUE(Draw(2).HasValue());
     EXPECT_EQ(m_random.State(), expected.State());
-    EXPECT_EQ(States().items.field78abb10, 1);
+    EXPECT_EQ(States().items.field78abb10, 0);
     ExpectCentered(m_text.texts[3], 0x13f, 0xb4, "cuesta 221,000", PackedColor{0xff67bfdfu}, FontKind::Normal);
     EXPECT_EQ(m_text.texts[3].style.colors.background, PackedColor{});
 

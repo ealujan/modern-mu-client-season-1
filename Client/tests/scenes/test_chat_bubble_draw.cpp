@@ -116,7 +116,7 @@ protected:
         return bubble;
     }
 
-    Client::Core::Expected<void, std::string> Draw(bool projecting = false, Client::Ui::Point mouse = {}, int blink = 0,
+    Client::Core::Expected<void, std::string> Draw(Client::Ui::Point mouse = {}, int blink = 0,
                                                    bool withProjection = true)
     {
         ChatBubbleDrawContext context{.world = *m_world,
@@ -131,7 +131,6 @@ protected:
                                       .boxHeight = m_boxHeight,
                                       .mouse = mouse,
                                       .blink = blink,
-                                      .projecting = projecting,
                                       .texts = m_withTexts ? &m_texts : nullptr};
         return Client::Chat::DrawTheChatBubbles(context);
     }
@@ -443,7 +442,7 @@ TEST_F(ChatBubbleDrawTest, TheMouseSwapsTheColorsOfAnotherName)
     m_world->Actors()[0].safeZone = 1;
     const Client::Ui::Point inside{210, 100};
 
-    ASSERT_TRUE(Draw(false, inside, 2).HasValue());
+    ASSERT_TRUE(Draw(inside, 2).HasValue());
     ASSERT_EQ(Texts().size(), 2u);
     EXPECT_EQ(Texts()[0].style.colors,
               (TextColors{.text = PackedColor{0x96503214u}, .background = PackedColor{0xfff0ff96u}}));
@@ -452,7 +451,7 @@ TEST_F(ChatBubbleDrawTest, TheMouseSwapsTheColorsOfAnotherName)
     const auto nameColors = [&](Client::Ui::Point mouse, int blink)
     {
         m_text.texts.clear();
-        const auto drawn = Draw(false, mouse, blink);
+        const auto drawn = Draw(mouse, blink);
         EXPECT_TRUE(drawn.HasValue());
         return Texts().empty() ? TextColors{} : Texts()[0].style.colors;
     };
@@ -490,29 +489,15 @@ TEST_F(ChatBubbleDrawTest, SomeOwnersHaveNoBubble)
     EXPECT_EQ(Texts().size(), 2u);
 }
 
-// An intermediate MuRet draw draws the same, but does not write the table: the step's click reads the last frame's.
-TEST_F(ChatBubbleDrawTest, AnIntermediateDrawLeavesTheTableAlone)
-{
-    Actor(4, "Tero", glm::vec3(100.0f, 0.0f, 10.0f));
-    Bubble(0, 4, "Tero", "hola");
-
-    ASSERT_TRUE(Draw(true).HasValue());
-
-    EXPECT_EQ(Texts().size(), 2u);
-    EXPECT_EQ(Texts()[0].x, 207);
-    EXPECT_EQ(Bubbles(0).x, 0);
-    EXPECT_EQ(Bubbles(0).width, 0);
-}
-
 // Without the world pass's projection, a live bubble stops; without live bubbles it is not needed.
 TEST_F(ChatBubbleDrawTest, WithoutTheProjectionALiveBubbleIsCut)
 {
-    ASSERT_TRUE(Draw(false, {}, 0, false).HasValue());
+    ASSERT_TRUE(Draw({}, 0, false).HasValue());
     EXPECT_EQ(m_dcFont, FontKind::Normal);
 
     Actor(4, "Tero", glm::vec3(100.0f, 0.0f, 10.0f));
     Bubble(0, 4, "Tero", "hola");
-    const auto drawn = Draw(false, {}, 0, false);
+    const auto drawn = Draw({}, 0, false);
     ASSERT_FALSE(drawn.HasValue());
     EXPECT_NE(drawn.Error().find("0x5a90be"), std::string::npos);
 }

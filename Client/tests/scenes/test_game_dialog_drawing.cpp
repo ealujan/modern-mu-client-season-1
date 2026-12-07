@@ -131,7 +131,7 @@ public:
         sprites.Begin(Screen640);
     }
 
-    Client::Core::Expected<void, std::string> Draw(bool projecting = false)
+    Client::Core::Expected<void, std::string> Draw()
     {
         GameHudContext context{.world = world,
                                .random = random,
@@ -141,7 +141,6 @@ public:
                                .hud = world.Hud(),
                                .crywolfSandOverlay = world.Crywolf().sandOverlay,
                                .sound = sound,
-                               .projecting = projecting,
                                .sprites = sprites,
                                .text = text,
                                .texts = &texts,
@@ -342,15 +341,6 @@ TEST(GameDialogDrawingTest, TheSixtyFpsRowShowsTheShownPace)
     EXPECT_EQ(requested.Texts()[4], "60 FPS (experimental)  Off");
 }
 
-TEST(GameDialogDrawingTest, AnIntermediateDrawDoesNotMoveTheVolumeBar)
-{
-    DrawingDialogs tested(Devias);
-    tested.world.Dialogs().current = Client::Ui::OptionsDialog;
-    ASSERT_TRUE(tested.Draw(true).HasValue());
-    EXPECT_EQ(tested.world.GameUi().volumeBarX, 0);
-    EXPECT_EQ(tested.world.GameUi().volumeBarY, 0);
-}
-
 // 0x630e14: the short frame of 0x8a, the button with its state and the lines centered from y = ((7 − 2) · 0x12) / 2
 // + 0x4c.
 TEST(GameDialogDrawingTest, TheMessageBoxDrawsItsFrameButtonAndRows)
@@ -381,8 +371,7 @@ TEST(GameDialogDrawingTest, TheMessageBoxDrawsItsFrameButtonAndRows)
     }
 }
 
-// 0x631297: the arrows of 0x8c, the one at the limit gray; the mouse's one spends the click (Q-C553), except in an
-// intermediate drawing.
+// 0x631297: the arrows of 0x8c, the one at the limit gray; the mouse's one spends the click (Q-C553).
 TEST(GameDialogDrawingTest, ThePagedArrowsTakeTheClick)
 {
     DrawingDialogs tested(Lorencia);
@@ -392,18 +381,16 @@ TEST(GameDialogDrawingTest, ThePagedArrowsTakeTheClick)
     tested.world.Mouse().pendingClick = true;
     tested.mouse = {0x180, 0xd0};
 
-    ASSERT_TRUE(tested.Draw(true).HasValue());
-    EXPECT_TRUE(tested.world.Mouse().pendingClick);
     ASSERT_TRUE(tested.Draw().HasValue());
     EXPECT_FALSE(tested.world.Mouse().pendingClick);
 
     const std::vector<DrawnQuad> quads = QuadsOf(tested.sprites);
-    // The frame (6) and the two arrows, twice.
-    ASSERT_EQ(quads.size(), 16u);
-    EXPECT_EQ(quads[14].slot, 9);
-    EXPECT_FLOAT_EQ(quads[14].color.red, 0.2f);
-    EXPECT_EQ(quads[15].slot, 9);
-    EXPECT_FLOAT_EQ(quads[15].color.red, 0.5f);
+    // The frame (6) and the two arrows.
+    ASSERT_EQ(quads.size(), 8u);
+    EXPECT_EQ(quads[6].slot, 9);
+    EXPECT_FLOAT_EQ(quads[6].color.red, 0.2f);
+    EXPECT_EQ(quads[7].slot, 9);
+    EXPECT_FLOAT_EQ(quads[7].color.red, 0.5f);
 
     // Without the click, the arrow with the mouse at 0.7.
     tested.sprites.Begin(Screen640);
@@ -774,17 +761,17 @@ TEST(GameDialogDrawingTest, TheLeaveNumberDrawsItsEditAndTheNarrowButtons)
         EXPECT_EQ(input.numberField.text.Value(), "1234567");
         EXPECT_EQ(input.numberField.draws, 0);
 
-        // An intermediate drawing does not count the blink; outside the yes (x 0x16b) and on the no, 0xf1 and 0xf4.
+        // Outside the yes (x 0x16b) and on the no, 0xf1 and 0xf4.
         tested->sprites.Begin(Screen640);
         tested->text.texts.clear();
         tested->mouse = {0x16b, 0x62};
-        ASSERT_TRUE(tested->Draw(true).HasValue());
-        EXPECT_EQ(input.numberField.draws, 0);
+        ASSERT_TRUE(tested->Draw().HasValue());
+        EXPECT_EQ(input.numberField.draws, 1);
         EXPECT_EQ(QuadsOf(tested->sprites)[3].slot, 0xf1);
         tested->sprites.Begin(Screen640);
         tested->mouse = {0x175, 0x62};
         ASSERT_TRUE(tested->Draw().HasValue());
-        EXPECT_EQ(input.numberField.draws, 1);
+        EXPECT_EQ(input.numberField.draws, 2);
         EXPECT_EQ(QuadsOf(tested->sprites)[4].slot, 0xf4);
         EXPECT_EQ(tested->random.State(), Client::Crt::CrtRandom{}.State());
     }
@@ -1004,20 +991,6 @@ TEST(GameDialogDrawingTest, TheMoneyDialogDrawsItsFrameItsEditAndItsText)
             EXPECT_EQ(edit.text.Value(), "12345678");
         }
     }
-}
-
-// In an intermediate MuRet drawing, the EDIT is built and drawn on a copy: neither its state nor the focus change.
-TEST(GameDialogDrawingTest, TheProjectingPassLeavesTheDialogEdit)
-{
-    auto tested = std::make_unique<DrawingDialogs>(Lorencia);
-    tested->world.Dialogs().current = 0x73;
-    Client::Ui::OldEdit& edit = tested->world.ChatInput().dialogEdit;
-    edit.base.state = Client::Ui::HiddenWindow;
-    tested->world.ChatInput().focus = Client::Ui::ChatFocus::Game;
-    ASSERT_TRUE(tested->Draw(true).HasValue());
-    EXPECT_EQ(edit.base.state, Client::Ui::HiddenWindow);
-    EXPECT_EQ(edit.draws, 0);
-    EXPECT_EQ(tested->world.ChatInput().focus, Client::Ui::ChatFocus::Game);
 }
 
 // 0x91 (0x6304f2..0x630813): the frame (0xfc at (213, 100), 0xfb at 105 and 145, 0xfc at 185), the EDIT that 0x5eba70

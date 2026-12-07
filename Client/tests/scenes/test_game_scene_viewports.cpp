@@ -39,7 +39,6 @@
 #include "support/FakeTextureStore.h"
 #include "support/GoldenDir.h"
 #include "support/LetterMeasure.h"
-#include "support/PlayerActors.h"
 #include "support/RecordingFrameTarget.h"
 #include "support/RecordingSink.h"
 #include "support/WindowPanels.h"
@@ -65,8 +64,8 @@
 #include <vector>
 
 // T15, bounded CPU coverage: real F3 03, Data terrain and 0/1/3 logical steps before the first draw. The real
-// resources let it present the full frame and then an intermediate draw without advancing the per-original-frame
-// producers again. RecordingFrameTarget watches BeginFrame/Present and the batches, with no GL or visual/VM comparison.
+// resources let it present the full frame and then a second one. RecordingFrameTarget watches BeginFrame/Present and
+// the batches, with no GL or visual/VM comparison.
 namespace
 {
 constexpr float SelectionFar = std::bit_cast<float>(std::uint32_t{0x4633ff9a});
@@ -294,7 +293,7 @@ TEST_P(GameSceneViewportTest, TheFirstGameDrawKeepsTheNativeViewportCameraRayAnd
     ExpectSelectedPolygon();
     ASSERT_FALSE(m_manager->HoldsTheLastFrame());
 
-    m_manager->Render(0.5f);
+    m_manager->Render();
 
     ASSERT_NO_FATAL_FAILURE(ExpectCompleteFrame());
     ASSERT_EQ(m_target.frames.size(), 1u);
@@ -343,13 +342,12 @@ TEST_P(GameSceneViewportTest, TheFirstGameDrawKeepsTheNativeViewportCameraRayAnd
     EXPECT_NEAR(delta.z, viewport.rayDelta.z, 0.01f);
     ExpectGamePolygon();
 
-    // An intermediate draw keeps the camera/ray oracles and only closes the wait read.
-    const std::uint32_t random = m_cloth.random.State();
-    m_manager->Render(0.5f);
+    // A second draw with no step between is another frame of the original that keeps the camera, the ray and
+    // the trapezoid.
+    m_manager->Render();
     ASSERT_NO_FATAL_FAILURE(ExpectCompleteFrame());
     ASSERT_EQ(m_target.frames.size(), 2u);
     EXPECT_TRUE(m_target.frames.back().presented);
-    EXPECT_EQ(m_cloth.random.State(), Client::Tests::AfterDraws(random, 4).State());
     EXPECT_EQ(m_cloth.logicSteps, steps);
     EXPECT_EQ(m_game->MouseRay()->origin, ray.origin);
     EXPECT_EQ(m_game->MouseRay()->end, ray.end);
@@ -368,7 +366,7 @@ TEST_P(GameSceneViewportTest, TheInventoryNarrowsTheWorldPass)
     ASSERT_NO_FATAL_FAILURE(RunSteps(steps));
     m_world.Panels().inventory = 1;
 
-    m_manager->Render(0.5f);
+    m_manager->Render();
 
     ASSERT_NO_FATAL_FAILURE(ExpectCompleteFrame());
     ASSERT_EQ(m_target.frames.size(), 1u);
@@ -407,7 +405,7 @@ TEST_P(GameSceneViewportTest, TheInventoryItemsGoInTheUiPassAfterTheWorld)
     shield.id = 0x0c00;
     shield.occupied = 1;
 
-    m_manager->Render(0.5f);
+    m_manager->Render();
 
     ASSERT_NO_FATAL_FAILURE(ExpectCompleteFrame());
     ASSERT_EQ(m_target.frames.size(), 1u);
@@ -464,7 +462,7 @@ TEST_P(GameSceneViewportTest, TheWaitRetainsThePresentedFrameUntilTheCounterReac
     EXPECT_EQ(m_world.States().movement.warpCounter, 30);
     EXPECT_EQ(m_cloth.logicSteps, steps + 1);
     ASSERT_FALSE(m_manager->HoldsTheLastFrame());
-    m_manager->Render(0.0f);
+    m_manager->Render();
 
     ASSERT_NO_FATAL_FAILURE(ExpectCompleteFrame());
     ASSERT_EQ(m_target.frames.size(), 2u);

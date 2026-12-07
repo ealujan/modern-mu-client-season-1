@@ -33,7 +33,7 @@ public:
     void Step(const Input::InputState& input) override;
     // The normal blend (0x620a00(1), which 0x622e40 leaves before 0x61ccb0), the five images in 0x65f200's order and
     // the bar with the advance.
-    void Render(Render::Frame::SceneCanvas& canvas, float alpha) override;
+    void Render(Render::Frame::SceneCanvas& canvas) override;
     // Releases its six slots, like 0x63c150 at the end of 0x622e40.
     void Leave() override;
     // The login, after the last advance (0x622f93).

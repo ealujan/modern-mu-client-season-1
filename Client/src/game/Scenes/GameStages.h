@@ -168,10 +168,9 @@ namespace Client::Scenes
 // The frame's 0x60b3d0 globals, shared by what hangs from the characters (0x509340) and the floor items (0x608a00):
 // `item` points at `special`.
 void FillTheItemContexts(GameFrame& frame, Actors::Drawing::ItemSpecialDrawContext& special,
-                         Actors::Drawing::ItemDrawContext& item, Core::Duration frameClock, int frames);
+                         Actors::Drawing::ItemDrawContext& item, Core::Duration frameClock);
 [[nodiscard]] Kernel::PoseBuffer& FramePoseCarry(GameFrame& frame);
 [[nodiscard]] Particles::FrameSprites& FrameSpritesForDraw(GameFrame& frame);
-void PrepareDrawProjection(GameFrame& frame, int frames);
 void ObserveMapLoad(GameFrame& frame);
 [[nodiscard]] Kernel::GameDrawTailState& FrameTail(GameFrame& frame);
 [[nodiscard]] Terrain::TerrainLighting& FrameLighting(GameFrame& frame);

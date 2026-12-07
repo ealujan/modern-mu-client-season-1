@@ -21,7 +21,7 @@ public:
         return {};
     }
     void Step(const Input::InputState& /*input*/) override {}
-    void Render(Render::Frame::SceneCanvas& /*canvas*/, float /*alpha*/) override {}
+    void Render(Render::Frame::SceneCanvas& /*canvas*/) override {}
     void Leave() override {}
     [[nodiscard]] std::optional<Kernel::SceneId> Next() const override
     {

@@ -368,8 +368,7 @@ Core::Expected<void, std::string> DrawTheRecovery(Ui::GameHudContext& context, I
                                                          .itemsState = items,
                                                          .random = context.random,
                                                          .ownRecordDepth = context.ownRecordDepth,
-                                                         .items = context.items,
-                                                         .writesGlobals = !context.projecting},
+                                                         .items = context.items},
                                          button);
         if (!quote.HasValue())
             return Core::Unexpected(std::move(quote).Error());

@@ -1,13 +1,10 @@
 #pragma once
 
 #include "Kernel/PacingControl.h"
-#include "Kernel/LoopTiming.h"
-#include "Kernel/PacingMode.h"
 #include "Core/IClock.h"
 #include "Core/Log.h"
 #include "Input/InputState.h"
 #include "Render/ITextureStore.h"
-#include "Models/Animation.h"
 #include "Models/Cloth.h"
 #include "Render/Text/IGlyphRasterizer.h"
 
@@ -67,9 +64,7 @@ struct SceneContext
     // globals, like the cursor (0x5ac2d0, Ui/GameCursor.h). nullptr without a loop: no cursor.
     const Input::InputState* input = nullptr;
     // The app's pace, the time base of its steps and the Options window's request to change it
-    // (Kernel/PacingControl.h): in Original and at 60 steps a second, what the original runs once per drawn frame (the
-    // cloth and the scepter's glow) runs once per draw (OriginalFramePaceOf). nullptr without a loop: Smooth at 25
-    // steps.
+    // (Kernel/PacingControl.h). nullptr without a loop: the original pace.
     Kernel::PacingControl* pacing = nullptr;
     // 0x635ae0's global state: it lives in main and survives the scene changes.
     Camera::GameCamera* camera = nullptr;
@@ -100,23 +95,4 @@ struct SceneContext
     // writes in its EDIT (0x6415c0), in the bytes of the code page. MuRet's comes from the config. Empty: none.
     std::string savedAccount{};
 };
-
-// How the cloth and the scepter count the original's frames: one per draw in the original pace, and at 60 steps a
-// second, where each draw is one step (ADR 0030); by the clock in 60 FPS at 25 steps.
-[[nodiscard]] constexpr Models::OriginalFramePace OriginalFramePaceOf(const Kernel::PacingControl& pacing)
-{
-    return pacing.mode == Kernel::PacingMode::Original || pacing.time.StepsPerSecond() == Kernel::StepRate::Sixty
-               ? Models::OriginalFramePace::OncePerDraw
-               : Models::OriginalFramePace::ByTheClock;
-}
-
-[[nodiscard]] constexpr Kernel::PacingMode PaceOf(const SceneContext& context)
-{
-    return context.pacing != nullptr ? context.pacing->mode : Kernel::PacingMode::Smooth;
-}
-
-[[nodiscard]] constexpr Models::OriginalFramePace OriginalFramePaceOf(const SceneContext& context)
-{
-    return context.pacing != nullptr ? OriginalFramePaceOf(*context.pacing) : Models::OriginalFramePace::ByTheClock;
-}
 } // namespace Client::Scenes

@@ -304,7 +304,7 @@ struct Harness
     std::vector<FrameEvent> Frame(Client::Core::Duration frameClock = std::chrono::milliseconds{40})
     {
         Client::Render::Frame::SceneCanvas& canvas = target.BeginFrame(frameClock);
-        scene->Render(canvas, 0.0f);
+        scene->Render(canvas);
         target.Present();
         return target.frames.back().events;
     }
@@ -1185,7 +1185,6 @@ TEST(LoginSceneSessionTest, ObjectEffectsResumeWithOneFrameAfterAHeldFrame)
     tested.scene->Step(tested.input);
     ASSERT_EQ(tested.session.State(), SessionState::ConnectingConnectServer);
     ASSERT_TRUE(tested.scene->HoldsTheLastFrame());
-    tested.scene->OnFrameHeld();
     tested.clock.Advance(std::chrono::seconds{5});
     tested.Step();
     tested.Step();
@@ -1207,7 +1206,6 @@ TEST(LoginSceneSessionTest, AConnectStartedByTheUiCannotAccumulateObjectFramesBe
     tested.Tap(Key::Escape);
     ASSERT_EQ(tested.session.State(), SessionState::ConnectingConnectServer);
     ASSERT_TRUE(tested.scene->HoldsTheLastFrame());
-    tested.scene->OnFrameHeld();
     tested.clock.Advance(std::chrono::seconds{5});
     static_cast<void>(tested.session.Poll());
     ASSERT_EQ(tested.session.State(), SessionState::WaitingConnectHello);
@@ -1219,7 +1217,7 @@ TEST(LoginSceneSessionTest, AConnectStartedByTheUiCannotAccumulateObjectFramesBe
     EXPECT_EQ(tested.cloth.random.State(), 0xc6192e9eu) << "dos objetos, ningún backlog del connect";
 }
 
-TEST(LoginSceneSessionTest, AHeldFrameNotifiesObjectEffectsWhenTheWholeConnectRunsBetweenSteps)
+TEST(LoginSceneSessionTest, AConnectThatRunsWholeBetweenStepsLeavesOneFrameOfObjectEffects)
 {
     Harness tested(true);
     ASSERT_NO_FATAL_FAILURE(tested.ChooseTheLabServer());
@@ -1230,8 +1228,6 @@ TEST(LoginSceneSessionTest, AHeldFrameNotifiesObjectEffectsWhenTheWholeConnectRu
     static_cast<void>(tested.session.Poll());
     ASSERT_EQ(tested.session.State(), SessionState::ConnectingGameServer);
     ASSERT_TRUE(tested.scene->HoldsTheLastFrame());
-    tested.scene->OnFrameHeld();
-    tested.scene->OnFrameHeld(); // The repeated notice keeps the same reset, with no RNG or new effects.
     tested.clock.Advance(std::chrono::seconds{5});
     static_cast<void>(tested.session.Poll());
     ASSERT_EQ(tested.session.State(), SessionState::Failed);
@@ -1240,35 +1236,6 @@ TEST(LoginSceneSessionTest, AHeldFrameNotifiesObjectEffectsWhenTheWholeConnectRu
     tested.cloth.random = Client::Crt::CrtRandom(4);
     (void)tested.Frame(tested.clock.Now());
     EXPECT_EQ(tested.cloth.random.State(), 0xc6192e9eu) << "un frame para dueño del dragón y logo";
-}
-
-// Holding the frame until Step opens the list does not stand for a blocking connect: it keeps the 20 ms of phase and
-// completes a single round on reaching 47 ms since the last draw.
-TEST(LoginSceneSessionTest, HoldingForANormalSessionChangePreservesTheObjectFramePhase)
-{
-    Harness tested(true);
-    ASSERT_TRUE(tested.scene->Enter().HasValue());
-    tested.socket.reads = {Hello()};
-    tested.Step();
-    ASSERT_EQ(tested.session.State(), SessionState::WaitingServerList);
-    ASSERT_FALSE(tested.scene->HoldsTheLastFrame());
-    tested.clock.Advance(std::chrono::milliseconds{40});
-    (void)tested.Frame(tested.clock.Now());
-    tested.socket.reads = {ServerList({400})};
-    static_cast<void>(tested.session.Poll());
-    ASSERT_EQ(tested.session.State(), SessionState::ChoosingServer);
-    ASSERT_TRUE(tested.scene->HoldsTheLastFrame());
-    tested.scene->OnFrameHeld();
-    tested.clock.Advance(std::chrono::milliseconds{20});
-    tested.scene->Step(tested.input);
-    ASSERT_FALSE(tested.scene->HoldsTheLastFrame());
-    tested.cloth.random = Client::Crt::CrtRandom(4);
-    (void)tested.Frame(tested.clock.Now());
-    EXPECT_EQ(tested.cloth.random.State(), 4u) << "20 ms no alcanzan para otra ronda";
-    tested.clock.Advance(std::chrono::milliseconds{27});
-    tested.cloth.random = Client::Crt::CrtRandom(4);
-    (void)tested.Frame(tested.clock.Now());
-    EXPECT_EQ(tested.cloth.random.State(), 0xc6192e9eu) << "la fase de 20 ms se conserva y completa 47 ms";
 }
 
 // The other side closing (the FD_CLOSE of 03): with the account open, the account closes and 0x70 comes out. Text 3,

@@ -115,14 +115,14 @@ struct Drawing
     TextColors colors{};
 };
 
-void DrawOnce(LoginWindow& window, Drawing& drawing, PixelSize screen = Screen640, bool projecting = false)
+void DrawOnce(LoginWindow& window, Drawing& drawing, PixelSize screen = Screen640)
 {
     drawing.batch.Begin(screen);
     drawing.text.texts.clear();
     window.Draw(
         Client::Ui::OldWindowDrawContext{
             .sprites = drawing.batch, .text = drawing.text, .dcFont = drawing.dcFont, .textColors = drawing.colors},
-        screen, projecting);
+        screen);
 }
 
 bool IsTheCaret(const RecordedText& recorded)
@@ -797,31 +797,6 @@ TEST(LoginWindowTest, TheCaretBlinksEveryTwelveDraws)
         expected.push_back(draw % 24 < 12);
     }
     EXPECT_EQ(carets, expected);
-}
-
-// MuRet's in-between frames are not draws of the original: they do not move the caret's count.
-TEST(LoginWindowTest, AProjectedDrawDoesNotCountForTheCaret)
-{
-    LoginWindow window(LabSizes(), nullptr);
-    window.Open();
-    InputState input;
-    TypeText(input, "user0001");
-    TapKey(input, Key::Home);
-    StepOnce(window, input);
-    Drawing drawing;
-
-    for (int draw = 0; draw < RepeatedDrawCount; ++draw)
-    {
-        DrawOnce(window, drawing, Screen640, true);
-        ASSERT_TRUE(DrewACaret(drawing)) << draw;
-    }
-    for (int draw = 0; draw < 12; ++draw)
-    {
-        DrawOnce(window, drawing);
-        ASSERT_TRUE(DrewACaret(drawing)) << draw;
-    }
-    DrawOnce(window, drawing);
-    EXPECT_FALSE(DrewACaret(drawing));
 }
 
 // 0x641990's active selector calls 0x469350 → 0x468320: its caret is a column of the bitmap, never the "_" glyph of

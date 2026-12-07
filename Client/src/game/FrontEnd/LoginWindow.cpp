@@ -226,7 +226,7 @@ std::optional<LoginRequest> LoginWindow::Step(const Input::InputState& input, Co
     return std::nullopt;
 }
 
-void LoginWindow::Draw(const Ui::OldWindowDrawContext& context, Core::PixelSize screen, bool projecting)
+void LoginWindow::Draw(const Ui::OldWindowDrawContext& context, Core::PixelSize screen)
 {
     if (!m_open)
     {
@@ -241,12 +241,8 @@ void LoginWindow::Draw(const Ui::OldWindowDrawContext& context, Core::PixelSize 
     sprites.Image(m_ok.Image(m_sizes));
     sprites.Image(m_cancel.Image(m_sizes));
 
-    Ui::OldEdit accountCopy;
-    Ui::OldEdit passwordCopy;
-    Ui::OldEdit& account = projecting ? (accountCopy = m_account) : m_account;
-    Ui::OldEdit& password = projecting ? (passwordCopy = m_password) : m_password;
-    Ui::OldDraw::DrawTheOldEdit(context, account, m_focus == LoginFocus::Account);
-    Ui::OldDraw::DrawTheOldEdit(context, password, m_focus == LoginFocus::Password);
+    Ui::OldDraw::DrawTheOldEdit(context, m_account, m_focus == LoginFocus::Account);
+    Ui::OldDraw::DrawTheOldEdit(context, m_password, m_focus == LoginFocus::Password);
 
     context.textColors = LabelStyle.colors;
     context.dcFont = LabelStyle.font;

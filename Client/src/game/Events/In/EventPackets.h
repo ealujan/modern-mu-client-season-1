@@ -123,8 +123,8 @@ struct EventPacketResult
 ApplyEventPacket(const Protocol::Events::EventPacket& packet, const EventPacketContext& context);
 
 // 0x40bab0, the text of the 30 s countdown to enter Devil Square, Blood Castle and Chaos Castle with +8 from 1 to 14:
-// nothing with another value; 30 s past +0xc (the unsigned subtraction), +8 at 0 if `write` and nothing; otherwise the
-// text with the seconds left (wsprintfA). Stops without Text.bmd.
+// nothing with another value; 30 s past +0xc (the unsigned subtraction), +8 at 0 and nothing; otherwise the text with
+// the seconds left (wsprintfA). Stops without Text.bmd.
 [[nodiscard]] GAME_API Core::Expected<std::optional<std::string>, std::string>
-EventCountdownText(EventMapObject& event, std::uint32_t tickCount, const Tables::TextTable* texts, bool write);
+EventCountdownText(EventMapObject& event, std::uint32_t tickCount, const Tables::TextTable* texts);
 } // namespace Client::Events::In

@@ -28,7 +28,6 @@
 #include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 #include "Kernel/PacingControl.h"
-#include "Kernel/PacingMode.h"
 #include "Camera/GameCamera.h"
 #include "support/Bytes.h"
 #include "support/FakeClock.h"
@@ -245,14 +244,14 @@ protected:
         if (m_manager)
         {
             if (!m_manager->HoldsTheLastFrame())
-                m_manager->Render(0);
+                m_manager->Render();
             return;
         }
         m_scene->PrepareFrame();
         if (m_scene->HoldsTheLastFrame())
             return;
         auto& canvas = m_target.BeginFrame(m_clock.Now());
-        m_scene->Render(canvas, 0);
+        m_scene->Render(canvas);
         m_target.Present();
     }
 
@@ -317,9 +316,8 @@ protected:
     std::unique_ptr<FrontEnd::SelectionState> m_selection =
         std::make_unique<FrontEnd::SelectionState>(*m_world, m_world->States().guild);
     std::unique_ptr<Assets::GameModels> m_models = std::make_unique<Assets::GameModels>();
-    // The app's pace and time base (ADR 0030), lent to the world: Smooth at 25 steps, the decoupled pace these tests
-    // were written for, which leaves with the cleanup PR after the flip (plan #704, Task 10).
-    Kernel::PacingControl m_pacing{.mode = Kernel::PacingMode::Smooth};
+    // The app's pace and time base (ADR 0030), lent to the world.
+    Kernel::PacingControl m_pacing;
     Camera::GameCamera m_camera;
     Camera::GameCameraInput m_cameraInput;
     Input::InputState m_input;

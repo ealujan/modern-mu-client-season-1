@@ -11,6 +11,7 @@
 #include "Render/Text/TextStyle.h"
 #include "Render/TextureSlot.h"
 #include "Events/Crywolf/CrywolfContract.h"
+#include "Kernel/CrywolfGlobals.h"
 #include "Ui/GameHudContext.h"
 #include "Ui/HudText.h"
 #include "Kernel/WorldState.h"
@@ -654,8 +655,7 @@ Result DrawTheState(Ui::GameHudContext& context, Kernel::CrywolfInterface& ui, s
 
 Result DrawTheCrywolfInterface(Ui::GameHudContext& context)
 {
-    Kernel::CrywolfInterface& ui =
-        context.crywolfInterface != nullptr ? *context.crywolfInterface : context.world.Crywolf().ui;
+    Kernel::CrywolfInterface& ui = context.world.Crywolf().ui;
     context.sprites.SetBlend(Render::BlendMode::Alpha);
     if (ui.byte723bf9 == 1)
     {
@@ -674,8 +674,7 @@ Core::Expected<void, std::string> DrawTheCrywolfContract(Ui::GameHudContext& con
         return {};
     // 0x436264..0x43626e: before looking at the window.
     context.hud.textColors = Render::Text::TextColors{.text = TitleColor};
-    Kernel::CrywolfInterface& ui =
-        context.crywolfInterface != nullptr ? *context.crywolfInterface : context.world.Crywolf().ui;
+    Kernel::CrywolfInterface& ui = context.world.Crywolf().ui;
     if (ui.byte723a44 != QuestionWindow && ui.byte723a44 != NoticeWindow)
         return {};
     Render::SpriteBatch& sprites = context.sprites;

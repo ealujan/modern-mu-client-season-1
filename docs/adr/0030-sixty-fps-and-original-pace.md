@@ -98,6 +98,9 @@ Doom's source ports) keep the logic at its rate and interpolate the draw. Emanue
   original's pace kept as a mode that compares side by side with `main.exe`.
 - **Lost:** 60 FPS is not byte-faithful (its `rand()` sequence differs), and every per-step amount of the client needs
   its class, so a new one added later without its audit row fails the check.
+- **Cleaned up (2026-12-07):** both paces stay. The decoupled path at 25 steps a second, which no pace ran after the
+  flip, went with everything only it used (the clock-based original frame count, `Models::Interpolated` and the
+  intermediate draws' copies), so every draw is one of the original's frames in both paces.
 - **Pinned by:** `CommandLineTest.PacingTakesOriginalAndSmooth`, `CommandLineTest.PacingKeepsTheOldNames`,
   `CommandLineTest.TheHelpCallsSmoothExperimental` and `ConfigTest.PacingOriginalNeedsVSyncOff` from the first task;
   the plan names the tests of the loop, the time base, the audit and the equal-time comparisons of the later tasks.

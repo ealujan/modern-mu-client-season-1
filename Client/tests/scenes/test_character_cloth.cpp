@@ -357,40 +357,8 @@ void ExpectTheSameCloths(const CharacterCloth& ours, const CharacterCloth& refer
 // Q-C124 fixed as Q-C20: the cloth runs one original frame (5 steps) every 46.875 ms of clock, at any FPS. A second at
 // 60 or at 144 FPS is the same as 1 + ⌊t / 46.875 ms⌋ original frames, with t the last one's clock: the first builds
 // the cloth.
-TEST(CharacterClothTest, TheClothRunsAtTheFrameRateOfTheOriginal)
-{
-    for (const int fps : {60, 144})
-    {
-        const LoginLord lord = ReadTheLoginLord();
-        ClothWorld world{.random = CrtRandom(7)};
-        ClothWorld referenceWorld{.random = CrtRandom(7)};
-        CharacterCloth cloth;
-        CharacterCloth reference;
-        Client::Core::Duration clock{};
-        for (int frame = 0; frame < fps; ++frame)
-        {
-            ModelBatch batch;
-            batch.Begin(Client::Render::Pass3D{});
-            clock = std::chrono::duration_cast<Client::Core::Duration>(
-                std::chrono::duration<double>(static_cast<double>(frame) / static_cast<double>(fps)));
-            cloth.Advance(batch, lord.wearer, lord.body, world, lord.map, clock, true);
-            EXPECT_FALSE(batch.Vertices().empty()) << fps << " FPS, frame " << frame << ": cada frame dibuja";
-        }
-        const auto originals = 1 + clock / Client::Models::OriginalFrameTime;
-        EXPECT_LT(originals, fps) << "la tela no corre una vez por frame de MuRet";
-        for (std::int64_t original = 0; original < originals; ++original)
-        {
-            ModelBatch batch;
-            batch.Begin(Client::Render::Pass3D{});
-            reference.Frame(batch, lord.wearer, lord.body, referenceWorld, lord.map, 0.0f, true);
-        }
-        EXPECT_EQ(world.random.State(), referenceWorld.random.State()) << fps << " FPS";
-        ExpectTheSameCloths(cloth, reference);
-    }
-}
-
-// In the faithful mode each frame lasts as long as one of the original: one frame of the block per drawn frame.
-TEST(CharacterClothTest, AtTheOriginalFrameRateEachFrameRunsTheBlockOnce)
+// One frame of the block per draw, like the original in each drawn frame.
+TEST(CharacterClothTest, EachAdvanceRunsTheBlockOnce)
 {
     const LoginLord lord = ReadTheLoginLord();
     ClothWorld world{.random = CrtRandom(3)};
@@ -410,9 +378,8 @@ TEST(CharacterClothTest, AtTheOriginalFrameRateEachFrameRunsTheBlockOnce)
     ExpectTheSameCloths(cloth, reference);
 }
 
-// And even if the faithful frame does not last exactly 46.875 ms: with OncePerDraw, the first late and the others
-// early, each draw runs the block once (by the clock it would run 0 and then 2).
-TEST(CharacterClothTest, InTheFaithfulModeEachDrawRunsTheBlockOnceWhateverItsClock)
+// And whatever the draw's clock: the first late and the others early, each draw runs the block once.
+TEST(CharacterClothTest, EachAdvanceRunsTheBlockOnceWhateverItsClock)
 {
     using namespace std::chrono_literals;
     const LoginLord lord = ReadTheLoginLord();
@@ -426,7 +393,7 @@ TEST(CharacterClothTest, InTheFaithfulModeEachDrawRunsTheBlockOnceWhateverItsClo
         ModelBatch ours;
         ours.Begin(Client::Render::Pass3D{});
         cloth.Advance(ours, lord.wearer, lord.body, world, lord.map, Client::Models::OriginalFrameTime * frame + late,
-                      true, Client::Actors::Drawing::PlainClothColor, Client::Models::OriginalFramePace::OncePerDraw);
+                      true);
         ModelBatch theirs;
         theirs.Begin(Client::Render::Pass3D{});
         reference.Frame(theirs, lord.wearer, lord.body, referenceWorld, lord.map, 0.0f, true);
@@ -454,7 +421,7 @@ TEST(CharacterClothTest, AtSixtyEachDrawRunsTheSameSteps)
         ours.Begin(Client::Render::Pass3D{});
         cloth.Advance(ours, lord.wearer, lord.body, world, lord.map,
                       Client::Kernel::StepLength(sixty.StepsPerSecond()) * draw, true,
-                      Client::Actors::Drawing::PlainClothColor, Client::Models::OriginalFramePace::OncePerDraw, sixty);
+                      Client::Actors::Drawing::PlainClothColor, sixty);
         EXPECT_FALSE(ours.Vertices().empty()) << "draw " << draw;
     }
     for (int frame = 0; frame < 18; ++frame)
@@ -464,41 +431,6 @@ TEST(CharacterClothTest, AtSixtyEachDrawRunsTheSameSteps)
         reference.Frame(theirs, lord.wearer, lord.body, referenceWorld, lord.map, 0.0f, true);
     }
     EXPECT_EQ(world.random.State(), referenceWorld.random.State());
-}
-
-// After a held frame (Q-C85, P-C27 f), RestartTheClock: the next Advance runs the block once, like the original in the
-// first frame it draws after the connect, although 5 s passed (by the clock it would be 64). The cloths go on from
-// where they were.
-TEST(CharacterClothTest, AfterARestartTheNextAdvanceRunsTheBlockOnce)
-{
-    using namespace std::chrono_literals;
-    using Client::Models::OriginalFrameTime;
-    const LoginLord lord = ReadTheLoginLord();
-    ClothWorld world{.random = CrtRandom(3)};
-    ClothWorld referenceWorld{.random = CrtRandom(3)};
-    CharacterCloth cloth;
-    CharacterCloth reference;
-    constexpr int FramesBefore = 3;
-    const auto runOnce = [&](Client::Core::Duration clock)
-    {
-        ModelBatch ours;
-        ours.Begin(Client::Render::Pass3D{});
-        cloth.Advance(ours, lord.wearer, lord.body, world, lord.map, clock, true);
-        ModelBatch theirs;
-        theirs.Begin(Client::Render::Pass3D{});
-        reference.Frame(theirs, lord.wearer, lord.body, referenceWorld, lord.map, 0.0f, true);
-    };
-    for (int frame = 0; frame < FramesBefore; ++frame)
-    {
-        runOnce(OriginalFrameTime * frame);
-    }
-    ASSERT_EQ(world.random.State(), referenceWorld.random.State());
-
-    cloth.RestartTheClock();
-    runOnce((OriginalFrameTime * (FramesBefore - 1)) + 5s);
-
-    EXPECT_EQ(world.random.State(), referenceWorld.random.State()) << "un frame del bloque, no 64";
-    ExpectTheSameCloths(cloth, reference);
 }
 
 // A character that goes from class 3 to 4 with the same cloth: the array of one is not enough for the Dark Lord's four,
@@ -522,14 +454,13 @@ TEST(CharacterClothTest, AClassChangeBuildsTheClothsAgain)
     EXPECT_EQ(cloth.Count(), 3u);
 }
 
-// Between two original frames, the cloth is drawn carried with the bone it hangs from. An intermediate draw falls at 20
-// ms, before the original's second frame.
+// A draw that does not simulate (DrawCurrent) carries the cloth with the bone it hangs from, at 20 ms.
 constexpr Client::Core::Duration BetweenFrames = std::chrono::milliseconds{20};
 // How far a carried point strays from the one the exact computation would give: the cloth is some 10,000 units from the
 // world's origin, where a float has an ulp of 0.001.
 constexpr float CarryTolerance = 0.01f;
 
-TEST(CharacterClothTest, ReleasingResourcesPreservesTheOriginalFrameClock)
+TEST(CharacterClothTest, ReleasingResourcesBuildsTheClothsAgainOnTheNextAdvance)
 {
     const LoginLord lord = ReadTheLoginLord();
     ClothWorld world{.random = CrtRandom(17)};
@@ -546,8 +477,8 @@ TEST(CharacterClothTest, ReleasingResourcesPreservesTheOriginalFrameClock)
     cloth.ReleaseResources();
     EXPECT_TRUE(cloth.Cloths().empty());
     EXPECT_EQ(cloth.Count(), 0u);
-    EXPECT_EQ(advance(BetweenFrames), 0u);
-    EXPECT_GT(advance(Client::Models::OriginalFrameTime), 0u);
+    EXPECT_GT(advance(BetweenFrames), 0u);
+    EXPECT_FALSE(cloth.Cloths().empty());
 }
 
 std::vector<glm::vec3> PositionsOf(const ModelBatch& batch)
@@ -570,23 +501,12 @@ std::vector<glm::vec3> TheFirstFrame(CharacterCloth& cloth, const LoginLord& lor
     return PositionsOf(batch);
 }
 
-// A draw between original frames with the body `body`, through DrawCurrent (the game) or through Advance with no
-// original frames to run (the login and the selection).
-std::vector<glm::vec3> ADrawBetweenFrames(CharacterCloth& cloth, const LoginLord& lord, const ClothBody& body,
-                                          bool byAdvance)
+// A draw that does not simulate, with the body `body` (DrawCurrent).
+std::vector<glm::vec3> ADrawBetweenFrames(CharacterCloth& cloth, const LoginLord& lord, const ClothBody& body)
 {
     ModelBatch batch;
     batch.Begin(Client::Render::Pass3D{});
-    if (byAdvance)
-    {
-        ClothWorld world{.random = CrtRandom(11)};
-        cloth.Advance(batch, lord.wearer, body, world, lord.map, BetweenFrames, true);
-        EXPECT_EQ(world.random.State(), CrtRandom(11).State()) << "entre frames del original no se simula";
-    }
-    else
-    {
-        cloth.DrawCurrent(batch, lord.wearer, body, BetweenFrames, true);
-    }
+    cloth.DrawCurrent(batch, lord.wearer, body, BetweenFrames, true);
     return PositionsOf(batch);
 }
 
@@ -602,19 +522,16 @@ void ExpectNear(const glm::vec3& ours, const glm::vec3& expected, std::size_t ve
 // frames, and all those of the faithful mode, simulate and do not come through here.
 TEST(CharacterClothTest, BetweenOriginalFramesAStillBodyDrawsTheClothAsItWas)
 {
-    for (const bool byAdvance : {false, true})
-    {
-        const LoginLord lord = ReadTheLoginLord();
-        CharacterCloth cloth;
-        const std::vector<glm::vec3> first = TheFirstFrame(cloth, lord);
-        const std::vector<glm::vec3> between = ADrawBetweenFrames(cloth, lord, lord.body, byAdvance);
+    const LoginLord lord = ReadTheLoginLord();
+    CharacterCloth cloth;
+    const std::vector<glm::vec3> first = TheFirstFrame(cloth, lord);
+    const std::vector<glm::vec3> between = ADrawBetweenFrames(cloth, lord, lord.body);
 
-        ASSERT_FALSE(first.empty());
-        ASSERT_EQ(between.size(), first.size());
-        for (std::size_t vertex = 0; vertex < first.size(); ++vertex)
-        {
-            ExpectSameBits(between[vertex], first[vertex], "vértice " + std::to_string(vertex));
-        }
+    ASSERT_FALSE(first.empty());
+    ASSERT_EQ(between.size(), first.size());
+    for (std::size_t vertex = 0; vertex < first.size(); ++vertex)
+    {
+        ExpectSameBits(between[vertex], first[vertex], "vértice " + std::to_string(vertex));
     }
 }
 
@@ -622,22 +539,19 @@ TEST(CharacterClothTest, BetweenOriginalFramesAStillBodyDrawsTheClothAsItWas)
 // does not stay where it was until the next frame.
 TEST(CharacterClothTest, BetweenOriginalFramesTheClothWalksWithTheBody)
 {
-    for (const bool byAdvance : {false, true})
-    {
-        const LoginLord lord = ReadTheLoginLord();
-        CharacterCloth cloth;
-        const std::vector<glm::vec3> first = TheFirstFrame(cloth, lord);
-        constexpr glm::vec3 Step{60.0f, -25.0f, 3.0f};
-        ClothBody walked = lord.body;
-        walked.position += Step;
-        const std::vector<glm::vec3> between = ADrawBetweenFrames(cloth, lord, walked, byAdvance);
+    const LoginLord lord = ReadTheLoginLord();
+    CharacterCloth cloth;
+    const std::vector<glm::vec3> first = TheFirstFrame(cloth, lord);
+    constexpr glm::vec3 Step{60.0f, -25.0f, 3.0f};
+    ClothBody walked = lord.body;
+    walked.position += Step;
+    const std::vector<glm::vec3> between = ADrawBetweenFrames(cloth, lord, walked);
 
-        ASSERT_FALSE(first.empty());
-        ASSERT_EQ(between.size(), first.size());
-        for (std::size_t vertex = 0; vertex < first.size(); ++vertex)
-        {
-            ExpectNear(between[vertex], first[vertex] + Step, vertex);
-        }
+    ASSERT_FALSE(first.empty());
+    ASSERT_EQ(between.size(), first.size());
+    for (std::size_t vertex = 0; vertex < first.size(); ++vertex)
+    {
+        ExpectNear(between[vertex], first[vertex] + Step, vertex);
     }
 }
 
@@ -654,12 +568,12 @@ TEST(CharacterClothTest, AClothBuiltWhileHiddenWalksFromTheBodyItWasBuiltOn)
     first.Begin(Client::Render::Pass3D{});
     cloth.Advance(first, hidden.wearer, hidden.body, world, hidden.map, Client::Core::Duration{}, true);
     ASSERT_TRUE(first.Vertices().empty());
-    const std::vector<glm::vec3> built = ADrawBetweenFrames(cloth, lord, lord.body, false);
+    const std::vector<glm::vec3> built = ADrawBetweenFrames(cloth, lord, lord.body);
     constexpr glm::vec3 Step{60.0f, -25.0f, 3.0f};
     ClothBody walked = lord.body;
     walked.position += Step;
 
-    const std::vector<glm::vec3> between = ADrawBetweenFrames(cloth, lord, walked, false);
+    const std::vector<glm::vec3> between = ADrawBetweenFrames(cloth, lord, walked);
 
     ASSERT_FALSE(built.empty());
     ASSERT_EQ(between.size(), built.size());
@@ -686,7 +600,7 @@ TEST(CharacterClothTest, BetweenOriginalFramesTheClothTurnsWithTheBody)
     ClothBody turned = lord.body;
     turned.bones = turnedBones;
     turned.angles.z += 90.0f;
-    const std::vector<glm::vec3> between = ADrawBetweenFrames(cloth, lord, turned, false);
+    const std::vector<glm::vec3> between = ADrawBetweenFrames(cloth, lord, turned);
 
     ASSERT_FALSE(first.empty());
     ASSERT_EQ(between.size(), first.size());

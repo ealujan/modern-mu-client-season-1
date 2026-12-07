@@ -214,8 +214,7 @@ Core::Expected<Items::RepairPrice, std::string> RepairTheWornItem(Ui::GameHudCon
 {
     if (hud.itemsState == nullptr)
         return Core::Unexpected(std::string("0x5b839b: el precio de la reparación sin la marca de 0x78abb10"));
-    if (!hud.projecting)
-        hud.world.Panels().repairMode = 2;
+    hud.world.Panels().repairMode = 2;
     const Items::PetPriceLevels pets{.raven = hud.world.PetStats()[Kernel::RavenPetStats].level,
                                      .horse = hud.world.PetStats()[Kernel::DarkHorsePetStats].level};
     auto price = Items::ItemPrice(item, *hud.items, Items::RepairPriceMode, pets);
@@ -369,8 +368,7 @@ Core::Expected<void, std::string> DrawTheRepairTooltip(const ItemTooltipContext&
     else
     {
         lines.PrintText(RepairPriceText, std::string_view(FullDurabilityPrice));
-        if (!hud.projecting)
-            hud.world.Panels().repairMode = 1;
+        hud.world.Panels().repairMode = 1;
     }
     lines.Color(color);
     lines.Bold(1);

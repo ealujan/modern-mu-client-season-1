@@ -772,7 +772,7 @@ TEST_P(QuestWindowTest, WithoutTheItemsTheFinishButtonIsGrey)
 }
 
 // 0x41bb03..0x41bb84: with the click over the finish button, darker; on release, the click and the button down are
-// spent (not in an intermediate MuRet drawing).
+// spent.
 TEST_P(QuestWindowTest, ThePressedFinishButtonSpendsTheReleasedClick)
 {
     OpenTheDialog(Client::Quests::QuestInProgress);
@@ -786,13 +786,6 @@ TEST_P(QuestWindowTest, ThePressedFinishButtonSpendsTheReleasedClick)
     EXPECT_TRUE(Mouse().pendingClick) << "sin el soltado";
 
     Mouse().releasedClick = true;
-    {
-        GameHudContext context = HudContext(Alone + 154, 378, m_random);
-        context.projecting = true;
-        Client::Ui::PanelRegistry panels(*m_world, m_random);
-        ASSERT_TRUE(Client::Quests::DrawTheQuestWindow(context, panels, Quest(), m_world->States().tables).HasValue());
-        EXPECT_TRUE(Mouse().pendingClick) << "proyectado";
-    }
     ASSERT_TRUE(Draw(Alone + 154, 378).HasValue());
     EXPECT_FALSE(Mouse().pendingClick);
     EXPECT_FALSE(Mouse().leftHeld);

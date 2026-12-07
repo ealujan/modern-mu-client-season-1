@@ -114,17 +114,16 @@ protected:
         m_sprites.Begin(Screen640);
     }
 
-    GameHudContext Context(bool projecting = false)
+    GameHudContext Context()
     {
         GameHudContext context = Client::Tests::HudContextOf(*m_world, m_random, m_sound, m_sprites, m_text);
-        context.projecting = projecting;
         context.texts = &m_texts;
         return context;
     }
 
-    Client::Core::Expected<void, std::string> Overlays(bool projecting = false)
+    Client::Core::Expected<void, std::string> Overlays()
     {
-        GameHudContext context = Context(projecting);
+        GameHudContext context = Context();
         return Client::Hud::DrawTheOverlays(context, Client::Session::HudModuleStatesOf(context.world));
     }
 
@@ -254,10 +253,6 @@ TEST_F(GameHelpsTest, TheItemHelpClosesForArrowsAndUnknownItems)
     }
     EXPECT_EQ(m_sprites.Blend(), BlendMode::Opaque);
     EXPECT_TRUE(m_text.texts.empty());
-    // An intermediate drawing does not close it.
-    Mode() = Client::Ui::ItemHelpMode;
-    ASSERT_TRUE(Overlays(true).HasValue());
-    EXPECT_EQ(Mode(), Client::Ui::ItemHelpMode);
 }
 
 // 0x5b098f: without Item.bmd it cuts where it reads it, at 640 and at 1600, where the original divides ranges 1 to 4

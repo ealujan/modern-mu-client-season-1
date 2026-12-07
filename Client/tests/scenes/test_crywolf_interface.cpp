@@ -10,6 +10,7 @@
 #include "Render/Text/TextLayout.h"
 #include "Render/Text/TextStyle.h"
 #include "Render/PackedColor.h"
+#include "Kernel/CrywolfGlobals.h"
 #include "Ui/GameHudContext.h"
 #include "Kernel/WorldState.h"
 #include "Ui/Widget.h"
@@ -127,10 +128,9 @@ protected:
         sprites.Begin(Screen640);
     }
 
-    GameHudContext Context(CrywolfInterface* copy = nullptr)
+    GameHudContext Context()
     {
         GameHudContext context = Client::Tests::HudContextOf(*world, random, sound, sprites, text);
-        context.crywolfInterface = copy;
         context.texts = &texts;
         context.tickCount = tickCount;
         context.mouse = mouse;
@@ -138,11 +138,11 @@ protected:
     }
 
     // A frame: the batch empty, the texts cleared and 0x4365c0.
-    void Frame(CrywolfInterface* copy = nullptr)
+    void Frame()
     {
         text.texts.clear();
         sprites.Begin(Screen640);
-        GameHudContext context = Context(copy);
+        GameHudContext context = Context();
         const auto drawn = Client::Events::Crywolf::DrawTheCrywolfInterface(context);
         ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
     }
@@ -503,22 +503,6 @@ TEST_F(CrywolfInterfaceTest, TheResultsButtonClosesWithTheUiMark)
     EXPECT_EQ(ui.dwords723bdc[0], 0);
 }
 
-// An intermediate MuRet drawing writes into its copy: the world's stays.
-TEST_F(CrywolfInterfaceTest, AProjectionWritesItsCopy)
-{
-    Enter(CrywolfMap, 3);
-    Ui().message = 1;
-    Ui().byte723a3d = 1;
-    CrywolfInterface copy = Ui();
-    Frame(&copy);
-    EXPECT_EQ(copy.dword6c73d8, 2);
-    EXPECT_FLOAT_EQ(copy.float723a40, 1.0f);
-    EXPECT_EQ(copy.byte723bf8, 1);
-    EXPECT_EQ(Ui().dword6c73d8, 1);
-    EXPECT_FLOAT_EQ(Ui().float723a40, 0.0f);
-    EXPECT_EQ(Ui().byte723bf8, 0);
-}
-
 // 0x436240 (HUD child 26): with stage 3 or 4 in 34 it leaves 0xff1594ff over 0 for what follows, without drawing; in
 // Lorencia, in Devias or with another stage it does not touch the color or draw the contract window.
 TEST_F(CrywolfInterfaceTest, TheContractStepOnlyLeavesTheTitleColorInTheDefense)
@@ -618,8 +602,7 @@ TEST_F(CrywolfInterfaceTest, TheQuestionDrawsBothButtonsAndCloses)
     EXPECT_EQ(text.texts[0].y, 0xef);
 }
 
-// 0x43643e..0x43656c: window 2, the background and the OK (0x6c6..0x6c8) at 290, which closes with 0x723bdc at 3. An
-// intermediate drawing writes into its copy.
+// 0x43643e..0x43656c: window 2, the background and the OK (0x6c6..0x6c8) at 290, which closes with 0x723bdc at 3.
 TEST_F(CrywolfInterfaceTest, TheNoticeDrawsTheOk)
 {
     Enter(CrywolfMap, 3);
@@ -639,18 +622,9 @@ TEST_F(CrywolfInterfaceTest, TheNoticeDrawsTheOk)
 
     mouse = {0x123, 0x100};
     Ui().dwords723bdc[0] = 3;
-    CrywolfInterface copy = Ui();
     sprites.Begin(Screen640);
-    GameHudContext second = Context(&copy);
+    GameHudContext second = Context();
     ASSERT_TRUE(Client::Events::Crywolf::DrawTheCrywolfContract(second).HasValue());
-    EXPECT_EQ(QuadsOf(sprites)[1].slot, 0x6c8);
-    EXPECT_EQ(copy.byte723a44, 0);
-    EXPECT_EQ(Ui().byte723a44, 2);
-    EXPECT_EQ(Ui().dwords723bdc[0], 3);
-
-    sprites.Begin(Screen640);
-    GameHudContext third = Context();
-    ASSERT_TRUE(Client::Events::Crywolf::DrawTheCrywolfContract(third).HasValue());
     EXPECT_EQ(QuadsOf(sprites)[1].slot, 0x6c8);
     EXPECT_EQ(Ui().byte723a44, 0);
     EXPECT_EQ(Ui().dwords723bdc[0], 0);

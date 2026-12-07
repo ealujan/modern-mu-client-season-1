@@ -133,10 +133,9 @@ protected:
         sprites.Begin(Screen640);
     }
 
-    GameHudContext Context(bool projecting = false)
+    GameHudContext Context()
     {
         GameHudContext context = Client::Tests::HudContextOf(*world, random, sound, sprites, text);
-        context.projecting = projecting;
         context.texts = &texts;
         context.worldClock = worldClock;
         return context;
@@ -317,7 +316,7 @@ TEST_F(EventDrawingTest, TheCastleTimeDrawsNothingOutsideItsMaps)
         sprites.SetColor(Color{0.25f, 0.5f, 0.75f, 1.0f});
         EventMapObject event = Castle(probe.kind, probe.state, 100, 10, 41);
         GameHudContext context = Context();
-        const auto drawn = Client::Events::DrawTheCastleTimeAndPoints(context, event, world->States().events, true);
+        const auto drawn = Client::Events::DrawTheCastleTimeAndPoints(context, event, world->States().events);
         ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
         EXPECT_TRUE(text.texts.empty());
         ExpectColor(ColorNow(sprites), Color{0.25f, 0.5f, 0.75f, 1.0f});
@@ -350,7 +349,7 @@ TEST_F(EventDrawingTest, TheCastleColorsAreSetBeforeTheStateIsRead)
         sprites.SetBlend(BlendMode::Opaque);
         EventMapObject event = Castle(probe.kind, probe.state, probe.remaining, 10, 41);
         GameHudContext context = Context();
-        const auto drawn = Client::Events::DrawTheCastleTimeAndPoints(context, event, world->States().events, true);
+        const auto drawn = Client::Events::DrawTheCastleTimeAndPoints(context, event, world->States().events);
         ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
         EXPECT_TRUE(text.texts.empty());
         EXPECT_EQ(sprites.Blend(), BlendMode::Alpha);
@@ -377,7 +376,7 @@ TEST_F(EventDrawingTest, BloodCastleDrawsThePointsTheTitleAndTheTime)
             world->CurrentMap() = Client::Maps::MapId{map};
             EventMapObject event = Castle(EventMapKind::BloodCastle, state, 125, 40, 12);
             GameHudContext context = Context();
-            const auto drawn = Client::Events::DrawTheCastleTimeAndPoints(context, event, world->States().events, true);
+            const auto drawn = Client::Events::DrawTheCastleTimeAndPoints(context, event, world->States().events);
             ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
 
             ASSERT_EQ(text.texts.size(), 3u);
@@ -425,7 +424,7 @@ TEST_F(EventDrawingTest, TheCastleTimeWithoutATargetAndItsMinutes)
         world->CurrentMap() = Client::Maps::MapId{13};
         EventMapObject event = Castle(EventMapKind::BloodCastle, 1, probe.remaining, 0xffff, 3);
         GameHudContext context = Context();
-        const auto drawn = Client::Events::DrawTheCastleTimeAndPoints(context, event, world->States().events, true);
+        const auto drawn = Client::Events::DrawTheCastleTimeAndPoints(context, event, world->States().events);
         ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
         ASSERT_EQ(text.texts.size(), 2u);
         EXPECT_EQ(text.texts[0].text, "queda");
@@ -457,7 +456,7 @@ TEST_F(EventDrawingTest, ChaosCastleDrawsItsPointsAndPicksTheTrapArea)
             world->States().events.chaosCastleArea = 0xff;
             EventMapObject event = Castle(EventMapKind::ChaosCastle, 7, 1000, 70, probe.kills);
             GameHudContext context = Context();
-            const auto drawn = Client::Events::DrawTheCastleTimeAndPoints(context, event, world->States().events, true);
+            const auto drawn = Client::Events::DrawTheCastleTimeAndPoints(context, event, world->States().events);
             ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
             ASSERT_EQ(text.texts.size(), 3u);
             EXPECT_EQ(text.texts[0].text, "rivales ( " + std::to_string(probe.kills) + "/70 )");
@@ -470,17 +469,6 @@ TEST_F(EventDrawingTest, ChaosCastleDrawsItsPointsAndPicksTheTrapArea)
     }
 }
 
-TEST_F(EventDrawingTest, AnIntermediateChaosCastleDrawDoesNotWriteTheArea)
-{
-    world->CurrentMap() = Client::Maps::MapId{18};
-    EventMapObject event = Castle(EventMapKind::ChaosCastle, 6, 1000, 70, 45);
-    GameHudContext context = Context(true);
-    const auto drawn = Client::Events::DrawTheCastleTimeAndPoints(context, event, world->States().events, false);
-    ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
-    EXPECT_EQ(text.texts.size(), 3u);
-    EXPECT_EQ(world->States().events.chaosCastleArea, 0xff);
-}
-
 // 0x40bc96: the _ftol of the world clock outside MuRet's profile (an infinity) stops, under 15 minutes; a large one
 // gives its low dword.
 TEST_F(EventDrawingTest, ACastleClockOutsideTheFtolProfileCuts)
@@ -489,7 +477,7 @@ TEST_F(EventDrawingTest, ACastleClockOutsideTheFtolProfileCuts)
     world->CurrentMap() = Client::Maps::MapId{11};
     EventMapObject event = Castle(EventMapKind::BloodCastle, 1, 100, 0xffff, 0);
     GameHudContext context = Context();
-    const auto drawn = Client::Events::DrawTheCastleTimeAndPoints(context, event, world->States().events, true);
+    const auto drawn = Client::Events::DrawTheCastleTimeAndPoints(context, event, world->States().events);
     ASSERT_FALSE(drawn.HasValue());
     EXPECT_NE(drawn.Error().find("0x40bc96"), std::string::npos) << drawn.Error();
 }

@@ -888,33 +888,6 @@ TEST_F(FriendWindowsTest, AStaleTabRegistrationDoesNotBindToAReusedNativeIdAfter
     EXPECT_TRUE(FriendTab().base.queue.empty());
 }
 
-// The intermediate draw copies the manager: its records must point to its own values, not to the runtime.
-TEST_F(FriendWindowsTest, CopyingTheManagerKeepsRejectedTabsIndependent)
-{
-    const std::int32_t frameId = OpenABox(Client::Ui::FrameCase, "marco");
-    m_manager.lastId = frameId - 1;
-    ASSERT_TRUE(CreateFriendsDirect().HasValue());
-    const std::int32_t tabId = frameId + 1;
-    OldWindow* original = Client::Ui::FindTheOldWindow(m_manager, tabId);
-    ASSERT_NE(original, nullptr);
-    original->frame.title = "original";
-
-    OldWindowManager projected = m_manager;
-    OldWindow* copied = Client::Ui::FindTheOldWindow(projected, tabId);
-
-    ASSERT_NE(copied, nullptr);
-    EXPECT_NE(copied, original);
-    copied->frame.title = "proyectada";
-    Client::Ui::PostToTheWindow(projected, tabId, Client::Ui::AnswerMessage, 9, 1);
-    EXPECT_EQ(original->frame.title, std::optional<std::string>("original"));
-    EXPECT_TRUE(original->base.queue.empty());
-    ASSERT_EQ(copied->base.queue.size(), 1u);
-    std::int32_t projectedPress = 0;
-    Client::Ui::ResetTheOldWindows(projected, projectedPress);
-    EXPECT_EQ(Client::Ui::FindTheOldWindow(projected, tabId), copied);
-    EXPECT_EQ(Client::Ui::FindTheOldWindow(m_manager, tabId), original);
-}
-
 // 0x48ff30, 0x48fbb0, 0x48fcf0 and 0x48fe60: all the child buttons go through the same destructor 0x45adf0.
 TEST_F(FriendWindowsTest, DestroyingFriendsReleasesAnyOfItsTabsButtons)
 {

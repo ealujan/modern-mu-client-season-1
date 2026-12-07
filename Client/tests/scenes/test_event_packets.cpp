@@ -834,7 +834,7 @@ TEST_F(EventPacketsTest, TheCountdownTextsByKind)
     {
         SCOPED_TRACE(probe.kind);
         EventMapObject event{.field08 = probe.kind, .field0c = 5000};
-        const auto text = Client::Events::In::EventCountdownText(event, 5000, &texts, true);
+        const auto text = Client::Events::In::EventCountdownText(event, 5000, &texts);
         ASSERT_TRUE(text.HasValue()) << text.Error();
         ASSERT_TRUE(text.Value().has_value());
         EXPECT_EQ(*text.Value(), probe.text);
@@ -842,27 +842,25 @@ TEST_F(EventPacketsTest, TheCountdownTextsByKind)
 }
 
 // The seconds left by the unsigned subtraction: at 12.345 s, 18 are left; at exactly 30 s, 0; past it, nothing and +8
-// at 0 if it writes. A GetTickCount that wrapped around still counts right. With +8 outside 1..14, nothing.
+// at 0. A GetTickCount that wrapped around still counts right. With +8 outside 1..14, nothing.
 TEST_F(EventPacketsTest, TheCountdownExpiresAfterThirtySeconds)
 {
     EventMapObject event{.field08 = 1, .field0c = 1000};
-    EXPECT_EQ(*Client::Events::In::EventCountdownText(event, 1000 + 12345, &texts, true).Value(), "ds uno en 18");
-    EXPECT_EQ(*Client::Events::In::EventCountdownText(event, 1000 + 30000, &texts, true).Value(), "ds uno en 0");
-    EXPECT_FALSE(Client::Events::In::EventCountdownText(event, 1000 + 30001, &texts, false).Value().has_value());
-    EXPECT_EQ(event.field08, 1);
-    EXPECT_FALSE(Client::Events::In::EventCountdownText(event, 1000 + 30001, &texts, true).Value().has_value());
+    EXPECT_EQ(*Client::Events::In::EventCountdownText(event, 1000 + 12345, &texts).Value(), "ds uno en 18");
+    EXPECT_EQ(*Client::Events::In::EventCountdownText(event, 1000 + 30000, &texts).Value(), "ds uno en 0");
+    EXPECT_FALSE(Client::Events::In::EventCountdownText(event, 1000 + 30001, &texts).Value().has_value());
     EXPECT_EQ(event.field08, 0);
 
     EventMapObject wrapped{.field08 = 1, .field0c = static_cast<std::int32_t>(0xfffffc18u)};
-    EXPECT_EQ(*Client::Events::In::EventCountdownText(wrapped, 2000, &texts, true).Value(), "ds uno en 27");
+    EXPECT_EQ(*Client::Events::In::EventCountdownText(wrapped, 2000, &texts).Value(), "ds uno en 27");
 
     for (const std::int32_t kind : {0, 15, -1})
     {
         EventMapObject other{.field08 = kind, .field0c = 0};
-        EXPECT_FALSE(Client::Events::In::EventCountdownText(other, 0, &texts, true).Value().has_value());
+        EXPECT_FALSE(Client::Events::In::EventCountdownText(other, 0, &texts).Value().has_value());
     }
     EventMapObject missing{.field08 = 2, .field0c = 0};
-    const auto cut = Client::Events::In::EventCountdownText(missing, 0, nullptr, true);
+    const auto cut = Client::Events::In::EventCountdownText(missing, 0, nullptr);
     ASSERT_FALSE(cut.HasValue());
     EXPECT_NE(cut.Error().find("0x40bab0"), std::string::npos) << cut.Error();
 }

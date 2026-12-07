@@ -5,7 +5,6 @@
 #include "App/FrameRateMeter.h"
 #include "App/FrameStats.h"
 #include "Scenes/ILoopClient.h"
-#include "Kernel/LoopTiming.h"
 #include "Kernel/PacingMode.h"
 #include "Platform/WindowState.h"
 #include "Core/IClock.h"
@@ -16,14 +15,15 @@
 
 // The game loop (CL3.2): per frame, the network (the CL4.1 Poll), the logic steps due and the drawing.
 //
-// In Decoupled, the frame is measured from one Now() to the next, at the start of RunFrame after the Poll, and goes to
-// a FixedStep: the drawing is interpolated with its alpha. The first frame only sets the start, and a frame with a
-// scene change sets it again after its steps: the time to enter a scene is not game time, as in the original, which
-// does not measure the steps. With an FPS cap (maxFps, MuMain's FpsCap), after drawing it sleeps until the frame's
-// target: 1 s / maxFps after the previous one's, or after where the previous one ended if it overran
-// (SleepRestOfFrame). So what runs between two RunFrame does not add up, and the cap never gives fewer FPS than having
-// none. In Faithful, it goes to a FaithfulPacer: the Poll, BeginFrame, those steps, StartMeasure, the drawing with
-// alpha 0 and EndFrame; the Poll stays outside the measurement, and the cap is not used (Resolve does not allow it).
+// In Smooth (60 FPS, ADR 0030), the frame is measured from one Now() to the next, at the start of RunFrame after the
+// Poll, and goes to a FixedStep of 60 steps a second; a frame with steps draws once, and one without them does not
+// draw and sleeps until the next. The first frame only sets the start, and a frame with a scene change sets it again
+// after its steps: the time to enter a scene is not game time, as in the original, which does not measure the steps.
+// With an FPS cap (maxFps, MuMain's FpsCap), after drawing it sleeps until the frame's target: 1 s / maxFps after the
+// previous one's, or after where the previous one ended if it overran (SleepRestOfFrame). So what runs between two
+// RunFrame does not add up, and the cap never gives fewer FPS than having none. In Original, it goes to a
+// FaithfulPacer: the Poll, BeginFrame, those steps, StartMeasure, the drawing and EndFrame; the Poll stays outside the
+// measurement, and the cap is not used (Resolve does not allow it).
 namespace Client::App
 {
 class GameLoop
@@ -34,24 +34,21 @@ public:
     // and the mean and worst draw time (ADR 0030).
     GameLoop(Core::IClock& clock, Scenes::ILoopClient& client, Kernel::PacingMode mode, int maxFps = 0,
              Core::Log* log = nullptr);
-    // The pace, its FPS cap and its step rate from the next frame (ADR 0030). At StepRate::Sixty, Smooth draws once per
-    // step: a frame without a due step does not draw and waits for the next.
-    void SetMode(Kernel::PacingMode mode, int maxFps, Kernel::StepRate rate);
+    // The pace and its FPS cap from the next frame (ADR 0030).
+    void SetMode(Kernel::PacingMode mode, int maxFps);
     // The display's refresh interval (Platform::Sdl::Window::RefreshInterval): at 60 steps per second, a frame within
     // DisplaySnap of it counts as exactly one. Empty, none.
     void SetDisplayInterval(std::optional<Core::Duration> interval);
     // One frame: a Poll, the steps due and the drawing if `state.minimized` is false and the client does not hold the
     // last frame (ILoopClient::HoldsTheLastFrame). The Poll always runs, also minimized and in a frame without steps.
-    // Without drawing, Decoupled sleeps until the next step instead of spinning; in Faithful, the wait always runs.
+    // Without drawing, Smooth sleeps until the next step instead of spinning; in Original, the wait always runs.
     // Each step gets `input`, and after the first one GameLoop calls ConsumeEdges on it: a press is seen by a single
     // step, and in a frame without steps `input` is untouched and the press waits for the next (CL3.3, Q-C45). Returns
     // how many steps ran.
     int RunFrame(const Platform::WindowState& state, Input::InputState& input);
     [[nodiscard]] const FrameStats& Stats() const;
-    [[nodiscard]] float LastAlpha() const;
 
 private:
-    int RunDecoupled(const Platform::WindowState& state, Input::InputState& input);
     int RunSixty(const Platform::WindowState& state, Input::InputState& input);
     // The frame since the last Now(), snapped to the display's interval.
     [[nodiscard]] Core::Duration MeasureTheFrame(Core::Duration now);
@@ -59,13 +56,12 @@ private:
     void RunSteps(int steps, Input::InputState& input);
     // The FPS cap, after drawing the frame that started at `frameStart`.
     void SleepRestOfFrame(Core::Duration frameStart);
-    void Draw(float alpha);
+    void Draw();
     void LogTheFrameStats();
 
     Core::IClock& m_clock;
     Scenes::ILoopClient& m_client;
     Kernel::PacingMode m_mode;
-    Kernel::StepRate m_rate;
     std::optional<Core::Duration> m_displayInterval;
     // 1 s / maxFps, or 0 without a cap.
     Core::Duration m_minFrameTime{};
@@ -77,7 +73,6 @@ private:
     // Empty before the first frame.
     std::optional<Core::Duration> m_lastNow;
     FrameStats m_stats;
-    float m_lastAlpha = 0.0f;
     Core::Log* m_log = nullptr;
     // From the first frame, with `m_log`.
     std::optional<FrameRateMeter> m_statsLine;

@@ -41,15 +41,4 @@ StepTheTerrainPolygon(CameraState& state, const Terrain::TerrainPolygonInput& in
     state.trapezoid = frame.Value().polygon;
     return frame.Value().polygon;
 }
-
-Core::Expected<Terrain::TerrainPolygon, std::string>
-TerrainPolygonBetweenFrames(const CameraState& state, const Terrain::TerrainPolygonInput& input)
-{
-    const auto polygon = Terrain::TerrainPolygonOf(input, state.trapezoidLevel.effectiveLevel);
-    if (!polygon.HasValue())
-    {
-        return Core::Unexpected(DescribePolygonError(polygon.Error()));
-    }
-    return polygon.Value();
-}
 } // namespace Client::Camera

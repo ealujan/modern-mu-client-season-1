@@ -114,11 +114,9 @@ GAME_API void ChoosePreviewClass(CreatePreview& preview, std::uint8_t characterC
 GAME_API void StepPreview(CreatePreview& preview, const Models::IModelLibrary& models,
                           const Kernel::StepTime& time = Kernel::OriginalStepTime());
 
-// 0x63e460: the class's offset stays on the actor for each original frame. The camera reads
-// the position before that offset; the intermediate draws keep the last frame's.
-// The color is 4.8 per vertex (0x6002e0).
-[[nodiscard]] GAME_API Actors::Drawing::DrawnObject
-DrawnPreview(CreatePreview& preview, const Models::IModelLibrary& models, float stepAlpha, int originalFrames = 1);
+// 0x63e460: the class's offset stays on the actor for each drawn frame. The camera reads the position before that
+// offset. The color is 4.8 per vertex (0x6002e0).
+[[nodiscard]] GAME_API Actors::Drawing::DrawnObject DrawnPreview(CreatePreview& preview);
 
 // 0x6338a0(object, (10, −500, 48), (−90, 0, 0)) with the fov at 10 (0x63e460) and the near and far of
 // scene 4. The position is the object's before its class's offset.

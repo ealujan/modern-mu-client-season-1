@@ -484,8 +484,7 @@ float DrawTheTextField(Ui::GameHudContext& context, const Ui::PanelDialogState& 
     const auto width = dialog.inputWidth;
     Quad(sprites, 0x10f, static_cast<float>(320 - width / 2), y, static_cast<float>(width), 18, 0.8828125f, 0.5625f);
     y = F32(static_cast<double>(y) + 7.0);
-    Ui::OldEdit projected = context.world.ChatInput().dialogEdit;
-    auto& edit = context.projecting ? projected : context.world.ChatInput().dialogEdit;
+    auto& edit = context.world.ChatInput().dialogEdit;
     edit.base.state = Ui::ShownWindow;
     edit.filter = dialog.inputFilter;
     edit.backgroundColor = Render::PackedColor{};
@@ -494,11 +493,8 @@ float DrawTheTextField(Ui::GameHudContext& context, const Ui::PanelDialogState& 
     edit.base.height = 14;
     edit.base.x = 325 - width / 2;
     edit.base.y = static_cast<std::int32_t>(y);
-    if (!context.projecting)
-    {
-        Ui::FocusTheDialogField(context.world.ChatInput());
-        context.world.GameUi().focusedList = edit.base.id;
-    }
+    Ui::FocusTheDialogField(context.world.ChatInput());
+    context.world.GameUi().focusedList = edit.base.id;
     Ui::OldDraw::DrawTheOldEdit(
         {.sprites = sprites, .text = context.text, .dcFont = context.hud.dcFont, .textColors = context.hud.textColors},
         edit, true);
@@ -562,8 +558,7 @@ Core::Expected<void, std::string> DrawThePanelDialog(Ui::GameHudContext& context
     {
         y = F32(static_cast<double>(y) + 7.0);
         const auto frame = Ui::PanelTimerFrameAt(context.tickCount, dialog.timerStart, dialog.timerEnd);
-        if (!context.projecting)
-            dialog.elapsedSeconds = frame.elapsedSeconds;
+        dialog.elapsedSeconds = frame.elapsedSeconds;
         Quad(sprites, 0x667, 245, y, 150, 12, 0.78125f, 1);
         sprites.SetBlend(BlendMode::Additive);
         Quad(sprites, 0x668, 241, y, frame.width, 12, frame.du, 1);

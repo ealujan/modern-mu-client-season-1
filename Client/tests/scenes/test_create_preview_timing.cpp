@@ -122,7 +122,7 @@ protected:
     void DrawAt(Client::Core::Duration clock)
     {
         m_clock.Advance(clock - m_clock.Now());
-        m_scene->Render(m_target.BeginFrame(clock), 0.0f);
+        m_scene->Render(m_target.BeginFrame(clock));
         ASSERT_FALSE(m_scene->Failure().has_value()) << *m_scene->Failure();
         m_target.Present();
     }
@@ -242,35 +242,24 @@ class CreatePreviewOpenClockTest : public CreatePreviewTimingTest, public ::test
 {
 };
 
-TEST_P(CreatePreviewOpenClockTest, AnOpenWindowKeepsZeroFrameAndCatchUpDrawing)
+// Every draw of the open window is a frame of the original: each one adds the class offset once, after the camera.
+TEST_P(CreatePreviewOpenClockTest, EachDrawOfAnOpenWindowAddsTheClassOffsetOnce)
 {
     const std::uint8_t characterClass = GetParam();
     ASSERT_NO_FATAL_FAILURE(OpenWindow());
     ASSERT_NO_FATAL_FAILURE(ChooseClass(characterClass));
     ASSERT_NO_FATAL_FAILURE(DrawAt({}));
-    ASSERT_NE(LastPreviewPass(), nullptr);
-    const auto view = LastPreviewPass()->pass->view;
     const auto animation = m_scene->PreviewActor().animation;
-    const glm::vec3 before = m_scene->PreviewActor().position;
+    glm::vec3 expected = m_scene->PreviewActor().position;
 
-    ASSERT_NO_FATAL_FAILURE(DrawAt(OriginalFrameTime / 2));
-
-    EXPECT_EQ(m_scene->PreviewActor().position, before);
-    ASSERT_NE(LastPreviewPass(), nullptr);
-    EXPECT_EQ(LastPreviewPass()->pass->view, view);
-    EXPECT_EQ(m_scene->PreviewActor().animation.action, animation.action);
-    EXPECT_EQ(m_scene->PreviewActor().animation.frame, animation.frame);
-    EXPECT_EQ(m_scene->PreviewActor().animation.previousAction, animation.previousAction);
-    EXPECT_EQ(m_scene->PreviewActor().animation.previousKey, animation.previousKey);
-
-    ASSERT_NO_FATAL_FAILURE(DrawAt(OriginalFrameTime * 3));
-
-    glm::vec3 expected = before;
-    for (int frame = 0; frame < 3; ++frame)
+    for (const Client::Core::Duration clock : {OriginalFrameTime / 2, OriginalFrameTime * 3})
+    {
+        ASSERT_NO_FATAL_FAILURE(DrawAt(clock));
+        ASSERT_NO_FATAL_FAILURE(ExpectCameraBeforeTheClassOffset(expected));
         expected += ClassOffset(characterClass);
-    EXPECT_EQ(m_scene->PreviewActor().position, expected);
-    ASSERT_NO_FATAL_FAILURE(ExpectCameraBeforeTheClassOffset(expected - ClassOffset(characterClass)));
-    EXPECT_EQ(m_scene->PreviewActor().animation.frame, animation.frame);
+        EXPECT_EQ(m_scene->PreviewActor().position, expected);
+        EXPECT_EQ(m_scene->PreviewActor().animation.frame, animation.frame);
+    }
 }
 
 std::string OffsetClassName(const ::testing::TestParamInfo<std::uint8_t>& parameter)

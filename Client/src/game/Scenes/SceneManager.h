@@ -63,7 +63,7 @@ public:
     // scene, nothing. Before, the frame's IScene::PrepareFrame if nobody ran it. It does not look at HoldsTheLastFrame:
     // the GameLoop does not call it with the frame held. If the draw failed (IScene::Failure), its error stays in
     // Failure and the frame is not presented.
-    void Render(float alpha) override;
+    void Render() override;
 
     // Changes to `next` if the current scene can go there (IsOriginalTransition): Leave, the factory and Enter. If not,
     // an error in the log (once per run of the same request) and nothing changes. Not called from inside a scene: the
@@ -81,7 +81,7 @@ public:
     [[nodiscard]] bool WantsTextInput() const;
     // IScene::TakeCursorWarp; without a scene, empty.
     [[nodiscard]] std::optional<Core::PixelPoint> TakeCursorWarp();
-    // With Failure it holds without notifying the scene; otherwise it queries IScene::HoldsTheLastFrame, after
+    // With Failure it holds; otherwise it queries IScene::HoldsTheLastFrame, after
     // IScene::PrepareFrame if this frame has not run it yet. A frame ends with Render, and Poll and Step start another:
     // asking twice in the same frame does not read twice.
     [[nodiscard]] bool HoldsTheLastFrame() const override;
@@ -122,7 +122,7 @@ private:
     std::optional<Kernel::SceneId> m_rejected;
     bool m_sceneChanged = false;
     // Whether the current scene already ran PrepareFrame in this frame. Mutable because the const query
-    // HoldsTheLastFrame decides it, like the OnFrameHeld notice.
+    // HoldsTheLastFrame decides it.
     mutable bool m_framePrepared = false;
 };
 } // namespace Client::Scenes

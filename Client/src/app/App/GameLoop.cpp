@@ -33,18 +33,17 @@ double Milliseconds(Core::Duration duration)
 
 GameLoop::GameLoop(Core::IClock& clock, Scenes::ILoopClient& client, Kernel::PacingMode mode, int maxFps,
                    Core::Log* log)
-    : m_clock(clock), m_client(client), m_mode(mode), m_rate(Kernel::StepRateOf(mode)),
-      m_minFrameTime(MinFrameTimeOf(maxFps)), m_fixedStep(m_rate), m_log(log)
+    : m_clock(clock), m_client(client), m_mode(mode), m_minFrameTime(MinFrameTimeOf(maxFps)),
+      m_fixedStep(Kernel::StepRateOf(mode)), m_log(log)
 {
 }
 
-void GameLoop::SetMode(Kernel::PacingMode mode, int maxFps, Kernel::StepRate rate)
+void GameLoop::SetMode(Kernel::PacingMode mode, int maxFps)
 {
     // The measure starts over, as before the first frame: the time spent in one pace runs no steps in the other.
     m_mode = mode;
-    m_rate = rate;
     m_minFrameTime = MinFrameTimeOf(maxFps);
-    m_fixedStep = FixedStep{rate};
+    m_fixedStep = FixedStep{Kernel::StepRateOf(mode)};
     m_pacer = Kernel::FaithfulPacer{};
     m_lastNow.reset();
     m_frameDeadline.reset();
@@ -53,24 +52,16 @@ void GameLoop::SetMode(Kernel::PacingMode mode, int maxFps, Kernel::StepRate rat
 int GameLoop::RunFrame(const Platform::WindowState& state, Input::InputState& input)
 {
     // The network first, also minimized: what arrives is seen by this frame's steps. The original dispatches the queue
-    // after the frame (0x4be5b3), which between frames is the same. In Decoupled its time goes into the frame (measured
-    // from one Now() to the next, after the Poll); in Faithful it stays before BeginFrame and outside the measurement,
-    // like WinMain's message loop (Q-C44). Minimized, the original spins nonstop and here the Poll runs at about 25 Hz
-    // (it sleeps until the next 40 ms step), plenty for a 20 s keepalive.
+    // after the frame (0x4be5b3), which between frames is the same. In Smooth its time goes into the frame (measured
+    // from one Now() to the next, after the Poll); in Original it stays before BeginFrame and outside the measurement,
+    // like WinMain's message loop (Q-C44). Minimized, the original spins nonstop and here the Poll runs at about 60 Hz
+    // (it sleeps until the next step), plenty for a 20 s keepalive.
     if (m_log != nullptr && !m_statsLine)
     {
         m_statsLine.emplace(m_clock.Now(), FrameStatsInterval);
     }
     m_client.Poll();
-    int steps = 0;
-    if (m_mode == Kernel::PacingMode::Original)
-    {
-        steps = RunFaithful(state, input);
-    }
-    else
-    {
-        steps = m_rate == Kernel::StepRate::Sixty ? RunSixty(state, input) : RunDecoupled(state, input);
-    }
+    const int steps = m_mode == Kernel::PacingMode::Original ? RunFaithful(state, input) : RunSixty(state, input);
     ++m_stats.frames;
     m_stats.steps += static_cast<std::uint64_t>(steps);
     if (m_statsLine)
@@ -83,61 +74,6 @@ int GameLoop::RunFrame(const Platform::WindowState& state, Input::InputState& in
 const FrameStats& GameLoop::Stats() const
 {
     return m_stats;
-}
-
-float GameLoop::LastAlpha() const
-{
-    return m_lastAlpha;
-}
-
-int GameLoop::RunDecoupled(const Platform::WindowState& state, Input::InputState& input)
-{
-    const Core::Duration now = m_clock.Now();
-    // Measured from the previous Now(), also if the clock went backwards: that frame counts 0 (FixedStep) and the next
-    // one is measured from the new value.
-    const Core::Duration frameTime = m_lastNow ? now - *m_lastNow : Core::Duration::zero();
-    m_lastNow = now;
-
-    const int steps = m_fixedStep.Advance(frameTime);
-    if (m_fixedStep.LastFrameWasClamped())
-    {
-        ++m_stats.clampedFrames;
-    }
-    RunSteps(steps, input);
-    // The time a scene entry took does not count (ILoopClient::TakeTheSceneChange): the next frame is measured from
-    // here, after the steps, as the original measures all of them.
-    if (m_client.TakeTheSceneChange())
-    {
-        m_lastNow = m_clock.Now();
-    }
-    m_stats.accumulated = m_fixedStep.Accumulated();
-    m_lastAlpha = m_fixedStep.Alpha();
-
-    // With the frame held (the login's connect, Q-C85), like minimized: checked after the steps, which are the ones
-    // that see what the Poll brought.
-    if (state.minimized || m_client.HoldsTheLastFrame())
-    {
-        // Without drawing, the swap does not pace the loop: it sleeps what is left until the next step, more than 0
-        // because the accumulator stayed below LogicStep. The cap is not used, and it starts over on return.
-        m_clock.SleepFor(Kernel::LogicStep - m_fixedStep.Accumulated());
-        m_frameDeadline.reset();
-        // Held, the original goes around and runs the frame without presenting it; minimized, it takes the frameless
-        // branch, which is not modeled (P-C61).
-        if (!state.minimized)
-        {
-            m_client.FinishTheLoop();
-        }
-    }
-    else
-    {
-        Draw(m_lastAlpha);
-        m_client.FinishTheLoop();
-        if (m_minFrameTime > Core::Duration::zero())
-        {
-            SleepRestOfFrame(now);
-        }
-    }
-    return steps;
 }
 
 void GameLoop::SetDisplayInterval(std::optional<Core::Duration> interval)
@@ -172,7 +108,6 @@ int GameLoop::RunSixty(const Platform::WindowState& state, Input::InputState& in
     }
     m_stats.accumulated = m_fixedStep.Accumulated();
     // One draw per step: nothing is drawn between two steps.
-    m_lastAlpha = 0.0f;
     if (steps == 0 || state.minimized || m_client.HoldsTheLastFrame())
     {
         m_clock.SleepFor(m_fixedStep.UntilTheNextStep());
@@ -183,7 +118,7 @@ int GameLoop::RunSixty(const Platform::WindowState& state, Input::InputState& in
         }
         return steps;
     }
-    Draw(m_lastAlpha);
+    Draw();
     m_client.FinishTheLoop();
     if (m_minFrameTime > Core::Duration::zero())
     {
@@ -228,12 +163,11 @@ int GameLoop::RunFaithful(const Platform::WindowState& state, Input::InputState&
     static_cast<void>(m_client.TakeTheSceneChange());
     // After the steps (0x63852b): their time does not accumulate.
     m_pacer.StartMeasure(m_clock);
-    // The original draws the state after the steps, without interpolating. Render also presents (ILoopClient), so the
-    // swap stays inside the measurement, as in 0x63852b..0x638632.
-    m_lastAlpha = 0.0f;
+    // The original draws the state after the steps. Render also presents (ILoopClient), so the swap stays inside the
+    // measurement, as in 0x63852b..0x638632.
     if (!state.minimized && !m_client.HoldsTheLastFrame())
     {
-        Draw(m_lastAlpha);
+        Draw();
     }
     // Without drawing too: without the wait the accumulator does not grow and no step ever runs again.
     m_pacer.EndFrame(m_clock);
@@ -246,10 +180,10 @@ int GameLoop::RunFaithful(const Platform::WindowState& state, Input::InputState&
     return steps;
 }
 
-void GameLoop::Draw(float alpha)
+void GameLoop::Draw()
 {
     const Core::Duration start = m_clock.Now();
-    m_client.Render(alpha);
+    m_client.Render();
     const Core::Duration time = std::max(m_clock.Now() - start, Core::Duration::zero());
     ++m_stats.draws;
     m_stats.drawTime += time;

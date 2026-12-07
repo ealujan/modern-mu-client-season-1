@@ -24,7 +24,7 @@ namespace Client::Tooltips
 
 // 0x5b0802..0x5b10c1 (GameItemHelp.cpp): the item help of 0x77f3b0c. 0x620980; with item 0x807 or 0x80f (the arrows
 // and the bolts), outside the five type ranges (0..0x9ff, 0xa00..0xbff, 0xc00..0xdff, 0xe00..0x17ff and
-// 0x1e00..0x1fff) or negative, 0x77f3b08 at 0 (except in a MuRet intermediate drawing) and nothing else. With ranges 1
+// 0x1e00..0x1fff) or negative, 0x77f3b08 at 0 and nothing else. With ranges 1
 // to 4 and a screen width that is not 640, 800, 1024 or 1280 the original divides by 0 and cuts (0x5b097b, Q-C615).
 // Otherwise: the per-level table (0x5afc00, FillTheItemHelpLevels); the top box, framed, like the F1 ones ("\n", text
 // 160 in blue and bold, the item's name in bold, "\n", " ", "\n", 46 or 51 spaces, 13 " " lines except in the

@@ -132,8 +132,6 @@ struct HelperDrawContext
     Kernel::WorldState& world;
     Crt::CrtRandom& random;
     Core::Duration frameClock{};
-    // The fraction from the last step to the next, for the animation (D-C4).
-    float stepAlpha = 0.0f;
     // D-C4: in-between draws project without publishing seen/frame or consuming the durable CRT.
     bool originalFrame = true;
     std::function<Core::Expected<void, std::string>(const Actors::Drawing::DrawnObject&)> onPose{};

@@ -8,7 +8,6 @@
 #include "Data/Terrain/TerrainGrid.h"
 #include "Render/ModelBatch.h"
 #include "Render/ModelVertex.h"
-#include "Models/Animation.h"
 #include "Models/Cloth.h"
 #include "Math/HalfLifeMath.h"
 #include "Models/Skeleton.h"
@@ -105,60 +104,6 @@ void ExpectSameCloths(std::span<const Client::Models::Cloth> actual, std::span<c
         {
             EXPECT_EQ(actual[cloth].Spheres()[sphere].world, expected[cloth].Spheres()[sphere].world);
         }
-    }
-}
-
-void ExpectSameGeometry(const Client::Render::ModelBatch& actual, const Client::Render::ModelBatch& expected)
-{
-    ASSERT_EQ(actual.Vertices().size(), expected.Vertices().size());
-    for (std::size_t vertex = 0; vertex < actual.Vertices().size(); ++vertex)
-    {
-        SCOPED_TRACE(vertex);
-        const Client::Render::ModelVertex& a = actual.Vertices()[vertex];
-        const Client::Render::ModelVertex& b = expected.Vertices()[vertex];
-        EXPECT_EQ(a.position, b.position);
-        EXPECT_EQ(a.uv, b.uv);
-        EXPECT_EQ(a.color.red, b.color.red);
-        EXPECT_EQ(a.color.green, b.color.green);
-        EXPECT_EQ(a.color.blue, b.color.blue);
-        EXPECT_EQ(a.color.alpha, b.color.alpha);
-    }
-    ASSERT_EQ(actual.Commands().size(), expected.Commands().size());
-    for (std::size_t command = 0; command < actual.Commands().size(); ++command)
-    {
-        EXPECT_EQ(actual.Commands()[command].state, expected.Commands()[command].state);
-        EXPECT_EQ(actual.Commands()[command].operation, expected.Commands()[command].operation);
-        EXPECT_EQ(actual.Commands()[command].firstVertex, expected.Commands()[command].firstVertex);
-        EXPECT_EQ(actual.Commands()[command].vertexCount, expected.Commands()[command].vertexCount);
-    }
-}
-
-std::vector<Client::Particles::Sprite> LiveSprites(Client::Particles::FrameSprites& table)
-{
-    std::vector<Client::Particles::Sprite> live;
-    for (const auto& sprite : table.Sprites())
-    {
-        if (sprite.alive)
-            live.push_back(sprite);
-    }
-    return live;
-}
-
-void ExpectSameSprites(std::span<const Client::Particles::Sprite> actual,
-                       std::span<const Client::Particles::Sprite> expected)
-{
-    ASSERT_EQ(actual.size(), expected.size());
-    for (std::size_t sprite = 0; sprite < actual.size(); ++sprite)
-    {
-        SCOPED_TRACE(sprite);
-        EXPECT_EQ(actual[sprite].texture, expected[sprite].texture);
-        EXPECT_EQ(actual[sprite].blend, expected[sprite].blend);
-        EXPECT_EQ(actual[sprite].position, expected[sprite].position);
-        EXPECT_EQ(actual[sprite].scale, expected[sprite].scale);
-        EXPECT_EQ(actual[sprite].light, expected[sprite].light);
-        EXPECT_EQ(actual[sprite].rotation, expected[sprite].rotation);
-        EXPECT_EQ(actual[sprite].alpha, expected[sprite].alpha);
-        EXPECT_EQ(actual[sprite].seen, expected[sprite].seen);
     }
 }
 
@@ -438,19 +383,6 @@ TEST_F(GameCharacterRenderTest, BetweenOriginalFramesTheDrawDoesNotRepeatTheReco
 
     ASSERT_TRUE(result.HasValue()) << result.Error();
     EXPECT_EQ(m_clothWorld.random.State(), 1u);
-    EXPECT_EQ(m_batch.Vertices().size(), 6u);
-}
-
-TEST_F(GameCharacterRenderTest, MultipleOriginalFramesKeepOnlyTheLastGeometryButConsumeBothFrames)
-{
-    Player(0);
-    GameCharacterPass pass = Pass();
-    pass.originalFrames = 2;
-
-    const auto result = Client::Actors::Drawing::DrawGameCharacters(m_batch, m_models, *m_world, pass);
-
-    ASSERT_TRUE(result.HasValue()) << result.Error();
-    EXPECT_EQ(m_clothWorld.random.State(), 0x5fc9f4d3u); // semilla 1, dos veces 3848 + 1
     EXPECT_EQ(m_batch.Vertices().size(), 6u);
 }
 
@@ -849,34 +781,28 @@ TEST_F(GameCharacterRenderTest, SoccerDressesTheCurrentGuildNamesAndTheSecondTea
 
 TEST_F(GameCharacterRenderTest, ZeroOriginalFramesDoNotCreateFirstUseClassThreeOrFourCloths)
 {
-    using Client::Models::OriginalFramePace;
     for (const std::uint8_t characterClass : std::array<std::uint8_t, 2>{3, 4})
     {
-        for (const auto pace : {OriginalFramePace::ByTheClock, OriginalFramePace::OncePerDraw})
-        {
-            SCOPED_TRACE(static_cast<int>(characterClass));
-            SCOPED_TRACE(static_cast<int>(pace));
-            Player(0).characterClass = characterClass;
-            m_clothWorld.random = Client::Crt::CrtRandom{1};
-            std::array<Client::Actors::Drawing::CharacterCloth, 401> cloths;
-            Client::Particles::FrameSprites sprites;
-            GameCharacterPass pass = Pass();
-            pass.originalFrames = 0;
-            pass.pace = pace;
-            pass.cloths = cloths;
-            pass.sprites = &sprites;
-            m_batch.Begin(Client::Render::Pass3D{});
+        SCOPED_TRACE(static_cast<int>(characterClass));
+        Player(0).characterClass = characterClass;
+        m_clothWorld.random = Client::Crt::CrtRandom{1};
+        std::array<Client::Actors::Drawing::CharacterCloth, 401> cloths;
+        Client::Particles::FrameSprites sprites;
+        GameCharacterPass pass = Pass();
+        pass.originalFrames = 0;
+        pass.cloths = cloths;
+        pass.sprites = &sprites;
+        m_batch.Begin(Client::Render::Pass3D{});
 
-            const auto result = Client::Actors::Drawing::DrawGameCharacters(m_batch, m_models, *m_world, pass);
+        const auto result = Client::Actors::Drawing::DrawGameCharacters(m_batch, m_models, *m_world, pass);
 
-            ASSERT_TRUE(result.HasValue()) << result.Error();
-            EXPECT_EQ(cloths[0].Count(), 0);
-            EXPECT_TRUE(cloths[0].Cloths().empty());
-            EXPECT_TRUE(cloths[0].Flares().empty());
-            EXPECT_FALSE(sprites.Any());
-            EXPECT_EQ(m_clothWorld.random.State(), 1u);
-            EXPECT_EQ(m_batch.Vertices().size(), 6u);
-        }
+        ASSERT_TRUE(result.HasValue()) << result.Error();
+        EXPECT_EQ(cloths[0].Count(), 0);
+        EXPECT_TRUE(cloths[0].Cloths().empty());
+        EXPECT_TRUE(cloths[0].Flares().empty());
+        EXPECT_FALSE(sprites.Any());
+        EXPECT_EQ(m_clothWorld.random.State(), 1u);
+        EXPECT_EQ(m_batch.Vertices().size(), 6u);
     }
 }
 
@@ -889,7 +815,6 @@ TEST_F(GameCharacterRenderTest, ZeroOriginalFramesDrawExistingClothsWithoutChang
         std::array<Client::Actors::Drawing::CharacterCloth, 401> cloths;
         GameCharacterPass pass = Pass();
         pass.cloths = cloths;
-        pass.pace = Client::Models::OriginalFramePace::OncePerDraw;
         ASSERT_TRUE(Client::Actors::Drawing::DrawGameCharacters(m_batch, m_models, *m_world, pass).HasValue());
         const auto initial = cloths[0].Cloths();
         ASSERT_FALSE(initial.empty());
@@ -908,115 +833,6 @@ TEST_F(GameCharacterRenderTest, ZeroOriginalFramesDrawExistingClothsWithoutChang
         EXPECT_EQ(m_clothWorld.random.State(), random);
         EXPECT_GT(m_batch.Vertices().size(), 6u);
     }
-}
-
-TEST_F(GameCharacterRenderTest, CatchUpKeepsOnlyTheLastFramesClothSpritesAndPreservesSimulation)
-{
-    Player(0).characterClass = 4;
-    auto referenceWorld = std::make_unique<Client::Kernel::WorldState>();
-    referenceWorld->CurrentMap() = Client::Maps::MapId{0};
-    referenceWorld->Actors()[0] = m_world->Actors()[0];
-    Client::Terrain::WorldTerrain referenceTerrain;
-    referenceTerrain.attributes = std::make_unique<Client::Data::Terrain::TerrainAttributes>();
-    referenceTerrain.attributes->cells.fill(0);
-    Client::Models::ClothWorld referenceClothWorld = m_clothWorld;
-    std::array<Client::Actors::Drawing::CharacterCloth, 401> cloths;
-    std::array<Client::Actors::Drawing::CharacterCloth, 401> referenceCloths;
-    Client::Particles::FrameSprites sprites;
-    Client::Particles::FrameSprites referenceSprites;
-    GameCharacterPass pass = Pass();
-    pass.originalFrames = 2;
-    pass.frameClock = Client::Models::OriginalFrameTime;
-    pass.cloths = cloths;
-    pass.sprites = &sprites;
-    GameCharacterPass referencePass = pass;
-    referencePass.originalFrames = 1;
-    referencePass.terrain = &referenceTerrain;
-    referencePass.clothWorld = &referenceClothWorld;
-    referencePass.cloths = referenceCloths;
-    referencePass.sprites = &referenceSprites;
-    Client::Render::ModelBatch referenceBatch;
-    for (int frame = 0; frame < 2; ++frame)
-    {
-        referenceBatch.Begin(Client::Render::Pass3D{});
-        referenceSprites.Clear();
-        ASSERT_TRUE(referenceSprites.Create(0x777, {9.0f, 8.0f, 7.0f}, 1.0f, {1.0f, 0.5f, 0.25f}, 0.0f, 0));
-        referencePass.frameClock = Client::Models::OriginalFrameTime * frame;
-        const auto result =
-            Client::Actors::Drawing::DrawGameCharacters(referenceBatch, m_models, *referenceWorld, referencePass);
-        ASSERT_TRUE(result.HasValue()) << result.Error();
-    }
-    ASSERT_TRUE(sprites.Create(0x777, {9.0f, 8.0f, 7.0f}, 1.0f, {1.0f, 0.5f, 0.25f}, 0.0f, 0));
-
-    const auto result = Client::Actors::Drawing::DrawGameCharacters(m_batch, m_models, *m_world, pass);
-
-    ASSERT_TRUE(result.HasValue()) << result.Error();
-    const auto expectedSprites = LiveSprites(referenceSprites);
-    ASSERT_EQ(expectedSprites.size(), 31u); // one world sprite and the cloth glow's 30
-    ExpectSameSprites(LiveSprites(sprites), expectedSprites);
-    ExpectSameGeometry(m_batch, referenceBatch);
-    EXPECT_EQ(cloths[0].Count(), referenceCloths[0].Count());
-    ExpectSameCloths(cloths[0].Cloths(), referenceCloths[0].Cloths());
-    EXPECT_EQ(m_clothWorld.random.State(), referenceClothWorld.random.State());
-}
-
-TEST_F(GameCharacterRenderTest, CatchUpKeepsTheFirstFailedFramesShadowPartsClothAndSprites)
-{
-    ActorState& actor = Player(0);
-    actor.characterClass = 4;
-    actor.hands[0].model = 0x212;
-    // 0x414470: the synthetic library has no MuSign. Layer 5 fails after shadow/parts/cloth/weapon; siege layers 6..13
-    // are already ported and are not a valid failure point for this regression.
-    actor.byte360 = 5;
-    auto referenceWorld = std::make_unique<Client::Kernel::WorldState>();
-    referenceWorld->CurrentMap() = Client::Maps::MapId{0};
-    referenceWorld->Actors()[0] = actor;
-    Client::Terrain::WorldTerrain referenceTerrain;
-    referenceTerrain.attributes = std::make_unique<Client::Data::Terrain::TerrainAttributes>();
-    referenceTerrain.attributes->cells.fill(0);
-    Client::Models::ClothWorld referenceClothWorld = m_clothWorld;
-    std::array<Client::Actors::Drawing::CharacterCloth, 401> cloths;
-    std::array<Client::Actors::Drawing::CharacterCloth, 401> referenceCloths;
-    Client::Particles::FrameSprites sprites;
-    ASSERT_TRUE(sprites.Create(0x777, {9.0f, 8.0f, 7.0f}, 1.0f, {1.0f, 0.5f, 0.25f}, 0.0f, 0));
-    Client::Particles::FrameSprites referenceSprites = sprites;
-    Client::Render::Pass3D originalPass;
-    originalPass.viewport = {3, 5, 1024, 691};
-    m_batch.Begin(originalPass);
-    Client::Render::ModelDrawState precedingState;
-    precedingState.blend = Client::Render::ModelBlend::Alpha;
-    m_batch.ApplyOperation(precedingState, Client::Render::ModelStateOperation::Blend);
-    Client::Render::ModelBatch referenceBatch = m_batch;
-    GameCharacterPass pass = Pass();
-    pass.originalFrames = 2;
-    pass.cloths = cloths;
-    pass.sprites = &sprites;
-    GameCharacterPass referencePass = pass;
-    referencePass.originalFrames = 1;
-    referencePass.terrain = &referenceTerrain;
-    referencePass.clothWorld = &referenceClothWorld;
-    referencePass.cloths = referenceCloths;
-    referencePass.sprites = &referenceSprites;
-    Client::Kernel::PoseBuffer referenceCarry;
-    referencePass.poseCarry = &referenceCarry;
-    const auto reference =
-        Client::Actors::Drawing::DrawGameCharacters(referenceBatch, m_models, *referenceWorld, referencePass);
-    ASSERT_FALSE(reference.HasValue());
-    ASSERT_NE(reference.Error().find("0x414470"), std::string::npos) << reference.Error();
-    ASSERT_GT(referenceBatch.Vertices().size(), 6u); // shadow, parts, cloth and the back weapon
-    ASSERT_EQ(LiveSprites(referenceSprites).size(), 31u);
-
-    const auto result = Client::Actors::Drawing::DrawGameCharacters(m_batch, m_models, *m_world, pass);
-
-    ASSERT_FALSE(result.HasValue());
-    EXPECT_EQ(result.Error(), reference.Error());
-    ExpectSameGeometry(m_batch, referenceBatch);
-    EXPECT_EQ(m_batch.State(), referenceBatch.State());
-    EXPECT_EQ(m_batch.Pass().viewport, originalPass.viewport);
-    ExpectSameSprites(LiveSprites(sprites), LiveSprites(referenceSprites));
-    ExpectSameCloths(cloths[0].Cloths(), referenceCloths[0].Cloths());
-    EXPECT_EQ(m_clothWorld.random.State(), referenceClothWorld.random.State());
-    EXPECT_EQ(actor.drawnLight, referenceWorld->Actors()[0].drawnLight);
 }
 
 TEST_F(GameCharacterRenderTest, MissingClothKeepsTheShadowPartsScanAndHeroLightPrefix)

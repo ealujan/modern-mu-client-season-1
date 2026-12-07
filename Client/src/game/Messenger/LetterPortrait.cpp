@@ -787,8 +787,7 @@ Core::Expected<void, std::string> DrawThePortraitModel(LetterPortrait& portrait,
                                           .world = resources.world,
                                           .random = characters.clothWorld->random,
                                           .frameClock = characters.frameClock,
-                                          .stepAlpha = 0.0f,
-                                          .originalFrame = draw.originalFrame,
+                                          .originalFrame = true,
                                           .onPose = draw.onHelperPose,
                                           .publishProjectedPose = true,
                                           .posedMeshes = draw.posedMeshes,
@@ -803,9 +802,8 @@ Core::Expected<void, std::string> DrawThePortraitModel(LetterPortrait& portrait,
     // 0x4959cc: 0x445260(ayudante, 1); 0x4959d5: 0x50ba30(personaje, personaje, 0).
     auto drawn = Pets::DrawTheHelperOutsideTheTable(portrait.helper, portrait.actor, helpers);
     if (drawn.HasValue())
-        drawn =
-            Actors::Drawing::DrawCharacterOutsideThePool(draw.batch, resources.models, resources.world, portrait.actor,
-                                                         portrait.cloth, characters, draw.originalFrame);
+        drawn = Actors::Drawing::DrawCharacterOutsideThePool(draw.batch, resources.models, resources.world,
+                                                             portrait.actor, portrait.cloth, characters, true);
     // 0x4959dd..0x495a0c: the matrices and the screen viewport (0x620d10(0, 0, W, H)), which the 2D batch sets on its
     // own.
     if (draw.flushModels)
@@ -904,23 +902,11 @@ Core::Expected<void, std::string> DrawTheLetterPortrait(Ui::OldPortraitPart& par
     }
     if (!part.actor)
         return Core::Unexpected(std::string("0x497c10: el retrato sin su personaje (Scenes::LetterPortrait)"));
-    LetterPortrait& durable = *std::static_pointer_cast<LetterPortrait>(part.actor);
-    std::optional<LetterPortrait> projected;
-    LetterPortrait& portrait = draw.originalFrame ? durable : projected.emplace(durable);
-    const Core::PixelSize screen = draw.hud.sprites.Screen();
-    Render::Pass3D pass;
-    if (draw.originalFrame)
-    {
-        auto prepared = PrepareThePortraitDraw(portrait, part, screen, resources);
-        if (!prepared.HasValue())
-            return Core::Unexpected(prepared.Error());
-        pass = prepared.Value();
-    }
-    else
-    {
-        pass = PlaceThePortrait(portrait, part, screen);
-    }
-    if (auto drawn = DrawThePortraitModel(portrait, pass, draw, resources); !drawn.HasValue())
+    LetterPortrait& portrait = *std::static_pointer_cast<LetterPortrait>(part.actor);
+    auto prepared = PrepareThePortraitDraw(portrait, part, draw.hud.sprites.Screen(), resources);
+    if (!prepared.HasValue())
+        return Core::Unexpected(prepared.Error());
+    if (auto drawn = DrawThePortraitModel(portrait, prepared.Value(), draw, resources); !drawn.HasValue())
         return drawn;
     return DrawThePortraitHelp(part, draw.hud);
 }

@@ -42,7 +42,7 @@ TEST(TestSceneTest, StartsDark)
 {
     const TestScene scene{[](const Color&) {}};
 
-    ExpectColor(scene.Background(0.0f), Dark);
+    ExpectColor(scene.Background(), Dark);
 }
 
 TEST(TestSceneTest, IsLightHalfwayAndDarkAgainAfterACycle)
@@ -50,21 +50,9 @@ TEST(TestSceneTest, IsLightHalfwayAndDarkAgainAfterACycle)
     TestScene scene{[](const Color&) {}};
 
     Steps(scene, 16);
-    ExpectColor(scene.Background(0.0f), Light);
+    ExpectColor(scene.Background(), Light);
     Steps(scene, 16);
-    ExpectColor(scene.Background(0.0f), Dark);
-}
-
-TEST(TestSceneTest, TheAlphaIsBetweenThisStepAndTheNext)
-{
-    TestScene scene{[](const Color&) {}};
-    Steps(scene, 3);
-    const Color now = scene.Background(0.0f);
-    const Color halfway = scene.Background(0.5f);
-    Steps(scene, 1);
-    const Color next = scene.Background(0.0f);
-
-    ExpectColor(halfway, Midpoint(now, next));
+    ExpectColor(scene.Background(), Dark);
 }
 
 TEST(TestSceneTest, GoesUpInTheFirstHalfAndBackDownInTheSecond)
@@ -72,17 +60,9 @@ TEST(TestSceneTest, GoesUpInTheFirstHalfAndBackDownInTheSecond)
     TestScene scene{[](const Color&) {}};
 
     Steps(scene, 8);
-    ExpectColor(scene.Background(0.0f), Midpoint(Dark, Light));
+    ExpectColor(scene.Background(), Midpoint(Dark, Light));
     Steps(scene, 16);
-    ExpectColor(scene.Background(0.0f), Midpoint(Dark, Light));
-}
-
-TEST(TestSceneTest, TheCycleWrapsWithoutAJump)
-{
-    TestScene scene{[](const Color&) {}};
-
-    Steps(scene, 31);
-    ExpectColor(scene.Background(1.0f), Dark);
+    ExpectColor(scene.Background(), Midpoint(Dark, Light));
 }
 
 TEST(TestSceneTest, RenderPresentsTheBackground)
@@ -91,22 +71,23 @@ TEST(TestSceneTest, RenderPresentsTheBackground)
     TestScene scene{[&presented](const Color& color) { presented.push_back(color); }};
     Steps(scene, 5);
 
-    scene.Render(0.25f);
+    scene.Render();
 
     ASSERT_EQ(presented.size(), 1u);
-    ExpectColor(presented[0], scene.Background(0.25f));
+    ExpectColor(presented[0], scene.Background());
 }
+
 // The test scene has no network.
 TEST(TestSceneTest, PollDoesNothing)
 {
     std::vector<Color> presented;
     TestScene scene{[&presented](const Color& color) { presented.push_back(color); }};
     Steps(scene, 5);
-    const Color before = scene.Background(0.0f);
+    const Color before = scene.Background();
 
     scene.Poll();
 
-    ExpectColor(scene.Background(0.0f), before);
+    ExpectColor(scene.Background(), before);
     EXPECT_TRUE(presented.empty());
 }
 } // namespace

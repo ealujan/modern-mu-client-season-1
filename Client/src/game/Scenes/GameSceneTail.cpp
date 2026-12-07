@@ -98,7 +98,7 @@ Effects::ModelEffectDrawResources ModelEffectResourcesOf(GameFrame& frame, float
     effectResources.kalimaPass = &kalimaPass;
     effectResources.kalimaTail = &MapScripts::Kalima::DrawKalimaObjectTail;
     effectResources.heroByte1a1 = frame.context.world->Hero().byte1a1;
-    effectResources.originalFrame = frame.drawFrames > 0;
+    effectResources.originalFrame = true;
     effectResources.effects = &FrameEffects(frame);
     effectResources.particles = &FrameParticles(frame);
     effectResources.effectSpawner = &frame.effectSpawner;
@@ -124,14 +124,14 @@ Fauna::FaunaDrawContext FaunaDrawContextOf(GameFrame& frame)
                                    world.States().events.storm,
                                    frame.canvas->frameClock,
                                    &FrameParticles(frame),
-                                   frame.drawFrames > 0,
+                                   true,
                                    CameraState(frame).fixedHeight,
                                    true,
                                    &world.Time()};
 }
 
 void FillTheItemContexts(GameFrame& frame, Actors::Drawing::ItemSpecialDrawContext& special,
-                         Actors::Drawing::ItemDrawContext& item, Core::Duration frameClock, int frames)
+                         Actors::Drawing::ItemDrawContext& item, Core::Duration frameClock)
 {
     const Actors::Drawing::ItemDrawResources itemResources{.frameClock = frameClock,
                                                            .random = FrameCloth(frame).random,
@@ -142,7 +142,7 @@ void FillTheItemContexts(GameFrame& frame, Actors::Drawing::ItemSpecialDrawConte
                                                            .joints = FrameTail(frame).joints,
                                                            .effects = FrameEffects(frame),
                                                            .map = frame.context.world->CurrentMap(),
-                                                           .originalFrame = frames > 0,
+                                                           .originalFrame = true,
                                                            .glowDetail = frame.context.world->GameUi().glowDetail,
                                                            .time = &frame.context.world->Time()};
     Actors::Drawing::FillItemDrawContexts(special, item, itemResources);
@@ -165,7 +165,7 @@ StageResult DrawTheFloorItems(GameFrame& frame)
         return Core::Unexpected(std::string("0x608a98: faltan los modelos globales del piso"));
     Actors::Drawing::ItemSpecialDrawContext special;
     Actors::Drawing::ItemDrawContext itemContext;
-    FillTheItemContexts(frame, special, itemContext, canvas.frameClock, frame.drawFrames);
+    FillTheItemContexts(frame, special, itemContext, canvas.frameClock);
     Items::FloorItemDrawContext floor{canvas.models, *frame.models, frame.frustum};
     floor.lighting = &FrameLighting(frame);
     floor.frameClock = canvas.frameClock;
@@ -206,8 +206,8 @@ StageResult DrawTheHelpers(GameFrame& frame)
     Render::Frame::SceneCanvas& canvas = *frame.canvas;
     const float clock = static_cast<float>(std::chrono::duration<double, std::milli>(canvas.frameClock).count());
     return Then(Pets::DrawHelpers(
-        {canvas.models, frame.worldModels, *frame.context.world, FrameCloth(frame).random, canvas.frameClock, 0,
-         frame.drawFrames > 0, [&](const Actors::Drawing::DrawnObject& object)
+        {canvas.models, frame.worldModels, *frame.context.world, FrameCloth(frame).random, canvas.frameClock, true,
+         [&](const Actors::Drawing::DrawnObject& object)
          { return Actors::Drawing::PublishPose(FramePoseCarry(frame), frame.worldModels, object, true); }, true,
          [&]() { return std::span<const Models::SkinnedMesh>(FramePoseCarry(frame).meshes); }, Kernel::SceneId::Game,
          &FrameLighting(frame), &FrameSpritesForDraw(frame), clock, &FrameEffects(frame), &FrameParticles(frame),
@@ -226,7 +226,6 @@ struct EyePassDraw
     GameFrame& frame;
     Render::Frame::SceneCanvas& canvas;
     const Render::Pass3D& pass;
-    int frames;
     Kernel::WorldState& world;
     Session::RuntimeStates& runtime;
     Kernel::GameDrawTailState& tail;
@@ -236,25 +235,6 @@ struct EyePassDraw
     const Effects::ModelEffectDrawResources& effectResources;
     std::span<Effects::ModelEffect> effects;
 };
-
-void MarkTheSpritesSeen(GameFrame& frame, int frames, std::uint8_t mode)
-{
-    // Replay keeps the sample from before the first eye. The second 0x549510 does not overwrite it: mode 1 keeps
-    // sprites and mode 2 consumes that same table plus the ones emitted between passes.
-    if (mode != 2)
-    {
-        if (frames > 0)
-        {
-            frame.spriteReplay = FrameSpritesForDraw(frame);
-            frame.spriteReplayValid = true;
-        }
-        else if (frame.spriteReplayValid)
-        {
-            FrameSpritesForDraw(frame) = frame.spriteReplay;
-        }
-    }
-    FrameSpritesForDraw(frame).MarkSeen();
-}
 
 Core::Expected<void, std::string> DrawTheTailStage(const EyePassDraw& draw, GameTailStage stage, std::uint8_t mode)
 {
@@ -271,11 +251,11 @@ Core::Expected<void, std::string> DrawTheTailStage(const EyePassDraw& draw, Game
         return Joints::DrawJoints(canvas.models, draw.tail.joints, mode, draw.jointResources);
     case GameTailStage::ModelEffects:
         return Effects::DrawGameModelEffects(canvas.models, frame.worldModels, draw.effects, frame.frustum,
-                                             &FrameLighting(frame), canvas.frameClock, 0, draw.effectResources, mode);
+                                             &FrameLighting(frame), canvas.frameClock, draw.effectResources, mode);
     case GameTailStage::Ribbons:
         return Effects::DrawRibbons(canvas.models, draw.tail.ribbons);
     case GameTailStage::MarkSpritesSeen:
-        MarkTheSpritesSeen(frame, draw.frames, mode);
+        FrameSpritesForDraw(frame).MarkSeen();
         return {};
     case GameTailStage::BeginEye:
     case GameTailStage::BeginWorld:
@@ -300,16 +280,15 @@ StageResult RunTheEyePasses(GameFrame& frame)
 {
     Render::Frame::SceneCanvas& canvas = *frame.canvas;
     const Render::Pass3D& pass = frame.drawPass;
-    const int frames = frame.drawFrames;
     Kernel::WorldState& world = *frame.context.world;
     Kernel::GameDrawTailState& tail = FrameTail(frame);
     const float clock = static_cast<float>(std::chrono::duration<double, std::milli>(canvas.frameClock).count());
     Actors::Drawing::ItemSpecialDrawContext special;
     Actors::Drawing::ItemDrawContext itemContext;
-    FillTheItemContexts(frame, special, itemContext, canvas.frameClock, frames);
+    FillTheItemContexts(frame, special, itemContext, canvas.frameClock);
     const auto view = Render::ViewRows(pass.view);
-    const Joints::JointDrawResources jointResources{FrameCloth(frame).random, FrameSpritesForDraw(frame), frames > 0,
-                                                    clock, &world.Time()};
+    const Joints::JointDrawResources jointResources{FrameCloth(frame).random, FrameSpritesForDraw(frame), true, clock,
+                                                    &world.Time()};
     TailAttributeQuery attributes(*MapTerrain(frame).attributes);
     const Kernel::GameObjectPass kalimaPass{.map = static_cast<std::uint8_t>(world.CurrentMap()),
                                             .originalFrame = false,
@@ -322,7 +301,6 @@ StageResult RunTheEyePasses(GameFrame& frame)
     const EyePassDraw draw{.frame = frame,
                            .canvas = canvas,
                            .pass = pass,
-                           .frames = frames,
                            .world = world,
                            .runtime = world.States(),
                            .tail = tail,

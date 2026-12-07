@@ -93,7 +93,6 @@ struct SceneDraw
 {
     SceneId scene = SceneId::Loading;
     Duration clock{};
-    float alpha = 0.0f;
     bool frameOpen = false;
 };
 
@@ -110,7 +109,6 @@ struct Stage
     std::set<SceneId> typing;
     // HoldsTheLastFrame.
     std::set<SceneId> holding;
-    std::map<SceneId, int> heldNotifications;
     // How many times each scene ran PrepareFrame.
     std::map<SceneId, int> prepared;
     std::optional<SceneId> failingEnter;
@@ -162,11 +160,11 @@ public:
         }
     }
 
-    void Render(SceneCanvas& canvas, float alpha) override
+    void Render(SceneCanvas& canvas) override
     {
         Note("render");
-        m_stage.draws.push_back(SceneDraw{
-            .scene = m_id, .clock = canvas.frameClock, .alpha = alpha, .frameOpen = m_stage.target.FrameOpen()});
+        m_stage.draws.push_back(
+            SceneDraw{.scene = m_id, .clock = canvas.frameClock, .frameOpen = m_stage.target.FrameOpen()});
         if (const auto found = m_stage.failingRender.find(m_id); found != m_stage.failingRender.end())
         {
             m_failure = found->second;
@@ -215,11 +213,6 @@ public:
     [[nodiscard]] bool HoldsTheLastFrame() const override
     {
         return m_stage.holding.contains(m_id);
-    }
-
-    void OnFrameHeld() override
-    {
-        ++m_stage.heldNotifications[m_id];
     }
 
 private:
@@ -349,14 +342,13 @@ TEST(SceneManagerTest, PollFailureStopsSceneOperationsAndPreservesTheFirstDiagno
     tested.manager.Poll();
     tested.manager.Step(tested.input);
     tested.manager.Step(tested.input);
-    tested.manager.Render(0.5f);
+    tested.manager.Render();
     tested.manager.Request(SceneId::Login);
     EXPECT_TRUE(tested.manager.HoldsTheLastFrame());
     EXPECT_EQ(tested.manager.Failure(), tested.pollFailure);
     EXPECT_EQ(tested.manager.Current(), SceneId::Loading);
     EXPECT_EQ(tested.stage.journal, (std::vector<std::string>{"enter Loading"}));
     EXPECT_TRUE(tested.stage.target.frames.empty());
-    EXPECT_EQ(tested.stage.heldNotifications[SceneId::Loading], 0);
     tested.pollFailure = "otro error";
     tested.manager.Poll();
     EXPECT_EQ(tested.polls, 1);
@@ -395,7 +387,7 @@ TEST(SceneManagerTest, APollFailureBeforeStartCannotBeClearedByStart)
             EXPECT_EQ(started.Error(), "primero");
         }
         manager.Step(InputState{});
-        manager.Render(0.5f);
+        manager.Render();
         manager.Request(SceneId::Login);
         EXPECT_TRUE(manager.HoldsTheLastFrame());
         manager.Poll();
@@ -404,7 +396,6 @@ TEST(SceneManagerTest, APollFailureBeforeStartCannotBeClearedByStart)
         EXPECT_EQ(polls, 1);
         EXPECT_TRUE(stage.created.empty());
         EXPECT_TRUE(stage.journal.empty());
-        EXPECT_TRUE(stage.heldNotifications.empty());
         EXPECT_TRUE(stage.target.frames.empty());
     }
     EXPECT_TRUE(stage.textures.loaded.empty());
@@ -634,7 +625,7 @@ TEST(SceneManagerTest, AFailedEnterStopsWithItsError)
 
     const std::size_t events = tested.stage.journal.size();
     tested.manager.Step(tested.input);
-    tested.manager.Render(0.0f);
+    tested.manager.Render();
     EXPECT_EQ(tested.stage.journal.size(), events);
     EXPECT_TRUE(tested.stage.target.frames.empty());
 }
@@ -649,7 +640,7 @@ TEST(SceneManagerTest, ARenderFailureStopsTheSceneWithoutPresenting)
     ASSERT_TRUE(tested.manager.Start(SceneId::Loading).HasValue());
     tested.stage.next[SceneId::Loading] = SceneId::Login;
 
-    tested.manager.Render(0.0f);
+    tested.manager.Render();
 
     ASSERT_EQ(tested.manager.Failure(), std::optional<std::string>("0x5fc353: falta el pasto"));
     EXPECT_EQ(tested.manager.Current(), SceneId::Loading);
@@ -661,7 +652,7 @@ TEST(SceneManagerTest, ARenderFailureStopsTheSceneWithoutPresenting)
     EXPECT_TRUE(tested.manager.HoldsTheLastFrame());
 
     tested.manager.Step(tested.input);
-    tested.manager.Render(0.0f);
+    tested.manager.Render();
     EXPECT_EQ(tested.stage.journal, (std::vector<std::string>{"enter Loading", "render Loading"}));
     EXPECT_EQ(tested.stage.target.frames.size(), 1u);
 }
@@ -675,7 +666,7 @@ TEST(SceneManagerTest, AStepFailureStopsTheSceneBeforeItsRequest)
     tested.stage.next[SceneId::Loading] = SceneId::Login;
 
     tested.manager.Step(tested.input);
-    tested.manager.Render(0.0f);
+    tested.manager.Render();
 
     ASSERT_EQ(tested.manager.Failure(), std::optional<std::string>("0x636290: falta algo"));
     EXPECT_EQ(tested.manager.Current(), SceneId::Loading);
@@ -726,7 +717,7 @@ TEST(SceneManagerTest, TheDrawHooksRunAroundTheSceneDraw)
 {
     Harness tested;
     ASSERT_TRUE(tested.manager.Start(FirstScene).HasValue());
-    tested.manager.Render(0.0f);
+    tested.manager.Render();
 
     ASSERT_EQ(tested.drawHooks.size(), 2u);
     EXPECT_FALSE(tested.drawHooks[0].after);
@@ -748,7 +739,7 @@ TEST(SceneManagerTest, ADrawHookFailureStopsTheSceneWithoutPresenting)
         Harness tested;
         ASSERT_TRUE(tested.manager.Start(FirstScene).HasValue());
         tested.beforeDrawFailure = "0x6381c7: sin hora";
-        tested.manager.Render(0.0f);
+        tested.manager.Render();
         EXPECT_EQ(tested.manager.Failure(), std::optional<std::string>("0x6381c7: sin hora"));
         EXPECT_TRUE(tested.stage.target.frames.empty());
         EXPECT_EQ(tested.stage.journal, (std::vector<std::string>{"enter Loading"}));
@@ -757,11 +748,11 @@ TEST(SceneManagerTest, ADrawHookFailureStopsTheSceneWithoutPresenting)
     Harness tested;
     ASSERT_TRUE(tested.manager.Start(FirstScene).HasValue());
     tested.afterDrawFailure = "0x63b150: sin disco";
-    tested.manager.Render(0.0f);
+    tested.manager.Render();
     EXPECT_EQ(tested.manager.Failure(), std::optional<std::string>("0x63b150: sin disco"));
     ASSERT_EQ(tested.stage.target.frames.size(), 1u);
     EXPECT_FALSE(tested.stage.target.frames[0].presented);
-    tested.manager.Render(0.0f);
+    tested.manager.Render();
     EXPECT_EQ(tested.drawHooks.size(), 2u);
 }
 
@@ -785,7 +776,7 @@ TEST(SceneManagerTest, TheHeldFrameRunsTheDrawHooksWithoutTheSceneOrThePresent)
         EXPECT_FALSE(tested.stage.target.frames[0].presented);
         EXPECT_TRUE(tested.stage.target.frames[0].discarded);
         EXPECT_FALSE(tested.manager.Failure().has_value());
-        tested.manager.Render(0.0f);
+        tested.manager.Render();
         ASSERT_EQ(tested.stage.target.frames.size(), 2u);
         EXPECT_TRUE(tested.stage.target.frames[1].presented);
     }
@@ -836,7 +827,7 @@ TEST(SceneManagerTest, PollFailureAfterFailedEnterWinsAndRemainsTerminal)
     tested.pollFailure = "otro fallo de Poll";
     tested.manager.Poll();
     tested.manager.Step(tested.input);
-    tested.manager.Render(0.5f);
+    tested.manager.Render();
     tested.manager.Request(SceneId::Loading);
     EXPECT_TRUE(tested.manager.HoldsTheLastFrame());
     EXPECT_EQ(tested.manager.Failure(), "falló Poll después de Enter");
@@ -958,14 +949,14 @@ TEST(SceneManagerTest, PollsTheNetworkOncePerFrame)
 TEST(SceneManagerTest, RendersBetweenBeginAndPresent)
 {
     Harness tested;
-    tested.manager.Render(0.0f);
+    tested.manager.Render();
     EXPECT_TRUE(tested.stage.target.frames.empty()) << "sin escena no hay frame";
     ASSERT_TRUE(tested.manager.Start(FirstScene).HasValue());
     tested.clock.Advance(milliseconds{1234});
 
-    tested.manager.Render(0.25f);
+    tested.manager.Render();
     tested.clock.Advance(milliseconds{40});
-    tested.manager.Render(0.5f);
+    tested.manager.Render();
 
     ASSERT_EQ(tested.stage.target.frames.size(), 2u);
     EXPECT_EQ(tested.stage.target.frames[0].clock, milliseconds{1234});
@@ -975,9 +966,7 @@ TEST(SceneManagerTest, RendersBetweenBeginAndPresent)
     ASSERT_EQ(tested.stage.draws.size(), 2u);
     EXPECT_TRUE(tested.stage.draws[0].frameOpen);
     EXPECT_EQ(tested.stage.draws[0].clock, milliseconds{1234});
-    EXPECT_EQ(tested.stage.draws[0].alpha, 0.25f);
     EXPECT_TRUE(tested.stage.draws[1].frameOpen);
-    EXPECT_EQ(tested.stage.draws[1].alpha, 0.5f);
 }
 // P-C61: the end of each loop runs afterSceneFrame with the clock, with the frame drawn or held (the original runs
 // the frame without presenting it), and not without a scene or with an error.
@@ -990,7 +979,7 @@ TEST(SceneManagerTest, FinishingTheLoopRunsAfterTheFrame)
     EXPECT_TRUE(tested.afterFrames.empty()) << "el Start no termina una vuelta";
     tested.clock.Advance(milliseconds{1234});
 
-    tested.manager.Render(0.0f);
+    tested.manager.Render();
     EXPECT_TRUE(tested.afterFrames.empty()) << "el dibujo solo no termina la vuelta";
     tested.manager.FinishTheLoop();
     tested.stage.holding.insert(SceneId::Loading);
@@ -1002,7 +991,7 @@ TEST(SceneManagerTest, FinishingTheLoopRunsAfterTheFrame)
 
     tested.stage.holding.clear();
     tested.stage.failingRender[SceneId::Loading] = "0x5fc353: falta el pasto";
-    tested.manager.Render(0.0f);
+    tested.manager.Render();
     ASSERT_TRUE(tested.manager.Failure().has_value());
     tested.manager.FinishTheLoop();
     EXPECT_EQ(tested.afterFrames.size(), 2u);
@@ -1068,24 +1057,6 @@ TEST(SceneManagerTest, SaysWhenTheSceneHoldsTheLastFrame)
 
     EXPECT_TRUE(tested.manager.HoldsTheLastFrame());
 }
-// The query that prevents the Render also notifies the scene, even without an intermediate Step.
-TEST(SceneManagerTest, OnlyAHeldFrameNotifiesTheCurrentScene)
-{
-    Harness tested;
-    EXPECT_FALSE(tested.manager.HoldsTheLastFrame());
-    EXPECT_TRUE(tested.stage.heldNotifications.empty());
-    ASSERT_TRUE(tested.manager.Start(FirstScene).HasValue());
-    EXPECT_FALSE(tested.manager.HoldsTheLastFrame());
-    EXPECT_TRUE(tested.stage.heldNotifications.empty());
-    tested.stage.holding.insert(SceneId::Loading);
-    EXPECT_TRUE(tested.manager.HoldsTheLastFrame());
-    EXPECT_EQ(tested.stage.heldNotifications[SceneId::Loading], 1);
-    EXPECT_TRUE(tested.manager.HoldsTheLastFrame());
-    EXPECT_EQ(tested.stage.heldNotifications[SceneId::Loading], 2);
-    tested.stage.holding.clear();
-    EXPECT_FALSE(tested.manager.HoldsTheLastFrame());
-    EXPECT_EQ(tested.stage.heldNotifications[SceneId::Loading], 2);
-}
 
 // 0x6371a0 reads what it decides at the start of each frame: PrepareFrame runs once per frame, the first time it is
 // asked, and asking again or drawing does not run it again. Poll and Step start another frame, and Render ends it.
@@ -1097,10 +1068,10 @@ TEST(SceneManagerTest, PreparesTheFrameOncePerFrame)
 
     EXPECT_FALSE(tested.manager.HoldsTheLastFrame());
     EXPECT_FALSE(tested.manager.HoldsTheLastFrame());
-    tested.manager.Render(0.0f);
+    tested.manager.Render();
     EXPECT_EQ(tested.stage.prepared[SceneId::Loading], 1);
 
-    tested.manager.Render(0.0f);
+    tested.manager.Render();
     EXPECT_EQ(tested.stage.prepared[SceneId::Loading], 2) << "un Render sin preguntar también lee";
 
     tested.manager.Poll();
@@ -1191,7 +1162,7 @@ TEST(SceneManagerTest, TheMosaicStaysUntilTheCounterIsThirty)
         manager.Poll();
         if (!manager.HoldsTheLastFrame())
         {
-            manager.Render(0.0f);
+            manager.Render();
         }
     };
     ASSERT_TRUE(manager.Start(SceneId::WorldLoading).HasValue());
@@ -1310,7 +1281,7 @@ public:
         }
     }
 
-    void Render(SceneCanvas& /*canvas*/, float /*alpha*/) override {}
+    void Render(SceneCanvas& /*canvas*/) override {}
 
     void Leave() override {}
 
@@ -1427,7 +1398,7 @@ TEST(SceneManagerTest, GameSelectionGameHoldsAndReloadsAgain)
         manager.Poll();
         if (!manager.HoldsTheLastFrame())
         {
-            manager.Render(0.0f);
+            manager.Render();
         }
     };
     ASSERT_TRUE(manager.Start(SceneId::WorldLoading).HasValue());

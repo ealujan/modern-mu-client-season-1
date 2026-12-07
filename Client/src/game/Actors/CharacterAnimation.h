@@ -18,7 +18,6 @@ class StepTime;
 
 namespace Client::Actors
 {
-class PlayerActionSpeeds;
 struct CharacterAnimation
 {
     Models::AnimationState body;
@@ -42,10 +41,4 @@ struct CharacterAnimation
 // 0x508f00 advanced.
 GAME_API void StepCharacterAttachments(CharacterAnimation& animation, const Kernel::CharacterAppearance& appearance,
                                        const Models::IModelLibrary& models, const Kernel::StepTime& time);
-
-// The body posed between two steps: `alpha` of one more step (Models::Interpolated). Without the
-// action in Player.bmd, the step's.
-[[nodiscard]] GAME_API Models::AnimationState BodyBetweenSteps(const CharacterAnimation& animation,
-                                                               const Models::IModelLibrary& models, float alpha,
-                                                               const PlayerActionSpeeds* speeds = nullptr);
 } // namespace Client::Actors

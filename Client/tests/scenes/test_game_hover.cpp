@@ -84,7 +84,7 @@ protected:
         m_tail->floorItems[index].seen = seen;
     }
 
-    Client::Core::Expected<void, std::string> Draw(bool altDown = false, bool projecting = false)
+    Client::Core::Expected<void, std::string> Draw(bool altDown = false)
     {
         GameHoverContext context{.world = *m_world,
                                  .chat = m_world->States().chat,
@@ -96,8 +96,7 @@ protected:
                                  .altNames = m_altNames,
                                  .altDown = altDown,
                                  .sprites = m_sprites,
-                                 .text = m_text,
-                                 .projecting = projecting};
+                                 .text = m_text};
         return Client::Hud::DrawTheHover(context);
     }
 
@@ -287,15 +286,4 @@ TEST_F(GameHoverTest, ThePickedFloorItemIsSkippedWithAlt)
     EXPECT_EQ(Bubbles()[0].owner, Guard);
 }
 
-// An intermediate MuRet drawing does not write the bubbles; the monster's name comes out anyway.
-TEST_F(GameHoverTest, AProjectedDrawWritesNoBubble)
-{
-    m_targets[1] = static_cast<std::int32_t>(Guard);
-    ASSERT_TRUE(Draw(false, true).HasValue());
-    EXPECT_FALSE(Bubbles()[0].owner.has_value());
-    m_targets[1] = None;
-    m_targets[2] = static_cast<std::int32_t>(Monster);
-    ASSERT_TRUE(Draw(false, true).HasValue());
-    EXPECT_EQ(m_text.texts.size(), 1U);
-}
 } // namespace

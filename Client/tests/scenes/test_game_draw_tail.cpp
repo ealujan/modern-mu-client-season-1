@@ -196,7 +196,7 @@ TEST(GameDrawTailTest, GroundOnlyEffectsPublishVisibilityWithoutLookingForModels
         effects[i].alive = true;
         effects[i].type = static_cast<std::int16_t>(0x61d + i);
     }
-    Client::Effects::DrawModelEffects(batch, models, effects, Client::Terrain::SphereFrustum{}, nullptr, {}, 0.0f);
+    Client::Effects::DrawModelEffects(batch, models, effects, Client::Terrain::SphereFrustum{}, nullptr, {});
     EXPECT_EQ(models.lookups, 0);
     for (const auto& effect : effects)
         EXPECT_TRUE(effect.seen);
@@ -922,7 +922,7 @@ TEST(GameDrawTailTest, GroundModelEffectsRenderBeforeRestoringOpaqueStateWithout
     effect.subtype = 3;
     effect.transform.position = {1000, 2000, 3000};
     ASSERT_TRUE(
-        Client::Effects::DrawGameModelEffects(batch, models, std::span(&effect, 1), frustum, nullptr, {}, 0, resources)
+        Client::Effects::DrawGameModelEffects(batch, models, std::span(&effect, 1), frustum, nullptr, {}, resources)
             .HasValue());
     ASSERT_EQ(batch.Vertices().size(), 294u);
     EXPECT_EQ(batch.State().texture->value, 0x6ad);
@@ -934,7 +934,7 @@ TEST(GameDrawTailTest, GroundModelEffectsRenderBeforeRestoringOpaqueStateWithout
     effect.textureFrame = 7;
     effect.light = {0.25f, 0.5f, 0.75f};
     ASSERT_TRUE(
-        Client::Effects::DrawGameModelEffects(batch, models, std::span(&effect, 1), frustum, nullptr, {}, 0, resources)
+        Client::Effects::DrawGameModelEffects(batch, models, std::span(&effect, 1), frustum, nullptr, {}, resources)
             .HasValue());
     ASSERT_EQ(batch.Vertices().size(), 54u);
     EXPECT_EQ(batch.State().texture->value, 0x692);
@@ -963,7 +963,7 @@ TEST(GameDrawTailTest, TheSiegeEffectsDrawOnlyTheAuraThroughItsModel)
         effect.type = type;
         effect.transform.position = {1000, 2000, 300};
         const auto drawn = Client::Effects::DrawGameModelEffects(
-            batch, models, std::span(&effect, 1), Client::Terrain::SphereFrustum{}, nullptr, {}, 0, resources);
+            batch, models, std::span(&effect, 1), Client::Terrain::SphereFrustum{}, nullptr, {}, resources);
         ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
         EXPECT_TRUE(effect.seen);
         EXPECT_EQ(models.lookups > 0, type == 0x134);
@@ -1018,7 +1018,7 @@ TEST(GameDrawTailTest, TheCrywolfEffectsDrawThroughTheirModelsOrNotAtAll)
             effect.transform.position = {1000, 2000, 300};
             Client::Render::ModelBatch batch;
             const auto result = Client::Effects::DrawGameModelEffects(
-                batch, models, std::span(&effect, 1), Client::Terrain::SphereFrustum{}, nullptr, {}, 0, mode);
+                batch, models, std::span(&effect, 1), Client::Terrain::SphereFrustum{}, nullptr, {}, mode);
             ASSERT_TRUE(result.HasValue()) << result.Error();
             EXPECT_TRUE(effect.seen);
             EXPECT_TRUE(batch.Vertices().empty());
@@ -1056,7 +1056,7 @@ TEST(GameDrawTailTest, TheHighEffectsDrawThroughTheirModelsOrNotAtAll)
         effect.transform.position = {1000, 2000, 300};
         Client::Render::ModelBatch batch;
         const auto result = Client::Effects::DrawGameModelEffects(batch, models, std::span(&effect, 1),
-                                                                  Client::Terrain::SphereFrustum{}, nullptr, {}, 0, 0);
+                                                                  Client::Terrain::SphereFrustum{}, nullptr, {}, 0);
         ASSERT_TRUE(result.HasValue()) << result.Error();
         EXPECT_TRUE(effect.seen);
         EXPECT_TRUE(batch.Vertices().empty());
@@ -1274,7 +1274,7 @@ TEST(GameDrawTailTest, ModelEffectPublishesItsPoseBeforeGeometryAndNeverForGroun
         return Client::Core::Unexpected(std::string("pose fixture"));
     };
     const auto result =
-        Client::Effects::DrawGameModelEffects(batch, models, std::span(&effect, 1), frustum, nullptr, {}, 0, resources);
+        Client::Effects::DrawGameModelEffects(batch, models, std::span(&effect, 1), frustum, nullptr, {}, resources);
     ASSERT_FALSE(result.HasValue());
     EXPECT_EQ(result.Error(), "pose fixture");
     EXPECT_EQ(poses, 1);
@@ -1287,13 +1287,13 @@ TEST(GameDrawTailTest, ModelEffectPublishesItsPoseBeforeGeometryAndNeverForGroun
     };
     effect.alpha = 0;
     ASSERT_TRUE(
-        Client::Effects::DrawGameModelEffects(batch, models, std::span(&effect, 1), frustum, nullptr, {}, 0, resources)
+        Client::Effects::DrawGameModelEffects(batch, models, std::span(&effect, 1), frustum, nullptr, {}, resources)
             .HasValue());
     EXPECT_EQ(poses, 1);
     effect.type = 0xcf;
     effect.subtype = 3;
     ASSERT_TRUE(
-        Client::Effects::DrawGameModelEffects(batch, models, std::span(&effect, 1), frustum, nullptr, {}, 0, resources)
+        Client::Effects::DrawGameModelEffects(batch, models, std::span(&effect, 1), frustum, nullptr, {}, resources)
             .HasValue());
     EXPECT_EQ(poses, 1);
 }
@@ -1312,18 +1312,18 @@ TEST(GameDrawTailTest, TheEarthquakeBurstDrawsFlashingBmdThroughTheGenericPath)
     burst.transform.scale = 0.5f;
     Client::Render::ModelBatch batch;
     const auto drawn =
-        Client::Effects::DrawGameModelEffects(batch, models, std::span(&burst, 1), frustum, nullptr, {}, 0, 0);
+        Client::Effects::DrawGameModelEffects(batch, models, std::span(&burst, 1), frustum, nullptr, {}, 0);
     ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
     EXPECT_FALSE(batch.Vertices().empty());
     Client::Render::ModelBatch secondary;
     const auto drawnAgain =
-        Client::Effects::DrawGameModelEffects(secondary, models, std::span(&burst, 1), frustum, nullptr, {}, 0, 1);
+        Client::Effects::DrawGameModelEffects(secondary, models, std::span(&burst, 1), frustum, nullptr, {}, 1);
     ASSERT_TRUE(drawnAgain.HasValue()) << drawnAgain.Error();
     EXPECT_EQ(secondary.Vertices().size(), batch.Vertices().size());
     burst.objectState.blendMesh = -1;
     Client::Render::ModelBatch excluded;
     const auto skipped =
-        Client::Effects::DrawGameModelEffects(excluded, models, std::span(&burst, 1), frustum, nullptr, {}, 0, 1);
+        Client::Effects::DrawGameModelEffects(excluded, models, std::span(&burst, 1), frustum, nullptr, {}, 1);
     ASSERT_TRUE(skipped.HasValue()) << skipped.Error();
     EXPECT_TRUE(excluded.Vertices().empty());
     // Without flashing.bmd the mesh count is 0 (0x60dbe0): the first pass draws nothing and does not cut.
@@ -1331,7 +1331,7 @@ TEST(GameDrawTailTest, TheEarthquakeBurstDrawsFlashingBmdThroughTheGenericPath)
     models.missingModel = static_cast<std::uint16_t>(Client::Effects::EarthquakeBurstEffect);
     Client::Render::ModelBatch missing;
     const auto withoutModel =
-        Client::Effects::DrawGameModelEffects(missing, models, std::span(&burst, 1), frustum, nullptr, {}, 0, 0);
+        Client::Effects::DrawGameModelEffects(missing, models, std::span(&burst, 1), frustum, nullptr, {}, 0);
     ASSERT_TRUE(withoutModel.HasValue()) << withoutModel.Error();
     EXPECT_TRUE(missing.Vertices().empty());
 }
@@ -1354,7 +1354,7 @@ TEST(GameDrawTailTest, TheHorseEarthquakeIsInvisibleAndItsCracksDrawTheirMesh)
         quake.life = life;
         quake.transform.scale = 0.9f;
         const auto drawn =
-            Client::Effects::DrawGameModelEffects(batch, models, std::span(&quake, 1), frustum, nullptr, {}, 0, 0);
+            Client::Effects::DrawGameModelEffects(batch, models, std::span(&quake, 1), frustum, nullptr, {}, 0);
         ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
         EXPECT_EQ(models.lookups, 0);
         EXPECT_TRUE(batch.Vertices().empty());
@@ -1372,14 +1372,14 @@ TEST(GameDrawTailTest, TheHorseEarthquakeIsInvisibleAndItsCracksDrawTheirMesh)
         crack.life = 35;
         crack.transform.scale = 1.5f;
         const auto drawn =
-            Client::Effects::DrawGameModelEffects(batch, models, std::span(&crack, 1), frustum, nullptr, {}, 0, 0);
+            Client::Effects::DrawGameModelEffects(batch, models, std::span(&crack, 1), frustum, nullptr, {}, 0);
         ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
         EXPECT_EQ(batch.Vertices().size(), 3u);
 
         crack.renderFlags = Client::Effects::CrackRenderFlags;
         Client::Render::ModelBatch flagged;
         const auto dark =
-            Client::Effects::DrawGameModelEffects(flagged, models, std::span(&crack, 1), frustum, nullptr, {}, 0, 0);
+            Client::Effects::DrawGameModelEffects(flagged, models, std::span(&crack, 1), frustum, nullptr, {}, 0);
         ASSERT_TRUE(dark.HasValue()) << dark.Error();
         EXPECT_EQ(flagged.Vertices().size(), 3u);
         ASSERT_FALSE(flagged.Commands().empty());
@@ -1435,7 +1435,7 @@ TEST(GameDrawTailTest, TheWizardEffectsTakeTheirBodyPass)
         effect.renderFlags = tested.renderFlags;
         effect.light = Light;
         const auto drawn =
-            Client::Effects::DrawGameModelEffects(batch, models, std::span(&effect, 1), frustum, nullptr, {}, 0, 0);
+            Client::Effects::DrawGameModelEffects(batch, models, std::span(&effect, 1), frustum, nullptr, {}, 0);
         ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
         ASSERT_EQ(batch.Vertices().size(), 3u);
         std::size_t drawing = 0;
@@ -1486,7 +1486,7 @@ TEST(GameDrawTailTest, OnlyTheShieldOfSubtypeOneTakesTheChromePassBeforeTheCommo
         shield.objectState.blendMesh = 0; // 0x51921a
         shield.light = {0.25f, 0.25f, 0.25f};
         const auto drawn =
-            Client::Effects::DrawGameModelEffects(batch, models, std::span(&shield, 1), frustum, nullptr, {}, 0, 0);
+            Client::Effects::DrawGameModelEffects(batch, models, std::span(&shield, 1), frustum, nullptr, {}, 0);
         ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
         for (const Client::Render::ModelDrawCommand& command : batch.Commands())
             if (command.operation == Client::Render::ModelStateOperation::Draw && command.vertexCount != 0)
@@ -1544,7 +1544,7 @@ TEST(GameDrawTailTest, TheMeteorRockAndItsShellTakeTheirOwnPasses)
     rock.objectState.uv = {0.5f, 0.25f};
     Client::Render::ModelBatch batch;
     const auto drawn =
-        Client::Effects::DrawGameModelEffects(batch, models, std::span(&rock, 1), frustum, nullptr, {}, 0, resources);
+        Client::Effects::DrawGameModelEffects(batch, models, std::span(&rock, 1), frustum, nullptr, {}, resources);
     ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
     const auto rockPasses = passes(batch);
     ASSERT_EQ(rockPasses.size(), 2u);
@@ -1558,7 +1558,7 @@ TEST(GameDrawTailTest, TheMeteorRockAndItsShellTakeTheirOwnPasses)
     shell.type = 0x13e;
     Client::Render::ModelBatch shellBatch;
     const auto swayed = Client::Effects::DrawGameModelEffects(shellBatch, models, std::span(&shell, 1), frustum,
-                                                              nullptr, {}, 0, resources);
+                                                              nullptr, {}, resources);
     ASSERT_TRUE(swayed.HasValue()) << swayed.Error();
     const auto shellPasses = passes(shellBatch);
     ASSERT_EQ(shellPasses.size(), 1u);
@@ -1568,7 +1568,7 @@ TEST(GameDrawTailTest, TheMeteorRockAndItsShellTakeTheirOwnPasses)
 
     Client::Render::ModelBatch clockless;
     const auto cut =
-        Client::Effects::DrawGameModelEffects(clockless, models, std::span(&shell, 1), frustum, nullptr, {}, 0, 0);
+        Client::Effects::DrawGameModelEffects(clockless, models, std::span(&shell, 1), frustum, nullptr, {}, 0);
     ASSERT_FALSE(cut.HasValue());
     EXPECT_TRUE(cut.Error().starts_with("0x443605")) << cut.Error();
 }
@@ -1604,7 +1604,7 @@ TEST(GameDrawTailTest, TheDarkBodyDarkensItsBlendMeshToo)
         laser.objectState.blendMesh = tested.blendMesh;
         laser.light = {0.25f, 0.25f, 0.25f};
         const auto drawn =
-            Client::Effects::DrawGameModelEffects(batch, models, std::span(&laser, 1), frustum, nullptr, {}, 0, 0);
+            Client::Effects::DrawGameModelEffects(batch, models, std::span(&laser, 1), frustum, nullptr, {}, 0);
         ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
         ASSERT_EQ(batch.Vertices().size(), 6u);
         std::vector<ModelBlend> blends;
@@ -1643,13 +1643,12 @@ TEST(GameDrawTailTest, AHiddenModelEffectPublishesItsPoseWithoutGeometry)
         if (hidden)
             effect.objectState.hiddenMesh = Client::Kernel::HiddenObject;
         const auto drawn = Client::Effects::DrawGameModelEffects(batch, models, std::span(&effect, 1), frustum, nullptr,
-                                                                 {}, 0, resources);
+                                                                 {}, resources);
         ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
         EXPECT_EQ(batch.Vertices().empty(), hidden);
         Client::Render::ModelBatch plain;
-        ASSERT_TRUE(
-            Client::Effects::DrawGameModelEffects(plain, models, std::span(&effect, 1), frustum, nullptr, {}, 0, 0)
-                .HasValue());
+        ASSERT_TRUE(Client::Effects::DrawGameModelEffects(plain, models, std::span(&effect, 1), frustum, nullptr, {}, 0)
+                        .HasValue());
         EXPECT_EQ(plain.Vertices().empty(), hidden);
     }
     EXPECT_EQ(poses, 2);
@@ -1663,26 +1662,26 @@ TEST(GameDrawTailTest, ModelEffectNonzeroModeFiltersBlendMeshBeforeDispatchingIt
     Client::Effects::ModelEffect effect;
     effect.alive = true;
     effect.type = 0x14e;
-    ASSERT_TRUE(Client::Effects::DrawGameModelEffects(batch, missing, std::span(&effect, 1), frustum, nullptr, {}, 0, 1)
+    ASSERT_TRUE(Client::Effects::DrawGameModelEffects(batch, missing, std::span(&effect, 1), frustum, nullptr, {}, 1)
                     .HasValue());
     EXPECT_TRUE(effect.seen);
     EXPECT_EQ(missing.lookups, 0);
     EXPECT_TRUE(batch.Commands().empty());
     effect.objectState.blendMesh = -3;
-    ASSERT_TRUE(Client::Effects::DrawGameModelEffects(batch, missing, std::span(&effect, 1), frustum, nullptr, {}, 0, 1)
+    ASSERT_TRUE(Client::Effects::DrawGameModelEffects(batch, missing, std::span(&effect, 1), frustum, nullptr, {}, 1)
                     .HasValue());
     EXPECT_EQ(missing.lookups, 0);
     effect.objectState.blendMesh = 2;
     const auto withoutMeshes =
-        Client::Effects::DrawGameModelEffects(batch, missing, std::span(&effect, 1), frustum, nullptr, {}, 0, 1);
+        Client::Effects::DrawGameModelEffects(batch, missing, std::span(&effect, 1), frustum, nullptr, {}, 1);
     ASSERT_TRUE(withoutMeshes.HasValue()) << withoutMeshes.Error();
     TriangleModels oneMesh;
-    ASSERT_TRUE(Client::Effects::DrawGameModelEffects(batch, oneMesh, std::span(&effect, 1), frustum, nullptr, {}, 0, 1)
+    ASSERT_TRUE(Client::Effects::DrawGameModelEffects(batch, oneMesh, std::span(&effect, 1), frustum, nullptr, {}, 1)
                     .HasValue());
     EXPECT_TRUE(batch.Commands().empty());
     effect.type = -1;
     const auto invalid =
-        Client::Effects::DrawGameModelEffects(batch, missing, std::span(&effect, 1), frustum, nullptr, {}, 0, 1);
+        Client::Effects::DrawGameModelEffects(batch, missing, std::span(&effect, 1), frustum, nullptr, {}, 1);
     ASSERT_FALSE(invalid.HasValue());
     EXPECT_NE(invalid.Error().find("0x52d68c"), std::string::npos);
 }
@@ -1702,7 +1701,7 @@ TEST(GameDrawTailTest, AnUnloadedModelDoesNotAbortTheRestOfTheSecondPass)
     effects[1].objectState.blendMesh = 1;
     effects[1].transform.scale = 1;
 
-    const auto drawn = Client::Effects::DrawGameModelEffects(batch, models, effects, frustum, nullptr, {}, 0, 1);
+    const auto drawn = Client::Effects::DrawGameModelEffects(batch, models, effects, frustum, nullptr, {}, 1);
     ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
     EXPECT_TRUE(effects[1].seen);
     EXPECT_EQ(batch.Vertices().size(), 3u);
@@ -1719,8 +1718,8 @@ TEST(GameDrawTailTest, MirroredModelEffectDrawsTwiceAndRetainsItsSecondHeight)
     effect.transform.scale = 1;
     effect.transform.position.z = 100;
     effect.start.z = 20; // +184.
-    ASSERT_TRUE(Client::Effects::DrawGameModelEffects(batch, models, std::span(&effect, 1), frustum, nullptr, {}, 0)
-                    .HasValue());
+    ASSERT_TRUE(
+        Client::Effects::DrawGameModelEffects(batch, models, std::span(&effect, 1), frustum, nullptr, {}).HasValue());
     ASSERT_EQ(batch.Vertices().size(), 6u);
     EXPECT_FLOAT_EQ(batch.Vertices()[0].position.z, 100);
     EXPECT_FLOAT_EQ(batch.Vertices()[3].position.z, 340); // (20+400) -(100-20).
@@ -1782,7 +1781,7 @@ TEST(GameDrawTailTest, ModelEffectBodyUsesTheDummyBonePublishedByThePrecedingMod
     { return Client::Actors::Drawing::PublishPose(carry, models, object, true); };
     resources.posedMeshes = [&]() -> std::span<const Client::Models::SkinnedMesh> { return carry.meshes; };
     ASSERT_TRUE(
-        Client::Effects::DrawGameModelEffects(batch, models, effects, frustum, nullptr, {}, 0, resources).HasValue());
+        Client::Effects::DrawGameModelEffects(batch, models, effects, frustum, nullptr, {}, resources).HasValue());
     ASSERT_EQ(batch.Vertices().size(), 6u);
     // 0x4eb860 with the flag at 1 does not rewrite the dummy (0x4eb973): the previous one's matrix, already in the
     // world, stays (its origin is 0), and 0x4ebc80 with Translate at 0 does not add the second's origin.
@@ -1807,7 +1806,7 @@ TEST(GameDrawTailTest, LegacyModelEffectsConsumeTheSamePublishedDummyBone)
     { return Client::Actors::Drawing::PublishPose(carry, models, object, true); };
     const Client::Actors::Drawing::TailMeshProvider posedMeshes = [&]() -> std::span<const Client::Models::SkinnedMesh>
     { return carry.meshes; };
-    ASSERT_TRUE(Client::Effects::DrawModelEffects(batch, models, effects, frustum, nullptr, {}, 0, onPose, posedMeshes)
+    ASSERT_TRUE(Client::Effects::DrawModelEffects(batch, models, effects, frustum, nullptr, {}, onPose, posedMeshes)
                     .HasValue());
     ASSERT_EQ(batch.Vertices().size(), 6u);
     EXPECT_EQ(batch.Vertices()[3].position,

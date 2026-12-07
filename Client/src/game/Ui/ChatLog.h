@@ -21,7 +21,7 @@
 // from WinMain (vtable 0x6b8dd0) and that 0x555190 adds to before the old area. Its entries go in a std::deque of
 // 0x11c bytes, the newest first (push_front). What its functions read from outside (the log's place, 0x6c7a88, and F2,
 // 0x6c8dd1) comes in ChatModes; what the draw and the step write and lasts (the place, the size, the bar, the buttons
-// and the blink), in ChatLogFrame, which the game copies in its intermediate draws.
+// and the blink), in ChatLogFrame.
 namespace Client::Ui
 {
 // +0x40: the window's id, from the counter 0x5762eb0 (0x459ef0). *Inferred*: before this one WinMain builds eight

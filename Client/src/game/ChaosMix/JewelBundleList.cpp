@@ -518,11 +518,7 @@ BundleListStep StepTheBundleList(const Ui::GameUiContext& context, ChaosMix::Jew
 Core::Expected<void, std::string> DrawTheBundleList(Ui::GameHudContext& context, ChaosMix::JewelMixState& jewels,
                                                     std::int32_t x, std::int32_t y)
 {
-    // A MuRet intermediate draw writes neither the corner nor the bar the step reads: it draws a copy.
-    ChaosMix::JewelBundleList projected{};
-    if (context.projecting)
-        projected = jewels.bundles;
-    ChaosMix::JewelBundleList& list = context.projecting ? projected : jewels.bundles;
+    ChaosMix::JewelBundleList& list = jewels.bundles;
     // 0x45a9d0(x, y).
     list.x = x;
     list.y = y;

@@ -1,9 +1,6 @@
 #include "Camera/SceneCameras.h"
 
-#include "Core/IClock.h"
-#include "Models/Animation.h"
 #include "Render/Pass3D.h"
-#include "Camera/GameCamera.h"
 
 #include <bit>
 #include <cstdint>
@@ -40,18 +37,6 @@ Render::Camera3D LoginCamera()
     camera.fieldOfView = FieldOfView;
     camera.nearPlane = NearPlane;
     camera.farPlane = LoginFar;
-    return camera;
-}
-Render::Camera3D CameraForFrame(Camera::GameCamera& state, const Camera::GameCameraInput& input,
-                                Models::OriginalFrameCarry& frames, Core::Duration clock,
-                                Models::OriginalFramePace pace)
-{
-    const int count = frames.FramesAt(clock, pace);
-    if (count == 0)
-        return Camera::GameCameraOf(state, input);
-    Render::Camera3D camera;
-    for (int frame = 0; frame < count; ++frame)
-        camera = Camera::StepGameCamera(state, input);
     return camera;
 }
 } // namespace Client::Camera

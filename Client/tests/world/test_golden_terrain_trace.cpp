@@ -442,7 +442,7 @@ TEST_F(GoldenTerrainTrace, TheGameSceneDrawsTheCellsOfLorencia)
     Client::Tests::RecordingFrameTarget target(Client::Core::PixelSize{1024, 768});
 
     scene.PrepareFrame();
-    scene.Render(target.BeginFrame({}), 0.0f);
+    scene.Render(target.BeginFrame({}));
     target.Present();
 
     ASSERT_EQ(scene.Failure(), std::nullopt) << scene.Failure().value_or("");

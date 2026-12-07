@@ -25,10 +25,9 @@ struct EventsState;
 
 // The event object's method +4: 0x40c2d0 (Blood Castle, maps 11 to 17, +0x10 at 1, 2 or 5) and 0x405090 (Chaos Castle,
 // maps 18 to 23, +0x10 from 6 to 8), with +0x18 (the time) at 1 or more: the points of +0x20 and +0x1c, 865 and the
-// time (0x40bbf0). Chaos Castle then picks the trap area (0x6c634c) by +0x20, only if `write` (an intermediate MuRet
-// drawing does not write). Devil Square (0x40bdb0) is a ret.
+// time (0x40bbf0). Chaos Castle then picks the trap area (0x6c634c) by +0x20. Devil Square (0x40bdb0) is a ret.
 [[nodiscard]] GAME_API Core::Expected<void, std::string>
-DrawTheCastleTimeAndPoints(Ui::GameHudContext& context, EventMapObject& event, EventsState& events, bool write);
+DrawTheCastleTimeAndPoints(Ui::GameHudContext& context, EventMapObject& event, EventsState& events);
 
 // 0x632a2b: the event object's method +0x10 with box 0x8b, 0x97 or 0x9b, by its type and not by the box: the results
 // of Devil Square (0x40bdd0, the ranking of +0x24 records of +0x2c), Blood Castle (0x40c440) and Chaos Castle

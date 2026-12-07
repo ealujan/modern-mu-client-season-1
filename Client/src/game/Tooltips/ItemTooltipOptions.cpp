@@ -600,8 +600,7 @@ Core::Expected<void, std::string> WriteTheSetOptions(Frame& frame)
     if (!setOf.HasValue())
         return Core::Unexpected(setOf.Error());
     const std::uint8_t set = setOf.Value();
-    if (!context.projecting)
-        sets.byte9306 = set;
+    sets.byte9306 = set;
     if (set == 0 || set == NoSet)
         return {};
     const auto found = context.setOptions->Record(set);
@@ -611,8 +610,7 @@ Core::Expected<void, std::string> WriteTheSetOptions(Frame& frame)
     const auto byteAt = [&record](std::size_t offset) { return std::to_integer<std::uint8_t>(record[offset]); };
     if (byteAt(SetUsedByte) == NoSet)
     {
-        if (!context.projecting)
-            sets.byte9306 = 0;
+        sets.byte9306 = 0;
         return {};
     }
     const auto options = ActiveOptionsOf(record, sets, set);

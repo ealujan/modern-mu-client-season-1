@@ -50,7 +50,6 @@
 #include "Session/RuntimeStates.h"
 #include "Kernel/LoopTiming.h"
 #include "Kernel/PacingControl.h"
-#include "Kernel/PacingMode.h"
 #include "Kernel/StepTime.h"
 #include "Kernel/WorldState.h"
 #include "Session/GamePanelSet.h"
@@ -552,10 +551,10 @@ struct Harness
         return &*sessionWorld;
     }
 
-    std::vector<FrameEvent> Frame(float alpha = 0.0f)
+    std::vector<FrameEvent> Frame()
     {
         auto& canvas = target.BeginFrame(std::chrono::milliseconds{40} * steps);
-        scene->Render(canvas, alpha);
+        scene->Render(canvas);
         target.Present();
         return target.frames.back().events;
     }
@@ -601,9 +600,7 @@ struct Harness
     LoggedInSession online;
     Client::Camera::GameCamera camera;
     Client::Camera::GameCameraInput cameraInput;
-    // Smooth at 25 steps, as without a loop, until a test sets it: the decoupled pace these tests were written for,
-    // which leaves with the cleanup PR after the flip (plan #704, Task 10).
-    Client::Kernel::PacingControl pacing{.mode = Client::Kernel::PacingMode::Smooth};
+    Client::Kernel::PacingControl pacing;
     Client::FrontEnd::SelectionState* selection;
     Client::Models::ClothWorld* sharedRandom;
     RecordingFrameTarget target;
@@ -1440,7 +1437,7 @@ Client::Terrain::TerrainPolygon SelectionPolygon()
 
 // 0x63475c: each frame of the original, after the camera (0x6346ca), 0x5fbb00 leaves in the globals the trapezoid of
 // the selection's fixed point (0x6346b5..0x6346c3), which is no character, and the effective level's transition
-// (0x5fb731) with the level the camera asked for, at 0. An intermediate draw, at the same clock, does not write.
+// (0x5fb731) with the level the camera asked for, at 0. Every draw is a frame of the original and writes them again.
 TEST(CharacterSelectSceneTest, EachFrameLeavesTheTrapezoidOfItsFixedPoint)
 {
     Client::Kernel::WorldState world;
@@ -1461,8 +1458,8 @@ TEST(CharacterSelectSceneTest, EachFrameLeavesTheTrapezoidOfItsFixedPoint)
     tested.states.camera.trapezoid = {};
     tested.states.camera.trapezoidLevel.effectiveLevel = 3;
     static_cast<void>(tested.Frame());
-    EXPECT_EQ(tested.states.camera.trapezoid.x, (std::array<float, 4>{})) << "un dibujo intermedio no escribe";
-    EXPECT_EQ(tested.states.camera.trapezoidLevel.effectiveLevel, 3);
+    EXPECT_EQ(tested.states.camera.trapezoid.x, expected.x);
+    EXPECT_EQ(tested.states.camera.trapezoidLevel.effectiveLevel, 0);
     EXPECT_EQ(tested.scene->Failure(), std::nullopt);
 }
 
@@ -1841,10 +1838,10 @@ TEST(CharacterSelectSceneTest, AtSixtyTheObjectsAnimateAsFarEachSecond)
 }
 
 // At 60 the selection's camera takes the world's time (0x635ae0), and each draw is an original frame: from a game's
-// zoom it closes in half a second what the original's ten frames close (0x636008).
+// zoom it closes in half a second what the original's ten frames of 46.875 ms close (0x636008).
 TEST(CharacterSelectSceneTest, AtSixtyTheCameraZoomsOutInTheOriginalsTime)
 {
-    const auto zoomAfterHalfASecondAt = [](Client::Kernel::StepRate rate)
+    const auto zoomAfterHalfASecondAt = [](Client::Kernel::StepRate rate, Client::Core::Duration draw)
     {
         const auto world = std::make_unique<Client::Kernel::WorldState>();
         Client::FrontEnd::SelectionState selection(*world, world->States().guild);
@@ -1857,19 +1854,19 @@ TEST(CharacterSelectSceneTest, AtSixtyTheCameraZoomsOutInTheOriginalsTime)
         constexpr float GameZoom = 200.0f;
         tested.camera.zoom = GameZoom;
         const Client::Core::Duration start = std::chrono::seconds{10};
-        const Client::Core::Duration step = Client::Kernel::StepLength(rate);
-        for (Client::Core::Duration clock = step; clock <= std::chrono::milliseconds{500}; clock += step)
+        for (Client::Core::Duration clock = draw; clock <= std::chrono::milliseconds{500}; clock += draw)
         {
             auto& canvas = tested.target.BeginFrame(start + clock);
-            tested.scene->Render(canvas, 0.0f);
+            tested.scene->Render(canvas);
             tested.target.Present();
         }
         EXPECT_FALSE(tested.scene->Failure().has_value()) << *tested.scene->Failure();
         return GameZoom - tested.camera.zoom;
     };
 
-    const float original = zoomAfterHalfASecondAt(Client::Kernel::StepRate::Original);
-    const float sixty = zoomAfterHalfASecondAt(Client::Kernel::StepRate::Sixty);
+    const float original = zoomAfterHalfASecondAt(Client::Kernel::StepRate::Original, 3 * Client::Kernel::FaithfulTick);
+    const float sixty = zoomAfterHalfASecondAt(Client::Kernel::StepRate::Sixty,
+                                               Client::Kernel::StepLength(Client::Kernel::StepRate::Sixty));
 
     EXPECT_FLOAT_EQ(original, 100.0f);
     EXPECT_NEAR(sixty, original, 10.0f);
@@ -2787,8 +2784,7 @@ TEST(CharacterSelectSceneTest, LeaveReleasesThePreviewSlots)
     EXPECT_NE(std::ranges::find(tested.store.released, std::uint16_t{0x6f8}), tested.store.released.end());
 }
 
-// With a notice on top the preview does not advance, and it is drawn still: without interpolating a step it will not
-// take, which would make it shake.
+// With a notice on top the preview does not advance: its steps leave it still.
 TEST(CharacterSelectSceneTest, UnderANoticeThePreviewStaysStill)
 {
     Harness tested;
@@ -2796,8 +2792,9 @@ TEST(CharacterSelectSceneTest, UnderANoticeThePreviewStaysStill)
     ASSERT_NO_FATAL_FAILURE(tested.ReachTheChoice());
     tested.ClickAt(CreateButton);
     tested.Step();
-    const std::vector<FrameEvent> moving = ModelPasses(tested.Frame(0.0f));
-    const std::vector<FrameEvent> moved = ModelPasses(tested.Frame(0.9f));
+    const std::vector<FrameEvent> moving = ModelPasses(tested.Frame());
+    tested.Step();
+    const std::vector<FrameEvent> moved = ModelPasses(tested.Frame());
     ASSERT_EQ(moving.size(), 2u);
     ASSERT_EQ(moved.size(), 2u);
     ASSERT_FALSE(moving[1].modelVertices.empty());
@@ -2807,8 +2804,9 @@ TEST(CharacterSelectSceneTest, UnderANoticeThePreviewStaysStill)
     ASSERT_TRUE(Draws(tested.Frame(), "corto"));
     tested.Step();
 
-    const std::vector<FrameEvent> early = ModelPasses(tested.Frame(0.0f));
-    const std::vector<FrameEvent> late = ModelPasses(tested.Frame(0.9f));
+    const std::vector<FrameEvent> early = ModelPasses(tested.Frame());
+    tested.Step();
+    const std::vector<FrameEvent> late = ModelPasses(tested.Frame());
 
     ASSERT_EQ(early.size(), 2u);
     ASSERT_EQ(late.size(), 2u);
@@ -2852,7 +2850,7 @@ TEST(CharacterSelectSceneTest, ThePreviewGreetsFromTheStart)
 
 namespace
 {
-TEST(CharacterSelectSceneTest, SelectionPosesUseTheSharedWorldCarryOnlyOnNativeFrames)
+TEST(CharacterSelectSceneTest, SelectionPosesUseTheSharedWorldCarryOnEachFrame)
 {
     Client::Kernel::WorldState world;
     Client::FrontEnd::SelectionState selection(world, world.States().guild);
@@ -2863,9 +2861,10 @@ TEST(CharacterSelectSceneTest, SelectionPosesUseTheSharedWorldCarryOnlyOnNativeF
     static_cast<void>(tested.Frame());
     ASSERT_TRUE(world.PoseCarry().models.contains(std::uint16_t{0x1a12}));
     ASSERT_FALSE(world.PoseCarry().bones.empty());
+    const glm::vec3 posed = world.PoseCarry().bones[0][3];
     world.PoseCarry().bones[0][3] = {7, 8, 9};
     static_cast<void>(tested.Frame());
-    EXPECT_EQ(world.PoseCarry().bones[0][3], glm::vec3(7, 8, 9));
+    EXPECT_EQ(world.PoseCarry().bones[0][3], posed);
     EXPECT_EQ(tested.scene->Failure(), std::nullopt);
 }
 
@@ -2902,8 +2901,7 @@ TEST(CharacterSelectSceneTest, AListReceivedBeforeSceneEntryDoesNotLeaveTheLastF
 
 // Q-C410: the list (0x4c20a0) builds each character with 0x517270 → 0x511290, which sets its +0x11c to 1 (0x511bf7)
 // and gives it its bone buffer (+0x120); 0x6001b0 poses the body there (0x600259). The body reaches the global buffer
-// (0x68b181c) neither in a frame of the original nor in an intermediate one, and only the original's frame stores it
-// in its own. The wings, which hang, do go to the global one.
+// (0x68b181c), and each frame stores it again in its own. The wings, which hang, do go to the global one.
 TEST(CharacterSelectSceneTest, TheBodyGoesToItsOwnBonesAndNeverToTheGlobalPose)
 {
     Client::Kernel::WorldState world;
@@ -2937,13 +2935,13 @@ TEST(CharacterSelectSceneTest, TheBodyGoesToItsOwnBonesAndNeverToTheGlobalPose)
 
     EXPECT_FALSE(world.PoseCarry().models.contains(Client::Tables::PlayerSkeletonModel));
     for (const std::size_t slot : Slots)
-        EXPECT_EQ(world.Actors()[slot].bodyPose[0][3], glm::vec3(7, 8, 9));
+        EXPECT_NE(world.Actors()[slot].bodyPose[0][3], glm::vec3(7, 8, 9));
     EXPECT_EQ(tested.scene->Failure(), std::nullopt);
 }
 
 // 0x50bc05..0x50bcec in the selection (0x634851 → 0x510d00 → 0x50ba30, with world 54): the shadow of each list
 // character copies its scale and position to the shared 0x20b (0x60cf70), in list order: the last one's stays. With
-// alpha below 0.5 (0x50bc05) it has no shadow and does not copy it. An intermediate frame does not touch it.
+// alpha below 0.5 (0x50bc05) it has no shadow and does not copy it.
 TEST(CharacterSelectSceneTest, TheShadowsOfTheListPlaceTheSharedShadowModel)
 {
     using Client::Models::OriginalFrameTime;
@@ -2958,7 +2956,7 @@ TEST(CharacterSelectSceneTest, TheShadowsOfTheListPlaceTheSharedShadowModel)
     const auto drawAt = [&tested](Client::Core::Duration clock)
     {
         auto& canvas = tested.target.BeginFrame(clock);
-        tested.scene->Render(canvas, 0.0f);
+        tested.scene->Render(canvas);
         tested.target.Present();
         EXPECT_FALSE(tested.scene->Failure().has_value()) << *tested.scene->Failure();
     };
@@ -2972,7 +2970,7 @@ TEST(CharacterSelectSceneTest, TheShadowsOfTheListPlaceTheSharedShadowModel)
 
     world->PlaceModel(Shadow, {});
     drawAt(OriginalFrameTime);
-    EXPECT_EQ(world->ModelPlacement(Shadow).scale, 0.0f);
+    EXPECT_EQ(world->ModelPlacement(Shadow).origin, world->Actors()[3].position);
 
     world->Actors()[3].alpha = 0.4f;
     drawAt(OriginalFrameTime * 2);
@@ -2983,7 +2981,7 @@ TEST(CharacterSelectSceneTest, TheShadowsOfTheListPlaceTheSharedShadowModel)
 
 // 0x50db57..0x510a7a: with world 54 the list runs the same tail of 0x50ba30 as the game (DrawCharacterTail). The
 // light of what hangs (+0x3b4, 0x50db94) is [ebp−0x44] plus +0xf4: scene 4's fixed 0.4 (0x50cc29), or the 0.5 the
-// hero's color branch leaves there (0x50d231). An intermediate frame takes no rand().
+// hero's color branch leaves there (0x50d231).
 TEST(CharacterSelectSceneTest, TheListRunsTheTailOfTheGameWithTheLightOfSceneFour)
 {
     Client::Kernel::WorldState world;
@@ -3000,10 +2998,6 @@ TEST(CharacterSelectSceneTest, TheListRunsTheTailOfTheGameWithTheLightOfSceneFou
     // with 1.5 on the chosen one). The others, 0.4 (0x50cc32).
     EXPECT_EQ(world.Actors()[0].drawnLight, glm::vec3(0.5f));
     EXPECT_EQ(world.Actors()[3].drawnLight, glm::vec3(0.4f));
-    const auto random = cloth.random.State();
-    static_cast<void>(tested.Frame());
-    ASSERT_FALSE(tested.scene->Failure().has_value()) << *tested.scene->Failure();
-    EXPECT_EQ(cloth.random.State(), random);
 }
 
 // The rand() drawn from `before` to `after` (the CRT's LCG), up to 100000.
@@ -3034,7 +3028,7 @@ TEST(CharacterSelectSceneTest, TheHeroOfTheListClosesTheOwnRecordForItsColor)
     const auto drawAt = [&tested](Client::Core::Duration clock)
     {
         auto& canvas = tested.target.BeginFrame(clock);
-        tested.scene->Render(canvas, 0.0f);
+        tested.scene->Render(canvas);
         tested.target.Present();
     };
     drawAt(OriginalFrameTime);
@@ -3113,7 +3107,7 @@ TEST(CharacterSelectSceneTest, TheClothsDrawWithTheWorldsTime)
         const auto drawAt = [&tested](Client::Core::Duration clock)
         {
             auto& canvas = tested.target.BeginFrame(clock);
-            tested.scene->Render(canvas, 0.0f);
+            tested.scene->Render(canvas);
             tested.target.Present();
         };
         drawAt(Client::Models::OriginalFrameTime);
@@ -3139,7 +3133,7 @@ TEST(CharacterSelectSceneTest, TheClothsDrawWithTheWorldsTime)
 
 // Q-C410: 0x63e3e0 builds the preview with 0x511290 (0x63e409), which sets its +0x11c to 1 and gives it its buffer
 // (+0x120); 0x63e637 → 0x50ba30 → 0x602e90 → 0x5ffdf0 poses it there (0x5fff13..0x5fff4c). It does not reach the
-// global one, and an intermediate draw, which interpolates another pose, does not touch its own.
+// global one.
 TEST(CharacterSelectSceneTest, ThePreviewGoesToItsOwnBonesAndNeverToTheGlobalPose)
 {
     Client::Kernel::WorldState world;
@@ -3160,13 +3154,7 @@ TEST(CharacterSelectSceneTest, ThePreviewGoesToItsOwnBonesAndNeverToTheGlobalPos
     ASSERT_NE(drawn, passes.end());
     EXPECT_FALSE(drawn->modelVertices.empty());
     EXPECT_FALSE(world.PoseCarry().models.contains(preview.type));
-    ASSERT_FALSE(preview.bodyPose.empty());
-    preview.bodyPose[0][3] = {7, 8, 9};
-
-    static_cast<void>(tested.Frame(0.9f));
-
-    EXPECT_EQ(preview.bodyPose[0][3], glm::vec3(7, 8, 9));
-    EXPECT_FALSE(world.PoseCarry().models.contains(preview.type));
+    EXPECT_FALSE(preview.bodyPose.empty());
     EXPECT_EQ(tested.scene->Failure(), std::nullopt);
 }
 
@@ -3228,8 +3216,7 @@ TEST(CharacterSelectSceneTest, ThePreviewPosesInItsModelAndLightsItsUnscaledNorm
 
 // 0x6347e9..0x6348dc: with world 54, the chosen living one takes its light to 1 and adds it to the dynamic buffer at
 // its place (0x5f9780, radius 1) before the terrain; after the characters, its light stays at 0.15 and it lends the
-// two 0x729 (/0 and /1) of scale 1 and without owner. A MuRet intermediate draw (without a frame of the original)
-// does not change the step's pool.
+// two 0x729 (/0 and /1) of scale 1 and without owner. Every frame lends two more, also without a step between.
 TEST(CharacterSelectSceneTest, TheChosenOneGlowsAndRaisesItsTwoChaseLightsOnNativeFrames)
 {
     Client::Kernel::WorldState world;
@@ -3276,10 +3263,9 @@ TEST(CharacterSelectSceneTest, TheChosenOneGlowsAndRaisesItsTwoChaseLightsOnNati
         tested.states.terrain.dynamicLight.Lighting().cells[Client::Data::Terrain::CellIndex(cellX, cellY)];
     EXPECT_GT(lit[0], 0.0f);
 
-    // The same clock: an intermediate draw on the copies.
     static_cast<void>(tested.Frame());
     ASSERT_FALSE(tested.scene->Failure().has_value()) << *tested.scene->Failure();
-    EXPECT_EQ(chaseLights().size(), 2u);
+    EXPECT_EQ(chaseLights().size(), 4u);
 }
 
 // The F1 02 the client sent, without the XOR32 (the account's F1 01 goes before).

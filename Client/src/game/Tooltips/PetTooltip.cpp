@@ -350,13 +350,11 @@ Core::Expected<bool, std::string> DrawThePetTooltip(const ItemTooltipContext& co
     const Kernel::PetTooltipQuery& query = world.PetTooltipQuery();
     if (query.key != key || query.type != item.id || query.scalar != item.scalar1Low)
     {
-        if (!hud.projecting)
-            AskForThePet(hud, key, item, pet);
+        AskForThePet(hud, key, item, pet);
         return true;
     }
     // 0x422a35: 0x4221d0(pet), with the own record opened and closed.
-    PetTable projected = world.PetStats();
-    PetTable& pets = hud.projecting ? projected : world.PetStats();
+    PetTable& pets = world.PetStats();
     Pets::UpdatePetStats(pet, world, pets, hud.ownRecordDepth, hud.random);
     // 0x422a3a..0x42303d: the prices share the item body's providers, but N and M are local.
     std::int32_t next = 0;

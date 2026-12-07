@@ -254,26 +254,16 @@ void StepPreview(CreatePreview& preview, const Models::IModelLibrary& models, co
     }
 }
 
-Actors::Drawing::DrawnObject DrawnPreview(CreatePreview& preview, const Models::IModelLibrary& models, float stepAlpha,
-                                          int originalFrames)
+Actors::Drawing::DrawnObject DrawnPreview(CreatePreview& preview)
 {
     const ClassPose& pose = ClassPoses[preview.characterClass < NewFaceCount ? preview.characterClass : 1];
     preview.angles = pose.angles;
     preview.scale = pose.scale;
     preview.light = glm::vec3(1.0f);
-    for (int frame = 0; frame < originalFrames; ++frame)
-    {
-        preview.position += pose.offset;
-    }
+    preview.position += pose.offset;
     Actors::Drawing::DrawnObject drawn;
     drawn.model = NewFaceOf(preview.characterClass);
     drawn.animation = preview.animation;
-    if (const Models::Skeleton* skeleton = models.SkeletonOf(Models::ModelId{drawn.model});
-        skeleton != nullptr && preview.animation.action < skeleton->actions.size())
-    {
-        const Models::ActionInfo& action = skeleton->actions[preview.animation.action];
-        drawn.animation = Models::Interpolated(preview.animation, action, action.speed * NewFaceSpeedFactor, stepAlpha);
-    }
     drawn.transform.position = preview.position;
     drawn.transform.angles = preview.angles;
     drawn.transform.scale = preview.scale;

@@ -108,8 +108,7 @@ double DistanceSquared(const glm::vec3& position, const glm::vec3& distanceOrigi
 } // namespace
 
 std::int32_t PickTheCharacter(Kernel::WorldState& world, const Terrain::WorldTerrain& terrain, std::uint8_t mask,
-                              const glm::vec3& distanceOrigin, const std::optional<Terrain::TerrainPickingSegment>& ray,
-                              std::span<const ActorPickingBox> pickingBoxes)
+                              const glm::vec3& distanceOrigin, const std::optional<Terrain::TerrainPickingSegment>& ray)
 {
     const auto actors = world.Actors();
     const std::size_t hero = world.HeroIndex();
@@ -138,7 +137,7 @@ std::int32_t PickTheCharacter(Kernel::WorldState& world, const Terrain::WorldTer
             continue;
         if (slot == hero || actor.byte42c == 0 || !Matches(actor, mask))
             continue;
-        const ActorPickingBox storedBox = slot < pickingBoxes.size() ? pickingBoxes[slot] : PickingBoxOf(actor);
+        const ActorPickingBox storedBox = PickingBoxOf(actor);
         if (!Models::SegmentHitsBox(ray->origin, ray->end, AxisAlignedBoxOf(storedBox)))
             continue;
         const double distance = DistanceSquared(actor.position, distanceOrigin);

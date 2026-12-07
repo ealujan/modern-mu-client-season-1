@@ -172,7 +172,7 @@ TEST_F(InitialGameWaitTest, TheFirstGameStepKeepsSelectionTerrainAndStepsEffects
         target, online.clock, hooks, online.log);
     const auto started = manager.Start(Client::Kernel::SceneId::WorldLoading);
     ASSERT_TRUE(started.HasValue()) << started.Error();
-    manager.Render(0);
+    manager.Render();
     ASSERT_EQ(manager.Failure(), std::nullopt);
     ASSERT_EQ(target.frames.size(), 1u);
     ASSERT_TRUE(target.frames.front().presented);

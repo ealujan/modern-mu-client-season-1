@@ -2442,10 +2442,8 @@ y el 34 `crywolffortress` (34 entradas). El 5, el 32 y el 35 no están. Los camp
   (`0x6b86a0`), se apaga con el alfa en 0. Guarda el reloj en cada paso. El fundido va **por dibujo**, no por tiempo:
   54 dibujos para entrar desde 0,2 y 67 para salir (Q-C1829). Al ritmo del original (21,33 FPS, 46,875 ms por
   frame, [02 § El ritmo](02-arranque-y-ciclo-de-vida.md#el-ritmo-lógica-a-25-por-segundo-dibujo-a-2133)): entra en
-  2,53 s, se queda hasta el frame 107 (5,02 s) y sale en 3,14 s, 10,7 s en total. MuRet avanza el cartel solo en los
-  frames del original (`OriginalFramesOfTheSteps` en el modo desacoplado, uno por dibujo en el fiel): simulado con la
-  pantalla a 60 Hz, 2,57, 7,60 y 10,77 s contra 2,53, 7,55 y 10,69 s; los dibujos intermedios muestran la copia, un
-  frame adelante.
+  2,53 s, se queda hasta el frame 107 (5,02 s) y sale en 3,14 s, 10,7 s en total. MuRet avanza el cartel una vez por
+  dibujo, como el original.
 - **`0x65dd70`**, el paso 19 del HUD: `0x65dcd0` y, si no se apagó, `0x620a00(1)`, `glColor4f(1, 1, 1, alfa)`,
   `0x621b60(0x66a, (ancho del mundo (0x5bb8d0) · rx − 166) · 0,5, ry · 220, 166, 90, 0, 0, 0,6484375, 0,703125, 0, 0,
   0)`, `glColor4f(1, 1, 1, 1)` y `0x620980`. Sin escalar el tamaño ni la posición: 166 × 90 píxeles en cualquier
@@ -4703,16 +4701,11 @@ la tabla de protección llena, la lista vacía del administrador).
 **Dónde corre.** El bloque `0x50d58b..0x50db57` de `0x50ba30`, después del lazo de las partes
 (`0x50d3dc`) y antes de lo que cuelga, en cada frame **dibujado** de un personaje vivo y visible
 (`0x510d00`): cada tela hace 5 pasos de dt = 0,005 (`0x3ba3d70a`, o 0 con `objeto + 0x78 & 0x1000`)
-y se dibuja antes de la siguiente. La tela avanza con los frames, no con el tiempo (Q-C124); MuRet
-corre un frame del bloque cada 46,875 ms de reloj, como la mascota (Q-C20). Como el bloque corre
+y se dibuja antes de la siguiente. La tela avanza con los frames, no con el tiempo (Q-C124), como la
+mascota (Q-C20). Como el bloque corre
 después de los pasos del frame, en el original la tela siempre se simula con el cuerpo que se dibuja.
-En los dibujos de MuRet entre dos frames del original, cada tela va llevada con su hueso del cuerpo de
-su última simulación al de ahora (`Scenes::ClothCarry`, #307): si no, con el personaje que camina, la
-capa se queda atrás y salta en el frame siguiente. Los frames del original y el modo fiel no cambian.
-En el juego, los frames del original se cuentan por los pasos de la escena
-(`Scenes::OriginalFramesOfTheSteps`), para que cada uno vea 1 o 2 pasos como en el original, también a 60 FPS.
-Un dibujo es como mucho un frame del original y sólo si trae pasos nuevos: el original nunca corre dos en un
-dibujo (`0x637791..0x6381a5`), y por debajo de 21,33 FPS cada dibujo es un frame con más pasos.
+En el ritmo original de MuRet cada dibujo es un frame del original, con sus pasos; a 60 FPS cada dibujo es un paso,
+y la tela simula en cada uno los cinco pasos acortados a 16/45 de un frame (`StepTime::EvenFrameSteps`).
 
 **Cuándo hay.** bVar23: la clase 3 o 4, el modelo `0x20a` y `+0x3e3` en 0, o el monstruo `0x37`;
 nunca en los mapas `0x12` a `0x17`, salvo con los nombres de un duelo o de una guerra de guild, que
@@ -5363,9 +5356,7 @@ Lo que se ve en el video, una fuente por vez:
   `[ebp−0x44]` es la luz del terreno en su lugar (`0x5f99e0`, `0x50cc55`), la misma del cuerpo; con
   `+0x375` desde 6, (1; 0,1; 0,1). El del login no es el héroe publicado (es el lugar 2), así que no corre
   la rama del color de `0x50cca9`. MuRet (`LoginScene::DrawTheTail` → `Scenes::DrawCharacterTail`):
-  una vez por frame del original que cuenta el reloj (con varios, sólo el último dibuja) y, entre medio,
-  sobre copias del `rand()`, de los ítems y del estado de los modelos, repitiendo los sprites de lo que
-  cuelga del último frame del original (`GoldenLoginWorld.TheLoginCharacterRunsTheTailOfTheGame`,
+  en cada dibujo, que es un frame del original (`GoldenLoginWorld.TheLoginCharacterRunsTheTailOfTheGame`,
   `TheScepterGlowChangesOncePerOriginalFrame`). Cada entrada arranca el ritmo de la tela y de la cola,
   como el de los objetos: entre una entrada y la otra el login no se dibuja (`EnteringAgainStartsTheScepterClock`).
 - **El blanco del casco**: la tela 0 de la clase 4, aditiva, más sus **30 destellos** (`0x455930`):
@@ -7037,16 +7028,13 @@ login), con el acceso al registro como `Render::Models::LogicalAccess` (sin el a
 llena). Los dos globales son `WorldRuntime::fullSetScan`, que arranca en 0 y 0 y dura entre escenas.
 Lo escriben `ApplyActorEquipment` con el héroe publicado y el dibujo del login y de la selección
 (`ScanTheDrawnCharacter`), con cada personaje en el orden del pool, antes de `DrawCharacter`, una vez
-por frame del original (`OriginalFrameCarry`, como la tela) y solo si están las acciones de
-`Player.bmd`. En el juego lo publica cada jugador que un frame del original lleva hasta `0x50c91e`
+por frame del original (en cada dibujo del ritmo original; a 60 FPS, en los que cruzan uno, `StepTime::DrawnFrame`) y
+solo si están las acciones de `Player.bmd`. En el juego lo publica cada jugador que un frame del original lleva hasta `0x50c91e`
 (`ScanTheActor`); un frame que no dibuja a ninguno, como el que sigue a un cambio de mapa (el héroe todavía no está
 visto con el trapecio del dibujo anterior, `0x50916d..0x5091a0`), lo deja como estaba, igual que el original, que no
-lo escribe en otro lado. Un dibujo intermedio del modo desacoplado no es un frame del original: no lo publica, y lo
-que leen los pasos que siguen, como la C (`0x65ca1e` → `0x550d10`), es lo del último frame
-(`GameSceneDrawTest.AnIntermediateDrawKeepsTheScanOfTheLastFrame`). El bloque del dibujo que decide lo que devuelve corre en la
+lo escribe en otro lado. El bloque del dibujo que decide lo que devuelve corre en la
 cola de los tres (`DrawGameCharacterEffects`): desde el cierre de la CL7, el login y la selección con el
-`FullSetScan` que devuelve `ScanTheDrawnCharacter` (el del último frame del original; entre frames, uno sobre
-copias que no publica).
+`FullSetScan` que devuelve `ScanTheDrawnCharacter` (el del último frame del original).
 
 ### Los stats del registro propio
 

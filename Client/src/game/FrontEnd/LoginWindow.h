@@ -118,9 +118,8 @@ public:
     // Sets the normal blend (Q-C80) and draws the background, the fields, the buttons, the two EDITs with
     // 0x468320 (0x469350, at 0x6419d2: the text, the password with asterisks, the selection, the caret and
     // ES_AUTOHSCROLL), the labels and the title. The EDITs measure with the font the DC has (`context.dcFont`) and
-    // the labels leave it at 0x5763560 with the colors in white and 0 (0x641a7a..0x641a9b). `projecting`: one of
-    // MuRet's in-between frames, which does not count for the EDITs' caret (+0x80).
-    void Draw(const Ui::OldWindowDrawContext& context, Core::PixelSize screen, bool projecting = false);
+    // the labels leave it at 0x5763560 with the colors in white and 0 (0x641a7a..0x641a9b).
+    void Draw(const Ui::OldWindowDrawContext& context, Core::PixelSize screen);
 
 private:
     [[nodiscard]] Ui::OldEdit& Focused();

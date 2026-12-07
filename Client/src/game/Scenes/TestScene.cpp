@@ -28,9 +28,9 @@ void TestScene::Step(const Input::InputState& /*input*/)
     m_cycle = (m_cycle + 1) % CycleSteps;
 }
 
-void TestScene::Render(float alpha)
+void TestScene::Render()
 {
-    m_present(Background(alpha));
+    m_present(Background());
 }
 
 bool TestScene::HoldsTheLastFrame() const
@@ -43,11 +43,11 @@ bool TestScene::TakeTheSceneChange()
     return false;
 }
 
-TestScene::Color TestScene::Background(float alpha) const
+TestScene::Color TestScene::Background() const
 {
-    // The position in the cycle, in [0, 1), and a ramp that goes up and down: at 32 it returns to 0 without a jump, so
-    // the interpolation is continuous there too. std::lerp gives exactly the ends with 0 and 1.
-    const float position = (static_cast<float>(m_cycle) + alpha) / static_cast<float>(CycleSteps);
+    // The position in the cycle, in [0, 1), and a ramp that goes up and down: at 32 it returns to 0 without a jump.
+    // std::lerp gives exactly the ends with 0 and 1.
+    const float position = static_cast<float>(m_cycle) / static_cast<float>(CycleSteps);
     const float ramp = position < 0.5f ? 2.0f * position : 2.0f - 2.0f * position;
     return {std::lerp(Dark.red, Light.red, ramp), std::lerp(Dark.green, Light.green, ramp),
             std::lerp(Dark.blue, Light.blue, ramp)};

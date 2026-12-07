@@ -478,8 +478,7 @@ Core::Expected<void, std::string> DrawTheItemHelp(Ui::GameHudContext& context)
     if (!kind)
     {
         // 0x5b10c2: 0x77f3b08 at 0.
-        if (!context.projecting)
-            panels.overlayMode = 0;
+        panels.overlayMode = 0;
         return {};
     }
     const HelpLayout layout = LayoutOf(design);

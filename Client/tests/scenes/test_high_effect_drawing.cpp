@@ -110,7 +110,7 @@ struct Drawer
             .originalFrame = originalFrame,
             .posedBones = [this]() -> std::span<const BoneTransform> { return bones; }};
         return Client::Effects::DrawGameModelEffects(batch, models, effects, Client::Terrain::SphereFrustum{}, nullptr,
-                                                     {}, 0, resources, mode);
+                                                     {}, resources, mode);
     }
 
     [[nodiscard]] std::vector<Client::Particles::Sprite> Alive()

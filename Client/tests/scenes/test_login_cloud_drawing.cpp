@@ -112,7 +112,7 @@ void Emit(Client::Kernel::WorldObject& object, Client::Particles::Particles& par
     Client::Render::ModelBatch batch;
     batch.Begin(Client::Render::Pass3D{});
     Client::WorldObjects::DrawWorldObjects(
-        batch, models, std::span(&object, 1), polygon, nullptr, map, std::chrono::milliseconds{1234}, 0.0f,
+        batch, models, std::span(&object, 1), polygon, nullptr, map, std::chrono::milliseconds{1234},
         Client::WorldObjects::ObjectFrameEffects{.random = &random, .particles = &particles});
 }
 // Scene 2 only controls the lantern. Seed 4: common rand 51, guard 17945 and five creation rands.
@@ -150,8 +150,7 @@ TEST(LoginCloudDrawingTest, AMissingPoolStillConsumesTheCloudGuard)
     Client::Render::ModelBatch batch;
     batch.Begin(Client::Render::Pass3D{});
     Client::WorldObjects::DrawWorldObjects(batch, models, std::span(&object, 1), {.everything = true}, nullptr,
-                                           LoginMap, {}, 0.0f,
-                                           Client::WorldObjects::ObjectFrameEffects{.random = &random});
+                                           LoginMap, {}, Client::WorldObjects::ObjectFrameEffects{.random = &random});
     EXPECT_TRUE(object.seen);
     EXPECT_EQ(random.State(), 0xc6192e9eu) << "común51 y guard17945, sin los cinco rand de creación";
 }
@@ -183,7 +182,7 @@ TEST(LoginCloudDrawingTest, TheMeteorMarkerCutsInsideItsWindow)
         batch.Begin(Client::Render::Pass3D{});
         Client::WorldObjects::DrawWorldObjects(
             batch, models, std::span(&object, 1), {.everything = true}, nullptr, tested.map,
-            std::chrono::milliseconds{tested.clock}, 0.0f,
+            std::chrono::milliseconds{tested.clock},
             Client::WorldObjects::ObjectFrameEffects{
                 .random = &random, .particles = &particles, .onFailure = [&](const std::string& error) {
                     failures.push_back(error);
@@ -210,7 +209,6 @@ std::vector<std::string> DropTheMeteor(Client::Kernel::WorldObject& object, Clie
     batch.Begin(Client::Render::Pass3D{});
     Client::WorldObjects::DrawWorldObjects(
         batch, models, std::span(&object, 1), {.everything = true}, nullptr, LoginMap, std::chrono::milliseconds{clock},
-        0.0f,
         Client::WorldObjects::ObjectFrameEffects{.random = &random,
                                                  .particles = &particles,
                                                  .modelEffects = &effects,
@@ -393,7 +391,7 @@ TEST(LoginCloudDrawingTest, CatchUpVisitsEveryObjectBeforeStartingTheNextOrigina
     Client::Render::ModelBatch batch;
     batch.Begin(Client::Render::Pass3D{});
     Client::WorldObjects::DrawWorldObjects(
-        batch, models, objects, {.everything = true}, nullptr, LoginMap, {}, 0.0f,
+        batch, models, objects, {.everything = true}, nullptr, LoginMap, {},
         Client::WorldObjects::ObjectFrameEffects{
             .random = &random, .particles = &particles, .frames = 2, .lastRandoms = lastRandoms});
     EXPECT_EQ(random.State(), 0x4d199f94u);
@@ -460,22 +458,15 @@ TEST(LoginCloudDrawingTest, TheSceneEmitsInTheEyePassAndClearsThePoolOnEnteringA
     std::size_t clouds = 0;
     for (int frame = 0; frame < 16 && clouds == 0; ++frame)
     {
-        scene.Render(target.BeginFrame(std::chrono::milliseconds{1234} + frame * Client::Models::OriginalFrameTime),
-                     0.0f);
+        scene.Render(target.BeginFrame(std::chrono::milliseconds{1234} + frame * Client::Models::OriginalFrameTime));
         target.Present();
         clouds = CloudsIn(target.frames.back());
     }
     ASSERT_GT(clouds, 0u);
-    const auto stateAfterEmission = cloth.random.State();
-    const auto sameClock = target.frames.back().clock;
-    scene.Render(target.BeginFrame(sameClock), 0.0f);
-    target.Present();
-    EXPECT_EQ(cloth.random.State(), stateAfterEmission) << "sin otro frame original, solo se dibuja";
-    EXPECT_EQ(CloudsIn(target.frames.back()), clouds);
     scene.Leave();
     writeObjects(false);
     ASSERT_TRUE(scene.Enter().HasValue());
-    scene.Render(target.BeginFrame(std::chrono::milliseconds{2000}), 0.0f);
+    scene.Render(target.BeginFrame(std::chrono::milliseconds{2000}));
     target.Present();
     EXPECT_EQ(CloudsIn(target.frames.back()), 0u);
     scene.Leave();

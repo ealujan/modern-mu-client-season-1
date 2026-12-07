@@ -12,7 +12,7 @@
 #include <limits>
 #include <string>
 
-// Client::Camera::StepTheTerrainPolygon and TerrainPolygonBetweenFrames: 0x5fb570's trapezoid (0x78ecbf0 and 0x78ecc00)
+// Client::Camera::StepTheTerrainPolygon: 0x5fb570's trapezoid (0x78ecbf0 and 0x78ecc00)
 // and its effective level (0x7b4ccb8), in the camera's state, one for the three scenes that write them. 06 § El
 // trapecio completo.
 namespace
@@ -20,7 +20,6 @@ namespace
 using Client::Camera::CameraState;
 using Client::Camera::GameCamera;
 using Client::Camera::StepTheTerrainPolygon;
-using Client::Camera::TerrainPolygonBetweenFrames;
 using Client::Terrain::TerrainPolygon;
 using Client::Terrain::TerrainPolygonInput;
 
@@ -117,22 +116,4 @@ TEST(TerrainPolygonFrameTest, AnErrorLeavesTheGlobalsAsTheyWere)
     EXPECT_EQ(state.trapezoid.y, Zeros);
 }
 
-// A MuRet in-between drawing: the trapezoid with the current effective level, without the transition and without
-// writing. A level outside 0 to 4 gives 0x5fb570's error.
-TEST(TerrainPolygonFrameTest, BetweenFramesNothingIsWritten)
-{
-    CameraState state;
-    state.trapezoidLevel.effectiveLevel = 3;
-
-    const auto polygon = TerrainPolygonBetweenFrames(state, GameInput());
-
-    ASSERT_TRUE(polygon.HasValue()) << polygon.Error();
-    EXPECT_EQ(polygon.Value().x, PolygonAtLevel(3).x);
-    EXPECT_EQ(state.trapezoidLevel.effectiveLevel, 3);
-
-    state.trapezoidLevel.effectiveLevel = 5;
-    const auto invalid = TerrainPolygonBetweenFrames(state, GameInput());
-    ASSERT_FALSE(invalid.HasValue());
-    EXPECT_NE(invalid.Error().find("0x5fb570"), std::string::npos) << invalid.Error();
-}
 } // namespace

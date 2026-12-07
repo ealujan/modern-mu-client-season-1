@@ -29,7 +29,7 @@ class ITextDrawer;
 // The old message area and the centered notices (CL8 milestone 3; 06 § El chat). Both tables are in the .bss and all
 // three scenes draw them (login, selection and game, 0x6350b0, 0x634680 and 0x6371a0); their clocks run each step,
 // after the scene's (0x637cf3 and 0x637cf8, inside 0x637700). What the draw writes and lasts (the rows' widths, the
-// blink counters, the DC's font) goes in MessageFrameState, which the game copies in its intermediate draws.
+// blink counters, the DC's font) goes in MessageFrameState.
 namespace Client::Ui
 {
 // The message types of 0x555190 and 0x45bb20, by their colors (0x5554e0 and 0x45cbb0) and by who sends them.

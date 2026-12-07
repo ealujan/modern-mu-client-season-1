@@ -96,24 +96,19 @@ Core::Expected<void, std::string> DrawTheCastleWindows(Ui::GameHudContext& conte
     const auto& delegated = context.world.Panels().delegated;
     if (delegated.castleSiege == 0 && delegated.castleSiegeList == 0 && delegated.secondCastleSiege == 0)
         return {};
-    // The original's draws write bounds, enabled and scroll; MuRet's own intermediate frame uses a copy.
-    std::optional<CastleSiege::CastleSiegeState> projected;
-    if (context.projecting)
-        projected.emplace(castle);
-    auto& state = projected ? *projected : castle;
     if (delegated.castleSiege != 0)
     {
-        if (auto drawn = CastleDraw::Registration(context, state.registration); !drawn.HasValue())
+        if (auto drawn = CastleDraw::Registration(context, castle.registration); !drawn.HasValue())
             return drawn;
     }
     if (delegated.castleSiegeList != 0)
     {
-        if (auto drawn = CastleDraw::Senior(context, state.senior, state.data, delegated.castleSiegeListMode);
+        if (auto drawn = CastleDraw::Senior(context, castle.senior, castle.data, delegated.castleSiegeListMode);
             !drawn.HasValue())
             return drawn;
     }
     if (delegated.secondCastleSiege != 0)
-        return CastleDraw::Hunt(context, state.huntZone);
+        return CastleDraw::Hunt(context, castle.huntZone);
     return {};
 }
 } // namespace Client::CastleSiege

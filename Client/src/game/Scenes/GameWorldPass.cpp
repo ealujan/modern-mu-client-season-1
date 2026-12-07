@@ -25,7 +25,6 @@
 #include "Render/ReferenceScreen.h"
 #include "Scenes/FrameScript.h"
 #include "Scenes/GameFrame.h"
-#include "Scenes/GameSceneFrameProjection.h"
 #include "Scenes/GameStages.h"
 #include "Scenes/SceneContext.h"
 #include "Session/ModuleStates.h"
@@ -135,7 +134,7 @@ Core::Expected<void, std::string> DrawTheTerrainCells(GameFrame& frame, const Te
             .random = &FrameCloth(frame).random,
             .particles = &FrameParticles(frame),
             .worldClock = std::cref(frameClock),
-            .cameraShake = frame.projectingFrame ? &frame.projection->cameraShake : &CameraInputState(frame).shake};
+            .cameraShake = &CameraInputState(frame).shake};
         if (auto drawn = Terrain::DrawTerrain(canvas.models, view, frame.terrainRange, polygon, frame.water,
                                               [&cellContext](std::uint8_t x, std::uint8_t y)
                                               { return Events::ChaosCastle::StepChaosCastleCell(x, y, cellContext); });
@@ -219,16 +218,13 @@ bool HasTheObjectCases(Maps::MapId map)
            map == CastleMap || map == LandOfTrialsMap || map == AidaMap || map == CrywolfMap || Maps::IsKalimaMap(map);
 }
 
-// The objects' sounds, only in a drawn frame that is not the projection's.
+// The objects' sounds.
 std::function<void(Audio::SoundId)> SoundRequesterOf(GameFrame& frame)
 {
     return [&frame](Audio::SoundId sound)
     {
-        if (frame.drawFrames > 0 && !frame.projectingFrame)
-        {
-            frame.context.world->Fauna().Sound(sound.Value(), nullptr);
-            frame.context.world->RequestSound(sound);
-        }
+        frame.context.world->Fauna().Sound(sound.Value(), nullptr);
+        frame.context.world->RequestSound(sound);
     };
 }
 
@@ -243,11 +239,11 @@ Kernel::GameObjectPass ObjectPassOf(GameFrame& frame)
         std::chrono::duration_cast<std::chrono::milliseconds>(frame.canvas->frameClock).count());
     return Kernel::GameObjectPass{
         .map = static_cast<std::uint8_t>(world.CurrentMap()),
-        .originalFrame = frame.drawFrames > 0,
+        .originalFrame = true,
         .random = &FrameCloth(frame).random,
         .heroClass = hero.characterClass,
         .ownLevel = world.OwnCharacter().level,
-        .ownRecordDepth = frame.projectingFrame ? &frame.projection->ownRecordDepth : &world.OwnRecordDepth(),
+        .ownRecordDepth = &world.OwnRecordDepth(),
         .worldClock = FrameMillisecondsOf(*frame.canvas),
         .particles = &FrameParticles(frame),
         .onPose = [&frame](const Actors::Drawing::DrawnObject& drawn)
@@ -299,7 +295,7 @@ Actors::Drawing::GameCharacterPass CharacterPassOf(GameFrame& frame,
         .dynamicLighting = &FrameLighting(frame),
         .clothWorld = &FrameCloth(frame),
         .frameClock = canvas.frameClock,
-        .originalFrames = frame.drawFrames,
+        .originalFrames = 1,
         // 0x510d00 outlines the chosen ones the previous draw's picking left (0x59ec80 runs after the characters):
         // 0x6c8e30 and 0x6c8e2c.
         .hovered = world.SelectedTargets()[2],
@@ -311,7 +307,6 @@ Actors::Drawing::GameCharacterPass CharacterPassOf(GameFrame& frame,
         .particles = &FrameParticles(frame),
         .effects = &FrameEffects(frame),
         .itemContext = &itemContext,
-        .pace = OriginalFramePaceOf(frame.context),
         .onPose =
             [&frame, &poseFailure](std::uint16_t model, std::span<const Math::BoneTransform> bones,
                                    const Models::ObjectTransform& transform, bool translated)
@@ -322,8 +317,6 @@ Actors::Drawing::GameCharacterPass CharacterPassOf(GameFrame& frame,
                 poseFailure = published.Error();
         },
         .publishProjectedPose = true,
-        .pickingBoxes = frame.projectingFrame ? std::span(frame.projection->actorPickingBoxes)
-                                              : std::span<Actors::ActorPickingBox>{},
         .poseBones = [&frame](std::uint16_t)
         { return std::span<const Math::BoneTransform>(FramePoseCarry(frame).bones); },
         .worldModels = frame.worldModelsMap ? &frame.worldModels : nullptr,
@@ -332,7 +325,7 @@ Actors::Drawing::GameCharacterPass CharacterPassOf(GameFrame& frame,
         .terrain = &MapTerrain(frame),
         .guildMarks = &frame.guildMarks,
         .kalima = FrameKalima(frame),
-        .cameraShake = frame.projectingFrame ? &frame.projection->cameraShake : &CameraInputState(frame).shake,
+        .cameraShake = &CameraInputState(frame).shake,
         .faunaModels = &LoadedFaunaModels(frame),
         .drawBuffers = &frame.characterBuffers,
         .hooks = &frame.characterDrawHooks,
@@ -343,19 +336,16 @@ Actors::Drawing::GameCharacterPass CharacterPassOf(GameFrame& frame,
 Core::Expected<void, std::string> DrawTheCharacterPass(GameFrame& frame)
 {
     Render::Frame::SceneCanvas& canvas = *frame.canvas;
-    const int frames = frame.drawFrames;
     Kernel::WorldState& world = *frame.context.world;
     if (frame.models == nullptr)
     {
-        return Actors::Drawing::DrawGameCharacters(
-            world.Actors(), world.HeroIndex(), MapTerrain(frame).attributes->cells, &world.CastleFlags(),
-            frame.projectingFrame ? std::span(frame.projection->actorPickingBoxes)
-                                  : std::span<Actors::ActorPickingBox>{});
+        return Actors::Drawing::DrawGameCharacters(world.Actors(), world.HeroIndex(),
+                                                   MapTerrain(frame).attributes->cells, &world.CastleFlags());
     }
     std::optional<std::string> poseFailure;
     Actors::Drawing::ItemSpecialDrawContext special;
     Actors::Drawing::ItemDrawContext itemContext;
-    FillTheItemContexts(frame, special, itemContext, canvas.frameClock, frames);
+    FillTheItemContexts(frame, special, itemContext, canvas.frameClock);
     const auto drawn = Actors::Drawing::DrawGameCharacters(canvas.models, *frame.models, world,
                                                            CharacterPassOf(frame, itemContext, poseFailure));
     if (poseFailure)
@@ -441,7 +431,7 @@ StageResult DrawTheGroundEffects(GameFrame& frame)
                                            .kalima = FrameKalima(frame),
                                            .ownerPosition = Effects::ActorPositionOf(*frame.context.world),
                                            .time = &frame.context.world->Time()},
-            frame.drawFrames > 0);
+            true);
         !ground.HasValue())
         return Core::Unexpected(ground.Error() + ", en el " + MapText(map));
     return FrameFlow::Next;

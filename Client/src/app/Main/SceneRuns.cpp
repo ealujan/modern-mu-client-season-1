@@ -14,7 +14,6 @@
 #include "Core/Log.h"
 #include "Core/PixelPoint.h"
 #include "Input/InputState.h"
-#include "Kernel/LoopTiming.h"
 #include "Kernel/PacingMode.h"
 #include "Main/AudioDevice.h"
 #include "Main/HostDevices.h"
@@ -68,7 +67,7 @@ void SwitchThePace(Kernel::PacingMode pace, const App::ClientConfig& config, Pla
         log.Warning("VSync: {} was asked for and {} stuck: {}", Platform::Sdl::VSyncModeName(video.vsync),
                     Platform::Sdl::VSyncModeName(window.VSync()), window.VSyncError());
     }
-    loop.SetMode(pace, App::EffectiveMaxFps(video.maxFps, window.VSync()), Kernel::StepRateOf(pace));
+    loop.SetMode(pace, App::EffectiveMaxFps(video.maxFps, window.VSync()));
 }
 
 // After Start: the loop with text input while the scene asks for it, and the exit code of what stopped it.

@@ -95,9 +95,7 @@ struct PetRecoveryQuote
     std::string number;
 };
 
-// What 0x44b190 reads: the world, the rand(), the own record's count (the real one or an intermediate draw's) and
-// Item.bmd. With `writesGlobals` false (an intermediate draw) it does not set 0x78abb10 to 0, though it counts as if
-// it had.
+// What 0x44b190 reads: the world, the rand(), the own record's count and Item.bmd.
 struct PetQuoteContext
 {
     Kernel::WorldState& world;
@@ -105,7 +103,6 @@ struct PetQuoteContext
     Crt::CrtRandom& random;
     std::uint8_t& ownRecordDepth;
     const Tables::ItemTable* items = nullptr;
-    bool writesGlobals = true;
 };
 
 // 0x44b190(button + 1, buffer): the price of recovering the pet of button 0 (the horse) or 1 (the raven), with one

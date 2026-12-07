@@ -64,15 +64,6 @@ Core::Expected<void, std::string> DrawTheWorldTexts(WorldTextDrawContext& contex
 {
     // 0x4383f6..0x438405.
     context.sprites.SetColor(White);
-    if (context.projecting)
-    {
-        for (const Kernel::WorldText& entry : context.queue)
-        {
-            if (auto drawn = DrawOne(context, entry); !drawn.HasValue())
-                return drawn;
-        }
-        return {};
-    }
     // 0x43840b..0x438584: the front one and pop_front, until it is empty (0x69eff0 frees each block on passing it).
     while (!context.queue.empty())
     {

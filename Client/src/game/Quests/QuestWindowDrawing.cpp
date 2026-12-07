@@ -328,7 +328,7 @@ Core::Expected<void, std::string> DrawTheFinish(Ui::GameHudContext& context, con
         mouseY < 379.0 && mouse.pendingClick)
     {
         sprites.SetColor(PressedGrey);
-        if (mouse.releasedClick && !context.projecting)
+        if (mouse.releasedClick)
         {
             mouse.pendingClick = false;
             mouse.leftHeld = false;

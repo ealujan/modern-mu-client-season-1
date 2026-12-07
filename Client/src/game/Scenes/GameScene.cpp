@@ -31,7 +31,6 @@
 #include "Render/Frame/SceneCanvas.h"
 #include "Scenes/FrameScript.h"
 #include "Scenes/GameDrawStages.h"
-#include "Scenes/GameSceneFrameProjection.h" // IWYU pragma: keep (the projection's reset)
 #include "Scenes/GameStages.h"
 #include "Scenes/GameStepStages.h"
 #include "Scenes/SceneContext.h"
@@ -133,13 +132,10 @@ std::optional<Core::PixelPoint> TakeTheCursorRequests(Session::RuntimeStates& ru
 // cloth; after a cut, of the step or the draw, nothing.
 void GameScene::Step(const Input::InputState& input)
 {
-    m_frame->projectingFrame = false;
     if (m_frame->failure)
     {
         return;
     }
-    // The steps the draw's camera counts (#307), which no stage reads.
-    m_frame->cameraFrames.Step();
     m_frame->input = &input;
     if (auto stepped = RunTheStages(GameStepStages(), *m_frame); !stepped.HasValue())
         m_frame->failure = stepped.Error();
@@ -253,7 +249,7 @@ void GameScene::PrepareFrame()
     m_frame->holdFrame = counter > Movement::WaitDrawThreshold;
 }
 
-void GameScene::Render(Render::Frame::SceneCanvas& canvas, float /*alpha*/)
+void GameScene::Render(Render::Frame::SceneCanvas& canvas)
 {
     if (m_frame->failure || m_frame->holdFrame || m_frame->context.world == nullptr ||
         m_frame->context.cloth == nullptr || m_frame->context.states == nullptr)
@@ -278,12 +274,6 @@ void ObserveMapLoad(GameFrame& frame)
     frame.worldModels.Release();
     frame.worldModelsMap.reset();
     frame.context.world->States().worldObjects.modelState.unlitMeshes.clear();
-    frame.projection.reset();
-    frame.projectingFrame = false;
-    frame.framePoseCarry = nullptr;
-    frame.frameSprites = nullptr;
-    frame.spriteReplay.Clear();
-    frame.spriteReplayValid = false;
     frame.loadedRevision = revision;
 }
 
@@ -314,10 +304,8 @@ Core::Expected<void, std::string> LoadTheObjectModels(GameFrame& frame, Maps::Ma
     }
     frame.worldModels.Release();
     frame.worldModelsMap.reset();
-    // The load recreates durable BMDs, even if a projected draw asked for it.
+    // The load recreates durable BMDs.
     frame.context.world->States().worldObjects.modelState.unlitMeshes.clear();
-    if (frame.projectingFrame)
-        FrameModelState(frame).unlitMeshes.clear();
     if (auto loaded = frame.worldModels.Load(frame.context.dataRoot, static_cast<std::uint8_t>(map),
                                              frame.context.textures, frame.context.log, frame.gameSlots, frame.models,
                                              &LoadedFaunaModels(frame).TextureTable());
@@ -340,20 +328,18 @@ Core::Expected<void, std::string> LoadTheObjectModels(GameFrame& frame, Maps::Ma
     frame.worldModelsMap = map;
     MapScripts::Tarkan::SeedTarkanModelState(static_cast<std::uint8_t>(map),
                                              frame.context.world->States().worldObjects.modelState);
-    if (frame.projectingFrame)
-        MapScripts::Tarkan::SeedTarkanModelState(static_cast<std::uint8_t>(map), FrameModelState(frame));
     LoadedFaunaModels(frame).Bind(&frame.worldModels);
     return {};
 }
 
 Kernel::PoseBuffer& FramePoseCarry(GameFrame& frame)
 {
-    return frame.framePoseCarry ? *frame.framePoseCarry : frame.context.world->PoseCarry();
+    return frame.context.world->PoseCarry();
 }
 
 Particles::FrameSprites& FrameSpritesForDraw(GameFrame& frame)
 {
-    return frame.frameSprites ? *frame.frameSprites : frame.sprites;
+    return frame.sprites;
 }
 
 void GameScene::Leave()

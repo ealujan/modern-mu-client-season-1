@@ -154,9 +154,6 @@ struct LetterPortraitDraw
     std::function<std::span<const Models::SkinnedMesh>()> posedMeshes{};
     std::function<std::uint32_t()> systemTime{};
     std::function<std::span<const Math::BoneTransform>()> globalPose{};
-    // An original frame: the step and the drawing over the portrait. An intermediate MuRet draw draws a copy, without
-    // the step (the next original frame does it), and with `characters`' rand(), which is its copy.
-    bool originalFrame = true;
 };
 
 // 0x4958e2..0x495a0c over PrepareThePortraitDraw's pass: closes the 2D, starts the pass with 0x620db0's material and

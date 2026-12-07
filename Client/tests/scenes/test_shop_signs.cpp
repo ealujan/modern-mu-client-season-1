@@ -176,8 +176,7 @@ protected:
         return sign;
     }
 
-    Client::Core::Expected<void, std::string> Draw(bool projecting = false, bool withProjection = true,
-                                                   bool withTexts = true)
+    Client::Core::Expected<void, std::string> Draw(bool withProjection = true, bool withTexts = true)
     {
         Client::PersonalShop::ShopSignDrawContext context{.world = *m_world,
                                                           .panels = m_panels,
@@ -185,8 +184,7 @@ protected:
                                                           .sprites = m_sprites,
                                                           .text = m_text,
                                                           .dcFont = m_dcFont,
-                                                          .texts = withTexts ? &m_texts : nullptr,
-                                                          .projecting = projecting};
+                                                          .texts = withTexts ? &m_texts : nullptr};
         return Client::PersonalShop::DrawTheShopSigns(context);
     }
 
@@ -261,7 +259,7 @@ TEST_P(ShopSignsTest, TheMeasureCountsTheRows)
 TEST_P(ShopSignsTest, WithoutSignsNothingHappens)
 {
     m_world->Panels().inventory = 1;
-    ASSERT_TRUE(Draw(false, false, false).HasValue());
+    ASSERT_TRUE(Draw(false, false).HasValue());
     EXPECT_TRUE(Texts().empty());
     EXPECT_EQ(Shops().signBlink, 0);
     EXPECT_EQ(Draws(m_random), 0);
@@ -511,29 +509,14 @@ TEST_P(ShopSignsTest, TheBubbleColorsFollowTheSign)
     EXPECT_EQ(ShopBubbleColorsOf(owner, false).name, PackedColor{0xff00b4e6u});
 }
 
-// A MuRet intermediate draw draws the same, but does not write +0x10, the +0x60 or the positions.
-TEST_P(ShopSignsTest, AnIntermediateDrawLeavesTheStateAlone)
-{
-    Sign(Seller, "Brezal", "Arcos").hovered = 1;
-
-    ASSERT_TRUE(Draw(true).HasValue());
-
-    ASSERT_EQ(Texts().size(), 3u);
-    EXPECT_EQ(Texts()[1].style.colors, NameColors(Plain));
-    EXPECT_EQ(Shops().signBlink, 0);
-    EXPECT_EQ(Shops().titles[Seller].hovered, 1);
-    EXPECT_EQ(Shops().titles[Seller].x, -1);
-    EXPECT_EQ(Shops().titles[Seller].y, -1);
-}
-
 // Without the world pass's projection or without Text.bmd, a sign stops with its address.
 TEST_P(ShopSignsTest, WithoutTheProjectionOrTheTextsASignIsCut)
 {
     Sign(Seller, "Brezal", "Arcos");
-    const auto projection = Draw(false, false, true);
+    const auto projection = Draw(false, true);
     ASSERT_FALSE(projection.HasValue());
     EXPECT_NE(projection.Error().find("0x452146"), std::string::npos);
-    const auto texts = Draw(false, true, false);
+    const auto texts = Draw(true, false);
     ASSERT_FALSE(texts.HasValue());
     EXPECT_NE(texts.Error().find("0x452776"), std::string::npos);
 }

@@ -20,9 +20,4 @@ namespace Client::Camera
 // trapezoid in `state`. On error it leaves nothing (ADR 0009) and the text names 0x5fb570.
 [[nodiscard]] GAME_API Core::Expected<Terrain::TerrainPolygon, std::string>
 StepTheTerrainPolygon(CameraState& state, const Terrain::TerrainPolygonInput& input, const Camera::GameCamera& camera);
-
-// A MuRet draw in between, not an original frame: `input`'s trapezoid with the current effective level, without the
-// transition and writing nothing.
-[[nodiscard]] GAME_API Core::Expected<Terrain::TerrainPolygon, std::string>
-TerrainPolygonBetweenFrames(const CameraState& state, const Terrain::TerrainPolygonInput& input);
 } // namespace Client::Camera

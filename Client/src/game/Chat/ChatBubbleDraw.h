@@ -69,8 +69,6 @@ struct ChatBubbleDrawContext
     Ui::Point mouse{};
     // 0x77f3b94: the old area's counter.
     std::int32_t blink = 0;
-    // An intermediate MuRet draw does not write the table: the original's step reads what its own last frame left.
-    bool projecting = false;
     // Text.bmd, with the text 1104 (0x770df9c) of a shop's title.
     const Tables::TextTable* texts = nullptr;
 };

@@ -96,37 +96,4 @@ void AdvanceByTime(TimedAnimation& animation, const ActionInfo& action, float ke
         (void)AdvanceAnimation(animation.state, action, keysPerOriginalFrame, AnimationScene::Other);
     }
 }
-
-int OriginalFrameCarry::FramesAt(Core::Duration clock, OriginalFramePace pace)
-{
-    if (!m_lastClock || pace == OriginalFramePace::OncePerDraw)
-    {
-        m_lastClock = clock;
-        m_carry = Core::Duration::zero();
-        return 1;
-    }
-    if (clock > *m_lastClock)
-    {
-        m_carry += clock - *m_lastClock;
-    }
-    m_lastClock = clock;
-    int frames = 0;
-    while (m_carry >= OriginalFrameTime && frames < MaxOriginalFramesPerDraw)
-    {
-        m_carry -= OriginalFrameTime;
-        ++frames;
-    }
-    if (frames == MaxOriginalFramesPerDraw)
-    {
-        m_carry = Core::Duration::zero();
-    }
-    return frames;
-}
-
-AnimationState Interpolated(const AnimationState& state, const ActionInfo& action, float speed, float alpha)
-{
-    AnimationState copy = state;
-    (void)AdvanceAnimation(copy, action, speed * alpha, AnimationScene::Other);
-    return copy;
-}
 } // namespace Client::Models

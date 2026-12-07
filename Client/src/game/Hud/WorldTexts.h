@@ -30,7 +30,7 @@ namespace Client::Hud
 
 struct WorldTextDrawContext
 {
-    // 0x723c18. In a MuRet intermediate draw the queue is read without emptying it: the original's frame empties it.
+    // 0x723c18, which the frame empties.
     Kernel::WorldTextQueue& queue;
     // 0x6203c0 of this frame's world pass, the one 0x6205b0 reads. Without it, an entry in the queue stops.
     const Kernel::GameProjection* projection = nullptr;
@@ -38,7 +38,6 @@ struct WorldTextDrawContext
     Render::Frame::ITextDrawer& text;
     // The DC's font, 0x6c8e5c and 0x6c8e64 (the last text's stay) and 0x77f31b8 and 0x77f31bc (0x554180).
     Kernel::HudState& hud;
-    bool projecting = false;
 };
 
 // 0x4383f0: glColor3f(1, 1, 1) and, while the queue has entries, the front one: its position with the z 370 higher

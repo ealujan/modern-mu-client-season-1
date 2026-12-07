@@ -218,8 +218,7 @@ Core::Expected<std::uint8_t, std::string> TheSkillCost(Ui::GameHudContext& conte
     return std::to_integer<std::uint8_t>((*record)[0x33]);
 }
 
-void DrawTheSkillArrows(Render::SpriteBatch& sprites, SiegeBattleUiState& ui, const Render::Color& color,
-                        bool projecting)
+void DrawTheSkillArrows(Render::SpriteBatch& sprites, SiegeBattleUiState& ui, const Render::Color& color)
 {
     const std::uint8_t pressed = ui.skillPressed;
     if (pressed > 2)
@@ -233,7 +232,7 @@ void DrawTheSkillArrows(Render::SpriteBatch& sprites, SiegeBattleUiState& ui, co
     Quad(sprites, 0x649, 43.0f, 17.0f, 13.0f, 12.0f, 0.0f, 0.5f, 0.8125f, 0.375f);
     if (pressed == 2)
         sprites.SetColor(color);
-    if (!projecting && pressed != 0)
+    if (pressed != 0)
         ui.skillPressed = 0;
 }
 } // namespace
@@ -249,8 +248,7 @@ void DrawTheBattleClock(Ui::GameHudContext& context, CastleSiegeState& castle)
 {
     if (!context.world.CastleFlags().siegeActive || context.world.CurrentMap() != Maps::CastleSiegeMap)
         return;
-    auto copy = castle.siegeBattleUi.clock;
-    auto& clock = context.projecting ? copy : castle.siegeBattleUi.clock;
+    auto& clock = castle.siegeBattleUi.clock;
     Render::SpriteBatch& sprites = context.sprites;
     sprites.SetBlend(Render::BlendMode::Alpha);
     sprites.SetColor(White);
@@ -306,7 +304,7 @@ Core::Expected<void, std::string> DrawTheBattleSkill(Ui::GameHudContext& context
          static_cast<float>((icon / 8) * 39 + 3) / 256.0f, 0.0703125f, 0.08984375f);
     Ui::DrawNumber(sprites, 65.0f, 10.0f, hero.byte372, 9.0f, 10.0f);
     Ui::DrawNumber(sprites, 85.0f, 10.0f, cost, 9.0f, 10.0f);
-    DrawTheSkillArrows(sprites, castle.siegeBattleUi, color, context.projecting);
+    DrawTheSkillArrows(sprites, castle.siegeBattleUi, color);
     if (Inside(context, 25.0f, 4.0f, 18.0f, 24.0f, false))
     {
         std::int32_t index = 0;

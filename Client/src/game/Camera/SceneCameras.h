@@ -1,10 +1,7 @@
 #pragma once
 
-#include "Core/IClock.h"
 #include "GameApi.h"
-#include "Models/Animation.h"
 #include "Render/Pass3D.h"
-#include "Camera/GameCamera.h"
 
 #include <glm/ext/vector_float3.hpp>
 
@@ -24,12 +21,6 @@ inline constexpr Render::ViewportRect WorldViewport{0, 25, 640, 430};
 // 0x635ae0 in scene 2: the same with far 20400, x −96.5° (0x6ba7c0 plus DAT_07d325c8), z −36° and position (12778,
 // 12678, 579). *Static*: there is no trace of the login (P-C13).
 [[nodiscard]] GAME_API Render::Camera3D LoginCamera();
-
-// 0x635ae0 once per original frame; the draws in between of the same input only read. ADR0005: each Enter starts a
-// local carry; its first draw counts a frame even at the same clock.
-[[nodiscard]] Render::Camera3D CameraForFrame(Camera::GameCamera& state, const Camera::GameCameraInput& input,
-                                              Models::OriginalFrameCarry& frames, Core::Duration clock,
-                                              Models::OriginalFramePace pace);
 
 // The login's hero (DAT_0743a170, character 0): 0x6350b0 writes it this position every frame (0x6350d3..0x6350e1). It
 // is the center of the terrain's trapezoid (0x5fb570) and of the embers (CL7.6 B).

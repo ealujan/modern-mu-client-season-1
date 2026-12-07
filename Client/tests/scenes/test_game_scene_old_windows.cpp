@@ -40,7 +40,6 @@
 #include <gtest/gtest.h>
 
 #include <cstddef>
-#include <cstdint>
 #include <memory>
 #include <optional>
 #include <string>
@@ -117,7 +116,7 @@ protected:
     void Render()
     {
         m_scene->PrepareFrame();
-        m_scene->Render(m_target.BeginFrame(m_clock.Now()), 0.0f);
+        m_scene->Render(m_target.BeginFrame(m_clock.Now()));
         ASSERT_FALSE(m_scene->Failure().has_value()) << *m_scene->Failure();
         m_target.Present();
     }
@@ -194,72 +193,6 @@ TEST_F(GameSceneOldWindowsTest, OriginalDrawingSendsAPendingNameThroughTheSessio
     ASSERT_NO_FATAL_FAILURE(Render());
     ASSERT_TRUE(m_online.session.Poll().HasValue());
     EXPECT_TRUE(Client::Tests::SameBytes(m_online.socket.sent, expected));
-}
-
-TEST_F(GameSceneOldWindowsTest, TwoIntermediateDrawingsKeepThePendingPacketUntilTheTabSteps)
-{
-    ASSERT_NO_FATAL_FAILURE(Render());
-    ASSERT_NO_FATAL_FAILURE(OpenFriends());
-    QueueName();
-    const std::int32_t lastId = m_world->OldWindows().lastId;
-
-    for (int draw = 0; draw < 2; ++draw)
-    {
-        ASSERT_NO_FATAL_FAILURE(Render());
-        ASSERT_TRUE(m_online.session.Poll().HasValue());
-        EXPECT_TRUE(m_online.socket.sent.empty());
-        ASSERT_EQ(Friends().tabs[0].base.queue.size(), 1u);
-        EXPECT_EQ(Friends().tabs[0].base.queue.front().type, Client::Ui::NameMessage);
-        EXPECT_EQ(m_world->OldWindows().lastId, lastId);
-    }
-
-    m_scene->Step(m_input);
-    ASSERT_FALSE(m_scene->Failure().has_value()) << *m_scene->Failure();
-    ASSERT_TRUE(m_online.session.Poll().HasValue());
-    // 0x4a2f70 does not switch to the tab while the frame is dragged; this first step ends the drag.
-    EXPECT_TRUE(m_online.socket.sent.empty());
-    EXPECT_EQ(Friends().base.state, Client::Ui::ShownWindow);
-    ASSERT_EQ(Friends().tabs[0].base.queue.size(), 1u);
-    const auto expected =
-        Client::Tests::Bytes({0xc1, 0x0d, 0xc1, 0x1c, 0xcf, 0x0f, 0xf4, 0xe8, 0xcb, 0x63, 0x9d, 0x2b, 0x62});
-    m_scene->Step(m_input);
-    ASSERT_FALSE(m_scene->Failure().has_value()) << *m_scene->Failure();
-    ASSERT_TRUE(m_online.session.Poll().HasValue());
-    EXPECT_TRUE(Client::Tests::SameBytes(m_online.socket.sent, expected));
-    EXPECT_TRUE(Friends().tabs[0].base.queue.empty());
-    ASSERT_NO_FATAL_FAILURE(Render());
-    ASSERT_TRUE(m_online.session.Poll().HasValue());
-    EXPECT_TRUE(Client::Tests::SameBytes(m_online.socket.sent, expected));
-}
-
-TEST_F(GameSceneOldWindowsTest, IntermediateDeleteDrawingsKeepTheRuntimeFocusIdsAndEnterLatch)
-{
-    ASSERT_NO_FATAL_FAILURE(Render());
-    ASSERT_NO_FATAL_FAILURE(OpenFriends());
-    Client::Ui::AddAFriend(m_world->OldWindows().friendModel, "Tero", 0, 1);
-    Client::Ui::RefreshTheFriendTab(m_world->OldWindows());
-    Client::Ui::SelectInTheList(Friends().tabs[0].tab.list, 1, 1);
-    Client::Ui::PostToTheWindow(m_world->OldWindows(), Friends().tabs[0].base.id, Client::Ui::CommandMessage, 2, 0);
-    const std::int32_t lastId = m_world->OldWindows().lastId;
-    const std::int32_t focusedList = m_world->GameUi().focusedList;
-    constexpr std::uint8_t EnterKey = 0x0d;
-    m_input.Apply({.kind = Client::Input::InputEvent::Kind::KeyDown, .key = Client::Input::Key::Enter});
-    m_input.ConsumeEdges();
-
-    for (int draw = 0; draw < 2; ++draw)
-    {
-        ASSERT_NO_FATAL_FAILURE(Render());
-        ASSERT_TRUE(m_online.session.Poll().HasValue());
-        EXPECT_TRUE(m_online.socket.sent.empty());
-        EXPECT_EQ(m_world->OldWindows().lastId, lastId);
-        EXPECT_EQ(m_world->OldWindows().modal, 0);
-        EXPECT_EQ(m_world->OldWindows().focusedEdit, 0);
-        EXPECT_EQ(m_world->GameUi().focusedList, focusedList);
-        EXPECT_EQ(m_world->ChatInput().focus, Client::Ui::ChatFocus::Game);
-        EXPECT_EQ(m_world->GameUi().keyLatches[EnterKey], 0);
-        ASSERT_EQ(Friends().tabs[0].base.queue.size(), 1u);
-        EXPECT_EQ(Friends().tabs[0].base.queue.front().type, Client::Ui::CommandMessage);
-    }
 }
 
 TEST_F(GameSceneOldWindowsTest, OrderedInputEventsEditTheFocusedOldWindowThroughTheScene)

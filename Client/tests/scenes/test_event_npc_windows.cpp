@@ -141,7 +141,7 @@ protected:
         return world->States();
     }
 
-    Client::Core::Expected<void, std::string> Draw(Client::Ui::Point mouse, bool projecting = false)
+    Client::Core::Expected<void, std::string> Draw(Client::Ui::Point mouse)
     {
         Client::Session::RuntimeStates& runtime = States();
         Client::Kernel::ActorState& hero = world->Hero();
@@ -153,7 +153,6 @@ protected:
                                .hud = runtime.hud,
                                .crywolfSandOverlay = runtime.crywolf.sandOverlay,
                                .sound = sound,
-                               .projecting = projecting,
                                .sprites = sprites,
                                .text = text,
                                .texts = &texts,
@@ -306,20 +305,17 @@ TEST_F(EventNpcWindowTest, TheDevilSquareWindowDrawsItsSquares)
     }
 }
 
-// With an item on the cursor (0x7879fbc), no button lights up; a drawing that projects does not write the levels or
-// the corner.
-TEST_F(EventNpcWindowTest, TheDevilSquareWindowWithAnItemOrProjecting)
+// With an item on the cursor (0x7879fbc), no button lights up.
+TEST_F(EventNpcWindowTest, TheDevilSquareWindowWithAnItem)
 {
     Open(0);
     world->Cursor().count = 1;
-    ASSERT_TRUE(Draw({300, 232}, true).HasValue());
+    ASSERT_TRUE(Draw({300, 232}).HasValue());
     for (const DrawnQuad& quad : QuadsOf(sprites))
     {
         if (quad.slot == 0xf0)
             ExpectColor(quad.color, Color{0.9f, 0.8f, 0.7f, 1.0f});
     }
-    EXPECT_EQ(world->GameUi().npcWindowX, 0);
-    EXPECT_EQ(States().events.devilSquareLevels[0][1], 0);
 }
 
 // Blood Castle (0x4000): seven buttons from (285, 170) in steps of 35, 30 high: in gray (0.4, 0.4, 0.5) those not of

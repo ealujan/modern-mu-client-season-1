@@ -123,7 +123,7 @@ protected:
         ASSERT_TRUE(m_online.session.Poll().HasValue());
         choose.Step(m_input);
         ASSERT_EQ(choose.Failure(), std::nullopt);
-        choose.Render(m_target.BeginFrame(m_online.clock.Now()), 0.0f);
+        choose.Render(m_target.BeginFrame(m_online.clock.Now()));
         m_target.Present();
         ASSERT_EQ(choose.Failure(), std::nullopt);
         m_online.session.ChooseCharacter(slot);
@@ -191,7 +191,7 @@ protected:
             m_online.clock.Advance(std::chrono::milliseconds(47));
             m_game->Step(m_input);
             m_game->PrepareFrame();
-            m_game->Render(m_target.BeginFrame(m_online.clock.Now()), 0.0f);
+            m_game->Render(m_target.BeginFrame(m_online.clock.Now()));
             m_target.Present();
             ASSERT_EQ(m_game->Failure(), std::nullopt);
         }

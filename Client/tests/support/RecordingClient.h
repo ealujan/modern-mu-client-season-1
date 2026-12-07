@@ -25,8 +25,8 @@ enum class LoopCall : std::uint8_t
 // Without this, GoogleTest shows a vector of LoopCall as loose bytes.
 void PrintTo(LoopCall call, std::ostream* out);
 
-// Counts polls, steps and draws, records the order they arrive in, keeps each alpha, and makes each one "take" what
-// it is told by moving the FakeClock: so a test builds a 130 ms frame, a 10 s breakpoint or a network that takes
+// Counts polls, steps and draws, records the order they arrive in, and makes each one "take" what it is told by moving
+// the FakeClock: so a test builds a 130 ms frame, a 10 s breakpoint or a network that takes
 // 20 ms on each poll.
 class RecordingClient final : public Scenes::ILoopClient
 {
@@ -34,7 +34,7 @@ public:
     explicit RecordingClient(FakeClock& clock);
     void Poll() override;
     void Step(const Input::InputState& input) override;
-    void Render(float alpha) override;
+    void Render() override;
     [[nodiscard]] bool HoldsTheLastFrame() const override;
     [[nodiscard]] bool TakeTheSceneChange() override;
     void FinishTheLoop() override;
@@ -45,8 +45,7 @@ public:
     std::uint64_t polls = 0;
     std::uint64_t steps = 0;
     std::vector<LoopCall> calls;
-    // One per draw.
-    std::vector<float> alphas;
+    std::uint64_t draws = 0;
     // One per FinishTheLoop: how many `calls` there were, to see it comes after the draw.
     std::vector<std::size_t> finishedLoops;
     // What HoldsTheLastFrame answers.

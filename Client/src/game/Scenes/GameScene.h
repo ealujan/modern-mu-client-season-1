@@ -27,9 +27,9 @@
 #include <span>
 
 // Scene 5: the F303 entry, the gates wait and the logic/draw cycles over WorldState. The wait holds the presentation,
-// but does not interrupt the phases after MoveHero. The poses are global across scenes; the intermediate frames use
-// scratch and projected sprites. The services or families not ported yet return their boundary after keeping the
-// prefix. Contract: research 06, «La entrada al mundo», «El paso del juego» and «El dibujo del juego».
+// but does not interrupt the phases after MoveHero. The poses are global across scenes. The services or families not
+// ported yet return their boundary after keeping the prefix. Contract: research 06, «La entrada al mundo», «El paso del
+// juego» and «El dibujo del juego».
 namespace Client::Models
 {
 class IModelLibrary;
@@ -93,7 +93,7 @@ public:
     void Step(const Input::InputState& input) override;
     // 0x63723a onward, with the frame not held: what MuRet has, in the original's order, up to the first stage it does
     // not have. There the frame stops and the scene stays in Failure. Held, or after a cut, nothing.
-    void Render(Render::Frame::SceneCanvas& canvas, float alpha) override;
+    void Render(Render::Frame::SceneCanvas& canvas) override;
     // 0x6371a6..0x63722e: without the world loaded it holds without reading; with it, it reads the counter and holds
     // with more than 30.
     void PrepareFrame() override;

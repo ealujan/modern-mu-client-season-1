@@ -159,7 +159,7 @@ TEST(DarkHorseTest, InTheRidersSafeCellTheAlphaGoesToZeroAndKeepsTheSpeed)
 }
 
 // What is drawn: 0xbf, at the rider's place and angles, with 0x445260's scale, its alpha, the per-vertex light and the
-// animation a bit past the step.
+// step's animation.
 TEST(DarkHorseTest, TheHorseIsDrawnWhereItsRiderIs)
 {
     const Skeleton skeleton = HorseSkeleton();
@@ -170,7 +170,7 @@ TEST(DarkHorseTest, TheHorseIsDrawnWhereItsRiderIs)
     rider.angles = {0.0f, 0.0f, 188.0f};
     rider.scale = 1.6f;
 
-    const auto drawn = DrawnDarkHorse(horse, &skeleton, rider, DarkHorseLoginScale, 0.5f);
+    const auto drawn = DrawnDarkHorse(horse, rider, DarkHorseLoginScale);
 
     EXPECT_EQ(drawn.model, DarkHorseModel);
     EXPECT_EQ(drawn.transform.position, rider.position);
@@ -178,9 +178,7 @@ TEST(DarkHorseTest, TheHorseIsDrawnWhereItsRiderIs)
     EXPECT_FLOAT_EQ(drawn.transform.scale, 1.6f);
     EXPECT_FLOAT_EQ(drawn.alpha, 0.1f);
     EXPECT_TRUE(drawn.vertexLight);
-    EXPECT_FLOAT_EQ(drawn.animation.frame, 0.3f + 0.5f * 0.3f);
-    // Without the skeleton, the step's animation.
-    EXPECT_FLOAT_EQ(DrawnDarkHorse(horse, nullptr, rider, 1.0f, 0.5f).animation.frame, 0.3f);
-    EXPECT_FLOAT_EQ(DrawnDarkHorse(horse, nullptr, rider, 1.0f, 0.5f).transform.scale, 1.0f);
+    EXPECT_FLOAT_EQ(drawn.animation.frame, 0.3f);
+    EXPECT_FLOAT_EQ(DrawnDarkHorse(horse, rider, 1.0f).transform.scale, 1.0f);
 }
 } // namespace

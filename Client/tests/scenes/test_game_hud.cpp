@@ -494,10 +494,9 @@ protected:
         sprites.Begin(Screen640);
     }
 
-    GameHudContext Context(bool projecting = false)
+    GameHudContext Context()
     {
         GameHudContext context = Client::Tests::HudContextOf(world, random, sound, sprites, text);
-        context.projecting = projecting;
         context.projection = projection;
         context.texts = &*data.text;
         context.items = &data.items->table;
@@ -510,9 +509,9 @@ protected:
         return context;
     }
 
-    Client::Core::Expected<void, std::string> Hud(bool projecting = false)
+    Client::Core::Expected<void, std::string> Hud()
     {
-        GameHudContext context = Context(projecting);
+        GameHudContext context = Context();
         return Client::Hud::DrawTheHud(context, Client::Session::HudModuleStatesOf(context.world));
     }
 
@@ -705,7 +704,7 @@ TEST_F(GameHudTest, CrywolfDrawsItsSmokeOnce)
 }
 
 // 0x5aac20: an equipped item with low durability shows its warning with the Item.bmd name and the count, in color, and
-// leaves its number at D+0x44; an intermediate MuRet drawing does not write it.
+// leaves its number at D+0x44.
 TEST_F(GameHudTest, AWornItemShowsItsWarningAndMarksIt)
 {
     ItemState& sword = world.OwnCharacter().equipment[0];
@@ -716,8 +715,7 @@ TEST_F(GameHudTest, AWornItemShowsItsWarningAndMarksIt)
     const std::uint16_t maximum = Client::Items::MaxDurability(sword, *record, 0);
     ASSERT_GT(maximum, 5);
 
-    ASSERT_TRUE(Hud(true).HasValue());
-    EXPECT_EQ(sword.warning, 0) << "el dibujo intermedio no escribe los avisos";
+    ASSERT_TRUE(Hud().HasValue());
     ASSERT_EQ(text.texts.size(), 1u);
     EXPECT_EQ(text.texts[0].text, Client::Items::ItemRecordName(*record) + " (1/" + std::to_string(maximum) + ")");
     EXPECT_EQ(text.texts[0].style.colors.text, PackedColor{0xff0a0affu});
@@ -1178,7 +1176,7 @@ TEST_F(GameHudTest, TheThirteenthChildDrawsTheShopSigns)
 }
 
 // 5. 0x42a4d0: the queue's health bars, with the world pass's projection (without it, a bar stops). Each frame draws
-// the half rounded up and leaves the rest; an intermediate drawing empties a copy.
+// the half rounded up and leaves the rest.
 TEST_F(GameHudTest, TheFifthChildDrawsHalfTheHealthBars)
 {
     std::deque<Client::Kernel::QueuedHealthBar>& bars = world.HealthBars();
@@ -1199,10 +1197,6 @@ TEST_F(GameHudTest, TheFifthChildDrawsHalfTheHealthBars)
     flat.screenWidth = 640;
     flat.screenHeight = 480;
     projection = &flat;
-    const auto projected = Hud(true);
-    ASSERT_TRUE(projected.HasValue()) << projected.Error();
-    EXPECT_EQ(bars.size(), 3u);
-
     const auto drawn = Hud();
     ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
     ASSERT_EQ(bars.size(), 1u);
@@ -1226,8 +1220,8 @@ TEST_F(GameHudTest, TheEventObjectsWithoutTheirPacketsDrawNothing)
 }
 
 // CL9 milestone 11, method +4 (0x40c2d0, 0x405090) in the HUD, with the Data's Text.bmd: the points (864 or 1161), 865
-// and the time in column 570. Chaos Castle chooses the trap area (0x6c634c) by +0x20; an intermediate drawing does not
-// write it. Outside their maps (Lorencia, Devias) it does not draw.
+// and the time in column 570. Chaos Castle chooses the trap area (0x6c634c) by +0x20. Outside their maps (Lorencia,
+// Devias) it does not draw.
 TEST_F(GameHudTest, TheCastleObjectsDrawTheirPointsAndTime)
 {
     struct Case
@@ -1249,39 +1243,34 @@ TEST_F(GameHudTest, TheCastleObjectsDrawTheirPointsAndTime)
         const auto points = Client::Crt::FormatOriginal(Client::Crt::FormatFunction::Wsprintf, *format,
                                                         std::vector<Client::Crt::FormatArgument>{42, 70}, "test");
         ASSERT_TRUE(points.HasValue()) << points.Error();
-        for (const bool projecting : {true, false})
+        Client::Tests::ResetStates(world);
+        world.CurrentMap() = Client::Maps::MapId{probe.map};
+        world.States().events.eventObject =
+            Client::Events::EventMapObject{.kind = probe.kind, .field10 = probe.state, .field14 = {900, 1000, 70, 42}};
+        text.texts.clear();
+        const auto drawn = Hud();
+        ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
+        const auto line = std::ranges::find(text.texts, points.Value(), &Client::Tests::RecordedText::text);
+        const auto time = std::ranges::find(text.texts, std::string(" 16 : 40"), &Client::Tests::RecordedText::text);
+        if (!probe.draws)
         {
-            SCOPED_TRACE(projecting);
-            Client::Tests::ResetStates(world);
-            world.CurrentMap() = Client::Maps::MapId{probe.map};
-            world.States().events.eventObject = Client::Events::EventMapObject{
-                .kind = probe.kind, .field10 = probe.state, .field14 = {900, 1000, 70, 42}};
-            text.texts.clear();
-            const auto drawn = Hud(projecting);
-            ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
-            const auto line = std::ranges::find(text.texts, points.Value(), &Client::Tests::RecordedText::text);
-            const auto time =
-                std::ranges::find(text.texts, std::string(" 16 : 40"), &Client::Tests::RecordedText::text);
-            if (!probe.draws)
-            {
-                EXPECT_EQ(line, text.texts.end());
-                EXPECT_EQ(time, text.texts.end());
-                EXPECT_EQ(world.States().events.chaosCastleArea, 0xff);
-                continue;
-            }
-            ASSERT_NE(line, text.texts.end());
-            EXPECT_EQ(line->y, 345);
-            ASSERT_NE(time, text.texts.end());
-            EXPECT_EQ(time->y, 367);
-            const bool writes = probe.kind == Client::Events::EventMapKind::ChaosCastle && !projecting;
-            EXPECT_EQ(world.States().events.chaosCastleArea, writes ? 0 : 0xff);
+            EXPECT_EQ(line, text.texts.end());
+            EXPECT_EQ(time, text.texts.end());
+            EXPECT_EQ(world.States().events.chaosCastleArea, 0xff);
+            continue;
         }
+        ASSERT_NE(line, text.texts.end());
+        EXPECT_EQ(line->y, 345);
+        ASSERT_NE(time, text.texts.end());
+        EXPECT_EQ(time->y, 367);
+        const bool writes = probe.kind == Client::Events::EventMapKind::ChaosCastle;
+        EXPECT_EQ(world.States().events.chaosCastleArea, writes ? 0 : 0xff);
     }
 }
 
 // CL9 milestone 11, 0x40bab0: with +8 from 1 to 14, the entry text with the seconds left of 30 since +0xc
 // (GetTickCount), in 0xffff8080 over 0x80000000 at (10, 0x174). Chaos Castle's 12 takes the 828 (not the 825).
-// Expired, the original's frame turns off +8; an intermediate drawing does not. In Lorencia, Devias and the event maps.
+// Expired, the original's frame turns off +8. In Lorencia, Devias and the event maps.
 TEST_F(GameHudTest, TheEventCountdownDrawsTheSecondsLeftAndExpires)
 {
     const std::optional<std::string_view> format = Client::Ui::TextAt(&*data.text, 828);
@@ -1309,8 +1298,6 @@ TEST_F(GameHudTest, TheEventCountdownDrawsTheSecondsLeftAndExpires)
         EXPECT_EQ(countdown->style.colors.background, PackedColor{0x80000000u});
 
         tickCount = 1000 + 30001;
-        ASSERT_TRUE(Hud(true).HasValue());
-        EXPECT_EQ(world.States().events.eventObject->field08, 12);
         ASSERT_TRUE(Hud().HasValue());
         EXPECT_EQ(world.States().events.eventObject->field08, 0);
     }
@@ -1620,32 +1607,6 @@ TEST_F(GameHudTest, TheMainBarDrawsTheFriendAndLetterIcons)
     }
 }
 
-// An intermediate MuRet drawing (GameScene, in the decoupled one) draws the icons with the projection's copy of the old
-// UI: the drawings and blinks of 0x4a5120 (+0x148 and +0x14c) and the new letter (+0x144) of the world's list stay
-// as the original's last frame left them.
-TEST_F(GameHudTest, AnIntermediateDrawBlinksTheCopyOfTheIcons)
-{
-    Client::Ui::OldWindowManager& windows = world.OldWindows();
-    windows.windowList.list.waiting.push_back(7);
-    windows.windowList.list.newLetter = 1;
-    windows.windowList.list.barBlink = 11;
-    windows.windowList.list.letterBlinks = 5;
-    Client::Ui::OldWindowManager copy = windows;
-    GameHudContext context = Context(true);
-    context.oldWindows = &copy;
-
-    const auto drawn = Client::Hud::DrawTheHud(context, Client::Session::HudModuleStatesOf(context.world));
-
-    ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
-    // On the 11th of every 24, lit, one more blink; with the sixth, the new letter turns off and the count goes back to
-    // 0.
-    EXPECT_EQ(copy.windowList.list.barBlink, 12);
-    EXPECT_EQ(copy.windowList.list.letterBlinks, 0);
-    EXPECT_EQ(copy.windowList.list.newLetter, 0);
-    EXPECT_EQ(windows.windowList.list.barBlink, 11);
-    EXPECT_EQ(windows.windowList.list.letterBlinks, 5);
-    EXPECT_EQ(windows.windowList.list.newLetter, 1);
-}
 // 4. 0x5a6fc0 with the object of 0x5767924 (the B2 20, milestone 13): the hero's two cells with their accesses and,
 // inside the zone (X 150..200, Y 180..230), one line per half with +6 nonzero at (0, 150 + 15 · half). It does not
 // look at the map. The names are made up.
@@ -1728,7 +1689,7 @@ TEST_F(GameHudTest, TheSwitchHoldersMatchEachSideWithItsFlag)
     EXPECT_EQ(text.texts[1].text, std::string(*title) + "2 / Pinos");
 }
 
-// Outside the zone, 0x4e05f0 frees the object after the two accesses; an intermediate drawing does not free it.
+// Outside the zone, 0x4e05f0 frees the object after the two accesses.
 TEST_F(GameHudTest, TheSwitchHoldersAreFreedOutsideTheZone)
 {
     for (const auto& [x, y] :
@@ -1741,11 +1702,6 @@ TEST_F(GameHudTest, TheSwitchHoldersAreFreedOutsideTheZone)
         text.texts.clear();
         random = CrtRandom(Seed);
         const CrtRandom expected = Advanced(random, HudBaseDraws + 2 * SmallLogicalCloseRandoms);
-
-        ASSERT_TRUE(Hud(true).HasValue());
-        EXPECT_TRUE(world.States().castleSiege.castleSiegeInfo.has_value());
-
-        random = CrtRandom(Seed);
         ASSERT_TRUE(Hud().HasValue());
         EXPECT_EQ(random.State(), expected.State());
         EXPECT_FALSE(world.States().castleSiege.castleSiegeInfo.has_value());

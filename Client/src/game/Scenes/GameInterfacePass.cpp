@@ -29,11 +29,9 @@
 #include "Math/HalfLifeMath.h"
 #include "Messenger/GameFriends.h"
 #include "Messenger/LetterPortrait.h"
-#include "Models/Animation.h"
 #include "Scenes/FrameScript.h"
 #include "Scenes/GameDrawStages.h"
 #include "Scenes/GameFrame.h"
-#include "Scenes/GameSceneFrameProjection.h"
 #include "Scenes/GameStages.h"
 #include "Scenes/SceneContext.h"
 #include "Scenes/SceneUiRequests.h"
@@ -52,14 +50,12 @@
 
 #include <array>
 #include <chrono>
-#include <cstddef>
 #include <cstdint>
 #include <functional>
 #include <optional>
 #include <ratio>
 #include <span>
 #include <string>
-#include <utility>
 
 namespace Client::Scenes
 {
@@ -73,86 +69,35 @@ struct GameInterface
     const Kernel::GameProjection* projection;
 };
 
-namespace
-{
-// In an intermediate draw, what the picking writes to the characters' +0xe8 and light goes back after it.
-class ProjectionTintRestore
-{
-public:
-    ProjectionTintRestore(std::span<Kernel::ActorState> actors, bool active) : m_actors(actors), m_active(active)
-    {
-        if (!m_active)
-            return;
-        for (std::size_t slot = 0; slot < m_actors.size(); ++slot)
-        {
-            m_byteE8[slot] = m_actors[slot].byteE8;
-            m_light[slot] = m_actors[slot].light;
-        }
-    }
-
-    ~ProjectionTintRestore()
-    {
-        Restore();
-    }
-
-    void Restore()
-    {
-        if (!m_active)
-            return;
-        for (std::size_t slot = 0; slot < m_actors.size(); ++slot)
-        {
-            m_actors[slot].byteE8 = m_byteE8[slot];
-            m_actors[slot].light = m_light[slot];
-        }
-        m_active = false;
-    }
-
-private:
-    std::span<Kernel::ActorState> m_actors;
-    std::array<std::uint8_t, Kernel::ActorPoolSize> m_byteE8{};
-    std::array<glm::vec3, Kernel::ActorPoolSize> m_light{};
-    bool m_active = false;
-};
-} // namespace
-
 StageResult PickInTheFrame(GameFrame& frame)
 {
     const Input::InputState& input = DrawInputOf(frame);
-    // 0x637641: 0x59ec80, the frame's picking. A MuRet intermediate draw runs it on the copies: the rand(), the own
-    // record's depth and the chosen ones, which its hover reads.
-    frame.projectedTargets = frame.context.world->SelectedTargets();
-    ProjectionTintRestore tintRestore(frame.context.world->Actors(), frame.projectingFrame);
-    auto picked = Hud::PickInTheFrame(Hud::FramePickingContext{
-        .world = *frame.context.world,
-        .random = FrameCloth(frame).random,
-        .ownRecordDepth =
-            frame.projectingFrame ? frame.projection->ownRecordDepth : frame.context.world->OwnRecordDepth(),
-        .targets = frame.projectingFrame ? frame.projectedTargets : frame.context.world->SelectedTargets(),
-        .altDown = input.IsDown(Input::Key::Alt),
-        .ray = frame.mouseRay,
-        .mouse = Ui::MouseInReferenceUnits(input, frame.canvas->screen),
-        .cameraPosition = frame.drawnCamera.position,
-        .pickingBoxes = frame.projectingFrame ? std::span(frame.projection->actorPickingBoxes)
-                                              : std::span<Actors::ActorPickingBox>{},
-        .floorItems = FrameTail(frame).floorItems,
-        .objects = FrameObjects(frame),
-        .terrain = &MapTerrain(frame)});
-    tintRestore.Restore();
-    return Then(std::move(picked));
+    // 0x637641: 0x59ec80, the frame's picking.
+    return Then(
+        Hud::PickInTheFrame(Hud::FramePickingContext{.world = *frame.context.world,
+                                                     .random = FrameCloth(frame).random,
+                                                     .ownRecordDepth = frame.context.world->OwnRecordDepth(),
+                                                     .targets = frame.context.world->SelectedTargets(),
+                                                     .altDown = input.IsDown(Input::Key::Alt),
+                                                     .ray = frame.mouseRay,
+                                                     .mouse = Ui::MouseInReferenceUnits(input, frame.canvas->screen),
+                                                     .cameraPosition = frame.drawnCamera.position,
+                                                     .floorItems = FrameTail(frame).floorItems,
+                                                     .objects = FrameObjects(frame),
+                                                     .terrain = &MapTerrain(frame)}));
 }
 
 StageResult UploadTheMapBanner(GameFrame& frame)
 {
     // The image 0x65dc30 loaded into slot 0x66a on reaching the map (0x63bd00): the packet has no GPU, so the first
-    // draw that follows uploads it, on the real banner and not on an intermediate draw's copy.
+    // draw that follows uploads it.
     return Then(
         Hud::UploadTheMapBanner(frame.context.world->Hud().mapBanner, frame.context.dataRoot, frame.context.textures));
 }
 
 namespace
 {
-// What the 2D pass reads of the frame. A MuRet intermediate draw draws with the copies: the rand(), the access counts,
-// the HUD globals, the Crywolf smoke and the sound.
+// What the 2D pass reads of the frame.
 Ui::GameHudContext HudContextOf(GameFrame& frame, const Kernel::GameProjection* projection)
 {
     Render::Frame::SceneCanvas& canvas = *frame.canvas;
@@ -162,22 +107,13 @@ Ui::GameHudContext HudContextOf(GameFrame& frame, const Kernel::GameProjection* 
     Ui::GameHudContext hud{
         .world = *frame.context.world,
         .random = FrameCloth(frame).random,
-        .ownRecordDepth =
-            frame.projectingFrame ? frame.projection->ownRecordDepth : frame.context.world->OwnRecordDepth(),
-        .cellXDepth = frame.projectingFrame ? frame.projection->heroXDepth : hero.cellXAccesses,
-        .cellYDepth = frame.projectingFrame ? frame.projection->heroYDepth : hero.cellYAccesses,
-        .hud = frame.projectingFrame ? frame.projection->hud : frame.context.world->Hud(),
-        .crywolfSandOverlay =
-            frame.projectingFrame ? frame.projection->crywolfSandOverlay : frame.context.world->Crywolf().sandOverlay,
-        .crywolfInterface =
-            frame.projectingFrame ? &frame.projection->crywolfInterface : &frame.context.world->Crywolf().ui,
-        .sound = frame.projectingFrame ? frame.projection->sound : frame.context.world->LastSoundId(),
-        .soundRequest = !frame.projectingFrame
-                            ? std::function<void(Audio::SoundId)>{[&world = *frame.context.world](Audio::SoundId sound)
-                                                                  { world.RequestSound(sound); }}
-                            : std::function<void(Audio::SoundId)>{},
-        .oldWindows = frame.projectingFrame ? &frame.projection->oldWindows : &frame.context.world->OldWindows(),
-        .projecting = frame.projectingFrame,
+        .ownRecordDepth = frame.context.world->OwnRecordDepth(),
+        .cellXDepth = hero.cellXAccesses,
+        .cellYDepth = hero.cellYAccesses,
+        .hud = frame.context.world->Hud(),
+        .crywolfSandOverlay = frame.context.world->Crywolf().sandOverlay,
+        .sound = frame.context.world->LastSoundId(),
+        .soundRequest = [&world = *frame.context.world](Audio::SoundId sound) { world.RequestSound(sound); },
         .projection = projection,
         .sprites = canvas.sprites,
         .text = canvas.text,
@@ -207,7 +143,7 @@ Ui::GameHudContext HudContextOf(GameFrame& frame, const Kernel::GameProjection* 
 }
 
 // 0x49a1d0 and 0x498800 → 0x497c10: the letters' portrait, with SceneContext::worldEntry's set, the models (the
-// character's and, for the helper, the world's) and the frame's things, or their copies in an intermediate draw.
+// character's and, for the helper, the world's) and the frame's things.
 // Without the set or the models, none: the portrait in view stops. A pose that cannot be published goes to
 // `poseFailure`.
 std::optional<Messenger::LetterPortraitDraw> LetterPortraitDrawOf(GameInterface& ui,
@@ -217,7 +153,6 @@ std::optional<Messenger::LetterPortraitDraw> LetterPortraitDrawOf(GameInterface&
     if (frame.models == nullptr || frame.context.worldEntry == nullptr)
         return std::nullopt;
     Render::Frame::SceneCanvas& canvas = *frame.canvas;
-    const bool originalFrame = !frame.projectingFrame;
     return Messenger::LetterPortraitDraw{
         .hud = ui.hud,
         .batch = canvas.models,
@@ -228,14 +163,12 @@ std::optional<Messenger::LetterPortraitDraw> LetterPortraitDrawOf(GameInterface&
                 .dynamicLighting = &FrameLighting(frame),
                 .clothWorld = &FrameCloth(frame),
                 .frameClock = canvas.frameClock,
-                .originalFrames = originalFrame ? 1 : 0,
                 .sprites = &FrameSpritesForDraw(frame),
                 .poseCarry = &FramePoseCarry(frame),
                 .joints = FrameTail(frame).joints,
                 .particles = &FrameParticles(frame),
                 .effects = &FrameEffects(frame),
                 .itemContext = &ui.itemContext,
-                .pace = originalFrame ? Models::OriginalFramePace::OncePerDraw : OriginalFramePaceOf(frame.context),
                 .onPose =
                     [&frame, &poseFailure](std::uint16_t model, std::span<const Math::BoneTransform> bones,
                                            const Models::ObjectTransform& transform, bool translated)
@@ -263,12 +196,10 @@ std::optional<Messenger::LetterPortraitDraw> LetterPortraitDrawOf(GameInterface&
         .systemTime = [systemTime = static_cast<std::uint32_t>(
                            std::chrono::duration_cast<std::chrono::milliseconds>(canvas.frameClock).count())]()
         { return systemTime; },
-        .globalPose = [&frame]() { return std::span<const Math::BoneTransform>(FramePoseCarry(frame).bones); },
-        .originalFrame = originalFrame};
+        .globalPose = [&frame]() { return std::span<const Math::BoneTransform>(FramePoseCarry(frame).bones); }};
 }
 
-// What the old windows' draw reads of the step's globals, on the draw's own copies in an intermediate pass, which
-// publishes no network effects.
+// What the old windows' draw reads of the step's globals.
 struct OldWindowState
 {
     Ui::GameUiState& ui;
@@ -278,26 +209,23 @@ struct OldWindowState
 
 Ui::OldWindowGlobals OldWindowGlobalsOf(GameFrame& frame, const OldWindowState& state)
 {
-    return Ui::OldWindowGlobals{
-        .leftHeld = state.mouse.leftHeld,
-        .leftClick = state.mouse.pendingClick,
-        .releasedClick = state.mouse.releasedClick,
-        .mouseOnUi = state.ui.mouseOnUi,
-        .hovered = state.ui.hovered,
-        .capture = state.ui.capture,
-        .pressedButton = state.ui.pressedButton,
-        .keyboardFocus = state.focus,
-        .sound = frame.projectingFrame ? frame.projection->sound : frame.context.world->LastSoundId(),
-        .focusedList = state.ui.focusedList,
-        .wheel = state.ui.wheel,
-        .rightClick = state.ui.rightClick,
-        .doubleClick = state.ui.doubleClick,
-        .mouseUpdateTime = &state.mouse.updateTime,
-        .mouseUpdateTimeMax = &state.mouse.updateTimeMax,
-        .soundRequest = !frame.projectingFrame
-                            ? std::function<void(Audio::SoundId)>{[&world = *frame.context.world](Audio::SoundId sound)
-                                                                  { world.RequestSound(sound); }}
-                            : std::function<void(Audio::SoundId)>{}};
+    return Ui::OldWindowGlobals{.leftHeld = state.mouse.leftHeld,
+                                .leftClick = state.mouse.pendingClick,
+                                .releasedClick = state.mouse.releasedClick,
+                                .mouseOnUi = state.ui.mouseOnUi,
+                                .hovered = state.ui.hovered,
+                                .capture = state.ui.capture,
+                                .pressedButton = state.ui.pressedButton,
+                                .keyboardFocus = state.focus,
+                                .sound = frame.context.world->LastSoundId(),
+                                .focusedList = state.ui.focusedList,
+                                .wheel = state.ui.wheel,
+                                .rightClick = state.ui.rightClick,
+                                .doubleClick = state.ui.doubleClick,
+                                .mouseUpdateTime = &state.mouse.updateTime,
+                                .mouseUpdateTimeMax = &state.mouse.updateTimeMax,
+                                .soundRequest = [&world = *frame.context.world](Audio::SoundId sound)
+                                { world.RequestSound(sound); }};
 }
 
 // What the old windows' draw can do as the step does: the keys, the friends' packets and the game's hooks.
@@ -320,12 +248,8 @@ Ui::OldWindowStepView OldWindowStepViewOf(GameInterface& ui, Ui::GameUiState& dr
                                .chatOpen = drawUi.chatOpen,
                                .texts = &parts.friendTexts,
                                .measure = &parts.measure,
-                               .send =
-                                   [&frame, &requests = parts.requests](const Ui::FriendSend& send)
-                               {
-                                   if (!frame.projectingFrame)
-                                       requests.SendFriendPacket(Messenger::FriendPacketOf(send));
-                               }};
+                               .send = [&requests = parts.requests](const Ui::FriendSend& send)
+                               { requests.SendFriendPacket(Messenger::FriendPacketOf(send)); }};
     // The rest the step reads from the game, like the UI's (the portrait, the saved letter, the filter): a command that
     // arrives in the draw (0x45aa50) cannot find less than in the step.
     std::optional<std::uint8_t> chosenSlot;
@@ -349,7 +273,7 @@ Ui::OldWindowStepView OldWindowStepViewOf(GameInterface& ui, Ui::GameUiState& dr
                                             .worldEntry = frame.context.worldEntry,
                                             .terrain = &MapTerrain(frame),
                                             .pacing = frame.context.pacing},
-                          ui.states.chat, !frame.projectingFrame);
+                          ui.states.chat);
     step.field78abaac = drawUi.field78abaac;
     return step;
 }
@@ -362,8 +286,7 @@ StageResult DrawTheWorldTexts(GameInterface& ui)
                                          .projection = ui.projection,
                                          .sprites = canvas.sprites,
                                          .text = canvas.text,
-                                         .hud = ui.hud.hud,
-                                         .projecting = ui.frame.projectingFrame};
+                                         .hud = ui.hud.hud};
     return Then(Hud::DrawTheWorldTexts(worldTexts));
 }
 
@@ -372,22 +295,19 @@ StageResult DrawTheHover(GameInterface& ui)
     GameFrame& frame = ui.frame;
     Render::Frame::SceneCanvas& canvas = *frame.canvas;
     // 0x637650: 0x5bbbc0, the hover and Alt.
-    Hud::GameHoverContext hover{
-        .world = *frame.context.world,
-        .chat = ui.states.chat,
-        .tail = FrameTail(frame),
-        .random = FrameCloth(frame).random,
-        .targets = frame.projectingFrame ? frame.projectedTargets : frame.context.world->SelectedTargets(),
-        .hud = ui.hud.hud,
-        .altLatch = frame.projectingFrame ? frame.projection->altLatch
-                                          : frame.context.world->GameUi().keyLatches[Ui::AltVirtualKey],
-        .altNames = frame.projectingFrame ? frame.projection->altNames : frame.context.world->GameUi().altNames,
-        .altDown = DrawInputOf(frame).IsDown(Input::Key::Alt),
-        .sprites = canvas.sprites,
-        .text = canvas.text,
-        .projecting = frame.projectingFrame,
-        .texts = frame.texts,
-        .names = &ui.hud};
+    Hud::GameHoverContext hover{.world = *frame.context.world,
+                                .chat = ui.states.chat,
+                                .tail = FrameTail(frame),
+                                .random = FrameCloth(frame).random,
+                                .targets = frame.context.world->SelectedTargets(),
+                                .hud = ui.hud.hud,
+                                .altLatch = frame.context.world->GameUi().keyLatches[Ui::AltVirtualKey],
+                                .altNames = frame.context.world->GameUi().altNames,
+                                .altDown = DrawInputOf(frame).IsDown(Input::Key::Alt),
+                                .sprites = canvas.sprites,
+                                .text = canvas.text,
+                                .texts = frame.texts,
+                                .names = &ui.hud};
     return Then(Hud::DrawTheHover(hover));
 }
 
@@ -424,10 +344,8 @@ StageResult DrawTheOldWindows(GameInterface& ui)
 {
     GameFrame& frame = ui.frame;
     Render::Frame::SceneCanvas& canvas = *frame.canvas;
-    // 0x637673: 0x490390, the old windows, and 0x637680: the window list, always. A MuRet intermediate draw draws them
-    // on its copy.
-    Ui::OldWindowManager& oldWindows =
-        frame.projectingFrame ? frame.projection->oldWindows : frame.context.world->OldWindows();
+    // 0x637673: 0x490390, the old windows, and 0x637680: the window list, always.
+    Ui::OldWindowManager& oldWindows = frame.context.world->OldWindows();
     const Ui::OldWindowDrawContext windowContext{.sprites = canvas.sprites,
                                                  .text = canvas.text,
                                                  .dcFont = ui.hud.hud.dcFont,
@@ -443,14 +361,9 @@ StageResult DrawTheOldWindows(GameInterface& ui)
     std::optional<std::string> portraitPoseFailure;
     std::optional<Messenger::LetterPortraitDraw> portraitDraw = LetterPortraitDrawOf(ui, portraitPoseFailure);
     const PortraitDrawer drawThePortrait = PortraitDrawerOf(frame, portraitDraw, portraitPoseFailure);
-    // An intermediate pass starts from the same state as its copy of the manager and publishes no network effects.
-    Ui::GameUiState projectedUi = frame.context.world->GameUi();
-    Kernel::MouseState projectedMouse = frame.context.world->Mouse();
-    Ui::ChatFocus projectedFocus = frame.context.world->ChatInput().focus;
-    const OldWindowState drawState{.ui = frame.projectingFrame ? projectedUi : frame.context.world->GameUi(),
-                                   .mouse = frame.projectingFrame ? projectedMouse : frame.context.world->Mouse(),
-                                   .focus =
-                                       frame.projectingFrame ? projectedFocus : frame.context.world->ChatInput().focus};
+    const OldWindowState drawState{.ui = frame.context.world->GameUi(),
+                                   .mouse = frame.context.world->Mouse(),
+                                   .focus = frame.context.world->ChatInput().focus};
     const Ui::OldWindowGlobals drawGlobals = OldWindowGlobalsOf(frame, drawState);
     const Ui::OldWindowMeasure drawMeasure{
         .measure = canvas.text, .dcFont = ui.hud.hud.dcFont, .screen = canvas.screen};
@@ -559,7 +472,7 @@ StageResult DrawThe2D(GameFrame& frame)
     const Kernel::GameProjection* projected = projection.HasValue() ? &projection.Value() : nullptr;
     Ui::GameHudContext hud = HudContextOf(frame, projected);
     // 0x5ac120: the 3D pass of the UI items, with the item models, the global pose buffer and the frame's 0x60b3d0
-    // contexts (or their copies in an intermediate draw). Without the library, no draw.
+    // contexts. Without the library, no draw.
     Actors::Drawing::ItemSpecialDrawContext itemSpecial;
     Actors::Drawing::ItemDrawContext itemContext;
     std::optional<Items::UiItemResources> uiItems;
@@ -568,7 +481,7 @@ StageResult DrawThe2D(GameFrame& frame)
         auto pass = Items::MakeUiItemPass(canvas.screen);
         if (!pass.HasValue())
             return Core::Unexpected(pass.Error());
-        FillTheItemContexts(frame, itemSpecial, itemContext, canvas.frameClock, frame.projectingFrame ? 0 : 1);
+        FillTheItemContexts(frame, itemSpecial, itemContext, canvas.frameClock);
         uiItems.emplace(Items::UiItemResources{.batch = canvas.models,
                                                .models = *frame.models,
                                                .poseCarry = FramePoseCarry(frame),
@@ -580,7 +493,7 @@ StageResult DrawThe2D(GameFrame& frame)
         hud.uiItems = &*uiItems;
     }
     // 0x42403d: the pet tooltip's A9 goes through the game session, like the pet button's.
-    if (frame.session != nullptr && !frame.projectingFrame)
+    if (frame.session != nullptr)
         hud.send = WorldSendOf(frame.session);
     // 0x637646: 0x6219b0 starts the 2D (gluOrtho2D and identity MODELVIEW, with push): SceneCanvas's batch. 0x6376e6:
     // 0x621a90 and 0x620fc0 close it: whoever presents the frame draws the batch.

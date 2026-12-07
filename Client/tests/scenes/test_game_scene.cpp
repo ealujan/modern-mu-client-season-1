@@ -918,7 +918,7 @@ TEST(GameSceneTest, AHeldFrameDrawsNothing)
     Client::Tests::RecordingFrameTarget target;
 
     tested.scene.PrepareFrame();
-    tested.scene.Render(target.BeginFrame(Client::Core::Duration{}), 0.0f);
+    tested.scene.Render(target.BeginFrame(Client::Core::Duration{}));
     target.Present();
 
     ASSERT_EQ(target.frames.size(), 1u);
@@ -1072,7 +1072,7 @@ TEST_F(GameSceneDrawTest, TheCastleSpearmanReservesItsSoundsBeforePublishingTheA
     ASSERT_TRUE(scene.Enter().HasValue());
     Client::Tests::RecordingFrameTarget target;
     scene.PrepareFrame();
-    scene.Render(target.BeginFrame(std::chrono::milliseconds{1000}), 0.0f);
+    scene.Render(target.BeginFrame(std::chrono::milliseconds{1000}));
     target.Present();
     ASSERT_FALSE(scene.Failure().has_value()) << *scene.Failure();
     const std::vector<std::pair<std::int32_t, std::string>> expected{
@@ -1081,7 +1081,7 @@ TEST_F(GameSceneDrawTest, TheCastleSpearmanReservesItsSoundsBeforePublishingTheA
     const Client::Sound::ModelSounds sounds{-1, -1, 0xeb, 0xeb, 0xec, -1, -1, -1, -1, -1};
     EXPECT_EQ(Client::Sound::WrittenSounds(world.ModelSounds(), Client::Assets::SpearmanModel), sounds);
     scene.PrepareFrame();
-    scene.Render(target.BeginFrame(std::chrono::milliseconds{1040}), 0.0f);
+    scene.Render(target.BeginFrame(std::chrono::milliseconds{1040}));
     target.Present();
     EXPECT_EQ(audio.registrations, expected);
 }
@@ -1207,7 +1207,7 @@ TEST_F(GameSceneDrawTest, TheReferenceMapsDrawTheTerrainTheGrassTheGroundMarksAn
 
         scene.PrepareFrame();
         ASSERT_FALSE(scene.HoldsTheLastFrame());
-        scene.Render(target.BeginFrame(std::chrono::milliseconds{1000}), 0.0f);
+        scene.Render(target.BeginFrame(std::chrono::milliseconds{1000}));
 
         ASSERT_FALSE(scene.Failure().has_value()) << *scene.Failure();
         ASSERT_EQ(target.frames.size(), 1u);
@@ -1319,7 +1319,7 @@ TEST_F(GameSceneDrawTest, TheCameraFollowsTheTourWhileItRunsAndThenTheHeroAgain)
         {
             scene.PrepareFrame();
             EXPECT_FALSE(scene.HoldsTheLastFrame());
-            scene.Render(target.BeginFrame(at), 0.0f);
+            scene.Render(target.BeginFrame(at));
             EXPECT_FALSE(scene.Failure().has_value()) << scene.Failure().value_or("");
             // The pass is copied before Present(): Sync() adds events to the frame and the vector can move.
             const Client::Tests::FrameEvent* models = ModelsOf(target.frames.back());
@@ -1489,7 +1489,7 @@ TEST_F(GameSceneDrawTest, TheStepAfterADrawStepsTheSeenObjects)
             ASSERT_TRUE(draw.Enter().HasValue());
             Client::Tests::RecordingFrameTarget target;
             draw.PrepareFrame();
-            draw.Render(target.BeginFrame(std::chrono::milliseconds{1000}), 0.0f);
+            draw.Render(target.BeginFrame(std::chrono::milliseconds{1000}));
             ASSERT_FALSE(draw.Failure().has_value()) << *draw.Failure();
             draw.Leave();
         }
@@ -1586,7 +1586,7 @@ TEST_F(GameSceneDrawTest, AtlansDrawsItsCausticWaterAndNoGrass)
     Client::Tests::RecordingFrameTarget target;
 
     scene.PrepareFrame();
-    scene.Render(target.BeginFrame(std::chrono::milliseconds{1000}), 0.0f);
+    scene.Render(target.BeginFrame(std::chrono::milliseconds{1000}));
 
     ASSERT_FALSE(scene.Failure().has_value()) << *scene.Failure();
     const Client::Tests::FrameEvent* models = ModelsOf(target.frames.at(0));
@@ -1626,7 +1626,7 @@ TEST_F(GameSceneDrawTest, TheFrameDrawsTheChatBubblesWithTheWorldProjection)
     Client::Tests::RecordingFrameTarget target;
 
     scene.PrepareFrame();
-    scene.Render(target.BeginFrame(std::chrono::milliseconds{1000}), 0.0f);
+    scene.Render(target.BeginFrame(std::chrono::milliseconds{1000}));
 
     ASSERT_FALSE(scene.Failure().has_value()) << *scene.Failure();
     EXPECT_EQ(bubble.width, 4 * 6 + 3);
@@ -1663,7 +1663,7 @@ TEST_F(GameSceneDrawTest, TheMagicGladiatorWingBeamsShowInEveryDraw)
         scene.Step(input);
         world.Actors()[HeroSlot].seen = true;
         scene.PrepareFrame();
-        scene.Render(target.BeginFrame(now), 0.0f);
+        scene.Render(target.BeginFrame(now));
         target.Present();
         ASSERT_FALSE(scene.Failure().has_value()) << *scene.Failure();
         const auto beams = std::ranges::count_if(world.DrawTail().joints, [](const Client::Kernel::JointState& joint)
@@ -1697,7 +1697,7 @@ TEST_F(GameSceneDrawTest, AtSixtyTheMagicGladiatorWingBeamsKeepOneSetInEveryDraw
         scene.Step(input);
         world.Actors()[HeroSlot].seen = true;
         scene.PrepareFrame();
-        scene.Render(target.BeginFrame(now), 0.0f);
+        scene.Render(target.BeginFrame(now));
         target.Present();
         sixty.time.Drawn();
         ASSERT_FALSE(scene.Failure().has_value()) << *scene.Failure();
@@ -1736,7 +1736,7 @@ TEST_F(GameSceneDrawTest, TheEventTimeOfTheF322DrawsUpToTenMinutes)
             Client::Tests::RecordingFrameTarget target;
 
             scene.PrepareFrame();
-            scene.Render(target.BeginFrame(std::chrono::milliseconds{1000}), 0.0f);
+            scene.Render(target.BeginFrame(std::chrono::milliseconds{1000}));
 
             EXPECT_FALSE(scene.Failure().has_value()) << *scene.Failure();
             scene.Leave();
@@ -1775,7 +1775,7 @@ TEST_F(GameSceneDrawTest, ALiveBloodMarkIsDrawnWithBlood01)
         Client::Tests::RecordingFrameTarget target;
 
         scene.PrepareFrame();
-        scene.Render(target.BeginFrame(std::chrono::milliseconds{1000}), 0.0f);
+        scene.Render(target.BeginFrame(std::chrono::milliseconds{1000}));
 
         ASSERT_FALSE(scene.Failure().has_value()) << *scene.Failure();
         const Client::Tests::FrameEvent* models = ModelsOf(target.frames.at(0));
@@ -1826,7 +1826,7 @@ TEST_F(GameSceneDrawTest, ChaosCastleDrawsRandomForEachShownCellAndNoGrass)
     Client::Tests::RecordingFrameTarget target;
 
     scene.PrepareFrame();
-    scene.Render(target.BeginFrame({}), 0.0f);
+    scene.Render(target.BeginFrame({}));
 
     ASSERT_FALSE(scene.Failure().has_value()) << *scene.Failure();
     const Client::Tests::FrameEvent* models = ModelsOf(target.frames[0]);
@@ -1908,7 +1908,7 @@ TEST_F(GameSceneDrawTest, TheFirstStepAfterTheWaitReadsTheTrapezoidOfTheSelectio
         Client::Tests::RecordingFrameTarget target;
         scene.PrepareFrame();
         ASSERT_FALSE(scene.HoldsTheLastFrame());
-        scene.Render(target.BeginFrame(std::chrono::milliseconds{1000}), 0.0f);
+        scene.Render(target.BeginFrame(std::chrono::milliseconds{1000}));
 
         ASSERT_EQ(scene.Failure(), std::nullopt);
         target.Present();
@@ -1929,11 +1929,9 @@ TEST_F(GameSceneDrawTest, TheFirstStepAfterTheWaitReadsTheTrapezoidOfTheSelectio
 
 // [0x743a178] and [0x743a17c] are rewritten by 0x505820 from 0x50c91e in each frame of the original that draws a
 // player (06, "El conjunto completo de 0x505820"), and the C reads them at 0x550990 (0x65ca1e → 0x550d10) from the
-// next step on. With the hero of TheFirstStepAfterTheWaitReadsTheTrapezoidOfTheSelection in Lorencia: the first draw
-// is a frame of the original and publishes the hero's scan. One with no new steps, in decoupled mode, is
-// intermediate: it neither clears nor publishes it, and what was there stays. With 80 ms of steps the next draw is
-// another frame of the original, which writes it again.
-TEST_F(GameSceneDrawTest, AnIntermediateDrawKeepsTheScanOfTheLastFrame)
+// next step on. With the hero of TheFirstStepAfterTheWaitReadsTheTrapezoidOfTheSelection in Lorencia: every draw is
+// a frame of the original, so each one publishes the hero's scan again over what another player left.
+TEST_F(GameSceneDrawTest, EachDrawPublishesTheScanOfTheHero)
 {
     ASSERT_NO_FATAL_FAILURE(Prepare(0, 96, 126));
     MakeTheHeroAPlayer(95, 126);
@@ -1948,33 +1946,19 @@ TEST_F(GameSceneDrawTest, AnIntermediateDrawKeepsTheScanOfTheLastFrame)
 
     scene.PrepareFrame();
     ASSERT_FALSE(scene.HoldsTheLastFrame());
-    scene.Render(target.BeginFrame(std::chrono::milliseconds{1000}), 0.0f);
+    scene.Render(target.BeginFrame(std::chrono::milliseconds{1000}));
     ASSERT_EQ(scene.Failure(), std::nullopt);
     target.Present();
     ASSERT_TRUE(world.FullSetScan().has_value()) << "el frame del original publica el scan del héroe";
     const Client::Kernel::Scan505820 heroScan = *world.FullSetScan();
 
     // What another player drawn after the hero in that frame left.
-    const Client::Kernel::Scan505820 other{.dword743a178 = 123, .byte743a17c = 42};
-    world.FullSetScan() = other;
+    world.FullSetScan() = Client::Kernel::Scan505820{.dword743a178 = 123, .byte743a17c = 42};
     scene.PrepareFrame();
     ASSERT_FALSE(scene.HoldsTheLastFrame());
-    scene.Render(target.BeginFrame(std::chrono::milliseconds{1010}), 0.0f);
+    scene.Render(target.BeginFrame(std::chrono::milliseconds{1010}));
     ASSERT_EQ(scene.Failure(), std::nullopt);
     target.Present();
-    ASSERT_TRUE(world.FullSetScan().has_value()) << "un dibujo intermedio no lo borra";
-    EXPECT_EQ(world.FullSetScan()->dword743a178, other.dword743a178);
-    EXPECT_EQ(world.FullSetScan()->byte743a17c, other.byte743a17c);
-
-    scene.Step(Client::Input::InputState{});
-    scene.Step(Client::Input::InputState{});
-    ASSERT_EQ(scene.Failure(), std::nullopt);
-    scene.PrepareFrame();
-    ASSERT_FALSE(scene.HoldsTheLastFrame());
-    ASSERT_TRUE(world.FullSetScan().has_value()) << "hasta que el frame dibuje al héroe, queda el último";
-    EXPECT_EQ(world.FullSetScan()->dword743a178, other.dword743a178);
-    scene.Render(target.BeginFrame(std::chrono::milliseconds{1090}), 0.0f);
-    ASSERT_EQ(scene.Failure(), std::nullopt);
     ASSERT_TRUE(world.FullSetScan().has_value());
     EXPECT_EQ(world.FullSetScan()->dword743a178, heroScan.dword743a178);
     EXPECT_EQ(world.FullSetScan()->byte743a17c, heroScan.byte743a17c);
@@ -2015,7 +1999,7 @@ TEST_F(GameSceneDrawTest, EachFrameStartCountsTheSkillDelaysDown)
     {
         scene.PrepareFrame();
         ASSERT_FALSE(scene.HoldsTheLastFrame());
-        scene.Render(target.BeginFrame(clock.Now()), 0.0f);
+        scene.Render(target.BeginFrame(clock.Now()));
         ASSERT_EQ(scene.Failure(), std::nullopt);
         target.Present();
     };
@@ -2200,7 +2184,7 @@ TEST_F(GameSceneDrawTest, AStepAfterACutDrawDoesNothing)
     ASSERT_TRUE(scene.Enter().HasValue());
     Client::Tests::RecordingFrameTarget target;
     scene.PrepareFrame();
-    scene.Render(target.BeginFrame(std::chrono::milliseconds{1000}), 0.0f);
+    scene.Render(target.BeginFrame(std::chrono::milliseconds{1000}));
     ASSERT_TRUE(scene.Failure().has_value());
     const std::string cut = *scene.Failure();
     EXPECT_NE(cut.find("0x549152"), std::string::npos);

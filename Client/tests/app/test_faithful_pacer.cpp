@@ -200,7 +200,7 @@ TEST(FaithfulPacerTest, MinimizedKeepsTheWait)
     EXPECT_EQ(faithful.clock.Now(), 3s);
     EXPECT_EQ(faithful.loop.Stats().steps, 74u);
     EXPECT_EQ(faithful.loop.RunFrame(minimized, faithful.input), 2);
-    EXPECT_TRUE(faithful.client.alphas.empty());
+    EXPECT_EQ(faithful.client.draws, 0u);
 }
 
 // With the frame held (Q-C85), like minimized: the GetTickCount wait goes on and it does not draw.
@@ -212,14 +212,14 @@ TEST(FaithfulPacerTest, AHeldFrameKeepsTheWait)
 
     EXPECT_EQ(faithful.clock.Now(), 3s);
     EXPECT_EQ(faithful.loop.Stats().steps, 74u);
-    EXPECT_TRUE(faithful.client.alphas.empty());
+    EXPECT_EQ(faithful.client.draws, 0u);
 
     faithful.client.holdsTheLastFrame = false;
     faithful.StepsPerFrame(1);
-    EXPECT_EQ(faithful.client.alphas.size(), 1u);
+    EXPECT_EQ(faithful.client.draws, 1u);
 }
 
-// As in Decoupled, the held frame is checked after the steps: the first frame's step turns it on and that frame is
+// As in Smooth, the held frame is checked after the steps: the first frame's step turns it on and that frame is
 // no longer drawn.
 TEST(FaithfulPacerTest, AHoldFromAStepSkipsThatFramesDrawing)
 {
@@ -229,19 +229,6 @@ TEST(FaithfulPacerTest, AHoldFromAStepSkipsThatFramesDrawing)
     EXPECT_EQ(faithful.loop.RunFrame(WindowState{}, faithful.input), 1);
 
     EXPECT_EQ(faithful.client.calls, (std::vector<LoopCall>{LoopCall::Poll, LoopCall::Step}));
-}
-
-// The faithful mode drawing is not interpolated: the state after the steps.
-TEST(FaithfulPacerTest, DrawsWithAlphaZero)
-{
-    FaithfulLoop faithful;
-    faithful.StepsPerFrame(10);
-
-    ASSERT_EQ(faithful.client.alphas.size(), 10u);
-    for (const float alpha : faithful.client.alphas)
-    {
-        EXPECT_EQ(alpha, 0.0f);
-    }
 }
 
 // The DWORD wrap (49.7 days) changes nothing: the subtraction wraps the same as the time. It starts 67 ticks before

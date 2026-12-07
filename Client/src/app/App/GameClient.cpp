@@ -397,10 +397,6 @@ bool GameClient::Connecting() const
 
 void GameClient::BeforeSceneFrame(Core::Duration now)
 {
-    if (m_itemFrameCarry.FramesAt(now, Scenes::OriginalFramePaceOf(m_pacing)) == 0)
-    {
-        return;
-    }
     const float worldClock = static_cast<float>(std::chrono::duration<double, std::milli>(now).count());
     Actors::Drawing::UpdateGameItemGlowPulse(m_world.States().itemRender, worldClock);
 }
@@ -408,7 +404,7 @@ void GameClient::BeforeSceneFrame(Core::Duration now)
 void GameClient::AfterSceneFrame(Core::Duration now)
 {
     // 0x6381ac: after WM_DESTROY the frame jumps over the ambience and the music (0x63942a).
-    Scenes::FinishTheWinMainLoop(m_winMainLoop, m_world, m_cloth.random, now, Scenes::OriginalFramePaceOf(m_pacing),
+    Scenes::FinishTheWinMainLoop(m_winMainLoop, m_world, m_cloth.random, now,
                                  m_manager.Current() == Kernel::SceneId::Game && !Destroyed());
     // 0x6385aa..0x6385e1: a held frame with the screenshot requested is still cleared and read, without the swap.
     if (m_screenshots.WantsTheHeldFrame(Connecting()))

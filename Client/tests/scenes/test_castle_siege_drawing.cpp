@@ -616,7 +616,7 @@ TEST(CastleSiegeDrawingTest, TheCrywolfMissileTailFetchesTheUpdatedGlobalPoseEve
     ModelBatch batch;
     batch.Begin(Client::Render::Pass3D{});
     const auto result = Client::Effects::DrawGameModelEffects(batch, models, effects, Client::Terrain::SphereFrustum{},
-                                                              nullptr, {}, 0, resources);
+                                                              nullptr, {}, resources);
     ASSERT_TRUE(result.HasValue()) << result.Error();
     EXPECT_TRUE(batch.Vertices().empty());
     EXPECT_TRUE(effects[3].seen);

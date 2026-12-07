@@ -36,7 +36,6 @@
 #include <functional>
 #include <memory>
 #include <optional>
-#include <ratio>
 #include <span>
 #include <string>
 #include <string_view>
@@ -69,7 +68,7 @@ std::uint8_t HeroCellAttribute(Kernel::ActorState& hero, const Data::Terrain::Te
     return static_cast<std::uint8_t>(attributes.cells[Data::Terrain::CellIndex(cell.x, cell.y)]);
 }
 
-Render::Camera3D CameraOfTheFrame(GameFrame& frame, Render::Frame::SceneCanvas& canvas, int frames)
+Render::Camera3D CameraOfTheFrame(GameFrame& frame, Render::Frame::SceneCanvas& canvas)
 {
     Kernel::WorldState& world = *frame.context.world;
     Kernel::ActorState& hero = world.Hero();
@@ -90,13 +89,6 @@ Render::Camera3D CameraOfTheFrame(GameFrame& frame, Render::Frame::SceneCanvas& 
     input.tour = Events::Crywolf::CameraTourRunning(tour)
                      ? std::optional(Camera::GameCameraTour{tour.position, tour.level})
                      : std::nullopt;
-    if (frames == 0)
-    {
-        // An intermediate MuRet draw: it queries the last original frame's camera, without spending rand().
-        return Camera::GameCameraOf(CameraState(frame), input);
-    }
-    // Each original frame ends at the cut below: of those the clock counts, the first runs and the cut does not let the
-    // others run.
     // 0x635b3d..0x635b9e: the map 6 branch with "webzen" reads neither the hero's cell (nor its rand() calls) nor the
     // tour.
     if (!(Maps::MapId{input.map} == NamedCameraMap && input.webzen))
@@ -111,8 +103,7 @@ Render::Camera3D CameraOfTheFrame(GameFrame& frame, Render::Frame::SceneCanvas& 
 }
 
 Core::Expected<Terrain::TerrainPolygon, std::string> PolygonOfTheFrame(GameFrame& frame, const Render::Camera3D& camera,
-                                                                       const glm::vec3& target, std::int32_t worldWidth,
-                                                                       int frames)
+                                                                       const glm::vec3& target, std::int32_t worldWidth)
 {
     Terrain::TerrainPolygonInput input;
     input.scene = static_cast<std::int32_t>(Terrain::CullingScene::Game);
@@ -124,42 +115,14 @@ Core::Expected<Terrain::TerrainPolygon, std::string> PolygonOfTheFrame(GameFrame
     input.worldWidth = worldWidth;
     // 0x5fb570: the two searches for the map 6 name, the measures' and the turn's.
     input.webzenProfile = input.webzenYaw = CameraInputState(frame).webzen;
-    if (frames == 0)
-    {
-        return Camera::TerrainPolygonBetweenFrames(frame.context.states->camera, input);
-    }
     // The requested level (0x7d3a0ec), the D (0x7d36ba4) and the goal (0x6d5ee0) the frame's camera left.
     return Camera::StepTheTerrainPolygon(frame.context.states->camera, input, CameraState(frame));
 }
 
-StageResult CountTheOriginalFrames(GameFrame& frame)
+// 0x4eb620: the next step starts an original frame.
+StageResult StartTheFrame(GameFrame& frame)
 {
-    const int frames = frame.cameraFrames.FramesAtDraw(OriginalFramePaceOf(frame.context));
-    frame.drawFrames = frames;
-    if (frames > 0)
-        frame.frameStarts = true;
-    frame.framePoseCarry = &frame.context.world->PoseCarry();
-    frame.frameSprites = &frame.sprites;
-    PrepareDrawProjection(frame, frames);
-    if (frames == 0)
-    {
-        frame.projectedPoseCarry = frame.context.world->PoseCarry();
-        frame.framePoseCarry = &frame.projectedPoseCarry;
-        frame.projectedSprites.Clear();
-        frame.frameSprites = &frame.projectedSprites;
-    }
-    return FrameFlow::Next;
-}
-
-StageResult PulseTheItemGlow(GameFrame& frame)
-{
-    if (frame.drawFrames != 0)
-        return FrameFlow::Next;
-    // The original publishes at 0x639482, in the orchestrator, before the scene dispatch. An intermediate frame only
-    // queries its clock's value on the projected copy.
-    const float worldClock =
-        static_cast<float>(std::chrono::duration<double, std::milli>(frame.canvas->frameClock).count());
-    Actors::Drawing::UpdateGameItemGlowPulse(FrameItemRender(frame), worldClock);
+    frame.frameStarts = true;
     return FrameFlow::Next;
 }
 
@@ -175,7 +138,7 @@ StageResult CheckTheLoadedMap(GameFrame& frame)
 StageResult PlaceTheCamera(GameFrame& frame)
 {
     // 0x63723a: 0x7d368a0, 0x620db0's fog, at 0: Begin turns it off on each pass (ModelBatch::Begin).
-    frame.drawnCamera = CameraOfTheFrame(frame, *frame.canvas, frame.drawFrames);
+    frame.drawnCamera = CameraOfTheFrame(frame, *frame.canvas);
     frame.screen = frame.canvas->screen;
     return FrameFlow::Next;
 }
@@ -201,9 +164,8 @@ StageResult CutTheTrapezoid(GameFrame& frame)
     const float widthFactor = F32(static_cast<double>(worldWidth) * static_cast<double>(WorldWidthFactor));
     frame.frustum = Terrain::SphereFrustumOf(view, camera, widthFactor);
     frame.terrainRange = Terrain::TerrainRangeOf(view, camera, widthFactor);
-    if (frame.drawFrames > 0)
-        DynamicLight(frame).PublishRange(frame.terrainRange);
-    auto polygon = PolygonOfTheFrame(frame, camera, target, worldWidth, frame.drawFrames);
+    DynamicLight(frame).PublishRange(frame.terrainRange);
+    auto polygon = PolygonOfTheFrame(frame, camera, target, worldWidth);
     if (!polygon.HasValue())
         return Core::Unexpected(polygon.Error());
     frame.drawPolygon = polygon.Value();
@@ -232,9 +194,8 @@ template <StageResult (*Draw)(GameFrame&)> StageResult MakingJoints(GameFrame& f
 }
 
 // 0x63723a..0x6376eb, in 06's order.
-constexpr std::array<FrameStage<GameFrame>, 9> DrawStages{{
-    {"original frames", 0, &CountTheOriginalFrames},
-    {"item glow pulse", 0x639482, &PulseTheItemGlow},
+constexpr std::array<FrameStage<GameFrame>, 8> DrawStages{{
+    {"frame start", 0, &StartTheFrame},
     {"map loaded", 0, &CheckTheLoadedMap},
     {"camera", 0x637241, &PlaceTheCamera},
     {"trapezoid", 0x637366, &CutTheTrapezoid},

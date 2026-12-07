@@ -267,10 +267,10 @@ struct Harness
                              data, models, nullptr, Version, FixedSeed);
     }
 
-    std::vector<FrameEvent> Frame(std::chrono::milliseconds clock = AnyClock, float alpha = 0.0f)
+    std::vector<FrameEvent> Frame(std::chrono::milliseconds clock = AnyClock)
     {
         Client::Render::Frame::SceneCanvas& canvas = target.BeginFrame(clock);
-        scene->Render(canvas, alpha);
+        scene->Render(canvas);
         target.Present();
         return target.frames.back().events;
     }
@@ -459,7 +459,7 @@ TEST(LoginSceneTest, TheModelsGetThePassOfTheLoginCamera)
     Harness tested;
     ASSERT_TRUE(tested.Make().Enter().HasValue());
 
-    const std::vector<FrameEvent> events = tested.Frame(AnyClock, 0.25f);
+    const std::vector<FrameEvent> events = tested.Frame();
 
     ASSERT_EQ(events.size(), 9u);
     ASSERT_EQ(events[3].kind, Kind::Models);

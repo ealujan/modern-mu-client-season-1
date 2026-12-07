@@ -349,7 +349,6 @@ public:
                                  .world = world,
                                  .random = random,
                                  .frameClock = std::chrono::milliseconds{0},
-                                 .stepAlpha = 0.0f,
                                  .originalFrame = originalFrame,
                                  .scene = scene,
                                  .lighting = lighting.get(),

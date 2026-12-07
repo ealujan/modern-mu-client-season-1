@@ -55,10 +55,8 @@ GAME_API void StepDarkHorse(Kernel::DarkHorse& horse, const Models::Skeleton& sk
 GAME_API void StepDarkHorse(Kernel::DarkHorse& horse, const Models::Skeleton& skeleton, std::uint8_t riderAction,
                             const Kernel::StepTime& time = Kernel::OriginalStepTime());
 
-// The horse drawn between two steps (`stepAlpha` of one step more), at `place` (the rider's place and angles in the
-// login, its own in the game) with 0x445260's scale: white, with per-vertex light and its alpha (DrawDarkHorse).
+// The horse as the step left it, at `place` (the rider's place and angles in the login, its own in the game) with
+// 0x445260's scale: white, with per-vertex light and its alpha (DrawDarkHorse).
 [[nodiscard]] GAME_API Actors::Drawing::DrawnObject DrawnDarkHorse(const Kernel::DarkHorse& horse,
-                                                                   const Models::Skeleton* skeleton,
-                                                                   const Models::ObjectTransform& place, float scale,
-                                                                   float stepAlpha);
+                                                                   const Models::ObjectTransform& place, float scale);
 } // namespace Client::Pets

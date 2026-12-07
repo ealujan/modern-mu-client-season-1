@@ -41,13 +41,10 @@ La pose, la sombra, las telas y el equipo colgante no reemplazan ese escritor.
 Alpha igual a0.01 o NaN tampoco debe producir contornos, efectos ni cuerpo.
 
 `ActorPickingBox` conserva las doce componentes; `DrawnCharacter::onPartBox`
-marca la frontera del escritor. El dibujo intermedio usa cajas proyectadas y no
-adelanta la historia durable del actor. La supresión del héroe conserva también
-sus escrituras parciales en la proyección correspondiente.
+marca la frontera del escritor.
 
 Pruebas: `CharacterDrawingTest.PublishesPartBoxAtTheBodyPartDrawBoundary`, el
-caso Angel de `GameCharacterRenderTest`,
-`GameCharactersTest.ProjectedHeroSuppressionWritesOnlyTheProjectionBox` y
+caso Angel de `GameCharacterRenderTest` y
 `CharacterPickingTest.PickingUsesTheLastPublishedBoxAfterTheActorMoves`.
 El modo2 del editor transforma vértices y tiene otro contrato; no se expone
 como parte del juego de H1.

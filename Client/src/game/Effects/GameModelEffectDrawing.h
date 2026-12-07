@@ -66,8 +66,7 @@ using KalimaObjectTail = Core::Expected<void, std::string> (*)(
 [[nodiscard]] GAME_API Core::Expected<void, std::string>
 DrawGameModelEffects(Render::ModelBatch& batch, const Models::IModelLibrary& models,
                      std::span<Effects::ModelEffect> effects, const Terrain::SphereFrustum& frustum,
-                     const Terrain::TerrainLighting* lighting, Core::Duration frameClock, float alpha,
-                     std::uint8_t mode = 0);
+                     const Terrain::TerrainLighting* lighting, Core::Duration frameClock, std::uint8_t mode = 0);
 struct ModelEffectDrawResources
 {
     const Data::Terrain::TerrainHeights& heights;
@@ -103,6 +102,6 @@ struct ModelEffectDrawResources
 [[nodiscard]] GAME_API Core::Expected<void, std::string>
 DrawGameModelEffects(Render::ModelBatch& batch, const Models::IModelLibrary& models,
                      std::span<Effects::ModelEffect> effects, const Terrain::SphereFrustum& frustum,
-                     const Terrain::TerrainLighting* lighting, Core::Duration frameClock, float alpha,
+                     const Terrain::TerrainLighting* lighting, Core::Duration frameClock,
                      const ModelEffectDrawResources& resources, std::uint8_t mode = 0);
 } // namespace Client::Effects

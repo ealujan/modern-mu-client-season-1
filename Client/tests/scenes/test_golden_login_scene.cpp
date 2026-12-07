@@ -173,7 +173,7 @@ TEST_F(GoldenLoginScene, EntersWithTheLabData)
     }
 
     RecordingFrameTarget target;
-    scene.Render(target.BeginFrame(std::chrono::milliseconds{40}), 0.0f);
+    scene.Render(target.BeginFrame(std::chrono::milliseconds{40}));
     target.Present();
     scene.Leave();
 
@@ -217,7 +217,7 @@ TEST_F(GoldenLoginScene, TheLogoLoads)
 
     scene.Step(Client::Input::InputState{});
     RecordingFrameTarget target;
-    scene.Render(target.BeginFrame(std::chrono::milliseconds{40}), 0.0f);
+    scene.Render(target.BeginFrame(std::chrono::milliseconds{40}));
     target.Present();
     const auto drawn = std::ranges::find(target.frames.back().events, Kind::Models, &FrameEvent::kind);
     ASSERT_NE(drawn, target.frames.back().events.end());
@@ -265,7 +265,7 @@ TEST_F(GoldenLoginScene, TheTerrainGoesBeforeTheCharacter)
     scene.Step(Client::Input::InputState{});
     ASSERT_FALSE(scene.Failure().has_value());
     RecordingFrameTarget target;
-    scene.Render(target.BeginFrame(std::chrono::milliseconds{40}), 0.0f);
+    scene.Render(target.BeginFrame(std::chrono::milliseconds{40}));
     target.Present();
     const auto drawn = std::ranges::find(target.frames.back().events, Kind::Models, &FrameEvent::kind);
     ASSERT_NE(drawn, target.frames.back().events.end());
@@ -337,7 +337,7 @@ protected:
             scene.Step(Client::Input::InputState{});
         }
         RecordingFrameTarget target;
-        scene.Render(target.BeginFrame(std::chrono::milliseconds{40}), 0.0f);
+        scene.Render(target.BeginFrame(std::chrono::milliseconds{40}));
         target.Present();
         const auto drawn = std::ranges::find(target.frames.back().events, Kind::Models, &FrameEvent::kind);
         return drawn != target.frames.back().events.end() ? *drawn : FrameEvent{};
@@ -393,7 +393,7 @@ TEST_F(GoldenLoginWorld, LeavingLoginKeepsTheCommonFireSnuffSlot)
 void DrawAt(LoginScene& scene, Client::Core::Duration clock)
 {
     RecordingFrameTarget target;
-    scene.Render(target.BeginFrame(clock), 0.0f);
+    scene.Render(target.BeginFrame(clock));
     target.Present();
 }
 
@@ -562,7 +562,7 @@ TEST_F(GoldenLoginScene, TheLakeMovesWithTheClock)
     const auto water = [&scene](Client::Core::Duration frameClock)
     {
         RecordingFrameTarget target;
-        scene.Render(target.BeginFrame(frameClock), 0.0f);
+        scene.Render(target.BeginFrame(frameClock));
         target.Present();
         std::vector<glm::vec2> uvs;
         const auto drawn = std::ranges::find(target.frames.back().events, Kind::Models, &FrameEvent::kind);
@@ -617,7 +617,7 @@ TEST_F(GoldenLoginScene, EnteringAgainLoadsTheTerrainAgain)
     const auto terrainVertices = [&scene]()
     {
         RecordingFrameTarget target;
-        scene.Render(target.BeginFrame(std::chrono::milliseconds{40}), 0.0f);
+        scene.Render(target.BeginFrame(std::chrono::milliseconds{40}));
         target.Present();
         std::vector<glm::vec3> positions;
         const auto drawn = std::ranges::find(target.frames.back().events, Kind::Models, &FrameEvent::kind);
@@ -687,7 +687,7 @@ TEST_F(GoldenLoginWorld, LoginUpdatesTheSharedLightBeforeItsDrawPublishesANewRan
     ASSERT_FALSE(scene.Failure().has_value());
     EXPECT_EQ(states.terrain.dynamicLight.Lighting().cells[1000][0], base.Value()->cells[1000][0]);
     RecordingFrameTarget target;
-    scene.Render(target.BeginFrame(clock.Now()), 0.0f);
+    scene.Render(target.BeginFrame(clock.Now()));
     const auto& range = states.terrain.dynamicLight.Range();
     EXPECT_EQ(range.firstX, 0);
     EXPECT_EQ(range.lastX, 128);
@@ -817,7 +817,7 @@ TEST_F(GoldenLoginWorld, TheSpritesOfTheCharacterGoInTheirPass)
         scene.Step(Client::Input::InputState{});
     }
     RecordingFrameTarget target;
-    scene.Render(target.BeginFrame(std::chrono::milliseconds{40}), 0.0f);
+    scene.Render(target.BeginFrame(std::chrono::milliseconds{40}));
     target.Present();
     std::vector<FrameEvent> models;
     std::ranges::copy_if(target.frames.back().events, std::back_inserter(models),
@@ -927,7 +927,7 @@ TEST_F(GoldenLoginWorld, TheDrawingAndTheNextEntryUseThePoolCharacter)
     actor.headTurn.angles = {17.0f, 23.0f};
     actor.position.x = 10700.0f;
     actor.hands[0].model = 0x222;
-    const auto drawn = scene.TheCharacterToDraw(0.0f);
+    const auto drawn = scene.TheCharacterToDraw();
     EXPECT_EQ(drawn.body.action, 0x54);
     EXPECT_FLOAT_EQ(drawn.body.frame, 3.0f);
     EXPECT_EQ(drawn.headAngles, glm::vec2(17.0f, 23.0f));
@@ -945,8 +945,8 @@ TEST_F(GoldenLoginWorld, TheDrawingAndTheNextEntryUseThePoolCharacter)
 }
 
 // The login's Dark Lord runs what hangs and the effects of 0x50ba30 like the game (0x50db57..0x510a7a): the light of
-// what hangs (0x50db94) is the terrain's at its place plus +0xf4, the body's, or a PK's red from 6; a frame of the
-// original leaves the body in its bones (+0x120), and an intermediate one does not touch them.
+// what hangs (0x50db94) is the terrain's at its place plus +0xf4, the body's, or a PK's red from 6; each frame leaves
+// the body in its bones (+0x120).
 TEST_F(GoldenLoginWorld, TheLoginCharacterRunsTheTailOfTheGame)
 {
     using namespace std::chrono_literals;
@@ -967,16 +967,14 @@ TEST_F(GoldenLoginWorld, TheLoginCharacterRunsTheTailOfTheGame)
     auto& actor = world.Actors()[2];
     DrawAt(scene, 40ms);
     ASSERT_FALSE(scene.Failure().has_value()) << *scene.Failure();
-    EXPECT_EQ(actor.drawnLight, scene.TheCharacterToDraw(0.0f).light);
+    EXPECT_EQ(actor.drawnLight, scene.TheCharacterToDraw().light);
     ASSERT_FALSE(actor.bodyPose.empty());
     const auto posed = actor.bodyPose;
 
     actor.pk = 6;
     actor.animation.frame += 1.0f;
-    DrawAt(scene, 40ms);
-    EXPECT_EQ(actor.drawnLight, glm::vec3(1.0f, 0.1f, 0.1f));
-    EXPECT_EQ(actor.bodyPose, posed) << "un dibujo intermedio no posa";
     DrawAt(scene, 87ms);
+    EXPECT_EQ(actor.drawnLight, glm::vec3(1.0f, 0.1f, 0.1f));
     EXPECT_NE(actor.bodyPose, posed);
     EXPECT_FALSE(scene.Failure().has_value());
     scene.Leave();
@@ -1054,7 +1052,7 @@ TEST_F(GoldenLoginWorld, TheHeadOfTheDarkLordLooksAround)
     }
     EXPECT_GT(targets, 3u);
     EXPECT_NE(scene.Head().angles, glm::vec2(0.0f));
-    EXPECT_EQ(scene.TheCharacterToDraw(0.5f).headAngles, scene.Head().angles);
+    EXPECT_EQ(scene.TheCharacterToDraw().headAngles, scene.Head().angles);
 }
 
 // 0x505de0 runs with the character seen (+0x16c, which 0x508ea0 writes with 0x5fba90: its place times 0.01f, with
@@ -1087,9 +1085,8 @@ TEST_F(GoldenLoginWorld, TheHeadSeesTheCharacterAfterEveryDraw)
     scene.Leave();
 }
 
-// The scepter rolls once per frame of the original: what hangs (0x509340) runs with the global stream only on a frame
-// the clock counts, and an intermediate draw repeats its sprites from the last one. Two MuRet frames with the same
-// clock draw the same five sprites, in the same place; one 47 ms later, others.
+// The scepter rolls once per frame of the original: what hangs (0x509340) runs with the global stream on each draw,
+// and the next one draws its five sprites in other places.
 TEST_F(GoldenLoginWorld, TheScepterGlowChangesOncePerOriginalFrame)
 {
     Client::Models::ClothWorld cloth;
@@ -1101,7 +1098,7 @@ TEST_F(GoldenLoginWorld, TheScepterGlowChangesOncePerOriginalFrame)
     const auto scepterAt = [&scene](std::chrono::milliseconds clock)
     {
         RecordingFrameTarget target;
-        scene.Render(target.BeginFrame(clock), 0.0f);
+        scene.Render(target.BeginFrame(clock));
         target.Present();
         std::vector<FrameEvent> models;
         std::ranges::copy_if(target.frames.back().events, std::back_inserter(models),
@@ -1118,18 +1115,14 @@ TEST_F(GoldenLoginWorld, TheScepterGlowChangesOncePerOriginalFrame)
         return positions;
     };
 
-    const Client::Crt::CrtRandom beforeFirst = cloth.random;
+    const std::uint32_t beforeFirst = cloth.random.State();
     const std::vector<glm::vec3> first = scepterAt(std::chrono::milliseconds{40});
-    const std::uint32_t beforeAgain = cloth.random.State();
-    const std::vector<glm::vec3> again = scepterAt(std::chrono::milliseconds{40});
-    const std::uint32_t afterAgain = cloth.random.State();
+    const std::uint32_t afterFirst = cloth.random.State();
     const std::vector<glm::vec3> next = scepterAt(std::chrono::milliseconds{87});
 
     ASSERT_EQ(first.size(), 30u);
-    EXPECT_NE(beforeAgain, beforeFirst.State());
-    EXPECT_EQ(again, first);
-    // The intermediate draw takes nothing from the global stream: neither the scepter nor the objects.
-    EXPECT_EQ(afterAgain, beforeAgain);
+    EXPECT_NE(afterFirst, beforeFirst);
+    EXPECT_NE(cloth.random.State(), afterFirst);
     EXPECT_NE(next, first);
     scene.Leave();
 }
@@ -1176,10 +1169,9 @@ TEST_F(GoldenLoginWorld, EnteringAgainStartsTheScepterClock)
     scene.Leave();
 }
 
-// In faithful mode (the context's pacing at Faithful), the cloth and the scepter run once per drawn frame even if the
-// frame does not last exactly 46.875 ms: the faithful login, with the first frame 0.3 ms late and the others 0.1 ms,
-// takes the same rand() as one by the clock with exact frames. By the clock, the faithful one's second frame would
-// run none.
+// The cloth and the scepter run once per drawn frame even if the frame does not last exactly 46.875 ms: the login in
+// the original pace, with the first frame 0.3 ms late and the others 0.1 ms, takes the same rand() as one with exact
+// frames.
 TEST_F(GoldenLoginWorld, InTheFaithfulModeTheClothAndTheScepterRunOncePerDrawnFrame)
 {
     using namespace std::chrono_literals;
@@ -1205,10 +1197,10 @@ TEST_F(GoldenLoginWorld, InTheFaithfulModeTheClothAndTheScepterRunOncePerDrawnFr
         const Client::Core::Duration exactClock = OriginalFrameTime * (frame + 1);
         const Client::Core::Duration lateClock = exactClock + (frame == 0 ? 300us : 100us);
         RecordingFrameTarget faithfulTarget;
-        faithful.Render(faithfulTarget.BeginFrame(lateClock), 0.0f);
+        faithful.Render(faithfulTarget.BeginFrame(lateClock));
         faithfulTarget.Present();
         RecordingFrameTarget exactTarget;
-        exact.Render(exactTarget.BeginFrame(exactClock), 0.0f);
+        exact.Render(exactTarget.BeginFrame(exactClock));
         exactTarget.Present();
         EXPECT_EQ(faithfulCloth.random.State(), exactCloth.random.State()) << "frame " << frame;
     }
@@ -1224,24 +1216,17 @@ struct LoginWithASession
     std::optional<LoginScene> scene;
 };
 
-// A GameLoop frame with one step: the session and the scene's step. If the scene holds the frame, it is told so like
-// SceneManager::HoldsTheLastFrame (IScene::OnFrameHeld).
+// A GameLoop frame with one step: the session and the scene's step.
 void StepWithTheSession(LoginWithASession& login)
 {
     static_cast<void>(login.online.session.Poll());
     login.scene->Step(Client::Input::InputState{});
-    if (login.scene->HoldsTheLastFrame())
-    {
-        login.scene->OnFrameHeld();
-    }
 }
 
 // P-C27 f: the connect to the GS (0x4e3396) blocks inside a step, and the original does not draw meanwhile (Q-C85).
-// On the first frame it draws after, the cloth (0x50ba30) and the scepter (0x509340) run one, as on any drawn frame.
-// MuRet holds the frame while it connects, and in normal mode counts them by the clock: without restarting their
-// clocks with the held frame, the first after 5 s of connect would run 64 frames of the original at once. Both
-// logins do the same steps and draw with the same clocks; the faithful one runs one per draw, and the normal one must
-// take the same rand() as it.
+// On the first frame it draws after, the cloth (0x50ba30) and the scepter (0x509340) run one, as on any drawn frame:
+// not the 64 frames of the original that 5 s of connect would hold. Both paces do the same steps and draw with the same
+// clocks, and take the same rand().
 TEST_F(GoldenLoginWorld, AfterAHeldFrameTheClothAndTheScepterRunOneFrame)
 {
     using namespace std::chrono_literals;
@@ -1335,22 +1320,22 @@ TEST_F(GoldenLoginWorld, TheBreathOfTheHorseComesFromItsHeadAsDrawnBefore)
     for (int step = 0; step < 60; ++step)
     {
         RecordingFrameTarget before;
-        scene.Render(before.BeginFrame(std::chrono::milliseconds{40 * step}), 0.0f);
+        scene.Render(before.BeginFrame(std::chrono::milliseconds{40 * step}));
         before.Present();
         // What this step's breath will read: the horse as just drawn. With alpha below 0.01 (before its first step) the
         // bone was neither drawn nor written: the breath is born at (0, 0, 0).
         const bool horseDrawn = horse.alpha >= 0.01f;
         const auto expected = Client::Actors::Drawing::PosedBonePoint(
             m_models,
-            Client::Pets::DrawnDarkHorse(horse, horseSkeleton, Client::FrontEnd::LoginCharacterTransform(),
-                                         Client::Pets::DarkHorseLoginScale, 0.0f),
+            Client::Pets::DrawnDarkHorse(horse, Client::FrontEnd::LoginCharacterTransform(),
+                                         Client::Pets::DarkHorseLoginScale),
             27, {50.0f, -4.0f, 0.0f});
         ASSERT_TRUE(expected.has_value());
         scene.Step(Client::Input::InputState{});
         Client::Pets::StepDarkHorse(horse, *horseSkeleton, Client::FrontEnd::LoginCharacterStandingAction);
 
         RecordingFrameTarget after;
-        scene.Render(after.BeginFrame(std::chrono::milliseconds{40 * step + 20}), 0.0f);
+        scene.Render(after.BeginFrame(std::chrono::milliseconds{40 * step + 20}));
         after.Present();
         std::vector<FrameEvent> models;
         std::ranges::copy_if(after.frames.back().events, std::back_inserter(models),
@@ -1436,7 +1421,7 @@ TEST_F(GoldenLoginWorld, TheLanternGlowsAtTheToesOfTheDragonsOwner)
         }
         Client::Pets::StepDarkHorse(horse, *horseSkeleton, Client::FrontEnd::LoginCharacterStandingAction);
         RecordingFrameTarget target;
-        scene.Render(target.BeginFrame(std::chrono::milliseconds{40 * (step + 1)}), 0.0f);
+        scene.Render(target.BeginFrame(std::chrono::milliseconds{40 * (step + 1)}));
         target.Present();
         owner.seen = true;
         std::vector<FrameEvent> models;
@@ -1477,7 +1462,7 @@ TEST_F(GoldenLoginWorld, TheLanternGlowsAtTheToesOfTheDragonsOwner)
         drawn.animation = owner.animation;
         drawn.transform = owner.transform;
         const Client::Actors::Drawing::DrawnObject drawnHorse = Client::Pets::DrawnDarkHorse(
-            horse, horseSkeleton, Client::FrontEnd::LoginCharacterTransform(), Client::Pets::DarkHorseLoginScale, 0.0f);
+            horse, Client::FrontEnd::LoginCharacterTransform(), Client::Pets::DarkHorseLoginScale);
         for (std::size_t bone = 8; bone <= 9; ++bone)
         {
             const auto expected = Client::Actors::Drawing::PosedBonePoint(world, drawn, bone, {});
@@ -1515,13 +1500,13 @@ TEST_F(GoldenLoginWorld, EverySeenObjectTakesARandInTheDraw)
     scene.Step(Client::Input::InputState{});
     {
         RecordingFrameTarget target;
-        scene.Render(target.BeginFrame(std::chrono::milliseconds{40}), 0.0f);
+        scene.Render(target.BeginFrame(std::chrono::milliseconds{40}));
         target.Present();
     }
     scene.Step(Client::Input::InputState{});
     Client::Crt::CrtRandom walk = cloth.random;
     RecordingFrameTarget target;
-    scene.Render(target.BeginFrame(std::chrono::milliseconds{80}), 0.0f);
+    scene.Render(target.BeginFrame(std::chrono::milliseconds{80}));
     target.Present();
     std::size_t taken = 0;
     while (walk.State() != cloth.random.State() && taken < 1000)
@@ -1598,7 +1583,7 @@ TEST_F(GoldenLoginWorld, TheRavenIsBornAtCell0AndJumpsToTheRider)
             continue;
         }
         RecordingFrameTarget target;
-        scene.Render(target.BeginFrame(std::chrono::milliseconds{40 * step}), 0.0f);
+        scene.Render(target.BeginFrame(std::chrono::milliseconds{40 * step}));
         target.Present();
         const std::optional<glm::vec3> raven = RavenCenterOf(target);
         ASSERT_TRUE(raven.has_value()) << "el paso " << step;
@@ -1656,7 +1641,7 @@ TEST_F(GoldenLoginWorld, EnteringAgainTheRavenIsBornAtCell0Again)
             scene.Step(Client::Input::InputState{});
         }
         RecordingFrameTarget target;
-        scene.Render(target.BeginFrame(40ms * steps), 0.0f);
+        scene.Render(target.BeginFrame(40ms * steps));
         target.Present();
         const std::optional<glm::vec3> raven = RavenCenterOf(target);
         if (!raven)
@@ -1712,7 +1697,7 @@ TEST_F(GoldenLoginWorld, TheRavenBirthAndShadowUseTheSharedFixedHeight)
             return std::nullopt;
         }
         RecordingFrameTarget target;
-        scene.Render(target.BeginFrame(std::chrono::milliseconds{0}), 0.0f);
+        scene.Render(target.BeginFrame(std::chrono::milliseconds{0}));
         target.Present();
         const auto center = RavenCenterOf(target);
         const auto& events = target.frames.back().events;
@@ -1763,7 +1748,7 @@ TEST_F(GoldenLoginWorld, TheRavenLeavesSparks)
             continue;
         }
         RecordingFrameTarget target;
-        scene.Render(target.BeginFrame(std::chrono::milliseconds{40 * step}), 0.0f);
+        scene.Render(target.BeginFrame(std::chrono::milliseconds{40 * step}));
         target.Present();
         if (step < 250)
         {
@@ -1938,7 +1923,7 @@ TEST_F(GoldenLoginWorld, TheSceneEmbersReadTheSharedGroundHeight)
     scene.Step(Client::Input::InputState{});
     scene.Step(Client::Input::InputState{});
     RecordingFrameTarget target;
-    scene.Render(target.BeginFrame(std::chrono::milliseconds{80}), 0.0f);
+    scene.Render(target.BeginFrame(std::chrono::milliseconds{80}));
     target.Present();
     const auto centers = EmberCentersOf(target);
     ASSERT_FALSE(centers.empty());
@@ -1971,7 +1956,7 @@ TEST_F(GoldenLoginWorld, ASelectionDrawSetsTheHeroHeightUsedByTheFirstLoginEmber
     online.ReceiveTheList({});
     selection.Step(Client::Input::InputState{});
     RecordingFrameTarget selected;
-    selection.Render(selected.BeginFrame(std::chrono::milliseconds{0}), 0.0f);
+    selection.Render(selected.BeginFrame(std::chrono::milliseconds{0}));
     selected.Present();
     EXPECT_EQ(cameraInput.hero.z, Client::FrontEnd::CharacterSlotHeight);
     selection.Leave();
@@ -1981,7 +1966,7 @@ TEST_F(GoldenLoginWorld, ASelectionDrawSetsTheHeroHeightUsedByTheFirstLoginEmber
     // They are born with the Hero of the last selection draw, before the login's draw rewrites it.
     login.Step(Client::Input::InputState{});
     RecordingFrameTarget target;
-    login.Render(target.BeginFrame(std::chrono::milliseconds{40}), 0.0f);
+    login.Render(target.BeginFrame(std::chrono::milliseconds{40}));
     target.Present();
     const auto centers = EmberCentersOf(target);
     ASSERT_EQ(centers.size(), 80u);
@@ -2079,14 +2064,14 @@ TEST_F(GoldenLoginWorld, ARecreatedSlotZeroSuppliesTheFirstLoginEmbersWithoutAno
     EXPECT_EQ(cameraInput.hero.z, 1200.0f);
     EXPECT_EQ(Client::Maps::Number(state.Map()), 55);
     RecordingFrameTarget selected;
-    selection.Render(selected.BeginFrame(std::chrono::milliseconds{0}), 0.0f);
+    selection.Render(selected.BeginFrame(std::chrono::milliseconds{0}));
     selected.Present();
     EXPECT_EQ(cameraInput.hero.z, 1200.0f);
     EXPECT_FALSE(state.IsInitialized());
     selection.Step(Client::Input::InputState{});
     ASSERT_TRUE(state.IsInitialized());
     EXPECT_EQ(Client::Maps::Number(state.Map()), 54);
-    selection.Render(selected.BeginFrame(std::chrono::milliseconds{40}), 0.0f);
+    selection.Render(selected.BeginFrame(std::chrono::milliseconds{40}));
     selected.Present();
     EXPECT_EQ(cameraInput.hero.z, Client::FrontEnd::CharacterSlotHeight);
     camera.fixedHeight = 2000.0f;
@@ -2100,7 +2085,7 @@ TEST_F(GoldenLoginWorld, ARecreatedSlotZeroSuppliesTheFirstLoginEmbersWithoutAno
     EXPECT_EQ(cameraInput.hero.z, 2000.0f);
     login.Step(Client::Input::InputState{});
     RecordingFrameTarget target;
-    login.Render(target.BeginFrame(std::chrono::milliseconds{80}), 0.0f);
+    login.Render(target.BeginFrame(std::chrono::milliseconds{80}));
     target.Present();
     const auto centers = EmberCentersOf(target);
     ASSERT_EQ(centers.size(), 80u);
@@ -2123,7 +2108,7 @@ TEST_F(GoldenLoginWorld, TheEmbersAreBornAroundTheHero)
         ASSERT_TRUE(scene.Enter().HasValue());
         scene.Step(Client::Input::InputState{});
         RecordingFrameTarget target;
-        scene.Render(target.BeginFrame(std::chrono::milliseconds{40}), 0.0f);
+        scene.Render(target.BeginFrame(std::chrono::milliseconds{40}));
         target.Present();
         const std::vector<glm::vec3> first = EmberCentersOf(target);
         ASSERT_EQ(first.size(), 80u);
@@ -2135,11 +2120,11 @@ TEST_F(GoldenLoginWorld, TheEmbersAreBornAroundTheHero)
                      m_models, nullptr, Version, FixedSeed, &m_models.TextureSlots());
     ASSERT_TRUE(scene.Enter().HasValue());
     RecordingFrameTarget before;
-    scene.Render(before.BeginFrame(std::chrono::milliseconds{0}), 0.0f);
+    scene.Render(before.BeginFrame(std::chrono::milliseconds{0}));
     before.Present();
     scene.Step(Client::Input::InputState{});
     RecordingFrameTarget after;
-    scene.Render(after.BeginFrame(std::chrono::milliseconds{40}), 0.0f);
+    scene.Render(after.BeginFrame(std::chrono::milliseconds{40}));
     after.Present();
     const std::vector<glm::vec3> born = EmberCentersOf(after);
     ASSERT_EQ(born.size(), 80u);
@@ -2168,11 +2153,11 @@ TEST_F(GoldenLoginWorld, TheFirstEmbersSeeTheCameraAtTheOrigin)
     ASSERT_TRUE(scene.Enter().HasValue());
     scene.Step(Client::Input::InputState{});
     RecordingFrameTarget born;
-    scene.Render(born.BeginFrame(std::chrono::milliseconds{40}), 0.0f);
+    scene.Render(born.BeginFrame(std::chrono::milliseconds{40}));
     born.Present();
     scene.Step(Client::Input::InputState{});
     RecordingFrameTarget moved;
-    scene.Render(moved.BeginFrame(std::chrono::milliseconds{80}), 0.0f);
+    scene.Render(moved.BeginFrame(std::chrono::milliseconds{80}));
     moved.Present();
     const std::vector<glm::vec3> before = EmberCentersOf(born);
     const std::vector<glm::vec3> after = EmberCentersOf(moved);
@@ -2229,7 +2214,7 @@ TEST_F(GoldenLoginWorld, EnteringAgainTheEmbersAreBornAgain)
         scene.Step(Client::Input::InputState{});
     }
     RecordingFrameTarget drifted;
-    scene.Render(drifted.BeginFrame(40ms * (Drift + 1)), 0.0f);
+    scene.Render(drifted.BeginFrame(40ms * (Drift + 1)));
     drifted.Present();
     const std::vector<glm::vec3> before = EmberCentersOf(drifted);
     ASSERT_EQ(before.size(), Embers);
@@ -2239,7 +2224,7 @@ TEST_F(GoldenLoginWorld, EnteringAgainTheEmbersAreBornAgain)
     ASSERT_TRUE(scene.Enter().HasValue());
     scene.Step(Client::Input::InputState{});
     RecordingFrameTarget born;
-    scene.Render(born.BeginFrame(40ms), 0.0f);
+    scene.Render(born.BeginFrame(40ms));
     born.Present();
     const std::vector<glm::vec3> after = EmberCentersOf(born);
     ASSERT_EQ(after.size(), Embers);
@@ -2257,7 +2242,7 @@ TEST_F(GoldenLoginWorld, TheDragonMovesOnlyWithTheSteps)
     const auto dragon = [&scene](std::chrono::milliseconds clock)
     {
         RecordingFrameTarget target;
-        scene.Render(target.BeginFrame(clock), 0.0f);
+        scene.Render(target.BeginFrame(clock));
         target.Present();
         std::vector<glm::vec3> positions;
         const auto drawn = std::ranges::find(target.frames.back().events, Kind::Models, &FrameEvent::kind);

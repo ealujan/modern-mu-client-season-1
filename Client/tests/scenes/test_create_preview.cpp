@@ -123,7 +123,7 @@ TEST(CreatePreviewTest, EachClassHasItsAngleAndScale)
     {
         CreatePreview preview;
         ChoosePreviewClass(preview, characterClass, models);
-        const Client::Actors::Drawing::DrawnObject drawn = DrawnPreview(preview, models, 0.0f);
+        const Client::Actors::Drawing::DrawnObject drawn = DrawnPreview(preview);
         const Expected& expected = table[characterClass];
         EXPECT_EQ(drawn.model, FirstNewFaceModel + characterClass);
         EXPECT_FLOAT_EQ(drawn.transform.position.x, expected.position.x) << static_cast<int>(characterClass);
@@ -180,10 +180,10 @@ TEST(CreatePreviewTest, DrawingKeepsTheClassOffsetForTheFollowingCommonStep)
     CreatePreview preview;
     ChoosePreviewClass(preview, 2, models);
 
-    const auto first = DrawnPreview(preview, models, 0.0f);
+    const auto first = DrawnPreview(preview);
     EXPECT_FLOAT_EQ(preview.position.x, 54.8f);
     EXPECT_FLOAT_EQ(first.transform.position.x, 54.8f);
-    const auto second = DrawnPreview(preview, models, 0.0f);
+    const auto second = DrawnPreview(preview);
 
     EXPECT_FLOAT_EQ(preview.position.x, 59.6f);
     EXPECT_FLOAT_EQ(second.transform.position.x, 59.6f);

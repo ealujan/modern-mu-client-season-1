@@ -11,14 +11,13 @@ class IWorldView
 {
 public:
     virtual ~IWorldView() = default;
-    // `alpha` in [0, 1) is ILoopClient::Render's. Runs after the end of the 2D (flushSprites); what the scene draws
-    // afterwards goes on top.
-    virtual void Draw(Render::Frame::SceneWorld world, const Render::Pass3D& pass, float alpha) = 0;
+    // Runs after the end of the 2D (flushSprites); what the scene draws afterwards goes on top.
+    virtual void Draw(Render::Frame::SceneWorld world, const Render::Pass3D& pass) = 0;
 };
 
 class EmptyWorldView final : public IWorldView
 {
 public:
-    void Draw(Render::Frame::SceneWorld /*world*/, const Render::Pass3D& /*pass*/, float /*alpha*/) override {}
+    void Draw(Render::Frame::SceneWorld /*world*/, const Render::Pass3D& /*pass*/) override {}
 };
 } // namespace Client::Render::Frame

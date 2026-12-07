@@ -11,7 +11,6 @@
 #include "Kernel/WorldState.h"
 #include "Render/ModelBatch.h"
 #include "support/GoldenDir.h"
-#include "support/KalimaWaves.h"
 #include "support/RecordingFrameTarget.h"
 #include "support/SessionHarness.h"
 
@@ -171,7 +170,7 @@ TEST_P(KalimaLiveObjectsTest, PopulatedCycleFinishesBodyWaterAndParticlePasses)
     EXPECT_TRUE(particle);
 }
 
-TEST_P(KalimaLiveObjectsTest, SeveralTicksAndIntermediateFramesPreserveDurablePoolsThenReenter)
+TEST_P(KalimaLiveObjectsTest, SeveralTicksKeepTheDurablePoolsThenReenter)
 {
     Teleport(static_cast<std::uint8_t>(GetParam()), 64, 64);
     OpenScene();
@@ -181,43 +180,6 @@ TEST_P(KalimaLiveObjectsTest, SeveralTicksAndIntermediateFramesPreserveDurablePo
         ASSERT_FALSE(m_scene->Failure()) << *m_scene->Failure();
         DrawCompleteFrame();
         ASSERT_FALSE(m_scene->Failure()) << *m_scene->Failure();
-    }
-    const auto random = m_cloth->random.State();
-    const auto particles = m_world->Particles();
-    const auto objects = m_world->Map().objects;
-    const auto waves = m_world->Map().kalima->CloneForFrame();
-    const auto sounds = m_world->Fauna().Sounds().size();
-    const auto effects = std::make_unique<Client::Effects::ModelEffects>(m_world->Map().effects);
-    auto expectedPrepare = m_cloth->random;
-    for (int close = 0; close < 4; ++close)
-        static_cast<void>(expectedPrepare.Next());
-    m_scene->PrepareFrame(); // Common 0x6371b7: runs before Render, also with frame 0.
-    EXPECT_EQ(m_cloth->random.State(), expectedPrepare.State());
-    const auto preparedRandom = m_cloth->random.State();
-    auto& projectedCanvas = m_target.BeginFrame(m_clock.Now());
-    m_scene->Render(projectedCanvas, 0);
-    m_target.Present();
-    ASSERT_FALSE(m_scene->Failure()) << *m_scene->Failure();
-    EXPECT_NE(preparedRandom, random);
-    EXPECT_EQ(m_cloth->random.State(), preparedRandom);
-    EXPECT_EQ(m_world->Fauna().Sounds().size(), sounds);
-    EXPECT_EQ(Client::Tests::WavesOf(*m_world->Map().kalima).planes, Client::Tests::WavesOf(*waves).planes);
-    for (std::size_t i = 0; i < particles.All().size(); ++i)
-    {
-        EXPECT_EQ(m_world->Particles().All()[i].alive, particles.All()[i].alive);
-        EXPECT_EQ(m_world->Particles().All()[i].position, particles.All()[i].position);
-        EXPECT_EQ(m_world->Particles().All()[i].life, particles.All()[i].life);
-        EXPECT_EQ(m_world->Particles().All()[i].typedOwner, particles.All()[i].typedOwner);
-    }
-    for (std::size_t i = 0; i < objects.size(); ++i)
-    {
-        EXPECT_EQ(m_world->Map().objects[i].transform.position, objects[i].transform.position);
-        EXPECT_EQ(m_world->Map().objects[i].velocity, objects[i].velocity);
-    }
-    for (std::size_t i = 0; i < effects->Effects().size(); ++i)
-    {
-        EXPECT_EQ(m_world->Map().effects.Effects()[i].life, effects->Effects()[i].life);
-        EXPECT_EQ(m_world->Map().effects.Effects()[i].transform.position, effects->Effects()[i].transform.position);
     }
     Teleport(0, 135, 125);
     ASSERT_FALSE(m_pollFailure) << *m_pollFailure;
@@ -346,8 +308,8 @@ TEST_P(KalimaLiveObjectsTest, NativeModelNineDrawsItsRealBodyAndCausticAndKeepsB
     resources.posedMeshes = [&]() { return std::span<const Client::Models::SkinnedMesh>(pose.meshes); };
     Client::Render::ModelBatch batch;
     batch.Begin(Client::Render::Pass3D{});
-    const auto drawn = Client::Effects::DrawGameModelEffects(
-        batch, models, effects->Effects(), Client::Terrain::SphereFrustum{}, nullptr, {}, 0, resources);
+    const auto drawn = Client::Effects::DrawGameModelEffects(batch, models, effects->Effects(),
+                                                             Client::Terrain::SphereFrustum{}, nullptr, {}, resources);
     ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
     EXPECT_EQ(batch.Vertices().size(), 204u); // 34 body triangles and 34 caustic ones.
     ASSERT_EQ(batch.Commands().size(), 2u);
@@ -358,7 +320,7 @@ TEST_P(KalimaLiveObjectsTest, NativeModelNineDrawsItsRealBodyAndCausticAndKeepsB
     table.Release(Client::Render::TextureSlot{65});
     batch.Begin(Client::Render::Pass3D{});
     const auto missing = Client::Effects::DrawGameModelEffects(
-        batch, models, effects->Effects(), Client::Terrain::SphereFrustum{}, nullptr, {}, 0, resources);
+        batch, models, effects->Effects(), Client::Terrain::SphereFrustum{}, nullptr, {}, resources);
     ASSERT_FALSE(missing.HasValue());
     EXPECT_NE(missing.Error().find("0x4395ba"), std::string::npos);
     EXPECT_EQ(batch.Vertices().size(), 102u);

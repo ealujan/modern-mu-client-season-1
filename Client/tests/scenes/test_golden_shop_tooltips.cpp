@@ -614,7 +614,6 @@ protected:
     GameHudContext Context()
     {
         GameHudContext context = Client::Tests::HudContextOf(m_world, m_random, m_sound, m_sprites, m_text);
-        context.projecting = m_projecting;
         context.texts = &*m_texts;
         context.items = &*m_items;
         context.skills = &*m_skills;
@@ -674,7 +673,6 @@ protected:
     Client::Core::Log m_log{m_sink, Client::Core::LogLevel::Debug};
     CrtRandom m_random;
     std::optional<Client::Audio::SoundId> m_sound;
-    bool m_projecting = false;
     Client::Render::SpriteBatch m_sprites;
     Client::Tests::RecordingTextDrawer m_text{m_sprites};
     Client::Ui::Point m_mouse{};

@@ -1,7 +1,6 @@
 #pragma once
 
 #include "Core/Expected.h"
-#include "Actors/ActorPickingBox.h"
 #include "GameApi.h"
 #include "Hud/ModuleStates.h"
 #include "Ui/GameUiContext.h"
@@ -67,11 +66,8 @@ namespace Client::Hud
 // (GetAsyncKeyState, 0x47b0f0), the whisper (0x4694c0), the bad words (0x622b40 with 0), the hero's name, the saved
 // letter (0x4dcb70 from 0x4a11b0), the portrait character (Messenger/LetterPortrait) and 0x78abaac. Used by the UI
 // step (0x490490) and the one that runs inside the draw (0x45aa50 from the old windows' draws,
-// Ui::OldWindowDrawView::stepView), which must see the same. With `effects` false (MuRet's intermediate draw, on the
-// windows' copy), the whisper, the saved letter and the portrait do nothing. The hooks keep what of `context` they
-// use, not `context`.
-void LendTheGameHooks(Ui::OldWindowStepView& view, const Ui::GameUiContext& context, Chat::ChatRuntime& chat,
-                      bool effects);
+// Ui::OldWindowDrawView::stepView), which must see the same. The hooks keep what of `context` they use, not `context`.
+void LendTheGameHooks(Ui::OldWindowStepView& view, const Ui::GameUiContext& context, Chat::ChatRuntime& chat);
 
 // 0x491080(0x186, 0x106) with the UI step's view and the old windows' globals.
 [[nodiscard]] GAME_API Core::Expected<void, std::string> OpenTheFriendsWindow(const Ui::GameUiContext& context,
@@ -127,11 +123,10 @@ struct FramePickingContext
     Ui::Point mouse{};
     // The draw's camera position (0x7d36884), different from the ray's origin.
     glm::vec3 cameraPosition{};
-    std::span<Actors::ActorPickingBox> pickingBoxes{};
-    // CL9 milestone 5: the draw's floor items (0x77f46c8, or its copy in an intermediate draw) for 0x59e2e0, with the
-    // same segment; without it (before the first draw) it does not search.
+    // CL9 milestone 5: the draw's floor items (0x77f46c8) for 0x59e2e0, with the same segment; without it (before the
+    // first draw) it does not search.
     std::span<Kernel::FloorItemState> floorItems{};
-    // The draw's objects (Kernel::WorldMap::objects, or the copy of an intermediate draw), whose registry entries
+    // The draw's objects (Kernel::WorldMap::objects), whose registry entries
     // (Kernel::WorldMap::registrations) 0x59eb90 searches with the same segment.
     std::span<Kernel::WorldObject> objects{};
     // The current map's terrain, whose .map layers the pick reads in Lorencia and Devias. nullptr:

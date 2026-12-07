@@ -19,9 +19,9 @@ public:
     // Only the frame's first step sees the edges of `input` (WasPressed, WasReleased, Wheel): GameLoop calls
     // ConsumeEdges afterwards (InputState.h).
     virtual void Step(const Input::InputState& input) = 0;
-    // Draws and presents: the swap is inside Render, so faithful mode adds it to the accumulator with the draw, like
-    // the original. alpha in [0, 1): how much of the next step has already passed (Decoupled), or 0 (Faithful).
-    virtual void Render(float alpha) = 0;
+    // Draws the state the last step left and presents: the swap is inside Render, so the original pace adds it to the
+    // accumulator with the draw, like the original.
+    virtual void Render() = 0;
     // Whether this frame is not drawn: the last presented one stays on screen, as in the original while a blocking
     // connect holds the loop (the login's, Q-C85). GameLoop checks it after the steps, and the frame goes on as when
     // minimized: the network and the steps run.

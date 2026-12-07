@@ -51,8 +51,8 @@ namespace Client::Hud::Dialogs
 //     y = 120, the 0xf0 buttons white when hovered, the chosen jewel in (1; 1; 0.2), the Text.bmd texts and the tail's
 //     title (734, 1801 or 1800) in bold with 0xff0080ff; with a chosen jewel, 0xa4 draws 0x6e5660's list (0x62f739,
 //     ChaosMix/JewelBundleList) and its OK and its cancel.
-// The rest stop with the wave that brings them, like their step. In a MuRet intermediate drawing, the bar's corner and
-// the click are not written. Without Text.bmd, or without one of its texts, it stops.
+// The rest stop with the wave that brings them, like their step. Without Text.bmd, or without one of its texts, it
+// stops.
 [[nodiscard]] GAME_API Core::Expected<void, std::string> DrawTheGameDialogs(Ui::GameHudContext& context,
                                                                             const ModuleStates& states);
 } // namespace Client::Hud::Dialogs

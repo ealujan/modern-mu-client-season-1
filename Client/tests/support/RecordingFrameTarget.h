@@ -54,7 +54,6 @@ struct FrameEvent
     RecordedText text;
     // World.
     Render::Frame::SceneWorld world{};
-    float alpha = 0.0f;
     // World and Models: the pass.
     std::optional<Render::Pass3D> pass;
     // Models: the batch's runs and vertices.
@@ -77,8 +76,7 @@ class RecordingFrameTarget final : public Render::Frame::IFrameTarget
 public:
     explicit RecordingFrameTarget(Core::PixelSize screen = {.width = 640, .height = 480})
         : m_screen(screen), m_text(m_sprites),
-          m_world([this](Render::Frame::SceneWorld world, const Render::Pass3D& pass, float alpha)
-                  { RecordWorld(world, pass, alpha); })
+          m_world([this](Render::Frame::SceneWorld world, const Render::Pass3D& pass) { RecordWorld(world, pass); })
     {
     }
 
@@ -166,13 +164,13 @@ private:
     public:
         template <typename Draw> explicit WorldRecorder(Draw draw) : m_draw(std::move(draw)) {}
 
-        void Draw(Render::Frame::SceneWorld world, const Render::Pass3D& pass, float alpha) override
+        void Draw(Render::Frame::SceneWorld world, const Render::Pass3D& pass) override
         {
-            m_draw(world, pass, alpha);
+            m_draw(world, pass);
         }
 
     private:
-        std::function<void(Render::Frame::SceneWorld, const Render::Pass3D&, float)> m_draw;
+        std::function<void(Render::Frame::SceneWorld, const Render::Pass3D&)> m_draw;
     };
 
     // Records the batch quads not recorded yet, in order.
@@ -246,7 +244,7 @@ private:
         m_models.SetState(state);
     }
 
-    void RecordWorld(Render::Frame::SceneWorld world, const Render::Pass3D& pass, float alpha)
+    void RecordWorld(Render::Frame::SceneWorld world, const Render::Pass3D& pass)
     {
         if (!FrameOpen())
         {
@@ -258,7 +256,6 @@ private:
         event.kind = FrameEvent::Kind::World;
         event.world = world;
         event.pass = pass;
-        event.alpha = alpha;
         frames.back().events.push_back(event);
     }
 

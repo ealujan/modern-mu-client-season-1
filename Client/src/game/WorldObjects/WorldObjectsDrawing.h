@@ -112,7 +112,7 @@ struct ObjectFrameEffects
 // (x · 16 + 8, y · 16 + 8) with −180, and in it each object that passes it at its place times 0.01f (in float) with
 // its individual margin (+0xdc; −30 by default), is seen (+0x16c keeps the result; those of a sector that does not
 // pass stay unseen, as 0x606560 clears them) and is drawn as WorldObjects::DrawOf says, with the terrain light at its
-// place (`lighting`, or 0 without it) and its animation `alpha` one step further (Models::Interpolated).
+// place (`lighting`, or 0 without it).
 // With the poses captured, `effects` advances in the order original frame → seen objects: the common rand and the
 // cloud guard of map 55's marker 0x54. At the end it recreates the lantern's two sprites in scene 2, with the last
 // random draw and the bones 8 and 9 the buffer had when visiting it (LastPosedBonePoint): the earlier posed objects
@@ -121,13 +121,13 @@ struct ObjectFrameEffects
 GAME_API void DrawWorldObjects(Render::ModelBatch& batch, const Models::IModelLibrary& models,
                                std::span<Kernel::WorldObject> objects, const Terrain::TerrainPolygon& polygon,
                                const Terrain::TerrainLighting* lighting, std::uint8_t map, Core::Duration frameClock,
-                               float alpha, const ObjectFrameEffects& effects = {});
+                               const ObjectFrameEffects& effects = {});
 
 // 0x6046a0 in the game (0x6374ce), on maps 0 to 4, 6 to 23, 30, 31, 33, 34 and Kalima (06 § Los objetos del juego):
 // with an original frame, the count of `pass.objectDrawCounter` and, sector by sector, in WorldObjects::DrawOrder,
 // each live object that passes the trapezoid as in DrawWorldObjects is seen. Devias' 0x64 goes on only with the own
 // record's level from 0x50 (0x35 with class 3 or 4), with its access. Then 0x602e90: the draw of
-// WorldObjects::DrawOf, without interpolating the animation (Lorencia's 0x69, with DrawWaterspout); and, with an
+// WorldObjects::DrawOf (Lorencia's 0x69, with DrawWaterspout); and, with an
 // original frame, 0x602ed0: one rand() and its type's case. The 0x69's is StepGameWaterspoutFrame, with the shared
 // pool of `pass.particles`: the two 0x5f2/0 on the freshly posed bones, with their rand() interleaved. A bone not
 // written needs the earlier global pose and cuts after its random draws; without a pool it keeps the historical cut at

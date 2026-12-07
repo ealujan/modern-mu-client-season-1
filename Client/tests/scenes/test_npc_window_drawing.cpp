@@ -160,26 +160,25 @@ protected:
         return m_world->States();
     }
 
-    GameHudContext Context(std::int32_t x, std::int32_t y, bool projecting = false, bool leftDown = false)
+    GameHudContext Context(std::int32_t x, std::int32_t y, bool leftDown = false)
     {
         GameHudContext context = Client::Tests::HudContextOf(*m_world, m_random, m_sound, m_sprites, m_text);
-        context.projecting = projecting;
         context.texts = m_drawnTexts;
         context.mouse = {.x = x, .y = y};
         context.leftDown = leftDown;
         return context;
     }
 
-    Client::Core::Expected<void, std::string> DrawTheShop(std::int32_t x, std::int32_t y, bool projecting = false)
+    Client::Core::Expected<void, std::string> DrawTheShop(std::int32_t x, std::int32_t y)
     {
-        GameHudContext context = Context(x, y, projecting);
+        GameHudContext context = Context(x, y);
         Client::Ui::PanelRegistry panels(*m_world, m_random);
         return Client::Npc::DrawTheNpcShop(context, panels, States().npcWindows, States().castleSiege.taxes);
     }
 
     Client::Core::Expected<void, std::string> DrawTheWarehouse(std::int32_t x, std::int32_t y, bool leftDown = false)
     {
-        GameHudContext context = Context(x, y, false, leftDown);
+        GameHudContext context = Context(x, y, leftDown);
         Client::Ui::PanelRegistry panels(*m_world, m_random);
         return Client::Npc::DrawTheWarehouse(context, panels);
     }
@@ -428,19 +427,13 @@ TEST_P(NpcWindowDrawingTest, AButtonUnderTheMouseShowsItsHelp)
 }
 
 // 0x5f4be3..0x5f4c55: repair all with the mouse over it and the click pending (0x7d366d4) spends it and is drawn
-// pressed (0x11f) in light blue, with its help; in an intermediate MuRet drawing the click stays. Without a click,
-// only the help.
+// pressed (0x11f) in light blue, with its help. Without a click, only the help.
 TEST_P(NpcWindowDrawingTest, RepairAllSpendsThePendingClick)
 {
     Open();
     m_world->Panels().field78abb09 = 1;
     m_world->Mouse().pendingClick = true;
 
-    ASSERT_TRUE(DrawTheShop(375, 380, true).HasValue());
-    EXPECT_TRUE(m_world->Mouse().pendingClick);
-
-    m_text.texts.clear();
-    m_sprites.Begin(Screen640);
     ASSERT_TRUE(DrawTheShop(375, 380).HasValue());
 
     EXPECT_FALSE(m_world->Mouse().pendingClick);

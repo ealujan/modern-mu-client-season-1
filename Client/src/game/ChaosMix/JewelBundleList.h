@@ -52,8 +52,7 @@ struct BundleListStep
 
 // 0x45a9d0(x, y) and 0x402b20 → 0x4832e0, vtable + 0x14: the bottom-left corner at (x, y), the frame with the arrows
 // and the bar (0x46ebe0, which saves it for the step) and, from the first visible one, up to 8 rows (0x46f020) with the
-// jewel's name (1806 or 1807, by 0x6c62e0) and the bundle's jewels, in the normal font. An intermediate draw does not
-// write the list. Fails without the jewel's text.
+// jewel's name (1806 or 1807, by 0x6c62e0) and the bundle's jewels, in the normal font. Fails without the jewel's text.
 [[nodiscard]] GAME_API Core::Expected<void, std::string>
 DrawTheBundleList(Ui::GameHudContext& context, ChaosMix::JewelMixState& jewels, std::int32_t x, std::int32_t y);
 } // namespace Client::ChaosMix

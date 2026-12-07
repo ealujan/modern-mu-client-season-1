@@ -7,21 +7,18 @@
 
 #include <chrono>
 
-// Client::App::FixedStep: the normal mode's 40 ms fixed step, with its alpha and its cap.
+// Client::App::FixedStep: the time accumulator of a fixed step, 40 ms by default and 1/60 s for Smooth, and its cap.
 namespace
 {
 using namespace std::chrono_literals;
 using Client::App::FixedStep;
-
-// The alpha tolerance the plan sets.
-constexpr double AlphaTolerance = 1e-6;
 
 TEST(FixedStepTest, FortyIsOneStep)
 {
     FixedStep fixedStep;
 
     EXPECT_EQ(fixedStep.Advance(40ms), 1);
-    EXPECT_NEAR(fixedStep.Alpha(), 0.0, AlphaTolerance);
+    EXPECT_EQ(fixedStep.Accumulated(), 0ms);
 }
 
 TEST(FixedStepTest, ThirtyNineIsNone)
@@ -29,7 +26,8 @@ TEST(FixedStepTest, ThirtyNineIsNone)
     FixedStep fixedStep;
 
     EXPECT_EQ(fixedStep.Advance(39ms), 0);
-    EXPECT_NEAR(fixedStep.Alpha(), 0.975, AlphaTolerance);
+    EXPECT_EQ(fixedStep.Accumulated(), 39ms);
+    EXPECT_EQ(fixedStep.UntilTheNextStep(), 1ms);
 }
 
 // The 02 catch-up: a 130 ms frame runs 3 steps and leaves 10 ms.
@@ -38,25 +36,7 @@ TEST(FixedStepTest, OneHundredThirtyIsThree)
     FixedStep fixedStep;
 
     EXPECT_EQ(fixedStep.Advance(130ms), 3);
-    EXPECT_NEAR(fixedStep.Alpha(), 0.25, AlphaTolerance);
     EXPECT_EQ(fixedStep.Accumulated(), 10ms);
-}
-
-TEST(FixedStepTest, AlphaIsTheFractionLeft)
-{
-    FixedStep fixedStep;
-
-    EXPECT_EQ(fixedStep.Advance(50ms), 1);
-    EXPECT_NEAR(fixedStep.Alpha(), 0.25, AlphaTolerance);
-}
-
-// 39999999 / 40000000 in float rounds to 1: the clamp keeps it below.
-TEST(FixedStepTest, AlphaStaysBelowOne)
-{
-    FixedStep fixedStep;
-
-    EXPECT_EQ(fixedStep.Advance(39'999'999ns), 0);
-    EXPECT_LT(fixedStep.Alpha(), 1.0f);
 }
 
 TEST(FixedStepTest, ANegativeFrameCountsZero)
@@ -107,12 +87,13 @@ TEST(FixedStepTest, SixtyStepsFillASecondExactly)
     EXPECT_EQ(seconds.Accumulated(), 0ns);
 }
 
-TEST(FixedStepTest, AtSixtyTheAlphaIsTheFractionOfASixtiethLeft)
+TEST(FixedStepTest, AtSixtyWhatIsLeftIsTheTimeOfASixtiethLeft)
 {
     FixedStep fixedStep{Client::Kernel::StepRate::Sixty};
     EXPECT_EQ(fixedStep.Advance(25ms), 1);
     // 25 ms − 1/60 s = 8.333 ms, half a step.
-    EXPECT_NEAR(fixedStep.Alpha(), 0.5f, 1e-6f);
+    EXPECT_EQ(fixedStep.Accumulated(), 8'333'333ns);
+    EXPECT_EQ(fixedStep.UntilTheNextStep(), 8'333'334ns);
     EXPECT_EQ(fixedStep.Advance(10s), 60);
     EXPECT_TRUE(fixedStep.LastFrameWasClamped());
 }
@@ -128,7 +109,6 @@ TEST(FixedStepTest, TheOriginalRateIsUnchanged)
     {
         EXPECT_EQ(original.Advance(frame), byDefault.Advance(frame));
         EXPECT_EQ(original.Accumulated(), byDefault.Accumulated());
-        EXPECT_EQ(original.Alpha(), byDefault.Alpha());
     }
     EXPECT_EQ(Client::Kernel::StepLength(Client::Kernel::StepRate::Original), 40ms);
     EXPECT_EQ(Client::Kernel::StepLength(Client::Kernel::StepRate::Sixty), 16'666'667ns);

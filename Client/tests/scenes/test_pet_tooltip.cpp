@@ -18,7 +18,6 @@
 #include "Tooltips/GameTooltips.h"
 #include "Tooltips/ItemTooltips.h"
 #include "Kernel/OwnCharacterRecord.h"
-#include "Kernel/OwnInventory.h"
 #include "Tooltips/TooltipLines.h"
 #include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
@@ -194,7 +193,6 @@ protected:
     GameHudContext Context()
     {
         GameHudContext context = Client::Tests::HudContextOf(*m_world, m_random, m_sound, m_sprites, m_text);
-        context.projecting = m_projecting;
         context.texts = &m_texts;
         context.items = &m_items;
         context.skills = &m_skills;
@@ -259,7 +257,6 @@ protected:
     Client::Tables::TextTable m_texts = Client::Tests::MakeTextTable(PetTooltipTexts());
     Client::Tables::ItemTable m_items = EmptyItems();
     Client::Tables::SkillTable m_skills = HorseSkills();
-    bool m_projecting = false;
     std::vector<Client::Protocol::Outgoing> m_sent;
 };
 
@@ -494,39 +491,6 @@ TEST_P(PetTooltipTest, TheOtherShopPetPriceWarnsWhenZenIsMissing)
     EXPECT_EQ(Lines().text[4], "Corcel");
     EXPECT_EQ(Lines().next, 0);
     EXPECT_EQ(Lines().halves, 0);
-}
-
-// A MuRet intermediate drawing neither notes nor requests, and draws on copies: the pets table and the item stay.
-TEST_P(PetTooltipTest, AProjectedDrawNeitherAsksNorWrites)
-{
-    ItemState& cell = m_world->Inventory().cells[3];
-    cell = TheHorse();
-    Client::Ui::GameUiState& ui = m_world->GameUi();
-    ui.hoveredItem = Client::Ui::HoveredItem{.place = Client::Ui::HoveredItem::Place::InventoryCell, .index = 3};
-    ui.skillTooltipX = BoxX;
-    ui.skillTooltipY = BoxY;
-    const auto draw = [this](bool projecting)
-    {
-        m_projecting = projecting;
-        GameHudContext context = Context();
-        return Client::Tooltips::DrawTheTooltips(context);
-    };
-
-    ASSERT_TRUE(draw(true).HasValue());
-    EXPECT_TRUE(m_sent.empty());
-    EXPECT_EQ(m_world->PetTooltipQuery().type, 0);
-    ASSERT_TRUE(draw(false).HasValue());
-    ASSERT_EQ(m_sent.size(), 1u);
-    const auto projected = draw(true);
-
-    ASSERT_TRUE(projected.HasValue()) << projected.Error();
-    EXPECT_EQ(m_sent.size(), 1u);
-    EXPECT_EQ(Lines().text[0], "Corcel");
-    EXPECT_EQ(m_world->PetStats()[Client::Kernel::DarkHorsePetStats].nextExperience, 0u);
-    EXPECT_EQ(cell.optionBytes[Client::Kernel::ItemOptionValueOffset + 1], 99);
-    ASSERT_TRUE(draw(false).HasValue());
-    EXPECT_EQ(m_world->PetStats()[Client::Kernel::DarkHorsePetStats].nextExperience, 89600u);
-    EXPECT_EQ(cell.optionBytes[Client::Kernel::ItemOptionValueOffset + 1], 13);
 }
 
 // With another type, 0x422990 returns 0 without touching anything (0x4229c3).

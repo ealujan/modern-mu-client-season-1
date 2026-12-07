@@ -49,10 +49,10 @@ void RecordingClient::Step(const Input::InputState& input)
     m_clock.Advance(stepCost);
 }
 
-void RecordingClient::Render(float alpha)
+void RecordingClient::Render()
 {
     calls.push_back(LoopCall::Render);
-    alphas.push_back(alpha);
+    ++draws;
     m_clock.Advance(renderCost);
 }
 

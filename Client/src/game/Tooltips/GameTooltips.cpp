@@ -319,8 +319,7 @@ Core::Expected<void, std::string> DrawTheSetWindow(Ui::GameHudContext& context, 
                                        SetWindowWidth, CenteredMode, 1);
         !drawn.HasValue())
         return drawn;
-    if (!context.projecting)
-        sets.byte9304 = 0;
+    sets.byte9304 = 0;
     return {};
 }
 
@@ -537,8 +536,7 @@ Core::Expected<void, std::string> DrawTheTooltips(Ui::GameHudContext& context)
     if (repairMode != 0)
     {
         repairMode = 1;
-        if (!context.projecting)
-            world.Panels().repairMode = 1;
+        world.Panels().repairMode = 1;
     }
     if (Kernel::ItemState* hovered = HoveredItemOf(world); hovered != nullptr)
     {
@@ -546,9 +544,8 @@ Core::Expected<void, std::string> DrawTheTooltips(Ui::GameHudContext& context)
             context.mouse.x >= context.hud.inventoryX && context.mouse.x < Render::ReferenceWidth &&
             context.mouse.y >= context.hud.inventoryY && context.mouse.y < Render::ReferenceHeight;
         const Models::LogicalAccess own(context.ownRecordDepth, context.random, Models::OwnRecordCloseRandoms);
-        // The horse's tooltip writes its option (0x4225d0): an intermediate drawing does it on a copy.
-        Kernel::ItemState projected = *hovered;
-        Kernel::ItemState& item = context.projecting ? projected : *hovered;
+        // The horse's tooltip writes its option (0x4225d0).
+        Kernel::ItemState& item = *hovered;
         const ItemTooltipContext body{
             .hud = context, .x = ui.skillTooltipX, .y = ui.skillTooltipY, .item = item, .grid = ui.field78aba27};
         auto drawn = overTheInventory && repairMode != 0 ? DrawTheRepairTooltip(body) : DrawTheItemTooltip(body);
@@ -561,8 +558,7 @@ Core::Expected<void, std::string> DrawTheTooltips(Ui::GameHudContext& context)
         // 0x5f7dfe..0x5f7f12: with the sale's warning (0x78abb14 at 1, the 0x98 of 0x5df417) and the mouse over the
         // dialog's item, 0x5b2aa0(0x109, 0x78, the cursor's item, 0) with the own record open.
         const Models::LogicalAccess own(context.ownRecordDepth, context.random, Models::OwnRecordCloseRandoms);
-        Kernel::ItemState projected = world.Cursor().item;
-        Kernel::ItemState& item = context.projecting ? projected : world.Cursor().item;
+        Kernel::ItemState& item = world.Cursor().item;
         const ItemTooltipContext body{.hud = context, .x = SaleItemTooltipX, .y = SaleItemTooltipY, .item = item};
         if (auto drawn = DrawTheItemTooltip(body); !drawn.HasValue())
             return drawn;
@@ -661,8 +657,7 @@ Core::Expected<void, std::string> DrawTheSetLabel(Ui::GameHudContext& context)
     const auto byteAt = [&set](std::size_t offset) { return std::to_integer<std::uint8_t>(set[offset]); };
     if (byteAt(SetUsedByte) == NoSetOption)
     {
-        if (!context.projecting)
-            sets.byte9305 = 0;
+        sets.byte9305 = 0;
         return {};
     }
     const auto title = TextOf(context, SetTitleText, "0x40ed26");

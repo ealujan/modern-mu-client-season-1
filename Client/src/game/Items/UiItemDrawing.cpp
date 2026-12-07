@@ -18,7 +18,6 @@
 #include "Actors/Drawing/ItemDrawing.h"
 #include "Actors/Drawing/PosePublishing.h"
 #include "Items/GameFloorItemDrawing.h"
-#include "Kernel/DrawTailState.h"
 #include "Actors/Drawing/GameItemSpecialDrawing.h"
 #include "Kernel/GameProjection.h"
 #include "Ui/Widget.h"
@@ -830,15 +829,6 @@ void* UiItemLocalObject()
     return &localObject;
 }
 
-void HideUiItemJoints(Kernel::GameDrawTailState& tail)
-{
-    for (Kernel::JointState& joint : tail.joints)
-    {
-        if (joint.alive && joint.ownerContext == UiItemLocalObject())
-            joint.alive = false;
-    }
-}
-
 namespace
 {
 // Without the model library, the draw's rand() in their order: those of 0x607b60 (1 with 0x220 and 0xc19, 2 with
@@ -856,7 +846,7 @@ void SpendUiItemRandoms(Ui::GameHudContext& context, std::int32_t model, std::ui
     const bool showsExcellent = (excellent & Kernel::ExcellentBits) != 0 &&
                                 (model < FirstModelOf(ItemGroup::Wings) || model > ItemModels::WingsOfDarkness) &&
                                 model != ItemModels::CapeOfLord;
-    if (showsExcellent || context.projecting)
+    if (showsExcellent)
         return;
     const std::uint32_t setKind = set & 3u;
     // The set pass of 0x60b3d0 (0x60cbff..0x60cc29), with the x87 pulse not going through a float.

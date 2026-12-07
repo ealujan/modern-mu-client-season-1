@@ -532,19 +532,13 @@ float DrawScaleOf(const Kernel::HelperState& helper, Kernel::SceneId scene)
     return HorseScale;
 }
 
-// A helper other than the horse, drawn between two steps: the 0x5ffce0 color with per-vertex light (the terrain's plus
+// A helper other than the horse, as the step left it: the 0x5ffce0 color with per-vertex light (the terrain's plus
 // +0xf4, the 3 of 0x443d70).
-Actors::Drawing::DrawnObject DrawnHelper(const Kernel::HelperState& helper, const Models::Skeleton* skeleton,
-                                         const glm::vec3& terrainLight, float stepAlpha)
+Actors::Drawing::DrawnObject DrawnHelper(const Kernel::HelperState& helper, const glm::vec3& terrainLight)
 {
     Actors::Drawing::DrawnObject drawn;
     drawn.model = helper.type;
     drawn.animation = helper.horse.animation;
-    if (skeleton != nullptr && helper.horse.animation.action < skeleton->actions.size())
-    {
-        drawn.animation = Models::Interpolated(helper.horse.animation, skeleton->actions[helper.horse.animation.action],
-                                               helper.horse.speed, stepAlpha);
-    }
     drawn.transform = Models::ObjectTransform{.position = helper.position, .angles = helper.angles};
     drawn.transform.scale = helper.scale;
     drawn.state.blendMesh = helper.blendMesh;
@@ -678,8 +672,7 @@ Core::Expected<void, std::string> DrawTheFenrir(Kernel::HelperState& helper, con
         return Core::Unexpected(std::string("0x60278a: el seno del reloj del Fenrir no cabe en el perfil PC53"));
     const double pulse = static_cast<double>(F32(*sine));
     const Maps::MapId map = context.world.CurrentMap();
-    auto drawn = DrawnHelper(helper, context.models.SkeletonOf(Models::ModelId{helper.type}), glm::vec3(0.0f),
-                             context.stepAlpha);
+    auto drawn = DrawnHelper(helper, glm::vec3(0.0f));
     if (context.onPose)
         if (const auto published = context.onPose(drawn); !published.HasValue())
             return published;
@@ -719,8 +712,7 @@ Core::Expected<void, std::string> DrawTheBody(Kernel::HelperState& helper, const
     if (helper.type == DarkHorseModel)
     {
         const Models::ObjectTransform place{.position = helper.position, .angles = helper.angles};
-        auto drawn = DrawnDarkHorse(helper.horse, context.models.SkeletonOf(Models::ModelId{DarkHorseModel}), place,
-                                    helper.scale, context.stepAlpha);
+        auto drawn = DrawnDarkHorse(helper.horse, place, helper.scale);
         if (context.onPose)
             if (const auto published = context.onPose(drawn); !published.HasValue())
                 return published;
@@ -738,8 +730,7 @@ Core::Expected<void, std::string> DrawTheBody(Kernel::HelperState& helper, const
             "0x5ffce0: falta el buffer dinámico de la luz del terreno para el ayudante {:#x}", helper.type));
     }
     const glm::vec3 terrainLight = Terrain::LightAt(*context.lighting, helper.position.x, helper.position.y);
-    auto drawn =
-        DrawnHelper(helper, context.models.SkeletonOf(Models::ModelId{helper.type}), terrainLight, context.stepAlpha);
+    auto drawn = DrawnHelper(helper, terrainLight);
     if (context.onPose)
         if (const auto published = context.onPose(drawn); !published.HasValue())
             return published;
@@ -775,13 +766,11 @@ Core::Expected<void, std::string> DrawTheShell(Kernel::HelperState& helper, cons
     if (helper.type == DarkHorseModel)
     {
         const Models::ObjectTransform place{.position = helper.position, .angles = helper.angles};
-        drawn = DrawnDarkHorse(helper.horse, context.models.SkeletonOf(Models::ModelId{DarkHorseModel}), place,
-                               helper.scale, context.stepAlpha);
+        drawn = DrawnDarkHorse(helper.horse, place, helper.scale);
     }
     else
     {
-        drawn = DrawnHelper(helper, context.models.SkeletonOf(Models::ModelId{helper.type}), glm::vec3(0.0f),
-                            context.stepAlpha);
+        drawn = DrawnHelper(helper, glm::vec3(0.0f));
     }
     if (context.onPose)
         if (const auto published = context.onPose(drawn); !published.HasValue())
@@ -985,7 +974,6 @@ Core::Expected<void, std::string> DrawHelpers(const HelperDrawContext& context)
                                       context.world,
                                       projectedRandom,
                                       context.frameClock,
-                                      context.stepAlpha,
                                       true,
                                       context.publishProjectedPose ? context.onPose : decltype(context.onPose){},
                                       false,

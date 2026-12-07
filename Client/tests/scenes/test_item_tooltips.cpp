@@ -277,7 +277,6 @@ protected:
     GameHudContext Context()
     {
         GameHudContext context = Client::Tests::HudContextOf(world, random, sound, sprites, text);
-        context.projecting = projecting;
         context.texts = &texts;
         context.items = &items;
         context.skills = &skills;
@@ -356,7 +355,6 @@ protected:
     Client::Tables::SkillTable skills = Skills();
     Client::Tables::ItemSetTables sets = Sets();
     bool withSets = true;
-    bool projecting = false;
     Client::Ui::Point mouse{};
 };
 
@@ -1256,17 +1254,6 @@ TEST_F(ItemTooltipsTest, TheRepairPriceOfADamagedWeaponReadsTheSelfRepairFlag)
     ASSERT_TRUE(Repair(ExcellentWeapon()).HasValue());
 
     EXPECT_EQ(Lines().text[1], "Reparar: 16,800");
-}
-
-TEST_F(ItemTooltipsTest, AProjectedRepairTooltipLeavesTheRepairModeAlone)
-{
-    projecting = true;
-    world.Panels().repairMode = 0;
-
-    ASSERT_TRUE(Repair(ExcellentWeapon()).HasValue());
-
-    EXPECT_EQ(Lines().text[1], "Reparar: 16,000");
-    EXPECT_EQ(world.Panels().repairMode, 0);
 }
 
 TEST_F(ItemTooltipsTest, SomeItemsHaveNoRepairTooltip)

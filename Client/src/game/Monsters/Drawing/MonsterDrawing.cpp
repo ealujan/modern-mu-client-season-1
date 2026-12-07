@@ -268,11 +268,7 @@ void PublishMonsterPickingBox(MonsterFrame& frame, const glm::vec3& position)
 {
     Kernel::ActorState& actor = frame.actor;
     const glm::vec3 max{actor.boundsMaxX, actor.boundsMaxY, actor.boundsTop};
-    const Actors::ActorPickingBox box = Actors::PickingBoxFor(position, actor.boundsMin, max);
-    if (frame.slot < frame.pass.pickingBoxes.size())
-        frame.pass.pickingBoxes[frame.slot] = box;
-    else
-        Actors::PublishPickingBox(actor, position, actor.boundsMin, max);
+    Actors::PublishPickingBox(actor, position, actor.boundsMin, max);
 }
 
 // 0x50bae7..0x50bbca: the cloth on the mesh (MonsterCloth.h) between 0x5ffdf0 and 0x6002e0, over `meshes` (what

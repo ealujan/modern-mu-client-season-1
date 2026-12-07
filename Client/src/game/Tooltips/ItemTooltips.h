@@ -25,7 +25,7 @@ struct ItemTooltipContext
     std::int32_t x = 0;
     std::int32_t y = 0;
     // The item of 0x78abaa8: the cell or the equipment slot. The pets' tooltip writes the horse's option into it
-    // (0x4225d0, from 0x423b07); an intermediate drawing passes a copy.
+    // (0x4225d0, from 0x423b07).
     Kernel::ItemState& item;
     // 0x78aba27: the last argument of 0x5c4110, or 0 from the equipment.
     std::uint8_t grid = 0;

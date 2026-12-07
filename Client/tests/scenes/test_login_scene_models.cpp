@@ -229,7 +229,7 @@ struct Harness
     FrameEvent ModelsOfAFrame()
     {
         Client::Render::Frame::SceneCanvas& canvas = target.BeginFrame(std::chrono::milliseconds{40});
-        scene->Render(canvas, 0.0f);
+        scene->Render(canvas);
         target.Present();
         const std::vector<FrameEvent>& events = target.frames.back().events;
         const auto drawn = std::ranges::find(events, Kind::Models, &FrameEvent::kind);
@@ -694,7 +694,7 @@ TEST(LoginSceneModelsTest, TheHorseIsCreatedAgainOnEachEntry)
 
 namespace
 {
-TEST(LoginSceneModelsTest, NativeLoginPosesUpdateTheDurableCarryAndIntermediateDrawsKeepItsHistory)
+TEST(LoginSceneModelsTest, EachLoginFramePosesTheDurableCarryAndLeavingKeepsIt)
 {
     Client::Kernel::WorldState world;
     Harness tested;
@@ -721,7 +721,8 @@ TEST(LoginSceneModelsTest, NativeLoginPosesUpdateTheDurableCarryAndIntermediateD
     ASSERT_TRUE(world.PoseCarry().models.contains(Client::FrontEnd::LoginLogoModel));
     world.PoseCarry().bones[0][3] = {7, 8, 9};
     static_cast<void>(tested.ModelsOfAFrame());
-    EXPECT_EQ(world.PoseCarry().bones[0][3], glm::vec3(7, 8, 9));
+    EXPECT_NE(world.PoseCarry().bones[0][3], glm::vec3(7, 8, 9));
+    world.PoseCarry().bones[0][3] = {7, 8, 9};
     tested.scene->Leave();
     EXPECT_EQ(world.PoseCarry().bones[0][3], glm::vec3(7, 8, 9));
     EXPECT_EQ(tested.scene->Failure(), std::nullopt);
@@ -755,7 +756,7 @@ void EnterTheLoginWithItsWorld(Harness& tested, Client::Kernel::WorldState& worl
 // (0x50bbff..0x50bc71, CastsShadow: alpha from 0.5 and without +0x3e4; world 56 is map 55, with shadow) and, in a
 // frame of the original, 0x60cf70 with the 0x20b (0x50bcec) copies the character's scale and position to it
 // (WorldState::PlaceShadowModel), which 0x632/0 and /1 read on reaching the ground. With alpha at 0.4 or with +0x3e4,
-// no; an intermediate draw neither.
+// no.
 TEST(LoginSceneModelsTest, TheRealBranchPlacesTheShadowModelBehindItsGuards)
 {
     constexpr std::uint16_t Shadow = Client::Tables::PlayerShadowModel;
@@ -771,7 +772,7 @@ TEST(LoginSceneModelsTest, TheRealBranchPlacesTheShadowModelBehindItsGuards)
         hand.model = Client::Kernel::NoItemModel;
     const auto drawAt = [&tested](Client::Core::Duration clock)
     {
-        tested.scene->Render(tested.target.BeginFrame(clock), 0.0f);
+        tested.scene->Render(tested.target.BeginFrame(clock));
         tested.target.Present();
         EXPECT_EQ(tested.scene->Failure(), std::nullopt);
     };
@@ -783,9 +784,6 @@ TEST(LoginSceneModelsTest, TheRealBranchPlacesTheShadowModelBehindItsGuards)
     EXPECT_EQ(world->ModelPlacement(Shadow).scale, actor.scale);
 
     world->PlaceModel(Shadow, {});
-    drawAt(OriginalFrameTime);
-    EXPECT_EQ(world->ModelPlacement(Shadow).scale, 0.0f);
-
     actor.alpha = 0.4f;
     drawAt(OriginalFrameTime * 2);
     EXPECT_EQ(world->ModelPlacement(Shadow).scale, 0.0f);
@@ -891,8 +889,7 @@ TEST(LoginSceneModelsTest, LeavingTheLoginKillsItsActorAndTurnsThePoolsOff)
 
 // Q-C410: 0x6349a0 builds the login's one with 0x517270 → 0x511290, which sets +0x11c to 1 (0x511bf7) and gives it
 // its bone buffer (+0x120); 0x6001b0 poses the body there (0x600259). The body does not reach the global buffer
-// (0x68b181c) in either a frame of the original or an intermediate one, and only the frame of the original stores it
-// in its own.
+// (0x68b181c), and each frame stores it again in its own.
 TEST(LoginSceneModelsTest, TheBodyGoesToItsOwnBonesAndNeverToTheGlobalPose)
 {
     Client::Kernel::WorldState world;
@@ -914,7 +911,7 @@ TEST(LoginSceneModelsTest, TheBodyGoesToItsOwnBonesAndNeverToTheGlobalPose)
     static_cast<void>(tested.ModelsOfAFrame());
 
     EXPECT_FALSE(world.PoseCarry().models.contains(Client::Tables::PlayerSkeletonModel));
-    EXPECT_EQ(actor.bodyPose[0][3], glm::vec3(7, 8, 9));
+    EXPECT_NE(actor.bodyPose[0][3], glm::vec3(7, 8, 9));
     EXPECT_EQ(tested.scene->Failure(), std::nullopt);
 }
 
@@ -988,8 +985,7 @@ TEST(LoginSceneModelsTest, TheLoginDropsTheMeteorOfTheObject89AndKeepsGoing)
     for (int frame = 0; frame < 4 && !effects[1].alive; ++frame)
     {
         tested.scene->Render(
-            tested.target.BeginFrame(std::chrono::milliseconds{7950} + frame * Client::Models::OriginalFrameTime),
-            0.0f);
+            tested.target.BeginFrame(std::chrono::milliseconds{7950} + frame * Client::Models::OriginalFrameTime));
         tested.target.Present();
     }
     ASSERT_EQ(tested.scene->Failure(), std::nullopt);
@@ -1064,7 +1060,7 @@ TEST(LoginSceneModelsTest, TheLoginStepsAndDrawsTheJointsOfTheWorld)
     drawn.points[1][2] = {11600.0f, 14200.0f, 300.0f};
     drawn.points[1][3] = {11700.0f, 14200.0f, 300.0f};
 
-    tested.scene->Render(tested.target.BeginFrame(Client::Models::OriginalFrameTime), 0.0f);
+    tested.scene->Render(tested.target.BeginFrame(Client::Models::OriginalFrameTime));
     tested.target.Present();
 
     ASSERT_EQ(tested.scene->Failure(), std::nullopt);
@@ -1165,7 +1161,7 @@ TEST(LoginSceneModelsTest, TheCharacterDrawsWithTheWorldsTime)
     PacedLogin login;
     const auto entered = login.Enter();
     ASSERT_TRUE(entered.HasValue()) << entered.Error();
-    EXPECT_EQ(login.tested.scene->TheCharacterToDraw(0.0f).time, &login.world->Time());
+    EXPECT_EQ(login.tested.scene->TheCharacterToDraw().time, &login.world->Time());
     login.tested.scene->Leave();
 }
 

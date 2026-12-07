@@ -16,7 +16,6 @@
 #include "Core/PixelPoint.h"
 #include "Core/PixelSize.h"
 #include "Input/InputState.h"
-#include "Models/Animation.h"
 #include "Models/Cloth.h"
 #include "Network/Connection.h"
 #include "Network/IObfuscation.h"
@@ -217,7 +216,6 @@ private:
     // [0x576352c]'s owners, with the session's wires.
     Session::GamePanelSet m_panels;
     Scenes::SceneContext m_context;
-    Models::OriginalFrameCarry m_itemFrameCarry;
     Scenes::WinMainLoopState m_winMainLoop;
     Scenes::Screenshots m_screenshots;
     Scenes::SceneManager m_manager;

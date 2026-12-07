@@ -87,7 +87,7 @@ protected:
         static_cast<void>(loop.TakeTheSceneChange());
         if (!loop.HoldsTheLastFrame())
         {
-            loop.Render(0.0f);
+            loop.Render();
         }
         loop.FinishTheLoop();
         m_clock.Advance(std::chrono::milliseconds{40});
@@ -255,7 +255,7 @@ TEST_F(GameClientTest, TheFrameClearsWithTheMapsColor)
     const auto background = [&](std::int32_t map)
     {
         client.World().CurrentMap() = Client::Maps::MapId{map};
-        loop.Render(0.0f);
+        loop.Render();
         return m_frame.frames.back().background;
     };
     EXPECT_EQ(background(0), (glm::vec3{0.0f, 0.0f, 0.0f}));
@@ -289,7 +289,7 @@ TEST_F(GameClientTest, AHeldFrameWithTheScreenshotRequestedIsReadWithoutThePrese
         const bool held = loop.HoldsTheLastFrame();
         if (!held)
         {
-            loop.Render(0.0f);
+            loop.Render();
         }
         return held;
     };

@@ -3,7 +3,6 @@
 #include "Core/IClock.h"
 #include "Crt/CrtRandom.h"
 #include "Maps/MapId.h"
-#include "Models/Animation.h"
 #include "Models/LogicalAccess.h"
 #include "Kernel/ActorState.h"
 #include "Events/Crywolf/CrywolfMusic.h"
@@ -176,19 +175,15 @@ void StepWorldAmbience(Kernel::WorldState& world, Crt::CrtRandom& random)
 }
 
 void FinishTheWinMainLoop(WinMainLoopState& loop, Kernel::WorldState& world, Crt::CrtRandom& random, Core::Duration now,
-                          Models::OriginalFramePace pace, bool gameScene)
+                          bool gameScene)
 {
     world.GameUi().enterPressed = false;
-    const int frames = loop.frames.FramesAt(now, pace);
     const auto systemTime =
         static_cast<std::uint32_t>(std::chrono::duration_cast<std::chrono::milliseconds>(now).count());
-    for (int frame = 0; frame < frames; ++frame)
-    {
-        if (gameScene)
-            StepTheGameMusic(world, random);
-        CloseTheFrameCounter(random);
-        Hud::RunTheSlideTimer(world, world.States().chat, random, systemTime, gameScene);
-        StepTheWinMainLoop(loop.counters, random);
-    }
+    if (gameScene)
+        StepTheGameMusic(world, random);
+    CloseTheFrameCounter(random);
+    Hud::RunTheSlideTimer(world, world.States().chat, random, systemTime, gameScene);
+    StepTheWinMainLoop(loop.counters, random);
 }
 } // namespace Client::Scenes

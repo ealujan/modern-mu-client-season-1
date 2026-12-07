@@ -275,7 +275,6 @@ struct EffectDrawPass
     const Models::IModelLibrary& models;
     const Terrain::TerrainLighting* lighting;
     Core::Duration frameClock;
-    float alpha;
     const ModelEffectDrawResources* resources;
 };
 
@@ -386,14 +385,12 @@ Core::Expected<void, std::string> DrawItemModelEffect(const EffectDrawPass& pass
     return {};
 }
 
-Actors::Drawing::DrawnObject PlainObjectOf(const Effects::ModelEffect& effect, const Terrain::TerrainLighting* lighting,
-                                           float alpha)
+Actors::Drawing::DrawnObject PlainObjectOf(const Effects::ModelEffect& effect, const Terrain::TerrainLighting* lighting)
 {
     Actors::Drawing::DrawnObject object;
     object.model = static_cast<std::uint16_t>(effect.type);
     object.animation = effect.animation;
     object.transform = effect.transform;
-    object.transform.position += (effect.transform.position - effect.previousPosition) * alpha;
     object.state = effect.objectState;
     const auto terrain = lighting != nullptr
                              ? Terrain::LightAt(*lighting, effect.transform.position.x, effect.transform.position.y)
@@ -571,7 +568,7 @@ Core::Expected<void, std::string> DrawPlainModelEffect(const EffectDrawPass& pas
     constexpr float VisibleAlpha = 0.01f; // 0x6b88d4
     if (!(effect.alpha >= VisibleAlpha))
         return {};
-    Actors::Drawing::DrawnObject object = PlainObjectOf(effect, pass.lighting, pass.alpha);
+    Actors::Drawing::DrawnObject object = PlainObjectOf(effect, pass.lighting);
     if (DrawsAsCastleWeapon(effect))
         return DrawTheCastleWeapon(pass, effect, object, physicalSlot);
     const bool castleGate = effect.type >= 0x3d && effect.type <= 0x40 && resources != nullptr &&
@@ -642,10 +639,10 @@ Core::Expected<bool, std::string> DrawTheEffect(const EffectDrawPass& pass, Effe
 Core::Expected<void, std::string>
 DrawGameModelEffectsChecked(Render::ModelBatch& batch, const Models::IModelLibrary& models,
                             std::span<Effects::ModelEffect> effects, const Terrain::SphereFrustum& frustum,
-                            const Terrain::TerrainLighting* lighting, Core::Duration frameClock, float alpha,
+                            const Terrain::TerrainLighting* lighting, Core::Duration frameClock,
                             const ModelEffectDrawResources* resources, std::uint8_t mode)
 {
-    const EffectDrawPass pass{batch, models, lighting, frameClock, alpha, resources};
+    const EffectDrawPass pass{batch, models, lighting, frameClock, resources};
     for (std::size_t i = 0; i < effects.size(); ++i)
     {
         auto& effect = effects[i];
@@ -681,18 +678,18 @@ Core::Expected<void, std::string> DrawGameModelEffects(Render::ModelBatch& batch
                                                        std::span<Effects::ModelEffect> effects,
                                                        const Terrain::SphereFrustum& frustum,
                                                        const Terrain::TerrainLighting* lighting,
-                                                       Core::Duration frameClock, float alpha, std::uint8_t mode)
+                                                       Core::Duration frameClock, std::uint8_t mode)
 {
-    return DrawGameModelEffectsChecked(batch, models, effects, frustum, lighting, frameClock, alpha, nullptr, mode);
+    return DrawGameModelEffectsChecked(batch, models, effects, frustum, lighting, frameClock, nullptr, mode);
 }
 
 Core::Expected<void, std::string> DrawGameModelEffects(Render::ModelBatch& batch, const Models::IModelLibrary& models,
                                                        std::span<Effects::ModelEffect> effects,
                                                        const Terrain::SphereFrustum& frustum,
                                                        const Terrain::TerrainLighting* lighting,
-                                                       Core::Duration frameClock, float alpha,
+                                                       Core::Duration frameClock,
                                                        const ModelEffectDrawResources& resources, std::uint8_t mode)
 {
-    return DrawGameModelEffectsChecked(batch, models, effects, frustum, lighting, frameClock, alpha, &resources, mode);
+    return DrawGameModelEffectsChecked(batch, models, effects, frustum, lighting, frameClock, &resources, mode);
 }
 } // namespace Client::Effects

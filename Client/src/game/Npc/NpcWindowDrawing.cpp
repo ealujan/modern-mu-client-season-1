@@ -274,8 +274,7 @@ Core::Expected<void, std::string> DrawTheRepairAll(Ui::GameHudContext& context, 
         bool& click = context.world.Mouse().pendingClick;
         if (click)
         {
-            if (!context.projecting)
-                click = false;
+            click = false;
             Quad(sprites, RepairPressedSlot, repairAllLeft, footTop, ButtonSize, ButtonSize, ButtonUv, ButtonUv);
         }
         if (auto help = DrawTheButtonHelp(context, repairAllLeft, footTop, RepairAllHelpText, "0x5f4c36");

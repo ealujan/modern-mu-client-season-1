@@ -3,7 +3,6 @@
 #include "Core/IClock.h"
 #include "GameApi.h"
 #include "Render/ModelBatch.h"
-#include "Models/Animation.h"
 #include "Models/Cloth.h"
 #include "Actors/Drawing/ClothCarry.h"
 #include "Actors/Drawing/MonsterCloth.h"
@@ -57,9 +56,6 @@ struct ClothWearer
 // The color of 0x50ba30 without a duel or a war: white.
 inline constexpr glm::vec3 PlainClothColor{1.0f, 1.0f, 1.0f};
 
-// The most Advance runs at once: 3 s of the original.
-inline constexpr int MaxClothFramesPerAdvance = Models::MaxOriginalFramesPerDraw;
-
 class GAME_API CharacterCloth
 {
 public:
@@ -71,17 +67,11 @@ public:
                Models::ClothWorld& world, std::uint8_t map, float worldTime, bool wears,
                const glm::vec3& color = PlainClothColor, const Kernel::StepTime& time = Kernel::OriginalStepTime());
 
-    // What runs in a MuRet frame (DrawCharacter). Q-C124 fixed as Q-C20: the block runs once per original frame
-    // (Models::OriginalFrameTime, 46.875 ms) that passed since the previous frame, the last one with its draw, and with
-    // none the current state is drawn; the first runs one. So the cloth flaps as in the original at any FPS. In the
-    // faithful mode (`pace` OncePerDraw), one per draw, like the original (Models::OriginalFrameCarry). A jump of more
-    // than MaxClothFramesPerAdvance frames runs those and drops the rest. `clock` is also the glow's WorldTime. With
-    // none, the draw is DrawCurrent's with `body`. At 60, each frame takes `time`'s share of the five steps (ADR 0030).
+    // What runs in a MuRet frame (DrawCharacter): Frame, once per draw like the original, with `clock` as the glow's
+    // WorldTime. At 60, it takes `time`'s share of the five steps (ADR 0030).
     void Advance(Render::ModelBatch& batch, const ClothWearer& wearer, const Models::ClothBody& body,
                  Models::ClothWorld& world, std::uint8_t map, Core::Duration clock, bool wears,
-                 const glm::vec3& color = PlainClothColor,
-                 Models::OriginalFramePace pace = Models::OriginalFramePace::ByTheClock,
-                 const Kernel::StepTime& time = Kernel::OriginalStepTime());
+                 const glm::vec3& color = PlainClothColor, const Kernel::StepTime& time = Kernel::OriginalStepTime());
 
     // A draw between original frames: only the cloths that already exist and their flares, without building or
     // simulating them or advancing their clock. Also valid before the first Advance. Each cloth is carried with its
@@ -115,14 +105,6 @@ public:
     [[nodiscard]] PartCloth& PartAt(std::size_t part)
     {
         return m_parts.at(part);
-    }
-
-    // Advance counts from zero again, as in the first frame: the next one runs one frame of the block and does not
-    // catch up the time that passed without a draw. The cloths stay as they were. It is for a held frame (Q-C85): the
-    // original does not draw while it connects, and in the next frame it runs one.
-    void RestartTheClock()
-    {
-        m_frames = {};
     }
 
     // object + 0x190: the built cloths (four with class 4, one with the others), or none.
@@ -175,7 +157,6 @@ private:
     std::uint8_t m_count = 0;
     std::vector<Models::ClothFlare> m_flares;
     Render::ModelBlend m_lastBlend = Render::ModelBlend::Opaque;
-    Models::OriginalFrameCarry m_frames;
     Actors::Drawing::MonsterMeshCloth m_onTheMesh;
     std::array<PartCloth, 6> m_parts;
 };

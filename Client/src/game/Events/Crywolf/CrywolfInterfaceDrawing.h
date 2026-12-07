@@ -24,16 +24,15 @@ namespace Client::Events::Crywolf
 //     letter and the nine digits of the experience;
 //   - with the stage at 3 or 4 in map 34, the state: the frame, the five altars, the Balgass bar, the clock
 //     (0x6218f0), the light and the tips of 0x430180 (with stage 3); ends with 0x620980.
-// Without the state it does not return to 0x620980 and the blend stays at normal. Writes into
-// `context.crywolfInterface` (or the world's Crywolf().ui): the banner, bar, clock and tip counts. Stops only without a
-// Text.bmd text or with one that does not fit the 300-byte stack buffer.
+// Without the state it does not return to 0x620980 and the blend stays at normal. Writes into the world's
+// Crywolf().ui: the banner, bar, clock and tip counts. Stops only without a Text.bmd text or with one that does not
+// fit the 300-byte stack buffer.
 [[nodiscard]] GAME_API Core::Expected<void, std::string> DrawTheCrywolfInterface(Ui::GameHudContext& context);
 
 // 0x436240, HUD child 26 (0x5a74ed): with the stage at 3 or 4 (0x435a00) in map 34 (0x4303c0) it leaves the text in
 // 0xff1594ff over 0 for the rest of the HUD, and with 0x723a44 at 1 or 2 draws the altar contract window
 // (0x436274..0x43656f, phase 4): background 0x6cc, the No and the Yes (with 1) or the OK (with 2), which with the mouse
 // over them and their number in 0x723bdc (1, 2 or 3) close the window, and the two lines of 0x723a48 with 0x623690.
-// 0x435b00 opens it (Events/Crywolf/CrywolfContract). Writes into `context.crywolfInterface` (or the world's
-// Crywolf().ui). No rand().
+// 0x435b00 opens it (Events/Crywolf/CrywolfContract). Writes into the world's Crywolf().ui. No rand().
 [[nodiscard]] GAME_API Core::Expected<void, std::string> DrawTheCrywolfContract(Ui::GameHudContext& context);
 } // namespace Client::Events::Crywolf

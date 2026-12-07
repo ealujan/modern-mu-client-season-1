@@ -229,8 +229,7 @@ protected:
         ASSERT_EQ(opened, Client::Ui::PanelDialogOpening::Opened);
     }
 
-    Client::Core::Expected<void, std::string> Dialog(bool withTexts = true, std::uint32_t tick = 0,
-                                                     bool projecting = false)
+    Client::Core::Expected<void, std::string> Dialog(bool withTexts = true, std::uint32_t tick = 0)
     {
         Client::Session::RuntimeStates& runtime = States();
         Client::Kernel::ActorState& hero = Hero();
@@ -242,7 +241,6 @@ protected:
                                .hud = runtime.hud,
                                .crywolfSandOverlay = runtime.crywolf.sandOverlay,
                                .sound = m_sound,
-                               .projecting = projecting,
                                .sprites = m_sprites,
                                .text = m_text,
                                .texts = withTexts ? &m_texts : nullptr,
@@ -575,15 +573,6 @@ TEST_P(GuildDrawingTest, ThePanelTimerDrawsItsNativeProgressAndUpdatesElapsedSec
     ASSERT_NE(full, over.end());
     ExpectQuadAt(*full, 0x668, 241, 132, 225, 12);
     EXPECT_EQ(PanelDialog().elapsedSeconds, 7u);
-    EXPECT_EQ(m_random.State(), CrtRandom(Seed).State());
-}
-
-TEST_P(GuildDrawingTest, ProjectingThePanelTimerPreservesItsPublishedElapsedSeconds)
-{
-    Open({}, Client::Ui::PanelDialogTimed, 0);
-    PanelDialog().elapsedSeconds = 99;
-    ASSERT_TRUE(Dialog(true, 3500, true).HasValue());
-    EXPECT_EQ(PanelDialog().elapsedSeconds, 99u);
     EXPECT_EQ(m_random.State(), CrtRandom(Seed).State());
 }
 

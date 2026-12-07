@@ -298,9 +298,6 @@ void CharacterSelectScene::BuildTheUi()
 
 Core::Expected<void, std::string> CharacterSelectScene::Enter()
 {
-    m_cameraFrames = {};
-    m_fullSetScanFrames = {};
-    m_previewDrawFrames = {};
     m_previewCamera = FrontEnd::PreviewCamera();
     m_steps = 0;
     m_mouseClock = {};
@@ -655,7 +652,6 @@ void CharacterSelectScene::OpenTheCreateWindow()
 {
     m_create.Open();
     m_ui.Raise(m_create);
-    m_previewDrawFrames = {};
 }
 
 void CharacterSelectScene::OpenNotice(Ui::NoticeId notice, std::string_view argument)
@@ -918,7 +914,6 @@ StageResult CharacterSelectScene::BlowTheClothWind(StepFrame& /*step*/)
 // step does not see the Esc or the Enter a window takes (Q-C45).
 StageResult CharacterSelectScene::StepTheNewUi(StepFrame& step)
 {
-    m_previewAdvanced = false;
     StepTheWindows(step.input);
     if (m_failure)
         return Core::Unexpected(*m_failure);
@@ -1150,7 +1145,6 @@ StageResult CharacterSelectScene::StepTheParticles(StepFrame& step)
 // What the step left in each list character's actor, to the animation the draw reads.
 StageResult CharacterSelectScene::FollowTheAnimations(StepFrame& /*step*/)
 {
-    m_previewAdvanced = true;
     for (Character& character : m_characters)
     {
         const Kernel::ActorState& actor = m_context.world->Actors()[character.slot];
@@ -1347,50 +1341,26 @@ Models::ObjectTransform CharacterSelectScene::ObjectOf(const Character& characte
     return Models::ObjectTransform{position, {0.0f, 0.0f, slot.angle}, character.appearance.scale, 0.0f};
 }
 
-Render::Camera3D CharacterSelectScene::StepTheCameraAndTheTrapezoid(const Camera::GameCameraInput& input,
-                                                                    Core::Duration clock)
+Render::Camera3D CharacterSelectScene::StepTheCameraAndTheTrapezoid(const Camera::GameCameraInput& input)
 {
-    // Like CameraForFrame: an intermediate draw only queries the last frame's camera.
-    const int frames = m_cameraFrames.FramesAt(clock, OriginalFramePaceOf(m_context));
-    if (frames == 0)
+    // 0x6346ca: 0x635ae0.
+    const Render::Camera3D camera = Camera::StepGameCamera(CameraState(), input);
+    // 0x634736..0x63475c, after the backgrounds: 0x5fbb00(w · 0.0015625, &p) with 0x620db0(0, 0, w, 48), the pass that
+    // does not draw. Nobody in MuRet reads the block range in the selection (08 P-C41 b); the trapezoid and its level
+    // go to the globals (0x5fbeef → 0x5fb570). Nothing in 0x634736..0x634769 calls rand() (*static*). Without
+    // WorldState there is nowhere to leave them: those are the tests that do not look at it.
+    if (m_context.world == nullptr || m_context.states == nullptr)
     {
-        const Render::Camera3D camera = Camera::GameCameraOf(CameraState(), input);
-        if (m_context.world != nullptr && m_context.states != nullptr)
-        {
-            // The trapezoid of the terrain and objects pass, with the current level, without writing anything.
-            auto polygon =
-                Camera::TerrainPolygonBetweenFrames(m_context.states->camera, SelectionPolygonInput(input, camera));
-            if (!polygon.HasValue())
-            {
-                m_failure = polygon.Error();
-                return camera;
-            }
-            m_polygon = polygon.Value();
-        }
         return camera;
     }
-    Render::Camera3D camera;
-    for (int frame = 0; frame < frames; ++frame)
+    auto polygon =
+        Camera::StepTheTerrainPolygon(m_context.states->camera, SelectionPolygonInput(input, camera), CameraState());
+    if (!polygon.HasValue())
     {
-        // 0x6346ca: 0x635ae0.
-        camera = Camera::StepGameCamera(CameraState(), input);
-        // 0x634736..0x63475c, after the backgrounds: 0x5fbb00(w · 0.0015625, &p) with 0x620db0(0, 0, w, 48), the pass
-        // that does not draw. Nobody in MuRet reads the block range in the selection (08 P-C41 b); the trapezoid and
-        // its level go to the globals (0x5fbeef → 0x5fb570). Nothing in 0x634736..0x634769 calls rand() (*static*).
-        // Without WorldState there is nowhere to leave them: those are the tests that do not look at it.
-        if (m_context.world == nullptr || m_context.states == nullptr)
-        {
-            continue;
-        }
-        auto polygon = Camera::StepTheTerrainPolygon(m_context.states->camera, SelectionPolygonInput(input, camera),
-                                                     CameraState());
-        if (!polygon.HasValue())
-        {
-            m_failure = polygon.Error();
-            return camera;
-        }
-        m_polygon = polygon.Value();
+        m_failure = polygon.Error();
+        return camera;
     }
+    m_polygon = polygon.Value();
     return camera;
 }
 
@@ -1398,28 +1368,24 @@ struct CharacterSelectScene::DrawFrame
 {
     CharacterSelectScene& scene;
     Render::Frame::SceneCanvas& canvas;
-    float alpha = 0.0f;
     std::optional<Render::Frame::SceneWorld> world{};
     std::uint8_t map = 0;
     Render::Camera3D camera{};
     Render::Pass3D pass{};
-    // 0x505820's original frames, and the pose buffer the models publish to: the global one (0x68b181c) in a frame of
-    // the original, a copy between frames, none without WorldState.
-    int scanFrames = 0;
-    Kernel::PoseBuffer projection{};
+    // The global pose buffer the models publish to (0x68b181c), none without WorldState.
     Kernel::PoseBuffer* poseCarry = nullptr;
     // World 54's frame and the living chosen one, from 0x6347e9.
     std::optional<FrontEnd::SelectionWorldFrame> frame{};
     Kernel::ActorState* chosen = nullptr;
 };
 
-void CharacterSelectScene::Render(Render::Frame::SceneCanvas& canvas, float alpha)
+void CharacterSelectScene::Render(Render::Frame::SceneCanvas& canvas)
 {
     if (m_failure)
     {
         return;
     }
-    DrawFrame draw{.scene = *this, .canvas = canvas, .alpha = alpha};
+    DrawFrame draw{.scene = *this, .canvas = canvas};
     if (auto drawn = RunTheStages(DrawStages(), draw); !drawn.HasValue())
         m_failure = drawn.Error();
 }
@@ -1495,7 +1461,7 @@ StageResult CharacterSelectScene::PlaceTheCamera(DrawFrame& draw)
     draw.map = draw.world ? draw.world->map : 0;
     cameraInput.map = draw.map;
     cameraInput.time = &Time();
-    draw.camera = StepTheCameraAndTheTrapezoid(cameraInput, draw.canvas.frameClock);
+    draw.camera = StepTheCameraAndTheTrapezoid(cameraInput);
     if (m_failure)
         return Core::Unexpected(*m_failure);
     draw.pass = Render::MakePass3D(draw.canvas.screen, Camera::WorldViewport, draw.camera);
@@ -1527,14 +1493,9 @@ StageResult CharacterSelectScene::DrawTheWorldPass(DrawFrame& draw)
     canvas.models.Begin(draw.pass);
     if (draw.world)
     {
-        canvas.world.Draw(*draw.world, draw.pass, draw.alpha);
+        canvas.world.Draw(*draw.world, draw.pass);
     }
-    draw.scanFrames = m_fullSetScanFrames.FramesAt(canvas.frameClock, OriginalFramePaceOf(m_context));
-    if (draw.scanFrames == 0 && m_context.world != nullptr)
-        draw.projection = m_context.world->PoseCarry();
-    draw.poseCarry = m_context.world == nullptr ? nullptr
-                     : draw.scanFrames > 0      ? &m_context.world->PoseCarry()
-                                                : &draw.projection;
+    draw.poseCarry = m_context.world == nullptr ? nullptr : &m_context.world->PoseCarry();
     auto drawn = RunTheStages(WorldPassStages(), draw);
     canvas.flushModels();
     if (m_failure)
@@ -1570,7 +1531,7 @@ StageResult CharacterSelectScene::DrawTheWindows(DrawFrame& draw)
         }
         else if (window == &m_create)
         {
-            DrawTheCreateWindow(canvas, draw.alpha);
+            DrawTheCreateWindow(canvas);
         }
         else if (window == &m_notice)
         {
@@ -1622,20 +1583,18 @@ StageResult CharacterSelectScene::DrawWithoutTheWorld(DrawFrame& draw)
     return FrameFlow::EndHere;
 }
 
-// World 54's models and the frame's tables: the world's on a frame of the original, copies between frames.
+// World 54's models and the frame's tables.
 StageResult CharacterSelectScene::BeginTheWorldFrame(DrawFrame& draw)
 {
     Render::Frame::SceneCanvas& canvas = draw.canvas;
     if (auto loaded = m_world.Load(m_context.dataRoot, draw.map, m_gameSlots, &m_models); !loaded.HasValue())
         return Core::Unexpected(loaded.Error());
-    const int frames = m_worldFrames.FramesAt(canvas.frameClock, OriginalFramePaceOf(m_context));
     m_world.BeginFrame(*m_context.world, SelectionWorldStatesOf(*m_context.world),
-                       m_context.states->terrain.dynamicLight.Lighting(), *m_context.cloth, frames);
+                       m_context.states->terrain.dynamicLight.Lighting(), *m_context.cloth);
     draw.frame.emplace(FrontEnd::SelectionWorldFrame{.batch = canvas.models,
                                                      .polygon = m_polygon,
                                                      .range = m_terrainRange,
                                                      .frameClock = canvas.frameClock,
-                                                     .frames = frames,
                                                      .fixedHeight = CameraState().fixedHeight,
                                                      .flushModels = canvas.flushModels});
     return FrameFlow::Next;
@@ -1700,7 +1659,7 @@ StageResult CharacterSelectScene::DrawTheCharacters(DrawFrame& draw)
         }
         const Kernel::CharacterAppearance appearance =
             actor != nullptr ? Actors::AppearanceOfActor(*actor) : character.appearance;
-        const Actors::FullSetScan scan = ScanTheCharacter(appearance, draw.scanFrames);
+        const Actors::FullSetScan scan = ScanTheCharacter(appearance);
         Actors::Drawing::DrawnCharacter drawn = DrawnCharacterOf(draw, character, actor, appearance);
         if (actor != nullptr && draw.poseCarry != nullptr && HasTheWorld() && HasTheSkeleton())
         {
@@ -1727,8 +1686,7 @@ Actors::Drawing::DrawnCharacter CharacterSelectScene::DrawnCharacterOf(const Dra
         character.animation.body = actor->animation;
         drawn.headAngles = actor->headTurn.angles;
     }
-    drawn.body = Actors::BodyBetweenSteps(character.animation, m_models, draw.alpha,
-                                          m_context.world != nullptr ? &m_context.world->ActionSpeeds() : nullptr);
+    drawn.body = character.animation.body;
     drawn.pet = character.animation.pet.state;
     drawn.wings = character.animation.wings.state;
     drawn.object = ObjectOf(character);
@@ -1760,7 +1718,6 @@ Actors::Drawing::DrawnCharacter CharacterSelectScene::DrawnCharacterOf(const Dra
     drawn.clothWorld = m_context.cloth;
     drawn.time = &Time();
     drawn.map = draw.map;
-    drawn.pace = OriginalFramePaceOf(m_context);
     HookThePoses(drawn, draw.poseCarry, actor);
     return drawn;
 }
@@ -1798,18 +1755,14 @@ void CharacterSelectScene::DrawInTheWorld(DrawFrame& draw, const Character& char
     Render::Frame::SceneCanvas& canvas = draw.canvas;
     // 0x50cca9..0x50d211: the published hero (0x743a170, slot 0 since WinMain) opens and closes the own record for its
     // color, even with the bits off, also in scene 4, which then gives it 0.5 plus +0xf4 (0x50d219): 3848 rand() on
-    // closing it, every original frame.
+    // closing it, every frame.
     if (static_cast<std::size_t>(character.slot) == m_context.world->HeroIndex())
     {
-        for (int frame = 0; frame < draw.scanFrames; ++frame)
-        {
-            const Models::LogicalAccess access(m_context.world->OwnRecordDepth(), m_context.cloth->random,
-                                               Models::OwnRecordCloseRandoms);
-        }
+        const Models::LogicalAccess access(m_context.world->OwnRecordDepth(), m_context.cloth->random,
+                                           Models::OwnRecordCloseRandoms);
     }
     drawn.sprites = &m_world.FrameSprites();
-    // The frame tables of world 54 for 0x60b3d0: the world's on an original frame and their copies between frames, for
-    // the parts and for what hangs.
+    // The frame tables of world 54 for 0x60b3d0, for the parts and for what hangs.
     Actors::Drawing::ItemSpecialDrawContext special;
     Actors::Drawing::ItemDrawContext itemContext;
     const Actors::Drawing::ItemDrawResources itemResources{.frameClock = canvas.frameClock,
@@ -1821,16 +1774,15 @@ void CharacterSelectScene::DrawInTheWorld(DrawFrame& draw, const Character& char
                                                            .joints = m_world.FrameTail().joints,
                                                            .effects = m_world.FrameEffects(),
                                                            .map = m_context.world->CurrentMap(),
-                                                           .originalFrame = draw.scanFrames > 0,
+                                                           .originalFrame = true,
                                                            .glowDetail = m_context.world->GameUi().glowDetail,
                                                            .time = &Time()};
     Actors::Drawing::FillItemDrawContexts(special, itemContext, itemResources);
     Session::FillItemCreators(itemContext, itemResources);
     Actors::Drawing::DrawCharacter(canvas.models, m_models, drawn, canvas.frameClock,
                                    Actors::Drawing::CharacterDrawPass::Shadow);
-    // 0x50bcec: the shadow copies the scale and the position to the 0x20b (WorldState::PlaceShadowModel), only on an
-    // original frame.
-    if (draw.scanFrames > 0 && Actors::Drawing::DrawsTheShadow(drawn))
+    // 0x50bcec: the shadow copies the scale and the position to the 0x20b (WorldState::PlaceShadowModel).
+    if (Actors::Drawing::DrawsTheShadow(drawn))
         m_context.world->PlaceShadowModel(actor);
     if (auto parts =
             Actors::Drawing::DrawPlayerParts(canvas.models, m_models, drawn, actor, canvas.frameClock, itemContext);
@@ -1841,7 +1793,7 @@ void CharacterSelectScene::DrawInTheWorld(DrawFrame& draw, const Character& char
     }
     Actors::Drawing::DrawCharacter(canvas.models, m_models, drawn, canvas.frameClock,
                                    Actors::Drawing::CharacterDrawPass::Cloth);
-    DrawTheTail(canvas, actor, character.slot, drawn, *draw.poseCarry, itemContext, scan, draw.scanFrames > 0);
+    DrawTheTail(canvas, actor, character.slot, drawn, *draw.poseCarry, itemContext, scan);
 }
 
 // 0x63486a: 0x4453b0, the helpers, with scene 4's scale at 1 (0x4452f1), the terrain 54 light and the frame's sprites.
@@ -1855,8 +1807,7 @@ StageResult CharacterSelectScene::DrawTheHelpers(DrawFrame& draw)
             .world = *m_context.world,
             .random = m_world.FrameRandom(),
             .frameClock = canvas.frameClock,
-            .stepAlpha = 0.0f,
-            .originalFrame = draw.frame->frames > 0,
+            .originalFrame = true,
             .onPose = [this, poseCarry](const Actors::Drawing::DrawnObject& object)
             { return Actors::Drawing::PublishPose(*poseCarry, m_models, object, true); },
             .publishProjectedPose = true,
@@ -2042,7 +1993,7 @@ bool CharacterSelectScene::HasTheSkeleton() const
 void CharacterSelectScene::DrawTheTail(Render::Frame::SceneCanvas& canvas, Kernel::ActorState& actor, std::size_t slot,
                                        const Actors::Drawing::DrawnCharacter& drawn, Kernel::PoseBuffer& poseCarry,
                                        const Actors::Drawing::ItemDrawContext& itemContext,
-                                       const Actors::FullSetScan& scan, bool originalFrame)
+                                       const Actors::FullSetScan& scan)
 {
     Kernel::WorldState& world = *m_context.world;
     constexpr std::uint8_t RedPk = 6;
@@ -2057,14 +2008,13 @@ void CharacterSelectScene::DrawTheTail(Render::Frame::SceneCanvas& canvas, Kerne
                                                   .particles = &m_world.FrameParticles(),
                                                   .effects = &m_world.FrameEffects(),
                                                   .itemContext = &itemContext,
-                                                  .pace = OriginalFramePaceOf(m_context),
                                                   .polygon = &m_polygon,
                                                   .fixedHeight = CameraState().fixedHeight,
                                                   .terrain = StepTerrain(),
                                                   .hooks = &m_characterDrawHooks,
                                                   .effectSpawner = &m_effectSpawner};
-    if (auto drawnTail = Actors::Drawing::DrawCharacterTail(canvas.models, m_models, world, actor, slot, drawn, pass,
-                                                            scan, originalFrame);
+    if (auto drawnTail =
+            Actors::Drawing::DrawCharacterTail(canvas.models, m_models, world, actor, slot, drawn, pass, scan, true);
         !drawnTail.HasValue())
         m_failure = std::format("{}, en el personaje {} de la selección", drawnTail.Error(), slot);
 }
@@ -2072,7 +2022,7 @@ void CharacterSelectScene::DrawTheTail(Render::Frame::SceneCanvas& canvas, Kerne
 // 0x50ba30 with each one of the list, at 0x50c91e: they are 0x20a with +0x7c and +0x3e4 at 0 (0x517270), and the
 // create window's preview is not. Without Player.bmd's actions it leaves early (0x50ba87), like DrawCharacter without
 // its skeleton.
-Actors::FullSetScan CharacterSelectScene::ScanTheCharacter(const Kernel::CharacterAppearance& appearance, int frames)
+Actors::FullSetScan CharacterSelectScene::ScanTheCharacter(const Kernel::CharacterAppearance& appearance)
 {
     if (m_context.world == nullptr || m_context.cloth == nullptr ||
         m_models.SkeletonOf(Tables::PlayerSkeletonModelId) == nullptr)
@@ -2080,16 +2030,14 @@ Actors::FullSetScan CharacterSelectScene::ScanTheCharacter(const Kernel::Charact
         return {};
     }
     return Actors::ScanTheDrawnCharacter(*m_context.world, Actors::ScannedCharacterOf(appearance),
-                                         m_context.cloth->random, frames);
+                                         m_context.cloth->random, 1);
 }
 
 void CharacterSelectScene::DrawTheMessages(Render::Frame::SceneCanvas& canvas)
 {
     if (m_context.world == nullptr)
         return;
-    const int frames = m_messageFrames.FramesAt(canvas.frameClock, OriginalFramePaceOf(m_context));
-    Kernel::HudState projected;
-    Kernel::HudState& hud = frames > 0 ? m_context.world->Hud() : (projected = m_context.world->Hud());
+    Kernel::HudState& hud = m_context.world->Hud();
     const Ui::Point mouse =
         m_context.input != nullptr ? Ui::MouseInReferenceUnits(*m_context.input, canvas.screen) : Ui::Point{};
     Chat::DrawTheMessages(*m_context.world, m_context.world->States().chat, hud, canvas.sprites, canvas.text, mouse,
@@ -2127,7 +2075,6 @@ void CharacterSelectScene::StepThePreview()
     {
         return;
     }
-    m_previewAdvanced = true;
     // 0x63d880 → 0x63d7c0 → 0x63e3e0: the class this step's click chose builds the preview again, which then advances.
     if (m_create.ChosenClass() != Preview().characterClass)
     {
@@ -2155,39 +2102,25 @@ void CharacterSelectScene::StepThePreview()
 
 // 0x66a050: the window's base; 0x63e460: the preview in its own pass, without clearing the depth (it is tested
 // against the selection pass's, as in the original); and 0x63e0a0: the rest, on top.
-void CharacterSelectScene::DrawTheCreateWindow(Render::Frame::SceneCanvas& canvas, float alpha)
+void CharacterSelectScene::DrawTheCreateWindow(Render::Frame::SceneCanvas& canvas)
 {
     if (!m_create.IsOpen())
     {
-        // 0x63e460 only runs with the window drawn: on reopening it does not make up the time closed.
-        m_previewDrawFrames = {};
         return;
     }
     m_create.DrawBase(canvas.sprites, canvas.screen);
     canvas.flushSprites();
     const Ui::Rect box = FrontEnd::LayoutCreateWindow(canvas.screen, m_create.ChosenClass()).box;
-    const int frames = m_previewDrawFrames.FramesAt(canvas.frameClock, OriginalFramePaceOf(m_context));
-    const float stepAlpha = m_previewAdvanced ? alpha : 0.0f;
-    Actors::Drawing::DrawnObject drawn;
-    for (int frame = 0; frame < frames; ++frame)
-    {
-        m_previewCamera = FrontEnd::PreviewCamera(Preview());
-        drawn = FrontEnd::DrawnPreview(Preview(), m_selectionModels, stepAlpha);
-    }
-    if (frames == 0)
-    {
-        drawn = FrontEnd::DrawnPreview(Preview(), m_selectionModels, stepAlpha, 0);
-    }
+    m_previewCamera = FrontEnd::PreviewCamera(Preview());
+    const Actors::Drawing::DrawnObject drawn = FrontEnd::DrawnPreview(Preview());
     const Render::Pass3D pass =
         Render::MakePass3D(canvas.screen, FrontEnd::PreviewViewport(box, canvas.screen), m_previewCamera);
     canvas.models.Begin(pass);
-    // Without this step's advance (a notice on top), the preview stays still: interpolating one that will not come
-    // would make it shake.
     if (m_context.world != nullptr)
     {
         // Q-C410: 0x63e3e0 builds it with 0x511290 (0x63e409), which sets its +0x11c to 1 and gives it its buffer
         // (+0x120); 0x63e637 → 0x50ba30 → 0x602e90 → 0x5ffdf0 poses it there (0x5fff13..0x5fff4c) and not in the
-        // global. Only an original frame keeps the pose in the own buffer. 0x50ba30 calls with the second argument at 1
+        // global. 0x50ba30 calls with the second argument at 1
         // (0x5ffdf0 at 0x50baed, 0x602e90 at 0x50bd81): the bones stay in the model (0x4eb860 with the flag at 0) and
         // 0x4ebc80 runs with Translate at 1, the normal without the class scale (5.9 to 9.1) for the per-vertex light.
         Kernel::PoseBuffer own;
@@ -2198,8 +2131,7 @@ void CharacterSelectScene::DrawTheCreateWindow(Render::Frame::SceneCanvas& canva
             return;
         }
         Actors::Drawing::DrawObjectFromMeshes(canvas.models, m_selectionModels, drawn, canvas.frameClock, own.meshes);
-        if (frames > 0)
-            Preview().bodyPose = std::move(own.bones);
+        Preview().bodyPose = std::move(own.bones);
     }
     else
         Actors::Drawing::DrawObject(canvas.models, m_selectionModels, drawn, canvas.frameClock);

@@ -382,7 +382,7 @@ public:
         if (Ui::IGameUiRequests* requests = m_context.requests; requests != nullptr)
             view.send = [requests, &random = m_context.random](const Ui::FriendSend& send)
             { Messenger::SendAFriendPacket(*requests, random, send); };
-        LendTheGameHooks(view, m_context, m_chat, true);
+        LendTheGameHooks(view, m_context, m_chat);
         return view;
     }
 
@@ -2382,8 +2382,7 @@ Core::Expected<void, std::string> StepTheKeysAndButtons(const Ui::GameUiContext&
 } // namespace
 
 // 0x4b3961: a new DOWN re-arms held even if the UI had consumed it and UP+DOWN arrive in the same pump.
-void LendTheGameHooks(Ui::OldWindowStepView& view, const Ui::GameUiContext& context, Chat::ChatRuntime& chat,
-                      bool effects)
+void LendTheGameHooks(Ui::OldWindowStepView& view, const Ui::GameUiContext& context, Chat::ChatRuntime& chat)
 {
     Kernel::WorldState& world = context.world;
     view.keyDown = Ui::ArrowKeysDown(context.input);
@@ -2393,15 +2392,6 @@ void LendTheGameHooks(Ui::OldWindowStepView& view, const Ui::GameUiContext& cont
         { return Ui::ContainsAFilteredWord(text, filter, false); };
     view.heroName = std::string(Actors::HeroNameOf(world.Hero()));
     view.field78abaac = world.GameUi().field78abaac;
-    if (!effects)
-    {
-        view.whisperTo = [](std::string_view /*name*/) {};
-        view.replayLetter = [](const std::vector<std::byte>& /*copy*/) -> Core::Expected<void, std::string>
-        { return {}; };
-        view.portrait = [](Ui::OldPortraitPart& /*part*/, Ui::PortraitCallKind /*call*/,
-                           std::int32_t /*delta*/) -> Core::Expected<void, std::string> { return {}; };
-        return;
-    }
     // 0x4694c0(0, 0, 1, nombre).
     view.whisperTo = [&input = world.ChatInput()](std::string_view name)
     { Ui::SetTheChatFields(input, std::nullopt, name); };
@@ -2674,7 +2664,7 @@ void ForgetTheOther(std::array<std::int32_t, 5>& targets)
 std::int32_t PickTheCharacter(const FramePickingContext& context, std::uint8_t mask)
 {
     return Actors::PickTheCharacter(context.world, Terrain::TerrainOrEmpty(context.terrain), mask,
-                                    context.cameraPosition, context.ray, context.pickingBoxes);
+                                    context.cameraPosition, context.ray);
 }
 
 // 0x59e2e0, the floor item search (CL9 milestone 5), without an item on the cursor (0x7879fbc: 0x59ef46 and 0x59f4e3).

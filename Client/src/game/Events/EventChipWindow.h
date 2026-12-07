@@ -74,8 +74,7 @@ GAME_API void CloseTheSerialEntry(Kernel::WorldState& world);
 // the button pressed (0x7d366d4) and the release (0x7d366ec), the drawing clears them with the left button (0x7d36874).
 // Then the close button with its help (1002), each type's texts (700..703; 882..885; 891, 892, 897 and 898 with the 9D
 // result in bold, blinking with the clock; 900, 706, 901 and 902), and except with 3, the labels (245 or 819 and 246 or
-// 820) with "x%d" of the item count and of 0x78abb04 in the big font. No rand(). An intermediate drawing does not write
-// the focus, the EDIT or the click.
+// 820) with "x%d" of the item count and of 0x78abb04 in the big font. No rand().
 [[nodiscard]] GAME_API Core::Expected<void, std::string>
 DrawTheEventChipWindow(Ui::GameHudContext& context, const EventsState& events, const Tables::TablesState& tables);
 

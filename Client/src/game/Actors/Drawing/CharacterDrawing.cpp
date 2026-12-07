@@ -567,7 +567,7 @@ void DrawTheCloth(const CharacterFrame& frame, std::span<const BoneTransform> bo
     if (character.advanceCloth)
     {
         character.cloth->Advance(frame.batch, wearer, clothBody, *character.clothWorld, character.map, frame.clock,
-                                 wears, character.clothColor, character.pace,
+                                 wears, character.clothColor,
                                  character.time != nullptr ? *character.time : Kernel::OriginalStepTime());
     }
     else

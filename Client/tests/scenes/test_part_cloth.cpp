@@ -273,7 +273,7 @@ TEST_F(PartClothTest, BetweenFramesTheClothIsWrittenWithoutAStep)
     EXPECT_EQ(none.DrawCurrent(again, Body()), PartClothFrame::None);
 }
 
-// A copy (the projected draw of the letter portrait) holds a cloth of its own: releasing it leaves the original's.
+// A copy holds a cloth of its own: releasing it leaves the original's.
 TEST_F(PartClothTest, ACopyHoldsAClothOfItsOwn)
 {
     PartCloth cloth;

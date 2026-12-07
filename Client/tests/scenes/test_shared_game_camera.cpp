@@ -10,7 +10,6 @@
 #include "Input/InputState.h"
 #include "Render/ModelBatch.h"
 #include "Render/ModelVertex.h"
-#include "Models/Animation.h"
 #include "Models/Cloth.h"
 #include "Render/Pass3D.h"
 #include "Scenes/CharacterSelectScene.h"
@@ -86,7 +85,7 @@ protected:
     Client::Render::Pass3D Frame(Client::Scenes::IScene& scene, Client::Core::Duration clock)
     {
         auto& canvas = m_target.BeginFrame(clock);
-        scene.Render(canvas, 0.0f);
+        scene.Render(canvas);
         m_target.Present();
         const auto& events = m_target.frames.back().events;
         const auto models =
@@ -152,52 +151,8 @@ TEST_F(SharedGameCameraTest, LoginAndSelectionDrawWithTheZoomLeftByTheGame)
     selection.Leave();
 }
 
-TEST_F(SharedGameCameraTest, IntermediateDrawsAndLogicStepsDoNotConsumeCameraFrames)
-{
-    m_camera.zoom = 210.0f;
-    Client::Scenes::LoginScene login(Context(), m_data, m_models, nullptr, "1.0", Client::Tests::FixedSeed);
-    ASSERT_TRUE(login.Enter().HasValue());
-    const auto first = Frame(login, 0ns);
-    for (int k = 0; k < 3; ++k)
-        login.Step(Client::Input::InputState{});
-    EXPECT_EQ(m_camera.zoom, 200.0f);
-    EXPECT_EQ(Frame(login, 1ms).view, first.view);
-    EXPECT_EQ(Frame(login, 40ms).view, first.view);
-    EXPECT_EQ(m_camera.zoom, 200.0f);
-    static_cast<void>(Frame(login, Client::Models::OriginalFrameTime));
-    EXPECT_EQ(m_camera.zoom, 190.0f);
-    login.Leave();
-    Client::Scenes::CharacterSelectScene selection(Context(), m_data, m_models, nullptr);
-    ASSERT_TRUE(selection.Enter().HasValue());
-    const auto selected = Frame(selection, 0ns);
-    EXPECT_EQ(m_camera.zoom, 180.0f);
-    EXPECT_EQ(Frame(selection, 1ms).view, selected.view);
-    EXPECT_EQ(m_camera.zoom, 180.0f);
-    selection.Leave();
-}
-
-// ADR0005: each entry's first draw counts one frame; the carry of another entry is not recovered.
-TEST_F(SharedGameCameraTest, DecoupledReentryStartsOneFrameAndPreservesTheCameraState)
-{
-    m_camera.zoom = 210.0f;
-    m_camera.fixedHeight = 1201.0f;
-    Client::Scenes::LoginScene login(Context(), m_data, m_models, nullptr, "1.0", Client::Tests::FixedSeed);
-    ASSERT_TRUE(login.Enter().HasValue());
-    const auto first = Frame(login, 0ns);
-    EXPECT_EQ(Frame(login, 40ms).view, first.view);
-    EXPECT_EQ(m_camera.zoom, 200.0f);
-    login.Leave();
-    ASSERT_TRUE(login.Enter().HasValue());
-    EXPECT_EQ(m_camera.zoom, 200.0f);
-    EXPECT_EQ(m_camera.fixedHeight, 1201.0f);
-    const auto next = Frame(login, 40ms);
-    EXPECT_EQ(m_camera.zoom, 190.0f);
-    EXPECT_EQ(Frame(login, 41ms).view, next.view);
-    EXPECT_EQ(m_camera.zoom, 190.0f);
-    login.Leave();
-}
-
-TEST_F(SharedGameCameraTest, FaithfulDrawsAdvanceEvenAtTheSameClockAndReentryKeepsTheState)
+// Each draw steps the camera once, even at the same clock, and entering again keeps its state.
+TEST_F(SharedGameCameraTest, EachDrawAdvancesEvenAtTheSameClockAndReentryKeepsTheState)
 {
     m_camera.zoom = 210.0f;
     m_camera.fixedHeight = 1201.0f;
@@ -260,7 +215,7 @@ TEST_F(SharedGameCameraTest, SelectionWaitsForTheListThenDrawsEvenWhenTheReceive
     // The session is waiting for F3/00: no carry or camera is consumed yet.
     for (auto clock : {0ns, std::chrono::duration_cast<Client::Core::Duration>(1s)})
     {
-        selection.Render(m_target.BeginFrame(clock), 0.0f);
+        selection.Render(m_target.BeginFrame(clock));
         m_target.Present();
         EXPECT_EQ(m_camera.zoom, 210.0f);
         EXPECT_EQ(m_camera.distance, 3200.0f);
@@ -421,25 +376,6 @@ TEST_F(SharedGameCameraTest, TheFixedHeightIsSharedWithHeightQueriesAndTerrainVe
     static_cast<void>(StepGameCamera(m_camera, input));
     check(1201.0f);
 }
-// A large D makes the cap of 64 observable; with a normal D it would have converged earlier.
-TEST_F(SharedGameCameraTest, ALongDrawUsesTheExistingOriginalFrameLimit)
-{
-    m_camera.distance = 0x1p100f;
-    GameCamera expected = m_camera;
-    GameCameraInput input;
-    input.scene = Client::Terrain::CullingScene::Login;
-    input.map = 55;
-    input.hero = Client::Camera::LoginHeroPosition;
-    for (int frame = 0; frame < 1 + Client::Models::MaxOriginalFramesPerDraw; ++frame)
-        static_cast<void>(StepGameCamera(expected, input));
-    Client::Scenes::LoginScene login(Context(), m_data, m_models, nullptr, "1.0", Client::Tests::FixedSeed);
-    ASSERT_TRUE(login.Enter().HasValue());
-    static_cast<void>(Frame(login, 0ns));
-    static_cast<void>(Frame(login, 100s));
-    EXPECT_EQ(m_camera.distance, expected.distance);
-    login.Leave();
-}
-
 TEST_F(SharedGameCameraTest, TheEmbersUseTheCurrentSharedGroundHeight)
 {
     auto heights = std::make_unique<Client::Data::Terrain::TerrainHeights>();

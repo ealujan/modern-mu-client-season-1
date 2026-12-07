@@ -565,9 +565,7 @@ Core::Expected<void, std::string> WriteTheSkill(Ui::GameHudContext& context, Too
     if (!skill)
         return Core::Unexpected(std::format("0x5b91af: el byte +0x6c + {} del registro propio no está en MuRet", slot));
     std::uint8_t& depth = world.SkillDepths()[*skill];
-    // An intermediate drawing does not leave the marks of the set list: it works on a copy.
-    Player::ItemSetOptionList projected = world.ItemSets().list;
-    Player::ItemSetOptionList& setOptions = context.projecting ? projected : world.ItemSets().list;
+    Player::ItemSetOptionList& setOptions = world.ItemSets().list;
     auto magic = Player::MagicDamageOf(own, *skill, context.skills, depth, context.random, setOptions);
     if (!magic.HasValue())
         return Core::Unexpected(magic.Error());

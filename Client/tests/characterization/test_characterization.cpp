@@ -24,9 +24,7 @@
 #include "Tables/GameData.h"
 #include "Kernel/OwnCharacterRecord.h"
 #include "Kernel/SceneId.h"
-#include "Kernel/LoopTiming.h"
 #include "Kernel/PacingMode.h"
-#include "Kernel/StepTime.h"
 #include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 #include "Ui/ChatLog.h"
@@ -352,7 +350,7 @@ public:
                                      .music = &m_audio},
               App::GameClientOptions{.dataRoot = dataRoot,
                                      .version = std::string(Version),
-                                     .pacing = Kernel::PacingMode::Smooth,
+                                     .pacing = Kernel::PacingMode::Original,
                                      .crtSeed = CrtSeed,
                                      .loginSeed = [] { return LoginSeed; },
                                      .screenshotFolder = screenshotFolder},
@@ -364,9 +362,6 @@ public:
                   .autoLogin = FrontEnd::Credentials{"user0001", "pass0002"},
                   .paddingSeed = PaddingSeed})
     {
-        // The goldens were recorded at the decoupled pace, Smooth at 25 steps; it leaves with the cleanup PR after the
-        // flip (plan #704, Task 10), which records them again.
-        m_client.Pacing().time = Kernel::StepTime(Kernel::StepRate::Original);
     }
 
     ScriptedClient(const ScriptedClient&) = delete;
@@ -452,7 +447,7 @@ public:
         static_cast<void>(loop.TakeTheSceneChange());
         if (!loop.HoldsTheLastFrame())
         {
-            loop.Render(0.0f);
+            loop.Render();
         }
         loop.FinishTheLoop();
         static const RecordedFrame NoDraw{};

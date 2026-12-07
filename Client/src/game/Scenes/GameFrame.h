@@ -10,14 +10,12 @@
 #include "Guild/GuildMarks.h"
 #include "Joints/EffectSpawner.h"
 #include "Joints/JointPace.h"
-#include "Kernel/PoseBuffer.h"
 #include "Maps/MapId.h"
 #include "Models/ModelTextureSlots.h"
 #include "Models/SkinningBuffers.h"
 #include "Particles/Sprites.h"
 #include "Render/Pass3D.h"
 #include "Scenes/GameScene.h"
-#include "Scenes/OriginalFramesOfTheSteps.h"
 #include "Scenes/SceneContext.h"
 #include "Session/CharacterDrawHooks.h"
 #include "Session/ServerSession.h"
@@ -32,9 +30,7 @@
 #include "Terrain/TerrainPickingState.h"
 #include "Render/ReferenceScreen.h"
 
-#include <array>
 #include <cstdint>
-#include <memory>
 #include <optional>
 #include <string>
 
@@ -50,8 +46,6 @@ struct SceneCanvas;
 
 namespace Client::Scenes
 {
-struct GameSceneFrameProjection;
-
 // The game scene's state (scene 5), which its step and draw stages share (GameStages.h): what the scene was built with,
 // what it loaded, and what one stage leaves for the next.
 struct GameFrame
@@ -86,8 +80,6 @@ struct GameFrame
     // The camera and what it reads, without main's (the tests that do not pass them).
     Camera::GameCamera localCamera;
     Camera::GameCameraInput localCameraInput;
-    // The original frames, by the scene's steps (#307).
-    OriginalFramesOfTheSteps cameraFrames;
     // 0x4eb620: an original frame starts with the first step after the draw that was one; the previous one's
     // timeGetTime(), for the skills' wait (CL9 milestone 4).
     bool frameStarts = true;
@@ -96,14 +88,6 @@ struct GameFrame
     Particles::FrameSprites sprites;
     // What each joint's own step left for the draw, for the 60 FPS steps up to the next mark (Joints/JointPace.h).
     Joints::JointEmissions jointEmissions;
-    Particles::FrameSprites spriteReplay;
-    bool spriteReplayValid = false;
-    Particles::FrameSprites projectedSprites;
-    Particles::FrameSprites* frameSprites = nullptr;
-    std::unique_ptr<GameSceneFrameProjection> projection;
-    bool projectingFrame = false;
-    Kernel::PoseBuffer projectedPoseCarry;
-    Kernel::PoseBuffer* framePoseCarry = nullptr;
     Models::SkinningBuffers characterBuffers;
     Session::CharacterDrawHooks characterDrawHooks;
     Joints::EffectSpawner effectSpawner;
@@ -130,12 +114,8 @@ struct GameFrame
     // The world clock in ms that the step's floor items, characters and effects read (ReadTheWorldClock).
     float worldClock = 0.0f;
     Render::Frame::SceneCanvas* canvas = nullptr;
-    // What one draw stage leaves for the next: the original frames this draw stands for (0 in an intermediate draw),
-    // the trapezoid (0x5fbb00), the world pass (0x620db0) and an intermediate draw's copy of the chosen ones that its
-    // picking (0x59ec80) and its hover read.
-    int drawFrames = 0;
+    // What one draw stage leaves for the next: the trapezoid (0x5fbb00) and the world pass (0x620db0).
     Terrain::TerrainPolygon drawPolygon;
     Render::Pass3D drawPass;
-    std::array<std::int32_t, 5> projectedTargets{};
 };
 } // namespace Client::Scenes

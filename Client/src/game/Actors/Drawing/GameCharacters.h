@@ -5,7 +5,6 @@
 #include "Data/Terrain/TerrainGrid.h"
 #include "GameApi.h"
 #include "Maps/MapId.h"
-#include "Models/Animation.h"
 #include "Math/HalfLifeMath.h"
 #include "Models/Pose.h"
 #include "Kernel/ActorState.h"
@@ -109,12 +108,10 @@ struct GameCharacterPass
     Particles::Particles* particles = nullptr;
     Effects::ModelEffects* effects = nullptr;
     const ItemDrawContext* itemContext = nullptr;
-    Models::OriginalFramePace pace = Models::OriginalFramePace::ByTheClock;
     std::function<void(std::uint16_t, std::span<const Math::BoneTransform>, const Models::ObjectTransform&, bool)>
         onPose{};
     // Publishes the intermediate draw's matrices to the buffer the caller lends, without advancing the state.
     bool publishProjectedPose = false;
-    std::span<ActorPickingBox> pickingBoxes{};
     std::function<std::span<const Math::BoneTransform>(std::uint16_t)> poseBones{};
     // The world's models, where 0x618970 loads Chaos Castle's Angel (0x1f7): in the original, the same global array.
     // Without them, a player in maps 18 to 23 stops.
@@ -236,8 +233,7 @@ inline constexpr std::uint8_t UndrawnHeroControlBit = 0x04;
 // 0x7239d9 at 0. Without `castleFlags`, as with the three at 0.
 [[nodiscard]] GAME_API Core::Expected<void, std::string>
 DrawGameCharacters(std::span<Kernel::ActorState> actors, std::size_t hero,
-                   Data::Terrain::TerrainLayer<std::uint16_t>& walls, Kernel::CastleSiegeFlags* castleFlags = nullptr,
-                   std::span<ActorPickingBox> pickingBoxes = {});
+                   Data::Terrain::TerrainLayer<std::uint16_t>& walls, Kernel::CastleSiegeFlags* castleFlags = nullptr);
 
 // 0x42da60, at the end of 0x510d00.
 GAME_API void FinishTheCastleFrame(Kernel::CastleSiegeFlags* castleFlags,

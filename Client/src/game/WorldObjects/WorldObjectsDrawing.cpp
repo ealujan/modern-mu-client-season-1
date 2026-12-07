@@ -32,10 +32,8 @@
 #include "Kernel/ModelEffectArguments.h"
 #include "Render/ModelBatch.h"
 #include "Render/ModelBatchParticleBackend.h"
-#include "Models/Animation.h"
 #include "Models/LogicalAccess.h"
 #include "Models/ObjectState.h"
-#include "Models/Skeleton.h"
 #include "Render/TextureSlot.h"
 #include "Actors/Drawing/CharacterDrawing.h"
 #include "Actors/Drawing/ModelPoseCallbacks.h"
@@ -108,17 +106,11 @@ bool ObjectPasses(const Terrain::TerrainPolygon& polygon, const Kernel::WorldObj
                                     static_cast<double>(extra + object.cullingMargin));
 }
 
-Actors::Drawing::DrawnObject Drawn(const Kernel::WorldObject& object, const Kernel::ObjectDraw& draw,
-                                   const Models::Skeleton* skeleton, float alpha)
+Actors::Drawing::DrawnObject Drawn(const Kernel::WorldObject& object, const Kernel::ObjectDraw& draw)
 {
     Actors::Drawing::DrawnObject drawn;
     drawn.model = static_cast<std::uint16_t>(object.type);
     drawn.animation = object.animation;
-    if (skeleton != nullptr && object.animation.action < skeleton->actions.size())
-    {
-        drawn.animation =
-            Models::Interpolated(object.animation, skeleton->actions[object.animation.action], object.speed, alpha);
-    }
     drawn.transform = object.transform;
     drawn.state = draw.state;
     drawn.color = draw.color;
@@ -175,16 +167,15 @@ Kernel::ObjectDraw ObjectDrawAt(const Kernel::WorldObject& object, const Terrain
     return WorldObjects::DrawOf(object, light, map);
 }
 
-// 0x602e90 with `draw`: the model posed as 0x5ffdf0 does and drawn as 0x6002e0 does without per-type cases, with its
-// animation `alpha` one step further. Returns what was posed.
+// 0x602e90 with `draw`: the model posed as 0x5ffdf0 does and drawn as 0x6002e0 does without per-type cases. Returns
+// what was posed.
 Actors::Drawing::DrawnObject DrawTheObject(Render::ModelBatch& batch, const Models::IModelLibrary& models,
                                            const Kernel::WorldObject& object, const Kernel::ObjectDraw& draw,
-                                           Core::Duration frameClock, float alpha,
+                                           Core::Duration frameClock,
                                            const Kernel::ObjectModelStepState* modelState = nullptr,
                                            const Kernel::PoseBuffer* retainedPose = nullptr)
 {
-    const Models::Skeleton* skeleton = models.SkeletonOf(Models::ModelId{static_cast<std::uint16_t>(object.type)});
-    Actors::Drawing::DrawnObject drawn = Drawn(object, draw, skeleton, alpha);
+    Actors::Drawing::DrawnObject drawn = Drawn(object, draw);
     if (modelState != nullptr)
     {
         const auto found = modelState->unlitMeshes.find(object.type);
@@ -326,13 +317,12 @@ void CountTheObjectDraws(const ObjectFrameEffects& effects)
 }
 
 // 0x5ffdf0 poses before the hiddenMesh=-2 gate of 0x600328; do not confuse pose with geometry. False ends the draw.
-bool PublishThePose(const Models::IModelLibrary& models, const Kernel::WorldObject& object,
-                    const Kernel::ObjectDraw& draw, float alpha, const ObjectFrameEffects& effects)
+bool PublishThePose(const Kernel::WorldObject& object, const Kernel::ObjectDraw& draw,
+                    const ObjectFrameEffects& effects)
 {
     if (!effects.onPose || !(effects.frames > 0 || effects.publishProjectedPose) || !draw.posed)
         return true;
-    const auto poseObject =
-        Drawn(object, draw, models.SkeletonOf(Models::ModelId{static_cast<std::uint16_t>(object.type)}), alpha);
+    const auto poseObject = Drawn(object, draw);
     return poseObject.alpha < .01f || effects.onPose(poseObject).HasValue();
 }
 
@@ -440,7 +430,7 @@ void StepWorldObjects(std::span<Kernel::WorldObject> objects, std::uint8_t map, 
 void DrawWorldObjects(Render::ModelBatch& batch, const Models::IModelLibrary& models,
                       std::span<Kernel::WorldObject> objects, const Terrain::TerrainPolygon& polygon,
                       const Terrain::TerrainLighting* lighting, std::uint8_t map, Core::Duration frameClock,
-                      float alpha, const ObjectFrameEffects& effects)
+                      const ObjectFrameEffects& effects)
 {
     // The global pose buffer, in the order it is overwritten: what came before the objects and each object that
     // 0x5ffdf0 poses. Only needed with the lantern sprites.
@@ -464,11 +454,11 @@ void DrawWorldObjects(Render::ModelBatch& batch, const Models::IModelLibrary& mo
         const Kernel::ObjectDraw draw = ObjectDrawAt(object, lighting, map);
         if (draw.posed)
             PublishThePickingBox(object);
-        if (!PublishThePose(models, object, draw, alpha, effects))
+        if (!PublishThePose(object, draw, effects))
             return;
         const auto* retained = (effects.frames > 0 || effects.publishProjectedPose) ? effects.retainedPose : nullptr;
         const Actors::Drawing::DrawnObject drawn =
-            DrawTheObject(batch, models, object, draw, frameClock, alpha, nullptr, retained);
+            DrawTheObject(batch, models, object, draw, frameClock, nullptr, retained);
         if (glows && draw.posed)
         {
             posed.push_back(Actors::Drawing::PosedInTheBuffer{&models, drawn});
@@ -554,8 +544,7 @@ void DrawLostTowerChrome(Render::ModelBatch& batch, const Models::IModelLibrary&
     if (!chrome)
         return;
     constexpr glm::vec3 ChromeLight{1.0f, std::bit_cast<float>(0x3e4ccccdu), std::bit_cast<float>(0x3dcccccdu)};
-    Actors::Drawing::DrawnObject chromed =
-        Drawn(object, draw, models.SkeletonOf(Models::ModelId{static_cast<std::uint16_t>(type)}), 0.0f);
+    Actors::Drawing::DrawnObject chromed = Drawn(object, draw);
     if (retained != nullptr)
         chromed.retainedMeshes = retained->meshes;
     chromed.color = ChromeLight;
@@ -703,8 +692,8 @@ Core::Expected<void, std::string> DrawTheTrialsBody(const GameObjectDraw& scene,
         draw.color = body.Value()->color;
         // Q-C317: the 0x34's own RenderBody and, after it, 0x6002e0's with the same color.
         if (body.Value()->twice)
-            static_cast<void>(DrawTheObject(scene.batch, models, object, draw, scene.frameClock, 0.0f, pass.modelState,
-                                            scene.retained));
+            static_cast<void>(
+                DrawTheObject(scene.batch, models, object, draw, scene.frameClock, pass.modelState, scene.retained));
     }
     return {};
 }
@@ -721,7 +710,7 @@ Core::Expected<void, std::string> DrawTheSiegeBody(const GameObjectDraw& scene, 
     Kernel::ObjectDraw posed = draw;
     posed.kind = Kernel::ObjectDrawKind::Hidden;
     const Actors::Drawing::DrawnObject body =
-        DrawTheObject(scene.batch, models, object, posed, scene.frameClock, 0.0f, pass.modelState, scene.retained);
+        DrawTheObject(scene.batch, models, object, posed, scene.frameClock, pass.modelState, scene.retained);
     const auto drew = Actors::Drawing::DrawCastleSiegeBody(
         scene.batch, models, body,
         Actors::Drawing::CastleSiegeBodyPass{
@@ -849,8 +838,7 @@ Core::Expected<void, std::string> DrawTheGameObject(const GameObjectDraw& scene,
     Kernel::ObjectDraw draw = ObjectDrawAt(object, scene.lighting, pass.map);
     if (draw.posed)
         PublishThePickingBox(object);
-    const auto poseObject =
-        Drawn(object, draw, models.SkeletonOf(Models::ModelId{static_cast<std::uint16_t>(object.type)}), 0);
+    const auto poseObject = Drawn(object, draw);
     if (auto published = PublishTheGamePose(scene, draw, poseObject); !published.HasValue())
         return published;
     if (auto checked = CheckTheKalimaModel(scene, object, draw, poseObject); !checked.HasValue())
@@ -864,7 +852,7 @@ Core::Expected<void, std::string> DrawTheGameObject(const GameObjectDraw& scene,
     if (auto body = DrawTheCrywolfBody(scene, object, draw, poseObject); !body.HasValue())
         return body;
     const Actors::Drawing::DrawnObject drawn =
-        DrawTheObject(scene.batch, models, object, draw, scene.frameClock, 0.0f, pass.modelState, scene.retained);
+        DrawTheObject(scene.batch, models, object, draw, scene.frameClock, pass.modelState, scene.retained);
     if (auto shadow = DrawTheBloodCastleShadow(scene, object, draw, drawn); !shadow.HasValue())
         return shadow;
     if (auto tails = DrawTheObjectTails(scene, object, draw, drawn); !tails.HasValue())

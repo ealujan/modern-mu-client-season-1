@@ -4,9 +4,7 @@
 
 #include <cstdint>
 #include <optional>
-#include <span>
 
-#include "Actors/ActorPickingBox.h"
 #include <glm/ext/vector_float3.hpp>
 
 namespace Client::Terrain
@@ -22,7 +20,7 @@ class WorldState;
 
 // The picking of the game's characters: 0x59e700, which 0x59ec80 calls with masks 0x22, 1 and 4.
 // Contract: Client/docs/research/06-render-escenas-y-ui.md, "El picking de los personajes del juego". The box read
-// is the last one the drawing published in +0x13c..+0x168; the `pickingBoxes` parameter lends its projected copy.
+// is the last one the drawing published in +0x13c..+0x168.
 namespace Client::Actors
 {
 
@@ -42,6 +40,5 @@ namespace Client::Actors
 // drawing), it tints and looks for the party, without picking. No rand().
 [[nodiscard]] GAME_API std::int32_t PickTheCharacter(Kernel::WorldState& world, const Terrain::WorldTerrain& terrain,
                                                      std::uint8_t mask, const glm::vec3& distanceOrigin,
-                                                     const std::optional<Terrain::TerrainPickingSegment>& ray,
-                                                     std::span<const ActorPickingBox> pickingBoxes = {});
+                                                     const std::optional<Terrain::TerrainPickingSegment>& ray);
 } // namespace Client::Actors

@@ -94,7 +94,7 @@ TEST(WorldLoadingSceneTest, DrawsTheFourTilesAndGoesToTheGame)
     EXPECT_EQ(tested.scene.Next(), std::nullopt);
 
     auto& canvas = tested.target.BeginFrame(std::chrono::milliseconds{40});
-    tested.scene.Render(canvas, 0.0f);
+    tested.scene.Render(canvas);
     tested.target.Present();
     tested.scene.Step(tested.input);
 

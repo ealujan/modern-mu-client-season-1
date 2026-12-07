@@ -535,8 +535,7 @@ TEST(GameJointStepTest, RealHelperPublisherCompletesTheFollowingTickWithItsFloor
 // 0x5e0720's stack, which nobody dereferences (07 Q-C1821). With an owner, 0x530860 does not write +0x58 (0x53099b):
 // the slot's previous occupant's stays, and the position comes from there (0x5333a7). They are created after the
 // frame's joint draw (0x637516, 0x637592) and die in the first step of the next one (0x53c3ad..0x53c3bd), with two
-// rand() per 0x614 (0x536cb3, 0x536cda): the original never draws them, and MuRet's intermediate draw turns them off in
-// its copy.
+// rand() per 0x614 (0x536cb3, 0x536cda): the original never draws them.
 TEST(GameJointStepTest, TheUiWingJointsDieUnseenInTheirFirstStep)
 {
     Client::Actors::Drawing::DrawnObject object;
@@ -573,12 +572,6 @@ TEST(GameJointStepTest, TheUiWingJointsDieUnseenInTheirFirstStep)
         EXPECT_EQ(joint.targetPosition, glm::vec3(900, 800, 700));
         EXPECT_EQ(joint.position, glm::vec3(900, 800, 700));
     }
-
-    // The intermediate draw does not see them; the real table keeps them for the step.
-    auto copy = std::make_unique<Client::Kernel::GameDrawTailState>(*tail);
-    Client::Items::HideUiItemJoints(*copy);
-    EXPECT_EQ(std::ranges::count_if(copy->joints, [](const auto& joint) { return joint.alive; }), 0);
-    EXPECT_EQ(std::ranges::count_if(tail->joints, [](const auto& joint) { return joint.alive; }), 20);
 
     Client::Crt::CrtRandom expected = random;
     expected.Discard(20);

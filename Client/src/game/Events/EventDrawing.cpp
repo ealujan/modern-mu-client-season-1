@@ -523,7 +523,7 @@ Result DrawTheEventTime(Ui::GameHudContext& context)
     return {};
 }
 
-Result DrawTheCastleTimeAndPoints(Ui::GameHudContext& context, EventMapObject& event, EventsState& events, bool write)
+Result DrawTheCastleTimeAndPoints(Ui::GameHudContext& context, EventMapObject& event, EventsState& events)
 {
     const bool bloodCastle = event.kind == EventMapKind::BloodCastle;
     if (!bloodCastle && event.kind != EventMapKind::ChaosCastle)
@@ -566,7 +566,7 @@ Result DrawTheCastleTimeAndPoints(Ui::GameHudContext& context, EventMapObject& e
     DrawCentered(context, CastleColumn, static_cast<int>(y), timeLeft.Value());
     if (auto drawn = DrawTheTimeLeft(context, CastleTimeColumn, y + CastleTimeGap, remaining); !drawn.HasValue())
         return drawn;
-    if (bloodCastle || !write)
+    if (bloodCastle)
         return {};
     SetTheTrapArea(events, kills);
     return {};

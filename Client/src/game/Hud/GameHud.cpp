@@ -10,7 +10,6 @@
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
 #include "Hud/ModuleStates.h"
-#include "Kernel/QueuedHealthBar.h"
 #include "Tables/ItemRecord.h"
 #include "Tables/SkillTable.h"
 #include "Tables/TextTable.h"
@@ -96,7 +95,6 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
-#include <deque>
 #include <format>
 #include <optional>
 #include <span>
@@ -592,14 +590,8 @@ void DrawTheChatInput(Frame& frame)
     context.sprites.SetBlend(BlendMode::Alpha);
     if (input.shown)
     {
-        Ui::OldEdit messageCopy;
-        Ui::OldEdit whisperCopy;
-        Ui::OldEdit& message =
-            context.projecting ? (messageCopy = input.message) : frame.context.world.ChatInput().message;
-        Ui::OldEdit& whisper =
-            context.projecting ? (whisperCopy = input.whisper) : frame.context.world.ChatInput().whisper;
-        DrawTheChatEdit(frame, message, input.focus == Ui::ChatFocus::Message);
-        DrawTheChatEdit(frame, whisper, input.focus == Ui::ChatFocus::Whisper);
+        DrawTheChatEdit(frame, frame.context.world.ChatInput().message, input.focus == Ui::ChatFocus::Message);
+        DrawTheChatEdit(frame, frame.context.world.ChatInput().whisper, input.focus == Ui::ChatFocus::Whisper);
     }
     hud.textColors = WhisperNamesColors;
     if (input.field % 2 == Ui::WhisperField)
@@ -833,7 +825,7 @@ Core::Expected<void, std::string> DrawTheDurability(Frame& frame, std::int32_t t
         // 0x5ab04e: without the requirements, warning 3, also on the arrows and the helpers.
         if (LacksTheRequirements(frame, item))
             warning = std::uint8_t{3};
-        if (warning && !frame.context.projecting)
+        if (warning)
             item.warning = *warning;
     }
     hud.textColors.background = Render::PackedColor{0x80000000u};
@@ -854,10 +846,8 @@ Core::Expected<void, std::string> DrawTheEventObject(Frame& frame)
     if (!frame.states.events.eventObject)
         return {};
     Events::EventMapObject& event = *frame.states.events.eventObject;
-    // 0x40bab0: the 30-second countdown with +8 from 1 to 14 (GetTickCount against +0xc and the entry's texts). An
-    // intermediate drawing does not turn off the expired countdown: the original's next frame does it again.
-    auto countdown =
-        Events::In::EventCountdownText(event, frame.context.tickCount, frame.context.texts, !frame.context.projecting);
+    // 0x40bab0: the 30-second countdown with +8 from 1 to 14 (GetTickCount against +0xc and the entry's texts).
+    auto countdown = Events::In::EventCountdownText(event, frame.context.tickCount, frame.context.texts);
     if (!countdown.HasValue())
         return Core::Unexpected(std::move(countdown).Error());
     if (countdown.Value())
@@ -870,8 +860,8 @@ Core::Expected<void, std::string> DrawTheEventObject(Frame& frame)
         DrawHudText(frame, EventCountdownLeft, EventCountdownTop, *countdown.Value(), false);
     }
     // Method +4: Blood Castle's (0x40c2d0), Chaos Castle's (0x405090) and Devil Square's (0x40bdb0), a ret. The 9B
-    // writes the fields (CL9 milestone 11). An intermediate drawing does not choose the trap's area.
-    return Events::DrawTheCastleTimeAndPoints(frame.context, event, frame.states.events, !frame.context.projecting);
+    // writes the fields (CL9 milestone 11).
+    return Events::DrawTheCastleTimeAndPoints(frame.context, event, frame.states.events);
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -1560,9 +1550,8 @@ Core::Expected<void, std::string> DrawTheMainBar(Frame& frame)
     // 0x5a9c98..0x5a9dd3: with the mouse over the friends button, the three-line help (texts 1043 to 1045) that
     // 0x78793c8 builds and 0x5af090 draws, the tooltip one of milestone 4; it only draws, but the icons that follow
     // come out with the blend and color it leaves (P-C63). 0x5a9ddb: 0x4a5120, the friends and letters icons of the old
-    // UI (CL9 milestone 10), with the window list (the projection's copy in an intermediate drawing).
-    Ui::DrawTheFriendBarIcons(
-        frame.context.oldWindows != nullptr ? *frame.context.oldWindows : frame.context.world.OldWindows(), sprites);
+    // UI (CL9 milestone 10), with the world's window list.
+    Ui::DrawTheFriendBarIcons(frame.context.world.OldWindows(), sprites);
     if (auto buttons = DrawTheCommandsAndGuildButtons(frame); !buttons.HasValue())
         return buttons;
     {
@@ -1638,10 +1627,8 @@ Core::Expected<void, std::string> DrawTheSwitchHolders(Frame& frame)
     }
     if (x < SwitchZoneLeft || x > SwitchZoneRight || y < SwitchZoneTop || y > SwitchZoneBottom)
     {
-        // 0x5a730d: 0x4e05f0 frees the object. An intermediate MuRet drawing does not free it: the original's next
-        // frame does it with its accesses.
-        if (!frame.context.projecting)
-            storage.reset();
+        // 0x5a730d: 0x4e05f0 frees the object.
+        storage.reset();
         return {};
     }
     const auto& holders = *storage;
@@ -1707,16 +1694,9 @@ Core::Expected<void, std::string> DrawTheStatusIndicators(Frame& frame)
     // 4. 0x5a6fc0: who holds the switches.
     if (auto holders = DrawTheSwitchHolders(frame); !holders.HasValue())
         return holders;
-    // 5. 0x42a4d0: the health bars of the 0x7239a8 queue (Hud/HealthBars). An intermediate drawing empties a copy.
-    {
-        std::deque<Kernel::QueuedHealthBar> scratch;
-        if (context.projecting)
-            scratch = world.HealthBars();
-        if (auto bars = DrawTheHealthBars(context.projecting ? scratch : world.HealthBars(), context.projection,
-                                          context.sprites);
-            !bars.HasValue())
-            return bars;
-    }
+    // 5. 0x42a4d0: the health bars of the 0x7239a8 queue (Hud/HealthBars).
+    if (auto bars = DrawTheHealthBars(world.HealthBars(), context.projection, context.sprites); !bars.HasValue())
+        return bars;
     // 6. 0x42a660.
     return DrawTheStatusIcons(frame);
 }
@@ -1760,7 +1740,6 @@ Core::Expected<void, std::string> DrawTheBubblesAndSigns(Frame& frame)
                                         .boxHeight = hud.arrowsTextHeight,
                                         .mouse = context.mouse,
                                         .blink = hud.messageFrame.areaBlink,
-                                        .projecting = context.projecting,
                                         .texts = context.texts};
     if (auto drawn = Chat::DrawTheChatBubbles(bubbles); !drawn.HasValue())
         return drawn;
@@ -1773,8 +1752,7 @@ Core::Expected<void, std::string> DrawTheBubblesAndSigns(Frame& frame)
                                             .sprites = context.sprites,
                                             .text = context.text,
                                             .dcFont = hud.dcFont,
-                                            .texts = context.texts,
-                                            .projecting = context.projecting};
+                                            .texts = context.texts};
     return PersonalShop::DrawTheShopSigns(signs);
 }
 

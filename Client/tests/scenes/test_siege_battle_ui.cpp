@@ -110,7 +110,7 @@ protected:
                 .requests = &requests,
                 .skills = &skills};
     }
-    GameHudContext DrawContext(bool projecting = false)
+    GameHudContext DrawContext()
     {
         sprites.Begin({640, 480});
         auto& hero = world->Hero();
@@ -122,7 +122,6 @@ protected:
                 .hud = world->Hud(),
                 .crywolfSandOverlay = world->Crywolf().sandOverlay,
                 .sound = world->LastSoundId(),
-                .projecting = projecting,
                 .sprites = sprites,
                 .text = text,
                 .skills = &skills,
@@ -417,25 +416,21 @@ TEST_F(SiegeUiTest, InitialSelectionRejectsSlotZeroAndTheMasterSearchesEverySkil
     EXPECT_EQ(random.State(), expected.State());
 }
 
-TEST_F(SiegeUiTest, TheSkillDrawConsumesSixtyRandomsAndResetsThePressedArrowOnlyOnTheRealDraw)
+TEST_F(SiegeUiTest, TheSkillDrawConsumesSixtyRandomsAndResetsThePressedArrow)
 {
     BattleRole();
     Cost(10);
     auto& runtime = world->States();
     runtime.castleSiege.siegeBattleUi.skillPressed = 1;
-    auto context = DrawContext(true);
+    auto context = DrawContext();
     const CrtRandom expected = After(random, 60);
     ASSERT_TRUE(
         Client::CastleSiege::DrawTheBattleSkill(context, Castle(), Client::Tooltips::DrawTheSkillTooltip).HasValue());
     EXPECT_EQ(random.State(), expected.State());
-    EXPECT_EQ(runtime.castleSiege.siegeBattleUi.skillPressed, 1);
+    EXPECT_EQ(runtime.castleSiege.siegeBattleUi.skillPressed, 0);
     ASSERT_FALSE(sprites.Commands().empty());
     EXPECT_EQ(sprites.Commands()[0].texture->value, 0x65f);
     EXPECT_EQ(sprites.Vertices()[0].color.green, 0.0f);
-    auto actual = DrawContext();
-    ASSERT_TRUE(
-        Client::CastleSiege::DrawTheBattleSkill(actual, Castle(), Client::Tooltips::DrawTheSkillTooltip).HasValue());
-    EXPECT_EQ(runtime.castleSiege.siegeBattleUi.skillPressed, 0);
 }
 
 TEST_F(SiegeUiTest, TheSkillIconUnderTheCursorDrawsTheSkillTooltipAfterTheSlotLookup)
@@ -499,10 +494,6 @@ TEST_F(SiegeUiTest, TheClockUsesOneMinuteBorrowAndTheOriginalTickWrap)
                     ++minusSigns;
     EXPECT_EQ(minusSigns, 4u); // −1 hours and −60 minutes, twice; it does not normalize to −2:00.
     context.worldClock = 1000.5f;
-    context.projecting = true;
-    Client::CastleSiege::DrawTheBattleClock(context, Castle());
-    EXPECT_EQ(runtime.castleSiege.siegeBattleUi.clock.blink, 1);
-    context.projecting = false;
     Client::CastleSiege::DrawTheBattleClock(context, Castle());
     EXPECT_EQ(runtime.castleSiege.siegeBattleUi.clock.blink, 0);
     EXPECT_FLOAT_EQ(runtime.castleSiege.siegeBattleUi.clock.blinkTime, 1000.5f);

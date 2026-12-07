@@ -264,7 +264,6 @@ void AddEvent(Fnv1aWriter& writer, const FrameEvent& event)
     case FrameEvent::Kind::World:
         writer.Add(event.world.map);
         writer.Add(event.pass);
-        writer.Add(event.alpha);
         break;
     case FrameEvent::Kind::Models:
         writer.Add(event.pass);

@@ -3,7 +3,6 @@
 #include "Core/IClock.h"
 #include "Crt/CrtRandom.h"
 #include "Maps/MapId.h"
-#include "Models/Animation.h"
 #include "Models/LogicalAccess.h"
 #include "Kernel/ActorState.h"
 #include "Kernel/WorldState.h"
@@ -26,8 +25,6 @@ namespace
 using Client::Core::Duration;
 using Client::Crt::CrtRandom;
 using Client::Kernel::WorldState;
-using Client::Models::OriginalFramePace;
-using Client::Models::OriginalFrameTime;
 using Client::Scenes::CloseTheFrameCounter;
 using Client::Scenes::FinishTheWinMainLoop;
 using Client::Scenes::InTheDeviasChurch;
@@ -160,9 +157,9 @@ struct LoopTail
 {
     explicit LoopTail(std::uint32_t seed = Seed) : random(seed) {}
 
-    void FinishAt(Duration now, OriginalFramePace pace = OriginalFramePace::ByTheClock, bool gameScene = false)
+    void FinishAt(Duration now, bool gameScene = false)
     {
-        FinishTheWinMainLoop(loop, *world, random, now, pace, gameScene);
+        FinishTheWinMainLoop(loop, *world, random, now, gameScene);
     }
 
     WinMainLoopState loop;
@@ -189,37 +186,13 @@ TEST(WinMainLoopTest, ATurnOutsideTheGameClosesTheFrameAndStartsTheNextTurn)
     EXPECT_FALSE(tail.world->GameUi().enterPressed);
 }
 
-TEST(WinMainLoopTest, ATurnShorterThanAnOriginalFrameRunsNoTail)
-{
-    LoopTail tail;
-    tail.FinishAt(FirstTurn);
-    tail.world->GameUi().enterPressed = true;
-
-    tail.FinishAt(std::chrono::milliseconds(10));
-
-    EXPECT_EQ(tail.random.State(), After(9).State());
-    EXPECT_EQ(tail.loop.counters.loops, 1);
-    EXPECT_FALSE(tail.world->GameUi().enterPressed);
-}
-
-TEST(WinMainLoopTest, ATurnOfTwoOriginalFramesRunsTheTailTwice)
+// Whatever the turn lasts: 200 ms are still one turn.
+TEST(WinMainLoopTest, EachTurnRunsOneTail)
 {
     LoopTail tail;
     tail.FinishAt(FirstTurn);
 
-    tail.FinishAt(2 * OriginalFrameTime);
-
-    EXPECT_EQ(tail.random.State(), After(27).State());
-    EXPECT_EQ(tail.loop.counters.loops, 3);
-}
-
-// By the clock, 200 ms are four original frames.
-TEST(WinMainLoopTest, TheFaithfulPaceRunsOneTailPerTurn)
-{
-    LoopTail tail;
-    tail.FinishAt(FirstTurn, OriginalFramePace::OncePerDraw);
-
-    tail.FinishAt(std::chrono::milliseconds(200), OriginalFramePace::OncePerDraw);
+    tail.FinishAt(std::chrono::milliseconds(200));
 
     EXPECT_EQ(tail.random.State(), After(18).State());
     EXPECT_EQ(tail.loop.counters.loops, 2);
@@ -240,7 +213,7 @@ TEST(WinMainLoopTest, CrywolfAtStageFiveRequestsItsSound)
         tail.world->Crywolf().stage = CrywolfResultStage;
         tail.world->Crywolf().ui.dword6c73dc = banner;
 
-        tail.FinishAt(FirstTurn, OriginalFramePace::ByTheClock, true);
+        tail.FinishAt(FirstTurn, true);
 
         EXPECT_EQ(tail.world->LastSoundId(), Client::Audio::SoundId{sound});
     }
@@ -253,7 +226,7 @@ TEST(WinMainLoopTest, OutsideTheGameSceneTheMusicDoesNotStep)
     tail.world->Crywolf().stage = CrywolfResultStage;
     tail.world->Crywolf().ui.dword6c73dc = SuccessBanner;
 
-    tail.FinishAt(FirstTurn, OriginalFramePace::ByTheClock, false);
+    tail.FinishAt(FirstTurn, false);
 
     EXPECT_FALSE(tail.world->LastSoundId().has_value());
 }
@@ -268,7 +241,7 @@ TEST(WinMainLoopTest, TheGameMusicStepsBeforeTheFrameCounterCloses)
     LoopTail tail(SeedOfAForestSound);
     tail.world->CurrentMap() = Client::Maps::MapId{NoriaMap};
 
-    tail.FinishAt(FirstTurn, OriginalFramePace::ByTheClock, true);
+    tail.FinishAt(FirstTurn, true);
 
     EXPECT_EQ(tail.world->LastSoundId(), Client::Audio::SoundId{ForestSound});
 }
@@ -287,7 +260,7 @@ TEST(WinMainLoopTest, TheCrywolfSoundNeedsItsMapAndItsStage)
         tail.world->CurrentMap() = Client::Maps::MapId{map};
         tail.world->Crywolf().stage = stage;
 
-        tail.FinishAt(FirstTurn, OriginalFramePace::ByTheClock, true);
+        tail.FinishAt(FirstTurn, true);
 
         EXPECT_FALSE(tail.world->LastSoundId().has_value());
     }
@@ -312,7 +285,7 @@ TEST(WinMainLoopTest, TheMapMusicReadsTheDeviasChurchWithTheLoopsRandom)
         hero.cellX = 205;
         hero.cellY = 13;
 
-        tail.FinishAt(FirstTurn, OriginalFramePace::ByTheClock, true);
+        tail.FinishAt(FirstTurn, true);
 
         EXPECT_EQ(tail.random.State(), After(draws).State());
     }
@@ -334,13 +307,13 @@ TEST(WinMainLoopTest, TheSlideTimerRunsBetweenTheFrameCounterAndTheNextTurn)
         banner.texts[0].push_back(std::to_string(text));
     banner.timerPeriod = Period;
     banner.timerDue = std::uint32_t{90};
-    tail.FinishAt(FirstTurn, OriginalFramePace::ByTheClock, true);
+    tail.FinishAt(FirstTurn, true);
     ASSERT_EQ(tail.random.State(), After(9).State());
 
-    // 93 ms: the timer fell due in the first of the two frames.
-    tail.FinishAt(2 * OriginalFrameTime, OriginalFramePace::ByTheClock, true);
+    // 93 ms: the timer fell due.
+    tail.FinishAt(std::chrono::milliseconds(93), true);
 
-    EXPECT_EQ(tail.random.State(), After(UntilThePick + 1 + 1 + 5 + 9).State());
+    EXPECT_EQ(tail.random.State(), After(UntilThePick + 1 + 1 + 5).State());
     ASSERT_EQ(banner.normal.entries.size(), 1U);
     EXPECT_EQ(banner.normal.entries.begin()->second.text, std::to_string(After(UntilThePick).Next() % Texts));
     EXPECT_EQ(banner.timerDue, std::optional<std::uint32_t>(93 + Period));

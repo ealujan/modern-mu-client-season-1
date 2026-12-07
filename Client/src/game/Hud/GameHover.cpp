@@ -46,8 +46,6 @@ constexpr std::int32_t NoTarget = -1;
 // 0x557170(+0x1d9, 0x78abb3c or 0x78abb40, character, 0, −1): the name alone, with the empty .bss text.
 Core::Expected<void, std::string> NameBubble(GameHoverContext& context, std::int32_t index)
 {
-    if (context.projecting)
-        return {};
     const Kernel::ActorState& actor = context.world.Actors()[static_cast<std::size_t>(index)];
     return Chat::AddChatBubble(
         context.world, context.chat,

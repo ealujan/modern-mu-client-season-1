@@ -129,7 +129,7 @@ TEST_F(CompleteGameFrameTest, EmptyTailPoolsAllowTheWholeWorldPassInBothReferenc
             scene.PrepareFrame();
             ASSERT_FALSE(scene.HoldsTheLastFrame());
             auto& canvas = target.BeginFrame(clock.Now());
-            scene.Render(canvas, 0.0f);
+            scene.Render(canvas);
             ASSERT_FALSE(scene.Failure().has_value()) << *scene.Failure();
             target.Present();
             if (frame == 0)
@@ -139,42 +139,20 @@ TEST_F(CompleteGameFrameTest, EmptyTailPoolsAllowTheWholeWorldPassInBothReferenc
                     ASSERT_TRUE(states.assets.fauna.TextureTable().Metadata(0x64).has_value());
                 }
                 ASSERT_FALSE(world.PoseCarry().bones.empty());
-                const auto bones = world.PoseCarry().bones;
                 ASSERT_TRUE(mirror.seen);
-                const float mirrorHeight = mirror.transform.position.z;
-                const auto originalFlares = FlareVertices(target.frames[0]);
-                ASSERT_FALSE(originalFlares.empty());
-                scene.PrepareFrame();
-                const auto random = cloth.random.State();
-                auto& intermediate = target.BeginFrame(clock.Now());
-                scene.Render(intermediate, 0.5f);
-                ASSERT_FALSE(scene.Failure().has_value()) << *scene.Failure();
-                target.Present();
-                EXPECT_EQ(world.PoseCarry().bones, bones);
-                EXPECT_EQ(cloth.random.State(), random);
-                EXPECT_FLOAT_EQ(mirror.transform.position.z, mirrorHeight);
-                const auto projectedFlares = FlareVertices(target.frames[1]);
-                ASSERT_EQ(projectedFlares.size(), originalFlares.size());
-                for (std::size_t vertex = 0; vertex < originalFlares.size(); ++vertex)
-                {
-                    EXPECT_EQ(projectedFlares[vertex].position, originalFlares[vertex].position);
-                    EXPECT_EQ(projectedFlares[vertex].uv, originalFlares[vertex].uv);
-                    EXPECT_EQ(projectedFlares[vertex].color, originalFlares[vertex].color);
-                }
+                ASSERT_FALSE(FlareVertices(target.frames[0]).empty());
             }
             clock.Advance(std::chrono::milliseconds(47));
-            // The two 40 ms steps the loop runs before the next draw, which is thus a frame of the original
-            // (OriginalFramesOfTheSteps). The test's butterfly was not created by 0x446120 and has no prepared model,
-            // so it is turned off before the step moves it.
+            // The test's butterfly was not created by 0x446120 and has no prepared model, so it is turned off before
+            // the step moves it.
             butterfly.active = 0;
             scene.Step(Client::Input::InputState{});
             scene.Step(Client::Input::InputState{});
             ASSERT_FALSE(scene.Failure().has_value()) << *scene.Failure();
         }
-        ASSERT_EQ(target.frames.size(), 3u);
+        ASSERT_EQ(target.frames.size(), 2u);
         EXPECT_TRUE(target.frames[0].presented);
         EXPECT_TRUE(target.frames[1].presented);
-        EXPECT_TRUE(target.frames[2].presented);
         scene.Leave();
     }
 }
@@ -245,7 +223,7 @@ TEST_P(CompleteWorldEntryTest, ARealWorldEntryRunsLogicBetweenCompleteFrames)
         ASSERT_FALSE(scene.Failure().has_value()) << *scene.Failure();
         scene.PrepareFrame();
         auto& canvas = target.BeginFrame(clock.Now());
-        scene.Render(canvas, 0.0f);
+        scene.Render(canvas);
         ASSERT_FALSE(scene.Failure().has_value()) << *scene.Failure();
         target.Present();
         clock.Advance(std::chrono::milliseconds(47));
@@ -284,7 +262,7 @@ TEST_P(CompleteWorldEntryTest, ARealWorldEntryRunsLogicBetweenCompleteFrames)
             scene.PrepareFrame();
             EXPECT_FALSE(scene.HoldsTheLastFrame());
             auto& transitioned = target.BeginFrame(clock.Now());
-            scene.Render(transitioned, 0.0f);
+            scene.Render(transitioned);
             ASSERT_FALSE(scene.Failure().has_value()) << *scene.Failure();
             target.Present();
         }

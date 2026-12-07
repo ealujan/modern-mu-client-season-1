@@ -702,8 +702,8 @@ public:
     PortraitDrawing& operator=(PortraitDrawing&&) = delete;
     ~PortraitDrawing() = default;
 
-    // With `cloth` of the frame's rand(): the game's or, between frames, its copy.
-    Client::Messenger::LetterPortraitDraw Draw(Client::Models::ClothWorld& cloth, bool originalFrame)
+    // With `cloth` of the frame's rand().
+    Client::Messenger::LetterPortraitDraw Draw(Client::Models::ClothWorld& cloth)
     {
         ActorState& hero = m_game.Hero();
         m_hud.emplace(Client::Ui::GameHudContext{.world = m_game.world,
@@ -727,7 +727,6 @@ public:
         draw.characters.effects = &m_game.world.Map().effects;
         draw.characters.effectSpawner = &effectSpawner;
         draw.helperModels = &m_game.drawn;
-        draw.originalFrame = originalFrame;
         return draw;
     }
 
@@ -812,8 +811,8 @@ TEST_F(LetterPortraitTest, ThePortraitModelDrawsTheHelperAndThenTheCharacterOver
         ASSERT_EQ(game->cloth.random.State(), twin->cloth.random.State());
 
         PortraitDrawing drawing(*game);
-        const auto drawn = Client::Messenger::DrawThePortraitModel(game->portrait, pass.Value(),
-                                                                   drawing.Draw(game->cloth, true), resources);
+        const auto drawn =
+            Client::Messenger::DrawThePortraitModel(game->portrait, pass.Value(), drawing.Draw(game->cloth), resources);
         ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
         ASSERT_EQ(drawing.flushes.size(), 2u);
         EXPECT_EQ(drawing.flushes[0], std::make_pair(std::string("2d"), std::size_t{0}));
@@ -826,7 +825,7 @@ TEST_F(LetterPortraitTest, ThePortraitModelDrawsTheHelperAndThenTheCharacterOver
 
         // By hand: 0x445260(helper, 1) draws one; 0x50ba30, its own.
         PortraitDrawing manual(*twin);
-        const Client::Messenger::LetterPortraitDraw draw = manual.Draw(twin->cloth, true);
+        const Client::Messenger::LetterPortraitDraw draw = manual.Draw(twin->cloth);
         manual.models.Begin(pass.Value());
         const CrtRandom beforeHelper = twin->cloth.random;
         ASSERT_TRUE(Client::Pets::DrawTheHelperOutsideTheTable(
@@ -861,7 +860,7 @@ TEST_F(LetterPortraitTest, ABlankPortraitIsABlackBoxWithTheLogo)
     PortraitDrawing drawing(*game);
     const CrtRandom before = game->cloth.random;
     const auto resources = game->Resources();
-    ASSERT_TRUE(Client::Messenger::DrawTheLetterPortrait(part, drawing.Draw(game->cloth, true), resources).HasValue());
+    ASSERT_TRUE(Client::Messenger::DrawTheLetterPortrait(part, drawing.Draw(game->cloth), resources).HasValue());
     const std::vector<SpriteQuad> black = QuadsOf(drawing.sprites, std::nullopt);
     ASSERT_EQ(black.size(), 1u);
     EXPECT_EQ(black[0].color, (Client::Render::Color{.red = 0.0f, .green = 0.0f, .blue = 0.0f, .alpha = 1.0f}));
@@ -907,8 +906,7 @@ TEST_F(LetterPortraitTest, TheWholePortraitDrawsTheModelAndThenItsHelp)
             part->actor = std::shared_ptr<void>(&game->portrait, [](void*) {});
             PortraitDrawing drawing(*game);
             const auto resources = game->Resources();
-            const auto drawn =
-                Client::Messenger::DrawTheLetterPortrait(*part, drawing.Draw(game->cloth, true), resources);
+            const auto drawn = Client::Messenger::DrawTheLetterPortrait(*part, drawing.Draw(game->cloth), resources);
             ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
             ASSERT_EQ(drawing.flushes.size(), 2u);
             EXPECT_GT(drawing.models.Vertices().size(), 0u);
@@ -946,38 +944,6 @@ TEST_F(LetterPortraitTest, TheWholePortraitDrawsTheModelAndThenItsHelp)
             }
             EXPECT_EQ(game->world.Hud().tooltip.next, 3);
         }
-    }
-}
-
-// An intermediate MuRet draw draws a copy of the portrait with the copy of the frame's rand(): the character, the horse
-// and its mark stay as the original's last frame left them, and the game's rand() does not move.
-TEST_F(LetterPortraitTest, AnIntermediateDrawLeavesThePortraitAsTheLastFrameLeftIt)
-{
-    for (const std::uint8_t map : {std::uint8_t{0}, std::uint8_t{2}})
-    {
-        SCOPED_TRACE(map);
-        auto game = Riding(map);
-        ASSERT_FALSE(HasFatalFailure());
-        Client::Ui::OldPortraitPart part;
-        part.action = 0x7a;
-        part.zoom = 1.0f;
-        part.actor = std::shared_ptr<void>(&game->portrait, [](void*) {});
-        game->portrait.actor.animation.frame = 3.0f;
-        const LetterPortrait before = game->portrait;
-        const CrtRandom random = game->cloth.random;
-        Client::Models::ClothWorld projected = game->cloth;
-        PortraitDrawing drawing(*game);
-        const auto resources = game->Resources();
-        ASSERT_TRUE(
-            Client::Messenger::DrawTheLetterPortrait(part, drawing.Draw(projected, false), resources).HasValue());
-        EXPECT_GT(drawing.models.Vertices().size(), 0u);
-        EXPECT_EQ(game->cloth.random.State(), random.State());
-        EXPECT_EQ(game->portrait.frameMark, before.frameMark);
-        EXPECT_EQ(game->portrait.actor.animation.frame, before.actor.animation.frame);
-        EXPECT_EQ(game->portrait.actor.byte3e4, before.actor.byte3e4);
-        EXPECT_EQ(game->portrait.helper.seen, before.helper.seen);
-        EXPECT_EQ(game->portrait.helper.scale, before.helper.scale);
-        EXPECT_EQ(game->portrait.helper.position, before.helper.position);
     }
 }
 

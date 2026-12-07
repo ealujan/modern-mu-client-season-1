@@ -238,7 +238,7 @@ TEST(GameModelEffectsTest, TheShortBowTrailDrawsPiercingBmdInBothNativePasses)
         Client::Render::ModelBatch batch;
         batch.Begin(Client::Render::Pass3D{});
         const auto drawn = Client::Effects::DrawGameModelEffects(batch, models, std::span(&trail, 1), frustum, nullptr,
-                                                                 Client::Core::Duration{}, 1, mode);
+                                                                 Client::Core::Duration{}, mode);
         ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
         EXPECT_TRUE(trail.seen);
         ASSERT_FALSE(models.found.empty());
@@ -249,7 +249,7 @@ TEST(GameModelEffectsTest, TheShortBowTrailDrawsPiercingBmdInBothNativePasses)
     Client::Render::ModelBatch filtered;
     filtered.Begin(Client::Render::Pass3D{});
     ASSERT_TRUE(Client::Effects::DrawGameModelEffects(filtered, models, std::span(&trail, 1), frustum, nullptr,
-                                                      Client::Core::Duration{}, 1, 1)
+                                                      Client::Core::Duration{}, 1)
                     .HasValue());
     EXPECT_TRUE(filtered.Vertices().empty());
 }

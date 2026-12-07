@@ -1,7 +1,6 @@
 #pragma once
 
 #include "GameApi.h"
-#include "Models/Animation.h"
 #include "Models/IModelLibrary.h"
 #include "Camera/GameCamera.h"
 
@@ -109,7 +108,7 @@ public:
     // which is not darkened, and the rest) and the notice. On each original frame, the camera and 0x5fbb00's trapezoid
     // (0x63475c), which it leaves in RuntimeStates for the game's first step; if the trapezoid errors, the frame stops
     // and the scene stays in Failure.
-    void Render(Render::Frame::SceneCanvas& canvas, float alpha) override;
+    void Render(Render::Frame::SceneCanvas& canvas) override;
     // Releases its slots.
     void Leave() override;
     // WorldLoading after entering. If the session fails, the scene does not leave: it opens notice 0x70.
@@ -218,14 +217,12 @@ private:
     // 0x63e430 at the end of the window's step, which only runs with it on top: the window's class and the extra
     // advance: with a notice on top it only advances from 0x508ea0.
     void StepThePreview();
-    void DrawTheCreateWindow(Render::Frame::SceneCanvas& canvas, float alpha);
-    // 0x505820 with a character being drawn, `frames` times (Actors/FullSetScan.h), on WorldState: what the last one
-    // returns, which reads the effects tail's full set.
-    Actors::FullSetScan ScanTheCharacter(const Kernel::CharacterAppearance& appearance, int frames);
-    // 0x635ae0 (0x6346ca) and 0x5fbb00 (0x63475c) on each original frame the clock counts, one after the other; an
-    // intermediate draw only queries the camera. With a trapezoid error it leaves m_failure.
-    [[nodiscard]] Render::Camera3D StepTheCameraAndTheTrapezoid(const Camera::GameCameraInput& input,
-                                                                Core::Duration clock);
+    void DrawTheCreateWindow(Render::Frame::SceneCanvas& canvas);
+    // 0x505820 with a character being drawn (Actors/FullSetScan.h), on WorldState: it reads the effects tail's full
+    // set.
+    Actors::FullSetScan ScanTheCharacter(const Kernel::CharacterAppearance& appearance);
+    // 0x635ae0 (0x6346ca) and 0x5fbb00 (0x63475c), one after the other. With a trapezoid error it leaves m_failure.
+    [[nodiscard]] Render::Camera3D StepTheCameraAndTheTrapezoid(const Camera::GameCameraInput& input);
     // Whether world 54 runs: with WorldState, the cloth, the selection initialized and map 54 current.
     [[nodiscard]] bool HasTheWorld() const;
     // The world's time base, or the original's without the world.
@@ -268,8 +265,7 @@ private:
     // 0x50db57..0x510a7a with a list character, after its body; an error stays in m_failure.
     void DrawTheTail(Render::Frame::SceneCanvas& canvas, Kernel::ActorState& actor, std::size_t slot,
                      const Actors::Drawing::DrawnCharacter& drawn, Kernel::PoseBuffer& poseCarry,
-                     const Actors::Drawing::ItemDrawContext& itemContext, const Actors::FullSetScan& scan,
-                     bool originalFrame);
+                     const Actors::Drawing::ItemDrawContext& itemContext, const Actors::FullSetScan& scan);
     // The game cursor (0x5ac2d0) at the end of the UI, also with the notice before the list.
     void DrawTheCursor(Render::Frame::SceneCanvas& canvas) const;
     // 0x634949..0x63495f: the notices and the old area, before the UI.
@@ -311,14 +307,6 @@ private:
     // An explicit fallback for tests without a full context; main always provides both globals.
     Camera::GameCamera m_localCamera;
     Camera::GameCameraInput m_localCameraInput;
-    Models::OriginalFrameCarry m_cameraFrames;
-    // 0x505820's original frames since the draw (0x50c91e), like the camera's.
-    Models::OriginalFrameCarry m_fullSetScanFrames;
-    Models::OriginalFrameCarry m_previewDrawFrames;
-    // World 54's original frames since the draw: with zero, the draw goes on copies.
-    Models::OriginalFrameCarry m_worldFrames;
-    // Those of the notices and the old area (0x554810 and 0x5554e0), the same.
-    Models::OriginalFrameCarry m_messageFrames;
     Render::Camera3D m_previewCamera;
     Session::CharacterStepHooks m_stepHooks;
     Session::CharacterDrawHooks m_characterDrawHooks;
@@ -329,7 +317,7 @@ private:
     Session::ServerSession* m_session;
     Assets::SceneTextures m_textures;
     Assets::SceneTextures m_windowTextures;
-    // World 54 (P-C50): the tiles, the Object55 models, the sprites and the intermediate draws' copies.
+    // World 54 (P-C50): the tiles, the Object55 models and the sprites.
     FrontEnd::SelectionWorld m_world;
     // The last frame's trapezoid and range, those of the terrain and objects pass.
     Terrain::TerrainPolygon m_polygon{};
@@ -354,7 +342,6 @@ private:
     FrontEnd::SelectionModels m_selectionModels;
     // An adapter without SelectionState: main keeps the NewFace in the durable selection state.
     FrontEnd::CreatePreview m_preview;
-    bool m_previewAdvanced = false;
     bool m_charactersPrepared = false;
     Input::DoubleClick m_doubleClick;
     std::vector<Character> m_characters;

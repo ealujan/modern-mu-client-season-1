@@ -755,11 +755,8 @@ Core::Expected<void, std::string> DrawTheVolume(Frame& frame)
     const std::int32_t barX = x + VolumeBarOffset + width;
     const std::int32_t barY = VolumeBarTop;
     Ui::GameUiState& ui = frame.context.world.GameUi();
-    if (!frame.context.projecting)
-    {
-        ui.volumeBarX = barX;
-        ui.volumeBarY = barY;
-    }
+    ui.volumeBarX = barX;
+    ui.volumeBarY = barY;
     sprites.SetColor(FrameGrey);
     sprites.ColorQuad(static_cast<float>(barX), static_cast<float>(barY), VolumeBarWidth, VolumeBarHeight);
     sprites.SetColor(Black);
@@ -849,8 +846,7 @@ void DrawTheArrow(Frame& frame, bool atTheEnd, int left, int right, float x, flo
         else
         {
             sprites.SetColor(ArrowPressed);
-            if (!frame.context.projecting)
-                click = false;
+            click = false;
         }
     }
     sprites.RotatedQuad(ArrowSlot, x, ArrowY, ArrowWidth, ArrowHeight, degrees);
@@ -1607,15 +1603,11 @@ std::optional<JewelDrawing> JewelDrawingOf(std::int32_t id)
 template <typename Setup> void DrawTheDialogEdit(Frame& frame, Setup setup)
 {
     Ui::ChatInputState& input = frame.context.world.ChatInput();
-    Ui::OldEdit copy = input.dialogEdit;
-    Ui::OldEdit& edit = frame.context.projecting ? copy : input.dialogEdit;
+    Ui::OldEdit& edit = input.dialogEdit;
     setup(edit);
     // 0x4682f1..0x4682f7: the focus also leaves the EDIT's id (7) in 0x5762ec0, the list that takes the arrows.
-    if (!frame.context.projecting)
-    {
-        input.focus = Ui::ChatFocus::Dialog;
-        frame.context.world.GameUi().focusedList = edit.base.id;
-    }
+    input.focus = Ui::ChatFocus::Dialog;
+    frame.context.world.GameUi().focusedList = edit.base.id;
     const Ui::OldWindowDrawContext drawing{.sprites = frame.context.sprites,
                                            .text = frame.context.text,
                                            .dcFont = frame.context.hud.dcFont,
@@ -1691,9 +1683,8 @@ void DrawTheYesNoBox(Frame& frame)
 }
 
 // 0x630818..0x63084c and 0x630af0..0x630cb8: the generic OK's frame, the number EDIT with the normal blend
-// (0x620a00(1) and 0x620980 around its drawing, 0x468320) and the narrow yes and no. What the original sets on the
-// EDIT every frame is also written in an intermediate drawing (they are the same values); its drawings (+0x80, the
-// cursor blink) count only the original's, and 0x5762ec0 keeps its id (0x4682a0).
+// (0x620a00(1) and 0x620980 around its drawing, 0x468320) and the narrow yes and no. Each frame sets the EDIT again
+// and counts its drawings (+0x80, the cursor blink); with the focus, 0x5762ec0 keeps its id (0x4682a0).
 void DrawTheNumberBox(Frame& frame)
 {
     Quad(frame, MessageBoxSlot, BoxLeft, BoxTop, BoxWidth, GenericBoxHeight, MessageBoxDu, 1.0f);
@@ -1712,14 +1703,12 @@ void DrawTheNumberBox(Frame& frame)
         frame.context.world.GameUi().focusedList = field.base.id;
     Render::SpriteBatch& sprites = frame.context.sprites;
     sprites.SetBlend(BlendMode::Alpha);
-    Ui::OldEdit projected = field;
     Ui::OldDraw::DrawTheOldEdit(Ui::OldWindowDrawContext{.sprites = sprites,
                                                          .text = frame.context.text,
                                                          .dcFont = frame.context.hud.dcFont,
                                                          .textColors = frame.context.hud.textColors,
                                                          .arrowHeld = frame.context.arrowHeld},
-                                frame.context.projecting ? projected : field,
-                                input.focus == Ui::ChatFocus::NumberField);
+                                field, input.focus == Ui::ChatFocus::NumberField);
     sprites.SetBlend(BlendMode::Opaque);
     const std::uint16_t yes = MouseIn(frame, NarrowYesLeft, OkTop, NarrowYesRight, OkBottom) ? OkHoverSlot : OkSlot;
     Quad(frame, yes, NarrowYesX, OkY, NarrowWidth, OkHeight, OkDu, OkDv);

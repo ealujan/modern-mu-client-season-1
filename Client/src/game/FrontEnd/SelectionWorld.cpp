@@ -159,19 +159,6 @@ std::optional<glm::vec2> SelectionTextureLibrary::TextureSize(Render::TextureSlo
     return m_world.TextureSize(slot);
 }
 
-// A single owner per intermediate draw: all the services lend these same copies.
-struct SelectionWorld::Projection
-{
-    Terrain::TerrainLighting lighting{};
-    Models::ClothWorld cloth{.random = Crt::CrtRandom{}};
-    Particles::Particles particles{};
-    Effects::ModelEffects effects{};
-    std::vector<Kernel::WorldObject> objects{};
-    Kernel::GameDrawTailState tail{};
-    Actors::Drawing::GameItemRenderState items{};
-    Kernel::ObjectModelStepState modelState{};
-};
-
 SelectionWorld::SelectionWorld(Render::ITextureStore& store, Core::Log& log)
     : m_store(store), m_log(log), m_tiles(store)
 {
@@ -216,10 +203,6 @@ void SelectionWorld::Release()
     m_models.Release();
     m_modelsMap.reset();
     m_sprites.Clear();
-    m_spriteReplay.Clear();
-    m_spriteReplayValid = false;
-    m_projection.reset();
-    m_projecting = false;
 }
 
 bool SelectionWorld::IsLoaded() const
@@ -372,81 +355,62 @@ Core::Expected<void, std::string> SelectionWorld::StepParticles(Kernel::WorldSta
 }
 
 void SelectionWorld::BeginFrame(Kernel::WorldState& world, const SelectionWorldStates& states,
-                                Terrain::TerrainLighting& dynamicLighting, Models::ClothWorld& cloth, int frames)
+                                Terrain::TerrainLighting& dynamicLighting, Models::ClothWorld& cloth)
 {
     m_world = &world;
     m_objects = &states.objects;
     m_dynamicLighting = &dynamicLighting;
     m_cloth = &cloth;
-    m_projecting = frames == 0;
-    if (!m_projecting)
-    {
-        return;
-    }
-    if (!m_projection)
-    {
-        m_projection = std::make_unique<Projection>();
-    }
-    m_projection->lighting = dynamicLighting;
-    m_projection->cloth = cloth;
-    m_projection->particles = world.Particles();
-    m_projection->effects = world.Map().effects;
-    m_projection->objects = world.Map().objects;
-    m_projection->tail = world.DrawTail();
-    m_projection->items = world.ItemRender();
-    m_projection->modelState = states.objects.modelState;
-    // The intermediate draw's sprites come from the last original frame's sample (0x549510).
-    m_projectedSprites.Clear();
 }
 
 Terrain::TerrainLighting& SelectionWorld::FrameLighting()
 {
-    return m_projecting ? m_projection->lighting : *m_dynamicLighting;
+    return *m_dynamicLighting;
 }
 
 Crt::CrtRandom& SelectionWorld::FrameRandom()
 {
-    return m_projecting ? m_projection->cloth.random : m_cloth->random;
+    return m_cloth->random;
 }
 
 Models::ClothWorld& SelectionWorld::FrameCloth()
 {
-    return m_projecting ? m_projection->cloth : *m_cloth;
+    return *m_cloth;
 }
 
 Actors::Drawing::GameItemRenderState& SelectionWorld::FrameItemRender()
 {
-    return m_projecting ? m_projection->items : m_world->ItemRender();
+    return m_world->ItemRender();
 }
 
 Kernel::ObjectModelStepState& SelectionWorld::FrameModelState()
 {
-    return m_projecting ? m_projection->modelState : m_objects->modelState;
+    return m_objects->modelState;
 }
 
 Particles::Particles& SelectionWorld::FrameParticles()
 {
-    return m_projecting ? m_projection->particles : m_world->Particles();
+    return m_world->Particles();
 }
 
 Effects::ModelEffects& SelectionWorld::FrameEffects()
 {
-    return m_projecting ? m_projection->effects : m_world->Map().effects;
+    return m_world->Map().effects;
 }
 
 std::span<Kernel::WorldObject> SelectionWorld::FrameObjects()
 {
-    return m_projecting ? std::span(m_projection->objects) : std::span(m_world->Map().objects);
+    return m_world->Map().objects;
 }
 
 Kernel::GameDrawTailState& SelectionWorld::FrameTail()
 {
-    return m_projecting ? m_projection->tail : m_world->DrawTail();
+    return m_world->DrawTail();
 }
 
 Particles::FrameSprites& SelectionWorld::FrameSprites()
 {
-    return m_projecting ? m_projectedSprites : m_sprites;
+    return m_sprites;
 }
 
 Core::Expected<void, std::string> SelectionWorld::DrawTerrain(Kernel::WorldState& world,
@@ -504,7 +468,7 @@ Core::Expected<void, std::string> SelectionWorld::DrawObjects(Kernel::WorldState
     const auto systemTime =
         static_cast<std::uint32_t>(std::chrono::duration_cast<std::chrono::milliseconds>(frame.frameClock).count());
     const Kernel::GameObjectPass pass{.map = map,
-                                      .originalFrame = frame.frames > 0,
+                                      .originalFrame = true,
                                       .random = &FrameRandom(),
                                       .worldClock = clock,
                                       .particles = &FrameParticles(),
@@ -543,7 +507,7 @@ Core::Expected<void, std::string> SelectionWorld::DrawAfterCharacters(Kernel::Wo
     if (auto ribbons = Effects::DrawRibbons(frame.batch, tail.ribbons); !ribbons.HasValue())
         return ribbons;
     // 0x53c6a0(0)
-    const Joints::JointDrawResources joints{FrameRandom(), FrameSprites(), frame.frames > 0, clock, &world.Time()};
+    const Joints::JointDrawResources joints{FrameRandom(), FrameSprites(), true, clock, &world.Time()};
     if (auto drawn = Joints::DrawJoints(frame.batch, tail.joints, 0, joints); !drawn.HasValue())
         return drawn;
     // 0x52d620(0): the model effects; the scene 4 butterfly comes out with +0x58 = −2 (0x600328).
@@ -563,22 +527,12 @@ Core::Expected<void, std::string> SelectionWorld::DrawAfterCharacters(Kernel::Wo
     resources.time = &world.Time();
     const Terrain::SphereFrustum frustum = Terrain::SphereFrustumOf(frame.batch.Pass().view, camera);
     if (auto drawn = Effects::DrawGameModelEffects(frame.batch, m_models, FrameEffects().Effects(), frustum,
-                                                   &FrameLighting(), frame.frameClock, 0, resources, 0);
+                                                   &FrameLighting(), frame.frameClock, resources, 0);
         !drawn.HasValue())
     {
         return Core::Unexpected(drawn.Error() + ", en la selección");
     }
-    // 0x549510: sets +0x16c of the live sprites. An intermediate draw repeats the last original
-    // frame's sample.
-    if (frame.frames > 0)
-    {
-        m_spriteReplay = m_sprites;
-        m_spriteReplayValid = true;
-    }
-    else if (m_spriteReplayValid)
-    {
-        m_projectedSprites = m_spriteReplay;
-    }
+    // 0x549510: sets +0x16c of the live sprites.
     FrameSprites().MarkSeen();
     static_cast<void>(world);
     return {};

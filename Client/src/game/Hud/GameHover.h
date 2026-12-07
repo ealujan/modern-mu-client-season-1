@@ -71,10 +71,6 @@ struct GameHoverContext
     bool altDown = false;
     Render::SpriteBatch& sprites;
     Render::Frame::ITextDrawer& text;
-    // A MuRet intermediate drawing does not write the bubbles (0x557170): the bubbles' drawing reads a copy of the
-    // table from the original's last frame, which is the one that writes them. The rest of the state it writes reaches
-    // it in copies.
-    bool projecting = false;
     // Text.bmd: the bubble's guild positions (0x556dd0).
     const Tables::TextTable* texts = nullptr;
     // What a floor item's name reads (0x5ba790): Item.bmd, Text.bmd, Skill.bmd and the sets, the mouse and the same

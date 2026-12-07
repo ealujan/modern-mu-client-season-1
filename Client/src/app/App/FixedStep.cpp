@@ -5,7 +5,6 @@
 
 #include <algorithm>
 #include <chrono>
-#include <cmath>
 #include <cstdint>
 
 namespace Client::App
@@ -29,14 +28,6 @@ int FixedStep::Advance(Core::Duration frameTime)
     const std::int64_t steps = m_accumulated / Second;
     m_accumulated -= steps * Second;
     return static_cast<int>(steps);
-}
-
-float FixedStep::Alpha() const
-{
-    // A double is precise enough for a step's nanoseconds; the resulting float can round to 1, and the clamp keeps it
-    // below.
-    const double fraction = static_cast<double>(m_accumulated) / static_cast<double>(Second);
-    return std::min(static_cast<float>(fraction), std::nextafter(1.0f, 0.0f));
 }
 
 Core::Duration FixedStep::Accumulated() const

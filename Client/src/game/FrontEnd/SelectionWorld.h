@@ -38,7 +38,6 @@
 #include <cstdint>
 #include <filesystem>
 #include <functional>
-#include <memory>
 #include <optional>
 #include <span>
 #include <string>
@@ -48,8 +47,7 @@
 // effects of 0x52d220 (the butterfly 0xae) and the joints of 0x53c670. The draw: the terrain, the grass and the
 // marks of 0x5fc260(0); the objects of 0x6046a0 with their cases of 0x425260; the ribbons, the joints(0), the
 // model effects(0) and 0x549510 after the characters; and in the eye pass the sprites, the
-// particles and the numbers. A MuRet intermediate draw (without an original frame) runs on copies:
-// it takes no CRT rand() and does not change the step state. Contract: 06 § El mundo de la selección.
+// particles and the numbers. Contract: 06 § El mundo de la selección.
 namespace Client::Actors::Drawing
 {
 struct GameItemRenderState;
@@ -111,8 +109,6 @@ struct SelectionWorldFrame
     const Terrain::TerrainPolygon& polygon;
     const Terrain::TerrainRange& range;
     Core::Duration frameClock;
-    // The original frames the draw clock counts; with 0 everything goes on the projection.
-    int frames = 1;
     float fixedHeight = Terrain::FixedCornerHeight;
     std::function<void()> flushModels{};
 };
@@ -157,18 +153,17 @@ public:
                                                                   Crt::CrtRandom& random, float worldClock,
                                                                   const std::function<double(float, float)>& height);
 
-    // At the start of a draw: with zero frames it copies what the draw changes (the dynamic light, the rand(), the
-    // particles, the effects, the objects, the tail, the items' globals and the unlit meshes); with frames,
-    // it lends the world's. The list's characters (0x50ba30) use the same ones.
+    // At the start of a draw: what the draw changes (the dynamic light, the rand(), the particles, the effects, the
+    // objects, the tail and the items' globals), the world's. The list's characters (0x50ba30) use the same ones.
     void BeginFrame(Kernel::WorldState& world, const SelectionWorldStates& states,
-                    Terrain::TerrainLighting& dynamicLighting, Models::ClothWorld& cloth, int frames);
+                    Terrain::TerrainLighting& dynamicLighting, Models::ClothWorld& cloth);
     [[nodiscard]] Terrain::TerrainLighting& FrameLighting();
     [[nodiscard]] Crt::CrtRandom& FrameRandom();
     [[nodiscard]] Models::ClothWorld& FrameCloth();
     [[nodiscard]] Particles::Particles& FrameParticles();
     [[nodiscard]] Effects::ModelEffects& FrameEffects();
     [[nodiscard]] Kernel::GameDrawTailState& FrameTail();
-    // The frame's sprite table (0x5491e0): the world's, or the projected one in an intermediate draw.
+    // The frame's sprite table (0x5491e0).
     [[nodiscard]] Particles::FrameSprites& FrameSprites();
     [[nodiscard]] Actors::Drawing::GameItemRenderState& FrameItemRender();
     [[nodiscard]] Kernel::ObjectModelStepState& FrameModelState();
@@ -198,7 +193,6 @@ public:
                                                             std::span<const Kernel::DamageNumberState> damage);
 
 private:
-    struct Projection;
     [[nodiscard]] std::span<Kernel::WorldObject> FrameObjects();
 
     Render::ITextureStore& m_store;
@@ -210,11 +204,6 @@ private:
     Particles::FrameSprites m_sprites;
     // What each joint's own step left for the draw, for the 60 FPS steps up to the next mark (Joints/JointPace.h).
     Joints::JointEmissions m_jointEmissions;
-    Particles::FrameSprites m_spriteReplay;
-    bool m_spriteReplayValid = false;
-    Particles::FrameSprites m_projectedSprites;
-    std::unique_ptr<Projection> m_projection;
-    bool m_projecting = false;
     Kernel::WorldState* m_world = nullptr;
     WorldObjects::WorldObjectsState* m_objects = nullptr;
     Terrain::TerrainLighting* m_dynamicLighting = nullptr;

@@ -340,11 +340,8 @@ address	file	function	what	class	test
 0x505820	game/Actors/FullSetScan.cpp	ScanTheDrawnCharacter	the full set's scan in the login and the selection, once per drawn frame	hidden-counter	-
 0x497c10	game/Messenger/LetterPortrait.cpp	DrawTheLetterPortrait	the portrait's own step on every draw with the world's time, or a projected copy between original frames; its amounts are CharacterStep.cpp's rows	stage	-
 0x497c10	game/Scenes/GameInterfacePass.cpp	LetterPortraitDrawOf	the portrait's pace, once per draw on an original frame	none	-
-0x635ae0	game/Scenes/GameDrawStages.cpp	CameraOfTheFrame	the camera's step on every draw with the world's time, or the last one's camera without an original frame	stage	-
+0x635ae0	game/Scenes/GameDrawStages.cpp	CameraOfTheFrame	the camera's step on every draw with the world's time	stage	-
 0x5fb570	game/Scenes/GameDrawStages.cpp	PolygonOfTheFrame	the terrain polygon the frame's camera leaves, on every draw	none	-
-0x0	game/Scenes/GameDrawStages.cpp	CountTheOriginalFrames	MuRet's count of the original frames a draw stands for: one per draw at 60	none	-
-0x0	game/Scenes/GameSceneProjection.cpp	PrepareDrawProjection	the projection copies of a draw without an original frame, which the 60 pace never makes	none	-
-0x549510	game/Scenes/GameSceneTail.cpp	MarkTheSpritesSeen	the sprites' seen mark; a draw without an original frame replays the last one's sprites	none	-
 0x63750d	game/Scenes/GameSceneTail.cpp	RunTheEyePasses	the tail's passes on every draw; their emissions are rows of their own	none	-
 0x600436	game/Monsters/Drawing/MonsterDrawing.cpp	DrawTheBodyCases	the body's cases on every draw with the world's joints, or a projected copy between original frames; their emissions are MonsterBody*.cpp's rows	stage	-
 0x416a20	game/Pets/DarkSpirit.cpp	SpreadTheRavensStep	what the raven's step on a 40 ms mark moved, turned and animated, kept a step's share at a time; perched or after the jump, where the step left it	rate	DarkSpiritTest.AtSixtyTheRavenFliesInEveryStep

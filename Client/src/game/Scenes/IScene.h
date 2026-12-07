@@ -24,8 +24,7 @@ public:
     virtual Core::Expected<void, std::string> Enter() = 0;
     // One logic step, 25 per second (02 § El ritmo).
     virtual void Step(const Input::InputState& input) = 0;
-    // alpha in [0, 1), like ILoopClient::Render's.
-    virtual void Render(Render::Frame::SceneCanvas& canvas, float alpha) = 0;
+    virtual void Render(Render::Frame::SceneCanvas& canvas) = 0;
     // What the original's draw reads first to decide whether it draws and presents, even if it then does not: the game
     // reads the wait counter through the protection table (0x6371b7..0x637229) and above 30 returns 0. SceneManager
     // calls it once per frame: at the first HoldsTheLastFrame query, which only reads the decision, or in Render if
@@ -51,9 +50,6 @@ public:
     // while connecting, a blocking connect in the original (Q-C85), or the game while waiting for the world (what
     // PrepareFrame decided).
     [[nodiscard]] virtual bool HoldsTheLastFrame() const = 0;
-    // SceneManager notifies when its HoldsTheLastFrame query returns true. The notice can repeat and must be
-    // idempotent.
-    virtual void OnFrameHeld() {}
     // What the original runs in the step or the draw and the scene lacks, with the address: the game reaching a stage
     // of its draw MuRet does not port (GameScene). SceneManager checks it after each Step and each Render, stores it as
     // its Failure and main.cpp closes with the error.

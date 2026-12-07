@@ -2296,6 +2296,15 @@ start	volume	5
 34	play-sound	0x246
 34	play-sound	0x246
 34	play-sound	0x19
+35	stop-sound	0x00 rewind
+35	stop-sound	0x01 rewind
+35	stop-sound	0x03 rewind
+35	stop-sound	0x02 rewind
+35	stop-sound	0x05 rewind
+35	stop-sound	0x06 rewind
+35	stop-sound	0x07 rewind
+35	stop-sound	0x14 rewind
+35	stop-music	
 36	stop-sound	0x00 rewind
 36	stop-sound	0x01 rewind
 36	stop-sound	0x03 rewind
@@ -2304,7 +2313,6 @@ start	volume	5
 36	stop-sound	0x06 rewind
 36	stop-sound	0x07 rewind
 36	stop-sound	0x14 rewind
-36	stop-music	
 37	stop-sound	0x00 rewind
 37	stop-sound	0x01 rewind
 37	stop-sound	0x03 rewind
@@ -2339,6 +2347,13 @@ start	volume	5
 40	stop-sound	0x06 rewind
 40	stop-sound	0x07 rewind
 40	stop-sound	0x14 rewind
+41	play-sound	0x00 loop
+41	stop-sound	0x03 rewind
+41	stop-sound	0x02 rewind
+41	stop-sound	0x05 rewind
+41	stop-sound	0x06 rewind
+41	stop-sound	0x07 rewind
+41	stop-sound	0x14 rewind
 42	play-sound	0x00 loop
 42	stop-sound	0x03 rewind
 42	stop-sound	0x02 rewind
@@ -2381,6 +2396,13 @@ start	volume	5
 47	stop-sound	0x06 rewind
 47	stop-sound	0x07 rewind
 47	stop-sound	0x14 rewind
+48	play-sound	0x00 loop
+48	stop-sound	0x03 rewind
+48	stop-sound	0x02 rewind
+48	stop-sound	0x05 rewind
+48	stop-sound	0x06 rewind
+48	stop-sound	0x07 rewind
+48	stop-sound	0x14 rewind
 49	play-sound	0x00 loop
 49	stop-sound	0x03 rewind
 49	stop-sound	0x02 rewind
@@ -2423,6 +2445,13 @@ start	volume	5
 54	stop-sound	0x06 rewind
 54	stop-sound	0x07 rewind
 54	stop-sound	0x14 rewind
+55	play-sound	0x00 loop
+55	stop-sound	0x03 rewind
+55	stop-sound	0x02 rewind
+55	stop-sound	0x05 rewind
+55	stop-sound	0x06 rewind
+55	stop-sound	0x07 rewind
+55	stop-sound	0x14 rewind
 56	play-sound	0x00 loop
 56	stop-sound	0x03 rewind
 56	stop-sound	0x02 rewind
@@ -2466,6 +2495,13 @@ start	volume	5
 61	stop-sound	0x06 rewind
 61	stop-sound	0x07 rewind
 61	stop-sound	0x14 rewind
+62	play-sound	0x00 loop
+62	stop-sound	0x03 rewind
+62	stop-sound	0x02 rewind
+62	stop-sound	0x05 rewind
+62	stop-sound	0x06 rewind
+62	stop-sound	0x07 rewind
+62	stop-sound	0x14 rewind
 63	play-sound	0x00 loop
 63	stop-sound	0x03 rewind
 63	stop-sound	0x02 rewind
@@ -2509,6 +2545,13 @@ start	volume	5
 68	stop-sound	0x06 rewind
 68	stop-sound	0x07 rewind
 68	stop-sound	0x14 rewind
+69	play-sound	0x00 loop
+69	stop-sound	0x03 rewind
+69	stop-sound	0x02 rewind
+69	stop-sound	0x05 rewind
+69	stop-sound	0x06 rewind
+69	stop-sound	0x07 rewind
+69	stop-sound	0x14 rewind
 70	play-sound	0x00 loop
 70	stop-sound	0x03 rewind
 70	stop-sound	0x02 rewind
@@ -2557,6 +2600,13 @@ start	volume	5
 75	stop-sound	0x06 rewind
 75	stop-sound	0x07 rewind
 75	stop-sound	0x14 rewind
+76	play-sound	0x00 loop
+76	stop-sound	0x03 rewind
+76	stop-sound	0x02 rewind
+76	stop-sound	0x05 rewind
+76	stop-sound	0x06 rewind
+76	stop-sound	0x07 rewind
+76	stop-sound	0x14 rewind
 77	play-sound	0x00 loop
 77	stop-sound	0x03 rewind
 77	stop-sound	0x02 rewind
@@ -2592,6 +2642,13 @@ start	volume	5
 81	stop-sound	0x06 rewind
 81	stop-sound	0x07 rewind
 81	stop-sound	0x14 rewind
+82	play-sound	0x00 loop
+82	stop-sound	0x03 rewind
+82	stop-sound	0x02 rewind
+82	stop-sound	0x05 rewind
+82	stop-sound	0x06 rewind
+82	stop-sound	0x07 rewind
+82	stop-sound	0x14 rewind
 83	play-sound	0x00 loop
 83	stop-sound	0x03 rewind
 83	stop-sound	0x02 rewind
@@ -2639,6 +2696,14 @@ start	volume	5
 89	release	
 89	stop-sound	0x99 rewind
 89	stop-sound	0x9e rewind
+89	stop-sound	0x00 rewind
+89	stop-sound	0x03 rewind
+89	stop-sound	0x02 rewind
+89	stop-sound	0x05 rewind
+89	stop-sound	0x06 rewind
+89	stop-sound	0x07 rewind
+89	stop-sound	0x14 rewind
+89	stop-music	
 90	play-sound	0x01 loop
 90	play-sound	0x01 loop
 90	play-sound	0x01 loop
@@ -2652,7 +2717,6 @@ start	volume	5
 90	stop-sound	0x06 rewind
 90	stop-sound	0x07 rewind
 90	stop-sound	0x14 rewind
-90	stop-music	
 91	play-sound	0x01 loop
 91	play-sound	0x01 loop
 91	play-sound	0x01 loop
@@ -2724,6 +2788,13 @@ start	volume	5
 96	play-sound	0x01 loop
 96	play-sound	0x01 loop
 96	play-sound	0x01 loop
+96	stop-sound	0x00 rewind
+96	stop-sound	0x03 rewind
+96	stop-sound	0x02 rewind
+96	stop-sound	0x05 rewind
+96	stop-sound	0x06 rewind
+96	stop-sound	0x07 rewind
+96	stop-sound	0x14 rewind
 97	play-sound	0x01 loop
 97	play-sound	0x01 loop
 97	play-sound	0x01 loop
@@ -2808,6 +2879,13 @@ start	volume	5
 103	play-sound	0x01 loop
 103	play-sound	0x01 loop
 103	play-sound	0x01 loop
+103	stop-sound	0x00 rewind
+103	stop-sound	0x03 rewind
+103	stop-sound	0x02 rewind
+103	stop-sound	0x05 rewind
+103	stop-sound	0x06 rewind
+103	stop-sound	0x07 rewind
+103	stop-sound	0x14 rewind
 104	play-sound	0x01 loop
 104	play-sound	0x01 loop
 104	play-sound	0x01 loop
@@ -2892,6 +2970,13 @@ start	volume	5
 110	play-sound	0x01 loop
 110	play-sound	0x01 loop
 110	play-sound	0x01 loop
+110	stop-sound	0x00 rewind
+110	stop-sound	0x03 rewind
+110	stop-sound	0x02 rewind
+110	stop-sound	0x05 rewind
+110	stop-sound	0x06 rewind
+110	stop-sound	0x07 rewind
+110	stop-sound	0x14 rewind
 111	play-sound	0x01 loop
 111	play-sound	0x01 loop
 111	play-sound	0x01 loop
@@ -2963,6 +3048,13 @@ start	volume	5
 116	play-sound	0x01 loop
 116	play-sound	0x01 loop
 116	play-sound	0x01 loop
+116	stop-sound	0x00 rewind
+116	stop-sound	0x03 rewind
+116	stop-sound	0x02 rewind
+116	stop-sound	0x05 rewind
+116	stop-sound	0x06 rewind
+116	stop-sound	0x07 rewind
+116	stop-sound	0x14 rewind
 117	play-sound	0x01 loop
 117	play-sound	0x01 loop
 117	play-sound	0x01 loop
@@ -3047,6 +3139,13 @@ start	volume	5
 123	play-sound	0x01 loop
 123	play-sound	0x01 loop
 123	play-sound	0x01 loop
+123	stop-sound	0x00 rewind
+123	stop-sound	0x03 rewind
+123	stop-sound	0x02 rewind
+123	stop-sound	0x05 rewind
+123	stop-sound	0x06 rewind
+123	stop-sound	0x07 rewind
+123	stop-sound	0x14 rewind
 124	play-sound	0x01 loop
 124	play-sound	0x01 loop
 124	play-sound	0x01 loop
@@ -3131,6 +3230,13 @@ start	volume	5
 130	play-sound	0x01 loop
 130	play-sound	0x01 loop
 130	play-sound	0x01 loop
+130	stop-sound	0x00 rewind
+130	stop-sound	0x03 rewind
+130	stop-sound	0x02 rewind
+130	stop-sound	0x05 rewind
+130	stop-sound	0x06 rewind
+130	stop-sound	0x07 rewind
+130	stop-sound	0x14 rewind
 131	play-sound	0x01 loop
 131	play-sound	0x01 loop
 131	play-sound	0x01 loop
@@ -3215,6 +3321,13 @@ start	volume	5
 137	play-sound	0x01 loop
 137	play-sound	0x01 loop
 137	play-sound	0x01 loop
+137	stop-sound	0x00 rewind
+137	stop-sound	0x03 rewind
+137	stop-sound	0x02 rewind
+137	stop-sound	0x05 rewind
+137	stop-sound	0x06 rewind
+137	stop-sound	0x07 rewind
+137	stop-sound	0x14 rewind
 138	play-sound	0x01 loop
 138	play-sound	0x01 loop
 138	play-sound	0x01 loop
@@ -3299,6 +3412,13 @@ start	volume	5
 144	play-sound	0x01 loop
 144	play-sound	0x01 loop
 144	play-sound	0x01 loop
+144	stop-sound	0x00 rewind
+144	stop-sound	0x03 rewind
+144	stop-sound	0x02 rewind
+144	stop-sound	0x05 rewind
+144	stop-sound	0x06 rewind
+144	stop-sound	0x07 rewind
+144	stop-sound	0x14 rewind
 145	play-sound	0x01 loop
 145	play-sound	0x01 loop
 145	play-sound	0x01 loop

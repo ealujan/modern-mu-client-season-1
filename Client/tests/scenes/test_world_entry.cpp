@@ -563,7 +563,7 @@ TEST_F(WorldEntryTest, AZeroStepFrameAfterTheEntryDrawsTheTerrainUpToTheObjects)
 
     scene.PrepareFrame();
     ASSERT_FALSE(scene.HoldsTheLastFrame());
-    scene.Render(target.BeginFrame({}), 0.0f);
+    scene.Render(target.BeginFrame({}));
 
     ASSERT_FALSE(scene.Failure().has_value()) << *scene.Failure();
     target.Present();
@@ -925,7 +925,7 @@ void DrawAGameFrame(Entry& tested)
 
     scene.PrepareFrame();
     ASSERT_FALSE(scene.HoldsTheLastFrame());
-    scene.Render(target.BeginFrame({}), 0.0f);
+    scene.Render(target.BeginFrame({}));
 
     ASSERT_FALSE(scene.Failure().has_value()) << *scene.Failure();
     target.Present();
@@ -1247,7 +1247,7 @@ TEST_F(WorldEntryTest, TheFirstGameStepReadsTheTrapezoidOfTheLastSelectionDraw)
         Client::Scenes::CharacterSelectScene selection(context, data, tested.models, nullptr);
         ASSERT_TRUE(selection.Enter().HasValue());
         Client::Tests::RecordingFrameTarget target;
-        selection.Render(target.BeginFrame({}), 0.0f);
+        selection.Render(target.BeginFrame({}));
         target.Present();
         ASSERT_EQ(selection.Failure(), std::nullopt);
         selection.Leave();
@@ -1307,7 +1307,7 @@ TEST_F(WorldEntryTest, TheFirstGameStepReadsTheTrapezoidOfTheLastSelectionDraw)
 
         game.PrepareFrame();
         ASSERT_FALSE(game.HoldsTheLastFrame());
-        game.Render(target.BeginFrame({}), 0.0f);
+        game.Render(target.BeginFrame({}));
 
         const FirstObjectPass objects = FirstObjectPassOf(probe, Advanced(reference.random, FrameRandoms));
         ASSERT_FALSE(game.Failure().has_value()) << *game.Failure();

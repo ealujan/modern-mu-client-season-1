@@ -16,7 +16,6 @@
 #include "Kernel/ActorSpirit.h"
 #include "Actors/Drawing/CharacterDrawing.h"
 #include "Assets/ModelIds.h"
-#include "Models/Animation.h"
 #include "Models/Skeleton.h"
 #include "Tables/PlayerBones.h"
 #include "Terrain/TerrainCulling.h"
@@ -779,12 +778,11 @@ Result GuildMark(const Tail& tail)
     return {};
 }
 // 0x418301: the trapezoid with the raven's place times 0.01f (0x6b88d4) and −20 (0xc1a00000); without passing it,
-// the speed at 3 (0x40400000) except in state 4. The raven's animation goes at 0.4 (DrawDarkSpirit).
+// the speed at 3 (0x40400000) except in state 4.
 constexpr double RavenCellsPerUnit = static_cast<double>(0.01f);
 constexpr double RavenViewMargin = -20.0;
 constexpr float RavenUnseenSpeed = 3.0f;
 constexpr std::uint8_t RavenLandingState = 4;
-constexpr float RavenFrameStep = 0.4f;
 } // namespace
 
 Core::Expected<void, std::string> DrawGameCharacterEffects(Kernel::ActorState& actor,
@@ -1036,18 +1034,12 @@ void MissTheView(Kernel::DarkSpirit& spirit)
     }
 }
 
-DrawnObject DrawnDarkSpirit(const Kernel::DarkSpirit& spirit, const Models::Skeleton* skeleton,
-                            const glm::vec3& terrainLight, float stepAlpha)
+DrawnObject DrawnDarkSpirit(const Kernel::DarkSpirit& spirit, const glm::vec3& terrainLight)
 {
     DrawnObject drawn;
     drawn.model = Assets::DarkSpiritModel;
     drawn.animation = spirit.animation;
-    if (skeleton != nullptr && spirit.animation.action < skeleton->actions.size())
-    {
-        drawn.animation = Models::Interpolated(spirit.animation, skeleton->actions[spirit.animation.action],
-                                               RavenFrameStep, stepAlpha);
-    }
-    drawn.transform.position = spirit.position + ((spirit.position - spirit.previousPosition) * stepAlpha);
+    drawn.transform.position = spirit.position;
     drawn.transform.angles = spirit.angles;
     drawn.transform.scale = spirit.scale;
     drawn.color = terrainLight + spirit.light;
@@ -1066,10 +1058,8 @@ Core::Expected<void, std::string> DrawThePosedRaven(const Kernel::ActorState& ow
     const bool shell = (owner.flags78 & RiderFlag) != 0;
     if (!shell && (!pass.terrain.heights || !pass.terrain.attributes))
         return Core::Unexpected<std::string>("0x600a0b: faltan las alturas del terreno para la sombra del cuervo");
-    const Models::Skeleton* skeleton = pass.models.SkeletonOf(Models::ModelId{Assets::DarkSpiritModel});
     const glm::vec3 light = Terrain::LightAt(*pass.lighting, spirit.position.x, spirit.position.y);
-    // The game's characters are drawn as the step left them: the raven too (`stepAlpha` at 0).
-    DrawnObject drawn = DrawnDarkSpirit(spirit, skeleton, light, 0.0f);
+    DrawnObject drawn = DrawnDarkSpirit(spirit, light);
     if (pass.carry != nullptr)
     {
         if (auto posed = PublishPose(*pass.carry, pass.models, drawn, true); !posed.HasValue())

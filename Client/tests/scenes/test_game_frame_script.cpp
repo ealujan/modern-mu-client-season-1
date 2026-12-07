@@ -32,14 +32,12 @@ constexpr ExpectedStage WorldRows[] = {
     {"camera tour", 0x637138},     {"function keys", 0x63717f},
 };
 
-// 06, "El dibujo del juego": the item glow's pulse, which the orchestrator publishes before the scene (0x639482), the
-// camera (0x637241), the trapezoid (0x637366), the world pass (0x637410), the picking (0x637641) and the 2D
-// (0x637646). 0 is what only MuRet does: the original frames a draw stands for, the map's upload (0x61a560 on
-// loading) and the map banner's.
+// 06, "El dibujo del juego": the frame start (0x4eb620's next step), the camera (0x637241), the trapezoid (0x637366),
+// the world pass (0x637410), the picking (0x637641) and the 2D (0x637646). 0 is what only MuRet does: the frame start,
+// the map's upload (0x61a560 on loading) and the map banner's.
 constexpr ExpectedStage DrawRows[] = {
-    {"original frames", 0},  {"item glow pulse", 0x639482}, {"map loaded", 0},     {"camera", 0x637241},
-    {"trapezoid", 0x637366}, {"world pass", 0x637410},      {"picking", 0x637641}, {"map banner", 0},
-    {"2D", 0x637646},
+    {"frame start", 0},       {"map loaded", 0},     {"camera", 0x637241}, {"trapezoid", 0x637366},
+    {"world pass", 0x637410}, {"picking", 0x637641}, {"map banner", 0},    {"2D", 0x637646},
 };
 
 // 06, "El dibujo del juego", from 0x63741d to 0x6375ea. 0x6374ed (0x5fc260(1), the editor) does not run, and the tail

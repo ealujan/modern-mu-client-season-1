@@ -244,7 +244,7 @@ TEST_F(GoldenGameModels, TheBowArrowDrawsInTheSecondPassOfKalima)
     ASSERT_EQ(arrow.objectState.blendMesh, 1);
     Client::Render::ModelBatch batch;
     const auto drawn = Client::Effects::DrawGameModelEffects(batch, models, world->Map().effects.Effects(),
-                                                             Client::Terrain::SphereFrustum{}, nullptr, {}, 0, 1);
+                                                             Client::Terrain::SphereFrustum{}, nullptr, {}, 1);
     ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
     EXPECT_FALSE(batch.Vertices().empty());
 

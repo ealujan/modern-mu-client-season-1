@@ -35,7 +35,6 @@ namespace Client::Kernel
 class IGuildMarks;
 class WorldState;
 struct CastleTaxes;
-struct CrywolfInterface;
 struct GameProjection;
 struct HudState;
 struct PacingControl;
@@ -44,24 +43,18 @@ struct PacingControl;
 // What the HUD's children and the windows they draw read and write in a frame (06 § HUD y ventanas, CL8 milestone 2).
 namespace Client::Ui
 {
-struct OldWindowManager;
-
 struct GameHudContext
 {
     Kernel::WorldState& world;
-    // The frame's rand() and the access counts of the own record and the hero's cells (+0x41c and +0x420): the real
-    // ones, or the copies of a MuRet intermediate draw.
+    // The frame's rand() and the access counts of the own record and the hero's cells (+0x41c and +0x420).
     Crt::CrtRandom& random;
     std::uint8_t& ownRecordDepth;
     std::uint8_t& cellXDepth;
     std::uint8_t& cellYDepth;
     // What the HUD writes that lasts from one frame to the next: HudState's globals and 0x576353c (Crywolf's smoke,
-    // which 0x5a7520 turns off after drawing it once). In an intermediate draw, copies nobody reads again.
+    // which 0x5a7520 turns off after drawing it once).
     Kernel::HudState& hud;
     std::uint8_t& crywolfSandOverlay;
-    // What Crywolf's interface writes (0x4365c0): in an intermediate draw, the copy nobody reads again; nullptr, the
-    // world's.
-    Kernel::CrywolfInterface* crywolfInterface = nullptr;
     // 0x41ed10(id, 0, 0): the sound the main bar asks for (0x22, low life), the CL10 hook.
     std::optional<Audio::SoundId>& sound;
     std::function<void(Audio::SoundId)> soundRequest{};
@@ -73,13 +66,6 @@ struct GameHudContext
         else
             sound = id;
     }
-    // The old UI that 0x4a5120 reads and writes, the bar's icons (the window list of [0x5763524]: +0x144, the new
-    // letter, and +0x148 and +0x14c, the drawings and blinks). Without it, the world's; in an intermediate draw, the
-    // projection's copy, which nobody reads again.
-    Ui::OldWindowManager* oldWindows = nullptr;
-    // A MuRet intermediate draw does not write the worn items' warnings (D+0x44): they go to a copy nobody reads, and
-    // the original's next frame writes them again.
-    bool projecting = false;
     // 0x6203c0 of this frame's world pass, which the bubbles read (0x5a9050 → 0x6205b0). Without it, a live bubble
     // stops.
     const Kernel::GameProjection* projection = nullptr;
@@ -124,7 +110,7 @@ struct GameHudContext
     // The guild marks (0x5f16a0) of the war scoreboard (0x5a7640); without them, the war stops.
     Kernel::IGuildMarks* guildMarks = nullptr;
     // The session's send(), for the A9 that asks for the pets' tooltip (0x423c87..0x42403d). Without it (a scene
-    // without a session, like the tests'), the request does not go out; an intermediate draw does not call it.
+    // without a session, like the tests'), the request does not go out.
     std::function<void(Protocol::Outgoing)> send{};
     // The app's pace, which the Options' 60 FPS row shows (ADR 0030). Without it, the row shows 60 FPS on, the pace
     // of a scene without a loop.

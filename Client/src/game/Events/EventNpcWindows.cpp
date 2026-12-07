@@ -221,12 +221,8 @@ Result DrawTheTitle(Ui::GameHudContext& context, std::size_t index, std::string_
 // 0x5f5916..0x5f5de6.
 Result DrawTheDevilSquareWindow(Ui::GameHudContext& context, EventsState& events)
 {
-    const bool write = !context.projecting;
-    if (write)
-    {
-        context.world.GameUi().npcWindowX = WindowLeft;
-        context.world.GameUi().npcWindowY = WindowTop;
-    }
+    context.world.GameUi().npcWindowX = WindowLeft;
+    context.world.GameUi().npcWindowY = WindowTop;
     Render::SpriteBatch& sprites = context.sprites;
     Ui::WindowDrawing::DrawTheWindowBack(sprites, WindowLeft, WindowTop);
     context.hud.textColors = DevilSquareColors;
@@ -244,8 +240,7 @@ Result DrawTheDevilSquareWindow(Ui::GameHudContext& context, EventsState& events
             if (SecondClass(context.world.OwnCharacter().characterClass))
                 levels = SquareLevelsOfTheSecondClasses[square];
         }
-        if (write)
-            events.devilSquareLevels[square] = levels;
+        events.devilSquareLevels[square] = levels;
         auto text =
             ButtonText(context, SquareText, OpenSquareText, static_cast<std::int32_t>(square) + 1, levels, "0x5f5c8a");
         if (!text.HasValue())
@@ -272,11 +267,8 @@ Result DrawTheDevilSquareWindow(Ui::GameHudContext& context, EventsState& events
 // 0x5f5e01..0x5f653f.
 Result DrawTheBloodCastleWindow(Ui::GameHudContext& context)
 {
-    if (!context.projecting)
-    {
-        context.world.GameUi().npcWindowX = WindowLeft;
-        context.world.GameUi().npcWindowY = WindowTop;
-    }
+    context.world.GameUi().npcWindowX = WindowLeft;
+    context.world.GameUi().npcWindowY = WindowTop;
     Render::SpriteBatch& sprites = context.sprites;
     Ui::WindowDrawing::DrawTheWindowBack(sprites, WindowLeft, WindowTop);
     context.hud.textColors = BloodCastleColors;

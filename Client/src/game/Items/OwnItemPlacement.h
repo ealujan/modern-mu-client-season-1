@@ -94,7 +94,7 @@ InventoryPlacementPastTheGrid(std::uint8_t slot, InventoryItemBytes bytes,
 // rewrites its value; otherwise, or if it is the first (Q-C415), it appends it at the end.
 GAME_API void AddTheDarkHorseOption(Kernel::ItemState& item, const Kernel::WorldEntryResources& resources);
 // The same with the own record's access count and the rand() given: the pets' tooltip (0x423b07) calls it with the
-// record open around it (0x5f7bc0), or with an intermediate draw's copies. It does not check the type: the caller
+// record open around it (0x5f7bc0). It does not check the type: the caller
 // already knows it is the 0x1a04 (0x4225dc).
 void AddTheDarkHorseOption(Kernel::ItemState& item, const Kernel::WorldState& world, std::uint8_t& ownRecordDepth,
                            Crt::CrtRandom& random);

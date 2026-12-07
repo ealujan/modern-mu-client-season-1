@@ -105,10 +105,9 @@ public:
         sprites.Begin(Screen640);
     }
 
-    GameHudContext Context(bool projecting = false)
+    GameHudContext Context()
     {
         GameHudContext context = Client::Tests::HudContextOf(world, random, sound, sprites, text);
-        context.projecting = projecting;
         context.texts = &texts;
         context.setOptions = m_setOptions;
         context.mouse = mouse;
@@ -418,22 +417,6 @@ TEST(GameTooltipsTest, TheSetWindowListsTheWornSetAndTurnsItselfOff)
     EXPECT_EQ(tested.text.texts[0].text, "Alfa Set");
 }
 
-// A MuRet intermediate drawing draws the window but does not turn off +0x9304.
-TEST(GameTooltipsTest, AProjectedFrameKeepsTheSetWindowOn)
-{
-    Tooltips tested;
-    tested.world.Panels().inventory = 1;
-    Client::Player::ItemSetState& sets = tested.world.ItemSets();
-    sets.byte9304 = 1;
-    sets.list.count9349 = 1;
-    sets.names[1] = {'B'};
-    GameHudContext context = tested.Context(true);
-    ASSERT_TRUE(Client::Tooltips::DrawTheTooltips(context).HasValue());
-    EXPECT_EQ(sets.byte9304, 1);
-    EXPECT_EQ(tested.Lines().text[3], "\n");
-    EXPECT_EQ(tested.Lines().text[4], "B Set");
-}
-
 // 0x40eca0: the name with 1089 and 159, the pairs, the extras and the full set, in that order.
 TEST(GameTooltipsTest, TheSetLabelListsTheOptionsOfTheSet)
 {
@@ -508,15 +491,12 @@ TEST(GameTooltipsTest, AnUnusedSetTurnsTheLabelOff)
     EXPECT_TRUE(tested.text.texts.empty());
 }
 
-// 0x5f7bc0: with the repair mode at 2, it goes back to 1 (outside an intermediate drawing) and turns off 0x77f3b66.
+// 0x5f7bc0: with the repair mode at 2, it goes back to 1 and turns off 0x77f3b66.
 TEST(GameTooltipsTest, TheTooltipsResetTheRepairModeAndTheDurabilityWarning)
 {
     Tooltips tested;
     tested.world.Panels().repairMode = 2;
     tested.world.Hud().durabilityWarning = 1;
-    GameHudContext projected = tested.Context(true);
-    ASSERT_TRUE(Client::Tooltips::DrawTheTooltips(projected).HasValue());
-    EXPECT_EQ(tested.world.Panels().repairMode, 2);
     GameHudContext context = tested.Context();
     ASSERT_TRUE(Client::Tooltips::DrawTheTooltips(context).HasValue());
     EXPECT_EQ(tested.world.Panels().repairMode, 1);

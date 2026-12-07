@@ -27,7 +27,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <map>
-#include <optional>
 #include <span>
 #include <string>
 #include <string_view>
@@ -86,7 +85,7 @@ std::int32_t Width(const Render::Text::ITextMeasure& measure, FontKind font, std
     return measure.Measure(font, text).width;
 }
 
-// What the draw writes of the map: the live one or, in an intermediate draw, a copy.
+// What the draw writes of the map.
 struct SignState
 {
     std::map<std::size_t, Kernel::ShopTitle>& titles;
@@ -296,13 +295,7 @@ Core::Expected<void, std::string> DrawTheShopSigns(ShopSignDrawContext& context)
     // 0x451c27..0x451c2c
     if (shops.titles.empty())
         return {};
-    // An intermediate draw writes +0x10, the +0x60 and the positions to a copy.
-    std::optional<std::map<std::size_t, Kernel::ShopTitle>> scratchTitles;
-    std::int32_t scratchBlink = shops.signBlink;
-    if (context.projecting)
-        scratchTitles.emplace(shops.titles);
-    SignState state{.titles = scratchTitles ? *scratchTitles : shops.titles,
-                    .blink = context.projecting ? scratchBlink : shops.signBlink};
+    SignState state{.titles = shops.titles, .blink = shops.signBlink};
 
     // 0x451d6a: 0x5bb8d0, the world's width, with its rand(); the rectangle is the world pass's.
     static_cast<void>(context.panels.WorldWidth());

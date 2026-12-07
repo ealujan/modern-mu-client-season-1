@@ -1274,7 +1274,7 @@ Core::Expected<EventPacketResult, std::string> ApplyEventPacket(const Protocol::
 }
 
 Core::Expected<std::optional<std::string>, std::string>
-EventCountdownText(EventMapObject& event, std::uint32_t tickCount, const Tables::TextTable* texts, bool write)
+EventCountdownText(EventMapObject& event, std::uint32_t tickCount, const Tables::TextTable* texts)
 {
     const std::int32_t kind = event.field08;
     if (kind < FirstCountdown || kind > LastCountdown)
@@ -1283,8 +1283,7 @@ EventCountdownText(EventMapObject& event, std::uint32_t tickCount, const Tables:
     const std::uint32_t elapsed = tickCount - static_cast<std::uint32_t>(event.field0c);
     if (elapsed > CountdownMs)
     {
-        if (write)
-            event.field08 = 0;
+        event.field08 = 0;
         return std::optional<std::string>{};
     }
     const auto left = static_cast<std::int32_t>(CountdownSeconds - static_cast<std::int32_t>(elapsed / MsPerSecond));

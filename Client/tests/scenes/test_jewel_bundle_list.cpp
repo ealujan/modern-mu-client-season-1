@@ -396,7 +396,7 @@ public:
         sprites.Begin(Client::Core::PixelSize{640, 480});
     }
 
-    Client::Core::Expected<void, std::string> Draw(bool projecting = false, bool withTexts = true)
+    Client::Core::Expected<void, std::string> Draw(bool withTexts = true)
     {
         Client::Ui::GameHudContext context{.world = *world,
                                            .random = random,
@@ -406,7 +406,6 @@ public:
                                            .hud = world->Hud(),
                                            .crywolfSandOverlay = world->Crywolf().sandOverlay,
                                            .sound = sound,
-                                           .projecting = projecting,
                                            .sprites = sprites,
                                            .text = text,
                                            .texts = withTexts ? &texts : nullptr,
@@ -530,9 +529,8 @@ TEST(JewelBundleListTest, TheListDrawsItsFrameBarAndRows)
 }
 
 // 0x46ebe0 and 0x4832e0, on the three maps: with the click on an arrow, flipped (the UVs from bottom to top); with more
-// rows than visible, the thumb is the bar's and the bless says 1806. An intermediate draw writes neither the corner
-// nor the bar. Without Text.bmd, it fails at the jewel's text.
-TEST(JewelBundleListTest, ThePressedArrowFlipsAndAnIntermediateDrawWritesNothing)
+// rows than visible, the thumb is the bar's and the bless says 1806. Without Text.bmd, it fails at the jewel's text.
+TEST(JewelBundleListTest, ThePressedArrowFlips)
 {
     for (const std::int32_t map : Maps)
     {
@@ -544,9 +542,8 @@ TEST(JewelBundleListTest, ThePressedArrowFlipsAndAnIntermediateDrawWritesNothing
             Client::ChaosMix::AddTheBundle(list, cell, 0);
         tested.world->Mouse().pendingClick = true;
         tested.mouse = {397, 345};
-        ASSERT_TRUE(tested.Draw(true).HasValue());
-        EXPECT_EQ(list.x, 0);
-        EXPECT_FLOAT_EQ(list.barTop, 0.0f);
+        ASSERT_TRUE(tested.Draw().HasValue());
+        EXPECT_EQ(list.x, ListX);
         const auto quads = tested.Quads();
         ASSERT_EQ(quads.size(), 8u);
         EXPECT_FLOAT_EQ(quads[1].first.u, 0.0f);
@@ -559,7 +556,7 @@ TEST(JewelBundleListTest, ThePressedArrowFlipsAndAnIntermediateDrawWritesNothing
         ASSERT_EQ(tested.text.texts.size(), 8u);
         EXPECT_EQ(tested.text.texts[0].text, "bendicion,  10");
 
-        const auto cut = tested.Draw(false, false);
+        const auto cut = tested.Draw(false);
         ASSERT_FALSE(cut.HasValue());
         EXPECT_NE(cut.Error().find("1806"), std::string::npos) << cut.Error();
         EXPECT_EQ(list.x, ListX);

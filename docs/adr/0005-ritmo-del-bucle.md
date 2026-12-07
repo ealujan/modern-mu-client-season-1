@@ -4,7 +4,8 @@
   (2026-10-30); el tope de 1 s es la recomendación de Claude en la pregunta 2 del plan de la CL3,
   que Emanuel no cambió (2026-11-02).
 - **Enmendado por:** [ADR 0030](0030-sixty-fps-and-original-pace.md) (2026-12-04): dos ritmos, el original y
-  60 FPS (experimental), con la lógica a 60 en el segundo.
+  60 FPS (experimental), con la lógica a 60 en el segundo. Desde 2026-12-07 el dibujo desacoplado a 25 pasos
+  (`Decoupled`, `OriginalFrameCarry` y sus dibujos intermedios) ya no existe: lo de abajo sobre él es historia.
 - **Fila:** Q-C44 del [07 del cliente](../../Client/docs/research/07-quirks-y-bugs.md).
 - **Código:** `Client::App::GameLoop`, `FixedStep`, `FaithfulPacer` y las constantes de
   `Client/src/App/LoopTiming.h`; `[Video] Pacing` en la config.
@@ -85,8 +86,8 @@ cámara lenta. MuRet se pone al día, con hasta 25 pasos por frame.
   tiempo que el original pierde. Las dos diferencias desaparecen con `Pacing = faithful`.
 - **Lo fijan:**
   - `ConfigTest.DefaultsWhenAKeyIsMissing`: sin la clave, el ritmo es `Decoupled`.
-  - `GameLoopTest.AFrameLongerThanTheCapRunsOnlyTheCap` y `FixedStepTest.TheCapIsOneSecond`: el
-    tope de 1 s, y que un frame de 10 s corre 25 pasos.
+  - `GameLoopTest.AHitchRunsAtMostOneSecond` y `FixedStepTest.TheCapIsOneSecond`: el tope de 1 s
+    (desde 2026-12-07, en el ritmo de 60: un tirón de 3 s corre 60 pasos).
   - `FaithfulPacerTest.HasNoCap`: en el modo fiel, el mismo frame corre 250 pasos.
   - `FaithfulPacerTest.TimeSpentInStepsIsNotAccumulated`: el modo fiel no mide los pasos, como el
     original.

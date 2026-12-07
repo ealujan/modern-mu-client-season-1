@@ -67,14 +67,13 @@ protected:
         m_sprites.Begin(Screen640);
     }
 
-    Client::Core::Expected<void, std::string> Draw(bool projecting = false, bool withProjection = true)
+    Client::Core::Expected<void, std::string> Draw(bool withProjection = true)
     {
         WorldTextDrawContext context{.queue = m_queue,
                                      .projection = withProjection ? &m_projection : nullptr,
                                      .sprites = m_sprites,
                                      .text = m_text,
-                                     .hud = m_hud,
-                                     .projecting = projecting};
+                                     .hud = m_hud};
         return Client::Hud::DrawTheWorldTexts(context);
     }
 
@@ -132,20 +131,12 @@ TEST_F(WorldTextsTest, AFullEntryReadsItsSixtyFourBytes)
     EXPECT_EQ(m_text.texts[0].text, full);
 }
 
-TEST_F(WorldTextsTest, AProjectedDrawKeepsTheQueue)
-{
-    m_queue.push_back(Entry("Puerta", glm::vec3(100.0f, 0.0f, -100.0f)));
-    ASSERT_TRUE(Draw(true).HasValue());
-    EXPECT_EQ(m_queue.size(), 1U);
-    EXPECT_EQ(m_text.texts.size(), 1U);
-}
-
 // Without the world pass's projection, the empty queue does not stop and an entry does (0x438455).
 TEST_F(WorldTextsTest, AnEntryWithoutTheProjectionCuts)
 {
-    ASSERT_TRUE(Draw(false, false).HasValue());
+    ASSERT_TRUE(Draw(false).HasValue());
     m_queue.push_back(Entry("Puerta", glm::vec3(100.0f, 0.0f, -100.0f)));
-    const auto drawn = Draw(false, false);
+    const auto drawn = Draw(false);
     ASSERT_FALSE(drawn.HasValue());
     EXPECT_NE(drawn.Error().find("0x438455"), std::string::npos);
 }

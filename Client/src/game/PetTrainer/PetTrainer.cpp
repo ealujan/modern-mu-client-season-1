@@ -274,8 +274,7 @@ Core::Expected<PetRecoveryQuote, std::string> QuoteThePetRecovery(const PetQuote
     if (button >= Pets.size())
         return Core::Unexpected(std::format("0x44b306: 0x44b190 con {} lee la mascota del buffer", button + 1));
     const Pet& pet = Pets[button];
-    if (context.writesGlobals)
-        context.itemsState.field78abb10 = 0;
+    context.itemsState.field78abb10 = 0;
     bool found = false;
     auto repair = PriceThePet(context, pet, found);
     if (!repair.HasValue())

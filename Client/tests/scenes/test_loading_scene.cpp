@@ -133,7 +133,7 @@ struct Harness
     std::vector<FrameEvent> Frame()
     {
         Client::Render::Frame::SceneCanvas& canvas = target.BeginFrame(std::chrono::milliseconds{40});
-        scene.Render(canvas, 0.0f);
+        scene.Render(canvas);
         target.Present();
         return target.frames.back().events;
     }
@@ -232,7 +232,7 @@ TEST(LoadingSceneTest, DrawsWithTheNormalBlendWhateverCameBefore)
 
     Client::Render::Frame::SceneCanvas& canvas = tested.target.BeginFrame(std::chrono::milliseconds{40});
     canvas.sprites.SetBlend(BlendMode::Additive);
-    tested.scene.Render(canvas, 0.0f);
+    tested.scene.Render(canvas);
     tested.target.Present();
 
     const std::vector<FrameEvent>& events = tested.target.frames.back().events;

@@ -183,8 +183,7 @@ protected:
         return world->States();
     }
 
-    Client::Core::Expected<void, std::string> Draw(Client::Ui::Point mouse, bool projecting = false,
-                                                   bool withNames = true)
+    Client::Core::Expected<void, std::string> Draw(Client::Ui::Point mouse, bool withNames = true)
     {
         Client::Session::RuntimeStates& runtime = States();
         Client::Kernel::ActorState& hero = world->Hero();
@@ -196,7 +195,6 @@ protected:
                                .hud = runtime.hud,
                                .crywolfSandOverlay = runtime.crywolf.sandOverlay,
                                .sound = sound,
-                               .projecting = projecting,
                                .sprites = sprites,
                                .text = text,
                                .texts = &texts,
@@ -574,7 +572,7 @@ TEST_F(EventChipWindowTest, WithoutTheNpcInTheTableTheTitleIsNotDrawn)
         SCOPED_TRACE(map);
         Reset(map);
         world->Panels().field78abb00 = Client::Events::RenaChipWindow;
-        const auto drawn = Draw({0, 0}, false, false);
+        const auto drawn = Draw({0, 0}, false);
         ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
         const auto& lines = text.texts;
         ASSERT_FALSE(lines.empty());
@@ -672,16 +670,13 @@ TEST_F(EventChipWindowTest, TheStoneWindowWithoutStonesIsGrey)
 }
 
 // With the button pressed (0x7d366d4) under the mouse and the release (0x7d366ec), the drawing clears the click and the
-// left button; one that projects does not.
+// left button.
 TEST_F(EventChipWindowTest, ThePressedButtonTakesTheClick)
 {
     world->Panels().field78abb00 = Client::Events::MutoNumberWindow;
     world->Mouse().pendingClick = true;
     world->Mouse().releasedClick = true;
     world->Mouse().leftHeld = true;
-    ASSERT_TRUE(Draw({0x1e5, 0xdc}, true).HasValue());
-    EXPECT_TRUE(world->Mouse().pendingClick);
-    EXPECT_TRUE(world->Mouse().leftHeld);
     ASSERT_TRUE(Draw({0x1e5, 0xdc}).HasValue());
     EXPECT_FALSE(world->Mouse().pendingClick);
     EXPECT_FALSE(world->Mouse().leftHeld);
@@ -694,20 +689,13 @@ TEST_F(EventChipWindowTest, ThePressedButtonTakesTheClick)
 
 // With 3: texts 893, 916, 917 (in 0xff67bfdf) and 894 (in bold) above the entry, frame 0x10f, the EDIT of [0x5763504]
 // reconfigured (filter 2, background 0, limit 12, 150 × 14 at (495, 265)) with the focus, button 895 40 lower, texts
-// 891, 892, 897 and 898 from y 70 and, with the 9D result, its shadow and itself in bold 0x104 lower. No counts. One
-// that projects does not touch the EDIT or the focus.
+// 891, 892, 897 and 898 from y 70 and, with the 9D result, its shadow and itself in bold 0x104 lower. No counts.
 TEST_F(EventChipWindowTest, TheSerialWindowDrawsTheEntry)
 {
     world->Panels().field78abb00 = Client::Events::SerialNumberWindow;
     const std::string_view result = "R3SULT0";
     for (std::size_t at = 0; at < result.size(); ++at)
         States().events.serial[at] = static_cast<std::byte>(result[at]);
-    ASSERT_TRUE(Draw({0, 0}, true).HasValue());
-    EXPECT_EQ(world->ChatInput().focus, Client::Ui::ChatFocus::Game);
-    EXPECT_EQ(world->ChatInput().dialogEdit.filter, 0);
-
-    sprites.Begin(Screen640);
-    text.texts.clear();
     const std::uint32_t before = random.State();
     const auto drawn = Draw({0, 0});
     ASSERT_TRUE(drawn.HasValue()) << drawn.Error();

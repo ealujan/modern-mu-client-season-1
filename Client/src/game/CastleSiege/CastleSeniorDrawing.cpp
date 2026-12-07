@@ -252,8 +252,7 @@ Core::Expected<void, std::string> DrawTheTaxRates(Ui::GameHudContext& context, C
     context.sprites.ColorQuad(static_cast<float>(x + 20), Top + 22, 140, 24);
     context.sprites.ColorQuad(static_cast<float>(x + 20), Top + 47, 140, 24);
     Ui::OldDraw::WhiteWithTexture(context.sprites);
-    bool projectedRelease = context.world.Mouse().releasedClick;
-    bool& release = context.projecting ? projectedRelease : context.world.Mouse().releasedClick;
+    bool& release = context.world.Mouse().releasedClick;
     TaxArrow(context, data, CastleSiege::ChaosTaxAt, x + 157, Top + 22, true, release);
     TaxArrow(context, data, CastleSiege::ChaosTaxAt, x + 157, Top + 34, false, release);
     TaxArrow(context, data, CastleSiege::StoreTaxAt, x + 157, Top + 47, true, release);

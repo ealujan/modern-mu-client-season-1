@@ -255,7 +255,7 @@ TEST_F(SelectionPipelineTest, RestartingTheSessionHoldsSelectionUntilAnotherList
     m_online.session.Start();
     ASSERT_FALSE(m_online.session.Characters().has_value());
     EXPECT_TRUE(m_manager->HoldsTheLastFrame());
-    m_manager->Render(0.0f);
+    m_manager->Render();
     EXPECT_EQ(m_cameraInput.hero.z, 777.0f);
     EXPECT_FALSE(m_state.Failure().has_value());
 }
@@ -296,7 +296,7 @@ TEST_F(SelectionPipelineTest, MissingWorldTablesAbortTheManagerWithoutInventingA
     EXPECT_EQ(m_state.Slots()[0].revision, 0u);
     EXPECT_EQ(m_cameraInput.hero.z, 777.0f);
     EXPECT_TRUE(m_manager->HoldsTheLastFrame());
-    m_manager->Render(0.0f);
+    m_manager->Render();
     EXPECT_EQ(m_cameraInput.hero.z, 777.0f);
 }
 
@@ -342,7 +342,7 @@ TEST_F(SelectionPipelineTest, TheSelectorDrawsTheLiveRibbonAfterCharactersAndBef
     joint.points[1][2] = {6, 5, 3};
     joint.points[1][3] = {9, 5, 3};
 
-    m_manager->Render(0.0f);
+    m_manager->Render();
     ASSERT_FALSE(m_manager->Failure().has_value()) << *m_manager->Failure();
     ASSERT_FALSE(m_target.frames.empty());
     std::vector<std::uint16_t> selectors;
@@ -367,7 +367,7 @@ TEST_F(SelectionPipelineTest, TheSelectorDrawsTheLiveRibbonAfterCharactersAndBef
     actor.drawnLight = glm::vec3(-1.0f);
     ribbon.ownerEquipment = nullptr;
     m_online.clock.Advance(Client::Models::OriginalFrameTime);
-    m_manager->Render(0.0f);
+    m_manager->Render();
     ASSERT_TRUE(m_manager->Failure().has_value());
     EXPECT_NE(m_manager->Failure()->find("0x52e5bc"), std::string::npos);
     EXPECT_EQ(actor.drawnLight, drawnLight);
@@ -390,7 +390,7 @@ TEST_F(SelectionPipelineTest, PollConstructsBeforeLogicAndTheRenderGuardKeepsThe
     EXPECT_EQ(m_cameraInput.hero, constructed);
     ASSERT_NE(m_loginConstructorHeight, CharacterSlotHeight);
 
-    m_manager->Render(0.0f);
+    m_manager->Render();
 
     ASSERT_EQ(m_target.frames.size(), 1u);
     EXPECT_TRUE(m_target.frames.back().events.empty());
@@ -405,7 +405,7 @@ TEST_F(SelectionPipelineTest, PollConstructsBeforeLogicAndTheRenderGuardKeepsThe
     EXPECT_EQ(Client::Maps::Number(m_state.Map()), SelectionMap);
     EXPECT_EQ(m_cameraInput.map, SelectionMap);
     EXPECT_EQ(m_state.Slots()[0].position, constructed);
-    m_manager->Render(0.0f);
+    m_manager->Render();
     EXPECT_EQ(m_cameraInput.hero.z, CharacterSlotHeight);
     EXPECT_EQ(m_state.Slots()[0].position.z, CharacterSlotHeight);
 }
@@ -624,7 +624,7 @@ TEST_F(SelectionPipelineTest, MixedCharacterThenWorldAppliesTheCharacterBeforeTh
     EXPECT_EQ(m_state.Slots()[0].revision, 1u);
     EXPECT_TRUE(m_state.HasReceivedList());
     m_manager->Step(Client::Input::InputState{});
-    m_manager->Render(0.0f);
+    m_manager->Render();
     EXPECT_EQ(m_state.Slots()[0].revision, 1u);
     EXPECT_TRUE(m_target.frames.empty());
 }
@@ -657,7 +657,7 @@ TEST_F(SelectionPipelineTest, TheSelectionDrawingLeavesTheScanOfTheLastCharacter
     m_manager->Step(Client::Input::InputState{});
     // The common step already needed the skeleton: it is removed only to observe the draw's guard.
     m_models.Clear();
-    m_manager->Render(0.0f);
+    m_manager->Render();
     EXPECT_FALSE(m_world.FullSetScan().has_value());
 
     // One more original frame: the one from the draw without the skeleton was lost.
@@ -673,7 +673,7 @@ TEST_F(SelectionPipelineTest, TheSelectionDrawingLeavesTheScanOfTheLastCharacter
     }
     m_models.Set(Client::Tables::PlayerSkeletonModel, {}, std::move(skeleton), {});
     m_online.clock.Advance(Client::Models::OriginalFrameTime);
-    m_manager->Render(0.0f);
+    m_manager->Render();
 
     ASSERT_FALSE(m_manager->Failure().has_value()) << *m_manager->Failure();
     ASSERT_TRUE(m_world.FullSetScan().has_value());
@@ -698,7 +698,7 @@ TEST_F(SelectionPipelineTest, EachListedCharacterGetsItsBalloonBeforeTheWindows)
     // Without the meshes: the test's skeleton does not have 0x50ba30's tail bones, and the balloons do not look at
     // them.
     m_models.Clear();
-    m_manager->Render(0.0f);
+    m_manager->Render();
     ASSERT_FALSE(m_manager->Failure().has_value()) << *m_manager->Failure();
 
     const Client::Tables::TextTable* texts = m_data.text ? &*m_data.text : nullptr;

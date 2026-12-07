@@ -8,7 +8,6 @@
 #include "Maps/MapId.h"
 #include "Render/ModelBatch.h"
 #include "Render/ModelVertex.h"
-#include "Models/Animation.h"
 #include "Models/Cloth.h"
 #include "Render/SpriteVertex.h"
 #include "Render/TextureSlot.h"
@@ -327,21 +326,11 @@ void CharacterCloth::Frame(Render::ModelBatch& batch, const ClothWearer& wearer,
 
 void CharacterCloth::Advance(Render::ModelBatch& batch, const ClothWearer& wearer, const Models::ClothBody& body,
                              Models::ClothWorld& world, std::uint8_t map, Core::Duration clock, bool wears,
-                             const glm::vec3& color, Models::OriginalFramePace pace, const Kernel::StepTime& time)
+                             const glm::vec3& color, const Kernel::StepTime& time)
 {
-    const Kernel::FrameSubsteps steps = time.EvenFrameSteps(StepsPerFrame); // 0x50db0c
     const auto worldTime = static_cast<float>(std::chrono::duration_cast<std::chrono::milliseconds>(clock).count());
-    const int frames = m_frames.FramesAt(clock, pace);
-    if (frames == 0)
-    {
-        DrawTheCloths(batch, wearer, body, worldTime, wears, color);
-        return;
-    }
-    for (int frame = 0; frame + 1 < frames; ++frame)
-    {
-        RunTheBlock(nullptr, wearer, body, world, map, worldTime, wears, color, steps);
-    }
-    RunTheBlock(&batch, wearer, body, world, map, worldTime, wears, color, steps);
+    RunTheBlock(&batch, wearer, body, world, map, worldTime, wears, color,
+                time.EvenFrameSteps(StepsPerFrame)); // 0x50db0c
 }
 
 void CharacterCloth::DrawCurrent(Render::ModelBatch& batch, const ClothWearer& wearer, const Models::ClothBody& body,

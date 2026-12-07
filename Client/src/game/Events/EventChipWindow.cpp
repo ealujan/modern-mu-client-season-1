@@ -290,8 +290,7 @@ void DrawTheSerialEdit(Ui::GameHudContext& context, Ui::OldEdit& edit, bool focu
 void DrawTheSerialField(Ui::GameHudContext& context, std::int32_t left, std::int32_t top)
 {
     Ui::ChatInputState& input = context.world.ChatInput();
-    Ui::OldEdit copy = input.dialogEdit;
-    Ui::OldEdit& edit = context.projecting ? copy : input.dialogEdit;
+    Ui::OldEdit& edit = input.dialogEdit;
     edit.base.state = Ui::ShownWindow;
     edit.filter = Ui::UppercaseLettersAndDigitsEdit;
     edit.backgroundColor = Render::PackedColor{};
@@ -302,11 +301,8 @@ void DrawTheSerialField(Ui::GameHudContext& context, std::int32_t left, std::int
     edit.base.x = left + SerialEditLeft;
     edit.base.y = top + SerialEditTop;
     // 0x4682a0(0): the Windows focus and the EDIT's id (7) in 0x5762ec0, the list that takes the arrows.
-    if (!context.projecting)
-    {
-        input.focus = Ui::ChatFocus::Dialog;
-        context.world.GameUi().focusedList = edit.base.id;
-    }
+    input.focus = Ui::ChatFocus::Dialog;
+    context.world.GameUi().focusedList = edit.base.id;
     DrawTheSerialEdit(context, edit, true);
 }
 
@@ -324,7 +320,7 @@ void PressTheButton(Ui::GameHudContext& context)
     Ui::WindowDrawing::SelectFont(context, FontKind::Normal);
     context.sprites.SetColor(Pressed);
     Kernel::MouseState& mouse = context.world.Mouse();
-    if (!mouse.releasedClick || context.projecting)
+    if (!mouse.releasedClick)
         return;
     mouse.pendingClick = false;
     mouse.leftHeld = false;

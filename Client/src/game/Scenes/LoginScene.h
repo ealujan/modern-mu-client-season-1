@@ -1,7 +1,6 @@
 #pragma once
 
 #include "GameApi.h"
-#include "Models/Animation.h"
 #include "Models/Cloth.h"
 #include "Models/IModelLibrary.h"
 #include "Render/Pass3D.h"
@@ -138,7 +137,7 @@ public:
     // 0x6350b0 without the fade (Q-C66) or what is common to the scenes: in the 3D pass, the terrain, the character
     // (0x510d00), the horse and the objects with the logo (0x6046a0), except with the credits open; at the end the UI,
     // each window with the normal blend.
-    void Render(Render::Frame::SceneCanvas& canvas, float alpha) override;
+    void Render(Render::Frame::SceneCanvas& canvas) override;
     // Closes the windows and releases their slots, the world's, the logo's and the credits' illustrations, and with
     // them the map's objects, the pools and the actors (0x61c9f0).
     void Leave() override;
@@ -157,17 +156,16 @@ public:
     [[nodiscard]] bool HoldsTheLastFrame() const override;
     // During a connect, discards the undrawn time of the object effects, the cloth and the scepter: the next draw runs
     // one frame of each. Keeps the pool, the samples, the cloths and the other clocks.
-    void OnFrameHeld() override;
     // The character's head as the last step left it (0x505de0), the one it draws.
     [[nodiscard]] const Kernel::CharacterHead& Head() const;
     [[nodiscard]] std::optional<std::string> Failure() const override;
-    // The character the frame draws with `alpha` (0x510d00 → 0x50ba30): the body between steps, the step's head, the
-    // terrain light at its place plus its own, and its cloth and the scene's sprite table, at the context's pace. What
-    // hangs (the scepter with its glow) goes apart, with DrawCharacterTail.
-    [[nodiscard]] Actors::Drawing::DrawnCharacter TheCharacterToDraw(float alpha);
-    // 0x505820 with the drawn character, `frames` times (Actors/FullSetScan.h), on WorldState: what the last one
-    // returns, which reads the full set from the effect tail.
-    Actors::FullSetScan ScanTheCharacter(const Kernel::CharacterAppearance& appearance, int frames);
+    // The character the frame draws (0x510d00 → 0x50ba30): the step's body and head, the terrain light at its place
+    // plus its own, and its cloth and the scene's sprite table. What hangs (the scepter with its glow) goes apart, with
+    // DrawCharacterTail.
+    [[nodiscard]] Actors::Drawing::DrawnCharacter TheCharacterToDraw();
+    // 0x505820 with the drawn character (Actors/FullSetScan.h), on WorldState: it reads the full set from the effect
+    // tail.
+    Actors::FullSetScan ScanTheCharacter(const Kernel::CharacterAppearance& appearance);
 
     // The entry, the step and the draw as tables of stages (Scenes/FrameScript.h), in the original's order. Their
     // frames are defined in LoginScene.cpp.
@@ -275,13 +273,13 @@ private:
     // 0x5fc35b..0x5fc36a, in 0x5fc260(0): the ground marks the game left on (Q-C233), over the terrain.
     void DrawTheGroundMarks(Render::ModelBatch& batch);
     // 0x4182f0: the raven, if it passes the trapezoid (if not, MissTheView), and its pose for the spark.
-    void DrawTheRaven(Render::Frame::SceneCanvas& canvas, float alpha, Kernel::PoseBuffer* carry = nullptr);
-    // 0x50db57..0x510a7a with the character, after its body, `frames` times (with zero, once between frames), with the
-    // item tables of its parts; an error stays in m_failure.
+    void DrawTheRaven(Render::Frame::SceneCanvas& canvas, Kernel::PoseBuffer* carry = nullptr);
+    // 0x50db57..0x510a7a with the character, after its body, with the item tables of its parts; an error stays in
+    // m_failure.
     void DrawTheTail(Render::Frame::SceneCanvas& canvas, Kernel::ActorState& actor,
                      const Actors::Drawing::DrawnCharacter& character, const Actors::Drawing::ItemDrawResources& items,
-                     const Actors::FullSetScan& scan, int frames);
-    void CopyTheTailSprites(bool originalFrame);
+                     const Actors::FullSetScan& scan);
+    void CopyTheTailSprites();
     // The particle pass's cut, in the log: once per entry.
     void ReportParticleFailure(const Particles::ParticleDrawingFailure& failure);
     // The terrain light at (x, y), or 0 without the world's.
@@ -350,13 +348,6 @@ private:
     // Explicit fallback for tests without a full context; main always provides both globals.
     Camera::GameCamera m_localCamera;
     Camera::GameCameraInput m_localCameraInput;
-    Models::OriginalFrameCarry m_cameraFrames;
-    // 0x602ed0: one draw per object and original frame, with replay of the lantern's light between them.
-    Models::OriginalFrameCarry m_objectEffectFrames;
-    // The original's frames of 0x505820 from the character's draw (0x50c91e).
-    Models::OriginalFrameCarry m_fullSetScanFrames;
-    // Those of the notices and the old area (0x554810 and 0x5554e0): with zero, the draw goes on copies.
-    Models::OriginalFrameCarry m_messageFrames;
     std::vector<std::optional<int>> m_objectEffectRandoms;
     const Models::IModelLibrary& m_models;
     Session::ServerSession* m_session;
@@ -391,11 +382,8 @@ private:
     bool m_steppedSinceEntering = false;
     bool m_musicRequested = false;
     bool m_particleFailureReported = false;
-    // The sprites of what hangs and of the character's effects (the scepter's glow, 0x509340): those of the original's
-    // last frame, which an intermediate draw repeats, like the game and the selection with the whole table.
+    // The sprites of what hangs and of the character's effects (the scepter's glow, 0x509340), copied to the scene's.
     Particles::FrameSprites m_tailSprites;
-    Particles::FrameSprites m_tailSpriteReplay;
-    bool m_tailSpriteReplayValid = false;
     // The logo: its model, its meshes' slots from where the world ended and its textures.
     FrontEnd::SingleModelLibrary m_logo;
     std::optional<Models::ModelTextureSlots> m_logoSlots;

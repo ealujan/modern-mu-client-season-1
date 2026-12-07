@@ -123,7 +123,7 @@ void SceneManager::Step(const Input::InputState& input)
     Request(*next);
 }
 
-void SceneManager::Render(float alpha)
+void SceneManager::Render()
 {
     if (m_failure || !m_scene)
     {
@@ -136,7 +136,7 @@ void SceneManager::Render(float alpha)
         return;
     }
     Render::Frame::SceneCanvas& canvas = m_frame.BeginFrame(m_clock.Now());
-    m_scene->Render(canvas, alpha);
+    m_scene->Render(canvas);
     if (TakeTheSceneFailure("dibujar"))
     {
         return;
@@ -236,13 +236,7 @@ bool SceneManager::HoldsTheLastFrame() const
         return true;
     }
     PrepareFrame();
-    if (!m_scene || !m_scene->HoldsTheLastFrame())
-    {
-        return false;
-    }
-    // Querying and getting true also notifies the hold; repeating it is an idempotent notice.
-    m_scene->OnFrameHeld();
-    return true;
+    return m_scene && m_scene->HoldsTheLastFrame();
 }
 
 void SceneManager::PrepareFrame() const

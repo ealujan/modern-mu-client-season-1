@@ -86,10 +86,8 @@ void DrawTheActorDots(Ui::GameHudContext& context, const CastleSiege::SiegePanel
                              : friendly ? Render::Color{0.0f, 1.0f, 0.0f, 1.0f}
                                         : Render::Color{0.8f, 0.0f, 0.0f, 1.0f});
         }
-        std::uint8_t xDepth = context.projecting ? actor.cellXAccesses : 0;
-        std::uint8_t yDepth = context.projecting ? actor.cellYAccesses : 0;
-        const auto x = ReadCell(actor, context.random, true, context.projecting ? xDepth : actor.cellXAccesses);
-        const auto y = ReadCell(actor, context.random, false, context.projecting ? yDepth : actor.cellYAccesses);
+        const auto x = ReadCell(actor, context.random, true, actor.cellXAccesses);
+        const auto y = ReadCell(actor, context.random, false, actor.cellYAccesses);
         sprites.ColorQuad(left + static_cast<float>(x / panel.page - panel.offsetX),
                           top + static_cast<float>((256 - y) / panel.page - panel.offsetY), 3.0f, 3.0f);
     }
@@ -304,9 +302,8 @@ Core::Expected<void, std::string> DrawTheBattlePanel(Ui::GameHudContext& context
     Ui::PanelRegistry panels(context.world, context.random);
     if (panels.IsOpen(Ui::AnyPanel) || !castle.siegePanelKind || castle.siegePanel.visible == 0)
         return {};
-    // The changes the original makes while drawing last until the next frame; a projected frame uses its copy.
-    CastleSiege::SiegePanelState copy;
-    CastleSiege::SiegePanelState& panel = context.projecting ? (copy = castle.siegePanel) : castle.siegePanel;
+    // The changes the original makes while drawing last until the next frame.
+    CastleSiege::SiegePanelState& panel = castle.siegePanel;
     if (panel.page <= 0)
         return Core::Unexpected(std::string("0x40fba8: la escala del minimapa dividiría por cero o sería negativa"));
     const std::uint8_t kind = *castle.siegePanelKind;

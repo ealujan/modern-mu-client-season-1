@@ -32,13 +32,13 @@ public:
     void Poll() override;
     // The test scene does not read the input.
     void Step(const Input::InputState& input) override;
-    void Render(float alpha) override;
+    void Render() override;
     // Never: it does not connect.
     [[nodiscard]] bool HoldsTheLastFrame() const override;
     // Never: it is a single scene.
     [[nodiscard]] bool TakeTheSceneChange() override;
-    // The background between the current step and the next: `alpha` in [0, 1), like Render's.
-    [[nodiscard]] Color Background(float alpha) const;
+    // The background of the current step.
+    [[nodiscard]] Color Background() const;
 
 private:
     std::function<void(const Color&)> m_present;

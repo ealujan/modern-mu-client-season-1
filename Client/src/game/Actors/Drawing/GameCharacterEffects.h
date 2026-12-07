@@ -163,12 +163,10 @@ struct GameRavenPass
 [[nodiscard]] GAME_API bool DarkSpiritSeen(const Kernel::DarkSpirit& spirit, const Terrain::TerrainPolygon& polygon);
 GAME_API void MissTheView(Kernel::DarkSpirit& spirit);
 
-// What is drawn of the raven (DrawDarkSpirit) between two steps (`stepAlpha` of one more step, D-C4): the 0xc0 with its
-// scale, its angles and its position plus what it moved in the last step times `stepAlpha`, the interpolated animation,
-// the terrain's light at its place (`terrainLight`) plus its own, the vertex light and its alpha. With `stepAlpha` at
-// 0, the step's state: the one the original poses.
-[[nodiscard]] DrawnObject DrawnDarkSpirit(const Kernel::DarkSpirit& spirit, const Models::Skeleton* skeleton,
-                                          const glm::vec3& terrainLight, float stepAlpha);
+// What is drawn of the raven (DrawDarkSpirit), the step's state that the original poses: the 0xc0 with its scale, its
+// angles, its position and its animation, the terrain's light at its place (`terrainLight`) plus its own, the vertex
+// light and its alpha.
+[[nodiscard]] DrawnObject DrawnDarkSpirit(const Kernel::DarkSpirit& spirit, const glm::vec3& terrainLight);
 
 // 0x420df0: with a raven in +0x430, 0x4182f0. Without passing the trapezoid (its (x, y) times 0.01f, with −20),
 // MissTheView. If it passes, 0x602e90: 0x5ffdf0 (Chaos Castle's alpha and, above 0.01, the pose with the terrain's
