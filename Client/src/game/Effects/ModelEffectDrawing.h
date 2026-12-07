@@ -30,8 +30,7 @@ struct TerrainLighting;
 namespace Client::Effects
 {
 // 0x52dc20 (0x6374d3): for each live place with +0x16c retained, a common rand(), the additive blend and the type's
-// case. Keeps the effects of the earlier places if one cuts. One original pass; GroundEffectFrame keeps the geometry
-// between MuRet frames (D-C4).
+// case. Keeps the effects of the earlier places if one cuts.
 [[nodiscard]] GAME_API Core::Expected<void, std::string>
 DrawGroundEffects(Render::ModelBatch& batch, std::span<ModelEffect> effects, const GroundEffectResources& resources);
 

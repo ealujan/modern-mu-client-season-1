@@ -256,23 +256,6 @@ TEST_F(PartClothTest, APartThatNoLongerPutsAClothReleasesIt)
     EXPECT_NE(cloth.ModelOf(GridPants), nullptr);
 }
 
-// Between original frames: the particles as they were left, without a step or a rand().
-TEST_F(PartClothTest, BetweenFramesTheClothIsWrittenWithoutAStep)
-{
-    PartCloth cloth;
-    std::vector<SkinnedMesh> meshes = SkinnedOf(PantsRecord(GridPants));
-    (void)Frame(cloth, GridPants, meshes);
-    const std::uint32_t state = m_world.random.State();
-    std::vector<SkinnedMesh> again = SkinnedOf(PantsRecord(GridPants));
-
-    EXPECT_EQ(cloth.DrawCurrent(again, Body()), PartClothFrame::Written);
-
-    EXPECT_EQ(again[2].positions, meshes[2].positions);
-    EXPECT_EQ(m_world.random.State(), state);
-    PartCloth none;
-    EXPECT_EQ(none.DrawCurrent(again, Body()), PartClothFrame::None);
-}
-
 // A copy holds a cloth of its own: releasing it leaves the original's.
 TEST_F(PartClothTest, ACopyHoldsAClothOfItsOwn)
 {

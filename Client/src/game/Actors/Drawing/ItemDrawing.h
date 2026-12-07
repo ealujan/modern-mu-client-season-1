@@ -80,9 +80,9 @@ struct ItemPart
     std::optional<std::size_t> record{};
 };
 
-// 0x60cf70. With the part's record and the owner's cloths, its cloth (0x60d18b..0x60d425, PartCloth): in an original
-// frame (`context.originalFrame`) one frame of it, which releases the object's cloths with it when it is released;
-// between frames, as it was left. The outline, the skin and the draw read the record the grid wrote.
+// 0x60cf70. With the part's record and the owner's cloths, its cloth (0x60d18b..0x60d425, PartCloth): one frame of it,
+// which releases the object's cloths with it when it is released. The outline, the skin and the draw read the record
+// the grid wrote.
 [[nodiscard]] GAME_API Core::Expected<void, std::string>
 DrawItemPart(Render::ModelBatch& batch, const Models::IModelLibrary& models, const ItemPartOwner& owner,
              const ItemPart& part, Core::Duration frameClock, const ItemDrawContext& context,
@@ -110,7 +110,7 @@ GAME_API std::array<ObjectOutlinePass, 2> PartOutlinePassesOf(const Kernel::Acto
 // 0x50d3dc..0x50d4f5 on a player (0x50d4e0): its parts with 0x60cf70(c, model, part, &c+0x3b4, c+0x174, level · 8, +3,
 // +4, 0, 0, 1, mode, 2), the character itself as their owner, on the body posed as DrawCharacter poses it. The place,
 // the light, the alpha and the outline are `character`'s; the parts and the fields 0x60cf70 reads are `actor`'s, which
-// keeps the +0x68 and the light the parts write only in an original frame (`context.originalFrame`).
+// keeps the +0x68 and the light the parts write.
 GAME_API Core::Expected<void, std::string> DrawPlayerParts(Render::ModelBatch& batch,
                                                            const Models::IModelLibrary& models,
                                                            const DrawnCharacter& character, Kernel::ActorState& actor,

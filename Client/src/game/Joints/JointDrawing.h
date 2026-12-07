@@ -35,7 +35,6 @@ struct JointDrawResources
 {
     Crt::CrtRandom& random;
     Particles::FrameSprites& sprites;
-    bool originalFrame = true;
     float worldClock = 0; // 0x53c8ee: signed ftol, remainder 1000 and the UV scroll.
     // The world's time base, for what an original frame draws anew (ADR 0030); without it, the original's.
     const Kernel::StepTime* time = nullptr;

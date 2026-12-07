@@ -7,14 +7,12 @@
 #include "Render/ModelVertex.h"
 #include "Models/Animation.h"
 #include "Models/Cloth.h"
-#include "Math/HalfLifeMath.h"
 #include "Render/Pass3D.h"
 #include "Render/SpriteVertex.h"
 #include "support/ClothVectors.h"
 #include "Kernel/LoopTiming.h"
 #include "Kernel/StepTime.h"
 
-#include <glm/ext/matrix_float3x3.hpp>
 #include <glm/ext/vector_float3.hpp>
 
 #include <gtest/gtest.h>
@@ -454,12 +452,6 @@ TEST(CharacterClothTest, AClassChangeBuildsTheClothsAgain)
     EXPECT_EQ(cloth.Count(), 3u);
 }
 
-// A draw that does not simulate (DrawCurrent) carries the cloth with the bone it hangs from, at 20 ms.
-constexpr Client::Core::Duration BetweenFrames = std::chrono::milliseconds{20};
-// How far a carried point strays from the one the exact computation would give: the cloth is some 10,000 units from the
-// world's origin, where a float has an ulp of 0.001.
-constexpr float CarryTolerance = 0.01f;
-
 TEST(CharacterClothTest, ReleasingResourcesBuildsTheClothsAgainOnTheNextAdvance)
 {
     const LoginLord lord = ReadTheLoginLord();
@@ -477,137 +469,7 @@ TEST(CharacterClothTest, ReleasingResourcesBuildsTheClothsAgainOnTheNextAdvance)
     cloth.ReleaseResources();
     EXPECT_TRUE(cloth.Cloths().empty());
     EXPECT_EQ(cloth.Count(), 0u);
-    EXPECT_GT(advance(BetweenFrames), 0u);
+    EXPECT_GT(advance(std::chrono::milliseconds{20}), 0u);
     EXPECT_FALSE(cloth.Cloths().empty());
-}
-
-std::vector<glm::vec3> PositionsOf(const ModelBatch& batch)
-{
-    std::vector<glm::vec3> positions;
-    for (const Client::Render::ModelVertex& vertex : batch.Vertices())
-    {
-        positions.push_back(vertex.position);
-    }
-    return positions;
-}
-
-// The original's first frame, which builds the cloth and draws it with the body of `lord`.
-std::vector<glm::vec3> TheFirstFrame(CharacterCloth& cloth, const LoginLord& lord)
-{
-    ClothWorld world{.random = CrtRandom(11)};
-    ModelBatch batch;
-    batch.Begin(Client::Render::Pass3D{});
-    cloth.Advance(batch, lord.wearer, lord.body, world, lord.map, Client::Core::Duration{}, true);
-    return PositionsOf(batch);
-}
-
-// A draw that does not simulate, with the body `body` (DrawCurrent).
-std::vector<glm::vec3> ADrawBetweenFrames(CharacterCloth& cloth, const LoginLord& lord, const ClothBody& body)
-{
-    ModelBatch batch;
-    batch.Begin(Client::Render::Pass3D{});
-    cloth.DrawCurrent(batch, lord.wearer, body, BetweenFrames, true);
-    return PositionsOf(batch);
-}
-
-void ExpectNear(const glm::vec3& ours, const glm::vec3& expected, std::size_t vertex)
-{
-    for (int k = 0; k < 3; ++k)
-    {
-        EXPECT_NEAR(ours[k], expected[k], CarryTolerance) << "vértice " << vertex << " eje " << k;
-    }
-}
-
-// With the body still (the same bones), the intermediate draw is the last original frame's, bit for bit. The original
-// frames, and all those of the faithful mode, simulate and do not come through here.
-TEST(CharacterClothTest, BetweenOriginalFramesAStillBodyDrawsTheClothAsItWas)
-{
-    const LoginLord lord = ReadTheLoginLord();
-    CharacterCloth cloth;
-    const std::vector<glm::vec3> first = TheFirstFrame(cloth, lord);
-    const std::vector<glm::vec3> between = ADrawBetweenFrames(cloth, lord, lord.body);
-
-    ASSERT_FALSE(first.empty());
-    ASSERT_EQ(between.size(), first.size());
-    for (std::size_t vertex = 0; vertex < first.size(); ++vertex)
-    {
-        ExpectSameBits(between[vertex], first[vertex], "vértice " + std::to_string(vertex));
-    }
-}
-
-// The character that took a step between two original frames: the cloth goes with it, shifted the same as the body, and
-// does not stay where it was until the next frame.
-TEST(CharacterClothTest, BetweenOriginalFramesTheClothWalksWithTheBody)
-{
-    const LoginLord lord = ReadTheLoginLord();
-    CharacterCloth cloth;
-    const std::vector<glm::vec3> first = TheFirstFrame(cloth, lord);
-    constexpr glm::vec3 Step{60.0f, -25.0f, 3.0f};
-    ClothBody walked = lord.body;
-    walked.position += Step;
-    const std::vector<glm::vec3> between = ADrawBetweenFrames(cloth, lord, walked);
-
-    ASSERT_FALSE(first.empty());
-    ASSERT_EQ(between.size(), first.size());
-    for (std::size_t vertex = 0; vertex < first.size(); ++vertex)
-    {
-        ExpectNear(between[vertex], first[vertex] + Step, vertex);
-    }
-}
-
-// The cloth built with the character hidden (0x4000: it is built and not simulated, 0x50da67) stays on that body. If
-// the next draw already sees it and the character walked, it carries it from the body it was built on.
-TEST(CharacterClothTest, AClothBuiltWhileHiddenWalksFromTheBodyItWasBuiltOn)
-{
-    const LoginLord lord = ReadTheLoginLord();
-    CharacterCloth cloth;
-    LoginLord hidden = lord;
-    hidden.wearer.objectFlags |= 0x4000;
-    ClothWorld world{.random = CrtRandom(11)};
-    ModelBatch first;
-    first.Begin(Client::Render::Pass3D{});
-    cloth.Advance(first, hidden.wearer, hidden.body, world, hidden.map, Client::Core::Duration{}, true);
-    ASSERT_TRUE(first.Vertices().empty());
-    const std::vector<glm::vec3> built = ADrawBetweenFrames(cloth, lord, lord.body);
-    constexpr glm::vec3 Step{60.0f, -25.0f, 3.0f};
-    ClothBody walked = lord.body;
-    walked.position += Step;
-
-    const std::vector<glm::vec3> between = ADrawBetweenFrames(cloth, lord, walked);
-
-    ASSERT_FALSE(built.empty());
-    ASSERT_EQ(between.size(), built.size());
-    for (std::size_t vertex = 0; vertex < built.size(); ++vertex)
-    {
-        ExpectNear(between[vertex], built[vertex] + Step, vertex);
-    }
-}
-
-// The character that turned 90° between two original frames: the bones bring the turn, and the cloth turns with them
-// around the character's position.
-TEST(CharacterClothTest, BetweenOriginalFramesTheClothTurnsWithTheBody)
-{
-    const LoginLord lord = ReadTheLoginLord();
-    CharacterCloth cloth;
-    const std::vector<glm::vec3> first = TheFirstFrame(cloth, lord);
-    const glm::mat3 quarterTurn{{0.0f, 1.0f, 0.0f}, {-1.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 1.0f}};
-    std::vector<Client::Math::BoneTransform> turnedBones;
-    for (const Client::Math::BoneTransform& bone : lord.body.bones)
-    {
-        turnedBones.emplace_back(quarterTurn * bone[0], quarterTurn * bone[1], quarterTurn * bone[2],
-                                 quarterTurn * bone[3]);
-    }
-    ClothBody turned = lord.body;
-    turned.bones = turnedBones;
-    turned.angles.z += 90.0f;
-    const std::vector<glm::vec3> between = ADrawBetweenFrames(cloth, lord, turned);
-
-    ASSERT_FALSE(first.empty());
-    ASSERT_EQ(between.size(), first.size());
-    for (std::size_t vertex = 0; vertex < first.size(); ++vertex)
-    {
-        const glm::vec3 expected = lord.body.position + quarterTurn * (first[vertex] - lord.body.position);
-        ExpectNear(between[vertex], expected, vertex);
-    }
 }
 } // namespace

@@ -115,10 +115,9 @@ struct MonsterBodyFrame
     Models::ClothWorld& cloth;
     // 0x4294b0: the siege byte.
     bool siegeActive = false;
-    // The sound requested from 0x41ed10 (CL10); only in the original's frames.
+    // The sound requested from 0x41ed10 (CL10).
     std::optional<Audio::SoundId>* lastSoundId = nullptr;
     std::function<void(Audio::SoundId)> soundRequest{};
-    bool originalFrame = true;
     // 0x7d325c8, the camera shake (GameCharacterPass::cameraShake). nullptr: cuts if a case writes it.
     float* cameraShake = nullptr;
     // 0x4ee770 uses the same 0x518cf0 pool as the rest of the frame.
@@ -130,14 +129,13 @@ struct MonsterBodyFrame
     // 0x5f93c0, the terrain height the spawns of Kundun's falling pieces ask for (0x51e26e). Empty, those spawns cut.
     std::function<double(float, float)> terrainHeight{};
     // 0x530860: the joint table (0x74a8d78, WorldState::DrawTail), for Kundun's rays on death (0x43f20d), which touch
-    // it only in an original frame; between frames, the projected copy (GameCharacterPass::joints). Empty: it cuts
-    // there.
+    // it. Empty: it cuts there.
     std::span<Kernel::JointState> joints{};
     // The world's time base, for what a drawn frame emits once (ADR 0030); without it, the original's.
     const Kernel::StepTime* time = nullptr;
 };
 
-// 0x41ed10(id, object, 0) in an original frame: records it for CL10.
+// 0x41ed10(id, object, 0): records it for CL10.
 void RequestBodySound(MonsterBodyFrame& frame, Audio::SoundId sound);
 
 // 0x7d3a0f0: the logic step counter, with the 4 rand() of its close if no other access is open.

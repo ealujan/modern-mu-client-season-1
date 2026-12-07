@@ -2050,7 +2050,6 @@ void LoginScene::DrawTheCharacter(DrawFrame& draw, Kernel::ActorState& actor)
                                                            .joints = world.DrawTail().joints,
                                                            .effects = world.Map().effects,
                                                            .map = world.CurrentMap(),
-                                                           .originalFrame = true,
                                                            .glowDetail = world.GameUi().glowDetail,
                                                            .time = &world.Time()};
     Actors::Drawing::DrawCharacter(canvas.models, m_models, draw.character, canvas.frameClock,
@@ -2118,7 +2117,6 @@ StageResult LoginScene::DrawTheObjects(DrawFrame& draw)
                                              return result;
                                          },
                                          .retainedPose = carry,
-                                         .publishProjectedPose = true,
                                          .objectDrawCounter = &CharacterWorld().States().worldObjects.drawCounter,
                                          .modelEffects = &CharacterWorld().Map().effects,
                                          .onFailure = [this](const std::string& error) { m_failure = error; }});
@@ -2131,7 +2129,7 @@ StageResult LoginScene::DrawTheJoints(DrawFrame& draw)
 {
     const float jointClock =
         static_cast<float>(std::chrono::duration<double, std::milli>(draw.canvas.frameClock).count());
-    const Joints::JointDrawResources jointResources{CharacterRandomWorld().random, m_sprites, true, jointClock,
+    const Joints::JointDrawResources jointResources{CharacterRandomWorld().random, m_sprites, jointClock,
                                                     &CharacterWorld().Time()};
     if (auto joints = Joints::DrawJoints(draw.canvas.models, CharacterWorld().DrawTail().joints, 0, jointResources);
         !joints.HasValue())
@@ -2162,7 +2160,6 @@ StageResult LoginScene::DrawTheModelEffects(DrawFrame& draw)
         { return Actors::Drawing::PublishPose(carry, effectModels, object, false); };
         resources.posedMeshes = [&]() { return std::span<const Models::SkinnedMesh>(carry.meshes); };
         resources.dynamicLighting = &DynamicLight().Lighting();
-        resources.originalFrame = true;
         resources.time = &CharacterWorld().Time();
         effects = Effects::DrawGameModelEffects(canvas.models, effectModels, table, frustum, lighting,
                                                 canvas.frameClock, resources, 0);
@@ -2245,7 +2242,7 @@ Actors::FullSetScan LoginScene::ScanTheCharacter(const Kernel::CharacterAppearan
         return {};
     }
     return Actors::ScanTheDrawnCharacter(CharacterWorld(), Actors::ScannedCharacterOf(appearance),
-                                         m_context.cloth->random, 1);
+                                         m_context.cloth->random);
 }
 
 Actors::Drawing::DrawnCharacter LoginScene::TheCharacterToDraw()
@@ -2297,7 +2294,6 @@ void LoginScene::DrawTheTail(Render::Frame::SceneCanvas& canvas, Kernel::ActorSt
                                                            .joints = items.joints,
                                                            .effects = items.effects,
                                                            .map = items.map,
-                                                           .originalFrame = items.originalFrame,
                                                            .glowDetail = items.glowDetail,
                                                            .time = items.time};
     Actors::Drawing::FillItemDrawContexts(special, itemContext, itemResources);
@@ -2314,7 +2310,7 @@ void LoginScene::DrawTheTail(Render::Frame::SceneCanvas& canvas, Kernel::ActorSt
                                                   .hooks = &m_characterDrawHooks,
                                                   .effectSpawner = &m_effectSpawner};
     if (auto drawn = Actors::Drawing::DrawCharacterTail(canvas.models, m_models, world, actor, FrontEnd::LoginActorSlot,
-                                                        character, pass, scan, true);
+                                                        character, pass, scan);
         !drawn.HasValue())
     {
         m_failure = drawn.Error() + ", en el personaje del login";

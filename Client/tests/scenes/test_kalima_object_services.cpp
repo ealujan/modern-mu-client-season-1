@@ -19,6 +19,8 @@
 #include "Particles/Particles.h"
 #include "Particles/ParticleOwner.h"
 #include "Kernel/ActorState.h"
+#include "Kernel/LoopTiming.h"
+#include "Kernel/StepTime.h"
 #include "Audio/SoundId.h"
 #include <limits>
 #include <cmath>
@@ -145,25 +147,30 @@ TEST(KalimaObjectServicesTest, AProducerWithoutItsRealTextureStopsAfterTheFirstB
 {
     KalimaModel models;
     models.water = false;
+    Client::Crt::CrtRandom random(7);
     std::array objects{Object(0)};
     Client::Render::ModelBatch batch;
-    const auto result = Draw(batch, models, objects, {.map = 24, .originalFrame = false, .waterTextureFrame = 0});
+    const auto result = Draw(batch, models, objects, {.map = 24, .random = &random, .waterTextureFrame = 0});
     ASSERT_FALSE(result.HasValue());
     EXPECT_NE(result.Error().find("0x4395ba"), std::string::npos);
     EXPECT_EQ(batch.Vertices().size(), 3u);
 }
 
-TEST(KalimaObjectServicesTest, AnExcludedTypeNeedsNoWaterAndIntermediateFramesConsumeNoRandom)
+TEST(KalimaObjectServicesTest, AnExcludedTypeNeedsNoWaterAndADrawBetweenDrawnFramesConsumesNoRandom)
 {
     const KalimaModel models;
     Client::Crt::CrtRandom random(7);
+    Client::Kernel::StepTime sixty(Client::Kernel::StepRate::Sixty);
+    sixty.Advance();
+    ASSERT_FALSE(sixty.DrawnFrame());
     std::array objects{Object(2)};
     Client::Render::ModelBatch batch;
-    ASSERT_TRUE(Draw(batch, models, objects, {.map = 29, .originalFrame = false, .random = &random}).HasValue());
+    ASSERT_TRUE(Draw(batch, models, objects, {.map = 29, .random = &random, .time = &sixty}).HasValue());
     EXPECT_EQ(batch.Vertices().size(), 3u);
     EXPECT_EQ(random.State(), 7u);
-    const auto other = Draw(batch, models, objects, {.map = 35, .originalFrame = false});
-    EXPECT_FALSE(other.HasValue());
+    const auto other = Draw(batch, models, objects, {.map = 35, .random = &random, .time = &sixty});
+    ASSERT_FALSE(other.HasValue());
+    EXPECT_EQ(other.Error().find("0x602ef4"), std::string::npos) << other.Error();
 }
 
 TEST(KalimaObjectServicesTest, TheStepHidesExactlyThirtySevenThroughFortyAfterTheCommonAlphaGate)
@@ -241,7 +248,11 @@ TEST(KalimaObjectServicesTest, TheThreeNativeShadowTypesEmitTheFlattenedSecondBo
         std::array objects{Object(type)};
         objects[0].transform.position.z = 250;
         Client::Render::ModelBatch batch;
-        const auto drawn = Draw(batch, models, objects, {.map = 24, .originalFrame = false});
+        Client::Crt::CrtRandom random(7);
+        // A draw at 60 between drawn frames: only the bodies, without 0x438ad0's step (ADR 0030).
+        Client::Kernel::StepTime sixty(Client::Kernel::StepRate::Sixty);
+        sixty.Advance();
+        const auto drawn = Draw(batch, models, objects, {.map = 24, .random = &random, .time = &sixty});
         ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
         ASSERT_EQ(batch.Vertices().size(), 6u);
         EXPECT_FLOAT_EQ(batch.Vertices()[3].position.z, 255);
@@ -255,9 +266,10 @@ TEST(KalimaObjectServicesTest, TheThreeNativeShadowTypesEmitTheFlattenedSecondBo
 TEST(KalimaObjectServicesTest, TheThirtyFourthBodyAddsOnlyItsSecondChromeMeshAfterTheWater)
 {
     const KalimaModel models(true);
+    Client::Crt::CrtRandom random(7);
     std::array objects{Object(34)};
     Client::Render::ModelBatch batch;
-    const auto drawn = Draw(batch, models, objects, {.map = 24, .originalFrame = false, .waterTextureFrame = 0});
+    const auto drawn = Draw(batch, models, objects, {.map = 24, .random = &random, .waterTextureFrame = 0});
     ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
     EXPECT_EQ(batch.Vertices().size(), 15u);
     ASSERT_FALSE(batch.Commands().empty());

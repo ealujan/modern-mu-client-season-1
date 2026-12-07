@@ -135,22 +135,17 @@ FullSetScan ScanFullSet(const ScannedCharacter& character, const Kernel::OwnChar
     return scan;
 }
 
-FullSetScan ScanTheDrawnCharacter(Kernel::WorldState& world, const ScannedCharacter& character, Crt::CrtRandom& random,
-                                  int frames)
+FullSetScan ScanTheDrawnCharacter(Kernel::WorldState& world, const ScannedCharacter& character, Crt::CrtRandom& random)
 {
-    if (frames == 0 || !world.Time().DrawnFrame()) // 0x505820
+    if (!world.Time().DrawnFrame()) // 0x505820
     {
-        // A drawing between drawn frames neither consumes nor publishes the original's scan again.
+        // A draw between drawn frames neither consumes nor publishes the original's scan again.
         std::uint8_t depth = 1;
         Crt::CrtRandom copy = random;
         return ScanFullSet(character, world.OwnCharacter(), depth, copy);
     }
-    FullSetScan scan;
-    for (int frame = 0; frame < frames; ++frame)
-    {
-        scan = ScanFullSet(character, world.OwnCharacter(), world.OwnRecordDepth(), random);
-        world.FullSetScan() = scan.globals;
-    }
+    const FullSetScan scan = ScanFullSet(character, world.OwnCharacter(), world.OwnRecordDepth(), random);
+    world.FullSetScan() = scan.globals;
     return scan;
 }
 } // namespace Client::Actors

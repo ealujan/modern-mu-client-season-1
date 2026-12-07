@@ -334,8 +334,7 @@ TEST_F(GoldenCharacterDrawing, MatchesTheCharacterOfTheSelection)
                                                             .sprites = &sprites,
                                                             .itemContext = &context,
                                                             .frameClock = clock,
-                                                            .worldClock = static_cast<float>(Clocks[f]),
-                                                            .originalFrame = false};
+                                                            .worldClock = static_cast<float>(Clocks[f])};
         const auto hung = Client::Actors::Drawing::DrawGameHanging(actor, pass);
         ASSERT_TRUE(hung.HasValue()) << hung.Error();
 

@@ -840,7 +840,7 @@ TEST_F(LetterPortraitTest, ThePortraitModelDrawsTheHelperAndThenTheCharacterOver
         EXPECT_EQ(DrawsBetween(beforeHelper, twin->cloth.random), 1);
         ASSERT_TRUE(Client::Actors::Drawing::DrawCharacterOutsideThePool(manual.models, twin->drawn, twin->world,
                                                                          twin->portrait.actor, twin->portrait.cloth,
-                                                                         draw.characters, true)
+                                                                         draw.characters)
                         .HasValue());
         EXPECT_EQ(game->cloth.random.State(), twin->cloth.random.State());
         EXPECT_EQ(drawing.models.Vertices().size(), manual.models.Vertices().size());

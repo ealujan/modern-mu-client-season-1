@@ -53,7 +53,7 @@ namespace Client::Monsters::Drawing
 //   dying; the 0x61e decal of 0xe8 and 0xe9 (0x5fb2f0, Terrain::DrawTerrainDecal), additive, with the terrain heights
 //   of `pass` or of the world (without them, it cuts);
 // - what 0x50bf45 adds by +0x376: 0x45 with its nine flare01 and the four rand() of its first 0x5c6/3 particle, which
-//   cuts (0x50c0db, CL11; between original frames, without the particles); the flare01 of 0x46 on its bone 20; the
+//   cuts (0x50c0db, CL11; between drawn frames, without the particles); the flare01 of 0x46 on its bone 20; the
 //   0x60b130 shine passes (MonsterShines: the color of 0x608e00 times the alpha and the factor, and RenderBody with
 //   0x48, 0x44, 0x144 or 0x140 over the stored pose; Q-C863); 0x4d (0x50c177: its 0x44 pass with the clock's factor,
 //   +0x64 at 0 and +0x68 stored, its body again with 0x602e90 in modes 2 and 3, at 1.2 and 1.4 around its bones, the
@@ -82,12 +82,9 @@ namespace Client::Monsters::Drawing
 //   (DrawTheMonsterHelpers, MonsterHelpers.h), with their CL11 effects cut;
 // - 0x510ef0 in scene 5 with +0x88 at 1 and +0x369 (cuts at 0x510f4d, CL11); then the raven of +0x430 (DrawGameRaven,
 //   with pass.polygon).
-// `models` holds the items and Player.bmd (the hands); the type's model comes from Assets::AssetsState::fauna. Between
-// original frames, everything on a copy of the character and the rand(). `monsters` keeps the phoenix's matrices the
-// +0x376 0x4d copies on an original frame; without it, that copy stops.
-[[nodiscard]] Core::Expected<void, std::string> DrawGameMonster(Render::ModelBatch& batch,
-                                                                const Models::IModelLibrary& models,
-                                                                Kernel::WorldState& world, std::size_t slot,
-                                                                const Actors::Drawing::GameCharacterPass& pass,
-                                                                bool originalFrame, MonstersState* monsters);
+// `models` holds the items and Player.bmd (the hands); the type's model comes from Assets::AssetsState::fauna.
+// `monsters` keeps the phoenix's matrices the +0x376 0x4d copies; without it, that copy stops.
+[[nodiscard]] Core::Expected<void, std::string>
+DrawGameMonster(Render::ModelBatch& batch, const Models::IModelLibrary& models, Kernel::WorldState& world,
+                std::size_t slot, const Actors::Drawing::GameCharacterPass& pass, MonstersState* monsters);
 } // namespace Client::Monsters::Drawing

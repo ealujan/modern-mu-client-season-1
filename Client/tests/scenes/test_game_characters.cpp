@@ -517,36 +517,12 @@ TEST_F(UnarmedGameCharacterTest, OnlyTheNativeBackCasesSkipTheTwoHandByteReads)
     }
 }
 
-TEST_F(UnarmedGameCharacterTest, AnIntermediateDrawDoesNotOpenTheHandBytesOrAdvanceTheActor)
-{
-    m_world->SetHero(7);
-    auto pass = Pass();
-    pass.originalFrames = 0;
-    const ActorState before = Actor();
-
-    const auto result = Client::Actors::Drawing::DrawGameCharacters(m_batch, m_models, *m_world, pass);
-
-    ASSERT_TRUE(result.HasValue()) << result.Error();
-    EXPECT_EQ(m_batch.Vertices().size(), 6u);
-    EXPECT_EQ(m_cloth.random.State(), 1u);
-    EXPECT_EQ(Actor().byte38eAccesses, 0);
-    EXPECT_EQ(Actor().position, before.position);
-    EXPECT_EQ(Actor().animation.frame, before.animation.frame);
-    EXPECT_EQ(Actor().animation.action, before.animation.action);
-    EXPECT_TRUE(Actor().bodyPose.empty());
-}
-
 // Q-C412: 0x6001b0 copies the character's scale and position to Player.bmd's shared model before posing, with the alpha
-// from 0.01 (0x6b88d4); another's raven reads them in the safe zone. An intermediate draw does not touch them.
+// from 0.01 (0x6b88d4); another's raven reads them in the safe zone.
 TEST_F(UnarmedGameCharacterTest, TheBodyLeavesItsScaleAndPositionInThePlayerModel)
 {
     Actor().scale = 1.3f;
     auto pass = Pass();
-    pass.originalFrames = 0;
-    ASSERT_TRUE(Client::Actors::Drawing::DrawGameCharacters(m_batch, m_models, *m_world, pass).HasValue());
-    EXPECT_EQ(m_world->PlayerModel().scale, 0.0f);
-
-    pass.originalFrames = 1;
     const auto drawn = Client::Actors::Drawing::DrawGameCharacters(m_batch, m_models, *m_world, pass);
 
     ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
@@ -686,20 +662,7 @@ TEST_F(UnarmedGameCharacterTest, TheDyingOfBloodCastleSinkToTheGroundUnderTheirS
     Actor().pet.model = noPet;
     Actor().safeZone = 0;
 
-    // Between original frames, the body goes to the floor but the z does not stay and the 0x20b is not touched.
     Actor().position = {150.0f, 150.0f, 10.0f};
-    m_world->PlaceModel(Client::Tables::PlayerShadowModel, {});
-    m_batch.Begin({});
-    auto between = Pass();
-    between.originalFrames = 0;
-    const auto projected = Client::Actors::Drawing::DrawGameCharacters(m_batch, m_models, *m_world, between);
-    ASSERT_TRUE(projected.HasValue()) << projected.Error();
-    EXPECT_EQ(Actor().position.z, 10.0f);
-    EXPECT_EQ(m_world->ModelPlacement(Client::Tables::PlayerShadowModel).scale, 0.0f);
-    const auto boots = BootVertices(m_batch);
-    ASSERT_EQ(boots.size(), 3u);
-    EXPECT_EQ(boots[0].position.z, 4.0f);
-
     m_terrain.heights.reset();
     m_batch.Begin({});
     const auto blind = Client::Actors::Drawing::DrawGameCharacters(m_batch, m_models, *m_world, Pass());
@@ -712,8 +675,7 @@ TEST_F(UnarmedGameCharacterTest, TheDyingOfBloodCastleSinkToTheGroundUnderTheirS
 // the shadow's floor (0x50bcaf), and nothing writes it again in 0x50ba30 ([ebp−0x14] is only assigned at 0x50ba7f). In
 // Blood Castle, the one that dies with the z at 10 and the terrain at 4 leaves the origin 10 in the shared model
 // (Q-C412), and the sprites of the wizard's skin (0x50eab0: 0x4ec110 with [ebp−0x14] from 0x50ea70, bone 19 with (−4,
-// 11, 0), the 0x5c6 and the 0x5fd) come out from 10, at (146, 161, 10); the boots and the shadow, at 4. Between
-// original frames, the same, without touching the character's z or the shared model.
+// 11, 0), the 0x5c6 and the 0x5fd) come out from 10, at (146, 161, 10); the boots and the shadow, at 4.
 TEST_F(UnarmedGameCharacterTest, TheTailOfTheDyingOfBloodCastleHangsFromWhereTheyStoodBeforeTheGround)
 {
     m_models.GrowTo(20);
@@ -751,20 +713,6 @@ TEST_F(UnarmedGameCharacterTest, TheTailOfTheDyingOfBloodCastleHangsFromWhereThe
     ASSERT_EQ(boots.size(), 3u);
     EXPECT_EQ(boots[0].position.z, 4.0f);
     EXPECT_EQ(sparksAt(), fromTen);
-
-    sprites.Clear();
-    m_world->PlayerModel() = {};
-    actor.position.z = 10.0f;
-    m_batch.Begin({});
-    pass.originalFrames = 0;
-    const auto projected = Client::Actors::Drawing::DrawGameCharacters(m_batch, m_models, *m_world, pass);
-    ASSERT_TRUE(projected.HasValue()) << projected.Error();
-    EXPECT_EQ(actor.position.z, 10.0f);
-    EXPECT_EQ(m_world->PlayerModel().scale, 0.0f);
-    const auto between = BootVertices(m_batch);
-    ASSERT_EQ(between.size(), 3u);
-    EXPECT_EQ(between[0].position.z, 4.0f);
-    EXPECT_EQ(sparksAt(), fromTen);
 }
 
 // 0x4959d5: 0x50ba30(character, character, 0) with the character of the cards' portrait, outside the pool and with its
@@ -788,7 +736,7 @@ TEST_F(UnarmedGameCharacterTest, OutsideThePoolTheLetterPortraitDrawsWithoutItsS
             m_batch.Begin({});
 
             const auto drawn = Client::Actors::Drawing::DrawCharacterOutsideThePool(m_batch, m_models, *m_world,
-                                                                                    outside, cloth, Pass(), true);
+                                                                                    outside, cloth, Pass());
 
             ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
             EXPECT_EQ(m_batch.Vertices().size(), portrait != 0 ? 3u : 6u);
@@ -904,37 +852,23 @@ TEST_F(UnarmedGameCharacterTest, TheFlag800RaisesTheSpiralsOfBothHands)
 }
 
 // 0x511290 gives the character its bone buffer (+0x11c at 1 at 0x511bf7, +0x120): the body does not go through the
-// global buffer (0x68b181c) in an original frame or in a projected one, and only the original frame stores it in its
-// own.
+// global buffer (0x68b181c), and it is stored in its own.
 TEST_F(UnarmedGameCharacterTest, TheBodyGoesToItsOwnBonesAndNeverToTheGlobalPose)
 {
-    for (const int frames : {0, 1})
-    {
-        SCOPED_TRACE(frames);
-        Actor().bodyPose.clear();
-        m_batch.Begin({});
-        auto pass = Pass();
-        pass.originalFrames = frames;
-        pass.publishProjectedPose = true;
-        std::vector<std::uint16_t> published;
-        pass.onPose = [&](std::uint16_t model, std::span<const Client::Math::BoneTransform>,
-                          const Client::Models::ObjectTransform&, bool) { published.push_back(model); };
+    Actor().bodyPose.clear();
+    m_batch.Begin({});
+    auto pass = Pass();
+    std::vector<std::uint16_t> published;
+    pass.onPose = [&](std::uint16_t model, std::span<const Client::Math::BoneTransform>,
+                      const Client::Models::ObjectTransform&, bool) { published.push_back(model); };
 
-        const auto result = Client::Actors::Drawing::DrawGameCharacters(m_batch, m_models, *m_world, pass);
+    const auto result = Client::Actors::Drawing::DrawGameCharacters(m_batch, m_models, *m_world, pass);
 
-        ASSERT_TRUE(result.HasValue()) << result.Error();
-        EXPECT_TRUE(published.empty());
-        if (frames == 0)
-        {
-            EXPECT_TRUE(Actor().bodyPose.empty());
-        }
-        else
-        {
-            ASSERT_EQ(Actor().bodyPose.size(), 1u);
-            EXPECT_FLOAT_EQ(Actor().bodyPose[0][0][0], 1.0f);
-        }
-        EXPECT_EQ(Actor().byte38eAccesses, 0);
-    }
+    ASSERT_TRUE(result.HasValue()) << result.Error();
+    EXPECT_TRUE(published.empty());
+    ASSERT_EQ(Actor().bodyPose.size(), 1u);
+    EXPECT_FLOAT_EQ(Actor().bodyPose[0][0][0], 1.0f);
+    EXPECT_EQ(Actor().byte38eAccesses, 0);
 }
 
 // The body starts from its own buffer: a dummy bone (0x4eb973 does not write it) keeps what the character's previous
@@ -946,27 +880,22 @@ TEST_F(UnarmedGameCharacterTest, TheBodyKeepsTheDummyMatricesOfItsOwnBones)
     own[3] = {7.0f, 11.0f, 13.0f};
     std::array<Client::Math::BoneTransform, 1> global{Client::Math::BoneTransform(1.0f)};
     global[0][3] = {70.0f, 110.0f, 130.0f};
-    for (const int frames : {0, 1})
-    {
-        SCOPED_TRACE(frames);
-        Actor().bodyPose.assign(1, own);
-        m_cloth.random = Client::Crt::CrtRandom(1);
-        m_batch.Begin({});
-        auto pass = Pass();
-        pass.originalFrames = frames;
-        pass.poseBones = [&](std::uint16_t) { return std::span<const Client::Math::BoneTransform>(global); };
+    Actor().bodyPose.assign(1, own);
+    m_cloth.random = Client::Crt::CrtRandom(1);
+    m_batch.Begin({});
+    auto pass = Pass();
+    pass.poseBones = [&](std::uint16_t) { return std::span<const Client::Math::BoneTransform>(global); };
 
-        const auto result = Client::Actors::Drawing::DrawGameCharacters(m_batch, m_models, *m_world, pass);
+    const auto result = Client::Actors::Drawing::DrawGameCharacters(m_batch, m_models, *m_world, pass);
 
-        ASSERT_TRUE(result.HasValue()) << result.Error();
-        ASSERT_EQ(m_batch.Vertices().size(), 6u);
-        // The boot starts after the shadow's triangle: vertex 0 + own dummy + the actor's position.
-        EXPECT_EQ(m_batch.Vertices()[3].position, (glm::vec3{157.0f, 161.0f, 23.0f}));
-        ASSERT_EQ(Actor().bodyPose.size(), 1u);
-        EXPECT_EQ(Actor().bodyPose[0], own);
-        EXPECT_EQ(m_cloth.random.State(), frames == 0 ? 1u : 0x18be873au);
-        EXPECT_EQ(Actor().byte38eAccesses, 0);
-    }
+    ASSERT_TRUE(result.HasValue()) << result.Error();
+    ASSERT_EQ(m_batch.Vertices().size(), 6u);
+    // The boot starts after the shadow's triangle: vertex 0 + own dummy + the actor's position.
+    EXPECT_EQ(m_batch.Vertices()[3].position, (glm::vec3{157.0f, 161.0f, 23.0f}));
+    ASSERT_EQ(Actor().bodyPose.size(), 1u);
+    EXPECT_EQ(Actor().bodyPose[0], own);
+    EXPECT_EQ(m_cloth.random.State(), 0x18be873au);
+    EXPECT_EQ(Actor().byte38eAccesses, 0);
 }
 // The character as the caller of the login or the selection sets it up: the body of its step, without what hangs.
 Client::Actors::Drawing::DrawnCharacter Drawn(const ActorState& actor)
@@ -993,25 +922,13 @@ TEST_F(UnarmedGameCharacterTest, OutsideTheGameTheTailSpendsTheSameRandomsWithou
     m_cloth.random = Client::Crt::CrtRandom(1);
     Actor().bodyPose.clear();
     m_batch.Begin({});
-    const auto tail = Client::Actors::Drawing::DrawCharacterTail(
-        m_batch, m_models, *m_world, Actor(), 7, Drawn(Actor()), Pass(), Client::Actors::FullSetScan{}, true);
+    const auto tail = Client::Actors::Drawing::DrawCharacterTail(m_batch, m_models, *m_world, Actor(), 7,
+                                                                 Drawn(Actor()), Pass(), Client::Actors::FullSetScan{});
 
     ASSERT_TRUE(tail.HasValue()) << tail.Error();
     EXPECT_EQ(m_cloth.random.State(), 0x18be873au);
     EXPECT_EQ(Actor().byte38eAccesses, 0);
     EXPECT_EQ(Actor().bodyPose.size(), m_models.SkeletonOf(Client::Tables::PlayerSkeletonModelId)->bones.size());
-}
-
-// Between original frames, on copies: neither the rand(), nor the own bones, nor the shared model.
-TEST_F(UnarmedGameCharacterTest, OutsideTheGameAnIntermediateTailSpendsNothing)
-{
-    const auto tail = Client::Actors::Drawing::DrawCharacterTail(
-        m_batch, m_models, *m_world, Actor(), 7, Drawn(Actor()), Pass(), Client::Actors::FullSetScan{}, false);
-
-    ASSERT_TRUE(tail.HasValue()) << tail.Error();
-    EXPECT_EQ(m_cloth.random.State(), 1u);
-    EXPECT_TRUE(Actor().bodyPose.empty());
-    EXPECT_EQ(m_world->PlayerModel().scale, 0.0f);
 }
 
 // 0x510abd: the raven runs in every scene. Without the trapezoid, the game stops at 0x418320; outside the game the
@@ -1024,8 +941,8 @@ TEST_F(UnarmedGameCharacterTest, OutsideTheGameWithoutTheTrapezoidTheCallerDraws
     EXPECT_NE(game.Error().find("0x418320"), std::string::npos) << game.Error();
 
     m_batch.Begin({});
-    const auto tail = Client::Actors::Drawing::DrawCharacterTail(
-        m_batch, m_models, *m_world, Actor(), 7, Drawn(Actor()), Pass(), Client::Actors::FullSetScan{}, true);
+    const auto tail = Client::Actors::Drawing::DrawCharacterTail(m_batch, m_models, *m_world, Actor(), 7,
+                                                                 Drawn(Actor()), Pass(), Client::Actors::FullSetScan{});
 
     ASSERT_TRUE(tail.HasValue()) << tail.Error();
 }
@@ -1035,8 +952,8 @@ TEST_F(UnarmedGameCharacterTest, TheTailNeedsTheGlobalRandom)
 {
     auto pass = Pass();
     pass.clothWorld = nullptr;
-    const auto tail = Client::Actors::Drawing::DrawCharacterTail(
-        m_batch, m_models, *m_world, Actor(), 7, Drawn(Actor()), pass, Client::Actors::FullSetScan{}, true);
+    const auto tail = Client::Actors::Drawing::DrawCharacterTail(m_batch, m_models, *m_world, Actor(), 7,
+                                                                 Drawn(Actor()), pass, Client::Actors::FullSetScan{});
 
     ASSERT_FALSE(tail.HasValue());
     EXPECT_NE(tail.Error().find("0x50db57"), std::string::npos) << tail.Error();

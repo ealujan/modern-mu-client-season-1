@@ -169,20 +169,6 @@ TEST_F(FaunaDrawingTest, ABodyUsesTheRetainedDummyBoneInsteadOfARecreatedIdentit
     EXPECT_FLOAT_EQ(m_batch.Vertices()[0].position.z, 309);
 }
 
-TEST_F(FaunaDrawingTest, AnIntermediateFrameDrawsWithoutRepeatingNativeMutationsOrRandom)
-{
-    Live(m_fauna.Birds()[0], 0xae);
-    m_fauna.Birds()[0].angles.z = .000001f;
-    auto context = Context();
-    context.originalFrame = false;
-    const auto result = DrawGameBirds(m_batch, context);
-    ASSERT_TRUE(result.HasValue()) << result.Error();
-    EXPECT_FLOAT_EQ(m_fauna.Birds()[0].angles.z, .000001f);
-    EXPECT_EQ(m_fauna.Birds()[0].seen, 0);
-    EXPECT_EQ(m_cloth.random.State(), 1U);
-    EXPECT_FALSE(m_sprites.Any());
-    EXPECT_FALSE(m_batch.Vertices().empty());
-}
 TEST_F(FaunaDrawingTest, ThePrecedingWorldObjectsPublishOnlyActualPoses)
 {
     std::array<Client::Kernel::WorldObject, 1> objects{};
@@ -190,7 +176,6 @@ TEST_F(FaunaDrawingTest, ThePrecedingWorldObjectsPublishOnlyActualPoses)
     objects[0].transform.position = {1000, 1000, 0};
     Client::Kernel::GameObjectPass pass;
     pass.map = 0;
-    pass.originalFrame = true;
     pass.random = &m_cloth.random;
     int publications = 0;
     pass.onPose = [&](const Client::Actors::Drawing::DrawnObject& drawn)
@@ -209,24 +194,6 @@ TEST_F(FaunaDrawingTest, ThePrecedingWorldObjectsPublishOnlyActualPoses)
     EXPECT_EQ(publications, 1);
 }
 
-TEST_F(FaunaDrawingTest, AnIntermediateWorldDrawDoesNotPublishTheNativeScratchAgain)
-{
-    std::array<Client::Kernel::WorldObject, 1> objects{};
-    objects[0].transform.position = {1000, 1000, 0};
-    Client::Kernel::GameObjectPass pass;
-    pass.originalFrame = false;
-    int publications = 0;
-    pass.onPose = [&](const Client::Actors::Drawing::DrawnObject& drawn)
-    {
-        ++publications;
-        return Client::Actors::Drawing::PublishPose(m_carry, m_models, drawn, true);
-    };
-    const auto result =
-        Client::WorldObjects::DrawGameWorldObjects(m_batch, m_models, objects, m_polygon, &m_light, {}, pass);
-    ASSERT_TRUE(result.HasValue()) << result.Error();
-    EXPECT_EQ(publications, 0);
-    EXPECT_TRUE(m_carry.bones.empty());
-}
 } // namespace
 
 namespace
@@ -262,24 +229,6 @@ TEST_F(FaunaDrawingTest, AShadowPublishesItsOriginEvenWhenTheModelHasNoMeshes)
     ASSERT_TRUE(DrawGameBirds(m_batch, context).HasValue());
     EXPECT_EQ(m_carry.models.at(0xad).position, glm::vec3(1000, 1000, 0));
     EXPECT_FLOAT_EQ(m_carry.models.at(0xad).scale, 4);
-}
-TEST_F(FaunaDrawingTest, AProjectedStormBirdKeepsBothPureShinePassesWithoutCreatingEffects)
-{
-    Live(m_fauna.Birds()[0], 0x171);
-    m_fauna.Birds()[0].counter = 1;
-    auto context = Context();
-    context.map = Client::Maps::MapId{10};
-    ASSERT_TRUE(DrawGameBirds(m_batch, context).HasValue());
-    const auto commands = m_batch.Commands().size();
-    const auto vertices = m_batch.Vertices().size();
-    Client::Render::ModelBatch projected;
-    context.originalFrame = false;
-    const auto random = m_cloth.random.State();
-    ASSERT_TRUE(DrawGameBirds(projected, context).HasValue());
-    EXPECT_EQ(projected.Commands().size(), commands);
-    EXPECT_EQ(projected.Vertices().size(), vertices);
-    EXPECT_EQ(m_cloth.random.State(), random);
-    EXPECT_FALSE(m_sprites.Any());
 }
 } // namespace
 
@@ -325,18 +274,6 @@ TEST_F(FaunaDrawingTest, TransparentFloorItemsPublishBonesWithoutReplacingTheMes
 
 namespace
 {
-TEST_F(FaunaDrawingTest, AProjectedFrameKeepsItsPosesInTheBorrowedFrameScratch)
-{
-    Live(m_fauna.Birds()[0], 0xad);
-    auto context = Context();
-    context.originalFrame = false;
-    context.projectedCarry = true;
-    ASSERT_TRUE(DrawGameBirds(m_batch, context).HasValue());
-    EXPECT_TRUE(m_carry.models.contains(0xad));
-    EXPECT_FALSE(m_carry.meshes.empty());
-    EXPECT_EQ(m_fauna.Birds()[0].seen, 0);
-    EXPECT_EQ(m_cloth.random.State(), 1U);
-}
 // 0x5ffdf0 with the second argument at 0: 0x4eb860 (flag at 1) does not touch the scratch's dummy bone and 0x4ebc80,
 // with Translate at 0, takes the vertex only through that matrix, without the object's scale or origin.
 TEST_F(FaunaDrawingTest, WorldBodiesDrawThePublishedDummyScratchInsteadOfReposingFromIdentity)

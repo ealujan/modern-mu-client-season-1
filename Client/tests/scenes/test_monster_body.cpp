@@ -197,7 +197,8 @@ protected:
 
     // 0x6002e0 with the color 0x5ffce0 left at (0.2, 0.4, 0.6).
     Client::Core::Expected<void, std::string> Draw(std::uint16_t type, std::int32_t map, std::uint16_t special = 0,
-                                                   float worldClock = 0.0f, bool originalFrame = true)
+                                                   float worldClock = 0.0f,
+                                                   const Client::Kernel::StepTime* time = nullptr)
     {
         m_actor->type = type;
         Client::Actors::Drawing::DrawnObject object;
@@ -223,13 +224,13 @@ protected:
                                                           .cloth = m_cloth,
                                                           .siegeActive = m_siegeActive,
                                                           .lastSoundId = &m_sound,
-                                                          .originalFrame = originalFrame,
                                                           .cameraShake = &m_shake,
                                                           .effects = m_effects.get(),
                                                           .effectSpawner = &Spawner,
                                                           .particles = m_particles.get(),
                                                           .terrainHeight = m_terrainHeight,
-                                                          .joints = m_joints};
+                                                          .joints = m_joints,
+                                                          .time = time};
         auto result = Client::Monsters::Drawing::DrawMonsterBody(frame);
         m_color = model.object.color;
         return result;
@@ -603,7 +604,7 @@ TEST(MonsterBodyStonesTest, OneCornerOfTheFallingStonesWithTheSeedEight)
 
 // 0x601be5 and 0x601c21: on death, the 0x18e and the 0x18f leave the alive byte at 0, request the 0x87 and 0x4ee770
 // with the 0x10a and the 0x10c (the /0: light at 0.2f, rand() % 12 and the 0x10d/0, rand() % 50 and the 0x10c/0),
-// without the counter. Between the original's frames, neither the sound nor the effects.
+// without the counter.
 TEST_F(MonsterBodyTest, TheDying18eAnd18fDieWithoutTheCounter)
 {
     m_cloth.openCounterAccesses = 0;
@@ -621,14 +622,6 @@ TEST_F(MonsterBodyTest, TheDying18eAnd18fDieWithoutTheCounter)
         EXPECT_EQ(m_sound, Client::Audio::SoundId{0x87});
         ExpectTheTwinVertexEffects(before, 0, type == 0x18e ? 0x10a : 0x10c, 0);
     }
-    m_sound.reset();
-    m_actor->alive = true;
-    m_effects = std::make_unique<Client::Effects::ModelEffects>();
-    const auto before = m_cloth.random.State();
-    ASSERT_TRUE(Draw(0x18f, 0, 0, 0.0f, false).HasValue());
-    EXPECT_FALSE(m_sound.has_value());
-    EXPECT_EQ(m_cloth.random.State(), before);
-    EXPECT_TRUE(std::ranges::none_of(m_effects->Effects(), [](const auto& effect) { return effect.alive; }));
 }
 
 TEST_F(MonsterBodyTest, The177AddsTheMesh6TextureAndTheScrollingChrome)
@@ -997,7 +990,7 @@ TEST_F(MonsterBodyTest, The185WavesItsMesh1AlongItsNormals)
 
 // 0x43ed4a..0x43ed6c and its copies: dying with alpha below 0.5 (or NaN), the 0x191..0x197 request
 // 0x4ee770(0, 0x607, 0, 0, 0) before drawing: rand() % 30 per corner of mesh 0 and, with 0, particle 0x607/2. With
-// alpha at 0.5, or between the original's frames, nothing.
+// alpha at 0.5, or at 60 between drawn frames (ADR 0030), nothing.
 TEST_F(MonsterBodyTest, TheFadingDeathOf43ed20LeavesItsParticlesBeforeDrawing)
 {
     m_actor->animation.action = 6;
@@ -1021,14 +1014,17 @@ TEST_F(MonsterBodyTest, TheFadingDeathOf43ed20LeavesItsParticlesBeforeDrawing)
         }
     }
     EXPECT_GT(made, 0u);
-    // With alpha at 0.5 or outside the original's frames, no rand().
+    // With alpha at 0.5 or at 60 between drawn frames, no rand().
     m_particles = std::make_unique<Client::Particles::Particles>();
-    for (const bool original : {true, false})
+    Client::Kernel::StepTime sixty(Client::Kernel::StepRate::Sixty);
+    sixty.Advance();
+    ASSERT_FALSE(sixty.DrawnFrame());
+    for (const bool drawnFrame : {true, false})
     {
-        m_actor->alpha = original ? 0.5f : 0.25f;
+        m_actor->alpha = drawnFrame ? 0.5f : 0.25f;
         m_batch.Begin(Client::Render::Pass3D{});
         const auto before = m_cloth.random.State();
-        ASSERT_TRUE(Draw(0x193, 0, 0, 0.0f, original).HasValue());
+        ASSERT_TRUE(Draw(0x193, 0, 0, 0.0f, drawnFrame ? nullptr : &sixty).HasValue());
         EXPECT_EQ(m_batch.Vertices().size(), WholeBody + Triangle);
         EXPECT_EQ(m_cloth.random.State(), before);
     }
@@ -1037,7 +1033,7 @@ TEST_F(MonsterBodyTest, TheFadingDeathOf43ed20LeavesItsParticlesBeforeDrawing)
 
 // 0x439d90 at the end of the 0x197 and the 0x195/9: with +0x110 at 0x21 or 0x22, 0x4ee770(6, 0x10a, 1 or 2, 0, 0) over
 // the draw's mesh 6 (the 0x10b/2 or /3 at each corner, without rand() of their own: the eight of each creation), +0x110
-// at 0 and sound 0x88. Between the original's frames, only +0x110 at 0.
+// at 0 and sound 0x88.
 TEST_F(MonsterBodyTest, TheStruckGlowLeavesItsStonesOnMeshSix)
 {
     m_transform.position = {300.0f, 400.0f, 50.0f};
@@ -1061,15 +1057,6 @@ TEST_F(MonsterBodyTest, TheStruckGlowLeavesItsStonesOnMeshSix)
             EXPECT_EQ(m_effects->Effects()[0].transform.position.x, m_meshes[6].positions[0].x);
         }
     }
-    m_actor->byte110 = 0x21;
-    m_sound.reset();
-    m_effects = std::make_unique<Client::Effects::ModelEffects>();
-    const auto before = m_cloth.random.State();
-    ASSERT_TRUE(Draw(0x197, 2, 0, 0.0f, false).HasValue());
-    EXPECT_EQ(m_actor->byte110, 0);
-    EXPECT_FALSE(m_sound.has_value());
-    EXPECT_EQ(m_cloth.random.State(), before);
-    EXPECT_FALSE(m_effects->Effects()[0].alive);
 }
 
 // 0x50baed → 0x5ffdf0(Kundun, 1) → 0x600177: a monster's body goes through 0x4ebc80 with Translate at 1, which turns
@@ -1307,10 +1294,9 @@ TEST_F(MonsterBodyTest, KundunScattersItsPiecesWhenItFalls)
     }
 }
 
-// 0x43edc1..0x43ee7e between the original's frames (ADR 0005): Kundun, past 14.8 with +0x60 at 0x5a, draws its mesh 0
-// and leaves +0x60 at 10 in the copy it draws, but does not shake, drop the pieces or the 0x128, request the sound or
-// draw rand(): it does that once, in the original's frame.
-TEST_F(MonsterBodyTest, KundunFallsOnlyInTheOriginalFrame)
+// 0x43edc1..0x43ee7e: Kundun, past 14.8 with +0x60 at 0x5a, draws its mesh 0, leaves +0x60 at 10, shakes, drops the
+// pieces and the 0x128 and requests the sound, with their rand().
+TEST_F(MonsterBodyTest, KundunFallsWithTheShakeTheSoundAndItsPieces)
 {
     for (const std::int32_t map : {0, 2, 24})
     {
@@ -1325,20 +1311,10 @@ TEST_F(MonsterBodyTest, KundunFallsOnlyInTheOriginalFrame)
         m_sound.reset();
         m_batch.Begin(Client::Render::Pass3D{});
 
-        const auto between = Draw(0x192, map, 0, 0.0f, false);
+        const auto fallen = Draw(0x192, map);
 
-        ASSERT_TRUE(between.HasValue()) << between.Error();
-        EXPECT_EQ(m_batch.Vertices().size(), Triangle);
+        ASSERT_TRUE(fallen.HasValue()) << fallen.Error();
         EXPECT_EQ(m_actor->dword60, 10);
-        EXPECT_EQ(m_cloth.random.State(), AfterRandoms(0));
-        EXPECT_EQ(m_shake, 0.25f);
-        EXPECT_FALSE(m_sound.has_value());
-        for (const auto& effect : m_effects->Effects())
-            EXPECT_FALSE(effect.alive);
-
-        m_actor->dword60 = 0x5a;
-        const auto original = Draw(0x192, map);
-        ASSERT_TRUE(original.HasValue()) << original.Error();
         EXPECT_EQ(m_sound, Client::Audio::SoundId{0x1dd});
         EXPECT_NE(m_shake, 0.25f);
         EXPECT_EQ(m_cloth.random.State(), AfterRandoms(7));

@@ -11,7 +11,6 @@
 #include "Models/Cloth.h"
 #include "Render/SpriteVertex.h"
 #include "Render/TextureSlot.h"
-#include "Actors/Drawing/ClothCarry.h"
 #include "Actors/Drawing/PartCloth.h"
 
 #include <glm/ext/vector_float3.hpp>
@@ -218,7 +217,6 @@ void CharacterCloth::FrameTheMonsterCloth(Render::ModelBatch& batch, std::uint16
         }
         m_count = 1;
     }
-    m_simulatedBody = SimulatedBodyOf(body);
     // 0x50c337 and 0x50c648: 0x455190(0.005f, 5) on the first, with the fixed dt.
     const Kernel::FrameSubsteps steps = time.EvenFrameSteps(StepsPerFrame); // 0x50c328
     if (!m_cloths[0].Simulate(StepTime * steps.length, steps.count, body, world, Maps::ClothWindForMap(map)))
@@ -229,23 +227,11 @@ void CharacterCloth::FrameTheMonsterCloth(Render::ModelBatch& batch, std::uint16
             released.Release();
         m_cloths.clear();
         m_count = 0;
-        m_simulatedBody.reset();
         ReleaseTheParts();
         return;
     }
     // 0x50c35c and 0x50c669: the +0x18 with (0, 0).
     Draw(batch, m_cloths[0], PlainClothColor, worldTime);
-}
-
-void CharacterCloth::DrawTheMonsterCloth(Render::ModelBatch& batch, const Models::ClothBody& body, float worldTime)
-{
-    m_flares.clear();
-    if (m_cloths.empty())
-        return;
-    const Cloth& cloth = m_cloths[0];
-    const std::optional<ClothCarry> carry =
-        m_simulatedBody ? ClothCarryOf(*m_simulatedBody, body, cloth.Bone()) : std::nullopt;
-    Draw(batch, cloth, PlainClothColor, worldTime, carry);
 }
 
 void CharacterCloth::ReleaseResources()
@@ -267,7 +253,6 @@ void CharacterCloth::ReleaseTheObjectCloths()
         cloth.Release();
     }
     m_cloths.clear();
-    m_simulatedBody.reset();
     m_count = 0;
     m_flares.clear();
     m_onTheMesh.Release();
@@ -333,35 +318,6 @@ void CharacterCloth::Advance(Render::ModelBatch& batch, const ClothWearer& weare
                 time.EvenFrameSteps(StepsPerFrame)); // 0x50db0c
 }
 
-void CharacterCloth::DrawCurrent(Render::ModelBatch& batch, const ClothWearer& wearer, const Models::ClothBody& body,
-                                 Core::Duration clock, bool wears, const glm::vec3& color)
-{
-    const auto worldTime = static_cast<float>(std::chrono::duration_cast<std::chrono::milliseconds>(clock).count());
-    DrawTheCloths(batch, wearer, body, worldTime, wears, color);
-}
-
-void CharacterCloth::DrawTheCloths(Render::ModelBatch& batch, const ClothWearer& wearer, const Models::ClothBody& body,
-                                   float worldTime, bool wears, const glm::vec3& color)
-{
-    m_flares.clear();
-    if (!wears || (wearer.objectFlags & Hidden) != 0)
-    {
-        return;
-    }
-    const bool darkLord = Kernel::BaseClassOf(wearer.characterClass) == Kernel::CharacterClass::DarkLord;
-    for (std::size_t index = 0; index < m_count && index < m_cloths.size(); ++index)
-    {
-        if (darkLord && index == 2 && wearer.wings != LordsCape && color == PlainClothColor)
-        {
-            continue;
-        }
-        const Cloth& cloth = m_cloths[index];
-        const std::optional<ClothCarry> carry =
-            m_simulatedBody ? ClothCarryOf(*m_simulatedBody, body, cloth.Bone()) : std::nullopt;
-        Draw(batch, cloth, color, worldTime, carry);
-    }
-}
-
 void CharacterCloth::DropTheCloths()
 {
     for (Cloth& released : m_cloths)
@@ -372,7 +328,7 @@ void CharacterCloth::DropTheCloths()
     m_count = 0;
 }
 
-bool CharacterCloth::PrepareTheCloths(const ClothWearer& wearer, const Models::ClothBody& body, bool darkLord)
+void CharacterCloth::PrepareTheCloths(const ClothWearer& wearer, const Models::ClothBody& body, bool darkLord)
 {
     // The array holds four with class 4 and one with the others. If the class changed on the same cloth, the original
     // would read outside the array: MuRet releases them and builds them again.
@@ -380,8 +336,7 @@ bool CharacterCloth::PrepareTheCloths(const ClothWearer& wearer, const Models::C
     {
         DropTheCloths();
     }
-    const bool built = m_cloths.empty();
-    if (built)
+    if (m_cloths.empty())
     {
         Build(wearer, body);
     }
@@ -404,7 +359,6 @@ bool CharacterCloth::PrepareTheCloths(const ClothWearer& wearer, const Models::C
             m_count = 3;
         }
     }
-    return built;
 }
 
 void CharacterCloth::RunTheBlock(Render::ModelBatch* batch, const ClothWearer& wearer, const Models::ClothBody& body,
@@ -417,17 +371,11 @@ void CharacterCloth::RunTheBlock(Render::ModelBatch* batch, const ClothWearer& w
         return;
     }
     const bool darkLord = Kernel::BaseClassOf(wearer.characterClass) == Kernel::CharacterClass::DarkLord;
-    const bool built = PrepareTheCloths(wearer, body, darkLord);
+    PrepareTheCloths(wearer, body, darkLord);
     if ((wearer.objectFlags & Hidden) != 0)
     {
-        // Built on this body and not simulated: an intermediate draw carries them from it, not from the body of an
-        // earlier simulation.
-        if (built)
-            m_simulatedBody = SimulatedBodyOf(body);
         return;
     }
-    // The body of this simulation, from which an intermediate draw carries each cloth.
-    m_simulatedBody = SimulatedBodyOf(body);
     const auto fallbackWind = Maps::ClothWindForMap(map);
     // 0x50da67..0x50db57: each cloth, its five steps and its draw; the Dark Lord's third, only with the cape or with a
     // duel's color.
@@ -456,20 +404,16 @@ void CharacterCloth::RunTheBlock(Render::ModelBatch* batch, const ClothWearer& w
 }
 
 // 0x455930: the blend, the color (that of 0x50ba30, or the glow's) and the two faces of squares, each in two triangles.
-// With `carry`, the particles and the flares are carried.
-void CharacterCloth::Draw(Render::ModelBatch& batch, const Cloth& cloth, const glm::vec3& color, float worldTime,
-                          const std::optional<ClothCarry>& carry)
+void CharacterCloth::Draw(Render::ModelBatch& batch, const Cloth& cloth, const glm::vec3& color, float worldTime)
 {
-    const auto placed = [&carry](const glm::vec3& position) { return carry ? carry->Carried(position) : position; };
     const Render::ModelBlend blend = BlendOf(Models::FaceBlendOf(cloth.Flags()), m_lastBlend);
     m_lastBlend = blend;
     glm::vec3 faceColor = color;
     if ((cloth.Flags() & Models::ClothGlows) != 0)
     {
         const float glow = Cloth::GlowAt(worldTime);
-        for (Models::ClothFlare flare : cloth.Flares(glow))
+        for (const Models::ClothFlare& flare : cloth.Flares(glow))
         {
-            flare.position = placed(flare.position);
             m_flares.push_back(flare);
         }
         faceColor = glm::vec3(glow);
@@ -491,7 +435,7 @@ void CharacterCloth::Draw(Render::ModelBatch& batch, const Cloth& cloth, const g
             {
                 const Models::ClothCorner& corner = corners[q + c];
                 square[c] = Render::ModelVertex{
-                    .position = placed(particles[static_cast<std::size_t>(corner.particle)].position),
+                    .position = particles[static_cast<std::size_t>(corner.particle)].position,
                     .uv = corner.uv,
                     .color = vertexColor,
                 };

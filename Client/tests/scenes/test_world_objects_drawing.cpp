@@ -372,6 +372,14 @@ Client::Core::Expected<void, std::string> DrawGame(ModelBatch& batch, const Clie
     return Client::WorldObjects::DrawGameWorldObjects(batch, models, objects, Everything, nullptr, {}, pass);
 }
 
+// A draw at 60 between two of the original's drawn frames (ADR 0030).
+Client::Kernel::StepTime BetweenDrawnFrames()
+{
+    Client::Kernel::StepTime sixty(Client::Kernel::StepRate::Sixty);
+    sixty.Advance();
+    return sixty;
+}
+
 Client::Crt::CrtRandom SevenAfter(int draws)
 {
     Client::Crt::CrtRandom random(7);
@@ -464,8 +472,8 @@ TEST(WorldObjectsDrawingTest, TheLorenciaMerchantAnimalLeavesTwoGlowsAtNaN)
 
 // 0x6002e0 with map 4: the 3 takes a rand() (in the original's frame) and, before its body, a RenderBody with
 // Chrome01 (0x5c0) forced, opaque, with the light (1; 0.2; 0.1) and mesh 1 (its model+0x88) unlit and with the
-// object's U and V; the 0x17 only takes the rand(). The body after, as always. An intermediate MuRet draw has no
-// rand().
+// object's U and V; the 0x17 only takes the rand(). The body after, as always. At 60, a draw between drawn frames has
+// no rand().
 TEST(WorldObjectsDrawingTest, TheLostTowerChromeGoesBeforeTheBody)
 {
     constexpr std::uint8_t LostTower = 4;
@@ -507,9 +515,11 @@ TEST(WorldObjectsDrawingTest, TheLostTowerChromeGoesBeforeTheBody)
     }
 
     Client::Crt::CrtRandom intermediate(7);
+    const Client::Kernel::StepTime sixty = BetweenDrawnFrames();
+    ASSERT_FALSE(sixty.DrawnFrame());
     ModelBatch between;
-    ASSERT_TRUE(DrawGame(between, models, objects, {.map = LostTower, .originalFrame = false, .random = &intermediate})
-                    .HasValue());
+    ASSERT_TRUE(
+        DrawGame(between, models, objects, {.map = LostTower, .random = &intermediate, .time = &sixty}).HasValue());
     EXPECT_EQ(intermediate.State(), 7u);
     EXPECT_EQ(between.Commands().size(), 5u);
 }
@@ -614,9 +624,9 @@ TEST(WorldObjectsDrawingTest, TheLorenciaWaterspoutDrawsFourLooseMeshes)
     objects[0].state.uv = glm::vec2(0.25f, 0.5f);
     objects[0].state.hiddenMesh = 3;
     Client::Crt::CrtRandom random(7);
+    const Client::Kernel::StepTime sixty = BetweenDrawnFrames();
     ModelBatch batch;
-    ASSERT_TRUE(
-        DrawGame(batch, models, objects, {.map = Lorencia, .originalFrame = false, .random = &random}).HasValue());
+    ASSERT_TRUE(DrawGame(batch, models, objects, {.map = Lorencia, .random = &random, .time = &sixty}).HasValue());
     ASSERT_EQ(batch.Commands().size(), 4u);
     ASSERT_EQ(batch.Vertices().size(), 12u);
     const float light = Client::Models::NormalLight(glm::vec3(0.0f, 0.0f, 1.0f));
@@ -1121,49 +1131,47 @@ TEST(WorldObjectsDrawingTest, TheDeviasSwitchingObjectChangesItsActionOnTheLastK
     EXPECT_NE(beyond.Error().find("0x603205"), std::string::npos) << beyond.Error();
 }
 
-// An intermediate MuRet draw (no original frame): draws and marks the seen ones, without the rand() of 0x602ed0 or
-// its cases, and Devias' 0x64 reads the level without opening the record.
-TEST(WorldObjectsDrawingTest, AnIntermediateGameDrawTakesNoRandomness)
+// At 60, a draw between drawn frames (ADR 0030): draws and marks the seen ones, without the rand() of 0x602ed0 or its
+// cases, and Devias' 0x64 reads the level without opening the record.
+TEST(WorldObjectsDrawingTest, AtSixtyAGameDrawBetweenDrawnFramesTakesNoRandomness)
 {
     const TwoMeshModels models;
     std::vector<WorldObject> lorencia{
         ObjectAt(0x38, 100.0f, 100.0f, Lorencia, Client::WorldObjects::ObjectScene::Other)};
     Client::Crt::CrtRandom random(7);
+    const Client::Kernel::StepTime sixty = BetweenDrawnFrames();
     ModelBatch batch;
-    ASSERT_TRUE(
-        DrawGame(batch, models, lorencia, {.map = Lorencia, .originalFrame = false, .random = &random}).HasValue());
+    ASSERT_TRUE(DrawGame(batch, models, lorencia, {.map = Lorencia, .random = &random, .time = &sixty}).HasValue());
     EXPECT_TRUE(lorencia[0].seen);
     EXPECT_EQ(batch.Vertices().size(), 6u);
 
     std::vector<WorldObject> devias{ObjectAt(0x64, 100.0f, 100.0f, 2, Client::WorldObjects::ObjectScene::Other)};
     std::uint8_t depth = 0;
-    ASSERT_TRUE(
-        DrawGame(batch, models, devias,
-                 {.map = 2, .originalFrame = false, .random = &random, .ownLevel = 0x50, .ownRecordDepth = &depth})
-            .HasValue());
+    ASSERT_TRUE(DrawGame(batch, models, devias,
+                         {.map = 2, .random = &random, .ownLevel = 0x50, .ownRecordDepth = &depth, .time = &sixty})
+                    .HasValue());
     EXPECT_EQ(random.State(), 7u);
 }
 
-TEST(WorldObjectsDrawingTest, ProjectedPosePublicationDoesNotRunOriginalFrameProducers)
+// At 60, a draw between drawn frames publishes the pose without running 0x602ed0 (ADR 0030).
+TEST(WorldObjectsDrawingTest, AtSixtyADrawBetweenDrawnFramesPublishesThePoseWithoutTheFrameProducers)
 {
     const TwoMeshModels models;
     std::vector<WorldObject> objects{
         ObjectAt(Rock, 100.0f, 100.0f, Lorencia, Client::WorldObjects::ObjectScene::Other)};
     Client::Crt::CrtRandom random(7);
+    const Client::Kernel::StepTime sixty = BetweenDrawnFrames();
     ModelBatch batch;
     int publications = 0;
     Client::Kernel::GameObjectPass pass;
     pass.map = Lorencia;
-    pass.originalFrame = false;
     pass.random = &random;
+    pass.time = &sixty;
     pass.onPose = [&](const Client::Actors::Drawing::DrawnObject&) -> Client::Core::Expected<void, std::string>
     {
         ++publications;
         return {};
     };
-    ASSERT_TRUE(DrawGame(batch, models, objects, pass).HasValue());
-    EXPECT_EQ(publications, 0);
-    pass.publishProjectedPose = true;
     ASSERT_TRUE(DrawGame(batch, models, objects, pass).HasValue());
     EXPECT_EQ(publications, 1);
     EXPECT_EQ(random.State(), 7u);
@@ -1171,27 +1179,26 @@ TEST(WorldObjectsDrawingTest, ProjectedPosePublicationDoesNotRunOriginalFramePro
 }
 
 // 0x5ffdf0 poses before 0x600328 discards hiddenMesh=-2: the scratch changes without geometry.
-TEST(WorldObjectsDrawingTest, HiddenGameObjectsPublishNativeOrProjectedPoseWithoutGeometry)
+TEST(WorldObjectsDrawingTest, HiddenGameObjectsPublishTheirPoseWithoutGeometry)
 {
     const TwoMeshModels models;
-    for (const bool original : {false, true})
+    const Client::Kernel::StepTime sixty = BetweenDrawnFrames();
+    for (const bool drawnFrame : {false, true})
     {
+        SCOPED_TRACE(drawnFrame);
         std::vector<WorldObject> objects{
             ObjectAt(Rock, 100.0f, 100.0f, Lorencia, Client::WorldObjects::ObjectScene::Other)};
         objects.front().state.hiddenMesh = Client::Kernel::HiddenObject;
-        Client::Kernel::PoseBuffer native;
-        native.bones.resize(1, Client::Math::BoneTransform(1.0f));
-        native.bones.front()[3].x = 900.0f;
-        auto projected = native;
-        auto& target = original ? native : projected;
+        Client::Kernel::PoseBuffer target;
+        target.bones.resize(1, Client::Math::BoneTransform(1.0f));
+        target.bones.front()[3].x = 900.0f;
         Client::Crt::CrtRandom random(7);
         ModelBatch batch;
         Client::Kernel::GameObjectPass pass;
         pass.map = Lorencia;
-        pass.originalFrame = original;
-        pass.publishProjectedPose = !original;
         pass.random = &random;
         pass.retainedPose = &target;
+        pass.time = drawnFrame ? nullptr : &sixty;
         int publications = 0;
         pass.onPose = [&](const Client::Actors::Drawing::DrawnObject& pose) -> Client::Core::Expected<void, std::string>
         {
@@ -1207,33 +1214,27 @@ TEST(WorldObjectsDrawingTest, HiddenGameObjectsPublishNativeOrProjectedPoseWitho
         ASSERT_FALSE(target.meshes.empty());
         EXPECT_EQ(target.meshes.front().positions.front(), glm::vec3(100.0f, 100.0f, 0.0f));
         EXPECT_EQ(target.bones.front()[3].x, 100.0f);
-        if (!original)
-        {
-            EXPECT_EQ(native.bones.front()[3].x, 900.0f);
-        }
-        EXPECT_EQ(random.State(), SevenAfter(original ? 1 : 0).State());
+        EXPECT_EQ(random.State(), SevenAfter(drawnFrame ? 1 : 0).State());
     }
 }
 
-TEST(WorldObjectsDrawingTest, HiddenLoginObjectsPublishNativeOrProjectedPoseWithoutGeometry)
+TEST(WorldObjectsDrawingTest, HiddenLoginObjectsPublishTheirPoseWithoutGeometry)
 {
     const TwoMeshModels models;
-    for (const bool original : {false, true})
+    for (const int frames : {0, 1})
     {
+        SCOPED_TRACE(frames);
         std::vector<WorldObject> objects{
             ObjectAt(Rock, 100.0f, 100.0f, Login, Client::WorldObjects::ObjectScene::Login)};
         objects.front().state.hiddenMesh = Client::Kernel::HiddenObject;
-        Client::Kernel::PoseBuffer native;
-        native.bones.resize(1, Client::Math::BoneTransform(1.0f));
-        native.bones.front()[3].x = 900.0f;
-        auto projected = native;
-        auto& target = original ? native : projected;
+        Client::Kernel::PoseBuffer target;
+        target.bones.resize(1, Client::Math::BoneTransform(1.0f));
+        target.bones.front()[3].x = 900.0f;
         Client::Crt::CrtRandom random(7);
         ModelBatch batch;
         Client::WorldObjects::ObjectFrameEffects effects;
         effects.random = &random;
-        effects.frames = original ? 1 : 0;
-        effects.publishProjectedPose = !original;
+        effects.frames = frames;
         effects.retainedPose = &target;
         int publications = 0;
         effects.onPose =
@@ -1250,15 +1251,11 @@ TEST(WorldObjectsDrawingTest, HiddenLoginObjectsPublishNativeOrProjectedPoseWith
         ASSERT_FALSE(target.meshes.empty());
         EXPECT_EQ(target.meshes.front().positions.front(), glm::vec3(100.0f, 100.0f, 0.0f));
         EXPECT_EQ(target.bones.front()[3].x, 100.0f);
-        if (!original)
-        {
-            EXPECT_EQ(native.bones.front()[3].x, 900.0f);
-        }
-        EXPECT_EQ(random.State(), SevenAfter(original ? 1 : 0).State());
+        EXPECT_EQ(random.State(), SevenAfter(frames).State());
     }
 }
 
-TEST(WorldObjectsDrawingTest, AlphaRejectedObjectsDoNotPublishPoseEvenWithProjectedPublication)
+TEST(WorldObjectsDrawingTest, AlphaRejectedObjectsDoNotPublishTheirPose)
 {
     const TwoMeshModels models;
     std::vector<WorldObject> objects{
@@ -1272,15 +1269,14 @@ TEST(WorldObjectsDrawingTest, AlphaRejectedObjectsDoNotPublishPoseEvenWithProjec
         return {};
     };
     ModelBatch batch;
+    Client::Crt::CrtRandom random(7);
     Client::Kernel::GameObjectPass pass;
     pass.map = Lorencia;
-    pass.originalFrame = false;
-    pass.publishProjectedPose = true;
+    pass.random = &random;
     pass.onPose = observe;
     ASSERT_TRUE(DrawGame(batch, models, objects, pass).HasValue());
     Client::WorldObjects::ObjectFrameEffects effects;
     effects.frames = 0;
-    effects.publishProjectedPose = true;
     effects.onPose = observe;
     DrawWorldObjects(batch, models, objects, Client::Terrain::TerrainPolygon{.everything = true}, nullptr, Login, {},
                      effects);
@@ -2126,6 +2122,7 @@ TEST(WorldObjectsDrawingTest, TheAidaBodiesRepeatTheirFirstMeshWithTheClockScrol
 {
     constexpr std::uint8_t Aida = 33;
     const TwoMeshModels models;
+    const Client::Kernel::StepTime sixty = BetweenDrawnFrames();
     struct Case
     {
         std::int16_t type;
@@ -2142,14 +2139,16 @@ TEST(WorldObjectsDrawingTest, TheAidaBodiesRepeatTheirFirstMeshWithTheClockScrol
         objects[0].light = glm::vec3(0.25f, 0.5f, 0.75f);
         objects[0].vertexLight = false;
         objects[0].state.uv = glm::vec2(0.5f, 0.125f);
-        for (const bool original : {false, true})
+        for (const bool drawnFrame : {false, true})
         {
             Client::Crt::CrtRandom random(7);
             ModelBatch batch;
-            ASSERT_TRUE(DrawGame(batch, models, objects,
-                                 {.map = Aida, .originalFrame = original, .random = &random, .worldClock = 123456.5f})
-                            .HasValue());
-            EXPECT_EQ(random.State(), SevenAfter(original ? 1 : 0).State());
+            ASSERT_TRUE(
+                DrawGame(
+                    batch, models, objects,
+                    {.map = Aida, .random = &random, .worldClock = 123456.5f, .time = drawnFrame ? nullptr : &sixty})
+                    .HasValue());
+            EXPECT_EQ(random.State(), SevenAfter(drawnFrame ? 1 : 0).State());
             ASSERT_EQ(batch.Commands().size(), 3u);
             const auto& pass = batch.Commands()[2];
             EXPECT_EQ(pass.state.texture, TextureSlot{0x41c});
@@ -2169,7 +2168,7 @@ TEST(WorldObjectsDrawingTest, TheAidaBodiesRepeatTheirFirstMeshWithTheClockScrol
     std::vector<WorldObject> objects{ObjectAt(0x10, 100.0f, 100.0f, Aida, Client::WorldObjects::ObjectScene::Other)};
     Client::Crt::CrtRandom random(7);
     ModelBatch batch;
-    ASSERT_TRUE(DrawGame(batch, models, objects, {.map = Aida, .originalFrame = false, .random = &random}).HasValue());
+    ASSERT_TRUE(DrawGame(batch, models, objects, {.map = Aida, .random = &random, .time = &sixty}).HasValue());
     EXPECT_EQ(batch.Commands().size(), 2u);
 }
 
@@ -2182,6 +2181,7 @@ TEST(WorldObjectsDrawingTest, TheLandOfTrialsBodiesPulseAndTheBrazierBaseIsDrawn
     const TwoMeshModels models;
     const glm::vec3 light(0.25f, 0.5f, 0.75f);
     const float clock = 123456.5f;
+    const Client::Kernel::StepTime sixty = BetweenDrawnFrames();
     struct Case
     {
         std::int16_t type;
@@ -2198,14 +2198,15 @@ TEST(WorldObjectsDrawingTest, TheLandOfTrialsBodiesPulseAndTheBrazierBaseIsDrawn
         const auto body = Client::MapScripts::LandOfTrials::LandOfTrialsBody(objects[0], light, clock);
         ASSERT_TRUE(body.HasValue());
         const glm::vec3 color = body.Value() ? body.Value()->color : light;
-        for (const bool original : {false, true})
+        for (const bool drawnFrame : {false, true})
         {
             Client::Crt::CrtRandom random(7);
             ModelBatch batch;
-            ASSERT_TRUE(DrawGame(batch, models, objects,
-                                 {.map = Trials, .originalFrame = original, .random = &random, .worldClock = clock})
-                            .HasValue());
-            EXPECT_EQ(random.State(), SevenAfter(original ? 1 : 0).State());
+            ASSERT_TRUE(
+                DrawGame(batch, models, objects,
+                         {.map = Trials, .random = &random, .worldClock = clock, .time = drawnFrame ? nullptr : &sixty})
+                    .HasValue());
+            EXPECT_EQ(random.State(), SevenAfter(drawnFrame ? 1 : 0).State());
             ASSERT_EQ(batch.Commands().size(), probe.commands);
             for (const auto& command : batch.Commands())
             {

@@ -168,8 +168,7 @@ Core::Expected<void, std::string> CrywolfObjectBody(const Kernel::WorldObject& o
     if (scene.crywolf == nullptr || scene.weather == nullptr)
         return Core::Unexpected(std::string("0x4306a0: faltan los globales de Crywolf (0x723c04 y 0x5763358)"));
     const Kernel::CrywolfGlobals& crywolf = *scene.crywolf;
-    const bool frame = scene.originalFrame;
-    if (frame && scene.random == nullptr)
+    if (scene.random == nullptr)
         return Core::Unexpected(std::string("0x4306a0: falta el rand() de la CRT"));
     switch (object.type)
     {
@@ -183,7 +182,7 @@ Core::Expected<void, std::string> CrywolfObjectBody(const Kernel::WorldObject& o
     case 0x38:
     {
         // 0x43071f: RenderBody(2, …) and then, with the state at 0, the random draws.
-        if (!frame || crywolf.state != Protocol::Events::CrywolfPeaceState)
+        if (crywolf.state != Protocol::Events::CrywolfPeaceState)
             return {};
         constexpr double LightStep = static_cast<double>(std::bit_cast<float>(0x38d1b717u)); // 0x6b8a94: 0.0001.
         constexpr int LightSpan = 10000;
@@ -203,7 +202,7 @@ Core::Expected<void, std::string> CrywolfObjectBody(const Kernel::WorldObject& o
     case 0x47:
     {
         draw.kind = Kernel::ObjectDrawKind::Hidden;
-        if (!frame || scene.random->Next() % EmitChance != 0)
+        if (scene.random->Next() % EmitChance != 0)
             return {};
         const bool smoke = object.type == 0x39;
         if (auto spark = Emit(scene, object, Particles::CrywolfFanta, Particles::ShortFantaSubtype, White,
@@ -218,19 +217,19 @@ Core::Expected<void, std::string> CrywolfObjectBody(const Kernel::WorldObject& o
     {
         draw.kind = Kernel::ObjectDrawKind::Hidden;
         constexpr int SmokeChance = 10;
-        if (!frame || scene.random->Next() % SmokeChance != 0)
+        if (scene.random->Next() % SmokeChance != 0)
             return {};
         return RisingSmoke(object, scene);
     }
     case 0x49:
         draw.kind = Kernel::ObjectDrawKind::Hidden;
         // 0x430942: with the weather at 0, the HUD sand at 1, in each of the original's 0x6002e0.
-        if (frame && *scene.weather == 0)
+        if (*scene.weather == 0)
             scene.crywolf->sandOverlay = 1;
         return {};
     case 0x4a:
         draw.kind = Kernel::ObjectDrawKind::Hidden;
-        if (!frame || scene.random->Next() % EmitChance != 0 || crywolf.state != Protocol::Events::CrywolfOccupiedState)
+        if (scene.random->Next() % EmitChance != 0 || crywolf.state != Protocol::Events::CrywolfOccupiedState)
             return {};
         return Emit(scene, object, Particles::BreathParticle, Particles::CrywolfSmokeSubtype, White, "0x430993");
     case 0x4d:
@@ -238,7 +237,7 @@ Core::Expected<void, std::string> CrywolfObjectBody(const Kernel::WorldObject& o
     {
         draw.kind = Kernel::ObjectDrawKind::Hidden;
         constexpr int CloudChance = 6;
-        if (!frame || scene.random->Next() % CloudChance != 0)
+        if (scene.random->Next() % CloudChance != 0)
             return {};
         // 0x4309ce and 0x4309f6: (0.02; 0.03; 0.02) for the 0x4d and (0.03; 0.06; 0.05) for the 0x4e.
         const glm::vec3 light = object.type == 0x4d

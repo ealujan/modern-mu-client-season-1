@@ -8,7 +8,6 @@
 #include "Models/Cloth.h"
 #include "Models/Skinning.h"
 #include "Render/TextureSlot.h"
-#include "Actors/Drawing/ClothCarry.h"
 
 #include <glm/ext/vector_float3.hpp>
 
@@ -112,7 +111,6 @@ Core::Expected<PartClothFrame, std::string> PartCloth::Frame(std::uint16_t model
     const auto index = static_cast<std::size_t>(cloth.Mesh());
     if (index < meshes.size())
         onTheMesh.meshVertices = meshes[index].positions;
-    m_state->simulatedBody = SimulatedBodyOf(onTheMesh);
     const Kernel::FrameSubsteps steps = time.EvenFrameSteps(StepsPerFrame); // 0x60d3d7
     if (!cloth.Simulate(StepTime * steps.length, steps.count, onTheMesh, world, Maps::ClothWindForMap(map)))
     {
@@ -120,18 +118,7 @@ Core::Expected<PartClothFrame, std::string> PartCloth::Frame(std::uint16_t model
         return PartClothFrame::Released;
     }
     // 0x60d40b: the +0x18 with (0, 0).
-    Write(meshes, std::nullopt);
-    return PartClothFrame::Written;
-}
-
-PartClothFrame PartCloth::DrawCurrent(std::span<Models::SkinnedMesh> meshes, const Models::ClothBody& body) const
-{
-    if (!Cloth())
-        return PartClothFrame::None;
-    std::optional<ClothCarry> carry;
-    if (m_state->simulatedBody)
-        carry = ClothCarryOf(*m_state->simulatedBody, body, m_state->cloth->Bone());
-    Write(meshes, carry);
+    Write(meshes);
     return PartClothFrame::Written;
 }
 
@@ -147,7 +134,6 @@ void PartCloth::Release()
     if (m_state->cloth)
         m_state->cloth->Release();
     m_state->cloth.reset();
-    m_state->simulatedBody.reset();
 }
 
 const std::optional<Models::Cloth>& PartCloth::Cloth() const
@@ -204,7 +190,7 @@ Core::Expected<void, std::string> PartCloth::Build(std::uint16_t model, const Da
     return {};
 }
 
-void PartCloth::Write(std::span<Models::SkinnedMesh> meshes, const std::optional<ClothCarry>& carry) const
+void PartCloth::Write(std::span<Models::SkinnedMesh> meshes) const
 {
     // 0x4568f0: particle k to vertex k of its mesh in 0x5786f9c, the ones that mesh holds.
     const Models::Cloth& cloth = *m_state->cloth;
@@ -215,6 +201,6 @@ void PartCloth::Write(std::span<Models::SkinnedMesh> meshes, const std::optional
     const auto particles = cloth.Particles();
     const std::size_t count = std::min(particles.size(), positions.size());
     for (std::size_t vertex = 0; vertex < count; ++vertex)
-        positions[vertex] = carry ? carry->Carried(particles[vertex].position) : particles[vertex].position;
+        positions[vertex] = particles[vertex].position;
 }
 } // namespace Client::Actors::Drawing

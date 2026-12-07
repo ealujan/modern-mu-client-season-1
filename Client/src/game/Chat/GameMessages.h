@@ -71,8 +71,7 @@ private:
                                                                               Core::PixelSize screen);
 // The common part of the three scenes' draw before their UI (0x6376a0..0x6376b6 in the game, 0x63552a..0x63553f in
 // the login and 0x634949..0x63495f in the selection): the notices (0x554810) and, with the chat log in its window or
-// outside the game, the old area (0x5554e0). It writes in `hud` what the draw leaves: an intermediate MuRet draw
-// passes a copy.
+// outside the game, the old area (0x5554e0). It writes in `hud` what the draw leaves.
 void DrawTheMessages(const Kernel::WorldState& world, const ChatRuntime& chat, Kernel::HudState& hud,
                      Render::SpriteBatch& sprites, Render::Frame::ITextDrawer& text, Ui::Point mouse, bool inTheGame);
 } // namespace Client::Chat

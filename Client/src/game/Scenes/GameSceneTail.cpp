@@ -98,7 +98,6 @@ Effects::ModelEffectDrawResources ModelEffectResourcesOf(GameFrame& frame, float
     effectResources.kalimaPass = &kalimaPass;
     effectResources.kalimaTail = &MapScripts::Kalima::DrawKalimaObjectTail;
     effectResources.heroByte1a1 = frame.context.world->Hero().byte1a1;
-    effectResources.originalFrame = true;
     effectResources.effects = &FrameEffects(frame);
     effectResources.particles = &FrameParticles(frame);
     effectResources.effectSpawner = &frame.effectSpawner;
@@ -124,9 +123,7 @@ Fauna::FaunaDrawContext FaunaDrawContextOf(GameFrame& frame)
                                    world.States().events.storm,
                                    frame.canvas->frameClock,
                                    &FrameParticles(frame),
-                                   true,
                                    CameraState(frame).fixedHeight,
-                                   true,
                                    &world.Time()};
 }
 
@@ -142,7 +139,6 @@ void FillTheItemContexts(GameFrame& frame, Actors::Drawing::ItemSpecialDrawConte
                                                            .joints = FrameTail(frame).joints,
                                                            .effects = FrameEffects(frame),
                                                            .map = frame.context.world->CurrentMap(),
-                                                           .originalFrame = true,
                                                            .glowDetail = frame.context.world->GameUi().glowDetail,
                                                            .time = &frame.context.world->Time()};
     Actors::Drawing::FillItemDrawContexts(special, item, itemResources);
@@ -206,9 +202,9 @@ StageResult DrawTheHelpers(GameFrame& frame)
     Render::Frame::SceneCanvas& canvas = *frame.canvas;
     const float clock = static_cast<float>(std::chrono::duration<double, std::milli>(canvas.frameClock).count());
     return Then(Pets::DrawHelpers(
-        {canvas.models, frame.worldModels, *frame.context.world, FrameCloth(frame).random, canvas.frameClock, true,
+        {canvas.models, frame.worldModels, *frame.context.world, FrameCloth(frame).random, canvas.frameClock,
          [&](const Actors::Drawing::DrawnObject& object)
-         { return Actors::Drawing::PublishPose(FramePoseCarry(frame), frame.worldModels, object, true); }, true,
+         { return Actors::Drawing::PublishPose(FramePoseCarry(frame), frame.worldModels, object, true); },
          [&]() { return std::span<const Models::SkinnedMesh>(FramePoseCarry(frame).meshes); }, Kernel::SceneId::Game,
          &FrameLighting(frame), &FrameSpritesForDraw(frame), clock, &FrameEffects(frame), &FrameParticles(frame),
          // timeGetTime (0x6b8544), from the Fenrirs' decal 0x14e: the draw clock in ms.
@@ -287,11 +283,10 @@ StageResult RunTheEyePasses(GameFrame& frame)
     Actors::Drawing::ItemDrawContext itemContext;
     FillTheItemContexts(frame, special, itemContext, canvas.frameClock);
     const auto view = Render::ViewRows(pass.view);
-    const Joints::JointDrawResources jointResources{FrameCloth(frame).random, FrameSpritesForDraw(frame), true, clock,
+    const Joints::JointDrawResources jointResources{FrameCloth(frame).random, FrameSpritesForDraw(frame), clock,
                                                     &world.Time()};
     TailAttributeQuery attributes(*MapTerrain(frame).attributes);
     const Kernel::GameObjectPass kalimaPass{.map = static_cast<std::uint8_t>(world.CurrentMap()),
-                                            .originalFrame = false,
                                             .worldClock = clock,
                                             .retainedPose = &FramePoseCarry(frame),
                                             .waterTextureFrame = FrameCloth(frame).waterTextureFrame,

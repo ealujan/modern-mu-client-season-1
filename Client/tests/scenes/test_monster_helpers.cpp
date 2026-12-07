@@ -147,7 +147,7 @@ protected:
         Client::Actors::NameABone(*m_world, Slot, name, bone);
     }
 
-    MonsterHelperPass Pass(std::int32_t map, CrtRandom& random, bool originalFrame = true)
+    MonsterHelperPass Pass(std::int32_t map, CrtRandom& random)
     {
         return {.actor = m_world->Actors()[Slot],
                 .slot = Slot,
@@ -156,8 +156,7 @@ protected:
                 .sprites = &m_sprites,
                 .particles = m_particles.get(),
                 .worldClock = 0.0f,
-                .map = Client::Maps::MapId{map},
-                .originalFrame = originalFrame};
+                .map = Client::Maps::MapId{map}};
     }
 
     std::vector<Client::Particles::Sprite> LiveSprites()
@@ -332,8 +331,7 @@ TEST_F(MonsterHelpersTest, The1a3LightsItsEyesAndGrowlsWhenIdle)
     EXPECT_EQ(actor.subtype, 0);
 }
 
-// 0x4415fd..0x44164b and 0x442dd2: the attack sounds once (+4 at 1) and action 0 resets it to 0. Between original
-// frames, the request is not kept.
+// 0x4415fd..0x44164b and 0x442dd2: the attack sounds once (+4 at 1) and action 0 resets it to 0.
 TEST_F(MonsterHelpersTest, The1a3AttackSoundsOnceUntilItRests)
 {
     Name("Monster81_EyeRight", 29);
@@ -350,13 +348,6 @@ TEST_F(MonsterHelpersTest, The1a3AttackSoundsOnceUntilItRests)
     ASSERT_TRUE(Client::Monsters::Drawing::DrawTheEffectsOf1a3To1a9(pass).HasValue());
     EXPECT_FALSE(Sound().has_value());
     EXPECT_EQ(random.State(), AfterDraws(5, 1).State());
-
-    actor.animation.action = 6;
-    actor.subtype = 0;
-    MonsterHelperPass between = Pass(Devias, random, false);
-    ASSERT_TRUE(Client::Monsters::Drawing::DrawTheEffectsOf1a3To1a9(between).HasValue());
-    EXPECT_EQ(actor.subtype, 1);
-    EXPECT_FALSE(Sound().has_value());
 
     actor.animation.action = 0;
     ASSERT_TRUE(Client::Monsters::Drawing::DrawTheEffectsOf1a3To1a9(pass).HasValue());
@@ -378,7 +369,7 @@ TEST_F(MonsterHelpersTest, AMissingNamedBoneCutsAtItsCall)
 
 // 0x441688..0x4416a5 and 0x442159..0x442179: when dying (action 6), 0x1a4 calls 0x4ee770(0, 0x13c, 0) and 0x1a6
 // 0x4ee770(0, 0x13c, 1) on the body meshes; both set +0 to 0 and request their sound (0x209 and 0x1ff); 0x1a6 goes on
-// with its poisons. Between original frames, no effects or sound. Without the meshes, they cut at the call.
+// with its poisons. Without the meshes, they cut at the call.
 TEST_F(MonsterHelpersTest, The1a4AndThe1a6DieInStones)
 {
     for (const char* bone : {"Monster84_PoisonTop", "Monster84_PoisonRight", "Monster84_PoisonLeft"})
@@ -396,36 +387,24 @@ TEST_F(MonsterHelpersTest, The1a4AndThe1a6DieInStones)
     for (const Death& death : {Death{0x1a4, 0, 0x209, 0}, Death{0x1a6, 1, 0x1ff, 3}})
     {
         SCOPED_TRACE(death.type);
-        for (const bool original : {true, false})
+        m_world->LastSoundId().reset();
+        ActorState& actor = Monster(death.type, 6);
+        CrtRandom random(calm);
+        MonsterHelperPass pass = Pass(Lorencia, random);
+        std::vector<std::pair<std::int32_t, std::int32_t>> asked;
+        pass.vertexEffects = [&asked](std::int32_t type,
+                                      std::int32_t subtype) -> Client::Core::Expected<void, std::string>
         {
-            SCOPED_TRACE(original);
-            m_world->LastSoundId().reset();
-            ActorState& actor = Monster(death.type, 6);
-            CrtRandom random(calm);
-            MonsterHelperPass pass = Pass(Lorencia, random, original);
-            std::vector<std::pair<std::int32_t, std::int32_t>> asked;
-            pass.vertexEffects = [&asked](std::int32_t type,
-                                          std::int32_t subtype) -> Client::Core::Expected<void, std::string>
-            {
-                asked.emplace_back(type, subtype);
-                return {};
-            };
-            const auto drawn = Client::Monsters::Drawing::DrawTheEffectsOf1a3To1a9(pass);
-            ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
-            EXPECT_FALSE(actor.alive);
-            EXPECT_EQ(random.State(), AfterDraws(calm, death.draws).State());
-            if (original)
-            {
-                ASSERT_EQ(asked.size(), 1u);
-                EXPECT_EQ(asked[0], std::make_pair(std::int32_t{0x13c}, death.subtype));
-                EXPECT_EQ(Sound(), Client::Audio::SoundId{death.sound});
-            }
-            else
-            {
-                EXPECT_TRUE(asked.empty());
-                EXPECT_FALSE(Sound().has_value());
-            }
-        }
+            asked.emplace_back(type, subtype);
+            return {};
+        };
+        const auto drawn = Client::Monsters::Drawing::DrawTheEffectsOf1a3To1a9(pass);
+        ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
+        EXPECT_FALSE(actor.alive);
+        EXPECT_EQ(random.State(), AfterDraws(calm, death.draws).State());
+        ASSERT_EQ(asked.size(), 1u);
+        EXPECT_EQ(asked[0], std::make_pair(std::int32_t{0x13c}, death.subtype));
+        EXPECT_EQ(Sound(), Client::Audio::SoundId{death.sound});
     }
     Monster(0x1a6, 6);
     CrtRandom random(calm);
@@ -1034,23 +1013,6 @@ TEST_F(MonsterHelpersTest, The1a9AttackMarksItsFirstFrame)
     EXPECT_EQ(random.State(), 1u);
 }
 
-// Between original frames the monster is a copy: +4 becomes 1 on it, but the 0x13f is not born in the world table and
-// the 0x20d does not sound.
-TEST_F(MonsterHelpersTest, The1a9CallsItsMeteorOnlyInAnOriginalFrame)
-{
-    Name("Monster87_LeftEye", 8);
-    Name("Monster87_RightEye", 9);
-    Name("Monster87_LeftHand", 16);
-    ActorState& actor = Monster(0x1a9, 4);
-    CrtRandom random(1);
-    MonsterHelperPass pass = Pass(Lorencia, random, false);
-    const auto drawn = Client::Monsters::Drawing::DrawTheEffectsOf1a3To1a9(pass);
-    ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
-    EXPECT_EQ(actor.subtype, 1);
-    EXPECT_FALSE(Sound().has_value());
-    EXPECT_FALSE(m_world->Map().effects.Effects()[0].alive);
-}
-
 // 0x518cf0 does not start the effect with the table full: the 0x442cc5 sound and the hand follow.
 TEST_F(MonsterHelpersTest, The1a9FullEffectPoolStillPlaysItsAttackSound)
 {
@@ -1429,11 +1391,11 @@ TEST_F(MonsterHelpersTest, The1b1And1b2DrawTheirSprites)
     EXPECT_EQ(spinning.State(), AfterDraws(3, 1).State());
 }
 
-// The original draws once per frame, after 0 to N steps (ADR 0005): between original frames the character is a
-// projected copy and the world tables are not touched. The 0x1a4 strike (0x441b33..0x441c4c: the 0x636/2 crater, the
-// 0x61c/6 joint and the 0x5de/3 column, in that order, with no other player near), 0x1b3's 0x115/1 (0x434eb0) and
-// 0x1b7's 0x618/0x10 (0x427fd3) are born only in an original frame, and nothing else.
-TEST_F(MonsterHelpersTest, BetweenOriginalFramesTheHelpersLeaveTheWorldTablesAlone)
+// ADR 0030: at 60, a draw between the original's drawn frames leaves the world tables alone. The 0x1a4 strike
+// (0x441b33..0x441c4c: the 0x636/2 crater, the 0x61c/6 joint and the 0x5de/3 column, in that order, with no other
+// player near), 0x1b3's 0x115/1 (0x434eb0) and 0x1b7's 0x618/0x10 (0x427fd3) are born only in a drawn frame, and
+// nothing else.
+TEST_F(MonsterHelpersTest, AtSixtyBetweenDrawnFramesTheHelpersLeaveTheWorldTablesAlone)
 {
     struct Born
     {
@@ -1460,7 +1422,8 @@ TEST_F(MonsterHelpersTest, BetweenOriginalFramesTheHelpersLeaveTheWorldTablesAlo
         for (auto& joint : m_world->DrawTail().joints)
             joint.alive = false;
     };
-    const auto expected = [](bool original, std::vector<Born> made) { return original ? made : std::vector<Born>{}; };
+    const auto expected = [](bool drawnFrame, std::vector<Born> made)
+    { return drawnFrame ? made : std::vector<Born>{}; };
     Name("Monster82_LHand", 34);
     Name("Monster82_RHand", 45);
     Name("Monster82_Eye", 48);
@@ -1469,35 +1432,39 @@ TEST_F(MonsterHelpersTest, BetweenOriginalFramesTheHelpersLeaveTheWorldTablesAlo
     Name("Monster101_R_Arm", 13);
     Name("Monster101_Head", 14);
     const std::uint32_t quiet = FirstSeedWhere([](CrtRandom& draw) { return draw.Next() % 20 != 0; });
-    for (const bool original : {false, true})
+    Client::Kernel::StepTime sixty(Client::Kernel::StepRate::Sixty);
+    sixty.Advance();
+    ASSERT_FALSE(sixty.DrawnFrame());
+    for (const bool drawnFrame : {false, true})
     {
-        SCOPED_TRACE(original);
+        SCOPED_TRACE(drawnFrame);
+        m_world->LendStepTime(drawnFrame ? Client::Kernel::OriginalStepTime() : sixty);
         clear();
         FillParticles();
         ActorState& striker = Monster(0x1a4, 3, 9.0f);
         striker.subtype = 0;
         CrtRandom attack(quiet);
-        MonsterHelperPass striking = Pass(Devias, attack, original);
+        MonsterHelperPass striking = Pass(Devias, attack);
         const auto struck = Client::Monsters::Drawing::DrawTheEffectsOf1a3To1a9(striking);
         ASSERT_TRUE(struck.HasValue()) << struck.Error();
-        EXPECT_EQ(born(), expected(original, {Born{false, 0x636, 2}, Born{false, 0x5de, 3}, Born{true, 0x61c, 6}}));
+        EXPECT_EQ(born(), expected(drawnFrame, {Born{false, 0x636, 2}, Born{false, 0x5de, 3}, Born{true, 0x61c, 6}}));
 
         clear();
         Monster(0x1b3, 4, 6.0f);
         CrtRandom piercing(1);
-        MonsterHelperPass crywolf = Pass(Crywolf, piercing, original);
+        MonsterHelperPass crywolf = Pass(Crywolf, piercing);
         ASSERT_TRUE(Client::Monsters::Drawing::DrawTheCrywolfEffectsOf1abTo208(crywolf).HasValue());
-        EXPECT_EQ(born(), expected(original, {Born{false, 0x115, 1}}));
+        EXPECT_EQ(born(), expected(drawnFrame, {Born{false, 0x115, 1}}));
 
         clear();
         ActorState& caster = Monster(0x1b7, 3, 6.9f);
         caster.attackTarget = 0x18f;
         m_world->Actors()[0x18f].position = {500.0f, 600.0f, 70.0f};
         CrtRandom beam(21);
-        MonsterHelperPass lorencia = Pass(Lorencia, beam, original);
+        MonsterHelperPass lorencia = Pass(Lorencia, beam);
         const auto beamed = Client::Monsters::Drawing::DrawTheMonsterHelpers(lorencia);
         ASSERT_TRUE(beamed.HasValue()) << beamed.Error();
-        EXPECT_EQ(born(), expected(original, {Born{true, 0x618, 0x10}}));
+        EXPECT_EQ(born(), expected(drawnFrame, {Born{true, 0x618, 0x10}}));
     }
 }
 

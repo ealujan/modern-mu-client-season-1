@@ -6,6 +6,8 @@
 #include "Data/Models/Model.h"
 #include "Data/Models/ModelTextures.h"
 #include "Kernel/ActorState.h"
+#include "Kernel/LoopTiming.h"
+#include "Kernel/StepTime.h"
 #include "Render/ModelBatch.h"
 #include "Math/HalfLifeMath.h"
 #include "Models/Cloth.h"
@@ -432,9 +434,9 @@ TEST_F(ItemDrawingTest, ThePantsWithAClothGoWithoutItWithoutTheirRecord)
     EXPECT_EQ(m_world.random.State(), Client::Crt::CrtRandom(5).State());
 }
 
-// 0x60d18b..0x60d425: in an original frame the pants' record builds the grid on mesh 2, which takes five steps, and
-// 0x60b3d0 draws the record the grid wrote with the particles in its vertices.
-TEST_F(ItemDrawingTest, ThePantsWearTheirClothInAnOriginalFrame)
+// 0x60d18b..0x60d425: the pants' record builds the grid on mesh 2, which takes five steps, and 0x60b3d0 draws the
+// record the grid wrote with the particles in its vertices.
+TEST_F(ItemDrawingTest, ThePantsWearTheirClothOnTheirThirdMesh)
 {
     WearTheCloths();
     WornParts parts{};
@@ -454,24 +456,6 @@ TEST_F(ItemDrawingTest, ThePantsWearTheirClothInAnOriginalFrame)
     Client::Crt::CrtRandom expected(5);
     expected.Discard(20);
     EXPECT_EQ(m_world.random.State(), expected.State());
-}
-
-// Between original frames the pants draw their cloth as it was left, without a step or a rand().
-TEST_F(ItemDrawingTest, BetweenOriginalFramesThePantsDrawTheirClothAsItWasLeft)
-{
-    WearTheCloths();
-    WornParts parts{};
-    parts[PantsSlot] = ItemPart{.model = GridPants};
-    ASSERT_TRUE(DrawWorn(parts, 0).HasValue());
-    const std::vector<float> first = DrawnX();
-    const std::uint32_t state = m_world.random.State();
-
-    m_batch.Begin(Client::Render::Pass3D{});
-    m_context.originalFrame = false;
-    ASSERT_TRUE(DrawWorn(parts, 0).HasValue());
-
-    EXPECT_EQ(DrawnX(), first);
-    EXPECT_EQ(m_world.random.State(), state);
 }
 
 // 0x60d3c8: the record of pants that no longer put a cloth releases it, and the character's cloths with it
@@ -537,25 +521,19 @@ TEST_F(ItemDrawingTest, APlayerUnderTheMouseOutlinesEachPartWithThePlayersColors
     EXPECT_EQ(colors[1], (Color{0.7f, 0.2f, 0.0f, 1.0f}));
 }
 
-// 0x50d43d..0x50d46d: the class 4 helm writes +0x68 in an original frame; a draw between two original frames leaves it
-// as the last one did, for the boots of the next one.
-TEST_F(ItemDrawingTest, OnlyAnOriginalFrameKeepsTheLightOfTheClassFourHelm)
+// 0x50d43d..0x50d46d: the class 4 helm writes +0x68, for the boots.
+TEST_F(ItemDrawingTest, TheClassFourHelmKeepsItsLightOnTheCharacter)
 {
     ActorState actor = PlayerWearing(4, Head, {Helm, None, None, None, Boots});
     m_special.worldClock = 1571.0f;
 
-    m_context.originalFrame = false;
-    ASSERT_TRUE(DrawPlayer(actor).HasValue());
-    EXPECT_EQ(actor.blendMeshLight, 1.0f);
-
-    m_context.originalFrame = true;
     ASSERT_TRUE(DrawPlayer(actor).HasValue());
     EXPECT_NEAR(actor.blendMeshLight, 0.7 + 0.1 * Client::Math::RoundedSin(1.571), 1e-6);
 }
 
-// 0x60cc29: an ancient part at the floor of its pulse draws one rand() into the model's choice (+0xc0) per original
-// frame. A second draw inside the same original frame leaves the CRT and the choices as one draw did.
-TEST_F(ItemDrawingTest, TwoDrawsInOneOriginalFrameDrawTheAncientRandomOnce)
+// 0x60cc29: an ancient part at the floor of its pulse draws one rand() into the model's choice (+0xc0) per drawn frame
+// (ADR 0030). A draw at 60 between two drawn frames leaves the CRT and the choices as the last one did.
+TEST_F(ItemDrawingTest, AtSixtyTheAncientRandomIsDrawnOncePerDrawnFrame)
 {
     ActorState actor = PlayerWearing(0, None, {None, Armor, None, None, None});
     actor.body[1].flags1c = 1;
@@ -569,7 +547,10 @@ TEST_F(ItemDrawingTest, TwoDrawsInOneOriginalFrameDrawTheAncientRandomOnce)
     ASSERT_TRUE(DrawPlayer(actor).HasValue());
     const auto drawnOnce = random.State();
     const auto chosenOnce = selections;
-    m_context.originalFrame = false;
+    Client::Kernel::StepTime sixty(Client::Kernel::StepRate::Sixty);
+    sixty.Advance();
+    ASSERT_FALSE(sixty.DrawnFrame());
+    m_context.time = &sixty;
     ASSERT_TRUE(DrawPlayer(actor).HasValue());
 
     EXPECT_NE(drawnOnce, Client::Crt::CrtRandom(0x60cc29).State());
@@ -640,9 +621,9 @@ TEST_F(ItemDrawingTest, TheHiddenOneDrawsOnlyItsChromeShell)
     EXPECT_EQ(DrawnColors().front(), (Color{0.5f, 0.5f, 0.5f, 1.0f}));
 }
 
-// 0x60c6a5..0x60c6d0: with 0x1000 and without the poison, each draw in an original frame stacks the object's skull
-// again with the light 0x60b3d0 received; between original frames, with the poison or with 0x4000, it does not.
-TEST_F(ItemDrawingTest, TheStillOneStacksItsSkullInEachOriginalFrame)
+// 0x60c6a5..0x60c6d0: with 0x1000 and without the poison, each drawn frame stacks the object's skull again with the
+// light 0x60b3d0 received; a draw at 60 between drawn frames, the poison or 0x4000 do not.
+TEST_F(ItemDrawingTest, TheStillOneStacksItsSkullInEachDrawnFrame)
 {
     std::vector<glm::vec3> stacked;
     m_context.stackTheSkull = [&stacked](const glm::vec3& light) -> Client::Core::Expected<void, std::string>
@@ -654,9 +635,12 @@ TEST_F(ItemDrawingTest, TheStillOneStacksItsSkullInEachOriginalFrame)
     m_owner.stateFlags = 0x1000;
 
     ASSERT_TRUE(DrawPart({.model = Armor}).HasValue());
-    m_context.originalFrame = false;
+    Client::Kernel::StepTime sixty(Client::Kernel::StepRate::Sixty);
+    sixty.Advance();
+    ASSERT_FALSE(sixty.DrawnFrame());
+    m_context.time = &sixty;
     ASSERT_TRUE(DrawPart({.model = Armor}).HasValue());
-    m_context.originalFrame = true;
+    m_context.time = nullptr;
     for (const std::uint32_t flags : {0x1001u, 0x5000u})
     {
         m_owner.stateFlags = flags;

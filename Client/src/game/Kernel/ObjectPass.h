@@ -60,9 +60,6 @@ struct GameObjectPass
 {
     // DAT_006c9dd0.
     std::uint8_t map = 0;
-    // Whether the draw is from an original frame: 0x602ed0 takes its rand() (0x602ef4) per object that arrives and
-    // Devias' 0x64 opens the own record. An intermediate MuRet draw only draws.
-    bool originalFrame = true;
     Crt::CrtRandom* random = nullptr;
     // What Devias' 0x64 looks at: the hero's class (+0x1d4), the own record's level (+0xe) and the count of that
     // record's open accesses (WorldState::OwnRecordDepth).
@@ -79,8 +76,6 @@ struct GameObjectPass
     const PoseBuffer* retainedPose = nullptr;
     std::function<Core::Expected<void, std::string>(const JointRequest&)> createJoint{};
     ObjectModelStepState* modelState = nullptr;
-    // Publication on the caller's presentation scratch, without running 0x602ed0 or consuming RNG.
-    bool publishProjectedPose = false;
     // DAT_07d2d360, lent by the global pulse 0x637700: without a producer no frame 0 is invented.
     std::optional<std::uint32_t> waterTextureFrame{};
     const ActorState* hero = nullptr;

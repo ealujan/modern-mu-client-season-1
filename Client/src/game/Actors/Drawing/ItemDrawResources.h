@@ -40,8 +40,7 @@ struct GameItemRenderState;
 struct ItemDrawContext;
 struct ItemSpecialDrawContext;
 
-// The tables of the draw's frame owner: the world's in an original frame and the projected ones between frames. They
-// must live as long as the context is used.
+// The tables of the draw's frame owner. They must live as long as the context is used.
 struct ItemDrawResources
 {
     Core::Duration frameClock{};
@@ -53,7 +52,6 @@ struct ItemDrawResources
     std::span<Kernel::JointState> joints;
     Effects::ModelEffects& effects;
     Maps::MapId map{};
-    bool originalFrame = true;
     std::uint8_t glowDetail = Models::DefaultGlowDetail;
     // The world's time base (ADR 0030); without it, the original's.
     const Kernel::StepTime* time = nullptr;

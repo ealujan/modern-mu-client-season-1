@@ -34,12 +34,12 @@ namespace Client::Session
 class GAME_API CharacterDrawHooks final : public Actors::Drawing::ICharacterDrawHooks
 {
 public:
-    // nullptr: the phoenix's matrices (0x50c177) stop the draw on an original frame.
+    // nullptr: the phoenix's matrices (0x50c177) stop the draw.
     explicit CharacterDrawHooks(Monsters::MonstersState* monsters = nullptr) : m_monsters(monsters) {}
 
     [[nodiscard]] Core::Expected<void, std::string>
     DrawTheMonster(Render::ModelBatch& batch, const Models::IModelLibrary& models, Kernel::WorldState& world,
-                   std::size_t slot, const Actors::Drawing::GameCharacterPass& pass, bool originalFrame) const override;
+                   std::size_t slot, const Actors::Drawing::GameCharacterPass& pass) const override;
 
 private:
     Monsters::MonstersState* m_monsters = nullptr;

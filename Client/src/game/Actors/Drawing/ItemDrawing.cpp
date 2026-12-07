@@ -152,8 +152,7 @@ private:
     const Data::Models::Model* m_written;
 };
 
-// 0x60d18b..0x60d425, between 0x4ebc80 and 0x60b3d0: in an original frame, one frame of the part's cloth; between
-// frames, the cloth as it was left.
+// 0x60d18b..0x60d425, between 0x4ebc80 and 0x60b3d0: one frame of the part's cloth.
 Core::Expected<PartClothFrame, std::string> WearTheCloth(PartCloth& cloth, const Models::IModelLibrary& models,
                                                          std::uint16_t model, std::span<Models::SkinnedMesh> meshes,
                                                          const ItemPartOwner& owner, const ItemDrawContext& context)
@@ -162,8 +161,6 @@ Core::Expected<PartClothFrame, std::string> WearTheCloth(PartCloth& cloth, const
                                  .angles = owner.transform.angles,
                                  .scale = owner.transform.scale,
                                  .position = owner.transform.position};
-    if (!context.originalFrame)
-        return cloth.DrawCurrent(meshes, body);
     // 0x60d34a: mesh 2's texture in the record's table, 0x1428's.
     constexpr std::size_t GridMesh = 2;
     const std::span<const Render::TextureSlot> textures = models.MeshTextures(Models::ModelId{model});
@@ -241,7 +238,7 @@ Core::Expected<void, std::string> DrawItemOptionPasses(Render::ModelBatch& batch
     const double pulse = Models::SetPulseAt(milliseconds);
     const auto theAncientsRand = [&](const Models::GlowPass& pass) -> Core::Expected<void, std::string>
     {
-        if (pass.shine != Models::ShinePass::Chrome3 || !Models::SetPulseIsOff(pulse) || !context.originalFrame ||
+        if (pass.shine != Models::ShinePass::Chrome3 || !Models::SetPulseIsOff(pulse) ||
             !TimeOf(context).DrawnFrame()) // 0x60cc29
             return {};
         if (!context.special || !context.special->random)
@@ -294,7 +291,7 @@ Core::Expected<void, std::string> DrawTheItemBody(Render::ModelBatch& batch, con
 {
     if (Has(base.stateFlags, HiddenFlag))
         return DrawChromeShellBody(batch, models, base, frameClock, meshes, base.color);
-    const bool drawnFrame = context.originalFrame && TimeOf(context).DrawnFrame(); // 0x60c6a5
+    const bool drawnFrame = TimeOf(context).DrawnFrame(); // 0x60c6a5
     if (Has(base.stateFlags, StillFlag) && !Has(base.stateFlags, PoisonFlag) && drawnFrame)
     {
         if (!context.stackTheSkull)
@@ -558,21 +555,11 @@ std::array<ObjectOutlinePass, 2> PartOutlinePassesOf(const Kernel::ActorState& a
 
 namespace
 {
-// What the parts of an original frame write (+0x68 and the light), between frames on copies: the +0x68 of the class 4
-// helm stays for the boots of the next original frame, not of the next draw.
-struct OwnerCopies
-{
-    float blendMeshLight = 1.0f;
-    glm::vec3 light{1.0f};
-};
-
 // The character as the owner of its 0x60cf70 calls (0x50d2aa..0x50d4f5): the place, the light, the alpha and the
 // outline are `character`'s, posed in `body`; the fields 0x60cf70 reads are `actor`'s.
 ItemPartOwner CharacterOwnerOf(const DrawnCharacter& character, Kernel::ActorState& actor,
-                               std::span<const Math::BoneTransform> body, std::span<const ObjectOutlinePass> outline,
-                               bool originalFrame, OwnerCopies& copies)
+                               std::span<const Math::BoneTransform> body, std::span<const ObjectOutlinePass> outline)
 {
-    copies = {actor.blendMeshLight, actor.light};
     ItemPartOwner owner;
     owner.type = Tables::PlayerSkeletonModel;
     owner.transform = character.object;
@@ -581,8 +568,8 @@ ItemPartOwner CharacterOwnerOf(const DrawnCharacter& character, Kernel::ActorSta
     owner.alpha = character.alpha;
     owner.hiddenMesh = static_cast<std::int16_t>(actor.dword58);
     owner.blendMesh = static_cast<std::int16_t>(actor.dword64);
-    owner.blendMeshLight = originalFrame ? &actor.blendMeshLight : &copies.blendMeshLight;
-    owner.storedLight = originalFrame ? &actor.light : &copies.light;
+    owner.blendMeshLight = &actor.blendMeshLight;
+    owner.storedLight = &actor.light;
     owner.uv = {actor.textureU, actor.textureV};
     owner.stateFlags = actor.flags78;
     owner.vertexLight = actor.byteE8 != 0;
@@ -613,8 +600,7 @@ Core::Expected<void, std::string> DrawTheWholeBody(Render::ModelBatch& batch, co
                                                    const ItemDrawContext& context)
 {
     const std::array<ObjectOutlinePass, 2> outline = PartOutlinePassesOf(actor, Maps::MapId{character.map});
-    OwnerCopies copies;
-    const ItemPartOwner owner = CharacterOwnerOf(character, actor, body, outline, context.originalFrame, copies);
+    const ItemPartOwner owner = CharacterOwnerOf(character, actor, body, outline);
     ItemSpecialDrawContext special;
     const ItemDrawContext resources = CharacterContextOf(character, actor, context, special, flags);
     return DrawItemPart(batch, models, owner, part, frameClock, resources, character.onPartBox);
@@ -641,8 +627,7 @@ Core::Expected<void, std::string> DrawPlayerParts(Render::ModelBatch& batch, con
     if (body.empty())
         return {};
     const std::array<ObjectOutlinePass, 2> outline = PartOutlinePassesOf(actor, Maps::MapId{character.map});
-    OwnerCopies copies;
-    ItemPartOwner owner = CharacterOwnerOf(character, actor, body, outline, context.originalFrame, copies);
+    ItemPartOwner owner = CharacterOwnerOf(character, actor, body, outline);
     owner.cloths = character.cloth;
     owner.clothWorld = character.clothWorld;
     owner.time = character.time;

@@ -739,7 +739,7 @@ Core::Expected<Models::AnimationState, std::string> AnimateThePart(const Frame& 
     const bool advances = moves && !readsPastTheActions;
     Models::AnimationState animation = part.animation;
     animation.action = action;
-    if (frame.pass.originalFrame && advances)
+    if (advances)
     {
         const float keys = TimeOf(frame.pass).FrameRate(part.speed); // 0x5099a2
         static_cast<void>(
@@ -1318,9 +1318,8 @@ Result DrawMuSign(const Frame& frame, Kernel::GameMasterLayer& layer)
     object.model = MuSign;
     // 0x4144d6: 0x4ec110 with the owner's model on its bone 20, translated; +0x93 at 1 keeps the angles.
     object.transform = {.position = frame.BodyPoint(MuSignBone, MuSignOffset), .angles = MuSignAngles, .scale = 1.0f};
-    // 0x414555: 0x4ec200 on the action of +0x115 (0). Without actions or with one key it does nothing; between original
-    // frames, it draws it as it was left.
-    if (pass.originalFrame && layer.animation.action < skeleton->actions.size())
+    // 0x414555: 0x4ec200 on the action of +0x115 (0). Without actions or with one key it does nothing.
+    if (layer.animation.action < skeleton->actions.size())
     {
         const float keys = TimeOf(pass).FrameRate(MuSignSpeed); // 0x414555
         static_cast<void>(Models::AdvanceAnimation(layer.animation, skeleton->actions[layer.animation.action], keys,
@@ -1333,10 +1332,9 @@ Result DrawMuSign(const Frame& frame, Kernel::GameMasterLayer& layer)
     object.state = {};
     object.color = glm::vec3(1.0f);
     object.vertexLight = true;
-    // 0x5ffdff..0x5ffe3b: in maps 18 to 23, with the hero's +0x1a1, the alpha drops by 0.15f and stays stored (once per
-    // original frame); below 0.01, 0x5ffdf0 returns without posing and 0x602e90 does not call 0x6002e0.
-    if (pass.originalFrame)
-        layer.alpha = Kernel::ChaosCastlePoseAlpha(pass.map, pass.heroByte1a1, layer.alpha, TimeOf(pass));
+    // 0x5ffdff..0x5ffe3b: in maps 18 to 23, with the hero's +0x1a1, the alpha drops by 0.15f and stays stored; below
+    // 0.01, 0x5ffdf0 returns without posing and 0x602e90 does not call 0x6002e0.
+    layer.alpha = Kernel::ChaosCastlePoseAlpha(pass.map, pass.heroByte1a1, layer.alpha, TimeOf(pass));
     if (!(layer.alpha >= DrawnLayerAlpha))
         return {};
     object.alpha = layer.alpha;
@@ -1539,7 +1537,7 @@ Core::Expected<void, std::string> DrawGameHanging(Kernel::ActorState& actor, con
     if (back)
         return {};
     // 0x50e06b..0x50e0ba: before the hands, except the back and +0x4000, an effect of a 0x20a every 30 steps.
-    const bool drawnFrame = pass.originalFrame && TimeOf(pass).DrawnFrame(); // 0x50e06b
+    const bool drawnFrame = TimeOf(pass).DrawnFrame(); // 0x50e06b
     if (player && drawnFrame && (actor.flags78 & 0x4800u) == 0x800u && actor.kind == 1 && pass.logicSteps % 30 == 0)
     {
         if (auto raised = RaiseTheHandSpirals(frame); !raised.HasValue())

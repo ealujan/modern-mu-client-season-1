@@ -36,7 +36,6 @@ void FillItemDrawContexts(ItemSpecialDrawContext& special, ItemDrawContext& item
     item.special = &special;
     item.glowPulse = resources.itemRender.glowPulse;
     item.selections = &resources.itemRender.selections;
-    item.originalFrame = resources.originalFrame;
     item.modelState = &resources.modelState;
     item.map = resources.map;
     item.glowDetail = resources.glowDetail;

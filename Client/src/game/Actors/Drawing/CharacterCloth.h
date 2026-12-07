@@ -4,7 +4,6 @@
 #include "GameApi.h"
 #include "Render/ModelBatch.h"
 #include "Models/Cloth.h"
-#include "Actors/Drawing/ClothCarry.h"
 #include "Actors/Drawing/MonsterCloth.h"
 #include "Actors/Drawing/PartCloth.h"
 #include "Kernel/StepTime.h"
@@ -73,14 +72,6 @@ public:
                  Models::ClothWorld& world, std::uint8_t map, Core::Duration clock, bool wears,
                  const glm::vec3& color = PlainClothColor, const Kernel::StepTime& time = Kernel::OriginalStepTime());
 
-    // A draw between original frames: only the cloths that already exist and their flares, without building or
-    // simulating them or advancing their clock. Also valid before the first Advance. Each cloth is carried with its
-    // bone from the body of its last simulation to `body`, the current one (ClothCarry): with the character walking,
-    // the cape goes with it instead of staying behind until the next frame. With the body still, it is drawn as it was
-    // left.
-    void DrawCurrent(Render::ModelBatch& batch, const ClothWearer& wearer, const Models::ClothBody& body,
-                     Core::Duration clock, bool wears, const glm::vec3& color = PlainClothColor);
-
     // One frame of the cloth of +0x376 `monster` (WearsAGridClothOfItsOwn, 0x50c283..0x50c35c and 0x50c59f..0x50c669):
     // with +0x190 at 0 it builds it on `body` (one, +0x18c at 1); then the first runs 0x455190(0.005f, 5), without
     // looking at +0x78; if it breaks, 0x4fb1a0 releases them and the next frame builds it again; otherwise its +0x18
@@ -89,9 +80,6 @@ public:
     void FrameTheMonsterCloth(Render::ModelBatch& batch, std::uint16_t monster, const Models::ClothBody& body,
                               Models::ClothWorld& world, std::uint8_t map, float worldTime,
                               const Kernel::StepTime& time = Kernel::OriginalStepTime());
-    // Between original frames: the first cloth as it was left, not simulated, carried to `body`. Without a cloth,
-    // nothing.
-    void DrawTheMonsterCloth(Render::ModelBatch& batch, const Models::ClothBody& body, float worldTime);
 
     // 0x4fb1a0(character, object, 0): releases the resources of the character's cloths and of its parts' cloths,
     // without restarting the block's clock or its earlier blend.
@@ -136,24 +124,18 @@ private:
     void RunTheBlock(Render::ModelBatch* batch, const ClothWearer& wearer, const Models::ClothBody& body,
                      Models::ClothWorld& world, std::uint8_t map, float worldTime, bool wears, const glm::vec3& color,
                      Kernel::FrameSubsteps steps);
-    // The cloths as they were left, with the loop's rules, not simulated, carried to `body`.
-    void DrawTheCloths(Render::ModelBatch& batch, const ClothWearer& wearer, const Models::ClothBody& body,
-                       float worldTime, bool wears, const glm::vec3& color);
     void Build(const ClothWearer& wearer, const Models::ClothBody& body);
     // The cloths released and the array emptied, as a class change or a failed simulation leaves them.
     void DropTheCloths();
-    // Builds the cloths if there are none and refits the Dark Lord's fourth; returns whether it built them.
-    bool PrepareTheCloths(const ClothWearer& wearer, const Models::ClothBody& body, bool darkLord);
+    // Builds the cloths if there are none and refits the Dark Lord's fourth.
+    void PrepareTheCloths(const ClothWearer& wearer, const Models::ClothBody& body, bool darkLord);
     // object + 0x190 and +0x18c.
     void ReleaseTheObjectCloths();
     void ReleaseTheParts();
-    // A cloth and its flares, with its particles carried by `carry` if there is one.
-    void Draw(Render::ModelBatch& batch, const Models::Cloth& cloth, const glm::vec3& color, float worldTime,
-              const std::optional<ClothCarry>& carry = std::nullopt);
+    // A cloth and its flares.
+    void Draw(Render::ModelBatch& batch, const Models::Cloth& cloth, const glm::vec3& color, float worldTime);
 
     std::vector<Models::Cloth> m_cloths;
-    // The body of the last simulation, from which DrawTheCloths carries each cloth.
-    std::optional<SimulatedClothBody> m_simulatedBody;
     std::uint8_t m_count = 0;
     std::vector<Models::ClothFlare> m_flares;
     Render::ModelBlend m_lastBlend = Render::ModelBlend::Opaque;

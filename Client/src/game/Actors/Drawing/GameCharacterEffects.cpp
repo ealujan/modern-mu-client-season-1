@@ -338,7 +338,7 @@ Result CreateTheGlow(Tail& tail)
 Result CreateThePartyBeams(Tail& tail)
 {
     const std::uint8_t action = tail.actor.animation.action;
-    const bool original = tail.pass.originalFrame && TimeOf(tail.pass.world).DrawnFrame(); // 0x50fa1c
+    const bool original = TimeOf(tail.pass.world).DrawnFrame(); // 0x50fa1c
     for (const Kernel::PartySlot& member : tail.pass.party)
     {
         if (!original || member.actorIndex < 0 || static_cast<std::size_t>(member.actorIndex) == tail.pass.slot)
@@ -427,14 +427,14 @@ Core::Expected<AfterTheActions, std::string> Actions(Tail& tail)
     // 0x50f96c..0x50f9c6: with the frame in [1.2, 1.6) (a NaN does not get in), 0x518cf0(0x621, the position, the
     // angles, the light, 2, the character, −1, 0, 0, 0, 0), the glow that follows its bone 33, and sound 0x1cc
     // (0x41ed10), whether it was created or not. Without rand().
-    const bool original = tail.pass.originalFrame && TimeOf(tail.pass.world).DrawnFrame(); // 0x50f96c
+    const bool original = TimeOf(tail.pass.world).DrawnFrame(); // 0x50f96c
     if (original && !(frame < FirstWindowStart) && frame < FirstWindowEnd)
     {
         if (auto glow = CreateTheGlow(tail); !glow.HasValue())
             return Core::Unexpected(std::move(glow).Error());
     }
     // 0x50f9c9: below 2 (also with NaN, like the fcomp) and with a party (0x78aba48 above 0), 0x59e680. Outside the
-    // party it jumps to 0x510a7a, without the flags, the counter or the set, also between frames. In the party, two
+    // party it jumps to 0x510a7a, without the flags, the counter or the set. In the party, two
     // 0x618 joints (/0xc and /0xd, of width 20, BeamJoints.cpp) for each member in view (+0x1c at 0 or more) other than
     // the character, from that member 150 higher, with the character's angles and the character as owner
     // (0x50fa1c..0x50faba).
@@ -462,7 +462,7 @@ Core::Expected<AfterTheActions, std::string> Actions(Tail& tail)
 // 0x50fba4..0x50fd5e: with 0x4 or 0x2000000 in +0x78 and without 0x4000, for each hand (+0x2bd and +0x2dd) a rand()
 // gives the light and three 0x5fd sprites of scale 1.5 on bones hand, hand − 6 and hand − 7 (0x4ec110 with [ebp−0x50]);
 // then, if it has no 0x10f/4 or /9 joint of its own (0x534fd0), 0x530860(0x10f, +0x10, +0x10, +0x1c, 4, o, 20, −1, 0,
-// 0, the signed +0x3a4) five times. Between frames, only the sprites (with the copy's rand()).
+// 0, the signed +0x3a4) five times.
 Result Flags(Tail& tail)
 {
     Kernel::ActorState& actor = tail.actor;
@@ -486,8 +486,6 @@ Result Flags(Tail& tail)
                 return sprite;
         }
     }
-    if (!tail.pass.originalFrame)
-        return {};
     if (tail.pass.joints.empty() || tail.pass.effectSpawner == nullptr)
         return Core::Unexpected(std::string("0x50fcff: faltan los joints del frame (0x534fd0)"));
     const bool bound =
@@ -529,15 +527,12 @@ Result Counter(const Tail& tail)
         return {};
     if (actor.animation.action <= LastCounterAction && actor.counter35c >= CounterPeriod)
     {
-        if (tail.pass.originalFrame)
-        {
-            if (tail.pass.effects == nullptr)
-                return Core::Unexpected<std::string>("0x50fdc3: falta la tabla de efectos con modelo del frame");
-            if (tail.pass.effectSpawner == nullptr)
-                return Core::Unexpected<std::string>("0x50fdc3: no effect hooks for the counter's 0x5ac/3");
-            static_cast<void>(tail.pass.effectSpawner->SpawnFullSetFlare(*tail.pass.effects, actor.position,
-                                                                         actor.angles, CounterFlareLight, &actor));
-        }
+        if (tail.pass.effects == nullptr)
+            return Core::Unexpected<std::string>("0x50fdc3: falta la tabla de efectos con modelo del frame");
+        if (tail.pass.effectSpawner == nullptr)
+            return Core::Unexpected<std::string>("0x50fdc3: no effect hooks for the counter's 0x5ac/3");
+        static_cast<void>(tail.pass.effectSpawner->SpawnFullSetFlare(*tail.pass.effects, actor.position, actor.angles,
+                                                                     CounterFlareLight, &actor));
         actor.counter35c = 0;
     }
     ++actor.counter35c;
@@ -596,7 +591,7 @@ Result BootsMist(Tail& tail, const glm::vec3& offset, std::string_view call)
 
 // 0x50ff37..0x5102bd: the boots from 0x182f to 0x1833 with their light at +0xf4 (saved and restored). With +10, rand()
 // & 3 at 0; with +11, rand() % 3 at 0; with +12, rand() & 1 at 0; with +13, always: three 0x6f1/3 particles on bone 0.
-// Between frames, only the rand() that chooses.
+// Between drawn frames, only the rand() that chooses.
 Result GlowingBoots(Tail& tail, std::int16_t boots, std::int32_t level)
 {
     Kernel::ActorState& actor = tail.actor;
@@ -625,7 +620,7 @@ Result GlowingBoots(Tail& tail, std::int16_t boots, std::int32_t level)
     default:
         break;
     }
-    if (!emits || !tail.pass.originalFrame || !TimeOf(tail.pass.world).DrawnFrame()) // 0x51008d
+    if (!emits || !TimeOf(tail.pass.world).DrawnFrame()) // 0x51008d
         return {};
     const std::array<glm::vec3, 3> offsets{{{0.0f, -side, BootsLow}, {0.0f, 0.0f, BootsHigh}, {0.0f, side, BootsLow}}};
     for (std::size_t i = 0; i < offsets.size(); ++i)
@@ -665,9 +660,9 @@ Result WideSparkles(const Tail& tail, std::string_view first, std::string_view s
 // 0x5102c3..0x5104cb: with the level above 9 and rand() % 20 at 0, the own light at 1 (saved and restored). With +10,
 // the orbit; with +11, rand() & 7 chooses the orbit or the 0x60f/0 of width 10; with +12, every 6 logic steps the two
 // 0x60f/0x12 and otherwise every 3 the orbit; with +13, every 6 the two 0x60f/0x12 and, separately, every 4 the orbit
-// and the 0x610/7 (Q-C381). Between frames, only the rand() that choose. The original reads 0x7d3a0f0 without opening
-// the access, with the encrypted garbage of the last close (Q-C125); as with the raven's shout, MuRet uses the steps
-// (P-C22 a).
+// and the 0x610/7 (Q-C381). Between drawn frames, only the rand() that choose. The original reads 0x7d3a0f0 without
+// opening the access, with the encrypted garbage of the last close (Q-C125); as with the raven's shout, MuRet uses the
+// steps (P-C22 a).
 Result Sparkles(const Tail& tail, std::int32_t level)
 {
     if (tail.pass.random.Next() % GlowChance != 0)
@@ -675,7 +670,7 @@ Result Sparkles(const Tail& tail, std::int32_t level)
     Kernel::ActorState& actor = tail.actor;
     const SavedLight light(actor, glm::vec3(1.0f));
     const std::int32_t steps = tail.pass.logicSteps;
-    const bool original = tail.pass.originalFrame && TimeOf(tail.pass.world).DrawnFrame(); // 0x5102c3
+    const bool original = TimeOf(tail.pass.world).DrawnFrame(); // 0x5102c3
     switch (level)
     {
     case 10:
@@ -748,7 +743,7 @@ Result FullSet(Tail& tail)
 
 // 0x510a7a..0x510ab6 and 0x510ef0: in scene 5 (the only caller), with +0x88 at 1 and outside maps 11 to 23 and 30,
 // +0x369 at 1 creates effect 0x140 (Scenes/GuildMarkEffects) if +0x36c is at 0 or more than 5000 ms passed, and +0x36c
-// becomes the clock (Q-C352). Only in an original frame: between frames, the character is a copy.
+// becomes the clock (Q-C352).
 Result GuildMark(const Tail& tail)
 {
     Kernel::ActorState& actor = tail.actor;
@@ -756,8 +751,6 @@ Result GuildMark(const Tail& tail)
     // 0x510a7a: only in scene 5.
     if (!tail.pass.gameScene || actor.kind != 1 || (map >= FirstBloodCastle && map <= LastBloodCastle) ||
         Maps::IsChaosCastle(map) || map == CastleMap)
-        return {};
-    if (!tail.pass.originalFrame)
         return {};
     if (tail.pass.effectSpawner == nullptr)
         return Core::Unexpected<std::string>("0x510f00: no effect hooks for the guild mark");
@@ -1067,8 +1060,7 @@ Core::Expected<void, std::string> DrawThePosedRaven(const Kernel::ActorState& ow
         drawn.retainedMeshes = pass.carry->meshes;
     }
     // +0x120: the pose of 0x5ffdf0, before whichever path of 0x6002e0 follows.
-    if (pass.originalFrame)
-        spirit.pose = PosedWorldBones(pass.models, drawn);
+    spirit.pose = PosedWorldBones(pass.models, drawn);
     if (shell)
     {
         // 0x60033c: the raven's +0x108 is left at 0 by the rep stos of 0x415c1e and nobody writes it, so the siege
@@ -1110,13 +1102,11 @@ Core::Expected<void, std::string> DrawGameRaven(Kernel::ActorState& owner, const
     Kernel::DarkSpirit& spirit = *owner.darkSpirit;
     if (!DarkSpiritSeen(spirit, pass.polygon))
     {
-        if (pass.originalFrame)
-            MissTheView(spirit);
+        MissTheView(spirit);
         return {};
     }
     // 0x5ffdff..0x5ffe3b: in maps 18 to 23, with the hero's +0x1a1, the alpha drops by 0.15f and stays stored.
-    if (pass.originalFrame)
-        spirit.alpha = Kernel::ChaosCastlePoseAlpha(pass.map, pass.heroByte1a1, spirit.alpha, TimeOf(pass.world));
+    spirit.alpha = Kernel::ChaosCastlePoseAlpha(pass.map, pass.heroByte1a1, spirit.alpha, TimeOf(pass.world));
     // If 0x602e90 posed the raven in this draw: its scratch (0x5786f9c) is the pose buffer's.
     bool ravenPosed = false;
     if (spirit.alpha >= DrawnAlpha)
@@ -1126,7 +1116,7 @@ Core::Expected<void, std::string> DrawGameRaven(Kernel::ActorState& owner, const
         ravenPosed = true;
     }
     // 0x41835a: 0x418920, in the original's frames.
-    const bool drawnFrame = pass.originalFrame && TimeOf(pass.world).DrawnFrame(); // 0x41835a
+    const bool drawnFrame = TimeOf(pass.world).DrawnFrame(); // 0x41835a
     if (!drawnFrame || (spirit.state != FirstOrderState && spirit.state != SecondOrderState))
         return {};
     if (pass.random == nullptr)

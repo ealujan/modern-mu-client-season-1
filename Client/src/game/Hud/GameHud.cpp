@@ -283,7 +283,7 @@ void DrawTheMapBanner(Frame& frame)
 {
     Ui::GameHudContext& context = frame.context;
     MapBanner& banner = context.hud.mapBanner;
-    StepTheMapBanner(banner, context.tickCount);
+    StepTheMapBanner(banner, context.tickCount, context.world.Time());
     if (banner.state == MapBannerState::Off)
         return;
     Render::SpriteBatch& sprites = context.sprites;

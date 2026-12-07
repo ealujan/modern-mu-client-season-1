@@ -557,12 +557,12 @@ Core::Expected<void, std::string> DrawPlainModelEffect(const EffectDrawPass& pas
                                                        std::uint64_t physicalSlot)
 {
     // 0x602e90 calls 0x5ffdf0 first (0x602ea6). 0x5ffdff..0x5ffe24: on maps 18 to 23, with the hero's +0x1a1, the
-    // effect's alpha (+0x174) drops 0.15f and stays stored, once per call on an original frame (like the objects in
-    // WorldObjectsDrawing). 0x5ffe2a..0x5ffe3d: below 0.01f (0x6b88d4; fcomp and test ah,1, also unordered, with NaN)
-    // it returns al = 0 without posing, and 0x602eb0 skips 0x6002e0: neither the pose, nor the body, nor the own case
-    // (0x438fe0 of 0x125, its sprites, nor 0x11b's rand() calls).
+    // effect's alpha (+0x174) drops 0.15f and stays stored, once per call (like the objects in WorldObjectsDrawing).
+    // 0x5ffe2a..0x5ffe3d: below 0.01f (0x6b88d4; fcomp and test ah,1, also unordered, with NaN) it returns al = 0
+    // without posing, and 0x602eb0 skips 0x6002e0: neither the pose, nor the body, nor the own case (0x438fe0 of 0x125,
+    // its sprites, nor 0x11b's rand() calls).
     const ModelEffectDrawResources* resources = pass.resources;
-    if (resources != nullptr && resources->originalFrame && resources->kalimaPass != nullptr)
+    if (resources != nullptr && resources->kalimaPass != nullptr)
         effect.alpha = Kernel::ChaosCastlePoseAlpha(Maps::MapId{resources->kalimaPass->map}, resources->heroByte1a1,
                                                     effect.alpha, TimeOf(resources));
     constexpr float VisibleAlpha = 0.01f; // 0x6b88d4

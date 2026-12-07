@@ -342,14 +342,13 @@ public:
     }
 
     // What the `scene` draw reads: this world's terrain light and the sprite table.
-    HelperDrawContext DrawContext(ModelBatch& batch, bool originalFrame = true, SceneId scene = SceneId::Game)
+    HelperDrawContext DrawContext(ModelBatch& batch, SceneId scene = SceneId::Game)
     {
         return HelperDrawContext{.batch = batch,
                                  .models = models,
                                  .world = world,
                                  .random = random,
                                  .frameClock = std::chrono::milliseconds{0},
-                                 .originalFrame = originalFrame,
                                  .scene = scene,
                                  .lighting = lighting.get(),
                                  .sprites = &sprites,
@@ -366,11 +365,11 @@ public:
     static constexpr std::uint32_t FenrirHour = 4321;
 
     Client::Core::Expected<void, std::string> Draw(ModelBatch& batch, const TerrainPolygon& polygon,
-                                                   bool originalFrame = true, SceneId scene = SceneId::Game)
+                                                   SceneId scene = SceneId::Game)
     {
         trapezoid = polygon;
         batch.Begin(Client::Render::Pass3D{});
-        return DrawHelpers(DrawContext(batch, originalFrame, scene));
+        return DrawHelpers(DrawContext(batch, scene));
     }
 
     std::vector<Client::Particles::Sprite> LiveSprites()
@@ -1563,25 +1562,7 @@ TEST(HelperTableTest, ASeenHorseIsDrawnAndSpendsOneRandom)
     EXPECT_EQ(tested.random.State(), RandomAfter(QuietSeed, 1).State());
 }
 
-TEST(HelperTableTest, AnIntermediateDrawProjectsTheHorseWithoutPublishingItsStateOrRandom)
-{
-    HelperWorld tested;
-    ASSERT_NO_FATAL_FAILURE(tested.Mount());
-    tested.Horse().scale = 0.5f;
-    tested.Horse().horse.alpha = 1.0f;
-    tested.Horse().horse.animation.frame = 3.5f;
-    tested.Rider().flags78 = 0x1000;
-    const auto before = tested.random.State();
-    ModelBatch batch;
-    ASSERT_TRUE(tested.Draw(batch, Everything, false).HasValue());
-    EXPECT_FALSE(batch.Commands().empty());
-    EXPECT_EQ(tested.random.State(), before);
-    EXPECT_FALSE(tested.Horse().seen);
-    EXPECT_FLOAT_EQ(tested.Horse().scale, 0.5f);
-    EXPECT_FLOAT_EQ(tested.Horse().horse.animation.frame, 3.5f);
-}
-
-TEST(HelperTableTest, OnlyTheOriginalHorseDrawPublishesItsPoseToTheNextFrame)
+TEST(HelperTableTest, TheHorseDrawPublishesItsPoseToTheNextFrameOnce)
 {
     HelperWorld tested;
     ASSERT_NO_FATAL_FAILURE(tested.Mount());
@@ -1602,9 +1583,6 @@ TEST(HelperTableTest, OnlyTheOriginalHorseDrawPublishesItsPoseToTheNextFrame)
         EXPECT_EQ(object.transform.position, tested.Horse().position);
         return {};
     };
-    ASSERT_TRUE(DrawHelpers(context).HasValue());
-    EXPECT_EQ(publications, 1);
-    context.originalFrame = false;
     ASSERT_TRUE(DrawHelpers(context).HasValue());
     EXPECT_EQ(publications, 1);
 }
@@ -2484,7 +2462,7 @@ TEST(HelperTableTest, TheDrawScaleDependsOnTheSceneAndOnTheFenrir)
         world.Horse().horse.alpha = 0.0f;
         ModelBatch batch;
 
-        ASSERT_TRUE(world.Draw(batch, Everything, true, tested.scene).HasValue());
+        ASSERT_TRUE(world.Draw(batch, Everything, tested.scene).HasValue());
 
         EXPECT_EQ(std::bit_cast<std::uint32_t>(world.Horse().scale), tested.scale);
         EXPECT_TRUE(batch.Commands().empty());

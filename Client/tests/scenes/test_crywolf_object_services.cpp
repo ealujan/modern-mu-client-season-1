@@ -342,7 +342,7 @@ TEST(CrywolfObjectServicesTest, TheBodiesWithAColorOfTheirOwnDoNotDraw)
 
 // 0x430746..0x4307a3: the 0x38 is drawn and, with state 0, draws the light (rand() % 10000 · 0.0001f, on the three
 // channels) and, with another rand() % 3 at 0, creates the 0x61d/3 with that light, its angles and 4 at +0x8a:
-// life 20 and scale 0.5. In a draw that is not the original's it draws nothing; with state 1, neither.
+// life 20 and scale 0.5. With state 1 it draws nothing.
 TEST(CrywolfObjectServicesTest, TheBannerDropsAFadingDecalOnceInThreeWithTheStartingState)
 {
     for (const int remainder : {0, 2})
@@ -387,12 +387,9 @@ TEST(CrywolfObjectServicesTest, TheBannerDropsAFadingDecalOnceInThreeWithTheStar
     }
     {
         Fixture fixture;
-        auto scene = fixture.Scene();
-        scene.originalFrame = false;
+        fixture.crywolf.state = 1;
         CrtRandom draws = fixture.random;
         ObjectDraw draw = BodyDraw();
-        ASSERT_TRUE(CrywolfObjectBody(ObjectOf(0x38), draw, scene).HasValue());
-        fixture.crywolf.state = 1;
         ASSERT_TRUE(CrywolfObjectBody(ObjectOf(0x38), draw, fixture.Scene()).HasValue());
         EXPECT_EQ(fixture.random.State(), draws.State());
         EXPECT_TRUE(fixture.Effects().empty());
@@ -502,8 +499,7 @@ TEST(CrywolfObjectServicesTest, TheSandAndTheQuietSmokeHideTheirBody)
 // 0x4308b5..0x430932: the 0x48 goes without a body and, with rand() % 10 at 0, draws another rand() for the light
 // L = ((rand() & 3) + 3) · 0.1f (fst of the red; the green times 0.6f and the blue times 0.2f from the unrounded L)
 // and releases the smoke 0x53fe70(0x5f2, (x, y, z + 50), angles, light, 33, scale, 0), with the four rand() of
-// 0x541a8d. Without an original frame, it draws nothing; without the pool, it cuts at the creation after its two
-// rand().
+// 0x541a8d. Without the pool, it cuts at the creation after its two rand().
 TEST(CrywolfObjectServicesTest, TheRisingSmokeLeavesOnceInTenFiftyAboveTheObject)
 {
     for (const int remainder : {0, 1})
@@ -544,20 +540,11 @@ TEST(CrywolfObjectServicesTest, TheRisingSmokeLeavesOnceInTenFiftyAboveTheObject
         EXPECT_EQ(fixture.random.State(), draws.State());
     }
 
-    Fixture between;
-    between.random = CrtRandom(SeedWith(10, 0));
-    const std::uint32_t before = between.random.State();
-    CrywolfObjectScene scene = between.Scene();
-    scene.originalFrame = false;
-    ObjectDraw draw = BodyDraw();
-    ASSERT_TRUE(CrywolfObjectBody(ObjectOf(0x48), draw, scene).HasValue());
-    EXPECT_EQ(draw.kind, ObjectDrawKind::Hidden);
-    EXPECT_EQ(between.random.State(), before);
-
     Fixture missing;
     missing.random = CrtRandom(SeedWith(10, 0));
     CrtRandom draws = missing.random;
-    scene = missing.Scene();
+    CrywolfObjectScene scene = missing.Scene();
+    ObjectDraw draw = BodyDraw();
     scene.particles = nullptr;
     const auto cut = CrywolfObjectBody(ObjectOf(0x48), draw, scene);
     ASSERT_FALSE(cut.HasValue());
@@ -590,8 +577,8 @@ TEST(CrywolfObjectServicesTest, TheUnportedCasesCutWhereTheBinaryReachesThem)
     EXPECT_NE(cut.Error().find("0x4306a0"), std::string::npos) << cut.Error();
 }
 
-// 0x6046be..0x6046ce: with an original frame, 0x6046a0 resets the count to 0 after 40 and adds 1 to it before
-// looking at an object, even with no objects. A MuRet draw between frames does not touch it.
+// 0x6046be..0x6046ce: 0x6046a0 resets the count to 0 after 40 and adds 1 to it before looking at an object, even with
+// no objects.
 TEST(CrywolfObjectServicesTest, TheObjectDrawCountsFromOneToFortyOne)
 {
     Fixture fixture;
@@ -613,11 +600,6 @@ TEST(CrywolfObjectServicesTest, TheObjectDrawCountsFromOneToFortyOne)
     EXPECT_EQ(seen[40], 41);
     EXPECT_EQ(seen[41], 1);
     EXPECT_EQ(seen[42], 2);
-    auto pass = fixture.Pass();
-    pass.originalFrame = false;
-    ASSERT_TRUE(
-        Client::WorldObjects::DrawGameWorldObjects(batch, models, objects, polygon, nullptr, {}, pass).HasValue());
-    EXPECT_EQ(fixture.drawCounter, 2);
 }
 
 // 0x430a40..0x430b14: two RenderMesh(0), 0x44→0x240; the second receives the RGB the first multiplied by alpha.
@@ -636,78 +618,72 @@ TEST(CrywolfObjectServicesTest, TheStateTwoAltarDrawsBothNativePassesAndPublishe
                                          {40, 250.0f, {0x405027ff, 0x3f199999, 0x3fc00000}}}};
     for (const auto& given : cases)
     {
-        for (const bool original : {false, true})
+        SCOPED_TRACE(std::to_string(given.light));
+        Fixture fixture;
+        fixture.crywolf.state = 2;
+        fixture.crywolf.ui.light = given.light;
+        Client::Kernel::ObjectModelStepState shared;
+        shared.unlitMeshes[0x51] = 7;
+        AltarModels models(shared);
+        std::array objects{ObjectOf(0x51)};
+        objects[0].alpha = 0.2f; // 0x4304a6, the native producer of the 0x51.
+        objects[0].state.blendMesh = 1;
+        objects[0].state.light = 0.375f;
+        objects[0].state.uv = {0.125f, 0.25f};
+        auto pass = fixture.Pass();
+        pass.worldClock = given.clock;
+        pass.modelState = &shared;
+        std::vector<float> posedScales;
+        pass.onPose = [&](const Client::Actors::Drawing::DrawnObject& object)
         {
-            SCOPED_TRACE(std::to_string(given.light) + "/" + std::to_string(original));
-            Fixture fixture;
-            fixture.crywolf.state = 2;
-            fixture.crywolf.ui.light = given.light;
-            Client::Kernel::ObjectModelStepState shared;
-            shared.unlitMeshes[0x51] = 7;
-            AltarModels models(shared);
-            std::array objects{ObjectOf(0x51)};
-            objects[0].alpha = 0.2f; // 0x4304a6, the native producer of the 0x51.
-            objects[0].state.blendMesh = 1;
-            objects[0].state.light = 0.375f;
-            objects[0].state.uv = {0.125f, 0.25f};
-            auto pass = fixture.Pass();
-            pass.worldClock = given.clock;
-            pass.originalFrame = original;
-            pass.publishProjectedPose = true;
-            pass.modelState = &shared;
-            std::vector<float> posedScales;
-            pass.onPose = [&](const Client::Actors::Drawing::DrawnObject& object)
-            {
-                posedScales.push_back(object.transform.scale);
-                EXPECT_EQ(shared.unlitMeshes.at(0x51), 7);
-                return Client::Core::Expected<void, std::string>{};
-            };
-            Client::Render::ModelBatch batch;
-            batch.Begin(Client::Render::Pass3D{});
-            const auto seed = fixture.random;
-            const auto drawn = Client::WorldObjects::DrawGameWorldObjects(
-                batch, models, objects, Client::Terrain::TerrainPolygon{.everything = true}, nullptr, {}, pass);
-            ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
-            ASSERT_EQ(posedScales, (std::vector<float>{1.25f}));
-            EXPECT_EQ(objects[0].transform.scale, std::bit_cast<float>(0x3f83d70au));
-            EXPECT_EQ(objects[0].alpha, 0.2f);
-            EXPECT_EQ(shared.unlitMeshes.at(0x51), -1);
-            EXPECT_EQ(models.selections, (std::vector<std::int8_t>{0, 1}));
-            const auto vertices = batch.Vertices();
-            ASSERT_EQ(vertices.size(), 6u) << "sólo la malla0, sin RenderBody extra";
-            std::vector<const Client::Render::ModelDrawCommand*> commands;
-            for (const auto& command : batch.Commands())
-                if (command.operation == Client::Render::ModelStateOperation::Draw && command.vertexCount != 0)
-                    commands.push_back(&command);
-            ASSERT_EQ(commands.size(), 2u);
-            EXPECT_EQ(commands[0]->state.texture, Client::Render::TextureSlot{0x5c0});
-            EXPECT_EQ(commands[1]->state.texture, Client::Render::TextureSlot{0x620});
-            const glm::vec3 color(std::bit_cast<float>(given.rgb[0]), std::bit_cast<float>(given.rgb[1]),
-                                  std::bit_cast<float>(given.rgb[2]));
-            const glm::vec3 first = color * 0.2f;
-            const glm::vec3 second = first * 0.2f;
-            for (std::size_t index = 0; index < vertices.size(); ++index)
-            {
-                const auto& vertex = vertices[index];
-                const auto& expected = index < 3 ? first : second;
-                EXPECT_FLOAT_EQ(vertex.color.red, expected.r);
-                EXPECT_FLOAT_EQ(vertex.color.green, expected.g);
-                EXPECT_FLOAT_EQ(vertex.color.blue, expected.b);
-                EXPECT_FLOAT_EQ(vertex.color.alpha, 1.0f);
-            }
-            for (const auto* command : commands)
-            {
-                EXPECT_EQ(command->state.blend, Client::Render::ModelBlend::Additive);
-                EXPECT_TRUE(command->state.depthTest);
-                EXPECT_EQ(command->vertexCount, 3u);
-            }
-            EXPECT_EQ(vertices[1].position, glm::vec3(12550.0f, 4251.25f, 170.0f));
-            EXPECT_EQ(vertices[4].position, vertices[1].position);
-            auto expectedRandom = seed;
-            if (original)
-                static_cast<void>(expectedRandom.Next()); // Only 0x602ef4; 0x430a33 draws nothing.
-            EXPECT_EQ(fixture.random.State(), expectedRandom.State());
+            posedScales.push_back(object.transform.scale);
+            EXPECT_EQ(shared.unlitMeshes.at(0x51), 7);
+            return Client::Core::Expected<void, std::string>{};
+        };
+        Client::Render::ModelBatch batch;
+        batch.Begin(Client::Render::Pass3D{});
+        const auto seed = fixture.random;
+        const auto drawn = Client::WorldObjects::DrawGameWorldObjects(
+            batch, models, objects, Client::Terrain::TerrainPolygon{.everything = true}, nullptr, {}, pass);
+        ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
+        ASSERT_EQ(posedScales, (std::vector<float>{1.25f}));
+        EXPECT_EQ(objects[0].transform.scale, std::bit_cast<float>(0x3f83d70au));
+        EXPECT_EQ(objects[0].alpha, 0.2f);
+        EXPECT_EQ(shared.unlitMeshes.at(0x51), -1);
+        EXPECT_EQ(models.selections, (std::vector<std::int8_t>{0, 1}));
+        const auto vertices = batch.Vertices();
+        ASSERT_EQ(vertices.size(), 6u) << "sólo la malla0, sin RenderBody extra";
+        std::vector<const Client::Render::ModelDrawCommand*> commands;
+        for (const auto& command : batch.Commands())
+            if (command.operation == Client::Render::ModelStateOperation::Draw && command.vertexCount != 0)
+                commands.push_back(&command);
+        ASSERT_EQ(commands.size(), 2u);
+        EXPECT_EQ(commands[0]->state.texture, Client::Render::TextureSlot{0x5c0});
+        EXPECT_EQ(commands[1]->state.texture, Client::Render::TextureSlot{0x620});
+        const glm::vec3 color(std::bit_cast<float>(given.rgb[0]), std::bit_cast<float>(given.rgb[1]),
+                              std::bit_cast<float>(given.rgb[2]));
+        const glm::vec3 first = color * 0.2f;
+        const glm::vec3 second = first * 0.2f;
+        for (std::size_t index = 0; index < vertices.size(); ++index)
+        {
+            const auto& vertex = vertices[index];
+            const auto& expected = index < 3 ? first : second;
+            EXPECT_FLOAT_EQ(vertex.color.red, expected.r);
+            EXPECT_FLOAT_EQ(vertex.color.green, expected.g);
+            EXPECT_FLOAT_EQ(vertex.color.blue, expected.b);
+            EXPECT_FLOAT_EQ(vertex.color.alpha, 1.0f);
         }
+        for (const auto* command : commands)
+        {
+            EXPECT_EQ(command->state.blend, Client::Render::ModelBlend::Additive);
+            EXPECT_TRUE(command->state.depthTest);
+            EXPECT_EQ(command->vertexCount, 3u);
+        }
+        EXPECT_EQ(vertices[1].position, glm::vec3(12550.0f, 4251.25f, 170.0f));
+        EXPECT_EQ(vertices[4].position, vertices[1].position);
+        auto expectedRandom = seed;
+        static_cast<void>(expectedRandom.Next()); // Only 0x602ef4; 0x430a33 draws nothing.
+        EXPECT_EQ(fixture.random.State(), expectedRandom.State());
     }
 }
 
@@ -722,7 +698,6 @@ TEST(CrywolfObjectServicesTest, OtherAltarStatesStayHiddenWithoutScaleOrModelSto
         AltarModels models(shared);
         std::array objects{ObjectOf(0x51)};
         auto pass = fixture.Pass();
-        pass.originalFrame = false;
         pass.modelState = &shared;
         Client::Render::ModelBatch batch;
         batch.Begin(Client::Render::Pass3D{});

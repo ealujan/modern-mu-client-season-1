@@ -84,8 +84,6 @@ struct GameHangingPass
     // 0x4294b0, the siege byte (0x7239ec), which 0x4142f0 looks at with layers 6 to 13.
     bool siegeActive = false;
     std::int32_t logicSteps = 0; // 0x7d3a0f0
-    // In an original frame the animation of what hangs advances; between frames, it is drawn as it was left.
-    bool originalFrame = true;
     // The time base whose share of an original frame's keys each frame advances (ADR 0030); without it, the original's.
     const Kernel::StepTime* time = nullptr;
     // 0x414820 reads the guild and alliance names only for a master of role 6, 7, 8 or 12.

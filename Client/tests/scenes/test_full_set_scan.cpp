@@ -6,6 +6,8 @@
 #include "Models/LogicalAccess.h"
 #include "Kernel/ActorState.h"
 #include "Kernel/OwnCharacterRecord.h"
+#include "Kernel/LoopTiming.h"
+#include "Kernel/StepTime.h"
 #include "Kernel/WorldState.h"
 #include "support/PlayerActors.h"
 
@@ -244,17 +246,21 @@ TEST(FullSetScanCharacterTest, ItReadsTheClassAndTheFiveBodyParts)
     }
 }
 
-// 0x50c904..0x50c926 once per frame of the original: leaves the last one's result in WorldState::FullSetScan, even if
-// MuRet did not know what was there, and class 3 with the set opens and closes WorldState's record in each one, and
-// returns the last one's result. Without frames, it returns the same without drawing or publishing anything.
-TEST(FullSetScanDrawingTest, EachOriginalFrameScansTheDrawnCharacter)
+// 0x50c904..0x50c926 once per drawn frame: leaves its result in WorldState::FullSetScan, even if MuRet did not know
+// what was there, class 3 with the set opens and closes WorldState's record, and it returns that result. At 60, between
+// drawn frames, it returns the same without drawing or publishing anything (ADR 0030).
+TEST(FullSetScanDrawingTest, EachDrawnFrameScansTheDrawnCharacter)
 {
     Client::Kernel::WorldState world;
     world.FullSetScan() = std::nullopt;
     world.OwnCharacter().equipment[OwnArmorSlot].id = 0x1005;
     CrtRandom random(Seed);
+    Client::Kernel::StepTime sixty(Client::Kernel::StepRate::Sixty);
+    sixty.Advance();
+    ASSERT_FALSE(sixty.DrawnFrame());
+    world.LendStepTime(sixty);
 
-    const auto projected = Client::Actors::ScanTheDrawnCharacter(world, WearingPlus13(MagicGladiator, 9), random, 0);
+    const auto projected = Client::Actors::ScanTheDrawnCharacter(world, WearingPlus13(MagicGladiator, 9), random);
     EXPECT_FALSE(world.FullSetScan().has_value());
     EXPECT_EQ(world.OwnRecordDepth(), 0);
     EXPECT_EQ(random.State(), CrtRandom(Seed).State());
@@ -262,17 +268,18 @@ TEST(FullSetScanDrawingTest, EachOriginalFrameScansTheDrawnCharacter)
     EXPECT_EQ(projected.globals.dword743a178, 13);
     EXPECT_EQ(projected.globals.byte743a17c, 0);
 
-    const auto scanned = Client::Actors::ScanTheDrawnCharacter(world, WearingPlus13(MagicGladiator, 9), random, 2);
+    world.LendStepTime(Client::Kernel::OriginalStepTime());
+    const auto scanned = Client::Actors::ScanTheDrawnCharacter(world, WearingPlus13(MagicGladiator, 9), random);
     EXPECT_TRUE(scanned.complete);
     EXPECT_EQ(scanned.globals.dword743a178, 13);
     ASSERT_TRUE(world.FullSetScan().has_value());
     EXPECT_EQ(world.FullSetScan()->dword743a178, 13);
     EXPECT_EQ(world.FullSetScan()->byte743a17c, 0);
     EXPECT_EQ(world.OwnRecordDepth(), 0);
-    EXPECT_EQ(random.State(), AfterDraws(Seed, 2 * OwnRecordCloseRandoms).State());
+    EXPECT_EQ(random.State(), AfterDraws(Seed, OwnRecordCloseRandoms).State());
 
     // The next one overwrites both.
-    EXPECT_FALSE(Client::Actors::ScanTheDrawnCharacter(world, Wearing(0, 9, {13, 13, 8, 13, 13}), random, 1).complete);
+    EXPECT_FALSE(Client::Actors::ScanTheDrawnCharacter(world, Wearing(0, 9, {13, 13, 8, 13, 13}), random).complete);
     EXPECT_EQ(world.FullSetScan()->dword743a178, 0);
     EXPECT_EQ(world.FullSetScan()->byte743a17c, 1);
 }

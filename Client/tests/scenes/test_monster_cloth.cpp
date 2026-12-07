@@ -266,7 +266,6 @@ protected:
         return {.dynamicLighting = m_light.get(),
                 .clothWorld = &m_clothWorld,
                 .frameClock = Client::Core::Duration{},
-                .originalFrames = 1,
                 .cloths = m_cloths,
                 .sprites = &m_sprites,
                 .poseCarry = &m_carry,
@@ -434,35 +433,4 @@ TEST_F(MonsterClothTest, ABrokenClothIsReleasedAndRebuiltTheNextFrame)
     EXPECT_EQ(Worn()->Particles()[1].position, vertices[1]);
 }
 
-// Between frames of the original: it neither builds nor simulates it nor spends rand(); its particles are carried with
-// bone 0x12 from the body of the last simulation.
-TEST_F(MonsterClothTest, BetweenOriginalFramesTheClothIsCarriedWithoutSteps)
-{
-    ActorState& monster = Monster(Spider);
-    GameCharacterPass between = Pass();
-    between.originalFrames = 0;
-    ASSERT_TRUE(Draw(between).HasValue());
-    EXPECT_FALSE(Worn().has_value());
-    EXPECT_EQ(m_clothWorld.random.State(), 1u);
-
-    ASSERT_TRUE(Draw(Pass()).HasValue());
-    const std::uint32_t state = m_clothWorld.random.State();
-    const std::vector<Client::Models::ClothParticle> before(Worn()->Particles().begin(), Worn()->Particles().end());
-    monster.position.x += 5.0f;
-    const auto result = Draw(between);
-
-    ASSERT_TRUE(result.HasValue()) << result.Error();
-    EXPECT_EQ(m_clothWorld.random.State(), state);
-    constexpr std::array<std::size_t, 6> Order{1, 2, 3, 1, 3, 0};
-    for (std::size_t corner = 0; corner < Order.size(); ++corner)
-    {
-        const glm::vec3& drawn = m_batch.Vertices()[6 + corner].position;
-        const glm::vec3& particle = before[Order[corner]].position;
-        EXPECT_NEAR(drawn.x, particle.x + 5.0f, 1e-3f) << corner;
-        EXPECT_NEAR(drawn.y, particle.y, 1e-3f) << corner;
-        EXPECT_NEAR(drawn.z, particle.z, 1e-3f) << corner;
-    }
-    for (std::size_t vertex = 0; vertex < before.size(); ++vertex)
-        EXPECT_EQ(Worn()->Particles()[vertex].position, before[vertex].position) << vertex;
-}
 } // namespace

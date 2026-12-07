@@ -9,6 +9,7 @@
 #include "Core/Expected.h"
 #include "Effects/GroundEffectDrawing.h"
 #include "Effects/HighModelEffects.h"
+#include "Effects/ModelEffectDrawing.h"
 #include "Events/ChaosCastle/ChaosCastle.h"
 #include "Events/EventsState.h"
 #include "Fauna/FaunaDrawing.h"
@@ -239,7 +240,6 @@ Kernel::GameObjectPass ObjectPassOf(GameFrame& frame)
         std::chrono::duration_cast<std::chrono::milliseconds>(frame.canvas->frameClock).count());
     return Kernel::GameObjectPass{
         .map = static_cast<std::uint8_t>(world.CurrentMap()),
-        .originalFrame = true,
         .random = &FrameCloth(frame).random,
         .heroClass = hero.characterClass,
         .ownLevel = world.OwnCharacter().level,
@@ -258,7 +258,6 @@ Kernel::GameObjectPass ObjectPassOf(GameFrame& frame)
             return {};
         },
         .modelState = &FrameModelState(frame),
-        .publishProjectedPose = true,
         .waterTextureFrame = FrameCloth(frame).waterTextureFrame,
         .hero = &hero,
         .kalima = FrameKalima(frame),
@@ -295,7 +294,6 @@ Actors::Drawing::GameCharacterPass CharacterPassOf(GameFrame& frame,
         .dynamicLighting = &FrameLighting(frame),
         .clothWorld = &FrameCloth(frame),
         .frameClock = canvas.frameClock,
-        .originalFrames = 1,
         // 0x510d00 outlines the chosen ones the previous draw's picking left (0x59ec80 runs after the characters):
         // 0x6c8e30 and 0x6c8e2c.
         .hovered = world.SelectedTargets()[2],
@@ -316,7 +314,6 @@ Actors::Drawing::GameCharacterPass CharacterPassOf(GameFrame& frame,
             if (!published.HasValue() && !poseFailure)
                 poseFailure = published.Error();
         },
-        .publishProjectedPose = true,
         .poseBones = [&frame](std::uint16_t)
         { return std::span<const Math::BoneTransform>(FramePoseCarry(frame).bones); },
         .worldModels = frame.worldModelsMap ? &frame.worldModels : nullptr,
@@ -422,7 +419,7 @@ StageResult DrawTheGroundEffects(GameFrame& frame)
     Render::Frame::SceneCanvas& canvas = *frame.canvas;
     const Maps::MapId map = frame.context.world->CurrentMap();
     // 0x6374d3: 0x52dc20, the ground effects, on 0x518cf0's table (WorldMap's).
-    if (auto ground = frame.groundEffects.Draw(
+    if (auto ground = Effects::DrawGroundEffects(
             canvas.models, FrameEffects(frame).Effects(),
             Effects::GroundEffectResources{.heights = *MapTerrain(frame).heights,
                                            .random = FrameCloth(frame).random,
@@ -430,8 +427,7 @@ StageResult DrawTheGroundEffects(GameFrame& frame)
                                            .map = static_cast<std::uint8_t>(map),
                                            .kalima = FrameKalima(frame),
                                            .ownerPosition = Effects::ActorPositionOf(*frame.context.world),
-                                           .time = &frame.context.world->Time()},
-            true);
+                                           .time = &frame.context.world->Time()});
         !ground.HasValue())
         return Core::Unexpected(ground.Error() + ", en el " + MapText(map));
     return FrameFlow::Next;

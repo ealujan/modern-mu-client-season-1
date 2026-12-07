@@ -98,7 +98,6 @@ Core::Expected<void, std::string> GameScene::Enter()
     // last (0x4eb746 writes 0x5767b7c in all); MuRet starts with 0 (07, Q-C1238).
     m_frame->frameStarts = true;
     m_frame->lastFrameStart.reset();
-    m_frame->groundEffects.Reset();
     auto& textureTable = LoadedFaunaModels(*m_frame).TextureTable();
     textureTable.Bind(m_frame->context.textures);
     if (m_frame->gameSlots != nullptr)
@@ -269,7 +268,6 @@ void ObserveMapLoad(GameFrame& frame)
         return;
     // The same map number can also have another load, even after a failure. These owners are MuRet caches: not writes
     // or counters of the original.
-    frame.groundEffects.Reset();
     frame.tiles.Release();
     frame.worldModels.Release();
     frame.worldModelsMap.reset();

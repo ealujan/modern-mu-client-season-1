@@ -2443,7 +2443,8 @@ y el 34 `crywolffortress` (34 entradas). El 5, el 32 y el 35 no están. Los camp
   54 dibujos para entrar desde 0,2 y 67 para salir (Q-C1829). Al ritmo del original (21,33 FPS, 46,875 ms por
   frame, [02 § El ritmo](02-arranque-y-ciclo-de-vida.md#el-ritmo-lógica-a-25-por-segundo-dibujo-a-2133)): entra en
   2,53 s, se queda hasta el frame 107 (5,02 s) y sale en 3,14 s, 10,7 s en total. MuRet avanza el cartel una vez por
-  dibujo, como el original.
+  dibujo, como el original; a 60 FPS cada dibujo suma o resta su parte del 0,015 de un frame dibujado
+  (`StepTime::FrameRate`, ADR 0030), y entra y sale en el mismo tiempo (`MapBannerTest.AtSixtyTheBannerFadesInAndOutInTheSameTime`).
 - **`0x65dd70`**, el paso 19 del HUD: `0x65dcd0` y, si no se apagó, `0x620a00(1)`, `glColor4f(1, 1, 1, alfa)`,
   `0x621b60(0x66a, (ancho del mundo (0x5bb8d0) · rx − 166) · 0,5, ry · 220, 166, 90, 0, 0, 0,6484375, 0,703125, 0, 0,
   0)`, `glColor4f(1, 1, 1, 1)` y `0x620980`. Sin escalar el tamaño ni la posición: 166 × 90 píxeles en cualquier
@@ -8417,7 +8418,7 @@ luces), la tabla de protección (`0x57630c8..0x57630d4`, `0x57630f0` y `0x6c78c8
 | `0x6374aa` | `0x620480(mouse x, mouse y, &0x7d366c0, 1)` | el rayo del mouse, con el mouse de 640 × 480 vuelto a la pantalla en enteros (`0x620486..0x6204b0`) | `GameScene::MouseRay`, para [Caminar](#caminar) |
 | `0x6374c6` | **`0x5fc260(0)`**, si `0x437850()` es falso y el mapa no es 10 | el terreno: el pase opaco, el de alfa, **el del pasto** y `0x549130` | `LoadedWorld::DrawTerrain`, **sin el pasto ni las marcas** (P-C48 b, P-C49); el juego dibuja el primer pase, el del pasto y las marcas del suelo (`0x5fc365`); en el mapa 7, el agua de `0x5fa4b0` y sin el pasto ([Los objetos de Atlans](#los-objetos-de-atlans)), y en los 18 a 23 corta antes de la primera celda (`0x5fa83f`, Q-C229). Abajo, por dentro |
 | `0x6374ce` | **`0x6046a0` → `0x602e90` y `0x602ed0`** | objetos por sector | `DrawGameWorldObjects` en0/2/3, con la fuente69 que lee matrices retenidas y los servicios de Noria; otros mapas/casos conservan fronteras |
-| `0x6374d3` | **`0x52dc20`** | los efectos del suelo (`0x61d`, `0x61e`, `0x61f`…), con `0x5fb2f0` ([Después de los objetos](#el-dibujo-del-juego)) | `Scenes::DrawGroundEffects`: filtra vivos y vistos, consume el rand común y dibuja los casos acreditados; `GroundEffectFrame` evita repetir sus mutaciones entre frames originales (Q-C278) |
+| `0x6374d3` | **`0x52dc20`** | los efectos del suelo (`0x61d`, `0x61e`, `0x61f`…), con `0x5fb2f0` ([Después de los objetos](#el-dibujo-del-juego)) | `Scenes::DrawGroundEffects`: filtra vivos y vistos, consume el rand común y dibuja los casos acreditados (Q-C278) |
 | `0x6374d8` | **`0x446b60`** | los pájaros, con su sombra | `Scenes::DrawGameBirds`, los 40 lugares durables, cuerpo/glows/sombra y [pose compartida](#la-pose-compartida-entre-escenas) |
 | `0x6374dd` | **`0x510d00` → `0x50ba30`** | los personajes vistos (`+0x16c`), por índice; `0x42afe0` para los jugadores, solo en el mapa 30; al final, las puertas (`0x42da60`, Q-C276) | `Scenes::DrawGameCharacters`: jugador, sombra, scan, luz dinámica, color del héroe y partes/tela reutilizando `DrawCharacter`, y lo que cuelga con `Scenes::DrawGameHanging` (espalda, alas, Helper02 y manos); cortes explícitos en monstruos y efectos pendientes; abre puertas al completar el recorrido |
 | `0x6374ed` | `0x5fc260(1)` con `0x77f3b18` | el picking del terreno con esa bandera (*inferido*: el editor) | — |
@@ -8848,11 +8849,9 @@ resulta levemente negativo por el literal float0,2. No se recortan esas rarezas.
 reales `Magic_Ground2` y `Magic_Circle1`, slots `0x61e/0x61f`, LINEAR/CLAMP (`0x61d6e0/0x61d6fc`).
 Las texturas de los demás tipos todavía no se suman a la carga de efectos del juego.
 
-`GroundEffectFrame` conserva el estado **anterior** al frame original (efectos, CRT, reloj y mapa).
-Entre frames vuelve a dibujar desde copias: conserva la imagen anterior sin repetir mutaciones ni
-azar en el mundo. Un replay sin snapshot o con otro mapa devuelve error. Esto prueba la política
-de ritmo de MuRet; no sustituye una captura nativa. `GroundEffectDrawingTest`,
-`GroundEffectFrameTest` y `WorldObjectsDrawingTest` cubren casos, orden, RNG y prefijos de error.
+Cada dibujo de MuRet es un frame del original en los dos ritmos (ADR 0030), así que `DrawGroundEffects`
+corre en cada uno; desde 2026-12-07 ya no hay copia para dibujar entre frames. `GroundEffectDrawingTest` y
+`WorldObjectsDrawingTest` cubren casos, orden, RNG y prefijos de error.
 
 ### El paso de los efectos con modelo
 
@@ -9123,8 +9122,7 @@ el color del héroe. El suelo sólo baja la z del objeto: `0x6001b0` (`0x50bbf7`
 cola la lee con `0x4ec110` sobre `[ebp−0x14]` (`0x50ba7f`): los puntos de los huesos (la piel del mago `0x50eab0`, las
 manos, el conjunto, las botas, `0x5092d0` en `0x50f1bf`/`0x50f423` y el `0x51e121` del gremio) y el modelo compartido
 de Q-C412 quedan a la z de antes, mientras la sombra, las partes (`0x60cf70` copia `+0x10..+0x18`) y lo que cuelga
-(`0x50966e`) van al suelo (Q-C1820; `DrawOne` guarda esa posición y la lleva a `DrawTheTail`, también entre frames,
-antes del préstamo de `GroundBetweenFrames`). Ese color abre/cierra una vez el registro propio:3.848 rand cuando queda cerrado,
+(`0x50966e`) van al suelo (Q-C1820; `DrawOne` guarda esa posición y la lleva a `DrawTheTail`). Ese color abre/cierra una vez el registro propio:3.848 rand cuando queda cerrado,
 aun con sus bits de ajuste apagados. Cada máscara de color multiplica con stores f32; el bit0 usa
 el literal0,9f del binario. Reutiliza `DrawCharacter` por fases Parts y Cloth, conserva el rand de
 `0x50db57` aun sin ítems y aplica después el color para los colgantes.
@@ -9440,7 +9438,7 @@ pájaros ([El dibujo del juego](#el-dibujo-del-juego)); MuRet todavía no los co
 `TheLorenciaMerchantAnimalLeavesTwoGlowsAtNaN`, `TheLorenciaWaterspoutDrawsFourLooseMeshes`,
 `TheLorenciaWaterspoutRunsItsFrameCase`, `TheLeveledObjectOfDeviasReadsTheOwnRecord`,
 `TheDeviasBeamObjectLeavesTwoSpritesOverItsFirstBone`, `TheDeviasSwitchingObjectChangesItsActionOnTheLastKey`,
-`AnIntermediateGameDrawTakesNoRandomness`, `TheGamePassKnowsOnlyTheReferenceMaps` y
+`AtSixtyAGameDrawBetweenDrawnFramesTakesNoRandomness`, `TheGamePassKnowsOnlyTheReferenceMaps` y
 `TheGameStepStopsAtTheFirstCaseMuRetDoesNotHave`), `WorldObjectsTest`
 (`TheLorenciaWaterspoutDrawsItsOwnMeshes`, `TheWaterspoutFrameScrollsItsVAndDropsHalfTheTime`,
 `TheWaterspoutFrameNeedsACreditedClock`,
@@ -14811,11 +14809,10 @@ los ocho pedazos en el punto de 0x4ec110 sobre el hueso 4 y el `0x128/2` en su p
 terreno llega por `MonsterBodyFrame::terrainHeight`, y sin ella el /2, el /3 y el /4 cortan en `0x51e26e` y
 `0x51e2ee`. 0x4ec110 con Translate en 1 suma la escala `+0x68` y el origen `+0x6c` que 0x5ffdf0 copió al modelo en
 el mismo dibujo: los de `MonsterBodyModel::object.transform`, que `MonsterDrawing` publica con `PlaceModel` en el frame
-del original. El original dibuja una vez por cuadro, después de 0 a N pasos (ADR 0005); entre frames del original
-MuRet dibuja una copia proyectada de Kundun con su malla 0, pero sin el temblor, los pedazos ni sus `rand()`, que corren
-sólo en el frame del original, como los creadores de la tormenta: `KundunFallsOnlyInTheOriginalFrame`, décima vuelta;
-lo mismo con los 0x56 pares de rayos `0x613/3` y `0x6ee/3` y el temblor de `0x43f182..0x43f269`, que van a la tabla de
-joints real solo en un frame del original: `KundunFallingBetweenOriginalFramesLeavesTheJointTablesAlone`) y el golpe de la 3
+del original. Cada dibujo de MuRet es un frame del original (ADR 0030): Kundun cae con su malla 0, el temblor, los
+pedazos y sus `rand()` (`KundunFallsWithTheShakeTheSoundAndItsPieces`, décima vuelta), y los 0x56 pares de rayos
+`0x613/3` y `0x6ee/3` y el temblor de `0x43f182..0x43f269` van a la tabla de joints real
+(`KundunFallingDropsItsRaysIntoTheRealJointTable`)) y el golpe de la 3
 del `0x1a4` (`0x441b33`: en la mano derecha con su z y en cada uno de los primeros 400 jugadores (`0x441c60`) visto y vivo a
 más de 200 y menos de 1.100 en el plano, el cráter `0x636/2`, el joint `0x61c/6` (ancho 200, sin dueño) y la columna
 `0x5de/3`, `World::ModelEffects::CreateFlameColumn`: vida 15; su paso, `0x52ae7f..0x52b011`, deja tres `0x5de/6` y tres

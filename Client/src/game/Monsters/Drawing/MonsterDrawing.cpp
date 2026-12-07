@@ -235,7 +235,7 @@ std::function<double(float, float)> BodyTerrainHeight(const Actors::Drawing::Gam
     { return Terrain::TerrainHeightAt(*terrain.heights, *terrain.attributes, x, y, fixed); };
 }
 
-// What a monster draws in a frame: the character (the record or its copy), the rand() and the resources.
+// What a monster draws in a frame: the character, the rand() and the resources.
 struct MonsterFrame
 {
     Render::ModelBatch& batch;
@@ -249,7 +249,6 @@ struct MonsterFrame
     std::size_t slot = 0;
     Maps::MapId map{};
     float worldClock = 0.0f;
-    bool originalFrame = true;
     // The third argument of 0x50ba30 (0x510ea1: the slot in 0x6c8e30 or 0x6c8e2c): Outlined or Plain.
     PoseMode outline = PoseMode::Plain;
     // +0x6c..+0x74 of the type's model ([ebp−0x14], 0x50ba7f): what the last 0x5ffdf0 of this draw copied
@@ -272,7 +271,7 @@ void PublishMonsterPickingBox(MonsterFrame& frame, const glm::vec3& position)
 }
 
 // 0x50bae7..0x50bbca: the cloth on the mesh (MonsterCloth.h) between 0x5ffdf0 and 0x6002e0, over `meshes` (what
-// 0x4ebc80 left in 0x5786f9c) with `bones` and the model's position. Between original frames, the earlier one.
+// 0x4ebc80 left in 0x5786f9c) with `bones` and the model's position.
 Result StepTheMeshCloth(MonsterFrame& frame, std::span<Models::SkinnedMesh> meshes,
                         std::span<const BoneTransform> bones, const glm::vec3& position)
 {
@@ -283,11 +282,6 @@ Result StepTheMeshCloth(MonsterFrame& frame, std::span<Models::SkinnedMesh> mesh
     Actors::Drawing::CharacterCloth& worn = frame.pass.cloths[frame.slot];
     Actors::Drawing::MonsterMeshCloth& cloth = worn.OnTheMesh();
     const Models::ClothBody body{.bones = bones, .angles = actor.angles, .scale = actor.scale, .position = position};
-    if (!frame.originalFrame)
-    {
-        cloth.DrawCurrent(meshes, body);
-        return {};
-    }
     const Data::Models::Model* model = frame.fauna.Find(Models::ModelId{actor.type});
     if (model == nullptr)
         return Core::Unexpected(std::format("0x455ea0: falta el modelo {:#x} de la tela sobre la malla", actor.type));
@@ -336,12 +330,8 @@ Result PoseTheBody(MonsterFrame& frame, const Models::Skeleton& skeleton, const 
         return Core::Unexpected(std::format("0x4eb860: la pose del modelo {:#x} falló", actor.type));
     actor.bodyPose = bones;
     // 0x4eb8b3..0x4eb94c: frame/key in +0xa4/+0xa8 of the shared model; the 0x1f5's step reads the key (0x4fce92).
-    // Between original frames they are not stored.
-    if (frame.originalFrame)
-    {
-        if (const auto key = PoseKeyOf(skeleton, actor.animation))
-            frame.pass.faunaModels->RecordAnimation(actor.type, actor.animation.frame, *key);
-    }
+    if (const auto key = PoseKeyOf(skeleton, actor.animation))
+        frame.pass.faunaModels->RecordAnimation(actor.type, actor.animation.frame, *key);
     return {};
 }
 
@@ -401,13 +391,12 @@ Result DrawTheBodyCases(MonsterFrame& frame, const Actors::Drawing::DrawnObject&
                           .cloth = *frame.pass.clothWorld,
                           .siegeActive = frame.world.CastleFlags().siegeActive,
                           .soundRequest = [&world = frame.world](Audio::SoundId sound) { world.RequestSound(sound); },
-                          .originalFrame = frame.originalFrame,
                           .cameraShake = frame.pass.cameraShake,
                           .effects = frame.pass.effects,
                           .effectSpawner = frame.pass.effectSpawner,
                           .particles = frame.pass.particles,
                           .terrainHeight = BodyTerrainHeight(frame.pass),
-                          .joints = frame.originalFrame ? frame.world.DrawTail().joints : frame.pass.joints,
+                          .joints = frame.world.DrawTail().joints,
                           .time = &frame.world.Time()};
     return DrawMonsterBody(body);
 }
@@ -424,14 +413,12 @@ Result DrawTheBody(MonsterFrame& frame, const Models::Skeleton& skeleton, std::u
     if (actor.alpha < DrawnAlpha)
         return cloth ? StepTheUndrawnCloth(frame) : Result{};
     const Models::ObjectTransform transform = BodyTransformOf(actor);
-    // 0x5ffe8b..0x5ffeef: the record's origin, the one the tail's bone points read (also between original frames, on
-    // the copy).
+    // 0x5ffe8b..0x5ffeef: the record's origin, the one the tail's bone points read.
     frame.modelOrigin = transform.position;
-    // 0x4ec110 copies the shared model's scale and origin before posing; not between original frames.
-    if (frame.originalFrame)
-        frame.world.PlaceModel(actor.type, Kernel::SharedModelPlacement{.scale = transform.scale,
-                                                                        .origin = transform.position,
-                                                                        .action = actor.animation.action});
+    // 0x4ec110 copies the shared model's scale and origin before posing.
+    frame.world.PlaceModel(actor.type, Kernel::SharedModelPlacement{.scale = transform.scale,
+                                                                    .origin = transform.position,
+                                                                    .action = actor.animation.action});
     if (auto posed = PoseTheBody(frame, skeleton, transform); !posed.HasValue())
         return posed;
     if (frame.pass.dynamicLighting == nullptr)
@@ -514,7 +501,7 @@ glm::vec3 PointOnTheBone(const MonsterFrame& frame, std::size_t bone, const glm:
 // light (x · 0.8f, x · 0.9f, x) on the bones of the 0x6c88a0 table, and three 0x53fe70(0x5c6, point, angles, light, 3,
 // 1, 0) with the light (v · 0.6f, v · 0.7f, x · 0.8f), v = f(x), each on a random bone of the model (rand() % +0x22)
 // offset by (rand() % 20 − 10) in x, y and z: four rand() before each. The offset stays in [ebp−0x50], which a monster
-// does not read again before 0x50ea23. Between original frames it does not create the particles.
+// does not read again before 0x50ea23. Between drawn frames it does not create the particles.
 Result DrawTheSparksOf0x45(MonsterFrame& frame)
 {
     constexpr std::array<std::size_t, 9> Bones{10, 18, 37, 38, 51, 52, 58, 59, 66};
@@ -548,7 +535,7 @@ Result DrawTheSparksOf0x45(MonsterFrame& frame)
         if (bones <= 0)
             return Cut("0x50c0a9", "el hueso al azar de un modelo sin huesos (IDIV por 0) del +0x376 0x45", actor.type);
         const auto bone = static_cast<std::size_t>(drawn % bones);
-        if (!frame.originalFrame || !frame.world.Time().DrawnFrame()) // 0x50c0db
+        if (!frame.world.Time().DrawnFrame()) // 0x50c0db
             continue;
         if (frame.pass.particles == nullptr)
             return Core::Unexpected<std::string>("0x50c0db: falta el arreglo de las partículas (0x53fe70)");
@@ -727,7 +714,7 @@ Result DrawTheChainsOf0x49(MonsterFrame& frame)
         const glm::vec3 point = PointOnTheBone(frame, bone, glm::vec3(0.0f));
         static_cast<void>(frame.pass.sprites->Create(Flare, point, FlareScale, light, 0.0f, 0));
         const bool linked = (bone >= FirstLink && bone <= LastLink) || bone == LoneLink;
-        if (linked && frame.originalFrame)
+        if (linked)
         {
             if (frame.pass.joints.empty())
                 return Core::Unexpected<std::string>("0x50c492: faltan los joints del frame (0x530860)");
@@ -797,7 +784,7 @@ Result DrawTheChainShines(MonsterFrame& frame, bool chained)
 // bone's point ([ebp−0x8c]) to the current one's, the 0x614/7 joint without owner of width 20 (0x41a00000) with the
 // actor's angles on bones 14, 15, 16 and 23 (+0x2a0..+0x300 and +0x450); then seven more flare01 on bones 52 to
 // 58 (+0x9c0..+0xb10). 0x4b (0x50c37e..0x50c3e8): particle 0x5d9/0 of 0.3f (0x3e99999a) with the light (1, 1, 1) on
-// bone 18 (+0x360). Between original frames they do not create the joints or the particle. Then 0x60b130 with pass 0x44
+// bone 18 (+0x360), only in a drawn frame. Then 0x60b130 with pass 0x44
 // (0x4b with 0x100: 0x50c51d..0x50c53c) over the stored pose, like MonsterShines; 0x49 goes on with 0x60b300 and pass
 // 0x250 (0x50c559..0x50c59a).
 Result DrawTheChainsOf0x49And0x4b(MonsterFrame& frame)
@@ -810,7 +797,7 @@ Result DrawTheChainsOf0x49And0x4b(MonsterFrame& frame)
         if (auto drawn = DrawTheChainsOf0x49(frame); !drawn.HasValue())
             return drawn;
     }
-    else if (frame.originalFrame && frame.world.Time().DrawnFrame()) // 0x50c3e0
+    else if (frame.world.Time().DrawnFrame()) // 0x50c3e0
     {
         if (auto drawn = DrawTheSparkOf0x4b(frame); !drawn.HasValue())
             return drawn;
@@ -831,17 +818,13 @@ Result RunTheGridCloth(MonsterFrame& frame, std::string_view address)
     Actors::Drawing::CharacterCloth& cloth = frame.pass.cloths[frame.slot];
     const Models::ClothBody body{
         .bones = actor.bodyPose, .angles = actor.angles, .scale = actor.scale, .position = actor.position};
-    if (frame.originalFrame)
-        cloth.FrameTheMonsterCloth(frame.batch, actor.word376, body, *frame.pass.clothWorld,
-                                   static_cast<std::uint8_t>(frame.map), frame.worldClock, frame.world.Time());
-    else
-        cloth.DrawTheMonsterCloth(frame.batch, body, frame.worldClock);
+    cloth.FrameTheMonsterCloth(frame.batch, actor.word376, body, *frame.pass.clothWorld,
+                               static_cast<std::uint8_t>(frame.map), frame.worldClock, frame.world.Time());
     return {};
 }
 
 // 0x50c24d..0x50c366 with the type + 1 (0x18a): 0x602e90(object, 1, outline, 0); bones 23 and 14 of its pose to
-// 0x743748c and 0x74374bc (only in the original's frame); and the 0x4d cloth over that pose, the slot's
-// (pass.cloths[slot]), which between original frames is drawn as it was left.
+// 0x743748c and 0x74374bc; and the 0x4d cloth over that pose, the slot's (pass.cloths[slot]).
 Result DrawTheSecondPhoenixModel(MonsterFrame& frame)
 {
     constexpr std::size_t FirstBone = 23;
@@ -854,13 +837,10 @@ Result DrawTheSecondPhoenixModel(MonsterFrame& frame)
         return drawn;
     if (actor.bodyPose.size() <= FirstBone)
         return Cut("0x50c256", "el hueso 23 de una pose más corta (el buffer de +0x120 fuera del modelo)", actor.type);
-    if (frame.originalFrame)
-    {
-        if (frame.monsters == nullptr)
-            return Core::Unexpected(std::string("0x50c177: no Monsters::MonstersState for the matrices at 0x743748c"));
-        frame.monsters->phoenixBones[0] = actor.bodyPose[FirstBone];
-        frame.monsters->phoenixBones[1] = actor.bodyPose[SecondBone];
-    }
+    if (frame.monsters == nullptr)
+        return Core::Unexpected(std::string("0x50c177: no Monsters::MonstersState for the matrices at 0x743748c"));
+    frame.monsters->phoenixBones[0] = actor.bodyPose[FirstBone];
+    frame.monsters->phoenixBones[1] = actor.bodyPose[SecondBone];
     return RunTheGridCloth(frame, "0x50c283");
 }
 
@@ -910,12 +890,9 @@ Result DrawThePhoenix(MonsterFrame& frame)
     }
     if (actor.bodyPose.size() <= TailBone)
         return Cut("0x50c227", "el hueso 24 de una pose más corta (el buffer de +0x120 fuera del modelo)", actor.type);
-    if (frame.originalFrame)
-    {
-        if (frame.monsters == nullptr)
-            return Core::Unexpected(std::string("0x50c177: no Monsters::MonstersState for the matrix at 0x74374ec"));
-        frame.monsters->phoenixBones[2] = actor.bodyPose[TailBone];
-    }
+    if (frame.monsters == nullptr)
+        return Core::Unexpected(std::string("0x50c177: no Monsters::MonstersState for the matrix at 0x74374ec"));
+    frame.monsters->phoenixBones[2] = actor.bodyPose[TailBone];
     actor.dword64 = -1;
     // 0x50c244..0x50c34b: INC and DEC of +0x2 around the second model and the cloth.
     const std::uint16_t type = actor.type;
@@ -945,7 +922,6 @@ Actors::Drawing::GameHangingPass HangingPassOf(MonsterFrame& frame, const Models
                                             .heroByte1a1 = frame.world.Hero().byte1a1,
                                             .siegeActive = frame.world.CastleFlags().siegeActive,
                                             .logicSteps = pass.clothWorld->logicSteps,
-                                            .originalFrame = frame.originalFrame,
                                             .time = &frame.world.Time(),
                                             .modelOrigin = frame.modelOrigin};
 }
@@ -1051,8 +1027,7 @@ Result DrawTheShadow(MonsterFrame& frame)
         // 0x60cfe8..0x60d015: before 0x60b3d0 and without looking at its guards, the scale (+0xc → +0x68, the
         // character's, the same 0x5ffdf0 copied) and the position already on the floor (+0x10..+0x18 → +0x6c..+0x74) go
         // to the type's record, the same [ebp−0x14] (0x510e9f: the object is the character), and 0x4ebc80 (0x60d186)
-        // passes the meshes of 0x5786f9c again with that origin: the tail reads it. Between original frames, on the
-        // copy.
+        // passes the meshes of 0x5786f9c again with that origin: the tail reads it.
         frame.modelOrigin = actor.position;
         // 0x60d44b → 0x60b3d0 with +0x98 at 1, without +0x1bc at 3 (0x60b46f), without +0x78 & 0x4000 and with +0x92.
         if ((actor.flags78 & RiderFlag) == 0 && actor.byte1bc != Actors::Drawing::ShadowlessState &&
@@ -1129,7 +1104,6 @@ Result DrawTheParts(MonsterFrame& frame)
     special.objectFlags = static_cast<std::uint32_t>(frame.outline);
     resources.special = &special;
     resources.map = frame.map;
-    resources.originalFrame = frame.originalFrame;
     resources.ownerContext = &actor;
     resources.stackTheSkull =
         Actors::Drawing::SkullStackOf(frame.pass.effectSpawner, frame.world, actor, &frame.random, frame.worldClock);
@@ -1147,7 +1121,7 @@ Result DrawTheParts(MonsterFrame& frame)
 
 // 0x50c929..0x50c96e and 0x50d58b..0x50db57: on a character that is not 0x20a, bVar23 is only +0x376 at 0x37 outside
 // maps 0x12 to 0x17; with it, the block of CharacterCloth's cloths over the own bones (+0x120) with the white of
-// 0x50c979 (+0x1f2 at 0xffff). Between original frames, the earlier ones.
+// 0x50c979 (+0x1f2 at 0xffff).
 Result RunTheCloth(MonsterFrame& frame)
 {
     constexpr std::uint16_t ClothFlare = 0x5ac; // flare01, additive (0x5491e0 with 0)
@@ -1168,11 +1142,8 @@ Result RunTheCloth(MonsterFrame& frame)
                                               .objectFlags = actor.flags78};
     const Models::ClothBody body{
         .bones = actor.bodyPose, .angles = actor.angles, .scale = actor.scale, .position = actor.position};
-    if (frame.originalFrame)
-        cloth.Frame(frame.batch, wearer, body, *frame.pass.clothWorld, map, frame.worldClock, wears,
-                    Actors::Drawing::PlainClothColor, frame.world.Time());
-    else
-        cloth.DrawCurrent(frame.batch, wearer, body, frame.pass.frameClock, wears);
+    cloth.Frame(frame.batch, wearer, body, *frame.pass.clothWorld, map, frame.worldClock, wears,
+                Actors::Drawing::PlainClothColor, frame.world.Time());
     if (frame.pass.sprites != nullptr)
     {
         for (const Models::ClothFlare& flare : cloth.Flares())
@@ -1282,10 +1253,7 @@ KalimaSiegeHelperPass HelperPassOf(MonsterFrame& frame)
             .kalima = frame.pass.kalima,
             .cameraShake = frame.pass.cameraShake,
             .heights = terrain.heights.get(),
-            .soundRequest = frame.originalFrame
-                                ? std::function<void(Audio::SoundId)>{[&world = frame.world](Audio::SoundId sound)
-                                                                      { world.RequestSound(sound); }}
-                                : std::function<void(Audio::SoundId)>{},
+            .soundRequest = [&world = frame.world](Audio::SoundId sound) { world.RequestSound(sound); },
             .worldClock = frame.worldClock,
             .map = frame.map,
             .siegeActive = frame.world.CastleFlags().siegeActive,
@@ -1410,7 +1378,6 @@ Result DrawTheChainOfHelpers(MonsterFrame& frame)
                                  .particles = pass.particles,
                                  .worldClock = frame.worldClock,
                                  .map = frame.map,
-                                 .originalFrame = frame.originalFrame,
                                  .batch = &frame.batch,
                                  .heights = terrain.heights.get()};
     // 0x4ee770 from 0x441400: mesh 0 of the posed body again, as it left it in 0x5786f9c (Q-C1581).
@@ -1426,13 +1393,12 @@ Result DrawTheChainOfHelpers(MonsterFrame& frame)
 }
 
 // 0x510a7a: in scene 5, with +0x88 at 1, outside Blood Castle, Chaos Castle and map 30, 0x510ef0 with +0x369 and +0x36c
-// (Q-C352): effect 0x140 (Effects/GuildMarkEffects) with bone 20 of the freshly posed body. Only in an original frame:
-// between frames, the character is a copy and the tables are the world's.
+// (Q-C352): effect 0x140 (Effects/GuildMarkEffects) with bone 20 of the freshly posed body.
 Result RaiseTheMonsterGuildMark(MonsterFrame& frame)
 {
     Kernel::ActorState& actor = frame.actor;
     if (actor.kind != PlayerKind || IsBloodCastle(frame.map) || IsChaosCastle(frame.map) || frame.map == CastleMap ||
-        !frame.originalFrame || !Effects::GuildMarkIsDue(actor, frame.worldClock))
+        !Effects::GuildMarkIsDue(actor, frame.worldClock))
         return {};
     if (frame.pass.particles == nullptr)
         return Core::Unexpected<std::string>("0x510f4d: el efecto 0x140 pide las partículas del frame");
@@ -1464,7 +1430,6 @@ Result DrawTheMonsterRaven(MonsterFrame& frame)
                                               .frameClock = pass.frameClock,
                                               .map = frame.map,
                                               .heroByte1a1 = frame.world.Hero().byte1a1,
-                                              .originalFrame = frame.originalFrame,
                                               .random = &frame.random,
                                               .particles = pass.particles,
                                               .worldClock = frame.worldClock,
@@ -1520,23 +1485,18 @@ bool MonsterShines(std::uint16_t monster)
 
 Core::Expected<void, std::string> DrawGameMonster(Render::ModelBatch& batch, const Models::IModelLibrary& models,
                                                   Kernel::WorldState& world, std::size_t slot,
-                                                  const Actors::Drawing::GameCharacterPass& pass, bool originalFrame,
+                                                  const Actors::Drawing::GameCharacterPass& pass,
                                                   MonstersState* monsters)
 {
-    Kernel::ActorState& stored = world.Actors()[slot];
+    Kernel::ActorState& actor = world.Actors()[slot];
     if (pass.clothWorld == nullptr)
         return Core::Unexpected<std::string>("0x50db57: falta el flujo global de rand del dibujo de los personajes");
     if (pass.faunaModels == nullptr)
-        return Core::Unexpected(std::format("0x50ba82: no fauna models (0x5769ad8) for model {:#x}", stored.type));
+        return Core::Unexpected(std::format("0x50ba82: no fauna models (0x5769ad8) for model {:#x}", actor.type));
     const Models::IModelLibrary& fauna = *pass.faunaModels;
-    const Models::Skeleton* skeleton = fauna.SkeletonOf(Models::ModelId{stored.type});
+    const Models::Skeleton* skeleton = fauna.SkeletonOf(Models::ModelId{actor.type});
     if (skeleton == nullptr)
-        return Core::Unexpected(std::format("0x50ba82: falta el modelo {:#x}", stored.type));
-    // Between original frames, on a copy of the character and the rand(): it stores nothing.
-    std::optional<Kernel::ActorState> projected;
-    std::optional<Crt::CrtRandom> projectedRandom;
-    Kernel::ActorState& actor = originalFrame ? stored : projected.emplace(stored);
-    Crt::CrtRandom& random = originalFrame ? pass.clothWorld->random : projectedRandom.emplace(pass.clothWorld->random);
+        return Core::Unexpected(std::format("0x50ba82: falta el modelo {:#x}", actor.type));
     Models::SkinningBuffers ownBuffers;
     MonsterFrame frame{.batch = batch,
                        .items = models,
@@ -1545,12 +1505,11 @@ Core::Expected<void, std::string> DrawGameMonster(Render::ModelBatch& batch, con
                        .actor = actor,
                        .pass = pass,
                        .buffers = pass.drawBuffers != nullptr ? *pass.drawBuffers : ownBuffers,
-                       .random = random,
+                       .random = pass.clothWorld->random,
                        .slot = slot,
                        .map = world.CurrentMap(),
                        .worldClock =
                            static_cast<float>(std::chrono::duration<double, std::milli>(pass.frameClock).count()),
-                       .originalFrame = originalFrame,
                        .modelOrigin = actor.position,
                        .monsters = monsters};
     const auto slotIndex = static_cast<std::int32_t>(slot);

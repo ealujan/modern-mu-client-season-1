@@ -578,7 +578,6 @@ TEST_F(GameInventoryHudTest, TheWingsOfDarknessHangTheirJointsFromTheUiLocalObje
     std::vector<Client::Kernel::JointRequest> requests;
     models.Begin(Client::Render::Pass3D{});
     Client::Items::UiItemResources resources = UiItems(Screen640);
-    itemContext.originalFrame = true;
     itemContext.poseBones = [this]() { return std::span<const Client::Math::BoneTransform>(poseCarry.bones); };
     itemContext.createJoint =
         [&requests](const Client::Kernel::JointRequest& request) -> Client::Core::Expected<void, std::string>

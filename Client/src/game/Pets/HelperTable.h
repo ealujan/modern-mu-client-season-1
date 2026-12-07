@@ -132,10 +132,7 @@ struct HelperDrawContext
     Kernel::WorldState& world;
     Crt::CrtRandom& random;
     Core::Duration frameClock{};
-    // D-C4: in-between draws project without publishing seen/frame or consuming the durable CRT.
-    bool originalFrame = true;
     std::function<Core::Expected<void, std::string>(const Actors::Drawing::DrawnObject&)> onPose{};
-    bool publishProjectedPose = false;
     std::function<std::span<const Models::SkinnedMesh>()> posedMeshes{};
     // DAT_006d5dc8, for the scale of 0x4452db..0x445309: 1.6 in 2 and 1 in 4; in 5, the slot's for the Fenrir and 1 for
     // the others.
@@ -146,7 +143,7 @@ struct HelperDrawContext
     Particles::FrameSprites* sprites = nullptr;
     // What the Fenrir draw (0x60277b) also reads and creates: the world clock (0x5767b88), the model effects
     // (0x518cf0), the particles (0x53fe70), timeGetTime() (0x6b8544, for the 0x14e decal) and the global pose buffer
-    // (0x68b181c) after posing, the frame's or its projected copy.
+    // (0x68b181c) after posing.
     float worldClock = 0.0f;
     Effects::ModelEffects* effects = nullptr;
     Particles::Particles* particles = nullptr;
@@ -167,8 +164,7 @@ struct HelperDrawContext
 
 // 0x445260(helper, 1) on a helper outside the table with its rider outside the pool: the card portrait's (0x4959cc).
 // Without the live byte, nothing (0x44526b); otherwise DrawHelpers for one slot, with `rider` as rider, seen without
-// the trapezoid (0x4452a4) and with scale 0x3f3ae148 (0x4452d2, Q-C1010). Unlike DrawHelpers it makes no copy: the
-// caller draws a copy between frames.
+// the trapezoid (0x4452a4) and with scale 0x3f3ae148 (0x4452d2, Q-C1010).
 [[nodiscard]] GAME_API Core::Expected<void, std::string> DrawTheHelperOutsideTheTable(Kernel::HelperState& helper,
                                                                                       const Kernel::ActorState& rider,
                                                                                       const HelperDrawContext& context);

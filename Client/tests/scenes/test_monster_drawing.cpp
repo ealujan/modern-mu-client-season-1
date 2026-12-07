@@ -243,7 +243,6 @@ protected:
         return {.dynamicLighting = m_light.get(),
                 .clothWorld = &m_clothWorld,
                 .frameClock = Client::Core::Duration{},
-                .originalFrames = 1,
                 .sprites = &m_sprites,
                 .poseCarry = &m_carry,
                 .joints = m_joints,
@@ -487,7 +486,7 @@ TEST_F(MonsterDrawingTest, TheDyingOfBloodCastleSinkToTheGroundUnderTheirShadow)
 // [ebp−0x14]: the flare01 (0x5ac) of +0x376 0x46 (0x50c0fb..0x50c136) on bone 20 (bone k is at (0, 0, k)) leaves from
 // the spider at 4, at (150, 150, 24). The 0xa8 (a world object no monster creation gives: with +0x58 at −2 so 0x6002e0
 // does not cut at 0x6004ed) and the 0x18f do not call 0x60cf70 and take it from the earlier z, 10; the 0x18f also adds
-// 60 in y (0x5ffea7..0x5ffeef). Between the original's frames, the same, on the copy.
+// 60 in y (0x5ffea7..0x5ffeef).
 TEST_F(MonsterDrawingTest, TheTailOfTheDyingOfBloodCastleHangsFromTheRegisterOfTheirShadow)
 {
     m_terrain.heights = std::make_unique<Client::Data::Terrain::TerrainHeights>();
@@ -502,34 +501,28 @@ TEST_F(MonsterDrawingTest, TheTailOfTheDyingOfBloodCastleHangsFromTheRegisterOfT
     };
     const std::array cases{Case{Spider, -1, 6, {150.0f, 150.0f, 24.0f}}, Case{0xa8, -2, 0, {150.0f, 150.0f, 30.0f}},
                            Case{0x18f, -1, 3, {150.0f, 210.0f, 30.0f}}};
-    for (const int frames : {1, 0})
+    for (const Case& probe : cases)
     {
-        for (const Case& probe : cases)
+        SCOPED_TRACE(::testing::Message() << "tipo " << probe.type);
+        ActorState& monster = Monster(5, probe.type, 0x46);
+        monster.byte1a1 = 1;
+        monster.dying = 1;
+        monster.dword58 = probe.hidden;
+        m_sprites.Clear();
+        m_batch.Begin(Client::Render::Pass3D{});
+        const auto result = Draw(Pass());
+
+        ASSERT_TRUE(result.HasValue()) << result.Error();
+        EXPECT_EQ(monster.position.z, 4.0f);
+        ASSERT_EQ(m_batch.Vertices().size(), probe.vertices);
+        if (probe.vertices == 6)
         {
-            SCOPED_TRACE(::testing::Message() << "frames " << frames << ", tipo " << probe.type);
-            ActorState& monster = Monster(5, probe.type, 0x46);
-            monster.byte1a1 = 1;
-            monster.dying = 1;
-            monster.dword58 = probe.hidden;
-            m_sprites.Clear();
-            m_batch.Begin(Client::Render::Pass3D{});
-            GameCharacterPass pass = Pass();
-            pass.originalFrames = frames;
-
-            const auto result = Draw(pass);
-
-            ASSERT_TRUE(result.HasValue()) << result.Error();
-            EXPECT_EQ(monster.position.z, frames > 0 ? 4.0f : 10.0f);
-            ASSERT_EQ(m_batch.Vertices().size(), probe.vertices);
-            if (probe.vertices == 6)
-            {
-                EXPECT_FLOAT_EQ(m_batch.Vertices()[3].position.z, 9.0f);
-            }
-            const auto live = LiveSprites();
-            ASSERT_EQ(live.size(), 1u);
-            EXPECT_EQ(live[0].texture, 0x5ac);
-            EXPECT_EQ(live[0].position, probe.flare);
+            EXPECT_FLOAT_EQ(m_batch.Vertices()[3].position.z, 9.0f);
         }
+        const auto live = LiveSprites();
+        ASSERT_EQ(live.size(), 1u);
+        EXPECT_EQ(live[0].texture, 0x5ac);
+        EXPECT_EQ(live[0].position, probe.flare);
     }
 }
 
@@ -550,25 +543,19 @@ TEST_F(MonsterDrawingTest, TheShinesOfTheDyingOfBloodCastleRepeatTheMeshesOfTheL
     };
     const std::array cases{Case{Spider, 6, {150.0f, 150.0f, 10.0f}, {150.0f, 150.0f, 4.0f}},
                            Case{0x18f, 3, {150.0f, 210.0f, 10.0f}, {150.0f, 210.0f, 10.0f}}};
-    for (const int frames : {1, 0})
+    for (const Case& probe : cases)
     {
-        for (const Case& probe : cases)
-        {
-            SCOPED_TRACE(::testing::Message() << "frames " << frames << ", tipo " << probe.type);
-            ActorState& monster = Monster(5, probe.type, 0x26);
-            monster.byte1a1 = 1;
-            monster.dying = 1;
-            m_batch.Begin(Client::Render::Pass3D{});
-            GameCharacterPass pass = Pass();
-            pass.originalFrames = frames;
+        SCOPED_TRACE(::testing::Message() << "tipo " << probe.type);
+        ActorState& monster = Monster(5, probe.type, 0x26);
+        monster.byte1a1 = 1;
+        monster.dying = 1;
+        m_batch.Begin(Client::Render::Pass3D{});
+        const auto result = Draw(Pass());
 
-            const auto result = Draw(pass);
-
-            ASSERT_TRUE(result.HasValue()) << result.Error();
-            ASSERT_EQ(m_batch.Vertices().size(), probe.first + 3);
-            EXPECT_EQ(m_batch.Vertices()[0].position, probe.body);
-            EXPECT_EQ(m_batch.Vertices()[probe.first].position, probe.shine);
-        }
+        ASSERT_TRUE(result.HasValue()) << result.Error();
+        ASSERT_EQ(m_batch.Vertices().size(), probe.first + 3);
+        EXPECT_EQ(m_batch.Vertices()[0].position, probe.body);
+        EXPECT_EQ(m_batch.Vertices()[probe.first].position, probe.shine);
     }
 }
 
@@ -1327,30 +1314,6 @@ TEST_F(MonsterDrawingTest, ThePhoenixStopsWithoutTheMonstersState)
     EXPECT_NE(result.Error().find("0x50c177"), std::string::npos) << result.Error();
 }
 
-// Between the original's frames the 0x4d draws the same on the copy: it does not store +0x64, +0x68, the type or the
-// bones, does not build the cloth or draw rand(); without the slot's persistent cloth, it cuts at 0x50c283.
-TEST_F(MonsterDrawingTest, ThePhoenixBetweenOriginalFramesStoresNothing)
-{
-    ActorState& phoenix = Monster(3, 0x189, 0x4d);
-    std::vector<Client::Actors::Drawing::CharacterCloth> cloths(4);
-    GameCharacterPass pass = Pass();
-    pass.cloths = cloths;
-    pass.originalFrames = 0;
-
-    const auto result = Draw(pass);
-
-    ASSERT_TRUE(result.HasValue()) << result.Error();
-    EXPECT_EQ(phoenix.dword64, -1);
-    EXPECT_EQ(phoenix.blendMeshLight, 1.0f);
-    EXPECT_TRUE(phoenix.bodyPose.empty());
-    EXPECT_EQ(m_monsters.phoenixBones[2], Client::Math::BoneTransform{});
-    EXPECT_TRUE(cloths[3].Cloths().empty());
-    EXPECT_EQ(m_clothWorld.random.State(), 1u);
-    const auto unsupplied = Draw(Pass());
-    ASSERT_FALSE(unsupplied.HasValue());
-    EXPECT_NE(unsupplied.Error().find("0x50c283"), std::string::npos) << unsupplied.Error();
-}
-
 // 0x50c762: the +0x376 0x2a hangs from the wings slot the 0xef from bone 9 with (0, 0, −40) and the 0xf0 from 0x3d with
 // (0, −40, 45), the latter at 0.9f with light at 1; the scale and the light come back. Each one's origin is the offset
 // turned by its bone and scaled like the body (0x4ec190), plus the position; the vertex of bone 0, that bone times the
@@ -1524,27 +1487,6 @@ TEST_F(MonsterDrawingTest, AStatueWeaponOfSeveralKeysReadsAnActionItsModelLacks)
     EXPECT_EQ(m_clothWorld.random.State(), AfterRandoms(1));
 }
 
-// Between the original's frames the 0x2a hangs the same on the copy: it does not store the wings slot or draw rand();
-// with fewer bones than the 0xf0's 0x3d, it cuts at 0x509340.
-TEST_F(MonsterDrawingTest, The0x2aBetweenOriginalFramesStoresNothing)
-{
-    m_models.SetBoneCount(64);
-    m_models.SetActionCount(2);
-    ActorState& carrier = Monster(4, Spider, 0x2a);
-    GameCharacterPass pass = Pass();
-    pass.originalFrames = 0;
-
-    const auto result = Draw(pass);
-
-    ASSERT_TRUE(result.HasValue()) << result.Error();
-    EXPECT_EQ(carrier.wings.model, 0xffff);
-    EXPECT_EQ(m_clothWorld.random.State(), 1u);
-    m_models.SetBoneCount(48);
-    const auto shortened = Draw(Pass());
-    ASSERT_FALSE(shortened.HasValue());
-    EXPECT_NE(shortened.Error().find("0x509340: el hueso 0x3d"), std::string::npos) << shortened.Error();
-}
-
 // 0x50bf98: the +0x376 0x45 draws its rand() % 30, sets nine flare01 of 0.6 with its light and, before each of its
 // three 0x5c6/3 particles (life 5, no rand(), 0x540675), four rand().
 TEST_F(MonsterDrawingTest, The0x45LightsItsNineFlaresAndItsThreeSparks)
@@ -1588,20 +1530,6 @@ TEST_F(MonsterDrawingTest, The0x45LightsItsNineFlaresAndItsThreeSparks)
         EXPECT_EQ(m_clothWorld.random.State(), AfterRandoms(1 + 3 * 4 + TailDraws));
         TearDown();
     }
-    // Between the original's frames, the nine flare01 without the particles, on a copy of the rand().
-    m_world = std::make_unique<Client::Kernel::WorldState>();
-    SetUp();
-    m_clothWorld.random = Client::Crt::CrtRandom{1};
-    m_sprites.Clear();
-    Monster(3, ModelOf69, 0x45);
-    auto particles = std::make_unique<Client::Particles::Particles>();
-    GameCharacterPass between = Pass();
-    between.particles = particles.get();
-    between.originalFrames = 0;
-    const auto drawn = Draw(between);
-    ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
-    EXPECT_EQ(LiveSprites().size(), 9u);
-    EXPECT_EQ(m_clothWorld.random.State(), 1u);
 }
 
 // 0x50c3ed..0x50c50e: the +0x376 0x49 sets fourteen flare01 of 0.8 with (0.1, 0.1, 1) on bones 13 to 26 and seven on
@@ -1830,31 +1758,9 @@ TEST_F(MonsterDrawingTest, TheBoneSparksOf0x16eGoOverEachBoneOutsideTheTwoGaps)
     EXPECT_EQ(sprites[0].light, glm::vec3(0.2f, 0.7f, 0.1f));
 }
 
-TEST_F(MonsterDrawingTest, BetweenOriginalFramesNothingIsStored)
-{
-    m_world->CurrentMap() = Client::Maps::MapId{20};
-    m_world->Actors()[42].byte1a1 = 1;
-    ActorState& spider = Monster(2, Spider, 3);
-    m_faunaModels.RecordAnimation(Spider, 6.25f, 7);
-    GameCharacterPass pass = Pass();
-    pass.originalFrames = 0;
-
-    const auto result = Draw(pass);
-
-    ASSERT_TRUE(result.HasValue()) << result.Error();
-    EXPECT_EQ(m_faunaModels.PoseKey(Spider), 7);
-    EXPECT_EQ(m_faunaModels.PoseFrame(Spider), 6.25f);
-    EXPECT_FLOAT_EQ(spider.alpha, 1.0f);
-    EXPECT_TRUE(spider.bodyPose.empty());
-    EXPECT_EQ(m_clothWorld.random.State(), 1u);
-}
-
 // 0x43f182..0x43f269: Kundun falling (+0x60 from 100, action 6 from frame 8) drops its 0x56 turns of the 0x613/3 and
-// the 0x6ee/3 into the real joint table (0x74a8d78) and shakes once per original frame (ADR 0005). Between the
-// original's frames it draws the projected copy's body, but touches no joint table, neither the real one nor the
-// projected one, and draws no rand(): the CRT stays as it was (those of the draw's tail, 0x50db57.., also go on the
-// copy). In the original's frame it does draw them.
-TEST_F(MonsterDrawingTest, KundunFallingBetweenOriginalFramesLeavesTheJointTablesAlone)
+// the 0x6ee/3 into the real joint table (0x74a8d78), not the pass's, and shakes once per frame.
+TEST_F(MonsterDrawingTest, KundunFallingDropsItsRaysIntoTheRealJointTable)
 {
     constexpr std::uint16_t Kundun = 0x192;
     constexpr std::size_t Rays = 0x56;
@@ -1866,21 +1772,8 @@ TEST_F(MonsterDrawingTest, KundunFallingBetweenOriginalFramesLeavesTheJointTable
     float shake = 0.0f;
     GameCharacterPass pass = Pass();
     pass.cameraShake = &shake;
-    pass.originalFrames = 0;
     const Client::Crt::CrtRandom before = m_clothWorld.random;
 
-    const auto between = Draw(pass);
-
-    ASSERT_TRUE(between.HasValue()) << between.Error();
-    EXPECT_FALSE(m_batch.Vertices().empty());
-    EXPECT_TRUE(std::ranges::none_of(m_world->DrawTail().joints, alive));
-    EXPECT_TRUE(std::ranges::none_of(m_joints, alive));
-    EXPECT_EQ(kundun.dword60, 100);
-    EXPECT_EQ(shake, 0.0f);
-    EXPECT_EQ(m_clothWorld.random.State(), before.State());
-
-    pass.originalFrames = 1;
-    m_batch.Begin(Client::Render::Pass3D{});
     const auto original = Draw(pass);
 
     ASSERT_TRUE(original.HasValue()) << original.Error();
@@ -1949,8 +1842,7 @@ TEST_F(MonsterDrawingTest, TheMagicCancelLeavesThe197sStonesOnItsNextDraw)
     }
 }
 
-// 0x5ffe9d..0x5ffeef: 0x18f adds 60 and 0x18e 120 to y before copying scale and origin to the shared model; between the
-// original's frames it does not publish that transform.
+// 0x5ffe9d..0x5ffeef: 0x18f adds 60 and 0x18e 120 to y before copying scale and origin to the shared model.
 TEST_F(MonsterDrawingTest, TheBodyPublishesItsSharedModelPlacementOnOriginalFrames)
 {
     ActorState& first = Monster(1, Spider, 3);
@@ -2007,20 +1899,6 @@ TEST_F(MonsterDrawingTest, TheBodyPublishesItsSharedModelPlacementOnOriginalFram
         EXPECT_FLOAT_EQ(placement.scale, value.scale);
         TearDown();
     }
-
-    m_world = std::make_unique<Client::Kernel::WorldState>();
-    SetUp();
-    ActorState& projected = Monster(7, Spider, 3);
-    projected.position = {17000.0f, 18000.0f, 100.0f};
-    projected.scale = 4.0f;
-    GameCharacterPass betweenFrames = Pass();
-    betweenFrames.originalFrames = 0;
-    const auto projectedResult = Draw(betweenFrames);
-
-    ASSERT_TRUE(projectedResult.HasValue()) << projectedResult.Error();
-    const auto projectedPlacement = m_world->ModelPlacement(Spider);
-    EXPECT_EQ(projectedPlacement.origin, glm::vec3{});
-    EXPECT_FLOAT_EQ(projectedPlacement.scale, 0.0f);
 }
 
 TEST_F(MonsterDrawingTest, InChaosCastleTheHeroFlagFadesTheStoredAlpha)

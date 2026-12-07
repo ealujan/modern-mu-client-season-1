@@ -242,11 +242,10 @@ Core::Expected<double, std::string> ClockSine(const MonsterHelperPass& pass, flo
     return *product;
 }
 
-// 0x41ed10(sound, 0, 0) (CL10): dispatched only in an original frame.
+// 0x41ed10(sound, 0, 0) (CL10).
 void Sound(const MonsterHelperPass& pass, Audio::SoundId sound)
 {
-    if (pass.originalFrame)
-        pass.world.RequestSound(sound);
+    pass.world.RequestSound(sound);
 }
 
 void SoundOnce(const MonsterHelperPass& pass, std::int32_t sound, bool pair)
@@ -312,18 +311,14 @@ Result DrawThe1a3(MonsterHelperPass& pass)
     return {};
 }
 
-// 0x4ee770(model, 0, 0x13c, `subtype`, 0, 0) from `call` and +0 at 0 (the character stops being there). The effects
-// only in an original frame: between frames the character is a copy and the effect table is the world's.
+// 0x4ee770(model, 0, 0x13c, `subtype`, 0, 0) from `call` and +0 at 0 (the character stops being there).
 Result DieInStones(MonsterHelperPass& pass, std::int32_t subtype, std::uint32_t call)
 {
     constexpr std::int32_t GolemStones = 0x13c;
-    if (pass.originalFrame)
-    {
-        if (!pass.vertexEffects)
-            return Cut(call, "0x4ee770 sin las mallas del cuerpo", pass.actor);
-        if (auto emitted = pass.vertexEffects(GolemStones, subtype); !emitted.HasValue())
-            return Core::Unexpected(std::format("{:#x}: {}", call, emitted.Error()));
-    }
+    if (!pass.vertexEffects)
+        return Cut(call, "0x4ee770 sin las mallas del cuerpo", pass.actor);
+    if (auto emitted = pass.vertexEffects(GolemStones, subtype); !emitted.HasValue())
+        return Core::Unexpected(std::format("{:#x}: {}", call, emitted.Error()));
     pass.actor.alive = false;
     return {};
 }
@@ -372,15 +367,14 @@ Result SmokeTheHandsEyeAndBackOf1a4(MonsterHelperPass& pass)
 
 // 0x441b33..0x441b7c and 0x441c0c..0x441c4c: the 0x636/2 crater (Effects::ModelEffects::CreateCraterEffect), the
 // 0x61c/6 joint without owner (width 200, key −1) and the 0x5de/3 column (Effects::ModelEffects::CreateFlameColumn),
-// without owner and with the key at −1. With the table full, each does nothing. Only in an original frame: between
-// frames the character is a copy and the tables are the world's.
+// without owner and with the key at −1. With the table full, each does nothing. Only in a drawn frame.
 Result StrikeAt(MonsterHelperPass& pass, glm::vec3 point, glm::vec3 angles, const glm::vec3& columnAngles,
                 const glm::vec3& columnLight, std::uint32_t joint)
 {
     constexpr std::int32_t CraterSubtype = 2, LaserJoint = 0x61c, LaserSubtype = 6;
-    constexpr float LaserWidth = 200.0f;                        // 0x43480000
-    const glm::vec3 white(1.0f);                                // [ebp−0x3c], 0x44166f
-    if (!pass.originalFrame || !pass.world.Time().DrawnFrame()) // 0x441b33
+    constexpr float LaserWidth = 200.0f; // 0x43480000
+    const glm::vec3 white(1.0f);         // [ebp−0x3c], 0x44166f
+    if (!pass.world.Time().DrawnFrame()) // 0x441b33
         return {};
     static_cast<void>(pass.world.Map().effects.CreateCraterEffect(
         {.type = 0x636, .position = point, .angles = angles, .light = white, .subtype = CraterSubtype}));
@@ -584,11 +578,10 @@ Result ThrowTheStoneOf1a6(MonsterHelperPass& pass)
     // (Q-C1580).
     if (!stonePoint)
         return Cut(0x442397, "la piedra 0x12e/3 en un punto que esta llamada no escribió (Q-C1580)", actor);
-    // 0x518cf0(0x12e, point, angles, the poison's light, 3, no owner, −1, 0, 0, 0, 0). Only in an original frame:
-    // between frames the effect table is still the world's.
+    // 0x518cf0(0x12e, point, angles, the poison's light, 3, no owner, −1, 0, 0, 0, 0). Only in a drawn frame.
     constexpr std::int16_t ThrownStone = 0x12e;
     constexpr std::int32_t ThrownSubtype = 3;
-    if (pass.originalFrame && pass.world.Time().DrawnFrame()) // 0x442397
+    if (pass.world.Time().DrawnFrame()) // 0x442397
         static_cast<void>(Effects::CreateSiegeVertexEffect({.type = ThrownStone,
                                                             .position = *stonePoint,
                                                             .angles = stoneAngles,
@@ -750,20 +743,16 @@ Result DrawThe1a9(MonsterHelperPass& pass)
     {
         actor.subtype = 1;
         // 0x442c9a..0x442cb9: 0x518cf0(0x13f, c+0x10, c+0x1c, c+0xf4, 0, c, −1, 0, 0, 0, 0), without rand() (full,
-        // nothing); 0x442cc5 sounds even then. Only in an original frame, like its sounds: between frames the monster
-        // is a copy and the effect table is the world's.
-        if (pass.originalFrame)
-        {
-            if (auto made = Effects::CreateHighModelEffect(
-                    {.type = Effects::MeteorCallEffect,
-                     .position = actor.position,
-                     .angles = actor.angles,
-                     .light = actor.light,
-                     .owner = &actor},
-                    {.world = pass.world, .random = pass.random, .worldClock = pass.worldClock});
-                !made.HasValue())
-                return Core::Unexpected(std::format("0x442cb9: {}", made.Error()));
-        }
+        // nothing); 0x442cc5 sounds even then.
+        if (auto made = Effects::CreateHighModelEffect(
+                {.type = Effects::MeteorCallEffect,
+                 .position = actor.position,
+                 .angles = actor.angles,
+                 .light = actor.light,
+                 .owner = &actor},
+                {.world = pass.world, .random = pass.random, .worldClock = pass.worldClock});
+            !made.HasValue())
+            return Core::Unexpected(std::format("0x442cb9: {}", made.Error()));
         Sound(pass, Audio::SoundId{0x20d});
     }
     // 0x442d4c..0x442dbc: the 0x6ec/3 fanta of 3 with it as owner and the 0x5f2/21 of 2, with the eyes' light.
@@ -1010,9 +999,8 @@ Handled DrawTheVoicedCrywolf(MonsterHelperPass& pass)
     else if (type == 0x1b2)
         drawn = DrawThe1b2(pass);
     else if (type == 0x1b3 && action == 4 && actor.animation.frame >= 4.0f && actor.animation.frame <= 6.0f &&
-             pass.originalFrame && pass.world.Time().DrawnFrame()) // 0x434eb0
+             pass.world.Time().DrawnFrame()) // 0x434eb0
         // 0x434e78..0x434e9a turns +0xcc in a dead local; 0x434eb0 passes the actor's position to the constructor.
-        // Between original frames, nothing: the character is a copy and the table is the world's.
         static_cast<void>(pass.world.Map().effects.CreatePiercingEffect(
             {.type = 0x115, .position = actor.position, .angles = actor.angles, .light = {1, 0, 0.5f}, .subtype = 1}));
     if (!drawn.HasValue())
@@ -1151,7 +1139,7 @@ Result GlowThe1b6(MonsterHelperPass& pass)
 }
 
 // 0x4279cc..0x427a8d: 6 (0x6b87f4). The 0x614/0x10 without owner from the target up to 100 (0x6b86b4) above it,
-// with the actor's angles and width 10. Only in an original frame (the table is the world's).
+// with the actor's angles and width 10. Only in a drawn frame.
 Result LinkTheTargetOf1b6(MonsterHelperPass& pass)
 {
     const Kernel::ActorState& actor = pass.actor;
@@ -1211,8 +1199,7 @@ Result DrawThe1b6(MonsterHelperPass& pass)
         SoundOnce(pass, 0x265, false);
     if (auto sparked = SparkTheFootAndTheTargetOf1b6(pass); !sparked.HasValue())
         return sparked;
-    if (action == 4 && HasTarget(actor) && actor.animation.frame >= 6.0f && pass.originalFrame &&
-        pass.world.Time().DrawnFrame()) // 0x4279cc
+    if (action == 4 && HasTarget(actor) && actor.animation.frame >= 6.0f && pass.world.Time().DrawnFrame()) // 0x4279cc
         return Kernel::MakingInAnOriginalFrame(pass.world.DrawTail().joints,
                                                [&pass] { return LinkTheTargetOf1b6(pass); });
     return {};
@@ -1306,8 +1293,8 @@ Result DrawThe1b7(MonsterHelperPass& pass)
         if (auto smoked = SmokeTheArmOf1b7(pass); !smoked.HasValue())
             return smoked;
     }
-    // 0x427fd3: 6.9 (0x6b8a3c). Only in an original frame (the table is the world's).
-    if (actor.animation.action == 3 && HasTarget(actor) && actor.animation.frame >= 6.9f && pass.originalFrame &&
+    // 0x427fd3: 6.9 (0x6b8a3c). Only in a drawn frame.
+    if (actor.animation.action == 3 && HasTarget(actor) && actor.animation.frame >= 6.9f &&
         pass.world.Time().DrawnFrame()) // 0x427fd3
         return Kernel::MakingInAnOriginalFrame(pass.world.DrawTail().joints,
                                                [&pass] { return BeamTheTargetOf1b7(pass); });
@@ -1436,10 +1423,8 @@ Result DrawThe1bb(MonsterHelperPass& pass)
         return made;
     const float frame = actor.animation.frame;
     // 0x428d5b..0x428da7: 0x518cf0(0x5e8, [ebp−0x48], c+0x1c, the red light, 1, no owner, −1, 0, 0, 0, 0), the white
-    // ray, without rand(), at the last point 0x4010b0 wrote: the right hand's. Only in an original frame, like its
-    // sounds.
-    if (attacking && frame >= 9.0f && frame <= 10.0f && pass.originalFrame &&
-        pass.world.Time().DrawnFrame()) // 0x428d5b
+    // ray, without rand(), at the last point 0x4010b0 wrote: the right hand's. Only in a drawn frame.
+    if (attacking && frame >= 9.0f && frame <= 10.0f && pass.world.Time().DrawnFrame()) // 0x428d5b
     {
         constexpr std::int16_t WhiteRay = 0x5e8;
         constexpr std::int32_t WhiteRaySubtype = 1;

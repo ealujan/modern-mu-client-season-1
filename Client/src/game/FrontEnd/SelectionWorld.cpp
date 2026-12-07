@@ -468,7 +468,6 @@ Core::Expected<void, std::string> SelectionWorld::DrawObjects(Kernel::WorldState
     const auto systemTime =
         static_cast<std::uint32_t>(std::chrono::duration_cast<std::chrono::milliseconds>(frame.frameClock).count());
     const Kernel::GameObjectPass pass{.map = map,
-                                      .originalFrame = true,
                                       .random = &FrameRandom(),
                                       .worldClock = clock,
                                       .particles = &FrameParticles(),
@@ -477,7 +476,6 @@ Core::Expected<void, std::string> SelectionWorld::DrawObjects(Kernel::WorldState
                                       .sprites = &FrameSprites(),
                                       .retainedPose = &poseCarry,
                                       .modelState = &objects.modelState,
-                                      .publishProjectedPose = true,
                                       .effects = &FrameEffects(),
                                       // Q-C304: timeGetTime (0x6b8544) is the system clock; MuRet lends it the draw's.
                                       .systemTime = [systemTime]() { return systemTime; },
@@ -507,7 +505,7 @@ Core::Expected<void, std::string> SelectionWorld::DrawAfterCharacters(Kernel::Wo
     if (auto ribbons = Effects::DrawRibbons(frame.batch, tail.ribbons); !ribbons.HasValue())
         return ribbons;
     // 0x53c6a0(0)
-    const Joints::JointDrawResources joints{FrameRandom(), FrameSprites(), true, clock, &world.Time()};
+    const Joints::JointDrawResources joints{FrameRandom(), FrameSprites(), clock, &world.Time()};
     if (auto drawn = Joints::DrawJoints(frame.batch, tail.joints, 0, joints); !drawn.HasValue())
         return drawn;
     // 0x52d620(0): the model effects; the scene 4 butterfly comes out with +0x58 = −2 (0x600328).

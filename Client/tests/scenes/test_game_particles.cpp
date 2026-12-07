@@ -472,23 +472,6 @@ TEST(GameParticlesTest, AnUnwrittenBoneStopsWithoutInventingItsRetainedPose)
     EXPECT_EQ(random.State(), expected.State());
 }
 
-TEST(GameParticlesTest, AnIntermediateObjectDrawDoesNotEmitOrConsumeRandom)
-{
-    FountainModels models;
-    std::array objects{Fountain()};
-    Particles particles;
-    CrtRandom random(2);
-    Client::Render::ModelBatch batch;
-    batch.Begin(Client::Render::Pass3D{});
-    ASSERT_TRUE(Client::WorldObjects::DrawGameWorldObjects(
-                    batch, models, objects, Client::Terrain::TerrainPolygon{.everything = true}, nullptr, {},
-                    Client::Kernel::GameObjectPass{
-                        .map = 0, .originalFrame = false, .random = &random, .particles = &particles})
-                    .HasValue());
-    EXPECT_FALSE(particles.Any());
-    EXPECT_EQ(random.State(), 2u);
-}
-
 TEST(GameParticlesTest, TheFountainReadsThePreviousWorldMatricesForDummyAndTransparentBones)
 {
     for (const bool transparent : {false, true})

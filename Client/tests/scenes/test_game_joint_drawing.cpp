@@ -111,7 +111,7 @@ TEST(GameJointDrawingTest, BoltsShiftTheirSecondFaceByTwiceTheScroll)
         SCOPED_TRACE(type);
         Client::Crt::CrtRandom random(9);
         Client::Particles::FrameSprites sprites;
-        Client::Joints::JointDrawResources resources{random, sprites, true, 250.0f};
+        Client::Joints::JointDrawResources resources{random, sprites, 250.0f};
         auto joint = Joint(type, 1);
         Client::Render::ModelBatch batch;
         ASSERT_TRUE(Client::Joints::DrawJoints(batch, std::span(&joint, 1), 0, resources).HasValue());
@@ -128,7 +128,7 @@ TEST(GameJointDrawingTest, AnimatedUvsUseSignedClockRemainderWithoutRandoms)
     Client::Crt::CrtRandom random(9);
     Client::Crt::CrtRandom expected(9);
     Client::Particles::FrameSprites sprites;
-    Client::Joints::JointDrawResources resources{random, sprites, true, -1250.75f};
+    Client::Joints::JointDrawResources resources{random, sprites, -1250.75f};
     auto joint = Joint(0x614, 1);
     Client::Render::ModelBatch batch;
     ASSERT_TRUE(Client::Joints::DrawJoints(batch, std::span(&joint, 1), 0, resources).HasValue());

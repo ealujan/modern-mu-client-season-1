@@ -5,7 +5,6 @@
 #include "GameApi.h"
 #include "Models/Cloth.h"
 #include "Models/Skinning.h"
-#include "Actors/Drawing/ClothCarry.h"
 #include "Kernel/StepTime.h"
 
 #include <cstdint>
@@ -39,11 +38,6 @@ public:
                                                           std::uint8_t map,
                                                           const Kernel::StepTime& time = Kernel::OriginalStepTime());
 
-    // A draw between frames of the original (what MuRet adds, #307): without building or simulating it, its particles
-    // to mesh 2 of `meshes`, carried with bone 0x12 from the body of its last simulation to `body`. Without cloth,
-    // nothing.
-    void DrawCurrent(std::span<Models::SkinnedMesh> meshes, const Models::ClothBody& body) const;
-
     // 0x4fb1a0: releases it (+0x190 and +0x18c at 0).
     void Release();
 
@@ -55,6 +49,5 @@ public:
 
 private:
     std::optional<Models::Cloth> m_cloth;
-    std::optional<Actors::Drawing::SimulatedClothBody> m_simulatedBody;
 };
 } // namespace Client::Actors::Drawing

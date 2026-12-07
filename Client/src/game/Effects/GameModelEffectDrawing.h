@@ -86,10 +86,8 @@ struct ModelEffectDrawResources
     const Kernel::GameObjectPass* kalimaPass = nullptr;
     // With `kalimaPass` on a Kalima map. nullptr: that tail stops.
     KalimaObjectTail kalimaTail = nullptr;
-    // 0x5ffdff..0x5ffe24: the hero's +0x1a1 (0x743a170), which 0x5ffdf0 reads on maps 18 to 23 (`kalimaPass`'s), and
-    // whether the draw is of an original frame: only then does the 0.15f subtraction stay stored in the effect's alpha.
+    // 0x5ffdff..0x5ffe24: the hero's +0x1a1 (0x743a170), which 0x5ffdf0 reads on maps 18 to 23 (`kalimaPass`'s).
     std::uint8_t heroByte1a1 = 0;
-    bool originalFrame = false;
     // 0x42cfcb of fragment 3d..40: the same pool 0x518cf0 that 0x4ee770 emits to.
     Effects::ModelEffects* effects = nullptr;
     Particles::Particles* particles = nullptr;

@@ -3,6 +3,7 @@
 #include "Core/Expected.h"
 #include "Data/Textures/Sampling.h"
 #include "Data/Textures/TextureSet.h"
+#include "Kernel/StepTime.h"
 #include "Maps/MapId.h"
 #include "Math/FloatConstants.h"
 #include "Render/ITextureStore.h"
@@ -106,16 +107,17 @@ void ShowTheMapBanner(MapBanner& banner, Maps::MapId map)
     banner.shownMap = static_cast<std::int16_t>(Maps::Number(map));
 }
 
-void StepTheMapBanner(MapBanner& banner, std::uint32_t now)
+void StepTheMapBanner(MapBanner& banner, std::uint32_t now, const Kernel::StepTime& time)
 {
     // 0x65dcde: the difference with the previous clock, unsigned.
     const std::uint32_t passed = now - banner.last;
+    const float fadeStep = time.FrameRate(FadeStep); // 0x65dcd0
     switch (banner.state)
     {
     case MapBannerState::FadingIn:
     {
         // 0x65dd3a..0x65dd55: FADD and FST to the float, and FCOMP of the x87 sum against 1.
-        const double sum = static_cast<double>(banner.alpha) + static_cast<double>(FadeStep);
+        const double sum = static_cast<double>(banner.alpha) + static_cast<double>(fadeStep);
         banner.alpha = static_cast<float>(sum);
         if (FadeInEnd <= sum)
         {
@@ -136,7 +138,7 @@ void StepTheMapBanner(MapBanner& banner, std::uint32_t now)
         break;
     case MapBannerState::FadingOut:
     {
-        const double sum = static_cast<double>(banner.alpha) - static_cast<double>(FadeStep);
+        const double sum = static_cast<double>(banner.alpha) - static_cast<double>(fadeStep);
         banner.alpha = static_cast<float>(sum);
         if (sum <= FadeOutEnd)
         {

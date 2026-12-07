@@ -52,9 +52,7 @@ struct FaunaDrawContext
     std::int32_t storm;
     Core::Duration frameClock;
     Particles::Particles* particles = nullptr;
-    bool originalFrame = true;
     float fixedHeight = 1200;
-    bool projectedCarry = false;
     // The world's time base, for what an original frame emits once (ADR 0030); without it, the original's.
     const Kernel::StepTime* time = nullptr;
 };

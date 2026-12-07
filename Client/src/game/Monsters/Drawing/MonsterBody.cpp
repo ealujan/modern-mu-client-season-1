@@ -223,14 +223,12 @@ Result DrawTheGlowingMeshes(MonsterBodyFrame& frame)
 
 // 0x601be5..0x601c0d and 0x601c21..0x601c49: types 0x18e and 0x18f; on death (+0x111 at 6), the alive byte at 0. Then
 // sound 0x87 and 0x4ee770(0, effect, 0, 0, 0) with the type's model over the meshes 0x5ffdf0 left in this draw
-// (0x5786f9c), in the original's frames, and the tail (0x602365).
+// (0x5786f9c), and the tail (0x602365).
 LateResult EmitTheDeathMesh(MonsterBodyFrame& frame, bool dies, std::int32_t effect)
 {
     if (dies)
         frame.actor.alive = false;
     RequestBodySound(frame, DeathSound);
-    if (!frame.originalFrame)
-        return LateNext::Tail;
     if (frame.effects == nullptr)
         return Core::Unexpected(
             std::format("0x4ee770: faltan los efectos con modelo para los vértices del tipo {:#x}", frame.actor.type));

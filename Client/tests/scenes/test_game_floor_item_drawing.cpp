@@ -569,13 +569,7 @@ TEST(GameFloorItemDrawingTest, HelperBeamsUseTheRetainedBonesAndKeepTheDurableOw
     Client::Items::FloorItemDrawContext context{.batch = batch, .models = models, .frustum = frustum};
     context.itemContext = &items;
     context.project = Project;
-    auto result = Client::Scenes::DrawFloorItems(std::span(&item, 1), context);
-    ASSERT_TRUE(result.HasValue()) << result.Error();
-    EXPECT_EQ(requests, 20u);
-    EXPECT_EQ(std::ranges::count_if(sprites.Sprites(), [](const auto& sprite) { return sprite.alive; }), 10);
-    items.originalFrame = false;
-    sprites.Clear();
-    result = Client::Scenes::DrawFloorItems(std::span(&item, 1), context);
+    const auto result = Client::Scenes::DrawFloorItems(std::span(&item, 1), context);
     ASSERT_TRUE(result.HasValue()) << result.Error();
     EXPECT_EQ(requests, 20u);
     EXPECT_EQ(std::ranges::count_if(sprites.Sprites(), [](const auto& sprite) { return sprite.alive; }), 10);

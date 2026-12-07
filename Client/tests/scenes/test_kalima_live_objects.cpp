@@ -298,8 +298,7 @@ TEST_P(KalimaLiveObjectsTest, NativeModelNineDrawsItsRealBodyAndCausticAndKeepsB
     Client::Crt::CrtRandom random(7);
     ASSERT_EQ(effects->CreateKalimaEffect({6400, 6400, 1000}, {}, {0.3f, 0.8f, 1}, random), 0u);
     Client::Kernel::PoseBuffer pose;
-    const Client::Kernel::GameObjectPass pass{
-        .map = map, .originalFrame = false, .retainedPose = &pose, .waterTextureFrame = 0u};
+    const Client::Kernel::GameObjectPass pass{.map = map, .retainedPose = &pose, .waterTextureFrame = 0u};
     Client::Effects::ModelEffectDrawResources resources{*m_states->terrain.current.heights};
     resources.kalimaPass = &pass;
     resources.kalimaTail = &Client::MapScripts::Kalima::DrawKalimaObjectTail;

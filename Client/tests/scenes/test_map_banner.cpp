@@ -1,6 +1,8 @@
 #include "Hud/MapBanner.h"
 
 #include "Data/Textures/Sampling.h"
+#include "Kernel/LoopTiming.h"
+#include "Kernel/StepTime.h"
 #include "Maps/MapId.h"
 #include "Render/TextureSlot.h"
 #include "support/FakeTextureStore.h"
@@ -12,6 +14,7 @@
 
 #include <cstdint>
 #include <string>
+#include <utility>
 
 // [0x5763534], the banner with the map's name: the table of 0x65d080, the reset (0x65dc00), the trigger (0x65dc30) and
 // the fade of each drawing (0x65dcd0).
@@ -100,7 +103,7 @@ TEST(MapBannerTest, ItFadesInHoldsFiveSecondsAndFadesOut)
     while (banner.state == MapBannerState::FadingIn && steps < 1000)
     {
         now += 20;
-        Client::Hud::StepTheMapBanner(banner, now);
+        Client::Hud::StepTheMapBanner(banner, now, Client::Kernel::OriginalStepTime());
         ++steps;
     }
     // From 0.2 to 1 by 0.015: 0.2 + 54 · 0.015 = 1.01 is the first that reaches it.
@@ -110,23 +113,54 @@ TEST(MapBannerTest, ItFadesInHoldsFiveSecondsAndFadesOut)
     EXPECT_EQ(banner.last, now);
 
     now += 5000;
-    Client::Hud::StepTheMapBanner(banner, now);
+    Client::Hud::StepTheMapBanner(banner, now, Client::Kernel::OriginalStepTime());
     EXPECT_EQ(banner.state, MapBannerState::Holding);
     EXPECT_EQ(banner.elapsed, 5000u);
     now += 1;
-    Client::Hud::StepTheMapBanner(banner, now);
+    Client::Hud::StepTheMapBanner(banner, now, Client::Kernel::OriginalStepTime());
     EXPECT_EQ(banner.state, MapBannerState::FadingOut);
     EXPECT_EQ(banner.elapsed, 0u);
 
     steps = 0;
     while (banner.state == MapBannerState::FadingOut && steps < 1000)
     {
-        Client::Hud::StepTheMapBanner(banner, now);
+        Client::Hud::StepTheMapBanner(banner, now, Client::Kernel::OriginalStepTime());
         ++steps;
     }
     EXPECT_EQ(steps, 67);
     EXPECT_EQ(banner.state, MapBannerState::Off);
     EXPECT_EQ(banner.alpha, 0.0f);
+}
+
+// At 60 (ADR 0030) 0x65dcd0 still runs on each draw, and each draw fades by its share of the 0.015 of a drawn frame
+// (StepTime::FrameRate): the banner comes in and goes out in the time it takes at the original's pace.
+TEST(MapBannerTest, AtSixtyTheBannerFadesInAndOutInTheSameTime)
+{
+    constexpr double OriginalDraw = 46.875;
+    constexpr double SixtyDraw = 1000.0 / 60.0;
+    const auto fadeTimes = [](const Client::Kernel::StepTime& time, double draw)
+    {
+        MapBanner banner = Client::Hud::MakeTheMapBanner();
+        Client::Hud::ResetTheMapBanner(banner, 0);
+        Client::Hud::ShowTheMapBanner(banner, Client::Maps::MapId{0});
+        int fadingIn = 0;
+        for (; banner.state == MapBannerState::FadingIn && fadingIn < 1000; ++fadingIn)
+            Client::Hud::StepTheMapBanner(banner, 0, time);
+        banner.state = MapBannerState::FadingOut;
+        int fadingOut = 0;
+        for (; banner.state == MapBannerState::FadingOut && fadingOut < 1000; ++fadingOut)
+            Client::Hud::StepTheMapBanner(banner, 0, time);
+        return std::pair{fadingIn * draw, fadingOut * draw};
+    };
+    const Client::Kernel::StepTime sixty(Client::Kernel::StepRate::Sixty);
+
+    const auto [originalIn, originalOut] = fadeTimes(Client::Kernel::OriginalStepTime(), OriginalDraw);
+    const auto [sixtyIn, sixtyOut] = fadeTimes(sixty, SixtyDraw);
+
+    EXPECT_NEAR(originalIn, 54 * OriginalDraw, 0.001);
+    EXPECT_NEAR(originalOut, 67 * OriginalDraw, 0.001);
+    EXPECT_NEAR(sixtyIn, originalIn, OriginalDraw);
+    EXPECT_NEAR(sixtyOut, originalOut, OriginalDraw);
 }
 
 // 0x63bd00(image, 0x66a, GL_NEAREST, GL_CLAMP, 0, 1): the pending image is uploaded from Data\ to slot 0x66a (the OZT

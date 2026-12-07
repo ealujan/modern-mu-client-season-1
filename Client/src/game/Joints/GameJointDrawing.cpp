@@ -70,7 +70,7 @@ void IcarusSprites(Kernel::JointState& joint, const JointDrawResources& resource
 {
     const Kernel::StepTime& time = resources.time != nullptr ? *resources.time : Kernel::OriginalStepTime();
     // The turns are drawn anew once per drawn frame and kept between them.
-    const bool sampled = resources.originalFrame && time.DrawnFrame(); // 0x53cd83
+    const bool sampled = time.DrawnFrame(); // 0x53cd83
     if (!sampled && !joint.icarusRotations.has_value())
         return;
     if (sampled)

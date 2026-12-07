@@ -31,8 +31,9 @@ public:
     virtual ~ICharacterDrawHooks() = default;
 
     // 0x50ba30 with a monster or an NPC (a type other than the 0x20a) in pool slot `slot`.
-    [[nodiscard]] virtual Core::Expected<void, std::string>
-    DrawTheMonster(Render::ModelBatch& batch, const Models::IModelLibrary& models, Kernel::WorldState& world,
-                   std::size_t slot, const GameCharacterPass& pass, bool originalFrame) const = 0;
+    [[nodiscard]] virtual Core::Expected<void, std::string> DrawTheMonster(Render::ModelBatch& batch,
+                                                                           const Models::IModelLibrary& models,
+                                                                           Kernel::WorldState& world, std::size_t slot,
+                                                                           const GameCharacterPass& pass) const = 0;
 };
 } // namespace Client::Actors::Drawing

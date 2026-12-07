@@ -67,11 +67,10 @@ struct FullSetScan
 [[nodiscard]] GAME_API FullSetScan ScanFullSet(const ScannedCharacter& character, const Kernel::OwnCharacterRecord& own,
                                                std::uint8_t& ownRecordAccesses, Crt::CrtRandom& random);
 
-// 0x50c904..0x50c926: what 0x50ba30 does with a 0x20a with +0x3e4 at 0, on each frame of the original that
-// draws it, `frames` times: 0x505820 with the own record and the access count of `world`, and the
-// globals in WorldState::FullSetScan. Returns the last one's, which the full set of the effect queue reads
-// (0x50fddb). With `frames` at 0 (a drawing between frames), the same over copies of the rand() and of the
-// count, without publishing anything.
+// 0x50c904..0x50c926: what 0x50ba30 does with a 0x20a with +0x3e4 at 0, on each drawn frame: 0x505820 with the own
+// record and the access count of `world`, and the globals in WorldState::FullSetScan. Returns its result, which the
+// full set of the effect queue reads (0x50fddb). At 60, a draw between drawn frames does the same over copies of the
+// rand() and of the count, without publishing anything.
 [[nodiscard]] GAME_API FullSetScan ScanTheDrawnCharacter(Kernel::WorldState& world, const ScannedCharacter& character,
-                                                         Crt::CrtRandom& random, int frames);
+                                                         Crt::CrtRandom& random);
 } // namespace Client::Actors

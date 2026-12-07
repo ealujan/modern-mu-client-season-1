@@ -189,8 +189,7 @@ protected:
                 .actors = m_actors,
                 .worldClock = 1000.0f,
                 .map = Client::Maps::MapId{0},
-                .logicSteps = 1,
-                .originalFrame = true};
+                .logicSteps = 1};
     }
 
     glm::vec3 At(std::int32_t bone, const glm::vec3& offset) const
@@ -290,7 +289,8 @@ TEST_F(GameCharacterEffectsTest, TheLightningActionOutsideTheDarkLordPutsThreeSp
 
 // 0x50f96c..0x50f9c6 and 0x50fac5..0x50fb9c: in [1.2, 1.6) the 0x621/2 glow with the character as owner and the sound
 // 0x1cc; in [7, 8) two 0x117/2 without an owner in the hand (+0x2bd), with (180, 45, 0) and (0, 0, z) and the light
-// (0.8f, 0.5f, 1). Outside the windows or between frames, nothing. None draws rand(). Without the world, they stop.
+// (0.8f, 0.5f, 1). Outside the windows or between drawn frames, nothing. None draws rand(). Without the world, they
+// stop.
 TEST_F(GameCharacterEffectsTest, TheActionWindowsCreateTheirEffectsOnlyInsideTheirFramesOfAnOriginalFrame)
 {
     enum class Window : std::uint8_t
@@ -304,20 +304,17 @@ TEST_F(GameCharacterEffectsTest, TheActionWindowsCreateTheirEffectsOnlyInsideThe
         std::uint8_t characterClass;
         std::uint8_t action;
         float frame;
-        bool originalFrame;
         Window window;
     };
     constexpr std::array cases{
-        Case{4, 0x94, 1.2f, true, Window::Glow},   Case{0, 0x51, 1.5f, true, Window::Glow},
-        Case{0, 0x5b, 7.0f, true, Window::Skills}, Case{4, 0x94, 7.9f, true, Window::Skills},
-        Case{4, 0x94, 1.6f, true, Window::None},   Case{4, 0x94, 1.1f, true, Window::None},
-        Case{4, 0x94, 8.0f, true, Window::None},   Case{4, 0x94, 1.3f, false, Window::None},
-        Case{0, 0x51, 7.5f, false, Window::None},
+        Case{4, 0x94, 1.2f, Window::Glow},   Case{0, 0x51, 1.5f, Window::Glow}, Case{0, 0x5b, 7.0f, Window::Skills},
+        Case{4, 0x94, 7.9f, Window::Skills}, Case{4, 0x94, 1.6f, Window::None}, Case{4, 0x94, 1.1f, Window::None},
+        Case{4, 0x94, 8.0f, Window::None},
     };
     m_actor.angles = {10.0f, 20.0f, 30.0f};
     for (const Case& probe : cases)
     {
-        SCOPED_TRACE(testing::Message() << int{probe.action} << ' ' << probe.frame << ' ' << probe.originalFrame);
+        SCOPED_TRACE(testing::Message() << int{probe.action} << ' ' << probe.frame);
         m_sprites = {};
         m_random = CrtRandom{1};
         m_actor.characterClass = probe.characterClass;
@@ -325,7 +322,6 @@ TEST_F(GameCharacterEffectsTest, TheActionWindowsCreateTheirEffectsOnlyInsideThe
         m_actor.animation.frame = probe.frame;
         auto world = std::make_unique<Client::Kernel::WorldState>();
         GameCharacterEffectsPass pass = Pass();
-        pass.originalFrame = probe.originalFrame;
         pass.world = world.get();
 
         const auto result = Client::Actors::Drawing::DrawGameCharacterEffects(m_actor, pass);
@@ -390,7 +386,7 @@ TEST_F(GameCharacterEffectsTest, TheActionWindowsCreateTheirEffectsOnlyInsideThe
 }
 
 // 0x50fba4..0x50fbcf: with 0x4 or 0x2000000 in +0x78 and without 0x4000, the hands glow: one rand() and three sprites
-// per hand. Between frames, without the joints.
+// per hand, and the five auras.
 TEST_F(GameCharacterEffectsTest, TheGlowFlagsLightTheHandsWithTheExactConditionOfTheAssembly)
 {
     struct Case
@@ -405,15 +401,15 @@ TEST_F(GameCharacterEffectsTest, TheGlowFlagsLightTheHandsWithTheExactConditionO
         m_sprites = {};
         m_random = CrtRandom{1};
         m_actor.flags78 = probe.flags;
-        GameCharacterEffectsPass pass = Pass();
-        pass.originalFrame = false;
+        for (auto& joint : m_joints)
+            joint.alive = false;
 
-        const auto result = Client::Actors::Drawing::DrawGameCharacterEffects(m_actor, pass);
+        const auto result = Client::Actors::Drawing::DrawGameCharacterEffects(m_actor, Pass());
 
         ASSERT_TRUE(result.HasValue()) << result.Error();
         EXPECT_EQ(LiveSprites(m_sprites).size(), probe.glows ? 6u : 0u);
         EXPECT_EQ(m_random.State(), AfterRandoms(probe.glows ? 2 : 0));
-        EXPECT_TRUE(LiveJoints(m_joints).empty());
+        EXPECT_EQ(LiveJoints(m_joints).size(), probe.glows ? 5u : 0u);
     }
 }
 
@@ -479,12 +475,11 @@ TEST_F(GameCharacterEffectsTest, TheGlowFlagsBindTheCharacterWithFiveAuras)
 }
 
 // 0x50f9c9..0x50fac2: below frame 2 (0x6b8818) and with a party, 0x59e680 on the name. Outside the party it jumps to
-// 0x510a7a, without the flags of 0x50fba4, also between frames. In the party, the 0x618 joints toward another member in
-// view (+0x1c at 0 or more and not itself) are born in an original frame (0x50fa74 and 0x50fa97: /0xc and /0xd of width
-// 20, from the member 150 higher, with it as owner) and then the flags follow (0x4: two rand() calls, six sprites and,
-// in an original frame, five 0x10f/4). With the frame at 2 or without a party, also the flags. Each 0x618/0xc and /0xd
-// draws three rand() calls (the direction at 0x53217c and the two turns at 0x5321af and 0x5321c5): six per member, and
-// none without joints.
+// 0x510a7a, without the flags of 0x50fba4. In the party, the 0x618 joints toward another member in view (+0x1c at 0 or
+// more and not itself) are born (0x50fa74 and 0x50fa97: /0xc and /0xd of width 20, from the member 150 higher, with it
+// as owner) and then the flags follow (0x4: two rand() calls, six sprites and five 0x10f/4). With the frame at 2 or
+// without a party, also the flags. Each 0x618/0xc and /0xd draws three rand() calls (the direction at 0x53217c and the
+// two turns at 0x5321af and 0x5321c5): six per member, and none without joints.
 TEST_F(GameCharacterEffectsTest, BelowFrameTwoTheActionsReadTheParty)
 {
     struct Case
@@ -492,23 +487,21 @@ TEST_F(GameCharacterEffectsTest, BelowFrameTwoTheActionsReadTheParty)
         const char* member;
         std::int32_t memberIndex;
         float frame;
-        bool originalFrame;
         bool partyListed;
         bool flags;
         bool beams = false;
     };
     constexpr std::int32_t Self = static_cast<std::int32_t>(Slot);
     constexpr std::array cases{
-        Case{"Otro", -1, 1.9f, true, true, false},       Case{"Otro", -1, 0.5f, false, true, false},
-        Case{"Otro", -1, 2.0f, false, true, true},       Case{"Otro", -1, 1.9f, false, false, true},
-        Case{"Lordes", -1, 1.9f, true, true, true},      Case{"Lordes", Self, 1.9f, true, true, true},
-        Case{"Lordes", 7, 1.9f, true, true, true, true}, Case{"Lordes", 7, 1.9f, false, true, true},
-        Case{"Lord", 0, 0.0f, true, true, true, true},
+        Case{"Otro", -1, 1.9f, true, false},       Case{"Otro", -1, 0.5f, true, false},
+        Case{"Otro", -1, 2.0f, true, true},        Case{"Otro", -1, 1.9f, false, true},
+        Case{"Lordes", -1, 1.9f, true, true},      Case{"Lordes", Self, 1.9f, true, true},
+        Case{"Lordes", 7, 1.9f, true, true, true}, Case{"Lord", 0, 0.0f, true, true, true},
     };
     for (const Case& probe : cases)
     {
         SCOPED_TRACE(testing::Message() << probe.member << ' ' << probe.memberIndex << ' ' << probe.frame << ' '
-                                        << probe.originalFrame << ' ' << probe.partyListed);
+                                        << probe.partyListed);
         m_actor = {};
         SetUp();
         m_actor.characterClass = 4;
@@ -525,7 +518,6 @@ TEST_F(GameCharacterEffectsTest, BelowFrameTwoTheActionsReadTheParty)
         party[0].actorIndex = -1;
         party[1].actorIndex = probe.memberIndex;
         GameCharacterEffectsPass pass = Pass();
-        pass.originalFrame = probe.originalFrame;
         if (probe.partyListed)
             pass.party = party;
         if (probe.memberIndex >= 0)
@@ -540,7 +532,7 @@ TEST_F(GameCharacterEffectsTest, BelowFrameTwoTheActionsReadTheParty)
 
         ASSERT_TRUE(result.HasValue()) << result.Error();
         const auto joints = LiveJoints(m_joints);
-        const std::size_t auras = probe.flags && probe.originalFrame ? 5u : 0u;
+        const std::size_t auras = probe.flags ? 5u : 0u;
         ASSERT_EQ(joints.size(), (probe.beams ? 2u : 0u) + auras);
         constexpr std::size_t RandomsPerMember = 2 * 3;
         EXPECT_EQ(m_random.State(), AfterRandoms((probe.beams ? RandomsPerMember : 0) + (probe.flags ? 2 : 0)));
@@ -590,15 +582,6 @@ TEST_F(GameCharacterEffectsTest, TheSetCounterCreatesTheFullSetFlareAtTheHundred
     EXPECT_EQ(flare.disturbanceState, 0xffff);
     EXPECT_TRUE(flare.hasOwner);
     EXPECT_EQ(flare.ownerContext, &m_actor);
-    EXPECT_FALSE(m_effects.Effects()[1].alive);
-    EXPECT_EQ(m_random.State(), 1u);
-
-    // Between frames, on the caller's copy: it goes back to 0 and counts, without the effect.
-    m_actor.counter35c = 100;
-    GameCharacterEffectsPass projected = Pass();
-    projected.originalFrame = false;
-    ASSERT_TRUE(Client::Actors::Drawing::DrawGameCharacterEffects(m_actor, projected).HasValue());
-    EXPECT_EQ(m_actor.counter35c, 1);
     EXPECT_FALSE(m_effects.Effects()[1].alive);
     EXPECT_EQ(m_random.State(), 1u);
 
@@ -793,9 +776,8 @@ TEST_F(GameCharacterEffectsTest, TheGlowingBootsDrawTheirRandomByLevelAndThePlus
     }
 }
 
-// Those from 10 to 12 that do create: the three 0x6f1/3 at ±18, with the rand() that chose before; between frames only
-// the one that chooses and the rand() % 20, without particles.
-TEST_F(GameCharacterEffectsTest, TheBootsMistsOfEachLevelAndTheirProjectedFrame)
+// Those from 10 to 12 that do create: the three 0x6f1/3 at ±18, with the rand() that chose before.
+TEST_F(GameCharacterEffectsTest, TheBootsMistsOfEachLevel)
 {
     struct Case
     {
@@ -813,37 +795,26 @@ TEST_F(GameCharacterEffectsTest, TheBootsMistsOfEachLevelAndTheirProjectedFrame)
     {
         SCOPED_TRACE(probe.level);
         m_actor.body.back().model = 0x182f;
-        for (const bool original : {true, false})
+        m_random = CrtRandom{1};
+        m_particles.Clear();
+        for (std::size_t skip = 0; skip < probe.skipped; ++skip)
+            static_cast<void>(m_random.Next());
+        GameCharacterEffectsPass pass = Pass();
+        pass.scan = {.complete = true, .globals = {.dword743a178 = probe.level}};
+
+        const auto result = Client::Actors::Drawing::DrawGameCharacterEffects(m_actor, pass);
+
+        ASSERT_TRUE(result.HasValue()) << result.Error();
+        const auto mists = LiveParticles(m_particles);
+        EXPECT_EQ(m_random.State(), AfterRandoms(probe.skipped + 1 + 33 + 1));
+        ASSERT_EQ(mists.size(), 3u);
+        // The light of 0x182f (0x50ff5e): (0.65f, 0.3f, 0.1f).
+        const glm::vec3 bootsLight{Float(0x3f266666u), Float(0x3e99999au), Float(0x3dcccccdu)};
+        const std::array<glm::vec3, 3> offsets{{{0.0f, -18.0f, 50.0f}, {0.0f, 0.0f, 70.0f}, {0.0f, 18.0f, 50.0f}}};
+        for (std::size_t index = 0; index < mists.size(); ++index)
         {
-            SCOPED_TRACE(original);
-            m_random = CrtRandom{1};
-            m_particles.Clear();
-            for (std::size_t skip = 0; skip < probe.skipped; ++skip)
-                static_cast<void>(m_random.Next());
-            GameCharacterEffectsPass pass = Pass();
-            pass.originalFrame = original;
-            pass.scan = {.complete = true, .globals = {.dword743a178 = probe.level}};
-
-            const auto result = Client::Actors::Drawing::DrawGameCharacterEffects(m_actor, pass);
-
-            ASSERT_TRUE(result.HasValue()) << result.Error();
-            const auto mists = LiveParticles(m_particles);
-            if (!original)
-            {
-                EXPECT_TRUE(mists.empty());
-                EXPECT_EQ(m_random.State(), AfterRandoms(probe.skipped + 2));
-                continue;
-            }
-            EXPECT_EQ(m_random.State(), AfterRandoms(probe.skipped + 1 + 33 + 1));
-            ASSERT_EQ(mists.size(), 3u);
-            // The light of 0x182f (0x50ff5e): (0.65f, 0.3f, 0.1f).
-            const glm::vec3 bootsLight{Float(0x3f266666u), Float(0x3e99999au), Float(0x3dcccccdu)};
-            const std::array<glm::vec3, 3> offsets{{{0.0f, -18.0f, 50.0f}, {0.0f, 0.0f, 70.0f}, {0.0f, 18.0f, 50.0f}}};
-            for (std::size_t index = 0; index < mists.size(); ++index)
-            {
-                SCOPED_TRACE(index);
-                ExpectBootsMist(mists[index], probe.skipped + 1 + index * 11, At(0, offsets[index]), bootsLight);
-            }
+            SCOPED_TRACE(index);
+            ExpectBootsMist(mists[index], probe.skipped + 1 + index * 11, At(0, offsets[index]), bootsLight);
         }
     }
 }
@@ -1037,10 +1008,16 @@ TEST_F(GameCharacterEffectsTest, AtSixtyThePartyBeamsCountTheirLifeOnlyOnTheirOw
     }
 }
 
-// Between frames, only the rand() calls that choose (the % 20 and, with +11, the & 7): neither orbits nor joints.
-TEST_F(GameCharacterEffectsTest, BetweenOriginalFramesTheSparklesOnlyDrawTheirChoices)
+// At 60, between drawn frames, only the rand() calls that choose (the % 20 and, with +11, the & 7): neither orbits nor
+// joints.
+TEST_F(GameCharacterEffectsTest, BetweenDrawnFramesTheSparklesOnlyDrawTheirChoices)
 {
     const std::size_t skipped = RandomsBefore([](int value) { return value % 20 == 0; });
+    Client::Kernel::StepTime sixty(Client::Kernel::StepRate::Sixty);
+    sixty.Advance();
+    ASSERT_FALSE(sixty.DrawnFrame());
+    auto world = std::make_unique<Client::Kernel::WorldState>();
+    world->LendStepTime(sixty);
     for (const std::int32_t level : {10, 11, 12, 13})
     {
         SCOPED_TRACE(level);
@@ -1048,7 +1025,7 @@ TEST_F(GameCharacterEffectsTest, BetweenOriginalFramesTheSparklesOnlyDrawTheirCh
         for (std::size_t skip = 0; skip < skipped; ++skip)
             static_cast<void>(m_random.Next());
         GameCharacterEffectsPass pass = Pass();
-        pass.originalFrame = false;
+        pass.world = world.get();
         pass.logicSteps = 12;
         pass.scan = {.complete = true, .globals = {.dword743a178 = level}};
 
@@ -1078,7 +1055,7 @@ TEST_F(GameCharacterEffectsTest, TheWideSparklesNeedTheJoints)
     EXPECT_NE(result.Error().find("0x510435"), std::string::npos) << result.Error();
 }
 
-// 0x510a7a and 0x510ef0: with +0x88 at 1 and +0x369 at 1, outside maps 11 to 23 and 30 and in an original frame, the
+// 0x510a7a and 0x510ef0: with +0x88 at 1 and +0x369 at 1, outside maps 11 to 23 and 30, the
 // effect 0x140 at the point of bone 20 (z 60 higher), its ten 0x5c6/4 sparks (thirty rand() calls) and +0x36c at the
 // clock; then, with less than 5000 of difference, nothing, and with more, another.
 TEST_F(GameCharacterEffectsTest, TheGuildMarkRisesWithPlus369OutsideTheEventMaps)
@@ -1088,14 +1065,12 @@ TEST_F(GameCharacterEffectsTest, TheGuildMarkRisesWithPlus369OutsideTheEventMaps
         std::uint8_t kind;
         std::uint8_t byte369;
         std::int32_t map;
-        bool originalFrame;
         bool rises;
     };
     constexpr std::array cases{
-        Case{1, 1, 0, true, true},   Case{1, 1, 10, true, true},  Case{1, 1, 24, true, true},
-        Case{1, 1, 11, true, false}, Case{1, 1, 17, true, false}, Case{1, 1, 18, true, false},
-        Case{1, 1, 23, true, false}, Case{1, 1, 30, true, false}, Case{0, 1, 0, true, false},
-        Case{1, 2, 0, true, false},  Case{1, 1, 0, false, false},
+        Case{1, 1, 0, true},   Case{1, 1, 10, true},  Case{1, 1, 24, true},  Case{1, 1, 11, false},
+        Case{1, 1, 17, false}, Case{1, 1, 18, false}, Case{1, 1, 23, false}, Case{1, 1, 30, false},
+        Case{0, 1, 0, false},  Case{1, 2, 0, false},
     };
     for (const Case& probe : cases)
     {
@@ -1110,7 +1085,6 @@ TEST_F(GameCharacterEffectsTest, TheGuildMarkRisesWithPlus369OutsideTheEventMaps
             particle.alive = false;
         GameCharacterEffectsPass pass = Pass();
         pass.map = Client::Maps::MapId{probe.map};
-        pass.originalFrame = probe.originalFrame;
 
         const auto result = Client::Actors::Drawing::DrawGameCharacterEffects(m_actor, pass);
 
@@ -1244,7 +1218,6 @@ protected:
                 .frameClock = Client::Core::Duration{},
                 .map = Client::Maps::MapId{map},
                 .heroByte1a1 = 0,
-                .originalFrame = true,
                 .random = &m_random,
                 .world = m_world.get(),
                 .effectSpawner = &Spawner};
@@ -1338,20 +1311,6 @@ TEST_F(GameRavenTest, InCastleSiegeTheShadowFansOutWith2500)
             EXPECT_EQ(shadow, Client::Models::FlattenOnTheGround(body, ground, spread)) << corner;
         }
     }
-}
-
-TEST_F(GameRavenTest, BetweenOriginalFramesTheRavenIsDrawnWithoutTouchingItsState)
-{
-    GameRavenPass pass = Pass(18);
-    pass.originalFrame = false;
-    pass.heroByte1a1 = 1;
-
-    const auto result = Client::Actors::Drawing::DrawGameRaven(m_owner, pass);
-
-    ASSERT_TRUE(result.HasValue()) << result.Error();
-    EXPECT_EQ(m_batch.Vertices().size(), 21u);
-    EXPECT_TRUE(m_owner.darkSpirit->pose.empty());
-    EXPECT_EQ(m_owner.darkSpirit->alpha, 1.0f);
 }
 
 TEST_F(GameRavenTest, InChaosCastleTheHeroByteFadesTheRavenUntilItIsNoLongerDrawn)
@@ -1675,11 +1634,6 @@ TEST_F(GameRavenTest, TheEndOfTheShoutLooksAtTheAttackTarget)
     m_owner.darkSpirit->far = 7;
     m_owner.darkSpirit->angles = {-10.0f, 0.0f, 30.0f};
     m_owner.darkSpirit->scale = std::bit_cast<float>(0x3f333333u); // 0.7f
-    GameRavenPass projected = Pass();
-    projected.originalFrame = false;
-    ASSERT_TRUE(Client::Actors::Drawing::DrawGameRaven(m_owner, projected).HasValue());
-    EXPECT_EQ(m_owner.darkSpirit->byte38d, 15);
-
     Client::Kernel::PoseBuffer carry;
     auto world = std::make_unique<Client::Kernel::WorldState>();
     const auto actors = world->Actors();

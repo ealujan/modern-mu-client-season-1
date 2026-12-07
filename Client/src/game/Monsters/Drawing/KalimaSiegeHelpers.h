@@ -65,9 +65,9 @@ namespace Client::Monsters::Drawing
 struct KalimaSiegeHelperPass
 {
     Render::ModelBatch& batch;
-    // The character and the object (+0x8 and +0xc of 0x43c150): the same record, or its copy between original frames.
+    // The character and the object (+0x8 and +0xc of 0x43c150): the same record.
     Kernel::ActorState& actor;
-    // The drawing's CRT rand() (or its copy between frames).
+    // The drawing's CRT rand().
     Crt::CrtRandom& random;
     Particles::FrameSprites* sprites = nullptr;
     Particles::Particles* particles = nullptr;
@@ -79,7 +79,7 @@ struct KalimaSiegeHelperPass
     float* cameraShake = nullptr;
     // The .OZB heights of 0x5fb2f0, for the decals of 0x42a1b0.
     const Data::Terrain::TerrainHeights* heights = nullptr;
-    // 0x41ed10 (CL10): WorldState::LastSoundId in the original's frame; between frames, nullptr.
+    // 0x41ed10 (CL10): WorldState::LastSoundId.
     std::optional<Audio::SoundId>* sound = nullptr;
     std::function<void(Audio::SoundId)> soundRequest{};
     // 0x5767b88, in ms.

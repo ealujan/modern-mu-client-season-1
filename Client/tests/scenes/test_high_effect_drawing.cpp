@@ -107,7 +107,6 @@ struct Drawer
             .kalimaPass = pass.get(),
             .kalimaTail = &Client::MapScripts::Kalima::DrawKalimaObjectTail,
             .heroByte1a1 = heroByte1a1,
-            .originalFrame = originalFrame,
             .posedBones = [this]() -> std::span<const BoneTransform> { return bones; }};
         return Client::Effects::DrawGameModelEffects(batch, models, effects, Client::Terrain::SphereFrustum{}, nullptr,
                                                      {}, resources, mode);
@@ -129,11 +128,10 @@ struct Drawer
     CrtRandom random{Seed};
     bool withRandom = true;
     float clock = 1000.0f;
-    // The objects' pass (its map, 0x6c9dd0), the hero's +0x1a1 and whether the drawing is of an original frame: what
-    // 0x5ffdf0 looks at for the Chaos Castle subtraction.
+    // The objects' pass (its map, 0x6c9dd0) and the hero's +0x1a1: what 0x5ffdf0 looks at for the Chaos Castle
+    // subtraction.
     std::unique_ptr<Client::Kernel::GameObjectPass> pass;
     std::uint8_t heroByte1a1 = 0;
-    bool originalFrame = false;
     std::vector<BoneTransform> bones;
     Client::Kernel::PoseBuffer carry;
     int poses = 0;
@@ -242,8 +240,7 @@ TEST(HighEffectDrawingTest, TheRingBelowTheVisibleAlphaTakesNoRandom)
 // 0x5ffdff..0x5ffe24: on maps 18 to 23 (Chaos Castle), with the hero's +0x1a1, each call to 0x5ffdf0 subtracts 0.15f
 // (0x6b8ae8) from the effect's alpha and stores it, before the check. The 0x11b/1 with 0.2f: in the first frame it ends
 // at 0x3d4ccccc (passes, two rand()); in the second, at 0xbdccccce (does not pass: no pose, sprites or rand()). Outside
-// 18 to 23, without the byte or in an intermediate MuRet drawing (the subtraction goes once per call of the original's
-// frame), the 0x134 (common path) stays as it is.
+// 18 to 23 or without the byte, the 0x134 (common path) stays as it is.
 TEST(HighEffectDrawingTest, ChaosCastleFadesTheEffectBeforeItsVisibleCheck)
 {
     {
@@ -251,7 +248,6 @@ TEST(HighEffectDrawingTest, ChaosCastleFadesTheEffectBeforeItsVisibleCheck)
         drawer.pass = std::make_unique<Client::Kernel::GameObjectPass>();
         drawer.pass->map = 18;
         drawer.heroByte1a1 = 1;
-        drawer.originalFrame = true;
         ModelEffect ring = EffectOf(0x11b, 1, -2);
         ring.alpha = std::bit_cast<float>(0x3e4ccccdu); // 0.2f
         ASSERT_TRUE(drawer.Draw(std::span(&ring, 1), 0).HasValue());
@@ -269,18 +265,15 @@ TEST(HighEffectDrawingTest, ChaosCastleFadesTheEffectBeforeItsVisibleCheck)
     {
         std::uint8_t map;
         std::uint8_t heroByte1a1;
-        bool originalFrame;
     };
-    for (const Case& outside : {Case{17, 1, true}, Case{24, 1, true}, Case{23, 0, true}, Case{23, 1, false}})
+    for (const Case& outside : {Case{17, 1}, Case{24, 1}, Case{23, 0}})
     {
         SCOPED_TRACE(outside.map);
         SCOPED_TRACE(outside.heroByte1a1);
-        SCOPED_TRACE(outside.originalFrame);
         Drawer drawer;
         drawer.pass = std::make_unique<Client::Kernel::GameObjectPass>();
         drawer.pass->map = outside.map;
         drawer.heroByte1a1 = outside.heroByte1a1;
-        drawer.originalFrame = outside.originalFrame;
         ModelEffect aurora = EffectOf(0x134, 0);
         ASSERT_TRUE(drawer.Draw(std::span(&aurora, 1), 0).HasValue());
         EXPECT_EQ(aurora.alpha, 1.0f);
@@ -292,7 +285,6 @@ TEST(HighEffectDrawingTest, ChaosCastleFadesTheEffectBeforeItsVisibleCheck)
     drawer.pass = std::make_unique<Client::Kernel::GameObjectPass>();
     drawer.pass->map = 23;
     drawer.heroByte1a1 = 1;
-    drawer.originalFrame = true;
     ModelEffect aurora = EffectOf(0x134, 0);
     ASSERT_TRUE(drawer.Draw(std::span(&aurora, 1), 0).HasValue());
     EXPECT_EQ(std::bit_cast<std::uint32_t>(aurora.alpha), 0x3f59999au);
@@ -313,7 +305,6 @@ TEST(HighEffectDrawingTest, ChaosCastleFadesTheMirroredEffectOnEachOfItsTwoBodie
         drawer.pass = std::make_unique<Client::Kernel::GameObjectPass>();
         drawer.pass->map = map;
         drawer.heroByte1a1 = 1;
-        drawer.originalFrame = true;
         ModelEffect mirrored = EffectOf(0x135, 0);
         ASSERT_EQ(mirrored.alpha, 1.0f);
         const auto drawn = drawer.Draw(std::span(&mirrored, 1), 0);

@@ -88,14 +88,13 @@ struct ItemDrawContext;
 
 // The resources of the 0x510d00 pass in the game. The light is the dynamic buffer, not its shaded base. The two picking
 // slots start at −1 in the .data (0x6c8e30 and 0x6c8e2c); the game passes the ones 0x59ec80 left in the previous draw
-// (PickInTheFrame). The cloths belong to each slot between frames. What hangs (GameHanging.h) is posed in the global
+// (PickInTheFrame). The cloths belong to each slot. What hangs (GameHanging.h) is posed in the global
 // pose buffer and drawn with the globals of 0x60b3d0.
 struct GameCharacterPass
 {
     const Terrain::TerrainLighting* dynamicLighting = nullptr;
     Models::ClothWorld* clothWorld = nullptr;
     Core::Duration frameClock{};
-    int originalFrames = 1;
     std::int32_t hovered = -1;
     std::int32_t targeted = -1;
     std::span<CharacterCloth> cloths{};
@@ -110,8 +109,6 @@ struct GameCharacterPass
     const ItemDrawContext* itemContext = nullptr;
     std::function<void(std::uint16_t, std::span<const Math::BoneTransform>, const Models::ObjectTransform&, bool)>
         onPose{};
-    // Publishes the intermediate draw's matrices to the buffer the caller lends, without advancing the state.
-    bool publishProjectedPose = false;
     std::function<std::span<const Math::BoneTransform>(std::uint16_t)> poseBones{};
     // The world's models, where 0x618970 loads Chaos Castle's Angel (0x1f7): in the original, the same global array.
     // Without them, a player in maps 18 to 23 stops.
@@ -125,8 +122,7 @@ struct GameCharacterPass
     // The guild marks (0x5f16a0) 0x50d533 draws on the players with a guild; without them, one with the mark stops.
     Kernel::IGuildMarks* guildMarks = nullptr;
     // What the monsters' helpers touch (0x43c150, Scenes/KalimaSiegeHelpers.h): this frame's Kalima world (0x723c48,
-    // which 0x437860 perturbs; without it, nothing happens) and the camera shake (0x7d325c8). In an intermediate draw,
-    // the projection's.
+    // which 0x437860 perturbs; without it, nothing happens) and the camera shake (0x7d325c8).
     Kernel::KalimaWater* kalima = nullptr;
     float* cameraShake = nullptr;
     // The models a creation loaded for the monsters and NPCs (Assets::AssetsState::fauna), where their pose leaves
@@ -148,8 +144,7 @@ struct GameCharacterPass
 // with DrawGameCharacterEffects (0x50ea20..0x510ab6) and the raven with DrawGameRaven (0x420df0). Monsters and NPCs (a
 // type other than the 0x20a) go through GameCharacterPass::hooks (DrawTheMonster), with their model from
 // GameCharacterPass::faunaModels. What is not ported yet stops with its address: the cases by +0x376 and by type, those
-// of 0x509340 with joints or particles and what the effects create. Between original frames, what hangs and the effects
-// are drawn on a copy of the character and of the rand(): nothing advances or is spent.
+// of 0x509340 with joints or particles and what the effects create.
 [[nodiscard]] GAME_API Core::Expected<void, std::string> DrawGameCharacters(Render::ModelBatch& batch,
                                                                             const Models::IModelLibrary& models,
                                                                             Kernel::WorldState& world,
@@ -157,12 +152,10 @@ struct GameCharacterPass
 
 // 0x50ba30(character, character, 0) with a character outside the pool, the cards' portrait one (0x4959d5): the same as
 // DrawGameCharacters with a slot, without an outline, with `cloth` as the cloth, without being the hero and with
-// ActorPoolSize as the owner of what it creates. With its +0x3e4, without the shadow or 0x505820. `originalFrame` as in
-// DrawGameCharacters.
+// ActorPoolSize as the owner of what it creates. With its +0x3e4, without the shadow or 0x505820.
 [[nodiscard]] GAME_API Core::Expected<void, std::string>
 DrawCharacterOutsideThePool(Render::ModelBatch& batch, const Models::IModelLibrary& models, Kernel::WorldState& world,
-                            Kernel::ActorState& actor, CharacterCloth& cloth, const GameCharacterPass& pass,
-                            bool originalFrame);
+                            Kernel::ActorState& actor, CharacterCloth& cloth, const GameCharacterPass& pass);
 
 // 0x50db57..0x510a7a on a 0x20a with the body, the parts and the cloth already drawn (DrawCharacter with
 // CharacterDrawPass::Body), in the login (scene 2) and in the selection (scene 4), which run the same 0x50ba30 as the
@@ -172,11 +165,11 @@ DrawCharacterOutsideThePool(Render::ModelBatch& batch, const Models::IModelLibra
 // the caller draws it, like the login). `actor.drawnLight` already has the light of what hangs (+0x3b4, 0x50db94);
 // `scan` is what 0x505820 returned in this draw. It reads from `pass` the global flow (clothWorld), the global pose
 // buffer, the sprites, the joints, the particles, the effects, the items and, for the raven, the dynamic light, the
-// terrain and its fixed height. Between original frames, on a copy of the character and of the rand().
+// terrain and its fixed height.
 [[nodiscard]] GAME_API Core::Expected<void, std::string>
 DrawCharacterTail(Render::ModelBatch& batch, const Models::IModelLibrary& models, Kernel::WorldState& world,
                   Kernel::ActorState& actor, std::size_t slot, const DrawnCharacter& character,
-                  const GameCharacterPass& pass, const FullSetScan& scan, bool originalFrame);
+                  const GameCharacterPass& pass, const FullSetScan& scan);
 
 // 0x50ba9e..0x50bae0: the +0x376 that 0x50ba30 sends to the cloth on the mesh (0x50bae7, the table of 0x510adc over
 // 0x510ad4): 0x59, 0x5f, 0x70, 0x76, 0x7c, 0x82 and 0x8f. With any type, the 0x20a too.

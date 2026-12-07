@@ -799,8 +799,11 @@ TEST(GameDrawTailTest, IcarusJointEmitsTwoRotatedSpritesBeforeDrawingItsFirstFac
     EXPECT_FLOAT_EQ(sprites.Sprites()[1].scale, 1);
     sprites.Clear();
     batch.Begin(Client::Render::Pass3D{});
-    const Client::Joints::JointDrawResources intermediate{random, sprites, false};
-    ASSERT_TRUE(Client::Joints::DrawJoints(batch, std::span(&joint, 1), 0, intermediate).HasValue());
+    Client::Kernel::StepTime sixty(Client::Kernel::StepRate::Sixty);
+    sixty.Advance();
+    ASSERT_FALSE(sixty.DrawnFrame());
+    const Client::Joints::JointDrawResources between{random, sprites, 0.0f, &sixty};
+    ASSERT_TRUE(Client::Joints::DrawJoints(batch, std::span(&joint, 1), 0, between).HasValue());
     EXPECT_EQ(random.State(), expected.State());
     EXPECT_FLOAT_EQ(sprites.Sprites()[0].rotation, static_cast<float>(first));
     EXPECT_FLOAT_EQ(sprites.Sprites()[1].rotation, static_cast<float>(second));

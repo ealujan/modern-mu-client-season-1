@@ -56,10 +56,10 @@ class WorldState;
 namespace Client::Monsters::Drawing
 {
 
-// What the draw helpers read: the character (the record or its copy between original frames), its pool slot (the key of
-// 0x4016c0), the draw's rand(), the frame's sprites (0x5491e0) and particles (0x53fe70) and the world
-// clock ([0x5767b88], in ms). The sounds (0x41ed10, in WorldState::LastSoundId for CL10) are requested only in an
-// original frame. The batch and the .OZB heights are those of the 0x69b floor marks (0x5fb2f0) of 0x204 to 0x208.
+// What the draw helpers read: the character, its pool slot (the key of 0x4016c0), the draw's rand(), the frame's
+// sprites (0x5491e0) and particles (0x53fe70) and the world clock ([0x5767b88], in ms). The sounds (0x41ed10, in
+// WorldState::LastSoundId for CL10) are requested. The batch and the .OZB heights are those of the 0x69b floor marks
+// (0x5fb2f0) of 0x204 to 0x208.
 struct MonsterHelperPass
 {
     Kernel::ActorState& actor;
@@ -70,7 +70,6 @@ struct MonsterHelperPass
     Particles::Particles* particles = nullptr;
     float worldClock = 0.0f;
     Maps::MapId map{};
-    bool originalFrame = true;
     Render::ModelBatch* batch = nullptr;
     const Data::Terrain::TerrainHeights* heights = nullptr;
     // 0x4ee770(0, type, subtype, 0, 0) with the monster's model over the meshes of 0x5786f9c (those of the body it just

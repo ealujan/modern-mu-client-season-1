@@ -6,7 +6,6 @@
 #include "Kernel/StepTime.h"
 #include "Models/Cloth.h"
 #include "Models/Skinning.h"
-#include "Actors/Drawing/ClothCarry.h"
 
 #include <glm/ext/vector_float3.hpp>
 
@@ -56,7 +55,6 @@ Core::Expected<void, std::string> MonsterMeshCloth::Frame(const Data::Models::Mo
     }
     Models::ClothBody onTheMesh = body;
     onTheMesh.meshVertices = skinned->positions;
-    m_simulatedBody = Actors::Drawing::SimulatedBodyOf(onTheMesh);
     const Kernel::FrameSubsteps steps = time.EvenFrameSteps(StepsPerFrame); // 0x50bba0
     if (!m_cloth->Simulate(StepTime * steps.length, steps.count, onTheMesh, world, Maps::ClothWindForMap(map)))
     {
@@ -69,28 +67,10 @@ Core::Expected<void, std::string> MonsterMeshCloth::Frame(const Data::Models::Mo
     return {};
 }
 
-void MonsterMeshCloth::DrawCurrent(std::span<Models::SkinnedMesh> meshes, const Models::ClothBody& body) const
-{
-    constexpr auto Index = static_cast<std::size_t>(MeshClothMesh);
-    if (!m_cloth || Index >= meshes.size())
-        return;
-    Models::SkinnedMesh& skinned = meshes[Index];
-    m_cloth->WriteTheMesh(skinned.positions);
-    if (!m_simulatedBody)
-        return;
-    const auto carry = Actors::Drawing::ClothCarryOf(*m_simulatedBody, body, MeshClothBone);
-    if (!carry)
-        return;
-    const auto particles = m_cloth->Particles();
-    for (std::size_t vertex = 0; vertex < particles.size() && vertex < skinned.positions.size(); ++vertex)
-        skinned.positions[vertex] = carry->Carried(particles[vertex].position);
-}
-
 void MonsterMeshCloth::Release()
 {
     if (m_cloth)
         m_cloth->Release();
     m_cloth.reset();
-    m_simulatedBody.reset();
 }
 } // namespace Client::Actors::Drawing

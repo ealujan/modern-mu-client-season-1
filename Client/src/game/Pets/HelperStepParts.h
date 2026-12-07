@@ -40,7 +40,7 @@ InTheRidersSafeCell(const HelperStepContext& context, const Kernel::ActorState& 
 // origin; beyond 200 it cuts.
 [[nodiscard]] Core::Expected<glm::vec3, std::string> GlobalPosePoint(const Kernel::WorldState& world, std::size_t bone,
                                                                      const glm::vec3& offset, std::string_view address);
-// The same on `bones`, the global buffer a draw carries (WorldState's or its projected copy).
+// The same on `bones`, the global buffer a draw carries (WorldState's).
 [[nodiscard]] Core::Expected<glm::vec3, std::string> GlobalPosePoint(std::span<const Math::BoneTransform> bones,
                                                                      std::size_t bone, const glm::vec3& offset,
                                                                      std::string_view address);

@@ -208,18 +208,18 @@ address	file	function	what	class	test
 0x634315	game/Scenes/CharacterSelectScene.cpp	CharacterSelectScene::StepTheParticles	the particles (0x5446e0), the game's	stage	-
 0x0	game/Scenes/CharacterSelectScene.cpp	CharacterSelectScene::FollowTheAnimations	the wings and the pet by the step's length; CharacterAnimation.cpp's rows	stage	-
 0x6346ca	game/Scenes/CharacterSelectScene.cpp	CharacterSelectScene::StepTheCameraAndTheTrapezoid	the camera (0x635ae0) with the world's time and the trapezoid (0x5fbb00), once per drawn frame; the camera's amounts are GameCamera.cpp's rows	stage	CharacterSelectSceneTest.AtSixtyTheCameraZoomsOutInTheOriginalsTime
-0x0	game/Scenes/CharacterSelectScene.cpp	CharacterSelectScene::DrawTheMessages	an intermediate draw draws a copy of the HUD	none	-
+0x0	game/Scenes/CharacterSelectScene.cpp	CharacterSelectScene::DrawTheMessages	the chat messages as the step left them, on every draw	none	-
 0x63e637	game/Scenes/CharacterSelectScene.cpp	CharacterSelectScene::DrawTheCreateWindow	the preview's camera and pose, rebuilt each drawn frame	none	-
 0x6061c0	game/FrontEnd/SelectionWorld.cpp	SelectionWorld::StepObjects	the collapse and its count on the 40 ms marks, as the game's	hidden-counter	-
-0x0	game/FrontEnd/SelectionWorld.cpp	SelectionWorld::BeginFrame	an intermediate draw projects on copies	none	-
+0x0	game/FrontEnd/SelectionWorld.cpp	SelectionWorld::BeginFrame	lends the frame its world tables	none	-
 0x53c6a0	game/FrontEnd/SelectionWorld.cpp	SelectionWorld::DrawAfterCharacters	the joints' and the model effects' draws, whose drawn-frame work is Joints' and Effects' rows	stage	-
 0x63778c	game/Scenes/LoginScene.cpp	LoginScene::StepTheNewUi	the new UI's windows (0x65fc30), with the step's milliseconds	stage	LoginSceneSessionTest.AtSixtyTheExitCountdownLastsFiveSeconds
 0x65fc30	game/Scenes/LoginScene.cpp	LoginScene::StepTheWindow	the milliseconds each window adds per step: the Esc window's countdown (0x647d40), the options' sliders, the credits	rate	LoginSceneSessionTest.AtSixtyTheExitCountdownLastsFiveSeconds
 0x50ba30	game/Scenes/LoginScene.cpp	LoginScene::DrawTheCharacter	the character's items on the drawn frames, whose amounts are ItemDrawing.cpp's and GameItemGlowEffects.cpp's rows	stage	-
-0x0	game/Scenes/LoginScene.cpp	LoginScene::CopyTheTailSprites	an intermediate draw replays the last frame's sprites	none	-
+0x0	game/Scenes/LoginScene.cpp	LoginScene::CopyTheTailSprites	the sprites the character's tail made in this draw, moved to the scene's	none	-
 0x4ec200	game/Actors/CharacterAnimation.cpp	StepCharacterAnimation	the body's keys per step, without the world	rate	-
 0x50ba30	game/Actors/CharacterAnimation.cpp	StepCharacterAttachments	the wings' and the pet's time per step	rate	CharacterMotionAnimationTest.AtSixtyTheWingsTakeTheirKeysInTheOriginalsTime
-0x60c3b6	game/Actors/Drawing/GameItemGlowEffects.cpp	Joint	the 0x614/14 and 0x613/4 joints of the wings on each original frame: at 60 every draw is one, so the beams show in every draw	none	GameSceneDrawTest.TheMagicGladiatorWingBeamsShowInEveryDraw
+0x60c3b6	game/Actors/Drawing/GameItemGlowEffects.cpp	Joint	the 0x614/14 and 0x613/4 joints of the wings on every draw, at 60 too, so the beams show in every draw	none	GameSceneDrawTest.TheMagicGladiatorWingBeamsShowInEveryDraw
 0x52d220	game/Effects/ModelEffectPace.h	StepAtTheWorldsPace	an effect's own step (0x5208a0 and its tail 0x52cb98) on the 40 ms marks: its life, its rand() draws and what it creates keep their time	hidden-counter	SixtyFpsEffectsTest.AModelEffectLivesAndTravelsTheSame
 0x51fc80	game/Effects/ModelEffectPace.cpp	SpreadTheOwnStep	what the own step moved, taken a step's share at a time up to the next mark	rate	SixtyFpsEffectsTest.AModelEffectLivesAndTravelsTheSame
 0x5208a0	game/Effects/ModelEffectPace.cpp	SpreadTheOwnStep	what the own step turned, grew, faded and lit, taken a step's share at a time	rate	-
@@ -257,8 +257,8 @@ address	file	function	what	class	test
 0x60b3d0	game/Actors/Drawing/ItemDrawing.cpp	CharacterOwnerOf	which owner's light and blend light the parts write, on every draw	none	-
 0x60d3d7	game/Actors/Drawing/ItemDrawing.cpp	WearTheCloth	an item part's cloth frame on every draw, whose substeps are PartCloth.cpp's row	stage	-
 0x446d1e	game/Fauna/FaunaDrawing.cpp	BirdExtras	the storm bird's 0x5d9/0 particle, once per drawn frame; the glow sprites are drawn on every draw	hidden-counter	-
-0x446c35	game/Fauna/FaunaDrawing.cpp	DrawOne	the bird's extras on an original frame, whose particle is BirdExtras' row	stage	-
-0x446b40	game/Fauna/FaunaDrawing.cpp	DrawPool	the pool drawn as the step left it, or a projected copy between original frames	none	-
+0x446c35	game/Fauna/FaunaDrawing.cpp	DrawOne	the bird's extras on every draw, whose particle is BirdExtras' row	stage	-
+0x446b40	game/Fauna/FaunaDrawing.cpp	DrawPool	the pool drawn as the step left it	none	-
 0x53cd83	game/Joints/GameJointDrawing.cpp	IcarusSprites	the Icarus joint sprites' rand() % 360 turns, drawn anew once per drawn frame and kept between them	hidden-counter	-
 0x43ed6c	game/Monsters/Drawing/MonsterBodyChain.cpp	EmitWhenFading	the fading dead's 0x607/2 vertex particles, once per drawn frame	hidden-counter	-
 0x439dc5	game/Monsters/Drawing/MonsterBodyChain.cpp	StrikeTheGlow	the struck glow's stones, once: +0x110 goes back to 0 in the same draw	none	-
@@ -276,7 +276,7 @@ address	file	function	what	class	test
 0x50c177	game/Monsters/Drawing/MonsterDrawing.cpp	DrawTheSecondPhoenixModel	the phoenix bones, kept on every draw	none	-
 0x50c20b	game/Monsters/Drawing/MonsterDrawing.cpp	DrawThePhoenix	the phoenix tail bone, kept on every draw	none	-
 0x510f4d	game/Monsters/Drawing/MonsterDrawing.cpp	RaiseTheMonsterGuildMark	the guild mark, raised when its clock says it is due	none	-
-0x50ba30	game/Monsters/Drawing/MonsterDrawing.cpp	DrawGameMonster	the stored monster on every draw, or a projected copy between original frames	none	-
+0x50ba30	game/Monsters/Drawing/MonsterDrawing.cpp	DrawGameMonster	the stored monster on every draw	none	-
 0x434180	game/Monsters/Drawing/MonsterHelpers.cpp	PlayTheSounds	the idle sounds' rand() % 15, once per drawn frame	hidden-counter	-
 0x4414fb	game/Monsters/Drawing/MonsterHelpers.cpp	DrawThe1a3	the idle sound's rand() % 15, once per drawn frame	hidden-counter	-
 0x441a0a	game/Monsters/Drawing/MonsterHelpers.cpp	DrawThe1a4	the sound's rand() % 20, once per drawn frame	hidden-counter	-
@@ -303,7 +303,7 @@ address	file	function	what	class	test
 0x604a4d	game/Scenes/LoginScene.cpp	LoginScene::DrawTheObjects	the login objects' common rand(), clouds, meteors and draw count, once per drawn frame	hidden-counter	-
 0x5ffdff	game/Effects/GameModelEffectDrawing.cpp	DrawPlainModelEffect	the model effect's Chaos Castle fade on every draw, whose amount is ChaosCastleAlpha.cpp's row	stage	-
 0x5ffdff	game/Pets/HelperTable.cpp	DrawHelper	the helper's Chaos Castle fade on every draw, whose amount is ChaosCastleAlpha.cpp's row; the Guardian Angel's glow takes its rand() on every draw	stage	-
-0x445230	game/Pets/HelperTable.cpp	DrawHelpers	the helpers drawn as the step left them, or a projected copy between original frames	none	-
+0x445230	game/Pets/HelperTable.cpp	DrawHelpers	the helpers drawn as the step left them	none	-
 0x4eb620	game/Scenes/GameStepStages.cpp	StartTheFrame	the skill delays count the ms of timeGetTime() since the last frame start, no amount per step	none	-
 0x638640	game/Scenes/GameStepStages.cpp	FollowTheLostConnection	the disconnect window on a failed session, once	none	-
 0x623e70	game/Scenes/GameStepStages.cpp	StepTheDialogs	the dialogs on the step's input, with no amount of their own	none	-
@@ -329,7 +329,6 @@ address	file	function	what	class	test
 0x52df00	game/Effects/GroundEffectDrawing.cpp	DrawColoredDecal	the 0x61e/7's turn per drawn frame	rate	-
 0x52d279	game/Effects/GameModelEffectDrawing.cpp	SpinTheItem	the 0xf4 item's spin per drawn frame	rate	GameSpecialModelEffectsTest.AtSixtyTheSpinningItemSpinsAsFastInTheSameTime
 0x52e010	game/Effects/GroundEffectDrawing.cpp	DrawColoredDecal	the 0x61e/6 and /8 shedding their /7 and /9 by their lives, looked at once per drawn frame	hidden-counter	-
-0x52dc20	game/Effects/GroundEffectFrame.cpp	GroundEffectFrame::Draw	the ground effects as the step left them on every draw, or replayed from the last original frame's copy between them	none	-
 0x50ccb5	game/Actors/Drawing/GameCharacters.cpp	HeroBodyColor	the own record's access for the hero's color, once per drawn frame	hidden-counter	-
 0x505820	game/Actors/Drawing/GameCharacters.cpp	ScanTheActor	the full set's scan and its record access, once per drawn frame	hidden-counter	-
 0x509340	game/Actors/Drawing/GameCharacters.cpp	DrawTheTail	the body's pose and the shared model's place, kept on every draw	none	-
@@ -338,12 +337,12 @@ address	file	function	what	class	test
 0x510ea9	game/Actors/Drawing/GameCharacters.cpp	DrawThePool	the siege blessing's particles by the logic step count, once per drawn frame	hidden-counter	-
 0x510d00	game/Actors/Drawing/GameCharacters.cpp	DrawGameCharacters	the pool, drawn once per draw; at the original pace a draw of two frames draws and discards the first	none	-
 0x505820	game/Actors/FullSetScan.cpp	ScanTheDrawnCharacter	the full set's scan in the login and the selection, once per drawn frame	hidden-counter	-
-0x497c10	game/Messenger/LetterPortrait.cpp	DrawTheLetterPortrait	the portrait's own step on every draw with the world's time, or a projected copy between original frames; its amounts are CharacterStep.cpp's rows	stage	-
-0x497c10	game/Scenes/GameInterfacePass.cpp	LetterPortraitDrawOf	the portrait's pace, once per draw on an original frame	none	-
+0x497c10	game/Messenger/LetterPortrait.cpp	DrawTheLetterPortrait	the portrait's own step on every draw with the world's time; its amounts are CharacterStep.cpp's rows	stage	-
+0x497c10	game/Scenes/GameInterfacePass.cpp	LetterPortraitDrawOf	the portrait's pace, once per draw	none	-
 0x635ae0	game/Scenes/GameDrawStages.cpp	CameraOfTheFrame	the camera's step on every draw with the world's time	stage	-
 0x5fb570	game/Scenes/GameDrawStages.cpp	PolygonOfTheFrame	the terrain polygon the frame's camera leaves, on every draw	none	-
 0x63750d	game/Scenes/GameSceneTail.cpp	RunTheEyePasses	the tail's passes on every draw; their emissions are rows of their own	none	-
-0x600436	game/Monsters/Drawing/MonsterDrawing.cpp	DrawTheBodyCases	the body's cases on every draw with the world's joints, or a projected copy between original frames; their emissions are MonsterBody*.cpp's rows	stage	-
+0x600436	game/Monsters/Drawing/MonsterDrawing.cpp	DrawTheBodyCases	the body's cases on every draw with the world's joints; their emissions are MonsterBody*.cpp's rows	stage	-
 0x416a20	game/Pets/DarkSpirit.cpp	SpreadTheRavensStep	what the raven's step on a 40 ms mark moved, turned and animated, kept a step's share at a time; perched or after the jump, where the step left it	rate	DarkSpiritTest.AtSixtyTheRavenFliesInEveryStep
 0x416a20	game/Pets/DarkSpirit.cpp	GoOnWithTheRavensStep	between two marks the raven goes on with a step's share of the last change, or sits on the shoulder	rate	DarkSpiritTest.AtSixtyTheRavenFliesInEveryStep
 0x416a20	game/Session/CharacterStepHooks.cpp	CharacterStepHooks::StepTheRaven	the raven's step (its states, rand() draws, spark and shout) on the 40 ms marks, its go-on between them	hidden-counter	DarkSpiritTest.AtSixtyTheRavenFliesInEveryStep
@@ -363,3 +362,4 @@ address	file	function	what	class	test
 0x46a984	game/Ui/SlideBanner.cpp	Scroll	the banner's scroll, its speed per drawn frame	rate	SlideBannerTest.AtSixtyTheTextScrollsAsFarInTheSameTime
 0x46a5a0	game/Ui/SlideBanner.cpp	FadeTheQueue	the banner's fade out, 30 of opacity per drawn frame down to 0	rate	SlideBannerTest.AtSixtyTheBandFadesInInTheSameTime
 0x46a6ed	game/Ui/SlideBanner.cpp	FadeTheQueue	the banner's fade in, 30 of opacity per drawn frame up to 205	rate	SlideBannerTest.AtSixtyTheBandFadesInInTheSameTime
+0x65dcd0	game/Hud/MapBanner.cpp	StepTheMapBanner	the map name banner's fade in and out, 0.015 of alpha per drawn frame	rate	MapBannerTest.AtSixtyTheBannerFadesInAndOutInTheSameTime

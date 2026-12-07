@@ -990,21 +990,14 @@ TEST_F(GameHangingTest, AGameMasterCarriesTheSignOnBone20)
 }
 
 // The layer stays in the record: with +0x360 at 5 and without being a GM it is still drawn, and 0x4ec200 advances it
-// 0.5 per original frame (between frames, as it was left). Without a layer and with the 5 of an earlier GM, it creates
-// it again (Q-C301).
+// 0.5 per frame. Without a layer and with the 5 of an earlier GM, it creates it again (Q-C301).
 TEST_F(GameHangingTest, TheSignStaysInTheRecordAndAdvancesOnlyOnOriginalFrames)
 {
     const HangingModels models({MuSign});
     m_actor.byte360 = 5;
     m_actor.layer = Client::Kernel::GameMasterLayer{.animation = {.action = 1}};
     GameHangingPass pass = Pass(models);
-    pass.originalFrame = false;
 
-    ASSERT_TRUE(Client::Actors::Drawing::DrawGameHanging(m_actor, pass).HasValue());
-    ASSERT_TRUE(m_actor.layer.has_value());
-    EXPECT_EQ(m_actor.layer->animation.frame, 0.0f);
-
-    pass.originalFrame = true;
     ASSERT_TRUE(Client::Actors::Drawing::DrawGameHanging(m_actor, pass).HasValue());
     ASSERT_TRUE(m_actor.layer.has_value());
     EXPECT_EQ(m_actor.layer->animation.action, 1);
@@ -1058,8 +1051,8 @@ TEST_F(GameHangingTest, TheSiegeLayersAreLeftAloneWithoutTheSiege)
 }
 
 // 0x414470 and 0x5ffdf0 in Chaos Castle: without the hero's +0x1a1 the layer is drawn as in another map; with it, each
-// original frame lowers the stored alpha by 0.15f (an intermediate draw does not), draws it with that alpha and, when
-// it drops below 0.01, neither poses nor draws it.
+// frame lowers the stored alpha by 0.15f, draws it with that alpha and, when it drops below 0.01, neither poses nor
+// draws it.
 TEST_F(GameHangingTest, TheSignFadesInChaosCastleWithTheHerosFlag)
 {
     const HangingModels models({MuSign});
@@ -1074,10 +1067,6 @@ TEST_F(GameHangingTest, TheSignFadesInChaosCastleWithTheHerosFlag)
     EXPECT_EQ(m_batch.Vertices().size(), 6u);
 
     pass.heroByte1a1 = 1;
-    pass.originalFrame = false;
-    ASSERT_TRUE(Client::Actors::Drawing::DrawGameHanging(m_actor, pass).HasValue());
-    EXPECT_EQ(m_actor.layer->alpha, 1.0f);
-    pass.originalFrame = true;
     float expected = 1.0f;
     for (int frame = 0; frame < 6; ++frame)
     {
@@ -1288,20 +1277,4 @@ TEST_F(GameHangingTest, AMonsterSkipsTheBackTheLayerAndTheEventWeapon)
     EXPECT_EQ(m_random.State(), AfterRandoms(3));
 }
 
-// Between original frames (0x509340 with the animation as it was left), what hangs does not advance.
-TEST_F(GameHangingTest, BetweenOriginalFramesTheHangingAnimationDoesNotAdvance)
-{
-    const HangingModels models({Helper02});
-    m_actor.pet.model = Helper02;
-    m_actor.pet.animation = {.action = 1, .frame = 0.25f, .previousAction = 0, .previousKey = 0};
-    GameHangingPass pass = Pass(models);
-    pass.originalFrame = false;
-
-    ASSERT_TRUE(Client::Actors::Drawing::DrawGameHanging(m_actor, pass).HasValue());
-    EXPECT_EQ(m_actor.pet.animation.frame, 0.25f);
-
-    pass.originalFrame = true;
-    ASSERT_TRUE(Client::Actors::Drawing::DrawGameHanging(m_actor, pass).HasValue());
-    EXPECT_EQ(m_actor.pet.animation.frame, 0.75f);
-}
 } // namespace

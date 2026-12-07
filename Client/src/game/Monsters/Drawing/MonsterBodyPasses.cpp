@@ -81,9 +81,7 @@ Result DrawMeshPass(MonsterBodyModel& model, std::int16_t mesh, std::uint32_t fl
 
 void RequestBodySound(MonsterBodyFrame& frame, Audio::SoundId sound)
 {
-    // 0x41ed10 (CL10): the sound is recorded; between original frames it is not requested.
-    if (!frame.originalFrame)
-        return;
+    // 0x41ed10 (CL10): the sound is recorded.
     if (frame.soundRequest)
     {
         frame.soundRequest(sound);

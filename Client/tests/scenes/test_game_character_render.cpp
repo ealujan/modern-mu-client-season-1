@@ -44,7 +44,6 @@
 
 #include <array>
 #include <bit>
-#include <chrono>
 #include <cstddef>
 #include <cstdint>
 #include <limits>
@@ -77,35 +76,6 @@ std::uint32_t AfterRandoms(std::size_t count)
 
 // Closing the hero's own record spends 3848 rand() (0x50ccb5..0x50d219).
 constexpr std::size_t OwnRecordRandoms = 3848;
-
-void ExpectSameCloths(std::span<const Client::Models::Cloth> actual, std::span<const Client::Models::Cloth> expected)
-{
-    ASSERT_EQ(actual.size(), expected.size());
-    for (std::size_t cloth = 0; cloth < actual.size(); ++cloth)
-    {
-        SCOPED_TRACE(cloth);
-        EXPECT_EQ(actual[cloth].Flags(), expected[cloth].Flags());
-        EXPECT_EQ(actual[cloth].Wind(), expected[cloth].Wind());
-        ASSERT_EQ(actual[cloth].Particles().size(), expected[cloth].Particles().size());
-        for (std::size_t particle = 0; particle < actual[cloth].Particles().size(); ++particle)
-        {
-            SCOPED_TRACE(particle);
-            const auto& a = actual[cloth].Particles()[particle];
-            const auto& b = expected[cloth].Particles()[particle];
-            EXPECT_EQ(a.position, b.position);
-            EXPECT_EQ(a.velocity, b.velocity);
-            EXPECT_EQ(a.force, b.force);
-            EXPECT_EQ(a.anchored, b.anchored);
-            EXPECT_EQ(a.corrections, b.corrections);
-            EXPECT_EQ(a.correction, b.correction);
-        }
-        ASSERT_EQ(actual[cloth].Spheres().size(), expected[cloth].Spheres().size());
-        for (std::size_t sphere = 0; sphere < actual[cloth].Spheres().size(); ++sphere)
-        {
-            EXPECT_EQ(actual[cloth].Spheres()[sphere].world, expected[cloth].Spheres()[sphere].world);
-        }
-    }
-}
 
 class CharacterModels final : public Client::Models::IModelLibrary
 {
@@ -223,7 +193,6 @@ protected:
         return {.dynamicLighting = m_light.get(),
                 .clothWorld = &m_clothWorld,
                 .frameClock = Client::Core::Duration{},
-                .originalFrames = 1,
                 .sprites = &m_sprites,
                 .poseCarry = &m_carry,
                 .worldModels = &m_models,
@@ -373,19 +342,6 @@ TEST_F(GameCharacterRenderTest, ABackSwordHangsFromTheWingsBoneWithTheFlagPlacem
     EXPECT_EQ(actor.byte38eAccesses, 0);
     EXPECT_EQ(m_clothWorld.random.State(), AfterRandoms(OwnRecordRandoms + 3));
 }
-TEST_F(GameCharacterRenderTest, BetweenOriginalFramesTheDrawDoesNotRepeatTheRecordOrAttachmentRandoms)
-{
-    Player(0);
-    GameCharacterPass pass = Pass();
-    pass.originalFrames = 0;
-
-    const auto result = Client::Actors::Drawing::DrawGameCharacters(m_batch, m_models, *m_world, pass);
-
-    ASSERT_TRUE(result.HasValue()) << result.Error();
-    EXPECT_EQ(m_clothWorld.random.State(), 1u);
-    EXPECT_EQ(m_batch.Vertices().size(), 6u);
-}
-
 TEST_F(GameCharacterRenderTest, The401stPoolRecordIsNotPartOfThe400CharacterDraw)
 {
     Player(400);
@@ -412,22 +368,6 @@ TEST_F(GameCharacterRenderTest, OutsideTheSafeZoneTheSwordHangsFromTheRightHandB
     EXPECT_EQ(m_batch.Vertices()[6].position, glm::vec3(150.0f, 150.0f, 43.0f));
     EXPECT_EQ(actor.hands[0].animation.action, 0);
     EXPECT_EQ(m_clothWorld.random.State(), AfterRandoms(OwnRecordRandoms + 5));
-}
-
-TEST_F(GameCharacterRenderTest, BetweenOriginalFramesTheHangingIsDrawnWithoutChangingTheActor)
-{
-    ActorState& actor = Player(0);
-    actor.hands[0].model = 0x212;
-    GameCharacterPass pass = Pass();
-    pass.originalFrames = 0;
-
-    const auto result = Client::Actors::Drawing::DrawGameCharacters(m_batch, m_models, *m_world, pass);
-
-    ASSERT_TRUE(result.HasValue()) << result.Error();
-    ASSERT_EQ(m_batch.Vertices().size(), 9u);
-    EXPECT_EQ(m_batch.Vertices()[6].position, glm::vec3(130.0f, 155.0f, 97.0f));
-    EXPECT_EQ(actor.wings.bone, 0);
-    EXPECT_EQ(m_clothWorld.random.State(), 1u);
 }
 
 // Without the global pose buffer, what hangs stops in 0x509340 with the body already drawn.
@@ -777,62 +717,6 @@ TEST_F(GameCharacterRenderTest, SoccerDressesTheCurrentGuildNamesAndTheSecondTea
     const auto cut = draw();
     ASSERT_FALSE(cut.HasValue());
     EXPECT_NE(cut.Error().find("0x50cac6"), std::string::npos);
-}
-
-TEST_F(GameCharacterRenderTest, ZeroOriginalFramesDoNotCreateFirstUseClassThreeOrFourCloths)
-{
-    for (const std::uint8_t characterClass : std::array<std::uint8_t, 2>{3, 4})
-    {
-        SCOPED_TRACE(static_cast<int>(characterClass));
-        Player(0).characterClass = characterClass;
-        m_clothWorld.random = Client::Crt::CrtRandom{1};
-        std::array<Client::Actors::Drawing::CharacterCloth, 401> cloths;
-        Client::Particles::FrameSprites sprites;
-        GameCharacterPass pass = Pass();
-        pass.originalFrames = 0;
-        pass.cloths = cloths;
-        pass.sprites = &sprites;
-        m_batch.Begin(Client::Render::Pass3D{});
-
-        const auto result = Client::Actors::Drawing::DrawGameCharacters(m_batch, m_models, *m_world, pass);
-
-        ASSERT_TRUE(result.HasValue()) << result.Error();
-        EXPECT_EQ(cloths[0].Count(), 0);
-        EXPECT_TRUE(cloths[0].Cloths().empty());
-        EXPECT_TRUE(cloths[0].Flares().empty());
-        EXPECT_FALSE(sprites.Any());
-        EXPECT_EQ(m_clothWorld.random.State(), 1u);
-        EXPECT_EQ(m_batch.Vertices().size(), 6u);
-    }
-}
-
-TEST_F(GameCharacterRenderTest, ZeroOriginalFramesDrawExistingClothsWithoutChangingPhysicsInOncePerDrawMode)
-{
-    for (const std::uint8_t characterClass : std::array<std::uint8_t, 2>{3, 4})
-    {
-        SCOPED_TRACE(static_cast<int>(characterClass));
-        Player(0).characterClass = characterClass;
-        std::array<Client::Actors::Drawing::CharacterCloth, 401> cloths;
-        GameCharacterPass pass = Pass();
-        pass.cloths = cloths;
-        ASSERT_TRUE(Client::Actors::Drawing::DrawGameCharacters(m_batch, m_models, *m_world, pass).HasValue());
-        const auto initial = cloths[0].Cloths();
-        ASSERT_FALSE(initial.empty());
-        const std::vector<Client::Models::Cloth> before(initial.begin(), initial.end());
-        const std::uint32_t random = m_clothWorld.random.State();
-        const std::uint8_t count = cloths[0].Count();
-        pass.originalFrames = 0;
-        pass.frameClock = std::chrono::seconds{1};
-        m_batch.Begin(Client::Render::Pass3D{});
-
-        const auto result = Client::Actors::Drawing::DrawGameCharacters(m_batch, m_models, *m_world, pass);
-
-        ASSERT_TRUE(result.HasValue()) << result.Error();
-        EXPECT_EQ(cloths[0].Count(), count);
-        ExpectSameCloths(cloths[0].Cloths(), before);
-        EXPECT_EQ(m_clothWorld.random.State(), random);
-        EXPECT_GT(m_batch.Vertices().size(), 6u);
-    }
 }
 
 TEST_F(GameCharacterRenderTest, MissingClothKeepsTheShadowPartsScanAndHeroLightPrefix)

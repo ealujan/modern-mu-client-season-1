@@ -787,9 +787,7 @@ Core::Expected<void, std::string> DrawThePortraitModel(LetterPortrait& portrait,
                                           .world = resources.world,
                                           .random = characters.clothWorld->random,
                                           .frameClock = characters.frameClock,
-                                          .originalFrame = true,
                                           .onPose = draw.onHelperPose,
-                                          .publishProjectedPose = true,
                                           .posedMeshes = draw.posedMeshes,
                                           .scene = Kernel::SceneId::Game,
                                           .lighting = characters.dynamicLighting,
@@ -803,7 +801,7 @@ Core::Expected<void, std::string> DrawThePortraitModel(LetterPortrait& portrait,
     auto drawn = Pets::DrawTheHelperOutsideTheTable(portrait.helper, portrait.actor, helpers);
     if (drawn.HasValue())
         drawn = Actors::Drawing::DrawCharacterOutsideThePool(draw.batch, resources.models, resources.world,
-                                                             portrait.actor, portrait.cloth, characters, true);
+                                                             portrait.actor, portrait.cloth, characters);
     // 0x4959dd..0x495a0c: the matrices and the screen viewport (0x620d10(0, 0, W, H)), which the 2D batch sets on its
     // own.
     if (draw.flushModels)

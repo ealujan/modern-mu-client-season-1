@@ -135,8 +135,6 @@ Result PairedGlow(const DrawnObject& object, float time, const ItemDrawContext& 
 Result Joint(const DrawnObject& object, const ItemDrawContext& context, glm::vec3& first, glm::vec3& second,
              std::int32_t type, std::int32_t subtype, float scale)
 {
-    if (!context.originalFrame)
-        return {};
     if (!context.createJoint)
         return Core::Unexpected(std::string("530860: falta el creador de joints del brillo"));
     auto angles = object.transform.angles;

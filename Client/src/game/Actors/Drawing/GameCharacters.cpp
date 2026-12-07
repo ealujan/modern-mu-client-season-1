@@ -139,29 +139,28 @@ glm::vec3 HeroColor(std::uint8_t bits)
     return color;
 }
 
-glm::vec3 HeroBodyColor(Kernel::WorldState& world, Crt::CrtRandom& random, bool originalFrame)
+glm::vec3 HeroBodyColor(Kernel::WorldState& world, Crt::CrtRandom& random)
 {
-    if (!originalFrame || !world.Time().DrawnFrame()) // 0x50ccb5
+    if (!world.Time().DrawnFrame()) // 0x50ccb5
         return HeroColor(world.OwnCharacter().speedAdjustBits);
     // 0x50ccb5..0x50d219: one access, even with all the bits off, once per drawn frame.
     const Models::LogicalAccess access(world.OwnRecordDepth(), random, Models::OwnRecordCloseRandoms);
     return HeroColor(world.OwnCharacter().speedAdjustBits);
 }
 
-FullSetScan ScanTheActor(Kernel::WorldState& world, const Kernel::ActorState& actor, Crt::CrtRandom& random,
-                         bool originalFrame)
+FullSetScan ScanTheActor(Kernel::WorldState& world, const Kernel::ActorState& actor, Crt::CrtRandom& random)
 {
     // 0x50c913: with +0x3e4 (the cards' portrait), without 0x505820 or a set: the globals stay the last one's and the
     // tail does not read them without the set.
     if (actor.byte3e4 != 0)
         return FullSetScan{};
-    if (originalFrame && world.Time().DrawnFrame()) // 0x505820
+    if (world.Time().DrawnFrame()) // 0x505820
     {
         FullSetScan scan = ScanFullSet(ScannedCharacterOf(actor), world.OwnCharacter(), world.OwnRecordDepth(), random);
         world.FullSetScan() = scan.globals;
         return scan;
     }
-    // A draw between frames does not consume or publish the original's scan again.
+    // A draw between drawn frames does not consume or publish the original's scan again.
     std::uint8_t depth = 1;
     Crt::CrtRandom copy = random;
     return ScanFullSet(ScannedCharacterOf(actor), world.OwnCharacter(), depth, copy);
@@ -431,14 +430,14 @@ Core::Expected<void, std::string> DrawTheGuildMark(Render::ModelBatch& batch, co
 }
 
 Core::Expected<glm::vec3, std::string> LightTheBody(Kernel::WorldState& world, Kernel::ActorState& actor,
-                                                    std::size_t slot, const GameCharacterPass& pass, bool originalFrame)
+                                                    std::size_t slot, const GameCharacterPass& pass)
 {
     if (pass.dynamicLighting == nullptr)
         return Core::Unexpected<std::string>("0x50cc55: falta el buffer dinámico de luz del terreno para 0x50ba30");
     const glm::vec3 terrainLight = Terrain::LightAt(*pass.dynamicLighting, actor.position.x, actor.position.y);
     actor.drawnLight = terrainLight + actor.light;
     if (slot == world.HeroIndex())
-        actor.drawnLight = HeroBodyColor(world, pass.clothWorld->random, originalFrame);
+        actor.drawnLight = HeroBodyColor(world, pass.clothWorld->random);
     return terrainLight;
 }
 
@@ -497,7 +496,7 @@ Core::Expected<void, std::string> DrawTheBody(Render::ModelBatch& batch, const M
     return {};
 }
 
-// The draw of one character: where, with what and in which frame.
+// The draw of one character: where and with what.
 struct OneCharacterDraw
 {
     Render::ModelBatch& batch;
@@ -505,7 +504,6 @@ struct OneCharacterDraw
     Kernel::WorldState& world;
     const GameCharacterPass& pass;
     Maps::MapId map{};
-    bool originalFrame = false;
 };
 
 Core::Expected<void, std::string> DrawTheRavenOf(Kernel::ActorState& drawn, const OneCharacterDraw& draw,
@@ -527,7 +525,6 @@ Core::Expected<void, std::string> DrawTheRavenOf(Kernel::ActorState& drawn, cons
                                               .frameClock = draw.pass.frameClock,
                                               .map = draw.map,
                                               .heroByte1a1 = draw.world.Hero().byte1a1,
-                                              .originalFrame = draw.originalFrame,
                                               .random = &random,
                                               .particles = draw.pass.particles,
                                               .worldClock = worldClock,
@@ -536,8 +533,7 @@ Core::Expected<void, std::string> DrawTheRavenOf(Kernel::ActorState& drawn, cons
 }
 
 // 0x50db57..0x510ac2 on the body already posed: what hangs, the effects, in the game (`gameScene`) 0x510ef0, and
-// the raven. Between original frames, on a copy of the character and of the rand(): what hangs and the counters
-// stay as the last frame left them. `modelOrigin` is the position 0x6001b0 copied to the 0x20a's record
+// the raven. `modelOrigin` is the position 0x6001b0 copied to the 0x20a's record
 // (0x600247..0x600256, at 0x50bbf7), before the guards and the shadow's floor (0x50bcaf): nothing writes it again
 // inside 0x50ba30 and the tail reads it with 0x4ec110 on [ebp−0x14] (0x50ba7f).
 Core::Expected<void, std::string> HangTheItems(Kernel::ActorState& drawn, const OneCharacterDraw& draw,
@@ -563,7 +559,6 @@ Core::Expected<void, std::string> HangTheItems(Kernel::ActorState& drawn, const 
                                       .heroByte1a1 = draw.world.Hero().byte1a1,
                                       .siegeActive = draw.world.CastleFlags().siegeActive,
                                       .logicSteps = draw.pass.clothWorld->logicSteps,
-                                      .originalFrame = draw.originalFrame,
                                       .time = &draw.world.Time(),
                                       .guild = &draw.world.GuildDirectory(),
                                       .modelOrigin = modelOrigin};
@@ -573,28 +568,20 @@ Core::Expected<void, std::string> HangTheItems(Kernel::ActorState& drawn, const 
 Core::Expected<void, std::string> DrawTheTail(Render::ModelBatch& batch, const Models::IModelLibrary& models,
                                               Kernel::WorldState& world, Kernel::ActorState& actor, std::size_t slot,
                                               const DrawnCharacter& character, const GameCharacterPass& pass,
-                                              const FullSetScan& scan, const glm::vec3& modelOrigin, bool originalFrame,
-                                              bool gameScene)
+                                              const FullSetScan& scan, const glm::vec3& modelOrigin, bool gameScene)
 {
     const std::vector<Math::BoneTransform> body = PoseCharacterBody(models, character);
     // 0x509340 poses in the own bones (+0x120), which the next step reads (0x506d25, the Atlans bubble). Before that,
     // 0x6001b0 copies the scale and the position to Player.bmd's shared model, with the alpha from 0.01; the raven
     // reads them in the safe zone (Q-C412).
-    if (originalFrame)
-    {
-        actor.bodyPose = body;
-        if (actor.alpha >= Kernel::PlayerModelAlpha)
-            world.PlacePlayerModel(actor, modelOrigin);
-    }
-    std::optional<Kernel::ActorState> projectedActor;
-    std::optional<Crt::CrtRandom> projectedRandom;
-    Kernel::ActorState& drawn = originalFrame ? actor : projectedActor.emplace(actor);
-    Crt::CrtRandom& random = originalFrame ? pass.clothWorld->random : projectedRandom.emplace(pass.clothWorld->random);
+    actor.bodyPose = body;
+    if (actor.alpha >= Kernel::PlayerModelAlpha)
+        world.PlacePlayerModel(actor, modelOrigin);
+    Crt::CrtRandom& random = pass.clothWorld->random;
     const Maps::MapId map = world.CurrentMap();
     const float worldClock = static_cast<float>(std::chrono::duration<double, std::milli>(pass.frameClock).count());
-    const OneCharacterDraw draw{
-        .batch = batch, .models = models, .world = world, .pass = pass, .map = map, .originalFrame = originalFrame};
-    if (auto hung = HangTheItems(drawn, draw, body, random, modelOrigin); !hung.HasValue())
+    const OneCharacterDraw draw{.batch = batch, .models = models, .world = world, .pass = pass, .map = map};
+    if (auto hung = HangTheItems(actor, draw, body, random, modelOrigin); !hung.HasValue())
         return hung;
     const GameCharacterEffectsPass effectsPass{.body = body,
                                                .random = random,
@@ -612,43 +599,15 @@ Core::Expected<void, std::string> DrawTheTail(Render::ModelBatch& batch, const M
                                                .map = map,
                                                .logicSteps = pass.clothWorld->logicSteps,
                                                .gameScene = gameScene,
-                                               .originalFrame = originalFrame,
                                                .modelOrigin = modelOrigin};
-    if (auto effects = DrawGameCharacterEffects(drawn, effectsPass); !effects.HasValue())
+    if (auto effects = DrawGameCharacterEffects(actor, effectsPass); !effects.HasValue())
         return effects;
-    return DrawTheRavenOf(
-        drawn,
-        {.batch = batch, .models = models, .world = world, .pass = pass, .map = map, .originalFrame = originalFrame},
-        random, worldClock, gameScene);
+    return DrawTheRavenOf(actor, draw, random, worldClock, gameScene);
 }
 
-// Between original frames, the z of the shadow's floor (0x50bc77..0x50bcbd) is the draw's, but it does not stay on the
-// character: the next step reads the one the last original frame left (ADR 0005). It gives it back on leaving the draw.
-class GroundBetweenFrames
-{
-public:
-    GroundBetweenFrames(Kernel::ActorState& actor, float z) : m_actor(actor), m_stepped(actor.position.z)
-    {
-        actor.position.z = z;
-    }
-    ~GroundBetweenFrames()
-    {
-        m_actor.position.z = m_stepped;
-    }
-    GroundBetweenFrames(const GroundBetweenFrames&) = delete;
-    GroundBetweenFrames& operator=(const GroundBetweenFrames&) = delete;
-    GroundBetweenFrames(GroundBetweenFrames&&) = delete;
-    GroundBetweenFrames& operator=(GroundBetweenFrames&&) = delete;
-
-private:
-    Kernel::ActorState& m_actor;
-    float m_stepped;
-};
-
-// The cloth's look and, in the frames that publish it, the pose of what hangs.
+// The cloth's look and the pose of what hangs.
 Core::Expected<void, std::string> DressTheCharacter(DrawnCharacter& character, Kernel::WorldState& world,
-                                                    const Kernel::ActorState& actor, const GameCharacterPass& pass,
-                                                    bool originalFrame)
+                                                    const Kernel::ActorState& actor, const GameCharacterPass& pass)
 {
     const Maps::MapId map = world.CurrentMap();
     const auto look = LookOfTheCloth(world, actor, map);
@@ -657,7 +616,7 @@ Core::Expected<void, std::string> DressTheCharacter(DrawnCharacter& character, K
     character.wearsCloth = look.Value().wears;
     character.clothColor = look.Value().color;
     // Only what hangs goes to the global buffer (0x68b181c) (0x509340); the body stays in its own (DrawTheTail).
-    if ((originalFrame || pass.publishProjectedPose) && pass.onPose)
+    if (pass.onPose)
         character.onPose = [global = pass.onPose](std::uint16_t model, std::span<const Math::BoneTransform> bones,
                                                   const Models::ObjectTransform& transform, bool translated)
         {
@@ -675,8 +634,8 @@ Core::Expected<void, std::string> DrawTheBodyAndTheTail(const OneCharacterDraw& 
         return decorated;
     if (draw.pass.clothWorld == nullptr)
         return Core::Unexpected<std::string>("0x50c91e: falta el flujo global de rand del scan de los personajes");
-    const FullSetScan scan = ScanTheActor(draw.world, actor, draw.pass.clothWorld->random, draw.originalFrame);
-    const auto terrainLight = LightTheBody(draw.world, actor, slot, draw.pass, draw.originalFrame);
+    const FullSetScan scan = ScanTheActor(draw.world, actor, draw.pass.clothWorld->random);
+    const auto terrainLight = LightTheBody(draw.world, actor, slot, draw.pass);
     if (!terrainLight.HasValue())
         return Core::Unexpected(terrainLight.Error());
     character.light = actor.drawnLight;
@@ -686,14 +645,13 @@ Core::Expected<void, std::string> DrawTheBodyAndTheTail(const OneCharacterDraw& 
         return supported;
     // 0x50db94: the light of what hangs (+0x3b4), the terrain's, the PKs' red or Blood Castle's.
     actor.drawnLight = HangingLightOf(actor, terrainLight.Value(), draw.map);
-    return DrawTheTail(draw.batch, draw.models, draw.world, actor, slot, character, draw.pass, scan, modelOrigin,
-                       draw.originalFrame, true);
+    return DrawTheTail(draw.batch, draw.models, draw.world, actor, slot, character, draw.pass, scan, modelOrigin, true);
 }
 
 // `slot` is its place in the pool, or ActorPoolSize outside it; `cloth`, its cloth.
 Core::Expected<void, std::string> DrawOne(Render::ModelBatch& batch, const Models::IModelLibrary& models,
                                           Kernel::WorldState& world, Kernel::ActorState& actor, std::size_t slot,
-                                          CharacterCloth* cloth, const GameCharacterPass& pass, bool originalFrame)
+                                          CharacterCloth* cloth, const GameCharacterPass& pass)
 {
     if ((actor.flags7c & HiddenCharacterFlag) != 0)
         return {};
@@ -709,48 +667,40 @@ Core::Expected<void, std::string> DrawOne(Render::ModelBatch& batch, const Model
     {
         if (pass.hooks == nullptr)
             return Core::Unexpected<std::string>("0x50ba30: no draw hooks for a monster or an NPC");
-        return pass.hooks->DrawTheMonster(batch, models, world, slot, pass, originalFrame);
+        return pass.hooks->DrawTheMonster(batch, models, world, slot, pass);
     }
     if (auto supported = CheckTheEarlyBranches(actor); !supported.HasValue())
         return supported;
     const Maps::MapId map = world.CurrentMap();
     DrawnCharacter character = CharacterToDraw(actor, slot, cloth, pass, map);
     character.time = &world.Time();
-    character.advanceCloth = originalFrame;
-    if (auto dressed = DressTheCharacter(character, world, actor, pass, originalFrame); !dressed.HasValue())
+    if (auto dressed = DressTheCharacter(character, world, actor, pass); !dressed.HasValue())
         return dressed;
     // 0x50bbf7: 0x6001b0 copies the position to the 0x20a's record (0x600247..0x600256) before the shadow's guards and
-    // its floor; the tail reads it from there (DrawTheTail). Between original frames, the step's, before
-    // GroundBetweenFrames borrows it.
+    // its floor; the tail reads it from there (DrawTheTail).
     const glm::vec3 modelOrigin = actor.position;
     // 0x50bc77..0x50bcbd: with the shadow, in Blood Castle the one that dies pushed drops to the terrain height before
     // 0x60cf70; the shadow, the body and what hangs go there, and the points of the tail's bones, from the earlier one.
-    // The write stays (0x50bcaf) only in an original frame.
-    std::optional<GroundBetweenFrames> projectedGround;
+    // The write stays (0x50bcaf).
     if (DrawsTheShadow(character))
     {
         const auto ground = ShadowGroundOf(pass, actor, map, 0x50bc9d);
         if (!ground.HasValue())
             return Core::Unexpected(ground.Error());
         character.object.position.z = ground.Value();
-        if (originalFrame)
-            actor.position.z = ground.Value();
-        else
-            projectedGround.emplace(actor, ground.Value());
+        actor.position.z = ground.Value();
     }
     DrawCharacter(batch, models, character, pass.frameClock, CharacterDrawPass::Shadow);
     // 0x50bcec: 0x60cf70 with the 0x20b copies the character's scale and position to it, already on the floor (the
-    // 0x632/0 and /1 read it on the floor, 0x53c1eb). Only in an original frame.
-    if (originalFrame && DrawsTheShadow(character))
+    // 0x632/0 and /1 read it on the floor, 0x53c1eb).
+    if (DrawsTheShadow(character))
         world.PlaceShadowModel(actor);
-    return DrawTheBodyAndTheTail(
-        {.batch = batch, .models = models, .world = world, .pass = pass, .map = map, .originalFrame = originalFrame},
-        actor, slot, character, modelOrigin);
+    return DrawTheBodyAndTheTail({.batch = batch, .models = models, .world = world, .pass = pass, .map = map}, actor,
+                                 slot, character, modelOrigin);
 }
 
 Core::Expected<void, std::string> DrawThePool(Render::ModelBatch& batch, const Models::IModelLibrary& models,
-                                              Kernel::WorldState& world, const GameCharacterPass& pass,
-                                              bool originalFrame)
+                                              Kernel::WorldState& world, const GameCharacterPass& pass)
 {
     const std::size_t hero = world.HeroIndex();
     for (std::size_t slot = 0; slot < DrawnActorCount; ++slot)
@@ -759,12 +709,12 @@ Core::Expected<void, std::string> DrawThePool(Render::ModelBatch& batch, const M
         if (SuppressTheHero(actor, slot == hero) || !actor.alive || !actor.seen)
             continue;
         CharacterCloth* cloth = slot < pass.cloths.size() ? &pass.cloths[slot] : nullptr;
-        if (auto drawn = DrawOne(batch, models, world, actor, slot, cloth, pass, originalFrame); !drawn.HasValue())
+        if (auto drawn = DrawOne(batch, models, world, actor, slot, cloth, pass); !drawn.HasValue())
             return Core::Unexpected(std::format("{}, en el personaje {}", drawn.Error(), slot));
         // 0x510ea9..0x510eb3: with the 0x20a, 0x42afe0, which only in map 30, with the siege and with +0x16c calls
         // 0x42ddb0(character, 380); without the siege it does nothing.
         if (world.CurrentMap() == Maps::CastleSiegeMap && actor.type == Tables::PlayerSkeletonModel &&
-            world.CastleFlags().siegeActive && actor.seen && originalFrame && world.Time().DrawnFrame()) // 0x510ea9
+            world.CastleFlags().siegeActive && actor.seen && world.Time().DrawnFrame()) // 0x510ea9
         {
             if (pass.clothWorld == nullptr || pass.particles == nullptr)
                 return Core::Unexpected(std::string("0x42de7f: faltan partículas o CRT para la bendición del asedio"));
@@ -813,29 +763,27 @@ void FinishTheCastleFrame(Kernel::CastleSiegeFlags* castleFlags, Data::Terrain::
 Core::Expected<void, std::string> DrawGameCharacters(Render::ModelBatch& batch, const Models::IModelLibrary& models,
                                                      Kernel::WorldState& world, const GameCharacterPass& pass)
 {
-    return DrawThePool(batch, models, world, pass, pass.originalFrames > 0);
+    return DrawThePool(batch, models, world, pass);
 }
 
 Core::Expected<void, std::string> DrawCharacterOutsideThePool(Render::ModelBatch& batch,
                                                               const Models::IModelLibrary& models,
                                                               Kernel::WorldState& world, Kernel::ActorState& actor,
-                                                              CharacterCloth& cloth, const GameCharacterPass& pass,
-                                                              bool originalFrame)
+                                                              CharacterCloth& cloth, const GameCharacterPass& pass)
 {
-    return DrawOne(batch, models, world, actor, Kernel::ActorPoolSize, &cloth, pass, originalFrame);
+    return DrawOne(batch, models, world, actor, Kernel::ActorPoolSize, &cloth, pass);
 }
 
 Core::Expected<void, std::string> DrawCharacterTail(Render::ModelBatch& batch, const Models::IModelLibrary& models,
                                                     Kernel::WorldState& world, Kernel::ActorState& actor,
                                                     std::size_t slot, const DrawnCharacter& character,
-                                                    const GameCharacterPass& pass, const FullSetScan& scan,
-                                                    bool originalFrame)
+                                                    const GameCharacterPass& pass, const FullSetScan& scan)
 {
     if (pass.clothWorld == nullptr)
         return Core::Unexpected<std::string>("0x50db57: falta el flujo global de rand de lo que cuelga");
     // The login and the selection are not in Blood Castle: the shadow's floor does not move z and the record has the
     // character's position.
-    return DrawTheTail(batch, models, world, actor, slot, character, pass, scan, actor.position, originalFrame, false);
+    return DrawTheTail(batch, models, world, actor, slot, character, pass, scan, actor.position, false);
 }
 
 Core::Expected<void, std::string> DrawGameCharacters(std::span<Kernel::ActorState> actors, std::size_t hero,

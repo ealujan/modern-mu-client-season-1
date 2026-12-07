@@ -17,6 +17,11 @@
 // 0x65dd70), which runs the fade (0x65dcd0). The rest of its .text stretch is MSVC6's std::map templates of +8 (the
 // red-black tree, its 0x24 nodes, operator[] and the destructors), which std::map covers, and the banner's
 // destructors, which MapBanner's covers (triage of the reference).
+namespace Client::Kernel
+{
+class StepTime;
+}
+
 namespace Client::Render
 {
 class ITextureStore;
@@ -71,8 +76,9 @@ GAME_API void ShowTheMapBanner(MapBanner& banner, Maps::MapId map);
 
 // 0x65dcd0, on each draw of 0x65dd70: comes in by 0.015 (0x6b8a24) until the x87 sum reaches 1 (0x6b87d4), where it
 // stays (2) with the alpha at 1; it stays until 5000 ms of timeGetTime (unsigned) pass and goes out (3) by 0.015 until
-// the sum reaches 0 (0x6b86a0), where it turns off with the alpha at 0. Saves the clock on each step.
-GAME_API void StepTheMapBanner(MapBanner& banner, std::uint32_t now);
+// the sum reaches 0 (0x6b86a0), where it turns off with the alpha at 0. Saves the clock on each step. The 0.015 is per
+// drawn frame: `time` gives each draw its share (ADR 0030).
+GAME_API void StepTheMapBanner(MapBanner& banner, std::uint32_t now, const Kernel::StepTime& time);
 
 // 0x65dd70: the 166 × 90 banner with UVs 0.6484375 × 0.703125 (0x621b60 without scaling the size or the position), at
 // x = (the world's width (0x5bb8d0) · rx − 166) · 0.5 and y = ry · 220, in screen pixels.

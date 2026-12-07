@@ -44,8 +44,6 @@ struct CrywolfObjectScene
     Effects::ModelEffects* effects = nullptr;
     // 0x5767b88: the world clock in ms.
     float worldClock = 0.0f;
-    // Whether the draw is from an original frame: only then do the random draws run.
-    bool originalFrame = true;
     // 0x5763538, the count of 0x6046a0.
     const std::int32_t* objectDrawCounter = nullptr;
     // The event's state (0x723c04), the altar's light and the HUD sand (0x576353c).
@@ -70,7 +68,7 @@ struct CrywolfObjectScene
 // from WorldObjects::DrawOf, in Body). With the 0x24, the model color at 0.4 and its RenderBody; with the 0xfa, at
 // (0; 0; 0.9). The 0x29 and the 0x38 draw the body with the color they bring; the 0x39, 0x47, 0x48, 0x49, 0x4a, 0x4d,
 // 0x4e and 0x51 leave without a body (Hidden). The others go on to 0x4339d0, which has nothing outside 0x171..0x1b4,
-// and 0x6002e0 draws their body. With an original frame, also, each type's random draws, before the common rand() of
+// and 0x6002e0 draws their body. Also each type's random draws, before the common rand() of
 // 0x602ef4: the 0x38 with the state at 0, a rand() for the light (rand() % 10000 · 0.0001f) and, with another at 0
 // modulo 3, effect 0x61d/3 (Effects::ModelEffects::CreateFadingDecal, with 4 at +0x8a); the 0x39 and the 0x47, with
 // rand() % 3 at 0, the spark 0x6ec/5 (and the 0x39, the smoke 0x5f2/21) with light (1, 1, 1), its scale and no owner;

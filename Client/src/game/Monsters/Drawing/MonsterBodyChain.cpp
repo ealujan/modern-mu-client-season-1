@@ -108,8 +108,7 @@ Result EmitWhenFading(MonsterBodyFrame& frame, std::uint32_t address)
     constexpr std::int32_t FadingParticles = 0x607;
     const Kernel::ActorState& actor = frame.actor;
     const Kernel::StepTime& time = frame.time != nullptr ? *frame.time : Kernel::OriginalStepTime();
-    if (actor.animation.action != DeathAction || actor.alpha >= Half || !frame.originalFrame ||
-        !time.DrawnFrame()) // 0x43ed6c
+    if (actor.animation.action != DeathAction || actor.alpha >= Half || !time.DrawnFrame()) // 0x43ed6c
         return {};
     const MonsterBodyModel& model = frame.model;
     const auto* found = model.models.Find(Models::ModelId{model.object.model});
@@ -171,24 +170,21 @@ Result StrikeTheGlow(MonsterBodyFrame& frame)
     Kernel::ActorState& actor = frame.actor;
     if (actor.byte110 != BlueStrike && actor.byte110 != GreenStrike)
         return {};
-    if (frame.originalFrame)
+    if (frame.effects == nullptr)
+        return Core::Unexpected(std::format("0x439dc5: faltan los efectos con modelo para los vértices del tipo "
+                                            "{:#x}",
+                                            actor.type));
+    MonsterBodyModel& model = frame.model;
+    const auto* found = model.models.Find(Models::ModelId{model.object.model});
+    if (found != nullptr)
     {
-        if (frame.effects == nullptr)
-            return Core::Unexpected(std::format("0x439dc5: faltan los efectos con modelo para los vértices del tipo "
-                                                "{:#x}",
-                                                actor.type));
-        MonsterBodyModel& model = frame.model;
-        const auto* found = model.models.Find(Models::ModelId{model.object.model});
-        if (found != nullptr)
-        {
-            const Actors::Drawing::VertexEffectCall call{
-                .mesh = StruckMesh, .type = Stones, .subtype = actor.byte110 == BlueStrike ? BlueStones : GreenStones};
-            if (auto emitted = Actors::Drawing::EmitVertexEffectsOf(
-                    *found, model.object.transform.scale, model.meshes, call,
-                    {.effects = frame.effects, .effectSpawner = frame.effectSpawner}, frame.random);
-                !emitted.HasValue())
-                return Core::Unexpected(std::format("0x439dc5: {}", emitted.Error()));
-        }
+        const Actors::Drawing::VertexEffectCall call{
+            .mesh = StruckMesh, .type = Stones, .subtype = actor.byte110 == BlueStrike ? BlueStones : GreenStones};
+        if (auto emitted = Actors::Drawing::EmitVertexEffectsOf(
+                *found, model.object.transform.scale, model.meshes, call,
+                {.effects = frame.effects, .effectSpawner = frame.effectSpawner}, frame.random);
+            !emitted.HasValue())
+            return Core::Unexpected(std::format("0x439dc5: {}", emitted.Error()));
     }
     actor.byte110 = 0;
     RequestBodySound(frame, StruckSound);
@@ -320,15 +316,11 @@ Result DrawKundun(MonsterBodyFrame& frame)
     if (dying && frameNumber > std::bit_cast<float>(0x416ccccdu) && actor.dword60 == Fallen)
     {
         // 0x43edff..0x43ee38: sound 0x1dd, +0x60 at 10 and mesh 0 with 2 and texture +0x58; 0x43ee3d..0x43ee7e: the
-        // shake; then 0x4ec110 over bone 0xc0/0x30 and the 0x124, 0x11d and 0x11e particles of 0x518cf0. The original
-        // draws once per frame, after 0 to N steps (ADR 0005): between original frames (a projected copy of Kundun)
-        // MuRet draws the mesh, but does not shake, drop the pieces or take their rand(), like the storm's creators.
+        // shake; then 0x4ec110 over bone 0xc0/0x30 and the 0x124, 0x11d and 0x11e particles of 0x518cf0.
         RequestBodySound(frame, Audio::SoundId{0x1dd});
         actor.dword60 = 10;
         if (auto drawn = DrawMeshPass(model, 0, BaseFlags, MeshArgsOf(actor)); !drawn.HasValue())
             return drawn;
-        if (!frame.originalFrame)
-            return {};
         if (auto shaken = Shake(frame, "0x43ee7e"); !shaken.HasValue())
             return shaken;
         return ScatterKundun(frame);
@@ -338,20 +330,15 @@ Result DrawKundun(MonsterBodyFrame& frame)
         // 0x43f182: +0x60 is not 0x5a, sound 0x1de; 0x43f195: +0x60 at 0x5a; 0x43f1a6..0x43f243: 0x56 rounds, each with
         // its rand() % 10, the angles (−10, 0, (r + 10) · i) and the point (x, y, z + 200), both on the stack, which
         // receive the 0x613/3 and the 0x6ee/3 (0x530860(type, point, point, angles, 3, no owner, 50, 0, 0, 0, −1)).
-        // Then the shake (0x43f249..0x43f269) and the body, which already has +0x60 at 0x5a. As in the 0x43edff branch,
-        // between original frames (the projected copy of Kundun, with +0x60 at 0x5a) MuRet draws the body, but does not
-        // release the rays, shake or take their rand(): the original does it once per frame.
+        // Then the shake (0x43f249..0x43f269) and the body, which already has +0x60 at 0x5a.
         RequestBodySound(frame, Audio::SoundId{0x1de});
         actor.dword60 = Fallen;
-        if (frame.originalFrame)
-        {
-            if (auto released =
-                    Kernel::MakingInAnOriginalFrame(frame.joints, [&frame] { return ReleaseKundunRays(frame); });
-                !released.HasValue())
-                return released;
-            if (auto shaken = Shake(frame, "0x43f269"); !shaken.HasValue())
-                return shaken;
-        }
+        if (auto released =
+                Kernel::MakingInAnOriginalFrame(frame.joints, [&frame] { return ReleaseKundunRays(frame); });
+            !released.HasValue())
+            return released;
+        if (auto shaken = Shake(frame, "0x43f269"); !shaken.HasValue())
+            return shaken;
     }
     if (actor.dword60 < Fallen)
         return {};

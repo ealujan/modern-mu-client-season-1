@@ -217,7 +217,7 @@ Core::Expected<void, std::string> DrawOne(Render::ModelBatch& batch, FaunaObject
             return pose;
     }
     Actors::Drawing::DrawObjectFromMeshes(batch, context.models, drawn, context.frameClock, context.carry.meshes);
-    // 0x446c35..0x446c80 are pure draws, also visible in the projection between native steps.
+    // 0x446c35..0x446c80: pure draws.
     if (bird && object.model == StormBird && object.counter == 1)
     {
         Actors::Drawing::DrawObjectFromMeshes(batch, context.models, drawn, context.frameClock, context.carry.meshes,
@@ -225,7 +225,7 @@ Core::Expected<void, std::string> DrawOne(Render::ModelBatch& batch, FaunaObject
         Actors::Drawing::DrawObjectFromMeshes(batch, context.models, drawn, context.frameClock, context.carry.meshes,
                                               Models::ShinePass::Chrome);
     }
-    if (bird && context.originalFrame)
+    if (bird)
     {
         auto extras = BirdExtras(object, context);
         if (!extras.HasValue())
@@ -238,35 +238,6 @@ Core::Expected<void, std::string> DrawOne(Render::ModelBatch& batch, FaunaObject
 Core::Expected<void, std::string> DrawPool(Render::ModelBatch& batch, std::span<FaunaObject> pool,
                                            FaunaDrawContext& context, bool birds)
 {
-    if (!context.originalFrame)
-    {
-        if (context.projectedCarry)
-        {
-            for (const auto& retained : pool)
-            {
-                FaunaObject object = retained;
-                if (!birds || object.model != InvisibleBird)
-                    object.angles.z = F32(static_cast<double>(object.angles.z) + QuarterTurn);
-                if (auto result = DrawOne(batch, object, context, birds); !result.HasValue())
-                    return result;
-            }
-            return {};
-        }
-        Kernel::PoseBuffer carry = context.carry;
-        FaunaDrawContext projected{context.fauna,   context.models,     context.terrain,    context.lighting,
-                                   context.polygon, context.cloth,      context.sprites,    carry,
-                                   context.map,     context.storm,      context.frameClock, context.particles,
-                                   false,           context.fixedHeight};
-        for (const auto& retained : pool)
-        {
-            FaunaObject object = retained;
-            if (!birds || object.model != InvisibleBird)
-                object.angles.z = F32(static_cast<double>(object.angles.z) + QuarterTurn);
-            if (auto result = DrawOne(batch, object, projected, birds); !result.HasValue())
-                return result;
-        }
-        return {};
-    }
     for (auto& object : pool)
     {
         const bool rotate = !birds || object.model != InvisibleBird;

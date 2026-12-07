@@ -806,11 +806,9 @@ Core::Expected<void, std::string> DrawHelper(Kernel::HelperState& helper, const 
         return Core::Unexpected(std::format("0x445260: el dibujo del ayudante {:#x} no está portado", helper.type));
     }
     helper.scale = always ? PortraitHelperScale : DrawScaleOf(helper, context.scene);
-    // 0x602e90 → 0x5ffdf0: on maps 18 to 23, with the hero's +0x1a1, alpha drops 0.15f and is stored, once per original
-    // frame.
-    if (context.originalFrame)
-        helper.horse.alpha =
-            Kernel::ChaosCastlePoseAlpha(world.CurrentMap(), world.Hero().byte1a1, helper.horse.alpha, world.Time());
+    // 0x602e90 → 0x5ffdf0: on maps 18 to 23, with the hero's +0x1a1, alpha drops 0.15f and is stored.
+    helper.horse.alpha =
+        Kernel::ChaosCastlePoseAlpha(world.CurrentMap(), world.Hero().byte1a1, helper.horse.alpha, world.Time());
     // 0x5ffe2a..0x5ffe3b: below 0.01 (or unordered) it is not drawn.
     if (helper.horse.alpha >= DrawnAlpha)
     {
@@ -968,36 +966,13 @@ Core::Expected<void, std::string> DrawTheHelperOutsideTheTable(Kernel::HelperSta
 
 Core::Expected<void, std::string> DrawHelpers(const HelperDrawContext& context)
 {
-    Crt::CrtRandom projectedRandom = context.random;
-    const HelperDrawContext projected{context.batch,
-                                      context.models,
-                                      context.world,
-                                      projectedRandom,
-                                      context.frameClock,
-                                      true,
-                                      context.publishProjectedPose ? context.onPose : decltype(context.onPose){},
-                                      false,
-                                      context.posedMeshes,
-                                      context.scene,
-                                      context.lighting,
-                                      context.sprites,
-                                      context.worldClock,
-                                      context.effects,
-                                      context.particles,
-                                      context.systemTime,
-                                      context.globalPose,
-                                      context.trapezoid};
     for (Kernel::HelperState& helper : context.world.Helpers())
     {
         if (!helper.alive)
         {
             continue;
         }
-        Kernel::HelperState projectedHelper = helper;
-        const Kernel::ActorState& rider = context.world.Actors()[helper.rider];
-        auto drawn = context.originalFrame ? DrawHelper(helper, rider, false, context)
-                                           : DrawHelper(projectedHelper, rider, false, projected);
-        if (!drawn.HasValue())
+        if (auto drawn = DrawHelper(helper, context.world.Actors()[helper.rider], false, context); !drawn.HasValue())
         {
             return drawn;
         }

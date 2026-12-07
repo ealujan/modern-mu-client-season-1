@@ -88,8 +88,6 @@ struct DrawnCharacter
     // +0x376: the monster number (0xffff for a player). With 0x37, that monster's cloth (0x50c951,
     // WearsTheMonsterCloth).
     std::optional<std::uint16_t> monster;
-    // false between original frames: draws the current cloth without creating or simulating it.
-    bool advanceCloth = true;
     std::uint8_t map = 0;
     // bVar23 and the color of 0x50ba30 (0x50c929..0x50cc29) when the drawing knows them (the game, with the duel);
     // without them, WearsACloth with the class and the map, in white.
@@ -269,13 +267,12 @@ GAME_API void DrawObjectShadow(Render::ModelBatch& batch, const Models::IModelLi
                                const DrawnObject& object, std::span<const Models::SkinnedMesh> meshes, Maps::MapId map);
 
 struct ItemSpecialDrawContext;
-// Globals of 0x60b3d0 lent by the frame's owner and its projected scratch.
+// Globals of 0x60b3d0 lent by the frame's owner.
 struct ItemDrawContext
 {
     const ItemSpecialDrawContext* special = nullptr;
     float glowPulse = 0;
     std::map<std::uint16_t, std::int32_t>* selections = nullptr;
-    bool originalFrame = true;
     Kernel::ObjectModelStepState* modelState = nullptr;
     Maps::MapId map{};
     void* ownerContext = nullptr;
@@ -286,7 +283,7 @@ struct ItemDrawContext
     float* storedAlpha = nullptr;
     // 0x6c9dcc, the options' glow detail.
     std::uint8_t glowDetail = Models::DefaultGlowDetail;
-    // 0x60c6a5..0x60c6d0, an object with 0x1000 in an original frame: 0x518ac0(0x628, object, 5) and 0x518cf0(0x628,
+    // 0x60c6a5..0x60c6d0, an object with 0x1000 in a drawn frame: 0x518ac0(0x628, object, 5) and 0x518cf0(0x628,
     // +0x10, +0x1c, light, 5, object, −1, 0, 0, 0, 0) turn off the skull stack of the object and create it again with
     // the light 0x60b3d0 received. Bound by whoever knows the object; without it, such an object stops.
     std::function<Core::Expected<void, std::string>(const glm::vec3& light)> stackTheSkull{};

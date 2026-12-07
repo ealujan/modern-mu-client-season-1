@@ -6,7 +6,6 @@
 #include "Camera/GameCamera.h"
 #include "Core/PixelPoint.h"
 #include "Core/PixelSize.h"
-#include "Effects/GroundEffectFrame.h"
 #include "Guild/GuildMarks.h"
 #include "Joints/EffectSpawner.h"
 #include "Joints/JointPace.h"
@@ -84,7 +83,6 @@ struct GameFrame
     // timeGetTime(), for the skills' wait (CL9 milestone 4).
     bool frameStarts = true;
     std::optional<std::uint32_t> lastFrameStart;
-    Effects::GroundEffectFrame groundEffects;
     Particles::FrameSprites sprites;
     // What each joint's own step left for the draw, for the 60 FPS steps up to the next mark (Joints/JointPace.h).
     Joints::JointEmissions jointEmissions;

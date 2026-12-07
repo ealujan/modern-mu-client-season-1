@@ -564,16 +564,9 @@ void DrawTheCloth(const CharacterFrame& frame, std::span<const BoneTransform> bo
     const bool wears =
         character.wearsCloth.value_or(WearsACloth(appearance.characterClass, character.map) ||
                                       (character.monster && WearsTheMonsterCloth(*character.monster, character.map)));
-    if (character.advanceCloth)
-    {
-        character.cloth->Advance(frame.batch, wearer, clothBody, *character.clothWorld, character.map, frame.clock,
-                                 wears, character.clothColor,
-                                 character.time != nullptr ? *character.time : Kernel::OriginalStepTime());
-    }
-    else
-    {
-        character.cloth->DrawCurrent(frame.batch, wearer, clothBody, frame.clock, wears, character.clothColor);
-    }
+    character.cloth->Advance(frame.batch, wearer, clothBody, *character.clothWorld, character.map, frame.clock, wears,
+                             character.clothColor,
+                             character.time != nullptr ? *character.time : Kernel::OriginalStepTime());
     // The flares of the white helmet (0x455930), additive, in the frame's table.
     if (character.sprites != nullptr)
     {

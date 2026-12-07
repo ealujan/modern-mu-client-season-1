@@ -178,7 +178,6 @@ std::optional<Messenger::LetterPortraitDraw> LetterPortraitDrawOf(GameInterface&
                     if (!published.HasValue() && !poseFailure)
                         poseFailure = published.Error();
                 },
-                .publishProjectedPose = true,
                 .poseBones = [&frame](std::uint16_t)
                 { return std::span<const Math::BoneTransform>(FramePoseCarry(frame).bones); },
                 .worldModels = frame.worldModelsMap ? &frame.worldModels : nullptr,

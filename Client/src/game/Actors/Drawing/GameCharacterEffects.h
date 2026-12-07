@@ -78,7 +78,7 @@ struct GameCharacterEffectsPass
     // The frame's sprite table (0x5491e0). Needed only if a branch puts sprites.
     Particles::FrameSprites* sprites = nullptr;
     // The frame's particles (0x53fe70), joints (0x530860) and model effects (0x518cf0), for what the full set creates.
-    // Needed only if a branch creates, in an original frame.
+    // Needed only if a branch creates.
     Particles::Particles* particles = nullptr;
     std::span<Kernel::JointState> joints{};
     Effects::ModelEffects* effects = nullptr;
@@ -103,9 +103,6 @@ struct GameCharacterEffectsPass
     std::int32_t logicSteps = 0; // 0x7d3a0f0
     // 0x510a80: the scene (0x6d5dc8) is 5. In the login and the selection, 0x510ef0 does not run.
     bool gameScene = true;
-    // In an original frame the counters run and what is born in the durable tables; between frames, only the sprites,
-    // on a copy of the character and of the rand().
-    bool originalFrame = true;
     // +0x6c..+0x74 of the 0x20a ([ebp−0x14] of 0x50ba30): the position 0x6001b0 copied to it at 0x50bbf7, before the
     // guards and the floor of Blood Castle's shadow (0x50bcaf). 0x4ec110 translates the bones' points with it
     // (0x50eab0, 0x50f89b, 0x50fb16, 0x50fc37.., 0x50fe4c.., 0x510071.. and the guild's 0x51e121); the joints and
@@ -121,8 +118,7 @@ struct GameCharacterEffectsPass
 // of 0x505820, the 0x5ac sprites of the hands, the 0x6f1/3 particles of the boots from 0x182f to 0x1833 and, above +9,
 // the 0x60f/0 orbit and the 0x60f/0, 0x60f/0x12 and 0x610/7 joints (0x50fddb, with their rand() in order); and at the
 // end, only in scene 5 (0x510a80), 0x510ef0 with +0x369. There is no other scene gate: the game, the login and the
-// selection call it. Between frames, the sprites, the counter and the rand() calls that choose, on the copy of the
-// character and of the rand() the caller gives; what is born in the durable tables, only in an original frame.
+// selection call it.
 [[nodiscard]] GAME_API Core::Expected<void, std::string> DrawGameCharacterEffects(Kernel::ActorState& actor,
                                                                                   const GameCharacterEffectsPass& pass);
 
@@ -143,7 +139,6 @@ struct GameRavenPass
     Maps::MapId map{};
     // The hero's +0x1a1, which 0x5ffdf0 reads in maps 18 to 23.
     std::uint8_t heroByte1a1 = 0;
-    bool originalFrame = true;
     // The CRT's rand(), for 0x418920 (states 5 and 6). Without it, those states stop.
     Crt::CrtRandom* random = nullptr;
     // The world's particles (0x743a198) and their clock (DAT_05767b88), for the 0x5ac/6 of the shout (0x418a26).
@@ -176,8 +171,7 @@ GAME_API void MissTheView(Kernel::DarkSpirit& spirit);
 // the original's frames, 0x418920, which only does something in states 5 and 6 (those the A8 sets): 5 releases the
 // 0x5ac/1 joints, the 0x117/3 and the 0x113/0 in the tables of `world`, the shout of 6 the 0x5ac/6 particles of its
 // bones (DrawTheRavenAttack), and its end, the 0x613/0xd joints of the vertices of its mesh 1 (0x4ee770, EndTheShout).
-// It is drawn as the step left it, like the character. In an original frame it keeps the pose's bones for the step's
-// spark.
+// It is drawn as the step left it, like the character, and keeps the pose's bones for the step's spark.
 [[nodiscard]] GAME_API Core::Expected<void, std::string> DrawGameRaven(Kernel::ActorState& owner,
                                                                        const GameRavenPass& pass);
 } // namespace Client::Actors::Drawing

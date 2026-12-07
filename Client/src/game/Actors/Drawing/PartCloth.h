@@ -6,7 +6,6 @@
 #include "Models/Cloth.h"
 #include "Models/Skinning.h"
 #include "Render/TextureSlot.h"
-#include "Actors/Drawing/ClothCarry.h"
 #include "Kernel/StepTime.h"
 
 #include <cstdint>
@@ -55,11 +54,6 @@ public:
           std::span<Models::SkinnedMesh> meshes, const Models::ClothBody& body, Models::ClothWorld& world,
           std::uint8_t map, const Kernel::StepTime& time = Kernel::OriginalStepTime());
 
-    // A draw between frames of the original: without building or simulating it, its particles to its mesh of
-    // `meshes`, carried with its bone from the body of its last simulation to `body`. Without a cloth, nothing.
-    [[nodiscard]] PartClothFrame DrawCurrent(std::span<Models::SkinnedMesh> meshes,
-                                             const Models::ClothBody& body) const;
-
     // The record of `model` as the last grid built on it left it (0x4561d0 writes the model's record, and every later
     // draw of the part reads it, its outline included), or nullptr.
     [[nodiscard]] const Data::Models::Model* ModelOf(std::uint16_t model) const;
@@ -75,7 +69,6 @@ private:
     struct State
     {
         std::optional<Models::Cloth> cloth;
-        std::optional<SimulatedClothBody> simulatedBody;
         std::uint16_t writtenModel = 0;
         std::optional<Data::Models::Model> written;
     };
@@ -84,7 +77,7 @@ private:
                                                           Render::TextureSlot texture,
                                                           std::span<const Models::SkinnedMesh> meshes,
                                                           const Models::ClothBody& body);
-    void Write(std::span<Models::SkinnedMesh> meshes, const std::optional<ClothCarry>& carry) const;
+    void Write(std::span<Models::SkinnedMesh> meshes) const;
     [[nodiscard]] State& Held();
 
     std::unique_ptr<State> m_state;

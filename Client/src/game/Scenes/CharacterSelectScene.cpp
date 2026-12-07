@@ -1774,7 +1774,6 @@ void CharacterSelectScene::DrawInTheWorld(DrawFrame& draw, const Character& char
                                                            .joints = m_world.FrameTail().joints,
                                                            .effects = m_world.FrameEffects(),
                                                            .map = m_context.world->CurrentMap(),
-                                                           .originalFrame = true,
                                                            .glowDetail = m_context.world->GameUi().glowDetail,
                                                            .time = &Time()};
     Actors::Drawing::FillItemDrawContexts(special, itemContext, itemResources);
@@ -1807,10 +1806,8 @@ StageResult CharacterSelectScene::DrawTheHelpers(DrawFrame& draw)
             .world = *m_context.world,
             .random = m_world.FrameRandom(),
             .frameClock = canvas.frameClock,
-            .originalFrame = true,
             .onPose = [this, poseCarry](const Actors::Drawing::DrawnObject& object)
             { return Actors::Drawing::PublishPose(*poseCarry, m_models, object, true); },
-            .publishProjectedPose = true,
             .posedMeshes = [poseCarry]() { return std::span<const Models::SkinnedMesh>(poseCarry->meshes); },
             .scene = Kernel::SceneId::CharacterSelect,
             .lighting = &m_world.FrameLighting(),
@@ -2014,7 +2011,7 @@ void CharacterSelectScene::DrawTheTail(Render::Frame::SceneCanvas& canvas, Kerne
                                                   .hooks = &m_characterDrawHooks,
                                                   .effectSpawner = &m_effectSpawner};
     if (auto drawnTail =
-            Actors::Drawing::DrawCharacterTail(canvas.models, m_models, world, actor, slot, drawn, pass, scan, true);
+            Actors::Drawing::DrawCharacterTail(canvas.models, m_models, world, actor, slot, drawn, pass, scan);
         !drawnTail.HasValue())
         m_failure = std::format("{}, en el personaje {} de la selección", drawnTail.Error(), slot);
 }
@@ -2030,7 +2027,7 @@ Actors::FullSetScan CharacterSelectScene::ScanTheCharacter(const Kernel::Charact
         return {};
     }
     return Actors::ScanTheDrawnCharacter(*m_context.world, Actors::ScannedCharacterOf(appearance),
-                                         m_context.cloth->random, 1);
+                                         m_context.cloth->random);
 }
 
 void CharacterSelectScene::DrawTheMessages(Render::Frame::SceneCanvas& canvas)
