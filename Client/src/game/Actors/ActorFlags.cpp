@@ -129,7 +129,7 @@ Core::Expected<void, std::string> RemoveActorFlag(std::uint32_t mask, Kernel::Ac
     // 0x4e6a4f: the joint 0x10f/0 only on a player.
     case 0x100:
         Lower(actor.flags78, mask);
-        if (actor.type == Tables::PlayerSkeletonModel)
+        if (Tables::IsPlayerType(actor.type))
             KillJointsOf(world.DrawTail().joints, FlameJoint, &actor, 0);
         return {};
     // 0x4e6c23: with the bit in +0x78, types 0x204 to 0x208 subtract it from +0x7c, whether they have it or not
@@ -163,7 +163,7 @@ void SettleMonsterFlags(Kernel::ActorState& actor)
 {
     constexpr std::uint32_t Stunned = 0x100;
     constexpr std::uint32_t Frozen = 0x8;
-    if (actor.type == Tables::PlayerSkeletonModel)
+    if (Tables::IsPlayerType(actor.type))
         return;
     if ((actor.flags78 & Stunned) == Stunned)
     {

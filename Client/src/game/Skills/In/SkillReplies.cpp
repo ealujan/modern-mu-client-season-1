@@ -6,6 +6,7 @@
 #include "Crt/CrtRandom.h"
 #include "Kernel/CharacterClass.h"
 #include "Maps/MapId.h"
+#include "Tables/ModelSlot.h"
 #include "Tables/PlayerModels.h"
 #include "Tables/SkillTable.h"
 #include "Tables/SkillRecord.h"
@@ -56,10 +57,10 @@ constexpr std::size_t NoActor = 400;
 // +0x38e and +0x42e: one-byte entries of the protection table, one rand() when closed at 0 (0x40b3f0 and inline).
 constexpr std::uint16_t ActorByteCloseRandoms = 1;
 // The mounts of +0x318 (the item's model).
-constexpr std::uint16_t UniriaModel = static_cast<std::uint16_t>(Tables::ItemModels::HornOfUnilia);
-constexpr std::uint16_t DinorantModel = static_cast<std::uint16_t>(Tables::ItemModels::HornOfDinorant);
-constexpr std::uint16_t DarkHorseModel = static_cast<std::uint16_t>(Tables::ItemModels::DarkHorse);
-constexpr std::uint16_t FenrirModel = static_cast<std::uint16_t>(Tables::ItemModels::HornOfDoom);
+constexpr Tables::ModelSlot UniriaModel = Tables::ItemModels::HornOfUnilia;
+constexpr Tables::ModelSlot DinorantModel = Tables::ItemModels::HornOfDinorant;
+constexpr Tables::ModelSlot DarkHorseModel = Tables::ItemModels::DarkHorse;
+constexpr Tables::ModelSlot FenrirModel = Tables::ItemModels::HornOfDoom;
 // 0x4cd3a5: the type that makes no sound with skill 3.
 constexpr std::uint16_t SilentSkill3Type = 0x1a5;
 // 0x4cd369: with +0x376 at 0x4d, the 0x6f does not sound.
@@ -75,19 +76,20 @@ using Protocol::Skills::SkillList;
 using Protocol::Skills::SkillTarget;
 using Protocol::Skills::SummonLife;
 
-bool Riding(const Kernel::ActorState& actor, std::uint16_t mount)
+bool Riding(const Kernel::ActorState& actor, Tables::ModelSlot mount)
 {
-    return actor.pet.model == mount && actor.safeZone == 0;
+    return Tables::ModelSlot{actor.pet.model} == mount && actor.safeZone == 0;
 }
 
 bool RidingAPegasus(const Kernel::ActorState& actor)
 {
-    return actor.pet.model >= UniriaModel && actor.pet.model <= DarkHorseModel && actor.safeZone == 0;
+    const Tables::ModelSlot pet{actor.pet.model};
+    return pet >= UniriaModel && pet <= DarkHorseModel && actor.safeZone == 0;
 } // namespace Client::Skills::In
 
 bool IsPlayer(const Kernel::ActorState& actor)
 {
-    return actor.type == Tables::PlayerSkeletonModel;
+    return Tables::IsPlayerType(actor.type);
 }
 
 // 0x4ea030 with the model of the character's type (+2): without it in MuRet, cuts.
@@ -163,8 +165,8 @@ Core::Expected<void, std::string> ActByTheHands(Kernel::ActorState& actor, const
                                                 const Kernel::WorldEntryResources& resources)
 {
     // The signed WORD CMPs: the 0xffff with no item is −1.
-    const auto left = static_cast<std::int16_t>(actor.hands[1].model);
-    const auto right = static_cast<std::int16_t>(actor.hands[0].model);
+    const Tables::ModelSlot left = Tables::SignedModelSlot(actor.hands[1].model);
+    const Tables::ModelSlot right = Tables::SignedModelSlot(actor.hands[0].model);
     const bool winged = Kernel::BaseClassOf(actor.characterClass) == Kernel::CharacterClass::Elf &&
                         actor.wings.model != Kernel::NoItemModel;
     if (IsBowModel(left))
@@ -427,7 +429,8 @@ Core::Expected<void, std::string> CastTheSkill(const Cast& cast)
     case 0x2c:
         return ActAndSound(cast, 0x85, 0x71);
     case 0x2f:
-        return ActAndSettle(cast, source.pet.model == FenrirModel ? std::uint8_t{0x5f} : std::uint8_t{0x42});
+        return ActAndSettle(cast, Tables::ModelSlot{source.pet.model} == FenrirModel ? std::uint8_t{0x5f}
+                                                                                     : std::uint8_t{0x42});
     case 0x2b:
     {
         if (auto acted = Act(source, 0x43, resources); !acted.HasValue())
@@ -673,7 +676,8 @@ Core::Expected<void, std::string> DurationAction(Kernel::ActorState& actor, std:
     case 0xe:
         return Act(actor, 0x95, resources);
     case 0x41:
-        return Act(actor, actor.pet.model == FenrirModel ? std::uint8_t{0x5b} : std::uint8_t{0x94}, resources);
+        return Act(actor, Tables::ModelSlot{actor.pet.model} == FenrirModel ? std::uint8_t{0x5b} : std::uint8_t{0x94},
+                   resources);
     case 0x3e:
     {
         if (auto acted = Act(actor, 0x53, resources); !acted.HasValue())
@@ -684,7 +688,8 @@ Core::Expected<void, std::string> DurationAction(Kernel::ActorState& actor, std:
     case 0x2a:
         return Act(actor, 0x3e, resources);
     case 0x2f:
-        return Act(actor, actor.pet.model == FenrirModel ? std::uint8_t{0x5f} : std::uint8_t{0x42}, resources);
+        return Act(actor, Tables::ModelSlot{actor.pet.model} == FenrirModel ? std::uint8_t{0x5f} : std::uint8_t{0x42},
+                   resources);
     case 0x29:
     case 0x37:
         return Act(actor, 0x3d, resources);

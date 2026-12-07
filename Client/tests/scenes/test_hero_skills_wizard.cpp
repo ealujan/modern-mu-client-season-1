@@ -26,6 +26,7 @@
 
 #include "Maps/MapId.h"
 #include "Tables/TablesState.h"
+#include "Tables/ModelSlot.h"
 #include "support/PlayerActors.h"
 #include "support/TableFiles.h"
 
@@ -134,7 +135,7 @@ struct WizardHero
         terrain.attributes = std::make_unique<Client::Data::Terrain::TerrainAttributes>();
         auto& hero = Hero();
         hero.alive = true;
-        hero.type = Client::Tables::PlayerSkeletonModel;
+        hero.type = Client::Tables::Word(Client::Tables::PlayerSkeletonModel);
         hero.characterClass = heroClass;
         hero.cellX = 182;
         hero.cellY = 115;
@@ -171,7 +172,7 @@ struct WizardHero
     void ChooseAnAlly()
     {
         auto& chosen = Chosen();
-        chosen.type = Client::Tables::PlayerSkeletonModel;
+        chosen.type = Client::Tables::Word(Client::Tables::PlayerSkeletonModel);
         chosen.kind = 1;
         chosen.byte370 = 0;
         chosen.hands[0].model = chosen.hands[1].model = Client::Kernel::NoItemModel;
@@ -825,7 +826,7 @@ TEST(HeroSkillsWizardTest, TheSkillOnItsTargetSplitsTheUserAndTheTurned)
                 for (Client::Kernel::ActorState* actor : {&user, &turned})
                 {
                     actor->alive = true;
-                    actor->type = Client::Tables::PlayerSkeletonModel;
+                    actor->type = Client::Tables::Word(Client::Tables::PlayerSkeletonModel);
                     actor->hands[0].model = actor->hands[1].model = actor->wings.model = actor->pet.model =
                         Client::Kernel::NoItemModel;
                     actor->animation.action = 1;

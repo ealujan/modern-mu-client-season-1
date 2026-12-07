@@ -3,6 +3,7 @@
 #include "Models/Shine.h"
 #include "Render/SpriteVertex.h"
 #include "Tables/ItemCode.h"
+#include "Tables/ModelSlot.h"
 
 #include <gtest/gtest.h>
 
@@ -22,13 +23,14 @@ using Client::Actors::Drawing::SetColorOf;
 using Client::Actors::Drawing::ShineColorOf;
 using Client::Models::ShinePass;
 using Client::Render::Color;
-using Client::Tables::ItemCode;
+using Client::Tables::ItemCodeOf;
 using Client::Tables::ItemGroup;
 using Client::Tables::ModelOf;
+using Client::Tables::ModelSlot;
 namespace Drawing = Client::Actors::Drawing;
 namespace ItemModels = Client::Tables::ItemModels;
 
-constexpr std::uint16_t LastModelChecked = 0x2400;
+constexpr std::int32_t LastModelChecked = 0x2400;
 
 void ExpectColor(const Color& color, float red, float green, float blue)
 {
@@ -37,9 +39,9 @@ void ExpectColor(const Color& color, float red, float green, float blue)
     EXPECT_FLOAT_EQ(color.blue, blue);
 }
 
-std::uint16_t Armor(ItemGroup group, std::int32_t set)
+ModelSlot Armor(ItemGroup group, std::int32_t set)
 {
-    return static_cast<std::uint16_t>(ModelOf(ItemCode(group, set)));
+    return ModelOf(ItemCodeOf(group, set));
 }
 
 // 0x608e00, the one of passes 0x44 and 0x48: one color per item, ignoring the light. That of the trace's Male17 (the
@@ -47,9 +49,9 @@ std::uint16_t Armor(ItemGroup group, std::int32_t set)
 TEST(ModelPassColorsTest, TheShinePassesHaveTheColorOfTheirItem)
 {
     ExpectColor(ShineColorOf(Armor(ItemGroup::Armors, 16)), 0.75f, 0.65f, 0.5f);
-    ExpectColor(ShineColorOf(static_cast<std::uint16_t>(ModelOf(ItemCode(ItemGroup::Swords, 16)))), 1.0f, 0.5f, 0.0f);
-    ExpectColor(ShineColorOf(0x16d), 1.0f, 0.2f, 0.0f);
-    ExpectColor(ShineColorOf(0x175), 1.0f, 1.0f, 1.0f);
+    ExpectColor(ShineColorOf(Armor(ItemGroup::Swords, 16)), 1.0f, 0.5f, 0.0f);
+    ExpectColor(ShineColorOf(ModelSlot{0x16d}), 1.0f, 0.2f, 0.0f);
+    ExpectColor(ShineColorOf(ModelSlot{0x175}), 1.0f, 1.0f, 1.0f);
 }
 
 // 0x6093d0, the one of passes 0x240 and 0x1040: multiplies the base color, which is the light times the level factor.
@@ -73,13 +75,13 @@ TEST(ModelPassColorsTest, TheFivePartsOfASetShareTheirColors)
 {
     for (std::int32_t set = 0; set < Client::Tables::ItemModelsPerGroup; ++set)
     {
-        const std::uint16_t helm = Armor(ItemGroup::Helms, set);
+        const ModelSlot helm = Armor(ItemGroup::Helms, set);
         for (const ItemGroup group : {ItemGroup::Armors, ItemGroup::Pants, ItemGroup::Gloves, ItemGroup::Boots})
         {
-            const std::uint16_t part = Armor(group, set);
-            EXPECT_EQ(ShineColorOf(part), ShineColorOf(helm)) << part;
-            EXPECT_EQ(MetalFactorOf(part), MetalFactorOf(helm)) << part;
-            EXPECT_EQ(SetColorOf(part), SetColorOf(helm)) << part;
+            const ModelSlot part = Armor(group, set);
+            EXPECT_EQ(ShineColorOf(part), ShineColorOf(helm)) << Number(part);
+            EXPECT_EQ(MetalFactorOf(part), MetalFactorOf(helm)) << Number(part);
+            EXPECT_EQ(SetColorOf(part), SetColorOf(helm)) << Number(part);
         }
     }
 }
@@ -102,8 +104,9 @@ std::uint64_t Fingerprint()
         add(std::bit_cast<std::uint32_t>(green));
         add(std::bit_cast<std::uint32_t>(blue));
     };
-    for (std::uint16_t model = 0; model < LastModelChecked; ++model)
+    for (std::int32_t number = 0; number < LastModelChecked; ++number)
     {
+        const ModelSlot model{number};
         const Color shine = ShineColorOf(model);
         const glm::vec3 metal = MetalFactorOf(model);
         const Color set = SetColorOf(model);
@@ -136,14 +139,14 @@ TEST(ModelPassColorsTest, EveryModelKeepsTheColorsOfTheEmulation)
 // 0x60b130. The rest, none, even if their object hides one.
 TEST(ModelPassColorsTest, SomeItemsHideAMeshInTheirPasses)
 {
-    const auto mace7 = static_cast<std::uint16_t>(ModelOf(ItemCode(ItemGroup::Maces, 7)));
+    const ModelSlot mace7 = Armor(ItemGroup::Maces, 7);
     for (const ShinePass pass :
          {ShinePass::Chrome, ShinePass::Shiny, ShinePass::Chrome2, ShinePass::Chrome3, ShinePass::Chrome4})
     {
         EXPECT_EQ(Drawing::PassHiddenMesh(ItemModels::LegendaryStaff, pass, -1), std::optional<std::size_t>{1});
         EXPECT_EQ(Drawing::PassHiddenMesh(ItemModels::KnightBlade, pass, -1), std::optional<std::size_t>{1});
         EXPECT_EQ(Drawing::PassHiddenMesh(ItemModels::DarkReignBlade, pass, -1), std::optional<std::size_t>{0});
-        EXPECT_EQ(Drawing::PassHiddenMesh(Client::Tables::FirstItemModel, pass, 2), std::nullopt);
+        EXPECT_EQ(Drawing::PassHiddenMesh(ModelSlot{Client::Tables::FirstItemModel}, pass, 2), std::nullopt);
     }
     EXPECT_EQ(Drawing::PassHiddenMesh(mace7, ShinePass::Chrome, -1), std::optional<std::size_t>{2});
     EXPECT_EQ(Drawing::PassHiddenMesh(mace7, ShinePass::Shiny, -1), std::optional<std::size_t>{2});
@@ -155,14 +158,13 @@ TEST(ModelPassColorsTest, SomeItemsHideAMeshInTheirPasses)
 // the Battle Scepter to the Divine Scepter of Archangel; 0x60b300 does not.
 TEST(ModelPassColorsTest, SomeItemsHideTheMeshOfTheirObjectInTheShinePasses)
 {
-    for (const std::int16_t model : {ItemModels::RuneBlade, ItemModels::DragonSpear, ItemModels::ElementalShield,
-                                     ItemModels::BattleScepter, ItemModels::DivineScepterOfArchangel})
+    for (const ModelSlot model : {ItemModels::RuneBlade, ItemModels::DragonSpear, ItemModels::ElementalShield,
+                                  ItemModels::BattleScepter, ItemModels::DivineScepterOfArchangel})
     {
-        const auto unsignedModel = static_cast<std::uint16_t>(model);
-        EXPECT_EQ(Drawing::PassHiddenMesh(unsignedModel, ShinePass::Chrome, 1), std::optional<std::size_t>{1}) << model;
-        EXPECT_EQ(Drawing::PassHiddenMesh(unsignedModel, ShinePass::Shiny, 2), std::optional<std::size_t>{2}) << model;
-        EXPECT_EQ(Drawing::PassHiddenMesh(unsignedModel, ShinePass::Shiny, -1), std::nullopt) << model;
-        EXPECT_EQ(Drawing::PassHiddenMesh(unsignedModel, ShinePass::Chrome4, 1), std::nullopt) << model;
+        EXPECT_EQ(Drawing::PassHiddenMesh(model, ShinePass::Chrome, 1), std::optional<std::size_t>{1}) << Number(model);
+        EXPECT_EQ(Drawing::PassHiddenMesh(model, ShinePass::Shiny, 2), std::optional<std::size_t>{2}) << Number(model);
+        EXPECT_EQ(Drawing::PassHiddenMesh(model, ShinePass::Shiny, -1), std::nullopt) << Number(model);
+        EXPECT_EQ(Drawing::PassHiddenMesh(model, ShinePass::Chrome4, 1), std::nullopt) << Number(model);
     }
     EXPECT_EQ(Drawing::PassHiddenMesh(ItemModels::SoleyScepter, ShinePass::Chrome, 1), std::nullopt);
 }

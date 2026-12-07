@@ -1036,8 +1036,9 @@ Core::Expected<void, std::string> StepTheSpinningItem(ModelEffect& effect, float
     const glm::vec3* owner = OwnerPosition(effect);
     if (effect.itemType == nullptr || owner == nullptr)
         return Core::Unexpected(Cut("0x5218ac", "el 0xf4 lee +0x8c y la posición de su dueño, que MuRet no tiene"));
-    const bool longItem = *effect.itemType >= Tables::FirstCodeOf(Tables::ItemGroup::Spears) &&
-                          *effect.itemType < Tables::FirstCodeOf(Tables::ItemGroup::Bows);
+    const Tables::ItemCode item{*effect.itemType};
+    const bool longItem =
+        item >= Tables::FirstCodeOf(Tables::ItemGroup::Spears) && item < Tables::FirstCodeOf(Tables::ItemGroup::Bows);
     const glm::vec3 behind{0.0f, longItem ? -180.0f : -150.0f, 0.0f}; // 0xc3340000, 0xc3160000
     const glm::vec3 offset = Rotated(behind, effect.transform.angles);
     glm::vec3& position = effect.transform.position;

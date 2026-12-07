@@ -19,6 +19,7 @@
 #include "Core/Expected.h"
 #include "Data/Models/Model.h"
 #include "Effects/CastleWeaponBodies.h"
+#include "Tables/ModelSlot.h"
 #include "Tables/PlayerModels.h"
 #include "Render/ModelBatch.h"
 #include "Actors/Drawing/CharacterDrawing.h"
@@ -232,7 +233,7 @@ Core::Expected<void, std::string> DrawBloodCastleModelEffect(Render::ModelBatch&
     const auto meshes = EffectItemMeshes(models, object, resources);
     if (!meshes.HasValue())
         return Core::Unexpected(meshes.Error());
-    return Actors::Drawing::DrawItemMeshPass(batch, models, object, frameClock, meshes.Value(), -1, 0x42);
+    return Actors::Drawing::DrawMeshPass(batch, models, object, frameClock, meshes.Value(), -1, 0x42);
 }
 void InitializeEffectItemPrefix(Effects::ModelEffect& effect)
 {
@@ -253,7 +254,7 @@ Core::Expected<void, std::string> InitializeEffectItem(Effects::ModelEffect& eff
                                                        const ModelEffectDrawResources* resources)
 {
     InitializeEffectItemPrefix(effect);
-    const auto type = static_cast<std::int16_t>(effect.type);
+    const Tables::ModelSlot type{effect.type};
     const bool draws = Actors::Drawing::ItemObjectRandomCount(type) != 0;
     if (draws && (resources == nullptr || resources->random == nullptr))
     {

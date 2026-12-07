@@ -38,8 +38,8 @@ Core::Expected<void, std::string> DrawCrywolfAltarMeshes(Render::ModelBatch& bat
             modelState->unlitMeshes[static_cast<std::int16_t>(object.model)] = selection;
         if (!meshes.empty())
         {
-            if (auto drawn = Actors::Drawing::DrawItemMeshPass(batch, models, object, frameClock, meshes, 0, flags,
-                                                               std::nullopt, &object.color);
+            if (auto drawn = Actors::Drawing::DrawMeshPass(batch, models, object, frameClock, meshes, 0, flags,
+                                                           std::nullopt, &object.color);
                 !drawn.HasValue())
                 return drawn;
         }

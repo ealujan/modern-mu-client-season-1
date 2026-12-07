@@ -7,6 +7,7 @@
 #include "Models/Skinning.h"
 #include "Render/TextureSlot.h"
 #include "Kernel/StepTime.h"
+#include "Tables/ModelSlot.h"
 
 #include <cstdint>
 #include <memory>
@@ -20,7 +21,7 @@
 namespace Client::Actors::Drawing
 {
 // 0x60d198..0x60d1b0: the pants that put a cloth on the part.
-[[nodiscard]] GAME_API bool PutsAClothOnThePart(std::uint16_t model);
+[[nodiscard]] GAME_API bool PutsAClothOnThePart(Tables::ModelSlot model);
 
 enum class PartClothFrame : std::uint8_t
 {

@@ -5,6 +5,7 @@
 #include "Math/OriginalRotation.h"
 #include "Math/RoundedMath.h"
 #include "Tables/ItemCode.h"
+#include "Tables/ModelSlot.h"
 
 #include <glm/ext/vector_float3.hpp>
 
@@ -19,7 +20,7 @@ namespace Client::Actors
 namespace
 {
 // 0x508a80; FP profile of ADR 0012.
-constexpr std::uint16_t FloatingItem = static_cast<std::uint16_t>(Tables::ItemModels::HornOfDinorant);
+constexpr Tables::ModelSlot FloatingItem = Tables::ItemModels::HornOfDinorant;
 constexpr std::uint16_t BobbingType = 0x0154;
 constexpr Maps::MapId NoMap = Maps::NoMap;
 constexpr Maps::MapId FirstHighMap = Maps::TarkanMap;
@@ -33,7 +34,7 @@ double HeightOffset(CharacterPositionState state)
 {
     // The map is a snapshot taken after accumulating XYZ; the other two filters short-circuit.
     const Maps::MapId map = state.map.get();
-    if (map == NoMap || state.item.get() != FloatingItem || state.safeZone.get() != 0)
+    if (map == NoMap || Tables::ModelSlot{state.item.get()} != FloatingItem || state.safeZone.get() != 0)
     {
         return 0.0;
     }

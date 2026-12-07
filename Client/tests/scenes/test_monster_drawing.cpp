@@ -1,5 +1,6 @@
 #include "Models/IModelLibrary.h"
 #include "Monsters/Drawing/MonsterDrawing.h"
+#include "Tables/ModelSlot.h"
 
 #include "Core/Expected.h"
 #include "Core/IClock.h"
@@ -1863,10 +1864,10 @@ TEST_F(MonsterDrawingTest, TheBodyPublishesItsSharedModelPlacementOnOriginalFram
     const auto result = Draw(Pass());
 
     ASSERT_TRUE(result.HasValue()) << result.Error();
-    const auto spiderPlacement = m_world->ModelPlacement(Spider);
+    const auto spiderPlacement = m_world->ModelPlacement(Client::Tables::ModelSlot{Spider});
     EXPECT_EQ(spiderPlacement.origin, last.position);
     EXPECT_FLOAT_EQ(spiderPlacement.scale, last.scale);
-    const auto yetiPlacement = m_world->ModelPlacement(Yeti);
+    const auto yetiPlacement = m_world->ModelPlacement(Client::Tables::ModelSlot{Yeti});
     EXPECT_EQ(yetiPlacement.origin, otherType.position);
     EXPECT_FLOAT_EQ(yetiPlacement.scale, otherType.scale);
 
@@ -1894,7 +1895,7 @@ TEST_F(MonsterDrawingTest, TheBodyPublishesItsSharedModelPlacementOnOriginalFram
         {
             EXPECT_NE(offsetResult.Error().find("0x4ee770"), std::string::npos) << offsetResult.Error();
         }
-        const auto placement = m_world->ModelPlacement(value.type);
+        const auto placement = m_world->ModelPlacement(Client::Tables::ModelSlot{value.type});
         EXPECT_EQ(placement.origin, value.position + glm::vec3(0.0f, value.yOffset, 0.0f));
         EXPECT_FLOAT_EQ(placement.scale, value.scale);
         TearDown();
@@ -2129,7 +2130,7 @@ public:
 
     [[nodiscard]] const Client::Data::Models::Model* Find(Client::Models::ModelId model) const override
     {
-        return model.Value() == Client::Actors::Drawing::ChaosCastleBodyModel ? &m_angel : nullptr;
+        return model == Client::Tables::ModelIdOf(Client::Actors::Drawing::ChaosCastleBodyModel) ? &m_angel : nullptr;
     }
     [[nodiscard]] const Client::Models::Skeleton* SkeletonOf(Client::Models::ModelId model) const override
     {

@@ -124,7 +124,7 @@ Core::Expected<Actors::ActorStopContext, std::string> StopContextForActor(const 
 {
     static const Models::Skeleton EmptySkeleton;
     const Models::Skeleton* playerSkeleton = context.playerSkeleton;
-    if (actor.type == Tables::PlayerSkeletonModel && playerSkeleton == nullptr)
+    if (Tables::IsPlayerType(actor.type) && playerSkeleton == nullptr)
         return Core::Unexpected(std::string(missingPlayer));
     if (playerSkeleton == nullptr)
         playerSkeleton = &EmptySkeleton;
@@ -132,7 +132,7 @@ Core::Expected<Actors::ActorStopContext, std::string> StopContextForActor(const 
     const Models::Skeleton* actorSkeleton = nullptr;
     const Assets::FaunaModels& faunaModels = Assets::FaunaModelsOrEmpty(context.faunaModels);
     const std::span<const std::int16_t> modelSounds = faunaModels.SoundActions(actor.type);
-    if (actor.type != Tables::PlayerSkeletonModel)
+    if (!Tables::IsPlayerType(actor.type))
     {
         actorSkeleton = faunaModels.SkeletonOf(Models::ModelId{actor.type});
         if (actorSkeleton == nullptr && context.models != nullptr)
@@ -154,18 +154,18 @@ Core::Expected<Actors::ActorStopContext, std::string> StopContextForActor(const 
 Core::Expected<void, std::string> CloseTheClickRecord(const HeroMovementContext& context)
 {
     std::int16_t right = 0;
-    std::int16_t left = 0;
+    Tables::ItemCode left{};
     {
         const Models::LogicalAccess own(context.world.OwnRecordDepth(), context.random, Models::OwnRecordCloseRandoms);
         right = std::bit_cast<std::int16_t>(context.world.OwnCharacter().equipment[0].id);
-        left = std::bit_cast<std::int16_t>(context.world.OwnCharacter().equipment[1].id);
+        left = Tables::SignedItemCode(context.world.OwnCharacter().equipment[1].id);
     }
     // 0x59bd01..0x59bd38: with the cursor empty, the right hand (+0xb6c) empty and a weapon of groups 0 to 2 or 5 in
     // the left (+0xbb4), the original moves that weapon to the cursor (0x59bdf6), dresses the hero (0x512a30) and sends
     // the C1 .. 24 that takes it to the right (0x59bf1c). With a weapon in the right it does none of that and goes on
     // with what is under the mouse (0x59cd23).
     const bool weaponOnTheLeft =
-        (left >= 0 && left < FirstCodeOf(ItemGroup::Spears)) || IsCodeIn(ItemGroup::Staffs, left);
+        (Number(left) >= 0 && left < FirstCodeOf(ItemGroup::Spears)) || IsCodeIn(ItemGroup::Staffs, left);
     if (context.world.Cursor().count <= 0 && right == -1 && weaponOnTheLeft)
     {
         static const Items::InventoryServices NoServices{};
@@ -353,14 +353,14 @@ bool AutoAttacksHere(const Kernel::WorldState& world, Maps::MapId map)
 }
 
 // The own record's hands (+0xb6c and +0xbb4, MOVSX), in one access.
-std::pair<std::int32_t, std::int32_t> OwnHands(const HeroMovementContext& context)
+std::pair<Tables::ItemCode, Tables::ItemCode> OwnHands(const HeroMovementContext& context)
 {
     const Models::LogicalAccess own(context.world.OwnRecordDepth(), context.random, Models::OwnRecordCloseRandoms);
     const auto& equipment = context.world.OwnCharacter().equipment;
-    return {std::bit_cast<std::int16_t>(equipment[0].id), std::bit_cast<std::int16_t>(equipment[1].id)};
+    return {Tables::SignedItemCode(equipment[0].id), Tables::SignedItemCode(equipment[1].id)};
 }
 
-bool InHalfOpenRange(std::int32_t value, std::int32_t first, std::int32_t end)
+bool InHalfOpenRange(Tables::ItemCode value, Tables::ItemCode first, Tables::ItemCode end)
 {
     return value >= first && value < end;
 }

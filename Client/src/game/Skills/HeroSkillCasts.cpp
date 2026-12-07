@@ -4,6 +4,7 @@
 #include "Skills/HeroSkillSupport.h"
 #include "Core/Expected.h"
 #include "Crt/CrtRandom.h"
+#include "Tables/ModelSlot.h"
 #include "Tables/PlayerModels.h"
 #include "Tables/SkillTable.h"
 #include "Tables/SkillRecord.h"
@@ -68,8 +69,8 @@ namespace ItemModels = Tables::ItemModels;
 constexpr std::size_t ManaOffset = Tables::SkillRecordLayout::Mana;
 constexpr std::size_t StaminaOffset = Tables::SkillRecordLayout::Stamina;
 constexpr std::size_t RangeOffset = Tables::SkillRecordLayout::Range;
-constexpr std::uint16_t DarkHorsePet = static_cast<std::uint16_t>(ItemModels::DarkHorse);
-constexpr std::uint16_t FenrirPet = static_cast<std::uint16_t>(ItemModels::HornOfDoom);
+constexpr Tables::ModelSlot DarkHorsePet = ItemModels::DarkHorse;
+constexpr Tables::ModelSlot FenrirPet = ItemModels::HornOfDoom;
 using Maps::IsBloodCastle;
 constexpr float CellReciprocal = std::bit_cast<float>(std::uint32_t{0x3c23d70a});    // [0x6b86c0], 0.01
 constexpr float ChosenRangeFactor = std::bit_cast<float>(std::uint32_t{0x3f99999a}); // [0x6b8bb0], 1.2
@@ -191,7 +192,7 @@ Core::Expected<void, std::string> ShootTheArrow(Kernel::ActorState& caster, std:
 {
     if (auto attacked = AttackWith(caster, context); !attacked.HasValue())
         return attacked;
-    if (caster.type == Tables::PlayerSkeletonModel || (skill == 0x18 && caster.kind == 1))
+    if (Tables::IsPlayerType(caster.type) || (skill == 0x18 && caster.kind == 1))
         return {};
     std::uint8_t carried = 0;
     {
@@ -242,7 +243,7 @@ std::optional<std::uint8_t> PlayerActionOf(std::uint8_t skill, const Kernel::Act
     case 0x2c:
         return std::uint8_t{0x85};
     case 0x2f:
-        return caster.pet.model == FenrirPet ? std::uint8_t{0x5f} : std::uint8_t{0x42};
+        return Tables::ModelSlot{caster.pet.model} == FenrirPet ? std::uint8_t{0x5f} : std::uint8_t{0x42};
     case 0x31:
         return map == Maps::TarkanMap || map == Maps::IcarusMap ? std::uint8_t{0x41} : std::uint8_t{0x40};
     case 0x3c:
@@ -252,7 +253,7 @@ std::optional<std::uint8_t> PlayerActionOf(std::uint8_t skill, const Kernel::Act
     default:
         // 0x55bda6..0x55bdd8: with Fenrir outside the safe zone, 0x5d; otherwise 0x7758584 + 0x25 (the slot or the
         // skill left there, not the skill read).
-        if (caster.pet.model == FenrirPet && caster.safeZone == 0)
+        if (Tables::ModelSlot{caster.pet.model} == FenrirPet && caster.safeZone == 0)
             return std::uint8_t{0x5d};
         return static_cast<std::uint8_t>(movement.weaponSkill.slot + 0x25u);
     }
@@ -373,7 +374,7 @@ Core::Expected<float, std::string> SkillRangeOf(std::uint8_t skill, const Kernel
                                                 const HeroSkillContext& context)
 {
     auto range = SkillRangeOf(skill, context);
-    if (range.HasValue() && caster.pet.model == DarkHorsePet)
+    if (range.HasValue() && Tables::ModelSlot{caster.pet.model} == DarkHorsePet)
         range.Value() += 2.0f;
     return range;
 }
@@ -509,7 +510,7 @@ Core::Expected<void, std::string> StartTheCastAction(Kernel::ActorState& caster,
 {
     Kernel::WorldState& world = context.world;
     caster.movement = 0;
-    if (hero.type == Tables::PlayerSkeletonModel)
+    if (Tables::IsPlayerType(hero.type))
     {
         Combat::RefreshCombatActionSpeeds(world, context.random);
         if (const auto action = PlayerActionOf(skill, caster, context.movement, world.CurrentMap()))
@@ -599,7 +600,7 @@ Core::Expected<void, std::string> CastTheSkillAtTheTarget(Kernel::ActorState& ca
     }
     // 0x55c62c..0x55c662.
     caster.byte381 = 1;
-    if ((hero.flags78 & HiddenFlag20) == HiddenFlag20 || caster.pet.model == DarkHorsePet)
+    if ((hero.flags78 & HiddenFlag20) == HiddenFlag20 || Tables::ModelSlot{caster.pet.model} == DarkHorsePet)
         return {};
     return SendTheElfCell(caster, hero, skill, target.Value()->word376, context);
 }
@@ -643,7 +644,7 @@ Core::Expected<void, std::string> CastOnTheHero(Kernel::ActorState& hero, std::u
                                                 const HeroSkillContext& context)
 {
     hero.movement = 0;
-    if (hero.type == Tables::PlayerSkeletonModel)
+    if (Tables::IsPlayerType(hero.type))
     {
         if (auto set = SetPlayerAction(hero, 0x98, context, "0x55ac12"); !set.HasValue())
             return set;

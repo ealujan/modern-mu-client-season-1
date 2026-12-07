@@ -11,6 +11,7 @@
 #include "Math/X87.h"
 #include "Render/ModelBatch.h"
 #include "Render/SpriteVertex.h"
+#include "Tables/ModelSlot.h"
 #include "Tables/PlayerModels.h"
 #include "Models/ObjectState.h"
 #include "Math/OriginalRetainedMath.h"
@@ -171,7 +172,7 @@ Core::Expected<PartClothFrame, std::string> WearTheCloth(PartCloth& cloth, const
 }
 
 // 0x60b4aa..0x60b6d5 and the three tables 0x60ccfc/0x60cd1c/0x60cd30.
-int ItemLevel(std::uint16_t model, int level)
+int ItemLevel(Tables::ModelSlot model, int level)
 {
     if ((model >= ItemModels::WingsOfElf && model <= ItemModels::WingsOfDarkness) ||
         model == ItemModels::OrbOfSummoning || model == ItemModels::CapeOfLord || model == ItemModels::MagicBox02 ||
@@ -306,7 +307,7 @@ Core::Expected<void, std::string> DrawTheItemBody(Render::ModelBatch& batch, con
 // Spear10.bmd, which 0x60b3d0 draws with Effect\Chrome01 before its passes (DrawChromeFirstBody).
 constexpr auto ChromeFirstObject = static_cast<std::uint16_t>(ItemModels::BillOfBalrog);
 // The glow's level, capped by the detail; the Apple up to the Large Mana Potion glow at 7.
-int TheGlowLevel(std::uint16_t model, std::uint8_t packedLevel, std::uint8_t detail)
+int TheGlowLevel(Tables::ModelSlot model, std::uint8_t packedLevel, std::uint8_t detail)
 {
     auto level = ItemLevel(model, packedLevel);
     if (detail < Models::DefaultGlowDetail)
@@ -355,11 +356,11 @@ Core::Expected<void, std::string> DrawItemFromMeshes(Render::ModelBatch& batch, 
     if (!clock.HasValue())
         return Core::Unexpected(clock.Error());
     frameClock = clock.Value();
-    const int level = TheGlowLevel(object.model, packedLevel, detail);
-    const bool hasExcellent =
-        (excellent & Kernel::ExcellentBits) != 0 &&
-        !(object.model >= ItemModels::WingsOfElf && object.model <= ItemModels::WingsOfDarkness) &&
-        object.model != ItemModels::CapeOfLord;
+    const Tables::ModelSlot model{object.model};
+    const int level = TheGlowLevel(model, packedLevel, detail);
+    const bool hasExcellent = (excellent & Kernel::ExcellentBits) != 0 &&
+                              !(model >= ItemModels::WingsOfElf && model <= ItemModels::WingsOfDarkness) &&
+                              model != ItemModels::CapeOfLord;
     const bool hasAncient = (ancient & 3) == 1 || (ancient & 3) == 2;
     const auto glow = Models::ItemGlowOf(static_cast<std::uint8_t>(std::max(0, level)), hasExcellent && detail != 0,
                                          hasAncient && detail != 0);
@@ -561,7 +562,7 @@ ItemPartOwner CharacterOwnerOf(const DrawnCharacter& character, Kernel::ActorSta
                                std::span<const Math::BoneTransform> body, std::span<const ObjectOutlinePass> outline)
 {
     ItemPartOwner owner;
-    owner.type = Tables::PlayerSkeletonModel;
+    owner.type = Tables::Word(Tables::PlayerSkeletonModel);
     owner.transform = character.object;
     owner.bones = body;
     owner.light = character.light;
@@ -614,7 +615,7 @@ std::vector<Math::BoneTransform> PoseTheVisibleBody(const Models::IModelLibrary&
         return {};
     std::vector<Math::BoneTransform> body = PoseCharacterBody(models, character);
     if (!body.empty() && character.onPose)
-        character.onPose(Tables::PlayerSkeletonModel, body, character.object, false);
+        character.onPose(Tables::Word(Tables::PlayerSkeletonModel), body, character.object, false);
     return body;
 }
 } // namespace
@@ -658,9 +659,9 @@ Core::Expected<void, std::string> DrawChaosCastleBody(Render::ModelBatch& batch,
     const std::vector<Math::BoneTransform> body = PoseTheVisibleBody(models, character);
     if (body.empty())
         return {};
-    if (character.onPose && angelModels.Find(Models::ModelId{ChaosCastleBodyModel}) != nullptr)
-        character.onPose(ChaosCastleBodyModel, body, character.object, false);
-    return DrawTheWholeBody(batch, angelModels, character, actor, body, ItemPart{.model = ChaosCastleBodyModel},
-                            frameClock, flags, context);
+    if (character.onPose && angelModels.Find(Tables::ModelIdOf(ChaosCastleBodyModel)) != nullptr)
+        character.onPose(Tables::Word(ChaosCastleBodyModel), body, character.object, false);
+    return DrawTheWholeBody(batch, angelModels, character, actor, body,
+                            ItemPart{.model = Tables::Word(ChaosCastleBodyModel)}, frameClock, flags, context);
 }
 } // namespace Client::Actors::Drawing

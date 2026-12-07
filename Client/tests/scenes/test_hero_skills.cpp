@@ -34,6 +34,7 @@
 
 #include "Maps/MapId.h"
 #include "Tables/TablesState.h"
+#include "Tables/ModelSlot.h"
 #include "support/LentWorld.h"
 #include "support/PlayerActors.h"
 #include "support/TableFiles.h"
@@ -149,7 +150,7 @@ struct SkillHero
         terrain.attributes = std::make_unique<Client::Data::Terrain::TerrainAttributes>();
         auto& hero = Hero();
         hero.alive = true;
-        hero.type = Client::Tables::PlayerSkeletonModel;
+        hero.type = Client::Tables::Word(Client::Tables::PlayerSkeletonModel);
         hero.characterClass = heroClass;
         hero.cellX = 182;
         hero.cellY = 115;
@@ -1088,7 +1089,8 @@ TEST(HeroSkillsTest, TheShineOfATransformedHeroUsesItsSharedModel)
         hero.bodyPose.assign(1, Client::Math::BoneTransform(1.0f));
         hero.hands[0].bone = 0;
         hero.bodyPose[0][3] = {3.0f, 4.0f, 5.0f};
-        tested->world.PlaceModel(hero.type, {.scale = 2.5f, .origin = {8000.0f, 9000.0f, 100.0f}});
+        tested->world.PlaceModel(Client::Tables::ModelSlot{hero.type},
+                                 {.scale = 2.5f, .origin = {8000.0f, 9000.0f, 100.0f}});
         if (full)
             for (auto& particle : tested->world.Particles().All())
                 particle.alive = true;
@@ -1104,8 +1106,8 @@ TEST(HeroSkillsTest, TheShineOfATransformedHeroUsesItsSharedModel)
             EXPECT_TRUE(shine.alive);
             EXPECT_EQ(shine.type, 0x5fe);
             EXPECT_EQ(shine.position, hero.position + glm::vec3(7.5f, -290.0f, 12.5f));
-            EXPECT_EQ(tested->world.ModelPlacement(hero.type).origin, hero.position);
-            EXPECT_EQ(tested->world.ModelPlacement(hero.type).scale, 2.5f);
+            EXPECT_EQ(tested->world.ModelPlacement(Client::Tables::ModelSlot{hero.type}).origin, hero.position);
+            EXPECT_EQ(tested->world.ModelPlacement(Client::Tables::ModelSlot{hero.type}).scale, 2.5f);
         }
     }
 }

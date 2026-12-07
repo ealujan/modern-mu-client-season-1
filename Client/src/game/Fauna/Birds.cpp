@@ -6,6 +6,7 @@
 #include "Kernel/StepTime.h"
 
 #include "Crt/CrtRandom.h"
+#include "Tables/ModelSlot.h"
 
 #include <glm/ext/vector_float3.hpp>
 
@@ -42,8 +43,8 @@ constexpr std::size_t OrdinaryCount = 5;
 constexpr std::size_t AtlansCount = 40;
 constexpr std::size_t IcarusCount = 13;
 constexpr std::size_t KalimaCount = 2;
-constexpr std::int16_t SingleGlowModel = ButterflyModel;
-constexpr std::int16_t DoubleGlowModel = CrowModel;
+constexpr Tables::ModelSlot SingleGlowModel = ButterflyModel;
+constexpr Tables::ModelSlot DoubleGlowModel = CrowModel;
 constexpr double LightStep = static_cast<double>(0.01f);
 constexpr double RedFactor = static_cast<double>(0.2f);
 constexpr double BlueFactor = static_cast<double>(0.4f);
@@ -79,7 +80,7 @@ void FinishOrdinaryBirdMotion(const BirdStepTail& bird, const Maps::MapId& map, 
         bird.timer = std::bit_cast<std::int32_t>(static_cast<std::uint32_t>(bird.timer) - 1u);
 }
 
-std::optional<glm::vec3> BirdGlowLight(std::int16_t model, Crt::CrtRandom& random)
+std::optional<glm::vec3> BirdGlowLight(Tables::ModelSlot model, Crt::CrtRandom& random)
 {
     if (model != SingleGlowModel && model != DoubleGlowModel)
         return std::nullopt;
@@ -208,18 +209,18 @@ std::error_code OrdinaryBirth(BirdRecord b, std::int32_t index, Maps::MapId map,
     Byte(b, Action, 0);
     std::int16_t model = 0;
     if (map == LorenciaMap)
-        model = BirdModel;
+        model = Tables::SignedWord(BirdModel);
     else if (map == DungeonMap || map == LostTowerMap)
-        model = BatModel;
+        model = Tables::SignedWord(BatModel);
     else if (map == NoriaMap)
     {
-        model = ButterflyModel;
+        model = Tables::SignedWord(ButterflyModel);
         Write(b, Scale, 0.3f);
         Byte(b, VertexLight, 0);
         Write(b, Light, glm::vec3{1});
     }
     else if (IsBloodCastle(map))
-        model = CrowModel;
+        model = Tables::SignedWord(CrowModel);
     Write(b, Model, model);
     if (model == 0)
     {
@@ -243,7 +244,7 @@ std::error_code SpecialBirth(BirdRecord b, IBirdStepServices& s)
     Byte(b, Active, 1);
     if (auto error = s.PrepareSpecial())
         return error;
-    Write(b, Model, std::int16_t{Monster32Model});
+    Write(b, Model, Tables::SignedWord(Monster32Model));
     const int speed = s.Random() % 3 + 6;
     Write(b, Alpha, 1.0f);
     Write(b, AlphaTarget, 1.0f);
@@ -306,7 +307,7 @@ std::error_code OrdinaryAudio(BirdRecord b, std::int32_t tile, IBirdStepServices
     const auto& actor = s.ActorPosition();
     if (!s.AudioDistance(Read<glm::vec3>(b, Position), actor))
         return {};
-    const auto model = Read<std::int16_t>(b, Model);
+    const Tables::ModelSlot model{Read<std::int16_t>(b, Model)};
     const auto& time = s.Time();
     if (model == BirdModel)
     {
@@ -330,24 +331,24 @@ std::error_code OrdinaryAudio(BirdRecord b, std::int32_t tile, IBirdStepServices
 }
 std::error_code OrdinaryMotion(BirdRecord b, std::int32_t index, std::int32_t tile, IBirdStepServices& s)
 {
-    const auto model = Read<std::int16_t>(b, Model);
+    const Tables::ModelSlot model{Read<std::int16_t>(b, Model)};
     std::optional<BirdHandler> handler;
-    switch (model)
+    switch (Number(model))
     {
-    case BirdModel:
-    case CrowModel:
+    case Number(BirdModel):
+    case Number(CrowModel):
         handler = BirdHandler::MoveBirdOrCrow;
         break;
-    case ButterflyModel:
+    case Number(ButterflyModel):
         handler = BirdHandler::MoveButterfly;
         break;
-    case BatModel:
+    case Number(BatModel):
         handler = BirdHandler::MoveBat;
         break;
-    case RidingSpearModel:
+    case Number(RidingSpearModel):
         handler = BirdHandler::MoveRidingSpear;
         break;
-    case Monster34Model:
+    case Number(Monster34Model):
         handler = BirdHandler::MoveMonster34;
         break;
     default:
@@ -374,8 +375,8 @@ std::error_code OrdinaryMotion(BirdRecord b, std::int32_t index, std::int32_t ti
 }
 std::error_code Update(BirdRecord b, std::int32_t index, std::int32_t tile, IBirdStepServices& s)
 {
-    const auto model = Read<std::int16_t>(b, Model);
-    const auto borrowed = s.BorrowModel(model);
+    const Tables::ModelSlot model{Read<std::int16_t>(b, Model)};
+    const auto borrowed = s.BorrowModel(Tables::SignedWord(model));
     if (!borrowed.identity || !borrowed.action)
         return std::make_error_code(std::errc::bad_address);
     const float factor = model == Monster32Model || model == Monster34Model ? 0.5f : 1.0f;

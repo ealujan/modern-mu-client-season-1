@@ -5,6 +5,7 @@
 #include "Data/Models/Model.h"
 #include "Tables/PlayerActions.h"
 #include "Tables/PlayerModels.h"
+#include "Tables/ModelSlot.h"
 #include "Data/Textures/Sampling.h"
 #include "Data/Textures/TextureSet.h"
 #include "Models/ModelTextureSlots.h"
@@ -102,8 +103,8 @@ TEST_F(GoldenModelFiles, TheMeshesWithoutShineExist)
 {
     for (const ModelMesh& marked : MeshesWithoutShine)
     {
-        const auto file = std::ranges::find(ItemModelFiles(), marked.model, &ModelFile::model);
-        ASSERT_NE(file, ItemModelFiles().end()) << marked.model;
+        const auto file = std::ranges::find(ItemModelFiles(), Client::Tables::Word(marked.model), &ModelFile::model);
+        ASSERT_NE(file, ItemModelFiles().end()) << Number(marked.model);
         const auto model = LoadModelFile(m_dataRoot, *file);
         ASSERT_TRUE(model.HasValue()) << Named(*file);
         EXPECT_LT(marked.mesh, model.Value().meshes.size()) << Named(*file);

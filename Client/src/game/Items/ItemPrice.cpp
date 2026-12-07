@@ -51,33 +51,33 @@ constexpr std::int64_t PriceCap = 3'000'000'000;
 // 0x54d145, 0x54d6cf and 0x54da51: what the modes other than 0 divide by.
 constexpr std::int64_t ModeDivisor = 3;
 
-constexpr std::uint16_t Bolts = static_cast<std::uint16_t>(Codes::Bolt);
-constexpr std::uint16_t Arrows = static_cast<std::uint16_t>(Codes::Arrow);
-constexpr std::uint16_t BlessBundle = static_cast<std::uint16_t>(Codes::JewelOfBlessPlus1);
-constexpr std::uint16_t SoulBundle = static_cast<std::uint16_t>(Codes::JewelOfSoulPlus1);
-constexpr std::uint16_t Dinorant = static_cast<std::uint16_t>(Codes::HornOfDinorant);
-constexpr std::uint16_t FirstPet = static_cast<std::uint16_t>(Codes::DarkHorse);
-constexpr std::uint16_t SecondPet = static_cast<std::uint16_t>(Codes::DarkRaven);
-constexpr std::uint16_t Archangel = static_cast<std::uint16_t>(Codes::ScrollOfArchangel);
-constexpr std::uint16_t BloodBone = static_cast<std::uint16_t>(Codes::BloodBone);
-constexpr std::uint16_t Cloak = static_cast<std::uint16_t>(Codes::InvisibilityCloak);
-constexpr std::uint16_t WizardRing = static_cast<std::uint16_t>(Codes::WizardsRing);
-constexpr std::uint16_t Spirit = static_cast<std::uint16_t>(Codes::Spirit);
-constexpr std::uint16_t CapeOfLord = static_cast<std::uint16_t>(Codes::CapeOfLord);
-constexpr std::uint16_t Ale = static_cast<std::uint16_t>(Codes::Ale);
-constexpr std::uint16_t Kundun = static_cast<std::uint16_t>(Codes::SymbolOfKundun);
-constexpr std::uint16_t Rena = static_cast<std::uint16_t>(Codes::Rena);
-constexpr std::uint16_t SiegePotion = static_cast<std::uint16_t>(Codes::SiegePotion);
-constexpr std::uint16_t DevilEye = static_cast<std::uint16_t>(Codes::DevilsEye);
-constexpr std::uint16_t DevilKey = static_cast<std::uint16_t>(Codes::DevilsKey);
-constexpr std::uint16_t DevilInvitation = static_cast<std::uint16_t>(Codes::DevilsInvitation);
-constexpr std::uint16_t LastEarlyWing = static_cast<std::uint16_t>(Codes::WingsOfDarkness);
-constexpr std::uint16_t FirstPotion = static_cast<std::uint16_t>(FirstCodeOf(ItemGroup::Potions));
-constexpr std::uint16_t LastPotion = static_cast<std::uint16_t>(Codes::Antidote);
+constexpr Tables::ItemCode Bolts = Codes::Bolt;
+constexpr Tables::ItemCode Arrows = Codes::Arrow;
+constexpr Tables::ItemCode BlessBundle = Codes::JewelOfBlessPlus1;
+constexpr Tables::ItemCode SoulBundle = Codes::JewelOfSoulPlus1;
+constexpr Tables::ItemCode Dinorant = Codes::HornOfDinorant;
+constexpr Tables::ItemCode FirstPet = Codes::DarkHorse;
+constexpr Tables::ItemCode SecondPet = Codes::DarkRaven;
+constexpr Tables::ItemCode Archangel = Codes::ScrollOfArchangel;
+constexpr Tables::ItemCode BloodBone = Codes::BloodBone;
+constexpr Tables::ItemCode Cloak = Codes::InvisibilityCloak;
+constexpr Tables::ItemCode WizardRing = Codes::WizardsRing;
+constexpr Tables::ItemCode Spirit = Codes::Spirit;
+constexpr Tables::ItemCode CapeOfLord = Codes::CapeOfLord;
+constexpr Tables::ItemCode Ale = Codes::Ale;
+constexpr Tables::ItemCode Kundun = Codes::SymbolOfKundun;
+constexpr Tables::ItemCode Rena = Codes::Rena;
+constexpr Tables::ItemCode SiegePotion = Codes::SiegePotion;
+constexpr Tables::ItemCode DevilEye = Codes::DevilsEye;
+constexpr Tables::ItemCode DevilKey = Codes::DevilsKey;
+constexpr Tables::ItemCode DevilInvitation = Codes::DevilsInvitation;
+constexpr Tables::ItemCode LastEarlyWing = Codes::WingsOfDarkness;
+constexpr Tables::ItemCode FirstPotion = FirstCodeOf(ItemGroup::Potions);
+constexpr Tables::ItemCode LastPotion = Codes::Antidote;
 
 struct ConstantPrice
 {
-    std::uint16_t type = 0;
+    Tables::ItemCode type{};
     std::int64_t price = 0;
 };
 
@@ -96,7 +96,7 @@ constexpr std::array<ConstantPrice, 11> ConstantPrices{{{.type = Codes::JewelOfB
 
 struct FirstLevelsPrice
 {
-    std::uint16_t type = 0;
+    Tables::ItemCode type{};
     std::array<std::int64_t, 2> prices{};
 };
 
@@ -178,8 +178,8 @@ constexpr std::uint32_t HorsePricePerLevel = 2'000'000;
 constexpr std::uint32_t RavenPricePerLevel = 1'000'000;
 
 // 0x54da69..0x54db10: the ones that overwrite the price after the mode.
-constexpr std::uint16_t FirstOverridden = static_cast<std::uint16_t>(Codes::SplinterOfArmor);
-constexpr std::uint16_t LastOverridden = static_cast<std::uint16_t>(Codes::HornOfDoom);
+constexpr Tables::ItemCode FirstOverridden = Codes::SplinterOfArmor;
+constexpr Tables::ItemCode LastOverridden = Codes::HornOfDoom;
 constexpr std::array<std::int64_t, 4> PerUnitOverrides{50, 100, 1'000, 10'000};
 constexpr std::array<std::int64_t, 2> FixedOverrides{30'000, 50'000};
 
@@ -193,8 +193,8 @@ constexpr std::int64_t Hundred = 100;
 constexpr std::int64_t Ten = 10;
 
 // 0x54da42..0x54da4f: the angel and the imp are not divided by the mode.
-constexpr std::uint16_t Angel = static_cast<std::uint16_t>(Codes::GuardianAngel);
-constexpr std::uint16_t Imp = static_cast<std::uint16_t>(Codes::Imp);
+constexpr Tables::ItemCode Angel = Codes::GuardianAngel;
+constexpr Tables::ItemCode Imp = Codes::Imp;
 
 // 0x5b13e0: the cap (0x17d78400, signed), 3.0f (0x6b86b8), 1.4f without durability (0x6ba610), the low byte of
 // [0x78abb10] times 0.05f (0x6b8a48) and the rounding of 0x5b1464..0x5b14a3.
@@ -320,7 +320,7 @@ Core::Expected<TypePrice, std::string> AmmoPrice(const Kernel::ItemState& item, 
     const std::uint8_t full = record.Durability();
     if (full == 0)
         return Plain(0);
-    const auto& prices = item.id == Bolts ? BoltPrices : ArrowPrices;
+    const auto& prices = Tables::ItemCode{item.id} == Bolts ? BoltPrices : ArrowPrices;
     if (static_cast<std::size_t>(level) >= prices.size())
         return Core::Unexpected(
             std::format("0x54d283: el precio del {:#x} de nivel {} multiplica la durabilidad por la "
@@ -332,7 +332,7 @@ Core::Expected<TypePrice, std::string> AmmoPrice(const Kernel::ItemState& item, 
 // 0x402d60 (with 0x402b30 at 2 or 3).
 TypePrice BundlePrice(const Kernel::ItemState& item, std::int32_t level)
 {
-    if (item.id == BlessBundle)
+    if (Tables::ItemCode{item.id} == BlessBundle)
         return Capped(std::int64_t{(BlessBundleLevels * level + BlessBundleLevels) * BlessBundleStep});
     return Capped(std::int64_t{(level + 1) * SoulBundleStep});
 }
@@ -353,7 +353,7 @@ Core::Expected<TypePrice, std::string> DinorantPriceOf(const Kernel::ItemState& 
     return Capped(price);
 }
 
-std::optional<TypePrice> LevelTablePrice(std::uint16_t type, std::int32_t level)
+std::optional<TypePrice> LevelTablePrice(Tables::ItemCode type, std::int32_t level)
 {
     const std::size_t clamped = std::min(static_cast<std::size_t>(level), DevilPrices.size() - 1);
     if (type == DevilEye || type == DevilKey)
@@ -382,15 +382,15 @@ std::optional<TypePrice> LevelTablePrice(std::uint16_t type, std::int32_t level)
 std::optional<TypePrice> DurabilityPrice(const Kernel::ItemState& item, std::int32_t level)
 {
     const std::int64_t units = item.durability;
-    if (item.id == Kundun)
+    if (Tables::ItemCode{item.id} == Kundun)
         return Capped(units * KundunPerUnit);
-    if (item.id == Rena)
+    if (Tables::ItemCode{item.id} == Rena)
     {
         if (level <= 1)
             return Plain(RenaPrice);
         return level == RenaUnitLevel ? Capped(units * RenaPerUnit) : Plain(0);
     }
-    if (item.id == SiegePotion)
+    if (Tables::ItemCode{item.id} == SiegePotion)
         return level <= 1 ? Capped(units * SiegePotionPerUnit[static_cast<std::size_t>(level)]) : Plain(0);
     return std::nullopt;
 }
@@ -400,12 +400,12 @@ std::optional<TypePrice> NamedTypePrice(const Kernel::ItemState& item, std::int3
 {
     for (const ConstantPrice& entry : ConstantPrices)
     {
-        if (entry.type == item.id)
+        if (entry.type == Tables::ItemCode{item.id})
             return Plain(entry.price);
     }
-    if (item.id == Ale && level == 1)
+    if (Tables::ItemCode{item.id} == Ale && level == 1)
         return Plain(AlePrice);
-    if (auto byLevel = LevelTablePrice(item.id, level))
+    if (auto byLevel = LevelTablePrice(Tables::ItemCode{item.id}, level))
         return byLevel;
     return DurabilityPrice(item, level);
 }
@@ -415,7 +415,7 @@ TypePrice PotionPrice(const Kernel::ItemState& item, Record record, std::int32_t
 {
     const std::int32_t value = record.PriceValue();
     const std::int64_t base = value * value * PotionScale / PotionDivisor;
-    if (item.id < FirstPotion || item.id > LastPotion)
+    if (Tables::ItemCode{item.id} < FirstPotion || Tables::ItemCode{item.id} > LastPotion)
         return Capped(base);
     // 0x6a1b80's pow(2.0, level) and 0x69fd3c: exact.
     std::int64_t price = level > 0 ? AllMul(std::int64_t{1} << level, base) : base;
@@ -549,9 +549,9 @@ Core::Expected<TypePrice, std::string> GearPrice(const Kernel::ItemState& item, 
         base += LevelSteps[static_cast<std::size_t>(level - FirstStepLevel)];
     const auto side = static_cast<std::uint32_t>(base);
     const std::uint32_t cube = (side + CubeOffset) * side * side;
-    const bool earlyWing = group == WingGroup && item.id <= LastEarlyWing;
+    const bool earlyWing = group == WingGroup && Tables::ItemCode{item.id} <= LastEarlyWing;
     // 0x54d7b1: the cape is in group 13 and never gets here (Q-C737).
-    const std::int32_t value = earlyWing || item.id == CapeOfLord
+    const std::int32_t value = earlyWing || Tables::ItemCode{item.id} == CapeOfLord
                                    ? static_cast<std::int32_t>(cube * WingFactor + WingBase)
                                    : static_cast<std::int32_t>(cube) / GearDivisor + GearBase;
     std::int64_t price = value;
@@ -571,7 +571,7 @@ std::optional<TypePrice> LatePrice(const Kernel::ItemState& item, std::int32_t l
 {
     for (const FirstLevelsPrice& entry : {WizardRingPrices, SpiritPrices})
     {
-        if (entry.type == item.id)
+        if (entry.type == Tables::ItemCode{item.id})
             return level <= 1 ? Plain(entry.prices[static_cast<std::size_t>(level)]) : Plain(0);
     }
     return std::nullopt;
@@ -584,11 +584,11 @@ Core::Expected<TypePrice, std::string> PriceByType(const Kernel::ItemState& item
     auto base = BaseOf(item, record, level);
     if (!base.HasValue())
         return Core::Unexpected(std::move(base).Error());
-    if (item.id == Bolts || item.id == Arrows)
+    if (Tables::ItemCode{item.id} == Bolts || Tables::ItemCode{item.id} == Arrows)
         return AmmoPrice(item, record, level);
-    if (item.id == BlessBundle || item.id == SoulBundle)
+    if (Tables::ItemCode{item.id} == BlessBundle || Tables::ItemCode{item.id} == SoulBundle)
         return BundlePrice(item, level);
-    if (item.id == Dinorant)
+    if (Tables::ItemCode{item.id} == Dinorant)
         return DinorantPriceOf(item);
     if (auto named = NamedTypePrice(item, level))
         return *named;
@@ -597,7 +597,8 @@ Core::Expected<TypePrice, std::string> PriceByType(const Kernel::ItemState& item
     if (auto late = LatePrice(item, level))
         return *late;
     const std::int32_t group = item.id / GroupSize;
-    if ((group == WingGroup && item.id > LastEarlyWing) || group == HelperGroup || group == ScrollGroup)
+    if ((group == WingGroup && Tables::ItemCode{item.id} > LastEarlyWing) || group == HelperGroup ||
+        group == ScrollGroup)
         return HelperPrice(item, base.Value());
     return GearPrice(item, record, group, level, base.Value());
 }
@@ -605,9 +606,10 @@ Core::Expected<TypePrice, std::string> PriceByType(const Kernel::ItemState& item
 // 0x54da69..0x54db12.
 std::int64_t Overridden(const Kernel::ItemState& item, std::int64_t price)
 {
-    if (item.id < FirstOverridden || item.id > LastOverridden)
+    const Tables::ItemCode id{item.id};
+    if (!InClosedRange(id, FirstOverridden, LastOverridden))
         return price;
-    const auto index = static_cast<std::size_t>(item.id - FirstOverridden);
+    const auto index = static_cast<std::size_t>(Number(id) - Number(FirstOverridden));
     if (index < PerUnitOverrides.size())
         return item.durability * PerUnitOverrides[index];
     return FixedOverrides[index - PerUnitOverrides.size()];
@@ -617,19 +619,19 @@ std::int64_t Overridden(const Kernel::ItemState& item, std::int64_t price)
 Core::Expected<std::int64_t, std::string> PetPrice(const Kernel::ItemState& item,
                                                    const std::optional<PetPriceLevels>& pets, std::int64_t price)
 {
-    if (item.id != FirstPet && item.id != SecondPet)
+    if (Tables::ItemCode{item.id} != FirstPet && Tables::ItemCode{item.id} != SecondPet)
         return price;
     if (!pets)
         return Core::Unexpected(std::format("0x54db28: el precio del {:#x} lee el nivel de su mascota (0x422930), que "
                                             "escribe el A9 (P-C126)",
                                             item.id));
-    return std::int64_t{PetBasePrice(item.id, *pets)};
+    return std::int64_t{PetBasePrice(Tables::ItemCode{item.id}, *pets)};
 }
 
 // 0x54db3d..0x54dbc0: only in mode 1.
-bool DiscountsTheDurability(std::uint16_t type, std::int32_t mode)
+bool DiscountsTheDurability(Tables::ItemCode type, std::int32_t mode)
 {
-    const auto in = [type](std::uint16_t first, std::uint16_t last) { return type >= first && type <= last; };
+    const auto in = [type](Tables::ItemCode first, Tables::ItemCode last) { return InClosedRange(type, first, last); };
     if (type == Codes::TransformationRing || type == WizardRing || type == Codes::ArmorOfGuardman || type == Bolts ||
         type == Arrows || type >= FirstPotion || in(Codes::OrbOfTwistingSlash, Codes::OrbOfDeathStab) ||
         in(Codes::BlueFeather, Codes::AbsoluteWeaponOfArchangel) || type == Rena || type == SiegePotion ||
@@ -643,7 +645,7 @@ Core::Expected<std::int64_t, std::string> DiscountTheDurability(const Kernel::It
                                                                 std::int32_t level, std::int64_t price)
 {
     const std::uint16_t maximum = MaxDurability(item, record, level);
-    if (item.id == Spirit)
+    if (Tables::ItemCode{item.id} == Spirit)
         return price;
     if (maximum == 0)
     {
@@ -699,7 +701,7 @@ std::string GoldText(std::uint32_t gold)
 }
 } // namespace
 
-std::uint32_t PetBasePrice(std::uint16_t type, const PetPriceLevels& pets)
+std::uint32_t PetBasePrice(Tables::ItemCode type, const PetPriceLevels& pets)
 {
     return type == FirstPet ? pets.horse * HorsePricePerLevel : pets.raven * RavenPricePerLevel;
 }
@@ -725,13 +727,13 @@ Core::Expected<std::uint32_t, std::string> ItemPrice(const Kernel::ItemState& it
         return *byType.returned;
     std::int64_t price = byType.capped && byType.value >= PriceCap ? PriceCap : byType.value;
     // 0x54da38..0x54da66: the mode, except for the angel and the imp.
-    if (mode != 0 && item.id != Angel && item.id != Imp)
+    if (mode != 0 && Tables::ItemCode{item.id} != Angel && Tables::ItemCode{item.id} != Imp)
         price = AllDiv(price, ModeDivisor);
     auto pet = PetPrice(item, pets, Overridden(item, price));
     if (!pet.HasValue())
         return Core::Unexpected(std::move(pet).Error());
     price = pet.Value();
-    if (DiscountsTheDurability(item.id, mode))
+    if (DiscountsTheDurability(Tables::ItemCode{item.id}, mode))
     {
         auto discounted = DiscountTheDurability(item, *record, level, price);
         if (!discounted.HasValue())

@@ -37,6 +37,7 @@
 #include "Effects/ModelEffects.h"
 #include "Particles/Particles.h"
 #include "Particles/Sprites.h"
+#include "Tables/ModelSlot.h"
 #include "Terrain/TerrainCulling.h"
 #include "Terrain/TerrainLighting.h"
 #include "Terrain/WorldTerrain.h"
@@ -93,19 +94,21 @@ using Client::Models::Skeleton;
 using Client::Models::SkeletonBone;
 using Client::Pets::ConstructHelper;
 using Client::Pets::CreateHelper;
-using Client::Pets::DarkHorseModel;
-using Client::Pets::DinorantModel;
 using Client::Pets::DrawHelpers;
 using Client::Pets::DrawTheHelperOutsideTheTable;
-using Client::Pets::GuardianAngelModel;
 using Client::Pets::HelperDrawContext;
 using Client::Pets::HelperStepContext;
 using Client::Pets::StepHelpers;
 using Client::Pets::StepTheHelperOutsideTheTable;
-using Client::Pets::UniriaModel;
 using Client::Render::ModelBatch;
 using Client::Render::TextureSlot;
 using Client::Terrain::TerrainPolygon;
+
+// The helpers' types as the table's word (+0x2) keeps them.
+constexpr std::uint16_t DarkHorseModel = Client::Tables::Word(Client::Pets::DarkHorseModel);
+constexpr std::uint16_t DinorantModel = Client::Tables::Word(Client::Pets::DinorantModel);
+constexpr std::uint16_t GuardianAngelModel = Client::Tables::Word(Client::Pets::GuardianAngelModel);
+constexpr std::uint16_t UniriaModel = Client::Tables::Word(Client::Pets::UniriaModel);
 
 // The CRT rand() seeds, by their first rand(): with QuietSeed, % 3 gives 2 and % 2 gives 1 (no breath, no dust); with
 // BreathSeed, % 3 gives 0; with DustSeed, % 2 gives 0.
@@ -267,7 +270,7 @@ public:
     // 0x443fa0(0xbf, hero + 0x10, hero, 0, 0), as 0x5bc997 calls it.
     void Mount()
     {
-        const auto created = CreateHelper(world, DarkHorseModel, Rider().position, HeroSlot);
+        const auto created = CreateHelper(world, Client::Tables::ModelSlot{DarkHorseModel}, Rider().position, HeroSlot);
         ASSERT_TRUE(created.HasValue()) << created.Error();
         ASSERT_EQ(created.Value(), std::optional<std::size_t>{0});
     }
@@ -275,7 +278,7 @@ public:
     // 0x443fa0(type, hero + 0x10, hero, 0, 0) with the shared rand().
     void Ride(std::uint16_t type)
     {
-        const auto created = CreateHelper(world, type, Rider().position, HeroSlot, &random);
+        const auto created = CreateHelper(world, Client::Tables::ModelSlot{type}, Rider().position, HeroSlot, &random);
         ASSERT_TRUE(created.HasValue()) << created.Error();
         ASSERT_EQ(created.Value(), std::optional<std::size_t>{0});
     }
@@ -428,8 +431,8 @@ TEST(HelperTableTest, CreatingFillsTheFirstFreeSlot)
     HelperWorld tested;
     const glm::vec3 place{1234.0f, 5678.0f, 90.0f};
 
-    const auto first = CreateHelper(tested.world, DarkHorseModel, place, HeroSlot);
-    const auto second = CreateHelper(tested.world, DarkHorseModel, place, HeroSlot);
+    const auto first = CreateHelper(tested.world, Client::Tables::ModelSlot{DarkHorseModel}, place, HeroSlot);
+    const auto second = CreateHelper(tested.world, Client::Tables::ModelSlot{DarkHorseModel}, place, HeroSlot);
 
     ASSERT_TRUE(first.HasValue()) << first.Error();
     ASSERT_TRUE(second.HasValue()) << second.Error();
@@ -487,7 +490,8 @@ TEST(HelperTableTest, NothingIsCreatedInChaosCastleWithoutAPlayerOrWithAFullTabl
     {
         SCOPED_TRACE(map);
         HelperWorld tested(map);
-        const auto created = CreateHelper(tested.world, DarkHorseModel, tested.Rider().position, HeroSlot);
+        const auto created =
+            CreateHelper(tested.world, Client::Tables::ModelSlot{DarkHorseModel}, tested.Rider().position, HeroSlot);
         ASSERT_TRUE(created.HasValue()) << created.Error();
         EXPECT_EQ(created.Value(), std::nullopt);
         EXPECT_FALSE(tested.Horse().alive);
@@ -501,7 +505,8 @@ TEST(HelperTableTest, NothingIsCreatedInChaosCastleWithoutAPlayerOrWithAFullTabl
 
     HelperWorld monster;
     monster.Rider().type = 0x100;
-    const auto withoutPlayer = CreateHelper(monster.world, DarkHorseModel, monster.Rider().position, HeroSlot);
+    const auto withoutPlayer =
+        CreateHelper(monster.world, Client::Tables::ModelSlot{DarkHorseModel}, monster.Rider().position, HeroSlot);
     ASSERT_TRUE(withoutPlayer.HasValue()) << withoutPlayer.Error();
     EXPECT_EQ(withoutPlayer.Value(), std::nullopt);
 
@@ -511,7 +516,8 @@ TEST(HelperTableTest, NothingIsCreatedInChaosCastleWithoutAPlayerOrWithAFullTabl
         helper.alive = true;
         helper.rider = OtherSlot;
     }
-    const auto overflow = CreateHelper(full.world, DarkHorseModel, full.Rider().position, HeroSlot);
+    const auto overflow =
+        CreateHelper(full.world, Client::Tables::ModelSlot{DarkHorseModel}, full.Rider().position, HeroSlot);
     ASSERT_TRUE(overflow.HasValue()) << overflow.Error();
     EXPECT_EQ(overflow.Value(), std::nullopt);
     for (const HelperState& helper : full.world.Helpers())
@@ -527,13 +533,15 @@ TEST(HelperTableTest, UnknownHelpersFailBeforeConstruction)
     {
         SCOPED_TRACE(type);
         HelperWorld tested;
-        const auto created = CreateHelper(tested.world, type, tested.Rider().position, HeroSlot);
+        const auto created =
+            CreateHelper(tested.world, Client::Tables::ModelSlot{type}, tested.Rider().position, HeroSlot);
         ASSERT_FALSE(created.HasValue());
         EXPECT_NE(created.Error().find("0x443d70"), std::string::npos) << created.Error();
         EXPECT_FALSE(tested.Horse().alive);
 
         HelperWorld chaos(18);
-        const auto inChaos = CreateHelper(chaos.world, type, chaos.Rider().position, HeroSlot);
+        const auto inChaos =
+            CreateHelper(chaos.world, Client::Tables::ModelSlot{type}, chaos.Rider().position, HeroSlot);
         ASSERT_TRUE(inChaos.HasValue()) << inChaos.Error();
         EXPECT_EQ(inChaos.Value(), std::nullopt);
     }
@@ -551,7 +559,7 @@ TEST(HelperTableTest, TheSelectionRidingHelpersUseTheSharedFactoryAndKeepTheirAc
         helper.horse.animation.action = 3;
         helper.horse.animation.previousAction = 2;
 
-        const auto built = CreateHelper(world, type, {3.0f, 4.0f, 5.0f}, HeroSlot);
+        const auto built = CreateHelper(world, Client::Tables::ModelSlot{type}, {3.0f, 4.0f, 5.0f}, HeroSlot);
 
         ASSERT_TRUE(built.HasValue()) << built.Error();
         ASSERT_TRUE(built.Value().has_value());
@@ -2005,8 +2013,8 @@ TEST(HelperTableTest, TheLetterPortraitHelperFollowsItsRiderInTheSafeCell)
             rider.animation.action = action;
             portrait.Cell(7, 9) = 1;
             HelperState helper;
-            const auto built = ConstructHelper(helper, type, portrait.Rider().position, rider, ActorPoolSize,
-                                               Client::Maps::MapId{map}, &portrait.random);
+            const auto built = ConstructHelper(helper, Client::Tables::ModelSlot{type}, portrait.Rider().position,
+                                               rider, ActorPoolSize, Client::Maps::MapId{map}, &portrait.random);
             ASSERT_TRUE(built.HasValue()) << built.Error();
             ASSERT_TRUE(built.Value());
             const auto stepped = StepTheHelperOutsideTheTable(helper, rider,
@@ -2057,8 +2065,8 @@ TEST(HelperTableTest, TheLetterPortraitHelperIsAlwaysSeenAndDrawnAtItsOwnScale)
             HelperWorld tested(map);
             ActorState rider = tested.Rider();
             HelperState helper;
-            const auto built =
-                ConstructHelper(helper, type, rider.position, rider, ActorPoolSize, Client::Maps::MapId{map}, nullptr);
+            const auto built = ConstructHelper(helper, Client::Tables::ModelSlot{type}, rider.position, rider,
+                                               ActorPoolSize, Client::Maps::MapId{map}, nullptr);
             ASSERT_TRUE(built.HasValue()) << built.Error();
             helper.horse.alpha = 1.0f;
             tested.trapezoid =
@@ -2764,7 +2772,8 @@ TEST(HelperTableTest, TheTablesPortTurnsOffAndCreatesInTheWorldsTable)
     const glm::vec3 place{1234.0f, 5678.0f, 90.0f};
     ASSERT_TRUE(port.CreateTheHelper(GuardianAngelModel, place, HeroSlot).HasValue());
     HelperWorld twin;
-    ASSERT_TRUE(CreateHelper(twin.world, GuardianAngelModel, place, HeroSlot, &twin.random).HasValue());
+    ASSERT_TRUE(CreateHelper(twin.world, Client::Tables::ModelSlot{GuardianAngelModel}, place, HeroSlot, &twin.random)
+                    .HasValue());
     EXPECT_TRUE(tested.Horse().alive);
     EXPECT_EQ(tested.Horse().type, GuardianAngelModel);
     EXPECT_EQ(tested.Horse().rider, HeroSlot);
@@ -2795,8 +2804,8 @@ TEST(HelperTableTest, TheOwnHelpersPortTurnsOffAndBuildsOnlyItsHelper)
         EXPECT_TRUE(tested.Horse().alive);
         ASSERT_TRUE(port.CreateTheHelper(DarkHorseModel, rider.position, ActorPoolSize).HasValue());
         HelperState expected;
-        const auto built = ConstructHelper(expected, DarkHorseModel, rider.position, rider, ActorPoolSize,
-                                           Client::Maps::MapId{map}, nullptr);
+        const auto built = ConstructHelper(expected, Client::Tables::ModelSlot{DarkHorseModel}, rider.position, rider,
+                                           ActorPoolSize, Client::Maps::MapId{map}, nullptr);
         ASSERT_TRUE(built.HasValue()) << built.Error();
         EXPECT_EQ(helper.alive, built.Value());
         EXPECT_EQ(helper.type, built.Value() ? DarkHorseModel : UniriaModel);

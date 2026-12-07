@@ -4,6 +4,7 @@
 #include "Core/Expected.h"
 #include "Crt/CrtRandom.h"
 #include "Kernel/CharacterClass.h"
+#include "Tables/ModelSlot.h"
 #include "Tables/PlayerModels.h"
 #include "Tables/PlayerActions.h"
 #include "Models/Animation.h"
@@ -29,17 +30,18 @@ namespace
 {
 namespace ItemModels = Tables::ItemModels;
 
-constexpr std::uint16_t Uniria = static_cast<std::uint16_t>(ItemModels::HornOfUnilia);
-constexpr std::uint16_t Dinorant = static_cast<std::uint16_t>(ItemModels::HornOfDinorant);
-constexpr std::uint16_t DarkHorse = static_cast<std::uint16_t>(ItemModels::DarkHorse);
-constexpr std::uint16_t Fenrir = static_cast<std::uint16_t>(ItemModels::HornOfDoom);
+constexpr Tables::ModelSlot Uniria = ItemModels::HornOfUnilia;
+constexpr Tables::ModelSlot Dinorant = ItemModels::HornOfDinorant;
+constexpr Tables::ModelSlot DarkHorse = ItemModels::DarkHorse;
+constexpr Tables::ModelSlot Fenrir = ItemModels::HornOfDoom;
 constexpr Tables::PlayerAction PlayerShockAction = Tables::ShockAction;
 constexpr std::uint8_t MonsterShockAction = 5;
 bool IgnoresShock(const Kernel::ActorState& actor, std::uint16_t damage)
 {
     const auto action = actor.animation.action;
-    return damage == 0 || actor.dying != 0 || actor.pet.model == Uniria || actor.pet.model == Dinorant ||
-           actor.pet.model == DarkHorse || action == 0x3e || action == 0x3f || action == 0x44;
+    return damage == 0 || actor.dying != 0 || Tables::ModelSlot{actor.pet.model} == Uniria ||
+           Tables::ModelSlot{actor.pet.model} == Dinorant || Tables::ModelSlot{actor.pet.model} == DarkHorse ||
+           action == 0x3e || action == 0x3f || action == 0x44;
 }
 std::uint8_t FenrirAction(const Kernel::ActorState& actor)
 {
@@ -83,7 +85,7 @@ void HitSound(const Kernel::ActorState& actor, const Kernel::WorldEntryResources
         requestSound(Audio::SoundId{0x7b});
         return;
     }
-    if (actor.type == Tables::PlayerSkeletonModel)
+    if (Tables::IsPlayerType(actor.type))
     {
         PlayerHitSound(actor, resources);
         return;
@@ -139,7 +141,7 @@ Core::Expected<void, std::string> SetActorShock(Kernel::ActorState& actor, std::
 {
     if (IgnoresShock(actor, damage))
         return {};
-    if (actor.type != Tables::PlayerSkeletonModel)
+    if (!Tables::IsPlayerType(actor.type))
     {
         // 0x4f5475..0x4f5480: 0x4ea030(c, 5) with the actions of the monster's model (the one its creation loaded,
         // not Player.bmd); a model that is not there is the record without actions and sets nothing.
@@ -154,7 +156,7 @@ Core::Expected<void, std::string> SetActorShock(Kernel::ActorState& actor, std::
         const auto* skeleton = resources.models.SkeletonOf(Models::ModelId{actor.type});
         if (skeleton == nullptr)
             return Core::Unexpected(std::string("0x4f53a0: falta Player.bmd para el personaje golpeado"));
-        const bool fenrir = actor.pet.model == Fenrir;
+        const bool fenrir = Tables::ModelSlot{actor.pet.model} == Fenrir;
         Models::SetAction(actor.animation, *skeleton, fenrir ? FenrirAction(actor) : PlayerShockAction);
         if (fenrir && resources.cloth.random.Next() % 3 == 0)
             resources.world.RequestSound(Audio::SoundId{0x27b + (resources.cloth.random.Next() & 1)}, actor.position);

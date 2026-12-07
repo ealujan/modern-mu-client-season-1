@@ -12,6 +12,7 @@
 #include "Render/SpriteVertex.h"
 #include "Render/TextureSlot.h"
 #include "Actors/Drawing/PartCloth.h"
+#include "Tables/ModelSlot.h"
 
 #include <glm/ext/vector_float3.hpp>
 
@@ -35,7 +36,7 @@ using Models::ClothShape;
 using Render::TextureSlot;
 
 constexpr std::uint16_t ArmorClass05 = 0x221e;
-constexpr std::uint16_t LordsCape = static_cast<std::uint16_t>(ItemModels::CapeOfLord);
+constexpr Tables::ModelSlot LordsCape = ItemModels::CapeOfLord;
 constexpr std::uint16_t ClothMonster = 0x37;
 constexpr std::uint32_t Hidden = 0x4000;
 constexpr std::uint32_t Still = 0x1000;
@@ -381,7 +382,8 @@ void CharacterCloth::RunTheBlock(Render::ModelBatch* batch, const ClothWearer& w
     // duel's color.
     for (std::size_t index = 0; index < m_count; ++index)
     {
-        const bool withoutTheCape = darkLord && index == 2 && wearer.wings != LordsCape && color == PlainClothColor;
+        const bool withoutTheCape =
+            darkLord && index == 2 && wearer.wings != Tables::Word(LordsCape) && color == PlainClothColor;
         if (withoutTheCape)
         {
             continue;

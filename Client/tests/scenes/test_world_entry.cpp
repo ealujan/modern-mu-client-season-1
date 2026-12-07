@@ -35,6 +35,7 @@
 #include "Fauna/FaunaState.h"
 #include "Weather/GameLeaves.h"
 #include "Tables/GameData.h"
+#include "Tables/ModelSlot.h"
 #include "Assets/GameModels.h"
 #include "Scenes/GameScene.h"
 #include "Session/IWorldEntryPublisher.h"
@@ -102,7 +103,7 @@ using Client::Tests::AfterDraws;
 
 constexpr std::uint32_t Seed = 0x1234;
 constexpr std::uint16_t PlayerKey = 5;
-constexpr std::uint16_t Player = Client::Tables::PlayerSkeletonModel;
+constexpr std::uint16_t Player = Client::Tables::Word(Client::Tables::PlayerSkeletonModel);
 // 0x599f41..0x599ffd: real Gate.bmd, one logical read (4 rand) per comparison reached, short-circuiting X>=x1,
 // Y>=y1, X<=x2, Y<=y2. Entering the rectangle also queries the wait: these fixtures keep the counter positive.
 int GateProbeRandoms(const Client::Tables::GateTable& gates, std::int32_t map, const Client::Kernel::ActorState& hero)

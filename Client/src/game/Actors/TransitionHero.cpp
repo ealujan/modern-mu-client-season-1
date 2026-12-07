@@ -28,7 +28,7 @@ Core::Expected<ActorStopContext, std::string> TransitionStopContext(const Kernel
                                                                     const Kernel::WorldEntryResources& resources)
 {
     const auto* player = resources.models.SkeletonOf(Tables::PlayerSkeletonModelId);
-    const bool isPlayer = actor.type == Tables::PlayerSkeletonModel;
+    const bool isPlayer = Tables::IsPlayerType(actor.type);
     if (player == nullptr && isPlayer)
         return Core::Unexpected(std::string("0x4f2250: falta Player.bmd en la transición"));
     static const Models::Skeleton EmptySkeleton;

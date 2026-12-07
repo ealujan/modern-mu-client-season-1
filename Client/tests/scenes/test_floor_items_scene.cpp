@@ -5,6 +5,7 @@
 #include "Crt/CrtRandom.h"
 #include "Items/ItemsState.h"
 #include "Tables/ItemCode.h"
+#include "Tables/ModelSlot.h"
 #include "Tables/PlayerModels.h"
 #include "Tables/ItemSetTables.h"
 #include "Tables/ItemTable.h"
@@ -179,7 +180,8 @@ struct Stage
                                               {103, "Anillo"}}))
     {
         sprites.Begin(Client::Core::PixelSize{640, 480});
-        models.Set(Client::Tables::PlayerSkeletonModel, {}, Client::Tests::PlayerActionsSkeleton(), {});
+        models.Set(Client::Tables::Word(Client::Tables::PlayerSkeletonModel), {},
+                   Client::Tests::PlayerActionsSkeleton(), {});
         world.OwnCharacter().ClearEquipmentForEntry();
         world.Inventory().ClearForInventoryReply();
         world.CurrentMap() = Client::Maps::MapId{map};
@@ -268,10 +270,13 @@ TEST(FloorItemsSceneTest, TheCreateFillsEachEntryInEveryMap)
     for (const std::int32_t map : {0, 2, 10})
     {
         auto stage = StageIn(map);
-        const CrtRandom expected =
-            Advanced(stage->cloth.random, Client::Actors::Drawing::ItemObjectRandomCount(Zen + FirstModel) +
-                                              Client::Actors::Drawing::ItemObjectRandomCount(Potion + FirstModel) +
-                                              Client::Actors::Drawing::ItemObjectRandomCount(Sword + FirstModel));
+        const CrtRandom expected = Advanced(
+            stage->cloth.random,
+            Client::Actors::Drawing::ItemObjectRandomCount(Client::Tables::ModelOf(Client::Tables::ItemCode{Zen})) +
+                Client::Actors::Drawing::ItemObjectRandomCount(
+                    Client::Tables::ModelOf(Client::Tables::ItemCode{Potion})) +
+                Client::Actors::Drawing::ItemObjectRandomCount(
+                    Client::Tables::ModelOf(Client::Tables::ItemCode{Sword})));
         const auto created = Client::Items::In::ApplyFloorItemsCreate(ThreeItems(), stage->Resources());
         ASSERT_TRUE(created.HasValue()) << created.Error();
         EXPECT_EQ(stage->cloth.random.State(), expected.State()) << map;
@@ -319,7 +324,7 @@ TEST(FloorItemsSceneTest, TheCreatedItemTakesTheScaleOfItsModel)
     using Client::Tables::FirstCodeOf;
     using Client::Tables::ItemGroup;
     namespace Codes = Client::Tables::ItemCodes;
-    const auto code = [](std::int16_t value) { return static_cast<std::uint16_t>(value); };
+    const auto code = [](Client::Tables::ItemCode value) { return Client::Tables::Word(value); };
     const std::array<Case, 7> cases{Case{Sword, 0.8f},
                                     Case{code(FirstCodeOf(ItemGroup::Staffs)), 0.7f},
                                     Case{code(FirstCodeOf(ItemGroup::Shields)), 0.8f},
@@ -358,8 +363,9 @@ TEST(FloorItemsSceneTest, TheDroppedMedalsCrackTheGroundInEveryMap)
         SCOPED_TRACE(map);
         auto stage = StageIn(map);
         const CrtRandom expected =
-            Advanced(stage->cloth.random, (2 * Client::Actors::Drawing::ItemObjectRandomCount(SilverMedal)) +
-                                              Client::Actors::Drawing::ItemObjectRandomCount(GoldMedal));
+            Advanced(stage->cloth.random,
+                     (2 * Client::Actors::Drawing::ItemObjectRandomCount(Client::Tables::ModelSlot{SilverMedal})) +
+                         Client::Actors::Drawing::ItemObjectRandomCount(Client::Tables::ModelSlot{GoldMedal}));
         const FloorItemsCreate create{
             .items = {FloorItemEntry{.key = 0x8003, .x = 30, .y = 40, .item = ItemBytes(BoxOfLuck, 5 << 3, 1)},
                       FloorItemEntry{.key = 0x8004, .x = 50, .y = 60, .item = ItemBytes(BoxOfLuck, 6 << 3, 1)},
@@ -431,8 +437,8 @@ TEST(FloorItemsSceneTest, WithTheEffectsFullTheDroppedMedalStillFalls)
             effects[slot].alive = true;
             effects[slot].type = Busy;
         }
-        const CrtRandom expected =
-            Advanced(stage->cloth.random, Client::Actors::Drawing::ItemObjectRandomCount(GoldMedal));
+        const CrtRandom expected = Advanced(
+            stage->cloth.random, Client::Actors::Drawing::ItemObjectRandomCount(Client::Tables::ModelSlot{GoldMedal}));
         const FloorItemsCreate create{
             .items = {FloorItemEntry{.key = 0x8009, .x = 12, .y = 34, .item = ItemBytes(BoxOfLuck, 6 << 3, 1)}}};
         const auto created = Client::Items::In::ApplyFloorItemsCreate(create, stage->Resources());

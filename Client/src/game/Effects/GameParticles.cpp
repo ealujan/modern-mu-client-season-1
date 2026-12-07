@@ -23,6 +23,7 @@
 #include "Particles/Particles.h"
 #include "Kernel/WorldObject.h"
 #include "Kernel/StepTime.h"
+#include "Tables/ModelSlot.h"
 #include "Tables/PlayerModels.h"
 #include "Audio/SoundId.h"
 
@@ -302,8 +303,8 @@ std::optional<glm::vec3> OwnerBonePointOf(Kernel::WorldState& world, const Parti
     {
         // 0x544a9d..0x544b09: retained direction, without reading alive or flags. It uses neither the model's scale nor
         // 0x53fdb0.
-        constexpr std::uint16_t PlayerType = Tables::PlayerSkeletonModel;
-        if (owner.type != PlayerType || owner.kind != 1)
+        constexpr Tables::ModelSlot PlayerType = Tables::PlayerSkeletonModel;
+        if (Tables::ModelSlot{owner.type} != PlayerType || owner.kind != 1)
             return std::nullopt;
         const auto bone = Math::OriginalFtolLow(static_cast<double>(particle.rotation));
         if (!bone)
@@ -335,9 +336,9 @@ std::optional<glm::vec3> OwnerBonePointOf(Kernel::WorldState& world, const Parti
                                  ? ShineOffset
                                  : glm::vec3(0.0f);
     // 0x53fe0b..0x53fe1a: the model's origin.
-    Kernel::SharedModelPlacement model = world.ModelPlacement(owner.type);
+    Kernel::SharedModelPlacement model = world.ModelPlacement(Tables::ModelSlot{owner.type});
     model.origin = owner.position;
-    world.PlaceModel(owner.type, model);
+    world.PlaceModel(Tables::ModelSlot{owner.type}, model);
     return Math::OriginalBonePoint(owner.bodyPose, bone, offset, model.scale, model.origin);
 }
 

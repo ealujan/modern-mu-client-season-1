@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "GameApi.h"
+#include "Tables/ItemCode.h"
 #include "Tables/ItemTable.h"
 #include "Kernel/ItemState.h"
 
@@ -29,7 +30,7 @@ struct PetPriceLevels
 };
 
 // 0x422930: the DWORD product of the level by the species' price, unrounded.
-[[nodiscard]] std::uint32_t PetBasePrice(std::uint16_t type, const PetPriceLevels& pets);
+[[nodiscard]] std::uint32_t PetBasePrice(Tables::ItemCode type, const PetPriceLevels& pets);
 
 // 0x54d0f0(item, mode): the price's low dword, which is what the callers read. Type 0xffff is worth 0. It stops with
 // the original's address on: a type outside Item.bmd (0x54d133), an option read outside D+0x2b..D+0x3b, the arrows and

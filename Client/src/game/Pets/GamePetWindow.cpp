@@ -15,6 +15,7 @@
 #include "Render/TextureSlot.h"
 #include "Kernel/ActorState.h"
 #include "Pets/DarkSpirit.h"
+#include "Tables/ModelSlot.h"
 #include "Ui/GameHudContext.h"
 #include "Ui/GameWindowDrawing.h"
 #include "Player/ItemSetOptionList.h"
@@ -216,10 +217,10 @@ constexpr double OrderHoverBottom = 25.0;
 constexpr std::int32_t OrderHelpTop = 25;
 
 // 0x418486..0x4184c9, and the Dark Horse at 0x424e7d.
-constexpr std::int16_t FirstPetModel = FirstModelOf(ItemGroup::Helpers);
-constexpr std::int16_t LastPetModel = Tables::ItemModels::DarkHorse;
-constexpr std::int16_t FenrirModel = Tables::ItemModels::HornOfDoom;
-constexpr std::uint16_t DarkHorseModel = static_cast<std::uint16_t>(Tables::ItemModels::DarkHorse);
+constexpr Tables::ModelSlot FirstPetModel = FirstModelOf(ItemGroup::Helpers);
+constexpr Tables::ModelSlot LastPetModel = Tables::ItemModels::DarkHorse;
+constexpr Tables::ModelSlot FenrirModel = Tables::ItemModels::HornOfDoom;
+constexpr Tables::ModelSlot DarkHorseModel = Tables::ItemModels::DarkHorse;
 
 // Text.bmd indices (the address − 0x76bd1dc, over 300).
 constexpr std::size_t CloseHelpText = Tables::Texts::CloseText;
@@ -621,7 +622,7 @@ Core::Expected<void, std::string> DrawTheHorseTab(Ui::GameHudContext& context, U
     auto horse = TextOf(context, DarkHorseText, "0x424eff");
     if (!horse.HasValue())
         return Core::Unexpected(std::move(horse).Error());
-    if (hero.pet.model != DarkHorseModel)
+    if (Tables::ModelSlot{hero.pet.model} != DarkHorseModel)
     {
         auto format = TextOf(context, MissingPetText, "0x424f69");
         if (!format.HasValue())
@@ -680,7 +681,7 @@ Core::Expected<void, std::string> DrawTheRavenHud(Ui::GameHudContext& context, U
     SetColors(context, RavenHudColors);
     float offset = context.hud.partyCount > 0 ? PartyOffset : 0.0f;
     // 0x4184ac: the pet of the hero at [0x743a170], signed.
-    const auto pet = static_cast<std::int16_t>(hero.pet.model);
+    const Tables::ModelSlot pet = Tables::SignedModelSlot(hero.pet.model);
     if ((pet >= FirstPetModel && pet <= LastPetModel) || pet == FenrirModel)
         offset = F32(static_cast<double>(offset) + PetOffset);
     const std::int32_t worldWidth = panels.WorldWidth();

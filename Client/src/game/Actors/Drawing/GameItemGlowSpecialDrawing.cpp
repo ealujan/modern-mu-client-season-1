@@ -12,6 +12,7 @@
 #include "Actors/Drawing/GameItemSpecialDrawing.h"
 #include "Kernel/WorldObject.h"
 #include "Assets/TextureSlots.h"
+#include "Tables/ModelSlot.h"
 
 #include <glm/ext/vector_float2.hpp>
 #include <glm/ext/vector_float3.hpp>
@@ -27,7 +28,7 @@ namespace Client::Actors::Drawing
 namespace
 {
 namespace ItemModels = Tables::ItemModels;
-using Tables::ItemCode;
+using Tables::ItemCodeOf;
 using Tables::ItemGroup;
 using Tables::ModelOf;
 
@@ -75,7 +76,7 @@ public:
             layer.state.blendMesh = *blend;
         if (light)
             layer.state.light = *light;
-        return DrawItemMeshPass(m_batch, m_models, layer, m_clock, m_meshes, mesh, flags, texture);
+        return DrawMeshPass(m_batch, m_models, layer, m_clock, m_meshes, mesh, flags, texture);
     }
     Core::Expected<double, std::string> Wave(float frequency, float multiplier, float offset)
     {
@@ -178,38 +179,38 @@ Result RedBlueItem(EarlyItemRenderer& draw)
 }
 Result EarlyCase(EarlyItemRenderer& draw, int level, std::uint8_t packedLevel)
 {
-    switch (draw.object.model)
+    switch (Number(Tables::ModelSlot{draw.object.model}))
     {
-    case ModelOf(ItemCode(ItemGroup::Potions, 27)):
+    case Number(ModelOf(ItemCodeOf(ItemGroup::Potions, 27))):
         return Fenrir(draw, level);
-    case ItemModels::ScrollOfFireBurst:
-    case ItemModels::ScrollOfSummon:
-    case ItemModels::ScrollOfCriticalDamage:
-    case ItemModels::ScrollOfElectricSpark:
+    case Number(ItemModels::ScrollOfFireBurst):
+    case Number(ItemModels::ScrollOfSummon):
+    case Number(ItemModels::ScrollOfCriticalDamage):
+    case Number(ItemModels::ScrollOfElectricSpark):
         return Scroll(draw);
-    case ItemModels::Fruit:
+    case Number(ItemModels::Fruit):
         return QuestColor(draw, level);
-    case 0x2245:
+    case Number(ItemModels::EventBloodCastle03):
         draw.Color(glm::vec3(0.9f));
         if (auto result = draw.Pass(-1, 2); !result.HasValue())
             return result;
         return draw.Pass(-1, 0x44, ArmorChrome, 0.5f);
-    case 0x2248:
+    case Number(ItemModels::RingOfLordEvent00):
         draw.Color({0.3f, 0.8f, 1});
         if (auto result = draw.Pass(-1, 2, {}, {}, std::int16_t{-1}); !result.HasValue())
             return result;
         draw.Color({1, 0.8f, 0.3f});
         return draw.Pass(-1, 0x44, ArmorChrome, {}, std::int16_t{-1});
-    case 0x2240:
+    case Number(ItemModels::MagicBox05):
         draw.Color({0.4f, 0.6f, 1});
         if (auto result = draw.Pass(-1, 1, {}, 1.0f, std::int16_t{0}, 1.0f); !result.HasValue())
             return result;
         return draw.Pass(-1, 0x44, {}, 1.0f, std::int16_t{0}, 1.0f);
-    case 0x223f:
+    case Number(ItemModels::MagicBox04):
         return EventItem(draw, packedLevel);
-    case ItemModels::BloodBone:
+    case Number(ItemModels::BloodBone):
         return RedBlueItem(draw);
-    case ItemModels::InvisibilityCloak:
+    case Number(ItemModels::InvisibilityCloak):
     {
         draw.Color(glm::vec3(0.8f));
         const auto wave = draw.Wave(0.002f, 0.3f, 0.7f);
@@ -217,7 +218,7 @@ Result EarlyCase(EarlyItemRenderer& draw, int level, std::uint8_t packedLevel)
             return Core::Unexpected(wave.Error());
         return draw.Pass(-1, 0x42, {}, 1.0f, std::int16_t{0}, F32(wave.Value()));
     }
-    case ItemModels::Spirit:
+    case Number(ItemModels::Spirit):
         if (auto result = draw.Pass(-1, 2); !result.HasValue())
             return result;
         if (level == 0 || level == 1)
@@ -237,13 +238,14 @@ Core::Expected<bool, std::string> DrawEarlyItemGlow(Render::ModelBatch& batch, c
                                                     std::span<const Models::SkinnedMesh> meshes, int level,
                                                     std::uint8_t packedLevel, const ItemDrawContext& context)
 {
-    const auto type = object.model;
-    const bool handled =
-        type == ModelOf(ItemCode(ItemGroup::Potions, 27)) ||
-        (type >= ItemModels::ScrollOfFireBurst && type <= ItemModels::ScrollOfElectricSpark) ||
-        type == ItemModels::Fruit || type == 0x2245 || (type == 0x2248 && level == 9) ||
-        (type == 0x2240 && level == 13) || (type == 0x223f && (packedLevel == 14 || packedLevel == 15)) ||
-        type == ItemModels::BloodBone || type == ItemModels::InvisibilityCloak || type == ItemModels::Spirit;
+    const Tables::ModelSlot type{object.model};
+    const bool handled = type == ModelOf(ItemCodeOf(ItemGroup::Potions, 27)) ||
+                         (type >= ItemModels::ScrollOfFireBurst && type <= ItemModels::ScrollOfElectricSpark) ||
+                         type == ItemModels::Fruit || Number(type) == 0x2245 ||
+                         (Number(type) == 0x2248 && level == 9) || (Number(type) == 0x2240 && level == 13) ||
+                         (Number(type) == 0x223f && (packedLevel == 14 || packedLevel == 15)) ||
+                         type == ItemModels::BloodBone || type == ItemModels::InvisibilityCloak ||
+                         type == ItemModels::Spirit;
     if (!handled)
         return false;
     EarlyItemRenderer draw(batch, models, object, clock, meshes, context);

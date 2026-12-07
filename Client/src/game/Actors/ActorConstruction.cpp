@@ -3,6 +3,7 @@
 #include "Core/Expected.h"
 #include "Crt/CrtRandom.h"
 #include "Maps/MapId.h"
+#include "Tables/ModelSlot.h"
 #include "Tables/PlayerBones.h"
 #include "Tables/PlayerModels.h"
 #include "Data/Terrain/TerrainGrid.h"
@@ -55,15 +56,15 @@ struct ConstructionBox
 
 // 0x512270..0x5123ba: the floor at (−60, −60, 0) and, through the byte table of 0x512700 over the jump table of
 // 0x5126e4 with type − 0x154 (0 to 0xb6, unsigned), the rest. Outside the table, 0x5123a9.
-ConstructionBox BoxOf(std::uint16_t type)
+ConstructionBox BoxOf(Tables::ModelSlot type)
 {
     constexpr glm::vec3 Floor{-60.0f, -60.0f, 0.0f};
-    switch (type)
+    switch (Number(type))
     {
     case 0x198:
     case 0x199:
     case 0x19a:
-    case Tables::PlayerSkeletonModel:
+    case Number(Tables::PlayerSkeletonModel):
         return {Floor, 40.0f, 40.0f, 120.0f}; // 0x5122d4
     case 0x154:
     case 0x158:
@@ -253,7 +254,7 @@ void SetTheHandBones(Kernel::ActorState& actor, std::uint16_t type)
 // 0x4ec200 does not run here: 0x511290 leaves both actions at 1 and the frame at 0.
 void ResetTheAnimation(Kernel::ActorState& actor)
 {
-    const std::uint8_t action = actor.type == Tables::PlayerSkeletonModel ? PlayerStartAction : 0;
+    const std::uint8_t action = Tables::IsPlayerType(actor.type) ? PlayerStartAction : 0;
     actor.animation.action = action;
     actor.animation.previousAction = action;
     actor.animation.frame = 0.0f;
@@ -343,10 +344,10 @@ void ResetTheMovementAndTheBytes(Kernel::ActorState& actor)
 }
 
 // What 0x511290 fixes on a 0x20a, outside the cell, the position and the parts.
-void SetTheStartingState(Kernel::ActorState& actor, std::uint16_t type)
+void SetTheStartingState(Kernel::ActorState& actor, Tables::ModelSlot type)
 {
     actor.alive = true;
-    actor.type = type;
+    actor.type = Tables::Word(type);
     actor.subtype = 0;
     actor.scale = PlayerScale;
     PutTheBox(actor, BoxOf(type));
@@ -356,7 +357,7 @@ void SetTheStartingState(Kernel::ActorState& actor, std::uint16_t type)
     actor.alphaMode = 1;
     actor.blendMeshLight = 1.0f;
     actor.lightFlicker = {};
-    if (!IsNewFace(type))
+    if (!IsNewFace(Tables::Word(type)))
     {
         actor.characterClass = 0;
     }
@@ -427,7 +428,7 @@ double ConstructionHeight(const ActorConstructionContext& context, float x, floa
     return height;
 }
 
-Core::Expected<void, std::string> ConstructActor(Kernel::ActorState& actor, std::uint16_t type,
+Core::Expected<void, std::string> ConstructActor(Kernel::ActorState& actor, Tables::ModelSlot type,
                                                  const ActorPlacement& placement,
                                                  const ActorConstructionContext& context, Models::ClothWorld& cloth)
 {
@@ -458,7 +459,7 @@ Core::Expected<void, std::string> ConstructActor(Kernel::ActorState& actor, std:
     // 0x5123c4..0x5123ff: frees its own bones (+0x120) and asks for others, uninitialized (Q-C318).
     actor.bodyPose.clear();
     ClearTheParts(actor);
-    SetTheHandBones(actor, type);
+    SetTheHandBones(actor, Tables::Word(type));
     ++actor.revision;
     return {};
 }

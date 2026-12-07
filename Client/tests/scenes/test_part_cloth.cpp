@@ -1,5 +1,6 @@
 #include "Actors/Drawing/PartCloth.h"
 #include "Kernel/LoopTiming.h"
+#include "Tables/ModelSlot.h"
 #include "Kernel/StepTime.h"
 
 #include "Actors/Drawing/CharacterCloth.h"
@@ -115,11 +116,11 @@ protected:
 // 0x60d198..0x60d1b0
 TEST_F(PartClothTest, OnlyThreePantsPutAClothOnThePart)
 {
-    EXPECT_TRUE(Client::Actors::Drawing::PutsAClothOnThePart(GridPants));
-    EXPECT_TRUE(Client::Actors::Drawing::PutsAClothOnThePart(MeshPants));
-    EXPECT_TRUE(Client::Actors::Drawing::PutsAClothOnThePart(WideGridPants));
-    EXPECT_FALSE(Client::Actors::Drawing::PutsAClothOnThePart(PlainPants));
-    EXPECT_FALSE(Client::Actors::Drawing::PutsAClothOnThePart(0x1429));
+    EXPECT_TRUE(Client::Actors::Drawing::PutsAClothOnThePart(Client::Tables::ModelSlot{GridPants}));
+    EXPECT_TRUE(Client::Actors::Drawing::PutsAClothOnThePart(Client::Tables::ModelSlot{MeshPants}));
+    EXPECT_TRUE(Client::Actors::Drawing::PutsAClothOnThePart(Client::Tables::ModelSlot{WideGridPants}));
+    EXPECT_FALSE(Client::Actors::Drawing::PutsAClothOnThePart(Client::Tables::ModelSlot{PlainPants}));
+    EXPECT_FALSE(Client::Actors::Drawing::PutsAClothOnThePart(Client::Tables::ModelSlot{0x1429}));
 }
 
 // 0x60d27d..0x60d29b: the +0x20 (0x4561d0) on mesh 2 with (bone 0x11, (0, 9, 7), 5, 8, 45, 85, 0x62a, 0x62a, 0x1406),

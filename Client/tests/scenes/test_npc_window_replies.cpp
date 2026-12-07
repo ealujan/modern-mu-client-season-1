@@ -11,6 +11,7 @@
 #include "Tables/ItemSetTables.h"
 #include "Tables/ItemTable.h"
 #include "Tables/TextTable.h"
+#include "Tables/ModelSlot.h"
 #include "Network/Delivery.h"
 #include "Network/Packet.h"
 #include "Protocol/Npc/NpcWindows.h"
@@ -138,7 +139,8 @@ struct Stage
 {
     Stage()
     {
-        models.Set(Client::Tables::PlayerSkeletonModel, {}, Client::Tests::PlayerActionsSkeleton(), {});
+        models.Set(Client::Tables::Word(Client::Tables::PlayerSkeletonModel), {},
+                   Client::Tests::PlayerActionsSkeleton(), {});
         world.OwnCharacter().ClearEquipmentForEntry();
         world.Inventory().ClearForInventoryReply();
         world.SetHero(HeroSlot);

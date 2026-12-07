@@ -13,6 +13,7 @@
 #include "Data/Terrain/TerrainAttributes.h"
 #include "Data/Terrain/TerrainGrid.h"
 #include "Tables/TextTable.h"
+#include "Tables/ModelSlot.h"
 #include "Network/Delivery.h"
 #include "Protocol/Outgoing.h"
 #include "Protocol/Actors/Viewport.h"
@@ -113,7 +114,7 @@ struct Game
 {
     Game()
     {
-        models.Set(PlayerSkeletonModel, {}, Client::Tests::PlayerActionsSkeleton(), {});
+        models.Set(Client::Tables::Word(PlayerSkeletonModel), {}, Client::Tests::PlayerActionsSkeleton(), {});
         ActorState& hero = world.Actors()[0];
         hero = Client::Tests::UnarmedPlayer();
         hero.alive = true;

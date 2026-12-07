@@ -6,7 +6,9 @@
 #include "Crt/CrtRandom.h"
 #include "Data/Models/Model.h"
 #include "Data/Models/ModelTextures.h"
+#include "Tables/ItemCode.h"
 #include "Tables/ItemTable.h"
+#include "Tables/ModelSlot.h"
 #include "Render/ModelBatch.h"
 #include "Math/RoundedTransforms.h"
 #include "Models/Skeleton.h"
@@ -90,8 +92,8 @@ Client::Core::Expected<UiItemPlacement, std::string> Place(std::int32_t model, s
                                                            float clock = 0.0f,
                                                            const Client::Tables::ItemTable* items = &PlainItems())
 {
-    return Client::Items::PlaceUiItem(UiItemCall{.model = model, .level = level}, Anchor640(), hovered, always, clock,
-                                      items, angles);
+    return Client::Items::PlaceUiItem(UiItemCall{.model = Client::Tables::ModelSlot{model}, .level = level},
+                                      Anchor640(), hovered, always, clock, items, angles);
 }
 } // namespace
 
@@ -185,11 +187,11 @@ TEST(UiItemDrawingTest, TheAnchorTakesTheFactorsOfTheTypeInTheX87)
     for (const Case& probe : cases)
     {
         SCOPED_TRACE(testing::Message() << std::hex << probe.type << " " << probe.level);
-        const auto anchor = Client::Items::UiItemAnchor(probe.type, probe.level, probe.box);
+        const auto anchor = Client::Items::UiItemAnchor(Client::Tables::ItemCode{probe.type}, probe.level, probe.box);
         ASSERT_TRUE(anchor.HasValue()) << anchor.Error();
         EXPECT_EQ(anchor.Value(), probe.expected);
     }
-    const auto far = Client::Items::UiItemAnchor(0x0000, 0, UiItemBox{1.0e20f, 0.0f, 20.0f, 20.0f});
+    const auto far = Client::Items::UiItemAnchor(Client::Tables::ItemCode{}, 0, UiItemBox{1.0e20f, 0.0f, 20.0f, 20.0f});
     ASSERT_FALSE(far.HasValue());
     EXPECT_NE(far.Error().find("0x5e1d58"), std::string::npos) << far.Error();
 }
@@ -230,11 +232,12 @@ TEST(UiItemDrawingTest, TheCallTakesTheModelAndTheLevelOfTheType)
     for (const Case& probe : cases)
     {
         SCOPED_TRACE(testing::Message() << std::hex << probe.type << " " << probe.level);
-        const std::optional<UiItemCall> call = Client::Items::UiItemCallOf(probe.type, probe.level);
+        const std::optional<UiItemCall> call =
+            Client::Items::UiItemCallOf(Client::Tables::ItemCode{probe.type}, probe.level);
         ASSERT_EQ(call.has_value(), probe.expected.has_value());
         if (!call)
             continue;
-        EXPECT_EQ(call->model, probe.expected->first);
+        EXPECT_EQ(Number(call->model), probe.expected->first);
         EXPECT_EQ(call->level, probe.expected->second);
     }
 }

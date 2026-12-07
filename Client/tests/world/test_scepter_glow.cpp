@@ -1,6 +1,7 @@
 #include "Actors/Drawing/GameHanging.h"
 
 #include "Crt/CrtRandom.h"
+#include "Tables/ModelSlot.h"
 #include "Kernel/ActorState.h"
 #include "Kernel/PoseBuffer.h"
 #include "Math/X87.h"
@@ -54,7 +55,8 @@ void DrawTheScepterSprites(FrameSprites& sprites, const Client::Math::OriginalMa
     actor.scale = scale;
     const Client::Actors::Drawing::GameHangingPass pass{
         .batch = batch, .models = models, .body = {}, .random = random, .carry = &carry, .sprites = &sprites};
-    ASSERT_TRUE(Client::Actors::Drawing::HangingItemSprites(actor, pass, HdkMace, origin).HasValue());
+    ASSERT_TRUE(Client::Actors::Drawing::HangingItemSprites(actor, pass, Client::Tables::ModelSlot{HdkMace}, origin)
+                    .HasValue());
 }
 
 // The state one rand() before `state`: the CRT's sequence has a period of 2^32.

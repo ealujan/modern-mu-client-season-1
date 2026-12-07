@@ -8,6 +8,7 @@
 #include "Models/Pose.h"
 #include "Models/Skeleton.h"
 #include "Actors/Drawing/CharacterDrawing.h"
+#include "Tables/ModelSlot.h"
 
 #include <cstdint>
 
@@ -17,7 +18,7 @@
 // Pets/HelperTable.h. Without the rider's head at its bone 7 (in DarkHorse.bmd, a root no vertex uses).
 namespace Client::Pets
 {
-inline constexpr std::uint16_t DarkHorseModel = Assets::DarkHorseModel;
+inline constexpr Tables::ModelSlot DarkHorseModel = Assets::DarkHorseModel;
 // 0x445260's scale with the rider in the login (scene 2); in the selection (4) and the game (5), 1.
 inline constexpr float DarkHorseLoginScale = 1.6f;
 

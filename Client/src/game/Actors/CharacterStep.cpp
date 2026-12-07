@@ -9,6 +9,7 @@
 
 #include "Core/Expected.h"
 #include "Crt/CrtRandom.h"
+#include "Tables/ModelSlot.h"
 #include "Tables/PlayerBones.h"
 #include "Tables/PlayerModels.h"
 #include "Data/Terrain/TerrainGrid.h"
@@ -140,7 +141,7 @@ constexpr std::uint8_t FirstPkWithoutLights = 6;
 // nearest floats (0x3f23d70a and 0x3e75c28f): they go by their bits.
 struct HandLight
 {
-    std::uint16_t model;
+    Tables::ModelSlot model;
     glm::vec3 color;
     std::int32_t radius;
 };
@@ -179,7 +180,7 @@ std::string MapText(Maps::MapId map)
 const Models::Skeleton* ModelSkeletonOf(const Kernel::ActorState& actor, const CharacterStepContext& context)
 {
     static const Models::Skeleton ZeroRecord;
-    if (actor.type == Tables::PlayerSkeletonModel)
+    if (Tables::IsPlayerType(actor.type))
         return context.playerSkeleton;
     if (IsNewFace(actor.type))
         return context.newFaceSkeleton;
@@ -203,7 +204,7 @@ std::function<double(float, float)> TerrainHeightOf(const CharacterStepContext& 
 Core::Expected<void, std::string> StepOtherCharacter(Kernel::ActorState& actor, std::size_t slot,
                                                      const CharacterStepContext& context)
 {
-    const bool player = actor.type == Tables::PlayerSkeletonModel;
+    const bool player = Tables::IsPlayerType(actor.type);
     const Models::Skeleton* own = ModelSkeletonOf(actor, context);
     if (actor.movement != 0 && own == nullptr)
     {
@@ -240,7 +241,7 @@ Core::Expected<void, std::string> StepOtherCharacter(Kernel::ActorState& actor, 
 float TheActionSpeed(const Kernel::ActorState& actor, const CharacterStepContext& context,
                      const Models::ActionInfo& info, std::uint8_t publishedAction)
 {
-    const bool player = actor.type == Tables::PlayerSkeletonModel;
+    const bool player = Tables::IsPlayerType(actor.type);
     const Models::AnimationState& animation = actor.animation;
     const std::uint8_t action = animation.action;
     // 0x4f95c0..0x4f95d4: a negative or NaN speed counts as 0. Player.bmd's, with each character's.
@@ -302,7 +303,7 @@ Core::Expected<bool, std::string> AdvanceTheBody(Kernel::ActorState& actor, std:
         return frozen;
     }
     Models::AnimationState& animation = actor.animation;
-    const auto publishedAction = context.world.ModelPlacement(actor.type).action;
+    const auto publishedAction = context.world.ModelPlacement(Tables::ModelSlot{actor.type}).action;
     if (publishedAction >= skeleton->actions.size())
     {
         return Core::Unexpected(std::format("0x4f95c0: la acción {:#x} del lugar {} lee fuera de las {} del modelo "
@@ -344,7 +345,7 @@ Core::Expected<bool, std::string> AdvanceTheBody(Kernel::ActorState& actor, std:
 // 0x505ec6 of that type left on it (Q-C1178).
 Core::Expected<void, std::string> LeaveTheRemainsOf(Kernel::ActorState& actor, const CharacterStepContext& context)
 {
-    const Kernel::SharedModelPlacement placement = context.world.ModelPlacement(actor.type);
+    const Kernel::SharedModelPlacement placement = context.world.ModelPlacement(Tables::ModelSlot{actor.type});
     return LeaveTheRemains(actor, ActorRemainsContext{.skeleton = ModelSkeletonOf(actor, context),
                                                       .modelScale = placement.scale,
                                                       .modelOrigin = placement.origin,
@@ -363,7 +364,7 @@ Core::Expected<void, std::string> StandTheActor(Kernel::ActorState& actor, const
     const Models::Skeleton* playerSkeleton = context.playerSkeleton;
     if (playerSkeleton == nullptr)
         playerSkeleton = &emptyPlayerSkeleton;
-    const bool player = actor.type == Tables::PlayerSkeletonModel;
+    const bool player = Tables::IsPlayerType(actor.type);
     const Models::Skeleton* actorSkeleton = player ? nullptr : ModelSkeletonOf(actor, context);
     const std::span<const std::int16_t> modelSounds =
         Assets::FaunaModelsOrEmpty(context.faunaModels).SoundActions(actor.type);
@@ -585,7 +586,7 @@ Core::Expected<void, std::string> StepTheAnimation(Kernel::ActorState& actor, st
         actor.firstFootstepSound = 0;
         actor.secondFootstepSound = 0;
         // 0x4fce3f..0x4fce57: the 0x20a that turned goes to 0x4fc8c0 and the other to 0x4fcb10.
-        if (actor.type == Tables::PlayerSkeletonModel)
+        if (Tables::IsPlayerType(actor.type))
         {
             return turned ? context.hooks->FinishTheTurnedNpc(actor, slot, context) : StopAtTheEnd(actor, context);
         }
@@ -709,13 +710,13 @@ glm::vec3 OwnBonePoint(const Kernel::ActorState& actor, std::size_t bone, const 
 glm::vec3 SharedBonePoint(const Kernel::ActorState& actor, std::size_t bone, const glm::vec3& offset,
                           const Kernel::WorldState& world)
 {
-    const auto placement = world.ModelPlacement(actor.type);
+    const auto placement = world.ModelPlacement(Tables::ModelSlot{actor.type});
     return Math::OriginalBonePoint(actor.bodyPose, bone, offset, placement.scale, placement.origin);
 }
 
 const Models::Skeleton* BoneEmitterSkeleton(const Kernel::ActorState& actor, const CharacterStepContext& context)
 {
-    if (actor.type != Tables::PlayerSkeletonModel && !IsNewFace(actor.type) && context.models != nullptr)
+    if (!Tables::IsPlayerType(actor.type) && !IsNewFace(actor.type) && context.models != nullptr)
     {
         if (const auto* loaded = context.models->SkeletonOf(Models::ModelId{actor.type}); loaded != nullptr)
             return loaded;
@@ -1154,7 +1155,7 @@ void BoxTheModelWithoutActions(Kernel::ActorState& actor)
 Core::Expected<void, std::string> StepTheHeadAndTheCooldown(Kernel::ActorState& actor, std::size_t slot, bool hero,
                                                             const CharacterStepContext& context)
 {
-    const bool player = actor.type == Tables::PlayerSkeletonModel;
+    const bool player = Tables::IsPlayerType(actor.type);
     if ((actor.flags78 & StillHeadFlag) == 0 && (actor.flags78 & FrozenFlag) == 0)
     {
         // 0x5068da..0x5068e8: with another model, 0x4ea190 first.
@@ -1185,8 +1186,8 @@ Core::Expected<void, std::string> AddTheHandLights(const Kernel::ActorState& act
         return {};
     for (const Kernel::ActorItemPart& hand : actor.hands)
     {
-        const auto light =
-            std::ranges::find(HandLights, hand.model, [](const HandLight& candidate) { return candidate.model; });
+        const auto light = std::ranges::find(HandLights, Tables::ModelSlot{hand.model},
+                                             [](const HandLight& candidate) { return candidate.model; });
         if (light == HandLights.end())
         {
             continue;
@@ -1287,7 +1288,7 @@ Core::Expected<void, std::string> StepTheEffects(Kernel::ActorState& actor, std:
                                                  const Data::Terrain::TerrainLayer<std::uint16_t>* walls)
 {
     // 0x505e0b: a model without actions (+0x26 of 0x5769ad8 + type · 0xe0) goes to the box of 0x505e15 and leaves.
-    const bool player = actor.type == Tables::PlayerSkeletonModel;
+    const bool player = Tables::IsPlayerType(actor.type);
     const Models::Skeleton* skeleton = ModelSkeletonOf(actor, context);
     if (skeleton == nullptr)
     {

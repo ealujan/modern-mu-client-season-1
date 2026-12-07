@@ -155,7 +155,7 @@ bool PlayerNear(const Kernel::ActorState& object, std::span<const Kernel::ActorS
     for (std::size_t slot = 0; slot < std::min(pool.size(), Pool); ++slot)
     {
         const Kernel::ActorState& player = pool[slot];
-        if (player.kind != PlayerKind || player.type != Tables::PlayerSkeletonModel || !player.seen)
+        if (player.kind != PlayerKind || !Tables::IsPlayerType(player.type) || !player.seen)
             continue;
         const double dx = D(object.position.x) - D(player.position.x);
         const double dy = D(object.position.y) - D(player.position.y);

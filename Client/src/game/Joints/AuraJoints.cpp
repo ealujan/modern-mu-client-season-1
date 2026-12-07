@@ -10,6 +10,7 @@
 #include "Kernel/JointRequest.h"
 #include "Effects/ModelEffects.h"
 #include "Tables/ItemCode.h"
+#include "Tables/ModelSlot.h"
 
 #include <glm/ext/vector_float3.hpp>
 
@@ -48,7 +49,7 @@ constexpr float Tenth8 = std::bit_cast<float>(0x3f4ccccdu);
 // (+0x3e2), and /9 goes back to /4 otherwise. With +0xa0c at −1, nothing.
 Core::Expected<void, std::string> SwapByFenrir(Kernel::JointState& joint, std::span<const Kernel::ActorState> actors)
 {
-    constexpr std::uint16_t FenrirModel = static_cast<std::uint16_t>(Tables::ItemModels::HornOfDoom);
+    constexpr Tables::ModelSlot FenrirModel = Tables::ItemModels::HornOfDoom;
     if (joint.target == -1 || (joint.subtype != 4 && joint.subtype != 9))
         return {};
     if (joint.target < 0 || static_cast<std::size_t>(joint.target) >= actors.size())
@@ -56,7 +57,7 @@ Core::Expected<void, std::string> SwapByFenrir(Kernel::JointState& joint, std::s
                                             "personajes del paso",
                                             joint.target, joint.subtype));
     const auto& actor = actors[static_cast<std::size_t>(joint.target)];
-    const bool riding = actor.pet.model == FenrirModel && actor.safeZone == 0;
+    const bool riding = Tables::ModelSlot{actor.pet.model} == FenrirModel && actor.safeZone == 0;
     if (joint.subtype == 4 && riding)
         joint.subtype = 9;
     else if (joint.subtype == 9 && !riding)

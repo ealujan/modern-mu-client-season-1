@@ -8,6 +8,7 @@
 #include "Tables/PlayerModels.h"
 #include "Tables/ItemTable.h"
 #include "Tables/TextTable.h"
+#include "Tables/ModelSlot.h"
 #include "Network/Delivery.h"
 #include "Protocol/Items/Inventory.h"
 #include "Protocol/Outgoing.h"
@@ -120,7 +121,8 @@ protected:
         Place(Hero, HeroKey, "Tejon");
         Place(Seller, SellerKey, "Brezal");
         // 0x5be150 dresses the hero at the end (0x512a30), which reads Player.bmd's actions.
-        m_models.Set(Client::Tables::PlayerSkeletonModel, {}, Client::Tests::PlayerActionsSkeleton(), {});
+        m_models.Set(Client::Tables::Word(Client::Tables::PlayerSkeletonModel), {},
+                     Client::Tests::PlayerActionsSkeleton(), {});
         world.OwnCharacter().ClearEquipmentForEntry();
         // The own record open around everything: 0x5bc740 with the last argument at 0 opens and closes it on each item
         // (3848 rand() if left without accesses), and here only the panels and the sends count.

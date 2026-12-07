@@ -4,6 +4,7 @@
 #include "Crt/CrtRandom.h"
 #include "Kernel/CharacterClass.h"
 #include "Tables/ItemCode.h"
+#include "Tables/ModelSlot.h"
 #include "Tables/PlayerModels.h"
 #include "Tables/ItemRecord.h"
 #include "Tables/MonsterSkillTable.h"
@@ -42,7 +43,7 @@ namespace Client::Combat
 {
 const Models::Skeleton* ActorSkeletonOf(const Kernel::ActorState& actor, const ActorCombatContext& context)
 {
-    if (actor.type == Tables::PlayerSkeletonModel && context.playerSkeleton != nullptr)
+    if (Tables::IsPlayerType(actor.type) && context.playerSkeleton != nullptr)
         return context.playerSkeleton;
     const Models::Skeleton* skeleton =
         Assets::FaunaModelsOrEmpty(context.faunaModels).SkeletonOf(Models::ModelId{actor.type});
@@ -60,23 +61,19 @@ using Tables::IsCrossbowModel;
 using Tables::IsModelIn;
 using Tables::ItemGroup;
 
-constexpr std::uint16_t Uniria = static_cast<std::uint16_t>(ItemModels::HornOfUnilia);
-constexpr std::uint16_t Dinorant = static_cast<std::uint16_t>(ItemModels::HornOfDinorant);
-constexpr std::uint16_t DarkHorse = static_cast<std::uint16_t>(ItemModels::DarkHorse);
-constexpr std::uint16_t Fenrir = static_cast<std::uint16_t>(ItemModels::HornOfDoom);
-constexpr int NoModel = -1;
+constexpr Tables::ModelSlot Uniria = ItemModels::HornOfUnilia;
+constexpr Tables::ModelSlot Dinorant = ItemModels::HornOfDinorant;
+constexpr Tables::ModelSlot DarkHorse = ItemModels::DarkHorse;
+constexpr Tables::ModelSlot Fenrir = ItemModels::HornOfDoom;
+constexpr Tables::ModelSlot NoModel{-1};
 // 0x4f5af0: the frame 0x4f5660 leaves, 0.001f.
 constexpr float DeathFrame = std::bit_cast<float>(0x3a83126fu);
 using Maps::FirstChaosCastleMap;
 using Maps::LastChaosCastleMap;
 
 // 0x4f4a10 compares the models as signed WORDs.
-int Signed(std::uint16_t model)
-{
-    return static_cast<std::int16_t>(model);
-}
 // Groups 0 to 2 (0x212..0x811).
-bool IsMelee(int model)
+bool IsMelee(Tables::ModelSlot model)
 {
     return model >= FirstModelOf(ItemGroup::Swords) && model < FirstModelOf(ItemGroup::Spears);
 }
@@ -94,11 +91,12 @@ bool IsHero(const Kernel::ActorState& actor, const Kernel::WorldState& world)
     return &actor == &world.Hero();
 }
 
-Core::Expected<bool, std::string> IsMarked(int model, const ActorCombatContext& context)
+Core::Expected<bool, std::string> IsMarked(Tables::ModelSlot model, const ActorCombatContext& context)
 {
     if (context.items == nullptr)
         return Core::Unexpected(std::string("0x4f4a10: falta Item.bmd para leer la marca +0x1e del arma"));
-    const auto record = Tables::ItemRecordAt(*context.items, static_cast<std::size_t>(model - Tables::FirstItemModel));
+    const auto record =
+        Tables::ItemRecordAt(*context.items, static_cast<std::size_t>(Number(Tables::ItemCodeOfModel(model))));
     if (!record)
         return Core::Unexpected(std::string("0x4f4a10: Item.bmd no tiene el registro del arma de la derecha"));
     // 0x4f2c4c and 0x4f4c28: the weapon's mark is its record's two-handed byte ([0x7758550] − 0xadca + model · 0x54).
@@ -116,7 +114,7 @@ Core::Expected<void, std::string> SetTheAction(Kernel::ActorState& actor, const 
 }
 
 // 0x4f4a4e..0x4f4ae8: Fenrir outside the safe zone.
-std::uint8_t FenrirAttack(int right, int left)
+std::uint8_t FenrirAttack(Tables::ModelSlot right, Tables::ModelSlot left)
 {
     if (right >= FirstModelOf(ItemGroup::Spears) && right < ItemModels::DoublePoleaxe)
         return 0x5f;
@@ -130,7 +128,8 @@ std::uint8_t FenrirAttack(int right, int left)
 }
 
 // 0x4f4b4b..0x4f4c5e: Uniria and Dinorant outside the safe zone.
-Core::Expected<std::uint8_t, std::string> RideAttack(int right, int left, const ActorCombatContext& context)
+Core::Expected<std::uint8_t, std::string> RideAttack(Tables::ModelSlot right, Tables::ModelSlot left,
+                                                     const ActorCombatContext& context)
 {
     if (right >= FirstModelOf(ItemGroup::Spears) && right < ItemModels::DoublePoleaxe)
         return std::uint8_t{0x34};
@@ -149,8 +148,8 @@ Core::Expected<std::uint8_t, std::string> RideAttack(int right, int left, const 
 }
 
 // 0x4f4c63..0x4f4f2f: on foot, by the weapons. The two that pick at random draw rand() & 1.
-Core::Expected<std::uint8_t, std::string> GroundAttack(const Kernel::ActorState& actor, int right, int left,
-                                                       const ActorCombatContext& context)
+Core::Expected<std::uint8_t, std::string> GroundAttack(const Kernel::ActorState& actor, Tables::ModelSlot right,
+                                                       Tables::ModelSlot left, const ActorCombatContext& context)
 {
     const std::uint8_t count = actor.attackCount;
     if (right == NoModel && left == NoModel)
@@ -199,10 +198,10 @@ Core::Expected<void, std::string> PlayerAttack(Kernel::ActorState& actor, const 
 {
     // 0x4f4a2a: 0x4f3f80, Player.bmd's speeds from the own record (3848 rand() when it closes).
     RefreshCombatActionSpeeds(context.world, context.random);
-    const int right = Signed(actor.hands[0].model);
-    const int left = Signed(actor.hands[1].model);
+    const Tables::ModelSlot right = Tables::SignedModelSlot(actor.hands[0].model);
+    const Tables::ModelSlot left = Tables::SignedModelSlot(actor.hands[1].model);
     const bool outside = actor.safeZone == 0;
-    const std::uint16_t pet = actor.pet.model;
+    const Tables::ModelSlot pet{actor.pet.model};
     if (pet == Fenrir && outside)
     {
         if (auto set = SetTheAction(actor, context, FenrirAttack(right, left)); !set.HasValue())
@@ -376,8 +375,8 @@ Core::Expected<void, std::string> MonsterAttack(Kernel::ActorState& actor, const
 void PlayerAttackSound(const Kernel::ActorState& actor, const ActorCombatContext& context)
 {
     const auto requestSound = [&actor, &context](Audio::SoundId id) { context.world.RequestSound(id, actor.position); };
-    const int left = Signed(actor.hands[1].model);
-    const int right = Signed(actor.hands[0].model);
+    const Tables::ModelSlot left = Tables::SignedModelSlot(actor.hands[1].model);
+    const Tables::ModelSlot right = Tables::SignedModelSlot(actor.hands[0].model);
     if (IsBowModel(left))
         requestSound(Audio::SoundId{0x55});
     else if (IsCrossbowModel(right))
@@ -409,7 +408,7 @@ void AttackSound(const Kernel::ActorState& actor, const ActorCombatContext& cont
 {
     if (!FrameIsZero(actor))
         return;
-    if (actor.type == Tables::PlayerSkeletonModel && !HasModelSoundSubtype(actor))
+    if (Tables::IsPlayerType(actor.type) && !HasModelSoundSubtype(actor))
     {
         PlayerAttackSound(actor, context);
         return;
@@ -436,7 +435,7 @@ void DeathSound(const Kernel::ActorState& actor, const ActorCombatContext& conte
         requestSound(Audio::SoundId{static_cast<std::int32_t>((context.random.Next() & 1) + 0x5e)});
         return;
     }
-    if (actor.type != Tables::PlayerSkeletonModel || HasModelSoundSubtype(actor))
+    if (!Tables::IsPlayerType(actor.type) || HasModelSoundSubtype(actor))
     {
         // 0x4f5aa8..0x4f5ae8: WORD 4 of the model's table; 0xffff, nothing; otherwise, signed, plus 5 with subtype 9
         // and plus 0xd2. Without the table, 0x60dc80's WORD at 0 (SoundsOrZeros): the 0xd2. No rand().
@@ -453,7 +452,7 @@ void DeathSound(const Kernel::ActorState& actor, const ActorCombatContext& conte
                                 : characterClass == Kernel::CharacterClass::DarkLord ? 0x1c7
                                                                                      : 0x6c});
     // 0x4f5a6b
-    if (actor.pet.model == Fenrir)
+    if (Tables::ModelSlot{actor.pet.model} == Fenrir)
         requestSound(Audio::SoundId{0x278});
 }
 // The Effects::WizardModelEffects services for 0x4f4a10 and 0x4f5660: the world's particles and terrain.
@@ -548,7 +547,7 @@ Core::Expected<void, std::string> SetActorAttack(Kernel::ActorState& actor, cons
 {
     switch (actor.type)
     {
-    case Tables::PlayerSkeletonModel:
+    case Tables::Word(Tables::PlayerSkeletonModel):
         if (auto attacked = PlayerAttack(actor, context); !attacked.HasValue())
             return attacked;
         break;
@@ -593,12 +592,12 @@ Core::Expected<void, std::string> SetActorDie(Kernel::ActorState& actor, const A
         const Models::LogicalAccess own(context.world.OwnRecordDepth(), context.random, Models::OwnRecordCloseRandoms);
         context.world.OwnCharacter().life = 0;
     }
-    if (actor.type == Tables::PlayerSkeletonModel && !HasModelSoundSubtype(actor))
+    if (Tables::IsPlayerType(actor.type) && !HasModelSoundSubtype(actor))
     {
         if (auto set = SetTheAction(actor, context, 0xc3); !set.HasValue())
             return set;
     }
-    else if (actor.type == Tables::PlayerSkeletonModel || actor.type == 0x16b || actor.type == 0x170)
+    else if (Tables::IsPlayerType(actor.type) || actor.type == 0x16b || actor.type == 0x170)
     {
         // 0x4f58a7, 0x4f5942 and 0x4f599e clear +0 before the first effect creator.
         actor.alive = false;
@@ -619,7 +618,7 @@ Core::Expected<void, std::string> SetActorDie(Kernel::ActorState& actor, const A
         }
         else
         {
-            const bool player = actor.type == Tables::PlayerSkeletonModel;
+            const bool player = Tables::IsPlayerType(actor.type);
             if (auto bones =
                     ScatterTheBones(actor, context, player ? 0x4f58c2u : 0x4f595du, player ? 0x4f58e7u : 0x4f5982u);
                 !bones.HasValue())

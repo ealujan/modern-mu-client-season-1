@@ -22,6 +22,7 @@
 #include "Tables/PlayerModels.h"
 #include "Tables/ItemSetTables.h"
 #include "Tables/ItemTable.h"
+#include "Tables/ModelSlot.h"
 #include "Protocol/FrontEnd/CharacterSelectResult.h"
 #include "Models/Cloth.h"
 #include "Kernel/ActorState.h"
@@ -111,7 +112,8 @@ struct Returning
     Returning(std::filesystem::path root, std::uint32_t seed)
         : dataRoot(std::move(root)), cloth{.random = CrtRandom(seed)}
     {
-        models.Set(Client::Tables::PlayerSkeletonModel, {}, Client::Tests::PlayerActionsSkeleton(), {});
+        models.Set(Client::Tables::Word(Client::Tables::PlayerSkeletonModel), {},
+                   Client::Tests::PlayerActionsSkeleton(), {});
         world.OwnCharacter().ClearEquipmentForEntry();
     }
 
@@ -640,8 +642,10 @@ TEST(ReturnToSelectionWithoutDataTest, OnlyTheKeyFFFFSurvives)
     actors[2].key = SurvivingKey;
     actors[3].key = SurvivingKey;
     auto& helpers = tested.world.Helpers();
-    helpers[0] = Client::Kernel::HelperState{.alive = true, .type = Client::Pets::DarkHorseModel, .rider = 1};
-    helpers[1] = Client::Kernel::HelperState{.alive = true, .type = Client::Pets::DarkHorseModel, .rider = 2};
+    helpers[0] = Client::Kernel::HelperState{
+        .alive = true, .type = Client::Tables::Word(Client::Pets::DarkHorseModel), .rider = 1};
+    helpers[1] = Client::Kernel::HelperState{
+        .alive = true, .type = Client::Tables::Word(Client::Pets::DarkHorseModel), .rider = 2};
 
     ASSERT_TRUE(ApplyReturnToSelection(tested.Resources()).HasValue());
 

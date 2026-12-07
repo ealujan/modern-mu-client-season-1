@@ -1,5 +1,6 @@
 #include "FrontEnd/SelectionWorld.h"
 #include "Terrain/DynamicWorldLight.h"
+#include "Tables/ModelSlot.h"
 
 #include "Core/Expected.h"
 #include "Core/ILogSink.h"
@@ -47,7 +48,7 @@ TEST(SelectionJointsTest, TheRedBoltFindsTheSharedModelsInTheSelection)
     owner.alive = true;
     owner.type = 0x1a5;
     const glm::vec3 origin{700.25f, 800.5f, 900.75f};
-    world->PlaceModel(owner.type, {.scale = 1.5f, .origin = origin});
+    world->PlaceModel(Client::Tables::ModelSlot{owner.type}, {.scale = 1.5f, .origin = origin});
     glm::vec3 from{10.0f, 40.0f, 30.0f};
     glm::vec3 to{};
     glm::vec3 angles{};

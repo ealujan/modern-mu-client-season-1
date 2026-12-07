@@ -4,6 +4,7 @@
 #include "Crt/CrtRandom.h"
 #include "Data/Models/Model.h"
 #include "Tables/PlayerModels.h"
+#include "Tables/ModelSlot.h"
 #include "Tables/ItemSetTables.h"
 #include "Tables/ItemTable.h"
 #include "Models/Cloth.h"
@@ -499,7 +500,7 @@ TEST_F(MonsterAttackCasesTest, TheKalimaMageThrowsThreeBoltsAtItsTarget)
     for (std::size_t bone = 0; bone < monster.bodyPose.size(); ++bone)
         monster.bodyPose[bone][3] = glm::vec3(static_cast<float>(bone), 0.0f, 0.0f);
     monster.bodyPose[60][3] = glm::vec3(12.0f, -7.0f, 45.0f);
-    game->world.PlaceModel(static_cast<std::uint16_t>(monster.type),
+    game->world.PlaceModel(Client::Tables::ModelSlot{monster.type},
                            Client::Kernel::SharedModelPlacement{.scale = 2.0f, .origin = {1000.0f, 1100.0f, 100.0f}});
     ActorState& victim = game->world.Actors()[VictimSlot];
     victim.position = {1200.0f, 1300.0f, 140.0f};
@@ -2090,7 +2091,7 @@ TEST_F(MonsterAttackCasesTest, AFullModelPoolCreatesTheTailLightningOfTheTarget)
         monster.trailOrigin = UntouchedTrail;
         monster.bodyPose.assign(16, Client::Math::BoneTransform(1.0f));
         game->world.PlaceModel(
-            static_cast<std::uint16_t>(monster.type),
+            Client::Tables::ModelSlot{monster.type},
             Client::Kernel::SharedModelPlacement{.scale = monster.scale, .origin = monster.position});
         SetPoolAvailability(true, false, false);
 
@@ -2162,7 +2163,7 @@ TEST_F(MonsterAttackCasesTest, FullJointPoolsStillCreateTheSupportedFireParticle
         for (std::size_t bone = 0; bone < Bones; ++bone)
             monster.bodyPose[bone][3] =
                 glm::vec3(static_cast<float>(bone), 2.0f * static_cast<float>(bone), 30.0f + static_cast<float>(bone));
-        game->world.PlaceModel(static_cast<std::uint16_t>(monster.type),
+        game->world.PlaceModel(Client::Tables::ModelSlot{monster.type},
                                Client::Kernel::SharedModelPlacement{.scale = 2.0f, .origin = ModelOrigin});
         SetPoolAvailability(true, false, true);
         CrtRandom expectedRandom(game->cloth.random.State());
@@ -2220,7 +2221,7 @@ TEST_F(MonsterAttackCasesTest, FullJointPoolsStillCreateTheSupportedThunderParti
     for (std::size_t bone = 0; bone < Bones; ++bone)
         monster.bodyPose[bone][3] =
             glm::vec3(static_cast<float>(bone), 2.0f * static_cast<float>(bone), 30.0f + static_cast<float>(bone));
-    game->world.PlaceModel(static_cast<std::uint16_t>(monster.type),
+    game->world.PlaceModel(Client::Tables::ModelSlot{monster.type},
                            Client::Kernel::SharedModelPlacement{.scale = 2.0f, .origin = ModelOrigin});
     SetPoolAvailability(true, false, true);
     CrtRandom expectedRandom(game->cloth.random.State());
@@ -2268,7 +2269,7 @@ TEST_F(MonsterAttackCasesTest, ThunderSkillThreeUsesItsNativeBoneOffsetAndLocalL
     };
     const std::array cases{
         Case{3, std::nullopt, std::uint16_t{0x27}, {0.0f, -130.0f, 0.0f}},
-        Case{3, Client::Tables::PlayerSkeletonModel, std::nullopt, {0.0f, 0.0f, 0.0f}},
+        Case{3, Client::Tables::Word(Client::Tables::PlayerSkeletonModel), std::nullopt, {0.0f, 0.0f, 0.0f}},
     };
     for (const Case& probe : cases)
     {
@@ -2287,7 +2288,7 @@ TEST_F(MonsterAttackCasesTest, ThunderSkillThreeUsesItsNativeBoneOffsetAndLocalL
         monster.hands[0].bone = 0;
         monster.bodyPose.assign(Bones, Client::Math::BoneTransform(1.0f));
         monster.bodyPose[0][3] = glm::vec3(1.0f, 2.0f, 3.0f);
-        game->world.PlaceModel(static_cast<std::uint16_t>(monster.type),
+        game->world.PlaceModel(Client::Tables::ModelSlot{monster.type},
                                Client::Kernel::SharedModelPlacement{.scale = 2.0f, .origin = ModelOrigin});
         SetPoolAvailability(true, false, true);
 
@@ -2557,7 +2558,7 @@ TEST_F(MonsterAttackCasesTest, Saturated49ActionFourStoresTheBoneTrailBeforeTheS
             monster.bodyPose[bone][3] = glm::vec3(static_cast<float>(bone), 2.0f * static_cast<float>(bone), 30.0f);
         monster.trailOrigin = Untouched;
         game->world.PlaceModel(
-            static_cast<std::uint16_t>(monster.type),
+            Client::Tables::ModelSlot{monster.type},
             Client::Kernel::SharedModelPlacement{.scale = monster.scale, .origin = monster.position});
         const glm::vec3 expectedTrail =
             Client::Math::OriginalTransformPosition(Client::Math::OriginalMatrixOf(monster.bodyPose[TrailBone]),
@@ -2888,7 +2889,7 @@ TEST_F(MonsterAttackCasesTest, TheTrailStartsAtTheEleventhBone)
             monster.bodyPose[bone][3] = glm::vec3(static_cast<float>(bone), 2.0f * static_cast<float>(bone), 30.0f);
         monster.trailOrigin = untouched;
         game->world.PlaceModel(
-            static_cast<std::uint16_t>(monster.type),
+            Client::Tables::ModelSlot{monster.type},
             Client::Kernel::SharedModelPlacement{.scale = monster.scale, .origin = monster.position});
 
         const auto stepped = Step(monster);
@@ -3385,7 +3386,7 @@ TEST_F(MonsterAttackCasesTest, FullModelPoolStoresTheHandTrailThenRequestsTheSou
             monster.bodyPose[bone][3] = glm::vec3(static_cast<float>(bone), 2.0f * static_cast<float>(bone), 30.0f);
         monster.trailOrigin = UntouchedTrail;
         game->world.PlaceModel(
-            static_cast<std::uint16_t>(monster.type),
+            Client::Tables::ModelSlot{monster.type},
             Client::Kernel::SharedModelPlacement{.scale = monster.scale, .origin = monster.position});
         const glm::vec3 expectedTrail =
             Client::Math::OriginalTransformPosition(Client::Math::OriginalMatrixOf(monster.bodyPose[TrailBone]),
@@ -3421,7 +3422,7 @@ TEST_F(MonsterAttackCasesTest, TheHandTrailUsesThePublishedSharedModelPlacement)
         monster.scale = 4.0f;
         monster.bodyPose.assign(16, Client::Math::BoneTransform(1.0f));
         monster.trailOrigin = UntouchedTrail;
-        game->world.PlaceModel(static_cast<std::uint16_t>(monster.type),
+        game->world.PlaceModel(Client::Tables::ModelSlot{monster.type},
                                Client::Kernel::SharedModelPlacement{.scale = 2.0f, .origin = PublishedOrigin});
         FillModelEffectPoolExceptLast(0);
 
@@ -3437,8 +3438,8 @@ TEST_F(MonsterAttackCasesTest, TheHandTrailUsesThePublishedSharedModelPlacement)
         EXPECT_EQ(Draws(), 0);
         EXPECT_EQ(sounds, std::vector<std::int32_t>{0x42});
         EXPECT_EQ(soundDraws, std::vector<int>{0});
-        EXPECT_EQ(game->world.ModelPlacement(monster.type).origin, PublishedOrigin);
-        EXPECT_FLOAT_EQ(game->world.ModelPlacement(monster.type).scale, 2.0f);
+        EXPECT_EQ(game->world.ModelPlacement(Client::Tables::ModelSlot{monster.type}).origin, PublishedOrigin);
+        EXPECT_FLOAT_EQ(game->world.ModelPlacement(Client::Tables::ModelSlot{monster.type}).scale, 2.0f);
     }
 }
 
@@ -3464,7 +3465,7 @@ TEST_F(MonsterAttackCasesTest, Kind49And4bStepNineUseTheirOrangeTailLightWithout
         monster.hands[0].bone = 0;
         monster.bodyPose.assign(1, Client::Math::BoneTransform(1.0f));
         monster.trailOrigin = UntouchedTrail;
-        game->world.PlaceModel(static_cast<std::uint16_t>(monster.type),
+        game->world.PlaceModel(Client::Tables::ModelSlot{monster.type},
                                Client::Kernel::SharedModelPlacement{.scale = 2.0f, .origin = PublishedOrigin});
         SetPoolAvailability(true, false, true);
 

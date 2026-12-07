@@ -15,6 +15,7 @@
 #include "Kernel/ItemState.h"
 #include "Items/FloorItemDrawContext.h"
 #include "Actors/Drawing/GameItemSpecialDrawing.h"
+#include "Tables/ModelSlot.h"
 #include "Terrain/SphereFrustum.h"
 #include "Terrain/TerrainLighting.h"
 #include "Tables/PlayerModels.h"
@@ -39,10 +40,10 @@ namespace ItemModels = Tables::ItemModels;
 using Tables::FirstModelOf;
 using Tables::ItemGroup;
 
-constexpr std::int16_t FirstArmor = FirstModelOf(ItemGroup::Helms);
-constexpr std::int16_t EndArmor = FirstModelOf(ItemGroup::Wings);
-constexpr std::int16_t Money = Tables::ItemModels::Zen;
-constexpr std::uint16_t Player = Tables::PlayerSkeletonModel;
+constexpr Tables::ModelSlot FirstArmor = FirstModelOf(ItemGroup::Helms);
+constexpr Tables::ModelSlot EndArmor = FirstModelOf(ItemGroup::Wings);
+constexpr Tables::ModelSlot Money = Tables::ItemModels::Zen;
+constexpr Tables::ModelSlot Player = Tables::PlayerSkeletonModel;
 constexpr float VisibleAlpha = 0.01f;
 using Math::F32;
 std::uint8_t Level(const Kernel::FloorItemState& item)
@@ -51,10 +52,11 @@ std::uint8_t Level(const Kernel::FloorItemState& item)
 }
 std::uint16_t Model(const Kernel::FloorItemState& item)
 {
-    if (item.type == ItemModels::Heart && Level(item) == 0)
-        return ItemModels::Event02;
-    if (item.type == ItemModels::Heart && Level(item) == 2)
-        return ItemModels::Event03;
+    const bool heart = Tables::ModelSlot{item.type} == ItemModels::Heart;
+    if (heart && Level(item) == 0)
+        return Tables::Word(ItemModels::Event02);
+    if (heart && Level(item) == 2)
+        return Tables::Word(ItemModels::Event03);
     return static_cast<std::uint16_t>(item.type);
 }
 Actors::Drawing::DrawnObject Object(const Kernel::FloorItemState& item, const FloorItemDrawContext& context)
@@ -77,9 +79,9 @@ Actors::Drawing::DrawnObject Object(const Kernel::FloorItemState& item, const Fl
 Core::Expected<void, std::string> Pose(Kernel::PoseBuffer& local, const Kernel::FloorItemState& item,
                                        const FloorItemDrawContext& context, Actors::Drawing::DrawnObject object)
 {
-    if (item.type >= FirstArmor && item.type < EndArmor)
-        object.model = Player;
-    object.transform.lockedRootHeight = BodyPartRootHeight(item.type);
+    if (Tables::ModelSlot{item.type} >= FirstArmor && Tables::ModelSlot{item.type} < EndArmor)
+        object.model = Tables::Word(Player);
+    object.transform.lockedRootHeight = BodyPartRootHeight(Tables::ModelSlot{item.type});
     if (context.onSkin || !context.onPose)
         object.alpha = 0;
     // 0x4eb874: the record of a model nobody loads has no bones, and 0x4eb860 leaves without posing.
@@ -106,9 +108,9 @@ Core::Expected<void, std::string> RenderItem(Kernel::PoseBuffer& local, Kernel::
     resources.ownerContext = &item;
     if (!context.onPose)
         resources.poseBones = [&local]() -> std::span<const Math::BoneTransform> { return local.bones; };
-    const auto result = Actors::Drawing::DrawItemFromMeshes(context.batch, context.models, object, context.frameClock,
-                                                            meshes, item.type == Money ? 0 : Level(item),
-                                                            item.excellent, item.ancient, resources);
+    const auto result = Actors::Drawing::DrawItemFromMeshes(
+        context.batch, context.models, object, context.frameClock, meshes,
+        Tables::ModelSlot{item.type} == Money ? 0 : Level(item), item.excellent, item.ancient, resources);
     item.objectState = object.state;
     item.alpha = object.alpha;
     return result;
@@ -124,8 +126,8 @@ Core::Expected<void, std::string> Body(Kernel::PoseBuffer& local, Kernel::FloorI
     // 0x60cfc8: the record of a model nobody loads is empty, and 0x60cf70 draws nothing with it.
     if (!context.models.Find(Models::ModelId{object.model}))
         return {};
-    const bool separateSkin = (item.type >= FirstArmor && item.type < EndArmor) || item.type == Money ||
-                              context.map == Maps::IcarusMap ||
+    const bool separateSkin = (Tables::ModelSlot{item.type} >= FirstArmor && Tables::ModelSlot{item.type} < EndArmor) ||
+                              Tables::ModelSlot{item.type} == Money || context.map == Maps::IcarusMap ||
                               (context.map >= Maps::FirstKalimaMap && context.map <= Maps::LastKalimaMap) ||
                               context.map == Maps::SeventhKalimaMap;
     if (separateSkin && context.onPose && !context.onSkin)
@@ -164,7 +166,7 @@ Core::Expected<void, std::string> Coins(Kernel::PoseBuffer& local, Kernel::Floor
                                         const FloorItemDrawContext& context, const Actors::Drawing::DrawnObject& object,
                                         std::size_t slot)
 {
-    if (item.type != Money)
+    if (Tables::ModelSlot{item.type} != Money)
         return {};
     constexpr std::size_t TableSize = 100;
     if (context.randomTable.size() < TableSize)
@@ -221,7 +223,7 @@ Core::Expected<void, std::string> Water(Actors::Drawing::DrawnObject& object, co
 }
 } // namespace
 
-float BodyPartRootHeight(std::int16_t model)
+float BodyPartRootHeight(Tables::ModelSlot model)
 {
     if (model < FirstArmor || model >= EndArmor)
         return 0;

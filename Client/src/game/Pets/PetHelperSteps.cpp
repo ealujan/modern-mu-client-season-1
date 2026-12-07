@@ -15,6 +15,7 @@
 #include "Kernel/WorldState.h"
 #include "Effects/ModelEffects.h"
 #include "Particles/Particles.h"
+#include "Tables/ModelSlot.h"
 
 #include <glm/ext/vector_float2.hpp>
 #include <glm/ext/vector_float3.hpp>
@@ -101,7 +102,7 @@ struct RidingGait
 
 RidingGait RidingGaitOf(std::uint16_t type, Maps::MapId map, std::uint8_t riderAction)
 {
-    const bool dinorant = type == DinorantModel;
+    const bool dinorant = Tables::ModelSlot{type} == DinorantModel;
     const bool flying = map == TarkanMap || map == IcarusMap;
     if (InClosedRange(riderAction, 0x0d, 0x21) || riderAction == 0x46 || riderAction == 0x47)
     {
@@ -259,7 +260,7 @@ Core::Expected<void, std::string> StepRidingHelper(Kernel::HelperState& helper, 
     FadeWithTheRider(helper, rider, context.world.Time());
     const Maps::MapId map = context.world.CurrentMap();
     helper.position = rider.position;
-    if (helper.type == DinorantModel)
+    if (Tables::ModelSlot{helper.type} == DinorantModel)
     {
         helper.position.z = DinorantHeight(map, rider.position.z);
     }

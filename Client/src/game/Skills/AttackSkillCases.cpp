@@ -34,6 +34,7 @@
 #include "Effects/ModelEffects.h"
 #include "Kernel/KalimaWater.h"
 #include "Particles/Particles.h"
+#include "Tables/ModelSlot.h"
 #include "Terrain/TerrainHeight.h"
 #include "Effects/WizardModelEffects.h"
 #include "Terrain/WorldTerrain.h"
@@ -735,10 +736,10 @@ Core::Expected<void, std::string> SwingTheHands(const Kernel::ActorState& actor,
                                                 const Actors::CharacterStepContext& context, std::uint32_t right,
                                                 std::uint32_t left)
 {
-    constexpr std::int32_t PlainRight = ItemModels::Arrow;
-    constexpr std::int32_t PlainLeft = ItemModels::Bolt;
-    constexpr std::int32_t FirstShield = FirstModelOf(ItemGroup::Shields);
-    constexpr std::int32_t PastShields = FirstModelOf(ItemGroup::Helms);
+    constexpr Tables::ModelSlot PlainRight = ItemModels::Arrow;
+    constexpr Tables::ModelSlot PlainLeft = ItemModels::Bolt;
+    constexpr Tables::ModelSlot FirstShield = FirstModelOf(ItemGroup::Shields);
+    constexpr Tables::ModelSlot PastShields = FirstModelOf(ItemGroup::Helms);
     constexpr std::uint8_t RaiseSkill = 0x40;
     constexpr std::int16_t DarkLordSkillEffect = 0x117, ManaRune = 0x138;
     const glm::vec3 handLight =
@@ -757,12 +758,12 @@ Core::Expected<void, std::string> SwingTheHands(const Kernel::ActorState& actor,
             return Core::Unexpected(std::format("{:#x}: {}", address, made.Error()));
         return {};
     };
-    if (HandOf(actor, 0) != PlainRight)
+    if (Tables::ModelSlot{HandOf(actor, 0)} != PlainRight)
     {
         if (auto swung = swing(0, right); !swung.HasValue())
             return swung;
     }
-    const std::int32_t held = HandOf(actor, 1);
+    const Tables::ModelSlot held{HandOf(actor, 1)};
     if (held != PlainLeft && !(held >= FirstShield && held < PastShields))
     {
         if (auto swung = swing(1, left); !swung.HasValue())
@@ -1471,8 +1472,8 @@ Core::Expected<void, std::string> StepTheTargetSkill(Kernel::ActorState& actor, 
     {
         // 0x5048f1..0x50492b: the player creates the 0xc3 (target+0x10, o+0x1c, o+0xf4, 0, no owner, −1, …); then ALL
         // types, with the local light at (0.4f, 0.6f, 1), try ten 0x5f2/1 particles (0x50497e).
-        constexpr std::uint16_t PlayerType = Tables::PlayerSkeletonModel;
-        if (actor.type == PlayerType)
+        constexpr Tables::ModelSlot PlayerType = Tables::PlayerSkeletonModel;
+        if (Tables::ModelSlot{actor.type} == PlayerType)
         {
             if (auto created = CreateWizard(
                     0x504926,

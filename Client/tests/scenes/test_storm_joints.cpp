@@ -6,6 +6,7 @@
 #include "Crt/CrtRandom.h"
 #include "Data/Models/Model.h"
 #include "Tables/PlayerModels.h"
+#include "Tables/ModelSlot.h"
 #include "Math/OriginalRotation.h"
 #include "Models/Skeleton.h"
 #include "Models/ModelId.h"
@@ -553,11 +554,11 @@ public:
     }
     const Client::Data::Models::Model* Find(Client::Models::ModelId type) const override
     {
-        return type.Value() == Client::Tables::PlayerShadowModel ? &model : nullptr;
+        return type == Client::Tables::ModelIdOf(Client::Tables::PlayerShadowModel) ? &model : nullptr;
     }
     const Client::Models::Skeleton* SkeletonOf(Client::Models::ModelId type) const override
     {
-        return type.Value() == Client::Tables::PlayerShadowModel ? &skeleton : nullptr;
+        return type == Client::Tables::ModelIdOf(Client::Tables::PlayerShadowModel) ? &skeleton : nullptr;
     }
     std::span<const Client::Render::TextureSlot> MeshTextures(Client::Models::ModelId) const override
     {
@@ -814,8 +815,9 @@ TEST(StormJointsTest, TheShellsLeaveTheShadowsPoseInTheGlobalBuffer)
 
     ASSERT_TRUE(stepped.HasValue()) << stepped.Error();
     const Client::Kernel::PoseBuffer& carry = world->PoseCarry();
-    ASSERT_TRUE(carry.models.contains(Client::Tables::PlayerShadowModel));
-    const Client::Models::ObjectTransform& placed = carry.models.at(Client::Tables::PlayerShadowModel);
+    ASSERT_TRUE(carry.models.contains(Client::Tables::Word(Client::Tables::PlayerShadowModel)));
+    const Client::Models::ObjectTransform& placed =
+        carry.models.at(Client::Tables::Word(Client::Tables::PlayerShadowModel));
     EXPECT_EQ(placed.position, origin);
     EXPECT_EQ(placed.scale, 2.0f);
     ASSERT_EQ(carry.bones.size(), 2U);

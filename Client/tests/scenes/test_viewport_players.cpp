@@ -8,6 +8,7 @@
 #include "Tables/PlayerModels.h"
 #include "Tables/ItemSetTables.h"
 #include "Tables/ItemTable.h"
+#include "Tables/ModelSlot.h"
 #include "Data/Terrain/TerrainAttributes.h"
 #include "Data/Terrain/TerrainGrid.h"
 #include "Kernel/ActorSearch.h"
@@ -34,6 +35,7 @@
 #include "Kernel/DrawTailState.h"
 #include "Chat/GameMessages.h"
 #include "Pets/HelperTable.h"
+#include "Pets/PetHelperSteps.h"
 #include "Assets/FaunaModels.h"
 #include "FrontEnd/LoginModels.h"
 #include "Actors/In/MovementReplies.h"
@@ -113,7 +115,7 @@ struct Game
     {
         // 0x612d90 and 0x612270 upload the textures of the models they load through the table the game binds.
         states.assets.fauna.TextureTable().Bind(store);
-        models.Set(PlayerSkeletonModel, {}, Client::Tests::PlayerActionsSkeleton(), {});
+        models.Set(Client::Tables::Word(PlayerSkeletonModel), {}, Client::Tests::PlayerActionsSkeleton(), {});
         ActorState& hero = world.Actors()[0];
         hero = Client::Tests::UnarmedPlayer();
         hero.alive = true;
@@ -241,7 +243,7 @@ TEST_F(ViewportPlayersTest, ANewPlayerAppearsInTheCentreOfItsCell)
         const ActorState& actor = Actor(1);
         EXPECT_TRUE(actor.alive);
         EXPECT_EQ(actor.key, 0x0456);
-        EXPECT_EQ(actor.type, PlayerSkeletonModel);
+        EXPECT_EQ(actor.type, Client::Tables::Word(PlayerSkeletonModel));
         // ((0x20 & 0x10) | (0x20 >> 4)) >> 1.
         EXPECT_EQ(actor.characterClass, 1);
         EXPECT_EQ(actor.kind, 1);
@@ -417,7 +419,7 @@ TEST_F(ViewportPlayersTest, TheTeleportStateKeepsWhatTheOldOneHad)
     ActorState& old = Actor(3);
     old.alive = true;
     old.key = 0x0222;
-    old.type = PlayerSkeletonModel;
+    old.type = Client::Tables::Word(PlayerSkeletonModel);
     old.word1f2 = 0x1234;
     old.guildStatus = 0x80;
     old.byte369 = 1;
@@ -668,7 +670,7 @@ TEST(ViewportLeaveTest, TheLeaveRemovesWithoutTheNewBitAndClearsTheSiegeHalf)
     leaving.alive = true;
     leaving.key = 0x0123;
     leaving.darkSpirit.emplace();
-    const auto helper = Client::Pets::CreateHelper(world, 0xc6, leaving.position, 2);
+    const auto helper = Client::Pets::CreateHelper(world, Client::Pets::UniriaModel, leaving.position, 2);
     ASSERT_TRUE(helper.HasValue()) << helper.Error();
     ASSERT_TRUE(helper.Value().has_value());
     auto& info = world.States().castleSiege.castleSiegeInfo;

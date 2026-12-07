@@ -3,6 +3,7 @@
 #include "Items/ItemsState.h"
 #include "Tables/ItemTable.h"
 #include "Tables/TextTable.h"
+#include "Tables/ItemCode.h"
 #include "Network/Xor32Packet.h"
 #include "Protocol/Items/FloorItems.h"
 #include "Protocol/Items/Inventory.h"
@@ -589,9 +590,9 @@ TEST_F(GridItemUseTest, TheTicket1a1dLooksAtTheShopFirst)
         EXPECT_TRUE(SameBytes(Xor32Decode(requests.back().packet).Bytes(),
                               Bytes({0xc1, 4, 0x91, static_cast<std::uint8_t>(kind)})));
         EXPECT_EQ(random.State(), unchanged.State());
-        EXPECT_TRUE(Client::Items::IsAnEventTicket(type));
+        EXPECT_TRUE(Client::Items::IsAnEventTicket(Client::Tables::ItemCode{type}));
     }
-    EXPECT_FALSE(Client::Items::IsAnEventTicket(0x1a1e));
+    EXPECT_FALSE(Client::Items::IsAnEventTicket(Client::Tables::ItemCode{0x1a1e}));
 }
 
 // 0x5a3296..0x5a32c9 and 0x5d8c9a: the sound reads the cell slot − 12 after the send. With an equipment slot or past

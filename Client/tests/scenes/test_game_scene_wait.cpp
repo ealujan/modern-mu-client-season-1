@@ -16,6 +16,7 @@
 #include "Models/LogicalAccess.h"
 #include "Kernel/ActorState.h"
 #include "Tables/GameData.h"
+#include "Tables/ModelSlot.h"
 #include "Fauna/FaunaState.h"
 #include "Assets/GameModels.h"
 #include "Scenes/IScene.h"
@@ -129,7 +130,7 @@ TEST_F(InitialGameWaitTest, TheFirstGameStepKeepsSelectionTerrainAndStepsEffects
     ASSERT_TRUE(world.DrawingEnabled());
     auto& hero = world.Hero();
     ASSERT_FALSE(hero.alive);
-    ASSERT_EQ(hero.type, Client::Tables::PlayerSkeletonModel);
+    ASSERT_EQ(hero.type, Client::Tables::Word(Client::Tables::PlayerSkeletonModel));
     const auto revision = hero.revision;
     const auto position = hero.position;
     const auto animation = hero.animation;

@@ -8,6 +8,7 @@
 #include "Data/Models/Model.h"
 #include "Tables/PlayerModels.h"
 #include "Tables/SkillTable.h"
+#include "Tables/ModelSlot.h"
 #include "Protocol/Skills/Skill.h"
 #include "Models/Cloth.h"
 #include "Models/LogicalAccess.h"
@@ -110,8 +111,9 @@ public:
     }
     const Client::Models::Skeleton* SkeletonOf(Client::Models::ModelId model) const override
     {
-        return model.Value() == MonsterType || model.Value() == Client::Tables::PlayerSkeletonModel ? &skeleton
-                                                                                                    : nullptr;
+        return model.Value() == MonsterType || model == Client::Tables::ModelIdOf(Client::Tables::PlayerSkeletonModel)
+                   ? &skeleton
+                   : nullptr;
     }
     std::span<const Client::Render::TextureSlot> MeshTextures(Client::Models::ModelId) const override
     {

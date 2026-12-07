@@ -25,6 +25,7 @@
 #include "Tables/AddedEmotes.h"
 #include "Kernel/WorldState.h"
 #include "Chat/ChatCommands.h"
+#include "Tables/ModelSlot.h"
 #include "Ui/ChatInput.h"
 #include "Tables/MacroFile.h"
 #include "Ui/ChatLog.h"
@@ -91,8 +92,8 @@ constexpr std::uint16_t WhisperLevel = 6;
 constexpr std::string_view WebzenWord = "webzen";
 constexpr std::array<std::string_view, 2> WebzenPrefixes{"/", "!"};
 // The hero's +0x318: the Uniria, the Dinorant and the dark horse. Mounted and outside the safe zone, no emotes.
-constexpr std::uint16_t FirstMountModel = static_cast<std::uint16_t>(Tables::ItemModels::HornOfUnilia);
-constexpr std::uint16_t LastMountModel = static_cast<std::uint16_t>(Tables::ItemModels::DarkHorse);
+constexpr Tables::ModelSlot FirstMountModel = Tables::ItemModels::HornOfUnilia;
+constexpr Tables::ModelSlot LastMountModel = Tables::ItemModels::DarkHorse;
 // 0x4b8874: the vtable + 0x34 of 0x576350c with 100.
 constexpr std::int32_t ScrollAfterSaying = 100;
 // 0x4b54e1: the zen dialog, with the field in the EDIT of [0x5763504].
@@ -180,7 +181,8 @@ bool StartsWithTheCommand(std::string_view said, std::string_view command)
 Core::Expected<void, std::string> DoTheEmotes(const GameChatContext& context, std::string_view said)
 {
     Kernel::ActorState& hero = context.world.Hero();
-    if (hero.pet.model >= FirstMountModel && hero.pet.model <= LastMountModel && hero.safeZone == 0)
+    if (Tables::ModelSlot{hero.pet.model} >= FirstMountModel && Tables::ModelSlot{hero.pet.model} <= LastMountModel &&
+        hero.safeZone == 0)
         return {};
     if (context.texts == nullptr)
         return Core::Unexpected(std::string("0x576eb0: los emotes sin Text.bmd"));

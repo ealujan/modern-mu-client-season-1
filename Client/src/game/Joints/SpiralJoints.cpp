@@ -9,6 +9,7 @@
 #include "Kernel/WorldState.h"
 #include "Kernel/JointRequest.h"
 #include "Particles/Sprites.h"
+#include "Tables/ModelSlot.h"
 
 #include <glm/ext/vector_float3.hpp>
 
@@ -166,9 +167,9 @@ Core::Expected<void, std::string> FollowTheOwnerBone(Kernel::JointState& joint,
         return Core::Unexpected(
             std::format("0x53bc42: faltan los modelos compartidos del joint 0x62c/{}", joint.subtype));
     // 0x53bc21..0x53bc57.
-    Kernel::SharedModelPlacement placement = services.world->ModelPlacement(owner->type);
+    Kernel::SharedModelPlacement placement = services.world->ModelPlacement(Tables::ModelSlot{owner->type});
     placement.origin = owner->position;
-    services.world->PlaceModel(owner->type, placement);
+    services.world->PlaceModel(Tables::ModelSlot{owner->type}, placement);
     // Without its own bones (before the first draw) or outside them, the matrix at zero (Q-C318), like BonePoint in
     // AttackFrameSkills.cpp.
     const auto bone = static_cast<std::size_t>(static_cast<std::uint32_t>(joint.field9ec));

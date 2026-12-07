@@ -1,6 +1,7 @@
 #include "Actors/In/ActionReply.h"
 #include "Tables/ItemCode.h"
 #include "Kernel/ActorSearch.h"
+#include "Tables/ModelSlot.h"
 #include "Tables/TablesState.h"
 
 #include "Core/Expected.h"
@@ -37,7 +38,7 @@ namespace
 namespace ItemModels = Tables::ItemModels;
 
 // 0x4cb781: the dark horse at +0x318.
-constexpr std::uint16_t DarkHorsePet = static_cast<std::uint16_t>(ItemModels::DarkHorse);
+constexpr Tables::ModelSlot DarkHorsePet = ItemModels::DarkHorse;
 // 0x4cb7b9..0x4cb7fa: (pkt[5] − 1.0) · 45.0 (0x6b87d4 and 0x6b8848) and the cell · 100.0 + 50.0 (0x6b86b4 and
 // 0x6b86b0).
 constexpr double DirectionBase = 1.0;
@@ -77,12 +78,12 @@ Core::Expected<void, std::string> StopTheActor(Kernel::ActorState& actor, const 
                                                const ActionSender& sendAction)
 {
     const auto* player = resources.models.SkeletonOf(Tables::PlayerSkeletonModelId);
-    if (player == nullptr && actor.type == Tables::PlayerSkeletonModel)
+    if (player == nullptr && Tables::IsPlayerType(actor.type))
         return Core::Unexpected(std::string("0x4cb813: falta Player.bmd para 0x4f2250"));
     static const Models::Skeleton EmptySkeleton;
     const Models::Skeleton* playerSkeleton = player != nullptr ? player : &EmptySkeleton;
     const Models::Skeleton* actorSkeleton =
-        actor.type == Tables::PlayerSkeletonModel ? nullptr : MonsterSkeletonOf(resources, actor.type);
+        Tables::IsPlayerType(actor.type) ? nullptr : MonsterSkeletonOf(resources, actor.type);
     const ActorStopContext context{
         .world = resources.world,
         .map = resources.world.CurrentMap(),
@@ -125,7 +126,7 @@ Core::Expected<void, std::string> ApplyActionReply(const Protocol::Movement::Act
     // 0x4cb769: with nobody alive with the key, the original returns slot 400 and the C1 18 writes to it too (Q-C778).
     const std::size_t index = Kernel::ActorWithKey(resources.world, reply.key);
     Kernel::ActorState& actor = resources.world.Actors()[index];
-    if (actor.pet.model == DarkHorsePet)
+    if (Tables::ModelSlot{actor.pet.model} == DarkHorsePet)
         return {};
     // 0x4cb7b2..0x4cb7fa: Movement at 0, the angle and the position at the center of the target cell (Q-C779). All on
     // the x87 and stored as float; with bytes the arithmetic is exact.
@@ -142,7 +143,7 @@ Core::Expected<void, std::string> ApplyActionReply(const Protocol::Movement::Act
     // its creation loaded; a model that is not there is the record without actions and sets nothing (0x4ea056).
     // Without Player.bmd, the player is a contract guard.
     const std::vector<Tables::AddedEmote>& addedEmotes = Kernel::TablesOf(resources).addedEmotes;
-    if (actor.type == Tables::PlayerSkeletonModel)
+    if (Tables::IsPlayerType(actor.type))
     {
         const auto* player = resources.models.SkeletonOf(Tables::PlayerSkeletonModelId);
         if (player == nullptr)

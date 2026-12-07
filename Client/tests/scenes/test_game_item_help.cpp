@@ -9,6 +9,7 @@
 #include "Tables/ItemSetTables.h"
 #include "Tables/ItemTable.h"
 #include "Tables/TextTable.h"
+#include "Tables/ItemCode.h"
 #include "Models/LogicalAccess.h"
 #include "Render/CanvasScope.h"
 #include "Render/CanvasTransform.h"
@@ -298,7 +299,7 @@ TEST_P(GameItemHelpTest, TheTableHasEachLevel)
 {
     ASSERT_TRUE(Help(Sword).HasValue());
     const ItemHelpLevels& levels = Levels();
-    EXPECT_EQ(levels.item, Sword);
+    EXPECT_EQ(levels.item, Client::Tables::ItemCode{Sword});
     using Client::Tooltips::ItemHelpRow;
     const ItemHelpRow& first = levels.rows[0];
     EXPECT_EQ(first[Client::Tooltips::ItemHelpLevel], 0);

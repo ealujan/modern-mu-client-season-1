@@ -23,7 +23,7 @@ using Client::Kernel::InitializeItemState;
 using Client::Kernel::ItemState;
 using Client::Kernel::LevelOf;
 using Client::Tables::FirstCodeOf;
-using Client::Tables::ItemCode;
+using Client::Tables::ItemCodeOf;
 using Client::Tables::ItemGroup;
 using Client::Tables::ItemRecord;
 using Client::Tables::LastCodeOf;
@@ -31,9 +31,9 @@ using Metadata = std::array<std::byte, Client::Tables::ItemRecordSize>;
 namespace Codes = Client::Tables::ItemCodes;
 namespace Layout = Client::Tables::ItemRecordLayout;
 
-constexpr std::uint16_t Id(std::int16_t code)
+constexpr std::uint16_t Id(Client::Tables::ItemCode code)
 {
-    return static_cast<std::uint16_t>(code);
+    return Client::Tables::Word(code);
 }
 
 void Initialize(ItemState& item, const Metadata& metadata, std::uint32_t b1 = 0, std::uint32_t b3 = 0,
@@ -47,7 +47,7 @@ void Initialize(ItemState& item, const Metadata& metadata, std::uint32_t b1 = 0,
 TEST(ItemStateTest, CopiesMetadataAndPreservesUntouchedFields)
 {
     ItemState item;
-    item.id = Id(ItemCode(ItemGroup::Swords, 32));
+    item.id = Id(ItemCodeOf(ItemGroup::Swords, 32));
     item.durability = 77;
     item.flags1b = 88;
     item.flags1c = 99;
@@ -128,7 +128,7 @@ TEST(ItemStateTest, NinthTagOverwritesTheFirstValueAndKeepsTagOnlyValues)
     Metadata metadata{};
     metadata[Layout::Skill] = std::byte{0x70};
     ItemState item;
-    item.id = Id(ItemCode(ItemGroup::Swords, 1));
+    item.id = Id(ItemCodeOf(ItemGroup::Swords, 1));
     item.optionBytes.fill(0xa5);
     Initialize(item, metadata, 0x85, 0x3f);
     constexpr std::array<std::uint8_t, 9> Tags{0x70, 0x54, 0x50, 0x5c, 0x5d, 0x5e, 0x61, 0x62, 0x63};
@@ -206,7 +206,7 @@ TEST(ItemStateTest, ClassifiesSignedIdsWithPriorityAndLevelExceptions)
     constexpr std::array Cases{Case{0, 0, 0},
                                Case{Id(Codes::ShortBow), 0, 1},
                                Case{Id(Codes::Bolt), 0, 1},
-                               Case{Id(ItemCode(ItemGroup::Bows, 8)), 0, 0},
+                               Case{Id(ItemCodeOf(ItemGroup::Bows, 8)), 0, 0},
                                Case{Id(Codes::CelestialBow), 0, 1},
                                Case{Id(FirstCodeOf(ItemGroup::Shields)), 0, 1},
                                Case{Id(FirstCodeOf(ItemGroup::Helms)), 0, 2},
@@ -228,7 +228,7 @@ TEST(ItemStateTest, ClassifiesSignedIdsWithPriorityAndLevelExceptions)
                                Case{Id(FirstCodeOf(ItemGroup::Potions)), 0, 0xff},
                                Case{0xffff, 0, 0xff},
                                Case{Id(LastCodeOf(ItemGroup::Spears)), 0, 0},
-                               Case{Id(ItemCode(ItemGroup::Bows, 16)), 0, 0},
+                               Case{Id(ItemCodeOf(ItemGroup::Bows, 16)), 0, 0},
                                Case{Id(Codes::DivineCrossbowOfArchangel), 0, 0},
                                Case{Id(LastCodeOf(ItemGroup::Staffs)), 0, 0},
                                Case{Id(LastCodeOf(ItemGroup::Shields)), 0, 1},
@@ -314,7 +314,7 @@ TEST(ItemStateTest, UsesTheTwofoldDefenseLevelAdjustmentOnlyForTheSpecialFamilie
     constexpr std::array Cases{Case{Id(Codes::WingsOfSatan), 91},    Case{Id(Codes::WingsOfSpirit), 82},
                                Case{Id(Codes::WingsOfSoul), 82},     Case{Id(Codes::WingsOfDragon), 82},
                                Case{Id(Codes::WingsOfDarkness), 82}, Case{Id(Codes::OrbOfTwistingSlash), 91},
-                               Case{Id(Codes::CapeOfLord), 82},      Case{Id(ItemCode(ItemGroup::Helpers, 31)), 91}};
+                               Case{Id(Codes::CapeOfLord), 82},      Case{Id(ItemCodeOf(ItemGroup::Helpers, 31)), 91}};
     for (const auto& entry : Cases)
     {
         SCOPED_TRACE(entry.id);
@@ -445,27 +445,27 @@ TEST(ItemStateTest, PreservesOverridePriorityAndTheBonusExclusions)
                                Case{Id(Codes::OrbOfTwistingSlash), 120},
                                Case{Id(FirstCodeOf(ItemGroup::Helpers)), 120},
                                Case{Id(Codes::HornOfDoom), 100},
-                               Case{Id(ItemCode(ItemGroup::Helpers, 1)), 128},
+                               Case{Id(ItemCodeOf(ItemGroup::Helpers, 1)), 128},
                                Case{Id(Codes::BoneBlade), 100},
                                Case{Id(Codes::SylphWindBow), 100},
                                Case{Id(Codes::DragonKnightHelm), 100},
                                Case{Id(Codes::SunlightArmor), 100},
-                               Case{Id(ItemCode(ItemGroup::Boots, 34)), 120},
-                               Case{Id(ItemCode(ItemGroup::Helms, 28)), 120},
+                               Case{Id(ItemCodeOf(ItemGroup::Boots, 34)), 120},
+                               Case{Id(ItemCodeOf(ItemGroup::Helms, 28)), 120},
                                Case{Id(Codes::SunlightHelm), 100},
-                               Case{Id(ItemCode(ItemGroup::Helms, 34)), 120},
-                               Case{Id(ItemCode(ItemGroup::Armors, 28)), 120},
+                               Case{Id(ItemCodeOf(ItemGroup::Helms, 34)), 120},
+                               Case{Id(ItemCodeOf(ItemGroup::Armors, 28)), 120},
                                Case{Id(Codes::DragonKnightArmor), 100},
-                               Case{Id(ItemCode(ItemGroup::Armors, 34)), 120},
-                               Case{Id(ItemCode(ItemGroup::Pants, 28)), 120},
+                               Case{Id(ItemCodeOf(ItemGroup::Armors, 34)), 120},
+                               Case{Id(ItemCodeOf(ItemGroup::Pants, 28)), 120},
                                Case{Id(Codes::DragonKnightPants), 100},
                                Case{Id(Codes::SunlightPants), 100},
-                               Case{Id(ItemCode(ItemGroup::Pants, 34)), 120},
-                               Case{Id(ItemCode(ItemGroup::Gloves, 28)), 120},
+                               Case{Id(ItemCodeOf(ItemGroup::Pants, 34)), 120},
+                               Case{Id(ItemCodeOf(ItemGroup::Gloves, 28)), 120},
                                Case{Id(Codes::DragonKnightGloves), 100},
                                Case{Id(Codes::SunlightGloves), 100},
-                               Case{Id(ItemCode(ItemGroup::Gloves, 34)), 120},
-                               Case{Id(ItemCode(ItemGroup::Boots, 28)), 120},
+                               Case{Id(ItemCodeOf(ItemGroup::Gloves, 34)), 120},
+                               Case{Id(ItemCodeOf(ItemGroup::Boots, 28)), 120},
                                Case{Id(Codes::DragonKnightBoots), 100},
                                Case{Id(Codes::SunlightBoots), 100},
                                Case{0xffff, 0},
@@ -623,7 +623,7 @@ TEST(ItemStateTest, SelectsBothLateTagFamiliesAndKeepsTheLiteralSeven)
                                Case{Id(Codes::PendantOfLightning), 0x5f, 0x60},
                                Case{Id(Codes::PendantOfFire), 0x5d, 0x5e},
                                Case{Id(Codes::PendantOfIce), 0x5f, 0x60},
-                               Case{Id(ItemCode(ItemGroup::Helpers, 26)), 0x5d, 0x5e},
+                               Case{Id(ItemCodeOf(ItemGroup::Helpers, 26)), 0x5d, 0x5e},
                                Case{Id(Codes::PendantOfWater), 0x5f, 0x60},
                                Case{Id(Codes::PendantOfAbility), 0x5d, 0x5e}};
     for (const auto& entry : Cases)
@@ -805,8 +805,8 @@ TEST(ItemStateTest, OnlyTheLateWeaponFamilyWithBit10ReadsTheContextWord)
     }
     for (const std::uint16_t id :
          std::initializer_list<std::uint16_t>{Id(FirstCodeOf(ItemGroup::Shields)), Id(Codes::OrderGuardianLifeStone),
-                                              Id(ItemCode(ItemGroup::Helpers, 14)), Id(Codes::RingOfMagic),
-                                              Id(ItemCode(ItemGroup::Helpers, 29)), 0xffff})
+                                              Id(ItemCodeOf(ItemGroup::Helpers, 14)), Id(Codes::RingOfMagic),
+                                              Id(ItemCodeOf(ItemGroup::Helpers, 29)), 0xffff})
     {
         SCOPED_TRACE(id);
         EXPECT_FALSE(ReadsTheContextWord(id, 0x10));

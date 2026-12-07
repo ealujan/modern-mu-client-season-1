@@ -6,6 +6,7 @@
 #include "Models/Pose.h"
 #include "Models/Skeleton.h"
 #include "Actors/Drawing/CharacterDrawing.h"
+#include "Tables/ModelSlot.h"
 
 #include <cstdint>
 
@@ -105,7 +106,7 @@ Actors::Drawing::DrawnObject DrawnDarkHorse(const Kernel::DarkHorse& horse, cons
                                             float scale)
 {
     Actors::Drawing::DrawnObject drawn;
-    drawn.model = DarkHorseModel;
+    drawn.model = Tables::Word(DarkHorseModel);
     drawn.animation = horse.animation;
     drawn.transform = place;
     drawn.transform.scale = scale;

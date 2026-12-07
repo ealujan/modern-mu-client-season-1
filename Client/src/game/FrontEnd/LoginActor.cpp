@@ -1,6 +1,7 @@
 #include "FrontEnd/LoginActor.h"
 
 #include "Core/Expected.h"
+#include "Tables/ModelSlot.h"
 #include "Tables/PlayerModels.h"
 #include "Kernel/CharacterAppearance.h"
 #include "Models/Cloth.h"
@@ -53,7 +54,7 @@ void PrepareLoginPresentationActor(Kernel::ActorState& actor, const Models::Skel
     EquipTheLoginActor(actor);
     actor.alive = true;
     actor.seen = true;
-    actor.type = Tables::PlayerSkeletonModel;
+    actor.type = Tables::Word(Tables::PlayerSkeletonModel);
     actor.safeZone = 0;
     actor.alphaTarget = 1.0f;
     actor.alpha = 1.0f;

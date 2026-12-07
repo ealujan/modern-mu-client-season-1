@@ -8,6 +8,7 @@
 #include "Crt/CrtRandom.h"
 #include "Data/Models/Model.h"
 #include "Tables/PlayerModels.h"
+#include "Tables/ModelSlot.h"
 #include "Data/Terrain/TerrainAttributes.h"
 #include "Data/Terrain/TerrainGrid.h"
 #include "Tables/ItemSetTables.h"
@@ -166,16 +167,16 @@ public:
 
     [[nodiscard]] const Client::Data::Models::Model* Find(Client::Models::ModelId model) const override
     {
-        const bool drawn = model.Value() == Client::Pets::DarkHorseModel ||
-                           model.Value() == Client::Tables::PlayerShadowModel ||
+        const bool drawn = model == Client::Tables::ModelIdOf(Client::Pets::DarkHorseModel) ||
+                           model == Client::Tables::ModelIdOf(Client::Tables::PlayerShadowModel) ||
                            model.Value() == ClassPartModel(BodyPart::Armor, DarkKnight);
         return drawn ? &m_triangle : nullptr;
     }
     [[nodiscard]] const Client::Models::Skeleton* SkeletonOf(Client::Models::ModelId model) const override
     {
-        if (model.Value() == PlayerSkeletonModel)
+        if (model == Client::Tables::ModelIdOf(PlayerSkeletonModel))
             return &m_player;
-        return model.Value() == Client::Pets::DarkHorseModel ? &m_horse : nullptr;
+        return model == Client::Tables::ModelIdOf(Client::Pets::DarkHorseModel) ? &m_horse : nullptr;
     }
     [[nodiscard]] std::span<const Client::Render::TextureSlot>
     MeshTextures(Client::Models::ModelId /*model*/) const override
@@ -195,7 +196,7 @@ struct Game
 {
     Game()
     {
-        models.Set(PlayerSkeletonModel, {}, Client::Tests::PlayerActionsSkeleton(), {});
+        models.Set(Client::Tables::Word(PlayerSkeletonModel), {}, Client::Tests::PlayerActionsSkeleton(), {});
         ActorState& hero = world.Actors()[0];
         hero = Client::Tests::UnarmedPlayer(DarkKnight);
         hero.alive = true;
@@ -307,7 +308,7 @@ TEST_F(LetterPortraitTest, BuildingDrawsFortyFourAndHidesTheCharacter)
         const ActorState& actor = game->portrait.actor;
         EXPECT_FALSE(game->portrait.helper.alive);
         EXPECT_TRUE(actor.alive);
-        EXPECT_EQ(actor.type, PlayerSkeletonModel);
+        EXPECT_EQ(actor.type, Client::Tables::Word(PlayerSkeletonModel));
         EXPECT_EQ(actor.characterClass, 0);
         EXPECT_EQ(actor.cellX, HeroX);
         EXPECT_EQ(actor.cellY, HeroY);

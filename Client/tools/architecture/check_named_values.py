@@ -2,7 +2,8 @@
 
 Recognizes scalar literal initializers of constants and explicit enumerators, including the client's
 std::bit_cast float constants. It does not evaluate C++ expressions. Spaces match the name or declared
-type by full regex. An optional ;values=<min>..<max> limits a match to integer literals in that range.
+type by full regex; a match may join a type= and a name= rule with ';', and a definition that fits either belongs to
+the space. An optional ;values=<min>..<max> limits a match to integer literals in that range.
 A literal=<regex> space instead searches every string literal outside comments, as spelled between its quotes.
 A home is a logical module or a header path relative to the source root. A home-only space fails every definition
 outside its home; a single-definition space fails a literal outside a home that defines the value, or one value
@@ -68,18 +69,18 @@ class Space:
     name: str
     home: str
     root: str | None
-    field: str
-    pattern: re.Pattern[str]
+    rules: tuple[tuple[str, re.Pattern[str]], ...]
     policy: str
     bounds: tuple[int, int] | None
 
     def matches(self, definition: 'Definition') -> bool:
-        if (self.field == 'literal') != (definition.type == STRING_TYPE):
+        literal = self.rules[0][0] == 'literal'
+        if literal != (definition.type == STRING_TYPE):
             return False
-        if self.field == 'literal':
-            return bool(self.pattern.search(definition.value.spelling[1:-1]))
-        text = definition.name if self.field == 'name' else definition.type
-        if not self.pattern.fullmatch(text):
+        if literal:
+            return bool(self.rules[0][1].search(definition.value.spelling[1:-1]))
+        if not any(pattern.fullmatch(definition.name if field == 'name' else definition.type)
+                   for field, pattern in self.rules):
             return False
         integer = definition.value.integer
         return self.bounds is None or (integer is not None and self.bounds[0] <= integer <= self.bounds[1])
@@ -239,6 +240,22 @@ def value_bounds(text: str, name: str) -> tuple[int, int] | None:
     raise ValueError(f'{name} has an invalid values range: {text!r}')
 
 
+def match_rules(path: pathlib.Path, name: str, match: str):
+    """The (field, pattern) rules of a match column and its values bounds."""
+    text, _, bound = match.partition(';values=')
+    if text != match and not bound:
+        raise ValueError(f'{path}: invalid match for {name}: {match!r}')
+    rules = []
+    for rule in re.split(r';(?=(?:name|type)=)', text):
+        field, _, pattern = rule.partition('=')
+        if field not in FIELDS or not pattern or any(field == seen for seen, _ in rules):
+            raise ValueError(f'{path}: invalid match for {name}: {match!r}')
+        rules.append((field, re.compile(pattern)))
+    if any(field == 'literal' for field, _ in rules) and (len(rules) > 1 or bound):
+        raise ValueError(f'{path}: invalid match for {name}: {match!r}')
+    return tuple(rules), value_bounds(bound, name)
+
+
 def home_root(home: str, module_map: check_layers.ModuleMap, roots: tuple[str, ...]) -> str | None:
     first = home.split('/')[0]
     if first in roots:
@@ -262,12 +279,8 @@ def load_spaces(path: pathlib.Path, module_map: check_layers.ModuleMap, roots: t
         name, home, match, policy, _ = (row[column].strip() for column in SPACE_COLUMNS)
         if not name or name in spaces or not home or policy not in POLICIES:
             raise ValueError(f'{path}: invalid or duplicate space {name!r}, home {home!r}, policy {policy!r}')
-        rule, _, bound = match.partition(';values=')
-        field, _, pattern = rule.partition('=')
-        if field not in FIELDS or not pattern or (rule != match and (not bound or field == 'literal')):
-            raise ValueError(f'{path}: invalid match for {name}: {match!r}')
-        spaces[name] = Space(name, home, home_root(home, module_map, roots), field, re.compile(pattern), policy,
-                             value_bounds(bound, name))
+        rules, bounds = match_rules(path, name, match)
+        spaces[name] = Space(name, home, home_root(home, module_map, roots), rules, policy, bounds)
     return list(spaces.values())
 
 

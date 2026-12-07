@@ -8,6 +8,7 @@
 #include "Crt/CrtRandom.h"
 #include "Kernel/CursorItem.h"
 #include "Kernel/ModelEffectArguments.h"
+#include "Tables/ModelSlot.h"
 #include "Tables/PlayerModels.h"
 #include "Tables/SkillId.h"
 #include "Maps/MapId.h"
@@ -54,7 +55,7 @@ using Tables::ItemGroup;
 using Crt::CrtRandom;
 using Models::LogicalAccess;
 
-constexpr std::uint16_t PlayerType = Tables::PlayerSkeletonModel;
+constexpr Tables::ModelSlot PlayerType = Tables::PlayerSkeletonModel;
 // 0x4fdbf1: the value +0x381 returns to when the skill runs, and the 15 of 0x4f97b0 (0x4fb0df).
 constexpr std::uint8_t AttackDone = 15;
 constexpr std::int16_t NoTarget = -1;
@@ -69,12 +70,6 @@ constexpr std::array<std::uint8_t, 8> RangedActions{0x2e, 0x2f, 0x30, 0x31, 0x36
 // 0x50378c..0x5037be and 0x50406f..0x504092: the types that shoot with 0x53e2b0 (the 0x180 only without a target).
 constexpr std::array<std::uint16_t, 3> MissileTypes{0x168, 0x175, 0x17a};
 constexpr std::uint16_t MissileTypeWithoutTarget = 0x180;
-
-// MOVSX: a signed WORD.
-std::int32_t TypeOf(const Kernel::ItemState& item)
-{
-    return std::bit_cast<std::int16_t>(item.id);
-}
 
 // 0x4fb08c..0x4fb0da: the bow 0x815 in the own record's left hand, whoever strikes: twenty 0x53fe70(0x5c6, o+0x10,
 // o+0x1c, o+0xf4, 12, 2.0f, 0), with six rand() each (none with the pool full).
@@ -120,7 +115,7 @@ Core::Expected<void, std::string> StepTheAttackFrames(Kernel::ActorState& actor,
     constexpr Tables::PlayerAction ShortAction = 0x3e;
     const float frame = actor.animation.frame;
     const std::uint8_t action = actor.animation.action;
-    if (frame >= FirstFrame && actor.type == PlayerType && action == ShortAction)
+    if (frame >= FirstFrame && Tables::ModelSlot{actor.type} == PlayerType && action == ShortAction)
     {
         actor.byte381 = AttackDone;
         return {};
@@ -128,19 +123,19 @@ Core::Expected<void, std::string> StepTheAttackFrames(Kernel::ActorState& actor,
     // 0x4fab85..0x4fabda: before frame 5 (0x6b87f8), or with NaN, it returns.
     if (!(frame >= StrikeFrame))
         return {};
-    const bool player = actor.type == PlayerType && action >= 0x22 && action <= 0x97;
+    const bool player = Tables::ModelSlot{actor.type} == PlayerType && action >= 0x22 && action <= 0x97;
     const bool monster = actor.type >= 0x152 && actor.type < 0x1ca && action >= 3 && action <= 4;
     if (!player && !monster)
         return {};
     // 0x4fabe0..0x4fb08b: the own record, opened and closed inline (0x40b4d0's 3848 rand() if it ends at 0), to read
     // the left hand (+0xbb4, MOVSX, without the cursor item).
-    std::int32_t left = 0;
+    Tables::ItemCode left{};
     {
         const LogicalAccess own(context.world.OwnRecordDepth(), context.random, Models::OwnRecordCloseRandoms);
-        left = TypeOf(context.world.OwnCharacter().equipment[1]);
+        left = Tables::SignedItemCode(context.world.OwnCharacter().equipment[1].id);
     }
-    constexpr std::int32_t SparkBow = Codes::SylphWindBow;
-    if (actor.byte381 >= 1 && left == SparkBow && actor.type == PlayerType)
+    constexpr Tables::ItemCode SparkBow = Codes::SylphWindBow;
+    if (actor.byte381 >= 1 && left == SparkBow && Tables::ModelSlot{actor.type} == PlayerType)
     {
         if (auto sparks = ThrowTheBowSparks(actor, slot, context); !sparks.HasValue())
             return sparks;
@@ -167,7 +162,7 @@ Core::Expected<void, std::string> StrikeNothing(Kernel::ActorState& actor, std::
     // 0x502b12..0x502ef9: +0x38e; with 0x18, the flag (0x53e2b0's fifth argument) at 1.
     constexpr std::uint8_t FlaggedSkill = Tables::TripleShotSkill;
     const std::uint8_t flag = Skills::ReadTheSkill(actor, context.random) == FlaggedSkill ? 1 : 0;
-    const bool shoots = actor.type == PlayerType
+    const bool shoots = Tables::ModelSlot{actor.type} == PlayerType
                             ? std::ranges::find(RangedActions, actor.animation.action) != RangedActions.end()
                             : actor.kind == 1;
     if (shoots)
@@ -204,8 +199,10 @@ void PlayTheStrikeSound(const Kernel::ActorState& actor, const Actors::Character
             left = &context.world.Cursor().item;
     }
     // 0x5052b5..0x505337: both from 0x800 to 0x9ff, 0x4b; otherwise 0x46; plus rand() & 3 (signed, 0x80000003).
-    const auto tiro = [](std::int32_t type) { return IsCodeIn(ItemGroup::Bows, type); };
-    const std::int32_t base = tiro(TypeOf(*right)) && tiro(TypeOf(*left)) ? 0x4b : 0x46;
+    // MOVSX: signed WORDs.
+    const auto tiro = [](const Kernel::ItemState& item)
+    { return IsCodeIn(ItemGroup::Bows, Tables::SignedItemCode(item.id)); };
+    const std::int32_t base = tiro(*right) && tiro(*left) ? 0x4b : 0x46;
     const auto sound = static_cast<std::int32_t>(context.random.Next() & 3) + base;
     // 0x505312/0x505337: the origin is o, even though the hands are the own record's.
     if (context.soundAt)
@@ -350,7 +347,8 @@ Core::Expected<void, std::string> DrawTheKillBeams(Kernel::ActorState& actor, co
 Core::Expected<void, std::string> FireTheArrows(Kernel::ActorState& actor, Kernel::ActorState& victim, std::size_t slot,
                                                 const Actors::CharacterStepContext& context)
 {
-    if (actor.type == PlayerType && std::ranges::find(RangedActions, actor.animation.action) != RangedActions.end())
+    if (Tables::ModelSlot{actor.type} == PlayerType &&
+        std::ranges::find(RangedActions, actor.animation.action) != RangedActions.end())
     {
         // 0x5038a1..0x504043: two reads of +0x38e; the first is 0x53e2b0's skill (0x503ac7) and the second goes to
         // 0x59fb80 (0x504048), which gives the slot. 0x504060: 0x53e2b0(c, o, the target, slot, 0, skill), and it goes

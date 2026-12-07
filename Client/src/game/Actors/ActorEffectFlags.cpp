@@ -170,7 +170,7 @@ Core::Expected<void, std::string> ApplyTheBit100(Kernel::ActorState& actor, std:
     constexpr std::uint32_t Bit100 = 0x100;
     if (!Has(flags, Bit100))
         return {};
-    if (!Has(actor.flags78, Bit100) && actor.type == Tables::PlayerSkeletonModel)
+    if (!Has(actor.flags78, Bit100) && Tables::IsPlayerType(actor.type))
     {
         constexpr Audio::SoundId Bit100Sound = Sound::SoulBarrierSound;
         resources.world.RequestSound(Bit100Sound);

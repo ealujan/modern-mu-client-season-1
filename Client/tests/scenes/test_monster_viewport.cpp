@@ -14,6 +14,7 @@
 #include "Data/Terrain/TerrainGrid.h"
 #include "Tables/NpcNames.h"
 #include "Tables/TextTable.h"
+#include "Tables/ModelSlot.h"
 #include "Protocol/CastleSiege/CastleBattle.h"
 #include "Protocol/Outgoing.h"
 #include "Protocol/Actors/Viewport.h"
@@ -120,7 +121,7 @@ struct Game
     {
         // 0x612d90 and 0x612270 upload the textures of the models they load through the table the game binds.
         states.assets.fauna.TextureTable().Bind(store);
-        models.Set(PlayerSkeletonModel, {}, Client::Tests::PlayerActionsSkeleton(), {});
+        models.Set(Client::Tables::Word(PlayerSkeletonModel), {}, Client::Tests::PlayerActionsSkeleton(), {});
         ActorState& hero = world.Actors()[0];
         hero = Client::Tests::UnarmedPlayer();
         hero.alive = true;
@@ -273,7 +274,7 @@ protected:
              .movement = game->world.States().movement,
              .itemsState = game->world.States().items,
              .random = game->cloth.random,
-             .playerSkeleton = game->models.SkeletonOf(Client::Models::ModelId{PlayerSkeletonModel}),
+             .playerSkeleton = game->models.SkeletonOf(Client::Tables::ModelIdOf(PlayerSkeletonModel)),
              .items = &game->items,
              .skills = &skills,
              .input = {.leftPressed = true, .leftDown = true},
@@ -1486,7 +1487,7 @@ TEST_F(MonsterViewportTest, TheObjectsArePlayersOrMonstersByTheirKind)
     CrtRandom expected = AfterDraws(Seed, ArrivingRecordDraws);
     const ActorState& player = Actor(1);
     EXPECT_EQ(player.key, 0x0d01);
-    EXPECT_EQ(player.type, PlayerSkeletonModel);
+    EXPECT_EQ(player.type, Client::Tables::Word(PlayerSkeletonModel));
     EXPECT_EQ(player.characterClass, 1);
     EXPECT_EQ(player.kind, 0x80);
     EXPECT_EQ(player.dword428, 0x96);

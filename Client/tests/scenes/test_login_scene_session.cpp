@@ -32,6 +32,7 @@
 #include "Render/TextureSlot.h"
 #include "Render/SpriteVertex.h"
 #include "Tables/GameData.h"
+#include "Tables/ModelSlot.h"
 #include "Render/Frame/SceneCanvas.h"
 #include "Scenes/SceneContext.h"
 #include "Kernel/SceneId.h"
@@ -772,7 +773,7 @@ void EnterTheLoginWorld(Harness& tested, Client::Kernel::WorldState& world)
     for (const char* texture : {"Interface/accept_box01.OZJ", "World56/TileGrass01.OZJ", "Object8/drop01.OZJ"})
         Client::Tests::WriteSceneFile(root, texture,
                                       Client::Tests::OzjOf(Client::Tests::ReadJpegVector("baseline-420.jpg")));
-    tested.models.Set(Client::Tables::PlayerSkeletonModel, Client::Data::Models::Model{},
+    tested.models.Set(Client::Tables::Word(Client::Tables::PlayerSkeletonModel), Client::Data::Models::Model{},
                       Client::Tests::PlayerActionsSkeleton(), {});
     const auto entered = tested.scene->Enter();
     ASSERT_TRUE(entered.HasValue()) << entered.Error();

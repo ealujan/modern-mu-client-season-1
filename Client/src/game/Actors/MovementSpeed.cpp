@@ -1,6 +1,7 @@
 #include "Actors/MovementSpeed.h"
 #include "Maps/MapId.h"
 #include "Tables/ItemCode.h"
+#include "Tables/ModelSlot.h"
 
 #include <bit>
 #include <cstdint>
@@ -14,12 +15,12 @@ namespace ItemModels = Tables::ItemModels;
 // 06 § Caminar: discriminators and constants of 0x508940, without importing Walk's policy.
 constexpr std::uint16_t PlayerType = 0x020a;
 constexpr std::uint8_t SpecialMovementMode = 1;
-constexpr std::uint16_t SharedCounterItem = static_cast<std::uint16_t>(ItemModels::HornOfDoom);
-constexpr std::uint16_t RunningItem = static_cast<std::uint16_t>(ItemModels::DarkHorse);
-constexpr std::int16_t FirstRunningItem = ItemModels::HornOfUnilia;
-constexpr std::int16_t LastRunningItem = ItemModels::HornOfDinorant;
+constexpr Tables::ModelSlot SharedCounterItem = ItemModels::HornOfDoom;
+constexpr Tables::ModelSlot RunningItem = ItemModels::DarkHorse;
+constexpr Tables::ModelSlot FirstRunningItem = ItemModels::HornOfUnilia;
+constexpr Tables::ModelSlot LastRunningItem = ItemModels::HornOfDinorant;
 constexpr std::uint16_t NoWings = 0xffff;
-constexpr std::uint16_t FasterWings = static_cast<std::uint16_t>(ItemModels::WingsOfDragon);
+constexpr Tables::ModelSlot FasterWings = ItemModels::WingsOfDragon;
 constexpr std::uint8_t RunningThreshold = 40;
 constexpr std::int32_t FirstItemThreshold = 10;
 constexpr std::int32_t SecondItemThreshold = 20;
@@ -56,22 +57,22 @@ float SharedItemSpeed(MovementSpeedSharedState& shared, std::uint8_t variant)
 
 float SpecialMovementSpeed(std::uint8_t& run, MovementSpeedSharedState& shared, const MovementSpeedInput& input)
 {
-    if (input.item == SharedCounterItem && input.safeZone == 0)
+    if (Tables::ModelSlot{input.item} == SharedCounterItem && input.safeZone == 0)
     {
         // The 17 path shares the constant with 0x508a1f, but avoids the Run store.
         return SharedItemSpeed(shared, input.itemVariant);
     }
-    if (input.item == RunningItem && input.safeZone == 0)
+    if (Tables::ModelSlot{input.item} == RunningItem && input.safeZone == 0)
     {
         run = RunningThreshold;
         return ItemSpeed;
     }
-    const auto signedItem = std::bit_cast<std::int16_t>(input.item);
+    const Tables::ModelSlot signedItem = Tables::SignedModelSlot(input.item);
     const bool runningItem = signedItem >= FirstRunningItem && signedItem <= LastRunningItem;
     if ((input.wings != NoWings || runningItem) && input.safeZone == 0)
     {
         run = RunningThreshold;
-        return input.wings == FasterWings ? WingsSpeed : RunningSpeed;
+        return Tables::ModelSlot{input.wings} == FasterWings ? WingsSpeed : RunningSpeed;
     }
     return run < RunningThreshold ? WalkingSpeed : RunningSpeed;
 }

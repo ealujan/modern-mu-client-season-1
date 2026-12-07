@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "GameApi.h"
+#include "Tables/ItemCode.h"
 #include "Tables/QuestTable.h"
 #include "Tables/TextTable.h"
 #include "Quests/QuestState.h"
@@ -71,7 +72,7 @@ GAME_API void ReadTheCurrentQuestState(QuestState& quest, std::uint8_t window);
 // 0x558410(type, count, level): the 64 inventory cells with that type (the short at +0, signed), occupied (+0x3c > 0)
 // and, if the level is not −1, with an equal ((+4 >> 3) & 0xf). 0 if it reaches the count; otherwise, how many are
 // missing.
-[[nodiscard]] GAME_API std::int32_t MissingQuestItems(const Kernel::OwnInventory& inventory, std::int32_t type,
+[[nodiscard]] GAME_API std::int32_t MissingQuestItems(const Kernel::OwnInventory& inventory, Tables::ItemCode type,
                                                       std::int32_t count, std::int32_t level);
 
 // 0x4ddad0 → 0x418e20(pkt + 4, pkt[3], hero class): the class (& 7 and >> 3) in +4 and +5, +0x2138d at 1 and 0x6eeda8

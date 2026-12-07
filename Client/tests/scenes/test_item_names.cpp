@@ -1,6 +1,7 @@
 #include "Items/ItemNames.h"
 
 #include "Core/Expected.h"
+#include "Tables/ItemCode.h"
 #include "Tables/ItemTable.h"
 #include "Tables/TextTable.h"
 #include "Monsters/NpcNames.h"
@@ -22,8 +23,8 @@ namespace
 using Client::Monsters::NpcName;
 using Client::Monsters::NpcNameTable;
 
-constexpr std::uint16_t TransformationRing = 0x1a0a;
-constexpr std::uint16_t EventTicket = 0x1c0c;
+constexpr Client::Tables::ItemCode TransformationRing = Client::Tables::ItemCodes::TransformationRing;
+constexpr Client::Tables::ItemCode EventTicket = Client::Tables::ItemCodes::Heart;
 // The Item.bmd byte that 0x5b1d54 reads from the record.
 constexpr std::size_t PrizeOffset = 0x2d;
 
@@ -96,8 +97,8 @@ TEST_F(ItemNamesTest, TheTransformationRingPastTheSixRingsHasNoName)
 // 100): the prize among the ten 100-byte ones of the .data, in Korean (EUC-KR), with its bytes as is. 4 is "256M 램".
 TEST(ItemNamesTicketTest, TheTicketOfLevelTwoNamesThePrizeOfItsRecord)
 {
-    const Client::Tables::ItemTable items =
-        Client::Tests::ItemTableOf({}, {{.type = EventTicket, .offset = PrizeOffset, .value = 4}});
+    const Client::Tables::ItemTable items = Client::Tests::ItemTableOf(
+        {}, {{.type = Client::Tables::Word(EventTicket), .offset = PrizeOffset, .value = 4}});
     const auto name = Client::Items::ItemNameOf(&items, nullptr, nullptr, EventTicket, 2);
     ASSERT_TRUE(name.HasValue()) << name.Error();
     EXPECT_EQ(name.Value(), "256M \xb7\xa5");
@@ -121,8 +122,8 @@ TEST(ItemNamesTicketTest, TheTicketPastTheTenPrizesHasNoName)
 {
     EXPECT_EQ(Client::Items::EventTicketPrizeOf(10), "");
     EXPECT_EQ(Client::Items::EventTicketPrizeOf(255), "");
-    const Client::Tables::ItemTable items =
-        Client::Tests::ItemTableOf({}, {{.type = EventTicket, .offset = PrizeOffset, .value = 10}});
+    const Client::Tables::ItemTable items = Client::Tests::ItemTableOf(
+        {}, {{.type = Client::Tables::Word(EventTicket), .offset = PrizeOffset, .value = 10}});
     const auto outside = Client::Items::ItemNameOf(&items, nullptr, nullptr, EventTicket, 2);
     ASSERT_TRUE(outside.HasValue()) << outside.Error();
     EXPECT_EQ(outside.Value(), "");

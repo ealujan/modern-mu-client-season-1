@@ -40,8 +40,8 @@ struct BodyPasses
     [[nodiscard]] Core::Expected<void, std::string>
     Draw(std::uint32_t flags, std::optional<Render::TextureSlot> texture = std::nullopt) const
     {
-        return Actors::Drawing::DrawItemMeshPass(batch, models, object, frameClock, meshes, -1, flags, texture,
-                                                 &object.color);
+        return Actors::Drawing::DrawMeshPass(batch, models, object, frameClock, meshes, -1, flags, texture,
+                                             &object.color);
     }
 };
 

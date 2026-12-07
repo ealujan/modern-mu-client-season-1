@@ -4,6 +4,7 @@
 #include "Core/IClock.h"
 #include "Crt/CrtRandom.h"
 #include "Data/Models/Model.h"
+#include "Tables/ModelSlot.h"
 #include "Tables/PlayerModels.h"
 #include "Render/ModelBatch.h"
 #include "Math/HalfLifeMath.h"
@@ -48,9 +49,9 @@ Core::Expected<void, std::string> ShedTheSkinShells(Kernel::ActorState& owner, s
                                                     Effects::ModelEffects& effects, Crt::CrtRandom& random,
                                                     const Kernel::IEffectSpawner& spawner)
 {
-    constexpr std::uint16_t Shadow = Tables::PlayerShadowModel;
-    const Data::Models::Model* model = models.Find(Models::ModelId{Shadow});
-    const Models::Skeleton* skeleton = models.SkeletonOf(Models::ModelId{Shadow});
+    constexpr Tables::ModelSlot Shadow = Tables::PlayerShadowModel;
+    const Data::Models::Model* model = models.Find(Tables::ModelIdOf(Shadow));
+    const Models::Skeleton* skeleton = models.SkeletonOf(Tables::ModelIdOf(Shadow));
     if (model == nullptr || skeleton == nullptr)
         return Core::Unexpected(std::string("0x53c1eb: falta el modelo 0x20b (Player\\Shadow01) del joint 0x632"));
     // 0x53c1c6..0x53c1eb: the frame, the previous one and the previous action at 0; the action, scale and origin, the
@@ -79,7 +80,7 @@ Core::Expected<void, std::string> ShedTheSkinShells(Kernel::ActorState& owner, s
     // Both calls name the global buffer 0x68b181c (and the scratch 0x5786f9c), which whoever does not pose reads until
     // the next pose (P-C520): the bones in the world except the dummies (0x4eb973), the vertices and normals.
     Kernel::PoseBuffer& carry = world.PoseCarry();
-    if (auto published = Actors::Drawing::PublishPoseRaw(carry, models, Shadow, bones, transform, true);
+    if (auto published = Actors::Drawing::PublishPoseRaw(carry, models, Tables::Word(Shadow), bones, transform, true);
         !published.HasValue())
         return published;
     const std::span<const Models::SkinnedMesh> meshes = std::span(carry.meshes).first(model->meshes.size());
@@ -90,7 +91,7 @@ Core::Expected<void, std::string> ShedTheSkinShells(Kernel::ActorState& owner, s
     // 0x53c215..0x53c246: 0x4ee770 with the /0 (0x53c227) or the /1 (0x53c241); the joint only gets here with those
     // two.
     Actors::Drawing::DrawnObject shadow;
-    shadow.model = Shadow;
+    shadow.model = Tables::Word(Shadow);
     return Actors::Drawing::EmitVertexEffects(models, shadow, meshes, 0, Effects::SkinShellEffect, subtype, effects,
                                               &spawner, random);
 }
@@ -123,8 +124,8 @@ Core::Expected<bool, std::string> DrawTheSkinShellBody(Render::ModelBatch& batch
             return true;
         meshes = posed;
     }
-    if (auto drawn = Actors::Drawing::DrawItemMeshPass(batch, models, object, frameClock, meshes, -1, AdditiveBodyFlags,
-                                                       ChromeTexture);
+    if (auto drawn = Actors::Drawing::DrawMeshPass(batch, models, object, frameClock, meshes, -1, AdditiveBodyFlags,
+                                                   ChromeTexture);
         !drawn.HasValue())
         return Core::Unexpected("0x6005cb: " + drawn.Error());
     return true;

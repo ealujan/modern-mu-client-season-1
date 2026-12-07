@@ -5,6 +5,7 @@
 #include "Core/Log.h"
 #include "Crt/CrtRandom.h"
 #include "Kernel/PetStats.h"
+#include "Tables/ModelSlot.h"
 #include "Tables/PlayerModels.h"
 #include "Tables/ItemRecord.h"
 #include "Maps/MapId.h"
@@ -57,21 +58,21 @@ constexpr std::uint8_t PetSlot = 8;
 constexpr std::uint8_t FirstRingSlot = 10;
 constexpr std::uint8_t SecondRingSlot = 11;
 // Horn of Doom (0x1a25) is the one that dresses Fenrir.
-constexpr std::uint16_t GuardianAngel = static_cast<std::uint16_t>(Codes::GuardianAngel);
-constexpr std::uint16_t HornOfUnilia = static_cast<std::uint16_t>(Codes::HornOfUnilia);
-constexpr std::uint16_t HornOfDinorant = static_cast<std::uint16_t>(Codes::HornOfDinorant);
-constexpr std::uint16_t DarkHorse = static_cast<std::uint16_t>(Codes::DarkHorse);
-constexpr std::uint16_t DarkRaven = static_cast<std::uint16_t>(Codes::DarkRaven);
-constexpr std::uint16_t WizardsRing = static_cast<std::uint16_t>(Codes::WizardsRing);
-constexpr std::uint16_t HornOfDoom = static_cast<std::uint16_t>(Codes::HornOfDoom);
+constexpr Tables::ItemCode GuardianAngel = Codes::GuardianAngel;
+constexpr Tables::ItemCode HornOfUnilia = Codes::HornOfUnilia;
+constexpr Tables::ItemCode HornOfDinorant = Codes::HornOfDinorant;
+constexpr Tables::ItemCode DarkHorse = Codes::DarkHorse;
+constexpr Tables::ItemCode DarkRaven = Codes::DarkRaven;
+constexpr Tables::ItemCode WizardsRing = Codes::WizardsRing;
+constexpr Tables::ItemCode HornOfDoom = Codes::HornOfDoom;
 // The helpers 0x443fa0 creates with each one (0x5bc8dc, 0x5bc94a, 0x5bc95d, 0x5bc9a0 and 0x5bc9ec..0x5bca07):
 // Fenrir's, 0x14a with the item's +0x1b at 1, 0x14c with 2 and 0x14b with another.
-constexpr std::uint16_t GuardianAngelHelper = static_cast<std::uint16_t>(ItemModels::GuardianAngel);
-constexpr std::uint16_t UniliaHelper = 0xc6;
-constexpr std::uint16_t DinorantHelper = 0x110;
-constexpr std::uint16_t FenrirFirstHelper = 0x14a;
-constexpr std::uint16_t FenrirSecondHelper = 0x14c;
-constexpr std::uint16_t FenrirOtherHelper = 0x14b;
+constexpr Tables::ModelSlot GuardianAngelHelper = ItemModels::GuardianAngel;
+constexpr Tables::ModelSlot UniliaHelper = Assets::Rider01Model;
+constexpr Tables::ModelSlot DinorantHelper = Assets::Rider02Model;
+constexpr Tables::ModelSlot FenrirFirstHelper = Assets::FirstFenrirModel;
+constexpr Tables::ModelSlot FenrirSecondHelper = Assets::ThirdFenrirModel;
+constexpr Tables::ModelSlot FenrirOtherHelper = Assets::SecondFenrirModel;
 constexpr std::uint8_t FenrirFirstKind = 1;
 constexpr std::uint8_t FenrirSecondKind = 2;
 // 0x5bca8d..0x5bca93: D+4 & ~7 at 0x18, level 3.
@@ -199,19 +200,19 @@ void WriteEquipmentFields(ItemState& item, std::uint16_t type, InventoryItemByte
 
 // 0x5bc8b3..0x5bca0c: the helper of each pet of slot 8; Horn of Doom picks Fenrir's by the item's +0x1b
 // (0x5bc9d6..0x5bca07). The others create nothing.
-std::optional<std::uint16_t> HelperOfThePet(const ItemState& item)
+std::optional<Tables::ModelSlot> HelperOfThePet(const ItemState& item)
 {
-    switch (item.id)
+    switch (Number(Tables::ItemCode{item.id}))
     {
-    case GuardianAngel:
+    case Number(GuardianAngel):
         return GuardianAngelHelper;
-    case HornOfUnilia:
+    case Number(HornOfUnilia):
         return UniliaHelper;
-    case HornOfDinorant:
+    case Number(HornOfDinorant):
         return DinorantHelper;
-    case DarkHorse:
+    case Number(DarkHorse):
         return Assets::DarkHorseModel;
-    case HornOfDoom:
+    case Number(HornOfDoom):
         if (item.flags1b == FenrirFirstKind)
         {
             return FenrirFirstHelper;
@@ -227,13 +228,13 @@ Core::Expected<void, std::string> AfterDressingThePet(const ItemState& item,
 {
     Kernel::WorldState& world = resources.world;
     Kernel::ActorState& hero = world.Hero();
-    const std::uint16_t type = item.id;
+    const Tables::ItemCode type{item.id};
     if (type == HornOfDoom)
     {
         // 0x5bc9d6..0x5bc9db: the item's byte +0x1b to +0x31b, the pet's, before creating it.
         hero.pet.flags1b = item.flags1b;
     }
-    const std::optional<std::uint16_t> helper = HelperOfThePet(item);
+    const std::optional<Tables::ModelSlot> helper = HelperOfThePet(item);
     if (!helper)
     {
         return {};
@@ -244,7 +245,7 @@ Core::Expected<void, std::string> AfterDressingThePet(const ItemState& item,
     {
         return Core::Unexpected(std::string("0x5bc740 (0x5bc8cc): 0x443fa0 sin las mascotas que lo prestan"));
     }
-    if (auto created = resources.helperHooks->CreateTheHelper(*helper, hero.position, world.HeroIndex());
+    if (auto created = resources.helperHooks->CreateTheHelper(Tables::Word(*helper), hero.position, world.HeroIndex());
         !created.HasValue())
     {
         return Core::Unexpected(std::format("0x5bc740 (0x5bc8cc), 0x443fa0: {}", created.Error()));
@@ -279,7 +280,7 @@ Core::Expected<void, std::string> AfterTheDressing(std::uint8_t slot, const Item
 {
     Kernel::WorldState& world = resources.world;
     Kernel::ActorState& hero = world.Hero();
-    const std::uint16_t type = item.id;
+    const Tables::ItemCode type{item.id};
     if (slot == PetSlot && !IsChaosCastle(world.CurrentMap()))
         return AfterDressingThePet(item, resources);
     if (slot == LeftHandSlot && type == DarkRaven)
@@ -317,7 +318,7 @@ Core::Expected<Actors::ActorStopResult, std::string> PlaceInEquipment(std::uint8
     }
     Kernel::ActorState& hero = world.Hero();
     const Models::Skeleton* player = resources.models.SkeletonOf(Tables::PlayerSkeletonModelId);
-    const bool isPlayer = hero.type == Tables::PlayerSkeletonModel;
+    const bool isPlayer = Tables::IsPlayerType(hero.type);
     if (player == nullptr && isPlayer)
     {
         return Core::Unexpected(std::string("0x5bc740 (0x5bc886): 0x512a30 necesita Player.bmd (0x20a) para 0x4f2250"));

@@ -51,6 +51,7 @@
 #include "Kernel/JointRequest.h"
 #include "Particles/Particles.h"
 #include "Particles/Sprites.h"
+#include "Tables/ModelSlot.h"
 #include "Terrain/TerrainDecal.h"
 #include "Terrain/TerrainHeight.h"
 #include "Terrain/TerrainLighting.h"
@@ -79,7 +80,7 @@ namespace Client::Monsters::Drawing
 namespace
 {
 namespace ItemModels = Tables::ItemModels;
-using Tables::ItemCode;
+using Tables::ItemCodeOf;
 using Tables::ItemGroup;
 using Tables::ModelOf;
 
@@ -416,9 +417,10 @@ Result DrawTheBody(MonsterFrame& frame, const Models::Skeleton& skeleton, std::u
     // 0x5ffe8b..0x5ffeef: the record's origin, the one the tail's bone points read.
     frame.modelOrigin = transform.position;
     // 0x4ec110 copies the shared model's scale and origin before posing.
-    frame.world.PlaceModel(actor.type, Kernel::SharedModelPlacement{.scale = transform.scale,
-                                                                    .origin = transform.position,
-                                                                    .action = actor.animation.action});
+    frame.world.PlaceModel(Tables::ModelSlot{actor.type},
+                           Kernel::SharedModelPlacement{.scale = transform.scale,
+                                                        .origin = transform.position,
+                                                        .action = actor.animation.action});
     if (auto posed = PoseTheBody(frame, skeleton, transform); !posed.HasValue())
         return posed;
     if (frame.pass.dynamicLighting == nullptr)
@@ -574,19 +576,20 @@ Result DrawTheShinePass(MonsterFrame& frame, MonsterBodyModel& model, std::uint3
     const Kernel::ActorState& actor = frame.actor;
     constexpr std::uint32_t Lit = 0x10;
     constexpr std::uint32_t SecondColor = 0x100;
-    const auto special = [](std::uint16_t type)
+    const auto special = [](Tables::ModelSlot type)
     {
-        constexpr std::array<std::uint16_t, 8> Items{ModelOf(ItemCode(ItemGroup::Maces, 7)),
-                                                     ItemModels::LegendaryStaff,
-                                                     ItemModels::KnightBlade,
-                                                     ItemModels::DarkReignBlade,
-                                                     ItemModels::RuneBlade,
-                                                     ItemModels::DragonSpear,
-                                                     ItemModels::ElementalShield,
-                                                     ItemModels::BattleScepter};
-        return OneOf(type, Items) || Within(type, ItemModels::BattleScepter, ItemModels::DivineScepterOfArchangel);
+        constexpr std::array<Tables::ModelSlot, 8> Items{ModelOf(ItemCodeOf(ItemGroup::Maces, 7)),
+                                                         ItemModels::LegendaryStaff,
+                                                         ItemModels::KnightBlade,
+                                                         ItemModels::DarkReignBlade,
+                                                         ItemModels::RuneBlade,
+                                                         ItemModels::DragonSpear,
+                                                         ItemModels::ElementalShield,
+                                                         ItemModels::BattleScepter};
+        return std::ranges::find(Items, type) != Items.end() ||
+               (type >= ItemModels::BattleScepter && type <= ItemModels::DivineScepterOfArchangel);
     };
-    if ((flags & Lit) != 0 || special(actor.type))
+    if ((flags & Lit) != 0 || special(Tables::ModelSlot{actor.type}))
         return Cut("0x60b130", "el pase de brillo con el 0x10 o con un modelo de ítem", actor.type);
     constexpr std::uint16_t Drakan = 0x188;
     if (actor.type == Drakan)
@@ -600,7 +603,7 @@ Result DrawTheShinePass(MonsterFrame& frame, MonsterBodyModel& model, std::uint3
         const Render::Color base =
             (flags & SecondColor) != 0 && actor.type == Gorgon
                 ? Render::Color{std::bit_cast<float>(0x3f4ccccdu), std::bit_cast<float>(0x3f4ccccdu), 1.0f, 1.0f}
-                : Actors::Drawing::ShineColorOf(actor.type);
+                : Actors::Drawing::ShineColorOf(Tables::ModelSlot{actor.type});
         model.object.color = {F32(k * D(base.red)), F32(k * D(base.green)), F32(k * D(base.blue))};
     }
     BodyPassArgs args = ActorPassArgs(actor);
@@ -971,8 +974,8 @@ Result HangTheStatueWeapon(MonsterFrame& frame)
 {
     Kernel::ActorState& actor = frame.actor;
     const float scale = actor.scale;
-    const std::int16_t weapon = Tables::AbsoluteWeaponModels[static_cast<std::size_t>(actor.word376 - 0x84)];
-    ArmTheWingsSlot(actor, static_cast<std::uint16_t>(weapon), 1);
+    const Tables::ModelSlot weapon = Tables::AbsoluteWeaponModels[static_cast<std::size_t>(actor.word376 - 0x84)];
+    ArmTheWingsSlot(actor, Tables::Word(weapon), 1);
     actor.scale = actor.word376 == 0x86 ? std::bit_cast<float>(0x3f666666u) : std::bit_cast<float>(0x3f333333u);
     auto hung = Actors::Drawing::HangFromTheWingsSlot(actor, HangingPassOf(frame, frame.fauna), {}, true, scale);
     actor.scale = scale;
@@ -1111,9 +1114,10 @@ Result DrawTheParts(MonsterFrame& frame)
     if (angel)
     {
         special.flags = &actor == &frame.world.Hero() ? HeroAngelFlags : AngelFlags;
-        return Actors::Drawing::DrawItemPart(frame.batch, *frame.pass.worldModels, owner,
-                                             Actors::Drawing::ItemPart{.model = Actors::Drawing::ChaosCastleBodyModel},
-                                             frame.pass.frameClock, resources, onPartBox);
+        return Actors::Drawing::DrawItemPart(
+            frame.batch, *frame.pass.worldModels, owner,
+            Actors::Drawing::ItemPart{.model = Tables::Word(Actors::Drawing::ChaosCastleBodyModel)},
+            frame.pass.frameClock, resources, onPartBox);
     }
     return Actors::Drawing::DrawWornParts(frame.batch, frame.fauna, owner, Actors::Drawing::WornPartsOf(actor),
                                           actor.characterClass, frame.pass.frameClock, resources, onPartBox);

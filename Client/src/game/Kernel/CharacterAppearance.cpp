@@ -2,6 +2,7 @@
 
 #include "Kernel/CharacterClass.h"
 #include "Tables/ItemCode.h"
+#include "Tables/ModelSlot.h"
 
 #include <algorithm>
 #include <array>
@@ -22,8 +23,9 @@ constexpr std::array<std::uint16_t, BodyPartCount> ClassPartBase = {0x2212, 0x22
 
 // Each equipment part's first model: 0x212 plus groups 7 to 11 (HelmMale to BootMale).
 constexpr std::array<std::uint16_t, BodyPartCount> EquipmentPartBase = {
-    FirstModelOf(ItemGroup::Helms), FirstModelOf(ItemGroup::Armors), FirstModelOf(ItemGroup::Pants),
-    FirstModelOf(ItemGroup::Gloves), FirstModelOf(ItemGroup::Boots)};
+    Tables::Word(FirstModelOf(ItemGroup::Helms)), Tables::Word(FirstModelOf(ItemGroup::Armors)),
+    Tables::Word(FirstModelOf(ItemGroup::Pants)), Tables::Word(FirstModelOf(ItemGroup::Gloves)),
+    Tables::Word(FirstModelOf(ItemGroup::Boots))};
 
 // The index that means "empty" in a body part.
 constexpr std::uint16_t EmptyPartIndex = 0x1ff;
@@ -35,24 +37,24 @@ using Tables::FirstItemModel;
 // Class 4 with type 0xa05 on the left (0x420cf0).
 constexpr Kernel::CharacterClass RavenClass = Kernel::CharacterClass::DarkLord;
 constexpr std::uint16_t RavenType = 0xa05;
-constexpr std::uint16_t RavenModel = static_cast<std::uint16_t>(Tables::ItemModels::DarkRaven);
+constexpr std::uint16_t RavenModel = Tables::Word(Tables::ItemModels::DarkRaven);
 
 // The wings: 0x1a12 plus b[4]'s bits 2 and 3; with 3, b[8] & 7: none, the cape or 0x1a14 plus the value.
-constexpr std::uint16_t FirstWings = static_cast<std::uint16_t>(Tables::FirstModelOf(Tables::ItemGroup::Wings));
-constexpr std::uint16_t SecondWings = static_cast<std::uint16_t>(ItemModels::WingsOfSatan);
-constexpr std::uint16_t Cape = static_cast<std::uint16_t>(Tables::ItemModels::CapeOfLord);
+constexpr std::uint16_t FirstWings = Tables::Word(Tables::FirstModelOf(Tables::ItemGroup::Wings));
+constexpr std::uint16_t SecondWings = Tables::Word(ItemModels::WingsOfSatan);
+constexpr std::uint16_t Cape = Tables::Word(Tables::ItemModels::CapeOfLord);
 constexpr std::uint8_t CapeValue = 5;
 
 // The pet: 0x1c12 plus b[4]'s bits 0 and 1; with 3, b[9]'s bit 0; then b[11]'s bits 0 and 2, which override it.
-constexpr std::uint16_t FirstPet = static_cast<std::uint16_t>(FirstModelOf(ItemGroup::Helpers));
-constexpr std::uint16_t ThirdValuePet = static_cast<std::uint16_t>(Tables::ItemModels::HornOfDinorant);
-constexpr std::uint16_t Byte11Bit0Pet = static_cast<std::uint16_t>(Tables::ItemModels::DarkHorse);
-constexpr std::uint16_t Byte11Bit2Pet = static_cast<std::uint16_t>(Tables::ItemModels::HornOfDoom);
+constexpr std::uint16_t FirstPet = Tables::Word(FirstModelOf(ItemGroup::Helpers));
+constexpr std::uint16_t ThirdValuePet = Tables::Word(Tables::ItemModels::HornOfDinorant);
+constexpr std::uint16_t Byte11Bit0Pet = Tables::Word(Tables::ItemModels::DarkHorse);
+constexpr std::uint16_t Byte11Bit2Pet = Tables::Word(Tables::ItemModels::HornOfDoom);
 
 // The helmets that show the head (0x512930).
-constexpr std::array<std::uint16_t, 6> OpenHelmets = {ItemModels::BronzeHelm, ItemModels::PadHelm,
-                                                      ItemModels::VineHelm,   ItemModels::SilkHelm,
-                                                      ItemModels::WindHelm,   ItemModels::SpiritHelm};
+constexpr std::array<Tables::ModelSlot, 6> OpenHelmets = {ItemModels::BronzeHelm, ItemModels::PadHelm,
+                                                          ItemModels::VineHelm,   ItemModels::SilkHelm,
+                                                          ItemModels::WindHelm,   ItemModels::SpiritHelm};
 
 // 0x51338c's table.
 constexpr std::array<std::uint8_t, 8> ItemLevels = {0, 3, 5, 7, 9, 11, 12, 13};
@@ -165,7 +167,7 @@ void FinishAppearance(CharacterAppearance& appearance)
 
 std::optional<std::uint16_t> HeadUnder(std::uint16_t helm, std::uint8_t characterClass)
 {
-    if (std::ranges::find(OpenHelmets, helm) == OpenHelmets.end())
+    if (std::ranges::find(OpenHelmets, Tables::ModelSlot{helm}) == OpenHelmets.end())
     {
         return std::nullopt;
     }

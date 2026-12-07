@@ -53,10 +53,10 @@ constexpr std::uint8_t YesAnswer = 1;
 constexpr std::uint8_t NoAnswer = 2;
 
 // 0x402bc0: the jewels and the bundles.
-constexpr std::uint16_t BlessJewel = static_cast<std::uint16_t>(Codes::JewelOfBless);
-constexpr std::uint16_t SoulJewel = static_cast<std::uint16_t>(Codes::JewelOfSoul);
-constexpr std::uint16_t BlessBundle = static_cast<std::uint16_t>(Codes::JewelOfBlessPlus1);
-constexpr std::uint16_t SoulBundle = static_cast<std::uint16_t>(Codes::JewelOfSoulPlus1);
+constexpr Tables::ItemCode BlessJewel = Codes::JewelOfBless;
+constexpr Tables::ItemCode SoulJewel = Codes::JewelOfSoul;
+constexpr Tables::ItemCode BlessBundle = Codes::JewelOfBlessPlus1;
+constexpr Tables::ItemCode SoulBundle = Codes::JewelOfSoulPlus1;
 constexpr std::uint8_t BlessKind = 0;
 constexpr std::uint8_t SoulKind = 1;
 // 0x402c61, 0x402cc9 and 0x402cdf: the reasons for a no.
@@ -204,8 +204,8 @@ Core::Expected<bool, std::string> CheckTheJewels(const Kernel::WorldState& world
         const std::int32_t needed = static_cast<std::int8_t>(jewels.count);
         for (const Kernel::ItemState& cell : cells)
         {
-            if ((cell.id == SoulJewel && jewels.kind == SoulKind) ||
-                (cell.id == BlessJewel && jewels.kind == BlessKind))
+            if ((Tables::ItemCode{cell.id} == SoulJewel && jewels.kind == SoulKind) ||
+                (Tables::ItemCode{cell.id} == BlessJewel && jewels.kind == BlessKind))
                 ++jewels.counted;
             if (jewels.counted == needed)
                 return possible();
@@ -229,7 +229,7 @@ Core::Expected<bool, std::string> CheckTheJewels(const Kernel::WorldState& world
         return Core::Unexpected(std::format("0x402c83: la casilla {} lee antes del inventario", jewels.cell));
     if (jewels.cell != -1 && jewels.cell < BundleCells)
     {
-        const std::uint16_t id = cells[static_cast<std::size_t>(jewels.cell)].id;
+        const Tables::ItemCode id{cells[static_cast<std::size_t>(jewels.cell)].id};
         if ((id == BlessBundle && jewels.kind == BlessKind) || (id == SoulBundle && jewels.kind == SoulKind))
         {
             jewels.counted = 1;
@@ -317,7 +317,7 @@ void FillTheBundles(const Kernel::WorldState& world, ChaosMix::JewelMixState& je
     const auto& cells = world.Inventory().cells;
     for (std::size_t cell = 0; cell < cells.size(); ++cell)
     {
-        const std::uint16_t id = cells[cell].id;
+        const Tables::ItemCode id{cells[cell].id};
         if ((id != BlessBundle || jewels.kind != BlessKind) && (id != SoulBundle || jewels.kind != SoulKind))
             continue;
         AddTheBundle(jewels.bundles, static_cast<std::int32_t>(cell), LevelOf(cells[cell])); // 0x402a20

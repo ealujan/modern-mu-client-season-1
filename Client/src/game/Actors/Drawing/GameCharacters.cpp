@@ -10,6 +10,7 @@
 
 #include "Core/Expected.h"
 #include "Core/IClock.h"
+#include "Tables/ModelSlot.h"
 #include "Tables/PlayerModels.h"
 #include "Data/Terrain/TerrainAttributes.h"
 #include "Data/Terrain/TerrainGrid.h"
@@ -197,9 +198,11 @@ DrawnCharacter CharacterToDraw(Kernel::ActorState& actor, std::size_t slot, Char
     // 0x511290 gives the character its bone buffer (+0x11c at 1 at 0x511bf7, +0x120): 0x5ffdf0 poses the body there,
     // starting from what the previous draw left (actor.bodyPose, Q-C318), not from the global one.
     if (pass.poseBones)
-        character.poseBones = [&actor, global = pass.poseBones](std::uint16_t model) {
-            return model == Tables::PlayerSkeletonModel ? std::span<const Math::BoneTransform>(actor.bodyPose)
-                                                        : global(model);
+        character.poseBones = [&actor, global = pass.poseBones](std::uint16_t model)
+        {
+            return Tables::ModelSlot{model} == Tables::PlayerSkeletonModel
+                       ? std::span<const Math::BoneTransform>(actor.bodyPose)
+                       : global(model);
         };
     return character;
 }
@@ -341,7 +344,7 @@ constexpr float MarkOffsetX = 20.0f;
 constexpr float MarkOffsetY = -5.0f;
 constexpr float MarkOffsetZ = -10.0f;
 constexpr float LowMarkOffsetZ = -18.0f;
-constexpr std::uint16_t LowMarkArmor = static_cast<std::uint16_t>(ItemModels::ThunderHawkArmor);
+constexpr Tables::ModelSlot LowMarkArmor = ItemModels::ThunderHawkArmor;
 // 0x5092a7..0x5092b6: 0x621320(5, 7, matrix).
 constexpr float MarkHalfWidth = 5.0f;
 constexpr float MarkHalfHeight = 7.0f;
@@ -379,9 +382,10 @@ Core::Expected<void, std::string> DrawTheMarkQuad(Render::ModelBatch& batch, con
     constexpr std::size_t Translation = 3;
     local[Translation] = MarkOffsetX;
     local[Row + Translation] = MarkOffsetY;
-    local[2 * Row + Translation] = actor.body[static_cast<std::size_t>(Kernel::BodyPart::Armor)].model == LowMarkArmor
-                                       ? LowMarkOffsetZ
-                                       : MarkOffsetZ;
+    local[2 * Row + Translation] =
+        Tables::ModelSlot{actor.body[static_cast<std::size_t>(Kernel::BodyPart::Armor)].model} == LowMarkArmor
+            ? LowMarkOffsetZ
+            : MarkOffsetZ;
     const Math::OriginalMatrix matrix =
         Math::OriginalConcatTransforms(Math::OriginalMatrixOf(body[GuildMarkBone]), local);
     const float a = MarkHalfWidth;
@@ -406,7 +410,7 @@ Core::Expected<void, std::string> DrawTheGuildMark(Render::ModelBatch& batch, co
                                                    const GameCharacterPass& pass, const Kernel::GuildDirectory& guild)
 {
     const auto index = static_cast<std::int16_t>(actor.word1f2);
-    if (IsChaosCastle(Maps::MapId{character.map}) || index < 0 || actor.type != Tables::PlayerSkeletonModel ||
+    if (IsChaosCastle(Maps::MapId{character.map}) || index < 0 || !Tables::IsPlayerType(actor.type) ||
         actor.alpha == 0.0f)
         return {};
     if (index != Kernel::CreatingGuildIndex)
@@ -620,7 +624,8 @@ Core::Expected<void, std::string> DressTheCharacter(DrawnCharacter& character, K
         character.onPose = [global = pass.onPose](std::uint16_t model, std::span<const Math::BoneTransform> bones,
                                                   const Models::ObjectTransform& transform, bool translated)
         {
-            if (model != Tables::PlayerSkeletonModel && model != ChaosCastleBodyModel)
+            if (const Tables::ModelSlot slot{model};
+                slot != Tables::PlayerSkeletonModel && slot != ChaosCastleBodyModel)
                 global(model, bones, transform, translated);
         };
     return {};
@@ -657,7 +662,7 @@ Core::Expected<void, std::string> DrawOne(Render::ModelBatch& batch, const Model
         return {};
     // 0x50ba65..0x50ba87: with no actions in the type's model (+0x26), nothing. Player.bmd for the 0x20a; for monsters
     // and NPCs, the one the addition loaded (GameCharacterPass::faunaModels, with the map's library behind it).
-    const bool player = actor.type == Tables::PlayerSkeletonModel;
+    const bool player = Tables::IsPlayerType(actor.type);
     const Models::Skeleton* skeleton =
         player ? models.SkeletonOf(Models::ModelId{actor.type})
                : Assets::FaunaModelsOrEmpty(pass.faunaModels).SkeletonOf(Models::ModelId{actor.type});
@@ -713,7 +718,7 @@ Core::Expected<void, std::string> DrawThePool(Render::ModelBatch& batch, const M
             return Core::Unexpected(std::format("{}, en el personaje {}", drawn.Error(), slot));
         // 0x510ea9..0x510eb3: with the 0x20a, 0x42afe0, which only in map 30, with the siege and with +0x16c calls
         // 0x42ddb0(character, 380); without the siege it does nothing.
-        if (world.CurrentMap() == Maps::CastleSiegeMap && actor.type == Tables::PlayerSkeletonModel &&
+        if (world.CurrentMap() == Maps::CastleSiegeMap && Tables::IsPlayerType(actor.type) &&
             world.CastleFlags().siegeActive && actor.seen && world.Time().DrawnFrame()) // 0x510ea9
         {
             if (pass.clothWorld == nullptr || pass.particles == nullptr)

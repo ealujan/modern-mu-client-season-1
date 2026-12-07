@@ -58,7 +58,7 @@ constexpr double TurnBase = 5.0;
 constexpr std::uint8_t LoginMap = Maps::LowByte(Maps::LoginMap);
 // 0x417c95 compares the pet word with 0x1a04, the Dark Horse's index (13, 4), not its model (0x1c16): with the 0x512a30
 // equipment it never matches (Q-C413).
-constexpr std::uint16_t HorseIndex = static_cast<std::uint16_t>(Codes::DarkHorse);
+constexpr Tables::ItemCode HorseIndex = Codes::DarkHorse;
 constexpr double LoginFlight = 350.0;
 constexpr double Flight = 250.0;
 constexpr double FlightBand = 100.0;
@@ -266,8 +266,8 @@ void Fly(DarkSpirit& spirit, const DarkSpiritOwner& owner, const glm::vec3& dest
     spirit.position.y = F32(static_cast<double>(move.y) + static_cast<double>(spirit.position.y));
     const double z = static_cast<double>(move.z) + static_cast<double>(spirit.position.z);
     spirit.position.z = F32(z);
-    const double flight =
-        ((owner.pet == HorseIndex || map == LoginMap) ? LoginFlight : Flight) + static_cast<double>(destination.z);
+    const double flight = ((Tables::ItemCode{owner.pet} == HorseIndex || map == LoginMap) ? LoginFlight : Flight) +
+                          static_cast<double>(destination.z);
     const int draw = Pitch(spirit, z, flight);
     // 0x417d25: the direction draw. Near (with distance² as float), the rand() & 7 push and a rand() % 60 turn; far,
     // the rand() & 63 push, without rounding.

@@ -53,18 +53,18 @@ constexpr std::int32_t FirstClearedAhead = 2;
 constexpr std::int32_t LastClearedAhead = 3;
 
 // 0x5b79df..0x5b7c37: what each type adds, with its level from 5 in the gloves and the boots.
-constexpr std::int32_t FirstGloves = FirstCodeOf(ItemGroup::Gloves);
-constexpr std::int32_t FirstBoots = FirstCodeOf(ItemGroup::Boots);
-constexpr std::int32_t BootsEnd = FirstCodeOf(ItemGroup::Wings);
+constexpr Tables::ItemCode FirstGloves = FirstCodeOf(ItemGroup::Gloves);
+constexpr Tables::ItemCode FirstBoots = FirstCodeOf(ItemGroup::Boots);
+constexpr Tables::ItemCode BootsEnd = FirstCodeOf(ItemGroup::Wings);
 constexpr std::int32_t BonusLevel = 5;
 constexpr std::size_t BootsText = 78;
 constexpr std::size_t GlovesText = 93;
-constexpr std::int32_t FirstStaff = FirstCodeOf(ItemGroup::Staffs);
-constexpr std::int32_t StaffsEnd = FirstCodeOf(ItemGroup::Shields);
-constexpr std::array<std::int32_t, 3> MagicSwords{Codes::RuneBlade, Codes::ExplosionBlade, Codes::DarkReignBlade};
+constexpr Tables::ItemCode FirstStaff = FirstCodeOf(ItemGroup::Staffs);
+constexpr Tables::ItemCode StaffsEnd = FirstCodeOf(ItemGroup::Shields);
+constexpr std::array<Tables::ItemCode, 3> MagicSwords{Codes::RuneBlade, Codes::ExplosionBlade, Codes::DarkReignBlade};
 constexpr std::size_t MagicDamageText = Texts::MagicDamageIncreaseText;
-constexpr std::int32_t FirstWand = Codes::BattleScepter;
-constexpr std::int32_t LastWand = Codes::SoleyScepter;
+constexpr Tables::ItemCode FirstWand = Codes::BattleScepter;
+constexpr Tables::ItemCode LastWand = Codes::SoleyScepter;
 constexpr std::size_t WandText = Tables::Texts::PetAttackIncreaseText;
 
 // 0x40dd80 and 0x40dca0: D+0x1c, (>> 2) & 3, times 5 in 950 + Item.bmd+0x44 − 1; 1165 in the jewels and the rings.
@@ -72,9 +72,10 @@ constexpr std::size_t FirstSetStatText = Texts::StrengthIncreaseText;
 constexpr std::int32_t SetStatKinds = 4;
 constexpr std::int32_t SetStatStep = 5;
 constexpr std::size_t SetRingText = 1165;
-constexpr std::array<std::array<std::int32_t, 2>, 3> SetRingRanges{{{Codes::RingOfIce, Codes::RingOfPoison},
-                                                                    {Codes::PendantOfLightning, Codes::PendantOfFire},
-                                                                    {Codes::RingOfFire, Codes::PendantOfWater}}};
+constexpr std::array<std::array<Tables::ItemCode, 2>, 3> SetRingRanges{
+    {{Codes::RingOfIce, Codes::RingOfPoison},
+     {Codes::PendantOfLightning, Codes::PendantOfFire},
+     {Codes::RingOfFire, Codes::PendantOfWater}}};
 
 // 0x5b7c45..0x5b7c5d: 0x551c70 with the skill of byte D+0x2b + 7 (the resistance counter, [EBP+0x14], stays at 7).
 constexpr std::size_t LastOptionSlot = 7;
@@ -115,8 +116,8 @@ constexpr std::array<OptionText, 49> OptionTexts{{
 }};
 // 0x5b255b: 0x55 writes nothing on the quest items from 0x1a0e to 0x1a12.
 constexpr std::uint8_t LuckOption = 0x55;
-constexpr std::int32_t FirstQuestItem = Codes::BlueFeather;
-constexpr std::int32_t LastQuestItem = Codes::InvisibilityCloak;
+constexpr Tables::ItemCode FirstQuestItem = Codes::BlueFeather;
+constexpr Tables::ItemCode LastQuestItem = Codes::InvisibilityCloak;
 
 // 0x5b7ccc..0x5b7d8f: the extra line of some options.
 constexpr std::uint8_t LifeOption = 0x54;
@@ -275,8 +276,8 @@ void WriteTheItemClasses(const Ui::GameHudContext& context, TooltipWriter& lines
     WriteTheClassesThatCannot(lines, record, other);
 }
 
-Core::Expected<void, std::string> WriteAnOption(Ui::GameHudContext& context, TooltipWriter& lines, std::int32_t type,
-                                                std::uint8_t tag, std::uint8_t value)
+Core::Expected<void, std::string> WriteAnOption(Ui::GameHudContext& context, TooltipWriter& lines,
+                                                Tables::ItemCode type, std::uint8_t tag, std::uint8_t value)
 {
     const auto found = std::ranges::find(OptionTexts, tag, &OptionText::tag);
     if (found == OptionTexts.end())
@@ -323,13 +324,14 @@ void WriteTheBonuses(Frame& frame)
     TooltipWriter& lines = frame.lines;
     lines.At("0x5b79df");
     const Kernel::ItemState& item = frame.item;
-    const std::int32_t type = static_cast<std::int16_t>(item.id);
+    const Tables::ItemCode type = Tables::SignedItemCode(item.id);
     const std::int32_t level = frame.level;
     if (type >= FirstBoots && type < BootsEnd && level >= BonusLevel)
         WriteABonus(lines, BootsText);
     if (type >= FirstGloves && type < FirstBoots && level >= BonusLevel)
         WriteABonus(lines, GlovesText);
-    if ((type >= FirstStaff && type < StaffsEnd) || std::ranges::find(MagicSwords, type) != MagicSwords.end())
+    if ((type >= FirstStaff && type < StaffsEnd) ||
+        std::ranges::find(MagicSwords, Tables::ItemCode{type}) != MagicSwords.end())
         WriteABonus(lines, MagicDamageText, static_cast<std::int32_t>(item.magicPower));
     if (type >= FirstWand && type <= LastWand)
         WriteABonus(lines, WandText, static_cast<std::int32_t>(item.magicPower));
@@ -352,9 +354,9 @@ void WriteTheSetStat(Frame& frame)
     lines.PrintText(FirstSetStatText + static_cast<std::size_t>(stat), SetStatStep * kind);
     lines.Color(TooltipBlue);
     lines.Next();
-    const std::int32_t type = static_cast<std::int16_t>(item.id);
-    const bool ring = std::ranges::any_of(SetRingRanges, [type](const std::array<std::int32_t, 2>& range)
-                                          { return type >= range[0] && type <= range[1]; });
+    const Tables::ItemCode type = Tables::SignedItemCode(item.id);
+    const bool ring = std::ranges::any_of(SetRingRanges, [type](const std::array<Tables::ItemCode, 2>& range)
+                                          { return InClosedRange(type, range[0], range[1]); });
     if (!ring)
         return;
     lines.PrintText(SetRingText);
@@ -367,7 +369,7 @@ Core::Expected<void, std::string> WriteTheOptionLines(Frame& frame)
 {
     TooltipWriter& lines = frame.lines;
     const Kernel::ItemState& item = frame.item;
-    const std::int32_t type = static_cast<std::int16_t>(item.id);
+    const Tables::ItemCode type = Tables::SignedItemCode(item.id);
     for (std::size_t i = 0; i < item.optionCount; ++i)
     {
         lines.At("0x5b7c8a");
@@ -387,7 +389,7 @@ Core::Expected<void, std::string> WriteTheOptionLines(Frame& frame)
             lines.Line(TooltipWhiteOnBlue, ShieldSkillText);
         else if (tag == FireScreamOption)
             lines.Line(TooltipWhiteOnBlue, FireScreamText);
-        else if (tag == AddDefenseOption && std::ranges::find(MagicSwords, type) != MagicSwords.end())
+        else if (tag == AddDefenseOption && std::ranges::find(MagicSwords, Tables::ItemCode{type}) != MagicSwords.end())
             lines.Line(TooltipBlue, AddDefenseText, static_cast<std::int32_t>(value));
     }
     return {};
@@ -399,7 +401,7 @@ Core::Expected<void, std::string> WriteTheHornLines(Frame& frame)
     TooltipWriter& lines = frame.lines;
     lines.At("0x5b7de1");
     const Kernel::ItemState& item = frame.item;
-    const std::int32_t type = static_cast<std::int16_t>(item.id);
+    const Tables::ItemCode type = Tables::SignedItemCode(item.id);
     const auto gold = [&lines](std::size_t text)
     {
         lines.PrintText(text);
@@ -415,7 +417,8 @@ Core::Expected<void, std::string> WriteTheHornLines(Frame& frame)
     else if (type == Codes::HornOfDoom)
     {
         // 0x5b7e49..0x5b7e8b: 0x5b2320(0, line, 0x4c, 0, 0), and the line also adds a half.
-        if (auto written = WriteAnOption(frame.context, frame.lines, 0, HornOption, 0); !written.HasValue())
+        if (auto written = WriteAnOption(frame.context, frame.lines, Tables::ItemCode{}, HornOption, 0);
+            !written.HasValue())
             return written;
         lines.Color(TooltipBlue);
         lines.Bold(0);
@@ -640,9 +643,9 @@ Core::Expected<void, std::string> WriteTheSetOptions(Frame& frame)
 Core::Expected<void, std::string> WriteTheOptions(ItemTooltipFrame& frame)
 {
     const Kernel::ItemState& item = frame.item;
-    constexpr std::uint16_t AngelQuestItem = static_cast<std::uint16_t>(Codes::AbsoluteWeaponOfArchangel);
-    constexpr std::uint16_t ArmorOfGuardman = static_cast<std::uint16_t>(Codes::ArmorOfGuardman);
-    if (item.id != AngelQuestItem && item.id != ArmorOfGuardman)
+    constexpr Tables::ItemCode AngelQuestItem = Codes::AbsoluteWeaponOfArchangel;
+    constexpr Tables::ItemCode ArmorOfGuardman = Codes::ArmorOfGuardman;
+    if (Tables::ItemCode{item.id} != AngelQuestItem && Tables::ItemCode{item.id} != ArmorOfGuardman)
         WriteTheItemClasses(frame.context, frame.lines, frame.record);
     WriteTheBonuses(frame);
     WriteTheSetStat(frame);

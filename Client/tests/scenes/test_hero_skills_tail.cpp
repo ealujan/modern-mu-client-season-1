@@ -21,6 +21,7 @@
 
 #include "Maps/MapId.h"
 #include "Tables/TablesState.h"
+#include "Tables/ModelSlot.h"
 #include "support/PlayerActors.h"
 #include "support/TableFiles.h"
 
@@ -136,7 +137,7 @@ struct TailHero
         terrain.attributes = std::make_unique<Client::Data::Terrain::TerrainAttributes>();
         auto& hero = Hero();
         hero.alive = true;
-        hero.type = Client::Tables::PlayerSkeletonModel;
+        hero.type = Client::Tables::Word(Client::Tables::PlayerSkeletonModel);
         hero.characterClass = heroClass;
         hero.cellX = 182;
         hero.cellY = 115;

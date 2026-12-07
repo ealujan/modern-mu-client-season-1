@@ -9,6 +9,7 @@
 #include "Data/Models/Model.h"
 #include "Maps/MapId.h"
 #include "Tables/PlayerModels.h"
+#include "Tables/ModelSlot.h"
 #include "Data/Terrain/TerrainHeights.h"
 #include "Input/InputState.h"
 #include "Render/ModelBatch.h"
@@ -167,7 +168,7 @@ public:
     }
     [[nodiscard]] const Skeleton* SkeletonOf(Client::Models::ModelId model) const override
     {
-        if (model.Value() == Client::Pets::DarkHorseModel)
+        if (model == Client::Tables::ModelIdOf(Client::Pets::DarkHorseModel))
         {
             return &m_horse;
         }
@@ -179,7 +180,7 @@ public:
     }
     [[nodiscard]] std::span<const TextureSlot> MeshTextures(Client::Models::ModelId model) const override
     {
-        return model.Value() == Client::Pets::DarkHorseModel ? m_horseSlots : m_slots;
+        return model == Client::Tables::ModelIdOf(Client::Pets::DarkHorseModel) ? m_horseSlots : m_slots;
     }
 
     // The body's bone 0, a dummy: 0x4eb973 does not write it and what the buffer it is posed in had stays.
@@ -759,7 +760,7 @@ void EnterTheLoginWithItsWorld(Harness& tested, Client::Kernel::WorldState& worl
 // no.
 TEST(LoginSceneModelsTest, TheRealBranchPlacesTheShadowModelBehindItsGuards)
 {
-    constexpr std::uint16_t Shadow = Client::Tables::PlayerShadowModel;
+    constexpr Client::Tables::ModelSlot Shadow = Client::Tables::PlayerShadowModel;
     auto world = std::make_unique<Client::Kernel::WorldState>();
     Harness tested;
     Client::Models::ClothWorld cloth;
@@ -901,7 +902,7 @@ TEST(LoginSceneModelsTest, TheBodyGoesToItsOwnBonesAndNeverToTheGlobalPose)
 
     static_cast<void>(tested.ModelsOfAFrame());
 
-    EXPECT_FALSE(world.PoseCarry().models.contains(Client::Tables::PlayerSkeletonModel));
+    EXPECT_FALSE(world.PoseCarry().models.contains(Client::Tables::Word(Client::Tables::PlayerSkeletonModel)));
     ASSERT_EQ(actor.bodyPose.size(), 48u);
     actor.bodyPose[0][3] = {7, 8, 9};
     // Q-C412: 0x6001b0 leaves its scale and position in Player.bmd's shared model.
@@ -910,7 +911,7 @@ TEST(LoginSceneModelsTest, TheBodyGoesToItsOwnBonesAndNeverToTheGlobalPose)
 
     static_cast<void>(tested.ModelsOfAFrame());
 
-    EXPECT_FALSE(world.PoseCarry().models.contains(Client::Tables::PlayerSkeletonModel));
+    EXPECT_FALSE(world.PoseCarry().models.contains(Client::Tables::Word(Client::Tables::PlayerSkeletonModel)));
     EXPECT_NE(actor.bodyPose[0][3], glm::vec3(7, 8, 9));
     EXPECT_EQ(tested.scene->Failure(), std::nullopt);
 }

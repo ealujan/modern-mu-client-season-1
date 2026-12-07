@@ -11,6 +11,7 @@
 #include "Core/PixelSize.h"
 #include "Hud/ModuleStates.h"
 #include "Tables/ItemRecord.h"
+#include "Tables/ModelSlot.h"
 #include "Tables/SkillTable.h"
 #include "Tables/TextTable.h"
 #include "Models/LogicalAccess.h"
@@ -148,14 +149,14 @@ constexpr std::size_t DarkHorseText = Tables::Texts::DarkHorseText;
 constexpr std::size_t FenrirText = 1916;
 
 // The pets' models: the Item.bmd type + 0x212.
-constexpr std::int16_t UniriaModel = Tables::ItemModels::HornOfUnilia;
-constexpr std::int16_t DinorantModel = Tables::ItemModels::HornOfDinorant;
-constexpr std::int16_t DarkHorseModel = Tables::ItemModels::DarkHorse;
-constexpr std::int16_t FenrirModel = Tables::ItemModels::HornOfDoom;
+constexpr Tables::ModelSlot UniriaModel = Tables::ItemModels::HornOfUnilia;
+constexpr Tables::ModelSlot DinorantModel = Tables::ItemModels::HornOfDinorant;
+constexpr Tables::ModelSlot DarkHorseModel = Tables::ItemModels::DarkHorse;
+constexpr Tables::ModelSlot FenrirModel = Tables::ItemModels::HornOfDoom;
 
 // 0x5ab810
-constexpr std::uint16_t ArrowsType = static_cast<std::uint16_t>(Codes::Arrow);
-constexpr std::uint16_t BoltsType = static_cast<std::uint16_t>(Codes::Bolt);
+constexpr Tables::ItemCode ArrowsType = Codes::Arrow;
+constexpr Tables::ItemCode BoltsType = Codes::Bolt;
 constexpr std::size_t HelperSlot = 8;
 
 // 0x6b8940: the icons' texel.
@@ -223,15 +224,16 @@ SkillRecordOf(const Frame& frame, std::uint32_t skill, std::string_view where)
     return *record;
 }
 
-Core::Expected<Tables::ItemRecord, std::string> ItemRecordOf(const Frame& frame, std::int32_t type,
+Core::Expected<Tables::ItemRecord, std::string> ItemRecordOf(const Frame& frame, Tables::ItemCode type,
                                                              std::string_view where)
 {
     if (frame.context.items == nullptr)
         return Core::Unexpected(std::format("{}: sin Item.bmd", where));
+    const std::int32_t row = Number(type);
     const auto record =
-        type < 0 ? std::nullopt : Tables::ItemRecordAt(*frame.context.items, static_cast<std::size_t>(type));
+        row < 0 ? std::nullopt : Tables::ItemRecordAt(*frame.context.items, static_cast<std::size_t>(row));
     if (!record)
-        return Core::Unexpected(std::format("{}: Item.bmd no tiene el tipo {}", where, type));
+        return Core::Unexpected(std::format("{}: Item.bmd no tiene el tipo {}", where, row));
     return *record;
 }
 
@@ -629,7 +631,7 @@ Core::Expected<bool, std::string> DrawTheArrows(Frame& frame)
     struct Ammo
     {
         std::size_t slot = 0;
-        std::uint16_t type = 0;
+        Tables::ItemCode type{};
         std::size_t text = 0;
         bool countsTheInventory = false;
     };
@@ -639,7 +641,7 @@ Core::Expected<bool, std::string> DrawTheArrows(Frame& frame)
     for (const Ammo& ammo : Kinds)
     {
         const Kernel::ItemState& item = frame.own.equipment[ammo.slot];
-        if (item.id != ammo.type)
+        if (Tables::ItemCode{item.id} != ammo.type)
             continue;
         const std::int32_t worldWidth = frame.panels.WorldWidth();
         const std::int32_t count = item.durability;
@@ -670,7 +672,7 @@ Core::Expected<bool, std::string> DrawTheArrows(Frame& frame)
 // 8. The helper and the summon (0x5ab210).
 
 // The helper's name: its text, or its item's name.
-Core::Expected<std::string, std::string> ThePetName(Frame& frame, std::int16_t pet)
+Core::Expected<std::string, std::string> ThePetName(Frame& frame, Tables::ModelSlot pet)
 {
     std::optional<std::size_t> text;
     if (pet == UniriaModel)
@@ -688,7 +690,7 @@ Core::Expected<std::string, std::string> ThePetName(Frame& frame, std::int16_t p
             return Core::Unexpected(found.Error());
         return std::string(found.Value());
     }
-    auto record = ItemRecordOf(frame, pet - static_cast<std::int32_t>(Tables::FirstItemModel), "0x5ab2f0");
+    auto record = ItemRecordOf(frame, Tables::ItemCodeOfModel(pet), "0x5ab2f0");
     if (!record.HasValue())
         return Core::Unexpected(record.Error());
     return Items::ItemRecordName(record.Value());
@@ -701,8 +703,8 @@ Core::Expected<std::int32_t, std::string> DrawTheHelper(Frame& frame, bool arrow
     std::int32_t top = 15;
     if (frame.context.hud.partyCount > 0 && !frame.panels.IsOpen(Ui::PartyPanel))
         partyOffset = 50.0f;
-    const auto pet = static_cast<std::int16_t>(frame.hero.pet.model);
-    if ((pet > ItemModels::GuardianAngel - 1 && pet < ItemModels::DarkRaven) || pet == FenrirModel)
+    const Tables::ModelSlot pet = Tables::SignedModelSlot(frame.hero.pet.model);
+    if ((pet >= ItemModels::GuardianAngel && pet < ItemModels::DarkRaven) || pet == FenrirModel)
     {
         const std::int32_t worldWidth = frame.panels.WorldWidth();
         const float x = F32(static_cast<double>(worldWidth - 50) - static_cast<double>(partyOffset) - 15.0);
@@ -742,10 +744,10 @@ Core::Expected<std::int32_t, std::string> DrawTheHelper(Frame& frame, bool arrow
 // ---------------------------------------------------------------------------------------------------------------
 // 9. The durability warnings (0x5aac20).
 
-bool ShowsNoDurability(std::int16_t type)
+bool ShowsNoDurability(Tables::ItemCode type)
 {
-    return type == static_cast<std::int16_t>(BoltsType) || type == static_cast<std::int16_t>(ArrowsType) ||
-           (type >= Codes::GuardianAngel && type <= Codes::HornOfDinorant) || type == Codes::HornOfDoom;
+    return type == BoltsType || type == ArrowsType || (type >= Codes::GuardianAngel && type <= Codes::HornOfDinorant) ||
+           type == Codes::HornOfDoom;
 }
 
 // The warning of `durability` out of `maximum`, with its colors; none above half.
@@ -806,7 +808,7 @@ Core::Expected<void, std::string> DrawTheDurability(Frame& frame, std::int32_t t
         Kernel::ItemState& item = frame.own.equipment[slot];
         if (item.id == Kernel::EmptyOwnItemId)
             continue;
-        const auto type = static_cast<std::int16_t>(item.id);
+        const Tables::ItemCode type = Tables::SignedItemCode(item.id);
         std::optional<std::uint8_t> warning;
         if (!ShowsNoDurability(type))
         {
@@ -814,7 +816,7 @@ Core::Expected<void, std::string> DrawTheDurability(Frame& frame, std::int32_t t
             if (!record.HasValue())
                 return Core::Unexpected(record.Error());
             std::uint16_t maximum = Items::MaxDurability(item, record.Value(), LevelOf(item));
-            if (item.id == Codes::TransformationRing)
+            if (Tables::ItemCode{item.id} == Codes::TransformationRing)
                 maximum = 200;
             const std::uint8_t durability = item.durability;
             warning = DurabilityWarning(hud, durability, maximum);
@@ -1051,7 +1053,7 @@ Core::Expected<void, std::string> DrawTheUi3DItems(Frame& frame)
         if (!found.Value())
             continue;
         const Kernel::ItemState& item = cells[*found.Value()];
-        const auto type = static_cast<std::int32_t>(static_cast<std::int16_t>(item.id));
+        const Tables::ItemCode type = Tables::SignedItemCode(item.id);
         const Items::UiItemBox box{
             .x = static_cast<float>(208 + 31 * slot), .y = 454.0f, .width = 20.0f, .height = 20.0f};
         if (auto drawn = Items::DrawUiItem(frame.context, box, type, item.scalar1Low, 0, 0, false); !drawn.HasValue())
@@ -1080,7 +1082,7 @@ Core::Expected<void, std::string> DrawTheGrids(Frame& frame)
 // ---------------------------------------------------------------------------------------------------------------
 // The bar's skill (0x5a5860, 0x40ca20 and 0x5531d0).
 
-bool IsRiding(std::int16_t pet)
+bool IsRiding(Tables::ModelSlot pet)
 {
     return pet == UniriaModel || pet == DinorantModel || pet == FenrirModel;
 }
@@ -1193,7 +1195,7 @@ void DrawSkillQuad(Frame& frame, std::uint16_t slot, std::int32_t index, int x, 
 
 bool TintedByThePetOrTheMap(Frame& frame, std::uint32_t skill, std::uint8_t kind)
 {
-    const auto pet = static_cast<std::int16_t>(frame.hero.pet.model);
+    const Tables::ModelSlot pet = Tables::SignedModelSlot(frame.hero.pet.model);
     const Maps::MapId map = frame.context.world.CurrentMap();
     bool tinted = false;
     if ((skill == 0x2c || skill == 0x2d || skill == 0x2e || skill == 0x39 || skill == 0x49 || skill == 0x4a) &&

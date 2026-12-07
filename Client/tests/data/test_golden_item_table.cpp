@@ -76,9 +76,9 @@ TEST_F(GoldenItemTable, TheNamedItemsAreTheRowsTheFileNames)
     ASSERT_TRUE(file.has_value());
     const auto loaded = LoadItemTable(std::as_bytes(std::span(*file)));
     ASSERT_TRUE(loaded.HasValue());
-    const auto nameOf = [&loaded](std::int16_t code)
+    const auto nameOf = [&loaded](Client::Tables::ItemCode code)
     {
-        const auto record = loaded.Value().table.Record(static_cast<std::size_t>(code));
+        const auto record = loaded.Value().table.Record(static_cast<std::size_t>(Number(code)));
         if (!record)
             return std::string{};
         const auto end = std::find(record->begin(), record->end(), std::byte{0});

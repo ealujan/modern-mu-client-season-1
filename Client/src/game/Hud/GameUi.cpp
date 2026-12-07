@@ -97,7 +97,6 @@
 
 #include <algorithm>
 #include <array>
-#include <bit>
 #include <cstddef>
 #include <cstdint>
 #include <format>
@@ -174,8 +173,8 @@ constexpr float PetCloseTop = 395.0f;
 constexpr std::int32_t FunctionHelpModes = 3;
 // CL9 milestone 5, the grid's right click (0x5c58b0..0x5c740c): the town portal scroll and the level 14 box of luck
 // (+4 & 0x78 at 0x70). The three that send the C1 .. 91, in GridItemUse.
-constexpr std::int32_t TownPortalScroll = Codes::TownPortalScroll;
-constexpr std::int32_t BoxOfLuck = Codes::BoxOfLuck;
+constexpr Tables::ItemCode TownPortalScroll = Codes::TownPortalScroll;
+constexpr Tables::ItemCode BoxOfLuck = Codes::BoxOfLuck;
 constexpr std::uint32_t UsedLevelBits = 0x78;
 constexpr std::uint32_t UsedBoxLevelBits = 0x70;
 // 0x636e11: from this y on, the mouse is over the bar.
@@ -477,12 +476,12 @@ constexpr std::int32_t OtherShopTooltip = 5;
 // 0x5c43f4..0x5c445d: what the repair does not look at (the pets 0x1a00 to 0x1a04, 0x1a0a, the arrows, 0x1c00 onward,
 // the wings 0x1807 to 0x1813, 0x1a0e to 0x1a13, 0x1c15 and the Wizard's Ring), signed.
 // 0x5c2e4d..0x5c2e5d: the equipment's does not repair the Dark Raven either.
-constexpr std::uint16_t RavenItem = static_cast<std::uint16_t>(Codes::DarkRaven);
+constexpr Tables::ItemCode RavenItem = Codes::DarkRaven;
 
 bool IsNotRepaired(std::uint16_t id)
 {
-    const auto type = static_cast<std::int32_t>(static_cast<std::int16_t>(id));
-    const auto in = [type](std::int32_t first, std::int32_t last) { return type >= first && type <= last; };
+    const Tables::ItemCode type = Tables::SignedItemCode(id);
+    const auto in = [type](Tables::ItemCode first, Tables::ItemCode last) { return InClosedRange(type, first, last); };
     return in(Codes::GuardianAngel, Codes::DarkHorse) || type == Codes::TransformationRing || type == Codes::Bolt ||
            type == Codes::Arrow || type >= FirstCodeOf(ItemGroup::Potions) ||
            in(Codes::OrbOfTwistingSlash, Codes::OrbOfDeathStab) ||
@@ -546,7 +545,7 @@ Core::Expected<void, std::string> StepAnEquipmentSlot(const Ui::GameUiContext& c
         if (states.movement.gateRequestBlocked == 0 && context.world.Panels().repairMode != 0)
         {
             const std::uint16_t worn = context.world.OwnCharacter().equipment[slot].id;
-            if (IsNotRepaired(worn) || worn == RavenItem)
+            if (IsNotRepaired(worn) || Tables::ItemCode{worn} == RavenItem)
                 return {};
             context.world.Mouse().pendingClick = false;
             return Npc::SendRepair(context.random, context.sendNpcWindow, static_cast<std::uint8_t>(slot & 0xff),
@@ -687,7 +686,7 @@ Core::Expected<void, std::string> UseTheGridItem(const Ui::GameUiContext& contex
     context.world.GameUi().rightClick = false;
     constexpr auto Columns = static_cast<std::int32_t>(Kernel::InventoryColumns);
     const std::int32_t cell = hovered.gridRow * Columns + hovered.gridColumn;
-    const std::int32_t type = std::bit_cast<std::int16_t>(hovered.id);
+    const Tables::ItemCode type = Tables::SignedItemCode(hovered.id);
     const std::uint32_t levelBits = hovered.scalar1Low & UsedLevelBits;
     const auto use = [&] { return Items::UseInventoryItem(MovesOf(context, states), panels, cell); };
     if (type == TownPortalScroll)

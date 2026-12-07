@@ -9,6 +9,7 @@
 #include "Core/Log.h"
 #include "Data/Models/Model.h"
 #include "Tables/PlayerModels.h"
+#include "Tables/ModelSlot.h"
 #include "Protocol/Movement/Movement.h"
 #include "Models/Cloth.h"
 #include "Math/OriginalAngles.h"
@@ -74,7 +75,7 @@ public:
     }
     const Client::Models::Skeleton* SkeletonOf(Client::Models::ModelId model) const override
     {
-        if (model.Value() == Client::Tables::PlayerSkeletonModel)
+        if (model == Client::Tables::ModelIdOf(Client::Tables::PlayerSkeletonModel))
             return &player;
         if (model.Value() == SmallModel)
             return &small;

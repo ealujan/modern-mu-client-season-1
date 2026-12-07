@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "GameApi.h"
+#include "Tables/ItemCode.h"
 #include "Tables/ItemTable.h"
 #include "Monsters/NpcNames.h"
 
@@ -40,12 +41,12 @@ namespace Client::Items
 [[nodiscard]] GAME_API Core::Expected<std::string, std::string> ItemNameOf(const Tables::ItemTable* items,
                                                                            const Tables::TextTable* texts,
                                                                            const Monsters::NpcNameTable* npcNames,
-                                                                           std::uint16_t type, std::int32_t level);
+                                                                           Tables::ItemCode type, std::int32_t level);
 
 // False in the cases where 0x5b1c70 writes nothing in the buffer: a level without a name for the types with one name
 // per level and the 0x1a0a without a monster or without its record in `npcNames` (the ones ItemNameOf gives empty;
 // without `npcNames`, true, and ItemNameOf stops). Whoever does not zero the buffer before, like 0x41b810 (Q-C874),
 // reads the stack.
-[[nodiscard]] GAME_API bool ItemNameIsWritten(std::uint16_t type, std::int32_t level,
+[[nodiscard]] GAME_API bool ItemNameIsWritten(Tables::ItemCode type, std::int32_t level,
                                               const Monsters::NpcNameTable* npcNames);
 } // namespace Client::Items

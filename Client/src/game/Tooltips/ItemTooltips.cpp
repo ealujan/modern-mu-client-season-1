@@ -51,25 +51,25 @@ using Tables::ItemGroup;
 constexpr std::uint16_t NoItem = 0xffff;
 
 // 0x5b2b57..0x5b2cad: the name's color.
-constexpr std::array<std::uint16_t, 4> GoldJewels{Codes::JewelOfBless, Codes::JewelOfSoul, Codes::JewelOfChaos,
-                                                  Codes::JewelOfGuardian};
+constexpr std::array<Tables::ItemCode, 4> GoldJewels{Codes::JewelOfBless, Codes::JewelOfSoul, Codes::JewelOfChaos,
+                                                     Codes::JewelOfGuardian};
 // 0x402b30: 2 or more with the jewel bundles.
-constexpr std::array<std::uint16_t, 2> JewelBundles{Codes::JewelOfBlessPlus1, Codes::JewelOfSoulPlus1};
-constexpr std::array<std::uint16_t, 2> GoldOthers{Codes::JewelOfLife, Codes::JewelOfCreation};
-constexpr std::array<std::uint16_t, 5> GoldQuestItems{Codes::DevilsEye, Codes::DevilsKey, Codes::DevilsInvitation,
-                                                      Codes::ScrollOfArchangel, Codes::BloodBone};
+constexpr std::array<Tables::ItemCode, 2> JewelBundles{Codes::JewelOfBlessPlus1, Codes::JewelOfSoulPlus1};
+constexpr std::array<Tables::ItemCode, 2> GoldOthers{Codes::JewelOfLife, Codes::JewelOfCreation};
+constexpr std::array<Tables::ItemCode, 5> GoldQuestItems{Codes::DevilsEye, Codes::DevilsKey, Codes::DevilsInvitation,
+                                                         Codes::ScrollOfArchangel, Codes::BloodBone};
 constexpr std::uint8_t SetKindMask = 3;
 using Kernel::ExcellentBits;
 constexpr std::int32_t GoldLevel = 7;
-constexpr std::uint16_t FirstLateWing = static_cast<std::uint16_t>(Codes::WingsOfSpirit);
-constexpr std::uint16_t LastLateWing = static_cast<std::uint16_t>(Codes::WingsOfDarkness);
-constexpr std::uint16_t CapeOfLord = static_cast<std::uint16_t>(Codes::CapeOfLord);
+constexpr Tables::ItemCode FirstLateWing = Codes::WingsOfSpirit;
+constexpr Tables::ItemCode LastLateWing = Codes::WingsOfDarkness;
+constexpr Tables::ItemCode CapeOfLord = Codes::CapeOfLord;
 
 // 0x5b2cad..0x5b2f86: what does not look at the shops.
-constexpr std::uint16_t FirstQuestScroll = static_cast<std::uint16_t>(Codes::ScrollOfTheEmperor);
-constexpr std::uint16_t LastQuestScroll = static_cast<std::uint16_t>(Codes::SoulShardOfWizard);
-constexpr std::uint16_t LuckyBox = static_cast<std::uint16_t>(Codes::BoxOfLuck);
-constexpr std::uint16_t EventTicket = static_cast<std::uint16_t>(Codes::RemedyOfLove);
+constexpr Tables::ItemCode FirstQuestScroll = Codes::ScrollOfTheEmperor;
+constexpr Tables::ItemCode LastQuestScroll = Codes::SoulShardOfWizard;
+constexpr Tables::ItemCode LuckyBox = Codes::BoxOfLuck;
+constexpr Tables::ItemCode EventTicket = Codes::RemedyOfLove;
 constexpr std::int32_t LastFreeTicketLevel = 5;
 
 // 0x5b808b: the centered mode of 0x467060 and the frame.
@@ -88,7 +88,7 @@ constexpr std::size_t RepairDurabilityText = Texts::DurabilityText;
 // [EBP−0x1c]
 std::int32_t NameColorOf(const Kernel::ItemState& item, std::int32_t level)
 {
-    const std::uint16_t id = item.id;
+    const Tables::ItemCode id{item.id};
     const bool options = item.optionCount > 0;
     const std::int32_t plain = options ? TooltipBlue : TooltipWhite;
     std::int32_t color = plain;
@@ -130,7 +130,7 @@ Core::Expected<void, std::string> WriteTheShopPrice(Ui::GameHudContext& context,
                                                     const Kernel::ItemState& item, std::int32_t level,
                                                     std::int32_t nameColor, std::uint8_t grid)
 {
-    const std::uint16_t id = item.id;
+    const Tables::ItemCode id{item.id};
     if (id == Codes::Heart || (id >= FirstQuestScroll && id <= LastQuestScroll) ||
         (id == Codes::WizardsRing && level >= 1 && level <= 2))
         return {};
@@ -168,9 +168,9 @@ Core::Expected<void, std::string> WriteTheShopPrice(Ui::GameHudContext& context,
 }
 
 // 0x5b8160..0x5b821b: the types without a repair tooltip: they exit without touching the lines.
-bool IsRepairable(std::int32_t type)
+bool IsRepairable(Tables::ItemCode type)
 {
-    const auto in = [type](std::int32_t first, std::int32_t last) { return type >= first && type <= last; };
+    const auto in = [type](Tables::ItemCode first, Tables::ItemCode last) { return InClosedRange(type, first, last); };
     if (in(FirstCodeOf(ItemGroup::Helpers), Codes::DarkHorse) || type == Codes::TransformationRing ||
         type == Codes::Bolt || type == Codes::Arrow || type >= FirstCodeOf(ItemGroup::Potions) ||
         in(Codes::OrbOfTwistingSlash, Codes::OrbOfDeathStab) ||
@@ -185,7 +185,7 @@ bool IsRepairable(std::int32_t type)
 // everything from 0x1a1e.
 std::int32_t RepairNameColorOf(const Kernel::ItemState& item, std::int32_t level)
 {
-    const std::uint16_t id = item.id;
+    const Tables::ItemCode id{item.id};
     const bool options = item.optionCount > 0;
     const std::int32_t plain = options ? TooltipBlue : TooltipWhite;
     std::int32_t color = plain;
@@ -200,7 +200,7 @@ std::int32_t RepairNameColorOf(const Kernel::ItemState& item, std::int32_t level
         color = TooltipGreen;
     else if (level >= GoldLevel)
         color = TooltipGold;
-    const auto type = static_cast<std::int16_t>(id);
+    const Tables::ItemCode type = Tables::SignedItemCode(item.id);
     if ((type >= FirstLateWing && type <= LastLateWing) || type >= CapeOfLord)
         color = level >= GoldLevel ? TooltipGold : plain;
     return color;
@@ -312,7 +312,7 @@ namespace
 void WriteTheRepairName(TooltipWriter& lines, const Kernel::ItemState& item, Tables::ItemRecord record,
                         std::int32_t level, std::int32_t color)
 {
-    const std::int32_t type = static_cast<std::int16_t>(item.id);
+    const Tables::ItemCode type = Tables::SignedItemCode(item.id);
     lines.At("0x5b895a");
     const std::string name = Items::ItemRecordName(record);
     const bool plain = (type >= FirstLateWing && type <= LastLateWing) || type >= CapeOfLord;
@@ -338,12 +338,13 @@ Core::Expected<void, std::string> DrawTheRepairTooltip(const ItemTooltipContext&
 {
     Ui::GameHudContext& hud = context.hud;
     const Kernel::ItemState& item = context.item;
-    const std::int32_t type = static_cast<std::int16_t>(item.id);
+    const Tables::ItemCode type = Tables::SignedItemCode(item.id);
     if (!IsRepairable(type))
         return {};
     if (hud.items == nullptr)
         return Core::Unexpected(std::string("0x5b822d: el tooltip de reparar sin Item.bmd"));
-    const auto record = type < 0 ? std::nullopt : Tables::ItemRecordAt(*hud.items, static_cast<std::size_t>(type));
+    const auto record =
+        Number(type) < 0 ? std::nullopt : Tables::ItemRecordAt(*hud.items, static_cast<std::size_t>(Number(type)));
     if (!record)
         return Core::Unexpected(std::format("0x5b822d: el tipo {:#x} lee fuera de Item.bmd", item.id));
     // 0x5b823c..0x5b8258: N, M and the texts; not the colors.

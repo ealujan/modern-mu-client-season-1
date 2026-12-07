@@ -8,6 +8,7 @@
 #include "Models/Cloth.h"
 #include "Models/Skinning.h"
 #include "Render/TextureSlot.h"
+#include "Tables/ModelSlot.h"
 
 #include <glm/ext/vector_float3.hpp>
 
@@ -30,9 +31,9 @@ namespace
 {
 namespace ItemModels = Tables::ItemModels;
 
-constexpr std::uint16_t GridPants = static_cast<std::uint16_t>(ItemModels::GrandSoulPants);
-constexpr std::uint16_t MeshPants = static_cast<std::uint16_t>(ItemModels::DivinePants);
-constexpr std::uint16_t WideGridPants = static_cast<std::uint16_t>(ItemModels::DarkSoulPants);
+constexpr Tables::ModelSlot GridPants = ItemModels::GrandSoulPants;
+constexpr Tables::ModelSlot MeshPants = ItemModels::DivinePants;
+constexpr Tables::ModelSlot WideGridPants = ItemModels::DarkSoulPants;
 // 0x60d3e4: 0x455190 with 0.005f (0x3ba3d70a) and 5, without looking at +0x78.
 constexpr float StepTime = std::bit_cast<float>(0x3ba3d70au);
 constexpr int StepsPerFrame = 5;
@@ -69,7 +70,7 @@ Core::Unexpected<std::string> WithoutTheMesh(std::uint16_t model, std::int32_t m
 }
 } // namespace
 
-bool PutsAClothOnThePart(std::uint16_t model)
+bool PutsAClothOnThePart(Tables::ModelSlot model)
 {
     return model == GridPants || model == MeshPants || model == WideGridPants;
 }
@@ -92,7 +93,7 @@ Core::Expected<PartClothFrame, std::string> PartCloth::Frame(std::uint16_t model
                                                              const Models::ClothBody& body, Models::ClothWorld& world,
                                                              std::uint8_t map, const Kernel::StepTime& time)
 {
-    const bool puts = PutsAClothOnThePart(model);
+    const bool puts = PutsAClothOnThePart(Tables::ModelSlot{model});
     if (!Cloth() && puts)
     {
         if (auto built = Build(model, record, texture, meshes, body); !built.HasValue())
@@ -155,7 +156,7 @@ Core::Expected<void, std::string> PartCloth::Build(std::uint16_t model, const Da
                                                    const Models::ClothBody& body)
 {
     Models::Cloth cloth;
-    if (model == MeshPants)
+    if (Tables::ModelSlot{model} == MeshPants)
     {
         constexpr auto Index = static_cast<std::size_t>(ClothMesh);
         if (Index >= record.meshes.size() || Index >= meshes.size())
@@ -170,7 +171,7 @@ Core::Expected<void, std::string> PartCloth::Build(std::uint16_t model, const Da
         const Data::Models::Model& source = ModelOf(model) != nullptr ? *ModelOf(model) : record;
         if (Index >= source.meshes.size())
             return WithoutTheMesh(model, GridMesh);
-        const bool wide = model == WideGridPants;
+        const bool wide = Tables::ModelSlot{model} == WideGridPants;
         const Models::ClothShape shape{.bone = GridBone,
                                        .anchor = GridAnchor,
                                        .columns = wide ? 7 : 5,

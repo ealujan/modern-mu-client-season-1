@@ -2,6 +2,7 @@
 
 #include "Tables/ItemCode.h"
 #include "Core/Expected.h"
+#include "Tables/ModelSlot.h"
 #include "Tables/PlayerModels.h"
 #include "Kernel/CharacterAppearance.h"
 #include "Actors/ActorEquipment.h"
@@ -22,8 +23,8 @@ namespace
 {
 namespace ItemModels = Tables::ItemModels;
 
-constexpr std::uint16_t Raven = static_cast<std::uint16_t>(ItemModels::DarkRaven);
-constexpr std::uint16_t HeightOffsetPet = static_cast<std::uint16_t>(ItemModels::HornOfDinorant);
+constexpr Tables::ModelSlot Raven = ItemModels::DarkRaven;
+constexpr Tables::ModelSlot HeightOffsetPet = ItemModels::HornOfDinorant;
 
 std::uint8_t ByteOf(Kernel::Equipment equipment, std::size_t index)
 {
@@ -37,24 +38,24 @@ std::uint8_t BitOf(std::uint8_t value, int bit)
 
 struct PetAndHelper
 {
-    std::uint16_t pet = Kernel::NoItemModel;
-    std::uint16_t helper = Kernel::NoItemModel;
+    Tables::ModelSlot pet = Tables::NoModel;
+    Tables::ModelSlot helper = Tables::NoModel;
 };
 
 // 0x513b3c..0x513bd6: the pet of b[4] & 3 and its helper.
 PetAndHelper BasePet(Kernel::Equipment equipment)
 {
-    constexpr std::uint16_t Guardian = static_cast<std::uint16_t>(ItemModels::GuardianAngel);
-    constexpr std::uint16_t Imp = static_cast<std::uint16_t>(ItemModels::Imp);
-    constexpr std::uint16_t Unilia = static_cast<std::uint16_t>(ItemModels::HornOfUnilia);
-    constexpr std::uint16_t UniliaHelper = 0xc6;
-    constexpr std::uint16_t DinorantHelper = 0x110;
+    constexpr Tables::ModelSlot Guardian = ItemModels::GuardianAngel;
+    constexpr Tables::ModelSlot Imp = ItemModels::Imp;
+    constexpr Tables::ModelSlot Unilia = ItemModels::HornOfUnilia;
+    constexpr Tables::ModelSlot UniliaHelper = Assets::Rider01Model;
+    constexpr Tables::ModelSlot DinorantHelper = Assets::Rider02Model;
     switch (ByteOf(equipment, 4) & 3)
     {
     case 0:
         return {Guardian, Guardian};
     case 1:
-        return {Imp, Kernel::NoItemModel}; // 0x513bc0..0x513bc6 has no case 1.
+        return {Imp, Tables::NoModel}; // 0x513bc0..0x513bc6 has no case 1.
     case 2:
         return {Unilia, UniliaHelper};
     default:
@@ -75,18 +76,18 @@ struct PetTarget
 Core::Expected<void, std::string> CreatePet(const PetTarget& target, PetAndHelper pet)
 {
     Kernel::ActorState& actor = target.actor;
-    actor.pet.model = pet.pet;
+    actor.pet.model = Tables::Word(pet.pet);
     actor.previousHad1c15 = pet.pet == HeightOffsetPet;
-    if (pet.pet == Kernel::NoItemModel)
+    if (pet.pet == Tables::NoModel)
     {
         actor.pet.flags1b = 0;
         actor.pet.flags1c = 0;
     }
-    if (pet.helper == Kernel::NoItemModel)
+    if (pet.helper == Tables::NoModel)
     {
         return {};
     }
-    return target.helpers.CreateTheHelper(pet.helper, actor.position, target.slot);
+    return target.helpers.CreateTheHelper(Tables::Word(pet.helper), actor.position, target.slot);
 }
 
 // 0x513a12..0x513b27: the hands and the wings.
@@ -98,7 +99,7 @@ Core::Expected<void, std::string> PutHandsAndWings(Kernel::ActorState& actor,
     actor.hands[0].model = appearance.rightHand ? appearance.rightHand->model : Kernel::NoItemModel;
     actor.hands[1].model = appearance.leftHand ? appearance.leftHand->model : Kernel::NoItemModel;
     // 0x513aab..0x513ab4: the raven of class 4 with 0xa05 and 0x420cf0.
-    if (actor.hands[1].model == Raven)
+    if (Tables::ModelSlot{actor.hands[1].model} == Raven)
     {
         if (auto raven = helpers.ReplaceTheRaven(actor, resources); !raven.HasValue())
             return raven;
@@ -151,7 +152,7 @@ Core::Expected<void, std::string> CreatePets(const PetTarget& target, Kernel::Eq
         return base;
     }
     const std::uint8_t flags = ByteOf(equipment, 11);
-    constexpr std::uint16_t DarkHorse = static_cast<std::uint16_t>(ItemModels::DarkHorse);
+    constexpr Tables::ModelSlot DarkHorse = ItemModels::DarkHorse;
     if ((flags & 1) != 0)
     {
         if (auto horse = CreatePet(target, {DarkHorse, Assets::DarkHorseModel}); !horse.HasValue())
@@ -159,14 +160,14 @@ Core::Expected<void, std::string> CreatePets(const PetTarget& target, Kernel::Eq
             return horse;
         }
     }
-    constexpr std::uint16_t Fenrir = static_cast<std::uint16_t>(ItemModels::HornOfDoom);
+    constexpr Tables::ModelSlot Fenrir = ItemModels::HornOfDoom;
     if ((flags & 4) != 0)
     {
         auto& part = target.actor.pet;
         part.flags1b = static_cast<std::uint8_t>(ByteOf(equipment, 15) & 3);
-        constexpr std::uint16_t RedFenrir = 0x14a;
-        constexpr std::uint16_t BlueFenrir = 0x14c;
-        constexpr std::uint16_t OtherFenrir = 0x14b;
+        constexpr Tables::ModelSlot RedFenrir = Assets::FirstFenrirModel;
+        constexpr Tables::ModelSlot BlueFenrir = Assets::ThirdFenrirModel;
+        constexpr Tables::ModelSlot OtherFenrir = Assets::SecondFenrirModel;
         const auto helper = part.flags1b == 1 ? RedFenrir : part.flags1b == 2 ? BlueFenrir : OtherFenrir;
         return CreatePet(target, {Fenrir, helper});
     }
@@ -180,7 +181,7 @@ Core::Expected<void, std::string> ApplyTheSet(const PetTarget& target, Kernel::E
     Kernel::WorldState& world = resources.world;
     Kernel::ActorState& actor = target.actor;
     // 0x513a12: only players.
-    if (actor.type != Tables::PlayerSkeletonModel)
+    if (!Tables::IsPlayerType(actor.type))
         return {};
     const Kernel::CharacterAppearance appearance = Kernel::AppearanceOf(actor.characterClass, actor.skin, equipment);
     if (auto carried = PutHandsAndWings(actor, appearance, resources, target.helpers); !carried.HasValue())

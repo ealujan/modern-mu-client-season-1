@@ -461,7 +461,7 @@ Core::Expected<void, std::string> DrawTheGridModels(Ui::GameHudContext& context,
             const Kernel::ItemState& item = cells[row * columns + column];
             if (item.id == Kernel::EmptyOwnItemId || static_cast<std::int32_t>(item.occupied) <= 0)
                 continue;
-            const auto type = static_cast<std::int32_t>(static_cast<std::int16_t>(item.id));
+            const Tables::ItemCode type = Tables::SignedItemCode(item.id);
             auto box = ItemSizeOf(context, type, "0x5e37fd");
             if (!box.HasValue())
                 return Core::Unexpected(box.Error());
@@ -489,7 +489,7 @@ void DrawTheGridCounts(Render::SpriteBatch& sprites, float x, float y, std::span
             const Kernel::ItemState& item = cells[row * columns + column];
             if (item.id == Kernel::EmptyOwnItemId || static_cast<std::int32_t>(item.occupied) <= 0)
                 continue;
-            const auto type = static_cast<std::int16_t>(item.id);
+            const Tables::ItemCode type = Tables::SignedItemCode(item.id);
             const float left = F32(static_cast<double>(static_cast<float>(column * 20)) + static_cast<double>(x));
             if (type < FirstCodeOf(ItemGroup::Potions) || type > Codes::Antidote || item.durability < 2)
             {
@@ -541,7 +541,7 @@ Core::Expected<void, std::string> DrawTheInventoryModels(Ui::GameHudContext& con
             const Kernel::ItemState& item = equipment[place.slot];
             if (item.id == Kernel::EmptyOwnItemId || static_cast<std::int32_t>(item.occupied) <= 0)
                 continue;
-            const auto type = static_cast<std::int32_t>(static_cast<std::int16_t>(item.id));
+            const Tables::ItemCode type = Tables::SignedItemCode(item.id);
             const Items::UiItemBox box{
                 .x = F32(static_cast<double>(context.hud.inventoryX) + static_cast<double>(place.x)),
                 .y = F32(static_cast<double>(context.hud.inventoryY) + static_cast<double>(place.y) -
@@ -698,7 +698,7 @@ Core::Expected<void, std::string> DrawTheCursorItem(Ui::GameHudContext& context)
     if (context.world.Cursor().count <= 0)
         return {};
     const Kernel::ItemState& item = context.world.Cursor().item;
-    const auto type = static_cast<std::int32_t>(static_cast<std::int16_t>(item.id));
+    const Tables::ItemCode type = Tables::SignedItemCode(item.id);
     // Item.bmd's size, centered on the mouse: fild of the mouse minus half (0x6b882c), with the fstp.
     auto box = ItemSizeOf(context, type, "0x5f7b34");
     if (!box.HasValue())
@@ -742,7 +742,7 @@ Core::Expected<void, std::string> DrawTheDialogItem(Ui::GameHudContext& context,
     // 0x633222..0x633247 the cursor's and 0x633249..0x63326e the dialogs': the signed WORD, the DWORD +4, the byte
     // +0x1b and the DWORD +0x1c & 0xff.
     const Kernel::ItemState& item = source == DialogItemSource::Cursor ? context.world.Cursor().item : items.dialogItem;
-    const auto type = static_cast<std::int32_t>(static_cast<std::int16_t>(item.id));
+    const Tables::ItemCode type = Tables::SignedItemCode(item.id);
     // 0x63326f..0x633283.
     constexpr Items::UiItemBox Box{.x = 245.0f, .y = 115.0f, .width = 40.0f, .height = 60.0f};
     if (context.uiItems == nullptr)

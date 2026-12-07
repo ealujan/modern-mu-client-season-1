@@ -6,7 +6,9 @@
 #include "Core/PixelSize.h"
 #include "Crt/CrtRandom.h"
 #include "Maps/MapId.h"
+#include "Assets/ModelIds.h"
 #include "Tables/ItemCode.h"
+#include "Tables/ModelSlot.h"
 #include "Tables/PlayerModels.h"
 #include "Tables/PlayerActions.h"
 #include "Kernel/CharacterAppearance.h"
@@ -77,7 +79,7 @@ namespace
 {
 namespace ItemModels = Tables::ItemModels;
 
-constexpr std::uint16_t HeightOffsetPet = static_cast<std::uint16_t>(ItemModels::HornOfDinorant);
+constexpr Tables::ModelSlot HeightOffsetPet = ItemModels::HornOfDinorant;
 // 0x4963fd: the character's place after 0x511290, (−300, −300, −300) (0xc3960000).
 constexpr float HiddenCoordinate = -300.0f;
 // 0x4978a0..0x4978b6: 0x497890's angles.
@@ -113,12 +115,12 @@ constexpr std::int32_t WalkAction = 0x7c;
 constexpr std::int32_t FirstGesture = 0x80;
 constexpr std::int32_t LastGesture = 0x94;
 // The ridden helpers of 0x495a2b..0x495a57.
-constexpr std::uint16_t GuardianPet = static_cast<std::uint16_t>(ItemModels::GuardianAngel);
-constexpr std::uint16_t UniliaHelper = 0xc6;
-constexpr std::uint16_t DinorantHelper = 0x110;
-constexpr std::uint16_t DarkHorseHelper = 0xbf;
-constexpr std::uint16_t FirstFenrirHelper = 0x14a;
-constexpr std::uint16_t LastFenrirHelper = 0x14c;
+constexpr Tables::ModelSlot GuardianPet = ItemModels::GuardianAngel;
+constexpr Tables::ModelSlot UniliaHelper = Assets::Rider01Model;
+constexpr Tables::ModelSlot DinorantHelper = Assets::Rider02Model;
+constexpr Tables::ModelSlot DarkHorseHelper = Assets::DarkHorseModel;
+constexpr Tables::ModelSlot FirstFenrirHelper = Assets::FirstFenrirModel;
+constexpr Tables::ModelSlot LastFenrirHelper = Assets::ThirdFenrirModel;
 
 Kernel::ActorState& HeroOf(const Kernel::WorldEntryResources& resources)
 {
@@ -178,7 +180,7 @@ Core::Expected<void, std::string> StopThePortrait(Kernel::ActorState& actor,
 Core::Expected<void, std::string> ApplyTheClassParts(Kernel::ActorState& actor,
                                                      const Kernel::WorldEntryResources& resources)
 {
-    if (actor.type != Tables::PlayerSkeletonModel)
+    if (!Tables::IsPlayerType(actor.type))
         return {};
     const std::uint8_t action = actor.animation.action;
     const bool emote = action >= FirstEmoteAction && action <= LastEmoteAction;
@@ -302,7 +304,7 @@ void CopyFromTheHero(LetterPortrait& portrait, const Kernel::ActorState& hero, c
     if (differ.pet)
     {
         actor.pet = hero.pet;
-        actor.previousHad1c15 = actor.pet.model == HeightOffsetPet;
+        actor.previousHad1c15 = Tables::ModelSlot{actor.pet.model} == HeightOffsetPet;
     }
 }
 
@@ -342,7 +344,7 @@ void CopyFromTheRecord(LetterPortrait& portrait, std::uint8_t heroClass, const D
     {
         const Models::LogicalAccess own(depth, random, Models::OwnRecordCloseRandoms);
         FillFromItem(actor.pet, equipment[PetSlot], Kernel::NoItemModel);
-        actor.previousHad1c15 = actor.pet.model == HeightOffsetPet;
+        actor.previousHad1c15 = Tables::ModelSlot{actor.pet.model} == HeightOffsetPet;
     }
 }
 
@@ -354,26 +356,26 @@ Core::Expected<void, std::string> RebuildTheHelper(LetterPortrait& portrait,
     Kernel::ActorState& actor = portrait.actor;
     Kernel::HelperState& helper = portrait.helper;
     helper.alive = false;
-    std::optional<std::uint16_t> type;
-    switch (actor.pet.model)
+    std::optional<Tables::ModelSlot> type;
+    switch (Number(Tables::ModelSlot{actor.pet.model}))
     {
-    case GuardianPet:
+    case Number(GuardianPet):
         type = GuardianPet;
         break;
-    case ItemModels::HornOfUnilia:
+    case Number(ItemModels::HornOfUnilia):
         type = UniliaHelper;
         break;
-    case HeightOffsetPet:
+    case Number(HeightOffsetPet):
         type = DinorantHelper;
         break;
-    case ItemModels::DarkHorse:
+    case Number(ItemModels::DarkHorse):
         type = DarkHorseHelper;
         break;
-    case ItemModels::HornOfDoom:
+    case Number(ItemModels::HornOfDoom):
         // 0x49770a..0x497753: by +0x31b, the pet's byte +3.
-        type = actor.pet.flags1b == 1   ? std::uint16_t{0x14a}
-               : actor.pet.flags1b == 2 ? std::uint16_t{0x14c}
-                                        : std::uint16_t{0x14b};
+        type = actor.pet.flags1b == 1   ? Assets::FirstFenrirModel
+               : actor.pet.flags1b == 2 ? Assets::ThirdFenrirModel
+                                        : Assets::SecondFenrirModel;
         break;
     default:
         break;
@@ -408,7 +410,7 @@ Actors::CharacterStepContext StepContextOf(const Kernel::WorldEntryResources& re
         .playerSkeleton = PlayerSkeleton(resources),
         .items = resources.items,
         .terrain = &Kernel::TerrainOf(resources),
-        .darkSpiritSkeleton = resources.models.SkeletonOf(Models::ModelId{Pets::DarkSpiritModel}),
+        .darkSpiritSkeleton = resources.models.SkeletonOf(Tables::ModelIdOf(Pets::DarkSpiritModel)),
         .particles = &world.Particles(),
         .worldClock = worldClock,
         .stepCounter = &resources.cloth,
@@ -446,7 +448,7 @@ bool RidesTheHelper(const Kernel::HelperState& helper)
 {
     if (!helper.alive)
         return false;
-    const std::uint16_t type = helper.type;
+    const Tables::ModelSlot type{helper.type};
     return type == UniliaHelper || type == DinorantHelper || type == DarkHorseHelper ||
            (type >= FirstFenrirHelper && type <= LastFenrirHelper);
 }
@@ -672,7 +674,7 @@ Render::Pass3D PortraitPass(Core::PixelSize screen, const Ui::OldWindowBase& bas
     constexpr glm::vec3 Distance{-10000.0f, 0.0f, -75.0f};
     // 0x6b86b0.
     constexpr double HorseDrop = 50.0;
-    constexpr std::uint16_t DarkHorsePet = static_cast<std::uint16_t>(ItemModels::DarkHorse);
+    constexpr Tables::ModelSlot DarkHorsePet = ItemModels::DarkHorse;
     const double rx = static_cast<double>(Render::RatioX(screen));
     const double ry = static_cast<double>(Render::RatioY(screen));
     // 0x4957bd..0x4957fc: _ftol truncates toward 0.
@@ -692,7 +694,7 @@ Render::Pass3D PortraitPass(Core::PixelSize screen, const Ui::OldWindowBase& bas
     view = Math::RoundedRotate(view, glm::radians(RightAngle), glm::vec3(0.0f, 0.0f, 1.0f));
     view = glm::translate(view, Distance);
     double drop = -static_cast<double>(actor.position.z);
-    if (actor.pet.model == DarkHorsePet)
+    if (Tables::ModelSlot{actor.pet.model} == DarkHorsePet)
         drop -= HorseDrop;
     pass.view = glm::translate(view, glm::vec3(-actor.position.x, -actor.position.y, static_cast<float>(drop)));
     pass.farPlane = FarPlane;

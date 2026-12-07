@@ -45,12 +45,12 @@ using Tables::IsCodeIn;
 using Tables::ItemGroup;
 
 // 0x5b089c..0x5b0944: the arrows and the bolts close the help; the type ranges.
-constexpr std::int32_t BoltsItem = Codes::Bolt;
-constexpr std::int32_t ArrowsItem = Codes::Arrow;
+constexpr Tables::ItemCode BoltsItem = Codes::Bolt;
+constexpr Tables::ItemCode ArrowsItem = Codes::Arrow;
 constexpr std::int32_t FifthKind = 5;
 // 0x5b0932..0x5b0944 and 0x5b0ae2..0x5b0aee: the fifth range, the scrolls'.
-constexpr std::int32_t FirstScroll = FirstCodeOf(ItemGroup::Scrolls);
-constexpr std::int32_t ScrollsEnd = Tables::ItemCodesEnd;
+constexpr Tables::ItemCode FirstScroll = FirstCodeOf(ItemGroup::Scrolls);
+constexpr Tables::ItemCode ScrollsEnd = Tables::ItemCodesEnd;
 
 // 0x5b0aa5: the top box is the one of the F1 helps, top left, centered and framed.
 constexpr std::int32_t HelpCorner = 1;
@@ -99,9 +99,9 @@ struct ItemKind
 };
 
 // 0x5b08b4..0x5b0975: the item's range and what divides by the screen width; without a range, nothing.
-std::optional<ItemKind> KindOf(std::int32_t item, int designWidth)
+std::optional<ItemKind> KindOf(Tables::ItemCode item, int designWidth)
 {
-    if (item >= 0 && item < FirstCodeOf(ItemGroup::Staffs))
+    if (Number(item) >= 0 && item < FirstCodeOf(ItemGroup::Staffs))
         return ItemKind{.kind = 1, .dividend = 0x870};
     if (IsCodeIn(ItemGroup::Staffs, item))
         return ItemKind{.kind = 2, .dividend = 0x708};
@@ -143,7 +143,7 @@ HelpLayout LayoutOf(int designWidth)
     }
 }
 
-bool IsScroll(std::int32_t item)
+bool IsScroll(Tables::ItemCode item)
 {
     return item >= FirstScroll && item < ScrollsEnd;
 }
@@ -153,7 +153,7 @@ using Math::Truncate;
 // 0x5b0ac7..0x5b0bf0: the width passed to the box, from level 0's row, in double (the x87 with 53 bits): one column,
 // or two with the min damage (except in the scrolls), plus one per drawn column (1.1 the wide ones). Never less than
 // the divisor.
-std::int32_t HelpWidth(const ItemHelpRow& first, std::int32_t item, std::int32_t divisor)
+std::int32_t HelpWidth(const ItemHelpRow& first, Tables::ItemCode item, std::int32_t divisor)
 {
     const bool scroll = IsScroll(item);
     const auto wide = static_cast<double>(WideColumn);
@@ -187,14 +187,15 @@ std::int32_t HelpWidth(const ItemHelpRow& first, std::int32_t item, std::int32_t
 
 // 0x5b0c97..0x5b0d9f: 0x40cf00(item), bytes 2 and 3 of ItemSetType.bmd, and one line per piece (1 with 3 and 2 with 2)
 // with its mix from 0 to 3 and a set (0x40cf30).
-Core::Expected<void, std::string> WriteTheSetLines(Ui::GameHudContext& context, TooltipWriter& lines, std::int32_t item)
+Core::Expected<void, std::string> WriteTheSetLines(Ui::GameHudContext& context, TooltipWriter& lines,
+                                                   Tables::ItemCode item)
 {
     if (context.setTypes == nullptr)
-        return Core::Unexpected(std::format("0x40cf13: la ayuda del ítem {:#x} sin ItemSetType.bmd", item));
-    const auto type = static_cast<std::uint16_t>(item);
+        return Core::Unexpected(std::format("0x40cf13: la ayuda del ítem {:#x} sin ItemSetType.bmd", Number(item)));
+    const std::uint16_t type = Tables::Word(item);
     const auto mixes = context.setTypes->Record(type);
     if (!mixes)
-        return Core::Unexpected(std::format("0x40cf13: el tipo {:#x} lee fuera de ItemSetType.bmd", item));
+        return Core::Unexpected(std::format("0x40cf13: el tipo {:#x} lee fuera de ItemSetType.bmd", Number(item)));
     const std::array<std::pair<std::uint8_t, std::uint8_t>, 2> pieces{
         std::pair{FirstPiece, std::to_integer<std::uint8_t>((*mixes)[HighMixByte])},
         std::pair{SecondPiece, std::to_integer<std::uint8_t>((*mixes)[LowMixByte])}};
@@ -218,8 +219,8 @@ Core::Expected<void, std::string> WriteTheSetLines(Ui::GameHudContext& context, 
 
 // 0x5b09b0..0x5b0dea: the top box's lines, from 0, and the box. The title is copied with strcpy and the item's name
 // with "%s"; the "\n" and " " do not touch their color or their bold.
-Core::Expected<void, std::string> DrawTheHelpBox(Ui::GameHudContext& context, std::int32_t item, std::int32_t blankRows,
-                                                 Tables::ItemRecord record, std::int32_t width)
+Core::Expected<void, std::string> DrawTheHelpBox(Ui::GameHudContext& context, Tables::ItemCode item,
+                                                 std::int32_t blankRows, Tables::ItemRecord record, std::int32_t width)
 {
     TooltipLines& written = context.hud.tooltip;
     written.next = 0;
@@ -410,7 +411,7 @@ private:
 };
 
 // 0x5b0dfb..0x5b10b6: the columns that level 0's row has, in the original's order.
-Core::Expected<void, std::string> DrawTheColumns(Ui::GameHudContext& context, std::int32_t item, std::int32_t kind,
+Core::Expected<void, std::string> DrawTheColumns(Ui::GameHudContext& context, Tables::ItemCode item, std::int32_t kind,
                                                  std::int32_t x, const HelpLayout& layout)
 {
     const ItemHelpRow& first = context.hud.itemHelp.rows[0];
@@ -474,7 +475,7 @@ Core::Expected<void, std::string> DrawTheItemHelp(Ui::GameHudContext& context)
     // 0x5b0802.
     context.sprites.SetBlend(Render::BlendMode::Opaque);
     Ui::PanelState& panels = context.world.Panels();
-    const std::int32_t item = panels.helpItem;
+    const Tables::ItemCode item{panels.helpItem};
     const Core::PixelSize screen = Render::ScreenLayout::For(context.sprites.PixelScreen()).SwitchScreen();
     const int design = Render::DesignWidthFor(screen.width);
     const std::optional<ItemKind> kind = item == BoltsItem || item == ArrowsItem ? std::nullopt : KindOf(item, design);
@@ -490,10 +491,10 @@ Core::Expected<void, std::string> DrawTheItemHelp(Ui::GameHudContext& context)
     const std::int32_t x = Render::AtPixelSizeOf(kind->dividend / layout.divisor, design, screen);
     const std::int32_t blankRows = kind->kind == FifthKind ? 0 : BlankRows;
     if (context.items == nullptr)
-        return Core::Unexpected(std::format("0x5b098f: la ayuda del ítem {} sin Item.bmd", item));
-    const auto record = Tables::ItemRecordAt(*context.items, static_cast<std::size_t>(item));
+        return Core::Unexpected(std::format("0x5b098f: la ayuda del ítem {} sin Item.bmd", Number(item)));
+    const auto record = Tables::ItemRecordAt(*context.items, static_cast<std::size_t>(Number(item)));
     if (!record)
-        return Core::Unexpected(std::format("0x5b098f: el ítem {} lee fuera de Item.bmd", item));
+        return Core::Unexpected(std::format("0x5b098f: el ítem {} lee fuera de Item.bmd", Number(item)));
     // 0x5b09f0..0x5b0a0b: the title's strcpy; one of 100 bytes or more continues on the line below (Q-C613).
     const std::optional<std::string_view> title =
         context.texts == nullptr ? std::nullopt : context.texts->Text(TitleText);

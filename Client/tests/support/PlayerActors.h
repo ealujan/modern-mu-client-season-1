@@ -2,6 +2,7 @@
 
 #include "Crt/CrtRandom.h"
 #include "Tables/ItemCode.h"
+#include "Tables/ModelSlot.h"
 #include "Tables/PlayerModels.h"
 #include "Tables/ItemTable.h"
 #include "Models/Skeleton.h"
@@ -34,7 +35,7 @@ inline Models::Skeleton PlayerActionsSkeleton()
 inline Kernel::ActorState UnarmedPlayer(std::uint8_t characterClass = 0)
 {
     Kernel::ActorState actor;
-    actor.type = Tables::PlayerSkeletonModel;
+    actor.type = Tables::Word(Tables::PlayerSkeletonModel);
     actor.characterClass = characterClass;
     actor.hands[0].model = Kernel::NoItemModel;
     actor.hands[1].model = Kernel::NoItemModel;

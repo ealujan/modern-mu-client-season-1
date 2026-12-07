@@ -1,5 +1,6 @@
 #include "Math/X87.h"
 #include "Models/IModelLibrary.h"
+#include "Tables/ModelSlot.h"
 #include "Actors/Drawing/GameHanging.h"
 #include "Guild/GuildState.h"
 
@@ -510,7 +511,9 @@ TEST_F(GameHangingTest, TheScepterAsksForItsFiveSpritesFromItsOwnPose)
     carry.bones = {m_carry.bones[0]};
     const GameHangingPass alone{
         .batch = m_batch, .models = models, .body = {}, .random = random, .carry = &carry, .sprites = &expected};
-    ASSERT_TRUE(Client::Actors::Drawing::HangingItemSprites(m_actor, alone, HdkMace, m_actor.position).HasValue());
+    ASSERT_TRUE(Client::Actors::Drawing::HangingItemSprites(m_actor, alone, Client::Tables::ModelSlot{HdkMace},
+                                                            m_actor.position)
+                    .HasValue());
     for (std::size_t k = 0; k <= ScepterSprites; ++k)
     {
         SCOPED_TRACE(k);

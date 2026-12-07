@@ -51,6 +51,7 @@
 #include "Fauna/FaunaState.h"
 #include "Weather/GameLeaves.h"
 #include "Tables/GameData.h"
+#include "Tables/ModelSlot.h"
 #include "Kernel/DrawTailState.h"
 #include "Assets/GameModels.h"
 #include "Pets/HelperTable.h"
@@ -672,11 +673,11 @@ public:
     }
     [[nodiscard]] const Client::Models::Skeleton* SkeletonOf(Client::Models::ModelId model) const override
     {
-        if (model.Value() == Client::Tables::PlayerSkeletonModel)
+        if (model == Client::Tables::ModelIdOf(Client::Tables::PlayerSkeletonModel))
         {
             return &m_player;
         }
-        return model.Value() == Client::Pets::DarkHorseModel ? &m_skeleton : nullptr;
+        return model == Client::Tables::ModelIdOf(Client::Pets::DarkHorseModel) ? &m_skeleton : nullptr;
     }
     [[nodiscard]] std::span<const Client::Render::TextureSlot>
     MeshTextures(Client::Models::ModelId /*model*/) const override
@@ -1649,7 +1650,7 @@ TEST_F(GameSceneDrawTest, TheMagicGladiatorWingBeamsShowInEveryDraw)
 {
     ASSERT_NO_FATAL_FAILURE(Prepare(0, 143, 120));
     MakeTheHeroAPlayer(143, 120);
-    world.Actors()[HeroSlot].wings.model = Client::Tables::ItemModels::WingsOfDarkness;
+    world.Actors()[HeroSlot].wings.model = Client::Tables::Word(Client::Tables::ItemModels::WingsOfDarkness);
     // 0x59b357: with 0x78abb18 at 1 the standing hero does not turn to the mouse, which would send a C1 18.
     world.States().movement.facingMode = 1;
     Client::Kernel::PacingControl sixty{.time = Client::Kernel::StepTime(Client::Kernel::StepRate::Sixty)};
@@ -1681,7 +1682,7 @@ TEST_F(GameSceneDrawTest, AtSixtyTheMagicGladiatorWingBeamsKeepOneSetInEveryDraw
 {
     ASSERT_NO_FATAL_FAILURE(Prepare(0, 143, 120));
     MakeTheHeroAPlayer(143, 120);
-    world.Actors()[HeroSlot].wings.model = Client::Tables::ItemModels::WingsOfDarkness;
+    world.Actors()[HeroSlot].wings.model = Client::Tables::Word(Client::Tables::ItemModels::WingsOfDarkness);
     world.States().movement.facingMode = 1;
     Client::Kernel::PacingControl sixty{.time = Client::Kernel::StepTime(Client::Kernel::StepRate::Sixty)};
     world.LendStepTime(sixty.time);

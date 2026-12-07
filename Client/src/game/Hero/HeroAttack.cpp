@@ -8,6 +8,7 @@
 #include "Models/Animation.h"
 #include "Core/Expected.h"
 #include "Crt/CrtRandom.h"
+#include "Tables/ModelSlot.h"
 #include "Tables/PlayerModels.h"
 #include "Data/Terrain/TerrainAttributes.h"
 #include "Kernel/CharacterClass.h"
@@ -58,10 +59,10 @@ using Tables::ItemGroup;
 constexpr std::uint8_t ArrivalAttack = 3;
 constexpr std::uint8_t ArrivalObject = 4;
 constexpr std::uint8_t ArrivalSkillUse = 5;
-constexpr std::uint16_t UniriaModel = static_cast<std::uint16_t>(Tables::ItemModels::HornOfUnilia);
-constexpr std::uint16_t DinorantModel = static_cast<std::uint16_t>(Tables::ItemModels::HornOfDinorant);
-constexpr std::uint16_t DarkHorseModel = static_cast<std::uint16_t>(Tables::ItemModels::DarkHorse);
-constexpr std::uint16_t FenrirModel = static_cast<std::uint16_t>(Tables::ItemModels::HornOfDoom);
+constexpr Tables::ModelSlot UniriaModel = Tables::ItemModels::HornOfUnilia;
+constexpr Tables::ModelSlot DinorantModel = Tables::ItemModels::HornOfDinorant;
+constexpr Tables::ModelSlot DarkHorseModel = Tables::ItemModels::DarkHorse;
+constexpr Tables::ModelSlot FenrirModel = Tables::ItemModels::HornOfDoom;
 constexpr std::uint32_t LastSkill = static_cast<std::uint32_t>(Tables::SkillCount - 1);
 constexpr std::int32_t LastCell = 0xff;
 using Terrain::CellSize;                                                          // [0x6b86b4], 100
@@ -91,12 +92,12 @@ std::string_view ArrivalCaseOf(std::int32_t type)
 float AttackRange(const Kernel::ActorState& hero, const HeroArrivalContext& context)
 {
     Kernel::WorldState& world = context.combat.world;
-    std::int32_t right = 0;
-    std::int32_t left = 0;
+    Tables::ItemCode right{};
+    Tables::ItemCode left{};
     {
         const Models::LogicalAccess own(world.OwnRecordDepth(), context.combat.random, Models::OwnRecordCloseRandoms);
-        left = std::bit_cast<std::int16_t>(world.OwnCharacter().equipment[1].id);
-        right = std::bit_cast<std::int16_t>(world.OwnCharacter().equipment[0].id);
+        left = Tables::SignedItemCode(world.OwnCharacter().equipment[1].id);
+        right = Tables::SignedItemCode(world.OwnCharacter().equipment[0].id);
     }
     float range = 1.8f;
     if (IsCodeIn(ItemGroup::Spears, right))
@@ -326,7 +327,7 @@ Core::Expected<void, std::string> UseTheSkillOnArrival(Kernel::ActorState& hero,
     ArrivalSkillKind kind = ArrivalSkillKindOf(skill);
     if (kind == ArrivalSkillKind::OnUniria)
     {
-        if (world.Hero().pet.model != UniriaModel)
+        if (Tables::ModelSlot{world.Hero().pet.model} != UniriaModel)
             return {};
         kind = ArrivalSkillKind::AtTheTarget;
     }
@@ -378,7 +379,7 @@ Core::Expected<void, std::string> AttackOnArrival(Kernel::ActorState& hero, cons
     // 0x565278..0x5652a6: the second argument (the hero) already hitting does not hit again; from 0x22 to 0x97, only
     // with 0x8d (Q-C1162).
     const std::uint8_t action = hero.animation.action;
-    if (hero.type == Tables::PlayerSkeletonModel)
+    if (Tables::IsPlayerType(hero.type))
     {
         if (action >= 0x22 && action <= 0x97 && action == 0x8d)
             return {};
@@ -505,7 +506,7 @@ Core::Expected<void, std::string> SendTheObjectAction(float yaw, std::uint8_t ac
 
 bool OnAMount(const Kernel::ActorState& hero)
 {
-    const std::uint16_t mount = hero.pet.model;
+    const Tables::ModelSlot mount{hero.pet.model};
     return hero.safeZone == 0 &&
            (mount == FenrirModel || mount == UniriaModel || mount == DinorantModel || mount == DarkHorseModel);
 }

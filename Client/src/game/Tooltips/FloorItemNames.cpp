@@ -13,6 +13,7 @@
 #include "Render/Text/TextStyle.h"
 #include "Kernel/DrawTailState.h"
 #include "Kernel/ItemState.h"
+#include "Tables/ModelSlot.h"
 #include "Tables/TablesState.h"
 #include "Ui/GameHudContext.h"
 #include "Items/HudItems.h"
@@ -43,7 +44,7 @@ namespace
 {
 namespace Codes = Tables::ItemCodes;
 namespace ItemModels = Tables::ItemModels;
-using Tables::ItemCode;
+using Tables::ItemCodeOf;
 using Tables::ItemGroup;
 using Tables::ModelOf;
 
@@ -69,8 +70,7 @@ constexpr TextColors SetColors{.text = Render::PackedColor{0xff00ff00u},
                                .background = Render::PackedColor{0xffc83c3cu}};
 constexpr TextColors EndColors{.text = Render::PackedColor{0xffc8e6ffu},
                                .background = Render::PackedColor{0xff000000u}};
-// A type's model (0x212, as in 0x608350) and the text's y, 15 higher (0x5bb850 and 0x5bb873).
-constexpr std::int32_t ModelBase = Tables::FirstItemModel;
+// The text's y, 15 higher (0x5bb850 and 0x5bb873).
 constexpr std::int32_t NameRise = 15;
 // The entry's +8: the level (>> 3, & 0xf), the skill (0x80), the luck (4) and the option (3). +0x1f: the excellent
 // options (0x3f) and one more (0x40).
@@ -93,7 +93,7 @@ constexpr std::size_t SkillText = 176;
 constexpr std::size_t DinorantSkillText = Texts::WarriorSkillText;
 constexpr std::size_t OptionText = 177;
 constexpr std::size_t LuckText = 178;
-constexpr std::int16_t DinorantModel = Tables::ItemModels::HornOfDinorant;
+constexpr Tables::ModelSlot DinorantModel = Tables::ItemModels::HornOfDinorant;
 
 using Name = Core::Expected<std::string, std::string>;
 
@@ -112,22 +112,29 @@ Core::Expected<std::string_view, std::string> TextOf(const NameFrame& frame, std
     return *text;
 }
 
-// The type's Item.bmd record (0x7758550 + 0x54 · type), up to its '\0'.
-Name RecordNameOf(const NameFrame& frame, std::int32_t type)
+// The code's Item.bmd record (0x7758550 + 0x54 · code), up to its '\0'.
+Name RecordNameOf(const NameFrame& frame, Tables::ItemCode code)
 {
     if (frame.context.items == nullptr)
         return Core::Unexpected(std::string("0x5ba790: lee *[0x7758550] (Item.bmd) y no está cargado"));
-    if (type < 0)
-        return Core::Unexpected(std::format("0x5ba790: el modelo {:#x} lee antes de Item.bmd", type + ModelBase));
-    const auto record = Tables::ItemRecordAt(*frame.context.items, static_cast<std::size_t>(type));
+    if (Number(code) < 0)
+        return Core::Unexpected(
+            std::format("0x5ba790: el modelo {:#x} lee antes de Item.bmd", Number(Tables::ModelOf(code))));
+    const auto record = Tables::ItemRecordAt(*frame.context.items, static_cast<std::size_t>(Number(code)));
     if (!record)
-        return Core::Unexpected(std::format("0x5ba790: el tipo {:#x} lee fuera de Item.bmd", type));
+        return Core::Unexpected(std::format("0x5ba790: el tipo {:#x} lee fuera de Item.bmd", Number(code)));
     return Items::ItemRecordName(*record);
+}
+
+// The floor item's code: its model's row less 0x212.
+Tables::ItemCode CodeOf(const NameFrame& frame)
+{
+    return Tables::ItemCodeOfModel(Tables::ModelSlot{frame.item.type});
 }
 
 Name ModelName(const NameFrame& frame)
 {
-    return RecordNameOf(frame, frame.item.type - ModelBase);
+    return RecordNameOf(frame, CodeOf(frame));
 }
 
 Name TextAsFormat(const NameFrame& frame, std::size_t index)
@@ -172,13 +179,13 @@ void Paint(const NameFrame& frame, Color color)
 // 0x5bb449..0x5bb52e.
 Color GenericColor(const NameFrame& frame)
 {
-    const std::int16_t model = frame.item.type;
+    const Tables::ModelSlot model{frame.item.type};
     if (Tables::IsArchangelWeaponModel(model))
         return Archangel;
     if ((frame.item.excellent & ExcellentBits) != 0 &&
         (model < ItemModels::WingsOfSpirit || model > ItemModels::WingsOfDarkness) && model != ItemModels::CapeOfLord)
         return Excellent;
-    if (model == ModelOf(ItemCode(ItemGroup::Wings, 25)) || model == ItemModels::LostMap ||
+    if (model == ModelOf(ItemCodeOf(ItemGroup::Wings, 25)) || model == ItemModels::LostMap ||
         model == ItemModels::SymbolOfKundun || frame.level >= GoldLevel)
         return Gold;
     if ((frame.item.value & OptionColorBits) != 0)
@@ -194,8 +201,7 @@ Color GenericColor(const NameFrame& frame)
 Name GenericName(const NameFrame& frame)
 {
     Paint(frame, GenericColor(frame));
-    const auto set = Tooltips::ItemSetNameOf(frame.context, static_cast<std::uint16_t>(frame.item.type - ModelBase),
-                                             frame.item.ancient);
+    const auto set = Tooltips::ItemSetNameOf(frame.context, Tables::Word(CodeOf(frame)), frame.item.ancient);
     if (!set.HasValue())
         return Core::Unexpected(set.Error());
     const auto record = ModelName(frame);
@@ -222,7 +228,7 @@ Name GenericName(const NameFrame& frame)
     };
     if ((frame.item.value & SkillBit) != 0)
     {
-        const bool dinorant = frame.item.type == DinorantModel;
+        const bool dinorant = Tables::ModelSlot{frame.item.type} == DinorantModel;
         if (dinorant)
             text += " +";
         if (auto added = append(dinorant ? DinorantSkillText : SkillText); !added.HasValue())
@@ -287,11 +293,11 @@ Name TransformationRingName(const NameFrame& frame)
 // 0x5ba7d5..0x5bb811: the text and its color by the model.
 Name ComposeTheName(const NameFrame& frame)
 {
-    const std::int16_t model = frame.item.type;
+    const Tables::ModelSlot model{frame.item.type};
     const std::int32_t level = frame.level;
-    switch (model)
+    switch (Number(model))
     {
-    case ItemModels::Zen:
+    case Number(ItemModels::Zen):
     {
         // 0x5ba7db: zen, "%s %d" with the integer value (+8).
         Paint(frame, Gold);
@@ -300,13 +306,13 @@ Name ComposeTheName(const NameFrame& frame)
             return name;
         return Crt::Sprintf("%s %d", std::string_view(name.Value()), frame.item.value);
     }
-    case ItemModels::JewelOfBless:
-    case ItemModels::JewelOfSoul:
-    case ItemModels::JewelOfLife:
-    case ItemModels::JewelOfChaos:
-    case ItemModels::JewelOfCreation:
-    case ItemModels::JewelOfGuardian:
-    case ItemModels::BlueFeather:
+    case Number(ItemModels::JewelOfBless):
+    case Number(ItemModels::JewelOfSoul):
+    case Number(ItemModels::JewelOfLife):
+    case Number(ItemModels::JewelOfChaos):
+    case Number(ItemModels::JewelOfCreation):
+    case Number(ItemModels::JewelOfGuardian):
+    case Number(ItemModels::BlueFeather):
     {
         // 0x5bb7bc: the jewels, in bold.
         Bold(frame);
@@ -316,8 +322,8 @@ Name ComposeTheName(const NameFrame& frame)
             return name;
         return Crt::Sprintf("%s", std::string_view(name.Value()));
     }
-    case ItemModels::JewelOfBlessPlus1:
-    case ItemModels::JewelOfSoulPlus1:
+    case Number(ItemModels::JewelOfBlessPlus1):
+    case Number(ItemModels::JewelOfSoulPlus1):
     {
         // 0x5ba875 and 0x5ba8b9: in bold, with the name of 0x1c0d (0x7758550 + 0x93444) or of 0x1c0e (+ 0x93498).
         Bold(frame);
@@ -328,9 +334,9 @@ Name ComposeTheName(const NameFrame& frame)
             return name;
         return Crt::Sprintf("%s", std::string_view(name.Value()));
     }
-    case ItemModels::DevilsEye:
-    case ItemModels::DevilsKey:
-    case ItemModels::DevilsInvitation:
+    case Number(ItemModels::DevilsEye):
+    case Number(ItemModels::DevilsKey):
+    case Number(ItemModels::DevilsInvitation):
     {
         // 0x5bb733: in bold; with a level (+8 & 0x78), " +level".
         Bold(frame);
@@ -342,10 +348,10 @@ Name ComposeTheName(const NameFrame& frame)
             return Crt::Sprintf("%s +%d", std::string_view(name.Value()), level);
         return Crt::Sprintf("%s", std::string_view(name.Value()));
     }
-    case ItemModels::Heart:
+    case Number(ItemModels::Heart):
         // 0x5ba94c: no glColor3f.
         return ByLevel(frame, std::array<std::size_t, 3>{100, 101, 104}, 0x5ba95b);
-    case ItemModels::Fruit:
+    case Number(ItemModels::Fruit):
     {
         // 0x5ba9a3, the table at 0x5bb8b4: "%s %s" with the level's text and the name.
         Paint(frame, Gold);
@@ -354,7 +360,7 @@ Name ComposeTheName(const NameFrame& frame)
             return Unwritten(frame, 0x5ba9c5);
         return TextAndModelName(frame, Fruits[static_cast<std::size_t>(level)]);
     }
-    case ItemModels::Spirit:
+    case Number(ItemModels::Spirit):
     {
         // 0x5baaf2.
         Paint(frame, Gold);
@@ -364,18 +370,18 @@ Name ComposeTheName(const NameFrame& frame)
             return TextAndModelName(frame, 1214);
         return Unwritten(frame, 0x5bab17);
     }
-    case ItemModels::DarkLordSleeve:
+    case Number(ItemModels::DarkLordSleeve):
         Paint(frame, Gold);
         return TextAsFormat(frame, 1235);
-    case ItemModels::MagicBox02:
+    case Number(ItemModels::MagicBox02):
         return TextAsFormat(frame, 105);
-    case ItemModels::MagicBox04:
+    case Number(ItemModels::MagicBox04):
         // 0x5babde.
         Paint(frame, Gold);
         if (level == 14)
             return TextAsFormat(frame, 1650);
         return TextAsFormat(frame, level == 15 ? 1651 : 106);
-    case ItemModels::MagicBox05:
+    case Number(ItemModels::MagicBox05):
     {
         // 0x5bac43: with level 13, gold and "%s" with text 117 (0x5bb809).
         if (level != 13)
@@ -386,13 +392,13 @@ Name ComposeTheName(const NameFrame& frame)
             return Core::Unexpected(text.Error());
         return Crt::Sprintf("%s", text.Value());
     }
-    case ItemModels::Beer02:
+    case Number(ItemModels::Beer02):
         return TextAsFormat(frame, 108);
-    case ItemModels::MagicBox06:
+    case Number(ItemModels::MagicBox06):
         return TextAsFormat(frame, 109);
-    case ItemModels::MagicBox07:
+    case Number(ItemModels::MagicBox07):
         return TextAsFormat(frame, 110);
-    case ItemModels::MagicBox08:
+    case Number(ItemModels::MagicBox08):
     {
         // 0x5bace0: "%s +%d" with text 115 and the level − 7.
         const auto text = TextOf(frame, 115);
@@ -400,35 +406,35 @@ Name ComposeTheName(const NameFrame& frame)
             return Core::Unexpected(text.Error());
         return Crt::Sprintf("%s +%d", text.Value(), level - 7);
     }
-    case ItemModels::EventBloodCastle03:
+    case Number(ItemModels::EventBloodCastle03):
         Paint(frame, Gold);
         return TextAsFormat(frame, 810);
-    case ItemModels::QuestItem3rd00:
+    case Number(ItemModels::QuestItem3rd00):
         Paint(frame, Gold);
         return TextAsFormat(frame, 906);
-    case ItemModels::QuestItem3rd01:
+    case Number(ItemModels::QuestItem3rd01):
         Paint(frame, Gold);
         return TextAsFormat(frame, 907);
-    case ItemModels::RingOfLordEvent00:
+    case Number(ItemModels::RingOfLordEvent00):
         // 0x5bad98.
         Paint(frame, Gold);
         if (level == 2)
             return TextAsFormat(frame, 928);
         return TextAsFormat(frame, level == 3 ? 929 : 922);
-    case ItemModels::MagicRing00:
+    case Number(ItemModels::MagicRing00):
         Paint(frame, Gold);
         return TextAsFormat(frame, 925);
-    case ItemModels::OrbOfSummoning:
+    case Number(ItemModels::OrbOfSummoning):
         return ScrollName(frame);
-    case ItemModels::TransformationRing:
+    case Number(ItemModels::TransformationRing):
         return TransformationRingName(frame);
-    case ItemModels::SiegePotion:
+    case Number(ItemModels::SiegePotion):
         return ByLevel(frame, std::array<std::size_t, 2>{1413, 1414}, 0x5bb37f);
-    case ItemModels::ContractSummon:
+    case Number(ItemModels::ContractSummon):
         return ByLevel(frame, std::array<std::size_t, 2>{1460, 1461}, 0x5bb3bd);
-    case ItemModels::OrderGuardianLifeStone:
+    case Number(ItemModels::OrderGuardianLifeStone):
         return ByLevel(frame, std::array<std::size_t, 2>{1416, 1462}, 0x5bb3fb);
-    case ItemModels::LifeStoneItem:
+    case Number(ItemModels::LifeStoneItem):
         return TextAsFormat(frame, 1462);
     default:
         break;

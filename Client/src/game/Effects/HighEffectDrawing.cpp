@@ -159,8 +159,8 @@ Core::Expected<bool, std::string> DrawTheGuildMark(Render::ModelBatch& batch, co
     // 0x60203d and 0x602360: two RenderBody(0x44) with the texture at −1, 0x4ecc30's chrome (Chrome01); the second with
     // the color the first left.
     for (int pass = 0; pass < 2; ++pass)
-        if (auto drawn = Actors::Drawing::DrawItemMeshPass(batch, models, object, frameClock, meshes, -1, ChromeFlags,
-                                                           std::nullopt, &object.color);
+        if (auto drawn = Actors::Drawing::DrawMeshPass(batch, models, object, frameClock, meshes, -1, ChromeFlags,
+                                                       std::nullopt, &object.color);
             !drawn.HasValue())
             return Core::Unexpected(drawn.Error());
     return true;

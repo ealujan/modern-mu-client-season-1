@@ -21,7 +21,6 @@
 #include "Audio/SoundId.h"
 #include "Ui/GameUiState.h"
 
-#include <bit>
 #include <cstddef>
 #include <cstdint>
 #include <format>
@@ -46,12 +45,12 @@ constexpr std::int32_t FirstGridSlot = 12;
 
 // 0x5c7bc6..0x5c7c0a: the books and the orbs, in signed comparisons of AX. 0x1810..0x1813, 0x1814 and 0x1815..0x1818
 // are three tests in a row: together, 0x1810..0x1818. The 0x180f is not included.
-constexpr std::int32_t FirstBook = FirstCodeOf(ItemGroup::Scrolls);
-constexpr std::int32_t LastBook = LastCodeOf(ItemGroup::Scrolls);
-constexpr std::int32_t FirstOrb = Codes::OrbOfTwistingSlash;
-constexpr std::int32_t LastFirstOrbs = Codes::OrbOfGreaterFortitude;
-constexpr std::int32_t FirstLaterOrb = Codes::OrbOfFireSlash;
-constexpr std::int32_t LastOrb = Codes::ScrollOfElectricSpark;
+constexpr Tables::ItemCode FirstBook = FirstCodeOf(ItemGroup::Scrolls);
+constexpr Tables::ItemCode LastBook = LastCodeOf(ItemGroup::Scrolls);
+constexpr Tables::ItemCode FirstOrb = Codes::OrbOfTwistingSlash;
+constexpr Tables::ItemCode LastFirstOrbs = Codes::OrbOfGreaterFortitude;
+constexpr Tables::ItemCode FirstLaterOrb = Codes::OrbOfFireSlash;
+constexpr Tables::ItemCode LastOrb = Codes::ScrollOfElectricSpark;
 // 0x5c912b, 0x5c84bb: the address of notice 474 of the inlined queries.
 constexpr std::string_view SkillItemRefusal = "0x5c912b";
 constexpr std::string_view Item1a0bRefusal = "0x5c84bb";
@@ -59,7 +58,7 @@ constexpr std::string_view Item1a0bRefusal = "0x5c84bb";
 // 0x5c7c10..0x5c8447: the fruit. 0x5c8061: from level 10; 0x5c83ad: the level 4 one (the dword +4 as an integer at
 // 0x20) is class 4's; the notices of 0x632e30 (the address − 0x76bd1dc, over 300: 0x76f3f98, 0x7748ef8 and 0x7748a48)
 // and the dialog of 0x633300(1, 0x178, 0x96).
-constexpr std::uint16_t Fruit = static_cast<std::uint16_t>(Codes::Fruit);
+constexpr Tables::ItemCode Fruit = Codes::Fruit;
 constexpr std::uint16_t FruitLevel = 10;
 constexpr std::uint32_t CommandFruitBits = 0x20;
 constexpr std::uint8_t CommandFruitClass = Kernel::ClassNumberOf(Kernel::CharacterClass::DarkLord);
@@ -70,20 +69,15 @@ constexpr std::int32_t FruitDialogLines = 1;
 constexpr std::int32_t FruitDialogText = 0x178;
 
 // 0x5c8448..0x5c8473: the 0x1a0b of level 0 or 1; the level 1 one, without the hero as guild master (+0x368 at 0x80).
-constexpr std::uint16_t Item1a0b = static_cast<std::uint16_t>(Codes::OrderGuardianLifeStone);
+constexpr Tables::ItemCode Item1a0b = Codes::OrderGuardianLifeStone;
 constexpr std::uint8_t GuildMaster = 0x80;
 
 // 0x5c67e9, 0x5c6c36 and 0x5c7010: the three that send the C1 .. 91.
-constexpr std::int32_t EventTicket1a1d = Codes::ArmorOfGuardman;
-constexpr std::int32_t EventTicket1c13 = Codes::DevilsInvitation;
-constexpr std::int32_t EventTicket1a12 = Codes::InvisibilityCloak;
+constexpr Tables::ItemCode EventTicket1a1d = Codes::ArmorOfGuardman;
+constexpr Tables::ItemCode EventTicket1c13 = Codes::DevilsInvitation;
+constexpr Tables::ItemCode EventTicket1a12 = Codes::InvisibilityCloak;
 
-bool InClosedRange(std::int32_t value, std::int32_t first, std::int32_t last)
-{
-    return value >= first && value <= last;
-}
-
-bool IsSkillItem(std::int32_t type)
+bool IsSkillItem(Tables::ItemCode type)
 {
     return InClosedRange(type, FirstBook, LastBook) || InClosedRange(type, FirstOrb, LastFirstOrbs) ||
            InClosedRange(type, FirstLaterOrb, LastOrb);
@@ -235,7 +229,7 @@ Core::Expected<void, std::string> CopyIntoTheCursor(const InventoryMoveContext& 
 }
 } // namespace
 
-bool IsAnEventTicket(std::int32_t type)
+bool IsAnEventTicket(Tables::ItemCode type)
 {
     return type == EventTicket1a1d || type == EventTicket1c13 || type == EventTicket1a12;
 }
@@ -246,7 +240,7 @@ Core::Expected<void, std::string> UseTheEventTicket(const InventoryMoveContext& 
     if (index >= grid.cells.size())
         return Core::Unexpected(std::string("0x5c58aa: entrada de evento fuera de la grilla"));
     const ItemState& item = grid.cells[index];
-    const auto type = std::bit_cast<std::int16_t>(item.id);
+    const Tables::ItemCode type = Tables::SignedItemCode(item.id);
     if (type == EventTicket1a1d)
     {
         // 0x5c67f3..0x5c685f: PUSH 0x10000, 0x40, 0x20, 0x1000 and 0x4000, each with its JNZ to 0x5c9b0b.
@@ -284,14 +278,14 @@ Core::Expected<void, std::string> UseTheLaterGridItem(const InventoryMoveContext
     const std::int32_t cell = hovered.gridRow * Columns + hovered.gridColumn;
     if (cell >= static_cast<std::int32_t>(cells.size()))
         return Core::Unexpected(std::format("0x5c58aa: el origen {} está fuera de la grilla (Q-C200)", cell));
-    const std::int32_t type = std::bit_cast<std::int16_t>(hovered.id);
-    if (IsSkillItem(type))
+    if (IsSkillItem(Tables::SignedItemCode(hovered.id)))
         return UseTheSkillItem(context, panels, hovered, cell);
     // 0x5c7c1a..0x5c7c2f: also the item of that cell in the inventory grid (0x78a9bb0), whatever the grid (07 Q-C964);
     // from the inventory, it is the same one.
-    if (hovered.id == Fruit && world.Inventory().cells[static_cast<std::size_t>(cell)].id == Fruit)
+    if (Tables::ItemCode{hovered.id} == Fruit &&
+        Tables::ItemCode{world.Inventory().cells[static_cast<std::size_t>(cell)].id} == Fruit)
         return UseTheFruit(context, hovered, cell);
-    if (hovered.id == Item1a0b)
+    if (Tables::ItemCode{hovered.id} == Item1a0b)
     {
         const std::uint32_t level = LevelOf(hovered);
         if (level > 1)

@@ -138,8 +138,8 @@ constexpr std::uint32_t TitleBox = 0x78;
 constexpr std::uint32_t StoryBox = 0x82;
 
 // Devil Square's invitation (14/19) and Blood Castle's cloak (13/18).
-constexpr std::uint16_t DevilsInvitation = static_cast<std::uint16_t>(Codes::DevilsInvitation);
-constexpr std::uint16_t CloakOfInvisibility = static_cast<std::uint16_t>(Codes::InvisibilityCloak);
+constexpr Tables::ItemCode DevilsInvitation = Codes::DevilsInvitation;
+constexpr Tables::ItemCode CloakOfInvisibility = Codes::InvisibilityCloak;
 // What 0x5e5c8f and 0x5e62d9 add to the slot's place.
 constexpr std::int32_t SquarePlaceBias = 0x18;
 constexpr std::int32_t BridgePlaceBias = 0xc;
@@ -416,23 +416,23 @@ Result StepTheBloodCastleWindow(const Ui::GameUiContext& context)
 }
 } // namespace
 
-std::int32_t CountInventoryItems(const Kernel::OwnInventory& inventory, std::int32_t type, std::int32_t level)
+std::int32_t CountInventoryItems(const Kernel::OwnInventory& inventory, Tables::ItemCode type, std::int32_t level)
 {
-    constexpr std::int32_t AnyItem = -1;
+    constexpr std::int32_t AnyLevel = -1;
     std::int32_t count = 0;
     for (const Kernel::ItemState& item : inventory.cells)
     {
-        if (static_cast<std::int32_t>(static_cast<std::int16_t>(item.id)) != type)
+        if (Tables::SignedItemCode(item.id) != type)
             continue;
-        if (type != AnyItem && static_cast<std::int32_t>(item.occupied) <= 0)
+        if (type != Tables::SignedNoItem && static_cast<std::int32_t>(item.occupied) <= 0)
             continue;
-        if (level == AnyItem || LevelOf(item) == level)
+        if (level == AnyLevel || LevelOf(item) == level)
             ++count;
     }
     return count;
 }
 
-std::int32_t FindInventoryItem(const Kernel::OwnInventory& inventory, std::uint16_t type, std::int32_t level)
+std::int32_t FindInventoryItem(const Kernel::OwnInventory& inventory, Tables::ItemCode type, std::int32_t level)
 {
     constexpr std::int32_t Side = 8;
     for (std::int32_t column = Side - 1; column >= 0; --column)
@@ -441,7 +441,7 @@ std::int32_t FindInventoryItem(const Kernel::OwnInventory& inventory, std::uint1
         {
             const std::int32_t index = row * Side + column;
             const Kernel::ItemState& item = inventory.cells[static_cast<std::size_t>(index)];
-            if (item.id != type || static_cast<std::int32_t>(item.occupied) <= 0)
+            if (Tables::ItemCode{item.id} != type || static_cast<std::int32_t>(item.occupied) <= 0)
                 continue;
             if (level == -1 || LevelOf(item) == level)
                 return index;

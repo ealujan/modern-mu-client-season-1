@@ -470,7 +470,7 @@ Core::Expected<void, std::string> ArriveAsNew(Kernel::ActorState& actor, const K
     }
     // 0x4c9acb..0x4c9af7.
     constexpr std::uint8_t ArrivalAction = 0xc1;
-    if (actor.type != Tables::PlayerSkeletonModel)
+    if (!Tables::IsPlayerType(actor.type))
     {
         actor.alpha = 0.0f;
         return {};

@@ -15,6 +15,7 @@
 #include "Models/Skeleton.h"
 #include "Models/ModelId.h"
 #include "Render/TextureSlot.h"
+#include "Tables/ModelSlot.h"
 
 #include <glm/ext/vector_float3.hpp>
 
@@ -56,8 +57,8 @@ constexpr std::uint8_t PartLevel = 7;
 constexpr std::uint8_t WeaponLevel = 13;
 constexpr std::array<std::uint16_t, Kernel::BodyPartCount> SetParts{0x102e, 0x122e, 0x142e, 0x162e, 0x182e};
 constexpr std::uint16_t Mace = 0x620;
-constexpr std::uint16_t Cape = static_cast<std::uint16_t>(ItemModels::CapeOfLord);
-constexpr std::uint16_t DarkHorse = static_cast<std::uint16_t>(ItemModels::DarkHorse);
+constexpr Tables::ModelSlot Cape = ItemModels::CapeOfLord;
+constexpr Tables::ModelSlot DarkHorse = ItemModels::DarkHorse;
 
 // 0x634c60: ftol(T) % 2300 (0x8fc) and the remainder times 0.01 (0x6b88d4) on the x87.
 constexpr std::int64_t ActionPeriodMs = 2300;
@@ -152,9 +153,9 @@ Kernel::CharacterAppearance LoginCharacter()
         character.bodyParts[part] = Kernel::WornItem{.model = SetParts[part], .level = PartLevel};
     }
     character.rightHand = Kernel::WornItem{.model = Mace, .level = WeaponLevel};
-    character.leftHand = Kernel::WornItem{.model = LoginRavenItem};
-    character.wings = Cape;
-    character.pet = DarkHorse;
+    character.leftHand = Kernel::WornItem{.model = Tables::Word(LoginRavenItem)};
+    character.wings = Tables::Word(Cape);
+    character.pet = Tables::Word(DarkHorse);
     return character;
 }
 

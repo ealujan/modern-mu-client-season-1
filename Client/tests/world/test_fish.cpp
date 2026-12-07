@@ -1,5 +1,6 @@
 #include "Fauna/Fish.h"
 #include "Maps/MapId.h"
+#include "Tables/ModelSlot.h"
 
 #include <gtest/gtest.h>
 
@@ -21,6 +22,7 @@ using Client::Fauna::FishNeedsOscillation;
 using Client::Fauna::FishOpenWaterTile;
 using Client::Fauna::FishSpawnEventGate;
 using Client::Fauna::FishStepCount;
+using Client::Tables::ModelSlot;
 
 // 0x447030 contract § Recorrido and § Candidatos; static oracles, without a fabricated runtime capture.
 TEST(FishTest, AllMapFamiliesSelectTheirPersistentPrefix)
@@ -81,37 +83,38 @@ TEST(FishTest, DirectWaterAdmissionDoesNotCollapseFallbackMaps)
 
 TEST(FishTest, AllFishTypesUseSignedRangeAndTimerMovementDispatch)
 {
-    for (std::int16_t type = 0xb2; type <= 0xbc; ++type)
+    for (std::int32_t number = 0xb2; number <= 0xbc; ++number)
     {
-        EXPECT_EQ(FishMovementFor(type, std::numeric_limits<std::int32_t>::min()), FishMovement::Complete) << type;
-        EXPECT_EQ(FishMovementFor(type, 0), FishMovement::Complete) << type;
+        const ModelSlot type{number};
+        EXPECT_EQ(FishMovementFor(type, std::numeric_limits<std::int32_t>::min()), FishMovement::Complete) << number;
+        EXPECT_EQ(FishMovementFor(type, 0), FishMovement::Complete) << number;
     }
-    EXPECT_EQ(FishMovementFor(0xb1, 1), FishMovement::Complete);
-    EXPECT_EQ(FishMovementFor(0xb1, 0), FishMovement::Reduced);
-    EXPECT_EQ(FishMovementFor(0x148, 0), FishMovement::Reduced);
-    EXPECT_EQ(FishMovementFor(0x148, 1), FishMovement::Complete);
-    EXPECT_EQ(FishMovementFor(-1, -1), FishMovement::Reduced);
-    EXPECT_EQ(FishMovementFor(0x7fff, 1), FishMovement::Complete);
+    EXPECT_EQ(FishMovementFor(ModelSlot{0xb1}, 1), FishMovement::Complete);
+    EXPECT_EQ(FishMovementFor(ModelSlot{0xb1}, 0), FishMovement::Reduced);
+    EXPECT_EQ(FishMovementFor(ModelSlot{0x148}, 0), FishMovement::Reduced);
+    EXPECT_EQ(FishMovementFor(ModelSlot{0x148}, 1), FishMovement::Complete);
+    EXPECT_EQ(FishMovementFor(ModelSlot{-1}, -1), FishMovement::Reduced);
+    EXPECT_EQ(FishMovementFor(ModelSlot{0x7fff}, 1), FishMovement::Complete);
 }
 
 TEST(FishTest, CompleteMovementModeAndOscillationUseTheReadType)
 {
-    EXPECT_EQ(FishMovementMode(0xb1), 1);
-    EXPECT_EQ(FishMovementMode(0x148), 1);
-    EXPECT_EQ(FishMovementMode(0xb2), 0);
-    EXPECT_TRUE(FishNeedsOscillation(0xb9));
-    EXPECT_TRUE(FishNeedsOscillation(0xba));
-    EXPECT_FALSE(FishNeedsOscillation(0xb8));
-    EXPECT_FALSE(FishNeedsOscillation(-1));
+    EXPECT_EQ(FishMovementMode(ModelSlot{0xb1}), 1);
+    EXPECT_EQ(FishMovementMode(ModelSlot{0x148}), 1);
+    EXPECT_EQ(FishMovementMode(ModelSlot{0xb2}), 0);
+    EXPECT_TRUE(FishNeedsOscillation(ModelSlot{0xb9}));
+    EXPECT_TRUE(FishNeedsOscillation(ModelSlot{0xba}));
+    EXPECT_FALSE(FishNeedsOscillation(ModelSlot{0xb8}));
+    EXPECT_FALSE(FishNeedsOscillation(ModelSlot{-1}));
 }
 
 TEST(FishTest, PositionCopyUsesPostCollisionTypesOnly)
 {
-    EXPECT_TRUE(FishCopiesWorldPosition(0xb2));
-    EXPECT_TRUE(FishCopiesWorldPosition(0x148));
-    EXPECT_FALSE(FishCopiesWorldPosition(0xb1));
-    EXPECT_FALSE(FishCopiesWorldPosition(0xba));
-    EXPECT_FALSE(FishCopiesWorldPosition(-1));
+    EXPECT_TRUE(FishCopiesWorldPosition(ModelSlot{0xb2}));
+    EXPECT_TRUE(FishCopiesWorldPosition(ModelSlot{0x148}));
+    EXPECT_FALSE(FishCopiesWorldPosition(ModelSlot{0xb1}));
+    EXPECT_FALSE(FishCopiesWorldPosition(ModelSlot{0xba}));
+    EXPECT_FALSE(FishCopiesWorldPosition(ModelSlot{-1}));
 }
 
 TEST(FishTest, AtlansPicksItsFishByTheHalfOfTheMapAndTheDraw)

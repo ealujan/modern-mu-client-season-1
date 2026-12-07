@@ -1,5 +1,6 @@
 #include "Models/IModelLibrary.h"
 #include "Models/Cloth.h"
+#include "Tables/ModelSlot.h"
 #include "Actors/Drawing/GameCharacterEffects.h"
 
 #include "Core/IClock.h"
@@ -1172,11 +1173,11 @@ public:
 
     [[nodiscard]] const Client::Data::Models::Model* Find(Client::Models::ModelId model) const override
     {
-        return model.Value() == Client::Pets::DarkSpiritModel ? &m_model : nullptr;
+        return model == Client::Tables::ModelIdOf(Client::Pets::DarkSpiritModel) ? &m_model : nullptr;
     }
     [[nodiscard]] const Client::Models::Skeleton* SkeletonOf(Client::Models::ModelId model) const override
     {
-        return model.Value() == Client::Pets::DarkSpiritModel ? &m_skeleton : nullptr;
+        return model == Client::Tables::ModelIdOf(Client::Pets::DarkSpiritModel) ? &m_skeleton : nullptr;
     }
     [[nodiscard]] std::span<const Client::Render::TextureSlot> MeshTextures(Client::Models::ModelId) const override
     {
@@ -1263,7 +1264,8 @@ TEST_F(GameRavenTest, ASeenRavenDrawsMeshesThreeAndTwoAndTheShadowOfAllAndKeepsI
     EXPECT_EQ(m_batch.Vertices().size(), (2u + 5u) * 3u);
     EXPECT_EQ(m_owner.darkSpirit->pose.size(), 1u);
     // 0x600a1c: the shadow's origin in the model, at the terrain height under the raven.
-    EXPECT_EQ(carry.models.at(Client::Pets::DarkSpiritModel).position, glm::vec3(1050.0f, 1060.0f, 0.0f));
+    EXPECT_EQ(carry.models.at(Client::Tables::Word(Client::Pets::DarkSpiritModel)).position,
+              glm::vec3(1050.0f, 1060.0f, 0.0f));
 }
 
 TEST_F(GameRavenTest, TheShadowFollowsTheMapRulesOf0x6002e0)
@@ -1373,7 +1375,8 @@ TEST_F(GameRavenTest, TheOwnersFlag4000DrawsTheRavenAsAChromeShellWithoutShadow)
         }
     }
     EXPECT_EQ(m_owner.darkSpirit->pose.size(), 1u);
-    EXPECT_EQ(carry.models.at(Client::Pets::DarkSpiritModel).position, glm::vec3(1050.0f, 1060.0f, 300.0f));
+    EXPECT_EQ(carry.models.at(Client::Tables::Word(Client::Pets::DarkSpiritModel)).position,
+              glm::vec3(1050.0f, 1060.0f, 300.0f));
 }
 
 // 0x418aab..0x418b71: in state 5, with +0x38d up to 2, after the draw, ten 0x5ac/1 joints from the raven's position and

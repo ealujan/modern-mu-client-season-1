@@ -9,11 +9,11 @@
 #include "Models/Cloth.h"
 #include "Maps/MapId.h"
 #include "Pets/DarkSpirit.h"
+#include "Tables/ModelSlot.h"
 #include "Terrain/TerrainDefines.h"
 #include "Terrain/TerrainHeight.h"
 #include "Terrain/WorldTerrain.h"
 
-#include <cstdint>
 #include <format>
 #include <string>
 #include <string_view>
@@ -46,8 +46,8 @@ Core::Expected<void, std::string> CreateTheRaven(Kernel::ActorState& actor, cons
 
 Core::Expected<void, std::string> RecreateTheRaven(Kernel::ActorState& actor, const RavenPlacement& placement)
 {
-    constexpr std::uint16_t Raven = static_cast<std::uint16_t>(ItemModels::DarkRaven);
-    if (actor.hands[1].model != Raven)
+    constexpr Tables::ModelSlot Raven = ItemModels::DarkRaven;
+    if (Tables::ModelSlot{actor.hands[1].model} != Raven)
         return {};
     actor.darkSpirit.reset();
     return CreateTheRaven(actor, placement, "0x420d60");

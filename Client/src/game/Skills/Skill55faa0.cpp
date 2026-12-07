@@ -1,6 +1,7 @@
 #include "Skills/Skill55faa0.h"
 
 #include "Core/Expected.h"
+#include "Tables/ModelSlot.h"
 #include "Tables/PlayerModels.h"
 #include "Math/OriginalAngles.h"
 #include "Combat/ActorCombat.h"
@@ -30,20 +31,20 @@ namespace ItemModels = Tables::ItemModels;
 using Tables::IsBowModel;
 using Tables::IsCrossbowModel;
 
-constexpr std::uint16_t UniriaModel = static_cast<std::uint16_t>(ItemModels::HornOfUnilia);
-constexpr std::uint16_t DinorantModel = static_cast<std::uint16_t>(ItemModels::HornOfDinorant);
+constexpr Tables::ModelSlot UniriaModel = ItemModels::HornOfUnilia;
+constexpr Tables::ModelSlot DinorantModel = ItemModels::HornOfDinorant;
 
 // 0x4f4915..0x4f4938: a bow in the left hand (+0x2d8, the signed WORD CMP): 0xa12 to 0xa18, 0xa23, 0xa26 or 0xa27.
 bool BowInTheLeft(const Kernel::ActorState& actor)
 {
-    const auto left = static_cast<std::int16_t>(actor.hands[1].model);
+    const Tables::ModelSlot left = Tables::SignedModelSlot(actor.hands[1].model);
     return IsBowModel(left);
 }
 
 // 0x4f493a..0x4f4967: a crossbow in the right hand (+0x2b8): 0xa1a to 0xa20, 0xa22 or 0xa24 to 0xc11.
 bool CrossbowInTheRight(const Kernel::ActorState& actor)
 {
-    const auto right = static_cast<std::int16_t>(actor.hands[0].model);
+    const Tables::ModelSlot right = Tables::SignedModelSlot(actor.hands[0].model);
     return IsCrossbowModel(right);
 }
 
@@ -53,10 +54,12 @@ bool CrossbowInTheRight(const Kernel::ActorState& actor)
 // With or without an action, of any type, +0x38f goes up.
 Core::Expected<void, std::string> SetTheShotAction(Kernel::ActorState& actor, const Combat::ActorCombatContext& context)
 {
-    if (actor.type == Tables::PlayerSkeletonModel)
+    if (Tables::IsPlayerType(actor.type))
     {
         Combat::RefreshCombatActionSpeeds(context.world, context.random);
-        const bool riding = (actor.pet.model == UniriaModel || actor.pet.model == DinorantModel) && actor.safeZone == 0;
+        const bool riding = (Tables::ModelSlot{actor.pet.model} == UniriaModel ||
+                             Tables::ModelSlot{actor.pet.model} == DinorantModel) &&
+                            actor.safeZone == 0;
         const bool winged = actor.wings.model != Kernel::NoItemModel;
         std::optional<std::uint8_t> action;
         if (BowInTheLeft(actor))

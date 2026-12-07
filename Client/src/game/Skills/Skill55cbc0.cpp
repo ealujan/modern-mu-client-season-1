@@ -14,6 +14,7 @@
 #include "Skills/HeroSkills.h"
 #include "Skills/Skill4f5290.h"
 #include "Kernel/WorldState.h"
+#include "Tables/ModelSlot.h"
 #include "Tables/PlayerActions.h"
 
 #include <bit>
@@ -110,7 +111,7 @@ Core::Expected<void, std::string> UseTheSkillOnItsTarget(Kernel::ActorState& use
     if (skill == ThrustSkill)
     {
         // 0x55ccb1..0x55cccc: the signed WORD CMP.
-        const auto right = static_cast<std::int16_t>(world.Hero().hands[0].model);
+        const Tables::ModelSlot right = Tables::SignedModelSlot(world.Hero().hands[0].model);
         if (!IsModelIn(ItemGroup::Staffs, right))
             return {};
     }

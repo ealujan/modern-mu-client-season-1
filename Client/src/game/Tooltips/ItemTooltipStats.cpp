@@ -23,19 +23,14 @@ namespace
 {
 namespace Codes = Tables::ItemCodes;
 using Tables::FirstCodeOf;
-using Tables::ItemCode;
+using Tables::ItemCodeOf;
 using Tables::ItemGroup;
 
 using Frame = ItemTooltipFrame;
 
-bool InClosedRange(std::int32_t type, std::int32_t first, std::int32_t last)
-{
-    return type >= first && type <= last;
-}
-
 // 0x1a13 (0x5b45fb..0x5b4c07), the angel quest's item: 730 and 815, the damage and the fixed stats of its level (0 to
 // 2), 87, 94 and the four options of its level (with the mana of skill 0x16 or 0x18 at levels 1 and 2).
-constexpr std::uint16_t AngelQuestItem = static_cast<std::uint16_t>(Tables::ItemCodes::AbsoluteWeaponOfArchangel);
+constexpr Tables::ItemCode AngelQuestItem = Tables::ItemCodes::AbsoluteWeaponOfArchangel;
 constexpr std::size_t QuestText = 730;
 constexpr std::size_t AngelText = 815;
 constexpr std::size_t DamageFormatText = 42;
@@ -81,19 +76,19 @@ constexpr std::size_t LifeAfterKillText = 634;
 constexpr std::size_t ManaAfterKillText = 635;
 
 // 0x5b4c0d..0x5b4f8d: the quests (0x1c17 to 0x1c1a), 0x1c0c, the ring 0x1a14 and 0x1c13.
-constexpr std::int32_t FirstQuest = Codes::ScrollOfTheEmperor;
-constexpr std::int32_t LastQuest = Codes::SoulShardOfWizard;
+constexpr Tables::ItemCode FirstQuest = Codes::ScrollOfTheEmperor;
+constexpr Tables::ItemCode LastQuest = Codes::SoulShardOfWizard;
 constexpr std::size_t NoWarehouseText = 731;
 constexpr std::size_t NoTradeText = 732;
 constexpr std::size_t NoDropText = 733;
-constexpr std::uint16_t EventTicket = static_cast<std::uint16_t>(Codes::Heart);
+constexpr Tables::ItemCode EventTicket = Codes::Heart;
 constexpr std::int32_t EventTicketLastLevel = 1;
 constexpr std::size_t RegisterText = 119;
-constexpr std::uint16_t WarriorRing = static_cast<std::uint16_t>(Codes::WizardsRing);
+constexpr Tables::ItemCode WarriorRing = Codes::WizardsRing;
 constexpr std::size_t DropLevelText = 924;
 constexpr std::size_t NoRepairText = 926;
 constexpr std::array<std::int32_t, 2> WarriorRingDropLevels{0x28, 0x50};
-constexpr std::uint16_t EventInvitation = static_cast<std::uint16_t>(Codes::DevilsInvitation);
+constexpr Tables::ItemCode EventInvitation = Codes::DevilsInvitation;
 constexpr std::size_t RightClickText = Texts::RightClickToSeeText;
 constexpr std::size_t EventTimeText = Texts::TimeLeftToTheEventText;
 
@@ -102,25 +97,25 @@ constexpr std::size_t EventTimeText = Texts::TimeLeftToTheEventText;
 // entry (0x54bf10); the rest with 40 + Item.bmd+0x1e (one or two hands).
 constexpr std::int32_t StaffMask = 0xfff0;
 constexpr std::int32_t Staffs = 0xf0;
-constexpr std::array<std::int32_t, 3> SkillsWithoutDamage{Codes::ScrollOfTeleport, Codes::ScrollOfTeleportAlly,
-                                                          Codes::ScrollOfSoulBarrier};
-constexpr std::int32_t FirstScroll = FirstCodeOf(ItemGroup::Scrolls);
-constexpr std::int32_t ScrollsEnd = Tables::ItemCodesEnd;
-constexpr std::int32_t ScrollSkillBase = FirstScroll - 1;
+constexpr std::array<Tables::ItemCode, 3> SkillsWithoutDamage{Codes::ScrollOfTeleport, Codes::ScrollOfTeleportAlly,
+                                                              Codes::ScrollOfSoulBarrier};
+constexpr Tables::ItemCode FirstScroll = FirstCodeOf(ItemGroup::Scrolls);
+constexpr Tables::ItemCode ScrollsEnd = Tables::ItemCodesEnd;
+constexpr std::int32_t ScrollSkillBase = Number(FirstScroll) - 1;
 constexpr char DamageFormat[] = "%s: %d ~ %d";
 
 // 0x5b556c..0x5b58e9.
 constexpr std::size_t DefenseText = 65;
-constexpr std::int32_t FirstArmor = FirstCodeOf(ItemGroup::Helms);
-constexpr std::int32_t ArmorsEnd = FirstCodeOf(ItemGroup::Wings);
+constexpr Tables::ItemCode FirstArmor = FirstCodeOf(ItemGroup::Helms);
+constexpr Tables::ItemCode ArmorsEnd = FirstCodeOf(ItemGroup::Wings);
 constexpr std::size_t SpellResistanceText = 66;
 constexpr std::size_t DefenseRateText = 67;
 constexpr std::size_t WalkSpeedText = 68;
-constexpr std::int32_t FirstSiegePotion = ItemCode(ItemGroup::Potions, 32);
-constexpr std::int32_t LastSiegePotion = ItemCode(ItemGroup::Potions, 34);
+constexpr Tables::ItemCode FirstSiegePotion = ItemCodeOf(ItemGroup::Potions, 32);
+constexpr Tables::ItemCode LastSiegePotion = ItemCodeOf(ItemGroup::Potions, 34);
 constexpr std::size_t SiegePotionText = 2011;
 constexpr std::array<std::int32_t, 3> SiegePotionColors{TooltipPurple, TooltipRed, TooltipBlue};
-constexpr std::uint16_t LuckyBox = static_cast<std::uint16_t>(Codes::BoxOfLuck);
+constexpr Tables::ItemCode LuckyBox = Codes::BoxOfLuck;
 constexpr std::int32_t HeavenBoxLevel = 7;
 constexpr std::array<std::size_t, 3> HeavenBoxTexts{112, 113, 114};
 constexpr std::int32_t KalimaTicketLevel = 14;
@@ -201,7 +196,7 @@ void WriteTheOtherKinds(Frame& frame)
 {
     TooltipWriter& lines = frame.lines;
     lines.At("0x5b4c0d");
-    const std::int32_t type = static_cast<std::int16_t>(frame.item.id);
+    const Tables::ItemCode type = Tables::SignedItemCode(frame.item.id);
     if (InClosedRange(type, FirstQuest, LastQuest))
     {
         lines.Line(TooltipWhite, QuestText);
@@ -231,14 +226,14 @@ void WriteTheOtherKinds(Frame& frame)
 }
 
 // 0x54bf10: a scroll's skill, the type − 0x1dff, except 0x1e10, 0x1e11 and 0x1e12, which are 0x26, 0x27 and 0x28.
-std::int32_t ScrollSkillOf(std::int32_t type)
+std::int32_t ScrollSkillOf(Tables::ItemCode type)
 {
-    constexpr std::int32_t FirstRenumbered = Codes::ScrollOfDecay;
+    constexpr Tables::ItemCode FirstRenumbered = Codes::ScrollOfDecay;
     constexpr std::array<std::int32_t, 3> Renumbered{0x26, 0x27, 0x28};
-    const std::int32_t index = type - FirstRenumbered;
+    const std::int32_t index = Number(type) - Number(FirstRenumbered);
     if (index >= 0 && index < static_cast<std::int32_t>(Renumbered.size()))
         return Renumbered[static_cast<std::size_t>(index)];
-    return type - ScrollSkillBase;
+    return Number(type) - ScrollSkillBase;
 }
 
 // 0x5b4f93..0x5b556b. The line stays written; with the minimum at 0 or in the skills without damage, the next one goes
@@ -250,9 +245,9 @@ Core::Expected<void, std::string> WriteTheDamage(Frame& frame)
     const Kernel::ItemState& item = frame.item;
     if (item.damageMin == 0)
         return {};
-    const std::int32_t type = static_cast<std::int16_t>(item.id);
+    const Tables::ItemCode type = Tables::SignedItemCode(item.id);
     std::int32_t minimum = item.damageMin;
-    if ((type & StaffMask) == Staffs)
+    if ((Number(type) & StaffMask) == Staffs)
         lines.Print(DamageFormat, lines.Text(DamageFormatText), minimum, static_cast<std::int32_t>(item.damageMax));
     else if (std::ranges::find(SkillsWithoutDamage, type) != SkillsWithoutDamage.end())
         lines.Back();
@@ -289,7 +284,7 @@ void WriteTheDefenses(Frame& frame)
     TooltipWriter& lines = frame.lines;
     lines.At("0x5b556c");
     const Kernel::ItemState& item = frame.item;
-    const std::int32_t type = static_cast<std::int16_t>(item.id);
+    const Tables::ItemCode type = Tables::SignedItemCode(item.id);
     if (item.defense != 0)
     {
         lines.PrintText(DefenseText, static_cast<std::int32_t>(item.defense));
@@ -314,7 +309,7 @@ void WriteTheDefenses(Frame& frame)
     if (InClosedRange(type, FirstSiegePotion, LastSiegePotion))
     {
         lines.PrintText(SiegePotionText);
-        lines.Color(SiegePotionColors[static_cast<std::size_t>(type - FirstSiegePotion)]);
+        lines.Color(SiegePotionColors[static_cast<std::size_t>(Number(type) - Number(FirstSiegePotion))]);
         lines.Bold(0);
         lines.Next();
     }
@@ -324,7 +319,7 @@ void WriteTheDefenses(Frame& frame)
 void WriteTheLuckyBox(Frame& frame)
 {
     TooltipWriter& lines = frame.lines;
-    if (frame.item.id != LuckyBox)
+    if (Tables::ItemCode{frame.item.id} != LuckyBox)
         return;
     lines.At("0x5b5771");
     if (frame.level == HeavenBoxLevel)
@@ -347,7 +342,7 @@ void WriteTheLuckyBox(Frame& frame)
 
 Core::Expected<void, std::string> WriteTheKindLines(ItemTooltipFrame& frame)
 {
-    if (frame.item.id == AngelQuestItem)
+    if (Tables::ItemCode{frame.item.id} == AngelQuestItem)
     {
         if (auto written = WriteTheAngelQuestItem(frame); !written.HasValue())
             return written;

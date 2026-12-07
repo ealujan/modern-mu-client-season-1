@@ -8,6 +8,7 @@
 #include "Data/Models/Model.h"
 #include "Maps/MapId.h"
 #include "Tables/PlayerModels.h"
+#include "Tables/ModelSlot.h"
 #include "Kernel/CharacterAppearance.h"
 #include "Render/ModelBatch.h"
 #include "Render/ModelVertex.h"
@@ -240,7 +241,7 @@ Client::Kernel::ActorState PlayerWearing(const DrawnCharacter& character)
 {
     const Client::Kernel::CharacterAppearance& appearance = character.appearance;
     Client::Kernel::ActorState actor;
-    actor.type = Client::Tables::PlayerSkeletonModel;
+    actor.type = Client::Tables::Word(Client::Tables::PlayerSkeletonModel);
     actor.characterClass = appearance.characterClass;
     actor.skin = appearance.skin;
     actor.kind = 1;
@@ -541,7 +542,7 @@ TEST(CharacterDrawingTest, AThirteenPartGlowsWithItsLightAndItsColor)
 
     const auto vertices = batch.Vertices();
     ASSERT_EQ(vertices.size(), 4u * 3u);
-    const Client::Render::Color item = Client::Actors::Drawing::ShineColorOf(part);
+    const Client::Render::Color item = Client::Actors::Drawing::ShineColorOf(Client::Tables::ModelSlot{part});
     ExpectColor(vertices[0], 0.4f * 0.9f, 0.4f * 0.9f, 0.4f * 0.9f);
     ExpectColor(vertices[3], 0.4f * 0.9f, 0.4f * 0.9f, 0.4f * 0.9f);
     ExpectColor(vertices[6], item.red, item.green, item.blue);
@@ -587,7 +588,7 @@ TEST(CharacterDrawingTest, TheShadowGoesFirstBlackAndFlat)
     DrawnCharacter character;
     character.appearance = Client::Kernel::ClassAppearance(0, 0);
     character.object.position = {100.0f, 200.0f, 163.0f};
-    const OneModel models(Client::Tables::PlayerShadowModel, "hide_m.jpg", 1, TextureSlot{0x12d});
+    const OneModel models(Client::Tables::Word(Client::Tables::PlayerShadowModel), "hide_m.jpg", 1, TextureSlot{0x12d});
 
     const ModelBatch batch = Drawn(models, character);
 
@@ -607,7 +608,7 @@ TEST(CharacterDrawingTest, ThePlayerShadowWidensOnlyInCastleSiege)
     DrawnCharacter character;
     character.appearance = Client::Kernel::ClassAppearance(0, 0);
     character.object.position = {100.0f, 200.0f, 163.0f};
-    OneModel models(Client::Tables::PlayerShadowModel);
+    OneModel models(Client::Tables::Word(Client::Tables::PlayerShadowModel));
     models.FirstMesh().vertices[0].position = {100.0f, 0.0f, 50.0f};
 
     for (std::int32_t map = 0; map <= 255; ++map)
@@ -638,7 +639,9 @@ TEST(CharacterDrawingTest, TheShadowGoesBeforeTheParts)
         }
         [[nodiscard]] const Model* Find(Client::Models::ModelId model) const override
         {
-            return model.Value() == m_drawn || model.Value() == Client::Tables::PlayerShadowModel ? &m_model : nullptr;
+            return model.Value() == m_drawn || model == Client::Tables::ModelIdOf(Client::Tables::PlayerShadowModel)
+                       ? &m_model
+                       : nullptr;
         }
         [[nodiscard]] const Skeleton* SkeletonOf(Client::Models::ModelId model) const override
         {
@@ -713,7 +716,7 @@ TEST(CharacterDrawingTest, ACharacterDrawnInTheBuffersOfABiggerOneDrawsAsWithIts
     OneModel small(part, "part.jpg", 2);
     for (OneModel* models : {&big, &small})
     {
-        models->AlsoAs(Client::Tables::PlayerShadowModel, TextureSlot{0x300});
+        models->AlsoAs(Client::Tables::Word(Client::Tables::PlayerShadowModel), TextureSlot{0x300});
         models->AlsoAs(Sword, TextureSlot{0x300});
     }
     Client::Models::SkinningBuffers buffers;
@@ -746,7 +749,7 @@ TEST(CharacterDrawingTest, ARiddenPetHasNoShadow)
         DrawnCharacter character;
         character.appearance = Client::Kernel::ClassAppearance(0, 0);
         character.appearance.pet = pet;
-        const OneModel models(Client::Tables::PlayerShadowModel);
+        const OneModel models(Client::Tables::Word(Client::Tables::PlayerShadowModel));
 
         const ModelBatch batch = Drawn(models, character);
 
@@ -759,7 +762,7 @@ TEST(CharacterDrawingTest, TheStateThreeOfTheBA28HidesTheShadow)
 {
     DrawnCharacter character;
     character.appearance = Client::Kernel::ClassAppearance(0, 0);
-    const OneModel models(Client::Tables::PlayerShadowModel);
+    const OneModel models(Client::Tables::Word(Client::Tables::PlayerShadowModel));
     character.byte1bc = 2;
     EXPECT_FALSE(Drawn(models, character).Vertices().empty());
 
@@ -1399,8 +1402,8 @@ TEST(CharacterDrawingTest, TheSetPassFadesMeshByMesh)
 {
     const ModelBatch batch = DrawnSet(2);
     const float alpha = RoundedSin(0.25f) * 0.5f + 0.4f;
-    const Client::Render::Color set =
-        Client::Actors::Drawing::SetColorOf(Client::Kernel::ClassAppearance(0, 0).bodyParts[1].model);
+    const Client::Render::Color set = Client::Actors::Drawing::SetColorOf(
+        Client::Tables::ModelSlot{Client::Kernel::ClassAppearance(0, 0).bodyParts[1].model});
 
     const auto vertices = batch.Vertices();
     ASSERT_EQ(vertices.size(), 4u * 3u);
@@ -1415,8 +1418,8 @@ TEST(CharacterDrawingTest, AMeshWithoutShineDoesNotFadeTheSetPass)
 {
     const ModelBatch batch = DrawnSet(3, "part_N.jpg");
     const float alpha = RoundedSin(0.25f) * 0.5f + 0.4f;
-    const Client::Render::Color set =
-        Client::Actors::Drawing::SetColorOf(Client::Kernel::ClassAppearance(0, 0).bodyParts[1].model);
+    const Client::Render::Color set = Client::Actors::Drawing::SetColorOf(
+        Client::Tables::ModelSlot{Client::Kernel::ClassAppearance(0, 0).bodyParts[1].model});
 
     const auto vertices = batch.Vertices();
     ASSERT_EQ(vertices.size(), 5u * 3u);
@@ -1812,8 +1815,8 @@ TEST(CharacterDrawingTest, TheChromeOfATranslatedScratchIgnoresTheObjectScale)
     ModelBatch batch;
     batch.Begin(Client::Render::Pass3D{});
 
-    const auto drawn = Client::Actors::Drawing::DrawItemMeshPass(batch, models, object, std::chrono::milliseconds{0},
-                                                                 meshes, -1, 0x4, TextureSlot{0x5c0});
+    const auto drawn = Client::Actors::Drawing::DrawMeshPass(batch, models, object, std::chrono::milliseconds{0},
+                                                             meshes, -1, 0x4, TextureSlot{0x5c0});
 
     ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
     ASSERT_EQ(batch.Vertices().size(), 3u);

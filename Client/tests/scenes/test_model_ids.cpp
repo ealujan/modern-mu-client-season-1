@@ -3,6 +3,7 @@
 #include "Data/Models/ModelFiles.h"
 #include "Tables/PlayerModels.h"
 #include "Maps/MapId.h"
+#include "Tables/ModelSlot.h"
 #include "Assets/WorldSpecialModels.h"
 
 #include <gtest/gtest.h>
@@ -26,29 +27,30 @@ std::string FileIn(std::span<const ModelFile> files, std::uint16_t model)
     return std::string(file->folder) + Client::Data::Models::ModelFileName(file->name, file->number);
 }
 
-std::string FileOfMap(std::int32_t map, std::uint16_t model)
+std::string FileOfMap(std::int32_t map, Client::Tables::ModelSlot model)
 {
-    return FileIn(Client::Assets::SpecialWorldModelsOf(static_cast<std::uint8_t>(map)).files, model);
+    return FileIn(Client::Assets::SpecialWorldModelsOf(static_cast<std::uint8_t>(map)).files,
+                  Client::Tables::Word(model));
 }
 
 TEST(ModelIdsTest, EachFaunaModelHasTheSlotOfTheOriginal)
 {
-    EXPECT_EQ(Assets::BirdModel, 0xad);
-    EXPECT_EQ(Assets::ButterflyModel, 0xae);
-    EXPECT_EQ(Assets::BatModel, 0xaf);
-    EXPECT_EQ(Assets::RatModel, 0xb0);
-    EXPECT_EQ(Assets::Bug01Model, 0xb1);
-    EXPECT_EQ(Assets::Fish01Model, 0xb2);
-    EXPECT_EQ(Assets::Bug02Model, 0xb2);
-    EXPECT_EQ(Assets::Fish02Model, 0xb3);
-    EXPECT_EQ(Assets::Fish04Model, 0xb5);
-    EXPECT_EQ(Assets::Fish08Model, 0xb9);
-    EXPECT_EQ(Assets::Fish09Model, 0xba);
-    EXPECT_EQ(Assets::CrowModel, 0xbc);
-    EXPECT_EQ(Assets::RidingSpearModel, 0x10f);
-    EXPECT_EQ(Assets::ScorpionModel, 0x148);
-    EXPECT_EQ(Assets::Monster32Model, 0x171);
-    EXPECT_EQ(Assets::Monster34Model, 0x173);
+    EXPECT_EQ(Number(Assets::BirdModel), 0xad);
+    EXPECT_EQ(Number(Assets::ButterflyModel), 0xae);
+    EXPECT_EQ(Number(Assets::BatModel), 0xaf);
+    EXPECT_EQ(Number(Assets::RatModel), 0xb0);
+    EXPECT_EQ(Number(Assets::Bug01Model), 0xb1);
+    EXPECT_EQ(Number(Assets::Fish01Model), 0xb2);
+    EXPECT_EQ(Number(Assets::Bug02Model), 0xb2);
+    EXPECT_EQ(Number(Assets::Fish02Model), 0xb3);
+    EXPECT_EQ(Number(Assets::Fish04Model), 0xb5);
+    EXPECT_EQ(Number(Assets::Fish08Model), 0xb9);
+    EXPECT_EQ(Number(Assets::Fish09Model), 0xba);
+    EXPECT_EQ(Number(Assets::CrowModel), 0xbc);
+    EXPECT_EQ(Number(Assets::RidingSpearModel), 0x10f);
+    EXPECT_EQ(Number(Assets::ScorpionModel), 0x148);
+    EXPECT_EQ(Number(Assets::Monster32Model), 0x171);
+    EXPECT_EQ(Number(Assets::Monster34Model), 0x173);
 }
 
 TEST(ModelIdsTest, EachMapLoadsTheFileOfTheName)
@@ -77,13 +79,14 @@ TEST(ModelIdsTest, TarkanAndAidaLoadTheSecondBugInTheSlotOfTheFirstFish)
 
 TEST(ModelIdsTest, TheRidingSpearIsASkillModel)
 {
-    EXPECT_EQ(FileIn(Client::Tables::SkillModelFiles(), Assets::RidingSpearModel), "Skill\\RidingSpear01.bmd");
+    EXPECT_EQ(FileIn(Client::Tables::SkillModelFiles(), Client::Tables::Word(Assets::RidingSpearModel)),
+              "Skill\\RidingSpear01.bmd");
 }
 
 TEST(ModelIdsTest, AMonsterModelIsNamedByTheNumberOfItsFile)
 {
     constexpr int Monster01Model = 0x152;
-    EXPECT_EQ(Assets::Monster32Model, Monster01Model + 32 - 1);
-    EXPECT_EQ(Assets::Monster34Model, Monster01Model + 34 - 1);
+    EXPECT_EQ(Number(Assets::Monster32Model), Monster01Model + 32 - 1);
+    EXPECT_EQ(Number(Assets::Monster34Model), Monster01Model + 34 - 1);
 }
 } // namespace

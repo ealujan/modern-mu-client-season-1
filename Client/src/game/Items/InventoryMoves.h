@@ -405,7 +405,7 @@ bool IsLevelThreeWizardsRing(const Kernel::ItemState& item);
 
 Kernel::ActorState& HeroOf(Kernel::WorldState& world);
 
-inline constexpr std::uint16_t DarkRaven = static_cast<std::uint16_t>(Tables::ItemCodes::DarkRaven);
+inline constexpr Tables::ItemCode DarkRaven = Tables::ItemCodes::DarkRaven;
 inline constexpr std::size_t LeftHandSlot = 1;
 inline constexpr std::size_t PetSlot = 8;
 } // namespace Client::Items

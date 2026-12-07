@@ -16,6 +16,7 @@
 #include "Particles/Particles.h"
 #include "Sound/SoundIds.h"
 #include "Audio/SoundId.h"
+#include "Tables/ModelSlot.h"
 #include "Tables/SkillId.h"
 #include "Actors/Drawing/CharacterCloth.h"
 
@@ -150,8 +151,9 @@ Core::Expected<void, std::string> CreateTheDeathSkillFlares(const Kernel::ActorS
         return Core::Unexpected(std::format("0x4fbd3a: falta el pool para la partícula 0x5ac/5 del lugar {}", slot));
     const Math::BoneTransform emptyPose(0.0f);
     const glm::vec3 offset{};
-    const Kernel::SharedModelPlacement placement =
-        context.world != nullptr ? context.world->ModelPlacement(actor.type) : Kernel::SharedModelPlacement{};
+    const Kernel::SharedModelPlacement placement = context.world != nullptr
+                                                       ? context.world->ModelPlacement(Tables::ModelSlot{actor.type})
+                                                       : Kernel::SharedModelPlacement{};
     for (int flare = 0; flare < Flares; ++flare)
     {
         const auto bone = static_cast<std::size_t>(context.random.Next() % DeathSkillBoneCount);

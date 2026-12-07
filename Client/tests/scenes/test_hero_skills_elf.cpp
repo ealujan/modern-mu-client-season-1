@@ -21,6 +21,7 @@
 
 #include "Maps/MapId.h"
 #include "Tables/TablesState.h"
+#include "Tables/ModelSlot.h"
 #include "support/PlayerActors.h"
 #include "support/TableFiles.h"
 
@@ -123,7 +124,7 @@ struct ElfHero
         terrain.attributes = std::make_unique<Client::Data::Terrain::TerrainAttributes>();
         auto& hero = Hero();
         hero.alive = true;
-        hero.type = Client::Tables::PlayerSkeletonModel;
+        hero.type = Client::Tables::Word(Client::Tables::PlayerSkeletonModel);
         hero.characterClass = ElfClass;
         hero.cellX = 182;
         hero.cellY = 115;
@@ -160,7 +161,7 @@ struct ElfHero
     void ChooseAnAlly()
     {
         auto& chosen = Chosen();
-        chosen.type = Client::Tables::PlayerSkeletonModel;
+        chosen.type = Client::Tables::Word(Client::Tables::PlayerSkeletonModel);
         chosen.kind = 1;
         chosen.byte370 = 0;
         chosen.hands[0].model = chosen.hands[1].model = Client::Kernel::NoItemModel;

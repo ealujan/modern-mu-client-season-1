@@ -12,6 +12,7 @@
 #include "Models/Pose.h"
 #include "Kernel/ActorState.h"
 #include "Tables/GameData.h"
+#include "Tables/ModelSlot.h"
 #include "FrontEnd/LoginModels.h"
 #include "Scenes/SceneContext.h"
 #include "FrontEnd/SelectionState.h"
@@ -60,7 +61,8 @@ protected:
     {
         Client::Tests::GoldenDataTest::SetUp();
         ASSERT_FALSE(HasFatalFailure());
-        m_models.Set(Client::Tables::PlayerSkeletonModel, {}, Client::Tests::PlayerActionsSkeleton(), {});
+        m_models.Set(Client::Tables::Word(Client::Tables::PlayerSkeletonModel), {},
+                     Client::Tests::PlayerActionsSkeleton(), {});
         m_data.items =
             Client::Tables::LoadedItemTable{.table = Client::Tests::ItemsMarking({}), .checksumMatches = true};
         const Client::Scenes::SceneContext context{.dataRoot = m_dataRoot,

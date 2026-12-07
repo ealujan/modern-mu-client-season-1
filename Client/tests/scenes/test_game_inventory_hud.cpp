@@ -24,6 +24,7 @@
 #include "Kernel/PoseBuffer.h"
 #include "Session/SessionContexts.h"
 #include "Tables/GameData.h"
+#include "Tables/ItemCode.h"
 #include "Hud/GameHud.h"
 #include "Actors/Drawing/GameItemSpecialDrawing.h"
 #include "Kernel/GameProjection.h"
@@ -201,7 +202,8 @@ protected:
                                                      std::uint8_t set)
     {
         GameHudContext context = Context();
-        return Client::Items::DrawUiItem(context, Client::Items::UiItemBox{}, type, level, excellent, set, false);
+        return Client::Items::DrawUiItem(context, Client::Items::UiItemBox{}, Client::Tables::ItemCode{type}, level,
+                                         excellent, set, false);
     }
 
     // An item of `width` × `height` from cell `origin`, as 0x5bc740 leaves it: the type in all of them and +0x3c at 1
@@ -255,8 +257,8 @@ protected:
     glm::vec3 PlacedAt(const Client::Core::Expected<Client::Items::UiItemPass, std::string>& pass, std::int32_t type,
                        std::uint32_t level, const Client::Items::UiItemBox& box, bool always, glm::vec3& angles)
     {
-        const auto anchor = Client::Items::UiItemAnchor(type, level, box);
-        const auto call = Client::Items::UiItemCallOf(type, level);
+        const auto anchor = Client::Items::UiItemAnchor(Client::Tables::ItemCode{type}, level, box);
+        const auto call = Client::Items::UiItemCallOf(Client::Tables::ItemCode{type}, level);
         if (!pass.HasValue() || !anchor.HasValue() || !call)
         {
             ADD_FAILURE() << "sin el punto del ítem " << type;
@@ -602,8 +604,9 @@ TEST_F(GameInventoryHudTest, TheWingsOfDarknessHangTheirJointsFromTheUiLocalObje
     {
         GameHudContext context = Context();
         context.uiItems = &resources;
-        const auto drawn = Client::Items::DrawUiItem(
-            context, {.x = 465.0f, .y = 200.0f, .width = 40.0f, .height = 40.0f}, 0x1806, 0, 0, 0, false);
+        const auto drawn =
+            Client::Items::DrawUiItem(context, {.x = 465.0f, .y = 200.0f, .width = 40.0f, .height = 40.0f},
+                                      Client::Tables::ItemCodes::WingsOfDarkness, 0, 0, 0, false);
         ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
     }
     Client::Items::CloseUiItemPass(resources);
@@ -1059,7 +1062,7 @@ TEST_F(GameInventoryHudTest, TheChipWindowDrawsItsModels)
     struct Case
     {
         std::int32_t window;
-        std::int32_t type;
+        Client::Tables::ItemCode type;
         std::uint32_t level;
         bool upper;
     };
@@ -1078,10 +1081,11 @@ TEST_F(GameInventoryHudTest, TheChipWindowDrawsItsModels)
         Client::Items::CloseUiItemPass(resources);
         return TriangleOrigins();
     };
+    constexpr Client::Tables::ItemCode Rena = Client::Tables::ItemCodes::Rena;
     for (const std::int32_t map : {0, 2})
     {
         for (const Case probe :
-             {Case{1, 0x1c15, 0, true}, Case{2, 0x1c15, 0xf, true}, Case{4, 0x1c15, 0xf, false}, Case{5, 0, 0, true}})
+             {Case{1, Rena, 0, true}, Case{2, Rena, 0xf, true}, Case{4, Rena, 0xf, false}, Case{5, {}, 0, true}})
         {
             SCOPED_TRACE(testing::Message() << map << " " << probe.window);
             world.CurrentMap() = Client::Maps::MapId{map};

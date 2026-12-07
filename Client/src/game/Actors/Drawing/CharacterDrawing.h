@@ -291,7 +291,7 @@ struct ItemDrawContext
     const Kernel::StepTime* time = nullptr;
 };
 
-// The object's meshes skinned as its draw poses them, for a pass that lends them to DrawItemMeshPass; none with the
+// The object's meshes skinned as its draw poses them, for a pass that lends them to DrawMeshPass; none with the
 // alpha below 0.01.
 void SkinTheDrawnObject(const Models::IModelLibrary& models, const DrawnObject& object, Core::Duration clock,
                         std::vector<Models::SkinnedMesh>& skinned);
@@ -302,10 +302,10 @@ void SkinTheDrawnObject(const Models::IModelLibrary& models, const DrawnObject& 
 // is the wave of 0x4ed775: each corner shifted by its turned normal by sin((931 · vertex + ftol(T)) · 0.007f) · 28,
 // with T the world clock (`worldClock`, 0x5767b88); without it, it stops.
 [[nodiscard]] GAME_API Core::Expected<void, std::string>
-DrawItemMeshPass(Render::ModelBatch& batch, const Models::IModelLibrary& models, const DrawnObject& object,
-                 Core::Duration frameClock, std::span<const Models::SkinnedMesh> meshes, std::int16_t mesh,
-                 std::uint32_t flags, std::optional<Render::TextureSlot> texture = std::nullopt,
-                 glm::vec3* storedColor = nullptr, std::optional<float> worldClock = std::nullopt);
+DrawMeshPass(Render::ModelBatch& batch, const Models::IModelLibrary& models, const DrawnObject& object,
+             Core::Duration frameClock, std::span<const Models::SkinnedMesh> meshes, std::int16_t mesh,
+             std::uint32_t flags, std::optional<Render::TextureSlot> texture = std::nullopt,
+             glm::vec3* storedColor = nullptr, std::optional<float> worldClock = std::nullopt);
 
 // What the item draw (0x60b3d0) asks of the meshes it got, below 0x4ecc30. Spear10's RenderBody(2) before its passes:
 // Effect\Chrome01 (0x5c0) forced, the color (0.5, 0.5, 1.5) and mesh 0's UVs scrolled by the object's.

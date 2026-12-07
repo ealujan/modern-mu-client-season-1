@@ -18,6 +18,7 @@
 #include "Assets/ModelIds.h"
 #include "Models/Cloth.h"
 #include "Models/Skeleton.h"
+#include "Tables/ModelSlot.h"
 #include "Tables/PlayerBones.h"
 #include "Terrain/TerrainCulling.h"
 #include "Actors/Drawing/PosePublishing.h"
@@ -129,8 +130,8 @@ constexpr glm::vec3 CounterFlareLight{std::bit_cast<float>(0x3e4ccccdu), std::bi
 constexpr float HandFlareScale = std::bit_cast<float>(0x3fa66666u); // 1.3
 constexpr float FullSetShineFactor = 0.5f;
 constexpr std::array<std::int32_t, 3> HandBoneDrops{0, 6, 7};
-constexpr std::int16_t FirstGlowingBoots = ItemModels::DragonKnightBoots;
-constexpr std::int16_t LastGlowingBoots = ItemModels::SunlightBoots;
+constexpr Tables::ModelSlot FirstGlowingBoots = ItemModels::DragonKnightBoots;
+constexpr Tables::ModelSlot LastGlowingBoots = ItemModels::SunlightBoots;
 constexpr std::int32_t LastQuietLevel = 9;
 constexpr int GlowChance = 20;
 
@@ -542,7 +543,7 @@ Result Counter(const Tail& tail)
 
 // 0x608e00(boots, alpha, 0.5, color, 0): k = alpha · 0.5 on the stack and each component k times the model's, with an
 // fstp; those the case sets to 0, a literal 0.
-glm::vec3 FullSetColor(std::uint16_t boots, float alpha)
+glm::vec3 FullSetColor(Tables::ModelSlot boots, float alpha)
 {
     const Render::Color shine = ShineColorOf(boots);
     const double k = D(alpha) * D(FullSetShineFactor);
@@ -593,10 +594,10 @@ Result BootsMist(Tail& tail, const glm::vec3& offset, std::string_view call)
 // 0x50ff37..0x5102bd: the boots from 0x182f to 0x1833 with their light at +0xf4 (saved and restored). With +10, rand()
 // & 3 at 0; with +11, rand() % 3 at 0; with +12, rand() & 1 at 0; with +13, always: three 0x6f1/3 particles on bone 0.
 // Between drawn frames, only the rand() that chooses.
-Result GlowingBoots(Tail& tail, std::int16_t boots, std::int32_t level)
+Result GlowingBoots(Tail& tail, Tables::ModelSlot boots, std::int32_t level)
 {
     Kernel::ActorState& actor = tail.actor;
-    const SavedLight light(actor, BootsLights[static_cast<std::size_t>(boots - FirstGlowingBoots)]);
+    const SavedLight light(actor, BootsLights[static_cast<std::size_t>(Number(boots) - Number(FirstGlowingBoots))]);
     Crt::CrtRandom& random = tail.pass.random;
     bool emits = false;
     float side = BootsSide;
@@ -717,7 +718,7 @@ Result Sparkles(const Tail& tail, std::int32_t level)
 Result FullSet(Tail& tail)
 {
     const Kernel::ActorState& actor = tail.actor;
-    const std::uint16_t bootsModel = actor.body.back().model;
+    const Tables::ModelSlot bootsModel{actor.body.back().model};
     const glm::vec3 color = FullSetColor(bootsModel, actor.alpha);
     if ((actor.flags78 & HiddenAttachmentFlag) == 0)
     {
@@ -737,7 +738,7 @@ Result FullSet(Tail& tail)
     const std::int32_t level = tail.pass.scan.globals.dword743a178;
     if (level <= LastQuietLevel)
         return {};
-    const auto boots = static_cast<std::int16_t>(bootsModel);
+    const Tables::ModelSlot boots = Tables::SignedModelSlot(actor.body.back().model);
     if (boots >= FirstGlowingBoots && boots <= LastGlowingBoots)
     {
         if (auto glow = GlowingBoots(tail, boots, level); !glow.HasValue())
@@ -904,7 +905,7 @@ Core::Expected<void, std::string> CreateTheBeakBlast(Kernel::DarkSpirit& spirit,
 Core::Expected<void, std::string> ReleaseTheShout(const Kernel::DarkSpirit& spirit, const GameRavenPass& pass)
 {
     Crt::CrtRandom& random = *pass.random;
-    const Models::Skeleton* skeleton = pass.models.SkeletonOf(Models::ModelId{Assets::DarkSpiritModel});
+    const Models::Skeleton* skeleton = pass.models.SkeletonOf(Tables::ModelIdOf(Assets::DarkSpiritModel));
     if (spirit.pose.empty())
         return {};
     if (skeleton == nullptr)
@@ -994,7 +995,7 @@ Core::Expected<void, std::string> EndTheShout(Kernel::DarkSpirit& spirit, std::s
         if (!drawn)
             return Core::Unexpected(std::string("0x418a8c: sin el cuervo dibujado en este frame, 0x4ee770 lee el "
                                                 "scratch (0x5786f9c) del último modelo posado"));
-        if (const Data::Models::Model* model = pass.models.Find(Models::ModelId{Assets::DarkSpiritModel});
+        if (const Data::Models::Model* model = pass.models.Find(Tables::ModelIdOf(Assets::DarkSpiritModel));
             model != nullptr)
         {
             const VertexEffectCall call{.mesh = ShoutMesh,
@@ -1035,7 +1036,7 @@ void MissTheView(Kernel::DarkSpirit& spirit)
 DrawnObject DrawnDarkSpirit(const Kernel::DarkSpirit& spirit, const glm::vec3& terrainLight)
 {
     DrawnObject drawn;
-    drawn.model = Assets::DarkSpiritModel;
+    drawn.model = Tables::Word(Assets::DarkSpiritModel);
     drawn.animation = spirit.animation;
     drawn.transform.position = spirit.position;
     drawn.transform.angles = spirit.angles;

@@ -15,6 +15,7 @@
 #include "Math/FloatConstants.h"
 #include "Fauna/IFishStepServices.h"
 #include "Kernel/StepTime.h"
+#include "Tables/ModelSlot.h"
 
 namespace Client::Fauna
 {
@@ -79,24 +80,24 @@ bool FishOpenWaterTile(std::uint16_t attributes)
     return attributes == 0 || attributes == 2;
 }
 
-FishMovement FishMovementFor(std::int16_t model, std::int32_t timer)
+FishMovement FishMovementFor(Tables::ModelSlot model, std::int32_t timer)
 {
     if ((model >= Fish01Model && model <= CrowModel) || timer > 0)
         return FishMovement::Complete;
     return FishMovement::Reduced;
 }
 
-std::int32_t FishMovementMode(std::int16_t model)
+std::int32_t FishMovementMode(Tables::ModelSlot model)
 {
     return model == Bug01Model || model == ScorpionModel ? 1 : 0;
 }
 
-bool FishNeedsOscillation(std::int16_t model)
+bool FishNeedsOscillation(Tables::ModelSlot model)
 {
     return model == Fish08Model || model == Fish09Model;
 }
 
-bool FishCopiesWorldPosition(std::int16_t model)
+bool FishCopiesWorldPosition(Tables::ModelSlot model)
 {
     return model == Fish01Model || model == ScorpionModel;
 }
@@ -108,8 +109,8 @@ bool FishHasModel(std::int16_t model)
 
 std::int16_t AtlansFishModel(bool lower, std::int32_t draw)
 {
-    return static_cast<std::int16_t>(lower ? draw % LowerAtlansFishKinds + Fish04Model
-                                           : draw % UpperAtlansFishKinds + Fish08Model);
+    return static_cast<std::int16_t>(lower ? draw % LowerAtlansFishKinds + Number(Fish04Model)
+                                           : draw % UpperAtlansFishKinds + Number(Fish08Model));
 }
 } // namespace Client::Fauna
 
@@ -345,13 +346,13 @@ private:
     {
         if (map == DungeonMap || map == ArenaMap)
         {
-            fish.model = map == DungeonMap ? RatModel : Bug01Model;
+            fish.model = Tables::SignedWord(map == DungeonMap ? RatModel : Bug01Model);
             fish.speed = static_cast<float>(static_cast<double>(OrdinarySpeedNumerator) / initialScale);
             return true;
         }
         if (map == LorenciaMap)
         {
-            fish.model = Fish01Model;
+            fish.model = Tables::SignedWord(Fish01Model);
             auto draw = Read(m_services.Random());
             if (!draw)
                 return false;
@@ -387,7 +388,7 @@ private:
     }
     bool SpecializeBug(FishStepView& fish)
     {
-        fish.model = Bug02Model;
+        fish.model = Tables::SignedWord(Bug02Model);
         auto draw = Read(m_services.Random());
         if (!draw)
             return false;
@@ -401,7 +402,7 @@ private:
     }
     bool SpecializeScorpion(FishStepView& fish)
     {
-        fish.model = ScorpionModel;
+        fish.model = Tables::SignedWord(ScorpionModel);
         auto scale = Read(m_services.Random());
         if (!scale)
             return false;
@@ -430,7 +431,7 @@ private:
         if (!model)
             return false;
         fish.model = AtlansFishModel(lower, *model);
-        if (!lower && FishNeedsOscillation(fish.model))
+        if (!lower && FishNeedsOscillation(Tables::ModelSlot{fish.model}))
         {
             fish.field64 = 0;
             fish.oscillation = 1;
@@ -467,7 +468,7 @@ private:
             if (!Accept(m_services.AdvanceModel(*borrowed, fish, speed)))
                 return false;
         }
-        const std::int16_t model = fish.model;
+        const Tables::ModelSlot model{fish.model};
         if (FishNeedsOscillation(model))
         {
             auto product = Read(m_services.OscillationProductPC53(fish.phase));
@@ -518,7 +519,7 @@ private:
             return false;
         if (!Collision(fish, *tile))
             return false;
-        const std::int16_t model = fish.model;
+        const Tables::ModelSlot model{fish.model};
         if (FishCopiesWorldPosition(model))
         {
             fish.previousPosition.x = fish.position.x;
@@ -569,7 +570,7 @@ private:
         }
         else
         {
-            const auto model = fish.model;
+            const Tables::ModelSlot model{fish.model};
             if (model == Fish01Model)
             {
                 auto surface = Surface(tile);
@@ -620,7 +621,7 @@ private:
         const auto& time = m_services.Time();
         if (time.ReferenceStep()) // 0x44796c
             fish.timer = std::bit_cast<std::int32_t>(static_cast<std::uint32_t>(fish.timer) - 1U);
-        if (fish.timer <= 0 && fish.model != Bug01Model)
+        if (fish.timer <= 0 && Tables::ModelSlot{fish.model} != Bug01Model)
         {
             auto reset = Read(m_services.Random());
             if (!reset)

@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "GameApi.h"
+#include "Tables/ItemCode.h"
 #include "Ui/PanelRegistry.h"
 #include "Protocol/Outgoing.h"
 
@@ -50,12 +51,12 @@ StepTheEventNpcWindow(const Ui::GameUiContext& context, const EventsState& event
 
 // 0x5583a0(type, level): the inventory slot (0 to 63) of an item of the type with +0x3c above 0 and the level ((+4 >>
 // 3) & 0xf), or any with −1, walking from column 7 to 0 and in each from row 7 to 0; −1 if none.
-[[nodiscard]] GAME_API std::int32_t FindInventoryItem(const Kernel::OwnInventory& inventory, std::uint16_t type,
+[[nodiscard]] GAME_API std::int32_t FindInventoryItem(const Kernel::OwnInventory& inventory, Tables::ItemCode type,
                                                       std::int32_t level);
 
 // 0x558740(type, level): how many inventory slots have the type (the signed word), +0x3c above 0 except with type −1,
 // and the level, or any with −1. With (−1, −1) it counts the free ones.
-[[nodiscard]] std::int32_t CountInventoryItems(const Kernel::OwnInventory& inventory, std::int32_t type,
+[[nodiscard]] std::int32_t CountInventoryItems(const Kernel::OwnInventory& inventory, Tables::ItemCode type,
                                                std::int32_t level);
 // 0x1000 and 0x4000 in the session's registry: closing them (0x658a18 and 0x658c0e) sends the C1 03 31 with `send`.
 class GAME_API EventNpcPanels final : public Ui::IPanel

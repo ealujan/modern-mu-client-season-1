@@ -9,6 +9,7 @@
 #include "Core/Log.h"
 #include "Crt/CrtRandom.h"
 #include "Tables/PlayerModels.h"
+#include "Tables/ModelSlot.h"
 #include "Protocol/Events/Events.h"
 #include "Protocol/Movement/World.h"
 #include "Models/Cloth.h"
@@ -85,7 +86,8 @@ struct SessionWorld
                     .scene = [this] { return scene; },
                     .states = &states}
     {
-        models.Set(Client::Tables::PlayerSkeletonModel, {}, Client::Tests::PlayerActionsSkeleton(), {});
+        models.Set(Client::Tables::Word(Client::Tables::PlayerSkeletonModel), {},
+                   Client::Tests::PlayerActionsSkeleton(), {});
     }
 
     // The login scene's world (55), flat: the list's characters stand on it.

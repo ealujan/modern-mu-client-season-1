@@ -11,6 +11,7 @@
 #include "Tables/NpcNames.h"
 #include "Tables/TablesState.h"
 #include "Tables/TextTable.h"
+#include "Tables/ModelSlot.h"
 #include "Render/ModelBatch.h"
 #include "Models/Cloth.h"
 #include "Math/HalfLifeMath.h"
@@ -579,7 +580,8 @@ protected:
         ASSERT_TRUE(npcs.HasValue());
         m_world.States().tables.npcNames = Client::Monsters::NpcNameTableOf(npcs.Value());
 
-        m_models.Set(Client::Tables::PlayerSkeletonModel, {}, Client::Tests::PlayerActionsSkeleton(), {});
+        m_models.Set(Client::Tables::Word(Client::Tables::PlayerSkeletonModel), {},
+                     Client::Tests::PlayerActionsSkeleton(), {});
         m_world.OwnCharacter().ClearEquipmentForEntry();
         m_world.Inventory().ClearForInventoryReply();
         m_world.SetHero(HeroSlot);

@@ -1,5 +1,6 @@
 #include "Models/IModelLibrary.h"
 #include "Monsters/ModelBody.h"
+#include "Tables/ModelSlot.h"
 
 #include "Core/Expected.h"
 #include "Core/ILogSink.h"
@@ -484,8 +485,8 @@ TEST_F(MonsterStep, AMonsterThatEndsDyingBleedsOnceAtItsPublishedPosition)
         EXPECT_EQ(marks[slot].life, drawn.life);
     }
     EXPECT_FALSE(marks[2].live);
-    EXPECT_EQ(m_world->ModelPlacement(0x153).origin, m_actor.position);
-    EXPECT_EQ(m_world->ModelPlacement(0x153).scale, 1.2f);
+    EXPECT_EQ(m_world->ModelPlacement(Client::Tables::ModelSlot{0x153}).origin, m_actor.position);
+    EXPECT_EQ(m_world->ModelPlacement(Client::Tables::ModelSlot{0x153}).scale, 1.2f);
     CrtRandom expected = Client::Tests::AfterDraws(Seed, 8 + 10 + 1 + 8);
     DrawTheHeadAndTheEffects(expected);
     EXPECT_EQ(random.State(), expected.State());

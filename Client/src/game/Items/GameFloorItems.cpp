@@ -7,6 +7,7 @@
 #include "Kernel/DrawTailState.h"
 #include "Kernel/StepTime.h"
 #include "Particles/Particles.h"
+#include "Tables/ModelSlot.h"
 #include "Terrain/TerrainHeight.h"
 
 #include <glm/ext/vector_float3.hpp>
@@ -25,18 +26,18 @@ namespace
 namespace ItemModels = Tables::ItemModels;
 using Tables::FirstModelOf;
 using Tables::IsModelIn;
-using Tables::ItemCode;
+using Tables::ItemCodeOf;
 using Tables::ItemGroup;
 using Tables::ModelOf;
 
-bool Between(std::int16_t type, std::int16_t first, std::int16_t end)
+bool Between(Tables::ModelSlot type, Tables::ModelSlot first, Tables::ModelSlot end)
 {
     return type >= first && type < end;
 }
 
 bool SettleTheFirstTypes(Kernel::FloorItemState& item)
 {
-    const auto type = item.type;
+    const Tables::ModelSlot type{item.type};
     if (Between(type, ItemModels::Crossbow, ItemModels::CelestialBow) ||
         Between(type, ItemModels::DivineCrossbowOfArchangel, FirstModelOf(ItemGroup::Staffs)) ||
         type == ItemModels::MagicBox02 || type == ItemModels::DevilsEye || type == ItemModels::ClawOfBeast)
@@ -49,7 +50,7 @@ bool SettleTheFirstTypes(Kernel::FloorItemState& item)
         item.angles.x = 270;
     else if (IsModelIn(ItemGroup::Wings, type) || type == ItemModels::MagicBox06 || type == ItemModels::MagicBox07)
         item.angles = {270, 0, 45};
-    else if (Between(type, ModelOf(ItemCode(ItemGroup::Potions, 32)), ModelOf(ItemCode(ItemGroup::Potions, 35))))
+    else if (Between(type, ModelOf(ItemCodeOf(ItemGroup::Potions, 32)), ModelOf(ItemCodeOf(ItemGroup::Potions, 35))))
     {
         item.angles.z = 90;
         item.scale = 0.7f;
@@ -64,7 +65,7 @@ bool SettleTheFirstTypes(Kernel::FloorItemState& item)
     else if (type == ItemModels::ScrollOfTheEmperor)
         item.angles = {0, 45, 45};
     else if (type == ItemModels::BrokenSword ||
-             Between(type, ItemModels::TearOfElf, ModelOf(ItemCode(ItemGroup::Potions, 27))) ||
+             Between(type, ItemModels::TearOfElf, ModelOf(ItemCodeOf(ItemGroup::Potions, 27))) ||
              type == ItemModels::BlueFeather || type == ItemModels::Beer02 || type == ItemModels::RemedyOfLove ||
              type == ItemModels::DarkLordSleeve)
     {
@@ -79,7 +80,7 @@ bool SettleTheFirstTypes(Kernel::FloorItemState& item)
 
 void SettleTheOtherTypes(Kernel::FloorItemState& item)
 {
-    const auto type = item.type;
+    const Tables::ModelSlot type{item.type};
     if (type == ItemModels::DevilsKey)
         item.angles = {270, 0, 270};
     else if (type == ItemModels::DevilsInvitation || type == ItemModels::Rena)
@@ -130,7 +131,7 @@ void SettleTheOtherTypes(Kernel::FloorItemState& item)
 // 0x607fb0..0x608348: no branch consumes the RNG or sets the speed to zero.
 void SettleFloorItem(Kernel::FloorItemState& item)
 {
-    const auto type = item.type;
+    const Tables::ModelSlot type{item.type};
     item.angles = {0, 0, -45};
     if (Between(type, FirstModelOf(ItemGroup::Swords), FirstModelOf(ItemGroup::Maces)))
     {
@@ -189,7 +190,7 @@ Core::Expected<void, std::string> StepFloorItems(std::span<Kernel::FloorItemStat
         double ground = Terrain::TerrainHeightAt(context.heights, context.attributes, item.position.x, item.position.y,
                                                  context.fixedHeight) +
                         GroundHeight;
-        if (Between(item.type, FirstModelOf(ItemGroup::Swords), FirstModelOf(ItemGroup::Shields)))
+        if (Between(Tables::ModelSlot{item.type}, FirstModelOf(ItemGroup::Swords), FirstModelOf(ItemGroup::Shields)))
             ground += 40.0;
         if (ground >= item.position.z)
         {
@@ -197,7 +198,8 @@ Core::Expected<void, std::string> StepFloorItems(std::span<Kernel::FloorItemStat
             SettleFloorItem(item);
         }
         // 0x608905..0x608922: in the air, the shields turn on y (+0x20) and the rest on x (+0x1c).
-        else if (Between(item.type, FirstModelOf(ItemGroup::Shields), FirstModelOf(ItemGroup::Helms)))
+        else if (Between(Tables::ModelSlot{item.type}, FirstModelOf(ItemGroup::Shields),
+                         FirstModelOf(ItemGroup::Helms)))
             item.angles.y = static_cast<float>(static_cast<double>(item.dropSpeed) * -10.0);
         else
             item.angles.x = static_cast<float>(static_cast<double>(item.dropSpeed) * -10.0);

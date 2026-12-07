@@ -71,12 +71,12 @@ Core::Expected<void, std::string> KalimaMeshPass(Render::ModelBatch& batch, cons
                                                  std::optional<Render::TextureSlot> texture = std::nullopt)
 {
     if (!drawn.retainedMeshes.empty())
-        return Actors::Drawing::DrawItemMeshPass(batch, models, drawn, frameClock, drawn.retainedMeshes, mesh, flags,
-                                                 texture);
+        return Actors::Drawing::DrawMeshPass(batch, models, drawn, frameClock, drawn.retainedMeshes, mesh, flags,
+                                             texture);
     Kernel::PoseBuffer local;
     if (auto posed = Actors::Drawing::PublishPose(local, models, drawn, true); !posed.HasValue())
         return posed;
-    return Actors::Drawing::DrawItemMeshPass(batch, models, drawn, frameClock, local.meshes, mesh, flags, texture);
+    return Actors::Drawing::DrawMeshPass(batch, models, drawn, frameClock, local.meshes, mesh, flags, texture);
 }
 
 Core::Expected<void, std::string> WaterOverlay(Render::ModelBatch& batch, const Models::IModelLibrary& models,

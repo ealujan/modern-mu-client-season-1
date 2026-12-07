@@ -9,6 +9,7 @@
 #include "Kernel/MouseState.h"
 #include "Kernel/ActorState.h"
 #include "Actors/WalkPath.h"
+#include "Tables/ModelSlot.h"
 #include "Ui/GameText.h"
 #include "Crt/OriginalFormat.h"
 #include "Kernel/CharacterClass.h"
@@ -61,8 +62,8 @@ constexpr Box RefuseBox{0x14a, 0x180, 0xfa, 0x118};
 constexpr Box AcceptBox{0xfa, 0x130, 0xfa, 0x118};
 constexpr Box ConfirmBox{0x122, 0x158, 0xfa, 0x118};
 // 0x435cfe..0x435d16: the pets with which the Yes does not send.
-constexpr std::array<std::uint16_t, 3> RefusedPets{ItemModels::HornOfUnilia, ItemModels::HornOfDinorant,
-                                                   ItemModels::HornOfDoom};
+constexpr std::array<Tables::ModelSlot, 3> RefusedPets{ItemModels::HornOfUnilia, ItemModels::HornOfDinorant,
+                                                       ItemModels::HornOfDoom};
 
 // 0x567b36..0x567b5b: the altars in the viewport and the elf's class.
 constexpr std::uint16_t FirstAltarType = Actors::FirstCrywolfAltarType;
@@ -179,7 +180,7 @@ Result StepTheContractWindow(const ContractWindowContext& context)
         {
             if (!mouse.leftHeld)
                 return {};
-            if (std::ranges::find(RefusedPets, context.heroPet) != RefusedPets.end())
+            if (std::ranges::find(RefusedPets, Tables::ModelSlot{context.heroPet}) != RefusedPets.end())
             {
                 // 0x4361a4.
                 if (auto shown =

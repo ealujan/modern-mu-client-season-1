@@ -5,6 +5,7 @@
 #include "Core/Expected.h"
 #include "Crt/CrtRandom.h"
 #include "Kernel/ModelEffectArguments.h"
+#include "Tables/ModelSlot.h"
 #include "Tables/PlayerModels.h"
 #include "Math/Angles.h"
 #include "Math/HalfLifeMath.h"
@@ -274,7 +275,7 @@ Core::Expected<void, std::string> CreateWizard(std::uint32_t address, const Kern
 glm::vec3 BonePoint(const Kernel::ActorState& actor, std::size_t bone, const glm::vec3& offset,
                     const Actors::CharacterStepContext& context)
 {
-    const Kernel::SharedModelPlacement placement = context.world.ModelPlacement(static_cast<std::uint16_t>(actor.type));
+    const Kernel::SharedModelPlacement placement = context.world.ModelPlacement(Tables::ModelSlot{actor.type});
     return Math::OriginalBonePoint(actor.bodyPose, bone, offset, placement.scale, placement.origin);
 }
 
@@ -283,7 +284,7 @@ glm::vec3 BonePoint(const Kernel::ActorState& actor, std::size_t bone, const glm
 glm::vec3 MatrixPoint(const Kernel::ActorState& actor, const Math::BoneTransform& matrix, const glm::vec3& offset,
                       const Actors::CharacterStepContext& context)
 {
-    const Kernel::SharedModelPlacement placement = context.world.ModelPlacement(static_cast<std::uint16_t>(actor.type));
+    const Kernel::SharedModelPlacement placement = context.world.ModelPlacement(Tables::ModelSlot{actor.type});
     return Math::OriginalTransformPosition(Math::OriginalMatrixOf(matrix), offset, placement.scale, placement.origin);
 }
 
@@ -502,7 +503,7 @@ Core::Expected<void, std::string> CastTheHandLightning(Kernel::ActorState& actor
     constexpr float ThinWidth = 10.0f;
     constexpr std::uint32_t ThinOffset = 0x23;    // 0x4f8f07 → 0x4f8f2a, 0x4f8fef → 0x4f9012
     constexpr std::uint32_t ThunderOffset = 0x45; // → 0x4f8f4c, → 0x4f9034
-    const auto model = static_cast<std::uint16_t>(actor.type);
+    const Tables::ModelSlot model{static_cast<std::uint16_t>(actor.type)};
     const glm::vec3& offset = model == Tables::PlayerSkeletonModel ? Offset20A : OtherOffset;
     const glm::vec3 point = BonePoint(actor, actor.hands[0].bone, offset, context);
     const glm::vec3 angles{Tilt, 0.0f, actor.angles.z};
@@ -1783,13 +1784,13 @@ Core::Expected<void, std::string> StepTheTail(Kernel::ActorState& actor, std::si
         if (const KindCase* found = CaseOf(BoneSkillCases, actor.word376))
             return StepTheBoneSkill(actor, victim, *found, slot, context, localLight, monsters);
         std::size_t boneCount = 0;
-        const auto model = static_cast<std::uint16_t>(actor.type);
+        const Tables::ModelSlot model{actor.type};
         const Models::Skeleton* skeleton =
-            Assets::FaunaModelsOrEmpty(context.faunaModels).SkeletonOf(Models::ModelId{model});
+            Assets::FaunaModelsOrEmpty(context.faunaModels).SkeletonOf(Tables::ModelIdOf(model));
         if (model == Tables::PlayerSkeletonModel && context.playerSkeleton != nullptr)
             skeleton = context.playerSkeleton;
         if (skeleton == nullptr && context.models != nullptr)
-            skeleton = context.models->SkeletonOf(Models::ModelId{model});
+            skeleton = context.models->SkeletonOf(Tables::ModelIdOf(model));
         if (skeleton != nullptr)
             boneCount = skeleton->bones.size();
         if (boneCount < actor.hands[0].bone)

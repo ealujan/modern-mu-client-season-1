@@ -7,6 +7,7 @@
 #include "Audio/SoundId.h"
 #include "Sound/SoundIds.h"
 #include "Chat/ChatRuntime.h"
+#include "Tables/ModelSlot.h"
 #include "Ui/GameUiState.h"
 #include <span>
 
@@ -428,7 +429,7 @@ bool CharacterSelectScene::ConstructThePreview(const Terrain::WorldTerrain& terr
                                                         .scene = Terrain::CullingScene::CharacterSelect,
                                                         .fixedHeight = CameraState().fixedHeight};
     constexpr std::uint8_t DefaultPreviewClass = Kernel::ClassNumberOf(Kernel::CharacterClass::DarkKnight);
-    constexpr std::uint16_t DefaultPreviewModel = FrontEnd::FirstNewFaceModel + DefaultPreviewClass;
+    constexpr Tables::ModelSlot DefaultPreviewModel{FrontEnd::FirstNewFaceModel + DefaultPreviewClass};
     auto first = Actors::ConstructActor(Preview(), DefaultPreviewModel, {}, construction, *m_context.cloth);
     if (!first.HasValue())
     {
@@ -570,7 +571,7 @@ Actors::CharacterStepContext CharacterSelectScene::CharacterContext()
             .playerSkeleton = m_models.SkeletonOf(Tables::PlayerSkeletonModelId),
             .items = m_items,
             .terrain = StepTerrain(),
-            .darkSpiritSkeleton = m_models.SkeletonOf(Models::ModelId{Pets::DarkSpiritModel}),
+            .darkSpiritSkeleton = m_models.SkeletonOf(Tables::ModelIdOf(Pets::DarkSpiritModel)),
             .particles = &m_context.world->Particles(),
             .worldClock = clock,
             .stepCounter = m_context.cloth,
@@ -1750,7 +1751,7 @@ void CharacterSelectScene::HookThePoses(Actors::Drawing::DrawnCharacter& drawn, 
         return;
     drawn.poseBones = [poseCarry, actor](std::uint16_t model)
     {
-        if (model != Tables::PlayerSkeletonModel)
+        if (Tables::ModelSlot{model} != Tables::PlayerSkeletonModel)
             return std::span<const Math::BoneTransform>(poseCarry->bones);
         return actor != nullptr ? std::span<const Math::BoneTransform>(actor->bodyPose)
                                 : std::span<const Math::BoneTransform>();
@@ -1758,7 +1759,7 @@ void CharacterSelectScene::HookThePoses(Actors::Drawing::DrawnCharacter& drawn, 
     drawn.onPose = [this, poseCarry](std::uint16_t model, std::span<const Math::BoneTransform> bones,
                                      const Models::ObjectTransform& transform, bool translated)
     {
-        if (model == Tables::PlayerSkeletonModel)
+        if (Tables::ModelSlot{model} == Tables::PlayerSkeletonModel)
             return;
         if (auto result = Actors::Drawing::PublishPoseRaw(*poseCarry, m_models, model, bones, transform, translated);
             !result.HasValue())

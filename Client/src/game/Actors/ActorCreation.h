@@ -3,6 +3,7 @@
 #include "Core/Expected.h"
 #include "GameApi.h"
 #include "Kernel/ActorSearch.h"
+#include "Tables/ModelSlot.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -38,7 +39,7 @@ inline constexpr std::size_t CreatedActorSearch = Kernel::SearchedActors;
 // the cloths of the game's characters live in the scene (GameScene), which the handler does not see (08, P-C161). It
 // returns the slot; an error of 0x511290 (another type) stops with what came before done.
 [[nodiscard]] GAME_API Core::Expected<std::size_t, std::string>
-CreateActor(Kernel::WorldState& world, std::int32_t key, std::uint16_t type, const ActorPlacement& placement,
+CreateActor(Kernel::WorldState& world, std::int32_t key, Tables::ModelSlot type, const ActorPlacement& placement,
             const ActorConstructionContext& context, Models::ClothWorld& cloth);
 
 // 0x510ff0(key): the first live one with the key (MOVSX) is left dead: +0 at 0, 0x401040, turns off the helpers that

@@ -12,6 +12,7 @@
 #include "Data/Terrain/TerrainHeights.h"
 #include "Data/Terrain/TerrainMapping.h"
 #include "Maps/MapId.h"
+#include "Tables/ModelSlot.h"
 #include "Models/Cloth.h"
 #include "Actors/Drawing/CharacterDrawing.h"
 #include "Fauna/FaunaObject.h"
@@ -75,13 +76,14 @@ protected:
         return {m_fauna, m_map, m_storm, m_hero, m_action, m_flag, m_terrain, m_light, m_models, m_cloth, time};
     }
     // A bird flying away from the hero, alone, for the steps given; how far it flew.
-    double FlownFor(Client::Kernel::StepTime time, int steps, std::uint16_t model = Client::Assets::BirdModel)
+    double FlownFor(Client::Kernel::StepTime time, int steps,
+                    Client::Tables::ModelSlot model = Client::Assets::BirdModel)
     {
         m_fauna.Clear();
         auto& bird = m_fauna.Birds()[0];
         bird = Client::Fauna::FaunaObject{};
         bird.active = 1;
-        bird.model = static_cast<std::int16_t>(model);
+        bird.model = Client::Tables::SignedWord(model);
         bird.scale = 1;
         bird.position = m_hero;
         auto context = Context();
@@ -302,11 +304,12 @@ TEST_F(FaunaStepTest, AtSixtyABatFliesAsFarInTheSameTime)
 // ADR 0030, item 12: at 60 a field bird or crow flies 3/5 as far in the same time, MuRet's own.
 TEST_F(FaunaStepTest, AtSixtyAFieldBirdFliesThreeFifthsAsFarInTheSameTime)
 {
-    for (const std::uint16_t model : {Client::Assets::BirdModel, Client::Assets::CrowModel})
+    for (const Client::Tables::ModelSlot model : {Client::Assets::BirdModel, Client::Assets::CrowModel})
     {
         const double original = FlownFor(Client::Kernel::StepTime(Client::Kernel::StepRate::Original), 25, model);
-        EXPECT_DOUBLE_EQ(original, 625) << model;
-        EXPECT_NEAR(FlownFor(Client::Kernel::StepTime(Client::Kernel::StepRate::Sixty), 60, model), 375, 1e-2) << model;
+        EXPECT_DOUBLE_EQ(original, 625) << Number(model);
+        EXPECT_NEAR(FlownFor(Client::Kernel::StepTime(Client::Kernel::StepRate::Sixty), 60, model), 375, 1e-2)
+            << Number(model);
     }
 }
 // The original turns 13 degrees a step: 39 in 120 ms. At 60 the turn is within one step of it at the same instant.

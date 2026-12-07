@@ -65,7 +65,7 @@ constexpr std::int32_t MaximumTries = 10;
 
 bool IsPlayer(const Kernel::ActorState& actor)
 {
-    return actor.type == Tables::PlayerSkeletonModel;
+    return Tables::IsPlayerType(actor.type);
 }
 
 Core::Expected<void, std::string> Act(Kernel::ActorState& actor, std::uint8_t action, const HeroSkillContext& context)

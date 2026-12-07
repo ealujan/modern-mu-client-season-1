@@ -64,12 +64,12 @@ Core::Expected<ActorStopContext, std::string> StopContext(const Kernel::ActorSta
                                                           const Kernel::WorldEntryResources& resources)
 {
     const auto* skeleton = resources.models.SkeletonOf(Tables::PlayerSkeletonModelId);
-    if (skeleton == nullptr && actor.type == Tables::PlayerSkeletonModel)
+    if (skeleton == nullptr && Tables::IsPlayerType(actor.type))
         return Core::Unexpected(std::string("0x4c6790: falta Player.bmd para la acción del personaje"));
     static const Models::Skeleton EmptySkeleton;
     const Models::Skeleton* playerSkeleton = skeleton != nullptr ? skeleton : &EmptySkeleton;
     const Models::Skeleton* actorSkeleton =
-        actor.type == Tables::PlayerSkeletonModel ? nullptr : MonsterSkeletonOf(resources, actor.type);
+        Tables::IsPlayerType(actor.type) ? nullptr : MonsterSkeletonOf(resources, actor.type);
     return ActorStopContext{
         .world = resources.world,
         .map = resources.world.CurrentMap(),
@@ -275,7 +275,7 @@ Core::Expected<void, std::string> ApplyDamageReply(const Protocol::Movement::Dam
         {
             SubtractHeroLife(reply.amount, resources);
             constexpr std::uint32_t DefensiveEffectFlag = 0x100;
-            if ((actor->flags78 & DefensiveEffectFlag) != 0 && actor->type == Tables::PlayerSkeletonModel)
+            if ((actor->flags78 & DefensiveEffectFlag) != 0 && Tables::IsPlayerType(actor->type))
                 if (auto shielded = RaiseTheShield(*actor, resources, creators); !shielded.HasValue())
                     return shielded;
         }

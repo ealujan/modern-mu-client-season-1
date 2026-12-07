@@ -21,6 +21,7 @@
 #include "Fauna/IBirdStepServices.h"
 #include "Kernel/JointRequest.h"
 #include "Fauna/IFishStepServices.h"
+#include "Tables/ModelSlot.h"
 #include "Terrain/TerrainLighting.h"
 #include "Terrain/WorldTerrain.h"
 #include "Audio/SoundId.h"
@@ -110,8 +111,8 @@ public:
     {
         if (m_context.effects.prepare)
             return m_context.effects.prepare(0x1f);
-        return m_context.models.SkeletonOf(Models::ModelId{Assets::Monster32Model}) != nullptr ? std::error_code{}
-                                                                                               : Unsupported();
+        return m_context.models.SkeletonOf(Tables::ModelIdOf(Assets::Monster32Model)) != nullptr ? std::error_code{}
+                                                                                                 : Unsupported();
     }
     Fauna::BirdCallResult Call(Fauna::BirdHandler handler, Fauna::BirdRecord bird, std::int32_t index) override
     {

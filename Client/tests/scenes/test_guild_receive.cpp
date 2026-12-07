@@ -9,6 +9,7 @@
 #include "Data/Models/Model.h"
 #include "Tables/PlayerModels.h"
 #include "Tables/TextTable.h"
+#include "Tables/ModelSlot.h"
 #include "Protocol/Guild/Guild.h"
 #include "Protocol/Outgoing.h"
 #include "Models/Cloth.h"
@@ -163,7 +164,7 @@ public:
     }
     const Client::Models::Skeleton* SkeletonOf(Client::Models::ModelId model) const override
     {
-        return model.Value() == Client::Tables::PlayerSkeletonModel ? &player : nullptr;
+        return model == Client::Tables::ModelIdOf(Client::Tables::PlayerSkeletonModel) ? &player : nullptr;
     }
     std::span<const Client::Render::TextureSlot> MeshTextures(Client::Models::ModelId /*model*/) const override
     {
@@ -202,7 +203,7 @@ protected:
         m_world->SetHero(0);
         ActorState& hero = Actor(0, "Hornero", 0x0042);
         hero.word1f2 = 0xffff;
-        hero.type = Client::Tables::PlayerSkeletonModel;
+        hero.type = Client::Tables::Word(Client::Tables::PlayerSkeletonModel);
     }
 
     ActorState& Actor(std::size_t index, std::string_view name, std::uint16_t key)

@@ -70,7 +70,7 @@ constexpr float SlideSpeedStep = 0.1f;
 constexpr std::uint8_t AutoAttackFlag = 0x01;
 constexpr std::uint8_t NoticeSoundFlag = 0x04;
 constexpr std::uint8_t SlidesOffFlag = 0x10;
-constexpr std::int32_t QuickSlotBase = FirstCodeOf(ItemGroup::Potions);
+constexpr Tables::ItemCode QuickSlotBase = FirstCodeOf(ItemGroup::Potions);
 constexpr std::uint8_t RowsPerStep = 3;
 constexpr std::uint8_t NibbleShift = 4;
 constexpr std::uint8_t LowNibble = 0x0f;
@@ -315,7 +315,7 @@ Core::Expected<void, std::string> ApplyOptionData(const Protocol::Player::Option
     context.chat.noticeSound = (data.flags & NoticeSoundFlag) == NoticeSoundFlag;
     context.chat.slidesOn = (data.flags & SlidesOffFlag) != SlidesOffFlag;
     for (std::size_t slot = 0; slot < data.quickSlots.size(); ++slot)
-        context.world.Hud().quickSlots.types[slot] = QuickSlotBase + data.quickSlots[slot];
+        context.world.Hud().quickSlots.types[slot] = Number(QuickSlotBase) + data.quickSlots[slot];
     // 0x4dd82c..0x4dd839: a byte IMUL: (pkt[0x12] >> 4) · 3, which does not go past 45.
     const auto rows = static_cast<std::uint8_t>((data.chatWindow >> NibbleShift) * RowsPerStep);
     if (rows == 0)

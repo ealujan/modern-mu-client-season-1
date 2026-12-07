@@ -16,6 +16,7 @@
 #include "Models/Skeleton.h"
 #include "Models/ModelId.h"
 #include "Tables/PlayerModels.h"
+#include "Tables/ModelSlot.h"
 #include "Render/Pass3D.h"
 #include "Render/SpriteVertex.h"
 #include "Render/TextureSlot.h"
@@ -157,7 +158,7 @@ private:
 ActorState PlayerWearing(std::uint8_t characterClass, std::uint16_t head, const std::array<std::uint16_t, 5>& body)
 {
     ActorState actor;
-    actor.type = Client::Tables::PlayerSkeletonModel;
+    actor.type = Client::Tables::Word(Client::Tables::PlayerSkeletonModel);
     actor.characterClass = characterClass;
     actor.kind = 1;
     actor.dword58 = -1;

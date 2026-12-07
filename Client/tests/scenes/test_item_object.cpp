@@ -4,6 +4,7 @@
 #include "Crt/CrtRandom.h"
 #include "Models/ObjectState.h"
 #include "Tables/ItemCode.h"
+#include "Tables/ModelSlot.h"
 
 #include <gtest/gtest.h>
 
@@ -27,6 +28,7 @@ using Client::Models::ObjectRandoms;
 using Client::Models::ObjectState;
 using Client::Tables::FirstModelOf;
 using Client::Tables::ItemGroup;
+using Client::Tables::ModelSlot;
 namespace ItemModels = Client::Tables::ItemModels;
 
 constexpr ObjectRandoms Sevens{7, 7};
@@ -42,15 +44,16 @@ struct Emulated
     float v;
 };
 
-ObjectState StateOf(std::int32_t model, Client::Core::Duration clock, ObjectRandoms randoms)
+ObjectState StateOf(ModelSlot model, Client::Core::Duration clock, ObjectRandoms randoms)
 {
-    return ItemObjectOf(static_cast<std::int16_t>(model), clock, randoms).state;
+    return ItemObjectOf(model, clock, randoms).state;
 }
 
 void ExpectEmulated(const Emulated& row, int milliseconds)
 {
     constexpr float Rounding = 1e-5f;
-    const ObjectState state = StateOf(row.type, std::chrono::milliseconds{milliseconds}, Sevens);
+    const ObjectState state =
+        StateOf(Client::Tables::SignedModelSlot(row.type), std::chrono::milliseconds{milliseconds}, Sevens);
     EXPECT_EQ(state.hiddenMesh, row.hidden) << std::hex << row.type;
     EXPECT_EQ(state.blendMesh, row.blend) << std::hex << row.type;
     EXPECT_NEAR(state.light, row.light, Rounding) << std::hex << row.type;
@@ -116,8 +119,8 @@ TEST(ItemObjectTest, SomeTakeTheirUVOrTheirLightFromRand)
 // the Wings of Spirit and the Rena 0.5, the Small Healing Potion 1 and the Scroll of Poison 0.7.
 TEST(ItemObjectTest, ItsScaleGoesByGroupWithFourExceptions)
 {
-    const auto scale = [](std::int16_t model) { return ItemObjectOf(model, {}, {}).scale; };
-    const auto before = [](std::int16_t model) { return static_cast<std::int16_t>(model - 1); };
+    const auto scale = [](ModelSlot model) { return ItemObjectOf(model, {}, {}).scale; };
+    const auto before = [](ModelSlot model) { return ModelSlot{Number(model) - 1}; };
     EXPECT_EQ(scale(ItemModels::WingsOfSpirit), 0.5f);
     EXPECT_EQ(scale(ItemModels::Rena), 0.5f);
     EXPECT_EQ(scale(ItemModels::SmallHealingPotion), 1.0f);
@@ -138,7 +141,7 @@ TEST(ItemObjectTest, OnlyFourModelsDrawRand)
     EXPECT_EQ(ItemObjectRandomCount(ItemModels::LegendaryShield), 2u);
     std::size_t total = 0;
     for (std::int32_t model = 0; model <= 0x7fff; ++model)
-        total += ItemObjectRandomCount(static_cast<std::int16_t>(model));
+        total += ItemObjectRandomCount(ModelSlot{model});
     EXPECT_EQ(total, 6u);
 }
 
@@ -147,7 +150,7 @@ TEST(ItemObjectTest, DrawingTheObjectTakesItsRandFromTheCrt)
 {
     constexpr std::uint32_t Seed = 0x607b60;
     const auto clock = std::chrono::milliseconds{1000};
-    for (const std::int16_t model : {ItemModels::LegendaryShield, ItemModels::LightningSword, ItemModels::Blade})
+    for (const ModelSlot model : {ItemModels::LegendaryShield, ItemModels::LightningSword, ItemModels::Blade})
     {
         CrtRandom random(Seed);
         CrtRandom expected(Seed);
@@ -155,8 +158,9 @@ TEST(ItemObjectTest, DrawingTheObjectTakesItsRandFromTheCrt)
         for (std::size_t index = 0; index < ItemObjectRandomCount(model); ++index)
             randoms[index] = expected.Next();
 
-        EXPECT_EQ(DrawItemObject(model, clock, random).state, ItemObjectOf(model, clock, randoms).state) << model;
-        EXPECT_EQ(random.State(), expected.State()) << model;
+        EXPECT_EQ(DrawItemObject(model, clock, random).state, ItemObjectOf(model, clock, randoms).state)
+            << Number(model);
+        EXPECT_EQ(random.State(), expected.State()) << Number(model);
     }
 }
 } // namespace

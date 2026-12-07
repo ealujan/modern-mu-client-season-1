@@ -36,6 +36,7 @@
 #include "Models/TextureMetadata.h"
 #include "Models/ModelId.h"
 #include "Kernel/WorldMap.h"
+#include "Tables/ModelSlot.h"
 #include "WorldObjects/WorldObjectsDrawing.h"
 #include "Particles/SpriteDrawing.h"
 #include "Kernel/StepTime.h"
@@ -296,9 +297,9 @@ Core::Expected<void, std::string> SelectionWorld::StepEffects(Kernel::WorldState
         .publishAction =
             [&world](std::uint16_t type, std::uint8_t action)
         {
-            auto placement = world.ModelPlacement(type);
+            auto placement = world.ModelPlacement(Tables::ModelSlot{type});
             placement.action = action;
-            world.PlaceModel(type, placement);
+            world.PlaceModel(Tables::ModelSlot{type}, placement);
         },
         .soundAt = [&world](Audio::SoundId id, const glm::vec3& origin) { world.RequestSound(id, origin); }};
     if (auto stepped = StepTheEffectTable(world, cloth.random, m_models, worldClock, services); !stepped.HasValue())

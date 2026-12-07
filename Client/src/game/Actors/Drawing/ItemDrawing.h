@@ -11,6 +11,7 @@
 #include "Models/Pose.h"
 #include "Models/Skinning.h"
 #include "Actors/Drawing/CharacterDrawing.h"
+#include "Tables/ModelSlot.h"
 
 #include <glm/ext/vector_float2.hpp>
 #include <glm/ext/vector_float3.hpp>
@@ -134,7 +135,7 @@ DrawSkeletonBody(Render::ModelBatch& batch, const Models::IModelLibrary& models,
 // parts loop sets it on its own parts, and 0x60dbe0 leaves it at 0), so its skin_ mesh goes with skin 0. Without the
 // model it draws nothing, like a part. `models` poses the body (0x20a) and `angelModels` has 0x1f7, with the textures
 // of its load. With the alpha at 0.01 or below it does not pose either.
-inline constexpr std::uint16_t ChaosCastleBodyModel = 0x1f7;
+inline constexpr Tables::ModelSlot ChaosCastleBodyModel{0x1f7};
 [[nodiscard]] Core::Expected<void, std::string>
 DrawChaosCastleBody(Render::ModelBatch& batch, const Models::IModelLibrary& models,
                     const Models::IModelLibrary& angelModels, const DrawnCharacter& character,

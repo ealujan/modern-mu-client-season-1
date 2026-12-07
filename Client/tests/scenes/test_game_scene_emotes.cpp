@@ -6,6 +6,7 @@
 #include "Core/Expected.h"
 #include "Tables/PlayerModels.h"
 #include "Tables/TextTable.h"
+#include "Tables/ModelSlot.h"
 #include "Input/InputEvent.h"
 #include "Input/InputState.h"
 #include "Network/Packet.h"
@@ -69,7 +70,8 @@ TEST(GameSceneEmoteTest, ATransformedHeroSendsBothActionsAndTheChatBeforeTheFirs
     Client::Session::ModuleStates states;
     Client::Models::ClothWorld cloth;
     Client::FrontEnd::SingleModelLibrary models;
-    models.Set(Client::Tables::PlayerSkeletonModel, {}, Client::Tests::PlayerActionsSkeleton(), {});
+    models.Set(Client::Tables::Word(Client::Tables::PlayerSkeletonModel), {}, Client::Tests::PlayerActionsSkeleton(),
+               {});
     const std::filesystem::path dataRoot = Client::Tests::RepoDataDir();
     const Client::Tables::TextTable texts = Client::Tests::MakeTextTable(Client::Tests::ChatTexts());
     LetterMeasure letters;

@@ -12,6 +12,7 @@
 #include "Render/TextureSlot.h"
 #include "Kernel/ActorState.h"
 #include "Tables/AddedEmotes.h"
+#include "Tables/ModelSlot.h"
 
 #include "support/Bytes.h"
 #include "support/PlayerActors.h"
@@ -50,7 +51,7 @@ public:
     }
     const Client::Models::Skeleton* SkeletonOf(Client::Models::ModelId model) const override
     {
-        if (model.Value() == Client::Tables::PlayerSkeletonModel)
+        if (model == Client::Tables::ModelIdOf(Client::Tables::PlayerSkeletonModel))
             return &player;
         return model.Value() == TransformedModel ? &transformed : nullptr;
     }

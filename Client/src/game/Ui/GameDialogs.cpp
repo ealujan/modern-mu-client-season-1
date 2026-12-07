@@ -41,7 +41,7 @@ constexpr DialogButton LuckFirstButton{.state = 1, .x = 0x16, .y = 0x5c, .width 
 constexpr DialogButton LuckSecondButton{.state = 3, .x = 0x52, .y = 0x5c, .width = 0x31, .height = 0x10};
 constexpr DialogButton LuckThirdButton{.state = 5, .x = 0x8e, .y = 0x5c, .width = 0x31, .height = 0x10};
 // 0x63364e..0x6336b8: the fruit and, by its level 0 to 4 (the table at 0x633888), its name texts.
-constexpr std::uint16_t Fruit = static_cast<std::uint16_t>(Codes::Fruit);
+constexpr Tables::ItemCode Fruit = Codes::Fruit;
 constexpr std::array<std::int64_t, 5> FruitNameTexts{168, 169, 167, 166, 1900};
 // 0x6336d4: the text the 0xa8 puts after the name.
 constexpr std::int64_t LuckText = 1901;
@@ -162,7 +162,7 @@ Core::Expected<void, std::string> WriteTheItemName(DialogBoxState& box, const Ta
                                                    const Kernel::ItemState& item)
 {
     std::string name;
-    if (const std::uint32_t level = LevelOf(item); item.id == Fruit && level < FruitNameTexts.size())
+    if (const std::uint32_t level = LevelOf(item); Tables::ItemCode{item.id} == Fruit && level < FruitNameTexts.size())
     {
         auto read = TextOf(texts, FruitNameTexts[level], "0x633670");
         if (!read.HasValue())

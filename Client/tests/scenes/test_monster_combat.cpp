@@ -9,6 +9,7 @@
 #include "Tables/ItemSetTables.h"
 #include "Tables/ItemTable.h"
 #include "Tables/TextTable.h"
+#include "Tables/ModelSlot.h"
 #include "Protocol/Combat/Combat.h"
 #include "Protocol/Movement/Movement.h"
 #include "Protocol/Actors/Viewport.h"
@@ -129,7 +130,7 @@ public:
     }
     [[nodiscard]] const Client::Models::Skeleton* SkeletonOf(Client::Models::ModelId model) const override
     {
-        return model.Value() == PlayerSkeletonModel ? &skeleton : nullptr;
+        return model == Client::Tables::ModelIdOf(PlayerSkeletonModel) ? &skeleton : nullptr;
     }
     [[nodiscard]] std::span<const Client::Render::TextureSlot>
     MeshTextures(Client::Models::ModelId /*model*/) const override

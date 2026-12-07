@@ -4,6 +4,7 @@
 #include "Crt/CrtRandom.h"
 #include "Tables/QuestTable.h"
 #include "Tables/DialogTable.h"
+#include "Tables/ItemCode.h"
 #include "Tables/TextTable.h"
 #include "Kernel/ActorState.h"
 #include "Kernel/OwnCharacterRecord.h"
@@ -42,7 +43,7 @@ constexpr std::uint32_t Seed = 0x5eed;
 // An own record closed down to 0 spends 3848 rand() (0x40b4d0).
 constexpr int OwnRecordClose = 0xf08;
 // Quest 0's made-up scroll.
-constexpr std::int32_t ScrollType = 14 * 0x200 + 23;
+constexpr Client::Tables::ItemCode ScrollType = Client::Tables::ItemCodes::ScrollOfTheEmperor;
 
 void PutText(std::array<char, Client::Tables::DialogTextSize>& text, std::string_view value)
 {
@@ -112,7 +113,7 @@ struct Quests
     void GiveTheScroll(std::size_t cell, std::uint32_t level)
     {
         Client::Kernel::ItemState& item = world.Inventory().cells[cell];
-        item.id = static_cast<std::uint16_t>(ScrollType);
+        item.id = Client::Tables::Word(ScrollType);
         item.occupied = 1;
         item.scalar1Low = level << 3;
     }
@@ -165,9 +166,9 @@ TEST(Quests, MissingItemsCountTheOccupiedCellsOfTheTypeAndLevel)
     EXPECT_EQ(Client::Quests::MissingQuestItems(inventory, ScrollType, 2, 1), 1);
     EXPECT_EQ(Client::Quests::MissingQuestItems(inventory, ScrollType, 2, -1), 0);
     EXPECT_EQ(Client::Quests::MissingQuestItems(inventory, ScrollType, 1, 0), 0);
-    EXPECT_EQ(Client::Quests::MissingQuestItems(inventory, ScrollType + 1, 3, -1), 3);
+    EXPECT_EQ(Client::Quests::MissingQuestItems(inventory, Client::Tables::ItemCodes::BrokenSword, 3, -1), 3);
     // A count of 0 with none gives 0; with one, too (it reaches the count).
-    EXPECT_EQ(Client::Quests::MissingQuestItems(inventory, ScrollType + 1, 0, -1), 0);
+    EXPECT_EQ(Client::Quests::MissingQuestItems(inventory, Client::Tables::ItemCodes::BrokenSword, 0, -1), 0);
 }
 
 TEST(Quests, TheListOfTheA0CopiesTheStatesAndFindsTheFirstUnfinished)

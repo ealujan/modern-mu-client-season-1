@@ -4,6 +4,7 @@
 #include "Core/Expected.h"
 #include "Math/X87.h"
 
+#include "Tables/ModelSlot.h"
 #include "Tables/PlayerModels.h"
 #include "Math/HalfLifeMath.h"
 #include "Math/OriginalRotation.h"
@@ -58,7 +59,7 @@ using Math::F32;
 Trail PlayerTrail(const Kernel::ActorState& actor, Trail trail)
 {
     const std::uint8_t action = actor.animation.action;
-    const int model = trail.model;
+    const Tables::ModelSlot model{trail.model};
     trail.mode = 1;
     if (action == 0x84 || action == 0x85 || action == 0x4c)
         trail.type = 2;
@@ -120,7 +121,8 @@ Trail MonsterTrail(const Kernel::ActorState& actor, Trail trail)
             trail.model = 0;
         }
     }
-    else if (trail.model < FirstModelOf(ItemGroup::Swords) || trail.model >= FirstModelOf(ItemGroup::Axes))
+    else if (Tables::ModelSlot{trail.model} < FirstModelOf(ItemGroup::Swords) ||
+             Tables::ModelSlot{trail.model} >= FirstModelOf(ItemGroup::Axes))
         trail.mode = 0;
     return trail;
 }
@@ -128,19 +130,20 @@ Trail MonsterTrail(const Kernel::ActorState& actor, Trail trail)
 Trail TrailOf(const Kernel::ActorState& actor)
 {
     const bool left = actor.animation.action == 0x25 || actor.animation.action == 0x26;
-    const std::size_t hand = actor.type == Tables::PlayerSkeletonModel && left ? 1 : 0;
+    const std::size_t hand = Tables::IsPlayerType(actor.type) && left ? 1 : 0;
     Trail trail{.model = static_cast<std::int16_t>(actor.hands[hand].model),
                 .level = actor.hands[hand].level,
                 .firstHand = hand,
                 .secondHand = hand};
-    return actor.type == Tables::PlayerSkeletonModel ? PlayerTrail(actor, trail) : MonsterTrail(actor, trail);
+    return Tables::IsPlayerType(actor.type) ? PlayerTrail(actor, trail) : MonsterTrail(actor, trail);
 }
 
 // 0x4fd2e4..0x4fd3a4: the red weapon prevails over level 99 and over the ribbon type.
 glm::vec3 LightOf(const Trail& trail)
 {
-    if (trail.model == ItemModels::DoubleBlade || trail.model == ItemModels::ChaosDragonAxe ||
-        trail.model == ItemModels::BillOfBalrog)
+    if (Tables::ModelSlot{trail.model} == ItemModels::DoubleBlade ||
+        Tables::ModelSlot{trail.model} == ItemModels::ChaosDragonAxe ||
+        Tables::ModelSlot{trail.model} == ItemModels::BillOfBalrog)
         return {1.0f, 0.2f, 0.2f};
     if (trail.level == 99)
         return {0.3f, 0.2f, 1.0f};
@@ -192,9 +195,9 @@ Result Append(Kernel::ActorState& actor, const Trail& trail, const glm::vec3& fi
     return {};
 }
 
-bool SingleSample(const Kernel::ActorState& actor, int model)
+bool SingleSample(const Kernel::ActorState& actor, Tables::ModelSlot model)
 {
-    if (actor.type != Tables::PlayerSkeletonModel)
+    if (!Tables::IsPlayerType(actor.type))
         return actor.type != 0x194 && actor.type != 0x195 && actor.type != 0x197;
     return model == ItemModels::Katana || model == ItemModels::Gladius || model == ItemModels::SwordOfSalamander ||
            model == ItemModels::LegendarySword || model == ItemModels::SerpentSpear;
@@ -237,7 +240,7 @@ Core::Expected<std::array<glm::vec3, 2>, std::string> SampledPoints(Kernel::Acto
 std::array<glm::vec3, 2> DrawnPoints(const Kernel::ActorState& actor, const Trail& trail,
                                      const CharacterStepContext& context)
 {
-    const Kernel::SharedModelPlacement placement = context.world.ModelPlacement(actor.type);
+    const Kernel::SharedModelPlacement placement = context.world.ModelPlacement(Tables::ModelSlot{actor.type});
     const auto offsets = OffsetsOf(trail.mode);
     return {Math::OriginalTransformPosition(
                 Math::OriginalMatrixOf(BoneOf(actor.bodyPose, actor.hands[trail.firstHand].bone)), offsets[0],
@@ -250,12 +253,12 @@ std::array<glm::vec3, 2> DrawnPoints(const Kernel::ActorState& actor, const Trai
 Result SampleRibbon(Kernel::ActorState& actor, const Trail& trail, const Models::Skeleton& skeleton,
                     const CharacterStepContext& context)
 {
-    const Kernel::SharedModelPlacement placement = context.world.ModelPlacement(actor.type);
+    const Kernel::SharedModelPlacement placement = context.world.ModelPlacement(Tables::ModelSlot{actor.type});
     if (placement.action >= skeleton.actions.size())
         return Core::Unexpected(std::string("0x4fd487: la acción compartida de la estela pasa su tabla"));
     const auto& speeds = context.actionSpeeds != nullptr ? *context.actionSpeeds : context.world.ActionSpeeds();
     const float base = skeleton.actions[placement.action].speed;
-    const float speed = actor.type == Tables::PlayerSkeletonModel ? speeds.Speed(placement.action, base) : base;
+    const float speed = Tables::IsPlayerType(actor.type) ? speeds.Speed(placement.action, base) : base;
     float frame = F32(static_cast<double>(actor.animation.frame) - speed);
     const float step = F32(static_cast<double>(speed) * SampleStep);
     for (int sample = 0; sample < TrailSamples; ++sample)
@@ -280,7 +283,7 @@ Core::Expected<void, std::string> EmitWeaponTrail(Kernel::ActorState& actor, con
     const Trail trail = TrailOf(actor);
     if (trail.mode == 0)
         return {};
-    if (!SingleSample(actor, trail.model))
+    if (!SingleSample(actor, Tables::ModelSlot{trail.model}))
     {
         if (skeleton == nullptr)
             return Core::Unexpected(std::string("0x4fd482: falta el modelo de la estela"));
@@ -302,7 +305,7 @@ Core::Expected<void, std::string> FollowWeaponTrail(Kernel::ActorState& actor, c
     if (ribbon == ribbons.end())
         return {};
     std::array<glm::vec3, 2> points{};
-    if (SingleSample(actor, trail.model))
+    if (SingleSample(actor, Tables::ModelSlot{trail.model}))
         points = DrawnPoints(actor, trail, context);
     else
     {

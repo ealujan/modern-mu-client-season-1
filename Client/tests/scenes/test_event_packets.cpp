@@ -20,6 +20,7 @@
 #include "Effects/ModelEffects.h"
 #include "Tables/DialogTable.h"
 #include "Tables/TextTable.h"
+#include "Tables/ModelSlot.h"
 #include "Network/Delivery.h"
 #include "Network/Packet.h"
 #include "Protocol/Events/Events.h"
@@ -197,7 +198,7 @@ public:
 
     [[nodiscard]] const Client::Models::Skeleton* SkeletonOf(Client::Models::ModelId model) const override
     {
-        if (model.Value() == Client::Tables::PlayerSkeletonModel)
+        if (model == Client::Tables::ModelIdOf(Client::Tables::PlayerSkeletonModel))
             return &m_player;
         return model.Value() == TransformedModel ? &transformed : nullptr;
     }
@@ -247,7 +248,7 @@ protected:
             action.keyCount = 4;
         world.SetHero(0);
         Hero().alive = true;
-        Hero().type = Client::Tables::PlayerSkeletonModel;
+        Hero().type = Client::Tables::Word(Client::Tables::PlayerSkeletonModel);
         Hero().key = 0x0123;
     }
 
@@ -1125,7 +1126,7 @@ TEST_F(EventPacketsTest, TheBloodCastlePlayStateTurnsThePlayersAndGivesTheWeapon
         States().events.eventObject = EventMapObject{.kind = EventMapKind::BloodCastle};
         Client::Kernel::ActorState& other = world.Actors()[7];
         other.alive = true;
-        other.type = Client::Tables::PlayerSkeletonModel;
+        other.type = Client::Tables::Word(Client::Tables::PlayerSkeletonModel);
         other.key = 0x0456;
         other.byte360 = 3;
         Client::Kernel::ActorState& monster = world.Actors()[8];

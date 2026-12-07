@@ -7,6 +7,7 @@
 #include "Data/Models/Model.h"
 #include "Data/Models/ModelFiles.h"
 #include "Tables/ModelLoadCalls.h"
+#include "Tables/ModelSlot.h"
 #include "Tables/ModelTextureCalls.h"
 #include "Tables/PlayerModels.h"
 #include "Data/Textures/Sampling.h"
@@ -129,8 +130,9 @@ GameModels::LoadModelTables(const std::filesystem::path& dataRoot,
                 continue;
             }
             Data::Models::Model model = std::move(loaded).Value();
-            auto skeleton = file.model == Tables::PlayerSkeletonModel ? Assets::MakePlayerSkeleton(model, m_addedEmotes)
-                                                                      : Models::MakeSkeleton(model);
+            auto skeleton = Tables::ModelSlot{file.model} == Tables::PlayerSkeletonModel
+                                ? Assets::MakePlayerSkeleton(model, m_addedEmotes)
+                                : Models::MakeSkeleton(model);
             std::optional<Models::Skeleton> made;
             if (skeleton.HasValue())
                 made = std::move(skeleton).Value();
@@ -168,7 +170,8 @@ Core::Expected<void, std::string> GameModels::LoadResources(const std::filesyste
     // 0x6117fd..0x611847: the end of 0x60ff50 takes the shine off five item meshes.
     for (const Tables::ModelMesh& marked : Tables::MeshesWithoutShine)
     {
-        if (LoadedModel* item = m_models.Find(marked.model); item != nullptr && marked.mesh < item->meshes.size())
+        if (LoadedModel* item = m_models.Find(Tables::ModelIdOf(marked.model).Value());
+            item != nullptr && marked.mesh < item->meshes.size())
             item->meshes[marked.mesh].shines = false;
     }
     m_slots.SetNext(PlayerTexturesStart);

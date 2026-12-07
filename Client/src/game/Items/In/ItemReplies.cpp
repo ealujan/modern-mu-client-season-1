@@ -7,6 +7,7 @@
 
 #include "Core/Expected.h"
 #include "Crt/CrtRandom.h"
+#include "Tables/ItemCode.h"
 #include "Tables/PlayerModels.h"
 #include "Protocol/Items/FloorItems.h"
 #include "Protocol/Items/Inventory.h"
@@ -355,7 +356,7 @@ Core::Expected<void, std::string> ApplyDropResult(const Protocol::Items::DropRes
         const Models::LogicalAccess own(world.OwnRecordDepth(), context.random, Models::OwnRecordCloseRandoms);
         ItemState& item = world.OwnCharacter().equipment.at(place);
         // 0x4d11b8..0x4d11df: the raven of +0x430.
-        if (place == LeftHandSlot && item.id == DarkRaven)
+        if (place == LeftHandSlot && Tables::ItemCode{item.id} == DarkRaven)
             hero.darkSpirit.reset();
         // 0x4d11e8..0x4d11f5: unlike 0x5bd750, +0x3c at 0 and +0x44's notice at 0.
         item.id = Kernel::EmptyOwnItemId;
@@ -382,7 +383,7 @@ Core::Expected<void, std::string> ApplyEquipmentChange(const Protocol::Items::Eq
     // 0x5139f0 with 0x5110d0's index (400 with none, which exists in the 401 array) checks the type (+2) and, if it is
     // not a player, returns without touching anything (0x513a12).
     const std::size_t index = Kernel::ActorWithKey(resources.world, change.key);
-    if (resources.world.Actors()[index].type != Tables::PlayerSkeletonModel)
+    if (!Tables::IsPlayerType(resources.world.Actors()[index].type))
         return {};
     return Actors::ApplyCharacterSet(index, change.equipment, resources, helpers);
 }

@@ -39,7 +39,7 @@ const Kernel::ActorItemPart& ComparedPart(const Kernel::ActorState& actor, std::
 Core::Expected<ActorStopResult, std::string> ApplyTheClassParts(Kernel::ActorState& actor, const ActorStopContext& stop)
 {
     // 0x513107: CMP word [esi+2], 0x20a.
-    if (actor.type != Tables::PlayerSkeletonModel)
+    if (!Tables::IsPlayerType(actor.type))
         return ActorStopResult{};
     ActorStopResult result;
     const std::uint8_t action = actor.animation.action;

@@ -3,6 +3,7 @@
 #include "Core/Expected.h"
 #include "Crt/CrtRandom.h"
 #include "Kernel/CharacterClass.h"
+#include "Tables/ModelSlot.h"
 #include "Tables/PlayerModels.h"
 #include "Models/Animation.h"
 #include "Models/IModelLibrary.h"
@@ -19,14 +20,14 @@ namespace Client::Skills
 {
 namespace
 {
-constexpr std::uint16_t UniriaModel = static_cast<std::uint16_t>(Tables::ItemModels::HornOfUnilia);
-constexpr std::uint16_t DinorantModel = static_cast<std::uint16_t>(Tables::ItemModels::HornOfDinorant);
-constexpr std::uint16_t FenrirModel = static_cast<std::uint16_t>(Tables::ItemModels::HornOfDoom);
+constexpr Tables::ModelSlot UniriaModel = Tables::ItemModels::HornOfUnilia;
+constexpr Tables::ModelSlot DinorantModel = Tables::ItemModels::HornOfDinorant;
+constexpr Tables::ModelSlot FenrirModel = Tables::ItemModels::HornOfDoom;
 
 // 0x4f52b5..0x4f52c3: the mount of +0x318 outside the safe zone (+0x3e2).
-bool Riding(const Kernel::ActorState& actor, std::uint16_t mount)
+bool Riding(const Kernel::ActorState& actor, Tables::ModelSlot mount)
 {
-    return actor.pet.model == mount && actor.safeZone == 0;
+    return Tables::ModelSlot{actor.pet.model} == mount && actor.safeZone == 0;
 }
 } // namespace
 
@@ -34,7 +35,7 @@ Core::Expected<void, std::string> SetTheActorAction(Kernel::ActorState& actor, s
                                                     const Combat::ActorCombatContext& context)
 {
     const Models::Skeleton* skeleton = nullptr;
-    if (actor.type == Tables::PlayerSkeletonModel)
+    if (Tables::IsPlayerType(actor.type))
         skeleton = context.playerSkeleton;
     else if (context.models != nullptr)
         skeleton = context.models->SkeletonOf(Models::ModelId{actor.type});
@@ -46,7 +47,7 @@ Core::Expected<void, std::string> SetTheActorAction(Kernel::ActorState& actor, s
 
 Core::Expected<void, std::string> SetTheHitAction(Kernel::ActorState& actor, const Combat::ActorCombatContext& context)
 {
-    if (actor.type != Tables::PlayerSkeletonModel)
+    if (!Tables::IsPlayerType(actor.type))
     {
         // 0x4f5334..0x4f5369: IDIV of byte +0x38f by 3.
         const std::uint8_t action = actor.attackCount % 3 == 0 ? std::uint8_t{3} : std::uint8_t{4};

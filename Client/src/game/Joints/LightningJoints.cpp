@@ -9,6 +9,7 @@
 #include "Kernel/DrawTailState.h"
 #include "Joints/JointFamilies.h"
 #include "Joints/JointKernels.h"
+#include "Tables/ModelSlot.h"
 #include "Tables/PlayerBones.h"
 #include "Kernel/WorldState.h"
 #include "Math/Ftol.h"
@@ -305,7 +306,7 @@ Core::Expected<float, std::string> Turn(Kernel::JointState& joint, const glm::ve
         if (services == nullptr || services->world == nullptr)
             return Core::Unexpected(std::string("0x536b1d: faltan los modelos compartidos del joint 0x614/0xc"));
         constexpr glm::vec3 Below{0.0f, -100.0f, 0.0f}; // 0x536b0f, 0xc2c80000
-        const auto placement = services->world->ModelPlacement(owner->type);
+        const auto placement = services->world->ModelPlacement(Tables::ModelSlot{owner->type});
         joint.position =
             Math::OriginalTransformPosition(Math::OriginalMatrix{}, Below, placement.scale, placement.origin);
         return services->startDeltaY;

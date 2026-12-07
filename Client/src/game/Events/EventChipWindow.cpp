@@ -125,7 +125,7 @@ constexpr std::int32_t CloseSize = 0x18;
 constexpr std::int32_t CloseMouseUpdateTimeMax = 6;
 
 // The Rena and the stone (14/21, level 0 and 1) that windows 1 and 2 count and register.
-constexpr std::uint16_t ChipItem = static_cast<std::uint16_t>(Tables::ItemCodes::Rena);
+constexpr Tables::ItemCode ChipItem = Tables::ItemCodes::Rena;
 constexpr std::int32_t StoneLevel = 1;
 // 0x5f70c7: the +4 of the models of windows 2 and 4.
 constexpr std::uint32_t StoneModelLevel = 0xf;
@@ -134,7 +134,8 @@ constexpr float ItemModelLeft = 540.0f;
 constexpr float ChipModelTop = 298.0f;
 constexpr float StoneModelTop = 333.0f;
 // 0x5e6d16: 0x558740(−1, −1), the free slots.
-constexpr std::int32_t AnyItem = -1;
+constexpr Tables::ItemCode FreeSlot = Tables::SignedNoItem;
+constexpr std::int32_t AnyLevel = -1;
 
 // Text.bmd (the address − 0x76bd1dc, over 300).
 constexpr std::uint16_t TitleNpc = 0xec;
@@ -216,7 +217,7 @@ Result StepTheSerialNumber(const Ui::GameUiContext& context)
     if (!InBox(context.mouseX, context.mouseY, left, top, ButtonWidth, ChipButtonHeight) ||
         !context.world.Mouse().releasedClick)
         return {};
-    if (CountInventoryItems(context.world.Inventory(), AnyItem, AnyItem) == 0)
+    if (CountInventoryItems(context.world.Inventory(), FreeSlot, AnyLevel) == 0)
     {
         auto text = TextOf(context.texts, InventoryFullText, "0x5e6d22");
         if (!text.HasValue())
@@ -633,12 +634,12 @@ Core::Expected<void, std::string> DrawTheEventChipWindow(Ui::GameHudContext& con
 Core::Expected<void, std::string> DrawTheEventChipItems(Ui::GameHudContext& context)
 {
     const std::int32_t window = context.world.Panels().field78abb00;
-    std::int32_t type = ChipItem;
+    Tables::ItemCode type{ChipItem};
     std::uint32_t level = 0;
     if (window == StoneChipWindow || window == MutoNumberWindow)
         level = StoneModelLevel;
     else if (window == FifthWindow)
-        type = 0;
+        type = Tables::ItemCode{0};
     auto box = Items::ItemSizeOf(context, type, "0x5f70e7");
     if (!box.HasValue())
         return Core::Unexpected(std::move(box).Error());

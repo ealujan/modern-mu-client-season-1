@@ -4,8 +4,10 @@
 #include "Core/IClock.h"
 #include "Core/PixelSize.h"
 #include "GameApi.h"
+#include "Tables/ItemCode.h"
 #include "Tables/ItemTable.h"
 #include "Render/CanvasTransform.h"
+#include "Tables/ModelSlot.h"
 #include "Render/Pass3D.h"
 #include "Kernel/GameProjection.h"
 #include "Ui/Widget.h"
@@ -71,14 +73,14 @@ struct UiItemBox
 // 0x225 and 0xa24) and with 0x2246 and 0x2247.
 struct UiItemCall
 {
-    std::int32_t model = 0;
+    Tables::ModelSlot model{};
     std::int32_t level = 0;
 };
 
 // 0x5e1d6c..0x5e2267: the model and the level by the type and +4 (`level`, in 32 bits: the >> 3 signed and
 // unmasked, the & ~7 unsigned). Without a value, 0x5e1480 returns without calling 0x5e0720 (0x1a13 with the step
 // outside 0 to 2, 0x1c17 and 0x1c18 outside 0 to 1 and 0x1a14 outside 0 to 3).
-[[nodiscard]] GAME_API std::optional<UiItemCall> UiItemCallOf(std::int32_t type, std::uint32_t level);
+[[nodiscard]] GAME_API std::optional<UiItemCall> UiItemCallOf(Tables::ItemCode type, std::uint32_t level);
 
 // 0x5e1486..0x5e14e5: the item is under the mouse (the integers at 0x7d3682c and 0x7d36828, in 640 × 480) if nobody
 // has an item in the cursor (0x7879fbc at 0) or with `always`, and x ≤ mx < x + w and y ≤ my < y + h on the x87.
@@ -88,7 +90,7 @@ struct UiItemCall
 // 0x5e14e9..0x5e1d69: the box point 0x5e1480 passes to 0x620480: x + w · kx and y + h · ky on the x87 with the
 // factors of the type's table (and the level's in some), truncated with _ftol. With a step the table does not have
 // (0x1a13, 0x1a14, 0x1a0b and 0x1c15), the corner.
-[[nodiscard]] GAME_API Core::Expected<glm::ivec2, std::string> UiItemAnchor(std::int32_t type, std::uint32_t level,
+[[nodiscard]] GAME_API Core::Expected<glm::ivec2, std::string> UiItemAnchor(Tables::ItemCode type, std::uint32_t level,
                                                                             const UiItemBox& box);
 
 // What 0x5e0720 builds before the pose.
@@ -182,12 +184,12 @@ GAME_API void CloseUiItemPass(UiItemResources& resources);
 // them, it takes the same rand() without drawing. With some types and levels it draws nothing and takes none. The
 // 0x1a18 stops before its joints (0x530860).
 [[nodiscard]] GAME_API Core::Expected<void, std::string> DrawUiItem(Ui::GameHudContext& context, const UiItemBox& box,
-                                                                    std::int32_t type, std::uint32_t level,
+                                                                    Tables::ItemCode type, std::uint32_t level,
                                                                     std::uint8_t excellent, std::uint8_t set,
                                                                     bool always);
 
 // Item.bmd +0x24 and +0x25 of the type: the cells wide and tall, each times 20 (0x6b86d0) on the x87 with the fstp,
 // into the box's width and height (x and y at 0). Without Item.bmd or the type, the error with `where`.
 [[nodiscard]] GAME_API Core::Expected<UiItemBox, std::string> ItemSizeOf(const Ui::GameHudContext& context,
-                                                                         std::int32_t type, std::string_view where);
+                                                                         Tables::ItemCode type, std::string_view where);
 } // namespace Client::Items

@@ -12,6 +12,7 @@
 #include "Assets/ModelIds.h"
 #include "Protocol/Items/InventoryList.h"
 #include "Tables/ItemCode.h"
+#include "Tables/ModelSlot.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -96,10 +97,10 @@ Core::Expected<void, std::string> ShowThePet(Kernel::WorldState& world, std::siz
                                              const IViewportHooks& hooks)
 {
     Kernel::ActorState& actor = world.Actors()[index];
-    constexpr std::uint16_t Dinorant = static_cast<std::uint16_t>(ItemModels::HornOfDinorant);
-    constexpr std::uint16_t GuardianAngelHelper = static_cast<std::uint16_t>(ItemModels::GuardianAngel);
-    constexpr std::uint16_t UniriaHelper = 0xc6;
-    constexpr std::uint16_t DinorantHelper = 0x110;
+    constexpr Tables::ModelSlot Dinorant = ItemModels::HornOfDinorant;
+    constexpr Tables::ModelSlot GuardianAngelHelper = ItemModels::GuardianAngel;
+    constexpr Tables::ModelSlot UniriaHelper = Assets::Rider01Model;
+    constexpr Tables::ModelSlot DinorantHelper = Assets::Rider02Model;
     if (item.type == Protocol::Items::NoInventoryItem)
     {
         actor.pet.model = Kernel::NoItemModel;
@@ -108,11 +109,11 @@ Core::Expected<void, std::string> ShowThePet(Kernel::WorldState& world, std::siz
         return {};
     }
     actor.pet.model = ModelOf(item.type);
-    actor.previousHad1c15 = actor.pet.model == Dinorant;
+    actor.previousHad1c15 = Tables::ModelSlot{actor.pet.model} == Dinorant;
     actor.pet.level = 0;
-    constexpr std::uint16_t FirstPet = static_cast<std::uint16_t>(FirstCodeOf(ItemGroup::Helpers));
-    std::uint16_t helper = 0;
-    switch (item.type - FirstPet)
+    constexpr Tables::ItemCode FirstPet = FirstCodeOf(ItemGroup::Helpers);
+    Tables::ModelSlot helper{};
+    switch (item.type - Number(FirstPet))
     {
     case 0:
         helper = GuardianAngelHelper;
@@ -129,9 +130,9 @@ Core::Expected<void, std::string> ShowThePet(Kernel::WorldState& world, std::siz
     case 0x25:
     {
         // 0x4c879a..0x4c87ca: Fenrir, with the excellent bits (& 0x3f) at +0x31b.
-        constexpr std::uint16_t RedFenrir = 0x14a;
-        constexpr std::uint16_t BlueFenrir = 0x14c;
-        constexpr std::uint16_t OtherFenrir = 0x14b;
+        constexpr Tables::ModelSlot RedFenrir = Assets::FirstFenrirModel;
+        constexpr Tables::ModelSlot BlueFenrir = Assets::ThirdFenrirModel;
+        constexpr Tables::ModelSlot OtherFenrir = Assets::SecondFenrirModel;
         actor.pet.flags1b = item.excellent;
         helper = item.excellent == 1 ? RedFenrir : item.excellent == 2 ? BlueFenrir : OtherFenrir;
         break;
@@ -139,7 +140,7 @@ Core::Expected<void, std::string> ShowThePet(Kernel::WorldState& world, std::siz
     default:
         return {};
     }
-    return hooks.CreateTheHelper(helper, actor.position, index);
+    return hooks.CreateTheHelper(Tables::Word(helper), actor.position, index);
 }
 } // namespace
 

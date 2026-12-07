@@ -14,6 +14,7 @@
 #include "Models/Pose.h"
 #include "Models/Skeleton.h"
 #include "Models/Skinning.h"
+#include "Tables/ModelSlot.h"
 
 #include <glm/ext/vector_float2.hpp>
 #include <glm/ext/vector_float3.hpp>
@@ -144,12 +145,12 @@ Core::Expected<void, std::string> PoseWorldModel(Kernel::WorldState& world, Asse
         return {};
     if (faunaModels == nullptr)
         return Core::Unexpected(std::string("0x4eb860: no fauna models (0x5769ad8)"));
-    Kernel::SharedModelPlacement placement = world.ModelPlacement(actor.type);
+    Kernel::SharedModelPlacement placement = world.ModelPlacement(Tables::ModelSlot{actor.type});
     const std::uint8_t action = placement.action < skeleton.actions.size() ? placement.action : 0;
     if (placement.action != action)
     {
         placement.action = action;
-        world.PlaceModel(actor.type, placement);
+        world.PlaceModel(Tables::ModelSlot{actor.type}, placement);
     }
     const Models::AnimationState animation{.action = action,
                                            .frame = frame,

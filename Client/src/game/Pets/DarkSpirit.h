@@ -5,6 +5,7 @@
 #include "Kernel/ActorSpirit.h"
 #include "Math/HalfLifeMath.h"
 #include "Models/Pose.h"
+#include "Tables/ModelSlot.h"
 
 #include <glm/ext/vector_float3.hpp>
 
@@ -43,7 +44,7 @@ class StepTime;
 // 2, 5 and 6, the attack the A8 sets (Pets/In/PetOrders, 06 § El ataque del cuervo), are ported from the ASM.
 namespace Client::Pets
 {
-inline constexpr std::uint16_t DarkSpiritModel = Assets::DarkSpiritModel;
+inline constexpr Tables::ModelSlot DarkSpiritModel = Assets::DarkSpiritModel;
 
 using Kernel::DarkSpirit;
 

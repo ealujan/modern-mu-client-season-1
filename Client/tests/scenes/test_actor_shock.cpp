@@ -5,6 +5,7 @@
 #include "Core/Log.h"
 #include "Crt/CrtRandom.h"
 #include "Tables/PlayerModels.h"
+#include "Tables/ModelSlot.h"
 #include "Models/Cloth.h"
 #include "Kernel/ActorState.h"
 #include "Assets/FaunaModels.h"
@@ -73,7 +74,8 @@ protected:
             const auto loaded = m_states.assets.fauna.LoadMonster(number, Client::Maps::MapId{0}, *context);
             ASSERT_TRUE(loaded.HasValue()) << loaded.Error();
         }
-        m_models.Set(Client::Tables::PlayerSkeletonModel, {}, Client::Tests::PlayerActionsSkeleton(), {});
+        m_models.Set(Client::Tables::Word(Client::Tables::PlayerSkeletonModel), {},
+                     Client::Tests::PlayerActionsSkeleton(), {});
         Monster().alive = true;
         Monster().type = 0x152;
         Monster().pet.model = Client::Kernel::NoItemModel;

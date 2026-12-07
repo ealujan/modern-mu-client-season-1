@@ -167,7 +167,7 @@ Core::Expected<void, std::string> StepOtherActorMotion(Kernel::ActorState& actor
         actor.movement = 0;
         ActorStopContext stop = walk.stop;
         stop.modelSounds = walk.modelSounds;
-        if (actor.type != Tables::PlayerSkeletonModel)
+        if (!Tables::IsPlayerType(actor.type))
             stop.actorSkeleton = walk.actorSkeleton;
         const auto stopped = SetActorStop(actor, stop);
         if (!stopped.HasValue())

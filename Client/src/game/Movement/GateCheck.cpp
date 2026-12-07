@@ -19,13 +19,13 @@ namespace
 namespace Codes = Tables::ItemCodes;
 
 // Types, gates and texts of 0x59a08b..0x59a46d (06 § Los cambios de mapa).
-constexpr std::int16_t Uniria = Codes::HornOfUnilia;
-constexpr std::int16_t Dinorant = Codes::HornOfDinorant;
-constexpr std::int16_t DarkHorse = Codes::DarkHorse;
-constexpr std::int16_t Fenrir = Codes::HornOfDoom;
-constexpr std::int16_t FirstWings = Tables::FirstCodeOf(Tables::ItemGroup::Wings);
-constexpr std::int16_t LastWings = Codes::WingsOfDarkness;
-constexpr std::int16_t Cape = Codes::CapeOfLord;
+constexpr Tables::ItemCode Uniria = Codes::HornOfUnilia;
+constexpr Tables::ItemCode Dinorant = Codes::HornOfDinorant;
+constexpr Tables::ItemCode DarkHorse = Codes::DarkHorse;
+constexpr Tables::ItemCode Fenrir = Codes::HornOfDoom;
+constexpr Tables::ItemCode FirstWings = Tables::FirstCodeOf(Tables::ItemGroup::Wings);
+constexpr Tables::ItemCode LastWings = Codes::WingsOfDarkness;
+constexpr Tables::ItemCode Cape = Codes::CapeOfLord;
 constexpr std::size_t SilentLowLevelGate = 28;
 constexpr std::size_t FirstAtlansGate = 45;
 constexpr std::size_t LastAtlansGate = 49;
@@ -54,15 +54,16 @@ bool Contains(const Tables::GateRecord& gate, const GateCheckState& state)
            state.x <= gate.x2 && state.y <= gate.y2;
 }
 
-bool IsAtlansMount(std::int16_t mount)
+bool IsAtlansMount(Tables::ItemCode mount)
 {
     return mount >= Uniria && mount <= Dinorant;
 }
 
 bool CanFly(const GateCheckState& state)
 {
-    return (state.wings >= FirstWings && state.wings <= LastWings) || state.wings == Cape || state.mount == Dinorant ||
-           state.mount == DarkHorse || state.mount == Fenrir;
+    return (Tables::ItemCode{state.wings} >= FirstWings && Tables::ItemCode{state.wings} <= LastWings) ||
+           Tables::ItemCode{state.wings} == Cape || Tables::ItemCode{state.mount} == Dinorant ||
+           Tables::ItemCode{state.mount} == DarkHorse || Tables::ItemCode{state.mount} == Fenrir;
 }
 
 // These warnings do not write the counter: 0x59ad7d closes the record and goes on with the next gate.
@@ -71,7 +72,8 @@ bool AppendEquipmentWarnings(GateDecision& decision, std::size_t index, const Ga
 {
     const bool isAtlans = (index >= FirstAtlansGate && index <= LastAtlansGate) ||
                           (index >= FirstAdditionalAtlansGate && index <= LastAdditionalAtlansGate);
-    if (isAtlans && (IsAtlansMount(state.mount) || (state.alternateMountActive && IsAtlansMount(state.alternateMount))))
+    if (isAtlans && (IsAtlansMount(Tables::ItemCode{state.mount}) ||
+                     (state.alternateMountActive && IsAtlansMount(Tables::ItemCode{state.alternateMount}))))
     {
         decision.warnings.push_back({AtlansMountText, std::nullopt});
         return true;
@@ -89,7 +91,7 @@ bool AppendEquipmentWarnings(GateDecision& decision, std::size_t index, const Ga
         }
         return true;
     }
-    if (state.mount == Uniria)
+    if (Tables::ItemCode{state.mount} == Uniria)
     {
         decision.warnings.push_back({IcarusUniriaText, std::nullopt});
         return true;

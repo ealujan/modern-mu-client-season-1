@@ -108,7 +108,7 @@ Core::Expected<Actors::ActorStopContext, std::string> StopContextForHero(const K
                                                                          const Movement::HeroMovementContext& context)
 {
     static const Models::Skeleton EmptySkeleton;
-    const bool player = hero.type == Tables::PlayerSkeletonModel;
+    const bool player = Tables::IsPlayerType(hero.type);
     if (player && context.playerSkeleton == nullptr)
         return Core::Unexpected(std::string("0x5674e5: falta Player.bmd"));
 

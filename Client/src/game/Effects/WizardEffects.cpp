@@ -4,6 +4,7 @@
 #include "Core/Expected.h"
 #include "Crt/CrtRandom.h"
 #include "Kernel/ModelEffectArguments.h"
+#include "Tables/ModelSlot.h"
 #include "Tables/PlayerModels.h"
 #include "Tables/PlayerActions.h"
 #include "Models/Animation.h"
@@ -105,13 +106,13 @@ Core::Expected<void, std::string> DropTheMeteorBlast(Kernel::WorldState& world, 
 Core::Expected<void, std::string> PushOneCharacter(Kernel::ActorState& actor, const Models::IModelLibrary* models,
                                                    Assets::FaunaModels* faunaModels)
 {
-    constexpr std::uint16_t FenrirPet = ItemModels::HornOfDoom;            // 0x524aef: the 0x20a's +0x318 with Fenrir
+    constexpr Tables::ModelSlot FenrirPet = ItemModels::HornOfDoom;        // 0x524aef: the 0x20a's +0x318 with Fenrir
     constexpr Tables::PlayerAction PlayerPushAction = Tables::ShockAction; // 0x524b03
     constexpr std::uint8_t MonsterPushAction = 5;                          // 0x524b0a
     const Models::Skeleton* skeleton = Assets::FaunaModelsOrEmpty(faunaModels).SkeletonOf(Models::ModelId{actor.type});
     if (skeleton == nullptr && models != nullptr)
         skeleton = models->SkeletonOf(Models::ModelId{actor.type});
-    if (actor.type != Tables::PlayerSkeletonModel)
+    if (!Tables::IsPlayerType(actor.type))
     {
         // 0x524b0a: 0x4ea030(personaje, 5).
         if (skeleton != nullptr)
@@ -122,7 +123,8 @@ Core::Expected<void, std::string> PushOneCharacter(Kernel::ActorState& actor, co
         return Core::Unexpected(std::string("0x524afc: falta Player.bmd para el personaje que empuja el 0xc2/4"));
     // 0x524afa: 0x4e9cd0(character, character), Fenrir's hand hit action; otherwise, 0xc2.
     Models::SetAction(actor.animation, *skeleton,
-                      actor.pet.model == FenrirPet ? Actors::FenrirHitActionOf(actor) : PlayerPushAction);
+                      Tables::ModelSlot{actor.pet.model} == FenrirPet ? Actors::FenrirHitActionOf(actor)
+                                                                      : PlayerPushAction);
     return {};
 }
 
@@ -196,9 +198,10 @@ Effects::WizardEffectServices WizardEffectServicesOf(Kernel::WorldState& world, 
         .publishAction =
             [&world](std::uint16_t type, std::uint8_t action)
         {
-            auto placement = world.ModelPlacement(type);
+            const Tables::ModelSlot slot{type};
+            auto placement = world.ModelPlacement(slot);
             placement.action = action;
-            world.PlaceModel(type, placement);
+            world.PlaceModel(slot, placement);
         },
         .otherEffect = [&world, &random, sound = parts.sound](const Kernel::ModelEffectArguments& arguments)
         { return DropTheMeteorBlast(world, random, sound, arguments); },

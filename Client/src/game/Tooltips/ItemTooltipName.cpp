@@ -28,7 +28,7 @@ namespace Client::Tooltips
 namespace
 {
 namespace Codes = Tables::ItemCodes;
-using Tables::ItemCode;
+using Tables::ItemCodeOf;
 using Tables::ItemGroup;
 
 using Frame = ItemTooltipFrame;
@@ -61,7 +61,7 @@ constexpr NameCase TextName(std::size_t text)
 // The types with a per-level name (0x5b3737..0x5b3cf9), from level 0 on; beyond, NoName.
 struct LeveledName
 {
-    std::uint16_t type = 0;
+    Tables::ItemCode type{};
     bool gold = false;
     std::array<NameCase, 4> levels{};
 };
@@ -83,7 +83,7 @@ constexpr std::array<LeveledName, 11> LeveledNames{{
 }};
 
 // 0x1c0b, the table at 0x5b80a8: from level 8 to 12, "%s +%d" with 115 and the level − 7.
-constexpr std::uint16_t LuckyBox = static_cast<std::uint16_t>(Tables::ItemCodes::BoxOfLuck);
+constexpr Tables::ItemCode LuckyBox = Tables::ItemCodes::BoxOfLuck;
 constexpr std::array<NameCase, 16> LuckyBoxNames{
     Named,  TextName(105), TextName(106), TextName(107), NoName, TextName(109), TextName(110),  TextName(111),
     NoName, NoName,        NoName,        NoName,        NoName, TextName(117), TextName(1650), TextName(1651)};
@@ -92,55 +92,50 @@ constexpr std::int32_t LastNumberedLuckyBox = 12;
 constexpr std::int32_t LuckyBoxNumberBase = 7;
 constexpr std::size_t LuckyBoxText = Tables::Texts::BoxOfKundunText;
 // 0x1c0c with level 2: the text from the .data table at 0x6c9350 (100 bytes per durability).
-constexpr std::uint16_t EventTicket = static_cast<std::uint16_t>(Tables::ItemCodes::Heart);
+constexpr Tables::ItemCode EventTicket = Tables::ItemCodes::Heart;
 constexpr std::int32_t EventTicketTableLevel = 2;
 // 0x1c19 and 0x1c1a: "%s" in gold.
-constexpr std::uint16_t FirstGoldQuest = static_cast<std::uint16_t>(Codes::TearOfElf);
-constexpr std::uint16_t LastGoldQuest = static_cast<std::uint16_t>(Codes::SoulShardOfWizard);
+constexpr Tables::ItemCode FirstGoldQuest = Codes::TearOfElf;
+constexpr Tables::ItemCode LastGoldQuest = Codes::SoulShardOfWizard;
 // 0x1a0f: "%s %s" with the level's stat (0 to 4) and the name.
-constexpr std::uint16_t StatFruit = static_cast<std::uint16_t>(Codes::Fruit);
+constexpr Tables::ItemCode StatFruit = Codes::Fruit;
 constexpr std::array<std::size_t, 5> StatTexts{168, 169, 167, 166, 1900};
 // 0x180b: "%s %s" with the name of Skill.bmd's entry 30 + level and 102.
-constexpr std::uint16_t SkillJewel = static_cast<std::uint16_t>(Codes::OrbOfSummoning);
+constexpr Tables::ItemCode SkillJewel = Codes::OrbOfSummoning;
 constexpr std::uint32_t FirstJewelSkill = Tables::SummonGoblinSkill;
 constexpr std::size_t JewelText = 102;
 // 0x1a0a searches the table at 0x7681eb8 (in steps of 0x36 bytes up to 0x7688ab8) for the word of 0x6c9338[level].
-constexpr std::uint16_t TransformationRing = static_cast<std::uint16_t>(Codes::TransformationRing);
+constexpr Tables::ItemCode TransformationRing = Codes::TransformationRing;
 constexpr std::size_t TransformationRingText = Tables::Texts::TransformationRingText;
 // 0x1a1f: "%s %s" with 1187 or 1214 in front.
-constexpr std::uint16_t PetSpirit = static_cast<std::uint16_t>(Codes::Spirit);
+constexpr Tables::ItemCode PetSpirit = Codes::Spirit;
 constexpr std::array<std::size_t, 2> PetSpiritTexts{1187, 1214};
 // 0x1c1d: 1180 with the level; 0x1c1c, "%s +%d" in gold.
-constexpr std::uint16_t MarkOfKundun = static_cast<std::uint16_t>(Codes::SymbolOfKundun);
+constexpr Tables::ItemCode MarkOfKundun = Codes::SymbolOfKundun;
 constexpr std::size_t MarkOfKundunText = 1180;
-constexpr std::uint16_t LostMap = static_cast<std::uint16_t>(Codes::LostMap);
+constexpr Tables::ItemCode LostMap = Codes::LostMap;
 // 0x1c20 to 0x1c22: "%s".
-constexpr std::uint16_t FirstSiegePotion = static_cast<std::uint16_t>(ItemCode(ItemGroup::Potions, 32));
-constexpr std::uint16_t LastSiegePotion = static_cast<std::uint16_t>(ItemCode(ItemGroup::Potions, 34));
+constexpr Tables::ItemCode FirstSiegePotion = ItemCodeOf(ItemGroup::Potions, 32);
+constexpr Tables::ItemCode LastSiegePotion = ItemCodeOf(ItemGroup::Potions, 34);
 // 0x1a20 to 0x1a24 in white and 0x1a25 in blue, with 1863 or 1864 after it depending on D+0x1b & 0x3f.
-constexpr std::uint16_t FirstBox = static_cast<std::uint16_t>(Codes::SplinterOfArmor);
-constexpr std::uint16_t LastWhiteBox = static_cast<std::uint16_t>(Codes::BrokenHorn);
-constexpr std::uint16_t BlueBox = static_cast<std::uint16_t>(Codes::HornOfDoom);
+constexpr Tables::ItemCode FirstBox = Codes::SplinterOfArmor;
+constexpr Tables::ItemCode LastWhiteBox = Codes::BrokenHorn;
+constexpr Tables::ItemCode BlueBox = Codes::HornOfDoom;
 constexpr std::array<std::size_t, 2> BlueBoxTexts{1863, 1864};
 // The ones with "%s" at level 0 and "%s +%d" at the others (0x5b4563): the wings from 0x1803 to 0x1806, the cape
 // 0x1a1e and the four of 0x5b43e1.
-constexpr std::uint16_t FirstHighWing = static_cast<std::uint16_t>(Codes::WingsOfSpirit);
-constexpr std::uint16_t LastHighWing = static_cast<std::uint16_t>(Codes::WingsOfDarkness);
-constexpr std::uint16_t Cape = static_cast<std::uint16_t>(Codes::CapeOfLord);
+constexpr Tables::ItemCode FirstHighWing = Codes::WingsOfSpirit;
+constexpr Tables::ItemCode LastHighWing = Codes::WingsOfDarkness;
+constexpr Tables::ItemCode Cape = Codes::CapeOfLord;
 // The Bless and Soul bundles: "%s +%d" with 1806 or 1807 and the level + 1.
-constexpr std::uint16_t BlessBundle = static_cast<std::uint16_t>(Codes::JewelOfBlessPlus1);
-constexpr std::uint16_t SoulBundle = static_cast<std::uint16_t>(Codes::JewelOfSoulPlus1);
+constexpr Tables::ItemCode BlessBundle = Codes::JewelOfBlessPlus1;
+constexpr Tables::ItemCode SoulBundle = Codes::JewelOfSoulPlus1;
 constexpr std::size_t BlessText = Tables::Texts::JewelOfBlessText;
 constexpr std::size_t SoulText = Tables::Texts::JewelOfSoulText;
 // The generic one: 620 in front with some excellent option; [EBP−0x6c] is 64 bytes.
 constexpr std::size_t ExcellentText = Tables::Texts::ExcellentText;
 constexpr std::size_t NameBufferBytes = 0x40;
 using Kernel::ExcellentBits;
-
-bool InClosedRange(std::int32_t type, std::uint16_t first, std::uint16_t last)
-{
-    return type >= first && type <= last;
-}
 
 void WriteTheCase(TooltipWriter& lines, const NameCase& name, std::string_view record)
 {
@@ -170,7 +165,7 @@ void WritePlusName(TooltipWriter& lines, std::string_view name, std::int32_t lev
 }
 
 // 0x5b3737..0x5b3cf9 and 0x5b3881..0x5b39a7: the per-level names. false if `type` is not one of them.
-Core::Expected<bool, std::string> WriteALeveledName(Frame& frame, std::int32_t type, std::string_view record)
+Core::Expected<bool, std::string> WriteALeveledName(Frame& frame, Tables::ItemCode type, std::string_view record)
 {
     TooltipWriter& lines = frame.lines;
     const std::int32_t level = frame.level;
@@ -214,7 +209,7 @@ Core::Expected<void, std::string> WriteTheJewelName(Frame& frame)
 
 // 0x5b4251..0x5b445e: the pets, the seals, the siege potions, the boxes, the "+%d" ones and the bundles. false if
 // `type` is not one of them.
-bool WriteASpecialName(Frame& frame, std::int32_t type, std::string_view record)
+bool WriteASpecialName(Frame& frame, Tables::ItemCode type, std::string_view record)
 {
     TooltipWriter& lines = frame.lines;
     const std::int32_t level = frame.level;
@@ -317,7 +312,7 @@ Core::Expected<void, std::string> WriteTheTransformationRingName(Frame& frame)
 Core::Expected<void, std::string> WriteTheNameLine(Frame& frame, std::string_view record)
 {
     TooltipWriter& lines = frame.lines;
-    const std::int32_t type = static_cast<std::int16_t>(frame.item.id);
+    const Tables::ItemCode type = Tables::SignedItemCode(frame.item.id);
     if (InClosedRange(type, FirstGoldQuest, LastGoldQuest))
     {
         lines.Print("%s", record);

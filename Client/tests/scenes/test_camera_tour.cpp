@@ -5,6 +5,7 @@
 #include "Core/Log.h"
 #include "Crt/CrtRandom.h"
 #include "Tables/PlayerModels.h"
+#include "Tables/ModelSlot.h"
 #include "Models/Cloth.h"
 #include "Actors/ActorMotion.h"
 #include "Kernel/ActorState.h"
@@ -74,7 +75,8 @@ struct Tour
     Tour()
     {
         states.assets.fauna.TextureTable().Bind(store);
-        models.Set(Client::Tables::PlayerSkeletonModel, {}, Client::Tests::PlayerActionsSkeleton(), {});
+        models.Set(Client::Tables::Word(Client::Tables::PlayerSkeletonModel), {},
+                   Client::Tests::PlayerActionsSkeleton(), {});
         ActorState& hero = world.Actors()[0];
         hero = Client::Tests::UnarmedPlayer();
         hero.alive = true;

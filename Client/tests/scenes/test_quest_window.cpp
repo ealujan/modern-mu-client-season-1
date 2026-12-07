@@ -11,6 +11,7 @@
 #include "Tables/QuestTable.h"
 #include "Tables/DialogTable.h"
 #include "Tables/TextTable.h"
+#include "Tables/ItemCode.h"
 #include "Input/InputState.h"
 #include "Protocol/Player/OptionData.h"
 #include "Protocol/Outgoing.h"
@@ -91,7 +92,7 @@ constexpr int C3Randoms = 2;
 constexpr std::int32_t Alone = 0x1c2;
 constexpr std::int32_t Beside = 0x104;
 // Quest 0's scroll, the first of the quest items (group 14, index 23).
-constexpr std::int32_t ScrollType = 0x1c17;
+constexpr Client::Tables::ItemCode ScrollType = Client::Tables::ItemCodes::ScrollOfTheEmperor;
 constexpr std::int32_t NpcType = 0xeb;
 constexpr Color White{1.0f, 1.0f, 1.0f, 1.0f};
 constexpr int NoTexture = -1;
@@ -330,7 +331,7 @@ protected:
     void GiveTheScroll()
     {
         Client::Kernel::ItemState& item = m_world->Inventory().cells[5];
-        item.id = static_cast<std::uint16_t>(ScrollType);
+        item.id = Client::Tables::Word(ScrollType);
         item.occupied = 1;
     }
 
@@ -988,7 +989,8 @@ TEST(QuestItemNamesTest, OnlyTheLevelsWithoutANameAreNotWritten)
           Case{0x1c0c, 2, true},  Case{0x1c0c, 3, false}, Case{0x180b, 7, true},  Case{0x0001, 13, true}})
     {
         SCOPED_TRACE(std::format("{:#x} {}", probe.type, probe.level));
-        EXPECT_EQ(Client::Items::ItemNameIsWritten(probe.type, probe.level, nullptr), probe.written);
+        EXPECT_EQ(Client::Items::ItemNameIsWritten(Client::Tables::ItemCode{probe.type}, probe.level, nullptr),
+                  probe.written);
     }
 }
 } // namespace

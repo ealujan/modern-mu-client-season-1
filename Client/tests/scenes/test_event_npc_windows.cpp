@@ -3,6 +3,7 @@
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
 #include "Crt/CrtRandom.h"
+#include "Tables/ItemCode.h"
 #include "Tables/TextTable.h"
 #include "Input/InputState.h"
 #include "Protocol/Session/Logout.h"
@@ -213,16 +214,16 @@ protected:
 TEST_F(EventNpcWindowTest, FindsTheInventoryItemFromTheLastColumn)
 {
     const Client::Kernel::OwnInventory& inventory = world->Inventory();
-    EXPECT_EQ(Client::Events::FindInventoryItem(inventory, 0x1c13, 0), -1);
+    EXPECT_EQ(Client::Events::FindInventoryItem(inventory, Client::Tables::ItemCodes::DevilsInvitation, 0), -1);
     PutItem(9, 0x1c13, 0);  // row 1, column 1
     PutItem(17, 0x1c13, 0); // row 2, column 1
     PutItem(2, 0x1c13, 3);  // row 0, column 2
-    EXPECT_EQ(Client::Events::FindInventoryItem(inventory, 0x1c13, 0), 17);
-    EXPECT_EQ(Client::Events::FindInventoryItem(inventory, 0x1c13, -1), 2);
-    EXPECT_EQ(Client::Events::FindInventoryItem(inventory, 0x1c13, 3), 2);
+    EXPECT_EQ(Client::Events::FindInventoryItem(inventory, Client::Tables::ItemCodes::DevilsInvitation, 0), 17);
+    EXPECT_EQ(Client::Events::FindInventoryItem(inventory, Client::Tables::ItemCodes::DevilsInvitation, -1), 2);
+    EXPECT_EQ(Client::Events::FindInventoryItem(inventory, Client::Tables::ItemCodes::DevilsInvitation, 3), 2);
     world->Inventory().cells[2].occupied = 0;
-    EXPECT_EQ(Client::Events::FindInventoryItem(inventory, 0x1c13, 3), -1);
-    EXPECT_EQ(Client::Events::FindInventoryItem(inventory, 0x1a12, -1), -1);
+    EXPECT_EQ(Client::Events::FindInventoryItem(inventory, Client::Tables::ItemCodes::DevilsInvitation, 3), -1);
+    EXPECT_EQ(Client::Events::FindInventoryItem(inventory, Client::Tables::ItemCodes::InvisibilityCloak, -1), -1);
 }
 
 // Devil Square (0x1000): the background, the six 0xf0 buttons from (285, 187) in steps of 40 (white with the mouse,

@@ -24,7 +24,7 @@ namespace Client::Items
 namespace
 {
 namespace Codes = Tables::ItemCodes;
-using Tables::ItemCode;
+using Tables::ItemCodeOf;
 using Tables::ItemGroup;
 
 // How a case of 0x5b1c70 writes: the record's name ("%s"), a Text.bmd text as "%s", a text with the name after it
@@ -62,7 +62,7 @@ constexpr NameCase TextAsFormat(std::size_t text)
 // The types with one name per level, from level 0 on; past the end, nothing.
 struct LeveledName
 {
-    std::uint16_t type = 0;
+    Tables::ItemCode type{};
     std::array<NameCase, 5> levels{};
 };
 
@@ -88,7 +88,7 @@ constexpr std::array<LeveledName, 9> LeveledNames{{
 }};
 
 // 0x1c0b, the box of luck, from level 0 to 15 (0x5b1da8.., the table 0x5b22a8): from 8 to 12, the 115 with level − 7.
-constexpr std::uint16_t BoxOfLuck = static_cast<std::uint16_t>(Codes::BoxOfLuck);
+constexpr Tables::ItemCode BoxOfLuck = Codes::BoxOfLuck;
 constexpr std::array<NameCase, 16> BoxOfLuckNames{
     Record,  Text(105), Text(106), Text(107), Nothing, Text(109),         Text(110),          Text(111),
     Nothing, Nothing,   Nothing,   Nothing,   Nothing, TextAsFormat(117), TextAsFormat(1650), TextAsFormat(1651)};
@@ -98,11 +98,11 @@ constexpr std::int32_t PlusBoxBase = 7;
 constexpr std::size_t PlusBoxText = Tables::Texts::BoxOfKundunText;
 
 // 0x5b2131: "%s %s" with texts 738 and 102.
-constexpr std::uint16_t Type180b = static_cast<std::uint16_t>(Codes::OrbOfSummoning);
+constexpr Tables::ItemCode Type180b = Codes::OrbOfSummoning;
 constexpr std::size_t Type180bFirst = 738;
 constexpr std::size_t Type180bSecond = 102;
 
-std::optional<NameCase> FixedCase(std::uint16_t type, std::int32_t level)
+std::optional<NameCase> FixedCase(Tables::ItemCode type, std::int32_t level)
 {
     for (const LeveledName& named : LeveledNames)
     {
@@ -113,8 +113,8 @@ std::optional<NameCase> FixedCase(std::uint16_t type, std::int32_t level)
         return named.levels[static_cast<std::size_t>(level)];
     }
     // 0x5b1c96..0x5b1d38 and 0x5b205a, 0x5b2155..0x5b21a5: only the name, with any level.
-    if (type == Codes::TearOfElf || type == Codes::SoulShardOfWizard || type == ItemCode(ItemGroup::Potions, 32) ||
-        type == ItemCode(ItemGroup::Potions, 33) || type == ItemCode(ItemGroup::Potions, 34))
+    if (type == Codes::TearOfElf || type == Codes::SoulShardOfWizard || type == ItemCodeOf(ItemGroup::Potions, 32) ||
+        type == ItemCodeOf(ItemGroup::Potions, 33) || type == ItemCodeOf(ItemGroup::Potions, 34))
         return Record;
     if (type == Codes::AbsoluteWeaponOfArchangel)
         return Text(809);
@@ -136,7 +136,7 @@ Core::Expected<std::string_view, std::string> TextOf(const Tables::TextTable* te
 }
 // 0x6c9338..0x6c934f of the c32bbd5f: the six rings' monsters.
 constexpr std::array<std::uint32_t, 6> TransformationMonsters{0x2, 0x7, 0xe, 0x8, 0x9, 0x29};
-constexpr std::uint16_t TransformationRing = static_cast<std::uint16_t>(Codes::TransformationRing);
+constexpr Tables::ItemCode TransformationRing = Codes::TransformationRing;
 constexpr std::size_t TransformationRingText = Tables::Texts::TransformationRingText;
 
 // 0x6c9350..0x6c9737 of the c32bbd5f: the ticket's ten prizes, 100 bytes each, each up to its '\0' (EUC-KR). From 0
@@ -156,7 +156,7 @@ constexpr std::array<std::string_view, 10> EventTicketPrizes{
     "\xb9\xc2 T\xbc\xc5\xc3\xf7",
     "\xb9\xc2 10\xbd\xc3\xb0\xa3 \xb9\xab\xb7\xe1\xc0\xcc\xbf\xeb\xb1\xc7",
 };
-constexpr std::uint16_t EventTicket = static_cast<std::uint16_t>(Codes::Heart);
+constexpr Tables::ItemCode EventTicket = Codes::Heart;
 constexpr std::int32_t EventTicketTableLevel = 2;
 
 // 0x5b21b6..0x5b21e9: the records of 0x7681eb8 with the monster's type, without stopping at the first.
@@ -209,17 +209,17 @@ std::optional<std::uint32_t> TransformationMonsterOf(std::int32_t level)
 namespace
 {
 // 0x5b1c76..0x5b1c8d: the Item.bmd record (ECX), which the cases with the name and the ticket read.
-Core::Expected<Tables::ItemRecord, std::string> RecordOf(const Tables::ItemTable* items, std::uint16_t type)
+Core::Expected<Tables::ItemRecord, std::string> RecordOf(const Tables::ItemTable* items, Tables::ItemCode type)
 {
     if (items == nullptr)
         return Core::Unexpected(std::string("0x5b1c76: lee *[0x7758550] (Item.bmd) y no está cargado"));
-    const auto record = Tables::ItemRecordAt(*items, type);
+    const auto record = Tables::ItemRecordAt(*items, Tables::Word(type));
     if (!record)
-        return Core::Unexpected(std::format("0x5b1c76: el tipo {:#x} lee fuera de Item.bmd", type));
+        return Core::Unexpected(std::format("0x5b1c76: el tipo {:#x} lee fuera de Item.bmd", Number(type)));
     return *record;
 }
 
-Core::Expected<std::string, std::string> RecordName(const Tables::ItemTable* items, std::uint16_t type)
+Core::Expected<std::string, std::string> RecordName(const Tables::ItemTable* items, Tables::ItemCode type)
 {
     const auto record = RecordOf(items, type);
     if (!record.HasValue())
@@ -228,7 +228,7 @@ Core::Expected<std::string, std::string> RecordName(const Tables::ItemTable* ite
 }
 
 // 0x5b1d52..0x5b1d6e: the level 2 ticket, sprintf(buffer, "%s" (0x6c98f0), 0x6c9350 + byte [ECX + 0x2d] · 100).
-Core::Expected<std::string, std::string> EventTicketName(const Tables::ItemTable* items, std::uint16_t type)
+Core::Expected<std::string, std::string> EventTicketName(const Tables::ItemTable* items, Tables::ItemCode type)
 {
     const auto record = RecordOf(items, type);
     if (!record.HasValue())
@@ -249,7 +249,7 @@ Core::Expected<std::string, std::string> Type180bName(const Tables::TextTable* t
 }
 
 Core::Expected<std::string, std::string> FixedName(const Tables::ItemTable* items, const Tables::TextTable* texts,
-                                                   std::uint16_t type, const NameCase& fixed)
+                                                   Tables::ItemCode type, const NameCase& fixed)
 {
     switch (fixed.kind)
     {
@@ -281,7 +281,7 @@ Core::Expected<std::string, std::string> FixedName(const Tables::ItemTable* item
 } // namespace
 
 Core::Expected<std::string, std::string> ItemNameOf(const Tables::ItemTable* items, const Tables::TextTable* texts,
-                                                    const Monsters::NpcNameTable* npcNames, std::uint16_t type,
+                                                    const Monsters::NpcNameTable* npcNames, Tables::ItemCode type,
                                                     std::int32_t level)
 {
     if (type == TransformationRing)
@@ -307,7 +307,7 @@ Core::Expected<std::string, std::string> ItemNameOf(const Tables::ItemTable* ite
     return Crt::Sprintf("%s +%d", std::string_view(name.Value()), level);
 }
 
-bool ItemNameIsWritten(std::uint16_t type, std::int32_t level, const Monsters::NpcNameTable* npcNames)
+bool ItemNameIsWritten(Tables::ItemCode type, std::int32_t level, const Monsters::NpcNameTable* npcNames)
 {
     if (type == TransformationRing && npcNames != nullptr)
     {

@@ -32,15 +32,10 @@ using Tables::ItemGroup;
 
 using Frame = ItemTooltipFrame;
 
-bool InClosedRange(std::int32_t type, std::int32_t first, std::int32_t last)
-{
-    return type >= first && type <= last;
-}
-
 // 0x402b30 and 0x402d30: the Bless (2) and Soul (3) bundles count (5 · level + 5) · 2 jewels, in a signed byte: from
 // level 12 on it is negative and there is no line.
-constexpr std::uint16_t BlessBundle = static_cast<std::uint16_t>(Codes::JewelOfBlessPlus1);
-constexpr std::uint16_t SoulBundle = static_cast<std::uint16_t>(Codes::JewelOfSoulPlus1);
+constexpr Tables::ItemCode BlessBundle = Codes::JewelOfBlessPlus1;
+constexpr Tables::ItemCode SoulBundle = Codes::JewelOfSoulPlus1;
 constexpr std::size_t BundleText = 1819;
 constexpr std::size_t UnbundleText = 1820;
 constexpr std::size_t BlessText = Tables::Texts::JewelOfBlessText;
@@ -49,7 +44,7 @@ constexpr std::size_t SoulText = Tables::Texts::JewelOfSoulText;
 // 0x5b5a11..0x5b5c60: one loose text per type, in white.
 struct TypeText
 {
-    std::uint16_t type = 0;
+    Tables::ItemCode type{};
     std::size_t text = 0;
 };
 
@@ -61,34 +56,34 @@ constexpr std::array<TypeText, 8> TypeTexts{{{Codes::JewelOfBless, 572},
                                              {Codes::JewelOfChaos, 574},
                                              {Codes::JewelOfCreation, 619},
                                              {Codes::JewelOfGuardian, 1289}}};
-constexpr std::uint16_t Guardian = static_cast<std::uint16_t>(Codes::GuardianAngel);
+constexpr Tables::ItemCode Guardian = Codes::GuardianAngel;
 constexpr std::size_t AbsorbText = Texts::DamageAbsorptionText;
 constexpr std::int32_t GuardianAbsorb = 0x14;
 constexpr std::size_t MaxLifeText = 739;
 constexpr std::int32_t GuardianLife = 0x32;
-constexpr std::uint16_t Imp = static_cast<std::uint16_t>(Codes::Imp);
+constexpr Tables::ItemCode Imp = Codes::Imp;
 constexpr std::size_t ImpText = 576;
 
 // 0x5b5c66..0x5b5e2a: the wings and 0x1a03 with the damage they add, the one they absorb and 579.
-constexpr std::int32_t FirstWing = FirstCodeOf(ItemGroup::Wings);
-constexpr std::int32_t LastWing = Codes::WingsOfSatan;
-constexpr std::int32_t FirstHighWing = Codes::WingsOfSpirit;
-constexpr std::int32_t LastHighWing = Codes::WingsOfDarkness;
+constexpr Tables::ItemCode FirstWing = FirstCodeOf(ItemGroup::Wings);
+constexpr Tables::ItemCode LastWing = Codes::WingsOfSatan;
+constexpr Tables::ItemCode FirstHighWing = Codes::WingsOfSpirit;
+constexpr Tables::ItemCode LastHighWing = Codes::WingsOfDarkness;
 constexpr std::size_t AddDamageText = Texts::DamageIncreaseText;
 constexpr std::size_t SpeedText = Texts::SpeedIncreaseText;
 constexpr std::int32_t WingBase = 0xc;
 constexpr std::int32_t HighWingDamageBase = 0x20;
 constexpr std::int32_t HighWingAbsorbBase = 0x19;
-constexpr std::uint16_t Dinorant = static_cast<std::uint16_t>(Codes::HornOfDinorant);
+constexpr Tables::ItemCode Dinorant = Codes::HornOfDinorant;
 constexpr std::int32_t DinorantDamage = 0xf;
 constexpr std::int32_t DinorantAbsorb = 0xa;
 
 // 0x5b5e34..0x5b6394.
-constexpr std::uint16_t PetSpirit = static_cast<std::uint16_t>(Codes::Spirit);
+constexpr Tables::ItemCode PetSpirit = Codes::Spirit;
 constexpr std::array<std::size_t, 2> PetSpiritTexts{1215, 1216};
-constexpr std::uint16_t MonarchCrest = static_cast<std::uint16_t>(Codes::BlueFeather);
+constexpr Tables::ItemCode MonarchCrest = Codes::BlueFeather;
 constexpr std::array<std::size_t, 2> MonarchCrestTexts{748, 1236};
-constexpr std::uint16_t StatFruit = static_cast<std::uint16_t>(Codes::Fruit);
+constexpr Tables::ItemCode StatFruit = Codes::Fruit;
 constexpr std::array<std::size_t, 5> StatTexts{168, 169, 167, 166, 1900};
 constexpr std::size_t AddStatText = 636;
 constexpr std::size_t RemoveStatText = 1910;
@@ -97,22 +92,22 @@ constexpr std::size_t RemovedText = 1908;
 constexpr std::int32_t CommandFruitLevel = 4;
 constexpr std::size_t UsableByText = Texts::UsableByText;
 constexpr std::size_t DarkLordText = Texts::DarkLordText;
-constexpr std::uint16_t FirstCloakPiece = static_cast<std::uint16_t>(Codes::ScrollOfArchangel);
-constexpr std::uint16_t SecondCloakPiece = static_cast<std::uint16_t>(Codes::BloodBone);
+constexpr Tables::ItemCode FirstCloakPiece = Codes::ScrollOfArchangel;
+constexpr Tables::ItemCode SecondCloakPiece = Codes::BloodBone;
 constexpr std::size_t CloakText = 816;
-constexpr std::uint16_t BloodCastleTicket = static_cast<std::uint16_t>(Codes::InvisibilityCloak);
+constexpr Tables::ItemCode BloodCastleTicket = Codes::InvisibilityCloak;
 constexpr std::size_t BloodCastleText = 814;
 constexpr std::size_t RightClickText = Texts::RightClickToSeeText;
 constexpr std::size_t EventTimeText = Texts::TimeLeftToTheEventText;
-constexpr std::uint16_t SiegePotion = static_cast<std::uint16_t>(Codes::SiegePotion);
+constexpr Tables::ItemCode SiegePotion = Codes::SiegePotion;
 constexpr std::array<std::size_t, 3> BlessPotionTexts{1417, 1418, 1419};
 constexpr std::array<std::size_t, 3> SoulPotionTexts{1638, 1639, 1472};
-constexpr std::uint16_t Archer = static_cast<std::uint16_t>(Codes::ContractSummon);
+constexpr Tables::ItemCode Archer = Codes::ContractSummon;
 constexpr std::array<std::size_t, 2> ArcherTexts{1460, 1461};
-constexpr std::uint16_t GuardianScroll = static_cast<std::uint16_t>(Codes::OrderGuardianLifeStone);
+constexpr Tables::ItemCode GuardianScroll = Codes::OrderGuardianLifeStone;
 constexpr std::array<std::size_t, 2> GuardianScrollTexts{1416, 1462};
 // 0x5b63b7..0x5b69e7: the Chaos Castle armor and its levels.
-constexpr std::uint16_t ChaosCastleArmor = static_cast<std::uint16_t>(Codes::ArmorOfGuardman);
+constexpr Tables::ItemCode ChaosCastleArmor = Codes::ArmorOfGuardman;
 // 0x5b63c0..0x5b63d0: classes 3 and 4 (+0x1d4 & 7, without the evolution) read from the seventh row of 0x6ba598.
 constexpr std::uint8_t HeroClassBits = 7;
 constexpr std::uint8_t FirstClassOfTheSecondTable = 3;
@@ -150,10 +145,10 @@ constexpr std::size_t LevelText = Tables::Texts::LevelText;               // 0x7
 constexpr std::size_t MinimumLevelText = Tables::Texts::MinimumLevelText; // 0x7701990
 constexpr std::size_t PriceText = Tables::Texts::ValueText;               // 0x7701abc
 constexpr std::size_t RightClickToEnterText = 1157;                       // 0x7711db8
-constexpr std::uint16_t LordSign = static_cast<std::uint16_t>(Tables::ItemCodes::Rena);
+constexpr Tables::ItemCode LordSign = Tables::ItemCodes::Rena;
 constexpr std::int32_t LordSignLevel = 3;
 constexpr std::size_t LordSignText = 1291;
-constexpr std::uint16_t LostMap = static_cast<std::uint16_t>(Codes::LostMap);
+constexpr Tables::ItemCode LostMap = Codes::LostMap;
 // 0x437d14..0x437d26: classes 3 and 4 (+0x1d4 & 7) read from the eighth row of 0x6b8b18 ([EBP − 4] at 7); 0x4380c1
 // points at the maximum (0x6b8b1c) and reads the minimum at −4.
 using Tables::KalimaCount;
@@ -166,7 +161,7 @@ constexpr std::string_view KalimaBreak = "\n";
 constexpr std::size_t KalimaText = 58;                                          // 0x76c15d4
 constexpr std::size_t MagicStoneText = 1184;                                    // 0x7713d5c
 constexpr std::size_t KalimaFromLevelText = Tables::Texts::UsableFromLevelText; // 0x770f5e0
-constexpr std::uint16_t MarkOfKundun = static_cast<std::uint16_t>(Codes::SymbolOfKundun);
+constexpr Tables::ItemCode MarkOfKundun = Codes::SymbolOfKundun;
 constexpr std::size_t MarkCountText = Texts::FractionText;
 constexpr std::size_t MarkReadyText = 1182;
 constexpr std::size_t MarkMissingText = 1183;
@@ -175,7 +170,7 @@ constexpr std::int32_t MarksForAMap = 5;
 // 0x5b58ea..0x5b5a0c.
 void WriteTheBundle(Frame& frame)
 {
-    const std::uint16_t type = frame.item.id;
+    const Tables::ItemCode type{frame.item.id};
     if (type != BlessBundle && type != SoulBundle)
         return;
     const auto count = static_cast<std::int8_t>(static_cast<std::uint8_t>((frame.level * 5 + 5) * 2));
@@ -192,7 +187,7 @@ void WriteTheTypeText(Frame& frame)
 {
     TooltipWriter& lines = frame.lines;
     lines.At("0x5b5a11");
-    const std::uint16_t type = frame.item.id;
+    const Tables::ItemCode type{frame.item.id};
     for (const TypeText& entry : TypeTexts)
     {
         if (entry.type == type)
@@ -208,7 +203,7 @@ void WriteTheTypeText(Frame& frame)
 }
 
 // 0x5b5c66..0x5b5e2a. false if it is not a wing or 0x1a03.
-bool WriteTheWings(Frame& frame, std::int32_t type)
+bool WriteTheWings(Frame& frame, Tables::ItemCode type)
 {
     TooltipWriter& lines = frame.lines;
     const std::int32_t level = frame.level;
@@ -389,7 +384,7 @@ void WriteTheBloodCastleTicket(TooltipWriter& lines)
 }
 
 // 0x5b5e34..0x5b6a2f: the rest of the chain.
-Core::Expected<void, std::string> WriteTheEventItem(Frame& frame, std::int32_t type)
+Core::Expected<void, std::string> WriteTheEventItem(Frame& frame, Tables::ItemCode type)
 {
     TooltipWriter& lines = frame.lines;
     const std::int32_t level = frame.level;
@@ -451,7 +446,7 @@ Core::Expected<void, std::string> WriteTheNotes(ItemTooltipFrame& frame)
     WriteTheBundle(frame);
     WriteTheTypeText(frame);
     frame.lines.At("0x5b5c66");
-    const std::int32_t type = static_cast<std::int16_t>(frame.item.id);
+    const Tables::ItemCode type = Tables::SignedItemCode(frame.item.id);
     if (WriteTheWings(frame, type))
         return {};
     return WriteTheEventItem(frame, type);

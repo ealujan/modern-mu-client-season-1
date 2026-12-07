@@ -23,6 +23,7 @@
 #include "Kernel/WorldState.h"
 #include "Camera/GameCamera.h"
 #include "Effects/ModelEffects.h"
+#include "Tables/ModelSlot.h"
 #include "Tables/TablesState.h"
 #include "Terrain/TerrainCulling.h"
 #include "Terrain/TerrainHeight.h"
@@ -276,13 +277,13 @@ Core::Expected<void, std::string> WriteTheField(Kernel::ActorState& actor, const
 void PutOnTheBoxArmour(Kernel::ActorState& actor)
 {
     constexpr double BoxRise = 70.0;
-    constexpr std::uint16_t BoxWings = static_cast<std::uint16_t>(ItemModels::WingsOfSpirit);
-    constexpr std::uint16_t FirstBoxPart = static_cast<std::uint16_t>(ItemModels::RedSpiritHelm);
+    constexpr Tables::ModelSlot BoxWings = ItemModels::WingsOfSpirit;
+    constexpr std::uint16_t FirstBoxPart = Tables::Word(ItemModels::RedSpiritHelm);
     constexpr std::uint16_t BoxPartStep = Tables::ItemModelsPerGroup;
     constexpr std::uint8_t BoxLevel = 13;
     constexpr std::uint8_t BoxAction = 9;
     actor.boundsTop = static_cast<float>(static_cast<double>(actor.boundsTop) + BoxRise);
-    actor.wings.model = BoxWings;
+    actor.wings.model = Tables::Word(BoxWings);
     for (std::size_t index = 0; index < actor.body.size(); ++index)
     {
         actor.body[index].model = static_cast<std::uint16_t>(FirstBoxPart + index * BoxPartStep);
@@ -454,8 +455,8 @@ private:
                                                             Terrain::CullingScene::Game,
                                                             m_resources.camera.fixedHeight};
         const Actors::ActorPlacement placement{m_x, m_y, std::bit_cast<float>(step.extra)};
-        auto created = Actors::CreateActor(world, m_key, static_cast<std::uint16_t>(step.value), placement,
-                                           construction, m_resources.cloth);
+        auto created = Actors::CreateActor(world, m_key, Tables::ModelSlot{static_cast<std::uint16_t>(step.value)},
+                                           placement, construction, m_resources.cloth);
         if (!created.HasValue())
             return Core::Unexpected(created.Error());
         m_index = created.Value();

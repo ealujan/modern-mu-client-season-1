@@ -21,6 +21,7 @@
 #include "Assets/WorldSpecialModels.h"
 #include "Assets/ModelIds.h"
 #include "Assets/TextureSlots.h"
+#include "Tables/ModelSlot.h"
 
 #include <glm/ext/vector_float2.hpp>
 
@@ -245,7 +246,7 @@ Core::Expected<void, std::string> WorldModels::ConfigureActions(std::uint8_t map
     constexpr std::size_t DungeonAction = 1;
     if (map == DungeonMap)
     {
-        Models::Skeleton* model = m_models.SkeletonOf(DungeonModel);
+        Models::Skeleton* model = m_models.SkeletonOf(Tables::Word(DungeonModel));
         if (model == nullptr || model->actions.size() <= DungeonAction)
             return Core::Unexpected(std::string("0x61a13c: falta la segunda acción del modelo 40 de Dungeon"));
         // 0x61a136: 40*0xe0+0x30 is the action array; +0x14 is action 1's speed.

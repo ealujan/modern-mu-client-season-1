@@ -36,6 +36,7 @@
 #include "Kernel/CharacterHead.h"
 #include "Pets/DarkHorse.h"
 #include "Tables/GameData.h"
+#include "Tables/ModelSlot.h"
 #include "Kernel/DrawTailState.h"
 #include "Assets/GameModels.h"
 #include "Scenes/LoadingScene.h"
@@ -404,7 +405,7 @@ TEST_F(GoldenLoginWorld, TheObjectsGoAfterTheHorse)
                      &m_models.TextureSlots());
     ASSERT_TRUE(scene.Enter().HasValue());
     const FrameEvent frame = Frame(scene, 3);
-    const auto horse = m_models.MeshTextures(Client::Models::ModelId{Client::Pets::DarkHorseModel});
+    const auto horse = m_models.MeshTextures(Client::Tables::ModelIdOf(Client::Pets::DarkHorseModel));
     ASSERT_FALSE(horse.empty());
     std::optional<std::size_t> lastHorse;
     std::optional<std::size_t> firstObject;
@@ -1310,7 +1311,7 @@ TEST_F(GoldenLoginWorld, TheBreathOfTheHorseComesFromItsHeadAsDrawnBefore)
                      m_models, nullptr, Version, FixedSeed, &m_models.TextureSlots());
     ASSERT_TRUE(scene.Enter().HasValue());
     const Client::Models::Skeleton* horseSkeleton =
-        m_models.SkeletonOf(Client::Models::ModelId{Client::Pets::DarkHorseModel});
+        m_models.SkeletonOf(Client::Tables::ModelIdOf(Client::Pets::DarkHorseModel));
     ASSERT_NE(horseSkeleton, nullptr);
     const glm::dvec3 rise{0.0, 0.0, 0.2};
     Client::Kernel::DarkHorse horse;
@@ -1403,7 +1404,7 @@ TEST_F(GoldenLoginWorld, TheLanternGlowsAtTheToesOfTheDragonsOwner)
                                             std::span(&record, 1), 0x37, Client::WorldObjects::ObjectScene::Login)
                                             .front();
     const Client::Models::Skeleton* horseSkeleton =
-        m_models.SkeletonOf(Client::Models::ModelId{Client::Pets::DarkHorseModel});
+        m_models.SkeletonOf(Client::Tables::ModelIdOf(Client::Pets::DarkHorseModel));
     ASSERT_NE(horseSkeleton, nullptr);
     Client::Kernel::DarkHorse horse;
 

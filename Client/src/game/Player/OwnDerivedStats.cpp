@@ -51,7 +51,7 @@ constexpr std::uint32_t SetOptionSelectorOfWord36 = 0x90;
 
 // The wings' place, [0x7681eb4] + 0xd64 = +0xb6c + 7 · 0x48, and the type it looks at (0x550e2a).
 constexpr std::size_t WingsSlot = 7;
-constexpr std::uint16_t CapeOfLordId = static_cast<std::uint16_t>(Codes::CapeOfLord);
+constexpr Tables::ItemCode CapeOfLordId = Codes::CapeOfLord;
 // 0x54e540's selector at 0x55104b.
 constexpr std::uint32_t Word36OptionSelector = 0x90;
 
@@ -258,7 +258,7 @@ Core::Expected<void, std::string> AddCapeOfLordOptions(Kernel::OwnCharacterRecor
                                                        Crt::CrtRandom& random)
 {
     const Kernel::ItemState& wings = own.equipment[WingsSlot];
-    if (wings.id != CapeOfLordId)
+    if (Tables::ItemCode{wings.id} != CapeOfLordId)
     {
         return {};
     }

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "Tables/ItemCode.h"
 #include "Tables/ItemRecord.h"
 #include "Kernel/ItemState.h"
 
@@ -105,7 +106,8 @@ WriteThePersonalShopPrice(Ui::GameHudContext& context, TooltipWriter& lines, con
 // argument's mana: 60 rand() if its count returns to 0). An option not in the table of 0x5b2a00 leaves the line as it
 // was. Called by the item's options (0x5b7c62), the blue box (0x5b7e49) and the pets' tooltip (0x423b1d).
 [[nodiscard]] Core::Expected<void, std::string> WriteAnOption(Ui::GameHudContext& context, TooltipWriter& lines,
-                                                              std::int32_t type, std::uint8_t tag, std::uint8_t value);
+                                                              Tables::ItemCode type, std::uint8_t tag,
+                                                              std::uint8_t value);
 
 // 0x5b79bd..0x5b801a: the classes (0x5af590), what each type adds, the set's stat (0x40dd80), the options (0x5b2320),
 // the boxes 0x1a20 to 0x1a25 and the set's options (0x40eee0).

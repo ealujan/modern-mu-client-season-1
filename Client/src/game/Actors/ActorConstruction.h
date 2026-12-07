@@ -3,6 +3,7 @@
 #include "Core/Expected.h"
 #include "GameApi.h"
 #include "Maps/MapId.h"
+#include "Tables/ModelSlot.h"
 #include "Terrain/TerrainCulling.h"
 
 #include <cstdint>
@@ -68,8 +69,7 @@ struct ActorPlacement
 // accesses: 28 from zero. It does not touch the key (+0x1f4). Any type: only 0x20a starts on action 1 and only the
 // NewFace keep the class; the box (+0x124..+0x138) and the hand bones (+0x2bd and +0x2dd) go by the type's tables,
 // with 0x43a250 and 0x42d7f0 in case 0x5126b2.
-[[nodiscard]] GAME_API Core::Expected<void, std::string> ConstructActor(Kernel::ActorState& actor, std::uint16_t type,
-                                                                        const ActorPlacement& placement,
-                                                                        const ActorConstructionContext& context,
-                                                                        Models::ClothWorld& cloth);
+[[nodiscard]] GAME_API Core::Expected<void, std::string>
+ConstructActor(Kernel::ActorState& actor, Tables::ModelSlot type, const ActorPlacement& placement,
+               const ActorConstructionContext& context, Models::ClothWorld& cloth);
 } // namespace Client::Actors

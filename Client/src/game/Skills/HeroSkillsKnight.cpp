@@ -26,6 +26,7 @@
 #include "Skills/Skill57cf90.h"
 #include "Skills/SkillDelays.h"
 #include "Kernel/WorldState.h"
+#include "Tables/ModelSlot.h"
 #include "Terrain/WorldTerrain.h"
 #include "Terrain/TerrainDefines.h"
 #include "Tables/PlayerModels.h"
@@ -46,13 +47,13 @@ namespace Client::Skills
 {
 namespace
 {
-constexpr std::uint16_t PlayerType = Tables::PlayerSkeletonModel;
-constexpr std::int16_t NoWeapon = -1;
-constexpr std::int16_t FirstStaffModel = Tables::FirstModelOf(Tables::ItemGroup::Staffs);
-constexpr std::int16_t StaffModelsEnd = Tables::FirstModelOf(Tables::ItemGroup::Shields);
-constexpr std::uint16_t UniriaModel = static_cast<std::uint16_t>(Tables::ItemModels::HornOfUnilia);
-constexpr std::uint16_t DarkHorseModel = static_cast<std::uint16_t>(Tables::ItemModels::DarkHorse);
-constexpr std::uint16_t FenrirModel = static_cast<std::uint16_t>(Tables::ItemModels::HornOfDoom);
+constexpr Tables::ModelSlot PlayerType = Tables::PlayerSkeletonModel;
+constexpr Tables::ModelSlot NoWeapon = Tables::SignedNoModel;
+constexpr Tables::ModelSlot FirstStaffModel = Tables::FirstModelOf(Tables::ItemGroup::Staffs);
+constexpr Tables::ModelSlot StaffModelsEnd = Tables::FirstModelOf(Tables::ItemGroup::Shields);
+constexpr Tables::ModelSlot UniriaModel = Tables::ItemModels::HornOfUnilia;
+constexpr Tables::ModelSlot DarkHorseModel = Tables::ItemModels::DarkHorse;
+constexpr Tables::ModelSlot FenrirModel = Tables::ItemModels::HornOfDoom;
 constexpr std::size_t DarkHorseSlot = 8; // [0x7681eb4] + 0xb6c + 8 · 0x48 (+0x1a, the durability: +0xdc6)
 using Maps::FirstChaosCastleMap;
 using Maps::LastChaosCastleMap;
@@ -96,9 +97,9 @@ std::size_t SlotOf(const Kernel::WorldState& world, const Kernel::ActorState& he
 // hands, only the listed skills continue.
 bool TheHandsAllow(const Kernel::ActorState& published, std::uint8_t skill)
 {
-    const auto right = static_cast<std::int16_t>(published.hands[0].model);
-    const auto left = static_cast<std::int16_t>(published.hands[1].model);
-    const auto staff = [](std::int16_t model) { return model >= FirstStaffModel && model < StaffModelsEnd; };
+    const Tables::ModelSlot right = Tables::SignedModelSlot(published.hands[0].model);
+    const Tables::ModelSlot left = Tables::SignedModelSlot(published.hands[1].model);
+    const auto staff = [](Tables::ModelSlot model) { return model >= FirstStaffModel && model < StaffModelsEnd; };
     if (right != NoWeapon && !staff(right) && !staff(left))
         return true;
     switch (skill)
@@ -130,7 +131,7 @@ bool UsableHere(std::uint8_t skill, const Kernel::ActorState& published, const H
     if (skill == 0x3f)
         usable = context.world.Hud().partyCount > 0;
     else if (skill == 0x4c)
-        usable = published.pet.model == FenrirModel;
+        usable = Tables::ModelSlot{published.pet.model} == FenrirModel;
     else if (skill == 0x3e && HorseDurability(context) == 0)
         usable = false;
     // 0x581a71..0x581ab1: in Chaos Castle, the listed ones cannot; outside, 0x3e checks the horse again.
@@ -438,9 +439,8 @@ Core::Expected<void, std::string> UseSkill37(Kernel::ActorState& hero, std::uint
 Core::Expected<void, std::string> UseSkill38(Kernel::ActorState& hero, std::uint8_t skill,
                                              const HeroSkillContext& context)
 {
-    const auto pet = static_cast<std::int16_t>(hero.pet.model);
-    if ((pet >= static_cast<std::int16_t>(UniriaModel) && pet <= static_cast<std::int16_t>(DarkHorseModel)) ||
-        pet == static_cast<std::int16_t>(FenrirModel))
+    const Tables::ModelSlot pet = Tables::SignedModelSlot(hero.pet.model);
+    if ((pet >= UniriaModel && pet <= DarkHorseModel) || pet == FenrirModel)
         return {};
     const Movement::GameMovementState& state = context.movement;
     FaceTheTarget(hero);
@@ -467,7 +467,7 @@ Core::Expected<void, std::string> UseSkill38(Kernel::ActorState& hero, std::uint
             context);
     }
     Combat::RefreshCombatActionSpeeds(context.world, context.random);
-    const bool fenrir = hero.pet.model == FenrirModel && hero.safeZone == 0;
+    const bool fenrir = Tables::ModelSlot{hero.pet.model} == FenrirModel && hero.safeZone == 0;
     return ActAndStop(hero, fenrir ? 0x5d : 0x8d, context);
 }
 
@@ -478,7 +478,7 @@ Core::Expected<void, std::string> UseSkill38(Kernel::ActorState& hero, std::uint
 Core::Expected<void, std::string> UseSkill3eOr41(Kernel::ActorState& hero, std::uint8_t skill,
                                                  const HeroSkillContext& context)
 {
-    if (skill == 0x3e && (hero.pet.model != DarkHorseModel || hero.safeZone != 0))
+    if (skill == 0x3e && (Tables::ModelSlot{hero.pet.model} != DarkHorseModel || hero.safeZone != 0))
         return {};
     if (OutOfRange(hero, context.movement))
         return ForgetTheOtherTarget(context);
@@ -517,9 +517,9 @@ Core::Expected<void, std::string> UseSkill3eOr41(Kernel::ActorState& hero, std::
         return {};
     }
     std::uint8_t action = 0x94;
-    if (hero.pet.model == DarkHorseModel && hero.safeZone == 0)
+    if (Tables::ModelSlot{hero.pet.model} == DarkHorseModel && hero.safeZone == 0)
         action = 0x51;
-    else if (hero.pet.model == FenrirModel && hero.safeZone == 0)
+    else if (Tables::ModelSlot{hero.pet.model} == FenrirModel && hero.safeZone == 0)
         action = 0x5b;
     return ActAndStop(hero, action, context);
 }
@@ -617,7 +617,7 @@ Core::Expected<void, std::string> UseSkill4c(Kernel::ActorState& hero, std::uint
             context);
     }
     hero.movement = 0;
-    if (hero.type != PlayerType)
+    if (Tables::ModelSlot{hero.type} != PlayerType)
         return {};
     return PutTheAction(hero, ActionByTheHands(hero), context);
 }
@@ -663,7 +663,7 @@ Core::Expected<void, std::string> UseTheKnightSkill(Kernel::ActorState& hero, Ke
     const auto costs = SkillCostOf(skill, context, "0x58190a");
     if (!costs.HasValue())
         return Core::Unexpected(costs.Error());
-    if (hero.type != PlayerType)
+    if (Tables::ModelSlot{hero.type} != PlayerType)
         return {};
     const Kernel::ActorState& published = PublishedHero(context);
     if (!TheHandsAllow(published, skill))

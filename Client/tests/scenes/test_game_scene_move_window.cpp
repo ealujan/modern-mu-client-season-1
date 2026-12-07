@@ -5,6 +5,7 @@
 #include "Tables/PlayerModels.h"
 #include "Tables/MoveRequirements.h"
 #include "Tables/TextTable.h"
+#include "Tables/ModelSlot.h"
 #include "Input/InputEvent.h"
 #include "Input/InputState.h"
 #include "Input/Key.h"
@@ -75,7 +76,8 @@ TEST(GameSceneMoveWindowTest, AClickOnADestinationSaysTheMoveTextOfTheScene)
     world->OwnCharacter().ClearEquipmentForEntry();
     // The hero's body (0x4f9580) asks for Player.bmd's skeleton.
     Client::FrontEnd::SingleModelLibrary models;
-    models.Set(Client::Tables::PlayerSkeletonModel, {}, Client::Tests::PlayerActionsSkeleton(), {});
+    models.Set(Client::Tables::Word(Client::Tables::PlayerSkeletonModel), {}, Client::Tests::PlayerActionsSkeleton(),
+               {});
     LetterMeasure letters;
     Client::Scenes::GameScene scene(Client::Scenes::SceneContext{.dataRoot = dataRoot,
                                                                  .textures = store,

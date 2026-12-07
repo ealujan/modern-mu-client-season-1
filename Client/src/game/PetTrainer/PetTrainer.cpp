@@ -81,7 +81,7 @@ constexpr std::size_t BoxButton = 1;
 // record), which is also the 34's Position (0x44c121 and 0x44bb19).
 struct Pet
 {
-    std::uint16_t type;
+    Tables::ItemCode type;
     std::uint8_t slot;
 };
 constexpr std::array<Pet, 2> Pets{{{.type = Codes::DarkHorse, .slot = 8}, {.type = Codes::DarkRaven, .slot = 1}}};
@@ -96,11 +96,11 @@ constexpr std::size_t BoxNotEmptyText = Tables::Texts::DropTheItemToLeaveText;
 
 // 0x44ae40..0x44aea6: what 0x44ae10 counts.
 constexpr std::uint16_t EmptyCell = 0xffff;
-constexpr std::int16_t BlessJewel = Codes::JewelOfBless;
-constexpr std::int16_t SoulJewel = Codes::JewelOfSoul;
-constexpr std::int16_t CreationJewel = Codes::JewelOfCreation;
-constexpr std::int16_t ChaosJewel = Codes::JewelOfChaos;
-constexpr std::int16_t PetSpirit = Codes::Spirit;
+constexpr Tables::ItemCode BlessJewel = Codes::JewelOfBless;
+constexpr Tables::ItemCode SoulJewel = Codes::JewelOfSoul;
+constexpr Tables::ItemCode CreationJewel = Codes::JewelOfCreation;
+constexpr Tables::ItemCode ChaosJewel = Codes::JewelOfChaos;
+constexpr Tables::ItemCode PetSpirit = Codes::Spirit;
 // 0x44ae73..0x44ae84: the spirit's level.
 constexpr std::int32_t HorseSpiritLevel = 0;
 constexpr std::int32_t RavenSpiritLevel = 1;
@@ -158,7 +158,7 @@ Core::Expected<std::optional<Items::RepairPrice>, std::string> PriceThePet(const
 {
     const Kernel::ItemState& item = context.world.OwnCharacter().equipment[pet.slot];
     const Models::LogicalAccess own(context.ownRecordDepth, context.random, Models::OwnRecordCloseRandoms);
-    found = item.id == pet.type;
+    found = Tables::ItemCode{item.id} == pet.type;
     if (!found)
         return std::optional<Items::RepairPrice>{};
     if (context.items == nullptr)
@@ -229,7 +229,7 @@ void ScanTheTrainerBox(Kernel::WorldState& world, Crt::CrtRandom& random)
     {
         if (cell.id == EmptyCell || cell.occupied == 0)
             continue;
-        const auto type = static_cast<std::int16_t>(cell.id);
+        const Tables::ItemCode type = Tables::SignedItemCode(cell.id);
         if (type == BlessJewel)
             ++bless;
         else if (type == SoulJewel)

@@ -312,14 +312,13 @@ void ReadTheCurrentQuestState(QuestState& quest, std::uint8_t window)
     quest.currentState = QuestStateOf(quest, window, quest.current);
 }
 
-std::int32_t MissingQuestItems(const Kernel::OwnInventory& inventory, std::int32_t type, std::int32_t count,
+std::int32_t MissingQuestItems(const Kernel::OwnInventory& inventory, Tables::ItemCode type, std::int32_t count,
                                std::int32_t level)
 {
     std::int32_t found = 0;
     for (const Kernel::ItemState& item : inventory.cells)
     {
-        if (static_cast<std::int32_t>(static_cast<std::int16_t>(item.id)) != type ||
-            static_cast<std::int32_t>(item.occupied) <= 0)
+        if (Tables::SignedItemCode(item.id) != type || static_cast<std::int32_t>(item.occupied) <= 0)
             continue;
         if (level != AnyLevel && LevelOf(item) != level)
             continue;
@@ -406,7 +405,7 @@ Core::Expected<bool, std::string> HasTheQuestItems(const QuestContext& context, 
         const Tables::QuestEntry& entry = current.entries[e];
         if (QuestClassFlagOf(current, e, quest.characterClass) == 0 || entry.kind != ItemEntry)
             continue;
-        const std::int32_t type = entry.itemIndex + entry.itemGroup * ItemGroupSize;
+        const Tables::ItemCode type{entry.itemIndex + entry.itemGroup * ItemGroupSize};
         if (MissingQuestItems(context.world.Inventory(), type, entry.itemCount, entry.itemLevel) == 0)
             continue;
         const auto dialog = QuestDialogOf(context, record, 1);
@@ -575,7 +574,7 @@ Core::Expected<bool, std::string> CanCompleteTheQuest(const Kernel::WorldState& 
         if (QuestClassFlagOf(current, e, quest.characterClass) == 0 || entry.kind != ItemEntry)
             continue;
         any = true;
-        const std::int32_t type = entry.itemIndex + entry.itemGroup * ItemGroupSize;
+        const Tables::ItemCode type{entry.itemIndex + entry.itemGroup * ItemGroupSize};
         if (MissingQuestItems(world.Inventory(), type, entry.itemCount, entry.itemLevel) != 0)
             return false;
     }

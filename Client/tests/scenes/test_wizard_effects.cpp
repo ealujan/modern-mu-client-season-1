@@ -5,6 +5,7 @@
 #include "Data/Models/Model.h"
 #include "Kernel/ModelEffectArguments.h"
 #include "Tables/PlayerModels.h"
+#include "Tables/ModelSlot.h"
 #include "Models/Skeleton.h"
 #include "Models/ModelId.h"
 #include "Render/TextureSlot.h"
@@ -55,7 +56,7 @@ public:
     }
     const Client::Models::Skeleton* SkeletonOf(Client::Models::ModelId model) const override
     {
-        if (model.Value() == Client::Tables::PlayerSkeletonModel)
+        if (model == Client::Tables::ModelIdOf(Client::Tables::PlayerSkeletonModel))
             return &player;
         return model.Value() == Monster ? &monster : nullptr;
     }
@@ -96,7 +97,7 @@ TEST(WizardEffectsTest, TheFallingFirePushesWhoIsClose)
         actor.animation.frame = 2.0f;
         return actor;
     };
-    const std::uint16_t player = Client::Tables::PlayerSkeletonModel;
+    const std::uint16_t player = Client::Tables::Word(Client::Tables::PlayerSkeletonModel);
     ActorState& justThere = place(7, player, 1000.0f, 1200.0f); // a 200 justo
     ActorState& rider = place(8, player, 1120.0f, 1160.0f);     // the square root of 120² + 160²
     rider.pet.model = 0x1c37;

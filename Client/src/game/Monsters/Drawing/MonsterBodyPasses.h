@@ -88,8 +88,8 @@ struct MonsterBodyModel
 };
 
 // 0x4ef0c0: RenderBody(flags, args) with the model's state. The base pass (2 with each mesh's texture) is
-// DrawObjectFromMeshes's; the others, DrawItemMeshPass's, which leaves what it stores in the model's color. A negative
-// texture other than −1 or flags outside DrawItemMeshPass's are an error.
+// DrawObjectFromMeshes's; the others, DrawMeshPass's, which leaves what it stores in the model's color. A negative
+// texture other than −1 or flags outside DrawMeshPass's are an error.
 [[nodiscard]] Core::Expected<void, std::string> DrawBodyPass(MonsterBodyModel& model, std::uint32_t flags,
                                                              const BodyPassArgs& args);
 

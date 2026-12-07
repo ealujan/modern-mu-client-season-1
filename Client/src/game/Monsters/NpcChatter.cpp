@@ -4,6 +4,7 @@
 #include "Actors/ActorName.h"
 #include "Core/Expected.h"
 #include "Crt/CrtRandom.h"
+#include "Tables/ModelSlot.h"
 #include "Tables/PlayerModels.h"
 #include "Maps/MapId.h"
 #include "Models/Animation.h"
@@ -56,13 +57,13 @@ constexpr std::uint8_t RestingAction = 1;
 // 0x4fc7c4..0x4fc869: the switch cases on type − 0x1cd (tables 0x4fc86c and 0x4fc880).
 struct NpcLine
 {
-    std::uint16_t type;
+    Tables::ModelSlot type;
     std::size_t text;
     std::uintptr_t address;
 };
-constexpr std::array<NpcLine, 4> NpcLines{{{0x1cd, 1974, 0x4fc7fc},
-                                           {0x1d3, 1975, 0x4fc81a},
-                                           {0x1d5, 1976, 0x4fc838},
+constexpr std::array<NpcLine, 4> NpcLines{{{Tables::ModelSlot{0x1cd}, 1974, 0x4fc7fc},
+                                           {Tables::ModelSlot{0x1d3}, 1975, 0x4fc81a},
+                                           {Tables::ModelSlot{0x1d5}, 1976, 0x4fc838},
                                            {Tables::PlayerSkeletonModel, 1827, 0x4fc861}}};
 
 // 0x4fc8f0..0x4fcb05: the draw bands; the Devias message is 0x388 or 0x389 (SETNZ, DEC and AND).
@@ -111,9 +112,8 @@ bool HasTheMessageName(const Kernel::ActorState& actor)
 
 bool TurnTheNpc(Kernel::ActorState& actor, Maps::MapId map)
 {
-    if (actor.kind != NpcKind || (map != LorenciaMap && map != DeviasMap) ||
-        actor.type != Tables::PlayerSkeletonModel || actor.subtype < FirstTurnedSubtype ||
-        actor.subtype > LastTurnedSubtype)
+    if (actor.kind != NpcKind || (map != LorenciaMap && map != DeviasMap) || !Tables::IsPlayerType(actor.type) ||
+        actor.subtype < FirstTurnedSubtype || actor.subtype > LastTurnedSubtype)
         return false;
     actor.angles = {0.0f, 0.0f, map == LorenciaMap ? LorenciaTurn : 0.0f};
     return true;
@@ -130,7 +130,7 @@ Core::Expected<void, std::string> SayTheNpcLine(const Kernel::ActorState& actor,
     const Maps::MapId map = context.world.CurrentMap();
     for (const NpcLine& line : NpcLines)
     {
-        if (actor.type != line.type)
+        if (Tables::ModelSlot{actor.type} != line.type)
             continue;
         if (line.type == NpcLines[0].type && map == CastleMap)
             return {};

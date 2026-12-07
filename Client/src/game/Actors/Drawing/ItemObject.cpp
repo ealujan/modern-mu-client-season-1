@@ -5,10 +5,10 @@
 #include "Math/RoundedMath.h"
 #include "Models/ObjectState.h"
 #include "Tables/ItemCode.h"
+#include "Tables/ModelSlot.h"
 
 #include <chrono>
 #include <cstddef>
-#include <cstdint>
 #include <optional>
 #include <ratio>
 
@@ -18,7 +18,7 @@ namespace
 {
 namespace ItemModels = Tables::ItemModels;
 using Tables::FirstModelOf;
-using Tables::ItemCode;
+using Tables::ItemCodeOf;
 using Tables::ItemGroup;
 using Tables::ModelOf;
 
@@ -69,14 +69,14 @@ float ScrollingV(Core::Duration clock)
     return static_cast<float>(milliseconds % Period) * -0.0005f;
 }
 
-float ScaleOf(std::int16_t model)
+float ScaleOf(Tables::ModelSlot model)
 {
     constexpr float ItemScale = 0.8f;
     constexpr float SmallItemScale = 0.7f;
     constexpr float HalvedItemScale = 0.5f;
     constexpr float NaturalItemScale = 1.0f;
-    constexpr std::int16_t FirstSpear = FirstModelOf(ItemGroup::Spears);
-    constexpr std::int16_t FirstShield = FirstModelOf(ItemGroup::Shields);
+    constexpr Tables::ModelSlot FirstSpear = FirstModelOf(ItemGroup::Spears);
+    constexpr Tables::ModelSlot FirstShield = FirstModelOf(ItemGroup::Shields);
     if (model == ItemModels::WingsOfSpirit || model == ItemModels::Rena)
         return HalvedItemScale;
     if (model == ItemModels::SmallHealingPotion)
@@ -88,52 +88,52 @@ float ScaleOf(std::int16_t model)
 }
 
 // The types whose mesh 1 or 2 blends.
-std::optional<Models::ObjectState> BlendingMeshState(std::int16_t model, Core::Duration clock,
+std::optional<Models::ObjectState> BlendingMeshState(Tables::ModelSlot model, Core::Duration clock,
                                                      Models::ObjectRandoms randoms)
 {
     Models::ObjectState state;
-    switch (model)
+    switch (Number(model))
     {
-    case ItemModels::Blade:
-    case ItemModels::DoubleBlade:
-    case ItemModels::DragonSoulStaff:
-    case ItemModels::GuardianAngel:
+    case Number(ItemModels::Blade):
+    case Number(ItemModels::DoubleBlade):
+    case Number(ItemModels::DragonSoulStaff):
+    case Number(ItemModels::GuardianAngel):
         state.blendMesh = 1;
         break;
-    case ItemModels::LightSaber:
-    case ItemModels::ChaosDragonAxe:
-    case ItemModels::LightSpear:
-    case ItemModels::SerpentShield:
-    case ItemModels::BronzeShield:
-    case ItemModels::DragonShield:
+    case Number(ItemModels::LightSaber):
+    case Number(ItemModels::ChaosDragonAxe):
+    case Number(ItemModels::LightSpear):
+    case Number(ItemModels::SerpentShield):
+    case Number(ItemModels::BronzeShield):
+    case Number(ItemModels::DragonShield):
         state.blendMesh = 1;
         state.light = FastPulse(clock);
         break;
-    case ItemModels::LightningSword:
+    case Number(ItemModels::LightningSword):
         state.blendMesh = 1;
         state.uv.x = RandomTenth(randoms[0], 10);
         state.light = FastPulse(clock);
         break;
-    case ItemModels::CrystalMorningStar:
+    case Number(ItemModels::CrystalMorningStar):
         state.blendMesh = 1;
         state.light = SoftPulse(clock);
         break;
-    case ItemModels::ChaosLightningStaff:
+    case Number(ItemModels::ChaosLightningStaff):
         state.blendMesh = 1;
         state.light = RandomTenth(randoms[0], 11);
         break;
-    case ItemModels::LegendaryShield:
+    case Number(ItemModels::LegendaryShield):
         state.blendMesh = 1;
         state.uv = {RandomTenth(randoms[0], 10), RandomTenth(randoms[1], 10)};
         break;
-    case ItemModels::SkullStaff:
+    case Number(ItemModels::SkullStaff):
         state.blendMesh = 2;
         break;
-    case ItemModels::LegendaryStaff:
+    case Number(ItemModels::LegendaryStaff):
         state.blendMesh = 2;
         state.uv = {RandomTenth(randoms[0], 10), RandomTenth(randoms[1], 10)};
         break;
-    case ItemModels::StaffOfKundun:
+    case Number(ItemModels::StaffOfKundun):
         state.blendMesh = 2;
         state.light = FastPulse(clock);
         break;
@@ -144,46 +144,46 @@ std::optional<Models::ObjectState> BlendingMeshState(std::int16_t model, Core::D
 }
 
 // The types whose every mesh or mesh 0 blends, that hide a mesh, scroll or only pulse.
-Models::ObjectState OtherState(std::int16_t model, Core::Duration clock)
+Models::ObjectState OtherState(Tables::ModelSlot model, Core::Duration clock)
 {
     Models::ObjectState state;
-    switch (model)
+    switch (Number(model))
     {
-    case ItemModels::ChaosNatureBow:
-    case ItemModels::BlueWingCrossbow:
-    case ItemModels::AquaGoldCrossbow:
-    case ItemModels::StaffOfRessurection:
+    case Number(ItemModels::ChaosNatureBow):
+    case Number(ItemModels::BlueWingCrossbow):
+    case Number(ItemModels::AquaGoldCrossbow):
+    case Number(ItemModels::StaffOfRessurection):
         state.blendMesh = Models::EveryMeshBlends;
         state.light = FastPulse(clock);
         break;
-    case ItemModels::SaintCrossbow:
-    case ItemModels::StaffOfDestruction:
+    case Number(ItemModels::SaintCrossbow):
+    case Number(ItemModels::StaffOfDestruction):
         state.blendMesh = Models::EveryMeshBlends;
         state.light = BrightPulse(clock);
         break;
-    case ItemModels::CrystalSword:
-    case ItemModels::WingsOfElf:
-    case ItemModels::WingsOfSpirit:
-    case ItemModels::HealingOrb:
-    case ItemModels::OrbOfGreaterDefence:
-    case ItemModels::OrbOfGreaterDamage:
-    case ItemModels::OrbOfSummoning:
-    case ModelOf(ItemCode(ItemGroup::Wings, 20)):
+    case Number(ItemModels::CrystalSword):
+    case Number(ItemModels::WingsOfElf):
+    case Number(ItemModels::WingsOfSpirit):
+    case Number(ItemModels::HealingOrb):
+    case Number(ItemModels::OrbOfGreaterDefence):
+    case Number(ItemModels::OrbOfGreaterDamage):
+    case Number(ItemModels::OrbOfSummoning):
+    case Number(ModelOf(ItemCodeOf(ItemGroup::Wings, 20))):
         state.blendMesh = 0;
         break;
-    case ItemModels::RuneBlade:
-    case ModelOf(ItemCode(ItemGroup::Maces, 7)):
-    case ItemModels::ElementalShield:
+    case Number(ItemModels::RuneBlade):
+    case Number(ModelOf(ItemCodeOf(ItemGroup::Maces, 7))):
+    case Number(ItemModels::ElementalShield):
         state.hiddenMesh = 2;
         break;
-    case ItemModels::DragonSpear:
+    case Number(ItemModels::DragonSpear):
         state.hiddenMesh = 1;
         break;
-    case ItemModels::BillOfBalrog:
+    case Number(ItemModels::BillOfBalrog):
         state.uv.y = ScrollingV(clock);
         break;
-    case ItemModels::RedSpiritHelm:
-    case ItemModels::RedSpiritPants:
+    case Number(ItemModels::RedSpiritHelm):
+    case Number(ItemModels::RedSpiritPants):
         state.light = ShootsPulse(clock);
         break;
     default:
@@ -193,7 +193,7 @@ Models::ObjectState OtherState(std::int16_t model, Core::Duration clock)
 }
 
 // The usual object and, per type, what changes.
-Models::ObjectState StateOf(std::int16_t model, Core::Duration clock, Models::ObjectRandoms randoms)
+Models::ObjectState StateOf(Tables::ModelSlot model, Core::Duration clock, Models::ObjectRandoms randoms)
 {
     if (const std::optional<Models::ObjectState> blending = BlendingMeshState(model, clock, randoms))
         return *blending;
@@ -201,7 +201,7 @@ Models::ObjectState StateOf(std::int16_t model, Core::Duration clock, Models::Ob
 }
 } // namespace
 
-std::size_t ItemObjectRandomCount(std::int16_t model)
+std::size_t ItemObjectRandomCount(Tables::ModelSlot model)
 {
     if (model == ItemModels::LightningSword || model == ItemModels::ChaosLightningStaff)
         return 1;
@@ -210,12 +210,12 @@ std::size_t ItemObjectRandomCount(std::int16_t model)
     return 0;
 }
 
-ItemObject ItemObjectOf(std::int16_t model, Core::Duration clock, Models::ObjectRandoms randoms)
+ItemObject ItemObjectOf(Tables::ModelSlot model, Core::Duration clock, Models::ObjectRandoms randoms)
 {
     return ItemObject{.scale = ScaleOf(model), .state = StateOf(model, clock, randoms)};
 }
 
-ItemObject DrawItemObject(std::int16_t model, Core::Duration clock, Crt::CrtRandom& random)
+ItemObject DrawItemObject(Tables::ModelSlot model, Core::Duration clock, Crt::CrtRandom& random)
 {
     Models::ObjectRandoms randoms{};
     for (std::size_t index = 0; index < ItemObjectRandomCount(model); ++index)

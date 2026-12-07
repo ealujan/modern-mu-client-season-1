@@ -24,6 +24,7 @@
 #include "Models/TextureMetadata.h"
 #include "Models/ModelId.h"
 #include "Assets/TextureSets.h"
+#include "Tables/ModelSlot.h"
 #include "Ui/Widget.h"
 
 #include <glm/ext/vector_float3.hpp>
@@ -226,7 +227,8 @@ Core::Expected<void, std::string> RebuildPreview(CreatePreview& preview, std::ui
                                                  Models::ClothWorld& cloth)
 {
     preview.characterClass = characterClass;
-    const auto built = Actors::ConstructActor(preview, NewFaceOf(characterClass), {}, construction, cloth);
+    const auto built =
+        Actors::ConstructActor(preview, Tables::ModelSlot{NewFaceOf(characterClass)}, {}, construction, cloth);
     if (!built.HasValue())
     {
         return built;

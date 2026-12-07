@@ -6,6 +6,7 @@
 #include "Core/PixelSize.h"
 #include "Kernel/ModelEffectArguments.h"
 #include "Maps/MapId.h"
+#include "Tables/ModelSlot.h"
 #include "Tables/PlayerModels.h"
 #include "Tables/TextTable.h"
 #include "Models/Animation.h"
@@ -85,9 +86,10 @@ Core::Expected<void, std::string> RefreshTransitionHeight(Kernel::ActorState& ac
         return Core::Unexpected(std::string("0x5f93c0: faltan alturas o atributos al trasladar al héroe"));
     const Actors::ActorConstructionContext context{terrain, resources.world.CurrentMap(), Terrain::CullingScene::Game,
                                                    resources.camera.fixedHeight};
-    constexpr std::uint16_t Dinorant = static_cast<std::uint16_t>(ItemModels::HornOfDinorant);
+    constexpr Tables::ModelSlot Dinorant = ItemModels::HornOfDinorant;
     actor.position.z = static_cast<float>(Actors::ConstructionHeight(context, actor.position.x, actor.position.y,
-                                                                     actor.pet.model == Dinorant, actor.safeZone != 0));
+                                                                     Tables::ModelSlot{actor.pet.model} == Dinorant,
+                                                                     actor.safeZone != 0));
     return {};
 }
 Core::Expected<void, std::string> RecreateTransitionRaven(Kernel::ActorState& actor,
@@ -121,7 +123,7 @@ Core::Expected<void, std::string> StartTheTeleportAction(Kernel::ActorState& act
     if (!stop.HasValue())
         return Core::Unexpected(stop.Error());
     constexpr std::uint8_t TeleportAction = 0x93;
-    if (actor.type == Tables::PlayerSkeletonModel)
+    if (Tables::IsPlayerType(actor.type))
         Models::SetAction(actor.animation, stop.Value().playerSkeleton, TeleportAction);
     else if (stop.Value().actorSkeleton != nullptr)
         Models::SetAction(actor.animation, *stop.Value().actorSkeleton, TeleportAction);

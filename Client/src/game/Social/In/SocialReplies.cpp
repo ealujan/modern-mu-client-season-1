@@ -115,16 +115,16 @@ constexpr std::uint8_t SameAsTheCopy = 1;
 constexpr std::size_t ChangedListSize = 10;
 
 // 0x5bc5e0: what is not copied.
-constexpr std::int16_t FirstPet = Codes::GuardianAngel;
-constexpr std::int16_t LastPet = Codes::DarkHorse;
-constexpr std::array<std::int16_t, 3> GuardedTypes{Codes::JewelOfBless, Codes::JewelOfSoul, Codes::JewelOfLife};
-constexpr std::int16_t FirstLateType = Codes::JewelOfGuardian;
-constexpr std::int16_t FirstJewelPack = Codes::JewelOfBlessPlus1;
-constexpr std::int16_t SecondJewelPack = Codes::JewelOfSoulPlus1;
-constexpr std::int16_t FirstWing = FirstCodeOf(ItemGroup::Wings);
-constexpr std::int16_t LastWing = Codes::WingsOfDarkness;
-constexpr std::int16_t FirstLateWing = Codes::CapeOfLord;
-constexpr std::int16_t ThirdJewel = Codes::JewelOfChaos;
+constexpr Tables::ItemCode FirstPet = Codes::GuardianAngel;
+constexpr Tables::ItemCode LastPet = Codes::DarkHorse;
+constexpr std::array<Tables::ItemCode, 3> GuardedTypes{Codes::JewelOfBless, Codes::JewelOfSoul, Codes::JewelOfLife};
+constexpr Tables::ItemCode FirstLateType = Codes::JewelOfGuardian;
+constexpr Tables::ItemCode FirstJewelPack = Codes::JewelOfBlessPlus1;
+constexpr Tables::ItemCode SecondJewelPack = Codes::JewelOfSoulPlus1;
+constexpr Tables::ItemCode FirstWing = FirstCodeOf(ItemGroup::Wings);
+constexpr Tables::ItemCode LastWing = Codes::WingsOfDarkness;
+constexpr Tables::ItemCode FirstLateWing = Codes::CapeOfLord;
+constexpr Tables::ItemCode ThirdJewel = Codes::JewelOfChaos;
 constexpr std::uint32_t LevelMask = 0x78;
 constexpr std::uint32_t HighestPlainLevel = 0x20;
 using Kernel::ExcellentBits;
@@ -288,9 +288,9 @@ Core::Expected<Discarded, std::string> MarkTheChangedItems(Kernel::TradeState& t
 // 0x5bc5e6..0x5bc661: what 0x5bc5e0 does not store, with 0x402b30 (2 or 3 only the bundles 0x181e and 0x181f).
 bool IsNotWorthACopy(const ItemState& item)
 {
-    const std::int16_t type = SignedType(item);
+    const Tables::ItemCode type{SignedType(item)};
     const bool pet = type >= FirstPet && type <= LastPet;
-    const bool guarded = std::ranges::find(GuardedTypes, type) != GuardedTypes.end();
+    const bool guarded = std::ranges::find(GuardedTypes, Tables::ItemCode{type}) != GuardedTypes.end();
     if (pet || guarded || type >= FirstLateType)
         return false;
     if (type == FirstJewelPack || type == SecondJewelPack)

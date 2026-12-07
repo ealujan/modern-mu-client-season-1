@@ -30,6 +30,7 @@
 #include "Kernel/ActorState.h"
 #include "Kernel/ChosenNpc.h"
 #include "Kernel/MouseState.h"
+#include "Tables/ModelSlot.h"
 #include "Kernel/CursorItem.h"
 #include "Kernel/HelperTable.h"
 #include "Kernel/PoseBuffer.h"
@@ -330,10 +331,10 @@ public:
     void PlaceShadowModel(const ActorState& actor);
     // 0x505ec6 and 0x4ec110: copies the scale and the origin to its type's shared model (the 0x20a, to PlayerModel).
     void PlaceModel(const ActorState& actor);
-    void PlaceModel(std::uint16_t type, const SharedModelPlacement& placement);
+    void PlaceModel(Tables::ModelSlot type, const SharedModelPlacement& placement);
     // The scale and the position model `type` holds (0x5769ad8 + type · 0xe0, +0x68 and +0x6c). Zero until the first
     // copy, like Player.bmd's. 0x4ec110 publishes it when it draws the body in a frame of the original (P-C241 g).
-    [[nodiscard]] SharedModelPlacement ModelPlacement(std::uint16_t type) const;
+    [[nodiscard]] SharedModelPlacement ModelPlacement(Tables::ModelSlot type) const;
 
     // What the selection does when it goes to scene 3 with `chosen` (06, "La lógica" and "La entrada al mundo", step
     // 1; the three paths: Enter 0x6343e2..0x634470, double click 0x634546..0x634638 and 0x633c10's button, up to
@@ -354,6 +355,6 @@ private:
     const IEffectSpawner* m_effectSpawner = nullptr;
     const StepTime* m_time = nullptr;
     SharedModelPlacement m_playerModel;
-    std::map<std::uint16_t, SharedModelPlacement> m_modelPlacements;
+    std::map<Tables::ModelSlot, SharedModelPlacement> m_modelPlacements;
 };
 } // namespace Client::Kernel

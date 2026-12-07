@@ -22,6 +22,7 @@
 #include "Particles/PortableParticleTrigonometry.h"
 #include "Particles/SmokeParticleKernels.h"
 #include "Particles/Sprites.h"
+#include "Tables/ModelSlot.h"
 #include "Terrain/TerrainAttributeQuery.h"
 #include "Terrain/DynamicWorldLight.h"
 #include "Tables/PlayerModels.h"
@@ -100,7 +101,7 @@ constexpr std::uint16_t ShineSprite = 0x5fd;
 constexpr std::int16_t ChipEffect = 0xc8;  // 0xc8 + (rand() & 1): the pebbles.
 constexpr std::int16_t MeteorBurst = 0xf6; // 0x524d05: the switch batch's 0xf6/2.
 // +0x2 of the player character.
-constexpr std::uint16_t PlayerType = Tables::PlayerSkeletonModel;
+constexpr Tables::ModelSlot PlayerType = Tables::PlayerSkeletonModel;
 constexpr std::uint16_t NoKey = 0xffff;
 constexpr std::int32_t NoTarget = -1;
 constexpr std::int32_t StoneChipFallMask = 15;
@@ -900,7 +901,7 @@ Core::Expected<void, std::string> MeltTheIce(ModelEffect& effect, float luminosi
 void FreezeOnTheOwner(ModelEffect& effect, const WizardOwnerView& frozen)
 {
     const std::uint8_t action = frozen.action;
-    const bool still = frozen.type == PlayerType
+    const bool still = Tables::ModelSlot{frozen.type} == PlayerType
                            ? (action >= 0xd && action <= 0x21) || (action >= 0x46 && action <= 0x47)
                            : action == 2;
     if (still)

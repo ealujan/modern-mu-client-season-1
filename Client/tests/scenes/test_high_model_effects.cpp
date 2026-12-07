@@ -1,5 +1,6 @@
 #include "Models/IModelLibrary.h"
 #include "Effects/HighModelEffects.h"
+#include "Tables/ModelSlot.h"
 
 #include "Core/Expected.h"
 #include "Crt/CrtRandom.h"
@@ -824,7 +825,7 @@ TEST(HighModelEffectsTest, TheBindingDecalSparksOverTheBonesOfItsOwner)
     EXPECT_EQ(decal.objectState.light,
               static_cast<float>(static_cast<double>(glow) * static_cast<double>(std::bit_cast<float>(0x3dcccccdu))));
     EXPECT_EQ(owner.alpha, static_cast<float>(3.0 * static_cast<double>(std::bit_cast<float>(0x3c4ccccdu))));
-    EXPECT_EQ(tested.world->ModelPlacement(0x20a).origin, decal.start);
+    EXPECT_EQ(tested.world->ModelPlacement(Client::Tables::ModelSlot{0x20a}).origin, decal.start);
     EXPECT_EQ(decal.life, 2);
     EXPECT_EQ(decal.transform.position, arguments.position);
     EXPECT_GT(sparks, 0);
@@ -1971,7 +1972,7 @@ struct GlowWorld
         owner.type = 0x4a2;
         owner.bodyPose.assign(34, Client::Math::BoneTransform(1.0f));
         owner.bodyPose[33][3] = {1.0f, 2.0f, 3.0f};
-        tested.world->PlaceModel(0x4a2, {.scale = 1.0f, .origin = {7, 8, 9}});
+        tested.world->PlaceModel(Client::Tables::ModelSlot{0x4a2}, {.scale = 1.0f, .origin = {7, 8, 9}});
         created =
             CreateHighModelEffect({.type = 0x621, .position = {100, 200, 300}, .subtype = subtype, .owner = &owner},
                                   tested.Context())
@@ -2048,7 +2049,7 @@ TEST(HighModelEffectsTest, TheHeldPiercingGlowFollowsTheOwnersBone)
     EXPECT_EQ(glow.start, (glm::vec3{100, 200, 300}));
     EXPECT_TRUE(Client::Effects::StepsAsHighModelEffect(glow));
     ASSERT_TRUE(StepHighModelEffect(glow, nullptr, tested.StepContext()).HasValue());
-    EXPECT_EQ(tested.world->ModelPlacement(0x4a2).origin, (glm::vec3{100, 200, 300}));
+    EXPECT_EQ(tested.world->ModelPlacement(Client::Tables::ModelSlot{0x4a2}).origin, (glm::vec3{100, 200, 300}));
     EXPECT_EQ(glow.transform.position, (glm::vec3{101, 202, 313}));
     EXPECT_EQ(glow.life, 19);
     // The light (0x5208c5) and, per emission, the two angles and the sprite's rotation and scale.

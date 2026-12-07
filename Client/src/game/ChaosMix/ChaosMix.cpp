@@ -37,30 +37,30 @@ constexpr std::int32_t ChaosValue = 40'000;
 constexpr std::int32_t LifeValue = 450'000;
 constexpr std::int32_t CreationValue = 450'000;
 // The types that 0x5fd4f0 counts.
-constexpr std::int32_t Bless = Codes::JewelOfBless;
-constexpr std::int32_t Soul = Codes::JewelOfSoul;
-constexpr std::int32_t Life = Codes::JewelOfLife;
-constexpr std::int32_t Eye = Codes::DevilsEye;
-constexpr std::int32_t Key = Codes::DevilsKey;
-constexpr std::int32_t Creation = Codes::JewelOfCreation;
-constexpr std::int32_t Guardian = Codes::JewelOfGuardian;
-constexpr std::int32_t Chaos = Codes::JewelOfChaos;
-constexpr std::int32_t Uniria = Codes::HornOfUnilia;
-constexpr std::int32_t Feather = Codes::BlueFeather;
-constexpr std::int32_t Scroll = Codes::ScrollOfArchangel;
-constexpr std::int32_t Bone = Codes::BloodBone;
-constexpr std::int32_t Item1a1e = Codes::CapeOfLord;
-constexpr std::int32_t Item1a20 = Codes::SplinterOfArmor;
-constexpr std::int32_t Item1a21 = Codes::BlessOfGuardian;
-constexpr std::int32_t Item1a22 = Codes::ClawOfBeast;
-constexpr std::int32_t Item1a23 = Codes::FragmentOfHorn;
-constexpr std::int32_t Item1a24 = Codes::BrokenHorn;
-constexpr std::int32_t Fenrir = Codes::HornOfDoom;
-constexpr std::int32_t FirstWings = Tables::FirstCodeOf(Tables::ItemGroup::Wings);
-constexpr std::int32_t LastFirstWings = Codes::WingsOfSatan;
-constexpr std::int32_t FirstSpecialWings = Codes::WingsOfSpirit;
-constexpr std::int32_t LastSpecialWings = Codes::WingsOfDarkness;
-constexpr std::int32_t WeaponsEnd = Tables::FirstCodeOf(Tables::ItemGroup::Shields);
+constexpr Tables::ItemCode Bless = Codes::JewelOfBless;
+constexpr Tables::ItemCode Soul = Codes::JewelOfSoul;
+constexpr Tables::ItemCode Life = Codes::JewelOfLife;
+constexpr Tables::ItemCode Eye = Codes::DevilsEye;
+constexpr Tables::ItemCode Key = Codes::DevilsKey;
+constexpr Tables::ItemCode Creation = Codes::JewelOfCreation;
+constexpr Tables::ItemCode Guardian = Codes::JewelOfGuardian;
+constexpr Tables::ItemCode Chaos = Codes::JewelOfChaos;
+constexpr Tables::ItemCode Uniria = Codes::HornOfUnilia;
+constexpr Tables::ItemCode Feather = Codes::BlueFeather;
+constexpr Tables::ItemCode Scroll = Codes::ScrollOfArchangel;
+constexpr Tables::ItemCode Bone = Codes::BloodBone;
+constexpr Tables::ItemCode Item1a1e = Codes::CapeOfLord;
+constexpr Tables::ItemCode Item1a20 = Codes::SplinterOfArmor;
+constexpr Tables::ItemCode Item1a21 = Codes::BlessOfGuardian;
+constexpr Tables::ItemCode Item1a22 = Codes::ClawOfBeast;
+constexpr Tables::ItemCode Item1a23 = Codes::FragmentOfHorn;
+constexpr Tables::ItemCode Item1a24 = Codes::BrokenHorn;
+constexpr Tables::ItemCode Fenrir = Codes::HornOfDoom;
+constexpr Tables::ItemCode FirstWings = Tables::FirstCodeOf(Tables::ItemGroup::Wings);
+constexpr Tables::ItemCode LastFirstWings = Codes::WingsOfSatan;
+constexpr Tables::ItemCode FirstSpecialWings = Codes::WingsOfSpirit;
+constexpr Tables::ItemCode LastSpecialWings = Codes::WingsOfDarkness;
+constexpr Tables::ItemCode WeaponsEnd = Tables::FirstCodeOf(Tables::ItemGroup::Shields);
 // The excellent options that count (0x50 to 0x53), the wings' (0x50, 0x51 and 0x55) and luck (0x54).
 constexpr std::uint8_t ExcellentOptionFrom = 0x50;
 constexpr std::uint8_t ExcellentOptionTo = 0x53;
@@ -184,7 +184,7 @@ Core::Expected<void, std::string> CountTheRest(Tally& tally, ChaosMixState& mix,
                                                std::int32_t level, bool& checksLuck, const Tables::ItemTable* items,
                                                const Kernel::WorldState& world)
 {
-    const std::int32_t type = Signed(item.id);
+    const Tables::ItemCode type{Signed(item.id)};
     bool found = false;
     if (type < FirstWings && level >= ExcellentFromLevel)
     {
@@ -254,73 +254,73 @@ Core::Expected<void, std::string> CountTheWings(Tally& tally, ChaosMixState& mix
 bool CountByType(Tally& tally, const Kernel::ItemState& item, std::int32_t level)
 {
     const auto word = static_cast<std::uint16_t>(level);
-    switch (Signed(item.id))
+    switch (Number(Tables::ItemCode{Signed(item.id)}))
     {
-    case Item1a23:
+    case Number(Item1a23):
         ++tally.item1a23;
         return true;
-    case Item1a1e:
+    case Number(Item1a1e):
         // [EBP − 0x54]: nobody reads it.
         return true;
-    case Item1a20:
+    case Number(Item1a20):
         if (item.durability == 0x14)
             ++tally.item1a20;
         return true;
-    case Item1a21:
+    case Number(Item1a21):
         if (item.durability == 0x14)
             ++tally.item1a21;
         return true;
-    case Item1a22:
+    case Number(Item1a22):
         if (item.durability == 10)
             ++tally.item1a22;
         return true;
-    case Bone:
+    case Number(Bone):
         ++tally.bone;
         tally.boneLevel = word;
         return true;
-    case Feather:
+    case Number(Feather):
         ++tally.feather;
         tally.featherLevel = word;
         return true;
-    case Scroll:
+    case Number(Scroll):
         ++tally.scroll;
         tally.scrollLevel = word;
         return true;
-    case Uniria:
+    case Number(Uniria):
         if (item.durability >= 0xff)
             ++tally.fullUniria;
         return true;
-    case Chaos:
+    case Number(Chaos):
         ++tally.chaos;
         return true;
-    case Life:
+    case Number(Life):
         ++tally.life;
         return true;
-    case Bless:
+    case Number(Bless):
         ++tally.bless;
         return true;
-    case Soul:
+    case Number(Soul):
         ++tally.soul;
         return true;
-    case Item1a24:
+    case Number(Item1a24):
         ++tally.item1a24;
         return true;
-    case Fenrir:
+    case Number(Fenrir):
         if ((item.flags1b & Kernel::ExcellentBits) == 0)
             ++tally.plainFenrir;
         return true;
-    case Eye:
+    case Number(Eye):
         ++tally.eye;
         tally.eyeLevel = word;
         return true;
-    case Key:
+    case Number(Key):
         ++tally.key;
         tally.keyLevel = word;
         return true;
-    case Creation:
+    case Number(Creation):
         ++tally.creation;
         return true;
-    case Guardian:
+    case Number(Guardian):
         ++tally.guardian;
         return true;
     default:
@@ -346,11 +346,11 @@ Core::Expected<void, std::string> WidenTheMix(ChaosMixState& mix, const Kernel::
 Core::Expected<void, std::string> CountTheExcellent(Tally& tally, ChaosMixState& mix, const Kernel::ItemState& item,
                                                     const Tables::ItemTable* items, const Kernel::WorldState& world)
 {
-    const std::int32_t type = Signed(item.id);
+    const Tables::ItemCode type{Signed(item.id)};
     auto excellent = WithTheFirstExcellent(item, "0x5fd63c",
                                            [&]() -> Core::Expected<void, std::string>
                                            {
-                                               if (type >= 0 && type < WeaponsEnd)
+                                               if (Number(type) >= 0 && type < WeaponsEnd)
                                                    ++tally.excellentWeapons;
                                                else if (type >= WeaponsEnd)
                                                    ++tally.excellentArmors;
@@ -395,7 +395,7 @@ Core::Expected<void, std::string> CountTheItem(Tally& tally, ChaosMixState& mix,
     if (auto widened = WidenTheMix(mix, item, items); !widened.HasValue())
         return widened;
     const std::int32_t level = LevelOf(item); // 0x5fd612..0x5fd61b
-    const std::int32_t type = Signed(item.id);
+    const Tables::ItemCode type{Signed(item.id)};
     // [EBP − 8], [EBP − 0x10] and [EBP − 0xb8]: whether it checks luck, whether it also writes it in 0x7d2dc9c by the
     // level and where it writes it (0x7d2dc9c, or the wings' local variable).
     bool checksLuck = false;
@@ -555,21 +555,21 @@ Core::Expected<std::int32_t, std::string> ChaosBoxValue(std::span<const Kernel::
         if (item.id == NoItem || static_cast<std::int32_t>(item.occupied) <= 0)
             continue;
         std::int32_t add = 0;
-        switch (Signed(item.id))
+        switch (Number(Tables::ItemCode{Signed(item.id)}))
         {
-        case Bless:
+        case Number(Bless):
             add = BlessValue;
             break;
-        case Soul:
+        case Number(Soul):
             add = SoulValue;
             break;
-        case Chaos:
+        case Number(Chaos):
             add = ChaosValue;
             break;
-        case Life:
+        case Number(Life):
             add = LifeValue;
             break;
-        case Creation:
+        case Number(Creation):
             add = CreationValue;
             break;
         default:
@@ -584,7 +584,7 @@ Core::Expected<std::int32_t, std::string> ChaosBoxValue(std::span<const Kernel::
         }
         }
         value = static_cast<std::int32_t>(static_cast<std::uint32_t>(value) + static_cast<std::uint32_t>(add));
-        if (Signed(item.id) == Chaos)
+        if (Tables::ItemCode{Signed(item.id)} == Chaos)
             chaos = true;
     }
     return chaos ? value : 0;

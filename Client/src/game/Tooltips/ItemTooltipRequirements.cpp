@@ -31,41 +31,36 @@ using Tables::ItemGroup;
 using Frame = ItemTooltipFrame;
 using Own = Kernel::OwnCharacterRecord;
 
-bool InClosedRange(std::int32_t type, std::int32_t first, std::int32_t last)
-{
-    return type >= first && type <= last;
-}
-
 // 0x5b6a3c..0x5b6a85: the durability goes with Item.bmd+0x2d or +0x2e in the weapons and armors (up to 0x17ff) and
 // from 0x1a00 to 0x1bff, and always in the wings (0x1800 to 0x1806); the others, with the item's durability non-zero.
-constexpr std::int32_t FirstWing = FirstCodeOf(ItemGroup::Wings);
-constexpr std::int32_t LastWing = Codes::WingsOfDarkness;
-constexpr std::int32_t FirstMisc = FirstCodeOf(ItemGroup::Helpers);
-constexpr std::int32_t PotionsStart = FirstCodeOf(ItemGroup::Potions);
+constexpr Tables::ItemCode FirstWing = FirstCodeOf(ItemGroup::Wings);
+constexpr Tables::ItemCode LastWing = Codes::WingsOfDarkness;
+constexpr Tables::ItemCode FirstMisc = FirstCodeOf(ItemGroup::Helpers);
+constexpr Tables::ItemCode PotionsStart = FirstCodeOf(ItemGroup::Potions);
 // 0x5b6a85..0x5b6ae6: the ones that do not show it.
-constexpr std::int32_t FirstQuestOnly = Codes::BlueFeather;
-constexpr std::int32_t LastQuestOnly = Codes::AbsoluteWeaponOfArchangel;
-constexpr std::uint16_t WarriorRing = static_cast<std::uint16_t>(Codes::WizardsRing);
-constexpr std::array<std::uint16_t, 5> WithoutDurability{Codes::ArmorOfGuardman, Codes::SiegePotion,
-                                                         Codes::ContractSummon, Codes::OrderGuardianLifeStone,
-                                                         Codes::FragmentOfHorn};
+constexpr Tables::ItemCode FirstQuestOnly = Codes::BlueFeather;
+constexpr Tables::ItemCode LastQuestOnly = Codes::AbsoluteWeaponOfArchangel;
+constexpr Tables::ItemCode WarriorRing = Codes::WizardsRing;
+constexpr std::array<Tables::ItemCode, 5> WithoutDurability{Codes::ArmorOfGuardman, Codes::SiegePotion,
+                                                            Codes::ContractSummon, Codes::OrderGuardianLifeStone,
+                                                            Codes::FragmentOfHorn};
 // 0x5b6aec..0x5b6c3f.
-constexpr std::int32_t LastPotion = Codes::Antidote;
+constexpr Tables::ItemCode LastPotion = Codes::Antidote;
 constexpr std::size_t CountText = 69;
-constexpr std::uint16_t LordSign = static_cast<std::uint16_t>(Tables::ItemCodes::Rena);
+constexpr Tables::ItemCode LordSign = Tables::ItemCodes::Rena;
 constexpr std::int32_t LordSignLevel = 3;
-constexpr std::uint16_t Bolts = static_cast<std::uint16_t>(Codes::Bolt);
-constexpr std::uint16_t Arrows = static_cast<std::uint16_t>(Codes::Arrow);
-constexpr std::int32_t FirstBox = Codes::SplinterOfArmor;
-constexpr std::int32_t SecondBox = Codes::BlessOfGuardian;
-constexpr std::uint16_t ThirdBox = static_cast<std::uint16_t>(Codes::ClawOfBeast);
+constexpr Tables::ItemCode Bolts = Codes::Bolt;
+constexpr Tables::ItemCode Arrows = Codes::Arrow;
+constexpr Tables::ItemCode FirstBox = Codes::SplinterOfArmor;
+constexpr Tables::ItemCode SecondBox = Codes::BlessOfGuardian;
+constexpr Tables::ItemCode ThirdBox = Codes::ClawOfBeast;
 constexpr std::size_t RatioText = Texts::FractionText;
 constexpr std::int32_t BoxFullCount = 0x14;
 constexpr std::int32_t ThirdBoxFullCount = 0xa;
-constexpr std::uint16_t BlueBox = static_cast<std::uint16_t>(Codes::HornOfDoom);
-constexpr std::int32_t LastPet = Codes::ContractSummon;
+constexpr Tables::ItemCode BlueBox = Codes::HornOfDoom;
+constexpr Tables::ItemCode LastPet = Codes::ContractSummon;
 constexpr std::size_t LifeText = Texts::LifeText;
-constexpr std::uint16_t TransformationRing = static_cast<std::uint16_t>(Codes::TransformationRing);
+constexpr Tables::ItemCode TransformationRing = Codes::TransformationRing;
 constexpr std::size_t RingText = 95;
 constexpr std::size_t DurabilityText = Texts::DurabilityText;
 // 0x5b6c80..0x5b6d03: the arrows and the bolts with a level.
@@ -76,7 +71,7 @@ constexpr std::size_t FirstElementText = 48;
 constexpr std::size_t ResistanceText = 72;
 // 0x5b6d6d..0x5b79bc: the requirements; 74 with what is missing.
 constexpr std::size_t LevelText = Texts::RequiredLevelText;
-constexpr std::uint16_t MonarchCrest = static_cast<std::uint16_t>(Codes::BlueFeather);
+constexpr Tables::ItemCode MonarchCrest = Codes::BlueFeather;
 constexpr std::size_t StrengthText = Texts::RequiredStrengthText;
 constexpr std::size_t AgilityText = Texts::RequiredAgilityText;
 constexpr std::size_t VitalityText = 1930;
@@ -85,7 +80,7 @@ constexpr std::size_t LeadershipText = Tables::Texts::CommandRequirementText;
 constexpr std::size_t MissingText = Texts::MissingText;
 
 // 0x5b6a3c..0x5b6ae6
-bool ShowsTheDurability(const Frame& frame, std::int32_t type)
+bool ShowsTheDurability(const Frame& frame, Tables::ItemCode type)
 {
     const bool recorded = frame.record.Durability() != 0 || frame.record.StaffDurability() != 0;
     const bool weaponOrMisc = type < FirstWing || (type >= FirstMisc && type < PotionsStart);
@@ -96,7 +91,7 @@ bool ShowsTheDurability(const Frame& frame, std::int32_t type)
         return false;
     if (type == WarriorRing && (frame.level == 1 || frame.level == 2))
         return false;
-    for (const std::uint16_t without : WithoutDurability)
+    for (const Tables::ItemCode without : WithoutDurability)
     {
         if (type == without)
             return false;
@@ -104,7 +99,7 @@ bool ShowsTheDurability(const Frame& frame, std::int32_t type)
     return true;
 }
 
-bool ReadsTheMaximum(const Frame& frame, std::int32_t type)
+bool ReadsTheMaximum(const Frame& frame, Tables::ItemCode type)
 {
     const bool recorded = frame.record.Durability() != 0 || frame.record.StaffDurability() != 0;
     const bool weaponOrMisc = type < FirstWing || (type >= FirstMisc && type < PotionsStart);
@@ -115,7 +110,7 @@ void WriteTheDurability(Frame& frame)
 {
     TooltipWriter& lines = frame.lines;
     lines.At("0x5b6a3c");
-    const std::int32_t type = static_cast<std::int16_t>(frame.item.id);
+    const Tables::ItemCode type = Tables::SignedItemCode(frame.item.id);
     const std::int32_t durability = frame.item.durability;
     if (!ShowsTheDurability(frame, type))
     {
@@ -143,7 +138,7 @@ void WriteTheDurability(Frame& frame)
 
 void WriteTheArrows(Frame& frame)
 {
-    const std::uint16_t type = frame.item.id;
+    const Tables::ItemCode type{frame.item.id};
     if ((type != Bolts && type != Arrows) || frame.level < 1)
         return;
     TooltipWriter& lines = frame.lines;
@@ -195,7 +190,7 @@ void WriteTheRequirementLines(Frame& frame)
 {
     const Kernel::ItemState& item = frame.item;
     frame.lines.At("0x5b6d6d");
-    if (item.requiredLevel != 0 && item.id != MonarchCrest)
+    if (item.requiredLevel != 0 && Tables::ItemCode{item.id} != MonarchCrest)
         WriteARequirement(frame, LevelText, item.requiredLevel, &Own::level, nullptr);
     frame.lines.At("0x5b72b6");
     if (item.requiredStrength != 0)

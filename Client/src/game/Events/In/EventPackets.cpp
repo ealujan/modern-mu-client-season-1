@@ -6,6 +6,7 @@
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
 #include "Kernel/ModelEffectArguments.h"
+#include "Tables/ItemCode.h"
 #include "Tables/PlayerModels.h"
 #include "Tables/DialogTable.h"
 #include "Tables/TextTable.h"
@@ -446,7 +447,7 @@ private:
         for (std::size_t index = 0; index < ActorsSearched; ++index)
         {
             Kernel::ActorState& actor = actors[index];
-            if (!actor.alive || actor.type != Tables::PlayerSkeletonModel)
+            if (!actor.alive || !Tables::IsPlayerType(actor.type))
                 continue;
             actor.angles = {0.0f, 0.0f, GateAngle};
             Models::SetAction(actor.animation, *m_context.playerSkeleton, GateAction);
@@ -603,8 +604,9 @@ private:
             return Core::Unexpected(std::move(prefixed).Error());
         std::string line = std::move(prefixed).Value();
         // 0x4d6a54: 0x5b1c70(type, pkt[0xc]) into the second buffer, zeroed; where it writes nothing it stays empty.
-        auto name = Items::ItemNameOf(m_context.items, m_context.texts, &m_context.tables.npcNames,
-                                      static_cast<std::uint16_t>(packet.item & ItemTypeMask), packet.level);
+        auto name =
+            Items::ItemNameOf(m_context.items, m_context.texts, &m_context.tables.npcNames,
+                              Tables::ItemCode{static_cast<std::uint16_t>(packet.item & ItemTypeMask)}, packet.level);
         if (!name.HasValue())
             return Core::Unexpected(std::format("0x4d6a54: {}", name.Error()));
         if (name.Value().size() >= ItemNoticeBuffer)

@@ -2,6 +2,7 @@
 
 #include "Data/Models/ModelFiles.h"
 #include "Tables/PlayerModels.h"
+#include "Tables/ModelSlot.h"
 #include "Data/Textures/Sampling.h"
 #include "Data/Textures/TextureSet.h"
 
@@ -123,8 +124,8 @@ TEST(ModelTextureCallsTest, TheTablesCoverTheModelsQueriedOutsideTheFinalSweep)
     {
         for (const ModelFile& file : table)
         {
-            EXPECT_EQ(called.contains(file.model),
-                      file.model != PlayerSkeletonModel && !outsideTheseTables.contains(file.model))
+            EXPECT_EQ(called.contains(file.model), Client::Tables::ModelSlot{file.model} != PlayerSkeletonModel &&
+                                                       !outsideTheseTables.contains(file.model))
                 << std::hex << file.model;
         }
     }

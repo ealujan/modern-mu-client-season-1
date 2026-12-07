@@ -3,6 +3,7 @@
 #include "Core/Expected.h"
 #include "Crt/CrtRandom.h"
 #include "Tables/ItemCode.h"
+#include "Tables/ModelSlot.h"
 #include "Tables/PlayerModels.h"
 #include "Tables/ItemRecord.h"
 #include "Tables/ItemTable.h"
@@ -40,14 +41,17 @@ namespace Client::Actors
 namespace
 {
 namespace ItemModels = Tables::ItemModels;
+using Tables::FirstModelOf;
 using Tables::IsBowModel;
 using Tables::IsCrossbowModel;
+using Tables::IsModelIn;
+using Tables::ItemGroup;
 
 // What changes the action on the pet (+0x318) and in the left hand (+0x2d8).
-constexpr std::uint16_t Fenrir = static_cast<std::uint16_t>(ItemModels::HornOfDoom);
-constexpr std::uint16_t DarkHorse = static_cast<std::uint16_t>(ItemModels::DarkHorse);
-constexpr std::array<std::uint16_t, 2> RidingPets = {ItemModels::HornOfUnilia, ItemModels::HornOfDinorant};
-constexpr std::uint16_t Raven = static_cast<std::uint16_t>(ItemModels::DarkRaven);
+constexpr Tables::ModelSlot Fenrir = ItemModels::HornOfDoom;
+constexpr Tables::ModelSlot DarkHorse = ItemModels::DarkHorse;
+constexpr std::array<Tables::ModelSlot, 2> RidingPets = {ItemModels::HornOfUnilia, ItemModels::HornOfDinorant};
+constexpr Tables::ModelSlot Raven = ItemModels::DarkRaven;
 constexpr std::uint16_t WallCheckedModel = 0x172;
 
 // The standing actions (P-C14 c). The names say what picks them in 0x4f2250, not how they look.
@@ -92,10 +96,10 @@ constexpr Maps::MapId FirstArmedSafeMap = Maps::FirstBloodCastleMap;
 constexpr Maps::MapId LastArmedSafeMap = Maps::LastChaosCastleMap;
 
 // Those of groups 0 to 2 that, with the mark, go to 0x8a.
-constexpr std::array<int, 3> SpecialMarkedModels = {ItemModels::DarkReignBlade, ItemModels::ExplosionBlade,
-                                                    ItemModels::RuneBlade};
+constexpr std::array<Tables::ModelSlot, 3> SpecialMarkedModels = {ItemModels::DarkReignBlade,
+                                                                  ItemModels::ExplosionBlade, ItemModels::RuneBlade};
 // 0x813 and 0x814, of group 3, go to 5 before the rest of the group.
-constexpr std::array<int, 2> Model813Pair = {ItemModels::Spear, ItemModels::DragonLance};
+constexpr std::array<Tables::ModelSlot, 2> Model813Pair = {ItemModels::Spear, ItemModels::DragonLance};
 
 // 0x41ed10 with Fenrir: 0x279 plus rand() & 1, with rand() % 3 at 0 first (0x4f3704..0x4f372c).
 constexpr std::int32_t FenrirSoundBase = 0x279;
@@ -109,24 +113,7 @@ constexpr std::int32_t LastModelSoundSubtype = 211;
 constexpr std::int32_t ModelSoundBase = 0xd2;
 constexpr std::int32_t ModelSoundSubtypeNineOffset = 5;
 
-// 0x4f2250 compares the models as a signed WORD.
-int Signed(std::uint16_t model)
-{
-    return static_cast<std::int16_t>(model);
-}
-
-// The first model of an item group (Tables::ItemModel).
-int GroupStart(int group)
-{
-    return Tables::FirstItemModel + group * Tables::ItemModelsPerGroup;
-}
-
-bool InGroups(int model, int firstGroup, int lastGroup)
-{
-    return model >= GroupStart(firstGroup) && model < GroupStart(lastGroup + 1);
-}
-
-bool Contains(std::span<const int> models, int model)
+bool Contains(std::span<const Tables::ModelSlot> models, Tables::ModelSlot model)
 {
     return std::ranges::find(models, model) != models.end();
 }
@@ -142,13 +129,13 @@ std::uint8_t UnarmedFor(const Kernel::ActorState& actor)
 }
 
 // The mark of a right-hand weapon: byte +0x1e of its Item.bmd record.
-Core::Expected<bool, std::string> IsMarked(int model, const Tables::ItemTable* items)
+Core::Expected<bool, std::string> IsMarked(Tables::ModelSlot model, const Tables::ItemTable* items)
 {
     if (items == nullptr)
     {
         return Core::Unexpected(std::string("0x4f2250: falta Item.bmd para leer la marca +0x1e del arma"));
     }
-    const auto record = Tables::ItemRecordAt(*items, static_cast<std::size_t>(model - Tables::FirstItemModel));
+    const auto record = Tables::ItemRecordAt(*items, static_cast<std::size_t>(Number(Tables::ItemCodeOfModel(model))));
     if (!record)
     {
         return Core::Unexpected(std::string("0x4f2250: Item.bmd no tiene el registro del arma de la derecha"));
@@ -158,7 +145,8 @@ Core::Expected<bool, std::string> IsMarked(int model, const Tables::ItemTable* i
 }
 
 // That of a right-hand weapon with the mark read: without it, 3; with it, `marked`.
-Core::Expected<std::uint8_t, std::string> ByMark(int right, const Tables::ItemTable* items, std::uint8_t marked)
+Core::Expected<std::uint8_t, std::string> ByMark(Tables::ModelSlot right, const Tables::ItemTable* items,
+                                                 std::uint8_t marked)
 {
     const auto isMarked = IsMarked(right, items);
     if (!isMarked.HasValue())
@@ -172,15 +160,16 @@ Core::Expected<std::uint8_t, std::string> ByMark(int right, const Tables::ItemTa
 Core::Expected<std::uint8_t, std::string> GroundStand(const Kernel::ActorState& actor, Maps::MapId map,
                                                       const Tables::ItemTable* items)
 {
-    const int right = Signed(actor.hands[0].model);
-    const int left = Signed(actor.hands[1].model);
+    // 0x4f2250 compares the models as a signed WORD.
+    const Tables::ModelSlot right = Tables::SignedModelSlot(actor.hands[0].model);
+    const Tables::ModelSlot left = Tables::SignedModelSlot(actor.hands[1].model);
     const bool unarmed = actor.hands[0].model == Kernel::NoItemModel && actor.hands[1].model == Kernel::NoItemModel;
     const bool unarmedSafeMap = map < FirstArmedSafeMap || map > LastArmedSafeMap;
     if (unarmed || (actor.safeZone != 0 && unarmedSafeMap))
     {
         return UnarmedFor(actor);
     }
-    if (InGroups(right, 0, 2))
+    if (right >= FirstModelOf(ItemGroup::Swords) && right < FirstModelOf(ItemGroup::Spears))
     {
         return ByMark(right, items, Contains(SpecialMarkedModels, right) ? MarkedSpecialStand : MarkedGroup0To2Stand);
     }
@@ -188,7 +177,7 @@ Core::Expected<std::uint8_t, std::string> GroundStand(const Kernel::ActorState& 
     {
         return Model813Stand;
     }
-    if (InGroups(right, 3, 3) || InGroups(right, 5, 5))
+    if (IsModelIn(ItemGroup::Spears, right) || IsModelIn(ItemGroup::Staffs, right))
     {
         return ByMark(right, items, MarkedGroup3Or5Stand);
     }
@@ -242,7 +231,7 @@ Core::Expected<std::optional<std::uint8_t>, std::string> ChooseStand(Kernel::Act
                                                                      const ActorStopContext& context)
 {
     const bool safe = actor.safeZone != 0;
-    const std::uint16_t pet = actor.pet.model;
+    const Tables::ModelSlot pet{actor.pet.model};
     if (pet == Fenrir && !safe)
     {
         context.world.MovementSpeed().itemLatch = 0;
@@ -252,7 +241,7 @@ Core::Expected<std::optional<std::uint8_t>, std::string> ChooseStand(Kernel::Act
     {
         return std::optional{DarkHorseStand};
     }
-    if (safe && actor.hands[1].model == Raven)
+    if (safe && Tables::ModelSlot{actor.hands[1].model} == Raven)
     {
         return std::optional{RavenInSafeZoneStand};
     }
@@ -284,7 +273,8 @@ Core::Expected<std::optional<std::uint8_t>, std::string> ChooseStand(Kernel::Act
     }
     if (flying.Value())
     {
-        return std::optional{IsCrossbowModel(Signed(actor.hands[0].model)) ? FlyingRightGroup4Stand : FlyingStand};
+        return std::optional{IsCrossbowModel(Tables::SignedModelSlot(actor.hands[0].model)) ? FlyingRightGroup4Stand
+                                                                                            : FlyingStand};
     }
     const auto ground = GroundStand(actor, context.map, context.items);
     if (!ground.HasValue())
@@ -303,7 +293,7 @@ Core::Expected<ActorStopResult, std::string> Suffix(const Kernel::ActorState& ac
         return ActorStopResult{};
     }
     const bool modelSoundSubtype = actor.subtype >= FirstModelSoundSubtype && actor.subtype <= LastModelSoundSubtype;
-    if (actor.type != Tables::PlayerSkeletonModel || modelSoundSubtype)
+    if (!Tables::IsPlayerType(actor.type) || modelSoundSubtype)
     {
         if (context.modelSounds.empty())
         {
@@ -325,7 +315,7 @@ Core::Expected<ActorStopResult, std::string> Suffix(const Kernel::ActorState& ac
         context.world.RequestSound(Audio::SoundId{sound}, actor.position);
         return ActorStopResult{.sound = Audio::SoundId{sound}};
     }
-    if (actor.pet.model != Fenrir || random.Next() % FenrirSoundChance != 0)
+    if (Tables::ModelSlot{actor.pet.model} != Fenrir || random.Next() % FenrirSoundChance != 0)
     {
         return ActorStopResult{};
     }
@@ -384,7 +374,7 @@ constexpr std::array<TableAnimation, LastTableAction - FirstTableAction + 1> Ani
 Core::Expected<ActorStopResult, std::string> SetActorStop(Kernel::ActorState& actor, const ActorStopContext& context)
 {
     actor.run = 0;
-    if (actor.type == Tables::PlayerSkeletonModel)
+    if (Tables::IsPlayerType(actor.type))
     {
         const auto stand = ChooseStand(actor, context);
         if (!stand.HasValue())

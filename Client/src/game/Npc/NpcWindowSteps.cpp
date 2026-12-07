@@ -173,11 +173,6 @@ std::int32_t Signed(std::uint16_t id)
     return static_cast<std::int16_t>(id);
 }
 
-bool InClosedRange(std::int32_t value, std::int32_t first, std::int32_t last)
-{
-    return value >= first && value <= last;
-}
-
 const Items::InventoryServices& ServicesOf(const Ui::GameUiContext& context)
 {
     static const Items::InventoryServices None{};
@@ -200,7 +195,7 @@ void CloseTheDialog(Ui::DialogState& dialogs)
 // 0x5b17f2..0x5b1856: what repair all does not count.
 bool IsLeftOutOfTheRepair(std::uint16_t id)
 {
-    const std::int32_t type = Signed(id);
+    const Tables::ItemCode type{Signed(id)};
     return InClosedRange(type, Codes::GuardianAngel, Codes::DarkRaven) || type == Codes::TransformationRing ||
            type == Codes::Spirit || type == Codes::Bolt || type == Codes::Arrow ||
            type >= FirstCodeOf(ItemGroup::Potions) ||
@@ -236,7 +231,7 @@ Core::Expected<void, std::string> AddTheRepairOf(const Kernel::WorldState& world
 // 0x5df417 and 0x5ded14..0x5dee3d: what selling asks to confirm.
 bool IsValuable(const Kernel::ItemState& item)
 {
-    const std::int32_t type = Signed(item.id);
+    const Tables::ItemCode type{Signed(item.id)};
     const std::int32_t level = LevelOf(item);
     const std::uint32_t kind = item.flags1c & 3u;
     // 0x402b30 gives 2 or more only with the Bless (0x181e) and Soul (0x181f) bundles.
@@ -254,7 +249,7 @@ bool IsValuable(const Kernel::ItemState& item)
 // 0x5dee43..0x5dee79: what the shop does not buy.
 bool IsUnsellable(const Kernel::ItemState& item)
 {
-    const std::int32_t type = Signed(item.id);
+    const Tables::ItemCode type{Signed(item.id)};
     const std::int32_t level = LevelOf(item);
     return InClosedRange(type, Codes::ScrollOfTheEmperor, Codes::SoulShardOfWizard) || type == Codes::BoxOfLuck ||
            type == Codes::AbsoluteWeaponOfArchangel || (type == Codes::RemedyOfLove && level >= 1 && level <= 5);

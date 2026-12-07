@@ -7,6 +7,7 @@
 #include "Data/Models/ModelFiles.h"
 #include "Data/Models/ModelTextures.h"
 #include "Tables/PlayerModels.h"
+#include "Tables/ModelSlot.h"
 #include "Kernel/ActorState.h"
 #include "Kernel/CharacterAppearance.h"
 #include "Render/ModelBatch.h"
@@ -90,7 +91,7 @@ class PartModels final : public IModelLibrary
 public:
     [[nodiscard]] bool Load(const std::filesystem::path& dataRoot, std::uint16_t model)
     {
-        return LoadOne(dataRoot, Client::Tables::PlayerSkeletonModel) && LoadOne(dataRoot, model);
+        return LoadOne(dataRoot, Client::Tables::Word(Client::Tables::PlayerSkeletonModel)) && LoadOne(dataRoot, model);
     }
 
     [[nodiscard]] const Model* Find(Client::Models::ModelId model) const override
@@ -143,8 +144,9 @@ private:
             return false;
         }
         Model read = std::move(loaded).Value();
-        auto skeleton = model == Client::Tables::PlayerSkeletonModel ? Client::Assets::MakePlayerSkeleton(read)
-                                                                     : Client::Models::MakeSkeleton(read);
+        auto skeleton = Client::Tables::ModelSlot{model} == Client::Tables::PlayerSkeletonModel
+                            ? Client::Assets::MakePlayerSkeleton(read)
+                            : Client::Models::MakeSkeleton(read);
         if (!skeleton.HasValue())
         {
             ADD_FAILURE() << "the skeleton of model " << model;
@@ -318,7 +320,7 @@ struct ItemFrame
 Client::Kernel::ActorState PlayerWearing(const CharacterAppearance& appearance)
 {
     Client::Kernel::ActorState actor;
-    actor.type = Client::Tables::PlayerSkeletonModel;
+    actor.type = Client::Tables::Word(Client::Tables::PlayerSkeletonModel);
     actor.characterClass = appearance.characterClass;
     actor.kind = 1;
     actor.dword58 = -1;

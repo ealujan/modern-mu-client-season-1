@@ -2,6 +2,7 @@
 
 #include "Data/Models/ModelFiles.h"
 #include "Tables/ItemCode.h"
+#include "Tables/ModelSlot.h"
 
 #include <array>
 #include <cstddef>
@@ -65,13 +66,7 @@ template <std::size_t Size> struct FileList
 
 [[nodiscard]] constexpr std::uint16_t ModelAt(ItemGroup group, int index)
 {
-    return static_cast<std::uint16_t>(FirstModelOf(group) + index);
-}
-
-// The models past the item codes keep the signed numbering of ItemCode.h.
-[[nodiscard]] constexpr std::uint16_t SlotOf(std::int16_t model)
-{
-    return static_cast<std::uint16_t>(model);
+    return static_cast<std::uint16_t>(Number(FirstModelOf(group)) + index);
 }
 
 // A body set's file names: helm, armor, pants, gloves and boots.
@@ -114,8 +109,9 @@ constexpr int ClassModelsPerPart = 8;
     for (std::size_t part = 0; part < parts.size(); ++part)
     {
         const auto partIndex = static_cast<int>(part);
-        parts[part] = PartName{
-            static_cast<std::uint16_t>(ModelOf(ItemCodesEnd) + partIndex * ClassModelsPerPart + index), names[part]};
+        parts[part] =
+            PartName{static_cast<std::uint16_t>(Number(ModelOf(ItemCodesEnd)) + partIndex * ClassModelsPerPart + index),
+                     names[part]};
     }
     return parts;
 }
@@ -130,25 +126,25 @@ constexpr FileList<213> MakePlayerFiles()
 {
     using enum ItemGroup;
     FileList<213> list;
-    list.Add(PlayerSkeletonModel, PlayerFolder, Data::Models::PlayerSkeletonName, -1); // 0x60e90d
-    list.AddEach(ClassSet(Class, 0), PlayerFolder, 1, 5);                              // 0x60e980..0x60e9d3
-    list.AddEach(ClassSet(SecondClass, 5), PlayerFolder, 1, 3);                        // 0x60ea69..0x60eabc
-    list.AddEach(ItemSet(Male, 0), PlayerFolder, 1, 10);                               // 0x60eaea..0x60eb43
-    list.AddEach(ItemSet(Elf, 10), PlayerFolder, 1, 5);                                // 0x60eb75..0x60ebce
-    list.Add(ModelAt(Armors, 15), PlayerFolder, "ArmorMale", 16);                      // 0x60ebf4
-    list.Add(ModelAt(Pants, 15), PlayerFolder, "PantMale", 16);                        // 0x60ec0a
-    list.Add(ModelAt(Gloves, 15), PlayerFolder, "GloveMale", 16);                      // 0x60ec20
-    list.Add(ModelAt(Boots, 15), PlayerFolder, "BootMale", 16);                        // 0x60ec36
-    list.Add(ModelAt(Helms, 16), PlayerFolder, "HelmMale", 17);                        // 0x60ec4f
-    list.Add(ModelAt(Armors, 16), PlayerFolder, "ArmorMale", 17);                      // 0x60ec65
-    list.Add(ModelAt(Pants, 16), PlayerFolder, "PantMale", 17);                        // 0x60ec7b
-    list.Add(ModelAt(Gloves, 16), PlayerFolder, "GloveMale", 17);                      // 0x60ec91
-    list.Add(ModelAt(Boots, 16), PlayerFolder, "BootMale", 17);                        // 0x60ecaa
-    list.Add(MaskOf(ModelAt(Helms, 0)), PlayerFolder, "MaskHelmMale", 1);              // 0x60ecc0
-    list.Add(MaskOf(ModelAt(Helms, 5)), PlayerFolder, "MaskHelmMale", 6);              // 0x60ecd6
-    list.Add(MaskOf(ModelAt(Helms, 6)), PlayerFolder, "MaskHelmMale", 7);              // 0x60ecec
-    list.Add(MaskOf(ModelAt(Helms, 8)), PlayerFolder, "MaskHelmMale", 9);              // 0x60ed05
-    list.Add(MaskOf(ModelAt(Helms, 9)), PlayerFolder, "MaskHelmMale", 10);             // 0x60ed1b
+    list.Add(Word(PlayerSkeletonModel), PlayerFolder, Data::Models::PlayerSkeletonName, -1); // 0x60e90d
+    list.AddEach(ClassSet(Class, 0), PlayerFolder, 1, 5);                                    // 0x60e980..0x60e9d3
+    list.AddEach(ClassSet(SecondClass, 5), PlayerFolder, 1, 3);                              // 0x60ea69..0x60eabc
+    list.AddEach(ItemSet(Male, 0), PlayerFolder, 1, 10);                                     // 0x60eaea..0x60eb43
+    list.AddEach(ItemSet(Elf, 10), PlayerFolder, 1, 5);                                      // 0x60eb75..0x60ebce
+    list.Add(ModelAt(Armors, 15), PlayerFolder, "ArmorMale", 16);                            // 0x60ebf4
+    list.Add(ModelAt(Pants, 15), PlayerFolder, "PantMale", 16);                              // 0x60ec0a
+    list.Add(ModelAt(Gloves, 15), PlayerFolder, "GloveMale", 16);                            // 0x60ec20
+    list.Add(ModelAt(Boots, 15), PlayerFolder, "BootMale", 16);                              // 0x60ec36
+    list.Add(ModelAt(Helms, 16), PlayerFolder, "HelmMale", 17);                              // 0x60ec4f
+    list.Add(ModelAt(Armors, 16), PlayerFolder, "ArmorMale", 17);                            // 0x60ec65
+    list.Add(ModelAt(Pants, 16), PlayerFolder, "PantMale", 17);                              // 0x60ec7b
+    list.Add(ModelAt(Gloves, 16), PlayerFolder, "GloveMale", 17);                            // 0x60ec91
+    list.Add(ModelAt(Boots, 16), PlayerFolder, "BootMale", 17);                              // 0x60ecaa
+    list.Add(MaskOf(ModelAt(Helms, 0)), PlayerFolder, "MaskHelmMale", 1);                    // 0x60ecc0
+    list.Add(MaskOf(ModelAt(Helms, 5)), PlayerFolder, "MaskHelmMale", 6);                    // 0x60ecd6
+    list.Add(MaskOf(ModelAt(Helms, 6)), PlayerFolder, "MaskHelmMale", 7);                    // 0x60ecec
+    list.Add(MaskOf(ModelAt(Helms, 8)), PlayerFolder, "MaskHelmMale", 9);                    // 0x60ed05
+    list.Add(MaskOf(ModelAt(Helms, 9)), PlayerFolder, "MaskHelmMale", 10);                   // 0x60ed1b
     // 0x60ef49..0x60f072: 18 to 21, with t_PantMale at 19, the test set at 20 and no helm at 21.
     list.AddEach(ItemSet(Male, 17), PlayerFolder, 18, 1);
     list.AddEach(ItemSet(MaleWithTestPants, 18), PlayerFolder, 19, 1);
@@ -164,7 +160,7 @@ constexpr FileList<213> MakePlayerFiles()
     list.Add(ModelAt(Helms, 30), PlayerFolder, "HDK_HelmMale", 2); // 0x60f22a
     list.Add(ModelAt(Helms, 31), PlayerFolder, "HDK_HelmMale", 3); // 0x60f240
     list.Add(ModelAt(Helms, 33), PlayerFolder, "HDK_HelmMale", 5); // 0x60f256
-    list.Add(PlayerShadowModel, PlayerFolder, "Shadow", 1);        // 0x60f2f4
+    list.Add(Word(PlayerShadowModel), PlayerFolder, "Shadow", 1);  // 0x60f2f4
     return list;
 }
 
@@ -210,32 +206,32 @@ constexpr void AddWeapons(ItemList& list)
 constexpr void AddHelpers(ItemList& list)
 {
     using enum ItemGroup;
-    list.AddFamily(ModelAt(Helpers, 0), PlayerFolder, "Helper", 1, 3);            // 0x610d9f
-    list.AddFamily(ModelAt(Helpers, 8), ItemFolder, "Ring", 1, 2);                // 0x610dca
-    list.Add(ModelAt(Helpers, 10), ItemFolder, "Ring", 1);                        // 0x610dee
-    list.AddFamily(ModelAt(Helpers, 12), ItemFolder, "Necklace", 1, 2);           // 0x610e0d
-    list.Add(ModelAt(Helpers, 3), PlayerFolder, "Helper", 4);                     // 0x610e57
-    list.Add(ModelAt(Helpers, 4), ItemFolder, "DarkHorseHorn", -1);               // 0x610e6d
-    list.Add(ModelAt(Helpers, 31), ItemFolder, "DarkHorseSoul", -1);              // 0x610e83
-    list.Add(ModelAt(Helpers, 5), ItemFolder, "SpiritBill", -1);                  // 0x610e99
-    list.Add(ModelAt(Helpers, 21), ItemFolder, "FireRing", -1);                   // 0x610eb2
-    list.Add(ModelAt(Helpers, 22), ItemFolder, "GroundRing", -1);                 // 0x610ec8
-    list.Add(ModelAt(Helpers, 23), ItemFolder, "WindRing", -1);                   // 0x610ede
-    list.Add(ModelAt(Helpers, 24), ItemFolder, "ManaRing", -1);                   // 0x610ef4
-    list.Add(ModelAt(Helpers, 25), ItemFolder, "IceNecklace", -1);                // 0x610f0d
-    list.Add(ModelAt(Helpers, 26), ItemFolder, "WindNecklace", -1);               // 0x610f23
-    list.Add(ModelAt(Helpers, 27), ItemFolder, "WaterNecklace", -1);              // 0x610f39
-    list.Add(ModelAt(Helpers, 28), ItemFolder, "AgNecklace", -1);                 // 0x610f4f
-    list.Add(ModelAt(Helpers, 29), ItemFolder, "EventChaosCastle", -1);           // 0x610f68
-    list.Add(ModelAt(Helpers, 7), ItemFolder, "Covenant", -1);                    // 0x610f7e
-    list.Add(ModelAt(Helpers, 11), ItemFolder, "SummonBook", -1);                 // 0x610f94
-    list.Add(SlotOf(ItemModels::LifeStoneItem), ItemFolder, "LifeStoneItem", -1); // 0x610faa
-    list.Add(ModelAt(Helpers, 32), ItemFolder, "FR_1", -1);                       // 0x610fc3
-    list.Add(ModelAt(Helpers, 33), ItemFolder, "FR_2", -1);                       // 0x610fd9
-    list.Add(ModelAt(Helpers, 34), ItemFolder, "FR_3", -1);                       // 0x610fef
-    list.Add(ModelAt(Helpers, 35), ItemFolder, "FR_4", -1);                       // 0x611005
-    list.Add(ModelAt(Helpers, 36), ItemFolder, "FR_5", -1);                       // 0x61101e
-    list.Add(ModelAt(Helpers, 37), ItemFolder, "FR_6", -1);                       // 0x611034
+    list.AddFamily(ModelAt(Helpers, 0), PlayerFolder, "Helper", 1, 3);          // 0x610d9f
+    list.AddFamily(ModelAt(Helpers, 8), ItemFolder, "Ring", 1, 2);              // 0x610dca
+    list.Add(ModelAt(Helpers, 10), ItemFolder, "Ring", 1);                      // 0x610dee
+    list.AddFamily(ModelAt(Helpers, 12), ItemFolder, "Necklace", 1, 2);         // 0x610e0d
+    list.Add(ModelAt(Helpers, 3), PlayerFolder, "Helper", 4);                   // 0x610e57
+    list.Add(ModelAt(Helpers, 4), ItemFolder, "DarkHorseHorn", -1);             // 0x610e6d
+    list.Add(ModelAt(Helpers, 31), ItemFolder, "DarkHorseSoul", -1);            // 0x610e83
+    list.Add(ModelAt(Helpers, 5), ItemFolder, "SpiritBill", -1);                // 0x610e99
+    list.Add(ModelAt(Helpers, 21), ItemFolder, "FireRing", -1);                 // 0x610eb2
+    list.Add(ModelAt(Helpers, 22), ItemFolder, "GroundRing", -1);               // 0x610ec8
+    list.Add(ModelAt(Helpers, 23), ItemFolder, "WindRing", -1);                 // 0x610ede
+    list.Add(ModelAt(Helpers, 24), ItemFolder, "ManaRing", -1);                 // 0x610ef4
+    list.Add(ModelAt(Helpers, 25), ItemFolder, "IceNecklace", -1);              // 0x610f0d
+    list.Add(ModelAt(Helpers, 26), ItemFolder, "WindNecklace", -1);             // 0x610f23
+    list.Add(ModelAt(Helpers, 27), ItemFolder, "WaterNecklace", -1);            // 0x610f39
+    list.Add(ModelAt(Helpers, 28), ItemFolder, "AgNecklace", -1);               // 0x610f4f
+    list.Add(ModelAt(Helpers, 29), ItemFolder, "EventChaosCastle", -1);         // 0x610f68
+    list.Add(ModelAt(Helpers, 7), ItemFolder, "Covenant", -1);                  // 0x610f7e
+    list.Add(ModelAt(Helpers, 11), ItemFolder, "SummonBook", -1);               // 0x610f94
+    list.Add(Word(ItemModels::LifeStoneItem), ItemFolder, "LifeStoneItem", -1); // 0x610faa
+    list.Add(ModelAt(Helpers, 32), ItemFolder, "FR_1", -1);                     // 0x610fc3
+    list.Add(ModelAt(Helpers, 33), ItemFolder, "FR_2", -1);                     // 0x610fd9
+    list.Add(ModelAt(Helpers, 34), ItemFolder, "FR_3", -1);                     // 0x610fef
+    list.Add(ModelAt(Helpers, 35), ItemFolder, "FR_4", -1);                     // 0x611005
+    list.Add(ModelAt(Helpers, 36), ItemFolder, "FR_5", -1);                     // 0x61101e
+    list.Add(ModelAt(Helpers, 37), ItemFolder, "FR_6", -1);                     // 0x611034
 }
 
 // 0x60ff50's potions, jewels and quest items, from 0x611053.
@@ -265,28 +261,28 @@ constexpr void AddPotions(ItemList& list)
 constexpr void AddEventItems(ItemList& list)
 {
     using enum ItemGroup;
-    list.Add(ModelAt(Wings, 30), ItemFolder, "Jewel", 1);                // 0x611292
-    list.Add(ModelAt(Wings, 31), ItemFolder, "Jewel", 2);                // 0x6112a8
-    list.Add(SlotOf(ItemModels::MagicBox02), ItemFolder, "MagicBox", 2); // 0x6112be
-    list.Add(SlotOf(ItemModels::MagicBox05), ItemFolder, "MagicBox", 5); // 0x6112d4
-    list.Add(SlotOf(ItemModels::Beer02), ItemFolder, "Beer", 2);         // 0x6112ed
-    list.Add(SlotOf(ItemModels::MagicBox06), ItemFolder, "MagicBox", 6); // 0x611303
-    list.Add(SlotOf(ItemModels::MagicBox07), ItemFolder, "MagicBox", 7); // 0x611319
-    list.Add(SlotOf(ItemModels::MagicBox08), ItemFolder, "MagicBox", 8); // 0x61132f
-    list.Add(SlotOf(ItemModels::MagicBox04), ItemFolder, "MagicBox", 4); // 0x611348
-    list.Add(SlotOf(ItemModels::Event02), ItemFolder, "Event", 2);       // 0x61135e
-    list.Add(SlotOf(ItemModels::Event03), ItemFolder, "Event", 3);       // 0x611374
+    list.Add(ModelAt(Wings, 30), ItemFolder, "Jewel", 1);              // 0x611292
+    list.Add(ModelAt(Wings, 31), ItemFolder, "Jewel", 2);              // 0x6112a8
+    list.Add(Word(ItemModels::MagicBox02), ItemFolder, "MagicBox", 2); // 0x6112be
+    list.Add(Word(ItemModels::MagicBox05), ItemFolder, "MagicBox", 5); // 0x6112d4
+    list.Add(Word(ItemModels::Beer02), ItemFolder, "Beer", 2);         // 0x6112ed
+    list.Add(Word(ItemModels::MagicBox06), ItemFolder, "MagicBox", 6); // 0x611303
+    list.Add(Word(ItemModels::MagicBox07), ItemFolder, "MagicBox", 7); // 0x611319
+    list.Add(Word(ItemModels::MagicBox08), ItemFolder, "MagicBox", 8); // 0x61132f
+    list.Add(Word(ItemModels::MagicBox04), ItemFolder, "MagicBox", 4); // 0x611348
+    list.Add(Word(ItemModels::Event02), ItemFolder, "Event", 2);       // 0x61135e
+    list.Add(Word(ItemModels::Event03), ItemFolder, "Event", 3);       // 0x611374
     // 0x611417: 0 to 3, the last one past the item models.
     list.AddFamily(ModelAt(Helpers, 16), ItemFolder, "EventBloodCastle", 0, 3);
-    list.Add(SlotOf(ItemModels::EventBloodCastle03), ItemFolder, "EventBloodCastle", 3);
-    list.Add(SlotOf(ItemModels::QuestItem3rd00), ItemFolder, "QuestItem3RD", 0);       // 0x61143c
-    list.Add(SlotOf(ItemModels::QuestItem3rd01), ItemFolder, "QuestItem3RD", 1);       // 0x611451
-    list.Add(SlotOf(ItemModels::RingOfLordEvent00), ItemFolder, "RingOfLordEvent", 0); // 0x611467
-    list.Add(SlotOf(ItemModels::MagicRing00), ItemFolder, "MagicRing", 0);             // 0x6114a5
-    list.Add(ModelAt(Potions, 22), ItemFolder, "jewel", 22);                           // 0x61151b
-    list.AddFamily(ModelAt(Helpers, 14), ItemFolder, "Quest", 4, 2);                   // 0x61153a
-    list.Add(SlotOf(ItemModels::DarkLordSleeve), ItemFolder, "DarkLordSleeve", -1);    // 0x61155f
-    list.Add(ModelAt(Helpers, 30), ItemFolder, "DarkLordRobe", -1);                    // 0x611575
+    list.Add(Word(ItemModels::EventBloodCastle03), ItemFolder, "EventBloodCastle", 3);
+    list.Add(Word(ItemModels::QuestItem3rd00), ItemFolder, "QuestItem3RD", 0);       // 0x61143c
+    list.Add(Word(ItemModels::QuestItem3rd01), ItemFolder, "QuestItem3RD", 1);       // 0x611451
+    list.Add(Word(ItemModels::RingOfLordEvent00), ItemFolder, "RingOfLordEvent", 0); // 0x611467
+    list.Add(Word(ItemModels::MagicRing00), ItemFolder, "MagicRing", 0);             // 0x6114a5
+    list.Add(ModelAt(Potions, 22), ItemFolder, "jewel", 22);                         // 0x61151b
+    list.AddFamily(ModelAt(Helpers, 14), ItemFolder, "Quest", 4, 2);                 // 0x61153a
+    list.Add(Word(ItemModels::DarkLordSleeve), ItemFolder, "DarkLordSleeve", -1);    // 0x61155f
+    list.Add(ModelAt(Helpers, 30), ItemFolder, "DarkLordRobe", -1);                  // 0x611575
 }
 
 // 0x60ff50's wings, gems, books and the Dark Knight's weapons, from 0x611594.

@@ -22,6 +22,7 @@
 #include "Kernel/WorldEntryResources.h"
 #include "Kernel/WorldMap.h"
 #include "Kernel/WorldState.h"
+#include "Tables/ModelSlot.h"
 #include "Tables/TablesState.h"
 #include "Ui/GameDialogs.h"
 #include "Ui/GameText.h"
@@ -56,8 +57,6 @@ namespace
 namespace Codes = Tables::ItemCodes;
 namespace ItemModels = Tables::ItemModels;
 
-// 0x608417.
-constexpr std::int32_t ItemModelBase = Tables::FirstItemModel;
 // 0x6085c4..0x6085ef: the ±30 box (0xc1f00000 and 0x41f00000).
 constexpr float BoundingHalf = 30.0f;
 // 0x607b68..0x607bfd: the light of 0.3, the scale of the model, the alpha and the pass light at 1.
@@ -97,7 +96,7 @@ std::int32_t UnmaskedLevelOf(std::int32_t value)
 
 // 0x6083ca..0x608402 and 0x4d1060..0x4d1097: the types that sound with 0x45 when dropped (with 0x181e and 0x181f, also
 // when picked up).
-bool IsAJewel(std::int32_t type, bool pickingUp)
+bool IsAJewel(Tables::ItemCode type, bool pickingUp)
 {
     return type == Codes::JewelOfBless || type == Codes::JewelOfSoul || type == Codes::JewelOfLife ||
            type == Codes::JewelOfChaos || type == Codes::JewelOfCreation || type == Codes::JewelOfGuardian ||
@@ -106,58 +105,59 @@ bool IsAJewel(std::int32_t type, bool pickingUp)
 
 // 0x608423..0x6085b8: the models that change by type and level (value >> 3, without the 4-bit mask). The 0x1a13 (the
 // quest's archangel weapon, level 0 to 2: the staff, the sword and the crossbow) also sets the value to 0.
-std::int16_t ModelOf(std::int32_t type, std::int32_t& value)
+Tables::ModelSlot ModelOf(Tables::ItemCode type, std::int32_t& value)
 {
-    const auto model = static_cast<std::int16_t>(type + ItemModelBase);
+    const Tables::ModelSlot model = Tables::ModelOf(type);
     const std::int32_t level = UnmaskedLevelOf(value);
-    switch (type)
+    switch (Number(type))
     {
-    case Codes::BoxOfLuck:
+    case Number(Codes::BoxOfLuck):
     {
         // 0x608439..0x608497, 0x608750's table through 0x608770 with the level − 1: 13 writes 0x2240 and then 0x223f
         // (0x60848b falls into 0x608491).
-        constexpr std::array<std::int16_t, 15> Boxes{ItemModels::MagicBox02,
-                                                     ItemModels::MagicBox04,
-                                                     ItemModels::MagicBox05,
-                                                     0,
-                                                     ItemModels::MagicBox06,
-                                                     ItemModels::MagicBox07,
-                                                     0,
-                                                     ItemModels::MagicBox08,
-                                                     ItemModels::MagicBox08,
-                                                     ItemModels::MagicBox08,
-                                                     ItemModels::MagicBox08,
-                                                     ItemModels::MagicBox08,
-                                                     ItemModels::MagicBox04,
-                                                     ItemModels::MagicBox04,
-                                                     ItemModels::MagicBox04};
-        if (level < 1 || level > 15 || Boxes[static_cast<std::size_t>(level - 1)] == 0)
+        constexpr Tables::ModelSlot NoBox{0};
+        constexpr std::array<Tables::ModelSlot, 15> Boxes{ItemModels::MagicBox02,
+                                                          ItemModels::MagicBox04,
+                                                          ItemModels::MagicBox05,
+                                                          NoBox,
+                                                          ItemModels::MagicBox06,
+                                                          ItemModels::MagicBox07,
+                                                          NoBox,
+                                                          ItemModels::MagicBox08,
+                                                          ItemModels::MagicBox08,
+                                                          ItemModels::MagicBox08,
+                                                          ItemModels::MagicBox08,
+                                                          ItemModels::MagicBox08,
+                                                          ItemModels::MagicBox04,
+                                                          ItemModels::MagicBox04,
+                                                          ItemModels::MagicBox04};
+        if (level < 1 || level > 15 || Boxes[static_cast<std::size_t>(level - 1)] == NoBox)
             return model;
         return Boxes[static_cast<std::size_t>(level - 1)];
     }
-    case Codes::Rena:
+    case Number(Codes::Rena):
         return level >= 1 && level <= 2 ? ItemModels::EventBloodCastle03 : model;
-    case Codes::AbsoluteWeaponOfArchangel:
+    case Number(Codes::AbsoluteWeaponOfArchangel):
     {
         if (level < 0 || level > 2)
             return model;
         value = 0;
         return Tables::AbsoluteWeaponModels[static_cast<std::size_t>(level)];
     }
-    case Codes::ScrollOfTheEmperor:
+    case Number(Codes::ScrollOfTheEmperor):
         return level == 1 ? ItemModels::QuestItem3rd00 : model;
-    case Codes::BrokenSword:
+    case Number(Codes::BrokenSword):
         return level == 1 ? ItemModels::QuestItem3rd01 : model;
-    case Codes::WizardsRing:
+    case Number(Codes::WizardsRing):
         if (level == 0)
             return ItemModels::MagicRing00;
         return level == 1 || level == 3 ? ItemModels::RingOfLordEvent00 : model;
-    case Codes::Ale:
+    case Number(Codes::Ale):
         return level == 1 ? ItemModels::Beer02 : model;
-    case Codes::BlueFeather:
+    case Number(Codes::BlueFeather):
         // 0x608596: AND AL, 0xf8 on the integer value.
         return (value & ~7) == 8 ? ItemModels::DarkLordSleeve : model;
-    case Codes::OrderGuardianLifeStone:
+    case Number(Codes::OrderGuardianLifeStone):
         return (value & ~7) == 8 ? ItemModels::LifeStoneItem : model;
     default:
         return model;
@@ -173,7 +173,7 @@ void InitializeTheObject(Kernel::FloorItemState& item, const FloorItemCreation& 
     item.dropSpeed = 0.0f;
     item.alpha = 1.0f;
     const Actors::Drawing::ItemObject object =
-        Actors::Drawing::DrawItemObject(item.type, creation.clock, creation.random);
+        Actors::Drawing::DrawItemObject(Tables::ModelSlot{item.type}, creation.clock, creation.random);
     item.scale = object.scale;
     item.objectState = object.state;
 }
@@ -221,8 +221,9 @@ Core::Expected<void, std::string> PickUpMessage(const Protocol::Items::PickUpRes
         return SystemLine(resources, Crt::Sprintf("%d %s %s", chosen.value, zen.Value(), picked.Value()), "0x4d0faf");
     }
     // 0x4d0fdd..0x4d1049: the picked one's name by its type and level, alive or not.
-    const auto name = ItemNameOf(resources.items, resources.texts, &Kernel::TablesOf(resources).npcNames,
-                                 static_cast<std::uint16_t>(chosen.itemType), Kernel::LevelOf(chosen.value));
+    const auto name =
+        ItemNameOf(resources.items, resources.texts, &Kernel::TablesOf(resources).npcNames,
+                   Tables::ItemCode{static_cast<std::uint16_t>(chosen.itemType)}, Kernel::LevelOf(chosen.value));
     if (!name.HasValue())
         return Core::Unexpected(std::format("0x4d1019: {}", name.Error()));
     return SystemLine(resources, Crt::Sprintf("%s %s", std::string_view(name.Value()), picked.Value()), "0x4d1049");
@@ -305,7 +306,7 @@ Core::Expected<void, std::string> EatTheFruit(const Protocol::Items::StatFruit& 
 }
 
 std::optional<Audio::SoundId> ReadTheItemBytes(Kernel::FloorItemState& item, const Protocol::Items::ItemData& bytes,
-                                               std::int32_t type, bool dropped)
+                                               Tables::ItemCode type, bool dropped)
 {
     const auto byte = [&bytes](std::size_t index) { return std::to_integer<std::int32_t>(bytes[index]); };
     std::optional<Audio::SoundId> sound;
@@ -362,8 +363,8 @@ Core::Expected<void, std::string> CreateFloorItem(Kernel::FloorItemState& item, 
                                                   const FloorItemCreation& creation)
 {
     // 0x60835d..0x608370: 0x54b3a0's type in +4.
-    const std::int32_t type = Protocol::Items::InventoryItemType(InventoryItemBytes(bytes));
-    item.itemType = static_cast<std::int16_t>(type);
+    const Tables::ItemCode type{Protocol::Items::InventoryItemType(InventoryItemBytes(bytes))};
+    item.itemType = static_cast<std::int16_t>(Tables::Word(type));
     const std::optional<Audio::SoundId> sound = ReadTheItemBytes(item, bytes, type, dropped);
     if (sound)
     {
@@ -374,7 +375,7 @@ Core::Expected<void, std::string> CreateFloorItem(Kernel::FloorItemState& item, 
     }
     // 0x608414..0x60842a: alive, the model and +4 at 1.
     item.alive = true;
-    item.type = ModelOf(type, item.value);
+    item.type = static_cast<std::int16_t>(Tables::Word(ModelOf(type, item.value)));
     item.effectCounter = 1;
     // 0x6085be: 0x607b60.
     InitializeTheObject(item, creation);
@@ -471,7 +472,7 @@ Core::Expected<void, std::string> ApplyPickUpResult(const Protocol::Items::PickU
         if (auto said = PickUpMessage(result, resources); !said.HasValue())
             return said;
         // 0x4d1051..0x4d10b1: the sound by the type in pkt[4]'s bytes, also with zen.
-        const std::int32_t type = Protocol::Items::InventoryItemType(InventoryItemBytes(result.item));
+        const Tables::ItemCode type{Protocol::Items::InventoryItemType(InventoryItemBytes(result.item))};
         world.RequestSound(IsAJewel(type, true) ? JewelSound : ItemPickUpSound);
     }
     // 0x4d10b9.

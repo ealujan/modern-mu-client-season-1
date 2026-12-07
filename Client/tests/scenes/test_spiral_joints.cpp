@@ -1,6 +1,7 @@
 #include "Joints/FaunaJointCreation.h"
 
 #include "Core/Expected.h"
+#include "Tables/ModelSlot.h"
 #include "Crt/CrtRandom.h"
 #include "Math/X87.h"
 #include "Math/HalfLifeMath.h"
@@ -186,7 +187,8 @@ TEST(SpiralJointsTest, TheOrbitsCircleTheirOwnerBone)
     owner.bodyPose[2] = Client::Math::BoneTransform(glm::vec3{0.6f, 0.8f, 0.0f}, glm::vec3{-0.8f, 0.6f, 0.0f},
                                                     glm::vec3{0.0f, 0.0f, 1.0f}, glm::vec3{10.0f, 20.0f, 30.0f});
     auto world = std::make_unique<Client::Kernel::WorldState>();
-    world->PlaceModel(owner.type, {.scale = 1.25f, .origin = {9.0f, 9.0f, 9.0f}, .action = 4});
+    world->PlaceModel(Client::Tables::ModelSlot{owner.type},
+                      {.scale = 1.25f, .origin = {9.0f, 9.0f, 9.0f}, .action = 4});
     Client::Particles::FrameSprites sprites;
 
     for (const std::int32_t subtype : {5, 6})
@@ -206,7 +208,7 @@ TEST(SpiralJointsTest, TheOrbitsCircleTheirOwnerBone)
         for (std::int32_t step = 1; step <= 2; ++step)
         {
             ASSERT_TRUE(spirals.Step(world.get(), &sprites).HasValue());
-            const auto placement = world->ModelPlacement(owner.type);
+            const auto placement = world->ModelPlacement(Client::Tables::ModelSlot{owner.type});
             EXPECT_EQ(placement.scale, 1.25f);
             EXPECT_EQ(placement.origin, owner.position);
             EXPECT_EQ(placement.action, 4);

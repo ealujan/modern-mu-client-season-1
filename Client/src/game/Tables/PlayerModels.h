@@ -4,6 +4,7 @@
 #include "GameApi.h"
 #include "Models/ModelId.h"
 #include "Tables/ItemCode.h"
+#include "Tables/ModelSlot.h"
 
 #include <array>
 #include <cstddef>
@@ -16,18 +17,26 @@
 namespace Client::Tables
 {
 // The skeleton (0x60e90d).
-inline constexpr std::uint16_t PlayerSkeletonModel = 0x20a;
+inline constexpr ModelSlot PlayerSkeletonModel{0x20a};
 // The same slot, as a model library is asked for it.
-inline constexpr Models::ModelId PlayerSkeletonModelId{PlayerSkeletonModel};
+inline constexpr Models::ModelId PlayerSkeletonModelId = ModelIdOf(PlayerSkeletonModel);
+// Whether an actor's type word (+0x2) is a player's.
+[[nodiscard]] constexpr bool IsPlayerType(std::uint16_t type) noexcept
+{
+    return ModelSlot{type} == PlayerSkeletonModel;
+}
 // Shadow01.bmd, the shadow 0x50ba30 draws under each character (0x60f2f4).
-inline constexpr std::uint16_t PlayerShadowModel = 0x20b;
+inline constexpr ModelSlot PlayerShadowModel{0x20b};
 // 0x489d models of 0xe0 bytes (0x60dc23).
 inline constexpr std::size_t ModelTableSize = 0x489d;
 
 // The helms 0x50ba30 draws with their mask in class 4: the model + 0x328b, 0x60dbe0's MaskHelmMale01, 06, 07, 09
 // and 10.
 inline constexpr std::uint16_t MaskHelmOffset = 0x328b;
-inline constexpr std::array<std::uint16_t, 5> HelmsWithMask{0x1012, 0x1017, 0x1018, 0x101a, 0x101b};
+inline constexpr std::array<std::uint16_t, 5> HelmsWithMask{
+    Word(ItemModels::BronzeHelm), Word(ModelOf(ItemCodeOf(ItemGroup::Helms, 5))),
+    Word(ModelOf(ItemCodeOf(ItemGroup::Helms, 6))), Word(ModelOf(ItemCodeOf(ItemGroup::Helms, 8))),
+    Word(ItemModels::PlateHelm)};
 
 // The 213 loads of 0x60dbe0 in the Data\ mode: Player.bmd, each class's parts, the equipment's and Shadow01.bmd. All
 // are in the lab's Data\.
@@ -42,7 +51,7 @@ inline constexpr std::array<std::uint16_t, 5> HelmsWithMask{0x1012, 0x1017, 0x10
 
 struct ModelMesh
 {
-    std::uint16_t model = 0;
+    ModelSlot model{};
     std::uint16_t mesh = 0;
 
     friend bool operator==(const ModelMesh&, const ModelMesh&) = default;

@@ -23,6 +23,7 @@
 #include "Data/Terrain/TerrainHeights.h"
 #include "Data/Terrain/TerrainMapping.h"
 #include "Tables/SkillTable.h"
+#include "Tables/ModelSlot.h"
 #include "Data/Models/Model.h"
 #include "Protocol/Movement/Movement.h"
 #include "Movement/GameMovementState.h"
@@ -78,7 +79,7 @@ public:
     }
     const Client::Models::Skeleton* SkeletonOf(Client::Models::ModelId model) const override
     {
-        if (model.Value() == Client::Tables::PlayerSkeletonModel)
+        if (model == Client::Tables::ModelIdOf(Client::Tables::PlayerSkeletonModel))
             return &player;
         return model.Value() == TransformedModel ? &transformed : nullptr;
     }
@@ -102,7 +103,7 @@ public:
         terrain.mapping = std::make_unique<Client::Data::Terrain::TerrainMapping>();
         auto& hero = world.Actors()[0];
         hero.alive = true;
-        hero.type = Client::Tables::PlayerSkeletonModel;
+        hero.type = Client::Tables::Word(Client::Tables::PlayerSkeletonModel);
         hero.cellX = hero.targetX = 182;
         hero.cellY = hero.targetY = 115;
         hero.position = {18250.0f, 11550.0f, 0.0f};
@@ -990,7 +991,7 @@ std::unique_ptr<MovingHero> AHeroClickingAPlayer(std::uint8_t cellX)
     tested->world.SelectedTargets()[2] = static_cast<std::int32_t>(ChosenSlot);
     auto& chosen = tested->world.Actors()[ChosenSlot];
     chosen.alive = true;
-    chosen.type = Client::Tables::PlayerSkeletonModel;
+    chosen.type = Client::Tables::Word(Client::Tables::PlayerSkeletonModel);
     chosen.kind = 1;
     chosen.key = ChosenKey;
     chosen.position = {static_cast<float>(cellX) * 100.0f + 50.0f, 11550.0f, 0.0f};

@@ -4,6 +4,7 @@
 #include "Effects/ArrowEffects.h"
 #include "CastleSiege/CastleWeaponEffects.h"
 #include "Effects/SiegeStoneEffects.h"
+#include "Tables/ModelSlot.h"
 #include "Terrain/DynamicWorldLight.h"
 #include "FrontEnd/SelectionState.h"
 #include "Effects/GameParticles.h"
@@ -113,7 +114,8 @@ Core::Expected<void, std::string> StepTheCharacters(GameFrame& frame)
         .skills = frame.skills,
         .models = frame.models,
         .terrain = &StepTerrain(frame),
-        .darkSpiritSkeleton = frame.models ? frame.models->SkeletonOf(Models::ModelId{Pets::DarkSpiritModel}) : nullptr,
+        .darkSpiritSkeleton =
+            frame.models ? frame.models->SkeletonOf(Tables::ModelIdOf(Pets::DarkSpiritModel)) : nullptr,
         .particles = &frame.context.world->Particles(),
         .sprites = &frame.sprites,
         .joints = frame.context.world->DrawTail().joints,
@@ -187,9 +189,9 @@ Effects::ModelEffectStepServices ModelEffectServicesOf(GameFrame& frame,
         .publishAction =
             [&frame](std::uint16_t type, std::uint8_t action)
         {
-            auto placement = frame.context.world->ModelPlacement(type);
+            auto placement = frame.context.world->ModelPlacement(Tables::ModelSlot{type});
             placement.action = action;
-            frame.context.world->PlaceModel(type, placement);
+            frame.context.world->PlaceModel(Tables::ModelSlot{type}, placement);
         },
         .soundAt = [&frame](Audio::SoundId id, const glm::vec3& origin)
         { frame.context.world->RequestSound(id, origin); },

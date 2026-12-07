@@ -2,6 +2,7 @@
 
 #include "Crt/CrtRandom.h"
 #include "Maps/MapId.h"
+#include "Tables/ModelSlot.h"
 
 #include <gtest/gtest.h>
 
@@ -15,6 +16,7 @@ namespace
 using Client::Crt::CrtRandom;
 using Client::Fauna::BirdGlowLight;
 using Client::Fauna::BirdStepCount;
+using Client::Tables::ModelSlot;
 
 TEST(BirdsTest, AllSupportedMapsSelectTheirStepPrefix)
 {
@@ -29,7 +31,7 @@ TEST(BirdsTest, AllSupportedMapsSelectTheirStepPrefix)
 TEST(BirdsTest, TheAeGlowUsesOneDrawAndTheRetainedProducts)
 {
     CrtRandom random(74);
-    const auto light = BirdGlowLight(0xae, random);
+    const auto light = BirdGlowLight(ModelSlot{0xae}, random);
     ASSERT_TRUE(light);
     // 0x446b60 contract: q=88*0.01f; (q*0.2f,q*0.4f,q*0.4f), F32 at each store.
     EXPECT_EQ(std::bit_cast<std::uint32_t>(light->x), 0x3e343958u);
@@ -41,7 +43,7 @@ TEST(BirdsTest, TheAeGlowUsesOneDrawAndTheRetainedProducts)
 TEST(BirdsTest, TheBcGlowSharesItsSingleDrawForBothSides)
 {
     CrtRandom random(74);
-    const auto light = BirdGlowLight(0xbc, random);
+    const auto light = BirdGlowLight(ModelSlot{0xbc}, random);
     ASSERT_TRUE(light);
     EXPECT_EQ(std::bit_cast<std::uint32_t>(light->x), 0x3fc28f5cu);
     EXPECT_EQ(std::bit_cast<std::uint32_t>(light->y), 0x3e9ba5e3u);
@@ -52,7 +54,7 @@ TEST(BirdsTest, TheBcGlowSharesItsSingleDrawForBothSides)
 TEST(BirdsTest, TheBcGreenDoesNotReloadTheRoundedRed)
 {
     CrtRandom random(0);
-    const auto light = BirdGlowLight(0xbc, random);
+    const auto light = BirdGlowLight(ModelSlot{0xbc}, random);
     ASSERT_TRUE(light);
     // q=134*0.01f; reloading F32(q) gives 0x3e89374b, one ULP less.
     EXPECT_EQ(std::bit_cast<std::uint32_t>(light->x), 0x3fab851eu);
@@ -62,10 +64,10 @@ TEST(BirdsTest, TheBcGreenDoesNotReloadTheRoundedRed)
 
 TEST(BirdsTest, OtherTypesDoNotConsumeTheGlowDraw)
 {
-    for (const std::int16_t type : std::array<std::int16_t, 9>{-1, -2, 0, 0xad, 0xaf, 0x10f, 0x171, 0x173, 0x148})
+    for (const std::int32_t type : std::array<std::int32_t, 9>{-1, -2, 0, 0xad, 0xaf, 0x10f, 0x171, 0x173, 0x148})
     {
         CrtRandom random(74);
-        EXPECT_FALSE(BirdGlowLight(type, random)) << type;
+        EXPECT_FALSE(BirdGlowLight(ModelSlot{type}, random)) << type;
         EXPECT_EQ(random.State(), 74u);
     }
 }

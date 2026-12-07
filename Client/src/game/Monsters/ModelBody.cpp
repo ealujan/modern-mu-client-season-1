@@ -13,6 +13,7 @@
 #include "Kernel/WorldState.h"
 #include "Assets/ModelIds.h"
 #include "Assets/MonsterModelTable.h"
+#include "Tables/ModelSlot.h"
 
 #include <algorithm>
 #include <array>
@@ -37,18 +38,18 @@ constexpr float FasterLateFactor = 4.0f;  // 0x6b8a44
 constexpr float SlowerDyingFactor = 0.5f; // 0x6b882c
 
 // 0x4fcbb8 and 0x4fce68: the type that does not go through 0x4ea030.
-constexpr std::uint16_t NamedModel = 0xc5;
+constexpr Tables::ModelSlot NamedModel{0xc5};
 // 0x4fcbef..0x4fcbfc: type 0x28 in map 1 (Dungeon).
 using Assets::DungeonModel;
 using Maps::DungeonMap;
 // 0x4fcc11..0x4fcc1b: the monsters, from Monster01 (0x152) to before 0x1ca.
-using Assets::FirstMonsterModel;
-constexpr std::uint16_t EndOfMonsterModels = 0x1ca;
+constexpr Tables::ModelSlot FirstMonsterModel{Assets::FirstMonsterModel};
+constexpr Tables::ModelSlot EndOfMonsterModels{0x1ca};
 // 0x4fcc48..0x4fcc62: the actions that go back to 0.
 constexpr std::array<std::uint8_t, 7> RestingActions{1, 5, 3, 4, 8, 9, 0xb};
 // 0x4fcc7a..0x4fcc86
-constexpr std::uint16_t FirstTalkingNpc = 0x1ce;
-constexpr std::uint16_t LastTalkingNpc = 0x1cf;
+constexpr Tables::ModelSlot FirstTalkingNpc{0x1ce};
+constexpr Tables::ModelSlot LastTalkingNpc{0x1cf};
 constexpr int TalkingNpcSpan = 16;    // 0x4fcc9f
 constexpr int TalkingNpcResting = 12; // 0x4fccab
 
@@ -148,7 +149,7 @@ Core::Expected<ModelActionEnd, std::string> FinishTheModelAction(Kernel::ActorSt
                                                                  Kernel::WorldState& world, Maps::MapId map,
                                                                  Crt::CrtRandom& random)
 {
-    const std::uint16_t type = actor.type;
+    const Tables::ModelSlot type{actor.type};
     if (type == NamedModel)
     {
         actor.animation.action = 1;
@@ -186,7 +187,7 @@ Core::Expected<ModelActionEnd, std::string> FinishTheModelAction(Kernel::ActorSt
         SetModelAction(actor, skeleton, static_cast<std::uint8_t>(1 + random.Next() % 2));
         return ModelActionEnd::Done;
     }
-    if (Actors::IsNewFace(type))
+    if (Actors::IsNewFace(Tables::Word(type)))
         return ModelActionEnd::Done;
     SetModelAction(actor, skeleton, static_cast<std::uint8_t>(random.Next() % 2));
     return ModelActionEnd::Done;

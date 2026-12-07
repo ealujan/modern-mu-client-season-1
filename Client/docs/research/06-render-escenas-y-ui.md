@@ -525,7 +525,7 @@ archivo y su lector están en [05](05-formatos-de-datos.md#modelos-bmd); acá, l
   | `0x2` | con textura: `0x40` aditiva, `0x80` `0x620b10`, alpha < 0,99 o un slot de cuatro componentes (`+0x28` en 4) → `0x620a00(1)`; si no, opaca |
   | `0x40` sin `0x2` | aditiva y sin UV; un slot de cuatro componentes no se dibuja |
   | `0x20` | la sombra plana: X = x' + (x' + 2000) · z' / (z' − 4000) + px, Z = pz + 5 |
-  | `0x400` sin `0x20` | la onda (`0x4ed775`): v + n · sin((931 · i + ftol(T)) · 0,007f) · 28, con i el vértice y n la normal girada de la esquina; el seno en la x87 y cada producto y la suma en PC53 (CL9 hito 2, fase 8: `DrawItemMeshPass` con el reloj del mundo, una esquina por vértice) |
+  | `0x400` sin `0x20` | la onda (`0x4ed775`): v + n · sin((931 · i + ftol(T)) · 0,007f) · 28, con i el vértice y n la normal girada de la esquina; el seno en la x87 y cada producto y la suma en PC53 (CL9 hito 2, fase 8: `DrawMeshPass` con el reloj del mundo, una esquina por vértice) |
   | `0x4`, `0x8`, `0x200`, `0x800`, `0x1000`, `0x4000`, `0x8000`, `0x10000` | un pase de brillo (abajo) |
 
   Las mezclas no tocan `glDepthFunc` y guardan la última en `0x7d366dc`: `0x620980` opaca (sin
@@ -9778,7 +9778,7 @@ la resta del paso siguiente. Desde 75 de vida (`cmp eax, 0x4b`, con signo) la lu
 debajo, por 0,952381f (`0x6ba264`). Se dibuja como las demás `5ac` (el billboard común).
 
 **En MuRet.** El dibujo de la malla 0: `Scenes::DrawAidaMeshPass` (`CharacterDrawing`), desde
-`DrawGameWorldObjects` en el 33 y el 54 después del cuerpo de cada objeto, con `DrawItemMeshPass` (el
+`DrawGameWorldObjects` en el 33 y el 54 después del cuerpo de cada objeto, con `DrawMeshPass` (el
 `0x4ecc30` portado) y la pose del cuerpo. No saca `rand()` ni cambia estado, así que va en cada dibujo de MuRet y
 no sólo en los frames del original, como el cuerpo (D-C4); el `rand()` común de `0x602ef4` queda donde estaba. El
 `model+0x88` de MuRet (`ObjectModelStepState`) no lo toca: nada lo prende para esos tipos en Aida.

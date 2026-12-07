@@ -21,6 +21,7 @@
 #include "Scenes/CharacterSelectScene.h"
 #include "FrontEnd/CreatePreview.h"
 #include "Tables/GameData.h"
+#include "Tables/ModelSlot.h"
 #include "Effects/GameModelEffectDrawing.h"
 #include "Assets/ModelTextureTable.h"
 #include "Scenes/SceneContext.h"
@@ -342,7 +343,8 @@ TEST_F(GoldenGameModels, EachMeshKeepsItsScriptAndTheFiveMarkedMeshesDoNotShine)
             {
                 const auto script = Client::Data::Models::TextureScriptOf(model->meshes[mesh].textureName);
                 scripted += script.has_value() ? 1u : 0u;
-                const Client::Tables::ModelMesh at{file.model, static_cast<std::uint16_t>(mesh)};
+                const Client::Tables::ModelMesh at{Client::Tables::ModelSlot{file.model},
+                                                   static_cast<std::uint16_t>(mesh)};
                 const bool marked = std::ranges::find(MeshesWithoutShine, at) != MeshesWithoutShine.end();
                 EXPECT_EQ(traits[mesh].hidden, script && script->hidden) << file.name << " " << mesh;
                 EXPECT_EQ(traits[mesh].blendScript, script && script->blendMesh) << file.name << " " << mesh;
@@ -354,9 +356,9 @@ TEST_F(GoldenGameModels, EachMeshKeepsItsScriptAndTheFiveMarkedMeshesDoNotShine)
     EXPECT_GT(scripted, 0u);
     for (const Client::Tables::ModelMesh& marked : MeshesWithoutShine)
     {
-        const auto traits = models.MeshTraitsOf(Client::Models::ModelId{marked.model});
-        ASSERT_GT(traits.size(), marked.mesh) << marked.model;
-        EXPECT_FALSE(traits[marked.mesh].shines) << marked.model;
+        const auto traits = models.MeshTraitsOf(Client::Tables::ModelIdOf(marked.model));
+        ASSERT_GT(traits.size(), marked.mesh) << Number(marked.model);
+        EXPECT_FALSE(traits[marked.mesh].shines) << Number(marked.model);
     }
 }
 

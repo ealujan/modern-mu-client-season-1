@@ -1,6 +1,7 @@
 #include "Effects/HighModelEffects.h"
 
 #include "Core/Expected.h"
+#include "Tables/ModelSlot.h"
 #include "Crt/CrtRandom.h"
 #include "Kernel/JointRequest.h"
 #include "Math/HalfLifeMath.h"
@@ -607,7 +608,7 @@ TEST(HighEffectFamiliesTest, TheMeteorSparksOverItsPosedBones)
     tested.FillTheParticles();
     float shake = 0.0f;
     tested.services.cameraShake = &shake;
-    tested.world->PlaceModel(0x13d, {.action = 7});
+    tested.world->PlaceModel(Client::Tables::ModelSlot{0x13d}, {.action = 7});
     const glm::vec3 angles{0.0f, 0.0f, 60.0f};
     ASSERT_TRUE(CreateHighModelEffect({.type = 0x13d, .position = {12800.0f, 12800.0f, 0.0f}, .angles = angles},
                                       tested.Context())
@@ -621,7 +622,7 @@ TEST(HighEffectFamiliesTest, TheMeteorSparksOverItsPosedBones)
     static_cast<void>(replay.Next());
     static_cast<void>(replay.Next());
     EXPECT_EQ(tested.random.State(), replay.State());
-    EXPECT_EQ(tested.world->ModelPlacement(0x13d).action, 0);
+    EXPECT_EQ(tested.world->ModelPlacement(Client::Tables::ModelSlot{0x13d}).action, 0);
     std::vector<Client::Math::BoneTransform> expected(3, Client::Math::BoneTransform(0.0f));
     ASSERT_TRUE(Client::Models::PoseSkeleton(skeleton, {.action = 0, .frame = 1.5f}, {.angles = angles}, {}, expected));
     const auto& carry = tested.world->PoseCarry().bones;
@@ -641,7 +642,7 @@ ActorState& MarkOwner(FamilyWorld& tested)
     owner.bodyPose.assign(30, Client::Math::BoneTransform(1.0f));
     for (std::size_t bone = 0; bone < owner.bodyPose.size(); ++bone)
         owner.bodyPose[bone][3] = {0.0f, 0.0f, static_cast<float>(bone)};
-    tested.world->PlaceModel(owner.type, {.scale = 1.0f, .origin = owner.position});
+    tested.world->PlaceModel(Client::Tables::ModelSlot{owner.type}, {.scale = 1.0f, .origin = owner.position});
     tested.world->Actors()[0].position = {900.0f, 1900.0f, 0.0f};
     return owner;
 }

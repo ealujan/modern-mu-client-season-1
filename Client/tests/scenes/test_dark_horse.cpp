@@ -1,5 +1,6 @@
 #include "Pets/DarkHorse.h"
 #include "Kernel/HelperTable.h"
+#include "Tables/ModelSlot.h"
 
 #include "Math/HalfLifeMath.h"
 #include "Models/Pose.h"
@@ -172,7 +173,7 @@ TEST(DarkHorseTest, TheHorseIsDrawnWhereItsRiderIs)
 
     const auto drawn = DrawnDarkHorse(horse, rider, DarkHorseLoginScale);
 
-    EXPECT_EQ(drawn.model, DarkHorseModel);
+    EXPECT_EQ(drawn.model, Client::Tables::Word(DarkHorseModel));
     EXPECT_EQ(drawn.transform.position, rider.position);
     EXPECT_EQ(drawn.transform.angles, rider.angles);
     EXPECT_FLOAT_EQ(drawn.transform.scale, 1.6f);

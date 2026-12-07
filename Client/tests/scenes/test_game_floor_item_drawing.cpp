@@ -30,6 +30,7 @@
 #include "Kernel/WorldObject.h"
 #include "Kernel/JointRequest.h"
 #include "Tables/ItemCode.h"
+#include "Tables/ModelSlot.h"
 
 #include <glm/ext/vector_float3.hpp>
 #include <glm/ext/vector_float2.hpp>
@@ -95,6 +96,10 @@ Client::Kernel::FloorItemState Item(std::int16_t type)
     item.light = {1, 1, 1};
     return item;
 }
+Client::Kernel::FloorItemState Item(Client::Tables::ModelSlot type)
+{
+    return Item(Client::Tables::SignedWord(type));
+}
 Client::Core::Expected<glm::ivec2, std::string> Project(const glm::vec3&)
 {
     return glm::ivec2(65537, -65538);
@@ -128,7 +133,7 @@ TEST(GameFloorItemDrawingTest, AnItemWhoseModelNobodyLoadsDrawsNothingAndTheNext
 {
     namespace Tables = Client::Tables;
     FloorModels models;
-    models.missing = Tables::ModelOf(Tables::ItemCodes::WizardsRing);
+    models.missing = Number(Tables::ModelOf(Tables::ItemCodes::WizardsRing));
     Client::Render::ModelBatch batch;
     Client::Terrain::SphereFrustum frustum;
     std::array items{Item(Tables::ModelOf(Tables::ItemCodes::WizardsRing)),
@@ -805,5 +810,7 @@ TEST(GameFloorItemDrawingTest, TheBodyPartRootHeightIsTheInventorysForEveryModel
         return 0.0f;
     };
     for (std::int32_t model = 0; model <= 0xffff; ++model)
-        ASSERT_EQ(Client::Items::BodyPartRootHeight(static_cast<std::int16_t>(model)), inventory(model)) << model;
+        ASSERT_EQ(Client::Items::BodyPartRootHeight(Client::Tables::SignedModelSlot(static_cast<std::uint16_t>(model))),
+                  inventory(model))
+            << model;
 }

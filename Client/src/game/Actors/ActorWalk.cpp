@@ -5,6 +5,7 @@
 #include "Kernel/CharacterClass.h"
 #include "Maps/MapId.h"
 #include "Tables/ItemCode.h"
+#include "Tables/ModelSlot.h"
 #include "Tables/PlayerModels.h"
 #include "Tables/ItemRecord.h"
 #include "Tables/ItemTable.h"
@@ -40,19 +41,19 @@ using Tables::IsModelIn;
 using Tables::ItemGroup;
 
 constexpr std::uint8_t RunThreshold = 40;
-constexpr std::uint16_t Fenrir = static_cast<std::uint16_t>(ItemModels::HornOfDoom);
-constexpr std::uint16_t DarkHorse = static_cast<std::uint16_t>(ItemModels::DarkHorse);
-constexpr std::uint16_t Raven = static_cast<std::uint16_t>(ItemModels::DarkRaven);
-constexpr std::uint16_t FlyingMount = static_cast<std::uint16_t>(ItemModels::HornOfDinorant);
-constexpr std::uint16_t GroundMount = static_cast<std::uint16_t>(ItemModels::HornOfUnilia);
+constexpr Tables::ModelSlot Fenrir = ItemModels::HornOfDoom;
+constexpr Tables::ModelSlot DarkHorse = ItemModels::DarkHorse;
+constexpr Tables::ModelSlot Raven = ItemModels::DarkRaven;
+constexpr Tables::ModelSlot FlyingMount = ItemModels::HornOfDinorant;
+constexpr Tables::ModelSlot GroundMount = ItemModels::HornOfUnilia;
 constexpr std::uint32_t SlowFlag = 2;
 constexpr Kernel::CharacterClass FirstRunningClass = Kernel::CharacterClass::MagicGladiator;
 constexpr Kernel::CharacterClass SecondRunningClass = Kernel::CharacterClass::DarkLord;
 constexpr std::uint8_t RunningPartLevel = 5;
 constexpr std::size_t Gloves = 3;
 constexpr std::size_t Boots = 4;
-constexpr std::uint16_t BowSentinel = static_cast<std::uint16_t>(ItemModels::Bolt);
-constexpr std::uint16_t CrossbowSentinel = static_cast<std::uint16_t>(ItemModels::Arrow);
+constexpr Tables::ModelSlot BowSentinel = ItemModels::Bolt;
+constexpr Tables::ModelSlot CrossbowSentinel = ItemModels::Arrow;
 constexpr std::int32_t FastFenrirCounter = 20;
 
 bool IsSwimmingMap(Maps::MapId map)
@@ -81,7 +82,7 @@ void UpdateRun(Kernel::ActorState& actor, MovementSpeedSharedState& speed, Maps:
     const Kernel::ActorItemPart& part = actor.body[IsSwimmingMap(map) ? Gloves : Boots];
     const bool canRun = characterClass == FirstRunningClass || characterClass == SecondRunningClass ||
                         (part.model != Kernel::NoItemModel && part.level >= RunningPartLevel);
-    if (actor.pet.model == Fenrir)
+    if (Tables::ModelSlot{actor.pet.model} == Fenrir)
     {
         ++speed.itemCounterBits;
     }
@@ -91,18 +92,13 @@ void UpdateRun(Kernel::ActorState& actor, MovementSpeedSharedState& speed, Maps:
     }
 }
 
-int Signed(std::uint16_t model)
-{
-    return static_cast<std::int16_t>(model);
-}
-
-Core::Expected<bool, std::string> Marked(int model, const Tables::ItemTable* items)
+Core::Expected<bool, std::string> Marked(Tables::ModelSlot model, const Tables::ItemTable* items)
 {
     if (items == nullptr)
     {
         return Core::Unexpected(std::string("0x4f3b5f: falta Item.bmd para la marca +0x1e del arma"));
     }
-    const auto record = Tables::ItemRecordAt(*items, static_cast<std::size_t>(model - Tables::FirstItemModel));
+    const auto record = Tables::ItemRecordAt(*items, static_cast<std::size_t>(Number(Tables::ItemCodeOfModel(model))));
     if (!record)
     {
         return Core::Unexpected(std::string("0x4f3b5f: falta el registro del arma en Item.bmd"));
@@ -110,8 +106,8 @@ Core::Expected<bool, std::string> Marked(int model, const Tables::ItemTable* ite
     return record->TwoHanded() != 0;
 }
 
-Core::Expected<std::uint8_t, std::string> MarkedAction(int right, const Tables::ItemTable* items, bool running,
-                                                       std::uint8_t marked)
+Core::Expected<std::uint8_t, std::string> MarkedAction(Tables::ModelSlot right, const Tables::ItemTable* items,
+                                                       bool running, std::uint8_t marked)
 {
     const auto mark = Marked(right, items);
     if (!mark.HasValue())
@@ -123,13 +119,13 @@ Core::Expected<std::uint8_t, std::string> MarkedAction(int right, const Tables::
 
 Core::Expected<std::uint8_t, std::string> GroundAction(const Kernel::ActorState& actor, const ActorWalkContext& context)
 {
-    const int right = Signed(actor.hands[0].model);
-    const int left = Signed(actor.hands[1].model);
+    const Tables::ModelSlot right = Tables::SignedModelSlot(actor.hands[0].model);
+    const Tables::ModelSlot left = Tables::SignedModelSlot(actor.hands[1].model);
     const bool running = actor.run >= RunThreshold;
     const std::uint8_t unarmed =
         running ? 0x16 : (Kernel::BaseClassOf(actor.characterClass) == Kernel::CharacterClass::Elf ? 0xe : 0xd);
     const Maps::MapId map = context.stop.map;
-    if ((right == -1 && left == -1) ||
+    if ((right == Tables::SignedNoModel && left == Tables::SignedNoModel) ||
         (actor.safeZone != 0 && (map < Maps::FirstBloodCastleMap || map > Maps::LastChaosCastleMap)))
     {
         return unarmed;
@@ -169,20 +165,20 @@ Core::Expected<std::uint8_t, std::string> GroundAction(const Kernel::ActorState&
 // The helpers 0x4e9f50/0x4e9da0 keep the bow and crossbow sentinels before looking at the class.
 std::uint8_t FenrirAction(const Kernel::ActorState& actor, bool fast)
 {
-    const std::uint16_t right = actor.hands[0].model;
-    const std::uint16_t left = actor.hands[1].model;
+    const Tables::ModelSlot right{actor.hands[0].model};
+    const Tables::ModelSlot left{actor.hands[1].model};
     unsigned bucket = 0;
     bool forcedElf = false;
-    if (right != Kernel::NoItemModel && left != Kernel::NoItemModel && right != CrossbowSentinel && left != BowSentinel)
+    if (right != Tables::NoModel && left != Tables::NoModel && right != CrossbowSentinel && left != BowSentinel)
     {
         bucket = 1;
     }
-    else if (right != Kernel::NoItemModel && (left == Kernel::NoItemModel || left == BowSentinel))
+    else if (right != Tables::NoModel && (left == Tables::NoModel || left == BowSentinel))
     {
         bucket = 2;
         forcedElf = left == BowSentinel;
     }
-    else if (left != Kernel::NoItemModel)
+    else if (left != Tables::NoModel)
     {
         bucket = 3;
         forcedElf = right == CrossbowSentinel;
@@ -203,28 +199,29 @@ Core::Expected<std::optional<std::uint8_t>, std::string> ChooseAction(const Kern
 {
     const bool safe = actor.safeZone != 0;
     const auto chosen = [](std::uint8_t action) { return std::optional{action}; };
-    if (actor.type != Tables::PlayerSkeletonModel)
+    if (!Tables::IsPlayerType(actor.type))
     {
         return chosen(2);
     }
-    if (actor.pet.model == Fenrir && !safe)
+    if (Tables::ModelSlot{actor.pet.model} == Fenrir && !safe)
     {
         const bool fast =
             std::bit_cast<std::int32_t>(context.stop.world.MovementSpeed().itemCounterBits) >= FastFenrirCounter;
         return chosen(FenrirAction(actor, fast));
     }
-    if (actor.pet.model == DarkHorse && !safe)
+    if (Tables::ModelSlot{actor.pet.model} == DarkHorse && !safe)
     {
         return chosen(0x4b);
     }
-    if (actor.hands[1].model == Raven && safe)
+    if (Tables::ModelSlot{actor.hands[1].model} == Raven && safe)
     {
         return chosen(0x49);
     }
-    if ((actor.pet.model == GroundMount || actor.pet.model == FlyingMount) && !safe)
+    if ((Tables::ModelSlot{actor.pet.model} == GroundMount || Tables::ModelSlot{actor.pet.model} == FlyingMount) &&
+        !safe)
     {
         const auto map = context.stop.map;
-        if (actor.pet.model == FlyingMount && (map == Maps::TarkanMap || map == Maps::IcarusMap))
+        if (Tables::ModelSlot{actor.pet.model} == FlyingMount && (map == Maps::TarkanMap || map == Maps::IcarusMap))
         {
             return std::optional<std::uint8_t>{}; // 0x4f3a14: keeps the action, but runs the suffix.
         }
@@ -233,7 +230,7 @@ Core::Expected<std::optional<std::uint8_t>, std::string> ChooseAction(const Kern
     }
     if (actor.wings.model != Kernel::NoItemModel && !safe)
     {
-        return chosen(IsCrossbowModel(Signed(actor.hands[0].model)) ? 0x1f : 0x1e);
+        return chosen(IsCrossbowModel(Tables::SignedModelSlot(actor.hands[0].model)) ? 0x1f : 0x1e);
     }
     if (!safe && IsSwimmingMap(context.stop.map))
     {
@@ -267,11 +264,11 @@ std::optional<std::int32_t> FootstepSound(const Kernel::ActorState& actor, Maps:
 // The dark horse's and Fenrir's steps, outside the safe zone.
 std::optional<std::int32_t> TheMountSound(const Kernel::ActorState& actor, Crt::CrtRandom& random)
 {
-    if (Kernel::BaseClassOf(actor.characterClass) == SecondRunningClass && actor.pet.model == DarkHorse &&
-        actor.safeZone == 0)
+    if (Kernel::BaseClassOf(actor.characterClass) == SecondRunningClass &&
+        Tables::ModelSlot{actor.pet.model} == DarkHorse && actor.safeZone == 0)
         return 0x1c3 + random.Next() % 3;
     const std::uint8_t action = actor.animation.action;
-    if (actor.pet.model == Fenrir && actor.safeZone == 0)
+    if (Tables::ModelSlot{actor.pet.model} == Fenrir && actor.safeZone == 0)
     {
         if (action >= 0x6a && action <= 0x75)
             return 0x273 + random.Next() % 3;
@@ -299,7 +296,7 @@ Core::Expected<ActorWalkResult, std::string> StepSound(const Kernel::ActorState&
     const int mask = context.hero ? 63 : 15;
     const bool selected = (random.Next() & mask) == 0;
     const bool modelSound = actor.subtype >= 209 && actor.subtype <= 211;
-    if (!selected || (actor.type == Tables::PlayerSkeletonModel && !modelSound))
+    if (!selected || (Tables::IsPlayerType(actor.type) && !modelSound))
     {
         return ActorWalkResult{};
     }
@@ -330,7 +327,7 @@ Core::Expected<ActorWalkResult, std::string> StepSound(const Kernel::ActorState&
 Core::Expected<ActorWalkResult, std::string> SetActorWalk(Kernel::ActorState& actor, const ActorWalkContext& context)
 {
     UpdateRun(actor, context.stop.world.MovementSpeed(), context.stop.map, context.time);
-    if (actor.type == Tables::PlayerSkeletonModel)
+    if (Tables::IsPlayerType(actor.type))
     {
         context.actionSpeeds.SetWalking((actor.flags78 & SlowFlag) != 0);
     }
@@ -341,7 +338,7 @@ Core::Expected<ActorWalkResult, std::string> SetActorWalk(Kernel::ActorState& ac
     }
     if (action.Value())
     {
-        if (actor.type == Tables::PlayerSkeletonModel)
+        if (Tables::IsPlayerType(actor.type))
         {
             Models::SetAction(actor.animation, context.stop.playerSkeleton, *action.Value());
         }
@@ -359,7 +356,7 @@ std::array<std::optional<std::int32_t>, 2> TakeActorFootstepSounds(Kernel::Actor
     constexpr Tables::PlayerAction SpecialRunAction = 0x8c;
     std::array<std::optional<std::int32_t>, 2> sounds{};
     const auto action = actor.animation.action;
-    if (actor.type != Tables::PlayerSkeletonModel ||
+    if (!Tables::IsPlayerType(actor.type) ||
         !((action >= Tables::FirstWalkAction && action <= Tables::LastWalkAction) || action == SpecialWalkAction ||
           action == SpecialRunAction || action == Tables::HorseWalkAction))
     {

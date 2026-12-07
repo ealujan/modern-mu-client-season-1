@@ -4,6 +4,7 @@
 #include "Models/Shine.h"
 #include "Render/SpriteVertex.h"
 #include "Tables/ItemCode.h"
+#include "Tables/ModelSlot.h"
 
 #include <glm/ext/vector_float3.hpp>
 
@@ -20,14 +21,14 @@ namespace
 {
 namespace ItemModels = Tables::ItemModels;
 using Tables::FirstItemModel;
-using Tables::ItemCode;
+using Tables::ItemCodeOf;
 using Tables::ItemGroup;
 using Tables::ItemModelsPerGroup;
 using Tables::ModelOf;
 
 // 0x612d90 loads Monster\Monster{n + 1}.bmd into model 0x152 + n.
-constexpr std::uint16_t Monster28 = Assets::FirstMonsterModel + 27;
-constexpr std::uint16_t Monster36 = Assets::FirstMonsterModel + 35;
+constexpr Tables::ModelSlot Monster28{Assets::FirstMonsterModel + 27};
+constexpr Tables::ModelSlot Monster36{Assets::FirstMonsterModel + 35};
 
 // The index of an armor in groups 7 to 11, the same for its helm, armor, pants, gloves and boots.
 enum class ArmorSet : std::uint16_t
@@ -69,7 +70,7 @@ struct SetColor
 
 struct ModelColor
 {
-    std::uint16_t model = 0;
+    Tables::ModelSlot model{};
     glm::vec3 color{};
 };
 
@@ -172,11 +173,11 @@ constexpr PassColors Metal{MetalSets, MetalModels, {1.0f, 1.0f, 1.0f}};
 constexpr PassColors Set{GoldenSets, {}, {0.100000001f, 0.600000024f, 1.0f}};
 
 // 0x608e00, 0x6093d0 and 0x609560: (model − 0x212) / 512 between 7 and 11, then the switch on (model − 0x212) % 512.
-std::optional<ArmorSet> ArmorSetOf(std::uint16_t model)
+std::optional<ArmorSet> ArmorSetOf(Tables::ModelSlot model)
 {
-    if (model < FirstItemModel)
+    if (Number(model) < FirstItemModel)
         return std::nullopt;
-    const int code = model - FirstItemModel;
+    const int code = Number(Tables::ItemCodeOfModel(model));
     const int group = code / ItemModelsPerGroup;
     if (group < static_cast<int>(ItemGroup::Helms) || group > static_cast<int>(ItemGroup::Boots))
         return std::nullopt;
@@ -184,7 +185,7 @@ std::optional<ArmorSet> ArmorSetOf(std::uint16_t model)
 }
 
 // The models alone come first, then the armors by their set.
-glm::vec3 ColorOf(const PassColors& colors, std::uint16_t model)
+glm::vec3 ColorOf(const PassColors& colors, Tables::ModelSlot model)
 {
     const auto single =
         std::ranges::find_if(colors.models, [model](const ModelColor& row) { return row.model == model; });
@@ -203,43 +204,43 @@ Render::Color Opaque(glm::vec3 color)
 }
 } // namespace
 
-Render::Color ShineColorOf(std::uint16_t model)
+Render::Color ShineColorOf(Tables::ModelSlot model)
 {
     return Opaque(ColorOf(Shine, model));
 }
 
-glm::vec3 MetalFactorOf(std::uint16_t model)
+glm::vec3 MetalFactorOf(Tables::ModelSlot model)
 {
     return ColorOf(Metal, model);
 }
 
-Render::Color SetColorOf(std::uint16_t model)
+Render::Color SetColorOf(Tables::ModelSlot model)
 {
     return Opaque(ColorOf(Set, model));
 }
 
-std::optional<std::size_t> PassHiddenMesh(std::uint16_t model, Models::ShinePass pass, std::int16_t objectHidden)
+std::optional<std::size_t> PassHiddenMesh(Tables::ModelSlot model, Models::ShinePass pass, std::int16_t objectHidden)
 {
     const bool shines = pass == Models::ShinePass::Chrome || pass == Models::ShinePass::Shiny;
-    switch (model)
+    switch (Number(model))
     {
-    case ItemModels::LegendaryStaff:
-    case ItemModels::KnightBlade:
+    case Number(ItemModels::LegendaryStaff):
+    case Number(ItemModels::KnightBlade):
         return 1;
-    case ItemModels::DarkReignBlade:
+    case Number(ItemModels::DarkReignBlade):
         return 0;
-    case ModelOf(ItemCode(ItemGroup::Maces, 7)):
+    case Number(ModelOf(ItemCodeOf(ItemGroup::Maces, 7))):
         // 0x60b130 sets the object's +0x58 to 2 for that RenderBody (and to −1 afterwards); 0x60b300 lacks the case.
         return shines ? std::optional<std::size_t>{2} : std::nullopt;
-    case ItemModels::RuneBlade:
-    case ItemModels::DragonSpear:
-    case ItemModels::ElementalShield:
-    case ItemModels::BattleScepter:
-    case ItemModels::MasterScepter:
-    case ItemModels::GreatScepter:
-    case ItemModels::LordScepter:
-    case ItemModels::GreatLordScepter:
-    case ItemModels::DivineScepterOfArchangel:
+    case Number(ItemModels::RuneBlade):
+    case Number(ItemModels::DragonSpear):
+    case Number(ItemModels::ElementalShield):
+    case Number(ItemModels::BattleScepter):
+    case Number(ItemModels::MasterScepter):
+    case Number(ItemModels::GreatScepter):
+    case Number(ItemModels::LordScepter):
+    case Number(ItemModels::GreatLordScepter):
+    case Number(ItemModels::DivineScepterOfArchangel):
         if (shines && objectHidden >= 0)
         {
             return static_cast<std::size_t>(objectHidden);

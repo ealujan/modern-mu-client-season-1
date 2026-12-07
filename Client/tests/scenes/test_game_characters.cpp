@@ -6,6 +6,7 @@
 #include "Data/Models/Model.h"
 #include "Tables/ItemCode.h"
 #include "Tables/PlayerModels.h"
+#include "Tables/ModelSlot.h"
 #include "Data/Terrain/TerrainAttributes.h"
 #include "Data/Terrain/TerrainHeights.h"
 #include "Render/ModelBatch.h"
@@ -160,11 +161,13 @@ public:
 
     [[nodiscard]] const Client::Data::Models::Model* Find(Client::Models::ModelId model) const override
     {
-        return model.Value() == Boots || model.Value() == Client::Tables::PlayerShadowModel ? &m_model : nullptr;
+        return model.Value() == Boots || model == Client::Tables::ModelIdOf(Client::Tables::PlayerShadowModel)
+                   ? &m_model
+                   : nullptr;
     }
     [[nodiscard]] const Client::Models::Skeleton* SkeletonOf(Client::Models::ModelId model) const override
     {
-        return model.Value() == Client::Tables::PlayerSkeletonModel ? &m_skeleton : nullptr;
+        return model == Client::Tables::ModelIdOf(Client::Tables::PlayerSkeletonModel) ? &m_skeleton : nullptr;
     }
     [[nodiscard]] std::span<const Client::Render::TextureSlot> MeshTextures(Client::Models::ModelId) const override
     {

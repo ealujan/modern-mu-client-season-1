@@ -14,6 +14,7 @@
 #include "Math/Ftol.h"
 #include "Fauna/IBirdStepServices.h"
 #include "Kernel/StepTime.h"
+#include "Tables/ModelSlot.h"
 
 #include <glm/ext/vector_float3.hpp>
 
@@ -31,8 +32,8 @@ using Assets::ButterflyModel;
 using Assets::Fish02Model;
 using Assets::RidingSpearModel;
 using Math::FullTurn;
-constexpr std::int16_t IcarusBird = Assets::Monster32Model;
-constexpr std::int16_t KalimaBird = Assets::Monster34Model;
+constexpr Tables::ModelSlot IcarusBird = Assets::Monster32Model;
+constexpr Tables::ModelSlot KalimaBird = Assets::Monster34Model;
 constexpr std::int32_t AtlansBirdKinds = 2;
 using Math::F32;
 std::int32_t Random(FaunaStepContext& c)
@@ -82,7 +83,7 @@ std::error_code SpawnIcarus(FaunaStepContext& c, FaunaObject& b, std::int32_t in
         b.active = 1;
         if (auto error = Prepare(c, 0x1f))
             return error;
-        b.model = IcarusBird;
+        b.model = Tables::SignedWord(IcarusBird);
         b.bodyScale = F32((Random(c) % 3 + 6) * static_cast<double>(0.05f));
         b.alpha = b.alphaTarget = 1;
         b.scale = F32((Random(c) % 10 + 10) * static_cast<double>(0.02f));
@@ -102,7 +103,7 @@ std::error_code SpawnIcarus(FaunaStepContext& c, FaunaObject& b, std::int32_t in
         return {};
     }
     b.light = glm::vec3(1);
-    b.model = RidingSpearModel;
+    b.model = Tables::SignedWord(RidingSpearModel);
     b.scale = 2.2f;
     b.vertexLight = 0;
     b.timer = 9600;
@@ -124,7 +125,7 @@ std::error_code SpawnIcarus(FaunaStepContext& c, FaunaObject& b, std::int32_t in
 }
 std::int16_t AtlansBirdModel(std::int32_t draw)
 {
-    return static_cast<std::int16_t>(draw % AtlansBirdKinds + Fish02Model);
+    return static_cast<std::int16_t>(draw % AtlansBirdKinds + Number(Fish02Model));
 }
 void SpawnAtlans(FaunaStepContext& c, FaunaObject& b)
 {
@@ -160,7 +161,7 @@ std::error_code SpawnKalima(FaunaStepContext& c, FaunaObject& b)
     b.active = 1;
     if (auto error = Prepare(c, 0x21))
         return error;
-    b.model = KalimaBird;
+    b.model = Tables::SignedWord(KalimaBird);
     b.bodyScale = F32((Random(c) % 3 + 6) * static_cast<double>(.05f) + 2.5);
     b.alpha = b.alphaTarget = 1;
     b.scale = F32((Random(c) % 10 + 10) * static_cast<double>(.04f));
@@ -292,7 +293,7 @@ void CommonMotion(FaunaStepContext& c, FaunaObject& b, std::int32_t index)
     if (b.motionState == 2)
         return;
     const auto& time = FaunaTime(c);
-    if (b.model != ButterflyModel || Random(c) % 4 == 0)
+    if (Tables::ModelSlot{b.model} != ButterflyModel || Random(c) % 4 == 0)
         SteerFauna(b, static_cast<std::size_t>(index), c.fauna.Birds(), time);
     b.matrix = Math::OriginalAngleMatrix(b.angles);
     float length;
@@ -316,7 +317,7 @@ void CommonMotion(FaunaStepContext& c, FaunaObject& b, std::int32_t index)
     else
         length = F32(static_cast<double>(b.scale) * 25);
     const auto delta = Math::OriginalVectorRotate({length, 0, b.vertical}, b.matrix);
-    const bool calm = FliesCalmly(b.model);
+    const bool calm = FliesCalmly(Tables::ModelSlot{b.model});
     const double newX =
         static_cast<double>(calm ? time.CalmRate(delta.x) : time.Rate(delta.x)) + b.position.x; // 0x44605b
     b.position.x = F32(newX);
@@ -328,8 +329,11 @@ void CommonMotion(FaunaStepContext& c, FaunaObject& b, std::int32_t index)
     b.aheadY = F32(static_cast<double>(delta.y) * 3 + b.position.y);
     const double dx = newX - c.heroPosition.x, dy = static_cast<double>(b.position.y) - c.heroPosition.y;
     const float distance = F32(std::sqrt(dx * dx + dy * dy));
-    const float limit = b.model == IcarusBird ? 4000.0f : b.model == KalimaBird ? 3000.0f : 1500.0f;
-    if (b.model != IcarusBird && b.model != KalimaBird && time.Chance(512, c.cloth.random)) // 0x4460e9
+    const float limit = Tables::ModelSlot{b.model} == IcarusBird   ? 4000.0f
+                        : Tables::ModelSlot{b.model} == KalimaBird ? 3000.0f
+                                                                   : 1500.0f;
+    if (Tables::ModelSlot{b.model} != IcarusBird && Tables::ModelSlot{b.model} != KalimaBird &&
+        time.Chance(512, c.cloth.random)) // 0x4460e9
         b.active = 0;
     if (distance >= limit)
         b.active = 0;

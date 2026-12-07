@@ -24,6 +24,7 @@
 #include "Kernel/WorldState.h"
 #include "Ui/ChatInput.h"
 #include "Tables/MacroFile.h"
+#include "Tables/ModelSlot.h"
 #include "Ui/ChatLog.h"
 #include "Platform/IClipboard.h"
 #include "Ui/MessageArea.h"
@@ -138,8 +139,9 @@ protected:
     {
         SetTheHeroName("Heroe");
         world.OwnCharacter().level = 10;
-        world.Hero().type = Client::Tables::PlayerSkeletonModel;
-        models.Set(Client::Tables::PlayerSkeletonModel, {}, Client::Tests::PlayerActionsSkeleton(), {});
+        world.Hero().type = Client::Tables::Word(Client::Tables::PlayerSkeletonModel);
+        models.Set(Client::Tables::Word(Client::Tables::PlayerSkeletonModel), {},
+                   Client::Tests::PlayerActionsSkeleton(), {});
     }
 
     void SetTheHeroName(std::string_view name)
@@ -1071,7 +1073,7 @@ TEST_F(GameChat, AnAddedEmoteSendsItsActionBeforeTheChat)
 {
     Client::Models::Skeleton player = Client::Tests::PlayerActionsSkeleton();
     player.actions.resize(210);
-    models.Set(Client::Tables::PlayerSkeletonModel, {}, player, {});
+    models.Set(Client::Tables::Word(Client::Tables::PlayerSkeletonModel), {}, player, {});
     world.States().tables.addedEmotes = {
         {.action = 205, .elfAction = 205, .keysPerStep = 0.32f, .repeats = true, .triggers = {"wave"}}};
     auto& hero = world.Hero();

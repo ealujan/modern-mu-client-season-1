@@ -1,5 +1,6 @@
 #include "Tables/ItemCode.h"
 #include "Tables/PlayerModels.h"
+#include "Tables/ModelSlot.h"
 
 #include "Data/Models/ModelFiles.h"
 
@@ -74,7 +75,7 @@ TEST(PlayerModelsTest, ThePlayerIsModel0x20a)
 {
     ASSERT_FALSE(PlayerModelFiles().empty());
     const ModelFile& player = PlayerModelFiles().front();
-    EXPECT_EQ(player.model, PlayerSkeletonModel);
+    EXPECT_EQ(player.model, Client::Tables::Word(PlayerSkeletonModel));
     EXPECT_EQ(player.model, 0x20a);
     EXPECT_EQ(player.folder, "Player\\");
     EXPECT_EQ(player.name, "Player");
@@ -254,8 +255,8 @@ TEST(PlayerModelsTest, The0x60ff50MarksFiveMeshesOfItsItems)
     std::vector<std::string> marked;
     for (const ModelMesh& mesh : MeshesWithoutShine)
     {
-        const auto file = std::ranges::find(ItemModelFiles(), mesh.model, &ModelFile::model);
-        ASSERT_NE(file, ItemModelFiles().end()) << mesh.model;
+        const auto file = std::ranges::find(ItemModelFiles(), Client::Tables::Word(mesh.model), &ModelFile::model);
+        ASSERT_NE(file, ItemModelFiles().end()) << Number(mesh.model);
         marked.push_back(std::string(file->name) + std::to_string(file->number) + ":" + std::to_string(mesh.mesh));
     }
 

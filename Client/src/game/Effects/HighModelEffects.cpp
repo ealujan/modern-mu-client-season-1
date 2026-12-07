@@ -33,6 +33,7 @@
 #include "Kernel/WorldState.h"
 #include "Effects/GameModelEffects.h"
 #include "Effects/ColoredDecals.h"
+#include "Tables/ModelSlot.h"
 #include "Terrain/WorldTerrain.h"
 #include "Effects/ModelEffects.h"
 #include "Particles/Particles.h"
@@ -1086,7 +1087,7 @@ Core::Expected<void, std::string> StepThePiercingGlow(Effects::ModelEffect& effe
             return Core::Unexpected(std::string("0x52bb86: el brillo 0x621 lee el modelo de un dueño (+0x108) nulo"));
         constexpr std::size_t GlowBone = 0x630 / 0x30;
         constexpr glm::vec3 GlowOffset{0.0f, 0.0f, 10.0f}; // 0x41200000
-        const auto type = static_cast<std::uint16_t>(owner->type);
+        const Tables::ModelSlot type{static_cast<std::uint16_t>(owner->type)};
         Kernel::SharedModelPlacement placement = context.world.ModelPlacement(type);
         placement.origin = effect.start;
         context.world.PlaceModel(type, placement);
@@ -1187,9 +1188,9 @@ Core::Expected<void, std::string> StepTheBindingDecal(Effects::ModelEffect& effe
     auto* owner = static_cast<Kernel::ActorState*>(effect.ownerContext);
     if (owner == nullptr)
         return Core::Unexpected(std::string("0x52b9c1: el 0x61e/6 lee el modelo de un dueño nulo"));
-    Kernel::SharedModelPlacement placement = context.world.ModelPlacement(owner->type);
+    Kernel::SharedModelPlacement placement = context.world.ModelPlacement(Tables::ModelSlot{owner->type});
     placement.origin = effect.start;
-    context.world.PlaceModel(owner->type, placement);
+    context.world.PlaceModel(Tables::ModelSlot{owner->type}, placement);
     constexpr int GlowSpan = 10;
     constexpr double Tenth = Math::TenthAsDouble; // 0x6b87b8
     effect.objectState.light = F32(static_cast<double>(context.random.Next() % GlowSpan) * Tenth);
@@ -1257,7 +1258,7 @@ HighEffectContext HighContextOf(const Actors::CharacterStepContext& context)
 glm::vec3 ActorBonePoint(const Kernel::ActorState& actor, std::size_t bone, const glm::vec3& offset,
                          const Kernel::WorldState& world)
 {
-    const auto placement = world.ModelPlacement(actor.type);
+    const auto placement = world.ModelPlacement(Tables::ModelSlot{actor.type});
     return Math::OriginalBonePoint(actor.bodyPose, bone, offset, placement.scale, placement.origin);
 }
 

@@ -2,6 +2,7 @@
 
 #include "Kernel/GameContext.h"
 
+#include "Tables/ModelSlot.h"
 #include "Tables/PlayerModels.h"
 
 #include "Crt/CrtRandom.h"
@@ -200,7 +201,7 @@ void WorldState::PlacePlayerModel(const ActorState& actor)
 
 void WorldState::PlacePlayerModel(const ActorState& actor, const glm::vec3& origin)
 {
-    if (actor.type != Tables::PlayerSkeletonModel)
+    if (!Tables::IsPlayerType(actor.type))
     {
         return;
     }
@@ -219,11 +220,11 @@ void WorldState::PlaceShadowModel(const ActorState& actor)
 
 void WorldState::PlaceModel(const ActorState& actor)
 {
-    PlaceModel(actor.type,
+    PlaceModel(Tables::ModelSlot{actor.type},
                SharedModelPlacement{.scale = actor.scale, .origin = actor.position, .action = actor.animation.action});
 }
 
-void WorldState::PlaceModel(std::uint16_t type, const SharedModelPlacement& placement)
+void WorldState::PlaceModel(Tables::ModelSlot type, const SharedModelPlacement& placement)
 {
     if (type == Tables::PlayerSkeletonModel)
     {
@@ -233,7 +234,7 @@ void WorldState::PlaceModel(std::uint16_t type, const SharedModelPlacement& plac
     m_modelPlacements[type] = placement;
 }
 
-SharedModelPlacement WorldState::ModelPlacement(std::uint16_t type) const
+SharedModelPlacement WorldState::ModelPlacement(Tables::ModelSlot type) const
 {
     if (type == Tables::PlayerSkeletonModel)
         return m_playerModel;

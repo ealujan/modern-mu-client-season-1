@@ -17,6 +17,7 @@
 #include "Render/TextureSlot.h"
 #include "Pets/DarkSpirit.h"
 #include "Tables/ItemCode.h"
+#include "Tables/ModelSlot.h"
 
 #include <glm/ext/vector_float3.hpp>
 
@@ -50,7 +51,7 @@ struct ModelObject
 inline constexpr std::uint16_t LoginLogoModel = 0xa2;
 // The 0x1c17 (Item\SpiritBill.bmd) the login character holds in the left hand: the raven's item
 // (06 § El cuervo).
-inline constexpr std::uint16_t LoginRavenItem = static_cast<std::uint16_t>(Tables::ItemModels::DarkRaven);
+inline constexpr Tables::ModelSlot LoginRavenItem = Tables::ItemModels::DarkRaven;
 inline constexpr Data::Models::ModelFile LoginLogoFile{LoginLogoModel, "Logo\\", "Logo", 3};
 inline constexpr Data::Textures::Sampling LoginLogoSampling{Data::Textures::Filter::Linear,
                                                             Data::Textures::Wrap::Repeat};

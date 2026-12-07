@@ -9,6 +9,7 @@
 #include "Math/HalfLifeMath.h"
 #include "Kernel/HelperTable.h"
 #include "Kernel/SceneId.h"
+#include "Tables/ModelSlot.h"
 
 #include <glm/ext/vector_float3.hpp>
 
@@ -75,14 +76,14 @@ namespace Client::Pets
 // three position rand() and needs `random`. Returns the slot, or nullopt if none was created; other types cut before
 // 0x443d70.
 [[nodiscard]] GAME_API Core::Expected<std::optional<std::size_t>, std::string>
-CreateHelper(Kernel::WorldState& world, std::uint16_t type, const glm::vec3& position, std::size_t rider,
+CreateHelper(Kernel::WorldState& world, Tables::ModelSlot type, const glm::vec3& position, std::size_t rider,
              Crt::CrtRandom* random = nullptr);
 
 // 0x443d70(type, position, rider, slot, 0, 0) on one slot: on maps 18 to 23 (`map`) or with the slot live, nothing
 // (false). Otherwise it builds it as CreateHelper says and returns true. `riderSlot` is the rider's pool slot, or
 // ActorPoolSize for an object outside the pool (the card portrait). Unported types cut before touching it.
 [[nodiscard]] GAME_API Core::Expected<bool, std::string>
-ConstructHelper(Kernel::HelperState& helper, std::uint16_t type, const glm::vec3& position,
+ConstructHelper(Kernel::HelperState& helper, Tables::ModelSlot type, const glm::vec3& position,
                 const Kernel::ActorState& rider, std::size_t riderSlot, Maps::MapId map, Crt::CrtRandom* random);
 
 // From the world the step also uses the particles (0x743a198), the effects (0x7491fd8) and the previous draw's global

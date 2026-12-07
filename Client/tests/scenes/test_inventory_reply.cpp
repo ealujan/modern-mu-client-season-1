@@ -49,6 +49,7 @@
 #include "Session/RuntimeStates.h"
 #include "Maps/MapId.h"
 #include "Tables/TextTable.h"
+#include "Tables/ModelSlot.h"
 #include "Audio/SoundId.h"
 #include "support/FileBytes.h"
 #include "support/GoldenDir.h"
@@ -166,7 +167,8 @@ public:
     Stage(std::filesystem::path root, const Client::Tables::ItemTable* itemTable)
         : dataRoot(std::move(root)), cloth{.random = CrtRandom(Seed)}, items(itemTable)
     {
-        models.Set(Client::Tables::PlayerSkeletonModel, {}, Client::Tests::PlayerActionsSkeleton(), {});
+        models.Set(Client::Tables::Word(Client::Tables::PlayerSkeletonModel), {},
+                   Client::Tests::PlayerActionsSkeleton(), {});
         world.OwnCharacter().ClearEquipmentForEntry();
     }
 
@@ -696,8 +698,10 @@ TEST_F(InventoryReplyTest, TheReplyTurnsOffTheHorseOfThePublishedHero)
     tested.PublishedHero();
     constexpr std::size_t OtherRider = 7;
     auto& helpers = tested.world.Helpers();
-    helpers[0] = HelperState{.alive = true, .type = Client::Pets::DarkHorseModel, .rider = PublishedSlot};
-    helpers[1] = HelperState{.alive = true, .type = Client::Pets::DarkHorseModel, .rider = OtherRider};
+    helpers[0] =
+        HelperState{.alive = true, .type = Client::Tables::Word(Client::Pets::DarkHorseModel), .rider = PublishedSlot};
+    helpers[1] =
+        HelperState{.alive = true, .type = Client::Tables::Word(Client::Pets::DarkHorseModel), .rider = OtherRider};
 
     const auto applied = ApplyInventory(ListOf({Entry(12, Apple)}), tested.Resources());
 

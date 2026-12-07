@@ -27,6 +27,7 @@
 #include "Terrain/WorldTerrain.h"
 #include "Terrain/TerrainCulling.h"
 #include "Tables/PlayerModels.h"
+#include "Tables/ModelSlot.h"
 
 #include "Maps/MapId.h"
 #include "support/FileBytes.h"
@@ -386,8 +387,8 @@ TEST_F(MapLoadTest, KillsTheActorsOfAnotherKeyOutsideTheSelection)
     const std::array<std::size_t, 4> riders{2, 7, 9, 400};
     for (std::size_t index = 0; index < riders.size(); ++index)
     {
-        helpers[index] =
-            Client::Kernel::HelperState{.alive = true, .type = Client::Pets::DarkHorseModel, .rider = riders[index]};
+        helpers[index] = Client::Kernel::HelperState{
+            .alive = true, .type = Client::Tables::Word(Client::Pets::DarkHorseModel), .rider = riders[index]};
     }
 
     ASSERT_TRUE(Load(0).HasValue());

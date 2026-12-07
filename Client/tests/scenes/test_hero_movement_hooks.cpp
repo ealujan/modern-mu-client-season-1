@@ -16,6 +16,7 @@
 #include "Protocol/Movement/Movement.h"
 #include "Tables/PlayerModels.h"
 #include "Tables/SkillTable.h"
+#include "Tables/ModelSlot.h"
 #include "Terrain/WorldTerrain.h"
 #include "Ui/OldWindows.h"
 #include "Ui/PanelRegistry.h"
@@ -140,7 +141,7 @@ public:
         terrain.mapping = std::make_unique<Client::Data::Terrain::TerrainMapping>();
         ActorState& hero = world->Actors()[0];
         hero.alive = true;
-        hero.type = Client::Tables::PlayerSkeletonModel;
+        hero.type = Client::Tables::Word(Client::Tables::PlayerSkeletonModel);
         hero.cellX = hero.targetX = 182;
         hero.cellY = hero.targetY = 115;
         hero.position = {18250.0f, 11550.0f, 0.0f};

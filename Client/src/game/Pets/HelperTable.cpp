@@ -3,6 +3,7 @@
 
 #include "Core/Expected.h"
 #include "Crt/CrtRandom.h"
+#include "Tables/ModelSlot.h"
 #include "Tables/PlayerModels.h"
 #include "Tables/PlayerActions.h"
 #include "Maps/MapId.h"
@@ -59,7 +60,7 @@ namespace
 // 0x443faa..0x443fb3 and 0x5ffdff..0x5ffe07: maps 18 to 23.
 using Maps::IsChaosCastle;
 // 0x443fc0 and 0x4452c2: the helper that does not need a player rider.
-constexpr std::uint16_t RiderlessHelper = GuardianAngelModel;
+constexpr Tables::ModelSlot RiderlessHelper = GuardianAngelModel;
 // 0x443e82: the 0xbf's scale on creation; 0x445309, the draw's in scene 5.
 constexpr float HorseScale = 1.0f;
 constexpr float RidingHelperScale = 0.9f;
@@ -67,12 +68,12 @@ constexpr float GuardianScale = 0.7f;
 // 0x4452d2: 0x3f3ae148 with 0x445260's second argument not 0 (the card portrait).
 constexpr float PortraitHelperScale = std::bit_cast<float>(0x3f3ae148u);
 
-bool IsFenrir(std::uint16_t type)
+bool IsFenrir(Tables::ModelSlot type)
 {
     return type >= FirstFenrirModel && type <= LastFenrirModel;
 }
 
-bool IsRidingHelper(std::uint16_t type)
+bool IsRidingHelper(Tables::ModelSlot type)
 {
     return type == UniriaModel || type == DinorantModel || IsFenrir(type);
 }
@@ -454,7 +455,7 @@ Core::Expected<void, std::string> StepTheDarkHorse(Kernel::HelperState& helper, 
 
 // 0x444059..0x4440b3: the body by type. 0xae (0x44476b) is not created in MuRet; the other types go straight to the
 // advance, but 0x443d70 does not build them.
-bool HasItsBody(std::uint16_t type)
+bool HasItsBody(Tables::ModelSlot type)
 {
     return type == DarkHorseModel || type == RiderlessHelper || IsRidingHelper(type);
 }
@@ -462,15 +463,15 @@ bool HasItsBody(std::uint16_t type)
 Core::Expected<void, std::string> StepTheBody(Kernel::HelperState& helper, Kernel::ActorState& rider,
                                               const Models::Skeleton& skeleton, const HelperStepContext& context)
 {
-    if (helper.type == DarkHorseModel)
+    if (Tables::ModelSlot{helper.type} == DarkHorseModel)
     {
         return StepTheDarkHorse(helper, rider, skeleton, context);
     }
-    if (helper.type == RiderlessHelper)
+    if (Tables::ModelSlot{helper.type} == RiderlessHelper)
     {
         return SparkleTheGuardianAngel(helper, rider, context);
     }
-    if (IsFenrir(helper.type))
+    if (IsFenrir(Tables::ModelSlot{helper.type}))
     {
         return StepFenrir(helper, rider, skeleton, context);
     }
@@ -488,7 +489,7 @@ Core::Expected<void, std::string> StepHelper(Kernel::HelperState& helper, Kernel
         return {};
     }
     FadeInDarkHorse(helper.horse, context.world.Time()); // 0x444054
-    if (!HasItsBody(helper.type))
+    if (!HasItsBody(Tables::ModelSlot{helper.type}))
     {
         return Core::Unexpected(std::format("0x444083: el paso del ayudante {:#x} no está portado", helper.type));
     }
@@ -496,9 +497,10 @@ Core::Expected<void, std::string> StepHelper(Kernel::HelperState& helper, Kernel
         context.models != nullptr ? context.models->SkeletonOf(Models::ModelId{helper.type}) : nullptr;
     if (skeleton == nullptr)
     {
-        return Core::Unexpected(
-            std::format("0x444010: el ayudante {:#x} sin su modelo ({})", helper.type,
-                        helper.type == RiderlessHelper ? "Player\\Helper01.bmd, 0x60ff50" : "Skill\\, 0x615700"));
+        return Core::Unexpected(std::format("0x444010: el ayudante {:#x} sin su modelo ({})", helper.type,
+                                            Tables::ModelSlot{helper.type} == RiderlessHelper
+                                                ? "Player\\Helper01.bmd, 0x60ff50"
+                                                : "Skill\\, 0x615700"));
     }
     // 0x444080..0x44408b: where the rider was at the start, for the 0x1c12's flight.
     const glm::vec2 riderStart(rider.position.x, rider.position.y);
@@ -511,7 +513,7 @@ Core::Expected<void, std::string> StepHelper(Kernel::HelperState& helper, Kernel
                      context.scene == Kernel::SceneId::CharacterSelect ? Models::AnimationScene::CharacterSelect
                                                                        : Models::AnimationScene::Other,
                      context.world.Time());
-    if (helper.type == RiderlessHelper)
+    if (Tables::ModelSlot{helper.type} == RiderlessHelper)
     {
         FlyTheGuardianAngel(helper, rider, riderStart, context.random, context.world.Time());
     }
@@ -526,7 +528,7 @@ float DrawScaleOf(const Kernel::HelperState& helper, Kernel::SceneId scene)
     {
         return DarkHorseLoginScale; // 0x3fcccccd
     }
-    if (scene != Kernel::SceneId::CharacterSelect && IsFenrir(helper.type))
+    if (scene != Kernel::SceneId::CharacterSelect && IsFenrir(Tables::ModelSlot{helper.type}))
     {
         return helper.scale;
     }
@@ -710,7 +712,7 @@ Core::Expected<void, std::string> DrawTheFenrir(Kernel::HelperState& helper, con
 Core::Expected<void, std::string> DrawTheBody(Kernel::HelperState& helper, const HelperDrawContext& context)
 {
     const Maps::MapId map = context.world.CurrentMap();
-    if (helper.type == DarkHorseModel)
+    if (Tables::ModelSlot{helper.type} == DarkHorseModel)
     {
         const Models::ObjectTransform place{.position = helper.position, .angles = helper.angles};
         auto drawn = DrawnDarkHorse(helper.horse, place, helper.scale);
@@ -722,7 +724,7 @@ Core::Expected<void, std::string> DrawTheBody(Kernel::HelperState& helper, const
         Actors::Drawing::DrawDarkHorse(context.batch, context.models, drawn, map, context.frameClock);
         return {};
     }
-    if (IsFenrir(helper.type))
+    if (IsFenrir(Tables::ModelSlot{helper.type}))
         return DrawTheFenrir(helper, context);
     // 0x5ffce0
     if (context.lighting == nullptr)
@@ -764,7 +766,7 @@ bool HiddenInTheSiege(const Kernel::WorldState& world, std::size_t rider)
 Core::Expected<void, std::string> DrawTheShell(Kernel::HelperState& helper, const HelperDrawContext& context)
 {
     Actors::Drawing::DrawnObject drawn;
-    if (helper.type == DarkHorseModel)
+    if (Tables::ModelSlot{helper.type} == DarkHorseModel)
     {
         const Models::ObjectTransform place{.position = helper.position, .angles = helper.angles};
         drawn = DrawnDarkHorse(helper.horse, place, helper.scale);
@@ -798,11 +800,12 @@ Core::Expected<void, std::string> DrawHelper(Kernel::HelperState& helper, const 
     {
         return {};
     }
-    if (rider.type != Tables::PlayerSkeletonModel && helper.type != RiderlessHelper)
+    if (!Tables::IsPlayerType(rider.type) && Tables::ModelSlot{helper.type} != RiderlessHelper)
     {
         return {};
     }
-    if (helper.type != DarkHorseModel && helper.type != RiderlessHelper && !IsRidingHelper(helper.type))
+    if (Tables::ModelSlot{helper.type} != DarkHorseModel && Tables::ModelSlot{helper.type} != RiderlessHelper &&
+        !IsRidingHelper(Tables::ModelSlot{helper.type}))
     {
         return Core::Unexpected(std::format("0x445260: el dibujo del ayudante {:#x} no está portado", helper.type));
     }
@@ -826,7 +829,7 @@ Core::Expected<void, std::string> DrawHelper(Kernel::HelperState& helper, const 
     }
     // 0x445336..0x445358: on the x87; only the 0x1c12 uses it.
     const double glow = static_cast<double>((context.random.Next() % GlowSpan) + GlowBase) * GlowUnit;
-    if (helper.type != RiderlessHelper)
+    if (Tables::ModelSlot{helper.type} != RiderlessHelper)
     {
         return {};
     }
@@ -841,7 +844,7 @@ Core::Expected<void, std::string> DrawHelper(Kernel::HelperState& helper, const 
 }
 } // namespace
 
-Core::Expected<bool, std::string> ConstructHelper(Kernel::HelperState& helper, std::uint16_t type,
+Core::Expected<bool, std::string> ConstructHelper(Kernel::HelperState& helper, Tables::ModelSlot type,
                                                   const glm::vec3& position, const Kernel::ActorState& rider,
                                                   std::size_t riderSlot, Maps::MapId map, Crt::CrtRandom* random)
 {
@@ -857,10 +860,11 @@ Core::Expected<bool, std::string> ConstructHelper(Kernel::HelperState& helper, s
     }
     if (type != DarkHorseModel && type != RiderlessHelper && !IsRidingHelper(type))
     {
-        return Core::Unexpected(std::format("0x443d70: el constructor del ayudante {:#x} no está portado", type));
+        return Core::Unexpected(
+            std::format("0x443d70: el constructor del ayudante {:#x} no está portado", Number(type)));
     }
     helper.alive = true;
-    helper.type = type;
+    helper.type = Tables::Word(type);
     helper.rider = riderSlot;
     helper.seen = false;
     helper.scale = type == DarkHorseModel ? HorseScale : IsRidingHelper(type) ? RidingHelperScale : GuardianScale;
@@ -894,19 +898,20 @@ Core::Expected<bool, std::string> ConstructHelper(Kernel::HelperState& helper, s
     return true;
 }
 
-Core::Expected<std::optional<std::size_t>, std::string> CreateHelper(Kernel::WorldState& world, std::uint16_t type,
+Core::Expected<std::optional<std::size_t>, std::string> CreateHelper(Kernel::WorldState& world, Tables::ModelSlot type,
                                                                      const glm::vec3& position, std::size_t rider,
                                                                      Crt::CrtRandom* random)
 {
     const Maps::MapId map = world.CurrentMap();
     const Kernel::ActorState& riding = world.Actors()[rider];
-    if (IsChaosCastle(map) || (riding.type != Tables::PlayerSkeletonModel && type != RiderlessHelper))
+    if (IsChaosCastle(map) || (!Tables::IsPlayerType(riding.type) && type != RiderlessHelper))
     {
         return std::optional<std::size_t>{};
     }
     if (type != DarkHorseModel && type != RiderlessHelper && !IsRidingHelper(type))
     {
-        return Core::Unexpected(std::format("0x443d70: el constructor del ayudante {:#x} no está portado", type));
+        return Core::Unexpected(
+            std::format("0x443d70: el constructor del ayudante {:#x} no está portado", Number(type)));
     }
     Kernel::HelperTable& helpers = world.Helpers();
     for (std::size_t slot = 0; slot < helpers.size(); ++slot)
@@ -991,7 +996,7 @@ void TableHelpers::TurnOffTheHelpersOf(std::size_t rider) const
 Core::Expected<void, std::string> TableHelpers::CreateTheHelper(std::uint16_t type, const glm::vec3& position,
                                                                 std::size_t rider) const
 {
-    const auto created = CreateHelper(m_world, type, position, rider, m_random);
+    const auto created = CreateHelper(m_world, Tables::ModelSlot{type}, position, rider, m_random);
     if (!created.HasValue())
         return Core::Unexpected(created.Error());
     return {};
@@ -1017,7 +1022,8 @@ void OwnHelper::TurnOffTheHelpersOf(std::size_t /*rider*/) const
 Core::Expected<void, std::string> OwnHelper::CreateTheHelper(std::uint16_t type, const glm::vec3& position,
                                                              std::size_t rider) const
 {
-    const auto built = ConstructHelper(m_helper, type, position, m_rider, rider, m_world.CurrentMap(), m_random);
+    const auto built =
+        ConstructHelper(m_helper, Tables::ModelSlot{type}, position, m_rider, rider, m_world.CurrentMap(), m_random);
     if (!built.HasValue())
         return Core::Unexpected(built.Error());
     return {};

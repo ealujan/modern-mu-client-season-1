@@ -39,8 +39,8 @@ constexpr int LowestSetLevel = 9;
 constexpr std::size_t OwnArmorSlot = 3;
 // 0x505aa7..0x505ac1: the four with which [0x743a17c] stays at 1. In the repo's Item.bmd they are 8 15,
 // 8 20, 8 23 and 8 32 (Storm Crow, Thunder Hawk, Hurricane and Volcano Armor).
-constexpr std::array<std::uint16_t, 4> ArmorsThatKeepTheBonus{Codes::StormCrowArmor, Codes::ThunderHawkArmor,
-                                                              Codes::HurricaneArmor, Codes::VolcanoArmor};
+constexpr std::array<Tables::ItemCode, 4> ArmorsThatKeepTheBonus{Codes::StormCrowArmor, Codes::ThunderHawkArmor,
+                                                                 Codes::HurricaneArmor, Codes::VolcanoArmor};
 
 bool IsMagicGladiator(std::uint8_t characterClass)
 {
@@ -96,7 +96,8 @@ bool IsComplete(const ScannedCharacter& character, std::size_t first, std::int32
 bool KeepsTheBonus(const Kernel::OwnCharacterRecord& own, std::uint8_t& ownRecordAccesses, Crt::CrtRandom& random)
 {
     const Models::LogicalAccess access(ownRecordAccesses, random, Models::OwnRecordCloseRandoms);
-    return std::ranges::find(ArmorsThatKeepTheBonus, own.equipment[OwnArmorSlot].id) != ArmorsThatKeepTheBonus.end();
+    return std::ranges::find(ArmorsThatKeepTheBonus, Tables::ItemCode{own.equipment[OwnArmorSlot].id}) !=
+           ArmorsThatKeepTheBonus.end();
 }
 } // namespace
 

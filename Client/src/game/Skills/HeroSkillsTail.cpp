@@ -1,6 +1,7 @@
 #include "Skills/HeroSkillsTail.h"
 
 #include "Core/Expected.h"
+#include "Tables/ModelSlot.h"
 #include "Tables/PlayerModels.h"
 #include "Tables/SkillId.h"
 #include "Protocol/Skills/Skill.h"
@@ -37,10 +38,10 @@ namespace
 constexpr std::uint8_t FirstSharedSkill = Tables::FirstSiegeSkill;
 constexpr std::uint8_t LastSharedSkill = Tables::LastSiegeSkill;
 constexpr std::uint8_t SternSkill = Tables::StunSkill;
-constexpr std::uint16_t UniriaModel = static_cast<std::uint16_t>(Tables::ItemModels::HornOfUnilia);
-constexpr std::uint16_t DinorantModel = static_cast<std::uint16_t>(Tables::ItemModels::HornOfDinorant);
-constexpr std::uint16_t DarkHorseModel = static_cast<std::uint16_t>(Tables::ItemModels::DarkHorse);
-constexpr std::uint16_t FenrirModel = static_cast<std::uint16_t>(Tables::ItemModels::HornOfDoom);
+constexpr Tables::ModelSlot UniriaModel = Tables::ItemModels::HornOfUnilia;
+constexpr Tables::ModelSlot DinorantModel = Tables::ItemModels::HornOfDinorant;
+constexpr Tables::ModelSlot DarkHorseModel = Tables::ItemModels::DarkHorse;
+constexpr Tables::ModelSlot FenrirModel = Tables::ItemModels::HornOfDoom;
 constexpr Tables::PlayerAction DarkHorseAction = 0x52;
 constexpr Tables::PlayerAction UniriaAction = 0x40;
 constexpr Tables::PlayerAction DinorantAction = 0x41;
@@ -117,7 +118,7 @@ Core::Expected<void, std::string> SharedTail::Use()
     if (!cost.HasValue())
         return Core::Unexpected(cost.Error());
     // 0x580916..0x580922: 0x57cfc0's hero has to be a player; otherwise, 0x599d4c (only the close).
-    if (m_hero.type != Tables::PlayerSkeletonModel)
+    if (!Tables::IsPlayerType(m_hero.type))
         return {};
     if (auto paid = PayForTheSkill(cost.Value()); !paid.HasValue())
         return paid;
@@ -261,7 +262,7 @@ Core::Expected<void, std::string> SharedTail::SendTheMagicAttack(const MagicAtta
 // zone (+0x3e2), and +0x378 at 0.
 Core::Expected<void, std::string> SharedTail::ActByTheMount(std::uint8_t standing)
 {
-    const std::uint16_t mount = m_hero.pet.model;
+    const Tables::ModelSlot mount{m_hero.pet.model};
     const bool outside = m_hero.safeZone == 0;
     std::uint8_t action = standing;
     if (mount == DarkHorseModel && outside)

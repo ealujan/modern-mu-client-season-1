@@ -26,6 +26,7 @@
 #include "Math/Ftol.h"
 #include "Particles/Particles.h"
 #include "Particles/Sprites.h"
+#include "Tables/ModelSlot.h"
 #include "Terrain/TerrainCulling.h"
 #include "Terrain/TerrainHeight.h"
 #include "Terrain/TerrainLighting.h"
@@ -47,8 +48,8 @@ namespace
 {
 constexpr float QuarterTurn = Math::QuarterTurnAsFloat;
 constexpr float VisibleAlpha = .01f;
-constexpr std::int16_t InvisibleBird = Assets::RidingSpearModel;
-constexpr std::int16_t StormBird = Assets::Monster32Model;
+constexpr Tables::ModelSlot InvisibleBird = Assets::RidingSpearModel;
+constexpr Tables::ModelSlot StormBird = Assets::Monster32Model;
 constexpr Maps::MapId Icarus = Maps::IcarusMap;
 using Math::F32;
 Models::AnimationState AnimationOf(const FaunaObject& object)
@@ -154,22 +155,22 @@ glm::vec3 BonePoint(const FaunaDrawContext& context, const FaunaObject& object, 
 }
 Core::Expected<void, std::string> BirdExtras(FaunaObject& bird, FaunaDrawContext& context)
 {
-    if (bird.model == Assets::ButterflyModel)
+    if (Tables::ModelSlot{bird.model} == Assets::ButterflyModel)
     {
-        const auto light = Fauna::BirdGlowLight(bird.model, context.cloth.random);
+        const auto light = Fauna::BirdGlowLight(Tables::ModelSlot{bird.model}, context.cloth.random);
         static_cast<void>(context.sprites.Create(0x5ac, bird.position, 1, *light, 0, 0));
     }
-    if (bird.model == Assets::CrowModel)
+    if (Tables::ModelSlot{bird.model} == Assets::CrowModel)
     {
         if (!context.carry.models.contains(static_cast<std::uint16_t>(bird.model)))
             return Core::Unexpected(std::string("446d51: origen/escala retenidos del modelo BC sin evidencia"));
         const auto left = BonePoint(context, bird, 1, {-5, 0, 0}, true);
-        const auto light = Fauna::BirdGlowLight(bird.model, context.cloth.random);
+        const auto light = Fauna::BirdGlowLight(Tables::ModelSlot{bird.model}, context.cloth.random);
         static_cast<void>(context.sprites.Create(0x5ac, left, .1f, *light, 0, 0));
         const auto right = BonePoint(context, bird, 1, {5, 0, 0}, true);
         static_cast<void>(context.sprites.Create(0x5ac, right, .1f, *light, 0, 0));
     }
-    if (bird.model != StormBird)
+    if (Tables::ModelSlot{bird.model} != StormBird)
         return {};
     if (context.storm == 0)
         return {};
@@ -194,7 +195,7 @@ Core::Expected<void, std::string> DrawOne(Render::ModelBatch& batch, FaunaObject
     if (object.active == 0)
         return {};
     object.seen = static_cast<std::uint8_t>(Seen(object, context.polygon));
-    if (object.seen == 0 || (bird ? object.model == InvisibleBird : object.model == -1))
+    if (object.seen == 0 || (bird ? Tables::ModelSlot{object.model} == InvisibleBird : object.model == -1))
         return {};
     const auto drawn = Drawn(object, context.lighting);
     if (const auto* model = context.models.Find(Models::ModelId{drawn.model}))
@@ -218,7 +219,7 @@ Core::Expected<void, std::string> DrawOne(Render::ModelBatch& batch, FaunaObject
     }
     Actors::Drawing::DrawObjectFromMeshes(batch, context.models, drawn, context.frameClock, context.carry.meshes);
     // 0x446c35..0x446c80: pure draws.
-    if (bird && object.model == StormBird && object.counter == 1)
+    if (bird && Tables::ModelSlot{object.model} == StormBird && object.counter == 1)
     {
         Actors::Drawing::DrawObjectFromMeshes(batch, context.models, drawn, context.frameClock, context.carry.meshes,
                                               Models::ShinePass::Shiny);
@@ -231,8 +232,8 @@ Core::Expected<void, std::string> DrawOne(Render::ModelBatch& batch, FaunaObject
         if (!extras.HasValue())
             return extras;
     }
-    const bool shadow =
-        context.map != Icarus && (bird || (object.model != Assets::Fish08Model && object.model != Assets::Fish09Model));
+    const bool shadow = context.map != Icarus && (bird || (Tables::ModelSlot{object.model} != Assets::Fish08Model &&
+                                                           Tables::ModelSlot{object.model} != Assets::Fish09Model));
     return shadow ? Shadow(batch, object, context) : Core::Expected<void, std::string>{};
 }
 Core::Expected<void, std::string> DrawPool(Render::ModelBatch& batch, std::span<FaunaObject> pool,
@@ -240,7 +241,7 @@ Core::Expected<void, std::string> DrawPool(Render::ModelBatch& batch, std::span<
 {
     for (auto& object : pool)
     {
-        const bool rotate = !birds || object.model != InvisibleBird;
+        const bool rotate = !birds || Tables::ModelSlot{object.model} != InvisibleBird;
         if (rotate)
             object.angles.z = F32(static_cast<double>(object.angles.z) + QuarterTurn);
         auto result = DrawOne(batch, object, context, birds);

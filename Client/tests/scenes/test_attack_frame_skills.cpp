@@ -5,6 +5,7 @@
 #include "Crt/CrtRandom.h"
 #include "Kernel/JointRequest.h"
 #include "Tables/PlayerModels.h"
+#include "Tables/ModelSlot.h"
 #include "Data/Terrain/TerrainAttributes.h"
 #include "Math/HalfLifeMath.h"
 #include "Models/LogicalAccess.h"
@@ -60,7 +61,7 @@ using Client::Skills::StepTheFrameSkill;
 constexpr std::uint32_t Seed = 0x2468ace1u;
 constexpr std::size_t HeroSlot = 42;
 constexpr std::size_t VictimSlot = 7;
-constexpr std::uint16_t Player = Client::Tables::PlayerSkeletonModel;
+constexpr std::uint16_t Player = Client::Tables::Word(Client::Tables::PlayerSkeletonModel);
 constexpr std::uint16_t NoTarget = 0xffff;
 // The own record closed at 0: the 3848 of 0x40b4d0.
 constexpr int OwnRecord = Client::Models::OwnRecordCloseRandoms;
@@ -1113,7 +1114,7 @@ TEST(AttackFrameSkillsTest, Skill2bReadsThePlacementPublishedBeforeTheActorMoves
     actor.scale = 0.5f;
     actor.bodyPose.assign(Bones, Client::Math::BoneTransform(1.0f));
     actor.bodyPose[HandBone][3] = {1.0f, 2.0f, 3.0f};
-    tested.world.PlaceModel(actor.type, {.scale = 2.0f, .origin = {100.0f, 200.0f, 300.0f}});
+    tested.world.PlaceModel(Client::Tables::ModelSlot{actor.type}, {.scale = 2.0f, .origin = {100.0f, 200.0f, 300.0f}});
     for (auto& joint : tested.joints)
         joint.alive = true;
     for (auto& effect : tested.world.Map().effects.Effects())

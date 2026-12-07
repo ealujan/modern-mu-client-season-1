@@ -14,6 +14,7 @@
 #include "Kernel/WorldEntryResources.h"
 #include "Tables/ItemSetTables.h"
 #include "Tables/ItemTable.h"
+#include "Tables/ModelSlot.h"
 #include "Tables/PlayerModels.h"
 #include "Camera/GameCamera.h"
 #include "Terrain/WorldTerrain.h"
@@ -38,7 +39,7 @@ struct BareWorld
 {
     BareWorld()
     {
-        models.Set(Tables::PlayerSkeletonModel, {}, PlayerActionsSkeleton(), {});
+        models.Set(Tables::Word(Tables::PlayerSkeletonModel), {}, PlayerActionsSkeleton(), {});
     }
 
     // Map 0, flat and in zeros, and item tables without items: a warp needs the map (0x5f93c0), a regen the tables too

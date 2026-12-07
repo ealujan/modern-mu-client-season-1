@@ -4,6 +4,7 @@
 #include "Kernel/CastleSiegeFlags.h"
 #include "Maps/MapId.h"
 #include "Tables/PlayerModels.h"
+#include "Tables/ModelSlot.h"
 #include "Data/Terrain/TerrainGrid.h"
 #include "Models/Skeleton.h"
 #include "Kernel/ActorState.h"
@@ -178,7 +179,7 @@ ActorState Player(glm::vec3 position)
     ActorState player;
     player.alive = true;
     player.kind = 1;
-    player.type = Client::Tables::PlayerSkeletonModel;
+    player.type = Client::Tables::Word(Client::Tables::PlayerSkeletonModel);
     player.seen = true;
     player.position = position;
     return player;

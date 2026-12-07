@@ -22,6 +22,7 @@
 #include "Effects/ModelEffects.h"
 #include "Models/Cloth.h"
 #include "Kernel/PersonalShopState.h"
+#include "Tables/ModelSlot.h"
 
 #include <glm/ext/vector_float3.hpp>
 
@@ -132,7 +133,8 @@ void ViewportHooks::TurnOffTheHelpersOf(std::size_t rider) const
 Core::Expected<void, std::string> ViewportHooks::CreateTheHelper(std::uint16_t type, const glm::vec3& position,
                                                                  std::size_t rider) const
 {
-    const auto created = Pets::CreateHelper(m_resources.world, type, position, rider, &m_resources.cloth.random);
+    const auto created =
+        Pets::CreateHelper(m_resources.world, Tables::ModelSlot{type}, position, rider, &m_resources.cloth.random);
     if (!created.HasValue())
         return Core::Unexpected(created.Error());
     return {};

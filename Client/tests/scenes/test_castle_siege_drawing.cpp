@@ -454,7 +454,7 @@ TEST(CastleSiegeDrawingTest, OnlyTheCastleSiegeSpreadsTheShadowFurther)
 
     // 0x4ed73e: the item mesh pass uses 2000 even in Castle Siege.
     batch.Begin(Client::Render::Pass3D{});
-    const auto drawn = Client::Actors::Drawing::DrawItemMeshPass(batch, models, object, {}, meshes, 0, 0x21);
+    const auto drawn = Client::Actors::Drawing::DrawMeshPass(batch, models, object, {}, meshes, 0, 0x21);
     ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
     ASSERT_EQ(batch.Vertices().size(), 3u);
     EXPECT_EQ(batch.Vertices()[0].position, glm::vec3(0x1.4dabcp+6f, 77.0f, 35.0f));

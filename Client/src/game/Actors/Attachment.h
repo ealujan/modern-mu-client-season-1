@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Tables/ItemCode.h"
+#include "Tables/ModelSlot.h"
 #include "GameApi.h"
 #include "Math/HalfLifeMath.h"
 
@@ -33,18 +34,18 @@ struct Attachment
 [[nodiscard]] GAME_API Attachment AttachmentOf(AttachmentSlot slot);
 
 // Q-C98: of the pets, only 0x1c13 (Helper02) is drawn on this path.
-inline constexpr std::uint16_t DrawnPet = static_cast<std::uint16_t>(Tables::ItemModels::Imp);
+inline constexpr Tables::ModelSlot DrawnPet = Tables::ItemModels::Imp;
 [[nodiscard]] constexpr bool DrawsThePet(std::uint16_t model)
 {
-    return model == DrawnPet;
+    return Tables::ModelSlot{model} == DrawnPet;
 }
 
 // 0x509340 exits without drawing for the Dark Lord's cape (0x509363: CMP EDI,0x1c30 and JZ to the end), wherever it
 // hangs from: DarkLordRobe.bmd is the inventory plane, and what shows is the cloth of 0x50ba30.
-inline constexpr std::uint16_t LordsCape = static_cast<std::uint16_t>(Tables::ItemModels::CapeOfLord);
+inline constexpr Tables::ModelSlot LordsCape = Tables::ItemModels::CapeOfLord;
 [[nodiscard]] constexpr bool HangsAsAModel(std::uint16_t model)
 {
-    return model != LordsCape;
+    return Tables::ModelSlot{model} != LordsCape;
 }
 
 // 0x4ec190: the bone it hangs from, with the offset rotated by it and added to its translation. Not the character's

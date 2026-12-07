@@ -11,6 +11,7 @@
 #include "Tables/PlayerModels.h"
 #include "Tables/ItemSetTables.h"
 #include "Tables/ItemTable.h"
+#include "Tables/ModelSlot.h"
 #include "Data/Terrain/TerrainAttributes.h"
 #include "Data/Terrain/TerrainHeights.h"
 #include "Network/PacketSerials.h"
@@ -89,7 +90,8 @@ struct Transition
 {
     Transition()
     {
-        models.Set(Client::Tables::PlayerSkeletonModel, {}, Client::Tests::PlayerActionsSkeleton(), {});
+        models.Set(Client::Tables::Word(Client::Tables::PlayerSkeletonModel), {},
+                   Client::Tests::PlayerActionsSkeleton(), {});
         world.SetHero(7);
         world.HeroSlot() = 7;
         world.CurrentMap() = Client::Maps::MapId{0};
@@ -99,7 +101,7 @@ struct Transition
         world.OwnCharacter().ClearEquipmentForEntry();
         Hero().alive = true;
         Hero().key = PlayerKey;
-        Hero().type = Client::Tables::PlayerSkeletonModel;
+        Hero().type = Client::Tables::Word(Client::Tables::PlayerSkeletonModel);
         Hero().pet.model = Client::Kernel::NoItemModel;
     }
     Client::Kernel::ActorState& Hero()

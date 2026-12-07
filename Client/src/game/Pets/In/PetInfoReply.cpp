@@ -58,7 +58,7 @@ constexpr std::uint8_t KindToRiderByte = 3;
 // 0x421f00: with the slot under 12 (the equipment) and the trainer open, the label does not write the table.
 constexpr std::uint8_t EquipmentSlots = 12;
 constexpr std::uint16_t NoHoveredItem = 0xffff;
-constexpr std::uint16_t DarkHorseItem = static_cast<std::uint16_t>(Tables::ItemCodes::DarkHorse);
+constexpr Tables::ItemCode DarkHorseItem = Tables::ItemCodes::DarkHorse;
 constexpr std::size_t HorseEquipmentSlot = 8;
 
 // Whether 0x421db0 writes the pet's entry in the 0x723960 table: always with the window open (0x421e00); with it
@@ -125,7 +125,7 @@ void TheHorse(const Protocol::Pets::PetInfoReply& reply, const Kernel::WorldEntr
     UpdatePetStats(Kernel::DarkHorsePetStats, world, random);
     const Models::LogicalAccess access(world.OwnRecordDepth(), random, Models::OwnRecordCloseRandoms);
     Kernel::ItemState& item = world.OwnCharacter().equipment[HorseEquipmentSlot];
-    if (item.id == DarkHorseItem)
+    if (Tables::ItemCode{item.id} == DarkHorseItem)
         Items::AddTheDarkHorseOption(item, resources);
 }
 

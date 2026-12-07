@@ -7,6 +7,7 @@
 #include "Core/Expected.h"
 #include "Data/Models/Model.h"
 #include "Tables/ItemCode.h"
+#include "Tables/ModelSlot.h"
 #include "Tables/PlayerModels.h"
 #include "Data/Models/ModelTextures.h"
 #include "Data/Textures/TextureSet.h"
@@ -67,7 +68,7 @@ constexpr Render::ModelDrawState OutlineState{std::nullopt, Render::ModelBlend::
 constexpr Render::ModelDrawState ShadowState{std::nullopt, Render::ModelBlend::Shadow, true};
 constexpr Render::Color ShadowColor{0.0f, 0.0f, 0.0f, 1.0f};
 // With these pets, 0x50ba30 does not draw the shadow (the ridden ones).
-constexpr std::array<std::uint16_t, 2> PetsWithoutShadow{ItemModels::HornOfUnilia, ItemModels::HornOfDinorant};
+constexpr std::array<Tables::ModelSlot, 2> PetsWithoutShadow{ItemModels::HornOfUnilia, ItemModels::HornOfDinorant};
 
 Render::TextureSlot PassSlot(Models::ShinePass pass)
 {
@@ -89,7 +90,7 @@ Render::TextureSlot PassSlot(Models::ShinePass pass)
 // The color of a glow pass, as 0x60b3d0 sets it before its RenderBody: 0x48 and 0x44 with the item's (0x608e00); 0x240
 // and 0x1040, the base times the item's factor (0x6093d0); and the set's, that of 0x609560. None goes by the blendMesh
 // light: 0x4ecc30 draws them before that branch.
-Render::Color ShineColorOf(Models::ShinePass pass, std::uint16_t model, Render::Color base)
+Render::Color ShineColorOf(Models::ShinePass pass, Tables::ModelSlot model, Render::Color base)
 {
     switch (pass)
     {
@@ -302,11 +303,11 @@ struct SetFade
 // set's, with the alpha that keeps multiplying, and 0x1040 (mode 0x1000 of 0x4ecc30) with the object's U and V.
 void DrawShinePass(Render::ModelBatch& batch, const MeshDraw& draw, Models::ShinePass pass, SetFade& fade)
 {
-    if (!draw.role.shines || PassHiddenMesh(draw.model, pass, draw.object->hiddenMesh) == draw.index)
+    if (!draw.role.shines || PassHiddenMesh(Tables::ModelSlot{draw.model}, pass, draw.object->hiddenMesh) == draw.index)
     {
         return;
     }
-    Render::Color color = ShineColorOf(pass, draw.model, draw.shade);
+    Render::Color color = ShineColorOf(pass, Tables::ModelSlot{draw.model}, draw.shade);
     if (pass == Models::ShinePass::Chrome3)
     {
         fade.factor *= fade.alpha;
@@ -491,7 +492,8 @@ bool DrawsTheShadow(const DrawnCharacter& character)
     if (!character.castsShadow)
         return false;
     const std::optional<std::uint16_t>& pet = character.appearance.pet;
-    return character.safeZone || !pet || std::ranges::find(PetsWithoutShadow, *pet) == PetsWithoutShadow.end();
+    return character.safeZone || !pet ||
+           std::ranges::find(PetsWithoutShadow, Tables::ModelSlot{*pet}) == PetsWithoutShadow.end();
 }
 
 namespace
@@ -515,7 +517,7 @@ void DrawShadow(const CharacterFrame& frame, std::span<const BoneTransform> body
     {
         return;
     }
-    const Data::Models::Model* model = frame.models.Find(Models::ModelId{Tables::PlayerShadowModel});
+    const Data::Models::Model* model = frame.models.Find(Tables::ModelIdOf(Tables::PlayerShadowModel));
     if (model == nullptr)
     {
         return;
@@ -601,7 +603,7 @@ std::span<const BoneTransform> PoseCharacterBodyInto(std::vector<BoneTransform>&
     body.assign(skeleton->bones.size(), BoneTransform(character.poseBones ? 0.0f : 1.0f));
     if (character.poseBones)
     {
-        const auto retained = character.poseBones(Tables::PlayerSkeletonModel);
+        const auto retained = character.poseBones(Tables::Word(Tables::PlayerSkeletonModel));
         std::copy_n(retained.begin(), std::min(retained.size(), body.size()), body.begin());
     }
     if (!Models::PoseSkeleton(*skeleton, character.body, character.object, character.headAngles, body))
@@ -630,7 +632,7 @@ void DrawCharacter(Render::ModelBatch& batch, const Models::IModelLibrary& model
         return;
     }
     if (character.onPose)
-        character.onPose(Tables::PlayerSkeletonModel, body, character.object, false);
+        character.onPose(Tables::Word(Tables::PlayerSkeletonModel), body, character.object, false);
     const CharacterFrame frame{batch, models, character, frameClock, buffers};
     if (pass == CharacterDrawPass::Shadow)
         DrawShadow(frame, body);
@@ -812,12 +814,13 @@ void DrawObjectFromMeshes(Render::ModelBatch& batch, const Models::IModelLibrary
             DrawBase(batch, draw);
             return;
         }
-        if (!draw.role.shines || PassHiddenMesh(draw.model, *shine, draw.object->hiddenMesh) == draw.index)
+        if (!draw.role.shines ||
+            PassHiddenMesh(Tables::ModelSlot{draw.model}, *shine, draw.object->hiddenMesh) == draw.index)
             return;
         if (*shine == Models::ShinePass::Chrome || *shine == Models::ShinePass::Shiny)
         {
             // 0x60b130 → 0x608e00 gets alpha and scale before RenderBody; the color includes that product.
-            const auto color = Scaled(Drawing::ShineColorOf(object.model), object.alpha);
+            const auto color = Scaled(Drawing::ShineColorOf(Tables::ModelSlot{object.model}), object.alpha);
             Triangles(batch, draw, {PassSlot(*shine), Render::ModelBlend::Additive, true}, color, PassUv{*shine, {}});
         }
         else
@@ -1122,22 +1125,22 @@ Core::Expected<void, std::string> CheckTheItemPassFlags(std::uint32_t flags, std
     constexpr std::uint32_t Supported =
         0x1 | 0x2 | 0x4 | 0x8 | 0x10 | 0x20 | 0x40 | 0x80 | 0x200 | 0x400 | 0x800 | 0x1000 | 0x4000;
     if ((flags & ~Supported) != 0)
-        return Core::Unexpected(std::string("4ecc30: banderas del pase de ítem fuera del contrato portable"));
+        return Core::Unexpected(std::string("4ecc30: banderas del pase de malla fuera del contrato portable"));
     if (Waving(flags) && !worldClock)
         return Core::Unexpected(std::string("4ed79d: la onda de 0x4ecc30 sin el reloj del mundo (0x5767b88)"));
     return {};
 }
 } // namespace
 
-Core::Expected<void, std::string> DrawItemMeshPass(Render::ModelBatch& batch, const Models::IModelLibrary& models,
-                                                   const DrawnObject& object, Core::Duration frameClock,
-                                                   std::span<const Models::SkinnedMesh> meshes, std::int16_t mesh,
-                                                   std::uint32_t flags, std::optional<Render::TextureSlot> texture,
-                                                   glm::vec3* storedColor, std::optional<float> worldClock)
+Core::Expected<void, std::string> DrawMeshPass(Render::ModelBatch& batch, const Models::IModelLibrary& models,
+                                               const DrawnObject& object, Core::Duration frameClock,
+                                               std::span<const Models::SkinnedMesh> meshes, std::int16_t mesh,
+                                               std::uint32_t flags, std::optional<Render::TextureSlot> texture,
+                                               glm::vec3* storedColor, std::optional<float> worldClock)
 {
     const auto* model = models.Find(Models::ModelId{object.model});
     if (!model)
-        return Core::Unexpected(std::string("4ecc30: falta el modelo del pase de ítem"));
+        return Core::Unexpected(std::string("4ecc30: falta el modelo del pase de malla"));
     if (mesh >= 0 && static_cast<std::size_t>(mesh) >= model->meshes.size())
         return {}; // 0x4ecc3d..0x4ecc4f: the native one skips a mesh outside the counter.
     if (auto checked = CheckTheItemPassFlags(flags, worldClock); !checked.HasValue())
@@ -1333,7 +1336,7 @@ Core::Expected<void, std::string> DrawAidaMeshPass(Render::ModelBatch& batch, co
     // Without the pose (the alpha below 0.01 or without a skeleton), 0x5ffdf0 left no vertices to repeat.
     if (meshes.empty())
         return {};
-    return DrawItemMeshPass(batch, models, pass, frameClock, meshes, 0, glowing ? GlowFlags : BaseFlags);
+    return DrawMeshPass(batch, models, pass, frameClock, meshes, 0, glowing ? GlowFlags : BaseFlags);
 }
 
 void DrawDarkHorse(Render::ModelBatch& batch, const Models::IModelLibrary& models, const DrawnObject& horse,
@@ -1505,8 +1508,8 @@ Core::Expected<void, std::string> DrawChromeShell(Render::ModelBatch& batch, con
     // 0x600406..0x600423: from 0 to the model's +0x24; each 0x4ecc30 multiplies the color in place (Q-C95).
     for (std::size_t mesh = 0; mesh < model->meshes.size(); ++mesh)
     {
-        if (auto drawn = DrawItemMeshPass(batch, models, shell, frameClock, meshes, static_cast<std::int16_t>(mesh),
-                                          ChromeShellFlags, MetalTextureSlot, &shell.color);
+        if (auto drawn = DrawMeshPass(batch, models, shell, frameClock, meshes, static_cast<std::int16_t>(mesh),
+                                      ChromeShellFlags, MetalTextureSlot, &shell.color);
             !drawn.HasValue())
             return drawn;
     }
@@ -1519,7 +1522,7 @@ Core::Expected<void, std::string> DrawChromeShellBody(Render::ModelBatch& batch,
 {
     DrawnObject shell = ChromeShellOf(object);
     shell.state.hiddenMesh = Models::NoHiddenMesh;
-    return DrawItemMeshPass(batch, models, shell, frameClock, meshes, -1, ChromeShellFlags, MetalTextureSlot, &color);
+    return DrawMeshPass(batch, models, shell, frameClock, meshes, -1, ChromeShellFlags, MetalTextureSlot, &color);
 }
 
 Core::Expected<void, std::string> DrawFenrirBody(Render::ModelBatch& batch, const Models::IModelLibrary& models,
@@ -1540,10 +1543,10 @@ Core::Expected<void, std::string> DrawFenrirBody(Render::ModelBatch& batch, cons
     if (meshes.empty())
         return {};
     for (const std::int16_t mesh : {std::int16_t{0}, std::int16_t{1}})
-        if (auto drawn = DrawItemMeshPass(batch, models, white, frameClock, meshes, mesh, BaseFlags); !drawn.HasValue())
+        if (auto drawn = DrawMeshPass(batch, models, white, frameClock, meshes, mesh, BaseFlags); !drawn.HasValue())
             return drawn;
     if (charging)
-        if (auto drawn = DrawItemMeshPass(batch, models, white, frameClock, meshes, 1, ChargeFlags, ChargeTexture);
+        if (auto drawn = DrawMeshPass(batch, models, white, frameClock, meshes, 1, ChargeFlags, ChargeTexture);
             !drawn.HasValue())
             return drawn;
     // 0x6028dc..0x6028f3: on maps 10, 24 to 29 and 36 there is no shadow; 0x602904: on 7, with alpha 0.2.
@@ -1604,9 +1607,9 @@ Core::Expected<void, std::string> DrawTheBanner(Render::ModelBatch& batch, const
     const auto meshes = PosedMeshesOf(models, banner, skinned);
     if (meshes.empty())
         return {};
-    if (auto first = DrawItemMeshPass(batch, models, banner, frameClock, meshes, 0, BaseFlags); !first.HasValue())
+    if (auto first = DrawMeshPass(batch, models, banner, frameClock, meshes, 0, BaseFlags); !first.HasValue())
         return first;
-    return DrawItemMeshPass(batch, models, banner, frameClock, meshes, 1, BaseFlags, FlagTexture);
+    return DrawMeshPass(batch, models, banner, frameClock, meshes, 1, BaseFlags, FlagTexture);
 }
 
 // 0x42cd0a..0x42cd5b: neg before the cdq; the color, the one 0x5ffce0 left.
@@ -1622,7 +1625,7 @@ Core::Expected<void, std::string> DrawTheFlowing(Render::ModelBatch& batch, cons
     const auto meshes = PosedMeshesOf(models, flowing, skinned);
     if (meshes.empty())
         return {};
-    return DrawItemMeshPass(batch, models, flowing, frameClock, meshes, -1, AdditiveFlags);
+    return DrawMeshPass(batch, models, flowing, frameClock, meshes, -1, AdditiveFlags);
 }
 
 // 0x42cd6e..0x42cdbf: the clock times 0.001f (0x6b89c8), FSIN, times 0.2f (0x6b8854) and plus 0.3f (0x6b89dc) on the
@@ -1645,7 +1648,7 @@ Core::Expected<void, std::string> DrawTheChromed(Render::ModelBatch& batch, cons
     const auto meshes = PosedMeshesOf(models, chromed, skinned);
     if (meshes.empty())
         return {};
-    return DrawItemMeshPass(batch, models, chromed, frameClock, meshes, -1, ChromeFlags);
+    return DrawMeshPass(batch, models, chromed, frameClock, meshes, -1, ChromeFlags);
 }
 
 // 0x42ce09..0x42cec4: the war one draws only mesh 3; it keeps the object's blendMesh in the three passes.
@@ -1657,14 +1660,14 @@ Core::Expected<void, std::string> DrawTheWarGlow(Render::ModelBatch& batch, cons
     const auto meshes = PosedMeshesOf(models, glow, skinned);
     if (meshes.empty())
         return {};
-    if (auto base = DrawItemMeshPass(batch, models, glow, frameClock, meshes, 3, BaseFlags); !base.HasValue())
+    if (auto base = DrawMeshPass(batch, models, glow, frameClock, meshes, 3, BaseFlags); !base.HasValue())
         return base;
     glow.color = glm::vec3(.3f);
-    if (auto chrome = DrawItemMeshPass(batch, models, glow, frameClock, meshes, 3, ChromeFlags, ChromeTextureSlot);
+    if (auto chrome = DrawMeshPass(batch, models, glow, frameClock, meshes, 3, ChromeFlags, ChromeTextureSlot);
         !chrome.HasValue())
         return chrome;
     glow.color = {.2f, .2f, .5f};
-    return DrawItemMeshPass(batch, models, glow, frameClock, meshes, 3, ShinyFlags, ChromeTextureSlot);
+    return DrawMeshPass(batch, models, glow, frameClock, meshes, 3, ShinyFlags, ChromeTextureSlot);
 }
 
 // 0x42cef9..0x42cf62: the two passes with Chrome01 and the blendMesh at 0, at 0.3 and at (0.2, 0.2, 0.5).
@@ -1678,12 +1681,12 @@ Core::Expected<void, std::string> DrawTheGlowPasses(Render::ModelBatch& batch, c
     const auto meshes = PosedMeshesOf(models, glow, skinned);
     if (meshes.empty())
         return {};
-    if (auto chrome = DrawItemMeshPass(batch, models, glow, frameClock, meshes, -1, ChromeFlags, ChromeTextureSlot);
+    if (auto chrome = DrawMeshPass(batch, models, glow, frameClock, meshes, -1, ChromeFlags, ChromeTextureSlot);
         !chrome.HasValue())
         return chrome;
     constexpr float Dim = std::bit_cast<float>(0x3e4ccccdu);
     glow.color = glm::vec3(Dim, Dim, 0.5f);
-    return DrawItemMeshPass(batch, models, glow, frameClock, meshes, -1, ShinyFlags, ChromeTextureSlot);
+    return DrawMeshPass(batch, models, glow, frameClock, meshes, -1, ShinyFlags, ChromeTextureSlot);
 }
 } // namespace
 

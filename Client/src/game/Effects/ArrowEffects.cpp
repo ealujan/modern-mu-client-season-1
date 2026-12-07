@@ -1,5 +1,6 @@
 #include "Effects/ArrowEffects.h"
 #include "Math/X87.h"
+#include "Tables/ModelSlot.h"
 #include "Terrain/TerrainAttributeQuery.h"
 
 #include "Core/Expected.h"
@@ -84,23 +85,21 @@ constexpr std::int16_t TwentiethArrow = 0x11c;
 constexpr std::int16_t NoArrow = 0;
 
 // 0x53df39..0x53df4e: the model at +0xb6c (or +0x2b8) minus 0xa1a, from 0 to 0xb, through the table at 0x53e240.
-constexpr std::int32_t FirstRightModel = ItemModels::Crossbow;
+constexpr Tables::ModelSlot FirstRightModel = ItemModels::Crossbow;
 constexpr std::array<std::int16_t, 12> RightArrows{CrossbowArrow, CrossbowArrow, ArquebusArrow,  LightArrow,
                                                    SerpentArrow,  BluewingArrow, AquagoldArrow,  NoArrow,
                                                    SaintArrow,    NoArrow,       ArchangelArrow, ReignArrow};
 // 0x53e0ec..0x53e106: the one at +0xbb4 (or +0x2d8) minus 0xa12, from 0 to 0x15, through the bytes at 0x53e28c.
-constexpr std::int32_t FirstLeftModel = FirstModelOf(ItemGroup::Bows);
+constexpr Tables::ModelSlot FirstLeftModel = FirstModelOf(ItemGroup::Bows);
 constexpr std::array<std::int16_t, 22> LeftArrows{
     BowArrow, BowArrow,       ElvenArrow, BowArrow, BowArrow,       BowArrow,  NatureArrow, NoArrow,
     NoArrow,  NoArrow,        NoArrow,    NoArrow,  NoArrow,        NoArrow,   NoArrow,     NoArrow,
     NoArrow,  CelestialArrow, NoArrow,    NoArrow,  TwentiethArrow, ViperArrow};
 // 0x53de6b..0x53de8a: the own record's type plus 0x212, except the empty hand's −1.
-constexpr std::int32_t ItemModelBase = Tables::FirstItemModel;
-constexpr std::int32_t EmptyHand = -1;
-
-constexpr std::int16_t ToInt16(std::uint16_t value)
+constexpr Tables::ModelSlot HandModelOf(std::uint16_t id)
 {
-    return std::bit_cast<std::int16_t>(value);
+    const Tables::ItemCode code = Tables::SignedItemCode(id);
+    return code == Tables::SignedNoItem ? Tables::SignedNoModel : Tables::ModelOf(code);
 }
 
 using Math::D;
@@ -541,7 +540,7 @@ Core::Expected<void, std::string> CreateTheReignHandShine(Kernel::ActorState& ac
     constexpr std::int32_t ShineSubtype = 3;
     constexpr glm::vec3 HandOffset{0.0f, 10.0f, -130.0f};
     const std::size_t handBone = actor.hands[0].bone;
-    const Kernel::SharedModelPlacement placement = context.world.ModelPlacement(actor.type);
+    const Kernel::SharedModelPlacement placement = context.world.ModelPlacement(Tables::ModelSlot{actor.type});
     glm::vec3 point = Math::OriginalBonePoint(actor.bodyPose, handBone, HandOffset, placement.scale, placement.origin);
     glm::vec3 angles{};
     for (int sample = 0; sample < Samples; ++sample)
@@ -571,21 +570,17 @@ Core::Expected<void, std::string> CreateTheReignHandShine(Kernel::ActorState& ac
 
 // 0x53d9ac..0x53d9cf: the models at +0x2b8 and +0x2d8 (MOVSX); with the hero ([0x743a170]), 0x53d9d5..0x53de8a: those
 // of the own record (+0xb6c and +0xbb4, MOVSX) plus 0x212, with the record opened and closed inline.
-std::pair<std::int32_t, std::int32_t> ArrowHandsOf(const Kernel::ActorState& actor,
-                                                   const Actors::CharacterStepContext& context)
+std::pair<Tables::ModelSlot, Tables::ModelSlot> ArrowHandsOf(const Kernel::ActorState& actor,
+                                                             const Actors::CharacterStepContext& context)
 {
-    std::int32_t right = ToInt16(actor.hands[0].model);
-    std::int32_t left = ToInt16(actor.hands[1].model);
+    Tables::ModelSlot right = Tables::SignedModelSlot(actor.hands[0].model);
+    Tables::ModelSlot left = Tables::SignedModelSlot(actor.hands[1].model);
     if (&actor == &context.world.Hero())
     {
         const LogicalAccess own(context.world.OwnRecordDepth(), context.random, Models::OwnRecordCloseRandoms);
         const auto& equipment = context.world.OwnCharacter().equipment;
-        right = std::bit_cast<std::int16_t>(equipment[0].id);
-        left = std::bit_cast<std::int16_t>(equipment[1].id);
-        if (right != EmptyHand)
-            right += ItemModelBase;
-        if (left != EmptyHand)
-            left += ItemModelBase;
+        right = HandModelOf(equipment[0].id);
+        left = HandModelOf(equipment[1].id);
     }
     return {right, left};
 }
@@ -637,9 +632,9 @@ Core::Expected<void, std::string> ShootTheArrows(Kernel::ActorState& actor, Kern
     if (skill == BlastSkill)
         return CreateTheBlast(actor, target, skillIndex, flag, context);
     // 0x53df39..0x53e0e6: the right one; 0x53e0ec..0x53e235: the left one, which returns once created.
-    const auto arrowOf = [](const auto& table, std::int32_t model, std::int32_t first)
+    const auto arrowOf = [](const auto& table, Tables::ModelSlot model, Tables::ModelSlot first)
     {
-        const auto index = static_cast<std::uint32_t>(model - first);
+        const auto index = static_cast<std::uint32_t>(Number(model) - Number(first));
         return index < table.size() ? table[index] : NoArrow;
     };
     for (const std::int16_t type :

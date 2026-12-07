@@ -29,11 +29,11 @@ constexpr std::array<std::int32_t, 4> HighLevelBonus{4, 9, 15, 22};
 // 0x5afd32: what each level adds to the power, except in the scepters.
 constexpr std::int32_t MagicPerLevel = 2;
 // 0x5afd1f..0x5afd30 and 0x5aff75..0x5aff87: from 0x408 to 0x40d the power goes in column 5.
-constexpr std::int32_t FirstScepter = Codes::BattleScepter;
-constexpr std::int32_t LastScepter = Codes::DivineScepterOfArchangel;
+constexpr Tables::ItemCode FirstScepter = Codes::BattleScepter;
+constexpr Tables::ItemCode LastScepter = Codes::DivineScepterOfArchangel;
 // 0x5afd47..0x5afd55: the shields add only the level to the defense.
-constexpr std::int32_t FirstShield = Tables::FirstCodeOf(Tables::ItemGroup::Shields);
-constexpr std::int32_t ShieldsEnd = FirstCodeOf(ItemGroup::Helms);
+constexpr Tables::ItemCode FirstShield = Tables::FirstCodeOf(Tables::ItemGroup::Shields);
+constexpr Tables::ItemCode ShieldsEnd = FirstCodeOf(ItemGroup::Helms);
 // 0x5afdea..0x5afe0e: (item level + 3 · level) · requirement · 3 (4 for energy) / 100 + 20.
 constexpr std::uint32_t RequirementFactor = 3;
 constexpr std::uint32_t EnergyFactor = 4;
@@ -61,13 +61,13 @@ std::int32_t Requirement(std::uint16_t required, std::uint16_t itemLevel, std::i
     return product / RequirementDivisor + RequirementBase;
 }
 
-bool IsScepter(std::int32_t item)
+bool IsScepter(Tables::ItemCode item)
 {
     return item >= FirstScepter && item <= LastScepter;
 }
 
 // 0x5afc44..0x5aff9a: the bytes of 0x5afc4d..0x5afc5f and the words of 0x5afdc9..0x5afec6.
-ItemHelpRow RowOf(std::int32_t item, Tables::ItemRecord record, std::int32_t level)
+ItemHelpRow RowOf(Tables::ItemCode item, Tables::ItemRecord record, std::int32_t level)
 {
     ItemHelpRow row{};
     row[ItemHelpLevel] = level;
@@ -114,7 +114,7 @@ std::int32_t UsableBy(const Kernel::OwnCharacterRecord& own, const ItemHelpRow& 
 }
 } // namespace
 
-void FillTheItemHelpLevels(Ui::GameHudContext& context, std::int32_t item, Tables::ItemRecord record)
+void FillTheItemHelpLevels(Ui::GameHudContext& context, Tables::ItemCode item, Tables::ItemRecord record)
 {
     ItemHelpLevels& levels = context.hud.itemHelp;
     // 0x5afc09..0x5afc1d

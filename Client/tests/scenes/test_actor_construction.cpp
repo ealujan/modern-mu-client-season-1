@@ -2,6 +2,7 @@
 
 #include "Crt/CrtRandom.h"
 #include "Tables/PlayerModels.h"
+#include "Tables/ModelSlot.h"
 #include "Data/Terrain/TerrainGrid.h"
 #include "Models/Cloth.h"
 #include "Math/HalfLifeMath.h"
@@ -33,7 +34,7 @@ using Client::Kernel::NoItemModel;
 using Client::Models::ClothWorld;
 
 constexpr std::uint32_t Seed = 0xc0ffee;
-constexpr std::uint16_t Player = Client::Tables::PlayerSkeletonModel;
+constexpr Client::Tables::ModelSlot Player = Client::Tables::PlayerSkeletonModel;
 constexpr std::uint16_t SafeBit = 1;
 constexpr float FixedHeight = 1200.0f;
 
@@ -89,7 +90,7 @@ TEST_F(ActorConstructionTest, PutsThePlayerInTheCentreOfItsCell)
     ASSERT_TRUE(ConstructActor(actor, Player, ActorPlacement{133, 127, -45.0f}, Context(), cloth).HasValue());
 
     EXPECT_TRUE(actor.alive);
-    EXPECT_EQ(actor.type, Player);
+    EXPECT_EQ(actor.type, Client::Tables::Word(Player));
     EXPECT_EQ(actor.position.x, 13350.0f);
     EXPECT_EQ(actor.position.y, 12750.0f);
     EXPECT_EQ(actor.position.z, static_cast<float>(HeightAt(actor.position)));
@@ -125,7 +126,7 @@ TEST_F(ActorConstructionTest, NewFacesKeepTheirClassAndHeadButStartAtActionZero)
     actor.headTurn.angles = {12.0f, 34.0f};
     actor.headTurn.target = {56.0f, 78.0f};
 
-    const auto built = ConstructActor(actor, 0xa9, {}, Context(54), cloth);
+    const auto built = ConstructActor(actor, Client::Tables::ModelSlot{0xa9}, {}, Context(54), cloth);
 
     ASSERT_TRUE(built.HasValue()) << built.Error();
     EXPECT_TRUE(actor.alive);
@@ -260,7 +261,8 @@ TEST_F(ActorConstructionTest, MonstersTakeTheirBoxAndHandBonesFromTheType)
     ActorState actor;
     actor.characterClass = 4;
 
-    const auto built = ConstructActor(actor, 0x18e, ActorPlacement{133, 127, 0.0f}, Context(), cloth);
+    const auto built =
+        ConstructActor(actor, Client::Tables::ModelSlot{0x18e}, ActorPlacement{133, 127, 0.0f}, Context(), cloth);
 
     ASSERT_TRUE(built.HasValue()) << built.Error();
     EXPECT_EQ(actor.type, 0x18eu);
@@ -285,7 +287,9 @@ TEST_F(ActorConstructionTest, SomeTypesLeaveTheLeftHandBone)
     ActorState actor;
     actor.hands[1].bone = 0x77;
 
-    ASSERT_TRUE(ConstructActor(actor, 0x17b, ActorPlacement{133, 127, 0.0f}, Context(), cloth).HasValue());
+    ASSERT_TRUE(
+        ConstructActor(actor, Client::Tables::ModelSlot{0x17b}, ActorPlacement{133, 127, 0.0f}, Context(), cloth)
+            .HasValue());
 
     EXPECT_EQ(actor.hands[0].bone, 23u);
     EXPECT_EQ(actor.hands[1].bone, 0x77u);
@@ -296,21 +300,26 @@ TEST_F(ActorConstructionTest, SomeTypesLeaveTheLeftHandBone)
 TEST_F(ActorConstructionTest, TheDefaultCaseAsksTheEventTables)
 {
     ActorState first;
-    ASSERT_TRUE(ConstructActor(first, 0x195, ActorPlacement{133, 127, 0.0f}, Context(), cloth).HasValue());
+    ASSERT_TRUE(
+        ConstructActor(first, Client::Tables::ModelSlot{0x195}, ActorPlacement{133, 127, 0.0f}, Context(), cloth)
+            .HasValue());
     EXPECT_EQ(first.hands[0].bone, 0x38u);
     EXPECT_EQ(first.hands[1].bone, 0x2au);
 
     ActorState gate;
     gate.attackCount = 9;
     gate.hands[0].bone = 0x77;
-    ASSERT_TRUE(ConstructActor(gate, 0x19b, ActorPlacement{133, 127, 0.0f}, Context(), cloth).HasValue());
+    ASSERT_TRUE(ConstructActor(gate, Client::Tables::ModelSlot{0x19b}, ActorPlacement{133, 127, 0.0f}, Context(), cloth)
+                    .HasValue());
     EXPECT_EQ(gate.boundsMin, (glm::vec3{-140.0f, -140.0f, 0.0f}));
     EXPECT_EQ(gate.boundsTop, 300.0f);
     EXPECT_EQ(gate.attackCount, 0u);
     EXPECT_EQ(gate.hands[0].bone, 0x77u);
 
     ActorState statue;
-    ASSERT_TRUE(ConstructActor(statue, 0x1f8, ActorPlacement{133, 127, 0.0f}, Context(), cloth).HasValue());
+    ASSERT_TRUE(
+        ConstructActor(statue, Client::Tables::ModelSlot{0x1f8}, ActorPlacement{133, 127, 0.0f}, Context(), cloth)
+            .HasValue());
     EXPECT_EQ(statue.boundsMin, (glm::vec3{-200.0f, -50.0f, -100.0f}));
     EXPECT_EQ(statue.boundsMaxX, 200.0f);
     EXPECT_EQ(statue.boundsTop, 100.0f);

@@ -3,6 +3,7 @@
 #include "Core/Expected.h"
 #include "Crt/CrtRandom.h"
 #include "Items/ItemsState.h"
+#include "Tables/ItemCode.h"
 #include "Tables/ItemTable.h"
 #include "Models/RayPicking.h"
 #include "Items/In/FloorItemPackets.h"
@@ -139,7 +140,7 @@ Core::Expected<void, std::string> PickUpTheFloorItem(const InventoryMoveContext&
         return Core::Unexpected(
             std::format("0x5667c6: el ítem elegido {} está fuera de la tabla 0x77f46c8", floor.chosen));
     Kernel::FloorItemState& item = world.DrawTail().floorItems[static_cast<std::size_t>(floor.chosen)];
-    if (item.itemType == ZenItem)
+    if (Tables::ItemCode{item.itemType} == ZenItem)
         return RequestThePickUp(context);
     // 0x566e0a..0x566e1f.
     const auto room = HasRoomFor(context.services.items, world.Inventory().cells, item.itemType);

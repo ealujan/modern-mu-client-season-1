@@ -3,6 +3,7 @@
 #include "Core/Expected.h"
 #include "Maps/MapId.h"
 #include "Tables/ItemCode.h"
+#include "Tables/ModelSlot.h"
 #include "Tables/PlayerModels.h"
 #include "Tables/PlayerActions.h"
 #include "Kernel/CharacterAppearance.h"
@@ -45,7 +46,7 @@ using Tables::FirstBusyAction;
 using Tables::LastBusyAction;
 
 // The pet 0x511290 looks at in the previous word318.
-constexpr std::uint16_t HeightOffsetPet = static_cast<std::uint16_t>(ItemModels::HornOfDinorant);
+constexpr Tables::ModelSlot HeightOffsetPet = ItemModels::HornOfDinorant;
 
 // The weapons 0x4053f0 sets on maps 18 to 23 by +0x1d4 & 7 (0x40540c..0x405472), with their
 // Item.bmd names: 0 16 (Sword of Destruction) in both hands of classes 1, 3 and 4, 4 19
@@ -85,7 +86,7 @@ void ProjectCarried(Kernel::ActorState& actor, const Kernel::OwnCharacterRecord&
     actor.wings.level = LevelOf(own.equipment[WingsSlot]);
     actor.pet.model = ModelOf(own.equipment[PetSlot], Kernel::NoItemModel);
     actor.pet.level = LevelOf(own.equipment[PetSlot]);
-    actor.previousHad1c15 = actor.pet.model == HeightOffsetPet;
+    actor.previousHad1c15 = Tables::ModelSlot{actor.pet.model} == HeightOffsetPet;
 }
 
 // 0x512bb3..0x512bcd.
@@ -197,7 +198,7 @@ void ApplyHeadAndScale(Kernel::ActorState& actor)
 Core::Expected<ActorStopResult, std::string> ApplyActorEquipment(Kernel::ActorState& actor,
                                                                  const ActorEquipmentContext& context)
 {
-    if (actor.type != Tables::PlayerSkeletonModel)
+    if (!Tables::IsPlayerType(actor.type))
     {
         return ActorStopResult{};
     }

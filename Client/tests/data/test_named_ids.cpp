@@ -1,5 +1,6 @@
 #include "Assets/ModelIds.h"
 #include "Assets/TextureSets.h"
+#include "Tables/ModelSlot.h"
 #include "Assets/TextureSlots.h"
 #include "Data/Textures/TextureSet.h"
 #include "Kernel/ActorState.h"
@@ -70,9 +71,9 @@ TEST(NamedIdsTest, TheModelSlotsAndModels)
 {
     EXPECT_EQ(Slots::Gates, TextureSlot{0x69});
     EXPECT_EQ(Slots::SelectionModelTextures, TextureSlot{0x6f8});
-    EXPECT_EQ(Client::Assets::DungeonModel, 0x28);
-    EXPECT_EQ(Client::Assets::FirstAnimatedModel, 0xad);
-    EXPECT_EQ(Client::Assets::AnimatedModelsEnd, 0x151);
+    EXPECT_EQ(Number(Client::Assets::DungeonModel), 0x28);
+    EXPECT_EQ(Number(Client::Assets::FirstAnimatedModel), 0xad);
+    EXPECT_EQ(Number(Client::Assets::AnimatedModelsEnd), 0x151);
 }
 
 // The kinds the actor's +0x88 holds.

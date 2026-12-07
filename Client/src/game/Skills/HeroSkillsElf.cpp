@@ -2,6 +2,7 @@
 
 #include "Tables/ItemCode.h"
 #include "Core/Expected.h"
+#include "Tables/ModelSlot.h"
 #include "Tables/PlayerModels.h"
 #include "Tables/SkillId.h"
 #include "Data/Terrain/TerrainAttributes.h"
@@ -64,7 +65,7 @@ constexpr float WalkReach = std::bit_cast<float>(std::uint32_t{0x3f99999a});    
 
 bool IsPlayer(const Kernel::ActorState& actor)
 {
-    return actor.type == Tables::PlayerSkeletonModel;
+    return Tables::IsPlayerType(actor.type);
 }
 
 // 0x57e162..0x57e1b1 and 0x57f9d1..0x57fa1c: the published hero's ranged weapon (the signed WORD CMPs): the right
@@ -72,8 +73,8 @@ bool IsPlayer(const Kernel::ActorState& actor)
 // to 0xc11.
 bool HoldsTheElfWeapon(const Kernel::ActorState& published)
 {
-    const auto right = static_cast<std::int16_t>(published.hands[0].model);
-    const auto left = static_cast<std::int16_t>(published.hands[1].model);
+    const Tables::ModelSlot right = Tables::SignedModelSlot(published.hands[0].model);
+    const Tables::ModelSlot left = Tables::SignedModelSlot(published.hands[1].model);
     return IsCrossbowOrLaterModel(right) || IsBowModel(left);
 }
 

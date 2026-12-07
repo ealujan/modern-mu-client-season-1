@@ -21,7 +21,7 @@ using Client::Tables::ItemRecordSize;
 using Client::Tests::ItemTableWithRecord;
 namespace Layout = Client::Tables::ItemRecordLayout;
 
-constexpr auto SomeType = static_cast<std::size_t>(Client::Tables::ItemCode(Client::Tables::ItemGroup::Wings, 16));
+constexpr auto SomeType = static_cast<std::size_t>(Client::Tables::ItemCodeOf(Client::Tables::ItemGroup::Wings, 16));
 
 // Every byte of the record holds its own offset.
 std::array<std::byte, ItemRecordSize> EachByteItsOffset()

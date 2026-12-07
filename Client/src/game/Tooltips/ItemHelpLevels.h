@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Tables/ItemCode.h"
 #include "Tables/ItemRecord.h"
 
 #include <array>
@@ -20,7 +21,7 @@ namespace Client::Tooltips
 inline constexpr std::size_t ItemHelpLevelCount = 14;
 inline constexpr std::size_t ItemHelpColumnCount = 17;
 // 0x6c9334 (.data −1)
-inline constexpr std::int32_t NoItemHelpTable = -1;
+inline constexpr Tables::ItemCode NoItemHelpTable{-1};
 
 // Each column's dword, 0x787a15c + 0x44 · level + 4 · column. Nobody writes 11, 12 and 16: they stay at 0, like the
 // .bss.
@@ -51,7 +52,7 @@ struct ItemHelpLevels
     std::array<ItemHelpRow, ItemHelpLevelCount> rows{};
     // 0x6c9334: the table's item. Nobody else writes it: neither closing the help nor changing the stats refill it for
     // the same item (Q-C750).
-    std::int32_t item = NoItemHelpTable;
+    Tables::ItemCode item = NoItemHelpTable;
 };
 
 // 0x5afc00(item): with the table's item, nothing. Otherwise, it keeps it and fills the 14 levels with the item's
@@ -61,5 +62,5 @@ struct ItemHelpLevels
 // to +0x38, (Item.bmd+0x20 + 3 · level) · requirement · 3 (4 for energy) / 100 + 20, in signed 32 bits; and +0x3a as
 // is. Then, with the own record open (3848 rand() on closing it if it is left with no accesses, one per level),
 // whether it meets the requirements (the stats plus the items', in 16 bits, and the level).
-void FillTheItemHelpLevels(Ui::GameHudContext& context, std::int32_t item, Tables::ItemRecord record);
+void FillTheItemHelpLevels(Ui::GameHudContext& context, Tables::ItemCode item, Tables::ItemRecord record);
 } // namespace Client::Tooltips

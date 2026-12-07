@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "GameApi.h"
+#include "Tables/ItemCode.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -59,7 +60,7 @@ struct UsedGrid
 UseTheLaterGridItem(const InventoryMoveContext& context, Ui::PanelRegistry& panels, UsedGrid grid, std::size_t index);
 
 // Before the potions (0x5c67e9, 0x5c6c36 and 0x5c7010): 0x1a1d, 0x1c13 and 0x1a12.
-[[nodiscard]] GAME_API bool IsAnEventTicket(std::int32_t type);
+[[nodiscard]] GAME_API bool IsAnEventTicket(Tables::ItemCode type);
 
 // The 0x1a1d checks the NPC shop, the warehouse, the trade, 0x1000 and 0x4000 (0x5c67f3..0x5c685f), in that order and
 // up to the first open one, with the shop's and the trade's rand(); with one open it does nothing (0x5c9b0b).

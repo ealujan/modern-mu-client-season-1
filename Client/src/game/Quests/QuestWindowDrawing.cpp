@@ -181,24 +181,23 @@ void DrawTheHelp(Ui::GameHudContext& context, std::int32_t x, std::int32_t y, st
 // and the other unnamed levels), "%s x %d" reads it anyway and MuRet cuts (Q-C874). The type, group · 0x200 + index,
 // goes past 0xffff with a group of 128 or more and reads outside Item.bmd.
 Core::Expected<std::string, std::string> QuestItemNameOf(const Ui::GameHudContext& context,
-                                                         const Tables::TablesState& tables, std::int32_t type,
+                                                         const Tables::TablesState& tables, Tables::ItemCode type,
                                                          std::int32_t level)
 {
-    constexpr std::int32_t FirstQuestItem = Tables::ItemCodes::ScrollOfTheEmperor;
-    constexpr std::int32_t SecondQuestItem = Tables::ItemCodes::BrokenSword;
+    constexpr Tables::ItemCode FirstQuestItem = Tables::ItemCodes::ScrollOfTheEmperor;
+    constexpr Tables::ItemCode SecondQuestItem = Tables::ItemCodes::BrokenSword;
     constexpr std::int32_t LastType = std::numeric_limits<std::uint16_t>::max();
-    if (type < 0 || type > LastType)
-        return Core::Unexpected(std::format("0x5b1c76: el tipo {:#x} lee fuera de Item.bmd", type));
-    const auto item = static_cast<std::uint16_t>(type);
+    if (Number(type) < 0 || Number(type) > LastType)
+        return Core::Unexpected(std::format("0x5b1c76: el tipo {:#x} lee fuera de Item.bmd", Number(type)));
     const Monsters::NpcNameTable* names = &tables.npcNames;
-    if (!Items::ItemNameIsWritten(item, level, names))
+    if (!Items::ItemNameIsWritten(type, level, names))
     {
         const char* where = type == FirstQuestItem ? "0x5b1cb1" : type == SecondQuestItem ? "0x5b1cf3" : "0x41b924";
         return Core::Unexpected(std::format("{}: con el nivel {}, 0x5b1c70 no escribe el nombre del {:#x} y 0x41b810 "
                                             "lo lee de la pila sin iniciar (Q-C874)",
-                                            where, level, type));
+                                            where, level, Number(type)));
     }
-    return Items::ItemNameOf(context.items, context.texts, names, item, level);
+    return Items::ItemNameOf(context.items, context.texts, names, type, level);
 }
 
 // 0x41b810(state, withNames): the items the class is asked for in the current quest, from y = 235 (or 240 with the
@@ -232,7 +231,7 @@ Core::Expected<bool, std::string> DrawTheAskedItems(Ui::GameHudContext& context,
         const Tables::QuestEntry& entry = record.entries[index];
         if (QuestClassFlagOf(record, index, quest.characterClass) == 0 || entry.kind != ItemEntry)
             continue;
-        const std::int32_t type = entry.itemGroup * ItemGroupSize + entry.itemIndex;
+        const Tables::ItemCode type{entry.itemGroup * ItemGroupSize + entry.itemIndex};
         const std::int32_t count = entry.itemCount;
         const std::int32_t level = entry.itemLevel;
         if (withNames)

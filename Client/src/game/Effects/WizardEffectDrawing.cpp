@@ -58,7 +58,7 @@ Core::Expected<bool, std::string> DrawTheDarkBody(Render::ModelBatch& batch, con
     const std::span<const Models::SkinnedMesh> meshes = PosedOrScratch(models, object, posed);
     if (meshes.empty())
         return true;
-    if (auto drawn = Actors::Drawing::DrawItemMeshPass(batch, models, object, frameClock, meshes, -1, DarkBodyFlags);
+    if (auto drawn = Actors::Drawing::DrawMeshPass(batch, models, object, frameClock, meshes, -1, DarkBodyFlags);
         !drawn.HasValue())
         return Core::Unexpected("0x6004d7: " + drawn.Error());
     return true;
@@ -77,7 +77,7 @@ Core::Expected<void, std::string> DrawTheShieldChrome(Render::ModelBatch& batch,
         return {};
     Actors::Drawing::DrawnObject chromed = object;
     chromed.state.hiddenMesh = ShieldHiddenMesh;
-    if (auto drawn = Actors::Drawing::DrawItemMeshPass(batch, models, chromed, frameClock, meshes, -1, ShieldPassFlags);
+    if (auto drawn = Actors::Drawing::DrawMeshPass(batch, models, chromed, frameClock, meshes, -1, ShieldPassFlags);
         !drawn.HasValue())
         return Core::Unexpected("0x60216b: " + drawn.Error());
     return {};

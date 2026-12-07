@@ -27,29 +27,24 @@ using Tables::IsCodeIn;
 using Tables::IsCrossbowOrLaterCode;
 using Tables::ItemGroup;
 
-constexpr std::int32_t HealingFirst = FirstCodeOf(ItemGroup::Potions);
-constexpr std::int32_t HealingLast = Codes::LargeHealingPotion;
-constexpr std::int32_t ManaFirst = Codes::SmallManaPotion;
-constexpr std::int32_t ManaLast = Codes::LargeManaPotion;
-constexpr std::int32_t ByLevel = Codes::SiegePotion;
-constexpr std::int32_t Antidote = Codes::Antidote;
-constexpr std::int32_t Counted1c09 = Codes::Ale;
-constexpr std::int32_t Counted1c0a = Codes::TownPortalScroll;
-constexpr std::int32_t Counted1c14 = Codes::RemedyOfLove;
+constexpr Tables::ItemCode HealingFirst = FirstCodeOf(ItemGroup::Potions);
+constexpr Tables::ItemCode HealingLast = Codes::LargeHealingPotion;
+constexpr Tables::ItemCode ManaFirst = Codes::SmallManaPotion;
+constexpr Tables::ItemCode ManaLast = Codes::LargeManaPotion;
+constexpr Tables::ItemCode ByLevel = Codes::SiegePotion;
+constexpr Tables::ItemCode Antidote = Codes::Antidote;
+constexpr Tables::ItemCode Counted1c09 = Codes::Ale;
+constexpr Tables::ItemCode Counted1c0a = Codes::TownPortalScroll;
+constexpr Tables::ItemCode Counted1c14 = Codes::RemedyOfLove;
 constexpr std::size_t GridSide = 8;
 
 // The types the slot walks, from `last` to `first`, and whether it counts cells (0x558490) instead of adding up.
 struct SlotRange
 {
-    std::int32_t first = 0;
-    std::int32_t last = 0;
+    Tables::ItemCode first{};
+    Tables::ItemCode last{};
     bool countsCells = false;
 };
-
-bool InClosedRange(std::int32_t type, std::int32_t first, std::int32_t last)
-{
-    return type >= first && type <= last;
-}
 
 // The choice of 0x558110 (0x558149..0x5582be) and of 0x558490 (0x5584a1..0x55862c), which give the same ranges.
 Core::Expected<SlotRange, std::string> RangeOf(const Kernel::QuickSlots& slots, int slot, const char* function)
@@ -57,9 +52,9 @@ Core::Expected<SlotRange, std::string> RangeOf(const Kernel::QuickSlots& slots, 
     if (slot < 0 || slot > 2)
         return Core::Unexpected(
             std::format("{}({}): sin ranura, el rango sale de locales sin inicializar", function, slot));
-    const std::int32_t type = slots.types[static_cast<std::size_t>(slot)];
+    const Tables::ItemCode type{slots.types[static_cast<std::size_t>(slot)]};
     // Slot 2 starts at 0x1c09: its 0x1c08 falls in the own range, which is the same.
-    const std::int32_t ownFirst = slot == 2 ? Counted1c09 : Antidote;
+    const Tables::ItemCode ownFirst = slot == 2 ? Counted1c09 : Antidote;
     if (InClosedRange(type, ownFirst, Counted1c0a) || type == Counted1c14)
     {
         if (type == Counted1c14 && slots.levels[static_cast<std::size_t>(slot)] != 0)
@@ -86,9 +81,9 @@ Core::Expected<SlotRange, std::string> RangeOf(const Kernel::QuickSlots& slots, 
 
 // 0x5582fd..0x558350 and 0x558650..0x5586a3: the type signed, +0x3c greater than 0 and the slot's level in the ones
 // that ask for it.
-bool Matches(const Kernel::ItemState& item, std::int32_t type, std::int32_t level)
+bool Matches(const Kernel::ItemState& item, Tables::ItemCode type, std::int32_t level)
 {
-    const auto id = static_cast<std::int16_t>(item.id);
+    const Tables::ItemCode id = Tables::SignedItemCode(item.id);
     if (id != type || static_cast<std::int32_t>(item.occupied) <= 0)
         return false;
     if ((id == Counted1c14 || id == Counted1c0a) && LevelOf(item) != level)
@@ -100,14 +95,14 @@ bool Matches(const Kernel::ItemState& item, std::int32_t type, std::int32_t leve
 std::optional<std::size_t> FindInTheGrid(std::span<const Kernel::ItemState, Kernel::InventoryCellCount> cells,
                                          const SlotRange& range, std::int32_t level)
 {
-    for (std::int32_t type = range.last; type >= range.first; --type)
+    for (std::int32_t type = Number(range.last); type >= Number(range.first); --type)
     {
         for (std::size_t column = GridSide; column-- > 0;)
         {
             for (std::size_t row = GridSide; row-- > 0;)
             {
                 const std::size_t index = row * GridSide + column;
-                if (Matches(cells[index], type, level))
+                if (Matches(cells[index], Tables::ItemCode{type}, level))
                     return index;
             }
         }
@@ -145,11 +140,11 @@ CountQuickSlotItems(const Kernel::QuickSlots& slots,
         return Core::Unexpected(range.Error());
     const std::int32_t level = slots.levels[static_cast<std::size_t>(slot)];
     std::int32_t count = 0;
-    for (std::int32_t type = range.Value().last; type >= range.Value().first; --type)
+    for (std::int32_t type = Number(range.Value().last); type >= Number(range.Value().first); --type)
     {
         for (const Kernel::ItemState& item : cells)
         {
-            if (!Matches(item, type, level))
+            if (!Matches(item, Tables::ItemCode{type}, level))
                 continue;
             count += range.Value().countsCells ? 1 : static_cast<std::int32_t>(item.durability);
         }
@@ -160,13 +155,13 @@ CountQuickSlotItems(const Kernel::QuickSlots& slots,
 std::int32_t CountTheAmmo(std::uint8_t characterClass, std::uint16_t rightHandType, std::uint16_t leftHandType,
                           std::span<const Kernel::ItemState, Kernel::InventoryCellCount> cells)
 {
-    constexpr std::int32_t Arrows = Codes::Arrow;
-    constexpr std::int32_t Bolts = Codes::Bolt;
+    constexpr Tables::ItemCode Arrows = Codes::Arrow;
+    constexpr Tables::ItemCode Bolts = Codes::Bolt;
     if (Kernel::BaseClassOf(characterClass) != Kernel::CharacterClass::Elf)
         return 0;
-    const auto left = static_cast<std::int32_t>(static_cast<std::int16_t>(leftHandType));
-    const auto right = static_cast<std::int32_t>(static_cast<std::int16_t>(rightHandType));
-    std::optional<std::int32_t> ammo;
+    const Tables::ItemCode left = Tables::SignedItemCode(leftHandType);
+    const Tables::ItemCode right = Tables::SignedItemCode(rightHandType);
+    std::optional<Tables::ItemCode> ammo;
     if (IsBowCode(left))
         ammo = Arrows;
     else if (IsCrossbowOrLaterCode(right))
@@ -177,7 +172,7 @@ std::int32_t CountTheAmmo(std::uint8_t characterClass, std::uint16_t rightHandTy
     std::int32_t count = 0;
     for (const Kernel::ItemState& item : cells)
     {
-        if (static_cast<std::int16_t>(item.id) == *ammo && static_cast<std::int32_t>(item.occupied) > 0)
+        if (Tables::SignedItemCode(item.id) == *ammo && static_cast<std::int32_t>(item.occupied) > 0)
             ++count;
     }
     return count;
@@ -187,7 +182,7 @@ std::uint16_t MaxDurability(const Kernel::ItemState& item, Tables::ItemRecord re
 {
     constexpr std::uint16_t AncientBonus = 0x14;
     constexpr std::uint16_t ExcellentBonus = 0xf;
-    const auto type = static_cast<std::int16_t>(item.id);
+    const Tables::ItemCode type = Tables::SignedItemCode(item.id);
     const bool staff = IsCodeIn(ItemGroup::Staffs, type);
     auto durability = std::uint16_t{staff ? record.StaffDurability() : record.Durability()};
     for (int step = 0; step < level; ++step)

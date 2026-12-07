@@ -24,6 +24,7 @@
 #include "Effects/GameModelEffects.h"
 #include "Effects/ModelEffects.h"
 #include "Particles/ParticleOwner.h"
+#include "Tables/ModelSlot.h"
 #include "Terrain/DynamicWorldLight.h"
 
 #include <glm/ext/vector_float2.hpp>
@@ -117,7 +118,7 @@ Core::Expected<void, std::string> PoseTheMeteor(const Effects::ModelEffect& effe
         carry.bones.resize(skeleton.bones.size(), Math::BoneTransform(0.0f));
     if (skeleton.actions.empty())
         return {};
-    const auto type = static_cast<std::uint16_t>(effect.type);
+    const Tables::ModelSlot type{static_cast<std::uint16_t>(effect.type)};
     Kernel::SharedModelPlacement placement = world.ModelPlacement(type);
     if (placement.action >= skeleton.actions.size())
     {
@@ -142,7 +143,7 @@ Core::Expected<void, std::string> PoseTheMeteor(const Effects::ModelEffect& effe
         key = 0;
     if (faunaModels == nullptr)
         return Core::Unexpected(std::string("0x4eb860: no fauna models (0x5769ad8) for the meteor"));
-    faunaModels->RecordAnimation(type, effect.animation.frame, key);
+    faunaModels->RecordAnimation(Tables::Word(type), effect.animation.frame, key);
     return {};
 }
 
@@ -290,12 +291,12 @@ Core::Expected<bool, std::string> DrawTheMeteorBody(Render::ModelBatch& batch, c
     {
         // 0x443598..0x4435d4: the effect's U and V in both.
         pass.state.blendMesh = -1;
-        if (auto drawn = Actors::Drawing::DrawItemMeshPass(batch, models, pass, frameClock, meshes, 0, BodyFlags);
+        if (auto drawn = Actors::Drawing::DrawMeshPass(batch, models, pass, frameClock, meshes, 0, BodyFlags);
             !drawn.HasValue())
             return Core::Unexpected("0x4435b2: " + drawn.Error());
         pass.state.blendMesh = 0;
         if (auto drawn =
-                Actors::Drawing::DrawItemMeshPass(batch, models, pass, frameClock, meshes, 0, BodyFlags, RockTexture);
+                Actors::Drawing::DrawMeshPass(batch, models, pass, frameClock, meshes, 0, BodyFlags, RockTexture);
             !drawn.HasValue())
             return Core::Unexpected("0x4435d4: " + drawn.Error());
         return true;
@@ -311,7 +312,7 @@ Core::Expected<bool, std::string> DrawTheMeteorBody(Render::ModelBatch& batch, c
     effect.objectState.uv.x = F32(*sway);
     pass.state.blendMesh = 0;
     pass.state.uv.x = effect.objectState.uv.x;
-    if (auto drawn = Actors::Drawing::DrawItemMeshPass(batch, models, pass, frameClock, meshes, 0, BodyFlags);
+    if (auto drawn = Actors::Drawing::DrawMeshPass(batch, models, pass, frameClock, meshes, 0, BodyFlags);
         !drawn.HasValue())
         return Core::Unexpected("0x443636: " + drawn.Error());
     effect.objectState.uv.x = 1.0f; // 0x44363d

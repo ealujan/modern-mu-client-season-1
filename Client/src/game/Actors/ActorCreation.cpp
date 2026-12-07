@@ -7,6 +7,7 @@
 #include "Kernel/HelperTable.h"
 #include "Kernel/NamedBone.h"
 #include "Kernel/WorldState.h"
+#include "Tables/ModelSlot.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -36,8 +37,8 @@ void NameABone(Kernel::WorldState& world, std::size_t actor, std::string_view na
     world.NamedBones().push_back({actor, std::string(name), bone});
 }
 
-Core::Expected<std::size_t, std::string> CreateActor(Kernel::WorldState& world, std::int32_t key, std::uint16_t type,
-                                                     const ActorPlacement& placement,
+Core::Expected<std::size_t, std::string> CreateActor(Kernel::WorldState& world, std::int32_t key,
+                                                     Tables::ModelSlot type, const ActorPlacement& placement,
                                                      const ActorConstructionContext& context, Models::ClothWorld& cloth)
 {
     const auto actors = world.Actors();

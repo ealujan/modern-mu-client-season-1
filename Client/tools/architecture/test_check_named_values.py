@@ -313,6 +313,37 @@ class CheckNamedValuesTest(unittest.TestCase):
         self.assertIn('Scenes/Two.cpp:1: number', output)
         self.assertIn('0x3dcccccd', output)
 
+    def test_type_rule_finds_a_typed_value_whatever_its_name(self):
+        self.spaces[4] = 'item-model\tgame/Assets\ttype=(?:Tables::)?ModelSlot;name=.*ItemModel\tsingle-definition\t'
+        self.source('Assets/ModelIds.h', 'inline constexpr Tables::ModelSlot DarkHorseModel{0xbf};\n')
+        self.source('Scenes/One.cpp', 'constexpr Tables::ModelSlot RiddenHelper{0xbf};\n')
+        code, output = self.run_check()
+        self.assertEqual(code, 1, output)
+        self.assertIn('Scenes/One.cpp:1: item-model 0xbf (RiddenHelper): this value is already defined', output)
+
+    def test_name_rule_still_finds_an_integer_definition(self):
+        self.spaces[4] = 'item-model\tgame/Assets\ttype=(?:Tables::)?ModelSlot;name=.*ItemModel\tsingle-definition\t'
+        self.source('Assets/ModelIds.h', 'inline constexpr Tables::ModelSlot FirstItemModel{0x212};\n')
+        self.source('Scenes/One.cpp', 'constexpr int OtherItemModel = 0x212;\n')
+        code, output = self.run_check()
+        self.assertEqual(code, 1, output)
+        self.assertIn('Scenes/One.cpp:1: item-model 0x212 (OtherItemModel):', output)
+
+    def test_values_bound_applies_to_both_rules(self):
+        self.spaces[4] = ('item-model\tgame/Assets\ttype=(?:Tables::)?ModelSlot;name=.*ItemModel;values=0..0x1000'
+                          '\tsingle-definition\t')
+        for file in ('One', 'Two'):
+            self.source(f'Scenes/{file}.cpp', 'constexpr Tables::ModelSlot NoModel{-1};\n'
+                        'constexpr int LastItemModel = 0x2000;\n')
+        self.assert_clean()
+
+    def test_a_rule_given_twice_or_with_a_literal_fails(self):
+        for match in ('name=.*A;name=.*B', 'literal=^A;name=.*B'):
+            self.spaces[4] = f'item-model\tgame/Assets\t{match}\tsingle-definition\t'
+            code, output = self.run_check()
+            self.assertEqual(code, 1, output)
+            self.assertIn('invalid match for item-model', output)
+
     def test_bit_patterns_keep_widened_values_distinct(self):
         self.spaces.append('number\tengine/Math\tname=.*Tenth\tsingle-definition\t')
         self.source('Scenes/One.cpp', 'constexpr float Tenth = std::bit_cast<float>(0x3dcccccdu);\n')

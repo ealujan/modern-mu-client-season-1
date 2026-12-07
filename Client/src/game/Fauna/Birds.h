@@ -1,6 +1,7 @@
 #pragma once
 
 #include "GameApi.h"
+#include "Tables/ModelSlot.h"
 
 #include <glm/ext/vector_float3.hpp>
 
@@ -62,5 +63,5 @@ GAME_API void FinishOrdinaryBirdMotion(const BirdStepTail& bird, const Maps::Map
 // Color of the AE/BC cases after the render. BC must call it after its first transform and reuse the result for both
 // sprites, without another draw or reinitialization between them. Other types: nullopt without consuming RNG; does
 // not represent the rest of the drawing or its effects.
-[[nodiscard]] GAME_API std::optional<glm::vec3> BirdGlowLight(std::int16_t model, Crt::CrtRandom& random);
+[[nodiscard]] GAME_API std::optional<glm::vec3> BirdGlowLight(Tables::ModelSlot model, Crt::CrtRandom& random);
 } // namespace Client::Fauna

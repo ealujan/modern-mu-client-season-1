@@ -1,6 +1,7 @@
 #include "Joints/FaunaJointCreation.h"
 
 #include "Core/Expected.h"
+#include "Tables/ModelSlot.h"
 #include "Crt/CrtRandom.h"
 #include "Math/X87.h"
 #include "Render/ModelBatch.h"
@@ -265,7 +266,7 @@ TEST(LightningJointsTest, TheRedBoltSitsOnTheSharedModelOfItsOwner)
     owner.type = 0x1a5;
     auto world = std::make_unique<Client::Kernel::WorldState>();
     const glm::vec3 origin{700.25f, 800.5f, 900.75f};
-    world->PlaceModel(owner.type, {.scale = 1.5f, .origin = origin});
+    world->PlaceModel(Client::Tables::ModelSlot{owner.type}, {.scale = 1.5f, .origin = origin});
     // Start y minus target y: 40 (< 50 · 1.5, arrives), −500 (arrives: no absolute value), 75 (50 · 1.5 = 75 exactly:
     // with 0x536d71's strict > it does not arrive in that segment) and 80 (does not arrive). With an owner, the
     // creation does not copy the second point (0x530942 jumps to 0x530957): the target is the slot's old one, (0, 0,

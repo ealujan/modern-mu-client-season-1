@@ -32,6 +32,7 @@
 #include "Tables/TextIndex.h"
 
 #include <algorithm>
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <format>
@@ -106,8 +107,8 @@ constexpr std::uint32_t AgilityBonusFlag = 0x400;
 constexpr std::uint32_t LevelBonusFlag = 0x2000000;
 
 // The four class 3 armors that count as a set without a helm (0x5efae2..0x5efb03).
-constexpr std::int32_t GladiatorSetArmors[] = {Codes::StormCrowArmor, Codes::ThunderHawkArmor, Codes::HurricaneArmor,
-                                               Codes::VolcanoArmor};
+constexpr std::array<Tables::ItemCode, 4> GladiatorSetArmors{Codes::StormCrowArmor, Codes::ThunderHawkArmor,
+                                                             Codes::HurricaneArmor, Codes::VolcanoArmor};
 
 // 0x5ee2e0's sprintfs on a Text.bmd text (Q-C590).
 using Crt::Sprintf;
@@ -410,7 +411,7 @@ bool TheArmorIsOneSet(Window& window)
     if (window.heroClass == CharacterClass::MagicGladiator)
     {
         const std::int32_t armor = TypeOf(own.equipment[3]);
-        if (std::ranges::find(GladiatorSetArmors, armor) == std::end(GladiatorSetArmors))
+        if (std::ranges::find(GladiatorSetArmors, Tables::ItemCode{armor}) == GladiatorSetArmors.end())
             return false;
         reference = armor % 512;
     }
@@ -564,7 +565,7 @@ Core::Expected<void, std::string> DrawTheMagic(Window& window)
     // 0x5f054d..0x5f0571: with a staff (0xa00 to 0xbff) or types 0x1f, 0x17 and 0x15 in the right hand, the addition of
     // its byte +0x16 by what is left of its durability (0x54ee00 on Item.bmd's byte +0x2e, not +0x2d).
     const Kernel::ItemState& right = own.equipment[0];
-    const std::int32_t type = TypeOf(right);
+    const Tables::ItemCode type = Tables::SignedItemCode(right.id);
     std::string text;
     if (IsCodeIn(ItemGroup::Staffs, type) || type == Codes::RuneBlade || type == Codes::ExplosionBlade ||
         type == Codes::DarkReignBlade)

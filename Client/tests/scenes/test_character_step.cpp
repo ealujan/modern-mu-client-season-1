@@ -11,6 +11,7 @@
 #include "Tables/PlayerBones.h"
 #include "Tables/PlayerModels.h"
 #include "Tables/ItemTable.h"
+#include "Tables/ModelSlot.h"
 #include "Data/Terrain/TerrainAttributes.h"
 #include "Data/Terrain/TerrainGrid.h"
 #include "Data/Terrain/TerrainHeights.h"
@@ -2479,7 +2480,7 @@ TEST(CharacterStepTest, TheExitsOf508ba0BeforeTheCell)
         std::string_view cut;
         int draws;
     };
-    constexpr std::uint16_t Player = Client::Tables::PlayerSkeletonModel;
+    constexpr std::uint16_t Player = Client::Tables::Word(Client::Tables::PlayerSkeletonModel);
     for (const Case& probe :
          {Case{"se muere", Player, 1, 0, FrameSkillCut, WallDraws + BodyDraws + SkillReadDraws + FrameSkillDraws},
           Case{"se muere el 0x154", 0x154, 1, 0, "0x508e89", WallDraws},
@@ -2715,7 +2716,7 @@ TEST_F(GoldenCharacterStep, TheLoginStepsItsCharacter)
     SceneCharacters tested(m_dataRoot, LoginMap, 0);
     ActorState& login = tested.Place(2, Client::FrontEnd::LoginCharacterTransform().position);
     login.hands[0].model = LoginScepter;
-    login.hands[1].model = Client::FrontEnd::LoginRavenItem;
+    login.hands[1].model = Client::Tables::Word(Client::FrontEnd::LoginRavenItem);
     login.animation.action = Client::FrontEnd::LoginCharacterStandingAction;
     CrtRandom expected(Seed);
     CharacterHead head;

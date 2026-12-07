@@ -227,15 +227,16 @@ TEST(HudItemsTest, TheMaxDurabilityGrowsWithTheLevelAndTheOptions)
     item.flags1c = 3;
     EXPECT_EQ(MaxDurability(item, ItemRecord(record), 0), 35);
     item.flags1c = 0;
-    constexpr std::array<std::int16_t, 7> Excluded{Codes::DivineSwordOfArchangel,   Codes::DivineCrossbowOfArchangel,
-                                                   Codes::DivineStaffOfArchangel,   Codes::CapeOfLord,
-                                                   Codes::DivineScepterOfArchangel, Codes::WingsOfSpirit,
-                                                   Codes::WingsOfDarkness};
-    for (const std::int16_t excluded : Excluded)
+    constexpr std::array<Client::Tables::ItemCode, 7> Excluded{
+        Codes::DivineSwordOfArchangel,   Codes::DivineCrossbowOfArchangel,
+        Codes::DivineStaffOfArchangel,   Codes::CapeOfLord,
+        Codes::DivineScepterOfArchangel, Codes::WingsOfSpirit,
+        Codes::WingsOfDarkness};
+    for (const Client::Tables::ItemCode excluded : Excluded)
     {
-        item.id = static_cast<std::uint16_t>(excluded);
+        item.id = Client::Tables::Word(excluded);
         EXPECT_EQ(MaxDurability(item, ItemRecord(record), 0), excluded == Codes::DivineStaffOfArchangel ? 30 : 20)
-            << excluded;
+            << Number(excluded);
     }
 }
 

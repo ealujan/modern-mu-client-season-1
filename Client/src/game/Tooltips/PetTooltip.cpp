@@ -40,8 +40,8 @@ namespace Client::Tooltips
 namespace
 {
 // 0x4229b5..0x4229c1: the two types; with another, 0x422990 returns 0.
-constexpr std::uint16_t DarkHorseItem = static_cast<std::uint16_t>(Tables::ItemCodes::DarkHorse);
-constexpr std::uint16_t DarkRavenItem = static_cast<std::uint16_t>(Tables::ItemCodes::DarkRaven);
+constexpr Tables::ItemCode DarkHorseItem = Tables::ItemCodes::DarkHorse;
+constexpr Tables::ItemCode DarkRavenItem = Tables::ItemCodes::DarkRaven;
 
 // 0x4229da..0x4229e8: the request's key, ((y & 0xffff) << 16) | (x & 0xffff).
 constexpr std::uint32_t KeyMask = 0xffff;
@@ -163,13 +163,13 @@ Core::Expected<void, std::string> WriteTheLeadershipRequirement(Ui::GameHudConte
 Core::Expected<void, std::string> WriteTheOptions(Ui::GameHudContext& hud, TooltipWriter& lines,
                                                   Kernel::ItemState& item, std::int32_t& halves)
 {
-    const std::int32_t type = static_cast<std::int16_t>(item.id);
+    const Tables::ItemCode type = Tables::SignedItemCode(item.id);
     for (std::uint8_t i = 0; i < item.optionCount; ++i)
     {
         lines.At("0x423b06");
         if (lines.Failed())
             return Core::Unexpected(lines.Error());
-        if (item.id == DarkHorseItem)
+        if (Tables::ItemCode{item.id} == DarkHorseItem)
         {
             const std::uint8_t place = Items::DarkHorseOptionPlace(item);
             if (place >= Kernel::MaxItemOptions)
@@ -228,7 +228,8 @@ Core::Expected<void, std::string> WriteThePetPrice(Ui::GameHudContext& hud, Tool
         constexpr std::size_t PriceText = Texts::SellingPriceText;
         const Items::PetPriceLevels levels{.raven = pets[Protocol::Pets::DarkRavenPet].level,
                                            .horse = pets[Protocol::Pets::DarkHorsePet].level};
-        const std::uint32_t price = Items::PetBasePrice(item.id, levels) / SaleDivisor / PriceRounding * PriceRounding;
+        const std::uint32_t price =
+            Items::PetBasePrice(Tables::ItemCode{item.id}, levels) / SaleDivisor / PriceRounding * PriceRounding;
         lines.At("0x422a55");
         lines.PrintText(PriceText, std::string_view(Ui::FormatZen(price)));
         lines.Color(TooltipWhite);
@@ -337,11 +338,11 @@ void WriteTheHorseDefense(TooltipWriter& lines, std::int32_t level, std::int32_t
 Core::Expected<bool, std::string> DrawThePetTooltip(const ItemTooltipContext& context)
 {
     Kernel::ItemState& item = context.item;
-    if (item.id != DarkHorseItem && item.id != DarkRavenItem)
+    if (Tables::ItemCode{item.id} != DarkHorseItem && Tables::ItemCode{item.id} != DarkRavenItem)
         return false;
     Ui::GameHudContext& hud = context.hud;
     Kernel::WorldState& world = hud.world;
-    const bool horse = item.id == DarkHorseItem;
+    const bool horse = Tables::ItemCode{item.id} == DarkHorseItem;
     // 0x422a1a..0x422a2d and 0x423c7c..0x423c85: the pet's byte, 1 the horse and 0 the raven.
     const std::uint8_t pet = horse ? Protocol::Pets::DarkHorsePet : Protocol::Pets::DarkRavenPet;
     // 0x4229d4..0x422a12: another place, another type or another D+4 than the last request's.

@@ -8,6 +8,7 @@
 #include "Data/Models/Model.h"
 #include "Kernel/PlayerKey.h"
 #include "Tables/PlayerModels.h"
+#include "Tables/ModelSlot.h"
 #include "Protocol/Actors/Viewport.h"
 #include "Models/Cloth.h"
 #include "Math/HalfLifeMath.h"
@@ -78,7 +79,7 @@ public:
     }
     const Client::Models::Skeleton* SkeletonOf(Client::Models::ModelId model) const override
     {
-        return model.Value() == Client::Tables::PlayerSkeletonModel ? &player : nullptr;
+        return model == Client::Tables::ModelIdOf(Client::Tables::PlayerSkeletonModel) ? &player : nullptr;
     }
     std::span<const Client::Render::TextureSlot> MeshTextures(Client::Models::ModelId) const override
     {

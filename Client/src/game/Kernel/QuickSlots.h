@@ -12,8 +12,8 @@ namespace Client::Kernel
 // milestone 3), and the HUD's items read them (Items/HudItems.h).
 struct QuickSlots
 {
-    std::array<std::int32_t, 3> types{Tables::ItemCodes::Apple, Tables::ItemCodes::SmallManaPotion,
-                                      Tables::ItemCodes::Antidote};
+    std::array<std::int32_t, 3> types{Number(Tables::ItemCodes::Apple), Number(Tables::ItemCodes::SmallManaPotion),
+                                      Number(Tables::ItemCodes::Antidote)};
     std::array<std::int32_t, 3> levels{};
 };
 } // namespace Client::Kernel

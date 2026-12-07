@@ -7,6 +7,7 @@
 #include "Tables/PlayerModels.h"
 #include "Tables/DialogTable.h"
 #include "Tables/TextTable.h"
+#include "Tables/ModelSlot.h"
 #include "Protocol/Outgoing.h"
 #include "Protocol/Quests/Quest.h"
 #include "Models/Cloth.h"
@@ -58,7 +59,8 @@ struct Replies
     {
         world.SetHero(7);
         // 0x4ea030 and 0x4f2250 read the Player.bmd actions (the players of 0x513100).
-        models.Set(Client::Tables::PlayerSkeletonModel, {}, Client::Tests::PlayerActionsSkeleton(), {});
+        models.Set(Client::Tables::Word(Client::Tables::PlayerSkeletonModel), {},
+                   Client::Tests::PlayerActionsSkeleton(), {});
         Hero().alive = true;
         Hero().key = HeroKey;
         Other().alive = true;
@@ -365,7 +367,7 @@ TEST(QuestRepliesTest, TheClassChangeDressesAPlayerAndSetsTheAction)
 {
     auto tested = MakeReplies();
     auto& hero = tested->Hero();
-    hero.type = Client::Tables::PlayerSkeletonModel;
+    hero.type = Client::Tables::Word(Client::Tables::PlayerSkeletonModel);
     hero.characterClass = 1;
     hero.animation.action = 0x22;
     hero.position = {1000.0f, 2000.0f, 150.0f};
@@ -395,7 +397,7 @@ TEST(QuestRepliesTest, AClassPrizeWithoutPlayerBmdCutsBeforeTheClothes)
     auto tested = MakeReplies();
     tested->models.Clear();
     auto& hero = tested->Hero();
-    hero.type = Client::Tables::PlayerSkeletonModel;
+    hero.type = Client::Tables::Word(Client::Tables::PlayerSkeletonModel);
     hero.animation.action = 0x22;
     hero.body[0].model = 0x2212;
     const auto applied = Client::Quests::In::ApplyQuestResult(

@@ -25,30 +25,20 @@ namespace Client::Player
 namespace
 {
 namespace Codes = Tables::ItemCodes;
+using Tables::FirstCodeOf;
 using Tables::IsBowCode;
 using Tables::IsCodeIn;
 using Tables::IsCrossbowCode;
 using Tables::ItemGroup;
 using Tables::LastCodeOf;
 
-// An item's type as the original reads it: a signed short.
-std::int32_t TypeOf(const Kernel::ItemState& item)
-{
-    return static_cast<std::int16_t>(item.id);
-}
-
-bool InClosedRange(std::int32_t type, std::int32_t first, std::int32_t last)
-{
-    return type >= first && type <= last;
-}
-
 // 0x5b8cb2..0x5b8d12: with the right hand in one of those three ranges, the first pair; otherwise the second, with the
 // left in its own, the right empty or from 0xa00 to 0xbff.
-bool UsesSecondPair(std::int32_t right, std::int32_t left)
+bool UsesSecondPair(Tables::ItemCode right, Tables::ItemCode left)
 {
     if (IsCrossbowCode(right))
         return false;
-    return IsBowCode(left) || right == -1 || IsCodeIn(ItemGroup::Staffs, right);
+    return IsBowCode(left) || right == Tables::SignedNoItem || IsCodeIn(ItemGroup::Staffs, right);
 }
 
 // An arrow's or a bolt's level, (+4 & 0x78) at 8 or more.
@@ -101,8 +91,9 @@ OwnAttackDamage AttackDamageOf(const Kernel::OwnCharacterRecord& own, Kernel::Ch
         else if (held.slot78a6758 == 1)
             leftItem = &held.item7879f80;
     }
-    const std::int32_t right = TypeOf(*rightItem);
-    const std::int32_t left = TypeOf(*leftItem);
+    // The types as the original reads them: signed shorts.
+    const Tables::ItemCode right = Tables::SignedItemCode(rightItem->id);
+    const Tables::ItemCode left = Tables::SignedItemCode(leftItem->id);
     OwnAttackDamage damage;
     if (UsesSecondPair(right, left))
     {
@@ -116,8 +107,8 @@ OwnAttackDamage AttackDamageOf(const Kernel::OwnCharacterRecord& own, Kernel::Ch
     }
     if (heroClass == Kernel::CharacterClass::DarkKnight || heroClass == Kernel::CharacterClass::MagicGladiator)
     {
-        if (InClosedRange(left, 0, LastCodeOf(ItemGroup::Staffs)) &&
-            InClosedRange(right, 0, LastCodeOf(ItemGroup::Staffs)))
+        if (InClosedRange(left, FirstCodeOf(ItemGroup::Swords), LastCodeOf(ItemGroup::Staffs)) &&
+            InClosedRange(right, FirstCodeOf(ItemGroup::Swords), LastCodeOf(ItemGroup::Staffs)))
         {
             damage.highlighted = true;
             damage.min = FiftyFivePercent(own.word50) + FiftyFivePercent(own.word54);

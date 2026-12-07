@@ -4,6 +4,7 @@
 
 #include "Core/Expected.h"
 #include "Maps/MapId.h"
+#include "Tables/ModelSlot.h"
 #include "Tables/PlayerModels.h"
 #include "Kernel/CharacterAppearance.h"
 #include "Protocol/FrontEnd/CharacterList.h"
@@ -33,8 +34,8 @@ namespace
 {
 namespace ItemModels = Tables::ItemModels;
 
-constexpr std::uint16_t Raven = static_cast<std::uint16_t>(ItemModels::DarkRaven);
-constexpr std::uint16_t HeightOffsetPet = static_cast<std::uint16_t>(ItemModels::HornOfDinorant);
+constexpr Tables::ModelSlot Raven = ItemModels::DarkRaven;
+constexpr Tables::ModelSlot HeightOffsetPet = ItemModels::HornOfDinorant;
 constexpr float CharacterOwnLight = 0.3f;
 
 void PutAppearance(Kernel::ActorState& actor, const Kernel::CharacterAppearance& appearance)
@@ -74,7 +75,7 @@ void PutAppearance(Kernel::ActorState& actor, const Kernel::CharacterAppearance&
     }
     actor.wings.model = appearance.wings.value_or(Kernel::NoItemModel);
     actor.pet.model = appearance.pet.value_or(Kernel::NoItemModel);
-    actor.previousHad1c15 = actor.pet.model == HeightOffsetPet;
+    actor.previousHad1c15 = Tables::ModelSlot{actor.pet.model} == HeightOffsetPet;
 }
 
 Core::Expected<void, std::string> EquipSelectionActor(Kernel::WorldState& world, Kernel::ActorState& actor,
@@ -85,7 +86,7 @@ Core::Expected<void, std::string> EquipSelectionActor(Kernel::WorldState& world,
     const auto appearance = Kernel::AppearanceOf(actor.characterClass, 0, entry.equipment);
     actor.hands[0].model = appearance.rightHand ? appearance.rightHand->model : Kernel::NoItemModel;
     actor.hands[1].model = appearance.leftHand ? appearance.leftHand->model : Kernel::NoItemModel;
-    if (actor.hands[1].model == Raven &&
+    if (Tables::ModelSlot{actor.hands[1].model} == Raven &&
         (construction.map < Maps::FirstChaosCastleMap || construction.map > Maps::LastChaosCastleMap))
     {
         constexpr float CellCentre = 50.0f;

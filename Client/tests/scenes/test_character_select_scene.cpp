@@ -40,6 +40,7 @@
 #include "Particles/PortableParticleTrigonometry.h"
 #include "Particles/SelectionParticleKernels.h"
 #include "Tables/GameData.h"
+#include "Tables/ModelSlot.h"
 #include "Camera/SceneCameras.h"
 #include "Scenes/SceneContext.h"
 #include "Kernel/SceneId.h"
@@ -216,12 +217,12 @@ public:
         {
             return &m_body;
         }
-        if (m_withRaven && model.Value() == Client::Pets::DarkSpiritModel)
+        if (m_withRaven && model == Client::Tables::ModelIdOf(Client::Pets::DarkSpiritModel))
         {
             return &m_body;
         }
-        if (m_withHelpers &&
-            (model.Value() == Client::Pets::UniriaModel || model.Value() == Client::Pets::DinorantModel))
+        if (m_withHelpers && (model == Client::Tables::ModelIdOf(Client::Pets::UniriaModel) ||
+                              model == Client::Tables::ModelIdOf(Client::Pets::DinorantModel)))
         {
             return &m_body;
         }
@@ -1923,7 +1924,7 @@ TEST(CharacterSelectSceneTest, ASelectionHelperRunsItsBodyWithoutTheGameGuard)
     auto& helpers = world.Helpers();
     helpers[0].horse.alpha = 0.5f;
     helpers[1].alive = true;
-    helpers[1].type = Client::Pets::UniriaModel;
+    helpers[1].type = Client::Tables::Word(Client::Pets::UniriaModel);
     helpers[1].rider = 0;
     ASSERT_FALSE(world.Actors()[0].alive);
 
@@ -1958,7 +1959,7 @@ TEST(CharacterSelectSceneTest, TheSelectionDrawsTheUniriaOfItsCharacter)
     ASSERT_FALSE(tested.scene->Failure()) << *tested.scene->Failure();
     auto& uniria = world.Helpers()[1];
     uniria.alive = true;
-    uniria.type = Client::Pets::UniriaModel;
+    uniria.type = Client::Tables::Word(Client::Pets::UniriaModel);
     uniria.rider = 0;
     uniria.scale = 0.9f;
     uniria.horse.alpha = 1.0f;
@@ -2964,7 +2965,7 @@ TEST(CharacterSelectSceneTest, TheBodyGoesToItsOwnBonesAndNeverToTheGlobalPose)
 
     static_cast<void>(tested.Frame());
 
-    EXPECT_FALSE(world.PoseCarry().models.contains(Client::Tables::PlayerSkeletonModel));
+    EXPECT_FALSE(world.PoseCarry().models.contains(Client::Tables::Word(Client::Tables::PlayerSkeletonModel)));
     EXPECT_TRUE(world.PoseCarry().models.contains(std::uint16_t{0x1a12}));
     // Q-C412: the last one of the list leaves its scale and its position in Player.bmd's shared model.
     EXPECT_EQ(world.PlayerModel().scale, world.Actors()[3].scale);
@@ -2978,7 +2979,7 @@ TEST(CharacterSelectSceneTest, TheBodyGoesToItsOwnBonesAndNeverToTheGlobalPose)
 
     static_cast<void>(tested.Frame());
 
-    EXPECT_FALSE(world.PoseCarry().models.contains(Client::Tables::PlayerSkeletonModel));
+    EXPECT_FALSE(world.PoseCarry().models.contains(Client::Tables::Word(Client::Tables::PlayerSkeletonModel)));
     for (const std::size_t slot : Slots)
         EXPECT_NE(world.Actors()[slot].bodyPose[0][3], glm::vec3(7, 8, 9));
     EXPECT_EQ(tested.scene->Failure(), std::nullopt);
@@ -2990,7 +2991,7 @@ TEST(CharacterSelectSceneTest, TheBodyGoesToItsOwnBonesAndNeverToTheGlobalPose)
 TEST(CharacterSelectSceneTest, TheShadowsOfTheListPlaceTheSharedShadowModel)
 {
     using Client::Models::OriginalFrameTime;
-    constexpr std::uint16_t Shadow = Client::Tables::PlayerShadowModel;
+    constexpr Client::Tables::ModelSlot Shadow = Client::Tables::PlayerShadowModel;
     auto world = std::make_unique<Client::Kernel::WorldState>();
     Client::FrontEnd::SelectionState selection(*world, world->States().guild);
     Client::Models::ClothWorld cloth;
@@ -3119,14 +3120,14 @@ TEST(CharacterSelectSceneTest, TheRavenOfALordInTheListIsDrawnAfterHim)
     lord.equipment[4] = 3;
     ASSERT_NO_FATAL_FAILURE(tested.ReachTheChoiceWith({lord}));
     ASSERT_TRUE(world.Actors()[4].darkSpirit.has_value());
-    ASSERT_FALSE(world.PoseCarry().models.contains(Client::Pets::DarkSpiritModel));
+    ASSERT_FALSE(world.PoseCarry().models.contains(Client::Tables::Word(Client::Pets::DarkSpiritModel)));
     // It spawns at the center of cell (0, 0), out of view, and flies toward its owner: here it has arrived.
     world.Actors()[4].darkSpirit->position = world.Actors()[4].position + glm::vec3(0.0f, 0.0f, 250.0f);
 
     static_cast<void>(tested.Frame());
 
     ASSERT_FALSE(tested.scene->Failure().has_value()) << *tested.scene->Failure();
-    EXPECT_TRUE(world.PoseCarry().models.contains(Client::Pets::DarkSpiritModel));
+    EXPECT_TRUE(world.PoseCarry().models.contains(Client::Tables::Word(Client::Pets::DarkSpiritModel)));
     EXPECT_FALSE(world.Actors()[4].darkSpirit->pose.empty());
 }
 

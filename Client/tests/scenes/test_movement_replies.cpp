@@ -9,6 +9,7 @@
 #include "Core/Log.h"
 #include "Data/Models/Model.h"
 #include "Tables/PlayerModels.h"
+#include "Tables/ModelSlot.h"
 #include "Data/Terrain/TerrainAttributes.h"
 #include "Data/Terrain/TerrainGrid.h"
 #include "Kernel/PlayerKey.h"
@@ -59,7 +60,7 @@ public:
     }
     const Client::Models::Skeleton* SkeletonOf(Client::Models::ModelId model) const override
     {
-        if (model.Value() == 0x186 || model.Value() == Client::Tables::PlayerSkeletonModel)
+        if (model.Value() == 0x186 || model == Client::Tables::ModelIdOf(Client::Tables::PlayerSkeletonModel))
             return &skeleton;
         return model.Value() == 0x154 ? &transformed : nullptr;
     }
@@ -81,11 +82,12 @@ struct Replies
 {
     Replies()
     {
-        models.Set(Client::Tables::PlayerSkeletonModel, {}, Client::Tests::PlayerActionsSkeleton(), {});
+        models.Set(Client::Tables::Word(Client::Tables::PlayerSkeletonModel), {},
+                   Client::Tests::PlayerActionsSkeleton(), {});
         world.SetHero(7);
         Hero().alive = true;
         Hero().key = PlayerKey;
-        Hero().type = Client::Tables::PlayerSkeletonModel;
+        Hero().type = Client::Tables::Word(Client::Tables::PlayerSkeletonModel);
         Hero().pet.model = Client::Kernel::NoItemModel;
     }
     Client::Kernel::ActorState& Hero()

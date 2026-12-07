@@ -8,6 +8,7 @@
 #include "Kernel/PoseBuffer.h"
 #include "Joints/FaunaJointCreation.h"
 #include "Assets/FaunaModels.h"
+#include "Tables/ModelSlot.h"
 #include "WorldObjects/WorldObjectsState.h"
 
 #include "Maps/MapId.h"
@@ -1038,7 +1039,7 @@ StageResult LoginScene::StepTheObjects(StepFrame& /*step*/)
 // that has not finished yet).
 StageResult LoginScene::StepTheHorse(StepFrame& /*step*/)
 {
-    if (const Models::Skeleton* horse = m_models.SkeletonOf(Models::ModelId{Pets::DarkHorseModel}))
+    if (const Models::Skeleton* horse = m_models.SkeletonOf(Tables::ModelIdOf(Pets::DarkHorseModel)))
     {
         // The breath reads the previous draw's pose: the horse from before this step (in 0x444010, 0x4ec200's advance
         // runs after the breath; the action it looks at is this step's).
@@ -1099,7 +1100,7 @@ StageResult LoginScene::StepTheCharacters(StepFrame& /*step*/)
                                 .scene = Kernel::SceneId::Login,
                                 .playerSkeleton = m_models.SkeletonOf(Tables::PlayerSkeletonModelId),
                                 .terrain = m_terrain.Terrain(),
-                                .darkSpiritSkeleton = m_models.SkeletonOf(Models::ModelId{Pets::DarkSpiritModel}),
+                                .darkSpiritSkeleton = m_models.SkeletonOf(Tables::ModelIdOf(Pets::DarkSpiritModel)),
                                 .particles = &CharacterWorld().Particles(),
                                 .worldClock = clock,
                                 .stepCounter = &cloth,
@@ -1143,9 +1144,9 @@ Effects::ModelEffectStepServices LoginScene::ModelEffectServices(Kernel::WorldSt
     const auto sound = [&world](Audio::SoundId id) { world.RequestSound(id); };
     const auto publishAction = [&world](std::uint16_t type, std::uint8_t action)
     {
-        auto placement = world.ModelPlacement(type);
+        auto placement = world.ModelPlacement(Tables::ModelSlot{type});
         placement.action = action;
-        world.PlaceModel(type, placement);
+        world.PlaceModel(Tables::ModelSlot{type}, placement);
     };
     // What 0x5208a0 reads outside the effect, as in the game: the joints an effect drops (0x530860) go to the world's
     // table, which the login steps (0x53c670, StepTheJoints) and draws (0x53c6a0(0), DrawTheJoints).
@@ -2022,13 +2023,14 @@ StageResult LoginScene::DrawTheCharacters(DrawFrame& draw)
     // (0x68b181c).
     draw.character.poseBones = [&actor, carry = draw.carry](std::uint16_t model)
     {
-        return model == Tables::PlayerSkeletonModel ? std::span<const Math::BoneTransform>(actor.bodyPose)
-                                                    : std::span<const Math::BoneTransform>(carry->bones);
+        return Tables::ModelSlot{model} == Tables::PlayerSkeletonModel
+                   ? std::span<const Math::BoneTransform>(actor.bodyPose)
+                   : std::span<const Math::BoneTransform>(carry->bones);
     };
     draw.character.onPose = [this, carry = draw.carry](std::uint16_t model, std::span<const Math::BoneTransform> bones,
                                                        const Models::ObjectTransform& transform, bool translated)
     {
-        if (model == Tables::PlayerSkeletonModel)
+        if (Tables::ModelSlot{model} == Tables::PlayerSkeletonModel)
             return;
         if (auto result = Actors::Drawing::PublishPoseRaw(*carry, m_models, model, bones, transform, translated);
             !result.HasValue())

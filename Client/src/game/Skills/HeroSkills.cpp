@@ -7,6 +7,7 @@
 #include "Crt/CrtRandom.h"
 #include "Kernel/MouseState.h"
 #include "Kernel/CharacterClass.h"
+#include "Tables/ModelSlot.h"
 #include "Tables/SkillTable.h"
 #include "Maps/MapId.h"
 #include "Protocol/Pets/PetOrders.h"
@@ -49,7 +50,6 @@ using Tables::ItemGroup;
 constexpr std::uint32_t FrozenHeroFlag = 0x1000;
 constexpr std::uint32_t HiddenHeroFlag = 0x4000;
 constexpr std::uint32_t PartySkillFlag = 0x200;
-constexpr std::uint16_t PlayerType = Tables::PlayerSkeletonModel;
 constexpr float TeleportFade = 0.1f;
 constexpr float SecondsPerMillisecond = std::bit_cast<float>(std::uint32_t{0x3a83126f}); // [0x6ba128], 0.001
 constexpr double MaximumHoldSeconds = 3600.0;                                            // [0x6ba43c]
@@ -136,7 +136,7 @@ enum class ActionGate : std::uint8_t
 ActionGate GateOfTheAction(const Kernel::ActorState& hero)
 {
     const std::uint8_t action = hero.animation.action;
-    if (hero.type != PlayerType)
+    if (!Tables::IsPlayerType(hero.type))
         return action > 1 ? ActionGate::Stops : ActionGate::Passes;
     if (InClosedRange(action, 1, 0xc) || action == 0x8a || action == 0x44 || action == 0x48 || action == 0x4a ||
         InClosedRange(action, 0x76, 0x79))
@@ -146,7 +146,7 @@ ActionGate GateOfTheAction(const Kernel::ActorState& hero)
 
 bool Mounted(const Kernel::ActorState& hero)
 {
-    const std::uint16_t model = hero.pet.model;
+    const Tables::ModelSlot model{hero.pet.model};
     return model == ItemModels::HornOfUnilia || model == ItemModels::HornOfDinorant || model == ItemModels::DarkHorse ||
            model == ItemModels::HornOfDoom;
 }
@@ -240,7 +240,7 @@ Core::Expected<bool, std::string> UseTheWeaponSkill(Kernel::ActorState& hero, co
                                                     const HeroSkillContext& context)
 {
     const std::uint8_t action = hero.animation.action;
-    if (hero.type == PlayerType)
+    if (Tables::IsPlayerType(hero.type))
     {
         if (action == 0x98 || InClosedRange(action, 0x38, 0x3b) || action == 0x8d)
             return false;
@@ -256,7 +256,7 @@ Core::Expected<bool, std::string> UseTheWeaponSkill(Kernel::ActorState& hero, co
     }
     // 0x5599db..0x559afa: the listed skills and the types of the published hero's right weapon (+0x2b8, MOVSX).
     const Kernel::ActorState& published = context.world.Hero();
-    const auto right = static_cast<std::int32_t>(static_cast<std::int16_t>(published.hands[0].model));
+    const Tables::ModelSlot right = Tables::SignedModelSlot(published.hands[0].model);
     bool special = false;
     switch (skill)
     {
@@ -268,20 +268,21 @@ Core::Expected<bool, std::string> UseTheWeaponSkill(Kernel::ActorState& hero, co
         special = true;
         break;
     case 0x2b:
-        if (hero.type != PlayerType || right == -1 || IsModelIn(ItemGroup::Staffs, right))
+        if (!Tables::IsPlayerType(hero.type) || right == Tables::SignedNoModel || IsModelIn(ItemGroup::Staffs, right))
             return false;
         special = true;
         break;
     case 0x2f:
         if (Mounted(published))
         {
-            if (hero.type != PlayerType || right == -1 || !IsModelIn(ItemGroup::Spears, right))
+            if (!Tables::IsPlayerType(hero.type) || right == Tables::SignedNoModel ||
+                !IsModelIn(ItemGroup::Spears, right))
                 return false;
             special = true;
         }
         break;
     case 0x39:
-        if (right < 0x212 || right >= 0x412)
+        if (Number(right) < 0x212 || Number(right) >= 0x412)
             return false;
         special = true;
         break;

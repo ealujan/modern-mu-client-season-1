@@ -5,6 +5,7 @@
 #include "Actors/ActorActions.h"
 #include "Kernel/ActorSearch.h"
 #include "Core/Expected.h"
+#include "Tables/ModelSlot.h"
 #include "Tables/PlayerModels.h"
 #include "Network/PacketWriter.h"
 #include "Protocol/Movement/Movement.h"
@@ -70,7 +71,7 @@ Result KnockDownTheHero(const glm::vec3& point, float radius, const Kernel::Worl
     constexpr std::uint8_t Knockdown = 137;
     if (hero.animation.action == Knockdown || !InRange(point, hero.position, radius))
         return {};
-    const bool fenrir = hero.pet.model == ItemModels::HornOfDoom;
+    const bool fenrir = Tables::ModelSlot{hero.pet.model} == ItemModels::HornOfDoom;
     if (auto set =
             Actors::SetMonsterAction(hero, fenrir ? Actors::FenrirHitActionOf(hero) : Knockdown, 0x4295f0, resources);
         !set.HasValue())
@@ -89,8 +90,8 @@ Result KnockDownTheActors(const glm::vec3& point, float radius, const Kernel::Wo
     for (std::size_t slot = 0; slot < 400; ++slot)
     {
         auto& actor = actors[slot];
-        if (!actor.alive || actor.kind != 0x80 || actor.type != Tables::PlayerSkeletonModel ||
-            actor.animation.action == 137 || !InRange(point, actor.position, radius))
+        if (!actor.alive || actor.kind != 0x80 || !Tables::IsPlayerType(actor.type) || actor.animation.action == 137 ||
+            !InRange(point, actor.position, radius))
             continue;
         if (auto set = Actors::SetMonsterAction(actor, 137, 0x429e40, resources); !set.HasValue())
             return set;

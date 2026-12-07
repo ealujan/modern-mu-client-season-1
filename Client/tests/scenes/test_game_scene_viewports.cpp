@@ -20,6 +20,7 @@
 #include "Kernel/ActorState.h"
 #include "Session/IWorldEntryPublisher.h"
 #include "Tables/GameData.h"
+#include "Tables/ModelSlot.h"
 #include "Assets/GameModels.h"
 #include "Kernel/OwnCharacterRecord.h"
 #include "Kernel/OwnInventory.h"
@@ -221,7 +222,7 @@ protected:
         ASSERT_EQ(publisher.calls, 1);
         ASSERT_EQ(m_world.HeroIndex(), static_cast<std::size_t>(m_world.HeroSlot()));
         // The actor comes from 0x511290/0x512a30; the double only provides Player.bmd's 205 actions.
-        ASSERT_EQ(Hero().type, Client::Tables::PlayerSkeletonModel);
+        ASSERT_EQ(Hero().type, Client::Tables::Word(Client::Tables::PlayerSkeletonModel));
         ASSERT_EQ(Hero().word376, 0xffff);
         ASSERT_TRUE(Hero().alive);
         EXPECT_EQ(Hero().position.x, static_cast<float>(entry.x) * 100.0f + 50.0f);
