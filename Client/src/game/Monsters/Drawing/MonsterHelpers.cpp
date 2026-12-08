@@ -544,6 +544,9 @@ Result DrawThe1a5(MonsterHelperPass& pass)
 
 // [ebp−0x18] (0x442107): the particles' light, (0.4, 1, 0.7).
 constexpr glm::vec3 PoisonLight{0.4f, 1.0f, 0.7f};
+// [ebp−0x24] when the first rand() % 2 is 1, which this call did not write: the int64 of the row that 0x50cc55's
+// 0x5f99e0 left through _ftol and, in z, the SEH link of the hands' last new; subnormals or 0 (Q-C1580).
+constexpr glm::vec3 UnwrittenStonePoint{0.0f, 0.0f, 0.0f};
 
 Result ThrowTheStoneOf1a6(MonsterHelperPass& pass)
 {
@@ -560,7 +563,7 @@ Result ThrowTheStoneOf1a6(MonsterHelperPass& pass)
     if (!swing.HasValue())
         return Core::Unexpected(swing.Error());
     const glm::vec3 stoneAngles{StonePitch, F32(swing.Value()), actor.angles.z};
-    std::optional<glm::vec3> stonePoint;
+    glm::vec3 stonePoint = UnwrittenStonePoint;
     if (Coin(pass.random) == 0)
     {
         const bool right = Coin(pass.random) == 0;
@@ -574,16 +577,12 @@ Result ThrowTheStoneOf1a6(MonsterHelperPass& pass)
             return made;
         stonePoint = point.Value();
     }
-    // With the first rand() % 2 at 1, [ebp−0x24] was not written in this call: it holds what was left on the stack
-    // (Q-C1580).
-    if (!stonePoint)
-        return Cut(0x442397, "la piedra 0x12e/3 en un punto que esta llamada no escribió (Q-C1580)", actor);
     // 0x518cf0(0x12e, point, angles, the poison's light, 3, no owner, −1, 0, 0, 0, 0). Only in a drawn frame.
     constexpr std::int16_t ThrownStone = 0x12e;
     constexpr std::int32_t ThrownSubtype = 3;
     if (pass.world.Time().DrawnFrame()) // 0x442397
         static_cast<void>(Effects::CreateSiegeVertexEffect({.type = ThrownStone,
-                                                            .position = *stonePoint,
+                                                            .position = stonePoint,
                                                             .angles = stoneAngles,
                                                             .light = PoisonLight,
                                                             .subtype = ThrownSubtype},

@@ -14755,7 +14755,8 @@ la 0x4b (con el `0x138`), la 0x4a y la 0x3d; de `0x4f97b0` la 0x2b, la 0x2f y la
 0x46 (`0x4f5cb6`: un blanco fuera de la tabla corta en `0x4f5cd4`), `0x4f67fb`, `0x4f6b51` y `0x4f81cc`; el rayo
 blanco del `0x1bb` (`0x428da7`); el `0x615` del `0x43a872` de Kalima (`0x43ab5f`, `KalimaMonsterEffects`); la calavera `0x628/0` de la bandera `0x40` (`0x4e688c`, `Scenes::ApplyEffectFlags`) y de la 0x37 que llega (`0x4cd664`, `CastTheSkill`), las dos por `Scenes::PutTheSkullOn` (`SkullEffects`); y de `0x441400` las muertes del `0x1a4` y el `0x1a6` (`0x4ee770` sobre las mallas
 de su cuerpo posado, `Scenes::EmitVertexEffects`, Q-C1581) y la piedra del `0x1a6` (`0x442397`; con el primer
-`rand() % 2` en 1 el punto no está escrito y corta, Q-C1580). Las piedras están en `World/SiegeVertexEffects`. Los joints que piden (`0x61c/3`, `0x632/5`,
+`rand() % 2` en 1 el punto no está escrito: lo que queda en la pila, de `0x5f99e0` y del `new` de las manos, vale 0 o
+un subnormal, y MuRet la crea en (0, 0, 0), Q-C1580). Las piedras están en `World/SiegeVertexEffects`. Los joints que piden (`0x61c/3`, `0x632/5`,
 `0x615/6`, `0x60f/0x19`, `0x60f/0xb`, `0x614/3`, `0x61c/2`, `0x60f/4`, `0x60f/0xc`, `0x619/6`) los crea el lote joints (*Los joints de las familias*; 08, P-C420). Cortan con su dirección las
 partículas sin portar (`0x5ac/8`, `0x5db/7`, `0x5db/0xb`, `0x5da/0`, `0x5f2/0x18`, `0x5de/5` y `0x5ac/5` del `0x628`; 08, P-C422) y la segunda animación del `0x13b`
 cuando la primera dejó la acción en `0xff` (`0x52cd84`: el original lee la acción 255 fuera de la tabla del modelo,

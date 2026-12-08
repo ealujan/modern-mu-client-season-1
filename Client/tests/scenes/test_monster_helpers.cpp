@@ -743,11 +743,12 @@ TEST_F(MonsterHelpersTest, The1a5TailAndBellyGlowWithTheirThunder)
     EXPECT_EQ(LiveSprites().size(), 26u);
 }
 
-// 0x4420f7..0x44281f: in action 3, rand() % 2 == 1 cuts at the 0x12e/3 stone, which would come out at a point the call
-// did not write (Q-C1580); at 0, another one picks the poison and rand() % 32 + 50 times 0.025f is the scale of its
-// 0x5f2/11, and the 0x12e/3 stone comes out at that point with its three rand() (0x442397) before the poisons. In
-// action 4 with frame from 3.5 to 4.2, the 0x5f2/11 of each hand on the floor, scale rand() % 32 + 50 times 0.05f. At
-// rest, three missed rand() % 10 do nothing but set +4 to 0; each hit creates its 0x5f2/0x17 with its rand().
+// 0x4420f7..0x44281f: in action 3, with rand() % 2 at 1 the 0x12e/3 stone comes out with its three rand() (0x442397) at
+// the world's origin, where the stack the call did not write leaves it, give or take subnormals (Q-C1580); at 0,
+// another one picks the poison and rand() % 32 + 50 times 0.025f is the scale of its 0x5f2/11, and the stone comes out
+// at that point. Both go on to the poisons. In action 4 with frame from 3.5 to 4.2, the 0x5f2/11 of each hand on the
+// floor, scale rand() % 32 + 50 times 0.05f. At rest, three missed rand() % 10 do nothing but set +4 to 0; each hit
+// creates its 0x5f2/0x17 with its rand().
 TEST_F(MonsterHelpersTest, The1a6PoisonDrawsItsRandomsInOrder)
 {
     Name("Monster84_PoisonTop", 52);
@@ -758,15 +759,66 @@ TEST_F(MonsterHelpersTest, The1a6PoisonDrawsItsRandomsInOrder)
     const glm::vec3 poison{0.4f, 1.0f, 0.7f};
     ActorState& actor = Monster(0x1a6, 3);
     actor.bodyPose[51][3] = glm::vec3(7.0f, 0.0f, 51.0f);
+    struct Stone
+    {
+        std::int32_t life;
+        float scale;
+        float drop;
+    };
+    // 0x51d438: the stone's life, scale and fall; then the three poisons, each with its rand() % 10 and, on a hit,
+    // its 0x5f2/0x17 with its rand().
+    const auto throwTheStone = [&](CrtRandom& expected, std::size_t& falling)
+    {
+        Stone stone{};
+        stone.life = (expected.Next() & 15) + 32;
+        stone.scale = static_cast<float>(static_cast<double>(expected.Next() % 3 + 2) * static_cast<double>(0.12f) +
+                                         static_cast<double>(1.2f));
+        stone.drop = static_cast<float>(-20 - expected.Next() % 5);
+        for (const std::uint32_t bone : {52u, 53u, 54u})
+        {
+            if (expected.Next() % 10 != 0)
+                continue;
+            Expect(expected, 0x5f2, 23, At(bone), actor.angles, poison);
+            ++falling;
+        }
+        return stone;
+    };
+    const auto expectTheStone = [&](const glm::vec3& point, const Stone& thrown)
+    {
+        const auto effects = m_world->Map().effects.Effects();
+        const auto stone = std::ranges::find_if(effects, [](const auto& effect) { return effect.alive; });
+        ASSERT_NE(stone, effects.end());
+        EXPECT_EQ(stone->type, 0x12e);
+        EXPECT_EQ(stone->subtype, 3);
+        EXPECT_EQ(stone->transform.position, point);
+        EXPECT_EQ(stone->transform.angles, glm::vec3(-55.0f, 0.0f, actor.angles.z));
+        EXPECT_EQ(stone->light, poison);
+        EXPECT_EQ(stone->life, thrown.life);
+        EXPECT_EQ(stone->transform.scale, thrown.scale);
+        EXPECT_EQ(stone->velocity, glm::vec3(0.0f, 0.0f, thrown.drop));
+        EXPECT_EQ(stone->speed, std::bit_cast<float>(0x3fe66666u));
+        stone->alive = false;
+    };
+
     const std::uint32_t odd = FirstSeedWhere([](CrtRandom& random) { return (random.Next() & 1) != 0; });
     CrtRandom first(odd);
     MonsterHelperPass pass = Pass(Lorencia, first);
-    EXPECT_TRUE(CutAt(Client::Monsters::Drawing::DrawTheEffectsOf1a3To1a9(pass), "0x442397"));
-    EXPECT_EQ(first.State(), AfterDraws(odd, 1).State());
+    const auto unwritten = Client::Monsters::Drawing::DrawTheEffectsOf1a3To1a9(pass);
+    ASSERT_TRUE(unwritten.HasValue()) << unwritten.Error();
+    CrtRandom lost(odd);
+    static_cast<void>(lost.Next());
+    std::size_t looseFalling = 0;
+    const Stone loose = throwTheStone(lost, looseFalling);
+    EXPECT_EQ(first.State(), lost.State());
     EXPECT_EQ(Sound(), Client::Audio::SoundId{0x1fe});
     EXPECT_EQ(actor.subtype, 1);
-    EXPECT_TRUE(LiveParticles().empty());
+    expectTheStone(glm::vec3(0.0f), loose);
+    ExpectTheParticles();
+    EXPECT_EQ(LiveParticles().size(), looseFalling);
+    for (const auto& particle : LiveParticles())
+        EXPECT_EQ(particle.subtype, 23);
 
+    ClearParticles();
     const std::uint32_t even = FirstSeedWhere([](CrtRandom& random) { return (random.Next() & 1) == 0; });
     CrtRandom second(even);
     MonsterHelperPass poisoned = Pass(Lorencia, second);
@@ -776,35 +828,11 @@ TEST_F(MonsterHelpersTest, The1a6PoisonDrawsItsRandomsInOrder)
     const std::uint32_t side = expected.Next() % 2 == 0 ? 53 : 54;
     const auto dusty = static_cast<float>(static_cast<double>(expected.Next() % 32 + 50) * static_cast<double>(0.025f));
     Expect(expected, 0x5f2, 11, At(side), actor.angles, poison, dusty);
-    // 0x51d438: the stone's life, scale and fall; then the three poisons, each with its rand() % 10 and, on a hit, its
-    // 0x5f2/0x17 with its rand().
-    const std::int32_t life = (expected.Next() & 15) + 32;
-    const auto stoneScale = static_cast<float>(
-        static_cast<double>(expected.Next() % 3 + 2) * static_cast<double>(0.12f) + static_cast<double>(1.2f));
-    const auto stoneDrop = static_cast<float>(-20 - expected.Next() % 5);
     std::size_t falling = 0;
-    for (const std::uint32_t bone : {52u, 53u, 54u})
-    {
-        if (expected.Next() % 10 != 0)
-            continue;
-        Expect(expected, 0x5f2, 23, At(bone), actor.angles, poison);
-        ++falling;
-    }
+    const Stone aimed = throwTheStone(expected, falling);
     ASSERT_TRUE(thrown.HasValue()) << thrown.Error();
     EXPECT_EQ(second.State(), expected.State());
-    const auto& effects = m_world->Map().effects.Effects();
-    const auto stone = std::ranges::find_if(effects, [](const auto& effect) { return effect.alive; });
-    ASSERT_NE(stone, effects.end());
-    EXPECT_EQ(stone->type, 0x12e);
-    EXPECT_EQ(stone->subtype, 3);
-    EXPECT_EQ(stone->transform.position, At(side));
-    EXPECT_EQ(stone->transform.angles, glm::vec3(-55.0f, 0.0f, actor.angles.z));
-    EXPECT_EQ(stone->light, poison);
-    EXPECT_EQ(stone->life, life);
-    EXPECT_EQ(stone->transform.scale, stoneScale);
-    EXPECT_EQ(stone->velocity, glm::vec3(0.0f, 0.0f, stoneDrop));
-    EXPECT_EQ(stone->speed, std::bit_cast<float>(0x3fe66666u));
-    m_world->Map().effects.Effects()[static_cast<std::size_t>(stone - effects.begin())].alive = false;
+    expectTheStone(At(side), aimed);
     ExpectTheParticles();
     ASSERT_EQ(LiveParticles().size(), 1u + falling);
     EXPECT_EQ(LiveParticles()[0].scale, dusty);
