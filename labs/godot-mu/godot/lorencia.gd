@@ -20,9 +20,15 @@ const CAMERA_PITCH := -48.5
 const CAMERA_FOV := 35.0
 const STAND_ACTION := "001 Action 1"
 const WALK_ACTION := "013 Action 13"
-# Cells a second and keys a second of the walk, measured on MuRet's video.
+# Cells a second of the walk, measured on MuRet's video.
 const DEFAULT_WALK_SPEED := 3.29
-const WALK_ANIMATION_SPEED := 1.0
+# mutools writes one key every 1/24 s; MU advances an action by its speed in keys every 40 ms step
+# (Tables/PlayerActions.cpp, WorldObjects.cpp).
+const GLTF_KEYS_PER_SECOND := 24.0
+const MU_STEPS_PER_SECOND := 25.0
+const STAND_KEYS_PER_STEP := 0.28
+const WALK_KEYS_PER_STEP := 0.3
+const OBJECT_KEYS_PER_STEP := 0.16
 
 # The grass of the client's grass cells (layer 1 at TileGrass01 or 02 without much of layer 2), near the route.
 const GRASS_TILES := [0, 1]
@@ -427,13 +433,17 @@ func _load_glb(path_name: String) -> Node3D:
 	return document.generate_scene(state) as Node3D
 
 
+func _mu_speed(keys_per_step: float) -> float:
+	return keys_per_step * MU_STEPS_PER_SECOND / GLTF_KEYS_PER_SECOND
+
+
 func _play_first_animation(node: Node) -> void:
 	var player := node.find_child("AnimationPlayer", true, false) as AnimationPlayer
 	if player == null or player.get_animation_list().is_empty():
 		return
 	var first := player.get_animation_list()[0]
 	player.get_animation(first).loop_mode = Animation.LOOP_LINEAR
-	player.play(first)
+	player.play(first, -1, _mu_speed(OBJECT_KEYS_PER_STEP))
 
 
 func _read_route() -> void:
@@ -457,7 +467,7 @@ func _add_hero() -> void:
 	for action in [STAND_ACTION, WALK_ACTION]:
 		hero_animation.get_animation(action).loop_mode = Animation.LOOP_LINEAR
 	_hold_root(hero_animation.get_animation(WALK_ACTION), hero.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D)
-	hero_animation.play(STAND_ACTION)
+	hero_animation.play(STAND_ACTION, -1, _mu_speed(STAND_KEYS_PER_STEP))
 	hero.position = cell_to_godot(hero_cell)
 
 
@@ -530,10 +540,10 @@ func _start_due_walks() -> void:
 func _walk(delta: float) -> void:
 	if path.is_empty():
 		if hero_animation.current_animation != STAND_ACTION:
-			hero_animation.play(STAND_ACTION, 0.2)
+			hero_animation.play(STAND_ACTION, 0.2, _mu_speed(STAND_KEYS_PER_STEP))
 		return
 	if hero_animation.current_animation != WALK_ACTION:
-		hero_animation.play(WALK_ACTION, 0.15, WALK_ANIMATION_SPEED)
+		hero_animation.play(WALK_ACTION, 0.15, _mu_speed(WALK_KEYS_PER_STEP))
 	var budget := walk_speed * delta
 	while budget > 0.0 and not path.is_empty():
 		var to := path[0] - hero_cell
