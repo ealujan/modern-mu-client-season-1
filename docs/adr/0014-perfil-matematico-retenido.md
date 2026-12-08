@@ -189,6 +189,13 @@ every retained value keeps its bits.
   differences and 0 doubts in 240 million comparisons (120 million arguments, sine and cosine: doubles of every
   exponent of the domain, the wave's arguments and uniform ones below 100). `cos(2^-32)` and `sin(6^(1/3) · 2^-32)`
   fall on a half and go to the exact pass (`TheExactPassRoundsWhatTheFastOneLeavesInDoubt`).
-- **Left for later:** the x87 `FSIN` instruction itself (asm, a MASM file for MSVC x64) stays deferred; Emanuel
-  wants it as a later option. A hardware 64×64 product (`unsigned __int128`, `_umul128`) would make the fast pass
-  about 1.6 times faster.
+- **The CPU's own x87, the game's default** (`Math/X87Trigonometry.h`; Emanuel, 2026-12-08: "hacer estos cálculos a
+  nivel hardware como el original"): on x86 and x64 the game takes every retained sine, cosine and arctangent from
+  `FSIN`, `FCOS` and `FPATAN` (the quotient over one, as 0x4e947d..0x4e947f), as the original ran them.
+  `[Math] Trigonometry = model` or `--trigonometry model` brings the model back. `FSIN` takes about 50 ns per call on
+  the container's Xeon. Its bits change with the CPU: next to pi, or for the wave's arguments near 10^7, `FSIN`
+  reduces with a 66-bit pi and differs from the model in most doubles. The engine starts on the model, so tests and
+  goldens keep the same bits on every CPU; only the game's startup switches. GCC and Clang run the instructions
+  inline; MSVC x64 assembles `X87Trigonometry.asm` in an object library of its own.
+- **Left for later:** a hardware 64×64 product (`unsigned __int128`, `_umul128`) would make the fast pass about 1.6
+  times faster.

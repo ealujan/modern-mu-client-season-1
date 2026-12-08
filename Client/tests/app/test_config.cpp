@@ -4,6 +4,7 @@
 #include "App/ConfigError.h"
 #include "Kernel/LoopTiming.h"
 #include "Kernel/PacingMode.h"
+#include "Math/X87Trigonometry.h"
 #include "FrontEnd/ServerAddress.h"
 #include "Platform/DisplayMode.h"
 #include "Platform/Resolution.h"
@@ -542,6 +543,33 @@ TEST(ConfigTest, ResolutionOverridesTheConfig)
     EXPECT_EQ(config.Value().width, 1920);
     EXPECT_EQ(config.Value().height, 1080);
     EXPECT_EQ(config.Value().displayMode, DisplayMode::Fullscreen);
+}
+
+// [Math] Trigonometry: the CPU's x87 where the build has it, unless the config or --trigonometry ask for the model.
+TEST(ConfigTest, ReadsTheTrigonometrySource)
+{
+    using Client::Math::TrigonometrySource;
+    const TrigonometrySource byDefault =
+        Client::Math::HasX87Trigonometry() ? TrigonometrySource::X87 : TrigonometrySource::Model;
+    EXPECT_EQ(ParseConfig("[Video]\nWidth = 800\n").Value().trigonometry, byDefault);
+    EXPECT_EQ(ParseConfig("[Math]\nTrigonometry = model\n").Value().trigonometry, TrigonometrySource::Model);
+    EXPECT_EQ(ParseConfig("[math]\ntrigonometry = X87\n").Value().trigonometry, TrigonometrySource::X87);
+    const ConfigError error = ErrorOf("[Math]\nTrigonometry = fsin\n");
+    EXPECT_EQ(error.line, 2u);
+    EXPECT_EQ(error.message, "[Math] Trigonometry: tiene que ser model o x87");
+}
+
+TEST(ConfigTest, TrigonometryOverridesTheConfig)
+{
+    const TempFolder exeFolder;
+    exeFolder.Write("[Math]\nTrigonometry = x87\n");
+    CommandLine commandLine;
+    commandLine.trigonometry = Client::Math::TrigonometrySource::Model;
+
+    const auto config = Resolve(exeFolder.Path(), commandLine);
+
+    ASSERT_TRUE(config.HasValue()) << config.Error();
+    EXPECT_EQ(config.Value().trigonometry, Client::Math::TrigonometrySource::Model);
 }
 
 TEST(ConfigTest, AMissingConfigPathIsAnError)

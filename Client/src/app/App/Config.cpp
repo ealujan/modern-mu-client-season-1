@@ -4,6 +4,7 @@
 #include "App/ConfigError.h"
 #include "Kernel/LoopTiming.h"
 #include "Kernel/PacingMode.h"
+#include "Math/X87Trigonometry.h"
 #include "Platform/DisplayMode.h"
 #include "Ui/BarDragons.h"
 #include "FrontEnd/Credentials.h"
@@ -57,6 +58,7 @@ enum class Key : std::uint8_t
     AudioMusicOnOff,
     LoginId,
     LogPath,
+    MathTrigonometry,
 };
 
 struct KnownKey
@@ -83,6 +85,7 @@ constexpr std::array KnownKeys = {
     KnownKey{"Audio", "MusicOnOff", Key::AudioMusicOnOff},
     KnownKey{"Login", "ID", Key::LoginId},
     KnownKey{"Log", "Path", Key::LogPath},
+    KnownKey{"Math", "Trigonometry", Key::MathTrigonometry},
 };
 
 bool IsBlank(char c)
@@ -243,6 +246,19 @@ Core::Expected<Kernel::PacingMode, std::string> ParsePacing(std::string_view val
     return Unexpected(std::string("tiene que ser original o smooth"));
 }
 
+Core::Expected<Math::TrigonometrySource, std::string> ParseTrigonometry(std::string_view value)
+{
+    if (EqualsIgnoringAsciiCase(value, "model"))
+    {
+        return Math::TrigonometrySource::Model;
+    }
+    if (EqualsIgnoringAsciiCase(value, "x87"))
+    {
+        return Math::TrigonometrySource::X87;
+    }
+    return Unexpected(std::string("tiene que ser model o x87"));
+}
+
 Core::Expected<Ui::BarDragons, std::string> ParseBarDragons(std::string_view value)
 {
     if (EqualsIgnoringAsciiCase(value, "auto"))
@@ -368,6 +384,9 @@ std::optional<std::string> Store(ClientConfig& config, Key key, std::string_view
         return StoreParsed(value, ParsePacing, [&](Kernel::PacingMode pacing) { config.pacing = pacing; });
     case Key::VideoBarDragons:
         return StoreParsed(value, ParseBarDragons, [&](Ui::BarDragons dragons) { config.barDragons = dragons; });
+    case Key::MathTrigonometry:
+        return StoreParsed(value, ParseTrigonometry,
+                           [&](Math::TrigonometrySource source) { config.trigonometry = source; });
     case Key::AudioSoundOnOff:
     case Key::AudioMusicOnOff:
         return StoreParsed(value, ParseOnOff, [&](bool enabled)
@@ -570,6 +589,10 @@ void ApplyTheCommandLine(ClientConfig& config, const CommandLine& commandLine)
     {
         config.maxFps = *commandLine.maxFps;
     }
+    if (commandLine.trigonometry)
+    {
+        config.trigonometry = *commandLine.trigonometry;
+    }
 }
 
 // In original pacing VSync is off, like the original (CL3.2), and there is no FPS cap; in smooth it is On unless
@@ -683,6 +706,10 @@ Core::Expected<ClientConfig, std::string> Resolve(const std::filesystem::path& e
     if (auto error = ChooseTheVSync(config))
     {
         return Unexpected(std::move(*error));
+    }
+    if (config.trigonometry == Math::TrigonometrySource::X87 && !Math::HasX87Trigonometry())
+    {
+        return Unexpected(std::string("Trigonometry = x87 (o --trigonometry x87) necesita un build de x86 o x64"));
     }
     // --auto-login enters a server (CL5.5): without a host there is none to enter.
     if (commandLine.autoLogin && !HasServerHost(config))

@@ -79,6 +79,9 @@ void AddOptions(CLI::App& app, OptionTexts& texts)
     AddValue(app, OptionNames::MaxFps, texts.maxFps, "N",
              std::format("The FPS cap with VSync off: 0 (none) or {} to {}", Client::Kernel::MinFpsLimit,
                          Client::Kernel::MaxFpsLimit));
+    AddValue(app, OptionNames::Trigonometry, texts.trigonometry, "MODE",
+             "x87 (the CPU's FSIN, FCOS and FPATAN, the default on x86 and x64) or model (the exact ones, the same on "
+             "every CPU), instead of [Math] Trigonometry");
     AddFlag(app, OptionNames::Stats, texts.stats,
             std::format("Print the FPS and the steps per second every {} s",
                         std::chrono::duration_cast<std::chrono::seconds>(Client::App::StatsInterval).count()));

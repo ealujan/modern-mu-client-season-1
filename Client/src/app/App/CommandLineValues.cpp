@@ -5,6 +5,7 @@
 #include "App/Config.h"
 #include "Kernel/LoopTiming.h"
 #include "Kernel/PacingMode.h"
+#include "Math/X87Trigonometry.h"
 #include "FrontEnd/ServerAddress.h"
 #include "Platform/DisplayMode.h"
 #include "Platform/Resolution.h"
@@ -95,6 +96,19 @@ std::optional<Resolution> ParseResolution(std::string_view text)
         {
             return Resolution{*width, *height};
         }
+    }
+    return std::nullopt;
+}
+
+std::optional<Client::Math::TrigonometrySource> ParseTrigonometry(std::string_view text)
+{
+    if (text == "model")
+    {
+        return Client::Math::TrigonometrySource::Model;
+    }
+    if (text == "x87")
+    {
+        return Client::Math::TrigonometrySource::X87;
     }
     return std::nullopt;
 }
@@ -240,6 +254,11 @@ std::optional<std::string> ReadOptions(const OptionTexts& texts, CommandLine& co
     commandLine.stats = texts.stats;
     commandLine.autoLogin = texts.autoLogin;
     if (auto error = ReadTiming(texts, commandLine))
+    {
+        return error;
+    }
+    if (auto error = ReadValue(OptionNames::Trigonometry, texts.trigonometry, ParseTrigonometry, "x87 or model",
+                               commandLine.trigonometry))
     {
         return error;
     }

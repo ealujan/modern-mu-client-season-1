@@ -41,7 +41,19 @@ list(FILTER engine_headers EXCLUDE REGEX "/src/engine/Network/XorRemap/")
 # JpegErrors.h names libjpeg's types, which only Engine's own files see: it is not a header for who links Engine.
 list(FILTER engine_headers EXCLUDE REGEX "/Data/Textures/JpegErrors\\.h$")
 
+# FSIN and FCOS for MSVC x64, which has no inline assembly (Math/X87Trigonometry.asm; GCC and Clang write them inline).
+# An object library of its own, without the C++ options, which ml64 does not take.
+set(mu_masm_x87 OFF)
+if(MSVC AND CMAKE_SIZEOF_VOID_P EQUAL 8)
+    set(mu_masm_x87 ON)
+    enable_language(ASM_MASM)
+endif()
 mu_add_library(Engine SOURCES ${engine_sources} HEADERS ${engine_headers})
+if(mu_masm_x87)
+    add_library(X87Trigonometry OBJECT "${engine_dir}/Math/X87Trigonometry.asm")
+    set_property(TARGET X87Trigonometry PROPERTY COMPILE_OPTIONS "")
+    target_sources(Engine PRIVATE $<TARGET_OBJECTS:X87Trigonometry>)
+endif()
 # En vcpkg, libjpeg-turbo es estática en Linux y dinámica en Windows: el target cambia de nombre.
 target_link_libraries(Engine PRIVATE
     $<IF:$<TARGET_EXISTS:libjpeg-turbo::jpeg>,libjpeg-turbo::jpeg,libjpeg-turbo::jpeg-static>)

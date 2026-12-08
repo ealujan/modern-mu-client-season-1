@@ -6,6 +6,7 @@
 #include "Core/Log.h"
 #include "FrontEnd/Credentials.h"
 #include "FrontEnd/ServerAddress.h"
+#include "Math/X87Trigonometry.h"
 #include "Protocol/Session/MainCheck.h"
 #include "Session/ConnectionKeyFiles.h"
 
@@ -94,6 +95,7 @@ std::optional<Startup> ReadStartup(CommandLine commandLine,
         log.Error("{}", config.Error());
         return std::nullopt;
     }
+    Math::UseTrigonometrySource(config.Value().trigonometry);
     std::optional<ServerStartup> server;
     if (HasServerHost(config.Value()))
     {

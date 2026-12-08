@@ -1,6 +1,7 @@
 #include "App/CommandLine.h"
 
 #include "Kernel/PacingMode.h"
+#include "Math/X87Trigonometry.h"
 #include "FrontEnd/ServerAddress.h"
 #include "Platform/DisplayMode.h"
 #include "Platform/Resolution.h"
@@ -106,6 +107,15 @@ TEST(CommandLineTest, PacingTakesOriginalAndSmooth)
         EXPECT_EQ(UsageErrorLine({"--pacing", value}),
                   "Main: --pacing needs original or smooth, not \"" + std::string(value) + "\"");
     }
+}
+
+TEST(CommandLineTest, TrigonometryTakesX87AndModel)
+{
+    using Client::Math::TrigonometrySource;
+    EXPECT_FALSE(Parsed({"--stats"}).trigonometry.has_value());
+    EXPECT_EQ(Parsed({"--trigonometry", "model"}).trigonometry, TrigonometrySource::Model);
+    EXPECT_EQ(Parsed({"--trigonometry=x87"}).trigonometry, TrigonometrySource::X87);
+    EXPECT_EQ(UsageErrorLine({"--trigonometry", "fsin"}), "Main: --trigonometry needs x87 or model, not \"fsin\"");
 }
 
 TEST(CommandLineTest, PacingKeepsTheOldNames)

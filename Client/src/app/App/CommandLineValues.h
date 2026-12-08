@@ -24,6 +24,7 @@ inline constexpr std::string_view Pacing = "--pacing";
 inline constexpr std::string_view VSync = "--vsync";
 inline constexpr std::string_view MaxFps = "--max-fps";
 inline constexpr std::string_view Stats = "--stats";
+inline constexpr std::string_view Trigonometry = "--trigonometry";
 } // namespace OptionNames
 
 // What CLI11 collected, as typed.
@@ -39,6 +40,7 @@ struct OptionTexts
     std::optional<std::string> pacing;
     std::optional<std::string> vsync;
     std::optional<std::string> maxFps;
+    std::optional<std::string> trigonometry;
     bool autoLogin = false;
     bool stats = false;
 };

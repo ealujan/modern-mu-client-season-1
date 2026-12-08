@@ -521,6 +521,8 @@ engine/Math/OriginalAngles.cpp	173	engine/Math	engine/Math	high	the original's x
 engine/Math/OriginalAngles.h	32	engine/Math	engine/Math	high	the original's x87 math; used by Render, Models, GameLogic and World
 engine/Math/OriginalRetainedMath.cpp	988	engine/Math	engine/Math	high	the original's x87 math; used by Render, Models, GameLogic and World
 engine/Math/OriginalRetainedMath.h	70	engine/Math	engine/Math	high	the original's x87 math; used by Render, Models, GameLogic and World
+engine/Math/X87Trigonometry.cpp	106	engine/Math	engine/Math	high	the CPU's own FSIN and FCOS, chosen instead of the model
+engine/Math/X87Trigonometry.h	31	engine/Math	engine/Math	high	the CPU's own FSIN and FCOS, chosen instead of the model
 engine/Math/OriginalRotation.cpp	157	engine/Math	engine/Math	high	the original's x87 math; used by Render, Models, GameLogic and World
 engine/Math/OriginalRotation.h	48	engine/Math	engine/Math	high	the original's x87 math; used by Render, Models, GameLogic and World
 engine/Models/PassColors.cpp	320	engine/Models	engine/Models	medium	model simulation (skeleton, pose, cloth, x87 math), not drawing

@@ -1,4 +1,5 @@
 #include "Math/OriginalRetainedMath.h"
+#include "Math/X87Trigonometry.h"
 
 #include <array>
 #include <bit>
@@ -710,9 +711,15 @@ Retained64 ExactRetainedSineOrCosine(double argument, bool cosine)
 
 namespace
 {
-// sin or cos of a finite, nonzero double with |x| < 2^63: the fast pass, and the exact one when it is in doubt.
+// sin or cos of a finite, nonzero double with |x| < 2^63: the CPU's FSIN or FCOS when chosen (X87Trigonometry.h);
+// otherwise the fast pass, and the exact one when it is in doubt.
 Retained64 RetainedSineOrCosine(double argument, bool cosine)
 {
+    if (CurrentTrigonometrySource() == TrigonometrySource::X87)
+    {
+        if (const auto x87 = X87SineOrCosine(argument, cosine))
+            return *x87;
+    }
     if (const auto fast = FastRetainedSineOrCosine(argument, cosine))
         return *fast;
     return ExactRetainedSineOrCosine(argument, cosine);
@@ -754,6 +761,11 @@ Retained64 RetainedArctangent(double quotient)
     if (quotient == 0.0)
     {
         return {0, 0, RetainedClass::Finite, std::signbit(quotient)};
+    }
+    if (CurrentTrigonometrySource() == TrigonometrySource::X87)
+    {
+        if (const auto x87 = X87Arctangent(quotient))
+            return *x87;
     }
     if (std::isinf(quotient))
     {

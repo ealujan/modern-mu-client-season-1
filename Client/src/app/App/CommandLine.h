@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Kernel/PacingMode.h"
+#include "Math/X87Trigonometry.h"
 #include "FrontEnd/ServerAddress.h"
 #include "Platform/DisplayMode.h"
 #include "Platform/Resolution.h"
@@ -28,6 +29,8 @@
 //   --vsync MODE             on, adaptive or off; original pacing takes only off
 //   --max-fps N              the FPS cap with VSync off: 0 (none) or MinFpsLimit to MaxFpsLimit
 //   --stats                  print the FPS and the steps per second every StatsInterval (App/FrameRateMeter.h)
+//   --trigonometry MODE      x87 (the CPU's FSIN, FCOS and FPATAN, the default on x86 and x64) or model (the exact
+//                            ones, the same on every CPU), instead of [Math] Trigonometry
 //
 // Linux takes only these, as --name value or --name=value, and ignores what is not an option. Windows also takes
 // /name value and /name:value, in any case, /? and the launcher's connect /u<host> /p<port> (Q-C36). -- ends the
@@ -42,6 +45,7 @@ struct CommandLine
     std::optional<Kernel::PacingMode> pacing;
     std::optional<Platform::VSyncMode> vsync;
     std::optional<int> maxFps;
+    std::optional<Math::TrigonometrySource> trigonometry;
     bool stats = false;
     bool autoLogin = false;
     std::optional<FrontEnd::ServerAddress> connect;
