@@ -456,8 +456,24 @@ func _add_hero() -> void:
 	hero_animation = hero.find_child("AnimationPlayer", true, false) as AnimationPlayer
 	for action in [STAND_ACTION, WALK_ACTION]:
 		hero_animation.get_animation(action).loop_mode = Animation.LOOP_LINEAR
+	_hold_root(hero_animation.get_animation(WALK_ACTION), hero.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D)
 	hero_animation.play(STAND_ACTION)
 	hero.position = cell_to_godot(hero_cell)
+
+
+# The walk action has lock_positions: MU keeps the root bone's ground position at key 0 (Pose.h), so the step
+# moves the legs, not the body. The glTF keeps the stride's 2.4 m of root motion, which would carry the body ahead.
+func _hold_root(animation: Animation, skeleton: Skeleton3D) -> void:
+	var root_name := skeleton.get_bone_name(skeleton.get_parentless_bones()[0])
+	for track in animation.get_track_count():
+		if animation.track_get_type(track) != Animation.TYPE_POSITION_3D:
+			continue
+		if not str(animation.track_get_path(track)).ends_with(":" + root_name):
+			continue
+		var held: Vector3 = animation.track_get_key_value(track, 0)
+		for key in animation.track_get_key_count(track):
+			var place: Vector3 = animation.track_get_key_value(track, key)
+			animation.track_set_key_value(track, key, Vector3(held.x, place.y, held.z))
 
 
 func _add_camera() -> void:
