@@ -521,6 +521,9 @@ func _start_due_walks() -> void:
 			path.push_back(Vector2(float(cell[0]) + 0.5, float(cell[1]) + 0.5))
 		if not path.is_empty():
 			path.remove_at(0)
+		# The replay can run ahead of the client: skip the cells already behind the hero, not walk back to them.
+		while path.size() > 1 and (path[0] - hero_cell).dot(path[1] - path[0]) <= 0.0:
+			path.remove_at(0)
 		next_walk += 1
 
 
