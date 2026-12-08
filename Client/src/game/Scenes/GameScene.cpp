@@ -9,7 +9,6 @@
 #include "Chat/ChatRuntime.h"
 #include "Chat/GameMessages.h"
 #include "Core/Expected.h"
-#include "Core/PixelPoint.h"
 #include "Core/PixelSize.h"
 #include "Fauna/FaunaEffects.h"
 #include "FrontEnd/SessionState.h"
@@ -58,7 +57,6 @@
 #include <optional>
 #include <string>
 #include <string_view>
-#include <utility>
 #include <vector>
 
 namespace Client::Scenes
@@ -114,17 +112,11 @@ Core::Expected<void, std::string> GameScene::Enter()
     return m_frame->sandTextures.Load(m_frame->context.dataRoot);
 }
 
-std::optional<Core::PixelPoint> TakeTheCursorRequests(Session::RuntimeStates& runtime, std::int32_t mouseX,
-                                                      std::int32_t mouseY, Core::PixelSize screen)
+void TakeTheCursorRequests(Session::RuntimeStates& runtime)
 {
-    std::optional<Core::PixelPoint> warp;
-    const bool talked = std::exchange(runtime.npcWindows.cursorWarpRequested, false);
-    const bool traded = std::exchange(runtime.trade.cursorMoveRequested, std::uint8_t{0}) != 0;
-    if (talked || traded)
-        warp = Npc::NpcTalkCursorWarp(mouseX, mouseY, screen.width, screen.height);
-    if (const std::optional<Core::PixelPoint> left = std::exchange(runtime.movement.cursorWarpRequest, std::nullopt))
-        warp = left;
-    return warp;
+    runtime.npcWindows.cursorWarpRequested = false;
+    runtime.trade.cursorMoveRequested = 0;
+    runtime.movement.cursorWarpRequest.reset();
 }
 
 // The game's step as GameStepStages lists it (GameStepStages.cpp). A step cut leaves the scene in Failure without the
@@ -364,11 +356,6 @@ std::optional<Kernel::SceneId> GameScene::Next() const
 bool GameScene::WantsToQuit() const
 {
     return m_frame->context.world != nullptr && m_frame->context.world->GameUi().destroyRequested;
-}
-
-std::optional<Core::PixelPoint> GameScene::TakeCursorWarp()
-{
-    return std::exchange(m_frame->cursorWarp, std::nullopt);
 }
 
 // While the chat field is open, one of its EDITs has the focus and receives the WM_CHAR.

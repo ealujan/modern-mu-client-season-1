@@ -53,6 +53,7 @@
 #include "support/SceneDataFiles.h"
 #include "support/ViewportHandlers.h"
 #include "support/ViewportPackets.h"
+#include "support/UiInput.h"
 #include "Kernel/TradeState.h"
 #include "Kernel/PersonalShopState.h"
 
@@ -302,6 +303,8 @@ protected:
     {
         if (click)
             Client::Kernel::LatchTheLeftButton(game->world.Mouse(), true, true);
+        // Each piece reads the mouse from the input on its canvas (ADR 0032).
+        Client::Tests::MoveMouse(input, x, y);
         return Client::Hud::StepTheGameUi(Client::Ui::GameUiContext{.world = game->world,
                                                                     .random = game->cloth.random,
                                                                     .input = input,

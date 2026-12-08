@@ -44,6 +44,7 @@
 #include "support/RegisteredPanel.h"
 #include "support/SceneDataFiles.h"
 #include "support/TableFiles.h"
+#include "support/UiInput.h"
 
 #include <gtest/gtest.h>
 
@@ -342,6 +343,8 @@ protected:
 
     GameUiContext UiContext(std::int32_t x, std::int32_t y, Client::Ui::IGameUiRequests* requests)
     {
+        // Each piece reads the mouse from the input on its canvas (ADR 0032).
+        Client::Tests::MoveMouse(m_input, x, y);
         return GameUiContext{.world = *m_world,
                              .random = m_random,
                              .input = m_input,

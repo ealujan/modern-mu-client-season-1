@@ -180,15 +180,10 @@ constexpr std::uint32_t UsedBoxLevelBits = 0x70;
 // 0x636e11: from this y on, the mouse is over the bar.
 constexpr std::int32_t HudTop = 0x1b0;
 
-// 0x636e0b's test on the center canvas. At the original's sizes only y counts, as there; on an anchored screen the bar
-// also ends left and right of its 640 units.
+// 0x636e0b's test on the center canvas: the bar ends left and right of its 640 units, beside it is the world.
 bool IsOverTheBar(const Ui::GameUiContext& center)
 {
-    if (center.mouseY < HudTop)
-        return false;
-    if (center.canvas.canvas == Render::Canvas::Stretch)
-        return true;
-    return center.mouseX >= 0 && center.mouseX < Render::ReferenceWidth;
+    return center.mouseY >= HudTop && center.mouseX >= 0 && center.mouseX < Render::ReferenceWidth;
 }
 // 0x5a1181..0x5a1189: Chaos Castle.
 using Maps::FirstChaosCastleMap;
@@ -2504,11 +2499,11 @@ Core::Expected<void, std::string> StepTheGameUi(const Ui::GameUiContext& context
     ui.hoveredItem = {};
     ui.skillTooltip = -1;
     ui.mouseOnUi = 0;
-    // ADR 0031: each piece reads the mouse on the canvas it is drawn on; at the original's sizes all three are one.
+    // ADR 0031: each piece reads the mouse on the canvas it is drawn on.
     const Ui::GameUiContext center = Ui::OnCanvas(context, Render::Canvas::Center);
     const Ui::GameUiContext right = Ui::OnCanvas(context, Render::Canvas::Right);
     const Ui::GameUiContext left = Ui::OnCanvas(context, Render::Canvas::Left);
-    // 0x636e0b: nobody writes 0x7d36899. On an anchored screen the bar is the center canvas's: beside it is the world.
+    // 0x636e0b: nobody writes 0x7d36899. The bar is the center canvas's: beside it is the world.
     if (IsOverTheBar(center))
         ui.mouseOnUi = 1;
     const OldWindowSight sight(center, states.chat);

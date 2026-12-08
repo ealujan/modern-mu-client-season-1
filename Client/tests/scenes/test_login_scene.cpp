@@ -17,7 +17,9 @@
 #include "Network/SocketError.h"
 #include "Render/OriginalQuad.h"
 #include "Render/OriginalSkewedQuad.h"
+#include "Render/CanvasTransform.h"
 #include "Render/QuadCorner.h"
+#include "Render/ScreenLayout.h"
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
@@ -55,6 +57,7 @@
 #include "FrontEnd/LoginModels.h"
 #include "support/FixedRandom.h"
 
+#include <glm/ext/vector_float2.hpp>
 #include <glm/ext/vector_float3.hpp>
 #include <gtest/gtest.h>
 
@@ -93,11 +96,14 @@ using Client::Network::Connection;
 using Client::Network::IdentityObfuscation;
 using Client::Network::SocketError;
 using Client::Render::BlendMode;
+using Client::Render::Canvas;
 using Client::Render::Color;
 using Client::Render::FanCorners;
 using Client::Render::OriginalQuad;
 using Client::Render::OriginalSkewedQuad;
+using Client::Render::QuadCorner;
 using Client::Render::QuadCorners;
+using Client::Render::ScreenLayout;
 using Client::Render::SkewedFanCorners;
 using Client::Render::TextureSlot;
 using Client::Render::Text::BottomAlignedAt;
@@ -168,6 +174,20 @@ QuadCorners CornersOf(const FrameEvent& event)
     {
         const auto& vertex = event.vertices[fan[i]];
         corners[i] = {vertex.x, vertex.y, vertex.u, vertex.v};
+    }
+    return corners;
+}
+
+// Where a quad laid out on `canvas`'s area lands on the screen: the fan on the area, moved by the canvas's GL shift
+// (ADR 0031, ADR 0032: every size anchors, 1,280 × 1,024 included).
+QuadCorners OnTheCanvas(QuadCorners corners, PixelSize screen, Canvas canvas)
+{
+    const Client::Render::CanvasTransform transform = ScreenLayout::For(screen).Transform(canvas);
+    const glm::vec2 shift = transform.GlShift();
+    for (QuadCorner& corner : corners)
+    {
+        corner.x += shift.x;
+        corner.y += shift.y;
     }
     return corners;
 }
@@ -421,12 +441,17 @@ TEST(LoginSceneTest, UsesTheQuadsOfTheOriginal)
         const std::vector<FrameEvent> events = tested.Frame(clock);
 
         ASSERT_EQ(events.size(), 9u);
-        ExpectSameCorners(CornersOf(events[0]), FanCorners(Background(0x15, 0.0f), screen));
-        ExpectSameCorners(CornersOf(events[1]), FanCorners(Background(0x16, 320.0f), screen));
-        ExpectSameCorners(CornersOf(events[4]),
-                          SkewedFanCorners(Sand(0x5c2, SandU(clock, 0.0001f), 0.3f, 0.3f), screen));
-        ExpectSameCorners(CornersOf(events[5]),
-                          SkewedFanCorners(Sand(0x5c3, SandU(clock, 0.0005f), 3.0f, 2.0f), screen));
+        const PixelSize area = ScreenLayout::For(screen).Transform(Canvas::Scene).area;
+        ExpectSameCorners(CornersOf(events[0]),
+                          OnTheCanvas(FanCorners(Background(0x15, 0.0f), area), screen, Canvas::Scene));
+        ExpectSameCorners(CornersOf(events[1]),
+                          OnTheCanvas(FanCorners(Background(0x16, 320.0f), area), screen, Canvas::Scene));
+        ExpectSameCorners(
+            CornersOf(events[4]),
+            OnTheCanvas(SkewedFanCorners(Sand(0x5c2, SandU(clock, 0.0001f), 0.3f, 0.3f), area), screen, Canvas::Scene));
+        ExpectSameCorners(
+            CornersOf(events[5]),
+            OnTheCanvas(SkewedFanCorners(Sand(0x5c3, SandU(clock, 0.0005f), 3.0f, 2.0f), area), screen, Canvas::Scene));
     }
 }
 
@@ -504,12 +529,14 @@ TEST(LoginSceneTest, PlacesTheTextsLikeTheOriginal)
 
         const std::vector<RecordedText>& texts = tested.target.Texts();
         ASSERT_EQ(texts.size(), 3u);
-        EXPECT_EQ(texts[0].x, RightAlignedAt(335, ExtentOf(LeftText), screen));
-        EXPECT_EQ(texts[0].y, BottomAlignedAt(479, ExtentOf(LeftText), screen));
+        // The texts lay out on their canvas's area: 1,280 × 960 at 1,280 × 1,024.
+        const PixelSize area = ScreenLayout::For(screen).CanvasArea();
+        EXPECT_EQ(texts[0].x, RightAlignedAt(335, ExtentOf(LeftText), area));
+        EXPECT_EQ(texts[0].y, BottomAlignedAt(479, ExtentOf(LeftText), area));
         EXPECT_EQ(texts[1].x, 335);
-        EXPECT_EQ(texts[1].y, BottomAlignedAt(479, ExtentOf(RightText), screen));
+        EXPECT_EQ(texts[1].y, BottomAlignedAt(479, ExtentOf(RightText), area));
         EXPECT_EQ(texts[2].x, 0);
-        EXPECT_EQ(texts[2].y, BottomAlignedAt(479, ExtentOf(VersionPlaced), screen));
+        EXPECT_EQ(texts[2].y, BottomAlignedAt(479, ExtentOf(VersionPlaced), area));
         for (const RecordedText& text : texts)
         {
             EXPECT_EQ(text.style, LoginTextStyle);

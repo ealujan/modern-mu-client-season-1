@@ -81,7 +81,7 @@ struct PolygonOffsets
     std::array<float, 4> y;
 };
 
-// k = 1 for the world width 640 (0x5bb8d0) of the original sizes.
+// k = 1 for the culling width 640: the world width (0x5bb8d0) without windows, which 4:3 viewports keep.
 constexpr PolygonOffsets WorldWidthPolygon{.x = {-17.40896797f, -0.57982755f, 8.57013416f, 0.93338096f},
                                            .y = {0.57982755f, 17.40896797f, -0.93338096f, -8.57013416f}};
 // ADR 0031: 1920 x 1080 is anchored, so the culling width is lround(432 · 1920 / 972) = 853.
@@ -97,15 +97,15 @@ struct ViewportProbe
     float projectionX;
     glm::vec3 rayDelta;
     PolygonOffsets polygon;
-    // ADR 0031: on an anchored screen the world pass goes on under the picture to the screen's bottom.
+    // ADR 0031: the world pass goes on under the picture to the screen's bottom.
     std::int32_t extendedBelow;
     std::string_view name;
 };
 
-// 0x620db0: height 432/480 and integer division. The 768 leaves 691 world pixels and 77 of strip.
-// 0x620480: analytic rays for pitch -48.5°, yaw -45°, fov 35° and far 2000, after the mouse's two truncations
-// (WndProc and back to pixels); on an anchored screen the ray takes the mouse's pixel, floored (ADR 0031). They do not
-// use MakePass3D/RayThrough as the oracle.
+// 0x620db0: height 432/480. The 768 leaves 691 picture pixels and 77 of strip below them, which every size has since
+// ADR 0032 (48 at 640 × 480).
+// 0x620480: analytic rays for pitch -48.5°, yaw -45°, fov 35° and far 2000; the ray takes the mouse's pixel, floored
+// (ADR 0031). They do not use MakePass3D/RayThrough as the oracle.
 constexpr std::array<ViewportProbe, 3> Viewports{{
     {{640, 480},
      {0, 48, 640, 432},
@@ -114,16 +114,16 @@ constexpr std::array<ViewportProbe, 3> Viewports{{
      2.14082649f,
      {-890.96847f, 1555.68950f, -1062.85695f},
      WorldWidthPolygon,
-     0,
+     48,
      "640x480"},
     {{1024, 768},
      {0, 77, 1024, 691},
      770.8f,
      174.0f,
      2.14020704f,
-     {-892.40699f, 1555.77170f, -1061.64153f},
+     {-889.21546f, 1555.16136f, -1064.68013f},
      WorldWidthPolygon,
-     0,
+     77,
      "1024x768"},
     {{1920, 1080},
      {0, 108, 1920, 972},
@@ -402,10 +402,10 @@ TEST_P(GameSceneViewportTest, TheFirstGameDrawKeepsTheNativeViewportCameraRayAnd
     ExpectGamePolygon();
 }
 
-// 0x63733e and 0x63738a: with the inventory open, 0x5bb8d0 gives 450 and the world pass goes with that width
-// (450 · W / 640 pixels, with its aspect), in Lorencia and Devias; the frame goes on to the HUD, which draws the
-// window.
-TEST_P(GameSceneViewportTest, TheInventoryNarrowsTheWorldPass)
+// 0x63733e and 0x63738a: with the inventory open, 0x5bb8d0 gives 450 but the world pass does not follow it (ADR 0031,
+// ADR 0032): it is drawn under the windows, at the width it has without them, in Lorencia and Devias; the frame goes on
+// to the HUD, which draws the window.
+TEST_P(GameSceneViewportTest, TheInventoryDoesNotNarrowTheWorldPass)
 {
     const auto& [viewport, steps, entry] = GetParam();
     static_cast<void>(entry);
@@ -428,17 +428,8 @@ TEST_P(GameSceneViewportTest, TheInventoryNarrowsTheWorldPass)
     ASSERT_TRUE(models->pass.has_value());
     const Client::Render::Pass3D& pass = *models->pass;
     EXPECT_NEAR(pass.projection[1][1], ProjectionYOf(viewport), 0.000001f);
-    // ADR 0031: an anchored world is drawn under the windows, at the width it has without them.
-    if (viewport.extendedBelow > 0)
-    {
-        EXPECT_EQ(pass.viewport, DrawnViewportOf(viewport));
-        EXPECT_NEAR(pass.projection[0][0], viewport.projectionX, 0.000001f);
-        return;
-    }
-    const int width = 450 * viewport.screen.width / 640;
-    EXPECT_EQ(pass.viewport, glm::ivec4(0, viewport.viewport.y, width, viewport.viewport.w));
-    EXPECT_NEAR(pass.projection[0][0],
-                3.17159480f * static_cast<float>(viewport.viewport.w) / static_cast<float>(width), 0.00001f);
+    EXPECT_EQ(pass.viewport, DrawnViewportOf(viewport));
+    EXPECT_NEAR(pass.projection[0][0], viewport.projectionX, 0.000001f);
 }
 
 // 0x5ac120 with Item.bmd's models (P-C70): with the inventory open, the weapon of slot 0 and the shield of the first

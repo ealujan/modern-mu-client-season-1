@@ -46,6 +46,7 @@
 #include "support/LetterMeasure.h"
 #include "support/RegisteredPanel.h"
 #include "support/SceneDataFiles.h"
+#include "support/UiInput.h"
 #include "Chat/ChatRuntime.h"
 #include "Kernel/TradeState.h"
 #include "Kernel/PersonalShopState.h"
@@ -324,6 +325,8 @@ protected:
 
     Client::Ui::GameUiContext Context(std::int32_t x, std::int32_t y)
     {
+        // Each piece reads the mouse from the input on its canvas (ADR 0032).
+        Client::Tests::MoveMouse(input, x, y);
         return Client::Ui::GameUiContext{.world = shop->world,
                                          .random = random,
                                          .input = input,

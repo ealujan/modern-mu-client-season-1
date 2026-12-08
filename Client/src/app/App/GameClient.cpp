@@ -10,7 +10,6 @@
 #include "Core/Expected.h"
 #include "Core/IClock.h"
 #include "Core/Log.h"
-#include "Core/PixelPoint.h"
 #include "Crt/CrtRandom.h"
 #include "Input/Key.h"
 #include "Render/Frame/SceneCanvas.h"
@@ -243,11 +242,6 @@ std::optional<Kernel::SceneId> GameClient::CurrentScene() const
 bool GameClient::WantsTextInput() const
 {
     return m_manager.WantsTextInput();
-}
-
-std::optional<Core::PixelPoint> GameClient::TakeCursorWarp()
-{
-    return m_manager.TakeCursorWarp();
 }
 
 std::optional<GameExit> GameClient::Exit() const

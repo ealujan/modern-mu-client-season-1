@@ -60,13 +60,12 @@ std::optional<Platform::WindowPlan> PlanTheWindow(const Platform::Sdl::SdlContex
     return plan.Value();
 }
 
-// The size the window got, which the frame reads, and the layout it picks (ADR 0031).
+// The size the window got, which the frame reads, and the scale it picks (ADR 0031).
 void LogTheScreen(const Platform::Sdl::Window& window, Platform::DisplayMode mode, Core::Log& log)
 {
     const Core::PixelSize size = window.PixelSize();
     const Render::ScreenLayout layout = Render::ScreenLayout::For(size);
-    log.Info("window: {} {} × {}, layout {}, s = {}", Platform::DisplayModeName(mode), size.width, size.height,
-             layout.Kind() == Render::LayoutKind::Original ? "original" : "anchored", layout.Scale());
+    log.Info("window: {} {} × {}, s = {}", Platform::DisplayModeName(mode), size.width, size.height, layout.Scale());
 }
 
 std::optional<Platform::Sdl::Window> OpenWindow(const Platform::Sdl::SdlContext& sdl, const App::ClientConfig& config,

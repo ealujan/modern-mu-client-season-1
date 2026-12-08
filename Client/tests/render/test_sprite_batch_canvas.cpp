@@ -16,7 +16,8 @@
 #include <cstdint>
 #include <iterator>
 
-// ADR 0031: the 2D goes through the canvas its piece is on. At the original's sizes that is Stretch, bit for bit.
+// ADR 0031: the 2D goes through the canvas its piece is on. At a 4:3 size such as 1024 × 768 every canvas is the whole
+// screen, bit for bit as Stretch.
 namespace
 {
 using Client::Core::PixelSize;

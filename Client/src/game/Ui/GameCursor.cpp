@@ -59,13 +59,9 @@ Point MouseInReferenceUnits(const Input::InputState& input, const Render::Screen
     return Point{static_cast<int>(std::floor(reference.x)), static_cast<int>(std::floor(reference.y))};
 }
 
-Core::PixelPoint MousePixelOverTheWorld(const Input::InputState& input, const Render::ScreenLayout& layout)
+Core::PixelPoint MousePixelOverTheWorld(const Input::InputState& input)
 {
-    if (layout.Kind() == Render::LayoutKind::Anchored)
-        return {static_cast<int>(LowWordOf(input.MouseX())), static_cast<int>(LowWordOf(input.MouseY()))};
-    const Point mouse = MouseInReferenceUnits(input, layout.Screen());
-    return {static_cast<int>(Render::PixelsFromReferenceX(static_cast<std::uint32_t>(mouse.x), layout.Screen())),
-            static_cast<int>(Render::PixelsFromReferenceY(static_cast<std::uint32_t>(mouse.y), layout.Screen()))};
+    return {static_cast<int>(LowWordOf(input.MouseX())), static_cast<int>(LowWordOf(input.MouseY()))};
 }
 
 Render::OriginalQuad CursorQuad(Point mouse, bool leftDown)

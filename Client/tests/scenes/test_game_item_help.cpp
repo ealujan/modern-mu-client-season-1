@@ -601,23 +601,28 @@ TEST_P(GameItemHelpTest, AnEmptyTitleDrawsNothing)
     EXPECT_EQ(m_text.texts[5].text, " 30");
 }
 
-// Q-C615: past the four widths the original divides by 0. At 1600 × 1200 MuRet lays the help out as at 1280, the first
-// column at its pixel size: "Niv" at the same pixel at 1280 × 1024 and at 1600 × 1200.
-TEST_P(GameItemHelpTest, PastTheFourWidthsItIsLaidOutAs1280)
+// Q-C615: past the four widths the original divides by 0. ADR 0032: 1,280 × 1,024 and 1,600 × 1,200 anchor like any
+// size, so their help switches on the canvas with its width capped at 1,024 and is laid out as at 1,024 × 768: "Niv" at
+// the same x at the three sizes.
+TEST_P(GameItemHelpTest, From1024UpItIsLaidOutAs1024)
 {
-    m_sprites.Begin(Client::Core::PixelSize{1280, 1024});
+    m_sprites.Begin(Client::Core::PixelSize{1024, 768});
     ASSERT_TRUE(Help(Sword).HasValue());
     const std::size_t count = m_text.texts.size();
-    const RecordedText at1280 = m_text.texts[4];
-    ASSERT_EQ(at1280.text, "Niv");
+    const RecordedText at1024 = m_text.texts[4];
+    ASSERT_EQ(at1024.text, "Niv");
 
-    m_sprites.Begin(Client::Core::PixelSize{1600, 1200});
-    const auto drawn = Help(Sword);
-    ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
-    EXPECT_EQ(m_text.texts.size(), count);
-    const RecordedText& at1600 = m_text.texts[4];
-    ASSERT_EQ(at1600.text, "Niv");
-    EXPECT_NEAR(at1600.x * 5, at1280.x * 4, 5);
+    for (const Client::Core::PixelSize screen :
+         {Client::Core::PixelSize{1280, 1024}, Client::Core::PixelSize{1600, 1200}})
+    {
+        SCOPED_TRACE(screen.width);
+        m_sprites.Begin(screen);
+        const auto drawn = Help(Sword);
+        ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
+        EXPECT_EQ(m_text.texts.size(), count);
+        EXPECT_EQ(m_text.texts[4].text, "Niv");
+        EXPECT_EQ(m_text.texts[4].x, at1024.x);
+    }
 }
 
 // ADR 0031: on an anchored screen the help is laid out on the center canvas as at 1024 × 768, the widest its switch

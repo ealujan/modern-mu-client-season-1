@@ -50,8 +50,7 @@ enum class FontKind : std::uint8_t
 // by the largest of 800, 1,024 and 1,280 not above the width (10 below 800), grown in proportion to 1,280's past it.
 [[nodiscard]] ENGINE_API int AnchoredFontHeight(FontKind font, int textWidth);
 
-// The step and the heights on `layout`: Original, the functions above on the screen's width; Anchored, the anchored
-// ones on its TextWidth.
+// The step and the heights on `layout`: the anchored ones on its TextWidth (ADR 0032).
 [[nodiscard]] ENGINE_API int FontStepFor(const ScreenLayout& layout);
 [[nodiscard]] ENGINE_API int FontHeightFor(FontKind font, const ScreenLayout& layout);
 

@@ -19,9 +19,6 @@ Core::PixelSize PixelScreenOf(const GameUiContext& context)
 GameUiContext OnCanvas(const GameUiContext& context, Render::Canvas canvas)
 {
     const Render::ScreenLayout layout = Render::ScreenLayout::For(PixelScreenOf(context));
-    // At the original's sizes every canvas is the step's own: its mouse stays as it came.
-    if (layout.Kind() == Render::LayoutKind::Original)
-        return context;
     GameUiContext onCanvas = context;
     const Point mouse = MouseInReferenceUnits(context.input, layout, canvas);
     onCanvas.mouseX = mouse.x;
@@ -36,7 +33,7 @@ HudCanvasScope::HudCanvasScope(GameHudContext& context, Render::Canvas canvas)
 {
     const Render::ScreenLayout layout = Render::ScreenLayout::For(context.sprites.PixelScreen());
     context.sprites.SetCanvas(layout.Transform(canvas));
-    if (context.input != nullptr && layout.Kind() == Render::LayoutKind::Anchored)
+    if (context.input != nullptr && true)
         context.mouse = MouseInReferenceUnits(*context.input, layout, canvas);
 }
 
