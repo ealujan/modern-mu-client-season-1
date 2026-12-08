@@ -5,7 +5,7 @@
 #include "Render/SpriteBatch.h"
 
 // A piece of the 2D drawn on one canvas (ADR 0031): the batch's scaled quads and text go there until the scope ends,
-// which gives back the canvas it found. At the original's sizes every canvas is Stretch.
+// which gives back the canvas it found.
 namespace Client::Render
 {
 class CanvasScope

@@ -4,7 +4,6 @@
 #include "Platform/VSyncMode.h"
 #include "Core/Expected.h"
 #include "Core/IClock.h"
-#include "Core/PixelPoint.h"
 #include "Core/PixelSize.h"
 #include "Platform/Sdl/GlLoader.h"
 #include "Platform/Sdl/SdlContext.h"
@@ -83,9 +82,6 @@ public:
     // The game draws its own (UI/GameCursor.h), like the original's ShowCursor(FALSE) (0x4ba238 and 0x4b3327). The
     // error carries SDL_GetError().
     [[nodiscard]] Core::Expected<void, std::string> HideSystemCursor();
-    // The original's SetCursorPos (0x6b84f4): the system cursor to `place`, in framebuffer pixels of the window, which
-    // in the original's full screen are the screen's. SDL sends the motion event, like Windows' WM_MOUSEMOVE.
-    void WarpMouse(Core::PixelPoint place);
 
 private:
     using WindowPtr = std::unique_ptr<SDL_Window, WindowDeleter>;

@@ -39,6 +39,10 @@ TEST(ScreenLayout, FiveFourGetsBarsAboveAndBelow)
     const CanvasTransform center = layout.Transform(Canvas::Center);
     EXPECT_EQ(center.X(320.0f), 640.0f);
     EXPECT_EQ(center.Y(0.0f), 32.0f);
+    // The click: the middle of the top edge of the picture is the reference's (320, 0).
+    const glm::vec2 click = center.ToReference({640.0f, 32.0f});
+    EXPECT_FLOAT_EQ(click.x, 320.0f);
+    EXPECT_FLOAT_EQ(click.y, 0.0f);
 }
 
 // Below 640 × 480 the canvases shrink with s = 400 / 480 and still fit the screen.
@@ -51,6 +55,10 @@ TEST(ScreenLayout, BelowTheReferenceShrinks)
         const CanvasTransform transform = layout.Transform(canvas);
         EXPECT_LE(transform.area.width, 600);
         EXPECT_LE(transform.area.height, 400);
+        EXPECT_GE(transform.offsetX, 0);
+        EXPECT_GE(transform.offsetY, 0);
+        EXPECT_LE(transform.offsetX + transform.area.width, 600);
+        EXPECT_LE(transform.offsetY + transform.area.height, 400);
     }
 }
 

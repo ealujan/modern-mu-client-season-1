@@ -33,7 +33,7 @@ HudCanvasScope::HudCanvasScope(GameHudContext& context, Render::Canvas canvas)
 {
     const Render::ScreenLayout layout = Render::ScreenLayout::For(context.sprites.PixelScreen());
     context.sprites.SetCanvas(layout.Transform(canvas));
-    if (context.input != nullptr && true)
+    if (context.input != nullptr)
         context.mouse = MouseInReferenceUnits(*context.input, layout, canvas);
 }
 

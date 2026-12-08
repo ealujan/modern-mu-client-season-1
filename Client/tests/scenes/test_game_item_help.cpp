@@ -602,8 +602,9 @@ TEST_P(GameItemHelpTest, AnEmptyTitleDrawsNothing)
 }
 
 // Q-C615: past the four widths the original divides by 0. ADR 0032: 1,280 × 1,024 and 1,600 × 1,200 anchor like any
-// size, so their help switches on the canvas with its width capped at 1,024 and is laid out as at 1,024 × 768: "Niv" at
-// the same x at the three sizes.
+// size, so their help switches on the canvas with its width capped at 1,024 and is laid out as at 1,024 × 768: the same
+// lines, and "Niv" within 2 pixels of its x at 1,024 (the box's left edge truncates x − (18 / rx + 4) / 2, and rx
+// follows the canvas area).
 TEST_P(GameItemHelpTest, From1024UpItIsLaidOutAs1024)
 {
     m_sprites.Begin(Client::Core::PixelSize{1024, 768});
@@ -621,7 +622,7 @@ TEST_P(GameItemHelpTest, From1024UpItIsLaidOutAs1024)
         ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
         EXPECT_EQ(m_text.texts.size(), count);
         EXPECT_EQ(m_text.texts[4].text, "Niv");
-        EXPECT_EQ(m_text.texts[4].x, at1024.x);
+        EXPECT_NEAR(m_text.texts[4].x, at1024.x, 2);
     }
 }
 

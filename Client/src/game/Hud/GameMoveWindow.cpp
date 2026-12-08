@@ -98,7 +98,8 @@ MoveColumns DesignedColumnsOf(int designWidth)
     }
 }
 
-// The columns on `layout`'s switch screen (ADR 0031): the screen's width at the original's sizes.
+// The columns on `layout`'s switch screen (ADR 0031): its columns are laid out for the largest design width not above
+// the canvas width.
 MoveColumns ColumnsOf(const Render::ScreenLayout& layout)
 {
     const Core::PixelSize screen = layout.SwitchScreen();

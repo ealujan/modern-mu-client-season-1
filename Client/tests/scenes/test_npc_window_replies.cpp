@@ -809,16 +809,6 @@ TEST_F(NpcWindowRepliesTest, TheItemMoveResultPlacesInTheOtherGrids)
     EXPECT_EQ(stage->world.LastSoundId(), Client::Audio::SoundId{0x1d});
 }
 
-// 0x4d28a9..0x4d28f6: x = (260 · mx / 640) · width / 640, y = height · my / 480.
-TEST(NpcTalkCursorWarpTest, MovesTheCursorIntoTheWorldOf260)
-{
-    const auto warp = Client::Npc::NpcTalkCursorWarp(320, 240, 1280, 960);
-    EXPECT_EQ(warp.x, 260);
-    EXPECT_EQ(warp.y, 480);
-    const auto small = Client::Npc::NpcTalkCursorWarp(639, 479, 800, 600);
-    EXPECT_EQ(small.x, (259 * 800) / 640);
-    EXPECT_EQ(small.y, (600 * 479) / 480);
-}
 // 0x4d2577/0x4d258e, TalkResult 4/6: both event NPCs have a window and the inventory, with CloseAll's two rand() and
 // Open's eight, without sending a new packet on entering.
 TEST_F(NpcWindowRepliesTest, BothEventTalkResultsOpenTheirNativeWindowWithTheInventory)

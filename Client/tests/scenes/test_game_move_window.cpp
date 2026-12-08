@@ -423,7 +423,7 @@ TEST_F(GameMoveWindowTest, From1024UpItIsLaidOutAs1024)
 }
 
 // The background is 150 units wide whatever the size (1024's design): 300 pixels at 1280 × 1024 and 375 at 1600 × 1200
-// drawn over the whole screen, and on a wide screen the 1440 pixels wide left canvas's 337.5 pixels, from the screen's
+// on their canvas, and on a wide screen the 1440 pixels wide left canvas's 337.5 pixels, from the screen's
 // left edge as in the original.
 TEST_F(GameMoveWindowTest, TheBackgroundKeepsItsPixelWidth)
 {

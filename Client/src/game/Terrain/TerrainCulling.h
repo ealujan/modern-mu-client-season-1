@@ -43,8 +43,8 @@ enum class CullingScene : std::uint8_t
 
 // The width the trapezoid of 0x5fb570 and the planes of 0x5fbb00 are sized by, in reference units: the width that
 // `referenceHeight` rows have at the aspect of the pass's `viewport` (GL pixels), never less than the world width of
-// 0x5bb8d0 (640, 450 or 260), so a wide screen's sides pass as a 4:3 one's do (ADR 0031). A 4:3 viewport keeps the
-// world width.
+// 0x5bb8d0 (640, 450 or 260), so a wide screen's sides pass as a 4:3 one's do (ADR 0031). A 4:3 picture, whatever its
+// size, always widens to 640.
 [[nodiscard]] GAME_API std::int32_t CullingWidthOf(std::int32_t worldWidth, const glm::ivec4& viewport,
                                                    std::int32_t referenceHeight);
 

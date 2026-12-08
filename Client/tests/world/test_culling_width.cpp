@@ -15,9 +15,13 @@ using Client::Terrain::CullingWidthOf;
 // GameWorldViewport's 432 rows.
 constexpr std::int32_t GameRows = 432;
 
-TEST(CullingWidth, FourThreeKeepsTheWorldWidth)
+TEST(CullingWidth, AViewportOfTheWorldWidthKeepsIt)
 {
     EXPECT_EQ(CullingWidthOf(640, glm::ivec4(0, 0, 640, 432), GameRows), 640);
+}
+
+TEST(CullingWidth, AFourThreePictureOfAnySizeWidensTo640)
+{
     EXPECT_EQ(CullingWidthOf(640, glm::ivec4(0, 0, 1280, 864), GameRows), 640);
 }
 
