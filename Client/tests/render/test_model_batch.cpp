@@ -12,9 +12,11 @@
 #include <glm/ext/vector_float3.hpp>
 #include <glm/ext/vector_int4.hpp>
 
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <optional>
+#include <span>
 
 // The triangles of a 3D world pass and their spans, in arrival order, like the 2D SpriteBatch (CL5.2).
 namespace
@@ -109,6 +111,45 @@ TEST(ModelBatchTest, AStateWithoutTrianglesAddsNothing)
 
     ASSERT_EQ(batch.Commands().size(), 1u);
     EXPECT_EQ(batch.Commands()[0].state.texture, OtherSlot);
+}
+
+// A mesh's triangles at once: the same vertices and spans as one Triangle call each, after what the span already has.
+TEST(ModelBatchTest, ManyTrianglesAtOnceAreLikeOneByOne)
+{
+    ModelBatch oneByOne;
+    ModelBatch atOnce;
+    for (ModelBatch* batch : std::array{&oneByOne, &atOnce})
+    {
+        batch->Begin(SomePass());
+        batch->SetState(ModelDrawState{SomeSlot, ModelBlend::Opaque, true});
+        batch->Triangle(TriangleAt(0));
+        batch->SetState(ModelDrawState{SomeSlot, ModelBlend::Opaque, true});
+    }
+    for (std::size_t k = 1; k <= 2; ++k)
+        oneByOne.Triangle(TriangleAt(static_cast<float>(k)));
+    const std::span<ModelVertex> corners = atOnce.Triangles(2);
+    ASSERT_EQ(corners.size(), 6u);
+    for (std::size_t k = 1; k <= 2; ++k)
+        std::ranges::copy(TriangleAt(static_cast<float>(k)),
+                          corners.begin() + static_cast<std::ptrdiff_t>(3 * (k - 1)));
+
+    ASSERT_EQ(atOnce.Commands().size(), 1u);
+    EXPECT_EQ(atOnce.Commands()[0].vertexCount, oneByOne.Commands()[0].vertexCount);
+    ASSERT_EQ(atOnce.Vertices().size(), 9u);
+    for (std::size_t k = 0; k < 9; ++k)
+        EXPECT_EQ(atOnce.Vertices()[k].position, oneByOne.Vertices()[k].position) << k;
+}
+
+TEST(ModelBatchTest, NoTrianglesAtOnceOpenNoSpan)
+{
+    ModelBatch batch;
+    batch.Begin(SomePass());
+    batch.SetState(ModelDrawState{SomeSlot, ModelBlend::Opaque, true});
+
+    EXPECT_TRUE(batch.Triangles(0).empty());
+
+    EXPECT_TRUE(batch.Commands().empty());
+    EXPECT_TRUE(batch.Vertices().empty());
 }
 
 TEST(ModelBatchTest, BeginEmptiesTheBatch)

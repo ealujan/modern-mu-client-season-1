@@ -222,10 +222,11 @@ void TrianglesAt(Render::ModelBatch& batch, const MeshDraw& draw, const Render::
     const std::vector<float> lights = normalLight ? NormalLights(draw) : std::vector<float>{};
     const std::vector<glm::vec2> shineUvs =
         uv.shine ? ShineUvs(draw, *uv.shine, uv.shift, ItemShineClockOfPass(draw, uv)) : std::vector<glm::vec2>{};
+    constexpr std::size_t Corners = 3;
+    auto next = batch.Triangles(draw.mesh->triangles.size()).begin();
     for (const Data::Models::Triangle& triangle : draw.mesh->triangles)
     {
-        std::array<Render::ModelVertex, 3> corners{};
-        for (std::size_t corner = 0; corner < corners.size(); ++corner)
+        for (std::size_t corner = 0; corner < Corners; ++corner)
         {
             const auto vertex = static_cast<std::size_t>(triangle.vertices[corner]);
             const auto normal = static_cast<std::size_t>(triangle.normals[corner]);
@@ -242,9 +243,8 @@ void TrianglesAt(Render::ModelBatch& batch, const MeshDraw& draw, const Render::
                     draw.mesh->texCoords[static_cast<std::size_t>(triangle.texCoords[corner])];
                 cornerUv = glm::vec2{texCoord.u, texCoord.v} + uv.shift;
             }
-            corners[corner] = Render::ModelVertex{positionOf(vertex), cornerUv, shaded};
+            *next++ = Render::ModelVertex{positionOf(vertex), cornerUv, shaded};
         }
-        batch.Triangle(corners);
     }
 }
 
@@ -411,29 +411,13 @@ MeshTexture TextureOf(const Data::Models::Mesh& mesh, std::span<const Render::Te
     return TextureOf(mesh, slots, index, object.skin);
 }
 
-// Whether each triangle names, at its three corners, a vertex, a normal and a UV of the mesh. The original does not
-// check it and would read outside; in the lab, all of them comply. Every pass of every mesh asks, so it takes the
-// lowest and the highest index of each kind in one pass without branches.
-bool IndicesInRange(const Data::Models::Mesh& mesh)
+// Models::IndicesInRange of `mesh`, as the load left it in its traits, or checked now where the library keeps none:
+// every pass of every mesh asks.
+bool IndicesInRange(const Data::Models::Mesh& mesh, const Models::MeshTraits& role)
 {
-    std::int32_t lowest = 0;
-    std::int32_t vertex = -1;
-    std::int32_t normal = -1;
-    std::int32_t texCoord = -1;
-    for (const Data::Models::Triangle& triangle : mesh.triangles)
-    {
-        for (std::size_t corner = 0; corner < 3; ++corner)
-        {
-            lowest = std::min({lowest, std::int32_t{triangle.vertices[corner]}, std::int32_t{triangle.normals[corner]},
-                               std::int32_t{triangle.texCoords[corner]}});
-            vertex = std::max(vertex, std::int32_t{triangle.vertices[corner]});
-            normal = std::max(normal, std::int32_t{triangle.normals[corner]});
-            texCoord = std::max(texCoord, std::int32_t{triangle.texCoords[corner]});
-        }
-    }
-    const auto below = [](std::int32_t index, std::size_t count) { return std::cmp_less(index, count); };
-    return lowest >= 0 && below(vertex, mesh.vertices.size()) && below(normal, mesh.normals.size()) &&
-           below(texCoord, mesh.texCoords.size());
+    if (role.indicesInRange)
+        return *role.indicesInRange;
+    return Models::IndicesInRange(mesh);
 }
 
 // An outline pass on a mesh: without texture, or the blendMesh's with its own and by the light (0x4ecc30 with 0x40
@@ -494,7 +478,7 @@ std::vector<MeshDraw> MeshDrawsOf(const Models::IModelLibrary& models, std::uint
         const Data::Models::Mesh& mesh = model.meshes[index];
         const Models::MeshTraits role = TraitsOf(traits, index);
         const MeshTexture texture = TextureOf(mesh, slots, index, skin);
-        if (role.hidden || !texture.drawn || !IndicesInRange(mesh) ||
+        if (role.hidden || !texture.drawn || !IndicesInRange(mesh, role) ||
             !Models::SkinMesh(mesh, bones, object, skinned[index]))
         {
             continue;
@@ -544,12 +528,15 @@ void DrawShadow(const CharacterFrame& frame, std::span<const BoneTransform> body
     {
         return;
     }
+    const std::span<const Models::MeshTraits> traits =
+        frame.models.MeshTraitsOf(Tables::ModelIdOf(Tables::PlayerShadowModel));
     const std::span<Models::SkinnedMesh> meshes = frame.buffers.shadowMeshes.Reset(model->meshes.size());
     for (std::size_t index = 0; index < model->meshes.size(); ++index)
     {
         // 0x4eff40 does not look at the texture: Shadow01's mesh is the hidden one (hide_m) and goes anyway.
         const Data::Models::Mesh& mesh = model->meshes[index];
-        if (!IndicesInRange(mesh) || !Models::SkinMesh(mesh, body, character.object, meshes[index]))
+        if (!IndicesInRange(mesh, TraitsOf(traits, index)) ||
+            !Models::SkinMesh(mesh, body, character.object, meshes[index]))
         {
             continue;
         }
@@ -706,7 +693,7 @@ void ForEachRetainedMeshDraw(const Visit& visit, const Models::IModelLibrary& mo
         const auto& mesh = model->meshes[index];
         const auto role = TraitsOf(traits, index);
         const auto texture = TextureOf(mesh, slots, index, object);
-        if ((!rawMesh && role.hidden) || !texture.drawn || !IndicesInRange(mesh) ||
+        if ((!rawMesh && role.hidden) || !texture.drawn || !IndicesInRange(mesh, role) ||
             meshes[index].positions.size() < mesh.vertices.size() || meshes[index].normals.size() < mesh.normals.size())
             continue;
         visit(RetainedMeshDraw(object, frameClock, mesh, meshes[index], index, role, texture.slot, originalClock));
@@ -735,10 +722,11 @@ std::vector<Models::SkinnedMesh> WorldScratchOf(const Models::IModelLibrary& mod
     std::vector<BoneTransform> bones(skeleton->bones.size(), BoneTransform(1.0f));
     if (!Models::PoseWorldSkeleton(*skeleton, object.animation, object.transform, glm::vec2{}, bones))
         return {};
+    const std::span<const Models::MeshTraits> traits = models.MeshTraitsOf(Models::ModelId{object.model});
     std::vector<Models::SkinnedMesh> skinned(model->meshes.size());
     for (std::size_t index = 0; index < model->meshes.size(); ++index)
     {
-        if (IndicesInRange(model->meshes[index]))
+        if (IndicesInRange(model->meshes[index], TraitsOf(traits, index)))
             static_cast<void>(Models::SkinMeshInWorld(model->meshes[index], bones, skinned[index]));
     }
     return skinned;
@@ -854,12 +842,13 @@ void DrawObjectFromMeshes(Render::ModelBatch& batch, const Models::IModelLibrary
 namespace
 {
 // SkinObjectMeshes into `skinned`, one empty mesh per mesh of `model`.
-void SkinEachMesh(const Data::Models::Model& model, const DrawnObject& object, std::span<const BoneTransform> bones,
-                  float boneScale, std::span<Models::SkinnedMesh> skinned)
+void SkinEachMesh(const Data::Models::Model& model, std::span<const Models::MeshTraits> traits,
+                  const DrawnObject& object, std::span<const BoneTransform> bones, float boneScale,
+                  std::span<Models::SkinnedMesh> skinned)
 {
     for (std::size_t index = 0; index < model.meshes.size(); ++index)
     {
-        if (IndicesInRange(model.meshes[index]))
+        if (IndicesInRange(model.meshes[index], TraitsOf(traits, index)))
             static_cast<void>(
                 Models::SkinMeshAroundBones(model.meshes[index], bones, object.transform, boneScale, skinned[index]));
     }
@@ -873,7 +862,7 @@ std::vector<Models::SkinnedMesh> SkinObjectMeshes(const Models::IModelLibrary& m
     if (model == nullptr)
         return {};
     std::vector<Models::SkinnedMesh> skinned(model->meshes.size());
-    SkinEachMesh(*model, object, bones, boneScale, skinned);
+    SkinEachMesh(*model, models.MeshTraitsOf(Models::ModelId{object.model}), object, bones, boneScale, skinned);
     return skinned;
 }
 
@@ -885,7 +874,7 @@ std::span<Models::SkinnedMesh> SkinObjectMeshesInto(Models::SkinnedMeshes& buffe
     if (model == nullptr)
         return buffers.Reset(0);
     const std::span<Models::SkinnedMesh> skinned = buffers.Reset(model->meshes.size());
-    SkinEachMesh(*model, object, bones, boneScale, skinned);
+    SkinEachMesh(*model, models.MeshTraitsOf(Models::ModelId{object.model}), object, bones, boneScale, skinned);
     return skinned;
 }
 
@@ -925,7 +914,7 @@ void DrawObjectOutlineOfTheFirstMesh(Render::ModelBatch& batch, const Models::IM
     role.blendScript = false;
     const MeshTexture texture = TextureOf(mesh, models.MeshTextures(Models::ModelId{object.model}), 0, object);
     Models::SkinnedMesh skinned;
-    if (!texture.drawn || !IndicesInRange(mesh) || !Models::SkinMesh(mesh, bones, object.transform, skinned))
+    if (!texture.drawn || !IndicesInRange(mesh, role) || !Models::SkinMesh(mesh, bones, object.transform, skinned))
         return;
     const std::int16_t blendMesh = BlendMeshOf(role, 0, object.state);
     const MeshDraw draw{object.model,
@@ -956,11 +945,12 @@ void DrawObjectShadow(Render::ModelBatch& batch, const Models::IModelLibrary& mo
     if (faint)
         color.alpha = DarkHorseShadowAlphaOfMapSeven;
     const float spread = ShadowSpreadOf(map);
+    const std::span<const Models::MeshTraits> traits = models.MeshTraitsOf(Models::ModelId{object.model});
     for (std::size_t index = 0; index < model->meshes.size() && index < meshes.size(); ++index)
     {
         const Data::Models::Mesh& mesh = model->meshes[index];
         if (static_cast<std::int16_t>(index) == object.state.hiddenMesh || mesh.triangles.empty() ||
-            mesh.texture == object.state.blendMesh || !IndicesInRange(mesh) ||
+            mesh.texture == object.state.blendMesh || !IndicesInRange(mesh, TraitsOf(traits, index)) ||
             meshes[index].positions.size() < mesh.vertices.size())
             continue;
         MeshDraw draw;
@@ -991,7 +981,7 @@ std::optional<Models::ShinePass> ItemShine(std::uint32_t flags)
     return {};
 }
 
-Core::Expected<void, std::string> ValidateItemMesh(const Data::Models::Mesh& mesh,
+Core::Expected<void, std::string> ValidateItemMesh(const Data::Models::Mesh& mesh, const Models::MeshTraits& role,
                                                    std::span<const Models::SkinnedMesh> meshes, std::size_t index,
                                                    std::size_t textures, bool textureOverride)
 {
@@ -1001,7 +991,7 @@ Core::Expected<void, std::string> ValidateItemMesh(const Data::Models::Mesh& mes
         return Core::Unexpected(
             std::string("4ecc30: el scratch retenido no cubre los vértices/normales de la malla del ítem"));
     if (meshes[index].positions.size() < mesh.vertices.size() || meshes[index].normals.size() < mesh.normals.size() ||
-        !IndicesInRange(mesh))
+        !IndicesInRange(mesh, role))
         return Core::Unexpected(std::string("4ecc30: la malla del ítem no tiene vértices/normales válidos"));
     return {};
 }
@@ -1191,7 +1181,8 @@ Core::Expected<void, std::string> DrawMeshPass(Render::ModelBatch& batch, const 
         // 0x4ecc5b: without triangles it leaves before everything, without touching the model's color.
         if (input.triangles.empty())
             continue;
-        if (auto valid = ValidateItemMesh(input, meshes, index, slots.size(), texture.has_value()); !valid.HasValue())
+        if (auto valid = ValidateItemMesh(input, role, meshes, index, slots.size(), texture.has_value());
+            !valid.HasValue())
             return valid;
         const auto assigned = TextureOf(input, slots, index, object);
         if (!assigned.drawn)
@@ -1475,7 +1466,8 @@ namespace
 // 0x42d019..0x42d038: 0x620980, glColor3f(0, 0, 0) and 0x4eff40(+0x64, +0x58, −1, −1). The shadow skips the +0x58 mesh,
 // those without triangles and those with the blendMesh's texture (+2 of the mesh), and flattens each vertex from
 // model+0x6c..+0x74, which 0x5ffdf0 left at the object's position, with map 30's spread.
-void DrawCastleSiegeShadow(Render::ModelBatch& batch, const Data::Models::Model& model, const DrawnObject& object,
+void DrawCastleSiegeShadow(Render::ModelBatch& batch, const Data::Models::Model& model,
+                           std::span<const Models::MeshTraits> traits, const DrawnObject& object,
                            std::span<const Models::SkinnedMesh> meshes)
 {
     const float spread = ShadowSpreadOf(CastleSiegeMap);
@@ -1483,7 +1475,7 @@ void DrawCastleSiegeShadow(Render::ModelBatch& batch, const Data::Models::Model&
     {
         const Data::Models::Mesh& mesh = model.meshes[index];
         if (static_cast<std::int16_t>(index) == object.state.hiddenMesh || mesh.triangles.empty() ||
-            mesh.texture == object.state.blendMesh || !IndicesInRange(mesh) ||
+            mesh.texture == object.state.blendMesh || !IndicesInRange(mesh, TraitsOf(traits, index)) ||
             meshes[index].positions.size() < mesh.vertices.size())
         {
             continue;
@@ -1590,10 +1582,12 @@ Core::Expected<void, std::string> DrawFenrirBody(Render::ModelBatch& batch, cons
     // 0x60292b: 0x4eff40(−1, −1, −1, −1), without blendMesh or hidden mesh: every mesh with triangles, flattened from
     // model+0x6c..+0x74, which 0x5ffdf0 left at the Fenrir's place, with the map's spread.
     const float spread = ShadowSpreadOf(map);
+    const std::span<const Models::MeshTraits> traits = models.MeshTraitsOf(Models::ModelId{fenrir.model});
     for (std::size_t index = 0; index < model->meshes.size() && index < meshes.size(); ++index)
     {
         const Data::Models::Mesh& mesh = model->meshes[index];
-        if (mesh.triangles.empty() || !IndicesInRange(mesh) || meshes[index].positions.size() < mesh.vertices.size())
+        if (mesh.triangles.empty() || !IndicesInRange(mesh, TraitsOf(traits, index)) ||
+            meshes[index].positions.size() < mesh.vertices.size())
             continue;
         MeshDraw draw;
         draw.mesh = &mesh;
@@ -1767,7 +1761,7 @@ Core::Expected<bool, std::string> DrawCastleSiegeBody(Render::ModelBatch& batch,
     {
         std::vector<Models::SkinnedMesh> skinned;
         const auto meshes = PosedMeshesOf(models, object, skinned);
-        DrawCastleSiegeShadow(batch, *model, object, meshes);
+        DrawCastleSiegeShadow(batch, *model, models.MeshTraitsOf(Models::ModelId{object.model}), object, meshes);
     }
     return true;
 }

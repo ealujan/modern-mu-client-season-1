@@ -6,6 +6,7 @@
 #include "Render/TextureEnvMode.h"
 
 #include <array>
+#include <cstddef>
 #include <optional>
 #include <span>
 
@@ -38,7 +39,7 @@ void ModelBatch::ApplyOperation(const ModelDrawState& state, ModelStateOperation
     m_commands.push_back(command);
 }
 
-void ModelBatch::Triangle(const std::array<ModelVertex, 3>& corners)
+void ModelBatch::OpenTheDraw(std::size_t corners)
 {
     if (m_openSerial != m_stateSerial || m_openCommands != m_commands.size())
     {
@@ -47,8 +48,24 @@ void ModelBatch::Triangle(const std::array<ModelVertex, 3>& corners)
         m_openSerial = m_stateSerial;
         m_openCommands = m_commands.size();
     }
+    m_commands.back().vertexCount += corners;
+}
+
+void ModelBatch::Triangle(const std::array<ModelVertex, 3>& corners)
+{
+    OpenTheDraw(corners.size());
     m_vertices.insert(m_vertices.end(), corners.begin(), corners.end());
-    m_commands.back().vertexCount += corners.size();
+}
+
+std::span<ModelVertex> ModelBatch::Triangles(std::size_t count)
+{
+    constexpr std::size_t Corners = 3;
+    if (count == 0)
+        return {};
+    OpenTheDraw(count * Corners);
+    const std::size_t first = m_vertices.size();
+    m_vertices.resize(first + (count * Corners));
+    return std::span(m_vertices).subspan(first);
 }
 
 void ModelBatch::SetFog(const std::optional<ModelFog>& fog)

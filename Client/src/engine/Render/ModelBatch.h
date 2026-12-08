@@ -188,6 +188,9 @@ public:
 
     // Goes into the last range if it has the current state, or into a new one.
     void Triangle(const std::array<ModelVertex, 3>& corners);
+    // Room for `count` triangles, as that many Triangle calls would leave them: the 3 · `count` corners to fill in
+    // order, valid until the next call on the batch. With `count` at 0, nothing changes.
+    [[nodiscard]] std::span<ModelVertex> Triangles(std::size_t count);
 
     // glEnable(GL_FOG) with 0x42b0a0's fog, or glDisable(GL_FOG) with std::nullopt (0x42b0f0): applies to the following
     // ranges, whether or not their state changes, until another SetFog or a Begin that initializes the material. Not
@@ -205,6 +208,8 @@ public:
     [[nodiscard]] std::span<const ModelDrawCommand> Commands() const;
 
 private:
+    // The last range if it is a draw with the current state, fog and texture env mode, or a new one, for `corners`.
+    void OpenTheDraw(std::size_t corners);
     // Whether the last range is a draw with the current state, fog and texture env mode.
     [[nodiscard]] bool ContinuesTheLastDraw() const;
     // An empty draw range with everything current, starting at the next vertex.

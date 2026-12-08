@@ -237,6 +237,16 @@ std::function<double(float, float)> BodyTerrainHeight(const Actors::Drawing::Gam
 }
 
 // What a monster draws in a frame: the character, the rand() and the resources.
+// The meshes one 0x4ebc80 of this draw left in 0x5786f9c, on the stored pose (+0x120), with the position, the scale and
+// the bone scale it took them to. Empty when none did or something wrote over them.
+struct LastSkin
+{
+    std::span<const Models::SkinnedMesh> meshes;
+    glm::vec3 position{};
+    float scale = 0.0f;
+    float boneScale = 0.0f;
+};
+
 struct MonsterFrame
 {
     Render::ModelBatch& batch;
@@ -262,7 +272,33 @@ struct MonsterFrame
     // original reads the one another draw or the step left in the shared record.
     glm::vec3 modelOrigin{};
     MonstersState* monsters = nullptr;
+    // What 0x5786f9c holds: the passes that would skin the same again (the shadow's 0x60d186, the shines of 0x60b130)
+    // read it there, as the original does.
+    LastSkin lastSkin;
 };
+
+bool SameBits(float first, float second)
+{
+    return std::bit_cast<std::uint32_t>(first) == std::bit_cast<std::uint32_t>(second);
+}
+
+// The model's meshes on the stored pose at `object`'s place and at scale 1 (0x4ebc80): those the last skin of this draw
+// left, if it took the same pose to the same place, or skinned again into `buffers`.
+std::span<const Models::SkinnedMesh> SkinOnThePose(MonsterFrame& frame, Models::SkinnedMeshes& buffers,
+                                                   const Actors::Drawing::DrawnObject& object)
+{
+    constexpr float Unscaled = 1.0f;
+    const LastSkin& last = frame.lastSkin;
+    const glm::vec3& position = object.transform.position;
+    if (!last.meshes.empty() && SameBits(last.boneScale, Unscaled) && SameBits(last.scale, object.transform.scale) &&
+        SameBits(last.position.x, position.x) && SameBits(last.position.y, position.y) &&
+        SameBits(last.position.z, position.z))
+        return last.meshes;
+    const std::span<const Models::SkinnedMesh> meshes =
+        Actors::Drawing::SkinObjectMeshesInto(buffers, frame.fauna, object, frame.actor.bodyPose);
+    frame.lastSkin = {.meshes = meshes, .position = position, .scale = object.transform.scale, .boneScale = Unscaled};
+    return meshes;
+}
 
 void PublishMonsterPickingBox(MonsterFrame& frame, const glm::vec3& position)
 {
@@ -433,12 +469,17 @@ Result DrawTheBody(MonsterFrame& frame, const Models::Skeleton& skeleton, std::u
             return outlined;
     }
     // 0x600177: the last 0x4ebc80 of 0x5ffdf0, with the 0x6c881c scale of the mode, leaves the meshes in 0x5786f9c.
+    // PoseTheBody stored the pose it posed.
     const std::span<Models::SkinnedMesh> meshes = Actors::Drawing::SkinObjectMeshesInto(
-        frame.buffers.meshes, frame.fauna, object, frame.buffers.bones, BoneScaleOf(mode));
+        frame.buffers.meshes, frame.fauna, object, actor.bodyPose, BoneScaleOf(mode));
+    frame.lastSkin = {
+        .meshes = meshes, .position = transform.position, .scale = transform.scale, .boneScale = BoneScaleOf(mode)};
     if (!(actor.alpha < DrawnAlpha))
         PublishMonsterPickingBox(frame, transform.position);
     if (cloth)
     {
+        // The cloth writes its vertices over the skin.
+        frame.lastSkin = {};
         if (auto stepped = StepTheMeshCloth(frame, meshes, frame.buffers.bones, transform.position);
             !stepped.HasValue())
             return stepped;
@@ -662,8 +703,7 @@ PosedBody PosedBodyOf(MonsterFrame& frame)
                                        .hiddenMesh = static_cast<std::int16_t>(actor.dword58)};
     object.alpha = actor.alpha;
     object.vertexLight = actor.byteE8 != 0 && actor.type != 0x189 && actor.type != 0xe4;
-    posed.meshes =
-        Actors::Drawing::SkinObjectMeshesInto(frame.buffers.posedMeshes, frame.fauna, object, actor.bodyPose);
+    posed.meshes = SkinOnThePose(frame, frame.buffers.posedMeshes, object);
     return posed;
 }
 
@@ -1041,8 +1081,7 @@ Result DrawTheShadow(MonsterFrame& frame)
             object.transform = {.position = actor.position, .angles = actor.angles, .scale = actor.scale};
             object.state.blendMesh = static_cast<std::int16_t>(actor.dword64);
             object.state.hiddenMesh = static_cast<std::int16_t>(actor.dword58);
-            const auto meshes =
-                Actors::Drawing::SkinObjectMeshesInto(frame.buffers.shadowMeshes, frame.fauna, object, actor.bodyPose);
+            const auto meshes = SkinOnThePose(frame, frame.buffers.shadowMeshes, object);
             Actors::Drawing::DrawObjectShadow(frame.batch, frame.fauna, object, meshes, frame.map);
         }
     }
@@ -1515,7 +1554,8 @@ Core::Expected<void, std::string> DrawGameMonster(Render::ModelBatch& batch, con
                        .worldClock =
                            static_cast<float>(std::chrono::duration<double, std::milli>(pass.frameClock).count()),
                        .modelOrigin = actor.position,
-                       .monsters = monsters};
+                       .monsters = monsters,
+                       .lastSkin = {}};
     const auto slotIndex = static_cast<std::int32_t>(slot);
     frame.outline = slotIndex == pass.hovered || slotIndex == pass.targeted ? PoseMode::Outlined : PoseMode::Plain;
     const std::uint16_t special = Actors::Drawing::WearsClothOnTheMesh(actor.word376) ? 0 : SpecialOf(actor.word376);

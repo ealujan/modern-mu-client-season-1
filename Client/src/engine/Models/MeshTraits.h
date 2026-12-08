@@ -3,6 +3,7 @@
 #include "Data/Models/Model.h"
 #include "EngineApi.h"
 
+#include <optional>
 #include <vector>
 
 namespace Client::Models
@@ -19,8 +20,14 @@ struct MeshTraits
     bool scrollScript = false;
     // Without N or the mark: 0x4ecc30 runs the glow passes on it.
     bool shines = true;
+    // IndicesInRange of the mesh, as the load checked it once; empty where nobody did.
+    std::optional<bool> indicesInRange;
 };
 
-// One per mesh, in order, from each texture name's script.
+// Whether each triangle names, at its three corners, a vertex, a normal and a UV of the mesh. The original does not
+// check it and would read outside; in the lab, all of them comply.
+[[nodiscard]] ENGINE_API bool IndicesInRange(const Data::Models::Mesh& mesh);
+
+// One per mesh, in order, from each texture name's script, with its indices checked.
 [[nodiscard]] ENGINE_API std::vector<MeshTraits> ReadMeshTraits(const Data::Models::Model& model);
 } // namespace Client::Models
