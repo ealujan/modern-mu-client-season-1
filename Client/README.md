@@ -4,9 +4,11 @@ Reimplementación del `main.exe` de MU Online 1.02 (build `c32bbd5f…`): el pro
 Se conecta al ConnectServer, elige un GameServer, hace login y muestra la selección de personaje y
 el mundo 3D. En C++20, para Windows y Linux, con SDL3 y OpenGL 3.3.
 
-La regla: **modernizar sin sacrificar fidelidad**. Los bytes en la red, la lectura de los archivos
-`Data\` del cliente original y la velocidad de la lógica son los del original; lo moderno es la
-implementación y lo que el original no fija (por ejemplo, dibujar a más FPS entre dos ticks).
+La regla, desde el 2026-12-08 ([ADR 0032](../docs/adr/0032-no-original-mode.md)): **moderno, con el
+contrato del servidor intacto**. Los bytes en la red, los tiempos que controla el servidor y la
+lectura de los archivos `Data\` del cliente original son los del original; todo lo demás es moderno
+y no hay un modo que vuelva al `main.exe` tal cual. El research y las trazas del VM quedan como la
+referencia de los tests.
 
 Qué hace el original, byte a byte, está en el [research](docs/research/README.md) (un archivo por
 tema), reconstruido desde la carpeta `client-research/` de

@@ -5,6 +5,9 @@ chose the logic at 60 too (2026-12-04 07:03Z, "Todo a 60, la lógica también") 
 the server would have to change written down (07:04Z). It amends [ADR 0005](0005-ritmo-del-bucle.md): the logic is no
 longer always at 25 steps per second.
 
+**Amended by** [ADR 0032](0032-no-original-mode.md) (2026-12-08): the original pace is removed; 60 FPS is the only
+pace and is no longer experimental.
+
 ## Context
 
 ADR 0005 runs the logic at 25 steps per second in every mode and, by default (`decoupled`), draws as fast as the

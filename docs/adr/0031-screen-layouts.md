@@ -5,6 +5,9 @@ Emanuel chose the anchors on 2026-11-25 (over a centered 4:3 block and over the 
 keeps the same world without black squares on 2026-12-04 19:23Z, and the bottom bar whole and centered at 20:16Z
 ([spec](../superpowers/specs/2026-12-04-wide-screens-design.md)).
 
+**Amended by** [ADR 0032](0032-no-original-mode.md) (2026-12-08): the Original layout is removed; every size is
+anchored.
+
 ## Context
 
 `main.exe` lays its 2D out on a 640 × 480 reference screen and stretches each axis to the window (`0x620d50`,
