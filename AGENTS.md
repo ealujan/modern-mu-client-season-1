@@ -32,8 +32,8 @@ distribuidos portando el DataServer de MU Online 1.02, después otros servidores
   [`clean-architecture`](.claude/skills/clean-architecture/SKILL.md),
   [`refactoring`](.claude/skills/refactoring/SKILL.md) y
   [`cpp-coding-standards`](.claude/skills/cpp-coding-standards/SKILL.md) traen sus reglas, cada una
-  con una tabla de dónde MuRet manda distinto; van por debajo de CODING_RULES y de la fidelidad al
-  original. Otros agentes las leen como docs.
+  con una tabla de dónde MuRet manda distinto; van por debajo de CODING_RULES y del contrato con el
+  servidor. Otros agentes las leen como docs.
 
 ## Reglas de código: leelas primero
 
@@ -74,10 +74,18 @@ seguí el estilo del código que está alrededor.
 | moving client files to their module, and the comments PR after a move | [`muret-move`](.claude/skills/muret-move/SKILL.md) skill |
 | a packet the client reads: its layout, its handler, its row in the opcode table and its tests | [`muret-packet`](.claude/skills/muret-packet/SKILL.md) skill |
 | the client's two paces (the original's and 60 FPS), MU's three rhythms and what a future engine should learn from them | [ADR 0030](docs/adr/0030-sixty-fps-and-original-pace.md), [note on frame rate and time](docs/engine/2026-12-05-frame-rate-and-time.md) |
+| no original mode: what left the client and what stays (2026-12-08) | [ADR 0032](docs/adr/0032-no-original-mode.md) |
+| the engine: SDL GPU (Vulkan, Direct3D 12, Metal) beside OpenGL, crash reports with BugSplat, Tracy, the Godot lab | [spec](docs/superpowers/specs/2026-12-08-engine-upgrade-design.md) |
 
 El contrato con el GameServer 1.02 es el wire (puerto 55960, C1/C2, 22 heads) y el SQL que
-describe el research. Toda diferencia con el original se documenta en un ADR y se cubre con un
-test.
+describe el research. Toda diferencia con el original que cambie lo que ve el servidor se documenta
+en un ADR y se cubre con un test.
+
+**No hay modo original** (Emanuel, 2026-12-08, [ADR 0032](docs/adr/0032-no-original-mode.md)): el
+cliente es moderno por defecto y único. Se van el ritmo de 25 pasos y 21,33 FPS, el layout estirado
+de los cinco tamaños, la interfaz portada (pieza por pieza, a medida que la reemplaza la de RmlUi) y
+la regla de byte a byte. Quedan el wire y los tiempos que controla el servidor, el research y las
+trazas del VM como referencia de los tests, y los ports que faltan.
 
 ## Where a new port goes (client, 2026-11-21)
 

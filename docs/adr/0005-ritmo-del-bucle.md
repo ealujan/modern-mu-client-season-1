@@ -6,6 +6,8 @@
 - **Enmendado por:** [ADR 0030](0030-sixty-fps-and-original-pace.md) (2026-12-04): dos ritmos, el original y
   60 FPS (experimental), con la lógica a 60 en el segundo. Desde 2026-12-07 el dibujo desacoplado a 25 pasos
   (`Decoupled`, `OriginalFrameCarry` y sus dibujos intermedios) ya no existe: lo de abajo sobre él es historia.
+- **Amended by:** [ADR 0032](0032-no-original-mode.md) (2026-12-08): there is no original mode; the pace is
+  60 FPS only.
 - **Fila:** Q-C44 del [07 del cliente](../../Client/docs/research/07-quirks-y-bugs.md).
 - **Código:** `Client::App::GameLoop`, `FixedStep`, `FaithfulPacer` y las constantes de
   `Client/src/App/LoopTiming.h`; `[Video] Pacing` en la config.
