@@ -1,7 +1,6 @@
 
-#include "Kernel/FaithfulPacer.h"
+#include "Kernel/TickCount.h"
 #include "App/GameLoop.h"
-#include "Kernel/PacingMode.h"
 #include "Session/Connection.h"
 #include "FrontEnd/SessionState.h"
 #include "Platform/WindowState.h"
@@ -69,7 +68,6 @@ using Client::Crypto::PlainBlockSize;
 using Client::FrontEnd::SessionFailure;
 using Client::FrontEnd::SessionState;
 using Client::Input::InputState;
-using Client::Kernel::PacingMode;
 using Client::Kernel::SceneId;
 using Client::Kernel::TickCountMs;
 using Client::Network::CloseReason;
@@ -636,7 +634,7 @@ TEST(ServerSessionTest, KeepsTheKeepaliveWhileMinimized)
     SceneManager scenes([](SceneId) -> std::unique_ptr<IScene> { return std::make_unique<IdleScene>(); }, frame,
                         tested.clock, hooks, tested.log);
     ASSERT_TRUE(scenes.Start(SceneId::CharacterSelect).HasValue());
-    GameLoop loop{tested.clock, scenes, PacingMode::Smooth};
+    GameLoop loop{tested.clock, scenes};
     WindowState minimized;
     minimized.minimized = true;
     InputState input;

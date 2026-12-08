@@ -3,8 +3,6 @@
 #include "Models/IModelLibrary.h"
 #include "Scenes/GameScene.h"
 
-#include "Kernel/PacingControl.h"
-#include "Kernel/PacingMode.h"
 #include "Tables/ItemCode.h"
 #include "Kernel/LoopTiming.h"
 #include "Kernel/StepTime.h"
@@ -1009,16 +1007,13 @@ protected:
                                                  Client::Camera::SelectionCamera().angles.z);
     }
 
-    // With `texts`, the Data's Text.bmd (without it, what reads it stops); with faithful pacing, each draw is a frame
-    // of the original.
-    [[nodiscard]] GameScene Scene(const Client::Tables::TextTable* texts = nullptr,
-                                  Client::Kernel::PacingControl* pacing = nullptr)
+    // With `texts`, the Data's Text.bmd (without it, what reads it stops).
+    [[nodiscard]] GameScene Scene(const Client::Tables::TextTable* texts = nullptr)
     {
         return GameScene(SceneContext{.dataRoot = m_dataRoot,
                                       .textures = store,
                                       .log = log,
                                       .cloth = &cloth,
-                                      .pacing = pacing,
                                       .camera = &camera,
                                       .cameraInput = &cameraInput,
                                       .world = &world,
@@ -1032,7 +1027,6 @@ protected:
     Client::Core::Log log{sink, Client::Core::LogLevel::Debug};
     FakeTextureStore store;
     ClothWorld cloth{.random = CrtRandom(Seed)};
-    Client::Kernel::PacingControl originalPace{.mode = Client::Kernel::PacingMode::Original};
     WorldState world;
     ModuleStates states;
     Client::Tests::WindowPanels windowPanels{world, cloth.random};
@@ -1386,7 +1380,7 @@ TEST_F(GameSceneDrawTest, TheCameraFollowsTheTourWhileItRunsAndThenTheHeroAgain)
         {
             ASSERT_NO_FATAL_FAILURE(Prepare(probe.map, probe.x, probe.y));
             startTheTour(0);
-            GameScene scene = Scene(nullptr, &originalPace);
+            GameScene scene = Scene();
             ASSERT_TRUE(scene.Enter().HasValue());
             Client::Tests::RecordingFrameTarget target;
             const Drawn first = draw(scene, target, FirstFrame);
@@ -1421,7 +1415,7 @@ TEST_F(GameSceneDrawTest, TheCameraFollowsTheTourWhileItRunsAndThenTheHeroAgain)
         // D's target are already level 2's; the far, from the second.
         ASSERT_NO_FATAL_FAILURE(Prepare(probe.map, probe.x, probe.y));
         startTheTour(2);
-        GameScene scene = Scene(nullptr, &originalPace);
+        GameScene scene = Scene();
         ASSERT_TRUE(scene.Enter().HasValue());
         Client::Tests::RecordingFrameTarget target;
         Client::Core::Duration at = FirstFrame;
@@ -1653,8 +1647,7 @@ TEST_F(GameSceneDrawTest, TheMagicGladiatorWingBeamsShowInEveryDraw)
     world.Actors()[HeroSlot].wings.model = Client::Tables::Word(Client::Tables::ItemModels::WingsOfDarkness);
     // 0x59b357: with 0x78abb18 at 1 the standing hero does not turn to the mouse, which would send a C1 18.
     world.States().movement.facingMode = 1;
-    Client::Kernel::PacingControl sixty{.time = Client::Kernel::StepTime(Client::Kernel::StepRate::Sixty)};
-    GameScene scene = Scene(nullptr, &sixty);
+    GameScene scene = Scene();
     ASSERT_TRUE(scene.Enter().HasValue());
     Client::Tests::RecordingFrameTarget target;
     const Client::Input::InputState input;
@@ -1684,9 +1677,9 @@ TEST_F(GameSceneDrawTest, AtSixtyTheMagicGladiatorWingBeamsKeepOneSetInEveryDraw
     MakeTheHeroAPlayer(143, 120);
     world.Actors()[HeroSlot].wings.model = Client::Tables::Word(Client::Tables::ItemModels::WingsOfDarkness);
     world.States().movement.facingMode = 1;
-    Client::Kernel::PacingControl sixty{.time = Client::Kernel::StepTime(Client::Kernel::StepRate::Sixty)};
-    world.LendStepTime(sixty.time);
-    GameScene scene = Scene(nullptr, &sixty);
+    Client::Kernel::StepTime sixty{Client::Kernel::StepRate::Sixty};
+    world.LendStepTime(sixty);
+    GameScene scene = Scene();
     ASSERT_TRUE(scene.Enter().HasValue());
     Client::Tests::RecordingFrameTarget target;
     const Client::Input::InputState input;
@@ -1694,13 +1687,13 @@ TEST_F(GameSceneDrawTest, AtSixtyTheMagicGladiatorWingBeamsKeepOneSetInEveryDraw
     std::optional<std::ptrdiff_t> oneSet;
     for (int draw = 0; draw < 180; ++draw)
     {
-        sixty.time.Advance();
+        sixty.Advance();
         scene.Step(input);
         world.Actors()[HeroSlot].seen = true;
         scene.PrepareFrame();
         scene.Render(target.BeginFrame(now));
         target.Present();
-        sixty.time.Drawn();
+        sixty.Drawn();
         ASSERT_FALSE(scene.Failure().has_value()) << *scene.Failure();
         const auto beams = std::ranges::count_if(world.DrawTail().joints, [](const Client::Kernel::JointState& joint)
                                                  { return joint.alive && joint.type == 0x614 && joint.subtype == 14; });

@@ -1,6 +1,5 @@
 #pragma once
 
-#include "Kernel/PacingControl.h"
 #include "Core/IClock.h"
 #include "Core/Log.h"
 #include "Input/InputState.h"
@@ -64,9 +63,6 @@ struct SceneContext
     // The loop's keyboard and mouse, those of each step: what the original reads in the draw from the WndProc's
     // globals, like the cursor (0x5ac2d0, Ui/GameCursor.h). nullptr without a loop: no cursor.
     const Input::InputState* input = nullptr;
-    // The app's pace, the time base of its steps and the Options window's request to change it
-    // (Kernel/PacingControl.h). nullptr without a loop: the original pace.
-    Kernel::PacingControl* pacing = nullptr;
     // 0x635ae0's global state: it lives in main and survives the scene changes.
     Camera::GameCamera* camera = nullptr;
     // 0x635ae0's inputs, not a full copy of the Hero actor. SelectionState publishes the position each reception

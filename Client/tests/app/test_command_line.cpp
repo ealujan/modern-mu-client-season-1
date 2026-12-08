@@ -1,6 +1,5 @@
 #include "App/CommandLine.h"
 
-#include "Kernel/PacingMode.h"
 #include "Math/X87Trigonometry.h"
 #include "FrontEnd/ServerAddress.h"
 #include "Platform/DisplayMode.h"
@@ -24,7 +23,6 @@ using Client::App::CommandLine;
 using Client::App::CommandLineExit;
 using Client::App::UsageErrorExitCode;
 using Client::FrontEnd::ServerAddress;
-using Client::Kernel::PacingMode;
 using Client::Platform::DisplayMode;
 using Client::Platform::Resolution;
 using Client::Platform::VSyncMode;
@@ -40,7 +38,6 @@ TEST(CommandLineTest, NoArgumentsSetNothing)
     EXPECT_FALSE(commandLine.maxFrames.has_value());
     EXPECT_FALSE(commandLine.resolution.has_value());
     EXPECT_FALSE(commandLine.displayMode.has_value());
-    EXPECT_FALSE(commandLine.pacing.has_value());
     EXPECT_FALSE(commandLine.vsync.has_value());
     EXPECT_FALSE(commandLine.maxFps.has_value());
     EXPECT_FALSE(commandLine.stats);
@@ -98,15 +95,13 @@ TEST(CommandLineTest, DisplayModeRejectsAnotherWord)
               "Main: --display-mode needs windowed, borderless or fullscreen, not \"window\"");
 }
 
-TEST(CommandLineTest, PacingTakesOriginalAndSmooth)
+// ADR 0032: the client always runs at 60 FPS, so the option is gone.
+TEST(CommandLineTest, PacingIsNoLongerAnOption)
 {
-    EXPECT_EQ(Parsed({"--pacing", "original"}).pacing, PacingMode::Original);
-    EXPECT_EQ(Parsed({"--pacing=smooth"}).pacing, PacingMode::Smooth);
-    for (const std::string_view value : {"Original", "fiel", "60", ""})
-    {
-        EXPECT_EQ(UsageErrorLine({"--pacing", value}),
-                  "Main: --pacing needs original or smooth, not \"" + std::string(value) + "\"");
-    }
+    const CommandLineExit earlyExit = ExitOf({"--pacing", "smooth"});
+
+    EXPECT_EQ(earlyExit.exitCode, UsageErrorExitCode);
+    EXPECT_TRUE(Contains(earlyExit.text, "unknown option \"--pacing\"")) << earlyExit.text;
 }
 
 TEST(CommandLineTest, TrigonometryTakesX87AndModel)
@@ -116,17 +111,6 @@ TEST(CommandLineTest, TrigonometryTakesX87AndModel)
     EXPECT_EQ(Parsed({"--trigonometry", "model"}).trigonometry, TrigonometrySource::Model);
     EXPECT_EQ(Parsed({"--trigonometry=x87"}).trigonometry, TrigonometrySource::X87);
     EXPECT_EQ(UsageErrorLine({"--trigonometry", "fsin"}), "Main: --trigonometry needs x87 or model, not \"fsin\"");
-}
-
-TEST(CommandLineTest, PacingKeepsTheOldNames)
-{
-    EXPECT_EQ(Parsed({"--pacing", "faithful"}).pacing, PacingMode::Original);
-    EXPECT_EQ(Parsed({"--pacing=decoupled"}).pacing, PacingMode::Smooth);
-}
-
-TEST(CommandLineTest, TheHelpCallsSmoothExperimental)
-{
-    EXPECT_TRUE(Contains(ExitOf({"--help"}).text, "60 FPS, experimental")) << ExitOf({"--help"}).text;
 }
 
 TEST(CommandLineTest, ParsesVSync)
@@ -176,12 +160,6 @@ TEST(CommandLineTest, AnEmptyValueAfterTheEqualsSignIsAUsageError)
 {
     EXPECT_EQ(UsageErrorLine({"--config=", "--frames", "5"}), "Main: --config needs a value");
     EXPECT_EQ(UsageErrorLine({"--frames="}), "Main: --frames needs a value");
-}
-
-// The faithful pacing without VSync is checked by Resolve (ConfigTest.FaithfulWithVSyncOnIsAnError).
-TEST(CommandLineTest, LeavesTheFaithfulRuleToResolve)
-{
-    EXPECT_EQ(Parsed({"--pacing", "faithful", "--vsync", "on"}).vsync, VSyncMode::On);
 }
 
 TEST(CommandLineTest, ParsesHostAndPort)
@@ -239,7 +217,6 @@ TEST(CommandLineTest, RejectsARepeatedOption)
     EXPECT_EQ(UsageErrorLine({"--frames", "5", "--frames", "7"}), "Main: --frames is repeated");
     EXPECT_EQ(UsageErrorLine({"--config", "a.ini", "--config=b.ini"}), "Main: --config is repeated");
     EXPECT_EQ(UsageErrorLine({"--data", "a", "--data", "b"}), "Main: --data is repeated");
-    EXPECT_EQ(UsageErrorLine({"--pacing", "faithful", "--pacing", "decoupled"}), "Main: --pacing is repeated");
     EXPECT_EQ(UsageErrorLine({"--vsync", "off", "--vsync", "on"}), "Main: --vsync is repeated");
     EXPECT_EQ(UsageErrorLine({"--max-fps", "60", "--max-fps", "30"}), "Main: --max-fps is repeated");
     EXPECT_EQ(UsageErrorLine({"--host", "a", "--port", "1", "--host", "b"}), "Main: --host is repeated");
@@ -288,8 +265,7 @@ TEST(CommandLineTest, HelpPrintsTheUsageWithEveryOption)
         EXPECT_TRUE(earlyExit.text.starts_with("Usage: Main [OPTIONS]")) << earlyExit.text;
         for (const std::string_view option :
              {"--help", "--version", "--host HOST", "--port PORT", "--auto-login", "--config PATH", "--data PATH",
-              "--frames N", "--resolution WxH", "--display-mode MODE", "--pacing MODE", "--vsync MODE", "--max-fps N",
-              "--stats"})
+              "--frames N", "--resolution WxH", "--display-mode MODE", "--vsync MODE", "--max-fps N", "--stats"})
         {
             EXPECT_TRUE(Contains(earlyExit.text, option)) << option << '\n' << earlyExit.text;
         }

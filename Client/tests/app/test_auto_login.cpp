@@ -1,7 +1,7 @@
 #include "App/AutoLogin.h"
 
 #include "FrontEnd/Credentials.h"
-#include "Kernel/FaithfulPacer.h"
+#include "Kernel/TickCount.h"
 #include "FrontEnd/ServerAddress.h"
 #include "Session/ServerSession.h"
 #include "FrontEnd/SessionState.h"

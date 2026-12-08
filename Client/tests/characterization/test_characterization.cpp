@@ -24,7 +24,7 @@
 #include "Tables/GameData.h"
 #include "Kernel/OwnCharacterRecord.h"
 #include "Kernel/SceneId.h"
-#include "Kernel/PacingMode.h"
+#include "Kernel/LoopTiming.h"
 #include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 #include "Ui/ChatLog.h"
@@ -350,7 +350,7 @@ public:
                                      .music = &m_audio},
               App::GameClientOptions{.dataRoot = dataRoot,
                                      .version = std::string(Version),
-                                     .pacing = Kernel::PacingMode::Original,
+                                     .stepRate = Kernel::StepRate::Original,
                                      .crtSeed = CrtSeed,
                                      .loginSeed = [] { return LoginSeed; },
                                      .screenshotFolder = screenshotFolder},

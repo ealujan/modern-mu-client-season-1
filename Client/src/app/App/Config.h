@@ -2,7 +2,6 @@
 
 #include "App/CommandLine.h"
 #include "App/ConfigError.h"
-#include "Kernel/PacingMode.h"
 #include "Math/X87Trigonometry.h"
 #include "FrontEnd/ServerAddress.h"
 #include "Platform/DisplayMode.h"
@@ -28,8 +27,7 @@
 //   Width = 640
 //   Height = 480
 //   DisplayMode = windowed     ; windowed, borderless (over the desktop, at its size) or fullscreen
-//   VSync = off                ; on, adaptive or off (the original pace takes only off)
-//   Pacing = original          ; original (the default) or smooth (60 FPS, experimental)
+//   VSync = on                 ; on (the default), adaptive or off
 //   BarDragons = auto          ; the bottom bar's dragons: auto (while the bar fills the width), shown or hidden
 //   MaxFps = 0                 ; FPS cap with VSync off: 0 (no cap), or MinFpsLimit to MaxFpsLimit
 //   FontFile = letra.ttf       ; the TrueType font of the text (CL5.3)
@@ -45,7 +43,7 @@
 //   Trigonometry = x87          ; x87 (the CPU's FSIN, FCOS and FPATAN, like the original; the default on x86 and x64)
 //                               ; or model (the exact ones of ADR 0014: slower, the same bits on every CPU)
 //
-// Sections, keys and the DisplayMode, VSync, Pacing, BarDragons and Trigonometry values are case-insensitive. A `;` at
+// Sections, keys and the DisplayMode, VSync, BarDragons and Trigonometry values are case-insensitive. A `;` at
 // the start of a line, or after a space, starts a comment; `#` is not a comment, and a line that starts with `#` is an
 // error. The UTF-8 BOM and the Windows line end are accepted. A pair of double quotes around a path or the host is
 // stripped (what Explorer's "Copy as path" gives); a lone quote stays part of the value. Errors, naming their line: a
@@ -83,13 +81,11 @@ struct ClientConfig
     int height = 480;
     // [Video] DisplayMode. Borderless takes the desktop's size instead of Width and Height (Platform/WindowPlan.h).
     Platform::DisplayMode displayMode = Platform::DisplayMode::Windowed;
-    // [Video] VSync. Empty: Resolve decides it (step 4) from the Pacing.
+    // [Video] VSync. Empty: Resolve turns it on (step 4).
     std::optional<Platform::VSyncMode> vsync;
-    // [Video] Pacing.
-    Kernel::PacingMode pacing = Kernel::PacingMode::Original;
     // [Video] BarDragons (ADR 0031): the game starts with it and the Options' row changes it until the client closes.
     Ui::BarDragons barDragons = Ui::BarDragons::Auto;
-    // [Video] MaxFps, 0 or MinFpsLimit to MaxFpsLimit: the normal mode's FPS cap (MuMain's FpsCap), used only with
+    // [Video] MaxFps, 0 or MinFpsLimit to MaxFpsLimit: the FPS cap (MuMain's FpsCap), used only with
     // VSync off (EffectiveMaxFps). 0 means no cap, like MuMain.
     int maxFps = 0;
     // [Video] FontFile and BoldFontFile: the TrueType fonts of the text (question 8 of the CL5 plan). Empty: not given.
@@ -118,11 +114,9 @@ Core::Expected<ClientConfig, ConfigError> ParseConfig(std::string_view text);
 //      missing, the defaults (so Main --frames 60 works with nothing);
 //   2. ParseConfig: an error names the file and the line. A relative path in the config (the data folder, the log
 //      and the fonts) is taken from exeFolder, not from the current folder;
-//   3. the command line overrides the config (/u /p, --data, --resolution, --display-mode, --pacing, --vsync,
+//   3. the command line overrides the config (/u /p, --data, --resolution, --display-mode, --vsync,
 //      --max-fps, --trigonometry); x87 in a build without it is an error;
-//   4. in original pacing, a VSync that is not off is an error (it names Pacing and VSync), and without VSync it stays
-//      off; a MaxFps that is not 0 too (it names Pacing and MaxFps): original pacing waits like the original. In
-//      smooth, without VSync it stays on. --auto-login without a host (HasServerHost) is an error too (CL5.5);
+//   4. without VSync it stays on. --auto-login without a host (HasServerHost) is an error too (CL5.5);
 //   5. the data folder, only if given, must exist.
 // Without --auto-login, an empty host is not an error here: Main goes on without network.
 Core::Expected<ClientConfig, std::string> Resolve(const std::filesystem::path& exeFolder,
@@ -136,18 +130,4 @@ Core::Expected<ClientConfig, std::string> Resolve(const std::filesystem::path& e
 // (ApplyVSyncPreferenceNow in Winmain.cpp). With VSync the swap already paces to the refresh, and a cap that does
 // not divide it (50 at 60 Hz) would draw in jerks.
 [[nodiscard]] int EffectiveMaxFps(int maxFps, Platform::VSyncMode vsync);
-
-// What a pace asks of the window and the loop when the Options switch it (ADR 0030).
-struct PaceVideo
-{
-    Platform::VSyncMode vsync = Platform::VSyncMode::On;
-    // Before EffectiveMaxFps.
-    int maxFps = 0;
-
-    friend bool operator==(const PaceVideo&, const PaceVideo&) = default;
-};
-
-// The original pace waits like the original: VSync off and no cap. 60 FPS takes the resolved config's VSync and cap,
-// or VSync on and no cap if the client started in the original pace, whose rules turned them off.
-[[nodiscard]] PaceVideo VideoOfThePace(const ClientConfig& config, Kernel::PacingMode pace);
 } // namespace Client::App

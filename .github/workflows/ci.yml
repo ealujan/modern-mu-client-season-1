@@ -608,14 +608,12 @@ jobs:
 
       # El hola mundo de la CL0.3: abre la ventana con OpenGL 3.3 core, dibuja 60 frames y sale.
       # En Windows no hay driver de OpenGL 3.3 en el runner (solo el 1.1 de GDI), así que va solo acá.
-      # Con --vsync off, el bucle de la CL3.2 corre sin esperar el retrazo; con --pacing faithful,
-      # al ritmo del original (VSync apagado, como pide ese modo).
+      # Con --vsync off, el bucle de la CL3.2 corre sin esperar el retrazo.
       - name: Ventana de la CL0.3 en Xvfb (Linux)
         if: steps.scope.outputs.build == 'true' && runner.os == 'Linux' && matrix.kind == 'build'
         run: |
           xvfb-run -a -s '-screen 0 800x600x24' build/${{ matrix.configure-preset }}/bin/main --frames 60
           xvfb-run -a -s '-screen 0 800x600x24' build/${{ matrix.configure-preset }}/bin/main --frames 60 --vsync off
-          xvfb-run -a -s '-screen 0 800x600x24' build/${{ matrix.configure-preset }}/bin/main --frames 60 --pacing faithful
 
       # The real composition of the scenes, which no test builds: the data folder of the repo, no host, the loading
       # scene and the login on Mesa, until --frames. The font is the DejaVu that the GL tests use.

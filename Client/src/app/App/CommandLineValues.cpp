@@ -4,7 +4,6 @@
 #include "App/CommandLineSystem.h"
 #include "App/Config.h"
 #include "Kernel/LoopTiming.h"
-#include "Kernel/PacingMode.h"
 #include "Math/X87Trigonometry.h"
 #include "FrontEnd/ServerAddress.h"
 #include "Platform/DisplayMode.h"
@@ -30,7 +29,6 @@ using Client::App::OptionTexts;
 using Client::App::ServerTexts;
 using Client::Core::Unexpected;
 using Client::FrontEnd::ServerAddress;
-using Client::Kernel::PacingMode;
 using Client::Platform::Resolution;
 using Client::Platform::VSyncMode;
 namespace OptionNames = Client::App::OptionNames;
@@ -113,20 +111,6 @@ std::optional<Client::Math::TrigonometrySource> ParseTrigonometry(std::string_vi
     return std::nullopt;
 }
 
-std::optional<PacingMode> ParsePacing(std::string_view text)
-{
-    // decoupled and faithful are the names before ADR 0030.
-    if (text == "smooth" || text == "decoupled")
-    {
-        return PacingMode::Smooth;
-    }
-    if (text == "original" || text == "faithful")
-    {
-        return PacingMode::Original;
-    }
-    return std::nullopt;
-}
-
 std::optional<VSyncMode> ParseVSync(std::string_view text)
 {
     if (text == "on")
@@ -177,11 +161,6 @@ std::optional<std::string> ReadTiming(const OptionTexts& texts, CommandLine& com
     }
     if (auto error = ReadValue(OptionNames::DisplayMode, texts.displayMode, Client::Platform::ParseDisplayMode,
                                "windowed, borderless or fullscreen", commandLine.displayMode))
-    {
-        return error;
-    }
-    if (auto error =
-            ReadValue(OptionNames::Pacing, texts.pacing, ParsePacing, "original or smooth", commandLine.pacing))
     {
         return error;
     }

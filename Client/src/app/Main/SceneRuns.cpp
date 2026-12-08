@@ -14,7 +14,6 @@
 #include "Core/Log.h"
 #include "Core/PixelPoint.h"
 #include "Input/InputState.h"
-#include "Kernel/PacingMode.h"
 #include "Main/AudioDevice.h"
 #include "Main/HostDevices.h"
 #include "Main/TextInputFollower.h"
@@ -57,26 +56,11 @@ App::GameClientOptions OptionsOf(const App::ClientConfig& config)
     return App::GameClientOptions{.dataRoot = *config.dataPath,
                                   .version = App::LoginVersionOf(App::MainExeFileVersion),
                                   .savedAccount = config.savedAccount,
-                                  .pacing = config.pacing,
                                   .barDragons = config.barDragons,
                                   .music = config.musicOnOff,
                                   .crtSeed = static_cast<std::uint32_t>(std::time(nullptr)),
                                   .loginSeed = [] { return static_cast<std::uint32_t>(std::random_device{}()); },
                                   .screenshotFolder = {}};
-}
-
-// The Options' 60 FPS row (ADR 0030): the window's VSync and the loop's pace and cap, from the next frame.
-void SwitchThePace(Kernel::PacingMode pace, const App::ClientConfig& config, Platform::Sdl::Window& window,
-                   App::GameLoop& loop, Core::Log& log)
-{
-    const App::PaceVideo video = App::VideoOfThePace(config, pace);
-    window.SetVSync(video.vsync);
-    if (window.VSync() != video.vsync)
-    {
-        log.Warning("VSync: {} was asked for and {} stuck: {}", Platform::Sdl::VSyncModeName(video.vsync),
-                    Platform::Sdl::VSyncModeName(window.VSync()), window.VSyncError());
-    }
-    loop.SetMode(pace, App::EffectiveMaxFps(video.maxFps, window.VSync()));
 }
 
 // The game's second --stats line: per presented frame, the draw (Render, with the swap) and the swap's share, and what
@@ -145,17 +129,15 @@ int RunTheClient(App::GameClient& client, const App::Startup& startup, Platform:
                  Core::IClock& clock, Input::InputState& input, Core::Log& log, Render::Gl::GlFrameTarget& frame,
                  DrawCostMeter& cost)
 {
-    App::GameLoop loop{clock, client.Loop(), startup.config.pacing, LoopMaxFps(startup.config, window, log), &log};
+    App::GameLoop loop{clock, client.Loop(), LoopMaxFps(startup.config, window, log), &log};
     loop.SetDisplayInterval(window.RefreshInterval());
     TextInputFollower textInput(window, log);
     // The SetCursorPos of the frame's steps (0x6b84f4: the 30, the 37 and SendMove), after the frame.
-    const auto afterFrame = [&textInput, &client, &window, &loop, &startup, &log]
+    const auto afterFrame = [&textInput, &client, &window]
     {
         textInput.Follow(client.WantsTextInput());
         if (const std::optional<Core::PixelPoint> warp = client.TakeCursorWarp())
             window.WarpMouse(*warp);
-        if (const std::optional<Kernel::PacingMode> pace = client.TakePacingRequest())
-            SwitchThePace(*pace, startup.config, window, loop, log);
     };
     const App::FrameStats stats = RunWindowLoop(
         window, clock, loop, input, startup.commandLine, log, [&client] { return client.Exit().has_value(); },
@@ -238,7 +220,7 @@ int RunScenes(const App::Startup& startup, const App::SceneStartup& scenes, Plat
 int RunTheTestScene(const App::Startup& startup, Platform::Sdl::Window& window, Core::IClock& clock, Core::Log& log)
 {
     Scenes::TestScene scene{[&window](const Scenes::TestScene::Color& color) { Present(window, color); }};
-    App::GameLoop loop{clock, scene, startup.config.pacing, LoopMaxFps(startup.config, window, log)};
+    App::GameLoop loop{clock, scene, LoopMaxFps(startup.config, window, log)};
     Input::InputState input;
     PrintFrames(RunWindowLoop(window, clock, loop, input, startup.commandLine, log));
     return EXIT_SUCCESS;

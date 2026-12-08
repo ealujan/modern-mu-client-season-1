@@ -52,7 +52,7 @@
 #include "Kernel/OwnCharacterRecord.h"
 #include "Session/RuntimeStates.h"
 #include "Kernel/LoopTiming.h"
-#include "Kernel/PacingControl.h"
+#include "Kernel/TickCount.h"
 #include "Kernel/StepTime.h"
 #include "Kernel/WorldState.h"
 #include "Session/GamePanelSet.h"
@@ -419,7 +419,6 @@ struct Harness
                          .clock = selection != nullptr ? &online.clock : nullptr,
                          .cloth = sharedCloth,
                          .input = withTheMouse ? &input : nullptr,
-                         .pacing = &pacing,
                          .camera = selection != nullptr || worldState != nullptr ? &camera : nullptr,
                          .cameraInput = selection != nullptr || worldState != nullptr ? &cameraInput : nullptr,
                          .selection = selection,
@@ -604,7 +603,7 @@ struct Harness
     LoggedInSession online;
     Client::Camera::GameCamera camera;
     Client::Camera::GameCameraInput cameraInput;
-    Client::Kernel::PacingControl pacing;
+    Client::Kernel::StepTime time;
     Client::FrontEnd::SelectionState* selection;
     Client::Models::ClothWorld* sharedRandom;
     RecordingFrameTarget target;
@@ -1852,8 +1851,8 @@ TEST(CharacterSelectSceneTest, AtSixtyTheCameraZoomsOutInTheOriginalsTime)
         Client::Models::ClothWorld cloth;
         EXPECT_NO_FATAL_FAILURE(RetainLoginTerrain(selection));
         Harness tested(true, false, false, &selection, world.get(), &cloth);
-        tested.pacing.time = Client::Kernel::StepTime(rate);
-        world->LendStepTime(tested.pacing.time);
+        tested.time = Client::Kernel::StepTime(rate);
+        world->LendStepTime(tested.time);
         EXPECT_NO_FATAL_FAILURE(tested.ReachTheChoiceWith({}));
         constexpr float GameZoom = 200.0f;
         tested.camera.zoom = GameZoom;
@@ -1868,7 +1867,8 @@ TEST(CharacterSelectSceneTest, AtSixtyTheCameraZoomsOutInTheOriginalsTime)
         return GameZoom - tested.camera.zoom;
     };
 
-    const float original = zoomAfterHalfASecondAt(Client::Kernel::StepRate::Original, 3 * Client::Kernel::FaithfulTick);
+    const float original =
+        zoomAfterHalfASecondAt(Client::Kernel::StepRate::Original, 3 * Client::Kernel::TickCountStep);
     const float sixty = zoomAfterHalfASecondAt(Client::Kernel::StepRate::Sixty,
                                                Client::Kernel::StepLength(Client::Kernel::StepRate::Sixty));
 

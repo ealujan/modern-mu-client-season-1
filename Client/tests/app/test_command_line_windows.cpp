@@ -80,11 +80,11 @@ TEST(CommandLineWindowsTest, AnEmptyValueAfterTheColonIsAUsageError)
     EXPECT_EQ(UsageErrorLine({"/STATS:x"}), "Main: --stats takes no value");
 }
 
-// --vsync is the value of --pacing, and off is left over: the line names the value.
+// --vsync is the value of --display-mode, and off is left over: the line names the value.
 TEST(CommandLineWindowsTest, AMissingValueComesBeforeWhatIsLeftOver)
 {
-    EXPECT_EQ(UsageErrorLine({"--pacing", "--vsync", "off"}),
-              "Main: --pacing needs original or smooth, not \"--vsync\"");
+    EXPECT_EQ(UsageErrorLine({"--display-mode", "--vsync", "off"}),
+              "Main: --display-mode needs windowed, borderless or fullscreen, not \"--vsync\"");
 }
 
 TEST(CommandLineWindowsTest, AcceptsConnectWithHostAndPort)

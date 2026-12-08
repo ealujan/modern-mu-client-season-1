@@ -5,7 +5,7 @@
 #include "FrontEnd/ISessionLink.h"
 #include "FrontEnd/LoginFlow.h"
 #include "FrontEnd/SessionWarnings.h"
-#include "Kernel/FaithfulPacer.h"
+#include "Kernel/TickCount.h"
 #include "Kernel/IPacketSender.h"
 #include "Protocol/FrontEnd/CharacterCreate.h"
 #include "Protocol/FrontEnd/CharacterDelete.h"

@@ -4,7 +4,7 @@
 #include "Core/Expected.h"
 #include "Events/EventsState.h"
 #include "Hud/ModuleStates.h"
-#include "Kernel/FaithfulPacer.h"
+#include "Kernel/TickCount.h"
 #include "Core/IClock.h"
 #include "Core/PixelSize.h"
 #include "Session/RuntimeStates.h"

@@ -20,7 +20,6 @@
 #include "Math/RoundedMath.h"
 #include "Chat/GameMessages.h"
 #include "Kernel/GuildBattle.h"
-#include "Kernel/PacingControl.h"
 #include "Chat/GameChat.h"
 #include "Tables/TablesState.h"
 #include "Ui/GameUiContext.h"
@@ -99,14 +98,12 @@ constexpr std::int32_t BackRowY = 0x1e;
 constexpr std::int32_t AutoAttackRowY = 0x3c;
 constexpr std::int32_t NoticeSoundRowY = 0x5a;
 constexpr std::int32_t VolumeRowY = 0x78;
-// MuRet's 60 FPS row (ADR 0030) takes the banners' place, right below the volume, and the bar dragons' row (ADR 0031)
-// comes next: the rows after them move down two.
-constexpr std::int32_t SixtyFpsRowY = 0x96;
+// MuRet's bar dragons' row (ADR 0031) takes the banners' place, right below the volume: the rows after it move down
+// one.
 constexpr std::int32_t AddedRow = 0x1e;
-constexpr std::int32_t BarDragonsRowY = SixtyFpsRowY + AddedRow;
-constexpr std::int32_t AddedRows = 2 * AddedRow;
-constexpr std::int32_t SlidesRowY = 0x96 + AddedRows;
-constexpr std::int32_t CloseRowY = 0xe8 + AddedRows;
+constexpr std::int32_t BarDragonsRowY = 0x96;
+constexpr std::int32_t SlidesRowY = 0x96 + AddedRow;
+constexpr std::int32_t CloseRowY = 0xe8 + AddedRow;
 // 0x625715..0x625730: the volume bar, 0x32 × 8 from its corner; one point every 5 pixels.
 constexpr std::int32_t VolumeBarWidth = 0x32;
 constexpr std::int32_t VolumeBarHeight = 8;
@@ -124,8 +121,8 @@ constexpr std::int32_t GlowBoxFirstX = 0x10e;
 constexpr std::int32_t GlowBoxStep = 0x14;
 constexpr std::int32_t GlowBoxEndX = 0x172;
 constexpr std::int32_t GlowBoxWidth = 0x12;
-constexpr std::int32_t GlowBoxTop = 0xc8 + AddedRows;
-constexpr std::int32_t GlowBoxBottom = 0xda + AddedRows;
+constexpr std::int32_t GlowBoxTop = 0xc8 + AddedRow;
+constexpr std::int32_t GlowBoxBottom = 0xda + AddedRow;
 
 // 0x6263f7..0x626417
 constexpr std::int32_t OkLeft = 0x11c;
@@ -533,9 +530,6 @@ Core::Expected<void, std::string> StepTheOptions(const Ui::GameUiContext& contex
     if (pressed(NoticeSoundRowY))
         states.chat.noticeSound = !states.chat.noticeSound;
     StepTheVolume(context);
-    // The other pace, which the app applies after the frame.
-    if (pressed(SixtyFpsRowY) && context.pacing != nullptr)
-        context.pacing->requested = Kernel::OtherPace(Kernel::ShownPace(*context.pacing));
     if (pressed(BarDragonsRowY))
         ui.barDragons = Ui::NextBarDragons(ui.barDragons);
     if (pressed(SlidesRowY))

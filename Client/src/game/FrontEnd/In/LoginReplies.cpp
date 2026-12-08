@@ -4,7 +4,7 @@
 #include "FrontEnd/ISessionLink.h"
 #include "FrontEnd/LoginFlow.h"
 #include "FrontEnd/SessionWarnings.h"
-#include "Kernel/FaithfulPacer.h"
+#include "Kernel/TickCount.h"
 #include "Network/Packet.h"
 #include "Network/PacketFields.h"
 #include "Network/ProtocolError.h"

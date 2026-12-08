@@ -2,7 +2,7 @@
 
 #include "App/AutoLogin.h"
 #include "FrontEnd/Credentials.h"
-#include "Kernel/FaithfulPacer.h"
+#include "Kernel/TickCount.h"
 #include "App/LabXorRemapTables.h"
 #include "FrontEnd/ServerAddress.h"
 #include "FrontEnd/SessionState.h"

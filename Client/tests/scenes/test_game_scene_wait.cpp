@@ -1,11 +1,8 @@
 #include "Movement/GameMovementState.h"
 #include "Scenes/GameScene.h"
 
-#include "App/GameLoop.h"
-#include "Kernel/PacingMode.h"
 #include "Session/ServerSession.h"
 #include "FrontEnd/SessionState.h"
-#include "Platform/WindowState.h"
 #include "Crt/CrtRandom.h"
 #include "Tables/PlayerModels.h"
 #include "Data/Terrain/TerrainAttributes.h"
@@ -217,9 +214,14 @@ TEST_F(InitialGameWaitTest, TheFirstGameStepKeepsSelectionTerrainAndStepsEffects
     Advance(expected.random, AfterFishBeforeCloth);
     Client::Models::StepTheClothWorld(expected);
     Advance(expected.random, 4); // PrepareFrame queries/closes the wait after the cloth.
-    Client::App::GameLoop loop(online.clock, manager, Client::Kernel::PacingMode::Original);
 
-    ASSERT_EQ(loop.RunFrame(Client::Platform::WindowState{}, input), 1);
+    // One frame with one step, as the loop runs it; the held frame is not drawn.
+    manager.Poll();
+    manager.Step(input);
+    input.ConsumeEdges();
+    static_cast<void>(manager.TakeTheSceneChange());
+    ASSERT_TRUE(manager.HoldsTheLastFrame());
+    manager.FinishTheLoop();
 
     ASSERT_FALSE(manager.Failure().has_value()) << *manager.Failure();
     ASSERT_EQ(game->Failure(), std::nullopt);
@@ -259,7 +261,7 @@ TEST_F(InitialGameWaitTest, TheFirstGameStepKeepsSelectionTerrainAndStepsEffects
     EXPECT_EQ(states.camera.trapezoid.y, polygon.y);
     EXPECT_TRUE(manager.HoldsTheLastFrame());
     EXPECT_FALSE(game->MouseRay().has_value());
-    ASSERT_EQ(target.frames.size(), 1u) << "GameLoop no llama BeginFrame/Present mientras se retiene";
+    ASSERT_EQ(target.frames.size(), 1u) << "un frame retenido no llama BeginFrame/Present";
     EXPECT_TRUE(target.frames.front().presented);
     EXPECT_EQ(target.frames.front().events.size(), mosaicEvents);
 }

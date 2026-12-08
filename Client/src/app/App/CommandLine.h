@@ -1,6 +1,5 @@
 #pragma once
 
-#include "Kernel/PacingMode.h"
 #include "Math/X87Trigonometry.h"
 #include "FrontEnd/ServerAddress.h"
 #include "Platform/DisplayMode.h"
@@ -25,8 +24,7 @@
 //   --frames N               draw N frames and exit
 //   --resolution WxH         the window's size, instead of [Video] Width and Height (1920x1080 or 1920×1080)
 //   --display-mode MODE      windowed, borderless or fullscreen, instead of [Video] DisplayMode
-//   --pacing MODE            original (the original's pace) or smooth (60 FPS, experimental)
-//   --vsync MODE             on, adaptive or off; original pacing takes only off
+//   --vsync MODE             on (the default), adaptive or off
 //   --max-fps N              the FPS cap with VSync off: 0 (none) or MinFpsLimit to MaxFpsLimit
 //   --stats                  print the FPS and the steps per second every StatsInterval (App/FrameRateMeter.h)
 //   --trigonometry MODE      x87 (the CPU's FSIN, FCOS and FPATAN, the default on x86 and x64) or model (the exact
@@ -42,7 +40,6 @@ struct CommandLine
     std::optional<std::uint64_t> maxFrames;
     std::optional<Platform::Resolution> resolution;
     std::optional<Platform::DisplayMode> displayMode;
-    std::optional<Kernel::PacingMode> pacing;
     std::optional<Platform::VSyncMode> vsync;
     std::optional<int> maxFps;
     std::optional<Math::TrigonometrySource> trigonometry;
