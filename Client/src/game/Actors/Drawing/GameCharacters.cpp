@@ -372,7 +372,6 @@ Core::Expected<void, std::string> DrawTheMarkQuad(Render::ModelBatch& batch, con
     state.cullEnabled = true;
     batch.ApplyOperation(state, Render::ModelStateOperation::Cull);
     state.texture = slot;
-    state.rawTextureName.reset();
     state.space = Render::ModelCoordinateSpace::World;
     batch.ApplyOperation(state, Render::ModelStateOperation::Binding);
     const glm::vec3 turn{AddX87(actor.angles.x, MarkTurnX), AddX87(actor.angles.y, MarkTurnY),

@@ -42,7 +42,6 @@ Core::Expected<void, std::string> DrawRibbons(Render::ModelBatch& batch, std::sp
         if (selector < 0 || selector >= static_cast<std::int32_t>(Render::OriginalTextureSlotCount))
             return Core::Unexpected(std::format("0x52e5e4: la textura de la cinta {} queda fuera de la tabla", index));
         state.texture = Render::TextureSlot{static_cast<std::uint16_t>(selector)};
-        state.rawTextureName.reset();
         batch.ApplyOperation(state, Render::ModelStateOperation::Binding);
         if (ribbon.count > static_cast<std::int32_t>(Kernel::RibbonPointCount))
             return Core::Unexpected(std::format("0x52e603: la cinta {} excede sus 30 puntos", index));

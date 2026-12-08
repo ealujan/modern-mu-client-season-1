@@ -122,7 +122,7 @@ TEST(KalimaSurfaceDecalTest, RotatesTextureCoordinatesAndStretchesUWithoutMoving
     EXPECT_EQ(batch.Vertices()[0].uv.x, -2.5f);
     EXPECT_EQ(batch.Vertices()[0].uv.y, -1);
 }
-TEST(KalimaSurfaceDecalTest, PreservesTheNativeNeg32PhysicalTextureBinding)
+TEST(KalimaSurfaceDecalTest, ANegativeSlotDrawsUntextured)
 {
     KalimaWorld world(Client::Maps::MapId{24});
     ModelBatch batch;
@@ -133,7 +133,6 @@ TEST(KalimaSurfaceDecalTest, PreservesTheNativeNeg32PhysicalTextureBinding)
         batch.Begin(Client::Render::Pass3D{});
         ASSERT_TRUE(DrawKalimaSurfaceDecal(batch, world, decal).HasValue());
         EXPECT_FALSE(batch.State().texture);
-        EXPECT_EQ(batch.State().rawTextureName, std::uint32_t{0} - static_cast<std::uint32_t>(selector));
         EXPECT_EQ(batch.Vertices().size(), 150u);
     }
 }

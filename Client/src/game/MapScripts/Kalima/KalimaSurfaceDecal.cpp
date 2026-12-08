@@ -132,16 +132,11 @@ Core::Expected<void, std::string> DrawKalimaSurfaceDecal(Render::ModelBatch& bat
     if (decal.slot >= static_cast<std::int32_t>(Render::OriginalTextureSlotCount))
         return Core::Unexpected(std::string("0x41dd68: slot del calco fuera de la tabla de texturas"));
     Render::ModelDrawState state = batch.State();
+    // A negative slot is 0x620780's NEG32 path, a raw GL name core OpenGL refuses: it draws untextured (ADR 0032).
     if (decal.slot < 0)
-    {
         state.texture.reset();
-        state.rawTextureName = std::uint32_t{0} - static_cast<std::uint32_t>(decal.slot);
-    }
     else
-    {
         state.texture = Render::TextureSlot{static_cast<std::uint16_t>(decal.slot)};
-        state.rawTextureName.reset();
-    }
     batch.ApplyOperation(state, Render::ModelStateOperation::Binding);
     const auto projected = Project(decal);
     if (!projected.HasValue())

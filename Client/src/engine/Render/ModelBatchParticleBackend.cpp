@@ -304,15 +304,15 @@ IParticleDrawBackend::Result ModelBatchParticleBackend::BindTexture(std::int32_t
     m_state.textureSelector = selector;
     if (selector < 0)
     {
+        // 620780's NEG32 path binds a GL name the driver never handed out; core OpenGL refuses it, so the draw is
+        // untextured (ADR 0032).
         m_state.texture.reset();
-        m_state.rawTextureName = std::uint32_t{0} - static_cast<std::uint32_t>(selector);
         return PublishOperation(ModelStateOperation::Binding);
     }
     // The public table keeps the full raw32; negatives already took the NEG32 boundary.
     const auto slot = m_textures.get().TextureSlotOf(static_cast<std::uint32_t>(selector));
     if (!slot)
         return Core::Unexpected(std::make_error_code(std::errc::no_such_file_or_directory));
-    m_state.rawTextureName.reset();
     m_state.texture = *slot;
     return PublishOperation(ModelStateOperation::Binding);
 }
@@ -322,14 +322,11 @@ IParticleDrawBackend::Result ModelBatchParticleBackend::PublishOperation(ModelSt
     const auto blend = BlendOf(m_state);
     if (!blend.HasValue())
         return Core::Unexpected(blend.Error());
-    ModelDrawState draw{m_state.texture, blend.Value(), m_state.depthTest, ModelCoordinateSpace::Eye,
-                        m_state.rawTextureName};
+    ModelDrawState draw{m_state.texture, blend.Value(), m_state.depthTest, ModelCoordinateSpace::Eye};
     draw.cullEnabled = m_state.cullEnabled != 0;
     draw.depthWrite = m_state.depthWrite != 0;
     draw.alphaTest = m_state.alphaTest != 0;
     draw.texture2d = m_state.texture2d != 0;
-    if (!draw.HasValidTextureBinding())
-        return Core::Unexpected(std::make_error_code(std::errc::invalid_argument));
     m_batch.get().ApplyOperation(draw, operation);
     m_observedSerial = m_batch.get().StateSerial();
     return {};
@@ -346,10 +343,7 @@ IParticleDrawBackend::Result ModelBatchParticleBackend::SynchronizeBatch()
     // value is assigned and no identity is inferred from a physical slot.
     m_state.textureSelector.reset();
     m_state.texture.reset();
-    m_state.rawTextureName.reset();
     const ModelDrawState& draw = m_batch.get().State();
-    if (!draw.HasValidTextureBinding())
-        return Core::Unexpected(std::make_error_code(std::errc::invalid_argument));
     const auto raster = RasterOf(draw.blend);
     if (!raster.HasValue())
         return Core::Unexpected(raster.Error());
@@ -366,7 +360,6 @@ IParticleDrawBackend::Result ModelBatchParticleBackend::SynchronizeBatch()
         m_state.texture2d = PreserveCompatibleByte(m_state.texture2d, *draw.texture2d ? 1 : 0);
     m_state.depthTest = draw.depthTest;
     m_state.texture = draw.texture;
-    m_state.rawTextureName = draw.rawTextureName;
     // ModelDrawState does not publish color/UV/fogPolicy or the native texture2d cache: do not invent them.
     m_observedSerial = serial;
     return {};
@@ -469,10 +462,8 @@ IParticleDrawBackend::Result ModelBatchParticleBackend::End()
         return Unsupported();
     if (m_primitiveSpace == ModelCoordinateSpace::World && m_state.fogPolicy != 0 && !additive)
         return Unsupported();
-    ModelDrawState draw{m_state.texture, blend.Value(), m_state.depthTest, m_primitiveSpace, m_state.rawTextureName};
-    if (!draw.HasValidTextureBinding())
-        return Core::Unexpected(std::make_error_code(std::errc::invalid_argument));
-    if (m_primitiveSpace == ModelCoordinateSpace::Eye && !draw.texture && !draw.rawTextureName)
+    ModelDrawState draw{m_state.texture, blend.Value(), m_state.depthTest, m_primitiveSpace};
+    if (m_primitiveSpace == ModelCoordinateSpace::Eye && !draw.texture)
         return Core::Unexpected(std::make_error_code(std::errc::no_such_file_or_directory));
     draw.cullEnabled = m_state.cullEnabled != 0;
     draw.depthWrite = m_state.depthWrite != 0;

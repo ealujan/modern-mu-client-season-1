@@ -122,12 +122,7 @@ void GlModelRenderer::BindTheTexture(const ModelDrawState& state, const GlTextur
     {
         m_gl->bindTexture(GL_TEXTURE_2D, texture->Name());
     }
-    else if (state.rawTextureName.has_value())
-    {
-        m_gl->bindTexture(GL_TEXTURE_2D, *state.rawTextureName);
-    }
-    const bool rawTextured = state.rawTextureName.has_value() && *state.rawTextureName != 0;
-    m_gl->uniform1i(m_uniforms.textured, (texture != nullptr || rawTextured) && state.texture2d.value_or(true) ? 1 : 0);
+    m_gl->uniform1i(m_uniforms.textured, texture != nullptr && state.texture2d.value_or(true) ? 1 : 0);
 }
 
 void GlModelRenderer::Draw(const ModelBatch& batch, const TextureTable& textures, Core::Log& log)
@@ -144,11 +139,6 @@ void GlModelRenderer::Draw(const ModelBatch& batch, const TextureTable& textures
         if (command.operation == ModelStateOperation::TextureEnv)
         {
             m_gl->uniform1i(m_uniforms.textureAdd, command.textureEnv == TextureEnvMode::Add ? 1 : 0);
-            continue;
-        }
-        if (!command.state.HasValidTextureBinding())
-        {
-            log.Error("un comando 3D pide slot y nombre físico a la vez; se rechaza el comando ambiguo");
             continue;
         }
         if (command.operation != ModelStateOperation::Draw && command.operation != ModelStateOperation::Binding)

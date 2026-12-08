@@ -166,7 +166,6 @@ void DrawArrivalRing(Render::ModelBatch& batch, const glm::vec3& position, float
 {
     Render::ModelDrawState state = batch.State();
     state.texture = Render::TextureSlot{static_cast<std::uint16_t>(ArrivalRing)};
-    state.rawTextureName.reset();
     batch.SetState(state);
     constexpr Render::Color White{1.0f, 1.0f, 1.0f, 1.0f};
     constexpr Render::Color Black{0.0f, 0.0f, 0.0f, 1.0f};
