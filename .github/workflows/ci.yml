@@ -530,17 +530,6 @@ jobs:
         if: steps.scope.outputs.build == 'true' && matrix.kind != 'includes'
         run: cmake --build --preset ${{ matrix.build-preset }} ${{ matrix.build-targets }}
 
-      # TEMPORARY (reverted in the next commit): writes the characterization goldens that the anchored layout changes
-      # and prints them, so a cloud session that cannot build can commit them.
-      - name: TEMPORARY write the characterization goldens (Linux)
-        if: steps.scope.outputs.build == 'true' && runner.os == 'Linux' && matrix.kind == 'build'
-        run: |
-          (cd build/${{ matrix.configure-preset }} && MU_CHARACTERIZATION_WRITE=1 ./bin/test_characterization) || true
-          git status --short Client/tests/characterization/golden
-          echo "GOLDENS-BEGIN"
-          tar czf - Client/tests/characterization/golden | base64
-          echo "GOLDENS-END"
-
       # Se guarda también si el build falló: el push que lo arregla encuentra compilado todo lo
       # que llegó a compilar esta corrida.
       - name: Guardar la caché de ccache
