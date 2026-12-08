@@ -1,7 +1,8 @@
 # Engine upgrade: Vulkan and Direct3D, Godot, crash reports and the rest
 
-- **Status:** analysis and design for Emanuel's review. Docs only: nothing is built before his answers to § Open
-  decisions.
+- **Status:** decided by Emanuel on 2026-12-08 18:21Z, on a card: "Propio + probar Godot en un lab" (keep MuRet's
+  engine, the SDL GPU spike beside OpenGL, Tracy and crash reports with BugSplat, and a separate Godot lab). The
+  decisions his tap did not name take this spec's recommendation until he says otherwise (§ Open decisions).
 - **Measured on:** `main` at `e4b5ed1` (2026-12-08), with the vcpkg ports of the pinned `builtin-baseline`
   (`9a5dfef5`, 2026-10-30).
 - **Touches:** the plans of 2026-12-07 (HD interface, free camera, interactive map). They keep their specs; only the
@@ -393,17 +394,17 @@ renderer is written once for each backend from the start.
 
 ## Open decisions
 
-1. **The engine:** keep MuRet's engine and change what is under the batches (E1, recommended), or move the client to
-   Godot (E2 or E3); and whether to build the Godot lab.
-2. **The graphics API:** SDL's GPU API as a second backend (G1, recommended), bgfx, raw Vulkan and Direct3D 12, or
-   stay on OpenGL.
-3. **Crash reports:** BugSplat (recommended) or Sentry; the default of `[Diagnostics] CrashReports` (recommended:
-   `local`, and `send` only when the player writes it in the config: no prompt, since the original interface has no
-   place for one and the modern one does not exist yet); and the privacy rule of § 5 (never send a crash from the
-   login scene, never attach the account). Today he is the only player, so `send` in his own config is the whole
-   rollout.
-4. **OpenGL's future:** kept as the fallback for good (recommended: machines below the GPU floor exist, and it is the
-   reference the parity test reads), or removed once the GPU backend has proved itself, as MuMain did.
+1. **The engine:** decided (his tap, 2026-12-08 18:21Z): MuRet's engine (E1), and the Godot lab is built.
+2. **The graphics API:** decided with it: SDL's GPU API as a second backend beside OpenGL (G1), starting with the
+   spike.
+3. **Crash reports:** BugSplat, decided with it. Still his, taken as recommended until he says otherwise: the default of
+   `[Diagnostics] CrashReports` (recommended: `local`, and `send` only when the player writes it in the config: no
+   prompt, since the original interface has no place for one and the modern one does not exist yet); and the privacy
+   rule of § 5 (never send a crash from the login scene, never attach the account). Today he is the only player, so
+   `send` in his own config is the whole rollout.
+4. **OpenGL's future:** still his, decided at P5 at the latest: kept as the fallback for good (recommended: machines
+   below the GPU floor exist, and it is the reference the parity test reads), or removed once the GPU backend has
+   proved itself, as MuMain did.
 
 ## Left to the builder
 
