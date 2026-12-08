@@ -23,7 +23,6 @@
 #include "Platform/Sdl/Clipboard.h"
 #include "Platform/Sdl/GlLoader.h"
 #include "Platform/Sdl/LocalTime.h"
-#include "Platform/Sdl/SwapInterval.h"
 #include "Platform/Sdl/Window.h"
 #include "Render/Gl/GlFrameTarget.h"
 #include "Render/Gl/GlScreenReader.h"

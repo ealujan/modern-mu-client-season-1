@@ -1175,31 +1175,30 @@ TEST_F(GoldenLoginWorld, TheClothAndTheScepterRunOncePerDrawnFrame)
 {
     using namespace std::chrono_literals;
     using Client::Models::OriginalFrameTime;
-    Client::Models::ClothWorld faithfulCloth;
+    Client::Models::ClothWorld lateCloth;
     Client::Models::ClothWorld exactCloth;
-    LoginScene faithful(
-        SceneContext{.dataRoot = m_dataRoot, .textures = m_store, .log = m_log, .cloth = &faithfulCloth}, *m_data,
-        m_models, nullptr, Version, FixedSeed, &m_models.TextureSlots());
+    LoginScene late(SceneContext{.dataRoot = m_dataRoot, .textures = m_store, .log = m_log, .cloth = &lateCloth},
+                    *m_data, m_models, nullptr, Version, FixedSeed, &m_models.TextureSlots());
     LoginScene exact(SceneContext{.dataRoot = m_dataRoot, .textures = m_store, .log = m_log, .cloth = &exactCloth},
                      *m_data, m_models, nullptr, Version, FixedSeed, &m_models.TextureSlots());
-    ASSERT_TRUE(faithful.Enter().HasValue());
+    ASSERT_TRUE(late.Enter().HasValue());
     ASSERT_TRUE(exact.Enter().HasValue());
-    faithful.Step(Client::Input::InputState{});
+    late.Step(Client::Input::InputState{});
     exact.Step(Client::Input::InputState{});
-    ASSERT_EQ(faithfulCloth.random.State(), exactCloth.random.State());
+    ASSERT_EQ(lateCloth.random.State(), exactCloth.random.State());
     for (int frame = 0; frame < 6; ++frame)
     {
         const Client::Core::Duration exactClock = OriginalFrameTime * (frame + 1);
         const Client::Core::Duration lateClock = exactClock + (frame == 0 ? 300us : 100us);
-        RecordingFrameTarget faithfulTarget;
-        faithful.Render(faithfulTarget.BeginFrame(lateClock));
-        faithfulTarget.Present();
+        RecordingFrameTarget lateTarget;
+        late.Render(lateTarget.BeginFrame(lateClock));
+        lateTarget.Present();
         RecordingFrameTarget exactTarget;
         exact.Render(exactTarget.BeginFrame(exactClock));
         exactTarget.Present();
-        EXPECT_EQ(faithfulCloth.random.State(), exactCloth.random.State()) << "frame " << frame;
+        EXPECT_EQ(lateCloth.random.State(), exactCloth.random.State()) << "frame " << frame;
     }
-    faithful.Leave();
+    late.Leave();
     exact.Leave();
 }
 

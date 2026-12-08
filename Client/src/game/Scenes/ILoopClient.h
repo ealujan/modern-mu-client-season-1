@@ -26,7 +26,7 @@ public:
     [[nodiscard]] virtual bool HoldsTheLastFrame() const = 0;
     // Whether a step changed scene since the last time it was asked (and forgets it): entering a scene (loading its
     // textures and models) runs inside a step, and the original does not measure it, because it measures from after the
-    // steps (0x63852b). GameLoop checks it after the steps, in both modes.
+    // steps (0x63852b). GameLoop checks it after the steps.
     [[nodiscard]] virtual bool TakeTheSceneChange() = 0;
     // The end of a loop turn with the window not minimized, drawn or held: what the original does after the frame
     // (0x63945d, after 0x637700) and at the start of the next turn (WinMain), P-C61.

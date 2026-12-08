@@ -23,8 +23,8 @@ void SdlClock::SleepFor(Core::Duration duration)
     {
         return;
     }
-    // SDL_DelayPrecise busy-waits the last stretch. With SDL_DelayNS or std::this_thread::sleep_for, a late wake in the
-    // faithful mode can land on the fourth 15.625 ms tick and give a 62 ms frame instead of 46.875.
+    // SDL_DelayPrecise busy-waits the last stretch. With SDL_DelayNS or std::this_thread::sleep_for, a late wake can
+    // land on the fourth 15.625 ms tick and give a 62 ms frame instead of 46.875.
     SDL_DelayPrecise(static_cast<Uint64>(duration.count()));
 }
 } // namespace Client::Platform::Sdl

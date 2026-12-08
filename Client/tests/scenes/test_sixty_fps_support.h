@@ -69,7 +69,7 @@ public:
         StartTheTime();
     }
 
-    // The pace from the current instant on, as a switch of the pace would.
+    // The rate from the current instant on: a new time base and a new step rate.
     void UsePace(Kernel::StepRate rate)
     {
         m_rate = rate;

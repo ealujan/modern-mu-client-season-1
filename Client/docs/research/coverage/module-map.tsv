@@ -24,8 +24,8 @@ game/Session/ConnectionKeyFiles.h	29	game/Session	game/Session	medium	the sessio
 game/Session/HeldModules.cpp	383	game/Session	game/Session	high	the modules' states the Kernel holders bind to, defined above every module (ADR 0029, amended Decision 2)
 game/FrontEnd/Credentials.cpp	62	game/FrontEnd	game/FrontEnd	high	the login credentials the login window types and the auto login reads (AR4.5 design: below the session)
 game/FrontEnd/Credentials.h	49	game/FrontEnd	game/FrontEnd	high	the login credentials the login window types and the auto login reads (AR4.5 design: below the session)
-game/Kernel/FaithfulPacer.cpp	83	game/Kernel	game/Kernel	high	the original loop's rhythm (addr.) and its tick count, which the game's windows read too (AR4.5 Step 0)
-game/Kernel/FaithfulPacer.h	41	game/Kernel	game/Kernel	high	the original loop's rhythm (addr.) and its tick count, which the game's windows read too (AR4.5 Step 0)
+game/Kernel/TickCount.cpp	32	game/Kernel	game/Kernel	high	the original GetTickCount tick count, which the game's windows read (AR4.5 Step 0)
+game/Kernel/TickCount.h	18	game/Kernel	game/Kernel	high	the original GetTickCount tick count, which the game's windows read (AR4.5 Step 0)
 game/Kernel/HeldModules.h	289	game/Kernel	game/Kernel	high	the holders of the modules' states, which Session defines, so Kernel includes no module (ADR 0029, amended Decision 2)
 app/App/FixedStep.cpp	42	app/App	app/App	high	engine or protocol layer, no game state
 app/App/FixedStep.h	26	app/App	app/App	high	engine or protocol layer, no game state
@@ -65,8 +65,6 @@ game/Kernel/ModelSounds.h	18	game/Kernel	game/Kernel	high	the per-model sound ta
 app/App/MakeObfuscation.h	12	app/App	app/App	high	composition root: the build's choice of obfuscation layer (AR1.1)
 app/App/MakeObfuscationNone.cpp	14	app/App	app/App	high	composition root: the factory of a build without the XOR and remap layer (AR1.1)
 app/App/MakeObfuscationXorRemap.cpp	15	app/App	app/App	high	composition root: the factory of a build with the XOR and remap layer (AR1.1)
-game/Kernel/PacingControl.h	28	game/Kernel	game/Kernel	high	the loop's pace and the Options window's request to change it (ADR 0030)
-game/Kernel/PacingMode.h	18	game/Kernel	game/Kernel	high	the loop's pacing mode, read by the scenes' context, the loop and the config (AR4.5 Step 0)
 engine/Platform/Resolution.cpp	36	engine/Platform	engine/Platform	high	included by Render, UI and Platform
 engine/Platform/Resolution.h	36	engine/Platform	engine/Platform	high	included by Render, UI and Platform
 game/FrontEnd/ServerAddress.cpp	75	game/FrontEnd	game/FrontEnd	high	the server address the session connects to and its checks; FrontEnd's handlers keep the GameServer's, and the app reads it from the config (AR4.6)

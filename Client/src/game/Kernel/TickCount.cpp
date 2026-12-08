@@ -1,5 +1,7 @@
 #include "Kernel/TickCount.h"
 
+#include "Core/IClock.h"
+
 #include <chrono>
 #include <cstdint>
 #include <ratio>

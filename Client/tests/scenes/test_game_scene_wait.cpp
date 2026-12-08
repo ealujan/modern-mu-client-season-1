@@ -261,7 +261,8 @@ TEST_F(InitialGameWaitTest, TheFirstGameStepKeepsSelectionTerrainAndStepsEffects
     EXPECT_EQ(states.camera.trapezoid.y, polygon.y);
     EXPECT_TRUE(manager.HoldsTheLastFrame());
     EXPECT_FALSE(game->MouseRay().has_value());
-    ASSERT_EQ(target.frames.size(), 1u) << "un frame retenido no llama BeginFrame/Present";
+    ASSERT_EQ(target.frames.size(), 1u)
+        << "the held frame is not drawn again: only the one rendered before it was presented";
     EXPECT_TRUE(target.frames.front().presented);
     EXPECT_EQ(target.frames.front().events.size(), mosaicEvents);
 }
