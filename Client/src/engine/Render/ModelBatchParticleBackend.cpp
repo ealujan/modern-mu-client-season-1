@@ -304,8 +304,7 @@ IParticleDrawBackend::Result ModelBatchParticleBackend::BindTexture(std::int32_t
     m_state.textureSelector = selector;
     if (selector < 0)
     {
-        // 620780's NEG32 path binds a GL name the driver never handed out; core OpenGL refuses it, so the draw is
-        // untextured (ADR 0032).
+        // The batch never names GL objects (ADR 0032), so a negative selector names no texture: the draw is untextured.
         m_state.texture.reset();
         return PublishOperation(ModelStateOperation::Binding);
     }
@@ -463,7 +462,9 @@ IParticleDrawBackend::Result ModelBatchParticleBackend::End()
     if (m_primitiveSpace == ModelCoordinateSpace::World && m_state.fogPolicy != 0 && !additive)
         return Unsupported();
     ModelDrawState draw{m_state.texture, blend.Value(), m_state.depthTest, m_primitiveSpace};
-    if (m_primitiveSpace == ModelCoordinateSpace::Eye && !draw.texture)
+    // An empty texture is a known untextured binding only after a negative selector; otherwise the binding is unknown.
+    const bool knownUntextured = m_state.textureSelector.has_value() && *m_state.textureSelector < 0;
+    if (m_primitiveSpace == ModelCoordinateSpace::Eye && !draw.texture && !knownUntextured)
         return Core::Unexpected(std::make_error_code(std::errc::no_such_file_or_directory));
     draw.cullEnabled = m_state.cullEnabled != 0;
     draw.depthWrite = m_state.depthWrite != 0;
