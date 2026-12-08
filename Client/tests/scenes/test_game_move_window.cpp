@@ -413,7 +413,10 @@ TEST_F(GameMoveWindowTest, From1024UpItIsLaidOutAs1024)
     ASSERT_TRUE(Step(147, 37).HasValue());
     EXPECT_TRUE(Said("/mover Campo"));
 
+    // The chat's brake (SayInTheChat) drops the same words said again while it runs, so the second size starts without
+    // it.
     m_sent.clear();
+    m_world->ChatInput().brake = 0;
     UseScreen(Screen1600);
     HoldTheButton();
     ASSERT_TRUE(Step(148, 36).HasValue());
