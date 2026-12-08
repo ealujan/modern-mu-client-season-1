@@ -12,7 +12,6 @@
 #include "Audio/Sdl/SdlAudio.h"
 #include "Core/IClock.h"
 #include "Core/Log.h"
-#include "Core/PixelPoint.h"
 #include "Input/InputState.h"
 #include "Main/AudioDevice.h"
 #include "Main/HostDevices.h"
