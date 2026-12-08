@@ -68,4 +68,11 @@ struct SignedConversion
 [[nodiscard]] ENGINE_API std::optional<float> CosineSpillF32(double argument);
 // Canonical retained value; keeps classes and the sign of zero. Error if it does not fit exactly in a double.
 [[nodiscard]] ENGINE_API std::optional<double> RetainedProductPC53(const Retained64& value, float multiplier);
+// FSIN held on the x87 for several products: RetainedProductPC53(*RetainedSine(a), m) is SineProductPC53(a, m), with
+// the sine worked out once. Same argument domain; std::nullopt outside it.
+[[nodiscard]] ENGINE_API std::optional<Retained64> RetainedSine(double argument);
+// The two passes behind every sine and cosine here (Ziv's strategy): the fast one in 128 bits, std::nullopt when its
+// rounding to 64 bits is in doubt, and the exact one in 256 bits. Finite, nonzero argument with |x| < 2^63.
+[[nodiscard]] ENGINE_API std::optional<Retained64> FastRetainedSineOrCosine(double argument, bool cosine);
+[[nodiscard]] ENGINE_API Retained64 ExactRetainedSineOrCosine(double argument, bool cosine);
 } // namespace Client::Math::Detail

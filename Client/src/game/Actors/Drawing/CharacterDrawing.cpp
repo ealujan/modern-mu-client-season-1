@@ -188,43 +188,61 @@ std::optional<ItemShineClock> ItemShineClockOfPass(const MeshDraw& draw, const P
     return ItemShineClockOf(*uv.shine, draw.frameClock);
 }
 
-glm::vec2 CornerUv(const MeshDraw& draw, const Data::Models::Triangle& triangle, std::size_t corner, const PassUv& uv,
-                   const std::optional<ItemShineClock>& itemClock)
+// The glow pass's UV of each skinned normal, plus `shift`, for the corners that name it.
+std::vector<glm::vec2> ShineUvs(const MeshDraw& draw, Models::ShinePass shine, glm::vec2 shift,
+                                const std::optional<ItemShineClock>& itemClock)
 {
-    if (uv.shine)
-    {
-        const auto normal = static_cast<std::size_t>(triangle.normals[corner]);
-        if (itemClock)
-            return ItemShineTexCoords(*uv.shine, draw.skinned->normals[normal], *itemClock) + uv.shift;
-        return Models::ShineTexCoords(*uv.shine, draw.skinned->normals[normal], draw.frameClock) + uv.shift;
-    }
-    const Data::Models::TexCoord& texCoord = draw.mesh->texCoords[static_cast<std::size_t>(triangle.texCoords[corner])];
-    return glm::vec2{texCoord.u, texCoord.v} + uv.shift;
+    std::vector<glm::vec2> uvs;
+    uvs.reserve(draw.skinned->normals.size());
+    for (const glm::vec3& normal : draw.skinned->normals)
+        uvs.push_back((itemClock ? ItemShineTexCoords(shine, normal, *itemClock)
+                                 : Models::ShineTexCoords(shine, normal, draw.frameClock)) +
+                      shift);
+    return uvs;
+}
+
+// The light of each skinned normal (0x4ebc80 keeps it per vertex in 0x715a98c for 0x4ecc30's corners).
+std::vector<float> NormalLights(const MeshDraw& draw)
+{
+    std::vector<float> lights;
+    lights.reserve(draw.skinned->normals.size());
+    for (const glm::vec3& normal : draw.skinned->normals)
+        lights.push_back(Models::NormalLight(normal));
+    return lights;
 }
 
 // The mesh's triangles with a state, a color and their UVs, each corner at `positionOf(vertex)`; with `normalLight`,
-// the color of each corner by the light of its normal (0x4ecc30 with +0x44, in the textured pass).
+// the color of each corner by the light of its normal (0x4ecc30 with +0x44, in the textured pass). What depends only
+// on a normal is worked out once per normal, not at each corner that names it.
 template <typename PositionOf>
 void TrianglesAt(Render::ModelBatch& batch, const MeshDraw& draw, const Render::ModelDrawState& state,
                  Render::Color color, const PassUv& uv, bool normalLight, const PositionOf& positionOf)
 {
     batch.SetState(state);
-    const std::optional<ItemShineClock> itemClock = ItemShineClockOfPass(draw, uv);
+    const std::vector<float> lights = normalLight ? NormalLights(draw) : std::vector<float>{};
+    const std::vector<glm::vec2> shineUvs =
+        uv.shine ? ShineUvs(draw, *uv.shine, uv.shift, ItemShineClockOfPass(draw, uv)) : std::vector<glm::vec2>{};
     for (const Data::Models::Triangle& triangle : draw.mesh->triangles)
     {
         std::array<Render::ModelVertex, 3> corners{};
         for (std::size_t corner = 0; corner < corners.size(); ++corner)
         {
             const auto vertex = static_cast<std::size_t>(triangle.vertices[corner]);
+            const auto normal = static_cast<std::size_t>(triangle.normals[corner]);
             Render::Color shaded = color;
             if (normalLight)
+                shaded = Render::Color{color.red * lights[normal], color.green * lights[normal],
+                                       color.blue * lights[normal], color.alpha};
+            glm::vec2 cornerUv{};
+            if (uv.shine)
+                cornerUv = shineUvs[normal];
+            else
             {
-                const auto normal = static_cast<std::size_t>(triangle.normals[corner]);
-                const float light = Models::NormalLight(draw.skinned->normals[normal]);
-                shaded = Render::Color{color.red * light, color.green * light, color.blue * light, color.alpha};
+                const Data::Models::TexCoord& texCoord =
+                    draw.mesh->texCoords[static_cast<std::size_t>(triangle.texCoords[corner])];
+                cornerUv = glm::vec2{texCoord.u, texCoord.v} + uv.shift;
             }
-            corners[corner] =
-                Render::ModelVertex{positionOf(vertex), CornerUv(draw, triangle, corner, uv, itemClock), shaded};
+            corners[corner] = Render::ModelVertex{positionOf(vertex), cornerUv, shaded};
         }
         batch.Triangle(corners);
     }
@@ -239,12 +257,15 @@ void Triangles(Render::ModelBatch& batch, const MeshDraw& draw, const Render::Mo
 }
 
 // 0x4eff40: the mesh's triangles with each corner flattened on the ground from `origin` with `spread` as it goes to
-// glVertex3fv, the skinned vertices left as they are.
+// glVertex3fv, the skinned vertices left as they are. Each vertex is flattened once for all the corners that name it.
 void FlatTriangles(Render::ModelBatch& batch, const MeshDraw& draw, const Render::ModelDrawState& state,
                    Render::Color color, const glm::vec3& origin, float spread)
 {
-    TrianglesAt(batch, draw, state, color, PassUv{}, false, [&draw, &origin, spread](std::size_t vertex)
-                { return Models::FlattenOnTheGround(draw.skinned->positions[vertex], origin, spread); });
+    std::vector<glm::vec3> flat;
+    flat.reserve(draw.skinned->positions.size());
+    for (const glm::vec3& position : draw.skinned->positions)
+        flat.push_back(Models::FlattenOnTheGround(position, origin, spread));
+    TrianglesAt(batch, draw, state, color, PassUv{}, false, [&flat](std::size_t vertex) { return flat[vertex]; });
 }
 
 // What is added to the mesh's UVs in a textured pass: the object's U and V if 0x4ecc30 scrolls them, or if it is the
@@ -390,28 +411,29 @@ MeshTexture TextureOf(const Data::Models::Mesh& mesh, std::span<const Render::Te
     return TextureOf(mesh, slots, index, object.skin);
 }
 
-bool InRange(std::int16_t index, std::size_t count)
-{
-    return index >= 0 && static_cast<std::size_t>(index) < count;
-}
-
 // Whether each triangle names, at its three corners, a vertex, a normal and a UV of the mesh. The original does not
-// check it and would read outside; in the lab, all of them comply.
+// check it and would read outside; in the lab, all of them comply. Every pass of every mesh asks, so it takes the
+// lowest and the highest index of each kind in one pass without branches.
 bool IndicesInRange(const Data::Models::Mesh& mesh)
 {
+    std::int32_t lowest = 0;
+    std::int32_t vertex = -1;
+    std::int32_t normal = -1;
+    std::int32_t texCoord = -1;
     for (const Data::Models::Triangle& triangle : mesh.triangles)
     {
         for (std::size_t corner = 0; corner < 3; ++corner)
         {
-            if (!InRange(triangle.vertices[corner], mesh.vertices.size()) ||
-                !InRange(triangle.normals[corner], mesh.normals.size()) ||
-                !InRange(triangle.texCoords[corner], mesh.texCoords.size()))
-            {
-                return false;
-            }
+            lowest = std::min({lowest, std::int32_t{triangle.vertices[corner]}, std::int32_t{triangle.normals[corner]},
+                               std::int32_t{triangle.texCoords[corner]}});
+            vertex = std::max(vertex, std::int32_t{triangle.vertices[corner]});
+            normal = std::max(normal, std::int32_t{triangle.normals[corner]});
+            texCoord = std::max(texCoord, std::int32_t{triangle.texCoords[corner]});
         }
     }
-    return true;
+    const auto below = [](std::int32_t index, std::size_t count) { return std::cmp_less(index, count); };
+    return lowest >= 0 && below(vertex, mesh.vertices.size()) && below(normal, mesh.normals.size()) &&
+           below(texCoord, mesh.texCoords.size());
 }
 
 // An outline pass on a mesh: without texture, or the blendMesh's with its own and by the light (0x4ecc30 with 0x40
@@ -1074,6 +1096,8 @@ Core::Expected<WavedMesh, std::string> WavedItemMesh(const Data::Models::Mesh& i
     waved.mesh = input;
     waved.mesh.vertices.clear();
     waved.vertices.normals = skinned.normals;
+    // The sine depends only on the vertex: worked out once per vertex, not per corner and axis.
+    std::vector<std::optional<Math::Detail::Retained64>> sines(skinned.positions.size());
     for (Data::Models::Triangle& triangle : waved.mesh.triangles)
     {
         const std::size_t corners = std::min<std::size_t>(triangle.polygon, triangle.vertices.size());
@@ -1082,9 +1106,15 @@ Core::Expected<WavedMesh, std::string> WavedItemMesh(const Data::Models::Mesh& i
             const std::int16_t vertex = triangle.vertices[corner];
             const glm::vec3& origin = skinned.positions[static_cast<std::size_t>(vertex)];
             const glm::vec3& normal = skinned.normals[static_cast<std::size_t>(triangle.normals[corner])];
-            const auto phase =
-                static_cast<std::int32_t>(static_cast<std::uint32_t>(static_cast<std::int32_t>(vertex)) * 931u + clock);
-            const double argument = static_cast<double>(phase) * Rate;
+            std::optional<Math::Detail::Retained64>& held = sines[static_cast<std::size_t>(vertex)];
+            if (!held)
+            {
+                const auto phase = static_cast<std::int32_t>(
+                    static_cast<std::uint32_t>(static_cast<std::int32_t>(vertex)) * 931u + clock);
+                held = Math::Detail::RetainedSine(static_cast<double>(phase) * Rate);
+                if (!held)
+                    return Core::Unexpected(std::string("4ed7c0: la onda no cabe en el perfil PC53"));
+            }
             glm::vec3 point{};
             for (int axis = 0; axis < 3; ++axis)
             {
@@ -1092,7 +1122,7 @@ Core::Expected<WavedMesh, std::string> WavedItemMesh(const Data::Models::Mesh& i
                 // product is a zero with the sign of sine XOR normal (the sine's R53 keeps the sign).
                 const float factor = normal[axis];
                 const float magnitude = factor == 0.0f ? 1.0f : std::fabs(factor);
-                const auto sine = Math::Detail::SineProductPC53(argument, magnitude);
+                const auto sine = Math::Detail::RetainedProductPC53(*held, magnitude);
                 if (!sine)
                     return Core::Unexpected(std::string("4ed7c0: la onda no cabe en el perfil PC53"));
                 const double product =

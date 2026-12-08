@@ -410,10 +410,13 @@ struct Reduced
 // TwoOverPi gives x·2/pi = n + f with error below 2^63 · 2^-384 = 2^-321. For every double in that range
 // |f| >= 2^-61.14 (continued-fraction bound, ADR0014), and the mantissa of f keeps more than 256 exact bits. Returns
 // r = f·pi/2 and n mod 4, with |f| <= 1/2.
-Reduced ReduceQuarterTurns(const BinaryParts& magnitude)
+using TwoOverPiProduct = std::array<std::uint32_t, TwoOverPi.size() + 2>;
+
+// The integer product of the significand by TwoOverPi, limbs from least to most significant.
+TwoOverPiProduct MultiplyByTwoOverPi(std::uint64_t significand)
 {
-    std::array<std::uint32_t, TwoOverPi.size() + 2> product{};
-    const std::array<std::uint32_t, 2> factor = SplitLimbs(magnitude.significand);
+    TwoOverPiProduct product{};
+    const std::array<std::uint32_t, 2> factor = SplitLimbs(significand);
     for (std::size_t i = 0; i < factor.size(); ++i)
     {
         std::uint64_t carry = 0;
@@ -426,6 +429,12 @@ Reduced ReduceQuarterTurns(const BinaryParts& magnitude)
         }
         product[i + TwoOverPi.size()] = static_cast<std::uint32_t>(carry);
     }
+    return product;
+}
+
+Reduced ReduceQuarterTurns(const BinaryParts& magnitude)
+{
+    TwoOverPiProduct product = MultiplyByTwoOverPi(magnitude.significand);
     const int point = TwoOverPiBits - magnitude.exponent;
     std::uint32_t quadrant = BitsAt(product, point) & 3U;
     const bool upperHalf = (BitsAt(product, point - 1) & 1U) != 0U;
@@ -470,8 +479,221 @@ Retained64 ToRetained(const Wide& value)
     return {significand, exponent, RetainedClass::Finite, value.negative};
 }
 
-// sin or cos of a finite, nonzero double with |x| < 2^63.
-Retained64 RetainedSineOrCosine(double argument, bool cosine)
+// The fast pass of Ziv's strategy, as correctly rounded libraries do it (LLVM-libc, CORE-MATH): the same reduction
+// and series in 128-bit fixed point, relative error below 2^-120 (ADR0014). Its rounding to 64 bits is final when the
+// 64 bits below them are more than Doubt away from the half; otherwise the exact pass decides.
+struct Fixed128
+{
+    std::uint64_t high;
+    std::uint64_t low;
+};
+
+constexpr std::uint64_t LowHalf = 0xffffffffU;
+constexpr std::uint64_t HalfBit64 = std::uint64_t{1} << 63;
+// 2^28 units of the last of 128 bits: a relative error of 2^-100, 2^20 times the bound.
+constexpr std::uint64_t Doubt = std::uint64_t{1} << 28;
+constexpr int FixedBits = 128;
+// Fraction bits of x·2/pi kept below the point: |f| >= 2^-61.14 leaves more than 128 after the leading zeros.
+constexpr int FractionWindow = 192;
+constexpr Fixed128 HalfPi128{(std::uint64_t{HalfPiDigits[0]} << LimbBits) | HalfPiDigits[1],
+                             (std::uint64_t{HalfPiDigits[2]} << LimbBits) | HalfPiDigits[3]};
+
+Fixed128 MultiplyFull(std::uint64_t left, std::uint64_t right)
+{
+    const std::uint64_t lowLow = (left & LowHalf) * (right & LowHalf);
+    const std::uint64_t lowHigh = (left & LowHalf) * (right >> LimbBits);
+    const std::uint64_t highLow = (left >> LimbBits) * (right & LowHalf);
+    const std::uint64_t highHigh = (left >> LimbBits) * (right >> LimbBits);
+    const std::uint64_t middle = (lowLow >> LimbBits) + (lowHigh & LowHalf) + (highLow & LowHalf);
+    return {highHigh + (lowHigh >> LimbBits) + (highLow >> LimbBits) + (middle >> LimbBits),
+            (middle << LimbBits) | (lowLow & LowHalf)};
+}
+
+// The top 128 bits of the 256-bit product, truncated: below one unit of error.
+Fixed128 MultiplyHigh(const Fixed128& left, const Fixed128& right)
+{
+    const Fixed128 highHigh = MultiplyFull(left.high, right.high);
+    const Fixed128 highLow = MultiplyFull(left.high, right.low);
+    const Fixed128 lowHigh = MultiplyFull(left.low, right.high);
+    const std::uint64_t lowLow = MultiplyFull(left.low, right.low).high;
+    std::uint64_t column = highLow.low + lowHigh.low;
+    std::uint64_t carry = column < lowHigh.low ? 1U : 0U;
+    column += lowLow;
+    carry += column < lowLow ? 1U : 0U;
+    std::uint64_t low = highHigh.low + highLow.high;
+    std::uint64_t high = highHigh.high + (low < highLow.high ? 1U : 0U);
+    low += lowHigh.high;
+    high += low < lowHigh.high ? 1U : 0U;
+    low += carry;
+    high += low < carry ? 1U : 0U;
+    return {high, low};
+}
+
+Fixed128 Subtract(const Fixed128& left, const Fixed128& right)
+{
+    return {left.high - right.high - (left.low < right.low ? 1U : 0U), left.low - right.low};
+}
+
+int LeadingZeros(const Fixed128& value)
+{
+    return value.high != 0U ? std::countl_zero(value.high) : 64 + std::countl_zero(value.low);
+}
+
+Fixed128 ShiftLeft(const Fixed128& value, int count)
+{
+    if (count == 0)
+        return value;
+    if (count >= 64)
+        return {value.low << (count - 64), 0U};
+    return {(value.high << count) | (value.low >> (64 - count)), value.low << count};
+}
+
+Fixed128 ShiftRight(const Fixed128& value, int count)
+{
+    if (count == 0)
+        return value;
+    if (count >= FixedBits)
+        return {0U, 0U};
+    if (count >= 64)
+        return {0U, value.high >> (count - 64)};
+    return {value.high >> count, (value.low >> count) | (value.high << (64 - count))};
+}
+
+constexpr Fixed128 DivideBySmall(const Fixed128& value, std::uint64_t divisor)
+{
+    std::array<std::uint64_t, 4> parts{value.high >> LimbBits, value.high & LowHalf, value.low >> LimbBits,
+                                       value.low & LowHalf};
+    std::uint64_t remainder = 0;
+    for (std::uint64_t& part : parts)
+    {
+        const std::uint64_t current = (remainder << LimbBits) | part;
+        part = current / divisor;
+        remainder = current % divisor;
+    }
+    return {(parts[0] << LimbBits) | parts[1], (parts[2] << LimbBits) | parts[3]};
+}
+
+// 1/(2k + odd)! in Q1.127 (one at 2^127), truncated at each step: below two units of error.
+template <std::size_t Count> constexpr std::array<Fixed128, Count> FactorialReciprocals(std::uint64_t odd)
+{
+    std::array<Fixed128, Count> coefficients{};
+    coefficients[0] = {HalfBit64, 0U};
+    for (std::size_t k = 1; k < Count; ++k)
+    {
+        coefficients[k] = DivideBySmall(coefficients[k - 1], (2 * k - 1 + odd) * (2 * k + odd));
+    }
+    return coefficients;
+}
+
+// With t <= (pi/4)^2 the first left-out terms are below 2^-134 (sine) and 2^-140 (cosine).
+constexpr auto SineCoefficients = FactorialReciprocals<17>(1);
+constexpr auto CosineCoefficients = FactorialReciprocals<18>(0);
+
+// Σ (-1)^k a_k t^k by Horner in Q1.127, with t in Q0.128. Every partial sum stays positive: t·a_(k+1) < a_k.
+template <std::size_t Count>
+Fixed128 AlternatingSeries(const std::array<Fixed128, Count>& coefficients, const Fixed128& square)
+{
+    Fixed128 sum = coefficients[Count - 1];
+    for (std::size_t k = Count - 1; k > 0; --k)
+    {
+        sum = Subtract(coefficients[k - 1], MultiplyHigh(square, sum));
+    }
+    return sum;
+}
+
+// (-1)^negative · mantissa · 2^(exponent - 128); the mantissa has its top bit set.
+struct Fast128
+{
+    Fixed128 mantissa;
+    int exponent;
+};
+
+Fast128 Normalized(const Fixed128& value, int exponent)
+{
+    const int zeros = LeadingZeros(value);
+    return {ShiftLeft(value, zeros), exponent - zeros};
+}
+
+// r = (-1)^negative · angle and n mod 4, as in Reduced.
+struct FastReduced
+{
+    Fast128 angle;
+    std::uint32_t quadrant;
+    bool negative;
+};
+
+// ReduceQuarterTurns with FractionWindow bits of the fraction and pi/2 in 128 bits. std::nullopt if fewer than 128
+// bits are left after the leading zeros, which the bound on |f| rules out.
+std::optional<FastReduced> FastQuarterTurns(const BinaryParts& magnitude)
+{
+    const TwoOverPiProduct product = MultiplyByTwoOverPi(magnitude.significand);
+    const int point = TwoOverPiBits - magnitude.exponent;
+    std::uint32_t quadrant = BitsAt(product, point) & 3U;
+    std::array<std::uint32_t, FractionWindow / LimbBits> fraction{};
+    for (std::size_t index = 0; index < fraction.size(); ++index)
+    {
+        fraction[index] = BitsAt(product, point - FractionWindow + static_cast<int>(index) * LimbBits);
+    }
+    const bool upperHalf = (fraction.back() >> (LimbBits - 1)) != 0U;
+    if (upperHalf)
+    {
+        NegateInteger(fraction);
+        ++quadrant;
+    }
+    const int length = BitLength(fraction);
+    if (length <= FixedBits)
+        return std::nullopt;
+    const auto wordAt = [&](int below) { return std::uint64_t{BitsAt(fraction, length - below)}; };
+    const Fixed128 top{(wordAt(32) << LimbBits) | wordAt(64), (wordAt(96) << LimbBits) | wordAt(128)};
+    return FastReduced{Normalized(MultiplyHigh(top, HalfPi128), length - FractionWindow + 1), quadrant & 3U, upperHalf};
+}
+
+// The 64-bit rounding of the fast pass, or std::nullopt when the exact pass has to decide it.
+std::optional<Retained64> RoundedWithoutDoubt(const Fast128& value, bool negative)
+{
+    const std::uint64_t below = value.mantissa.low;
+    if ((below > HalfBit64 ? below - HalfBit64 : HalfBit64 - below) <= Doubt)
+        return std::nullopt;
+    std::uint64_t significand = value.mantissa.high;
+    std::int32_t exponent = value.exponent - RetainedDigits;
+    if (below > HalfBit64 && ++significand == 0U)
+    {
+        significand = HalfBit64;
+        ++exponent;
+    }
+    return Retained64{significand, exponent, RetainedClass::Finite, negative};
+}
+} // namespace
+
+std::optional<Retained64> FastRetainedSineOrCosine(double argument, bool cosine)
+{
+    if (argument == 0.0 || !std::isfinite(argument) || std::abs(argument) >= ArgumentLimit)
+        return std::nullopt;
+    const BinaryParts parts = DecomposeDouble(argument);
+    FastReduced reduced{};
+    if (std::abs(argument) >= DirectSineLimit)
+    {
+        const auto turned = FastQuarterTurns(parts);
+        if (!turned)
+            return std::nullopt;
+        reduced = *turned;
+    }
+    else
+    {
+        reduced.angle = Normalized({0U, parts.significand}, parts.exponent + FixedBits);
+    }
+    const Fast128& angle = reduced.angle;
+    const Fixed128 square = ShiftRight(MultiplyHigh(angle.mantissa, angle.mantissa), -2 * angle.exponent);
+    const std::uint32_t quadrant = reduced.quadrant + (cosine ? 1U : 0U);
+    const bool odd = (quadrant & 1U) != 0U;
+    const Fast128 value =
+        odd ? Normalized(AlternatingSeries(CosineCoefficients, square), 1)
+            : Normalized(MultiplyHigh(angle.mantissa, AlternatingSeries(SineCoefficients, square)), angle.exponent + 1);
+    const bool negative = (((quadrant & 2U) != 0U) != (!cosine && parts.negative)) != (!odd && reduced.negative);
+    return RoundedWithoutDoubt(value, negative);
+}
+
+Retained64 ExactRetainedSineOrCosine(double argument, bool cosine)
 {
     const BinaryParts parts = DecomposeDouble(argument);
     Reduced reduced{WideMagnitude(parts), 0U};
@@ -484,6 +706,16 @@ Retained64 RetainedSineOrCosine(double argument, bool cosine)
     Wide value = (quadrant & 1U) != 0U ? CosineSeries(reduced.angle) : SineSeries(reduced.angle);
     const bool negate = ((quadrant & 2U) != 0U) != (!cosine && parts.negative);
     return ToRetained(negate ? Negate(value) : value);
+}
+
+namespace
+{
+// sin or cos of a finite, nonzero double with |x| < 2^63: the fast pass, and the exact one when it is in doubt.
+Retained64 RetainedSineOrCosine(double argument, bool cosine)
+{
+    if (const auto fast = FastRetainedSineOrCosine(argument, cosine))
+        return *fast;
+    return ExactRetainedSineOrCosine(argument, cosine);
 }
 
 // round(8t) for 0 < t <= 1, from the top 64 bits of t. A different tie-break at the edge does not matter:
@@ -788,6 +1020,19 @@ std::optional<double> RetainedProductPC53(const Retained64& value, float multipl
         return std::nullopt;
     }
     return ExactDouble(RoundedProduct(value, multiplier));
+}
+
+std::optional<Retained64> RetainedSine(double argument)
+{
+    if (!std::isfinite(argument) || std::abs(argument) >= ArgumentLimit)
+    {
+        return std::nullopt;
+    }
+    if (argument == 0.0)
+    {
+        return Retained64{0, 0, RetainedClass::Finite, std::signbit(argument)};
+    }
+    return RetainedSineOrCosine(argument, false);
 }
 
 std::optional<double> SineProductPC53(double argument, float multiplier)

@@ -172,3 +172,23 @@ P-C32 ni la equivalencia de una sesión XP. Una diferencia nueva contra los corp
 angular, entera o de orden, se clasifica antes de aceptar la frontera: si sale del modelo
 documentado, como la de FPATAN, queda como divergencia conocida con su test; si no, es un defecto y
 la bloquea.
+
+## Update 2026-12-08: two passes for the sine and cosine
+
+A profile at a crowded spot (Stadium) put 93% of the frame in this sine: about 5 µs per call, called three times per
+corner by the wave of flag 0x400. Emanuel chose Ziv's strategy, the one correctly rounded libraries use (LLVM-libc,
+CORE-MATH, CRlibm): a fast pass, and the exact one only when the fast one cannot decide. The model does not change;
+every retained value keeps its bits.
+
+- **Fast pass** (`FastRetainedSineOrCosine`): the same Payne-Hanek reduction with 192 bits of the fraction, pi/2 and
+  the Taylor series in 128-bit fixed point (64-bit words, products split into 32-bit halves), relative error below
+  2^-120. Its rounding to 64 bits is final when the 64 bits below are more than 2^28 units (a relative 2^-100) away
+  from the half; otherwise it gives no answer.
+- **Exact pass** (`ExactRetainedSineOrCosine`): the 256-bit arithmetic above, unchanged.
+- **Measured** (GCC 13 -O2, container): fast pass 180 to 290 ns per call against 5 µs. Fast against exact gave 0
+  differences and 0 doubts in 240 million comparisons (120 million arguments, sine and cosine: doubles of every
+  exponent of the domain, the wave's arguments and uniform ones below 100). `cos(2^-32)` and `sin(6^(1/3) · 2^-32)`
+  fall on a half and go to the exact pass (`TheExactPassRoundsWhatTheFastOneLeavesInDoubt`).
+- **Left for later:** the x87 `FSIN` instruction itself (asm, a MASM file for MSVC x64) stays deferred; Emanuel
+  wants it as a later option. A hardware 64×64 product (`unsigned __int128`, `_umul128`) would make the fast pass
+  about 1.6 times faster.

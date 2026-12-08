@@ -1,6 +1,8 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "Core/IClock.h"
+#include "Scenes/StageProfile.h"
 
 #include <cstdint>
 #include <span>
@@ -30,12 +32,58 @@ template <class Frame> struct FrameStage
     StageResult (*run)(Frame&) = nullptr;
 };
 
+namespace Detail
+{
+// The profile and the clock that time a frame's stages: its scene context's, if it has them (--stats).
+template <class Frame> std::pair<StageProfile*, Core::IClock*> StageTimingOf(Frame& frame)
+{
+    if constexpr (requires { frame.context.stageProfile; })
+    {
+        return {frame.context.stageProfile, frame.context.clock};
+    }
+    else
+    {
+        return {nullptr, nullptr};
+    }
+}
+
+// Adds a stage's time to the profile when it ends.
+class StageTimer
+{
+public:
+    StageTimer(std::pair<StageProfile*, Core::IClock*> timing, StageProfile::Stage stage)
+        : m_profile(timing.second != nullptr ? timing.first : nullptr), m_clock(timing.second), m_stage(stage),
+          m_start(m_profile != nullptr ? m_clock->Now() : Core::Duration{})
+    {
+    }
+    StageTimer(const StageTimer&) = delete;
+    StageTimer& operator=(const StageTimer&) = delete;
+    StageTimer(StageTimer&&) = delete;
+    StageTimer& operator=(StageTimer&&) = delete;
+    ~StageTimer()
+    {
+        if (m_profile != nullptr)
+        {
+            m_profile->Add(m_stage, m_clock->Now() - m_start);
+        }
+    }
+
+private:
+    StageProfile* m_profile;
+    Core::IClock* m_clock;
+    StageProfile::Stage m_stage;
+    Core::Duration m_start;
+};
+} // namespace Detail
+
 // Runs the stages in order until one ends the table or fails.
 template <class Frame>
 [[nodiscard]] Core::Expected<void, std::string> RunTheStages(std::span<const FrameStage<Frame>> stages, Frame& frame)
 {
+    const std::pair<StageProfile*, Core::IClock*> timing = Detail::StageTimingOf(frame);
     for (const FrameStage<Frame>& stage : stages)
     {
+        const Detail::StageTimer timer(timing, {.name = stage.name, .address = stage.address});
         StageResult flow = stage.run(frame);
         if (!flow.HasValue())
             return Core::Unexpected(std::move(flow).Error());

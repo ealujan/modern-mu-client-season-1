@@ -50,19 +50,24 @@ void RunFrame(App::GameLoop& loop, const Platform::WindowState& state, Input::In
     }
 }
 
-void PrintStats(App::FrameRateMeter& meter, Core::Duration now, const App::FrameStats& stats)
+// Whether it printed a line.
+bool PrintStats(App::FrameRateMeter& meter, Core::Duration now, const App::FrameStats& stats)
 {
-    if (const auto rates = meter.Update(now, stats))
+    const auto rates = meter.Update(now, stats);
+    if (!rates)
     {
-        std::printf("FPS: %.2f, pasos por segundo: %.2f\n", rates->framesPerSecond, rates->stepsPerSecond);
-        std::fflush(stdout);
+        return false;
     }
+    std::printf("FPS: %.2f, pasos por segundo: %.2f\n", rates->framesPerSecond, rates->stepsPerSecond);
+    std::fflush(stdout);
+    return true;
 }
 } // namespace
 
 App::FrameStats RunWindowLoop(Platform::Sdl::Window& window, Core::IClock& clock, App::GameLoop& loop,
                               Input::InputState& input, const App::CommandLine& commandLine, Core::Log& log,
-                              const std::function<bool()>& stop, const std::function<void()>& afterFrame)
+                              const std::function<bool()>& stop, const std::function<void()>& afterFrame,
+                              const std::function<void(const App::FrameStats&)>& afterStats)
 {
     Platform::WindowState state;
     state.pixelSize = window.PixelSize();
@@ -91,9 +96,9 @@ App::FrameStats RunWindowLoop(Platform::Sdl::Window& window, Core::IClock& clock
         {
             break;
         }
-        if (meter)
+        if (meter && PrintStats(*meter, clock.Now(), loop.Stats()) && afterStats)
         {
-            PrintStats(*meter, clock.Now(), loop.Stats());
+            afterStats(loop.Stats());
         }
     }
     return loop.Stats();

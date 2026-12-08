@@ -231,6 +231,31 @@ TEST_F(GlFrameTargetTest, TheEndOfTheModelsDrawsThePassAndTheTwoDGoesOver)
     EXPECT_EQ(Cells(2, 1), (std::vector<std::optional<Rgba8>>{White, Red}));
 }
 
+// --stats: what the frames sent to GL since the last take, flush by flush; the take starts over.
+TEST_F(GlFrameTargetTest, CountsWhatTheFramesSentToGl)
+{
+    SceneCanvas& canvas = m_target->BeginFrame(std::chrono::milliseconds{40});
+    canvas.models.Begin(Client::Tests::TestPass(m_screen));
+    Client::Tests::AddSquare(canvas.models, ModelDrawState{WhiteSlot, ModelBlend::Opaque, true}, 1.1f,
+                             Color{.red = 1.0f, .green = 0.0f, .blue = 0.0f});
+    canvas.flushModels();
+    canvas.sprites.Quad(PixelQuad(0, 0, Half, Side));
+    m_target->Present();
+    m_target->BeginFrame(std::chrono::milliseconds{80});
+    m_target->Present();
+
+    const Client::Render::Gl::GlFrameCounts counts = m_target->TakeCounts();
+
+    EXPECT_EQ(counts.frames, 2U);
+    EXPECT_EQ(counts.modelFlushes, 1U);
+    EXPECT_EQ(counts.modelVertices, 6U);
+    EXPECT_EQ(counts.modelDraws, 1U);
+    EXPECT_EQ(counts.spriteFlushes, 1U);
+    EXPECT_EQ(counts.spriteVertices, 6U);
+    EXPECT_EQ(counts.spriteDraws, 1U);
+    EXPECT_EQ(m_target->TakeCounts().frames, 0U);
+}
+
 TEST_F(GlFrameTargetTest, StateOnlyModelCommandsReachGlWhenTheBatchHasNoVertices)
 {
     SceneCanvas& canvas = m_target->BeginFrame(std::chrono::milliseconds{40});

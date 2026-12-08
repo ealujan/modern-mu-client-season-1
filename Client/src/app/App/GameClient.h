@@ -66,6 +66,11 @@ namespace Client::Tables
 struct GameData;
 } // namespace Client::Tables
 
+namespace Client::Scenes
+{
+class StageProfile;
+} // namespace Client::Scenes
+
 // The composition root: the pieces of the game, built and destroyed in WinMain's order. main.cpp gives it SDL, GL and
 // Winsock; the behavior golden gives it doubles.
 namespace Client::App
@@ -85,6 +90,8 @@ struct GameClientDevices
     Audio::IPlayback* playback = nullptr;
     Audio::IMusicStream* music = nullptr;
     Platform::IClipboard* clipboard = nullptr;
+    // --stats: the time of each stage of the scenes. nullptr: not timed.
+    Scenes::StageProfile* stageProfile = nullptr;
 };
 
 // Only with a host. The socket and the obfuscation outlive the client.

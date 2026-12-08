@@ -1,11 +1,16 @@
 #include "Scenes/FrameScript.h"
 
 #include "Core/Expected.h"
+#include "Core/IClock.h"
+#include "Scenes/StageProfile.h"
+#include "support/FakeClock.h"
 
 #include <gtest/gtest.h>
 
 #include <array>
+#include <chrono>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace
@@ -110,6 +115,72 @@ TEST(FrameScriptTest, OnTheSceneRunsAMemberOfTheFramesScene)
 
     EXPECT_EQ(scene.calls, 2);
     EXPECT_EQ(frame.seen, 2);
+}
+
+// What a frame with a scene context offers the script to time its stages (--stats).
+struct TimedContext
+{
+    Client::Scenes::StageProfile* stageProfile = nullptr;
+    Client::Core::IClock* clock = nullptr;
+};
+
+struct TimedFrame
+{
+    TimedContext context;
+    Client::Tests::FakeClock* clock = nullptr;
+};
+
+StageResult TakesThreeMilliseconds(TimedFrame& frame)
+{
+    frame.clock->Advance(std::chrono::milliseconds{3});
+    return FrameFlow::Next;
+}
+
+StageResult TakesFiveMilliseconds(TimedFrame& frame)
+{
+    frame.clock->Advance(std::chrono::milliseconds{5});
+    return FrameFlow::Next;
+}
+
+TEST(FrameScriptTest, AFrameWithAProfileAddsEachStagesTimeLongestFirst)
+{
+    constexpr std::array<FrameStage<TimedFrame>, 2> stages{
+        {{"three", 0, &TakesThreeMilliseconds}, {"five", 0, &TakesFiveMilliseconds}}};
+    Client::Tests::FakeClock clock;
+    Client::Scenes::StageProfile profile;
+    TimedFrame frame{.context = {.stageProfile = &profile, .clock = &clock}, .clock = &clock};
+
+    ASSERT_TRUE(RunTheStages<TimedFrame>(stages, frame).HasValue());
+    ASSERT_TRUE(RunTheStages<TimedFrame>(stages, frame).HasValue());
+
+    using Times = std::vector<std::pair<Client::Scenes::StageProfile::Stage, Client::Core::Duration>>;
+    EXPECT_EQ(profile.Take(), (Times{{{.name = "five"}, std::chrono::milliseconds{10}},
+                                     {{.name = "three"}, std::chrono::milliseconds{6}}}));
+    EXPECT_TRUE(profile.Take().empty());
+}
+
+TEST(FrameScriptTest, TwoStagesWithOneNameAndTwoCallsAreTimedApart)
+{
+    constexpr std::array<FrameStage<TimedFrame>, 2> stages{
+        {{"characters", 0x63710f, &TakesThreeMilliseconds}, {"characters", 0x6374dd, &TakesFiveMilliseconds}}};
+    Client::Tests::FakeClock clock;
+    Client::Scenes::StageProfile profile;
+    TimedFrame frame{.context = {.stageProfile = &profile, .clock = &clock}, .clock = &clock};
+
+    ASSERT_TRUE(RunTheStages<TimedFrame>(stages, frame).HasValue());
+
+    using Times = std::vector<std::pair<Client::Scenes::StageProfile::Stage, Client::Core::Duration>>;
+    EXPECT_EQ(profile.Take(), (Times{{{.name = "characters", .address = 0x6374dd}, std::chrono::milliseconds{5}},
+                                     {{.name = "characters", .address = 0x63710f}, std::chrono::milliseconds{3}}}));
+}
+
+TEST(FrameScriptTest, AFrameWithoutAProfileIsNotTimed)
+{
+    constexpr std::array<FrameStage<TimedFrame>, 1> stages{{{"three", 0, &TakesThreeMilliseconds}}};
+    Client::Tests::FakeClock clock;
+    TimedFrame frame{.context = {.stageProfile = nullptr, .clock = &clock}, .clock = &clock};
+
+    EXPECT_TRUE(RunTheStages<TimedFrame>(stages, frame).HasValue());
 }
 
 TEST(FrameScriptTest, ThenTurnsASuccessIntoNextAndKeepsAnError)

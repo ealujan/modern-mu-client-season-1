@@ -40,8 +40,13 @@ void ModelBatch::ApplyOperation(const ModelDrawState& state, ModelStateOperation
 
 void ModelBatch::Triangle(const std::array<ModelVertex, 3>& corners)
 {
-    if (!ContinuesTheLastDraw())
-        m_commands.push_back(NewDraw());
+    if (m_openSerial != m_stateSerial || m_openCommands != m_commands.size())
+    {
+        if (!ContinuesTheLastDraw())
+            m_commands.push_back(NewDraw());
+        m_openSerial = m_stateSerial;
+        m_openCommands = m_commands.size();
+    }
     m_vertices.insert(m_vertices.end(), corners.begin(), corners.end());
     m_commands.back().vertexCount += corners.size();
 }

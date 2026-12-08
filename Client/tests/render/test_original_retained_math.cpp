@@ -9,10 +9,13 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <ios>
 #include <limits>
 #include <optional>
+#include <random>
 #include <span>
 #include <type_traits>
+#include <vector>
 
 namespace
 {
@@ -1305,5 +1308,122 @@ TEST(OriginalRetainedMathTest, TheRetainedSinePlusAnAddendRoundsOnce)
     EXPECT_FALSE(std::signbit(*Math::SineSumPC53(0.0, -0.0)));
     EXPECT_FALSE(Math::SineSumPC53(std::numeric_limits<double>::quiet_NaN(), 0.5).has_value());
     EXPECT_FALSE(Math::SineSumPC53(1.0, std::numeric_limits<double>::infinity()).has_value());
+}
+
+// The wave of 0x4ed775 multiplies one held FSIN by each axis of a normal: the sine taken once gives each product
+// SineProductPC53 gives, bit for bit, and the same domain.
+TEST(OriginalRetainedMathTest, OneRetainedSineGivesEachProductOfTheSine)
+{
+    constexpr std::array arguments{0.0,      -0.0, 0x1.0560be40ecee0p+12, -0x1.beb263b1c9180p+11, 0.75, 25200.0 * 0.007,
+                                   0x1.8p+40};
+    constexpr std::array multipliers{1.0f, 0.5f, 0.25f, 0x1.fffffep-1f, 3.0f};
+    for (const double argument : arguments)
+    {
+        SCOPED_TRACE(argument);
+        const std::optional<Math::Retained64> sine = Math::RetainedSine(argument);
+        ASSERT_TRUE(sine.has_value());
+        for (const float multiplier : multipliers)
+        {
+            const std::optional<double> once = Math::RetainedProductPC53(*sine, multiplier);
+            const std::optional<double> each = Math::SineProductPC53(argument, multiplier);
+            ASSERT_TRUE(once.has_value());
+            ASSERT_TRUE(each.has_value());
+            EXPECT_EQ(std::bit_cast<std::uint64_t>(*once), std::bit_cast<std::uint64_t>(*each));
+        }
+    }
+    EXPECT_FALSE(Math::RetainedSine(std::numeric_limits<double>::quiet_NaN()).has_value());
+    EXPECT_FALSE(Math::RetainedSine(std::numeric_limits<double>::infinity()).has_value());
+    EXPECT_FALSE(Math::RetainedSine(0x1p63).has_value());
+}
+
+bool SameRetained(const Math::Retained64& left, const Math::Retained64& right)
+{
+    return left.significand == right.significand && left.exponent == right.exponent &&
+           left.classification == right.classification && left.negative == right.negative;
+}
+
+// Every double of the domain, from subnormals to just below 2^63, with either sign.
+std::vector<double> SpreadArguments(std::size_t count)
+{
+    std::mt19937_64 random{0x4ed775U};
+    std::vector<double> arguments;
+    arguments.reserve(count);
+    for (std::size_t index = 0; index < count; ++index)
+    {
+        const std::uint64_t biased = random() % (1023 + 63);
+        const std::uint64_t fraction = random() & ((std::uint64_t{1} << 52) - 1);
+        const std::uint64_t sign = (random() & 1U) << 63;
+        arguments.push_back(std::bit_cast<double>(sign | (biased << 52) | fraction));
+    }
+    return arguments;
+}
+
+// The wave's arguments (931 · v + ftol(T)) · 0.007f, the worst reduction of ADR0014 (k = 29) and doubles next to
+// multiples of pi/2.
+std::vector<double> GameArguments()
+{
+    constexpr double Rate = static_cast<double>(std::bit_cast<float>(0x3be56042U));
+    std::vector<double> arguments{0x1.6c6cbc45dc8dep+5,
+                                  0x1.921fb54442d18p+0,
+                                  0x1.921fb54442d18p+1,
+                                  0x1.921fb54442d18p+2,
+                                  0x1.2d97c7f3321d2p+2,
+                                  0x1.f6a7a2955385ep+5,
+                                  0x1.fffffffffffffp+62,
+                                  0x1p-1,
+                                  0x1.fffffffffffffp-2,
+                                  0x1p-1074,
+                                  0x1p-1022};
+    for (const std::int32_t clock : {0, 2024, 86'400'000, 2'000'000'000})
+    {
+        for (std::int32_t vertex = 0; vertex < 1500; ++vertex)
+        {
+            const auto phase = static_cast<std::int32_t>(static_cast<std::uint32_t>(vertex) * 931U +
+                                                         static_cast<std::uint32_t>(clock));
+            arguments.push_back(static_cast<double>(phase) * Rate);
+        }
+    }
+    return arguments;
+}
+
+// Ziv's strategy: where the fast pass answers, it gives the exact pass's 64 bits, for sine and cosine.
+TEST(OriginalRetainedMathTest, TheFastPassGivesTheExactBitsWhereItAnswers)
+{
+    std::vector<double> arguments = SpreadArguments(20'000);
+    const std::vector<double> game = GameArguments();
+    arguments.insert(arguments.end(), game.begin(), game.end());
+    std::size_t doubts = 0;
+    std::erase(arguments, 0.0);
+    for (const double argument : arguments)
+    {
+        for (const bool cosine : {false, true})
+        {
+            const std::optional<Math::Retained64> fast = Math::FastRetainedSineOrCosine(argument, cosine);
+            if (!fast)
+            {
+                ++doubts;
+                continue;
+            }
+            const Math::Retained64 exact = Math::ExactRetainedSineOrCosine(argument, cosine);
+            ASSERT_TRUE(SameRetained(*fast, exact)) << std::hexfloat << argument << (cosine ? " cos" : " sin");
+        }
+    }
+    EXPECT_EQ(doubts, 0U);
+    EXPECT_FALSE(Math::FastRetainedSineOrCosine(0.0, false).has_value());
+    EXPECT_FALSE(Math::FastRetainedSineOrCosine(0x1p63, true).has_value());
+}
+
+// cos(2^-32) = 1 - 2^-65 + 2^-128/24: just above the half between 1 - 2^-64 and 1. And sin(6^(1/3) · 2^-32) falls
+// within 2^-100 of a half too. The fast pass leaves both to the exact one, which rounds them.
+TEST(OriginalRetainedMathTest, TheExactPassRoundsWhatTheFastOneLeavesInDoubt)
+{
+    EXPECT_FALSE(Math::FastRetainedSineOrCosine(0x1p-32, true).has_value());
+    EXPECT_TRUE(SameRetained(Math::ExactRetainedSineOrCosine(0x1p-32, true),
+                             Math::Retained64{std::uint64_t{1} << 63, -63, Math::RetainedClass::Finite, false}));
+    constexpr double NearHalf = 0x1.d12ed0af1a27fp-32;
+    EXPECT_FALSE(Math::FastRetainedSineOrCosine(NearHalf, false).has_value());
+    const std::optional<Math::Retained64> sine = Math::RetainedSine(NearHalf);
+    ASSERT_TRUE(sine.has_value());
+    EXPECT_TRUE(SameRetained(*sine, Math::ExactRetainedSineOrCosine(NearHalf, false)));
 }
 } // namespace

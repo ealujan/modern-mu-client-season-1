@@ -19,6 +19,7 @@
 
 #include <glm/ext/vector_float3.hpp>
 
+#include <cstdint>
 #include <functional>
 #include <memory>
 #include <optional>
@@ -29,6 +30,19 @@
 // Needs a live context and leaves no GL errors: the texture table uploads with a clean glGetError.
 namespace Client::Render::Gl
 {
+// What the frames sent to GL since the last TakeCounts (--stats): the presented frames and each kind of batch's
+// flushes, vertices and draws.
+struct GlFrameCounts
+{
+    std::uint64_t frames = 0;
+    std::uint64_t modelFlushes = 0;
+    std::uint64_t modelVertices = 0;
+    std::uint64_t modelDraws = 0;
+    std::uint64_t spriteFlushes = 0;
+    std::uint64_t spriteVertices = 0;
+    std::uint64_t spriteDraws = 0;
+};
+
 class OPENGL_API GlFrameTarget final : public Frame::IFrameTarget
 {
 public:
@@ -51,6 +65,9 @@ public:
     // The text DC's GetTextExtentPointA outside drawing (the step and the network): SceneText's, with the last frame's
     // fonts. Lives as long as the frame target.
     [[nodiscard]] const Render::Text::ITextMeasure& TextMeasure() const;
+
+    // The counts so far; the next ones start from zero.
+    [[nodiscard]] GlFrameCounts TakeCounts();
 
 private:
     GlFrameTarget(const Platform::Sdl::GlFunctions& gl, TextureTable& textures, GlSpriteRenderer renderer,
@@ -76,5 +93,6 @@ private:
     std::unique_ptr<Frame::SceneText> m_text;
     Frame::EmptyWorldView m_world;
     std::optional<Frame::SceneCanvas> m_canvas;
+    GlFrameCounts m_counts;
 };
 } // namespace Client::Render::Gl

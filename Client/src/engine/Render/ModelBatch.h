@@ -11,6 +11,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <limits>
 #include <optional>
 #include <span>
 #include <system_error>
@@ -214,6 +215,10 @@ private:
     std::optional<ModelFog> m_fog;
     TextureEnvMode m_textureEnv = TextureEnvMode::Modulate;
     std::uint64_t m_stateSerial = 0;
+    // The serial and the number of ranges when Triangle last found the last range open for it: while neither changes
+    // (every change of the state, fog or texture env mode moves one), the next triangle goes there without comparing.
+    std::uint64_t m_openSerial = 0;
+    std::size_t m_openCommands = std::numeric_limits<std::size_t>::max();
     bool m_primitiveOpen = false;
     bool m_initializeMaterial = false;
     std::vector<ModelVertex> m_vertices;

@@ -8,6 +8,7 @@
 #include "Render/Gl/GlModelRenderer.h"
 #include "Render/Gl/GlSpriteRenderer.h"
 #include "Render/Gl/TextureTable.h"
+#include "Render/ModelBatch.h"
 #include "Render/Pass3D.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Render/Frame/SceneCanvas.h"
@@ -15,6 +16,8 @@
 
 #include <glm/ext/vector_float3.hpp>
 
+#include <algorithm>
+#include <cstdint>
 #include <functional>
 #include <memory>
 #include <string>
@@ -92,6 +95,7 @@ void GlFrameTarget::Present()
     FlushModels();
     FlushSprites();
     m_present();
+    ++m_counts.frames;
 }
 
 void GlFrameTarget::Discard()
@@ -106,11 +110,19 @@ const Render::Text::ITextMeasure& GlFrameTarget::TextMeasure() const
     return m_text->Drawer();
 }
 
+GlFrameCounts GlFrameTarget::TakeCounts()
+{
+    return std::exchange(m_counts, GlFrameCounts{});
+}
+
 void GlFrameTarget::FlushSprites()
 {
     if (!m_sprites.Vertices().empty())
     {
         m_renderer.Draw(m_sprites, m_textures, m_log);
+        ++m_counts.spriteFlushes;
+        m_counts.spriteVertices += m_sprites.Vertices().size();
+        m_counts.spriteDraws += m_sprites.Commands().size();
     }
     m_sprites.Restart();
 }
@@ -120,6 +132,10 @@ void GlFrameTarget::FlushModels()
     if (m_models.InitializesMaterial() || !m_models.Commands().empty())
     {
         m_modelRenderer.Draw(m_models, m_textures, m_log);
+        ++m_counts.modelFlushes;
+        m_counts.modelVertices += m_models.Vertices().size();
+        m_counts.modelDraws += static_cast<std::uint64_t>(
+            std::ranges::count(m_models.Commands(), ModelStateOperation::Draw, &ModelDrawCommand::operation));
     }
     const auto state = m_models.State();
     m_models.Begin(m_models.Pass(), false);

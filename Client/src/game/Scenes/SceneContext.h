@@ -46,6 +46,7 @@ struct WorldEntryResources;
 // (support/). What was read before the first scene goes apart, in GameData.h.
 namespace Client::Scenes
 {
+class StageProfile;
 
 // Where they read from (the client's Data\), where they upload their textures (Render::ITextureStore), the log and
 // the loop's clock.
@@ -94,5 +95,7 @@ struct SceneContext
     // 0x57630a0: the saved account WinMain's options reader leaves (the registry's ID, 0x4b928c) and the login's build
     // writes in its EDIT (0x6415c0), in the bytes of the code page. MuRet's comes from the config. Empty: none.
     std::string savedAccount{};
+    // --stats: where the stages of the scenes' tables add their time (FrameScript.h). nullptr: not timed.
+    StageProfile* stageProfile = nullptr;
 };
 } // namespace Client::Scenes
