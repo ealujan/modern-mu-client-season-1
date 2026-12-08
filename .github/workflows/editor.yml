@@ -63,6 +63,16 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      # Without vcpkg's cache, Qt builds from source and its build folders fill the runner's disk: the cache's own save
+      # then fails for lack of space, so every run starts cold again. The runner's Android, .NET, Haskell and CodeQL
+      # toolchains, which this job never uses, give back about 30 GB.
+      - name: Free disk space on Linux
+        if: runner.os == 'Linux'
+        run: |
+          df -h /
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
+          df -h /
+
       - name: Linux dependencies
         if: runner.os == 'Linux'
         run: |
@@ -173,8 +183,20 @@ jobs:
           if [ -z "${{ steps.vcpkg-cache.outputs.cache-matched-key }}" ]; then
             echo "::notice::No vcpkg cache: Qt builds from source, about 30 minutes on Windows with no output"
           fi
+          # vcpkg deletes each port's build folder and package folder once the port is built and cached, so a cold Qt
+          # build never holds them all at once. Its downloads stay until the configure ends: pcre2 reads its
+          # prefetched gitlink from there.
           cmake --preset ${{ matrix.preset }} -DMU_WARNINGS_AS_ERRORS=ON -DMU_PRECOMPILED_HEADERS=OFF \
+            "-DVCPKG_INSTALL_OPTIONS=--clean-buildtrees-after-build;--clean-packages-after-build" \
             -DCMAKE_CXX_COMPILER_LAUNCHER=ccache ${{ matrix.debug-flags }} 2>&1 | tee "$temp/editor-configure.log"
+
+      # What the build reads is in the build folder's vcpkg_installed and in the binary cache: vcpkg's own build
+      # folders and the sources it downloaded only take room from the cache's save and from the build.
+      - name: Drop vcpkg's build folders and downloads
+        shell: bash
+        run: |
+          rm -rf "$VCPKG_ROOT/buildtrees" "$VCPKG_ROOT/packages" "$VCPKG_ROOT/downloads"
+          df -h . || true
 
       # The key is the set of package ABIs vcpkg printed, which already covers the compiler, the ports and the
       # triplets, so a new runner image with the same compiler keeps Qt. Old packages are dropped before saving.
