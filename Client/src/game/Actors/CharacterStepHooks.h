@@ -110,10 +110,12 @@ public:
     // 0x530860, from the bones (0x4fdabf) and from the charged skill (0x518aa8).
     [[nodiscard]] virtual Core::Expected<void, std::string>
     CreateTheJoint(const StepJoint& joint, const CharacterStepContext& context) const = 0;
-    // 0x4fdb9a..0x50539e: the attack, with 0x4fd5f0's local light, or the flare's (0x4fdb3f) when it made one.
-    [[nodiscard]] virtual Core::Expected<void, std::string>
-    StepTheAttack(Kernel::ActorState& actor, std::size_t slot, const CharacterStepContext& context,
-                  const std::optional<glm::vec3>& flareLight) const = 0;
+    // 0x4fdb9a..0x50539e: the attack, with 0x4fd5f0's local light, or the flare's (0x4fdb3f) when it made one, and the
+    // speed 0x4f9580 left on the stack (0 when a later call wrote over it), which 0x4f5b70 reads unwritten (Q-C1845).
+    [[nodiscard]] virtual Core::Expected<void, std::string> StepTheAttack(Kernel::ActorState& actor, std::size_t slot,
+                                                                          const CharacterStepContext& context,
+                                                                          const std::optional<glm::vec3>& flareLight,
+                                                                          float leftoverSpeed) const = 0;
     // 0x518cf0 from the monsters' attack cases (Monsters/MonsterAttackStep.h), inside StepTheAttack: the effect's slot,
     // or nothing with the table full (Combat::CreateBlastEffect).
     [[nodiscard]] virtual Core::Expected<std::optional<std::size_t>, std::string>

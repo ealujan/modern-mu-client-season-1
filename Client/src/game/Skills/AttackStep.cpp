@@ -147,12 +147,12 @@ Core::Expected<void, std::string> StepTheAttackFrames(Kernel::ActorState& actor,
 // 0x4f5b70: the attack's work that runs while +0x381 rises.
 Core::Expected<void, std::string> StepTheAttackHelpers(Kernel::ActorState& actor, std::size_t slot,
                                                        const Actors::CharacterStepContext& context,
-                                                       const Monsters::MonstersState* monsters)
+                                                       const Monsters::MonstersState* monsters, float leftoverSpeed)
 {
     // 0x4f5b97: an unconditional rand() that nobody reads.
     static_cast<void>(context.random.Next());
     // The map helpers, the switch on +0x376 and the tail (MonsterAttackStep.h).
-    return Monsters::StepTheAttackCases(actor, slot, context, monsters);
+    return Monsters::StepTheAttackCases(actor, slot, context, monsters, leftoverSpeed);
 }
 
 // 0x502b12..0x5037d5: +0x3a4 at −1.
@@ -415,14 +415,15 @@ Core::Expected<void, std::string> StrikeTheTarget(Kernel::ActorState& actor, std
 
 Core::Expected<void, std::string> StepTheAttack(Kernel::ActorState& actor, std::size_t slot,
                                                 const Actors::CharacterStepContext& context, const AttackStates& states,
-                                                const glm::vec3& light, const Monsters::MonstersState* monsters)
+                                                const glm::vec3& light, const Monsters::MonstersState* monsters,
+                                                float leftoverSpeed)
 {
     // 0x4fdb9a..0x4fdbd4.
     if (actor.byte381 != 0)
     {
         if (auto frames = StepTheAttackFrames(actor, slot, context, states); !frames.HasValue())
             return frames;
-        if (auto helpers = StepTheAttackHelpers(actor, slot, context, monsters); !helpers.HasValue())
+        if (auto helpers = StepTheAttackHelpers(actor, slot, context, monsters, leftoverSpeed); !helpers.HasValue())
             return helpers;
         ++actor.byte381;
     }

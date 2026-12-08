@@ -18,7 +18,6 @@
 #include "Actors/CharacterStep.h"
 #include "Actors/CharacterStepHooks.h"
 #include "Joints/FaunaJointCreation.h"
-#include "Kernel/DrawTailState.h"
 #include "Effects/HighModelEffects.h"
 #include "Effects/RingEffects.h"
 #include "Joints/JointFamilies.h"
@@ -183,12 +182,6 @@ bool HasFreeModelEffect(const Actors::CharacterStepContext& context)
 {
     const auto effects = context.world.Map().effects.Effects();
     return std::ranges::any_of(effects, [](const Effects::ModelEffect& effect) { return !effect.alive; });
-}
-
-bool IsJointPoolFull(const Actors::CharacterStepContext& context)
-{
-    return !context.joints.empty() &&
-           std::ranges::none_of(context.joints, [](const Kernel::JointState& joint) { return !joint.alive; });
 }
 
 std::optional<std::size_t> CreateKalimaEarthquake(Kernel::ActorState& actor, std::uint8_t state,
@@ -1529,7 +1522,8 @@ Core::Expected<void, std::string> StepTheKindCase(Kernel::ActorState& actor, con
 Core::Expected<void, std::string> StepTheKindSkill(Kernel::ActorState& actor, Kernel::ActorState& target,
                                                    const KindCase& found, std::size_t slot,
                                                    const Actors::CharacterStepContext& context,
-                                                   const glm::vec3& localLight, const MonstersState* monsters)
+                                                   const glm::vec3& localLight, const MonstersState* monsters,
+                                                   float leftoverSpeed)
 {
     const std::uint8_t step = actor.byte381;
     const std::uint8_t action = actor.animation.action;
@@ -1653,14 +1647,32 @@ Core::Expected<void, std::string> StepTheKindSkill(Kernel::ActorState& actor, Ke
         }
         return {};
     case 0x4f8562:
-        // At 1, four times two 0x60f/7 joints: the first from the actor's position with the angles at [EBP−0x20], the
-        // second from [EBP−0x2c], two locals this path (no case in the first switch) does not write. With room in the
-        // pool it cuts; when full, nothing.
-        if (step == FirstStep && !IsJointPoolFull(context))
-            return CutAt(0x4f8592,
-                         "el primero de los ocho joints 0x60f/7, con los ángulos de una local sin escribir (CL11)",
-                         actor, slot);
+    {
+        // At 1, four times two 0x60f/7 joints: the first from the actor's position, the second from and to [EBP−0x2c],
+        // both with the angles at [EBP−0x20], two locals this path (no case in the first switch) does not write. They
+        // keep what 0x4f9580 and 0x4fcd00 left there: the action's speed as the second angle and, for the point, a
+        // saved ESI, a saved EBP and a return address, which as floats are 0 or nearly (Q-C1845).
+        if (step != FirstStep)
+            return {};
+        constexpr int Pairs = 4;
+        constexpr float Width = 50.0f; // 0x42480000
+        constexpr glm::vec3 UnwrittenPoint{0.0f, 0.0f, 0.0f};
+        const glm::vec3 angles{0.0f, leftoverSpeed, 0.0f};
+        for (int pair = 0; pair < Pairs; ++pair)
+        {
+            if (auto made =
+                    CreateTheJoint(target, context, 0x4f8592, Joints::JointFamilies::DropJoint,
+                                   Joints::JointFamilies::WanderSubtype, actor.position, actor.position, angles, Width);
+                !made.HasValue())
+                return made;
+            if (auto made =
+                    CreateTheJoint(target, context, 0x4f85b8, Joints::JointFamilies::DropJoint,
+                                   Joints::JointFamilies::WanderSubtype, UnwrittenPoint, UnwrittenPoint, angles, Width);
+                !made.HasValue())
+                return made;
+        }
         return {};
+    }
     case 0x4f85ca:
     {
         constexpr HandLightning Lightning{
@@ -1763,7 +1775,7 @@ Core::Expected<void, std::string> StepTheBoneSkill(Kernel::ActorState& actor, Ke
 // 0x4f80e0..0x4f903c: the tail, with the +0x3a4 target (MOVSX) in [0, 400).
 Core::Expected<void, std::string> StepTheTail(Kernel::ActorState& actor, std::size_t slot,
                                               const Actors::CharacterStepContext& context, const glm::vec3& localLight,
-                                              const MonstersState* monsters)
+                                              const MonstersState* monsters, float leftoverSpeed)
 {
     const auto target = std::bit_cast<std::int16_t>(actor.attackTarget);
     if (target < 0 || target >= PoolSlots)
@@ -1774,7 +1786,7 @@ Core::Expected<void, std::string> StepTheTail(Kernel::ActorState& actor, std::si
     if (ReadTheSkill(actor, context.random) == KindSkill)
     {
         if (const KindCase* found = CaseOf(KindSkillCases, actor.word376))
-            return StepTheKindSkill(actor, victim, *found, slot, context, localLight, monsters);
+            return StepTheKindSkill(actor, victim, *found, slot, context, localLight, monsters, leftoverSpeed);
         return {};
     }
     // 0x4f8a2c: with 3, the switch on +0x376 − 0x22 (0x4f8a56); without a case, and the 0xffff, 0x4f8f5b (the +0x2bd
@@ -1803,7 +1815,7 @@ Core::Expected<void, std::string> StepTheTail(Kernel::ActorState& actor, std::si
 
 Core::Expected<void, std::string> StepTheAttackCases(Kernel::ActorState& actor, std::size_t slot,
                                                      const Actors::CharacterStepContext& context,
-                                                     const MonstersState* monsters)
+                                                     const MonstersState* monsters, float leftoverSpeed)
 {
     auto helped = StepTheMapHelpers(actor, slot, context);
     if (!helped.HasValue())
@@ -1817,6 +1829,6 @@ Core::Expected<void, std::string> StepTheAttackCases(Kernel::ActorState& actor, 
         if (auto cased = StepTheKindCase(actor, *found, slot, context, localLight); !cased.HasValue())
             return cased;
     }
-    return StepTheTail(actor, slot, context, localLight, monsters);
+    return StepTheTail(actor, slot, context, localLight, monsters, leftoverSpeed);
 }
 } // namespace Client::Monsters

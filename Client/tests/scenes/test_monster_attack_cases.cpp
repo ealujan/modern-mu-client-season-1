@@ -77,6 +77,8 @@ constexpr int SkillRead = 1;
 constexpr int OwnRecord = Client::Models::OwnRecordCloseRandoms;
 // The tail with the target in the pool, without 0x11 or 3 in +0x38e: the reads of 0x4f811b and 0x4f8a2c.
 constexpr int Tail = 2 * SkillRead;
+// 0x533bc2 and 0x533bf9: the 0x60f/7's delay and drift.
+constexpr int WandererDraws = 2;
 // '2' in +0x38e.
 constexpr std::uint8_t CaseSkill = 0x32;
 constexpr std::uint16_t NoTarget = 0xffff;
@@ -260,7 +262,7 @@ protected:
         return monster;
     }
 
-    Client::Core::Expected<void, std::string> Step(ActorState& monster)
+    Client::Core::Expected<void, std::string> Step(ActorState& monster, float leftoverSpeed = 0.0f)
     {
         sounds.clear();
         soundDraws.clear();
@@ -279,7 +281,7 @@ protected:
                                                            },
                                                            .hooks = &stepHooks};
         return Client::Monsters::StepTheAttackCases(monster, slot, context,
-                                                    withMonsters ? &game->states.monsters : nullptr);
+                                                    withMonsters ? &game->states.monsters : nullptr, leftoverSpeed);
     }
 
     [[nodiscard]] int Draws() const
@@ -2985,7 +2987,12 @@ TEST_F(MonsterAttackCasesTest, TheSkill0x11CasesLeaveAfterTheirEffect)
          .sounds = {StabSound, 0x42, StabSound},
          .joints = JointTable},
         {.name = "0x49 en la 4 y en 12", .type = 0x49, .step = 12, .action = 4, .skill = 0x11, .draws = SkillRead},
-        {.name = "0x45 en 1", .type = 0x45, .step = 1, .skill = 0x11, .cut = "0x4f8592", .draws = SkillRead},
+        {.name = "0x45 en 1",
+         .type = 0x45,
+         .step = 1,
+         .skill = 0x11,
+         .draws = SkillRead + 8 * WandererDraws,
+         .joints = JointTable},
         {.name = "0x45 en 2", .type = 0x45, .step = 2, .skill = 0x11, .draws = SkillRead},
         {.name = "0x3d en 2",
          .type = 3,
@@ -3060,6 +3067,43 @@ TEST_F(MonsterAttackCasesTest, TheSkill0x11CasesLeaveAfterTheirEffect)
             EXPECT_EQ(beams, 2);
         }
     }
+}
+
+// 0x4f8562: Alquamos (+0x376 at 0x45) at 1 creates four pairs of 0x60f/7 owned by the target (ESI), each with its two
+// rand(): the first at the monster's position, the second at the origin, both with the angles (0, speed, 0) that
+// 0x4f9580 left on the stack (Q-C1845). With the pool full, nothing and no rand().
+TEST_F(MonsterAttackCasesTest, TheAlquamosWanderersKeepTheSpeedLeftOnTheStack)
+{
+    Load(0);
+    constexpr std::uint16_t VictimSlot = 7;
+    constexpr float LeftoverSpeed = 0.25f;
+    ActorState& monster = Prepare(Probe{.type = 0x45, .step = 1, .skill = 0x11, .target = VictimSlot, .joints = 8});
+    const glm::vec3 position = monster.position;
+
+    const auto stepped = Step(monster, LeftoverSpeed);
+
+    ASSERT_TRUE(stepped.HasValue()) << stepped.Error();
+    EXPECT_EQ(Draws(), SkillRead + 8 * WandererDraws);
+    const ActorState* victim = &game->world.Actors()[VictimSlot];
+    for (std::size_t index = 0; index < game->joints.size(); ++index)
+    {
+        SCOPED_TRACE(index);
+        const Client::Kernel::JointState& joint = game->joints[index];
+        const glm::vec3 point = index % 2 == 0 ? position : glm::vec3(0.0f);
+        ASSERT_TRUE(joint.alive);
+        EXPECT_EQ(joint.type, 0x60f);
+        EXPECT_EQ(joint.subtype, 7);
+        EXPECT_EQ(joint.ownerContext, victim);
+        EXPECT_EQ(joint.position, point);
+        EXPECT_EQ(joint.targetPosition, point);
+        EXPECT_EQ(joint.angles, glm::vec3(0.0f, LeftoverSpeed, 0.0f));
+    }
+
+    ActorState& full = Prepare(Probe{.type = 0x45, .step = 1, .skill = 0x11, .target = VictimSlot});
+    SaturatePools();
+    const auto skipped = Step(full, LeftoverSpeed);
+    ASSERT_TRUE(skipped.HasValue()) << skipped.Error();
+    EXPECT_EQ(Draws(), SkillRead);
 }
 
 // The tail with 3 in +0x38e (0x4f8a56): the cases with their sounds at 1 and their rand() % 360 before the joint,

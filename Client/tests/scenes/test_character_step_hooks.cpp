@@ -47,15 +47,22 @@ constexpr std::size_t HeroSlot = 0;
 constexpr std::size_t OtherSlot = 1;
 constexpr std::string_view NoHooksAddress = "0x508f00";
 
-// Records each slot it is asked for and answers as if nothing were there; `failing` names the slot that stops.
+// Records each slot it is asked for and answers as if nothing were there, except the model's speed, which is its own;
+// `failing` names the slot that stops.
 class RecordingHooks final : public Client::Actors::ICharacterStepHooks
 {
 public:
+    static constexpr float ModelSpeed = 0.375f;
+
     explicit RecordingHooks(std::string_view failing = {}) : m_failing(failing) {}
 
     [[nodiscard]] const std::vector<std::string>& Calls() const
     {
         return m_calls;
+    }
+    [[nodiscard]] std::optional<float> LeftoverSpeed() const
+    {
+        return m_leftoverSpeed;
     }
 
     Expected<void, std::string> RefreshTheSiegePanel(WorldState&) const override
@@ -99,10 +106,10 @@ public:
         static_cast<void>(Record("IsInTheParty"));
         return false;
     }
-    float ModelSpeedOf(std::uint16_t, std::uint8_t, float, float speed) const override
+    float ModelSpeedOf(std::uint16_t, std::uint8_t, float, float) const override
     {
         static_cast<void>(Record("ModelSpeedOf"));
-        return speed;
+        return ModelSpeed;
     }
     Expected<void, std::string> FinishTheTurnedNpc(ActorState&, std::size_t, const CharacterStepContext&) const override
     {
@@ -124,8 +131,9 @@ public:
         return Record("CreateTheJoint");
     }
     Expected<void, std::string> StepTheAttack(ActorState&, std::size_t, const CharacterStepContext&,
-                                              const std::optional<glm::vec3>&) const override
+                                              const std::optional<glm::vec3>&, float leftoverSpeed) const override
     {
+        m_leftoverSpeed = leftoverSpeed;
         return Record("StepTheAttack");
     }
     Expected<std::optional<std::size_t>, std::string> CreateTheBlastEffect(const Client::Kernel::ModelEffectArguments&,
@@ -194,6 +202,7 @@ private:
 
     std::string_view m_failing;
     mutable std::vector<std::string> m_calls;
+    mutable std::optional<float> m_leftoverSpeed;
 };
 
 // The hero standing in slot 0 of map 0, with Player.bmd's actions without keys (the body neither advances nor
@@ -277,6 +286,34 @@ TEST(CharacterStepHooksTest, AFailingSlotStopsTheStepWithItsError)
     EXPECT_EQ(stepped.Error(), "SayTheNpcLine failed");
     ASSERT_FALSE(hooks.Calls().empty());
     EXPECT_EQ(hooks.Calls().back(), "SayTheNpcLine");
+}
+
+// 0x4f9580 keeps the speed in its argument slot (0x4f95c4) and, with the action unfinished, nothing after it writes
+// there before the attack: the attack gets the speed (Q-C1845).
+TEST(CharacterStepHooksTest, TheAttackGetsTheSpeedTheBodyLeftOnTheStack)
+{
+    StepWorld tested;
+    const RecordingHooks hooks;
+
+    const auto stepped = Client::Actors::StepCharacters(tested.Context(&hooks));
+
+    ASSERT_TRUE(stepped.HasValue()) << stepped.Error();
+    EXPECT_EQ(hooks.LeftoverSpeed(), RecordingHooks::ModelSpeed);
+}
+
+// A finished action (here frozen, +0x78 & 0x1000, which 0x4f9580 returns as finished) calls 0x4fcb10, whose arguments
+// write over the slot: the attack gets 0.
+TEST(CharacterStepHooksTest, AFinishedActionLeavesNoSpeedToTheAttack)
+{
+    StepWorld tested;
+    constexpr std::uint32_t FrozenFlag = 0x1000;
+    tested.world->Actors()[HeroSlot].flags78 |= FrozenFlag;
+    const RecordingHooks hooks;
+
+    const auto stepped = Client::Actors::StepCharacters(tested.Context(&hooks));
+
+    ASSERT_TRUE(stepped.HasValue()) << stepped.Error();
+    EXPECT_EQ(hooks.LeftoverSpeed(), 0.0f);
 }
 
 // Without the hooks none of the three entries starts: no rand() and nothing written.

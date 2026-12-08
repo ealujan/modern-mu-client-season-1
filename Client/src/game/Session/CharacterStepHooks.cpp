@@ -210,10 +210,12 @@ Core::Expected<void, std::string> CharacterStepHooks::CreateTheJoint(const Actor
 
 Core::Expected<void, std::string> CharacterStepHooks::StepTheAttack(Kernel::ActorState& actor, std::size_t slot,
                                                                     const Actors::CharacterStepContext& context,
-                                                                    const std::optional<glm::vec3>& flareLight) const
+                                                                    const std::optional<glm::vec3>& flareLight,
+                                                                    float leftoverSpeed) const
 {
     const Skills::AttackStates states{.skills = context.world.States().skills, .guild = context.world.States().guild};
-    return Skills::StepTheAttack(actor, slot, context, states, flareLight.value_or(Skills::BodyLight), m_monsters);
+    return Skills::StepTheAttack(actor, slot, context, states, flareLight.value_or(Skills::BodyLight), m_monsters,
+                                 leftoverSpeed);
 }
 
 Core::Expected<std::optional<std::size_t>, std::string>

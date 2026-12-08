@@ -12543,7 +12543,10 @@ blanco](#el-paso-del-ataque)): 36 `rand()` por paso, en el pool del mundo. Sin e
 - `0x4d` (`0x4f83f4`): en 14, el `0x106`/1 y el joint `0x614`/2 (`0x4f845e`).
 - `0x49`, `0x4b` (`0x4f8493`): en la 4 y en 13, el `0x106`/1 del hueso 11 (`0x4f852d`); en MuRet no llega, porque
   su caso de `+0x376` corta antes.
-- `0x45` (`0x4f8562`): en 1, ocho joints `0x60f`/7 (`0x4f8592`).
+- `0x45` (`0x4f8562`): en 1, ocho joints `0x60f`/7 (`0x4f8592`, `0x4f85b8`) con dueño el blanco, con los ángulos y el
+  segundo punto de dos locales sin escribir: lo que deja ahí `0x4f9580` es la velocidad de la acción (el segundo
+  ángulo) y, para el punto, punteros y una vuelta que valen 0 o un subnormal; MuRet los crea con (0, velocidad, 0) y
+  el segundo en (0, 0, 0), Q-C1845.
 - `0x3d` (`0x4f85ca`): `rand() % 360` y doce joints `0x614`/2 de las manos (`0x4f8654`).
 - `0x2e` (`0x4f876e`): en 1, el sonido `0x75`; ocho joints `0x5bc`/1 (`0x4f87f8`).
 - `0x25` (`0x4f8837`): en 1, el sonido `0x75`; `rand() % 360`, el joint `0x61b`/0 y `0x5d9`/0 (`0x4f88d0`).

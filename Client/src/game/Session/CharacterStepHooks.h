@@ -78,9 +78,10 @@ public:
     SetActorDie(Kernel::ActorState& actor, const Actors::CharacterStepContext& context) const override;
     [[nodiscard]] Core::Expected<void, std::string>
     CreateTheJoint(const Actors::StepJoint& joint, const Actors::CharacterStepContext& context) const override;
-    [[nodiscard]] Core::Expected<void, std::string>
-    StepTheAttack(Kernel::ActorState& actor, std::size_t slot, const Actors::CharacterStepContext& context,
-                  const std::optional<glm::vec3>& flareLight) const override;
+    [[nodiscard]] Core::Expected<void, std::string> StepTheAttack(Kernel::ActorState& actor, std::size_t slot,
+                                                                  const Actors::CharacterStepContext& context,
+                                                                  const std::optional<glm::vec3>& flareLight,
+                                                                  float leftoverSpeed) const override;
     [[nodiscard]] Core::Expected<std::optional<std::size_t>, std::string>
     CreateTheBlastEffect(const Kernel::ModelEffectArguments& arguments, Kernel::ActorState* owner,
                          const Actors::CharacterStepContext& context) const override;

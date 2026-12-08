@@ -49,9 +49,10 @@ struct AttackStates
 // +0x380 at 0. The arrow (0x53e2b0, after 0x59fb80) is FireTheArrow (ArrowEffects.h). It cuts, with what it did before
 // and its rand(), at the skill cases, the monsters and the transformed, the arrow's cuts and the unported effects.
 // `slot` is `actor`'s slot in the pool and `light` the local light of 0x4fd5f0 (Skills::BodyLight or the 0x5ac
-// particle's, 0x4fdb3f) that the skill cases read. `monsters` goes to the monster cases (Monsters::StepTheAttackCases).
+// particle's, 0x4fdb3f) that the skill cases read. `monsters` and `leftoverSpeed` (the speed 0x4f9580 left on the
+// stack, Q-C1845) go to the monster cases (Monsters::StepTheAttackCases).
 [[nodiscard]] GAME_API Core::Expected<void, std::string>
 StepTheAttack(Kernel::ActorState& actor, std::size_t slot, const Actors::CharacterStepContext& context,
               const AttackStates& states, const glm::vec3& light = Skills::BodyLight,
-              const Monsters::MonstersState* monsters = nullptr);
+              const Monsters::MonstersState* monsters = nullptr, float leftoverSpeed = 0.0f);
 } // namespace Client::Skills
