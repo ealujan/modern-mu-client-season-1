@@ -3,10 +3,13 @@
 - **Status:** decided by Emanuel on 2026-12-08 18:21Z, on a card: "Propio + probar Godot en un lab" (keep MuRet's
   engine, the SDL GPU spike beside OpenGL, Tracy and crash reports with BugSplat, and a separate Godot lab). The
   decisions his tap did not name take this spec's recommendation until he says otherwise (§ Open decisions).
+  A minute later (18:22Z, a second card) he removed the original mode: "lo moderno es el único camino". This spec was
+  rewritten for it; what leaves the code and the docs is in [ADR 0032](../../adr/0032-no-original-mode.md).
 - **Measured on:** `main` at `e4b5ed1` (2026-12-08), with the vcpkg ports of the pinned `builtin-baseline`
   (`9a5dfef5`, 2026-10-30).
-- **Touches:** the plans of 2026-12-07 (HD interface, free camera, interactive map). They keep their specs; only the
-  HD interface's GL renderer for its GUI batch depends on the answer here (§ 7 of the design).
+- **Touches:** the plans of 2026-12-07 (HD interface, free camera, interactive map). They keep their designs, minus
+  what they kept for the original mode (ADR 0032); the HD interface's renderer for its GUI batch depends on the
+  answer here (§ 7 of the design).
 
 ## The ask
 
@@ -27,8 +30,10 @@ Earlier decisions that still hold:
   [the note on frame rate and time](../../engine/2026-12-05-frame-rate-and-time.md) § If MuRet moved to Godot): keep
   MuRet's own loop and swap only the render backend (`Render/Gl`, with SDL3 GPU or bgfx) if a modern API is ever
   needed. The 60 FPS work confirmed its three reasons.
-- 2026-12-04 16:15Z (memory `sixty-fps-own-behavior`): fidelity binds the original mode only; a new feature is
-  opt-in and takes its behavior from how other clients do it.
+- 2026-12-08 18:22Z, his tap: **no original mode**. The original pace (25 steps, 21.33 draws), the stretched
+  interface and the byte-for-byte rule go; what the 1.02 GameServer needs (the packets, the attack and walk timings in
+  wall time) stays. 18:23Z: "del original quedan las trazas y los ports que faltan [...] quedan las trazas del VM y
+  algún que otro cambio chico". This replaces the 2026-12-04 rule that fidelity binds the original mode.
 - 2026-12-07: the modern interface on RmlUi (route C), the free camera, the interactive map, each with its plan.
 - `CODING_RULES.md` § 10: look for a library first (vcpkg, Context7); a heavy dependency takes an ADR; no vendored
   code.
@@ -36,8 +41,8 @@ Earlier decisions that still hold:
 
 **Intent.** Decide, with evidence, whether to replace what sits under the game (the graphics API, or the whole
 engine) before the modern interface starts writing a renderer, and add what a 2026 game engine is expected to have
-where MuRet lacks it, starting with crash reports from players' machines. Whatever changes, the original mode keeps
-its bytes.
+where MuRet lacks it, starting with crash reports from players' machines. The client is modern by default and only:
+what must not change is what the server sees, and the VM traces stay the reference the tests compare against.
 
 ## What exists today
 
@@ -123,8 +128,9 @@ floor for the new path (§ Approaches); and the young API's bugs (MuMain's #620 
 ## Goals
 
 1. A decision with evidence on each layer: the engine, the graphics API, crash reports and the tools.
-2. Whatever changes, the original mode keeps its bytes (batches, packets, the CRT `rand()` stream) and its pace, and
-   a new path is opt-in until it has proved itself.
+2. Whatever changes, the server sees the same client: the same packets in the same order, and the timings it checks
+   (ADR 0030's attack intervals, the walk, the 300 ms brake) in wall time. A new backend stays behind a setting until
+   it has proved itself on his machine, then becomes the default.
 3. The plans of 2026-12-07 keep going: only the HD interface's GUI renderer depends on this, and the free camera and
    the map do not.
 4. Crash reports from players' machines with symbols, sent only with the player's consent and never with an account
@@ -136,14 +142,16 @@ floor for the new path (§ Approaches); and the young API's bugs (MuMain's #620 
 - **Not here:** rewriting the game in Godot (§ The engine says why, and offers a lab instead); HD textures or new
   lighting for the 3D world; HDR output (MU's art is SDR); shipping macOS, Windows on Arm or web builds (this makes
   them possible, it does not do them); physics; scripting; any server change.
-- **A failure even if it runs:** a changed byte in the original mode's batches; a new backend whose pictures differ
-  from OpenGL's beyond the agreed tolerance; a crash dump that carries a password; a reporter that sends without
+- **A failure even if it runs:** a packet that changes; a new backend whose pictures differ from OpenGL's beyond the
+  agreed tolerance while both exist; a crash dump that carries a password; a reporter that sends without
   consent; two backends that drift with no test that sees it; a dependency that breaks one of the CI build jobs; a
   switch that leaves an older machine with no way to run the game.
 
 ## Constraints
 
-- Fidelity binds the original mode only. A new backend draws the same batches; it may not change them.
+- There is no original mode to keep (ADR 0032). The wire with the 1.02 GameServer is still the contract, and the
+  behavior tests that compare the logic with the VM traces keep running (they drive the logic in 40 ms steps
+  themselves; the runtime no longer offers that pace).
 - Dependencies through `vcpkg.json`, checked with Context7, an ADR for each heavy one. Host tools (the shader
   compiler) through vcpkg too. Every new library passes the four CI build jobs, the monolithic Release included.
 - The layers of `modules.tsv` and ADR 0028's library split: no SDL GPU or Crashpad type outside the libraries that
@@ -157,17 +165,16 @@ floor for the new path (§ Approaches); and the young API's bugs (MuMain's #620 
 | | Route | What he gets | What it costs |
 | --- | --- | --- | --- |
 | E1 | **Keep MuRet's engine and replace only what is under the batches (recommended)** | Vulkan, Direct3D 12 and Metal through one new backend (§ The graphics API); everything ported so far keeps working, with its tests | The backend and its shader step |
-| E2 | Godot as the host: the game in a GDExtension, Godot owns the window, the loop, input and audio, and draws MuRet's batches every frame | Godot's platform layer and renderer | See below: the same backend work plus friction, and the original mode at risk |
-| E3 | A Godot-native client: MU's data imported as Godot resources, the game rebuilt as nodes and scripts | Godot's editor, lighting, materials, animation and post-processing on MU's world | Years; the 262,741 lines of ported behavior become reference reading; no original mode |
-| E4 | Two clients: MuRet stays the faithful one; a separate Godot "remaster" reuses MuRet's lower modules through a GDExtension | A remastered look on MU's data, without touching MuRet | A second product with its own life |
+| E2 | Godot as the host: the game in a GDExtension, Godot owns the window, the loop, input and audio, and draws MuRet's batches every frame | Godot's platform layer and renderer | See below: the same backend work plus friction |
+| E3 | A Godot-native client: MU's data imported as Godot resources, the game rebuilt as nodes and scripts | Godot's editor, lighting, materials, animation and post-processing on MU's world | Years; the 262,741 lines of ported behavior become reference reading |
+| E4 | Two clients: MuRet as it is; a separate Godot "remaster" reuses MuRet's lower modules through a GDExtension | A remastered look on MU's data, without touching MuRet | A second product with its own life |
 
 **Why not E2.** What Godot would provide in E2 is what SDL3 already provides plus a renderer MuRet would bypass:
 
-- **It owns the loop.** The original pace needs the original's loop: the uncapped catch-up of the accumulator, the
-  15.625 ms clock, 21.33 draws per second, the shared `rand()` stream (ADR 0005, ADR 0030). Godot steps its fixed
-  tick at most `max_physics_steps_per_frame` times per drawn frame (8 by default) and presents when it decides. MuRet's
-  loop would run inside `_process` with Godot pacing the presentation, so the faithful pacer could no longer promise
-  its timing.
+- **It owns the loop.** With the original pace gone this is no longer a blocker: MuRet's 60 FPS step fits Godot's
+  fixed tick (`physics_ticks_per_second` 60, at most `max_physics_steps_per_frame` steps per drawn frame, 8 by
+  default). It still means the game's step runs inside Godot's callbacks, with Godot deciding when to present, and the
+  effects' own 25 Hz steps (ADR 0030) inside that.
 - **It owns the draw order.** MU draws in painter's order, with depth clears between passes and the alpha test in
   every textured draw. Godot's scene renderer sorts transparent geometry by depth. Feeding it MuRet's batches means
   one instance per flush with forced priorities, or bypassing the scene renderer with `RenderingDevice` inside a
@@ -179,10 +186,9 @@ floor for the new path (§ Approaches); and the young API's bugs (MuMain's #620 
 
 **Why not E3.** It is the "content" cost at full size. MU's effects, monsters, joints and windows (about 89,000
 lines in `Effects`, `Monsters`, `Joints`, `Particles`, `Ui` and `Hud` alone) are written against the original's
-steps, frames and fixed-function look; in Godot each family is redesigned, not ported. The original mode, the client's
-first rule ("modernizar sin sacrificar fidelidad", `Client/README.md`) and most of what the project teaches about the
-original binary would go. Godot's strengths (lights, PBR materials, global illumination, an editor for building new
-levels) serve new content, and MU 1.02's content is fixed.
+steps, frames and fixed-function look; in Godot each family is redesigned, not ported. Dropping the original mode
+does not change that: the 60 FPS mode runs the same ported code. Godot's strengths (lights, PBR materials, global
+illumination, an editor for building new levels) serve new content, and MU 1.02's content is fixed.
 
 **Where Godot fits: E4, as a lab first.** A remaster that drops the original pace and re-authors the presentation is
 the shape Godot suits, and MuRet's lower modules carry over: `engine/Data` (the `.bmd`, terrain, OZJ and OZT readers),
@@ -216,7 +222,7 @@ SDL GPU call to what it hides. Optional, his call.
 
 | | Route | Notes |
 | --- | --- | --- |
-| C0 | The original's `MuError.dmp` only (today) | Local, the original's own format, no symbols |
+| C0 | The original's `MuError.dmp` only (today) | Local, the original's own format, no symbols; with no original mode, nothing needs that format |
 | C1 | **Crashpad directly, with the upload URL choosing the service (recommended)** | Google's out-of-process handler (`crashpad` in vcpkg, Apache-2.0; Windows, Linux, macOS). Writes standard minidumps; a `crashpad_handler` executable ships next to `main`. BugSplat and Sentry both take its uploads: BugSplat at `https://<database>.bugsplat.com/post/bp/crash/crashpad.php` with the annotations `format`, `database`, `product` and `version`, and attachments; Sentry at its minidump endpoint, without custom attachments for standalone Crashpad. The handler sends at most one report per hour unless told otherwise |
 | C2 | `sentry-native` with its Crashpad backend | Adds breadcrumbs, logs, sessions and attachments, tied to Sentry's protocol. Worth it if he also wants non-crash errors reported |
 | C3 | BugSplat's own C++ SDK | Windows only; Crashpad covers the rest anyway |
@@ -241,10 +247,10 @@ Sentry later is a change of URL and annotations. C2 is the follow-up if he wants
 | RenderDoc in-application API | Yes, small | A key that captures a frame in development builds; a header, no dependency |
 | Dear ImGui developer overlay (vcpkg 1.93.0) | Later | Already ranked in the HD interface spec as the tool for a developer overlay; backends for OpenGL 3 and `sdlgpu3` |
 | Indexed geometry, persistent and growable buffers, a transfer ring | Yes, in the new backend from its first PR | What MuMain's renderer does, and the cure for #620 |
-| GPU skinning and particles | Its own spec, after Tracy's numbers | The crowd's cost is CPU skinning and lighting. Moving it to the GPU changes the bits the batches carry, so it belongs to the non-original modes, or needs proof that the original's bits survive |
+| GPU skinning and particles | Its own spec, right after Tracy's numbers | The crowd's cost is CPU skinning and lighting. With no original mode, the bits the batches carry may change; what must hold is that effects placed on bones (which read the bone matrices, not the skinned vertices) stay where they are |
 | Worker threads for skinning and particles | Later, after Tracy | Same cost, without changing bits; harder to keep the original's order |
 | Compressed textures (KTX2 with BC7) | With the HD art, if its size matters | The HD interface pack is about 50 MB of PNG; `ktx` 4.4.2 is in vcpkg |
-| MSAA, anisotropic filtering, sRGB-correct blending | Options of the modern mode | Cheap in both backends; sRGB changes colors, so never in the original mode |
+| MSAA, anisotropic filtering, sRGB-correct blending | Video settings | Cheap in both backends; sRGB changes the colors of MU's art, so it is his look to approve, not a default |
 | HDR output, physics, scripting | No | MU's art is SDR; MU has no physics; the game is C++ |
 | Audio (SDL3_mixer), network, input | Keep | Nothing to gain |
 
@@ -263,14 +269,13 @@ Sentry later is a change of URL and annotations. C2 is the follow-up if he wants
 - **`app/` stops calling GL.** The version print, the viewport, the clear and the frame target's creation go behind a
   small `Render::Backend` factory that `app/` picks from the setting; `--stats` reads counts from an API-neutral
   struct both frame targets fill.
-- **Raw texture names.** The GPU backend has no GL names, so `Render/Gpu` keeps a table from the name GL would have
-  given each texture (the texture store's creation order, which is how the GL backend gets them) to its own texture,
-  and binds through it; a name with no texture draws untextured, as GL's unbound name does. The parity replay
-  includes a Kalima frame and a NEG32 effect, so the two backends are compared exactly there.
-- **The original pace.** ADR 0030 needs VSync off for it (`ConfigTest.PacingOriginalNeedsVSyncOff`). On the GPU
-  backend it presents with `SDL_GPU_PRESENTMODE_IMMEDIATE` where the driver has it and `MAILBOX` otherwise; with
-  neither, the original pace runs on OpenGL and the log says so. The adaptive VSync mode has no SDL GPU twin: on the
-  GPU backend it becomes plain VSync, logged.
+- **Raw texture names.** The GPU backend has no GL names. The two places that put one in the batch (a negative
+  selector `-N` in the NEG32 path and in Kalima's surface decal) bind GL name `N`, whatever texture the driver gave
+  that name. With no original mode, a small refactor before the backend makes them name, through the texture store,
+  the texture the VM traces show the original bound for `N` (or none), and `rawTextureName` leaves `ModelDrawState`.
+- **Presenting.** The 60 FPS pace runs with VSync (ADR 0030): `SDL_GPU_PRESENTMODE_VSYNC`; `[Video] VSync = off`
+  maps to `MAILBOX` where the driver has it and `IMMEDIATE` otherwise. The adaptive VSync mode has no SDL GPU twin: on
+  the GPU backend it becomes plain VSync, logged.
 - **Settings:** `[Video] Renderer = opengl | gpu | auto` (default `opengl` until the last milestone, then `auto`) and
   `--renderer`; `[Video] GpuDriver = auto | vulkan | direct3d12 | metal`, passed to `SDL_HINT_GPU_DRIVER`. `auto`
   tries the GPU device and falls back to OpenGL, and the log says which one runs.
@@ -301,7 +306,7 @@ Sentry later is a change of URL and annotations. C2 is the follow-up if he wants
 
 ### 4. Parity
 
-- **The batches do not change**, so every golden and behavior test stays as it is.
+- **The batches do not change between backends**, so every golden and behavior test reads the same data on both.
 - **Pictures:** a replay test renders the same recorded frames (the login, the selection, Lorencia, a crowd, the
   interface at 1,920 × 1,080) through OpenGL on llvmpipe and through the GPU backend on lavapipe (Mesa's Vulkan), on
   Linux CI, and compares the pixels. Both drivers share Mesa's rasterizer, so the difference should be zero or near it;
@@ -314,15 +319,14 @@ Sentry later is a change of URL and annotations. C2 is the follow-up if he wants
 
 - `Diagnostics::CrashReporter`, a port in `engine/Diagnostics`; the Crashpad adapter in its own library linked only
   by `app/` (as FoxAnti's layer is).
-- **Both handlers.** The original's handler stays first and still writes `MuError.dmp` and its log line; it then
-  hands the crash to Crashpad for the standard minidump. The chaining (Windows' unhandled exception filter, Linux's
-  signals and Crashpad's first-chance handler) is proved in the spike on both systems.
-- **Settings:** `[Diagnostics] CrashReports = off | local | send`. `off` is today. `local` keeps a standard minidump in
-  `Crashes/` beside `MuError.dmp`. `send` uploads it. The upload URL and BugSplat's database name come from the config
+- **One handler.** Crashpad replaces the port of the original's handler (`MuError.dmp`, its x86 record and its log
+  line go with the original mode, ADR 0032). The log line that says a dump was written stays, naming the minidump.
+- **Settings:** `[Diagnostics] CrashReports = off | local | send`. `off` starts no handler. `local` keeps a standard
+  minidump in `Crashes/`. `send` uploads it. The upload URL and BugSplat's database name come from the config
   (`[Diagnostics] CrashUploadUrl`); nothing is sent while it is empty. The default is an open decision.
-- **Privacy (our proposal, his to confirm):** no indirectly referenced heap memory in the dump; the password's bytes are
-  cleared once the original would no longer show them (after a login that succeeds); and while the login window may
-  still hold them (the login scene), a crash is kept locally and never sent, whatever the setting. The account name is
+- **Privacy (our proposal, his to confirm):** no indirectly referenced heap memory in the dump; the password's bytes
+  are cleared as soon as the login request is written (no original mode asks to keep them); and a crash in the login
+  scene, where the window may still hold them, is kept locally and never sent, whatever the setting. The account name is
   personal data too: it is not attached and not annotated. The attachments are the session log (which already never
   prints the login request, `FrontEnd/LoginWindow.h`) and the `[Video]` and `[Diagnostics]` settings, nothing else. A
   test crashes a child process with a known password typed and checks that its bytes are in no file the reporter would
@@ -344,9 +348,13 @@ reads; plots for vertices and draws per frame; GL timer zones on OpenGL.
 - **HD interface:** `Gui::GuiBatch` stays CPU-side, as designed. Its `Render/Gl/GlGuiRenderer` gets a twin in
   `Render/Gpu` (premultiplied alpha, scissors, the same batch). If G1 is taken before the HD interface's M1, M1 writes
   both renderers; otherwise the GPU one lands with the backend's milestone. RmlUi's own `SDL_GPU` renderer is not used,
-  as its GL3 one is not: MuRet renders RmlUi's output from its own batch.
-- **Free camera and interactive map:** no change. The map's top-down pass is written against the backend interfaces,
-  so it runs on both.
+  as its GL3 one is not: MuRet renders RmlUi's output from its own batch. With no original mode, the RmlUi interface
+  replaces the ported one piece by piece, as MuMain's did: a ported piece's drawing is deleted once its document is
+  merged, `[Video] Interface` lives only while the move goes on, and the parity suite stays the gate of each move
+  (the same click sends the same packet).
+- **Free camera and interactive map:** they no longer need an "off means byte for byte" path; whether each is on by
+  default is his look to decide. The map's top-down pass is written against the backend interfaces, so it runs on
+  both.
 
 ## The server
 
@@ -358,20 +366,20 @@ Nothing here needs it.
 - The pixel parity replay on Linux CI (OpenGL on llvmpipe against Vulkan on lavapipe).
 - The GPU backend's own tests in `tests/render_gpu`, labelled like the GL ones, required on Linux CI.
 - `main` opened for 60 frames with `--renderer gpu` in the three pacings, as CI does for OpenGL today.
-- Crash reports: the chained handlers write both files; the password test; `off` writes no minidump and starts no
-  handler process.
+- Crash reports: a crash writes the minidump and the log line; the password test; `off` writes no minidump and
+  starts no handler process.
 - Tracy: a build with `MURET_PROFILER=ON` compiles on the four build jobs; with it off, the binary does not link Tracy.
 
 ## Milestones
 
 | PR | What | Why in this order |
 | --- | --- | --- |
-| Spike (not merged) | SDL's GPU API drawing the login and Lorencia (the sprite and model programs) with the shader step on the four CI build jobs; Crashpad chained after the original's handler on both systems | Measures before the dependencies are taken: build time and binary size added, CPU frame time at the crowd against OpenGL, the pixel difference on lavapipe, whether SDL's GPU API has timestamps. Shown to him with pictures and numbers |
+| Spike (not merged) | SDL's GPU API drawing the login and Lorencia (the sprite and model programs) with the shader step on the four CI build jobs | Measures before the dependencies are taken: build time and binary size added, CPU frame time at the crowd against OpenGL, the pixel difference on lavapipe, whether SDL's GPU API has timestamps. Shown to him with pictures and numbers |
 | P1 | Tracy behind `MURET_PROFILER`, and the GPU time per frame on OpenGL in `--stats` | Small; tells where a frame's time goes before any optimization |
-| P2 | Crash reports: Crashpad, BugSplat, the settings, the privacy test, the symbols workflow, its ADR | Independent of the backend; the first thing a player's machine gives back |
+| P2 | Crash reports: Crashpad in place of the `MuError.dmp` port, BugSplat, the settings, the privacy test, the symbols workflow, its ADR | Independent of the backend; the first thing a player's machine gives back |
 | P3 | The seam: the window's graphics choice, the backend factory that takes GL out of `app/`, `[Video] Renderer` and `GpuDriver`, the shader build step, the `Gpu` library and an ADR for SDL's GPU API (amending ADR 0028) | No new picture yet; OpenGL remains the only working backend |
 | P4 | `Render/Gpu`: sprites, models, particles, text, the screen reader; the parity replay and `tests/render_gpu` | `gpu` works by config and command line, logged as experimental |
-| P5 | `auto` by default after his look on his own machine; OpenGL stays the fallback | Offered only when it has proved itself on real hardware |
+| P5 | `auto` by default after his look on his own machine; then OpenGL's future (§ Open decisions, 4) | Offered only when it has proved itself on real hardware |
 | Lab (optional) | `labs/godot-mu`: Godot 4.7 with a GDExtension that shows Lorencia and a walking character through MuRet's readers | His call; answers "what would Godot give MU" with a picture, outside the client |
 | Lab (optional) | `labs/` Vulkan quad: the CL5.0 quad in raw Vulkan, then in SDL's GPU API | His call; the learning of G3 without its upkeep |
 
@@ -388,7 +396,7 @@ renderer is written once for each backend from the start.
 | The two backends drift | The same batches in both; the pixel replay on every PR that touches `Render/` |
 | CI cannot test Direct3D 12 | Compiled on Windows CI; checked on his machine before P5; Vulkan on lavapipe covers the shared logic |
 | A crash dump leaks credentials | No indirect memory, zeroed fields, a test that looks for a typed password, `send` only with consent |
-| The two crash handlers fight | The original's runs first and chains to Crashpad; proved in the spike on both systems before P2 |
+| Crashpad's handler process fails to start on a player's machine | The client logs it and runs without reports; a test starts the client with the handler missing |
 | Tracy's client in a release build | Off by default; compiled out |
 | The move to Godot is wanted after all | The lab gives him a picture before any decision; nothing in E1 blocks a later E4 |
 
@@ -402,9 +410,9 @@ renderer is written once for each backend from the start.
    prompt, since the original interface has no place for one and the modern one does not exist yet); and the privacy
    rule of § 5 (never send a crash from the login scene, never attach the account). Today he is the only player, so
    `send` in his own config is the whole rollout.
-4. **OpenGL's future:** still his, decided at P5 at the latest: kept as the fallback for good (recommended: machines
-   below the GPU floor exist, and it is the reference the parity test reads), or removed once the GPU backend has
-   proved itself, as MuMain did.
+4. **OpenGL's future:** still his, decided at P5 at the latest: removed once the GPU backend has proved itself on
+   his machine, as MuMain did (now recommended: with no original mode nothing needs it as a reference, and one backend
+   halves the renderer work of the HD interface), or kept as the fallback for GPUs older than about 2012.
 
 ## Left to the builder
 
