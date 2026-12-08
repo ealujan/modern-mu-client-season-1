@@ -5,6 +5,9 @@
   decisions his tap did not name take this spec's recommendation until he says otherwise (§ Open decisions).
   A minute later (18:22Z, a second card) he removed the original mode: "lo moderno es el único camino". This spec was
   rewritten for it; what leaves the code and the docs is in [ADR 0032](../../adr/0032-no-original-mode.md).
+- **Plans:** [no original mode](../plans/2026-12-08-no-original-mode.md) (ADR 0032's removals and the audit of the
+  remaining ports) and [Tracy and crash reports](../plans/2026-12-08-tracy-and-crash-reports.md) (P1, P2). The
+  spike is throwaway and has no plan; P3 to P5 get theirs after it, and the Godot lab its own when it starts.
 - **Measured on:** `main` at `e4b5ed1` (2026-12-08), with the vcpkg ports of the pinned `builtin-baseline`
   (`9a5dfef5`, 2026-10-30).
 - **Touches:** the plans of 2026-12-07 (HD interface, free camera, interactive map). They keep their designs, minus

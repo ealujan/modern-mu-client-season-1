@@ -58,7 +58,8 @@ game code; the 912 it never cites hold 10.5 % of those bytes, many of them proba
 7. **What stays:** the wire and the timings the server checks; the research and the VM traces as the reference; the
    behavior tests and goldens that compare the logic with them (rewritten to drive the logic themselves where they
    went through the removed pacer); the `rand()` emulation and the retained math while those tests need them; the
-   ported game content itself; and the remaining ports, listed by an audit in the engine upgrade plan.
+   ported game content itself; and the remaining ports, listed by the audit of
+   [the plan that removes the original mode](../superpowers/plans/2026-12-08-no-original-mode.md) (Task 1).
 8. **The rule changes.** "Modernizar sin sacrificar fidelidad" becomes "modern, with the server's contract intact".
    A deliberate difference from the original no longer needs an ADR unless it changes what the server sees or a
    global decision. `CLAUDE.md`, `AGENTS.md` and `Client/README.md` say so; the specs of 2026-12-04 and 2026-12-07
