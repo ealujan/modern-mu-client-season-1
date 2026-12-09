@@ -1,0 +1,23 @@
+<rml>
+<head>
+<title>MuRet tooltip</title>
+<link type="text/rcss" href="mu.rcss"/>
+</head>
+<body>
+  <!-- The tooltip of an item over the inventory (Short Sword +3): gold title, grey and blue lines, MU's gold frame. -->
+  <div id="tip">
+    <div class="name">Short Sword +3</div>
+    <div class="row">Attack Damage: 3~7 (+9)</div>
+    <div class="row">Attack Speed: 20</div>
+    <div class="row">Durability: [18/20]</div>
+    <div class="gap"></div>
+    <div class="row need">Required Level: 1</div>
+    <div class="row need">Required Strength: 60</div>
+    <div class="row need">Required Agility: 40</div>
+    <div class="gap"></div>
+    <div class="row blue">Additional Damage +9</div>
+    <div class="row blue">Luck (success rate of Jewel of Soul +25%)</div>
+    <div class="row">Can be equipped by Dark Knight, Dark Wizard</div>
+  </div>
+</body>
+</rml>
