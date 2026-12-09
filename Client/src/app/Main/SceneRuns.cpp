@@ -14,6 +14,7 @@
 #include "Core/Log.h"
 #include "Diagnostics/CrashReporter.h"
 #include "Input/InputState.h"
+#include "Kernel/SceneId.h"
 #include "Main/AudioDevice.h"
 #include "Main/HostDevices.h"
 #include "Main/TextInputFollower.h"
@@ -29,6 +30,7 @@
 #include "Render/Gl/TextureTable.h"
 #include "Scenes/StageProfile.h"
 #include "Scenes/TestScene.h"
+#include "Spike/RmlSpike.h"
 
 #include <chrono>
 #include <cstddef>
@@ -36,6 +38,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <ctime>
+#include <filesystem>
 #include <format>
 #include <memory>
 #include <optional>
@@ -162,8 +165,18 @@ int RunScenes(const App::Startup& startup, const App::SceneStartup& scenes, Plat
 {
     Render::Gl::TextureTable textures(window.Gl());
     DrawCostMeter cost;
-    const auto swap = [&window, &clock, &cost]
+    // Spike (never merged): RmlUi documents over the game scene only, right before the swap. nullptr unless
+    // MURET_SPIKE_RMLUI is set. The folder is MURET_SPIKE_DIR or Spike/ beside the data folder.
+    std::filesystem::path spikeAssets =
+        startup.config.dataPath ? startup.config.dataPath->parent_path() / "Spike" : "Spike";
+    if (const char* folder = std::getenv("MURET_SPIKE_DIR"))
+        spikeAssets = folder;
+    const std::unique_ptr<App::Spike::RmlSpike> spike = App::Spike::RmlSpike::FromEnvironment(window, spikeAssets, log);
+    const App::GameClient* spiked = nullptr;
+    const auto swap = [&window, &clock, &cost, &spike, &spiked]
     {
+        if (spike && spiked != nullptr && spiked->CurrentScene() == Kernel::SceneId::Game)
+            spike->Draw();
         const Core::Duration start = clock.Now();
         window.Swap();
         cost.AddSwap(clock.Now() - start);
@@ -204,6 +217,7 @@ int RunScenes(const App::Startup& startup, const App::SceneStartup& scenes, Plat
                                                   .clipboard = &clipboard,
                                                   .stageProfile = startup.commandLine.stats ? &cost.Stages() : nullptr},
                            OptionsOf(startup.config, crashReporter), std::move(server));
+    spiked = &client;
     // The game draws the cursor: the system one is hidden over the window (0x4ba238). If SDL cannot hide it, both show.
     if (const auto hidden = window.HideSystemCursor(); !hidden.HasValue())
     {
