@@ -10,9 +10,9 @@ drawing deleted in the PR that moves it; then the interactive map (PR 728's desi
 **Architecture:** no interface setting. M1 builds an RmlUi context with no document on it (`engine/Gui`: its output as
 a CPU-side batch, tested headless like `SpriteBatch`), drawn by `Render/Gl/GlGuiRenderer` over the world. `game/Gui`
 binds each piece's view model and intents to its document; `modern-pieces.tsv` says per piece who draws it, so a piece
-whose family has not moved is still drawn by the ported code while the work goes on. The documents' images come from an HD pack (`Client/assets/DataHd/`, 2, 3 or 4 times
-each original, reported to RmlUi at the original's size, per-file fallback); their text from RmlUi's FreeType font
-engine with open faces.
+whose family has not moved is still drawn by the ported code while the work goes on. The documents' images come from an
+HD pack (`Client/assets/DataHd/`, 2, 3 or 4 times each original, reported to RmlUi at the original's size, per-file
+fallback); their text from RmlUi's FreeType font engine with open faces.
 
 **Tech Stack:** C++20, CMake, vcpkg (`rmlui[freetype]` in M1, `libspng` in M2), FreeType (already present),
 GoogleTest, Python 3 for the art pipeline and the checks.
@@ -73,7 +73,7 @@ today, § What "the original's touch" is and § The design before any task.
    `GuiText.UndefinedBytesBecomeTheReplacement` (Task 5).
 5. **Resizing or changing the UI scale while playing** (a window open, an item picked up, the window made larger):
    no lost item, no stale context, the ratio recomputed. Tests: `GuiHost.ResizeRecomputesTheRatio` (Task 4),
-   `GuiHost.UiScaleChangeRecomputesTheRatio` (Task 17).
+   `GuiHost.UiScaleChangeRecomputesTheRatio`, `GuiHost.UiScaleChangeKeepsTheCursorItem` (Task 17).
 6. **A re-blessed golden that hides a behavior change:** a family PR changes draw frames only. Tests: the family's
    parity scenarios against the ported piece's recorded expectations, and `<Piece>View.ReadKeepsTheAccessesAndDraws`
    (Task 10).
@@ -107,7 +107,7 @@ today, § What "the original's touch" is and § The design before any task.
 - Test: `Client/tests/app/test_config.cpp`, `test_command_line.cpp`
 
 **Interfaces:**
-- Produces: `Config::uiScalePercent` (int, 100). There is no interface setting, so there is nothing else to parse.
+- Produces: `Config::uiScalePercent` (int, 100).
 
 - [ ] **Step 1: Write the failing tests:** `ConfigTest.UiScaleDefaultsToOneHundred`,
   `ConfigTest.UiScaleIsFiftyToOneHundred` (49 and 101 refused), `CommandLineTest.UiScaleOverridesTheConfig`.
@@ -184,6 +184,7 @@ today, § What "the original's touch" is and § The design before any task.
 - Create: `Client/tools/architecture/modern-pieces.tsv`, `check_modern_pieces.py`, `test_check_modern_pieces.py`;
   `Client/src/game/Gui/GuiPieces.h`, `.cpp` (who draws each piece), `GuiText.h`, `.cpp` (game text to UTF-8);
   `Client/tests/parity/ParityDriver.h`, `.cpp`, `ParityScenarios.h`, `.cpp`, `test_parity.cpp`,
+  `Client/tests/parity/expected/<Scenario>.txt` (one checked-in record per scenario),
   `Client/tests/gui/test_gui_text.cpp`, `test_gui_pieces.cpp`
 - Modify: `Client/modules.tsv`, `module-map.tsv`, `.github/workflows/ci.yml` (the check in the Python checks job)
 
@@ -192,19 +193,22 @@ today, § What "the original's touch" is and § The design before any task.
   document path), `milestone`; `bool IsDocumentPiece(PieceId)`; `std::string GuiText(std::string_view windows1252)`
   (through `Core::DecodeWindows1252`); `class ParityDriver` with `Do(ParityAction)` (each side maps an action to its
   input: reference coordinates for a ported piece, an element id for a document), the packets' bytes, a state digest and
-  the CRT `rand()` state;
+  the CRT `rand()` state; a record mode that runs a scenario on the ported pieces and writes those three into
+  `expected/<Scenario>.txt`, which `TEST(Parity, <Scenario>)` compares with the run of the family's current side. The
+  records stay when a family's ported drawing and its input mapping are deleted, so the suite still gates the documents
+  and later PRs;
   `struct ParityScenario { std::string_view name; void (*run)(ParityDriver&); };`
 
 - [ ] **Step 1: Write the failing tests:** `GuiText.Windows1252BecomesUtf8` (`"Ni\xF1o"` → `"Niño"`),
   `GuiText.UndefinedBytesBecomeTheReplacement` (`0x81`), `GuiPieces.EveryPieceIsPortedAtFirst`,
   `GuiPieces.WithEveryPiecePortedTheFrameIsUnchanged` (a frame of the game scene and of the login, against the
-  goldens of the base), the scenarios of the spec § 5 as `TEST(Parity, <Scenario>)` run against the ported pieces,
-  with their expectations recorded there for each family's documents to match, and `check_modern_pieces.py` failing on
-  a `canvas-sites.tsv` row outside every piece.
+  goldens of the base), the scenarios of the spec § 5 as `TEST(Parity, <Scenario>)`, compared with
+  the files of `expected/` that the record mode wrote from the ported pieces (each family's documents must match them),
+  and `check_modern_pieces.py` failing on a `canvas-sites.tsv` row outside every piece.
 - [ ] **Step 2: Run them and see them fail.**
 - [ ] **Step 3: Implement** the driver over the existing session test fixtures; every piece `ported`.
 - [ ] **Step 4: Run them and see them pass;** full ctest; lint; the architecture suite.
-- [ ] **Step 5: Commit** `test(gui): one behavior, ported and documents`. PR M1.
+- [ ] **Step 5: Commit** `test(gui): the parity harness and its recorded scenarios`. PR M1.
 
 ## M2: the HD pack and the bar (PR `feat/modern-ui-bar`, stacked on M1)
 
@@ -305,7 +309,9 @@ today, § What "the original's touch" is and § The design before any task.
 - [ ] **Step 2: Write the failing tests:** `BarDocument.MatchesItsGolden` (the `GuiBatch` for a fixed `BarView` from
   a real capture: positions in `dp`, texture names, scissors, colors; fake clock), `BarDocument.OrbsFillFromTheBottom`
   (life 25 of 100: the fill's scissor covers the bottom quarter), `BarDocument.KeepsTheOriginalPlaces` (the orbs,
-  potions and skill at the original's reference coordinates), `Parity.UsePotion`, `Parity.ChangeSkill`.
+  potions and skill at the original's reference coordinates), `Parity.UsePotion`, `Parity.ChangeSkill`
+  (their records in `Client/tests/parity/expected/` are written from the ported bar in this step, before Step 4
+  deletes `DrawTheBar`).
 - [ ] **Step 3: Run them and see them fail.**
 - [ ] **Step 4: Implement** the theme's tokens (colors sampled from the HD art and `KitColors.h`), the window
   template, the document (orbs as `<progress direction="top">` eased over 100 ms) and the binding; the bar's rows
@@ -313,9 +319,9 @@ today, § What "the original's touch" is and § The design before any task.
 - [ ] **Step 5: Run them and see them pass;** `check_hd_interface.py`, `check_modern_pieces.py`; full ctest; lint;
   re-bless, on purpose, the goldens of the scenes the bar draws in and describe the diff in the PR text (the draw
   frames change; sent packets, `rand()` and state do not).
-- [ ] **Step 6: Pictures and his look:** the bar at 1080p, 1440p and 4K, before (the PR's base) next to after, with 2× zooms
-  of the orbs, once with the Alegreya pair and once with Arimo; his choice of type (spec, open decision 2) recorded in
-  the ADR; rows to `done` after his yes.
+- [ ] **Step 6: Pictures and his look:** the bar at 1080p, 1440p and 4K, before (the PR's base) next to after, with 2×
+  zooms of the orbs, once with the Alegreya pair and once with Arimo; his choice of type (spec, open decision 2)
+  recorded in the ADR; rows to `done` after his yes.
 - [ ] **Step 7: Commit** `feat(gui): the bar as a document, with its hd art`.
 
 ### Task 9: the base tooltip and the settings screen
@@ -330,17 +336,21 @@ today, § What "the original's touch" is and § The design before any task.
 
 - [ ] **Step 1: Write the failing tests:** `TooltipDocument.KeepsInsideTheScreen` (a tooltip near the right edge
   moves left), `TooltipDocument.SizesToItsLongestLine`, `TooltipDocument.LineColorsComeFromKitColors`,
-  `SettingsDocument.HasTheOriginalRowsAndMuRetsRows` (the rows of 0x93 plus 60 FPS and dragons),
-  `Parity.ToggleEachOption`, `Parity.ChangeTheVolume`.
+  `SettingsDocument.HasThe0x93RowsAndTheDragons` (the rows of 0x93 plus the dragons' row),
+  `Parity.ToggleEachOption`, `Parity.ChangeTheVolume` (their records are written from the ported options window before
+  Step 3 deletes it).
 - [ ] **Step 2: Run them and see them fail.**
 - [ ] **Step 3: Implement;** the settings screen replaces the options window 0x93, whose ported drawing and step are
-  deleted; same rows and values.
-- [ ] **Step 4: Run them and see them pass;** pictures; **Commit** `feat(gui): tooltips and settings as documents`.
+  deleted; same rows and values. The base tooltip's ported drawing is deleted except what the item and pet tooltips
+  (`ItemTooltips`, `PetTooltip`) still use from `Tooltips/TooltipWriter` and `TooltipLines.h`, which goes with Task 11.
+- [ ] **Step 4: Re-bless,** on purpose, the goldens of the scenes the tooltip and the options window draw in, and
+  describe the diff in the PR text (the draw frames change; sent packets, `rand()` and state do not).
+- [ ] **Step 5: Run them and see them pass;** pictures; **Commit** `feat(gui): tooltips and settings as documents`.
   PR M2 (measure the repository growth and write it in the PR).
 
 ## M3 to M8: the pieces with their HD art (one PR per step, stacked when they share files)
 
-Each step moves one family of pieces, in four commits that can be reviewed apart:
+Each step moves one family of pieces, in three commits that can be reviewed apart:
 
 1. **Split read from draw** (refactor, `refactor(<module>)`, no change in the frame). For every ported draw
    function of the family, `Read<Piece>View(...) -> <Piece>View` does every read the drawing does today, with its
@@ -348,12 +358,13 @@ Each step moves one family of pieces, in four commits that can be reviewed apart
    draws. The step's hit tests split the same way: `<Piece>Hit` says where the mouse is, the intent function does what
    the click does. The ported piece calls both halves; its goldens, its session tests and its `rand()` stream tests
    stay green, unchanged.
-2. **The documents** (Task 10): the same `Read<Piece>View` is called at the same point of the frame (the HUD's
-   child, the panel's draw), the view goes to the binding, and each queued document event is delivered to the piece's
-   step, which runs the intent where its hit test would have fired.
-3. **The art** of the step's rows of `interface-art.tsv`, then his look and the rows to `done`.
-4. **The deletion:** the family's ported drawing goes (its `Draw<Piece>` and what only it used), and the goldens of
-   the scenes it drew in are re-blessed, on purpose, with the diff described in the PR text.
+2. **The documents and their art** (Task 10): the same `Read<Piece>View` is called at the same point of the frame
+   (the HUD's child, the panel's draw), the view goes to the binding, and each queued document event is delivered to
+   the piece's step, which runs the intent where its hit test would have fired. The art of the step's rows of
+   `interface-art.tsv` is in this commit, then his look and the rows to `done`.
+3. **The deletion:** the family's ported drawing goes (its `Draw<Piece>` and what only it used, with the ported side's
+   input mapping), and the goldens of the scenes it drew in are re-blessed, on purpose, with the diff described in the
+   PR text.
 
 The art lists below are the first assignment, from the texture sets the code loads (`game/Assets/TextureSets.h`);
 `classify.py` writes them into the table and the review of each step corrects them.
@@ -377,16 +388,19 @@ The art lists below are the first assignment, from the texture sets the code loa
 - [ ] **Step 3: Make the art** of the step's rows through the pipeline; painted words become text in the document
   (`letters` = `text`); contact sheet; rows to `review`.
 - [ ] **Step 4: Write the failing document tests** (the `GuiBatch` for a fixed view model from a real capture,
-  against a golden, fake clock) and the step's parity scenarios, their expectations recorded from the ported piece.
+  against a golden, fake clock) and the step's parity scenarios; first record the family's files in
+  `Client/tests/parity/expected/` from the ported piece (the record mode), before any document exists.
 - [ ] **Step 5: Run them and see them fail.**
 - [ ] **Step 6:** Write the documents with the theme's template and tokens; every element at its reference
   coordinates in `dp`; frames as `ninepatch` from the pack; the family's rows `drawn_by` their documents.
-- [ ] **Step 7: Run them and see them pass;** the two checks; full ctest; lint.
-- [ ] **Step 8: Delete** the family's ported drawing and its leftovers; re-bless the goldens of the scenes it drew in
-  and write the diff in the PR text (draw frames change; sent packets, `rand()` and state do not; any other change
-  is a bug); full ctest; lint.
-- [ ] **Step 9: Pictures and his look,** before (the PR's base) and after; rows to `done` after his yes; **Commit**
-  `feat(gui): <family> as documents, with their hd art`. PR.
+- [ ] **Step 7: Run them and see them pass;** the two checks; full ctest; lint; **Commit** the documents and their art,
+  `feat(gui): <family> as documents, with their hd art` (rows at `review`).
+- [ ] **Step 8: Delete** the family's ported drawing and its leftovers, with the ported side's input mapping for the
+  family (the records of Step 4 stay); re-bless the goldens of the scenes it drew in and write the diff in the PR text
+  (draw frames change; sent packets, `rand()` and state do not; any other change is a bug); full ctest; lint;
+  **Commit** `refactor(<module>): delete the ported <family> drawing`, with the re-blessed goldens.
+- [ ] **Step 9: Pictures and his look,** before (the PR's base) and after; rows to `done` after his yes, in the
+  documents' commit (a fixup squashed before the merge is asked). PR.
 
 ### Task 11 (M3, PR `feat/modern-ui-items`): the item windows
 
@@ -523,8 +537,9 @@ to `im8_2`, `login_back`), the front end's frames and buttons (`login_me`, `lo_l
 **Adds:** labels placed each frame from the points the ported code projects (the `Projected` canvas), pooled so a
 crowded town does not build a document per name; the map banner as one blank banner and the name set in the theme's
 italic; the cursor as an element that follows the mouse, drawn last. Every row of `modern-pieces.tsv` is now a
-document: `GuiPieces.NoPieceIsPorted`. The one-bit text path (`FreeTypeRasterizer` as the ported 2D uses it) is deleted with
-this last piece.
+document: `GuiPieces.NoPieceIsPorted`. The one-bit text path (`FreeTypeRasterizer` as the ported 2D uses it) is deleted
+with this last piece, and so are the keys that served it: `[Video] FontFile` and `BoldFontFile` become removed keys
+with their own config error (ADR 0032 § 1).
 
 **Art:** the blank banner (from one of the 19 map banners, its lettering erased: `aida`, `atlans`, `devias`,
 `dungeun`, `Icarus`, `kalima`, `kantru`, `kundun`, `lorencia`, `losttower`, `noria`, `stadium`, `tarcan`,
@@ -535,7 +550,7 @@ art.
 
 **Tests:** `LabelsDocument.ReusesItsElements` (a second frame with the same 100 names creates no element; the CPU
 cost of a town of 100 names is measured in the PR), `MapBannerDocument.NameIsText`,
-`CursorDocument.TalkCursorAnimatesWithTheClock`; parity:
+`CursorDocument.TalkCursorAnimatesWithTheClock`, `ConfigTest.FontFileIsARemovedKey` (also `BoldFontFile`); parity:
 `OpenAPersonalShopFromItsSign`.
 
 ## M9: the UI scale row and the end of the ported 2D (PR `feat/modern-ui-finish`)
@@ -556,7 +571,8 @@ cost of a town of 100 names is measured in the PR), `MapBannerDocument.NameIsTex
 - Produces: `Core::Expected<void, ConfigError> WriteVideoKeys(const std::filesystem::path&, const VideoKeys&)`.
 
 - [ ] **Step 1: Write the failing tests:** `GuiHost.UiScaleChangeRecomputesTheRatio`,
-  `SettingsDocument.UiScaleRowWritesTheKey`, `ConfigWriter.KeepsUnknownKeysAndComments`,
+  `GuiHost.UiScaleChangeKeepsTheCursorItem` (an item picked up stays on the cursor and in its slot's state after a
+  scale change), `SettingsDocument.UiScaleRowWritesTheKey`, `ConfigWriter.KeepsUnknownKeysAndComments`,
   `ConfigWriter.WritesOnlyTheChangedVideoKeys`.
 - [ ] **Step 2: Run them and see them fail.**
 - [ ] **Step 3: Implement;** the scale applies between frames, never inside a draw; delete the ported 2D's leftovers.
@@ -616,6 +632,7 @@ task replaces only how the widget is drawn and where it is turned on (spec § 8)
   parity suite, the pictures, Task 17's measure), § 8 (Task 18, with the map's own plan), Risks (the spike, the
   review states, the per-file fallback).
 - Not planned on purpose: the CPU resample of § 4 (only if his look at 1080p asks for it), Git LFS (open decision 3),
-  the 32-row clip of the ported text (a wide screens follow-up), an interface setting or a switch while playing
-  (ADR 0032 § 4: each family's documents replace its ported drawing when its PR merges).
+  the 32-row clip of the ported text (worth a fix only if M8 is far off, since that path is deleted there), an interface
+  setting or a switch while playing (ADR 0032 § 4: each family's documents replace its ported drawing when its PR
+  merges).
 - The art lists of Tasks 11 to 16 are a first assignment; `classify.py` and each step's review fix the table.
