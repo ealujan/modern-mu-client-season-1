@@ -31,7 +31,6 @@ jobs:
     timeout-minutes: 150
     env:
       CCACHE_DIR: ${{ github.workspace }}/.ccache
-      CCACHE_BASEDIR: ${{ runner.temp }}/mumain
       CCACHE_COMPILERCHECK: content
       CCACHE_MAXSIZE: 2G
     steps:
@@ -41,6 +40,7 @@ jobs:
         run: |
           git clone --depth 1 --branch "$MUMAIN_TAG" https://github.com/sven-n/MuMain "$RUNNER_TEMP/mumain"
           git -C "$RUNNER_TEMP/mumain" log -1 --format='%H %cd %s'
+          echo "CCACHE_BASEDIR=$RUNNER_TEMP/mumain" >> "$GITHUB_ENV"
 
       # OpenMU first: in demo mode it builds its test data while the client compiles.
       - name: OpenMU test server
