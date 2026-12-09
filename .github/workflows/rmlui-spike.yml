@@ -99,6 +99,27 @@ jobs:
           set -o pipefail
           labs/godot-mu/scripts/capture_spike.sh build/linux-x64-release/bin spike-keys spike-pictures 2>&1 | tee spike-logs/capture.log
 
+      - name: Region check (what each picture holds where the bar and the inventory draw)
+        if: always()
+        run: |
+          python3 -m pip install --quiet pillow
+          python3 - <<'PY'
+          import glob
+          from PIL import Image, ImageStat
+          for path in sorted(glob.glob("spike-pictures/*.png")):
+              img = Image.open(path).convert("RGB")
+              w, h = img.size
+              regions = {"bar": (int(w * 0.2), int(h * 0.85), int(w * 0.8), h),
+                         "inventory": (int(w * 0.68), int(h * 0.05), w, int(h * 0.8)),
+                         "chat": (0, int(h * 0.6), int(w * 0.4), int(h * 0.85)),
+                         "world": (int(w * 0.3), int(h * 0.2), int(w * 0.6), int(h * 0.6))}
+              parts = []
+              for name, box in regions.items():
+                  stat = ImageStat.Stat(img.crop(box))
+                  parts.append(f"{name} mean={[round(m) for m in stat.mean]} sd={[round(s) for s in stat.stddev]}")
+              print(path, w, "x", h, "|", " | ".join(parts))
+          PY
+
       - name: Gather
         if: always()
         run: |

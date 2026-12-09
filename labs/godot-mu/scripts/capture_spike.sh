@@ -72,21 +72,18 @@ run() { # mode (before|after), width, height, number
     if [ "$mode" = after ]; then
         spike=(MURET_SPIKE_RMLUI=bar,inventory,chat,tooltip)
     fi
-    env "${spike[@]}" MU_CLIENT_ACCOUNT=muret MU_CLIENT_PASSWORD=muret "$bin/main" --config "$log/client.ini" \
+    env "${spike[@]}" MURET_SPIKE_AUTOENTER=1 MU_CLIENT_ACCOUNT=muret MU_CLIENT_PASSWORD=muret "$bin/main" --config "$log/client.ini" \
         --data "$data" --host 127.0.0.1 --port "$port" --auto-login --pacing smooth --resolution "${width}x${height}" \
         --stats > "$log/main.log" 2>&1 &
     pids+=($!)
 
-    # The selection: the character on the left, then Connect.
-    wait_for "$log/main.log" "la selección tiene" 90 || return 1
-    sleep 3
+    # The selection: MURET_SPIKE_AUTOENTER makes the scene enter with the first character about 3 s after the list.
+    wait_for "$log/main.log" "la selección tiene" 90 || { tail -30 "$log/main.log"; cat "$log/server.log"; return 1; }
+    sleep 2
     if [ "$mode" = before ]; then
         grab "$out/select-$width.png" "$width" "$height"
     fi
-    click "$(scaled 330 "$width")" "$(scaled 500 "$width")"
-    sleep 1
-    click "$(scaled 1015 "$width")" "$(scaled 640 "$width")"
-    wait_for "$log/server.log" "entering Lorencia" 60 || return 1
+    wait_for "$log/server.log" "entering Lorencia" 60 || { tail -40 "$log/main.log"; cat "$log/server.log"; return 1; }
     sleep "$settle"
     if [ "$mode" = before ]; then
         # The pointer over the window so the key reaches it (no window manager), then V held, as the client reads it once a step.
