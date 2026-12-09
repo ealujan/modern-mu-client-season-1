@@ -41,7 +41,19 @@ private:
 };
 
 // The documents in the order they stack: the tooltip is last, over the inventory.
-constexpr std::array<std::string_view, 4> DocumentOrder{"bar", "chat", "inventory", "tooltip"};
+struct DocumentKind
+{
+    std::string_view name;     // the file, without .rml
+    std::string_view switchOf; // the name in MURET_SPIKE_RMLUI that asks for it
+    Screen screen;
+};
+constexpr std::array<DocumentKind, 7> DocumentOrder{{{"bar", "bar", Screen::Game},
+                                                     {"chat", "chat", Screen::Game},
+                                                     {"inventory", "inventory", Screen::Game},
+                                                     {"tooltip", "tooltip", Screen::Game},
+                                                     {"login", "login", Screen::Account},
+                                                     {"servers", "login", Screen::ServerList},
+                                                     {"selection", "selection", Screen::Selection}}};
 // The brief's reference height, 480: 1 dp is one unit of the original's 640 x 480 screen.
 constexpr float ReferenceHeight = 480.0f;
 constexpr int StatsEvery = 240;
@@ -86,6 +98,13 @@ struct RmlSpike::Impl
     RmlGlRenderer renderer;
     Rml::Context* context = nullptr;
     Core::PixelSize size{};
+    struct Shown
+    {
+        Rml::ElementDocument* document = nullptr;
+        Screen screen = Screen::None;
+        bool visible = false;
+    };
+    std::vector<Shown> documents;
     bool initialised = false;
     int frames = 0;
     double updateSeconds = 0.0;
@@ -150,29 +169,45 @@ std::unique_ptr<RmlSpike> RmlSpike::FromEnvironment(Platform::Sdl::Window& windo
     log.Info("RmlUi spike: fonts medium {}, bold {}, serif {}", medium, bold, serif);
 
     const std::vector<std::string> wanted = Split(value);
-    for (const std::string_view name : DocumentOrder)
+    for (const DocumentKind& kind : DocumentOrder)
     {
-        if (!Wants(wanted, name))
+        if (!Wants(wanted, kind.switchOf))
             continue;
-        const std::string path = (assets / "rml" / (std::string(name) + ".rml")).string();
+        const std::string path = (assets / "rml" / (std::string(kind.name) + ".rml")).string();
         Rml::ElementDocument* document = impl->context->LoadDocument(path);
         if (document == nullptr)
         {
             log.Error("RmlUi spike: cannot load {}", path);
             continue;
         }
-        document->Show();
-        log.Info("RmlUi spike: showing {}", path);
+        // Shown by Draw, when the client is on the document's screen.
+        document->Hide();
+        impl->documents.push_back(Impl::Shown{.document = document, .screen = kind.screen, .visible = false});
+        log.Info("RmlUi spike: loaded {}", path);
     }
     log.Info("RmlUi spike: {}x{}, 1 dp = {} px", impl->size.width, impl->size.height,
              static_cast<double>(impl->size.height) / static_cast<double>(ReferenceHeight));
     return std::unique_ptr<RmlSpike>(new RmlSpike(std::move(impl)));
 }
 
-void RmlSpike::Draw()
+void RmlSpike::Draw(Screen screen)
 {
     Impl& spike = *m_impl;
     spike.Follow(spike.window.PixelSize());
+    for (Impl::Shown& entry : spike.documents)
+    {
+        const bool wanted = entry.screen == screen;
+        if (wanted == entry.visible)
+            continue;
+        entry.visible = wanted;
+        if (wanted)
+            entry.document->Show();
+        else
+            entry.document->Hide();
+    }
+    // Nothing to draw (the loading, a login without its windows yet): no cost, and the stats count only drawn frames.
+    if (screen == Screen::None)
+        return;
     using Clock = std::chrono::steady_clock;
     const auto start = Clock::now();
     spike.context->Update();
@@ -185,9 +220,13 @@ void RmlSpike::Draw()
     spike.renderSeconds += std::chrono::duration<double>(rendered - updated).count();
     if (++spike.frames % StatsEvery == 0)
     {
-        spike.log.Info("RmlUi spike: {} frames, update {:.3f} ms and render {:.3f} ms per frame (CPU side)",
+        const RmlGlRenderer::DrawCounts counts = spike.renderer.TakeDrawCounts();
+        spike.log.Info("RmlUi spike: {} frames, update {:.3f} ms and render {:.3f} ms per frame (CPU side), "
+                       "{:.1f} RenderGeometry calls and {:.0f} vertices per frame",
                        spike.frames, spike.updateSeconds * 1000.0 / StatsEvery,
-                       spike.renderSeconds * 1000.0 / StatsEvery);
+                       spike.renderSeconds * 1000.0 / StatsEvery,
+                       static_cast<double>(counts.calls) / StatsEvery,
+                       static_cast<double>(counts.vertices) / StatsEvery);
         spike.updateSeconds = 0.0;
         spike.renderSeconds = 0.0;
     }

@@ -21,6 +21,7 @@
 #include "Ui/OldWindowDraw.h"
 #include "Ui/OldWindowDrawParts.h"
 #include "Ui/TextField.h"
+#include "Ui/SpikeSwitch.h"
 #include "Ui/Widget.h"
 #include "Assets/TextureSlots.h"
 
@@ -233,6 +234,12 @@ void LoginWindow::Draw(const Ui::OldWindowDrawContext& context, Core::PixelSize 
         return;
     }
     Place(screen);
+    // Spike (claude/spike-rmlui): the RmlUi account window (login.rml) draws instead.
+    if (Ui::SpikeShows("login"))
+    {
+        Ui::SpikeSeenNow().account = true;
+        return;
+    }
     Render::SpriteBatch& sprites = context.sprites;
     sprites.SetBlend(Render::BlendMode::Alpha);
     sprites.Image(Ui::PixelImage(BackgroundSlot, m_layout.window, m_sizes(BackgroundSlot)));

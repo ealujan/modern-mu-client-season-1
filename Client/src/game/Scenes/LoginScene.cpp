@@ -104,6 +104,7 @@
 #include "FrontEnd/CreditsWindow.h"
 #include "FrontEnd/EscapeWindow.h"
 #include "Ui/GameCursor.h"
+#include "Ui/SpikeSwitch.h"
 #include "Ui/Widget.h"
 #include "Ui/GameText.h"
 #include "FrontEnd/LoginWindow.h"
@@ -2426,7 +2427,8 @@ void LoginScene::DrawTexts(Render::Frame::SceneCanvas& canvas) const
             text.Draw(TextSplit, Render::Text::BottomAlignedAt(TextBottom, extent, screen), *m_right, LoginTextStyle);
         }
     }
-    if (m_version)
+    // Spike (claude/spike-rmlui): login.rml draws the version line.
+    if (m_version && !Ui::SpikeShows("login"))
     {
         const Render::CanvasScope left(canvas.sprites, Render::Canvas::Left);
         const Render::Text::TextExtent extent = text.Measure(LoginTextStyle.font, *m_version);

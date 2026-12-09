@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstdint>
 #include <filesystem>
 #include <memory>
 
@@ -15,9 +16,20 @@ class Window;
 
 // Spike (never merged): RmlUi documents in MU's look, drawn over the live game just before the swap. Off unless the
 // environment variable MURET_SPIKE_RMLUI is set; its value is a comma list of the documents to show (bar, inventory,
-// chat, tooltip). docs/superpowers/plans/2026-12-07-hd-interface.md, Task 1.
+// chat, tooltip, login, selection). docs/superpowers/plans/2026-12-07-hd-interface.md, Task 1.
 namespace Client::App::Spike
 {
+// What the client shows now, which decides the documents: the game's (bar, inventory, chat, tooltip), the login's
+// account window (login), the server list (servers), the selection (selection). None: no spike document.
+enum class Screen : std::uint8_t
+{
+    None,
+    Account,
+    ServerList,
+    Selection,
+    Game,
+};
+
 class RmlSpike
 {
 public:
@@ -30,7 +42,7 @@ public:
     RmlSpike& operator=(const RmlSpike&) = delete;
 
     // Update and Render, in the framebuffer the game just finished and with its GL state put back after.
-    void Draw();
+    void Draw(Screen screen);
 
 private:
     struct Impl;

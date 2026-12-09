@@ -31,6 +31,7 @@
 #include "Scenes/StageProfile.h"
 #include "Scenes/TestScene.h"
 #include "Spike/RmlSpike.h"
+#include "Ui/SpikeSwitch.h"
 
 #include <chrono>
 #include <cstddef>
@@ -151,6 +152,33 @@ int RunTheClient(App::GameClient& client, const App::Startup& startup, Platform:
         client.Exit(), [&window](const std::string& message) { return window.ShowErrorMessage(message); }, log);
 }
 
+// Spike (never merged): what the spike shows over the frame just drawn. The login's windows say they were open by
+// setting a flag when their ported Draw returned early (Ui/SpikeSwitch.h); the flags are read and cleared here.
+App::Spike::Screen SpikeScreenOf(const App::GameClient& client)
+{
+    Ui::SpikeSeen& seen = Ui::SpikeSeenNow();
+    const Ui::SpikeSeen was = seen;
+    seen = Ui::SpikeSeen{};
+    const std::optional<Kernel::SceneId> scene = client.CurrentScene();
+    if (!scene)
+        return App::Spike::Screen::None;
+    switch (*scene)
+    {
+    case Kernel::SceneId::Login:
+        if (was.account)
+            return App::Spike::Screen::Account;
+        return was.serverList ? App::Spike::Screen::ServerList : App::Spike::Screen::None;
+    case Kernel::SceneId::CharacterSelect:
+        return was.selectionBar ? App::Spike::Screen::Selection : App::Spike::Screen::None;
+    case Kernel::SceneId::Game:
+        return App::Spike::Screen::Game;
+    case Kernel::SceneId::Loading:
+    case Kernel::SceneId::WorldLoading:
+        break;
+    }
+    return App::Spike::Screen::None;
+}
+
 void Present(Platform::Sdl::Window& window, const Scenes::TestScene::Color& color)
 {
     const Platform::Sdl::GlFunctions& gl = window.Gl();
@@ -175,8 +203,8 @@ int RunScenes(const App::Startup& startup, const App::SceneStartup& scenes, Plat
     const App::GameClient* spiked = nullptr;
     const auto swap = [&window, &clock, &cost, &spike, &spiked]
     {
-        if (spike && spiked != nullptr && spiked->CurrentScene() == Kernel::SceneId::Game)
-            spike->Draw();
+        if (spike && spiked != nullptr)
+            spike->Draw(SpikeScreenOf(*spiked));
         const Core::Duration start = clock.Now();
         window.Swap();
         cost.AddSwap(clock.Now() - start);

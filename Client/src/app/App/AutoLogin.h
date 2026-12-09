@@ -4,7 +4,9 @@
 #include "Session/ServerSession.h"
 #include "Core/Log.h"
 
+#include <chrono>
 #include <cstdint>
+#include <optional>
 
 // What CL4's ServerSession did without a UI, split out (CL5.5; question 12 of the CL5 plan): with --auto-login, Main
 // builds it and queries it in GameClient::PollNetwork, after the session. In ChoosingServer it picks the first
@@ -41,7 +43,15 @@ private:
         bool submitted = false;
         bool warnedChoice = false;
         bool warnedSubmit = false;
+        // Spike (claude/spike-rmlui): when each wait began, for MURET_SPIKE_HOLD_LOGIN.
+        std::optional<std::chrono::steady_clock::time_point> choiceSeen;
+        std::optional<std::chrono::steady_clock::time_point> submitSeen;
     };
+
+    // Spike: with MURET_SPIKE_HOLD_LOGIN=<seconds>, the choice of the server and the sending of the account each wait
+    // that long from the poll that first saw their state, so the login scene shows the server list and then the
+    // account window while the pictures are taken. False while holding. Without the variable: always true.
+    [[nodiscard]] bool HeldLongEnough(std::optional<std::chrono::steady_clock::time_point>& seen, const char* what);
 
     void Choose();
     void Submit();
@@ -50,5 +60,6 @@ private:
     FrontEnd::Credentials m_credentials;
     Core::Log& m_log;
     Round m_round;
+    std::chrono::milliseconds m_hold{0};
 };
 } // namespace Client::App
