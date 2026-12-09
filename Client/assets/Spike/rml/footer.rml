@@ -16,8 +16,8 @@
   <div class="btn menu" style="left:30dp; bottom:38dp;"></div>
   <div class="btn credit" style="right:30dp; bottom:38dp;"></div>
   <div id="copyright">
-    <span class="footer-text left">Mu Baires 3 Copyright 2006</span>
-    <span class="footer-text right">Todos los derechos reservados</span>
+    <div class="half left"><span class="footer-text">Mu Baires 3 Copyright 2006</span></div>
+    <div class="half right"><span class="footer-text">Todos los derechos reservados</span></div>
   </div>
 </body>
 </rml>

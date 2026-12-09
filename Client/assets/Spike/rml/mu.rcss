@@ -535,11 +535,14 @@ progress#ag fill { background-color: #9466f0; border-radius: 3dp; }
     color: #7fa8ff;
     font-effect: outline(1px #000000);
 }
-#copyright { position: absolute; display: block; left: 50%; margin-left: 15dp; bottom: 1dp; width: 0dp; height: 14dp; }
+/* The two texts meet 15 dp right of the middle: a 600 dp row whose halves align them to that point (absolute spans
+   in a zero-wide box drew both at the same place). */
+#copyright { position: absolute; display: block; left: 50%; margin-left: -285dp; bottom: 1dp; width: 600dp; height: 14dp; }
+#copyright .half { position: absolute; display: block; top: 0dp; width: 300dp; height: 14dp; }
+#copyright .half.left { left: 0dp; text-align: right; }
+#copyright .half.right { left: 300dp; text-align: left; }
 .footer-text
 {
-    position: absolute;
-    bottom: 0dp;
     white-space: nowrap;
     padding: 0dp 3dp;
     font-size: 12dp;
@@ -547,8 +550,6 @@ progress#ag fill { background-color: #9466f0; border-radius: 3dp; }
     color: #ffffff;
     background-color: #00000080;
 }
-.footer-text.left { right: 0dp; }
-.footer-text.right { left: 0dp; }
 
 /* The text of the old windows: 12 px white, here smooth with a shadow. */
 .lbl
@@ -614,7 +615,7 @@ input.edit
 {
     position: absolute;
     left: 18dp;
-    top: 282dp;
+    bottom: 130dp;
     width: 130dp;
     padding: 8dp 12dp 9dp 12dp;
     decorator: ninepatch(frame, frame-inner, 4dp);

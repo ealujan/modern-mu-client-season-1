@@ -77,6 +77,9 @@ public:
     [[nodiscard]] const GlFunctions& Gl() const;
     // Framebuffer pixels per window coordinate (SDL_GetWindowPixelDensity), for InputEventFor's mouse; 0 if SDL fails.
     [[nodiscard]] float PixelDensity() const;
+    // The scale the user's display setting asks for content in this window (SDL_GetWindowDisplayScale: the pixel
+    // density times the display's content scale, 1.5 for Windows at 150 %); 0 if SDL fails.
+    [[nodiscard]] float DisplayScale() const;
     // SDL does not send SDL_EVENT_TEXT_INPUT unless asked. On some platforms starting it shows an on-screen keyboard or
     // the IME. The error carries SDL_GetError().
     [[nodiscard]] Core::Expected<void, std::string> StartTextInput();

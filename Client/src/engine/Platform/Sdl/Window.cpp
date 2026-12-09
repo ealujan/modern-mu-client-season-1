@@ -188,6 +188,11 @@ float Window::PixelDensity() const
     return SDL_GetWindowPixelDensity(m_window.get());
 }
 
+float Window::DisplayScale() const
+{
+    return SDL_GetWindowDisplayScale(m_window.get());
+}
+
 Core::Expected<void, std::string> Window::StartTextInput()
 {
     if (!SDL_StartTextInput(m_window.get()))

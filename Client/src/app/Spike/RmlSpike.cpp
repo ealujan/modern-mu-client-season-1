@@ -7,6 +7,7 @@
 
 #include <RmlUi/Core.h>
 
+#include <algorithm>
 #include <array>
 #include <chrono>
 #include <cstdint>
@@ -57,8 +58,20 @@ constexpr std::array<DocumentKind, 9> DocumentOrder{{{"bar", "bar", Screen::Game
                                                      {"login", "login", Screen::Account},
                                                      {"servers", "login", Screen::ServerList},
                                                      {"selection", "selection", Screen::Selection}}};
-// The brief's reference height, 480: 1 dp is one unit of the original's 640 x 480 screen.
+// 1 dp is one unit of the original's 640 x 480 screen. Emanuel, 2026-12-09 (card "Tamaño de 1024x768"): every
+// document measures what the original does at 1024 x 768, 1.6 px a unit, times the display scale the user set
+// (Windows at 150 %: 2.4 px); a screen smaller than that shrinks it so the 640 x 480 design still fits.
+constexpr float ReferenceWidth = 640.0f;
 constexpr float ReferenceHeight = 480.0f;
+constexpr float OriginalScaleAt1024 = 1.6f;
+
+float DpRatio(Core::PixelSize pixels, float displayScale)
+{
+    const float fit = std::min(static_cast<float>(pixels.width) / ReferenceWidth,
+                               static_cast<float>(pixels.height) / ReferenceHeight);
+    const float display = displayScale > 0.0f ? displayScale : 1.0f;
+    return std::min(fit, OriginalScaleAt1024 * display);
+}
 constexpr int StatsEvery = 240;
 
 std::vector<std::string> Split(std::string_view list)
@@ -101,6 +114,7 @@ struct RmlSpike::Impl
     RmlGlRenderer renderer;
     Rml::Context* context = nullptr;
     Core::PixelSize size{};
+    float dpRatio = 0.0f;
     struct Shown
     {
         Rml::ElementDocument* document = nullptr;
@@ -120,13 +134,15 @@ struct RmlSpike::Impl
             Rml::Shutdown();
     }
 
-    void Follow(Core::PixelSize pixels)
+    void Follow(Core::PixelSize pixels, float displayScale)
     {
-        if (pixels == size)
+        const float ratio = DpRatio(pixels, displayScale);
+        if (pixels == size && ratio == dpRatio)
             return;
         size = pixels;
+        dpRatio = ratio;
         context->SetDimensions(Rml::Vector2i(pixels.width, pixels.height));
-        context->SetDensityIndependentPixelRatio(static_cast<float>(pixels.height) / ReferenceHeight);
+        context->SetDensityIndependentPixelRatio(ratio);
     }
 };
 
@@ -161,7 +177,8 @@ std::unique_ptr<RmlSpike> RmlSpike::FromEnvironment(Platform::Sdl::Window& windo
         log.Error("RmlUi spike: CreateContext failed");
         return nullptr;
     }
-    impl->context->SetDensityIndependentPixelRatio(static_cast<float>(impl->size.height) / ReferenceHeight);
+    impl->dpRatio = DpRatio(impl->size, window.DisplayScale());
+    impl->context->SetDensityIndependentPixelRatio(impl->dpRatio);
 
     const std::filesystem::path fonts = assets / "fonts";
     // Alegreya Sans for the numbers and the lines (Medium is the regular weight), Alegreya for the titles.
@@ -194,15 +211,15 @@ std::unique_ptr<RmlSpike> RmlSpike::FromEnvironment(Platform::Sdl::Window& windo
             Impl::Shown{.document = document, .name = kind.name, .screen = kind.screen, .visible = false});
         log.Info("RmlUi spike: loaded {}", path);
     }
-    log.Info("RmlUi spike: {}x{}, 1 dp = {} px", impl->size.width, impl->size.height,
-             static_cast<double>(impl->size.height) / static_cast<double>(ReferenceHeight));
+    log.Info("RmlUi spike: {}x{}, display scale {}, 1 dp = {} px", impl->size.width, impl->size.height,
+             static_cast<double>(window.DisplayScale()), static_cast<double>(impl->dpRatio));
     return std::unique_ptr<RmlSpike>(new RmlSpike(std::move(impl)));
 }
 
 void RmlSpike::Draw(Screen screen)
 {
     Impl& spike = *m_impl;
-    spike.Follow(spike.window.PixelSize());
+    spike.Follow(spike.window.PixelSize(), spike.window.DisplayScale());
     for (Impl::Shown& entry : spike.documents)
     {
         const bool wanted = entry.screen == screen;
