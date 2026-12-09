@@ -3,7 +3,7 @@ draws, for Emanuel to compare with ours.
 
 The client is MuMain built from its own repository with ENABLE_CONTROL_SOCKET, logged in to OpenMU's test server
 (demo mode, as MuMain's in-game tests run it). This script drives it through the control socket
-(MuMain docs/control-socket.md): login, select-char, hotkey, hover-ui, console ($win, $preview, $dialog) and
+(MuMain docs/control-socket.md): login, select-char, hotkey, click-ui, hover-ui, slot-pixel, console ($win, $preview, $dialog) and
 screenshot, and writes <number>-<theme>-<name>.png with names.txt (file TAB caption) into the output folder.
 
     mumain_catalog.py <socket path> <output folder> <theme> [first picture number]
@@ -16,8 +16,10 @@ import threading
 import time
 from pathlib import Path
 
+import numpy
 from PIL import Image
 
+WIDTH, HEIGHT = 1024, 768  # the window the workflow opens
 ACCOUNT, PASSWORD, CHARACTER = 'testgm2', 'testgm2', 'testgm2Sum'  # level 400 Dimension Master, all 12 slots worn
 
 HOTKEYS = [
@@ -118,6 +120,22 @@ class Catalog:
         return self.control.send('scene').get('result', {}).get('scene')
 
 
+def changed_share(out, before, after):
+    first = numpy.asarray(Image.open(out / f'{before}.png').convert('L'), dtype=numpy.int16)
+    second = numpy.asarray(Image.open(out / f'{after}.png').convert('L'), dtype=numpy.int16)
+    share = float((numpy.abs(first - second) > 24).mean())
+    print(f'{after}: {share:.1%} changed from {before}', flush=True)
+    return share
+
+
+def create_button_pixel(width, height):
+    """The middle of the selection screen's Create button, as MuMain's CharSelMainWin.h lays it out."""
+    scale = min(max(min(width / 800, height / 600), 1.0), 2.0)  # UI::Scaling::SceneBarScale
+    margin, button_w, button_h = round(22 * scale), round(54 * scale), round(30 * scale)
+    top = round(567 / 600 * height) - button_h - round(11 * scale)
+    return margin + button_w // 2, top + button_h // 2
+
+
 def wait_scene(catalog, wanted, seconds):
     deadline = time.time() + seconds
     while time.time() < deadline:
@@ -163,8 +181,18 @@ def front_end(catalog, path):
     if not result.get('ok'):
         raise RuntimeError(f'login failed: {result}')
     time.sleep(3)
-    catalog.shot('seleccion', 'Selección de personaje')
+    selection = catalog.shot('seleccion', 'Selección de personaje')
+    x, y = create_button_pixel(WIDTH, HEIGHT)
+    catalog.control.send('click-ui', x=x, y=y)
+    time.sleep(2)
+    creation = catalog.shot('crear-personaje', 'Crear personaje')
+    # Esc closes the create window; with none open it would ask to leave, so it goes only when the window came up.
+    if selection and creation and changed_share(catalog.out, selection, creation) > 0.04:
+        catalog.key('esc', 2)
     answer = catalog.control.send('select-char', timeout=120, name=CHARACTER)
+    if not answer.get('ok'):
+        catalog.key('esc', 2)
+        answer = catalog.control.send('select-char', timeout=120, name=CHARACTER)
     if not answer.get('ok'):
         raise RuntimeError(f'select-char failed: {answer}')
     time.sleep(6)
@@ -176,10 +204,10 @@ def in_game(catalog):
         catalog.key(key)
         catalog.shot(name, caption)
         catalog.key(key, 0.6)
-    # The minimap shows only while Tab is down: the picture is the frame after the press.
-    catalog.control.send('hotkey', key='tab')
+    # Tab toggles the minimap, and while it is up the game takes no other key (HotKey.cpp): Tab again closes it.
+    catalog.key('tab')
     catalog.shot('minimapa', 'Minimapa (Tab)')
-    time.sleep(0.8)
+    catalog.key('tab')
     catalog.key('c')
     catalog.key('i')
     catalog.shot('personaje-e-inventario', 'Personaje e inventario juntos')
@@ -187,7 +215,9 @@ def in_game(catalog):
     for slot, name, caption in ((0, 'ayuda-arma', 'Inventario: ayuda del arma equipada'),
                                 (7, 'ayuda-alas', 'Inventario: ayuda de las alas')):
         pixel = catalog.control.send('slot-pixel', grid='equipment', slot=slot).get('result', {})
-        if 'x' in pixel:
+        if 'x' not in pixel:
+            print(f'no picture {name}: the inventory slot {slot} has no pixel', flush=True)
+        else:
             catalog.control.send('hover-ui', x=pixel['x'], y=pixel['y'])
             time.sleep(1.2)
             catalog.shot(name, caption)
