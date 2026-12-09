@@ -22,11 +22,12 @@ ships beside `main` now includes Crashpad's handler.
 ## Decision
 
 1. **Crashpad, one handler.** `crashpad_handler` ships beside `main` (`main.exe` and `crashpad_handler.exe` in the
-   Windows package) and is the only crash handler: the port of the original's, its tests and its files are gone. The
+   Windows package, with the DLLs the handler imports, zlib1.dll, which vcpkg installs beside it) and is the only crash
+   handler: the port of the original's, its tests and its files are gone. The
    crashed process cannot write safely once Crashpad takes the crash, so the next start names the minidump in the log
    (`the last run crashed: its report is ...`) instead of the crash writing its own line.
 2. **The setting.** `[Diagnostics] CrashReports = off | local | send`, default `local`. `off` starts no handler.
-   `local` keeps each minidump in `Crashes/`, beside the log (`[Log] Path`'s folder). `send` also uploads it, and only
+   `local` keeps each minidump in `Crashes/<n>/`, beside the log (`[Log] Path`'s folder; see 6 for `<n>`). `send` also uploads it, and only
    while `[Diagnostics] CrashUploadUrl` is set; the URL has to start with `https://`. A `send` with no URL is logged
    once and behaves as `local`. The values are case-insensitive, like the config's others.
 3. **BugSplat, by the URL.** The annotations are `format = minidump`, `product = MuRet`, `version` (the project's
@@ -47,8 +48,13 @@ ships beside `main` now includes Crashpad's handler.
      database (`SkipReportUpload`) before it starts the handler. A report left by a `local` run, a `send` run without a
      URL or an `--auto-login` run has no handler with a URL to send it, and would otherwise wait for a later `send` run
      whose handler scans after `AllowSending(true)`.
-   - The account is neither attached nor annotated. The attachments are the session log and `Crashes/settings.txt`,
-     which the client writes at start with the `[Video]` and `[Diagnostics]` values and no path of the player's.
+   - The account is neither attached nor annotated. The attachments are the session log and `Crashes/<n>/settings.txt`,
+     which the client writes at start with the `[Video]` and `[Diagnostics]` values (the upload URL among them) and no
+     font path. What the upload still holds is not free of the player's paths: the log is the file the session wrote,
+     with earlier sessions up to its cap and the file paths it names, and a minidump's module list holds the install
+     paths of the client and its libraries, which often include the OS user name. The upload also carries Crashpad's own
+     client fields (its client and report ids, and the process' and system's description); this ADR does not list
+     them and promises none.
    A death test crashes a child that has logged in with a known password and checks that its bytes (ASCII and UTF-16)
    are in no file under the reports folder and in no upload; others check that a login crash, an `--auto-login`
    crash and a crash left by an earlier run upload nothing (no connection reaches the listener).
@@ -56,7 +62,16 @@ ships beside `main` now includes Crashpad's handler.
    `engine/Diagnostics` (layer 1), with no library behind them. The Crashpad adapter is `app/CrashReports`, its own
    static library, linked by `Main` and its tests alone, so no other binary sees Crashpad's headers. `main.cpp` starts
    it after the log opens; a handler that cannot start is one warning, and the client runs without reports.
-6. **Not here.** The symbols workflow (debug information in the package, `symbol-upload` with the client ID and secret
+6. **One folder for each client at once.** A Crashpad database has one "uploads enabled" flag and every send-mode
+   handler rescans every pending report in it every 15 minutes, so two clients on one database could upload each
+   other's login-scene or local crash. So each client takes the first free `Crashes/<n>/` (`n` from 0 to
+   `MaxReportSlots - 1`, 8) and holds an exclusive lock on `Crashes/<n>/lock` until the process ends: on Windows
+   `CreateFileW` with no sharing, on POSIX `flock(LOCK_EX | LOCK_NB)` on a close-on-exec descriptor. The reporter's
+   database, `settings.txt` and `last-start` are in that folder, and `the last run crashed` names that folder's
+   crashes: a crash is named by the next client that takes the same slot (the first client, in the usual case of one at
+   a time). With no free folder (eight clients, or a folder that cannot be made) the client runs without reports and
+   logs one warning. The lock is in `app/CrashReports` (`ReportsSlot`), not in `Diagnostics`.
+7. **Not here.** The symbols workflow (debug information in the package, `symbol-upload` with the client ID and secret
    from the repository's secrets) and the BugSplat database itself are Emanuel's and not part of this change. Neither
    the database name nor any secret is in a commit: they live in his own `muret-client.ini` and in the repository's
    secrets.
@@ -87,3 +102,8 @@ ships beside `main` now includes Crashpad's handler.
   - The crashed process's own stack is in the dump: a password in a stack buffer at the crash would be in it. The death
     test checks one known password in the minidumps and the upload; it proves the cases it covers, not every layout.
   - A crash in the login scene stays local, so the window where the password is typed is the one never uploaded.
+  - **Some failures never reach Crashpad.** On Windows `abort`, `std::terminate` from `noexcept` code, a pure-virtual
+    call and the CRT's invalid-parameter failure end in `__fastfail`, which Crashpad's exception filter never sees; the
+    old handler missed them too. Those ends leave no report. Handlers for them (`signal(SIGABRT)`, `set_terminate`,
+    `_set_purecall_handler`, `_set_invalid_parameter_handler`, each calling `CrashpadClient::DumpAndCrash`) are a
+    follow-up.

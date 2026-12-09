@@ -2,6 +2,7 @@
 
 #include "App/Startup.h"
 #include "Core/Environment.h"
+#include "CrashReports/ReportsSlot.h"
 #include "Core/ILogSink.h"
 #include "Core/Log.h"
 #include "Diagnostics/CrashReporter.h"
@@ -34,6 +35,7 @@
 #include <string_view>
 #include <system_error>
 #include <thread>
+#include <utility>
 #include <vector>
 
 // setenv, unsetenv and _putenv_s are in the C header only.
@@ -55,6 +57,8 @@ namespace
 {
 using Client::CrashReports::CrashpadReporter;
 using Client::CrashReports::HandlerFileName;
+using Client::CrashReports::MaxReportSlots;
+using Client::CrashReports::ReportsSlot;
 using Client::CrashReports::StartCrashReports;
 using Client::Diagnostics::CrashReportMode;
 using Client::Diagnostics::CrashReportSettings;
@@ -134,6 +138,12 @@ public:
         return m_folder;
     }
 
+    // Whether this is the test's own process and not a death test's child that re-runs the body.
+    [[nodiscard]] bool IsParent() const
+    {
+        return m_temporary.has_value();
+    }
+
     [[nodiscard]] std::uint16_t Port() const
     {
         return m_port;
@@ -168,6 +178,20 @@ CrashReportSettings SendingTo(const CrashScenario& scenario)
     CrashReportSettings settings = SettingsIn(scenario.Folder(), CrashReportMode::Send);
     settings.uploadUrl = std::format("http://127.0.0.1:{}/", scenario.Port());
     return settings;
+}
+
+// A client's startup whose log is `folder/logs/session.log`, so its reports are in `folder/logs/Crashes`.
+Client::App::Startup StartupIn(const std::filesystem::path& folder)
+{
+    Client::App::Startup startup;
+    startup.folder = folder / "executable";
+    startup.config.logPath = folder / "logs" / "session.log";
+    return startup;
+}
+
+std::filesystem::path ReportsRootOf(const std::filesystem::path& folder)
+{
+    return folder / "logs" / "Crashes";
 }
 
 // The fault of a death test: a write through a null pointer, on a thread of its own. On Windows gtest wraps the test
@@ -231,6 +255,38 @@ void ExitWithTheCrashesNamed(const CrashReportSettings& settings)
         std::ranges::all_of(crashes, [](const std::filesystem::path& crash)
                             { return crash.extension() == ".dmp" && std::filesystem::exists(crash); });
     std::_Exit(allMinidumps ? static_cast<int>(crashes.size()) : NotAMinidumpExit);
+}
+
+// The statement of a death test that starts the reports of a client whose first slot another process holds: 1 if its
+// reports are in the folder of slot 1 (and the settings written there), 0 if in another, StartFailedExit if none.
+void ExitWithTheSlotItTook(const std::filesystem::path& folder)
+{
+    RecordingSink sink;
+    Client::Core::Log log(sink, Client::Core::LogLevel::Info);
+    const std::unique_ptr<CrashpadReporter> reporter =
+        StartCrashReports(StartupIn(folder), Handler().parent_path(), log);
+    if (!reporter)
+    {
+        std::_Exit(StartFailedExit);
+    }
+    std::_Exit(std::filesystem::exists(ReportsRootOf(folder) / "1" / "settings.txt") ? 1 : 0);
+}
+
+// The statement of a death test that starts the reports with `CrashReports = send` and no URL: the number of warnings
+// it logged, or 99 if none of them names the missing URL.
+void ExitWithTheWarningsOfSendWithoutAUrl(const std::filesystem::path& folder)
+{
+    constexpr int NoWarningNamesTheUrlExit = 99;
+    RecordingSink sink;
+    Client::Core::Log log(sink, Client::Core::LogLevel::Info);
+    Client::App::Startup startup = StartupIn(folder);
+    startup.config.crashReports = CrashReportMode::Send;
+    const std::unique_ptr<CrashpadReporter> reporter = StartCrashReports(startup, Handler().parent_path(), log);
+    const bool namesTheUrl =
+        std::ranges::any_of(sink.lines, [](const std::string& line)
+                            { return line.find("CrashUploadUrl is not set") != std::string::npos; });
+    const auto warnings = std::ranges::count(sink.levels, Client::Core::LogLevel::Warning);
+    std::_Exit(namesTheUrl ? static_cast<int>(warnings) : NoWarningNamesTheUrlExit);
 }
 
 bool Crashed(int status)
@@ -450,20 +506,86 @@ TEST(CrashReportsTest, AMissingHandlerOnlyWarns)
     EXPECT_EQ(std::ranges::count(sink.levels, Client::Core::LogLevel::Warning), 1);
 }
 
+// The executable folder holds no handler, so no Crashpad handler goes live in the test's own process (a later death
+// test that forks it would crash into it): the folder is made before the handler is looked for.
 TEST(CrashReportsTest, TheFolderIsBesideTheLog)
 {
     const TemporaryFolder folder{"crash-beside-log"};
     RecordingSink sink;
     Client::Core::Log log(sink, Client::Core::LogLevel::Info);
-    Client::App::Startup startup;
-    startup.folder = folder.Path() / "executable";
-    startup.config.logPath = folder.Path() / "logs" / "session.log";
+    const Client::App::Startup startup = StartupIn(folder.Path());
+
+    const std::unique_ptr<CrashpadReporter> reporter = StartCrashReports(startup, startup.folder, log);
+
+    EXPECT_TRUE(std::filesystem::is_directory(ReportsRootOf(folder.Path()) / "0"));
+    EXPECT_FALSE(std::filesystem::exists(startup.folder / "Crashes"));
+}
+
+TEST(CrashReportsTest, ASecondClientTakesTheNextSlot)
+{
+    const TemporaryFolder folder{"crash-slots"};
+
+    const std::optional<ReportsSlot> first = ReportsSlot::Take(folder.Path());
+    const std::optional<ReportsSlot> second = ReportsSlot::Take(folder.Path());
+
+    ASSERT_TRUE(first.has_value());
+    ASSERT_TRUE(second.has_value());
+    EXPECT_EQ(first->Folder(), folder.Path() / "0");
+    EXPECT_EQ(second->Folder(), folder.Path() / "1");
+}
+
+TEST(CrashReportsTest, AFreedSlotIsTakenAgain)
+{
+    const TemporaryFolder folder{"crash-slot-freed"};
+    std::optional<ReportsSlot> first = ReportsSlot::Take(folder.Path());
+    ASSERT_TRUE(first.has_value());
+
+    first.reset();
+
+    const std::optional<ReportsSlot> again = ReportsSlot::Take(folder.Path());
+    ASSERT_TRUE(again.has_value());
+    EXPECT_EQ(again->Folder(), folder.Path() / "0");
+}
+
+TEST(CrashReportsTest, AClientStartedWhileSlotZeroIsHeldUsesSlotOne)
+{
+    CrashScenario scenario{"crash-second-client"};
+    std::optional<ReportsSlot> held;
+    if (scenario.IsParent())
+    {
+        held = ReportsSlot::Take(ReportsRootOf(scenario.Folder()));
+        ASSERT_TRUE(held.has_value());
+    }
+
+    EXPECT_EXIT(ExitWithTheSlotItTook(scenario.Folder()), testing::ExitedWithCode(1), "");
+}
+
+TEST(CrashReportsTest, WithEverySlotHeldTheClientRunsWithoutReports)
+{
+    const TemporaryFolder folder{"crash-no-slot"};
+    std::vector<ReportsSlot> held;
+    for (std::size_t number = 0; number < MaxReportSlots; ++number)
+    {
+        std::optional<ReportsSlot> slot = ReportsSlot::Take(ReportsRootOf(folder.Path()));
+        ASSERT_TRUE(slot.has_value());
+        held.push_back(*std::move(slot));
+    }
+    RecordingSink sink;
+    Client::Core::Log log(sink, Client::Core::LogLevel::Info);
+    const Client::App::Startup startup = StartupIn(folder.Path());
 
     const std::unique_ptr<CrashpadReporter> reporter = StartCrashReports(startup, Handler().parent_path(), log);
 
-    ASSERT_NE(reporter, nullptr);
-    EXPECT_TRUE(std::filesystem::is_directory(folder.Path() / "logs" / "Crashes"));
-    EXPECT_FALSE(std::filesystem::exists(startup.folder / "Crashes"));
+    EXPECT_EQ(reporter, nullptr);
+    EXPECT_EQ(std::ranges::count(sink.levels, Client::Core::LogLevel::Warning), 1);
+    EXPECT_FALSE(std::filesystem::exists(ReportsRootOf(folder.Path()) / std::to_string(MaxReportSlots)));
+}
+
+TEST(CrashReportsTest, SendWithoutAUrlWarnsOnce)
+{
+    CrashScenario scenario{"crash-send-no-url"};
+
+    EXPECT_EXIT(ExitWithTheWarningsOfSendWithoutAUrl(scenario.Folder()), testing::ExitedWithCode(1), "");
 }
 
 TEST(CrashReportsTest, TheNextStartNamesTheCrash)

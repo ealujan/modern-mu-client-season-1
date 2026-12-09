@@ -5,6 +5,7 @@
 #include "Core/Expected.h"
 #include "Core/Log.h"
 #include "Core/PathText.h"
+#include "CrashReports/ReportsSlot.h"
 #include "Diagnostics/CrashReporter.h"
 #include "Platform/DisplayMode.h"
 #include "Platform/VSyncMode.h"
@@ -204,6 +205,11 @@ CrashpadReporter::Start(const Diagnostics::CrashReportSettings& settings, const 
     return std::unique_ptr<CrashpadReporter>(new CrashpadReporter(std::move(crashpad), mayUpload, std::move(crashes)));
 }
 
+void CrashpadReporter::HoldSlot(ReportsSlot slot)
+{
+    m_slot = std::move(slot);
+}
+
 void CrashpadReporter::AllowSending(bool allowed)
 {
     static_cast<void>(m_crashpad->database->GetSettings()->SetUploadsEnabled(allowed && m_mayUpload));
@@ -258,8 +264,8 @@ std::string_view CrashReportsName(Diagnostics::CrashReportMode mode)
     return "local";
 }
 
-// What goes with a report from the config: the [Video] and [Diagnostics] values and nothing else, no path of the
-// player's.
+// What goes with a report from the config: the [Video] and [Diagnostics] values (the upload URL among them) and
+// nothing else; no font path.
 std::string SettingsText(const App::ClientConfig& config)
 {
     return std::format("[Video]\nWidth = {}\nHeight = {}\nDisplayMode = {}\nVSync = {}\nBarDragons = {}\nMaxFps = {}\n"
@@ -292,12 +298,20 @@ std::unique_ptr<CrashpadReporter> StartCrashReports(const App::Startup& startup,
         return nullptr;
     }
     const std::filesystem::path logPath = App::LogPathOf(startup);
-    const std::filesystem::path settingsPath = logPath.parent_path() / ReportsFolderName / SettingsFileName;
-    std::error_code error;
-    std::filesystem::create_directories(settingsPath.parent_path(), error);
+    const std::filesystem::path root = logPath.parent_path() / ReportsFolderName;
+    std::optional<ReportsSlot> slot = ReportsSlot::Take(root);
+    if (!slot)
+    {
+        log.Warning("none of the {} crash report folders in {} is free (other clients hold them): the client runs "
+                    "without crash "
+                    "reports",
+                    MaxReportSlots, Core::PathText(root));
+        return nullptr;
+    }
+    const std::filesystem::path settingsPath = slot->Folder() / SettingsFileName;
     Diagnostics::CrashReportSettings settings{.mode = config.crashReports,
                                               .uploadUrl = config.crashUploadUrl,
-                                              .folder = settingsPath.parent_path(),
+                                              .folder = slot->Folder(),
                                               .version = VersionOf(),
                                               .attachments = {logPath},
                                               .autoLogin = startup.commandLine.autoLogin};
@@ -317,6 +331,7 @@ std::unique_ptr<CrashpadReporter> StartCrashReports(const App::Startup& startup,
         return nullptr;
     }
     std::unique_ptr<CrashpadReporter> started = std::move(reporter).Value();
+    started->HoldSlot(*std::move(slot));
     // Written only once the reporter runs; the handler reads the attachment when a crash happens, not before.
     if (!WriteText(settingsPath, SettingsText(config)))
     {

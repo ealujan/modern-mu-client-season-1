@@ -408,8 +408,8 @@ ID = micuenta            ; la cuenta guardada con la que arranca el login
 Path = muret-client.log
 
 [Diagnostics]
-CrashReports = local     ; off (sin manejador), local (los reportes quedan en Crashes\) o send (también se suben)
-; CrashUploadUrl = https://midb.bugsplat.com/ ; adónde sube send (https://); sin la línea, no se sube nada
+CrashReports = local     ; off (sin manejador), local (los reportes quedan en Crashes\<n>\) o send (también se suben)
+; CrashUploadUrl = https://midb.bugsplat.com/post/bp/crash/crashpad.php ; adónde sube send (https://); sin la línea, no se sube nada
 ```
 
 | Clave | Por defecto | Qué es |
@@ -427,7 +427,7 @@ CrashReports = local     ; off (sin manejador), local (los reportes quedan en Cr
 | `[Audio] MusicOnOff` | 1 | música de fondo; `0` la apaga. Si música y efectos están apagados, no se abre el dispositivo de audio |
 | `[Login] ID` | ninguna | la cuenta guardada, el valor `ID` del registro del original: el login arranca con ella en la cuenta y el foco en la clave. Hasta 10 bytes en la página de códigos (CP1252); la clave no se guarda nunca |
 | `[Log] Path` | `muret-client.log` junto al ejecutable | el archivo del log |
-| `[Diagnostics] CrashReports` | `local` | los reportes de caída ([ADR 0033](../docs/adr/0033-crash-reports.md)): `off` no arranca el manejador, `local` deja cada minidump en `Crashes\` junto al log y `send` además lo sube; no distingue mayúsculas |
+| `[Diagnostics] CrashReports` | `local` | los reportes de caída ([ADR 0033](../docs/adr/0033-crash-reports.md)): `off` no arranca el manejador, `local` deja cada minidump en `Crashes\<n>\` junto al log y `send` además lo sube; no distingue mayúsculas |
 | `[Diagnostics] CrashUploadUrl` | ninguna | adónde sube `send`: tiene que empezar con `https://` (una URL de BugSplat, `https://<base>.bugsplat.com/post/bp/crash/crashpad.php`, da también la base). Sin ella, `send` se comporta como `local` y lo avisa una vez |
 
 Una ruta relativa de la config (`[Data] Path`, `[Log] Path` y las dos fuentes) se toma desde la
@@ -470,14 +470,20 @@ y los errores del arranque.
 ### Si se cae
 
 `Main` arranca, junto a sí mismo, `crashpad_handler` (el programa de Crashpad que viene al lado de `main`): si el
-cliente se cae, el manejador escribe un minidump estándar en `Crashes\`, en la carpeta del log, y la próxima vez que
+cliente se cae, el manejador escribe un minidump estándar en `Crashes\<n>\`, en la carpeta del log, y la próxima vez que
 el cliente arranca el log dice `[warning] the last run crashed: its report is ...` con su ruta. Con
 `[Diagnostics] CrashReports = send` y una `CrashUploadUrl`, el minidump también se sube, con el log de la sesión y
-`Crashes\settings.txt` (los valores de `[Video]` y `[Diagnostics]`) y nada más. Nunca se sube una caída en la escena
+`Crashes\<n>\settings.txt` (los valores de `[Video]` y `[Diagnostics]`) y los campos propios de Crashpad; el log y el
+minidump pueden nombrar rutas del jugador (la de instalación, que suele llevar el usuario del sistema). Nunca se sube una caída en la escena
 del login, donde puede estar escrita la clave, ni la de una corrida con `--auto-login`, cuya clave viene del entorno:
-quedan solo en `Crashes\`. El reporte no lleva memoria a la que apunten los punteros de la pila, ni la cuenta. Si el
+quedan solo en `Crashes\<n>\`. El reporte no lleva memoria a la que apunten los punteros de la pila, ni la cuenta. Si el
 manejador no arranca (falta o no se puede abrir la carpeta), sale un solo `[warning]` y el cliente sigue sin reportes
 ([ADR 0033](../docs/adr/0033-crash-reports.md)).
+
+`<n>` es el número de carpeta: cada cliente toma la primera `Crashes\0`, `1`... (hasta `7`) que ningún otro cliente
+tiene bloqueada mientras corre, para que dos clientes a la vez no compartan la base de Crashpad ni suban los reportes
+del otro. Con las ocho tomadas, el cliente corre sin reportes y lo avisa una vez. Una caída la nombra el próximo
+cliente que toma esa misma carpeta.
 
 ## Tests
 

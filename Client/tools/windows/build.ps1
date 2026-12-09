@@ -220,7 +220,7 @@ function Find-VcRuntime {
     return $null
 }
 
-# main.exe and every DLL it imports, transitively, from bin\ and, in Release, the Visual C++ runtime, so the zip runs
+# main.exe, crashpad_handler.exe and every DLL either imports, transitively, from bin\ and, in Release, the Visual C++ runtime, so the zip runs
 # on a PC without it (Debug's is not redistributable). Windows' own DLLs are in neither folder and stay out.
 function Copy-WithImports([string]$Dir) {
     $folders = @($BinDir)
@@ -243,9 +243,10 @@ function Copy-WithImports([string]$Dir) {
     }
     $exe = Join-Path $BinDir 'main.exe'
     Copy-Item $exe $Dir
-    Copy-Item (Join-Path $BinDir 'crashpad_handler.exe') $Dir
+    $handler = Join-Path $BinDir 'crashpad_handler.exe'
+    Copy-Item $handler $Dir
     $copied = @{}
-    $queue = @($exe)
+    $queue = @($exe, $handler)
     while ($queue.Count -gt 0) {
         $next = @()
         foreach ($file in $queue) {
@@ -287,6 +288,11 @@ function New-Package {
         throw "main.exe --version failed in the package (exit code $LASTEXITCODE): a DLL may be missing"
     }
     Write-Host $version
+    $handlerVersion = & (Join-Path $dir 'crashpad_handler.exe') --version
+    if ($LASTEXITCODE -ne 0) {
+        throw "crashpad_handler.exe --version failed in the package (exit code $LASTEXITCODE): a DLL may be missing"
+    }
+    Write-Host $handlerVersion
     Get-ChildItem $dir -File | Format-Table -AutoSize Name, Length | Out-Host
 
     Add-Type -AssemblyName System.IO.Compression.FileSystem

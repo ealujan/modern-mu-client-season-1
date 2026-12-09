@@ -3,10 +3,12 @@
 #include "App/Startup.h"
 #include "Core/Expected.h"
 #include "Core/Log.h"
+#include "CrashReports/ReportsSlot.h"
 #include "Diagnostics/CrashReporter.h"
 
 #include <filesystem>
 #include <memory>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -40,6 +42,9 @@ public:
 
     void AllowSending(bool allowed) override;
 
+    // Keeps `slot` locked for as long as this reporter lives: its folder is the database this reporter runs on.
+    void HoldSlot(ReportsSlot slot);
+
     // The minidumps written since the start before this one: the crashed process cannot name its own report, so the
     // next start does.
     [[nodiscard]] std::vector<std::filesystem::path> CrashesSinceLastStart() const;
@@ -50,14 +55,17 @@ private:
     CrashpadReporter(std::unique_ptr<Crashpad> crashpad, bool mayUpload,
                      std::vector<std::filesystem::path> crashesSinceLastStart);
 
+    // Declared first, so it is released last.
+    std::optional<ReportsSlot> m_slot;
     std::unique_ptr<Crashpad> m_crashpad;
     bool m_mayUpload;
     std::vector<std::filesystem::path> m_crashesSinceLastStart;
 };
 
-// The reports of a run: `Crashes/` beside the log, the handler beside the executable, the version and the attachments
-// the ADR names. Null, with one warning, if they cannot start, and null without one if the config says off. Each
-// crash since the last start goes to `log`.
+// The reports of a run: the first free slot folder `Crashes/<n>/` beside the log (see ReportsSlot), the handler beside
+// the executable, the version and the attachments the ADR names. Null, with one warning, if they cannot start (also
+// when every slot is held by another client), and null without one if the config says off. Each crash since the last
+// start in that slot goes to `log`.
 [[nodiscard]] std::unique_ptr<CrashpadReporter>
 StartCrashReports(const App::Startup& startup, const std::filesystem::path& executableFolder, Core::Log& log);
 } // namespace Client::CrashReports
