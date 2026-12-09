@@ -25,8 +25,6 @@ jobs:
     timeout-minutes: 150
     env:
       BUGSPLAT_DATABASE: ${{ secrets.BUGSPLAT_DATABASE }}
-      SYMBOL_UPLOAD_CLIENT_ID: ${{ secrets.SYMBOL_UPLOAD_CLIENT_ID }}
-      SYMBOL_UPLOAD_CLIENT_SECRET: ${{ secrets.SYMBOL_UPLOAD_CLIENT_SECRET }}
     steps:
       - uses: actions/checkout@v7
 
@@ -70,9 +68,13 @@ jobs:
       - name: Symbols to BugSplat
         if: env.BUGSPLAT_DATABASE != ''
         shell: pwsh
+        # The tool reads the client ID and secret from these two variables; only this step's processes see them.
+        env:
+          SYMBOL_UPLOAD_CLIENT_ID: ${{ secrets.SYMBOL_UPLOAD_CLIENT_ID }}
+          SYMBOL_UPLOAD_CLIENT_SECRET: ${{ secrets.SYMBOL_UPLOAD_CLIENT_SECRET }}
         run: |
           $version = (Get-Content -Raw build/package/symbols-version.txt).Trim()
-          npx --yes @bugsplat/symbol-upload@10 -b "$env:BUGSPLAT_DATABASE" -a MuRet -v "$version" -d build/package/symbols -f "**/*.{pdb,exe,dll}" --dumpSyms
+          npx --yes @bugsplat/symbol-upload@10.5.0 -b "$env:BUGSPLAT_DATABASE" -a MuRet -v "$version" -d build/package/symbols -f "**/*.{pdb,exe,dll}" --dumpSyms
           if ($LASTEXITCODE -ne 0) { throw "symbol-upload failed with exit code $LASTEXITCODE" }
 
       - name: Symbols to BugSplat (skipped)
