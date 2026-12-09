@@ -125,6 +125,7 @@
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
+#include <cstdlib>
 #include <format>
 #include <functional>
 #include <ratio>
@@ -1012,6 +1013,17 @@ StageResult CharacterSelectScene::TakeTheReplies(StepFrame& /*step*/)
 StageResult CharacterSelectScene::EnterOrEscape(StepFrame& step)
 {
     const bool modal = m_notice.IsOpen() || m_create.IsOpen() || m_escape.IsOpen() || m_options.IsOpen();
+    // Spike (claude/spike-rmlui): with MURET_SPIKE_AUTOENTER, enter with the first character about 3 s after the list
+    // arrives, without clicks, so the CI pictures do not depend on where the selection draws.
+    if (std::getenv("MURET_SPIKE_AUTOENTER") != nullptr && !m_spikeEntered && !modal && m_session != nullptr &&
+        !m_characters.empty() && ++m_spikeSteps > 75)
+    {
+        m_spikeEntered = true;
+        m_context.log.Info("spike: enters with the first character");
+        Choose(m_characters.front().slot);
+        TryToEnter();
+        return FrameFlow::Next;
+    }
     if (step.input.TakePress(Input::Key::Enter))
     {
         if (!modal)
