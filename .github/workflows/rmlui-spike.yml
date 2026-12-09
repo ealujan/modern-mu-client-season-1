@@ -99,23 +99,35 @@ jobs:
           set -o pipefail
           labs/godot-mu/scripts/capture_spike.sh build/linux-x64-release/bin spike-keys spike-pictures 2>&1 | tee spike-logs/capture.log
 
-      - name: Region check (what each picture holds where the bar and the inventory draw)
+      - name: Region check (what each picture holds where the new documents draw)
         if: always()
         run: |
           python3 -m pip install --quiet pillow
           python3 - <<'PY'
           import glob
           from PIL import Image, ImageStat
+          # Fractions of the picture (x0, y0, x1, y1). The 640 x 480 layouts are centered; at 16:9 they take the middle
+          # 75 percent of the width: the account window is 329 x 245 dp at y 156, the server list's first rows are
+          # around y 125..230 and the box at y 440, the selection bar is at y 399..453, the card at the left.
+          regions = {
+              "login": {"window": (0.37, 0.33, 0.63, 0.84), "version": (0.0, 0.96, 0.12, 1.0),
+                        "sky": (0.3, 0.02, 0.7, 0.2)},
+              "servers": {"list": (0.12, 0.25, 0.64, 0.5), "box": (0.12, 0.9, 0.88, 1.0), "version": (0.0, 0.96, 0.12, 1.0),
+                          "sky": (0.3, 0.02, 0.7, 0.2)},
+              "selection": {"bar": (0.12, 0.82, 0.88, 0.95), "deco": (0.66, 0.74, 0.87, 0.95),
+                            "card": (0.02, 0.6, 0.17, 0.75), "world": (0.3, 0.2, 0.6, 0.6)},
+              "game": {"bar": (0.2, 0.85, 0.8, 1.0), "inventory": (0.68, 0.05, 1.0, 0.8),
+                       "chat": (0.0, 0.6, 0.4, 0.85), "world": (0.3, 0.2, 0.6, 0.6)},
+          }
           for path in sorted(glob.glob("spike-pictures/*.png")):
+              kind = path.split("/")[-1].split("-")[0]
+              if kind not in regions:
+                  continue
               img = Image.open(path).convert("RGB")
               w, h = img.size
-              regions = {"bar": (int(w * 0.2), int(h * 0.85), int(w * 0.8), h),
-                         "inventory": (int(w * 0.68), int(h * 0.05), w, int(h * 0.8)),
-                         "chat": (0, int(h * 0.6), int(w * 0.4), int(h * 0.85)),
-                         "world": (int(w * 0.3), int(h * 0.2), int(w * 0.6), int(h * 0.6))}
               parts = []
-              for name, box in regions.items():
-                  stat = ImageStat.Stat(img.crop(box))
+              for name, (x0, y0, x1, y1) in regions[kind].items():
+                  stat = ImageStat.Stat(img.crop((int(w * x0), int(h * y0), int(w * x1), int(h * y1))))
                   parts.append(f"{name} mean={[round(m) for m in stat.mean]} sd={[round(s) for s in stat.stddev]}")
               print(path, w, "x", h, "|", " | ".join(parts))
           PY

@@ -1,10 +1,14 @@
 #!/usr/bin/env bash
 # The RmlUi spike's pictures (throwaway, never merged): the client enters Lorencia through GodotMuFakeServer in a virtual
-# X screen, as record_muret.sh does, and one frame is grabbed. For 1920x1080 and 2560x1440, two runs each:
-#   before  the ported HUD, with the ported inventory opened by a held V,
-#   after   MURET_SPIKE_RMLUI=bar,inventory,chat,tooltip: the RmlUi documents in place of it.
-# Pictures: <before|after>-<W>x<H>.png, and select-<W>.png (the selection screen, to check the clicks' places). Logs of
-# every run stay in the output folder.
+# X screen, as record_muret.sh does. For 1920x1080 and 2560x1440, two runs each (before: the ported interface, with the
+# ported inventory opened by a held V; after: MURET_SPIKE_RMLUI=bar,inventory,chat,tooltip,login,selection, the RmlUi
+# documents in its place), and in each run four pictures of the same client run:
+#   servers-<mode>-<W>x<H>.png    the server list, held by MURET_SPIKE_HOLD_LOGIN (6 s), grabbed 4 s into the hold
+#   login-<mode>-<W>x<H>.png      the account window, held the same way, grabbed 4 s into its hold
+#   selection-<mode>-<W>x<H>.png  the character selection, 3 s after the list (it enters after 5 s)
+#   game-<mode>-<W>x<H>.png       Lorencia, as before
+# The logs of every run stay in the output folder, and the lines of main.log that mention rml, RmlUi or a warning are
+# printed (at most 40 per run) so RmlUi's own parse and layout messages reach the job log.
 #
 #   labs/godot-mu/scripts/capture_spike.sh <bin folder> <folder with Enc2.dat and Dec1.dat> <output folder>
 set -uo pipefail
@@ -18,6 +22,12 @@ data="${DATA:-$repo/Client/assets/Data}"
 font="${FONT_FILE:-/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf}"
 # Seconds in the world before the frame is taken.
 settle="${SETTLE:-6}"
+# Seconds each login hold lasts, and how far into it the picture is grabbed; the selection's steps to wait before it
+# enters (at 60 steps per second) and the seconds after the list when its picture is grabbed.
+hold="${HOLD:-6}"
+hold_grab="${HOLD_GRAB:-4}"
+enter_steps="${ENTER_STEPS:-300}"
+selection_grab="${SELECTION_GRAB:-3}"
 sizes="${SIZES:-1920x1080 2560x1440}"
 # The entry cell, the GameServer's F3 03.
 start_x=133
@@ -46,9 +56,6 @@ click() {
     xdotool mouseup 1
 }
 
-# The selection's clicks are for 1280 x 720; the layouts keep the 16:9 proportions, so they scale with W / 1280.
-scaled() { awk -v v="$1" -v w="$2" 'BEGIN { printf "%d", v * w / 1280 }'; }
-
 grab() { # picture, width, height
     ffmpeg -loglevel error -y -f x11grab -video_size "$2x$3" -i "$DISPLAY" -frames:v 1 "$1"
 }
@@ -70,19 +77,26 @@ run() { # mode (before|after), width, height, number
     printf '[Video]\nFontFile = "%s"\n' "$font" > "$log/client.ini"
     local spike=()
     if [ "$mode" = after ]; then
-        spike=(MURET_SPIKE_RMLUI=bar,inventory,chat,tooltip)
+        spike=(MURET_SPIKE_RMLUI=bar,inventory,chat,tooltip,login,selection)
     fi
-    env "${spike[@]}" MURET_SPIKE_AUTOENTER=1 MU_CLIENT_ACCOUNT=muret MU_CLIENT_PASSWORD=muret "$bin/main" --config "$log/client.ini" \
+    env "${spike[@]}" MURET_SPIKE_HOLD_LOGIN="$hold" MURET_SPIKE_AUTOENTER="$enter_steps" \
+        MU_CLIENT_ACCOUNT=muret MU_CLIENT_PASSWORD=muret "$bin/main" --config "$log/client.ini" \
         --data "$data" --host 127.0.0.1 --port "$port" --auto-login --pacing smooth --resolution "${width}x${height}" \
         --stats > "$log/main.log" 2>&1 &
     pids+=($!)
 
-    # The selection: MURET_SPIKE_AUTOENTER makes the scene enter with the first character about 3 s after the list.
+    # The login: AutoLogin waits $hold s before choosing the server (the server list shows) and again before sending the
+    # account (the account window shows); each picture is grabbed $hold_grab s into its hold.
+    wait_for "$log/main.log" "spike: holds the server choice" 90 || { tail -30 "$log/main.log"; cat "$log/server.log"; return 1; }
+    sleep "$hold_grab"
+    grab "$out/servers-$tag.png" "$width" "$height"
+    wait_for "$log/main.log" "spike: holds the account" 60 || { tail -30 "$log/main.log"; return 1; }
+    sleep "$hold_grab"
+    grab "$out/login-$tag.png" "$width" "$height"
+    # The selection: MURET_SPIKE_AUTOENTER makes the scene enter with the first character after $enter_steps steps.
     wait_for "$log/main.log" "la selección tiene" 90 || { tail -30 "$log/main.log"; cat "$log/server.log"; return 1; }
-    sleep 2
-    if [ "$mode" = before ]; then
-        grab "$out/select-$width.png" "$width" "$height"
-    fi
+    sleep "$selection_grab"
+    grab "$out/selection-$tag.png" "$width" "$height"
     wait_for "$log/server.log" "entering Lorencia" 60 || { tail -40 "$log/main.log"; cat "$log/server.log"; return 1; }
     sleep "$settle"
     if [ "$mode" = before ]; then
@@ -97,7 +111,7 @@ run() { # mode (before|after), width, height, number
         xdotool mousemove "$((width / 2))" "$((height / 4))"
         sleep 1.5
     fi
-    grab "$out/$tag.png" "$width" "$height"
+    grab "$out/game-$tag.png" "$width" "$height"
     # A few more seconds so --stats prints its frame costs for the game scene.
     sleep 4
     kill "${pids[@]}" 2>/dev/null || true
@@ -105,6 +119,8 @@ run() { # mode (before|after), width, height, number
     echo "== $tag: frame costs"
     grep -E '^(FPS|dibujo|etapas)' "$log/main.log" | tail -6 || true
     grep 'RmlUi spike' "$log/main.log" | tail -8 || true
+    echo "== $tag: RmlUi and warning lines of main.log (at most 40)"
+    grep -iE 'rml|RmlUi|warning' "$log/main.log" | head -40 || true
 }
 
 number=0
