@@ -166,7 +166,11 @@ std::unique_ptr<RmlSpike> RmlSpike::FromEnvironment(Platform::Sdl::Window& windo
     const bool bold =
         Rml::LoadFontFace((fonts / "AlegreyaSans-Bold.ttf").string(), false, Rml::Style::FontWeight::Bold);
     const bool serif = Rml::LoadFontFace((fonts / "Alegreya[wght].ttf").string());
-    log.Info("RmlUi spike: fonts medium {}, bold {}, serif {}", medium, bold, serif);
+    // Liberation Sans (Arial's metrics) for the classic tooltip, which matches the original's 12 px Arial.
+    const bool arial =
+        Rml::LoadFontFace((fonts / "LiberationSans-Regular.ttf").string(), false, Rml::Style::FontWeight::Normal) &&
+        Rml::LoadFontFace((fonts / "LiberationSans-Bold.ttf").string(), false, Rml::Style::FontWeight::Bold);
+    log.Info("RmlUi spike: fonts medium {}, bold {}, serif {}, arial {}", medium, bold, serif, arial);
 
     const std::vector<std::string> wanted = Split(value);
     for (const DocumentKind& kind : DocumentOrder)
