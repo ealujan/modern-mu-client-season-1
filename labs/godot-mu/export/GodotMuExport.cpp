@@ -32,6 +32,7 @@
 #include <string>
 #include <string_view>
 #include <system_error>
+#include <utility>
 #include <vector>
 
 namespace
@@ -187,7 +188,8 @@ std::optional<nlohmann::json> ExportObjects(const std::filesystem::path& dataRoo
                         {"angle", object.angle},
                         {"scale", object.scale}});
     }
-    return list;
+    // In place: nlohmann 3.12 can also convert a json to an optional, and GCC warns that the two compete.
+    return std::optional<nlohmann::json>{std::in_place, std::move(list)};
 }
 } // namespace
 
