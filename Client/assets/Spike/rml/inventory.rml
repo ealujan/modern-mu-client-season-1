@@ -1,0 +1,99 @@
+<rml>
+<head>
+<title>MuRet inventory</title>
+<link type="text/rcss" href="mu.rcss"/>
+</head>
+<body>
+  <!-- The I/V window of 0x5f2340 on the right edge (the original's Right canvas): the two halves of its back, the
+       equipment backgrounds, the 8 x 8 grid, the Zen line and the close button. The items in the slots and the grid are
+       3D models in the original: a later milestone, so every slot here is empty. -->
+  <div id="inventory" style="position:absolute; right:0dp; top:0dp; width:190dp; height:433dp;">
+  <img class="at" src="../art/item_back01.png" style="left:0dp; top:0dp; width:190dp; height:256dp;"/>
+  <img class="at" src="../art/item_back02.png" style="left:0dp; top:256dp; width:190dp; height:177dp;"/>
+    <div class="title" style="left:35dp; top:10dp; width:120dp;">Inventory</div>
+  <img class="at" src="../art/setitem.png" style="left:14dp; top:22dp; width:162dp; height:20dp;"/>
+    <div class="at set-label" style="left:14dp; top:25dp; width:162dp;">[Set]</div>
+  <img class="at" src="../art/item_fairy.png" style="left:15dp; top:46dp; width:40dp; height:40dp;"/>
+  <img class="at" src="../art/item_wing.png" style="left:115dp; top:46dp; width:60dp; height:40dp;"/>
+  <img class="at" src="../art/item_cap.png" style="left:75dp; top:46dp; width:40dp; height:40dp;"/>
+  <img class="at" src="../art/item_upper.png" style="left:75dp; top:89dp; width:40dp; height:60dp;"/>
+  <img class="at" src="../art/item_lower.png" style="left:75dp; top:152dp; width:40dp; height:40dp;"/>
+  <img class="at" src="../art/item_weapon01.png" style="left:15dp; top:89dp; width:40dp; height:60dp;"/>
+  <img class="at" src="../art/item_weapon02.png" style="left:134dp; top:89dp; width:40dp; height:60dp;"/>
+  <img class="at" src="../art/item_gloves.png" style="left:15dp; top:152dp; width:40dp; height:40dp;"/>
+  <img class="at" src="../art/item_boots.png" style="left:134dp; top:152dp; width:40dp; height:40dp;"/>
+  <img class="at" src="../art/item_necklace.png" style="left:55dp; top:89dp; width:20dp; height:20dp;"/>
+  <img class="at" src="../art/item_ring.png" style="left:55dp; top:152dp; width:20dp; height:20dp;"/>
+  <img class="at" src="../art/item_ring.png" style="left:115dp; top:152dp; width:20dp; height:20dp;"/>
+    <!-- The grid: 8 x 8 cells of 20 dp at (15, 200), all empty. -->
+  <img class="at" src="../art/item_box.png" style="left:15dp; top:200dp; width:20dp; height:20dp;"/>
+  <img class="at" src="../art/item_box.png" style="left:35dp; top:200dp; width:20dp; height:20dp;"/>
+  <img class="at" src="../art/item_box.png" style="left:55dp; top:200dp; width:20dp; height:20dp;"/>
+  <img class="at" src="../art/item_box.png" style="left:75dp; top:200dp; width:20dp; height:20dp;"/>
+  <img class="at" src="../art/item_box.png" style="left:95dp; top:200dp; width:20dp; height:20dp;"/>
+  <img class="at" src="../art/item_box.png" style="left:115dp; top:200dp; width:20dp; height:20dp;"/>
+  <img class="at" src="../art/item_box.png" style="left:135dp; top:200dp; width:20dp; height:20dp;"/>
+  <img class="at" src="../art/item_box.png" style="left:155dp; top:200dp; width:20dp; height:20dp;"/>
+  <img class="at" src="../art/item_box.png" style="left:15dp; top:220dp; width:20dp; height:20dp;"/>
+  <img class="at" src="../art/item_box.png" style="left:35dp; top:220dp; width:20dp; height:20dp;"/>
+  <img class="at" src="../art/item_box.png" style="left:55dp; top:220dp; width:20dp; height:20dp;"/>
+  <img class="at" src="../art/item_box.png" style="left:75dp; top:220dp; width:20dp; height:20dp;"/>
+  <img class="at" src="../art/item_box.png" style="left:95dp; top:220dp; width:20dp; height:20dp;"/>
+  <img class="at" src="../art/item_box.png" style="left:115dp; top:220dp; width:20dp; height:20dp;"/>
+  <img class="at" src="../art/item_box.png" style="left:135dp; top:220dp; width:20dp; height:20dp;"/>
+  <img class="at" src="../art/item_box.png" style="left:155dp; top:220dp; width:20dp; height:20dp;"/>
+  <img class="at" src="../art/item_box.png" style="left:15dp; top:240dp; width:20dp; height:20dp;"/>
+  <img class="at" src="../art/item_box.png" style="left:35dp; top:240dp; width:20dp; height:20dp;"/>
+  <img class="at" src="../art/item_box.png" style="left:55dp; top:240dp; width:20dp; height:20dp;"/>
+  <img class="at" src="../art/item_box.png" style="left:75dp; top:240dp; width:20dp; height:20dp;"/>
+  <img class="at" src="../art/item_box.png" style="left:95dp; top:240dp; width:20dp; height:20dp;"/>
+  <img class="at" src="../art/item_box.png" style="left:115dp; top:240dp; width:20dp; height:20dp;"/>
+  <img class="at" src="../art/item_box.png" style="left:135dp; top:240dp; width:20dp; height:20dp;"/>
+  <img class="at" src="../art/item_box.png" style="left:155dp; top:240dp; width:20dp; height:20dp;"/>
+  <img class="at" src="../art/item_box.png" style="left:15dp; top:260dp; width:20dp; height:20dp;"/>
+  <img class="at" src="../art/item_box.png" style="left:35dp; top:260dp; width:20dp; height:20dp;"/>
+  <img class="at" src="../art/item_box.png" style="left:55dp; top:260dp; width:20dp; height:20dp;"/>
+  <img class="at" src="../art/item_box.png" style="left:75dp; top:260dp; width:20dp; height:20dp;"/>
+  <img class="at" src="../art/item_box.png" style="left:95dp; top:260dp; width:20dp; height:20dp;"/>
+  <img class="at" src="../art/item_box.png" style="left:115dp; top:260dp; width:20dp; height:20dp;"/>
+  <img class="at" src="../art/item_box.png" style="left:135dp; top:260dp; width:20dp; height:20dp;"/>
+  <img class="at" src="../art/item_box.png" style="left:155dp; top:260dp; width:20dp; height:20dp;"/>
+  <img class="at" src="../art/item_box.png" style="left:15dp; top:280dp; width:20dp; height:20dp;"/>
+  <img class="at" src="../art/item_box.png" style="left:35dp; top:280dp; width:20dp; height:20dp;"/>
+  <img class="at" src="../art/item_box.png" style="left:55dp; top:280dp; width:20dp; height:20dp;"/>
+  <img class="at" src="../art/item_box.png" style="left:75dp; top:280dp; width:20dp; height:20dp;"/>
+  <img class="at" src="../art/item_box.png" style="left:95dp; top:280dp; width:20dp; height:20dp;"/>
+  <img class="at" src="../art/item_box.png" style="left:115dp; top:280dp; width:20dp; height:20dp;"/>
+  <img class="at" src="../art/item_box.png" style="left:135dp; top:280dp; width:20dp; height:20dp;"/>
+  <img class="at" src="../art/item_box.png" style="left:155dp; top:280dp; width:20dp; height:20dp;"/>
+  <img class="at" src="../art/item_box.png" style="left:15dp; top:300dp; width:20dp; height:20dp;"/>
+  <img class="at" src="../art/item_box.png" style="left:35dp; top:300dp; width:20dp; height:20dp;"/>
+  <img class="at" src="../art/item_box.png" style="left:55dp; top:300dp; width:20dp; height:20dp;"/>
+  <img class="at" src="../art/item_box.png" style="left:75dp; top:300dp; width:20dp; height:20dp;"/>
+  <img class="at" src="../art/item_box.png" style="left:95dp; top:300dp; width:20dp; height:20dp;"/>
+  <img class="at" src="../art/item_box.png" style="left:115dp; top:300dp; width:20dp; height:20dp;"/>
+  <img class="at" src="../art/item_box.png" style="left:135dp; top:300dp; width:20dp; height:20dp;"/>
+  <img class="at" src="../art/item_box.png" style="left:155dp; top:300dp; width:20dp; height:20dp;"/>
+  <img class="at" src="../art/item_box.png" style="left:15dp; top:320dp; width:20dp; height:20dp;"/>
+  <img class="at" src="../art/item_box.png" style="left:35dp; top:320dp; width:20dp; height:20dp;"/>
+  <img class="at" src="../art/item_box.png" style="left:55dp; top:320dp; width:20dp; height:20dp;"/>
+  <img class="at" src="../art/item_box.png" style="left:75dp; top:320dp; width:20dp; height:20dp;"/>
+  <img class="at" src="../art/item_box.png" style="left:95dp; top:320dp; width:20dp; height:20dp;"/>
+  <img class="at" src="../art/item_box.png" style="left:115dp; top:320dp; width:20dp; height:20dp;"/>
+  <img class="at" src="../art/item_box.png" style="left:135dp; top:320dp; width:20dp; height:20dp;"/>
+  <img class="at" src="../art/item_box.png" style="left:155dp; top:320dp; width:20dp; height:20dp;"/>
+  <img class="at" src="../art/item_box.png" style="left:15dp; top:340dp; width:20dp; height:20dp;"/>
+  <img class="at" src="../art/item_box.png" style="left:35dp; top:340dp; width:20dp; height:20dp;"/>
+  <img class="at" src="../art/item_box.png" style="left:55dp; top:340dp; width:20dp; height:20dp;"/>
+  <img class="at" src="../art/item_box.png" style="left:75dp; top:340dp; width:20dp; height:20dp;"/>
+  <img class="at" src="../art/item_box.png" style="left:95dp; top:340dp; width:20dp; height:20dp;"/>
+  <img class="at" src="../art/item_box.png" style="left:115dp; top:340dp; width:20dp; height:20dp;"/>
+  <img class="at" src="../art/item_box.png" style="left:135dp; top:340dp; width:20dp; height:20dp;"/>
+  <img class="at" src="../art/item_box.png" style="left:155dp; top:340dp; width:20dp; height:20dp;"/>
+  <img class="at" src="../art/item_money.png" style="left:50dp; top:368dp; width:113dp; height:18dp;"/>
+    <div class="num zen-label" style="left:20dp; top:371dp;">Zen</div>
+    <div class="num zen-amount" style="left:60dp; top:371dp;">1,234,567</div>
+  <img class="at" src="../art/exit_01.png" style="left:20dp; top:395dp; width:24dp; height:24dp;"/>
+  </div>
+</body>
+</rml>

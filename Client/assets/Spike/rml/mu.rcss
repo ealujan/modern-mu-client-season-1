@@ -1,0 +1,117 @@
+/* MuRet RmlUi spike (never merged): MU's look in HD. 1 dp = one unit of the original's 640 x 480 screen (the context's
+   density ratio is height / 480), so every number below is in the original's pixels. */
+
+@spritesheet orb-red-sheet { src: ../art/menu_red.png; orb-red: 0px 0px 212px 192px; }
+@spritesheet orb-red-empty-sheet { src: ../art/menu_red_empty.png; orb-red-empty: 0px 0px 212px 192px; }
+@spritesheet orb-blue-sheet { src: ../art/menu_blue.png; orb-blue: 0px 0px 212px 192px; }
+@spritesheet orb-blue-empty-sheet { src: ../art/menu_blue_empty.png; orb-blue-empty: 0px 0px 212px 192px; }
+@spritesheet ag-sheet { src: ../art/menu03_new_ag.png; ag: 0px 0px 60px 144px; }
+/* The tooltip frame, a gold double line on scratched black: the whole picture and the part that stretches. */
+@spritesheet frame-sheet
+{
+    src: ../art/message_box.png;
+    frame: 0px 0px 852px 256px;
+    frame-inner: 16px 16px 820px 224px;
+}
+
+body
+{
+    width: 100%;
+    height: 100%;
+    font-family: "Alegreya Sans";
+    font-size: 12dp;
+    color: #e6dfcd;
+}
+
+.at { position: absolute; display: block; }
+
+/* The numbers: Alegreya Sans Bold, a dark outline so they read on the stone and over the game. */
+.num
+{
+    position: absolute;
+    white-space: nowrap;
+    font-weight: bold;
+    font-size: 12dp;
+    line-height: 13dp;
+    color: #f3ecdc;
+    font-effect: outline(2px #000000);
+}
+.num.small { font-size: 10dp; line-height: 11dp; color: #a8a396; }
+.num.exp { font-size: 11dp; color: #ebd9a0; }
+.num.count { font-size: 11dp; color: #f3ecdc; }
+
+/* The bar. */
+progress.orb { position: absolute; display: block; width: 53dp; height: 48dp; }
+progress.orb.red { decorator: image(orb-red-empty); fill-image: orb-red; }
+progress.orb.blue { decorator: image(orb-blue-empty); fill-image: orb-blue; }
+progress.ag { position: absolute; display: block; width: 15dp; height: 36dp; fill-image: ag; }
+progress.xp { position: absolute; display: block; width: 198dp; height: 4dp; }
+progress.xp fill { decorator: vertical-gradient(#f6e08c #bf9530); }
+
+.hit { position: absolute; display: block; width: 24dp; height: 24dp; }
+.hit:hover { background-color: #ffe9a830; }
+
+/* The windows. */
+.title
+{
+    position: absolute;
+    text-align: center;
+    font-family: "Alegreya";
+    font-weight: bold;
+    font-size: 15dp;
+    line-height: 16dp;
+    color: #d9b45a;
+    font-effect: outline(2px #000000);
+}
+.zen-label { color: #ffdc96; }
+.zen-amount { color: #ff9600; }
+.set-label { font-size: 11dp; color: #8a867c; text-align: center; }
+
+/* The chat: smooth text with a soft shadow over a translucent background. */
+#chat
+{
+    position: absolute;
+    left: 0dp;
+    bottom: 54dp;
+    width: 280dp;
+    padding: 3dp 6dp;
+    background-color: #0000008c;
+}
+#chat .line
+{
+    display: block;
+    font-size: 12dp;
+    line-height: 14dp;
+    font-effect: shadow(1px 2px #000000d0);
+}
+.notice { color: #ffd77a; font-weight: bold; }
+.system { color: #8fd0ff; }
+.player { color: #f1ecdf; }
+.player .who { color: #ffffff; font-weight: bold; }
+
+/* The tooltip. */
+#tip
+{
+    position: absolute;
+    right: 196dp;
+    top: 72dp;
+    width: 156dp;
+    padding: 7dp 9dp 8dp 9dp;
+    decorator: ninepatch(frame, frame-inner, 4dp);
+}
+#tip .name
+{
+    display: block;
+    text-align: center;
+    font-family: "Alegreya";
+    font-weight: bold;
+    font-size: 15dp;
+    line-height: 17dp;
+    color: #d9b45a;
+    font-effect: outline(2px #000000);
+    margin-bottom: 4dp;
+}
+#tip .row { display: block; font-size: 11dp; line-height: 13dp; color: #b3aea1; }
+#tip .blue { color: #7fb4ff; }
+#tip .need { color: #d8c68e; }
+#tip .gap { display: block; height: 4dp; }

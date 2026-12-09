@@ -1,0 +1,36 @@
+<rml>
+<head>
+<title>MuRet bar</title>
+<link type="text/rcss" href="mu.rcss"/>
+</head>
+<body>
+  <!-- The bar of the original's 0x5a9290 and 0x5a9630, centered like its center canvas: 640 dp wide, 48 high, at the
+       bottom. Each child is at the place the ported bar draws it, relative to the strip (y 432). -->
+  <div id="bar" style="position:absolute; left:50%; margin-left:-320dp; bottom:0dp; width:640dp; height:48dp;">
+  <img class="at" src="../art/menu01_new.png" style="left:0dp; top:0dp; width:256dp; height:48dp;"/>
+  <img class="at" src="../art/menu02.png" style="left:256dp; top:0dp; width:128dp; height:48dp;"/>
+  <img class="at" src="../art/menu03_new.png" style="left:384dp; top:0dp; width:256dp; height:48dp;"/>
+    <!-- The orbs: life and mana at 60/60. progress direction="top" clips the gem from the bottom up, over its dim twin. -->
+    <progress class="orb red" direction="top" value="1" style="left:97dp; top:0dp;"/>
+    <progress class="orb blue" direction="top" value="1" style="left:489dp; top:0dp;"/>
+    <div class="num" style="left:100dp; top:34dp;">60</div>
+    <div class="num" style="left:540dp; top:34dp;">60</div>
+    <!-- The AG of a Dark Knight, 20/20. -->
+    <progress class="ag" direction="top" value="1" style="left:551dp; top:5dp;"/>
+    <div class="num" style="left:571dp; top:34dp;">20</div>
+    <!-- The hero's cell, in grey, at the left well. -->
+    <div class="num small" style="left:24dp; top:29dp;">133</div>
+    <div class="num small" style="left:48dp; top:29dp;">127</div>
+    <!-- The experience line (level 1: a bit of it) and its number. -->
+    <progress class="xp" direction="right" value="0.36" style="left:221dp; top:7dp;"/>
+    <div class="num exp" style="left:425dp; top:1dp;">0</div>
+    <!-- The potion slots Q, W and E (the strip has their letters). The counts are only here to see the numbers. -->
+    <div class="num count" style="left:226dp; top:14dp;">5</div>
+    <div class="num count" style="left:257dp; top:14dp;">2</div>
+    <!-- The party, character and inventory buttons are in the strip's art; these only light up under the mouse. -->
+    <div class="hit" style="left:348dp; top:20dp;"></div>
+    <div class="hit" style="left:379dp; top:20dp;"></div>
+    <div class="hit" style="left:410dp; top:20dp;"></div>
+  </div>
+</body>
+</rml>

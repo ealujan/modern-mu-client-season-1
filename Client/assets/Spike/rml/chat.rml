@@ -1,0 +1,14 @@
+<rml>
+<head>
+<title>MuRet chat</title>
+<link type="text/rcss" href="mu.rcss"/>
+</head>
+<body>
+  <!-- Three lines as the game shows them in Lorencia, bottom left above the bar. -->
+  <div id="chat">
+    <div class="line notice">Lorencia Bienvenido</div>
+    <div class="line system">[Sistema] Bienvenido a MuRet. Que disfrutes tu estancia.</div>
+    <div class="line player"><span class="who">Emanuel</span>: Hola, alguien para party en Noria?</div>
+  </div>
+</body>
+</rml>
