@@ -185,6 +185,91 @@ progress.xp fill { decorator: vertical-gradient(#f6e08c #bf9530); }
 .tooltip-modern .rule { display: block; height: 1dp; margin: 3dp 4dp 5dp 4dp; background-color: #d9b45a99; }
 .tooltip-modern .h { display: block; height: 5dp; }
 
+/* The second modern tooltip, after MuMain's modern theme (themes/modern/tokens.ini): blackened iron (#14150f to
+   #080907), a 1 dp bevel lit from the upper left (metal-highlight #96998e above and left, black below and right), an
+   inner iron line (#26271f), a raised header band with a faint gold rule (accent-gold #c49a3c), gold for the level
+   (accent-gold-hover #e2c16d), warm-neutral text (text-primary, text-secondary). MU's meanings stay: the name and the
+   options in the item blue, what the player lacks in red. Grooves (a black line over a faint light one) part the
+   sections. No box-shadow (the spike's renderer has no layers): the same stepped shadow as the first one. */
+#tip-v2 { position: absolute; display: block; right: 196dp; top: 88dp; width: 216dp; font-family: "Alegreya Sans"; }
+#tip-v2 .shadow { position: absolute; display: block; }
+#tip-v2 .s1 { left: 1dp; right: 1dp; top: 3dp; bottom: -3dp; background-color: #00000040; }
+#tip-v2 .s2 { left: 3dp; right: 3dp; top: 5dp; bottom: -6dp; background-color: #00000028; }
+#tip-v2 .s3 { left: 5dp; right: 5dp; top: 7dp; bottom: -9dp; background-color: #00000018; }
+#tip-v2 .frame
+{
+    position: relative;
+    display: block;
+    border-width: 1dp;
+    border-color: #96998e80 #000000e0 #000000e0 #96998e80;
+    border-radius: 2dp;
+    decorator: vertical-gradient(#14150ff2 #080907f5);
+}
+#tip-v2 .plate { display: block; border: 1dp #26271f; border-radius: 1dp; }
+#tip-v2 .head
+{
+    display: block;
+    padding: 6dp 9dp 5dp 10dp;
+    border-bottom: 1dp #c49a3c70;
+    decorator: vertical-gradient(#262720ff #121310ff);
+}
+#tip-v2 .head-row { display: flex; justify-content: space-between; align-items: center; }
+#tip-v2 .name
+{
+    font-family: "Alegreya";
+    font-weight: bold;
+    font-size: 16dp;
+    line-height: 18dp;
+    color: #8fbaff;
+    font-effect: shadow(1px 1px #000000);
+}
+#tip-v2 .level
+{
+    font-weight: bold;
+    font-size: 12dp;
+    line-height: 13dp;
+    color: #e2c16d;
+    padding: 1dp 4dp;
+    border: 1dp #6b6045;
+    border-radius: 1dp;
+    background-color: #1b1812;
+}
+#tip-v2 .kind { display: block; font-size: 11dp; line-height: 13dp; color: #8f8c80; }
+#tip-v2 .body { display: block; padding: 6dp 10dp 8dp 10dp; border-top: 1dp #000000c0; }
+#tip-v2 .row
+{
+    display: flex;
+    justify-content: space-between;
+    font-size: 12.5dp;
+    line-height: 16dp;
+    white-space: nowrap;
+    font-effect: shadow(1px 1px #000000);
+}
+#tip-v2 .k { color: #a9a598; }
+#tip-v2 .v { color: #ece6d6; font-weight: bold; }
+#tip-v2 .unmet .k { color: #d8735f; }
+#tip-v2 .unmet .v { color: #ff5b3a; }
+#tip-v2 .note { font-weight: normal; font-size: 11dp; color: #d8735f; margin-right: 5dp; }
+#tip-v2 .bar { display: block; height: 3dp; margin: 2dp 0dp 1dp 0dp; border: 1dp #000000; background-color: #1c1d17; }
+#tip-v2 .fill { display: block; height: 3dp; decorator: vertical-gradient(#e9cb78ff #a57c28ff); }
+#tip-v2 .groove { display: block; height: 0dp; margin: 6dp 0dp; border-top: 1dp #000000b0; border-bottom: 1dp #ffffff12; }
+#tip-v2 .classes { display: block; margin-top: 5dp; }
+#tip-v2 .chip
+{
+    display: inline-block;
+    font-size: 11dp;
+    line-height: 13dp;
+    padding: 0dp 5dp;
+    margin-right: 3dp;
+    border-width: 1dp;
+    border-radius: 1dp;
+}
+#tip-v2 .chip.yes { color: #e2c16d; border-color: #b48a32; background-color: #1f190d; }
+#tip-v2 .chip.no { color: #b5503f; border-color: #4f1f16; background-color: #150c0a; text-decoration: line-through; }
+#tip-v2 .options { display: block; padding-left: 7dp; border-left: 2dp #5f8fe0; }
+#tip-v2 .options .k { color: #8fbaff; }
+#tip-v2 .options .v { color: #b9d3ff; }
+
 /* The login: a button is a block with its art as the decorator. */
 .btn { position: absolute; display: block; }
 .ok { width: 54dp; height: 30dp; decorator: image(ok); }
