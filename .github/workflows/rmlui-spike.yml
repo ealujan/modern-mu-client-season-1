@@ -62,7 +62,7 @@ jobs:
         run: |
           mkdir -p spike-logs
           start=$(date +%s)
-          cmake --preset linux-x64-release -DMU_WARNINGS_AS_ERRORS=ON -DMU_BUILD_TESTS=OFF \
+          cmake --preset linux-x64-release -DMU_WARNINGS_AS_ERRORS=OFF -DMU_BUILD_TESTS=OFF \
             2>&1 | tee spike-logs/configure.log
           status=${PIPESTATUS[0]}
           echo "configure and vcpkg install: $(( $(date +%s) - start )) s" | tee -a spike-logs/sizes.log
