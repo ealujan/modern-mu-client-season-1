@@ -199,7 +199,8 @@ void GlFrameTarget::CollectGpuQueries()
         ++m_counts.gpuTimedFrames;
         if constexpr (Diagnostics::ProfilerEnabled)
         {
-            MU_PROFILE_PLOT("gpu ms", std::chrono::duration<double, std::milli>(time).count());
+            // The parentheses keep the template's comma inside one macro argument.
+            MU_PROFILE_PLOT("gpu ms", (std::chrono::duration<double, std::milli>(time).count()));
         }
     }
 }
