@@ -4,8 +4,11 @@
 <link type="text/rcss" href="mu.rcss"/>
 </head>
 <body>
-  <!-- The tooltip of an item over the inventory, twice with the same lines: the original's (classic) and a modern one in
-       its style. The item: a Katana +3 with Skill, Luck and +4 Additional Damage in the first column of the grid, row
+  <!-- The tooltip of an item over the inventory, twice: on the left the first modern one (the original's lines in a
+       gold frame, the one Emanuel chose over the classic copy), and beside the inventory the second, in the spirit of
+       MuMain's modern theme (sven-n/MuMain, themes/modern: blackened iron, a bevel lit from the upper left, gold for
+       emphasis, sharp corners): the same item read as a modern game shows it, with a header, label and value rows, a
+       durability bar, the classes as chips and the options behind a blue rail. The item: a Katana +3 with Skill, Luck and +4 Additional Damage in the first column of the grid, row
        5 (x 465, y 280), worn by a Dark Knight. The rule of 0x5b2aa0 and 0x5b8020: the box is centered on the item's
        middle (x 475) with its bottom at the item's top (y 280), and 13 lines and 5 half lines of 12 * 1.1 dp are 204
        dp, so its top is 76.
@@ -13,29 +16,6 @@
        is Spanish with some English texts left) and Item.bmd and Skill.bmd (Katana 16~26, attack speed 35, durability
        27 of 30 with +3, Lunge mana 9): "h" is a half line (the original's "\n"), the color is the 0x5af090 table.
        Each box fits its longest line: an inline-block inside a row as wide as the room it may take. -->
-  <div id="tip-classic" class="tooltip-row">
-    <div class="tooltip-classic">
-      <div class="h"></div>
-      <div class="l c-blue b">Katana +3</div>
-      <div class="h"></div>
-      <div class="l c-white">Arma de una mano: 25 ~ 35</div>
-      <div class="l c-white">Velocidad de ataque: 35</div>
-      <div class="l c-white">Durabilidad: 27</div>
-      <div class="l c-white">Fuerza requerida : 85</div>
-      <div class="l c-red">Agilidad requerida : 50</div>
-      <div class="l c-red">(faltando 5)</div>
-      <div class="h"></div>
-      <div class="l c-red">No puede ser usado por Dark Wizard</div>
-      <div class="l c-red">No puede ser usado por Elf</div>
-      <div class="h"></div>
-      <div class="l c-blue">Lunge skill (Mana:9)</div>
-      <div class="l c-blue">Suerte (Oportunidad de éxito con Soul: + 25)</div>
-      <div class="l c-blue">Suerte (Daño Critico +5%)</div>
-      <div class="l c-blue">Daño adicional</div>
-      <div class="h"></div>
-    </div>
-  </div>
-
   <div id="tip-modern" class="tooltip-row">
     <div class="tooltip-modern">
       <div class="shadow s1"></div>
@@ -62,6 +42,39 @@
         <div class="l c-blue">Suerte (Oportunidad de éxito con Soul: + 25)</div>
         <div class="l c-blue">Suerte (Daño Critico +5%)</div>
         <div class="l c-blue">Daño adicional</div>
+      </div>
+    </div>
+  </div>
+  <!-- The second modern tooltip, against the inventory's left edge (190 dp wide on the right canvas, so its right edge
+       is 196 dp from the screen's right), near the item's row. Same item: Katana +3, Skill, Luck, +4 Additional
+       Damage, durability 27 of 30, a Dark Knight with 5 agility missing. -->
+  <div id="tip-v2">
+    <div class="shadow s1"></div>
+    <div class="shadow s2"></div>
+    <div class="shadow s3"></div>
+    <div class="frame">
+      <div class="plate">
+        <div class="head">
+          <div class="head-row"><span class="name">Katana</span><span class="level">+3</span></div>
+          <div class="kind">Espada de una mano</div>
+        </div>
+        <div class="body">
+          <div class="row"><span class="k">Daño</span><span class="v">25 – 35</span></div>
+          <div class="row"><span class="k">Velocidad de ataque</span><span class="v">35</span></div>
+          <div class="row"><span class="k">Durabilidad</span><span class="v">27 / 30</span></div>
+          <div class="bar"><div class="fill" style="width: 90%;"></div></div>
+          <div class="groove"></div>
+          <div class="row"><span class="k">Fuerza requerida</span><span class="v">85</span></div>
+          <div class="row unmet"><span class="k">Agilidad requerida</span><span class="v"><span class="note">faltan 5</span>50</span></div>
+          <div class="classes"><span class="chip yes">Dark Knight</span><span class="chip no">Dark Wizard</span><span class="chip no">Elf</span></div>
+          <div class="groove"></div>
+          <div class="options">
+            <div class="row"><span class="k">Habilidad Lunge</span><span class="v">9 de maná</span></div>
+            <div class="row"><span class="k">Suerte, éxito con Soul</span><span class="v">+25 %</span></div>
+            <div class="row"><span class="k">Suerte, daño crítico</span><span class="v">+5 %</span></div>
+            <div class="row"><span class="k">Daño adicional</span><span class="v">+4</span></div>
+          </div>
+        </div>
       </div>
     </div>
   </div>
