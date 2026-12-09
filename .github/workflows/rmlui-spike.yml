@@ -6,6 +6,11 @@ name: RmlUi spike
 on:
   push:
     branches: [claude/spike-rmlui]
+    paths-ignore:
+      - labs/godot-mu/scripts/capture_catalog.sh
+      - labs/godot-mu/scripts/catalog_sheet.py
+      - labs/godot-mu/muret/FakeLorenciaServer.cpp
+      - .github/workflows/interface-catalog.yml
   workflow_dispatch:
 
 permissions:
