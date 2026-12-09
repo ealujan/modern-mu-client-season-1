@@ -15,6 +15,7 @@
 #include "client/crashpad_client.h"
 #include "client/crashpad_info.h"
 #include "client/settings.h"
+#include "util/misc/metrics.h"
 #include "util/misc/tri_state.h"
 
 #include <algorithm>
@@ -110,6 +111,22 @@ std::vector<crashpad::CrashReportDatabase::Report> ReportsOf(crashpad::CrashRepo
     return pending;
 }
 
+// Gives up on every report still waiting to be sent: a report left by an earlier run (a local one, a login scene's, an
+// --auto-login run's) must never go out with the permission of this one. Only a crash after this call can be uploaded.
+void SkipThePendingReports(crashpad::CrashReportDatabase& database)
+{
+    std::vector<crashpad::CrashReportDatabase::Report> pending;
+    if (database.GetPendingReports(&pending) != crashpad::CrashReportDatabase::kNoError)
+    {
+        return;
+    }
+    for (const crashpad::CrashReportDatabase::Report& report : pending)
+    {
+        static_cast<void>(
+            database.SkipReportUpload(report.uuid, crashpad::Metrics::CrashSkippedReason::kUploadsDisabled));
+    }
+}
+
 // The minidumps made since the previous start, oldest first; then `last-start` is now. A crash in the second the
 // previous run started in still counts, and the file moves past the newest one named, so a second start names none.
 std::vector<std::filesystem::path> NameTheCrashes(crashpad::CrashReportDatabase& database,
@@ -170,6 +187,8 @@ CrashpadReporter::Start(const Diagnostics::CrashReportSettings& settings, const 
     // No memory a stack points to goes into a report, so a password somewhere on the heap cannot.
     crashpad::CrashpadInfo::GetCrashpadInfo()->set_gather_indirectly_referenced_memory(crashpad::TriState::kDisabled,
                                                                                        0);
+    // The handler's first scan must find nothing from an earlier run, whatever AllowSending says later.
+    SkipThePendingReports(*crashpad->database);
     std::vector<base::FilePath> attachments;
     std::ranges::transform(settings.attachments, std::back_inserter(attachments), ToCrashpad);
     const bool mayUpload = MayUpload(settings);
@@ -281,10 +300,7 @@ std::unique_ptr<CrashpadReporter> StartCrashReports(const App::Startup& startup,
                                               .version = VersionOf(),
                                               .attachments = {logPath},
                                               .autoLogin = startup.commandLine.autoLogin};
-    if (WriteText(settingsPath, SettingsText(config)))
-    {
-        settings.attachments.push_back(settingsPath);
-    }
+    settings.attachments.push_back(settingsPath);
     if (settings.mode == Diagnostics::CrashReportMode::Send && settings.uploadUrl.empty())
     {
         log.Warning("[Diagnostics] CrashReports is send, but CrashUploadUrl is not set: the reports stay local");
@@ -300,6 +316,11 @@ std::unique_ptr<CrashpadReporter> StartCrashReports(const App::Startup& startup,
         return nullptr;
     }
     std::unique_ptr<CrashpadReporter> started = std::move(reporter).Value();
+    // Written only once the reporter runs; the handler reads the attachment when a crash happens, not before.
+    if (!WriteText(settingsPath, SettingsText(config)))
+    {
+        log.Warning("cannot write {}: the reports go without the settings", Core::PathText(settingsPath));
+    }
     for (const std::filesystem::path& crash : started->CrashesSinceLastStart())
     {
         log.Warning("the last run crashed: its report is {}", Core::PathText(crash));

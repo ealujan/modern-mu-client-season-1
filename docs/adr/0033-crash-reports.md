@@ -43,11 +43,15 @@ ships beside `main` now includes Crashpad's handler.
    - A crash in the login scene is kept locally and never sent, whatever the setting: `GameClient` tells the reporter
      `AllowSending(scene != Login)` each time it makes a scene, and the reporter starts with sending not allowed.
    - A run with `--auto-login` never sends: its password comes from the environment, which a minidump can hold.
+   - Only a crash of this run can be uploaded: `CrashpadReporter::Start` gives up every report still pending in the
+     database (`SkipReportUpload`) before it starts the handler. A report left by a `local` run, a `send` run without a
+     URL or an `--auto-login` run has no handler with a URL to send it, and would otherwise wait for a later `send` run
+     whose handler scans after `AllowSending(true)`.
    - The account is neither attached nor annotated. The attachments are the session log and `Crashes/settings.txt`,
      which the client writes at start with the `[Video]` and `[Diagnostics]` values and no path of the player's.
    A death test crashes a child that has logged in with a known password and checks that its bytes (ASCII and UTF-16)
-   are in no file under the reports folder and in no upload; another checks that a login crash and an `--auto-login`
-   crash upload nothing.
+   are in no file under the reports folder and in no upload; others check that a login crash, an `--auto-login`
+   crash and a crash left by an earlier run upload nothing (no connection reaches the listener).
 5. **Where it lives.** `Diagnostics::ICrashReporter`, `CrashReportSettings` and `BugSplatDatabaseOf` are in
    `engine/Diagnostics` (layer 1), with no library behind them. The Crashpad adapter is `app/CrashReports`, its own
    static library, linked by `Main` and its tests alone, so no other binary sees Crashpad's headers. `main.cpp` starts
@@ -70,6 +74,16 @@ ships beside `main` now includes Crashpad's handler.
 - **The upload is compressed by default.** The handler gzips what it sends, so the test that reads the request body
   for the password proves little by itself; the minidumps under the folder, which are the same bytes uncompressed, are
   what it reads too.
-- **Risks:** the crashed process's own memory (its stack) is in the dump, so a password that lives in a stack buffer
-  at the crash would be in it: the wipe, the empty field and the login-scene rule exist for that, and the death test is
-  how it is checked.
+- **Risks, said plainly.** The wipe, the empty field and the login-scene rule shrink what a crash after the login can
+  find; they do not make the process memory free of the password. What stays:
+  - Copies that are not wiped: the short (SSO) strings the compiler leaves behind when `LoginWindow::Send` moves the
+    account and password out, and the `std::optional<LoginRequest>` that `Step` returns, hold the bytes inline until
+    their stack slot is reused; `Credential`'s `CredentialField` and the `PacketWriter` buffer in `Login.cpp` hold the
+    password under XOR3, MU's fixed public XOR, which is not protection. They are `const` or owned by code that does not
+    know it holds a secret, and none was cheap to wipe, so none is.
+  - `gather_indirectly_referenced_memory = kDisabled` leaves out the heap a stack pointer reaches, but Crashpad still
+    captures a window of memory around each register's value whatever that setting says, and the crashed thread's stack
+    whole. "No indirectly referenced memory" does not mean "no memory near the stack".
+  - The crashed process's own stack is in the dump: a password in a stack buffer at the crash would be in it. The death
+    test checks one known password in the minidumps and the upload; it proves the cases it covers, not every layout.
+  - A crash in the login scene stays local, so the window where the password is typed is the one never uploaded.

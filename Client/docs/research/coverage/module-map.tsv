@@ -101,8 +101,8 @@ engine/Core/Ascii.cpp	28	engine/Core	engine/Core	high	engine or protocol layer, 
 engine/Core/Ascii.h	22	engine/Core	engine/Core	high	engine or protocol layer, no game state
 engine/Core/ByteReader.cpp	89	engine/Core	engine/Core	high	engine or protocol layer, no game state
 engine/Core/ByteReader.h	53	engine/Core	engine/Core	high	engine or protocol layer, no game state
-engine/Diagnostics/Crc32.cpp	50	engine/Diagnostics	engine/Diagnostics	high	the crash handler: process and system, not the core (2026-11-21 review)
-engine/Diagnostics/Crc32.h	25	engine/Diagnostics	engine/Diagnostics	high	the crash handler: process and system, not the core (2026-11-21 review)
+engine/Diagnostics/Crc32.cpp	50	engine/Diagnostics	engine/Diagnostics	high	the CRC-32 the tests use for their digests: a checksum of bytes, not the core (2026-11-21 review)
+engine/Diagnostics/Crc32.h	25	engine/Diagnostics	engine/Diagnostics	high	the CRC-32 the tests use for their digests: a checksum of bytes, not the core (2026-11-21 review)
 engine/Diagnostics/Profiler.h	46	engine/Diagnostics	engine/Diagnostics	high	Tracy's zones, behind MURET_PROFILER
 engine/Core/Environment.cpp	48	engine/Core	engine/Core	high	engine or protocol layer, no game state
 engine/Core/Environment.h	14	engine/Core	engine/Core	high	engine or protocol layer, no game state

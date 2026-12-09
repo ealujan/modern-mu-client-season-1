@@ -42,7 +42,7 @@
 //   Path = muret-client.log
 //   [Diagnostics]
 //   CrashReports = local        ; off (no handler), local (reports stay in the Crashes folder) or send (also uploaded)
-//   CrashUploadUrl = https://...; where send uploads to; a BugSplat URL also names its database; empty: no upload
+//   CrashUploadUrl = https://... ; where send uploads to; a BugSplat URL also names its database; empty: no upload
 //   [Math]
 //   Trigonometry = x87          ; x87 (the CPU's FSIN, FCOS and FPATAN, like the original; the default on x86 and x64)
 //                               ; or model (the exact ones of ADR 0014: slower, the same bits on every CPU)

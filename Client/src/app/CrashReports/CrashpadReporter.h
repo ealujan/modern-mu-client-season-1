@@ -26,7 +26,8 @@ class CrashpadReporter final : public Diagnostics::ICrashReporter
 {
 public:
     // Starts `handler` for this process, with the reports in `settings.folder`. An error if the mode is Off, the
-    // handler is missing or Crashpad cannot start. Nothing is uploaded until AllowSending(true), and then only in
+    // handler is missing or Crashpad cannot start. The reports an earlier run left waiting are given up first, so
+    // only a crash of this run can ever be uploaded. Nothing is uploaded until AllowSending(true), and then only in
     // Send mode, with an upload URL and without autoLogin.
     [[nodiscard]] static Core::Expected<std::unique_ptr<CrashpadReporter>, std::string>
     Start(const Diagnostics::CrashReportSettings& settings, const std::filesystem::path& handler);

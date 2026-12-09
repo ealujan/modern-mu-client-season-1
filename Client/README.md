@@ -409,7 +409,7 @@ Path = muret-client.log
 
 [Diagnostics]
 CrashReports = local     ; off (sin manejador), local (los reportes quedan en Crashes\) o send (también se suben)
-CrashUploadUrl =         ; adónde sube send, https://...; vacío: no se sube nada
+; CrashUploadUrl = https://midb.bugsplat.com/ ; adónde sube send (https://); sin la línea, no se sube nada
 ```
 
 | Clave | Por defecto | Qué es |
