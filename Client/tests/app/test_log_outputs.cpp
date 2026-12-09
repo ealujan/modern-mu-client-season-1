@@ -34,7 +34,7 @@ TEST(LogOutputsTest, ALineGoesToStderrAndToTheFile)
     const std::filesystem::path path = folder.Path() / "muret-client.log";
     RecordingSink errors;
     {
-        LogOutputs outputs(errors, path, nullptr);
+        LogOutputs outputs(errors, path);
         outputs.Log().Info("MuRet Client arranca");
     }
 
@@ -51,7 +51,7 @@ TEST(LogOutputsTest, AFileThatDoesNotOpenLeavesOnlyStderrWithAWarning)
     std::ofstream(blocker) << "x";
     RecordingSink errors;
 
-    LogOutputs outputs(errors, blocker / "muret-client.log", nullptr);
+    LogOutputs outputs(errors, blocker / "muret-client.log");
     outputs.Log().Info("sigue");
 
     ASSERT_EQ(errors.lines.size(), 2u);

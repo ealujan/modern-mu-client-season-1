@@ -7,6 +7,10 @@ if(MURET_PROFILER)
     list(APPEND VCPKG_MANIFEST_FEATURES profiler)
 endif()
 
+# The commit a build comes from: the first 12 characters go in a crash report's version (ADR 0033). A release build
+# passes it (-DMU_BUILD_COMMIT=$GITHUB_SHA); a local one is "local".
+set(MU_BUILD_COMMIT "local" CACHE STRING "The commit the build comes from, for the crash reports' version")
+
 project(MuRet
     VERSION 0.1.0
     DESCRIPTION "Servidores y cliente de MU Online 1.02 reescritos en C++20"

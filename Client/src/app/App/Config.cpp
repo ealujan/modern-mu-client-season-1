@@ -2,6 +2,7 @@
 
 #include "App/CommandLine.h"
 #include "App/ConfigError.h"
+#include "Diagnostics/CrashReporter.h"
 #include "Kernel/LoopTiming.h"
 #include "Math/X87Trigonometry.h"
 #include "Platform/DisplayMode.h"
@@ -57,6 +58,8 @@ enum class Key : std::uint8_t
     LoginId,
     LogPath,
     MathTrigonometry,
+    DiagnosticsCrashReports,
+    DiagnosticsCrashUploadUrl,
 };
 
 struct KnownKey
@@ -83,6 +86,8 @@ constexpr std::array KnownKeys = {
     KnownKey{"Login", "ID", Key::LoginId},
     KnownKey{"Log", "Path", Key::LogPath},
     KnownKey{"Math", "Trigonometry", Key::MathTrigonometry},
+    KnownKey{"Diagnostics", "CrashReports", Key::DiagnosticsCrashReports},
+    KnownKey{"Diagnostics", "CrashUploadUrl", Key::DiagnosticsCrashUploadUrl},
 };
 
 bool IsBlank(char c)
@@ -265,6 +270,40 @@ Core::Expected<Ui::BarDragons, std::string> ParseBarDragons(std::string_view val
     return Unexpected(std::string("tiene que ser auto, shown o hidden"));
 }
 
+Core::Expected<Diagnostics::CrashReportMode, std::string> ParseCrashReports(std::string_view value)
+{
+    if (EqualsIgnoringAsciiCase(value, "off"))
+    {
+        return Diagnostics::CrashReportMode::Off;
+    }
+    if (EqualsIgnoringAsciiCase(value, "local"))
+    {
+        return Diagnostics::CrashReportMode::Local;
+    }
+    if (EqualsIgnoringAsciiCase(value, "send"))
+    {
+        return Diagnostics::CrashReportMode::Send;
+    }
+    return Unexpected(std::string("it has to be off, local or send"));
+}
+
+constexpr std::string_view HttpsPrefix = "https://";
+
+// An upload goes over https only. The scheme is case-insensitive; the rest is kept as it is.
+Core::Expected<std::string, std::string> ParseUploadUrl(std::string_view value)
+{
+    const std::string_view url = WithoutQuotes(value);
+    if (url.size() <= HttpsPrefix.size() || !EqualsIgnoringAsciiCase(url.substr(0, HttpsPrefix.size()), HttpsPrefix))
+    {
+        return Unexpected(std::string("it has to start with https://"));
+    }
+    if (std::ranges::any_of(url, [](char c) { return IsControl(c) || IsBlank(c); }))
+    {
+        return Unexpected(std::string("the URL cannot have spaces or control characters"));
+    }
+    return std::string(url);
+}
+
 // The file is UTF-8, and path(std::string) on Windows reads the ANSI code page: a folder with a non-ASCII letter
 // would come out wrong. Core::PathFromUtf8 reads it as UTF-8 and rejects text that is not.
 Core::Expected<std::filesystem::path, std::string> ParsePath(std::string_view value)
@@ -378,6 +417,11 @@ std::optional<std::string> Store(ClientConfig& config, Key key, std::string_view
     case Key::AudioMusicOnOff:
         return StoreParsed(value, ParseOnOff, [&](bool enabled)
                            { (key == Key::AudioSoundOnOff ? config.soundOnOff : config.musicOnOff) = enabled; });
+    case Key::DiagnosticsCrashReports:
+        return StoreParsed(value, ParseCrashReports,
+                           [&](Diagnostics::CrashReportMode mode) { config.crashReports = mode; });
+    case Key::DiagnosticsCrashUploadUrl:
+        return StoreParsed(value, ParseUploadUrl, [&](std::string url) { config.crashUploadUrl = std::move(url); });
     case Key::LoginId:
         return StoreParsed(value, ParseSavedAccount,
                            [&](std::string account) { config.savedAccount = std::move(account); });

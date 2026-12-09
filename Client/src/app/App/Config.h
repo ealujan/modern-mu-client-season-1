@@ -2,6 +2,7 @@
 
 #include "App/CommandLine.h"
 #include "App/ConfigError.h"
+#include "Diagnostics/CrashReporter.h"
 #include "Math/X87Trigonometry.h"
 #include "FrontEnd/ServerAddress.h"
 #include "Platform/DisplayMode.h"
@@ -39,15 +40,18 @@
 //   ID = cuenta                 ; the saved account the login starts with (the registry's ID, 0x4b928c)
 //   [Log]
 //   Path = muret-client.log
+//   [Diagnostics]
+//   CrashReports = local        ; off (no handler), local (reports stay in the Crashes folder) or send (also uploaded)
+//   CrashUploadUrl = https://...; where send uploads to; a BugSplat URL also names its database; empty: no upload
 //   [Math]
 //   Trigonometry = x87          ; x87 (the CPU's FSIN, FCOS and FPATAN, like the original; the default on x86 and x64)
 //                               ; or model (the exact ones of ADR 0014: slower, the same bits on every CPU)
 //
-// Sections, keys and the DisplayMode, VSync, BarDragons and Trigonometry values are case-insensitive. A `;` at
-// the start of a line, or after a space, starts a comment; `#` is not a comment, and a line that starts with `#` is an
-// error. The UTF-8 BOM and the Windows line end are accepted. A pair of double quotes around a path or the host is
-// stripped (what Explorer's "Copy as path" gives); a lone quote stays part of the value. Errors, naming their line: a
-// line that is neither `[Section]` nor `Key = value`, a section or key that does not exist, a repeated key or one
+// Sections, keys and the DisplayMode, VSync, BarDragons, Trigonometry and CrashReports values are case-insensitive. A
+// `;` at the start of a line, or after a space, starts a comment; `#` is not a comment, and a line that starts with `#`
+// is an error. The UTF-8 BOM and the Windows line end are accepted. A pair of double quotes around a path or the host
+// is stripped (what Explorer's "Copy as path" gives); a lone quote stays part of the value. Errors, naming their line:
+// a line that is neither `[Section]` nor `Key = value`, a section or key that does not exist, a repeated key or one
 // without a value, a value that cannot be read, a \r without \n, a path with control characters or that is not UTF-8, a
 // host that is not visible ASCII (ParseHost), and a saved account that is not UTF-8, has control characters or passes
 // FrontEnd::MaxCredentialBytes in the code page.
@@ -104,6 +108,10 @@ struct ClientConfig
     // [Math] Trigonometry: x87 where the build has it. X87 in a build without it is an error.
     Math::TrigonometrySource trigonometry =
         Math::HasX87Trigonometry() ? Math::TrigonometrySource::X87 : Math::TrigonometrySource::Model;
+    // [Diagnostics] CrashReports (ADR 0033).
+    Diagnostics::CrashReportMode crashReports = Diagnostics::CrashReportMode::Local;
+    // [Diagnostics] CrashUploadUrl, which starts with https://. Empty: not given, and `send` uploads nothing.
+    std::string crashUploadUrl;
 };
 
 // Does not open the file or check that the paths exist: Resolve does. The first error stops it.

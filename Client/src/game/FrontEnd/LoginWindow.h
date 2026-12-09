@@ -47,7 +47,8 @@ enum class LoginFocus : std::uint8_t
 };
 
 // What the player asked for in a step. The window is already closed: the sender closes the top one before
-// checking the fields (0x641bf0). Nothing but the build writes the fields: they keep what they had.
+// checking the fields (0x641bf0). Nothing but the build writes the fields: they keep what they had, except that a
+// Submit takes the password out of its field.
 struct LoginRequest
 {
     enum class Kind : std::uint8_t
@@ -97,8 +98,8 @@ public:
     // and EM_SETSEL(0, −1), all of it selected.
     void FocusOn(LoginFocus focus);
     // Closes from outside (the scene, when the session stops waiting for the account or leaves). The fields stay:
-    // the show (0x641830), the sender (0x641bf0) and the cancel (0x642810) only read them, and the password is
-    // there until the next build.
+    // the show (0x641830) and the cancel (0x642810) only read them. The sender (0x641bf0) leaves the password empty
+    // once it hands it over, which the original does not (ADR 0033); the account stays.
     void Close() override;
     [[nodiscard]] bool IsOpen() const override;
     // The window (`window` of LayoutLogin).

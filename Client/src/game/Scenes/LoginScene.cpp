@@ -1465,12 +1465,12 @@ void LoginScene::OnServerClick(const FrontEnd::ServerClick& click)
     }
 }
 
-void LoginScene::OnLoginRequest(const FrontEnd::LoginRequest& request)
+void LoginScene::OnLoginRequest(FrontEnd::LoginRequest& request)
 {
     switch (request.kind)
     {
     case FrontEnd::LoginRequest::Kind::Submit:
-        m_session->SubmitCredentials(request.credentials);
+        m_session->SubmitCredentials(std::move(request.credentials));
         AddTheMessage(CheckingAccountText);
         AddTheMessage(WaitAgainText);
         return;
@@ -1666,8 +1666,7 @@ void LoginScene::StepTheWindow(Ui::NewUiWindow& window, Ui::NewUiTurn turn, cons
     }
     else if (&window == &m_login)
     {
-        if (const std::optional<FrontEnd::LoginRequest> request =
-                m_login.Step(input, screen, turn, m_context.clipboard))
+        if (std::optional<FrontEnd::LoginRequest> request = m_login.Step(input, screen, turn, m_context.clipboard))
         {
             OnLoginRequest(*request);
         }

@@ -14,7 +14,7 @@ Release (the default) or Debug.
 Builds every target and runs the tests with CTest. Without it, only main.exe is built.
 
 .PARAMETER Package
-Copies main.exe, its DLLs, a muret-client.ini and the Data folder to build\package\<name>\ and zips it.
+Copies main.exe, its DLLs, crashpad_handler.exe, a muret-client.ini and the Data folder to build\package\<name>\ and zips it.
 
 .PARAMETER NoData
 With -Package, leaves Client\assets\Data out: main.exe then looks for a Data folder beside it.
@@ -243,6 +243,7 @@ function Copy-WithImports([string]$Dir) {
     }
     $exe = Join-Path $BinDir 'main.exe'
     Copy-Item $exe $Dir
+    Copy-Item (Join-Path $BinDir 'crashpad_handler.exe') $Dir
     $copied = @{}
     $queue = @($exe)
     while ($queue.Count -gt 0) {

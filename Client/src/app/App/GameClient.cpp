@@ -10,6 +10,7 @@
 #include "Core/Expected.h"
 #include "Core/IClock.h"
 #include "Core/Log.h"
+#include "Diagnostics/CrashReporter.h"
 #include "Crt/CrtRandom.h"
 #include "Input/Key.h"
 #include "Render/Frame/SceneCanvas.h"
@@ -282,8 +283,14 @@ Session::ServerSession* GameClient::MutableSession()
     return m_online ? &m_online->session : nullptr;
 }
 
+// Before the scene exists, so a crash while the login holds the password is never allowed to send; the scene before it
+// is already gone. The first call is Start's.
 std::unique_ptr<Scenes::IScene> GameClient::MakeScene(Kernel::SceneId id)
 {
+    if (m_options.crashReporter != nullptr)
+    {
+        m_options.crashReporter->AllowSending(id != Kernel::SceneId::Login);
+    }
     Session::ServerSession* session = MutableSession();
     switch (id)
     {

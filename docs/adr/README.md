@@ -129,3 +129,4 @@ Numbers 0023 to 0025 are taken by open branches (the refactor's module architect
 | ADR | Title | Status |
 | --- | --- | --- |
 | [0032](0032-no-original-mode.md) | No original mode: the client is modern by default and only | accepted, decided by Emanuel (2026-12-08); amends [0005](0005-ritmo-del-bucle.md), [0030](0030-sixty-fps-and-original-pace.md) and [0031](0031-screen-layouts.md) |
+| [0033](0033-crash-reports.md) | Crash reports: Crashpad and BugSplat, with the password kept out | accepted as the engine upgrade's P2 (2026-12-08); carries out [0032](0032-no-original-mode.md) Decision 5 and amends [0028](0028-shared-library-modules.md) |

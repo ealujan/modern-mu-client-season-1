@@ -101,27 +101,9 @@ engine/Core/Ascii.cpp	28	engine/Core	engine/Core	high	engine or protocol layer, 
 engine/Core/Ascii.h	22	engine/Core	engine/Core	high	engine or protocol layer, no game state
 engine/Core/ByteReader.cpp	89	engine/Core	engine/Core	high	engine or protocol layer, no game state
 engine/Core/ByteReader.h	53	engine/Core	engine/Core	high	engine or protocol layer, no game state
-engine/Diagnostics/CrashDump.cpp	177	engine/Diagnostics	engine/Diagnostics	high	the crash handler: process and system, not the core (2026-11-21 review)
-engine/Diagnostics/CrashDump.h	30	engine/Diagnostics	engine/Diagnostics	high	the crash handler: process and system, not the core (2026-11-21 review)
-engine/Diagnostics/CrashFrames.cpp	88	engine/Diagnostics	engine/Diagnostics	high	the crash handler: process and system, not the core (2026-11-21 review)
-engine/Diagnostics/CrashFrames.h	25	engine/Diagnostics	engine/Diagnostics	high	the crash handler: process and system, not the core (2026-11-21 review)
-engine/Diagnostics/CrashHandler.cpp	962	engine/Diagnostics	engine/Diagnostics	high	the crash handler: process and system, not the core (2026-11-21 review)
-engine/Diagnostics/CrashHandler.h	76	engine/Diagnostics	engine/Diagnostics	high	the crash handler: process and system, not the core (2026-11-21 review)
-engine/Diagnostics/CrashReport.h	127	engine/Diagnostics	engine/Diagnostics	high	the crash handler: process and system, not the core (2026-11-21 review)
-engine/Diagnostics/CrashTexts.cpp	526	engine/Diagnostics	engine/Diagnostics	high	the crash handler: process and system, not the core (2026-11-21 review)
-engine/Diagnostics/CrashTexts.h	68	engine/Diagnostics	engine/Diagnostics	high	the crash handler: process and system, not the core (2026-11-21 review)
 engine/Diagnostics/Crc32.cpp	50	engine/Diagnostics	engine/Diagnostics	high	the crash handler: process and system, not the core (2026-11-21 review)
 engine/Diagnostics/Crc32.h	25	engine/Diagnostics	engine/Diagnostics	high	the crash handler: process and system, not the core (2026-11-21 review)
-engine/Diagnostics/IMemoryReader.h	28	engine/Diagnostics	engine/Diagnostics	high	the crash handler: process and system, not the core (2026-11-21 review)
-engine/Diagnostics/MemoryTotals.cpp	45	engine/Diagnostics	engine/Diagnostics	high	the crash handler: process and system, not the core (2026-11-21 review)
-engine/Diagnostics/MemoryTotals.h	31	engine/Diagnostics	engine/Diagnostics	high	the crash handler: process and system, not the core (2026-11-21 review)
-engine/Diagnostics/ProcSelfFiles.cpp	149	engine/Diagnostics	engine/Diagnostics	high	the crash handler: process and system, not the core (2026-11-21 review)
-engine/Diagnostics/ProcSelfFiles.h	27	engine/Diagnostics	engine/Diagnostics	high	the crash handler: process and system, not the core (2026-11-21 review)
 engine/Diagnostics/Profiler.h	46	engine/Diagnostics	engine/Diagnostics	high	Tracy's zones, behind MURET_PROFILER
-engine/Diagnostics/Registers64.cpp	63	engine/Diagnostics	engine/Diagnostics	high	the crash handler: process and system, not the core (2026-11-21 review)
-engine/Diagnostics/Registers64.h	48	engine/Diagnostics	engine/Diagnostics	high	the crash handler: process and system, not the core (2026-11-21 review)
-engine/Diagnostics/SignalCodes.cpp	79	engine/Diagnostics	engine/Diagnostics	high	the crash handler: process and system, not the core (2026-11-21 review)
-engine/Diagnostics/SignalCodes.h	19	engine/Diagnostics	engine/Diagnostics	high	the crash handler: process and system, not the core (2026-11-21 review)
 engine/Core/Environment.cpp	48	engine/Core	engine/Core	high	engine or protocol layer, no game state
 engine/Core/Environment.h	14	engine/Core	engine/Core	high	engine or protocol layer, no game state
 engine/Core/Expected.h	338	engine/Core	engine/Core	high	engine or protocol layer, no game state
@@ -1766,3 +1748,7 @@ game/Ui/WindowSends.cpp	41	game/Ui	game/Ui	high	what the windows send through th
 game/Ui/UiTexts.h	14	game/Ui	game/Ui	high	the Text.bmd lines several files of Ui print
 game/Hud/ModuleStates.h	81	game/Hud	game/Hud	high	the other modules' states that the HUD steps and draws (AR6.4j)
 game/Session/RuntimeStates.h	133	game/Session	game/Session	high	the modules' states the world holds, which the composition root hands out (AR6.4k)
+engine/Diagnostics/CrashReporter.cpp	44	engine/Diagnostics	engine/Diagnostics	high	the crash reports: the port and the BugSplat URL (ADR 0033)
+engine/Diagnostics/CrashReporter.h	59	engine/Diagnostics	engine/Diagnostics	high	the crash reports: the port and the BugSplat URL (ADR 0033)
+app/CrashReports/CrashpadReporter.cpp	309	app/CrashReports	app	high	the Crashpad adapter of the crash reports, its own library (ADR 0033)
+app/CrashReports/CrashpadReporter.h	62	app/CrashReports	app	high	the Crashpad adapter of the crash reports, its own library (ADR 0033)

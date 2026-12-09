@@ -1,0 +1,75 @@
+# 0033. Crash reports: Crashpad and BugSplat, with the password kept out
+
+**Status** · Accepted as the design of [the engine upgrade](../superpowers/specs/2026-12-08-engine-upgrade-design.md)
+(§ Crash reports, C1; § 5), P2, whose route and service Emanuel chose on 2026-12-08. The default of the setting
+(`local`) and the privacy rules below are the spec's proposal, taken as written until he says otherwise. It carries
+out [ADR 0032](0032-no-original-mode.md), Decision 5, and amends [ADR 0028](0028-shared-library-modules.md): what
+ships beside `main` now includes Crashpad's handler.
+
+## Context
+
+- **What the client had.** `Diagnostics::CrashHandler` ported the original's filter: on a crash it wrote `MuError.dmp`
+  in the original's own x86 record and logged a line. Nothing outside the machine ever saw it, and no tool reads that
+  format. With no original mode (ADR 0032) nothing needs it.
+- **What a player's machine can give back.** A standard minidump with symbols says where the client died. The route
+  chosen, C1 of the design, is Crashpad (vcpkg `crashpad`, Apache-2.0) with the upload URL choosing the service: its
+  handler is a program of its own, so a crashed client does not have to write anything, and BugSplat and Sentry both
+  take its uploads.
+- **What a report can carry.** A minidump holds the crashed thread's stack and registers, and the system's
+  description. The login scene types the password into a text field and the login request copies it; the account is
+  personal data too. `--auto-login` takes the password from the environment, which a minidump can hold.
+
+## Decision
+
+1. **Crashpad, one handler.** `crashpad_handler` ships beside `main` (`main.exe` and `crashpad_handler.exe` in the
+   Windows package) and is the only crash handler: the port of the original's, its tests and its files are gone. The
+   crashed process cannot write safely once Crashpad takes the crash, so the next start names the minidump in the log
+   (`the last run crashed: its report is ...`) instead of the crash writing its own line.
+2. **The setting.** `[Diagnostics] CrashReports = off | local | send`, default `local`. `off` starts no handler.
+   `local` keeps each minidump in `Crashes/`, beside the log (`[Log] Path`'s folder). `send` also uploads it, and only
+   while `[Diagnostics] CrashUploadUrl` is set; the URL has to start with `https://`. A `send` with no URL is logged
+   once and behaves as `local`. The values are case-insensitive, like the config's others.
+3. **BugSplat, by the URL.** The annotations are `format = minidump`, `product = MuRet`, `version` (the project's
+   version, a `+` and the first 12 characters of the build's commit; `local` in a build that was not given one) and
+   `database`, the first label of an `https://<database>.bugsplat.com/...` host. A URL of another service gets no
+   `database`. Nothing else is annotated. The handler runs with `--no-rate-limit`.
+4. **What a report never carries.**
+   - No indirectly referenced memory: `CrashpadInfo` gathers none, so the heap a pointer on the stack reaches is not in
+     the dump.
+   - The password's bytes are wiped (`Core::Wipe`) when the login request is written (`FrontEnd::Out::SubmitCredentials`
+     takes the credentials and wipes the password on every way out) and when the login window hands the request over
+     (it empties its password field). The original keeps the field until the next build; this is a deliberate
+     difference, and a rejected login now starts from an empty password.
+   - A crash in the login scene is kept locally and never sent, whatever the setting: `GameClient` tells the reporter
+     `AllowSending(scene != Login)` each time it makes a scene, and the reporter starts with sending not allowed.
+   - A run with `--auto-login` never sends: its password comes from the environment, which a minidump can hold.
+   - The account is neither attached nor annotated. The attachments are the session log and `Crashes/settings.txt`,
+     which the client writes at start with the `[Video]` and `[Diagnostics]` values and no path of the player's.
+   A death test crashes a child that has logged in with a known password and checks that its bytes (ASCII and UTF-16)
+   are in no file under the reports folder and in no upload; another checks that a login crash and an `--auto-login`
+   crash upload nothing.
+5. **Where it lives.** `Diagnostics::ICrashReporter`, `CrashReportSettings` and `BugSplatDatabaseOf` are in
+   `engine/Diagnostics` (layer 1), with no library behind them. The Crashpad adapter is `app/CrashReports`, its own
+   static library, linked by `Main` and its tests alone, so no other binary sees Crashpad's headers. `main.cpp` starts
+   it after the log opens; a handler that cannot start is one warning, and the client runs without reports.
+6. **Not here.** The symbols workflow (debug information in the package, `symbol-upload` with the client ID and secret
+   from the repository's secrets) and the BugSplat database itself are Emanuel's and not part of this change. Neither
+   the database name nor any secret is in a commit: they live in his own `muret-client.ini` and in the repository's
+   secrets.
+
+## Consequences
+
+- **Gained:** reports a tool can read, from machines the author does not have; no code of ours running in a crashed
+  process beyond Crashpad's signal handler.
+- **Lost:** `MuError.dmp` and its log line, and the handler's tests; a Crashpad handler (a program and its libraries)
+  beside `main`.
+- **Linux uploads need TLS in curl.** The vcpkg port builds curl without TLS on Linux, so a Linux build cannot upload to
+  an `https://` URL until `curl` gets its `ssl` feature in the port's dependencies; this change does not add it. The
+  Linux tests post to `http://127.0.0.1`, which the settings reject but `CrashpadReporter::Start` takes directly.
+  Windows uploads over WinHTTP and is not affected.
+- **The upload is compressed by default.** The handler gzips what it sends, so the test that reads the request body
+  for the password proves little by itself; the minidumps under the folder, which are the same bytes uncompressed, are
+  what it reads too.
+- **Risks:** the crashed process's own memory (its stack) is in the dump, so a password that lives in a stack buffer
+  at the crash would be in it: the wipe, the empty field and the login-scene rule exist for that, and the death test is
+  how it is checked.

@@ -298,7 +298,7 @@ private:
     // `arguments` go to the text's marks, which the original uses as a format (Q-C61).
     void AddTheMessage(std::size_t index, std::span<const std::string_view> arguments = {});
     void OnServerClick(const FrontEnd::ServerClick& click);
-    void OnLoginRequest(const FrontEnd::LoginRequest& request);
+    void OnLoginRequest(FrontEnd::LoginRequest& request);
     void OnNoticeClosed(Ui::NoticeId notice);
     // 0x6411b0: the menu opens the Esc one and the credit button, the credits.
     void OnMenuBarClick(Ui::MenuBarClick click);

@@ -3,7 +3,7 @@ engine/Core	engine	0	engine/Core/**	*layer<0	Expected, ByteReader, Log and its s
 engine/Math	engine	1	engine/Math/**	*layer<1	the original's x87 math: Ftol, F32, Truncate, rotations, angles, retained math
 engine/Crt	engine	1	engine/Crt/**	*layer<1	what mimics the MSVC 6 runtime: rand, Msvc6Sort, sprintf
 engine/Crypto	engine	1	engine/Crypto/**	*layer<1	SimpleModulus and its key file, Xor32, Xor3, K16
-engine/Diagnostics	engine	1	engine/Diagnostics/**	*layer<1	the crash handler: dump, report, logs, signals; the profiler's zones, which Network and Render also use
+engine/Diagnostics	engine	1	engine/Diagnostics/**	*layer<1	the crash reporter's port and settings (the Crashpad adapter is app/CrashReports); the profiler's zones, which Network and Render also use
 engine/Input	engine	2	engine/Input/**	*layer<2	keyboard and mouse per frame, without SDL
 engine/Audio	engine	2	engine/Audio/**	*layer<2	plays effects and music with 3D position; does not know which sounds MU has
 engine/Audio/Sdl	engine	3	engine/Audio/Sdl/**	*layer<3	the SDL3_mixer backend of Audio (SdlAudio); the library Audio (ADR 0028)

@@ -21,6 +21,14 @@ find_package(glm CONFIG REQUIRED)
 find_package(Freetype REQUIRED)
 # CLI11 (vcpkg.json, AR1.3): the command line's options, header only, used only by App/CommandLine.cpp.
 find_package(CLI11 CONFIG REQUIRED)
+# Crashpad (vcpkg.json, ADR 0033): the crash reports of app/CrashReports/. The handler it ships is a program of its own:
+# it is copied beside main, and the tests of the reports find it where vcpkg installs it.
+find_package(crashpad CONFIG REQUIRED)
+set(MU_CRASHPAD_HANDLER_DIR "${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/tools/crashpad")
+set(MU_CRASHPAD_HANDLER "${MU_CRASHPAD_HANDLER_DIR}/crashpad_handler${CMAKE_EXECUTABLE_SUFFIX}")
+if(NOT EXISTS "${MU_CRASHPAD_HANDLER}")
+    message(FATAL_ERROR "crashpad_handler is not at ${MU_CRASHPAD_HANDLER}: the crashpad port did not install it")
+endif()
 # nlohmann-json and picosha2 (vcpkg.json, world editor stage 3): the editor's JSON and its SHA-256, header only.
 find_package(nlohmann_json CONFIG REQUIRED)
 find_path(PICOSHA2_INCLUDE_DIR picosha2.h REQUIRED)
@@ -138,7 +146,7 @@ mu_add_library(Game SOURCES ${game_sources} HEADERS ${game_headers} LINK Engine 
 # ClientLib: the app, src/app/. main.cpp and src/app/Main/, what needs SDL or OpenGL, are Main's.
 file(GLOB_RECURSE client_sources CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/app/*.cpp")
 list(FILTER client_sources EXCLUDE REGEX "/src/app/main\\.cpp$")
-list(FILTER client_sources EXCLUDE REGEX "/src/app/Main/")
+list(FILTER client_sources EXCLUDE REGEX "/src/app/(Main|CrashReports)/")
 file(GLOB main_sources CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/app/Main/*.cpp")
 # Each system's command line syntax (App/CommandLineSystem.h).
 list(FILTER client_sources EXCLUDE REGEX "/src/app/App/CommandLine(Posix|Windows)\\.cpp$")
@@ -161,6 +169,15 @@ mu_precompile_headers(ClientLib)
 if(MSVC)
     target_compile_options(ClientLib PRIVATE /bigobj)
 endif()
+
+# CrashReports: the Crashpad adapter of Diagnostics::ICrashReporter and the start of the reports from the config. Its own
+# library, so that only Main and its tests link Crashpad (ADR 0033).
+file(GLOB crash_report_sources CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/app/CrashReports/*.cpp")
+add_library(CrashReports STATIC ${crash_report_sources})
+target_link_libraries(CrashReports PUBLIC ClientLib)
+target_link_libraries(CrashReports PRIVATE crashpad::crashpad)
+target_compile_definitions(CrashReports PRIVATE MU_VERSION="${PROJECT_VERSION}" MU_BUILD_COMMIT="${MU_BUILD_COMMIT}")
+mu_set_warnings(CrashReports)
 
 # EditorLib: the world editor's modules, src/editor/ (docs/superpowers/specs/2026-11-27-world-editor-design.md), static
 # and without Qt; the editor's executables link it.
@@ -225,13 +242,17 @@ add_executable(Main
 )
 # main.exe, as the original's (ADR 0028).
 set_target_properties(Main PROPERTIES OUTPUT_NAME main)
-target_link_libraries(Main PRIVATE ClientLib Game OpenGL Platform Audio Engine SDL3::SDL3)
+target_link_libraries(Main PRIVATE ClientLib CrashReports Game OpenGL Platform Audio Engine SDL3::SDL3)
 if(MU_XOR_REMAP)
     target_link_libraries(Main PRIVATE XorRemap)
 endif()
 # La versión que muestra el login (el texto 456 de Text.bmd, CL5.4): la del proyecto.
 target_compile_definitions(Main PRIVATE MU_VERSION="${PROJECT_VERSION}")
 mu_set_warnings(Main)
+# The handler beside main, where StartCrashReports looks for it.
+add_custom_command(TARGET Main POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different "${MU_CRASHPAD_HANDLER}" "$<TARGET_FILE_DIR:Main>"
+    VERBATIM)
 
 if(MU_BUILD_TESTS)
     add_subdirectory(tests)

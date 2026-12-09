@@ -2,6 +2,7 @@
 
 #include "App/CommandLine.h"
 #include "App/ConfigError.h"
+#include "Diagnostics/CrashReporter.h"
 #include "Kernel/LoopTiming.h"
 #include "Math/X87Trigonometry.h"
 #include "FrontEnd/ServerAddress.h"
@@ -336,6 +337,28 @@ TEST(ConfigTest, ReadsEachBarDragonsValue)
     const ConfigError error = ErrorOf("[Video]\nBarDragons = off\n");
     EXPECT_EQ(error.line, 2u);
     EXPECT_EQ(error.message, "[Video] BarDragons: tiene que ser auto, shown o hidden");
+}
+
+TEST(ConfigTest, ReadsTheCrashReportSettings)
+{
+    using Client::Diagnostics::CrashReportMode;
+    const auto sent =
+        ParseConfig("[Diagnostics]\nCrashReports = SEND\nCrashUploadUrl = https://muret.bugsplat.com/post\n");
+    ASSERT_TRUE(sent.HasValue());
+    EXPECT_EQ(sent.Value().crashReports, CrashReportMode::Send);
+    EXPECT_EQ(sent.Value().crashUploadUrl, "https://muret.bugsplat.com/post");
+
+    const auto defaults = ParseConfig("[Video]\nWidth = 800\n");
+    ASSERT_TRUE(defaults.HasValue());
+    EXPECT_EQ(defaults.Value().crashReports, CrashReportMode::Local);
+    EXPECT_TRUE(defaults.Value().crashUploadUrl.empty());
+
+    const ConfigError badMode = ErrorOf("[Diagnostics]\nCrashReports = maybe\n");
+    EXPECT_EQ(badMode.line, 2u);
+    EXPECT_EQ(badMode.message, "[Diagnostics] CrashReports: it has to be off, local or send");
+    const ConfigError badUrl = ErrorOf("[Diagnostics]\nCrashUploadUrl = http://muret.bugsplat.com/post\n");
+    EXPECT_EQ(badUrl.line, 2u);
+    EXPECT_EQ(badUrl.message, "[Diagnostics] CrashUploadUrl: it has to start with https://");
 }
 
 TEST(ConfigTest, ReadsTheLastLineWithoutANewline)
