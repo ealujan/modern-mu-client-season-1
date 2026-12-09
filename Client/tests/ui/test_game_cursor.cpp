@@ -110,6 +110,20 @@ TEST(GameCursorTest, TheMouseOfTheWndProcIsNotClamped)
     EXPECT_EQ(MouseInReferenceUnits(input, Screen1024), (Point{65535 * 640 / 1024, 0}));
 }
 
+// An empty screen has no canvas area to divide by: every canvas reads the origin.
+TEST(GameCursorTest, AnEmptyScreenReadsTheOrigin)
+{
+    InputState input;
+    Client::Tests::MoveMouse(input, 100, 100);
+    const Client::Render::ScreenLayout layout = Client::Render::ScreenLayout::For(PixelSize{0, 0});
+    for (const Canvas canvas :
+         {Canvas::Left, Canvas::Center, Canvas::Right, Canvas::Scene, Canvas::Stretch, Canvas::Projected})
+    {
+        SCOPED_TRACE(static_cast<int>(canvas));
+        EXPECT_EQ(MouseInReferenceUnits(input, layout, canvas), (Point{0, 0}));
+    }
+}
+
 // What is not a number places nothing, and an empty screen does not divide.
 TEST(GameCursorTest, ANanMouseOrAnEmptyScreenIsZero)
 {

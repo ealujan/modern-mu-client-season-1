@@ -1621,9 +1621,9 @@ TEST_F(GameSceneDrawTest, TheFrameDrawsTheChatBubblesWithTheWorldProjection)
     scene.Leave();
 }
 
-// ADR 0030: at 60 steps a second with one draw per step, the drawn-frame work runs on every draw, so the 20 joints the
-// Wings of Darkness (0x1a18) hang on each original frame (0x60c3b6) are there in every draw. At 25 steps, the steps
-// between two original frames killed them and the draws in between showed no 0x614/14 beams: the wings blinked.
+// ADR 0030: with one draw per step, the drawn-frame work runs on every draw, so the 20 joints the Wings of Darkness
+// (0x1a18) hang on each original frame (0x60c3b6) are there in every draw. When a step ran between two original frames,
+// it killed them and the draws in between showed no 0x614/14 beams: the wings blinked.
 TEST_F(GameSceneDrawTest, TheMagicGladiatorWingBeamsShowInEveryDraw)
 {
     ASSERT_NO_FATAL_FAILURE(Prepare(0, 143, 120));

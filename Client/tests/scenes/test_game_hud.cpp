@@ -861,8 +861,7 @@ TEST_F(GameHudTest, OnAWideScreenTheBarIsWholeAndCentered)
     EXPECT_FLOAT_EQ(at1920[2].third.x, 1680.0f);
 }
 
-// At 4:3 anchored (1152 × 864, not one of the original's sizes) the bar fills the width, so the dragons stand on its
-// ends as at the original's sizes.
+// At 4:3 anchored (1152 × 864) the bar fills the width, so the dragons stand on its ends.
 TEST_F(GameHudTest, AtFourByThreeTheDragonsStandOnTheBar)
 {
     sprites.Begin(Client::Core::PixelSize{1152, 864});

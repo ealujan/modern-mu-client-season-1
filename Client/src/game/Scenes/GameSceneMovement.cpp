@@ -129,7 +129,8 @@ void BindTheHeroSenders(Movement::HeroMovementContext& context, GameFrame& frame
     { return Combat::Out::SendAttack(session->WorldSender(), key, action, direction); };
     context.sendElfCell = [session](std::uint8_t x, std::uint8_t y)
     { return Combat::Out::SendElfCell(session->WorldSender(), x, y); };
-    // The C1 03 97 goes through the session; SetCursorPos stays requested in GameMovementState::cursorWarpRequest.
+    // The C1 03 97 goes through the session; SetCursorPos is only recorded in GameMovementState::cursorWarpRequest,
+    // which TakeTheCursorRequests clears (ADR 0032).
     context.sendEventWindowLeave = [session]() { return Events::Out::SendEventWindowLeave(session->WorldSender()); };
     context.requestQuestList = [session]() { Quests::Out::RequestQuestList(session->WorldSender()); };
     context.sendTalk = [session](std::int16_t key) { Npc::Out::SendTalk(session->WorldSender(), key); };
