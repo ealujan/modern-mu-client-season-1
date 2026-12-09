@@ -98,11 +98,16 @@ void GlFrameTarget::Present()
     FlushSprites();
     m_present();
     ++m_counts.frames;
-    MU_PROFILE_PLOT("model vertices", static_cast<std::int64_t>(m_counts.modelVertices - m_presented.modelVertices));
-    MU_PROFILE_PLOT("model draws", static_cast<std::int64_t>(m_counts.modelDraws - m_presented.modelDraws));
-    MU_PROFILE_PLOT("sprite vertices", static_cast<std::int64_t>(m_counts.spriteVertices - m_presented.spriteVertices));
-    MU_PROFILE_PLOT("sprite draws", static_cast<std::int64_t>(m_counts.spriteDraws - m_presented.spriteDraws));
-    m_presented = m_counts;
+    if constexpr (Diagnostics::ProfilerEnabled)
+    {
+        MU_PROFILE_PLOT("model vertices",
+                        static_cast<std::int64_t>(m_counts.modelVertices - m_presented.modelVertices));
+        MU_PROFILE_PLOT("model draws", static_cast<std::int64_t>(m_counts.modelDraws - m_presented.modelDraws));
+        MU_PROFILE_PLOT("sprite vertices",
+                        static_cast<std::int64_t>(m_counts.spriteVertices - m_presented.spriteVertices));
+        MU_PROFILE_PLOT("sprite draws", static_cast<std::int64_t>(m_counts.spriteDraws - m_presented.spriteDraws));
+        m_presented = m_counts;
+    }
 }
 
 void GlFrameTarget::Discard()

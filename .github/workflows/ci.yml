@@ -154,7 +154,8 @@ jobs:
             configure-preset: linux-x64-profiler
             build-preset: linux-x64-profiler
             precompiled-headers: 'OFF'
-            extra-configure: -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
+            # No -g, as in the Linux Debug job: the objects fit the ccache's 2 GB.
+            extra-configure: -DCMAKE_CXX_FLAGS_DEBUG= -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
             build-targets: --target Main
             ccache-key: ccache-profiler-ubuntu-24.04
             font-file: /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf
@@ -379,14 +380,16 @@ jobs:
 
       # Los paquetes ya compilados (SDL3, GoogleTest) se guardan entre corridas. Una clave que ya
       # existe no se vuelve a guardar, así que lleva la imagen del runner: cuando cambia el
-      # compilador, la primera corrida recompila y guarda una caché nueva.
+      # compilador, la primera corrida recompila y guarda una caché nueva. El job del perfilador lleva
+      # "-profiler" en la clave: compila Tracy además, y con la clave de los otros jobs de Linux la caché
+      # que se guarda primero no lo tendría.
       - name: Caché de binarios de vcpkg
         if: steps.scope.outputs.build == 'true'
         uses: actions/cache@v6
         with:
           path: ${{ runner.temp }}/vcpkg-cache
-          key: vcpkg-${{ env.RUNNER_IMAGE }}-${{ hashFiles('vcpkg.json', 'cmake/triplets/*.cmake') }}
-          restore-keys: vcpkg-${{ env.RUNNER_IMAGE }}-
+          key: vcpkg-${{ env.RUNNER_IMAGE }}${{ matrix.kind == 'profiler' && '-profiler' || '' }}-${{ hashFiles('vcpkg.json', 'cmake/triplets/*.cmake') }}
+          restore-keys: vcpkg-${{ env.RUNNER_IMAGE }}${{ matrix.kind == 'profiler' && '-profiler' || '' }}-
 
       # cl, link y los headers y bibliotecas de Windows en el PATH, INCLUDE y LIB, como en una
       # consola "x64 Native Tools" de Visual Studio: lo que necesita Ninja, que no los busca solo como
