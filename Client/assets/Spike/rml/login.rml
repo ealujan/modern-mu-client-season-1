@@ -5,13 +5,13 @@
 </head>
 <body>
   <!-- The account window of 0x641700 (LayoutLogin): 329 x 245 dp at ((640 - 329) / 2, (480 - 245) * 2 / 3) of the
-       center canvas, so centered on the screen and 156 dp from the top. The art (login_back) already carries the
+       center canvas, so centered on the screen with two thirds of the free height above it (156 dp on 480). The art (login_back) already carries the
        MU logo bar; the 3D scene behind it is the original's. Everything inside is at the offsets of LoginWindow.cpp:
        fields 156 x 23 at (+109, +106) and (+109, +131), the EDITs 100 x 14 at the field's corner plus 6, labels at
        (+30, +113) and (+30, +139), the title at (+111, +80), OK and cancel 54 x 30 at (+150, +178) and (+211, +178).
        Static values: the account "muret" and its password as asterisks. The label and title texts are English
        stand-ins for Text.bmd 450, 451 and the 460/461 title. -->
-  <div id="window" style="position:absolute; display:block; left:50%; margin-left:-164dp; top:156dp; width:329dp; height:245dp;">
+  <div id="window" style="position:absolute; display:block; left:50%; margin-left:-164dp; top:66.667%; margin-top:-163dp; width:329dp; height:245dp;">
     <img class="at" src="../art/login_back.png" style="left:0dp; top:0dp; width:329dp; height:245dp;"/>
     <div class="lbl" style="left:111dp; top:80dp;">MuRet Lab</div>
     <img class="at" src="../art/login_me.png" style="left:109dp; top:106dp; width:156dp; height:23dp;"/>

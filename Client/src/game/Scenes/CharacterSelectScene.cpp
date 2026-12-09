@@ -104,6 +104,7 @@
 #include "FrontEnd/DeleteChecks.h"
 #include "FrontEnd/EscapeWindow.h"
 #include "Ui/GameCursor.h"
+#include "Ui/SpikeSwitch.h"
 #include "Ui/GameText.h"
 #include "Ui/MessageArea.h"
 #include "Ui/NameChecks.h"
@@ -1949,7 +1950,9 @@ void CharacterSelectScene::UpdateTheBalloons()
 void CharacterSelectScene::DrawTheBalloons(Render::Frame::SceneCanvas& canvas, const Render::Pass3D& pass,
                                            float fieldOfView)
 {
-    if (!m_balloons.IsBuilt())
+    // Spike (claude/spike-rmlui): the ported balloon draws its box at the original's size around text that no longer
+    // fits it; the RmlUi card (selection.rml) carries the chosen character's name, class and level instead.
+    if (!m_balloons.IsBuilt() || Ui::SpikeShows("selection"))
     {
         return;
     }
