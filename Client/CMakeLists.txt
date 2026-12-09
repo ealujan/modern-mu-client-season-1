@@ -23,6 +23,12 @@ find_package(Freetype REQUIRED)
 find_package(CLI11 CONFIG REQUIRED)
 # Crashpad (vcpkg.json, ADR 0033): the crash reports of app/CrashReports/. The handler it ships is a program of its own:
 # it is copied beside main, and the tests of the reports find it where vcpkg installs it.
+# Its config links ZLIB::ZLIB, but zlib's own config on a static triplet (Linux) exports only ZLIB::ZLIBSTATIC.
+find_package(ZLIB REQUIRED)
+if(NOT TARGET ZLIB::ZLIB AND TARGET ZLIB::ZLIBSTATIC)
+    add_library(ZLIB::ZLIB INTERFACE IMPORTED)
+    target_link_libraries(ZLIB::ZLIB INTERFACE ZLIB::ZLIBSTATIC)
+endif()
 find_package(crashpad CONFIG REQUIRED)
 set(MU_CRASHPAD_HANDLER_DIR "${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/tools/crashpad")
 set(MU_CRASHPAD_HANDLER "${MU_CRASHPAD_HANDLER_DIR}/crashpad_handler${CMAKE_EXECUTABLE_SUFFIX}")
@@ -250,7 +256,7 @@ endif()
 target_compile_definitions(Main PRIVATE MU_VERSION="${PROJECT_VERSION}")
 mu_set_warnings(Main)
 # The handler beside main, where StartCrashReports looks for it. On Windows the vcpkg port puts the DLLs the handler
-# imports (zlib1.dll) next to it, and the loader looks for them in the handler's own folder: they go along.
+# imports (z.dll) next to it, and the loader looks for them in the handler's own folder: they go along.
 set(MU_CRASHPAD_HANDLER_FILES "${MU_CRASHPAD_HANDLER}")
 if(WIN32)
     file(GLOB MU_CRASHPAD_HANDLER_DLLS "${MU_CRASHPAD_HANDLER_DIR}/*.dll")
