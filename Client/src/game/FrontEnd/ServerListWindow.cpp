@@ -19,6 +19,7 @@
 #include "FrontEnd/ServerListModel.h"
 #include "Ui/Widget.h"
 #include "Ui/KitColors.h"
+#include "Ui/SpikeSwitch.h"
 #include "Assets/TextureSlots.h"
 
 #include <algorithm>
@@ -408,6 +409,12 @@ void ServerListWindow::Draw(Render::SpriteBatch& sprites, Render::Frame::ITextDr
         return;
     }
     Place(screen);
+    // Spike (claude/spike-rmlui): the RmlUi server list (servers.rml) draws instead.
+    if (Ui::SpikeShows("login"))
+    {
+        Ui::SpikeSeenNow().serverList = true;
+        return;
+    }
     sprites.SetBlend(Render::BlendMode::Alpha);
     DrawBoxAndDescription(sprites, text, screen);
     // The text color stays white, the description's, up to the first label (Q-C83).

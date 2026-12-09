@@ -16,6 +16,7 @@
 #include "Ui/Button.h"
 #include "Ui/GameText.h"
 #include "Ui/NewUi.h"
+#include "Ui/SpikeSwitch.h"
 #include "Ui/Widget.h"
 #include "Assets/TextureSlots.h"
 
@@ -182,6 +183,12 @@ void SelectionBar::Draw(Render::SpriteBatch& sprites, Render::Frame::ITextDrawer
         return;
     }
     Place(screen);
+    // Spike (claude/spike-rmlui): the RmlUi selection bar and card (selection.rml) draw instead.
+    if (Ui::SpikeShows("selection"))
+    {
+        Ui::SpikeSeenNow().selectionBar = true;
+        return;
+    }
     sprites.SetBlend(Render::BlendMode::Alpha);
     sprites.Image(Ui::PixelImage(DecoSlot, m_layout.deco, m_sizes(DecoSlot)));
     sprites.Image(

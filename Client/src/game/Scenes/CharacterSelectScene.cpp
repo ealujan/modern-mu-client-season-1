@@ -1015,8 +1015,15 @@ StageResult CharacterSelectScene::EnterOrEscape(StepFrame& step)
     const bool modal = m_notice.IsOpen() || m_create.IsOpen() || m_escape.IsOpen() || m_options.IsOpen();
     // Spike (claude/spike-rmlui): with MURET_SPIKE_AUTOENTER, enter with the first character about 3 s after the list
     // arrives, without clicks, so the CI pictures do not depend on where the selection draws.
+    // The value is the number of steps to wait (240 = 4 s at 60 steps per second); anything else is 75.
+    static const int spikeWait = []
+    {
+        const char* value = std::getenv("MURET_SPIKE_AUTOENTER");
+        const long steps = value != nullptr ? std::strtol(value, nullptr, 10) : 0;
+        return steps > 1 ? static_cast<int>(steps) : 75;
+    }();
     if (std::getenv("MURET_SPIKE_AUTOENTER") != nullptr && !m_spikeEntered && !modal && m_session != nullptr &&
-        !m_characters.empty() && ++m_spikeSteps > 75)
+        !m_characters.empty() && ++m_spikeSteps > spikeWait)
     {
         m_spikeEntered = true;
         m_context.log.Info("spike: enters with the first character");

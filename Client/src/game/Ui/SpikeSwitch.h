@@ -5,9 +5,25 @@
 #include <string_view>
 
 // Spike (never merged): with MURET_SPIKE_RMLUI set, the ported bar and chat lines are not drawn when the RmlUi spike
-// (src/app/Spike/) shows their replacement. The variable is a comma list of documents: bar, inventory, chat, tooltip.
+// (src/app/Spike/) shows their replacement. The variable is a comma list of documents: bar, inventory, chat, tooltip,
+// login (the account window, the server list and the version line) and selection (the selection bar).
 namespace Client::Ui
 {
+// Which of the ported windows the spike replaced were open in the frame just drawn: the ported Draw sets its flag when
+// the switch is on and returns; SceneRuns reads and clears them before the swap.
+struct SpikeSeen
+{
+    bool account = false;
+    bool serverList = false;
+    bool selectionBar = false;
+};
+
+[[nodiscard]] inline SpikeSeen& SpikeSeenNow()
+{
+    static SpikeSeen seen;
+    return seen;
+}
+
 [[nodiscard]] inline bool SpikeShows(std::string_view document)
 {
     static const std::string list = []
