@@ -47,10 +47,13 @@ struct DocumentKind
     std::string_view switchOf; // the name in MURET_SPIKE_RMLUI that asks for it
     Screen screen;
 };
-constexpr std::array<DocumentKind, 7> DocumentOrder{{{"bar", "bar", Screen::Game},
+// The footer (the notice, Menu, Credit, the ornament and the two texts) is under both login screens: one copy each.
+constexpr std::array<DocumentKind, 9> DocumentOrder{{{"bar", "bar", Screen::Game},
                                                      {"chat", "chat", Screen::Game},
                                                      {"inventory", "inventory", Screen::Game},
                                                      {"tooltip", "tooltip", Screen::Game},
+                                                     {"footer", "login", Screen::Account},
+                                                     {"footer", "login", Screen::ServerList},
                                                      {"login", "login", Screen::Account},
                                                      {"servers", "login", Screen::ServerList},
                                                      {"selection", "selection", Screen::Selection}}};

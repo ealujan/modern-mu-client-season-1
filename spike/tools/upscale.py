@@ -34,6 +34,8 @@ TEXTURES = [
     # The login: the window, the field, OK and cancel (0x641700), and the server list (group and server buttons, the
     # corner of server_deco_all).
     "login_back", "login_me", "message_ok_b_all", "loding_cancel_b_all", "cha_bt", "server_b2_all", "server_deco_all",
+    # The login's footer (0x641000): the Credit button beside server_menu_b_all's Menu, around deco's ornament.
+    "server_credit_b_all",
     # The selection bar: the ornament and the create, menu, connect and delete buttons (0x63e820).
     "deco", "b_create", "server_menu_b_all", "b_connect", "b_delete",
 ]
