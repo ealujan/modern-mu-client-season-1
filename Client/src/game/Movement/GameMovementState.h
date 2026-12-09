@@ -30,8 +30,9 @@ struct GameMovementState
     bool movementBlocked = false;
     float heldSince = 0.0f;
     float heldElapsed = 0.0f;
-    // SetCursorPos(x, y) of 0x56b77f (CL9 milestone 11), in screen pixels: the game scene takes it at the end of the
-    // step (Scenes::TakeTheCursorRequests) and the platform moves the cursor after the frame. The last request wins.
+    // SetCursorPos(x, y) of 0x56b77f (CL9 milestone 11), in screen pixels: it is still recorded as the original does,
+    // and the game scene clears it at the end of the step (Scenes::TakeTheCursorRequests). Nothing moves the cursor
+    // (ADR 0032). The last request wins.
     std::optional<Core::PixelPoint> cursorWarpRequest{};
     float selectedSkillRange = 0.0f;
     std::uint32_t targetX = 0;

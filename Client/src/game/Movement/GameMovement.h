@@ -103,7 +103,8 @@ struct HeroMovementContext
     std::function<Core::Expected<void, std::string>(std::uint8_t)> sendFacing{};
     // CL9 milestone 11, SendMove with 0x78abb00 (0x56b4db..0x56b78f): the C1 03 97 in clear (without the service, it
     // stops), and SetCursorPos ([0x6b84f4]) with the place the original computes on the `screen` screen ([0x6d5d60] and
-    // [0x6d5d64]), which stays requested in GameMovementState::cursorWarpRequest.
+    // [0x6d5d64]), which is recorded in GameMovementState::cursorWarpRequest, cleared after the step by
+    // TakeTheCursorRequests (nothing moves the cursor, ADR 0032).
     std::function<Core::Expected<void, std::string>()> sendEventWindowLeave{};
     // The D7 for hitting on arrival (0x5650c0, CL9 milestone 3): the target's key, the action and the heading. Empty,
     // it sends nothing.

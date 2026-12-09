@@ -247,7 +247,8 @@ Core::Expected<void, std::string> LeaveTheEventWindow(const HeroMovementContext&
     // 0x56b6a9..0x56b72a.
     context.hooks->CloseTheSerialEntry(context.world);
     context.world.Panels().field78abb00 = 0;
-    // 0x56b77f: SetCursorPos moves the Windows cursor; it stays requested for the platform.
+    // 0x56b77f: SetCursorPos moves the Windows cursor; here the request is only recorded, and TakeTheCursorRequests
+    // clears it after the step (ADR 0032).
     const auto [x, y] =
         EventWindowCursor(context.input.mouseX, context.input.mouseY, context.screen.width, context.screen.height);
     context.movement.cursorWarpRequest = Core::PixelPoint{.x = x, .y = y};
