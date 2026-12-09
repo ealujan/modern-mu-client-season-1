@@ -45,6 +45,10 @@ set(MU_CRASHPAD_HANDLER "${MU_CRASHPAD_HANDLER_DIR}/crashpad_handler${CMAKE_EXEC
 # nlohmann-json and picosha2 (vcpkg.json, world editor stage 3): the editor's JSON and its SHA-256, header only.
 find_package(nlohmann_json CONFIG REQUIRED)
 find_path(PICOSHA2_INCLUDE_DIR picosha2.h REQUIRED)
+# The RmlUi spike (never merged): RmlUi (vcpkg.json, freetype by default) and stb_image for its PNGs, linked only into
+# Main through src/app/Spike/.
+find_package(RmlUi CONFIG REQUIRED)
+find_path(STB_INCLUDE_DIRS "stb_image.h" REQUIRED)
 
 mu_add_std_pch()
 
@@ -159,8 +163,9 @@ mu_add_library(Game SOURCES ${game_sources} HEADERS ${game_headers} LINK Engine 
 # ClientLib: the app, src/app/. main.cpp and src/app/Main/, what needs SDL or OpenGL, are Main's.
 file(GLOB_RECURSE client_sources CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/app/*.cpp")
 list(FILTER client_sources EXCLUDE REGEX "/src/app/main\\.cpp$")
-list(FILTER client_sources EXCLUDE REGEX "/src/app/(Main|CrashReports)/")
-file(GLOB main_sources CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/app/Main/*.cpp")
+list(FILTER client_sources EXCLUDE REGEX "/src/app/(Main|CrashReports|Spike)/")
+file(GLOB main_sources CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/app/Main/*.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/src/app/Spike/*.cpp")
 # Each system's command line syntax (App/CommandLineSystem.h).
 list(FILTER client_sources EXCLUDE REGEX "/src/app/App/CommandLine(Posix|Windows)\\.cpp$")
 if(WIN32)
@@ -255,7 +260,8 @@ add_executable(Main
 )
 # main.exe, as the original's (ADR 0028).
 set_target_properties(Main PROPERTIES OUTPUT_NAME main)
-target_link_libraries(Main PRIVATE ClientLib CrashReports Game OpenGL Platform Audio Engine SDL3::SDL3)
+target_link_libraries(Main PRIVATE ClientLib CrashReports Game OpenGL Platform Audio Engine SDL3::SDL3 RmlUi::RmlUi)
+target_include_directories(Main SYSTEM PRIVATE ${STB_INCLUDE_DIRS})
 if(MU_XOR_REMAP)
     target_link_libraries(Main PRIVATE XorRemap)
 endif()

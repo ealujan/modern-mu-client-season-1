@@ -66,7 +66,15 @@
     X(PFNGLBEGINQUERYPROC, beginQuery, "glBeginQuery")                                                                 \
     X(PFNGLENDQUERYPROC, endQuery, "glEndQuery")                                                                       \
     X(PFNGLGETQUERYOBJECTIVPROC, getQueryObjectiv, "glGetQueryObjectiv")                                               \
-    X(PFNGLGETQUERYOBJECTUI64VPROC, getQueryObjectui64v, "glGetQueryObjectui64v")
+    X(PFNGLGETQUERYOBJECTUI64VPROC, getQueryObjectui64v, "glGetQueryObjectui64v")                                      \
+    X(PFNGLSCISSORPROC, scissor, "glScissor")                                                                          \
+    X(PFNGLISENABLEDPROC, isEnabled, "glIsEnabled")                                                                    \
+    X(PFNGLACTIVETEXTUREPROC, activeTexture, "glActiveTexture")                                                        \
+    X(PFNGLGENERATEMIPMAPPROC, generateMipmap, "glGenerateMipmap")                                                     \
+    X(PFNGLDRAWELEMENTSPROC, drawElements, "glDrawElements")                                                          \
+    X(PFNGLUNIFORM2FPROC, uniform2f, "glUniform2f")                                                                    \
+    X(PFNGLUNIFORM4FPROC, uniform4f, "glUniform4f")                                                                    \
+    X(PFNGLBLENDFUNCSEPARATEPROC, blendFuncSeparate, "glBlendFuncSeparate")
 
 // All of them, in request order.
 #define MU_GL_FUNCTIONS(X) MU_GL_QUERY_FUNCTIONS(X) MU_GL_RENDER_FUNCTIONS(X)

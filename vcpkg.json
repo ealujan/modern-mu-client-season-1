@@ -16,6 +16,8 @@
     "libjpeg-turbo",
     "nlohmann-json",
     "picosha2",
+    "rmlui",
+    "stb",
     {
       "name": "sdl3-mixer",
       "features": [
