@@ -1,5 +1,12 @@
 cmake_minimum_required(VERSION 3.25)
 
+# Tracy's client and the profiler's zones (Client/src/engine/Diagnostics/Profiler.h). Off, nothing links Tracy. It
+# comes before project(), where vcpkg reads the manifest's features.
+option(MURET_PROFILER "Link Tracy's client and compile the profiler's zones" OFF)
+if(MURET_PROFILER)
+    list(APPEND VCPKG_MANIFEST_FEATURES profiler)
+endif()
+
 project(MuRet
     VERSION 0.1.0
     DESCRIPTION "Servidores y cliente de MU Online 1.02 reescritos en C++20"

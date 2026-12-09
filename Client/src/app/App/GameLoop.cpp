@@ -3,6 +3,7 @@
 #include "App/FrameRateMeter.h"
 #include "App/FrameStats.h"
 #include "Core/Log.h"
+#include "Diagnostics/Profiler.h"
 #include "Scenes/ILoopClient.h"
 #include "Kernel/LoopTiming.h"
 #include "Platform/WindowState.h"
@@ -149,6 +150,7 @@ void GameLoop::Draw()
     ++m_stats.draws;
     m_stats.drawTime += time;
     m_worstDraw = std::max(m_worstDraw, time);
+    MU_PROFILE_FRAME();
 }
 
 void GameLoop::LogTheFrameStats()

@@ -42,6 +42,18 @@
     }
   ],
   "features": {
+    "profiler": {
+      "description": "Tracy's client, for MURET_PROFILER",
+      "dependencies": [
+        {
+          "name": "tracy",
+          "default-features": false,
+          "features": [
+            "on-demand"
+          ]
+        }
+      ]
+    },
     "editor": {
       "description": "Build the world editor's Qt window",
       "dependencies": [

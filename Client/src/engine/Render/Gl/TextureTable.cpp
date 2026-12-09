@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "Data/Textures/TextureSet.h"
+#include "Diagnostics/Profiler.h"
 #include "Platform/Sdl/GlLoader.h"
 #include "Render/Gl/GlTexture.h"
 #include "Render/TextureSlot.h"
@@ -17,6 +18,7 @@ TextureTable::TextureTable(const Platform::Sdl::GlFunctions& gl) : m_gl(&gl), m_
 
 Core::Expected<void, std::string> TextureTable::Load(std::span<const Data::Textures::LoadedTexture> textures)
 {
+    MU_PROFILE_ZONE("TextureTable::Load");
     for (const Data::Textures::LoadedTexture& texture : textures)
     {
         if (texture.slot >= m_slots.size())

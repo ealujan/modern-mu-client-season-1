@@ -117,6 +117,7 @@ engine/Diagnostics/MemoryTotals.cpp	45	engine/Diagnostics	engine/Diagnostics	hig
 engine/Diagnostics/MemoryTotals.h	31	engine/Diagnostics	engine/Diagnostics	high	the crash handler: process and system, not the core (2026-11-21 review)
 engine/Diagnostics/ProcSelfFiles.cpp	149	engine/Diagnostics	engine/Diagnostics	high	the crash handler: process and system, not the core (2026-11-21 review)
 engine/Diagnostics/ProcSelfFiles.h	27	engine/Diagnostics	engine/Diagnostics	high	the crash handler: process and system, not the core (2026-11-21 review)
+engine/Diagnostics/Profiler.h	46	engine/Diagnostics	engine/Diagnostics	high	Tracy's zones, behind MURET_PROFILER
 engine/Diagnostics/Registers64.cpp	63	engine/Diagnostics	engine/Diagnostics	high	the crash handler: process and system, not the core (2026-11-21 review)
 engine/Diagnostics/Registers64.h	48	engine/Diagnostics	engine/Diagnostics	high	the crash handler: process and system, not the core (2026-11-21 review)
 engine/Diagnostics/SignalCodes.cpp	79	engine/Diagnostics	engine/Diagnostics	high	the crash handler: process and system, not the core (2026-11-21 review)

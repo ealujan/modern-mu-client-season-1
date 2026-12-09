@@ -57,6 +57,17 @@ endif()
 # En vcpkg, libjpeg-turbo es estática en Linux y dinámica en Windows: el target cambia de nombre.
 target_link_libraries(Engine PRIVATE
     $<IF:$<TARGET_EXISTS:libjpeg-turbo::jpeg>,libjpeg-turbo::jpeg,libjpeg-turbo::jpeg-static>)
+# The profiler's switch for Diagnostics/Profiler.h, generated into its own folder like the export headers. Tracy's
+# client is PUBLIC: the zones live in Engine's headers and in the Game and OpenGL sources.
+set(MU_PROFILER_ENABLED ${MURET_PROFILER})
+set(profiler_dir "${CMAKE_CURRENT_BINARY_DIR}/profiler")
+configure_file("${engine_dir}/Diagnostics/ProfilerConfig.h.in" "${profiler_dir}/ProfilerConfig.h" @ONLY)
+target_sources(Engine PUBLIC FILE_SET profiler TYPE HEADERS BASE_DIRS "${profiler_dir}"
+    FILES "${profiler_dir}/ProfilerConfig.h")
+if(MURET_PROFILER)
+    find_package(Tracy CONFIG REQUIRED)
+    target_link_libraries(Engine PUBLIC Tracy::TracyClient)
+endif()
 # Sus headers quedan en FreeTypeRasterizer.cpp: nadie más los ve.
 target_link_libraries(Engine PRIVATE Freetype::Freetype)
 # PUBLIC: los headers de Models/ usan sus tipos (pregunta 4 del plan de la CL6). Sin

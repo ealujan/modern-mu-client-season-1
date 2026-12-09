@@ -94,5 +94,7 @@ private:
     Frame::EmptyWorldView m_world;
     std::optional<Frame::SceneCanvas> m_canvas;
     GlFrameCounts m_counts;
+    // m_counts at the last Present: what the profiler plots for a frame is the difference.
+    GlFrameCounts m_presented;
 };
 } // namespace Client::Render::Gl
