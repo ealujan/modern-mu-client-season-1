@@ -4,20 +4,66 @@
 <link type="text/rcss" href="mu.rcss"/>
 </head>
 <body>
-  <!-- The tooltip of an item over the inventory (Short Sword +3): gold title, grey and blue lines, MU's gold frame. -->
-  <div id="tip">
-    <div class="name">Short Sword +3</div>
-    <div class="row">Attack Damage: 3~7 (+9)</div>
-    <div class="row">Attack Speed: 20</div>
-    <div class="row">Durability: [18/20]</div>
-    <div class="gap"></div>
-    <div class="row need">Required Level: 1</div>
-    <div class="row need">Required Strength: 60</div>
-    <div class="row need">Required Agility: 40</div>
-    <div class="gap"></div>
-    <div class="row blue">Additional Damage +9</div>
-    <div class="row blue">Luck (success rate of Jewel of Soul +25%)</div>
-    <div class="row">Can be equipped by Dark Knight, Dark Wizard</div>
+  <!-- The tooltip of an item over the inventory, twice with the same lines: the original's (classic) and a modern one in
+       its style. The item: a Katana +3 with Skill, Luck and +4 Additional Damage in the first column of the grid, row
+       5 (x 465, y 280), worn by a Dark Knight. The rule of 0x5b2aa0 and 0x5b8020: the box is centered on the item's
+       middle (x 475) with its bottom at the item's top (y 280), and 13 lines and 5 half lines of 12 * 1.1 dp are 204
+       dp, so its top is 76.
+       The lines are the ported code's, in its order, with the texts of Client/assets/Data/Local/Text.bmd (this edition
+       is Spanish with some English texts left) and Item.bmd and Skill.bmd (Katana 16~26, attack speed 35, durability
+       27 of 30 with +3, Lunge mana 9): "h" is a half line (the original's "\n"), the color is the 0x5af090 table.
+       Each box fits its longest line: an inline-block inside a row as wide as the room it may take. -->
+  <div id="tip-classic" class="tooltip-row">
+    <div class="tooltip-classic">
+      <div class="h"></div>
+      <div class="l c-blue b">Katana +3</div>
+      <div class="h"></div>
+      <div class="l c-white">Arma de una mano: 25 ~ 35</div>
+      <div class="l c-white">Velocidad de ataque: 35</div>
+      <div class="l c-white">Durabilidad: 27</div>
+      <div class="l c-white">Fuerza requerida : 85</div>
+      <div class="l c-red">Agilidad requerida : 50</div>
+      <div class="l c-red">(faltando 5)</div>
+      <div class="h"></div>
+      <div class="l c-red">No puede ser usado por Dark Wizard</div>
+      <div class="l c-red">No puede ser usado por Elf</div>
+      <div class="h"></div>
+      <div class="l c-blue">Lunge skill (Mana:9)</div>
+      <div class="l c-blue">Suerte (Oportunidad de éxito con Soul: + 25)</div>
+      <div class="l c-blue">Suerte (Daño Critico +5%)</div>
+      <div class="l c-blue">Daño adicional</div>
+      <div class="h"></div>
+    </div>
+  </div>
+
+  <div id="tip-modern" class="tooltip-row">
+    <div class="tooltip-modern">
+      <div class="shadow s1"></div>
+      <div class="shadow s2"></div>
+      <div class="shadow s3"></div>
+      <div class="plate">
+        <div class="corner tl"></div>
+        <div class="corner tr"></div>
+        <div class="corner bl"></div>
+        <div class="corner br"></div>
+        <div class="l name c-blue">Katana +3</div>
+        <div class="rule"></div>
+        <div class="l c-white">Arma de una mano: 25 ~ 35</div>
+        <div class="l c-white">Velocidad de ataque: 35</div>
+        <div class="l c-white">Durabilidad: 27</div>
+        <div class="l c-white">Fuerza requerida : 85</div>
+        <div class="l c-red">Agilidad requerida : 50</div>
+        <div class="l c-red">(faltando 5)</div>
+        <div class="h"></div>
+        <div class="l c-red">No puede ser usado por Dark Wizard</div>
+        <div class="l c-red">No puede ser usado por Elf</div>
+        <div class="h"></div>
+        <div class="l c-blue">Lunge skill (Mana:9)</div>
+        <div class="l c-blue">Suerte (Oportunidad de éxito con Soul: + 25)</div>
+        <div class="l c-blue">Suerte (Daño Critico +5%)</div>
+        <div class="l c-blue">Daño adicional</div>
+      </div>
+    </div>
   </div>
 </body>
 </rml>

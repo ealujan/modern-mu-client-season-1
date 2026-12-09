@@ -6,7 +6,7 @@
 @spritesheet orb-blue-sheet { src: ../art/menu_blue.png; orb-blue: 0px 0px 212px 192px; }
 @spritesheet orb-blue-empty-sheet { src: ../art/menu_blue_empty.png; orb-blue-empty: 0px 0px 212px 192px; }
 @spritesheet ag-sheet { src: ../art/menu03_new_ag.png; ag: 0px 0px 60px 144px; }
-/* The tooltip frame, a gold double line on scratched black: the whole picture and the part that stretches. */
+/* The frame of the selection's card, a gold double line on scratched black: the whole picture and the part that stretches. */
 @spritesheet frame-sheet
 {
     src: ../art/message_box.png;
@@ -101,32 +101,89 @@ progress.xp fill { decorator: vertical-gradient(#f6e08c #bf9530); }
 .player { color: #f1ecdf; }
 .player .who { color: #ffffff; font-weight: bold; }
 
-/* The tooltip. */
-#tip
+/* The tooltip, twice. Both read the same lines: .l a line, .h a half line (the original's "\n"), .c-* the color of the
+   original's glColor3f table (0x5af368, rounded to 8 bits). */
+.c-white { color: #ffffff; }
+.c-blue { color: #80b3ff; }
+.c-red { color: #ff331a; }
+.c-gold { color: #ffcc1a; }
+.c-green { color: #1aff80; }
+.c-purple { color: #ff1aff; }
+.c-gray { color: #666666; }
+/* The colors that also paint the line's background (white text): the original fills the whole row. */
+.on-blue { color: #ffffff; background-color: #0000a0; }
+.on-red { color: #ffffff; background-color: #a00000; }
+.on-teal { color: #ffffff; background-color: #0066a0; }
+
+/* A row as wide as the room the box may take, with the box inside it shrunk to its longest line: the box is centered
+   (classic) or against the right edge (modern) of the row, whatever the text measures. */
+.tooltip-row { position: absolute; display: block; top: 76dp; }
+#tip-classic { left: 310dp; width: 330dp; text-align: center; }
+#tip-modern { left: 0dp; width: 342dp; text-align: right; }
+
+/* Classic: the original's box. Black at 0.8 (BackgroundAlpha), a black line of 1 around (DrawTheFrame), the lines
+   centered, each 1.1 times a 12 px Arial (Liberation Sans, its metric twin), a margin of 4 in width, the name in bold. */
+.tooltip-classic
 {
-    position: absolute;
-    right: 196dp;
-    top: 72dp;
-    width: 156dp;
-    padding: 7dp 9dp 8dp 9dp;
-    decorator: ninepatch(frame, frame-inner, 4dp);
+    display: inline-block;
+    vertical-align: top;
+    padding: 0dp 2dp;
+    border: 1dp #000000;
+    background-color: #000000cc;
+    font-family: "Liberation Sans";
+    font-size: 12dp;
+    text-align: center;
 }
-#tip .name
+.tooltip-classic .l { display: block; white-space: nowrap; line-height: 13.2dp; }
+.tooltip-classic .h { display: block; height: 6.6dp; }
+.tooltip-classic .b { font-weight: bold; }
+
+/* Modern: the same lines in MU's style. A dark fill with a slight vertical gradient, a gold hairline with a darker line
+   outside it, square gold corners, the name in the serif over a thin gold rule, Alegreya Sans for the rest with a text
+   shadow, a stepped shadow below (box-shadow needs the renderer's layers, which the spike's renderer does not have). */
+.tooltip-modern
+{
+    position: relative;
+    display: inline-block;
+    vertical-align: top;
+    border: 1dp #000000b0;
+    font-family: "Alegreya Sans";
+    font-size: 13dp;
+    text-align: center;
+}
+.tooltip-modern .shadow { position: absolute; display: block; background-color: #000000; }
+.tooltip-modern .s1 { left: 1dp; right: 1dp; top: 3dp; bottom: -3dp; background-color: #00000040; }
+.tooltip-modern .s2 { left: 3dp; right: 3dp; top: 5dp; bottom: -6dp; background-color: #00000028; }
+.tooltip-modern .s3 { left: 5dp; right: 5dp; top: 7dp; bottom: -9dp; background-color: #00000018; }
+.tooltip-modern .plate
+{
+    position: relative;
+    display: block;
+    padding: 6dp 10dp;
+    border: 1dp #d9b45a99;
+    decorator: vertical-gradient(#16130edc #070605bf);
+}
+.tooltip-modern .corner { position: absolute; display: block; width: 6dp; height: 6dp; box-sizing: border-box; }
+.tooltip-modern .tl { left: -2dp; top: -2dp; border-left: 2dp #f0cf7a; border-top: 2dp #f0cf7a; }
+.tooltip-modern .tr { right: -2dp; top: -2dp; border-right: 2dp #f0cf7a; border-top: 2dp #f0cf7a; }
+.tooltip-modern .bl { left: -2dp; bottom: -2dp; border-left: 2dp #f0cf7a; border-bottom: 2dp #f0cf7a; }
+.tooltip-modern .br { right: -2dp; bottom: -2dp; border-right: 2dp #f0cf7a; border-bottom: 2dp #f0cf7a; }
+.tooltip-modern .l
 {
     display: block;
-    text-align: center;
+    white-space: nowrap;
+    line-height: 15dp;
+    font-effect: shadow(1px 1px #000000e0);
+}
+.tooltip-modern .name
+{
     font-family: "Alegreya";
     font-weight: bold;
-    font-size: 15dp;
-    line-height: 17dp;
-    color: #d9b45a;
-    font-effect: outline(2px #000000);
-    margin-bottom: 4dp;
+    font-size: 17dp;
+    line-height: 19dp;
 }
-#tip .row { display: block; font-size: 11dp; line-height: 13dp; color: #b3aea1; }
-#tip .blue { color: #7fb4ff; }
-#tip .need { color: #d8c68e; }
-#tip .gap { display: block; height: 4dp; }
+.tooltip-modern .rule { display: block; height: 1dp; margin: 3dp 4dp 5dp 4dp; background-color: #d9b45a99; }
+.tooltip-modern .h { display: block; height: 5dp; }
 
 /* The login: a button is a block with its art as the decorator. */
 .btn { position: absolute; display: block; }
