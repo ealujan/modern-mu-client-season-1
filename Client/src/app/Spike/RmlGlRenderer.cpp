@@ -11,6 +11,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
+#include <cstdlib>
 #include <string>
 #include <vector>
 
@@ -139,6 +140,7 @@ struct RmlGlRenderer::Geometry
     GLuint vertexBuffer = 0;
     GLuint indexBuffer = 0;
     GLsizei indexCount = 0;
+    GLsizei vertexCount = 0;
 };
 
 RmlGlRenderer::RmlGlRenderer(const Platform::Sdl::GlFunctions& gl) : m_gl(gl)
@@ -215,8 +217,13 @@ void RmlGlRenderer::BeginFrame(int width, int height)
 {
     m_width = width;
     m_height = height;
-    m_saved = std::make_unique<SavedState>();
+    // One SavedState for the whole run: no allocation per frame.
+    if (!m_saved)
+        m_saved = std::make_unique<SavedState>();
     m_saved->Capture(m_gl);
+    m_boundTexture = 0;
+    m_texturedNow = -1;
+    m_translationKnown = false;
     m_gl.viewport(0, 0, width, height);
     m_gl.disable(GL_DEPTH_TEST);
     m_gl.disable(GL_CULL_FACE);
@@ -239,10 +246,14 @@ void RmlGlRenderer::BeginFrame(int width, int height)
 void RmlGlRenderer::EndFrame()
 {
     if (m_saved)
-    {
         m_saved->Restore(m_gl);
-        m_saved.reset();
-    }
+}
+
+RmlGlRenderer::DrawCounts RmlGlRenderer::TakeDrawCounts()
+{
+    const DrawCounts counts = m_counts;
+    m_counts = DrawCounts{};
+    return counts;
 }
 
 RmlGlRenderer::Geometry* RmlGlRenderer::Compile(const Rml::Vertex* vertices, std::size_t vertexCount,
@@ -250,6 +261,7 @@ RmlGlRenderer::Geometry* RmlGlRenderer::Compile(const Rml::Vertex* vertices, std
 {
     auto* geometry = new Geometry;
     geometry->indexCount = static_cast<GLsizei>(indexCount);
+    geometry->vertexCount = static_cast<GLsizei>(vertexCount);
     m_gl.genVertexArrays(1, &geometry->vertexArray);
     m_gl.genBuffers(1, &geometry->vertexBuffer);
     m_gl.genBuffers(1, &geometry->indexBuffer);
@@ -274,12 +286,18 @@ Rml::CompiledGeometryHandle RmlGlRenderer::CompileGeometry(Rml::Span<const Rml::
 {
     // Called while loading a document too, outside BeginFrame and EndFrame: it leaves the client's bindings as they
     // were.
-    SavedState saved;
-    saved.Capture(m_gl);
+    // Only the three bindings Compile changes (the element buffer binding belongs to the VAO, so it is restored after
+    // the VAO): not the whole state, which cost 25 queries per compiled geometry.
+    GLint vertexArray = 0;
+    GLint arrayBuffer = 0;
+    GLint elementBuffer = 0;
+    m_gl.getIntegerv(GL_VERTEX_ARRAY_BINDING, &vertexArray);
+    m_gl.getIntegerv(GL_ARRAY_BUFFER_BINDING, &arrayBuffer);
+    m_gl.getIntegerv(GL_ELEMENT_ARRAY_BUFFER_BINDING, &elementBuffer);
     Geometry* geometry = Compile(vertices.data(), vertices.size(), indices.data(), indices.size());
-    m_gl.bindVertexArray(static_cast<GLuint>(saved.vertexArray));
-    m_gl.bindBuffer(GL_ARRAY_BUFFER, static_cast<GLuint>(saved.arrayBuffer));
-    m_gl.bindBuffer(GL_ELEMENT_ARRAY_BUFFER, static_cast<GLuint>(saved.elementBuffer));
+    m_gl.bindVertexArray(static_cast<GLuint>(vertexArray));
+    m_gl.bindBuffer(GL_ARRAY_BUFFER, static_cast<GLuint>(arrayBuffer));
+    m_gl.bindBuffer(GL_ELEMENT_ARRAY_BUFFER, static_cast<GLuint>(elementBuffer));
     return reinterpret_cast<Rml::CompiledGeometryHandle>(geometry);
 }
 
@@ -287,18 +305,28 @@ void RmlGlRenderer::RenderGeometry(Rml::CompiledGeometryHandle handle, Rml::Vect
                                    Rml::TextureHandle texture)
 {
     const auto* geometry = reinterpret_cast<const Geometry*>(handle);
-    m_gl.uniform2f(m_translationLocation, translation.x, translation.y);
-    if (texture != 0)
+    if (!m_translationKnown || translation.x != m_translationX || translation.y != m_translationY)
     {
-        m_gl.bindTexture(GL_TEXTURE_2D, static_cast<GLuint>(texture));
-        m_gl.uniform1i(m_texturedLocation, 1);
+        m_gl.uniform2f(m_translationLocation, translation.x, translation.y);
+        m_translationX = translation.x;
+        m_translationY = translation.y;
+        m_translationKnown = true;
     }
-    else
+    const int textured = texture != 0 ? 1 : 0;
+    if (textured != m_texturedNow)
     {
-        m_gl.uniform1i(m_texturedLocation, 0);
+        m_gl.uniform1i(m_texturedLocation, textured);
+        m_texturedNow = textured;
+    }
+    if (textured != 0 && static_cast<std::uint32_t>(texture) != m_boundTexture)
+    {
+        m_boundTexture = static_cast<std::uint32_t>(texture);
+        m_gl.bindTexture(GL_TEXTURE_2D, m_boundTexture);
     }
     m_gl.bindVertexArray(geometry->vertexArray);
     m_gl.drawElements(GL_TRIANGLES, geometry->indexCount, GL_UNSIGNED_INT, nullptr);
+    ++m_counts.calls;
+    m_counts.vertices += static_cast<std::uint64_t>(geometry->vertexCount);
 }
 
 void RmlGlRenderer::ReleaseGeometry(Rml::CompiledGeometryHandle handle)
@@ -328,7 +356,15 @@ std::uint32_t RmlGlRenderer::Upload(const Rml::byte* pixels, int width, int heig
     if (mipmaps)
     {
         m_gl.generateMipmap(GL_TEXTURE_2D);
-        m_gl.texParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
+        // MURET_SPIKE_MIP=nearest picks one level instead of blending two (half the texel reads per pixel, for a
+        // software rasterizer); the default is trilinear.
+        static const bool nearestLevel = []
+        {
+            const char* mode = std::getenv("MURET_SPIKE_MIP");
+            return mode != nullptr && std::string(mode) == "nearest";
+        }();
+        m_gl.texParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER,
+                           nearestLevel ? GL_LINEAR_MIPMAP_NEAREST : GL_LINEAR_MIPMAP_LINEAR);
     }
     else
     {
@@ -375,6 +411,8 @@ void RmlGlRenderer::ReleaseTexture(Rml::TextureHandle texture)
 {
     const auto name = static_cast<GLuint>(texture);
     m_gl.deleteTextures(1, &name);
+    // GL may hand the name out again: the draw cache must not believe it is still bound.
+    m_boundTexture = 0;
 }
 
 void RmlGlRenderer::EnableScissorRegion(bool enable)

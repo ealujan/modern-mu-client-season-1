@@ -32,6 +32,14 @@ public:
     void BeginFrame(int width, int height);
     void EndFrame();
 
+    // What RenderGeometry drew since the last call: calls and vertices, for the stats line.
+    struct DrawCounts
+    {
+        std::uint64_t calls = 0;
+        std::uint64_t vertices = 0;
+    };
+    [[nodiscard]] DrawCounts TakeDrawCounts();
+
     Rml::CompiledGeometryHandle CompileGeometry(Rml::Span<const Rml::Vertex> vertices,
                                                 Rml::Span<const int> indices) override;
     void RenderGeometry(Rml::CompiledGeometryHandle geometry, Rml::Vector2f translation,
@@ -62,6 +70,13 @@ private:
     int m_height = 0;
     std::string m_error;
     std::unique_ptr<SavedState> m_saved;
+    // What the program and unit 0 hold inside a frame, so a draw sets only what changed (reset by BeginFrame).
+    std::uint32_t m_boundTexture = 0;
+    int m_texturedNow = -1;
+    float m_translationX = 0.0f;
+    float m_translationY = 0.0f;
+    bool m_translationKnown = false;
+    DrawCounts m_counts;
     bool m_ready = false;
 };
 } // namespace Client::App::Spike
