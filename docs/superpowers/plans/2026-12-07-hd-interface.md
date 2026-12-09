@@ -315,7 +315,8 @@ today, § What "the original's touch" is and § The design before any task.
 - [ ] **Step 3: Run them and see them fail.**
 - [ ] **Step 4: Implement** the theme's tokens (colors sampled from the HD art and `KitColors.h`), the window
   template, the document (orbs as `<progress direction="top">` eased over 100 ms) and the binding; the bar's rows
-  `drawn_by` its document, and the ported bar's drawing (`DrawTheBar` and what only it used) is deleted.
+  `drawn_by` its document, and the ported bar's drawing (`DrawTheBar` and what only it used) is deleted, with the
+  ported side's input mapping for the bar (its parity records stay).
 - [ ] **Step 5: Run them and see them pass;** `check_hd_interface.py`, `check_modern_pieces.py`; full ctest; lint;
   re-bless, on purpose, the goldens of the scenes the bar draws in and describe the diff in the PR text (the draw
   frames change; sent packets, `rand()` and state do not).
@@ -340,9 +341,10 @@ today, § What "the original's touch" is and § The design before any task.
   `Parity.ToggleEachOption`, `Parity.ChangeTheVolume` (their records are written from the ported options window before
   Step 3 deletes it).
 - [ ] **Step 2: Run them and see them fail.**
-- [ ] **Step 3: Implement;** the settings screen replaces the options window 0x93, whose ported drawing and step are
-  deleted; same rows and values. The base tooltip's ported drawing is deleted except what the item and pet tooltips
-  (`ItemTooltips`, `PetTooltip`) still use from `Tooltips/TooltipWriter` and `TooltipLines.h`, which goes with Task 11.
+- [ ] **Step 3: Implement;** the settings screen replaces the options window 0x93, whose ported drawing, step and
+  input mapping are deleted (its parity records stay); same rows and values. The base tooltip's ported drawing is
+  deleted except what the item and pet tooltips (`ItemTooltips`, `PetTooltip`) still use from
+  `Tooltips/TooltipWriter` and `TooltipLines.h`, which goes with Task 11.
 - [ ] **Step 4: Re-bless,** on purpose, the goldens of the scenes the tooltip and the options window draw in, and
   describe the diff in the PR text (the draw frames change; sent packets, `rand()` and state do not).
 - [ ] **Step 5: Run them and see them pass;** pictures; **Commit** `feat(gui): tooltips and settings as documents`.
@@ -350,7 +352,7 @@ today, § What "the original's touch" is and § The design before any task.
 
 ## M3 to M8: the pieces with their HD art (one PR per step, stacked when they share files)
 
-Each step moves one family of pieces, in three commits that can be reviewed apart:
+Each step moves one family of pieces, in four commits that can be reviewed apart:
 
 1. **Split read from draw** (refactor, `refactor(<module>)`, no change in the frame). For every ported draw
    function of the family, `Read<Piece>View(...) -> <Piece>View` does every read the drawing does today, with its
@@ -361,10 +363,11 @@ Each step moves one family of pieces, in three commits that can be reviewed apar
 2. **The documents and their art** (Task 10): the same `Read<Piece>View` is called at the same point of the frame
    (the HUD's child, the panel's draw), the view goes to the binding, and each queued document event is delivered to
    the piece's step, which runs the intent where its hit test would have fired. The art of the step's rows of
-   `interface-art.tsv` is in this commit, then his look and the rows to `done`.
+   `interface-art.tsv` is in this commit, its rows at `review`.
 3. **The deletion:** the family's ported drawing goes (its `Draw<Piece>` and what only it used, with the ported side's
    input mapping), and the goldens of the scenes it drew in are re-blessed, on purpose, with the diff described in the
    PR text.
+4. **His look:** after his yes on the pictures, the step's rows of `interface-art.tsv` go to `done`.
 
 The art lists below are the first assignment, from the texture sets the code loads (`game/Assets/TextureSets.h`);
 `classify.py` writes them into the table and the review of each step corrects them.
@@ -390,17 +393,18 @@ The art lists below are the first assignment, from the texture sets the code loa
 - [ ] **Step 4: Write the failing document tests** (the `GuiBatch` for a fixed view model from a real capture,
   against a golden, fake clock) and the step's parity scenarios; first record the family's files in
   `Client/tests/parity/expected/` from the ported piece (the record mode), before any document exists.
-- [ ] **Step 5: Run them and see them fail.**
+- [ ] **Step 5: Run them and see the document tests fail** (the parity scenarios still pass on the ported piece).
 - [ ] **Step 6:** Write the documents with the theme's template and tokens; every element at its reference
   coordinates in `dp`; frames as `ninepatch` from the pack; the family's rows `drawn_by` their documents.
-- [ ] **Step 7: Run them and see them pass;** the two checks; full ctest; lint; **Commit** the documents and their art,
-  `feat(gui): <family> as documents, with their hd art` (rows at `review`).
+- [ ] **Step 7: Run them and see them pass;** `check_modern_pieces.py` (the art check waits for Step 9, since it
+  refuses rows at `review`); full ctest; lint; **Commit** the documents and their art, `feat(gui): <family> as
+  documents, with their hd art` (rows at `review`).
 - [ ] **Step 8: Delete** the family's ported drawing and its leftovers, with the ported side's input mapping for the
   family (the records of Step 4 stay); re-bless the goldens of the scenes it drew in and write the diff in the PR text
   (draw frames change; sent packets, `rand()` and state do not; any other change is a bug); full ctest; lint;
   **Commit** `refactor(<module>): delete the ported <family> drawing`, with the re-blessed goldens.
-- [ ] **Step 9: Pictures and his look,** before (the PR's base) and after; rows to `done` after his yes, in the
-  documents' commit (a fixup squashed before the merge is asked). PR.
+- [ ] **Step 9: Pictures and his look,** before (the PR's base) and after, in the thread. After his yes, the step's
+  rows to `done`; the two checks; full ctest; lint; **Commit** `chore(art): the <family> art reviewed`. Push; PR.
 
 ### Task 11 (M3, PR `feat/modern-ui-items`): the item windows
 

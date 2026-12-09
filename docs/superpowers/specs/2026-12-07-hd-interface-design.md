@@ -180,8 +180,8 @@ The signatures the interface must keep, each checkable against the research and 
 - **A failure even if it runs:** an interface that looks like a different game (bars instead of orbs, flat panels, a
   moved bar); raw AI upscales shipped as final (melted gold lines and letters); within a family that has moved, a
   blurry piece (the per-file fallback is allowed only while a file waits for review; between families a mixed look is
-  expected until M8); a font that overflows its boxes; a piece no test
-  runs; a document that answers a click differently from the ported piece it replaced.
+  expected until M8); a font that overflows its boxes; a piece no test runs; a document that answers a click
+  differently from the ported piece it replaced.
 
 ## Constraints
 
