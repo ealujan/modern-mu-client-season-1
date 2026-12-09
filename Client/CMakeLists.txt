@@ -256,7 +256,7 @@ endif()
 target_compile_definitions(Main PRIVATE MU_VERSION="${PROJECT_VERSION}")
 mu_set_warnings(Main)
 # The handler beside main, where StartCrashReports looks for it. On Windows the vcpkg port puts the DLLs the handler
-# imports (zlib1.dll) next to it, and the loader looks for them in the handler's own folder: they go along.
+# imports (z.dll) next to it, and the loader looks for them in the handler's own folder: they go along.
 set(MU_CRASHPAD_HANDLER_FILES "${MU_CRASHPAD_HANDLER}")
 if(WIN32)
     file(GLOB MU_CRASHPAD_HANDLER_DLLS "${MU_CRASHPAD_HANDLER_DIR}/*.dll")

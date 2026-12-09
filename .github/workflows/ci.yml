@@ -570,7 +570,7 @@ jobs:
         if: steps.scope.outputs.build == 'true' && matrix.kind == 'build'
         run: ctest --preset ${{ matrix.test-preset }} --parallel ${{ env.MU_CI_JOBS }}
 
-      # The handler starts from bin/, where Main looks for it: on Windows its DLLs (zlib1.dll) must sit beside it, and
+      # The handler starts from bin/, where Main looks for it: on Windows its DLLs (z.dll) must sit beside it, and
       # nothing else runs the handler by itself (the death tests of test_crash_reports run it from the vcpkg folder).
       - name: The crash handler starts from bin (Windows and Linux)
         if: steps.scope.outputs.build == 'true' && matrix.kind == 'build'
