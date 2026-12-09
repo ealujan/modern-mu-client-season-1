@@ -17,8 +17,9 @@ project(MuRet
     LANGUAGES CXX)
 
 # Debug information in a build that ships (build.ps1 -Package), for the crash reports' symbols (ADR 0033). Off, the
-# build is the same as before. MSVC: /Z7 puts it in the object files, which ccache can store (it cannot store /Zi's
-# shared PDB); the link writes the PDB, and /OPT:REF and /OPT:ICF keep the binary as small as without /DEBUG. GCC: -g and a build-id, to match a binary to its symbols.
+# build is the same as before. MSVC: /Z7 puts it in each object file, so parallel compiles need no shared PDB server
+# (/Zi's) and a compiler cache such as ccache could store the objects; the link writes the PDB, and /OPT:REF and
+# /OPT:ICF keep the binary as small as without /DEBUG. GCC: -g and a build-id, to match a binary to its symbols.
 option(MU_PACKAGE_SYMBOLS "Build with debug information for the crash reports' symbols" OFF)
 if(MU_PACKAGE_SYMBOLS)
     set(CMAKE_MSVC_DEBUG_INFORMATION_FORMAT "$<$<CONFIG:Debug,Release,RelWithDebInfo>:Embedded>")

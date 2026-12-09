@@ -268,27 +268,50 @@ function Copy-WithImports([string]$Dir) {
 
 # The version the crash reports carry: CrashpadReporter.cpp's MU_VERSION, "+" and the first 12 characters of
 # MU_BUILD_COMMIT. BugSplat matches a crash to its symbols by it, so the workflow reads it from symbols-version.txt
-# instead of building it again.
+# instead of building it again. MU_VERSION is CMake's PROJECT_VERSION, which the build folder's CMakeCache.txt keeps
+# as CMAKE_PROJECT_VERSION once the configure has run.
 function Get-CrashVersion {
-    $cmakeLists = Get-Content -Raw (Join-Path $Repo 'CMakeLists.txt')
-    $version = [regex]::Match($cmakeLists, 'project\(MuRet\s+VERSION\s+([0-9.]+)').Groups[1].Value
+    $cache = Join-Path $BuildDir 'CMakeCache.txt'
+    $line = Select-String -Path $cache -Pattern '^CMAKE_PROJECT_VERSION:[A-Z]+=(.+)$' | Select-Object -First 1
+    if (-not $line) {
+        throw "There is no CMAKE_PROJECT_VERSION in ${cache}: the configure did not run"
+    }
     $commit = (& git -C $Repo rev-parse HEAD).Trim()
-    return "$version+$($commit.Substring(0, 12))"
+    return "$($line.Matches[0].Groups[1].Value.Trim())+$($commit.Substring(0, 12))"
+}
+
+# The folders with the PDBs of the DLLs: the build's own bin\ and the vcpkg ones of the triplet (vcpkg_installed
+# keeps the Debug build's in debug\bin).
+function Get-PdbFolders {
+    $folders = @($BinDir)
+    $cache = Join-Path $BuildDir 'CMakeCache.txt'
+    $line = Select-String -Path $cache -Pattern '^VCPKG_TARGET_TRIPLET:[A-Z]+=(.+)$' | Select-Object -First 1
+    if (-not $line) {
+        throw "There is no VCPKG_TARGET_TRIPLET in ${cache}: the configure did not run"
+    }
+    $installed = Join-Path $BuildDir ('vcpkg_installed\' + $line.Matches[0].Groups[1].Value.Trim())
+    $folders += Join-Path $installed $(if ($Config -eq 'Debug') { 'debug\bin' } else { 'bin' })
+    return $folders
 }
 
 # main.exe, the DLLs of the package and, when the build left them, their PDBs: --dumpSyms reads each binary beside
-# its PDB.
+# its PDB. A DLL without PDB is named, so a missing one shows in the log.
 function Copy-Symbols([string]$Dir, [string]$SymbolsDir) {
     New-Item -ItemType Directory -Force $SymbolsDir | Out-Null
+    $pdbFolders = Get-PdbFolders
     foreach ($file in Get-ChildItem $Dir -File | Where-Object { $_.Extension -in '.exe', '.dll' }) {
-        $pdb = Join-Path $BinDir ([System.IO.Path]::ChangeExtension($file.Name, '.pdb'))
-        if (Test-Path $pdb) {
+        $pdbName = [System.IO.Path]::ChangeExtension($file.Name, '.pdb')
+        $pdb = $pdbFolders | ForEach-Object { Join-Path $_ $pdbName } | Where-Object { Test-Path $_ } |
+            Select-Object -First 1
+        if ($pdb) {
             Copy-Item $file.FullName $SymbolsDir
             Copy-Item $pdb $SymbolsDir
+        } else {
+            Write-Host "No PDB for $($file.Name): it stays out of the symbols"
         }
     }
     if (-not (Test-Path (Join-Path $SymbolsDir 'main.pdb'))) {
-        throw "There is no main.pdb in $BinDir: the build was not made with MU_PACKAGE_SYMBOLS"
+        throw "There is no main.pdb in ${BinDir}: the build was not made with MU_PACKAGE_SYMBOLS"
     }
 }
 
@@ -350,9 +373,13 @@ $env:VCPKG_ROOT = Initialize-Vcpkg
 $env:VCPKG_DISABLE_METRICS = '1'
 
 $configureArgs = @('--preset', $Preset) + @($Define | ForEach-Object { "-D$_" })
+# Both are sticky cache entries: set them either way, so a build after a -Package one in the same folder does not
+# keep the packaged build's version.
 if ($Package) {
     $commit = (& git -C $Repo rev-parse HEAD).Trim()
     $configureArgs += @('-DMU_PACKAGE_SYMBOLS=ON', "-DMU_BUILD_COMMIT=$commit")
+} else {
+    $configureArgs += @('-DMU_PACKAGE_SYMBOLS=OFF', '-DMU_BUILD_COMMIT=local')
 }
 $buildArgs = @('--build', '--preset', $Preset)
 if (-not $Tests) {
