@@ -165,7 +165,8 @@ struct GameUiState
     // 0x6c9dcc (.data 4): the items' glow detail (Models/ItemGlow.h). Changed by the options (0x64480a) and the game's
     // Esc menu (0x62589b).
     std::uint8_t glowDetail = 4;
-    // Not from the original: [Video] BarDragons (ADR 0031), changed by the Options' row below the 60 FPS one.
+    // Not from the original: [Video] BarDragons (ADR 0031), changed by the Options' bar-dragons row (between the volume
+    // and the slides rows).
     BarDragons barDragons = BarDragons::Auto;
     // 0x7d366d8: (short) HIWORD(wParam) / 120 of the last WM_MOUSEWHEEL (0x4b4c19). Nobody zeroes it per step: it stays
     // until someone uses it (the chat log, 0x479960; the menu's volume, 0x625782).
