@@ -3,15 +3,14 @@
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or
 > superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** a second interface, `modern`, that draws every piece of the 2D as an RmlUi document in MU's look, with HD
-art and smooth text, sharp from 1080p to 4K, while `original` stays byte for byte; offered in the Options window only
-when every piece is a document; then the interactive map (PR 728's design) shown through it.
+**Goal:** one interface: the RmlUi one replaces the ported 2D piece by piece, each piece as a document in MU's look,
+whole when it lands (its documents, its HD art, its behavior), sharp from 1080p to 4K, with each family's ported
+drawing deleted in the PR that moves it; then the interactive map (PR 728's design) shown through it.
 
-**Architecture:** one setting, `[Video] Interface = original | modern`, read at start into `Render::InterfaceKind`.
-`modern` builds an RmlUi context (`engine/Gui`: its output as a CPU-side batch, tested headless like `SpriteBatch`)
-drawn by `Render/Gl/GlGuiRenderer` over the world. `game/Gui` binds each piece's view model and intents to its
-document; `modern-pieces.tsv` says per piece who draws it, so a piece without a document is still drawn by the ported
-code while the work goes on. The documents' images come from an HD pack (`Client/assets/DataHd/`, 2, 3 or 4 times
+**Architecture:** no interface setting. M1 builds an RmlUi context with no document on it (`engine/Gui`: its output as
+a CPU-side batch, tested headless like `SpriteBatch`), drawn by `Render/Gl/GlGuiRenderer` over the world. `game/Gui`
+binds each piece's view model and intents to its document; `modern-pieces.tsv` says per piece who draws it, so a piece
+whose family has not moved is still drawn by the ported code while the work goes on. The documents' images come from an HD pack (`Client/assets/DataHd/`, 2, 3 or 4 times
 each original, reported to RmlUi at the original's size, per-file fallback); their text from RmlUi's FreeType font
 engine with open faces.
 
@@ -25,14 +24,20 @@ today, § What "the original's touch" is and § The design before any task.
 
 - The wide screens stack (#715, #716, #718, #719) is merged (main `96c58c5`): `Render::ScreenLayout`,
   `Render::Canvas`, `canvas-sites.tsv` and its `[Video]` keys are there to use.
-- `[Video] Interface = original | modern`, default `original`; `--interface`; case-insensitive like the other
-  `[Video]` values. `[Video] UiScale` 50 to 100 (percent), default 100; `--ui-scale`; `modern` only.
+- No `[Video] Interface`, no `--interface`, no `Render::InterfaceKind`, no switch while playing (ADR 0032 § 4, dated
+  2026-12-09). `[Video] UiScale` 50 to 100 (percent), default 100; `--ui-scale`; it applies to the documents.
 - Density ratio of the RmlUi context: `max(1, min(W / 640, H / 480) · UiScale / 100)`. One `dp` is one reference unit
   at 100 %.
-- With `original` nothing changes at any size: same batch bytes, same text bytes, every golden green, and no RmlUi
-  object is built.
-- Until M9, `modern` is reachable by the config and the command line only, and logs one line saying it is
-  experimental. Pieces whose row in `modern-pieces.tsv` is `ported` are drawn exactly as in `original`.
+- M1 changes no frame: every golden stays green with the host built and no document on it. From M2 on, each family's
+  PR makes its documents what every player sees and deletes that family's ported drawing in the same PR; the one-bit
+  text path (`Render/Text/FreeTypeRasterizer` as the ported 2D uses it) goes with the last ported piece. Pieces whose
+  row in `modern-pieces.tsv` is `ported` are drawn as today.
+- A family PR re-blesses, on purpose, the goldens of the scenes its pieces draw in, and its PR text describes the diff:
+  the draw frames change; the packets sent, `rand()` and the state do not. A golden whose sent, rand or state stream
+  changes is a bug, not a re-bless.
+- Modern, with the server's contract intact (ADR 0032 § 8): the packets and the timings the server checks do not
+  change; the look is free. The parity suite gates each move: the same click sends the same packet, with expectations
+  recorded from the ported piece (the base of the PR).
 - HD files: PNG, exactly 2, 3 or 4 times the original on both axes; anything else is refused with a log line and the
   original is used. Missing files fall back per file. `Client/assets/DataHd/` mirrors `Data/`; `[Video] HdData`
   overrides it. `LoadTexture` reports the original's size in every case. Only the documents read the pack.
@@ -41,16 +46,16 @@ today, § What "the original's touch" is and § The design before any task.
   file. Painted words become text in the document where the art allows it; letters that stay in the art are set again
   from a font, never shipped as upscaled.
 - Each milestone brings the HD files its documents use; a document never names an image whose row is not `done`.
-- The original's protection-table accesses and `rand()` draws keep their order in `modern`: a piece's view is read
-  by the same code, at the same point of the frame, as its ported drawing reads it, and a document's event runs its
-  intent inside the piece's ported step. The parity suite compares packet bytes and the CRT `rand()` state.
+- The ported drawing's protection-table accesses and `rand()` draws keep their order in the documents: a piece's view
+  is read by the same code, at the same point of the frame, as its ported drawing reads it, and a document's event
+  runs its intent inside the piece's step. The parity suite compares packet bytes and the CRT `rand()` state.
 - Faces with open licenses only, in `Client/assets/Fonts/` with their license files. Body text 8 to 10.7 `dp`.
 - RmlUi only through vcpkg, behind `engine/Gui` and `game/Gui`; no other module includes it. No vendored code.
 - English; few comments; keep `0x` citations; no magic numbers in touched code; lint before every push (memory
   `lint-before-push`); milestone PRs, stacked when they share files; pushing a branch other than the thread's needs his
   tap; never merge to main without his consent.
-- Each milestone that changes what he sees ends with side-by-side pictures (`original` next to `modern`, 1080p and
-  1440p) in the thread, before its merge is asked.
+- Each milestone that changes what he sees ends with side-by-side pictures (before, the PR's base, next to after, the
+  PR; 1,920 × 1,080 and 2,560 × 1,440) in the thread, before its merge is asked.
 
 ## Review Focus
 
@@ -66,9 +71,12 @@ today, § What "the original's touch" is and § The design before any task.
 4. **Names and texts with Windows-1252 letters** (á, ñ, ü in a character or guild name; a byte RmlUi would reject as
    UTF-8) reach the documents readable and never break a frame. Test: `GuiText.Windows1252BecomesUtf8` and
    `GuiText.UndefinedBytesBecomeTheReplacement` (Task 5).
-5. **Switching the interface or resizing while playing** (a window open, an item picked up, the window made larger):
-   no lost item, no stale context, the ratio recomputed. Tests: `InterfaceSwitch.CancelsADragInProgress`,
-   `InterfaceSwitch.KeepsTheOpenWindows` (Task 17), `GuiHost.ResizeRecomputesTheRatio` (Task 4).
+5. **Resizing or changing the UI scale while playing** (a window open, an item picked up, the window made larger):
+   no lost item, no stale context, the ratio recomputed. Tests: `GuiHost.ResizeRecomputesTheRatio` (Task 4),
+   `GuiHost.UiScaleChangeRecomputesTheRatio` (Task 17).
+6. **A re-blessed golden that hides a behavior change:** a family PR changes draw frames only. Tests: the family's
+   parity scenarios against the ported piece's recorded expectations, and `<Piece>View.ReadKeepsTheAccessesAndDraws`
+   (Task 10).
 
 ---
 
@@ -85,33 +93,28 @@ today, § What "the original's touch" is and § The design before any task.
 - [ ] **Step 3:** Measure and write down for the M1 ADR: build time and binary size added on Linux, Windows Debug and
   the Release monolithic job; warnings from RmlUi's headers under `/W4` and `-Wconversion` (as system headers); the
   2D's CPU cost per frame in Lorencia with the document against the ported bar; the picture at 1080p next to
-  `original`.
+  the ported bar.
 - [ ] **Step 4:** Show him the picture and the numbers. M1 starts only with his yes; if RmlUi fails here, the
   fallback is MyGUI (spec § The library), asked on a card.
 
 ## M1: the host with nothing on it (PR `feat/modern-ui-host`)
 
-### Task 2: `[Video] Interface`, `[Video] UiScale` and their command-line options
+### Task 2: `[Video] UiScale` and its command-line option
 
 **Files:**
-- Create: `Client/src/engine/Render/InterfaceKind.h`
 - Modify: `Client/src/app/App/Config.h`, `Config.cpp`, `CommandLine.h`, `CommandLine.cpp`, `CommandLineValues.h`,
   `CommandLineValues.cpp`, `GameClient.h`
 - Test: `Client/tests/app/test_config.cpp`, `test_command_line.cpp`
 
 **Interfaces:**
-- Produces: `enum class Render::InterfaceKind : std::uint8_t { Original, Modern };`
-  `Core::Expected<InterfaceKind, std::string> ParseInterfaceKind(std::string_view)`;
-  `Config::interfaceKind` (`Original`), `Config::uiScalePercent` (int, 100).
+- Produces: `Config::uiScalePercent` (int, 100). There is no interface setting, so there is nothing else to parse.
 
-- [ ] **Step 1: Write the failing tests:** `ConfigTest.InterfaceDefaultsToOriginal`,
-  `ConfigTest.InterfaceAcceptsModernInAnyCase` (`Modern`, `MODERN`), `ConfigTest.InterfaceRefusesOtherValues` (`hd`
-  refused; the error names the key and the two values), `ConfigTest.UiScaleIsFiftyToOneHundred` (49 and 101
-  refused), `CommandLineTest.InterfaceOverridesTheConfig`, `CommandLineTest.UiScaleOverridesTheConfig`.
+- [ ] **Step 1: Write the failing tests:** `ConfigTest.UiScaleDefaultsToOneHundred`,
+  `ConfigTest.UiScaleIsFiftyToOneHundred` (49 and 101 refused), `CommandLineTest.UiScaleOverridesTheConfig`.
 - [ ] **Step 2: Run them and see them fail** (`ctest -R "ConfigTest|CommandLineTest"`).
-- [ ] **Step 3: Implement** the parsing beside `ParseBarDragons` and the options beside `--display-mode`.
+- [ ] **Step 3: Implement** the parsing beside `ParseBarDragons` and the option beside `--display-mode`.
 - [ ] **Step 4: Run them and see them pass.**
-- [ ] **Step 5: Commit** `feat(ui): add the interface and ui scale settings`.
+- [ ] **Step 5: Commit** `feat(ui): add the ui scale setting`.
 
 ### Task 3: `engine/Gui`: RmlUi's output as a CPU-side batch
 
@@ -153,8 +156,8 @@ today, § What "the original's touch" is and § The design before any task.
   `DensityRatio.h`, `.cpp`; `Client/src/engine/Render/Gl/GlGuiRenderer.h`, `.cpp`;
   `Client/assets/Interface/themes/mu/base.rcss` (`body { pointer-events: none; }` and nothing else yet)
 - Modify: `Client/src/app/App/GameLoop.cpp` (the gui batch after the sprite batch), the input routing in `GameScene`
-  and the front end's scenes (host, then ported pieces, then world), `SceneStartup.cpp` (build the host only in
-  `modern`)
+  and the front end's scenes (host, then ported pieces, then world), `SceneStartup.cpp` (build the host, with no
+  document)
 - Test: `Client/tests/gui/test_gui_host.cpp`, `test_density_ratio.cpp`,
   `Client/tests/render_gl/test_gl_gui_renderer.cpp`, `Client/tests/app/test_scene_startup.cpp`
 
@@ -167,8 +170,8 @@ today, § What "the original's touch" is and § The design before any task.
 - [ ] **Step 1: Write the failing tests:** `DensityRatio.IsScaleTimesUiScale` (1,920 × 1,080 at 100 %: 2.25; at 50 %:
   1.125), `DensityRatio.NeverUnderOne` (1,280 × 720 at 50 %: 1), `GuiHost.ResizeRecomputesTheRatio`,
   `GuiHost.ConsumedClickDoesNotReachTheWorld`, `GuiHost.EmptyDocumentAreasPassTheMouse`,
-  `GuiHost.TextInputReachesAFocusedField`, `SceneStartupTest.OriginalBuildsNoGuiHost`,
-  `GlGuiRenderer.DrawsPremultipliedQuads` (render_gl suite).
+  `GuiHost.TextInputReachesAFocusedField`, `SceneStartupTest.BuildsTheHostWithNoDocument`,
+  `GlGuiRenderer.DrawsPremultipliedQuads` (render_gl suite), `GuiHost.NoDocumentLeavesTheFrameUnchanged`.
 - [ ] **Step 2: Run them and see them fail.**
 - [ ] **Step 3: Implement;** `GlGuiRenderer` with one program (`ONE, ONE_MINUS_SRC_ALPHA`), scissor per command, GL
   state restored after; mipmaps and trilinear filtering for textures whose pixels exceed their logical size.
@@ -187,20 +190,21 @@ today, § What "the original's touch" is and § The design before any task.
 **Interfaces:**
 - Produces: `modern-pieces.tsv` columns `piece`, `sites` (rows of `canvas-sites.tsv`), `drawn_by` (`ported` or a
   document path), `milestone`; `bool IsDocumentPiece(PieceId)`; `std::string GuiText(std::string_view windows1252)`
-  (through `Core::DecodeWindows1252`); `class ParityDriver` with `Do(ParityAction)` (each interface maps an action to
-  its input: reference coordinates in `original`, an element id in `modern`), the packets' bytes, a state digest and
+  (through `Core::DecodeWindows1252`); `class ParityDriver` with `Do(ParityAction)` (each side maps an action to its
+  input: reference coordinates for a ported piece, an element id for a document), the packets' bytes, a state digest and
   the CRT `rand()` state;
   `struct ParityScenario { std::string_view name; void (*run)(ParityDriver&); };`
 
 - [ ] **Step 1: Write the failing tests:** `GuiText.Windows1252BecomesUtf8` (`"Ni\xF1o"` → `"Niño"`),
   `GuiText.UndefinedBytesBecomeTheReplacement` (`0x81`), `GuiPieces.EveryPieceIsPortedAtFirst`,
-  `ModernParity.WithEveryPiecePortedTheBatchEqualsOriginal` (a frame of the game scene and of the login), the
-  scenarios of the spec § 5 as `TEST(Parity, <Scenario>)` in both interfaces, and `check_modern_pieces.py` failing on
+  `GuiPieces.WithEveryPiecePortedTheFrameIsUnchanged` (a frame of the game scene and of the login, against the
+  goldens of the base), the scenarios of the spec § 5 as `TEST(Parity, <Scenario>)` run against the ported pieces,
+  with their expectations recorded there for each family's documents to match, and `check_modern_pieces.py` failing on
   a `canvas-sites.tsv` row outside every piece.
 - [ ] **Step 2: Run them and see them fail.**
 - [ ] **Step 3: Implement** the driver over the existing session test fixtures; every piece `ported`.
 - [ ] **Step 4: Run them and see them pass;** full ctest; lint; the architecture suite.
-- [ ] **Step 5: Commit** `test(gui): one behavior in both interfaces`. PR M1.
+- [ ] **Step 5: Commit** `test(gui): one behavior, ported and documents`. PR M1.
 
 ## M2: the HD pack and the bar (PR `feat/modern-ui-bar`, stacked on M1)
 
@@ -232,7 +236,7 @@ today, § What "the original's touch" is and § The design before any task.
   `GuiImages.HdFileKeepsTheOriginalLogicalSize`,
   `BatchRenderInterface.AdditiveSourceUploadsAlphaZero` (color kept, alpha 0 after premultiplying),
   `BatchRenderInterface.BlackKeyedFallbackClampsToTransparent` (near-black texels of the original become 0, 0, 0, 0),
-  `GuiImages.OriginalNeverReadsDataHd`.
+  `GuiImages.PortedTexturesNeverReadDataHd`.
 - [ ] **Step 3: Run them and see them fail.**
 - [ ] **Step 4: Implement** `ReadPng` with libspng (RGBA8, straight alpha), `FindHdReplacement` (path = `hdRoot /
   <the original's relative path with .png>`, found ignoring case like `ResolveDataPath`), and `GuiImages`.
@@ -294,7 +298,7 @@ today, § What "the original's touch" is and § The design before any task.
   std::array<int, 4> potionCounts; int skillIndex; }` filled by `game/Hud`; `BarBinding` (data model `bar`,
   events to the bar's intents).
 
-- [ ] **Step 0: Split read from draw** as Task 10's steps 1 and 2 say (record, split, `original` unchanged; commit
+- [ ] **Step 0: Split read from draw** as Task 10's steps 1 and 2 say (record, split, the frame unchanged; commit
   `refactor(hud): read the bar view apart from its drawing`).
 - [ ] **Step 1: Make the art** through the pipeline: 4×, the hotkey letters set again, the dotted gold rail redrawn as
   a clean repeat, the stone grain restored where the model invented hatching. Rows to `review`.
@@ -305,9 +309,11 @@ today, § What "the original's touch" is and § The design before any task.
 - [ ] **Step 3: Run them and see them fail.**
 - [ ] **Step 4: Implement** the theme's tokens (colors sampled from the HD art and `KitColors.h`), the window
   template, the document (orbs as `<progress direction="top">` eased over 100 ms) and the binding; the bar's rows
-  `drawn_by` its document.
-- [ ] **Step 5: Run them and see them pass;** `check_hd_interface.py`, `check_modern_pieces.py`; full ctest; lint.
-- [ ] **Step 6: Pictures and his look:** the bar at 1080p, 1440p and 4K, `original` next to `modern`, with 2× zooms
+  `drawn_by` its document, and the ported bar's drawing (`DrawTheBar` and what only it used) is deleted.
+- [ ] **Step 5: Run them and see them pass;** `check_hd_interface.py`, `check_modern_pieces.py`; full ctest; lint;
+  re-bless, on purpose, the goldens of the scenes the bar draws in and describe the diff in the PR text (the draw
+  frames change; sent packets, `rand()` and state do not).
+- [ ] **Step 6: Pictures and his look:** the bar at 1080p, 1440p and 4K, before (the PR's base) next to after, with 2× zooms
   of the orbs, once with the Alegreya pair and once with Arimo; his choice of type (spec, open decision 2) recorded in
   the ADR; rows to `done` after his yes.
 - [ ] **Step 7: Commit** `feat(gui): the bar as a document, with its hd art`.
@@ -327,24 +333,27 @@ today, § What "the original's touch" is and § The design before any task.
   `SettingsDocument.HasTheOriginalRowsAndMuRetsRows` (the rows of 0x93 plus 60 FPS and dragons),
   `Parity.ToggleEachOption`, `Parity.ChangeTheVolume`.
 - [ ] **Step 2: Run them and see them fail.**
-- [ ] **Step 3: Implement;** the settings screen replaces the options window 0x93 in `modern`, same rows and values.
+- [ ] **Step 3: Implement;** the settings screen replaces the options window 0x93, whose ported drawing and step are
+  deleted; same rows and values.
 - [ ] **Step 4: Run them and see them pass;** pictures; **Commit** `feat(gui): tooltips and settings as documents`.
   PR M2 (measure the repository growth and write it in the PR).
 
 ## M3 to M8: the pieces with their HD art (one PR per step, stacked when they share files)
 
-Each step moves one family of pieces, in three commits that can be reviewed apart:
+Each step moves one family of pieces, in four commits that can be reviewed apart:
 
-1. **Split read from draw** (refactor, `refactor(<module>)`, no change in `original`). For every ported draw
+1. **Split read from draw** (refactor, `refactor(<module>)`, no change in the frame). For every ported draw
    function of the family, `Read<Piece>View(...) -> <Piece>View` does every read the drawing does today, with its
    protection-table accesses and `rand()` draws in the same order, and `Draw<Piece>(const <Piece>View&, ...)` only
    draws. The step's hit tests split the same way: `<Piece>Hit` says where the mouse is, the intent function does what
-   the click does. `original` calls both halves; its goldens, its session tests and its `rand()` stream tests stay
-   green, unchanged.
-2. **The documents** (Task 10): `modern` calls the same `Read<Piece>View` at the same point of the frame (the HUD's
-   child, the panel's draw), hands the view to the binding, and delivers each queued document event to the piece's
+   the click does. The ported piece calls both halves; its goldens, its session tests and its `rand()` stream tests
+   stay green, unchanged.
+2. **The documents** (Task 10): the same `Read<Piece>View` is called at the same point of the frame (the HUD's
+   child, the panel's draw), the view goes to the binding, and each queued document event is delivered to the piece's
    step, which runs the intent where its hit test would have fired.
 3. **The art** of the step's rows of `interface-art.tsv`, then his look and the rows to `done`.
+4. **The deletion:** the family's ported drawing goes (its `Draw<Piece>` and what only it used), and the goldens of
+   the scenes it drew in are re-blessed, on purpose, with the diff described in the PR text.
 
 The art lists below are the first assignment, from the texture sets the code loads (`game/Assets/TextureSets.h`);
 `classify.py` writes them into the table and the review of each step corrects them.
@@ -368,13 +377,16 @@ The art lists below are the first assignment, from the texture sets the code loa
 - [ ] **Step 3: Make the art** of the step's rows through the pipeline; painted words become text in the document
   (`letters` = `text`); contact sheet; rows to `review`.
 - [ ] **Step 4: Write the failing document tests** (the `GuiBatch` for a fixed view model from a real capture,
-  against a golden, fake clock) and the step's parity scenarios.
+  against a golden, fake clock) and the step's parity scenarios, their expectations recorded from the ported piece.
 - [ ] **Step 5: Run them and see them fail.**
 - [ ] **Step 6:** Write the documents with the theme's template and tokens; every element at its reference
   coordinates in `dp`; frames as `ninepatch` from the pack; the family's rows `drawn_by` their documents.
 - [ ] **Step 7: Run them and see them pass;** the two checks; full ctest; lint.
-- [ ] **Step 8: Pictures and his look;** rows to `done` after his yes; **Commit** `feat(gui): <family> as documents,
-  with their hd art`. PR.
+- [ ] **Step 8: Delete** the family's ported drawing and its leftovers; re-bless the goldens of the scenes it drew in
+  and write the diff in the PR text (draw frames change; sent packets, `rand()` and state do not; any other change
+  is a bug); full ctest; lint.
+- [ ] **Step 9: Pictures and his look,** before (the PR's base) and after; rows to `done` after his yes; **Commit**
+  `feat(gui): <family> as documents, with their hd art`. PR.
 
 ### Task 11 (M3, PR `feat/modern-ui-items`): the item windows
 
@@ -399,7 +411,7 @@ rectangle. Pick and place with the cursor item and the cells' tints, as the orig
 `lock_01` to `lock_04`, `bar`, `back1` to `back3`, `btn_pshop`, `btn_pshop2`, `text_button`, `setitem`,
 `win_scrollbar`.
 
-**Tests:** `GridItemsPass.OncePerFrameInModern`, `GridItemsPass.SameRandStateAsOriginal` (shop open),
+**Tests:** `GridItemsPass.OncePerFrame`, `GridItemsPass.SameRandStateAsThePortedDrawing` (shop open),
 `InventoryDocument.MatchesItsGolden`, `InventoryDocument.GridAtTheOriginalOrigin`,
 `NpcShopDocument.MatchesItsGolden`, `PersonalShopDocument.ClosedShopGreysTheCloseButton`; parity:
 `MoveAnItem`, `EquipAndUnequip`, `DropAnItem`, `UseAPotionFromTheGrid`, `BuyFromAnNpc`, `SellToAnNpc`,
@@ -511,7 +523,8 @@ to `im8_2`, `login_back`), the front end's frames and buttons (`login_me`, `lo_l
 **Adds:** labels placed each frame from the points the ported code projects (the `Projected` canvas), pooled so a
 crowded town does not build a document per name; the map banner as one blank banner and the name set in the theme's
 italic; the cursor as an element that follows the mouse, drawn last. Every row of `modern-pieces.tsv` is now a
-document: `ModernParity.NoPieceIsPorted`.
+document: `GuiPieces.NoPieceIsPorted`. The one-bit text path (`FreeTypeRasterizer` as the ported 2D uses it) is deleted with
+this last piece.
 
 **Art:** the blank banner (from one of the 19 map banners, its lettering erased: `aida`, `atlans`, `devias`,
 `dungeun`, `Icarus`, `kalima`, `kantru`, `kundun`, `lorencia`, `losttower`, `noria`, `stadium`, `tarcan`,
@@ -525,37 +538,36 @@ cost of a town of 100 names is measured in the PR), `MapBannerDocument.NameIsTex
 `CursorDocument.TalkCursorAnimatesWithTheClock`; parity:
 `OpenAPersonalShopFromItsSign`.
 
-## M9: offered (PR `feat/modern-ui-offered`)
+## M9: the UI scale row and the end of the ported 2D (PR `feat/modern-ui-finish`)
 
-### Task 17: the Options rows, the switch while playing and the end of "experimental"
+### Task 17: the UI scale row, the leftovers and the measure
 
 **Files:**
 - Create: `Client/src/app/App/ConfigWriter.h`, `.cpp` (writes the `[Video]` keys the settings screen changes, keeping
-  the rest of the file); `Client/tests/scenes/test_interface_switch.cpp`
-- Modify: `settings.rml` and `SettingsBinding` (rows: interface, UI scale, resolution, display mode; resolution and
-  display mode apply at the next start), `Client/src/game/Hud/Dialogs/GameDialogDrawing.cpp`, `GameDialogSteps.cpp`
-  (an "Interface" row under the dragons' row in `original`), `GameUiState.h`, the scene manager, `GuiHost`
-- Test: `Client/tests/app/test_config_writer.cpp`, `Client/tests/scenes/test_game_dialog_steps.cpp`,
-  `test_game_dialog_drawing.cpp`, `test_interface_switch.cpp`
+  the rest of the file)
+- Modify: `settings.rml` and `SettingsBinding` (rows: UI scale, if Task 9's screen does not already have it,
+  resolution, display mode; resolution and display mode apply at the next start), `GuiHost` (the ratio is recomputed
+  when the scale changes, as on a resize), and whatever of the ported 2D the audit of `canvas-sites.tsv` finds that
+  no piece uses any more
+- Test: `Client/tests/app/test_config_writer.cpp`, `Client/tests/gui/test_settings_document.cpp`,
+  `test_gui_host.cpp`
 
 **Interfaces:**
-- Produces: `void SceneManager::SwitchInterface(InterfaceKind)` (between frames: builds or drops the `GuiHost`, loads
-  the documents of the open pieces); `Core::Expected<void, ConfigError> WriteVideoKeys(const std::filesystem::path&,
-  const VideoKeys&)`.
+- Produces: `Core::Expected<void, ConfigError> WriteVideoKeys(const std::filesystem::path&, const VideoKeys&)`.
 
-- [ ] **Step 1: Write the failing tests:** `InterfaceSwitch.CancelsADragInProgress` (an item picked up returns to its
-  cell, as closing the inventory does), `InterfaceSwitch.KeepsTheOpenWindows`, `InterfaceSwitch.UiScaleAppliesLive`,
-  `GameDialogTest.InterfaceRowCyclesTheKinds`, `GameDialogTest.OriginalRowsUnchanged` (MuRet's rows stay below the
-  original's), `ConfigWriter.KeepsUnknownKeysAndComments`, `ConfigWriter.WritesOnlyTheChangedVideoKeys`.
+- [ ] **Step 1: Write the failing tests:** `GuiHost.UiScaleChangeRecomputesTheRatio`,
+  `SettingsDocument.UiScaleRowWritesTheKey`, `ConfigWriter.KeepsUnknownKeysAndComments`,
+  `ConfigWriter.WritesOnlyTheChangedVideoKeys`.
 - [ ] **Step 2: Run them and see them fail.**
-- [ ] **Step 3: Implement;** the switch runs between frames, never inside a draw; the experimental log line goes.
+- [ ] **Step 3: Implement;** the scale applies between frames, never inside a draw; delete the ported 2D's leftovers.
 - [ ] **Step 4: Run them and see them pass;** full ctest; lint.
-- [ ] **Step 5: Measure** the 2D's CPU cost per frame in Lorencia with every window of M3 open, `original` against
-  `modern`, at 1080p and 4K; write it in the PR (budget: 16.6 ms frames of the 60 FPS mode, world cost unchanged).
-- [ ] **Step 6:** Pictures of a full session in both interfaces; **Commit** `feat(ui): offer the modern interface in
-  the options`. PR M9.
+- [ ] **Step 5: Measure** the 2D's CPU cost per frame in Lorencia with every window of M3 open, on the commit before M2
+  (the ported 2D) against M9 (the documents), at 1080p and 4K; write it in the PR (budget: 16.6 ms frames of the
+  60 FPS pace, world cost unchanged).
+- [ ] **Step 6:** Pictures of a full session before M2 and after M9; **Commit** `feat(ui): the ui scale row and the end
+  of the ported 2D`. PR M9.
 
-## M10: the interactive map in `modern` (PR `feat/modern-ui-map`, after M9)
+## M10: the interactive map as documents (PR `feat/modern-ui-map`, after M9)
 
 ### Task 18: the map's widget as documents
 
@@ -583,8 +595,7 @@ task replaces only how the widget is drawn and where it is turned on (spec § 8)
 - [ ] **Step 1: Write the failing tests:** `MapDocuments.MinimapMatchesItsGolden`,
   `MapDocuments.WindowMatchesItsGolden`, `MapView.EmitsOneMapPassInItsRectangle`,
   `MapView.ClickInsideReachesStepTheWidget` (a click on the picture becomes a `MapClick` at the right cell; on the
-  frame it does not), `MapOption.IgnoredInOriginal` (`[Map] Enabled = on` with
-  `Interface = original`: no widget is stepped or drawn and the Options window 0x93 is unchanged),
+  frame it does not), `MapOption.OffByDefault` (`[Map] Enabled` unset: no widget is stepped or drawn),
   `MapOption.RowInTheSettingsScreen`, `MapDocuments.FollowTheWidgetsGeometry` (a place and size written by
   `MapWidget` move the window's document), `MapDocuments.HandleDragBecomesAnIntent` (a `<handle>` drag reaches
   `MapWidget`, which clamps it).
@@ -599,11 +610,12 @@ task replaces only how the widget is drawn and where it is turned on (spec § 8)
 
 ## Self-review notes
 
-- Spec coverage: § 1 (Tasks 2, 17), § 2 (Tasks 3, 4, 5), § 3 (Tasks 8 and 9 for the faces and effects, Task 5 and
+- Spec coverage: § 1 (Tasks 2, 4, 17), § 2 (Tasks 3, 4, 5), § 3 (Tasks 8 and 9 for the faces and effects, Task 5 and
   Task 13 for the text encoding both ways), § 4 (Tasks 6, 7 and each step's art), § 5 (Tasks 5, 10 and the split
   commits of Tasks 8 and 11 to 16), § 6 (Task 8's theme, Task 10), § 7 (Tasks 11 to 16), Testing (each task, the
   parity suite, the pictures, Task 17's measure), § 8 (Task 18, with the map's own plan), Risks (the spike, the
   review states, the per-file fallback).
 - Not planned on purpose: the CPU resample of § 4 (only if his look at 1080p asks for it), Git LFS (open decision 3),
-  the 32-row clip of the ported text (a wide screens follow-up).
+  the 32-row clip of the ported text (a wide screens follow-up), an interface setting or a switch while playing
+  (ADR 0032 § 4: each family's documents replace its ported drawing when its PR merges).
 - The art lists of Tasks 11 to 16 are a first assignment; `classify.py` and each step's review fix the table.

@@ -353,8 +353,9 @@ reads; plots for vertices and draws per frame; GL timer zones on OpenGL.
   both renderers; otherwise the GPU one lands with the backend's milestone. RmlUi's own `SDL_GPU` renderer is not used,
   as its GL3 one is not: MuRet renders RmlUi's output from its own batch. With no original mode, the RmlUi interface
   replaces the ported one piece by piece, as MuMain's did: a ported piece's drawing is deleted once its document is
-  merged, `[Video] Interface` lives only while the move goes on, and the parity suite stays the gate of each move
-  (the same click sends the same packet).
+  merged, no `[Video] Interface` setting is needed because each family's documents replace its ported drawing when
+  its PR merges (Emanuel's card, 2026-12-09), and the parity suite stays the gate of each move (the same click sends
+  the same packet).
 - **Free camera and interactive map:** they no longer need an "off means byte for byte" path; whether each is on by
   default is his look to decide. The map's top-down pass is written against the backend interfaces, so it runs on
   both.

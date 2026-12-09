@@ -21,20 +21,24 @@ te había pedido varias otras también" (17:08Z, answered by the full table of �
 messages say what to include: MuMain, OpenMU, other MU clients, and RmlUi among several popular libraries. "hub" is
 read as HUD.
 
-Earlier decisions that still hold:
+Earlier decisions, and what became of them:
 
 - 2026-12-04 16:15Z (`sixty-fps-own-behavior`): fidelity binds the original mode only; a new feature is opt-in,
-  has its own behavior and is modelled on how other clients do it.
+  has its own behavior and is modelled on how other clients do it. (The original mode is gone; see the last item.)
 - 2026-12-04 20:16Z to 21:19Z (wide screens): each 2D piece anchored to its edge at one uniform scale, the bottom bar
   whole and centered, the life and mana orbs never stretched or cut, letters as at 1,024 × 768.
 - 2026-11-27 (`mutools-studio-design`): he rejects templated looks ("AI slop") and light pages; he likes Alegreya and
   Alegreya Sans.
 - CODING_RULES § 10: look for a library first (vcpkg, Context7); a heavy dependency takes an ADR; he dislikes
   vendored code.
+- 2026-12-08 (ADR 0032): the original mode is removed; the client is modern and single, and only the packets and the
+  timings the server checks stay fixed. This revision of 2026-12-09 follows it: one interface, swapped family by
+  family.
 
 **Intent.** Play at 1,920 × 1,080, 2,560 × 1,440 and 3,840 × 2,160 with an interface that reads as MU at first
 sight (the stone bar, the red and blue orbs, the slot grid with 3D items, gold titles) but is sharp, legible and,
-where it helps, behaves like a 2026 interface. The original interface stays one option away, byte for byte.
+where it helps, behaves like a 2026 interface. There is one interface; the packets and the timings the server checks
+do not change.
 
 ## What exists today
 
@@ -46,8 +50,8 @@ Measured on `main` `fc259d4` and on the wide screens stack's top (`feat/wide-scr
    `Party`, `Pets`, `Warehouse`). Each function reproduces one of main.exe's (06 § HUD y ventanas onward) and draws
    quads in 640 × 480 reference units into `Render::SpriteBatch`, a CPU-side list of vertices and draw commands
    (texture slot, the original's three blends, the alpha test) that `Render/Gl/GlSpriteRenderer` flushes.
-2. **The layout.** At the original's five sizes the 2D stretches per axis (Original). At any other size the wide
-   screens stack lays it on three 640 × 480 canvases at one scale `s = min(W / 640, H / 480)`, anchored left, center
+2. **The layout.** At the original's five sizes the 2D stretches per axis (Original; ADR 0032 removes
+   this). At any other size the wide screens stack lays it on three 640 × 480 canvases at one scale `s = min(W / 640, H / 480)`, anchored left, center
    and right (Anchored, ADR 0031). `canvas-sites.tsv` lists the 146 functions of the game that draw 2D with their
    canvas, and `check_canvas_sites.py` keeps it complete: it is a ready inventory of every piece.
 3. **The art is the original's and small.** `Client/assets/Data/Interface` holds 272 textures (144 `.ozj`, 128
@@ -136,7 +140,8 @@ what players reach for without looking.
 
 ## What "the original's touch" is
 
-The signatures any mode here must keep, each checkable against the original at 640 × 480:
+The signatures the interface must keep, each checkable against the research and the traces of the original at
+640 × 480:
 
 1. The bar at the bottom center, the **red life orb on the left and the blue mana orb on the right**, the liquid
    falling from the top, the number over it.
@@ -158,14 +163,12 @@ The signatures any mode here must keep, each checkable against the original at 6
 
 1. **Sharp at 1080p, 1440p and 4K:** no magnified pixels in the bar, the windows, the icons and the cursor, and
    smooth letters, with every piece where the original has it.
-2. **Opt-in, like 60 FPS:** a setting chosen in the config, on the command line and, once `modern` is complete, in
-   the Options window. With it at `original` nothing changes: same bytes in the batch, every golden green.
+2. **Piece by piece, each piece whole:** the RmlUi interface replaces the ported 2D one family at a time. Each piece
+   lands whole (its documents, its HD art, its behavior) and its ported drawing is deleted in the same PR.
 3. **Modern where it pays:** a UI scale that the player sets, tooltips and lists that size to their content,
-   transitions, a settings screen (resolution, display mode, interface, scale, FPS, volume), built on RmlUi.
-4. **Offered only when whole:** the Options window offers `modern` once every piece of the interface is a document.
-   Before that it is reachable by the config and the command line only, for him to try each milestone.
-5. **One behavior:** whichever interface draws a window, the same click sends the same packet. A scenario suite
-   proves it.
+   transitions, a settings screen (resolution, display mode, scale, FPS, volume), built on RmlUi.
+4. **One behavior:** whether the ported code or a document draws a window, the same click sends the same packet. A
+   scenario suite proves it, with its expectations recorded from the ported piece.
 
 ## Non-goals and anti-goals
 
@@ -174,15 +177,16 @@ The signatures any mode here must keep, each checkable against the original at 6
   floating windows (the map's own window aside); Korean, Chinese or other scripts (the texts are Windows-1252 today;
   the design leaves the door open); any gameplay feature other than the interactive map of § 8; server changes;
   publishing the HD art outside this repository; making the ported interface itself sharper (route A, not chosen).
-- **A failure even if it runs:** a changed byte in `original`; a modern interface that looks like a different game
-  (bars instead of orbs, flat panels, a moved bar); raw AI upscales shipped as final (melted gold lines and letters);
-  a mix of sharp and blurry pieces in the offered mode; a font that overflows its boxes; a mode no test runs; two
-  interfaces that answer the same click differently.
+- **A failure even if it runs:** an interface that looks like a different game (bars instead of orbs, flat panels, a
+  moved bar); raw AI upscales shipped as final (melted gold lines and letters); within a family that has moved, a
+  blurry piece (between families a mixed look is expected until M8); a font that overflows its boxes; a piece no test
+  runs; a document that answers a click differently from the ported piece it replaced.
 
 ## Constraints
 
-- Fidelity binds `original` only. `modern` is a feature: it takes its behavior from what plays well and from how
-  MuMain and others do it, and each deliberate departure is written in the ADR.
+- Modern, with the server's contract intact (ADR 0032 § 8): the packets and the timings the server checks do not
+  change. The look and the rest of the behavior are free and come from what plays well and from how MuMain and
+  others do it; a departure needs an ADR only if it changes what the server sees or a global decision.
 - Dependencies through `vcpkg.json`, checked with Context7, an ADR for the heavy one, no vendored code. If the pinned
   baseline lacks a port or a version, moving the baseline is its own PR that runs the goldens.
 - The engine's rules hold: the library split of ADR 0028 (an outside library has one owner or is shared), the layers
@@ -201,13 +205,14 @@ The signatures any mode here must keep, each checkable against the original at 6
 | --- | --- | --- | --- |
 | A | HD only. The ported windows stay as they are; the art comes from an HD pack and the text is smooth | The original interface, sharp. Nothing moves | Lowest: no new library. Nothing "modern" |
 | B | HD first, then a modern layer on RmlUi, piece by piece | A within a few PRs; then each window moves to RmlUi, with A's drawing as the fallback | A's cost, then a second way of drawing each window |
-| C | **Everything on RmlUi, as MuMain did (chosen)** | The modern interface on one library, with MU's look as its theme | The original must stay byte for byte, so the ported interface and the RmlUi one live side by side from the first day; nothing is offered until every piece is a document |
+| C | **Everything on RmlUi, as MuMain did (chosen)** | The modern interface on one library, with MU's look as its theme | The ported interface and the RmlUi one live side by side until M8, one family per PR, so a mixed look lasts until then |
 
 **Chosen: C**, his tap of 2026-12-07 17:09Z (the card recommended B). What C means here, against MuMain: MuMain
 deleted its old drawing and re-created the original look as a `legacy` theme on RmlUi, then spent 3,840 paired
-screenshots matching it. MuRet keeps the ported interface as `original`, untouched, so it needs no `legacy` theme
-and no pixel matching: its RmlUi interface has one theme, `mu`, MU's look in HD. The HD art pack and the smooth text
-are still needed, but only the documents use them.
+screenshots matching it. MuRet, like MuMain, ends with one RmlUi interface. It still needs no `legacy` theme and no
+pixel matching, because nothing promises the old pixels any more (MuMain spent those screenshots because it kept a
+legacy look): its interface has one theme, `mu`, MU's look in HD. The HD art pack and the smooth text are still
+needed, and only the documents use them.
 
 ### The library for the modern layer
 
@@ -252,20 +257,20 @@ whether a headless test can read it as the tests read `SpriteBatch` today.
 
 **Our own code (the custom route).** Keep the ported windows and `SpriteBatch` and add only small pieces: the HD
 art, smooth text, a nine-slice helper, maybe Clay or Yoga where something must reflow. It is route A of this spec and
-the cheapest way to make the existing interface sharp. As the base for "modern" it loses: a widget layer with focus,
-scrolling, text fields, transitions and data binding is what RmlUi already is, and CODING_RULES § 10 forbids
+the cheapest way to make the existing interface sharp. As the base for the new interface it loses: a widget layer
+with focus, scrolling, text fields, transitions and data binding is what RmlUi already is, and CODING_RULES § 10 forbids
 rebuilding it.
 
 **Ranking for this client:** 1. RmlUi; 2. MyGUI (if RmlUi ever fails the spike of § Milestones); 3. Dear ImGui, only
 for a developer overlay. **What would change the pick:** paying for a license and accepting a closed SDK would make
-NoesisGUI the best looking; giving up "modern" altogether makes the custom route (route A) enough.
+NoesisGUI the best looking; giving up a new interface altogether makes the custom route (route A) enough.
 
 **Why RmlUi over the rest:** it is the only popular, maintained, MIT library in vcpkg that is designed for a
 shipped game's interface and hands its geometry to the application instead of drawing by itself. Its precedent in this
 very game family is public and documented. Its known costs: one lead maintainer, layout that may move a pixel between
 versions (pin it, re-bless goldens on upgrade), no text shaping in the default font engine, advanced effects
 (`box-shadow`, filters, rounded clipping) that need stencil and framebuffer work in the render interface, and no
-one-bit text (irrelevant here: the original mode never passes through it).
+one-bit text (irrelevant here: the documents never use it).
 
 ### The HD art
 
@@ -290,12 +295,13 @@ CC BY-NC-SA and stay out.
 | 3 | SDF or MSDF (`msdfgen`) | For text that scales continuously or glows; softer at small sizes; its vcpkg port pulls Skia by default. Later, if ever |
 | 4 | SDL3_ttf with HarfBuzz behind a custom font engine | Worth it only when a script that needs shaping arrives |
 
-The ported one-bit text is not touched: it keeps drawing `original`. The 32-row clip of § What exists today belongs
-to that path and goes to the wide screens follow-ups; the documents never use those boxes.
+The ported one-bit text is not touched: it keeps drawing the pieces not yet moved and goes with the last of them. The
+32-row clip of § What exists today belongs to that path and goes to the wide screens follow-ups; the documents never
+use those boxes.
 
 ### The scale
 
-One rule for `modern`: the RmlUi context's density ratio is `s · UiScale / 100`, with `s = min(W / 640, H / 480)` not
+One rule for the documents: the RmlUi context's density ratio is `s · UiScale / 100`, with `s = min(W / 640, H / 480)` not
 capped (his wide screens choice), so at 100 % one `dp` is one reference unit of the original. MuMain caps its regions
 at 2 to 2.25 and a fork removed the caps; here the player's setting does that job: 100 % keeps the original's
 proportion to the screen, a lower value shrinks the interface and shows more world. The ratio never falls under 1.
@@ -305,23 +311,20 @@ so the nine anchors a scaled interface needs come with the layout engine and no 
 
 ## The design
 
-### 1. Two interfaces, one setting
+### 1. One interface, swapped family by family
 
-`[Video] Interface = original | modern` (default `original`, case-insensitive like the other `[Video]` values) and
-`--interface`. `Render::InterfaceKind` carries it; the scenes receive it as they receive the layout.
+There is no `[Video] Interface` setting, no `--interface`, no `Render::InterfaceKind`, no state reached by the config
+and no switch while playing. The player sees one interface, and no setting is needed because each family's documents
+replace its ported drawing when its PR merges.
 
-- **`original`**: today's path, untouched. The layout by size (Original at the five, Anchored elsewhere), the original
-  art, the one-bit text.
-- **`modern`**: every piece of the interface is an RmlUi document in the theme `mu`, with the HD art and smooth text,
-  over the same 3D world. While the pieces are being moved, a piece without its document is drawn by the ported code
-  exactly as in `original`; that state is reached by the config and the command line only, and the log calls it
-  experimental. The Options window offers `modern` only once every piece is a document (the last milestone).
+- **M1** lands the RmlUi host with no document on it: every frame is unchanged and every golden is green.
+- **From M2 on,** each family's PR makes its documents what every player sees and deletes that family's ported drawing
+  in the same PR. A piece whose family has not moved is drawn by the ported code as today.
+- **The one-bit text path** (`Render/Text/FreeTypeRasterizer` as the ported 2D uses it) goes with the last ported
+  piece.
 
-`[Video] UiScale = 50 .. 100` (percent, default 100) and `--ui-scale` apply to `modern` only.
-
-Both settings apply at start. The last milestone adds the Options row and the switch while playing: between two
-frames the scene drops the RmlUi context or builds it and loads the documents, and an item picked up returns to its
-cell as closing the inventory does.
+`[Video] UiScale = 50 .. 100` (percent, default 100) and `--ui-scale` apply to the documents and at start. The last
+milestone adds the settings screen's row for it, which recomputes the density ratio as a resize does.
 
 ### 2. RmlUi inside the engine
 
@@ -352,9 +355,9 @@ cell as closing the inventory does.
   and the pass runs under a canvas built from each grid's rectangle. The grid numbers and the cursor item follow it.
   No render target in the first version; MuMain needed them because its RmlUi draws last.
 - **The composition.** `Client/tools/architecture/modern-pieces.tsv` lists every piece of the interface (from
-  `canvas-sites.tsv`'s groups) with who draws it in `modern`: `ported` or its document. The scene asks the table, per
-  piece, who draws and who takes the mouse; never both. A check keeps the table complete and in step with
-  `canvas-sites.tsv`. With every row `ported`, `modern` draws the same batch as `original`.
+  `canvas-sites.tsv`'s groups) with who draws it: `ported` or its document. The scene asks the table, per piece,
+  who draws and who takes the mouse; never both. A check keeps the table complete and in step with
+  `canvas-sites.tsv`. With every row `ported` (M1), the frame is the same batch as before the host.
 
 ### 3. The text
 
@@ -362,8 +365,8 @@ cell as closing the inventory does.
   the density ratio) and keeps them in glyph pages; no box of 256 × 32, no one-bit pass.
 - **Faces with open licenses,** in `Client/assets/Fonts/` with their license files: the theme's pair for body and
   numbers and for titles and item names, and Arimo (Arial's metrics, the original's face on the Windows XP probe) as
-  the faithful alternative. The pair is an open decision (§ Open decisions). `[Video] FontFile` keeps serving
-  `original` only.
+  the alternative. The pair is an open decision (§ Open decisions). `[Video] FontFile` keeps serving the ported
+  one-bit text until it goes.
 - **The game's texts** are Windows-1252 bytes; the bindings hand RmlUi UTF-8 through `Core::DecodeWindows1252`.
 - **The original's shadowed letters** are `font-effect: shadow(...)` and `outline(...)` (RmlUi has no `text-shadow`);
   colors come from the theme's tokens, which come from `Ui/KitColors.h`.
@@ -430,21 +433,23 @@ cell as closing the inventory does.
   mana, the inventory's cells, a shop's prices), with no RmlUi type in it. **An intent per player action:** the
   function that validates and sends (`Out/`'s actions, or the part of a ported step function that decides, extracted
   first in a refactor PR that changes no behavior).
-- **The original's draws stay in their order.** The ported drawing reads the protection table and draws `rand()`
+- **The ported drawing's order stays.** The ported drawing reads the protection table and draws `rand()`
   while it draws (the character window 12 to 18 accesses a frame, the shop's items one `rand()`), and the sends draw
   theirs before sending. So a piece moves in two parts: first its drawing is split into a read that fills the view
   model, with every access and draw of today in the same order, and a draw that only draws from it (a refactor with no
-  change in `original`); then `modern` calls the same read at the same point of the frame and hands the view to the
-  document. A document event is queued and delivered to the piece's ported step, which runs the intent where its hit
-  test would have fired. The CRT `rand()` stream and the bytes of every packet are then the same in both interfaces.
+  change in the frame); then the document side calls the same read at the same point of the frame and hands the view
+  to the document. A document event is queued and delivered to the piece's step, which runs the intent where its hit
+  test would have fired. The CRT `rand()` stream and the bytes of every packet are then the same before and after the
+  move.
 - **`game/Gui`** (new module, above the feature modules) binds each view model to its document's data model and each
-  document event to its intent. It is the only game module that includes RmlUi. Feature modules never branch on the
-  interface; the theme never changes what a click does.
+  document event to its intent. It is the only game module that includes RmlUi. Feature modules never branch on who draws;
+  the theme never changes what a click does.
 - **The parity suite.** A list of scripted scenarios (open the inventory, move an item, equip, drop, buy, sell, trade,
   store, mix, add a stat point, change the skill, send a chat line, each dialog's answers) run through the existing
-  session tests' fake server against `original` and `modern`. Each interface maps an action to its own input
-  (reference coordinates in `original`, an element in `modern`), so a scenario is written once. The bytes of the
-  packets sent, the state reached and the CRT `rand()` state must be equal. A piece moves to a document only with its
+  session tests' fake server against the ported piece and against its documents. Each side maps an action to its own
+  input (reference coordinates for the ported piece, an element for the document), so a scenario is written once. The
+  expectations are recorded from the ported piece (the base of the PR); the bytes of the packets sent, the state
+  reached and the CRT `rand()` state of the documents must match them. A piece moves to a document only with its
   scenarios green.
 
 ### 6. The look
@@ -452,7 +457,7 @@ cell as closing the inventory does.
 - **One theme, `mu`,** in `Client/assets/Interface/themes/mu/`: design tokens (RCSS variables) for the colors
   (sampled from the original art and from `KitColors.h`, never invented), the type scale, the spacing unit and the
   frame pieces; one template for the window chrome; the documents in `Client/assets/Interface/documents/`. MuRet needs
-  no `legacy` theme: the original look is `original` itself.
+  no `legacy` theme: nothing promises the old pixels.
 - **Frames from the HD pack,** as `ninepatch` decorators and sprite sheets, so a window can grow without stretching
   its ornaments. The orbs are a `<progress>` with the pack's fill image, their value eased over a few frames.
 - **Items are picked and placed as in the original:** a click takes the item to the cursor and another click puts
@@ -463,11 +468,13 @@ cell as closing the inventory does.
   transitions of at most 150 ms, never on a value the player reads in a fight; smooth scrolling; the settings screen,
   which is new; kerning and lining tabular figures.
 - **The checks his taste asks for:** no flat cards, no all-caps eyebrow labels, no blue-and-gold template look;
-  each document is compared side by side with the original's window before its milestone is merged.
+  each document is compared with the ported window it replaces (the PR's base) in the pictures before its
+  milestone is merged.
 
 ### 7. Order of the pieces
 
-By value and by what each proves; each step brings the HD art its documents use:
+By value and by what each proves; each step brings the HD art its documents use and deletes its family's ported
+drawing:
 
 | Step | Pieces | HD art in the step | Proves |
 | --- | --- | --- | --- |
@@ -483,7 +490,7 @@ By value and by what each proves; each step brings the HD art its documents use:
 
 Emanuel, 2026-12-07 18:44Z, on the interactive map ([PR 728](https://github.com/ema-ljn/MuRet/pull/728): a corner
 minimap, a movable window and a full overlay, click to walk, party members, markers): "lo agregaría para cuando
-queramos modernizar el HUD". So the map is part of `modern`:
+queramos modernizar el HUD". So the map is part of the new interface:
 
 - **What it is and how it works** stay in its own spec and plan (`2026-12-07-interactive-map-design.md`,
   `2026-12-07-interactive-map.md`): the top-down bake and the walkable field, the map renderer, the picture cache,
@@ -495,48 +502,50 @@ queramos modernizar el HUD". So the map is part of `modern`:
   § 13 already foresaw it). The widget's place and size stay the map's own C++ (`MapWidget`: docking, clamping, the
   ease between modes), written into the view model; the documents bind to them, and a drag or resize on a `<handle>`
   comes back as an intent.
-- **Where it is turned on:** `[Map] Enabled` (and `--map`) take effect only with `Interface = modern`, and its row is
-  in the settings screen, not in the original's Options window: `original` gains nothing.
-- **When:** M10, after `modern` is offered. Its engine parts can be built earlier, alone, if he asks.
+- **Where it is turned on:** `[Map] Enabled` (and `--map`) stays the map's own switch, off by default, and its row is
+  in the settings screen.
+- **When:** M10, after M9. Its engine parts can be built earlier, alone, if he asks.
 
 ## Testing
 
-- **`original` untouched:** every existing test and golden runs with the setting at `original` and stays green; a
-  test pins that the RmlUi host is never built in `original` (the batch's bytes for a frame of each scene are equal
-  before and after each PR).
+- **A frame changes only when its family moves:** M1 changes no frame, so every existing test and golden stays green
+  and the batch's bytes for a frame of each scene are equal before and after. A family PR re-blesses, on purpose, the
+  goldens of the scenes its pieces draw in, and its PR text describes the diff: the draw frames change; the packets
+  sent, `rand()` and the state do not. A golden whose sent, rand or state stream changes is a bug, not a re-bless.
 - **Host and documents:** per document, the `Gui::GuiBatch` for a fixed view model against a golden (positions,
   texture names, scissors, colors), with the fake clock; the font pages compared by hash; input consumed or passed;
-  the tables' checks; with every row `ported`, `modern`'s sprite batch equal to `original`'s.
+  the tables' checks; with every row `ported`, the sprite batch equal to the one before the host.
 - **HD art:** the size rule (accepts 2, 3, 4; refuses the rest), the per-file fallback, the original's size reported
   to RmlUi in both cases, the additive and black-keyed uploads; the two checks in CI.
 - **Scale:** the density ratio per size and percent, its floor of 1; draw and mouse round trips through the host.
-- **The parity suite** in both interfaces.
-- **Pictures for his eye:** a local tool renders the same scripted scenes in both interfaces at 1,920 × 1,080 and
-  2,560 × 1,440 and lays them side by side (CI cannot; `tests/render_gl` stays the only GPU code). Each milestone
-  that changes what he sees ends with those pairs in the thread before its merge is asked.
-- **Performance:** the 2D's CPU cost per frame measured before and after in the heaviest town scene; the budget is
-  the frame of the 60 FPS mode (16.6 ms) with the world's cost unchanged.
+- **The parity suite** gates each move: its expectations are recorded from the ported piece (the base of the PR) and
+  the documents must match them.
+- **Pictures for his eye:** a local tool renders the same scripted scenes before (the PR's base) and after (the PR) at
+  1,920 × 1,080 and 2,560 × 1,440 and lays them side by side (CI cannot; `tests/render_gl` stays the only GPU code).
+  Each milestone that changes what he sees ends with those pairs in the thread before its merge is asked.
+- **Performance:** the 2D's CPU cost per frame measured before the move (the ported 2D) and after it in the heaviest
+  town scene; the budget is the frame of the 60 FPS pace (16.6 ms) with the world's cost unchanged.
 
 ## Milestones
 
 | PR | What | Why in this order |
 | --- | --- | --- |
 | Spike | not merged: RmlUi from vcpkg on the three CI jobs, the bar as a document over the game, with two HD files | measures before the dependency is taken; shown to him with the numbers |
-| M1 | the `Interface` and `UiScale` settings, the ADR, `engine/Gui`, `GlGuiRenderer`, the input order, the pieces table, the parity harness | the host with nothing on it; `modern` equal to `original` |
-| M2 | the HD pack's loader, the art table and its check, the pipeline, the fonts, the theme, and the bar, the tooltips and the settings screen with their art | the first visible piece, end to end; the type pair chosen on a real screen |
-| M3 to M8 | the pieces, in § 7's order, one family per PR with its HD art | each PR leaves every moved piece sharp and equal in behavior |
-| M9 | the Options row (interface and UI scale), the switch while playing, `modern` no longer experimental, the performance measured | offered only when whole |
-| M10 | the interactive map of § 8 in `modern` | his decision: the map comes with the modern HUD |
+| M1 | the `UiScale` setting, the ADR, `engine/Gui`, `GlGuiRenderer`, the input order, the pieces table, the parity harness | the host with nothing on it (no setting but `UiScale`); every frame unchanged |
+| M2 | the HD pack's loader, the art table and its check, the pipeline, the fonts, the theme, and the bar, the tooltips and the settings screen with their art, their ported drawing deleted | the first visible piece, end to end; the type pair chosen on a real screen |
+| M3 to M8 | the pieces, in § 7's order, one family per PR with its HD art, each family's ported drawing deleted in its PR (the one-bit text with the last) | each PR leaves every moved piece sharp and equal in behavior |
+| M9 | the settings screen's row for the UI scale (if M2's screen does not already cover it), the end of the ported 2D's leftovers, the performance measured | the move is done and measured |
+| M10 | the interactive map of § 8 | his decision: the map comes with the modern HUD |
 
 ## Risks
 
 | Risk | Answer |
 | --- | --- |
 | The AI art looks melted where the eye goes (gold lines, letters) | route 2 from the start: letters become text or are set again, lines repaired, his review per family; the per-file fallback keeps a piece in place while its file waits |
-| A sharp piece beside a blurry one in the offered mode | a family lands with its documents; the table's review state gates it; `modern` is offered only when whole |
-| The modern interface looks like another game | places and sizes kept in `dp`; tokens sampled from the art; side-by-side pictures per milestone |
-| The two interfaces drift apart | the parity suite gates every moved piece; intents are shared code |
-| A long build with nothing offered | each milestone is merged and tried through the config; the work can stop after any milestone with `original` intact |
+| A blurry piece inside a family that has moved | a family lands with its documents and its art; the table's review state gates it; between families a mixed look is expected until M8 |
+| The new interface looks like another game | places and sizes kept in `dp`; tokens sampled from the art; before and after pictures per milestone |
+| A moved piece answers a click differently from the ported one | the parity suite, recorded from the ported piece, gates every move; intents are shared code |
+| A long move with the interface half done | each family is whole when it lands; the work can stop after any milestone with every piece either ported or a document |
 | RmlUi moves layout by a pixel on upgrade, or its lead maintainer stops | pinned by the baseline, goldens re-blessed on purpose; the library sits behind `engine/Gui` and `game/Gui` only; MyGUI is the fallback (§ The library) |
 | Third-party headers under `/W4` and `-Wconversion` | system include directories; the spike compiles on the three jobs first |
 | Premultiplied alpha beside the original's blends | its own batch and GL program; the sprite batch is not touched; additive art uploaded with alpha zero |
