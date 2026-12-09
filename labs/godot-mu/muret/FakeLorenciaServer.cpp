@@ -3,6 +3,10 @@
 // with FoxAnti's 0xAA on what the GameServer sends) and add the world entry of support/WorldEntryPackets.h. Each walk
 // the client sends (the D3 of Protocol/Movement, A3 on the lab's wire) is printed as a line "walk {json}" with its Unix
 // time and its cells, which the Godot project replays; everything else is dropped. Linux only: POSIX sockets.
+// With a fifth argument "catalogo" (the interface catalog, capture_catalog.sh) the hero is a level 150 Dark Knight with
+// gear, potions and zen, the chat is echoed back, and a few chat lines open the windows an NPC or the server opens
+// ("abrir baul", "abrir tienda", "abrir caos", "abrir entrenador", "abrir evento", "abrir evento2", "abrir sangre",
+// "abrir asedio", "aviso").
 #include "Core/Expected.h"
 #include "Crypto/CryptoError.h"
 #include "Crypto/SimpleModulusKeyFile.h"
@@ -103,7 +107,62 @@ struct Options
     std::uint8_t x = 0;
     std::uint8_t y = 0;
     std::string name = "MuRet";
+    bool catalog = false;
 };
+
+// The catalog's hero: level 150, with level 150's experience bounds (GameHud.cpp DrawTheExperience) and 62 % of it.
+constexpr std::uint8_t CatalogLevel = 150;
+constexpr std::uint32_t CatalogExperienceBase = 35'077'580; // (149 + 9) x 149 x 149 x 10
+constexpr std::uint32_t CatalogNextExperience = 35'775'000; // (150 + 9) x 150 x 150 x 10
+constexpr std::uint32_t CatalogExperience = CatalogExperienceBase + 432'400;
+
+void PutU16(std::vector<std::byte>& bytes, std::size_t at, std::uint32_t value)
+{
+    bytes[at] = static_cast<std::byte>(value & 0xFF);
+    bytes[at + 1] = static_cast<std::byte>((value >> 8) & 0xFF);
+}
+
+void PutU32(std::vector<std::byte>& bytes, std::size_t at, std::uint32_t value)
+{
+    PutU16(bytes, at, value & 0xFFFF);
+    PutU16(bytes, at + 2, value >> 16);
+}
+
+// An item's 7 bytes (Protocol/Items/InventoryList.cpp): type = group x 512 + index, its bit 8 in byte 3's 0x80 and the
+// group in byte 5's high nibble; byte 1 holds the skill (0x80), the level (bits 3..6), the luck (4) and the option.
+std::array<std::byte, 7> Item(int group, int index, int level = 0, int durability = 255, bool skill = false,
+                              bool luck = false, int option = 0, int excellent = 0)
+{
+    const int type = group * 512 + index;
+    return {static_cast<std::byte>(type & 0xFF),
+            static_cast<std::byte>((skill ? 0x80 : 0) | ((level & 0xF) << 3) | (luck ? 4 : 0) | (option & 3)),
+            static_cast<std::byte>(durability),
+            static_cast<std::byte>((excellent & 0x3F) | ((type & 0x100) != 0 ? 0x80 : 0)),
+            std::byte{0},
+            static_cast<std::byte>((type >> 9) << 4),
+            std::byte{0}};
+}
+
+struct Placed
+{
+    int slot;
+    std::array<std::byte, 7> item;
+};
+
+// A list of placed items after a head: count at `countAt`, then the slot and the 7 bytes of each one.
+std::vector<std::byte> PlacedList(std::vector<std::byte> head, std::size_t countAt, std::initializer_list<Placed> items)
+{
+    head[countAt] = static_cast<std::byte>(items.size());
+    for (const Placed& placed : items)
+    {
+        head.push_back(static_cast<std::byte>(placed.slot));
+        head.insert(head.end(), placed.item.begin(), placed.item.end());
+    }
+    // A C2's size, big-endian at 1 and 2.
+    head[1] = static_cast<std::byte>((head.size() >> 8) & 0xFF);
+    head[2] = static_cast<std::byte>(head.size() & 0xFF);
+    return head;
+}
 
 // The world entry (F3 03) of support/WorldEntryPackets.h: 0x34 bytes, the cell, map 0, direction 0 and level-1 stats.
 std::vector<std::byte> WorldEntry(const Options& options)
@@ -119,7 +178,54 @@ std::vector<std::byte> WorldEntry(const Options& options)
     std::ranges::copy(head, bytes.begin());
     for (const std::size_t offset : {LifeOffset, LifeOffset + 2, ManaOffset, ManaOffset + 2})
         bytes[offset] = std::byte{Points};
+    if (options.catalog)
+    {
+        // support/WorldEntryPackets.h: experience 8, next 12, points 16, strength 18, agility 20, vitality 22,
+        // energy 24, life 26 and 28, mana 30 and 32, AG 34 and 36, zen 40.
+        PutU32(bytes, 8, CatalogExperience);
+        PutU32(bytes, 12, CatalogNextExperience);
+        PutU16(bytes, 16, 25);
+        PutU16(bytes, 18, 380);
+        PutU16(bytes, 20, 160);
+        PutU16(bytes, 22, 220);
+        PutU16(bytes, 24, 60);
+        PutU16(bytes, 26, 2610);
+        PutU16(bytes, 28, 3512);
+        PutU16(bytes, 30, 410);
+        PutU16(bytes, 32, 604);
+        PutU16(bytes, 34, 2100);
+        PutU16(bytes, 36, 2637);
+        PutU32(bytes, 40, 1'234'567);
+    }
     return bytes;
+}
+
+// The hero's inventory (F3 10, a C2 sent as C4): the Dragon set, a sword and shield, wings, a guardian angel, two rings,
+// potions for Q, W and E, jewels and a scroll.
+std::vector<std::byte> CatalogInventory()
+{
+    namespace Character = Protocol::Character;
+    return PlacedList(Bytes({0xC2, 0x00, 0x06, ByteOf(Protocol::CharacterOpcode),
+                             ByteOf(Character::InventoryListSubcode), 0x00}),
+                      5,
+                      {{0, Item(0, 14, 9, 80, true, true, 2)},  // Lightning Sword +9
+                       {1, Item(6, 13, 7, 80, false, true, 1)}, // Dragon Shield +7
+                       {2, Item(7, 1, 7, 70, false, false, 1)},  // Dragon set +7
+                       {3, Item(8, 1, 7, 70, false, true, 1)},
+                       {4, Item(9, 1, 7, 70, false, false, 1)},
+                       {5, Item(10, 1, 7, 70, false, false, 1, 1)},
+                       {6, Item(11, 1, 7, 70, false, false, 1)},
+                       {7, Item(12, 2, 0, 200, false, true, 1)}, // Wings of Satan
+                       {8, Item(13, 0, 0, 200)},                 // Guardian Angel
+                       {10, Item(13, 8, 0, 200)},
+                       {11, Item(13, 9, 0, 200)},
+                       {12, Item(14, 3, 0, 3)}, // healing, mana, antidote
+                       {13, Item(14, 6, 0, 3)},
+                       {14, Item(14, 8, 0, 3)},
+                       {15, Item(14, 10, 0, 1)}, // Town Portal
+                       {20, Item(14, 13, 0, 1)}, // Bless, Soul, Chaos
+                       {21, Item(14, 14, 0, 1)},
+                       {22, Item(12, 15, 0, 1)}});
 }
 
 std::vector<std::byte> CharacterList(const Options& options)
@@ -128,7 +234,7 @@ std::vector<std::byte> CharacterList(const Options& options)
     std::vector<std::byte> entry(FrontEnd::EntrySize, std::byte{0});
     for (std::size_t index = 0; index < options.name.size() && index < FrontEnd::NameSize; ++index)
         entry[EntryNameIndex + index] = static_cast<std::byte>(options.name[index]);
-    entry[EntryLevelIndex] = std::byte{CharacterLevel};
+    entry[EntryLevelIndex] = std::byte{options.catalog ? CatalogLevel : CharacterLevel};
     entry[EntryClassIndex] = std::byte{DarkKnightClass};
     const auto equipment = entry.begin() + EntryEquipmentIndex;
     std::fill(equipment, equipment + FrontEnd::EquipmentSize, std::byte{NoEquipment});
@@ -413,10 +519,109 @@ private:
             std::printf("GameServer: entering Lorencia at (%u, %u)\n", m_options.x, m_options.y);
             SendEncrypted(WorldEntry(m_options));
             // An empty inventory (F3 10): the hero wears the class's own parts.
-            SendEncrypted(Bytes(
-                {0xC2, 0x00, 0x06, ByteOf(Protocol::CharacterOpcode), ByteOf(Character::InventoryListSubcode), 0x00}));
+            if (m_options.catalog)
+                SendEncrypted(CatalogInventory());
+            else
+                SendEncrypted(Bytes({0xC2, 0x00, 0x06, ByteOf(Protocol::CharacterOpcode),
+                                     ByteOf(Character::InventoryListSubcode), 0x00}));
+        }
+        else if (m_options.catalog && opcode == ByteOf(Protocol::ChatOpcode))
+        {
+            OnCatalogChat(*plain);
         }
         std::fflush(stdout);
+    }
+
+    // The catalog's chat: a few lines open what an NPC or the server opens; the rest comes back as the hero's chat.
+    void OnCatalogChat(const Packet& packet)
+    {
+        constexpr std::size_t NameAt = 3;
+        constexpr std::size_t NameSize = 10;
+        constexpr std::size_t TextAt = NameAt + NameSize;
+        const std::span<const std::byte> bytes = packet.Bytes();
+        std::string text;
+        for (std::size_t index = TextAt; index < bytes.size() && bytes[index] != std::byte{0}; ++index)
+            text.push_back(static_cast<char>(bytes[index]));
+        std::printf("GameServer: chat \"%s\"\n", text.c_str());
+        const auto talk = [this](std::initializer_list<int> tail)
+        {
+            std::vector<std::byte> packet = Bytes({0xC1, 0x00, 0x30});
+            for (const int value : tail)
+                packet.push_back(static_cast<std::byte>(value));
+            packet[1] = static_cast<std::byte>(packet.size());
+            SendEncrypted(std::move(packet));
+        };
+        const auto list = [this](int grid, std::initializer_list<Placed> items)
+        { SendClear(PlacedList(Bytes({0xC2, 0x00, 0x06, 0x31, grid, 0x00}), 5, items)); };
+        if (text == "abrir baul")
+        {
+            talk({2});
+            list(0, {{0, Item(7, 3, 5, 60)},
+                     {2, Item(10, 3, 5, 60)},
+                     {4, Item(11, 3, 5, 60)},
+                     {16, Item(14, 13, 0, 1)},
+                     {17, Item(14, 13, 0, 1)},
+                     {18, Item(14, 14, 0, 1)},
+                     {19, Item(12, 15, 0, 1)},
+                     {24, Item(14, 3, 0, 3)},
+                     {25, Item(14, 6, 0, 3)}});
+            std::vector<std::byte> money = Bytes({0xC1, 0x0C, 0x81, 0x01});
+            money.resize(0x0C);
+            PutU32(money, 4, 3'500'000);
+            PutU32(money, 8, 1'234'567);
+            SendClear(money);
+        }
+        else if (text == "abrir tienda")
+        {
+            talk({0});
+            list(0, {{0, Item(14, 0, 0, 1)},
+                     {1, Item(14, 1, 0, 1)},
+                     {2, Item(14, 2, 0, 1)},
+                     {3, Item(14, 3, 0, 1)},
+                     {4, Item(14, 4, 0, 1)},
+                     {5, Item(14, 5, 0, 1)},
+                     {6, Item(14, 6, 0, 1)},
+                     {7, Item(14, 8, 0, 1)},
+                     {8, Item(14, 10, 0, 1)},
+                     {16, Item(7, 0, 0, 30)},
+                     {18, Item(8, 0, 0, 30)},
+                     {21, Item(9, 0, 0, 30)}});
+        }
+        else if (text == "abrir caos")
+        {
+            talk({3, 60, 40, 40, 40, 40, 40});
+            list(3, {});
+        }
+        else if (text == "abrir entrenador")
+        {
+            talk({7});
+            list(5, {});
+        }
+        else if (text == "abrir evento")
+            talk({4});
+        else if (text == "abrir evento2")
+            talk({6});
+        else if (text == "abrir sangre")
+            talk({9});
+        else if (text == "abrir asedio")
+            talk({12, 1});
+        else if (text == "aviso")
+        {
+            std::vector<std::byte> notice = Bytes({0xC1, 0x00, 0x0D, 0x00});
+            Append(notice, "Bienvenidos a MuRet: aviso del servidor");
+            notice.push_back(std::byte{0});
+            notice[1] = static_cast<std::byte>(notice.size());
+            SendClear(notice);
+        }
+        else
+        {
+            std::vector<std::byte> echo = Bytes({0xC1, 0x00, 0x00});
+            echo.insert(echo.end(), bytes.begin() + NameAt, bytes.begin() + TextAt);
+            Append(echo, text);
+            echo.push_back(std::byte{0});
+            echo[1] = static_cast<std::byte>(echo.size());
+            SendClear(echo);
+        }
     }
 
     void SendClear(std::vector<std::byte> bytes)
@@ -487,6 +692,7 @@ std::optional<Options> ParseOptions(int argc, char** argv)
     if (!ParseNumber(std::string_view(argv[2]), options.connectPort) ||
         !ParseNumber(std::string_view(argv[3]), options.x) || !ParseNumber(std::string_view(argv[4]), options.y))
         return std::nullopt;
+    options.catalog = argc > ExpectedArguments && std::string_view(argv[ExpectedArguments]) == "catalogo";
     return options;
 }
 } // namespace
@@ -496,7 +702,7 @@ int main(int argc, char** argv)
     const std::optional<Options> options = ParseOptions(argc, argv);
     if (!options)
     {
-        std::fputs("usage: GodotMuFakeServer <folder with Enc2.dat and Dec1.dat> <ConnectServer port> <x> <y>\n",
+        std::fputs("usage: GodotMuFakeServer <folder with Enc2.dat and Dec1.dat> <ConnectServer port> <x> <y> [catalogo]\n",
                    stderr);
         return 2;
     }
