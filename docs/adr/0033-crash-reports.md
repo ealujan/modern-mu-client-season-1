@@ -22,7 +22,7 @@ ships beside `main` now includes Crashpad's handler.
 ## Decision
 
 1. **Crashpad, one handler.** `crashpad_handler` ships beside `main` (`main.exe` and `crashpad_handler.exe` in the
-   Windows package, with the DLLs the handler imports, z.dll (zlib), which vcpkg installs beside it) and is the only crash
+   Windows package, with the DLLs the handler imports (z.dll), which vcpkg installs beside it) and is the only crash
    handler: the port of the original's, its tests and its files are gone. The
    crashed process cannot write safely once Crashpad takes the crash, so the next start names the minidump in the log
    (`the last run crashed: its report is ...`) instead of the crash writing its own line.
