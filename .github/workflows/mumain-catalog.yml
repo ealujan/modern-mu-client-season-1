@@ -1,0 +1,189 @@
+# The MuMain interface catalog (throwaway, on the spike branch): sven-n/MuMain built from its own repository with its
+# own engine (SDL GPU, Vulkan through Mesa's lavapipe here), logged in to OpenMU's test server as MuMain's in-game
+# tests run it, and driven through its control socket (labs/godot-mu/scripts/mumain_catalog.py) to picture every
+# window in its legacy and modern themes at 1024 x 768. Then compare_sheet.py puts ours (interface-catalog.yml's
+# catalogo-interfaz-1024) next to them.
+name: MuMain catalog
+
+on:
+  push:
+    branches: [claude/spike-rmlui]
+    paths:
+      - labs/godot-mu/scripts/mumain_catalog.py
+      - labs/godot-mu/scripts/compare_sheet.py
+      - .github/workflows/mumain-catalog.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+env:
+  MUMAIN_TAG: v1.51.0
+  # MuMain's tools/InGameTests/docker-compose.yml: OpenMU 0.9.10 in demo mode, the pinned image its tests use.
+  OPENMU_IMAGE: docker.io/munique/openmu:0.9.10@sha256:681c52b304a44e70d26003e85193e167353d28eeee75cf1a49e8eae2add41ded
+
+jobs:
+  mumain:
+    name: MuMain catalog (Ubuntu 26.04, Xvfb, lavapipe)
+    # MuMain's Linux build and its release binaries are made on 26.04 (glibc 2.43).
+    runs-on: ubuntu-26.04
+    timeout-minutes: 150
+    env:
+      CCACHE_DIR: ${{ github.workspace }}/.ccache
+      CCACHE_BASEDIR: ${{ runner.temp }}/mumain
+      CCACHE_COMPILERCHECK: content
+      CCACHE_MAXSIZE: 2G
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: MuMain at its release
+        run: |
+          git clone --depth 1 --branch "$MUMAIN_TAG" https://github.com/sven-n/MuMain "$RUNNER_TEMP/mumain"
+          git -C "$RUNNER_TEMP/mumain" log -1 --format='%H %cd %s'
+
+      # OpenMU first: in demo mode it builds its test data while the client compiles.
+      - name: OpenMU test server
+        run: |
+          docker run -d --name openmu -p 127.0.0.1:56901:55901 "$OPENMU_IMAGE" -demo
+          docker ps
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+
+      # MuMain's ci.yml Linux packages, and what the pictures need: Xvfb, Mesa's Vulkan, Pillow.
+      - name: System packages
+        run: |
+          for attempt in 1 2 3 4 5; do
+            sudo apt-get -o Acquire::Retries=5 update &&
+              sudo apt-get -o Acquire::Retries=5 install -y \
+                cmake ninja-build gcc g++ ccache \
+                libx11-dev libxext-dev libxrandr-dev \
+                libxcursor-dev libxi-dev libxss-dev libxtst-dev \
+                libwayland-dev libxkbcommon-dev wayland-protocols libegl-dev \
+                libasound2-dev libpulse-dev \
+                libssl-dev libcurl4-openssl-dev libturbojpeg0-dev libcrypto++-dev \
+                glslang-tools spirv-cross pkg-config \
+                xvfb mesa-vulkan-drivers libvulkan1 vulkan-tools \
+                python3-pil python3-numpy fonts-dejavu-core && break
+            if [ "$attempt" = 5 ]; then exit 1; fi
+            sleep $((attempt * 30))
+          done
+
+      - name: Compiler cache
+        uses: actions/cache@v6
+        with:
+          path: ${{ env.CCACHE_DIR }}
+          key: mumain-ccache-${{ env.MUMAIN_TAG }}-${{ github.run_id }}
+          restore-keys: mumain-ccache-${{ env.MUMAIN_TAG }}-
+
+      # The player build plus its control socket (docs/control-socket.md), without the editor or the tests.
+      - name: Configure and build MuMain
+        working-directory: ${{ runner.temp }}/mumain
+        run: |
+          mkdir -p "$GITHUB_WORKSPACE/mumain-logs"
+          start=$(date +%s)
+          cmake --preset linux-x64 -B out/build/catalog \
+            -DENABLE_CONTROL_SOCKET=ON -DBUILD_TESTING=OFF -DMU_COPY_RUNTIME_ASSETS=ON \
+            -DCMAKE_DISABLE_PRECOMPILE_HEADERS=ON \
+            -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
+            2>&1 | tail -40
+          cmake --build out/build/catalog --config Release 2>&1 | tee "$GITHUB_WORKSPACE/mumain-logs/build.log" | tail -60
+          status=${PIPESTATUS[0]}
+          echo "configure and build: $(( $(date +%s) - start )) s"
+          ccache --show-stats || true
+          ls -la out/build/catalog/src/Release | head -30
+          exit "$status"
+
+      - name: Vulkan
+        run: |
+          ls /usr/share/vulkan/icd.d/
+          icd=$(ls /usr/share/vulkan/icd.d/lvp_icd*.json | head -1)
+          echo "VK_ICD_FILENAMES=$icd" >> "$GITHUB_ENV"
+          VK_ICD_FILENAMES="$icd" vulkaninfo --summary 2>&1 | head -40 || true
+
+      - name: Wait for OpenMU
+        run: |
+          # Docker's port forward answers at once, so the server's own log says when it is up.
+          for _ in $(seq 90); do
+            if docker logs openmu 2>&1 | grep -qiE "game ?server.*(start|listen)|(start|listen).*game ?server"; then
+              echo "OpenMU says its game server is up"
+              break
+            fi
+            sleep 2
+          done
+          sleep 10
+          docker logs openmu 2>&1 | tail -40
+
+      - name: Capture
+        run: |
+          bin="$RUNNER_TEMP/mumain/out/build/catalog/src/Release"
+          out="$GITHUB_WORKSPACE/catalogo-mumain"
+          mkdir -p "$out/logs"
+          : > "$out/names.txt"
+          Xvfb :99 -screen 0 1024x768x24 -nolisten tcp > "$out/logs/xvfb.log" 2>&1 &
+          sleep 2
+          number=0
+          for theme in legacy modern; do
+            ini="$RUNNER_TEMP/mu-$theme.ini"
+            sock="$RUNNER_TEMP/mu-$theme.sock"
+            printf '%s\n' '[Client]' "Name=catalog-$theme" '[LOGIN]' 'Language=Eng' \
+              '[Window]' 'Width=1024' 'Height=768' 'Mode=Windowed' \
+              '[Audio]' 'SoundVolume=0' 'MusicVolume=0' \
+              '[CONNECTION SETTINGS]' 'ServerIP=127.0.0.1' 'ServerPort=56901' \
+              '[UI]' 'Locale=es' 'TranslateItemNames=1' "RmlTheme=$theme" 'UIScalePercent=100' \
+              '[Render]' 'VSync=0' 'FpsCap=30' 'Backend=vulkan' 'Look=Classic' > "$ini"
+            (cd "$bin" && DISPLAY=:99 MU_CONTROL_SOCKET="$sock" MU_CONFIG_PATH="$ini" \
+              ./Main /u127.0.0.1 /p56901 > "$out/logs/main-$theme.log" 2>&1) &
+            client=$!
+            timeout 1500 python3 labs/godot-mu/scripts/mumain_catalog.py "$sock" "$out" "$theme" "$number" || true
+            number=$(cat "$out/last-number-$theme.txt" 2>/dev/null || echo "$number")
+            pkill -f "./Main /u127.0.0.1" || true
+            wait "$client" 2>/dev/null || true
+            echo "== main-$theme.log (tail)"
+            tail -40 "$out/logs/main-$theme.log"
+            # The server lets the account go once the connection drops.
+            sleep 15
+          done
+          find "$HOME" -name 'MuError.log' -newer "$out/names.txt" 2>/dev/null | while read -r log; do
+            cp "$log" "$out/logs/MuError-$(basename "$(dirname "$log")").log"
+            echo "== $log"; tail -60 "$log"
+          done
+          docker logs openmu > "$out/logs/openmu.log" 2>&1 || true
+          ls "$out" | head -200
+
+      - name: Sheet
+        if: always()
+        run: python3 labs/godot-mu/scripts/catalog_sheet.py sheet catalogo-mumain "Interfaz de MuMain ($MUMAIN_TAG, legacy y modern)"
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: catalogo-mumain
+          path: catalogo-mumain
+
+      # Ours at 1024 x 768 comes from the newest Interface catalog run of this branch that has it.
+      - name: Comparison
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for _ in $(seq 40); do
+            run=$(gh run list -R "$GITHUB_REPOSITORY" --workflow interface-catalog.yml --branch claude/spike-rmlui \
+              --status success --limit 1 --json databaseId --jq '.[0].databaseId')
+            if [ -n "$run" ] && gh run download "$run" -R "$GITHUB_REPOSITORY" -n catalogo-interfaz-1024 -D ours-1024; then
+              break
+            fi
+            sleep 30
+          done
+          python3 labs/godot-mu/scripts/compare_sheet.py ours-1024 catalogo-mumain comparacion
+          cp ours-1024/catalogo.png comparacion/catalogo-nuestro-1024.png 2>/dev/null || true
+          cp catalogo-mumain/catalogo.png comparacion/catalogo-mumain.png 2>/dev/null || true
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: comparacion-1024
+          path: comparacion

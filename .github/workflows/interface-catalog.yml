@@ -116,3 +116,25 @@ jobs:
         with:
           name: catalogo-interfaz
           path: catalogo
+
+      # The same at 1024 x 768, the size the comparison with MuMain uses (mumain-catalog.yml).
+      - name: Capture at 1024 x 768
+        if: always()
+        run: |
+          set -o pipefail
+          WIDTH=1024 HEIGHT=768 PORT=44610 DISPLAY_NUMBER=:96 \
+            labs/godot-mu/scripts/capture_catalog.sh build/linux-x64-release/bin spike-keys catalogo-1024 2>&1 |
+            tee catalogo-1024-capture.log
+
+      - name: Sheet at 1024 x 768
+        if: always()
+        run: |
+          mkdir -p catalogo-1024/logs
+          cp catalogo-1024-capture.log catalogo-1024/logs/ 2>/dev/null || true
+          python3 labs/godot-mu/scripts/catalog_sheet.py sheet catalogo-1024
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: catalogo-interfaz-1024
+          path: catalogo-1024

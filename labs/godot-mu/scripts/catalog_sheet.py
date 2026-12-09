@@ -41,18 +41,20 @@ def box(hud, picture):
     return x0, y0, x1, y1
 
 
-def sheet(folder):
+def sheet(folder, title=None):
     folder = Path(folder)
     rows = [line.split('\t') for line in (folder / 'names.txt').read_text().splitlines() if '\t' in line]
-    hud = next((folder / f for f, _ in rows if f.endswith('-juego.png')), None)
-    tw, th, cols, pad, cap = 600, 338, 3, 24, 34
-    title = ImageFont.truetype(BOLD, 30)
+    rows = [(f, c) for f, c in rows if (folder / f).exists()]
+    huds = [f for f, _ in rows if f.endswith('-juego.png')]
+    w, h = Image.open(folder / rows[0][0]).size if rows else (1920, 1080)
+    tw, cols, pad, cap = 600, 3, 24, 34
+    th = round(tw * h / w)
     small = ImageFont.truetype(FONT, 18)
     height = 110 + ((len(rows) + cols - 1) // cols) * (th + cap + pad)
     page = Image.new('RGB', (cols * (tw + pad) + pad, height), '#111214')
     d = ImageDraw.Draw(page)
-    d.text((pad, 24), 'Interfaz actual del cliente (puerto de la 1.02), capturas a 1920x1080', font=title,
-           fill='#E7E5DE')
+    heading = title or 'Interfaz actual del cliente (puerto de la 1.02)'
+    d.text((pad, 24), f'{heading}, capturas a {w}x{h}', font=ImageFont.truetype(BOLD, 30), fill='#E7E5DE')
     d.text((pad, 66), 'Cada foto es el cliente real con el servidor de prueba. Los archivos sueltos están en la '
            'misma carpeta, a tamaño completo.', font=small, fill='#A3A5AB')
     for k, (name, caption) in enumerate(rows):
@@ -60,8 +62,11 @@ def sheet(folder):
         x = pad + (k % cols) * (tw + pad)
         y = 110 + (k // cols) * (th + cap + pad)
         page.paste(im.resize((tw, th), Image.LANCZOS), (x, y))
-        d.text((x, y + th + 6), f'{name[:2]}  {caption}', font=small, fill='#E7E5DE')
-        if hud is not None and hud.name != name:
+        d.text((x, y + th + 6), f'{name.split("-")[0]}  {caption}', font=small, fill='#E7E5DE')
+        # The HUD picture of the same run: MuMain's names carry the theme as their second part.
+        same = [f for f in huds if f.split('-')[1] == name.split('-')[1]] or huds
+        if same and same[0] != name:
+            hud = folder / same[0]
             m = changed(hud, folder / name)
             b = box(hud, folder / name)
             print(f'{name}: {m.mean() * 100:.1f} % changed, window box {b}')
@@ -77,4 +82,4 @@ if __name__ == '__main__':
     elif sys.argv[1] == 'diff':
         print(f'{changed(sys.argv[2], sys.argv[3]).mean() * 100:.1f}')
     else:
-        sheet(sys.argv[2])
+        sheet(sys.argv[2], sys.argv[3] if len(sys.argv) > 3 else None)

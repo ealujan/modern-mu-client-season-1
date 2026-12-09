@@ -6,6 +6,8 @@
 # NPC opens. Each picture is <number>-<name>.png in the output folder; names.txt maps them to their captions.
 #
 #   labs/godot-mu/scripts/capture_catalog.sh <bin folder> <folder with Enc2.dat and Dec1.dat> <output folder>
+#
+# WIDTH and HEIGHT pick the window (1920 x 1080 by default); PORT and DISPLAY_NUMBER let a second run go after it.
 set -uo pipefail
 
 bin=$(realpath "$1")
@@ -15,9 +17,11 @@ here=$(dirname "$(realpath "$0")")
 repo=$(realpath "$here/../../..")
 data="${DATA:-$repo/Client/assets/Data}"
 font="${FONT_FILE:-/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf}"
-width=1920
-height=1080
-port=44600
+width=${WIDTH:-1920}
+height=${HEIGHT:-1080}
+port=${PORT:-44600}
+mid_x=$((width / 2))
+mid_y=$((height * 28 / 100))
 start_x=133
 start_y=127
 
@@ -88,7 +92,7 @@ on_center() {
     python3 -c "s = $scale; print(int(($width - round(640 * s)) // 2 + $1 * s), int($2 * s))"
 }
 
-export DISPLAY=":95"
+export DISPLAY="${DISPLAY_NUMBER:-:95}"
 Xvfb "$DISPLAY" -screen 0 "${width}x${height}x24" -nolisten tcp > "$out/logs/xvfb.log" 2>&1 &
 pids+=($!)
 sleep 1
@@ -123,14 +127,14 @@ echo "create window: ${opened} % changed"
 if python3 -c "import sys; sys.exit(0 if float('$opened') > 4 else 1)"; then
     key Escape 1
 fi
-xdotool mousemove 960 200
+xdotool mousemove "$mid_x" "$((height / 5))"
 # If a window is still up, the entry waits for it: one more Esc closes the create window.
 wait_for "$out/logs/main.log" "spike: enters with the first character" 15 || key Escape 1
 wait_for "$out/logs/server.log" "entering Lorencia" 90 || { tail -40 "$out/logs/main.log"; exit 1; }
 sleep 7
 
 # The pointer in the world so the keys reach the window (no window manager).
-xdotool mousemove 960 300
+xdotool mousemove "$mid_x" "$mid_y"
 sleep 1
 shot juego "En el juego: el HUD solo"
 
@@ -147,7 +151,7 @@ hover $(on_right $((450 + 35)) 119)
 shot ayuda-espada "Inventario: ayuda de un objeto equipado (espada +9)"
 hover $(on_right $((450 + 145)) 66)
 shot ayuda-alas "Inventario: ayuda de las alas"
-xdotool mousemove 960 300
+xdotool mousemove "$mid_x" "$mid_y"
 sleep 0.5
 key c
 shot personaje-e-inventario "Personaje e inventario juntos"
@@ -205,7 +209,7 @@ shot menu "Menú (Esc)"
 # The menu's fourth button, Options: x 260..380, y 150..172 of the centre canvas (GameDialogSteps.cpp).
 click $(on_center 320 161) 1.5
 shot opciones "Opciones (desde el menú)"
-xdotool mousemove 960 300
+xdotool mousemove "$mid_x" "$mid_y"
 key Escape
 
 chat "abrir baul" 2
