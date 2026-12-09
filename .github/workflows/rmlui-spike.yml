@@ -1,0 +1,114 @@
+# The RmlUi spike (throwaway, never merged): builds the client with src/app/Spike/, takes the client into Lorencia under
+# Xvfb at 1920x1080 and 2560x1440 with the ported HUD (before) and with RmlUi documents in its place (after), and
+# uploads the pictures. docs/superpowers/plans/2026-12-07-hd-interface.md, Task 1.
+name: RmlUi spike
+
+on:
+  push:
+    branches: [claude/spike-rmlui]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pictures:
+    name: Pictures (Linux, Release, Xvfb)
+    runs-on: ubuntu-24.04
+    env:
+      VCPKG_DISABLE_METRICS: 1
+      MU_CLIENT_FONT_FILE: /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf
+    steps:
+      - uses: actions/checkout@v7
+
+      # ci.yml's Linux packages, and what the capture needs: Xvfb, xdotool, ffmpeg, Mesa's software GL.
+      - name: System packages
+        run: |
+          for attempt in 1 2 3 4 5; do
+            sudo apt-get -o Acquire::Retries=5 update &&
+              sudo apt-get -o Acquire::Retries=5 install -y ninja-build pkg-config \
+                autoconf autoconf-archive automake libtool \
+                libx11-dev libxext-dev \
+                libwayland-dev libxkbcommon-dev \
+                libgl-dev libegl-dev \
+                nasm \
+                xvfb xdotool ffmpeg mesa-utils libgl1-mesa-dri \
+                fonts-dejavu-core && break
+            if [ "$attempt" = 5 ]; then exit 1; fi
+            sleep $((attempt * 30))
+          done
+          test -f "$MU_CLIENT_FONT_FILE"
+
+      - name: vcpkg at the baseline of vcpkg.json
+        run: |
+          baseline="$(sed -n 's/.*"builtin-baseline": *"\([0-9a-f]*\)".*/\1/p' vcpkg.json)"
+          git clone https://github.com/microsoft/vcpkg "$RUNNER_TEMP/vcpkg"
+          git -C "$RUNNER_TEMP/vcpkg" checkout --quiet "$baseline"
+          mkdir -p "$RUNNER_TEMP/vcpkg-cache"
+          echo "VCPKG_ROOT=$RUNNER_TEMP/vcpkg" >> "$GITHUB_ENV"
+          echo "VCPKG_DEFAULT_BINARY_CACHE=$RUNNER_TEMP/vcpkg-cache" >> "$GITHUB_ENV"
+          echo "RUNNER_IMAGE=${ImageOS:-unknown}-${ImageVersion:-unknown}" >> "$GITHUB_ENV"
+          "$RUNNER_TEMP/vcpkg/bootstrap-vcpkg.sh" -disableMetrics
+
+      - name: vcpkg binary cache
+        uses: actions/cache@v6
+        with:
+          path: ${{ runner.temp }}/vcpkg-cache
+          key: vcpkg-spike-${{ env.RUNNER_IMAGE }}-${{ hashFiles('vcpkg.json', 'cmake/triplets/*.cmake') }}
+          restore-keys: vcpkg-spike-${{ env.RUNNER_IMAGE }}-
+
+      # The configure installs the manifest's ports (RmlUi and stb among them): vcpkg prints how long each one took.
+      - name: Configure
+        run: |
+          mkdir -p spike-logs
+          start=$(date +%s)
+          cmake --preset linux-x64-release -DMU_WARNINGS_AS_ERRORS=ON -DMU_BUILD_TESTS=OFF \
+            2>&1 | tee spike-logs/configure.log
+          status=${PIPESTATUS[0]}
+          echo "configure and vcpkg install: $(( $(date +%s) - start )) s" | tee -a spike-logs/sizes.log
+          grep -E "Elapsed time to handle (rmlui|stb|freetype)" spike-logs/configure.log | tee -a spike-logs/sizes.log || true
+          exit "$status"
+
+      - name: Build main and GodotMuFakeServer
+        run: |
+          start=$(date +%s)
+          cmake --build --preset linux-x64-release --target Main GodotMuFakeServer 2>&1 | tee spike-logs/build.log
+          status=${PIPESTATUS[0]}
+          echo "build of Main and GodotMuFakeServer: $(( $(date +%s) - start )) s" | tee -a spike-logs/sizes.log
+          exit "$status"
+
+      - name: Sizes
+        run: |
+          bin=build/linux-x64-release
+          {
+            ls -l "$bin/bin/main" "$bin/bin/GodotMuFakeServer"
+            find "$VCPKG_ROOT/installed" "$bin/vcpkg_installed" -name 'libRmlCore*' -o -name 'libRmlDebugger*' -o -name 'librmlui*' 2>/dev/null | xargs -r ls -l
+            ls -l "$bin/bin" | head -40
+          } | tee -a spike-logs/sizes.log
+          du -sh Client/assets/Spike/art Client/assets/Spike/fonts | tee -a spike-logs/sizes.log
+
+      - name: Server keys
+        run: |
+          mkdir -p spike-keys
+          python3 -I spike/tools/derive_server_keys.py Client/assets/Data/Enc1.dat spike-keys/Dec1.dat
+          python3 -I spike/tools/derive_server_keys.py Client/assets/Data/Dec2.dat spike-keys/Enc2.dat
+          ls -l spike-keys
+
+      - name: Capture
+        run: |
+          set -o pipefail
+          labs/godot-mu/scripts/capture_spike.sh build/linux-x64-release/bin spike-keys spike-pictures 2>&1 | tee spike-logs/capture.log
+
+      - name: Gather
+        if: always()
+        run: |
+          mkdir -p spike-pictures
+          cp -r spike-logs spike-pictures/logs
+          ls -laR spike-pictures | head -80
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: spike-pictures
+          path: spike-pictures
+          if-no-files-found: warn
