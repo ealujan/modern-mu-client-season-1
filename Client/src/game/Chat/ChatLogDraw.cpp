@@ -12,6 +12,7 @@
 #include "Render/TextureSlot.h"
 #include "Render/Frame/ITextDrawer.h"
 #include "Ui/ChatLog.h"
+#include "Ui/SpikeSwitch.h"
 #include "Ui/ChatLogWindow.h"
 #include "Ui/GameText.h"
 #include "Ui/HudPrimitives.h"
@@ -504,6 +505,9 @@ void DrawTheButtons(const Ui::ChatLogState& log, Ui::ChatLogFrame& frame, Ui::Ch
 void DrawTheChatLog(const Ui::ChatLogState& log, Ui::ChatLogFrame& frame, Ui::ChatModes modes,
                     const ChatLogDrawContext& context, const ChatLogDrawView& view)
 {
+    // Spike: the RmlUi chat lines replace the ported frame, rows and buttons.
+    if (Ui::SpikeShows("chat"))
+        return;
     DrawTheFrame(log, frame, modes, context, view);
     std::size_t at = Ui::FirstShownInTheLog(log, modes);
     context.sprites.SetColor(Render::Color{});

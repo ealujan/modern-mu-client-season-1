@@ -58,6 +58,7 @@
 #include "Tooltips/TooltipLines.h"
 #include "Items/UiItemDrawing.h"
 #include "Ui/BarDragons.h"
+#include "Ui/SpikeSwitch.h"
 #include "Warehouse/WarehouseKeypad.h"
 #include "Guild/GuildDrawing.h"
 #include "Kernel/WorldObject.h"
@@ -895,6 +896,9 @@ void DrawTheBottomBar(Frame& frame)
     frame.context.hud.durabilityWarning = 0;
     frame.context.hud.textColors = Render::Text::TextColors{.text = Render::PackedColor{0xffffffffu},
                                                             .background = Render::PackedColor{0xff000000u}};
+    // Spike: the RmlUi bar replaces the stone strip, the dragons and the orbs' sockets.
+    if (Ui::SpikeShows("bar"))
+        return;
     if (BarDragonsShown(Render::ScreenLayout::For(sprites.PixelScreen()), frame.context.world.GameUi().barDragons))
     {
         Quad(sprites, 0xe9, 0.0f, 387.0f, 108.0f, 45.0f, 0.0f, 0.0f, 0.84375f, 0.703125f);
@@ -916,6 +920,8 @@ void DrawTheBottomBar(Frame& frame)
 
 Core::Expected<void, std::string> DrawTheExperience(Frame& frame)
 {
+    if (Ui::SpikeShows("bar"))
+        return {};
     Render::SpriteBatch& sprites = frame.context.sprites;
     const auto own = OwnAccess(frame);
     const Kernel::OwnCharacterRecord& record = frame.own;
@@ -977,6 +983,8 @@ Core::Expected<void, std::string> DrawTheExperience(Frame& frame)
 
 Core::Expected<void, std::string> DrawTheAg(Frame& frame)
 {
+    if (Ui::SpikeShows("bar"))
+        return {};
     Render::SpriteBatch& sprites = frame.context.sprites;
     sprites.SetBlend(BlendMode::Alpha);
     std::uint16_t maximum = 1;
@@ -1560,6 +1568,8 @@ Core::Expected<void, std::string> DrawTheBarNumbers(Frame& frame)
 
 Core::Expected<void, std::string> DrawTheMainBar(Frame& frame)
 {
+    if (Ui::SpikeShows("bar"))
+        return {};
     Render::SpriteBatch& sprites = frame.context.sprites;
     sprites.SetBlend(BlendMode::Alpha);
     sprites.SetColor(White);
