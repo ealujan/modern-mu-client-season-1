@@ -170,7 +170,8 @@ std::filesystem::path Handler()
 
 CrashReportSettings SettingsIn(const std::filesystem::path& folder, CrashReportMode mode)
 {
-    return CrashReportSettings{.mode = mode, .folder = folder / "Crashes", .version = "test"};
+    return CrashReportSettings{
+        .mode = mode, .uploadUrl = {}, .folder = folder / "Crashes", .version = "test", .attachments = {}};
 }
 
 CrashReportSettings SendingTo(const CrashScenario& scenario)
