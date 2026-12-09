@@ -14,6 +14,18 @@
     frame-inner: 16px 16px 820px 224px;
 }
 
+/* The login and the selection: the first frame of each button's strip (4x art, the frames are stacked), and the
+   checked frame (the red one, the fourth) of the group button. */
+@spritesheet ok-sheet { src: ../art/message_ok_b_all.png; ok: 0px 0px 216px 120px; }
+@spritesheet cancel-sheet { src: ../art/loding_cancel_b_all.png; cancel: 0px 0px 216px 120px; }
+@spritesheet group-sheet { src: ../art/cha_bt.png; group: 0px 0px 432px 104px; group-on: 0px 312px 432px 104px; }
+@spritesheet server-sheet { src: ../art/server_b2_all.png; server: 0px 0px 772px 104px; }
+@spritesheet corner-sheet { src: ../art/server_deco_all.png; corner: 0px 0px 272px 380px; }
+@spritesheet create-sheet { src: ../art/b_create.png; create: 0px 0px 216px 120px; }
+@spritesheet menu-sheet { src: ../art/server_menu_b_all.png; menu: 0px 0px 216px 120px; }
+@spritesheet connect-sheet { src: ../art/b_connect.png; connect: 0px 0px 216px 120px; }
+@spritesheet delete-sheet { src: ../art/b_delete.png; delete: 0px 0px 216px 120px; }
+
 body
 {
     width: 100%;
@@ -115,3 +127,98 @@ progress.xp fill { decorator: vertical-gradient(#f6e08c #bf9530); }
 #tip .blue { color: #7fb4ff; }
 #tip .need { color: #d8c68e; }
 #tip .gap { display: block; height: 4dp; }
+
+/* The login: a button is a block with its art as the decorator. */
+.btn { position: absolute; display: block; }
+.ok { width: 54dp; height: 30dp; decorator: image(ok); }
+.cancel { width: 54dp; height: 30dp; decorator: image(cancel); }
+.sel { width: 54dp; height: 30dp; }
+.sel.create { decorator: image(create); }
+.sel.menu { decorator: image(menu); }
+.sel.connect { decorator: image(connect); }
+.sel.delete { decorator: image(delete); }
+
+/* The text of the old windows: 12 px white, here smooth with a shadow. */
+.lbl
+{
+    position: absolute;
+    display: block;
+    white-space: nowrap;
+    font-size: 12dp;
+    line-height: 14dp;
+    color: #ffffff;
+    font-effect: shadow(1px 1px #000000d0);
+}
+.lbl.center { text-align: center; }
+.lbl.gray { color: #e2e2e2; }
+
+/* The account and password fields (the original's EDIT: 100 x 14, text #ffe6d2 on nothing, over login_me's well). */
+input.edit
+{
+    position: absolute;
+    display: block;
+    box-sizing: border-box;
+    width: 100dp;
+    height: 14dp;
+    padding: 0dp;
+    margin: 0dp;
+    border-width: 0dp;
+    font-family: "Alegreya Sans";
+    font-weight: bold;
+    font-size: 13dp;
+    line-height: 14dp;
+    color: #ffe6d2;
+    caret-color: #ffe6d2;
+    background-color: #00000000;
+}
+.version
+{
+    position: absolute;
+    display: block;
+    white-space: nowrap;
+    left: 0dp;
+    bottom: 1dp;
+    padding: 0dp 3dp;
+    font-size: 12dp;
+    line-height: 14dp;
+    color: #ffffff;
+    background-color: #00000080;
+}
+
+/* The server list's box at the bottom (server_ex01/02/03: dark fill, light edge). */
+.listbox
+{
+    position: absolute;
+    display: block;
+    width: 512dp;
+    height: 52dp;
+    box-sizing: border-box;
+    background-color: #0a0a0acc;
+    border: 1dp #5e5b55;
+}
+
+/* The selection's card: name, class and level of the chosen character. */
+#card
+{
+    position: absolute;
+    left: 18dp;
+    top: 282dp;
+    width: 130dp;
+    padding: 8dp 12dp 9dp 12dp;
+    decorator: ninepatch(frame, frame-inner, 4dp);
+}
+#card .name
+{
+    display: block;
+    text-align: center;
+    font-family: "Alegreya";
+    font-weight: bold;
+    font-size: 17dp;
+    line-height: 19dp;
+    color: #d9b45a;
+    font-effect: outline(2px #000000);
+    margin-bottom: 3dp;
+}
+#card .row { display: block; text-align: center; font-size: 12dp; line-height: 15dp; color: #cfc9ba; }
+#card .row b { color: #ffffff; font-weight: bold; }
+.strip { position: absolute; display: block; background-color: #0000008f; }

@@ -1,0 +1,25 @@
+<rml>
+<head>
+<title>MuRet server list</title>
+<link type="text/rcss" href="mu.rcss"/>
+</head>
+<body>
+  <!-- The server list of 0x6451d0 and 0x645520 (ServerListWindow.cpp, LayoutServerList) in the center canvas, with
+       the one group and the one server of the lab's list, the group chosen so its server shows: window 465 dp wide
+       at x 87; the first group row at y 144 (16 server rows + 1 + the 52 dp box + 10 = 504 high, centered); group
+       button 108 x 26 at (87, 144); the server column 28 dp to its right, at x 223, 193 x 26, its load bar
+       (160 x 4) at (+16, +19) with 0 percent load; the corner of server_deco_all with its point (8, 19) on the
+       first button, so at (79, 125), 68 x 95; the description box 512 x 52 at (64, 440). The original opens it with
+       no group chosen; the picture shows the chosen state, which is what a player sees one click later. The
+       names are stand-ins for Text.bmd. -->
+  <div id="list" style="position:absolute; display:block; left:50%; margin-left:-320dp; top:0dp; width:640dp; height:480dp;">
+    <div class="at" style="left:79dp; top:125dp; width:68dp; height:95dp; decorator:image(corner);"></div>
+    <div class="at" style="left:87dp; top:144dp; width:108dp; height:26dp; decorator:image(group-on);"></div>
+    <div class="lbl center gray" style="left:87dp; top:150dp; width:108dp;">MuRet Lab</div>
+    <div class="at" style="left:223dp; top:144dp; width:193dp; height:26dp; decorator:image(server);"></div>
+    <div class="lbl center gray" style="left:223dp; top:149dp; width:193dp;">MuRet Lab (0%)</div>
+    <div class="listbox" style="left:64dp; top:440dp;"></div>
+  </div>
+  <div class="version">Version 1.02i</div>
+</body>
+</rml>
