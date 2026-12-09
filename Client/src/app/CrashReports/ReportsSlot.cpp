@@ -38,13 +38,13 @@ struct ReportsSlot::Lock
     // CreateFileW's handle is not inheritable (no security attributes), so the handler process never holds it.
     static std::unique_ptr<Lock> Acquire(const std::filesystem::path& file)
     {
-        const HANDLE handle = CreateFileW(file.c_str(), GENERIC_READ | GENERIC_WRITE, 0, nullptr, OPEN_ALWAYS,
+        const HANDLE opened = CreateFileW(file.c_str(), GENERIC_READ | GENERIC_WRITE, 0, nullptr, OPEN_ALWAYS,
                                           FILE_ATTRIBUTE_NORMAL, nullptr);
-        if (handle == INVALID_HANDLE_VALUE)
+        if (opened == INVALID_HANDLE_VALUE)
         {
             return nullptr;
         }
-        return std::unique_ptr<Lock>(new Lock(handle));
+        return std::unique_ptr<Lock>(new Lock(opened));
     }
 
     ~Lock()
@@ -60,17 +60,17 @@ struct ReportsSlot::Lock
     // descriptor is close-on-exec, so the handler (an exec) never holds it.
     static std::unique_ptr<Lock> Acquire(const std::filesystem::path& file)
     {
-        const int descriptor = open(file.c_str(), O_RDWR | O_CREAT | O_CLOEXEC, 0600);
-        if (descriptor < 0)
+        const int opened = open(file.c_str(), O_RDWR | O_CREAT | O_CLOEXEC, 0600);
+        if (opened < 0)
         {
             return nullptr;
         }
-        if (flock(descriptor, LOCK_EX | LOCK_NB) != 0)
+        if (flock(opened, LOCK_EX | LOCK_NB) != 0)
         {
-            close(descriptor);
+            close(opened);
             return nullptr;
         }
-        return std::unique_ptr<Lock>(new Lock(descriptor));
+        return std::unique_ptr<Lock>(new Lock(opened));
     }
 
     ~Lock()
