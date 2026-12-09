@@ -24,7 +24,7 @@ void SdlClock::SleepFor(Core::Duration duration)
         return;
     }
     // SDL_DelayPrecise busy-waits the last stretch. With SDL_DelayNS or std::this_thread::sleep_for, a late wake can
-    // land on the fourth 15.625 ms tick and give a 62 ms frame instead of 46.875.
+    // land on the next 15.625 ms tick of the system timer and stretch a 16.7 ms frame to 31 ms.
     SDL_DelayPrecise(static_cast<Uint64>(duration.count()));
 }
 } // namespace Client::Platform::Sdl
