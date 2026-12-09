@@ -2398,7 +2398,8 @@ glm::vec3 LoginScene::TerrainLightAt(const glm::vec3& position) const
 
 void LoginScene::DrawTheMessages(Render::Frame::SceneCanvas& canvas, Kernel::HudState& hud)
 {
-    if (m_context.world == nullptr)
+    // Spike (claude/spike-rmlui): footer.rml draws the connection notice.
+    if (m_context.world == nullptr || Ui::SpikeShows("login"))
         return;
     const Render::CanvasScope left(canvas.sprites, Render::Canvas::Left);
     const Ui::Point mouse = m_context.input != nullptr
@@ -2416,13 +2417,15 @@ void LoginScene::DrawTexts(Render::Frame::SceneCanvas& canvas) const
     {
         const Render::CanvasScope center(canvas.sprites, Render::Canvas::Center);
         const Core::PixelSize screen = canvas.sprites.Screen();
-        if (m_left)
+        // Spike (claude/spike-rmlui): footer.rml draws the two texts.
+        const bool spiked = Ui::SpikeShows("login");
+        if (m_left && !spiked)
         {
             const Render::Text::TextExtent extent = text.Measure(LoginTextStyle.font, *m_left);
             text.Draw(Render::Text::RightAlignedAt(TextSplit, extent, screen),
                       Render::Text::BottomAlignedAt(TextBottom, extent, screen), *m_left, LoginTextStyle);
         }
-        if (m_right)
+        if (m_right && !spiked)
         {
             const Render::Text::TextExtent extent = text.Measure(LoginTextStyle.font, *m_right);
             text.Draw(TextSplit, Render::Text::BottomAlignedAt(TextBottom, extent, screen), *m_right, LoginTextStyle);

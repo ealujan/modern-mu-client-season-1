@@ -1,0 +1,23 @@
+<rml>
+<head>
+<title>MuRet login footer</title>
+<link type="text/rcss" href="mu.rcss"/>
+</head>
+<body>
+  <!-- The login's footer, under the server list and the account window alike, every piece anchored to its edge at the
+       one dp scale (Emanuel, 2026-12-09: "tendría que poder estirarse de una manera correcta como en el original").
+       0x641000 (Ui/MenuBar.cpp): Menu and Credit, 54 x 30, 30 from the left and right edges, top at
+       -11 - (int)(480 * -0.945) - 30 = 412 (bottom 38); the deco ornament, 189 x 103, at Credit's corner minus
+       (105, 59), so its right edge is the screen's and its bottom 24 from it. LoginScene::DrawTexts: texts 454 and 455
+       meet at x 335 of the center canvas (15 right of the middle) on the bottom line, white on half black, like the
+       version. The connection notice is the chat line the login shows top left, now on one line. -->
+  <div class="footer-notice">Usted esta conectado a Mu Baires 3</div>
+  <img class="at" src="../art/deco.png" style="right:0dp; bottom:24dp; width:189dp; height:103dp;"/>
+  <div class="btn menu" style="left:30dp; bottom:38dp;"></div>
+  <div class="btn credit" style="right:30dp; bottom:38dp;"></div>
+  <div id="copyright">
+    <span class="footer-text left">Mu Baires 3 Copyright 2006</span>
+    <span class="footer-text right">Todos los derechos reservados</span>
+  </div>
+</body>
+</rml>

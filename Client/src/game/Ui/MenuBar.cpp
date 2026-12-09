@@ -6,6 +6,7 @@
 #include "Render/TextureSlot.h"
 #include "Ui/Button.h"
 #include "Ui/NewUi.h"
+#include "Ui/SpikeSwitch.h"
 #include "Ui/Widget.h"
 #include "Assets/TextureSlots.h"
 
@@ -123,6 +124,11 @@ void MenuBar::Draw(Render::SpriteBatch& sprites, Core::PixelSize screen)
         return;
     }
     Place(screen);
+    // Spike (claude/spike-rmlui): footer.rml draws the ornament and the two buttons; the clicks still land here.
+    if (SpikeShows("login"))
+    {
+        return;
+    }
     sprites.SetBlend(Render::BlendMode::Alpha);
     sprites.Image(PixelImage(OrnamentSlot, m_layout.ornament, m_sizes(OrnamentSlot)));
     sprites.Image(m_menu.Image(m_sizes));
