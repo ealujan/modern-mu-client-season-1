@@ -101,6 +101,7 @@ struct RmlSpike::Impl
     struct Shown
     {
         Rml::ElementDocument* document = nullptr;
+        std::string_view name;
         Screen screen = Screen::None;
         bool visible = false;
     };
@@ -186,7 +187,8 @@ std::unique_ptr<RmlSpike> RmlSpike::FromEnvironment(Platform::Sdl::Window& windo
         }
         // Shown by Draw, when the client is on the document's screen.
         document->Hide();
-        impl->documents.push_back(Impl::Shown{.document = document, .screen = kind.screen, .visible = false});
+        impl->documents.push_back(
+            Impl::Shown{.document = document, .name = kind.name, .screen = kind.screen, .visible = false});
         log.Info("RmlUi spike: loaded {}", path);
     }
     log.Info("RmlUi spike: {}x{}, 1 dp = {} px", impl->size.width, impl->size.height,
@@ -205,7 +207,11 @@ void RmlSpike::Draw(Screen screen)
             continue;
         entry.visible = wanted;
         if (wanted)
+        {
             entry.document->Show();
+            // The capture's evidence that the screen's documents drew (its log keeps the RmlUi lines).
+            spike.log.Info("RmlUi spike: shows {}", entry.name);
+        }
         else
             entry.document->Hide();
     }

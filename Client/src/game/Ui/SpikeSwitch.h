@@ -1,5 +1,7 @@
 #pragma once
 
+#include "GameApi.h"
+
 #include <cstdlib>
 #include <string>
 #include <string_view>
@@ -18,11 +20,9 @@ struct SpikeSeen
     bool selectionBar = false;
 };
 
-[[nodiscard]] inline SpikeSeen& SpikeSeenNow()
-{
-    static SpikeSeen seen;
-    return seen;
-}
+// One instance, in Game: an inline function's static would be one per binary (Game is a shared library with hidden
+// inlines), and SceneRuns, in main, would read a copy the ported windows never set.
+[[nodiscard]] GAME_API SpikeSeen& SpikeSeenNow();
 
 [[nodiscard]] inline bool SpikeShows(std::string_view document)
 {
