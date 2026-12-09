@@ -200,32 +200,31 @@ std::vector<std::byte> WorldEntry(const Options& options)
     return bytes;
 }
 
-// The hero's inventory (F3 10, a C2 sent as C4): the Dragon set, a sword and shield, wings, a guardian angel, two rings,
-// potions for Q, W and E, jewels and a scroll.
+// The hero's inventory (F3 10, a C2 sent as C4): the Dragon set, a sword and shield, wings, a guardian angel, two
+// rings, potions for Q, W and E, jewels and a scroll.
 std::vector<std::byte> CatalogInventory()
 {
     namespace Character = Protocol::Character;
-    return PlacedList(Bytes({0xC2, 0x00, 0x06, ByteOf(Protocol::CharacterOpcode),
-                             ByteOf(Character::InventoryListSubcode), 0x00}),
-                      5,
-                      {{0, Item(0, 14, 9, 80, true, true, 2)},  // Lightning Sword +9
-                       {1, Item(6, 13, 7, 80, false, true, 1)}, // Dragon Shield +7
-                       {2, Item(7, 1, 7, 70, false, false, 1)},  // Dragon set +7
-                       {3, Item(8, 1, 7, 70, false, true, 1)},
-                       {4, Item(9, 1, 7, 70, false, false, 1)},
-                       {5, Item(10, 1, 7, 70, false, false, 1, 1)},
-                       {6, Item(11, 1, 7, 70, false, false, 1)},
-                       {7, Item(12, 2, 0, 200, false, true, 1)}, // Wings of Satan
-                       {8, Item(13, 0, 0, 200)},                 // Guardian Angel
-                       {10, Item(13, 8, 0, 200)},
-                       {11, Item(13, 9, 0, 200)},
-                       {12, Item(14, 3, 0, 3)}, // healing, mana, antidote
-                       {13, Item(14, 6, 0, 3)},
-                       {14, Item(14, 8, 0, 3)},
-                       {15, Item(14, 10, 0, 1)}, // Town Portal
-                       {20, Item(14, 13, 0, 1)}, // Bless, Soul, Chaos
-                       {21, Item(14, 14, 0, 1)},
-                       {22, Item(12, 15, 0, 1)}});
+    return PlacedList(
+        Bytes({0xC2, 0x00, 0x06, ByteOf(Protocol::CharacterOpcode), ByteOf(Character::InventoryListSubcode), 0x00}), 5,
+        {{0, Item(0, 14, 9, 80, true, true, 2)},  // Lightning Sword +9
+         {1, Item(6, 13, 7, 80, false, true, 1)}, // Dragon Shield +7
+         {2, Item(7, 1, 7, 70, false, false, 1)}, // Dragon set +7
+         {3, Item(8, 1, 7, 70, false, true, 1)},
+         {4, Item(9, 1, 7, 70, false, false, 1)},
+         {5, Item(10, 1, 7, 70, false, false, 1, 1)},
+         {6, Item(11, 1, 7, 70, false, false, 1)},
+         {7, Item(12, 2, 0, 200, false, true, 1)}, // Wings of Satan
+         {8, Item(13, 0, 0, 200)},                 // Guardian Angel
+         {10, Item(13, 8, 0, 200)},
+         {11, Item(13, 9, 0, 200)},
+         {12, Item(14, 3, 0, 3)}, // healing, mana, antidote
+         {13, Item(14, 6, 0, 3)},
+         {14, Item(14, 8, 0, 3)},
+         {15, Item(14, 10, 0, 1)}, // Town Portal
+         {20, Item(14, 13, 0, 1)}, // Bless, Soul, Chaos
+         {21, Item(14, 14, 0, 1)},
+         {22, Item(12, 15, 0, 1)}});
 }
 
 std::vector<std::byte> CharacterList(const Options& options)
@@ -605,6 +604,32 @@ private:
             talk({9});
         else if (text == "abrir asedio")
             talk({12, 1});
+        else if (text == "abrir comercio")
+        {
+            // 37 with 1: another player accepted (name at 4, level at 0x0E, guild at 0x10); then the other's items
+            // (39: slot of the 8 x 4 grid at 3, the item at 4) and zen (3B: u32 at 4).
+            std::vector<std::byte> accepted = Bytes({0xC1, 0x14, 0x37, 0x01});
+            accepted.resize(0x14);
+            const std::string_view other = "Guerrera";
+            for (std::size_t index = 0; index < other.size(); ++index)
+                accepted[4 + index] = static_cast<std::byte>(other[index]);
+            PutU16(accepted, 0x0E, 142);
+            SendClear(accepted);
+            const auto offer = [this](int slot, const std::array<std::byte, 7>& item)
+            {
+                std::vector<std::byte> added = Bytes({0xC1, 0x0B, 0x39, slot});
+                added.insert(added.end(), item.begin(), item.end());
+                SendClear(added);
+            };
+            offer(0, Item(0, 13, 7, 70, true, true, 2)); // Double Blade +7
+            offer(2, Item(14, 13, 0, 1));
+            offer(3, Item(14, 14, 0, 1));
+            offer(4, Item(12, 0, 0, 200, false, false, 1)); // Wings of Elf
+            std::vector<std::byte> money = Bytes({0xC1, 0x08, 0x3B, 0x00});
+            money.resize(0x08);
+            PutU32(money, 4, 250'000);
+            SendClear(money);
+        }
         else if (text == "aviso")
         {
             std::vector<std::byte> notice = Bytes({0xC1, 0x00, 0x0D, 0x00});
@@ -702,8 +727,9 @@ int main(int argc, char** argv)
     const std::optional<Options> options = ParseOptions(argc, argv);
     if (!options)
     {
-        std::fputs("usage: GodotMuFakeServer <folder with Enc2.dat and Dec1.dat> <ConnectServer port> <x> <y> [catalogo]\n",
-                   stderr);
+        std::fputs(
+            "usage: GodotMuFakeServer <folder with Enc2.dat and Dec1.dat> <ConnectServer port> <x> <y> [catalogo]\n",
+            stderr);
         return 2;
     }
     const auto keys = LoadServerKeys(options->keys);
