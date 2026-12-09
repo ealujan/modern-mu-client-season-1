@@ -54,6 +54,11 @@ Point MouseInReferenceUnits(const Input::InputState& input, const Render::Screen
     const Render::CanvasTransform transform = layout.Transform(canvas);
     if (transform.canvas == Render::Canvas::Stretch || transform.canvas == Render::Canvas::Projected)
         return MouseInReferenceUnits(input, layout.Screen());
+    // An empty canvas area (an empty screen) would divide by zero: it places nothing.
+    if (transform.area.width <= 0 || transform.area.height <= 0)
+    {
+        return Point{};
+    }
     const glm::vec2 reference = transform.ToReference(
         {static_cast<float>(LowWordOf(input.MouseX())), static_cast<float>(LowWordOf(input.MouseY()))});
     return Point{static_cast<int>(std::floor(reference.x)), static_cast<int>(std::floor(reference.y))};
