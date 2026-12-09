@@ -25,6 +25,7 @@
 @spritesheet menu-sheet { src: ../art/server_menu_b_all.png; menu: 0px 0px 216px 120px; }
 @spritesheet connect-sheet { src: ../art/b_connect.png; connect: 0px 0px 216px 120px; }
 @spritesheet delete-sheet { src: ../art/b_delete.png; delete: 0px 0px 216px 120px; }
+@spritesheet credit-sheet { src: ../art/server_credit_b_all.png; credit: 0px 0px 216px 120px; }
 
 body
 {
@@ -63,6 +64,247 @@ progress.xp fill { decorator: vertical-gradient(#f6e08c #bf9530); }
 .hit { position: absolute; display: block; width: 24dp; height: 24dp; }
 .hit:hover { background-color: #ffe9a830; }
 
+/* The modern bar (bar.rml): season 1's band at full width, in MuMain's modern iron (themes/modern/tokens.ini). Rounded
+   shapes use background-color only: a decorator is not clipped by border-radius without the renderer's clip mask. */
+@spritesheet gem-red-sheet { src: ../art/gem_red.png; gem-red: 0px 0px 212px 192px; }
+@spritesheet gem-red-empty-sheet { src: ../art/gem_red_empty.png; gem-red-empty: 0px 0px 212px 192px; }
+@spritesheet gem-blue-sheet { src: ../art/gem_blue.png; gem-blue: 0px 0px 212px 192px; }
+@spritesheet gem-blue-empty-sheet { src: ../art/gem_blue_empty.png; gem-blue-empty: 0px 0px 212px 192px; }
+
+#place { position: absolute; left: 10dp; top: 8dp; font-effect: outline(1px #000000); }
+#place .map { display: block; font-family: "Alegreya"; font-weight: bold; font-size: 13dp; line-height: 14dp; color: #d6ad45; }
+#place .xy { display: block; font-size: 10.5dp; line-height: 12dp; color: #c9c4b6; }
+
+#band
+{
+    position: absolute;
+    left: 0dp;
+    right: 0dp;
+    bottom: 0dp;
+    height: 40dp;
+    border-top: 1dp #5c605890;
+    decorator: vertical-gradient(#1b1c16f0 #090a07f5);
+}
+#band .edge { position: absolute; display: block; left: 0dp; right: 0dp; top: 0dp; height: 0dp; border-top: 1dp #000000c0; }
+#xp
+{
+    position: absolute;
+    display: block;
+    left: 96dp;
+    right: 104dp;
+    top: 3dp;
+    height: 3dp;
+    border: 1dp #000000;
+    background-color: #15160f;
+}
+#xp .fill { position: absolute; display: block; left: 0dp; top: 0dp; height: 3dp; decorator: vertical-gradient(#f0d488ff #a87f2aff); }
+#xp .tick { position: absolute; display: block; top: 0dp; width: 1dp; height: 3dp; background-color: #000000b0; }
+#xp-label
+{
+    position: absolute;
+    left: 76dp;
+    top: 1dp;
+    font-weight: bold;
+    font-size: 7.5dp;
+    line-height: 8dp;
+    color: #d6ad45;
+    font-effect: outline(1px #000000);
+}
+
+.arch
+{
+    position: absolute;
+    display: block;
+    bottom: 0dp;
+    width: 64dp;
+    height: 52dp;
+    box-sizing: border-box;
+    border-width: 2dp 2dp 0dp 2dp;
+    border-color: #96998e80 #00000099 #000000 #00000099;
+    border-radius: 32dp 32dp 0dp 0dp;
+    background-color: #1a1b15;
+}
+#hp { left: 6dp; }
+#mp { right: 6dp; }
+.arch .ring
+{
+    position: absolute;
+    display: block;
+    left: 2dp;
+    right: 2dp;
+    top: 2dp;
+    bottom: 0dp;
+    border-width: 1dp 1dp 0dp 1dp;
+    border-color: #c49a3c70;
+    border-radius: 28dp 28dp 0dp 0dp;
+}
+.arch .well
+{
+    position: absolute;
+    display: block;
+    left: 5dp;
+    right: 5dp;
+    top: 5dp;
+    bottom: 0dp;
+    border-radius: 25dp 25dp 0dp 0dp;
+    background-color: #060705;
+}
+progress.gem { position: absolute; display: block; left: 6dp; bottom: 1dp; width: 48dp; height: 44dp; }
+progress.gem.red { decorator: image(gem-red-empty); fill-image: gem-red; }
+progress.gem.blue { decorator: image(gem-blue-empty); fill-image: gem-blue; }
+.arch .prong
+{
+    position: absolute;
+    display: block;
+    bottom: 21dp;
+    width: 4dp;
+    height: 11dp;
+    box-sizing: border-box;
+    border: 1dp #000000;
+    border-radius: 2dp;
+    background-color: #c79b3f;
+}
+#hp .prong { left: 48dp; }
+#mp .prong { left: 8dp; }
+.arch .v
+{
+    position: absolute;
+    display: block;
+    left: 0dp;
+    right: 0dp;
+    bottom: 6dp;
+    text-align: center;
+    font-weight: bold;
+    font-size: 12dp;
+    line-height: 12dp;
+    color: #fbf6ea;
+    font-effect: outline(1px #000000);
+}
+
+progress#ag
+{
+    position: absolute;
+    display: block;
+    right: 78dp;
+    bottom: 6dp;
+    width: 9dp;
+    height: 38dp;
+    box-sizing: border-box;
+    border: 1dp #46463b;
+    border-radius: 4dp;
+    background-color: #0b0a12;
+}
+progress#ag fill { background-color: #9466f0; border-radius: 3dp; }
+#ag-v
+{
+    position: absolute;
+    right: 90dp;
+    bottom: 18dp;
+    font-weight: bold;
+    font-size: 10dp;
+    color: #d9c8ff;
+    font-effect: outline(1px #000000);
+}
+
+#slots
+{
+    position: absolute;
+    display: flex;
+    left: 50%;
+    margin-left: -132dp;
+    bottom: 1dp;
+    width: 264dp;
+    height: 34dp;
+    justify-content: center;
+    align-items: center;
+}
+#slots .slot
+{
+    position: relative;
+    display: block;
+    width: 30dp;
+    height: 30dp;
+    margin: 0dp 1.5dp;
+    box-sizing: border-box;
+    border: 1dp #46463b;
+    border-radius: 1dp;
+    background-color: #0a0a0a96;
+}
+#slots .key
+{
+    position: absolute;
+    left: 2dp;
+    top: 1dp;
+    font-weight: bold;
+    font-size: 7.5dp;
+    line-height: 8dp;
+    color: #cfc9b8;
+    font-effect: outline(1px #000000);
+}
+#slots .n
+{
+    position: absolute;
+    right: 2dp;
+    bottom: 1dp;
+    font-weight: bold;
+    font-size: 9dp;
+    line-height: 9dp;
+    color: #ffffff;
+    font-effect: outline(1px #000000);
+}
+#slots .flask { position: absolute; display: block; left: 9dp; top: 8dp; width: 10dp; height: 13dp; }
+#slots .neck
+{
+    position: absolute;
+    display: block;
+    left: 3dp;
+    top: -1dp;
+    width: 4dp;
+    height: 5dp;
+    box-sizing: border-box;
+    border: 1dp #000000;
+    border-radius: 1dp;
+    background-color: #c9b48a;
+}
+#slots .body
+{
+    position: absolute;
+    display: block;
+    left: 0dp;
+    top: 3dp;
+    width: 10dp;
+    height: 10dp;
+    box-sizing: border-box;
+    border: 1dp #000000;
+    border-radius: 5dp;
+}
+#slots .hp .body { background-color: #c92a1b; }
+#slots .mp .body { background-color: #2c5bd0; }
+#slots .shine { position: absolute; display: block; left: 2dp; top: 2dp; width: 3dp; height: 3dp; border-radius: 1.5dp; background-color: #ffffffa0; }
+#slots .groove
+{
+    display: block;
+    width: 0dp;
+    height: 28dp;
+    margin: 0dp 5dp;
+    border-left: 1dp #000000c0;
+    border-right: 1dp #ffffff14;
+}
+#slots .skill
+{
+    position: relative;
+    display: block;
+    width: 26dp;
+    height: 34dp;
+    box-sizing: border-box;
+    border: 1dp #e2c16d;
+    border-radius: 1dp;
+    background-color: #1f190d;
+}
+#slots .skill img { position: absolute; display: block; left: 2dp; top: 2dp; width: 20dp; height: 28dp; }
+#slots .btn img { position: absolute; display: block; left: 3dp; top: 3dp; width: 22dp; height: 22dp; }
+#slots .btn .key { left: auto; right: 2dp; top: auto; bottom: 1dp; color: #8f8c80; }
+
 /* The windows. */
 .title
 {
@@ -84,7 +326,7 @@ progress.xp fill { decorator: vertical-gradient(#f6e08c #bf9530); }
 {
     position: absolute;
     left: 0dp;
-    bottom: 54dp;
+    bottom: 58dp;
     width: 280dp;
     padding: 3dp 6dp;
     background-color: #0000008c;
@@ -279,6 +521,34 @@ progress.xp fill { decorator: vertical-gradient(#f6e08c #bf9530); }
 .sel.menu { decorator: image(menu); }
 .sel.connect { decorator: image(connect); }
 .sel.delete { decorator: image(delete); }
+/* The login's footer (footer.rml). */
+.btn.menu { width: 54dp; height: 30dp; decorator: image(menu); }
+.btn.credit { width: 54dp; height: 30dp; decorator: image(credit); }
+.footer-notice
+{
+    position: absolute;
+    left: 2dp;
+    top: 50dp;
+    white-space: nowrap;
+    font-size: 12dp;
+    line-height: 14dp;
+    color: #7fa8ff;
+    font-effect: outline(1px #000000);
+}
+#copyright { position: absolute; display: block; left: 50%; margin-left: 15dp; bottom: 1dp; width: 0dp; height: 14dp; }
+.footer-text
+{
+    position: absolute;
+    bottom: 0dp;
+    white-space: nowrap;
+    padding: 0dp 3dp;
+    font-size: 12dp;
+    line-height: 14dp;
+    color: #ffffff;
+    background-color: #00000080;
+}
+.footer-text.left { right: 0dp; }
+.footer-text.right { left: 0dp; }
 
 /* The text of the old windows: 12 px white, here smooth with a shadow. */
 .lbl
