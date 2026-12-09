@@ -11,6 +11,9 @@ on:
       - labs/godot-mu/scripts/catalog_sheet.py
       - labs/godot-mu/muret/FakeLorenciaServer.cpp
       - .github/workflows/interface-catalog.yml
+      - .github/workflows/mumain-catalog.yml
+      - labs/godot-mu/scripts/mumain_catalog.py
+      - labs/godot-mu/scripts/compare_sheet.py
   workflow_dispatch:
 
 permissions:

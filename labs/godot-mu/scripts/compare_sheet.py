@@ -19,7 +19,7 @@ PAIRS = [
     ('Lista de servidores', 'servidores', 'servidores'),
     ('Login', 'login', 'login'),
     ('Selección de personaje', 'seleccion', 'seleccion'),
-    ('Crear personaje', 'crear-personaje', None),
+    ('Crear personaje', 'crear-personaje', 'crear-personaje'),
     ('El HUD', 'juego', 'juego'),
     ('Personaje (C)', 'personaje', 'personaje'),
     ('Inventario (I)', 'inventario', 'inventario'),
