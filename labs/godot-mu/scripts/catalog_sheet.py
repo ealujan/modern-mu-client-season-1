@@ -1,6 +1,7 @@
 """The interface catalog's helpers (throwaway, on the spike branch).
 
     catalog_sheet.py box <hud picture> <picture>   prints "x0 y0 x1 y1" of the window that appeared since the HUD one
+    catalog_sheet.py diff <picture> <picture>      prints the % of pixels that changed between two pictures
     catalog_sheet.py sheet <folder>                 builds catalogo.png from names.txt and prints what each picture changed
 """
 import sys
@@ -73,5 +74,7 @@ if __name__ == '__main__':
         found = box(sys.argv[2], sys.argv[3])
         if found:
             print(*found)
+    elif sys.argv[1] == 'diff':
+        print(f'{changed(sys.argv[2], sys.argv[3]).mean() * 100:.1f}')
     else:
         sheet(sys.argv[2])

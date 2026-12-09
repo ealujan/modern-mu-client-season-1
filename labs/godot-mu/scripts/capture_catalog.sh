@@ -64,14 +64,28 @@ chat() { # a line through the chat field: Enter, the text, Enter
     key Return "${2:-1.5}"
 }
 
-# The middle of a window that appeared since the HUD picture: python prints "x0 y0 x1 y1" of what changed.
-changed_box() { # picture
-    python3 "$here/catalog_sheet.py" box "$out/$hud_file" "$out/$1"
-}
-
 hover() {
     xdotool mousemove "$1" "$2"
     sleep 1.2
+}
+
+click() { # x, y: a press held for a few steps
+    xdotool mousemove "$1" "$2"
+    sleep 0.4
+    xdotool mousedown 1
+    sleep 0.2
+    xdotool mouseup 1
+    sleep "${3:-1.5}"
+}
+
+# Where a point of the 640 x 480 reference lands on the window (ADR 0031, Anchored): s = min(W / 640, H / 480), the
+# centre canvas at (W - 640 s) / 2, the right one (the item windows) at W - 640 s.
+scale=$(python3 -c "print(min($width / 640, $height / 480))")
+on_right() { # x, y in reference units
+    python3 -c "s = $scale; print(int($width - round(640 * s) + $1 * s), int($2 * s))"
+}
+on_center() {
+    python3 -c "s = $scale; print(int(($width - round(640 * s)) // 2 + $1 * s), int($2 * s))"
 }
 
 export DISPLAY=":95"
@@ -97,6 +111,21 @@ shot login "Login (cuenta y contraseña)"
 wait_for "$out/logs/main.log" "la selección tiene" 90 || { tail -30 "$out/logs/main.log"; exit 1; }
 sleep 3
 shot seleccion "Selección de personaje"
+seleccion_file=$(printf '%02d-seleccion.png' "$number")
+# The bar's create button (SelectionBar.cpp): 54 x 30 at (22, ftol(0.945 H) - 54) of the centre canvas, in its pixels.
+# A modal window stops the spike's entry count, so it waits while the create window is up.
+create_y=$(python3 -c "print(int(int($height * 0.945) - 54 + 15))")
+create_x=$(python3 -c "print(int(($width - round(640 * $scale)) // 2 + 22 + 27))")
+click "$create_x" "$create_y" 2
+shot crear-personaje "Selección: crear personaje"
+opened=$(python3 "$here/catalog_sheet.py" diff "$out/$seleccion_file" "$out/$(printf '%02d-crear-personaje.png' "$number")")
+echo "create window: ${opened} % changed"
+if python3 -c "import sys; sys.exit(0 if float('$opened') > 4 else 1)"; then
+    key Escape 1
+fi
+xdotool mousemove 960 200
+# If a window is still up, the entry waits for it: one more Esc closes the create window.
+wait_for "$out/logs/main.log" "spike: enters with the first character" 15 || key Escape 1
 wait_for "$out/logs/server.log" "entering Lorencia" 90 || { tail -40 "$out/logs/main.log"; exit 1; }
 sleep 7
 
@@ -104,27 +133,22 @@ sleep 7
 xdotool mousemove 960 300
 sleep 1
 shot juego "En el juego: el HUD solo"
-hud_file=$(printf '%02d-juego.png' "$number")
 
 key c
 shot personaje "Personaje (C)"
 key c
 key i
 shot inventario "Inventario (I o V)"
-inventory_file=$(printf '%02d-inventario.png' "$number")
-read -r ix0 iy0 ix1 iy1 <<< "$(changed_box "$inventory_file")"
-echo "inventory box: $ix0 $iy0 $ix1 $iy1"
-if [ -n "${ix1:-}" ] && [ "$ix1" -gt "$ix0" ]; then
-    s=$(python3 -c "print(($ix1 - $ix0) / 190)")
-    hover "$(python3 -c "print(int($ix0 + 25 * $s))")" "$(python3 -c "print(int($iy0 + 210 * $s))")"
-    shot ayuda-pocion "Inventario: ayuda de un objeto (poción)"
-    hover "$(python3 -c "print(int($ix0 + 35 * $s))")" "$(python3 -c "print(int($iy0 + 119 * $s))")"
-    shot ayuda-espada "Inventario: ayuda de un objeto equipado (espada +9)"
-    hover "$(python3 -c "print(int($ix0 + 145 * $s))")" "$(python3 -c "print(int($iy0 + 66 * $s))")"
-    shot ayuda-alas "Inventario: ayuda de las alas"
-    xdotool mousemove 960 300
-    sleep 0.5
-fi
+# The inventory alone is at x 450 of the right canvas (GameInventoryHud.cpp); its grid at (15, 200), 20 per cell; the
+# weapon slot at (15, 89) 40 x 60 and the wings at (115, 46) 60 x 40.
+hover $(on_right $((450 + 25)) 210)
+shot ayuda-pocion "Inventario: ayuda de un objeto (poción)"
+hover $(on_right $((450 + 35)) 119)
+shot ayuda-espada "Inventario: ayuda de un objeto equipado (espada +9)"
+hover $(on_right $((450 + 145)) 66)
+shot ayuda-alas "Inventario: ayuda de las alas"
+xdotool mousemove 960 300
+sleep 0.5
 key c
 shot personaje-e-inventario "Personaje e inventario juntos"
 key c
@@ -170,11 +194,18 @@ key F4
 chat aviso 2
 shot aviso "Aviso del servidor"
 sleep 3
+# The S opens the personal shop only with the inventory up (0x5e5643, StepTheFootButtons).
+key i
 key s
-shot tienda-personal "Tienda personal (S)"
+shot tienda-personal "Tienda personal (S con el inventario)"
 key s
+key i
 key Escape
 shot menu "Menú (Esc)"
+# The menu's fourth button, Options: x 260..380, y 150..172 of the centre canvas (GameDialogSteps.cpp).
+click $(on_center 320 161) 1.5
+shot opciones "Opciones (desde el menú)"
+xdotool mousemove 960 300
 key Escape
 
 chat "abrir baul" 2
@@ -200,6 +231,9 @@ shot blood-castle "Blood Castle (diálogo)"
 key Escape
 chat "abrir asedio" 2
 shot asedio "Asedio del castillo (lista)"
+key Escape
+chat "abrir comercio" 2
+shot comercio "Comercio con otro jugador"
 key Escape
 
 sleep 1
