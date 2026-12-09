@@ -33,9 +33,9 @@ ships beside `main` now includes Crashpad's handler.
    version, a `+` and the first 12 characters of the build's commit; `local` in a build that was not given one) and
    `database`, the first label of an `https://<database>.bugsplat.com/...` host. A URL of another service gets no
    `database`. Nothing else is annotated. The handler runs with `--no-rate-limit`.
-4. **What a report never carries.**
-   - No indirectly referenced memory: `CrashpadInfo` gathers none, so the heap a pointer on the stack reaches is not in
-     the dump.
+4. **What a report is kept from carrying.** (Not a guarantee: see Risks.)
+   - No indirectly referenced memory: `CrashpadInfo` gathers none, so Crashpad does not follow the pointers on the
+     stack into the heap. It still captures the stacks and the memory around register values.
    - The password's bytes are wiped (`Core::Wipe`) when the login request is written (`FrontEnd::Out::SubmitCredentials`
      takes the credentials and wipes the password on every way out) and when the login window hands the request over
      (it empties its password field). The original keeps the field until the next build; this is a deliberate

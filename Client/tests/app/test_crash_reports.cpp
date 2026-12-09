@@ -1,6 +1,7 @@
 #include "CrashReports/CrashpadReporter.h"
 
 #include "App/Startup.h"
+#include "Core/Environment.h"
 #include "Core/ILogSink.h"
 #include "Core/Log.h"
 #include "Diagnostics/CrashReporter.h"
@@ -99,12 +100,12 @@ class CrashScenario
 public:
     explicit CrashScenario(std::string_view name)
     {
-        const char* inheritedFolder = std::getenv(FolderVariable);
-        const char* inheritedPort = std::getenv(PortVariable);
-        if (inheritedFolder != nullptr && inheritedPort != nullptr)
+        const std::optional<std::string> inheritedFolder = Client::Core::ReadEnvironmentVariable(FolderVariable);
+        const std::optional<std::string> inheritedPort = Client::Core::ReadEnvironmentVariable(PortVariable);
+        if (inheritedFolder && inheritedPort)
         {
-            m_folder = inheritedFolder;
-            m_port = static_cast<std::uint16_t>(std::stoul(inheritedPort));
+            m_folder = *inheritedFolder;
+            m_port = static_cast<std::uint16_t>(std::stoul(*inheritedPort));
             return;
         }
         m_network.emplace();

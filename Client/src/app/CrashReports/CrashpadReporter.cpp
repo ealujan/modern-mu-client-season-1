@@ -184,7 +184,8 @@ CrashpadReporter::Start(const Diagnostics::CrashReportSettings& settings, const 
     }
     // Nothing leaves before the first AllowSending(true): a crash while the client starts stays local.
     static_cast<void>(crashpad->database->GetSettings()->SetUploadsEnabled(false));
-    // No memory a stack points to goes into a report, so a password somewhere on the heap cannot.
+    // Crashpad does not follow pointers into the heap, but it still captures the stacks and the memory around register
+    // values (ADR 0033 section 4 and Risks).
     crashpad::CrashpadInfo::GetCrashpadInfo()->set_gather_indirectly_referenced_memory(crashpad::TriState::kDisabled,
                                                                                        0);
     // The handler's first scan must find nothing from an earlier run, whatever AllowSending says later.
