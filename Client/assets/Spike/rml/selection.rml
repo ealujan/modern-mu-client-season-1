@@ -1,0 +1,27 @@
+<rml>
+<head>
+<title>MuRet selection</title>
+<link type="text/rcss" href="mu.rcss"/>
+</head>
+<body>
+  <!-- The selection bar of 0x63e820 and 0x63ec00 (SelectionBar.cpp, LayoutSelectionBar), in the center canvas
+       (640 x 480 dp, centered on the screen): y = 399 (-ftol(480 * -0.945) - 54), x = 22, 596 wide; the ornament
+       (deco) 189 x 103 at (451, 353); the black strip (alpha 0x8f) 596 x 21 at (22, 432); the 54 x 30 buttons
+       create (22, 399), menu (77, 399), connect (509, 399) and delete (564, 399). The strip's texts (the server's
+       notice and text 1710) are left out: their strings are not known here. -->
+  <div id="bar" style="position:absolute; display:block; left:50%; margin-left:-320dp; top:0dp; width:640dp; height:480dp;">
+    <img class="at" src="../art/deco.png" style="left:451dp; top:353dp; width:189dp; height:103dp;"/>
+    <div class="strip" style="left:22dp; top:432dp; width:596dp; height:21dp;"></div>
+    <div class="btn sel create" style="left:22dp; top:399dp;"></div>
+    <div class="btn sel menu" style="left:77dp; top:399dp;"></div>
+    <div class="btn sel connect" style="left:509dp; top:399dp;"></div>
+    <div class="btn sel delete" style="left:564dp; top:399dp;"></div>
+  </div>
+  <!-- The card of the chosen character, at the left of the screen. Static: "muret", Dark Knight, level 1. -->
+  <div id="card">
+    <span class="name">muret</span>
+    <span class="row">Dark Knight</span>
+    <span class="row">Level <b>1</b></span>
+  </div>
+</body>
+</rml>
