@@ -22,7 +22,7 @@ find_package(Freetype REQUIRED)
 # CLI11 (vcpkg.json, AR1.3): the command line's options, header only, used only by App/CommandLine.cpp.
 find_package(CLI11 CONFIG REQUIRED)
 # Crashpad (vcpkg.json, ADR 0033): the crash reports of app/CrashReports/. The handler it ships is a program of its own:
-# it is copied beside main, and the tests of the reports find it where vcpkg installs it.
+# the build keeps a copy of it, which the tests of the reports start and which is copied beside main.
 # Its config links ZLIB::ZLIB, but zlib's own config on a static triplet (Linux) exports only ZLIB::ZLIBSTATIC.
 find_package(ZLIB REQUIRED)
 if(NOT TARGET ZLIB::ZLIB AND TARGET ZLIB::ZLIBSTATIC)
@@ -30,11 +30,18 @@ if(NOT TARGET ZLIB::ZLIB AND TARGET ZLIB::ZLIBSTATIC)
     target_link_libraries(ZLIB::ZLIB INTERFACE ZLIB::ZLIBSTATIC)
 endif()
 find_package(crashpad CONFIG REQUIRED)
-set(MU_CRASHPAD_HANDLER_DIR "${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/tools/crashpad")
-set(MU_CRASHPAD_HANDLER "${MU_CRASHPAD_HANDLER_DIR}/crashpad_handler${CMAKE_EXECUTABLE_SUFFIX}")
-if(NOT EXISTS "${MU_CRASHPAD_HANDLER}")
-    message(FATAL_ERROR "crashpad_handler is not at ${MU_CRASHPAD_HANDLER}: the crashpad port did not install it")
+set(MU_CRASHPAD_PORT_DIR "${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}/tools/crashpad")
+set(MU_CRASHPAD_PORT_HANDLER "${MU_CRASHPAD_PORT_DIR}/crashpad_handler${CMAKE_EXECUTABLE_SUFFIX}")
+if(NOT EXISTS "${MU_CRASHPAD_PORT_HANDLER}")
+    message(FATAL_ERROR "crashpad_handler is not at ${MU_CRASHPAD_PORT_HANDLER}: the crashpad port did not install it")
 endif()
+# On Linux the port installs the handler without the execute bits (its chmod names tools/crashpad_handler, not the copy
+# in tools/crashpad/), and posix_spawn refuses it: the copy sets them. On Windows the DLLs it imports (z.dll) go along.
+set(MU_CRASHPAD_HANDLER_DIR "${CMAKE_CURRENT_BINARY_DIR}/crashpad")
+file(GLOB MU_CRASHPAD_PORT_DLLS "${MU_CRASHPAD_PORT_DIR}/*.dll")
+file(COPY "${MU_CRASHPAD_PORT_HANDLER}" ${MU_CRASHPAD_PORT_DLLS} DESTINATION "${MU_CRASHPAD_HANDLER_DIR}"
+    FILE_PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_EXECUTE WORLD_READ WORLD_EXECUTE)
+set(MU_CRASHPAD_HANDLER "${MU_CRASHPAD_HANDLER_DIR}/crashpad_handler${CMAKE_EXECUTABLE_SUFFIX}")
 # nlohmann-json and picosha2 (vcpkg.json, world editor stage 3): the editor's JSON and its SHA-256, header only.
 find_package(nlohmann_json CONFIG REQUIRED)
 find_path(PICOSHA2_INCLUDE_DIR picosha2.h REQUIRED)
@@ -255,8 +262,8 @@ endif()
 # La versión que muestra el login (el texto 456 de Text.bmd, CL5.4): la del proyecto.
 target_compile_definitions(Main PRIVATE MU_VERSION="${PROJECT_VERSION}")
 mu_set_warnings(Main)
-# The handler beside main, where StartCrashReports looks for it. On Windows the vcpkg port puts the DLLs the handler
-# imports (z.dll) next to it, and the loader looks for them in the handler's own folder: they go along.
+# The handler beside main, where StartCrashReports looks for it, with its execute bits. On Windows the DLLs it imports
+# (z.dll) go along, since the loader looks for them in the handler's own folder.
 set(MU_CRASHPAD_HANDLER_FILES "${MU_CRASHPAD_HANDLER}")
 if(WIN32)
     file(GLOB MU_CRASHPAD_HANDLER_DLLS "${MU_CRASHPAD_HANDLER_DIR}/*.dll")
