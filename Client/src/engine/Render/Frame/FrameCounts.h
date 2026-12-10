@@ -18,8 +18,9 @@ struct FrameCounts
     std::uint64_t spriteFlushes = 0;
     std::uint64_t spriteVertices = 0;
     std::uint64_t spriteDraws = 0;
-    // GL_TIME_ELAPSED from BeginFrame to Present, summed over the frames that were timed: a frame's result comes up to
-    // GpuQueryRingSize - 1 frames late, and a frame whose query was still busy is not timed.
+    // The GPU's time from BeginFrame to Present, summed over the frames that were timed. A backend reads it back from
+    // the GPU some frames late and skips a frame whose result is not ready yet; one without GPU timing (SDL GPU has no
+    // timer queries) leaves it, and gpuTimedFrames, at zero.
     Core::Duration gpuTime{};
     std::uint64_t gpuTimedFrames = 0;
     // The time spent presenting: the swap, on OpenGL.
