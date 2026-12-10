@@ -20,6 +20,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <functional>
+#include <limits>
 #include <memory>
 #include <optional>
 #include <ostream>
@@ -47,12 +48,17 @@ void PrintTo(const PictureDifference& difference, std::ostream* out);
 // whole channel range.
 [[nodiscard]] PictureDifference ComparePictures(std::span<const std::uint8_t> a, std::span<const std::uint8_t> b);
 
-// Whether `difference` is no larger than `tolerance` in both counts.
+// Whether `difference` is no larger than `tolerance` in both fields: the pixels that differ and the worst channel.
 [[nodiscard]] bool IsWithin(const PictureDifference& difference, const PictureDifference& tolerance);
 
-// How far apart OpenGL and SDL GPU may draw: not one pixel, from the spike's measurement on Mesa (llvmpipe and
-// lavapipe). Task 9 writes it in ADR 0034.
-inline constexpr PictureDifference ParityTolerance{};
+// How far apart OpenGL and SDL GPU may draw: any number of pixels, each channel by at most one level. Mesa (llvmpipe's
+// OpenGL against lavapipe's Vulkan) measures two causes, neither of them in Render/Gpu:
+// - Fog: llvmpipe's GL fuses the interpolated distance into fogEnd - distance (0x416FFFFF against SDL GPU's
+//   0x41700000), 99 px by 1 level in FogAndTextureAdd.
+// - Clipped polygons: Mesa's clipper fans them from GL's last vertex and Vulkan's first, about 1 px by 1 level.
+// A backend bug (blend, texture, viewport, depth) shows far above one level. Task 9 writes it in ADR 0034.
+inline constexpr PictureDifference ParityTolerance{.differingPixels = std::numeric_limits<std::size_t>::max(),
+                                                   .largestChannelDifference = 1};
 
 // Where a difference leaves both pictures as PNG files, if set: a folder, made when missing.
 inline constexpr const char* ParityOutputVariable = "MU_PARITY_OUTPUT";

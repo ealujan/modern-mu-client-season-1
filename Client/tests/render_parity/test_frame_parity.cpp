@@ -380,6 +380,23 @@ TEST_F(FrameParityTest, DepthClearsBetweenPasses)
         });
 }
 
+// Two squares at depth 10 and 10.0001, the nearer one drawn first. OpenGL's depth buffer has at least 16 bits and Mesa
+// gives 24 (Platform/Sdl/Window.cpp); at 16 bits both squares round to one depth, the depth test passes on equal, and
+// the farther one covers the nearer, so the GPU frame has to use 24 bits too where the device has them.
+TEST_F(FrameParityTest, NearlyCoplanarSquares)
+{
+    ExpectParity(
+        [](SceneCanvas& canvas)
+        {
+            constexpr float NearDepth = 10.0f;
+            constexpr float FarDepth = 10.0001f;
+            canvas.models.Begin(TestPass(canvas.screen));
+            AddRectangle(canvas.models, OpaqueWhite(), Area{}, NearDepth, Green);
+            AddRectangle(canvas.models, OpaqueWhite(), Area{}, FarDepth, Blue);
+            canvas.flushModels();
+        });
+}
+
 // The particles' selectors: 0 the nearest texture, 1 the linear one; any other names none.
 class ParticleSelectors final : public Render::ITextureSlots
 {
