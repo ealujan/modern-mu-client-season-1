@@ -19,13 +19,16 @@
 
 // Sets 0x620db0's state (viewport, perspective and view, GL_LEQUAL depth test, culling, depth write) and draws each
 // range in order with 0x4ecc30's blend (06 § El modelo en el binario). Like the original, it leaves the last range's
-// state (the 2D turns depth and culling off) and never calls glCullFace or glFrontFace: GL's GL_BACK and GL_CCW stay.
+// state (the 2D turns depth and culling off) and never calls glCullFace: GL's GL_BACK stays, and the faces in front
+// are GL_CCW's, also where the context draws with Vulkan's conventions, whose glFrontFace(GL_CW) keeps them
+// (GlConventions.h).
 namespace Client::Render::Gl
 {
 class OPENGL_API GlModelRenderer
 {
 public:
-    // The error carries the GLSL compiler log or the missing uniform.
+    // The error carries the GLSL compiler log or the missing uniform. Sets the context's conventions
+    // (CreateDrawingProgram, GlConventions.h).
     [[nodiscard]] static Core::Expected<GlModelRenderer, std::string> Create(const Platform::Sdl::GlFunctions& gl);
 
     // Into the bound framebuffer. A range whose slot `textures` lacks draws untextured with its vertex colors (Q-C29:
