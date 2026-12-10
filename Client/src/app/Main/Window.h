@@ -19,10 +19,11 @@ class GameWindow
 {
 public:
     // [Video] Width and Height must be one of the original's five or a monitor mode (Platform/Resolution.h); if SDL
-    // gives no modes, the five are valid and it warns. Then the window with the config's size and VSync
-    // (OpenRenderBackend warns if the driver refuses it). nullptr on an error, which goes to the log. `log` outlives
-    // it.
-    [[nodiscard]] static std::unique_ptr<GameWindow> Open(const App::ClientConfig& config, Core::Log& log);
+    // gives no modes, the five are valid and it warns. Then the window with the config's size and VSync and the
+    // graphics its backend needs (OpenGraphics warns if the driver refuses the VSync). nullptr on an error, which goes
+    // to the log. `log` outlives it.
+    [[nodiscard]] static std::unique_ptr<GameWindow> Open(const App::ClientConfig& config,
+                                                          Platform::Sdl::WindowGraphics graphics, Core::Log& log);
 
     // Without the window yet: Open opens it.
     GameWindow(std::unique_ptr<Platform::Sdl::SdlContext> sdl, Core::Log& log);

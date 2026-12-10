@@ -2,17 +2,15 @@
 
 #include "Render/RendererChoice.h"
 
-#include <string>
+#include <vector>
 
-// What renders, given what the player asked for. There is no SDL GPU backend that draws yet (P4), so every choice
-// runs OpenGL.
+// Which backends to try, in order, given what the player asked for.
 namespace Client::App
 {
 struct RendererPlan
 {
-    Render::RendererKind runs;
-    // Why it is not what was asked, in Spanish, for the log. Empty when it is.
-    std::string note;
+    // Never empty and never Auto: the first that opens runs.
+    std::vector<Render::RendererKind> tries;
 };
 
 [[nodiscard]] RendererPlan PlanTheRenderer(Render::RendererKind asked);

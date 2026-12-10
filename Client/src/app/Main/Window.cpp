@@ -59,7 +59,7 @@ void LogTheScreen(const Platform::Sdl::Window& window, Platform::DisplayMode mod
 }
 
 std::optional<Platform::Sdl::Window> OpenWindow(const Platform::Sdl::SdlContext& sdl, const App::ClientConfig& config,
-                                                Core::Log& log)
+                                                Platform::Sdl::WindowGraphics graphics, Core::Log& log)
 {
     const std::optional<Platform::WindowPlan> plan = PlanTheWindow(sdl, config, log);
     if (!plan)
@@ -70,7 +70,8 @@ std::optional<Platform::Sdl::Window> OpenWindow(const Platform::Sdl::SdlContext&
     const Platform::Sdl::WindowOptions options{.width = plan->size.width,
                                                .height = plan->size.height,
                                                .vsync = config.vsync.value_or(Platform::VSyncMode::On),
-                                               .mode = plan->mode};
+                                               .mode = plan->mode,
+                                               .graphics = graphics};
     auto created = Platform::Sdl::Window::Create(sdl, options);
     if (!created.HasValue())
     {
@@ -83,7 +84,8 @@ std::optional<Platform::Sdl::Window> OpenWindow(const Platform::Sdl::SdlContext&
 }
 } // namespace
 
-std::unique_ptr<GameWindow> GameWindow::Open(const App::ClientConfig& config, Core::Log& log)
+std::unique_ptr<GameWindow> GameWindow::Open(const App::ClientConfig& config, Platform::Sdl::WindowGraphics graphics,
+                                             Core::Log& log)
 {
     auto sdl = Platform::Sdl::SdlContext::Create();
     if (!sdl.HasValue())
@@ -92,7 +94,7 @@ std::unique_ptr<GameWindow> GameWindow::Open(const App::ClientConfig& config, Co
         return nullptr;
     }
     auto opened = std::make_unique<GameWindow>(std::move(sdl).Value(), log);
-    std::optional<Platform::Sdl::Window> window = OpenWindow(*opened->m_sdl, config, log);
+    std::optional<Platform::Sdl::Window> window = OpenWindow(*opened->m_sdl, config, graphics, log);
     if (!window)
     {
         return nullptr;
