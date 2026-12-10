@@ -100,6 +100,8 @@ public:
     }
 
 private:
+    // SDLCALL comes from SDL_begin_code.h, which no file can include on its own.
+    // NOLINTNEXTLINE(misc-include-cleaner)
     static void SDLCALL Output(void* userData, int category, SDL_LogPriority priority, const char* message)
     {
         auto* self = static_cast<GpuMessages*>(userData);
