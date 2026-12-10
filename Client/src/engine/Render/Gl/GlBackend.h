@@ -42,7 +42,7 @@ public:
 
     [[nodiscard]] std::vector<std::string> Describe() const override;
     [[nodiscard]] Platform::VSyncMode VSync() const override;
-    [[nodiscard]] const std::string& VSyncError() const override;
+    [[nodiscard]] const std::string& VSyncNote() const override;
     void Resize(Core::PixelSize size) override;
     void PresentColor(const glm::vec3& color) override;
     [[nodiscard]] ITextureStore& Textures() override;
