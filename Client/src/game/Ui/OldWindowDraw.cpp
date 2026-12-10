@@ -613,6 +613,16 @@ void SetThePalette(Render::SpriteBatch& sprites, std::int32_t index, float alpha
 void Quad(Render::SpriteBatch& sprites, std::uint16_t slot, float x, float y, float width, float height, float u,
           float v, float du, float dv)
 {
+    // Spike: named in a recorded window, the document draws it; unnamed, the port.
+    if (Ui::SpikeWindow* recorded = Ui::SpikeRecording(); recorded != nullptr && !Ui::SpikeFieldNow().empty())
+    {
+        const Render::Color tint = sprites.CurrentColor();
+        recorded->quads.push_back(Ui::SpikeQuad{.field = Ui::SpikeTakeName(),
+                                                .slot = slot,
+                                                .blend = static_cast<std::uint8_t>(sprites.Blend()),
+                                                .tint = {tint.red, tint.green, tint.blue, tint.alpha}});
+        return;
+    }
     sprites.Quad(Render::ScaledQuad(Render::TextureSlot{slot}, x, y, width, height, u, v, du, dv));
 }
 

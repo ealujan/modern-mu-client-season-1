@@ -200,7 +200,7 @@
     <mu-img data-if="mark_frame_left.shown" data-attr-src="mark_frame_left.src" data-attr-tint="mark_frame_left.tint" uv="0.00390625 0.3125 0.0078125 0.48828125" style="left: 69dp; top: 104dp; width: 2dp; height: 53dp;"></mu-img>
     <mu-img data-if="mark_frame_right.shown" data-attr-src="mark_frame_right.src" data-attr-tint="mark_frame_right.tint" uv="0.00390625 0.3125 0.0078125 0.48828125" style="left: 122dp; top: 104dp; width: 2dp; height: 53dp;"></mu-img>
     <mu-img data-if="new_mark.shown" data-attr-src="new_mark.src" data-attr-tint="new_mark.tint" uv="0 0 1 1" style="left: 72dp; top: 107dp; width: 48dp; height: 48dp;"></mu-img>
-    <mu-text data-for="t : placed" data-style-left="t.left" data-style-top="t.top" data-attr-align="t.align"
+    <mu-text data-for="t : placed" data-style-left="t.left" data-style-top="t.top" data-attr-align="t.align" data-attr-box-pixels="t.box"
              data-attr-text="t.text" data-attr-font="t.font" data-attr-text-color="t.color"
              data-attr-background="t.background" data-attr-tint="t.tint" data-attr-mode="t.mode"></mu-text>
 </div>

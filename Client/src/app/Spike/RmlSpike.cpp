@@ -427,6 +427,8 @@ struct PlacedView
     Rml::String left = "0dp";
     Rml::String top = "0dp";
     Rml::String align;
+    // The box in pixels a text centered in a box (Ui::SpikeInBox) takes, or empty.
+    Rml::String box;
 };
 
 // What a recorded window's document binds (Ui::SpikeWindow): its corner, its texts and pictures by the names the
@@ -488,15 +490,17 @@ void Fill(WindowView& view, const Ui::SpikeWindow& window, std::span<const std::
         if (at == lines.end())
         {
             if (line.placement != 0)
-                view.placed.push_back(PlacedView{.text = line.text,
-                                                 .font = FontName(line.font),
-                                                 .color = HexOf(line.color),
-                                                 .background = HexOf(line.background),
-                                                 .tint = TintOf(line.tint),
-                                                 .mode = ModeOf(line.blend),
-                                                 .left = std::to_string(line.x) + "dp",
-                                                 .top = std::to_string(line.y) + "dp",
-                                                 .align = line.placement == Ui::SpikeCentered ? "center" : ""});
+                view.placed.push_back(
+                    PlacedView{.text = line.text,
+                               .font = FontName(line.font),
+                               .color = HexOf(line.color),
+                               .background = HexOf(line.background),
+                               .tint = TintOf(line.tint),
+                               .mode = ModeOf(line.blend),
+                               .left = std::to_string(line.x) + "dp",
+                               .top = std::to_string(line.y) + "dp",
+                               .align = line.placement == Ui::SpikeCentered ? "center" : "",
+                               .box = line.placement == Ui::SpikeInBox ? std::to_string(line.box) : Rml::String()});
             continue;
         }
         view.lines[static_cast<std::size_t>(at - lines.begin())] = LineView{.shown = true,
@@ -646,6 +650,61 @@ constexpr std::array<std::string_view, 7> EventChipLines{"title",    "label290",
 constexpr std::array<std::string_view, 5> EventChipQuads{"button220", "button231", "serial_frame", "confirm_button",
                                                          "close"};
 
+// The castle's Senior window's (0x6694c0) names: its tab labels and pictures; the other texts are placed.
+constexpr std::array<std::string_view, 8> CastleSeniorLines{
+    "tab_label0", "tab_label0_chosen", "tab_label1", "tab_label1_chosen",
+    "tab_label2", "tab_label2_chosen", "tab_label3", "tab_label3_chosen"};
+constexpr std::array<std::string_view, 50> CastleSeniorQuads{"tab0",
+                                                             "tab0_chosen",
+                                                             "tab1",
+                                                             "tab1_chosen",
+                                                             "tab2",
+                                                             "tab2_chosen",
+                                                             "tab3",
+                                                             "tab3_chosen",
+                                                             "tab3_tall",
+                                                             "map",
+                                                             "gate0",
+                                                             "gate1",
+                                                             "gate2",
+                                                             "gate3",
+                                                             "gate4",
+                                                             "gate5",
+                                                             "statue0",
+                                                             "statue1",
+                                                             "statue2",
+                                                             "statue3",
+                                                             "rule_gate",
+                                                             "rule_statue",
+                                                             "rule_tax",
+                                                             "arrow0",
+                                                             "arrow0_pressed",
+                                                             "arrow1",
+                                                             "arrow1_pressed",
+                                                             "arrow2",
+                                                             "arrow2_pressed",
+                                                             "arrow3",
+                                                             "arrow3_pressed",
+                                                             "buy",
+                                                             "buy_pressed",
+                                                             "repair_gate",
+                                                             "repair_gate_pressed",
+                                                             "repair_statue",
+                                                             "repair_statue_pressed",
+                                                             "upgrade_life",
+                                                             "upgrade_life_pressed",
+                                                             "upgrade_defense",
+                                                             "upgrade_defense_pressed",
+                                                             "upgrade_recovery",
+                                                             "upgrade_recovery_pressed",
+                                                             "apply_tax",
+                                                             "apply_tax_pressed",
+                                                             "withdraw",
+                                                             "withdraw_pressed",
+                                                             "craft",
+                                                             "craft_pressed",
+                                                             "close"};
+
 // The pieces the spike can draw, each its own documents and data model.
 enum class Piece : std::uint8_t
 {
@@ -667,7 +726,7 @@ struct LayerSpec
     std::span<const std::string_view> values{};
 };
 
-constexpr std::array<LayerSpec, 22> Layers{{
+constexpr std::array<LayerSpec, 23> Layers{{
     {"bar-under", Piece::Bar, Render::Canvas::Center},
     {"bar-middle", Piece::Bar, Render::Canvas::Center},
     {"bar-over", Piece::Bar, Render::Canvas::Center},
@@ -690,7 +749,9 @@ constexpr std::array<LayerSpec, 22> Layers{{
     {"pet", Piece::Window, Render::Canvas::Right, PetLines, PetQuads, PetValues},
     {"second-guild", Piece::Window, Render::Canvas::Right, SecondGuildLines, SecondGuildQuads},
     {"event-chip", Piece::Window, Render::Canvas::Right, EventChipLines, EventChipQuads},
+    {"castle-senior", Piece::Window, Render::Canvas::Right, CastleSeniorLines, CastleSeniorQuads},
 }};
+static_assert(Layers[Ui::SpikeCastleSeniorLayer - 1].document == "castle-senior", "the Senior draws at its marker");
 static_assert(Layers[Ui::SpikeEventChipLayer - 1].document == "event-chip", "the event chips draw at their marker");
 static_assert(Layers[Ui::SpikeSecondGuildLayer - 1].document == "second-guild", "the guild master draws at its marker");
 static_assert(Layers[Ui::SpikePetLayer - 1].document == "pet", "the pet window draws at its marker");
@@ -954,6 +1015,7 @@ struct RmlSpike::Impl
             placed.RegisterMember("left", &PlacedView::left);
             placed.RegisterMember("top", &PlacedView::top);
             placed.RegisterMember("align", &PlacedView::align);
+            placed.RegisterMember("box", &PlacedView::box);
         }
         model.RegisterArray<std::vector<PlacedView>>();
         if (Rml::StructHandle<QuadView> quad = model.RegisterStruct<QuadView>())

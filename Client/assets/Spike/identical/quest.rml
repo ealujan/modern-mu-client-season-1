@@ -32,7 +32,7 @@
     <mu-text data-if="quest_name.shown" box="150" data-attr-text="quest_name.text" data-attr-font="quest_name.font" data-attr-text-color="quest_name.color" data-attr-background="quest_name.background" data-attr-tint="quest_name.tint" data-attr-mode="quest_name.mode" style="left: 22dp; top: 22dp;"></mu-text>
     <mu-text data-if="zen_label.shown" data-attr-text="zen_label.text" data-attr-font="zen_label.font" data-attr-text-color="zen_label.color" data-attr-background="zen_label.background" data-attr-tint="zen_label.tint" data-attr-mode="zen_label.mode" style="left: 20dp; top: 370dp;"></mu-text>
     <mu-text data-if="zen_amount.shown" data-attr-text="zen_amount.text" data-attr-font="zen_amount.font" data-attr-text-color="zen_amount.color" data-attr-background="zen_amount.background" data-attr-tint="zen_amount.tint" data-attr-mode="zen_amount.mode" style="left: 60dp; top: 370dp;"></mu-text>
-    <mu-text data-for="t : placed" data-style-left="t.left" data-style-top="t.top" data-attr-align="t.align"
+    <mu-text data-for="t : placed" data-style-left="t.left" data-style-top="t.top" data-attr-align="t.align" data-attr-box-pixels="t.box"
              data-attr-text="t.text" data-attr-font="t.font" data-attr-text-color="t.color"
              data-attr-background="t.background" data-attr-tint="t.tint" data-attr-mode="t.mode"></mu-text>
 </div>

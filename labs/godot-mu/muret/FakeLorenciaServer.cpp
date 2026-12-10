@@ -6,8 +6,8 @@
 // With a fifth argument "catalogo" (the interface catalog, capture_catalog.sh) the hero is a level 150 Dark Knight with
 // gear, potions and zen, the chat is echoed back, and a few chat lines open the windows an NPC or the server opens
 // ("abrir baul", "abrir tienda", "abrir caos", "abrir entrenador", "abrir evento", "abrir evento2", "abrir sangre",
-// "abrir asedio", "abrir mision", "abrir mision2", "abrir caballo", "abrir gremio",
-// "abrir fichas" (to "abrir fichas4"), "aviso").
+// "abrir asedio", "abrir asedio2", "abrir mision", "abrir mision2", "abrir caballo", "abrir gremio",
+// "abrir fichas" (to "abrir fichas4"), "aviso"); "soy maestro" makes the hero the master of a guild.
 #include "Core/Expected.h"
 #include "Crypto/CryptoError.h"
 #include "Crypto/SimpleModulusKeyFile.h"
@@ -605,6 +605,66 @@ private:
             talk({9});
         else if (text == "abrir asedio")
             talk({12, 1});
+        else if (text == "soy maestro")
+        {
+            // The hero (key 5) as the master of the guild "MuRet": 65 (0x4d9260) with its guild and rank, then the 66
+            // (0x4e42c7) with the guild's names and mark, which the 65 asks for.
+            constexpr int GuildKey = 0x1234;
+            std::vector<std::byte> viewport = Bytes({0xC2, 0x00, 0x11, 0x65, 0x01, GuildKey & 0xFF, GuildKey >> 8, 0x00,
+                                                     0x00, 0x80, 0x00, 0x00, 0x80, PlayerIndex, 0x00, 0x00, 0x00});
+            SendClear(viewport);
+            std::vector<std::byte> info = Bytes({0xC1, 0x39, 0x66, 0x00, GuildKey & 0xFF, GuildKey >> 8, 0x00, 0x00});
+            info.resize(0x39);
+            for (std::size_t at = 0; at < 5; ++at)
+                info[0x11 + at] = static_cast<std::byte>(std::string_view("MuRet")[at]);
+            for (std::size_t at = 0; at < 32; ++at)
+                info[0x19 + at] = static_cast<std::byte>(at % 4 == 0 || at % 4 == 3 ? 0x22 : 0x5A);
+            SendClear(info);
+        }
+        else if (text == "abrir asedio2")
+        {
+            // The Senior window with the castle's gates and statues alive (B3, 0x4dfc60): type, index, defense,
+            // recovery, maximum life and life; the fifth gate is down.
+            talk({12, 1});
+            const auto npcs = [](int type, std::initializer_list<std::array<int, 6>> records)
+            {
+                std::vector<std::byte> npcList = Bytes({0xC2, 0x00, 0x00, 0xB3, 0x01, 0x00, 0x00, 0x00});
+                npcList.resize(0x0C);
+                PutU32(npcList, 8, static_cast<std::uint32_t>(records.size()));
+                int index = 0;
+                for (const auto& [defense, recovery, maximum, life, alive, unused] : records)
+                {
+                    const std::size_t at = npcList.size();
+                    npcList.resize(at + 0x1C);
+                    PutU32(npcList, at, static_cast<std::uint32_t>(type));
+                    PutU32(npcList, at + 4, static_cast<std::uint32_t>(++index));
+                    PutU32(npcList, at + 8, static_cast<std::uint32_t>(defense));
+                    PutU32(npcList, at + 0xC, static_cast<std::uint32_t>(recovery));
+                    PutU32(npcList, at + 0x10, static_cast<std::uint32_t>(maximum));
+                    PutU32(npcList, at + 0x14, static_cast<std::uint32_t>(life));
+                    npcList[at + 0x1A] = static_cast<std::byte>(alive);
+                    static_cast<void>(unused);
+                }
+                npcList[1] = static_cast<std::byte>(npcList.size() >> 8U);
+                npcList[2] = static_cast<std::byte>(npcList.size() & 0xFFU);
+                return npcList;
+            };
+            // B2 08 (0x4e537b): the chaos and store taxes and the castle's money, big-endian.
+            std::vector<std::byte> taxes = Bytes({0xC1, 0x0F, 0xB2, 0x08, 0x01, 0x03, 0x02});
+            for (const int value : {0x00, 0x00, 0x00, 0x00, 0x05, 0xF5, 0xE1, 0x00})
+                taxes.push_back(static_cast<std::byte>(value));
+            SendClear(taxes);
+            SendClear(npcs(0x115, {{1, 0, 800000, 560000, 1, 0},
+                                   {0, 0, 500000, 500000, 1, 0},
+                                   {2, 0, 1500000, 300000, 1, 0},
+                                   {0, 0, 500000, 120000, 1, 0},
+                                   {0, 0, 500000, 0, 0, 0},
+                                   {3, 0, 1500000, 1500000, 1, 0}}));
+            SendClear(npcs(0x11B, {{1, 2, 750000, 400000, 1, 0},
+                                   {0, 0, 400000, 400000, 1, 0},
+                                   {2, 1, 1300000, 900000, 1, 0},
+                                   {3, 3, 1300000, 1300000, 1, 0}}));
+        }
         else if (text.starts_with("abrir fichas"))
         {
             // 94 (0x4dd8a0): the event chip window of type 0 (Rena), 1 (stones), 2 (serial number) or 3 (Muto, with its

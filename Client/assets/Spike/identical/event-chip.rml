@@ -24,7 +24,7 @@
     <mu-text data-if="count300.shown" data-attr-text="count300.text" data-attr-font="count300.font" data-attr-text-color="count300.color" data-attr-background="count300.background" data-attr-tint="count300.tint" data-attr-mode="count300.mode" style="left: 110dp; top: 300dp;"></mu-text>
     <mu-text data-if="count325.shown" data-attr-text="count325.text" data-attr-font="count325.font" data-attr-text-color="count325.color" data-attr-background="count325.background" data-attr-tint="count325.tint" data-attr-mode="count325.mode" style="left: 110dp; top: 325dp;"></mu-text>
     <mu-text data-if="count335.shown" data-attr-text="count335.text" data-attr-font="count335.font" data-attr-text-color="count335.color" data-attr-background="count335.background" data-attr-tint="count335.tint" data-attr-mode="count335.mode" style="left: 110dp; top: 335dp;"></mu-text>
-    <mu-text data-for="t : placed" data-style-left="t.left" data-style-top="t.top" data-attr-align="t.align"
+    <mu-text data-for="t : placed" data-style-left="t.left" data-style-top="t.top" data-attr-align="t.align" data-attr-box-pixels="t.box"
              data-attr-text="t.text" data-attr-font="t.font" data-attr-text-color="t.color"
              data-attr-background="t.background" data-attr-tint="t.tint" data-attr-mode="t.mode"></mu-text>
 </div>

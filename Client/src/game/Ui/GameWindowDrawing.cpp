@@ -91,7 +91,8 @@ bool RecordText(Ui::GameHudContext& context, std::string_view text)
                                           .blend = static_cast<std::uint8_t>(context.sprites.Blend()),
                                           .placement = place.placement,
                                           .x = place.x,
-                                          .y = place.y});
+                                          .y = place.y,
+                                          .box = place.box});
     return true;
 }
 
@@ -245,8 +246,11 @@ void SelectFont(Ui::GameHudContext& context, Render::Text::FontKind font)
 void DrawTextWithoutMeasure(Ui::GameHudContext& context, std::int32_t x, std::int32_t y, std::string_view text)
 {
     const Kernel::HudState& hud = context.hud;
+    if (!text.empty())
+        Ui::SpikePlaceUnlessPlaced(x, y, Ui::SpikeFromLeft);
     if (!text.empty() && !RecordText(context, text))
         context.text.Draw(x, y, text, Render::Text::TextStyle{.font = hud.dcFont, .colors = hud.textColors});
+    Ui::SpikePlacementNow() = Ui::SpikePlacement{};
 }
 
 void DrawText(Ui::GameHudContext& context, std::int32_t x, std::int32_t y, std::string_view text)
@@ -267,6 +271,8 @@ void DrawInBoxWithoutMeasure(Ui::GameHudContext& context, std::int32_t x, std::i
     // 0x465950 with a text or with a box. 0x467060 in mode 2 (0x46711b..0x467132): the box of
     // cx + 2 · ((box − cx) / 2) columns from _ftol(x · rx), with the whole background, and the text shifted (box − cx)
     // / 2.
+    if (!text.empty() || box != 0)
+        Ui::SpikePlaceUnlessPlaced(x, y, Ui::SpikeInBox, box);
     if ((!text.empty() || box != 0) && !RecordText(context, text))
     {
         const Render::Text::CenteredInBox placed = Render::Text::CenterInBox(context.text, hud.dcFont, text, box);

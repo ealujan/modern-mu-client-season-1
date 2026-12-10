@@ -224,8 +224,21 @@ void MuText::OnRender()
     const Core::PixelSize area = Canvas().area;
     const Rml::String align = GetAttribute<Rml::String>("align", "");
     const int box = GetAttribute<int>("box", 0);
+    const Rml::String boxPixels = GetAttribute<Rml::String>("box-pixels", "");
     Core::Expected<void, std::string> drawn;
-    if (box > 0)
+    if (!boxPixels.empty())
+    {
+        // A placed text centered in its box (Ui::SpikeInBox) as Ui::WindowDrawing::DrawInBoxWithoutMeasure draws it:
+        // the box in pixels its code computed.
+        const int pixels = std::atoi(boxPixels.c_str());
+        const Render::Text::CenteredInBox placed =
+            content.empty() && pixels == 0
+                ? Render::Text::CenteredInBox{}
+                : Render::Text::CenterInBox(
+                      pixels, cache.Measure(style.font, content.empty() ? std::string_view("0") : content).width);
+        drawn = cache.DrawColumns(m_batch, x, y, content, style, -placed.textColumn, placed.width);
+    }
+    else if (box > 0)
     {
         // 0x467060's mode 2: centered in a box of `box` reference columns, brought to pixels as 0x554180's callers do
         // (box · W, MUL and SHR 9 or the unsigned division by 640), with the background over the whole box.
