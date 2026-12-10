@@ -13,6 +13,7 @@
 #include "Ui/GameHudContext.h"
 #include "Kernel/GameProjection.h"
 #include "Ui/GameUiContext.h"
+#include "Ui/SpikeSwitch.h"
 #include "Ui/GameWindowDrawing.h"
 #include "Maps/MapNames.h"
 #include "Kernel/PartyMembers.h"
@@ -34,6 +35,7 @@
 #include <bit>
 #include <cstddef>
 #include <cstdint>
+#include <cstdio>
 #include <format>
 #include <functional>
 #include <span>
@@ -291,9 +293,11 @@ Core::Expected<void, std::string> DrawThePartyList(Ui::GameHudContext& context, 
 void DrawTheMemberLife(Ui::GameHudContext& context, const Kernel::PartySlot& slot, std::int32_t x, std::int32_t top)
 {
     Render::SpriteBatch& sprites = context.sprites;
+    const bool spike = Ui::SpikeRecording() != nullptr;
     sprites.SetColor(MemberBarColor);
-    sprites.ColorQuad(static_cast<float>(x + MemberBarLeft), static_cast<float>(top + MemberBarTop), MemberBarWidth,
-                      MemberBarHeight);
+    if (!spike)
+        sprites.ColorQuad(static_cast<float>(x + MemberBarLeft), static_cast<float>(top + MemberBarTop), MemberBarWidth,
+                          MemberBarHeight);
     sprites.SetColor(MemberLifeColor);
     // 0x5f0f71..0x5f0fbb: the lesser, signed, FIDIV by the maximum (with 0, whatever the x87 gives) and · 90
     // (0x6b8948).
@@ -301,10 +305,19 @@ void DrawTheMemberLife(Ui::GameHudContext& context, const Kernel::PartySlot& slo
     const auto maxLife = static_cast<std::int32_t>(slot.maxLife);
     const std::int32_t shown = life < maxLife ? life : maxLife;
     const float lifeWidth = F32(static_cast<double>(shown) / static_cast<double>(maxLife) * MemberLifeWidth);
-    sprites.ColorQuad(static_cast<float>(x + MemberLeft), static_cast<float>(top + MemberLifeTop), lifeWidth,
-                      MemberLifeHeight);
+    if (spike)
+    {
+        std::array<char, 32> width{};
+        std::snprintf(width.data(), width.size(), "%.9gdp", static_cast<double>(lifeWidth));
+        Ui::SpikeValue(std::format("life{}", (top - context.hud.partyY) / MemberStep), width.data());
+        // ColorQuad leaves the texture and the alpha test off: SetBlend below turns them on again.
+    }
+    else
+        sprites.ColorQuad(static_cast<float>(x + MemberLeft), static_cast<float>(top + MemberLifeTop), lifeWidth,
+                          MemberLifeHeight);
     sprites.SetBlend(BlendMode::Alpha);
     sprites.SetColor(White);
+    Ui::SpikeName(std::format("member_numbers{}", (top - context.hud.partyY) / MemberStep));
     Ui::WindowDrawing::DrawText(context, x + MemberNumbersLeft, top + MemberNumbersTop,
                                 std::format("( {} / {} )", life, maxLife));
 }
@@ -315,18 +328,22 @@ Core::Expected<void, std::string> DrawTheKickButton(Ui::GameHudContext& context,
     Kernel::HudState& hud = context.hud;
     const float left = F32(static_cast<double>(hud.partyX) + KickDrawnLeft);
     const float top = F32(static_cast<double>(row) + static_cast<double>(hud.partyY) + KickDrawnTop);
+    const std::int32_t member = row / MemberStep;
+    Ui::SpikeName(std::format("kick{}", member));
     Ui::WindowDrawing::Quad(sprites, KickSlot, left, top, KickDrawnSize, KickDrawnSize, KickUv, KickUv);
     const auto mouseX = static_cast<double>(context.mouse.x);
     const auto mouseY = static_cast<double>(context.mouse.y);
     if (mouseX < static_cast<double>(left) || mouseX >= static_cast<double>(left) + KickDrawnSize ||
         mouseY < static_cast<double>(top) || mouseY >= static_cast<double>(top) + KickDrawnSize)
         return {};
+    Ui::SpikeName(std::format("kick_pressed{}", member));
     if (context.leftDown)
         Ui::WindowDrawing::Quad(sprites, KickPressedSlot, left, top, KickDrawnSize, KickDrawnSize, KickUv, KickUv);
     auto help = TextOf(context, KickHelpText, "0x5f118f");
     if (!help.HasValue())
         return Core::Unexpected(std::move(help).Error());
     hud.textColors = KickHelpColors;
+    Ui::SpikeName(std::format("kick_help{}", member));
     Ui::WindowDrawing::DrawText(context, Truncate(static_cast<double>(left)),
                                 Truncate(static_cast<double>(top)) - KickHelpAbove, help.Value());
     return {};
@@ -349,13 +366,16 @@ Core::Expected<void, std::string> DrawTheMembers(Ui::GameHudContext& context, st
         const std::int32_t row = static_cast<std::int32_t>(at) * MemberStep;
         hud.textColors = at == 0 ? LeaderColors : MemberColors;
         Ui::WindowDrawing::SelectFont(context, FontKind::Bold);
+        Ui::SpikeName(std::format("member_name{}", at));
         Ui::WindowDrawing::DrawText(context, x + MemberLeft, row + y + MemberNameTop, NameView(slot.name));
         hud.textColors = MemberDataColors;
         Ui::WindowDrawing::SelectFont(context, FontKind::Normal);
         auto map = TextOf(context, Maps::MapNameText(Maps::MapId{slot.map}), "0x5f0ec8");
         if (!map.HasValue())
             return Core::Unexpected(std::move(map).Error());
+        Ui::SpikeName(std::format("member_map{}", at));
         Ui::WindowDrawing::DrawText(context, x + MemberLeft, row + y + MemberMapTop, map.Value());
+        Ui::SpikeName(std::format("member_cell{}", at));
         Ui::WindowDrawing::DrawText(context, x + MemberCellLeft, row + y + MemberMapTop,
                                     std::format("{},{}", slot.x, slot.y));
         DrawTheMemberLife(context, slot, x, row + y);
@@ -443,6 +463,7 @@ Core::Expected<void, std::string> DrawThePartyWindow(Ui::GameHudContext& context
     Render::SpriteBatch& sprites = context.sprites;
     hud.partyX = x;
     hud.partyY = y;
+    const Ui::WindowDrawing::SpikeScope spike(sprites, "party", Ui::SpikePartyLayer, x, y);
     sprites.SetColor(White);
     sprites.SetBlend(BlendMode::Opaque);
     Ui::WindowDrawing::DrawTheWindowBack(sprites, x, y);
@@ -452,6 +473,7 @@ Core::Expected<void, std::string> DrawThePartyWindow(Ui::GameHudContext& context
         return Core::Unexpected(std::move(title).Error());
     hud.textColors = TitleColors;
     Ui::WindowDrawing::SelectFont(context, FontKind::Bold);
+    Ui::SpikeName("title");
     Ui::WindowDrawing::DrawTitle(context, x + TitleLeft, y + TitleTop, title.Value());
     Ui::WindowDrawing::SelectFont(context, FontKind::Normal);
     hud.textColors = LineColors;
@@ -462,6 +484,7 @@ Core::Expected<void, std::string> DrawThePartyWindow(Ui::GameHudContext& context
             auto text = TextOf(context, FirstEmptyText + line, "0x5f0d45");
             if (!text.HasValue())
                 return Core::Unexpected(std::move(text).Error());
+            Ui::SpikeName(std::format("empty{}", line));
             Ui::WindowDrawing::DrawText(context, x + EmptyLineLeft, y + EmptyLineTops[line], text.Value());
         }
     }

@@ -168,16 +168,26 @@ struct SpikeWindow
     std::vector<SpikeLine> texts;
     std::vector<SpikeQuad> quads;
     std::vector<SpikeHelp> helps;
+    // Other values the document places by (a bar's width, in dp), by name.
+    std::vector<std::pair<std::string, std::string>> values;
 };
 
 // The windows recorded this way, each at its own marker.
 inline constexpr std::uint8_t SpikeCommandsLayer = 8;
+inline constexpr std::uint8_t SpikePartyLayer = 9;
 
 [[nodiscard]] GAME_API SpikeWindow& SpikeWindowNow(std::uint8_t layer);
 // The window being recorded, or none; and the name the next recorded text or picture takes (Ui::SpikeName).
 [[nodiscard]] GAME_API SpikeWindow*& SpikeRecording();
 [[nodiscard]] GAME_API std::string& SpikeFieldNow();
 [[nodiscard]] GAME_API std::uint8_t& SpikeLayerNow();
+
+// A named value of the window being recorded, if one is.
+inline void SpikeValue(std::string_view name, std::string value)
+{
+    if (SpikeWindow* window = SpikeRecording(); window != nullptr)
+        window->values.emplace_back(std::string(name), std::move(value));
+}
 
 inline void SpikeName(std::string_view field)
 {

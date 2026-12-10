@@ -419,6 +419,7 @@ struct WindowView
     std::vector<LineView> lines;
     std::vector<QuadView> quads;
     std::vector<HelpView> helps;
+    std::vector<Rml::String> values;
 };
 
 Rml::String ModeOf(std::uint8_t blend)
@@ -441,8 +442,17 @@ Rml::String TintOf(const std::array<float, 4>& tint)
 }
 
 void Fill(WindowView& view, const Ui::SpikeWindow& window, std::span<const std::string_view> lines,
-          std::span<const std::string_view> quads, const SpikeText& text, Core::PixelSize area)
+          std::span<const std::string_view> quads, std::span<const std::string_view> values, const SpikeText& text,
+          Core::PixelSize area)
 {
+    for (Rml::String& value : view.values)
+        value = "0dp";
+    for (const auto& [name, value] : window.values)
+    {
+        const auto at = std::ranges::find(values, std::string_view(name));
+        if (at != values.end())
+            view.values[static_cast<std::size_t>(at - values.begin())] = value;
+    }
     view.x = std::to_string(window.x) + "dp";
     view.y = std::to_string(window.y) + "dp";
     for (LineView& line : view.lines)
@@ -487,6 +497,19 @@ constexpr std::array<std::string_view, 24> CommandsQuads{
     "button7", "button8", "button9", "button10", "button11", "check1",  "check2",  "check3",
     "check4",  "check5",  "check6",  "check7",   "check8",   "check9",  "check10", "check11"};
 
+// The party window's (0x5f0be0) names.
+constexpr std::array<std::string_view, 33> PartyLines{
+    "title",        "empty0",          "empty1",          "empty2",          "empty3",          "empty4",
+    "empty5",       "empty6",          "member_name0",    "member_map0",     "member_cell0",    "member_numbers0",
+    "kick_help0",   "member_name1",    "member_map1",     "member_cell1",    "member_numbers1", "kick_help1",
+    "member_name2", "member_map2",     "member_cell2",    "member_numbers2", "kick_help2",      "member_name3",
+    "member_map3",  "member_cell3",    "member_numbers3", "kick_help3",      "member_name4",    "member_map4",
+    "member_cell4", "member_numbers4", "kick_help4"};
+constexpr std::array<std::string_view, 11> PartyQuads{
+    "close",         "kick0",         "kick1",         "kick2",         "kick3",        "kick4",
+    "kick_pressed0", "kick_pressed1", "kick_pressed2", "kick_pressed3", "kick_pressed4"};
+constexpr std::array<std::string_view, 5> PartyValues{"life0", "life1", "life2", "life3", "life4"};
+
 // The pieces the spike can draw, each its own documents and data model.
 enum class Piece : std::uint8_t
 {
@@ -505,9 +528,10 @@ struct LayerSpec
     // A recorded window's texts and pictures, by the names the document binds.
     std::span<const std::string_view> lines{};
     std::span<const std::string_view> quads{};
+    std::span<const std::string_view> values{};
 };
 
-constexpr std::array<LayerSpec, 8> Layers{{
+constexpr std::array<LayerSpec, 9> Layers{{
     {"bar-under", Piece::Bar, Render::Canvas::Center},
     {"bar-middle", Piece::Bar, Render::Canvas::Center},
     {"bar-over", Piece::Bar, Render::Canvas::Center},
@@ -516,7 +540,9 @@ constexpr std::array<LayerSpec, 8> Layers{{
     {"inventory", Piece::Inventory, Render::Canvas::Right},
     {"character", Piece::Character, Render::Canvas::Right},
     {"commands", Piece::Window, Render::Canvas::Right, CommandsLines, CommandsQuads},
+    {"party", Piece::Window, Render::Canvas::Right, PartyLines, PartyQuads, PartyValues},
 }};
+static_assert(Layers[Ui::SpikePartyLayer - 1].document == "party", "the party draws at its marker");
 static_assert(Layers[Ui::SpikeCommandsLayer - 1].document == "commands", "the commands draw at their marker");
 static_assert(Layers[Ui::SpikeInventoryLayer - 1].piece == Piece::Inventory, "the inventory draws at its marker");
 static_assert(Layers[Ui::SpikeCharacterLayer - 1].piece == Piece::Character, "the character draws at its marker");
@@ -744,6 +770,7 @@ struct RmlSpike::Impl
         WindowView& recorded = *windows[index];
         recorded.lines.resize(spec.lines.size());
         recorded.quads.resize(spec.quads.size());
+        recorded.values.assign(spec.values.size(), "0dp");
         RegisterHelps(model);
         RegisterLines(model);
         if (Rml::StructHandle<QuadView> quad = model.RegisterStruct<QuadView>())
@@ -759,6 +786,8 @@ struct RmlSpike::Impl
         for (std::size_t k = 0; k < spec.quads.size(); ++k)
             model.Bind(Rml::String(spec.quads[k]), &recorded.quads[k]);
         model.Bind("helps", &recorded.helps);
+        for (std::size_t k = 0; k < spec.values.size(); ++k)
+            model.Bind(Rml::String(spec.values[k]), &recorded.values[k]);
     }
 
     bool MakeLayer(std::size_t index)
@@ -851,7 +880,7 @@ struct RmlSpike::Impl
         if (layer.document == nullptr)
             return;
         if (windows[index])
-            Fill(*windows[index], Ui::SpikeWindowNow(marker), spec.lines, spec.quads, text, canvas.area);
+            Fill(*windows[index], Ui::SpikeWindowNow(marker), spec.lines, spec.quads, spec.values, text, canvas.area);
         Follow();
         layer.model.DirtyAllVariables();
         layer.context->Update();

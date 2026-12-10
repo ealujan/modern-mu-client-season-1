@@ -1,0 +1,79 @@
+<rml>
+<head>
+    <title>party</title>
+    <link type="text/rcss" href="identical.rcss"/>
+</head>
+<!-- 18. The party window (0x5f0be0), on the right canvas, every place from the window's corner as the ported drawing
+     has it: the title, the empty party's seven lines, or each member every 35 (name, map and cell, the life bar with its
+     numbers, the kick button and its help), and the close button. -->
+<body data-model="window">
+<div data-style-left="x" data-style-top="y">
+    <mu-img src="slot:0x104:opaque" uv="0 0 0.7421875 1" style="left: 0dp; top: 0dp; width: 190dp; height: 256dp;"></mu-img>
+    <mu-img src="slot:0x105:opaque" uv="0 0 0.7421875 0.69140625" style="left: 0dp; top: 256dp; width: 190dp; height: 177dp;"></mu-img>
+    <mu-text data-if="title.shown" box="120" data-attr-text="title.text" data-attr-font="title.font" data-attr-text-color="title.color" data-attr-background="title.background" data-attr-tint="title.tint" style="left: 35dp; top: 12dp;"></mu-text>
+    <mu-text data-if="empty0.shown" data-attr-text="empty0.text" data-attr-font="empty0.font" data-attr-text-color="empty0.color" data-attr-background="empty0.background" data-attr-tint="empty0.tint" style="left: 20dp; top: 50dp;"></mu-text>
+    <mu-text data-if="empty1.shown" data-attr-text="empty1.text" data-attr-font="empty1.font" data-attr-text-color="empty1.color" data-attr-background="empty1.background" data-attr-tint="empty1.tint" style="left: 20dp; top: 65dp;"></mu-text>
+    <mu-text data-if="empty2.shown" data-attr-text="empty2.text" data-attr-font="empty2.font" data-attr-text-color="empty2.color" data-attr-background="empty2.background" data-attr-tint="empty2.tint" style="left: 20dp; top: 80dp;"></mu-text>
+    <mu-text data-if="empty3.shown" data-attr-text="empty3.text" data-attr-font="empty3.font" data-attr-text-color="empty3.color" data-attr-background="empty3.background" data-attr-tint="empty3.tint" style="left: 20dp; top: 100dp;"></mu-text>
+    <mu-text data-if="empty4.shown" data-attr-text="empty4.text" data-attr-font="empty4.font" data-attr-text-color="empty4.color" data-attr-background="empty4.background" data-attr-tint="empty4.tint" style="left: 20dp; top: 115dp;"></mu-text>
+    <mu-text data-if="empty5.shown" data-attr-text="empty5.text" data-attr-font="empty5.font" data-attr-text-color="empty5.color" data-attr-background="empty5.background" data-attr-tint="empty5.tint" style="left: 20dp; top: 130dp;"></mu-text>
+    <mu-text data-if="empty6.shown" data-attr-text="empty6.text" data-attr-font="empty6.font" data-attr-text-color="empty6.color" data-attr-background="empty6.background" data-attr-tint="empty6.tint" style="left: 20dp; top: 145dp;"></mu-text>
+    <!-- Member 0. -->
+    <mu-text data-if="member_name0.shown" data-attr-text="member_name0.text" data-attr-font="member_name0.font" data-attr-text-color="member_name0.color" data-attr-background="member_name0.background" data-attr-tint="member_name0.tint" style="left: 20dp; top: 52dp;"></mu-text>
+    <mu-text data-if="member_map0.shown" data-attr-text="member_map0.text" data-attr-font="member_map0.font" data-attr-text-color="member_map0.color" data-attr-background="member_map0.background" data-attr-tint="member_map0.tint" style="left: 20dp; top: 60dp;"></mu-text>
+    <mu-text data-if="member_cell0.shown" data-attr-text="member_cell0.text" data-attr-font="member_cell0.font" data-attr-text-color="member_cell0.color" data-attr-background="member_cell0.background" data-attr-tint="member_cell0.tint" style="left: 90dp; top: 60dp;"></mu-text>
+    <mu-rect data-if="member_name0.shown" color="0.2 0 0 1" style="left: 19dp; top: 69dp; width: 92dp; height: 5dp;"></mu-rect>
+    <mu-rect data-if="member_name0.shown" color="0.882352948 0.0588235296 0 1" data-style-width="life0" style="left: 20dp; top: 70dp; height: 3dp;"></mu-rect>
+    <mu-text data-if="member_numbers0.shown" data-attr-text="member_numbers0.text" data-attr-font="member_numbers0.font" data-attr-text-color="member_numbers0.color" data-attr-background="member_numbers0.background" data-attr-tint="member_numbers0.tint" style="left: 56dp; top: 75dp;"></mu-text>
+    <mu-img data-if="kick0.shown" data-attr-src="kick0.src" data-attr-tint="kick0.tint" uv="0 0 0.75 0.75" style="left: 140dp; top: 55dp; width: 24dp; height: 24dp;"></mu-img>
+    <mu-img data-if="kick_pressed0.shown" data-attr-src="kick_pressed0.src" data-attr-tint="kick_pressed0.tint" uv="0 0 0.75 0.75" style="left: 140dp; top: 55dp; width: 24dp; height: 24dp;"></mu-img>
+    <mu-text data-if="kick_help0.shown" data-attr-text="kick_help0.text" data-attr-font="kick_help0.font" data-attr-text-color="kick_help0.color" data-attr-background="kick_help0.background" data-attr-tint="kick_help0.tint" style="left: 140dp; top: 42dp;"></mu-text>
+    <!-- Member 1. -->
+    <mu-text data-if="member_name1.shown" data-attr-text="member_name1.text" data-attr-font="member_name1.font" data-attr-text-color="member_name1.color" data-attr-background="member_name1.background" data-attr-tint="member_name1.tint" style="left: 20dp; top: 87dp;"></mu-text>
+    <mu-text data-if="member_map1.shown" data-attr-text="member_map1.text" data-attr-font="member_map1.font" data-attr-text-color="member_map1.color" data-attr-background="member_map1.background" data-attr-tint="member_map1.tint" style="left: 20dp; top: 95dp;"></mu-text>
+    <mu-text data-if="member_cell1.shown" data-attr-text="member_cell1.text" data-attr-font="member_cell1.font" data-attr-text-color="member_cell1.color" data-attr-background="member_cell1.background" data-attr-tint="member_cell1.tint" style="left: 90dp; top: 95dp;"></mu-text>
+    <mu-rect data-if="member_name1.shown" color="0.2 0 0 1" style="left: 19dp; top: 104dp; width: 92dp; height: 5dp;"></mu-rect>
+    <mu-rect data-if="member_name1.shown" color="0.882352948 0.0588235296 0 1" data-style-width="life1" style="left: 20dp; top: 105dp; height: 3dp;"></mu-rect>
+    <mu-text data-if="member_numbers1.shown" data-attr-text="member_numbers1.text" data-attr-font="member_numbers1.font" data-attr-text-color="member_numbers1.color" data-attr-background="member_numbers1.background" data-attr-tint="member_numbers1.tint" style="left: 56dp; top: 110dp;"></mu-text>
+    <mu-img data-if="kick1.shown" data-attr-src="kick1.src" data-attr-tint="kick1.tint" uv="0 0 0.75 0.75" style="left: 140dp; top: 90dp; width: 24dp; height: 24dp;"></mu-img>
+    <mu-img data-if="kick_pressed1.shown" data-attr-src="kick_pressed1.src" data-attr-tint="kick_pressed1.tint" uv="0 0 0.75 0.75" style="left: 140dp; top: 90dp; width: 24dp; height: 24dp;"></mu-img>
+    <mu-text data-if="kick_help1.shown" data-attr-text="kick_help1.text" data-attr-font="kick_help1.font" data-attr-text-color="kick_help1.color" data-attr-background="kick_help1.background" data-attr-tint="kick_help1.tint" style="left: 140dp; top: 77dp;"></mu-text>
+    <!-- Member 2. -->
+    <mu-text data-if="member_name2.shown" data-attr-text="member_name2.text" data-attr-font="member_name2.font" data-attr-text-color="member_name2.color" data-attr-background="member_name2.background" data-attr-tint="member_name2.tint" style="left: 20dp; top: 122dp;"></mu-text>
+    <mu-text data-if="member_map2.shown" data-attr-text="member_map2.text" data-attr-font="member_map2.font" data-attr-text-color="member_map2.color" data-attr-background="member_map2.background" data-attr-tint="member_map2.tint" style="left: 20dp; top: 130dp;"></mu-text>
+    <mu-text data-if="member_cell2.shown" data-attr-text="member_cell2.text" data-attr-font="member_cell2.font" data-attr-text-color="member_cell2.color" data-attr-background="member_cell2.background" data-attr-tint="member_cell2.tint" style="left: 90dp; top: 130dp;"></mu-text>
+    <mu-rect data-if="member_name2.shown" color="0.2 0 0 1" style="left: 19dp; top: 139dp; width: 92dp; height: 5dp;"></mu-rect>
+    <mu-rect data-if="member_name2.shown" color="0.882352948 0.0588235296 0 1" data-style-width="life2" style="left: 20dp; top: 140dp; height: 3dp;"></mu-rect>
+    <mu-text data-if="member_numbers2.shown" data-attr-text="member_numbers2.text" data-attr-font="member_numbers2.font" data-attr-text-color="member_numbers2.color" data-attr-background="member_numbers2.background" data-attr-tint="member_numbers2.tint" style="left: 56dp; top: 145dp;"></mu-text>
+    <mu-img data-if="kick2.shown" data-attr-src="kick2.src" data-attr-tint="kick2.tint" uv="0 0 0.75 0.75" style="left: 140dp; top: 125dp; width: 24dp; height: 24dp;"></mu-img>
+    <mu-img data-if="kick_pressed2.shown" data-attr-src="kick_pressed2.src" data-attr-tint="kick_pressed2.tint" uv="0 0 0.75 0.75" style="left: 140dp; top: 125dp; width: 24dp; height: 24dp;"></mu-img>
+    <mu-text data-if="kick_help2.shown" data-attr-text="kick_help2.text" data-attr-font="kick_help2.font" data-attr-text-color="kick_help2.color" data-attr-background="kick_help2.background" data-attr-tint="kick_help2.tint" style="left: 140dp; top: 112dp;"></mu-text>
+    <!-- Member 3. -->
+    <mu-text data-if="member_name3.shown" data-attr-text="member_name3.text" data-attr-font="member_name3.font" data-attr-text-color="member_name3.color" data-attr-background="member_name3.background" data-attr-tint="member_name3.tint" style="left: 20dp; top: 157dp;"></mu-text>
+    <mu-text data-if="member_map3.shown" data-attr-text="member_map3.text" data-attr-font="member_map3.font" data-attr-text-color="member_map3.color" data-attr-background="member_map3.background" data-attr-tint="member_map3.tint" style="left: 20dp; top: 165dp;"></mu-text>
+    <mu-text data-if="member_cell3.shown" data-attr-text="member_cell3.text" data-attr-font="member_cell3.font" data-attr-text-color="member_cell3.color" data-attr-background="member_cell3.background" data-attr-tint="member_cell3.tint" style="left: 90dp; top: 165dp;"></mu-text>
+    <mu-rect data-if="member_name3.shown" color="0.2 0 0 1" style="left: 19dp; top: 174dp; width: 92dp; height: 5dp;"></mu-rect>
+    <mu-rect data-if="member_name3.shown" color="0.882352948 0.0588235296 0 1" data-style-width="life3" style="left: 20dp; top: 175dp; height: 3dp;"></mu-rect>
+    <mu-text data-if="member_numbers3.shown" data-attr-text="member_numbers3.text" data-attr-font="member_numbers3.font" data-attr-text-color="member_numbers3.color" data-attr-background="member_numbers3.background" data-attr-tint="member_numbers3.tint" style="left: 56dp; top: 180dp;"></mu-text>
+    <mu-img data-if="kick3.shown" data-attr-src="kick3.src" data-attr-tint="kick3.tint" uv="0 0 0.75 0.75" style="left: 140dp; top: 160dp; width: 24dp; height: 24dp;"></mu-img>
+    <mu-img data-if="kick_pressed3.shown" data-attr-src="kick_pressed3.src" data-attr-tint="kick_pressed3.tint" uv="0 0 0.75 0.75" style="left: 140dp; top: 160dp; width: 24dp; height: 24dp;"></mu-img>
+    <mu-text data-if="kick_help3.shown" data-attr-text="kick_help3.text" data-attr-font="kick_help3.font" data-attr-text-color="kick_help3.color" data-attr-background="kick_help3.background" data-attr-tint="kick_help3.tint" style="left: 140dp; top: 147dp;"></mu-text>
+    <!-- Member 4. -->
+    <mu-text data-if="member_name4.shown" data-attr-text="member_name4.text" data-attr-font="member_name4.font" data-attr-text-color="member_name4.color" data-attr-background="member_name4.background" data-attr-tint="member_name4.tint" style="left: 20dp; top: 192dp;"></mu-text>
+    <mu-text data-if="member_map4.shown" data-attr-text="member_map4.text" data-attr-font="member_map4.font" data-attr-text-color="member_map4.color" data-attr-background="member_map4.background" data-attr-tint="member_map4.tint" style="left: 20dp; top: 200dp;"></mu-text>
+    <mu-text data-if="member_cell4.shown" data-attr-text="member_cell4.text" data-attr-font="member_cell4.font" data-attr-text-color="member_cell4.color" data-attr-background="member_cell4.background" data-attr-tint="member_cell4.tint" style="left: 90dp; top: 200dp;"></mu-text>
+    <mu-rect data-if="member_name4.shown" color="0.2 0 0 1" style="left: 19dp; top: 209dp; width: 92dp; height: 5dp;"></mu-rect>
+    <mu-rect data-if="member_name4.shown" color="0.882352948 0.0588235296 0 1" data-style-width="life4" style="left: 20dp; top: 210dp; height: 3dp;"></mu-rect>
+    <mu-text data-if="member_numbers4.shown" data-attr-text="member_numbers4.text" data-attr-font="member_numbers4.font" data-attr-text-color="member_numbers4.color" data-attr-background="member_numbers4.background" data-attr-tint="member_numbers4.tint" style="left: 56dp; top: 215dp;"></mu-text>
+    <mu-img data-if="kick4.shown" data-attr-src="kick4.src" data-attr-tint="kick4.tint" uv="0 0 0.75 0.75" style="left: 140dp; top: 195dp; width: 24dp; height: 24dp;"></mu-img>
+    <mu-img data-if="kick_pressed4.shown" data-attr-src="kick_pressed4.src" data-attr-tint="kick_pressed4.tint" uv="0 0 0.75 0.75" style="left: 140dp; top: 195dp; width: 24dp; height: 24dp;"></mu-img>
+    <mu-text data-if="kick_help4.shown" data-attr-text="kick_help4.text" data-attr-font="kick_help4.font" data-attr-text-color="kick_help4.color" data-attr-background="kick_help4.background" data-attr-tint="kick_help4.tint" style="left: 140dp; top: 182dp;"></mu-text>
+    <mu-img data-if="close.shown" data-attr-src="close.src" data-attr-tint="close.tint" uv="0 0 0.75 0.75" style="left: 25dp; top: 395dp; width: 24dp; height: 24dp;"></mu-img>
+</div>
+<div data-for="h : helps">
+    <mu-rect data-for="r : h.rects" data-style-left="r.left" data-style-top="r.top" data-style-width="r.width"
+             data-style-height="r.height" data-attr-color="r.color"></mu-rect>
+    <mu-text font="normal" mode="alpha-notest" data-style-left="h.x" data-style-top="h.y" data-attr-text="h.text"></mu-text>
+</div>
+</body>
+</rml>
