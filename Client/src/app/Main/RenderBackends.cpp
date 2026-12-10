@@ -35,7 +35,7 @@ OpenRenderBackend(const App::ClientConfig& config, Platform::Sdl::Window& window
     if (backend.Value()->VSync() != asked)
     {
         log.Warning("VSync: se pidió {} y quedó {}: {}", Platform::Sdl::VSyncModeName(asked),
-                    Platform::Sdl::VSyncModeName(backend.Value()->VSync()), backend.Value()->VSyncError());
+                    Platform::Sdl::VSyncModeName(backend.Value()->VSync()), backend.Value()->VSyncNote());
     }
     return std::move(backend).Value();
 }

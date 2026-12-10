@@ -117,6 +117,15 @@ TEST_F(GlBackendTest, RefusesAWindowWithoutOpenGl)
     EXPECT_FALSE(backend.HasValue());
 }
 
+TEST_F(GlBackendTest, ReadsTheWindowsVSyncNote)
+{
+    const auto backend = OpenBackend();
+    ASSERT_NE(backend, nullptr);
+
+    EXPECT_EQ(backend->VSync(), m_window->VSync());
+    EXPECT_EQ(backend->VSyncNote(), m_window->VSyncError());
+}
+
 TEST_F(GlBackendTest, OpensTheFramesOnce)
 {
     const auto backend = OpenBackend();
