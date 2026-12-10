@@ -246,7 +246,7 @@ TEST_F(GlFrameTargetTest, CountsWhatTheFramesSentToGl)
     m_target->BeginFrame(std::chrono::milliseconds{80});
     m_target->Present();
 
-    const Client::Render::Gl::GlFrameCounts counts = m_target->TakeCounts();
+    const Client::Render::Frame::FrameCounts counts = m_target->TakeCounts();
 
     EXPECT_EQ(counts.frames, 2U);
     EXPECT_EQ(counts.modelFlushes, 1U);
@@ -279,7 +279,7 @@ TEST_F(GlFrameTargetTest, TimesTheGpuWithoutWaiting)
         m_target->Present();
     }
 
-    const Client::Render::Gl::GlFrameCounts counts = m_target->TakeCounts();
+    const Client::Render::Frame::FrameCounts counts = m_target->TakeCounts();
 
     EXPECT_GE(counts.gpuTimedFrames, 1U);
     EXPECT_LE(counts.gpuTimedFrames, static_cast<std::uint64_t>(FramesBeforeFinish + FramesAfterFinish));

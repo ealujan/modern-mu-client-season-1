@@ -12,6 +12,7 @@
 #include "Render/ModelBatch.h"
 #include "Render/Pass3D.h"
 #include "Render/Text/IGlyphRasterizer.h"
+#include "Render/Frame/FrameCounts.h"
 #include "Render/Frame/SceneCanvas.h"
 #include "Render/Frame/SceneText.h"
 
@@ -139,10 +140,10 @@ const Render::Text::ITextMeasure& GlFrameTarget::TextMeasure() const
     return m_text->Drawer();
 }
 
-GlFrameCounts GlFrameTarget::TakeCounts()
+Frame::FrameCounts GlFrameTarget::TakeCounts()
 {
-    m_presented = GlFrameCounts{};
-    return std::exchange(m_counts, GlFrameCounts{});
+    m_presented = Frame::FrameCounts{};
+    return std::exchange(m_counts, Frame::FrameCounts{});
 }
 
 void GlFrameTarget::BeginGpuQuery()
