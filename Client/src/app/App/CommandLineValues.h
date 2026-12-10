@@ -21,6 +21,7 @@ inline constexpr std::string_view Frames = "--frames";
 inline constexpr std::string_view Resolution = "--resolution";
 inline constexpr std::string_view DisplayMode = "--display-mode";
 inline constexpr std::string_view VSync = "--vsync";
+inline constexpr std::string_view Renderer = "--renderer";
 inline constexpr std::string_view MaxFps = "--max-fps";
 inline constexpr std::string_view Stats = "--stats";
 inline constexpr std::string_view Trigonometry = "--trigonometry";
@@ -37,6 +38,7 @@ struct OptionTexts
     std::optional<std::string> resolution;
     std::optional<std::string> displayMode;
     std::optional<std::string> vsync;
+    std::optional<std::string> renderer;
     std::optional<std::string> maxFps;
     std::optional<std::string> trigonometry;
     bool autoLogin = false;

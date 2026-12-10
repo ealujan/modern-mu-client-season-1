@@ -10,6 +10,7 @@
 #include "FrontEnd/Credentials.h"
 #include "FrontEnd/ServerAddress.h"
 #include "Platform/VSyncMode.h"
+#include "Render/RendererChoice.h"
 #include "Core/Ascii.h"
 #include "Core/Expected.h"
 #include "Core/PathText.h"
@@ -49,6 +50,8 @@ enum class Key : std::uint8_t
     VideoHeight,
     VideoDisplayMode,
     VideoVSync,
+    VideoRenderer,
+    VideoGpuDriver,
     VideoBarDragons,
     VideoMaxFps,
     VideoFontFile,
@@ -77,6 +80,8 @@ constexpr std::array KnownKeys = {
     KnownKey{"Video", "Height", Key::VideoHeight},
     KnownKey{"Video", "DisplayMode", Key::VideoDisplayMode},
     KnownKey{"Video", "VSync", Key::VideoVSync},
+    KnownKey{"Video", "Renderer", Key::VideoRenderer},
+    KnownKey{"Video", "GpuDriver", Key::VideoGpuDriver},
     KnownKey{"Video", "BarDragons", Key::VideoBarDragons},
     KnownKey{"Video", "MaxFps", Key::VideoMaxFps},
     KnownKey{"Video", "FontFile", Key::VideoFontFile},
@@ -238,6 +243,24 @@ Core::Expected<Platform::DisplayMode, std::string> ParseDisplayMode(std::string_
         return *mode;
     }
     return Unexpected(std::string("tiene que ser windowed, borderless o fullscreen"));
+}
+
+Core::Expected<Render::RendererKind, std::string> ParseRenderer(std::string_view value)
+{
+    if (const auto kind = Render::ParseRendererKind(value))
+    {
+        return *kind;
+    }
+    return Unexpected(std::string("tiene que ser opengl, gpu o auto"));
+}
+
+Core::Expected<Render::GpuDriver, std::string> ParseGpuDriver(std::string_view value)
+{
+    if (const auto driver = Render::ParseGpuDriver(value))
+    {
+        return *driver;
+    }
+    return Unexpected(std::string("tiene que ser auto, vulkan, direct3d12 o metal"));
 }
 
 Core::Expected<Math::TrigonometrySource, std::string> ParseTrigonometry(std::string_view value)
@@ -408,6 +431,10 @@ std::optional<std::string> Store(ClientConfig& config, Key key, std::string_view
         return StoreParsed(value, ParseMaxFps, [&](int maxFps) { config.maxFps = maxFps; });
     case Key::VideoVSync:
         return StoreParsed(value, ParseVSync, [&](Platform::VSyncMode vsync) { config.vsync = vsync; });
+    case Key::VideoRenderer:
+        return StoreParsed(value, ParseRenderer, [&](Render::RendererKind kind) { config.renderer = kind; });
+    case Key::VideoGpuDriver:
+        return StoreParsed(value, ParseGpuDriver, [&](Render::GpuDriver driver) { config.gpuDriver = driver; });
     case Key::VideoBarDragons:
         return StoreParsed(value, ParseBarDragons, [&](Ui::BarDragons dragons) { config.barDragons = dragons; });
     case Key::MathTrigonometry:
@@ -615,6 +642,10 @@ void ApplyTheCommandLine(ClientConfig& config, const CommandLine& commandLine)
     if (commandLine.vsync)
     {
         config.vsync = commandLine.vsync;
+    }
+    if (commandLine.renderer)
+    {
+        config.renderer = *commandLine.renderer;
     }
     if (commandLine.maxFps)
     {

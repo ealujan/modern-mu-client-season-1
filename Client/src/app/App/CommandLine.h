@@ -5,6 +5,7 @@
 #include "Platform/DisplayMode.h"
 #include "Platform/Resolution.h"
 #include "Platform/VSyncMode.h"
+#include "Render/RendererChoice.h"
 #include "Core/Expected.h"
 
 #include <cstdint>
@@ -25,6 +26,7 @@
 //   --resolution WxH         the window's size, instead of [Video] Width and Height (1920x1080 or 1920×1080)
 //   --display-mode MODE      windowed, borderless or fullscreen, instead of [Video] DisplayMode
 //   --vsync MODE             on (the default), adaptive or off
+//   --renderer MODE          opengl (the default), gpu or auto, instead of [Video] Renderer
 //   --max-fps N              the FPS cap with VSync off: 0 (none) or MinFpsLimit to MaxFpsLimit
 //   --stats                  print the FPS and the steps per second every StatsInterval (App/FrameRateMeter.h)
 //   --trigonometry MODE      x87 (the CPU's FSIN, FCOS and FPATAN, the default on x86 and x64) or model (the exact
@@ -41,6 +43,7 @@ struct CommandLine
     std::optional<Platform::Resolution> resolution;
     std::optional<Platform::DisplayMode> displayMode;
     std::optional<Platform::VSyncMode> vsync;
+    std::optional<Render::RendererKind> renderer;
     std::optional<int> maxFps;
     std::optional<Math::TrigonometrySource> trigonometry;
     bool stats = false;

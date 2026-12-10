@@ -75,6 +75,8 @@ void AddOptions(CLI::App& app, OptionTexts& texts)
     AddValue(app, OptionNames::DisplayMode, texts.displayMode, "MODE",
              "windowed, borderless (over the desktop, at its size) or fullscreen");
     AddValue(app, OptionNames::VSync, texts.vsync, "MODE", "on (the default), adaptive or off");
+    AddValue(app, OptionNames::Renderer, texts.renderer, "MODE",
+             "opengl (the default), gpu (SDL's GPU API) or auto, instead of [Video] Renderer");
     AddValue(app, OptionNames::MaxFps, texts.maxFps, "N",
              std::format("The FPS cap with VSync off: 0 (none) or {} to {}", Client::Kernel::MinFpsLimit,
                          Client::Kernel::MaxFpsLimit));

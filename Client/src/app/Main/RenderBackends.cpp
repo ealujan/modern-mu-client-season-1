@@ -1,6 +1,7 @@
 #include "Main/RenderBackends.h"
 
 #include "App/Config.h"
+#include "App/RendererPlan.h"
 #include "Core/IClock.h"
 #include "Core/Log.h"
 #include "Platform/Sdl/SwapInterval.h"
@@ -17,6 +18,12 @@ namespace Client::Main
 std::unique_ptr<Render::IRenderBackend>
 OpenRenderBackend(const App::ClientConfig& config, Platform::Sdl::Window& window, Core::IClock& clock, Core::Log& log)
 {
+    // The window opens for OpenGL because the plan runs it; P4 opens it without OpenGL when the plan runs Gpu.
+    const App::RendererPlan plan = App::PlanTheRenderer(config.renderer);
+    if (!plan.note.empty())
+    {
+        log.Info("{}", plan.note);
+    }
     auto backend = Render::Gl::GlBackend::Create(window, clock, log);
     if (!backend.HasValue())
     {
