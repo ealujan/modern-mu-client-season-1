@@ -654,10 +654,14 @@ jobs:
       # muestra la salida de los tests que fallan, y --output-log guarda lo que ctest muestra: un test que pasa con
       # VUID- en su salida no dejaría nada. Con -V (son pocos tests) el log guarda la salida de todos, y el paso busca en
       # él VUID- o Validation Error e imprime las líneas que coinciden.
+      # The parity tests (tests/render_parity/) carry the label gpu too and open OpenGL (llvmpipe) beside SDL GPU, so the
+      # step asks for both: MU_CLIENT_REQUIRE_GL=1 makes them fail, not skip, when OpenGL does not open. The GL step's
+      # '^gl$' does not take them.
       - name: Tests de SDL GPU en Xvfb (Linux)
         if: steps.scope.outputs.build == 'true' && runner.os == 'Linux' && matrix.kind == 'build'
         env:
           MU_CLIENT_REQUIRE_GPU: 1
+          MU_CLIENT_REQUIRE_GL: 1
         run: |
           log="$RUNNER_TEMP/gpu-tests.log"
           status=0
