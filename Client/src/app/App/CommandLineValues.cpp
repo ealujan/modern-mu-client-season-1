@@ -9,6 +9,7 @@
 #include "Platform/DisplayMode.h"
 #include "Platform/Resolution.h"
 #include "Platform/VSyncMode.h"
+#include "Render/RendererChoice.h"
 #include "Core/Expected.h"
 
 #include <charconv>
@@ -165,6 +166,11 @@ std::optional<std::string> ReadTiming(const OptionTexts& texts, CommandLine& com
         return error;
     }
     if (auto error = ReadValue(OptionNames::VSync, texts.vsync, ParseVSync, "on, adaptive or off", commandLine.vsync))
+    {
+        return error;
+    }
+    if (auto error = ReadValue(OptionNames::Renderer, texts.renderer, Client::Render::ParseRendererKind,
+                               "opengl, gpu or auto", commandLine.renderer))
     {
         return error;
     }
