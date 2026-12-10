@@ -16,8 +16,10 @@
 #include "Render/ScreenLayout.h"
 
 #include <cstdio>
+#include <cstdlib>
 #include <memory>
 #include <optional>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -31,6 +33,13 @@ void PrintGlInfo(const Platform::Sdl::GlFunctions& gl)
     std::printf("GL_VERSION:  %s\n", Platform::Sdl::GlString(gl, GL_VERSION));
     std::printf("GL_RENDERER: %s\n", Platform::Sdl::GlString(gl, GL_RENDERER));
     std::fflush(stdout);
+}
+
+// The SDL GPU spike: MURET_RENDERER=gpu opens the window without OpenGL, for Render/Gpu (SceneRuns.cpp).
+bool SpikeWantsSdlGpu()
+{
+    const char* renderer = std::getenv("MURET_RENDERER");
+    return renderer != nullptr && std::string_view(renderer) == "gpu";
 }
 
 std::optional<Platform::WindowPlan> PlanTheWindow(const Platform::Sdl::SdlContext& sdl, const App::ClientConfig& config,
@@ -80,7 +89,9 @@ std::optional<Platform::Sdl::Window> OpenWindow(const Platform::Sdl::SdlContext&
     const Platform::Sdl::WindowOptions options{.width = plan->size.width,
                                                .height = plan->size.height,
                                                .vsync = config.vsync.value_or(Platform::VSyncMode::On),
-                                               .mode = plan->mode};
+                                               .mode = plan->mode,
+                                               .graphics = SpikeWantsSdlGpu() ? Platform::Sdl::WindowGraphics::None
+                                                                              : Platform::Sdl::WindowGraphics::OpenGl};
     auto created = Platform::Sdl::Window::Create(sdl, options);
     if (!created.HasValue())
     {
@@ -88,7 +99,10 @@ std::optional<Platform::Sdl::Window> OpenWindow(const Platform::Sdl::SdlContext&
         return std::nullopt;
     }
     Platform::Sdl::Window window = std::move(created).Value();
-    PrintGlInfo(window.Gl());
+    if (window.HasGl())
+    {
+        PrintGlInfo(window.Gl());
+    }
     LogTheScreen(window, plan->mode, log);
     if (window.VSync() != options.vsync)
     {

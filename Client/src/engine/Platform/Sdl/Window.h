@@ -12,6 +12,7 @@
 
 #include <SDL3/SDL_video.h>
 
+#include <cstdint>
 #include <memory>
 #include <optional>
 #include <string>
@@ -21,6 +22,14 @@ namespace Client::Platform::Sdl
 {
 // The window does not resize, like the original's: its size is a valid resolution (Platform/WindowPlan.h), which Main
 // checks before creating it.
+// What draws in the window: OpenGL's context, or nothing of its own, for a GPU device that claims it (the SDL GPU
+// spike's MURET_RENDERER=gpu).
+enum class WindowGraphics : std::uint8_t
+{
+    OpenGl,
+    None,
+};
+
 struct WindowOptions
 {
     // The original's reference resolution (D-C11).
@@ -31,6 +40,7 @@ struct WindowOptions
     // Borderless takes the desktop's mode and Fullscreen the display's closest to width × height; the frame reads the
     // size the window got (PixelSize).
     DisplayMode mode = DisplayMode::Windowed;
+    WindowGraphics graphics = WindowGraphics::OpenGl;
 };
 
 struct PLATFORM_API WindowDeleter
@@ -72,6 +82,10 @@ public:
     // Why the request did not stick (the SDL_GetError()); empty if it did.
     [[nodiscard]] const std::string& VSyncError() const;
     [[nodiscard]] const GlFunctions& Gl() const;
+    // False for WindowGraphics::None: no context, Gl() is empty and Swap() does nothing.
+    [[nodiscard]] bool HasGl() const;
+    // The SDL window, for a GPU device to claim.
+    [[nodiscard]] SDL_Window* Handle() const;
     // Framebuffer pixels per window coordinate (SDL_GetWindowPixelDensity), for InputEventFor's mouse; 0 if SDL fails.
     [[nodiscard]] float PixelDensity() const;
     // SDL does not send SDL_EVENT_TEXT_INPUT unless asked. On some platforms starting it shows an on-screen keyboard or

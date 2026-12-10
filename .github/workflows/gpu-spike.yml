@@ -1,0 +1,172 @@
+# The SDL GPU spike (throwaway, never merged; docs/superpowers/specs/2026-12-08-engine-upgrade-design.md, "Spike"):
+# checks that the committed shader blobs are what DXC writes from their HLSL, builds the client with Render/Gpu, takes it
+# into Lorencia under Xvfb with OpenGL (llvmpipe) and with SDL GPU's Vulkan (lavapipe), compares the pictures pixel by
+# pixel, and uploads them with the frame costs, the build time and the sizes.
+name: SDL GPU spike
+
+on:
+  push:
+    branches: [claude/spike-sdl-gpu]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gpu-spike-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  shaders:
+    name: Shader blobs match their HLSL
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - name: DXC 1.8.2505
+        run: |
+          curl -sSfL -o "$RUNNER_TEMP/dxc.tar.gz" \
+            https://github.com/microsoft/DirectXShaderCompiler/releases/download/v1.8.2505/linux_dxc_2025_05_24.x86_64.tar.gz
+          echo "b99655f65215287825fcdd49102b17e2a1608eff79ffaf9457514c2676892aa5  $RUNNER_TEMP/dxc.tar.gz" | sha256sum -c
+          mkdir -p "$RUNNER_TEMP/dxc"
+          tar -xzf "$RUNNER_TEMP/dxc.tar.gz" -C "$RUNNER_TEMP/dxc"
+      - name: Compile and compare
+        run: |
+          export LD_LIBRARY_PATH="$RUNNER_TEMP/dxc/lib"
+          python3 -I Client/tools/shaders/compile_gpu_shaders.py --dxc "$RUNNER_TEMP/dxc/bin/dxc" --check
+
+  pictures:
+    name: Pictures and frame costs (Linux, Release, Xvfb)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    env:
+      VCPKG_DISABLE_METRICS: 1
+      MU_CLIENT_FONT_FILE: /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf
+    steps:
+      - uses: actions/checkout@v7
+
+      # ci.yml's Linux packages, and what the capture needs: Xvfb, ffmpeg, Mesa's software GL and Vulkan, and the
+      # Vulkan validation layers SDL GPU's debug mode loads.
+      - name: System packages
+        run: |
+          for attempt in 1 2 3 4 5; do
+            sudo apt-get -o Acquire::Retries=5 update &&
+              sudo apt-get -o Acquire::Retries=5 install -y ninja-build pkg-config \
+                autoconf autoconf-archive automake libtool \
+                libx11-dev libxext-dev \
+                libwayland-dev libxkbcommon-dev \
+                libgl-dev libegl-dev \
+                nasm \
+                xvfb ffmpeg mesa-utils libgl1-mesa-dri \
+                mesa-vulkan-drivers libvulkan1 vulkan-tools vulkan-validationlayers \
+                fonts-dejavu-core && break
+            if [ "$attempt" = 5 ]; then exit 1; fi
+            sleep $((attempt * 30))
+          done
+          test -f "$MU_CLIENT_FONT_FILE"
+          vulkaninfo --summary 2>&1 | grep -E 'deviceName|apiVersion|driverName' || true
+
+      - name: vcpkg at the baseline of vcpkg.json
+        run: |
+          baseline="$(sed -n 's/.*"builtin-baseline": *"\([0-9a-f]*\)".*/\1/p' vcpkg.json)"
+          git clone https://github.com/microsoft/vcpkg "$RUNNER_TEMP/vcpkg"
+          git -C "$RUNNER_TEMP/vcpkg" checkout --quiet "$baseline"
+          mkdir -p "$RUNNER_TEMP/vcpkg-cache"
+          echo "VCPKG_ROOT=$RUNNER_TEMP/vcpkg" >> "$GITHUB_ENV"
+          echo "VCPKG_DEFAULT_BINARY_CACHE=$RUNNER_TEMP/vcpkg-cache" >> "$GITHUB_ENV"
+          echo "RUNNER_IMAGE=${ImageOS:-unknown}-${ImageVersion:-unknown}" >> "$GITHUB_ENV"
+          "$RUNNER_TEMP/vcpkg/bootstrap-vcpkg.sh" -disableMetrics
+
+      # ci.yml's key: the ports main already built come from its cache; SDL3 builds again with its vulkan feature.
+      - name: vcpkg binary cache
+        uses: actions/cache@v6
+        with:
+          path: ${{ runner.temp }}/vcpkg-cache
+          key: vcpkg-${{ env.RUNNER_IMAGE }}-${{ hashFiles('vcpkg.json', 'cmake/triplets/*.cmake') }}
+          restore-keys: vcpkg-${{ env.RUNNER_IMAGE }}-
+
+      - name: Configure
+        run: |
+          mkdir -p spike-logs
+          start=$(date +%s)
+          cmake --preset linux-x64-release -DMU_WARNINGS_AS_ERRORS=OFF -DMU_BUILD_TESTS=OFF \
+            2>&1 | tee spike-logs/configure.log
+          status=${PIPESTATUS[0]}
+          echo "configure and vcpkg install: $(( $(date +%s) - start )) s" | tee -a spike-logs/sizes.log
+          grep -E "Elapsed time to handle (sdl3|sdl3-mixer)" spike-logs/configure.log | tee -a spike-logs/sizes.log || true
+          exit "$status"
+
+      # The Gpu library first and alone: its own build time, then the rest.
+      - name: Build Gpu, then main and GodotMuFakeServer
+        run: |
+          start=$(date +%s)
+          cmake --build --preset linux-x64-release --target Gpu 2>&1 | tee spike-logs/build-gpu.log
+          status=${PIPESTATUS[0]}
+          echo "build of the Gpu library (with Engine, which it needs): $(( $(date +%s) - start )) s" | tee -a spike-logs/sizes.log
+          [ "$status" = 0 ] || exit "$status"
+          start=$(date +%s)
+          cmake --build --preset linux-x64-release --target Main GodotMuFakeServer 2>&1 | tee spike-logs/build.log
+          status=${PIPESTATUS[0]}
+          echo "build of the rest of main and GodotMuFakeServer: $(( $(date +%s) - start )) s" | tee -a spike-logs/sizes.log
+          echo "warnings in Render/Gpu and the spike's app code:" | tee -a spike-logs/sizes.log
+          grep -E "(Render/Gpu|Main/SceneRuns|Main/Window|Platform/Sdl/Window).*warning" spike-logs/build-gpu.log spike-logs/build.log \
+            | sort -u | tee -a spike-logs/sizes.log || true
+          exit "$status"
+
+      - name: Sizes
+        run: |
+          bin=build/linux-x64-release
+          find "$bin" -maxdepth 3 \( -name 'libGpu.so*' -o -name 'libOpenGL.so*' -o -name 'main' -o -name 'libSDL3.so*' \) \
+            -type f -exec ls -l {} \; | tee -a spike-logs/sizes.log
+          ls -l Client/src/engine/Render/Gpu/GpuShaderBlobs.h | tee -a spike-logs/sizes.log
+
+      - name: Server keys
+        run: |
+          mkdir -p spike-keys
+          python3 -I spike/tools/derive_server_keys.py Client/assets/Data/Enc1.dat spike-keys/Dec1.dat
+          python3 -I spike/tools/derive_server_keys.py Client/assets/Data/Dec2.dat spike-keys/Enc2.dat
+
+      - name: Capture
+        run: |
+          set -o pipefail
+          bin=$(dirname "$(find build/linux-x64-release -name main -type f -perm -u+x | head -1)")
+          echo "binaries in $bin"
+          labs/godot-mu/scripts/capture_gpu_spike.sh "$bin" spike-keys spike-pictures 2>&1 | tee spike-logs/capture.log
+
+      - name: Compare OpenGL and SDL GPU
+        if: always()
+        run: |
+          python3 -m pip install --quiet pillow
+          python3 - <<'PY' | tee spike-logs/compare.log
+          from pathlib import Path
+          from PIL import Image, ImageChops
+          folder = Path("spike-pictures")
+          for kind in ("servers", "game", "crowd"):
+              gl, gpu = folder / f"{kind}-gl.png", folder / f"{kind}-gpu.png"
+              if not gl.exists() or not gpu.exists():
+                  print(f"{kind}: missing {gl.name if not gl.exists() else gpu.name}")
+                  continue
+              a, b = Image.open(gl).convert("RGB"), Image.open(gpu).convert("RGB")
+              diff = ImageChops.difference(a, b)
+              values = [max(p) for p in diff.getdata()]
+              total = len(values)
+              over = {limit: sum(1 for v in values if v > limit) for limit in (0, 2, 8, 32)}
+              print(f"{kind}: {a.size[0]}x{a.size[1]}, pixels that differ: "
+                    + ", ".join(f">{k}: {v} ({100 * v / total:.2f} %)" for k, v in over.items())
+                    + f", largest {max(values)}")
+              diff.point(lambda v: min(255, v * 8)).save(folder / f"{kind}-diff.png")
+          PY
+
+      - name: Gather
+        if: always()
+        run: |
+          mkdir -p spike-pictures
+          cp -r spike-logs spike-pictures/logs
+          cat spike-logs/sizes.log || true
+          ls -la spike-pictures | head -40
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: gpu-spike-pictures
+          path: spike-pictures
+          if-no-files-found: warn

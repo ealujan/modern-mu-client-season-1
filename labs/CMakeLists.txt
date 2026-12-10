@@ -200,3 +200,6 @@ if(MU_BUILD_TESTS)
     mu_set_warnings(LabCl60Tests)
     gtest_discover_tests(LabCl60Tests TEST_PREFIX "LabCl60.")
 endif()
+
+# The SDL GPU spike's fake servers (labs/godot-mu/muret/, from the Godot lab): throwaway, never merged.
+add_subdirectory(godot-mu)

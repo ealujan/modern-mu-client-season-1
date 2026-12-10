@@ -25,7 +25,11 @@ namespace
 {
 void SetViewport(const Platform::Sdl::GlFunctions& gl, Core::PixelSize size)
 {
-    gl.viewport(0, 0, size.width, size.height);
+    // A window without OpenGL (the SDL GPU spike) has no viewport to set: SDL GPU sets its own per render pass.
+    if (gl.viewport != nullptr)
+    {
+        gl.viewport(0, 0, size.width, size.height);
+    }
 }
 
 // The drawing area changes with PixelSizeChanged.

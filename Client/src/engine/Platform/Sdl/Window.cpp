@@ -88,6 +88,20 @@ Window::Window(WindowPtr window, GlContextPtr context, const GlFunctions& gl, Sw
 Core::Expected<Window, std::string> Window::Create(const SdlContext& /*sdl*/, const WindowOptions& options)
 {
     // The context attributes are requested before creating the window.
+    if (options.graphics == WindowGraphics::None)
+    {
+        WindowPtr window(SDL_CreateWindow(options.title.c_str(), options.width, options.height, 0));
+        if (!window)
+        {
+            return Core::Unexpected(std::string("no se pudo crear la ventana: ") + SDL_GetError());
+        }
+        if (auto covered = CoverTheDisplay(window.get(), options); !covered.HasValue())
+        {
+            return Core::Unexpected(covered.Error());
+        }
+        return Window(std::move(window), nullptr, GlFunctions{},
+                      SwapIntervalResult{.mode = options.vsync, .error = {}});
+    }
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, GlMajorVersion);
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, GlMinorVersion);
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
@@ -133,7 +147,10 @@ Core::Expected<void, std::string> Window::ShowErrorMessage(const std::string& me
 
 void Window::Swap()
 {
-    SDL_GL_SwapWindow(m_window.get());
+    if (m_context)
+    {
+        SDL_GL_SwapWindow(m_window.get());
+    }
 }
 
 Core::PixelSize Window::PixelSize() const
@@ -174,6 +191,16 @@ const std::string& Window::VSyncError() const
 const GlFunctions& Window::Gl() const
 {
     return m_gl;
+}
+
+bool Window::HasGl() const
+{
+    return m_context != nullptr;
+}
+
+SDL_Window* Window::Handle() const
+{
+    return m_window.get();
 }
 
 float Window::PixelDensity() const

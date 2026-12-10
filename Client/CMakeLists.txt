@@ -51,7 +51,7 @@ mu_add_std_pch()
 # Los fuentes se juntan solos, como en MuMain: un .cpp nuevo entra al reconfigurar (CONFIGURE_DEPENDS lo mira en
 # cada build). Each folder of a backend is its library's, and the rest of src/engine/ is Engine's.
 set(engine_dir "${CMAKE_CURRENT_SOURCE_DIR}/src/engine")
-set(backend_folders "/src/engine/(Platform/Sdl|Audio/Sdl|Render/Gl)/")
+set(backend_folders "/src/engine/(Platform/Sdl|Audio/Sdl|Render/Gl|Render/Gpu)/")
 file(GLOB_RECURSE engine_sources CONFIGURE_DEPENDS "${engine_dir}/*.cpp")
 file(GLOB_RECURSE engine_headers CONFIGURE_DEPENDS "${engine_dir}/*.h")
 list(FILTER engine_sources EXCLUDE REGEX "${backend_folders}")
@@ -142,6 +142,14 @@ target_compile_definitions(Platform PUBLIC SDL_OPENGL_1_FUNCTION_TYPEDEFS)
 file(GLOB_RECURSE opengl_sources CONFIGURE_DEPENDS "${engine_dir}/Render/Gl/*.cpp")
 file(GLOB_RECURSE opengl_headers CONFIGURE_DEPENDS "${engine_dir}/Render/Gl/*.h")
 mu_add_library(OpenGL SOURCES ${opengl_sources} HEADERS ${opengl_headers} LINK Engine Platform)
+
+# Gpu: the SDL GPU spike's backend (Render/Gpu/, docs/superpowers/specs/2026-12-08-engine-upgrade-design.md), throwaway.
+# Its shaders are committed as bytes (GpuShaderBlobs.h, from Client/tools/shaders/compile_gpu_shaders.py), so the
+# build needs no shader compiler.
+file(GLOB_RECURSE gpu_sources CONFIGURE_DEPENDS "${engine_dir}/Render/Gpu/*.cpp")
+file(GLOB_RECURSE gpu_headers CONFIGURE_DEPENDS "${engine_dir}/Render/Gpu/*.h")
+mu_add_library(Gpu SOURCES ${gpu_sources} HEADERS ${gpu_headers} LINK Engine SDL3::Headers)
+target_link_libraries(Gpu PRIVATE SDL3::SDL3)
 
 # Audio: the SDL3_mixer backend of the sound's contracts, which stay in Engine. It opens SDL's audio itself and
 # does not need the window.
@@ -255,7 +263,7 @@ add_executable(Main
 )
 # main.exe, as the original's (ADR 0028).
 set_target_properties(Main PROPERTIES OUTPUT_NAME main)
-target_link_libraries(Main PRIVATE ClientLib CrashReports Game OpenGL Platform Audio Engine SDL3::SDL3)
+target_link_libraries(Main PRIVATE ClientLib CrashReports Game OpenGL Gpu Platform Audio Engine SDL3::SDL3)
 if(MU_XOR_REMAP)
     target_link_libraries(Main PRIVATE XorRemap)
 endif()
