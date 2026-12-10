@@ -9,6 +9,7 @@
 #include "Render/SpriteBatch.h"
 
 #include <cstdint>
+#include <functional>
 #include <set>
 #include <string>
 
@@ -18,6 +19,10 @@
 // context.
 namespace Client::Render::Gl
 {
+// Spike (never merged): called by Draw at each SpriteBatch::Mark, with the GL state of the 2D; the hook must leave it
+// as it found it. Empty: markers draw nothing.
+OPENGL_API void SetSpriteMarkerHook(std::function<void(std::uint8_t)> hook);
+
 class OPENGL_API GlSpriteRenderer
 {
 public:

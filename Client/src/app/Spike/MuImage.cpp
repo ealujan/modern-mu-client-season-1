@@ -1,0 +1,165 @@
+#include "Spike/MuImage.h"
+
+#include "Render/CanvasTransform.h"
+#include "Render/ReferenceScreen.h"
+
+#include <RmlUi/Core/ComputedValues.h>
+#include <RmlUi/Core/Property.h>
+#include <RmlUi/Core/ElementDocument.h>
+#include <RmlUi/Core/ElementInstancer.h>
+#include <RmlUi/Core/Factory.h>
+#include <RmlUi/Core/Math.h>
+#include <RmlUi/Core/Mesh.h>
+#include <RmlUi/Core/PropertyIdSet.h>
+#include <RmlUi/Core/RenderManager.h>
+#include <RmlUi/Core/StringUtilities.h>
+#include <RmlUi/Core/TypeConverter.h>
+
+#include <glm/ext/vector_float2.hpp>
+
+#include <utility>
+
+namespace Client::App::Spike
+{
+namespace
+{
+Render::CanvasTransform& CanvasNow()
+{
+    static Render::CanvasTransform canvas;
+    return canvas;
+}
+
+// A length as the document writes it, in dp, which are the reference's units: a px value (the document's own place
+// on the window) is not part of the reference and is left out.
+float DpOf(Rml::Element& element, Rml::PropertyId id)
+{
+    const Rml::Property* property = element.GetProperty(id);
+    if (property == nullptr || property->unit != Rml::Unit::DP)
+        return 0.0f;
+    return property->Get<float>();
+}
+
+// The element's left or top in reference units: its own and every positioned ancestor's, up to the document, added
+// in float as the ported adds a place. Width and height are the element's own.
+float Reference(Rml::Element& element, Rml::PropertyId id, bool withAncestors = true)
+{
+    float total = DpOf(element, id);
+    if (!withAncestors)
+        return total;
+    for (Rml::Element* parent = element.GetParentNode(); parent != nullptr && parent != element.GetOwnerDocument();
+         parent = parent->GetParentNode())
+        total += DpOf(*parent, id);
+    return total;
+}
+
+const Render::CanvasTransform& Canvas()
+{
+    return CanvasNow();
+}
+} // namespace
+
+void SetMuCanvas(const Render::CanvasTransform& canvas)
+{
+    CanvasNow() = canvas;
+}
+
+MuImage::MuImage(const Rml::String& name) : Rml::Element(name) {}
+
+void MuImage::ReadRect()
+{
+    m_hasRect = false;
+    const Rml::String text = GetAttribute<Rml::String>("rect", "");
+    Rml::StringList values;
+    Rml::StringUtilities::ExpandString(values, text, ' ');
+    if (values.size() != 4)
+        return;
+    const Rml::Vector2f position{Rml::FromString(values[0], 0.0f), Rml::FromString(values[1], 0.0f)};
+    const Rml::Vector2f size{Rml::FromString(values[2], 0.0f), Rml::FromString(values[3], 0.0f)};
+    m_rect = Rml::Rectanglef::FromPositionSize(position, size);
+    m_hasRect = true;
+}
+
+void MuImage::OnAttributeChange(const Rml::ElementAttributes& changed)
+{
+    Rml::Element::OnAttributeChange(changed);
+    if (changed.find("src") != changed.end())
+        m_textureDirty = true;
+    if (changed.find("rect") != changed.end())
+    {
+        ReadRect();
+        m_geometryDirty = true;
+    }
+}
+
+void MuImage::OnPropertyChange(const Rml::PropertyIdSet& changed)
+{
+    Rml::Element::OnPropertyChange(changed);
+    if (changed.Contains(Rml::PropertyId::ImageColor) || changed.Contains(Rml::PropertyId::Opacity))
+        m_geometryDirty = true;
+}
+
+void MuImage::OnRender()
+{
+    Rml::RenderManager* render = GetRenderManager();
+    if (render == nullptr)
+        return;
+    if (m_textureDirty)
+    {
+        const Rml::ElementDocument* document = GetOwnerDocument();
+        m_texture = render->LoadTexture(GetAttribute<Rml::String>("src", ""),
+                                        document != nullptr ? document->GetSourceURL() : Rml::String());
+        m_textureDirty = false;
+        m_geometryDirty = true;
+    }
+    // The place in reference units, as written (Reference), scaled to pixels as Render::FanCorners scales the ported
+    // quad: ScaleX and ScaleY with the original's float inverses, y up from the area's bottom (H − y in double,
+    // stored as float), moved by the canvas's GL shift, the fan 0 1 2 / 0 2 3 over top left, bottom left, bottom
+    // right, top right. The renderer draws a game slot with the ported's projection, so the same vertices give the
+    // same pixels, ties between two texels included.
+    const Rml::Vector2f place{Reference(*this, Rml::PropertyId::Left), Reference(*this, Rml::PropertyId::Top)};
+    const Rml::Vector2f extent{Reference(*this, Rml::PropertyId::Width, false),
+                               Reference(*this, Rml::PropertyId::Height, false)};
+    const Render::CanvasTransform& canvas = Canvas();
+    if (m_geometryDirty || place != m_builtPlace || extent != m_builtExtent || canvas != m_builtCanvas)
+    {
+        const Rml::Vector2f dimensions(Rml::Math::Max(m_texture.GetDimensions(), Rml::Vector2i(1)));
+        Rml::Vector2f topLeft{0.0f, 0.0f};
+        Rml::Vector2f bottomRight{1.0f, 1.0f};
+        if (m_hasRect)
+        {
+            topLeft = m_rect.TopLeft() / dimensions;
+            bottomRight = m_rect.BottomRight() / dimensions;
+        }
+        const float x = Render::ScaleX(place.x, canvas.area);
+        const float y = Render::ScaleY(place.y, canvas.area);
+        const float width = Render::ScaleX(extent.x, canvas.area);
+        const float height = Render::ScaleY(extent.y, canvas.area);
+        const double topInTheStack = static_cast<double>(canvas.area.height) - static_cast<double>(y);
+        const glm::vec2 shift = canvas.GlShift();
+        const float left = x + shift.x;
+        const float right = x + width + shift.x;
+        const float top = static_cast<float>(topInTheStack) + shift.y;
+        const float bottom = static_cast<float>(topInTheStack - static_cast<double>(height)) + shift.y;
+        const Rml::ComputedValues& computed = GetComputedValues();
+        const Rml::ColourbPremultiplied colour = computed.image_color().ToPremultiplied(computed.opacity());
+        Rml::Mesh mesh;
+        mesh.vertices = {Rml::Vertex{{left, top}, colour, {topLeft.x, topLeft.y}},
+                         Rml::Vertex{{left, bottom}, colour, {topLeft.x, bottomRight.y}},
+                         Rml::Vertex{{right, bottom}, colour, {bottomRight.x, bottomRight.y}},
+                         Rml::Vertex{{right, top}, colour, {bottomRight.x, topLeft.y}}};
+        mesh.indices = {0, 1, 2, 0, 2, 3};
+        m_geometry = render->MakeGeometry(std::move(mesh));
+        m_builtPlace = place;
+        m_builtExtent = extent;
+        m_builtCanvas = canvas;
+        m_geometryDirty = false;
+    }
+    m_geometry.Render(Rml::Vector2f(0.0f, 0.0f), m_texture);
+}
+
+void RegisterMuImage()
+{
+    static Rml::ElementInstancerGeneric<MuImage> instancer;
+    Rml::Factory::RegisterElementInstancer("mu-img", &instancer);
+}
+} // namespace Client::App::Spike

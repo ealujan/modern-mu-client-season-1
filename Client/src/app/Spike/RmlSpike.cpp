@@ -3,13 +3,19 @@
 #include "Core/Log.h"
 #include "Core/PixelSize.h"
 #include "Platform/Sdl/Window.h"
+#include "Render/CanvasTransform.h"
+#include "Render/Gl/GlSpriteRenderer.h"
+#include "Render/Gl/TextureTable.h"
+#include "Render/ScreenLayout.h"
+#include "Spike/MuImage.h"
 #include "Spike/RmlGlRenderer.h"
+#include "Ui/SpikeSwitch.h"
 
 #include <RmlUi/Core.h>
 
-#include <algorithm>
 #include <array>
 #include <chrono>
+#include <cmath>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
@@ -41,61 +47,143 @@ private:
     std::chrono::steady_clock::time_point m_start = std::chrono::steady_clock::now();
 };
 
-// The documents in the order they stack: the tooltip is last, over the inventory.
-struct DocumentKind
+float F32(double value)
 {
-    std::string_view name;     // the file, without .rml
-    std::string_view switchOf; // the name in MURET_SPIKE_RMLUI that asks for it
-    Screen screen;
-};
-// The footer (the notice, Menu, Credit, the ornament and the two texts) is under both login screens: one copy each.
-constexpr std::array<DocumentKind, 9> DocumentOrder{{{"bar", "bar", Screen::Game},
-                                                     {"chat", "chat", Screen::Game},
-                                                     {"inventory", "inventory", Screen::Game},
-                                                     {"tooltip", "tooltip", Screen::Game},
-                                                     {"footer", "login", Screen::Account},
-                                                     {"footer", "login", Screen::ServerList},
-                                                     {"login", "login", Screen::Account},
-                                                     {"servers", "login", Screen::ServerList},
-                                                     {"selection", "selection", Screen::Selection}}};
-// 1 dp is one unit of the original's 640 x 480 screen. Emanuel, 2026-12-09 (card "Tamaño de 1024x768"): every
-// document measures what the original does at 1024 x 768, 1.6 px a unit, times the display scale the user set
-// (Windows at 150 %: 2.4 px); a screen smaller than that shrinks it so the 640 x 480 design still fits.
-constexpr float ReferenceWidth = 640.0f;
-constexpr float ReferenceHeight = 480.0f;
-constexpr float OriginalScaleAt1024 = 1.6f;
-
-float DpRatio(Core::PixelSize pixels, float displayScale)
-{
-    const float fit = std::min(static_cast<float>(pixels.width) / ReferenceWidth,
-                               static_cast<float>(pixels.height) / ReferenceHeight);
-    const float display = displayScale > 0.0f ? displayScale : 1.0f;
-    return std::min(fit, OriginalScaleAt1024 * display);
+    return static_cast<float>(value);
 }
-constexpr int StatsEvery = 240;
 
-std::vector<std::string> Split(std::string_view list)
+// One digit of Ui::DrawNumber (0x6218f0): its left edge in reference units and its column in FontTest, in texels.
+struct Digit
 {
-    std::vector<std::string> names;
+    Rml::String left;
+    float u = 0.0f;
+};
+
+// An orb as 0x5a9840 draws it: the top, the height (which subtracts the v and not the pixels, like the original) and
+// the texture rows from `row`, `rows` of them.
+struct Orb
+{
+    Rml::String top;
+    Rml::String height;
+    Rml::String rect;
+    bool shown = false;
+};
+
+// What the bar's documents bind: Ui::SpikeBar's values in the shapes the documents draw.
+struct BarView
+{
+    bool dragons = false;
+    bool experience = false;
+    Rml::String experienceWidth;
+    std::vector<Digit> experienceDigits;
+    int agHeight = 0;
+    std::vector<Digit> agDigits;
+    bool poisoned = false;
+    Orb life;
+    Orb mana;
+    bool partyOpen = false;
+    bool characterOpen = false;
+    bool inventoryOpen = false;
+    bool commandsOpen = false;
+    bool guildOpen = false;
+    std::vector<Digit> cellX;
+    std::vector<Digit> cellY;
+    std::vector<Digit> lifeDigits;
+    std::vector<Digit> manaDigits;
+    std::vector<Digit> quickDigits;
+};
+
+// A float as the documents read it, every bit kept: RmlUi's own conversion prints three decimals, which moves the
+// digits and the orbs a fraction of a unit away from the ported quads.
+Rml::String Exact(float value, const char* unit = "")
+{
+    std::array<char, 48> text{};
+    std::snprintf(text.data(), text.size(), "%.9g%s", static_cast<double>(value), unit);
+    return Rml::String(text.data());
+}
+
+// FontTest's digits: 16 columns of 16 texels.
+constexpr float DigitColumn = 16.0f;
+// Ui::DrawNumber's advance, w · 0.7 as float.
+constexpr float DigitAdvance = 0.7f;
+
+// Ui::DrawNumber's places: the number centered on x (len · w · 0.5 to the left), each digit w · 0.7 after the last.
+void AppendDigits(std::vector<Digit>& digits, float x, int number, float width)
+{
+    const std::string text = std::to_string(number);
+    float at = F32(static_cast<double>(x) - static_cast<double>(text.size()) * static_cast<double>(width) * 0.5);
+    const float advance = F32(static_cast<double>(width) * static_cast<double>(DigitAdvance));
+    for (const char digit : text)
+    {
+        digits.push_back(Digit{.left = Exact(at, "dp"), .u = static_cast<float>(digit - '0') * DigitColumn});
+        at = F32(static_cast<double>(advance) + static_cast<double>(at));
+    }
+}
+
+std::vector<Digit> DigitsOf(float x, int number, float width)
+{
+    std::vector<Digit> digits;
+    AppendDigits(digits, x, number, width);
+    return digits;
+}
+
+// 0x5a9840's orb for `missing` (0 full, 1 empty): the texture's 48 rows of 64 from missing · 48 down.
+Orb OrbOf(float missing)
+{
+    if (std::isnan(missing))
+        return Orb{};
+    const double pixels = static_cast<double>(missing) * 48.0;
+    const float v = F32(pixels * 0.015625);
+    return Orb{.top = Exact(F32(pixels + 432.0), "dp"),
+               .height = Exact(F32(48.0 - static_cast<double>(v)), "dp"),
+               .rect = "0 " + Exact(v * 64.0f) + " 53 " + Exact(48.0f - v * 64.0f),
+               .shown = true};
+}
+
+BarView ViewOf(const Ui::SpikeBar& bar)
+{
+    BarView view;
+    view.dragons = bar.dragons;
+    view.experience = bar.experience;
+    view.experienceWidth = Exact(bar.experienceWidth, "dp");
+    if (bar.experience)
+        view.experienceDigits = DigitsOf(425.0f, bar.experienceDigit, 9.0f);
+    view.agHeight = bar.agHeight;
+    view.agDigits = DigitsOf(571.0f, bar.ag, 9.0f);
+    view.poisoned = bar.poisoned;
+    view.life = OrbOf(bar.missingLife);
+    view.mana = OrbOf(bar.missingMana);
+    view.partyOpen = bar.partyOpen;
+    view.characterOpen = bar.characterOpen;
+    view.inventoryOpen = bar.inventoryOpen;
+    view.commandsOpen = bar.commandsOpen;
+    view.guildOpen = bar.guildOpen;
+    view.cellX = DigitsOf(24.0f, bar.cellX, 8.0f);
+    view.cellY = DigitsOf(48.0f, bar.cellY, 8.0f);
+    view.lifeDigits = DigitsOf(100.0f, bar.life, 9.0f);
+    view.manaDigits = DigitsOf(540.0f, bar.mana, 9.0f);
+    for (int slot = 0; slot < 3; ++slot)
+    {
+        if (bar.quickSlots[slot] > 0)
+            AppendDigits(view.quickDigits, F32(static_cast<double>(slot) * 31.0 + 226.0), bar.quickSlots[slot], 9.0f);
+    }
+    return view;
+}
+
+// The bar's three layers, in drawing order, with the marker each one draws at (Ui::SpikeBarUnder, Middle and Over).
+constexpr std::array<std::string_view, 3> BarLayers{"bar-under", "bar-middle", "bar-over"};
+
+bool Wants(std::string_view list, std::string_view name)
+{
     std::size_t start = 0;
     while (start <= list.size())
     {
         std::size_t end = list.find(',', start);
         if (end == std::string_view::npos)
             end = list.size();
-        if (end > start)
-            names.emplace_back(list.substr(start, end - start));
-        start = end + 1;
-    }
-    return names;
-}
-
-bool Wants(const std::vector<std::string>& names, std::string_view name)
-{
-    for (const std::string& wanted : names)
-    {
-        if (wanted == name)
+        if (list.substr(start, end - start) == name)
             return true;
+        start = end + 1;
     }
     return false;
 }
@@ -103,46 +191,147 @@ bool Wants(const std::vector<std::string>& names, std::string_view name)
 
 struct RmlSpike::Impl
 {
-    Impl(Platform::Sdl::Window& windowOfTheGame, Core::Log& logOfTheGame)
-        : window(windowOfTheGame), log(logOfTheGame), renderer(windowOfTheGame.Gl())
+    Impl(Platform::Sdl::Window& windowOfTheGame, const Render::Gl::TextureTable& textures, Core::Log& logOfTheGame,
+         std::filesystem::path assetsFolder)
+        : window(windowOfTheGame), log(logOfTheGame), assets(std::move(assetsFolder)),
+          renderer(windowOfTheGame.Gl(), textures)
     {
     }
 
+    struct Layer
+    {
+        Rml::Context* context = nullptr;
+        Rml::ElementDocument* document = nullptr;
+        Rml::DataModelHandle model;
+    };
+
     Platform::Sdl::Window& window;
     Core::Log& log;
+    std::filesystem::path assets;
     SpikeSystem system;
     RmlGlRenderer renderer;
-    Rml::Context* context = nullptr;
-    Core::PixelSize size{};
-    float dpRatio = 0.0f;
-    struct Shown
-    {
-        Rml::ElementDocument* document = nullptr;
-        std::string_view name;
-        Screen screen = Screen::None;
-        bool visible = false;
-    };
-    std::vector<Shown> documents;
     bool initialised = false;
+    bool barWanted = false;
+    // The layers are made at the first marker, in the game scene, when the slots they name are uploaded.
+    bool barTried = false;
+    std::array<Layer, BarLayers.size()> bar{};
+    BarView view;
+    Core::PixelSize size{};
+    Render::CanvasTransform center{};
     int frames = 0;
-    double updateSeconds = 0.0;
-    double renderSeconds = 0.0;
+    int layersDrawn = 0;
+    double seconds = 0.0;
 
     ~Impl()
     {
+        Render::Gl::SetSpriteMarkerHook({});
         if (initialised)
             Rml::Shutdown();
     }
 
-    void Follow(Core::PixelSize pixels, float displayScale)
+    bool MakeBar()
     {
-        const float ratio = DpRatio(pixels, displayScale);
-        if (pixels == size && ratio == dpRatio)
+        barTried = true;
+        for (std::size_t index = 0; index < BarLayers.size(); ++index)
+        {
+            Layer& layer = bar[index];
+            const std::string name(BarLayers[index]);
+            layer.context = Rml::CreateContext(name, Rml::Vector2i(1, 1));
+            if (layer.context == nullptr)
+            {
+                log.Error("RmlUi spike: CreateContext {} failed", name);
+                return false;
+            }
+            Rml::DataModelConstructor model = layer.context->CreateDataModel("bar");
+            if (Rml::StructHandle<Digit> digit = model.RegisterStruct<Digit>())
+            {
+                digit.RegisterMember("left", &Digit::left);
+                digit.RegisterMember("u", &Digit::u);
+            }
+            model.RegisterArray<std::vector<Digit>>();
+            if (Rml::StructHandle<Orb> orb = model.RegisterStruct<Orb>())
+            {
+                orb.RegisterMember("top", &Orb::top);
+                orb.RegisterMember("height", &Orb::height);
+                orb.RegisterMember("rect", &Orb::rect);
+                orb.RegisterMember("shown", &Orb::shown);
+            }
+            model.Bind("dragons", &view.dragons);
+            model.Bind("experience", &view.experience);
+            model.Bind("experience_width", &view.experienceWidth);
+            model.Bind("experience_digits", &view.experienceDigits);
+            model.Bind("ag_height", &view.agHeight);
+            model.Bind("ag_digits", &view.agDigits);
+            model.Bind("poisoned", &view.poisoned);
+            model.Bind("life", &view.life);
+            model.Bind("mana", &view.mana);
+            model.Bind("party_open", &view.partyOpen);
+            model.Bind("character_open", &view.characterOpen);
+            model.Bind("inventory_open", &view.inventoryOpen);
+            model.Bind("commands_open", &view.commandsOpen);
+            model.Bind("guild_open", &view.guildOpen);
+            model.Bind("cell_x", &view.cellX);
+            model.Bind("cell_y", &view.cellY);
+            model.Bind("life_digits", &view.lifeDigits);
+            model.Bind("mana_digits", &view.manaDigits);
+            model.Bind("quick_digits", &view.quickDigits);
+            layer.model = model.GetModelHandle();
+            const std::string path = (assets / "identical" / (name + ".rml")).string();
+            layer.document = layer.context->LoadDocument(path);
+            if (layer.document == nullptr)
+            {
+                log.Error("RmlUi spike: cannot load {}", path);
+                return false;
+            }
+            layer.document->Show();
+            log.Info("RmlUi spike: loaded {}", path);
+        }
+        return true;
+    }
+
+    // The window's size and the center canvas the bar stands on: 1 dp is one reference unit of it.
+    void Follow()
+    {
+        const Core::PixelSize now = window.PixelSize();
+        if (now == size)
             return;
-        size = pixels;
-        dpRatio = ratio;
-        context->SetDimensions(Rml::Vector2i(pixels.width, pixels.height));
-        context->SetDensityIndependentPixelRatio(ratio);
+        size = now;
+        center = Render::ScreenLayout::For(now).Transform(Render::Canvas::Center);
+        const float ratio = static_cast<float>(center.area.width) / 640.0f;
+        SetMuCanvas(center);
+        for (Layer& layer : bar)
+        {
+            layer.context->SetDimensions(Rml::Vector2i(now.width, now.height));
+            layer.context->SetDensityIndependentPixelRatio(ratio);
+            layer.document->SetProperty(Rml::PropertyId::Left,
+                                        Rml::Property(static_cast<float>(center.offsetX), Rml::Unit::PX));
+            layer.document->SetProperty(Rml::PropertyId::Top,
+                                        Rml::Property(static_cast<float>(center.offsetY), Rml::Unit::PX));
+        }
+        log.Info("RmlUi spike: {}x{}, center canvas {}x{} at ({}, {}), 1 dp = {} px", now.width, now.height,
+                 center.area.width, center.area.height, center.offsetX, center.offsetY, static_cast<double>(ratio));
+    }
+
+    // At SpriteBatch::Mark: the layer's document over what the 2D drew so far.
+    void DrawLayer(std::uint8_t marker)
+    {
+        if (!barWanted || marker < 1 || marker > bar.size())
+            return;
+        if (!barTried && !MakeBar())
+            return;
+        Layer& layer = bar[marker - 1];
+        if (layer.document == nullptr)
+            return;
+        const auto start = std::chrono::steady_clock::now();
+        Follow();
+        view = ViewOf(Ui::SpikeBarNow());
+        layer.model.DirtyAllVariables();
+        layer.context->Update();
+        renderer.BeginFrame(size.width, size.height);
+        layer.context->Render();
+        renderer.EndFrame();
+        ++layersDrawn;
+        seconds += std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
     }
 };
 
@@ -150,13 +339,14 @@ RmlSpike::RmlSpike(std::unique_ptr<Impl> impl) : m_impl(std::move(impl)) {}
 
 RmlSpike::~RmlSpike() = default;
 
-std::unique_ptr<RmlSpike> RmlSpike::FromEnvironment(Platform::Sdl::Window& window, const std::filesystem::path& assets,
-                                                    Core::Log& log)
+std::unique_ptr<RmlSpike> RmlSpike::FromEnvironment(Platform::Sdl::Window& window,
+                                                    const Render::Gl::TextureTable& textures,
+                                                    const std::filesystem::path& assets, Core::Log& log)
 {
     const char* value = std::getenv("MURET_SPIKE_RMLUI");
     if (value == nullptr)
         return nullptr;
-    auto impl = std::make_unique<Impl>(window, log);
+    auto impl = std::make_unique<Impl>(window, textures, log, assets);
     if (!impl->renderer.Ready())
     {
         log.Error("RmlUi spike: {}", impl->renderer.Error());
@@ -170,95 +360,26 @@ std::unique_ptr<RmlSpike> RmlSpike::FromEnvironment(Platform::Sdl::Window& windo
         return nullptr;
     }
     impl->initialised = true;
-    impl->size = window.PixelSize();
-    impl->context = Rml::CreateContext("spike", Rml::Vector2i(impl->size.width, impl->size.height));
-    if (impl->context == nullptr)
-    {
-        log.Error("RmlUi spike: CreateContext failed");
-        return nullptr;
-    }
-    impl->dpRatio = DpRatio(impl->size, window.DisplayScale());
-    impl->context->SetDensityIndependentPixelRatio(impl->dpRatio);
-
-    const std::filesystem::path fonts = assets / "fonts";
-    // Alegreya Sans for the numbers and the lines (Medium is the regular weight), Alegreya for the titles.
-    const bool medium =
-        Rml::LoadFontFace((fonts / "AlegreyaSans-Medium.ttf").string(), false, Rml::Style::FontWeight::Normal);
-    const bool bold =
-        Rml::LoadFontFace((fonts / "AlegreyaSans-Bold.ttf").string(), false, Rml::Style::FontWeight::Bold);
-    const bool serif = Rml::LoadFontFace((fonts / "Alegreya[wght].ttf").string());
-    // Liberation Sans (Arial's metrics) for the classic tooltip, which matches the original's 12 px Arial.
-    const bool arial =
-        Rml::LoadFontFace((fonts / "LiberationSans-Regular.ttf").string(), false, Rml::Style::FontWeight::Normal) &&
-        Rml::LoadFontFace((fonts / "LiberationSans-Bold.ttf").string(), false, Rml::Style::FontWeight::Bold);
-    log.Info("RmlUi spike: fonts medium {}, bold {}, serif {}, arial {}", medium, bold, serif, arial);
-
-    const std::vector<std::string> wanted = Split(value);
-    for (const DocumentKind& kind : DocumentOrder)
-    {
-        if (!Wants(wanted, kind.switchOf))
-            continue;
-        const std::string path = (assets / "rml" / (std::string(kind.name) + ".rml")).string();
-        Rml::ElementDocument* document = impl->context->LoadDocument(path);
-        if (document == nullptr)
-        {
-            log.Error("RmlUi spike: cannot load {}", path);
-            continue;
-        }
-        // Shown by Draw, when the client is on the document's screen.
-        document->Hide();
-        impl->documents.push_back(
-            Impl::Shown{.document = document, .name = kind.name, .screen = kind.screen, .visible = false});
-        log.Info("RmlUi spike: loaded {}", path);
-    }
-    log.Info("RmlUi spike: {}x{}, display scale {}, 1 dp = {} px", impl->size.width, impl->size.height,
-             static_cast<double>(window.DisplayScale()), static_cast<double>(impl->dpRatio));
+    RegisterMuImage();
+    impl->barWanted = Wants(value, "bar");
+    Impl* drawing = impl.get();
+    Render::Gl::SetSpriteMarkerHook([drawing](std::uint8_t marker) { drawing->DrawLayer(marker); });
+    log.Info("RmlUi spike: identical pieces '{}' (bar {})", value, impl->barWanted);
     return std::unique_ptr<RmlSpike>(new RmlSpike(std::move(impl)));
 }
 
-void RmlSpike::Draw(Screen screen)
+void RmlSpike::EndFrame()
 {
     Impl& spike = *m_impl;
-    spike.Follow(spike.window.PixelSize(), spike.window.DisplayScale());
-    for (Impl::Shown& entry : spike.documents)
-    {
-        const bool wanted = entry.screen == screen;
-        if (wanted == entry.visible)
-            continue;
-        entry.visible = wanted;
-        if (wanted)
-        {
-            entry.document->Show();
-            // The capture's evidence that the screen's documents drew (its log keeps the RmlUi lines).
-            spike.log.Info("RmlUi spike: shows {}", entry.name);
-        }
-        else
-            entry.document->Hide();
-    }
-    // Nothing to draw (the loading, a login without its windows yet): no cost, and the stats count only drawn frames.
-    if (screen == Screen::None)
+    constexpr int StatsEvery = 240;
+    if (spike.layersDrawn == 0)
         return;
-    using Clock = std::chrono::steady_clock;
-    const auto start = Clock::now();
-    spike.context->Update();
-    const auto updated = Clock::now();
-    spike.renderer.BeginFrame(spike.size.width, spike.size.height);
-    spike.context->Render();
-    spike.renderer.EndFrame();
-    const auto rendered = Clock::now();
-    spike.updateSeconds += std::chrono::duration<double>(updated - start).count();
-    spike.renderSeconds += std::chrono::duration<double>(rendered - updated).count();
-    if (++spike.frames % StatsEvery == 0)
-    {
-        const RmlGlRenderer::DrawCounts counts = spike.renderer.TakeDrawCounts();
-        spike.log.Info("RmlUi spike: {} frames, update {:.3f} ms and render {:.3f} ms per frame (CPU side), "
-                       "{:.1f} RenderGeometry calls and {:.0f} vertices per frame",
-                       spike.frames, spike.updateSeconds * 1000.0 / StatsEvery,
-                       spike.renderSeconds * 1000.0 / StatsEvery,
-                       static_cast<double>(counts.calls) / StatsEvery,
-                       static_cast<double>(counts.vertices) / StatsEvery);
-        spike.updateSeconds = 0.0;
-        spike.renderSeconds = 0.0;
-    }
+    if (++spike.frames % StatsEvery != 0)
+        return;
+    const RmlGlRenderer::DrawCounts counts = spike.renderer.TakeDrawCounts();
+    spike.log.Info(
+        "RmlUi spike: {} frames, {:.3f} ms of RmlUi (update and render, CPU side) and {:.1f} draws per frame",
+        spike.frames, spike.seconds * 1000.0 / StatsEvery, static_cast<double>(counts.calls) / StatsEvery);
+    spike.seconds = 0.0;
 }
 } // namespace Client::App::Spike

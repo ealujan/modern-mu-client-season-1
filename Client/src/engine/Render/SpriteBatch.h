@@ -44,6 +44,8 @@ struct DrawCommand
     std::size_t firstVertex = 0;
     // In sixes: two triangles per quad.
     std::size_t vertexCount = 0;
+    // Spike (never merged): above 0, no quads, a point where an outside layer draws (SetSpriteMarkerHook).
+    std::uint8_t marker = 0;
 };
 
 class ENGINE_API SpriteBatch
@@ -61,6 +63,10 @@ public:
     // screen of its area, then moved to its place. Render::CanvasScope sets it for a piece of the 2D.
     void SetCanvas(const CanvasTransform& canvas);
     [[nodiscard]] const CanvasTransform& ActiveCanvas() const;
+
+    // Spike (never merged): the point in the 2D where the RmlUi layer `marker` (1 to 255) draws, between what comes
+    // before and what comes after.
+    void Mark(std::uint8_t marker);
 
     // 0x620a00(1), 0x620a90 or 0x620980: the blend, and with it texture on and the alpha test on (Alpha) or off
     // (Additive and Opaque). Runs even if the blend is the same, like the original.

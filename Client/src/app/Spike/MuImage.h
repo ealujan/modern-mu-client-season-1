@@ -1,0 +1,48 @@
+#pragma once
+
+#include "Render/CanvasTransform.h"
+
+#include <RmlUi/Core/Element.h>
+#include <RmlUi/Core/Geometry.h>
+#include <RmlUi/Core/Rectangle.h>
+#include <RmlUi/Core/Texture.h>
+#include <RmlUi/Core/Types.h>
+
+// Spike (never merged): <mu-img src="..." rect="x y w h">, an <img> that draws where its layout puts it, to the
+// fraction of a pixel. RmlUi's <img> snaps its quad to whole pixels (Geometry::Render rounds the translation and the
+// box's rounded size): at 1.6 or 2.25 pixels a reference unit the texture then lands a fraction of a pixel away from
+// the ported quad, and GL_LINEAR samples other colors. This element keeps the layout's exact corner and size, as the
+// ported quads do, so the same pixels come out. Its size comes from width and height; `rect` is in texels of the
+// texture as RmlUi reports it (for a game slot, its power-of-2 buffer), negative to mirror; image-color tints it.
+namespace Client::App::Spike
+{
+class MuImage final : public Rml::Element
+{
+public:
+    explicit MuImage(const Rml::String& name);
+
+protected:
+    void OnRender() override;
+    void OnAttributeChange(const Rml::ElementAttributes& changed) override;
+    void OnPropertyChange(const Rml::PropertyIdSet& changed) override;
+
+private:
+    void ReadRect();
+
+    Rml::Texture m_texture;
+    bool m_textureDirty = true;
+    Rml::Rectanglef m_rect;
+    bool m_hasRect = false;
+    Rml::Geometry m_geometry;
+    bool m_geometryDirty = true;
+    Rml::Vector2f m_builtPlace;
+    Rml::Vector2f m_builtExtent;
+    Render::CanvasTransform m_builtCanvas;
+};
+
+// The canvas the documents stand on (the spike's Follow sets it when the window changes size).
+void SetMuCanvas(const Render::CanvasTransform& canvas);
+
+// Registers <mu-img> with RmlUi's factory: once, after Rml::Initialise and before the documents load.
+void RegisterMuImage();
+} // namespace Client::App::Spike

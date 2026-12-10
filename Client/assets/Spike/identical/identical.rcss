@@ -1,0 +1,49 @@
+/* The spike's identical interface: the original's art at the original's places. 1 dp is one unit of the 640 x 480
+   reference on the canvas the document stands on (Render::ScreenLayout), so every left, top, width and height below is
+   the ported drawing's own number. */
+body
+{
+    position: absolute;
+    margin: 0;
+    padding: 0;
+    width: 640dp;
+    height: 480dp;
+    pointer-events: none;
+}
+
+mu-img, div
+{
+    position: absolute;
+    display: block;
+}
+
+/* Ui::DrawNumber's digits (FontTest, slot 1): 9 x 10 on the bar, 8 x 9 for the cell. */
+.digit
+{
+    width: 9dp;
+    height: 10dp;
+}
+
+.digit.small
+{
+    width: 8dp;
+    height: 9dp;
+}
+
+/* The colors of the ported glColor, as GL rounds them to the framebuffer's 8 bits. */
+.number-color { image-color: rgb(255, 242, 191); }  /* NumberColor (1, 0.95, 0.75) */
+.cell-color { image-color: rgb(153, 153, 153); }    /* (0.6, 0.6, 0.6) */
+.phase-color { image-color: rgb(232, 207, 153); }   /* (0.91, 0.81, 0.6) */
+
+/* A digit's place: data-for repeats it, and the digit's image sits at its corner. */
+div.digit-place
+{
+    width: 0dp;
+    height: 0dp;
+}
+
+div.digit-place mu-img
+{
+    left: 0dp;
+    top: 0dp;
+}

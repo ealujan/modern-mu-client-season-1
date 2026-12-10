@@ -1,0 +1,17 @@
+<rml>
+<head>
+    <title>bar-middle</title>
+    <link type="text/rcss" href="identical.rcss"/>
+</head>
+<!-- 23. The experience (0x5abcd0): the fill, an untextured (0.92, 0.8, 0.34), and the phase digit. 24. The AG
+     (0x5a8cc0): the fill from the texture's top, and its number. -->
+<body data-model="bar">
+    <div data-if="experience" style="left: 221dp; top: 439dp; height: 4dp; background-color: rgb(235, 204, 87);"
+         data-style-width="experience_width"></div>
+    <div data-for="d : experience_digits" class="digit-place" style="top: 434dp;" data-style-left="d.left"><mu-img src="slot:1:alpha" class="digit phase-color" data-attr-rect="d.u + ' 0 16 16'"/></div>
+    <mu-img data-if="ag_height > 0" src="slot:0x101:alpha" class="number-color" style="left: 551dp; width: 15dp;"
+         data-style-top="(473 - ag_height) + 'dp'" data-style-height="ag_height + 'dp'"
+         data-attr-rect="'0 0 15 ' + ag_height"/>
+    <div data-for="d : ag_digits" class="digit-place" style="top: 467dp;" data-style-left="d.left"><mu-img src="slot:1:alpha" class="digit number-color" data-attr-rect="d.u + ' 0 16 16'"/></div>
+</body>
+</rml>

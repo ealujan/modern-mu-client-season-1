@@ -1,0 +1,29 @@
+<rml>
+<head>
+    <title>bar-over</title>
+    <link type="text/rcss" href="identical.rcss"/>
+</head>
+<!-- 29. The main bar (0x5a9630): the orbs (0x5a9840: the top at 432 + missing x 48, the height 48 - missing x 0.75,
+     the texture from row missing x 48 down to 48), the buttons of the open windows, and the numbers. -->
+<body data-model="bar">
+    <mu-img data-if="life.shown &amp;&amp; !poisoned" src="slot:0xea:alpha" style="left: 97dp; width: 53dp;"
+         data-style-top="life.top" data-style-height="life.height"
+         data-attr-rect="life.rect"/>
+    <mu-img data-if="life.shown &amp;&amp; poisoned" src="slot:0xf7:alpha" style="left: 97dp; width: 53dp;"
+         data-style-top="life.top" data-style-height="life.height"
+         data-attr-rect="life.rect"/>
+    <mu-img data-if="mana.shown" src="slot:0xeb:alpha" style="left: 489dp; width: 53dp;"
+         data-style-top="mana.top" data-style-height="mana.height"
+         data-attr-rect="mana.rect"/>
+    <mu-img data-if="party_open" src="slot:0xec:alpha" rect="0 0 24 24" style="left: 348dp; top: 452dp; width: 24dp; height: 24dp;"/>
+    <mu-img data-if="character_open" src="slot:0xed:alpha" rect="0 0 24 24" style="left: 379dp; top: 452dp; width: 24dp; height: 24dp;"/>
+    <mu-img data-if="inventory_open" src="slot:0xee:alpha" rect="0 0 24 24" style="left: 410dp; top: 452dp; width: 24dp; height: 24dp;"/>
+    <mu-img data-if="commands_open" src="slot:0x65c:alpha" rect="0 0 53 19" style="left: 6dp; top: 435dp; width: 53dp; height: 19dp;"/>
+    <mu-img data-if="guild_open" src="slot:0xfa:alpha" rect="0 0 52 18" style="left: 582dp; top: 459dp; width: 52dp; height: 18dp;"/>
+    <div data-for="d : cell_x" class="digit-place" style="top: 462dp;" data-style-left="d.left"><mu-img src="slot:1:alpha" class="digit small cell-color" data-attr-rect="d.u + ' 0 16 16'"/></div>
+    <div data-for="d : cell_y" class="digit-place" style="top: 462dp;" data-style-left="d.left"><mu-img src="slot:1:alpha" class="digit small cell-color" data-attr-rect="d.u + ' 0 16 16'"/></div>
+    <div data-for="d : life_digits" class="digit-place" style="top: 467dp;" data-style-left="d.left"><mu-img src="slot:1:alpha" class="digit number-color" data-attr-rect="d.u + ' 0 16 16'"/></div>
+    <div data-for="d : mana_digits" class="digit-place" style="top: 467dp;" data-style-left="d.left"><mu-img src="slot:1:alpha" class="digit number-color" data-attr-rect="d.u + ' 0 16 16'"/></div>
+    <div data-for="d : quick_digits" class="digit-place" style="top: 447dp;" data-style-left="d.left"><mu-img src="slot:1:alpha" class="digit number-color" data-attr-rect="d.u + ' 0 16 16'"/></div>
+</body>
+</rml>

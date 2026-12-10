@@ -2,6 +2,7 @@
 
 #include "GameApi.h"
 
+#include <cstdint>
 #include <cstdlib>
 #include <string>
 #include <string_view>
@@ -19,6 +20,43 @@ struct SpikeSeen
     bool serverList = false;
     bool selectionBar = false;
 };
+
+// The bottom bar's values as its ported drawing computes them (GameHud.cpp), for the RmlUi bar that draws in its place
+// with the same art, at the same points of the 2D (SpriteBatch::Mark). Filled each frame the switch "bar" is on.
+struct SpikeBar
+{
+    // 20. The bottom bar (0x5a9290): the dragons, before the three strips.
+    bool dragons = false;
+    // 23. The experience (0x5abcd0): the fill's width in reference units and the phase digit, with a level.
+    bool experience = false;
+    float experienceWidth = 0.0f;
+    int experienceDigit = 0;
+    // 24. The AG (0x5a8cc0): the fill's height (0 to 36) and the number.
+    int agHeight = 0;
+    int ag = 0;
+    // 29. The main bar (0x5a9630): the orbs' missing parts, the poison's green orb, the buttons pressed, the numbers.
+    float missingLife = 0.0f;
+    float missingMana = 0.0f;
+    bool poisoned = false;
+    bool partyOpen = false;
+    bool characterOpen = false;
+    bool inventoryOpen = false;
+    bool commandsOpen = false;
+    bool guildOpen = false;
+    int cellX = 0;
+    int cellY = 0;
+    int life = 0;
+    int mana = 0;
+    int quickSlots[3] = {0, 0, 0};
+};
+
+// The RmlUi layers of the bar, in drawing order: under (dragons and strips), middle (experience and AG), over (orbs,
+// buttons and numbers).
+inline constexpr std::uint8_t SpikeBarUnder = 1;
+inline constexpr std::uint8_t SpikeBarMiddle = 2;
+inline constexpr std::uint8_t SpikeBarOver = 3;
+
+[[nodiscard]] GAME_API SpikeBar& SpikeBarNow();
 
 // One instance, in Game: an inline function's static would be one per binary (Game is a shared library with hidden
 // inlines), and SceneRuns, in main, would read a copy the ported windows never set.

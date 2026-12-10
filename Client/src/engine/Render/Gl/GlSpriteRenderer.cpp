@@ -8,6 +8,8 @@
 #include "Render/Gl/TextureTable.h"
 #include "Render/SpriteBatch.h"
 
+#include <cstdint>
+#include <functional>
 #include <string>
 #include <utility>
 
@@ -32,7 +34,17 @@ void SetBlendFunc(const Platform::Sdl::GlFunctions& gl, BlendMode blend)
         return;
     }
 }
+std::function<void(std::uint8_t)>& MarkerHook()
+{
+    static std::function<void(std::uint8_t)> hook;
+    return hook;
+}
 } // namespace
+
+void SetSpriteMarkerHook(std::function<void(std::uint8_t)> hook)
+{
+    MarkerHook() = std::move(hook);
+}
 
 GlSpriteRenderer::GlSpriteRenderer(const Platform::Sdl::GlFunctions& gl, GlRenderer renderer)
     : m_gl(&gl), m_renderer(std::move(renderer))
@@ -58,6 +70,12 @@ void GlSpriteRenderer::Draw(const SpriteBatch& batch, const TextureTable& textur
     m_gl->enable(GL_BLEND);
     for (const DrawCommand& command : batch.Commands())
     {
+        if (command.marker != 0)
+        {
+            if (MarkerHook())
+                MarkerHook()(command.marker);
+            continue;
+        }
         const GlTexture* texture = nullptr;
         if (command.texture.has_value())
         {

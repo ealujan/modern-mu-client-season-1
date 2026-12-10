@@ -896,9 +896,19 @@ void DrawTheBottomBar(Frame& frame)
     frame.context.hud.durabilityWarning = 0;
     frame.context.hud.textColors = Render::Text::TextColors{.text = Render::PackedColor{0xffffffffu},
                                                             .background = Render::PackedColor{0xff000000u}};
-    // Spike: the RmlUi bar replaces the stone strip, the dragons and the orbs' sockets.
+    // Spike: the RmlUi bar draws the dragons and the three strips at this point of the 2D, with the GL state the
+    // ported quads leave.
     if (Ui::SpikeShows("bar"))
+    {
+        Ui::SpikeBarNow().dragons =
+            BarDragonsShown(Render::ScreenLayout::For(sprites.PixelScreen()), frame.context.world.GameUi().barDragons);
+        sprites.Mark(Ui::SpikeBarUnder);
+        {
+            const auto own = OwnAccess(frame);
+        }
+        sprites.SetBlend(BlendMode::Opaque);
         return;
+    }
     if (BarDragonsShown(Render::ScreenLayout::For(sprites.PixelScreen()), frame.context.world.GameUi().barDragons))
     {
         Quad(sprites, 0xe9, 0.0f, 387.0f, 108.0f, 45.0f, 0.0f, 0.0f, 0.84375f, 0.703125f);
@@ -920,9 +930,14 @@ void DrawTheBottomBar(Frame& frame)
 
 Core::Expected<void, std::string> DrawTheExperience(Frame& frame)
 {
-    if (Ui::SpikeShows("bar"))
-        return {};
     Render::SpriteBatch& sprites = frame.context.sprites;
+    // Spike: the RmlUi bar's middle layer (the experience and the AG) draws here.
+    const bool spike = Ui::SpikeShows("bar");
+    if (spike)
+    {
+        Ui::SpikeBarNow().experience = false;
+        sprites.Mark(Ui::SpikeBarMiddle);
+    }
     const auto own = OwnAccess(frame);
     const Kernel::OwnCharacterRecord& record = frame.own;
     if (record.level != 0)
@@ -957,13 +972,25 @@ Core::Expected<void, std::string> DrawTheExperience(Frame& frame)
             fraction = static_cast<double>(fill) - std::ceil(static_cast<double>(fill) - 1.0);
         }
         const float barFraction = F32(fraction);
-        sprites.SetColor(Color{0.92f, 0.8f, 0.34f, 1.0f});
-        sprites.ColorQuad(221.0f, 439.0f, F32(static_cast<double>(barFraction) * 198.0), 4.0f);
-        sprites.SetBlend(BlendMode::Alpha);
-        sprites.SetColor(Color{0.91f, 0.81f, 0.6f, 1.0f});
-        Ui::DrawNumber(sprites, 425.0f, 434.0f, Truncate(fill), 9.0f, 10.0f);
-        sprites.SetBlend(BlendMode::Opaque);
-        sprites.SetColor(White);
+        if (spike)
+        {
+            Ui::SpikeBar& bar = Ui::SpikeBarNow();
+            bar.experience = true;
+            bar.experienceWidth = F32(static_cast<double>(barFraction) * 198.0);
+            bar.experienceDigit = Truncate(fill);
+            sprites.SetBlend(BlendMode::Opaque);
+            sprites.SetColor(White);
+        }
+        else
+        {
+            sprites.SetColor(Color{0.92f, 0.8f, 0.34f, 1.0f});
+            sprites.ColorQuad(221.0f, 439.0f, F32(static_cast<double>(barFraction) * 198.0), 4.0f);
+            sprites.SetBlend(BlendMode::Alpha);
+            sprites.SetColor(Color{0.91f, 0.81f, 0.6f, 1.0f});
+            Ui::DrawNumber(sprites, 425.0f, 434.0f, Truncate(fill), 9.0f, 10.0f);
+            sprites.SetBlend(BlendMode::Opaque);
+            sprites.SetColor(White);
+        }
     }
     if (MouseIn(frame, 219, 439, 421, 445))
     {
@@ -983,8 +1010,6 @@ Core::Expected<void, std::string> DrawTheExperience(Frame& frame)
 
 Core::Expected<void, std::string> DrawTheAg(Frame& frame)
 {
-    if (Ui::SpikeShows("bar"))
-        return {};
     Render::SpriteBatch& sprites = frame.context.sprites;
     sprites.SetBlend(BlendMode::Alpha);
     std::uint16_t maximum = 1;
@@ -998,9 +1023,17 @@ Core::Expected<void, std::string> DrawTheAg(Frame& frame)
     const std::int32_t height = static_cast<std::int32_t>(current) * 36 / static_cast<std::int32_t>(maximum);
     const auto fill = static_cast<float>(height);
     sprites.SetColor(NumberColor);
-    Quad(sprites, 0x101, 551.0f, F32(473.0 - static_cast<double>(fill)), 15.0f, fill, 0.0f, 0.0f, 0.9375f,
-         F32(static_cast<double>(fill) * 0.015625));
-    Ui::DrawNumber(sprites, 571.0f, 467.0f, current, 9.0f, 10.0f);
+    if (Ui::SpikeShows("bar"))
+    {
+        Ui::SpikeBarNow().agHeight = height;
+        Ui::SpikeBarNow().ag = current;
+    }
+    else
+    {
+        Quad(sprites, 0x101, 551.0f, F32(473.0 - static_cast<double>(fill)), 15.0f, fill, 0.0f, 0.0f, 0.9375f,
+             F32(static_cast<double>(fill) * 0.015625));
+        Ui::DrawNumber(sprites, 571.0f, 467.0f, current, 9.0f, 10.0f);
+    }
     if (MouseIn(frame, 551, 437, 566, 473))
     {
         auto format = TextOf(frame, AgHelpText, "0x5a8e7e");
@@ -1469,13 +1502,23 @@ Core::Expected<void, std::string> DrawTheOrbs(Frame& frame)
     if (life != 0 && static_cast<double>(life) / static_cast<double>(maxLife) < static_cast<double>(0.2f))
         frame.context.RequestSound(Audio::SoundId{0x22});
     // 0x5a97fb: the green orb with poison (+0x78 & 1).
-    DrawOrb(frame, (frame.hero.flags78 & 1u) == 1u ? 0xf7 : 0xea, 97.0f, missingLife);
+    const bool spike = Ui::SpikeShows("bar");
+    if (spike)
+    {
+        Ui::SpikeBar& bar = Ui::SpikeBarNow();
+        bar.missingLife = missingLife;
+        bar.missingMana = missingMana;
+        bar.poisoned = (frame.hero.flags78 & 1u) == 1u;
+    }
+    else
+        DrawOrb(frame, (frame.hero.flags78 & 1u) == 1u ? 0xf7 : 0xea, 97.0f, missingLife);
     if (MouseIn(frame, 97, 432, 150, 480))
     {
         if (auto help = HelpWithValues(frame, 103, 419, LifeHelpText, life, maxLife, "0x5a9881"); !help.HasValue())
             return help;
     }
-    DrawOrb(frame, 0xeb, 489.0f, missingMana);
+    if (!spike)
+        DrawOrb(frame, 0xeb, 489.0f, missingMana);
     if (MouseIn(frame, 489, 432, 542, 480))
         return HelpWithValues(frame, 495, 419, ManaHelpText, mana, maxMana, "0x5a9934");
     return {};
@@ -1501,7 +1544,15 @@ Core::Expected<void, std::string> DrawTheBarButtons(Frame& frame)
             if (auto help = HelpWithText(frame, button.left, 437, button.help, "0x5a99a0"); !help.HasValue())
                 return help;
         }
-        if (frame.panels.IsOpen(button.panel))
+        const bool open = frame.panels.IsOpen(button.panel);
+        if (Ui::SpikeShows("bar"))
+        {
+            Ui::SpikeBar& bar = Ui::SpikeBarNow();
+            (button.panel == Ui::PartyPanel
+                 ? bar.partyOpen
+                 : (button.panel == Ui::CharacterPanel ? bar.characterOpen : bar.inventoryOpen)) = open;
+        }
+        else if (open)
             Quad(frame.context.sprites, button.slot, static_cast<float>(button.left), 452.0f, 24.0f, 24.0f, 0.0f, 0.0f,
                  0.75f, 0.75f);
     }
@@ -1517,14 +1568,20 @@ Core::Expected<void, std::string> DrawTheCommandsAndGuildButtons(Frame& frame)
         if (auto help = HelpWithText(frame, 6, 420, CommandsHelpText, "0x40a5f6"); !help.HasValue())
             return help;
     }
-    if (frame.context.world.Panels().delegated.commands != 0)
+    const bool spike = Ui::SpikeShows("bar");
+    if (spike)
+        Ui::SpikeBarNow().commandsOpen = frame.context.world.Panels().delegated.commands != 0;
+    else if (frame.context.world.Panels().delegated.commands != 0)
         Quad(sprites, 0x65c, 6.0f, 435.0f, 53.0f, 19.0f, 0.0f, 0.0f, 0.828125f, 0.59375f);
     if (MouseIn(frame, 582, 459, 634, 477))
     {
         if (auto help = HelpWithText(frame, 582, 444, GuildHelpText, "0x5a9cb2"); !help.HasValue())
             return help;
     }
-    if (frame.panels.IsOpen(Ui::GuildPanel))
+    const bool guildOpen = frame.panels.IsOpen(Ui::GuildPanel);
+    if (spike)
+        Ui::SpikeBarNow().guildOpen = guildOpen;
+    else if (guildOpen)
         Quad(sprites, 0xfa, 582.0f, 459.0f, 52.0f, 18.0f, 0.0f, 0.0f, 0.8125f, 0.5625f);
     return {};
 }
@@ -1541,18 +1598,34 @@ Core::Expected<void, std::string> DrawTheBarNumbers(Frame& frame)
                                            Models::SmallLogicalCloseRandoms);
         cell = frame.hero.cellX;
     }
-    Ui::DrawNumber(sprites, 24.0f, 462.0f, cell, 8.0f, 9.0f);
+    const bool spike = Ui::SpikeShows("bar");
+    Ui::SpikeBar& bar = Ui::SpikeBarNow();
+    if (spike)
+        bar.cellX = cell;
+    else
+        Ui::DrawNumber(sprites, 24.0f, 462.0f, cell, 8.0f, 9.0f);
     {
         const Models::LogicalAccess access(frame.context.cellYDepth, frame.context.random,
                                            Models::SmallLogicalCloseRandoms);
         cell = frame.hero.cellY;
     }
-    Ui::DrawNumber(sprites, 48.0f, 462.0f, cell, 8.0f, 9.0f);
+    if (spike)
+        bar.cellY = cell;
+    else
+        Ui::DrawNumber(sprites, 48.0f, 462.0f, cell, 8.0f, 9.0f);
     sprites.SetColor(NumberColor);
     {
         const auto own = OwnAccess(frame);
-        Ui::DrawNumber(sprites, 100.0f, 467.0f, frame.own.life, 9.0f, 10.0f);
-        Ui::DrawNumber(sprites, 540.0f, 467.0f, frame.own.mana, 9.0f, 10.0f);
+        if (spike)
+        {
+            bar.life = frame.own.life;
+            bar.mana = frame.own.mana;
+        }
+        else
+        {
+            Ui::DrawNumber(sprites, 100.0f, 467.0f, frame.own.life, 9.0f, 10.0f);
+            Ui::DrawNumber(sprites, 540.0f, 467.0f, frame.own.mana, 9.0f, 10.0f);
+        }
     }
     const std::span<const Kernel::ItemState, Kernel::InventoryCellCount> cells(frame.context.world.Inventory().cells);
     for (int slot = 0; slot < 3; ++slot)
@@ -1560,7 +1633,9 @@ Core::Expected<void, std::string> DrawTheBarNumbers(Frame& frame)
         auto count = Items::CountQuickSlotItems(frame.context.hud.quickSlots, cells, slot);
         if (!count.HasValue())
             return Core::Unexpected(count.Error());
-        if (count.Value() > 0)
+        if (spike)
+            bar.quickSlots[slot] = count.Value();
+        else if (count.Value() > 0)
             Ui::DrawNumber(sprites, F32(static_cast<double>(slot) * 31.0 + 226.0), 447.0f, count.Value(), 9.0f, 10.0f);
     }
     return {};
@@ -1568,9 +1643,11 @@ Core::Expected<void, std::string> DrawTheBarNumbers(Frame& frame)
 
 Core::Expected<void, std::string> DrawTheMainBar(Frame& frame)
 {
-    if (Ui::SpikeShows("bar"))
-        return {};
     Render::SpriteBatch& sprites = frame.context.sprites;
+    // Spike: the RmlUi bar's top layer (the orbs, the buttons pressed and the numbers) draws here; the helps, the
+    // friends' icons and the skill stay ported, after it.
+    if (Ui::SpikeShows("bar"))
+        sprites.Mark(Ui::SpikeBarOver);
     sprites.SetBlend(BlendMode::Alpha);
     sprites.SetColor(White);
     if (auto orbs = DrawTheOrbs(frame); !orbs.HasValue())

@@ -58,6 +58,16 @@ void SpriteBatch::Begin(Core::PixelSize screen)
     m_commands.clear();
 }
 
+void SpriteBatch::Mark(std::uint8_t marker)
+{
+    m_commands.push_back(DrawCommand{.texture = std::nullopt,
+                                     .blend = m_blend,
+                                     .alphaTest = m_alphaTest,
+                                     .firstVertex = m_vertices.size(),
+                                     .vertexCount = 0,
+                                     .marker = marker});
+}
+
 void SpriteBatch::Restart()
 {
     m_vertices.clear();
@@ -214,7 +224,7 @@ void SpriteBatch::Append(const QuadCorners& corners, const std::array<Color, 4>&
         m_vertices.push_back(SpriteVertex{from.x + shift.x, from.y + shift.y, from.u, from.v, colors[corner]});
     }
 
-    const bool continues = !m_commands.empty() && m_commands.back().texture == used &&
+    const bool continues = !m_commands.empty() && m_commands.back().marker == 0 && m_commands.back().texture == used &&
                            m_commands.back().blend == m_blend && m_commands.back().alphaTest == m_alphaTest;
     if (continues)
     {

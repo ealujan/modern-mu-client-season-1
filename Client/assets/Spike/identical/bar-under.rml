@@ -1,0 +1,14 @@
+<rml>
+<head>
+    <title>bar-under</title>
+    <link type="text/rcss" href="identical.rcss"/>
+</head>
+<!-- 20. The bottom bar (0x5a9290): the dragons with the alpha blend, then the three strips with no blend. -->
+<body data-model="bar">
+    <mu-img data-if="dragons" src="slot:0xe9:alpha" rect="0 0 108 45" style="left: 0dp; top: 387dp; width: 108dp; height: 45dp;"/>
+    <mu-img data-if="dragons" src="slot:0xe9:alpha" rect="108 0 -108 45" style="left: 532dp; top: 387dp; width: 108dp; height: 45dp;"/>
+    <mu-img src="slot:0xe6:opaque" rect="0 0 256 48" style="left: 0dp; top: 432dp; width: 256dp; height: 48dp;"/>
+    <mu-img src="slot:0xe7:opaque" rect="0 0 128 48" style="left: 256dp; top: 432dp; width: 128dp; height: 48dp;"/>
+    <mu-img src="slot:0xe8:opaque" rect="0 0 256 48" style="left: 384dp; top: 432dp; width: 256dp; height: 48dp;"/>
+</body>
+</rml>

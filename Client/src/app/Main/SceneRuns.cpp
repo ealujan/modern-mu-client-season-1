@@ -14,7 +14,6 @@
 #include "Core/Log.h"
 #include "Diagnostics/CrashReporter.h"
 #include "Input/InputState.h"
-#include "Kernel/SceneId.h"
 #include "Main/AudioDevice.h"
 #include "Main/HostDevices.h"
 #include "Main/TextInputFollower.h"
@@ -31,7 +30,6 @@
 #include "Scenes/StageProfile.h"
 #include "Scenes/TestScene.h"
 #include "Spike/RmlSpike.h"
-#include "Ui/SpikeSwitch.h"
 
 #include <chrono>
 #include <cstddef>
@@ -54,6 +52,15 @@ namespace Client::Main
 {
 namespace
 {
+// Spike (never merged): MURET_SPIKE_SEED fixes the CRT's seed, so the ported and the RmlUi runs pick the same random
+// notices and the same world randoms.
+std::optional<std::uint32_t> SpikeSeed()
+{
+    if (const char* seed = std::getenv("MURET_SPIKE_SEED"))
+        return static_cast<std::uint32_t>(std::strtoul(seed, nullptr, 10));
+    return std::nullopt;
+}
+
 App::GameClientOptions OptionsOf(const App::ClientConfig& config, Diagnostics::ICrashReporter* crashReporter)
 {
     return App::GameClientOptions{.dataRoot = *config.dataPath,
@@ -61,7 +68,7 @@ App::GameClientOptions OptionsOf(const App::ClientConfig& config, Diagnostics::I
                                   .savedAccount = config.savedAccount,
                                   .barDragons = config.barDragons,
                                   .music = config.musicOnOff,
-                                  .crtSeed = static_cast<std::uint32_t>(std::time(nullptr)),
+                                  .crtSeed = SpikeSeed().value_or(static_cast<std::uint32_t>(std::time(nullptr))),
                                   .loginSeed = [] { return static_cast<std::uint32_t>(std::random_device{}()); },
                                   .screenshotFolder = {},
                                   .crashReporter = crashReporter};
@@ -152,33 +159,6 @@ int RunTheClient(App::GameClient& client, const App::Startup& startup, Platform:
         client.Exit(), [&window](const std::string& message) { return window.ShowErrorMessage(message); }, log);
 }
 
-// Spike (never merged): what the spike shows over the frame just drawn. The login's windows say they were open by
-// setting a flag when their ported Draw returned early (Ui/SpikeSwitch.h); the flags are read and cleared here.
-App::Spike::Screen SpikeScreenOf(const App::GameClient& client)
-{
-    Ui::SpikeSeen& seen = Ui::SpikeSeenNow();
-    const Ui::SpikeSeen was = seen;
-    seen = Ui::SpikeSeen{};
-    const std::optional<Kernel::SceneId> scene = client.CurrentScene();
-    if (!scene)
-        return App::Spike::Screen::None;
-    switch (*scene)
-    {
-    case Kernel::SceneId::Login:
-        if (was.account)
-            return App::Spike::Screen::Account;
-        return was.serverList ? App::Spike::Screen::ServerList : App::Spike::Screen::None;
-    case Kernel::SceneId::CharacterSelect:
-        return was.selectionBar ? App::Spike::Screen::Selection : App::Spike::Screen::None;
-    case Kernel::SceneId::Game:
-        return App::Spike::Screen::Game;
-    case Kernel::SceneId::Loading:
-    case Kernel::SceneId::WorldLoading:
-        break;
-    }
-    return App::Spike::Screen::None;
-}
-
 void Present(Platform::Sdl::Window& window, const Scenes::TestScene::Color& color)
 {
     const Platform::Sdl::GlFunctions& gl = window.Gl();
@@ -193,18 +173,18 @@ int RunScenes(const App::Startup& startup, const App::SceneStartup& scenes, Plat
 {
     Render::Gl::TextureTable textures(window.Gl());
     DrawCostMeter cost;
-    // Spike (never merged): RmlUi documents over the game scene only, right before the swap. nullptr unless
+    // Spike (never merged): the pieces RmlUi draws in place of the ported 2D, identical to it. nullptr unless
     // MURET_SPIKE_RMLUI is set. The folder is MURET_SPIKE_DIR or Spike/ beside the data folder.
     std::filesystem::path spikeAssets =
         startup.config.dataPath ? startup.config.dataPath->parent_path() / "Spike" : "Spike";
     if (const char* folder = std::getenv("MURET_SPIKE_DIR"))
         spikeAssets = folder;
-    const std::unique_ptr<App::Spike::RmlSpike> spike = App::Spike::RmlSpike::FromEnvironment(window, spikeAssets, log);
-    const App::GameClient* spiked = nullptr;
-    const auto swap = [&window, &clock, &cost, &spike, &spiked]
+    const std::unique_ptr<App::Spike::RmlSpike> spike =
+        App::Spike::RmlSpike::FromEnvironment(window, textures, spikeAssets, log);
+    const auto swap = [&window, &clock, &cost, &spike]
     {
-        if (spike && spiked != nullptr)
-            spike->Draw(SpikeScreenOf(*spiked));
+        if (spike)
+            spike->EndFrame();
         const Core::Duration start = clock.Now();
         window.Swap();
         cost.AddSwap(clock.Now() - start);
@@ -245,7 +225,6 @@ int RunScenes(const App::Startup& startup, const App::SceneStartup& scenes, Plat
                                                   .clipboard = &clipboard,
                                                   .stageProfile = startup.commandLine.stats ? &cost.Stages() : nullptr},
                            OptionsOf(startup.config, crashReporter), std::move(server));
-    spiked = &client;
     // The game draws the cursor: the system one is hidden over the window (0x4ba238). If SDL cannot hide it, both show.
     if (const auto hidden = window.HideSystemCursor(); !hidden.HasValue())
     {

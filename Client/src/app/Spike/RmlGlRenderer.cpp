@@ -1,5 +1,8 @@
 #include "Spike/RmlGlRenderer.h"
 
+#include "Render/Gl/GlTexture.h"
+#include "Render/TextureSlot.h"
+
 #include <RmlUi/Core/Types.h>
 #include <RmlUi/Core/Vertex.h>
 
@@ -8,6 +11,8 @@
 #include <stb_image.h>
 
 #include <array>
+#include <optional>
+#include <string_view>
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
@@ -35,18 +40,34 @@ void main()
 }
 )";
 
-// Premultiplied: the vertex color and the texel are both premultiplied, so their product is too.
+// RmlUi's: the vertex color and the texel are both premultiplied, so their product is too. The game's textures: the
+// ported 2D's shader (Render/Gl/Shaders.h), texel times color and, with the alpha blend, glAlphaFunc(GL_GREATER, 0.25).
 constexpr const char* FragmentShader = R"(#version 330 core
 in vec4 vColor;
 in vec2 vUv;
 uniform sampler2D uTexture;
 uniform int uTextured;
+uniform int uAlphaTest;
 out vec4 outColor;
 void main()
 {
-    outColor = uTextured != 0 ? vColor * texture(uTexture, vUv) : vColor;
+    vec4 color = uTextured != 0 ? vColor * texture(uTexture, vUv) : vColor;
+    if (uAlphaTest != 0 && color.a <= 0.25)
+        discard;
+    outColor = color;
 }
 )";
+
+// How a texture blends: RmlUi's premultiplied, or one of the original's three (Render::BlendMode).
+enum class Blend : int
+{
+    Premultiplied,
+    Alpha,
+    Opaque,
+    Additive,
+};
+
+constexpr std::string_view SlotPrefix = "slot:";
 
 constexpr auto Stride = static_cast<GLsizei>(sizeof(Rml::Vertex));
 
@@ -60,6 +81,14 @@ void WriteError(const char* what, const std::string& message)
     std::fprintf(stderr, "[rmlui-spike] %s: %s\n", what, message.c_str());
 }
 } // namespace
+
+// What a TextureHandle points to: RmlUi's own texture (a GL name the renderer made) or a slot of the game's table.
+struct RmlGlRenderer::Texture
+{
+    GLuint name = 0;
+    std::optional<Render::TextureSlot> slot;
+    Blend blend = Blend::Premultiplied;
+};
 
 // Every piece of GL state the spike touches, as the client left it.
 struct RmlGlRenderer::SavedState
@@ -143,7 +172,8 @@ struct RmlGlRenderer::Geometry
     GLsizei vertexCount = 0;
 };
 
-RmlGlRenderer::RmlGlRenderer(const Platform::Sdl::GlFunctions& gl) : m_gl(gl)
+RmlGlRenderer::RmlGlRenderer(const Platform::Sdl::GlFunctions& gl, const Render::Gl::TextureTable& textures)
+    : m_gl(gl), m_textures(textures)
 {
     m_ready = BuildProgram();
 }
@@ -210,6 +240,7 @@ bool RmlGlRenderer::BuildProgram()
     m_translationLocation = m_gl.getUniformLocation(m_program, "uTranslation");
     m_samplerLocation = m_gl.getUniformLocation(m_program, "uTexture");
     m_texturedLocation = m_gl.getUniformLocation(m_program, "uTextured");
+    m_alphaTestLocation = m_gl.getUniformLocation(m_program, "uAlphaTest");
     return true;
 }
 
@@ -223,6 +254,8 @@ void RmlGlRenderer::BeginFrame(int width, int height)
     m_saved->Capture(m_gl);
     m_boundTexture = 0;
     m_texturedNow = -1;
+    m_alphaTestNow = -1;
+    m_blendNow = -1;
     m_translationKnown = false;
     m_gl.viewport(0, 0, width, height);
     m_gl.disable(GL_DEPTH_TEST);
@@ -234,11 +267,28 @@ void RmlGlRenderer::BeginFrame(int width, int height)
     // Pixels with the origin at the top left: x to the right, y down.
     const float w = static_cast<float>(width);
     const float h = static_cast<float>(height);
-    const std::array<float, 16> projection{2.0f / w, 0.0f,      0.0f,  0.0f, //
-                                           0.0f,     -2.0f / h, 0.0f,  0.0f, //
-                                           0.0f,     0.0f,      -1.0f, 0.0f, //
-                                           -1.0f,    1.0f,      0.0f,  1.0f};
-    m_gl.uniformMatrix4fv(m_transformLocation, 1, GL_FALSE, projection.data());
+    m_yDown = {2.0f / w, 0.0f,      0.0f,  0.0f, //
+               0.0f,     -2.0f / h, 0.0f,  0.0f, //
+               0.0f,     0.0f,      -1.0f, 0.0f, //
+               -1.0f,    1.0f,      0.0f,  1.0f};
+    // glm::ortho(0, W, 0, H), as Render/Gl/GlRenderer.cpp sets it for the ported 2D: the same floats.
+    m_yUp = {2.0f / w,
+             0.0f,
+             0.0f,
+             0.0f, //
+             0.0f,
+             2.0f / h,
+             0.0f,
+             0.0f, //
+             0.0f,
+             0.0f,
+             -1.0f,
+             0.0f, //
+             -(w + 0.0f) / (w - 0.0f),
+             -(h + 0.0f) / (h - 0.0f),
+             0.0f,
+             1.0f};
+    m_yUpNow = -1;
     m_gl.uniform1i(m_samplerLocation, 0);
     m_gl.activeTexture(GL_TEXTURE0);
 }
@@ -312,16 +362,64 @@ void RmlGlRenderer::RenderGeometry(Rml::CompiledGeometryHandle handle, Rml::Vect
         m_translationY = translation.y;
         m_translationKnown = true;
     }
-    const int textured = texture != 0 ? 1 : 0;
+    const auto* entry = reinterpret_cast<const Texture*>(texture);
+    GLuint name = 0;
+    Blend blend = Blend::Premultiplied;
+    if (entry != nullptr)
+    {
+        blend = entry->blend;
+        name = entry->name;
+        if (entry->slot)
+        {
+            // The game's table, looked up at each draw: a scene can upload the slot again under another name.
+            const Render::Gl::GlTexture* game = m_textures.Find(*entry->slot);
+            if (game == nullptr)
+                return;
+            name = game->Name();
+        }
+    }
+    // A game slot's geometry comes from <mu-img>, y up as the ported quads (MuImage.h).
+    const int yUp = entry != nullptr && entry->slot ? 1 : 0;
+    if (yUp != m_yUpNow)
+    {
+        m_gl.uniformMatrix4fv(m_transformLocation, 1, GL_FALSE, yUp != 0 ? m_yUp.data() : m_yDown.data());
+        m_yUpNow = yUp;
+    }
+    const int textured = name != 0 ? 1 : 0;
     if (textured != m_texturedNow)
     {
         m_gl.uniform1i(m_texturedLocation, textured);
         m_texturedNow = textured;
     }
-    if (textured != 0 && static_cast<std::uint32_t>(texture) != m_boundTexture)
+    if (textured != 0 && name != m_boundTexture)
     {
-        m_boundTexture = static_cast<std::uint32_t>(texture);
+        m_boundTexture = name;
         m_gl.bindTexture(GL_TEXTURE_2D, m_boundTexture);
+    }
+    const int alphaTest = blend == Blend::Alpha ? 1 : 0;
+    if (alphaTest != m_alphaTestNow)
+    {
+        m_gl.uniform1i(m_alphaTestLocation, alphaTest);
+        m_alphaTestNow = alphaTest;
+    }
+    if (static_cast<int>(blend) != m_blendNow)
+    {
+        m_blendNow = static_cast<int>(blend);
+        switch (blend)
+        {
+        case Blend::Premultiplied:
+            m_gl.blendFuncSeparate(GL_ONE, GL_ONE_MINUS_SRC_ALPHA, GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
+            break;
+        case Blend::Alpha:
+            m_gl.blendFuncSeparate(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+            break;
+        case Blend::Opaque:
+            m_gl.blendFuncSeparate(GL_ONE, GL_ZERO, GL_ONE, GL_ZERO);
+            break;
+        case Blend::Additive:
+            m_gl.blendFuncSeparate(GL_ONE, GL_ONE, GL_ONE, GL_ONE);
+            break;
+        }
     }
     m_gl.bindVertexArray(geometry->vertexArray);
     m_gl.drawElements(GL_TRIANGLES, geometry->indexCount, GL_UNSIGNED_INT, nullptr);
@@ -377,6 +475,26 @@ std::uint32_t RmlGlRenderer::Upload(const Rml::byte* pixels, int width, int heig
 
 Rml::TextureHandle RmlGlRenderer::LoadTexture(Rml::Vector2i& textureDimensions, const Rml::String& source)
 {
+    // RmlUi joins the source to the document's folder: the slot is what follows the last '/'.
+    const std::string_view name = std::string_view(source).substr(source.find_last_of('/') + 1);
+    if (name.starts_with(SlotPrefix))
+    {
+        const std::string_view rest = name.substr(SlotPrefix.size());
+        const std::size_t colon = rest.find(':');
+        const std::string number(rest.substr(0, colon));
+        const std::string_view mode = colon == std::string_view::npos ? "alpha" : rest.substr(colon + 1);
+        const auto slot = static_cast<std::uint16_t>(std::strtoul(number.c_str(), nullptr, 0));
+        const Render::Gl::GlTexture* game = m_textures.Find(Render::TextureSlot{slot});
+        if (game == nullptr)
+        {
+            WriteError("no game texture in", source);
+            return 0;
+        }
+        textureDimensions = Rml::Vector2i(game->Width(), game->Height());
+        const Blend blend = mode == "opaque" ? Blend::Opaque : (mode == "additive" ? Blend::Additive : Blend::Alpha);
+        return reinterpret_cast<Rml::TextureHandle>(
+            new Texture{.name = 0, .slot = Render::TextureSlot{slot}, .blend = blend});
+    }
     int width = 0;
     int height = 0;
     int channels = 0;
@@ -396,21 +514,26 @@ Rml::TextureHandle RmlGlRenderer::LoadTexture(Rml::Vector2i& textureDimensions, 
         pixel[1] = static_cast<stbi_uc>((pixel[1] * alpha + 127U) / 255U);
         pixel[2] = static_cast<stbi_uc>((pixel[2] * alpha + 127U) / 255U);
     }
-    const std::uint32_t name = Upload(decoded, width, height, true);
+    const std::uint32_t uploaded = Upload(decoded, width, height, true);
     stbi_image_free(decoded);
     textureDimensions = Rml::Vector2i(width, height);
-    return static_cast<Rml::TextureHandle>(name);
+    return reinterpret_cast<Rml::TextureHandle>(new Texture{.name = uploaded, .slot = std::nullopt});
 }
 
 Rml::TextureHandle RmlGlRenderer::GenerateTexture(Rml::Span<const Rml::byte> source, Rml::Vector2i sourceDimensions)
 {
-    return static_cast<Rml::TextureHandle>(Upload(source.data(), sourceDimensions.x, sourceDimensions.y, false));
+    const std::uint32_t uploaded = Upload(source.data(), sourceDimensions.x, sourceDimensions.y, false);
+    return reinterpret_cast<Rml::TextureHandle>(new Texture{.name = uploaded, .slot = std::nullopt});
 }
 
 void RmlGlRenderer::ReleaseTexture(Rml::TextureHandle texture)
 {
-    const auto name = static_cast<GLuint>(texture);
-    m_gl.deleteTextures(1, &name);
+    auto* entry = reinterpret_cast<Texture*>(texture);
+    if (entry == nullptr)
+        return;
+    if (!entry->slot && entry->name != 0)
+        m_gl.deleteTextures(1, &entry->name);
+    delete entry;
     // GL may hand the name out again: the draw cache must not believe it is still bound.
     m_boundTexture = 0;
 }
