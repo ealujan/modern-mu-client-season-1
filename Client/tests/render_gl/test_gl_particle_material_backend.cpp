@@ -4,10 +4,11 @@
 #include "Core/Log.h"
 #include "Core/ILogSink.h"
 #include "Data/Textures/Texture.h"
-#include "Render/Gl/GlTexture.h"
+#include "Data/Textures/TextureSet.h"
 #include <glm/ext/vector_float3.hpp>
 #include <array>
 #include "Platform/Sdl/GlLoader.h"
+#include "Render/Gl/GlFramebuffer.h"
 #include "Render/Gl/GlModelRenderer.h"
 #include "Render/Gl/TextureTable.h"
 #include "Render/ModelBatch.h"
@@ -55,6 +56,18 @@ public:
     {
         return {};
     }
+};
+class SlotModels : public MaterialModels
+{
+public:
+    explicit SlotModels(Client::Render::TextureSlot slot) : m_slot(slot) {}
+    std::optional<Client::Render::TextureSlot> TextureSlotOf(std::uint32_t) const override
+    {
+        return m_slot;
+    }
+
+private:
+    Client::Render::TextureSlot m_slot;
 };
 // Spy limited to the depthMask sink: records the arguments and forwards to the context's real GL.
 const Client::Platform::Sdl::GlFunctions* s_depthForward = nullptr;
@@ -237,24 +250,32 @@ TEST_F(GlParticleMaterialBackendTest, SubtractiveChangesRealFramebufferChannels)
     EXPECT_EQ(Gl().getError(), static_cast<GLenum>(GL_NO_ERROR));
 }
 
-// Covers the negative raw binder, late material, real Begin/End and the shader's real texture.
-TEST_F(GlParticleMaterialBackendTest, BackendQuadUsesExistingRendererAndRealTexture)
+// A negative selector names no texture (ADR 0032): the real shader draws the vertex color alone, even with a real
+// texture bound to the unit and a textured binding published just before.
+TEST_F(GlParticleMaterialBackendTest, ANegativeSelectorDrawsTheVertexColorWithoutTheEarlierTexture)
 {
-    Client::Data::Textures::Texture pixels{
-        .width = 2,
-        .height = 2,
-        .textureWidth = 2,
-        .textureHeight = 2,
-        .format = Client::Data::Textures::PixelFormat::Rgba,
-        .pixels = {200, 40, 80, 255, 20, 160, 240, 255, 60, 220, 120, 255, 240, 100, 200, 255}};
-    auto texture = Client::Render::Gl::GlTexture::Upload(Gl(), pixels, {});
-    ASSERT_TRUE(texture.HasValue());
+    constexpr std::uint16_t Slot = 41;
+    const std::array<Client::Data::Textures::LoadedTexture, 1> loaded{Client::Data::Textures::LoadedTexture{
+        Slot,
+        {},
+        Client::Data::Textures::Texture{
+            .width = 2,
+            .height = 2,
+            .textureWidth = 2,
+            .textureHeight = 2,
+            .format = Client::Data::Textures::PixelFormat::Rgba,
+            .pixels = {200, 40, 80, 255, 20, 160, 240, 255, 60, 220, 120, 255, 240, 100, 200, 255}}}};
+    Client::Render::Gl::TextureTable textures(Gl());
+    ASSERT_TRUE(textures.Load(loaded).HasValue());
     Client::Render::ModelBatch batch;
     batch.Begin(Client::Tests::TestPass({64, 64}));
-    MaterialModels models;
+    SlotModels models(Client::Render::TextureSlot{Slot});
     Client::Render::ModelBatchParticleBackend backend(std::ref(batch), std::cref(models),
                                                       Client::Render::ModelBatchParticleState::ForModelPass());
-    ASSERT_TRUE(backend.BindTexture(-static_cast<std::int32_t>(texture.Value().Name())).HasValue());
+    ASSERT_TRUE(backend.BindTexture(5).HasValue());
+    ASSERT_EQ(backend.State().texture, Client::Render::TextureSlot{Slot});
+    ASSERT_TRUE(backend.BindTexture(-0x01234568).HasValue());
+    ASSERT_FALSE(backend.State().texture.has_value());
     ASSERT_TRUE(backend.Additive().HasValue());
     ASSERT_TRUE(backend.AlphaInheritDepth().HasValue());
     ASSERT_TRUE(backend.Color4({0.5f, 0.75f, 0.25f, 1}).HasValue());
@@ -270,20 +291,17 @@ TEST_F(GlParticleMaterialBackendTest, BackendQuadUsesExistingRendererAndRealText
     ASSERT_TRUE(backend.End().HasValue());
     auto renderer = Client::Render::Gl::GlModelRenderer::Create(Gl());
     ASSERT_TRUE(renderer.HasValue());
-    Client::Render::Gl::TextureTable textures(Gl());
     Client::Tests::RecordingSink sink;
     Client::Core::Log log(sink, Client::Core::LogLevel::Debug);
     renderer.Value().Draw(batch, textures, log);
     const auto cells = Cells(2, 2);
-    // Screen rows: top first; texture bytes: bottom first.
-    const std::array<std::array<int, 3>, 4> expected{std::array{30, 165, 30}, std::array{120, 75, 50},
-                                                     std::array{100, 30, 20}, std::array{10, 120, 60}};
-    for (std::size_t i = 0; i < expected.size(); ++i)
+    // Every pixel is color * 255 = (127.5, 191.25, 63.75); the texels would give (100, 30, 20) and the like.
+    for (const auto& cell : cells)
     {
-        ASSERT_TRUE(cells[i].has_value());
-        EXPECT_NEAR(cells[i]->red, expected[i][0], 1);
-        EXPECT_NEAR(cells[i]->green, expected[i][1], 1);
-        EXPECT_NEAR(cells[i]->blue, expected[i][2], 1);
+        ASSERT_TRUE(cell.has_value());
+        EXPECT_NEAR(cell->red, 128, 1);
+        EXPECT_NEAR(cell->green, 191, 1);
+        EXPECT_NEAR(cell->blue, 64, 1);
     }
     EXPECT_EQ(Gl().getError(), static_cast<GLenum>(GL_NO_ERROR));
 }
@@ -311,44 +329,6 @@ TEST_F(GlParticleMaterialBackendTest, HelperWritesDepthMaskOnceAndHitsDoNotRepea
     s_depthForward = nullptr;
     const std::vector<GLboolean> expected{GL_TRUE, GL_FALSE}; // BeginPass, then 6208b0; no tail.
     EXPECT_EQ(s_depthCalls, expected);
-    EXPECT_EQ(Gl().getError(), static_cast<GLenum>(GL_NO_ERROR));
-}
-
-// No Draw that could repair Binding: the name Upload left is changed to 0 before the sink.
-TEST_F(GlParticleMaterialBackendTest, BindingOnlyRestoresPoisonedRealGlBinding)
-{
-    Client::Data::Textures::Texture pixels{.width = 1,
-                                           .height = 1,
-                                           .textureWidth = 1,
-                                           .textureHeight = 1,
-                                           .format = Client::Data::Textures::PixelFormat::Rgba,
-                                           .pixels = {23, 91, 177, 255}};
-    auto texture = Client::Render::Gl::GlTexture::Upload(Gl(), pixels, {});
-    ASSERT_TRUE(texture.HasValue());
-    Client::Render::ModelBatch batch;
-    batch.Begin(Client::Tests::TestPass({64, 64}));
-    MaterialModels models;
-    Client::Render::ModelBatchParticleBackend backend(std::ref(batch), std::cref(models),
-                                                      Client::Render::ModelBatchParticleState::ForModelPass());
-    const auto serial = batch.StateSerial();
-    ASSERT_TRUE(backend.BindTexture(-static_cast<std::int32_t>(texture.Value().Name())).HasValue());
-    EXPECT_EQ(batch.StateSerial(), serial + 1);
-    ASSERT_EQ(batch.Commands().size(), 1);
-    EXPECT_EQ(batch.Commands()[0].operation, Client::Render::ModelStateOperation::Binding);
-    EXPECT_TRUE(batch.Vertices().empty());
-    auto renderer = Client::Render::Gl::GlModelRenderer::Create(Gl());
-    ASSERT_TRUE(renderer.HasValue());
-    Client::Render::Gl::TextureTable textures(Gl());
-    Client::Tests::RecordingSink sink;
-    Client::Core::Log log(sink, Client::Core::LogLevel::Debug);
-    Gl().bindTexture(GL_TEXTURE_2D, 0);
-    GLint before = -1;
-    Gl().getIntegerv(GL_TEXTURE_BINDING_2D, &before);
-    ASSERT_EQ(before, 0);
-    renderer.Value().Draw(batch, textures, log);
-    GLint after = -1;
-    Gl().getIntegerv(GL_TEXTURE_BINDING_2D, &after);
-    EXPECT_EQ(after, static_cast<GLint>(texture.Value().Name()));
     EXPECT_EQ(Gl().getError(), static_cast<GLenum>(GL_NO_ERROR));
 }
 

@@ -73,21 +73,12 @@ struct ModelDrawState
     // false with 0x4ecc30's flag 0x2000 (0x620870 disables the depth test).
     bool depthTest = true;
     ModelCoordinateSpace space = ModelCoordinateSpace::World;
-    // 620780(NEG32)'s physical name, distinct from the logical selector, including an explicit name 0. Invariant:
-    // `texture` and rawTextureName are mutually exclusive; the renderer rejects an ambiguous command without picking a
-    // priority.
-    std::optional<std::uint32_t> rawTextureName = std::nullopt;
 
     // Absent keeps ModelBlend's legacy profile; present decouples each axis.
     std::optional<bool> cullEnabled = std::nullopt;
     std::optional<bool> depthWrite = std::nullopt;
     std::optional<bool> alphaTest = std::nullopt;
     std::optional<bool> texture2d = std::nullopt;
-
-    [[nodiscard]] bool HasValidTextureBinding() const
-    {
-        return !texture.has_value() || !rawTextureName.has_value();
-    }
 
     friend bool operator==(const ModelDrawState&, const ModelDrawState&) = default;
 };
@@ -164,7 +155,6 @@ public:
             return Core::Unexpected(std::make_error_code(std::errc::operation_in_progress));
         ++m_stateSerial;
         m_state.texture.reset();
-        m_state.rawTextureName.reset();
         return {};
     }
 

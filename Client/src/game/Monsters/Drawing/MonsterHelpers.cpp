@@ -771,7 +771,6 @@ void BindTheMark(Render::ModelBatch& batch)
 {
     Render::ModelDrawState state = batch.State();
     state.texture = Render::TextureSlot{CrywolfMark};
-    state.rawTextureName.reset();
     batch.SetState(state);
 }
 

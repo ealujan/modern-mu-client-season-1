@@ -203,7 +203,6 @@ public:
         Add(state.blend);
         Add(state.depthTest);
         Add(state.space);
-        Add(state.rawTextureName);
         Add(state.cullEnabled);
         Add(state.depthWrite);
         Add(state.alphaTest);

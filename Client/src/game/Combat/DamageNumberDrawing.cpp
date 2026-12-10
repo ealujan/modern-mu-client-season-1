@@ -82,7 +82,6 @@ void DamageGlyph(Render::ModelBatch& batch, const Math::OriginalMatrix& view, co
 {
     auto state = batch.State();
     state.texture = Render::TextureSlot{1}; // 0x621710: the common digits/miss atlas.
-    state.rawTextureName.reset();
     state.space = Render::ModelCoordinateSpace::Eye;
     batch.ApplyOperation(state, Render::ModelStateOperation::Binding);
     const auto corners = Render::MakeBillboardGeometry(view, position, width, height, 0, uv, extent);

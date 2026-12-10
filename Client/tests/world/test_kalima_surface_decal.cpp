@@ -122,19 +122,31 @@ TEST(KalimaSurfaceDecalTest, RotatesTextureCoordinatesAndStretchesUWithoutMoving
     EXPECT_EQ(batch.Vertices()[0].uv.x, -2.5f);
     EXPECT_EQ(batch.Vertices()[0].uv.y, -1);
 }
-TEST(KalimaSurfaceDecalTest, PreservesTheNativeNeg32PhysicalTextureBinding)
+TEST(KalimaSurfaceDecalTest, ANegativeSlotDrawsUntextured)
 {
     KalimaWorld world(Client::Maps::MapId{24});
-    ModelBatch batch;
     auto decal = Decal();
-    for (const std::int32_t selector : {-1, std::numeric_limits<std::int32_t>::min()})
+    for (const std::int32_t slot : {-1, std::numeric_limits<std::int32_t>::min()})
     {
-        decal.slot = selector;
+        ModelBatch batch;
         batch.Begin(Client::Render::Pass3D{});
+        // A textured decal first, so a draw that kept the earlier binding would show it.
+        decal.slot = 0x5fd;
+        ASSERT_TRUE(DrawKalimaSurfaceDecal(batch, world, decal).HasValue());
+        const auto texturedCommands = batch.Commands().size();
+        const auto texturedVertices = batch.Vertices().size();
+        ASSERT_EQ(texturedVertices, 150u);
+        decal.slot = slot;
         ASSERT_TRUE(DrawKalimaSurfaceDecal(batch, world, decal).HasValue());
         EXPECT_FALSE(batch.State().texture);
-        EXPECT_EQ(batch.State().rawTextureName, std::uint32_t{0} - static_cast<std::uint32_t>(selector));
-        EXPECT_EQ(batch.Vertices().size(), 150u);
+        ASSERT_GT(batch.Commands().size(), texturedCommands);
+        EXPECT_EQ(batch.Vertices().size(), texturedVertices + 150u);
+        const auto& untextured = batch.Commands().back();
+        EXPECT_EQ(untextured.operation, Client::Render::ModelStateOperation::Draw);
+        EXPECT_EQ(untextured.vertexCount, 150u);
+        EXPECT_FALSE(untextured.state.texture);
+        // The earlier textured draw keeps its own texture.
+        EXPECT_EQ(batch.Commands()[texturedCommands - 1].state.texture, Client::Render::TextureSlot{0x5fd});
     }
 }
 
