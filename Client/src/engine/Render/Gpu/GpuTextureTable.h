@@ -1,6 +1,8 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "Data/Textures/Sampling.h"
+#include "Data/Textures/Texture.h"
 #include "Data/Textures/TextureSet.h"
 #include "GpuApi.h"
 #include "Render/ITextureStore.h"
