@@ -6,12 +6,15 @@
 #include "Platform/Sdl/Window.h"
 #include "Render/Gpu/GpuDevice.h"
 
+#include <SDL3/SDL_log.h>
 #include <gtest/gtest.h>
 
 #include <memory>
+#include <mutex>
 #include <optional>
 #include <string>
 #include <utility>
+#include <vector>
 
 // What the render_gpu/ device tests share: SDL and a window without graphics for the GPU device to claim. Header-only,
 // so no support library is needed.
@@ -39,12 +42,68 @@ inline void SkipOrFailWithoutGpu(const std::string& reason)
                  << "=1 falla";
 }
 
-// SDL and a window with no graphics of its own. The window is declared after SDL, so it is destroyed first.
+// While alive, keeps the messages that SDL logs in SDL_LOG_CATEGORY_GPU at SDL_LOG_PRIORITY_WARN or above: the warnings
+// and errors of SDL's GPU backends, which is where a validation problem shows up. SDL drops the warnings of that
+// category by default (its priority is ERROR), so the priority is raised to WARN meanwhile. Every message goes on to
+// the output function it replaced, and both settings come back when the object is destroyed. SDL may log from another
+// thread, so the list is guarded.
+class GpuMessages
+{
+public:
+    GpuMessages() : m_previousPriority(SDL_GetLogPriority(SDL_LOG_CATEGORY_GPU))
+    {
+        SDL_GetLogOutputFunction(&m_previousOutput, &m_previousUserData);
+        SDL_SetLogPriority(SDL_LOG_CATEGORY_GPU, SDL_LOG_PRIORITY_WARN);
+        SDL_SetLogOutputFunction(&GpuMessages::Output, this);
+    }
+
+    ~GpuMessages()
+    {
+        SDL_SetLogOutputFunction(m_previousOutput, m_previousUserData);
+        SDL_SetLogPriority(SDL_LOG_CATEGORY_GPU, m_previousPriority);
+    }
+
+    GpuMessages(const GpuMessages&) = delete;
+    GpuMessages& operator=(const GpuMessages&) = delete;
+    GpuMessages(GpuMessages&&) = delete;
+    GpuMessages& operator=(GpuMessages&&) = delete;
+
+    // The kept messages, in the order SDL logged them. Read them when nothing else is logging.
+    [[nodiscard]] const std::vector<std::string>& Messages() const
+    {
+        return m_messages;
+    }
+
+private:
+    static void SDLCALL Output(void* userData, int category, SDL_LogPriority priority, const char* message)
+    {
+        auto* self = static_cast<GpuMessages*>(userData);
+        if (category == SDL_LOG_CATEGORY_GPU && priority >= SDL_LOG_PRIORITY_WARN)
+        {
+            const std::lock_guard lock(self->m_mutex);
+            self->m_messages.emplace_back(message);
+        }
+        if (self->m_previousOutput != nullptr)
+        {
+            self->m_previousOutput(self->m_previousUserData, category, priority, message);
+        }
+    }
+
+    SDL_LogPriority m_previousPriority;
+    SDL_LogOutputFunction m_previousOutput = nullptr;
+    void* m_previousUserData = nullptr;
+    std::mutex m_mutex;
+    std::vector<std::string> m_messages;
+};
+
+// SDL and a window with no graphics of its own, and a GpuMessages that fails the test at the end when SDL logged a GPU
+// warning or error. A test that overrides TearDown calls GpuWindowTest::TearDown after releasing what it made.
 class GpuWindowTest : public ::testing::Test
 {
 protected:
     void SetUp() override
     {
+        m_messages.emplace();
         Core::Expected<std::unique_ptr<Platform::Sdl::SdlContext>, std::string> sdl =
             Platform::Sdl::SdlContext::Create();
         if (!sdl.HasValue())
@@ -77,6 +136,26 @@ protected:
         return std::move(device).Value();
     }
 
+    // Closes the window and SDL, so that their messages count too, and fails when there are any. A skipped test keeps
+    // its skip: a machine without a GPU logs warnings of its own.
+    void TearDown() override
+    {
+        m_window.reset();
+        m_sdl.reset();
+        if (!IsSkipped() && m_messages.has_value() && !m_messages->Messages().empty())
+        {
+            std::string joined;
+            for (const std::string& message : m_messages->Messages())
+            {
+                joined += "\n  " + message;
+            }
+            ADD_FAILURE() << "SDL registró mensajes de GPU (advertencias o errores):" << joined;
+        }
+        m_messages.reset();
+    }
+
+    // Declared first, so it is destroyed last and sees the messages of everything below.
+    std::optional<GpuMessages> m_messages;
     std::unique_ptr<Platform::Sdl::SdlContext> m_sdl;
     std::optional<Platform::Sdl::Window> m_window;
 };
