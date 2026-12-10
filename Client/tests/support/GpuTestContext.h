@@ -10,12 +10,14 @@
 #include <SDL3/SDL_log.h>
 #include <gtest/gtest.h>
 
+#include <array>
 #include <cstdint>
 #include <cstring>
 #include <memory>
 #include <mutex>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -43,6 +45,26 @@ inline void SkipOrFailWithoutGpu(const std::string& reason)
     }
     GTEST_SKIP() << "sin dispositivo de SDL GPU (" << reason << "): test salteado; con " << RequireGpuVariable
                  << "=1 falla";
+}
+
+// SDL 3.4.18 logs these at WARN whenever a D3D12 device opens in debug mode. They report the machine (no PIX runtime,
+// an old D3D12 runtime), not a call of ours, so GpuMessages does not count them. Matched by their fixed leading text;
+// the list is SDL 3.4.18's and may need a refresh with a new SDL.
+inline constexpr std::array<std::string_view, 2> SdlEnvironmentWarnings = {
+    "WinPixEventRuntime.dll is not available",
+    "CheckFeatureSupport for UnrestrictedBufferTextureCopyPitchSupported failed",
+};
+
+[[nodiscard]] inline bool IsSdlEnvironmentWarning(std::string_view message)
+{
+    for (const std::string_view warning : SdlEnvironmentWarnings)
+    {
+        if (message.starts_with(warning))
+        {
+            return true;
+        }
+    }
+    return false;
 }
 
 // While alive, keeps the messages that SDL logs in SDL_LOG_CATEGORY_GPU at SDL_LOG_PRIORITY_WARN or above: the warnings
@@ -81,7 +103,7 @@ private:
     static void SDLCALL Output(void* userData, int category, SDL_LogPriority priority, const char* message)
     {
         auto* self = static_cast<GpuMessages*>(userData);
-        if (category == SDL_LOG_CATEGORY_GPU && priority >= SDL_LOG_PRIORITY_WARN)
+        if (category == SDL_LOG_CATEGORY_GPU && priority >= SDL_LOG_PRIORITY_WARN && !IsSdlEnvironmentWarning(message))
         {
             const std::lock_guard lock(self->m_mutex);
             self->m_messages.emplace_back(message);
