@@ -56,6 +56,15 @@
         }
       ]
     },
+    "shader-tools": {
+      "description": "DXC, to recompile the GPU shaders (MURET_COMPILE_SHADERS)",
+      "dependencies": [
+        {
+          "name": "directx-dxc",
+          "host": true
+        }
+      ]
+    },
     "editor": {
       "description": "Build the world editor's Qt window",
       "dependencies": [
