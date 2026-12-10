@@ -4,7 +4,7 @@
 (§ G1), P3, whose route Emanuel chose on 2026-12-08: SDL3's GPU API beside OpenGL, not replacing it. It amends
 [ADR 0028](0028-shared-library-modules.md): the engine now ships a fifth library, `Gpu`. The spike's evidence below is
 the proof that G1 works; the number Emanuel still owes (Vulkan against Direct3D 12 on his machine) is Open decision 5
-and does not block this ADR.
+and does not block this ADR. P4, the step that draws, adds its decisions in § The step that draws (P4, 2026-12-10).
 
 ## Context
 
@@ -30,7 +30,7 @@ and does not block this ADR.
 1. **SDL's GPU API is a second backend, chosen by the player.** `[Video] Renderer = opengl | gpu | auto` and
    `[Video] GpuDriver = auto | vulkan | direct3d12 | metal` (Task 3 of the plan); the
    library holds the device and the four shaders. Nothing in `app/` or the game uses them yet: the next steps draw
-   with it. The parity tolerance against OpenGL's pictures belongs to the step that draws (P4), not to this ADR.
+   with it. The parity tolerance against OpenGL's pictures belongs to the step that draws (P4, below).
 2. **A fifth library, `Gpu`.** `engine/Render/Gpu/` is its own library (`Gpu.dll`, `libGpu.so`), layer 5 like
    `Render/Gl`, linked by `Main` and by its tests alone. It amends ADR 0028's rule that SDL belongs to `Platform`
    and `Audio`: **`Gpu` sees SDL3 for the GPU API only.** It creates no window and calls no event or audio function
@@ -73,3 +73,83 @@ and does not block this ADR.
   default of `[Video] Renderer` (it stays `opengl`); OpenGL's future (Open decision 4).
 - **Checked only by CI:** the CMake and vcpkg changes (no vcpkg in the session that wrote them), the Windows build of
   `Gpu.dll`, and the validation layers' presence on the runner; a build without the layers makes SDL warn and go on.
+
+## The step that draws (P4, 2026-12-10)
+
+P4 draws the game with the library: `GpuFrameTarget`, `GpuBackend` and `[Video] Renderer = gpu | auto`. What it decided:
+
+- **The frame is a queue replayed in one command buffer.** A flush of sprites or models adds its batch to a
+  `GpuFrameQueue`, which makes no SDL call. `Present` replays the queue in one command buffer: a copy pass with both
+  kinds of vertices, the render passes in order into the frame's own color and depth textures, and a blit of the color
+  to the swapchain texture. A render pass ends only where a 3D pass clears the depth. Adjacent draws of the same kind
+  with the same pipeline, texture, uniforms and viewport, whose vertices follow each other, merge into one. Nothing is
+  sorted or moved, so the order is OpenGL's. A screen read (a screenshot, the tests) replays and submits what the frame
+  has so far in its own command buffer and downloads it; the rest of the frame loads the color and the depth and draws
+  over them.
+- **A texture lives as long as the draws that use it.** A queued draw holds its texture as a
+  `shared_ptr<const GpuTexture>`, so a texture the game drops in the middle of a frame stays until the replay, and SDL
+  frees it once the GPU is done with it. The texture table owns the samplers and outlives the frame.
+- **The depth is `D24_UNORM`, else `D32_FLOAT`,** the first one the device can use as a depth target. OpenGL's window
+  asks for 16 bits, but that is a minimum: Mesa on Xvfb gives 24, as common drivers do. With `D16_UNORM` two squares
+  0.0001 apart at depth 10 differed in 57,600 pixels (`FrameParityTest.NearlyCoplanarSquares` pins it).
+- **Direct3D 12's clear values are the frame's.** SDL gives every color and depth target an optimized clear value of 0,
+  and the D3D12 debug layer warned on every clear that did not match it (#820 and #821). The color texture is made
+  with `SDL_PROP_GPU_TEXTURE_CREATE_D3D12_CLEAR_{R,G,B,A}_FLOAT` set to the background it clears to (alpha 1), and made
+  again when the background changes (only at a scene change); the depth texture with `..._CLEAR_DEPTH_FLOAT` at 1.
+- **The draw count is the queue's, after merging.** On SDL GPU, `--stats`' draws are the real draw calls; on OpenGL
+  they count the batches' commands. The two numbers do not mean the same thing.
+- **`gpu` is experimental, and `auto` falls back to OpenGL.** `Renderer = gpu` opens SDL GPU or fails with the driver's
+  name in the error. `auto` tries SDL GPU first; when its window or device does not open, it logs a warning with the
+  reason and opens OpenGL in a fresh window. The log calls SDL GPU experimental, and the default stays `opengl`.
+- **A GPU test fails on any SDL GPU warning.** While a GPU test runs, `GpuMessages` raises `SDL_LOG_CATEGORY_GPU` to
+  WARN (SDL drops its warnings by default) and the test fails on any message at WARN or above. The only exceptions are
+  the two D3D12 warnings SDL 3.4.18 logs about the machine whenever a device opens in debug mode (no PIX runtime, an
+  old D3D12 runtime), which are not about a call of ours. Vulkan's validation layers print to the test's standard
+  output, not to SDL's log, so CI's Xvfb step runs the `gpu` label with `ctest -V` and fails when its log has `VUID-`
+  or `Validation Error`.
+- **The model's vertex shader multiplies as GLSL does.** It takes the view-projection as glm's four columns and sums
+  them scaled by the position, as GLSL's `mat4 * vec4` does. HLSL's `mul()` became four dot products, which Mesa
+  rounds differently: the positions, the depths and the pixels covered were not OpenGL's.
+- **The parity tolerance is 1 level per channel, in any number of pixels.** `tests/render_parity/` (label `gpu`)
+  draws the same frames on both backends and compares them pixel by pixel: `FrameParityTest`, 7 frames that test each
+  blend and switch, the fog, the depth's clears and precision, the particles and the text, and `RunParityTest`, 7
+  frames of the behavior golden's recorded runs played through the client (`support/ScriptedClientRun.h`). The
+  measurements are Mesa 25.2.8 with LLVM 20.1.2, Ubuntu 24.04's: llvmpipe for OpenGL and lavapipe for Vulkan, as CI
+  runs them.
+  - **Task 8's frames.** Six of the seven are equal. `FogAndTextureAdd` differs in 99 pixels by 1 level: llvmpipe's
+    OpenGL fuses `fogEnd - distance` with the varying's interpolation into one rounding (`0x416FFFFF` against
+    `0x41700000` for the same pixel), and lavapipe does not. Clipped geometry differed by 1 level in about 1 pixel, so
+    the tests keep their geometry inside the view.
+  - **The recorded runs (Task 9).** Pixels that differ, and the largest difference in a channel:
+
+    | Frame | Before the shader fix | After it | After it, OpenGL on Vulkan's conventions |
+    |---|---|---|---|
+    | LoginToLorencia 15, the login | 351, 130 | 33, 75 | 0 |
+    | LoginToLorencia 29, the character selection | 607, 160 | 14, 16 | 0 |
+    | LoginToLorencia 138, Lorencia | 342, 125 | 29, 61 | 0 |
+    | WalkAndFight 96, the crowd | 485, 124 | 95, 124 | 0 |
+    | InventoryShopAndChat 101, the inventory and the shop | 512, 255 | 397, 255 | 0 |
+    | LoginToLorencia at 1920 × 1080, 15 | 1,613, 131 | 170, 131 | 0 |
+    | LoginToLorencia at 1920 × 1080, 29 | 3,291, 143 | 155, 77 | 0 |
+
+    What is left after the fix is three conventions in which OpenGL and Vulkan differ, as Mesa implements them. SDL
+    GPU has no setting for any of them. Each was isolated on a single quad or triangle:
+    - **A pixel whose center lies on a horizontal edge.** Mesa's OpenGL gives it to the triangle below on a window,
+      and Vulkan's top-left rule gives it to the one above. A quad from 10.5 to 20.5 covers rows 11 to 20 on OpenGL
+      and 10 to 19 on SDL GPU; from 10 to 20, both cover 10 to 19. Lines of the 2D sit on such edges, as the
+      tooltip's in the inventory frame: they are its 255.
+    - **The clipper's first vertex.** Mesa's clipper fans a clipped polygon from the provoking vertex, OpenGL's last and
+      Vulkan's first: a triangle that crosses only the far plane differs in 25 pixels, one that crosses only the near
+      plane in 7, both by 1 level.
+    - **The depth range.** OpenGL's clip space goes from −w to w and its depth is z/w · 0.5 + 0.5; SDL GPU's goes
+      from 0 to w (the shaders move z there) and its depth is z/w. The same depth rounds differently, and the depth
+      test goes the other way where two surfaces are within that rounding: two squares that cross at a shallow angle
+      differ in 360 pixels, by up to 179 levels.
+
+    With OpenGL set to Vulkan's three (`glClipControl(GL_UPPER_LEFT, GL_ZERO_TO_ONE)` with y negated, z moved to 0..w
+    and the front face clockwise, and `glProvokingVertex(GL_FIRST_VERTEX_CONVENTION)`), as a trial that was not kept,
+    all seven frames and every single case are equal. `glClipControl` needs OpenGL 4.5 or `ARB_clip_control`, and the
+    OpenGL backend asks for 3.3.
+  - **Open:** whether the OpenGL backend adopts Vulkan's conventions where the driver has them, or the runs get a
+    tolerance of their own. Until then `RunParityTest` fails on Mesa, and the 1-level tolerance stays as measured on
+    Task 8's frames.
