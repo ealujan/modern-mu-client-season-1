@@ -1,7 +1,9 @@
+#include "App/Config.h"
 #include "App/LogOutputs.h"
 #include "App/SceneStartup.h"
 #include "App/Startup.h"
 #include "CrashReports/CrashpadReporter.h"
+#include "Core/IClock.h"
 #include "Core/Log.h"
 #include "Core/ILogSink.h"
 #include "Core/StderrSink.h"
@@ -14,6 +16,7 @@
 #include "Network/SocketApi.h"
 #include "Platform/Sdl/BasePath.h"
 #include "Platform/Sdl/SdlClock.h"
+#include "Platform/Sdl/Window.h"
 #include "Render/IRenderBackend.h"
 
 #include <cstdio>

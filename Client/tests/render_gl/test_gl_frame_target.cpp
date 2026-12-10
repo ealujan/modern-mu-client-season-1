@@ -12,6 +12,7 @@
 #include "Data/Textures/Texture.h"
 #include "Data/Textures/TextureSet.h"
 #include "Platform/Sdl/GlLoader.h"
+#include "Render/Frame/FrameCounts.h"
 #include "Render/Gl/GlFramebuffer.h"
 #include "Render/CanvasTransform.h"
 #include "Render/Gl/TextureTable.h"
