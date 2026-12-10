@@ -8,7 +8,8 @@
 // ("abrir baul", "abrir tienda", "abrir caos", "abrir entrenador", "abrir evento", "abrir evento2", "abrir sangre",
 // "abrir asedio", "abrir asedio2", "abrir mision", "abrir mision2", "abrir caballo", "abrir gremio",
 // "abrir fichas" (to "abrir fichas4"), "aviso", "abrir inscripcion", "abrir caza" (to "abrir caza4"), "abrir arma",
-// "abrir arma2", "abrir puerta", "pedir grupo", "pedir comercio"); "soy maestro" makes the hero the master of a guild.
+// "abrir arma2", "abrir puerta", "pedir grupo", "pedir comercio", "en grupo"); "soy maestro" makes the hero the master
+// of a guild "MuRet" (and its member list answers the guild window).
 #include "Core/Expected.h"
 #include "Crypto/CryptoError.h"
 #include "Crypto/SimpleModulusKeyFile.h"
@@ -128,6 +129,48 @@ void PutU32(std::vector<std::byte>& bytes, std::size_t at, std::uint32_t value)
 {
     PutU16(bytes, at, value & 0xFFFF);
     PutU16(bytes, at + 2, value >> 16);
+}
+
+// The guild "MuRet"'s members, the 52 (0x4d7b60) the guild window asks for (C1 03 52): a C2 with the count at 5, the
+// score at 8, the guild's name at 0xd and 0xd bytes a member from 0x18 (the name, the number, the server with bit 7
+// when connected and the rank: 0x80 the master, 0x40 the assistant, 0x20 the battle master, 0 a member).
+constexpr std::uint8_t GuildMembersOpcode = 0x52;
+// The party window's list request (C1 03 42) and the party list the GS answers with.
+constexpr std::uint8_t PartyListOpcode = 0x42;
+
+std::vector<std::byte> GuildMembers()
+{
+    struct Member
+    {
+        std::string_view name;
+        int server;
+        int rank;
+    };
+    constexpr std::array<Member, 6> Members{{{"MuRet", 0x80, 0x80},
+                                             {"Guerrera", 0x80, 0x40},
+                                             {"Arquera", 0x81, 0x20},
+                                             {"Mago", 0x00, 0x00},
+                                             {"Caballero", 0x82, 0x00},
+                                             {"Sanadora", 0x00, 0x00}}};
+    constexpr std::size_t EntriesAt = 0x18;
+    constexpr std::size_t EntrySize = 0x0D;
+    std::vector<std::byte> packet = Bytes({0xC2, 0x00, 0x00, GuildMembersOpcode, 0x01, Members.size()});
+    packet.resize(EntriesAt + EntrySize * Members.size());
+    PutU32(packet, 8, 1250);
+    for (std::size_t at = 0; at < 5; ++at)
+        packet[0x0D + at] = static_cast<std::byte>(std::string_view("MuRet")[at]);
+    for (std::size_t index = 0; index < Members.size(); ++index)
+    {
+        const std::size_t entry = EntriesAt + EntrySize * index;
+        for (std::size_t at = 0; at < Members[index].name.size(); ++at)
+            packet[entry + at] = static_cast<std::byte>(Members[index].name[at]);
+        packet[entry + 0x0A] = static_cast<std::byte>(index);
+        packet[entry + 0x0B] = static_cast<std::byte>(Members[index].server);
+        packet[entry + 0x0C] = static_cast<std::byte>(Members[index].rank);
+    }
+    packet[1] = static_cast<std::byte>(packet.size() >> 8);
+    packet[2] = static_cast<std::byte>(packet.size() & 0xFF);
+    return packet;
 }
 
 // An item's 7 bytes (Protocol/Items/InventoryList.cpp): type = group x 512 + index, its bit 8 in byte 3's 0x80 and the
@@ -530,7 +573,54 @@ private:
         {
             OnCatalogChat(*plain);
         }
+        else if (m_options.catalog && m_guildMaster && opcode == GuildMembersOpcode)
+        {
+            SendClear(GuildMembers());
+        }
+        else if (m_options.catalog && m_inParty && opcode == PartyListOpcode)
+        {
+            SendParty();
+        }
         std::fflush(stdout);
+    }
+
+    // 42 (0x4d67e0): a party of four, the hero first (0x18 bytes a member: the name, the number, the map, the cell, the
+    // life and the maximum at +0x10 and +0x14); then the 44 (0x4e4174) with each one's life in tenths.
+    void SendParty()
+    {
+        struct Member
+        {
+            std::string_view name;
+            int x;
+            int y;
+            std::uint32_t life;
+            std::uint32_t maxLife;
+        };
+        constexpr std::array<Member, 4> Members{{{"MuRet", 170, 128, 2610, 2610},
+                                                 {"Guerrera", 168, 130, 900, 1500},
+                                                 {"Arquera", 172, 125, 300, 1200},
+                                                 {"Mago", 140, 110, 1100, 1100}}};
+        constexpr std::size_t MemberSize = 0x18;
+        std::vector<std::byte> party = Bytes({0xC1, 0x00, PartyListOpcode, 0x01, Members.size()});
+        party.resize(5 + MemberSize * Members.size());
+        for (std::size_t index = 0; index < Members.size(); ++index)
+        {
+            const std::size_t at = 5 + MemberSize * index;
+            for (std::size_t letter = 0; letter < Members[index].name.size(); ++letter)
+                party[at + letter] = static_cast<std::byte>(Members[index].name[letter]);
+            party[at + 0x0A] = static_cast<std::byte>(index);
+            party[at + 0x0C] = static_cast<std::byte>(Members[index].x);
+            party[at + 0x0D] = static_cast<std::byte>(Members[index].y);
+            PutU32(party, at + 0x10, Members[index].life);
+            PutU32(party, at + 0x14, Members[index].maxLife);
+        }
+        party[1] = static_cast<std::byte>(party.size());
+        SendClear(party);
+        std::vector<std::byte> life = Bytes({0xC1, 0x00, 0x44, Members.size()});
+        for (std::size_t index = 0; index < Members.size(); ++index)
+            life.push_back(static_cast<std::byte>((index << 4) | (Members[index].life * 10 / Members[index].maxLife)));
+        life[1] = static_cast<std::byte>(life.size());
+        SendClear(life);
     }
 
     // The catalog's chat: a few lines open what an NPC or the server opens; the rest comes back as the hero's chat.
@@ -645,6 +735,13 @@ private:
         else if (text == "pedir grupo")
             // 40 (0x4e3f41): a party invitation, the inviter being the hero (its key, big-endian) for the lab.
             SendClear(Bytes({0xC1, 0x05, 0x40, 0x00, PlayerIndex}));
+        else if (text == "en grupo")
+        {
+            // The hero in a party of four: the 42 and the 44 now, and again for each list the party window asks for
+            // (opening it empties the list and sends C1 03 42).
+            m_inParty = true;
+            SendParty();
+        }
         else if (text == "pedir comercio")
         {
             // 36 (0x4d4af0), which must come encrypted: a trade request from "Guerrera" (10 bytes of name).
@@ -669,6 +766,7 @@ private:
             for (std::size_t at = 0; at < 32; ++at)
                 info[0x19 + at] = static_cast<std::byte>(at % 4 == 0 || at % 4 == 3 ? 0x22 : 0x5A);
             SendClear(info);
+            m_guildMaster = true;
         }
         else if (text == "abrir asedio2")
         {
@@ -812,6 +910,10 @@ private:
     Peer m_connect;
     Peer m_game;
     Client::Network::PacketSerials m_serials;
+    // "soy maestro" was said: the guild window's member list request (52) gets the guild's members.
+    bool m_guildMaster = false;
+    // "en grupo" was said: the party window's list request (42) gets the party.
+    bool m_inParty = false;
 };
 
 std::vector<std::byte> ReadFile(const std::filesystem::path& path)

@@ -234,24 +234,25 @@ void DrawTheListRow(Ui::GameHudContext& context, const Kernel::PartySlot& slot, 
                            mouseX <= static_cast<double>(left) + ListFromTheRight &&
                            mouseY >= static_cast<double>(top) && mouseY <= static_cast<double>(top) + ListRow;
         sprites.SetColor(hover ? ListHoverColor : ListBackColor);
-        sprites.ColorQuad(backLeft, top, ListBackWidth, ListBackHeight);
+        Ui::WindowDrawing::ColorQuad(sprites, backLeft, top, ListBackWidth, ListBackHeight);
     }
     sprites.SetColor(LifeBack);
-    sprites.ColorQuad(barLeft, F32(static_cast<double>(top) + ListBarTop), ListBarWidth, ListBarHeight);
+    Ui::WindowDrawing::ColorQuad(sprites, barLeft, F32(static_cast<double>(top) + ListBarTop), ListBarWidth,
+                                 ListBarHeight);
     sprites.SetColor(LifeTenth);
     const float tenthTop = F32(static_cast<double>(top) + ListTenthTop);
     for (std::int32_t tenth = 0; tenth < TenthsOf(slot); ++tenth)
-        sprites.ColorQuad(F32(static_cast<double>(tenth * TenthStep) + static_cast<double>(left)), tenthTop, TenthWidth,
-                          TenthHeight);
+        Ui::WindowDrawing::ColorQuad(sprites, F32(static_cast<double>(tenth * TenthStep) + static_cast<double>(left)),
+                                     tenthTop, TenthWidth, TenthHeight);
     if (slot.actorIndex == -1)
     {
         sprites.SetColor(ListMissingColor);
-        sprites.ColorQuad(backLeft, top, ListBackWidth, ListBackHeight);
+        Ui::WindowDrawing::ColorQuad(sprites, backLeft, top, ListBackWidth, ListBackHeight);
     }
     else if ((slot.actorFlags & ListFlag) == ListFlag)
     {
         sprites.SetColor(ListFlaggedColor);
-        sprites.ColorQuad(backLeft, top, ListBackWidth, ListBackHeight);
+        Ui::WindowDrawing::ColorQuad(sprites, backLeft, top, ListBackWidth, ListBackHeight);
     }
     sprites.SetColor(White);
     sprites.SetBlend(BlendMode::Alpha);
@@ -268,6 +269,8 @@ Core::Expected<void, std::string> DrawThePartyList(Ui::GameHudContext& context, 
     if (!counted.HasValue())
         return Core::Unexpected(std::move(counted).Error());
     Render::SpriteBatch& sprites = context.sprites;
+    // Spike: an ordered window, every piece where and when its code draws it.
+    const Ui::WindowDrawing::SpikeScope spike(sprites, "party-list", Ui::SpikePartyListLayer, 0, 0, true);
     const Kernel::PartyState& party = context.world.Party();
     const float left = F32(static_cast<double>(width) - ListFromTheRight);
     float top = ListTop;
@@ -283,8 +286,10 @@ Core::Expected<void, std::string> DrawThePartyList(Ui::GameHudContext& context, 
                             ListEdgeDv);
     sprites.SetColor(ListSideColor);
     const auto sides = static_cast<float>(hud.partyCount * ListSideStep);
-    sprites.ColorQuad(F32(static_cast<double>(left) - ListLeftSide), ListSideTop, ListSideWidth, sides);
-    sprites.ColorQuad(F32(static_cast<double>(left) + ListRightSide), ListSideTop, ListSideWidth, sides);
+    Ui::WindowDrawing::ColorQuad(sprites, F32(static_cast<double>(left) - ListLeftSide), ListSideTop, ListSideWidth,
+                                 sides);
+    Ui::WindowDrawing::ColorQuad(sprites, F32(static_cast<double>(left) + ListRightSide), ListSideTop, ListSideWidth,
+                                 sides);
     sprites.SetBlend(BlendMode::Alpha);
     sprites.SetColor(White);
     return {};

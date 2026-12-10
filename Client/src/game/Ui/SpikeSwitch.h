@@ -252,6 +252,7 @@ inline constexpr std::uint8_t SpikeSiegeWeaponLayer = 26;
 inline constexpr std::uint8_t SpikeSiegeGateLayer = 27;
 inline constexpr std::uint8_t SpikeDialogLayer = 28;
 inline constexpr std::uint8_t SpikeGuildTabsLayer = 29;
+inline constexpr std::uint8_t SpikePartyListLayer = 30;
 
 [[nodiscard]] GAME_API SpikeWindow& SpikeWindowNow(std::uint8_t layer);
 // The window being recorded, or none; and the name the next recorded text or picture takes (Ui::SpikeName).
