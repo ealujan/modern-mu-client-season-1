@@ -232,6 +232,14 @@ void MuText::OnRender()
         const Render::Text::CenteredInBox placed = Render::Text::CenterInBox(pixels, measured);
         drawn = cache.DrawColumns(m_batch, x, y, content, style, -placed.textColumn, placed.width);
     }
+    else if (const int clip = GetAttribute<int>("clip", 0); clip > 0)
+    {
+        // 0x467060's mode 1 with a width: the box of `clip` reference columns from x; a wider text shows from column
+        // cx − width.
+        const int pixels = static_cast<int>(Render::PixelsFromReferenceX(static_cast<std::uint32_t>(clip), area));
+        const int measured = cache.Measure(style.font, content.empty() ? std::string_view("0") : content).width;
+        drawn = cache.DrawColumns(m_batch, x, y, content, style, pixels < measured ? measured - pixels : 0, pixels);
+    }
     else if (align == "center")
     {
         // 0x623690: centered at x, half the width brought to reference units.

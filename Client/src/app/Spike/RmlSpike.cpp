@@ -306,11 +306,105 @@ InventoryView ViewOf(const Ui::SpikeInventory& inventory, const SpikeText& text,
     return view;
 }
 
+// One text of a window: what the document's line for it binds.
+struct LineView
+{
+    bool shown = false;
+    Rml::String text;
+    Rml::String font = "normal";
+    Rml::String color = "ffffffff";
+    Rml::String background = "00000000";
+    Rml::String tint = "1 1 1 1";
+};
+
+Rml::String HexOf(std::uint32_t value)
+{
+    std::array<char, 16> text{};
+    std::snprintf(text.data(), text.size(), "%08x", value);
+    return text.data();
+}
+
+Rml::String FontName(std::uint8_t font)
+{
+    switch (static_cast<Render::Text::FontKind>(font))
+    {
+    case Render::Text::FontKind::Bold:
+        return "bold";
+    case Render::Text::FontKind::BigBold:
+        return "bigbold";
+    case Render::Text::FontKind::OtherFace12:
+        return "other12";
+    case Render::Text::FontKind::Credits:
+        return "credits";
+    case Render::Text::FontKind::Normal:
+        break;
+    }
+    return "normal";
+}
+
+// The character window's lines, by the names its drawing records them with.
+constexpr std::array<std::string_view, 20> CharacterFields{
+    "name",         "class_line",       "server_line", "level",    "experience", "points", "strength", "damage",
+    "agility",      "defense",          "speed",       "vitality", "life",       "energy", "mana",     "magic",
+    "skill_damage", "skill_damage_low", "distribute",  "letters"};
+
+// A button of the points to distribute: its top from the window's corner and its picture.
+struct ButtonView
+{
+    Rml::String top;
+    Rml::String src;
+};
+
+// What character.rml binds: Ui::SpikeCharacter in the shapes the document draws.
+struct CharacterView
+{
+    Rml::String x;
+    Rml::String y;
+    bool lord = false;
+    std::array<LineView, CharacterFields.size()> lines{};
+    LineView command;
+    std::vector<ButtonView> buttons;
+    std::vector<HelpView> helps;
+};
+
+CharacterView ViewOf(const Ui::SpikeCharacter& character, const SpikeText& text, Core::PixelSize area)
+{
+    CharacterView view;
+    view.x = std::to_string(character.x) + "dp";
+    view.y = std::to_string(character.y) + "dp";
+    view.lord = character.backs > 5;
+    for (const Ui::SpikeLine& line : character.texts)
+    {
+        LineView* target = line.field == "command" ? &view.command : nullptr;
+        for (std::size_t k = 0; k < CharacterFields.size() && target == nullptr; ++k)
+        {
+            if (CharacterFields[k] == line.field)
+                target = &view.lines[k];
+        }
+        if (target == nullptr)
+            continue;
+        *target = LineView{.shown = true,
+                           .text = line.text,
+                           .font = FontName(line.font),
+                           .color = HexOf(line.color),
+                           .background = HexOf(line.background),
+                           .tint = Exact(line.tint[0]) + " " + Exact(line.tint[1]) + " " + Exact(line.tint[2]) + " " +
+                                   Exact(line.tint[3])};
+    }
+    for (std::size_t i = 0; i < character.pressed.size(); ++i)
+        view.buttons.push_back(ButtonView{.top = std::to_string(115 + 60 * static_cast<int>(i)) + "dp",
+                                          .src = character.pressed[i] ? "slot:0x121:alpha" : "slot:0x120:alpha"});
+    for (const Ui::SpikeHelp& help : character.helps)
+        view.helps.push_back(HelpOf(help, text, area));
+    return view;
+}
+
 // The pieces the spike can draw, each its own documents and data model.
 enum class Piece : std::uint8_t
 {
     Bar,
     Inventory,
+    Character,
 };
 
 // One RmlUi layer: its document, the piece it belongs to and the canvas it stands on. Layer n draws at marker n + 1.
@@ -321,15 +415,17 @@ struct LayerSpec
     Render::Canvas canvas;
 };
 
-constexpr std::array<LayerSpec, 6> Layers{{
+constexpr std::array<LayerSpec, 7> Layers{{
     {"bar-under", Piece::Bar, Render::Canvas::Center},
     {"bar-middle", Piece::Bar, Render::Canvas::Center},
     {"bar-over", Piece::Bar, Render::Canvas::Center},
     {"bar-buttons", Piece::Bar, Render::Canvas::Center},
     {"bar-numbers", Piece::Bar, Render::Canvas::Center},
     {"inventory", Piece::Inventory, Render::Canvas::Right},
+    {"character", Piece::Character, Render::Canvas::Right},
 }};
-static_assert(Layers.size() == Ui::SpikeInventoryLayer, "the inventory draws at its marker");
+static_assert(Layers[Ui::SpikeInventoryLayer - 1].piece == Piece::Inventory, "the inventory draws at its marker");
+static_assert(Layers[Ui::SpikeCharacterLayer - 1].piece == Piece::Character, "the character draws at its marker");
 
 bool Wants(std::string_view list, std::string_view name)
 {
@@ -374,10 +470,12 @@ struct RmlSpike::Impl
     bool initialised = false;
     bool barWanted = false;
     bool inventoryWanted = false;
+    bool characterWanted = false;
     // The layers are made at their first marker, in the game scene, when the slots they name are uploaded.
     std::array<Layer, Layers.size()> layers{};
     BarView view;
     InventoryView inventory;
+    CharacterView character;
     Core::PixelSize size{};
     Render::ScreenLayout layout = Render::ScreenLayout::For(Core::PixelSize{640, 480});
     int frames = 0;
@@ -394,7 +492,7 @@ struct RmlSpike::Impl
 
     [[nodiscard]] bool Wanted(Piece piece) const
     {
-        return piece == Piece::Bar ? barWanted : inventoryWanted;
+        return piece == Piece::Bar ? barWanted : (piece == Piece::Inventory ? inventoryWanted : characterWanted);
     }
 
     static void RegisterHelps(Rml::DataModelConstructor& model)
@@ -490,6 +588,34 @@ struct RmlSpike::Impl
         model.Bind("helps", &inventory.helps);
     }
 
+    void BindTheCharacter(Rml::DataModelConstructor& model)
+    {
+        RegisterHelps(model);
+        if (Rml::StructHandle<LineView> line = model.RegisterStruct<LineView>())
+        {
+            line.RegisterMember("shown", &LineView::shown);
+            line.RegisterMember("text", &LineView::text);
+            line.RegisterMember("font", &LineView::font);
+            line.RegisterMember("color", &LineView::color);
+            line.RegisterMember("background", &LineView::background);
+            line.RegisterMember("tint", &LineView::tint);
+        }
+        if (Rml::StructHandle<ButtonView> button = model.RegisterStruct<ButtonView>())
+        {
+            button.RegisterMember("top", &ButtonView::top);
+            button.RegisterMember("src", &ButtonView::src);
+        }
+        model.RegisterArray<std::vector<ButtonView>>();
+        model.Bind("x", &character.x);
+        model.Bind("y", &character.y);
+        model.Bind("lord", &character.lord);
+        for (std::size_t k = 0; k < CharacterFields.size(); ++k)
+            model.Bind(Rml::String(CharacterFields[k]), &character.lines[k]);
+        model.Bind("command", &character.command);
+        model.Bind("buttons", &character.buttons);
+        model.Bind("helps", &character.helps);
+    }
+
     bool MakeLayer(std::size_t index)
     {
         Layer& layer = layers[index];
@@ -502,12 +628,14 @@ struct RmlSpike::Impl
             log.Error("RmlUi spike: CreateContext {} failed", name);
             return false;
         }
-        Rml::DataModelConstructor model =
-            layer.context->CreateDataModel(spec.piece == Piece::Bar ? "bar" : "inventory");
+        Rml::DataModelConstructor model = layer.context->CreateDataModel(
+            spec.piece == Piece::Bar ? "bar" : (spec.piece == Piece::Inventory ? "inventory" : "character"));
         if (spec.piece == Piece::Bar)
             BindTheBar(model);
-        else
+        else if (spec.piece == Piece::Inventory)
             BindTheInventory(model);
+        else
+            BindTheCharacter(model);
         layer.model = model.GetModelHandle();
         const std::string path = (assets / "identical" / (name + ".rml")).string();
         layer.document = layer.context->LoadDocument(path);
@@ -567,8 +695,10 @@ struct RmlSpike::Impl
         SetMuCanvas(canvas);
         if (spec.piece == Piece::Bar)
             view = ViewOf(Ui::SpikeBarNow(), text, canvas.area);
-        else
+        else if (spec.piece == Piece::Inventory)
             inventory = ViewOf(Ui::SpikeInventoryNow(), text, canvas.area);
+        else
+            character = ViewOf(Ui::SpikeCharacterNow(), text, canvas.area);
         if (!layer.tried && !MakeLayer(index))
             return;
         if (layer.document == nullptr)
@@ -613,6 +743,7 @@ std::unique_ptr<RmlSpike> RmlSpike::FromEnvironment(Platform::Sdl::Window& windo
     RegisterMuText();
     impl->barWanted = Wants(value, "bar");
     impl->inventoryWanted = Wants(value, "inventory");
+    impl->characterWanted = Wants(value, "character");
     Impl* drawing = impl.get();
     Render::Gl::SetSpriteMarkerHook([drawing](std::uint8_t marker) { drawing->DrawLayer(marker); });
     log.Info("RmlUi spike: identical pieces '{}' (bar {}, inventory {})", value, impl->barWanted,

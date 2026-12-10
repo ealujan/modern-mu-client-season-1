@@ -118,6 +118,37 @@ struct SpikeInventory
 
 inline constexpr std::uint8_t SpikeInventoryLayer = 6;
 
+// A text a window records instead of drawing: which line it is, the text, the font (Render::Text::FontKind), the
+// colors (0xAABBGGRR) and the glColor it would be drawn with.
+struct SpikeLine
+{
+    std::string field;
+    std::string text;
+    std::uint8_t font = 0;
+    std::uint32_t color = 0;
+    std::uint32_t background = 0;
+    std::array<float, 4> tint{1.0f, 1.0f, 1.0f, 1.0f};
+};
+
+// The character window (0x5ee2e0) as its ported drawing computes it (GameCharacterHud.cpp), for the RmlUi window at its
+// point of the 2D (marker SpikeCharacterLayer). Filled each frame the switch "character" is on and the window is open.
+struct SpikeCharacter
+{
+    int x = 0;
+    int y = 0;
+    // The stats' backgrounds: 5, or 6 for the Dark Lord.
+    int backs = 0;
+    // Every text in drawing order.
+    std::vector<SpikeLine> texts;
+    // With points to distribute, one button per stat, pressed or not.
+    std::vector<bool> pressed;
+    std::vector<SpikeHelp> helps;
+};
+
+inline constexpr std::uint8_t SpikeCharacterLayer = 7;
+
+[[nodiscard]] GAME_API SpikeCharacter& SpikeCharacterNow();
+
 [[nodiscard]] GAME_API SpikeInventory& SpikeInventoryNow();
 
 // One instance, in Game: an inline function's static would be one per binary (Game is a shared library with hidden

@@ -25,6 +25,7 @@
 #include "Ui/GameWindowDrawing.h"
 #include "Ui/HudPrimitives.h"
 #include "Ui/KitColors.h"
+#include "Ui/SpikeSwitch.h"
 #include "FrontEnd/ServerListModel.h"
 #include "Crt/SprintfFormat.h"
 #include "Kernel/CharacterClass.h"
@@ -149,19 +150,43 @@ Render::Text::TextStyle CurrentStyle(const Ui::GameHudContext& context)
     return Render::Text::TextStyle{.font = context.hud.dcFont, .colors = context.hud.textColors};
 }
 
+// Spike (never merged): with MURET_SPIKE_RMLUI naming "character", the window's texts and pictures are recorded here
+// instead of drawn, by the same code that computes them, so the own record's accesses, their rand() and the state the
+// next drawing reads stay as they are.
+Ui::SpikeCharacter* Recording = nullptr;
+
+// A text recorded instead of drawn, with the font, the colors and the glColor it would take.
+bool Record(Ui::GameHudContext& context, std::string_view field, std::string_view text)
+{
+    if (Recording == nullptr)
+        return false;
+    const Color tint = context.sprites.CurrentColor();
+    Recording->texts.push_back(Ui::SpikeLine{.field = std::string(field),
+                                             .text = std::string(text),
+                                             .font = static_cast<std::uint8_t>(context.hud.dcFont),
+                                             .color = Render::BitsOf(context.hud.textColors.text),
+                                             .background = Render::BitsOf(context.hud.textColors.background),
+                                             .tint = {tint.red, tint.green, tint.blue, tint.alpha}});
+    return true;
+}
+
 // 0x554180(x, y, text, box, 1, p6) → 0x467060 in mode 2 (0x46711b..0x467132, Render::Text::CenterInBox): (box − cx) / 2
 // with C division, the box of cx + 2 · that columns from x and the text shifted by that; wider than the box, the
 // center shows. Empty and without a box, nothing (0x467077..0x467082).
-void DrawCentered(Ui::GameHudContext& context, int x, int y, std::string_view text, int box)
+void DrawCentered(Ui::GameHudContext& context, std::string_view field, int x, int y, std::string_view text, int box)
 {
+    if (Record(context, field, text))
+        return;
     const Render::Text::CenteredInBox placed = Render::Text::CenterInBox(context.text, context.hud.dcFont, text, box);
     context.text.DrawColumns(x, y, text, CurrentStyle(context), -placed.textColumn, placed.width);
 }
 
 // 0x554180(x, y, text, width, 0, 0) → 0x467060 in mode 1 (0x467102..0x467119): with the width, the box of that width
 // from x; if the text is wider, it shows from column cx − width.
-void DrawFromLeft(Ui::GameHudContext& context, int x, int y, std::string_view text, int width)
+void DrawFromLeft(Ui::GameHudContext& context, std::string_view field, int x, int y, std::string_view text, int width)
 {
+    if (Record(context, field, text))
+        return;
     if (width <= 0)
     {
         context.text.Draw(x, y, text, CurrentStyle(context));
@@ -245,8 +270,11 @@ Core::Expected<void, std::string> DrawTheHeader(Window& window)
     sprites.SetBlend(BlendMode::Opaque);
     const auto left = static_cast<float>(x);
     const auto top = static_cast<float>(y);
-    Quad(sprites, 0x104, left, top, 190.0f, 256.0f, 0.7421875f, 1.0f);
-    Quad(sprites, 0x105, left, F32(static_cast<double>(top) + 256.0), 190.0f, 177.0f, 0.7421875f, 0.69140625f);
+    if (Recording == nullptr)
+    {
+        Quad(sprites, 0x104, left, top, 190.0f, 256.0f, 0.7421875f, 1.0f);
+        Quad(sprites, 0x105, left, F32(static_cast<double>(top) + 256.0), 190.0f, 177.0f, 0.7421875f, 0.69140625f);
+    }
     sprites.SetBlend(BlendMode::Alpha);
     SelectFont(context, FontKind::Bold);
     // Access 1: the record's name and class.
@@ -271,7 +299,7 @@ Core::Expected<void, std::string> DrawTheHeader(Window& window)
     }
     context.hud.textColors.background = NameBackground;
     context.hud.textColors.text = PkNameColor(window.hero.pk);
-    DrawCentered(context, x + 0x23, y + 0xc, name, Ui::WindowDrawing::BoxWidth(context, 120));
+    DrawCentered(context, "name", x + 0x23, y + 0xc, name, Ui::WindowDrawing::BoxWidth(context, 120));
     auto server = TheServerLine(context);
     if (!server.HasValue())
         return Core::Unexpected(std::move(server).Error());
@@ -279,15 +307,17 @@ Core::Expected<void, std::string> DrawTheHeader(Window& window)
     const float alpha =
         F32(Math::RoundedSin(static_cast<double>(context.worldClock) * static_cast<double>(0.001f)) + 1.0);
     sprites.SetColor(Color{1.0f, 1.0f, 1.0f, F32(2.0 - static_cast<double>(alpha))});
-    DrawCentered(context, x + 0x16, y + 0x16, className, Ui::WindowDrawing::BoxWidth(context, 150));
+    DrawCentered(context, "class_line", x + 0x16, y + 0x16, className, Ui::WindowDrawing::BoxWidth(context, 150));
     sprites.SetColor(Color{1.0f, 1.0f, 1.0f, alpha});
-    DrawCentered(context, x + 0x16, y + 0x16, server.Value(), Ui::WindowDrawing::BoxWidth(context, 150));
+    DrawCentered(context, "server_line", x + 0x16, y + 0x16, server.Value(), Ui::WindowDrawing::BoxWidth(context, 150));
     sprites.SetColor(White);
     // 0x5ee786..0x5ee7f0: [0x6c9330] buttons and one more of backgrounds, every 60.
     const std::int32_t backs = (window.heroClass == CharacterClass::DarkLord ? 5 : 4) + 1;
     const float backLeft = F32(static_cast<double>(left) + 19.0 - 6.0);
     const float backTop = F32(static_cast<double>(top) + 60.0 - 4.0);
-    for (std::int32_t i = 0; i < backs; ++i)
+    if (Recording != nullptr)
+        Recording->backs = backs;
+    for (std::int32_t i = 0; i < backs && Recording == nullptr; ++i)
         Quad(sprites, 0xf5, backLeft, F32(static_cast<double>(i * 60) + static_cast<double>(backTop)), 75.0f, 21.0f,
              0.5859375f, 0.65625f);
     return {};
@@ -320,7 +350,7 @@ Core::Expected<void, std::string> DrawTheLevel(Window& window)
         text = Sprintf(levelFormat.Value(), static_cast<std::uint32_t>(own.level));
     }
     SetColors(context, LevelColor, Render::PackedColor{});
-    DrawCentered(context, x + 0xe, y + 0x3c, text, Ui::WindowDrawing::BoxWidth(context, 82));
+    DrawCentered(context, "level", x + 0xe, y + 0x3c, text, Ui::WindowDrawing::BoxWidth(context, 82));
     SelectFont(context, FontKind::Normal);
     {
         // Access 3.
@@ -328,7 +358,7 @@ Core::Expected<void, std::string> DrawTheLevel(Window& window)
         text = Sprintf(experienceFormat.Value(), own.experience, own.nextExperience);
     }
     SetColors(context, LineColor, LineBackground);
-    DrawFromLeft(context, x + 0x18, y + 0x50, text, Ui::WindowDrawing::BoxWidth(context, 145));
+    DrawFromLeft(context, "experience", x + 0x18, y + 0x50, text, Ui::WindowDrawing::BoxWidth(context, 145));
     {
         // Access 4: wsprintfA ([0x6b851c]) with '%s %d/%d | %s %d/%d' from .rdata, which is not the CRT's sprintf.
         // Before level 10, at 0; otherwise, +0x44 and +0x46 signed and −+0x48 and −+0x4a unsigned.
@@ -349,7 +379,7 @@ Core::Expected<void, std::string> DrawTheLevel(Window& window)
     }
     SelectFont(context, FontKind::Bold);
     SetColors(context, PointsLineColor, LineBackground);
-    DrawFromLeft(context, x + 0x18, y + 0x5f, text, Ui::WindowDrawing::BoxWidth(context, 130));
+    DrawFromLeft(context, "points", x + 0x18, y + 0x5f, text, Ui::WindowDrawing::BoxWidth(context, 130));
     SelectFont(context, FontKind::Bold);
     return {};
 }
@@ -449,7 +479,7 @@ Core::Expected<bool, std::string> DrawTheStrength(Window& window)
         text = Sprintf(strengthFormat.Value(), StatPlus(own.strength, own.word2a));
     }
     context.hud.textColors.background = Render::PackedColor{};
-    DrawCentered(context, x + 0xe, y + 0x78, text, Ui::WindowDrawing::BoxWidth(context, 70));
+    DrawCentered(context, "strength", x + 0xe, y + 0x78, text, Ui::WindowDrawing::BoxWidth(context, 70));
     SelectFont(context, FontKind::Normal);
     {
         // Access 6: it only takes the pointer to slot 0 (+0xb6c), which the magic reads.
@@ -459,7 +489,7 @@ Core::Expected<bool, std::string> DrawTheStrength(Window& window)
         own, window.heroClass, Player::HeldItemOf(context.world.Cursor()), context.ownRecordDepth, context.random);
     text = TheDamageLine(window, attack, rateFormat.Value(), damageFormat.Value());
     SetColors(context, attack.highlighted ? AddedStatColor : LineColor, LineBackground);
-    DrawFromLeft(context, x + 0x18, y + 0x8c, text, Ui::WindowDrawing::BoxWidth(context, 130));
+    DrawFromLeft(context, "damage", x + 0x18, y + 0x8c, text, Ui::WindowDrawing::BoxWidth(context, 130));
     return AllTheArmorIsWorn(window) && TheArmorIsOneSet(window);
 }
 
@@ -491,7 +521,7 @@ Core::Expected<void, std::string> DrawTheAgility(Window& window, bool fullSet)
         text = Sprintf(agilityFormat.Value(), StatPlus(own.agility, own.word2c));
     }
     context.hud.textColors.background = Render::PackedColor{};
-    DrawCentered(context, x + 0xe, y + 0xb4, text, Ui::WindowDrawing::BoxWidth(context, 70));
+    DrawCentered(context, "agility", x + 0xe, y + 0xb4, text, Ui::WindowDrawing::BoxWidth(context, 70));
     SelectFont(context, FontKind::Normal);
     // Access 11, with both lines inside.
     const auto access = OwnAccess(context);
@@ -505,12 +535,12 @@ Core::Expected<void, std::string> DrawTheAgility(Window& window, bool fullSet)
     else
         text = rate != 0 ? Sprintf(defenseFormat.Value(), defense, rate) : Sprintf(defenseFormat.Value(), defense);
     SetColors(context, LineColor, LineBackground);
-    DrawFromLeft(context, x + 0x18, y + 200, text, Ui::WindowDrawing::BoxWidth(context, 130));
+    DrawFromLeft(context, "defense", x + 0x18, y + 200, text, Ui::WindowDrawing::BoxWidth(context, 130));
     // 0x5f006f..0x5f007f: the record's class (+0xb), not the hero's; class 0 reads the magic one.
     const std::uint32_t speed =
         BaseClassOf(own.characterClass) == CharacterClass::DarkWizard ? own.magicSpeed : own.attackSpeed;
     text = Sprintf(speedFormat.Value(), speed);
-    DrawFromLeft(context, x + 0x18, y + 0xd7, text, Ui::WindowDrawing::BoxWidth(context, 130));
+    DrawFromLeft(context, "speed", x + 0x18, y + 0xd7, text, Ui::WindowDrawing::BoxWidth(context, 130));
     return {};
 }
 
@@ -585,7 +615,7 @@ Core::Expected<void, std::string> DrawTheMagic(Window& window)
             return Core::Unexpected(format.Error());
         text = Sprintf(format.Value(), min, max);
     }
-    DrawFromLeft(context, window.x + 0x18, window.y + 0x14f, text, Ui::WindowDrawing::BoxWidth(context, 130));
+    DrawFromLeft(context, "magic", window.x + 0x18, window.y + 0x14f, text, Ui::WindowDrawing::BoxWidth(context, 130));
     return {};
 }
 
@@ -634,7 +664,8 @@ Core::Expected<void, std::string> DrawTheSkillDamage(Window& window, std::uint32
     else
         line = window.y + 0x15e;
     const std::string text = Sprintf(format.Value(), percent);
-    DrawFromLeft(context, window.x + 0x18, line, text, Ui::WindowDrawing::BoxWidth(context, 130));
+    DrawFromLeft(context, line == window.y + 0x14f ? "skill_damage" : "skill_damage_low", window.x + 0x18, line, text,
+                 Ui::WindowDrawing::BoxWidth(context, 130));
     return {};
 }
 
@@ -648,14 +679,18 @@ Core::Expected<void, std::string> DrawThePointsToDistribute(Window& window)
     SelectFont(context, FontKind::Bold);
     const std::string text = Sprintf(format.Value(), static_cast<std::uint32_t>(window.own.levelUpPoints));
     SetColors(context, LevelUpColor, LevelUpBackground);
-    DrawCentered(context, window.x + 0x5f, window.y + 0x32, text, Ui::WindowDrawing::BoxWidth(context, 80));
+    DrawCentered(context, "distribute", window.x + 0x5f, window.y + 0x32, text,
+                 Ui::WindowDrawing::BoxWidth(context, 80));
     const std::int32_t buttons = window.heroClass == CharacterClass::DarkLord ? 5 : 4;
     const float left = F32(static_cast<double>(static_cast<float>(window.x)) + 125.0);
     for (std::int32_t i = 0; i < buttons; ++i)
     {
         const float top = F32(static_cast<double>(i * 60) + static_cast<double>(static_cast<float>(window.y)) + 115.0);
         const bool pressed = context.leftDown && Ui::WindowDrawing::MouseInSquare(context, left, top, 24.0f);
-        Quad(context.sprites, pressed ? 0x121 : 0x120, left, top, 24.0f, 24.0f, 0.75f, 0.75f);
+        if (Recording != nullptr)
+            Recording->pressed.push_back(pressed);
+        else
+            Quad(context.sprites, pressed ? 0x121 : 0x120, left, top, 24.0f, 24.0f, 0.75f, 0.75f);
     }
     return {};
 }
@@ -700,21 +735,21 @@ Core::Expected<void, std::string> DrawTheVitality(Window& window)
     context.hud.textColors.text = StatColor(own.word2e);
     std::string text = Sprintf(format.vitality, StatPlus(own.vitality, own.word2e));
     context.hud.textColors.background = Render::PackedColor{};
-    DrawCentered(context, x + 0xe, y + 0xf0, text, Ui::WindowDrawing::BoxWidth(context, 70));
+    DrawCentered(context, "vitality", x + 0xe, y + 0xf0, text, Ui::WindowDrawing::BoxWidth(context, 70));
     SelectFont(context, FontKind::Normal);
     text = Sprintf(format.life, static_cast<std::uint32_t>(own.life), static_cast<std::uint32_t>(own.maxLife));
     SetColors(context, LineColor, LineBackground);
-    DrawFromLeft(context, x + 0x18, y + 0x104, text, Ui::WindowDrawing::BoxWidth(context, 130));
+    DrawFromLeft(context, "life", x + 0x18, y + 0x104, text, Ui::WindowDrawing::BoxWidth(context, 130));
     SelectFont(context, FontKind::Bold);
     const std::uint32_t energy = StatPlus(own.energy, own.word30);
     context.hud.textColors.text = StatColor(own.word30);
     text = Sprintf(format.energy, energy);
     context.hud.textColors.background = Render::PackedColor{};
-    DrawCentered(context, x + 0xe, y + 300, text, Ui::WindowDrawing::BoxWidth(context, 70));
+    DrawCentered(context, "energy", x + 0xe, y + 300, text, Ui::WindowDrawing::BoxWidth(context, 70));
     SelectFont(context, FontKind::Normal);
     text = Sprintf(format.mana, static_cast<std::uint32_t>(own.mana), static_cast<std::uint32_t>(own.maxMana));
     SetColors(context, LineColor, LineBackground);
-    DrawFromLeft(context, x + 0x18, y + 0x140, text, Ui::WindowDrawing::BoxWidth(context, 130));
+    DrawFromLeft(context, "mana", x + 0x18, y + 0x140, text, Ui::WindowDrawing::BoxWidth(context, 130));
     if (window.heroClass == CharacterClass::DarkWizard || window.heroClass == CharacterClass::MagicGladiator)
     {
         if (auto magic = DrawTheMagic(window); !magic.HasValue())
@@ -737,7 +772,7 @@ Core::Expected<void, std::string> DrawTheVitality(Window& window)
     SelectFont(context, FontKind::Normal);
     text = Sprintf(format.letters, letters.Value().first, letters.Value().second);
     SetColors(context, PointsLineColor, LineBackground);
-    DrawCentered(context, x + 0x5b, y + 0x41, text, Ui::WindowDrawing::BoxWidth(context, 84));
+    DrawCentered(context, "letters", x + 0x5b, y + 0x41, text, Ui::WindowDrawing::BoxWidth(context, 84));
     return {};
 }
 
@@ -758,7 +793,7 @@ Core::Expected<void, std::string> DrawTheCommand(Window& window)
         context.hud.textColors.text = StatColor(own.word36);
     }
     const std::string text = Sprintf(format.Value(), command);
-    DrawCentered(context, window.x + 0xe, window.y + 0x168, text, Ui::WindowDrawing::BoxWidth(context, 70));
+    DrawCentered(context, "command", window.x + 0xe, window.y + 0x168, text, Ui::WindowDrawing::BoxWidth(context, 70));
     return {};
 }
 
@@ -768,7 +803,8 @@ Core::Expected<void, std::string> DrawTheCloseButton(Ui::GameHudContext& context
     context.sprites.SetColor(White);
     const float left = F32(static_cast<double>(context.hud.characterX) + 25.0);
     const float top = F32(static_cast<double>(context.hud.characterY) + 395.0);
-    Quad(context.sprites, 0x118, left, top, 24.0f, 24.0f, 0.75f, 0.75f);
+    if (Recording == nullptr)
+        Quad(context.sprites, 0x118, left, top, 24.0f, 24.0f, 0.75f, 0.75f);
     if (!Ui::WindowDrawing::MouseInSquare(context, left, top, 24.0f))
         return {};
     SelectFont(context, FontKind::Normal);
@@ -777,7 +813,18 @@ Core::Expected<void, std::string> DrawTheCloseButton(Ui::GameHudContext& context
     if (!help.HasValue())
         return Core::Unexpected(help.Error());
     // 0x554340 leaves the text white over a transparent background.
-    Ui::DrawHelp(context.sprites, context.text, Truncate(left), Truncate(top) - 13, help.Value());
+    if (Recording != nullptr)
+    {
+        // Ui::DrawHelp's effects: white, the texture on and the blend it found, with that blend's alpha test.
+        Recording->helps.push_back(Ui::SpikeHelp{.layer = Ui::SpikeCharacterLayer,
+                                                 .x = Truncate(left),
+                                                 .y = Truncate(top) - 13,
+                                                 .text = std::string(help.Value())});
+        context.sprites.SetColor(White);
+        context.sprites.SetBlend(context.sprites.Blend());
+    }
+    else
+        Ui::DrawHelp(context.sprites, context.text, Truncate(left), Truncate(top) - 13, help.Value());
     SetColors(context, Render::PackedColor{0xffffffffu}, Render::PackedColor{});
     return {};
 }
@@ -812,6 +859,30 @@ Core::Expected<void, std::string> DrawTheCharacterWindow(Ui::GameHudContext& con
         .context = context, .own = world.OwnCharacter(), .hero = hero, .heroClass = BaseClassOf(hero.characterClass)};
     context.hud.characterX = window.x;
     context.hud.characterY = window.y;
+    // Spike: recorded for the RmlUi window, which draws at this point of the 2D.
+    struct RecordingScope
+    {
+        explicit RecordingScope(Ui::GameHudContext& on)
+        {
+            if (!Ui::SpikeShows("character"))
+                return;
+            Ui::SpikeCharacter& record = Ui::SpikeCharacterNow();
+            record = Ui::SpikeCharacter{};
+            Recording = &record;
+            on.sprites.Mark(Ui::SpikeCharacterLayer);
+        }
+        RecordingScope(const RecordingScope&) = delete;
+        RecordingScope& operator=(const RecordingScope&) = delete;
+        ~RecordingScope()
+        {
+            Recording = nullptr;
+        }
+    } const recording(context);
+    if (Recording != nullptr)
+    {
+        Recording->x = window.x;
+        Recording->y = window.y;
+    }
     if (auto header = DrawTheHeader(window); !header.HasValue())
         return header;
     if (auto level = DrawTheLevel(window); !level.HasValue())

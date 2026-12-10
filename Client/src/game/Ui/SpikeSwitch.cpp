@@ -19,4 +19,10 @@ SpikeInventory& SpikeInventoryNow()
     static SpikeInventory inventory;
     return inventory;
 }
+
+SpikeCharacter& SpikeCharacterNow()
+{
+    static SpikeCharacter character;
+    return character;
+}
 } // namespace Client::Ui

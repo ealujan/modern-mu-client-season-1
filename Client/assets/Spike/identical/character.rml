@@ -1,0 +1,56 @@
+<rml>
+<head>
+    <title>character</title>
+    <link type="text/rcss" href="identical.rcss"/>
+</head>
+<!-- 18. The character window (0x5ee2e0), on the right canvas: every place, box and order is the ported drawing's, from
+     the window's corner; the texts, their fonts and colors are what the game computes (Ui::SpikeCharacter). A "box" line
+     is centered in that many reference columns (0x467060 mode 2), a "clip" line starts at its left and shows the end of a
+     wider text (mode 1). -->
+<body data-model="character">
+<div data-style-left="x" data-style-top="y">
+    <!-- Item_Back01 and Item_Back02, opaque. -->
+    <mu-img src="slot:0x104:opaque" uv="0 0 0.7421875 1" style="left: 0dp; top: 0dp; width: 190dp; height: 256dp;"></mu-img>
+    <mu-img src="slot:0x105:opaque" uv="0 0 0.7421875 0.69140625" style="left: 0dp; top: 256dp; width: 190dp; height: 177dp;"></mu-img>
+    <mu-text data-if="name.shown" box="120" data-attr-text="name.text" data-attr-font="name.font" data-attr-text-color="name.color" data-attr-background="name.background" data-attr-tint="name.tint" style="left: 35dp; top: 12dp;"></mu-text>
+    <mu-text data-if="class_line.shown" box="150" data-attr-text="class_line.text" data-attr-font="class_line.font" data-attr-text-color="class_line.color" data-attr-background="class_line.background" data-attr-tint="class_line.tint" style="left: 22dp; top: 22dp;"></mu-text>
+    <mu-text data-if="server_line.shown" box="150" data-attr-text="server_line.text" data-attr-font="server_line.font" data-attr-text-color="server_line.color" data-attr-background="server_line.background" data-attr-tint="server_line.tint" style="left: 22dp; top: 22dp;"></mu-text>
+    <!-- The stats' backgrounds, every 60: one per stat and one more. -->
+    <mu-img src="slot:0xf5:alpha" uv="0 0 0.5859375 0.65625" style="left: 13dp; top: 56dp; width: 75dp; height: 21dp;"></mu-img>
+    <mu-img src="slot:0xf5:alpha" uv="0 0 0.5859375 0.65625" style="left: 13dp; top: 116dp; width: 75dp; height: 21dp;"></mu-img>
+    <mu-img src="slot:0xf5:alpha" uv="0 0 0.5859375 0.65625" style="left: 13dp; top: 176dp; width: 75dp; height: 21dp;"></mu-img>
+    <mu-img src="slot:0xf5:alpha" uv="0 0 0.5859375 0.65625" style="left: 13dp; top: 236dp; width: 75dp; height: 21dp;"></mu-img>
+    <mu-img src="slot:0xf5:alpha" uv="0 0 0.5859375 0.65625" style="left: 13dp; top: 296dp; width: 75dp; height: 21dp;"></mu-img>
+    <mu-img data-if="lord" src="slot:0xf5:alpha" uv="0 0 0.5859375 0.65625" style="left: 13dp; top: 356dp; width: 75dp; height: 21dp;"></mu-img>
+    <mu-text data-if="level.shown" box="82" data-attr-text="level.text" data-attr-font="level.font" data-attr-text-color="level.color" data-attr-background="level.background" data-attr-tint="level.tint" style="left: 14dp; top: 60dp;"></mu-text>
+    <mu-text data-if="experience.shown" clip="145" data-attr-text="experience.text" data-attr-font="experience.font" data-attr-text-color="experience.color" data-attr-background="experience.background" data-attr-tint="experience.tint" style="left: 24dp; top: 80dp;"></mu-text>
+    <mu-text data-if="points.shown" clip="130" data-attr-text="points.text" data-attr-font="points.font" data-attr-text-color="points.color" data-attr-background="points.background" data-attr-tint="points.tint" style="left: 24dp; top: 95dp;"></mu-text>
+    <mu-text data-if="strength.shown" box="70" data-attr-text="strength.text" data-attr-font="strength.font" data-attr-text-color="strength.color" data-attr-background="strength.background" data-attr-tint="strength.tint" style="left: 14dp; top: 120dp;"></mu-text>
+    <mu-text data-if="damage.shown" clip="130" data-attr-text="damage.text" data-attr-font="damage.font" data-attr-text-color="damage.color" data-attr-background="damage.background" data-attr-tint="damage.tint" style="left: 24dp; top: 140dp;"></mu-text>
+    <mu-text data-if="agility.shown" box="70" data-attr-text="agility.text" data-attr-font="agility.font" data-attr-text-color="agility.color" data-attr-background="agility.background" data-attr-tint="agility.tint" style="left: 14dp; top: 180dp;"></mu-text>
+    <mu-text data-if="defense.shown" clip="130" data-attr-text="defense.text" data-attr-font="defense.font" data-attr-text-color="defense.color" data-attr-background="defense.background" data-attr-tint="defense.tint" style="left: 24dp; top: 200dp;"></mu-text>
+    <mu-text data-if="speed.shown" clip="130" data-attr-text="speed.text" data-attr-font="speed.font" data-attr-text-color="speed.color" data-attr-background="speed.background" data-attr-tint="speed.tint" style="left: 24dp; top: 215dp;"></mu-text>
+    <mu-text data-if="vitality.shown" box="70" data-attr-text="vitality.text" data-attr-font="vitality.font" data-attr-text-color="vitality.color" data-attr-background="vitality.background" data-attr-tint="vitality.tint" style="left: 14dp; top: 240dp;"></mu-text>
+    <mu-text data-if="life.shown" clip="130" data-attr-text="life.text" data-attr-font="life.font" data-attr-text-color="life.color" data-attr-background="life.background" data-attr-tint="life.tint" style="left: 24dp; top: 260dp;"></mu-text>
+    <mu-text data-if="energy.shown" box="70" data-attr-text="energy.text" data-attr-font="energy.font" data-attr-text-color="energy.color" data-attr-background="energy.background" data-attr-tint="energy.tint" style="left: 14dp; top: 300dp;"></mu-text>
+    <mu-text data-if="mana.shown" clip="130" data-attr-text="mana.text" data-attr-font="mana.font" data-attr-text-color="mana.color" data-attr-background="mana.background" data-attr-tint="mana.tint" style="left: 24dp; top: 320dp;"></mu-text>
+    <mu-text data-if="magic.shown" clip="130" data-attr-text="magic.text" data-attr-font="magic.font" data-attr-text-color="magic.color" data-attr-background="magic.background" data-attr-tint="magic.tint" style="left: 24dp; top: 335dp;"></mu-text>
+    <mu-text data-if="skill_damage.shown" clip="130" data-attr-text="skill_damage.text" data-attr-font="skill_damage.font" data-attr-text-color="skill_damage.color" data-attr-background="skill_damage.background" data-attr-tint="skill_damage.tint" style="left: 24dp; top: 335dp;"></mu-text>
+    <mu-text data-if="skill_damage_low.shown" clip="130" data-attr-text="skill_damage_low.text" data-attr-font="skill_damage_low.font" data-attr-text-color="skill_damage_low.color" data-attr-background="skill_damage_low.background" data-attr-tint="skill_damage_low.tint" style="left: 24dp; top: 350dp;"></mu-text>
+    <mu-text data-if="distribute.shown" box="80" data-attr-text="distribute.text" data-attr-font="distribute.font" data-attr-text-color="distribute.color" data-attr-background="distribute.background" data-attr-tint="distribute.tint" style="left: 95dp; top: 50dp;"></mu-text>
+    <!-- One button per stat with points to distribute, pressed with the button down over it. -->
+    <div data-for="b : buttons" data-style-top="b.top" style="left: 125dp;">
+        <mu-img data-attr-src="b.src" uv="0 0 0.75 0.75" style="left: 0dp; top: 0dp; width: 24dp; height: 24dp;"></mu-img>
+    </div>
+    <mu-text data-if="letters.shown" box="84" data-attr-text="letters.text" data-attr-font="letters.font" data-attr-text-color="letters.color" data-attr-background="letters.background" data-attr-tint="letters.tint" style="left: 91dp; top: 65dp;"></mu-text>
+    <mu-text data-if="command.shown" box="70" data-attr-text="command.text" data-attr-font="command.font" data-attr-text-color="command.color" data-attr-background="command.background" data-attr-tint="command.tint" style="left: 14dp; top: 360dp;"></mu-text>
+    <!-- The close button. -->
+    <mu-img src="slot:0x118:alpha" uv="0 0 0.75 0.75" style="left: 25dp; top: 395dp; width: 24dp; height: 24dp;"></mu-img>
+</div>
+<div data-for="h : helps">
+    <mu-rect data-for="r : h.rects" data-style-left="r.left" data-style-top="r.top" data-style-width="r.width"
+             data-style-height="r.height" data-attr-color="r.color"></mu-rect>
+    <mu-text font="normal" mode="alpha-notest" data-style-left="h.x" data-style-top="h.y" data-attr-text="h.text"></mu-text>
+</div>
+</body>
+</rml>
