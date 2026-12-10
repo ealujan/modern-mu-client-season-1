@@ -13,6 +13,7 @@
 #include "Render/Frame/SceneCanvas.h"
 #include "Render/Frame/SceneText.h"
 #include "Render/Gl/GlBackend.h"
+#include "Render/Gl/GlConventions.h"
 #include "Render/Gpu/GpuBackend.h"
 #include "Render/Gpu/GpuDevice.h"
 #include "Render/IRenderBackend.h"
@@ -361,6 +362,21 @@ void ParityTargets::OpenFrames(Render::Frame::RasterizerFactory fonts)
     ASSERT_TRUE(gpu.HasValue()) << "SDL GPU: " << gpu.Error();
     m_glFrame = &gl.Value().frame;
     m_gpuFrame = &gpu.Value().frame;
+}
+
+void ParityTargets::RequireVulkanConventions()
+{
+    if (Render::Gl::UsesVulkanConventions(*m_glWindow->Gl()))
+    {
+        return;
+    }
+    constexpr const char* Reason = "el OpenGL no tiene glClipControl (GL 4.5 o GL_ARB_clip_control) y dibuja con las "
+                                   "convenciones de GL, no con las de Vulkan (ADR 0034)";
+    if (IsGlRequiredHere())
+    {
+        FAIL() << RequireGlVariable << "=1 y " << Reason;
+    }
+    GTEST_SKIP() << Reason << ": test salteado; con " << RequireGlVariable << "=1 falla";
 }
 
 Core::Expected<void, std::string> ParityTargets::Load(std::span<const Data::Textures::LoadedTexture> textures)

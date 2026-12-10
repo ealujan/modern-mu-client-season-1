@@ -99,6 +99,12 @@ protected:
         {
             return;
         }
+        // Exact parity needs OpenGL on Vulkan's conventions: without them, edge pixels differ by up to 255 levels.
+        m_targets->RequireVulkanConventions();
+        if (IsSkipped() || HasFatalFailure())
+        {
+            return;
+        }
         const RunPictures openGl = PicturesOf(m_targets->OpenGl(), m_targets->OpenGlFrame(), script, screen, frames);
         const RunPictures sdlGpu = PicturesOf(m_targets->SdlGpu(), m_targets->SdlGpuFrame(), script, screen, frames);
         for (const int frame : frames)
