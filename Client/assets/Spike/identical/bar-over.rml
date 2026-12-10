@@ -20,10 +20,10 @@
     <mu-img data-if="inventory_open" src="slot:0xee:alpha" rect="0 0 24 24" style="left: 410dp; top: 452dp; width: 24dp; height: 24dp;"/>
     <mu-img data-if="commands_open" src="slot:0x65c:alpha" rect="0 0 53 19" style="left: 6dp; top: 435dp; width: 53dp; height: 19dp;"/>
     <mu-img data-if="guild_open" src="slot:0xfa:alpha" rect="0 0 52 18" style="left: 582dp; top: 459dp; width: 52dp; height: 18dp;"/>
-    <div data-for="d : cell_x" class="digit-place" style="top: 462dp;" data-style-left="d.left"><mu-img src="slot:1:alpha" class="digit small cell-color" data-attr-rect="d.u + ' 0 16 16'"/></div>
-    <div data-for="d : cell_y" class="digit-place" style="top: 462dp;" data-style-left="d.left"><mu-img src="slot:1:alpha" class="digit small cell-color" data-attr-rect="d.u + ' 0 16 16'"/></div>
-    <div data-for="d : life_digits" class="digit-place" style="top: 467dp;" data-style-left="d.left"><mu-img src="slot:1:alpha" class="digit number-color" data-attr-rect="d.u + ' 0 16 16'"/></div>
-    <div data-for="d : mana_digits" class="digit-place" style="top: 467dp;" data-style-left="d.left"><mu-img src="slot:1:alpha" class="digit number-color" data-attr-rect="d.u + ' 0 16 16'"/></div>
-    <div data-for="d : quick_digits" class="digit-place" style="top: 447dp;" data-style-left="d.left"><mu-img src="slot:1:alpha" class="digit number-color" data-attr-rect="d.u + ' 0 16 16'"/></div>
+    <div data-for="d : cell_x" class="digit-place" style="top: 462dp;" data-style-left="d.left"><mu-img src="slot:1:alpha" class="digit small" tint="0.6 0.6 0.6" data-attr-rect="d.u + ' 0 16 16'"/></div>
+    <div data-for="d : cell_y" class="digit-place" style="top: 462dp;" data-style-left="d.left"><mu-img src="slot:1:alpha" class="digit small" tint="0.6 0.6 0.6" data-attr-rect="d.u + ' 0 16 16'"/></div>
+    <div data-for="d : life_digits" class="digit-place" style="top: 467dp;" data-style-left="d.left"><mu-img src="slot:1:alpha" class="digit" tint="1 0.95 0.75" data-attr-rect="d.u + ' 0 16 16'"/></div>
+    <div data-for="d : mana_digits" class="digit-place" style="top: 467dp;" data-style-left="d.left"><mu-img src="slot:1:alpha" class="digit" tint="1 0.95 0.75" data-attr-rect="d.u + ' 0 16 16'"/></div>
+    <div data-for="d : quick_digits" class="digit-place" style="top: 447dp;" data-style-left="d.left"><mu-img src="slot:1:alpha" class="digit" tint="1 0.95 0.75" data-attr-rect="d.u + ' 0 16 16'"/></div>
 </body>
 </rml>

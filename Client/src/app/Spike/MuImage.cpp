@@ -82,7 +82,7 @@ void MuImage::ReadRect()
 void MuImage::OnAttributeChange(const Rml::ElementAttributes& changed)
 {
     Rml::Element::OnAttributeChange(changed);
-    if (changed.find("src") != changed.end())
+    if (changed.find("src") != changed.end() || changed.find("tint") != changed.end())
         m_textureDirty = true;
     if (changed.find("rect") != changed.end())
     {
@@ -106,8 +106,17 @@ void MuImage::OnRender()
     if (m_textureDirty)
     {
         const Rml::ElementDocument* document = GetOwnerDocument();
-        m_texture = render->LoadTexture(GetAttribute<Rml::String>("src", ""),
-                                        document != nullptr ? document->GetSourceURL() : Rml::String());
+        // A tint goes to the renderer with the slot (slot:<n>:<blend>:<r>,<g>,<b>): its floats, as the ported glColor.
+        Rml::String source = GetAttribute<Rml::String>("src", "");
+        Rml::String tint = GetAttribute<Rml::String>("tint", "");
+        m_tinted = !tint.empty();
+        if (m_tinted)
+        {
+            for (char& c : tint)
+                c = c == ' ' ? ',' : c;
+            source += ":" + tint;
+        }
+        m_texture = render->LoadTexture(source, document != nullptr ? document->GetSourceURL() : Rml::String());
         m_textureDirty = false;
         m_geometryDirty = true;
     }
@@ -141,7 +150,8 @@ void MuImage::OnRender()
         const float top = static_cast<float>(topInTheStack) + shift.y;
         const float bottom = static_cast<float>(topInTheStack - static_cast<double>(height)) + shift.y;
         const Rml::ComputedValues& computed = GetComputedValues();
-        const Rml::ColourbPremultiplied colour = computed.image_color().ToPremultiplied(computed.opacity());
+        const Rml::ColourbPremultiplied colour = m_tinted ? Rml::ColourbPremultiplied(255, 255, 255, 255)
+                                                          : computed.image_color().ToPremultiplied(computed.opacity());
         Rml::Mesh mesh;
         mesh.vertices = {Rml::Vertex{{left, top}, colour, {topLeft.x, topLeft.y}},
                          Rml::Vertex{{left, bottom}, colour, {topLeft.x, bottomRight.y}},

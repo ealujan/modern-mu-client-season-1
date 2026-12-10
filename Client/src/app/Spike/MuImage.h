@@ -31,6 +31,7 @@ private:
 
     Rml::Texture m_texture;
     bool m_textureDirty = true;
+    bool m_tinted = false;
     Rml::Rectanglef m_rect;
     bool m_hasRect = false;
     Rml::Geometry m_geometry;

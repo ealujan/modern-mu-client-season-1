@@ -60,7 +60,7 @@ struct Digit
 };
 
 // An orb as 0x5a9840 draws it: the top, the height (which subtracts the v and not the pixels, like the original) and
-// the texture rows from `row`, `rows` of them.
+// the texture's rect: always 48 rows (dv 0.75), from row v · 64, so the quad runs past the screen's bottom.
 struct Orb
 {
     Rml::String top;
@@ -127,7 +127,7 @@ std::vector<Digit> DigitsOf(float x, int number, float width)
     return digits;
 }
 
-// 0x5a9840's orb for `missing` (0 full, 1 empty): the texture's 48 rows of 64 from missing · 48 down.
+// 0x5a9840's orb for `missing` (0 full, 1 empty): 48 rows of the 64 texture from missing · 48 · 64 / 64 down.
 Orb OrbOf(float missing)
 {
     if (std::isnan(missing))
@@ -136,7 +136,7 @@ Orb OrbOf(float missing)
     const float v = F32(pixels * 0.015625);
     return Orb{.top = Exact(F32(pixels + 432.0), "dp"),
                .height = Exact(F32(48.0 - static_cast<double>(v)), "dp"),
-               .rect = "0 " + Exact(v * 64.0f) + " 53 " + Exact(48.0f - v * 64.0f),
+               .rect = "0 " + Exact(v * 64.0f) + " 53 48",
                .shown = true};
 }
 

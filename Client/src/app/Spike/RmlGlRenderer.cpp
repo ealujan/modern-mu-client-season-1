@@ -41,17 +41,19 @@ void main()
 )";
 
 // RmlUi's: the vertex color and the texel are both premultiplied, so their product is too. The game's textures: the
-// ported 2D's shader (Render/Gl/Shaders.h), texel times color and, with the alpha blend, glAlphaFunc(GL_GREATER, 0.25).
+// ported 2D's shader (Render/Gl/Shaders.h), texel times color and, with the alpha blend, glAlphaFunc(GL_GREATER, 0.25);
+// a slot's tint (its float glColor, which a vertex's bytes cannot hold) comes as uTint, with a white vertex.
 constexpr const char* FragmentShader = R"(#version 330 core
 in vec4 vColor;
 in vec2 vUv;
 uniform sampler2D uTexture;
 uniform int uTextured;
 uniform int uAlphaTest;
+uniform vec4 uTint;
 out vec4 outColor;
 void main()
 {
-    vec4 color = uTextured != 0 ? vColor * texture(uTexture, vUv) : vColor;
+    vec4 color = uTextured != 0 ? vColor * texture(uTexture, vUv) * uTint : vColor;
     if (uAlphaTest != 0 && color.a <= 0.25)
         discard;
     outColor = color;
@@ -88,6 +90,7 @@ struct RmlGlRenderer::Texture
     GLuint name = 0;
     std::optional<Render::TextureSlot> slot;
     Blend blend = Blend::Premultiplied;
+    std::array<float, 4> tint{1.0f, 1.0f, 1.0f, 1.0f};
 };
 
 // Every piece of GL state the spike touches, as the client left it.
@@ -241,6 +244,7 @@ bool RmlGlRenderer::BuildProgram()
     m_samplerLocation = m_gl.getUniformLocation(m_program, "uTexture");
     m_texturedLocation = m_gl.getUniformLocation(m_program, "uTextured");
     m_alphaTestLocation = m_gl.getUniformLocation(m_program, "uAlphaTest");
+    m_tintLocation = m_gl.getUniformLocation(m_program, "uTint");
     return true;
 }
 
@@ -289,6 +293,7 @@ void RmlGlRenderer::BeginFrame(int width, int height)
              0.0f,
              1.0f};
     m_yUpNow = -1;
+    m_tintNow = {-1.0f, -1.0f, -1.0f, -1.0f};
     m_gl.uniform1i(m_samplerLocation, 0);
     m_gl.activeTexture(GL_TEXTURE0);
 }
@@ -365,9 +370,11 @@ void RmlGlRenderer::RenderGeometry(Rml::CompiledGeometryHandle handle, Rml::Vect
     const auto* entry = reinterpret_cast<const Texture*>(texture);
     GLuint name = 0;
     Blend blend = Blend::Premultiplied;
+    std::array<float, 4> tint{1.0f, 1.0f, 1.0f, 1.0f};
     if (entry != nullptr)
     {
         blend = entry->blend;
+        tint = entry->tint;
         name = entry->name;
         if (entry->slot)
         {
@@ -395,6 +402,11 @@ void RmlGlRenderer::RenderGeometry(Rml::CompiledGeometryHandle handle, Rml::Vect
     {
         m_boundTexture = name;
         m_gl.bindTexture(GL_TEXTURE_2D, m_boundTexture);
+    }
+    if (tint != m_tintNow)
+    {
+        m_gl.uniform4f(m_tintLocation, tint[0], tint[1], tint[2], tint[3]);
+        m_tintNow = tint;
     }
     const int alphaTest = blend == Blend::Alpha ? 1 : 0;
     if (alphaTest != m_alphaTestNow)
@@ -479,10 +491,18 @@ Rml::TextureHandle RmlGlRenderer::LoadTexture(Rml::Vector2i& textureDimensions, 
     const std::string_view name = std::string_view(source).substr(source.find_last_of('/') + 1);
     if (name.starts_with(SlotPrefix))
     {
+        // slot:<number>[:<alpha|opaque|additive>[:<r>,<g>,<b>]]
         const std::string_view rest = name.substr(SlotPrefix.size());
         const std::size_t colon = rest.find(':');
         const std::string number(rest.substr(0, colon));
-        const std::string_view mode = colon == std::string_view::npos ? "alpha" : rest.substr(colon + 1);
+        std::string_view mode = colon == std::string_view::npos ? "alpha" : rest.substr(colon + 1);
+        std::array<float, 4> tint{1.0f, 1.0f, 1.0f, 1.0f};
+        if (const std::size_t tintColon = mode.find(':'); tintColon != std::string_view::npos)
+        {
+            const std::string channels(mode.substr(tintColon + 1));
+            mode = mode.substr(0, tintColon);
+            std::sscanf(channels.c_str(), "%f,%f,%f", &tint[0], &tint[1], &tint[2]);
+        }
         const auto slot = static_cast<std::uint16_t>(std::strtoul(number.c_str(), nullptr, 0));
         const Render::Gl::GlTexture* game = m_textures.Find(Render::TextureSlot{slot});
         if (game == nullptr)
@@ -493,7 +513,7 @@ Rml::TextureHandle RmlGlRenderer::LoadTexture(Rml::Vector2i& textureDimensions, 
         textureDimensions = Rml::Vector2i(game->Width(), game->Height());
         const Blend blend = mode == "opaque" ? Blend::Opaque : (mode == "additive" ? Blend::Additive : Blend::Alpha);
         return reinterpret_cast<Rml::TextureHandle>(
-            new Texture{.name = 0, .slot = Render::TextureSlot{slot}, .blend = blend});
+            new Texture{.name = 0, .slot = Render::TextureSlot{slot}, .blend = blend, .tint = tint});
     }
     int width = 0;
     int height = 0;

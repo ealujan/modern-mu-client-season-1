@@ -30,11 +30,6 @@ mu-img, div
     height: 9dp;
 }
 
-/* The colors of the ported glColor, as GL rounds them to the framebuffer's 8 bits. */
-.number-color { image-color: rgb(255, 242, 191); }  /* NumberColor (1, 0.95, 0.75) */
-.cell-color { image-color: rgb(153, 153, 153); }    /* (0.6, 0.6, 0.6) */
-.phase-color { image-color: rgb(232, 207, 153); }   /* (0.91, 0.81, 0.6) */
-
 /* A digit's place: data-for repeats it, and the digit's image sits at its corner. */
 div.digit-place
 {

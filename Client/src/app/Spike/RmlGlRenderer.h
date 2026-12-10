@@ -83,6 +83,8 @@ private:
     int m_alphaTestNow = -1;
     int m_blendNow = -1;
     int m_yUpNow = -1;
+    int m_tintLocation = -1;
+    std::array<float, 4> m_tintNow{};
     int m_alphaTestLocation = -1;
     // RmlUi's projection (y down) and the ported 2D's (glm::ortho(0, W, 0, H), y up) for the game slots' geometry.
     std::array<float, 16> m_yDown{};

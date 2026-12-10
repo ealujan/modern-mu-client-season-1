@@ -22,6 +22,10 @@ settle="${SETTLE:-8}"
 enter_steps="${ENTER_STEPS:-120}"
 sizes="${SIZES:-1024x768 1920x1080}"
 catalog="${CATALOG:-}"
+# KEYS: keys pressed once in the world, in order (c i p d g open the character, inventory, party, commands and guild
+# windows); DRAGONS: the [Video] BarDragons option (auto, shown or hidden).
+keys_pressed="${KEYS:-}"
+dragons="${DRAGONS:-auto}"
 start_x="${START_X:-133}"
 start_y="${START_Y:-127}"
 
@@ -59,7 +63,7 @@ run() { # mode (ported|rmlui), width, height, number
     [ -n "$catalog" ] && server_args+=(catalogo)
     "$bin/GodotMuFakeServer" "${server_args[@]}" > "$log/server.log" 2>&1 &
     pids+=($!)
-    printf '[Video]\nFontFile = "%s"\n' "$font" > "$log/client.ini"
+    printf '[Video]\nFontFile = "%s"\nBarDragons = %s\n' "$font" "$dragons" > "$log/client.ini"
     local spike=()
     [ "$mode" = rmlui ] && spike=(MURET_SPIKE_RMLUI=bar "MURET_SPIKE_DIR=$spike_dir")
     env "${spike[@]}" MURET_SPIKE_SEED=1234 MURET_SPIKE_AUTOENTER="$enter_steps" MU_CLIENT_ACCOUNT=muret MU_CLIENT_PASSWORD=muret \
@@ -68,9 +72,15 @@ run() { # mode (ported|rmlui), width, height, number
     pids+=($!)
     wait_for "$log/server.log" "entering Lorencia" 120 || { tail -30 "$log/main.log"; cat "$log/server.log"; return 1; }
     sleep "$settle"
-    # The pointer in the sky, over nothing that answers it.
+    # The pointer in the sky, over nothing that answers it (and in the window, so the keys reach it).
     xdotool mousemove "$((width / 2))" "$((height / 5))"
     sleep 1
+    for pressed in $keys_pressed; do
+        xdotool keydown "$pressed"
+        sleep 0.2
+        xdotool keyup "$pressed"
+        sleep 1.2
+    done
     grab "$out/$tag-a.png" "$width" "$height"
     sleep 1
     grab "$out/$tag-b.png" "$width" "$height"
