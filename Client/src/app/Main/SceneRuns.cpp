@@ -21,12 +21,10 @@
 #include "Main/WindowLoop.h"
 #include "Network/IObfuscation.h"
 #include "Platform/Sdl/Clipboard.h"
-#include "Platform/Sdl/GlLoader.h"
 #include "Platform/Sdl/LocalTime.h"
 #include "Platform/Sdl/Window.h"
-#include "Render/Gl/GlFrameTarget.h"
-#include "Render/Gl/GlScreenReader.h"
-#include "Render/Gl/TextureTable.h"
+#include "Render/Frame/FrameCounts.h"
+#include "Render/IRenderBackend.h"
 #include "Scenes/StageProfile.h"
 #include "Scenes/TestScene.h"
 
@@ -64,25 +62,20 @@ App::GameClientOptions OptionsOf(const App::ClientConfig& config, Diagnostics::I
 }
 
 // The game's second --stats line: per presented frame, the draw (Render, with the swap) and the swap's share, and what
-// the frame target sent to GL.
+// the frame target sent to the backend.
 class DrawCostMeter
 {
 public:
-    void AddSwap(Core::Duration time)
-    {
-        m_swap += time;
-    }
-
     [[nodiscard]] Scenes::StageProfile& Stages()
     {
         return m_stages;
     }
 
-    void Print(const App::FrameStats& stats, const Render::Gl::GlFrameCounts& counts)
+    void Print(const App::FrameStats& stats, const Render::Frame::FrameCounts& counts)
     {
         const std::uint64_t draws = stats.draws - std::exchange(m_draws, stats.draws);
         const Core::Duration drawTime = stats.drawTime - std::exchange(m_drawTime, stats.drawTime);
-        const Core::Duration swap = std::exchange(m_swap, Core::Duration::zero());
+        const Core::Duration swap = counts.presentTime;
         const std::uint64_t presented = counts.frames;
         if (draws == 0 || presented == 0)
         {
@@ -126,60 +119,42 @@ private:
     Scenes::StageProfile m_stages;
     std::uint64_t m_draws = 0;
     Core::Duration m_drawTime{};
-    Core::Duration m_swap{};
 };
 
 // After Start: the loop with text input while the scene asks for it, and the exit code of what stopped it.
 int RunTheClient(App::GameClient& client, const App::Startup& startup, Platform::Sdl::Window& window,
-                 Core::IClock& clock, Input::InputState& input, Core::Log& log, Render::Gl::GlFrameTarget& frame,
+                 Render::IRenderBackend& backend, Core::IClock& clock, Input::InputState& input, Core::Log& log,
                  DrawCostMeter& cost)
 {
-    App::GameLoop loop{clock, client.Loop(), LoopMaxFps(startup.config, window, log), &log};
+    App::GameLoop loop{clock, client.Loop(), LoopMaxFps(startup.config, backend.VSync(), log), &log};
     loop.SetDisplayInterval(window.RefreshInterval());
     TextInputFollower textInput(window, log);
     const auto afterFrame = [&textInput, &client] { textInput.Follow(client.WantsTextInput()); };
     const App::FrameStats stats = RunWindowLoop(
-        window, clock, loop, input, startup.commandLine, log, [&client] { return client.Exit().has_value(); },
-        afterFrame, [&frame, &cost](const App::FrameStats& drawn) { cost.Print(drawn, frame.TakeCounts()); });
+        window, backend, clock, loop, input, startup.commandLine, log, [&client] { return client.Exit().has_value(); },
+        afterFrame, [&backend, &cost](const App::FrameStats& drawn) { cost.Print(drawn, backend.TakeCounts()); });
     // Off on every exit from the loop: the window, --frames, the failing scene, the OK or the GameServer's order.
     textInput.Follow(false);
     PrintFrames(stats);
     return App::ExitCodeOf(
         client.Exit(), [&window](const std::string& message) { return window.ShowErrorMessage(message); }, log);
 }
-
-void Present(Platform::Sdl::Window& window, const Scenes::TestScene::Color& color)
-{
-    const Platform::Sdl::GlFunctions& gl = *window.Gl();
-    gl.clearColor(color.red, color.green, color.blue, 1.0f);
-    gl.clear(GL_COLOR_BUFFER_BIT);
-    window.Swap();
-}
 } // namespace
 
 int RunScenes(const App::Startup& startup, const App::SceneStartup& scenes, Platform::Sdl::Window& window,
-              Core::IClock& clock, Core::Log& log, Diagnostics::ICrashReporter* crashReporter)
+              Render::IRenderBackend& backend, Core::IClock& clock, Core::Log& log,
+              Diagnostics::ICrashReporter* crashReporter)
 {
-    Render::Gl::TextureTable textures(*window.Gl());
     DrawCostMeter cost;
-    const auto swap = [&window, &clock, &cost]
+    auto frames = backend.OpenFrames(App::FontFactory(startup.config, scenes.fonts));
+    if (!frames.HasValue())
     {
-        const Core::Duration start = clock.Now();
-        window.Swap();
-        cost.AddSwap(clock.Now() - start);
-    };
-    auto frame = Render::Gl::GlFrameTarget::Create(
-        *window.Gl(), textures, App::FontFactory(startup.config, scenes.fonts),
-        [&window] { return window.PixelSize(); }, swap, log);
-    if (!frame.HasValue())
-    {
-        log.Error("{}", frame.Error());
+        log.Error("{}", frames.Error());
         return EXIT_FAILURE;
     }
     Input::InputState input;
     const std::unique_ptr<Audio::Sdl::SdlAudio> audio = OpenAudio(startup.config, log);
     Platform::Sdl::Clipboard clipboard;
-    Render::Gl::GlScreenReader screenReader(*window.Gl());
     // The server's packet shape is chosen when building (MU_XOR_REMAP); it outlives the connection.
     const std::unique_ptr<const Network::IObfuscation> obfuscation = App::MakeObfuscation();
     std::optional<HostDevices> host;
@@ -190,10 +165,10 @@ int RunScenes(const App::Startup& startup, const App::SceneStartup& scenes, Plat
         server.emplace(ServerOf(*startup.server, *host, *obfuscation));
     }
     App::GameClient client(scenes.data,
-                           App::GameClientDevices{.frame = *frame.Value(),
-                                                  .textures = textures,
-                                                  .textMeasure = frame.Value()->TextMeasure(),
-                                                  .screenReader = screenReader,
+                           App::GameClientDevices{.frame = frames.Value().frame,
+                                                  .textures = backend.Textures(),
+                                                  .textMeasure = frames.Value().textMeasure,
+                                                  .screenReader = backend.ScreenReader(),
                                                   .clock = clock,
                                                   .log = log,
                                                   .input = input,
@@ -213,15 +188,17 @@ int RunScenes(const App::Startup& startup, const App::SceneStartup& scenes, Plat
     {
         return EXIT_FAILURE;
     }
-    return RunTheClient(client, startup, window, clock, input, log, *frame.Value(), cost);
+    return RunTheClient(client, startup, window, backend, clock, input, log, cost);
 }
 
-int RunTheTestScene(const App::Startup& startup, Platform::Sdl::Window& window, Core::IClock& clock, Core::Log& log)
+int RunTheTestScene(const App::Startup& startup, Platform::Sdl::Window& window, Render::IRenderBackend& backend,
+                    Core::IClock& clock, Core::Log& log)
 {
-    Scenes::TestScene scene{[&window](const Scenes::TestScene::Color& color) { Present(window, color); }};
-    App::GameLoop loop{clock, scene, LoopMaxFps(startup.config, window, log)};
+    Scenes::TestScene scene{[&backend](const Scenes::TestScene::Color& color)
+                            { backend.PresentColor({color.red, color.green, color.blue}); }};
+    App::GameLoop loop{clock, scene, LoopMaxFps(startup.config, backend.VSync(), log)};
     Input::InputState input;
-    PrintFrames(RunWindowLoop(window, clock, loop, input, startup.commandLine, log));
+    PrintFrames(RunWindowLoop(window, backend, clock, loop, input, startup.commandLine, log));
     return EXIT_SUCCESS;
 }
 } // namespace Client::Main

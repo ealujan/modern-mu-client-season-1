@@ -8,11 +8,13 @@
 #include "FrontEnd/Credentials.h"
 #include "Main/FontSearch.h"
 #include "Main/HostDevices.h"
+#include "Main/RenderBackends.h"
 #include "Main/SceneRuns.h"
 #include "Main/Window.h"
 #include "Network/SocketApi.h"
 #include "Platform/Sdl/BasePath.h"
 #include "Platform/Sdl/SdlClock.h"
+#include "Render/IRenderBackend.h"
 
 #include <cstdio>
 #include <cstddef>
@@ -20,6 +22,7 @@
 #include <memory>
 #include <optional>
 #include <span>
+#include <string>
 #include <string_view>
 #include <utility>
 
@@ -42,6 +45,25 @@ namespace Platform = Client::Platform;
 #error "MU_VERSION la define el CMake de Main"
 #endif
 constexpr std::string_view Version = MU_VERSION;
+
+// The graphics API behind the window, and the start lines on stdout; nullptr if it did not open. Declared after the
+// window, it closes first.
+std::unique_ptr<Client::Render::IRenderBackend>
+OpenAndDescribe(const App::ClientConfig& config, Platform::Sdl::Window& window, Core::IClock& clock, Core::Log& log)
+{
+    auto backend = Client::Main::OpenRenderBackend(config, window, clock, log);
+    if (!backend)
+    {
+        return nullptr;
+    }
+    std::printf("MuRet Client\n");
+    for (const std::string& line : backend->Describe())
+    {
+        std::printf("%s\n", line.c_str());
+    }
+    std::fflush(stdout);
+    return backend;
+}
 } // namespace
 
 // With SDL_main.h, on Windows SDL provides the real main and calls this one (which becomes SDL_main) with the
@@ -93,11 +115,17 @@ int main(int argc, char* argv[])
     {
         return EXIT_FAILURE;
     }
-    // The loop and its frame (0x63945d, 0x637700): the game with a data folder, the CL3.2 test scene without it.
     Platform::Sdl::SdlClock clock;
+    const std::unique_ptr<Client::Render::IRenderBackend> backend =
+        OpenAndDescribe(startup->config, window->Window(), clock, log);
+    if (!backend)
+    {
+        return EXIT_FAILURE;
+    }
+    // The loop and its frame (0x63945d, 0x637700): the game with a data folder, the CL3.2 test scene without it.
     if (scenes)
     {
-        return Client::Main::RunScenes(*startup, *scenes, window->Window(), clock, log, crashReports.get());
+        return Client::Main::RunScenes(*startup, *scenes, window->Window(), *backend, clock, log, crashReports.get());
     }
-    return Client::Main::RunTheTestScene(*startup, window->Window(), clock, log);
+    return Client::Main::RunTheTestScene(*startup, window->Window(), *backend, clock, log);
 }
