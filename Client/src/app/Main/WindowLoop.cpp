@@ -72,7 +72,7 @@ App::FrameStats RunWindowLoop(Platform::Sdl::Window& window, Core::IClock& clock
     Platform::WindowState state;
     state.pixelSize = window.PixelSize();
     Core::PixelSize viewport = state.pixelSize;
-    SetViewport(window.Gl(), viewport);
+    SetViewport(*window.Gl(), viewport);
     std::optional<App::FrameRateMeter> meter;
     if (commandLine.stats)
     {
@@ -86,7 +86,7 @@ App::FrameStats RunWindowLoop(Platform::Sdl::Window& window, Core::IClock& clock
         {
             break;
         }
-        FollowPixelSize(window.Gl(), state.pixelSize, viewport);
+        FollowPixelSize(*window.Gl(), state.pixelSize, viewport);
         RunFrame(loop, state, input, log);
         if (afterFrame)
         {

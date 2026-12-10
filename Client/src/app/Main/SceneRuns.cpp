@@ -150,7 +150,7 @@ int RunTheClient(App::GameClient& client, const App::Startup& startup, Platform:
 
 void Present(Platform::Sdl::Window& window, const Scenes::TestScene::Color& color)
 {
-    const Platform::Sdl::GlFunctions& gl = window.Gl();
+    const Platform::Sdl::GlFunctions& gl = *window.Gl();
     gl.clearColor(color.red, color.green, color.blue, 1.0f);
     gl.clear(GL_COLOR_BUFFER_BIT);
     window.Swap();
@@ -160,7 +160,7 @@ void Present(Platform::Sdl::Window& window, const Scenes::TestScene::Color& colo
 int RunScenes(const App::Startup& startup, const App::SceneStartup& scenes, Platform::Sdl::Window& window,
               Core::IClock& clock, Core::Log& log, Diagnostics::ICrashReporter* crashReporter)
 {
-    Render::Gl::TextureTable textures(window.Gl());
+    Render::Gl::TextureTable textures(*window.Gl());
     DrawCostMeter cost;
     const auto swap = [&window, &clock, &cost]
     {
@@ -169,8 +169,8 @@ int RunScenes(const App::Startup& startup, const App::SceneStartup& scenes, Plat
         cost.AddSwap(clock.Now() - start);
     };
     auto frame = Render::Gl::GlFrameTarget::Create(
-        window.Gl(), textures, App::FontFactory(startup.config, scenes.fonts), [&window] { return window.PixelSize(); },
-        swap, log);
+        *window.Gl(), textures, App::FontFactory(startup.config, scenes.fonts),
+        [&window] { return window.PixelSize(); }, swap, log);
     if (!frame.HasValue())
     {
         log.Error("{}", frame.Error());
@@ -179,7 +179,7 @@ int RunScenes(const App::Startup& startup, const App::SceneStartup& scenes, Plat
     Input::InputState input;
     const std::unique_ptr<Audio::Sdl::SdlAudio> audio = OpenAudio(startup.config, log);
     Platform::Sdl::Clipboard clipboard;
-    Render::Gl::GlScreenReader screenReader(window.Gl());
+    Render::Gl::GlScreenReader screenReader(*window.Gl());
     // The server's packet shape is chosen when building (MU_XOR_REMAP); it outlives the connection.
     const std::unique_ptr<const Network::IObfuscation> obfuscation = App::MakeObfuscation();
     std::optional<HostDevices> host;

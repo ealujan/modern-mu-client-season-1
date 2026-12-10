@@ -111,6 +111,6 @@ void GlTest::SetUp()
 
 const Platform::Sdl::GlFunctions& GlTest::Gl() const
 {
-    return m_context->Gl();
+    return *m_context->Gl();
 }
 } // namespace Client::Tests

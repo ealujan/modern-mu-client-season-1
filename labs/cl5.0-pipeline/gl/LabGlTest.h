@@ -119,7 +119,7 @@ protected:
 
     [[nodiscard]] const LabGl& Gl() const
     {
-        return m_window->Gl();
+        return *m_window->Gl();
     }
 
     // La ventana va primero: lo que el test cree después (texturas, framebuffers, el renderer) se

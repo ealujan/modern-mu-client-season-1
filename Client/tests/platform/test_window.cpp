@@ -17,6 +17,7 @@ namespace
 {
 using Client::Platform::Sdl::SdlContext;
 using Client::Platform::Sdl::Window;
+using Client::Platform::Sdl::WindowGraphics;
 using Client::Platform::Sdl::WindowOptions;
 
 class WindowTest : public ::testing::Test
@@ -64,5 +65,21 @@ TEST_F(WindowTest, StartsAndStopsTheTextInput)
 TEST_F(WindowTest, HasAPositivePixelDensity)
 {
     EXPECT_GT(m_window->PixelDensity(), 0.0f);
+}
+
+// A GPU device claims this window, so it has no GL of its own.
+TEST_F(WindowTest, OpensWithoutOpenGl)
+{
+    Client::Core::Expected<Window, std::string> window =
+        Window::Create(*m_sdl, WindowOptions{.graphics = WindowGraphics::None});
+    ASSERT_TRUE(window.HasValue()) << window.Error();
+
+    EXPECT_EQ(window.Value().Gl(), nullptr);
+    EXPECT_NE(window.Value().Handle(), nullptr);
+    EXPECT_EQ(window.Value().PixelSize().width, WindowOptions{}.width);
+    EXPECT_EQ(window.Value().PixelSize().height, WindowOptions{}.height);
+    EXPECT_EQ(window.Value().VSync(), WindowOptions{}.vsync);
+    EXPECT_TRUE(window.Value().VSyncError().empty());
+    window.Value().Swap();
 }
 } // namespace
