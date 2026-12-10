@@ -60,7 +60,7 @@ struct Script
 // The fields of a line of a scene or a golden, split at its tabs.
 [[nodiscard]] std::vector<std::string> SplitTabs(const std::string& line);
 
-Core::Expected<Script, std::string> ReadScript(const std::filesystem::path& path);
+[[nodiscard]] Core::Expected<Script, std::string> ReadScript(const std::filesystem::path& path);
 
 // The audio devices of the harness: one row per call, with the frame that made it ("start" before the first frame).
 class RecordingPlayback final : public Audio::IPlayback, public Audio::IMusicStream

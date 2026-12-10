@@ -135,8 +135,9 @@ P4 draws the game with the library: `GpuFrameTarget`, `GpuBackend` and `[Video] 
     What is left after the fix is three conventions in which OpenGL and Vulkan differ, as Mesa implements them. SDL
     GPU has no setting for any of them. Each was isolated on a single quad or triangle:
     - **A pixel whose center lies on a horizontal edge.** Mesa's OpenGL gives it to the triangle below on a window,
-      and Vulkan's top-left rule gives it to the one above. A quad from 10.5 to 20.5 covers rows 11 to 20 on OpenGL
-      and 10 to 19 on SDL GPU; from 10 to 20, both cover 10 to 19. Lines of the 2D sit on such edges, as the
+      and Vulkan's top-left rule gives it to the one above. Rows here and below are counted from the top of the
+      picture. A quad from 10.5 to 20.5 covers rows 11 to 20 on OpenGL and 10 to 19 on SDL GPU; from 10 to 20, both
+      cover 10 to 19. Lines of the 2D sit on such edges, as the
       tooltip's in the inventory frame: they are its 255.
     - **The clipper's first vertex.** Mesa's clipper fans a clipped polygon from the provoking vertex, OpenGL's last and
       Vulkan's first: a triangle that crosses only the far plane differs in 25 pixels, one that crosses only the near
@@ -149,8 +150,9 @@ P4 draws the game with the library: `GpuFrameTarget`, `GpuBackend` and `[Video] 
     With OpenGL set to Vulkan's three (`glClipControl(GL_UPPER_LEFT, GL_ZERO_TO_ONE)` with y negated, z moved to 0..w
     and the front face clockwise, and `glProvokingVertex(GL_FIRST_VERTEX_CONVENTION)`), all seven frames and every
     single case are equal. `glClipControl` needs OpenGL 4.5 or `ARB_clip_control`, and the OpenGL backend asks for 3.3.
-- **OpenGL adopts Vulkan's conventions where its context has clip control** (ruled on 2026-12-10, after the
-  measurements above). `Render/Gl/GlConventions.h` holds it:
+- **OpenGL adopts Vulkan's conventions where its context has clip control** (provisional: ruled on 2026-12-10, after the
+  measurements above, and it awaits Emanuel's choice between Vulkan's conventions on OpenGL and a pixel-count
+  tolerance for the recorded runs). `Render/Gl/GlConventions.h` holds it:
   - **Where.** The loader asks for `glClipControl` as an optional function (`MU_GL_OPTIONAL_FUNCTIONS`), only from a
     context of OpenGL 4.5 or one that lists `GL_ARB_clip_control`, and leaves it null otherwise; a driver without it,
     as macOS's 4.1, still runs. With it, the context gets `glClipControl(GL_UPPER_LEFT, GL_ZERO_TO_ONE)` and
@@ -167,9 +169,9 @@ P4 draws the game with the library: `GpuFrameTarget`, `GpuBackend` and `[Video] 
     would have been a pixel count (about 400 at 640 × 480, 3,300 at 1920 × 1080), large enough to let a small GPU bug
     through.
   - **The cost.** OpenGL's own pictures move at exact ties: a pixel whose center lies exactly on a horizontal edge
-    goes to the polygon above it, on the window and on an offscreen framebuffer alike (a quad from y = 10.5 to 20.5,
-    y up, covers rows 11 to 20 and not 10 to 19), and a depth within one rounding of another may compare the other
-    way. One row at a tie is invisible, and no expectation of the `gl` tests moved.
+    goes to the polygon above it, on the window and on an offscreen framebuffer alike (rows counted from the top, as
+    above: a quad from 10.5 to 20.5 now covers rows 10 to 19 and not 11 to 20), and a depth within one rounding of
+    another may compare the other way. One row at a tie is invisible, and no expectation of the `gl` tests moved.
   - **Without clip control** `RunParityTest` skips, naming the missing function, or fails under
     `MU_CLIENT_REQUIRE_GL=1`, as CI's step sets it, so that a CI context without it cannot pass silently.
     `FrameParityTest` runs on any context: its only difference left is the fog's 99 pixels by 1 level, with clip

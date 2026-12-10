@@ -204,6 +204,7 @@ stderr with exit code 2.
 | `--data <ruta>` | la carpeta de datos del cliente original, en vez de `[Data] Path`; si no existe o no es una carpeta, es un error que la nombra (Q-C35) |
 | `--display-mode <modo>` | cómo cubre la pantalla, en vez de `[Video] DisplayMode`: `windowed` (por defecto, la ventana con marco), `borderless` (sin bordes sobre el escritorio, al tamaño del escritorio, sea cual sea `--resolution`) o `fullscreen` (la pantalla pasa al modo del monitor más cercano a `--resolution`) |
 | `--resolution <W>x<H>` | el tamaño de la ventana, en vez de `[Video] Width` y `Height` (`1920x1080` o `1920×1080`); vale lo mismo que en la config |
+| `--renderer <modo>` | con qué dibuja, en vez de `[Video] Renderer`: `opengl` (por defecto), `gpu` (SDL GPU, experimental) o `auto` (prueba SDL GPU y, si no abre, OpenGL). Para probar el experimental: `main --renderer gpu` |
 | `--max-fps <N>` | el tope de FPS con VSync apagado, en vez de `[Video] MaxFps`: 0 (sin tope), o de 25 a 1000. Después de dibujar, `Main` duerme hasta la meta del frame: 1 s / N después de la del anterior, o de donde terminó el anterior si se pasó. Así lo que corre entre frames no se suma, y el tope nunca da menos FPS que no tenerlo. Con VSync no se usa. |
 
 Las rutas de `--config` y `--data` se toman desde la carpeta actual, como cualquier argumento.
@@ -421,6 +422,8 @@ CrashReports = local     ; off (sin manejador), local (los reportes quedan en Cr
 | `[Video] DisplayMode` | `windowed` | como `--display-mode` |
 | `[Video] VSync` | `on` | como `--vsync` |
 | `[Video] MaxFps` | 0 (sin tope) | como `--max-fps` |
+| `[Video] Renderer` | `opengl` | como `--renderer`: `opengl`, `gpu` (SDL GPU, experimental) o `auto` (SDL GPU y, si falla, OpenGL) |
+| `[Video] GpuDriver` | `auto` | el driver que usa SDL GPU: `auto` (lo elige SDL), `vulkan`, `direct3d12` o `metal`. Solo cuenta con `gpu` o `auto` |
 | `[Video] FontFile` | ninguna | la fuente TrueType (o una colección TTC: su primera cara) de todo el texto. El original pide la suya por nombre a Windows; MuRet necesita un archivo. Las cuatro fuentes del original salen de esta, cada una con su alto (`Render/Text/FontSet.h`). Sin la clave, en Windows se busca la cara del original en la lista de fuentes del sistema; en Linux, o si la cara está vacía (como en el `Text.bmd` del laboratorio), es un error |
 | `[Video] BoldFontFile` | ninguna | la de la negrita. Sin darla, la negrita es la de `FontFile` ensanchada un píxel, como la que simula Windows |
 | `[Audio] SoundOnOff` | 1 | efectos de sonido; `0` los apaga sin cambiar el volumen configurado en las opciones |
