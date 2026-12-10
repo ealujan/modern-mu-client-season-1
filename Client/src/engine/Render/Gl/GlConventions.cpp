@@ -34,7 +34,12 @@ std::string ClipSpaceVertexShader(const Platform::Sdl::GlFunctions& gl, std::str
     std::string source(vertexSource);
     if (UsesVulkanConventions(gl))
     {
-        // GLSL takes nothing before #version.
+        // GLSL takes nothing before #version: the define goes after its line. A one-line source has no newline, and
+        // find's npos plus 1 would wrap to 0 and put the define first, so the line gets its newline.
+        if (source.find('\n') == std::string::npos)
+        {
+            source += '\n';
+        }
         const std::size_t afterVersion = source.find('\n') + 1;
         source.insert(afterVersion, "#define " + std::string(VulkanClipSpaceDefine) + "\n");
     }

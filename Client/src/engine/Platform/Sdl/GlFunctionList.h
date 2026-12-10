@@ -3,9 +3,9 @@
 // An X-macro: one line per function, with its PFNGL...PROC typedef, the GlFunctions member name and the GL name.
 // GlLoader.h expands it into the struct, the LoadGlFunctions requests and the name lists test_gl_loader.cpp checks. Not
 // glad or GLEW: vcpkg's glad port brings the compatibility profile and needs Python, and a generated glad.c is
-// thousands of lines with its own update path; with 61 functions the own table is a few lines. The first two go apart:
-// they ask which context the driver gave. They are GL 1.0, so any driver has them, and LoadGlFunctions requests them
-// first: an old driver reports its version, not the first 3.3 function it lacks.
+// thousands of lines with its own update path; with so few functions the own table is a few lines. The first two go
+// apart: they ask which context the driver gave. They are GL 1.0, so any driver has them, and LoadGlFunctions requests
+// them first: an old driver reports its version, not the first 3.3 function it lacks.
 #define MU_GL_QUERY_FUNCTIONS(X)                                                                                       \
     X(PFNGLGETSTRINGPROC, getString, "glGetString")                                                                    \
     X(PFNGLGETINTEGERVPROC, getIntegerv, "glGetIntegerv")
