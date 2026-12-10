@@ -4,8 +4,6 @@
 
 #include <SDL3/SDL_gpu.h>
 
-#include <string>
-
 namespace Client::Render::Gpu
 {
 namespace

@@ -1,6 +1,7 @@
 #include "Platform/VSyncMode.h"
 #include "Render/Gpu/PresentMode.h"
 
+#include <SDL3/SDL_gpu.h>
 #include <gtest/gtest.h>
 
 namespace Client::Render::Gpu

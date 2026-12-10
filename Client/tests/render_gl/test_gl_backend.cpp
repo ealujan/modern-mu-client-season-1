@@ -2,6 +2,7 @@
 
 #include "Core/Environment.h"
 #include "Core/Expected.h"
+#include "Core/ILogSink.h"
 #include "Core/Log.h"
 #include "Core/PixelSize.h"
 #include "Platform/Sdl/GlLoader.h"
