@@ -20,7 +20,7 @@ namespace Client::Render::Gl
 class OPENGL_API GlRenderer
 {
 public:
-    // The error carries the GLSL compiler log.
+    // The error carries the GLSL compiler log. Sets the context's conventions (CreateDrawingProgram, GlConventions.h).
     [[nodiscard]] static Core::Expected<GlRenderer, std::string> Create(const Platform::Sdl::GlFunctions& gl);
 
     // Three vertices per triangle, without the alpha test: Upload plus one DrawRange of all. Does not touch the blend.

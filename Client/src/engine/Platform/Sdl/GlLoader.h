@@ -39,11 +39,14 @@ inline constexpr int GlMinorVersion = 3;
 
 [[nodiscard]] PLATFORM_API const std::string& GlVersionText();
 
-// A GlFunctions{} has them all null.
+// A GlFunctions{} has them all null. An optional one stays null where the context lacks it.
 struct GlFunctions
 {
 #define MU_GL_MEMBER(type, member, name) type member = nullptr;
+#define MU_GL_OPTIONAL_MEMBER(type, member, name, major, minor, extension) type member = nullptr;
     MU_GL_FUNCTIONS(MU_GL_MEMBER)
+    MU_GL_OPTIONAL_FUNCTIONS(MU_GL_OPTIONAL_MEMBER)
+#undef MU_GL_OPTIONAL_MEMBER
 #undef MU_GL_MEMBER
 };
 
@@ -51,6 +54,10 @@ struct GlFunctions
 #define MU_GL_NAME(type, member, name) std::string_view{name},
 inline constexpr std::array GlFunctionNames{MU_GL_FUNCTIONS(MU_GL_NAME)};
 #undef MU_GL_NAME
+
+#define MU_GL_OPTIONAL_NAME(type, member, name, major, minor, extension) std::string_view{name},
+inline constexpr std::array GlOptionalFunctionNames{MU_GL_OPTIONAL_FUNCTIONS(MU_GL_OPTIONAL_NAME)};
+#undef MU_GL_OPTIONAL_NAME
 
 // On Windows some drivers return 1, 2, 3 or -1 instead of null for a function they lack (or for a 1.1 one, which
 // wglGetProcAddress does not give), and SDL does not filter them: it looks in opengl32.dll only when wglGetProcAddress
@@ -60,6 +67,9 @@ inline constexpr std::array GlFunctionNames{MU_GL_FUNCTIONS(MU_GL_NAME)};
 
 // The driver can give a newer context than requested (Mesa gives 4.5 core), never an older one.
 [[nodiscard]] PLATFORM_API bool HasRequiredGlVersion(int major, int minor);
+
+// Whether a `major`.`minor` context has what came with GL `wantedMajor`.`wantedMinor`.
+[[nodiscard]] PLATFORM_API bool IsGlVersionAtLeast(int major, int minor, int wantedMajor, int wantedMinor);
 
 // A 3.3 "Compatibility Profile" is not enough (D-C3), and on Windows, without wglCreateContextAttribsARB, SDL gives a
 // legacy context and only sets the error (SDL_windowsopengl.c).
@@ -88,8 +98,8 @@ template <typename Function>
 }
 
 // With a current context: requests the two MU_GL_QUERY_FUNCTIONS, checks that the context is 3.3 or more and core,
-// and only then requests the rest. The error says what was missing: the driver's version, the profile or the first
-// missing function.
+// and only then requests the rest, and the MU_GL_OPTIONAL_FUNCTIONS the context offers. The error says what was
+// missing: the driver's version, the profile or the first missing function; a missing optional one is no error.
 [[nodiscard]] PLATFORM_API Core::Expected<GlFunctions, std::string>
 LoadGlFunctions(GlProcLookup lookup = GlProcAddress);
 
