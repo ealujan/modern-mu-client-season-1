@@ -119,7 +119,7 @@ P4 draws the game with the library: `GpuFrameTarget`, `GpuBackend` and `[Video] 
   - **Task 8's frames.** Six of the seven are equal. `FogAndTextureAdd` differs in 99 pixels by 1 level: llvmpipe's
     OpenGL fuses `fogEnd - distance` with the varying's interpolation into one rounding (`0x416FFFFF` against
     `0x41700000` for the same pixel), and lavapipe does not. Clipped geometry differed by 1 level in about 1 pixel, so
-    the tests keep their geometry inside the view.
+    the tests keep their geometry inside the view; the provoking vertex below (Task 9) takes that difference away.
   - **The recorded runs (Task 9).** Pixels that differ, and the largest difference in a channel:
 
     | Frame | Before the shader fix | After it | After it, OpenGL on Vulkan's conventions |
@@ -147,9 +147,30 @@ P4 draws the game with the library: `GpuFrameTarget`, `GpuBackend` and `[Video] 
       differ in 360 pixels, by up to 179 levels.
 
     With OpenGL set to Vulkan's three (`glClipControl(GL_UPPER_LEFT, GL_ZERO_TO_ONE)` with y negated, z moved to 0..w
-    and the front face clockwise, and `glProvokingVertex(GL_FIRST_VERTEX_CONVENTION)`), as a trial that was not kept,
-    all seven frames and every single case are equal. `glClipControl` needs OpenGL 4.5 or `ARB_clip_control`, and the
-    OpenGL backend asks for 3.3.
-  - **Open:** whether the OpenGL backend adopts Vulkan's conventions where the driver has them, or the runs get a
-    tolerance of their own. Until then `RunParityTest` fails on Mesa, and the 1-level tolerance stays as measured on
-    Task 8's frames.
+    and the front face clockwise, and `glProvokingVertex(GL_FIRST_VERTEX_CONVENTION)`), all seven frames and every
+    single case are equal. `glClipControl` needs OpenGL 4.5 or `ARB_clip_control`, and the OpenGL backend asks for 3.3.
+- **OpenGL adopts Vulkan's conventions where its context has clip control** (ruled on 2026-12-10, after the
+  measurements above). `Render/Gl/GlConventions.h` holds it:
+  - **Where.** The loader asks for `glClipControl` as an optional function (`MU_GL_OPTIONAL_FUNCTIONS`), only from a
+    context of OpenGL 4.5 or one that lists `GL_ARB_clip_control`, and leaves it null otherwise; a driver without it,
+    as macOS's 4.1, still runs. With it, the context gets `glClipControl(GL_UPPER_LEFT, GL_ZERO_TO_ONE)` and
+    `glFrontFace(GL_CW)` (the flipped origin flips the winding, so the same faces stay in front), and both GLSL vertex
+    shaders are compiled with `MU_VULKAN_CLIP_SPACE`, which negates y and moves z to 0..w as SDL GPU's shaders do.
+    `glProvokingVertex(GL_FIRST_VERTEX_CONVENTION)` is core since 3.2, so every context gets it. Without clip control
+    the edge and depth conventions stay OpenGL's.
+  - **When.** Each renderer sets that state when it builds its program (`CreateDrawingProgram`), so a program that
+    writes Vulkan's clip space never runs on a context that reads OpenGL's. It is the context's state, nothing else in
+    the client sets it, and setting it twice changes nothing: once, not per frame.
+  - **Why.** The three causes above, each measured on a minimal case, are all that is left, and with the three every
+    recorded frame is equal: `RunParityTest` passes its 7 frames at 0 pixels, and `ParityTolerance` stays 1 level in
+    any number of pixels. A tolerance of the runs' own was turned down: edge pixels differ by up to 255 levels, so it
+    would have been a pixel count (about 400 at 640 × 480, 3,300 at 1920 × 1080), large enough to let a small GPU bug
+    through.
+  - **The cost.** OpenGL's own pictures move at exact ties: a pixel whose center lies exactly on a horizontal edge
+    goes to the polygon above it, on the window and on an offscreen framebuffer alike (a quad from y = 10.5 to 20.5,
+    y up, covers rows 11 to 20 and not 10 to 19), and a depth within one rounding of another may compare the other
+    way. One row at a tie is invisible, and no expectation of the `gl` tests moved.
+  - **Without clip control** `RunParityTest` skips, naming the missing function, or fails under
+    `MU_CLIENT_REQUIRE_GL=1`, as CI's step sets it, so that a CI context without it cannot pass silently.
+    `FrameParityTest` runs on any context: its only difference left is the fog's 99 pixels by 1 level, with clip
+    control or without it (measured with Mesa told to give 4.1 without `GL_ARB_clip_control`).
