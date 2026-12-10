@@ -1,0 +1,55 @@
+<rml>
+<head>
+    <title>pet</title>
+    <link type="text/rcss" href="identical.rcss"/>
+</head>
+<!-- The pet window (0x424160) beside the character window, on the right canvas, every place from the window's corner as
+     the ported drawing has it: the two tabs, the lines and the frame (recorded color boxes), the close button, the title
+     and the tab names, the horse's tab (0x424e40) or the raven's (0x416670) with their lines by their top, the raven's
+     orders, the missing-pet texts (placed) and the character window's pet button. The raven's top-right label stays
+     ported. -->
+<body data-model="window">
+<div data-style-left="x" data-style-top="y">
+    <mu-img data-if="line_top.shown" src="slot:0x104:opaque" uv="0 0 0.7421875 1" style="left: 0dp; top: 0dp; width: 190dp; height: 256dp;"></mu-img>
+    <mu-img data-if="line_top.shown" src="slot:0x105:opaque" uv="0 0 0.7421875 0.69140625" style="left: 0dp; top: 256dp; width: 190dp; height: 177dp;"></mu-img>
+    <mu-img data-if="tab0.shown" data-attr-src="tab0.src" data-attr-tint="tab0.tint" uv="0 0 0.765625 1" style="left: 15dp; top: 67dp; width: 49dp; height: 16dp;"></mu-img>
+    <mu-img data-if="tab1.shown" data-attr-src="tab1.src" data-attr-tint="tab1.tint" uv="0 0 0.765625 1" style="left: 60dp; top: 67dp; width: 49dp; height: 16dp;"></mu-img>
+    <mu-img data-if="tab0_chosen.shown" data-attr-src="tab0_chosen.src" data-attr-tint="tab0_chosen.tint" uv="0 0 0.765625 1" style="left: 15dp; top: 63dp; width: 49dp; height: 20dp;"></mu-img>
+    <mu-img data-if="tab1_chosen.shown" data-attr-src="tab1_chosen.src" data-attr-tint="tab1_chosen.tint" uv="0 0 0.765625 1" style="left: 60dp; top: 63dp; width: 49dp; height: 20dp;"></mu-img>
+    <mu-img data-if="line_top.shown" data-attr-src="line_top.src" data-attr-tint="line_top.tint" uv="0 0 0.7421875 0.625" style="left: 0dp; top: 80dp; width: 190dp; height: 10dp;"></mu-img>
+    <mu-img data-if="line_bottom.shown" data-attr-src="line_bottom.src" data-attr-tint="line_bottom.tint" uv="0 0 0.7421875 0.625" style="left: 0dp; top: 380dp; width: 190dp; height: 10dp;"></mu-img>
+    <mu-rect data-for="r : rects" data-style-left="r.left" data-style-top="r.top" data-style-width="r.width"
+             data-style-height="r.height" data-attr-color="r.color" data-attr-mode="r.mode"></mu-rect>
+    <mu-img data-if="close.shown" data-attr-src="close.src" data-attr-tint="close.tint" uv="0 0 0.75 0.75" style="left: 25dp; top: 395dp; width: 24dp; height: 24dp;"></mu-img>
+    <mu-img data-if="stats_back0.shown" data-attr-src="stats_back0.src" data-attr-tint="stats_back0.tint" uv="0 0 0.5859375 0.65625" style="left: 13dp; top: 96dp; width: 75dp; height: 21dp;"></mu-img>
+    <mu-img data-if="stats_back1.shown" data-attr-src="stats_back1.src" data-attr-tint="stats_back1.tint" uv="0 0 0.5859375 0.65625" style="left: 13dp; top: 236dp; width: 75dp; height: 21dp;"></mu-img>
+    <mu-img data-if="command0.shown" data-attr-src="command0.src" data-attr-tint="command0.tint" uv="0 0 0.125 0.13671875" style="left: 24dp; top: 260dp; width: 22dp; height: 26dp;"></mu-img>
+    <mu-img data-if="command1.shown" data-attr-src="command1.src" data-attr-tint="command1.tint" uv="0.125 0 0.125 0.13671875" style="left: 24dp; top: 288dp; width: 22dp; height: 26dp;"></mu-img>
+    <mu-img data-if="command2.shown" data-attr-src="command2.src" data-attr-tint="command2.tint" uv="0.25 0 0.125 0.13671875" style="left: 24dp; top: 316dp; width: 22dp; height: 26dp;"></mu-img>
+    <mu-img data-if="command3.shown" data-attr-src="command3.src" data-attr-tint="command3.tint" uv="0.375 0 0.125 0.13671875" style="left: 24dp; top: 344dp; width: 22dp; height: 26dp;"></mu-img>
+    <mu-text data-if="title.shown" box="120" data-attr-text="title.text" data-attr-font="title.font" data-attr-text-color="title.color" data-attr-background="title.background" data-attr-tint="title.tint" data-attr-mode="title.mode" style="left: 35dp; top: 12dp;"></mu-text>
+    <mu-text data-if="raven_name.shown" box="120" data-attr-text="raven_name.text" data-attr-font="raven_name.font" data-attr-text-color="raven_name.color" data-attr-background="raven_name.background" data-attr-tint="raven_name.tint" data-attr-mode="raven_name.mode" style="left: 35dp; top: 20dp;"></mu-text>
+    <mu-text data-if="level.shown" box="70" data-attr-text="level.text" data-attr-font="level.font" data-attr-text-color="level.color" data-attr-background="level.background" data-attr-tint="level.tint" data-attr-mode="level.mode" style="left: 14dp; top: 100dp;"></mu-text>
+    <mu-text data-if="line120.shown" clip="145" data-attr-text="line120.text" data-attr-font="line120.font" data-attr-text-color="line120.color" data-attr-background="line120.background" data-attr-tint="line120.tint" data-attr-mode="line120.mode" style="left: 24dp; top: 120dp;"></mu-text>
+    <mu-text data-if="line150.shown" clip="145" data-attr-text="line150.text" data-attr-font="line150.font" data-attr-text-color="line150.color" data-attr-background="line150.background" data-attr-tint="line150.tint" data-attr-mode="line150.mode" style="left: 24dp; top: 150dp;"></mu-text>
+    <mu-text data-if="line165.shown" clip="145" data-attr-text="line165.text" data-attr-font="line165.font" data-attr-text-color="line165.color" data-attr-background="line165.background" data-attr-tint="line165.tint" data-attr-mode="line165.mode" style="left: 24dp; top: 165dp;"></mu-text>
+    <mu-text data-if="line180.shown" clip="145" data-attr-text="line180.text" data-attr-font="line180.font" data-attr-text-color="line180.color" data-attr-background="line180.background" data-attr-tint="line180.tint" data-attr-mode="line180.mode" style="left: 24dp; top: 180dp;"></mu-text>
+    <mu-text data-if="line195.shown" clip="145" data-attr-text="line195.text" data-attr-font="line195.font" data-attr-text-color="line195.color" data-attr-background="line195.background" data-attr-tint="line195.tint" data-attr-mode="line195.mode" style="left: 24dp; top: 195dp;"></mu-text>
+    <mu-text data-if="line210.shown" clip="145" data-attr-text="line210.text" data-attr-font="line210.font" data-attr-text-color="line210.color" data-attr-background="line210.background" data-attr-tint="line210.tint" data-attr-mode="line210.mode" style="left: 24dp; top: 210dp;"></mu-text>
+    <mu-text data-if="commands_title.shown" box="70" data-attr-text="commands_title.text" data-attr-font="commands_title.font" data-attr-text-color="commands_title.color" data-attr-background="commands_title.background" data-attr-tint="commands_title.tint" data-attr-mode="commands_title.mode" style="left: 14dp; top: 240dp;"></mu-text>
+    <mu-text data-if="command_text0.shown" data-attr-text="command_text0.text" data-attr-font="command_text0.font" data-attr-text-color="command_text0.color" data-attr-background="command_text0.background" data-attr-tint="command_text0.tint" data-attr-mode="command_text0.mode" style="left: 54dp; top: 270dp;"></mu-text>
+    <mu-text data-if="command_text1.shown" data-attr-text="command_text1.text" data-attr-font="command_text1.font" data-attr-text-color="command_text1.color" data-attr-background="command_text1.background" data-attr-tint="command_text1.tint" data-attr-mode="command_text1.mode" style="left: 54dp; top: 298dp;"></mu-text>
+    <mu-text data-if="command_text2.shown" data-attr-text="command_text2.text" data-attr-font="command_text2.font" data-attr-text-color="command_text2.color" data-attr-background="command_text2.background" data-attr-tint="command_text2.tint" data-attr-mode="command_text2.mode" style="left: 54dp; top: 326dp;"></mu-text>
+    <mu-text data-if="command_text3.shown" data-attr-text="command_text3.text" data-attr-font="command_text3.font" data-attr-text-color="command_text3.color" data-attr-background="command_text3.background" data-attr-tint="command_text3.tint" data-attr-mode="command_text3.mode" style="left: 54dp; top: 354dp;"></mu-text>
+    <mu-text data-for="t : placed" data-style-left="t.left" data-style-top="t.top" data-attr-align="t.align"
+             data-attr-text="t.text" data-attr-font="t.font" data-attr-text-color="t.color"
+             data-attr-background="t.background" data-attr-tint="t.tint" data-attr-mode="t.mode"></mu-text>
+    <mu-img data-if="pet_button.shown" data-attr-src="pet_button.src" data-attr-tint="pet_button.tint" uv="0 0 0.75 0.75" data-style-left="pet_button_left" style="top: 395dp; width: 24dp; height: 24dp;"></mu-img>
+</div>
+<div data-for="h : helps">
+    <mu-rect data-for="r : h.rects" data-style-left="r.left" data-style-top="r.top" data-style-width="r.width"
+             data-style-height="r.height" data-attr-color="r.color"></mu-rect>
+    <mu-text font="normal" mode="alpha-notest" data-style-left="h.x" data-style-top="h.y" data-attr-text="h.text"></mu-text>
+</div>
+</body>
+</rml>

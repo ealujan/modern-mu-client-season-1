@@ -6,7 +6,7 @@
 // With a fifth argument "catalogo" (the interface catalog, capture_catalog.sh) the hero is a level 150 Dark Knight with
 // gear, potions and zen, the chat is echoed back, and a few chat lines open the windows an NPC or the server opens
 // ("abrir baul", "abrir tienda", "abrir caos", "abrir entrenador", "abrir evento", "abrir evento2", "abrir sangre",
-// "abrir asedio", "abrir mision", "abrir mision2", "aviso").
+// "abrir asedio", "abrir mision", "abrir mision2", "abrir caballo", "aviso").
 #include "Core/Expected.h"
 #include "Crypto/CryptoError.h"
 #include "Crypto/SimpleModulusKeyFile.h"
@@ -200,9 +200,9 @@ std::vector<std::byte> WorldEntry(const Options& options)
     return bytes;
 }
 
-// The hero's inventory (F3 10, a C2 sent as C4): the Dragon set, a sword and shield, wings, a guardian angel, two
-// rings, potions for Q, W and E, jewels and a scroll.
-std::vector<std::byte> CatalogInventory()
+// The hero's inventory (F3 10, a C2 sent as C4): the Dragon set, a sword and shield, wings, a guardian angel (or a
+// Dark Horse), two rings, potions for Q, W and E, jewels and a scroll.
+std::vector<std::byte> CatalogInventory(bool horse = false)
 {
     namespace Character = Protocol::Character;
     return PlacedList(
@@ -215,7 +215,7 @@ std::vector<std::byte> CatalogInventory()
          {5, Item(10, 1, 7, 70, false, false, 1, 1)},
          {6, Item(11, 1, 7, 70, false, false, 1)},
          {7, Item(12, 2, 0, 200, false, true, 1)}, // Wings of Satan
-         {8, Item(13, 0, 0, 200)},                 // Guardian Angel
+         {8, horse ? Item(13, 4, 0, 200) : Item(13, 0, 0, 200)}, // Dark Horse or Guardian Angel
          {10, Item(13, 8, 0, 200)},
          {11, Item(13, 9, 0, 200)},
          {12, Item(14, 3, 0, 3)}, // healing, mana, antidote
@@ -604,6 +604,8 @@ private:
             talk({9});
         else if (text == "abrir asedio")
             talk({12, 1});
+        else if (text == "abrir caballo")
+            SendEncrypted(CatalogInventory(true));
         else if (text == "abrir mision" || text == "abrir mision2")
         {
             // A0 (0x4ddad0): the quests' states, which also give the window the hero's class; then A1 (0x4ddb00): quest

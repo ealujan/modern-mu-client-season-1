@@ -44,6 +44,9 @@ private:
 void Quad(Render::SpriteBatch& sprites, std::uint16_t slot, float x, float y, float width, float height, float du,
           float dv);
 
+// 0x621aa0(x, y, w, h): the untextured box with whatever color and blend are set (SpriteBatch::ColorQuad).
+void ColorQuad(Render::SpriteBatch& sprites, float x, float y, float width, float height);
+
 // 0x471520(x, y, w, h, fill): the frame's four 2-wide lines: top and bottom with 0x117 (u 0.0390625, v 0.3125, du
 // 0.6640625, dv 0.125; the bottom one 1 wider), the sides with 0x104 (u 0.00390625, v 0.3125, du 0.0078125, dv
 // 0.48828125). With the fill (1), first, the untextured glColor4ub(0x92, 0x90, 0x8d, 0xc8) box (0x621aa0) and

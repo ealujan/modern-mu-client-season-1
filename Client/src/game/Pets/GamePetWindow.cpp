@@ -26,6 +26,7 @@
 #include "Ui/GameText.h"
 #include "Ui/HudPrimitives.h"
 #include "Ui/PanelRegistry.h"
+#include "Ui/SpikeSwitch.h"
 #include "Crt/SprintfFormat.h"
 #include "Ui/Widget.h"
 #include "Ui/KitColors.h"
@@ -274,6 +275,16 @@ Models::LogicalAccess OwnAccess(Ui::GameHudContext& context)
 void Quad(Render::SpriteBatch& sprites, std::uint16_t slot, float x, float y, float width, float height, float u,
           float v, float du, float dv)
 {
+    if (Ui::SpikeWindow* window = Ui::SpikeRecording(); window != nullptr)
+    {
+        // Spike: the document draws it by its name.
+        const Color tint = sprites.CurrentColor();
+        window->quads.push_back(Ui::SpikeQuad{.field = Ui::SpikeTakeName(),
+                                              .slot = slot,
+                                              .blend = static_cast<std::uint8_t>(sprites.Blend()),
+                                              .tint = {tint.red, tint.green, tint.blue, tint.alpha}});
+        return;
+    }
     sprites.Quad(Render::ScaledQuad(Render::TextureSlot{slot}, x, y, width, height, u, v, du, dv));
 }
 
@@ -316,6 +327,7 @@ void DrawTheTabs(Render::SpriteBatch& sprites, const PetWindowState& window, std
         if (window.tab == tab)
             continue;
         sprites.SetColor(OtherTabColor);
+        Ui::SpikeName(std::format("tab{}", tab));
         Quad(sprites, TabSlot, tabX(tab), OtherTabTop, TabWidth, OtherTabHeight, 0.0f, 0.0f, TabDu, 1.0f);
     }
     for (std::uint8_t tab = 0; tab < TabCount; ++tab)
@@ -323,6 +335,7 @@ void DrawTheTabs(Render::SpriteBatch& sprites, const PetWindowState& window, std
         if (window.tab != tab)
             continue;
         sprites.SetColor(White);
+        Ui::SpikeName(std::format("tab{}_chosen", tab));
         Quad(sprites, TabSlot, tabX(tab), ChosenTabTop, TabWidth, ChosenTabHeight, 0.0f, 0.0f, TabDu, 1.0f);
     }
 }
@@ -330,14 +343,17 @@ void DrawTheTabs(Render::SpriteBatch& sprites, const PetWindowState& window, std
 void DrawTheFrameLines(Render::SpriteBatch& sprites, std::int32_t left)
 {
     const auto x = static_cast<float>(left);
+    Ui::SpikeName("line_top");
     Quad(sprites, LineSlot, x, TopLineY, LineWidth, LineHeight, 0.0f, 0.0f, LineDu, LineDv);
+    Ui::SpikeName("line_bottom");
     Quad(sprites, LineSlot, x, BottomLineY, LineWidth, LineHeight, 0.0f, 0.0f, LineDu, LineDv);
     sprites.SetColor(FrameLineColor);
     const float frameLeft = F32(static_cast<double>(x) + FrameInset);
-    sprites.ColorQuad(frameLeft, FrameTop, FrameWidth, 1.0f);
-    sprites.ColorQuad(frameLeft, FrameBottom, FrameWidth, 1.0f);
-    sprites.ColorQuad(frameLeft, FrameTop, 1.0f, FrameLeftHeight);
-    sprites.ColorQuad(F32(static_cast<double>(x) + WindowWidth - FrameInset), FrameTop, 1.0f, FrameRightHeight);
+    Ui::WindowDrawing::ColorQuad(sprites, frameLeft, FrameTop, FrameWidth, 1.0f);
+    Ui::WindowDrawing::ColorQuad(sprites, frameLeft, FrameBottom, FrameWidth, 1.0f);
+    Ui::WindowDrawing::ColorQuad(sprites, frameLeft, FrameTop, 1.0f, FrameLeftHeight);
+    Ui::WindowDrawing::ColorQuad(sprites, F32(static_cast<double>(x) + WindowWidth - FrameInset), FrameTop, 1.0f,
+                                 FrameRightHeight);
 }
 
 // 0x4249a0. Returns the 0x723911 the later parts read. A MuRet in-between draw does not write the closed character's 0
@@ -352,6 +368,9 @@ Core::Expected<std::uint8_t, std::string> DrawTheButtonAndFrame(Ui::GameHudConte
     }
     Render::SpriteBatch& sprites = context.sprites;
     const std::uint8_t pet = context.world.Panels().delegated.pet;
+    Ui::SpikeName("pet_button");
+    if (const Ui::SpikeWindow* recorded = Ui::SpikeRecording(); recorded != nullptr)
+        Ui::SpikeValue("pet_button_left", std::format("{}dp", static_cast<std::int32_t>(PetButtonX) - recorded->x));
     Quad(sprites, pet == PetWindowOpen ? PetButtonOpenSlot : PetButtonSlot, PetButtonX, PetButtonY, PetButtonSize,
          PetButtonSize, 0.0f, 0.0f, PetButtonUv, PetButtonUv);
     const Ui::Point mouse = context.mouse;
@@ -391,6 +410,7 @@ Core::Expected<std::uint8_t, std::string> DrawTheButtonAndFrame(Ui::GameHudConte
         return Core::Unexpected(std::move(horse).Error());
     Ui::WindowDrawing::SelectFont(context, FontKind::Bold);
     SetColors(context, NameColors);
+    Ui::SpikeName("title");
     Ui::WindowDrawing::DrawTitle(context, left + TitleLeft, TitleTop, title.Value());
     Ui::WindowDrawing::DrawCenteredText(context, left + HorseTabNameLeft, TabNameTop, horse.Value());
     Ui::WindowDrawing::DrawCenteredText(context, left + RavenTabNameLeft, TabNameTop, title.Value());
@@ -407,6 +427,7 @@ struct StatColumn
 
     void DrawLine(std::string_view text)
     {
+        Ui::SpikeName(std::format("line{}", Truncate(top)));
         Ui::WindowDrawing::DrawClipped(context, left, Truncate(top), text, box);
         top = F32(static_cast<double>(top) + StatsStep);
     }
@@ -420,6 +441,7 @@ Core::Expected<void, std::string> DrawTheLevelAndLife(StatColumn& column, std::i
     if (!level.HasValue())
         return Core::Unexpected(std::move(level).Error());
     context.hud.textColors.text = LevelColor;
+    Ui::SpikeName("level");
     Ui::WindowDrawing::DrawInBox(context, x + LevelLeft, Truncate(column.top),
                                  Crt::Sprintf(level.Value(), static_cast<std::uint32_t>(stats.level)),
                                  Ui::WindowDrawing::BoxWidth(context, LevelBox));
@@ -429,6 +451,7 @@ Core::Expected<void, std::string> DrawTheLevelAndLife(StatColumn& column, std::i
     if (!life.HasValue())
         return Core::Unexpected(std::move(life).Error());
     SetColors(context, LineColors);
+    Ui::SpikeName(std::format("line{}", Truncate(column.top)));
     Ui::WindowDrawing::DrawClipped(
         context, column.left, Truncate(column.top),
         Crt::Sprintf(life.Value(), static_cast<std::uint32_t>(stats.durability), std::uint32_t{MaxDurability}),
@@ -436,12 +459,14 @@ Core::Expected<void, std::string> DrawTheLevelAndLife(StatColumn& column, std::i
     column.top = F32(static_cast<double>(column.top) + StatsStep);
     // 0x414ac8..0x414b3e
     sprites.SetColor(DurabilityBackColor);
-    sprites.ColorQuad(static_cast<float>(column.left), column.top, DurabilityBackWidth, DurabilityBackHeight);
+    Ui::WindowDrawing::ColorQuad(sprites, static_cast<float>(column.left), column.top, DurabilityBackWidth,
+                                 DurabilityBackHeight);
     sprites.SetColor(DurabilityColor);
     const std::uint16_t durability = stats.durability < MaxDurability ? stats.durability : MaxDurability;
     const double scaled = static_cast<double>(durability) * static_cast<double>(InverseMaxDurability);
-    sprites.ColorQuad(static_cast<float>(column.left + 1), F32(static_cast<double>(column.top) + 1.0),
-                      F32(scaled * DurabilityWidth), DurabilityHeight);
+    Ui::WindowDrawing::ColorQuad(sprites, static_cast<float>(column.left + 1),
+                                 F32(static_cast<double>(column.top) + 1.0), F32(scaled * DurabilityWidth),
+                                 DurabilityHeight);
     column.top = F32(static_cast<double>(column.top) + StatsStep);
     sprites.SetColor(White);
     sprites.SetBlend(BlendMode::Alpha);
@@ -541,6 +566,7 @@ Core::Expected<void, std::string> DrawTheCommands(Ui::GameHudContext& context, s
     if (!commandsTitle.HasValue())
         return Core::Unexpected(std::move(commandsTitle).Error());
     SetColors(context, CommandsTitleColors);
+    Ui::SpikeName("commands_title");
     Ui::WindowDrawing::DrawInBox(context, x + LevelLeft, y + CommandsTitleTop, commandsTitle.Value(),
                                  Ui::WindowDrawing::BoxWidth(context, LevelBox));
     const float commandX = F32(static_cast<double>(x) + CommandsLeft);
@@ -551,8 +577,10 @@ Core::Expected<void, std::string> DrawTheCommands(Ui::GameHudContext& context, s
         if (!text.HasValue())
             return Core::Unexpected(std::move(text).Error());
         const float commandY = F32(static_cast<double>(floatY) + CommandTops[command]);
+        Ui::SpikeName(std::format("command{}", command));
         Quad(sprites, CommandsSlot, commandX, commandY, CommandWidth, CommandHeight,
              CommandDu * static_cast<float>(command), 0.0f, CommandDu, CommandDv);
+        Ui::SpikeName(std::format("command_text{}", command));
         Ui::WindowDrawing::DrawText(context, Truncate(static_cast<double>(commandX)) + CommandTextLeft,
                                     Truncate(static_cast<double>(commandY)) + CommandTextTop, text.Value());
     }
@@ -631,6 +659,7 @@ Core::Expected<void, std::string> DrawTheHorseTab(Ui::GameHudContext& context, U
         return {};
     }
     Render::SpriteBatch& sprites = context.sprites;
+    Ui::SpikeName("stats_back0");
     Quad(sprites, StatsBackSlot, F32(static_cast<double>(left) + StatsBackLeft - StatsBackShift),
          static_cast<float>(StatsBackTop), StatsBackWidth, StatsBackHeight, 0.0f, 0.0f, StatsBackDu, StatsBackDv);
     sprites.SetBlend(BlendMode::Alpha);
@@ -649,8 +678,11 @@ Core::Expected<void, std::string> DrawTheRavenTab(Ui::GameHudContext& context, U
     Render::SpriteBatch& sprites = context.sprites;
     const float backX = F32(static_cast<double>(left) + StatsBackLeft - StatsBackShift);
     for (std::int32_t back = 0; back < StatsBackEnd; back += StatsBackStep)
+    {
+        Ui::SpikeName(std::format("stats_back{}", back / StatsBackStep));
         Quad(sprites, StatsBackSlot, backX, F32(static_cast<double>(back) + StatsBackTop), StatsBackWidth,
              StatsBackHeight, 0.0f, 0.0f, StatsBackDu, StatsBackDv);
+    }
     sprites.SetBlend(BlendMode::Alpha);
     sprites.SetColor(White);
     auto name = TextOf(context, DarkRavenText, "0x416767");
@@ -658,6 +690,7 @@ Core::Expected<void, std::string> DrawTheRavenTab(Ui::GameHudContext& context, U
         return Core::Unexpected(std::move(name).Error());
     Ui::WindowDrawing::SelectFont(context, FontKind::Bold);
     SetColors(context, NameColors);
+    Ui::SpikeName("raven_name");
     Ui::WindowDrawing::DrawTitle(context, left + TitleLeft, PetNameTop, name.Value());
     // 0x41677d..0x41679b: the 0x14 bytes at +0x448 and the type at +0x444 (0, Q-C1041).
     const Kernel::PetStats stats{.experience = raven.experience,
@@ -725,6 +758,34 @@ Core::Expected<void, std::string> DrawTheRavenHud(Ui::GameHudContext& context, U
     DrawHelp(context, Truncate(static_cast<double>(iconX)), OrderHelpTop, help.Value());
     return {};
 }
+
+// 0x424160's button and window, recorded for the spike's "pet" document beside the character window.
+Core::Expected<void, std::string> DrawTheWindow(Ui::GameHudContext& context, Ui::PanelRegistry& panels,
+                                                const PetWindowState& window, const Kernel::ActorState& hero)
+{
+    const Ui::WindowDrawing::SpikeScope spike(context.sprites, "pet", Ui::SpikePetLayer, WindowLeftOf(panels), 0);
+    auto pet = DrawTheButtonAndFrame(context, panels, window);
+    if (!pet.HasValue())
+        return Core::Unexpected(std::move(pet).Error());
+    if (pet.Value() != PetWindowOpen)
+        return {};
+    if (auto horse = DrawTheHorseTab(context, panels, window, hero); !horse.HasValue())
+        return horse;
+    if (hero.darkSpirit)
+    {
+        if (window.tab == RavenTab)
+            return DrawTheRavenTab(context, panels, *hero.darkSpirit);
+    }
+    else if (window.tab == RavenTab)
+    {
+        const std::int32_t left = WindowLeftOf(panels);
+        auto noPet = TextOf(context, NoPetText, "0x4241d6");
+        if (!noPet.HasValue())
+            return Core::Unexpected(std::move(noPet).Error());
+        DrawTheMissingPet(context, left, noPet.Value());
+    }
+    return {};
+}
 } // namespace
 
 Core::Expected<void, std::string> DrawThePetWindow(Ui::GameHudContext& context, Ui::PanelRegistry& panels,
@@ -732,34 +793,13 @@ Core::Expected<void, std::string> DrawThePetWindow(Ui::GameHudContext& context, 
 {
     Kernel::WorldState& world = context.world;
     const Kernel::ActorState& hero = world.Hero();
-    auto pet = DrawTheButtonAndFrame(context, panels, window);
-    if (!pet.HasValue())
-        return Core::Unexpected(std::move(pet).Error());
-    if (pet.Value() == PetWindowOpen)
-    {
-        if (auto horse = DrawTheHorseTab(context, panels, window, hero); !horse.HasValue())
-            return horse;
-        if (hero.darkSpirit)
-        {
-            if (window.tab == RavenTab)
-            {
-                if (auto raven = DrawTheRavenTab(context, panels, *hero.darkSpirit); !raven.HasValue())
-                    return raven;
-            }
-        }
-        else if (window.tab == RavenTab)
-        {
-            const std::int32_t left = WindowLeftOf(panels);
-            auto noPet = TextOf(context, NoPetText, "0x4241d6");
-            if (!noPet.HasValue())
-                return Core::Unexpected(std::move(noPet).Error());
-            DrawTheMissingPet(context, left, noPet.Value());
-        }
-    }
+    if (auto drawn = DrawTheWindow(context, panels, window, hero); !drawn.HasValue())
+        return drawn;
     if (hero.darkSpirit)
         return DrawTheRavenHud(context, panels, hero, *hero.darkSpirit);
     return {};
 }
+
 PetPanels::PetPanels(PetWindowState& window, std::function<void(Protocol::Outgoing)> send)
     : m_window(window), m_send(std::move(send))
 {

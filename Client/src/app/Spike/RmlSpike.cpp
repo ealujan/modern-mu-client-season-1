@@ -83,6 +83,7 @@ struct RectView
     Rml::String width;
     Rml::String height;
     Rml::String color;
+    Rml::String mode = "alpha";
 };
 
 // A help box as Ui::DrawHelp (0x554340) draws it: the frame's four black lines, the background at 0.8 and the text.
@@ -183,7 +184,7 @@ HelpView HelpOf(const Ui::SpikeHelp& help, const SpikeText& text, Core::PixelSiz
     const float frameWidth = F32(textWidth + 4.0);
     const float frameHeight = F32(textHeight + 4.0);
     const auto rect = [](float x, float y, float width, float height, const char* color)
-    { return RectView{Exact(x, "dp"), Exact(y, "dp"), Exact(width, "dp"), Exact(height, "dp"), color}; };
+    { return RectView{Exact(x, "dp"), Exact(y, "dp"), Exact(width, "dp"), Exact(height, "dp"), color, "alpha"}; };
     HelpView view;
     view.rects = {rect(left, top, frameWidth, 1.0f, "0 0 0 1"), rect(left, top, 1.0f, frameHeight, "0 0 0 1"),
                   rect(F32(textWidth + static_cast<double>(left) + 3.0), top, 1.0f, frameHeight, "0 0 0 1"),
@@ -439,6 +440,7 @@ struct WindowView
     std::vector<HelpView> helps;
     std::vector<CellView> cells;
     std::vector<PlacedView> placed;
+    std::vector<RectView> rects;
     std::vector<Rml::String> values;
 };
 
@@ -527,6 +529,14 @@ void Fill(WindowView& view, const Ui::SpikeWindow& window, std::span<const std::
                                       .src = cell.filled ? "slot:0x116:alpha" : "slot:0x115:alpha",
                                       .uv = cell.filled ? "0 0 0.625 0.6666667" : "0 0 1 1",
                                       .tint = TintOf(cell.tint)});
+    view.rects.clear();
+    for (const Ui::SpikeRect& rect : window.rects)
+        view.rects.push_back(RectView{.left = Exact(rect.left, "dp"),
+                                      .top = Exact(rect.top, "dp"),
+                                      .width = Exact(rect.width, "dp"),
+                                      .height = Exact(rect.height, "dp"),
+                                      .color = TintOf(rect.tint),
+                                      .mode = ModeOf(rect.blend)});
 }
 
 // The commands window's (0x40a650) names.
@@ -616,6 +626,15 @@ constexpr std::array<std::string_view, 17> QuestQuads{
     "close",   "quest_button", "line325",    "finish",       "zen_back"};
 constexpr std::array<std::string_view, 1> QuestValues{"quest_button_left"};
 
+// The pet window's (0x424160) names beside the character window: the horse's and the raven's lines by their top.
+constexpr std::array<std::string_view, 14> PetLines{
+    "title",   "raven_name", "level",          "line120",       "line150",       "line165",       "line180",
+    "line195", "line210",    "commands_title", "command_text0", "command_text1", "command_text2", "command_text3"};
+constexpr std::array<std::string_view, 14> PetQuads{
+    "pet_button", "tab0",        "tab1",        "tab0_chosen", "tab1_chosen", "line_top", "line_bottom",
+    "close",      "stats_back0", "stats_back1", "command0",    "command1",    "command2", "command3"};
+constexpr std::array<std::string_view, 1> PetValues{"pet_button_left"};
+
 // The pieces the spike can draw, each its own documents and data model.
 enum class Piece : std::uint8_t
 {
@@ -637,7 +656,7 @@ struct LayerSpec
     std::span<const std::string_view> values{};
 };
 
-constexpr std::array<LayerSpec, 19> Layers{{
+constexpr std::array<LayerSpec, 20> Layers{{
     {"bar-under", Piece::Bar, Render::Canvas::Center},
     {"bar-middle", Piece::Bar, Render::Canvas::Center},
     {"bar-over", Piece::Bar, Render::Canvas::Center},
@@ -657,7 +676,9 @@ constexpr std::array<LayerSpec, 19> Layers{{
     {"personal-shop", Piece::Window, Render::Canvas::Right, PersonalShopLines, PersonalShopQuads, PersonalShopValues},
     {"trainer", Piece::Window, Render::Canvas::Right, TrainerLines, TrainerQuads},
     {"quest", Piece::Window, Render::Canvas::Right, QuestLines, QuestQuads, QuestValues},
+    {"pet", Piece::Window, Render::Canvas::Right, PetLines, PetQuads, PetValues},
 }};
+static_assert(Layers[Ui::SpikePetLayer - 1].document == "pet", "the pet window draws at its marker");
 static_assert(Layers[Ui::SpikeQuestLayer - 1].document == "quest", "the quest window draws at its marker");
 static_assert(Layers[Ui::SpikeTrainerLayer - 1].document == "trainer", "the trainer draws at its marker");
 static_assert(Layers[Ui::SpikePersonalShopLayer - 1].document == "personal-shop", "the shop draws at its marker");
@@ -763,6 +784,7 @@ struct RmlSpike::Impl
             rect.RegisterMember("width", &RectView::width);
             rect.RegisterMember("height", &RectView::height);
             rect.RegisterMember("color", &RectView::color);
+            rect.RegisterMember("mode", &RectView::mode);
         }
         model.RegisterArray<std::vector<RectView>>();
         if (Rml::StructHandle<HelpView> help = model.RegisterStruct<HelpView>())
@@ -934,6 +956,7 @@ struct RmlSpike::Impl
         model.Bind("helps", &recorded.helps);
         model.Bind("cells", &recorded.cells);
         model.Bind("placed", &recorded.placed);
+        model.Bind("rects", &recorded.rects);
         for (std::size_t k = 0; k < spec.values.size(); ++k)
             model.Bind(Rml::String(spec.values[k]), &recorded.values[k]);
     }

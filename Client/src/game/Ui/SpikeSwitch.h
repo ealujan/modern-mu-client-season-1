@@ -182,6 +182,18 @@ struct SpikeCell
 // Any other window, recorded by the shared primitives (Ui::WindowDrawing) and the window's own code while
 // SpikeRecording() points at it: its corner, its texts and pictures by name, and its helps. The document draws each
 // named thing at its own place.
+// A color box (SpriteBatch::ColorQuad) a window records instead of drawing (Ui::WindowDrawing::ColorQuad): its corner
+// from the window's, its size, the glColor and the blend, in drawing order.
+struct SpikeRect
+{
+    float left = 0.0f;
+    float top = 0.0f;
+    float width = 0.0f;
+    float height = 0.0f;
+    std::array<float, 4> tint{1.0f, 1.0f, 1.0f, 1.0f};
+    std::uint8_t blend = 0;
+};
+
 struct SpikeWindow
 {
     int x = 0;
@@ -190,6 +202,7 @@ struct SpikeWindow
     std::vector<SpikeQuad> quads;
     std::vector<SpikeHelp> helps;
     std::vector<SpikeCell> cells;
+    std::vector<SpikeRect> rects;
     // Other values the document places by (a bar's width, in dp), by name.
     std::vector<std::pair<std::string, std::string>> values;
 };
@@ -207,6 +220,7 @@ inline constexpr std::uint8_t SpikeBloodCastleLayer = 16;
 inline constexpr std::uint8_t SpikePersonalShopLayer = 17;
 inline constexpr std::uint8_t SpikeTrainerLayer = 18;
 inline constexpr std::uint8_t SpikeQuestLayer = 19;
+inline constexpr std::uint8_t SpikePetLayer = 20;
 
 [[nodiscard]] GAME_API SpikeWindow& SpikeWindowNow(std::uint8_t layer);
 // The window being recorded, or none; and the name the next recorded text or picture takes (Ui::SpikeName).

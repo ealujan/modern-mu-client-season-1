@@ -146,6 +146,23 @@ void Quad(Render::SpriteBatch& sprites, std::uint16_t slot, float x, float y, fl
     sprites.Quad(Render::ScaledQuad(Render::TextureSlot{slot}, x, y, width, height, 0.0f, 0.0f, du, dv));
 }
 
+void ColorQuad(Render::SpriteBatch& sprites, float x, float y, float width, float height)
+{
+    if (Ui::SpikeWindow* window = Ui::SpikeRecording(); window != nullptr)
+    {
+        // Spike: the document draws it from the window's corner.
+        const Color tint = sprites.CurrentColor();
+        window->rects.push_back(Ui::SpikeRect{.left = F32(static_cast<double>(x) - static_cast<double>(window->x)),
+                                              .top = F32(static_cast<double>(y) - static_cast<double>(window->y)),
+                                              .width = width,
+                                              .height = height,
+                                              .tint = {tint.red, tint.green, tint.blue, tint.alpha},
+                                              .blend = static_cast<std::uint8_t>(sprites.Blend())});
+        return;
+    }
+    sprites.ColorQuad(x, y, width, height);
+}
+
 void DrawTheFrame(Render::SpriteBatch& sprites, float x, float y, float width, float height, bool filled)
 {
     // 0x471532..0x47155e: the glColor4ub(0x92, 0x90, 0x8d, 0xc8) box and 0x459ec0.
