@@ -1,0 +1,42 @@
+<rml>
+<head>
+    <title>castle-hunt</title>
+    <link type="text/rcss" href="identical.rcss"/>
+</head>
+<!-- The castle's hunting zone window (0x64a060), on the right canvas, its pictures' places from the window's corner
+     as the ported drawing has them: the admin's checkbox (frame with the color boxes), the price's box, the plus and
+     minus buttons with their arrows, the commit button, the enter button at its three heights and the close button;
+     every text is placed where its code computes it. -->
+<body data-model="window">
+<div data-style-left="x" data-style-top="y">
+    <mu-img src="slot:0x104:opaque" uv="0 0 0.7421875 1" style="left: 0dp; top: 0dp; width: 190dp; height: 256dp;"></mu-img>
+    <mu-img src="slot:0x105:opaque" uv="0 0 0.7421875 0.69140625" style="left: 0dp; top: 256dp; width: 190dp; height: 177dp;"></mu-img>
+    <mu-rect data-for="r : rects" data-style-left="r.left" data-style-top="r.top" data-style-width="r.width"
+             data-style-height="r.height" data-attr-color="r.color" data-attr-mode="r.mode"></mu-rect>
+    <mu-img data-if="allowed.shown" data-attr-src="allowed.src" data-attr-tint="allowed.tint" uv="0 0 0.625 0.625" style="left: 37dp; top: 117dp; width: 5dp; height: 5dp;"></mu-img>
+    <mu-img data-if="plus.shown" data-attr-src="plus.src" data-attr-tint="plus.tint" uv="0 0 0.765625 1" style="left: 120dp; top: 183dp; width: 16dp; height: 16dp;"></mu-img>
+    <mu-img data-if="plus_pressed.shown" data-attr-src="plus_pressed.src" data-attr-tint="plus_pressed.tint" uv="0 0 0.75 0.9375" style="left: 121dp; top: 184dp; width: 15dp; height: 15dp;"></mu-img>
+    <mu-img data-if="minus.shown" data-attr-src="minus.src" data-attr-tint="minus.tint" uv="0 0 0.765625 1" style="left: 120dp; top: 203dp; width: 16dp; height: 16dp;"></mu-img>
+    <mu-img data-if="minus_pressed.shown" data-attr-src="minus_pressed.src" data-attr-tint="minus_pressed.tint" uv="0 0 0.75 0.9375" style="left: 121dp; top: 204dp; width: 15dp; height: 15dp;"></mu-img>
+    <mu-img data-if="commit.shown" data-attr-src="commit.src" data-attr-tint="commit.tint" uv="0 0 0.765625 1" style="left: 70dp; top: 228dp; width: 50dp; height: 18dp;"></mu-img>
+    <mu-img data-if="commit_pressed.shown" data-attr-src="commit_pressed.src" data-attr-tint="commit_pressed.tint" uv="0 0 0.75 0.9375" style="left: 71dp; top: 229dp; width: 49dp; height: 17dp;"></mu-img>
+    <mu-img data-if="enter329.shown" data-attr-src="enter329.src" data-attr-tint="enter329.tint" uv="0 0 0.765625 1" style="left: 70dp; top: 329dp; width: 50dp; height: 18dp;"></mu-img>
+    <mu-img data-if="enter329_pressed.shown" data-attr-src="enter329_pressed.src" data-attr-tint="enter329_pressed.tint" uv="0 0 0.75 0.9375" style="left: 71dp; top: 330dp; width: 49dp; height: 17dp;"></mu-img>
+    <mu-img data-if="enter105.shown" data-attr-src="enter105.src" data-attr-tint="enter105.tint" uv="0 0 0.765625 1" style="left: 70dp; top: 105dp; width: 50dp; height: 18dp;"></mu-img>
+    <mu-img data-if="enter105_pressed.shown" data-attr-src="enter105_pressed.src" data-attr-tint="enter105_pressed.tint" uv="0 0 0.75 0.9375" style="left: 71dp; top: 106dp; width: 49dp; height: 17dp;"></mu-img>
+    <mu-img data-if="enter95.shown" data-attr-src="enter95.src" data-attr-tint="enter95.tint" uv="0 0 0.765625 1" style="left: 70dp; top: 95dp; width: 50dp; height: 18dp;"></mu-img>
+    <mu-img data-if="enter95_pressed.shown" data-attr-src="enter95_pressed.src" data-attr-tint="enter95_pressed.tint" uv="0 0 0.75 0.9375" style="left: 71dp; top: 96dp; width: 49dp; height: 17dp;"></mu-img>
+    <mu-img data-if="plus_arrow.shown" data-attr-src="plus_arrow.src" data-attr-tint="plus_arrow.tint" uv="0 0.99 1 -0.96875" style="left: 120dp; top: 185dp; width: 16dp; height: 12dp;"></mu-img>
+    <mu-img data-if="minus_arrow.shown" data-attr-src="minus_arrow.src" data-attr-tint="minus_arrow.tint" uv="0 0 1 1" style="left: 120dp; top: 206dp; width: 16dp; height: 12dp;"></mu-img>
+    <mu-text data-for="t : placed" data-style-left="t.left" data-style-top="t.top" data-attr-align="t.align" data-attr-box-pixels="t.box"
+             data-attr-text="t.text" data-attr-font="t.font" data-attr-text-color="t.color"
+             data-attr-background="t.background" data-attr-tint="t.tint" data-attr-mode="t.mode"></mu-text>
+    <mu-img data-if="close.shown" data-attr-src="close.src" data-attr-tint="close.tint" uv="0 0 0.75 0.75" style="left: 25dp; top: 395dp; width: 24dp; height: 24dp;"></mu-img>
+</div>
+<div data-for="h : helps">
+    <mu-rect data-for="r : h.rects" data-style-left="r.left" data-style-top="r.top" data-style-width="r.width"
+             data-style-height="r.height" data-attr-color="r.color"></mu-rect>
+    <mu-text font="normal" mode="alpha-notest" data-style-left="h.x" data-style-top="h.y" data-attr-text="h.text"></mu-text>
+</div>
+</body>
+</rml>

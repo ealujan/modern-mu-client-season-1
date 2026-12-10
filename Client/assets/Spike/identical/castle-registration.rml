@@ -1,0 +1,45 @@
+<rml>
+<head>
+    <title>castle-registration</title>
+    <link type="text/rcss" href="identical.rcss"/>
+</head>
+<!-- The siege registration window (0x64d860), on the right canvas, its pictures' places from the window's corner as
+     the ported drawing has them: the three tabs with their labels after each, the lines under the other tabs, the
+     register (guild or marks) and give-up buttons and the close button; the owner lines, the pages' texts and the
+     button labels are placed. The guild lists (old list widgets) are still drawn by the port. -->
+<body data-model="window">
+<div data-style-left="x" data-style-top="y">
+    <mu-img src="slot:0x104:opaque" uv="0 0 0.7421875 1" style="left: 0dp; top: 0dp; width: 190dp; height: 256dp;"></mu-img>
+    <mu-img src="slot:0x105:opaque" uv="0 0 0.7421875 0.69140625" style="left: 0dp; top: 256dp; width: 190dp; height: 177dp;"></mu-img>
+    <mu-img data-if="tab0.shown" data-attr-src="tab0.src" data-attr-tint="tab0.tint" uv="0 0 0.75 0.9375" style="left: 15dp; top: 90dp; width: 54dp; height: 16dp;"></mu-img>
+    <mu-text data-if="tab_label0.shown" box="54" data-attr-text="tab_label0.text" data-attr-font="tab_label0.font" data-attr-text-color="tab_label0.color" data-attr-background="tab_label0.background" data-attr-tint="tab_label0.tint" data-attr-mode="tab_label0.mode" style="left: 15dp; top: 94dp;"></mu-text>
+    <mu-img data-if="tab0_chosen.shown" data-attr-src="tab0_chosen.src" data-attr-tint="tab0_chosen.tint" uv="0 0 0.75 0.9375" style="left: 15dp; top: 88dp; width: 54dp; height: 18dp;"></mu-img>
+    <mu-text data-if="tab_label0_chosen.shown" box="54" data-attr-text="tab_label0_chosen.text" data-attr-font="tab_label0_chosen.font" data-attr-text-color="tab_label0_chosen.color" data-attr-background="tab_label0_chosen.background" data-attr-tint="tab_label0_chosen.tint" data-attr-mode="tab_label0_chosen.mode" style="left: 15dp; top: 93dp;"></mu-text>
+    <mu-img data-if="tab1.shown" data-attr-src="tab1.src" data-attr-tint="tab1.tint" uv="0 0 0.75 0.9375" style="left: 69dp; top: 90dp; width: 54dp; height: 16dp;"></mu-img>
+    <mu-text data-if="tab_label1.shown" box="54" data-attr-text="tab_label1.text" data-attr-font="tab_label1.font" data-attr-text-color="tab_label1.color" data-attr-background="tab_label1.background" data-attr-tint="tab_label1.tint" data-attr-mode="tab_label1.mode" style="left: 69dp; top: 94dp;"></mu-text>
+    <mu-img data-if="tab1_chosen.shown" data-attr-src="tab1_chosen.src" data-attr-tint="tab1_chosen.tint" uv="0 0 0.75 0.9375" style="left: 69dp; top: 88dp; width: 54dp; height: 18dp;"></mu-img>
+    <mu-text data-if="tab_label1_chosen.shown" box="54" data-attr-text="tab_label1_chosen.text" data-attr-font="tab_label1_chosen.font" data-attr-text-color="tab_label1_chosen.color" data-attr-background="tab_label1_chosen.background" data-attr-tint="tab_label1_chosen.tint" data-attr-mode="tab_label1_chosen.mode" style="left: 69dp; top: 93dp;"></mu-text>
+    <mu-img data-if="tab2.shown" data-attr-src="tab2.src" data-attr-tint="tab2.tint" uv="0 0 0.75 0.9375" style="left: 123dp; top: 90dp; width: 54dp; height: 16dp;"></mu-img>
+    <mu-text data-if="tab_label2.shown" box="54" data-attr-text="tab_label2.text" data-attr-font="tab_label2.font" data-attr-text-color="tab_label2.color" data-attr-background="tab_label2.background" data-attr-tint="tab_label2.tint" data-attr-mode="tab_label2.mode" style="left: 123dp; top: 94dp;"></mu-text>
+    <mu-img data-if="tab2_chosen.shown" data-attr-src="tab2_chosen.src" data-attr-tint="tab2_chosen.tint" uv="0 0 0.75 0.9375" style="left: 123dp; top: 88dp; width: 54dp; height: 18dp;"></mu-img>
+    <mu-text data-if="tab_label2_chosen.shown" box="54" data-attr-text="tab_label2_chosen.text" data-attr-font="tab_label2_chosen.font" data-attr-text-color="tab_label2_chosen.color" data-attr-background="tab_label2_chosen.background" data-attr-tint="tab_label2_chosen.tint" data-attr-mode="tab_label2_chosen.mode" style="left: 123dp; top: 93dp;"></mu-text>
+    <mu-rect data-for="r : rects" data-style-left="r.left" data-style-top="r.top" data-style-width="r.width"
+             data-style-height="r.height" data-attr-color="r.color" data-attr-mode="r.mode"></mu-rect>
+    <mu-img data-if="register_guild.shown" data-attr-src="register_guild.src" data-attr-tint="register_guild.tint" uv="0 0 0.765625 1" style="left: 70dp; top: 115dp; width: 50dp; height: 18dp;"></mu-img>
+    <mu-img data-if="register_guild_pressed.shown" data-attr-src="register_guild_pressed.src" data-attr-tint="register_guild_pressed.tint" uv="0 0 0.75 0.9375" style="left: 71dp; top: 116dp; width: 49dp; height: 17dp;"></mu-img>
+    <mu-img data-if="register_marks.shown" data-attr-src="register_marks.src" data-attr-tint="register_marks.tint" uv="0 0 0.765625 1" style="left: 70dp; top: 199dp; width: 50dp; height: 18dp;"></mu-img>
+    <mu-img data-if="register_marks_pressed.shown" data-attr-src="register_marks_pressed.src" data-attr-tint="register_marks_pressed.tint" uv="0 0 0.75 0.9375" style="left: 71dp; top: 200dp; width: 49dp; height: 17dp;"></mu-img>
+    <mu-img data-if="give_up.shown" data-attr-src="give_up.src" data-attr-tint="give_up.tint" uv="0 0 0.765625 1" style="left: 70dp; top: 367dp; width: 50dp; height: 18dp;"></mu-img>
+    <mu-img data-if="give_up_pressed.shown" data-attr-src="give_up_pressed.src" data-attr-tint="give_up_pressed.tint" uv="0 0 0.75 0.9375" style="left: 71dp; top: 368dp; width: 49dp; height: 17dp;"></mu-img>
+    <mu-text data-for="t : placed" data-style-left="t.left" data-style-top="t.top" data-attr-align="t.align" data-attr-box-pixels="t.box"
+             data-attr-text="t.text" data-attr-font="t.font" data-attr-text-color="t.color"
+             data-attr-background="t.background" data-attr-tint="t.tint" data-attr-mode="t.mode"></mu-text>
+    <mu-img data-if="close.shown" data-attr-src="close.src" data-attr-tint="close.tint" uv="0 0 0.75 0.75" style="left: 25dp; top: 395dp; width: 24dp; height: 24dp;"></mu-img>
+</div>
+<div data-for="h : helps">
+    <mu-rect data-for="r : h.rects" data-style-left="r.left" data-style-top="r.top" data-style-width="r.width"
+             data-style-height="r.height" data-attr-color="r.color"></mu-rect>
+    <mu-text font="normal" mode="alpha-notest" data-style-left="h.x" data-style-top="h.y" data-attr-text="h.text"></mu-text>
+</div>
+</body>
+</rml>

@@ -7,7 +7,8 @@
 // gear, potions and zen, the chat is echoed back, and a few chat lines open the windows an NPC or the server opens
 // ("abrir baul", "abrir tienda", "abrir caos", "abrir entrenador", "abrir evento", "abrir evento2", "abrir sangre",
 // "abrir asedio", "abrir asedio2", "abrir mision", "abrir mision2", "abrir caballo", "abrir gremio",
-// "abrir fichas" (to "abrir fichas4"), "aviso"); "soy maestro" makes the hero the master of a guild.
+// "abrir fichas" (to "abrir fichas4"), "aviso", "abrir inscripcion", "abrir caza" (to "abrir caza4")); "soy maestro"
+// makes the hero the master of a guild.
 #include "Core/Expected.h"
 #include "Crypto/CryptoError.h"
 #include "Crypto/SimpleModulusKeyFile.h"
@@ -605,6 +606,36 @@ private:
             talk({9});
         else if (text == "abrir asedio")
             talk({12, 1});
+        else if (text == "abrir inscripcion")
+        {
+            // B2 00 (0x4e50bd), result 1: the siege's state 1 (registration open), its three dates (big-endian year,
+            // month, day, hour, minute), the owner guild and master, and the seconds left (big-endian).
+            std::vector<std::byte> state = Bytes({0xC1, 0x2E, 0xB2, 0x00, 0x01, 0x01});
+            for (const int day : {10, 14, 18})
+                for (const int value : {0x07, 0xEA, 12, day, 20, 0})
+                    state.push_back(static_cast<std::byte>(value));
+            state.resize(0x2E);
+            for (std::size_t at = 0; at < 6; ++at)
+                state[0x18 + at] = static_cast<std::byte>(std::string_view("Leones")[at]);
+            for (std::size_t at = 0; at < 6; ++at)
+                state[0x20 + at] = static_cast<std::byte>(std::string_view("Arthas")[at]);
+            for (const auto& [at, value] : {std::pair{0x2A, 0x00}, {0x2B, 0x00}, {0x2C, 0x30}, {0x2D, 0x16}})
+                state[static_cast<std::size_t>(at)] = static_cast<std::byte>(value);
+            SendClear(state);
+        }
+        else if (text.starts_with("abrir caza"))
+        {
+            // B9 03 (0x4e07f0): the hunting zone's window, mode 3 (the castle's master), 1 allowed, 1 closed or 2, from
+            // "abrir caza" to "abrir caza4"; the fee, the maximum and the step, little-endian.
+            const int which = text.size() > 10 ? text.back() - '1' : 0;
+            const int mode = which == 0 ? 3 : which == 3 ? 2 : 1;
+            std::vector<std::byte> hunt = Bytes({0xC1, 0x14, 0xB9, 0x03, mode, which == 2 ? 0 : 1, 0x00, 0x00});
+            hunt.resize(0x14);
+            PutU32(hunt, 8, 30'000);
+            PutU32(hunt, 0x0C, 300'000);
+            PutU32(hunt, 0x10, 10'000);
+            SendClear(hunt);
+        }
         else if (text == "soy maestro")
         {
             // The hero (key 5) as the master of the guild "MuRet": 65 (0x4d9260) with its guild and rank, then the 66

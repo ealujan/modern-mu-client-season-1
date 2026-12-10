@@ -9,6 +9,7 @@
 #include "CastleSiege/CastleWindowSupport.h"
 #include "Ui/GameHudContext.h"
 #include "Ui/GameWindowDrawing.h"
+#include "Ui/SpikeSwitch.h"
 #include "Kernel/WorldState.h"
 #include "Ui/ZenText.h"
 #include "CastleSiege/CastleSiegeState.h"
@@ -45,6 +46,7 @@ Core::Expected<void, std::string> Admin(Ui::GameHudContext& context, CastleSiege
     for (std::size_t i = 0; i < Lines.size(); ++i)
         if (auto line = Text(context, Left, 75 + static_cast<std::int32_t>(i) * 10, Lines[i]); !line.HasValue())
             return line;
+    Ui::SpikeName("allowed");
     Ui::OldDraw::DrawTheCheckbox(context.sprites, 485, 115, window.allowed != 0);
     auto label = CastleUi::Text(context.texts, 0x7732284);
     if (!label.HasValue())
@@ -56,7 +58,7 @@ Core::Expected<void, std::string> Admin(Ui::GameHudContext& context, CastleSiege
     Ui::WindowDrawing::DrawText(context, 485, 133,
                                 Crt::Sprintf(fee.Value(), std::string_view(Ui::FormatZen(window.fee))));
     context.sprites.SetColor({0, 0, 0, 0.3f});
-    context.sprites.ColorQuad(470, 185, 90, 30);
+    Ui::WindowDrawing::ColorQuad(context.sprites, 470, 185, 90, 30);
     context.sprites.SetBlend(Render::BlendMode::Alpha); // 0x64a2bb, after the untextured background.
     context.sprites.SetColor({1, 1, 1, 1});
     Ui::WindowDrawing::SelectFont(context, Render::Text::FontKind::Bold);
@@ -76,13 +78,18 @@ Core::Expected<void, std::string> Admin(Ui::GameHudContext& context, CastleSiege
         context,
         Render::Text::EndingAt(550, context.text.Measure(context.hud.dcFont, zen.Value()), context.sprites.Screen()),
         195, zen.Value());
+    Ui::SpikeName("plus");
     if (auto plus = Button(context, window.plus, 570, 183, 0, window.plus.base.state); !plus.HasValue())
         return plus;
+    Ui::SpikeName("minus");
     if (auto minus = Button(context, window.minus, 570, 203, 0, window.minus.base.state); !minus.HasValue())
         return minus;
     context.sprites.SetBlend(Render::BlendMode::Alpha); // 0x64a3b4, after the minus button.
+    Ui::SpikeName("plus_arrow");
     Ui::OldDraw::Quad(context.sprites, 9, 570, 185, 16, 12, 0, 0.99f, 1, -0.96875f);
+    Ui::SpikeName("minus_arrow");
     Ui::OldDraw::Quad(context.sprites, 9, 570, 206, 16, 12, 0, 0, 1, 1);
+    Ui::SpikeName("commit");
     if (auto commit = Button(context, window.commit, 520, 228, 0x7733b20, window.commit.base.state); !commit.HasValue())
         return commit;
     context.sprites.SetBlend(Render::BlendMode::Alpha); // 0x64a43a, after applying the price.
@@ -93,6 +100,7 @@ Core::Expected<void, std::string> Admin(Ui::GameHudContext& context, CastleSiege
         return line;
     if (auto line = MoneyText(context, Left, 279, 0x77339f4, static_cast<std::uint32_t>(window.step)); !line.HasValue())
         return line;
+    Ui::SpikeName("enter329");
     return Button(context, window.enter, 520, 329, 0x7731ca8, window.enter.base.state);
 }
 
@@ -104,6 +112,7 @@ Core::Expected<void, std::string> Visitor(Ui::GameHudContext& context, CastleSie
         for (std::size_t i = 0; i < Lines.size(); ++i)
             if (auto line = Text(context, Left, 55 + static_cast<std::int32_t>(i) * 10, Lines[i]); !line.HasValue())
                 return line;
+        Ui::SpikeName("enter105");
         auto button = Button(context, window.enter, 520, 105, 0x7731ca8, CastleUi::Disabled);
         window.enter.base.state = 0; // The draw clears the button only while it paints it.
         return button;
@@ -121,6 +130,7 @@ Core::Expected<void, std::string> Visitor(Ui::GameHudContext& context, CastleSie
         return line;
     if (auto line = Text(context, Left, 75, 0x7734cb4); !line.HasValue())
         return line;
+    Ui::SpikeName("enter95");
     auto button = Button(context, window.enter, 520, 95, 0x7731ca8, window.enter.base.state);
     window.enter.base.state = 0;
     return button;
@@ -136,6 +146,7 @@ Core::Expected<void, std::string> Hunt(Ui::GameHudContext& context, CastleSiege:
     window.y = 0;
     window.right = 770;
     window.bottom = 300;
+    const Ui::WindowDrawing::SpikeScope spike(context.sprites, "castle-hunt", Ui::SpikeCastleHuntLayer, Left, 0);
     if (auto back = Back(context, Left, 0x773202c); !back.HasValue())
         return back;
     Core::Expected<void, std::string> body;
@@ -145,6 +156,7 @@ Core::Expected<void, std::string> Hunt(Ui::GameHudContext& context, CastleSiege:
     {
         if (auto line = Text(context, Left, 55, 0x7734b88); !line.HasValue())
             return line;
+        Ui::SpikeName("enter105");
         body = Button(context, window.enter, 520, 105, 0x7731ca8, window.enter.base.state);
     }
     else if (window.mode == 1)

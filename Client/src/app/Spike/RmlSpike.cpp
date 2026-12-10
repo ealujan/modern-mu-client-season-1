@@ -705,6 +705,27 @@ constexpr std::array<std::string_view, 50> CastleSeniorQuads{"tab0",
                                                              "craft_pressed",
                                                              "close"};
 
+// The siege registration's (0x64d860) and the hunting zone's (0x64a060) names; their other texts are placed.
+constexpr std::array<std::string_view, 6> CastleRegistrationLines{
+    "tab_label0", "tab_label0_chosen", "tab_label1", "tab_label1_chosen", "tab_label2", "tab_label2_chosen"};
+constexpr std::array<std::string_view, 13> CastleRegistrationQuads{"close",
+                                                                   "tab0",
+                                                                   "tab0_chosen",
+                                                                   "tab1",
+                                                                   "tab1_chosen",
+                                                                   "tab2",
+                                                                   "tab2_chosen",
+                                                                   "register_guild",
+                                                                   "register_guild_pressed",
+                                                                   "register_marks",
+                                                                   "register_marks_pressed",
+                                                                   "give_up",
+                                                                   "give_up_pressed"};
+constexpr std::array<std::string_view, 16> CastleHuntQuads{
+    "close",   "allowed",         "plus",       "plus_pressed",     "minus",    "minus_pressed",
+    "commit",  "commit_pressed",  "enter329",   "enter329_pressed", "enter105", "enter105_pressed",
+    "enter95", "enter95_pressed", "plus_arrow", "minus_arrow"};
+
 // The pieces the spike can draw, each its own documents and data model.
 enum class Piece : std::uint8_t
 {
@@ -726,7 +747,7 @@ struct LayerSpec
     std::span<const std::string_view> values{};
 };
 
-constexpr std::array<LayerSpec, 23> Layers{{
+constexpr std::array<LayerSpec, 25> Layers{{
     {"bar-under", Piece::Bar, Render::Canvas::Center},
     {"bar-middle", Piece::Bar, Render::Canvas::Center},
     {"bar-over", Piece::Bar, Render::Canvas::Center},
@@ -750,7 +771,12 @@ constexpr std::array<LayerSpec, 23> Layers{{
     {"second-guild", Piece::Window, Render::Canvas::Right, SecondGuildLines, SecondGuildQuads},
     {"event-chip", Piece::Window, Render::Canvas::Right, EventChipLines, EventChipQuads},
     {"castle-senior", Piece::Window, Render::Canvas::Right, CastleSeniorLines, CastleSeniorQuads},
+    {"castle-registration", Piece::Window, Render::Canvas::Right, CastleRegistrationLines, CastleRegistrationQuads},
+    {"castle-hunt", Piece::Window, Render::Canvas::Right, {}, CastleHuntQuads},
 }};
+static_assert(Layers[Ui::SpikeCastleHuntLayer - 1].document == "castle-hunt", "the hunting zone draws at its marker");
+static_assert(Layers[Ui::SpikeCastleRegistrationLayer - 1].document == "castle-registration",
+              "the siege registration draws at its marker");
 static_assert(Layers[Ui::SpikeCastleSeniorLayer - 1].document == "castle-senior", "the Senior draws at its marker");
 static_assert(Layers[Ui::SpikeEventChipLayer - 1].document == "event-chip", "the event chips draw at their marker");
 static_assert(Layers[Ui::SpikeSecondGuildLayer - 1].document == "second-guild", "the guild master draws at its marker");

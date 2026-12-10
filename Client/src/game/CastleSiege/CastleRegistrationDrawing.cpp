@@ -6,6 +6,7 @@
 #include "CastleSiege/CastleWindowSupport.h"
 #include "Ui/GameHudContext.h"
 #include "Ui/GameWindowDrawing.h"
+#include "Ui/SpikeSwitch.h"
 #include "Kernel/WorldState.h"
 #include "CastleSiege/CastleSiegeState.h"
 #include "Ui/OldWindowDrawParts.h"
@@ -76,6 +77,7 @@ Core::Expected<void, std::string> RegisterTheGuild(Ui::GameHudContext& context,
         return Core::Unexpected(std::move(names).Error());
     const std::string_view owner(reinterpret_cast<const char*>(window.ownerGuild.data()));
     const bool owns = !names.Value().first.empty() && !owner.empty() && names.Value().first == owner;
+    Ui::SpikeName("register_guild");
     return Button(context, window.button, Left + 70, ContentTop + 10, 0x7726380, owns ? CastleUi::Disabled : 0);
 }
 
@@ -91,6 +93,7 @@ Core::Expected<void, std::string> RegisterTheMarks(Ui::GameHudContext& context,
         return text;
     if (auto text = Formatted(context, Left, ContentTop + 64, 0x7726704, window.marks); !text.HasValue())
         return text;
+    Ui::SpikeName("register_marks");
     return Button(context, window.button, Left + 70, ContentTop + 94, 0x7726830, count < 1 ? CastleUi::Disabled : 0);
 }
 
@@ -163,6 +166,7 @@ Core::Expected<void, std::string> ListPage(Ui::GameHudContext& context, CastleSi
     }
     const auto post = context.world.Hero().guildStatus;
     const bool enabled = window.registered == 1 && window.state > 0 && window.state < 4 && post == CastleUi::Master;
+    Ui::SpikeName("give_up");
     return Button(context, window.button, Left + 70, ContentTop + 262, 0x772e918, enabled ? 0 : CastleUi::Disabled);
 }
 
@@ -175,16 +179,19 @@ Core::Expected<void, std::string> RegistrationTabs(Ui::GameHudContext& context,
         const bool selected = window.tab == tab;
         const float gray = selected ? 1.0f : 0.6f;
         context.sprites.SetColor({gray, gray, gray, 1});
+        Ui::SpikeName("tab" + std::to_string(tab) + (selected ? "_chosen" : ""));
         Ui::WindowDrawing::Quad(context.sprites, 0x646, static_cast<float>(Left + 15 + tab * 54),
                                 selected ? 88.0f : 90.0f, 54, selected ? 18.0f : 16.0f, 0.75f, 0.9375f);
         const auto label = tab == 1 && window.state != 1 ? 0x7726830u : Labels[static_cast<std::size_t>(tab)];
+        // Spike: named, so the document draws each label right after its tab.
+        Ui::SpikeName("tab_label" + std::to_string(tab) + (selected ? "_chosen" : ""));
         if (auto text = Text(context, Left + 15 + tab * 54, selected ? 93 : 94, label, 54); !text.HasValue())
             return text;
     }
     context.sprites.SetColor({146.0f / 255, 144.0f / 255, 141.0f / 255, 1});
     for (std::int32_t tab = 0; tab < 3; ++tab)
         if (window.tab != tab)
-            context.sprites.ColorQuad(static_cast<float>(Left + 15 + tab * 54), 105, 54, 1);
+            Ui::WindowDrawing::ColorQuad(context.sprites, static_cast<float>(Left + 15 + tab * 54), 105, 54, 1);
     Ui::OldDraw::WhiteWithTexture(context.sprites); // 0x64dd27: 0x459ec0 after the underlines.
     return {};
 }
@@ -198,6 +205,8 @@ Core::Expected<void, std::string> Registration(Ui::GameHudContext& context,
     window.y = 0;
     window.right = 770;
     window.bottom = 300;
+    const Ui::WindowDrawing::SpikeScope spike(context.sprites, "castle-registration", Ui::SpikeCastleRegistrationLayer,
+                                              Left, 0);
     if (auto back = Back(context, Left, 0x7726f38); !back.HasValue())
         return back;
     std::string unknown;

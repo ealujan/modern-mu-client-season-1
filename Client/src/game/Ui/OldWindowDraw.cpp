@@ -18,6 +18,7 @@
 #include "Ui/ChatLogWindow.h"
 #include "Ui/ChatInput.h"
 #include "Ui/FriendWindowsDraw.h"
+#include "Ui/GameWindowDrawing.h"
 #include "Ui/LetterWindowsDraw.h"
 #include "Ui/OldControls.h"
 #include "Ui/OldEditLines.h"
@@ -747,16 +748,27 @@ void DrawTheTabHeaders(Render::SpriteBatch& sprites, std::int32_t x, std::int32_
 
 void DrawTheCheckbox(Render::SpriteBatch& sprites, std::int32_t x, std::int32_t y, bool checked)
 {
+    // Spike: named in a recorded window, its frame goes with the color boxes and its mark takes the name.
+    const std::string name = Ui::SpikeRecording() != nullptr ? Ui::SpikeTakeName() : std::string();
+    const auto box = [&sprites, record = !name.empty()](float left, float top, float width, float height)
+    {
+        if (record)
+            Ui::WindowDrawing::ColorQuad(sprites, left, top, width, height);
+        else
+            sprites.ColorQuad(left, top, width, height);
+    };
     sprites.SetBlend(Render::BlendMode::Opaque);
     SetThePalette(sprites, CheckboxEdgeIndex, 1.0f);
     const float fx = ToFloat(x);
     const float fy = ToFloat(y);
-    sprites.ColorQuad(fx, fy, CheckboxSize, 1.0f);
-    sprites.ColorQuad(fx, ToFloat(y + CheckboxFar), CheckboxSize, 1.0f);
-    sprites.ColorQuad(fx, fy, 1.0f, CheckboxSize);
-    sprites.ColorQuad(ToFloat(x + CheckboxFar), fy, 1.0f, CheckboxSize);
+    box(fx, fy, CheckboxSize, 1.0f);
+    box(fx, ToFloat(y + CheckboxFar), CheckboxSize, 1.0f);
+    box(fx, fy, 1.0f, CheckboxSize);
+    box(ToFloat(x + CheckboxFar), fy, 1.0f, CheckboxSize);
     WhiteWithTexture(sprites);
     sprites.SetBlend(Render::BlendMode::Alpha);
+    if (checked && !name.empty())
+        Ui::SpikeName(name);
     if (checked)
         Quad(sprites, CheckSlot, ToFloat(x + CheckInset), ToFloat(y + CheckInset), CheckSize, CheckSize, 0.0f, 0.0f,
              CheckUv, CheckUv);
