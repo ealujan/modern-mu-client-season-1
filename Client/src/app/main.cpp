@@ -19,6 +19,7 @@
 #include "Render/IRenderBackend.h"
 
 #include <cstddef>
+#include <cstdio>
 #include <cstdlib>
 #include <memory>
 #include <optional>
