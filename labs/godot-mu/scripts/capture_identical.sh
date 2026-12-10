@@ -37,6 +37,9 @@ still="${STILL:-}"
 # "x,y" points in the MOUSE_CANVAS canvas's reference units, are clicked in order (in the world, after the KEYS).
 phase="${PHASE:-world}"
 clicks="${CLICKS:-}"
+# TYPED: text typed after the CLICKS (in a window's field that has the focus); AFTER: points clicked after it.
+typed="${TYPED:-}"
+after="${AFTER:-}"
 start_x="${START_X:-133}"
 start_y="${START_Y:-127}"
 
@@ -139,6 +142,17 @@ run() { # mode (ported|rmlui), width, height, number
     done
     if [ "$phase" != login ]; then
         for point in $clicks; do
+            read -r click_x click_y < <(to_screen "$width" "$height" "$point")
+            xdotool mousemove "$click_x" "$click_y"
+            sleep 0.3
+            xdotool mousedown 1; sleep 0.2; xdotool mouseup 1
+            sleep 1.2
+        done
+        if [ -n "$typed" ]; then
+            xdotool type --delay 120 "$typed"
+            sleep 1
+        fi
+        for point in $after; do
             read -r click_x click_y < <(to_screen "$width" "$height" "$point")
             xdotool mousemove "$click_x" "$click_y"
             sleep 0.3

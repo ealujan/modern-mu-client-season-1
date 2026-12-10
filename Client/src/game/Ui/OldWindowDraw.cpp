@@ -24,6 +24,7 @@
 #include "Ui/OldWindowBase.h"
 #include "Ui/OldWindowDrawParts.h"
 #include "Ui/OldWindows.h"
+#include "Ui/SpikeSwitch.h"
 #include "Ui/TextField.h"
 #include "Ui/KitColors.h"
 
@@ -644,7 +645,21 @@ void DrawTheButton(const OldWindowDrawContext& context, const OldButton& button,
         Gray(sprites, IdleGray);
     else
         Gray(sprites, pressed ? PressedGray : 1.0f);
-    if (pressed)
+    // Spike: in a recorded window, the document draws the button by the caller's name (with "_pressed" pressed) and
+    // the label where it is computed; without a name, the port draws it.
+    Ui::SpikeWindow* recorded = Ui::SpikeRecording();
+    const std::string name = recorded != nullptr ? Ui::SpikeTakeName() : std::string();
+    if (name.empty())
+        recorded = nullptr;
+    if (recorded != nullptr)
+    {
+        const Render::Color tint = sprites.CurrentColor();
+        recorded->quads.push_back(Ui::SpikeQuad{.field = pressed ? name + "_pressed" : name,
+                                                .slot = WindowButtonSlot,
+                                                .blend = static_cast<std::uint8_t>(sprites.Blend()),
+                                                .tint = {tint.red, tint.green, tint.blue, tint.alpha}});
+    }
+    else if (pressed)
         Quad(sprites, WindowButtonSlot, ToFloat(base.x + 1), ToFloat(base.y + 1), ToFloat(base.width) - 1.0f,
              ToFloat(base.height) - 1.0f, 0.0f, 0.0f, PressedButtonDu, PressedButtonDv);
     else
@@ -663,7 +678,23 @@ void DrawTheButton(const OldWindowDrawContext& context, const OldButton& button,
         const std::int32_t x = Truncate(
             (static_cast<double>(base.width) - static_cast<double>(extent.width) / RatioX(screen) + Half) * Half +
             static_cast<double>(left));
-        static_cast<void>(DrawText(context, x, y, *button.label));
+        if (recorded != nullptr)
+        {
+            const Render::Color tint = sprites.CurrentColor();
+            if (!button.label->empty())
+                recorded->texts.push_back(Ui::SpikeLine{.field = {},
+                                                        .text = *button.label,
+                                                        .font = static_cast<std::uint8_t>(context.dcFont),
+                                                        .color = Render::BitsOf(context.textColors.text),
+                                                        .background = Render::BitsOf(context.textColors.background),
+                                                        .tint = {tint.red, tint.green, tint.blue, tint.alpha},
+                                                        .blend = static_cast<std::uint8_t>(sprites.Blend()),
+                                                        .placement = Ui::SpikeFromLeft,
+                                                        .x = x - recorded->x,
+                                                        .y = y - recorded->y});
+        }
+        else
+            static_cast<void>(DrawText(context, x, y, *button.label));
     }
     sprites.SetColor(Render::Color{});
     if (!disabled)

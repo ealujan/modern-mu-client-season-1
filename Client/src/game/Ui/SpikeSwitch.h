@@ -221,6 +221,7 @@ inline constexpr std::uint8_t SpikePersonalShopLayer = 17;
 inline constexpr std::uint8_t SpikeTrainerLayer = 18;
 inline constexpr std::uint8_t SpikeQuestLayer = 19;
 inline constexpr std::uint8_t SpikePetLayer = 20;
+inline constexpr std::uint8_t SpikeSecondGuildLayer = 21;
 
 [[nodiscard]] GAME_API SpikeWindow& SpikeWindowNow(std::uint8_t layer);
 // The window being recorded, or none; and the name the next recorded text or picture takes (Ui::SpikeName).

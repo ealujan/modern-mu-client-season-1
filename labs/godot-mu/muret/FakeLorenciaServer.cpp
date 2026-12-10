@@ -6,7 +6,7 @@
 // With a fifth argument "catalogo" (the interface catalog, capture_catalog.sh) the hero is a level 150 Dark Knight with
 // gear, potions and zen, the chat is echoed back, and a few chat lines open the windows an NPC or the server opens
 // ("abrir baul", "abrir tienda", "abrir caos", "abrir entrenador", "abrir evento", "abrir evento2", "abrir sangre",
-// "abrir asedio", "abrir mision", "abrir mision2", "abrir caballo", "aviso").
+// "abrir asedio", "abrir mision", "abrir mision2", "abrir caballo", "abrir gremio", "aviso").
 #include "Core/Expected.h"
 #include "Crypto/CryptoError.h"
 #include "Crypto/SimpleModulusKeyFile.h"
@@ -604,6 +604,8 @@ private:
             talk({9});
         else if (text == "abrir asedio")
             talk({12, 1});
+        else if (text == "abrir gremio")
+            SendClear(Bytes({0xC1, 0x03, 0x54})); // 54 (0x4e4279): the guild master's question.
         else if (text == "abrir caballo")
             SendEncrypted(CatalogInventory(true));
         else if (text == "abrir mision" || text == "abrir mision2")

@@ -1,0 +1,213 @@
+<rml>
+<head>
+    <title>second-guild</title>
+    <link type="text/rcss" href="identical.rcss"/>
+</head>
+<!-- The guild master's window (0x654900, drawn by 0x656e70), on the right canvas, every place from the window's corner as
+     the ported drawing has it: the title; page 0's question (or the guild with its score) and its two buttons; pages 1
+     and 2, the name field, the mark editor (the 8 x 8 grid, the 16 colors and the chosen one, each with its frame) and
+     its two rows; page 3, the two frames with the name and the new mark; Back and Next, the close button. The
+     buttons' labels are placed where 0x45b2e0 centers them; the name's EDIT is still drawn by the port. -->
+<body data-model="window">
+<div data-style-left="x" data-style-top="y">
+    <mu-img src="slot:0x104:opaque" uv="0 0 0.7421875 1" style="left: 0dp; top: 0dp; width: 190dp; height: 256dp;"></mu-img>
+    <mu-img src="slot:0x105:opaque" uv="0 0 0.7421875 0.69140625" style="left: 0dp; top: 256dp; width: 190dp; height: 177dp;"></mu-img>
+    <mu-text data-if="title.shown" box="120" data-attr-text="title.text" data-attr-font="title.font" data-attr-text-color="title.color" data-attr-background="title.background" data-attr-tint="title.tint" data-attr-mode="title.mode" style="left: 35dp; top: 12dp;"></mu-text>
+    <mu-text data-if="question.shown" data-attr-text="question.text" data-attr-font="question.font" data-attr-text-color="question.color" data-attr-background="question.background" data-attr-tint="question.tint" data-attr-mode="question.mode" style="left: 25dp; top: 60dp;"></mu-text>
+    <mu-text data-if="guild_line.shown" box="140" data-attr-text="guild_line.text" data-attr-font="guild_line.font" data-attr-text-color="guild_line.color" data-attr-background="guild_line.background" data-attr-tint="guild_line.tint" data-attr-mode="guild_line.mode" style="left: 25dp; top: 60dp;"></mu-text>
+    <mu-img data-if="create.shown" data-attr-src="create.src" data-attr-tint="create.tint" uv="0 0 0.765625 1" style="left: 45dp; top: 90dp; width: 100dp; height: 20dp;"></mu-img>
+    <mu-img data-if="create_pressed.shown" data-attr-src="create_pressed.src" data-attr-tint="create_pressed.tint" uv="0 0 0.75 0.9375" style="left: 46dp; top: 91dp; width: 99dp; height: 19dp;"></mu-img>
+    <mu-img data-if="mark.shown" data-attr-src="mark.src" data-attr-tint="mark.tint" uv="0 0 0.765625 1" style="left: 45dp; top: 114dp; width: 100dp; height: 20dp;"></mu-img>
+    <mu-img data-if="mark_pressed.shown" data-attr-src="mark_pressed.src" data-attr-tint="mark_pressed.tint" uv="0 0 0.75 0.9375" style="left: 46dp; top: 115dp; width: 99dp; height: 19dp;"></mu-img>
+    <mu-img data-if="back.shown" data-attr-src="back.src" data-attr-tint="back.tint" uv="0 0 0.765625 1" style="left: 45dp; top: 360dp; width: 50dp; height: 18dp;"></mu-img>
+    <mu-img data-if="back_pressed.shown" data-attr-src="back_pressed.src" data-attr-tint="back_pressed.tint" uv="0 0 0.75 0.9375" style="left: 46dp; top: 361dp; width: 49dp; height: 17dp;"></mu-img>
+    <mu-img data-if="next.shown" data-attr-src="next.src" data-attr-tint="next.tint" uv="0 0 0.765625 1" style="left: 97dp; top: 360dp; width: 50dp; height: 18dp;"></mu-img>
+    <mu-img data-if="next_pressed.shown" data-attr-src="next_pressed.src" data-attr-tint="next_pressed.tint" uv="0 0 0.75 0.9375" style="left: 98dp; top: 361dp; width: 49dp; height: 17dp;"></mu-img>
+    <mu-img data-if="close.shown" data-attr-src="close.src" data-attr-tint="close.tint" uv="0 0 0.75 0.75" style="left: 25dp; top: 395dp; width: 24dp; height: 24dp;"></mu-img>
+    <mu-img data-if="name_field.shown" data-attr-src="name_field.src" data-attr-tint="name_field.tint" uv="0 0 0.859375 0.5625" style="left: 58dp; top: 56dp; width: 110dp; height: 18dp;"></mu-img>
+    <mu-text data-if="name_label.shown" data-attr-text="name_label.text" data-attr-font="name_label.font" data-attr-text-color="name_label.color" data-attr-background="name_label.background" data-attr-tint="name_label.tint" data-attr-mode="name_label.mode" style="left: 25dp; top: 60dp;"></mu-text>
+    <mu-img data-if="grid0_0_frame.shown" data-attr-src="grid0_0_frame.src" data-attr-tint="grid0_0_frame.tint" uv="0 0 0.40625 0.433333367" style="left: 50dp; top: 100dp; width: 15dp; height: 15dp;"></mu-img>
+    <mu-img data-if="grid0_0.shown" data-attr-src="grid0_0.src" data-attr-tint="grid0_0.tint" uv="0 0 1 1" style="left: 51dp; top: 101dp; width: 13dp; height: 13dp;"></mu-img>
+    <mu-img data-if="grid0_1_frame.shown" data-attr-src="grid0_1_frame.src" data-attr-tint="grid0_1_frame.tint" uv="0 0 0.40625 0.433333367" style="left: 65dp; top: 100dp; width: 15dp; height: 15dp;"></mu-img>
+    <mu-img data-if="grid0_1.shown" data-attr-src="grid0_1.src" data-attr-tint="grid0_1.tint" uv="0 0 1 1" style="left: 66dp; top: 101dp; width: 13dp; height: 13dp;"></mu-img>
+    <mu-img data-if="grid0_2_frame.shown" data-attr-src="grid0_2_frame.src" data-attr-tint="grid0_2_frame.tint" uv="0 0 0.40625 0.433333367" style="left: 80dp; top: 100dp; width: 15dp; height: 15dp;"></mu-img>
+    <mu-img data-if="grid0_2.shown" data-attr-src="grid0_2.src" data-attr-tint="grid0_2.tint" uv="0 0 1 1" style="left: 81dp; top: 101dp; width: 13dp; height: 13dp;"></mu-img>
+    <mu-img data-if="grid0_3_frame.shown" data-attr-src="grid0_3_frame.src" data-attr-tint="grid0_3_frame.tint" uv="0 0 0.40625 0.433333367" style="left: 95dp; top: 100dp; width: 15dp; height: 15dp;"></mu-img>
+    <mu-img data-if="grid0_3.shown" data-attr-src="grid0_3.src" data-attr-tint="grid0_3.tint" uv="0 0 1 1" style="left: 96dp; top: 101dp; width: 13dp; height: 13dp;"></mu-img>
+    <mu-img data-if="grid0_4_frame.shown" data-attr-src="grid0_4_frame.src" data-attr-tint="grid0_4_frame.tint" uv="0 0 0.40625 0.433333367" style="left: 110dp; top: 100dp; width: 15dp; height: 15dp;"></mu-img>
+    <mu-img data-if="grid0_4.shown" data-attr-src="grid0_4.src" data-attr-tint="grid0_4.tint" uv="0 0 1 1" style="left: 111dp; top: 101dp; width: 13dp; height: 13dp;"></mu-img>
+    <mu-img data-if="grid0_5_frame.shown" data-attr-src="grid0_5_frame.src" data-attr-tint="grid0_5_frame.tint" uv="0 0 0.40625 0.433333367" style="left: 125dp; top: 100dp; width: 15dp; height: 15dp;"></mu-img>
+    <mu-img data-if="grid0_5.shown" data-attr-src="grid0_5.src" data-attr-tint="grid0_5.tint" uv="0 0 1 1" style="left: 126dp; top: 101dp; width: 13dp; height: 13dp;"></mu-img>
+    <mu-img data-if="grid0_6_frame.shown" data-attr-src="grid0_6_frame.src" data-attr-tint="grid0_6_frame.tint" uv="0 0 0.40625 0.433333367" style="left: 140dp; top: 100dp; width: 15dp; height: 15dp;"></mu-img>
+    <mu-img data-if="grid0_6.shown" data-attr-src="grid0_6.src" data-attr-tint="grid0_6.tint" uv="0 0 1 1" style="left: 141dp; top: 101dp; width: 13dp; height: 13dp;"></mu-img>
+    <mu-img data-if="grid0_7_frame.shown" data-attr-src="grid0_7_frame.src" data-attr-tint="grid0_7_frame.tint" uv="0 0 0.40625 0.433333367" style="left: 155dp; top: 100dp; width: 15dp; height: 15dp;"></mu-img>
+    <mu-img data-if="grid0_7.shown" data-attr-src="grid0_7.src" data-attr-tint="grid0_7.tint" uv="0 0 1 1" style="left: 156dp; top: 101dp; width: 13dp; height: 13dp;"></mu-img>
+    <mu-img data-if="grid1_0_frame.shown" data-attr-src="grid1_0_frame.src" data-attr-tint="grid1_0_frame.tint" uv="0 0 0.40625 0.433333367" style="left: 50dp; top: 115dp; width: 15dp; height: 15dp;"></mu-img>
+    <mu-img data-if="grid1_0.shown" data-attr-src="grid1_0.src" data-attr-tint="grid1_0.tint" uv="0 0 1 1" style="left: 51dp; top: 116dp; width: 13dp; height: 13dp;"></mu-img>
+    <mu-img data-if="grid1_1_frame.shown" data-attr-src="grid1_1_frame.src" data-attr-tint="grid1_1_frame.tint" uv="0 0 0.40625 0.433333367" style="left: 65dp; top: 115dp; width: 15dp; height: 15dp;"></mu-img>
+    <mu-img data-if="grid1_1.shown" data-attr-src="grid1_1.src" data-attr-tint="grid1_1.tint" uv="0 0 1 1" style="left: 66dp; top: 116dp; width: 13dp; height: 13dp;"></mu-img>
+    <mu-img data-if="grid1_2_frame.shown" data-attr-src="grid1_2_frame.src" data-attr-tint="grid1_2_frame.tint" uv="0 0 0.40625 0.433333367" style="left: 80dp; top: 115dp; width: 15dp; height: 15dp;"></mu-img>
+    <mu-img data-if="grid1_2.shown" data-attr-src="grid1_2.src" data-attr-tint="grid1_2.tint" uv="0 0 1 1" style="left: 81dp; top: 116dp; width: 13dp; height: 13dp;"></mu-img>
+    <mu-img data-if="grid1_3_frame.shown" data-attr-src="grid1_3_frame.src" data-attr-tint="grid1_3_frame.tint" uv="0 0 0.40625 0.433333367" style="left: 95dp; top: 115dp; width: 15dp; height: 15dp;"></mu-img>
+    <mu-img data-if="grid1_3.shown" data-attr-src="grid1_3.src" data-attr-tint="grid1_3.tint" uv="0 0 1 1" style="left: 96dp; top: 116dp; width: 13dp; height: 13dp;"></mu-img>
+    <mu-img data-if="grid1_4_frame.shown" data-attr-src="grid1_4_frame.src" data-attr-tint="grid1_4_frame.tint" uv="0 0 0.40625 0.433333367" style="left: 110dp; top: 115dp; width: 15dp; height: 15dp;"></mu-img>
+    <mu-img data-if="grid1_4.shown" data-attr-src="grid1_4.src" data-attr-tint="grid1_4.tint" uv="0 0 1 1" style="left: 111dp; top: 116dp; width: 13dp; height: 13dp;"></mu-img>
+    <mu-img data-if="grid1_5_frame.shown" data-attr-src="grid1_5_frame.src" data-attr-tint="grid1_5_frame.tint" uv="0 0 0.40625 0.433333367" style="left: 125dp; top: 115dp; width: 15dp; height: 15dp;"></mu-img>
+    <mu-img data-if="grid1_5.shown" data-attr-src="grid1_5.src" data-attr-tint="grid1_5.tint" uv="0 0 1 1" style="left: 126dp; top: 116dp; width: 13dp; height: 13dp;"></mu-img>
+    <mu-img data-if="grid1_6_frame.shown" data-attr-src="grid1_6_frame.src" data-attr-tint="grid1_6_frame.tint" uv="0 0 0.40625 0.433333367" style="left: 140dp; top: 115dp; width: 15dp; height: 15dp;"></mu-img>
+    <mu-img data-if="grid1_6.shown" data-attr-src="grid1_6.src" data-attr-tint="grid1_6.tint" uv="0 0 1 1" style="left: 141dp; top: 116dp; width: 13dp; height: 13dp;"></mu-img>
+    <mu-img data-if="grid1_7_frame.shown" data-attr-src="grid1_7_frame.src" data-attr-tint="grid1_7_frame.tint" uv="0 0 0.40625 0.433333367" style="left: 155dp; top: 115dp; width: 15dp; height: 15dp;"></mu-img>
+    <mu-img data-if="grid1_7.shown" data-attr-src="grid1_7.src" data-attr-tint="grid1_7.tint" uv="0 0 1 1" style="left: 156dp; top: 116dp; width: 13dp; height: 13dp;"></mu-img>
+    <mu-img data-if="grid2_0_frame.shown" data-attr-src="grid2_0_frame.src" data-attr-tint="grid2_0_frame.tint" uv="0 0 0.40625 0.433333367" style="left: 50dp; top: 130dp; width: 15dp; height: 15dp;"></mu-img>
+    <mu-img data-if="grid2_0.shown" data-attr-src="grid2_0.src" data-attr-tint="grid2_0.tint" uv="0 0 1 1" style="left: 51dp; top: 131dp; width: 13dp; height: 13dp;"></mu-img>
+    <mu-img data-if="grid2_1_frame.shown" data-attr-src="grid2_1_frame.src" data-attr-tint="grid2_1_frame.tint" uv="0 0 0.40625 0.433333367" style="left: 65dp; top: 130dp; width: 15dp; height: 15dp;"></mu-img>
+    <mu-img data-if="grid2_1.shown" data-attr-src="grid2_1.src" data-attr-tint="grid2_1.tint" uv="0 0 1 1" style="left: 66dp; top: 131dp; width: 13dp; height: 13dp;"></mu-img>
+    <mu-img data-if="grid2_2_frame.shown" data-attr-src="grid2_2_frame.src" data-attr-tint="grid2_2_frame.tint" uv="0 0 0.40625 0.433333367" style="left: 80dp; top: 130dp; width: 15dp; height: 15dp;"></mu-img>
+    <mu-img data-if="grid2_2.shown" data-attr-src="grid2_2.src" data-attr-tint="grid2_2.tint" uv="0 0 1 1" style="left: 81dp; top: 131dp; width: 13dp; height: 13dp;"></mu-img>
+    <mu-img data-if="grid2_3_frame.shown" data-attr-src="grid2_3_frame.src" data-attr-tint="grid2_3_frame.tint" uv="0 0 0.40625 0.433333367" style="left: 95dp; top: 130dp; width: 15dp; height: 15dp;"></mu-img>
+    <mu-img data-if="grid2_3.shown" data-attr-src="grid2_3.src" data-attr-tint="grid2_3.tint" uv="0 0 1 1" style="left: 96dp; top: 131dp; width: 13dp; height: 13dp;"></mu-img>
+    <mu-img data-if="grid2_4_frame.shown" data-attr-src="grid2_4_frame.src" data-attr-tint="grid2_4_frame.tint" uv="0 0 0.40625 0.433333367" style="left: 110dp; top: 130dp; width: 15dp; height: 15dp;"></mu-img>
+    <mu-img data-if="grid2_4.shown" data-attr-src="grid2_4.src" data-attr-tint="grid2_4.tint" uv="0 0 1 1" style="left: 111dp; top: 131dp; width: 13dp; height: 13dp;"></mu-img>
+    <mu-img data-if="grid2_5_frame.shown" data-attr-src="grid2_5_frame.src" data-attr-tint="grid2_5_frame.tint" uv="0 0 0.40625 0.433333367" style="left: 125dp; top: 130dp; width: 15dp; height: 15dp;"></mu-img>
+    <mu-img data-if="grid2_5.shown" data-attr-src="grid2_5.src" data-attr-tint="grid2_5.tint" uv="0 0 1 1" style="left: 126dp; top: 131dp; width: 13dp; height: 13dp;"></mu-img>
+    <mu-img data-if="grid2_6_frame.shown" data-attr-src="grid2_6_frame.src" data-attr-tint="grid2_6_frame.tint" uv="0 0 0.40625 0.433333367" style="left: 140dp; top: 130dp; width: 15dp; height: 15dp;"></mu-img>
+    <mu-img data-if="grid2_6.shown" data-attr-src="grid2_6.src" data-attr-tint="grid2_6.tint" uv="0 0 1 1" style="left: 141dp; top: 131dp; width: 13dp; height: 13dp;"></mu-img>
+    <mu-img data-if="grid2_7_frame.shown" data-attr-src="grid2_7_frame.src" data-attr-tint="grid2_7_frame.tint" uv="0 0 0.40625 0.433333367" style="left: 155dp; top: 130dp; width: 15dp; height: 15dp;"></mu-img>
+    <mu-img data-if="grid2_7.shown" data-attr-src="grid2_7.src" data-attr-tint="grid2_7.tint" uv="0 0 1 1" style="left: 156dp; top: 131dp; width: 13dp; height: 13dp;"></mu-img>
+    <mu-img data-if="grid3_0_frame.shown" data-attr-src="grid3_0_frame.src" data-attr-tint="grid3_0_frame.tint" uv="0 0 0.40625 0.433333367" style="left: 50dp; top: 145dp; width: 15dp; height: 15dp;"></mu-img>
+    <mu-img data-if="grid3_0.shown" data-attr-src="grid3_0.src" data-attr-tint="grid3_0.tint" uv="0 0 1 1" style="left: 51dp; top: 146dp; width: 13dp; height: 13dp;"></mu-img>
+    <mu-img data-if="grid3_1_frame.shown" data-attr-src="grid3_1_frame.src" data-attr-tint="grid3_1_frame.tint" uv="0 0 0.40625 0.433333367" style="left: 65dp; top: 145dp; width: 15dp; height: 15dp;"></mu-img>
+    <mu-img data-if="grid3_1.shown" data-attr-src="grid3_1.src" data-attr-tint="grid3_1.tint" uv="0 0 1 1" style="left: 66dp; top: 146dp; width: 13dp; height: 13dp;"></mu-img>
+    <mu-img data-if="grid3_2_frame.shown" data-attr-src="grid3_2_frame.src" data-attr-tint="grid3_2_frame.tint" uv="0 0 0.40625 0.433333367" style="left: 80dp; top: 145dp; width: 15dp; height: 15dp;"></mu-img>
+    <mu-img data-if="grid3_2.shown" data-attr-src="grid3_2.src" data-attr-tint="grid3_2.tint" uv="0 0 1 1" style="left: 81dp; top: 146dp; width: 13dp; height: 13dp;"></mu-img>
+    <mu-img data-if="grid3_3_frame.shown" data-attr-src="grid3_3_frame.src" data-attr-tint="grid3_3_frame.tint" uv="0 0 0.40625 0.433333367" style="left: 95dp; top: 145dp; width: 15dp; height: 15dp;"></mu-img>
+    <mu-img data-if="grid3_3.shown" data-attr-src="grid3_3.src" data-attr-tint="grid3_3.tint" uv="0 0 1 1" style="left: 96dp; top: 146dp; width: 13dp; height: 13dp;"></mu-img>
+    <mu-img data-if="grid3_4_frame.shown" data-attr-src="grid3_4_frame.src" data-attr-tint="grid3_4_frame.tint" uv="0 0 0.40625 0.433333367" style="left: 110dp; top: 145dp; width: 15dp; height: 15dp;"></mu-img>
+    <mu-img data-if="grid3_4.shown" data-attr-src="grid3_4.src" data-attr-tint="grid3_4.tint" uv="0 0 1 1" style="left: 111dp; top: 146dp; width: 13dp; height: 13dp;"></mu-img>
+    <mu-img data-if="grid3_5_frame.shown" data-attr-src="grid3_5_frame.src" data-attr-tint="grid3_5_frame.tint" uv="0 0 0.40625 0.433333367" style="left: 125dp; top: 145dp; width: 15dp; height: 15dp;"></mu-img>
+    <mu-img data-if="grid3_5.shown" data-attr-src="grid3_5.src" data-attr-tint="grid3_5.tint" uv="0 0 1 1" style="left: 126dp; top: 146dp; width: 13dp; height: 13dp;"></mu-img>
+    <mu-img data-if="grid3_6_frame.shown" data-attr-src="grid3_6_frame.src" data-attr-tint="grid3_6_frame.tint" uv="0 0 0.40625 0.433333367" style="left: 140dp; top: 145dp; width: 15dp; height: 15dp;"></mu-img>
+    <mu-img data-if="grid3_6.shown" data-attr-src="grid3_6.src" data-attr-tint="grid3_6.tint" uv="0 0 1 1" style="left: 141dp; top: 146dp; width: 13dp; height: 13dp;"></mu-img>
+    <mu-img data-if="grid3_7_frame.shown" data-attr-src="grid3_7_frame.src" data-attr-tint="grid3_7_frame.tint" uv="0 0 0.40625 0.433333367" style="left: 155dp; top: 145dp; width: 15dp; height: 15dp;"></mu-img>
+    <mu-img data-if="grid3_7.shown" data-attr-src="grid3_7.src" data-attr-tint="grid3_7.tint" uv="0 0 1 1" style="left: 156dp; top: 146dp; width: 13dp; height: 13dp;"></mu-img>
+    <mu-img data-if="grid4_0_frame.shown" data-attr-src="grid4_0_frame.src" data-attr-tint="grid4_0_frame.tint" uv="0 0 0.40625 0.433333367" style="left: 50dp; top: 160dp; width: 15dp; height: 15dp;"></mu-img>
+    <mu-img data-if="grid4_0.shown" data-attr-src="grid4_0.src" data-attr-tint="grid4_0.tint" uv="0 0 1 1" style="left: 51dp; top: 161dp; width: 13dp; height: 13dp;"></mu-img>
+    <mu-img data-if="grid4_1_frame.shown" data-attr-src="grid4_1_frame.src" data-attr-tint="grid4_1_frame.tint" uv="0 0 0.40625 0.433333367" style="left: 65dp; top: 160dp; width: 15dp; height: 15dp;"></mu-img>
+    <mu-img data-if="grid4_1.shown" data-attr-src="grid4_1.src" data-attr-tint="grid4_1.tint" uv="0 0 1 1" style="left: 66dp; top: 161dp; width: 13dp; height: 13dp;"></mu-img>
+    <mu-img data-if="grid4_2_frame.shown" data-attr-src="grid4_2_frame.src" data-attr-tint="grid4_2_frame.tint" uv="0 0 0.40625 0.433333367" style="left: 80dp; top: 160dp; width: 15dp; height: 15dp;"></mu-img>
+    <mu-img data-if="grid4_2.shown" data-attr-src="grid4_2.src" data-attr-tint="grid4_2.tint" uv="0 0 1 1" style="left: 81dp; top: 161dp; width: 13dp; height: 13dp;"></mu-img>
+    <mu-img data-if="grid4_3_frame.shown" data-attr-src="grid4_3_frame.src" data-attr-tint="grid4_3_frame.tint" uv="0 0 0.40625 0.433333367" style="left: 95dp; top: 160dp; width: 15dp; height: 15dp;"></mu-img>
+    <mu-img data-if="grid4_3.shown" data-attr-src="grid4_3.src" data-attr-tint="grid4_3.tint" uv="0 0 1 1" style="left: 96dp; top: 161dp; width: 13dp; height: 13dp;"></mu-img>
+    <mu-img data-if="grid4_4_frame.shown" data-attr-src="grid4_4_frame.src" data-attr-tint="grid4_4_frame.tint" uv="0 0 0.40625 0.433333367" style="left: 110dp; top: 160dp; width: 15dp; height: 15dp;"></mu-img>
+    <mu-img data-if="grid4_4.shown" data-attr-src="grid4_4.src" data-attr-tint="grid4_4.tint" uv="0 0 1 1" style="left: 111dp; top: 161dp; width: 13dp; height: 13dp;"></mu-img>
+    <mu-img data-if="grid4_5_frame.shown" data-attr-src="grid4_5_frame.src" data-attr-tint="grid4_5_frame.tint" uv="0 0 0.40625 0.433333367" style="left: 125dp; top: 160dp; width: 15dp; height: 15dp;"></mu-img>
+    <mu-img data-if="grid4_5.shown" data-attr-src="grid4_5.src" data-attr-tint="grid4_5.tint" uv="0 0 1 1" style="left: 126dp; top: 161dp; width: 13dp; height: 13dp;"></mu-img>
+    <mu-img data-if="grid4_6_frame.shown" data-attr-src="grid4_6_frame.src" data-attr-tint="grid4_6_frame.tint" uv="0 0 0.40625 0.433333367" style="left: 140dp; top: 160dp; width: 15dp; height: 15dp;"></mu-img>
+    <mu-img data-if="grid4_6.shown" data-attr-src="grid4_6.src" data-attr-tint="grid4_6.tint" uv="0 0 1 1" style="left: 141dp; top: 161dp; width: 13dp; height: 13dp;"></mu-img>
+    <mu-img data-if="grid4_7_frame.shown" data-attr-src="grid4_7_frame.src" data-attr-tint="grid4_7_frame.tint" uv="0 0 0.40625 0.433333367" style="left: 155dp; top: 160dp; width: 15dp; height: 15dp;"></mu-img>
+    <mu-img data-if="grid4_7.shown" data-attr-src="grid4_7.src" data-attr-tint="grid4_7.tint" uv="0 0 1 1" style="left: 156dp; top: 161dp; width: 13dp; height: 13dp;"></mu-img>
+    <mu-img data-if="grid5_0_frame.shown" data-attr-src="grid5_0_frame.src" data-attr-tint="grid5_0_frame.tint" uv="0 0 0.40625 0.433333367" style="left: 50dp; top: 175dp; width: 15dp; height: 15dp;"></mu-img>
+    <mu-img data-if="grid5_0.shown" data-attr-src="grid5_0.src" data-attr-tint="grid5_0.tint" uv="0 0 1 1" style="left: 51dp; top: 176dp; width: 13dp; height: 13dp;"></mu-img>
+    <mu-img data-if="grid5_1_frame.shown" data-attr-src="grid5_1_frame.src" data-attr-tint="grid5_1_frame.tint" uv="0 0 0.40625 0.433333367" style="left: 65dp; top: 175dp; width: 15dp; height: 15dp;"></mu-img>
+    <mu-img data-if="grid5_1.shown" data-attr-src="grid5_1.src" data-attr-tint="grid5_1.tint" uv="0 0 1 1" style="left: 66dp; top: 176dp; width: 13dp; height: 13dp;"></mu-img>
+    <mu-img data-if="grid5_2_frame.shown" data-attr-src="grid5_2_frame.src" data-attr-tint="grid5_2_frame.tint" uv="0 0 0.40625 0.433333367" style="left: 80dp; top: 175dp; width: 15dp; height: 15dp;"></mu-img>
+    <mu-img data-if="grid5_2.shown" data-attr-src="grid5_2.src" data-attr-tint="grid5_2.tint" uv="0 0 1 1" style="left: 81dp; top: 176dp; width: 13dp; height: 13dp;"></mu-img>
+    <mu-img data-if="grid5_3_frame.shown" data-attr-src="grid5_3_frame.src" data-attr-tint="grid5_3_frame.tint" uv="0 0 0.40625 0.433333367" style="left: 95dp; top: 175dp; width: 15dp; height: 15dp;"></mu-img>
+    <mu-img data-if="grid5_3.shown" data-attr-src="grid5_3.src" data-attr-tint="grid5_3.tint" uv="0 0 1 1" style="left: 96dp; top: 176dp; width: 13dp; height: 13dp;"></mu-img>
+    <mu-img data-if="grid5_4_frame.shown" data-attr-src="grid5_4_frame.src" data-attr-tint="grid5_4_frame.tint" uv="0 0 0.40625 0.433333367" style="left: 110dp; top: 175dp; width: 15dp; height: 15dp;"></mu-img>
+    <mu-img data-if="grid5_4.shown" data-attr-src="grid5_4.src" data-attr-tint="grid5_4.tint" uv="0 0 1 1" style="left: 111dp; top: 176dp; width: 13dp; height: 13dp;"></mu-img>
+    <mu-img data-if="grid5_5_frame.shown" data-attr-src="grid5_5_frame.src" data-attr-tint="grid5_5_frame.tint" uv="0 0 0.40625 0.433333367" style="left: 125dp; top: 175dp; width: 15dp; height: 15dp;"></mu-img>
+    <mu-img data-if="grid5_5.shown" data-attr-src="grid5_5.src" data-attr-tint="grid5_5.tint" uv="0 0 1 1" style="left: 126dp; top: 176dp; width: 13dp; height: 13dp;"></mu-img>
+    <mu-img data-if="grid5_6_frame.shown" data-attr-src="grid5_6_frame.src" data-attr-tint="grid5_6_frame.tint" uv="0 0 0.40625 0.433333367" style="left: 140dp; top: 175dp; width: 15dp; height: 15dp;"></mu-img>
+    <mu-img data-if="grid5_6.shown" data-attr-src="grid5_6.src" data-attr-tint="grid5_6.tint" uv="0 0 1 1" style="left: 141dp; top: 176dp; width: 13dp; height: 13dp;"></mu-img>
+    <mu-img data-if="grid5_7_frame.shown" data-attr-src="grid5_7_frame.src" data-attr-tint="grid5_7_frame.tint" uv="0 0 0.40625 0.433333367" style="left: 155dp; top: 175dp; width: 15dp; height: 15dp;"></mu-img>
+    <mu-img data-if="grid5_7.shown" data-attr-src="grid5_7.src" data-attr-tint="grid5_7.tint" uv="0 0 1 1" style="left: 156dp; top: 176dp; width: 13dp; height: 13dp;"></mu-img>
+    <mu-img data-if="grid6_0_frame.shown" data-attr-src="grid6_0_frame.src" data-attr-tint="grid6_0_frame.tint" uv="0 0 0.40625 0.433333367" style="left: 50dp; top: 190dp; width: 15dp; height: 15dp;"></mu-img>
+    <mu-img data-if="grid6_0.shown" data-attr-src="grid6_0.src" data-attr-tint="grid6_0.tint" uv="0 0 1 1" style="left: 51dp; top: 191dp; width: 13dp; height: 13dp;"></mu-img>
+    <mu-img data-if="grid6_1_frame.shown" data-attr-src="grid6_1_frame.src" data-attr-tint="grid6_1_frame.tint" uv="0 0 0.40625 0.433333367" style="left: 65dp; top: 190dp; width: 15dp; height: 15dp;"></mu-img>
+    <mu-img data-if="grid6_1.shown" data-attr-src="grid6_1.src" data-attr-tint="grid6_1.tint" uv="0 0 1 1" style="left: 66dp; top: 191dp; width: 13dp; height: 13dp;"></mu-img>
+    <mu-img data-if="grid6_2_frame.shown" data-attr-src="grid6_2_frame.src" data-attr-tint="grid6_2_frame.tint" uv="0 0 0.40625 0.433333367" style="left: 80dp; top: 190dp; width: 15dp; height: 15dp;"></mu-img>
+    <mu-img data-if="grid6_2.shown" data-attr-src="grid6_2.src" data-attr-tint="grid6_2.tint" uv="0 0 1 1" style="left: 81dp; top: 191dp; width: 13dp; height: 13dp;"></mu-img>
+    <mu-img data-if="grid6_3_frame.shown" data-attr-src="grid6_3_frame.src" data-attr-tint="grid6_3_frame.tint" uv="0 0 0.40625 0.433333367" style="left: 95dp; top: 190dp; width: 15dp; height: 15dp;"></mu-img>
+    <mu-img data-if="grid6_3.shown" data-attr-src="grid6_3.src" data-attr-tint="grid6_3.tint" uv="0 0 1 1" style="left: 96dp; top: 191dp; width: 13dp; height: 13dp;"></mu-img>
+    <mu-img data-if="grid6_4_frame.shown" data-attr-src="grid6_4_frame.src" data-attr-tint="grid6_4_frame.tint" uv="0 0 0.40625 0.433333367" style="left: 110dp; top: 190dp; width: 15dp; height: 15dp;"></mu-img>
+    <mu-img data-if="grid6_4.shown" data-attr-src="grid6_4.src" data-attr-tint="grid6_4.tint" uv="0 0 1 1" style="left: 111dp; top: 191dp; width: 13dp; height: 13dp;"></mu-img>
+    <mu-img data-if="grid6_5_frame.shown" data-attr-src="grid6_5_frame.src" data-attr-tint="grid6_5_frame.tint" uv="0 0 0.40625 0.433333367" style="left: 125dp; top: 190dp; width: 15dp; height: 15dp;"></mu-img>
+    <mu-img data-if="grid6_5.shown" data-attr-src="grid6_5.src" data-attr-tint="grid6_5.tint" uv="0 0 1 1" style="left: 126dp; top: 191dp; width: 13dp; height: 13dp;"></mu-img>
+    <mu-img data-if="grid6_6_frame.shown" data-attr-src="grid6_6_frame.src" data-attr-tint="grid6_6_frame.tint" uv="0 0 0.40625 0.433333367" style="left: 140dp; top: 190dp; width: 15dp; height: 15dp;"></mu-img>
+    <mu-img data-if="grid6_6.shown" data-attr-src="grid6_6.src" data-attr-tint="grid6_6.tint" uv="0 0 1 1" style="left: 141dp; top: 191dp; width: 13dp; height: 13dp;"></mu-img>
+    <mu-img data-if="grid6_7_frame.shown" data-attr-src="grid6_7_frame.src" data-attr-tint="grid6_7_frame.tint" uv="0 0 0.40625 0.433333367" style="left: 155dp; top: 190dp; width: 15dp; height: 15dp;"></mu-img>
+    <mu-img data-if="grid6_7.shown" data-attr-src="grid6_7.src" data-attr-tint="grid6_7.tint" uv="0 0 1 1" style="left: 156dp; top: 191dp; width: 13dp; height: 13dp;"></mu-img>
+    <mu-img data-if="grid7_0_frame.shown" data-attr-src="grid7_0_frame.src" data-attr-tint="grid7_0_frame.tint" uv="0 0 0.40625 0.433333367" style="left: 50dp; top: 205dp; width: 15dp; height: 15dp;"></mu-img>
+    <mu-img data-if="grid7_0.shown" data-attr-src="grid7_0.src" data-attr-tint="grid7_0.tint" uv="0 0 1 1" style="left: 51dp; top: 206dp; width: 13dp; height: 13dp;"></mu-img>
+    <mu-img data-if="grid7_1_frame.shown" data-attr-src="grid7_1_frame.src" data-attr-tint="grid7_1_frame.tint" uv="0 0 0.40625 0.433333367" style="left: 65dp; top: 205dp; width: 15dp; height: 15dp;"></mu-img>
+    <mu-img data-if="grid7_1.shown" data-attr-src="grid7_1.src" data-attr-tint="grid7_1.tint" uv="0 0 1 1" style="left: 66dp; top: 206dp; width: 13dp; height: 13dp;"></mu-img>
+    <mu-img data-if="grid7_2_frame.shown" data-attr-src="grid7_2_frame.src" data-attr-tint="grid7_2_frame.tint" uv="0 0 0.40625 0.433333367" style="left: 80dp; top: 205dp; width: 15dp; height: 15dp;"></mu-img>
+    <mu-img data-if="grid7_2.shown" data-attr-src="grid7_2.src" data-attr-tint="grid7_2.tint" uv="0 0 1 1" style="left: 81dp; top: 206dp; width: 13dp; height: 13dp;"></mu-img>
+    <mu-img data-if="grid7_3_frame.shown" data-attr-src="grid7_3_frame.src" data-attr-tint="grid7_3_frame.tint" uv="0 0 0.40625 0.433333367" style="left: 95dp; top: 205dp; width: 15dp; height: 15dp;"></mu-img>
+    <mu-img data-if="grid7_3.shown" data-attr-src="grid7_3.src" data-attr-tint="grid7_3.tint" uv="0 0 1 1" style="left: 96dp; top: 206dp; width: 13dp; height: 13dp;"></mu-img>
+    <mu-img data-if="grid7_4_frame.shown" data-attr-src="grid7_4_frame.src" data-attr-tint="grid7_4_frame.tint" uv="0 0 0.40625 0.433333367" style="left: 110dp; top: 205dp; width: 15dp; height: 15dp;"></mu-img>
+    <mu-img data-if="grid7_4.shown" data-attr-src="grid7_4.src" data-attr-tint="grid7_4.tint" uv="0 0 1 1" style="left: 111dp; top: 206dp; width: 13dp; height: 13dp;"></mu-img>
+    <mu-img data-if="grid7_5_frame.shown" data-attr-src="grid7_5_frame.src" data-attr-tint="grid7_5_frame.tint" uv="0 0 0.40625 0.433333367" style="left: 125dp; top: 205dp; width: 15dp; height: 15dp;"></mu-img>
+    <mu-img data-if="grid7_5.shown" data-attr-src="grid7_5.src" data-attr-tint="grid7_5.tint" uv="0 0 1 1" style="left: 126dp; top: 206dp; width: 13dp; height: 13dp;"></mu-img>
+    <mu-img data-if="grid7_6_frame.shown" data-attr-src="grid7_6_frame.src" data-attr-tint="grid7_6_frame.tint" uv="0 0 0.40625 0.433333367" style="left: 140dp; top: 205dp; width: 15dp; height: 15dp;"></mu-img>
+    <mu-img data-if="grid7_6.shown" data-attr-src="grid7_6.src" data-attr-tint="grid7_6.tint" uv="0 0 1 1" style="left: 141dp; top: 206dp; width: 13dp; height: 13dp;"></mu-img>
+    <mu-img data-if="grid7_7_frame.shown" data-attr-src="grid7_7_frame.src" data-attr-tint="grid7_7_frame.tint" uv="0 0 0.40625 0.433333367" style="left: 155dp; top: 205dp; width: 15dp; height: 15dp;"></mu-img>
+    <mu-img data-if="grid7_7.shown" data-attr-src="grid7_7.src" data-attr-tint="grid7_7.tint" uv="0 0 1 1" style="left: 156dp; top: 206dp; width: 13dp; height: 13dp;"></mu-img>
+    <mu-img data-if="palette0_frame.shown" data-attr-src="palette0_frame.src" data-attr-tint="palette0_frame.tint" uv="0 0 0.5625 0.600000024" style="left: 15dp; top: 260dp; width: 20dp; height: 20dp;"></mu-img>
+    <mu-img data-if="palette0.shown" data-attr-src="palette0.src" data-attr-tint="palette0.tint" uv="0 0 1 1" style="left: 16dp; top: 261dp; width: 18dp; height: 18dp;"></mu-img>
+    <mu-img data-if="palette1_frame.shown" data-attr-src="palette1_frame.src" data-attr-tint="palette1_frame.tint" uv="0 0 0.5625 0.600000024" style="left: 35dp; top: 260dp; width: 20dp; height: 20dp;"></mu-img>
+    <mu-img data-if="palette1.shown" data-attr-src="palette1.src" data-attr-tint="palette1.tint" uv="0 0 1 1" style="left: 36dp; top: 261dp; width: 18dp; height: 18dp;"></mu-img>
+    <mu-img data-if="palette2_frame.shown" data-attr-src="palette2_frame.src" data-attr-tint="palette2_frame.tint" uv="0 0 0.5625 0.600000024" style="left: 55dp; top: 260dp; width: 20dp; height: 20dp;"></mu-img>
+    <mu-img data-if="palette2.shown" data-attr-src="palette2.src" data-attr-tint="palette2.tint" uv="0 0 1 1" style="left: 56dp; top: 261dp; width: 18dp; height: 18dp;"></mu-img>
+    <mu-img data-if="palette3_frame.shown" data-attr-src="palette3_frame.src" data-attr-tint="palette3_frame.tint" uv="0 0 0.5625 0.600000024" style="left: 75dp; top: 260dp; width: 20dp; height: 20dp;"></mu-img>
+    <mu-img data-if="palette3.shown" data-attr-src="palette3.src" data-attr-tint="palette3.tint" uv="0 0 1 1" style="left: 76dp; top: 261dp; width: 18dp; height: 18dp;"></mu-img>
+    <mu-img data-if="palette4_frame.shown" data-attr-src="palette4_frame.src" data-attr-tint="palette4_frame.tint" uv="0 0 0.5625 0.600000024" style="left: 95dp; top: 260dp; width: 20dp; height: 20dp;"></mu-img>
+    <mu-img data-if="palette4.shown" data-attr-src="palette4.src" data-attr-tint="palette4.tint" uv="0 0 1 1" style="left: 96dp; top: 261dp; width: 18dp; height: 18dp;"></mu-img>
+    <mu-img data-if="palette5_frame.shown" data-attr-src="palette5_frame.src" data-attr-tint="palette5_frame.tint" uv="0 0 0.5625 0.600000024" style="left: 115dp; top: 260dp; width: 20dp; height: 20dp;"></mu-img>
+    <mu-img data-if="palette5.shown" data-attr-src="palette5.src" data-attr-tint="palette5.tint" uv="0 0 1 1" style="left: 116dp; top: 261dp; width: 18dp; height: 18dp;"></mu-img>
+    <mu-img data-if="palette6_frame.shown" data-attr-src="palette6_frame.src" data-attr-tint="palette6_frame.tint" uv="0 0 0.5625 0.600000024" style="left: 135dp; top: 260dp; width: 20dp; height: 20dp;"></mu-img>
+    <mu-img data-if="palette6.shown" data-attr-src="palette6.src" data-attr-tint="palette6.tint" uv="0 0 1 1" style="left: 136dp; top: 261dp; width: 18dp; height: 18dp;"></mu-img>
+    <mu-img data-if="palette7_frame.shown" data-attr-src="palette7_frame.src" data-attr-tint="palette7_frame.tint" uv="0 0 0.5625 0.600000024" style="left: 155dp; top: 260dp; width: 20dp; height: 20dp;"></mu-img>
+    <mu-img data-if="palette7.shown" data-attr-src="palette7.src" data-attr-tint="palette7.tint" uv="0 0 1 1" style="left: 156dp; top: 261dp; width: 18dp; height: 18dp;"></mu-img>
+    <mu-img data-if="palette8_frame.shown" data-attr-src="palette8_frame.src" data-attr-tint="palette8_frame.tint" uv="0 0 0.5625 0.600000024" style="left: 15dp; top: 280dp; width: 20dp; height: 20dp;"></mu-img>
+    <mu-img data-if="palette8.shown" data-attr-src="palette8.src" data-attr-tint="palette8.tint" uv="0 0 1 1" style="left: 16dp; top: 281dp; width: 18dp; height: 18dp;"></mu-img>
+    <mu-img data-if="palette9_frame.shown" data-attr-src="palette9_frame.src" data-attr-tint="palette9_frame.tint" uv="0 0 0.5625 0.600000024" style="left: 35dp; top: 280dp; width: 20dp; height: 20dp;"></mu-img>
+    <mu-img data-if="palette9.shown" data-attr-src="palette9.src" data-attr-tint="palette9.tint" uv="0 0 1 1" style="left: 36dp; top: 281dp; width: 18dp; height: 18dp;"></mu-img>
+    <mu-img data-if="palette10_frame.shown" data-attr-src="palette10_frame.src" data-attr-tint="palette10_frame.tint" uv="0 0 0.5625 0.600000024" style="left: 55dp; top: 280dp; width: 20dp; height: 20dp;"></mu-img>
+    <mu-img data-if="palette10.shown" data-attr-src="palette10.src" data-attr-tint="palette10.tint" uv="0 0 1 1" style="left: 56dp; top: 281dp; width: 18dp; height: 18dp;"></mu-img>
+    <mu-img data-if="palette11_frame.shown" data-attr-src="palette11_frame.src" data-attr-tint="palette11_frame.tint" uv="0 0 0.5625 0.600000024" style="left: 75dp; top: 280dp; width: 20dp; height: 20dp;"></mu-img>
+    <mu-img data-if="palette11.shown" data-attr-src="palette11.src" data-attr-tint="palette11.tint" uv="0 0 1 1" style="left: 76dp; top: 281dp; width: 18dp; height: 18dp;"></mu-img>
+    <mu-img data-if="palette12_frame.shown" data-attr-src="palette12_frame.src" data-attr-tint="palette12_frame.tint" uv="0 0 0.5625 0.600000024" style="left: 95dp; top: 280dp; width: 20dp; height: 20dp;"></mu-img>
+    <mu-img data-if="palette12.shown" data-attr-src="palette12.src" data-attr-tint="palette12.tint" uv="0 0 1 1" style="left: 96dp; top: 281dp; width: 18dp; height: 18dp;"></mu-img>
+    <mu-img data-if="palette13_frame.shown" data-attr-src="palette13_frame.src" data-attr-tint="palette13_frame.tint" uv="0 0 0.5625 0.600000024" style="left: 115dp; top: 280dp; width: 20dp; height: 20dp;"></mu-img>
+    <mu-img data-if="palette13.shown" data-attr-src="palette13.src" data-attr-tint="palette13.tint" uv="0 0 1 1" style="left: 116dp; top: 281dp; width: 18dp; height: 18dp;"></mu-img>
+    <mu-img data-if="palette14_frame.shown" data-attr-src="palette14_frame.src" data-attr-tint="palette14_frame.tint" uv="0 0 0.5625 0.600000024" style="left: 135dp; top: 280dp; width: 20dp; height: 20dp;"></mu-img>
+    <mu-img data-if="palette14.shown" data-attr-src="palette14.src" data-attr-tint="palette14.tint" uv="0 0 1 1" style="left: 136dp; top: 281dp; width: 18dp; height: 18dp;"></mu-img>
+    <mu-img data-if="palette15_frame.shown" data-attr-src="palette15_frame.src" data-attr-tint="palette15_frame.tint" uv="0 0 0.5625 0.600000024" style="left: 155dp; top: 280dp; width: 20dp; height: 20dp;"></mu-img>
+    <mu-img data-if="palette15.shown" data-attr-src="palette15.src" data-attr-tint="palette15.tint" uv="0 0 1 1" style="left: 156dp; top: 281dp; width: 18dp; height: 18dp;"></mu-img>
+    <mu-img data-if="chosen_frame.shown" data-attr-src="chosen_frame.src" data-attr-tint="chosen_frame.tint" uv="0 0 0.71875 0.76666671" style="left: 15dp; top: 230dp; width: 25dp; height: 25dp;"></mu-img>
+    <mu-img data-if="chosen.shown" data-attr-src="chosen.src" data-attr-tint="chosen.tint" uv="0 0 1 1" style="left: 16dp; top: 231dp; width: 23dp; height: 23dp;"></mu-img>
+    <mu-text data-if="editor_row1.shown" data-attr-text="editor_row1.text" data-attr-font="editor_row1.font" data-attr-text-color="editor_row1.color" data-attr-background="editor_row1.background" data-attr-tint="editor_row1.tint" data-attr-mode="editor_row1.mode" style="left: 50dp; top: 230dp;"></mu-text>
+    <mu-text data-if="editor_row2.shown" data-attr-text="editor_row2.text" data-attr-font="editor_row2.font" data-attr-text-color="editor_row2.color" data-attr-background="editor_row2.background" data-attr-tint="editor_row2.tint" data-attr-mode="editor_row2.mode" style="left: 50dp; top: 245dp;"></mu-text>
+    <mu-img data-if="name_frame_top.shown" data-attr-src="name_frame_top.src" data-attr-tint="name_frame_top.tint" uv="0.0390625 0.3125 0.6640625 0.125" style="left: 25dp; top: 65dp; width: 140dp; height: 2dp;"></mu-img>
+    <mu-img data-if="name_frame_bottom.shown" data-attr-src="name_frame_bottom.src" data-attr-tint="name_frame_bottom.tint" uv="0.0390625 0.3125 0.6640625 0.125" style="left: 25dp; top: 85dp; width: 141dp; height: 2dp;"></mu-img>
+    <mu-img data-if="name_frame_left.shown" data-attr-src="name_frame_left.src" data-attr-tint="name_frame_left.tint" uv="0.00390625 0.3125 0.0078125 0.48828125" style="left: 25dp; top: 65dp; width: 2dp; height: 20dp;"></mu-img>
+    <mu-img data-if="name_frame_right.shown" data-attr-src="name_frame_right.src" data-attr-tint="name_frame_right.tint" uv="0.00390625 0.3125 0.0078125 0.48828125" style="left: 165dp; top: 65dp; width: 2dp; height: 20dp;"></mu-img>
+    <mu-text data-if="confirm_name.shown" box="140" data-attr-text="confirm_name.text" data-attr-font="confirm_name.font" data-attr-text-color="confirm_name.color" data-attr-background="confirm_name.background" data-attr-tint="confirm_name.tint" data-attr-mode="confirm_name.mode" style="left: 25dp; top: 71dp;"></mu-text>
+    <mu-img data-if="mark_frame_top.shown" data-attr-src="mark_frame_top.src" data-attr-tint="mark_frame_top.tint" uv="0.0390625 0.3125 0.6640625 0.125" style="left: 69dp; top: 104dp; width: 53dp; height: 2dp;"></mu-img>
+    <mu-img data-if="mark_frame_bottom.shown" data-attr-src="mark_frame_bottom.src" data-attr-tint="mark_frame_bottom.tint" uv="0.0390625 0.3125 0.6640625 0.125" style="left: 69dp; top: 157dp; width: 54dp; height: 2dp;"></mu-img>
+    <mu-img data-if="mark_frame_left.shown" data-attr-src="mark_frame_left.src" data-attr-tint="mark_frame_left.tint" uv="0.00390625 0.3125 0.0078125 0.48828125" style="left: 69dp; top: 104dp; width: 2dp; height: 53dp;"></mu-img>
+    <mu-img data-if="mark_frame_right.shown" data-attr-src="mark_frame_right.src" data-attr-tint="mark_frame_right.tint" uv="0.00390625 0.3125 0.0078125 0.48828125" style="left: 122dp; top: 104dp; width: 2dp; height: 53dp;"></mu-img>
+    <mu-img data-if="new_mark.shown" data-attr-src="new_mark.src" data-attr-tint="new_mark.tint" uv="0 0 1 1" style="left: 72dp; top: 107dp; width: 48dp; height: 48dp;"></mu-img>
+    <mu-text data-for="t : placed" data-style-left="t.left" data-style-top="t.top" data-attr-align="t.align"
+             data-attr-text="t.text" data-attr-font="t.font" data-attr-text-color="t.color"
+             data-attr-background="t.background" data-attr-tint="t.tint" data-attr-mode="t.mode"></mu-text>
+</div>
+<div data-for="h : helps">
+    <mu-rect data-for="r : h.rects" data-style-left="r.left" data-style-top="r.top" data-style-width="r.width"
+             data-style-height="r.height" data-attr-color="r.color"></mu-rect>
+    <mu-text font="normal" mode="alpha-notest" data-style-left="h.x" data-style-top="h.y" data-attr-text="h.text"></mu-text>
+</div>
+</body>
+</rml>

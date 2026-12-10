@@ -168,10 +168,17 @@ void DrawTheFrame(Render::SpriteBatch& sprites, float x, float y, float width, f
     // 0x471532..0x47155e: the glColor4ub(0x92, 0x90, 0x8d, 0xc8) box and 0x459ec0.
     constexpr Render::Color FrameFill{
         .red = 146.0f / 255.0f, .green = 144.0f / 255.0f, .blue = 141.0f / 255.0f, .alpha = 200.0f / 255.0f};
+    // Spike: in a recorded window, its sides take the caller's name with "_top", "_bottom", "_left" and "_right" (the
+    // fill goes with the color boxes); without a name, the port draws it.
+    const std::string name = Ui::SpikeRecording() != nullptr ? Ui::SpikeTakeName() : std::string();
+    const bool record = !name.empty();
     if (filled)
     {
         sprites.SetColor(FrameFill);
-        sprites.ColorQuad(x, y, width, height);
+        if (record)
+            ColorQuad(sprites, x, y, width, height);
+        else
+            sprites.ColorQuad(x, y, width, height);
         sprites.SetColor(White);
         sprites.EnableTexture();
     }
@@ -186,14 +193,34 @@ void DrawTheFrame(Render::SpriteBatch& sprites, float x, float y, float width, f
     constexpr float FrameSideV = 0.3125f;
     constexpr float FrameSideDu = 0.0078125f;
     constexpr float FrameSideDv = 0.48828125f;
-    const auto quad =
-        [&sprites](std::uint16_t slot, float left, float top, float w, float h, float u, float v, float du, float dv)
-    { sprites.Quad(Render::ScaledQuad(Render::TextureSlot{slot}, left, top, w, h, u, v, du, dv)); };
+    const auto quad = [&sprites, record](std::uint16_t slot, float left, float top, float w, float h, float u, float v,
+                                         float du, float dv)
+    {
+        if (Ui::SpikeWindow* window = Ui::SpikeRecording(); record && window != nullptr)
+        {
+            const Color tint = sprites.CurrentColor();
+            window->quads.push_back(Ui::SpikeQuad{.field = Ui::SpikeTakeName(),
+                                                  .slot = slot,
+                                                  .blend = static_cast<std::uint8_t>(sprites.Blend()),
+                                                  .tint = {tint.red, tint.green, tint.blue, tint.alpha}});
+            return;
+        }
+        sprites.Quad(Render::ScaledQuad(Render::TextureSlot{slot}, left, top, w, h, u, v, du, dv));
+    };
+    const auto side = [&name, record](std::string_view which)
+    {
+        if (record)
+            Ui::SpikeName(name + std::string(which));
+    };
     const auto f32 = [](double value) { return static_cast<float>(value); };
+    side("_top");
     quad(FrameRowSlot, x, y, width, FrameLine, FrameRowU, FrameRowV, FrameRowDu, FrameRowDv);
+    side("_bottom");
     quad(FrameRowSlot, x, f32(static_cast<double>(y) + static_cast<double>(height)),
          f32(static_cast<double>(width) + 1.0), FrameLine, FrameRowU, FrameRowV, FrameRowDu, FrameRowDv);
+    side("_left");
     quad(FrameSideSlot, x, y, FrameLine, height, FrameSideU, FrameSideV, FrameSideDu, FrameSideDv);
+    side("_right");
     quad(FrameSideSlot, f32(static_cast<double>(x) + static_cast<double>(width)), y, FrameLine, height, FrameSideU,
          FrameSideV, FrameSideDu, FrameSideDv);
 }

@@ -37,6 +37,7 @@
 #include "Ui/OldWindows.h"
 #include "Ui/PanelDialog.h"
 #include "Ui/PanelRegistry.h"
+#include "Ui/SpikeSwitch.h"
 #include "Sound/SoundIds.h"
 #include "Audio/SoundId.h"
 #include "Kernel/GuildDirectory.h"
@@ -494,18 +495,29 @@ Core::Expected<void, std::string> StepTheConfirmation(const SecondGuildStepConte
 void QuadAt(Render::SpriteBatch& sprites, std::uint16_t slot, float x, float y, float width, float height, float u,
             float v, float du, float dv)
 {
+    if (Ui::SpikeWindow* window = Ui::SpikeRecording(); window != nullptr)
+    {
+        // Spike: the document draws it by its name.
+        const Render::Color tint = sprites.CurrentColor();
+        window->quads.push_back(Ui::SpikeQuad{.field = Ui::SpikeTakeName(),
+                                              .slot = slot,
+                                              .blend = static_cast<std::uint8_t>(sprites.Blend()),
+                                              .tint = {tint.red, tint.green, tint.blue, tint.alpha}});
+        return;
+    }
     sprites.Quad(Render::ScaledQuad(Render::TextureSlot{slot}, x, y, width, height, u, v, du, dv));
 }
 
-// 0x5f1bb0(x, y, w, h, color): the 0x116 frame and the color's square.
+// 0x5f1bb0(x, y, w, h, color): the 0x116 frame and the color's square (the spike's `name` and `name`_frame).
 Core::Expected<void, std::string> DrawTheSwatch(Ui::GameHudContext& context, float x, float y, std::int32_t width,
-                                                std::int32_t height, std::int32_t color)
+                                                std::int32_t height, std::int32_t color, std::string_view name)
 {
     if (context.guildMarks == nullptr)
         return Core::Unexpected(std::string("0x5f1bb0: el color del editor de la marca sin la tabla de las marcas"));
     Render::SpriteBatch& sprites = context.sprites;
     const auto fw = static_cast<float>(width);
     const auto fh = static_cast<float>(height);
+    Ui::SpikeName(std::format("{}_frame", name));
     QuadAt(sprites, SwatchFrameSlot, F32(static_cast<double>(x) - SwatchFrameOut),
            F32(static_cast<double>(y) - SwatchFrameOut), F32(static_cast<double>(fw) + SwatchFrameGrow),
            F32(static_cast<double>(fh) + SwatchFrameGrow), 0.0f, 0.0f,
@@ -514,6 +526,7 @@ Core::Expected<void, std::string> DrawTheSwatch(Ui::GameHudContext& context, flo
     auto slot = context.guildMarks->UploadSwatch(color);
     if (!slot.HasValue())
         return Core::Unexpected(std::move(slot).Error());
+    Ui::SpikeName(name);
     Ui::WindowDrawing::Quad(sprites, slot.Value().value, x, y, fw, fh, 1.0f, 1.0f);
     return {};
 }
@@ -532,7 +545,9 @@ Core::Expected<void, std::string> DrawTheMarkEditor(Ui::GameHudContext& context,
         {
             const float left = F32(static_cast<double>(column * GridStep) + fx + GridDrawLeft + SwatchInset);
             const std::uint8_t nibble = mark[static_cast<std::size_t>(row * GridSide + column)];
-            if (auto drawn = DrawTheSwatch(context, left, top, GridSwatch, GridSwatch, nibble); !drawn.HasValue())
+            if (auto drawn = DrawTheSwatch(context, left, top, GridSwatch, GridSwatch, nibble,
+                                           std::format("grid{}_{}", row, column));
+                !drawn.HasValue())
                 return drawn;
         }
     }
@@ -543,13 +558,15 @@ Core::Expected<void, std::string> DrawTheMarkEditor(Ui::GameHudContext& context,
         for (std::int32_t column = 0; column < GridSide; ++column)
         {
             const float left = F32(static_cast<double>(column * PaletteStep) + fx + PaletteDrawLeft + SwatchInset);
-            if (auto drawn = DrawTheSwatch(context, left, top, PaletteSwatch, PaletteSwatch, color); !drawn.HasValue())
+            if (auto drawn =
+                    DrawTheSwatch(context, left, top, PaletteSwatch, PaletteSwatch, color, std::format("palette{}", color));
+                !drawn.HasValue())
                 return drawn;
             ++color;
         }
     }
     if (auto drawn = DrawTheSwatch(context, F32(fx + PaletteDrawLeft + SwatchInset), F32(fy + ChosenTop + SwatchInset),
-                                   ChosenSwatch, ChosenSwatch, guild.markColor);
+                                   ChosenSwatch, ChosenSwatch, guild.markColor, "chosen");
         !drawn.HasValue())
         return drawn;
     SelectFont(context, FontKind::Normal);
@@ -557,10 +574,12 @@ Core::Expected<void, std::string> DrawTheMarkEditor(Ui::GameHudContext& context,
     auto first = TextOf(context.texts, FirstEditorText, "0x6538ab");
     if (!first.HasValue())
         return Core::Unexpected(std::move(first).Error());
+    Ui::SpikeName("editor_row1");
     DrawText(context, x + HelpLeft, y + FirstHelpTop, first.Value());
     auto second = TextOf(context.texts, SecondEditorText, "0x6538c3");
     if (!second.HasValue())
         return Core::Unexpected(std::move(second).Error());
+    Ui::SpikeName("editor_row2");
     DrawText(context, x + HelpLeft, y + SecondHelpTop, second.Value());
     return {};
 }
@@ -569,13 +588,7 @@ Core::Expected<void, std::string> DrawTheMarkEditor(Ui::GameHudContext& context,
 void DrawInTheBox(Ui::GameHudContext& context, std::int32_t x, std::int32_t y, std::string_view text)
 {
     const auto rx = static_cast<double>(Render::RatioX(context.sprites.Screen()));
-    const std::int32_t box = Truncate(rx * TextBox);
-    if (text.empty() && box == 0)
-        return;
-    const Render::Text::CenteredInBox placed = Render::Text::CenterInBox(context.text, context.hud.dcFont, text, box);
-    context.text.DrawColumns(x, y, text,
-                             Render::Text::TextStyle{.font = context.hud.dcFont, .colors = context.hud.textColors},
-                             -placed.textColumn, placed.width);
+    Ui::WindowDrawing::DrawInBoxWithoutMeasure(context, x, y, text, Truncate(rx * TextBox));
 }
 
 // The hero's guild (+0x1f2) in the table, for "%s ( Score:%d )" (0x6d67cc).
@@ -599,8 +612,9 @@ Core::Expected<void, std::string> UploadTheNewMark(Ui::GameHudContext& context, 
     return {};
 }
 
-void DrawTheButton(Ui::GameHudContext& context, const Ui::OldButton& button)
+void DrawTheButton(Ui::GameHudContext& context, const Ui::OldButton& button, std::string_view name)
 {
+    Ui::SpikeName(name);
     const Ui::OldWindowDrawContext buttons{.sprites = context.sprites,
                                            .text = context.text,
                                            .dcFont = context.hud.dcFont,
@@ -624,6 +638,7 @@ Core::Expected<void, std::string> DrawTheQuestion(Ui::GameHudContext& context, G
         auto question = TextOf(context.texts, QuestionText, "0x656497");
         if (!question.HasValue())
             return Core::Unexpected(std::move(question).Error());
+        Ui::SpikeName("question");
         DrawText(context, left, top, question.Value());
         create.base.state = Ui::ShownWindow;
         mark.base.state = Ui::DisabledWindow;
@@ -633,6 +648,7 @@ Core::Expected<void, std::string> DrawTheQuestion(Ui::GameHudContext& context, G
         auto line = HeroGuildLine(context, guild, "0x65641e");
         if (!line.HasValue())
             return Core::Unexpected(std::move(line).Error());
+        Ui::SpikeName("guild_line");
         DrawInTheBox(context, left, top, line.Value());
         create.base.state = Ui::DisabledWindow;
         mark.base.state = Ui::ShownWindow;
@@ -640,10 +656,10 @@ Core::Expected<void, std::string> DrawTheQuestion(Ui::GameHudContext& context, G
     top += FirstButtonBelow;
     create.base.x = x + ButtonsLeft;
     create.base.y = top;
-    DrawTheButton(context, create);
+    DrawTheButton(context, create, "create");
     mark.base.x = x + ButtonsLeft;
     mark.base.y = top + SecondButtonBelow;
-    DrawTheButton(context, mark);
+    DrawTheButton(context, mark, "mark");
     if (!Ui::WindowDrawing::DrawTheCloseButton(context, x, y))
         return {};
     auto help = TextOf(context.texts, CloseHelpText, "0x6565ba");
@@ -660,6 +676,7 @@ Core::Expected<void, std::string> DrawTheName(Ui::GameHudContext& context, Guild
                                               std::int32_t y)
 {
     Render::SpriteBatch& sprites = context.sprites;
+    Ui::SpikeName("name_field");
     Ui::WindowDrawing::Quad(sprites, NameFieldSlot, static_cast<float>(x + PageLeft + 0x21),
                             static_cast<float>(y + PageTop - 4), NameFieldWidth, NameFieldHeight, NameFieldDu,
                             NameFieldDv);
@@ -668,6 +685,7 @@ Core::Expected<void, std::string> DrawTheName(Ui::GameHudContext& context, Guild
     auto name = TextOf(context.texts, NameText, "0x6551b7");
     if (!name.HasValue())
         return Core::Unexpected(std::move(name).Error());
+    Ui::SpikeName("name_label");
     DrawText(context, x + PageLeft, y + PageTop, name.Value());
     Ui::ChatInputState& input = context.world.ChatInput();
     Ui::OldEdit& field = input.dialogEdit;
@@ -694,8 +712,8 @@ Core::Expected<void, std::string> DrawTheName(Ui::GameHudContext& context, Guild
         return uploaded;
     if (auto editor = DrawTheMarkEditor(context, guild, x, y); !editor.HasValue())
         return editor;
-    DrawTheButton(context, ButtonOf(guild, SecondGuildBackButton));
-    DrawTheButton(context, ButtonOf(guild, SecondGuildNextButton));
+    DrawTheButton(context, ButtonOf(guild, SecondGuildBackButton), "back");
+    DrawTheButton(context, ButtonOf(guild, SecondGuildNextButton), "next");
     return {};
 }
 
@@ -709,18 +727,20 @@ Core::Expected<void, std::string> DrawTheMark(Ui::GameHudContext& context, Guild
     auto name = TextOf(context.texts, NameText, "0x655cb4");
     if (!name.HasValue())
         return Core::Unexpected(std::move(name).Error());
+    Ui::SpikeName("name_label");
     DrawText(context, x + PageLeft, y + PageTop, name.Value());
     auto line = HeroGuildLine(context, guild, "0x655cce");
     if (!line.HasValue())
         return Core::Unexpected(std::move(line).Error());
+    Ui::SpikeName("guild_line");
     DrawInTheBox(context, x + PageLeft, y + PageTop, line.Value());
     SelectFont(context, FontKind::Normal);
     if (auto uploaded = UploadTheNewMark(context, guild); !uploaded.HasValue())
         return uploaded;
     if (auto editor = DrawTheMarkEditor(context, guild, x, y); !editor.HasValue())
         return editor;
-    DrawTheButton(context, ButtonOf(guild, SecondGuildBackButton));
-    DrawTheButton(context, ButtonOf(guild, SecondGuildNextButton));
+    DrawTheButton(context, ButtonOf(guild, SecondGuildBackButton), "back");
+    DrawTheButton(context, ButtonOf(guild, SecondGuildNextButton), "next");
     return {};
 }
 
@@ -732,13 +752,16 @@ Core::Expected<void, std::string> DrawTheConfirmation(Ui::GameHudContext& contex
     Render::SpriteBatch& sprites = context.sprites;
     SelectFont(context, FontKind::Normal);
     context.hud.textColors.background = Render::PackedColor{};
+    Ui::SpikeName("name_frame");
     Ui::WindowDrawing::DrawTheFrame(sprites, static_cast<float>(x + PageLeft), static_cast<float>(y + 0x41),
                                     NameBoxWidth, NameBoxHeight, false);
     auto name = TextOf(context.texts, NameText, "0x655b2a");
     if (!name.HasValue())
         return Core::Unexpected(std::move(name).Error());
+    Ui::SpikeName("confirm_name");
     DrawInTheBox(context, x + PageLeft, y + 0x47,
                  std::format("{} : {}", name.Value(), NameOf(guild.table[CreatingIndex].guildName)));
+    Ui::SpikeName("mark_frame");
     Ui::WindowDrawing::DrawTheFrame(sprites, static_cast<float>(x + 0x45), static_cast<float>(y + 0x68), MarkBoxSide,
                                     MarkBoxSide, false);
     if (context.guildMarks == nullptr)
@@ -746,10 +769,11 @@ Core::Expected<void, std::string> DrawTheConfirmation(Ui::GameHudContext& contex
     auto slot = context.guildMarks->Upload(guild, Kernel::CreatingGuildIndex, true);
     if (!slot.HasValue())
         return Core::Unexpected(std::move(slot).Error());
+    Ui::SpikeName("new_mark");
     Ui::WindowDrawing::Quad(sprites, slot.Value().value, static_cast<float>(x + 0x48), static_cast<float>(y + 0x6b),
                             MarkSide, MarkSide, 1.0f, 1.0f);
-    DrawTheButton(context, ButtonOf(guild, SecondGuildBackButton));
-    DrawTheButton(context, ButtonOf(guild, SecondGuildNextButton));
+    DrawTheButton(context, ButtonOf(guild, SecondGuildBackButton), "back");
+    DrawTheButton(context, ButtonOf(guild, SecondGuildNextButton), "next");
     return {};
 }
 } // namespace
@@ -795,6 +819,7 @@ Core::Expected<void, std::string> DrawTheSecondGuildWindow(Ui::GameHudContext& c
     const std::int32_t x = window.base.x;
     const std::int32_t y = window.base.y;
     Render::SpriteBatch& sprites = context.sprites;
+    const Ui::WindowDrawing::SpikeScope spike(sprites, "second-guild", Ui::SpikeSecondGuildLayer, x, y);
     sprites.SetColor(White);
     sprites.SetBlend(BlendMode::Opaque);
     Ui::WindowDrawing::DrawTheWindowBack(sprites, x, y);
@@ -811,6 +836,7 @@ Core::Expected<void, std::string> DrawTheSecondGuildWindow(Ui::GameHudContext& c
     auto text = TextOf(context.texts, title, "0x656f89");
     if (!text.HasValue())
         return Core::Unexpected(std::move(text).Error());
+    Ui::SpikeName("title");
     Ui::WindowDrawing::DrawTitle(context, x + TitleLeft, y + TitleTop, text.Value());
     switch (guild.createStep)
     {
