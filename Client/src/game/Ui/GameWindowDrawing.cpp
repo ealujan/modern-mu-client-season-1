@@ -16,6 +16,7 @@
 #include "Ui/GameHudContext.h"
 #include "Render/Frame/ITextDrawer.h"
 #include "Ui/HudPrimitives.h"
+#include "Ui/SpikeSwitch.h"
 #include "Ui/Widget.h"
 #include "Kernel/ItemState.h"
 #include "Kernel/OwnCharacterRecord.h"
@@ -23,6 +24,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <span>
+#include <string>
 #include <string_view>
 
 namespace Client::Ui::WindowDrawing
@@ -71,6 +73,22 @@ void KeepTheMeasure(Ui::GameHudContext& context, std::string_view text, std::int
     hud.arrowsTextHeight = Render::Text::DesignY(extent.height, screen);
 }
 
+// Spike: a text the recorded window would draw, with the DC's font and colors and the glColor.
+bool RecordText(Ui::GameHudContext& context, std::string_view text)
+{
+    Ui::SpikeWindow* window = Ui::SpikeRecording();
+    if (window == nullptr)
+        return false;
+    const Color tint = context.sprites.CurrentColor();
+    window->texts.push_back(Ui::SpikeLine{.field = Ui::SpikeTakeName(),
+                                          .text = std::string(text),
+                                          .font = static_cast<std::uint8_t>(context.hud.dcFont),
+                                          .color = Render::BitsOf(context.hud.textColors.text),
+                                          .background = Render::BitsOf(context.hud.textColors.background),
+                                          .tint = {tint.red, tint.green, tint.blue, tint.alpha}});
+    return true;
+}
+
 // fild of the mouse against the float box: left ≤ x < left + side, with the sum on the x87.
 bool MouseInSquare(const Ui::Point mouse, float left, float top, float size)
 {
@@ -81,9 +99,43 @@ bool MouseInSquare(const Ui::Point mouse, float left, float top, float size)
 }
 } // namespace
 
+SpikeScope::SpikeScope(Render::SpriteBatch& sprites, std::string_view document, std::uint8_t layer, std::int32_t x,
+                       std::int32_t y)
+{
+    if (!Ui::SpikeShows(document))
+        return;
+    Ui::SpikeWindow& window = Ui::SpikeWindowNow(layer);
+    window = Ui::SpikeWindow{};
+    window.x = x;
+    window.y = y;
+    Ui::SpikeRecording() = &window;
+    Ui::SpikeLayerNow() = layer;
+    Ui::SpikeFieldNow().clear();
+    sprites.Mark(layer);
+    m_on = true;
+}
+
+SpikeScope::~SpikeScope()
+{
+    if (!m_on)
+        return;
+    Ui::SpikeRecording() = nullptr;
+    Ui::SpikeLayerNow() = 0;
+    Ui::SpikeFieldNow().clear();
+}
+
 void Quad(Render::SpriteBatch& sprites, std::uint16_t slot, float x, float y, float width, float height, float du,
           float dv)
 {
+    if (Ui::SpikeWindow* window = Ui::SpikeRecording(); window != nullptr)
+    {
+        const Color tint = sprites.CurrentColor();
+        window->quads.push_back(Ui::SpikeQuad{.field = Ui::SpikeTakeName(),
+                                              .slot = slot,
+                                              .blend = static_cast<std::uint8_t>(sprites.Blend()),
+                                              .tint = {tint.red, tint.green, tint.blue, tint.alpha}});
+        return;
+    }
     sprites.Quad(Render::ScaledQuad(Render::TextureSlot{slot}, x, y, width, height, 0.0f, 0.0f, du, dv));
 }
 
@@ -124,6 +176,9 @@ void DrawTheFrame(Render::SpriteBatch& sprites, float x, float y, float width, f
 
 void DrawTheWindowBack(Render::SpriteBatch& sprites, std::int32_t x, std::int32_t y)
 {
+    // Spike: the recorded window's document draws its back.
+    if (Ui::SpikeRecording() != nullptr)
+        return;
     const auto left = static_cast<float>(x);
     const auto top = static_cast<float>(y);
     Quad(sprites, WindowTopSlot, left, top, WindowWidth, WindowTopHeight, WindowDu, 1.0f);
@@ -139,7 +194,7 @@ void SelectFont(Ui::GameHudContext& context, Render::Text::FontKind font)
 void DrawTextWithoutMeasure(Ui::GameHudContext& context, std::int32_t x, std::int32_t y, std::string_view text)
 {
     const Kernel::HudState& hud = context.hud;
-    if (!text.empty())
+    if (!text.empty() && !RecordText(context, text))
         context.text.Draw(x, y, text, Render::Text::TextStyle{.font = hud.dcFont, .colors = hud.textColors});
 }
 
@@ -161,7 +216,7 @@ void DrawInBoxWithoutMeasure(Ui::GameHudContext& context, std::int32_t x, std::i
     // 0x465950 with a text or with a box. 0x467060 in mode 2 (0x46711b..0x467132): the box of
     // cx + 2 · ((box − cx) / 2) columns from _ftol(x · rx), with the whole background, and the text shifted (box − cx)
     // / 2.
-    if (!text.empty() || box != 0)
+    if ((!text.empty() || box != 0) && !RecordText(context, text))
     {
         const Render::Text::CenteredInBox placed = Render::Text::CenterInBox(context.text, hud.dcFont, text, box);
         context.text.DrawColumns(x, y, text, Render::Text::TextStyle{.font = hud.dcFont, .colors = hud.textColors},
@@ -185,12 +240,12 @@ void DrawClipped(Ui::GameHudContext& context, std::int32_t x, std::int32_t y, st
 {
     Kernel::HudState& hud = context.hud;
     const Render::Text::TextStyle style{.font = hud.dcFont, .colors = hud.textColors};
-    if (width <= 0)
+    if (!RecordText(context, text) && width <= 0)
     {
         if (!text.empty())
             context.text.Draw(x, y, text, style);
     }
-    else
+    else if (Ui::SpikeRecording() == nullptr)
     {
         // The cx of GetTextExtentPoint32A in 0x467060: an empty text measures "0" (0x4670ba..0x4670d0).
         const std::int32_t measured =
@@ -217,6 +272,8 @@ bool DrawTheCloseButton(Ui::GameHudContext& context, std::int32_t x, std::int32_
     sprites.SetColor(White);
     const float left = F32(static_cast<double>(x) + CloseLeft);
     const float top = F32(static_cast<double>(y) + CloseTop);
+    if (Ui::SpikeRecording() != nullptr)
+        Ui::SpikeName("close");
     Quad(sprites, CloseSlot, left, top, CloseSize, CloseSize, CloseUv, CloseUv);
     return MouseInSquare(context.mouse, left, top, CloseSize);
 }
@@ -227,8 +284,19 @@ void DrawTheCloseHelp(Ui::GameHudContext& context, std::int32_t x, std::int32_t 
     const float top = F32(static_cast<double>(y) + CloseTop);
     SelectFont(context, Render::Text::FontKind::Normal);
     context.hud.textColors = CloseHelpColors;
-    Ui::DrawHelp(context.sprites, context.text, Truncate(static_cast<double>(left)),
-                 Truncate(static_cast<double>(top)) - HelpAbove, help);
+    if (Ui::SpikeWindow* window = Ui::SpikeRecording(); window != nullptr)
+    {
+        // Ui::DrawHelp's effects: white, the texture on and the blend it found, with that blend's alpha test.
+        window->helps.push_back(Ui::SpikeHelp{.layer = Ui::SpikeLayerNow(),
+                                              .x = Truncate(static_cast<double>(left)),
+                                              .y = Truncate(static_cast<double>(top)) - HelpAbove,
+                                              .text = std::string(help)});
+        context.sprites.SetColor(White);
+        context.sprites.SetBlend(context.sprites.Blend());
+    }
+    else
+        Ui::DrawHelp(context.sprites, context.text, Truncate(static_cast<double>(left)),
+                     Truncate(static_cast<double>(top)) - HelpAbove, help);
     // 0x554340 selects the normal font, which stays in the DC, and leaves the text white on a transparent background.
     SelectFont(context, Render::Text::FontKind::Normal);
     context.hud.textColors = Render::Text::TextColors{.text = Render::PackedColor{0xffffffffu}};

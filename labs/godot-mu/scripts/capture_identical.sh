@@ -30,8 +30,8 @@ dragons="${DRAGONS:-auto}"
 mouse="${MOUSE:-}"
 # STILL (non-empty): MURET_SPIKE_STILL, the world painted black and no help banner, so only the interface can differ.
 still="${STILL:-}"
-# PHASE: world (default, the pictures in Lorencia) or login (MURET_SPIKE_HOLD_LOGIN keeps the server list up; CLICKS,
-# "x,y" points in the center canvas's reference units, are clicked in order there, each 1.5 s apart).
+# PHASE: world (default, the pictures in Lorencia) or login (MURET_SPIKE_HOLD_LOGIN keeps the server list up). CLICKS,
+# "x,y" points in the MOUSE_CANVAS canvas's reference units, are clicked in order (in the world, after the KEYS).
 phase="${PHASE:-world}"
 clicks="${CLICKS:-}"
 start_x="${START_X:-133}"
@@ -120,6 +120,15 @@ run() { # mode (ported|rmlui), width, height, number
         xdotool keyup "$pressed"
         sleep 1.2
     done
+    if [ "$phase" != login ]; then
+        for point in $clicks; do
+            read -r click_x click_y < <(to_screen "$width" "$height" "$point")
+            xdotool mousemove "$click_x" "$click_y"
+            sleep 0.3
+            xdotool click 1
+            sleep 1.2
+        done
+    fi
     if [ -n "$mouse" ]; then
         read -r mouse_x mouse_y < <(to_screen "$width" "$height" "$mouse")
         xdotool mousemove "$mouse_x" "$mouse_y"

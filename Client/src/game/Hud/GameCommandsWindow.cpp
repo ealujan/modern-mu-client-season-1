@@ -28,6 +28,7 @@
 #include "Chat/GameMessages.h"
 #include "Movement/GameMovementState.h"
 #include "Ui/GameUiContext.h"
+#include "Ui/SpikeSwitch.h"
 #include "Ui/GameWindowDrawing.h"
 #include "Guild/GuildState.h"
 #include "Social/PersonalShopTitles.h"
@@ -616,10 +617,14 @@ void DrawTheCheckbox(Render::SpriteBatch& sprites, std::int32_t x, std::int32_t 
     sprites.SetColor(CheckboxFrame);
     const auto left = static_cast<float>(x);
     const auto top = static_cast<float>(y);
-    sprites.ColorQuad(left, top, CheckboxSize, 1.0f);
-    sprites.ColorQuad(left, static_cast<float>(y + CheckboxFar), CheckboxSize, 1.0f);
-    sprites.ColorQuad(left, top, 1.0f, CheckboxSize);
-    sprites.ColorQuad(static_cast<float>(x + CheckboxFar), top, 1.0f, CheckboxSize);
+    // Spike: the recorded window's document draws the frame.
+    if (Ui::SpikeRecording() == nullptr)
+    {
+        sprites.ColorQuad(left, top, CheckboxSize, 1.0f);
+        sprites.ColorQuad(left, static_cast<float>(y + CheckboxFar), CheckboxSize, 1.0f);
+        sprites.ColorQuad(left, top, 1.0f, CheckboxSize);
+        sprites.ColorQuad(static_cast<float>(x + CheckboxFar), top, 1.0f, CheckboxSize);
+    }
     // 0x459ec0
     sprites.SetColor(White);
     sprites.EnableTexture();
@@ -728,6 +733,7 @@ void DrawTheCommandButtons(Render::SpriteBatch& sprites, const Ui::CommandsWindo
         if (command != 0)
         {
             sprites.SetColor(window.chosen == command ? Gray : White);
+            Ui::SpikeName(std::format("button{}", command));
             Ui::WindowDrawing::Quad(sprites, ButtonSlot, buttonsLeft, top, ButtonWidth, ButtonHeight, ButtonDu, 1.0f);
         }
         top = static_cast<float>(static_cast<double>(top) + static_cast<double>(ButtonStepF));
@@ -769,7 +775,9 @@ DrawTheCommandNames(Ui::GameHudContext& context, const Ui::CommandsWindowState& 
                 return Core::Unexpected(std::move(name).Error());
             const std::int32_t left = Truncate(static_cast<double>(buttonsLeft));
             const std::int32_t row = Truncate(static_cast<double>(top));
+            Ui::SpikeName(std::format("name{}", command));
             Ui::WindowDrawing::DrawCenteredText(context, left + NameCenter, row + NameTop, name.Value());
+            Ui::SpikeName(std::format("check{}", command));
             DrawTheCheckbox(sprites, left - CheckboxBack, row + NameTop, window.chosen == command);
         }
         top = static_cast<float>(static_cast<double>(top) + static_cast<double>(ButtonStepF));
@@ -793,12 +801,14 @@ Core::Expected<void, std::string> DrawTheChosenName(Ui::GameHudContext& context,
         return {};
     Render::SpriteBatch& sprites = context.sprites;
     const Ui::Point mouse = context.mouse;
+    Ui::SpikeName("card");
     Ui::WindowDrawing::Quad(sprites, NameCardSlot, F32(static_cast<double>(mouse.x) + NameCardOffset),
                             F32(static_cast<double>(mouse.y) + NameCardOffset), NameCardWidth, NameCardHeight, 1.0f,
                             1.0f);
     sprites.SetBlend(BlendMode::Alpha);
     const std::string name = Actors::ChatNameOf(context.world.Actors()[static_cast<std::size_t>(chosen)]);
     context.hud.textColors = Render::Text::TextColors{.text = ChosenNameColor, .background = NameCardBack};
+    Ui::SpikeName("chosen_name");
     Ui::WindowDrawing::DrawTitle(context, context.hud.commandsX + TitleLeft, context.hud.commandsY + ChosenNameTop,
                                  name);
     bool ready = false;
@@ -812,6 +822,7 @@ Core::Expected<void, std::string> DrawTheChosenName(Ui::GameHudContext& context,
     sprites.SetColor(ready ? White : NotReady);
     context.hud.textColors =
         Render::Text::TextColors{.text = Render::PackedColor{0xffffffffu}, .background = NameCardBack};
+    Ui::SpikeName("mouse_name");
     Ui::WindowDrawing::DrawCenteredText(context, mouse.x + NameNextToMouseX, mouse.y + NameNextToMouseY, name);
     return {};
 }
@@ -836,6 +847,7 @@ Core::Expected<void, std::string> DrawTheCommandNotice(Ui::GameHudContext& conte
         return Core::Unexpected(std::move(text).Error());
     Ui::WindowDrawing::SelectFont(context, FontKind::Bold);
     context.hud.textColors.background = Render::PackedColor{};
+    Ui::SpikeName("notice");
     Ui::WindowDrawing::DrawCenteredText(context, context.hud.commandsX + NoticeCenter,
                                         context.hud.commandsY + NoticeTop, text.Value());
     return {};
@@ -854,6 +866,7 @@ Core::Expected<void, std::string> DrawTheCommandsWindow(Ui::GameHudContext& cont
     hud.commandsY = WindowTop;
     const std::int32_t x = hud.commandsX;
     const std::int32_t y = hud.commandsY;
+    const Ui::WindowDrawing::SpikeScope spike(sprites, "commands", Ui::SpikeCommandsLayer, x, y);
     Ui::WindowDrawing::DrawTheWindowBack(sprites, x, y);
     sprites.SetBlend(BlendMode::Alpha);
     sprites.SetColor(White);
@@ -862,6 +875,7 @@ Core::Expected<void, std::string> DrawTheCommandsWindow(Ui::GameHudContext& cont
         return Core::Unexpected(std::move(title).Error());
     Ui::WindowDrawing::SelectFont(context, FontKind::Bold);
     hud.textColors = TitleColors;
+    Ui::SpikeName("title");
     Ui::WindowDrawing::DrawTitle(context, x + TitleLeft, y + TitleTop, title.Value());
     DrawTheCommandButtons(sprites, window, x, y);
     if (Ui::WindowDrawing::DrawTheCloseButton(context, x, y))

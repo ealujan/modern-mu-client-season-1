@@ -23,6 +23,22 @@ struct GameHudContext;
 
 namespace Client::Ui::WindowDrawing
 {
+// Spike (never merged): while it lives, with MURET_SPIKE_RMLUI naming `document`, the window's drawing is recorded into
+// Ui::SpikeWindowNow(layer) by these primitives (and by the window's own code where it asks Ui::SpikeRecording()), and
+// the RmlUi document draws it at this point of the 2D.
+class SpikeScope
+{
+public:
+    SpikeScope(Render::SpriteBatch& sprites, std::string_view document, std::uint8_t layer, std::int32_t x,
+               std::int32_t y);
+    SpikeScope(const SpikeScope&) = delete;
+    SpikeScope& operator=(const SpikeScope&) = delete;
+    ~SpikeScope();
+
+private:
+    bool m_on = false;
+};
+
 // 0x621b60(slot, x, y, w, h, 0, 0, du, dv, 1, 1, 0): scaled in size and position, no alpha, with whatever color and
 // blend are set.
 void Quad(Render::SpriteBatch& sprites, std::uint16_t slot, float x, float y, float width, float height, float du,

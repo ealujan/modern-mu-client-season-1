@@ -16,12 +16,15 @@
 
 #include <RmlUi/Core.h>
 
+#include <algorithm>
 #include <array>
 #include <chrono>
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
+#include <memory>
+#include <span>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -399,12 +402,98 @@ CharacterView ViewOf(const Ui::SpikeCharacter& character, const SpikeText& text,
     return view;
 }
 
+// A picture of a recorded window: whether it was drawn, its texture with its blend, and its glColor.
+struct QuadView
+{
+    bool shown = false;
+    Rml::String src;
+    Rml::String tint = "1 1 1 1";
+};
+
+// What a recorded window's document binds (Ui::SpikeWindow): its corner, its texts and pictures by the names the
+// document lists, and its helps.
+struct WindowView
+{
+    Rml::String x = "0dp";
+    Rml::String y = "0dp";
+    std::vector<LineView> lines;
+    std::vector<QuadView> quads;
+    std::vector<HelpView> helps;
+};
+
+Rml::String ModeOf(std::uint8_t blend)
+{
+    switch (static_cast<Render::BlendMode>(blend))
+    {
+    case Render::BlendMode::Additive:
+        return "additive";
+    case Render::BlendMode::Opaque:
+        return "opaque";
+    case Render::BlendMode::Alpha:
+        break;
+    }
+    return "alpha";
+}
+
+Rml::String TintOf(const std::array<float, 4>& tint)
+{
+    return Exact(tint[0]) + " " + Exact(tint[1]) + " " + Exact(tint[2]) + " " + Exact(tint[3]);
+}
+
+void Fill(WindowView& view, const Ui::SpikeWindow& window, std::span<const std::string_view> lines,
+          std::span<const std::string_view> quads, const SpikeText& text, Core::PixelSize area)
+{
+    view.x = std::to_string(window.x) + "dp";
+    view.y = std::to_string(window.y) + "dp";
+    for (LineView& line : view.lines)
+        line = LineView{};
+    for (QuadView& quad : view.quads)
+        quad = QuadView{};
+    for (const Ui::SpikeLine& line : window.texts)
+    {
+        const auto at = std::ranges::find(lines, std::string_view(line.field));
+        if (at == lines.end())
+            continue;
+        view.lines[static_cast<std::size_t>(at - lines.begin())] = LineView{.shown = true,
+                                                                            .text = line.text,
+                                                                            .font = FontName(line.font),
+                                                                            .color = HexOf(line.color),
+                                                                            .background = HexOf(line.background),
+                                                                            .tint = TintOf(line.tint)};
+    }
+    for (const Ui::SpikeQuad& quad : window.quads)
+    {
+        const auto at = std::ranges::find(quads, std::string_view(quad.field));
+        if (at == quads.end())
+            continue;
+        std::array<char, 16> slot{};
+        std::snprintf(slot.data(), slot.size(), "0x%x", static_cast<unsigned>(quad.slot));
+        view.quads[static_cast<std::size_t>(at - quads.begin())] =
+            QuadView{.shown = true,
+                     .src = Rml::String("slot:") + slot.data() + ":" + ModeOf(quad.blend),
+                     .tint = TintOf(quad.tint)};
+    }
+    view.helps.clear();
+    for (const Ui::SpikeHelp& help : window.helps)
+        view.helps.push_back(HelpOf(help, text, area));
+}
+
+// The commands window's (0x40a650) names.
+constexpr std::array<std::string_view, 15> CommandsLines{"title",  "name1",  "name2",       "name3",      "name4",
+                                                         "name5",  "name6",  "name7",       "name8",      "name9",
+                                                         "name10", "name11", "chosen_name", "mouse_name", "notice"};
+constexpr std::array<std::string_view, 24> CommandsQuads{
+    "close",   "card",    "button1", "button2",  "button3",  "button4", "button5", "button6",
+    "button7", "button8", "button9", "button10", "button11", "check1",  "check2",  "check3",
+    "check4",  "check5",  "check6",  "check7",   "check8",   "check9",  "check10", "check11"};
+
 // The pieces the spike can draw, each its own documents and data model.
 enum class Piece : std::uint8_t
 {
     Bar,
     Inventory,
     Character,
+    Window,
 };
 
 // One RmlUi layer: its document, the piece it belongs to and the canvas it stands on. Layer n draws at marker n + 1.
@@ -413,9 +502,12 @@ struct LayerSpec
     std::string_view document;
     Piece piece;
     Render::Canvas canvas;
+    // A recorded window's texts and pictures, by the names the document binds.
+    std::span<const std::string_view> lines{};
+    std::span<const std::string_view> quads{};
 };
 
-constexpr std::array<LayerSpec, 7> Layers{{
+constexpr std::array<LayerSpec, 8> Layers{{
     {"bar-under", Piece::Bar, Render::Canvas::Center},
     {"bar-middle", Piece::Bar, Render::Canvas::Center},
     {"bar-over", Piece::Bar, Render::Canvas::Center},
@@ -423,7 +515,9 @@ constexpr std::array<LayerSpec, 7> Layers{{
     {"bar-numbers", Piece::Bar, Render::Canvas::Center},
     {"inventory", Piece::Inventory, Render::Canvas::Right},
     {"character", Piece::Character, Render::Canvas::Right},
+    {"commands", Piece::Window, Render::Canvas::Right, CommandsLines, CommandsQuads},
 }};
+static_assert(Layers[Ui::SpikeCommandsLayer - 1].document == "commands", "the commands draw at their marker");
 static_assert(Layers[Ui::SpikeInventoryLayer - 1].piece == Piece::Inventory, "the inventory draws at its marker");
 static_assert(Layers[Ui::SpikeCharacterLayer - 1].piece == Piece::Character, "the character draws at its marker");
 
@@ -471,6 +565,9 @@ struct RmlSpike::Impl
     bool barWanted = false;
     bool inventoryWanted = false;
     bool characterWanted = false;
+    // The recorded windows wanted, by layer.
+    std::array<bool, Layers.size()> windowWanted{};
+    std::array<std::unique_ptr<WindowView>, Layers.size()> windows{};
     // The layers are made at their first marker, in the game scene, when the slots they name are uploaded.
     std::array<Layer, Layers.size()> layers{};
     BarView view;
@@ -490,9 +587,20 @@ struct RmlSpike::Impl
             Rml::Shutdown();
     }
 
-    [[nodiscard]] bool Wanted(Piece piece) const
+    [[nodiscard]] bool Wanted(std::size_t index) const
     {
-        return piece == Piece::Bar ? barWanted : (piece == Piece::Inventory ? inventoryWanted : characterWanted);
+        switch (Layers[index].piece)
+        {
+        case Piece::Bar:
+            return barWanted;
+        case Piece::Inventory:
+            return inventoryWanted;
+        case Piece::Character:
+            return characterWanted;
+        case Piece::Window:
+            break;
+        }
+        return windowWanted[index];
     }
 
     static void RegisterHelps(Rml::DataModelConstructor& model)
@@ -616,6 +724,43 @@ struct RmlSpike::Impl
         model.Bind("helps", &character.helps);
     }
 
+    static void RegisterLines(Rml::DataModelConstructor& model)
+    {
+        if (Rml::StructHandle<LineView> line = model.RegisterStruct<LineView>())
+        {
+            line.RegisterMember("shown", &LineView::shown);
+            line.RegisterMember("text", &LineView::text);
+            line.RegisterMember("font", &LineView::font);
+            line.RegisterMember("color", &LineView::color);
+            line.RegisterMember("background", &LineView::background);
+            line.RegisterMember("tint", &LineView::tint);
+        }
+    }
+
+    void BindTheWindow(Rml::DataModelConstructor& model, std::size_t index)
+    {
+        const LayerSpec& spec = Layers[index];
+        windows[index] = std::make_unique<WindowView>();
+        WindowView& recorded = *windows[index];
+        recorded.lines.resize(spec.lines.size());
+        recorded.quads.resize(spec.quads.size());
+        RegisterHelps(model);
+        RegisterLines(model);
+        if (Rml::StructHandle<QuadView> quad = model.RegisterStruct<QuadView>())
+        {
+            quad.RegisterMember("shown", &QuadView::shown);
+            quad.RegisterMember("src", &QuadView::src);
+            quad.RegisterMember("tint", &QuadView::tint);
+        }
+        model.Bind("x", &recorded.x);
+        model.Bind("y", &recorded.y);
+        for (std::size_t k = 0; k < spec.lines.size(); ++k)
+            model.Bind(Rml::String(spec.lines[k]), &recorded.lines[k]);
+        for (std::size_t k = 0; k < spec.quads.size(); ++k)
+            model.Bind(Rml::String(spec.quads[k]), &recorded.quads[k]);
+        model.Bind("helps", &recorded.helps);
+    }
+
     bool MakeLayer(std::size_t index)
     {
         Layer& layer = layers[index];
@@ -629,13 +774,15 @@ struct RmlSpike::Impl
             return false;
         }
         Rml::DataModelConstructor model = layer.context->CreateDataModel(
-            spec.piece == Piece::Bar ? "bar" : (spec.piece == Piece::Inventory ? "inventory" : "character"));
+            spec.piece == Piece::Bar ? "bar" : (spec.piece == Piece::Window ? "window" : Rml::String(spec.document)));
         if (spec.piece == Piece::Bar)
             BindTheBar(model);
         else if (spec.piece == Piece::Inventory)
             BindTheInventory(model);
-        else
+        else if (spec.piece == Piece::Character)
             BindTheCharacter(model);
+        else
+            BindTheWindow(model, index);
         layer.model = model.GetModelHandle();
         const std::string path = (assets / "identical" / (name + ".rml")).string();
         layer.document = layer.context->LoadDocument(path);
@@ -685,7 +832,7 @@ struct RmlSpike::Impl
             return;
         const std::size_t index = marker - 1;
         const LayerSpec& spec = Layers[index];
-        if (!Wanted(spec.piece))
+        if (!Wanted(index))
             return;
         Layer& layer = layers[index];
         const auto start = std::chrono::steady_clock::now();
@@ -697,12 +844,14 @@ struct RmlSpike::Impl
             view = ViewOf(Ui::SpikeBarNow(), text, canvas.area);
         else if (spec.piece == Piece::Inventory)
             inventory = ViewOf(Ui::SpikeInventoryNow(), text, canvas.area);
-        else
+        else if (spec.piece == Piece::Character)
             character = ViewOf(Ui::SpikeCharacterNow(), text, canvas.area);
         if (!layer.tried && !MakeLayer(index))
             return;
         if (layer.document == nullptr)
             return;
+        if (windows[index])
+            Fill(*windows[index], Ui::SpikeWindowNow(marker), spec.lines, spec.quads, text, canvas.area);
         Follow();
         layer.model.DirtyAllVariables();
         layer.context->Update();
@@ -744,6 +893,8 @@ std::unique_ptr<RmlSpike> RmlSpike::FromEnvironment(Platform::Sdl::Window& windo
     impl->barWanted = Wants(value, "bar");
     impl->inventoryWanted = Wants(value, "inventory");
     impl->characterWanted = Wants(value, "character");
+    for (std::size_t index = 0; index < Layers.size(); ++index)
+        impl->windowWanted[index] = Layers[index].piece == Piece::Window && Wants(value, Layers[index].document);
     Impl* drawing = impl.get();
     Render::Gl::SetSpriteMarkerHook([drawing](std::uint8_t marker) { drawing->DrawLayer(marker); });
     log.Info("RmlUi spike: identical pieces '{}' (bar {}, inventory {})", value, impl->barWanted,

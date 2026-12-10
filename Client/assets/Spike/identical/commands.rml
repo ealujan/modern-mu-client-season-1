@@ -1,0 +1,104 @@
+<rml>
+<head>
+    <title>commands</title>
+    <link type="text/rcss" href="identical.rcss"/>
+</head>
+<!-- 18. The commands window (0x40a650), on the right canvas, every place from the window's corner as the ported drawing
+     has it. The texts and the pictures' states are what the game recorded (Ui::SpikeWindow), by name. -->
+<body data-model="window">
+<div data-style-left="x" data-style-top="y">
+    <mu-img src="slot:0x104:opaque" uv="0 0 0.7421875 1" style="left: 0dp; top: 0dp; width: 190dp; height: 256dp;"></mu-img>
+    <mu-img src="slot:0x105:opaque" uv="0 0 0.7421875 0.69140625" style="left: 0dp; top: 256dp; width: 190dp; height: 177dp;"></mu-img>
+    <mu-text data-if="title.shown" box="120" data-attr-text="title.text" data-attr-font="title.font" data-attr-text-color="title.color" data-attr-background="title.background" data-attr-tint="title.tint" style="left: 35dp; top: 12dp;"></mu-text>
+    <!-- The eleven buttons (Message_box), every 28 from 53; the chosen one grey. -->
+    <mu-img data-if="button1.shown" data-attr-src="button1.src" data-attr-tint="button1.tint" uv="0 0 0.83203125 1" style="left: 45dp; top: 81dp; width: 100dp; height: 25dp;"></mu-img>
+    <mu-img data-if="button2.shown" data-attr-src="button2.src" data-attr-tint="button2.tint" uv="0 0 0.83203125 1" style="left: 45dp; top: 109dp; width: 100dp; height: 25dp;"></mu-img>
+    <mu-img data-if="button3.shown" data-attr-src="button3.src" data-attr-tint="button3.tint" uv="0 0 0.83203125 1" style="left: 45dp; top: 137dp; width: 100dp; height: 25dp;"></mu-img>
+    <mu-img data-if="button4.shown" data-attr-src="button4.src" data-attr-tint="button4.tint" uv="0 0 0.83203125 1" style="left: 45dp; top: 165dp; width: 100dp; height: 25dp;"></mu-img>
+    <mu-img data-if="button5.shown" data-attr-src="button5.src" data-attr-tint="button5.tint" uv="0 0 0.83203125 1" style="left: 45dp; top: 193dp; width: 100dp; height: 25dp;"></mu-img>
+    <mu-img data-if="button6.shown" data-attr-src="button6.src" data-attr-tint="button6.tint" uv="0 0 0.83203125 1" style="left: 45dp; top: 221dp; width: 100dp; height: 25dp;"></mu-img>
+    <mu-img data-if="button7.shown" data-attr-src="button7.src" data-attr-tint="button7.tint" uv="0 0 0.83203125 1" style="left: 45dp; top: 249dp; width: 100dp; height: 25dp;"></mu-img>
+    <mu-img data-if="button8.shown" data-attr-src="button8.src" data-attr-tint="button8.tint" uv="0 0 0.83203125 1" style="left: 45dp; top: 277dp; width: 100dp; height: 25dp;"></mu-img>
+    <mu-img data-if="button9.shown" data-attr-src="button9.src" data-attr-tint="button9.tint" uv="0 0 0.83203125 1" style="left: 45dp; top: 305dp; width: 100dp; height: 25dp;"></mu-img>
+    <mu-img data-if="button10.shown" data-attr-src="button10.src" data-attr-tint="button10.tint" uv="0 0 0.83203125 1" style="left: 45dp; top: 333dp; width: 100dp; height: 25dp;"></mu-img>
+    <mu-img data-if="button11.shown" data-attr-src="button11.src" data-attr-tint="button11.tint" uv="0 0 0.83203125 1" style="left: 45dp; top: 361dp; width: 100dp; height: 25dp;"></mu-img>
+    <mu-img data-if="close.shown" data-attr-src="close.src" data-attr-tint="close.tint" uv="0 0 0.75 0.75" style="left: 25dp; top: 395dp; width: 24dp; height: 24dp;"></mu-img>
+</div>
+<div data-for="h : helps">
+    <mu-rect data-for="r : h.rects" data-style-left="r.left" data-style-top="r.top" data-style-width="r.width"
+             data-style-height="r.height" data-attr-color="r.color"></mu-rect>
+    <mu-text font="normal" mode="alpha-notest" data-style-left="h.x" data-style-top="h.y" data-attr-text="h.text"></mu-text>
+</div>
+<div data-style-left="x" data-style-top="y">
+    <!-- Each command's name, centered on its button, and its checkbox (0x463090): the frame, then the mark if chosen. -->
+    <mu-text data-if="name1.shown" align="center" data-attr-text="name1.text" data-attr-font="name1.font" data-attr-text-color="name1.color" data-attr-background="name1.background" data-attr-tint="name1.tint" style="left: 95dp; top: 89dp;"></mu-text>
+    <mu-rect mode="opaque" color="0.572549045 0.525490224 0.474509805 1" style="left: 25dp; top: 89dp; width: 9dp; height: 1dp;"></mu-rect>
+    <mu-rect mode="opaque" color="0.572549045 0.525490224 0.474509805 1" style="left: 25dp; top: 97dp; width: 9dp; height: 1dp;"></mu-rect>
+    <mu-rect mode="opaque" color="0.572549045 0.525490224 0.474509805 1" style="left: 25dp; top: 89dp; width: 1dp; height: 9dp;"></mu-rect>
+    <mu-rect mode="opaque" color="0.572549045 0.525490224 0.474509805 1" style="left: 33dp; top: 89dp; width: 1dp; height: 9dp;"></mu-rect>
+    <mu-img data-if="check1.shown" data-attr-src="check1.src" data-attr-tint="check1.tint" uv="0 0 0.625 0.625" style="left: 27dp; top: 91dp; width: 5dp; height: 5dp;"></mu-img>
+    <mu-text data-if="name2.shown" align="center" data-attr-text="name2.text" data-attr-font="name2.font" data-attr-text-color="name2.color" data-attr-background="name2.background" data-attr-tint="name2.tint" style="left: 95dp; top: 117dp;"></mu-text>
+    <mu-rect mode="opaque" color="0.572549045 0.525490224 0.474509805 1" style="left: 25dp; top: 117dp; width: 9dp; height: 1dp;"></mu-rect>
+    <mu-rect mode="opaque" color="0.572549045 0.525490224 0.474509805 1" style="left: 25dp; top: 125dp; width: 9dp; height: 1dp;"></mu-rect>
+    <mu-rect mode="opaque" color="0.572549045 0.525490224 0.474509805 1" style="left: 25dp; top: 117dp; width: 1dp; height: 9dp;"></mu-rect>
+    <mu-rect mode="opaque" color="0.572549045 0.525490224 0.474509805 1" style="left: 33dp; top: 117dp; width: 1dp; height: 9dp;"></mu-rect>
+    <mu-img data-if="check2.shown" data-attr-src="check2.src" data-attr-tint="check2.tint" uv="0 0 0.625 0.625" style="left: 27dp; top: 119dp; width: 5dp; height: 5dp;"></mu-img>
+    <mu-text data-if="name3.shown" align="center" data-attr-text="name3.text" data-attr-font="name3.font" data-attr-text-color="name3.color" data-attr-background="name3.background" data-attr-tint="name3.tint" style="left: 95dp; top: 145dp;"></mu-text>
+    <mu-rect mode="opaque" color="0.572549045 0.525490224 0.474509805 1" style="left: 25dp; top: 145dp; width: 9dp; height: 1dp;"></mu-rect>
+    <mu-rect mode="opaque" color="0.572549045 0.525490224 0.474509805 1" style="left: 25dp; top: 153dp; width: 9dp; height: 1dp;"></mu-rect>
+    <mu-rect mode="opaque" color="0.572549045 0.525490224 0.474509805 1" style="left: 25dp; top: 145dp; width: 1dp; height: 9dp;"></mu-rect>
+    <mu-rect mode="opaque" color="0.572549045 0.525490224 0.474509805 1" style="left: 33dp; top: 145dp; width: 1dp; height: 9dp;"></mu-rect>
+    <mu-img data-if="check3.shown" data-attr-src="check3.src" data-attr-tint="check3.tint" uv="0 0 0.625 0.625" style="left: 27dp; top: 147dp; width: 5dp; height: 5dp;"></mu-img>
+    <mu-text data-if="name4.shown" align="center" data-attr-text="name4.text" data-attr-font="name4.font" data-attr-text-color="name4.color" data-attr-background="name4.background" data-attr-tint="name4.tint" style="left: 95dp; top: 173dp;"></mu-text>
+    <mu-rect mode="opaque" color="0.572549045 0.525490224 0.474509805 1" style="left: 25dp; top: 173dp; width: 9dp; height: 1dp;"></mu-rect>
+    <mu-rect mode="opaque" color="0.572549045 0.525490224 0.474509805 1" style="left: 25dp; top: 181dp; width: 9dp; height: 1dp;"></mu-rect>
+    <mu-rect mode="opaque" color="0.572549045 0.525490224 0.474509805 1" style="left: 25dp; top: 173dp; width: 1dp; height: 9dp;"></mu-rect>
+    <mu-rect mode="opaque" color="0.572549045 0.525490224 0.474509805 1" style="left: 33dp; top: 173dp; width: 1dp; height: 9dp;"></mu-rect>
+    <mu-img data-if="check4.shown" data-attr-src="check4.src" data-attr-tint="check4.tint" uv="0 0 0.625 0.625" style="left: 27dp; top: 175dp; width: 5dp; height: 5dp;"></mu-img>
+    <mu-text data-if="name5.shown" align="center" data-attr-text="name5.text" data-attr-font="name5.font" data-attr-text-color="name5.color" data-attr-background="name5.background" data-attr-tint="name5.tint" style="left: 95dp; top: 201dp;"></mu-text>
+    <mu-rect mode="opaque" color="0.572549045 0.525490224 0.474509805 1" style="left: 25dp; top: 201dp; width: 9dp; height: 1dp;"></mu-rect>
+    <mu-rect mode="opaque" color="0.572549045 0.525490224 0.474509805 1" style="left: 25dp; top: 209dp; width: 9dp; height: 1dp;"></mu-rect>
+    <mu-rect mode="opaque" color="0.572549045 0.525490224 0.474509805 1" style="left: 25dp; top: 201dp; width: 1dp; height: 9dp;"></mu-rect>
+    <mu-rect mode="opaque" color="0.572549045 0.525490224 0.474509805 1" style="left: 33dp; top: 201dp; width: 1dp; height: 9dp;"></mu-rect>
+    <mu-img data-if="check5.shown" data-attr-src="check5.src" data-attr-tint="check5.tint" uv="0 0 0.625 0.625" style="left: 27dp; top: 203dp; width: 5dp; height: 5dp;"></mu-img>
+    <mu-text data-if="name6.shown" align="center" data-attr-text="name6.text" data-attr-font="name6.font" data-attr-text-color="name6.color" data-attr-background="name6.background" data-attr-tint="name6.tint" style="left: 95dp; top: 229dp;"></mu-text>
+    <mu-rect mode="opaque" color="0.572549045 0.525490224 0.474509805 1" style="left: 25dp; top: 229dp; width: 9dp; height: 1dp;"></mu-rect>
+    <mu-rect mode="opaque" color="0.572549045 0.525490224 0.474509805 1" style="left: 25dp; top: 237dp; width: 9dp; height: 1dp;"></mu-rect>
+    <mu-rect mode="opaque" color="0.572549045 0.525490224 0.474509805 1" style="left: 25dp; top: 229dp; width: 1dp; height: 9dp;"></mu-rect>
+    <mu-rect mode="opaque" color="0.572549045 0.525490224 0.474509805 1" style="left: 33dp; top: 229dp; width: 1dp; height: 9dp;"></mu-rect>
+    <mu-img data-if="check6.shown" data-attr-src="check6.src" data-attr-tint="check6.tint" uv="0 0 0.625 0.625" style="left: 27dp; top: 231dp; width: 5dp; height: 5dp;"></mu-img>
+    <mu-text data-if="name7.shown" align="center" data-attr-text="name7.text" data-attr-font="name7.font" data-attr-text-color="name7.color" data-attr-background="name7.background" data-attr-tint="name7.tint" style="left: 95dp; top: 257dp;"></mu-text>
+    <mu-rect mode="opaque" color="0.572549045 0.525490224 0.474509805 1" style="left: 25dp; top: 257dp; width: 9dp; height: 1dp;"></mu-rect>
+    <mu-rect mode="opaque" color="0.572549045 0.525490224 0.474509805 1" style="left: 25dp; top: 265dp; width: 9dp; height: 1dp;"></mu-rect>
+    <mu-rect mode="opaque" color="0.572549045 0.525490224 0.474509805 1" style="left: 25dp; top: 257dp; width: 1dp; height: 9dp;"></mu-rect>
+    <mu-rect mode="opaque" color="0.572549045 0.525490224 0.474509805 1" style="left: 33dp; top: 257dp; width: 1dp; height: 9dp;"></mu-rect>
+    <mu-img data-if="check7.shown" data-attr-src="check7.src" data-attr-tint="check7.tint" uv="0 0 0.625 0.625" style="left: 27dp; top: 259dp; width: 5dp; height: 5dp;"></mu-img>
+    <mu-text data-if="name8.shown" align="center" data-attr-text="name8.text" data-attr-font="name8.font" data-attr-text-color="name8.color" data-attr-background="name8.background" data-attr-tint="name8.tint" style="left: 95dp; top: 285dp;"></mu-text>
+    <mu-rect mode="opaque" color="0.572549045 0.525490224 0.474509805 1" style="left: 25dp; top: 285dp; width: 9dp; height: 1dp;"></mu-rect>
+    <mu-rect mode="opaque" color="0.572549045 0.525490224 0.474509805 1" style="left: 25dp; top: 293dp; width: 9dp; height: 1dp;"></mu-rect>
+    <mu-rect mode="opaque" color="0.572549045 0.525490224 0.474509805 1" style="left: 25dp; top: 285dp; width: 1dp; height: 9dp;"></mu-rect>
+    <mu-rect mode="opaque" color="0.572549045 0.525490224 0.474509805 1" style="left: 33dp; top: 285dp; width: 1dp; height: 9dp;"></mu-rect>
+    <mu-img data-if="check8.shown" data-attr-src="check8.src" data-attr-tint="check8.tint" uv="0 0 0.625 0.625" style="left: 27dp; top: 287dp; width: 5dp; height: 5dp;"></mu-img>
+    <mu-text data-if="name9.shown" align="center" data-attr-text="name9.text" data-attr-font="name9.font" data-attr-text-color="name9.color" data-attr-background="name9.background" data-attr-tint="name9.tint" style="left: 95dp; top: 313dp;"></mu-text>
+    <mu-rect mode="opaque" color="0.572549045 0.525490224 0.474509805 1" style="left: 25dp; top: 313dp; width: 9dp; height: 1dp;"></mu-rect>
+    <mu-rect mode="opaque" color="0.572549045 0.525490224 0.474509805 1" style="left: 25dp; top: 321dp; width: 9dp; height: 1dp;"></mu-rect>
+    <mu-rect mode="opaque" color="0.572549045 0.525490224 0.474509805 1" style="left: 25dp; top: 313dp; width: 1dp; height: 9dp;"></mu-rect>
+    <mu-rect mode="opaque" color="0.572549045 0.525490224 0.474509805 1" style="left: 33dp; top: 313dp; width: 1dp; height: 9dp;"></mu-rect>
+    <mu-img data-if="check9.shown" data-attr-src="check9.src" data-attr-tint="check9.tint" uv="0 0 0.625 0.625" style="left: 27dp; top: 315dp; width: 5dp; height: 5dp;"></mu-img>
+    <mu-text data-if="name10.shown" align="center" data-attr-text="name10.text" data-attr-font="name10.font" data-attr-text-color="name10.color" data-attr-background="name10.background" data-attr-tint="name10.tint" style="left: 95dp; top: 341dp;"></mu-text>
+    <mu-rect mode="opaque" color="0.572549045 0.525490224 0.474509805 1" style="left: 25dp; top: 341dp; width: 9dp; height: 1dp;"></mu-rect>
+    <mu-rect mode="opaque" color="0.572549045 0.525490224 0.474509805 1" style="left: 25dp; top: 349dp; width: 9dp; height: 1dp;"></mu-rect>
+    <mu-rect mode="opaque" color="0.572549045 0.525490224 0.474509805 1" style="left: 25dp; top: 341dp; width: 1dp; height: 9dp;"></mu-rect>
+    <mu-rect mode="opaque" color="0.572549045 0.525490224 0.474509805 1" style="left: 33dp; top: 341dp; width: 1dp; height: 9dp;"></mu-rect>
+    <mu-img data-if="check10.shown" data-attr-src="check10.src" data-attr-tint="check10.tint" uv="0 0 0.625 0.625" style="left: 27dp; top: 343dp; width: 5dp; height: 5dp;"></mu-img>
+    <mu-text data-if="name11.shown" align="center" data-attr-text="name11.text" data-attr-font="name11.font" data-attr-text-color="name11.color" data-attr-background="name11.background" data-attr-tint="name11.tint" style="left: 95dp; top: 369dp;"></mu-text>
+    <mu-rect mode="opaque" color="0.572549045 0.525490224 0.474509805 1" style="left: 25dp; top: 369dp; width: 9dp; height: 1dp;"></mu-rect>
+    <mu-rect mode="opaque" color="0.572549045 0.525490224 0.474509805 1" style="left: 25dp; top: 377dp; width: 9dp; height: 1dp;"></mu-rect>
+    <mu-rect mode="opaque" color="0.572549045 0.525490224 0.474509805 1" style="left: 25dp; top: 369dp; width: 1dp; height: 9dp;"></mu-rect>
+    <mu-rect mode="opaque" color="0.572549045 0.525490224 0.474509805 1" style="left: 33dp; top: 369dp; width: 1dp; height: 9dp;"></mu-rect>
+    <mu-img data-if="check11.shown" data-attr-src="check11.src" data-attr-tint="check11.tint" uv="0 0 0.625 0.625" style="left: 27dp; top: 371dp; width: 5dp; height: 5dp;"></mu-img>
+    <mu-text data-if="chosen_name.shown" box="120" data-attr-text="chosen_name.text" data-attr-font="chosen_name.font" data-attr-text-color="chosen_name.color" data-attr-background="chosen_name.background" data-attr-tint="chosen_name.tint" style="left: 35dp; top: 45dp;"></mu-text>
+    <mu-text data-if="notice.shown" align="center" data-attr-text="notice.text" data-attr-font="notice.font" data-attr-text-color="notice.color" data-attr-background="notice.background" data-attr-tint="notice.tint" style="left: 95dp; top: 68dp;"></mu-text>
+</div>
+</body>
+</rml>

@@ -8,6 +8,7 @@
 #include <cstdlib>
 #include <string>
 #include <string_view>
+#include <utility>
 
 // Spike (never merged): with MURET_SPIKE_RMLUI set, the ported bar and chat lines are not drawn when the RmlUi spike
 // (src/app/Spike/) shows their replacement. The variable is a comma list of documents: bar, inventory, chat, tooltip,
@@ -146,6 +147,50 @@ struct SpikeCharacter
 };
 
 inline constexpr std::uint8_t SpikeCharacterLayer = 7;
+
+// A picture a window records instead of drawing: which one it is, its texture slot, its blend (Render::BlendMode) and
+// glColor.
+struct SpikeQuad
+{
+    std::string field;
+    std::uint16_t slot = 0;
+    std::uint8_t blend = 0;
+    std::array<float, 4> tint{1.0f, 1.0f, 1.0f, 1.0f};
+};
+
+// Any other window, recorded by the shared primitives (Ui::WindowDrawing) and the window's own code while
+// SpikeRecording() points at it: its corner, its texts and pictures by name, and its helps. The document draws each
+// named thing at its own place.
+struct SpikeWindow
+{
+    int x = 0;
+    int y = 0;
+    std::vector<SpikeLine> texts;
+    std::vector<SpikeQuad> quads;
+    std::vector<SpikeHelp> helps;
+};
+
+// The windows recorded this way, each at its own marker.
+inline constexpr std::uint8_t SpikeCommandsLayer = 8;
+
+[[nodiscard]] GAME_API SpikeWindow& SpikeWindowNow(std::uint8_t layer);
+// The window being recorded, or none; and the name the next recorded text or picture takes (Ui::SpikeName).
+[[nodiscard]] GAME_API SpikeWindow*& SpikeRecording();
+[[nodiscard]] GAME_API std::string& SpikeFieldNow();
+[[nodiscard]] GAME_API std::uint8_t& SpikeLayerNow();
+
+inline void SpikeName(std::string_view field)
+{
+    SpikeFieldNow() = std::string(field);
+}
+
+// The name of the next thing recorded, taken: empty if none was given.
+[[nodiscard]] inline std::string SpikeTakeName()
+{
+    std::string field = std::move(SpikeFieldNow());
+    SpikeFieldNow().clear();
+    return field;
+}
 
 [[nodiscard]] GAME_API SpikeCharacter& SpikeCharacterNow();
 
