@@ -9,6 +9,7 @@
 #include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/IGlyphRasterizer.h"
+#include "Ui/GameWindowDrawing.h"
 #include "Render/Text/TextStyle.h"
 #include "Render/Frame/ITextDrawer.h"
 #include "Ui/SpikeSwitch.h"
@@ -91,21 +92,22 @@ void DrawGauge(Render::SpriteBatch& sprites, float x, float y, float width, floa
 
     sprites.SetBlend(Render::BlendMode::Alpha);
     sprites.SetColor(Render::Color{0.0f, 0.0f, 0.0f, 0.5f});
-    sprites.ColorQuad(F32(static_cast<double>(x) + 1.0), F32(static_cast<double>(y) + 1.0), frameWidth, frameHeight);
+    WindowDrawing::OrderedColorQuad(sprites, F32(static_cast<double>(x) + 1.0), F32(static_cast<double>(y) + 1.0),
+                                    frameWidth, frameHeight);
 
     sprites.SetBlend(Render::BlendMode::Additive);
     sprites.SetColor(red ? Render::Color{Tenth2, 0.0f, 0.0f, 1.0f} : Render::Color{0.0f, Tenth2, Tenth2, 1.0f});
-    sprites.ColorQuad(x, y, frameWidth, frameHeight);
+    WindowDrawing::OrderedColorQuad(sprites, x, y, frameWidth, frameHeight);
 
     const float innerX = F32(static_cast<double>(x) + 2.0);
     const float innerY = F32(static_cast<double>(y) + 2.0);
     sprites.SetColor(red ? Render::Color{Of255_50, Of255_10, 0.0f, 1.0f}
                          : Render::Color{0.0f, Of255_50, Of255_50, 1.0f});
-    sprites.ColorQuad(innerX, innerY, width, height);
+    WindowDrawing::OrderedColorQuad(sprites, innerX, innerY, width, height);
 
     sprites.SetColor(red ? Render::Color{Of255_200, Of255_50, 0.0f, 1.0f}
                          : Render::Color{0.0f, Of255_200, Of255_50, 1.0f});
-    sprites.ColorQuad(innerX, innerY, fill, height);
+    WindowDrawing::OrderedColorQuad(sprites, innerX, innerY, fill, height);
 
     sprites.SetBlend(Render::BlendMode::Opaque);
 }

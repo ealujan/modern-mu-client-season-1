@@ -141,6 +141,9 @@ struct SpikeLine
     // A text drawn by its columns at pixels (SpikeAtPixels): the first column shown; x and y are pixels and box the
     // column count.
     int first = 0;
+    // A bubble's line (SpikeBoxed): "x y width rows prefixColumns prefixColor clampY", the pixels and the box
+    // ITextDrawer::DrawBoxed takes.
+    std::string shape{};
 };
 
 // SpikeLine::placement.
@@ -151,6 +154,8 @@ inline constexpr std::uint8_t SpikeInBox = 3;
 inline constexpr std::uint8_t SpikeClipped = 4;
 // An EDIT's text as ITextDrawer::DrawColumnsAtPixels draws it: from pixel (x, y), `box` columns from column `first`.
 inline constexpr std::uint8_t SpikeAtPixels = 5;
+// A bubble's line as ITextDrawer::DrawBoxed draws it (SpikeLine::shape).
+inline constexpr std::uint8_t SpikeBoxed = 6;
 
 // The character window (0x5ee2e0) as its ported drawing computes it (GameCharacterHud.cpp), for the RmlUi window at its
 // point of the 2D (marker SpikeCharacterLayer). Filled each frame the switch "character" is on and the window is open.
@@ -262,6 +267,8 @@ inline constexpr std::uint8_t SpikeMessagesLayer = 31;
 inline constexpr std::uint8_t SpikeNoticesLayer = 32;
 inline constexpr std::uint8_t SpikeChatLogLayer = 33;
 inline constexpr std::uint8_t SpikeChatInputLayer = 34;
+inline constexpr std::uint8_t SpikeWorldLabelsLayer = 35;
+inline constexpr std::uint8_t SpikeHeroWarningsLayer = 36;
 
 [[nodiscard]] GAME_API SpikeWindow& SpikeWindowNow(std::uint8_t layer);
 // The window being recorded, or none; and the name the next recorded text or picture takes (Ui::SpikeName).
@@ -276,6 +283,7 @@ struct SpikePlacement
     int y = 0;
     int box = 0;
     int first = 0;
+    std::string shape{};
 };
 [[nodiscard]] GAME_API SpikePlacement& SpikePlacementNow();
 
@@ -295,8 +303,8 @@ inline void SpikeName(std::string_view field)
 inline void SpikePlace(int x, int y, std::uint8_t placement, int box = 0)
 {
     if (SpikeWindow* window = SpikeRecording(); window != nullptr)
-        SpikePlacementNow() =
-            SpikePlacement{.placement = placement, .x = x - window->x, .y = y - window->y, .box = box};
+        SpikePlacementNow() = SpikePlacement{
+            .placement = placement, .x = x - window->x, .y = y - window->y, .box = box, .first = 0, .shape = {}};
 }
 
 // Whether the window being recorded is an ordered one: there everything the port draws becomes a piece, named or not.

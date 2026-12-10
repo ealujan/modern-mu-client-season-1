@@ -456,6 +456,8 @@ struct PieceView
     Rml::String clip;
     // An EDIT's text drawn by its columns at pixels (Ui::SpikeAtPixels): "x y first columns", or empty.
     Rml::String pixels;
+    // A bubble's line (Ui::SpikeBoxed): "x y width rows prefixColumns prefixColor clampY", or empty.
+    Rml::String boxed;
 };
 
 // What a recorded window's document binds (Ui::SpikeWindow): its corner, its texts and pictures by the names the
@@ -585,7 +587,8 @@ void Fill(WindowView& view, const Ui::SpikeWindow& window, std::span<const std::
                              ? std::to_string(line.x) + " " + std::to_string(line.y) + " " +
                                    std::to_string(line.first) + " " + std::to_string(line.box)
                              : Rml::String();
-            if (line.placement == Ui::SpikeAtPixels)
+            out.boxed = line.placement == Ui::SpikeBoxed ? line.shape : Rml::String();
+            if (line.placement == Ui::SpikeAtPixels || line.placement == Ui::SpikeBoxed)
             {
                 out.left = "0dp";
                 out.top = "0dp";
@@ -828,7 +831,7 @@ struct LayerSpec
     std::span<const std::string_view> values{};
 };
 
-constexpr std::array<LayerSpec, 34> Layers{{
+constexpr std::array<LayerSpec, 36> Layers{{
     {"bar-under", Piece::Bar, Render::Canvas::Center},
     {"bar-middle", Piece::Bar, Render::Canvas::Center},
     {"bar-over", Piece::Bar, Render::Canvas::Center},
@@ -863,7 +866,13 @@ constexpr std::array<LayerSpec, 34> Layers{{
     {"notices", Piece::Window, Render::Canvas::Center},
     {"chat-log", Piece::Window, Render::Canvas::Left},
     {"chat-input", Piece::Window, Render::Canvas::Center},
+    {"world-labels", Piece::Window, Render::Canvas::Projected},
+    {"hero-warnings", Piece::Window, Render::Canvas::Right},
 }};
+static_assert(Layers[Ui::SpikeHeroWarningsLayer - 1].document == "hero-warnings",
+              "the hero's warnings draw at their marker");
+static_assert(Layers[Ui::SpikeWorldLabelsLayer - 1].document == "world-labels",
+              "the world labels draw at their marker");
 static_assert(Layers[Ui::SpikeChatInputLayer - 1].document == "chat-input", "the chat field draws at its marker");
 static_assert(Layers[Ui::SpikeChatLogLayer - 1].document == "chat-log", "the chat log draws at its marker");
 static_assert(Layers[Ui::SpikeNoticesLayer - 1].document == "notices", "the notices draw at their marker");
@@ -1165,6 +1174,7 @@ struct RmlSpike::Impl
             piece.RegisterMember("box", &PieceView::box);
             piece.RegisterMember("clip", &PieceView::clip);
             piece.RegisterMember("pixels", &PieceView::pixels);
+            piece.RegisterMember("boxed", &PieceView::boxed);
         }
         model.RegisterArray<std::vector<PieceView>>();
         if (Rml::StructHandle<QuadView> quad = model.RegisterStruct<QuadView>())

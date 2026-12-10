@@ -16,6 +16,7 @@
 #include "Render/Frame/ITextDrawer.h"
 #include "Kernel/GameContext.h"
 #include "Kernel/WorldState.h"
+#include "Ui/GameWindowDrawing.h"
 #include "Ui/PanelRegistry.h"
 #include "Ui/Widget.h"
 #include "Ui/KitColors.h"
@@ -93,6 +94,14 @@ struct SignState
     std::int32_t& blink;
 };
 
+// Spike: a boxed line the port draws with DrawBoxed, or a piece of the world labels' ordered RmlUi window.
+void Boxed(ShopSignDrawContext& context, std::int32_t x, std::int32_t y, std::string_view text,
+           const Render::Text::TextStyle& style, const Render::Text::BoxShape& box, bool clampY)
+{
+    if (!Ui::WindowDrawing::RecordTheOrderedBoxed(context.sprites, style, x, y, text, box, clampY))
+        context.text.DrawBoxed(x, y, text, style, box, clampY);
+}
+
 // 0x452d50 and 0x452e50 for one row: the box with the text at (0, 0), without leading columns, in the quad shifted by
 // ShopSignRowAt. 0x452d50 paints the box of the sign's width plus 4 (0x452b12) and the quad shows its first `width`
 // columns; MuRet paints only those, which are the visible ones (the others, of the same color in each column, stay
@@ -101,8 +110,8 @@ void DrawTheRow(ShopSignDrawContext& context, Ui::Point at, std::int32_t width, 
                 const Render::Text::TextStyle& style, Core::PixelSize screen)
 {
     const Ui::Point row = ShopSignRowAt(at, width, rows, screen);
-    context.text.DrawBoxed(
-        row.x, row.y, text, style,
+    Boxed(
+        context, row.x, row.y, text, style,
         Render::Text::BoxShape{.width = width, .rows = rows, .prefixColumns = 0, .prefixColor = Render::PackedColor{}},
         false);
     context.dcFont = style.font;

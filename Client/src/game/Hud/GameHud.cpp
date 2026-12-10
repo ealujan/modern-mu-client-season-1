@@ -1885,6 +1885,10 @@ Core::Expected<void, std::string> DrawTheHeroWarnings(Frame& frame)
     // 7..9. 0x5ab810, 0x5ab210 and 0x5aac20, on the world's right edge.
     {
         const Ui::HudCanvasScope right(context, Canvas::Right);
+        // Spike: with "hero-warnings" shown, RmlUi draws the arrows' count, the helper's and summon's names and bars
+        // and the durability warnings, in the order the port draws them.
+        const Ui::WindowDrawing::SpikeScope spike(context.sprites, "hero-warnings", Ui::SpikeHeroWarningsLayer, 0, 0,
+                                                  true);
         auto arrows = DrawTheArrows(frame);
         if (!arrows.HasValue())
             return Core::Unexpected(arrows.Error());
@@ -1908,6 +1912,8 @@ Core::Expected<void, std::string> DrawTheBubblesAndSigns(Frame& frame)
     Kernel::WorldState& world = context.world;
     Kernel::HudState& hud = context.hud;
     const Ui::HudCanvasScope projected(context, Canvas::Projected);
+    // Spike: with "world-labels" shown, RmlUi draws the bubbles' and the signs' lines in the order the port draws them.
+    const Ui::WindowDrawing::SpikeScope spike(context.sprites, "world-labels", Ui::SpikeWorldLabelsLayer, 0, 0, true);
     // 12. 0x5a9050: the bubbles and the names over the heads (0x77e1be0, Chat/ChatBubbleDraw). It draws no rand() and
     // writes in each entry where it ended up (+0x278..+0x284), which the right click of 0x557650 reads.
     Chat::ChatBubbleDrawContext bubbles{.world = world,

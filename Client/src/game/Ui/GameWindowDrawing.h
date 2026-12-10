@@ -3,6 +3,7 @@
 #include "Render/OriginalQuad.h"
 #include "Render/SpriteBatch.h"
 #include "Render/Text/FontSet.h"
+#include "Render/Text/TextBox.h"
 #include "Render/Text/TextStyle.h"
 
 #include <cstddef>
@@ -60,6 +61,10 @@ void OrderedColorQuad(Render::SpriteBatch& sprites, float x, float y, float widt
 [[nodiscard]] bool RecordTheOrderedColumns(Render::SpriteBatch& sprites, const Render::Text::TextStyle& style,
                                            std::int32_t pixelX, std::int32_t pixelY, std::string_view text,
                                            std::int32_t firstColumn, std::int32_t columns);
+// A bubble's line as ITextDrawer::DrawBoxed draws it (at pixels, in `box`).
+[[nodiscard]] bool RecordTheOrderedBoxed(Render::SpriteBatch& sprites, const Render::Text::TextStyle& style,
+                                         std::int32_t pixelX, std::int32_t pixelY, std::string_view text,
+                                         const Render::Text::BoxShape& box, bool clampY);
 
 // 0x471520(x, y, w, h, fill): the frame's four 2-wide lines: top and bottom with 0x117 (u 0.0390625, v 0.3125, du
 // 0.6640625, dv 0.125; the bottom one 1 wider), the sides with 0x104 (u 0.00390625, v 0.3125, du 0.0078125, dv

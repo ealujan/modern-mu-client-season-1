@@ -4,6 +4,7 @@
 #include "Core/PixelSize.h"
 #include "Render/PackedColor.h"
 #include "Render/ReferenceScreen.h"
+#include "Render/Text/TextBox.h"
 #include "Render/Text/TextLayout.h"
 #include "Render/ScreenLayout.h"
 #include "Render/Text/FontSet.h"
@@ -226,7 +227,23 @@ void MuText::OnRender()
     const int box = GetAttribute<int>("box", 0);
     const Rml::String boxPixels = GetAttribute<Rml::String>("box-pixels", "");
     Core::Expected<void, std::string> drawn;
-    if (const Rml::String atPixels = GetAttribute<Rml::String>("pixels", ""); !atPixels.empty())
+    if (const Rml::String boxed = GetAttribute<Rml::String>("boxed", ""); !boxed.empty())
+    {
+        // A bubble's line (Ui::SpikeBoxed) as ITextDrawer::DrawBoxed draws it: "x y width rows prefixColumns
+        // prefixColor clampY".
+        int pixelX = 0;
+        int pixelY = 0;
+        Render::Text::BoxShape shape;
+        unsigned prefixColor = 0;
+        int clampY = 0;
+        if (std::sscanf(boxed.c_str(), "%d %d %d %d %d %x %d", &pixelX, &pixelY, &shape.width, &shape.rows,
+                        &shape.prefixColumns, &prefixColor, &clampY) == 7)
+        {
+            shape.prefixColor = Render::PackedColor{prefixColor};
+            drawn = cache.DrawBoxed(m_batch, pixelX, pixelY, content, style, shape, clampY != 0);
+        }
+    }
+    else if (const Rml::String atPixels = GetAttribute<Rml::String>("pixels", ""); !atPixels.empty())
     {
         // An EDIT's text (Ui::SpikeAtPixels) as ITextDrawer::DrawColumnsAtPixels draws it: "x y first columns".
         int pixelX = 0;

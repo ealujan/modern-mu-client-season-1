@@ -21,6 +21,7 @@
 #include "Kernel/WorldState.h"
 #include "Chat/ChatRuntime.h"
 #include "Ui/GameUiState.h"
+#include "Ui/GameWindowDrawing.h"
 #include "Ui/KitColors.h"
 
 #include <glm/ext/vector_float3.hpp>
@@ -167,6 +168,14 @@ struct BubbleColors
     Render::PackedColor prefix{};
 };
 
+// Spike: a boxed line the port draws with DrawBoxed, or a piece of the world labels' ordered RmlUi window.
+void Boxed(ChatBubbleDrawContext& context, std::int32_t x, std::int32_t y, std::string_view text,
+           const Render::Text::TextStyle& style, const Render::Text::BoxShape& box, bool clampY)
+{
+    if (!Ui::WindowDrawing::RecordTheOrderedBoxed(context.sprites, style, x, y, text, box, clampY))
+        context.text.DrawBoxed(x, y, text, style, box, clampY);
+}
+
 // 0x5563a4..0x5565ef: with the owner's sign (0x451810, not +0x54), the text 1104 and the short title in bold, two lines
 // higher, and the others, one (Q-C978).
 Core::Expected<void, std::string> DrawTheShopHeader(ChatBubbleDrawContext& context, const ChatBubble& bubble,
@@ -185,18 +194,17 @@ Core::Expected<void, std::string> DrawTheShopHeader(ChatBubbleDrawContext& conte
     box.y = Subtract(box.y, Wrapped(Bits(box.rows) * 2u));
     // 0x556417..0x556486: the text 1104 as 0x553e50's prefix, of its width, at (x, y).
     const std::int32_t headerWidth = context.text.Measure(FontKind::Bold, header.Value()).width;
-    context.text.DrawBoxed(
-        box.x, box.y, header.Value(), style,
-        Render::Text::BoxShape{
-            .width = headerWidth, .rows = box.rows, .prefixColumns = headerWidth, .prefixColor = colors.header},
-        box.clampY);
+    Boxed(context, box.x, box.y, header.Value(), style,
+          Render::Text::BoxShape{
+              .width = headerWidth, .rows = box.rows, .prefixColumns = headerWidth, .prefixColor = colors.header},
+          box.clampY);
     // 0x5564f6..0x556544: the title, to its right, with what is left of the width (0x77f31b8 minus the text's).
-    context.text.DrawBoxed(Add(box.x, headerWidth), box.y, CString(bubble.shopTitle), style,
-                           Render::Text::BoxShape{.width = Subtract(box.width, headerWidth),
-                                                  .rows = box.rows,
-                                                  .prefixColumns = 0,
-                                                  .prefixColor = colors.header},
-                           box.clampY);
+    Boxed(context, Add(box.x, headerWidth), box.y, CString(bubble.shopTitle), style,
+          Render::Text::BoxShape{.width = Subtract(box.width, headerWidth),
+                                 .rows = box.rows,
+                                 .prefixColumns = 0,
+                                 .prefixColor = colors.header},
+          box.clampY);
     // 0x556549..0x556567.
     context.dcFont = FontKind::Normal;
     box.y = Add(box.y, box.rows);
@@ -237,13 +245,12 @@ void DrawTheBubbleRows(ChatBubbleDrawContext& context, const ChatBubble& bubble,
 {
     const auto line = [&](std::string_view drawn, int prefixColumns)
     {
-        context.text.DrawBoxed(
-            box.x, box.y, drawn,
-            Render::Text::TextStyle{.font = FontKind::Normal,
-                                    .colors = {.text = colors.text, .background = colors.background}},
-            Render::Text::BoxShape{
-                .width = box.width, .rows = box.rows, .prefixColumns = prefixColumns, .prefixColor = colors.prefix},
-            box.clampY);
+        Boxed(context, box.x, box.y, drawn,
+              Render::Text::TextStyle{.font = FontKind::Normal,
+                                      .colors = {.text = colors.text, .background = colors.background}},
+              Render::Text::BoxShape{
+                  .width = box.width, .rows = box.rows, .prefixColumns = prefixColumns, .prefixColor = colors.prefix},
+              box.clampY);
     };
     // 0x5567ff..0x5568cf and 0x5568cf..0x55699a: the guild and the post, with their prefix cx (0x553e50 measures them).
     for (const std::string* labeled : {&bubble.guild, &bubble.guildPost})

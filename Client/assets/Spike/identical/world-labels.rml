@@ -1,0 +1,27 @@
+<rml>
+<head>
+    <title>world-labels</title>
+    <link type="text/rcss" href="identical.rcss"/>
+</head>
+<!-- The names over the heads and the chat bubbles (0x5a9050) and the personal shops' signs (0x451d10), on the
+     projected canvas: each line in its box at the pixels its code computed, recorded in the order the port draws them. -->
+<body data-model="window">
+<div data-style-left="x" data-style-top="y">
+<div data-for="p : pieces">
+    <mu-img data-if="p.is_picture" data-attr-src="p.src" data-attr-tint="p.tint" data-attr-uv="p.uv"
+            data-style-left="p.left" data-style-top="p.top" data-style-width="p.width" data-style-height="p.height"></mu-img>
+    <mu-rect data-if="p.is_box" data-attr-color="p.tint" data-attr-mode="p.mode" data-style-left="p.left"
+             data-style-top="p.top" data-style-width="p.width" data-style-height="p.height"></mu-rect>
+    <mu-text data-if="p.is_text" data-style-left="p.left" data-style-top="p.top" data-attr-align="p.align"
+             data-attr-box-pixels="p.box" data-attr-clip-pixels="p.clip" data-attr-pixels="p.pixels" data-attr-boxed="p.boxed" data-attr-text="p.text" data-attr-font="p.font"
+             data-attr-text-color="p.color"
+             data-attr-background="p.background" data-attr-tint="p.tint" data-attr-mode="p.mode"></mu-text>
+</div>
+</div>
+<div data-for="h : helps">
+    <mu-rect data-for="r : h.rects" data-style-left="r.left" data-style-top="r.top" data-style-width="r.width"
+             data-style-height="r.height" data-attr-color="r.color"></mu-rect>
+    <mu-text font="normal" mode="alpha-notest" data-style-left="h.x" data-style-top="h.y" data-attr-text="h.text"></mu-text>
+</div>
+</body>
+</rml>

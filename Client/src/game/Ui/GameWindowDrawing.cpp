@@ -24,6 +24,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <format>
 #include <span>
 #include <string>
 #include <string_view>
@@ -98,7 +99,8 @@ bool RecordLine(Render::SpriteBatch& sprites, Render::Text::FontKind font, const
                                   .x = place.x,
                                   .y = place.y,
                                   .box = place.box,
-                                  .first = place.first});
+                                  .first = place.first,
+                                  .shape = place.shape});
     if (window->ordered)
     {
         Ui::SpikePiece& piece = window->pieces.emplace_back();
@@ -249,7 +251,25 @@ bool RecordTheOrderedColumns(Render::SpriteBatch& sprites, const Render::Text::T
     if (!Ui::SpikeOrdered())
         return false;
     Ui::SpikePlacementNow() = Ui::SpikePlacement{
-        .placement = Ui::SpikeAtPixels, .x = pixelX, .y = pixelY, .box = columns, .first = firstColumn};
+        .placement = Ui::SpikeAtPixels, .x = pixelX, .y = pixelY, .box = columns, .first = firstColumn, .shape = {}};
+    static_cast<void>(RecordLine(sprites, style.font, style.colors, text));
+    Ui::SpikePlacementNow() = Ui::SpikePlacement{};
+    return true;
+}
+
+bool RecordTheOrderedBoxed(Render::SpriteBatch& sprites, const Render::Text::TextStyle& style, std::int32_t pixelX,
+                           std::int32_t pixelY, std::string_view text, const Render::Text::BoxShape& box, bool clampY)
+{
+    if (!Ui::SpikeOrdered())
+        return false;
+    Ui::SpikePlacementNow() =
+        Ui::SpikePlacement{.placement = Ui::SpikeBoxed,
+                           .x = 0,
+                           .y = 0,
+                           .box = 0,
+                           .first = 0,
+                           .shape = std::format("{} {} {} {} {} {:08x} {}", pixelX, pixelY, box.width, box.rows,
+                                                box.prefixColumns, Render::BitsOf(box.prefixColor), clampY ? 1 : 0)};
     static_cast<void>(RecordLine(sprites, style.font, style.colors, text));
     Ui::SpikePlacementNow() = Ui::SpikePlacement{};
     return true;

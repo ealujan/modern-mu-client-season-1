@@ -14,7 +14,7 @@
     <mu-rect data-if="p.is_box" data-attr-color="p.tint" data-attr-mode="p.mode" data-style-left="p.left"
              data-style-top="p.top" data-style-width="p.width" data-style-height="p.height"></mu-rect>
     <mu-text data-if="p.is_text" data-style-left="p.left" data-style-top="p.top" data-attr-align="p.align"
-             data-attr-box-pixels="p.box" data-attr-clip-pixels="p.clip" data-attr-pixels="p.pixels" data-attr-text="p.text" data-attr-font="p.font"
+             data-attr-box-pixels="p.box" data-attr-clip-pixels="p.clip" data-attr-pixels="p.pixels" data-attr-boxed="p.boxed" data-attr-text="p.text" data-attr-font="p.font"
              data-attr-text-color="p.color"
              data-attr-background="p.background" data-attr-tint="p.tint" data-attr-mode="p.mode"></mu-text>
 </div>
