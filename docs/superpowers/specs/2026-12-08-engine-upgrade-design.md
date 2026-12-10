@@ -7,8 +7,9 @@
   rewritten for it; what leaves the code and the docs is in [ADR 0032](../../adr/0032-no-original-mode.md).
 - **Plans:** [no original mode](../plans/2026-12-08-no-original-mode.md) (ADR 0032's removals and the audit of the
   remaining ports), [Tracy and crash reports](../plans/2026-12-08-tracy-and-crash-reports.md) (P1, P2) and
-  [the SDL GPU seam](../plans/2026-12-10-sdl-gpu-seam.md) (P3). The spike is throwaway and has no plan (branch
-  `claude/spike-sdl-gpu`); P4 and P5 get theirs after P3, and the Godot lab its own when it starts.
+  [the SDL GPU seam](../plans/2026-12-10-sdl-gpu-seam.md) (P3) and [the SDL GPU backend that
+  draws](../plans/2026-12-10-sdl-gpu-backend.md) (P4). The spike is throwaway and has no plan (branch
+  `claude/spike-sdl-gpu`); P5 gets its plan after P4, and the Godot lab its own when it starts.
 - **Revised on 2026-12-10** after reading MuMain's renderer documents (§ What MuMain's renderer teaches), with
   Emanuel's go-ahead ("sigamos con tus recomendaciones", 05:46Z): the shaders take MuMain's toolchain, the spike no
   longer asks for GPU timestamps (SDL's GPU API has none) and measures Vulkan against Direct3D 12 instead, P4 takes
