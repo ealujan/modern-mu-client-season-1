@@ -8,7 +8,7 @@
 // ("abrir baul", "abrir tienda", "abrir caos", "abrir entrenador", "abrir evento", "abrir evento2", "abrir sangre",
 // "abrir asedio", "abrir asedio2", "abrir mision", "abrir mision2", "abrir caballo", "abrir gremio",
 // "abrir fichas" (to "abrir fichas4"), "aviso", "abrir inscripcion", "abrir caza" (to "abrir caza4"), "abrir arma",
-// "abrir arma2", "abrir puerta"); "soy maestro" makes the hero the master of a guild.
+// "abrir arma2", "abrir puerta", "pedir grupo", "pedir comercio"); "soy maestro" makes the hero the master of a guild.
 #include "Core/Expected.h"
 #include "Crypto/CryptoError.h"
 #include "Crypto/SimpleModulusKeyFile.h"
@@ -642,6 +642,18 @@ private:
         else if (text == "abrir puerta")
             // B2 11 (0x4e55c5), result 1: the gate lever's window, the gate being the hero (its key) for the lab.
             SendClear(Bytes({0xC1, 0x07, 0xB2, 0x11, 0x01, 0x00, PlayerIndex}));
+        else if (text == "pedir grupo")
+            // 40 (0x4e3f41): a party invitation, the inviter being the hero (its key, big-endian) for the lab.
+            SendClear(Bytes({0xC1, 0x05, 0x40, 0x00, PlayerIndex}));
+        else if (text == "pedir comercio")
+        {
+            // 36 (0x4d4af0), which must come encrypted: a trade request from "Guerrera" (10 bytes of name).
+            std::vector<std::byte> request = Bytes({0xC1, 0x0D, 0x36});
+            request.resize(0x0D);
+            for (std::size_t at = 0; at < std::string_view("Guerrera").size(); ++at)
+                request[3 + at] = static_cast<std::byte>(std::string_view("Guerrera")[at]);
+            SendEncrypted(std::move(request));
+        }
         else if (text == "soy maestro")
         {
             // The hero (key 5) as the master of the guild "MuRet": 65 (0x4d9260) with its guild and rank, then the 66

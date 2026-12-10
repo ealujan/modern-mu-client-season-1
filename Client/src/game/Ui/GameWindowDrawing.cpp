@@ -202,6 +202,8 @@ void ColorQuad(Render::SpriteBatch& sprites, float x, float y, float width, floa
         }
         else
             window->rects.push_back(rect);
+        // The state the box leaves behind (no texture, no alpha test), for what the port still draws after it.
+        sprites.DisableTextureAndAlphaTest();
         return;
     }
     sprites.ColorQuad(x, y, width, height);

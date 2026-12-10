@@ -111,6 +111,12 @@ void SpriteBatch::EnableTexture()
     m_textureOn = true;
 }
 
+void SpriteBatch::DisableTextureAndAlphaTest()
+{
+    m_textureOn = false;
+    m_alphaTest = false;
+}
+
 void SpriteBatch::SetColor(Color color)
 {
     m_color = Clamped(color);
@@ -142,9 +148,7 @@ void SpriteBatch::SkewedQuad(const OriginalSkewedQuad& quad)
 
 void SpriteBatch::ColorQuad(float x, float y, float width, float height)
 {
-    // 0x620910(0): no texture and no alpha test, until someone turns them back on (Q-C75).
-    m_textureOn = false;
-    m_alphaTest = false;
+    DisableTextureAndAlphaTest();
     // 0x621aa0 does 0x621b60's math with both flags, and sends no UV.
     const OriginalQuad rectangle{.x = x,
                                  .y = y,

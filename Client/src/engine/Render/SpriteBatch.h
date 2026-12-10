@@ -83,6 +83,10 @@ public:
     // text, after its untextured quads.
     void EnableTexture();
 
+    // 0x620910(0): texture and alpha test off, until someone turns them back on (Q-C75). ColorQuad does it first; the
+    // spike calls it alone where a recorded color box is not drawn here but must leave the state it leaves.
+    void DisableTextureAndAlphaTest();
+
     // glColor4f: the color of the following vertices, clamped to [0, 1] as the fixed function uses it (06 § Primitivas
     // 2D).
     void SetColor(Color color);
