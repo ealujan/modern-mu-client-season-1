@@ -8,6 +8,7 @@
 #include "Render/Frame/IScreenReader.h"
 #include "Render/Frame/SceneText.h"
 #include "Render/ITextureStore.h"
+#include "Render/Text/IGlyphRasterizer.h"
 
 #include <glm/ext/vector_float3.hpp>
 
