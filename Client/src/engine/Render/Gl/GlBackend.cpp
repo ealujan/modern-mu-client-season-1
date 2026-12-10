@@ -54,7 +54,7 @@ Platform::VSyncMode GlBackend::VSync() const
     return m_window.VSync();
 }
 
-const std::string& GlBackend::VSyncError() const
+const std::string& GlBackend::VSyncNote() const
 {
     return m_window.VSyncError();
 }
