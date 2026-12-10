@@ -37,6 +37,7 @@
 #include "Ui/GameUiState.h"
 #include "Ui/OldWindowBase.h"
 #include "Ui/PanelRegistry.h"
+#include "Ui/SpikeSwitch.h"
 #include "Ui/KitColors.h"
 #include "Crt/SprintfFormat.h"
 #include "Sound/SoundIds.h"
@@ -832,6 +833,7 @@ Core::Expected<void, std::string> DrawTheGuildWindow(Ui::GameHudContext& context
     const std::int32_t x = window.base.x;
     const std::int32_t y = window.base.y;
     Render::SpriteBatch& sprites = context.sprites;
+    const Ui::WindowDrawing::SpikeScope spike(sprites, "guild", Ui::SpikeGuildLayer, x, y);
     sprites.SetColor(White);
     sprites.SetBlend(BlendMode::Opaque);
     Ui::WindowDrawing::DrawTheWindowBack(sprites, x, y);
@@ -841,6 +843,7 @@ Core::Expected<void, std::string> DrawTheGuildWindow(Ui::GameHudContext& context
         return Core::Unexpected(std::move(title).Error());
     context.hud.textColors = TitleColors;
     SelectFont(context, FontKind::Bold);
+    Ui::SpikeName("title");
     Ui::WindowDrawing::DrawTitle(context, x + TitleLeft, y + TitleTop, title.Value());
     const Kernel::ActorState& hero = context.world.Hero();
     const bool inAGuild = hero.guildStatus != NoGuildStatus;
@@ -851,6 +854,7 @@ Core::Expected<void, std::string> DrawTheGuildWindow(Ui::GameHudContext& context
         if (!name)
             return Core::Unexpected(std::format("0x651da0: el gremio {} del héroe cae fuera de la tabla", index));
         context.hud.textColors.text = ScoreColor;
+        Ui::SpikeName("score");
         Ui::WindowDrawing::DrawTitle(context, x + TitleLeft, y + ScoreTop,
                                      std::format("{} ( Score:{} )", *name, guild.score));
     }
@@ -864,6 +868,7 @@ Core::Expected<void, std::string> DrawTheGuildWindow(Ui::GameHudContext& context
             auto text = TextOf(context.texts, index, "0x651e25");
             if (!text.HasValue())
                 return Core::Unexpected(std::move(text).Error());
+            Ui::SpikeName(std::format("no_guild{}", (top - y - NoGuildTop) / NoGuildStep));
             DrawText(context, x + NoGuildLeft, top, text.Value());
             top += NoGuildStep;
         }
@@ -877,6 +882,8 @@ Core::Expected<void, std::string> DrawTheGuildWindow(Ui::GameHudContext& context
     }
     if (!inAGuild)
         return {};
+    // Spike: the tabs and their pages stay ported for now (the lab's server gives no guild to check them against).
+    Ui::SpikeRecording() = nullptr;
     if (auto tabs = DrawTheTabs(context, window.tab, x, y); !tabs.HasValue())
         return tabs;
     // 0x652291..0x6522c0: the tab's draw.

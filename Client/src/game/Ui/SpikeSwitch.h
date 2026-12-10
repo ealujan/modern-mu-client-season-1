@@ -175,6 +175,7 @@ struct SpikeWindow
 // The windows recorded this way, each at its own marker.
 inline constexpr std::uint8_t SpikeCommandsLayer = 8;
 inline constexpr std::uint8_t SpikePartyLayer = 9;
+inline constexpr std::uint8_t SpikeGuildLayer = 10;
 
 [[nodiscard]] GAME_API SpikeWindow& SpikeWindowNow(std::uint8_t layer);
 // The window being recorded, or none; and the name the next recorded text or picture takes (Ui::SpikeName).

@@ -510,6 +510,10 @@ constexpr std::array<std::string_view, 11> PartyQuads{
     "kick_pressed0", "kick_pressed1", "kick_pressed2", "kick_pressed3", "kick_pressed4"};
 constexpr std::array<std::string_view, 5> PartyValues{"life0", "life1", "life2", "life3", "life4"};
 
+// The guild window's (0x651c20) names, without its tabs (still ported).
+constexpr std::array<std::string_view, 5> GuildLines{"title", "score", "no_guild0", "no_guild1", "no_guild2"};
+constexpr std::array<std::string_view, 1> GuildQuads{"close"};
+
 // The pieces the spike can draw, each its own documents and data model.
 enum class Piece : std::uint8_t
 {
@@ -531,7 +535,7 @@ struct LayerSpec
     std::span<const std::string_view> values{};
 };
 
-constexpr std::array<LayerSpec, 9> Layers{{
+constexpr std::array<LayerSpec, 10> Layers{{
     {"bar-under", Piece::Bar, Render::Canvas::Center},
     {"bar-middle", Piece::Bar, Render::Canvas::Center},
     {"bar-over", Piece::Bar, Render::Canvas::Center},
@@ -541,7 +545,9 @@ constexpr std::array<LayerSpec, 9> Layers{{
     {"character", Piece::Character, Render::Canvas::Right},
     {"commands", Piece::Window, Render::Canvas::Right, CommandsLines, CommandsQuads},
     {"party", Piece::Window, Render::Canvas::Right, PartyLines, PartyQuads, PartyValues},
+    {"guild", Piece::Window, Render::Canvas::Right, GuildLines, GuildQuads},
 }};
+static_assert(Layers[Ui::SpikeGuildLayer - 1].document == "guild", "the guild draws at its marker");
 static_assert(Layers[Ui::SpikePartyLayer - 1].document == "party", "the party draws at its marker");
 static_assert(Layers[Ui::SpikeCommandsLayer - 1].document == "commands", "the commands draw at their marker");
 static_assert(Layers[Ui::SpikeInventoryLayer - 1].piece == Piece::Inventory, "the inventory draws at its marker");
