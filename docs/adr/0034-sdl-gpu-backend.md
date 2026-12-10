@@ -28,9 +28,9 @@ and does not block this ADR.
 ## Decision
 
 1. **SDL's GPU API is a second backend, chosen by the player.** `[Video] Renderer = opengl | gpu | auto` and
-   `[Video] GpuDriver = auto | vulkan | direct3d12 | metal` (Task 3 of the plan); this change builds only the device.
-   Nothing in `app/` or the game uses it yet: the next steps draw with it. The parity tolerance against OpenGL's
-   pictures belongs to the step that draws (P4), not to this ADR.
+   `[Video] GpuDriver = auto | vulkan | direct3d12 | metal` (Task 3 of the plan); the
+   library holds the device and the four shaders. Nothing in `app/` or the game uses them yet: the next steps draw
+   with it. The parity tolerance against OpenGL's pictures belongs to the step that draws (P4), not to this ADR.
 2. **A fifth library, `Gpu`.** `engine/Render/Gpu/` is its own library (`Gpu.dll`, `libGpu.so`), layer 5 like
    `Render/Gl`, linked by `Main` and by its tests alone. It amends ADR 0028's rule that SDL belongs to `Platform`
    and `Audio`: **`Gpu` sees SDL3 for the GPU API only.** It creates no window and calls no event or audio function
@@ -51,11 +51,15 @@ and does not block this ADR.
    build needs no shader tool. This is a call from the spike, and the engine upgrade's § 2 named glslang for the
    SPIR-V instead: glslang compiles `Texture2D` and `SamplerState` as two bindings, and SDL GPU's Vulkan reads one
    combined image sampler, which DXC writes with `[[vk::combinedImageSampler]]`. One compiler for both blobs also
-   keeps them from drifting. The shaders and the tool that compiles them are a later step's (Task 5 of the plan).
-6. **Tests on lavapipe.** `tests/render_gpu/` (label `gpu`, 60 s each) tests the present-mode rule alone and the
-   device on a window without graphics. CI installs `mesa-vulkan-drivers` and `vulkan-validationlayers` and runs the
-   label in Xvfb with `MU_CLIENT_REQUIRE_GPU=1`, which makes a test that cannot open a device fail instead of skip, as
-   `MU_CLIENT_REQUIRE_GL` does for OpenGL's. Windows does not run them: its runner has no GPU Vulkan or Direct3D 12.
+   keeps them from drifting. The HLSL is in `engine/Render/Gpu/Shaders/` (sprite and model, vertex and fragment) and
+   `GpuShaders.h` makes an `SDL_GPUShader` from the blobs of the device's format. DXC comes from vcpkg's `directx-dxc`,
+   the manifest feature `shader-tools`, which `MURET_COMPILE_SHADERS` (off by default) turns on. With it, two targets
+   outside `ALL` exist: `gpu_shaders` rewrites `GpuShaderBlobs.h` (`Client/tools/shaders/compile_gpu_shaders.py`) and
+   `check_gpu_shaders` fails when the committed header is not what DXC writes now. CI's Linux Debug job runs the check.
+6. **Tests on lavapipe.** `tests/render_gpu/` (label `gpu`, 60 s each) tests the present-mode rule alone, the
+   device on a window without graphics, and that each shader loads on the device. CI installs `mesa-vulkan-drivers` and
+   `vulkan-validationlayers` and runs the label in Xvfb with `MU_CLIENT_REQUIRE_GPU=1`, which makes a test that cannot open a device fail instead
+   of skip, as `MU_CLIENT_REQUIRE_GL` does for OpenGL's. Windows does not run them: its runner has no GPU Vulkan or Direct3D 12.
 7. **Vulkan in vcpkg.** `sdl3` gains its `vulkan` feature, which SDL's GPU API needs on Linux and Windows.
 
 ## Consequences

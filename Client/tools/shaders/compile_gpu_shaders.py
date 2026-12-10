@@ -29,9 +29,11 @@ BYTES_PER_LINE = 20
 def compile_one(dxc: str, source: Path, profile: str, spirv: bool) -> bytes:
     with tempfile.TemporaryDirectory() as folder:
         out = Path(folder) / "blob"
-        command = [dxc, "-T", profile, "-E", "main", "-Wno-ignored-attributes", "-Fo", str(out), str(source)]
+        command = [dxc, "-T", profile, "-E", "main", "-Fo", str(out), str(source)]
         if spirv:
             command[1:1] = ["-spirv", "-fspv-target-env=vulkan1.0"]
+        else:
+            command[1:1] = ["-Wno-ignored-attributes"]
         result = subprocess.run(command, capture_output=True, text=True, check=False)
         if result.returncode != 0:
             sys.exit(f"{source.name}: dxc failed\n{result.stdout}{result.stderr}")
