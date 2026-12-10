@@ -8,6 +8,8 @@
 #   crowd-<renderer>.png    Lorencia with 150 monsters around the hero (the server's "multitud"), whose --stats lines
 #                           over $STATS_SECONDS s are the frame cost
 # and one more gpu run of the game with SDL GPU's validation layers (MURET_GPU_DEBUG=1), whose messages are counted.
+# Last, a video of the crowd from each renderer at $VIDEO_SIZE, both capped at $VIDEO_FPS FPS so the picture is what
+# compares, joined side by side with labels in lado-a-lado.mp4 ($VIDEO_SECONDS s; VIDEO_SECONDS=0 skips it).
 # The selection enters by itself (MURET_SPIKE_AUTOENTER, the spike's hook in CharacterSelectScene.cpp). The gpu runs go
 # under gdb, which prints every thread's stack if the client crashes (gdb sees the signal before Crashpad's handler).
 #
@@ -27,6 +29,9 @@ height=${size#*x}
 settle="${SETTLE:-6}"
 servers_grab="${SERVERS_GRAB:-10}"
 stats_seconds="${STATS_SECONDS:-20}"
+video_size="${VIDEO_SIZE:-960x540}"
+video_fps="${VIDEO_FPS:-15}"
+video_seconds="${VIDEO_SECONDS:-20}"
 # The entry cell, the GameServer's F3 03.
 start_x=133
 start_y=127
@@ -73,7 +78,7 @@ start() { # tag, renderer, number, server mode, extra environment...
     fi
     env "${gpu[@]}" "$@" MURET_SPIKE_AUTOENTER=120 MU_CLIENT_ACCOUNT=muret MU_CLIENT_PASSWORD=muret \
         "${debugger[@]}" "$bin/main" --config "$log/client.ini" --data "$data" --host 127.0.0.1 --port "$port" \
-        ${LOGIN:-} --resolution "$size" --vsync off --max-fps 0 --stats > "$log/main.log" 2>&1 &
+        ${LOGIN:-} --resolution "$size" --vsync off --max-fps "${MAX_FPS:-0}" --stats > "$log/main.log" 2>&1 &
     pids+=($!)
 }
 
@@ -132,3 +137,29 @@ echo "== SDL GPU validation: messages in the game run"
 grep -ciE 'validation|VUID' "$out/validation-gpu/main.log" || true
 grep -iE 'validation|VUID' "$out/validation-gpu/main.log" | sort | uniq -c | sort -rn | head -20 | cut -c1-400 || true
 ls -la "$out"/*.png 2>/dev/null || true
+
+[ "$video_seconds" -gt 0 ] || exit 0
+size=$video_size
+width=${size%x*}
+height=${size#*x}
+for renderer in gl gpu; do
+    number=$((number + 1))
+    MAX_FPS=$video_fps LOGIN=--auto-login start "video-$renderer" "$renderer" "$number" multitud
+    if enter "video-$renderer"; then
+        ffmpeg -loglevel error -y -f x11grab -draw_mouse 0 -framerate "$video_fps" -video_size "${width}x${height}" \
+            -i "$DISPLAY" -t "$video_seconds" -c:v libx264 -preset veryfast -crf 18 -pix_fmt yuv420p \
+            "$out/video-$renderer.mp4"
+    fi
+    stop
+    echo "== video-$renderer: frame rate while recording"
+    grep -E '^FPS' "$out/video-$renderer/main.log" | tail -4 || true
+done
+label() { # text
+    echo "drawtext=fontfile=$font:text='$1':fontsize=26:fontcolor=white:box=1:boxcolor=black@0.6:boxborderw=10:x=(w-tw)/2:y=14"
+}
+if [ -f "$out/video-gl.mp4" ] && [ -f "$out/video-gpu.mp4" ]; then
+    ffmpeg -loglevel error -y -i "$out/video-gl.mp4" -i "$out/video-gpu.mp4" -filter_complex \
+        "[0:v]$(label 'OpenGL (hoy)')[a];[1:v]$(label 'SDL GPU sobre Vulkan (spike)')[b];[a][b]hstack=inputs=2,format=yuv420p[v]" \
+        -map '[v]' -c:v libx264 -preset slow -crf 26 -movflags +faststart "$out/lado-a-lado.mp4"
+    ls -la "$out"/*.mp4
+fi

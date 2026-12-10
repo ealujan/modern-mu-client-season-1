@@ -172,6 +172,22 @@ jobs:
               print(f"THUMB {path.stem} {base64.b64encode(data.getvalue()).decode()}")
           PY
 
+      # The side-by-side video too, in lines of 60,000 base64 characters.
+      - name: Video in the log
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import base64
+          from pathlib import Path
+          path = Path("spike-pictures/lado-a-lado.mp4")
+          if path.exists():
+              data = base64.b64encode(path.read_bytes()).decode()
+              chunks = [data[i:i + 60000] for i in range(0, len(data), 60000)]
+              print(f"VIDEO {len(chunks)} chunks, {path.stat().st_size} bytes")
+              for index, chunk in enumerate(chunks):
+                  print(f"VIDEO {index:04d} {chunk}")
+          PY
+
       - name: Gather
         if: always()
         run: |
