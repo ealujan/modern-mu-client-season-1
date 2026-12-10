@@ -32,11 +32,28 @@ using Client::Tests::FramebufferSide;
 using Client::Tests::TestQuad;
 using Client::Tests::UniformColor;
 
+// Whether GL_VERSION or GL_RENDERER names Mesa (llvmpipe included): the GL spec leaves the tie to the implementation.
+bool IsMesa(const GlFunctions& gl)
+{
+    for (const GLenum name : {GLenum{GL_VERSION}, GLenum{GL_RENDERER}})
+    {
+        const auto* text = reinterpret_cast<const char*>(gl.getString(name));
+        const std::string_view value = text == nullptr ? std::string_view{} : std::string_view{text};
+        if (value.find("Mesa") != std::string_view::npos || value.find("llvmpipe") != std::string_view::npos)
+        {
+            return true;
+        }
+    }
+    return false;
+}
+
 using GlConventionsTest = Client::Tests::GlTest;
 using GlConventionsDrawTest = Client::Tests::GlDrawTest;
 
 constexpr Rgba8 Transparent{0, 0, 0, 0};
 constexpr Rgba8 White{255, 255, 255, 255};
+constexpr std::string_view SkipOutsideMesa =
+    "el desempate de un pixel exacto sobre un borde lo deja libre la especificación de GL: se fija solo con Mesa";
 constexpr std::string_view SkipWithoutClipControl =
     "el contexto no tiene glClipControl: dibuja con las convenciones de GL (Render/Gl/GlConventions.h)";
 
@@ -120,6 +137,10 @@ TEST_F(GlConventionsDrawTest, APixelCenterOnAHorizontalEdgeGoesToItsTopEdge)
     if (!UsesVulkanConventions(Gl()))
     {
         GTEST_SKIP() << SkipWithoutClipControl;
+    }
+    if (!IsMesa(Gl()))
+    {
+        GTEST_SKIP() << SkipOutsideMesa;
     }
     const Client::Core::Expected<GlTexture, std::string> white =
         GlTexture::Upload(Gl(),
