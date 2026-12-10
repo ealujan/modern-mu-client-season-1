@@ -9,7 +9,7 @@
 #include <optional>
 
 // The window Main opens (ADR 0031): a framed window, borderless over the desktop or exclusive fullscreen, at a size
-// the anchored layout can draw.
+// the anchored layout can draw and no larger than 1920 × 1080.
 namespace
 {
 using Client::Platform::DisplayMode;
@@ -19,6 +19,7 @@ using Client::Platform::WindowPlanFor;
 
 constexpr std::array<Resolution, 4> Monitor{{{2560, 1440}, {1920, 1080}, {1280, 720}, {720, 400}}};
 constexpr Resolution Desktop{2560, 1440};
+constexpr Resolution FullHdDesktop{1920, 1080};
 
 TEST(WindowPlan, WindowedTakesAValidSize)
 {
@@ -26,13 +27,41 @@ TEST(WindowPlan, WindowedTakesAValidSize)
     ASSERT_TRUE(plan.HasValue()) << plan.Error();
     EXPECT_EQ(plan.Value().mode, DisplayMode::Windowed);
     EXPECT_EQ(plan.Value().size, (Resolution{1920, 1080}));
+    EXPECT_EQ(plan.Value().aboveTheMaximum, std::nullopt);
 }
 
 TEST(WindowPlan, BorderlessIgnoresConfigSize)
 {
+    const auto plan = WindowPlanFor(DisplayMode::Borderless, {800, 600}, FullHdDesktop, Monitor);
+    ASSERT_TRUE(plan.HasValue()) << plan.Error();
+    EXPECT_EQ(plan.Value().mode, DisplayMode::Borderless);
+    EXPECT_EQ(plan.Value().size, FullHdDesktop);
+}
+
+TEST(WindowPlan, AboveTheMaximumWindowedTakesTheCappedSize)
+{
+    const auto plan = WindowPlanFor(DisplayMode::Windowed, {2560, 1440}, Desktop, Monitor);
+    ASSERT_TRUE(plan.HasValue()) << plan.Error();
+    EXPECT_EQ(plan.Value().mode, DisplayMode::Windowed);
+    EXPECT_EQ(plan.Value().size, (Resolution{1920, 1080}));
+    EXPECT_EQ(plan.Value().aboveTheMaximum, (Resolution{2560, 1440}));
+}
+
+TEST(WindowPlan, AboveTheMaximumFullscreenTakesTheCappedSize)
+{
+    const auto plan = WindowPlanFor(DisplayMode::Fullscreen, {3840, 2160}, Desktop, Monitor);
+    ASSERT_TRUE(plan.HasValue()) << plan.Error();
+    EXPECT_EQ(plan.Value().mode, DisplayMode::Fullscreen);
+    EXPECT_EQ(plan.Value().size, (Resolution{1920, 1080}));
+}
+
+TEST(WindowPlan, BorderlessOnADesktopAboveTheMaximumGoesFullscreen)
+{
     const auto plan = WindowPlanFor(DisplayMode::Borderless, {800, 600}, Desktop, Monitor);
     ASSERT_TRUE(plan.HasValue()) << plan.Error();
-    EXPECT_EQ(plan.Value().size, Desktop);
+    EXPECT_EQ(plan.Value().mode, DisplayMode::Fullscreen);
+    EXPECT_EQ(plan.Value().size, (Resolution{1920, 1080}));
+    EXPECT_EQ(plan.Value().aboveTheMaximum, Desktop);
 }
 
 TEST(WindowPlan, BorderlessAtAnOriginalSize)
@@ -60,9 +89,9 @@ TEST(WindowPlan, RefusesBelowReference)
 {
     const auto plan = WindowPlanFor(DisplayMode::Windowed, {720, 400}, Desktop, Monitor);
     ASSERT_FALSE(plan.HasValue());
-    EXPECT_EQ(plan.Error(), "720 × 400 is not a valid size for windowed: the original's and the monitor's from "
-                            "640 × 480 (640 × 480, 800 × 600, 1024 × 768, 1280 × 720, 1280 × 1024, 1600 × 1200, "
-                            "1920 × 1080, 2560 × 1440)");
+    EXPECT_EQ(plan.Error(), "720 × 400 is not a valid size for windowed: the common ones and the monitor's from "
+                            "640 × 480 to 1920 × 1080 (640 × 480, 800 × 600, 1024 × 768, 1280 × 720, 1280 × 800, "
+                            "1280 × 1024, 1366 × 768, 1440 × 900, 1600 × 900, 1680 × 1050, 1920 × 1080)");
 }
 
 TEST(WindowPlan, RefusesADesktopBelowReference)
