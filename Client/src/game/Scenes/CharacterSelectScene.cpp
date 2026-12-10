@@ -125,6 +125,7 @@
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
+#include <cstdlib>
 #include <format>
 #include <functional>
 #include <ratio>
@@ -1012,6 +1013,24 @@ StageResult CharacterSelectScene::TakeTheReplies(StepFrame& /*step*/)
 StageResult CharacterSelectScene::EnterOrEscape(StepFrame& step)
 {
     const bool modal = m_notice.IsOpen() || m_create.IsOpen() || m_escape.IsOpen() || m_options.IsOpen();
+    // The SDL GPU spike (claude/spike-sdl-gpu, from claude/spike-rmlui): with MURET_SPIKE_AUTOENTER, enter with the
+    // first character that many steps after the list arrives (75 if it is not a number above 1), so the CI pictures do
+    // not depend on where the selection draws.
+    static const int spikeWait = []
+    {
+        const char* value = std::getenv("MURET_SPIKE_AUTOENTER");
+        const long steps = value != nullptr ? std::strtol(value, nullptr, 10) : 0;
+        return steps > 1 ? static_cast<int>(steps) : 75;
+    }();
+    if (std::getenv("MURET_SPIKE_AUTOENTER") != nullptr && !m_spikeEntered && !modal && m_session != nullptr &&
+        !m_characters.empty() && ++m_spikeSteps > spikeWait)
+    {
+        m_spikeEntered = true;
+        m_context.log.Info("spike: enters with the first character");
+        Choose(m_characters.front().slot);
+        TryToEnter();
+        return FrameFlow::Next;
+    }
     if (step.input.TakePress(Input::Key::Enter))
     {
         if (!modal)

@@ -214,8 +214,10 @@ void GpuFrameTarget::EndTheFrame(bool present)
     }
     if (m_tookSwapchain || present)
     {
+        const auto start = std::chrono::steady_clock::now();
         if (!SDL_SubmitGPUCommandBuffer(m_commands))
             m_log.Error("SDL GPU no mandó el frame: {}", SDL_GetError());
+        m_counts.submitTime += std::chrono::duration_cast<Core::Duration>(std::chrono::steady_clock::now() - start);
     }
     else
     {

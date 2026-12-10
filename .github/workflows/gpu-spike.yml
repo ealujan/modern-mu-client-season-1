@@ -56,7 +56,7 @@ jobs:
                 libwayland-dev libxkbcommon-dev \
                 libgl-dev libegl-dev \
                 nasm \
-                xvfb ffmpeg mesa-utils libgl1-mesa-dri \
+                xvfb ffmpeg mesa-utils libgl1-mesa-dri gdb \
                 mesa-vulkan-drivers libvulkan1 vulkan-tools vulkan-validationlayers \
                 fonts-dejavu-core && break
             if [ "$attempt" = 5 ]; then exit 1; fi
@@ -154,6 +154,22 @@ jobs:
                     + ", ".join(f">{k}: {v} ({100 * v / total:.2f} %)" for k, v in over.items())
                     + f", largest {max(values)}")
               diff.point(lambda v: min(255, v * 8)).save(folder / f"{kind}-diff.png")
+          PY
+
+      # A cloud session cannot download the artifact: small JPEGs of the pictures go into the log as base64 lines.
+      - name: Thumbnails in the log
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import base64, io
+          from pathlib import Path
+          from PIL import Image
+          for path in sorted(Path("spike-pictures").glob("*.png")):
+              image = Image.open(path).convert("RGB")
+              image.thumbnail((640, 360))
+              data = io.BytesIO()
+              image.save(data, "JPEG", quality=80)
+              print(f"THUMB {path.stem} {base64.b64encode(data.getvalue()).decode()}")
           PY
 
       - name: Gather

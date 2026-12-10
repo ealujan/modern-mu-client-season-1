@@ -91,6 +91,7 @@ struct DrawCounts
     Core::Duration gpuTime{};
     std::uint64_t gpuTimedFrames = 0;
     std::uint64_t renderPasses = 0;
+    Core::Duration submitTime{};
 };
 
 DrawCounts CountsOf(const Render::Gl::GlFrameCounts& counts)
@@ -115,7 +116,8 @@ DrawCounts CountsOf(const Render::Gpu::GpuFrameCounts& counts)
                       .spriteFlushes = counts.spriteFlushes,
                       .spriteVertices = counts.spriteVertices,
                       .spriteDraws = counts.spriteDraws,
-                      .renderPasses = counts.renderPasses};
+                      .renderPasses = counts.renderPasses,
+                      .submitTime = counts.submitTime};
 }
 
 class DrawCostMeter
@@ -157,7 +159,10 @@ public:
         }
         if (counts.renderPasses > 0)
         {
-            std::printf("SDL GPU: %.1f pases de render por frame\n", perFrame(counts.renderPasses));
+            std::printf("SDL GPU: %.1f pases de render por frame, %.1f ms por frame en el submit\n",
+                        perFrame(counts.renderPasses),
+                        std::chrono::duration<double, std::milli>(counts.submitTime).count() /
+                            static_cast<double>(presented));
         }
         PrintTheStages(perDraw);
         std::fflush(stdout);

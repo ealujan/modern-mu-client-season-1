@@ -46,6 +46,8 @@ struct GpuFrameCounts
     std::uint64_t spriteDraws = 0;
     std::uint64_t renderPasses = 0;
     Core::Duration acquireWait{};
+    // SDL_SubmitGPUCommandBuffer, which presents: on Mesa's lavapipe, where the CPU draws what the frame recorded.
+    Core::Duration submitTime{};
 };
 
 // GlFrameTarget on SDL GPU. A frame records into one command buffer: each flush uploads its vertices in a copy pass and

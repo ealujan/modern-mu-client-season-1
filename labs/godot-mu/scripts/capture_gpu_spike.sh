@@ -8,6 +8,8 @@
 #   crowd-<renderer>.png    Lorencia with 150 monsters around the hero (the server's "multitud"), whose --stats lines
 #                           over $STATS_SECONDS s are the frame cost
 # and one more gpu run of the game with SDL GPU's validation layers (MURET_GPU_DEBUG=1), whose messages are counted.
+# The selection enters by itself (MURET_SPIKE_AUTOENTER, the spike's hook in CharacterSelectScene.cpp). The gpu runs go
+# under gdb, which prints every thread's stack if the client crashes (gdb sees the signal before Crashpad's handler).
 #
 #   labs/godot-mu/scripts/capture_gpu_spike.sh <bin folder> <folder with Enc2.dat and Dec1.dat> <output folder>
 set -uo pipefail
@@ -31,6 +33,7 @@ start_y=127
 
 mkdir -p "$out"
 pids=()
+log=""
 cleanup() { kill "${pids[@]}" 2>/dev/null || true; }
 trap cleanup EXIT
 
@@ -51,7 +54,7 @@ start() { # tag, renderer, number, server mode, extra environment...
     local tag=$1 renderer=$2 number=$3 mode=$4
     shift 4
     local port=$((44600 + 2 * number))
-    local log="$out/$tag"
+    log="$out/$tag"
     mkdir -p "$log"
     export DISPLAY=":$((80 + number))"
     pids=()
@@ -62,18 +65,33 @@ start() { # tag, renderer, number, server mode, extra environment...
     pids+=($!)
     printf '[Video]\nFontFile = "%s"\n' "$font" > "$log/client.ini"
     local gpu=()
+    local debugger=()
     if [ "$renderer" = gpu ]; then
         gpu=(MURET_RENDERER=gpu)
+        debugger=(gdb -q -batch -ex 'set pagination off' -ex 'handle SIGTERM nostop noprint pass'
+            -ex 'handle SIGPIPE nostop noprint pass' -ex run -ex 'thread apply all bt 30' --args)
     fi
-    env "${gpu[@]}" "$@" MU_CLIENT_ACCOUNT=muret MU_CLIENT_PASSWORD=muret "$bin/main" --config "$log/client.ini" \
-        --data "$data" --host 127.0.0.1 --port "$port" ${LOGIN:-} --resolution "$size" --vsync off --max-fps 0 \
-        --stats > "$log/main.log" 2>&1 &
+    env "${gpu[@]}" "$@" MURET_SPIKE_AUTOENTER=120 MU_CLIENT_ACCOUNT=muret MU_CLIENT_PASSWORD=muret \
+        "${debugger[@]}" "$bin/main" --config "$log/client.ini" --data "$data" --host 127.0.0.1 --port "$port" \
+        ${LOGIN:-} --resolution "$size" --vsync off --max-fps 0 --stats > "$log/main.log" 2>&1 &
     pids+=($!)
 }
 
+# The client first, by its name (under gdb its pid is gdb's), with time to close and for gdb to print; then the rest.
 stop() {
+    pkill -TERM -x main 2>/dev/null || true
+    for _ in $(seq 20); do
+        pgrep -x main > /dev/null || break
+        sleep 0.5
+    done
+    pkill -KILL -x main 2>/dev/null || true
+    sleep 1
     kill "${pids[@]}" 2>/dev/null || true
     wait 2>/dev/null || true
+    if grep -q 'received signal' "$log/main.log" 2>/dev/null; then
+        echo "== the client crashed in $log: gdb's stacks"
+        sed -n '/received signal/,$p' "$log/main.log" | head -120
+    fi
 }
 
 enter() { # tag
@@ -102,7 +120,7 @@ for renderer in gl gpu; do
     fi
     stop
     echo "== crowd-$renderer: the last frame costs"
-    grep -E '^(SDL GPU|GL_RENDERER|FPS|dibujo|etapas)' "$out/crowd-$renderer/main.log" | tail -12 || true
+    grep -E '^(SDL GPU|GL_RENDERER|FPS|dibujo|etapas)' "$out/crowd-$renderer/main.log" | tail -16 || true
 done
 
 number=$((number + 1))

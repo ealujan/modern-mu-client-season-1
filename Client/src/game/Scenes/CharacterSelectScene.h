@@ -348,6 +348,9 @@ private:
     bool m_charactersPrepared = false;
     Input::DoubleClick m_doubleClick;
     std::vector<Character> m_characters;
+    // The SDL GPU spike (claude/spike-sdl-gpu): MURET_SPIKE_AUTOENTER enters without clicks.
+    bool m_spikeEntered = false;
+    int m_spikeSteps = 0;
     bool m_tookTheList = false;
     // From when the F3 02 (or the F3 01) was sent until its reply.
     bool m_waitingForTheDeletion = false;
