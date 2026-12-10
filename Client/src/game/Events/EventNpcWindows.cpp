@@ -18,6 +18,7 @@
 #include "Ui/GameHudContext.h"
 #include "Ui/GameUiContext.h"
 #include "Ui/GameWindowDrawing.h"
+#include "Ui/SpikeSwitch.h"
 #include "Kernel/OwnCharacterRecord.h"
 #include "Kernel/OwnInventory.h"
 #include "Kernel/WorldState.h"
@@ -211,6 +212,7 @@ Result DrawTheTitle(Ui::GameHudContext& context, std::size_t index, std::string_
     auto title = TextOf(context.texts, index, where);
     if (!title.HasValue())
         return Core::Unexpected(std::move(title).Error());
+    Ui::SpikeName("title");
     Ui::WindowDrawing::DrawInBox(context, WindowLeft + 0x23, WindowTop + 0xc, title.Value(), TitleBox);
     Ui::WindowDrawing::SelectFont(context, FontKind::Normal);
     context.hud.textColors = WhiteText;
@@ -224,6 +226,8 @@ Result DrawTheDevilSquareWindow(Ui::GameHudContext& context, EventsState& events
     context.world.GameUi().npcWindowX = WindowLeft;
     context.world.GameUi().npcWindowY = WindowTop;
     Render::SpriteBatch& sprites = context.sprites;
+    const Ui::WindowDrawing::SpikeScope spike(sprites, "devil-square", Ui::SpikeDevilSquareLayer, WindowLeft,
+                                              WindowTop);
     Ui::WindowDrawing::DrawTheWindowBack(sprites, WindowLeft, WindowTop);
     context.hud.textColors = DevilSquareColors;
     const float left = F32(static_cast<double>(WindowLeft) + ButtonLeft);
@@ -232,6 +236,7 @@ Result DrawTheDevilSquareWindow(Ui::GameHudContext& context, EventsState& events
     for (std::size_t square = 0; square < SquareCount; ++square)
     {
         sprites.SetColor(Hovered(context, left, top, SquareHeight) ? White : SquareColor);
+        Ui::SpikeName(std::format("button{}", square));
         Ui::WindowDrawing::Quad(sprites, ButtonSlot, left, top, ButtonWidth, SquareHeight, ButtonDu, 1.0f);
         // 0x5f5a3f..0x5f5b2a: the table's levels and, with the own record open, those of class 3 or 4.
         LevelRange levels = SquareLevels[square];
@@ -245,6 +250,7 @@ Result DrawTheDevilSquareWindow(Ui::GameHudContext& context, EventsState& events
             ButtonText(context, SquareText, OpenSquareText, static_cast<std::int32_t>(square) + 1, levels, "0x5f5c8a");
         if (!text.HasValue())
             return Core::Unexpected(std::move(text).Error());
+        Ui::SpikeName(std::format("button_text{}", square));
         Ui::WindowDrawing::DrawInBox(context, Truncate(left) + 0xc, Truncate(top) + 0xc, text.Value(), SquareBox);
         top = F32(static_cast<double>(top) + SquareStep);
     }
@@ -256,6 +262,7 @@ Result DrawTheDevilSquareWindow(Ui::GameHudContext& context, EventsState& events
         auto story = TextOf(context.texts, FirstSquareStory + line, "0x5f5dc2");
         if (!story.HasValue())
             return Core::Unexpected(std::move(story).Error());
+        Ui::SpikeName(std::format("story{}", line));
         Ui::WindowDrawing::DrawInBox(context, WindowLeft + 0x1e,
                                      WindowTop + 0x41 + static_cast<std::int32_t>(line) * 0x14, story.Value(),
                                      StoryBox);
@@ -270,6 +277,8 @@ Result DrawTheBloodCastleWindow(Ui::GameHudContext& context)
     context.world.GameUi().npcWindowX = WindowLeft;
     context.world.GameUi().npcWindowY = WindowTop;
     Render::SpriteBatch& sprites = context.sprites;
+    const Ui::WindowDrawing::SpikeScope spike(sprites, "blood-castle", Ui::SpikeBloodCastleLayer, WindowLeft,
+                                              WindowTop);
     Ui::WindowDrawing::DrawTheWindowBack(sprites, WindowLeft, WindowTop);
     context.hud.textColors = BloodCastleColors;
     const float left = F32(static_cast<double>(WindowLeft) + ButtonLeft);
@@ -292,11 +301,13 @@ Result DrawTheBloodCastleWindow(Ui::GameHudContext& context)
                                     : Hovered(context, left, top, BridgeHeight) ? White
                                                                                 : BridgeColor;
         sprites.SetColor(color);
+        Ui::SpikeName(std::format("button{}", bridge));
         Ui::WindowDrawing::Quad(sprites, ButtonSlot, left, top, ButtonWidth, BridgeHeight, ButtonDu, 1.0f);
         auto text =
             ButtonText(context, BridgeText, OpenBridgeText, static_cast<std::int32_t>(bridge) + 1, levels, "0x5f63e5");
         if (!text.HasValue())
             return Core::Unexpected(std::move(text).Error());
+        Ui::SpikeName(std::format("button_text{}", bridge));
         Ui::WindowDrawing::DrawInBox(context, Truncate(left) + 0xa, Truncate(top) + 0xc, text.Value(), TitleBox);
         top = F32(static_cast<double>(top) + BridgeStep);
     }
@@ -307,8 +318,11 @@ Result DrawTheBloodCastleWindow(Ui::GameHudContext& context)
         return Core::Unexpected(std::move(story).Error());
     const std::vector<std::string> lines = Ui::SplitIntoLines(story.Value(), StoryLines, StoryLineBytes);
     for (std::size_t line = 0; line < lines.size(); ++line)
+    {
+        Ui::SpikeName(std::format("story{}", line));
         Ui::WindowDrawing::DrawInBox(context, WindowLeft + 0x1e,
                                      WindowTop + 0x40 + static_cast<std::int32_t>(line) * 0x14, lines[line], StoryBox);
+    }
     sprites.SetBlend(Render::BlendMode::Opaque);
     return {};
 }

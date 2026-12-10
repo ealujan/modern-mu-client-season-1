@@ -1,0 +1,41 @@
+<rml>
+<head>
+    <title>blood-castle</title>
+    <link type="text/rcss" href="identical.rcss"/>
+</head>
+<!-- The Blood Castle window (0x5f5e01), on the right canvas from its corner (0x104, 0) as the ported drawing has it: the
+     seven bridge buttons from (25, 170) every 35 with their lines, the title and the story (832, in lines) from (30, 64). -->
+<body data-model="window">
+<div data-style-left="x" data-style-top="y">
+    <mu-img src="slot:0x104:opaque" uv="0 0 0.7421875 1" style="left: 0dp; top: 0dp; width: 190dp; height: 256dp;"></mu-img>
+    <mu-img src="slot:0x105:opaque" uv="0 0 0.7421875 0.69140625" style="left: 0dp; top: 256dp; width: 190dp; height: 177dp;"></mu-img>
+    <mu-img data-if="button0.shown" data-attr-src="button0.src" data-attr-tint="button0.tint" uv="0 0 0.83203125 1" style="left: 25dp; top: 170dp; width: 140dp; height: 30dp;"></mu-img>
+    <mu-text data-if="button_text0.shown" box="120" data-attr-text="button_text0.text" data-attr-font="button_text0.font" data-attr-text-color="button_text0.color" data-attr-background="button_text0.background" data-attr-tint="button_text0.tint" style="left: 35dp; top: 182dp;"></mu-text>
+    <mu-img data-if="button1.shown" data-attr-src="button1.src" data-attr-tint="button1.tint" uv="0 0 0.83203125 1" style="left: 25dp; top: 205dp; width: 140dp; height: 30dp;"></mu-img>
+    <mu-text data-if="button_text1.shown" box="120" data-attr-text="button_text1.text" data-attr-font="button_text1.font" data-attr-text-color="button_text1.color" data-attr-background="button_text1.background" data-attr-tint="button_text1.tint" style="left: 35dp; top: 217dp;"></mu-text>
+    <mu-img data-if="button2.shown" data-attr-src="button2.src" data-attr-tint="button2.tint" uv="0 0 0.83203125 1" style="left: 25dp; top: 240dp; width: 140dp; height: 30dp;"></mu-img>
+    <mu-text data-if="button_text2.shown" box="120" data-attr-text="button_text2.text" data-attr-font="button_text2.font" data-attr-text-color="button_text2.color" data-attr-background="button_text2.background" data-attr-tint="button_text2.tint" style="left: 35dp; top: 252dp;"></mu-text>
+    <mu-img data-if="button3.shown" data-attr-src="button3.src" data-attr-tint="button3.tint" uv="0 0 0.83203125 1" style="left: 25dp; top: 275dp; width: 140dp; height: 30dp;"></mu-img>
+    <mu-text data-if="button_text3.shown" box="120" data-attr-text="button_text3.text" data-attr-font="button_text3.font" data-attr-text-color="button_text3.color" data-attr-background="button_text3.background" data-attr-tint="button_text3.tint" style="left: 35dp; top: 287dp;"></mu-text>
+    <mu-img data-if="button4.shown" data-attr-src="button4.src" data-attr-tint="button4.tint" uv="0 0 0.83203125 1" style="left: 25dp; top: 310dp; width: 140dp; height: 30dp;"></mu-img>
+    <mu-text data-if="button_text4.shown" box="120" data-attr-text="button_text4.text" data-attr-font="button_text4.font" data-attr-text-color="button_text4.color" data-attr-background="button_text4.background" data-attr-tint="button_text4.tint" style="left: 35dp; top: 322dp;"></mu-text>
+    <mu-img data-if="button5.shown" data-attr-src="button5.src" data-attr-tint="button5.tint" uv="0 0 0.83203125 1" style="left: 25dp; top: 345dp; width: 140dp; height: 30dp;"></mu-img>
+    <mu-text data-if="button_text5.shown" box="120" data-attr-text="button_text5.text" data-attr-font="button_text5.font" data-attr-text-color="button_text5.color" data-attr-background="button_text5.background" data-attr-tint="button_text5.tint" style="left: 35dp; top: 357dp;"></mu-text>
+    <mu-img data-if="button6.shown" data-attr-src="button6.src" data-attr-tint="button6.tint" uv="0 0 0.83203125 1" style="left: 25dp; top: 380dp; width: 140dp; height: 30dp;"></mu-img>
+    <mu-text data-if="button_text6.shown" box="120" data-attr-text="button_text6.text" data-attr-font="button_text6.font" data-attr-text-color="button_text6.color" data-attr-background="button_text6.background" data-attr-tint="button_text6.tint" style="left: 35dp; top: 392dp;"></mu-text>
+    <mu-text data-if="title.shown" box="120" data-attr-text="title.text" data-attr-font="title.font" data-attr-text-color="title.color" data-attr-background="title.background" data-attr-tint="title.tint" style="left: 35dp; top: 12dp;"></mu-text>
+    <mu-text data-if="story0.shown" box="130" data-attr-text="story0.text" data-attr-font="story0.font" data-attr-text-color="story0.color" data-attr-background="story0.background" data-attr-tint="story0.tint" style="left: 30dp; top: 64dp;"></mu-text>
+    <mu-text data-if="story1.shown" box="130" data-attr-text="story1.text" data-attr-font="story1.font" data-attr-text-color="story1.color" data-attr-background="story1.background" data-attr-tint="story1.tint" style="left: 30dp; top: 84dp;"></mu-text>
+    <mu-text data-if="story2.shown" box="130" data-attr-text="story2.text" data-attr-font="story2.font" data-attr-text-color="story2.color" data-attr-background="story2.background" data-attr-tint="story2.tint" style="left: 30dp; top: 104dp;"></mu-text>
+    <mu-text data-if="story3.shown" box="130" data-attr-text="story3.text" data-attr-font="story3.font" data-attr-text-color="story3.color" data-attr-background="story3.background" data-attr-tint="story3.tint" style="left: 30dp; top: 124dp;"></mu-text>
+    <mu-text data-if="story4.shown" box="130" data-attr-text="story4.text" data-attr-font="story4.font" data-attr-text-color="story4.color" data-attr-background="story4.background" data-attr-tint="story4.tint" style="left: 30dp; top: 144dp;"></mu-text>
+    <mu-text data-if="story5.shown" box="130" data-attr-text="story5.text" data-attr-font="story5.font" data-attr-text-color="story5.color" data-attr-background="story5.background" data-attr-tint="story5.tint" style="left: 30dp; top: 164dp;"></mu-text>
+    <mu-text data-if="story6.shown" box="130" data-attr-text="story6.text" data-attr-font="story6.font" data-attr-text-color="story6.color" data-attr-background="story6.background" data-attr-tint="story6.tint" style="left: 30dp; top: 184dp;"></mu-text>
+</div>
+<div data-for="h : helps">
+    <mu-rect data-for="r : h.rects" data-style-left="r.left" data-style-top="r.top" data-style-width="r.width"
+             data-style-height="r.height" data-attr-color="r.color"></mu-rect>
+    <mu-text font="normal" mode="alpha-notest" data-style-left="h.x" data-style-top="h.y" data-attr-text="h.text"></mu-text>
+</div>
+</body>
+</rml>

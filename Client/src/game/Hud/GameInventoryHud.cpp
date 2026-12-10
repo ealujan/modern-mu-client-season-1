@@ -1361,6 +1361,7 @@ Core::Expected<void, std::string> DrawShopText(Ui::GameHudContext& context, std:
     auto text = TextOf(context, index, where);
     if (!text.HasValue())
         return Core::Unexpected(text.Error());
+    Ui::SpikeName(std::format("line{}", y - context.world.PersonalShop().windowY));
     Ui::WindowDrawing::DrawText(context, x, y, text.Value());
     return {};
 }
@@ -1390,11 +1391,28 @@ Core::Expected<void, std::string> DrawTheShopStatus(Ui::GameHudContext& context,
         static_cast<std::uint32_t>(Render::Text::FontStepFor(Render::ScreenLayout::For(sprites.PixelScreen())));
     // 0x5f3148..0x5f314e: the step times 640, DIV by the width.
     const auto height = static_cast<std::int32_t>(Render::ReferenceFromPixelsX(step, sprites.Screen())) + StatusGap;
-    sprites.ColorQuad(static_cast<float>(x + StatusLeft), static_cast<float>(y + StatusTop), StatusWidth,
-                      static_cast<float>(height));
+    if (Ui::SpikeRecording() != nullptr)
+    {
+        // Spike: the strip's height and color go to the document.
+        Ui::SpikeValue("status_height", std::format("{}dp", height));
+        const Color strip = open ? OpenStatusColor : ClosedStatusColor;
+        std::array<char, 96> color{};
+        std::snprintf(color.data(), color.size(), "%.9g %.9g %.9g %.9g", static_cast<double>(strip.red),
+                      static_cast<double>(strip.green), static_cast<double>(strip.blue),
+                      static_cast<double>(strip.alpha));
+        Ui::SpikeValue("status_color", color.data());
+        const BlendMode blend = sprites.Blend();
+        Ui::SpikeValue("status_mode", blend == BlendMode::Opaque     ? "opaque"
+                                      : blend == BlendMode::Additive ? "additive"
+                                                                     : "alpha");
+    }
+    else
+        sprites.ColorQuad(static_cast<float>(x + StatusLeft), static_cast<float>(y + StatusTop), StatusWidth,
+                          static_cast<float>(height));
     sprites.SetColor(White);
     sprites.SetBlend(BlendMode::Alpha);
     context.hud.textColors = TextColors{.text = open ? OpenStatusText : ClosedStatusText};
+    Ui::SpikeName("status");
     if (auto status = DrawShopBoxText(context, x + StatusLeft, y + StatusTextTop, open ? ShopOpenText : ShopClosedText,
                                       StatusBox, "0x5f322b");
         !status.HasValue())
@@ -1411,6 +1429,7 @@ Core::Expected<void, std::string> DrawTheShopName(Ui::GameHudContext& context, s
                                                   const Kernel::PersonalShopState& shops)
 {
     Render::SpriteBatch& sprites = context.sprites;
+    Ui::SpikeName("name_back");
     Quad(sprites, MoneyBoxSlot, F32(static_cast<double>(x) + ShopNameBoxLeft),
          F32(static_cast<double>(y) + ShopNameBoxTop), 150.0f, 24.0f, 0.8828125f, 0.5625f);
     sprites.SetBlend(BlendMode::Alpha);
@@ -1421,6 +1440,7 @@ Core::Expected<void, std::string> DrawTheShopName(Ui::GameHudContext& context, s
     std::string_view name = placeholder.Value();
     if (!shops.ownTitle.empty() || shops.mode == Kernel::OtherShopView)
         name = shops.ownTitle;
+    Ui::SpikeName("name");
     Ui::WindowDrawing::DrawInBox(context, x + ShopNameLeft, y + ShopNameTop, name, StatusBox);
     sprites.SetBlend(BlendMode::Opaque);
     return {};
@@ -1434,16 +1454,20 @@ Core::Expected<void, std::string> DrawTheShopButtons(Ui::GameHudContext& context
     Render::SpriteBatch& sprites = context.sprites;
     context.hud.textColors = TextColors{.text = ButtonTextColor};
     const auto top = static_cast<float>(y + ButtonTop);
+    Ui::SpikeName("open_button");
     Quad(sprites, TextButtonSlot, static_cast<float>(x + OpenButtonLeft), top, TextButtonWidth, TextButtonHeight,
          TextButtonDu, TextButtonDv);
     const std::int32_t textTop = y + ButtonTop + ButtonTextDown;
+    Ui::SpikeName("open_text");
     if (auto first = DrawShopBoxText(context, x + OpenButtonLeft + ButtonTextRight, textTop,
                                      open ? ShopApplyText : ShopOpenButtonText, ButtonBox, "0x5f3470");
         !first.HasValue())
         return first;
+    Ui::SpikeName("close_button");
     Quad(sprites, TextButtonSlot, static_cast<float>(x + CloseButtonLeft), top, TextButtonWidth, TextButtonHeight,
          TextButtonDu, TextButtonDv);
     context.hud.textColors.text = open ? ButtonTextColor : DisabledButtonColor;
+    Ui::SpikeName("close_text");
     return DrawShopBoxText(context, x + CloseButtonLeft + ButtonTextRight, textTop, ShopCloseButtonText, ButtonBox,
                            "0x5f34f6");
 }
@@ -1492,6 +1516,7 @@ Core::Expected<void, std::string> DrawThePersonalShopWindow(Ui::GameHudContext& 
     shops.windowY = ShopWindowY;
     const std::int32_t x = shops.windowX;
     const std::int32_t y = shops.windowY;
+    const Ui::WindowDrawing::SpikeScope spike(sprites, "personal-shop", Ui::SpikePersonalShopLayer, x, y);
     // 0x5f307e..0x5f30f9: 0x5ee220(x, y, 0), in white, the bold font and the title centered at 120 · W / 640.
     DrawTheWindowBack(sprites, x, y);
     sprites.SetColor(White);
@@ -1500,6 +1525,7 @@ Core::Expected<void, std::string> DrawThePersonalShopWindow(Ui::GameHudContext& 
     auto title = TextOf(context, ShopTitleText, "0x5f30f9");
     if (!title.HasValue())
         return Core::Unexpected(title.Error());
+    Ui::SpikeName("title");
     Ui::WindowDrawing::DrawTitle(context, x + 0x23, y + 0xc, title.Value());
     const bool own = shops.mode == Kernel::OwnShopView;
     const bool open = shops.ownOpen != 0;

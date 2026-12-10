@@ -546,6 +546,26 @@ constexpr std::array<std::string_view, 12> ChaosLines{"title",   "title_plain", 
                                                       "line240", "line255",     "line270", "potion_line"};
 constexpr std::array<std::string_view, 2> ChaosQuads{"mix", "mix_pressed"};
 
+// The Devil Square (0x5f5916) and Blood Castle (0x5f5e01) windows' names.
+constexpr std::array<std::string_view, 13> DevilSquareLines{
+    "title",        "button_text0", "button_text1", "button_text2", "button_text3", "button_text4", "button_text5",
+    "story0",       "story1",       "story2",       "story3",       "story4",       "story5"};
+constexpr std::array<std::string_view, 6> DevilSquareQuads{"button0", "button1", "button2",
+                                                           "button3", "button4", "button5"};
+constexpr std::array<std::string_view, 15> BloodCastleLines{
+    "title",        "button_text0", "button_text1", "button_text2", "button_text3", "button_text4",
+    "button_text5", "button_text6", "story0",       "story1",       "story2",       "story3",
+    "story4",       "story5",       "story6"};
+constexpr std::array<std::string_view, 7> BloodCastleQuads{"button0", "button1", "button2", "button3",
+                                                           "button4", "button5", "button6"};
+
+// The personal shop's (0x5f3030) names: its lines by their top.
+constexpr std::array<std::string_view, 13> PersonalShopLines{
+    "title",   "status",  "name",    "open_text", "close_text", "line230", "line245",
+    "line260", "line275", "line290", "line305",   "line330",    "line345"};
+constexpr std::array<std::string_view, 3> PersonalShopQuads{"name_back", "open_button", "close_button"};
+constexpr std::array<std::string_view, 3> PersonalShopValues{"status_height", "status_color", "status_mode"};
+
 // The pieces the spike can draw, each its own documents and data model.
 enum class Piece : std::uint8_t
 {
@@ -567,7 +587,7 @@ struct LayerSpec
     std::span<const std::string_view> values{};
 };
 
-constexpr std::array<LayerSpec, 14> Layers{{
+constexpr std::array<LayerSpec, 17> Layers{{
     {"bar-under", Piece::Bar, Render::Canvas::Center},
     {"bar-middle", Piece::Bar, Render::Canvas::Center},
     {"bar-over", Piece::Bar, Render::Canvas::Center},
@@ -582,7 +602,12 @@ constexpr std::array<LayerSpec, 14> Layers{{
     {"vault", Piece::Window, Render::Canvas::Right, VaultLines, VaultQuads},
     {"trade", Piece::Window, Render::Canvas::Right, TradeLines, TradeQuads, TradeValues},
     {"chaos", Piece::Window, Render::Canvas::Right, ChaosLines, ChaosQuads},
+    {"devil-square", Piece::Window, Render::Canvas::Right, DevilSquareLines, DevilSquareQuads},
+    {"blood-castle", Piece::Window, Render::Canvas::Right, BloodCastleLines, BloodCastleQuads},
+    {"personal-shop", Piece::Window, Render::Canvas::Right, PersonalShopLines, PersonalShopQuads, PersonalShopValues},
 }};
+static_assert(Layers[Ui::SpikePersonalShopLayer - 1].document == "personal-shop", "the shop draws at its marker");
+static_assert(Layers[Ui::SpikeBloodCastleLayer - 1].document == "blood-castle", "Blood Castle draws at its marker");
 static_assert(Layers[Ui::SpikeChaosLayer - 1].document == "chaos", "the chaos box draws at its marker");
 static_assert(Layers[Ui::SpikeTradeLayer - 1].document == "trade", "the trade draws at its marker");
 static_assert(Layers[Ui::SpikeShopLayer - 1].document == "shop", "the shop draws at its marker");
