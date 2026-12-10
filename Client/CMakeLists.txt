@@ -149,6 +149,9 @@ file(GLOB_RECURSE gpu_sources CONFIGURE_DEPENDS "${engine_dir}/Render/Gpu/*.cpp"
 file(GLOB_RECURSE gpu_headers CONFIGURE_DEPENDS "${engine_dir}/Render/Gpu/*.h")
 mu_add_library(Gpu SOURCES ${gpu_sources} HEADERS ${gpu_headers} LINK Engine SDL3::Headers)
 target_link_libraries(Gpu PRIVATE SDL3::SDL3)
+if(MURET_COMPILE_SHADERS)
+    mu_add_gpu_shader_targets(SCRIPT "${CMAKE_CURRENT_SOURCE_DIR}/tools/shaders/compile_gpu_shaders.py")
+endif()
 
 # Audio: the SDL3_mixer backend of the sound's contracts, which stay in Engine. It opens SDL's audio itself and
 # does not need the window.
