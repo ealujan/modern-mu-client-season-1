@@ -235,7 +235,7 @@ TEST(LoginWindowTest, FocusOnThePasswordReplacesTheRejectedOne)
 
     window.Open();
     window.FocusOn(LoginFocus::Password);
-    EXPECT_EQ(window.Password().Value(), "pass0002");
+    EXPECT_EQ(window.Password().Size(), 0u);
     TypeText(input, "pass0003");
     StepOnce(window, input);
 
@@ -522,17 +522,20 @@ TEST(LoginWindowTest, EnterWithAnEmptyFieldDoesNotSubmit)
     EXPECT_TRUE(noPassword->credentials.password.empty());
 }
 
-// 0x641bf0 only reads the EDITs: both stay as they were for the next show.
-TEST(LoginWindowTest, SubmittingKeepsBothFields)
+// 0x641bf0 only reads the EDITs and the account stays for the next show; the password does not (ADR 0033): the request
+// has it, and the field is empty.
+TEST(LoginWindowTest, SubmittingEmptiesThePasswordAndKeepsTheAccount)
 {
     LoginWindow window(LabSizes(), nullptr);
     window.Open();
     InputState input;
     TypeBoth(window, input);
     TapKey(input, Key::Enter);
-    ASSERT_TRUE(StepOnce(window, input).has_value());
+    const std::optional<LoginRequest> request = StepOnce(window, input);
 
-    EXPECT_EQ(window.Password().Value(), "pass0002");
+    ASSERT_TRUE(request.has_value());
+    EXPECT_EQ(request->credentials.password, "pass0002");
+    EXPECT_EQ(window.Password().Size(), 0u);
     EXPECT_EQ(window.Account().Value(), "user0001");
 }
 

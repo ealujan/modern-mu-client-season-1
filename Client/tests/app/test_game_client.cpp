@@ -7,9 +7,11 @@
 #include "Core/LocalTime.h"
 #include "Core/Log.h"
 #include "Core/PixelSize.h"
+#include "Diagnostics/CrashReporter.h"
 #include "Input/InputState.h"
 #include "Input/Key.h"
 #include "Kernel/LoopTiming.h"
+#include "Kernel/SceneId.h"
 #include "Kernel/StepTime.h"
 #include "Kernel/WorldState.h"
 #include "Tables/GameData.h"
@@ -265,6 +267,43 @@ TEST_F(GameClientTest, AHeldFrameWithTheScreenshotRequestedIsReadWithoutThePrese
     RunFrame(client);
     EXPECT_FALSE(client.Exit().has_value());
     EXPECT_EQ(m_screenReader.reads, 1);
+}
+
+// Whether a crash may be uploaded follows the scene: not in the login, and again once the scene after it is made.
+TEST_F(GameClientTest, SendingFollowsTheScene)
+{
+    class RecordingReporter final : public Diagnostics::ICrashReporter
+    {
+    public:
+        void AllowSending(bool allowed) override
+        {
+            calls.push_back(allowed);
+        }
+
+        std::vector<bool> calls;
+    };
+    RecordingReporter reporter;
+    GameClient client(*m_data, m_devices,
+                      GameClientOptions{.dataRoot = m_dataRoot,
+                                        .version = "0.0.0",
+                                        .crtSeed = 1,
+                                        .loginSeed = [] { return std::uint32_t{1}; },
+                                        .crashReporter = &reporter},
+                      std::nullopt);
+    ASSERT_TRUE(client.Start().HasValue());
+    EXPECT_EQ(reporter.calls, (std::vector<bool>{true}));
+
+    for (int frame = 0; frame < 200 && client.CurrentScene() != Kernel::SceneId::Login; ++frame)
+    {
+        RunFrame(client);
+    }
+    ASSERT_EQ(client.CurrentScene(), Kernel::SceneId::Login);
+    EXPECT_EQ(reporter.calls, (std::vector<bool>{true, false}));
+
+    client.World().OrderedScene() = Kernel::SceneId::CharacterSelect;
+    RunFrame(client);
+
+    EXPECT_EQ(reporter.calls, (std::vector<bool>{true, false, true}));
 }
 
 // 0x4b32be: a map the original does not survive sends WM_DESTROY in the middle of the frame (0x5f91bb, Q-C180), which

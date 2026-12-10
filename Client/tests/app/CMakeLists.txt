@@ -18,3 +18,7 @@ if(MU_XOR_REMAP)
 else()
     target_compile_definitions(test_make_obfuscation PRIVATE MU_TEST_INBOUND_MASK=0x00)
 endif()
+
+# The reports' death tests start the Crashpad handler vcpkg installed.
+target_link_libraries(test_crash_reports PRIVATE CrashReports)
+target_compile_definitions(test_crash_reports PRIVATE MU_CRASHPAD_HANDLER_DIR="${MU_CRASHPAD_HANDLER_DIR}")

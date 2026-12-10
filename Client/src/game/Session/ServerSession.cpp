@@ -274,9 +274,9 @@ void ServerSession::AwaitCredentialsAgain()
     }
 }
 
-void ServerSession::SubmitCredentials(const FrontEnd::Credentials& credentials)
+void ServerSession::SubmitCredentials(FrontEnd::Credentials&& credentials)
 {
-    FrontEnd::Out::SubmitCredentials(credentials, m_flow, *this);
+    FrontEnd::Out::SubmitCredentials(std::move(credentials), m_flow, *this);
 }
 
 std::optional<FrontEnd::SessionFailure> ServerSession::Failure() const

@@ -1000,8 +1000,8 @@ TEST(LoginSceneSessionTest, AnEmptyPasswordShowsItsNotice)
 }
 
 // A login rejected with 0: notice 0x15 (text 407); its OK opens the account again with the focus on the password
-// (0x6435d0), and both EDITs still have what was typed: the password, selected whole (0x469370), is replaced by what
-// is typed next.
+// (0x6435d0) with the account still typed in: the password was taken out of its field when the login went out
+// (ADR 0033), so what is typed next fills an empty field.
 TEST(LoginSceneSessionTest, ARejectedLoginShowsItsNotice)
 {
     Harness tested;
@@ -1030,12 +1030,44 @@ TEST(LoginSceneSessionTest, ARejectedLoginShowsItsNotice)
     EXPECT_EQ(Harness::QuadsOf(events, NoticeBoxSlot), 0u);
     EXPECT_EQ(Harness::QuadsOf(events, LoginBackgroundSlot), 1u);
     EXPECT_TRUE(Harness::Drew(events, Account));
-    EXPECT_TRUE(Harness::Drew(events, "********"));
+    EXPECT_FALSE(Harness::Drew(events, "********"));
 
     tested.Type(Password);
     tested.Tap(Key::Enter);
     EXPECT_EQ(tested.session.State(), SessionState::WaitingLoginResult);
     EXPECT_EQ(tested.GameServerReads().packets.size(), 5u);
+}
+
+// What the login holds of the password is wiped once the request is written: the window's field is empty (the
+// reopened window sends no login without a new password), and so are the credentials the session took.
+TEST(LoginSceneSessionTest, TheLoginRequestWipesThePassword)
+{
+    Harness tested;
+    ASSERT_NO_FATAL_FAILURE(tested.ReachTheLogin());
+    tested.TypeTheCredentials();
+    tested.socket.reads = {LoginResult(0)};
+    tested.Step();
+    tested.Tap(Key::Enter);
+    ASSERT_EQ(tested.session.State(), SessionState::WaitingCredentials);
+    const std::size_t packetsBefore = tested.GameServerReads().packets.size();
+
+    tested.Tap(Key::Enter);
+
+    EXPECT_TRUE(Harness::Drew(tested.Frame(), EmptyPasswordText));
+    EXPECT_EQ(tested.GameServerReads().packets.size(), packetsBefore);
+}
+
+TEST(LoginSceneSessionTest, TheSessionWipesThePasswordItSends)
+{
+    Harness tested;
+    ASSERT_NO_FATAL_FAILURE(tested.ReachTheLogin());
+    ASSERT_EQ(tested.session.State(), SessionState::WaitingCredentials);
+    Credentials credentials{std::string(Account), std::string(Password)};
+
+    tested.session.SubmitCredentials(std::move(credentials));
+
+    EXPECT_TRUE(credentials.password.empty());
+    EXPECT_EQ(credentials.account, Account);
 }
 
 // The typed text, only with the account on top: not with the list, nor with a notice covering it, nor after sending.

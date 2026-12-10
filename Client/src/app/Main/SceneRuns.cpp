@@ -12,6 +12,7 @@
 #include "Audio/Sdl/SdlAudio.h"
 #include "Core/IClock.h"
 #include "Core/Log.h"
+#include "Diagnostics/CrashReporter.h"
 #include "Input/InputState.h"
 #include "Main/AudioDevice.h"
 #include "Main/HostDevices.h"
@@ -49,7 +50,7 @@ namespace Client::Main
 {
 namespace
 {
-App::GameClientOptions OptionsOf(const App::ClientConfig& config)
+App::GameClientOptions OptionsOf(const App::ClientConfig& config, Diagnostics::ICrashReporter* crashReporter)
 {
     return App::GameClientOptions{.dataRoot = *config.dataPath,
                                   .version = App::LoginVersionOf(App::MainExeFileVersion),
@@ -58,7 +59,8 @@ App::GameClientOptions OptionsOf(const App::ClientConfig& config)
                                   .music = config.musicOnOff,
                                   .crtSeed = static_cast<std::uint32_t>(std::time(nullptr)),
                                   .loginSeed = [] { return static_cast<std::uint32_t>(std::random_device{}()); },
-                                  .screenshotFolder = {}};
+                                  .screenshotFolder = {},
+                                  .crashReporter = crashReporter};
 }
 
 // The game's second --stats line: per presented frame, the draw (Render, with the swap) and the swap's share, and what
@@ -156,7 +158,7 @@ void Present(Platform::Sdl::Window& window, const Scenes::TestScene::Color& colo
 } // namespace
 
 int RunScenes(const App::Startup& startup, const App::SceneStartup& scenes, Platform::Sdl::Window& window,
-              Core::IClock& clock, Core::Log& log)
+              Core::IClock& clock, Core::Log& log, Diagnostics::ICrashReporter* crashReporter)
 {
     Render::Gl::TextureTable textures(window.Gl());
     DrawCostMeter cost;
@@ -201,7 +203,7 @@ int RunScenes(const App::Startup& startup, const App::SceneStartup& scenes, Plat
                                                   .music = audio.get(),
                                                   .clipboard = &clipboard,
                                                   .stageProfile = startup.commandLine.stats ? &cost.Stages() : nullptr},
-                           OptionsOf(startup.config), std::move(server));
+                           OptionsOf(startup.config, crashReporter), std::move(server));
     // The game draws the cursor: the system one is hidden over the window (0x4ba238). If SDL cannot hide it, both show.
     if (const auto hidden = window.HideSystemCursor(); !hidden.HasValue())
     {

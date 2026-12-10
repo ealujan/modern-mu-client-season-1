@@ -49,6 +49,11 @@
 #include <optional>
 #include <string>
 
+namespace Client::Diagnostics
+{
+class ICrashReporter;
+} // namespace Client::Diagnostics
+
 namespace Client::Audio
 {
 class IMusicStream;
@@ -122,6 +127,9 @@ struct GameClientOptions
     std::function<std::uint32_t()> loginSeed{};
     // Empty: the working directory, as the bare file name of 0x63b150's fopen.
     std::filesystem::path screenshotFolder{};
+    // Told, each time a scene is made, whether a crash may be uploaded: not in the login, where the password is typed.
+    // nullptr: no crash reports. It outlives the client.
+    Diagnostics::ICrashReporter* crashReporter = nullptr;
 };
 
 enum class GameExitKind : std::uint8_t

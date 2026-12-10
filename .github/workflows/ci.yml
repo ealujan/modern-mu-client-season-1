@@ -570,6 +570,17 @@ jobs:
         if: steps.scope.outputs.build == 'true' && matrix.kind == 'build'
         run: ctest --preset ${{ matrix.test-preset }} --parallel ${{ env.MU_CI_JOBS }}
 
+      # The handler starts from bin/, where Main looks for it: on Windows its DLLs (z.dll) must sit beside it, on
+      # Linux it needs its execute bits. Nothing else runs it from there: the death tests start Client/crashpad's.
+      - name: The crash handler starts from bin (Windows and Linux)
+        if: steps.scope.outputs.build == 'true' && matrix.kind == 'build'
+        shell: bash
+        run: |
+          set -euo pipefail
+          handler=build/${{ matrix.configure-preset }}/bin/crashpad_handler
+          if [ "$RUNNER_OS" = Windows ]; then handler="$handler.exe"; fi
+          "$handler" --version
+
       # Main and the tests come from "Compilar". Zero selected tests also fails the job, so a
       # move or a rename of these tests cannot turn the check off. The rounded math runs here too:
       # the optimizer must not change its bits. MakeObfuscationTest checks the factory without the layer.

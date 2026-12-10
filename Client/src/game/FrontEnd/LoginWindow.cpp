@@ -326,9 +326,12 @@ LoginRequest LoginWindow::Send()
     {
         return LoginRequest{.kind = LoginRequest::Kind::EmptyPassword, .credentials = {}};
     }
-    return LoginRequest{.kind = LoginRequest::Kind::Submit,
-                        .credentials = FrontEnd::Credentials{std::string(m_account.text.Value()),
-                                                             std::string(m_password.text.Value())}};
+    LoginRequest request{.kind = LoginRequest::Kind::Submit,
+                         .credentials = FrontEnd::Credentials{std::string(m_account.text.Value()),
+                                                              std::string(m_password.text.Value())}};
+    // The request holds the password now: the field does not keep a second copy for a crash report to find.
+    m_password.text.Clear();
+    return request;
 }
 
 LoginRequest LoginWindow::Cancel()

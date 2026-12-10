@@ -257,7 +257,8 @@ public:
     // In WaitingCredentials, sends the login with `credentials` and the clock's tick now (0x641bf0). With ones that do
     // not fit, Failed (CredentialsTooLong). In another state, a warning without them, and nothing. If the GS already
     // closed and its Closed is pending, neither the state nor the previous result changes. It does not keep them.
-    void SubmitCredentials(const FrontEnd::Credentials& credentials);
+    // The password of `credentials` is wiped before it returns, whatever happened.
+    void SubmitCredentials(FrontEnd::Credentials&& credentials);
 
     // What an F1 03, 04, 05 or 12 left in [0x57678c0] (0x0b..0x0d and 0x3e..0x47), until the next write of the state:
     // with it the login does not go out (0x641caf), the login does not move on to the selection (0x634daf) and the

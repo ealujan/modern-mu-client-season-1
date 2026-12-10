@@ -1,6 +1,7 @@
 #include "FrontEnd/Out/SessionRequests.h"
 
 #include "Core/Log.h"
+#include "Core/Wipe.h"
 #include "FrontEnd/Credentials.h"
 #include "FrontEnd/ISessionLink.h"
 #include "FrontEnd/LoginFlow.h"
@@ -41,9 +42,11 @@ void ChooseServer(std::uint16_t code, LoginFlow& flow, ISessionLink& session)
     session.SetState(FrontEnd::SessionState::WaitingServerAddress);
 }
 
+namespace
+{
 // The tick is GetTickCount's in the original (0x641bf0): the loop clock's now. Neither the account nor the password
 // goes to the log, even when they do not fit.
-void SubmitCredentials(const Credentials& credentials, LoginFlow& flow, ISessionLink& session)
+void SendTheLogin(const Credentials& credentials, LoginFlow& flow, ISessionLink& session)
 {
     if (session.State() != FrontEnd::SessionState::WaitingCredentials)
     {
@@ -82,6 +85,14 @@ void SubmitCredentials(const Credentials& credentials, LoginFlow& flow, ISession
     flow.account = credentials.account;
     session.Send(std::move(login).Value());
     session.SetState(FrontEnd::SessionState::WaitingLoginResult);
+}
+} // namespace
+
+// The password is wiped on every way out, so no copy of it outlives the request.
+void SubmitCredentials(Credentials&& credentials, LoginFlow& flow, ISessionLink& session)
+{
+    SendTheLogin(credentials, flow, session);
+    Core::Wipe(credentials.password);
 }
 
 // 0x634c60 moves to scene 4 and sends the F3 00 in the same step (0x634dce, 0x634e0e): the selection scene calls it on
