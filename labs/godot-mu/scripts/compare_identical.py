@@ -7,7 +7,10 @@ the RmlUi one inside the bar's rectangle of the center canvas (reference rows 38
 writes, per size, the three crops (ported, RmlUi, the difference times 8 with the left-out pixels in blue) and a 4x zoom
 of the left end.
 
-    python3 -I compare_identical.py <capture folder> <output folder>
+    python3 -I compare_identical.py <capture folder> <output folder> [--still]
+
+With --still (captures made with STILL=1: the world black, no help banner) nothing is left out but what moved, which
+should be nothing, and the third strip says only that black is equal.
 """
 
 from __future__ import annotations
@@ -40,7 +43,7 @@ def load(folder: Path, name: str) -> np.ndarray:
     return np.asarray(Image.open(folder / f"{name}.png").convert("RGB")).astype(np.int16)
 
 
-def compare(folder: Path, out: Path, size: str) -> None:
+def compare(folder: Path, out: Path, size: str, still: bool) -> None:
     ported_a, ported_b = load(folder, f"ported-{size}-a"), load(folder, f"ported-{size}-b")
     rmlui_a, rmlui_b = load(folder, f"rmlui-{size}-a"), load(folder, f"rmlui-{size}-b")
     height, width = ported_a.shape[:2]
@@ -52,7 +55,8 @@ def compare(folder: Path, out: Path, size: str) -> None:
     moving = (np.abs(ported_a - ported_b).max(axis=2) > 0) | (np.abs(rmlui_a - rmlui_b).max(axis=2) > 0)
     moving = moving[region]
     banner = np.zeros_like(moving)
-    banner[max(0, top + int(BANNER_TOP * scale) - y0) : top + int(np.ceil(BANNER_BOTTOM * scale)) - y0, :] = True
+    if not still:
+        banner[max(0, top + int(BANNER_TOP * scale) - y0) : top + int(np.ceil(BANNER_BOTTOM * scale)) - y0, :] = True
     moving = moving | banner
     delta = np.abs(ported_a - rmlui_a)[region].max(axis=2)
     kept = ~moving
@@ -62,7 +66,7 @@ def compare(folder: Path, out: Path, size: str) -> None:
     worst = int(delta[kept].max()) if total else 0
     big = int(((delta > 16) & kept).sum())
     print(
-        f"{size}: bar {x1 - x0}x{y1 - y0} px, {int(moving.sum())} left out (the world moved, the help banner), {total} compared: "
+        f"{size}: bar {x1 - x0}x{y1 - y0} px, {int(moving.sum())} left out (moved by themselves{"" if still else ", the help banner"}), {total} compared: "
         f"{equal} equal ({100.0 * equal / max(total, 1):.2f} %), {close} within 2 levels "
         f"({100.0 * close / max(total, 1):.2f} %), {big} off by more than 16, the worst {worst}"
     )
@@ -73,7 +77,11 @@ def compare(folder: Path, out: Path, size: str) -> None:
     diff_rgb[moving & ~banner] = (40, 60, 140)
     diff_rgb[banner] = (90, 60, 20)
     gap = 28
-    labels = ("Actual (main)", "RmlUi", "Diferencia x8 (azul: el mundo se movió; marrón: el cartel de ayuda)")
+    labels = (
+        "Actual (main)",
+        "RmlUi",
+        "Diferencia x8: negro = igual" if still else "Diferencia x8 (azul: el mundo se movió; marrón: el cartel de ayuda)",
+    )
     font = ImageFont.truetype(LABEL_FONT, 16) if Path(LABEL_FONT).exists() else ImageFont.load_default()
     sheet = Image.new("RGB", (x1 - x0, 3 * (y1 - y0) + 3 * gap), (20, 20, 20))
     draw = ImageDraw.Draw(sheet)
@@ -95,9 +103,10 @@ def compare(folder: Path, out: Path, size: str) -> None:
 
 def main() -> None:
     folder, out = Path(sys.argv[1]), Path(sys.argv[2])
+    still = "--still" in sys.argv[3:]
     sizes = sorted({p.name.split("-")[1] for p in folder.glob("ported-*-a.png")})
     for size in sizes:
-        compare(folder, out, size)
+        compare(folder, out, size, still)
 
 
 if __name__ == "__main__":

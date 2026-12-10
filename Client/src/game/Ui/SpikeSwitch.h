@@ -62,6 +62,15 @@ inline constexpr std::uint8_t SpikeBarOver = 3;
 // inlines), and SceneRuns, in main, would read a copy the ported windows never set.
 [[nodiscard]] GAME_API SpikeSeen& SpikeSeenNow();
 
+// MURET_SPIKE_STILL (the comparison's captures): the world under the 2D painted black and the help banner, whose
+// message rand() picks at a moment that depends on the frame count, left out, so nothing but the interface changes a
+// pixel.
+[[nodiscard]] inline bool SpikeStill()
+{
+    static const bool still = std::getenv("MURET_SPIKE_STILL") != nullptr;
+    return still;
+}
+
 [[nodiscard]] inline bool SpikeShows(std::string_view document)
 {
     static const std::string list = []

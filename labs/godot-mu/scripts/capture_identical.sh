@@ -26,6 +26,8 @@ catalog="${CATALOG:-}"
 # windows); DRAGONS: the [Video] BarDragons option (auto, shown or hidden).
 keys_pressed="${KEYS:-}"
 dragons="${DRAGONS:-auto}"
+# STILL (non-empty): MURET_SPIKE_STILL, the world painted black and no help banner, so only the interface can differ.
+still="${STILL:-}"
 start_x="${START_X:-133}"
 start_y="${START_Y:-127}"
 
@@ -66,6 +68,7 @@ run() { # mode (ported|rmlui), width, height, number
     printf '[Video]\nFontFile = "%s"\nBarDragons = %s\n' "$font" "$dragons" > "$log/client.ini"
     local spike=()
     [ "$mode" = rmlui ] && spike=(MURET_SPIKE_RMLUI=bar "MURET_SPIKE_DIR=$spike_dir")
+    [ -n "$still" ] && spike+=(MURET_SPIKE_STILL=1)
     env "${spike[@]}" MURET_SPIKE_SEED=1234 MURET_SPIKE_AUTOENTER="$enter_steps" MU_CLIENT_ACCOUNT=muret MU_CLIENT_PASSWORD=muret \
         "$bin/main" --config "$log/client.ini" --data "$data" --host 127.0.0.1 --port "$port" --auto-login \
         --resolution "${width}x${height}" --stats > "$log/main.log" 2>&1 &

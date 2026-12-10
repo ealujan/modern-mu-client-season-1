@@ -1891,14 +1891,16 @@ Core::Expected<void, std::string> DrawTheDuelSlidesClockAndLog(Frame& frame)
     // 15. 0x46b090: the Slide.bmd banner ([0x5763528]), over the bar, as wide as it.
     std::optional<Ui::HudCanvasScope> canvas;
     canvas.emplace(context, Canvas::Center);
-    if (auto slides = Ui::DrawTheSlides(hud.slides, Ui::SlideDrawContext{.sprites = context.sprites,
-                                                                         .text = context.text,
-                                                                         .dcFont = hud.dcFont,
-                                                                         .textColors = hud.textColors,
-                                                                         .mouseX = context.mouse.x,
-                                                                         .mouseY = context.mouse.y,
-                                                                         .slidesOn = states.chat.slidesOn,
-                                                                         .time = &world.Time()});
+    if (auto slides = Ui::SpikeStill()
+                          ? Core::Expected<void, std::string>{}
+                          : Ui::DrawTheSlides(hud.slides, Ui::SlideDrawContext{.sprites = context.sprites,
+                                                                               .text = context.text,
+                                                                               .dcFont = hud.dcFont,
+                                                                               .textColors = hud.textColors,
+                                                                               .mouseX = context.mouse.x,
+                                                                               .mouseY = context.mouse.y,
+                                                                               .slidesOn = states.chat.slidesOn,
+                                                                               .time = &world.Time()});
         !slides.HasValue())
         return slides;
     // 16. 0x413ca0.
@@ -1936,6 +1938,17 @@ Core::Expected<void, std::string> DrawTheHud(Ui::GameHudContext& context, const 
     Frame frame{
         .context = context, .states = states, .own = world.OwnCharacter(), .hero = world.Hero(), .panels = panels};
     context.hud.textColors.text = Render::PackedColor{0xffffffffu};
+    if (Ui::SpikeStill())
+    {
+        // Spike: the world painted over in black before the 2D, for the comparison's captures (Ui::SpikeStill).
+        const Ui::HudCanvasScope stretch(context, Canvas::Stretch);
+        const BlendMode before = context.sprites.Blend();
+        context.sprites.SetBlend(BlendMode::Opaque);
+        context.sprites.SetColor(Color{0.0f, 0.0f, 0.0f, 1.0f});
+        context.sprites.ColorQuad(0.0f, 0.0f, 640.0f, 480.0f);
+        context.sprites.SetColor(White);
+        context.sprites.SetBlend(before);
+    }
     if (auto scores = DrawTheStatusIndicators(frame); !scores.HasValue())
         return scores;
     if (auto warnings = DrawTheHeroWarnings(frame); !warnings.HasValue())
