@@ -121,13 +121,20 @@ private:
     std::vector<std::string> m_messages;
 };
 
-// What a texture holds, as RGBA rows from the top, with no padding: copied down through a transfer buffer and waited
-// for. Empty when SDL refuses a step (SDL's own message is then in the log).
+// D3D12 wants a texture download's row pitch (and offset) aligned to 256 bytes; any other pitch makes SDL warn and
+// copy through a temporary buffer.
+inline constexpr std::uint32_t RowPitchAlignment = 256;
+inline constexpr std::uint32_t RgbaBytes = 4;
+
+// What a texture holds, as RGBA rows from the top, with no padding: copied down through a transfer buffer (rows padded
+// to RowPitchAlignment, the padding stripped here) and waited for. Empty when SDL refuses a step (SDL's own message is
+// then in the log).
 [[nodiscard]] inline std::vector<std::uint8_t> DownloadTexture(SDL_GPUDevice* device, SDL_GPUTexture* texture,
                                                                std::uint32_t width, std::uint32_t height)
 {
-    constexpr std::uint32_t RgbaBytes = 4;
-    const std::uint32_t size = width * height * RgbaBytes;
+    const std::uint32_t rowBytes = width * RgbaBytes;
+    const std::uint32_t pitch = (rowBytes + RowPitchAlignment - 1) / RowPitchAlignment * RowPitchAlignment;
+    const std::uint32_t size = pitch * height;
     SDL_GPUTransferBufferCreateInfo bufferInfo{};
     bufferInfo.usage = SDL_GPU_TRANSFERBUFFERUSAGE_DOWNLOAD;
     bufferInfo.size = size;
@@ -145,7 +152,8 @@ private:
     source.d = 1;
     SDL_GPUTextureTransferInfo target{};
     target.transfer_buffer = buffer;
-    target.pixels_per_row = width;
+    target.offset = 0;
+    target.pixels_per_row = pitch / RgbaBytes;
     target.rows_per_layer = height;
     SDL_DownloadFromGPUTexture(copy, &source, &target);
     SDL_EndGPUCopyPass(copy);
@@ -156,8 +164,13 @@ private:
         const void* mapped = SDL_MapGPUTransferBuffer(device, buffer, false);
         if (mapped != nullptr)
         {
-            pixels.resize(size);
-            std::memcpy(pixels.data(), mapped, size);
+            const auto* rows = static_cast<const std::uint8_t*>(mapped);
+            pixels.resize(static_cast<std::size_t>(rowBytes) * height);
+            for (std::uint32_t row = 0; row < height; ++row)
+            {
+                std::memcpy(pixels.data() + static_cast<std::size_t>(row) * rowBytes,
+                            rows + static_cast<std::size_t>(row) * pitch, rowBytes);
+            }
             SDL_UnmapGPUTransferBuffer(device, buffer);
         }
     }
