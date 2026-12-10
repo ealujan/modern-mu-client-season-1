@@ -18,6 +18,8 @@
 #include <glm/ext/vector_float3.hpp>
 
 #include <algorithm>
+#include <chrono>
+#include <cstddef>
 #include <cstdint>
 #include <functional>
 #include <memory>
@@ -62,6 +64,14 @@ GlFrameTarget::GlFrameTarget(const Platform::Sdl::GlFunctions& gl, TextureTable&
 {
 }
 
+GlFrameTarget::~GlFrameTarget()
+{
+    if (m_gpuQueriesCreated)
+    {
+        m_gl->deleteQueries(static_cast<GLsizei>(m_gpuQueries.size()), m_gpuQueries.data());
+    }
+}
+
 void GlFrameTarget::SetBackground(const glm::vec3& color)
 {
     m_background = color;
@@ -69,6 +79,9 @@ void GlFrameTarget::SetBackground(const glm::vec3& color)
 
 Frame::SceneCanvas& GlFrameTarget::BeginFrame(Core::Duration frameClock)
 {
+    // A frame that never reached Present or Discard is dropped, not left open.
+    EndGpuQuery(false);
+    BeginGpuQuery();
     const Core::PixelSize screen = m_screen();
     m_text->FollowScreenLayout(screen);
     m_gl->clearColor(m_background.x, m_background.y, m_background.z, 1.0f);
@@ -96,8 +109,11 @@ void GlFrameTarget::Present()
     MU_PROFILE_ZONE("Present");
     FlushModels();
     FlushSprites();
+    // Before the swap: the time of the frame's GL commands, not the wait for the display.
+    EndGpuQuery(true);
     m_present();
     ++m_counts.frames;
+    CollectGpuQueries();
     if constexpr (Diagnostics::ProfilerEnabled)
     {
         MU_PROFILE_PLOT("model vertices",
@@ -112,6 +128,7 @@ void GlFrameTarget::Present()
 
 void GlFrameTarget::Discard()
 {
+    EndGpuQuery(false);
     m_sprites.Begin(m_sprites.PixelScreen());
     m_models.Begin(Render::Pass3D{}, false);
     m_canvas.reset();
@@ -126,6 +143,66 @@ GlFrameCounts GlFrameTarget::TakeCounts()
 {
     m_presented = GlFrameCounts{};
     return std::exchange(m_counts, GlFrameCounts{});
+}
+
+void GlFrameTarget::BeginGpuQuery()
+{
+    if (!m_gpuQueriesCreated)
+    {
+        m_gl->genQueries(static_cast<GLsizei>(m_gpuQueries.size()), m_gpuQueries.data());
+        m_gpuQueriesCreated = true;
+    }
+    // The slot's query from GpuQueryRingSize frames ago has not finished: the frame goes untimed rather than waiting
+    // for it or overwriting it.
+    if (m_gpuQueryPending[m_gpuQuerySlot])
+    {
+        return;
+    }
+    m_gl->beginQuery(GL_TIME_ELAPSED, m_gpuQueries[m_gpuQuerySlot]);
+    m_gpuQueryOpen = true;
+}
+
+void GlFrameTarget::EndGpuQuery(bool keep)
+{
+    if (!m_gpuQueryOpen)
+    {
+        return;
+    }
+    m_gl->endQuery(GL_TIME_ELAPSED);
+    m_gpuQueryOpen = false;
+    if (keep)
+    {
+        m_gpuQueryPending[m_gpuQuerySlot] = true;
+        m_gpuQuerySlot = (m_gpuQuerySlot + 1) % GpuQueryRingSize;
+    }
+}
+
+void GlFrameTarget::CollectGpuQueries()
+{
+    for (std::size_t slot = 0; slot < GpuQueryRingSize; ++slot)
+    {
+        if (!m_gpuQueryPending[slot])
+        {
+            continue;
+        }
+        GLint available = GL_FALSE;
+        m_gl->getQueryObjectiv(m_gpuQueries[slot], GL_QUERY_RESULT_AVAILABLE, &available);
+        if (available != GL_TRUE)
+        {
+            continue;
+        }
+        GLuint64 nanoseconds = 0;
+        m_gl->getQueryObjectui64v(m_gpuQueries[slot], GL_QUERY_RESULT, &nanoseconds);
+        m_gpuQueryPending[slot] = false;
+        const Core::Duration time{static_cast<Core::Duration::rep>(nanoseconds)};
+        m_counts.gpuTime += time;
+        ++m_counts.gpuTimedFrames;
+        if constexpr (Diagnostics::ProfilerEnabled)
+        {
+            // The parentheses keep the template's comma inside one macro argument.
+            MU_PROFILE_PLOT("gpu ms", (std::chrono::duration<double, std::milli>(time).count()));
+        }
+    }
 }
 
 void GlFrameTarget::FlushSprites()

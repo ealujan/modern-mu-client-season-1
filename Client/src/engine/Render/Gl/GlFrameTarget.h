@@ -19,6 +19,8 @@
 
 #include <glm/ext/vector_float3.hpp>
 
+#include <array>
+#include <cstddef>
 #include <cstdint>
 #include <functional>
 #include <memory>
@@ -31,7 +33,7 @@
 namespace Client::Render::Gl
 {
 // What the frames sent to GL since the last TakeCounts (--stats): the presented frames and each kind of batch's
-// flushes, vertices and draws.
+// flushes, vertices and draws, and the GPU's time of the frames whose timer query has come back.
 struct GlFrameCounts
 {
     std::uint64_t frames = 0;
@@ -41,6 +43,10 @@ struct GlFrameCounts
     std::uint64_t spriteFlushes = 0;
     std::uint64_t spriteVertices = 0;
     std::uint64_t spriteDraws = 0;
+    // GL_TIME_ELAPSED from BeginFrame to Present, summed over the frames that were timed: a frame's result comes up to
+    // GpuQueryRingSize - 1 frames late, and a frame whose query was still busy is not timed.
+    Core::Duration gpuTime{};
+    std::uint64_t gpuTimedFrames = 0;
 };
 
 class OPENGL_API GlFrameTarget final : public Frame::IFrameTarget
@@ -55,7 +61,7 @@ public:
     GlFrameTarget& operator=(const GlFrameTarget&) = delete;
     GlFrameTarget(GlFrameTarget&&) = delete;
     GlFrameTarget& operator=(GlFrameTarget&&) = delete;
-    ~GlFrameTarget() override = default;
+    ~GlFrameTarget() override;
 
     void SetBackground(const glm::vec3& color) override;
     Frame::SceneCanvas& BeginFrame(Core::Duration frameClock) override;
@@ -78,6 +84,16 @@ private:
     void FlushSprites();
     // Draws the 3D pass batch to the framebuffer and empties it, keeping the same pass.
     void FlushModels();
+    // Starts the GL_TIME_ELAPSED query of the frame, creating the ring on first use; skips the frame while its slot's
+    // last query is unread.
+    void BeginGpuQuery();
+    // Ends the open query, if any. Keeps it to be read when `keep`; a dropped one is never read, so its slot is free.
+    void EndGpuQuery(bool keep);
+    // Adds the finished queries to the counts, without waiting for the unfinished ones.
+    void CollectGpuQueries();
+
+    // The queries in flight at once: the GPU runs a few frames behind the CPU.
+    static constexpr std::size_t GpuQueryRingSize = 4;
 
     const Platform::Sdl::GlFunctions* m_gl;
     TextureTable& m_textures;
@@ -97,5 +113,12 @@ private:
     // m_counts at the last Present, kept only in a MURET_PROFILER build: what the profiler plots for a frame is the
     // difference.
     GlFrameCounts m_presented;
+    std::array<GLuint, GpuQueryRingSize> m_gpuQueries{};
+    // The slots whose query has ended and was not read yet.
+    std::array<bool, GpuQueryRingSize> m_gpuQueryPending{};
+    // The slot of the next query, and whether it is open (between BeginFrame and Present or Discard).
+    std::size_t m_gpuQuerySlot = 0;
+    bool m_gpuQueryOpen = false;
+    bool m_gpuQueriesCreated = false;
 };
 } // namespace Client::Render::Gl

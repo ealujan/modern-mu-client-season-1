@@ -95,6 +95,11 @@ public:
                     perDraw(drawTime), perDraw(swap), perFrame(counts.modelVertices), perFrame(counts.modelDraws),
                     perFrame(counts.modelFlushes), perFrame(counts.spriteVertices), perFrame(counts.spriteDraws),
                     perFrame(counts.spriteFlushes));
+        if (counts.gpuTimedFrames > 0)
+        {
+            std::printf("GPU: %.1f ms por frame\n", std::chrono::duration<double, std::milli>(counts.gpuTime).count() /
+                                                        static_cast<double>(counts.gpuTimedFrames));
+        }
         PrintTheStages(perDraw);
         std::fflush(stdout);
     }

@@ -5,6 +5,7 @@
 #include "Render/ModelFog.h"
 
 #include "Core/Expected.h"
+#include "Core/IClock.h"
 #include "Core/ILogSink.h"
 #include "Core/Log.h"
 #include "Core/PixelSize.h"
@@ -32,6 +33,7 @@
 #include <gtest/gtest.h>
 
 #include <array>
+#include <cstdint>
 #include <chrono>
 #include <memory>
 #include <optional>
@@ -254,6 +256,34 @@ TEST_F(GlFrameTargetTest, CountsWhatTheFramesSentToGl)
     EXPECT_EQ(counts.spriteVertices, 6U);
     EXPECT_EQ(counts.spriteDraws, 1U);
     EXPECT_EQ(m_target->TakeCounts().frames, 0U);
+}
+
+// --stats: the GPU's time comes back from a ring of queries without waiting, so some frames are timed late and none is
+// waited for.
+TEST_F(GlFrameTargetTest, TimesTheGpuWithoutWaiting)
+{
+    PFNGLFINISHPROC finish = nullptr;
+    std::string error;
+    ASSERT_TRUE(Client::Platform::Sdl::LoadGlFunction(finish, "glFinish", error)) << error;
+    constexpr int FramesBeforeFinish = 8;
+    constexpr int FramesAfterFinish = 4;
+    for (int frame = 0; frame < FramesBeforeFinish; ++frame)
+    {
+        m_target->BeginFrame(std::chrono::milliseconds{40});
+        m_target->Present();
+    }
+    finish();
+    for (int frame = 0; frame < FramesAfterFinish; ++frame)
+    {
+        m_target->BeginFrame(std::chrono::milliseconds{40});
+        m_target->Present();
+    }
+
+    const Client::Render::Gl::GlFrameCounts counts = m_target->TakeCounts();
+
+    EXPECT_GE(counts.gpuTimedFrames, 1U);
+    EXPECT_LE(counts.gpuTimedFrames, static_cast<std::uint64_t>(FramesBeforeFinish + FramesAfterFinish));
+    EXPECT_GT(counts.gpuTime, Client::Core::Duration::zero());
 }
 
 TEST_F(GlFrameTargetTest, StateOnlyModelCommandsReachGlWhenTheBatchHasNoVertices)

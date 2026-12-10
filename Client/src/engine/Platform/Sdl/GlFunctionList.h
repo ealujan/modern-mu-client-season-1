@@ -3,7 +3,7 @@
 // An X-macro: one line per function, with its PFNGL...PROC typedef, the GlFunctions member name and the GL name.
 // GlLoader.h expands it into the struct, the LoadGlFunctions requests and the name list test_gl_loader.cpp checks. Not
 // glad or GLEW: vcpkg's glad port brings the compatibility profile and needs Python, and a generated glad.c is
-// thousands of lines with its own update path; with 51 functions the own table is a few lines. The first two go apart:
+// thousands of lines with its own update path; with 57 functions the own table is a few lines. The first two go apart:
 // they ask which context the driver gave. They are GL 1.0, so any driver has them, and LoadGlFunctions requests them
 // first: an old driver reports its version, not the first 3.3 function it lacks.
 #define MU_GL_QUERY_FUNCTIONS(X)                                                                                       \
@@ -60,7 +60,13 @@
     X(PFNGLBUFFERDATAPROC, bufferData, "glBufferData")                                                                 \
     X(PFNGLVERTEXATTRIBPOINTERPROC, vertexAttribPointer, "glVertexAttribPointer")                                      \
     X(PFNGLENABLEVERTEXATTRIBARRAYPROC, enableVertexAttribArray, "glEnableVertexAttribArray")                          \
-    X(PFNGLDRAWARRAYSPROC, drawArrays, "glDrawArrays")
+    X(PFNGLDRAWARRAYSPROC, drawArrays, "glDrawArrays")                                                                 \
+    X(PFNGLGENQUERIESPROC, genQueries, "glGenQueries")                                                                 \
+    X(PFNGLDELETEQUERIESPROC, deleteQueries, "glDeleteQueries")                                                        \
+    X(PFNGLBEGINQUERYPROC, beginQuery, "glBeginQuery")                                                                 \
+    X(PFNGLENDQUERYPROC, endQuery, "glEndQuery")                                                                       \
+    X(PFNGLGETQUERYOBJECTIVPROC, getQueryObjectiv, "glGetQueryObjectiv")                                               \
+    X(PFNGLGETQUERYOBJECTUI64VPROC, getQueryObjectui64v, "glGetQueryObjectui64v")
 
 // All of them, in request order.
 #define MU_GL_FUNCTIONS(X) MU_GL_QUERY_FUNCTIONS(X) MU_GL_RENDER_FUNCTIONS(X)
