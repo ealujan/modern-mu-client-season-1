@@ -61,6 +61,15 @@ frustum. bernatvadell/muonline draws its UI on a virtual 1,280 × 720 screen.
    Scene, of the same rows and the screen's width; the create preview's pass goes through Center
    (`ScreenLayout::PanelViewport`). The messages go on Left and the notices on Center, as in the game; the login's
    version text on Left; the balloons over the selection characters and the cursor stay Projected.
+7. **The front end's windows grow with their letters** (2026-12-10, after Emanuel's report that the login and the
+   selection break at 1,920 × 1,080): the new UI draws them in the canvas's pixels, so past an area 1,024 wide their
+   letters grew (point 4) inside boxes that did not. As MuMain's `SceneWindowScale`, the login's and the selection's
+   windows and the balloons over the characters lie on a grown canvas (`ScreenLayout::Grown`): the canvas's area
+   divided by `g = max(1, area width / 1024)`, the same ratio the letters grow by, and drawn magnified by `g`
+   (`CanvasTransform::magnification`). At 1,920 × 1,080 the center canvas is a 1,024 × 768 screen drawn × 1.40625; up
+   to an area 1,024 wide nothing changes. The mouse reads the area's pixel under it (`Ui::MouseInPixels`), and the text
+   drawer rasterizes at the drawn size and measures back in the area's pixels, so the letters stay as sharp as on the
+   plain canvas.
 
 ## Consequences
 
@@ -76,4 +85,6 @@ frustum. bernatvadell/muonline draws its UI on a virtual 1,280 × 720 screen.
   `GameCursorTest.OnAWideScreenEachCanvasReadsItsArea`, the `FontSetTest.Anchored*` tests and the front end's
   `LoginSceneSessionTest.AWideScreenAnchorsTheWindowsOnTheCenterCanvas`,
   `CharacterSelectSceneTest.AWideScreenAnchorsTheBarAndThePreview` and the loading screens' `AWideScreen*` tests; the
-  goldens stay green at the five sizes.
+  grown canvas by `ScreenLayout.WindowsGrowWithTheLettersPast1024`, `ScreenLayout.AGrownCanvasLaysOutAt1024x768`,
+  `SpriteBatchCanvas.AGrownCanvasMagnifiesItsPixels`, `WidgetTest.OnAGrownCanvasTheMouseIsAPixelOfItsArea` and
+  `TextCacheDrawerTest.OnAGrownCanvasTheLettersKeepTheirPixels`; the goldens stay green at the five sizes.
