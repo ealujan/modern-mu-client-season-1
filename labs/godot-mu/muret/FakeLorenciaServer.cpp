@@ -7,8 +7,8 @@
 // gear, potions and zen, the chat is echoed back, and a few chat lines open the windows an NPC or the server opens
 // ("abrir baul", "abrir tienda", "abrir caos", "abrir entrenador", "abrir evento", "abrir evento2", "abrir sangre",
 // "abrir asedio", "abrir asedio2", "abrir mision", "abrir mision2", "abrir caballo", "abrir gremio",
-// "abrir fichas" (to "abrir fichas4"), "aviso", "abrir inscripcion", "abrir caza" (to "abrir caza4")); "soy maestro"
-// makes the hero the master of a guild.
+// "abrir fichas" (to "abrir fichas4"), "aviso", "abrir inscripcion", "abrir caza" (to "abrir caza4"), "abrir arma",
+// "abrir arma2", "abrir puerta"); "soy maestro" makes the hero the master of a guild.
 #include "Core/Expected.h"
 #include "Crypto/CryptoError.h"
 #include "Crypto/SimpleModulusKeyFile.h"
@@ -636,6 +636,12 @@ private:
             PutU32(hunt, 0x10, 10'000);
             SendClear(hunt);
         }
+        else if (text == "abrir arma" || text == "abrir arma2")
+            // B7 00 (0x4e08a0), result 1: the siege weapon's window in mode 1 or 2, for a weapon with the hero's key.
+            SendClear(Bytes({0xC1, 0x08, 0xB7, 0x00, 0x01, text == "abrir arma" ? 1 : 2, 0x00, PlayerIndex}));
+        else if (text == "abrir puerta")
+            // B2 11 (0x4e55c5), result 1: the gate lever's window, the gate being the hero (its key) for the lab.
+            SendClear(Bytes({0xC1, 0x07, 0xB2, 0x11, 0x01, 0x00, PlayerIndex}));
         else if (text == "soy maestro")
         {
             // The hero (key 5) as the master of the guild "MuRet": 65 (0x4d9260) with its guild and rank, then the 66

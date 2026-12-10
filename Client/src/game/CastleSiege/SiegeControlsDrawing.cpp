@@ -20,6 +20,7 @@
 #include "CastleSiege/SiegeBattleUiState.h"
 #include "CastleSiege/CastleSiegeState.h"
 #include "Ui/PanelRegistry.h"
+#include "Ui/SpikeSwitch.h"
 
 #include <bit>
 #include <cstddef>
@@ -42,6 +43,12 @@ constexpr Render::PackedColor LightGray{0xffdcdcdc};
 void Quad(Render::SpriteBatch& sprites, std::uint16_t slot, float x, float y, float width, float height, float u = 0.0f,
           float v = 0.0f, float du = 1.0f, float dv = 1.0f)
 {
+    // Spike: in a recorded window, the document draws it by the name it was given.
+    if (Ui::SpikeRecording() != nullptr)
+    {
+        Ui::WindowDrawing::Quad(sprites, slot, x, y, width, height, du, dv);
+        return;
+    }
     sprites.Quad(Render::ScaledQuad(Render::TextureSlot{slot}, x, y, width, height, u, v, du, dv));
 }
 Core::Expected<std::string_view, std::string> Text(const Ui::GameHudContext& context, std::size_t index)
@@ -79,6 +86,7 @@ bool Inside(const Ui::GameHudContext& context, float left, float top, float widt
 }
 Core::Expected<void, std::string> CloseHelp(Ui::GameHudContext& context)
 {
+    Ui::SpikeName("close");
     Quad(context.sprites, 0x118, 470.0f, 395.0f, 24.0f, 24.0f, 0.0f, 0.0f, 0.75f, 0.75f);
     if (!Inside(context, 470.0f, 395.0f, 24.0f, 24.0f, false))
         return {};
@@ -88,7 +96,11 @@ Core::Expected<void, std::string> CloseHelp(Ui::GameHudContext& context)
     Ui::WindowDrawing::SelectFont(context, Render::Text::FontKind::Normal);
     context.hud.textColors.text = Render::PackedColor{0xffffffffu};
     context.hud.textColors.background = Render::PackedColor{0xff000000u};
-    Ui::DrawHelp(context.sprites, context.text, 470, 382, text.Value());
+    if (Ui::SpikeWindow* window = Ui::SpikeRecording(); window != nullptr)
+        window->helps.push_back(
+            Ui::SpikeHelp{.layer = Ui::SpikeLayerNow(), .x = 470, .y = 382, .text = std::string(text.Value())});
+    else
+        Ui::DrawHelp(context.sprites, context.text, 470, 382, text.Value());
     context.hud.textColors.background = Render::PackedColor{};
     return {};
 }
@@ -99,20 +111,23 @@ void DrawBack(Ui::GameHudContext& context)
 }
 void DrawSeparators(Ui::GameHudContext& context)
 {
+    Ui::SpikeName("rule110");
     Quad(context.sprites, 0x117, 450.0f, 110.0f, 190.0f, 10.0f, 0.0f, 0.0f, 0.7421875f, 0.625f);
+    Ui::SpikeName("rule290");
     Quad(context.sprites, 0x117, 450.0f, 290.0f, 190.0f, 10.0f, 0.0f, 0.0f, 0.7421875f, 0.625f);
 }
 // 0x44e930.
 void DrawWeaponChoice(Ui::GameHudContext& context, const SiegeBattleUiState& ui, std::int32_t index, float x, float y,
-                      float width, float height)
+                      float width, float height, const std::string& name)
 {
     Render::SpriteBatch& sprites = context.sprites;
     const bool selected = index == ui.weaponChoice - 1;
     sprites.SetColor(ButtonHighlight);
-    sprites.ColorQuad(x - 1.0f, y - 1.0f, width + 2.0f, height + 2.0f);
+    Ui::WindowDrawing::ColorQuad(sprites, x - 1.0f, y - 1.0f, width + 2.0f, height + 2.0f);
     sprites.SetBlend(Render::BlendMode::Alpha);
     if (!Inside(context, x, y, width, height, true) && !selected)
         sprites.SetColor(White);
+    Ui::SpikeName(name);
     Quad(sprites, selected ? 0x116 : 0x115, x, y, width, height);
 }
 // 0x44ea60.
@@ -121,6 +136,7 @@ Core::Expected<void, std::string> DrawWeapon(Ui::GameHudContext& context, const 
     const std::uint8_t mode = context.world.Panels().delegated.siegeWeapon;
     if (mode == 0)
         return {};
+    const Ui::WindowDrawing::SpikeScope spike(context.sprites, "siege-weapon", Ui::SpikeSiegeWeaponLayer, 450, 0);
     DrawBack(context);
     DrawSeparators(context);
     if (mode == 1 || mode == 2)
@@ -132,13 +148,14 @@ Core::Expected<void, std::string> DrawWeapon(Ui::GameHudContext& context, const 
         for (std::int32_t index = 0; index < count; ++index)
         {
             DrawWeaponChoice(context, ui, index, static_cast<float>(470 + index * stride), 140.0f,
-                             mode == 1 ? 32.0f : 54.0f, mode == 1 ? 32.0f : 42.0f);
+                             mode == 1 ? 32.0f : 54.0f, mode == 1 ? 32.0f : 42.0f,
+                             (mode == 1 ? "small" : "wide") + std::to_string(index));
             if (auto label = Center(context, (mode == 1 ? 485 : 496) + index * stride, mode == 1 ? 152 : 156,
                                     static_cast<std::size_t>((mode == 1 ? 1402 : 1406) + index));
                 !label.HasValue())
                 return label;
         }
-        DrawWeaponChoice(context, ui, count, 500.0f, 200.0f, 90.0f, 64.0f);
+        DrawWeaponChoice(context, ui, count, 500.0f, 200.0f, 90.0f, 64.0f, "big");
         if (auto label = Center(context, 545, 226, static_cast<std::size_t>((mode == 1 ? 1402 : 1406) + count));
             !label.HasValue())
             return label;
@@ -157,6 +174,7 @@ Core::Expected<void, std::string> DrawWeapon(Ui::GameHudContext& context, const 
         context.sprites.SetColor(White);
         context.hud.textColors.text = Render::PackedColor{0xffffffffu};
     }
+    Ui::SpikeName("action");
     Quad(context.sprites, 0xf0, 470.0f, 325.0f, 150.0f, 48.0f, 0.0f, 0.0f, 0.83203125f, 1.0f);
     if (auto action = Center(context, 545, 340, 1499); !action.HasValue())
         return action;
@@ -168,6 +186,7 @@ Core::Expected<void, std::string> DrawGate(Ui::GameHudContext& context, const Si
 {
     if (context.world.Panels().delegated.siegeGate == 0)
         return {};
+    const Ui::WindowDrawing::SpikeScope spike(context.sprites, "siege-gate", Ui::SpikeSiegeGateLayer, 450, 0);
     context.sprites.SetBlend(Render::BlendMode::Alpha);
     DrawBack(context);
     if (auto title = Title(context, 1475); !title.HasValue())
@@ -182,14 +201,17 @@ Core::Expected<void, std::string> DrawGate(Ui::GameHudContext& context, const Si
         return label;
     context.hud.textColors.background = Render::PackedColor{};
     const bool opened = ui.gateState == OpenGateFlag;
+    Ui::SpikeName("gate");
     Quad(context.sprites, opened ? 0x666 : 0x665, 467.0f, 120.0f, 155.0f, 168.0f, 0.0f, 0.0f, 155.0f / 256.0f,
          168.0f / 256.0f);
+    Ui::SpikeName("action");
     Quad(context.sprites, 0xf0, 470.0f, 325.0f, 150.0f, 48.0f, 0.0f, 0.0f, 0.83203125f, 1.0f);
     context.hud.textColors.text = LightGray;
     if (Inside(context, 470.0f, 325.0f, 213.0f, 64.0f, false))
     {
         context.sprites.SetColor({0.8f, 0.6f, 0.4f, 1.0f});
         context.sprites.SetBlend(Render::BlendMode::Additive);
+        Ui::SpikeName("action_lit");
         Quad(context.sprites, 0xf0, 470.0f, 325.0f, 150.0f, 48.0f, 0.0f, 0.0f, 0.83203125f, 1.0f);
         context.sprites.SetColor(White);
         context.sprites.SetBlend(Render::BlendMode::Opaque);

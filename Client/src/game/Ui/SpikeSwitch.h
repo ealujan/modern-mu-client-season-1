@@ -229,6 +229,8 @@ inline constexpr std::uint8_t SpikeEventChipLayer = 22;
 inline constexpr std::uint8_t SpikeCastleSeniorLayer = 23;
 inline constexpr std::uint8_t SpikeCastleRegistrationLayer = 24;
 inline constexpr std::uint8_t SpikeCastleHuntLayer = 25;
+inline constexpr std::uint8_t SpikeSiegeWeaponLayer = 26;
+inline constexpr std::uint8_t SpikeSiegeGateLayer = 27;
 
 [[nodiscard]] GAME_API SpikeWindow& SpikeWindowNow(std::uint8_t layer);
 // The window being recorded, or none; and the name the next recorded text or picture takes (Ui::SpikeName).

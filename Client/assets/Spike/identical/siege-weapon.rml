@@ -1,0 +1,35 @@
+<rml>
+<head>
+    <title>siege-weapon</title>
+    <link type="text/rcss" href="identical.rcss"/>
+</head>
+<!-- The siege weapon's window (0x44ea60, its two modes), on the right canvas, its pictures' places from the window's
+     corner as the ported drawing has them: the two separators, the weapon choices (three small or two wide, and the
+     big one) over their frames (color boxes), the action button and the close button; every text is placed. -->
+<body data-model="window">
+<div data-style-left="x" data-style-top="y">
+    <mu-img src="slot:0x104:opaque" uv="0 0 0.7421875 1" style="left: 0dp; top: 0dp; width: 190dp; height: 256dp;"></mu-img>
+    <mu-img src="slot:0x105:opaque" uv="0 0 0.7421875 0.69140625" style="left: 0dp; top: 256dp; width: 190dp; height: 177dp;"></mu-img>
+    <mu-img data-if="rule110.shown" data-attr-src="rule110.src" data-attr-tint="rule110.tint" uv="0 0 0.7421875 0.625" style="left: 0dp; top: 110dp; width: 190dp; height: 10dp;"></mu-img>
+    <mu-img data-if="rule290.shown" data-attr-src="rule290.src" data-attr-tint="rule290.tint" uv="0 0 0.7421875 0.625" style="left: 0dp; top: 290dp; width: 190dp; height: 10dp;"></mu-img>
+    <mu-rect data-for="r : rects" data-style-left="r.left" data-style-top="r.top" data-style-width="r.width"
+             data-style-height="r.height" data-attr-color="r.color" data-attr-mode="r.mode"></mu-rect>
+    <mu-img data-if="small0.shown" data-attr-src="small0.src" data-attr-tint="small0.tint" uv="0 0 1 1" style="left: 20dp; top: 140dp; width: 32dp; height: 32dp;"></mu-img>
+    <mu-img data-if="small1.shown" data-attr-src="small1.src" data-attr-tint="small1.tint" uv="0 0 1 1" style="left: 78dp; top: 140dp; width: 32dp; height: 32dp;"></mu-img>
+    <mu-img data-if="small2.shown" data-attr-src="small2.src" data-attr-tint="small2.tint" uv="0 0 1 1" style="left: 136dp; top: 140dp; width: 32dp; height: 32dp;"></mu-img>
+    <mu-img data-if="wide0.shown" data-attr-src="wide0.src" data-attr-tint="wide0.tint" uv="0 0 1 1" style="left: 20dp; top: 140dp; width: 54dp; height: 42dp;"></mu-img>
+    <mu-img data-if="wide1.shown" data-attr-src="wide1.src" data-attr-tint="wide1.tint" uv="0 0 1 1" style="left: 115dp; top: 140dp; width: 54dp; height: 42dp;"></mu-img>
+    <mu-img data-if="big.shown" data-attr-src="big.src" data-attr-tint="big.tint" uv="0 0 1 1" style="left: 50dp; top: 200dp; width: 90dp; height: 64dp;"></mu-img>
+    <mu-img data-if="action.shown" data-attr-src="action.src" data-attr-tint="action.tint" uv="0 0 0.83203125 1" style="left: 20dp; top: 325dp; width: 150dp; height: 48dp;"></mu-img>
+    <mu-text data-for="t : placed" data-style-left="t.left" data-style-top="t.top" data-attr-align="t.align" data-attr-box-pixels="t.box"
+             data-attr-text="t.text" data-attr-font="t.font" data-attr-text-color="t.color"
+             data-attr-background="t.background" data-attr-tint="t.tint" data-attr-mode="t.mode"></mu-text>
+    <mu-img data-if="close.shown" data-attr-src="close.src" data-attr-tint="close.tint" uv="0 0 0.75 0.75" style="left: 20dp; top: 395dp; width: 24dp; height: 24dp;"></mu-img>
+</div>
+<div data-for="h : helps">
+    <mu-rect data-for="r : h.rects" data-style-left="r.left" data-style-top="r.top" data-style-width="r.width"
+             data-style-height="r.height" data-attr-color="r.color"></mu-rect>
+    <mu-text font="normal" mode="alpha-notest" data-style-left="h.x" data-style-top="h.y" data-attr-text="h.text"></mu-text>
+</div>
+</body>
+</rml>

@@ -726,6 +726,11 @@ constexpr std::array<std::string_view, 16> CastleHuntQuads{
     "commit",  "commit_pressed",  "enter329",   "enter329_pressed", "enter105", "enter105_pressed",
     "enter95", "enter95_pressed", "plus_arrow", "minus_arrow"};
 
+// The siege weapon's (0x44ea60) and the gate lever's (0x44ff00) pictures; their texts are placed.
+constexpr std::array<std::string_view, 10> SiegeWeaponQuads{"rule110", "rule290", "small0", "small1", "small2",
+                                                            "wide0",   "wide1",   "big",    "action", "close"};
+constexpr std::array<std::string_view, 6> SiegeGateQuads{"rule110", "rule290", "gate", "action", "action_lit", "close"};
+
 // The pieces the spike can draw, each its own documents and data model.
 enum class Piece : std::uint8_t
 {
@@ -747,7 +752,7 @@ struct LayerSpec
     std::span<const std::string_view> values{};
 };
 
-constexpr std::array<LayerSpec, 25> Layers{{
+constexpr std::array<LayerSpec, 27> Layers{{
     {"bar-under", Piece::Bar, Render::Canvas::Center},
     {"bar-middle", Piece::Bar, Render::Canvas::Center},
     {"bar-over", Piece::Bar, Render::Canvas::Center},
@@ -773,7 +778,11 @@ constexpr std::array<LayerSpec, 25> Layers{{
     {"castle-senior", Piece::Window, Render::Canvas::Right, CastleSeniorLines, CastleSeniorQuads},
     {"castle-registration", Piece::Window, Render::Canvas::Right, CastleRegistrationLines, CastleRegistrationQuads},
     {"castle-hunt", Piece::Window, Render::Canvas::Right, {}, CastleHuntQuads},
+    {"siege-weapon", Piece::Window, Render::Canvas::Right, {}, SiegeWeaponQuads},
+    {"siege-gate", Piece::Window, Render::Canvas::Right, {}, SiegeGateQuads},
 }};
+static_assert(Layers[Ui::SpikeSiegeGateLayer - 1].document == "siege-gate", "the gate lever draws at its marker");
+static_assert(Layers[Ui::SpikeSiegeWeaponLayer - 1].document == "siege-weapon", "the siege weapon draws at its marker");
 static_assert(Layers[Ui::SpikeCastleHuntLayer - 1].document == "castle-hunt", "the hunting zone draws at its marker");
 static_assert(Layers[Ui::SpikeCastleRegistrationLayer - 1].document == "castle-registration",
               "the siege registration draws at its marker");

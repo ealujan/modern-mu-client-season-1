@@ -1,0 +1,29 @@
+<rml>
+<head>
+    <title>siege-gate</title>
+    <link type="text/rcss" href="identical.rcss"/>
+</head>
+<!-- The castle gate's lever window (0x44ff00), on the right canvas, its pictures' places from the window's corner as
+     the ported drawing has them: the two separators, the gate (open or closed), the action button and its additive
+     light under the mouse, and the close button; every text is placed. -->
+<body data-model="window">
+<div data-style-left="x" data-style-top="y">
+    <mu-img src="slot:0x104:opaque" uv="0 0 0.7421875 1" style="left: 0dp; top: 0dp; width: 190dp; height: 256dp;"></mu-img>
+    <mu-img src="slot:0x105:opaque" uv="0 0 0.7421875 0.69140625" style="left: 0dp; top: 256dp; width: 190dp; height: 177dp;"></mu-img>
+    <mu-img data-if="rule110.shown" data-attr-src="rule110.src" data-attr-tint="rule110.tint" uv="0 0 0.7421875 0.625" style="left: 0dp; top: 110dp; width: 190dp; height: 10dp;"></mu-img>
+    <mu-img data-if="rule290.shown" data-attr-src="rule290.src" data-attr-tint="rule290.tint" uv="0 0 0.7421875 0.625" style="left: 0dp; top: 290dp; width: 190dp; height: 10dp;"></mu-img>
+    <mu-img data-if="gate.shown" data-attr-src="gate.src" data-attr-tint="gate.tint" uv="0 0 0.60546875 0.65625" style="left: 17dp; top: 120dp; width: 155dp; height: 168dp;"></mu-img>
+    <mu-img data-if="action.shown" data-attr-src="action.src" data-attr-tint="action.tint" uv="0 0 0.83203125 1" style="left: 20dp; top: 325dp; width: 150dp; height: 48dp;"></mu-img>
+    <mu-img data-if="action_lit.shown" data-attr-src="action_lit.src" data-attr-tint="action_lit.tint" uv="0 0 0.83203125 1" style="left: 20dp; top: 325dp; width: 150dp; height: 48dp;"></mu-img>
+    <mu-text data-for="t : placed" data-style-left="t.left" data-style-top="t.top" data-attr-align="t.align" data-attr-box-pixels="t.box"
+             data-attr-text="t.text" data-attr-font="t.font" data-attr-text-color="t.color"
+             data-attr-background="t.background" data-attr-tint="t.tint" data-attr-mode="t.mode"></mu-text>
+    <mu-img data-if="close.shown" data-attr-src="close.src" data-attr-tint="close.tint" uv="0 0 0.75 0.75" style="left: 20dp; top: 395dp; width: 24dp; height: 24dp;"></mu-img>
+</div>
+<div data-for="h : helps">
+    <mu-rect data-for="r : h.rects" data-style-left="r.left" data-style-top="r.top" data-style-width="r.width"
+             data-style-height="r.height" data-attr-color="r.color"></mu-rect>
+    <mu-text font="normal" mode="alpha-notest" data-style-left="h.x" data-style-top="h.y" data-attr-text="h.text"></mu-text>
+</div>
+</body>
+</rml>
