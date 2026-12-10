@@ -38,6 +38,7 @@
 #include "Ui/GameText.h"
 #include "Ui/HudPrimitives.h"
 #include "Ui/PanelRegistry.h"
+#include "Ui/SpikeSwitch.h"
 #include "Crt/SprintfFormat.h"
 #include "Kernel/ItemState.h"
 #include "Ui/GameUiState.h"
@@ -344,6 +345,138 @@ Core::Expected<void, std::string> DrawTheShopButton(Ui::GameHudContext& context,
 }
 } // namespace
 
+namespace
+{
+// Spike (never merged): what DrawTheInventory computes, recorded for the RmlUi window instead of drawn, with the same
+// side effects on the state the next drawing reads (the own record's accesses and their rand(), the font, the text
+// colors, the blend and the color).
+Core::Expected<void, std::string> RecordTheInventory(Ui::GameHudContext& context, Ui::PanelRegistry& panels,
+                                                     std::int32_t x, std::int32_t y)
+{
+    Render::SpriteBatch& sprites = context.sprites;
+    Kernel::WorldState& world = context.world;
+    Kernel::HudState& hud = context.hud;
+    sprites.Mark(Ui::SpikeInventoryLayer);
+    Ui::SpikeInventory& record = Ui::SpikeInventoryNow();
+    record = Ui::SpikeInventory{};
+    record.x = x;
+    record.y = y;
+    const auto tintNow = [&sprites]
+    {
+        const Color color = sprites.CurrentColor();
+        return Ui::SpikeTint{.red = color.red, .green = color.green, .blue = color.blue};
+    };
+    // 0x5e2460, in its order: the helmet's inside its own access.
+    sprites.SetBlend(BlendMode::Alpha);
+    const Kernel::OwnCharacterRecord& own = world.OwnCharacter();
+    {
+        const auto outer = OwnAccess(context);
+        constexpr std::array<std::size_t, 12> Order{8, 7, 2, 3, 4, 0, 1, 5, 6, 9, 10, 11};
+        for (std::size_t k = 0; k < Order.size(); ++k)
+        {
+            if (Order[k] == 2)
+            {
+                const auto inner = OwnAccess(context);
+                record.helmet = (own.characterClass & 7u) != 3u;
+                if (!record.helmet)
+                    continue;
+            }
+            SetWarningColor(sprites, own.equipment[Order[k]]);
+            record.equipment[k] = tintNow();
+        }
+    }
+    const auto& cells = world.Inventory().cells;
+    for (std::size_t i = 0; i < record.cells.size(); ++i)
+    {
+        SetWarningColor(sprites, cells[i]);
+        record.cells[i] = tintNow();
+        record.filled[i] = cells[i].id != Kernel::EmptyOwnItemId;
+    }
+    sprites.SetColor(White);
+    auto title = TextOf(context, InventoryTitleText, "0x5f241c");
+    if (!title.HasValue())
+        return Core::Unexpected(title.Error());
+    record.title = std::string(title.Value());
+    std::uint32_t zen = 0;
+    {
+        const auto access = OwnAccess(context);
+        zen = own.zen;
+    }
+    auto zenLabel = TextOf(context, ZenText, "0x5f2795");
+    if (!zenLabel.HasValue())
+        return Core::Unexpected(zenLabel.Error());
+    record.zenLabel = std::string(zenLabel.Value());
+    record.zenAmount = Ui::FormatZen(zen);
+    record.zenColor = Render::BitsOf(Ui::ZenColor(zen));
+    const auto help = [&](float left, float top, std::size_t text, int above,
+                          std::string_view where) -> Core::Expected<void, std::string>
+    {
+        if (!Ui::WindowDrawing::MouseInSquare(context, left, top, 24.0f))
+            return {};
+        auto line = TextOf(context, text, where);
+        if (!line.HasValue())
+            return Core::Unexpected(line.Error());
+        record.helps.push_back(Ui::SpikeHelp{.layer = Ui::SpikeInventoryLayer,
+                                             .x = Truncate(left),
+                                             .y = Truncate(top) - above,
+                                             .text = std::string(line.Value())});
+        return {};
+    };
+    const Ui::DelegatedPanels& delegated = world.Panels().delegated;
+    const float footY = F32(static_cast<double>(y) + 395.0);
+    if (!panels.IsOpen(Ui::TradePanel) && delegated.trainer != TrainerWithBox)
+    {
+        record.close = true;
+        if (auto shown = help(F32(static_cast<double>(x) + 20.0), footY, CloseHelpText, 13, "0x5f28d6");
+            !shown.HasValue())
+            return shown;
+    }
+    std::uint16_t level = 0;
+    {
+        const auto access = OwnAccess(context);
+        level = own.level;
+    }
+    if (!panels.IsOpen(Ui::TradePanel) && !panels.IsOpen(Ui::NpcShopPanel) && !panels.IsOpen(Ui::WarehousePanel) &&
+        !panels.IsOpen(Ui::ChaosBoxPanel) && !panels.IsOpen(Ui::CastleSiegeListPanel) &&
+        !panels.IsOpen(Ui::EventNpcPanel) && !panels.IsOpen(Ui::SecondEventNpcPanel) &&
+        delegated.trainer != TrainerWithBox && world.Panels().field78abb00 == 0 && level > 0x31)
+    {
+        record.repair = true;
+        record.repairOn = world.Panels().repairMode != 0;
+        if (auto shown = help(F32(static_cast<double>(x) + 48.0), footY, RepairHelpText, 12, "0x5f2d8a");
+            !shown.HasValue())
+            return shown;
+    }
+    if (!panels.IsOpen(Ui::TradePanel) && !panels.IsOpen(Ui::NpcShopPanel) && delegated.trainer != TrainerWithBox &&
+        !panels.IsOpen(Ui::WarehousePanel) && !panels.IsOpen(Ui::ChaosBoxPanel) &&
+        !panels.IsOpen(Ui::CastleSiegeListPanel) && !panels.IsOpen(Ui::EventNpcPanel) &&
+        !panels.IsOpen(Ui::SecondEventNpcPanel) && world.Panels().field78abb00 == 0 && level > 5)
+    {
+        record.shop = true;
+        record.shopOpen = panels.IsOpen(Ui::PersonalShopPanel) || panels.IsOpen(Ui::OtherShopPanel);
+        if (auto shown = help(F32(static_cast<double>(x) + 76.0), footY,
+                              record.shopOpen ? ShopOpenHelpText : OpenShopHelpText, 12, "0x5f2fc4");
+            !shown.HasValue())
+            return shown;
+    }
+    auto set = TextOf(context, SetText, "0x40e786");
+    if (!set.HasValue())
+        return Core::Unexpected(set.Error());
+    record.setLabel = std::format("[{}]", set.Value());
+    const Player::ItemSetOptionList& list = world.ItemSets().list;
+    record.setColor = list.count9348 == 0 && list.count9349 == 0
+                          ? Ui::SpikeTint{.red = 0.5f, .green = 0.5f, .blue = 0.5f}
+                          : Ui::SpikeTint{.red = 1.0f, .green = 0.8f, .blue = 0.1f};
+    // What the ported drawing leaves: 0x40e720's bold font and colors, the blend of the backgrounds and white.
+    SelectFont(context, Render::Text::FontKind::Bold);
+    hud.textColors =
+        Render::Text::TextColors{.text = Render::PackedColor{0xffffffffu}, .background = Render::PackedColor{0x64u}};
+    sprites.SetBlend(BlendMode::Alpha);
+    sprites.SetColor(White);
+    return {};
+}
+} // namespace
+
 Core::Expected<void, std::string> DrawTheInventory(Ui::GameHudContext& context, Ui::PanelRegistry& panels)
 {
     if (!panels.IsOpen(Ui::InventoryPanel))
@@ -357,6 +490,8 @@ Core::Expected<void, std::string> DrawTheInventory(Ui::GameHudContext& context, 
     constexpr std::int32_t y = 0;
     hud.inventoryX = x;
     hud.inventoryY = y;
+    if (Ui::SpikeShows("inventory"))
+        return RecordTheInventory(context, panels, x, y);
     DrawTheWindowBack(sprites, x, y);
     DrawTheEquipmentSlots(context, x, y);
     DrawTheGridBoxes(sprites, F32(static_cast<double>(x) + 15.0), F32(static_cast<double>(y) + 200.0),

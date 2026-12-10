@@ -30,6 +30,10 @@ dragons="${DRAGONS:-auto}"
 mouse="${MOUSE:-}"
 # STILL (non-empty): MURET_SPIKE_STILL, the world painted black and no help banner, so only the interface can differ.
 still="${STILL:-}"
+# PHASE: world (default, the pictures in Lorencia) or login (MURET_SPIKE_HOLD_LOGIN keeps the server list up; CLICKS,
+# "x,y" points in the center canvas's reference units, are clicked in order there, each 1.5 s apart).
+phase="${PHASE:-world}"
+clicks="${CLICKS:-}"
 start_x="${START_X:-133}"
 start_y="${START_Y:-127}"
 
@@ -45,6 +49,18 @@ wait_for() { # file, text, seconds
     done
     echo "timed out waiting for '$2' in $1" >&2
     return 1
+}
+
+to_screen() { # width, height, "x,y" in reference units of the MOUSE_CANVAS canvas (center by default; left or right;
+    # Render::ScreenLayout: s = min(W / 640, H / 480), the area centered, or on the left or right edge) -> screen pixels
+    python3 -c "
+w, h = $1, $2
+x, y = (float(v) for v in '$3'.split(','))
+s = min(w / 640, h / 480)
+canvas = '${MOUSE_CANVAS:-center}'
+left = {'left': 0, 'right': w - round(640 * s)}.get(canvas, (w - round(640 * s)) // 2)
+top = (h - round(480 * s)) // 2
+print(int(left + x * s), int(top + y * s))"
 }
 
 grab() { # picture, width, height
@@ -69,17 +85,35 @@ run() { # mode (ported|rmlui), width, height, number
     pids+=($!)
     printf '[Video]\nFontFile = "%s"\nBarDragons = %s\n' "$font" "$dragons" > "$log/client.ini"
     local spike=()
-    [ "$mode" = rmlui ] && spike=(MURET_SPIKE_RMLUI=bar "MURET_SPIKE_DIR=$spike_dir")
+    [ "$mode" = rmlui ] && spike=("MURET_SPIKE_RMLUI=${SPIKE_DOCS:-bar}" "MURET_SPIKE_DIR=$spike_dir")
     [ -n "$still" ] && spike+=(MURET_SPIKE_STILL=1)
+    [ "$phase" = login ] && spike+=(MURET_SPIKE_HOLD_LOGIN=600)
     env "${spike[@]}" MURET_SPIKE_SEED=1234 MURET_SPIKE_AUTOENTER="$enter_steps" MU_CLIENT_ACCOUNT=muret MU_CLIENT_PASSWORD=muret \
         "$bin/main" --config "$log/client.ini" --data "$data" --host 127.0.0.1 --port "$port" --auto-login \
         --resolution "${width}x${height}" --stats > "$log/main.log" 2>&1 &
     pids+=($!)
-    wait_for "$log/server.log" "entering Lorencia" 120 || { tail -30 "$log/main.log"; cat "$log/server.log"; return 1; }
-    sleep "$settle"
-    # The pointer in the sky, over nothing that answers it (and in the window, so the keys reach it).
-    xdotool mousemove "$((width / 2))" "$((height / 5))"
-    sleep 1
+    if [ "$phase" = login ]; then
+        wait_for "$log/main.log" "holds the server choice" 120 || { tail -30 "$log/main.log"; return 1; }
+        sleep "$settle"
+        # The pointer at the top left corner, over no window.
+        xdotool mousemove 2 2
+        sleep 1
+        for point in $clicks; do
+            read -r click_x click_y < <(to_screen "$width" "$height" "$point")
+            xdotool mousemove "$click_x" "$click_y"
+            sleep 0.3
+            xdotool click 1
+            sleep 1.5
+        done
+        xdotool mousemove 2 2
+        sleep 1
+    else
+        wait_for "$log/server.log" "entering Lorencia" 120 || { tail -30 "$log/main.log"; cat "$log/server.log"; return 1; }
+        sleep "$settle"
+        # The pointer in the sky, over nothing that answers it (and in the window, so the keys reach it).
+        xdotool mousemove "$((width / 2))" "$((height / 5))"
+        sleep 1
+    fi
     for pressed in $keys_pressed; do
         xdotool keydown "$pressed"
         sleep 0.2
@@ -87,15 +121,7 @@ run() { # mode (ported|rmlui), width, height, number
         sleep 1.2
     done
     if [ -n "$mouse" ]; then
-        # The center canvas (Render::ScreenLayout): s = min(W / 640, H / 480), the area centered.
-        read -r mouse_x mouse_y < <(python3 -c "
-import sys
-w, h = $width, $height
-x, y = (float(v) for v in '$mouse'.split(','))
-s = min(w / 640, h / 480)
-left = (w - round(640 * s)) // 2
-top = (h - round(480 * s)) // 2
-print(int(left + x * s), int(top + y * s))")
+        read -r mouse_x mouse_y < <(to_screen "$width" "$height" "$mouse")
         xdotool mousemove "$mouse_x" "$mouse_y"
         sleep 1.5
     fi
@@ -108,11 +134,11 @@ print(int(left + x * s), int(top + y * s))")
     grep -iE 'rml|warning|error' "$log/main.log" | head -30 || true
 }
 
-number=0
+number=${NUMBER_BASE:-0}
 for size in $sizes; do
     width=${size%x*}
     height=${size#*x}
-    for mode in ported rmlui; do
+    for mode in ${MODES:-ported rmlui}; do
         number=$((number + 1))
         if ! run "$mode" "$width" "$height" "$number"; then
             echo "run $mode $size failed; its logs are in $out/logs/$mode-$size" >&2

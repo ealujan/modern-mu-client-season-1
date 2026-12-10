@@ -1,6 +1,10 @@
 #include "Spike/MuText.h"
 
+#include "Core/Expected.h"
+#include "Core/PixelSize.h"
 #include "Render/PackedColor.h"
+#include "Render/ReferenceScreen.h"
+#include "Render/Text/TextLayout.h"
 #include "Render/ScreenLayout.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/TextStyle.h"
@@ -17,6 +21,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
+#include <string>
 #include <string_view>
 #include <utility>
 
@@ -213,7 +218,31 @@ void MuText::OnRender()
     else
         m_batch.SetBlend(Render::BlendMode::Alpha);
     m_batch.SetColor(ColorOf(GetAttribute<Rml::String>("tint", ""), Render::Color{}));
-    if (const auto drawn = text->Cache()->Draw(m_batch, x, y, content, style); !drawn.HasValue())
+    Render::Text::TextCache& cache = *text->Cache();
+    const Core::PixelSize area = Canvas().area;
+    const Rml::String align = GetAttribute<Rml::String>("align", "");
+    const int box = GetAttribute<int>("box", 0);
+    Core::Expected<void, std::string> drawn;
+    if (box > 0)
+    {
+        // 0x467060's mode 2: centered in a box of `box` reference columns, brought to pixels as 0x554180's callers do
+        // (box · W, MUL and SHR 9 or the unsigned division by 640), with the background over the whole box.
+        const int pixels = static_cast<int>(Render::PixelsFromReferenceX(static_cast<std::uint32_t>(box), area));
+        const int measured = cache.Measure(style.font, content.empty() ? std::string_view("0") : content).width;
+        const Render::Text::CenteredInBox placed = Render::Text::CenterInBox(pixels, measured);
+        drawn = cache.DrawColumns(m_batch, x, y, content, style, -placed.textColumn, placed.width);
+    }
+    else if (align == "center")
+    {
+        // 0x623690: centered at x, half the width brought to reference units.
+        drawn = cache.Draw(m_batch, Render::Text::CenteredAt(x, cache.Measure(style.font, content), area), y, content,
+                           style);
+    }
+    else
+    {
+        drawn = cache.Draw(m_batch, x, y, content, style);
+    }
+    if (!drawn.HasValue())
         std::fprintf(stderr, "[rmlui-spike] mu-text: %s\n", drawn.Error().c_str());
     m_geometry.Render(*this, m_batch);
 }

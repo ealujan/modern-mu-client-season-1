@@ -3,6 +3,8 @@
 #include "Render/CanvasTransform.h"
 
 #include <RmlUi/Core/Element.h>
+
+#include <array>
 #include <RmlUi/Core/ID.h>
 #include <RmlUi/Core/Geometry.h>
 #include <RmlUi/Core/Rectangle.h>
@@ -14,7 +16,8 @@
 // box's rounded size): at 1.6 or 2.25 pixels a reference unit the texture then lands a fraction of a pixel away from
 // the ported quad, and GL_LINEAR samples other colors. This element keeps the layout's exact corner and size, as the
 // ported quads do, so the same pixels come out. Its size comes from width and height; `rect` is in texels of the
-// texture as RmlUi reports it (for a game slot, its power-of-2 buffer), negative to mirror; image-color tints it.
+// texture as RmlUi reports it (for a game slot, its power-of-2 buffer), negative to mirror; or `uv="u v du dv"`, the
+// ported quad's own floats (0x621b60's u, v, du and dv, the far edge u + du in float); image-color or `tint` tints it.
 namespace Client::App::Spike
 {
 class MuImage final : public Rml::Element
@@ -35,6 +38,9 @@ private:
     bool m_tinted = false;
     Rml::Rectanglef m_rect;
     bool m_hasRect = false;
+    // u, v, du and dv.
+    std::array<float, 4> m_uv{};
+    bool m_hasUv = false;
     Rml::Geometry m_geometry;
     bool m_geometryDirty = true;
     Rml::Vector2f m_builtPlace;

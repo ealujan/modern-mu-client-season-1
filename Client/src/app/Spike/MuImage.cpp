@@ -17,6 +17,8 @@
 
 #include <glm/ext/vector_float2.hpp>
 
+#include <cstddef>
+#include <cstdlib>
 #include <utility>
 
 namespace Client::App::Spike
@@ -69,6 +71,15 @@ MuImage::MuImage(const Rml::String& name) : Rml::Element(name) {}
 void MuImage::ReadRect()
 {
     m_hasRect = false;
+    m_hasUv = false;
+    Rml::StringList uv;
+    Rml::StringUtilities::ExpandString(uv, GetAttribute<Rml::String>("uv", ""), ' ');
+    if (uv.size() == 4)
+    {
+        for (std::size_t k = 0; k < 4; ++k)
+            m_uv[k] = std::strtof(uv[k].c_str(), nullptr);
+        m_hasUv = true;
+    }
     const Rml::String text = GetAttribute<Rml::String>("rect", "");
     Rml::StringList values;
     Rml::StringUtilities::ExpandString(values, text, ' ');
@@ -85,7 +96,7 @@ void MuImage::OnAttributeChange(const Rml::ElementAttributes& changed)
     Rml::Element::OnAttributeChange(changed);
     if (changed.find("src") != changed.end() || changed.find("tint") != changed.end())
         m_textureDirty = true;
-    if (changed.find("rect") != changed.end())
+    if (changed.find("rect") != changed.end() || changed.find("uv") != changed.end())
     {
         ReadRect();
         m_geometryDirty = true;
@@ -135,7 +146,12 @@ void MuImage::OnRender()
         const Rml::Vector2f dimensions(Rml::Math::Max(m_texture.GetDimensions(), Rml::Vector2i(1)));
         Rml::Vector2f topLeft{0.0f, 0.0f};
         Rml::Vector2f bottomRight{1.0f, 1.0f};
-        if (m_hasRect)
+        if (m_hasUv)
+        {
+            topLeft = {m_uv[0], m_uv[1]};
+            bottomRight = {m_uv[0] + m_uv[2], m_uv[1] + m_uv[3]};
+        }
+        else if (m_hasRect)
         {
             topLeft = m_rect.TopLeft() / dimensions;
             bottomRight = m_rect.BottomRight() / dimensions;

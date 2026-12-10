@@ -116,6 +116,11 @@ void SpriteBatch::SetColor(Color color)
     m_color = Clamped(color);
 }
 
+Color SpriteBatch::CurrentColor() const
+{
+    return m_color;
+}
+
 void SpriteBatch::Quad(const OriginalQuad& quad)
 {
     // 0x621c3f..0x621ca4: with alpha above 0, glColor4f(1, 1, 1, alpha) before each vertex and glColor4f(1, 1, 1, 1)

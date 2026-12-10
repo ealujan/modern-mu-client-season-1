@@ -1,0 +1,54 @@
+<rml>
+<head>
+    <title>inventory</title>
+    <link type="text/rcss" href="identical.rcss"/>
+</head>
+<!-- 18. The inventory (0x5f2340), on the right canvas: every place is the ported drawing's number from the window's
+     corner, which the game binds (450, or 260 beside the character or party window). -->
+<body data-model="inventory">
+<div data-style-left="x" data-style-top="y">
+    <!-- 0x5ee220: Item_Back01 and Item_Back02, with the windows' opaque blend. -->
+    <mu-img src="slot:0x104:opaque" uv="0 0 0.7421875 1" style="left: 0dp; top: 0dp; width: 190dp; height: 256dp;"></mu-img>
+    <mu-img src="slot:0x105:opaque" uv="0 0 0.7421875 0.69140625" style="left: 0dp; top: 256dp; width: 190dp; height: 177dp;"></mu-img>
+    <!-- 0x5e2460: the twelve equipment backgrounds, each in its item's warning color. -->
+    <mu-img src="slot:0x113:alpha" uv="0 0 0.625 0.625" data-attr-tint="equipment[0]" style="left: 15dp; top: 46dp; width: 40dp; height: 40dp;"></mu-img>
+    <mu-img src="slot:0x112:alpha" uv="0 0 0.9375 0.625" data-attr-tint="equipment[1]" style="left: 115dp; top: 46dp; width: 60dp; height: 40dp;"></mu-img>
+    <mu-img data-if="helmet" src="slot:0x107:alpha" uv="0 0 0.625 0.625" data-attr-tint="equipment[2]" style="left: 75dp; top: 46dp; width: 40dp; height: 40dp;"></mu-img>
+    <mu-img src="slot:0x108:alpha" uv="0 0 0.625 0.9375" data-attr-tint="equipment[3]" style="left: 75dp; top: 89dp; width: 40dp; height: 60dp;"></mu-img>
+    <mu-img src="slot:0x109:alpha" uv="0 0 0.625 0.625" data-attr-tint="equipment[4]" style="left: 75dp; top: 152dp; width: 40dp; height: 40dp;"></mu-img>
+    <mu-img src="slot:0x10a:alpha" uv="0 0 0.625 0.9375" data-attr-tint="equipment[5]" style="left: 15dp; top: 89dp; width: 40dp; height: 60dp;"></mu-img>
+    <mu-img src="slot:0x114:alpha" uv="0 0 0.625 0.9375" data-attr-tint="equipment[6]" style="left: 134dp; top: 89dp; width: 40dp; height: 60dp;"></mu-img>
+    <mu-img src="slot:0x10b:alpha" uv="0 0 0.625 0.625" data-attr-tint="equipment[7]" style="left: 15dp; top: 152dp; width: 40dp; height: 40dp;"></mu-img>
+    <mu-img src="slot:0x10c:alpha" uv="0 0 0.625 0.625" data-attr-tint="equipment[8]" style="left: 134dp; top: 152dp; width: 40dp; height: 40dp;"></mu-img>
+    <mu-img src="slot:0x10d:alpha" uv="0 0 0.625 0.625" data-attr-tint="equipment[9]" style="left: 55dp; top: 89dp; width: 20dp; height: 20dp;"></mu-img>
+    <mu-img src="slot:0x10e:alpha" uv="0 0 0.625 0.625" data-attr-tint="equipment[10]" style="left: 55dp; top: 152dp; width: 20dp; height: 20dp;"></mu-img>
+    <mu-img src="slot:0x10e:alpha" uv="0 0 0.625 0.625" data-attr-tint="equipment[11]" style="left: 115dp; top: 152dp; width: 20dp; height: 20dp;"></mu-img>
+    <!-- 0x5e3660: the 8 x 8 boxes from (15, 200), 20 apart: Item_box empty, InventoryBox2 with an item. -->
+    <div class="cell" data-for="cell : cells" data-style-left="cell.left" data-style-top="cell.top">
+        <mu-img data-attr-src="cell.src" data-attr-uv="cell.uv" data-attr-tint="cell.tint" style="left: 0dp; top: 0dp; width: 20dp; height: 20dp;"></mu-img>
+    </div>
+    <!-- The title, bold white on dark grey, centered in a 120 box. -->
+    <mu-text font="bold" text-color="ffffffff" background="ff141414" box="120" data-attr-text="title" style="left: 35dp; top: 12dp;"></mu-text>
+    <!-- The zen: its background, the label and the amount in its color. -->
+    <mu-img src="slot:0x10f:alpha" uv="0 0 0.8828125 0.5625" style="left: 50dp; top: 367.7dp; width: 113dp; height: 18dp;"></mu-img>
+    <mu-text font="bold" text-color="ff96dcff" background="ff282828" data-attr-text="zen_label" style="left: 20dp; top: 370dp;"></mu-text>
+    <mu-text font="bold" data-attr-text-color="zen_color" background="ff282828" data-attr-text="zen_amount" style="left: 60dp; top: 370dp;"></mu-text>
+    <!-- The foot: close, repair and the personal shop. -->
+    <mu-img data-if="close" src="slot:0x118:alpha" uv="0 0 0.75 0.75" style="left: 20dp; top: 395dp; width: 24dp; height: 24dp;"></mu-img>
+    <mu-img data-if="repair" data-attr-src="repair_src" uv="0 0 0.75 0.75" style="left: 48dp; top: 395dp; width: 24dp; height: 24dp;"></mu-img>
+    <mu-img data-if="shop" data-attr-src="shop_src" uv="0 0 0.75 0.75" style="left: 76dp; top: 395dp; width: 24dp; height: 24dp;"></mu-img>
+</div>
+<!-- The foot's helps, at their own places on the canvas. -->
+<div data-for="h : helps">
+    <mu-rect data-for="r : h.rects" data-style-left="r.left" data-style-top="r.top" data-style-width="r.width"
+             data-style-height="r.height" data-attr-color="r.color"></mu-rect>
+    <mu-text font="normal" mode="alpha-notest" data-style-left="h.x" data-style-top="h.y" data-attr-text="h.text"></mu-text>
+</div>
+<div data-style-left="x" data-style-top="y">
+    <!-- 0x40e720: the set label, black one point lower and right, then grey or gold. -->
+    <mu-img src="slot:0x652:alpha" uv="0 0 0.6328125 0.625" style="left: 14dp; top: 22dp; width: 162dp; height: 20dp;"></mu-img>
+    <mu-text font="bold" text-color="ff000000" background="00000064" align="center" data-attr-text="set_label" style="left: 96dp; top: 25dp;"></mu-text>
+    <mu-text font="bold" text-color="ffffffff" background="00000064" align="center" data-attr-text="set_label" data-attr-tint="set_tint" style="left: 95dp; top: 24dp;"></mu-text>
+</div>
+</body>
+</rml>

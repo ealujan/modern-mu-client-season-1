@@ -2,6 +2,7 @@
 
 #include "GameApi.h"
 
+#include <array>
 #include <cstdint>
 #include <vector>
 #include <cstdlib>
@@ -73,6 +74,51 @@ inline constexpr std::uint8_t SpikeBarButtons = 4;
 inline constexpr std::uint8_t SpikeBarNumbers = 5;
 
 [[nodiscard]] GAME_API SpikeBar& SpikeBarNow();
+
+// A glColor as the ported drawing leaves it before a quad, in floats.
+struct SpikeTint
+{
+    float red = 1.0f;
+    float green = 1.0f;
+    float blue = 1.0f;
+};
+
+// The inventory window (0x5f2340) as its ported drawing computes it (GameInventoryHud.cpp), for the RmlUi window that
+// draws in its place at its point of the 2D (marker SpikeInventoryLayer). Filled each frame the switch "inventory" is
+// on and the window is open.
+struct SpikeInventory
+{
+    // The corner, on the right canvas (450, or 260 beside the character or party window).
+    int x = 0;
+    int y = 0;
+    // 0x5e2460's twelve backgrounds in their drawing order (8, 7, 2, 3, 4, 0, 1, 5, 6, 9, 10, 11): each one's warning
+    // color; the helmet's (2) is not drawn with class 3.
+    std::array<SpikeTint, 12> equipment{};
+    bool helmet = true;
+    // 0x5e3660's 8 × 8 boxes: with an item (InventoryBox2) or empty (Item_box), and the warning color.
+    std::array<bool, 64> filled{};
+    std::array<SpikeTint, 64> cells{};
+    std::string title;
+    std::string zenLabel;
+    std::string zenAmount;
+    std::uint32_t zenColor = 0;
+    // The foot's buttons: close, repair (its second picture with the repair mode on) and the personal shop (the second
+    // with a shop open).
+    bool close = false;
+    bool repair = false;
+    bool repairOn = false;
+    bool shop = false;
+    bool shopOpen = false;
+    // 0x40e720's "[setitem]" label and its color (grey, or gold with a set option).
+    std::string setLabel;
+    SpikeTint setColor{};
+    // The foot's helps, under the mouse.
+    std::vector<SpikeHelp> helps;
+};
+
+inline constexpr std::uint8_t SpikeInventoryLayer = 6;
+
+[[nodiscard]] GAME_API SpikeInventory& SpikeInventoryNow();
 
 // One instance, in Game: an inline function's static would be one per binary (Game is a shared library with hidden
 // inlines), and SceneRuns, in main, would read a copy the ported windows never set.

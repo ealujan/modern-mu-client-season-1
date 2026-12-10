@@ -2015,8 +2015,10 @@ Core::Expected<void, std::string> DrawTheHud(Ui::GameHudContext& context, const 
         if (auto windows = DrawTheWindows(frame); !windows.HasValue())
             return windows;
     }
-    // 19. 0x65dd70: the banner with the map's name ([0x5763534]).
-    DrawTheMapBanner(frame);
+    // 19. 0x65dd70: the banner with the map's name ([0x5763534]). Spike: not in the still captures, where its fade
+    // depends on when the picture is taken.
+    if (!Ui::SpikeStill())
+        DrawTheMapBanner(frame);
     // 20. 0x5a9290.
     DrawTheBottomBar(frame);
     // 21. 0x4365c0: the Crywolf interface (Events/Crywolf/CrywolfInterfaceDrawing), which always starts with

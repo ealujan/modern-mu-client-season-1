@@ -39,6 +39,7 @@
 #include "Session/SessionContexts.h"
 #include "Social/GameSocialDrawing.h"
 #include "Tooltips/GameTooltips.h"
+#include "Ui/SpikeSwitch.h"
 #include "Ui/ChatInput.h"
 #include "Ui/GameCursor.h"
 #include "Ui/GameKeys.h"
@@ -100,6 +101,13 @@ StageResult UploadTheMapBanner(GameFrame& frame)
 
 namespace
 {
+// Spike: in the still captures (Ui::SpikeStill) the interface's clock stands at one moment, so the items' shine and the
+// pulses look the same in every run.
+Core::Duration InterfaceClockOf(const Render::Frame::SceneCanvas& canvas)
+{
+    return Ui::SpikeStill() ? Core::Duration{std::chrono::milliseconds(12345)} : canvas.frameClock;
+}
+
 // What the 2D pass reads of the frame.
 Ui::GameHudContext HudContextOf(GameFrame& frame, const Kernel::GameProjection* projection)
 {
@@ -128,7 +136,7 @@ Ui::GameHudContext HudContextOf(GameFrame& frame, const Kernel::GameProjection* 
         .tables = &runtime.tables,
         .taxes = &runtime.castleSiege.taxes,
         .itemsState = &runtime.items,
-        .worldClock = static_cast<float>(std::chrono::duration<double, std::milli>(canvas.frameClock).count()),
+        .worldClock = static_cast<float>(std::chrono::duration<double, std::milli>(InterfaceClockOf(canvas)).count()),
         .tickCount = Kernel::TickCountMs(canvas.frameClock),
         .mouse = Ui::MouseInReferenceUnits(input, canvas.screen),
         .input = &input,
@@ -491,12 +499,12 @@ StageResult DrawThe2D(GameFrame& frame)
         auto pass = Items::MakeUiItemPass(canvas.screen);
         if (!pass.HasValue())
             return Core::Unexpected(pass.Error());
-        FillTheItemContexts(frame, itemSpecial, itemContext, canvas.frameClock);
+        FillTheItemContexts(frame, itemSpecial, itemContext, InterfaceClockOf(canvas));
         uiItems.emplace(Items::UiItemResources{.batch = canvas.models,
                                                .models = *frame.models,
                                                .poseCarry = FramePoseCarry(frame),
                                                .itemContext = itemContext,
-                                               .frameClock = canvas.frameClock,
+                                               .frameClock = InterfaceClockOf(canvas),
                                                .flushSprites = canvas.flushSprites,
                                                .flushModels = canvas.flushModels,
                                                .pass = pass.Value()});

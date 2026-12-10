@@ -86,6 +86,8 @@ public:
     // glColor4f: the color of the following vertices, clamped to [0, 1] as the fixed function uses it (06 § Primitivas
     // 2D).
     void SetColor(Color color);
+    // Spike (never merged): the color SetColor left, for the RmlUi windows that draw in place of the ported ones.
+    [[nodiscard]] Color CurrentColor() const;
 
     // 0x621b60 (OriginalQuad.h).
     void Quad(const OriginalQuad& quad);

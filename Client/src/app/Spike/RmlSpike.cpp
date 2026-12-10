@@ -230,9 +230,106 @@ BarView ViewOf(const Ui::SpikeBar& bar, const SpikeText& text, Core::PixelSize a
     return view;
 }
 
-// The bar's layers, in drawing order: layer n draws at marker n (Ui::SpikeBarUnder, Middle, Over, Buttons, Numbers).
-constexpr std::array<std::string_view, 5> BarLayers{"bar-under", "bar-middle", "bar-over", "bar-buttons",
-                                                    "bar-numbers"};
+// "r g b" for a tint attribute, every bit kept.
+Rml::String TintOf(const Ui::SpikeTint& tint)
+{
+    return Exact(tint.red) + " " + Exact(tint.green) + " " + Exact(tint.blue);
+}
+
+// One box of an item grid: its place from the window's corner and its picture.
+struct CellView
+{
+    Rml::String left;
+    Rml::String top;
+    Rml::String src;
+    Rml::String uv;
+    Rml::String tint;
+};
+
+// What inventory.rml binds: Ui::SpikeInventory in the shapes the document draws.
+struct InventoryView
+{
+    Rml::String x;
+    Rml::String y;
+    std::vector<Rml::String> equipment;
+    bool helmet = true;
+    std::vector<CellView> cells;
+    Rml::String title;
+    Rml::String zenLabel;
+    Rml::String zenAmount;
+    Rml::String zenColor;
+    bool close = false;
+    bool repair = false;
+    bool shop = false;
+    Rml::String repairSrc;
+    Rml::String shopSrc;
+    Rml::String setLabel;
+    Rml::String setTint;
+    std::vector<HelpView> helps;
+};
+
+InventoryView ViewOf(const Ui::SpikeInventory& inventory, const SpikeText& text, Core::PixelSize area)
+{
+    InventoryView view;
+    view.x = std::to_string(inventory.x) + "dp";
+    view.y = std::to_string(inventory.y) + "dp";
+    for (const Ui::SpikeTint& tint : inventory.equipment)
+        view.equipment.push_back(TintOf(tint));
+    view.helmet = inventory.helmet;
+    constexpr int Columns = 8;
+    for (std::size_t i = 0; i < inventory.cells.size(); ++i)
+    {
+        const int column = static_cast<int>(i) % Columns;
+        const int row = static_cast<int>(i) / Columns;
+        const bool filled = inventory.filled[i];
+        view.cells.push_back(CellView{.left = std::to_string(15 + column * 20) + "dp",
+                                      .top = std::to_string(200 + row * 20) + "dp",
+                                      .src = filled ? "slot:0x116:alpha" : "slot:0x115:alpha",
+                                      .uv = filled ? "0 0 0.625 0.6666667" : "0 0 1 1",
+                                      .tint = TintOf(inventory.cells[i])});
+    }
+    view.title = inventory.title;
+    view.zenLabel = inventory.zenLabel;
+    view.zenAmount = inventory.zenAmount;
+    std::array<char, 16> color{};
+    std::snprintf(color.data(), color.size(), "%08x", inventory.zenColor);
+    view.zenColor = color.data();
+    view.close = inventory.close;
+    view.repair = inventory.repair;
+    view.shop = inventory.shop;
+    view.repairSrc = inventory.repairOn ? "slot:0x11f:alpha" : "slot:0x11e:alpha";
+    view.shopSrc = inventory.shopOpen ? "slot:0x658:alpha" : "slot:0x657:alpha";
+    view.setLabel = inventory.setLabel;
+    view.setTint = TintOf(inventory.setColor) + " 1";
+    for (const Ui::SpikeHelp& help : inventory.helps)
+        view.helps.push_back(HelpOf(help, text, area));
+    return view;
+}
+
+// The pieces the spike can draw, each its own documents and data model.
+enum class Piece : std::uint8_t
+{
+    Bar,
+    Inventory,
+};
+
+// One RmlUi layer: its document, the piece it belongs to and the canvas it stands on. Layer n draws at marker n + 1.
+struct LayerSpec
+{
+    std::string_view document;
+    Piece piece;
+    Render::Canvas canvas;
+};
+
+constexpr std::array<LayerSpec, 6> Layers{{
+    {"bar-under", Piece::Bar, Render::Canvas::Center},
+    {"bar-middle", Piece::Bar, Render::Canvas::Center},
+    {"bar-over", Piece::Bar, Render::Canvas::Center},
+    {"bar-buttons", Piece::Bar, Render::Canvas::Center},
+    {"bar-numbers", Piece::Bar, Render::Canvas::Center},
+    {"inventory", Piece::Inventory, Render::Canvas::Right},
+}};
+static_assert(Layers.size() == Ui::SpikeInventoryLayer, "the inventory draws at its marker");
 
 bool Wants(std::string_view list, std::string_view name)
 {
@@ -262,6 +359,7 @@ struct RmlSpike::Impl
 
     struct Layer
     {
+        bool tried = false;
         Rml::Context* context = nullptr;
         Rml::ElementDocument* document = nullptr;
         Rml::DataModelHandle model;
@@ -275,12 +373,13 @@ struct RmlSpike::Impl
     SpikeText text;
     bool initialised = false;
     bool barWanted = false;
-    // The layers are made at the first marker, in the game scene, when the slots they name are uploaded.
-    bool barTried = false;
-    std::array<Layer, BarLayers.size()> bar{};
+    bool inventoryWanted = false;
+    // The layers are made at their first marker, in the game scene, when the slots they name are uploaded.
+    std::array<Layer, Layers.size()> layers{};
     BarView view;
+    InventoryView inventory;
     Core::PixelSize size{};
-    Render::CanvasTransform center{};
+    Render::ScreenLayout layout = Render::ScreenLayout::For(Core::PixelSize{640, 480});
     int frames = 0;
     int layersDrawn = 0;
     double seconds = 0.0;
@@ -293,105 +392,159 @@ struct RmlSpike::Impl
             Rml::Shutdown();
     }
 
-    bool MakeBar()
+    [[nodiscard]] bool Wanted(Piece piece) const
     {
-        barTried = true;
-        for (std::size_t index = 0; index < BarLayers.size(); ++index)
+        return piece == Piece::Bar ? barWanted : inventoryWanted;
+    }
+
+    static void RegisterHelps(Rml::DataModelConstructor& model)
+    {
+        if (Rml::StructHandle<RectView> rect = model.RegisterStruct<RectView>())
         {
-            Layer& layer = bar[index];
-            const std::string name(BarLayers[index]);
-            layer.context = Rml::CreateContext(name, Rml::Vector2i(1, 1));
-            if (layer.context == nullptr)
-            {
-                log.Error("RmlUi spike: CreateContext {} failed", name);
-                return false;
-            }
-            Rml::DataModelConstructor model = layer.context->CreateDataModel("bar");
-            if (Rml::StructHandle<Digit> digit = model.RegisterStruct<Digit>())
-            {
-                digit.RegisterMember("left", &Digit::left);
-                digit.RegisterMember("u", &Digit::u);
-            }
-            model.RegisterArray<std::vector<Digit>>();
-            if (Rml::StructHandle<RectView> rect = model.RegisterStruct<RectView>())
-            {
-                rect.RegisterMember("left", &RectView::left);
-                rect.RegisterMember("top", &RectView::top);
-                rect.RegisterMember("width", &RectView::width);
-                rect.RegisterMember("height", &RectView::height);
-                rect.RegisterMember("color", &RectView::color);
-            }
-            model.RegisterArray<std::vector<RectView>>();
-            if (Rml::StructHandle<HelpView> help = model.RegisterStruct<HelpView>())
-            {
-                help.RegisterMember("rects", &HelpView::rects);
-                help.RegisterMember("x", &HelpView::x);
-                help.RegisterMember("y", &HelpView::y);
-                help.RegisterMember("text", &HelpView::text);
-            }
-            model.RegisterArray<std::vector<HelpView>>();
-            if (Rml::StructHandle<Orb> orb = model.RegisterStruct<Orb>())
-            {
-                orb.RegisterMember("top", &Orb::top);
-                orb.RegisterMember("height", &Orb::height);
-                orb.RegisterMember("rect", &Orb::rect);
-                orb.RegisterMember("shown", &Orb::shown);
-            }
-            model.Bind("dragons", &view.dragons);
-            model.Bind("experience", &view.experience);
-            model.Bind("experience_width", &view.experienceWidth);
-            model.Bind("experience_digits", &view.experienceDigits);
-            model.Bind("ag_height", &view.agHeight);
-            model.Bind("ag_digits", &view.agDigits);
-            model.Bind("poisoned", &view.poisoned);
-            model.Bind("life", &view.life);
-            model.Bind("mana", &view.mana);
-            model.Bind("party_open", &view.partyOpen);
-            model.Bind("character_open", &view.characterOpen);
-            model.Bind("inventory_open", &view.inventoryOpen);
-            model.Bind("commands_open", &view.commandsOpen);
-            model.Bind("guild_open", &view.guildOpen);
-            model.Bind("cell_x", &view.cellX);
-            model.Bind("cell_y", &view.cellY);
-            model.Bind("life_digits", &view.lifeDigits);
-            model.Bind("mana_digits", &view.manaDigits);
-            model.Bind("quick_digits", &view.quickDigits);
-            model.Bind("helps_middle", &view.helpsMiddle);
-            model.Bind("helps_over", &view.helpsOver);
-            model.Bind("helps_buttons", &view.helpsButtons);
-            layer.model = model.GetModelHandle();
-            const std::string path = (assets / "identical" / (name + ".rml")).string();
-            layer.document = layer.context->LoadDocument(path);
-            if (layer.document == nullptr)
-            {
-                log.Error("RmlUi spike: cannot load {}", path);
-                return false;
-            }
-            layer.document->Show();
-            log.Info("RmlUi spike: loaded {}", path);
+            rect.RegisterMember("left", &RectView::left);
+            rect.RegisterMember("top", &RectView::top);
+            rect.RegisterMember("width", &RectView::width);
+            rect.RegisterMember("height", &RectView::height);
+            rect.RegisterMember("color", &RectView::color);
         }
+        model.RegisterArray<std::vector<RectView>>();
+        if (Rml::StructHandle<HelpView> help = model.RegisterStruct<HelpView>())
+        {
+            help.RegisterMember("rects", &HelpView::rects);
+            help.RegisterMember("x", &HelpView::x);
+            help.RegisterMember("y", &HelpView::y);
+            help.RegisterMember("text", &HelpView::text);
+        }
+        model.RegisterArray<std::vector<HelpView>>();
+    }
+
+    void BindTheBar(Rml::DataModelConstructor& model)
+    {
+        if (Rml::StructHandle<Digit> digit = model.RegisterStruct<Digit>())
+        {
+            digit.RegisterMember("left", &Digit::left);
+            digit.RegisterMember("u", &Digit::u);
+        }
+        model.RegisterArray<std::vector<Digit>>();
+        RegisterHelps(model);
+        if (Rml::StructHandle<Orb> orb = model.RegisterStruct<Orb>())
+        {
+            orb.RegisterMember("top", &Orb::top);
+            orb.RegisterMember("height", &Orb::height);
+            orb.RegisterMember("rect", &Orb::rect);
+            orb.RegisterMember("shown", &Orb::shown);
+        }
+        model.Bind("dragons", &view.dragons);
+        model.Bind("experience", &view.experience);
+        model.Bind("experience_width", &view.experienceWidth);
+        model.Bind("experience_digits", &view.experienceDigits);
+        model.Bind("ag_height", &view.agHeight);
+        model.Bind("ag_digits", &view.agDigits);
+        model.Bind("poisoned", &view.poisoned);
+        model.Bind("life", &view.life);
+        model.Bind("mana", &view.mana);
+        model.Bind("party_open", &view.partyOpen);
+        model.Bind("character_open", &view.characterOpen);
+        model.Bind("inventory_open", &view.inventoryOpen);
+        model.Bind("commands_open", &view.commandsOpen);
+        model.Bind("guild_open", &view.guildOpen);
+        model.Bind("cell_x", &view.cellX);
+        model.Bind("cell_y", &view.cellY);
+        model.Bind("life_digits", &view.lifeDigits);
+        model.Bind("mana_digits", &view.manaDigits);
+        model.Bind("quick_digits", &view.quickDigits);
+        model.Bind("helps_middle", &view.helpsMiddle);
+        model.Bind("helps_over", &view.helpsOver);
+        model.Bind("helps_buttons", &view.helpsButtons);
+    }
+
+    void BindTheInventory(Rml::DataModelConstructor& model)
+    {
+        RegisterHelps(model);
+        model.RegisterArray<std::vector<Rml::String>>();
+        if (Rml::StructHandle<CellView> cell = model.RegisterStruct<CellView>())
+        {
+            cell.RegisterMember("left", &CellView::left);
+            cell.RegisterMember("top", &CellView::top);
+            cell.RegisterMember("src", &CellView::src);
+            cell.RegisterMember("uv", &CellView::uv);
+            cell.RegisterMember("tint", &CellView::tint);
+        }
+        model.RegisterArray<std::vector<CellView>>();
+        model.Bind("x", &inventory.x);
+        model.Bind("y", &inventory.y);
+        model.Bind("equipment", &inventory.equipment);
+        model.Bind("helmet", &inventory.helmet);
+        model.Bind("cells", &inventory.cells);
+        model.Bind("title", &inventory.title);
+        model.Bind("zen_label", &inventory.zenLabel);
+        model.Bind("zen_amount", &inventory.zenAmount);
+        model.Bind("zen_color", &inventory.zenColor);
+        model.Bind("close", &inventory.close);
+        model.Bind("repair", &inventory.repair);
+        model.Bind("shop", &inventory.shop);
+        model.Bind("repair_src", &inventory.repairSrc);
+        model.Bind("shop_src", &inventory.shopSrc);
+        model.Bind("set_label", &inventory.setLabel);
+        model.Bind("set_tint", &inventory.setTint);
+        model.Bind("helps", &inventory.helps);
+    }
+
+    bool MakeLayer(std::size_t index)
+    {
+        Layer& layer = layers[index];
+        layer.tried = true;
+        const LayerSpec& spec = Layers[index];
+        const std::string name(spec.document);
+        layer.context = Rml::CreateContext(name, Rml::Vector2i(1, 1));
+        if (layer.context == nullptr)
+        {
+            log.Error("RmlUi spike: CreateContext {} failed", name);
+            return false;
+        }
+        Rml::DataModelConstructor model =
+            layer.context->CreateDataModel(spec.piece == Piece::Bar ? "bar" : "inventory");
+        if (spec.piece == Piece::Bar)
+            BindTheBar(model);
+        else
+            BindTheInventory(model);
+        layer.model = model.GetModelHandle();
+        const std::string path = (assets / "identical" / (name + ".rml")).string();
+        layer.document = layer.context->LoadDocument(path);
+        if (layer.document == nullptr)
+        {
+            log.Error("RmlUi spike: cannot load {}", path);
+            return false;
+        }
+        layer.document->Show();
+        log.Info("RmlUi spike: loaded {}", path);
+        size = {};
         return true;
     }
 
-    // The window's size and the center canvas the bar stands on: 1 dp is one reference unit of it.
+    // The window's size and the canvases the layers stand on: 1 dp is one reference unit of them.
     void Follow()
     {
         const Core::PixelSize now = window.PixelSize();
         if (now == size)
             return;
         size = now;
-        center = Render::ScreenLayout::For(now).Transform(Render::Canvas::Center);
+        layout = Render::ScreenLayout::For(now);
+        const Render::CanvasTransform center = layout.Transform(Render::Canvas::Center);
         const float ratio = static_cast<float>(center.area.width) / 640.0f;
-        SetMuCanvas(center);
         text.Follow(now);
-        for (Layer& layer : bar)
+        for (std::size_t index = 0; index < layers.size(); ++index)
         {
+            Layer& layer = layers[index];
+            if (layer.document == nullptr)
+                continue;
+            const Render::CanvasTransform canvas = layout.Transform(Layers[index].canvas);
             layer.context->SetDimensions(Rml::Vector2i(now.width, now.height));
             layer.context->SetDensityIndependentPixelRatio(ratio);
             layer.document->SetProperty(Rml::PropertyId::Left,
-                                        Rml::Property(static_cast<float>(center.offsetX), Rml::Unit::PX));
+                                        Rml::Property(static_cast<float>(canvas.offsetX), Rml::Unit::PX));
             layer.document->SetProperty(Rml::PropertyId::Top,
-                                        Rml::Property(static_cast<float>(center.offsetY), Rml::Unit::PX));
+                                        Rml::Property(static_cast<float>(canvas.offsetY), Rml::Unit::PX));
         }
         log.Info("RmlUi spike: {}x{}, center canvas {}x{} at ({}, {}), 1 dp = {} px", now.width, now.height,
                  center.area.width, center.area.height, center.offsetX, center.offsetY, static_cast<double>(ratio));
@@ -400,16 +553,27 @@ struct RmlSpike::Impl
     // At SpriteBatch::Mark: the layer's document over what the 2D drew so far.
     void DrawLayer(std::uint8_t marker)
     {
-        if (!barWanted || marker < 1 || marker > bar.size())
+        if (marker < 1 || marker > layers.size())
             return;
-        if (!barTried && !MakeBar())
+        const std::size_t index = marker - 1;
+        const LayerSpec& spec = Layers[index];
+        if (!Wanted(spec.piece))
             return;
-        Layer& layer = bar[marker - 1];
+        Layer& layer = layers[index];
+        const auto start = std::chrono::steady_clock::now();
+        // The view first, so the document finds its values when it loads.
+        text.Follow(window.PixelSize());
+        const Render::CanvasTransform canvas = Render::ScreenLayout::For(window.PixelSize()).Transform(spec.canvas);
+        SetMuCanvas(canvas);
+        if (spec.piece == Piece::Bar)
+            view = ViewOf(Ui::SpikeBarNow(), text, canvas.area);
+        else
+            inventory = ViewOf(Ui::SpikeInventoryNow(), text, canvas.area);
+        if (!layer.tried && !MakeLayer(index))
+            return;
         if (layer.document == nullptr)
             return;
-        const auto start = std::chrono::steady_clock::now();
         Follow();
-        view = ViewOf(Ui::SpikeBarNow(), text, center.area);
         layer.model.DirtyAllVariables();
         layer.context->Update();
         renderer.BeginFrame(size.width, size.height);
@@ -448,9 +612,11 @@ std::unique_ptr<RmlSpike> RmlSpike::FromEnvironment(Platform::Sdl::Window& windo
     RegisterMuImage();
     RegisterMuText();
     impl->barWanted = Wants(value, "bar");
+    impl->inventoryWanted = Wants(value, "inventory");
     Impl* drawing = impl.get();
     Render::Gl::SetSpriteMarkerHook([drawing](std::uint8_t marker) { drawing->DrawLayer(marker); });
-    log.Info("RmlUi spike: identical pieces '{}' (bar {})", value, impl->barWanted);
+    log.Info("RmlUi spike: identical pieces '{}' (bar {}, inventory {})", value, impl->barWanted,
+             impl->inventoryWanted);
     return std::unique_ptr<RmlSpike>(new RmlSpike(std::move(impl)));
 }
 

@@ -13,4 +13,10 @@ SpikeBar& SpikeBarNow()
     static SpikeBar bar;
     return bar;
 }
+
+SpikeInventory& SpikeInventoryNow()
+{
+    static SpikeInventory inventory;
+    return inventory;
+}
 } // namespace Client::Ui
