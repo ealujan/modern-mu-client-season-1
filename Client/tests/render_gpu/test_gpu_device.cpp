@@ -1,11 +1,14 @@
 #include "Render/Gpu/GpuDevice.h"
+
+#include "Core/Expected.h"
 #include "Render/RendererChoice.h"
 #include "support/GpuTestContext.h"
 
+#include <SDL3/SDL_gpu.h>
 #include <gtest/gtest.h>
 
+#include <memory>
 #include <string>
-#include <utility>
 
 namespace Client::Render::Gpu
 {
@@ -36,6 +39,11 @@ TEST_F(GpuDeviceTest, AnUnavailableDriverNamesIt)
         GpuDevice::Create(m_window->Handle(), options);
 
     ASSERT_FALSE(device.HasValue());
-    EXPECT_NE(device.Error().find("metal"), std::string::npos) << device.Error();
+    const std::string& error = device.Error();
+    EXPECT_NE(error.find("metal"), std::string::npos) << error;
+    // The error is the client's text, "(driver metal): ", then SDL's own reason: it must not end at the colon.
+    const std::string::size_type reasonAt = error.find("): ");
+    ASSERT_NE(reasonAt, std::string::npos) << error;
+    EXPECT_GT(error.size(), reasonAt + 3) << error;
 }
 } // namespace Client::Render::Gpu
