@@ -20,6 +20,7 @@
 #include <SDL3/SDL_error.h>
 #include <SDL3/SDL_gpu.h>
 #include <SDL3/SDL_pixels.h>
+#include <SDL3/SDL_properties.h>
 #include <glm/ext/matrix_float4x4.hpp>
 #include <glm/ext/vector_float3.hpp>
 
@@ -148,8 +149,10 @@ SDL_GPUViewport ViewportFromGl(const GpuViewport& viewport, int targetHeight)
                            .max_depth = 1.0f};
 }
 
+// D3D12 warns (and clears slower) when a render target clears to a value other than the one it was created with, and
+// SDL gives every target an optimized clear value of 0. The properties are ignored on the other backends.
 SDL_GPUTexture* CreateTarget(SDL_GPUDevice* device, SDL_GPUTextureFormat format, SDL_GPUTextureUsageFlags usage,
-                             Core::PixelSize area)
+                             Core::PixelSize area, SDL_PropertiesID clearValues)
 {
     SDL_GPUTextureCreateInfo info{};
     info.type = SDL_GPU_TEXTURETYPE_2D;
@@ -160,7 +163,33 @@ SDL_GPUTexture* CreateTarget(SDL_GPUDevice* device, SDL_GPUTextureFormat format,
     info.layer_count_or_depth = 1;
     info.num_levels = 1;
     info.sample_count = SDL_GPU_SAMPLECOUNT_1;
+    info.props = clearValues;
     return SDL_CreateGPUTexture(device, &info);
+}
+
+// The color texture, made to clear to `background` at alpha 1: what RecordPass clears it to.
+SDL_GPUTexture* CreateColorTarget(SDL_GPUDevice* device, Core::PixelSize area, const glm::vec3& background)
+{
+    const SDL_PropertiesID props = SDL_CreateProperties();
+    SDL_SetFloatProperty(props, SDL_PROP_GPU_TEXTURE_CREATE_D3D12_CLEAR_R_FLOAT, background.x);
+    SDL_SetFloatProperty(props, SDL_PROP_GPU_TEXTURE_CREATE_D3D12_CLEAR_G_FLOAT, background.y);
+    SDL_SetFloatProperty(props, SDL_PROP_GPU_TEXTURE_CREATE_D3D12_CLEAR_B_FLOAT, background.z);
+    SDL_SetFloatProperty(props, SDL_PROP_GPU_TEXTURE_CREATE_D3D12_CLEAR_A_FLOAT, OpaqueAlpha);
+    // The color is the blit's source too, which samples it.
+    SDL_GPUTexture* texture = CreateTarget(
+        device, ColorFormat, SDL_GPU_TEXTUREUSAGE_COLOR_TARGET | SDL_GPU_TEXTUREUSAGE_SAMPLER, area, props);
+    SDL_DestroyProperties(props);
+    return texture;
+}
+
+// The depth texture, made to clear to the far plane: what RecordPass clears it to.
+SDL_GPUTexture* CreateDepthTarget(SDL_GPUDevice* device, Core::PixelSize area)
+{
+    const SDL_PropertiesID props = SDL_CreateProperties();
+    SDL_SetFloatProperty(props, SDL_PROP_GPU_TEXTURE_CREATE_D3D12_CLEAR_DEPTH_FLOAT, FarDepth);
+    SDL_GPUTexture* texture = CreateTarget(device, DepthFormat, SDL_GPU_TEXTUREUSAGE_DEPTH_STENCIL_TARGET, area, props);
+    SDL_DestroyProperties(props);
+    return texture;
 }
 
 bool IsEmpty(Core::PixelSize size)
@@ -279,6 +308,7 @@ Frame::SceneCanvas& GpuFrameTarget::BeginFrame(Core::Duration frameClock)
     const Core::PixelSize screen = m_screen();
     m_text->FollowScreenLayout(screen);
     FollowTheDrawingArea(screen);
+    FollowTheBackground();
     // A frame that never reached Present or Discard is dropped, as GL's next clear drops it.
     m_queue.Clear();
     m_cleared = false;
@@ -392,13 +422,30 @@ void GpuFrameTarget::FollowTheDrawingArea(Core::PixelSize area)
         return;
     }
     SDL_GPUDevice* gpu = m_device.Device();
-    // The color is the blit's source too, which samples it.
-    m_color = CreateTarget(gpu, ColorFormat, SDL_GPU_TEXTUREUSAGE_COLOR_TARGET | SDL_GPU_TEXTUREUSAGE_SAMPLER, area);
-    m_depth = CreateTarget(gpu, DepthFormat, SDL_GPU_TEXTUREUSAGE_DEPTH_STENCIL_TARGET, area);
+    m_color = CreateColorTarget(gpu, area, m_background);
+    m_colorBackground = m_background;
+    m_depth = CreateDepthTarget(gpu, area);
     if (!HasTargets())
     {
         m_log.Error("no se pudo crear el área de dibujo de {} × {} en SDL GPU: {}", area.width, area.height,
                     SDL_GetError());
+        ReleaseTargets();
+    }
+}
+
+void GpuFrameTarget::FollowTheBackground()
+{
+    if (m_color == nullptr || m_colorBackground == m_background)
+    {
+        return;
+    }
+    SDL_GPUDevice* gpu = m_device.Device();
+    SDL_ReleaseGPUTexture(gpu, std::exchange(m_color, nullptr));
+    m_color = CreateColorTarget(gpu, m_area, m_background);
+    m_colorBackground = m_background;
+    if (m_color == nullptr)
+    {
+        m_log.Error("no se pudo recrear la textura de color con el fondo nuevo en SDL GPU: {}", SDL_GetError());
         ReleaseTargets();
     }
 }
