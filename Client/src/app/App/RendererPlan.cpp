@@ -2,17 +2,20 @@
 
 #include "Render/RendererChoice.h"
 
-#include <format>
-
 namespace Client::App
 {
 RendererPlan PlanTheRenderer(Render::RendererKind asked)
 {
-    if (asked == Render::RendererKind::OpenGl)
+    switch (asked)
     {
-        return {Render::RendererKind::OpenGl, {}};
+    case Render::RendererKind::OpenGl:
+        return {{Render::RendererKind::OpenGl}};
+    case Render::RendererKind::Gpu:
+        return {{Render::RendererKind::Gpu}};
+    case Render::RendererKind::Auto:
+        break;
     }
-    return {Render::RendererKind::OpenGl,
-            std::format("Renderer = {}: SDL GPU todavía no dibuja, corre OpenGL", Render::RendererKindName(asked))};
+    // The GPU is experimental but the better bet; OpenGL is what always worked.
+    return {{Render::RendererKind::Gpu, Render::RendererKind::OpenGl}};
 }
 } // namespace Client::App
