@@ -46,6 +46,7 @@
 #include "support/SceneDataFiles.h"
 #include "support/RegisteredPanel.h"
 #include "support/TableFiles.h"
+#include "support/UiInput.h"
 #include "Chat/ChatRuntime.h"
 #include "Ui/ChatInput.h"
 #include "Kernel/TradeState.h"
@@ -235,6 +236,8 @@ protected:
 
     GameUiContext Context(std::int32_t x, std::int32_t y)
     {
+        // Each piece reads the mouse from the input on its canvas (ADR 0032).
+        Client::Tests::MoveMouse(input, x, y);
         return GameUiContext{.world = world,
                              .random = random,
                              .input = input,

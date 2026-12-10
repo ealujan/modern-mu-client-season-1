@@ -7,7 +7,6 @@
 #include "Render/ModelBatch.h"
 #include "Math/OriginalRotation.h"
 #include "Render/Pass3D.h"
-#include "Render/ScreenLayout.h"
 #include "Terrain/TerrainCells.h"
 #include "Terrain/SphereFrustum.h"
 
@@ -215,10 +214,9 @@ int ClampBlock(int value)
 }
 } // namespace
 
-std::int32_t CullingWidthOf(Render::LayoutKind kind, std::int32_t worldWidth, const glm::ivec4& viewport,
-                            std::int32_t referenceHeight)
+std::int32_t CullingWidthOf(std::int32_t worldWidth, const glm::ivec4& viewport, std::int32_t referenceHeight)
 {
-    if (kind == Render::LayoutKind::Original || viewport.w <= 0)
+    if (viewport.w <= 0)
         return worldWidth;
     const double aspect = static_cast<double>(viewport.z) / static_cast<double>(viewport.w);
     const auto widened = static_cast<std::int32_t>(std::lround(static_cast<double>(referenceHeight) * aspect));

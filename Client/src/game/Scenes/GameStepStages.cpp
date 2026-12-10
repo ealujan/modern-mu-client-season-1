@@ -1,14 +1,12 @@
 #include "Scenes/GameStepStages.h"
 
 #include "Render/CanvasTransform.h"
-#include "Render/ScreenLayout.h"
 #include "CastleSiege/SiegeBattleUi.h"
 #include "Camera/GameCamera.h"
 #include "Chat/ChatBubbles.h"
 #include "Chat/GameChat.h"
 #include "Combat/DamageNumberDrawing.h"
 #include "Core/Expected.h"
-#include "Core/PixelPoint.h"
 #include "Fauna/FaunaState.h"
 #include "FrontEnd/SelectionState.h"
 #include "FrontEnd/SessionState.h"
@@ -93,18 +91,12 @@ StageResult BlowTheClothWind(GameFrame& frame)
     return FrameFlow::Next;
 }
 
-// The SetCursorPos (0x6b84f4) the step requested, placed with the step's mouse (06, "El cursor del sistema").
+// The SetCursorPos (0x6b84f4) the step requested, which MuRet drops (ADR 0032; 06, "El cursor del sistema").
 StageResult PlaceTheCursorRequests(GameFrame& frame)
 {
     if (frame.context.world == nullptr)
         return FrameFlow::Next;
-    const Ui::Point mouse = Ui::MouseInReferenceUnits(*frame.input, frame.screen);
-    const std::optional<Core::PixelPoint> warp =
-        TakeTheCursorRequests(frame.context.world->States(), mouse.x, mouse.y, frame.screen);
-    // The warps follow the world as the windows narrow it; on an anchored screen it does not narrow (ADR 0031), so the
-    // cursor stays where it is.
-    if (warp && Render::ScreenLayout::For(frame.screen).Kind() == Render::LayoutKind::Original)
-        frame.cursorWarp = warp;
+    TakeTheCursorRequests(frame.context.world->States());
     return FrameFlow::Next;
 }
 

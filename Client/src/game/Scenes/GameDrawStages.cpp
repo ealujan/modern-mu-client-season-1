@@ -177,10 +177,9 @@ StageResult CutTheTrapezoid(GameFrame& frame)
     const std::int32_t worldWidth = Ui::PanelRegistry(*frame.context.world, FrameCloth(frame).random).WorldWidth();
     // 0x63734d: the 0x620db0(0, 0, w, 48) pass does not draw; its modelview is the world pass's.
     const Render::Pass3D worldPass = WorldPassOf(canvas, worldWidth, camera);
-    // ADR 0031: on an anchored screen the culling widens with the aspect of the world pass's picture; at the five sizes
-    // it is w.
+    // ADR 0031: the culling widens with the aspect of the world pass's picture; at 4:3 it is w.
     const std::int32_t cullingWidth =
-        Terrain::CullingWidthOf(canvas.Layout().Kind(), worldWidth, PictureOf(worldPass), GameWorldViewport.height);
+        Terrain::CullingWidthOf(worldWidth, PictureOf(worldPass), GameWorldViewport.height);
     // 0x637352..0x637366: 0x5fbb00(w · 0.0015625f, &p), the five planes, the block range and the trapezoid; with w at
     // 640, 1. The trapezoid and its level stay in the world's globals, which 0x5fba90 reads on the next step.
     const float widthFactor = F32(static_cast<double>(cullingWidth) * static_cast<double>(WorldWidthFactor));

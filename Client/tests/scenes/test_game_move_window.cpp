@@ -401,34 +401,45 @@ TEST_F(GameMoveWindowTest, OnAWideScreenItIsLaidOutAs1024)
     EXPECT_TRUE(Said("/mover Campo"));
 }
 
-// At 1600 × 1200 the window keeps 1280's pixel size: 104 wide (130 · 1280 / 1600), rows of 6 + 2 from y 34 (letter step
-// 15), so a destination answers up to x 101.
-TEST_F(GameMoveWindowTest, PastTheFourWidthsItKeepsThePixelSizeOf1280)
+// ADR 0032: 1,280 × 1,024 and 1,600 × 1,200 anchor like any size, so the window is laid out as at 1024 on the left
+// canvas: 150 wide, so a destination answers up to x 147, with rows of the letter step over the canvas: 9 + 2 from y 37
+// at 1,280 (step 18 of the canvas's 1,280 pixels) and 8 + 2 from y 36 at 1,600 (step 22 of 1,600).
+TEST_F(GameMoveWindowTest, From1024UpItIsLaidOutAs1024)
 {
+    UseScreen(Screen1280);
+    HoldTheButton();
+    ASSERT_TRUE(Step(148, 37).HasValue());
+    EXPECT_TRUE(m_sent.empty());
+    ASSERT_TRUE(Step(147, 37).HasValue());
+    EXPECT_TRUE(Said("/mover Campo"));
+
+    // The chat's brake (SayInTheChat) drops the same words said again while it runs, so the second size starts without
+    // it.
+    m_sent.clear();
+    m_world->ChatInput().brake = 0;
     UseScreen(Screen1600);
     HoldTheButton();
-    ASSERT_TRUE(Step(102, 34).HasValue());
+    ASSERT_TRUE(Step(148, 36).HasValue());
     EXPECT_TRUE(m_sent.empty());
-    ASSERT_TRUE(Step(101, 34).HasValue());
+    ASSERT_TRUE(Step(147, 36).HasValue());
     EXPECT_TRUE(Said("/mover Campo"));
 }
 
-// The background is 130 units wide at 1280 × 1024 (260 pixels), 104 at 1600 × 1200 (260 pixels), and on a wide screen
-// 150 units of the 1440 pixels wide left canvas (337.5 pixels), as 1024's 240 pixels grown by 1440 / 1024, from the
-// screen's left edge as in the original.
-TEST_F(GameMoveWindowTest, TheBackgroundKeepsItsPixelWidth)
+// The background is 150 units wide whatever the size (1024's design): 300 pixels at 1280 × 1024 and 375 at 1600 × 1200
+// on their canvas, and on a wide screen the 1440 pixels wide left canvas's 337.5 pixels, from the screen's left edge.
+TEST_F(GameMoveWindowTest, TheBackgroundIsLaidOutAs1024)
 {
     UseScreen(Screen1280);
     ASSERT_TRUE(Draw(0, 0).HasValue());
     std::vector<DrawnQuad> quads = ColorQuadsOf(m_sprites);
     ASSERT_FALSE(quads.empty());
-    EXPECT_NEAR(quads[0].third.x - quads[0].first.x, 260.0f, 1e-3f);
+    EXPECT_NEAR(quads[0].third.x - quads[0].first.x, 300.0f, 1e-3f);
 
     UseScreen(Screen1600);
     ASSERT_TRUE(Draw(0, 0).HasValue());
     quads = ColorQuadsOf(m_sprites);
     ASSERT_FALSE(quads.empty());
-    EXPECT_NEAR(quads[0].third.x - quads[0].first.x, 260.0f, 1e-3f);
+    EXPECT_NEAR(quads[0].third.x - quads[0].first.x, 375.0f, 1e-3f);
 
     UseScreen(Screen1920);
     {

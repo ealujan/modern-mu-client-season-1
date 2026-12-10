@@ -8,7 +8,7 @@ namespace Client::Ui
 {
 enum class BarDragons : std::uint8_t
 {
-    // Drawn when the bar fills the screen's width: at the original's sizes, and anchored at 4:3 or narrower.
+    // Drawn when the bar fills the screen's width: at 4:3 or narrower.
     Auto,
     Shown,
     Hidden,

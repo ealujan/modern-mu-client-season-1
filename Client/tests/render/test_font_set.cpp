@@ -126,11 +126,13 @@ TEST(FontSetTest, AnchoredCreditsBelow1280)
     EXPECT_EQ(AnchoredFontHeight(FontKind::Credits, 700), 10);
 }
 
-TEST(FontSetTest, OriginalLayoutUsesTheRealWidth)
+// ADR 0032: 1,600 × 1,200 anchors like any size, so its letters grow with the canvas: lround(14 · 1600 / 1024) = 22 and
+// the credits' 24 · 1600 / 1280 = 30, not the real width's 15 and 10.
+TEST(FontSetTest, TheFormerOriginalSizesGrowTheirLettersToo)
 {
-    const ScreenLayout original = ScreenLayout::For({1600, 1200});
-    EXPECT_EQ(FontStepFor(original), FontStepFor(1600));
-    EXPECT_EQ(FontHeightFor(FontKind::Credits, original), FontHeightFor(FontKind::Credits, 1600));
+    const ScreenLayout layout = ScreenLayout::For({1600, 1200});
+    EXPECT_EQ(FontStepFor(layout), 22);
+    EXPECT_EQ(FontHeightFor(FontKind::Credits, layout), 30);
 }
 
 TEST(FontSetTest, AnchoredLayoutUsesItsTextWidth)

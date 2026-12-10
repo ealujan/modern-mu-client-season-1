@@ -2,7 +2,6 @@
 
 #include "Platform/DisplayMode.h"
 #include "Platform/Resolution.h"
-#include "Render/ScreenLayout.h"
 
 #include <gtest/gtest.h>
 
@@ -42,8 +41,6 @@ TEST(WindowPlan, BorderlessAtAnOriginalSize)
     const auto plan = WindowPlanFor(DisplayMode::Borderless, {800, 600}, OldDesktop, std::array{OldDesktop});
     ASSERT_TRUE(plan.HasValue()) << plan.Error();
     EXPECT_EQ(plan.Value().size, OldDesktop);
-    EXPECT_EQ(Client::Render::ScreenLayout::For({OldDesktop.width, OldDesktop.height}).Kind(),
-              Client::Render::LayoutKind::Original);
 }
 
 TEST(WindowPlan, BorderlessNeedsTheDesktop)

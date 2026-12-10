@@ -52,8 +52,8 @@ TEST(GameCursorTest, TheMouseOfTheWndProcIsIn640x480)
     EXPECT_EQ(MouseInReferenceUnits(input, Screen1024), (Point{1, 3}));
 }
 
-// ADR 0031: at the original's sizes every canvas reads the WndProc's integer division.
-TEST(GameCursorTest, AtTheOriginalSizesEveryCanvasReadsTheSameMouse)
+// ADR 0031: at a 4:3 size (s = 1.6, no offsets) every canvas reads the same mouse as the WndProc's integer division.
+TEST(GameCursorTest, AtAFourThreeSizeEveryCanvasReadsTheSameMouse)
 {
     InputState input;
     Client::Tests::MoveMouse(input, 513, 385);
@@ -83,16 +83,15 @@ TEST(GameCursorTest, OnAWideScreenEachCanvasReadsItsArea)
     EXPECT_EQ(MouseInReferenceUnits(input, layout, Canvas::Projected), (Point{33, 466}));
 }
 
-// The world's ray: on a wide screen the pixel itself, at the original's sizes the integer division's pixel.
-TEST(GameCursorTest, TheWorldReadsThePixelOnAWideScreen)
+// The world's ray reads the pixel itself, whatever the screen: at 1,024 × 768 too, not the 640 × 480 round trip's
+// pixel.
+TEST(GameCursorTest, TheWorldReadsThePixelItself)
 {
     InputState input;
     Client::Tests::MoveMouse(input, 1001, 777);
-    EXPECT_EQ(MousePixelOverTheWorld(input, Client::Render::ScreenLayout::For(PixelSize{1920, 1080})),
-              (Client::Core::PixelPoint{1001, 777}));
+    EXPECT_EQ(MousePixelOverTheWorld(input), (Client::Core::PixelPoint{1001, 777}));
     Client::Tests::MoveMouse(input, 513, 385);
-    EXPECT_EQ(MousePixelOverTheWorld(input, Client::Render::ScreenLayout::For(Screen1024)),
-              (Client::Core::PixelPoint{512, 384}));
+    EXPECT_EQ(MousePixelOverTheWorld(input), (Client::Core::PixelPoint{513, 385}));
 }
 
 // Unclamped (Q-C47): past the edge it keeps going, and a negative one is a large LOWORD. The original does not get the
@@ -109,6 +108,20 @@ TEST(GameCursorTest, TheMouseOfTheWndProcIsNotClamped)
     // −0.5 is pixel −1, not 0.
     input.Apply(InputEvent{.kind = InputEvent::Kind::Motion, .x = -0.5f, .y = 0.5f});
     EXPECT_EQ(MouseInReferenceUnits(input, Screen1024), (Point{65535 * 640 / 1024, 0}));
+}
+
+// An empty screen has no canvas area to divide by: every canvas reads the origin.
+TEST(GameCursorTest, AnEmptyScreenReadsTheOrigin)
+{
+    InputState input;
+    Client::Tests::MoveMouse(input, 100, 100);
+    const Client::Render::ScreenLayout layout = Client::Render::ScreenLayout::For(PixelSize{0, 0});
+    for (const Canvas canvas :
+         {Canvas::Left, Canvas::Center, Canvas::Right, Canvas::Scene, Canvas::Stretch, Canvas::Projected})
+    {
+        SCOPED_TRACE(static_cast<int>(canvas));
+        EXPECT_EQ(MouseInReferenceUnits(input, layout, canvas), (Point{0, 0}));
+    }
 }
 
 // What is not a number places nothing, and an empty screen does not divide.

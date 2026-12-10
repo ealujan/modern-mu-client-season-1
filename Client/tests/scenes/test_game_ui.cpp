@@ -105,6 +105,8 @@ class SteppingUi
 public:
     Client::Core::Expected<void, std::string> Step(std::int32_t x = 0, std::int32_t y = 0)
     {
+        // Each piece reads the mouse from the input on its canvas (ADR 0032).
+        Client::Tests::MoveMouse(input, x, y);
         GameUiContext context{
             .world = world, .random = random, .input = input, .mouseX = x, .mouseY = y, .inventory = inventory};
         context.skills = skills;
@@ -704,6 +706,7 @@ TEST(GameUiTest, TheDigitsChooseTheSkillWithThatKey)
     keys[5] = 2; // no skill
     Press(tested->input, Key::Digit2);
     const CrtRandom expected = Advanced(tested->random, BaseStepRandoms + ChooseByKeyRandoms);
+    Client::Tests::MoveMouse(tested->input, 320, 100);
     GameUiContext context{
         .world = tested->world, .random = tested->random, .input = tested->input, .mouseX = 320, .mouseY = 100};
     context.chosenSlot = std::uint8_t{2};
@@ -1322,6 +1325,7 @@ TEST(GameUiTest, AltAndADigitSayTheMacro)
                                              { sent.push_back(std::move(packet)); }};
     const auto step = [&]
     {
+        Client::Tests::MoveMouse(tested.input, 320, 100);
         return Client::Hud::StepTheGameUi(GameUiContext{.world = tested.world,
                                                         .random = tested.random,
                                                         .input = tested.input,
@@ -1423,6 +1427,7 @@ TEST(GameUiTest, EscapeReachesTheOldWindowsOnlyWithTheFriendsWindowOpen)
         ASSERT_TRUE(dialogs.HasValue()) << dialogs.Error();
         // The friends one measures its state button's text in each step (0x4a3030).
         const TypedLetters letters;
+        Client::Tests::MoveMouse(tested.input, 639, 300);
         const auto stepped = Client::Hud::StepTheGameUi(GameUiContext{.world = tested.world,
                                                                       .random = tested.random,
                                                                       .input = tested.input,

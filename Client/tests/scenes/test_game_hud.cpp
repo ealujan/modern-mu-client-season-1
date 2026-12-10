@@ -775,16 +775,16 @@ TEST_F(GameHudTest, TheArrowsShowTheirCountAndPushTheHelperDown)
     EXPECT_EQ(text.texts[1].y, 24);
 }
 
-// 0x5ab810's offsets by the registry's resolution (0x5a, 0x4b, 0x41, 0x3a and 10): at the four design widths, theirs;
-// past them, 1280's at its pixel size (Q-C1843): 46 at 1600, whose 10 went with letters of height -1 (Q-C59), and 38 at
-// 1920.
-TEST_F(GameHudTest, PastTheFourWidthsTheArrowsKeepThePixelOffsetOf1280)
+// 0x5ab810's offsets by the registry's resolution (0x5a, 0x4b, 0x41, 0x3a and 10): the count switches on the canvas
+// with its width capped at 1,024 (ADR 0031, ADR 0032), so from 1,024 up it keeps 1,024's 0x41, at 1,280 × 1,024 and
+// 1,600 × 1,200 too (they were 1280's 0x3a and its 46 at 1600 while those sizes stretched).
+TEST_F(GameHudTest, FromTheThirdWidthOnTheArrowsKeepTheOffsetOf1024)
 {
     ItemState& arrows = world.OwnCharacter().equipment[0];
     arrows.id = 0x80f;
     arrows.durability = 100;
     constexpr std::array<std::pair<Client::Core::PixelSize, int>, 3> Offsets{
-        {{{1024, 768}, 0x41}, {{1280, 1024}, 0x3a}, {{1600, 1200}, 46}}};
+        {{{1024, 768}, 0x41}, {{1280, 1024}, 0x41}, {{1600, 1200}, 0x41}}};
     for (const auto& [screen, offset] : Offsets)
     {
         SCOPED_TRACE(screen.width);
@@ -861,8 +861,7 @@ TEST_F(GameHudTest, OnAWideScreenTheBarIsWholeAndCentered)
     EXPECT_FLOAT_EQ(at1920[2].third.x, 1680.0f);
 }
 
-// At 4:3 anchored (1152 × 864, not one of the original's sizes) the bar fills the width, so the dragons stand on its
-// ends as at the original's sizes.
+// At 4:3 anchored (1152 × 864) the bar fills the width, so the dragons stand on its ends.
 TEST_F(GameHudTest, AtFourByThreeTheDragonsStandOnTheBar)
 {
     sprites.Begin(Client::Core::PixelSize{1152, 864});

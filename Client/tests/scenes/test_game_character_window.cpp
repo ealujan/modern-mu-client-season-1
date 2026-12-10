@@ -31,6 +31,7 @@
 #include "support/RegisteredPanel.h"
 #include "support/SameBytes.h"
 #include "support/TableFiles.h"
+#include "support/UiInput.h"
 #include "Ui/GameUiState.h"
 #include "Ui/GameUiContext.h"
 
@@ -129,6 +130,8 @@ public:
             world, Client::Session::HudModuleStatesOf(world), random, &items, sets);
         const Client::Tests::RegisteredPanel<Client::Pets::PetPanels> petPanels(
             world, world.States().petWindow, [this](Outgoing packet) { sent.push_back(std::move(packet)); });
+        // Each piece reads the mouse from the input on its canvas (ADR 0032).
+        Client::Tests::MoveMouse(input, x, y);
         return Client::Hud::StepTheGameUi(GameUiContext{.world = world,
                                                         .random = random,
                                                         .input = input,

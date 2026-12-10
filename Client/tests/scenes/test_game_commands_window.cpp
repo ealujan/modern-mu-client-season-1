@@ -25,6 +25,7 @@
 #include "Audio/SoundId.h"
 #include "support/RecordingTextDrawer.h"
 #include "support/SceneDataFiles.h"
+#include "support/UiInput.h"
 
 #include <gtest/gtest.h>
 
@@ -159,6 +160,8 @@ protected:
 
     GameUiContext UiContext(std::int32_t x, std::int32_t y)
     {
+        // Each piece reads the mouse from the input on its canvas (ADR 0032).
+        Client::Tests::MoveMouse(m_input, x, y);
         return GameUiContext{.world = *m_world, .random = m_random, .input = m_input, .mouseX = x, .mouseY = y};
     }
 
@@ -250,6 +253,7 @@ TEST_P(GameCommandsWindowTest, TheDLetterOpensTheCommands)
     input.Apply(
         Client::Input::InputEvent{.kind = Client::Input::InputEvent::Kind::KeyDown, .key = Client::Input::Key::D});
     CrtRandom random(Seed);
+    Client::Tests::MoveMouse(input, 300, 300);
     ASSERT_TRUE(
         Client::Hud::StepTheGameUi(
             GameUiContext{.world = *chaosCastle, .random = random, .input = input, .mouseX = 300, .mouseY = 300},

@@ -4,7 +4,6 @@
 #include "Assets/TerrainTiles.h"
 #include "Assets/WorldModels.h"
 #include "Camera/GameCamera.h"
-#include "Core/PixelPoint.h"
 #include "Core/PixelSize.h"
 #include "Guild/GuildMarks.h"
 #include "Joints/EffectSpawner.h"
@@ -93,8 +92,6 @@ struct GameFrame
     Render::Camera3D drawnCamera;
     Terrain::TerrainPickingState picking;
     Core::PixelSize screen = Render::ReferenceScreen;
-    // The last SetCursorPos of the steps since TakeCursorWarp.
-    std::optional<Core::PixelPoint> cursorWarp;
     Assets::TerrainTiles tiles;
     // The object models of the map that loaded them, if any.
     Assets::WorldModels worldModels;

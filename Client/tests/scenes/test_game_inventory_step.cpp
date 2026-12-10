@@ -95,6 +95,8 @@ protected:
     Client::Core::Expected<void, std::string> Step(std::int32_t x, std::int32_t y,
                                                    const Client::Items::InventoryServices* inventory = nullptr)
     {
+        // Each piece reads the mouse from the input on its canvas (ADR 0032).
+        Client::Tests::MoveMouse(input, x, y);
         return Client::Hud::StepTheGameUi(
             GameUiContext{
                 .world = world, .random = random, .input = input, .mouseX = x, .mouseY = y, .inventory = inventory},
@@ -580,6 +582,7 @@ TEST_F(InventoryMovesStepTest, RepairModeSendsTheItemsPlaceByteByByte)
     std::vector<Client::Protocol::Outgoing> sent;
     const auto step = [this, &sent]
     {
+        Client::Tests::MoveMouse(input, PotionX, PotionY);
         return Client::Hud::StepTheGameUi(GameUiContext{.world = world,
                                                         .random = random,
                                                         .input = input,

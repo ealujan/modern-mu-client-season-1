@@ -15,6 +15,7 @@
 #include "support/Bytes.h"
 #include "support/ItemFiles.h"
 #include "support/SameBytes.h"
+#include "support/UiInput.h"
 #include "Ui/GameUiState.h"
 #include "Ui/PanelRegistry.h"
 
@@ -59,11 +60,15 @@ TEST(EventTicketsTest, TheRightClickRequestsEachEventAndKeepsOnlyTheChaosTicket)
                                                   { sent.push_back(std::move(packet)); }};
         Client::Input::InputState input;
         Client::Crt::CrtRandom random(7);
+        const std::int32_t mouseX = world->Hud().inventoryX + 15 + 20 + 5;
+        const std::int32_t mouseY = world->Hud().inventoryY + 200 + 20 + 5;
+        // Each piece reads the mouse from the input on its canvas (ADR 0032).
+        Client::Tests::MoveMouse(input, mouseX, mouseY);
         const auto stepped = Client::Hud::StepTheGameUi({.world = *world,
                                                          .random = random,
                                                          .input = input,
-                                                         .mouseX = world->Hud().inventoryX + 15 + 20 + 5,
-                                                         .mouseY = world->Hud().inventoryY + 200 + 20 + 5,
+                                                         .mouseX = mouseX,
+                                                         .mouseY = mouseY,
                                                          .inventory = &services},
                                                         Client::Session::HudModuleStatesOf(*world));
         ASSERT_TRUE(stepped.HasValue()) << stepped.Error();

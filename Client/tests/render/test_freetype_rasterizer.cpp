@@ -65,12 +65,17 @@ std::size_t InkCount(const std::vector<std::uint8_t>& ink)
 class FreeTypeRasterizerTest : public Client::Tests::FontFileTest
 {
 protected:
+    // The layout of one of the original's sizes of that width (ADR 0032: anchored, so 1,280 × 1,024 grows its letters).
+    static ScreenLayout LayoutOfWidth(int screenWidth)
+    {
+        const int screenHeight = screenWidth == 1280 ? 1024 : screenWidth * 3 / 4;
+        return ScreenLayout::For({screenWidth, screenHeight});
+    }
+
     std::unique_ptr<FreeTypeRasterizer> OpenFont(int screenWidth,
                                                  const std::optional<std::filesystem::path>& bold = std::nullopt)
     {
-        // One of the original's sizes of that width: its letters (Original layout).
-        const int screenHeight = screenWidth == 1280 ? 1024 : screenWidth * 3 / 4;
-        auto opened = FreeTypeRasterizer::Open(m_fontFile, bold, ScreenLayout::For({screenWidth, screenHeight}));
+        auto opened = FreeTypeRasterizer::Open(m_fontFile, bold, LayoutOfWidth(screenWidth));
         if (!opened.HasValue())
         {
             ADD_FAILURE() << opened.Error();
@@ -140,8 +145,8 @@ TEST_F(FreeTypeRasterizerTest, TheCellHeightIsTheFontHeight)
         ASSERT_NE(rasterizer, nullptr);
         for (const FontKind font : AllFonts)
         {
-            EXPECT_EQ(rasterizer->Measure(font, "Ag").height, FontHeightFor(font, width)) << width;
-            EXPECT_EQ(rasterizer->Measure(font, "").height, FontHeightFor(font, width)) << width;
+            EXPECT_EQ(rasterizer->Measure(font, "Ag").height, FontHeightFor(font, LayoutOfWidth(width))) << width;
+            EXPECT_EQ(rasterizer->Measure(font, "").height, FontHeightFor(font, LayoutOfWidth(width))) << width;
         }
     }
 }
@@ -156,7 +161,7 @@ TEST_F(FreeTypeRasterizerTest, TheEmIsSmallerThanTheCell)
         ASSERT_NE(rasterizer, nullptr);
         for (const FontKind font : AllFonts)
         {
-            const int height = FontHeightFor(font, width);
+            const int height = FontHeightFor(font, LayoutOfWidth(width));
             EXPECT_LT(rasterizer->PixelsPerEm(font), height) << width;
             EXPECT_GE(rasterizer->PixelsPerEm(font) * 10, height * 7) << width;
         }
@@ -172,7 +177,7 @@ TEST_F(FreeTypeRasterizerTest, TheLettersAreInsideTheCell)
     for (const FontKind font : AllFonts)
     {
         const auto ink = InkOf(*rasterizer, font, "EHMT");
-        const int height = FontHeightFor(font, 1280);
+        const int height = FontHeightFor(font, LayoutOfWidth(1280));
         int lastRow = -1;
         for (std::size_t i = 0; i < ink.size(); ++i)
         {

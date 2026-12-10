@@ -12,7 +12,6 @@
 #include "Audio/Sdl/SdlAudio.h"
 #include "Core/IClock.h"
 #include "Core/Log.h"
-#include "Core/PixelPoint.h"
 #include "Input/InputState.h"
 #include "Main/AudioDevice.h"
 #include "Main/HostDevices.h"
@@ -131,13 +130,7 @@ int RunTheClient(App::GameClient& client, const App::Startup& startup, Platform:
     App::GameLoop loop{clock, client.Loop(), LoopMaxFps(startup.config, window, log), &log};
     loop.SetDisplayInterval(window.RefreshInterval());
     TextInputFollower textInput(window, log);
-    // The SetCursorPos of the frame's steps (0x6b84f4: the 30, the 37 and SendMove), after the frame.
-    const auto afterFrame = [&textInput, &client, &window]
-    {
-        textInput.Follow(client.WantsTextInput());
-        if (const std::optional<Core::PixelPoint> warp = client.TakeCursorWarp())
-            window.WarpMouse(*warp);
-    };
+    const auto afterFrame = [&textInput, &client] { textInput.Follow(client.WantsTextInput()); };
     const App::FrameStats stats = RunWindowLoop(
         window, clock, loop, input, startup.commandLine, log, [&client] { return client.Exit().has_value(); },
         afterFrame, [&frame, &cost](const App::FrameStats& drawn) { cost.Print(drawn, frame.TakeCounts()); });

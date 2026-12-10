@@ -891,7 +891,7 @@ bool CoversTheScreen(const Render::CanvasTransform& canvas)
 }
 
 // An item on another canvas than the pass's (ADR 0031) closes what the pass drew and goes on with that canvas's pass.
-// At the original's sizes every canvas covers the screen and nothing closes.
+// Two canvases that both cover the screen (Stretch, Projected) share one pass and nothing closes.
 Core::Expected<void, std::string> FollowTheCanvas(UiItemResources& resources, const Render::CanvasTransform& canvas)
 {
     if (resources.pass.canvas == canvas || (CoversTheScreen(resources.pass.canvas) && CoversTheScreen(canvas)))
