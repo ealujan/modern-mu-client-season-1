@@ -25,6 +25,9 @@ catalog="${CATALOG:-}"
 # KEYS: keys pressed once in the world, in order (c i p d g open the character, inventory, party, commands and guild
 # windows); DRAGONS: the [Video] BarDragons option (auto, shown or hidden).
 keys_pressed="${KEYS:-}"
+# CHATS: chat lines sent before the KEYS, separated by ";" (with CATALOG, "abrir tienda", "abrir baul", "abrir caos",
+# "abrir comercio", ... make the lab's server open an NPC's window).
+chats="${CHATS:-}"
 dragons="${DRAGONS:-auto}"
 # MOUSE: "x,y" in the center canvas's reference units, where the pointer rests for the pictures (a help shows there).
 mouse="${MOUSE:-}"
@@ -113,6 +116,17 @@ run() { # mode (ported|rmlui), width, height, number
         # The pointer in the sky, over nothing that answers it (and in the window, so the keys reach it).
         xdotool mousemove "$((width / 2))" "$((height / 5))"
         sleep 1
+    fi
+    if [ -n "$chats" ]; then
+        IFS=';' read -r -a lines <<< "$chats"
+        for line in "${lines[@]}"; do
+            xdotool key Return
+            sleep 0.6
+            xdotool type --delay 90 "$line"
+            sleep 0.4
+            xdotool key Return
+            sleep 2
+        done
     fi
     for pressed in $keys_pressed; do
         xdotool keydown "$pressed"

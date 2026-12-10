@@ -21,6 +21,7 @@
 #include "Ui/GameUiState.h"
 #include "Ui/HudPrimitives.h"
 #include "Ui/PanelRegistry.h"
+#include "Ui/SpikeSwitch.h"
 #include "Crt/SprintfFormat.h"
 #include "Ui/Widget.h"
 #include "Tables/TextIndex.h"
@@ -205,6 +206,7 @@ Core::Expected<void, std::string> DrawTheButtonHelp(Ui::GameHudContext& context,
 Core::Expected<void, std::string> DrawTheFootButton(Ui::GameHudContext& context, std::uint16_t slot, float left,
                                                     float top, std::size_t help, std::string_view where)
 {
+    Ui::SpikeName(where == "0x5f4930" ? "buy" : (where == "0x5f4a16" ? "sell" : "repair"));
     Quad(context.sprites, slot, left, top, ButtonSize, ButtonSize, ButtonUv, ButtonUv);
     if (!MouseOnTheButton(context, left, top))
         return {};
@@ -253,11 +255,13 @@ Core::Expected<void, std::string> DrawTheShopTitle(Ui::GameHudContext& context, 
     auto title = TextOf(context, ShopTitleText, "0x5f4807");
     if (!title.HasValue())
         return Core::Unexpected(title.Error());
+    Ui::SpikeName("title");
     DrawTitle(context, x + TitleLeft, y + TitleTop, title.Value());
     auto taxFormat = TextOf(context, ShopTaxText, "0x5f4823");
     if (!taxFormat.HasValue())
         return Core::Unexpected(taxFormat.Error());
     const std::string tax = Crt::Sprintf(taxFormat.Value(), taxes.shop);
+    Ui::SpikeName("tax");
     DrawTitle(context, x + TitleLeft, y + TaxTop, tax);
     return {};
 }
@@ -268,6 +272,7 @@ Core::Expected<void, std::string> DrawTheRepairAll(Ui::GameHudContext& context, 
 {
     Render::SpriteBatch& sprites = context.sprites;
     sprites.SetColor(RepairAllColor);
+    Ui::SpikeName("repair_all");
     Quad(sprites, RepairSlot, repairAllLeft, footTop, ButtonSize, ButtonSize, ButtonUv, ButtonUv);
     if (MouseOnTheButton(context, repairAllLeft, footTop))
     {
@@ -275,6 +280,7 @@ Core::Expected<void, std::string> DrawTheRepairAll(Ui::GameHudContext& context, 
         if (click)
         {
             click = false;
+            Ui::SpikeName("repair_all_pressed");
             Quad(sprites, RepairPressedSlot, repairAllLeft, footTop, ButtonSize, ButtonSize, ButtonUv, ButtonUv);
         }
         if (auto help = DrawTheButtonHelp(context, repairAllLeft, footTop, RepairAllHelpText, "0x5f4c36");
@@ -293,6 +299,7 @@ Core::Expected<void, std::string> DrawTheRepairAllPrice(Ui::GameHudContext& cont
     sprites.SetColor(White);
     const float priceLeft = F32(static_cast<double>(repairAllLeft) - PriceBackLeft);
     const float priceTop = F32(static_cast<double>(footTop) + PriceBackTop);
+    Ui::SpikeName("price_back");
     Quad(sprites, PriceBackSlot, priceLeft, priceTop, PriceBackWidth, PriceBackHeight, PriceBackDu, PriceBackDv);
     const auto price = static_cast<std::uint32_t>(npc.repairAllPrice);
     const std::string amount = Ui::FormatZen(price);
@@ -303,8 +310,10 @@ Core::Expected<void, std::string> DrawTheRepairAllPrice(Ui::GameHudContext& cont
     auto label = TextOf(context, RepairAllPriceText, "0x5f4dae");
     if (!label.HasValue())
         return Core::Unexpected(label.Error());
+    Ui::SpikeName("price_label");
     DrawText(context, textLeft - PriceLabelLeft, textTop, label.Value());
     hud.textColors.text = Ui::ZenColor(price);
+    Ui::SpikeName("price_amount");
     DrawText(context, textLeft + PriceAmountLeft, textTop, amount);
     return {};
 }
@@ -326,6 +335,7 @@ Core::Expected<void, std::string> DrawTheWarehouseTitle(Ui::GameHudContext& cont
     auto state = TextOf(context, locked ? LockedText : UnlockedText, "0x5f4f1a");
     if (!state.HasValue())
         return Core::Unexpected(state.Error());
+    Ui::SpikeName("title");
     DrawTitle(context, x + TitleLeft, y + WarehouseTitleTop, std::format("{} ({})", name.Value(), state.Value()));
     sprites.SetColor(White);
     return {};
@@ -339,6 +349,7 @@ Core::Expected<void, std::string> DrawTheStoredZen(Ui::GameHudContext& context, 
     Kernel::WorldState& world = context.world;
     const float zenLeft = Offset(x, ZenBackLeft);
     const float zenTop = Offset(y, static_cast<double>(ZenBackTop));
+    Ui::SpikeName("zen_back");
     Quad(sprites, PriceBackSlot, zenLeft, zenTop, PriceBackWidth, PriceBackHeight, PriceBackDu, PriceBackDv);
     SelectFont(context, FontKind::Bold);
     std::uint32_t zen = 0;
@@ -353,8 +364,10 @@ Core::Expected<void, std::string> DrawTheStoredZen(Ui::GameHudContext& context, 
     auto zenLabel = TextOf(context, ZenText, "0x5f52bf");
     if (!zenLabel.HasValue())
         return Core::Unexpected(zenLabel.Error());
+    Ui::SpikeName("zen_label");
     DrawText(context, zenTextLeft - ZenLabelLeft, zenTextTop, zenLabel.Value());
     hud.textColors.text = Ui::ZenColor(zen);
+    Ui::SpikeName("zen_amount");
     DrawText(context, zenTextLeft + PriceAmountLeft, zenTextTop, amount);
     return {};
 }
@@ -375,6 +388,7 @@ Core::Expected<void, std::string> DrawTheWarehouseFee(Ui::GameHudContext& contex
     auto feeLabel = TextOf(context, FeeText, "0x5f538a");
     if (!feeLabel.HasValue())
         return Core::Unexpected(feeLabel.Error());
+    Ui::SpikeName("fee_label");
     DrawText(context, feeTextLeft, feeTextTop, feeLabel.Value());
     hud.textColors.text = PriceColors.text;
     std::int32_t fee = 0;
@@ -382,6 +396,7 @@ Core::Expected<void, std::string> DrawTheWarehouseFee(Ui::GameHudContext& contex
         const auto own = OwnAccess(context);
         fee = WarehouseFee(world.OwnCharacter().level, locked);
     }
+    Ui::SpikeName("fee_amount");
     DrawText(context, feeTextLeft + FeeAmountLeft, feeTextTop, Ui::FormatZen(static_cast<std::uint32_t>(fee)));
     return {};
 }
@@ -399,9 +414,11 @@ Core::Expected<void, std::string> DrawTheWarehouseButtons(Ui::GameHudContext& co
         const std::size_t look = button == LockButton && locked ? LockedLockButton : button;
         // fild of the button's x and fiadd of the corner: the sum of two integers, exact.
         const float left = F32(static_cast<double>(WarehouseButtonLefts[button]) + static_cast<double>(x));
+        Ui::SpikeName(std::format("button{}", button));
         Quad(sprites, WarehouseButtonSlots[look], left, buttonTop, ButtonSize, ButtonSize, ButtonUv, ButtonUv);
         if (MouseOnTheButton(context, left, buttonTop))
         {
+            Ui::SpikeName(std::format("pressed{}", button));
             if (context.leftDown)
                 Quad(sprites, WarehousePressedSlots[look], left, buttonTop, ButtonSize, ButtonSize, ButtonUv, ButtonUv);
             SelectFont(context, FontKind::Normal);
@@ -413,6 +430,7 @@ Core::Expected<void, std::string> DrawTheWarehouseButtons(Ui::GameHudContext& co
             hud.textColors = Render::Text::TextColors{.text = Render::PackedColor{0xffffffffu}};
         }
         // 0x5f5889..0x5f58c4: the lock, also pressed with the password keypad open (0x78abb20).
+        Ui::SpikeName("lock_keypad");
         if (button == LockButton && context.world.GameUi().field78abb20 != 0)
             Quad(sprites, WarehousePressedSlots[look], left, buttonTop, ButtonSize, ButtonSize, ButtonUv, ButtonUv);
     }
@@ -431,6 +449,7 @@ Core::Expected<void, std::string> DrawTheNpcShop(Ui::GameHudContext& context, Ui
     context.world.GameUi().npcWindowY = ShopTop;
     const std::int32_t x = context.world.GameUi().npcWindowX;
     const std::int32_t y = context.world.GameUi().npcWindowY;
+    const Ui::WindowDrawing::SpikeScope spike(sprites, "shop", Ui::SpikeShopLayer, x, y);
     Ui::WindowDrawing::DrawTheWindowBack(sprites, x, y);
     Ui::WindowDrawing::DrawTheGridBoxes(sprites, Offset(x, GridLeft), Offset(y, GridTop), context.world.NpcGrids().grid,
                                         GridColumns, GridRows);
@@ -471,6 +490,7 @@ Core::Expected<void, std::string> DrawTheWarehouse(Ui::GameHudContext& context, 
     world.GameUi().npcWindowY = ShopTop;
     const std::int32_t x = world.GameUi().npcWindowX;
     const std::int32_t y = world.GameUi().npcWindowY;
+    const Ui::WindowDrawing::SpikeScope spike(sprites, "vault", Ui::SpikeVaultLayer, x, y);
     Ui::WindowDrawing::DrawTheWindowBack(sprites, x, y);
     Ui::WindowDrawing::DrawTheGridBoxes(sprites, Offset(x, GridLeft), Offset(y, GridTop), world.NpcGrids().grid,
                                         GridColumns, GridRows);

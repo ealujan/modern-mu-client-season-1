@@ -1,0 +1,33 @@
+<rml>
+<head>
+    <title>shop</title>
+    <link type="text/rcss" href="identical.rcss"/>
+</head>
+<!-- The NPC shop (0x5f4720), on the right canvas from its corner (0x104, 0) as the ported drawing has it: the back, the
+     8 x 15 grid boxes from (15, 50), the title and the tax, the buy, sell, repair and repair-all buttons at y 365 and the
+     repair-all price. -->
+<body data-model="window">
+<div data-style-left="x" data-style-top="y">
+    <mu-img src="slot:0x104:opaque" uv="0 0 0.7421875 1" style="left: 0dp; top: 0dp; width: 190dp; height: 256dp;"></mu-img>
+    <mu-img src="slot:0x105:opaque" uv="0 0 0.7421875 0.69140625" style="left: 0dp; top: 256dp; width: 190dp; height: 177dp;"></mu-img>
+    <div class="cell" data-for="cell : cells" data-style-left="cell.left" data-style-top="cell.top">
+        <mu-img data-attr-src="cell.src" data-attr-uv="cell.uv" data-attr-tint="cell.tint" style="left: 0dp; top: 0dp; width: 20dp; height: 20dp;"></mu-img>
+    </div>
+    <mu-text data-if="title.shown" box="120" data-attr-text="title.text" data-attr-font="title.font" data-attr-text-color="title.color" data-attr-background="title.background" data-attr-tint="title.tint" style="left: 35dp; top: 8dp;"></mu-text>
+    <mu-text data-if="tax.shown" box="120" data-attr-text="tax.text" data-attr-font="tax.font" data-attr-text-color="tax.color" data-attr-background="tax.background" data-attr-tint="tax.tint" style="left: 35dp; top: 20dp;"></mu-text>
+    <mu-img data-if="buy.shown" data-attr-src="buy.src" data-attr-tint="buy.tint" uv="0 0 0.75 0.75" style="left: 25dp; top: 365dp; width: 24dp; height: 24dp;"></mu-img>
+    <mu-img data-if="sell.shown" data-attr-src="sell.src" data-attr-tint="sell.tint" uv="0 0 0.75 0.75" style="left: 55dp; top: 365dp; width: 24dp; height: 24dp;"></mu-img>
+    <mu-img data-if="repair.shown" data-attr-src="repair.src" data-attr-tint="repair.tint" uv="0 0 0.75 0.75" style="left: 85dp; top: 365dp; width: 24dp; height: 24dp;"></mu-img>
+    <mu-img data-if="repair_all.shown" data-attr-src="repair_all.src" data-attr-tint="repair_all.tint" uv="0 0 0.75 0.75" style="left: 115dp; top: 365dp; width: 24dp; height: 24dp;"></mu-img>
+    <mu-img data-if="repair_all_pressed.shown" data-attr-src="repair_all_pressed.src" data-attr-tint="repair_all_pressed.tint" uv="0 0 0.75 0.75" style="left: 115dp; top: 365dp; width: 24dp; height: 24dp;"></mu-img>
+    <mu-img data-if="price_back.shown" data-attr-src="price_back.src" data-attr-tint="price_back.tint" uv="0 0 0.8828125 0.5625" style="left: 55dp; top: 395dp; width: 113dp; height: 18dp;"></mu-img>
+    <mu-text data-if="price_label.shown" data-attr-text="price_label.text" data-attr-font="price_label.font" data-attr-text-color="price_label.color" data-attr-background="price_label.background" data-attr-tint="price_label.tint" style="left: 20dp; top: 398dp;"></mu-text>
+    <mu-text data-if="price_amount.shown" data-attr-text="price_amount.text" data-attr-font="price_amount.font" data-attr-text-color="price_amount.color" data-attr-background="price_amount.background" data-attr-tint="price_amount.tint" style="left: 65dp; top: 398dp;"></mu-text>
+</div>
+<div data-for="h : helps">
+    <mu-rect data-for="r : h.rects" data-style-left="r.left" data-style-top="r.top" data-style-width="r.width"
+             data-style-height="r.height" data-attr-color="r.color"></mu-rect>
+    <mu-text font="normal" mode="alpha-notest" data-style-left="h.x" data-style-top="h.y" data-attr-text="h.text"></mu-text>
+</div>
+</body>
+</rml>

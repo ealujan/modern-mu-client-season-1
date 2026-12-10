@@ -419,6 +419,7 @@ struct WindowView
     std::vector<LineView> lines;
     std::vector<QuadView> quads;
     std::vector<HelpView> helps;
+    std::vector<CellView> cells;
     std::vector<Rml::String> values;
 };
 
@@ -486,6 +487,13 @@ void Fill(WindowView& view, const Ui::SpikeWindow& window, std::span<const std::
     view.helps.clear();
     for (const Ui::SpikeHelp& help : window.helps)
         view.helps.push_back(HelpOf(help, text, area));
+    view.cells.clear();
+    for (const Ui::SpikeCell& cell : window.cells)
+        view.cells.push_back(CellView{.left = Exact(cell.left, "dp"),
+                                      .top = Exact(cell.top, "dp"),
+                                      .src = cell.filled ? "slot:0x116:alpha" : "slot:0x115:alpha",
+                                      .uv = cell.filled ? "0 0 0.625 0.6666667" : "0 0 1 1",
+                                      .tint = TintOf(cell.tint)});
 }
 
 // The commands window's (0x40a650) names.
@@ -514,6 +522,14 @@ constexpr std::array<std::string_view, 5> PartyValues{"life0", "life1", "life2",
 constexpr std::array<std::string_view, 5> GuildLines{"title", "score", "no_guild0", "no_guild1", "no_guild2"};
 constexpr std::array<std::string_view, 1> GuildQuads{"close"};
 
+// The NPC shop's (0x5f4720) and the vault's (0x5f4e30) names.
+constexpr std::array<std::string_view, 4> ShopLines{"title", "tax", "price_label", "price_amount"};
+constexpr std::array<std::string_view, 6> ShopQuads{"buy", "sell", "repair", "repair_all", "repair_all_pressed",
+                                                    "price_back"};
+constexpr std::array<std::string_view, 5> VaultLines{"title", "zen_label", "zen_amount", "fee_label", "fee_amount"};
+constexpr std::array<std::string_view, 8> VaultQuads{"zen_back", "button0",  "button1",  "button2",
+                                                     "pressed0", "pressed1", "pressed2", "lock_keypad"};
+
 // The pieces the spike can draw, each its own documents and data model.
 enum class Piece : std::uint8_t
 {
@@ -535,7 +551,7 @@ struct LayerSpec
     std::span<const std::string_view> values{};
 };
 
-constexpr std::array<LayerSpec, 10> Layers{{
+constexpr std::array<LayerSpec, 12> Layers{{
     {"bar-under", Piece::Bar, Render::Canvas::Center},
     {"bar-middle", Piece::Bar, Render::Canvas::Center},
     {"bar-over", Piece::Bar, Render::Canvas::Center},
@@ -546,7 +562,11 @@ constexpr std::array<LayerSpec, 10> Layers{{
     {"commands", Piece::Window, Render::Canvas::Right, CommandsLines, CommandsQuads},
     {"party", Piece::Window, Render::Canvas::Right, PartyLines, PartyQuads, PartyValues},
     {"guild", Piece::Window, Render::Canvas::Right, GuildLines, GuildQuads},
+    {"shop", Piece::Window, Render::Canvas::Right, ShopLines, ShopQuads},
+    {"vault", Piece::Window, Render::Canvas::Right, VaultLines, VaultQuads},
 }};
+static_assert(Layers[Ui::SpikeShopLayer - 1].document == "shop", "the shop draws at its marker");
+static_assert(Layers[Ui::SpikeVaultLayer - 1].document == "vault", "the vault draws at its marker");
 static_assert(Layers[Ui::SpikeGuildLayer - 1].document == "guild", "the guild draws at its marker");
 static_assert(Layers[Ui::SpikePartyLayer - 1].document == "party", "the party draws at its marker");
 static_assert(Layers[Ui::SpikeCommandsLayer - 1].document == "commands", "the commands draw at their marker");
@@ -696,10 +716,8 @@ struct RmlSpike::Impl
         model.Bind("helps_buttons", &view.helpsButtons);
     }
 
-    void BindTheInventory(Rml::DataModelConstructor& model)
+    static void RegisterCells(Rml::DataModelConstructor& model)
     {
-        RegisterHelps(model);
-        model.RegisterArray<std::vector<Rml::String>>();
         if (Rml::StructHandle<CellView> cell = model.RegisterStruct<CellView>())
         {
             cell.RegisterMember("left", &CellView::left);
@@ -709,6 +727,13 @@ struct RmlSpike::Impl
             cell.RegisterMember("tint", &CellView::tint);
         }
         model.RegisterArray<std::vector<CellView>>();
+    }
+
+    void BindTheInventory(Rml::DataModelConstructor& model)
+    {
+        RegisterHelps(model);
+        model.RegisterArray<std::vector<Rml::String>>();
+        RegisterCells(model);
         model.Bind("x", &inventory.x);
         model.Bind("y", &inventory.y);
         model.Bind("equipment", &inventory.equipment);
@@ -779,6 +804,7 @@ struct RmlSpike::Impl
         recorded.values.assign(spec.values.size(), "0dp");
         RegisterHelps(model);
         RegisterLines(model);
+        RegisterCells(model);
         if (Rml::StructHandle<QuadView> quad = model.RegisterStruct<QuadView>())
         {
             quad.RegisterMember("shown", &QuadView::shown);
@@ -792,6 +818,7 @@ struct RmlSpike::Impl
         for (std::size_t k = 0; k < spec.quads.size(); ++k)
             model.Bind(Rml::String(spec.quads[k]), &recorded.quads[k]);
         model.Bind("helps", &recorded.helps);
+        model.Bind("cells", &recorded.cells);
         for (std::size_t k = 0; k < spec.values.size(); ++k)
             model.Bind(Rml::String(spec.values[k]), &recorded.values[k]);
     }

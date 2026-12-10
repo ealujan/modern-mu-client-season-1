@@ -11,6 +11,7 @@
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Render/Text/TextStyle.h"
 #include "Render/Frame/ITextDrawer.h"
+#include "Ui/SpikeSwitch.h"
 
 #include <string>
 #include <string_view>
@@ -111,6 +112,16 @@ void DrawGauge(Render::SpriteBatch& sprites, float x, float y, float width, floa
 
 void DrawHelp(Render::SpriteBatch& sprites, Render::Frame::ITextDrawer& text, int x, int y, std::string_view help)
 {
+    // Spike: a recorded window's help goes to its document, with what drawing it leaves (white, the texture on and the
+    // blend it found).
+    if (SpikeWindow* window = SpikeRecording(); window != nullptr)
+    {
+        window->helps.push_back(SpikeHelp{.layer = SpikeLayerNow(), .x = x, .y = y, .text = std::string(help)});
+        sprites.SetColor(Render::Color{});
+        sprites.EnableTexture();
+        sprites.SetBlend(sprites.Blend());
+        return;
+    }
     // 0x554346..0x55437a: SelectObject with the normal font and GetTextExtentPoint32 of the text.
     const Render::Text::TextExtent extent = text.Measure(Render::Text::FontKind::Normal, help);
     const double textWidth = static_cast<double>(extent.width) / static_cast<double>(Render::RatioX(sprites.Screen()));

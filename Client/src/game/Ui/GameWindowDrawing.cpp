@@ -350,6 +350,16 @@ void DrawTheGridBoxes(Render::SpriteBatch& sprites, float x, float y, std::span<
             const float left = F32(static_cast<double>(static_cast<float>(column * 20)) + static_cast<double>(x));
             const Kernel::ItemState& item = cells[row * columns + column];
             SetWarningColor(sprites, item);
+            if (Ui::SpikeWindow* window = Ui::SpikeRecording(); window != nullptr)
+            {
+                const Color tint = sprites.CurrentColor();
+                window->cells.push_back(Ui::SpikeCell{
+                    .left = F32(static_cast<double>(left) - static_cast<double>(window->x)),
+                    .top = F32(static_cast<double>(top) - static_cast<double>(window->y)),
+                    .filled = item.id != Kernel::EmptyOwnItemId,
+                    .tint = {tint.red, tint.green, tint.blue, tint.alpha}});
+                continue;
+            }
             if (item.id == Kernel::EmptyOwnItemId)
                 Quad(sprites, 0x115, left, top, 20.0f, 20.0f, 1.0f, 1.0f);
             else
