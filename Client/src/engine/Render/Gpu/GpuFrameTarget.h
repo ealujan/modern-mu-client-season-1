@@ -103,6 +103,7 @@ private:
     // Makes the color and depth textures again when the area changed. A failure is logged once, and the frames of that
     // area draw nothing.
     void FollowTheDrawingArea(Core::PixelSize area);
+    void FollowTheBackground();
     void ReleaseTargets();
     [[nodiscard]] bool HasTargets() const;
 
@@ -139,6 +140,8 @@ private:
     SDL_GPUTexture* m_color = nullptr;
     SDL_GPUTexture* m_depth = nullptr;
     glm::vec3 m_background{0.0f, 0.0f, 0.0f};
+    // The background m_color was made to clear to (D3D12 wants the texture's clear value to match).
+    glm::vec3 m_colorBackground{0.0f, 0.0f, 0.0f};
     // The background BeginFrame saw: GL clears with the color set before the frame.
     glm::vec3 m_frameBackground{0.0f, 0.0f, 0.0f};
     // Whether a replay of this frame (a ReadBack's) cleared its color and depth already: the next replay loads them.
