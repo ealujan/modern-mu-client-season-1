@@ -429,6 +429,8 @@ struct PlacedView
     Rml::String align;
     // The box in pixels a text centered in a box (Ui::SpikeInBox) takes, or empty.
     Rml::String box;
+    // The width in pixels a clipped text (Ui::SpikeClipped) keeps, or empty.
+    Rml::String clip;
 };
 
 // A piece of an ordered window (Ui::SpikePiece): a picture, a color box or a text, each with what its element reads.
@@ -451,6 +453,7 @@ struct PieceView
     Rml::String background = "00000000";
     Rml::String align;
     Rml::String box;
+    Rml::String clip;
 };
 
 // What a recorded window's document binds (Ui::SpikeWindow): its corner, its texts and pictures by the names the
@@ -523,7 +526,8 @@ void Fill(WindowView& view, const Ui::SpikeWindow& window, std::span<const std::
                                .left = std::to_string(line.x) + "dp",
                                .top = std::to_string(line.y) + "dp",
                                .align = line.placement == Ui::SpikeCentered ? "center" : "",
-                               .box = line.placement == Ui::SpikeInBox ? std::to_string(line.box) : Rml::String()});
+                               .box = line.placement == Ui::SpikeInBox ? std::to_string(line.box) : Rml::String(),
+                               .clip = line.placement == Ui::SpikeClipped ? std::to_string(line.box) : Rml::String()});
             continue;
         }
         view.lines[static_cast<std::size_t>(at - lines.begin())] = LineView{.shown = true,
@@ -574,6 +578,7 @@ void Fill(WindowView& view, const Ui::SpikeWindow& window, std::span<const std::
             out.mode = ModeOf(line.blend);
             out.align = line.placement == Ui::SpikeCentered ? "center" : "";
             out.box = line.placement == Ui::SpikeInBox ? std::to_string(line.box) : Rml::String();
+            out.clip = line.placement == Ui::SpikeClipped ? std::to_string(line.box) : Rml::String();
             continue;
         }
         out.left = Exact(piece.rect.left, "dp");
@@ -812,7 +817,7 @@ struct LayerSpec
     std::span<const std::string_view> values{};
 };
 
-constexpr std::array<LayerSpec, 28> Layers{{
+constexpr std::array<LayerSpec, 29> Layers{{
     {"bar-under", Piece::Bar, Render::Canvas::Center},
     {"bar-middle", Piece::Bar, Render::Canvas::Center},
     {"bar-over", Piece::Bar, Render::Canvas::Center},
@@ -841,7 +846,9 @@ constexpr std::array<LayerSpec, 28> Layers{{
     {"siege-weapon", Piece::Window, Render::Canvas::Right, {}, SiegeWeaponQuads},
     {"siege-gate", Piece::Window, Render::Canvas::Right, {}, SiegeGateQuads},
     {"dialog", Piece::Window, Render::Canvas::Center},
+    {"guild-tabs", Piece::Window, Render::Canvas::Right},
 }};
+static_assert(Layers[Ui::SpikeGuildTabsLayer - 1].document == "guild-tabs", "the guild's tabs draw at their marker");
 static_assert(Layers[Ui::SpikeDialogLayer - 1].document == "dialog", "the center dialogs draw at their marker");
 static_assert(Layers[Ui::SpikeSiegeGateLayer - 1].document == "siege-gate", "the gate lever draws at its marker");
 static_assert(Layers[Ui::SpikeSiegeWeaponLayer - 1].document == "siege-weapon", "the siege weapon draws at its marker");
@@ -1113,6 +1120,7 @@ struct RmlSpike::Impl
             placed.RegisterMember("top", &PlacedView::top);
             placed.RegisterMember("align", &PlacedView::align);
             placed.RegisterMember("box", &PlacedView::box);
+            placed.RegisterMember("clip", &PlacedView::clip);
         }
         model.RegisterArray<std::vector<PlacedView>>();
         if (Rml::StructHandle<PieceView> piece = model.RegisterStruct<PieceView>())
@@ -1134,6 +1142,7 @@ struct RmlSpike::Impl
             piece.RegisterMember("background", &PieceView::background);
             piece.RegisterMember("align", &PieceView::align);
             piece.RegisterMember("box", &PieceView::box);
+            piece.RegisterMember("clip", &PieceView::clip);
         }
         model.RegisterArray<std::vector<PieceView>>();
         if (Rml::StructHandle<QuadView> quad = model.RegisterStruct<QuadView>())

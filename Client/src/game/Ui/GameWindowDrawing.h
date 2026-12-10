@@ -1,7 +1,9 @@
 #pragma once
 
+#include "Render/OriginalQuad.h"
 #include "Render/SpriteBatch.h"
 #include "Render/Text/FontSet.h"
+#include "Render/Text/TextStyle.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -47,6 +49,14 @@ void Quad(Render::SpriteBatch& sprites, std::uint16_t slot, float x, float y, fl
 // 0x621aa0(x, y, w, h): the untextured box with whatever color and blend are set (SpriteBatch::ColorQuad).
 void ColorQuad(Render::SpriteBatch& sprites, float x, float y, float width, float height);
 
+// Spike: in an ordered window (SpikeScope's `ordered`) the quad, the box or the text becomes one of its pieces;
+// anywhere else the port draws it, so the old windows' unnamed pieces stay ported in the other recorded windows.
+void OrderedQuad(Render::SpriteBatch& sprites, const Render::OriginalQuad& quad);
+void OrderedColorQuad(Render::SpriteBatch& sprites, float x, float y, float width, float height);
+[[nodiscard]] bool RecordTheOrderedText(Render::SpriteBatch& sprites, Render::Text::FontKind font,
+                                        const Render::Text::TextColors& colors, std::int32_t x, std::int32_t y,
+                                        std::string_view text);
+
 // 0x471520(x, y, w, h, fill): the frame's four 2-wide lines: top and bottom with 0x117 (u 0.0390625, v 0.3125, du
 // 0.6640625, dv 0.125; the bottom one 1 wider), the sides with 0x104 (u 0.00390625, v 0.3125, du 0.0078125, dv
 // 0.48828125). With the fill (1), first, the untextured glColor4ub(0x92, 0x90, 0x8d, 0xc8) box (0x621aa0) and
@@ -85,6 +95,9 @@ void DrawInBoxWithoutMeasure(Ui::GameHudContext& context, std::int32_t x, std::i
 // like DrawInBox.
 void DrawClipped(Ui::GameHudContext& context, std::int32_t x, std::int32_t y, std::string_view text,
                  std::int32_t width);
+// 0x5542f0(x, y, text, width, 1, 0): the same without 0x554180's measure.
+void DrawClippedWithoutMeasure(Ui::GameHudContext& context, std::int32_t x, std::int32_t y, std::string_view text,
+                               std::int32_t width);
 
 // 0x554180(x, y, text, 120 · W / 640, 1, 3), a window's title: DrawInBox with the 120 box.
 void DrawTitle(Ui::GameHudContext& context, std::int32_t x, std::int32_t y, std::string_view text);

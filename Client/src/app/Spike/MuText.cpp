@@ -238,6 +238,14 @@ void MuText::OnRender()
                       pixels, cache.Measure(style.font, content.empty() ? std::string_view("0") : content).width);
         drawn = cache.DrawColumns(m_batch, x, y, content, style, -placed.textColumn, placed.width);
     }
+    else if (const Rml::String clipPixels = GetAttribute<Rml::String>("clip-pixels", ""); !clipPixels.empty())
+    {
+        // A placed clipped text (Ui::SpikeClipped) as Ui::WindowDrawing::DrawClipped draws it: the width in pixels
+        // its code computed from x; a wider text shows from column cx − width.
+        const int pixels = std::atoi(clipPixels.c_str());
+        const int measured = cache.Measure(style.font, content.empty() ? std::string_view("0") : content).width;
+        drawn = cache.DrawColumns(m_batch, x, y, content, style, pixels < measured ? measured - pixels : 0, pixels);
+    }
     else if (box > 0)
     {
         // 0x467060's mode 2: centered in a box of `box` reference columns, brought to pixels as 0x554180's callers do

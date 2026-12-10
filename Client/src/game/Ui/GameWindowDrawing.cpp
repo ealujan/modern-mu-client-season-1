@@ -76,23 +76,24 @@ void KeepTheMeasure(Ui::GameHudContext& context, std::string_view text, std::int
     hud.arrowsTextHeight = Render::Text::DesignY(extent.height, screen);
 }
 
-// Spike: a text the recorded window would draw, with the DC's font and colors and the glColor.
-bool RecordText(Ui::GameHudContext& context, std::string_view text)
+// Spike: a text the recorded window would draw, with that font and those colors and the glColor.
+bool RecordLine(Render::SpriteBatch& sprites, Render::Text::FontKind font, const Render::Text::TextColors& colors,
+                std::string_view text)
 {
     Ui::SpikeWindow* window = Ui::SpikeRecording();
     if (window == nullptr)
         return false;
-    const Color tint = context.sprites.CurrentColor();
+    const Color tint = sprites.CurrentColor();
     const Ui::SpikePlacement place = std::exchange(Ui::SpikePlacementNow(), Ui::SpikePlacement{});
     std::vector<Ui::SpikeLine> ordered;
     std::vector<Ui::SpikeLine>& lines = window->ordered ? ordered : window->texts;
     lines.push_back(Ui::SpikeLine{.field = Ui::SpikeTakeName(),
                                   .text = std::string(text),
-                                  .font = static_cast<std::uint8_t>(context.hud.dcFont),
-                                  .color = Render::BitsOf(context.hud.textColors.text),
-                                  .background = Render::BitsOf(context.hud.textColors.background),
+                                  .font = static_cast<std::uint8_t>(font),
+                                  .color = Render::BitsOf(colors.text),
+                                  .background = Render::BitsOf(colors.background),
                                   .tint = {tint.red, tint.green, tint.blue, tint.alpha},
-                                  .blend = static_cast<std::uint8_t>(context.sprites.Blend()),
+                                  .blend = static_cast<std::uint8_t>(sprites.Blend()),
                                   .placement = place.placement,
                                   .x = place.x,
                                   .y = place.y,
@@ -104,6 +105,12 @@ bool RecordText(Ui::GameHudContext& context, std::string_view text)
         piece.line = std::move(ordered.front());
     }
     return true;
+}
+
+// Spike: a text the recorded window would draw, with the DC's font and colors and the glColor.
+bool RecordText(Ui::GameHudContext& context, std::string_view text)
+{
+    return RecordLine(context.sprites, context.hud.dcFont, context.hud.textColors, text);
 }
 
 // Spike: in an ordered window, a picture with its place from the window's corner, its UVs, glColor and blend.
@@ -209,6 +216,32 @@ void ColorQuad(Render::SpriteBatch& sprites, float x, float y, float width, floa
     sprites.ColorQuad(x, y, width, height);
 }
 
+void OrderedQuad(Render::SpriteBatch& sprites, const Render::OriginalQuad& quad)
+{
+    if (!RecordPicture(sprites, quad.slot.value, quad.x, quad.y, quad.width, quad.height,
+                       {quad.u, quad.v, quad.du, quad.dv}))
+        sprites.Quad(quad);
+}
+
+void OrderedColorQuad(Render::SpriteBatch& sprites, float x, float y, float width, float height)
+{
+    if (Ui::SpikeOrdered())
+        ColorQuad(sprites, x, y, width, height);
+    else
+        sprites.ColorQuad(x, y, width, height);
+}
+
+bool RecordTheOrderedText(Render::SpriteBatch& sprites, Render::Text::FontKind font,
+                          const Render::Text::TextColors& colors, std::int32_t x, std::int32_t y, std::string_view text)
+{
+    if (!Ui::SpikeOrdered())
+        return false;
+    Ui::SpikePlaceUnlessPlaced(x, y, Ui::SpikeFromLeft);
+    static_cast<void>(RecordLine(sprites, font, colors, text));
+    Ui::SpikePlacementNow() = Ui::SpikePlacement{};
+    return true;
+}
+
 void DrawTheFrame(Render::SpriteBatch& sprites, float x, float y, float width, float height, bool filled)
 {
     // 0x471532..0x47155e: the glColor4ub(0x92, 0x90, 0x8d, 0xc8) box and 0x459ec0.
@@ -217,11 +250,12 @@ void DrawTheFrame(Render::SpriteBatch& sprites, float x, float y, float width, f
     // Spike: in a recorded window, its sides take the caller's name with "_top", "_bottom", "_left" and "_right" (the
     // fill goes with the color boxes); without a name, the port draws it.
     const std::string name = Ui::SpikeRecording() != nullptr ? Ui::SpikeTakeName() : std::string();
-    const bool record = !name.empty();
+    const bool ordered = Ui::SpikeOrdered();
+    const bool record = !name.empty() && !ordered;
     if (filled)
     {
         sprites.SetColor(FrameFill);
-        if (record)
+        if (record || ordered)
             ColorQuad(sprites, x, y, width, height);
         else
             sprites.ColorQuad(x, y, width, height);
@@ -242,6 +276,8 @@ void DrawTheFrame(Render::SpriteBatch& sprites, float x, float y, float width, f
     const auto quad = [&sprites, record](std::uint16_t slot, float left, float top, float w, float h, float u, float v,
                                          float du, float dv)
     {
+        if (RecordPicture(sprites, slot, left, top, w, h, {u, v, du, dv}))
+            return;
         if (Ui::SpikeWindow* window = Ui::SpikeRecording(); record && window != nullptr)
         {
             const Color tint = sprites.CurrentColor();
@@ -340,9 +376,22 @@ void DrawInBox(Ui::GameHudContext& context, std::int32_t x, std::int32_t y, std:
 
 void DrawClipped(Ui::GameHudContext& context, std::int32_t x, std::int32_t y, std::string_view text, std::int32_t width)
 {
-    Kernel::HudState& hud = context.hud;
+    DrawClippedWithoutMeasure(context, x, y, text, width);
+    KeepTheMeasure(context, text, width);
+}
+
+void DrawClippedWithoutMeasure(Ui::GameHudContext& context, std::int32_t x, std::int32_t y, std::string_view text,
+                               std::int32_t width)
+{
+    const Kernel::HudState& hud = context.hud;
     const Render::Text::TextStyle style{.font = hud.dcFont, .colors = hud.textColors};
-    if (!RecordText(context, text) && width <= 0)
+    if (width > 0)
+        Ui::SpikePlaceUnlessPlaced(x, y, Ui::SpikeClipped, width);
+    else if (!text.empty())
+        Ui::SpikePlaceUnlessPlaced(x, y, Ui::SpikeFromLeft);
+    const bool recorded = RecordText(context, text);
+    Ui::SpikePlacementNow() = Ui::SpikePlacement{};
+    if (!recorded && width <= 0)
     {
         if (!text.empty())
             context.text.Draw(x, y, text, style);
@@ -354,7 +403,6 @@ void DrawClipped(Ui::GameHudContext& context, std::int32_t x, std::int32_t y, st
             context.text.Measure(hud.dcFont, text.empty() ? std::string_view("0") : text).width;
         context.text.DrawColumns(x, y, text, style, width < measured ? measured - width : 0, width);
     }
-    KeepTheMeasure(context, text, width);
 }
 
 void DrawTitle(Ui::GameHudContext& context, std::int32_t x, std::int32_t y, std::string_view text)

@@ -41,7 +41,7 @@
     <mu-text data-if="command_text1.shown" data-attr-text="command_text1.text" data-attr-font="command_text1.font" data-attr-text-color="command_text1.color" data-attr-background="command_text1.background" data-attr-tint="command_text1.tint" data-attr-mode="command_text1.mode" style="left: 54dp; top: 298dp;"></mu-text>
     <mu-text data-if="command_text2.shown" data-attr-text="command_text2.text" data-attr-font="command_text2.font" data-attr-text-color="command_text2.color" data-attr-background="command_text2.background" data-attr-tint="command_text2.tint" data-attr-mode="command_text2.mode" style="left: 54dp; top: 326dp;"></mu-text>
     <mu-text data-if="command_text3.shown" data-attr-text="command_text3.text" data-attr-font="command_text3.font" data-attr-text-color="command_text3.color" data-attr-background="command_text3.background" data-attr-tint="command_text3.tint" data-attr-mode="command_text3.mode" style="left: 54dp; top: 354dp;"></mu-text>
-    <mu-text data-for="t : placed" data-style-left="t.left" data-style-top="t.top" data-attr-align="t.align" data-attr-box-pixels="t.box"
+    <mu-text data-for="t : placed" data-style-left="t.left" data-style-top="t.top" data-attr-align="t.align" data-attr-box-pixels="t.box" data-attr-clip-pixels="t.clip"
              data-attr-text="t.text" data-attr-font="t.font" data-attr-text-color="t.color"
              data-attr-background="t.background" data-attr-tint="t.tint" data-attr-mode="t.mode"></mu-text>
     <mu-img data-if="pet_button.shown" data-attr-src="pet_button.src" data-attr-tint="pet_button.tint" uv="0 0 0.75 0.75" data-style-left="pet_button_left" style="top: 395dp; width: 24dp; height: 24dp;"></mu-img>

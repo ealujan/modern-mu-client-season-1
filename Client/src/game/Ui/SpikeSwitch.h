@@ -144,6 +144,8 @@ struct SpikeLine
 inline constexpr std::uint8_t SpikeFromLeft = 1;
 inline constexpr std::uint8_t SpikeCentered = 2;
 inline constexpr std::uint8_t SpikeInBox = 3;
+// 0x467060's mode 1 with a width: `box` pixels from x, a wider text showing from column cx − box (DrawClipped).
+inline constexpr std::uint8_t SpikeClipped = 4;
 
 // The character window (0x5ee2e0) as its ported drawing computes it (GameCharacterHud.cpp), for the RmlUi window at its
 // point of the 2D (marker SpikeCharacterLayer). Filled each frame the switch "character" is on and the window is open.
@@ -249,6 +251,7 @@ inline constexpr std::uint8_t SpikeCastleHuntLayer = 25;
 inline constexpr std::uint8_t SpikeSiegeWeaponLayer = 26;
 inline constexpr std::uint8_t SpikeSiegeGateLayer = 27;
 inline constexpr std::uint8_t SpikeDialogLayer = 28;
+inline constexpr std::uint8_t SpikeGuildTabsLayer = 29;
 
 [[nodiscard]] GAME_API SpikeWindow& SpikeWindowNow(std::uint8_t layer);
 // The window being recorded, or none; and the name the next recorded text or picture takes (Ui::SpikeName).
@@ -283,6 +286,13 @@ inline void SpikePlace(int x, int y, std::uint8_t placement, int box = 0)
     if (SpikeWindow* window = SpikeRecording(); window != nullptr)
         SpikePlacementNow() =
             SpikePlacement{.placement = placement, .x = x - window->x, .y = y - window->y, .box = box};
+}
+
+// Whether the window being recorded is an ordered one: there everything the port draws becomes a piece, named or not.
+inline bool SpikeOrdered()
+{
+    const SpikeWindow* window = SpikeRecording();
+    return window != nullptr && window->ordered;
 }
 
 // The same, unless the caller already placed the next text.

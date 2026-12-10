@@ -31,7 +31,7 @@
     <mu-img data-if="register_marks_pressed.shown" data-attr-src="register_marks_pressed.src" data-attr-tint="register_marks_pressed.tint" uv="0 0 0.75 0.9375" style="left: 71dp; top: 200dp; width: 49dp; height: 17dp;"></mu-img>
     <mu-img data-if="give_up.shown" data-attr-src="give_up.src" data-attr-tint="give_up.tint" uv="0 0 0.765625 1" style="left: 70dp; top: 367dp; width: 50dp; height: 18dp;"></mu-img>
     <mu-img data-if="give_up_pressed.shown" data-attr-src="give_up_pressed.src" data-attr-tint="give_up_pressed.tint" uv="0 0 0.75 0.9375" style="left: 71dp; top: 368dp; width: 49dp; height: 17dp;"></mu-img>
-    <mu-text data-for="t : placed" data-style-left="t.left" data-style-top="t.top" data-attr-align="t.align" data-attr-box-pixels="t.box"
+    <mu-text data-for="t : placed" data-style-left="t.left" data-style-top="t.top" data-attr-align="t.align" data-attr-box-pixels="t.box" data-attr-clip-pixels="t.clip"
              data-attr-text="t.text" data-attr-font="t.font" data-attr-text-color="t.color"
              data-attr-background="t.background" data-attr-tint="t.tint" data-attr-mode="t.mode"></mu-text>
     <mu-img data-if="close.shown" data-attr-src="close.src" data-attr-tint="close.tint" uv="0 0 0.75 0.75" style="left: 25dp; top: 395dp; width: 24dp; height: 24dp;"></mu-img>

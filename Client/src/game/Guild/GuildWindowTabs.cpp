@@ -162,15 +162,7 @@ Ui::OldWindowDrawView OldViewOf(const Ui::GameHudContext& context)
 // text is wider, it shows from column cx − box. Empty and without a box, nothing.
 void DrawInTheBox(Ui::GameHudContext& context, std::int32_t x, std::int32_t y, std::string_view text, std::int32_t box)
 {
-    const Render::Text::TextStyle style{.font = context.hud.dcFont, .colors = context.hud.textColors};
-    if (box <= 0)
-    {
-        if (!text.empty())
-            context.text.Draw(x, y, text, style);
-        return;
-    }
-    const int measured = context.text.Measure(context.hud.dcFont, text.empty() ? std::string_view("0") : text).width;
-    context.text.DrawColumns(x, y, text, style, box < measured ? measured - box : 0, box);
+    Ui::WindowDrawing::DrawClippedWithoutMeasure(context, x, y, text, box);
 }
 
 std::int32_t BoxOf(const Ui::GameHudContext& context, double width)
@@ -219,8 +211,9 @@ Core::Expected<void, std::string> DrawTheListHead(Ui::GameHudContext& context, U
     const Ui::OldWindowBase& base = list.base;
     sprites.SetBlend(Render::BlendMode::Alpha);
     Ui::OldDraw::SetThePalette(sprites, ListBoxPalette, ListBoxAlpha);
-    sprites.ColorQuad(static_cast<float>(base.x - 1), static_cast<float>(base.y - base.height - 1),
-                      static_cast<float>(base.width + 1), static_cast<float>(base.height + 2));
+    Ui::WindowDrawing::OrderedColorQuad(sprites, static_cast<float>(base.x - 1),
+                                        static_cast<float>(base.y - base.height - 1),
+                                        static_cast<float>(base.width + 1), static_cast<float>(base.height + 2));
     Ui::OldDraw::WhiteWithTexture(sprites);
     Ui::OldDraw::DrawTheListBar(sprites, list, size, OldViewOf(context));
     for (std::size_t header = 0; header < headers.size(); ++header)
@@ -243,9 +236,9 @@ void DrawTheRowBand(Ui::GameHudContext& context, const Ui::OldList& list, std::s
     if (list.selection == list.scroll + row + 1)
     {
         sprites.SetColor(Render::Color{.red = 1.0f, .green = 1.0f, .blue = 1.0f, .alpha = ChosenAlpha});
-        sprites.ColorQuad(static_cast<float>(list.base.x), static_cast<float>(Ui::ListRowY(list, size, row) - RowAbove),
-                          F32(static_cast<double>(list.base.width) - static_cast<double>(list.thumbWidth) + 1.0),
-                          RowHeight);
+        Ui::WindowDrawing::OrderedColorQuad(
+            sprites, static_cast<float>(list.base.x), static_cast<float>(Ui::ListRowY(list, size, row) - RowAbove),
+            F32(static_cast<double>(list.base.width) - static_cast<double>(list.thumbWidth) + 1.0), RowHeight);
         sprites.SetColor(White);
         context.hud.textColors.text = ChosenTextColor;
     }
@@ -292,9 +285,9 @@ Core::Expected<std::int32_t, std::string> DrawTheMemberRow(Ui::GameHudContext& c
                                        .green = static_cast<float>(look->green) / 255.0f,
                                        .blue = static_cast<float>(look->blue) / 255.0f,
                                        .alpha = StatusAlpha});
-        sprites.ColorQuad(static_cast<float>(list.base.x), static_cast<float>(rowY - RowAbove),
-                          F32(static_cast<double>(list.base.width) - static_cast<double>(list.thumbWidth) + 1.0),
-                          RowHeight);
+        Ui::WindowDrawing::OrderedColorQuad(
+            sprites, static_cast<float>(list.base.x), static_cast<float>(rowY - RowAbove),
+            F32(static_cast<double>(list.base.width) - static_cast<double>(list.thumbWidth) + 1.0), RowHeight);
         // 0x46d18a: glColor4f(255, 255, 255, 255), which GL clamps to 1.
         sprites.SetColor(White);
     }
@@ -308,11 +301,7 @@ Core::Expected<std::int32_t, std::string> DrawTheMemberRow(Ui::GameHudContext& c
         auto text = TextOf(context, look->text, "0x46d2ca");
         if (!text.HasValue())
             return Core::Unexpected(std::move(text).Error());
-        const Render::Text::CenteredInBox placed =
-            Render::Text::CenterInBox(context.text, context.hud.dcFont, text.Value(), StatusBox);
-        context.text.DrawColumns(left + StatusLeft, rowY, text.Value(),
-                                 Render::Text::TextStyle{.font = context.hud.dcFont, .colors = context.hud.textColors},
-                                 -placed.textColumn, placed.width);
+        Ui::WindowDrawing::DrawInBoxWithoutMeasure(context, left + StatusLeft, rowY, text.Value(), StatusBox);
     }
     if (member.server != NoServer)
     {

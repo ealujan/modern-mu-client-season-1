@@ -181,13 +181,7 @@ Core::Expected<std::string_view, std::string> TextOf(const Tables::TextTable* te
 void DrawInTheTabBox(Ui::GameHudContext& context, std::int32_t x, std::int32_t y, std::string_view text)
 {
     const auto rx = static_cast<double>(Render::RatioX(context.sprites.Screen()));
-    const std::int32_t box = Truncate(rx * TabTextBox);
-    if (text.empty() && box == 0)
-        return;
-    const Render::Text::CenteredInBox placed = Render::Text::CenterInBox(context.text, context.hud.dcFont, text, box);
-    context.text.DrawColumns(x, y, text,
-                             Render::Text::TextStyle{.font = context.hud.dcFont, .colors = context.hud.textColors},
-                             -placed.textColumn, placed.width);
+    Ui::WindowDrawing::DrawInBoxWithoutMeasure(context, x, y, text, Truncate(rx * TabTextBox));
 }
 
 // 0x6519ad..0x651ba4: the first time the union tab is chosen, with a union (+4 of the hero's guild entry, without
@@ -617,8 +611,8 @@ Core::Expected<void, std::string> DrawTheTabs(Ui::GameHudContext& context, std::
     {
         if (index == tab)
             continue;
-        sprites.ColorQuad(static_cast<float>(x + TabLeft + index * TabStep), static_cast<float>(y + TabLineTop),
-                          TabLineWidth, TabLineHeight);
+        Ui::WindowDrawing::OrderedColorQuad(sprites, static_cast<float>(x + TabLeft + index * TabStep),
+                                            static_cast<float>(y + TabLineTop), TabLineWidth, TabLineHeight);
     }
     // 0x459ec0: glColor4f(1, 1, 1, 1) and the texture.
     sprites.SetColor(White);
@@ -632,7 +626,8 @@ Core::Expected<void, std::string> DrawTheTabs(Ui::GameHudContext& context, std::
         const std::int32_t top = y + TabTop;
         const std::int32_t rise = chosen ? ChosenTabRise : 0;
         sprites.SetColor(chosen ? White : DimTab);
-        sprites.Quad(Render::OriginalQuad{.slot = Render::TextureSlot{TabSlot},
+        Ui::WindowDrawing::OrderedQuad(
+            sprites, Render::OriginalQuad{.slot = Render::TextureSlot{TabSlot},
                                           .x = static_cast<float>(left),
                                           .y = static_cast<float>(top - rise),
                                           .width = TabWidth,
@@ -882,8 +877,8 @@ Core::Expected<void, std::string> DrawTheGuildWindow(Ui::GameHudContext& context
     }
     if (!inAGuild)
         return {};
-    // Spike: the tabs and their pages stay ported for now (the lab's server gives no guild to check them against).
-    Ui::SpikeRecording() = nullptr;
+    // Spike: the tabs and their pages go to their own document, an ordered one, every piece in its order.
+    const Ui::WindowDrawing::SpikeScope tabsSpike(sprites, "guild-tabs", Ui::SpikeGuildTabsLayer, x, y, true);
     if (auto tabs = DrawTheTabs(context, window.tab, x, y); !tabs.HasValue())
         return tabs;
     // 0x652291..0x6522c0: the tab's draw.

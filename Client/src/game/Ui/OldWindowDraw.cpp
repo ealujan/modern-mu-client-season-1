@@ -312,35 +312,35 @@ void DrawTheEdges(Render::SpriteBatch& sprites, const OldWindowBase& base)
     const float bottom = y + h;
     const float right = x + w;
     SetThePalette(sprites, 0, 1.0f);
-    sprites.ColorQuad(x, y, w, 1.0f);
+    Ui::WindowDrawing::OrderedColorQuad(sprites, x, y, w, 1.0f);
     SetThePalette(sprites, 1, 1.0f);
-    sprites.ColorQuad(x, y + 1.0f, w, 3.0f);
+    Ui::WindowDrawing::OrderedColorQuad(sprites, x, y + 1.0f, w, 3.0f);
     SetThePalette(sprites, 2, 1.0f);
-    sprites.ColorQuad(x, y + 4.0f, w, 1.0f);
+    Ui::WindowDrawing::OrderedColorQuad(sprites, x, y + 4.0f, w, 1.0f);
     SetThePalette(sprites, 2, 1.0f);
-    sprites.ColorQuad(x, bottom - 5.0f, w, 1.0f);
+    Ui::WindowDrawing::OrderedColorQuad(sprites, x, bottom - 5.0f, w, 1.0f);
     SetThePalette(sprites, 1, 1.0f);
-    sprites.ColorQuad(x, bottom - 4.0f, w, 3.0f);
+    Ui::WindowDrawing::OrderedColorQuad(sprites, x, bottom - 4.0f, w, 3.0f);
     SetThePalette(sprites, 0, 1.0f);
-    sprites.ColorQuad(x, bottom - 1.0f, w, 1.0f);
+    Ui::WindowDrawing::OrderedColorQuad(sprites, x, bottom - 1.0f, w, 1.0f);
     SetThePalette(sprites, 0, 1.0f);
-    sprites.ColorQuad(x, y, 1.0f, h);
+    Ui::WindowDrawing::OrderedColorQuad(sprites, x, y, 1.0f, h);
     SetThePalette(sprites, 1, 1.0f);
-    sprites.ColorQuad(x + 1.0f, y + 5.0f, 3.0f, h - 10.0f);
+    Ui::WindowDrawing::OrderedColorQuad(sprites, x + 1.0f, y + 5.0f, 3.0f, h - 10.0f);
     SetThePalette(sprites, 2, 1.0f);
-    sprites.ColorQuad(x + 4.0f, y + 1.0f, 1.0f, h - 2.0f);
+    Ui::WindowDrawing::OrderedColorQuad(sprites, x + 4.0f, y + 1.0f, 1.0f, h - 2.0f);
     SetThePalette(sprites, 2, 1.0f);
-    sprites.ColorQuad(right - 5.0f, y + 1.0f, 1.0f, h - 2.0f);
+    Ui::WindowDrawing::OrderedColorQuad(sprites, right - 5.0f, y + 1.0f, 1.0f, h - 2.0f);
     SetThePalette(sprites, 1, 1.0f);
-    sprites.ColorQuad(right - 4.0f, y + 5.0f, 3.0f, h - 10.0f);
+    Ui::WindowDrawing::OrderedColorQuad(sprites, right - 4.0f, y + 5.0f, 3.0f, h - 10.0f);
     SetThePalette(sprites, 0, 1.0f);
-    sprites.ColorQuad(right - 1.0f, y, 1.0f, h);
+    Ui::WindowDrawing::OrderedColorQuad(sprites, right - 1.0f, y, 1.0f, h);
     SetThePalette(sprites, 4, 1.0f);
-    sprites.ColorQuad(x + 2.0f, y + 2.0f, 1.0f, 1.0f);
-    sprites.ColorQuad(right - 3.0f, y + 2.0f, 1.0f, 1.0f);
-    sprites.ColorQuad(x + 2.0f, bottom - 3.0f, 1.0f, 1.0f);
+    Ui::WindowDrawing::OrderedColorQuad(sprites, x + 2.0f, y + 2.0f, 1.0f, 1.0f);
+    Ui::WindowDrawing::OrderedColorQuad(sprites, right - 3.0f, y + 2.0f, 1.0f, 1.0f);
+    Ui::WindowDrawing::OrderedColorQuad(sprites, x + 2.0f, bottom - 3.0f, 1.0f, 1.0f);
     if ((base.flags & ResizeFlag) == 0)
-        sprites.ColorQuad(right - 3.0f, bottom - 3.0f, 1.0f, 1.0f);
+        Ui::WindowDrawing::OrderedColorQuad(sprites, right - 3.0f, bottom - 3.0f, 1.0f, 1.0f);
 }
 
 // 0x492460(button): a bar button's gray: the mouse one (1, or 0.6 with the click) if it is +0xa0's and the mouse is
@@ -412,7 +412,8 @@ void DrawTheShadow(Render::SpriteBatch& sprites, const OldWindowBase& base)
 {
     SetThePalette(sprites, ShadowIndex, 1.0f);
     const float height = ToFloat(base.height) - ((base.flags & BorderFlag) != 0 ? ShadowCut : 0.0f);
-    sprites.ColorQuad(ToFloat(base.x), ToFloat(base.y) + ShadowDrop, ToFloat(base.width), height);
+    Ui::WindowDrawing::OrderedColorQuad(sprites, ToFloat(base.x), ToFloat(base.y) + ShadowDrop, ToFloat(base.width),
+                                        height);
 }
 
 // vtable + 0x50: 0x48fb00 (nothing) in the frame.
@@ -450,17 +451,17 @@ void DrawTheTitleEdges(Render::SpriteBatch& sprites, const OldWindowBase& base, 
     Quad(sprites, WindowTitleSlot, x + TitleBarX, y + TitleBarY, w - TitleBarCut, TitleBarHeight, 0.0f, 0.0f, 1.0f,
          TitleBarDv);
     SetThePalette(sprites, dim ? 10 : 8, 1.0f);
-    sprites.ColorQuad(x + TitleEdgeLeft, y + TitleEdgeTop, 1.0f, 1.0f);
+    Ui::WindowDrawing::OrderedColorQuad(sprites, x + TitleEdgeLeft, y + TitleEdgeTop, 1.0f, 1.0f);
     SetThePalette(sprites, dim ? 10 : 9, 1.0f);
-    sprites.ColorQuad(x + TitleEdgeLeft, y + TitleEdgeMiddle, 1.0f, TitleEdgeLength);
+    Ui::WindowDrawing::OrderedColorQuad(sprites, x + TitleEdgeLeft, y + TitleEdgeMiddle, 1.0f, TitleEdgeLength);
     SetThePalette(sprites, 10, 1.0f);
-    sprites.ColorQuad(x + TitleEdgeLeft, y + TitleEdgeBottom, 1.0f, 1.0f);
+    Ui::WindowDrawing::OrderedColorQuad(sprites, x + TitleEdgeLeft, y + TitleEdgeBottom, 1.0f, 1.0f);
     SetThePalette(sprites, 11, 1.0f);
-    sprites.ColorQuad(right - TitleEdgeRight, y + TitleEdgeTop, 1.0f, 1.0f);
+    Ui::WindowDrawing::OrderedColorQuad(sprites, right - TitleEdgeRight, y + TitleEdgeTop, 1.0f, 1.0f);
     SetThePalette(sprites, 12, 1.0f);
-    sprites.ColorQuad(right - TitleEdgeRight, y + TitleEdgeMiddle, 1.0f, TitleEdgeLength);
+    Ui::WindowDrawing::OrderedColorQuad(sprites, right - TitleEdgeRight, y + TitleEdgeMiddle, 1.0f, TitleEdgeLength);
     SetThePalette(sprites, 13, 1.0f);
-    sprites.ColorQuad(right - TitleEdgeRight, y + TitleEdgeBottom, 1.0f, 1.0f);
+    Ui::WindowDrawing::OrderedColorQuad(sprites, right - TitleEdgeRight, y + TitleEdgeBottom, 1.0f, 1.0f);
 }
 
 void DrawTheTitleButtons(Render::SpriteBatch& sprites, const OldWindow& window, const OldWindowDrawView& view)
@@ -495,8 +496,8 @@ Core::Expected<void, std::string> DrawTheTitle(const OldWindow& window, const Ol
     const OldWindowBase& base = window.base;
     sprites.SetBlend(Render::BlendMode::Alpha);
     SetThePalette(sprites, 2, 1.0f);
-    sprites.ColorQuad(ToFloat(base.x) + TitleLineX, ToFloat(base.y) + TitleLineY, ToFloat(base.width) - TitleLineCut,
-                      1.0f);
+    Ui::WindowDrawing::OrderedColorQuad(sprites, ToFloat(base.x) + TitleLineX, ToFloat(base.y) + TitleLineY,
+                                        ToFloat(base.width) - TitleLineCut, 1.0f);
     WhiteWithTexture(sprites);
     context.dcFont = Render::Text::FontKind::Bold;
     context.textColors = Render::Text::TextColors{.text = dim ? DimTitleColor : TitleColor};
@@ -614,8 +615,9 @@ void SetThePalette(Render::SpriteBatch& sprites, std::int32_t index, float alpha
 void Quad(Render::SpriteBatch& sprites, std::uint16_t slot, float x, float y, float width, float height, float u,
           float v, float du, float dv)
 {
-    // Spike: named in a recorded window, the document draws it; unnamed, the port.
-    if (Ui::SpikeWindow* recorded = Ui::SpikeRecording(); recorded != nullptr && !Ui::SpikeFieldNow().empty())
+    // Spike: named in a recorded window, the document draws it; in an ordered one, it is a piece; otherwise, the port.
+    if (Ui::SpikeWindow* recorded = Ui::SpikeRecording();
+        recorded != nullptr && !recorded->ordered && !Ui::SpikeFieldNow().empty())
     {
         const Render::Color tint = sprites.CurrentColor();
         recorded->quads.push_back(Ui::SpikeQuad{.field = Ui::SpikeTakeName(),
@@ -624,7 +626,8 @@ void Quad(Render::SpriteBatch& sprites, std::uint16_t slot, float x, float y, fl
                                                 .tint = {tint.red, tint.green, tint.blue, tint.alpha}});
         return;
     }
-    sprites.Quad(Render::ScaledQuad(Render::TextureSlot{slot}, x, y, width, height, u, v, du, dv));
+    Ui::WindowDrawing::OrderedQuad(sprites,
+                                   Render::ScaledQuad(Render::TextureSlot{slot}, x, y, width, height, u, v, du, dv));
 }
 
 // 0x5542f0(x, y, text, 0, 1, 0) → 0x465950: the text with the DC's font and 0x6c8e5c's colors; an empty one is not
@@ -635,7 +638,8 @@ double DrawText(const OldWindowDrawContext& context, std::int32_t x, std::int32_
 {
     if (text.empty())
         return 0.0;
-    context.text.Draw(x, y, text, Render::Text::TextStyle{.font = context.dcFont, .colors = context.textColors});
+    if (!Ui::WindowDrawing::RecordTheOrderedText(context.sprites, context.dcFont, context.textColors, x, y, text))
+        context.text.Draw(x, y, text, Render::Text::TextStyle{.font = context.dcFont, .colors = context.textColors});
     const Render::Text::TextExtent extent = context.text.Measure(context.dcFont, text);
     const double height = static_cast<double>(extent.height) / RatioY(context.sprites.Screen());
     return text.front() == '\n' ? height / 2.0 : height;
@@ -660,7 +664,7 @@ void DrawTheButton(const OldWindowDrawContext& context, const OldButton& button,
     // the label where it is computed; without a name, the port draws it.
     Ui::SpikeWindow* recorded = Ui::SpikeRecording();
     const std::string name = recorded != nullptr ? Ui::SpikeTakeName() : std::string();
-    if (name.empty())
+    if (name.empty() || recorded->ordered)
         recorded = nullptr;
     if (recorded != nullptr)
     {
@@ -730,19 +734,19 @@ void DrawTheTabHeaders(Render::SpriteBatch& sprites, std::int32_t x, std::int32_
         const double fh = ToFloat(height);
         if (at == current)
         {
-            sprites.ColorQuad(F32(fx), F32(fy), F32(fw), 1.0f);
-            sprites.ColorQuad(F32(fx - One), F32(fy), 1.0f, F32(fh));
-            sprites.ColorQuad(F32(fw + fx - One), F32(fy), 1.0f, F32(fh));
+            Ui::WindowDrawing::OrderedColorQuad(sprites, F32(fx), F32(fy), F32(fw), 1.0f);
+            Ui::WindowDrawing::OrderedColorQuad(sprites, F32(fx - One), F32(fy), 1.0f, F32(fh));
+            Ui::WindowDrawing::OrderedColorQuad(sprites, F32(fw + fx - One), F32(fy), 1.0f, F32(fh));
             SetThePalette(sprites, CurrentHeaderIndex, 1.0f);
-            sprites.ColorQuad(F32(fx), F32(fy + One), F32(fw - One), F32(fh - One));
+            Ui::WindowDrawing::OrderedColorQuad(sprites, F32(fx), F32(fy + One), F32(fw - One), F32(fh - One));
             continue;
         }
         const float below = F32(fy + One);
-        sprites.ColorQuad(F32(fx), below, F32(fw), 1.0f);
-        sprites.ColorQuad(F32(fw + fx - One), below, 1.0f, F32(fh - One));
-        sprites.ColorQuad(F32(fx), F32(fh + fy - One), F32(fw), 1.0f);
+        Ui::WindowDrawing::OrderedColorQuad(sprites, F32(fx), below, F32(fw), 1.0f);
+        Ui::WindowDrawing::OrderedColorQuad(sprites, F32(fw + fx - One), below, 1.0f, F32(fh - One));
+        Ui::WindowDrawing::OrderedColorQuad(sprites, F32(fx), F32(fh + fy - One), F32(fw), 1.0f);
         SetThePalette(sprites, OtherHeaderIndex, 1.0f);
-        sprites.ColorQuad(F32(fx), F32(fy + Two), F32(fw - One), F32(fh - Three));
+        Ui::WindowDrawing::OrderedColorQuad(sprites, F32(fx), F32(fy + Two), F32(fw - One), F32(fh - Three));
     }
 }
 
@@ -755,7 +759,7 @@ void DrawTheCheckbox(Render::SpriteBatch& sprites, std::int32_t x, std::int32_t 
         if (record)
             Ui::WindowDrawing::ColorQuad(sprites, left, top, width, height);
         else
-            sprites.ColorQuad(left, top, width, height);
+            Ui::WindowDrawing::OrderedColorQuad(sprites, left, top, width, height);
     };
     sprites.SetBlend(Render::BlendMode::Opaque);
     SetThePalette(sprites, CheckboxEdgeIndex, 1.0f);
@@ -792,8 +796,9 @@ void DrawTheListBar(Render::SpriteBatch& sprites, OldList& list, std::size_t siz
 
     SetThePalette(sprites, TrackEdgeIndex, 1.0f);
     const float track = F32(static_cast<double>(list.barBottom) - static_cast<double>(list.barTop));
-    sprites.ColorQuad(F32(right - static_cast<double>(list.thumbWidth) + One), list.barTop, 1.0f, track);
-    sprites.ColorQuad(F32(right), list.barTop, 1.0f, track);
+    Ui::WindowDrawing::OrderedColorQuad(sprites, F32(right - static_cast<double>(list.thumbWidth) + One), list.barTop,
+                                        1.0f, track);
+    Ui::WindowDrawing::OrderedColorQuad(sprites, F32(right), list.barTop, 1.0f, track);
     WhiteWithTexture(sprites);
 
     // 0x461a53: with fewer than the rows, the thumb is the whole track.
@@ -839,9 +844,9 @@ void DrawTheChosenRow(const OldWindowDrawContext& context, const OldList& list, 
     {
         const float alpha = focusedList == list.base.id ? FocusedBandAlpha : BandAlpha;
         sprites.SetColor(Render::Color{.red = 1.0f, .green = 1.0f, .blue = 1.0f, .alpha = alpha});
-        sprites.ColorQuad(ToFloat(list.base.x), ToFloat(ListRowY(list, size, row) - ChosenBandRise),
-                          F32(static_cast<double>(list.base.width) - static_cast<double>(list.thumbWidth) + One),
-                          ChosenBandHeight);
+        Ui::WindowDrawing::OrderedColorQuad(
+            sprites, ToFloat(list.base.x), ToFloat(ListRowY(list, size, row) - ChosenBandRise),
+            F32(static_cast<double>(list.base.width) - static_cast<double>(list.thumbWidth) + One), ChosenBandHeight);
         WhiteWithTexture(sprites);
         context.textColors.text = ChosenRowTextColor;
     }
@@ -881,8 +886,8 @@ void DrawTheEditBar(const OldWindowDrawContext& context, OldEdit& edit, std::int
     SetThePalette(sprites, TrackEdgeIndex, 1.0f);
     const float trackHeight = F32(track);
     const double inner = right - static_cast<double>(edit.barWidth);
-    sprites.ColorQuad(F32(inner - Two), edit.barTop, 1.0f, trackHeight);
-    sprites.ColorQuad(F32(right - Three), edit.barTop, 1.0f, trackHeight);
+    Ui::WindowDrawing::OrderedColorQuad(sprites, F32(inner - Two), edit.barTop, 1.0f, trackHeight);
+    Ui::WindowDrawing::OrderedColorQuad(sprites, F32(right - Three), edit.barTop, 1.0f, trackHeight);
     WhiteWithTexture(sprites);
     sprites.SetBlend(Render::BlendMode::Opaque);
     const float thumbX = F32(inner - One);
@@ -1020,7 +1025,8 @@ void DrawTheOldEdit(const OldWindowDrawContext& context, OldEdit& edit, bool foc
     if ((edit.filter & EditBlackFlag) != 0)
     {
         sprites.SetColor(Render::Color{.red = 0.0f, .green = 0.0f, .blue = 0.0f, .alpha = 1.0f});
-        sprites.ColorQuad(ToFloat(base.x), ToFloat(base.y), ToFloat(base.width), edit.caretHeight);
+        Ui::WindowDrawing::OrderedColorQuad(sprites, ToFloat(base.x), ToFloat(base.y), ToFloat(base.width),
+                                            edit.caretHeight);
         WhiteWithTexture(sprites);
     }
     // 0x4684bc..0x4684e4: GetFocus() is the EDIT and +0x80 % 0x18 < 0xc.
@@ -1046,8 +1052,9 @@ void DrawTheOldEdit(const OldWindowDrawContext& context, OldEdit& edit, bool foc
                           .focused = focused,
                           .caretOn = caretOn};
     sprites.SetColor(ColorOf(edit.backgroundColor));
-    sprites.ColorQuad(F32(static_cast<double>(paint.left) / rx), F32(static_cast<double>(paint.top) / ry),
-                      F32(static_cast<double>(width) / rx), F32(static_cast<double>(height) / ry));
+    Ui::WindowDrawing::OrderedColorQuad(sprites, F32(static_cast<double>(paint.left) / rx),
+                                        F32(static_cast<double>(paint.top) / ry), F32(static_cast<double>(width) / rx),
+                                        F32(static_cast<double>(height) / ry));
     WhiteWithTexture(sprites);
     if (edit.multiline == 0)
         DrawTheSingleLine(context, edit, text, textWidth, paint);
