@@ -8,8 +8,9 @@
 #   crowd-<renderer>.png    Lorencia with 150 monsters around the hero (the server's "multitud"), whose --stats lines
 #                           over $STATS_SECONDS s are the frame cost
 # and one more gpu run of the game with SDL GPU's validation layers (MURET_GPU_DEBUG=1), whose messages are counted.
-# Last, a video of the crowd from each renderer at $VIDEO_SIZE, both capped at $VIDEO_FPS FPS so the picture is what
-# compares, joined side by side with labels in lado-a-lado.mp4 ($VIDEO_SECONDS s; VIDEO_SECONDS=0 skips it).
+# Last, a video of the crowd from each renderer at $VIDEO_SIZE, both grabbed at $VIDEO_FPS frames a second (below what
+# lavapipe draws, so the picture is what compares; the client's own cap starts at 25), joined side by side with labels
+# in lado-a-lado.mp4 ($VIDEO_SECONDS s; VIDEO_SECONDS=0 skips it).
 # The selection enters by itself (MURET_SPIKE_AUTOENTER, the spike's hook in CharacterSelectScene.cpp). The gpu runs go
 # under gdb, which prints every thread's stack if the client crashes (gdb sees the signal before Crashpad's handler).
 #
@@ -78,7 +79,7 @@ start() { # tag, renderer, number, server mode, extra environment...
     fi
     env "${gpu[@]}" "$@" MURET_SPIKE_AUTOENTER=120 MU_CLIENT_ACCOUNT=muret MU_CLIENT_PASSWORD=muret \
         "${debugger[@]}" "$bin/main" --config "$log/client.ini" --data "$data" --host 127.0.0.1 --port "$port" \
-        ${LOGIN:-} --resolution "$size" --vsync off --max-fps "${MAX_FPS:-0}" --stats > "$log/main.log" 2>&1 &
+        ${LOGIN:-} --resolution "$size" --vsync off --max-fps 0 --stats > "$log/main.log" 2>&1 &
     pids+=($!)
 }
 
@@ -144,7 +145,7 @@ width=${size%x*}
 height=${size#*x}
 for renderer in gl gpu; do
     number=$((number + 1))
-    MAX_FPS=$video_fps LOGIN=--auto-login start "video-$renderer" "$renderer" "$number" multitud
+    LOGIN=--auto-login start "video-$renderer" "$renderer" "$number" multitud
     if enter "video-$renderer"; then
         ffmpeg -loglevel error -y -f x11grab -draw_mouse 0 -framerate "$video_fps" -video_size "${width}x${height}" \
             -i "$DISPLAY" -t "$video_seconds" -c:v libx264 -preset veryfast -crf 18 -pix_fmt yuv420p \
