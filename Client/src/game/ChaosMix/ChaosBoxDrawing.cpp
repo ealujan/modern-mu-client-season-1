@@ -10,6 +10,7 @@
 #include "ChaosMix/ChaosMix.h"
 #include "Ui/GameHudContext.h"
 #include "Ui/GameWindowDrawing.h"
+#include "Ui/SpikeSwitch.h"
 #include "Kernel/NpcGrids.h"
 #include "ChaosMix/ChaosMixState.h"
 #include "Kernel/CastleTaxes.h"
@@ -148,12 +149,14 @@ Core::Expected<void, std::string> DrawTheTitle(Ui::GameHudContext& context, cons
         auto title = TextOf(context, PlainTitleText, "0x5fece2");
         if (!title.HasValue())
             return Core::Unexpected(title.Error());
+        Ui::SpikeName("title_plain");
         DrawTitle(context, x + TitleLeft, y + PlainTitleTop, title.Value());
         return {};
     }
     auto title = TextOf(context, mix.chaosMixMode == 0 ? RegularTitleText : WeaponTitleText, "0x5fed39");
     if (!title.HasValue())
         return Core::Unexpected(title.Error());
+    Ui::SpikeName("title");
     DrawTitle(context, x + TitleLeft, y + TitleTop, title.Value());
     auto format = TextOf(context, TaxText, "0x5fed54");
     if (!format.HasValue())
@@ -161,6 +164,7 @@ Core::Expected<void, std::string> DrawTheTitle(Ui::GameHudContext& context, cons
     auto tax = Fits(Crt::Sprintf(format.Value(), taxes.chaosBox), RoomOfTheFrame, "0x5fed54");
     if (!tax.HasValue())
         return Core::Unexpected(tax.Error());
+    Ui::SpikeName("tax");
     DrawTitle(context, x + TitleLeft, y + TaxTop, tax.Value());
     return {};
 }
@@ -271,6 +275,7 @@ Core::Expected<void, std::string> DrawTheRate(Ui::GameHudContext& context, const
         if (!line.HasValue())
             return Core::Unexpected(line.Error());
     }
+    Ui::SpikeName(std::format("line{}", RateTop));
     DrawText(context, x + LineLeft, y + RateTop, line.Value());
     if (bonus)
         hud.textColors.text = LineColor;
@@ -296,8 +301,10 @@ Core::Expected<void, std::string> DrawThePrice(Ui::GameHudContext& context, cons
         auto below = TextOf(context, WarningThirdText, "0x5ff46a");
         if (!below.HasValue())
             return Core::Unexpected(below.Error());
+        Ui::SpikeName("potion_line");
         DrawText(context, x + LineLeft, y + WarningThirdTop, below.Value());
     }
+    Ui::SpikeName(std::format("line{}", PriceTop));
     DrawText(context, x + LineLeft, y + PriceTop, line.Value());
     return {};
 }
@@ -319,7 +326,9 @@ Core::Expected<void, std::string> DrawTheWarnings(Ui::GameHudContext& context, c
     auto line = Fits(Crt::Sprintf(jewel.Value(), mixing.Value()), RoomOfTheFrame, "0x5ff4bf");
     if (!line.HasValue())
         return Core::Unexpected(line.Error());
+    Ui::SpikeName(std::format("line{}", JewelTop));
     DrawText(context, x + LineLeft, y + JewelTop, line.Value());
+    Ui::SpikeName(std::format("line{}", JewelSecondTop));
     DrawText(context, x + LineLeft, y + JewelSecondTop, second.Value());
     // The consecutive texts from `first`, one per line from line `row` (0xf0, 0xff and 0x10e).
     const auto lines = [&](std::size_t first, std::size_t row, std::size_t count) -> Core::Expected<void, std::string>
@@ -330,6 +339,7 @@ Core::Expected<void, std::string> DrawTheWarnings(Ui::GameHudContext& context, c
             auto text = TextOf(context, first + i, "0x5ff555");
             if (!text.HasValue())
                 return Core::Unexpected(text.Error());
+            Ui::SpikeName(std::format("line{}", Tops[row + i]));
             DrawText(context, x + LineLeft, y + Tops[row + i], text.Value());
         }
         return {};
@@ -356,6 +366,7 @@ Core::Expected<void, std::string> DrawTheWarnings(Ui::GameHudContext& context, c
     auto first = Fits(Crt::Sprintf(warning.Value(), mixing.Value()), RoomOfTheFrame, "0x5ff674");
     if (!first.HasValue())
         return Core::Unexpected(first.Error());
+    Ui::SpikeName(std::format("line{}", WarningTop));
     DrawText(context, x + LineLeft, y + WarningTop, first.Value());
     return lines(WarningSecondText, 1, 2);
 }
@@ -367,6 +378,7 @@ Core::Expected<void, std::string> DrawTheMixButton(Ui::GameHudContext& context, 
     Render::SpriteBatch& sprites = context.sprites;
     const float left = F32(static_cast<double>(x) + MixButtonLeft);
     const float top = F32(static_cast<double>(y) + MixButtonTop);
+    Ui::SpikeName("mix");
     Ui::WindowDrawing::Quad(sprites, MixButtonSlot, left, top, MixButtonWidth, MixButtonHeight, MixButtonDu,
                             MixButtonDv);
     const auto mouseX = static_cast<double>(context.mouse.x);
@@ -377,6 +389,7 @@ Core::Expected<void, std::string> DrawTheMixButton(Ui::GameHudContext& context, 
                         mouseY < static_cast<double>(top) + static_cast<double>(MixButtonHeight);
     if (!inside)
         return {};
+    Ui::SpikeName("mix_pressed");
     if (context.leftDown)
         Ui::WindowDrawing::Quad(sprites, MixButtonDownSlot, left, top, MixButtonWidth, MixButtonHeight, MixButtonDu,
                                 MixButtonDv);
@@ -405,6 +418,7 @@ Core::Expected<void, std::string> DrawTheChaosBox(Ui::GameHudContext& context, U
     context.world.GameUi().npcWindowY = WindowTop;
     const std::int32_t x = context.world.GameUi().npcWindowX;
     const std::int32_t y = context.world.GameUi().npcWindowY;
+    const Ui::WindowDrawing::SpikeScope spike(sprites, "chaos", Ui::SpikeChaosLayer, x, y);
     // 0x5fec2c: 0x5ee220(0x104, 0, 0) and the grid (0x5e3660).
     Ui::WindowDrawing::DrawTheWindowBack(sprites, x, y);
     Ui::WindowDrawing::DrawTheGridBoxes(sprites, F32(static_cast<double>(x) + GridLeft),
@@ -438,6 +452,7 @@ Core::Expected<void, std::string> DrawTheChaosBox(Ui::GameHudContext& context, U
     auto fitted = Fits(std::move(name).Value(), RoomBeforeThePrice, "0x5ff2ab");
     if (!fitted.HasValue())
         return Core::Unexpected(std::move(fitted).Error());
+    Ui::SpikeName(std::format("line{}", NameTop));
     DrawText(context, x + LineLeft, y + NameTop, fitted.Value());
     if (auto rate = DrawTheRate(context, mix, shown, quote.Value().rate, x, y); !rate.HasValue())
         return rate;

@@ -540,6 +540,12 @@ constexpr std::array<std::string_view, 10> TradeQuads{"line",          "other_ma
                                                       "own_zen_back",  "arrow"};
 constexpr std::array<std::string_view, 1> TradeValues{"arrow_top"};
 
+// The chaos box's (0x5febf0) names: its lines by their top.
+constexpr std::array<std::string_view, 12> ChaosLines{"title",   "title_plain", "tax",     "line50",
+                                                      "line70",  "line90",      "line210", "line225",
+                                                      "line240", "line255",     "line270", "potion_line"};
+constexpr std::array<std::string_view, 2> ChaosQuads{"mix", "mix_pressed"};
+
 // The pieces the spike can draw, each its own documents and data model.
 enum class Piece : std::uint8_t
 {
@@ -561,7 +567,7 @@ struct LayerSpec
     std::span<const std::string_view> values{};
 };
 
-constexpr std::array<LayerSpec, 13> Layers{{
+constexpr std::array<LayerSpec, 14> Layers{{
     {"bar-under", Piece::Bar, Render::Canvas::Center},
     {"bar-middle", Piece::Bar, Render::Canvas::Center},
     {"bar-over", Piece::Bar, Render::Canvas::Center},
@@ -575,7 +581,9 @@ constexpr std::array<LayerSpec, 13> Layers{{
     {"shop", Piece::Window, Render::Canvas::Right, ShopLines, ShopQuads},
     {"vault", Piece::Window, Render::Canvas::Right, VaultLines, VaultQuads},
     {"trade", Piece::Window, Render::Canvas::Right, TradeLines, TradeQuads, TradeValues},
+    {"chaos", Piece::Window, Render::Canvas::Right, ChaosLines, ChaosQuads},
 }};
+static_assert(Layers[Ui::SpikeChaosLayer - 1].document == "chaos", "the chaos box draws at its marker");
 static_assert(Layers[Ui::SpikeTradeLayer - 1].document == "trade", "the trade draws at its marker");
 static_assert(Layers[Ui::SpikeShopLayer - 1].document == "shop", "the shop draws at its marker");
 static_assert(Layers[Ui::SpikeVaultLayer - 1].document == "vault", "the vault draws at its marker");

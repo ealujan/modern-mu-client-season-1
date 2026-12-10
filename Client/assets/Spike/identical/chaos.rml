@@ -1,0 +1,37 @@
+<rml>
+<head>
+    <title>chaos</title>
+    <link type="text/rcss" href="identical.rcss"/>
+</head>
+<!-- The Chaos Goblin's box (0x5febf0), on the right canvas from its corner (0x104, 0) as the ported drawing has it: the
+     back, the 8 x 4 grid at (15, 110), the title (with the tax in modes 0 and 1), the lines at x 20 by their top (the
+     mix, its chance and price, the chaos jewel and the warnings) and the mix button at (75, 300). -->
+<body data-model="window">
+<div data-style-left="x" data-style-top="y">
+    <mu-img src="slot:0x104:opaque" uv="0 0 0.7421875 1" style="left: 0dp; top: 0dp; width: 190dp; height: 256dp;"></mu-img>
+    <mu-img src="slot:0x105:opaque" uv="0 0 0.7421875 0.69140625" style="left: 0dp; top: 256dp; width: 190dp; height: 177dp;"></mu-img>
+    <div class="cell" data-for="cell : cells" data-style-left="cell.left" data-style-top="cell.top">
+        <mu-img data-attr-src="cell.src" data-attr-uv="cell.uv" data-attr-tint="cell.tint" style="left: 0dp; top: 0dp; width: 20dp; height: 20dp;"></mu-img>
+    </div>
+    <mu-text data-if="title_plain.shown" box="120" data-attr-text="title_plain.text" data-attr-font="title_plain.font" data-attr-text-color="title_plain.color" data-attr-background="title_plain.background" data-attr-tint="title_plain.tint" style="left: 35dp; top: 12dp;"></mu-text>
+    <mu-text data-if="title.shown" box="120" data-attr-text="title.text" data-attr-font="title.font" data-attr-text-color="title.color" data-attr-background="title.background" data-attr-tint="title.tint" style="left: 35dp; top: 8dp;"></mu-text>
+    <mu-text data-if="tax.shown" box="120" data-attr-text="tax.text" data-attr-font="tax.font" data-attr-text-color="tax.color" data-attr-background="tax.background" data-attr-tint="tax.tint" style="left: 35dp; top: 20dp;"></mu-text>
+    <mu-text data-if="line50.shown" data-attr-text="line50.text" data-attr-font="line50.font" data-attr-text-color="line50.color" data-attr-background="line50.background" data-attr-tint="line50.tint" style="left: 20dp; top: 50dp;"></mu-text>
+    <mu-text data-if="line70.shown" data-attr-text="line70.text" data-attr-font="line70.font" data-attr-text-color="line70.color" data-attr-background="line70.background" data-attr-tint="line70.tint" style="left: 20dp; top: 70dp;"></mu-text>
+    <mu-text data-if="potion_line.shown" data-attr-text="potion_line.text" data-attr-font="potion_line.font" data-attr-text-color="potion_line.color" data-attr-background="potion_line.background" data-attr-tint="potion_line.tint" style="left: 20dp; top: 270dp;"></mu-text>
+    <mu-text data-if="line90.shown" data-attr-text="line90.text" data-attr-font="line90.font" data-attr-text-color="line90.color" data-attr-background="line90.background" data-attr-tint="line90.tint" style="left: 20dp; top: 90dp;"></mu-text>
+    <mu-text data-if="line210.shown" data-attr-text="line210.text" data-attr-font="line210.font" data-attr-text-color="line210.color" data-attr-background="line210.background" data-attr-tint="line210.tint" style="left: 20dp; top: 210dp;"></mu-text>
+    <mu-text data-if="line225.shown" data-attr-text="line225.text" data-attr-font="line225.font" data-attr-text-color="line225.color" data-attr-background="line225.background" data-attr-tint="line225.tint" style="left: 20dp; top: 225dp;"></mu-text>
+    <mu-text data-if="line240.shown" data-attr-text="line240.text" data-attr-font="line240.font" data-attr-text-color="line240.color" data-attr-background="line240.background" data-attr-tint="line240.tint" style="left: 20dp; top: 240dp;"></mu-text>
+    <mu-text data-if="line255.shown" data-attr-text="line255.text" data-attr-font="line255.font" data-attr-text-color="line255.color" data-attr-background="line255.background" data-attr-tint="line255.tint" style="left: 20dp; top: 255dp;"></mu-text>
+    <mu-text data-if="line270.shown" data-attr-text="line270.text" data-attr-font="line270.font" data-attr-text-color="line270.color" data-attr-background="line270.background" data-attr-tint="line270.tint" style="left: 20dp; top: 270dp;"></mu-text>
+    <mu-img data-if="mix.shown" data-attr-src="mix.src" data-attr-tint="mix.tint" uv="0 0 0.6875 1" style="left: 75dp; top: 300dp; width: 44dp; height: 32dp;"></mu-img>
+    <mu-img data-if="mix_pressed.shown" data-attr-src="mix_pressed.src" data-attr-tint="mix_pressed.tint" uv="0 0 0.6875 1" style="left: 75dp; top: 300dp; width: 44dp; height: 32dp;"></mu-img>
+</div>
+<div data-for="h : helps">
+    <mu-rect data-for="r : h.rects" data-style-left="r.left" data-style-top="r.top" data-style-width="r.width"
+             data-style-height="r.height" data-attr-color="r.color"></mu-rect>
+    <mu-text font="normal" mode="alpha-notest" data-style-left="h.x" data-style-top="h.y" data-attr-text="h.text"></mu-text>
+</div>
+</body>
+</rml>

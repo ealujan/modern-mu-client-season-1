@@ -54,13 +54,16 @@ wait_for() { # file, text, seconds
     return 1
 }
 
-to_screen() { # width, height, "x,y" in reference units of the MOUSE_CANVAS canvas (center by default; left or right;
+to_screen() { # width, height, "[canvas:]x,y" in reference units of that canvas or MOUSE_CANVAS (center by default; left or right;
     # Render::ScreenLayout: s = min(W / 640, H / 480), the area centered, or on the left or right edge) -> screen pixels
     python3 -c "
 w, h = $1, $2
-x, y = (float(v) for v in '$3'.split(','))
-s = min(w / 640, h / 480)
+point = '$3'
 canvas = '${MOUSE_CANVAS:-center}'
+if ':' in point:
+    canvas, point = point.split(':')
+x, y = (float(v) for v in point.split(','))
+s = min(w / 640, h / 480)
 left = {'left': 0, 'right': w - round(640 * s)}.get(canvas, (w - round(640 * s)) // 2)
 top = (h - round(480 * s)) // 2
 print(int(left + x * s), int(top + y * s))"
