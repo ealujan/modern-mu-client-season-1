@@ -6,9 +6,12 @@
 #include "Platform/Sdl/Window.h"
 #include "Render/Gpu/GpuDevice.h"
 
+#include <SDL3/SDL_gpu.h>
 #include <SDL3/SDL_log.h>
 #include <gtest/gtest.h>
 
+#include <cstdint>
+#include <cstring>
 #include <memory>
 #include <mutex>
 #include <optional>
@@ -95,6 +98,54 @@ private:
     std::mutex m_mutex;
     std::vector<std::string> m_messages;
 };
+
+// What a texture holds, as RGBA rows from the top, with no padding: copied down through a transfer buffer and waited
+// for. Empty when SDL refuses a step (SDL's own message is then in the log).
+[[nodiscard]] inline std::vector<std::uint8_t> DownloadTexture(SDL_GPUDevice* device, SDL_GPUTexture* texture,
+                                                               std::uint32_t width, std::uint32_t height)
+{
+    constexpr std::uint32_t RgbaBytes = 4;
+    const std::uint32_t size = width * height * RgbaBytes;
+    SDL_GPUTransferBufferCreateInfo bufferInfo{};
+    bufferInfo.usage = SDL_GPU_TRANSFERBUFFERUSAGE_DOWNLOAD;
+    bufferInfo.size = size;
+    SDL_GPUTransferBuffer* buffer = SDL_CreateGPUTransferBuffer(device, &bufferInfo);
+    SDL_GPUCommandBuffer* commands = SDL_AcquireGPUCommandBuffer(device);
+    if (buffer == nullptr || commands == nullptr)
+    {
+        return {};
+    }
+    SDL_GPUCopyPass* copy = SDL_BeginGPUCopyPass(commands);
+    SDL_GPUTextureRegion source{};
+    source.texture = texture;
+    source.w = width;
+    source.h = height;
+    source.d = 1;
+    SDL_GPUTextureTransferInfo target{};
+    target.transfer_buffer = buffer;
+    target.pixels_per_row = width;
+    target.rows_per_layer = height;
+    SDL_DownloadFromGPUTexture(copy, &source, &target);
+    SDL_EndGPUCopyPass(copy);
+    SDL_GPUFence* fence = SDL_SubmitGPUCommandBufferAndAcquireFence(commands);
+    std::vector<std::uint8_t> pixels;
+    if (fence != nullptr && SDL_WaitForGPUFences(device, true, &fence, 1))
+    {
+        const void* mapped = SDL_MapGPUTransferBuffer(device, buffer, false);
+        if (mapped != nullptr)
+        {
+            pixels.resize(size);
+            std::memcpy(pixels.data(), mapped, size);
+            SDL_UnmapGPUTransferBuffer(device, buffer);
+        }
+    }
+    if (fence != nullptr)
+    {
+        SDL_ReleaseGPUFence(device, fence);
+    }
+    SDL_ReleaseGPUTransferBuffer(device, buffer);
+    return pixels;
+}
 
 // SDL and a window with no graphics of its own, and a GpuMessages that fails the test at the end when SDL logged a GPU
 // warning or error. A test that overrides TearDown calls GpuWindowTest::TearDown after releasing what it made.
