@@ -17,6 +17,8 @@
 #include "Chat/ChatRuntime.h"
 #include "Ui/ChatInput.h"
 #include "Ui/GameUiState.h"
+#include "Ui/GameWindowDrawing.h"
+#include "Ui/SpikeSwitch.h"
 #include "Render/ReferenceScreen.h"
 #include "Render/ScreenLayout.h"
 #include "Render/CanvasScope.h"
@@ -119,6 +121,8 @@ void DrawTheMessages(const Kernel::WorldState& world, const ChatRuntime& chat, K
     {
         // The notices are centered on the center canvas (ADR 0031); the area stays on the canvas it came with.
         const Render::CanvasScope center(sprites, Render::Canvas::Center);
+        // Spike: an ordered window, every notice where and when its code draws it.
+        const Ui::WindowDrawing::SpikeScope spike(sprites, "notices", Ui::SpikeNoticesLayer, 0, 0, true);
         Ui::DrawTheNotices(chat.area, hud.messageFrame, context, world.GameUi().chatModes.placement);
     }
     if (world.GameUi().chatModes.placement != 1 && inTheGame)
@@ -131,6 +135,7 @@ void DrawTheMessages(const Kernel::WorldState& world, const ChatRuntime& chat, K
                                    .heroName = Actors::HeroNameOf(hero),
                                    .showChat = world.GameUi().chatModes.showChat,
                                    .crywolfStage = world.Crywolf().stage};
+    const Ui::WindowDrawing::SpikeScope spike(sprites, "messages", Ui::SpikeMessagesLayer, 0, 0, true);
     Ui::DrawTheMessageArea(chat.area, hud.messageFrame, context, view);
 }
 } // namespace Client::Chat

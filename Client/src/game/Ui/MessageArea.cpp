@@ -12,6 +12,8 @@
 #include "Render/Text/TextStyle.h"
 #include "Render/Frame/ITextDrawer.h"
 #include "Kernel/StepTime.h"
+#include "Ui/GameWindowDrawing.h"
+#include "Ui/SpikeSwitch.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -261,12 +263,14 @@ void DrawTheMessageArea(const MessageAreaState& area, MessageFrameState& frame, 
                                    view.crywolfStage == Protocol::Events::CrywolfStartStage
                                ? y + CrywolfOffset
                                : y;
-        if (!line.empty())
+        if (!line.empty() &&
+            !WindowDrawing::RecordTheOrderedText(context.sprites, context.dcFont, context.textColors, 0, drawnY, line))
             context.text.Draw(0, drawnY, line,
                               Render::Text::TextStyle{.font = context.dcFont, .colors = context.textColors});
         KeepTheSize(context, context.text.Measure(context.dcFont, line));
     }
-    if (TimeOf(context).DrawnFrame()) // 0x5554e0
+    // Spike: the still captures keep the blinks at one moment (Ui::SpikeStill), like the interface's clock.
+    if (TimeOf(context).DrawnFrame() && !SpikeStill()) // 0x5554e0
         ++frame.areaBlink;
 }
 
@@ -288,13 +292,16 @@ void DrawTheNotices(const MessageAreaState& area, MessageFrameState& frame, cons
         if (!notice.text.empty())
         {
             const int x = Render::Text::CenteredAt(NoticeCenter, extent, context.sprites.Screen());
-            context.text.Draw(x, chatPlacement == 1 ? y - NoticeRise : y, notice.text,
-                              Render::Text::TextStyle{.font = context.dcFont, .colors = context.textColors});
+            const int top = chatPlacement == 1 ? y - NoticeRise : y;
+            if (!WindowDrawing::RecordTheOrderedText(context.sprites, context.dcFont, context.textColors, x, top,
+                                                     notice.text))
+                context.text.Draw(x, top, notice.text,
+                                  Render::Text::TextStyle{.font = context.dcFont, .colors = context.textColors});
         }
         KeepTheSize(context, context.text.Measure(context.dcFont, notice.text));
         y += RowHeight;
     }
-    if (TimeOf(context).DrawnFrame()) // 0x554810
+    if (TimeOf(context).DrawnFrame() && !SpikeStill()) // 0x554810
         ++frame.noticeBlink;
 }
 } // namespace Client::Ui

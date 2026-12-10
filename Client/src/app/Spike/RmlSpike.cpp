@@ -817,7 +817,7 @@ struct LayerSpec
     std::span<const std::string_view> values{};
 };
 
-constexpr std::array<LayerSpec, 30> Layers{{
+constexpr std::array<LayerSpec, 32> Layers{{
     {"bar-under", Piece::Bar, Render::Canvas::Center},
     {"bar-middle", Piece::Bar, Render::Canvas::Center},
     {"bar-over", Piece::Bar, Render::Canvas::Center},
@@ -848,7 +848,11 @@ constexpr std::array<LayerSpec, 30> Layers{{
     {"dialog", Piece::Window, Render::Canvas::Center},
     {"guild-tabs", Piece::Window, Render::Canvas::Right},
     {"party-list", Piece::Window, Render::Canvas::Right},
+    {"messages", Piece::Window, Render::Canvas::Left},
+    {"notices", Piece::Window, Render::Canvas::Center},
 }};
+static_assert(Layers[Ui::SpikeNoticesLayer - 1].document == "notices", "the notices draw at their marker");
+static_assert(Layers[Ui::SpikeMessagesLayer - 1].document == "messages", "the messages draw at their marker");
 static_assert(Layers[Ui::SpikePartyListLayer - 1].document == "party-list", "the party's list draws at its marker");
 static_assert(Layers[Ui::SpikeGuildTabsLayer - 1].document == "guild-tabs", "the guild's tabs draw at their marker");
 static_assert(Layers[Ui::SpikeDialogLayer - 1].document == "dialog", "the center dialogs draw at their marker");
