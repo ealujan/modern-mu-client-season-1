@@ -8,6 +8,10 @@
 - **Plans:** [no original mode](../plans/2026-12-08-no-original-mode.md) (ADR 0032's removals and the audit of the
   remaining ports) and [Tracy and crash reports](../plans/2026-12-08-tracy-and-crash-reports.md) (P1, P2). The
   spike is throwaway and has no plan; P3 to P5 get theirs after it, and the Godot lab its own when it starts.
+- **Revised on 2026-12-10** after reading MuMain's renderer documents (§ What MuMain's renderer teaches), with
+  Emanuel's go-ahead ("sigamos con tus recomendaciones", 05:46Z): the shaders take MuMain's toolchain, the spike no
+  longer asks for GPU timestamps (SDL's GPU API has none) and measures Vulkan against Direct3D 12 instead, P4 takes
+  MuMain's resource and merge rules, and GPU skinning comes right after P4 on MuMain's design.
 - **Measured on:** `main` at `e4b5ed1` (2026-12-08), with the vcpkg ports of the pinned `builtin-baseline`
   (`9a5dfef5`, 2026-10-30).
 - **Touches:** the plans of 2026-12-07 (HD interface, free camera, interactive map). They keep their designs, minus
@@ -128,6 +132,47 @@ floor for the new path (§ Approaches); and the young API's bugs (MuMain's #620 
 | DevilutionX, OpenRCT2, OpenMW | Their own engines (SDL; OpenSceneGraph for OpenMW) | Reimplementations of classics keep the original's code shape and swap what is under it; a DevilutionX pull request adds an SDL3 GPU shader scaler ([#8737](https://github.com/diasurgical/DevilutionX/pull/8737)) |
 | Godot 4.6 and 4.7 | Forward+ and Mobile on Vulkan, Direct3D 12 or Metal through `RenderingDevice`; Compatibility on OpenGL 3.3 (ANGLE on Windows where needed). 4.6: Direct3D 12 by default for new Windows projects, Jolt physics by default. 4.7 (June 2026): HDR output | A full engine for new content; § The engine weighs it for MuRet |
 
+### What MuMain's renderer teaches (read on 2026-12-10)
+
+MuMain finished the move this spec plans. Its documents (`docs/build/rendering-parity.md` and `docs/GPU Skinning/`)
+and issues record what it cost. What this spec takes from them:
+
+- **One renderer, OpenGL gone.** SDL's GPU API is its only renderer; the old `[Render] CoreProfile` key is deleted
+  from `config.ini` when it loads. It supports the recommendation of Open decision 4.
+- **Vulkan by default on Windows.** Direct3D 12 runs only when `[Render] Backend` names it, and two switches
+  (`MU_D3D12_DISABLE_CULLING`, `MU_D3D12_DISABLE_TRIANGLE_MERGING`) isolate that driver's faults. SDL's own order
+  (`SDL_gpu.c`) tries Direct3D 12 before Vulkan, and `SDL_gpu.h` warns that on some older or integrated hardware
+  Direct3D 12 copies texture data whose rows are not 256-byte aligned. The spike measures both drivers on his machine
+  (Open decision 5).
+- **Shaders in HLSL, compiled with glslang, DXC and spirv-cross, with the blobs committed,** so an ordinary build
+  needs none of those tools (its `MU_ENABLE_SHADER_COMPILATION` is off by default). `sdl3-shadercross` wraps the same
+  SPIRV-Cross and DXC and is still a preview: § 2 now takes MuMain's route. Two traps it records: glslang numbers HLSL
+  vertex inputs in declaration order and ignores `TEXCOORDn`, so a shader that reads only some attributes pins them
+  with `[[vk::location(n)]]`; and a vertex shader with uniform and storage buffers reads its cbuffers before any
+  storage load, or spirv-cross's MSL numbering fails SDL's checks.
+- **No GPU timer queries.** `SDL_gpu.h` has none, and MuMain's #745 says the GPU's frame time cannot be measured; its
+  statistics report CPU replay and submit times only. The spike's old question about timestamps is answered: no.
+- **A deferred queue replayed in submission order, never sorted by texture,** because terrain overlays and effects
+  rely on the order. Only adjacent commands with the same pipeline, texture, sampler, matrices, fog and contiguous
+  vertices merge. Merging terrain draws took Noria from 2,376 to 1,151 submitted draws and from 4.98 to 3.45 ms a frame
+  on Vulkan (#751, quoted in #745). MuRet's batches already replay in order; the merge is new.
+- **Resources.** Texture uploads go through three persistent 4 MiB staging slots, a large image in bands of rows;
+  samplers are shared; a failed start names its stage (#620: a transfer buffer and a sampler per bitmap exhausted the
+  file descriptors on Linux with NVIDIA, and the client exited as if nothing had failed). Debug builds turn SDL's GPU
+  validation on.
+- **GPU skinning is where the frames are.** Rest-pose meshes cached on the GPU; bones as packed 3 × 4 rows (12 floats a
+  bone) in a storage buffer; separate bone indices for positions and normals; a palette identified by its pointer and
+  a version; CPU skinning kept for cloth, shadow volumes and vertex waves. The characters' upload fell from about
+  1,225 KB to 141 KB a frame (from 140 to more than 180 FPS); the map objects' palettes from 3.85 MB to 117 KB a frame,
+  and Noria from 3.52 to 2.93 ms (#743, #749, #769, quoted in #745). The bones are still computed on the CPU, so the
+  effects that read them stay where they are.
+- **Threads later.** Its animation task pool is off by default and turns on only with 20 or more visible characters.
+- **Interface.** RmlUi's layers run with one sample (`RMLUI_SDL_GPU_NUM_MSAA_SAMPLES=1`): multisampled layers were
+  linked to device loss on NVIDIA with Vulkan.
+- **What is not taken: its code.** MuMain keeps the 5.2 source's GL-shaped helpers as wrappers over `IMuRenderer`.
+  MuRet's game already draws only through its batches and the Engine interfaces, so its new backend replaces a
+  flusher, not a call surface.
+
 ## Goals
 
 1. A decision with evidence on each layer: the engine, the graphics API, crash reports and the tools.
@@ -207,7 +252,7 @@ MuRet's own readers, lit by Godot 4.7. It answers "what would Godot give MU" wit
 | | Route | For | Against |
 | --- | --- | --- | --- |
 | G0 | Stay on OpenGL 3.3 (later 4.x where present) | Free; runs on very old machines; RmlUi has a GL3 renderer | No Windows on Arm without the mapping layer; no macOS future; GL is where vendors invest least |
-| G1 | **SDL3's GPU API, as a second backend beside OpenGL (recommended)** | One backend gives Vulkan, Direct3D 12 and Metal (and WebGPU); SDL3 is already the platform layer, 3.4.18 in the baseline; `sdl3-shadercross` in vcpkg; MuMain runs it in production; RmlUi has an `SDL_GPU` renderer ("basic rendering and transforms only") and Dear ImGui an `sdlgpu3` backend | Shaders compiled per backend at build time; vertex, fragment and compute stages only (MuRet needs no other); `sdl3-shadercross` is a preview; the hardware floor below; MuMain's #620 shows the pitfalls of per-texture resources |
+| G1 | **SDL3's GPU API, as a second backend beside OpenGL (recommended)** | One backend gives Vulkan, Direct3D 12 and Metal (and WebGPU); SDL3 is already the platform layer, 3.4.18 in the baseline; glslang, DXC and `spirv-cross` in vcpkg; MuMain runs it in production as its only renderer; RmlUi has an `SDL_GPU` renderer ("basic rendering and transforms only") and Dear ImGui an `sdlgpu3` backend | Shaders compiled per backend at build time; vertex, fragment and compute stages only (MuRet needs no other); no GPU timer queries; the hardware floor below; MuMain's #620 shows the pitfalls of per-texture resources |
 | G2 | bgfx | Mature; Direct3D 11 and OpenGL in the same API (older machines); in vcpkg | Its own shader dialect and compiler; a view and sort model that reorders draws unless told not to; its own platform glue beside SDL3; more abstraction than a batch flusher needs |
 | G3 | Native Vulkan and native Direct3D 12, as asked | Full control; the most learning | Two backends of several thousand lines each (memory, descriptors, synchronization, swap chains), both to keep; § 10 asks for the library first. Offered as a lab (below), not as product code |
 | G4 | Others | | Diligent Engine is not in vcpkg; NVRHI has no macOS; LLGL's port is from 2023; Dawn (WebGPU) is a large build, and SDL's GPU API now reaches WebGPU itself |
@@ -246,14 +291,14 @@ Sentry later is a change of URL and annotations. C2 is the follow-up if he wants
 
 | Piece | Verdict | Why |
 | --- | --- | --- |
-| **Tracy profiler** (vcpkg 0.14.1) | **Yes, first** | A timeline of the frame by stage, with memory and locks, behind a build option that compiles to nothing when off. `RunTheStages` already times each stage for `--stats`; the same hook feeds Tracy. GPU zones on OpenGL through timer queries; on the new backend through PIX or RenderDoc unless SDL's GPU API exposes timestamps (the spike checks) |
+| **Tracy profiler** (vcpkg 0.14.1) | **Yes, first** | A timeline of the frame by stage, with memory and locks, behind a build option that compiles to nothing when off. `RunTheStages` already times each stage for `--stats`; the same hook feeds Tracy. GPU zones on OpenGL through timer queries; on the new backend through PIX or RenderDoc only, since SDL's GPU API has no timer queries (checked 2026-12-10) |
 | RenderDoc in-application API | Yes, small | A key that captures a frame in development builds; a header, no dependency |
 | Dear ImGui developer overlay (vcpkg 1.93.0) | Later | Already ranked in the HD interface spec as the tool for a developer overlay; backends for OpenGL 3 and `sdlgpu3` |
-| Indexed geometry, persistent and growable buffers, a transfer ring | Yes, in the new backend from its first PR | What MuMain's renderer does, and the cure for #620 |
-| GPU skinning and particles | Its own spec, right after Tracy's numbers | The crowd's cost is CPU skinning and lighting. With no original mode, the bits the batches carry may change; what must hold is that effects placed on bones (which read the bone matrices, not the skinned vertices) stay where they are |
-| Worker threads for skinning and particles | Later, after Tracy | Same cost, without changing bits; harder to keep the original's order |
+| Indexed geometry, persistent and growable buffers, a transfer ring, merged adjacent draws | Yes, in the new backend from its first PR | What MuMain's renderer does, and the cure for #620 |
+| GPU skinning and particles | Its own spec, right after P4, on MuMain's design (§ What MuMain's renderer teaches); particles one family at a time after it | The crowd's cost is CPU skinning and lighting, and MuMain's numbers show skinning is where the frames are. With no original mode, the bits the batches carry may change; what must hold is that effects placed on bones (which read the bone matrices, not the skinned vertices) stay where they are |
+| Worker threads for skinning and particles | Later, after GPU skinning | Same cost, without changing bits; harder to keep the original's order. MuMain keeps its pool off by default, on only from 20 visible characters |
 | Compressed textures (KTX2 with BC7) | With the HD art, if its size matters | The HD interface pack is about 50 MB of PNG; `ktx` 4.4.2 is in vcpkg |
-| MSAA, anisotropic filtering, sRGB-correct blending | Video settings | Cheap in both backends; sRGB changes the colors of MU's art, so it is his look to approve, not a default |
+| MSAA, anisotropic filtering, sRGB-correct blending | Video settings | Cheap in both backends (MuMain ships MSAA 4 and anisotropy 8, and keeps its interface at one sample); sRGB changes the colors of MU's art, so it is his look to approve, not a default |
 | HDR output, physics, scripting | No | MU's art is SDR; MU has no physics; the game is C++ |
 | Audio (SDL3_mixer), network, input | Keep | Nothing to gain |
 
@@ -281,17 +326,23 @@ Sentry later is a change of URL and annotations. C2 is the follow-up if he wants
   the GPU backend it becomes plain VSync, logged.
 - **Settings:** `[Video] Renderer = opengl | gpu | auto` (default `opengl` until the last milestone, then `auto`) and
   `--renderer`; `[Video] GpuDriver = auto | vulkan | direct3d12 | metal`, passed to `SDL_HINT_GPU_DRIVER`. `auto`
-  tries the GPU device and falls back to OpenGL, and the log says which one runs.
+  tries the GPU device and falls back to OpenGL, and the log says which one runs. Which driver `auto` asks for first on
+  Windows (Vulkan, as MuMain, or Direct3D 12, SDL's own first choice) is Open decision 5. Debug builds create the
+  device with SDL's validation on; release builds without it.
 
 ### 2. Shaders
 
-- The three programs (sprite, model and, with the HD interface, the GUI batch) are written once for the GPU backend
-  and compiled at build time to SPIR-V and DXIL (and MSL when macOS comes) with `sdl3-shadercross`'s command-line
-  tool as a vcpkg host tool, then embedded as byte arrays. OpenGL keeps its GLSL 330.
+- The three programs (sprite, model and, with the HD interface, the GUI batch) are written once in HLSL for the GPU
+  backend and compiled to SPIR-V with glslang, to DXIL with DXC, and to MSL with `spirv-cross` when macOS comes, as
+  MuMain does. The compiled blobs are committed beside their sources and embedded as byte arrays, so an ordinary build
+  needs none of those tools; a CMake option (off by default) recompiles them, and a CI job recompiles them and checks
+  that the committed blobs are current. OpenGL keeps its GLSL 330.
+- MuMain's two traps hold here: vertex inputs pinned with `[[vk::location(n)]]` where a shader reads only some
+  attributes, and cbuffers read before any storage buffer.
 - Each program reproduces today's GLSL exactly: the color clamp before the texture, `GL_ADD`'s arithmetic, the alpha
   test at 0.25, the linear fog on eye depth, the same uniforms.
-- If `sdl3-shadercross`'s preview fails on one of the CI build jobs, the fallback is `glslang` or DXC to SPIR-V and
-  `spirv-cross` for the rest, all in the baseline.
+- `sdl3-shadercross` is not used: it wraps the same SPIRV-Cross and DXC, is still a preview, and would add a build
+  step to every job.
 
 ### 3. The frame
 
@@ -299,9 +350,12 @@ Sentry later is a change of URL and annotations. C2 is the follow-up if he wants
   `glClear(GL_DEPTH_BUFFER_BIT)` at the start of a material pass) end the pass and begin the next with a cleared
   depth.
 - Vertices go into a ring of transfer buffers sized to the largest frame seen, copied into growable vertex buffers;
-  draws are indexed where the batch allows. Textures are uploaded at load through one shared staging buffer, and
-  samplers are created once per state (the original's `GL_NEAREST` or `GL_LINEAR` with clamp or repeat), never per
-  texture: MuMain's #620.
+  draws are indexed where the batch allows. Adjacent draws with the same state and contiguous vertices merge;
+  nothing is sorted by texture, since terrain overlays and effects rely on the order.
+- Textures are uploaded at load through a few persistent staging slots, reused once the GPU is done with them
+  (MuMain: three of 4 MiB, a large image in bands of rows), with rows aligned to 256 bytes for Direct3D 12. Samplers
+  are created once per state (the original's `GL_NEAREST` or `GL_LINEAR` with clamp or repeat), never per texture. A
+  failed load stops the start with the stage that failed, never with a clean exit: MuMain's #620.
 - Pipelines are cached by the batch's whole state: the sprite batch's three blends, the model batch's eight
   `ModelBlend`s with their switches (culling, depth write, depth test, texturing), and the topology. The alpha test
   and texturing stay in the fragment shader as uniforms, as on OpenGL, so they do not multiply pipelines.
@@ -314,6 +368,8 @@ Sentry later is a change of URL and annotations. C2 is the follow-up if he wants
   interface at 1,920 × 1,080) through OpenGL on llvmpipe and through the GPU backend on lavapipe (Mesa's Vulkan), on
   Linux CI, and compares the pixels. Both drivers share Mesa's rasterizer, so the difference should be zero or near it;
   the tolerance is set from the spike's measurement and written in the ADR.
+- **If OpenGL goes** (Open decision 4), the replay's last OpenGL pictures are kept as goldens first, so the GPU
+  backend keeps a reference.
 - **Speed:** `--stats` on both backends at the crowded spot; the GPU backend may not be slower in CPU time per frame.
 - Windows CI compiles the Direct3D 12 path and runs the non-GPU tests, as today. His machine has the final word on
   Direct3D 12 and Vulkan on real hardware.
@@ -344,17 +400,19 @@ Sentry later is a change of URL and annotations. C2 is the follow-up if he wants
 
 `MURET_PROFILER` (CMake, off by default) links Tracy's client into `app/` and the engine; with it off, the zones
 compile to nothing. Zones: each scene stage (`RunTheStages`), the batch flushes, the texture loads, the network
-reads; plots for vertices and draws per frame; GL timer zones on OpenGL.
+reads; plots for vertices and draws per frame; GL timer zones on OpenGL. The GPU backend has no GPU zones: SDL's GPU
+API has no timer queries, so its GPU time is read in PIX or RenderDoc.
 
 ### 7. What changes in the plans of 2026-12-07
 
 - **HD interface:** `Gui::GuiBatch` stays CPU-side, as designed. Its `Render/Gl/GlGuiRenderer` gets a twin in
   `Render/Gpu` (premultiplied alpha, scissors, the same batch). If G1 is taken before the HD interface's M1, M1 writes
-  both renderers; otherwise the GPU one lands with the backend's milestone. RmlUi's own `SDL_GPU` renderer is not used,
-  as its GL3 one is not: MuRet renders RmlUi's output from its own batch. With no original mode, the RmlUi interface
-  replaces the ported one piece by piece, as MuMain's did: a ported piece's drawing is deleted once its document is
-  merged, `[Video] Interface` lives only while the move goes on, and the parity suite stays the gate of each move
-  (the same click sends the same packet).
+  both renderers; otherwise the GPU one lands with the backend's milestone. The GUI pipelines start with one sample,
+  as MuMain's RmlUi layers do after multisampled layers were linked to device loss on NVIDIA with Vulkan. RmlUi's own
+  `SDL_GPU` renderer is not used, as its GL3 one is not: MuRet renders RmlUi's output from its own batch. With no
+  original mode, the RmlUi interface replaces the ported one piece by piece, as MuMain's did: a ported piece's drawing
+  is deleted once its document is merged, `[Video] Interface` lives only while the move goes on, and the parity suite
+  stays the gate of each move (the same click sends the same packet).
 - **Free camera and interactive map:** they no longer need an "off means byte for byte" path; whether each is on by
   default is his look to decide. The map's top-down pass is written against the backend interfaces, so it runs on
   both.
@@ -377,25 +435,28 @@ Nothing here needs it.
 
 | PR | What | Why in this order |
 | --- | --- | --- |
-| Spike (not merged) | SDL's GPU API drawing the login and Lorencia (the sprite and model programs) with the shader step on the four CI build jobs | Measures before the dependencies are taken: build time and binary size added, CPU frame time at the crowd against OpenGL, the pixel difference on lavapipe, whether SDL's GPU API has timestamps. Shown to him with pictures and numbers |
+| Spike (not merged) | SDL's GPU API drawing the login and Lorencia (the sprite and model programs), with the shaders in HLSL through glslang and DXC on the CI build jobs | Measures before the dependencies are taken: build time and binary size added, CPU frame time at the crowd against OpenGL, the pixel difference on lavapipe, and Vulkan against Direct3D 12 on his Windows machine (CI has no GPU there). Shown to him with pictures and numbers |
 | P1 | Tracy behind `MURET_PROFILER`, and the GPU time per frame on OpenGL in `--stats` | Small; tells where a frame's time goes before any optimization |
 | P2 | Crash reports: Crashpad in place of the `MuError.dmp` port, BugSplat, the settings, the privacy test, the symbols workflow, its ADR | Independent of the backend; the first thing a player's machine gives back |
 | P3 | The seam: the window's graphics choice, the backend factory that takes GL out of `app/`, `[Video] Renderer` and `GpuDriver`, the shader build step, the `Gpu` library and an ADR for SDL's GPU API (amending ADR 0028) | No new picture yet; OpenGL remains the only working backend |
-| P4 | `Render/Gpu`: sprites, models, particles, text, the screen reader; the parity replay and `tests/render_gpu` | `gpu` works by config and command line, logged as experimental |
+| P4 | `Render/Gpu`: sprites, models, particles, text, the screen reader, with MuMain's resource and merge rules (§ 3); the parity replay and `tests/render_gpu` | `gpu` works by config and command line, logged as experimental |
 | P5 | `auto` by default after his look on his own machine; then OpenGL's future (§ Open decisions, 4) | Offered only when it has proved itself on real hardware |
+| GPU skinning | Its own spec and plan, on MuMain's design: rest-pose meshes on the GPU, packed bone palettes, CPU fallback for cloth, shadow volumes and waves | Right after P4, before P5 if the numbers say so: the crowd's frames are there, and it is written once, for the backend that stays |
 | Lab (optional) | `labs/godot-mu`: Godot 4.7 with a GDExtension that shows Lorencia and a walking character through MuRet's readers | His call; answers "what would Godot give MU" with a picture, outside the client |
 | Lab (optional) | `labs/` Vulkan quad: the CL5.0 quad in raw Vulkan, then in SDL's GPU API | His call; the learning of G3 without its upkeep |
 
-P1 and P2 can start at once and in any order. P3 to P5 come after the spike and his yes. Against the plans of
-2026-12-07: the free camera can run beside any of these; the HD interface's M1 should start after P3, so that its GUI
-renderer is written once for each backend from the start.
+P1 and P2 can start at once and in any order (both merged on 2026-12-10). P3 to P5 come after the spike and his yes.
+Against the plans of 2026-12-07: the free camera can run beside any of these; the HD interface's M1 should start
+after P3, so that its GUI renderer is written once for each backend from the start.
 
 ## Risks
 
 | Risk | Answer |
 | --- | --- |
 | SDL's GPU API is young and has bugs on some drivers (MuMain's #620) | OpenGL stays as the fallback and `auto` falls back on device failure; MuMain's issues are read before each backend PR; the backend shares samplers and staging buffers from the start |
-| `sdl3-shadercross` is a preview | The spike runs it on the four build jobs; the fallback is `glslang`, DXC and `spirv-cross`, all in the baseline |
+| The shader blobs drift from their sources | A CI job recompiles them with glslang and DXC and fails when a committed blob is stale (MuMain validates its blobs the same way) |
+| No GPU time on the new backend | SDL's GPU API has no timer queries: PIX or RenderDoc on his machine, and OpenGL's `--stats` GPU time while OpenGL exists |
+| Direct3D 12's driver faults (MuMain added switches to turn its culling and triangle merging off) | The spike measures Vulkan and Direct3D 12 on his machine; `[Video] GpuDriver` picks either; uploads are 256-byte aligned |
 | The two backends drift | The same batches in both; the pixel replay on every PR that touches `Render/` |
 | CI cannot test Direct3D 12 | Compiled on Windows CI; checked on his machine before P5; Vulkan on lavapipe covers the shared logic |
 | A crash dump leaks credentials | No indirect memory, zeroed fields, a test that looks for a typed password, `send` only with consent |
@@ -414,12 +475,15 @@ renderer is written once for each backend from the start.
    rule of § 5 (never send a crash from the login scene, never attach the account). Today he is the only player, so
    `send` in his own config is the whole rollout.
 4. **OpenGL's future:** still his, decided at P5 at the latest: removed once the GPU backend has proved itself on
-   his machine, as MuMain did (now recommended: with no original mode nothing needs it as a reference, and one backend
-   halves the renderer work of the HD interface), or kept as the fallback for GPUs older than about 2012.
+   his machine, as MuMain did (it ships SDL's GPU API as its only renderer; now recommended: with no original mode
+   nothing needs it as a reference, and one backend halves the renderer work of the HD interface), or kept as the
+   fallback for GPUs older than about 2012.
+5. **The first driver on Windows:** Vulkan (MuMain's default) or Direct3D 12 (SDL's own first choice), set at the
+   spike from his machine's numbers; the other stays one `[Video] GpuDriver` line away.
 
 ## Left to the builder
 
-Type and function names; whether the GPU programs are written in HLSL or GLSL before compilation; the transfer
+Type and function names; the transfer
 ring's size and growth; the pipeline cache's key layout; the parity tolerance once measured; the ADR numbers; the
 release workflow's file name.
 
@@ -429,7 +493,12 @@ Read on 2026-12-08 unless a page gave an older copy date.
 
 - MuMain: [README](https://github.com/sven-n/MuMain), [#580](https://github.com/sven-n/MuMain/pull/580),
   [#620](https://github.com/sven-n/MuMain/issues/620), [#745](https://github.com/sven-n/MuMain/issues/745),
-  [#1080](https://github.com/sven-n/MuMain/issues/1080).
+  [#1080](https://github.com/sven-n/MuMain/issues/1080). Read on 2026-12-10: `docs/build/rendering-parity.md`,
+  `docs/GPU Skinning/` (README, `immediate-renderer-architecture.md`, `gotchas-and-patterns.md`,
+  `glperf/README.md`), the root `CMakeLists.txt` (shader compilation) and #745's measurements.
+- SDL GPU, read on 2026-12-10: `include/SDL3/SDL_gpu.h` (no timer queries; Direct3D 12's row alignment) and
+  `src/gpu/SDL_gpu.c` (driver order) on `libsdl-org/SDL` main;
+  [SDL_shadercross's README](https://github.com/libsdl-org/SDL_shadercross).
 - SDL: [GPU API category](https://wiki.libsdl.org/SDL3/CategoryGPU),
   [`SDL_HINT_GPU_DRIVER`](https://wiki.libsdl.org/SDL3/SDL_HINT_GPU_DRIVER),
   [SDL 3.4.0 announcement](https://discourse.libsdl.org/t/announcing-sdl-3-4-0/65438).
