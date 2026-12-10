@@ -9,7 +9,6 @@
 #include "Core/PixelSize.h"
 #include "Input/InputState.h"
 #include "Input/Key.h"
-#include "Kernel/PacingMode.h"
 #include "Kernel/LoopTiming.h"
 #include "Kernel/StepTime.h"
 #include "Kernel/WorldState.h"
@@ -93,19 +92,6 @@ protected:
         m_clock.Advance(std::chrono::milliseconds{40});
     }
 
-    [[nodiscard]] int Warnings(std::string_view text) const
-    {
-        int count = 0;
-        for (std::size_t i = 0; i < m_sink.lines.size(); ++i)
-        {
-            if (m_sink.levels[i] == Core::LogLevel::Warning && m_sink.lines[i].find(text) != std::string::npos)
-            {
-                ++count;
-            }
-        }
-        return count;
-    }
-
     std::unique_ptr<Tables::GameData> m_data;
     Tests::RecordingSink m_sink;
     Core::Log m_log{m_sink, Core::LogLevel::Info};
@@ -145,32 +131,6 @@ TEST_F(GameClientTest, RunsWithoutAServer)
     EXPECT_FALSE(client.Exit().has_value());
 }
 
-// ADR 0030: the 60 FPS row's request reaches the app after the frame, once, and 60 FPS warns that it is experimental.
-TEST_F(GameClientTest, SwitchingToSmoothWarnsOnce)
-{
-    GameClient client(*m_data, m_devices,
-                      GameClientOptions{.dataRoot = m_dataRoot,
-                                        .version = "0.0.0",
-                                        .pacing = Kernel::PacingMode::Original,
-                                        .crtSeed = 1,
-                                        .loginSeed = [] { return std::uint32_t{1}; }},
-                      std::nullopt);
-    ASSERT_TRUE(client.Start().HasValue());
-    EXPECT_EQ(Warnings("60 FPS is experimental"), 0);
-    EXPECT_FALSE(client.TakePacingRequest().has_value());
-
-    client.Pacing().requested = Kernel::PacingMode::Smooth;
-    EXPECT_EQ(client.TakePacingRequest(), Kernel::PacingMode::Smooth);
-    EXPECT_EQ(client.Pacing().mode, Kernel::PacingMode::Smooth);
-    EXPECT_FALSE(client.Pacing().requested.has_value());
-    EXPECT_FALSE(client.TakePacingRequest().has_value());
-    EXPECT_EQ(Warnings("60 FPS is experimental"), 1);
-
-    client.Pacing().requested = Kernel::PacingMode::Original;
-    EXPECT_EQ(client.TakePacingRequest(), Kernel::PacingMode::Original);
-    EXPECT_EQ(Warnings("60 FPS is experimental"), 1);
-}
-
 // ADR 0030: each step advances the pace's time base once, so a hidden counter at 60 counts 5 steps in 12.
 TEST_F(GameClientTest, EachStepAdvancesTheTimeBase)
 {
@@ -180,66 +140,32 @@ TEST_F(GameClientTest, EachStepAdvancesTheTimeBase)
             .dataRoot = m_dataRoot, .version = "0.0.0", .crtSeed = 1, .loginSeed = [] { return std::uint32_t{1}; }},
         std::nullopt);
     ASSERT_TRUE(client.Start().HasValue());
-    client.Pacing().time = Kernel::StepTime(Kernel::StepRate::Sixty);
-    EXPECT_EQ(&client.World().Time(), &client.Pacing().time) << "the world lends the app's time base";
+    EXPECT_EQ(&client.World().Time(), &client.Time()) << "the world lends the app's time base";
     std::vector<bool> references;
     for (int frame = 0; frame < 5; ++frame)
     {
         RunFrame(client);
-        references.push_back(client.Pacing().time.ReferenceStep());
+        references.push_back(client.Time().ReferenceStep());
     }
     EXPECT_EQ(references, (std::vector<bool>{false, false, true, false, true}));
 }
 
-// ADR 0030: 60 FPS runs the logic at 60 steps a second, and the original pace at 25.
-TEST_F(GameClientTest, SmoothRunsSixtyStepsPerSecond)
+// ADR 0032: the client runs the logic at 60 steps a second; the tests that compare with the VM traces ask for the
+// original's 25.
+TEST_F(GameClientTest, TheLogicRunsSixtyStepsPerSecondUnlessTheOptionsSayOtherwise)
 {
-    for (const auto& [pace, rate] : {std::pair{Kernel::PacingMode::Smooth, Kernel::StepRate::Sixty},
-                                     std::pair{Kernel::PacingMode::Original, Kernel::StepRate::Original}})
+    for (const auto& [options, rate] :
+         {std::pair{GameClientOptions{}, Kernel::StepRate::Sixty},
+          std::pair{GameClientOptions{.stepRate = Kernel::StepRate::Original}, Kernel::StepRate::Original}})
     {
-        GameClient client(*m_data, m_devices,
-                          GameClientOptions{.dataRoot = m_dataRoot,
-                                            .version = "0.0.0",
-                                            .pacing = pace,
-                                            .crtSeed = 1,
-                                            .loginSeed = [] { return std::uint32_t{1}; }},
-                          std::nullopt);
-        EXPECT_EQ(client.Pacing().time.StepsPerSecond(), rate);
+        GameClientOptions given = options;
+        given.dataRoot = m_dataRoot;
+        given.version = "0.0.0";
+        given.crtSeed = 1;
+        given.loginSeed = [] { return std::uint32_t{1}; };
+        GameClient client(*m_data, m_devices, std::move(given), std::nullopt);
+        EXPECT_EQ(client.Time().StepsPerSecond(), rate);
     }
-}
-
-// A switch rebuilds the time base at the new pace's rate.
-TEST_F(GameClientTest, ASwitchRestartsTheTimeBaseAtTheNewPacesRate)
-{
-    GameClient client(*m_data, m_devices,
-                      GameClientOptions{.dataRoot = m_dataRoot,
-                                        .version = "0.0.0",
-                                        .pacing = Kernel::PacingMode::Original,
-                                        .crtSeed = 1,
-                                        .loginSeed = [] { return std::uint32_t{1}; }},
-                      std::nullopt);
-    ASSERT_TRUE(client.Start().HasValue());
-    client.Pacing().time = Kernel::StepTime(Kernel::StepRate::Sixty);
-    client.Pacing().requested = Kernel::PacingMode::Smooth;
-    ASSERT_TRUE(client.TakePacingRequest().has_value());
-    EXPECT_EQ(client.Pacing().time.StepsPerSecond(), Kernel::StepRateOf(Kernel::PacingMode::Smooth));
-}
-
-TEST_F(GameClientTest, StartingInSmoothWarnsAndARequestForTheSamePaceIsDropped)
-{
-    GameClient client(*m_data, m_devices,
-                      GameClientOptions{.dataRoot = m_dataRoot,
-                                        .version = "0.0.0",
-                                        .pacing = Kernel::PacingMode::Smooth,
-                                        .crtSeed = 1,
-                                        .loginSeed = [] { return std::uint32_t{1}; }},
-                      std::nullopt);
-    ASSERT_TRUE(client.Start().HasValue());
-    EXPECT_EQ(Warnings("60 FPS is experimental"), 1);
-    client.Pacing().requested = Kernel::PacingMode::Smooth;
-    EXPECT_FALSE(client.TakePacingRequest().has_value());
-    EXPECT_FALSE(client.Pacing().requested.has_value());
-    EXPECT_EQ(Warnings("60 FPS is experimental"), 1);
 }
 
 // 0x63835d..0x6384f5: the frame's glClear takes the map's color: Icarus's, Kalima's, and black in the rest.

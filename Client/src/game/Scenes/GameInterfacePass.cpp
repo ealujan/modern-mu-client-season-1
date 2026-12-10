@@ -21,7 +21,7 @@
 #include "Hud/WorldTexts.h"
 #include "Input/Key.h"
 #include "Items/UiItemDrawing.h"
-#include "Kernel/FaithfulPacer.h"
+#include "Kernel/TickCount.h"
 #include "Kernel/GameProjection.h"
 #include "Kernel/MouseState.h"
 #include "Render/CanvasTransform.h"
@@ -136,8 +136,7 @@ Ui::GameHudContext HudContextOf(GameFrame& frame, const Kernel::GameProjection* 
         .arrowHeld = Ui::AnArrowIsDown(input),
         .controlDown = input.IsDown(Input::Key::Ctrl),
         .chosenServer = frame.session != nullptr ? frame.session->ChosenServer() : std::nullopt,
-        .guildMarks = &frame.guildMarks,
-        .pacing = frame.context.pacing};
+        .guildMarks = &frame.guildMarks};
     if (frame.session != nullptr)
     {
         if (const auto* chosen = frame.session->ChosenCharacter(); chosen != nullptr)
@@ -274,8 +273,7 @@ Ui::OldWindowStepView OldWindowStepViewOf(GameInterface& ui, Ui::GameUiState& dr
                                             .chosenSlot = chosenSlot,
                                             .requests = &parts.requests,
                                             .worldEntry = frame.context.worldEntry,
-                                            .terrain = &MapTerrain(frame),
-                                            .pacing = frame.context.pacing},
+                                            .terrain = &MapTerrain(frame)},
                           ui.states.chat);
     step.field78abaac = drawUi.field78abaac;
     return step;

@@ -243,8 +243,7 @@ StageResult StepTheFunctionKeys(GameFrame& frame)
                                     .inventory = &inventory,
                                     .fixedHeight = CameraState(frame).fixedHeight,
                                     .worldEntry = frame.context.worldEntry,
-                                    .terrain = &MapTerrain(frame),
-                                    .pacing = frame.context.pacing};
+                                    .terrain = &MapTerrain(frame)};
     // The function keys act on the bar and what it holds: the center canvas (ADR 0031).
     return Then(Hud::StepTheFunctionKeys(Ui::OnCanvas(context, Render::Canvas::Center),
                                          Session::HudModuleStatesOf(*frame.context.world)));

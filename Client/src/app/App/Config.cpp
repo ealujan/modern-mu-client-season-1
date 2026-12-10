@@ -3,7 +3,6 @@
 #include "App/CommandLine.h"
 #include "App/ConfigError.h"
 #include "Kernel/LoopTiming.h"
-#include "Kernel/PacingMode.h"
 #include "Math/X87Trigonometry.h"
 #include "Platform/DisplayMode.h"
 #include "Ui/BarDragons.h"
@@ -49,7 +48,6 @@ enum class Key : std::uint8_t
     VideoHeight,
     VideoDisplayMode,
     VideoVSync,
-    VideoPacing,
     VideoBarDragons,
     VideoMaxFps,
     VideoFontFile,
@@ -76,7 +74,6 @@ constexpr std::array KnownKeys = {
     KnownKey{"Video", "Height", Key::VideoHeight},
     KnownKey{"Video", "DisplayMode", Key::VideoDisplayMode},
     KnownKey{"Video", "VSync", Key::VideoVSync},
-    KnownKey{"Video", "Pacing", Key::VideoPacing},
     KnownKey{"Video", "BarDragons", Key::VideoBarDragons},
     KnownKey{"Video", "MaxFps", Key::VideoMaxFps},
     KnownKey{"Video", "FontFile", Key::VideoFontFile},
@@ -151,6 +148,12 @@ bool IsKnownSection(std::string_view section)
 bool IsRemovedObfuscationKey(std::string_view section, std::string_view name)
 {
     return EqualsIgnoringAsciiCase(section, "Server") && EqualsIgnoringAsciiCase(name, "Obfuscation");
+}
+
+// [Video] Pacing is gone: the client always runs at 60 FPS (ADR 0032).
+bool IsRemovedPacingKey(std::string_view section, std::string_view name)
+{
+    return EqualsIgnoringAsciiCase(section, "Video") && EqualsIgnoringAsciiCase(name, "Pacing");
 }
 
 std::size_t FindKey(std::string_view section, std::string_view name)
@@ -230,20 +233,6 @@ Core::Expected<Platform::DisplayMode, std::string> ParseDisplayMode(std::string_
         return *mode;
     }
     return Unexpected(std::string("tiene que ser windowed, borderless o fullscreen"));
-}
-
-Core::Expected<Kernel::PacingMode, std::string> ParsePacing(std::string_view value)
-{
-    // decoupled and faithful are the names before ADR 0030.
-    if (EqualsIgnoringAsciiCase(value, "smooth") || EqualsIgnoringAsciiCase(value, "decoupled"))
-    {
-        return Kernel::PacingMode::Smooth;
-    }
-    if (EqualsIgnoringAsciiCase(value, "original") || EqualsIgnoringAsciiCase(value, "faithful"))
-    {
-        return Kernel::PacingMode::Original;
-    }
-    return Unexpected(std::string("tiene que ser original o smooth"));
 }
 
 Core::Expected<Math::TrigonometrySource, std::string> ParseTrigonometry(std::string_view value)
@@ -380,8 +369,6 @@ std::optional<std::string> Store(ClientConfig& config, Key key, std::string_view
         return StoreParsed(value, ParseMaxFps, [&](int maxFps) { config.maxFps = maxFps; });
     case Key::VideoVSync:
         return StoreParsed(value, ParseVSync, [&](Platform::VSyncMode vsync) { config.vsync = vsync; });
-    case Key::VideoPacing:
-        return StoreParsed(value, ParsePacing, [&](Kernel::PacingMode pacing) { config.pacing = pacing; });
     case Key::VideoBarDragons:
         return StoreParsed(value, ParseBarDragons, [&](Ui::BarDragons dragons) { config.barDragons = dragons; });
     case Key::MathTrigonometry:
@@ -503,6 +490,10 @@ std::optional<std::string> ReadKey(ConfigReading& reading, std::string_view line
         return "Obfuscation no longer exists: the server's packet shape is chosen when building (-DMU_XOR_REMAP=OFF "
                "for a server that speaks like main.exe)";
     }
+    if (index == KnownKeys.size() && IsRemovedPacingKey(reading.section, name))
+    {
+        return "Pacing no longer exists: the client always runs at 60 FPS (ADR 0032). Delete the line.";
+    }
     if (index == KnownKeys.size())
     {
         return std::format("no existe la clave {} en [{}]", name, reading.section);
@@ -577,10 +568,6 @@ void ApplyTheCommandLine(ClientConfig& config, const CommandLine& commandLine)
     {
         config.displayMode = *commandLine.displayMode;
     }
-    if (commandLine.pacing)
-    {
-        config.pacing = *commandLine.pacing;
-    }
     if (commandLine.vsync)
     {
         config.vsync = commandLine.vsync;
@@ -593,34 +580,6 @@ void ApplyTheCommandLine(ClientConfig& config, const CommandLine& commandLine)
     {
         config.trigonometry = *commandLine.trigonometry;
     }
-}
-
-// In original pacing VSync is off, like the original (CL3.2), and there is no FPS cap; in smooth it is On unless
-// given. Otherwise, why the two do not go together.
-std::optional<std::string> ChooseTheVSync(ClientConfig& config)
-{
-    if (config.pacing != Kernel::PacingMode::Original)
-    {
-        if (!config.vsync)
-        {
-            config.vsync = Platform::VSyncMode::On;
-        }
-        return std::nullopt;
-    }
-    if (config.vsync && *config.vsync != Platform::VSyncMode::Off)
-    {
-        return "el modo original (Pacing o --pacing original) necesita VSync off (VSync o --vsync): el original no "
-               "pide "
-               "VSync";
-    }
-    config.vsync = Platform::VSyncMode::Off;
-    if (config.maxFps != 0)
-    {
-        return "el modo original (Pacing o --pacing original) no lleva tope de FPS (MaxFps o --max-fps): espera como "
-               "el "
-               "original";
-    }
-    return std::nullopt;
 }
 
 // The data folder, only if given (Q-C35: the original exited without a warning): why it cannot be used, if it cannot.
@@ -703,9 +662,9 @@ Core::Expected<ClientConfig, std::string> Resolve(const std::filesystem::path& e
     }
     ClientConfig config = std::move(read).Value();
     ApplyTheCommandLine(config, commandLine);
-    if (auto error = ChooseTheVSync(config))
+    if (!config.vsync)
     {
-        return Unexpected(std::move(*error));
+        config.vsync = Platform::VSyncMode::On;
     }
     if (config.trigonometry == Math::TrigonometrySource::X87 && !Math::HasX87Trigonometry())
     {
@@ -735,18 +694,5 @@ bool HasServerHost(const ClientConfig& config)
 int EffectiveMaxFps(int maxFps, Platform::VSyncMode vsync)
 {
     return vsync == Platform::VSyncMode::Off ? maxFps : 0;
-}
-
-PaceVideo VideoOfThePace(const ClientConfig& config, Kernel::PacingMode pace)
-{
-    if (pace == Kernel::PacingMode::Original)
-    {
-        return PaceVideo{.vsync = Platform::VSyncMode::Off, .maxFps = 0};
-    }
-    if (config.pacing == Kernel::PacingMode::Original)
-    {
-        return PaceVideo{.vsync = Platform::VSyncMode::On, .maxFps = 0};
-    }
-    return PaceVideo{.vsync = config.vsync.value_or(Platform::VSyncMode::On), .maxFps = config.maxFps};
 }
 } // namespace Client::App

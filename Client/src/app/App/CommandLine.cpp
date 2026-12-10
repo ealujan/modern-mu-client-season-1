@@ -74,8 +74,7 @@ void AddOptions(CLI::App& app, OptionTexts& texts)
              "The window's size, instead of [Video] Width and Height");
     AddValue(app, OptionNames::DisplayMode, texts.displayMode, "MODE",
              "windowed, borderless (over the desktop, at its size) or fullscreen");
-    AddValue(app, OptionNames::Pacing, texts.pacing, "MODE", "original (the default) or smooth (60 FPS, experimental)");
-    AddValue(app, OptionNames::VSync, texts.vsync, "MODE", "on, adaptive or off; original pacing takes only off");
+    AddValue(app, OptionNames::VSync, texts.vsync, "MODE", "on (the default), adaptive or off");
     AddValue(app, OptionNames::MaxFps, texts.maxFps, "N",
              std::format("The FPS cap with VSync off: 0 (none) or {} to {}", Client::Kernel::MinFpsLimit,
                          Client::Kernel::MaxFpsLimit));

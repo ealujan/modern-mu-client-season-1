@@ -65,8 +65,6 @@ public:
     [[nodiscard]] Core::PixelSize PixelSize() const;
     // So PumpEvents drops other windows' events.
     [[nodiscard]] SDL_WindowID Id() const;
-    // ApplySwapInterval again, when the Options switch the pace (ADR 0030); VSync() and VSyncError() say what stuck.
-    void SetVSync(VSyncMode mode);
     // The refresh interval of the display the window is on (SDL_GetCurrentDisplayMode), rounded to the nanosecond.
     // Empty if SDL does not know it.
     [[nodiscard]] std::optional<Core::Duration> RefreshInterval() const;

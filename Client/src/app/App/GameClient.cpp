@@ -25,8 +25,6 @@
 #include "Joints/FaunaJointCreation.h"
 #include "Network/Connection.h"
 #include "Kernel/OwnCharacterRecord.h"
-#include "Kernel/LoopTiming.h"
-#include "Kernel/PacingMode.h"
 #include "Kernel/StepTime.h"
 #include "Scenes/SceneContext.h"
 #include "Kernel/SceneId.h"
@@ -122,7 +120,6 @@ struct GameClient::Online
 GameClient::GameClient(const Tables::GameData& data, const GameClientDevices& devices, GameClientOptions options,
                        std::optional<GameClientServer> server)
     : m_data(data), m_devices(devices), m_sounds(devices.playback), m_options(std::move(options)),
-      m_pacing{.mode = m_options.pacing, .time = Kernel::StepTime(Kernel::StepRateOf(m_options.pacing))},
       m_cloth{.random = Crt::CrtRandom(m_options.crtSeed)}, m_selection(m_world, m_world.States().guild),
       m_onScreenMessages(m_world, m_world.States().chat, devices.textMeasure, devices.screen),
       m_worldEntry{.world = m_world,
@@ -155,7 +152,6 @@ GameClient::GameClient(const Tables::GameData& data, const GameClientDevices& de
                 .clock = &devices.clock,
                 .cloth = &m_cloth,
                 .input = &devices.input,
-                .pacing = &m_pacing,
                 .camera = &m_camera,
                 .cameraInput = &m_cameraInput,
                 .selection = &m_selection,
@@ -169,7 +165,7 @@ GameClient::GameClient(const Tables::GameData& data, const GameClientDevices& de
       m_manager([this](Kernel::SceneId id) { return MakeScene(id); }, devices.frame, devices.clock, *this, devices.log)
 {
     m_world.LendEffectSpawner(m_effectSpawner);
-    m_world.LendStepTime(m_pacing.time);
+    m_world.LendStepTime(m_time);
     m_world.GameUi().barDragons = m_options.barDragons;
     AttachTheAudio();
     KeepTheTables(data);
@@ -225,38 +221,13 @@ GameClient::~GameClient()
 
 Core::Expected<void, std::string> GameClient::Start()
 {
-    if (m_pacing.mode == Kernel::PacingMode::Smooth)
-    {
-        WarnThatSixtyFpsIsExperimental();
-    }
     Scenes::StepTheWinMainLoop(m_winMainLoop.counters, m_cloth.random);
     return m_manager.Start(Scenes::FirstScene);
 }
 
-Kernel::PacingControl& GameClient::Pacing()
+Kernel::StepTime& GameClient::Time()
 {
-    return m_pacing;
-}
-
-std::optional<Kernel::PacingMode> GameClient::TakePacingRequest()
-{
-    const std::optional<Kernel::PacingMode> requested = std::exchange(m_pacing.requested, std::nullopt);
-    if (!requested || *requested == m_pacing.mode)
-    {
-        return std::nullopt;
-    }
-    m_pacing.mode = *requested;
-    m_pacing.time = Kernel::StepTime(Kernel::StepRateOf(m_pacing.mode));
-    if (m_pacing.mode == Kernel::PacingMode::Smooth)
-    {
-        WarnThatSixtyFpsIsExperimental();
-    }
-    return m_pacing.mode;
-}
-
-void GameClient::WarnThatSixtyFpsIsExperimental()
-{
-    m_devices.log.Warning("60 FPS is experimental (ADR 0030): the original pace is the faithful one");
+    return m_time;
 }
 
 Scenes::ILoopClient& GameClient::Loop()
@@ -418,7 +389,7 @@ void GameClient::AfterSceneFrame(Core::Duration now)
 
 void GameClient::BeforeSceneStep()
 {
-    m_pacing.time.Advance();
+    m_time.Advance();
 }
 
 // 0x637cf3 and 0x637cf8: the message clocks, and 0x637cfd: Print Screen, after the step of every scene.
@@ -462,7 +433,7 @@ Core::Expected<void, std::string> GameClient::BeforeSceneDraw()
 
 Core::Expected<void, std::string> GameClient::AfterSceneDraw(Render::Frame::SceneCanvas& canvas)
 {
-    m_pacing.time.Drawn();
+    m_time.Drawn();
     return m_screenshots.AfterTheDraw(ScreenshotFrame(), canvas, m_devices.screenReader);
 }
 } // namespace Client::App

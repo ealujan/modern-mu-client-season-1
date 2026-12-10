@@ -141,14 +141,11 @@ cmake --build --preset linux-x64-debug
 ./build/linux-x64-debug/bin/main              # corre hasta que se cierre la ventana
 ./build/linux-x64-debug/bin/main --frames 60  # dibuja 60 frames y sale
 ./build/linux-x64-debug/bin/main --stats      # FPS y pasos por segundo cada 5 s
-./build/linux-x64-debug/bin/main --pacing smooth --stats  # 60 FPS (experimental)
 ```
 
-Al salir, `Main` imprime los frames y los pasos que corrió. Por defecto corre el ritmo original
-(`--pacing original`, VSync apagado y sin tope): 25 pasos y 21,33 dibujos por segundo, como el
-`main.exe`. Con `--pacing smooth` (60 FPS, experimental,
-[ADR 0030](../docs/adr/0030-sixty-fps-and-original-pace.md)), la lógica va a 60 pasos por segundo,
-con un dibujo por paso y VSync; en Linux con Xvfb (sin retrazo, así que VSync no frena), `--stats`
+Al salir, `Main` imprime los frames y los pasos que corrió. El cliente corre siempre a 60 FPS
+([ADR 0030](../docs/adr/0030-sixty-fps-and-original-pace.md), [ADR 0032](../docs/adr/0032-no-original-mode.md)):
+la lógica va a 60 pasos por segundo, con un dibujo por paso y VSync; en Linux con Xvfb (sin retrazo, así que VSync no frena), `--stats`
 da 60 FPS y 60 pasos por segundo. Con VSync apagado, `--max-fps` (o `[Video] MaxFps`) le pone un
 tope a los dibujos, como el `FpsCap` de MuMain, que tampoco topea por defecto y también va solo con
 VSync apagado; como cada dibujo sigue a un paso, no pasan de 60 por segundo. Con VSync el tope no se
@@ -207,8 +204,7 @@ stderr with exit code 2.
 | `--data <ruta>` | la carpeta de datos del cliente original, en vez de `[Data] Path`; si no existe o no es una carpeta, es un error que la nombra (Q-C35) |
 | `--display-mode <modo>` | cómo cubre la pantalla, en vez de `[Video] DisplayMode`: `windowed` (por defecto, la ventana con marco), `borderless` (sin bordes sobre el escritorio, al tamaño del escritorio, sea cual sea `--resolution`) o `fullscreen` (la pantalla pasa al modo del monitor más cercano a `--resolution`) |
 | `--resolution <W>x<H>` | el tamaño de la ventana, en vez de `[Video] Width` y `Height` (`1920x1080` o `1920×1080`); vale lo mismo que en la config |
-| `--max-fps <N>` | el tope de FPS de `--pacing smooth` con VSync apagado, en vez de `[Video] MaxFps`: 0 (sin tope), o de 25 a 1000. Después de dibujar, `Main` duerme hasta la meta del frame: 1 s / N después de la del anterior, o de donde terminó el anterior si se pasó. Así lo que corre entre frames no se suma, y el tope nunca da menos FPS que no tenerlo. Con VSync no se usa. Con `--pacing original`, un tope que no es 0 es un error que nombra `--pacing original` y `--max-fps`; `--max-fps 0` vale, y saca un `MaxFps` de la config |
-| `--pacing <modo>` | el ritmo, en vez de `[Video] Pacing`: `original` (por defecto: el del original, 25 pasos y 21,33 dibujos por segundo, VSync apagado) o `smooth` (60 FPS, experimental: la lógica a 60 pasos por segundo, un dibujo por paso y VSync encendido; [ADR 0030](../docs/adr/0030-sixty-fps-and-original-pace.md)). Los nombres viejos `faithful` y `decoupled` siguen valiendo. En el juego lo cambia la casilla `60 FPS (experimental)` de la ventana de opciones |
+| `--max-fps <N>` | el tope de FPS con VSync apagado, en vez de `[Video] MaxFps`: 0 (sin tope), o de 25 a 1000. Después de dibujar, `Main` duerme hasta la meta del frame: 1 s / N después de la del anterior, o de donde terminó el anterior si se pasó. Así lo que corre entre frames no se suma, y el tope nunca da menos FPS que no tenerlo. Con VSync no se usa. |
 
 Las rutas de `--config` y `--data` se toman desde la carpeta actual, como cualquier argumento.
 En Windows llegan en UTF-8, como las de la config, así que andan aunque tengan letras que no están
@@ -396,8 +392,7 @@ Path = C:\MU\Data        ; la carpeta de datos del cliente original
 Width = 640
 Height = 480
 DisplayMode = windowed   ; windowed, borderless o fullscreen
-VSync = off              ; on, adaptive u off (el ritmo original pide off)
-Pacing = original        ; original o smooth (60 FPS, experimental)
+VSync = on               ; on (por defecto), adaptive u off
 MaxFps = 0               ; tope de FPS con VSync off: 0 (sin tope), o de 25 a 1000
 FontFile = letra.ttf     ; la fuente TrueType del texto
 BoldFontFile = negrita.ttf ; su negrita (sin darla, se ensancha la de FontFile)
@@ -420,9 +415,8 @@ Path = muret-client.log
 | `[Data] Path` | ninguna | la carpeta `Data\` de una instalación del cliente original |
 | `[Video] Width`, `Height` | 640, 480 | el tamaño de la ventana, que no cambia. Tiene que ser una de las cinco del original (640 × 480, 800 × 600, 1024 × 768, 1280 × 1024 y 1600 × 1200) o un modo del monitor de al menos 640 × 480, el del escritorio o uno de pantalla completa; si no, `Main` no abre la ventana y el log dice cuáles valen. En las cinco del original el 2D se estira como en el `main.exe`; en otro tamaño se ancla a los bordes con una sola escala y el mundo llega a toda la pantalla ([ADR 0031](../docs/adr/0031-screen-layouts.md)): las ventanas del juego a la derecha, la barra entera y centrada (con los dragones solo si llena el ancho, `[Video] BarDragons`), el chat a la izquierda, y el login, la selección, las pantallas de carga y los créditos en el centro, con la escena 3D del login y la selección a todo el ancho. El log dice el tamaño que quedó y el layout |
 | `[Video] DisplayMode` | `windowed` | como `--display-mode` |
-| `[Video] VSync` | `off` en el ritmo original, `on` en 60 FPS | como `--vsync`. Con `Pacing = original` (o `--pacing original`), `on` o `adaptive` es un error que nombra `Pacing` y `VSync` |
-| `[Video] Pacing` | `original` | como `--pacing` |
-| `[Video] MaxFps` | 0 (sin tope) | como `--max-fps`. Con `Pacing = original`, un tope que no es 0 es un error que nombra `Pacing` y `MaxFps` |
+| `[Video] VSync` | `on` | como `--vsync` |
+| `[Video] MaxFps` | 0 (sin tope) | como `--max-fps` |
 | `[Video] FontFile` | ninguna | la fuente TrueType (o una colección TTC: su primera cara) de todo el texto. El original pide la suya por nombre a Windows; MuRet necesita un archivo. Las cuatro fuentes del original salen de esta, cada una con su alto (`Render/Text/FontSet.h`). Sin la clave, en Windows se busca la cara del original en la lista de fuentes del sistema; en Linux, o si la cara está vacía (como en el `Text.bmd` del laboratorio), es un error |
 | `[Video] BoldFontFile` | ninguna | la de la negrita. Sin darla, la negrita es la de `FontFile` ensanchada un píxel, como la que simula Windows |
 | `[Audio] SoundOnOff` | 1 | efectos de sonido; `0` los apaga sin cambiar el volumen configurado en las opciones |
@@ -435,7 +429,7 @@ carpeta del ejecutable, no desde la actual; que una fuente exista lo mira FreeTy
 par de comillas dobles alrededor de una ruta o del host se saca (lo que da "Copiar como ruta" del
 Explorador). El archivo es UTF-8, con o sin BOM, y con fin de línea `\n` o `\r\n`.
 
-Las secciones, las claves y los valores de `VSync` y `Pacing` no distinguen
+Las secciones, las claves y los valores de `VSync` no distinguen
 mayúsculas. Un `;` al principio de la línea, o después de un espacio, empieza un comentario; `#`
 no. Son errores, y el mensaje dice el archivo y la línea (`muret-client.ini, línea 3: ...`):
 

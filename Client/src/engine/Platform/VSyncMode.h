@@ -12,7 +12,7 @@ enum class VSyncMode : std::uint8_t
     On,
     // SDL_GL_SetSwapInterval(-1): like On, but a late frame does not wait for the next retrace.
     Adaptive,
-    // SDL_GL_SetSwapInterval(0): no wait. The faithful mode's, like the original.
+    // SDL_GL_SetSwapInterval(0): no wait, like the original.
     Off,
 };
 } // namespace Client::Platform

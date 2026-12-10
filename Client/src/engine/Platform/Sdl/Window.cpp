@@ -150,11 +150,6 @@ SDL_WindowID Window::Id() const
     return SDL_GetWindowID(m_window.get());
 }
 
-void Window::SetVSync(VSyncMode mode)
-{
-    m_vsync = ApplySwapInterval(mode);
-}
-
 std::optional<Core::Duration> Window::RefreshInterval() const
 {
     const SDL_DisplayID display = SDL_GetDisplayForWindow(m_window.get());

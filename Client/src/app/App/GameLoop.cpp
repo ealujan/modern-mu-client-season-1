@@ -5,7 +5,6 @@
 #include "Core/Log.h"
 #include "Scenes/ILoopClient.h"
 #include "Kernel/LoopTiming.h"
-#include "Kernel/PacingMode.h"
 #include "Platform/WindowState.h"
 #include "Core/IClock.h"
 #include "Input/InputState.h"
@@ -31,37 +30,24 @@ double Milliseconds(Core::Duration duration)
 }
 } // namespace
 
-GameLoop::GameLoop(Core::IClock& clock, Scenes::ILoopClient& client, Kernel::PacingMode mode, int maxFps,
-                   Core::Log* log)
-    : m_clock(clock), m_client(client), m_mode(mode), m_minFrameTime(MinFrameTimeOf(maxFps)),
-      m_fixedStep(Kernel::StepRateOf(mode)), m_log(log)
+GameLoop::GameLoop(Core::IClock& clock, Scenes::ILoopClient& client, int maxFps, Core::Log* log)
+    : m_clock(clock), m_client(client), m_minFrameTime(MinFrameTimeOf(maxFps)), m_fixedStep(Kernel::StepRate::Sixty),
+      m_log(log)
 {
-}
-
-void GameLoop::SetMode(Kernel::PacingMode mode, int maxFps)
-{
-    // The measure starts over, as before the first frame: the time spent in one pace runs no steps in the other.
-    m_mode = mode;
-    m_minFrameTime = MinFrameTimeOf(maxFps);
-    m_fixedStep = FixedStep{Kernel::StepRateOf(mode)};
-    m_pacer = Kernel::FaithfulPacer{};
-    m_lastNow.reset();
-    m_frameDeadline.reset();
 }
 
 int GameLoop::RunFrame(const Platform::WindowState& state, Input::InputState& input)
 {
     // The network first, also minimized: what arrives is seen by this frame's steps. The original dispatches the queue
-    // after the frame (0x4be5b3), which between frames is the same. In Smooth its time goes into the frame (measured
-    // from one Now() to the next, after the Poll); in Original it stays before BeginFrame and outside the measurement,
-    // like WinMain's message loop (Q-C44). Minimized, the original spins nonstop and here the Poll runs at about 60 Hz
+    // after the frame (0x4be5b3), which between frames is the same. Its time goes into the frame (measured from one
+    // Now() to the next, after the Poll). Minimized, the original spins nonstop and here the Poll runs at about 60 Hz
     // (it sleeps until the next step), plenty for a 20 s keepalive.
     if (m_log != nullptr && !m_statsLine)
     {
         m_statsLine.emplace(m_clock.Now(), FrameStatsInterval);
     }
     m_client.Poll();
-    const int steps = m_mode == Kernel::PacingMode::Original ? RunFaithful(state, input) : RunSixty(state, input);
+    const int steps = StepAndDraw(state, input);
     ++m_stats.frames;
     m_stats.steps += static_cast<std::uint64_t>(steps);
     if (m_statsLine)
@@ -93,7 +79,7 @@ Core::Duration GameLoop::MeasureTheFrame(Core::Duration now)
     return frameTime;
 }
 
-int GameLoop::RunSixty(const Platform::WindowState& state, Input::InputState& input)
+int GameLoop::StepAndDraw(const Platform::WindowState& state, Input::InputState& input)
 {
     const Core::Duration now = m_clock.Now();
     const int steps = m_fixedStep.Advance(MeasureTheFrame(now));
@@ -153,31 +139,6 @@ void GameLoop::SleepRestOfFrame(Core::Duration frameStart)
         // it does not catch up with shorter frames, and what runs until the next RunFrame does not add up either.
         m_frameDeadline = afterRender;
     }
-}
-
-int GameLoop::RunFaithful(const Platform::WindowState& state, Input::InputState& input)
-{
-    const int steps = m_pacer.BeginFrame();
-    RunSteps(steps, input);
-    // The measurement already starts after the steps: the scene change does not add up.
-    static_cast<void>(m_client.TakeTheSceneChange());
-    // After the steps (0x63852b): their time does not accumulate.
-    m_pacer.StartMeasure(m_clock);
-    // The original draws the state after the steps. Render also presents (ILoopClient), so the swap stays inside the
-    // measurement, as in 0x63852b..0x638632.
-    if (!state.minimized && !m_client.HoldsTheLastFrame())
-    {
-        Draw();
-    }
-    // Without drawing too: without the wait the accumulator does not grow and no step ever runs again.
-    m_pacer.EndFrame(m_clock);
-    if (!state.minimized)
-    {
-        m_client.FinishTheLoop();
-    }
-    m_stats.accumulated = std::chrono::milliseconds{m_pacer.AccumulatedMs()};
-    m_stats.lastMeasuredMs = m_pacer.LastMeasuredMs();
-    return steps;
 }
 
 void GameLoop::Draw()
