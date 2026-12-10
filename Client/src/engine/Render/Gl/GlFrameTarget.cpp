@@ -3,6 +3,7 @@
 #include "Core/Expected.h"
 #include "Core/IClock.h"
 #include "Core/Log.h"
+#include "Diagnostics/Profiler.h"
 #include "Core/PixelSize.h"
 #include "Platform/Sdl/GlLoader.h"
 #include "Render/Gl/GlModelRenderer.h"
@@ -92,10 +93,21 @@ Frame::SceneCanvas& GlFrameTarget::BeginFrame(Core::Duration frameClock)
 // Leftovers of a 3D pass without its end are drawn before the 2D, which goes on top.
 void GlFrameTarget::Present()
 {
+    MU_PROFILE_ZONE("Present");
     FlushModels();
     FlushSprites();
     m_present();
     ++m_counts.frames;
+    if constexpr (Diagnostics::ProfilerEnabled)
+    {
+        MU_PROFILE_PLOT("model vertices",
+                        static_cast<std::int64_t>(m_counts.modelVertices - m_presented.modelVertices));
+        MU_PROFILE_PLOT("model draws", static_cast<std::int64_t>(m_counts.modelDraws - m_presented.modelDraws));
+        MU_PROFILE_PLOT("sprite vertices",
+                        static_cast<std::int64_t>(m_counts.spriteVertices - m_presented.spriteVertices));
+        MU_PROFILE_PLOT("sprite draws", static_cast<std::int64_t>(m_counts.spriteDraws - m_presented.spriteDraws));
+        m_presented = m_counts;
+    }
 }
 
 void GlFrameTarget::Discard()
@@ -112,11 +124,13 @@ const Render::Text::ITextMeasure& GlFrameTarget::TextMeasure() const
 
 GlFrameCounts GlFrameTarget::TakeCounts()
 {
+    m_presented = GlFrameCounts{};
     return std::exchange(m_counts, GlFrameCounts{});
 }
 
 void GlFrameTarget::FlushSprites()
 {
+    MU_PROFILE_ZONE("FlushSprites");
     if (!m_sprites.Vertices().empty())
     {
         m_renderer.Draw(m_sprites, m_textures, m_log);
@@ -129,6 +143,7 @@ void GlFrameTarget::FlushSprites()
 
 void GlFrameTarget::FlushModels()
 {
+    MU_PROFILE_ZONE("FlushModels");
     if (m_models.InitializesMaterial() || !m_models.Commands().empty())
     {
         m_modelRenderer.Draw(m_models, m_textures, m_log);

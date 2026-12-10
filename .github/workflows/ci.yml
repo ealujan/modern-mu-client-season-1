@@ -61,6 +61,7 @@ jobs:
           # kind dice qué hace cada job con el mismo arranque (paquetes, vcpkg, configurar):
           # build compila todo y corre los tests; includes corre solo el include-cleaner, que no
           # necesita compilar; math-release arma en Release solo lo del perfil matemático.
+          # profiler arma solo Main con las zonas de Tracy.
           #
           # Linux compila sin precompiled headers: así un archivo que no incluye lo que usa falla
           # acá aunque el header precompilado se lo traiga (cmake/PrecompiledHeaders.cmake).
@@ -144,6 +145,20 @@ jobs:
               test_rounded_transforms test_half_life_math test_make_obfuscation
             ccache-key: ccache-release-windows-2022
             font-file: 'C:\Windows\Fonts\arial.ttf'
+          # Tracy's zones (MURET_PROFILER): one more Linux job, not the profiler on every build job, which would double
+          # the Windows time. It builds only Main, runs it under Xvfb and checks that Tracy is in the binary; the tests
+          # run in the jobs above, where the profiler is off.
+          - name: Linux (GCC, Debug, profiler)
+            kind: profiler
+            os: ubuntu-24.04
+            configure-preset: linux-x64-profiler
+            build-preset: linux-x64-profiler
+            precompiled-headers: 'OFF'
+            # No -g, as in the Linux Debug job: the objects fit the ccache's 2 GB.
+            extra-configure: -DCMAKE_CXX_FLAGS_DEBUG= -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
+            build-targets: --target Main
+            ccache-key: ccache-profiler-ubuntu-24.04
+            font-file: /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf
     env:
       VCPKG_DISABLE_METRICS: 1
       # La fuente de los tests de FreeType (CL5.3, support/GoldenDir.h): una del runner. Con la
@@ -365,14 +380,16 @@ jobs:
 
       # Los paquetes ya compilados (SDL3, GoogleTest) se guardan entre corridas. Una clave que ya
       # existe no se vuelve a guardar, así que lleva la imagen del runner: cuando cambia el
-      # compilador, la primera corrida recompila y guarda una caché nueva.
+      # compilador, la primera corrida recompila y guarda una caché nueva. El job del perfilador lleva
+      # "-profiler" en la clave: compila Tracy además, y con la clave de los otros jobs de Linux la caché
+      # que se guarda primero no lo tendría.
       - name: Caché de binarios de vcpkg
         if: steps.scope.outputs.build == 'true'
         uses: actions/cache@v6
         with:
           path: ${{ runner.temp }}/vcpkg-cache
-          key: vcpkg-${{ env.RUNNER_IMAGE }}-${{ hashFiles('vcpkg.json', 'cmake/triplets/*.cmake') }}
-          restore-keys: vcpkg-${{ env.RUNNER_IMAGE }}-
+          key: vcpkg-${{ env.RUNNER_IMAGE }}${{ matrix.kind == 'profiler' && '-profiler' || '' }}-${{ hashFiles('vcpkg.json', 'cmake/triplets/*.cmake') }}
+          restore-keys: vcpkg-${{ env.RUNNER_IMAGE }}${{ matrix.kind == 'profiler' && '-profiler' || '' }}-
 
       # cl, link y los headers y bibliotecas de Windows en el PATH, INCLUDE y LIB, como en una
       # consola "x64 Native Tools" de Visual Studio: lo que necesita Ninja, que no los busca solo como
@@ -614,6 +631,18 @@ jobs:
         run: |
           xvfb-run -a -s '-screen 0 800x600x24' build/${{ matrix.configure-preset }}/bin/main --frames 60
           xvfb-run -a -s '-screen 0 800x600x24' build/${{ matrix.configure-preset }}/bin/main --frames 60 --vsync off
+
+      # Main with Tracy's zones: it opens the window and draws 60 frames with the profiler's zones on, and its binary
+      # holds Tracy's symbols (the other jobs build without the option and run no such check). grep reads its whole
+      # input, so -c does not close the pipe early.
+      - name: Main with the profiler in Xvfb (Linux)
+        if: steps.scope.outputs.build == 'true' && matrix.kind == 'profiler'
+        run: |
+          bin=build/${{ matrix.configure-preset }}/bin/main
+          xvfb-run -a -s '-screen 0 800x600x24' "$bin" --frames 60
+          tracy_symbols="$(nm -C "$bin" | grep -c tracy || true)"
+          echo "tracy symbols in main: $tracy_symbols"
+          test "$tracy_symbols" -gt 0
 
       # The real composition of the scenes, which no test builds: the data folder of the repo, no host, the loading
       # scene and the login on Mesa, until --frames. The font is the DejaVu that the GL tests use.

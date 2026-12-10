@@ -80,8 +80,8 @@ Only the `editor/Ui` module and the window's composition root use Qt.
 | Layer | Modules | Does | Does not |
 | ---: | --- | --- | --- |
 | 0 | `engine/Core` | `Expected`, `ByteReader`, the log, `IClock`, text encodings | depend on anything |
-| 1 | `engine/Math`, `Crt`, `Crypto` | the original's x87 math, what mimics the MSVC 6 runtime (`rand`, sort, `sprintf`), MU's byte ciphers | touch sockets, files or game state |
-| 2 | `engine/Diagnostics`, `Input`, `Audio`, `Network`, `Data` | the crash handler, input per frame, playing sounds, sockets and framing, reading the `Data\` formats | know which sounds MU has or what a packet means; see SDL |
+| 1 | `engine/Math`, `Crt`, `Crypto`, `Diagnostics` | the original's x87 math, what mimics the MSVC 6 runtime (`rand`, sort, `sprintf`), MU's byte ciphers, the crash handler and the profiler's zones | touch sockets or game state (`Diagnostics` writes its dump and log files) |
+| 2 | `engine/Input`, `Audio`, `Network`, `Data` | input per frame, playing sounds, sockets and framing, reading the `Data\` formats | know which sounds MU has or what a packet means; see SDL |
 | 3 | `engine/Platform`, `Pathfinding`, `Network/XorRemap`, `Audio/Sdl` | the window's contracts without SDL, the original's A*, the XOR and remap layer, the SDL3_mixer backend | see game state |
 | 4 | `engine/Render`, `Platform/Sdl` | sprite and model batches, text, the frame contracts; SDL3 (window, GL context, events) | know actors or scenes |
 | 5 | `engine/Models`, `Render/Gl` | skeleton, pose, animation, skinning, cloth; the OpenGL backend | decide what the game draws |

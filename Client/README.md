@@ -621,7 +621,7 @@ Outside `src/`: `tests/` (GoogleTest), `tools/` (the architecture checks and `mu
 | `engine/Math` | 1 | the original's x87 math: Ftol, F32, Truncate, rotations, angles, retained math |
 | `engine/Crt` | 1 | what mimics the MSVC 6 runtime: rand, Msvc6Sort, sprintf |
 | `engine/Crypto` | 1 | SimpleModulus and its key file, Xor32, Xor3, K16 |
-| `engine/Diagnostics` | 2 | the crash handler: dump, report, logs, signals |
+| `engine/Diagnostics` | 1 | the crash handler: dump, report, logs, signals; the profiler's zones |
 | `engine/Input` | 2 | keyboard and mouse per frame, without SDL |
 | `engine/Audio` | 2 | plays effects and music with 3D position; does not know which sounds MU has |
 | `engine/Audio/Sdl` | 3 | the SDL3_mixer backend of Audio (SdlAudio); the library Audio (ADR 0028) |
