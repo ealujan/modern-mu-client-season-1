@@ -78,6 +78,8 @@ private:
                                                                  Data::Textures::Sampling sampling);
     [[nodiscard]] Core::Expected<void, std::string> Submit();
     [[nodiscard]] SDL_GPUSampler* SamplerFor(Data::Textures::Sampling sampling) const;
+    // Empties a slot. SDL frees a texture's handle at once, so one whose copy is still waiting in the batch waits too.
+    void Retire(std::optional<GpuTexture>& slot);
 
     GpuDevice& m_device;
     std::array<SDL_GPUSampler*, 4> m_samplers;
@@ -85,6 +87,7 @@ private:
     std::uint8_t* m_mapped = nullptr;
     std::uint32_t m_stagingUsed = 0;
     std::vector<PendingUpload> m_pending;
+    std::vector<GpuTexture> m_retired;
     std::vector<std::optional<GpuTexture>> m_slots;
     std::optional<GpuTexture> m_white;
 };

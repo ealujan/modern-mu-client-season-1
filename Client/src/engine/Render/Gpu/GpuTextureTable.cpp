@@ -191,6 +191,7 @@ Core::Expected<void, std::string> GpuTextureTable::Load(std::span<const Data::Te
         if (!uploaded.HasValue())
             return Core::Unexpected(
                 std::format("no se subió la textura del slot {:#x}: {}", texture.slot, uploaded.Error()));
+        Retire(m_slots[texture.slot]);
         m_slots[texture.slot].emplace(std::move(uploaded).Value());
     }
     return Submit();
@@ -199,7 +200,14 @@ Core::Expected<void, std::string> GpuTextureTable::Load(std::span<const Data::Te
 void GpuTextureTable::Release(TextureSlot slot)
 {
     if (slot.value < m_slots.size())
-        m_slots[slot.value].reset();
+        Retire(m_slots[slot.value]);
+}
+
+void GpuTextureTable::Retire(std::optional<GpuTexture>& slot)
+{
+    if (slot.has_value() && m_mapped != nullptr)
+        m_retired.push_back(std::move(*slot));
+    slot.reset();
 }
 
 const GpuTexture* GpuTextureTable::Find(TextureSlot slot) const
@@ -274,6 +282,8 @@ Core::Expected<void, std::string> GpuTextureTable::Submit()
     SDL_UnmapGPUTransferBuffer(gpu, m_staging);
     m_mapped = nullptr;
     const std::vector<PendingUpload> pending = std::exchange(m_pending, {});
+    // Released only after the copies are recorded: the command buffer then keeps them alive until the GPU is done.
+    const std::vector<GpuTexture> retired = std::exchange(m_retired, {});
     if (pending.empty())
         return {};
     SDL_GPUCommandBuffer* commands = SDL_AcquireGPUCommandBuffer(gpu);
