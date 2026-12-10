@@ -8,24 +8,32 @@ function(mu_add_gpu_shader_targets)
     cmake_parse_arguments(PARSE_ARGV 0 shaders "" "SCRIPT" "")
     find_package(Python3 REQUIRED COMPONENTS Interpreter)
 
-    # The port is a host tool: it installs for the host triplet, with the tool in tools/directx-dxc/.
-    if(NOT VCPKG_HOST_TRIPLET)
-        set(VCPKG_HOST_TRIPLET "${VCPKG_TARGET_TRIPLET}")
+    # The port is a host tool: vcpkg installs it for the host triplet, which is not the target's when the preset sets
+    # VCPKG_TARGET_TRIPLET alone (linux-x64 does: x64-linux-shared-sdl for the target, x64-linux for the host). With no
+    # VCPKG_HOST_TRIPLET set, look under every triplet's tools/directx-dxc in the installed tree. MU_DXC points at
+    # another dxc, for someone who has one outside vcpkg: a cache variable that is set skips the search. There is no
+    # PATH fallback: on Windows the Vulkan SDK puts another dxc there, which would quietly write different blobs.
+    if(VCPKG_HOST_TRIPLET)
+        set(dxc_hints "${VCPKG_INSTALLED_DIR}/${VCPKG_HOST_TRIPLET}/tools/directx-dxc")
+        set(dxc_searched "${dxc_hints}")
+    else()
+        set(dxc_searched "${VCPKG_INSTALLED_DIR}/*/tools/directx-dxc")
+        file(GLOB dxc_hints "${VCPKG_INSTALLED_DIR}/*/tools/directx-dxc")
     endif()
-    set(host_root "${VCPKG_INSTALLED_DIR}/${VCPKG_HOST_TRIPLET}")
-    # MU_DXC points at another dxc, for someone who has one outside vcpkg.
-    find_program(MU_DXC dxc HINTS "${host_root}/tools/directx-dxc" NO_DEFAULT_PATH)
-    find_program(MU_DXC dxc)
+    find_program(MU_DXC dxc HINTS ${dxc_hints} NO_DEFAULT_PATH)
     if(NOT MU_DXC)
-        message(FATAL_ERROR "MURET_COMPILE_SHADERS is ON but dxc is not in ${host_root}/tools/directx-dxc: "
-            "the manifest feature shader-tools (directx-dxc) did not install it, or pass -DMU_DXC=<path to dxc>")
+        message(FATAL_ERROR "MURET_COMPILE_SHADERS is ON but dxc is not in ${dxc_searched}: the manifest feature "
+            "shader-tools (directx-dxc) did not install it, or pass -DMU_DXC=<path to dxc>")
     endif()
 
-    # The Linux binary's RPATH ($ORIGIN/../lib) misses libdxcompiler.so and libdxil.so in vcpkg's layout. Without
-    # libdxil.so DXC writes DXIL without its signature, which Direct3D 12 refuses.
+    # vcpkg's install rewrites the Linux dxc's RPATH to find ../../lib (libdxcompiler.so, libdxil.so) by itself. The
+    # environment is a guard for a dxc whose RPATH misses it: without libdxil.so DXC writes DXIL without its signature,
+    # which Direct3D 12 refuses.
     set(dxc_environment "")
     if(CMAKE_HOST_SYSTEM_NAME STREQUAL "Linux")
-        set(dxc_environment ${CMAKE_COMMAND} -E env "LD_LIBRARY_PATH=${host_root}/lib")
+        get_filename_component(dxc_directory "${MU_DXC}" DIRECTORY)
+        get_filename_component(dxc_library_directory "${dxc_directory}/../../lib" ABSOLUTE)
+        set(dxc_environment ${CMAKE_COMMAND} -E env "LD_LIBRARY_PATH=${dxc_library_directory}")
     endif()
     set(compile_command ${dxc_environment} "${Python3_EXECUTABLE}" -I "${shaders_SCRIPT}" --dxc "${MU_DXC}")
 

@@ -1,8 +1,11 @@
-#include "Render/Gpu/GpuDevice.h"
 #include "Render/Gpu/GpuShaders.h"
+
+#include "Core/Expected.h"
+#include "Render/Gpu/GpuDevice.h"
 #include "Render/RendererChoice.h"
 #include "support/GpuTestContext.h"
 
+#include <SDL3/SDL_gpu.h>
 #include <gtest/gtest.h>
 
 #include <array>
