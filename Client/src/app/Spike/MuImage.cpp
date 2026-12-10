@@ -39,9 +39,11 @@ float DpOf(Rml::Element& element, Rml::PropertyId id)
     return property->Get<float>();
 }
 
+} // namespace
+
 // The element's left or top in reference units: its own and every positioned ancestor's, up to the document, added
 // in float as the ported adds a place. Width and height are the element's own.
-float Reference(Rml::Element& element, Rml::PropertyId id, bool withAncestors = true)
+float Reference(Rml::Element& element, Rml::PropertyId id, bool withAncestors)
 {
     float total = DpOf(element, id);
     if (!withAncestors)
@@ -56,7 +58,6 @@ const Render::CanvasTransform& Canvas()
 {
     return CanvasNow();
 }
-} // namespace
 
 void SetMuCanvas(const Render::CanvasTransform& canvas)
 {

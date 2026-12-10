@@ -42,7 +42,8 @@ void main()
 
 // RmlUi's: the vertex color and the texel are both premultiplied, so their product is too. The game's textures: the
 // ported 2D's shader (Render/Gl/Shaders.h), texel times color and, with the alpha blend, glAlphaFunc(GL_GREATER, 0.25);
-// a slot's tint (its float glColor, which a vertex's bytes cannot hold) comes as uTint, with a white vertex.
+// a slot's or a color's tint (its float glColor, which a vertex's bytes cannot hold) comes as uTint, with a white
+// vertex. The alpha test is the original's alpha blend's (0x620a00), off where the original turned it off (0x620910).
 constexpr const char* FragmentShader = R"(#version 330 core
 in vec4 vColor;
 in vec2 vUv;
@@ -53,7 +54,7 @@ uniform vec4 uTint;
 out vec4 outColor;
 void main()
 {
-    vec4 color = uTextured != 0 ? vColor * texture(uTexture, vUv) * uTint : vColor;
+    vec4 color = uTextured != 0 ? vColor * texture(uTexture, vUv) * uTint : vColor * uTint;
     if (uAlphaTest != 0 && color.a <= 0.25)
         discard;
     outColor = color;
@@ -70,6 +71,7 @@ enum class Blend : int
 };
 
 constexpr std::string_view SlotPrefix = "slot:";
+constexpr std::string_view ColorPrefix = "color:";
 
 constexpr auto Stride = static_cast<GLsizei>(sizeof(Rml::Vertex));
 
@@ -91,6 +93,9 @@ struct RmlGlRenderer::Texture
     std::optional<Render::TextureSlot> slot;
     Blend blend = Blend::Premultiplied;
     std::array<float, 4> tint{1.0f, 1.0f, 1.0f, 1.0f};
+    bool alphaTest = false;
+    // Geometry from <mu-img>, <mu-rect> or <mu-text>: the ported quads' vertices, y up (MuImage.h).
+    bool yUp = false;
 };
 
 // Every piece of GL state the spike touches, as the client left it.
@@ -385,8 +390,7 @@ void RmlGlRenderer::RenderGeometry(Rml::CompiledGeometryHandle handle, Rml::Vect
             name = game->Name();
         }
     }
-    // A game slot's geometry comes from <mu-img>, y up as the ported quads (MuImage.h).
-    const int yUp = entry != nullptr && entry->slot ? 1 : 0;
+    const int yUp = entry != nullptr && entry->yUp ? 1 : 0;
     if (yUp != m_yUpNow)
     {
         m_gl.uniformMatrix4fv(m_transformLocation, 1, GL_FALSE, yUp != 0 ? m_yUp.data() : m_yDown.data());
@@ -408,7 +412,7 @@ void RmlGlRenderer::RenderGeometry(Rml::CompiledGeometryHandle handle, Rml::Vect
         m_gl.uniform4f(m_tintLocation, tint[0], tint[1], tint[2], tint[3]);
         m_tintNow = tint;
     }
-    const int alphaTest = blend == Blend::Alpha ? 1 : 0;
+    const int alphaTest = entry != nullptr && entry->alphaTest ? 1 : 0;
     if (alphaTest != m_alphaTestNow)
     {
         m_gl.uniform1i(m_alphaTestLocation, alphaTest);
@@ -489,31 +493,42 @@ Rml::TextureHandle RmlGlRenderer::LoadTexture(Rml::Vector2i& textureDimensions, 
 {
     // RmlUi joins the source to the document's folder: the slot is what follows the last '/'.
     const std::string_view name = std::string_view(source).substr(source.find_last_of('/') + 1);
-    if (name.starts_with(SlotPrefix))
+    // slot:<number>[:<mode>[:<r>,<g>,<b>[,<a>]]] and color:<mode>:<r>,<g>,<b>,<a>, with mode alpha (blend and alpha
+    // test), alpha-notest, opaque or additive.
+    const bool slotted = name.starts_with(SlotPrefix);
+    if (slotted || name.starts_with(ColorPrefix))
     {
-        // slot:<number>[:<alpha|opaque|additive>[:<r>,<g>,<b>]]
-        const std::string_view rest = name.substr(SlotPrefix.size());
-        const std::size_t colon = rest.find(':');
-        const std::string number(rest.substr(0, colon));
-        std::string_view mode = colon == std::string_view::npos ? "alpha" : rest.substr(colon + 1);
+        std::string_view rest = name.substr(slotted ? SlotPrefix.size() : ColorPrefix.size());
+        std::optional<Render::TextureSlot> slot;
+        if (slotted)
+        {
+            const std::size_t colon = rest.find(':');
+            const std::string number(rest.substr(0, colon));
+            slot = Render::TextureSlot{static_cast<std::uint16_t>(std::strtoul(number.c_str(), nullptr, 0))};
+            rest = colon == std::string_view::npos ? std::string_view("alpha") : rest.substr(colon + 1);
+        }
+        std::string_view mode = rest;
         std::array<float, 4> tint{1.0f, 1.0f, 1.0f, 1.0f};
-        if (const std::size_t tintColon = mode.find(':'); tintColon != std::string_view::npos)
+        if (const std::size_t colon = rest.find(':'); colon != std::string_view::npos)
         {
-            const std::string channels(mode.substr(tintColon + 1));
-            mode = mode.substr(0, tintColon);
-            std::sscanf(channels.c_str(), "%f,%f,%f", &tint[0], &tint[1], &tint[2]);
+            const std::string channels(rest.substr(colon + 1));
+            mode = rest.substr(0, colon);
+            std::sscanf(channels.c_str(), "%f,%f,%f,%f", &tint[0], &tint[1], &tint[2], &tint[3]);
         }
-        const auto slot = static_cast<std::uint16_t>(std::strtoul(number.c_str(), nullptr, 0));
-        const Render::Gl::GlTexture* game = m_textures.Find(Render::TextureSlot{slot});
-        if (game == nullptr)
+        textureDimensions = Rml::Vector2i(1, 1);
+        if (slot)
         {
-            WriteError("no game texture in", source);
-            return 0;
+            const Render::Gl::GlTexture* game = m_textures.Find(*slot);
+            if (game == nullptr)
+            {
+                WriteError("no game texture in", source);
+                return 0;
+            }
+            textureDimensions = Rml::Vector2i(game->Width(), game->Height());
         }
-        textureDimensions = Rml::Vector2i(game->Width(), game->Height());
         const Blend blend = mode == "opaque" ? Blend::Opaque : (mode == "additive" ? Blend::Additive : Blend::Alpha);
-        return reinterpret_cast<Rml::TextureHandle>(
-            new Texture{.name = 0, .slot = Render::TextureSlot{slot}, .blend = blend, .tint = tint});
+        return reinterpret_cast<Rml::TextureHandle>(new Texture{
+            .name = 0, .slot = slot, .blend = blend, .tint = tint, .alphaTest = mode == "alpha", .yUp = true});
     }
     int width = 0;
     int height = 0;

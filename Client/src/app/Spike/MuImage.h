@@ -3,6 +3,7 @@
 #include "Render/CanvasTransform.h"
 
 #include <RmlUi/Core/Element.h>
+#include <RmlUi/Core/ID.h>
 #include <RmlUi/Core/Geometry.h>
 #include <RmlUi/Core/Rectangle.h>
 #include <RmlUi/Core/Texture.h>
@@ -43,6 +44,11 @@ private:
 
 // The canvas the documents stand on (the spike's Follow sets it when the window changes size).
 void SetMuCanvas(const Render::CanvasTransform& canvas);
+[[nodiscard]] const Render::CanvasTransform& Canvas();
+
+// An element's left or top (PropertyId::Left or Top) in reference units, the dp the document writes: its own plus, with
+// `withAncestors`, every ancestor's up to the document. Width and height: the element's own (withAncestors false).
+[[nodiscard]] float Reference(Rml::Element& element, Rml::PropertyId id, bool withAncestors = true);
 
 // Registers <mu-img> with RmlUi's factory: once, after Rml::Initialise and before the documents load.
 void RegisterMuImage();

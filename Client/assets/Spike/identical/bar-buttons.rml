@@ -1,0 +1,16 @@
+<rml>
+<head>
+    <title>bar-buttons</title>
+    <link type="text/rcss" href="identical.rcss"/>
+</head>
+<!-- 29. After the friends' icons (ported): the commands and guild buttons pressed, and their helps. -->
+<body data-model="bar">
+    <mu-img data-if="commands_open" src="slot:0x65c:alpha" rect="0 0 53 19" style="left: 6dp; top: 435dp; width: 53dp; height: 19dp;"/>
+    <mu-img data-if="guild_open" src="slot:0xfa:alpha" rect="0 0 52 18" style="left: 582dp; top: 459dp; width: 52dp; height: 18dp;"/>
+    <div data-for="h : helps_buttons">
+        <mu-rect data-for="r : h.rects" data-style-left="r.left" data-style-top="r.top" data-style-width="r.width"
+                 data-style-height="r.height" data-attr-color="r.color"></mu-rect>
+        <mu-text font="normal" mode="alpha-notest" data-style-left="h.x" data-style-top="h.y" data-attr-text="h.text"></mu-text>
+    </div>
+</body>
+</rml>

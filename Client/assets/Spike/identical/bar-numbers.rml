@@ -1,0 +1,14 @@
+<rml>
+<head>
+    <title>bar-numbers</title>
+    <link type="text/rcss" href="identical.rcss"/>
+</head>
+<!-- 29. After the skill icon (ported): the numbers (Ui::DrawNumber, FontTest): the cell, life, mana and the quick slots. -->
+<body data-model="bar">
+    <div data-for="d : cell_x" class="digit-place" style="top: 462dp;" data-style-left="d.left"><mu-img src="slot:1:alpha" class="digit small" tint="0.6 0.6 0.6" data-attr-rect="d.u + ' 0 16 16'"/></div>
+    <div data-for="d : cell_y" class="digit-place" style="top: 462dp;" data-style-left="d.left"><mu-img src="slot:1:alpha" class="digit small" tint="0.6 0.6 0.6" data-attr-rect="d.u + ' 0 16 16'"/></div>
+    <div data-for="d : life_digits" class="digit-place" style="top: 467dp;" data-style-left="d.left"><mu-img src="slot:1:alpha" class="digit" tint="1 0.95 0.75" data-attr-rect="d.u + ' 0 16 16'"/></div>
+    <div data-for="d : mana_digits" class="digit-place" style="top: 467dp;" data-style-left="d.left"><mu-img src="slot:1:alpha" class="digit" tint="1 0.95 0.75" data-attr-rect="d.u + ' 0 16 16'"/></div>
+    <div data-for="d : quick_digits" class="digit-place" style="top: 447dp;" data-style-left="d.left"><mu-img src="slot:1:alpha" class="digit" tint="1 0.95 0.75" data-attr-rect="d.u + ' 0 16 16'"/></div>
+</body>
+</rml>

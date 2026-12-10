@@ -48,7 +48,13 @@ inline constexpr TextureSlot FirstGuildSwatchTextureSlot{
 inline constexpr std::size_t GuildUnionMarkTextureSlotCount = 6;
 inline constexpr TextureSlot FirstGuildUnionMarkTextureSlot{static_cast<std::uint16_t>(
     OriginalTextureSlotCount + TextTextureSlotCount + GuildMarkTextureSlotCount + GuildSwatchTextureSlotCount)};
+// Spike (never merged): the RmlUi spike's own text cache (app/Spike/MuText.h), after the union marks, so its boxes
+// never take the scene's text slots.
+inline constexpr std::size_t SpikeTextTextureSlotCount = 256;
+inline constexpr TextureSlot FirstSpikeTextTextureSlot{
+    static_cast<std::uint16_t>(OriginalTextureSlotCount + TextTextureSlotCount + GuildMarkTextureSlotCount +
+                               GuildSwatchTextureSlotCount + GuildUnionMarkTextureSlotCount)};
 inline constexpr std::size_t TextureSlotCount = OriginalTextureSlotCount + TextTextureSlotCount +
                                                 GuildMarkTextureSlotCount + GuildSwatchTextureSlotCount +
-                                                GuildUnionMarkTextureSlotCount;
+                                                GuildUnionMarkTextureSlotCount + SpikeTextTextureSlotCount;
 } // namespace Client::Render

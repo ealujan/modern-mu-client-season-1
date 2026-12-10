@@ -6,8 +6,11 @@
 #include "Render/CanvasTransform.h"
 #include "Render/Gl/GlSpriteRenderer.h"
 #include "Render/Gl/TextureTable.h"
+#include "Render/ReferenceScreen.h"
 #include "Render/ScreenLayout.h"
+#include "Render/Text/FontSet.h"
 #include "Spike/MuImage.h"
+#include "Spike/MuText.h"
 #include "Spike/RmlGlRenderer.h"
 #include "Ui/SpikeSwitch.h"
 
@@ -69,6 +72,25 @@ struct Orb
     bool shown = false;
 };
 
+// One of 0x621aa0's rectangles, in reference units, and its glColor.
+struct RectView
+{
+    Rml::String left;
+    Rml::String top;
+    Rml::String width;
+    Rml::String height;
+    Rml::String color;
+};
+
+// A help box as Ui::DrawHelp (0x554340) draws it: the frame's four black lines, the background at 0.8 and the text.
+struct HelpView
+{
+    std::vector<RectView> rects;
+    Rml::String x;
+    Rml::String y;
+    Rml::String text;
+};
+
 // What the bar's documents bind: Ui::SpikeBar's values in the shapes the documents draw.
 struct BarView
 {
@@ -91,6 +113,10 @@ struct BarView
     std::vector<Digit> lifeDigits;
     std::vector<Digit> manaDigits;
     std::vector<Digit> quickDigits;
+    // The helps of each layer that has them.
+    std::vector<HelpView> helpsMiddle;
+    std::vector<HelpView> helpsOver;
+    std::vector<HelpView> helpsButtons;
 };
 
 // A float as the documents read it, every bit kept: RmlUi's own conversion prints three decimals, which moves the
@@ -140,7 +166,34 @@ Orb OrbOf(float missing)
                .shown = true};
 }
 
-BarView ViewOf(const Ui::SpikeBar& bar)
+// Ui::DrawHelp's numbers for a help at (x, y): the text measured in pixels and brought to reference units by the
+// canvas's ratios, the frame 3 above and 2 left of the text, as the original's float math stores them.
+HelpView HelpOf(const Ui::SpikeHelp& help, const SpikeText& text, Core::PixelSize area)
+{
+    const Render::Text::TextExtent extent = text.Measure(Render::Text::FontKind::Normal, help.text);
+    const double textWidth = static_cast<double>(extent.width) / static_cast<double>(Render::RatioX(area));
+    const double textHeight = static_cast<double>(extent.height) / static_cast<double>(Render::RatioY(area));
+    const auto fx = static_cast<float>(help.x);
+    const auto fy = static_cast<float>(help.y);
+    const float top = F32(static_cast<double>(fy) - 3.0);
+    const float left = F32(static_cast<double>(fx) - 2.0);
+    const float frameWidth = F32(textWidth + 4.0);
+    const float frameHeight = F32(textHeight + 4.0);
+    const auto rect = [](float x, float y, float width, float height, const char* color)
+    { return RectView{Exact(x, "dp"), Exact(y, "dp"), Exact(width, "dp"), Exact(height, "dp"), color}; };
+    HelpView view;
+    view.rects = {rect(left, top, frameWidth, 1.0f, "0 0 0 1"), rect(left, top, 1.0f, frameHeight, "0 0 0 1"),
+                  rect(F32(textWidth + static_cast<double>(left) + 3.0), top, 1.0f, frameHeight, "0 0 0 1"),
+                  rect(left, F32(textHeight + static_cast<double>(top) + 3.0), frameWidth, 1.0f, "0 0 0 1"),
+                  rect(F32(static_cast<double>(fx) - 1.0), F32(static_cast<double>(fy) - 2.0), F32(textWidth + 2.0),
+                       F32(textHeight + 2.0), "0 0 0 0.8")};
+    view.x = std::to_string(help.x) + "dp";
+    view.y = std::to_string(help.y) + "dp";
+    view.text = help.text;
+    return view;
+}
+
+BarView ViewOf(const Ui::SpikeBar& bar, const SpikeText& text, Core::PixelSize area)
 {
     BarView view;
     view.dragons = bar.dragons;
@@ -167,11 +220,19 @@ BarView ViewOf(const Ui::SpikeBar& bar)
         if (bar.quickSlots[slot] > 0)
             AppendDigits(view.quickDigits, F32(static_cast<double>(slot) * 31.0 + 226.0), bar.quickSlots[slot], 9.0f);
     }
+    for (const Ui::SpikeHelp& help : bar.helps)
+    {
+        std::vector<HelpView>* helps = help.layer == Ui::SpikeBarMiddle
+                                           ? &view.helpsMiddle
+                                           : (help.layer == Ui::SpikeBarOver ? &view.helpsOver : &view.helpsButtons);
+        helps->push_back(HelpOf(help, text, area));
+    }
     return view;
 }
 
-// The bar's three layers, in drawing order, with the marker each one draws at (Ui::SpikeBarUnder, Middle and Over).
-constexpr std::array<std::string_view, 3> BarLayers{"bar-under", "bar-middle", "bar-over"};
+// The bar's layers, in drawing order: layer n draws at marker n (Ui::SpikeBarUnder, Middle, Over, Buttons, Numbers).
+constexpr std::array<std::string_view, 5> BarLayers{"bar-under", "bar-middle", "bar-over", "bar-buttons",
+                                                    "bar-numbers"};
 
 bool Wants(std::string_view list, std::string_view name)
 {
@@ -191,11 +252,12 @@ bool Wants(std::string_view list, std::string_view name)
 
 struct RmlSpike::Impl
 {
-    Impl(Platform::Sdl::Window& windowOfTheGame, const Render::Gl::TextureTable& textures, Core::Log& logOfTheGame,
-         std::filesystem::path assetsFolder)
+    Impl(Platform::Sdl::Window& windowOfTheGame, Render::Gl::TextureTable& textures,
+         Render::Frame::RasterizerFactory fonts, Core::Log& logOfTheGame, std::filesystem::path assetsFolder)
         : window(windowOfTheGame), log(logOfTheGame), assets(std::move(assetsFolder)),
-          renderer(windowOfTheGame.Gl(), textures)
+          renderer(windowOfTheGame.Gl(), textures), text(std::move(fonts), textures, logOfTheGame)
     {
+        SetSpikeText(&text);
     }
 
     struct Layer
@@ -210,6 +272,7 @@ struct RmlSpike::Impl
     std::filesystem::path assets;
     SpikeSystem system;
     RmlGlRenderer renderer;
+    SpikeText text;
     bool initialised = false;
     bool barWanted = false;
     // The layers are made at the first marker, in the game scene, when the slots they name are uploaded.
@@ -225,6 +288,7 @@ struct RmlSpike::Impl
     ~Impl()
     {
         Render::Gl::SetSpriteMarkerHook({});
+        SetSpikeText(nullptr);
         if (initialised)
             Rml::Shutdown();
     }
@@ -249,6 +313,23 @@ struct RmlSpike::Impl
                 digit.RegisterMember("u", &Digit::u);
             }
             model.RegisterArray<std::vector<Digit>>();
+            if (Rml::StructHandle<RectView> rect = model.RegisterStruct<RectView>())
+            {
+                rect.RegisterMember("left", &RectView::left);
+                rect.RegisterMember("top", &RectView::top);
+                rect.RegisterMember("width", &RectView::width);
+                rect.RegisterMember("height", &RectView::height);
+                rect.RegisterMember("color", &RectView::color);
+            }
+            model.RegisterArray<std::vector<RectView>>();
+            if (Rml::StructHandle<HelpView> help = model.RegisterStruct<HelpView>())
+            {
+                help.RegisterMember("rects", &HelpView::rects);
+                help.RegisterMember("x", &HelpView::x);
+                help.RegisterMember("y", &HelpView::y);
+                help.RegisterMember("text", &HelpView::text);
+            }
+            model.RegisterArray<std::vector<HelpView>>();
             if (Rml::StructHandle<Orb> orb = model.RegisterStruct<Orb>())
             {
                 orb.RegisterMember("top", &Orb::top);
@@ -275,6 +356,9 @@ struct RmlSpike::Impl
             model.Bind("life_digits", &view.lifeDigits);
             model.Bind("mana_digits", &view.manaDigits);
             model.Bind("quick_digits", &view.quickDigits);
+            model.Bind("helps_middle", &view.helpsMiddle);
+            model.Bind("helps_over", &view.helpsOver);
+            model.Bind("helps_buttons", &view.helpsButtons);
             layer.model = model.GetModelHandle();
             const std::string path = (assets / "identical" / (name + ".rml")).string();
             layer.document = layer.context->LoadDocument(path);
@@ -299,6 +383,7 @@ struct RmlSpike::Impl
         center = Render::ScreenLayout::For(now).Transform(Render::Canvas::Center);
         const float ratio = static_cast<float>(center.area.width) / 640.0f;
         SetMuCanvas(center);
+        text.Follow(now);
         for (Layer& layer : bar)
         {
             layer.context->SetDimensions(Rml::Vector2i(now.width, now.height));
@@ -324,7 +409,7 @@ struct RmlSpike::Impl
             return;
         const auto start = std::chrono::steady_clock::now();
         Follow();
-        view = ViewOf(Ui::SpikeBarNow());
+        view = ViewOf(Ui::SpikeBarNow(), text, center.area);
         layer.model.DirtyAllVariables();
         layer.context->Update();
         renderer.BeginFrame(size.width, size.height);
@@ -339,14 +424,14 @@ RmlSpike::RmlSpike(std::unique_ptr<Impl> impl) : m_impl(std::move(impl)) {}
 
 RmlSpike::~RmlSpike() = default;
 
-std::unique_ptr<RmlSpike> RmlSpike::FromEnvironment(Platform::Sdl::Window& window,
-                                                    const Render::Gl::TextureTable& textures,
+std::unique_ptr<RmlSpike> RmlSpike::FromEnvironment(Platform::Sdl::Window& window, Render::Gl::TextureTable& textures,
+                                                    Render::Frame::RasterizerFactory fonts,
                                                     const std::filesystem::path& assets, Core::Log& log)
 {
     const char* value = std::getenv("MURET_SPIKE_RMLUI");
     if (value == nullptr)
         return nullptr;
-    auto impl = std::make_unique<Impl>(window, textures, log, assets);
+    auto impl = std::make_unique<Impl>(window, textures, std::move(fonts), log, assets);
     if (!impl->renderer.Ready())
     {
         log.Error("RmlUi spike: {}", impl->renderer.Error());
@@ -361,6 +446,7 @@ std::unique_ptr<RmlSpike> RmlSpike::FromEnvironment(Platform::Sdl::Window& windo
     }
     impl->initialised = true;
     RegisterMuImage();
+    RegisterMuText();
     impl->barWanted = Wants(value, "bar");
     Impl* drawing = impl.get();
     Render::Gl::SetSpriteMarkerHook([drawing](std::uint8_t marker) { drawing->DrawLayer(marker); });

@@ -26,6 +26,8 @@ catalog="${CATALOG:-}"
 # windows); DRAGONS: the [Video] BarDragons option (auto, shown or hidden).
 keys_pressed="${KEYS:-}"
 dragons="${DRAGONS:-auto}"
+# MOUSE: "x,y" in the center canvas's reference units, where the pointer rests for the pictures (a help shows there).
+mouse="${MOUSE:-}"
 # STILL (non-empty): MURET_SPIKE_STILL, the world painted black and no help banner, so only the interface can differ.
 still="${STILL:-}"
 start_x="${START_X:-133}"
@@ -84,6 +86,19 @@ run() { # mode (ported|rmlui), width, height, number
         xdotool keyup "$pressed"
         sleep 1.2
     done
+    if [ -n "$mouse" ]; then
+        # The center canvas (Render::ScreenLayout): s = min(W / 640, H / 480), the area centered.
+        read -r mouse_x mouse_y < <(python3 -c "
+import sys
+w, h = $width, $height
+x, y = (float(v) for v in '$mouse'.split(','))
+s = min(w / 640, h / 480)
+left = (w - round(640 * s)) // 2
+top = (h - round(480 * s)) // 2
+print(int(left + x * s), int(top + y * s))")
+        xdotool mousemove "$mouse_x" "$mouse_y"
+        sleep 1.5
+    fi
     grab "$out/$tag-a.png" "$width" "$height"
     sleep 1
     grab "$out/$tag-b.png" "$width" "$height"

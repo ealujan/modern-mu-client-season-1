@@ -179,8 +179,8 @@ int RunScenes(const App::Startup& startup, const App::SceneStartup& scenes, Plat
         startup.config.dataPath ? startup.config.dataPath->parent_path() / "Spike" : "Spike";
     if (const char* folder = std::getenv("MURET_SPIKE_DIR"))
         spikeAssets = folder;
-    const std::unique_ptr<App::Spike::RmlSpike> spike =
-        App::Spike::RmlSpike::FromEnvironment(window, textures, spikeAssets, log);
+    const std::unique_ptr<App::Spike::RmlSpike> spike = App::Spike::RmlSpike::FromEnvironment(
+        window, textures, App::FontFactory(startup.config, scenes.fonts), spikeAssets, log);
     const auto swap = [&window, &clock, &cost, &spike]
     {
         if (spike)

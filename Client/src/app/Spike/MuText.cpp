@@ -1,0 +1,243 @@
+#include "Spike/MuText.h"
+
+#include "Render/PackedColor.h"
+#include "Render/ScreenLayout.h"
+#include "Render/Text/FontSet.h"
+#include "Render/Text/TextStyle.h"
+#include "Render/TextureSlot.h"
+#include "Spike/MuImage.h"
+
+#include <RmlUi/Core/ElementInstancer.h>
+#include <RmlUi/Core/Factory.h>
+#include <RmlUi/Core/Mesh.h>
+#include <RmlUi/Core/RenderManager.h>
+
+#include <array>
+#include <cmath>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <string_view>
+#include <utility>
+
+namespace Client::App::Spike
+{
+namespace
+{
+SpikeText*& TextNow()
+{
+    static SpikeText* text = nullptr;
+    return text;
+}
+
+Render::Text::FontKind FontOf(const Rml::String& name)
+{
+    using Render::Text::FontKind;
+    if (name == "bold")
+        return FontKind::Bold;
+    if (name == "bigbold")
+        return FontKind::BigBold;
+    if (name == "other12")
+        return FontKind::OtherFace12;
+    if (name == "credits")
+        return FontKind::Credits;
+    return FontKind::Normal;
+}
+
+Render::PackedColor PackedOf(const Rml::String& hex, std::uint32_t otherwise)
+{
+    if (hex.empty())
+        return Render::PackedColor{otherwise};
+    return Render::PackedColor{static_cast<std::uint32_t>(std::strtoul(hex.c_str(), nullptr, 16))};
+}
+
+// "r g b a" in floats, as glColor4f takes them; a missing alpha is 1.
+Render::Color ColorOf(const Rml::String& text, Render::Color otherwise)
+{
+    if (text.empty())
+        return otherwise;
+    Render::Color color{};
+    std::sscanf(text.c_str(), "%f %f %f %f", &color.red, &color.green, &color.blue, &color.alpha);
+    return color;
+}
+
+Rml::String Exact(float value)
+{
+    std::array<char, 32> text{};
+    std::snprintf(text.data(), text.size(), "%.9g", static_cast<double>(value));
+    return Rml::String(text.data());
+}
+
+// The renderer's name for a command's texture and state (RmlGlRenderer::LoadTexture), with the vertex color as tint.
+Rml::String SourceOf(const Render::DrawCommand& command, const Render::Color& color)
+{
+    const char* mode =
+        command.blend == Render::BlendMode::Opaque
+            ? "opaque"
+            : (command.blend == Render::BlendMode::Additive ? "additive"
+                                                            : (command.alphaTest ? "alpha" : "alpha-notest"));
+    const Rml::String tint =
+        Exact(color.red) + "," + Exact(color.green) + "," + Exact(color.blue) + "," + Exact(color.alpha);
+    if (command.texture)
+        return "slot:" + std::to_string(command.texture->value) + ":" + mode + ":" + tint;
+    return Rml::String("color:") + mode + ":" + tint;
+}
+
+bool SameVertex(const Render::SpriteVertex& a, const Render::SpriteVertex& b)
+{
+    return a.x == b.x && a.y == b.y && a.u == b.u && a.v == b.v && a.color == b.color;
+}
+
+bool SameCommand(const Render::DrawCommand& a, const Render::DrawCommand& b)
+{
+    return a.texture == b.texture && a.blend == b.blend && a.alphaTest == b.alphaTest &&
+           a.firstVertex == b.firstVertex && a.vertexCount == b.vertexCount;
+}
+
+// The batch on the canvas the documents stand on, with the window's size.
+void BeginOnTheCanvas(Render::SpriteBatch& batch)
+{
+    const Render::CanvasTransform& canvas = Canvas();
+    batch.Begin(canvas.screen);
+    batch.SetCanvas(canvas);
+}
+} // namespace
+
+SpikeText::SpikeText(Render::Frame::RasterizerFactory fonts, Render::ITextureStore& store, Core::Log& log)
+    : m_fonts(std::move(fonts)), m_store(store), m_log(log)
+{
+}
+
+SpikeText::~SpikeText()
+{
+    m_cache.reset();
+}
+
+void SpikeText::Follow(Core::PixelSize screen)
+{
+    if (m_screen == screen)
+        return;
+    m_screen = screen;
+    auto opened = m_fonts(Render::ScreenLayout::For(screen));
+    if (!opened.HasValue())
+    {
+        m_log.Error("RmlUi spike: the fonts for {} x {} do not open: {}", screen.width, screen.height, opened.Error());
+        return;
+    }
+    std::unique_ptr<Render::Text::IGlyphRasterizer> next = std::move(opened).Value();
+    if (m_cache)
+        m_cache->ChangeRasterizer(*next);
+    else
+        m_cache = std::make_unique<Render::Text::TextCache>(*next, m_store, Render::FirstSpikeTextTextureSlot,
+                                                            Render::SpikeTextTextureSlotCount);
+    m_rasterizer = std::move(next);
+}
+
+Render::Text::TextCache* SpikeText::Cache()
+{
+    return m_cache.get();
+}
+
+Render::Text::TextExtent SpikeText::Measure(Render::Text::FontKind font, std::string_view text) const
+{
+    return m_cache ? m_cache->Measure(font, text) : Render::Text::TextExtent{};
+}
+
+void SetSpikeText(SpikeText* text)
+{
+    TextNow() = text;
+}
+
+SpikeText* SpikeTextNow()
+{
+    return TextNow();
+}
+
+void BatchGeometry::Render(Rml::Element& element, const Render::SpriteBatch& batch)
+{
+    Rml::RenderManager* render = element.GetRenderManager();
+    if (render == nullptr)
+        return;
+    const std::span<const Render::SpriteVertex> vertices = batch.Vertices();
+    const std::span<const Render::DrawCommand> commands = batch.Commands();
+    const bool same = vertices.size() == m_vertices.size() && commands.size() == m_commands.size() &&
+                      std::equal(vertices.begin(), vertices.end(), m_vertices.begin(), SameVertex) &&
+                      std::equal(commands.begin(), commands.end(), m_commands.begin(), SameCommand);
+    if (!same)
+    {
+        m_vertices.assign(vertices.begin(), vertices.end());
+        m_commands.assign(commands.begin(), commands.end());
+        m_pieces.clear();
+        const Rml::ColourbPremultiplied white(255, 255, 255, 255);
+        for (const Render::DrawCommand& command : m_commands)
+        {
+            if (command.vertexCount == 0)
+                continue;
+            // The batch's triangles as they are, in their order: the same fan the ported GL draw gets.
+            Rml::Mesh mesh;
+            for (std::size_t i = 0; i < command.vertexCount; ++i)
+            {
+                const Render::SpriteVertex& from = m_vertices[command.firstVertex + i];
+                mesh.vertices.push_back(Rml::Vertex{{from.x, from.y}, white, {from.u, from.v}});
+                mesh.indices.push_back(static_cast<int>(i));
+            }
+            const Render::Color& color = m_vertices[command.firstVertex].color;
+            Piece piece;
+            piece.texture = render->LoadTexture(SourceOf(command, color));
+            piece.geometry = render->MakeGeometry(std::move(mesh));
+            m_pieces.push_back(std::move(piece));
+        }
+    }
+    for (Piece& piece : m_pieces)
+        piece.geometry.Render(Rml::Vector2f(0.0f, 0.0f), piece.texture);
+}
+
+MuText::MuText(const Rml::String& name) : Rml::Element(name) {}
+
+void MuText::OnRender()
+{
+    SpikeText* text = SpikeTextNow();
+    if (text == nullptr || text->Cache() == nullptr)
+        return;
+    const Rml::String content = GetAttribute<Rml::String>("text", "");
+    const int x = static_cast<int>(std::lround(Reference(*this, Rml::PropertyId::Left)));
+    const int y = static_cast<int>(std::lround(Reference(*this, Rml::PropertyId::Top)));
+    const Render::Text::TextStyle style{
+        .font = FontOf(GetAttribute<Rml::String>("font", "normal")),
+        .colors =
+            Render::Text::TextColors{.text = PackedOf(GetAttribute<Rml::String>("text-color", ""), 0xffffffffU),
+                                     .background = PackedOf(GetAttribute<Rml::String>("background", ""), 0x00000000U)}};
+    BeginOnTheCanvas(m_batch);
+    if (GetAttribute<Rml::String>("mode", "alpha") == "alpha-notest")
+        m_batch.SetBlendWithoutAlphaTest();
+    else
+        m_batch.SetBlend(Render::BlendMode::Alpha);
+    m_batch.SetColor(ColorOf(GetAttribute<Rml::String>("tint", ""), Render::Color{}));
+    if (const auto drawn = text->Cache()->Draw(m_batch, x, y, content, style); !drawn.HasValue())
+        std::fprintf(stderr, "[rmlui-spike] mu-text: %s\n", drawn.Error().c_str());
+    m_geometry.Render(*this, m_batch);
+}
+
+MuRect::MuRect(const Rml::String& name) : Rml::Element(name) {}
+
+void MuRect::OnRender()
+{
+    BeginOnTheCanvas(m_batch);
+    const Rml::String mode = GetAttribute<Rml::String>("mode", "alpha");
+    m_batch.SetBlend(mode == "opaque" ? Render::BlendMode::Opaque
+                                      : (mode == "additive" ? Render::BlendMode::Additive : Render::BlendMode::Alpha));
+    m_batch.SetColor(ColorOf(GetAttribute<Rml::String>("color", ""), Render::Color{}));
+    m_batch.ColorQuad(Reference(*this, Rml::PropertyId::Left), Reference(*this, Rml::PropertyId::Top),
+                      Reference(*this, Rml::PropertyId::Width, false),
+                      Reference(*this, Rml::PropertyId::Height, false));
+    m_geometry.Render(*this, m_batch);
+}
+
+void RegisterMuText()
+{
+    static Rml::ElementInstancerGeneric<MuText> text;
+    static Rml::ElementInstancerGeneric<MuRect> rect;
+    Rml::Factory::RegisterElementInstancer("mu-text", &text);
+    Rml::Factory::RegisterElementInstancer("mu-rect", &rect);
+}
+} // namespace Client::App::Spike

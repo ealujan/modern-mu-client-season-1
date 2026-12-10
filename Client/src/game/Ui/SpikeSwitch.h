@@ -3,6 +3,7 @@
 #include "GameApi.h"
 
 #include <cstdint>
+#include <vector>
 #include <cstdlib>
 #include <string>
 #include <string_view>
@@ -23,6 +24,15 @@ struct SpikeSeen
 
 // The bottom bar's values as its ported drawing computes them (GameHud.cpp), for the RmlUi bar that draws in its place
 // with the same art, at the same points of the 2D (SpriteBatch::Mark). Filled each frame the switch "bar" is on.
+// A help box (0x554340) of the bar, recorded instead of drawn: its layer (the marker it draws at), its place and text.
+struct SpikeHelp
+{
+    std::uint8_t layer = 0;
+    int x = 0;
+    int y = 0;
+    std::string text;
+};
+
 struct SpikeBar
 {
     // 20. The bottom bar (0x5a9290): the dragons, before the three strips.
@@ -48,6 +58,8 @@ struct SpikeBar
     int life = 0;
     int mana = 0;
     int quickSlots[3] = {0, 0, 0};
+    // The helps of the frame, in drawing order (emptied at the bar's first marker).
+    std::vector<SpikeHelp> helps;
 };
 
 // The RmlUi layers of the bar, in drawing order: under (dragons and strips), middle (experience and AG), over (orbs,
@@ -55,6 +67,10 @@ struct SpikeBar
 inline constexpr std::uint8_t SpikeBarUnder = 1;
 inline constexpr std::uint8_t SpikeBarMiddle = 2;
 inline constexpr std::uint8_t SpikeBarOver = 3;
+// After the friends' icons: the commands and guild buttons pressed, and their helps.
+inline constexpr std::uint8_t SpikeBarButtons = 4;
+// After the skill icon: the numbers.
+inline constexpr std::uint8_t SpikeBarNumbers = 5;
 
 [[nodiscard]] GAME_API SpikeBar& SpikeBarNow();
 

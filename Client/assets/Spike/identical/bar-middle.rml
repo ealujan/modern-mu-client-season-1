@@ -13,5 +13,10 @@
          data-style-top="(473 - ag_height) + 'dp'" data-style-height="ag_height + 'dp'"
          data-attr-rect="'0 0 15 ' + ag_height"/>
     <div data-for="d : ag_digits" class="digit-place" style="top: 467dp;" data-style-left="d.left"><mu-img src="slot:1:alpha" class="digit" tint="1 0.95 0.75" data-attr-rect="d.u + ' 0 16 16'"/></div>
+    <div data-for="h : helps_middle">
+        <mu-rect data-for="r : h.rects" data-style-left="r.left" data-style-top="r.top" data-style-width="r.width"
+                 data-style-height="r.height" data-attr-color="r.color"></mu-rect>
+        <mu-text font="normal" mode="alpha-notest" data-style-left="h.x" data-style-top="h.y" data-attr-text="h.text"></mu-text>
+    </div>
 </body>
 </rml>

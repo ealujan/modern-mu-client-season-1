@@ -1,5 +1,7 @@
 #pragma once
 
+#include "Render/Frame/SceneText.h"
+
 #include <filesystem>
 #include <memory>
 
@@ -30,8 +32,11 @@ public:
     // nullptr if the variable is not set (or nothing could start: the reason goes to the log). `assets` is the folder
     // with identical/ (MURET_SPIKE_DIR, or Spike/ beside the data folder). `textures` is the scenes' table, whose
     // slots the documents name.
+    // `fonts` opens the client's own fonts for a layout: the documents' texts are rasterized with them, into the
+    // spike's own text slots of `textures`.
     [[nodiscard]] static std::unique_ptr<RmlSpike> FromEnvironment(Platform::Sdl::Window& window,
-                                                                   const Render::Gl::TextureTable& textures,
+                                                                   Render::Gl::TextureTable& textures,
+                                                                   Render::Frame::RasterizerFactory fonts,
                                                                    const std::filesystem::path& assets, Core::Log& log);
     ~RmlSpike();
     RmlSpike(const RmlSpike&) = delete;

@@ -11,7 +11,7 @@ body
     pointer-events: none;
 }
 
-mu-img, div
+mu-img, mu-rect, mu-text, div
 {
     position: absolute;
     display: block;

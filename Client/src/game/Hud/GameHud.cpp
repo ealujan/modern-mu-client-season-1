@@ -265,9 +265,50 @@ void DrawHudText(Frame& frame, int x, int y, std::string_view text, bool endingA
 }
 
 // 0x554340 leaves the text white on a transparent background (0x6c8e5c at −1 and 0x6c8e64 at 0).
+// Spike: the RmlUi bar's layer whose helps are being drawn (0: none, the help draws ported).
+std::uint8_t& SpikeHelpLayer()
+{
+    static std::uint8_t layer = 0;
+    return layer;
+}
+
+// Spike: while it lives, the bar's helps go to `layer` of the RmlUi bar.
+struct SpikeHelpsTo
+{
+    explicit SpikeHelpsTo(std::uint8_t layer) : before(SpikeHelpLayer())
+    {
+        if (Ui::SpikeShows("bar"))
+            SpikeHelpLayer() = layer;
+    }
+    ~SpikeHelpsTo()
+    {
+        SpikeHelpLayer() = before;
+    }
+    SpikeHelpsTo(const SpikeHelpsTo&) = delete;
+    SpikeHelpsTo& operator=(const SpikeHelpsTo&) = delete;
+    SpikeHelpsTo(SpikeHelpsTo&&) = delete;
+    SpikeHelpsTo& operator=(SpikeHelpsTo&&) = delete;
+
+    std::uint8_t before;
+};
+
 void DrawHelp(Frame& frame, int x, int y, std::string_view help)
 {
-    Ui::DrawHelp(frame.context.sprites, frame.context.text, x, y, help);
+    if (SpikeHelpLayer() != 0)
+    {
+        // Spike: the RmlUi bar draws it; the state Ui::DrawHelp leaves stays the same for what follows.
+        Ui::SpikeBarNow().helps.push_back(
+            Ui::SpikeHelp{.layer = SpikeHelpLayer(), .x = x, .y = y, .text = std::string(help)});
+        Render::SpriteBatch& sprites = frame.context.sprites;
+        const BlendMode before = sprites.Blend();
+        sprites.SetColor(Color{});
+        sprites.EnableTexture();
+        sprites.SetBlend(before);
+    }
+    else
+    {
+        Ui::DrawHelp(frame.context.sprites, frame.context.text, x, y, help);
+    }
     frame.context.hud.textColors = Render::Text::TextColors{.text = Render::PackedColor{0xffffffffu}};
 }
 
@@ -902,6 +943,7 @@ void DrawTheBottomBar(Frame& frame)
     {
         Ui::SpikeBarNow().dragons =
             BarDragonsShown(Render::ScreenLayout::For(sprites.PixelScreen()), frame.context.world.GameUi().barDragons);
+        Ui::SpikeBarNow().helps.clear();
         sprites.Mark(Ui::SpikeBarUnder);
         {
             const auto own = OwnAccess(frame);
@@ -930,6 +972,7 @@ void DrawTheBottomBar(Frame& frame)
 
 Core::Expected<void, std::string> DrawTheExperience(Frame& frame)
 {
+    const SpikeHelpsTo spikeHelps(Ui::SpikeBarMiddle);
     Render::SpriteBatch& sprites = frame.context.sprites;
     // Spike: the RmlUi bar's middle layer (the experience and the AG) draws here.
     const bool spike = Ui::SpikeShows("bar");
@@ -1010,6 +1053,7 @@ Core::Expected<void, std::string> DrawTheExperience(Frame& frame)
 
 Core::Expected<void, std::string> DrawTheAg(Frame& frame)
 {
+    const SpikeHelpsTo spikeHelps(Ui::SpikeBarMiddle);
     Render::SpriteBatch& sprites = frame.context.sprites;
     sprites.SetBlend(BlendMode::Alpha);
     std::uint16_t maximum = 1;
@@ -1485,6 +1529,7 @@ Core::Expected<void, std::string> HelpWithValues(Frame& frame, int x, int y, std
 
 Core::Expected<void, std::string> DrawTheOrbs(Frame& frame)
 {
+    const SpikeHelpsTo spikeHelps(Ui::SpikeBarOver);
     std::uint16_t maxLife = 0;
     std::uint16_t life = 0;
     std::uint16_t maxMana = 0;
@@ -1527,6 +1572,7 @@ Core::Expected<void, std::string> DrawTheOrbs(Frame& frame)
 // The party, character and inventory buttons: their help and, open, their pressed look.
 Core::Expected<void, std::string> DrawTheBarButtons(Frame& frame)
 {
+    const SpikeHelpsTo spikeHelps(Ui::SpikeBarOver);
     struct Button
     {
         int left = 0;
@@ -1562,6 +1608,7 @@ Core::Expected<void, std::string> DrawTheBarButtons(Frame& frame)
 // 0x5a9de6: 0x40a5b0, the commands button; and the guild's.
 Core::Expected<void, std::string> DrawTheCommandsAndGuildButtons(Frame& frame)
 {
+    const SpikeHelpsTo spikeHelps(Ui::SpikeBarButtons);
     Render::SpriteBatch& sprites = frame.context.sprites;
     if (MouseIn(frame, 6, 435, 59, 454))
     {
@@ -1644,8 +1691,9 @@ Core::Expected<void, std::string> DrawTheBarNumbers(Frame& frame)
 Core::Expected<void, std::string> DrawTheMainBar(Frame& frame)
 {
     Render::SpriteBatch& sprites = frame.context.sprites;
-    // Spike: the RmlUi bar's top layer (the orbs, the buttons pressed and the numbers) draws here; the helps, the
-    // friends' icons and the skill stay ported, after it.
+    // Spike: the RmlUi bar's top layers draw here (the orbs, the party, character and inventory buttons pressed and
+    // their helps), after the friends' icons (the commands and guild buttons and their helps) and after the skill
+    // icon (the numbers); the friends' icons and the skill stay ported, between them.
     if (Ui::SpikeShows("bar"))
         sprites.Mark(Ui::SpikeBarOver);
     sprites.SetBlend(BlendMode::Alpha);
@@ -1659,6 +1707,8 @@ Core::Expected<void, std::string> DrawTheMainBar(Frame& frame)
     // come out with the blend and color it leaves (P-C63). 0x5a9ddb: 0x4a5120, the friends and letters icons of the old
     // UI (CL9 milestone 10), with the world's window list.
     Ui::DrawTheFriendBarIcons(frame.context.world.OldWindows(), sprites);
+    if (Ui::SpikeShows("bar"))
+        sprites.Mark(Ui::SpikeBarButtons);
     if (auto buttons = DrawTheCommandsAndGuildButtons(frame); !buttons.HasValue())
         return buttons;
     {
@@ -1675,6 +1725,8 @@ Core::Expected<void, std::string> DrawTheMainBar(Frame& frame)
             }
         }
     }
+    if (Ui::SpikeShows("bar"))
+        sprites.Mark(Ui::SpikeBarNumbers);
     if (auto numbers = DrawTheBarNumbers(frame); !numbers.HasValue())
         return numbers;
     // 0x5aa980: 0x621a90, the pops of the 2D matrices, which MuRet sets up per pass.
