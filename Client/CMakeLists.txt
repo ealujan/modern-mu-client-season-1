@@ -147,6 +147,8 @@ mu_add_library(OpenGL SOURCES ${opengl_sources} HEADERS ${opengl_headers} LINK E
 # comes from its caller, so it links neither Platform nor OpenGL. Its tests are in tests/render_gpu/.
 file(GLOB_RECURSE gpu_sources CONFIGURE_DEPENDS "${engine_dir}/Render/Gpu/*.cpp")
 file(GLOB_RECURSE gpu_headers CONFIGURE_DEPENDS "${engine_dir}/Render/Gpu/*.h")
+# The generated blobs are not an interface: only GpuShaders.cpp includes them, and they would not compile as a header set.
+list(FILTER gpu_headers EXCLUDE REGEX "/GpuShaderBlobs\\.h$")
 mu_add_library(Gpu SOURCES ${gpu_sources} HEADERS ${gpu_headers} LINK Engine SDL3::Headers)
 target_link_libraries(Gpu PRIVATE SDL3::SDL3)
 if(MURET_COMPILE_SHADERS)
