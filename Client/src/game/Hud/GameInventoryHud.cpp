@@ -52,6 +52,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <cstdio>
 #include <format>
 #include <span>
 #include <string>
@@ -131,8 +132,8 @@ void SelectFont(Ui::GameHudContext& context, Render::Text::FontKind font)
 // 0x554180(x, y, text, 0, 0, 0): mode 1 with no limit, from x, with whatever font and colors are set.
 void DrawText(Ui::GameHudContext& context, int x, int y, std::string_view text)
 {
-    context.text.Draw(x, y, text,
-                      Render::Text::TextStyle{.font = context.hud.dcFont, .colors = context.hud.textColors});
+    // Spike: the shared primitive draws the same and records the text while a window is recorded.
+    Ui::WindowDrawing::DrawTextWithoutMeasure(context, x, y, text);
 }
 
 // 0x554180(x, y, text, width, 1, p6) → 0x467060 with mode 2: a box of `boxPixels` pixels starting at _ftol(x · rx),
@@ -140,11 +141,8 @@ void DrawText(Ui::GameHudContext& context, int x, int y, std::string_view text)
 // colors are set (Render::Text::CenterInBox).
 void DrawTextCenteredInBox(Ui::GameHudContext& context, int x, int y, std::string_view text, int boxPixels)
 {
-    const Render::Text::CenteredInBox placed =
-        Render::Text::CenterInBox(context.text, context.hud.dcFont, text, boxPixels);
-    context.text.DrawColumns(x, y, text,
-                             Render::Text::TextStyle{.font = context.hud.dcFont, .colors = context.hud.textColors},
-                             -placed.textColumn, placed.width);
+    // Spike: the shared primitive draws the same (nothing at all for an empty text in no box) and records it.
+    Ui::WindowDrawing::DrawInBoxWithoutMeasure(context, x, y, text, boxPixels);
 }
 
 // 0x623690(x, y, text): centered at x, with whatever font and colors are set.
@@ -989,21 +987,26 @@ Core::Expected<void, std::string> TradeHelp(Ui::GameHudContext& context, float x
     auto text = TextOf(context, help, where);
     if (!text.HasValue())
         return Core::Unexpected(text.Error());
+    Ui::SpikeName(where == "0x5f3eb0" ? "money_help" : (where == "0x5f3fd5" ? "ok_help" : "close_help"));
     DrawText(context, Truncate(static_cast<double>(x)), Truncate(static_cast<double>(y)) - HelpAbove, text.Value());
     return {};
 }
 
 // 0x5f40cd..0x5f428b: the zen box with "Zen" and the amount in thousands, colored by how much it is.
-Core::Expected<void, std::string> DrawTradeMoney(Ui::GameHudContext& context, float x, float y, std::uint32_t zen)
+Core::Expected<void, std::string> DrawTradeMoney(Ui::GameHudContext& context, float x, float y, std::uint32_t zen,
+                                                std::string_view whose)
 {
+    Ui::SpikeName(std::format("{}_zen_back", whose));
     Quad(context.sprites, MoneyBoxSlot, x, y, 113.0f, 18.0f, 0.8828125f, 0.5625f);
     const std::int32_t textY = Truncate(static_cast<double>(y)) + 2;
     const std::int32_t textX = Truncate(static_cast<double>(x));
     auto label = TextOf(context, ZenText, "0x5f415d");
     if (!label.HasValue())
         return Core::Unexpected(label.Error());
+    Ui::SpikeName(std::format("{}_zen_label", whose));
     DrawText(context, textX - 30, textY, label.Value());
     context.hud.textColors.text = Ui::ZenColor(zen);
+    Ui::SpikeName(std::format("{}_zen_amount", whose));
     DrawText(context, textX + 10, textY, Ui::FormatZen(zen));
     return {};
 }
@@ -1044,9 +1047,11 @@ Core::Expected<void, std::string> DrawTheOthersGuild(Ui::GameHudContext& context
         auto slot = context.guildMarks->Upload(guild, static_cast<std::int32_t>(index), false);
         if (!slot.HasValue())
             return Core::Unexpected(std::move(slot).Error());
+        Ui::SpikeName("other_mark");
         Quad(context.sprites, slot.Value().value, F32(static_cast<double>(x) - static_cast<double>(MarkLeft)),
              F32(static_cast<double>(y) + static_cast<double>(MarkTop)), MarkSize, MarkSize, 1.0f, 1.0f);
         const auto end = std::ranges::find(entry.guildName, '\0');
+        Ui::SpikeName("other_guild");
         DrawText(context, x, y + NameTop,
                  std::string_view(entry.guildName.data(), static_cast<std::size_t>(end - entry.guildName.begin())));
     }
@@ -1069,6 +1074,7 @@ Core::Expected<void, std::string> DrawTheTradeButtons(Ui::GameHudContext& contex
     // 0x5f3d04..0x5f3d9e: the other's OK, red while 0x78abac4 is above 0.
     const Color okColor = trade.field78abac4 > 0 ? Color{1.0f, 0.0f, 0.0f, 1.0f} : White;
     sprites.SetColor(okColor);
+    Ui::SpikeName("other_ok");
     TradeQuad(sprites, trade.otherOk == 0 ? OkOffSlot : OkOnSlot, TradePlace(x, OtherOkLeft),
               TradePlace(y, OtherOkTop));
     sprites.SetColor(White);
@@ -1077,9 +1083,11 @@ Core::Expected<void, std::string> DrawTheTradeButtons(Ui::GameHudContext& contex
         TextColors{.text = Render::PackedColor{0xffffffffu}, .background = Render::PackedColor{0xff000000u}};
     const float footY = TradePlace(y, FootTop);
     const float moneyX = TradePlace(x, MoneyButtonLeft);
+    Ui::SpikeName("money");
     TradeQuad(sprites, MoneySlot, moneyX, footY);
     if (Ui::WindowDrawing::MouseInSquare(context, moneyX, footY, ButtonSize))
     {
+        Ui::SpikeName("money_pressed");
         if (context.leftDown)
             TradeQuad(sprites, MoneyPressedSlot, moneyX, footY);
         if (auto help = TradeHelp(context, moneyX, footY, TradeMoneyHelpText, "0x5f3eb0"); !help.HasValue())
@@ -1088,6 +1096,7 @@ Core::Expected<void, std::string> DrawTheTradeButtons(Ui::GameHudContext& contex
     // 0x5f3ed3..0x5f3ff4: the own OK, red while it waits (0x78abac8), and its help.
     const float okX = TradePlace(x, OwnOkLeft);
     sprites.SetColor(trade.okWait > 0 ? Color{1.0f, 0.0f, 0.0f, 1.0f} : White);
+    Ui::SpikeName("own_ok");
     TradeQuad(sprites, trade.ownOk == 0 ? OkOffSlot : OkOnSlot, okX, footY);
     sprites.SetColor(White);
     if (Ui::WindowDrawing::MouseInSquare(context, okX, footY, ButtonSize))
@@ -1097,6 +1106,7 @@ Core::Expected<void, std::string> DrawTheTradeButtons(Ui::GameHudContext& contex
     }
     // 0x5f3ff8..0x5f40c9: close and its help.
     const float closeX = TradePlace(x, CloseLeft);
+    Ui::SpikeName("close");
     TradeQuad(sprites, CloseSlot, closeX, footY);
     if (Ui::WindowDrawing::MouseInSquare(context, closeX, footY, ButtonSize))
     {
@@ -1115,11 +1125,11 @@ Core::Expected<void, std::string> DrawTheTradeMoneys(Ui::GameHudContext& context
         TextColors{.text = Render::PackedColor{0xff96dcffu}, .background = Render::PackedColor{0x80282828u}};
     const float moneyBoxX = TradePlace(x, MoneyBoxLeft);
     SelectFont(context, FontKind::Bold);
-    if (auto other = DrawTradeMoney(context, moneyBoxX, TradePlace(y, OtherMoneyTop), trade.otherMoney);
+    if (auto other = DrawTradeMoney(context, moneyBoxX, TradePlace(y, OtherMoneyTop), trade.otherMoney, "other");
         !other.HasValue())
         return other;
     hud.textColors.text = Render::PackedColor{0xff96dcffu};
-    if (auto own = DrawTradeMoney(context, moneyBoxX, TradePlace(y, OwnMoneyTop), trade.ownMoney); !own.HasValue())
+    if (auto own = DrawTradeMoney(context, moneyBoxX, TradePlace(y, OwnMoneyTop), trade.ownMoney, "own"); !own.HasValue())
         return own;
     return {};
 }
@@ -1131,10 +1141,26 @@ void DrawTheOthersNameAndArrow(Ui::GameHudContext& context, std::int32_t x, std:
     context.hud.textColors =
         TextColors{.text = Render::PackedColor{0xffffe6d2u}, .background = Render::PackedColor{0x80282828u}};
     SelectFont(context, FontKind::BigBold);
+    Ui::SpikeName("other_name");
     DrawText(context, x + 0x14, y + 0x2d, NameUntilZero(context.world.Trade().otherName));
     // 0x5f4489..0x5f4505: the arrow that bobs next to the other's OK.
     sprites.SetColor(ArrowColor);
     const double bob = Math::RoundedSin(static_cast<double>(context.worldClock) * static_cast<double>(ArrowBob));
+    if (Ui::SpikeWindow* window = Ui::SpikeRecording(); window != nullptr)
+    {
+        // Spike: the bobbing arrow's top, from the window's, as every bit of its float.
+        const Color tint = sprites.CurrentColor();
+        window->quads.push_back(Ui::SpikeQuad{.field = "arrow",
+                                              .slot = ArrowSlot,
+                                              .blend = static_cast<std::uint8_t>(sprites.Blend()),
+                                              .tint = {tint.red, tint.green, tint.blue, tint.alpha}});
+        std::array<char, 48> top{};
+        std::snprintf(top.data(), top.size(), "%.9gdp",
+                      static_cast<double>(F32(bob + static_cast<double>(y + ArrowTop))) - static_cast<double>(y));
+        Ui::SpikeValue("arrow_top", top.data());
+        sprites.SetColor(White);
+        return;
+    }
     sprites.Quad(Render::OriginalQuad{.slot = Render::TextureSlot{ArrowSlot},
                                       .x = TradePlace(x, OtherOkLeft),
                                       .y = F32(bob + static_cast<double>(y + ArrowTop)),
@@ -1163,7 +1189,9 @@ Core::Expected<void, std::string> DrawTheOthersLevel(Ui::GameHudContext& context
     auto levelLabel = TextOf(context, TradeLevelText, "0x5f45a8");
     if (!levelLabel.HasValue())
         return Core::Unexpected(levelLabel.Error());
+    Ui::SpikeName("level_label");
     DrawText(context, x + 0x8c, y + 0x2d, levelLabel.Value());
+    Ui::SpikeName("level");
     DrawText(context, x + 0x8c, y + 0x37, level);
     return {};
 }
@@ -1175,6 +1203,7 @@ Core::Expected<void, std::string> DrawTheTradeFoot(Ui::GameHudContext& context, 
     hud.textColors.text = Render::PackedColor{0xffffe6d2u};
     SelectFont(context, FontKind::Bold);
     const Kernel::ActorState& hero = context.world.Hero();
+    Ui::SpikeName("hero_name");
     DrawText(context, x + 0x14, y + 0xfa, Actors::HeroNameOf(hero));
     // 0x5f4623..0x5f470b: the pulsing warning and the three lines.
     hud.textColors.text = WarningPulseColor(context.worldClock);
@@ -1186,6 +1215,7 @@ Core::Expected<void, std::string> DrawTheTradeFoot(Ui::GameHudContext& context, 
         auto line = TextOf(context, text, where);
         if (!line.HasValue())
             return Core::Unexpected(line.Error());
+        Ui::SpikeName(text == TradeWarningText ? std::string("warning") : std::format("line{}", text - TradeFirstLineText));
         DrawText(context, x + left, y + top, line.Value());
         hud.textColors.text = Render::PackedColor{0xff96dcffu};
     }
@@ -1205,8 +1235,10 @@ Core::Expected<void, std::string> DrawTheTradeWindow(Ui::GameHudContext& context
     hud.tradeY = TradeWindowY;
     const std::int32_t x = hud.tradeX;
     const std::int32_t y = hud.tradeY;
+    const Ui::WindowDrawing::SpikeScope spike(sprites, "trade", Ui::SpikeTradeLayer, x, y);
     // 0x5f3b78: 0x5ee220(x, y, 1), the trade's background and line.
     Ui::WindowDrawing::DrawTheWindowBack(sprites, x, y);
+    Ui::SpikeName("line");
     Quad(sprites, TradingLineSlot, static_cast<float>(x),
          F32(static_cast<double>(static_cast<float>(y)) + TradingLineTop), 190.0f, 10.0f, 0.7421875f, 0.625f);
     // 0x5f3b7d..0x5f3bda: the two grids' backgrounds (0x5e3660).
@@ -1224,6 +1256,7 @@ Core::Expected<void, std::string> DrawTheTradeWindow(Ui::GameHudContext& context
     auto title = TextOf(context, TradeTitleText, "0x5f3cf8");
     if (!title.HasValue())
         return Core::Unexpected(title.Error());
+    Ui::SpikeName("title");
     Ui::WindowDrawing::DrawTitle(context, x + 0x23, y + 0xc, title.Value());
     if (auto buttons = DrawTheTradeButtons(context, x, y); !buttons.HasValue())
         return buttons;

@@ -530,6 +530,16 @@ constexpr std::array<std::string_view, 5> VaultLines{"title", "zen_label", "zen_
 constexpr std::array<std::string_view, 8> VaultQuads{"zen_back", "button0",  "button1",  "button2",
                                                      "pressed0", "pressed1", "pressed2", "lock_keypad"};
 
+// The trade window's (0x5f3b40) names.
+constexpr std::array<std::string_view, 17> TradeLines{
+    "title",     "other_guild", "other_name", "level_label",     "level",          "hero_name",
+    "warning",   "line0",       "line1",      "line2",           "money_help",     "ok_help",
+    "close_help", "other_zen_label", "other_zen_amount", "own_zen_label", "own_zen_amount"};
+constexpr std::array<std::string_view, 10> TradeQuads{"line",          "other_mark", "other_ok", "money",
+                                                      "money_pressed", "own_ok",     "close",    "other_zen_back",
+                                                      "own_zen_back",  "arrow"};
+constexpr std::array<std::string_view, 1> TradeValues{"arrow_top"};
+
 // The pieces the spike can draw, each its own documents and data model.
 enum class Piece : std::uint8_t
 {
@@ -551,7 +561,7 @@ struct LayerSpec
     std::span<const std::string_view> values{};
 };
 
-constexpr std::array<LayerSpec, 12> Layers{{
+constexpr std::array<LayerSpec, 13> Layers{{
     {"bar-under", Piece::Bar, Render::Canvas::Center},
     {"bar-middle", Piece::Bar, Render::Canvas::Center},
     {"bar-over", Piece::Bar, Render::Canvas::Center},
@@ -564,7 +574,9 @@ constexpr std::array<LayerSpec, 12> Layers{{
     {"guild", Piece::Window, Render::Canvas::Right, GuildLines, GuildQuads},
     {"shop", Piece::Window, Render::Canvas::Right, ShopLines, ShopQuads},
     {"vault", Piece::Window, Render::Canvas::Right, VaultLines, VaultQuads},
+    {"trade", Piece::Window, Render::Canvas::Right, TradeLines, TradeQuads, TradeValues},
 }};
+static_assert(Layers[Ui::SpikeTradeLayer - 1].document == "trade", "the trade draws at its marker");
 static_assert(Layers[Ui::SpikeShopLayer - 1].document == "shop", "the shop draws at its marker");
 static_assert(Layers[Ui::SpikeVaultLayer - 1].document == "vault", "the vault draws at its marker");
 static_assert(Layers[Ui::SpikeGuildLayer - 1].document == "guild", "the guild draws at its marker");
