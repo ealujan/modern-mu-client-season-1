@@ -250,6 +250,19 @@ TEST_F(GpuFrameTargetTest, ClearsToTheBackground)
     EXPECT_EQ(ReadCells(2, 2), Cells(4, Rgb{51, 102, 153}));
 }
 
+TEST_F(GpuFrameTargetTest, ClearsToTheNewBackgroundOfTheNextFrame)
+{
+    m_target->SetBackground({0.2f, 0.4f, 0.6f});
+    m_target->BeginFrame(FrameClock);
+    m_target->Present();
+
+    m_target->SetBackground({0.6f, 0.4f, 0.2f});
+    m_target->BeginFrame(FrameClock);
+    m_target->Present();
+
+    EXPECT_EQ(ReadCells(2, 2), Cells(4, Rgb{153, 102, 51}));
+}
+
 // GlSpriteRendererTest.AdditiveAddsAndAlphaBlends, and the opaque blend: blue at alpha 0.2 covers the red as it is.
 TEST_F(GpuFrameTargetTest, DrawsASpriteInEachBlend)
 {
