@@ -3,7 +3,6 @@
 #include "App/SceneStartup.h"
 #include "App/Startup.h"
 #include "CrashReports/CrashpadReporter.h"
-#include "Core/IClock.h"
 #include "Core/Log.h"
 #include "Core/ILogSink.h"
 #include "Core/StderrSink.h"
@@ -19,13 +18,10 @@
 #include "Platform/Sdl/Window.h"
 #include "Render/IRenderBackend.h"
 
-#include <cstdio>
 #include <cstddef>
 #include <cstdlib>
-#include <memory>
 #include <optional>
 #include <span>
-#include <string>
 #include <string_view>
 #include <utility>
 
@@ -48,25 +44,6 @@ namespace Platform = Client::Platform;
 #error "MU_VERSION la define el CMake de Main"
 #endif
 constexpr std::string_view Version = MU_VERSION;
-
-// The graphics API behind the window, and the start lines on stdout; nullptr if it did not open. Declared after the
-// window, it closes first.
-std::unique_ptr<Client::Render::IRenderBackend>
-OpenAndDescribe(const App::ClientConfig& config, Platform::Sdl::Window& window, Core::IClock& clock, Core::Log& log)
-{
-    auto backend = Client::Main::OpenRenderBackend(config, window, clock, log);
-    if (!backend)
-    {
-        return nullptr;
-    }
-    std::printf("MuRet Client\n");
-    for (const std::string& line : backend->Describe())
-    {
-        std::printf("%s\n", line.c_str());
-    }
-    std::fflush(stdout);
-    return backend;
-}
 } // namespace
 
 // With SDL_main.h, on Windows SDL provides the real main and calls this one (which becomes SDL_main) with the
@@ -112,23 +89,20 @@ int main(int argc, char* argv[])
     {
         return EXIT_FAILURE;
     }
-    // 0x4b90a0, 0x4b8ff0, 0x4b8e10: the options, the video mode, the window and its GL context.
-    const std::unique_ptr<Client::Main::GameWindow> window = Client::Main::GameWindow::Open(startup->config, log);
-    if (!window)
-    {
-        return EXIT_FAILURE;
-    }
+    // 0x4b90a0, 0x4b8ff0, 0x4b8e10: the options, the video mode, the window and its backend (the graphics API behind
+    // it). The backend closes before the window.
     Platform::Sdl::SdlClock clock;
-    const std::unique_ptr<Client::Render::IRenderBackend> backend =
-        OpenAndDescribe(startup->config, window->Window(), clock, log);
-    if (!backend)
+    const std::optional<Client::Main::Graphics> graphics = Client::Main::OpenGraphics(startup->config, clock, log);
+    if (!graphics)
     {
         return EXIT_FAILURE;
     }
+    Platform::Sdl::Window& window = graphics->window->Window();
+    Client::Render::IRenderBackend& backend = *graphics->backend;
     // The loop and its frame (0x63945d, 0x637700): the game with a data folder, the CL3.2 test scene without it.
     if (scenes)
     {
-        return Client::Main::RunScenes(*startup, *scenes, window->Window(), *backend, clock, log, crashReports.get());
+        return Client::Main::RunScenes(*startup, *scenes, window, backend, clock, log, crashReports.get());
     }
-    return Client::Main::RunTheTestScene(*startup, window->Window(), *backend, clock, log);
+    return Client::Main::RunTheTestScene(*startup, window, backend, clock, log);
 }

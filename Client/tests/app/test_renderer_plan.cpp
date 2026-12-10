@@ -4,26 +4,26 @@
 
 #include <gtest/gtest.h>
 
-#include <string>
+#include <vector>
 
-// What renders for each renderer the player can ask for: until the GPU backend draws, OpenGL.
+// The backends to try, in order, for each renderer the player can ask for.
 namespace
 {
 using Client::App::PlanTheRenderer;
 using Client::Render::RendererKind;
-using Client::Render::RendererKindName;
 
-TEST(RendererPlanTest, RunsOpenGlUntilTheGpuBackendDraws)
+TEST(RendererPlanTest, OpenGlTriesOnlyOpenGl)
 {
-    for (const RendererKind asked : {RendererKind::Gpu, RendererKind::Auto})
-    {
-        const auto plan = PlanTheRenderer(asked);
-        EXPECT_EQ(plan.runs, RendererKind::OpenGl);
-        EXPECT_NE(plan.note.find(std::string(RendererKindName(asked))), std::string::npos) << plan.note;
-    }
+    EXPECT_EQ(PlanTheRenderer(RendererKind::OpenGl).tries, std::vector{RendererKind::OpenGl});
+}
 
-    const auto opengl = PlanTheRenderer(RendererKind::OpenGl);
-    EXPECT_EQ(opengl.runs, RendererKind::OpenGl);
-    EXPECT_TRUE(opengl.note.empty());
+TEST(RendererPlanTest, GpuTriesOnlyTheGpu)
+{
+    EXPECT_EQ(PlanTheRenderer(RendererKind::Gpu).tries, std::vector{RendererKind::Gpu});
+}
+
+TEST(RendererPlanTest, AutoTriesTheGpuThenOpenGl)
+{
+    EXPECT_EQ(PlanTheRenderer(RendererKind::Auto).tries, (std::vector{RendererKind::Gpu, RendererKind::OpenGl}));
 }
 } // namespace
