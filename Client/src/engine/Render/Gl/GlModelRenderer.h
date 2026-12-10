@@ -9,6 +9,7 @@
 #include "Render/Gl/GlTexture.h"
 #include "Render/Gl/TextureTable.h"
 #include "Render/ModelBatch.h"
+#include "Render/ModelDrawSwitches.h"
 #include "Render/ModelFog.h"
 
 #include <cstdint>
@@ -51,14 +52,14 @@ private:
 
     // 0x620db0's state for `batch`'s pass, with its vertices uploaded.
     void BeginPass(const ModelBatch& batch) const;
-    void SetDrawState(const ModelDrawState& state) const;
+    void SetDrawState(ModelBlend blend, const ModelDrawSwitches& switches) const;
     void SetBlend(ModelBlend blend) const;
     void SetOperation(const ModelDrawState& state, ModelStateOperation operation) const;
     void SetViewProjection(const ModelBatch& batch, ModelCoordinateSpace space) const;
     // Not part of the material: they come with each command.
-    void SetTextureEnvAndFog(const ModelDrawCommand& command) const;
+    void SetTextureEnvAndFog(const ModelDrawSwitches& switches, const std::optional<ModelFog>& fog) const;
     const GlTexture* FindTheTexture(const ModelDrawState& state, const TextureTable& textures, Core::Log& log);
-    void BindTheTexture(const ModelDrawState& state, const GlTexture* texture) const;
+    void BindTheTexture(bool texture2d, const GlTexture* texture) const;
     void SetFog(const std::optional<ModelFog>& fog) const;
 
     const Platform::Sdl::GlFunctions* m_gl;
