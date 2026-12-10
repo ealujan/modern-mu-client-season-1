@@ -3,6 +3,7 @@
 #include "Core/Expected.h"
 #include "Ui/ChatLog.h"
 #include "Ui/MessageArea.h"
+#include "Ui/SpikeSwitch.h"
 #include "Audio/SoundId.h"
 
 #include <cstdint>
@@ -24,6 +25,9 @@ Core::Expected<std::optional<Audio::SoundId>, std::string> AddMessage(const Mess
 
 Core::Expected<std::optional<Audio::SoundId>, std::string> StepTheMessageClock(const MessageSink& sink)
 {
+    // Spike: the lines do not age in STILL captures, so two runs draw them at the same height.
+    if (SpikeStill())
+        return std::optional<Audio::SoundId>{};
     const bool expired = sink.area.clock < 1;
     --sink.area.clock;
     if (!expired)

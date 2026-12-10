@@ -61,6 +61,10 @@ void OrderedColorQuad(Render::SpriteBatch& sprites, float x, float y, float widt
 [[nodiscard]] bool RecordTheOrderedColumns(Render::SpriteBatch& sprites, const Render::Text::TextStyle& style,
                                            std::int32_t pixelX, std::int32_t pixelY, std::string_view text,
                                            std::int32_t firstColumn, std::int32_t columns);
+// A text as ITextDrawer::DrawColumns draws it (`columns` columns from `firstColumn`, at (x, y) of 640 × 480).
+[[nodiscard]] bool RecordTheOrderedTextColumns(Render::SpriteBatch& sprites, const Render::Text::TextStyle& style,
+                                               std::int32_t x, std::int32_t y, std::string_view text,
+                                               std::int32_t firstColumn, std::int32_t columns);
 // A bubble's line as ITextDrawer::DrawBoxed draws it (at pixels, in `box`).
 [[nodiscard]] bool RecordTheOrderedBoxed(Render::SpriteBatch& sprites, const Render::Text::TextStyle& style,
                                          std::int32_t pixelX, std::int32_t pixelY, std::string_view text,

@@ -548,16 +548,19 @@ Core::Expected<void, std::string> DrawThePartyLife(Ui::GameHudContext& context)
             Ui::WindowDrawing::DrawText(context, x, y - LifeTextAbove, std::format("HP : {}0%", slot.tenths));
         sprites.SetBlend(BlendMode::Alpha);
         sprites.SetColor(LifeShadow);
-        sprites.ColorQuad(static_cast<float>(x + 1), static_cast<float>(y + 1), LifeWidth, LifeHeight);
+        Ui::WindowDrawing::OrderedColorQuad(sprites, static_cast<float>(x + 1), static_cast<float>(y + 1), LifeWidth,
+                                            LifeHeight);
         sprites.SetBlend(BlendMode::Additive);
         sprites.SetColor(LifeEdge);
-        sprites.ColorQuad(static_cast<float>(x), static_cast<float>(y), LifeWidth, LifeHeight);
+        Ui::WindowDrawing::OrderedColorQuad(sprites, static_cast<float>(x), static_cast<float>(y), LifeWidth,
+                                            LifeHeight);
         sprites.SetColor(LifeBack);
-        sprites.ColorQuad(static_cast<float>(x + 2), static_cast<float>(y + 2), LifeInnerWidth, LifeInnerHeight);
+        Ui::WindowDrawing::OrderedColorQuad(sprites, static_cast<float>(x + 2), static_cast<float>(y + 2),
+                                            LifeInnerWidth, LifeInnerHeight);
         sprites.SetColor(LifeTenth);
         for (std::int32_t tenth = 0; tenth < TenthsOf(slot); ++tenth)
-            sprites.ColorQuad(static_cast<float>(x + tenth * TenthStep + 2), static_cast<float>(y + 2), TenthWidth,
-                              TenthHeight);
+            Ui::WindowDrawing::OrderedColorQuad(sprites, static_cast<float>(x + tenth * TenthStep + 2),
+                                                static_cast<float>(y + 2), TenthWidth, TenthHeight);
         sprites.SetBlend(BlendMode::Opaque);
     }
     // 0x5a8c81..0x5a8c95.

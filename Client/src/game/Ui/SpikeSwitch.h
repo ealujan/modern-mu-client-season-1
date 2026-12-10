@@ -156,6 +156,8 @@ inline constexpr std::uint8_t SpikeClipped = 4;
 inline constexpr std::uint8_t SpikeAtPixels = 5;
 // A bubble's line as ITextDrawer::DrawBoxed draws it (SpikeLine::shape).
 inline constexpr std::uint8_t SpikeBoxed = 6;
+// A text as ITextDrawer::DrawColumns draws it: from (x, y), `box` columns from column `first` (below 0, background).
+inline constexpr std::uint8_t SpikeColumns = 7;
 
 // The character window (0x5ee2e0) as its ported drawing computes it (GameCharacterHud.cpp), for the RmlUi window at its
 // point of the 2D (marker SpikeCharacterLayer). Filled each frame the switch "character" is on and the window is open.
@@ -269,6 +271,11 @@ inline constexpr std::uint8_t SpikeChatLogLayer = 33;
 inline constexpr std::uint8_t SpikeChatInputLayer = 34;
 inline constexpr std::uint8_t SpikeWorldLabelsLayer = 35;
 inline constexpr std::uint8_t SpikeHeroWarningsLayer = 36;
+inline constexpr std::uint8_t SpikePartyLifeLayer = 37;
+inline constexpr std::uint8_t SpikeHealthBarsLayer = 38;
+inline constexpr std::uint8_t SpikeTooltipsLeftLayer = 39;
+inline constexpr std::uint8_t SpikeTooltipsCenterLayer = 40;
+inline constexpr std::uint8_t SpikeTooltipsRightLayer = 41;
 
 [[nodiscard]] GAME_API SpikeWindow& SpikeWindowNow(std::uint8_t layer);
 // The window being recorded, or none; and the name the next recorded text or picture takes (Ui::SpikeName).

@@ -257,6 +257,18 @@ bool RecordTheOrderedColumns(Render::SpriteBatch& sprites, const Render::Text::T
     return true;
 }
 
+bool RecordTheOrderedTextColumns(Render::SpriteBatch& sprites, const Render::Text::TextStyle& style, std::int32_t x,
+                                 std::int32_t y, std::string_view text, std::int32_t firstColumn, std::int32_t columns)
+{
+    if (!Ui::SpikeOrdered())
+        return false;
+    Ui::SpikePlace(x, y, Ui::SpikeColumns, columns);
+    Ui::SpikePlacementNow().first = firstColumn;
+    static_cast<void>(RecordLine(sprites, style.font, style.colors, text));
+    Ui::SpikePlacementNow() = Ui::SpikePlacement{};
+    return true;
+}
+
 bool RecordTheOrderedBoxed(Render::SpriteBatch& sprites, const Render::Text::TextStyle& style, std::int32_t pixelX,
                            std::int32_t pixelY, std::string_view text, const Render::Text::BoxShape& box, bool clampY)
 {

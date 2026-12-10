@@ -27,6 +27,8 @@
 #include "Kernel/WorldState.h"
 #include "Ui/GameText.h"
 #include "Ui/GameUiState.h"
+#include "Ui/GameWindowDrawing.h"
+#include "Ui/SpikeSwitch.h"
 #include "Ui/PanelRegistry.h"
 #include "Ui/UiCanvas.h"
 #include "Crt/SprintfFormat.h"
@@ -205,17 +207,23 @@ double DrawLine(Ui::GameHudContext& context, std::int32_t x, std::int32_t y, std
     const Core::PixelSize screen = context.sprites.Screen();
     const Render::Text::TextExtent extent = context.text.Measure(context.hud.dcFont, text);
     const Render::Text::TextStyle style{.font = context.hud.dcFont, .colors = context.hud.textColors};
+    // Spike: in an ordered RmlUi window (the tooltips), one of its pieces.
+    const auto columns = [&](std::int32_t first, std::int32_t count)
+    {
+        if (!Ui::WindowDrawing::RecordTheOrderedTextColumns(context.sprites, style, x, y, text, first, count))
+            context.text.DrawColumns(x, y, text, style, first, count);
+    };
     if (mode == LeftAlignedMode)
     {
-        context.text.DrawColumns(x, y, text, style, 0, boxPixels);
+        columns(0, boxPixels);
     }
     else if (mode == CenteredMode)
     {
         const Render::Text::CenteredInBox placed = Render::Text::CenterInBox(boxPixels, extent.width);
-        context.text.DrawColumns(x, y, text, style, -placed.textColumn, placed.width);
+        columns(-placed.textColumn, placed.width);
     }
     else
-        context.text.DrawColumns(x, y, text, style, extent.width - boxPixels, boxPixels);
+        columns(extent.width - boxPixels, boxPixels);
     const double rows = static_cast<double>(extent.height) / static_cast<double>(Render::RatioY(screen));
     return !text.empty() && text.front() == '\n' ? rows / 2.0 : rows;
 }
@@ -409,14 +417,18 @@ void DrawTheFrame(Render::SpriteBatch& sprites, const TooltipFrame& frame)
     const auto top = static_cast<float>(static_cast<double>(frame.top) - 1.0);
     const auto edge = static_cast<float>(static_cast<double>(frame.left) - 1.0);
     const auto tall = static_cast<float>(static_cast<double>(frame.height) + 1.0);
-    sprites.ColorQuad(edge, top, static_cast<float>(static_cast<double>(frame.width) + 1.0), 1.0f);
-    sprites.ColorQuad(edge, top, 1.0f, tall);
-    sprites.ColorQuad(static_cast<float>(static_cast<double>(edge) + static_cast<double>(frame.width) + 1.0), top, 1.0f,
-                      tall);
-    sprites.ColorQuad(edge, static_cast<float>(static_cast<double>(top) + static_cast<double>(frame.height) + 1.0),
-                      static_cast<float>(static_cast<double>(frame.width) + 2.0), 1.0f);
+    Ui::WindowDrawing::OrderedColorQuad(sprites, edge, top, static_cast<float>(static_cast<double>(frame.width) + 1.0),
+                                        1.0f);
+    Ui::WindowDrawing::OrderedColorQuad(sprites, edge, top, 1.0f, tall);
+    Ui::WindowDrawing::OrderedColorQuad(
+        sprites, static_cast<float>(static_cast<double>(edge) + static_cast<double>(frame.width) + 1.0), top, 1.0f,
+        tall);
+    Ui::WindowDrawing::OrderedColorQuad(
+        sprites, edge, static_cast<float>(static_cast<double>(top) + static_cast<double>(frame.height) + 1.0),
+        static_cast<float>(static_cast<double>(frame.width) + 2.0), 1.0f);
     sprites.SetColor(Color{0.0f, 0.0f, 0.0f, BackgroundAlpha});
-    sprites.ColorQuad(static_cast<float>(frame.left), static_cast<float>(frame.top), frame.width, frame.height);
+    Ui::WindowDrawing::OrderedColorQuad(sprites, static_cast<float>(frame.left), static_cast<float>(frame.top),
+                                        frame.width, frame.height);
     sprites.EnableTexture();
 }
 
@@ -545,6 +557,23 @@ Core::Expected<void, std::string> DrawTheSaleTooltip(Ui::GameHudContext& context
 }
 } // namespace
 
+namespace
+{
+// Spike: the tooltip as an ordered RmlUi window on its canvas's layer, unless another window is being recorded.
+void OpenTheTooltipSpike(std::optional<Ui::WindowDrawing::SpikeScope>& spike, Ui::GameHudContext& context,
+                         Render::Canvas canvas)
+{
+    if (Ui::SpikeRecording() != nullptr)
+        return;
+    if (canvas == Render::Canvas::Left)
+        spike.emplace(context.sprites, "tooltips-left", Ui::SpikeTooltipsLeftLayer, 0, 0, true);
+    else if (canvas == Render::Canvas::Center)
+        spike.emplace(context.sprites, "tooltips-center", Ui::SpikeTooltipsCenterLayer, 0, 0, true);
+    else if (canvas == Render::Canvas::Right)
+        spike.emplace(context.sprites, "tooltips-right", Ui::SpikeTooltipsRightLayer, 0, 0, true);
+}
+} // namespace
+
 Core::Expected<void, std::string> DrawTheTooltips(Ui::GameHudContext& context)
 {
     Kernel::WorldState& world = context.world;
@@ -561,6 +590,8 @@ Core::Expected<void, std::string> DrawTheTooltips(Ui::GameHudContext& context)
     {
         // On the canvas of what was hovered: a window's or the bar's (ADR 0031).
         const Ui::HudCanvasScope canvas(context, ui.tooltipCanvas);
+        std::optional<Ui::WindowDrawing::SpikeScope> spike;
+        OpenTheTooltipSpike(spike, context, ui.tooltipCanvas);
         const bool overTheInventory =
             context.mouse.x >= context.hud.inventoryX && context.mouse.x < Render::ReferenceWidth &&
             context.mouse.y >= context.hud.inventoryY && context.mouse.y < Render::ReferenceHeight;
@@ -577,6 +608,8 @@ Core::Expected<void, std::string> DrawTheTooltips(Ui::GameHudContext& context)
     {
         // The sale's warning is a dialog at the screen's middle: the center canvas (ADR 0031).
         const Ui::HudCanvasScope center(context, Render::Canvas::Center);
+        std::optional<Ui::WindowDrawing::SpikeScope> spike;
+        OpenTheTooltipSpike(spike, context, Render::Canvas::Center);
         if (auto drawn = DrawTheSaleTooltip(context); !drawn.HasValue())
             return drawn;
     }

@@ -227,7 +227,15 @@ void MuText::OnRender()
     const int box = GetAttribute<int>("box", 0);
     const Rml::String boxPixels = GetAttribute<Rml::String>("box-pixels", "");
     Core::Expected<void, std::string> drawn;
-    if (const Rml::String boxed = GetAttribute<Rml::String>("boxed", ""); !boxed.empty())
+    if (const Rml::String inColumns = GetAttribute<Rml::String>("columns", ""); !inColumns.empty())
+    {
+        // A text drawn by its columns (Ui::SpikeColumns) as ITextDrawer::DrawColumns draws it: "first columns".
+        int first = 0;
+        int count = 0;
+        if (std::sscanf(inColumns.c_str(), "%d %d", &first, &count) == 2)
+            drawn = cache.DrawColumns(m_batch, x, y, content, style, first, count);
+    }
+    else if (const Rml::String boxed = GetAttribute<Rml::String>("boxed", ""); !boxed.empty())
     {
         // A bubble's line (Ui::SpikeBoxed) as ITextDrawer::DrawBoxed draws it: "x y width rows prefixColumns
         // prefixColor clampY".

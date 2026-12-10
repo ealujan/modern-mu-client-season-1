@@ -1859,6 +1859,8 @@ Core::Expected<void, std::string> DrawTheStatusIndicators(Frame& frame)
     // 3. 0x5a89b0: the party's bars, on the world's right edge.
     {
         const Ui::HudCanvasScope right(context, Canvas::Right);
+        // Spike: with "party-life" shown, RmlUi draws the members' bars over their heads.
+        const Ui::WindowDrawing::SpikeScope spike(context.sprites, "party-life", Ui::SpikePartyLifeLayer, 0, 0, true);
         if (auto life = Party::DrawThePartyLife(context); !life.HasValue())
             return life;
     }
@@ -1871,6 +1873,8 @@ Core::Expected<void, std::string> DrawTheStatusIndicators(Frame& frame)
     // 5. 0x42a4d0: the health bars of the 0x7239a8 queue (Hud/HealthBars).
     {
         const Ui::HudCanvasScope projected(context, Canvas::Projected);
+        // Spike: with "health-bars" shown, RmlUi draws the queued health bars.
+        const Ui::WindowDrawing::SpikeScope spike(context.sprites, "health-bars", Ui::SpikeHealthBarsLayer, 0, 0, true);
         if (auto bars = DrawTheHealthBars(world.HealthBars(), context.projection, context.sprites); !bars.HasValue())
             return bars;
     }
