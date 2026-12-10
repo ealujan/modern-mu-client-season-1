@@ -1,0 +1,37 @@
+<rml>
+<head>
+    <title>event-chip</title>
+    <link type="text/rcss" href="identical.rcss"/>
+</head>
+<!-- The event chip window (0x5f6580, Golden Archer), on the right canvas over the inventory's corner, every place from
+     the window's corner as the ported drawing has it: the title, the top button (the Muto one at 220, the others at
+     231), the serial number's frame and confirm button, the labels and counts by their top and the close button. The
+     centered texts (the button texts, each type's story, the serial result) are placed; the serial EDIT and the item
+     models stay ported. -->
+<body data-model="window">
+<div data-style-left="x" data-style-top="y">
+    <mu-img src="slot:0x104:opaque" uv="0 0 0.7421875 1" style="left: 0dp; top: 0dp; width: 190dp; height: 256dp;"></mu-img>
+    <mu-img src="slot:0x105:opaque" uv="0 0 0.7421875 0.69140625" style="left: 0dp; top: 256dp; width: 190dp; height: 177dp;"></mu-img>
+    <mu-text data-if="title.shown" box="120" data-attr-text="title.text" data-attr-font="title.font" data-attr-text-color="title.color" data-attr-background="title.background" data-attr-tint="title.tint" data-attr-mode="title.mode" style="left: 35dp; top: 12dp;"></mu-text>
+    <mu-img data-if="button220.shown" data-attr-src="button220.src" data-attr-tint="button220.tint" uv="0 0 0.83203125 1" style="left: 35dp; top: 220dp; width: 120dp; height: 24dp;"></mu-img>
+    <mu-img data-if="button231.shown" data-attr-src="button231.src" data-attr-tint="button231.tint" uv="0 0 0.83203125 1" style="left: 35dp; top: 231dp; width: 120dp; height: 22dp;"></mu-img>
+    <mu-img data-if="serial_frame.shown" data-attr-src="serial_frame.src" data-attr-tint="serial_frame.tint" uv="0 0 0.8828125 0.5625" style="left: 38dp; top: 260dp; width: 113dp; height: 18dp;"></mu-img>
+    <mu-img data-if="confirm_button.shown" data-attr-src="confirm_button.src" data-attr-tint="confirm_button.tint" uv="0 0 0.83203125 1" style="left: 35dp; top: 290dp; width: 120dp; height: 22dp;"></mu-img>
+    <mu-img data-if="close.shown" data-attr-src="close.src" data-attr-tint="close.tint" uv="0 0 0.75 0.75" style="left: 25dp; top: 395dp; width: 24dp; height: 24dp;"></mu-img>
+    <mu-text data-if="label290.shown" data-attr-text="label290.text" data-attr-font="label290.font" data-attr-text-color="label290.color" data-attr-background="label290.background" data-attr-tint="label290.tint" data-attr-mode="label290.mode" style="left: 35dp; top: 290dp;"></mu-text>
+    <mu-text data-if="label325.shown" data-attr-text="label325.text" data-attr-font="label325.font" data-attr-text-color="label325.color" data-attr-background="label325.background" data-attr-tint="label325.tint" data-attr-mode="label325.mode" style="left: 35dp; top: 325dp;"></mu-text>
+    <mu-text data-if="count290.shown" data-attr-text="count290.text" data-attr-font="count290.font" data-attr-text-color="count290.color" data-attr-background="count290.background" data-attr-tint="count290.tint" data-attr-mode="count290.mode" style="left: 110dp; top: 290dp;"></mu-text>
+    <mu-text data-if="count300.shown" data-attr-text="count300.text" data-attr-font="count300.font" data-attr-text-color="count300.color" data-attr-background="count300.background" data-attr-tint="count300.tint" data-attr-mode="count300.mode" style="left: 110dp; top: 300dp;"></mu-text>
+    <mu-text data-if="count325.shown" data-attr-text="count325.text" data-attr-font="count325.font" data-attr-text-color="count325.color" data-attr-background="count325.background" data-attr-tint="count325.tint" data-attr-mode="count325.mode" style="left: 110dp; top: 325dp;"></mu-text>
+    <mu-text data-if="count335.shown" data-attr-text="count335.text" data-attr-font="count335.font" data-attr-text-color="count335.color" data-attr-background="count335.background" data-attr-tint="count335.tint" data-attr-mode="count335.mode" style="left: 110dp; top: 335dp;"></mu-text>
+    <mu-text data-for="t : placed" data-style-left="t.left" data-style-top="t.top" data-attr-align="t.align"
+             data-attr-text="t.text" data-attr-font="t.font" data-attr-text-color="t.color"
+             data-attr-background="t.background" data-attr-tint="t.tint" data-attr-mode="t.mode"></mu-text>
+</div>
+<div data-for="h : helps">
+    <mu-rect data-for="r : h.rects" data-style-left="r.left" data-style-top="r.top" data-style-width="r.width"
+             data-style-height="r.height" data-attr-color="r.color"></mu-rect>
+    <mu-text font="normal" mode="alpha-notest" data-style-left="h.x" data-style-top="h.y" data-attr-text="h.text"></mu-text>
+</div>
+</body>
+</rml>

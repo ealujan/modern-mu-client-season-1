@@ -28,6 +28,7 @@
 #include "Ui/OldWindowDraw.h"
 #include "Ui/OldWindowDrawParts.h"
 #include "Ui/PanelRegistry.h"
+#include "Ui/SpikeSwitch.h"
 #include "Ui/GameUiState.h"
 #include "Tables/TextIndex.h"
 #include "Tables/ItemCode.h"
@@ -310,6 +311,7 @@ void DrawTheSerialField(Ui::GameHudContext& context, std::int32_t left, std::int
 // 0x5f66d6..0x5f6700 and 0x5f6806..0x5f6830: the top button, after the mouse color.
 void DrawTheButtonQuad(Ui::GameHudContext& context, float top, float height)
 {
+    Ui::SpikeName(std::format("button{}", Truncate(top)));
     Ui::WindowDrawing::Quad(context.sprites, ButtonSlot, static_cast<float>(ButtonLeft), top,
                             static_cast<float>(ButtonWidth), height, ButtonDu, 1.0f);
 }
@@ -387,6 +389,7 @@ Result DrawTheSerialEntry(Ui::GameHudContext& context)
     Ui::WindowDrawing::SelectFont(context, FontKind::Normal);
     // 0x5f6918..0x5f695b: the frame, with 0x6c8e5c at 0xfff0ff96.
     context.hud.textColors = TitleColors;
+    Ui::SpikeName("serial_frame");
     Ui::WindowDrawing::Quad(context.sprites, SerialFrameSlot, F32(static_cast<double>(left) + SerialFrameLeft),
                             F32(static_cast<double>(top) + SerialFrameTop), SerialFrameWidth, SerialFrameHeight,
                             SerialFrameDu, SerialFrameDv);
@@ -400,6 +403,7 @@ Result DrawTheSerialEntry(Ui::GameHudContext& context)
         else
             context.hud.textColors = HoveredConfirmColors;
     }
+    Ui::SpikeName("confirm_button");
     Ui::WindowDrawing::Quad(context.sprites, ButtonSlot, left, top, static_cast<float>(ButtonWidth),
                             static_cast<float>(ChipButtonHeight), ButtonDu, 1.0f);
     auto confirm = TextOf(context.texts, ConfirmText, "0x5f6b28");
@@ -483,6 +487,7 @@ Result DrawTheCount(Ui::GameHudContext& context, std::int32_t window, std::size_
         auto label = TextOf(context.texts, window == RenaChipWindow ? renaLabel : stoneLabel, "0x5f6ef9");
         if (!label.HasValue())
             return Core::Unexpected(std::move(label).Error());
+        Ui::SpikeName(std::format("label{}", labelTop));
         Ui::WindowDrawing::DrawText(context, LabelLeft, labelTop, label.Value());
     }
     if (window == SerialNumberWindow)
@@ -492,9 +497,15 @@ Result DrawTheCount(Ui::GameHudContext& context, std::int32_t window, std::size_
     context.hud.textColors = CountColors;
     // 0x5f6f4a: the table at 0x5f7078 (and 0x5f708c) only draws with 1, 2, 4 and 5.
     if (window == RenaChipWindow || window == StoneChipWindow || window == MutoNumberWindow)
+    {
+        Ui::SpikeName(std::format("count{}", Truncate(countTop)));
         Ui::WindowDrawing::DrawText(context, CountLeft, Truncate(countTop), text);
+    }
     else if (window == FifthWindow)
+    {
+        Ui::SpikeName(std::format("count{}", Truncate(fifthTop)));
         Ui::WindowDrawing::DrawText(context, CountLeft, Truncate(fifthTop), text);
+    }
     return {};
 }
 } // namespace
@@ -585,6 +596,7 @@ Core::Expected<void, std::string> DrawTheEventChipWindow(Ui::GameHudContext& con
     sprites.SetBlend(Render::BlendMode::Alpha);
     context.hud.inventoryX = WindowLeft;
     context.hud.inventoryY = WindowTop;
+    const Ui::WindowDrawing::SpikeScope spike(sprites, "event-chip", Ui::SpikeEventChipLayer, WindowLeft, WindowTop);
     Ui::WindowDrawing::DrawTheWindowBack(sprites, WindowLeft, WindowTop);
     context.hud.textColors = TitleColors;
     // 0x5f65df: 0x554180 with 0x54ebb0(0xec), the name of NPC 236 in the NpcName(%s).txt table (0x7681eb8, loaded by
@@ -592,7 +604,10 @@ Core::Expected<void, std::string> DrawTheEventChipWindow(Ui::GameHudContext& con
     // measures lstrlen(NULL), 0 characters, like the quests' title (0x41be9e).
     const std::optional<std::string> title = Monsters::NpcNameOf(tables.npcNames, TitleNpc);
     if (title)
+    {
+        Ui::SpikeName("title");
         Ui::WindowDrawing::DrawTitle(context, WindowLeft + 0x23, WindowTop + 0xc, *title);
+    }
     else
         Ui::WindowDrawing::DrawText(context, WindowLeft + 0x23, WindowTop + 0xc, {});
     // 0x5f6609..0x5f661b: the count of 0x1c15, level 1 with window 2.

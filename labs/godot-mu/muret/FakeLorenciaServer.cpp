@@ -6,7 +6,8 @@
 // With a fifth argument "catalogo" (the interface catalog, capture_catalog.sh) the hero is a level 150 Dark Knight with
 // gear, potions and zen, the chat is echoed back, and a few chat lines open the windows an NPC or the server opens
 // ("abrir baul", "abrir tienda", "abrir caos", "abrir entrenador", "abrir evento", "abrir evento2", "abrir sangre",
-// "abrir asedio", "abrir mision", "abrir mision2", "abrir caballo", "abrir gremio", "aviso").
+// "abrir asedio", "abrir mision", "abrir mision2", "abrir caballo", "abrir gremio",
+// "abrir fichas" (to "abrir fichas4"), "aviso").
 #include "Core/Expected.h"
 #include "Crypto/CryptoError.h"
 #include "Crypto/SimpleModulusKeyFile.h"
@@ -604,6 +605,16 @@ private:
             talk({9});
         else if (text == "abrir asedio")
             talk({12, 1});
+        else if (text.starts_with("abrir fichas"))
+        {
+            // 94 (0x4dd8a0): the event chip window of type 0 (Rena), 1 (stones), 2 (serial number) or 3 (Muto, with its
+            // three numbers), from "abrir fichas", "abrir fichas2", "abrir fichas3" and "abrir fichas4".
+            const int type = text.size() > 12 ? text.back() - '1' : 0;
+            if (type == 3)
+                SendClear(Bytes({0xC1, 0x0C, 0x94, 0x03, 0x07, 0x00, 0x0C, 0x00, 0x22, 0x00, 0x38, 0x00}));
+            else
+                SendClear(Bytes({0xC1, 0x06, 0x94, type, 0x07, 0x00}));
+        }
         else if (text == "abrir gremio")
             SendClear(Bytes({0xC1, 0x03, 0x54})); // 54 (0x4e4279): the guild master's question.
         else if (text == "abrir caballo")

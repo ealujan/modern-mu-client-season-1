@@ -640,6 +640,12 @@ constexpr std::array<std::string_view, 1> PetValues{"pet_button_left"};
 constexpr std::array<std::string_view, 7> SecondGuildLines{"title", "question", "guild_line", "name_label", "editor_row1", "editor_row2", "confirm_name"};
 constexpr std::array<std::string_view, 181> SecondGuildQuads{"create", "create_pressed", "mark", "mark_pressed", "back", "back_pressed", "next", "next_pressed", "close", "name_field", "grid0_0_frame", "grid0_0", "grid0_1_frame", "grid0_1", "grid0_2_frame", "grid0_2", "grid0_3_frame", "grid0_3", "grid0_4_frame", "grid0_4", "grid0_5_frame", "grid0_5", "grid0_6_frame", "grid0_6", "grid0_7_frame", "grid0_7", "grid1_0_frame", "grid1_0", "grid1_1_frame", "grid1_1", "grid1_2_frame", "grid1_2", "grid1_3_frame", "grid1_3", "grid1_4_frame", "grid1_4", "grid1_5_frame", "grid1_5", "grid1_6_frame", "grid1_6", "grid1_7_frame", "grid1_7", "grid2_0_frame", "grid2_0", "grid2_1_frame", "grid2_1", "grid2_2_frame", "grid2_2", "grid2_3_frame", "grid2_3", "grid2_4_frame", "grid2_4", "grid2_5_frame", "grid2_5", "grid2_6_frame", "grid2_6", "grid2_7_frame", "grid2_7", "grid3_0_frame", "grid3_0", "grid3_1_frame", "grid3_1", "grid3_2_frame", "grid3_2", "grid3_3_frame", "grid3_3", "grid3_4_frame", "grid3_4", "grid3_5_frame", "grid3_5", "grid3_6_frame", "grid3_6", "grid3_7_frame", "grid3_7", "grid4_0_frame", "grid4_0", "grid4_1_frame", "grid4_1", "grid4_2_frame", "grid4_2", "grid4_3_frame", "grid4_3", "grid4_4_frame", "grid4_4", "grid4_5_frame", "grid4_5", "grid4_6_frame", "grid4_6", "grid4_7_frame", "grid4_7", "grid5_0_frame", "grid5_0", "grid5_1_frame", "grid5_1", "grid5_2_frame", "grid5_2", "grid5_3_frame", "grid5_3", "grid5_4_frame", "grid5_4", "grid5_5_frame", "grid5_5", "grid5_6_frame", "grid5_6", "grid5_7_frame", "grid5_7", "grid6_0_frame", "grid6_0", "grid6_1_frame", "grid6_1", "grid6_2_frame", "grid6_2", "grid6_3_frame", "grid6_3", "grid6_4_frame", "grid6_4", "grid6_5_frame", "grid6_5", "grid6_6_frame", "grid6_6", "grid6_7_frame", "grid6_7", "grid7_0_frame", "grid7_0", "grid7_1_frame", "grid7_1", "grid7_2_frame", "grid7_2", "grid7_3_frame", "grid7_3", "grid7_4_frame", "grid7_4", "grid7_5_frame", "grid7_5", "grid7_6_frame", "grid7_6", "grid7_7_frame", "grid7_7", "palette0_frame", "palette0", "palette1_frame", "palette1", "palette2_frame", "palette2", "palette3_frame", "palette3", "palette4_frame", "palette4", "palette5_frame", "palette5", "palette6_frame", "palette6", "palette7_frame", "palette7", "palette8_frame", "palette8", "palette9_frame", "palette9", "palette10_frame", "palette10", "palette11_frame", "palette11", "palette12_frame", "palette12", "palette13_frame", "palette13", "palette14_frame", "palette14", "palette15_frame", "palette15", "chosen_frame", "chosen", "name_frame_top", "name_frame_bottom", "name_frame_left", "name_frame_right", "mark_frame_top", "mark_frame_bottom", "mark_frame_left", "mark_frame_right", "new_mark"};
 
+// The event chip window's (0x5f6580) names: its buttons and lines by their top.
+constexpr std::array<std::string_view, 7> EventChipLines{"title",    "label290", "label325", "count290",
+                                                         "count300", "count325", "count335"};
+constexpr std::array<std::string_view, 5> EventChipQuads{"button220", "button231", "serial_frame", "confirm_button",
+                                                         "close"};
+
 // The pieces the spike can draw, each its own documents and data model.
 enum class Piece : std::uint8_t
 {
@@ -661,7 +667,7 @@ struct LayerSpec
     std::span<const std::string_view> values{};
 };
 
-constexpr std::array<LayerSpec, 21> Layers{{
+constexpr std::array<LayerSpec, 22> Layers{{
     {"bar-under", Piece::Bar, Render::Canvas::Center},
     {"bar-middle", Piece::Bar, Render::Canvas::Center},
     {"bar-over", Piece::Bar, Render::Canvas::Center},
@@ -683,7 +689,9 @@ constexpr std::array<LayerSpec, 21> Layers{{
     {"quest", Piece::Window, Render::Canvas::Right, QuestLines, QuestQuads, QuestValues},
     {"pet", Piece::Window, Render::Canvas::Right, PetLines, PetQuads, PetValues},
     {"second-guild", Piece::Window, Render::Canvas::Right, SecondGuildLines, SecondGuildQuads},
+    {"event-chip", Piece::Window, Render::Canvas::Right, EventChipLines, EventChipQuads},
 }};
+static_assert(Layers[Ui::SpikeEventChipLayer - 1].document == "event-chip", "the event chips draw at their marker");
 static_assert(Layers[Ui::SpikeSecondGuildLayer - 1].document == "second-guild", "the guild master draws at its marker");
 static_assert(Layers[Ui::SpikePetLayer - 1].document == "pet", "the pet window draws at its marker");
 static_assert(Layers[Ui::SpikeQuestLayer - 1].document == "quest", "the quest window draws at its marker");
