@@ -113,6 +113,11 @@ SDL_GPUDevice* GpuDevice::Device() const
     return m_device;
 }
 
+SDL_Window* GpuDevice::Window() const
+{
+    return m_window;
+}
+
 SDL_GPUShaderFormat GpuDevice::ShaderFormat() const
 {
     return m_format;
