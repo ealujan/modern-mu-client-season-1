@@ -58,8 +58,9 @@ and does not block this ADR.
    `check_gpu_shaders` fails when the committed header is not what DXC writes now. CI's Linux Debug job runs the check.
 6. **Tests on lavapipe.** `tests/render_gpu/` (label `gpu`, 60 s each) tests the present-mode rule alone, the
    device on a window without graphics, and that each shader loads on the device. CI installs `mesa-vulkan-drivers` and
-   `vulkan-validationlayers` and runs the label in Xvfb with `MU_CLIENT_REQUIRE_GPU=1`, which makes a test that cannot open a device fail instead
-   of skip, as `MU_CLIENT_REQUIRE_GL` does for OpenGL's. Windows does not run them: its runner has no GPU Vulkan or Direct3D 12.
+   `vulkan-validationlayers` and runs the label in Xvfb with `MU_CLIENT_REQUIRE_GPU=1`, which makes a test that cannot
+   open a device fail instead of skip, as `MU_CLIENT_REQUIRE_GL` does for OpenGL's. Windows does not run them: its
+   runner has no GPU Vulkan or Direct3D 12.
 7. **Vulkan in vcpkg.** `sdl3` gains its `vulkan` feature, which SDL's GPU API needs on Linux and Windows.
 
 ## Consequences
