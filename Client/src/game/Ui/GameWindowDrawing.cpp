@@ -97,7 +97,8 @@ bool RecordLine(Render::SpriteBatch& sprites, Render::Text::FontKind font, const
                                   .placement = place.placement,
                                   .x = place.x,
                                   .y = place.y,
-                                  .box = place.box});
+                                  .box = place.box,
+                                  .first = place.first});
     if (window->ordered)
     {
         Ui::SpikePiece& piece = window->pieces.emplace_back();
@@ -238,6 +239,18 @@ bool RecordTheOrderedText(Render::SpriteBatch& sprites, Render::Text::FontKind f
         return false;
     Ui::SpikePlaceUnlessPlaced(x, y, Ui::SpikeFromLeft);
     static_cast<void>(RecordLine(sprites, font, colors, text));
+    Ui::SpikePlacementNow() = Ui::SpikePlacement{};
+    return true;
+}
+
+bool RecordTheOrderedColumns(Render::SpriteBatch& sprites, const Render::Text::TextStyle& style, std::int32_t pixelX,
+                             std::int32_t pixelY, std::string_view text, std::int32_t firstColumn, std::int32_t columns)
+{
+    if (!Ui::SpikeOrdered())
+        return false;
+    Ui::SpikePlacementNow() = Ui::SpikePlacement{
+        .placement = Ui::SpikeAtPixels, .x = pixelX, .y = pixelY, .box = columns, .first = firstColumn};
+    static_cast<void>(RecordLine(sprites, style.font, style.colors, text));
     Ui::SpikePlacementNow() = Ui::SpikePlacement{};
     return true;
 }

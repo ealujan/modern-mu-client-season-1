@@ -56,6 +56,10 @@ void OrderedColorQuad(Render::SpriteBatch& sprites, float x, float y, float widt
 [[nodiscard]] bool RecordTheOrderedText(Render::SpriteBatch& sprites, Render::Text::FontKind font,
                                         const Render::Text::TextColors& colors, std::int32_t x, std::int32_t y,
                                         std::string_view text);
+// An EDIT's text as ITextDrawer::DrawColumnsAtPixels draws it (`columns` columns from `firstColumn`, at pixels).
+[[nodiscard]] bool RecordTheOrderedColumns(Render::SpriteBatch& sprites, const Render::Text::TextStyle& style,
+                                           std::int32_t pixelX, std::int32_t pixelY, std::string_view text,
+                                           std::int32_t firstColumn, std::int32_t columns);
 
 // 0x471520(x, y, w, h, fill): the frame's four 2-wide lines: top and bottom with 0x117 (u 0.0390625, v 0.3125, du
 // 0.6640625, dv 0.125; the bottom one 1 wider), the sides with 0x104 (u 0.00390625, v 0.3125, du 0.0078125, dv

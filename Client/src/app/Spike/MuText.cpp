@@ -226,7 +226,17 @@ void MuText::OnRender()
     const int box = GetAttribute<int>("box", 0);
     const Rml::String boxPixels = GetAttribute<Rml::String>("box-pixels", "");
     Core::Expected<void, std::string> drawn;
-    if (!boxPixels.empty())
+    if (const Rml::String atPixels = GetAttribute<Rml::String>("pixels", ""); !atPixels.empty())
+    {
+        // An EDIT's text (Ui::SpikeAtPixels) as ITextDrawer::DrawColumnsAtPixels draws it: "x y first columns".
+        int pixelX = 0;
+        int pixelY = 0;
+        int first = 0;
+        int columns = 0;
+        if (std::sscanf(atPixels.c_str(), "%d %d %d %d", &pixelX, &pixelY, &first, &columns) == 4)
+            drawn = cache.DrawColumnsAtPixels(m_batch, pixelX, pixelY, content, style, first, columns);
+    }
+    else if (!boxPixels.empty())
     {
         // A placed text centered in its box (Ui::SpikeInBox) as Ui::WindowDrawing::DrawInBoxWithoutMeasure draws it:
         // the box in pixels its code computed.

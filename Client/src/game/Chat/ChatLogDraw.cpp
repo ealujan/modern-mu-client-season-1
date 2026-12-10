@@ -15,6 +15,7 @@
 #include "Ui/SpikeSwitch.h"
 #include "Ui/ChatLogWindow.h"
 #include "Ui/GameText.h"
+#include "Ui/GameWindowDrawing.h"
 #include "Ui/HudPrimitives.h"
 #include "Kernel/StepTime.h"
 
@@ -108,11 +109,25 @@ bool InRect(const ChatLogDrawView& view, std::int32_t x, std::int32_t y, std::in
     return Ui::MouseInRect(view.mouseX, view.mouseY, x, y, width, height, TopLeftRect);
 }
 
-// 0x621b60(slot, x, y, w, h, u, v, du, dv, 1, 1, 0): scaled, with whatever color is set.
+// 0x621b60(slot, x, y, w, h, u, v, du, dv, 1, 1, 0): scaled, with whatever color is set. Spike: recorded in the
+// chat log's document when it is shown.
 void Quad(Render::SpriteBatch& sprites, std::uint16_t slot, float x, float y, float width, float height, float u,
           float v, float du, float dv)
 {
-    sprites.Quad(Render::ScaledQuad(Render::TextureSlot{slot}, x, y, width, height, u, v, du, dv));
+    Ui::WindowDrawing::OrderedQuad(sprites,
+                                   Render::ScaledQuad(Render::TextureSlot{slot}, x, y, width, height, u, v, du, dv));
+}
+
+void ColorQuad(Render::SpriteBatch& sprites, float x, float y, float width, float height)
+{
+    Ui::WindowDrawing::OrderedColorQuad(sprites, x, y, width, height);
+}
+
+// The text the port draws at (x, y) with the DC's font and those colors, or its piece in the chat log's document.
+void Text(const ChatLogDrawContext& context, std::int32_t x, std::int32_t y, std::string_view text)
+{
+    if (!Ui::WindowDrawing::RecordTheOrderedText(context.sprites, context.dcFont, context.textColors, x, y, text))
+        context.text.Draw(x, y, text, Render::Text::TextStyle{.font = context.dcFont, .colors = context.textColors});
 }
 
 void White(Render::SpriteBatch& sprites, float alpha)
@@ -156,7 +171,7 @@ void Button(Render::SpriteBatch& sprites, std::uint16_t slot, bool pressed, bool
          F32(static_cast<double>(width) * static_cast<double>(Sixteenth)),
          F32(static_cast<double>(height) * static_cast<double>(Sixteenth)));
     White(sprites, HighlightAlpha);
-    sprites.ColorQuad(x, y, width, drawn);
+    ColorQuad(sprites, x, y, width, drawn);
     sprites.EnableTexture();
     White(sprites, alpha);
 }
@@ -181,8 +196,8 @@ void DrawTheSides(const LogFramePass& pass, std::int32_t sides)
     const float width = pass.width;
     sprites.SetBlend(Render::BlendMode::Alpha);
     sprites.SetColor(Render::Color{0.0f, 0.0f, 0.0f, F32(1.0 - static_cast<double>(pass.log.alpha))});
-    sprites.ColorQuad(x, F32(static_cast<double>(frame.y) - static_cast<double>(frame.height)), width,
-                      F32(static_cast<double>(frame.height) + static_cast<double>(BackgroundExtra)));
+    ColorQuad(sprites, x, F32(static_cast<double>(frame.y) - static_cast<double>(frame.height)), width,
+              F32(static_cast<double>(frame.height) + static_cast<double>(BackgroundExtra)));
     sprites.SetColor(Render::Color{});
     sprites.SetBlend(Render::BlendMode::Opaque);
     Quad(sprites, ChatFrameSlot, x, F32(top), width, SideWidth, 0.0f, 0.0f, FrameDu, FrameDv);
@@ -267,7 +282,7 @@ void DrawTheThumb(const LogFramePass& pass, bool scrolls)
     }
     if (veil)
     {
-        sprites.ColorQuad(thumbX, (*veil)[0], thumbWidth, (*veil)[1]);
+        ColorQuad(sprites, thumbX, (*veil)[0], thumbWidth, (*veil)[1]);
         sprites.EnableTexture();
         White(sprites, ArrowAlpha);
     }
@@ -296,8 +311,7 @@ void DrawTheFilterTitle(const Ui::ChatLogState& log, const Ui::ChatLogFrame& fra
     context.dcFont = Render::Text::FontKind::Bold;
     sprites.SetBlend(Render::BlendMode::Alpha);
     sprites.SetColor(Render::Color{});
-    context.text.Draw(frame.x + NameX, frame.y, title,
-                      Render::Text::TextStyle{.font = context.dcFont, .colors = context.textColors});
+    Text(context, frame.x + NameX, frame.y, title);
     sprites.SetBlend(Render::BlendMode::Opaque);
     context.dcFont = Render::Text::FontKind::Normal;
 }
@@ -422,7 +436,6 @@ std::int32_t DrawTheRow(const Ui::ChatLogState& log, Ui::ChatLogFrame& frame, Ui
             frame.y = CrywolfListY;
         return frame.y - row * RowHeight + CrywolfRowsBelow;
     };
-    const Render::Text::TextStyle style{.font = context.dcFont, .colors = {}};
     std::int32_t nameWidth = 0;
     if (!entry.name.empty())
     {
@@ -430,16 +443,14 @@ std::int32_t DrawTheRow(const Ui::ChatLogState& log, Ui::ChatLogFrame& frame, Ui
                      log.selection == log.scroll + 1 + row && frame.blink % 6 < 3);
         const std::string name = Ui::NameOf(entry) + ": ";
         const std::int32_t y = rowY();
-        context.text.Draw(frame.x + NameX, y, name,
-                          Render::Text::TextStyle{.font = style.font, .colors = context.textColors});
+        Text(context, frame.x + NameX, y, name);
         nameWidth = Render::Text::DesignX(context.text.Measure(context.dcFont, name).width, context.sprites.Screen());
     }
     TextColors(entry.type, context.textColors);
     ClearBlackBackground(modes, context.textColors);
     const std::int32_t y = rowY();
     if (!entry.text.empty())
-        context.text.Draw(frame.x + NameX + nameWidth, y, entry.text,
-                          Render::Text::TextStyle{.font = style.font, .colors = context.textColors});
+        Text(context, frame.x + NameX + nameWidth, y, entry.text);
     context.sprites.SetBlend(Render::BlendMode::Opaque);
     return 1;
 }
@@ -508,6 +519,8 @@ void DrawTheChatLog(const Ui::ChatLogState& log, Ui::ChatLogFrame& frame, Ui::Ch
     // Spike: the RmlUi chat lines replace the ported frame, rows and buttons.
     if (Ui::SpikeShows("chat"))
         return;
+    // Spike: with "chat-log" shown, RmlUi draws what follows, in the order the port draws it.
+    const Ui::WindowDrawing::SpikeScope spike(context.sprites, "chat-log", Ui::SpikeChatLogLayer, 0, 0, true);
     DrawTheFrame(log, frame, modes, context, view);
     std::size_t at = Ui::FirstShownInTheLog(log, modes);
     context.sprites.SetColor(Render::Color{});

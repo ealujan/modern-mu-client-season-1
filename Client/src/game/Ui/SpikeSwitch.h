@@ -138,6 +138,9 @@ struct SpikeLine
     int x = 0;
     int y = 0;
     int box = 0;
+    // A text drawn by its columns at pixels (SpikeAtPixels): the first column shown; x and y are pixels and box the
+    // column count.
+    int first = 0;
 };
 
 // SpikeLine::placement.
@@ -146,6 +149,8 @@ inline constexpr std::uint8_t SpikeCentered = 2;
 inline constexpr std::uint8_t SpikeInBox = 3;
 // 0x467060's mode 1 with a width: `box` pixels from x, a wider text showing from column cx − box (DrawClipped).
 inline constexpr std::uint8_t SpikeClipped = 4;
+// An EDIT's text as ITextDrawer::DrawColumnsAtPixels draws it: from pixel (x, y), `box` columns from column `first`.
+inline constexpr std::uint8_t SpikeAtPixels = 5;
 
 // The character window (0x5ee2e0) as its ported drawing computes it (GameCharacterHud.cpp), for the RmlUi window at its
 // point of the 2D (marker SpikeCharacterLayer). Filled each frame the switch "character" is on and the window is open.
@@ -255,6 +260,8 @@ inline constexpr std::uint8_t SpikeGuildTabsLayer = 29;
 inline constexpr std::uint8_t SpikePartyListLayer = 30;
 inline constexpr std::uint8_t SpikeMessagesLayer = 31;
 inline constexpr std::uint8_t SpikeNoticesLayer = 32;
+inline constexpr std::uint8_t SpikeChatLogLayer = 33;
+inline constexpr std::uint8_t SpikeChatInputLayer = 34;
 
 [[nodiscard]] GAME_API SpikeWindow& SpikeWindowNow(std::uint8_t layer);
 // The window being recorded, or none; and the name the next recorded text or picture takes (Ui::SpikeName).
@@ -268,6 +275,7 @@ struct SpikePlacement
     int x = 0;
     int y = 0;
     int box = 0;
+    int first = 0;
 };
 [[nodiscard]] GAME_API SpikePlacement& SpikePlacementNow();
 

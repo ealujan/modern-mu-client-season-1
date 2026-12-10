@@ -236,9 +236,11 @@ void DrawOldEditTextColumns(const OldWindowDrawContext& context, std::string_vie
 {
     if (columns <= 0)
         return;
-    context.text.DrawColumnsAtPixels(layout.pixelLeft + EditTextMargin + firstColumn, layout.pixelTop, text,
-                                     Render::Text::TextStyle{.font = Render::Text::FontKind::Normal, .colors = colors},
-                                     firstColumn, columns);
+    const Render::Text::TextStyle style{.font = Render::Text::FontKind::Normal, .colors = colors};
+    const std::int32_t pixelX = layout.pixelLeft + EditTextMargin + firstColumn;
+    if (!Ui::WindowDrawing::RecordTheOrderedColumns(context.sprites, style, pixelX, layout.pixelTop, text, firstColumn,
+                                                    columns))
+        context.text.DrawColumnsAtPixels(pixelX, layout.pixelTop, text, style, firstColumn, columns);
 }
 
 void DrawOldEditTextSpan(const OldWindowDrawContext& context, std::string_view text, const OldEditTextLayout& layout,
@@ -1063,7 +1065,9 @@ void DrawTheOldEdit(const OldWindowDrawContext& context, OldEdit& edit, bool foc
     // 0x46894e: with +0xc4 at 1, the bar (0x468970).
     if (edit.multiline == 1)
         DrawTheEditBar(context, edit, lineCount, view);
-    ++edit.draws;
+    // Spike: the caret stands still in STILL captures, so two runs draw the same frame.
+    if (!Ui::SpikeStill())
+        ++edit.draws;
 }
 } // namespace OldDraw
 

@@ -58,6 +58,7 @@
 #include "Tooltips/TooltipLines.h"
 #include "Items/UiItemDrawing.h"
 #include "Ui/BarDragons.h"
+#include "Ui/GameWindowDrawing.h"
 #include "Ui/SpikeSwitch.h"
 #include "Warehouse/WarehouseKeypad.h"
 #include "Guild/GuildDrawing.h"
@@ -261,7 +262,8 @@ void DrawHudText(Frame& frame, int x, int y, std::string_view text, bool endingA
     if (endingAtX)
         at = Render::Text::EndingAt(x, frame.context.text.Measure(Render::Text::FontKind::Normal, text),
                                     frame.context.sprites.Screen());
-    frame.context.text.Draw(at, y, text, style);
+    if (!Ui::WindowDrawing::RecordTheOrderedText(frame.context.sprites, style.font, style.colors, at, y, text))
+        frame.context.text.Draw(at, y, text, style);
 }
 
 // 0x554340 leaves the text white on a transparent background (0x6c8e5c at −1 and 0x6c8e64 at 0).
@@ -322,7 +324,9 @@ bool MouseIn(const Frame& frame, int left, int top, int right, int bottom)
 void Quad(Render::SpriteBatch& sprites, std::uint16_t slot, float x, float y, float width, float height, float u,
           float v, float du, float dv)
 {
-    sprites.Quad(Render::ScaledQuad(Render::TextureSlot{slot}, x, y, width, height, u, v, du, dv));
+    // Spike: in an ordered RmlUi window (the chat field), one of its pieces.
+    Ui::WindowDrawing::OrderedQuad(sprites,
+                                   Render::ScaledQuad(Render::TextureSlot{slot}, x, y, width, height, u, v, du, dv));
 }
 
 // 0x65dd70: 0x65dcd0 runs the fade with timeGetTime() and, if the banner has not gone out, 0x620a00(1), glColor4f(1,
@@ -633,6 +637,8 @@ void DrawTheChatInput(Frame& frame)
     hud.dcFont = Render::Text::FontKind::Normal;
     if (!frame.context.world.GameUi().chatOpen && !input.otherInput)
         return;
+    // Spike: with "chat-input" shown, RmlUi draws the field in the order the port draws it.
+    const Ui::WindowDrawing::SpikeScope spike(context.sprites, "chat-input", Ui::SpikeChatInputLayer, 0, 0, true);
     context.sprites.SetBlend(BlendMode::Opaque);
     Quad(context.sprites, ChatBoxLeftSlot, 186.0f, 415.0f, 134.0f, 29.0f, 0.0f, 0.0f, 0.51953125f, 0.90625f);
     Quad(context.sprites, ChatBoxRightSlot, 320.0f, 415.0f, 134.0f, 29.0f, 0.0f, 0.0f, 0.51953125f, 0.90625f);

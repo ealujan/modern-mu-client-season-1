@@ -8,8 +8,8 @@
 // ("abrir baul", "abrir tienda", "abrir caos", "abrir entrenador", "abrir evento", "abrir evento2", "abrir sangre",
 // "abrir asedio", "abrir asedio2", "abrir mision", "abrir mision2", "abrir caballo", "abrir gremio",
 // "abrir fichas" (to "abrir fichas4"), "aviso", "abrir inscripcion", "abrir caza" (to "abrir caza4"), "abrir arma",
-// "abrir arma2", "abrir puerta", "pedir grupo", "pedir comercio", "en grupo"); "soy maestro" makes the hero the master
-// of a guild "MuRet" (and its member list answers the guild window).
+// "abrir arma2", "abrir puerta", "pedir grupo", "pedir comercio", "en grupo", "chat en ventana"); "soy maestro" makes
+// the hero the master of a guild "MuRet" (and its member list answers the guild window).
 #include "Core/Expected.h"
 #include "Crypto/CryptoError.h"
 #include "Crypto/SimpleModulusKeyFile.h"
@@ -735,6 +735,19 @@ private:
         else if (text == "pedir grupo")
             // 40 (0x4e3f41): a party invitation, the inviter being the hero (its key, big-endian) for the lab.
             SendClear(Bytes({0xC1, 0x05, 0x40, 0x00, PlayerIndex}));
+        else if (text == "chat en ventana")
+        {
+            // F3 30 (0x4dd570): the saved options with the chat log in its window, 6 lines (2 · 3) and 0.5 of
+            // transparency; no skill on the keys and Q, W and E as the client starts (apple, small mana, antidote).
+            std::vector<std::byte> options = Bytes({0xC1, 0x13, 0xF3, 0x30});
+            options.resize(0x13, std::byte{0xFF});
+            options[0x0E] = std::byte{0x00};
+            options[0x0F] = std::byte{0x00};
+            options[0x10] = std::byte{0x04};
+            options[0x11] = std::byte{0x08};
+            options[0x12] = std::byte{0x25};
+            SendClear(std::move(options));
+        }
         else if (text == "en grupo")
         {
             // The hero in a party of four: the 42 and the 44 now, and again for each list the party window asks for
