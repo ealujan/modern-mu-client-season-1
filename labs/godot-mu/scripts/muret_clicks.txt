@@ -1,0 +1,19 @@
+# Seconds since the recording starts, then the screen point clicked at 1280 x 720. The hero stands at about (640, 290),
+# and the camera looks north-west: up and to the right is north, down and to the right is east.
+# North through the town's gate and over the bridge on the moat.
+2.0 875 155
+3.2 875 155
+4.4 875 155
+5.6 875 155
+6.8 875 155
+8.0 875 155
+9.2 875 155
+10.4 875 155
+11.6 875 155
+12.8 875 155
+14.0 875 155
+# Then east, into the field beyond the moat.
+16.0 855 430
+17.2 855 430
+18.4 855 430
+19.6 855 430
