@@ -47,6 +47,8 @@ public:
     ~GpuDevice();
 
     [[nodiscard]] SDL_GPUDevice* Device() const;
+    // The window it claimed, whose swapchain texture a frame takes.
+    [[nodiscard]] SDL_Window* Window() const;
     // SPIR-V where the device takes it, else DXIL: the blobs the shaders are made from.
     [[nodiscard]] SDL_GPUShaderFormat ShaderFormat() const;
     [[nodiscard]] SDL_GPUTextureFormat SwapchainFormat() const;

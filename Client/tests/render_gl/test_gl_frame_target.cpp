@@ -30,6 +30,7 @@
 #include "support/FakeGlyphRasterizer.h"
 #include "support/GlDrawTest.h"
 #include "support/RecordingSink.h"
+#include "support/TestSquares.h"
 
 #include <gtest/gtest.h>
 
