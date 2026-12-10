@@ -150,9 +150,8 @@ P4 draws the game with the library: `GpuFrameTarget`, `GpuBackend` and `[Video] 
     With OpenGL set to Vulkan's three (`glClipControl(GL_UPPER_LEFT, GL_ZERO_TO_ONE)` with y negated, z moved to 0..w
     and the front face clockwise, and `glProvokingVertex(GL_FIRST_VERTEX_CONVENTION)`), all seven frames and every
     single case are equal. `glClipControl` needs OpenGL 4.5 or `ARB_clip_control`, and the OpenGL backend asks for 3.3.
-- **OpenGL adopts Vulkan's conventions where its context has clip control** (provisional: ruled on 2026-12-10, after the
-  measurements above, and it awaits Emanuel's choice between Vulkan's conventions on OpenGL and a pixel-count
-  tolerance for the recorded runs). `Render/Gl/GlConventions.h` holds it:
+- **OpenGL adopts Vulkan's conventions where its context has clip control** (Emanuel's choice on 2026-12-10, after the
+  measurements above, over a pixel-count tolerance for the recorded runs). `Render/Gl/GlConventions.h` holds it:
   - **Where.** The loader asks for `glClipControl` as an optional function (`MU_GL_OPTIONAL_FUNCTIONS`), only from a
     context of OpenGL 4.5 or one that lists `GL_ARB_clip_control`, and leaves it null otherwise; a driver without it,
     as macOS's 4.1, still runs. With it, the context gets `glClipControl(GL_UPPER_LEFT, GL_ZERO_TO_ONE)` and
