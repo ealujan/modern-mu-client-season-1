@@ -13,6 +13,7 @@
 #include "Render/TextureSlot.h"
 #include "Ui/GameHudContext.h"
 #include "Ui/GameWindowDrawing.h"
+#include "Ui/SpikeSwitch.h"
 #include "Items/ItemNames.h"
 #include "Monsters/NpcNames.h"
 #include "Quests/QuestState.h"
@@ -137,6 +138,16 @@ using Math::Truncate;
 void Quad(Render::SpriteBatch& sprites, std::uint16_t slot, float x, float y, float width, float height, float u,
           float v, float du, float dv)
 {
+    if (Ui::SpikeWindow* window = Ui::SpikeRecording(); window != nullptr)
+    {
+        // Spike: the document draws it by its name.
+        const Render::Color tint = sprites.CurrentColor();
+        window->quads.push_back(Ui::SpikeQuad{.field = Ui::SpikeTakeName(),
+                                              .slot = slot,
+                                              .blend = static_cast<std::uint8_t>(sprites.Blend()),
+                                              .tint = {tint.red, tint.green, tint.blue, tint.alpha}});
+        return;
+    }
     sprites.Quad(Render::ScaledQuad(Render::TextureSlot{slot}, x, y, width, height, u, v, du, dv));
 }
 
@@ -161,6 +172,7 @@ Core::Expected<const Tables::QuestRecord*, std::string> RecordOf(const QuestStat
 void DrawTheWindowBackWithTheLine(Render::SpriteBatch& sprites, std::int32_t x, std::int32_t y)
 {
     Ui::WindowDrawing::DrawTheWindowBack(sprites, x, y);
+    Ui::SpikeName("line225");
     Quad(sprites, LineSlot, static_cast<float>(x), F32(static_cast<double>(y) + 225.0), 190.0f, 10.0f, 0.0f, 0.0f,
          0.7421875f, 0.625f);
 }
@@ -247,6 +259,7 @@ Core::Expected<bool, std::string> DrawTheAskedItems(Ui::GameHudContext& context,
             if (!name.HasValue())
                 return Core::Unexpected(std::move(name).Error());
             // 0x6c64c0, "%s x %d".
+            Ui::SpikePlace(ItemNameLeft, Truncate(static_cast<double>(y)), Ui::SpikeFromLeft);
             Ui::WindowDrawing::DrawText(context, ItemNameLeft, Truncate(static_cast<double>(y)),
                                         std::format("{} x {}", name.Value(), count));
         }
@@ -310,6 +323,7 @@ Core::Expected<void, std::string> DrawTheFinish(Ui::GameHudContext& context, con
     Render::SpriteBatch& sprites = context.sprites;
     const std::int32_t y = quest.y;
     const auto left = static_cast<float>(quest.x);
+    Ui::SpikeName("line325");
     Quad(sprites, LineSlot, left, F32(static_cast<double>(y) + 325.0), 190.0f, 10.0f, 0.0f, 0.0f, 0.7421875f, 0.625f);
     const auto all = DrawTheAskedItems(context, quest, tables, quest.currentState, true);
     if (!all.HasValue())
@@ -334,6 +348,7 @@ Core::Expected<void, std::string> DrawTheFinish(Ui::GameHudContext& context, con
         }
     }
     Ui::WindowDrawing::SelectFont(context, FontKind::Normal);
+    Ui::SpikeName("finish");
     Quad(sprites, FinishSlot, button, 355.0f, 120.0f, 24.0f, 0.0f, 0.0f, 0.83203125f, 1.0f);
     auto finish = TextOf(context, FinishText, "0x41bbd5");
     if (!finish.HasValue())
@@ -351,6 +366,7 @@ Core::Expected<void, std::string> DrawTheRequiredZen(Ui::GameHudContext& context
     const std::int32_t y = quest.y;
     const float zenX = F32(static_cast<double>(x) + 50.0);
     const float zenY = F32(static_cast<double>(y) + static_cast<double>(367.7f));
+    Ui::SpikeName("zen_back");
     Quad(context.sprites, ZenSlot, zenX, zenY, 113.0f, 18.0f, 0.0f, 0.0f, 0.8828125f, 0.5625f);
     hud.textColors = ZenColors;
     const std::int32_t textY = Truncate(static_cast<double>(zenY)) + 3;
@@ -358,8 +374,10 @@ Core::Expected<void, std::string> DrawTheRequiredZen(Ui::GameHudContext& context
     auto label = TextOf(context, ZenLabelText, "0x41bc88");
     if (!label.HasValue())
         return Core::Unexpected(std::move(label).Error());
+    Ui::SpikeName("zen_label");
     Ui::WindowDrawing::DrawText(context, textX - 30, textY, label.Value());
     hud.textColors.text = Ui::ZenColor(quest.zen);
+    Ui::SpikeName("zen_amount");
     Ui::WindowDrawing::DrawText(context, textX + 10, textY, Ui::FormatZen(quest.zen));
     return {};
 }
@@ -405,7 +423,10 @@ Core::Expected<void, std::string> DrawTheQuestDialog(Ui::GameHudContext& context
     // 0x41be9e: 0x554180 with the NULL of 0x54ebb0 does not draw and measures lstrlen(NULL), 0 characters.
     const std::optional<std::string> npc = Monsters::NpcNameOf(tables.npcNames, npcRecord.Value()->npcType);
     if (npc)
+    {
+        Ui::SpikeName("title");
         Ui::WindowDrawing::DrawTitle(context, x + TitleLeft, y + TitleTop, *npc);
+    }
     else
         Ui::WindowDrawing::DrawText(context, x + TitleLeft, y + TitleTop, {});
     hud.textColors.text = QuestNameText;
@@ -414,6 +435,7 @@ Core::Expected<void, std::string> DrawTheQuestDialog(Ui::GameHudContext& context
         const auto current = RecordOf(quest, quest.current, "0x41bf04");
         if (!current.HasValue())
             return Core::Unexpected(current.Error());
+        Ui::SpikeName("quest_name");
         Ui::WindowDrawing::DrawInBox(context, x + QuestNameOffset, y + QuestNameOffset,
                                      Tables::NameOf(*current.Value()), QuestNameBox);
     }
@@ -428,11 +450,13 @@ Core::Expected<void, std::string> DrawTheFirstTab(Ui::GameHudContext& context, c
     Kernel::HudState& hud = context.hud;
     hud.textColors = TabTitleColors;
     Ui::WindowDrawing::SelectFont(context, FontKind::Bold);
+    Ui::SpikeName("title");
     Ui::WindowDrawing::DrawTitle(context, quest.x + TitleLeft, quest.y + TitleTop, QuestTitle);
     hud.textColors.text = QuestNameText;
     const auto reached = RecordOf(quest, quest.reached, "0x41c349");
     if (!reached.HasValue())
         return Core::Unexpected(reached.Error());
+    Ui::SpikeName("quest_name");
     Ui::WindowDrawing::DrawInBox(context, quest.x + QuestNameOffset, quest.y + QuestNameOffset,
                                  Tables::NameOf(*reached.Value()), QuestNameBox);
     DrawTheQuestText(context, quest, false);
@@ -471,6 +495,7 @@ Core::Expected<void, std::string> DrawTheTabTitle(Ui::GameHudContext& context, c
     auto text = TextOf(context, title, where);
     if (!text.HasValue())
         return Core::Unexpected(std::move(text).Error());
+    Ui::SpikeName("title");
     Ui::WindowDrawing::DrawTitle(context, quest.x + TitleLeft, quest.y + TitleTop, text.Value());
     return {};
 }
@@ -514,12 +539,17 @@ Core::Expected<void, std::string> DrawTheThirdTab(Ui::GameHudContext& context, c
 // 0x41c670..0x41c7af: the line at y + 250 (0x6b8920) and the list's frame, in absolute y.
 void DrawTheListFrame(Render::SpriteBatch& sprites, std::int32_t x, std::int32_t y)
 {
+    Ui::SpikeName("list_line");
     Quad(sprites, LineSlot, static_cast<float>(x), F32(static_cast<double>(y) + 250.0), 190.0f, 10.0f, 0.0f, 0.0f,
          0.7421875f, 0.625f);
     const float frameLeft = F32(static_cast<double>(x) + 10.0);
+    Ui::SpikeName("frame_top");
     Quad(sprites, LineSlot, frameLeft, 260.0f, 170.0f, 5.0f, 0.0390625f, 0.3125f, 0.6640625f, 0.3125f);
+    Ui::SpikeName("frame_bottom");
     Quad(sprites, LineSlot, frameLeft, 380.0f, 170.0f, 6.0f, 0.0390625f, 0.0f, 0.6640625f, 0.375f);
+    Ui::SpikeName("frame_left");
     Quad(sprites, WindowTopSlot, frameLeft, 260.0f, 1.0f, 125.0f, 0.00390625f, 0.0f, 0.00390625f, 0.48828125f);
+    Ui::SpikeName("frame_right");
     Quad(sprites, WindowTopSlot, F32(static_cast<double>(frameLeft) + 170.0), 260.0f, 1.0f, 125.0f, 0.00390625f, 0.0f,
          0.00390625f, 0.48828125f);
 }
@@ -544,6 +574,7 @@ Core::Expected<void, std::string> DrawTheTabs(Ui::GameHudContext& context, const
             hud.textColors.text = AnswerText;
         }
         sprites.SetColor(tab == 0 ? White : DisabledTabRed);
+        Ui::SpikeName(std::format("tab{}{}", tab, tab == static_cast<std::int32_t>(quest.tab) ? "_chosen" : ""));
         Quad(sprites, TabSlot, F32(static_cast<double>(tab) * 51.0 + static_cast<double>(tabsLeft)), top, 49.0f, height,
              0.0f, 0.0f, 0.765625f, 1.0f);
         auto text = TextOf(context, FirstTabText + static_cast<std::size_t>(tab), "0x41c897");
@@ -607,6 +638,7 @@ Core::Expected<void, std::string> DrawTheQuestWindow(Ui::GameHudContext& context
                                                      const QuestState& quest, const Tables::TablesState& tables)
 {
     const std::uint8_t window = context.world.Panels().delegated.quest;
+    const Ui::WindowDrawing::SpikeScope spike(context.sprites, "quest", Ui::SpikeQuestLayer, quest.x, quest.y);
     if (window == QuestDialogWindow)
     {
         if (auto dialog = DrawTheQuestDialog(context, quest, tables); !dialog.HasValue())
@@ -621,6 +653,8 @@ Core::Expected<void, std::string> DrawTheQuestWindow(Ui::GameHudContext& context
         return {};
     // 0x41ca7e..0x41cacd: with whatever color and blend there are.
     const std::int32_t top = quest.y + QuestButtonTop;
+    Ui::SpikeName("quest_button");
+    Ui::SpikeValue("quest_button_left", std::format("{}dp", static_cast<std::int32_t>(QuestButtonX) - quest.x));
     Quad(context.sprites, window != 0 ? QuestButtonOpenSlot : QuestButtonClosedSlot, QuestButtonX,
          static_cast<float>(top), 24.0f, 24.0f, 0.0f, 0.0f, 0.75f, 0.75f);
     const Ui::Point mouse = context.mouse;

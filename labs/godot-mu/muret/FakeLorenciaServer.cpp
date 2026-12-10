@@ -6,7 +6,7 @@
 // With a fifth argument "catalogo" (the interface catalog, capture_catalog.sh) the hero is a level 150 Dark Knight with
 // gear, potions and zen, the chat is echoed back, and a few chat lines open the windows an NPC or the server opens
 // ("abrir baul", "abrir tienda", "abrir caos", "abrir entrenador", "abrir evento", "abrir evento2", "abrir sangre",
-// "abrir asedio", "aviso").
+// "abrir asedio", "abrir mision", "abrir mision2", "aviso").
 #include "Core/Expected.h"
 #include "Crypto/CryptoError.h"
 #include "Crypto/SimpleModulusKeyFile.h"
@@ -604,6 +604,13 @@ private:
             talk({9});
         else if (text == "abrir asedio")
             talk({12, 1});
+        else if (text == "abrir mision" || text == "abrir mision2")
+        {
+            // A0 (0x4ddad0): the quests' states, which also give the window the hero's class; then A1 (0x4ddb00): quest
+            // 0's state, which opens the quest NPC's dialog: 3 asks for the zen, 1 for the items.
+            SendClear(Bytes({0xC1, 0x05, 0xA0, 0x01, 0xFF}));
+            SendClear(Bytes({0xC1, 0x05, 0xA1, 0x00, text == "abrir mision" ? 0xFF : 0xFD}));
+        }
         else if (text == "abrir comercio")
         {
             // 37 with 1: another player accepted (name at 4, level at 0x0E, guild at 0x10); then the other's items

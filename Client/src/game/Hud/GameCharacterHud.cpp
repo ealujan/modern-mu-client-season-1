@@ -167,7 +167,10 @@ bool Record(Ui::GameHudContext& context, std::string_view field, std::string_vie
                                              .color = Render::BitsOf(context.hud.textColors.text),
                                              .background = Render::BitsOf(context.hud.textColors.background),
                                              .tint = {tint.red, tint.green, tint.blue, tint.alpha},
-                                             .blend = static_cast<std::uint8_t>(context.sprites.Blend())});
+                                             .blend = static_cast<std::uint8_t>(context.sprites.Blend()),
+                                             .placement = 0,
+                                             .x = 0,
+                                             .y = 0});
     return true;
 }
 

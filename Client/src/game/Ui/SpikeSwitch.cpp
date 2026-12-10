@@ -53,4 +53,10 @@ std::uint8_t& SpikeLayerNow()
     static std::uint8_t layer = 0;
     return layer;
 }
+
+SpikePlacement& SpikePlacementNow()
+{
+    static SpikePlacement placement;
+    return placement;
+}
 } // namespace Client::Ui

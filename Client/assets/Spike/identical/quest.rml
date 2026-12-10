@@ -1,0 +1,45 @@
+<rml>
+<head>
+    <title>quest</title>
+    <link type="text/rcss" href="identical.rcss"/>
+</head>
+<!-- The quest window (0x41ca20), on the right canvas, every place from the window's corner as the ported drawing has it:
+     the list (0x41c600: the line, the frame, the three tabs and the tab's texts) or the NPC's dialog (0x41ba20: the
+     NPC, the quest, the finish button or the zen it asks), the close button and the character window's quest button.
+     Centered rows, answers and tab texts are placed where the code computes them; the asked items stay ported. -->
+<body data-model="window">
+<div data-style-left="x" data-style-top="y">
+    <mu-img data-if="line225.shown" src="slot:0x104:opaque" uv="0 0 0.7421875 1" style="left: 0dp; top: 0dp; width: 190dp; height: 256dp;"></mu-img>
+    <mu-img data-if="line225.shown" src="slot:0x105:opaque" uv="0 0 0.7421875 0.69140625" style="left: 0dp; top: 256dp; width: 190dp; height: 177dp;"></mu-img>
+    <mu-img data-if="line225.shown" data-attr-src="line225.src" data-attr-tint="line225.tint" uv="0 0 0.7421875 0.625" style="left: 0dp; top: 225dp; width: 190dp; height: 10dp;"></mu-img>
+    <mu-img data-if="list_line.shown" data-attr-src="list_line.src" data-attr-tint="list_line.tint" uv="0 0 0.7421875 0.625" style="left: 0dp; top: 250dp; width: 190dp; height: 10dp;"></mu-img>
+    <mu-img data-if="frame_top.shown" data-attr-src="frame_top.src" data-attr-tint="frame_top.tint" uv="0.0390625 0.3125 0.6640625 0.3125" style="left: 10dp; top: 260dp; width: 170dp; height: 5dp;"></mu-img>
+    <mu-img data-if="frame_bottom.shown" data-attr-src="frame_bottom.src" data-attr-tint="frame_bottom.tint" uv="0.0390625 0 0.6640625 0.375" style="left: 10dp; top: 380dp; width: 170dp; height: 6dp;"></mu-img>
+    <mu-img data-if="frame_left.shown" data-attr-src="frame_left.src" data-attr-tint="frame_left.tint" uv="0.00390625 0 0.00390625 0.48828125" style="left: 10dp; top: 260dp; width: 1dp; height: 125dp;"></mu-img>
+    <mu-img data-if="frame_right.shown" data-attr-src="frame_right.src" data-attr-tint="frame_right.tint" uv="0.00390625 0 0.00390625 0.48828125" style="left: 180dp; top: 260dp; width: 1dp; height: 125dp;"></mu-img>
+    <mu-img data-if="tab0.shown" data-attr-src="tab0.src" data-attr-tint="tab0.tint" uv="0 0 0.765625 1" style="left: 20dp; top: 237dp; width: 49dp; height: 14dp;"></mu-img>
+    <mu-img data-if="tab0_chosen.shown" data-attr-src="tab0_chosen.src" data-attr-tint="tab0_chosen.tint" uv="0 0 0.765625 1" style="left: 20dp; top: 235dp; width: 49dp; height: 16dp;"></mu-img>
+    <mu-img data-if="tab1.shown" data-attr-src="tab1.src" data-attr-tint="tab1.tint" uv="0 0 0.765625 1" style="left: 71dp; top: 237dp; width: 49dp; height: 14dp;"></mu-img>
+    <mu-img data-if="tab1_chosen.shown" data-attr-src="tab1_chosen.src" data-attr-tint="tab1_chosen.tint" uv="0 0 0.765625 1" style="left: 71dp; top: 235dp; width: 49dp; height: 16dp;"></mu-img>
+    <mu-img data-if="tab2.shown" data-attr-src="tab2.src" data-attr-tint="tab2.tint" uv="0 0 0.765625 1" style="left: 122dp; top: 237dp; width: 49dp; height: 14dp;"></mu-img>
+    <mu-img data-if="tab2_chosen.shown" data-attr-src="tab2_chosen.src" data-attr-tint="tab2_chosen.tint" uv="0 0 0.765625 1" style="left: 122dp; top: 235dp; width: 49dp; height: 16dp;"></mu-img>
+    <mu-img data-if="line325.shown" data-attr-src="line325.src" data-attr-tint="line325.tint" uv="0 0 0.7421875 0.625" style="left: 0dp; top: 325dp; width: 190dp; height: 10dp;"></mu-img>
+    <mu-img data-if="finish.shown" data-attr-src="finish.src" data-attr-tint="finish.tint" uv="0 0 0.83203125 1" style="left: 35dp; top: 355dp; width: 120dp; height: 24dp;"></mu-img>
+    <mu-img data-if="zen_back.shown" data-attr-src="zen_back.src" data-attr-tint="zen_back.tint" uv="0 0 0.8828125 0.5625" style="left: 50dp; top: 367.700012dp; width: 113dp; height: 18dp;"></mu-img>
+    <mu-img data-if="close.shown" data-attr-src="close.src" data-attr-tint="close.tint" uv="0 0 0.75 0.75" style="left: 25dp; top: 395dp; width: 24dp; height: 24dp;"></mu-img>
+    <mu-img data-if="quest_button.shown" data-attr-src="quest_button.src" data-attr-tint="quest_button.tint" uv="0 0 0.75 0.75" data-style-left="quest_button_left" style="top: 395dp; width: 24dp; height: 24dp;"></mu-img>
+    <mu-text data-if="title.shown" box="120" data-attr-text="title.text" data-attr-font="title.font" data-attr-text-color="title.color" data-attr-background="title.background" data-attr-tint="title.tint" data-attr-mode="title.mode" style="left: 35dp; top: 12dp;"></mu-text>
+    <mu-text data-if="quest_name.shown" box="150" data-attr-text="quest_name.text" data-attr-font="quest_name.font" data-attr-text-color="quest_name.color" data-attr-background="quest_name.background" data-attr-tint="quest_name.tint" data-attr-mode="quest_name.mode" style="left: 22dp; top: 22dp;"></mu-text>
+    <mu-text data-if="zen_label.shown" data-attr-text="zen_label.text" data-attr-font="zen_label.font" data-attr-text-color="zen_label.color" data-attr-background="zen_label.background" data-attr-tint="zen_label.tint" data-attr-mode="zen_label.mode" style="left: 20dp; top: 370dp;"></mu-text>
+    <mu-text data-if="zen_amount.shown" data-attr-text="zen_amount.text" data-attr-font="zen_amount.font" data-attr-text-color="zen_amount.color" data-attr-background="zen_amount.background" data-attr-tint="zen_amount.tint" data-attr-mode="zen_amount.mode" style="left: 60dp; top: 370dp;"></mu-text>
+    <mu-text data-for="t : placed" data-style-left="t.left" data-style-top="t.top" data-attr-align="t.align"
+             data-attr-text="t.text" data-attr-font="t.font" data-attr-text-color="t.color"
+             data-attr-background="t.background" data-attr-tint="t.tint" data-attr-mode="t.mode"></mu-text>
+</div>
+<div data-for="h : helps">
+    <mu-rect data-for="r : h.rects" data-style-left="r.left" data-style-top="r.top" data-style-width="r.width"
+             data-style-height="r.height" data-attr-color="r.color"></mu-rect>
+    <mu-text font="normal" mode="alpha-notest" data-style-left="h.x" data-style-top="h.y" data-attr-text="h.text"></mu-text>
+</div>
+</body>
+</rml>

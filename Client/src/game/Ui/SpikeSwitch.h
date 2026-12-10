@@ -131,7 +131,16 @@ struct SpikeLine
     std::array<float, 4> tint{1.0f, 1.0f, 1.0f, 1.0f};
     // The blend it is drawn with (Render::BlendMode).
     std::uint8_t blend = 0;
+    // A text whose place the code computes (a centered dialog row): its x (the center when centered) and y from the
+    // window's corner. Placed texts no name claims go to the document's `placed` list.
+    std::uint8_t placement = 0;
+    int x = 0;
+    int y = 0;
 };
+
+// SpikeLine::placement.
+inline constexpr std::uint8_t SpikeFromLeft = 1;
+inline constexpr std::uint8_t SpikeCentered = 2;
 
 // The character window (0x5ee2e0) as its ported drawing computes it (GameCharacterHud.cpp), for the RmlUi window at its
 // point of the 2D (marker SpikeCharacterLayer). Filled each frame the switch "character" is on and the window is open.
@@ -197,12 +206,21 @@ inline constexpr std::uint8_t SpikeDevilSquareLayer = 15;
 inline constexpr std::uint8_t SpikeBloodCastleLayer = 16;
 inline constexpr std::uint8_t SpikePersonalShopLayer = 17;
 inline constexpr std::uint8_t SpikeTrainerLayer = 18;
+inline constexpr std::uint8_t SpikeQuestLayer = 19;
 
 [[nodiscard]] GAME_API SpikeWindow& SpikeWindowNow(std::uint8_t layer);
 // The window being recorded, or none; and the name the next recorded text or picture takes (Ui::SpikeName).
 [[nodiscard]] GAME_API SpikeWindow*& SpikeRecording();
 [[nodiscard]] GAME_API std::string& SpikeFieldNow();
 [[nodiscard]] GAME_API std::uint8_t& SpikeLayerNow();
+// Where the next recorded text goes (SpikeLine's placement, x and y), taken by it.
+struct SpikePlacement
+{
+    std::uint8_t placement = 0;
+    int x = 0;
+    int y = 0;
+};
+[[nodiscard]] GAME_API SpikePlacement& SpikePlacementNow();
 
 // A named value of the window being recorded, if one is.
 inline void SpikeValue(std::string_view name, std::string value)
@@ -214,6 +232,13 @@ inline void SpikeValue(std::string_view name, std::string value)
 inline void SpikeName(std::string_view field)
 {
     SpikeFieldNow() = std::string(field);
+}
+
+// The next recorded text's place, in reference units from the screen's corner (made relative to the window's).
+inline void SpikePlace(int x, int y, std::uint8_t placement)
+{
+    if (SpikeWindow* window = SpikeRecording(); window != nullptr)
+        SpikePlacementNow() = SpikePlacement{.placement = placement, .x = x - window->x, .y = y - window->y};
 }
 
 // The name of the next thing recorded, taken: empty if none was given.

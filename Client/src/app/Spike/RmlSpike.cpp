@@ -414,8 +414,22 @@ struct QuadView
     Rml::String tint = "1 1 1 1";
 };
 
+// A recorded text at the place its code computed (Ui::SpikeLine's placement).
+struct PlacedView
+{
+    Rml::String text;
+    Rml::String font = "normal";
+    Rml::String color = "ffffffff";
+    Rml::String background = "00000000";
+    Rml::String tint = "1 1 1 1";
+    Rml::String mode = "alpha";
+    Rml::String left = "0dp";
+    Rml::String top = "0dp";
+    Rml::String align;
+};
+
 // What a recorded window's document binds (Ui::SpikeWindow): its corner, its texts and pictures by the names the
-// document lists, and its helps.
+// document lists, its helps, its cells and the texts placed where their code computed.
 struct WindowView
 {
     Rml::String x = "0dp";
@@ -424,6 +438,7 @@ struct WindowView
     std::vector<QuadView> quads;
     std::vector<HelpView> helps;
     std::vector<CellView> cells;
+    std::vector<PlacedView> placed;
     std::vector<Rml::String> values;
 };
 
@@ -464,11 +479,24 @@ void Fill(WindowView& view, const Ui::SpikeWindow& window, std::span<const std::
         line = LineView{};
     for (QuadView& quad : view.quads)
         quad = QuadView{};
+    view.placed.clear();
     for (const Ui::SpikeLine& line : window.texts)
     {
         const auto at = std::ranges::find(lines, std::string_view(line.field));
         if (at == lines.end())
+        {
+            if (line.placement != 0)
+                view.placed.push_back(PlacedView{.text = line.text,
+                                                 .font = FontName(line.font),
+                                                 .color = HexOf(line.color),
+                                                 .background = HexOf(line.background),
+                                                 .tint = TintOf(line.tint),
+                                                 .mode = ModeOf(line.blend),
+                                                 .left = std::to_string(line.x) + "dp",
+                                                 .top = std::to_string(line.y) + "dp",
+                                                 .align = line.placement == Ui::SpikeCentered ? "center" : ""});
             continue;
+        }
         view.lines[static_cast<std::size_t>(at - lines.begin())] = LineView{.shown = true,
                                                                             .text = line.text,
                                                                             .font = FontName(line.font),
@@ -580,6 +608,14 @@ constexpr std::array<std::string_view, 16> TrainerQuads{
     "tile0",     "tile1", "tile2", "tile3",       "tile4",     "rule_top", "rule_bottom", "button150",
     "button180", "button210", "close", "mix", "mix_pressed", "box_close", "bar0",        "bar1"};
 
+// The quest window's (0x41ca20) names, its list and the NPC's dialog: the rows, answers and tab texts are placed texts.
+constexpr std::array<std::string_view, 4> QuestLines{"title", "quest_name", "zen_label", "zen_amount"};
+constexpr std::array<std::string_view, 17> QuestQuads{
+    "line225", "list_line",   "frame_top",   "frame_bottom", "frame_left", "frame_right",
+    "tab0",    "tab1",        "tab2",        "tab0_chosen",  "tab1_chosen", "tab2_chosen",
+    "close",   "quest_button", "line325",    "finish",       "zen_back"};
+constexpr std::array<std::string_view, 1> QuestValues{"quest_button_left"};
+
 // The pieces the spike can draw, each its own documents and data model.
 enum class Piece : std::uint8_t
 {
@@ -601,7 +637,7 @@ struct LayerSpec
     std::span<const std::string_view> values{};
 };
 
-constexpr std::array<LayerSpec, 18> Layers{{
+constexpr std::array<LayerSpec, 19> Layers{{
     {"bar-under", Piece::Bar, Render::Canvas::Center},
     {"bar-middle", Piece::Bar, Render::Canvas::Center},
     {"bar-over", Piece::Bar, Render::Canvas::Center},
@@ -620,7 +656,9 @@ constexpr std::array<LayerSpec, 18> Layers{{
     {"blood-castle", Piece::Window, Render::Canvas::Right, BloodCastleLines, BloodCastleQuads},
     {"personal-shop", Piece::Window, Render::Canvas::Right, PersonalShopLines, PersonalShopQuads, PersonalShopValues},
     {"trainer", Piece::Window, Render::Canvas::Right, TrainerLines, TrainerQuads},
+    {"quest", Piece::Window, Render::Canvas::Right, QuestLines, QuestQuads, QuestValues},
 }};
+static_assert(Layers[Ui::SpikeQuestLayer - 1].document == "quest", "the quest window draws at its marker");
 static_assert(Layers[Ui::SpikeTrainerLayer - 1].document == "trainer", "the trainer draws at its marker");
 static_assert(Layers[Ui::SpikePersonalShopLayer - 1].document == "personal-shop", "the shop draws at its marker");
 static_assert(Layers[Ui::SpikeBloodCastleLayer - 1].document == "blood-castle", "Blood Castle draws at its marker");
@@ -868,6 +906,19 @@ struct RmlSpike::Impl
         RegisterHelps(model);
         RegisterLines(model);
         RegisterCells(model);
+        if (Rml::StructHandle<PlacedView> placed = model.RegisterStruct<PlacedView>())
+        {
+            placed.RegisterMember("text", &PlacedView::text);
+            placed.RegisterMember("font", &PlacedView::font);
+            placed.RegisterMember("color", &PlacedView::color);
+            placed.RegisterMember("background", &PlacedView::background);
+            placed.RegisterMember("tint", &PlacedView::tint);
+            placed.RegisterMember("mode", &PlacedView::mode);
+            placed.RegisterMember("left", &PlacedView::left);
+            placed.RegisterMember("top", &PlacedView::top);
+            placed.RegisterMember("align", &PlacedView::align);
+        }
+        model.RegisterArray<std::vector<PlacedView>>();
         if (Rml::StructHandle<QuadView> quad = model.RegisterStruct<QuadView>())
         {
             quad.RegisterMember("shown", &QuadView::shown);
@@ -882,6 +933,7 @@ struct RmlSpike::Impl
             model.Bind(Rml::String(spec.quads[k]), &recorded.quads[k]);
         model.Bind("helps", &recorded.helps);
         model.Bind("cells", &recorded.cells);
+        model.Bind("placed", &recorded.placed);
         for (std::size_t k = 0; k < spec.values.size(); ++k)
             model.Bind(Rml::String(spec.values[k]), &recorded.values[k]);
     }

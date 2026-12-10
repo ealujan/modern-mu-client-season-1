@@ -26,6 +26,7 @@
 #include <span>
 #include <string>
 #include <string_view>
+#include <utility>
 
 namespace Client::Ui::WindowDrawing
 {
@@ -80,13 +81,17 @@ bool RecordText(Ui::GameHudContext& context, std::string_view text)
     if (window == nullptr)
         return false;
     const Color tint = context.sprites.CurrentColor();
+    const Ui::SpikePlacement place = std::exchange(Ui::SpikePlacementNow(), Ui::SpikePlacement{});
     window->texts.push_back(Ui::SpikeLine{.field = Ui::SpikeTakeName(),
                                           .text = std::string(text),
                                           .font = static_cast<std::uint8_t>(context.hud.dcFont),
                                           .color = Render::BitsOf(context.hud.textColors.text),
                                           .background = Render::BitsOf(context.hud.textColors.background),
                                           .tint = {tint.red, tint.green, tint.blue, tint.alpha},
-                                          .blend = static_cast<std::uint8_t>(context.sprites.Blend())});
+                                          .blend = static_cast<std::uint8_t>(context.sprites.Blend()),
+                                          .placement = place.placement,
+                                          .x = place.x,
+                                          .y = place.y});
     return true;
 }
 
@@ -112,6 +117,7 @@ SpikeScope::SpikeScope(Render::SpriteBatch& sprites, std::string_view document, 
     Ui::SpikeRecording() = &window;
     Ui::SpikeLayerNow() = layer;
     Ui::SpikeFieldNow().clear();
+    Ui::SpikePlacementNow() = Ui::SpikePlacement{};
     sprites.Mark(layer);
     m_on = true;
 }
@@ -263,8 +269,10 @@ void DrawTitle(Ui::GameHudContext& context, std::int32_t x, std::int32_t y, std:
 
 void DrawCenteredText(Ui::GameHudContext& context, std::int32_t x, std::int32_t y, std::string_view text)
 {
+    Ui::SpikePlace(x, y, Ui::SpikeCentered);
     const Render::Text::TextExtent extent = context.text.Measure(context.hud.dcFont, text);
     DrawText(context, Render::Text::CenteredAt(x, extent, context.sprites.Screen()), y, text);
+    Ui::SpikePlacementNow() = Ui::SpikePlacement{};
 }
 
 bool DrawTheCloseButton(Ui::GameHudContext& context, std::int32_t x, std::int32_t y)
