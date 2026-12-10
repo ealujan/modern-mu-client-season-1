@@ -3,7 +3,6 @@
 #include "Render/RendererChoice.h"
 
 #include <format>
-#include <string>
 
 namespace Client::App
 {
