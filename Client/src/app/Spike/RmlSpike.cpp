@@ -431,6 +431,28 @@ struct PlacedView
     Rml::String box;
 };
 
+// A piece of an ordered window (Ui::SpikePiece): a picture, a color box or a text, each with what its element reads.
+struct PieceView
+{
+    bool isPicture = false;
+    bool isBox = false;
+    bool isText = false;
+    Rml::String left = "0dp";
+    Rml::String top = "0dp";
+    Rml::String width = "0dp";
+    Rml::String height = "0dp";
+    Rml::String src;
+    Rml::String uv;
+    Rml::String tint = "1 1 1 1";
+    Rml::String mode = "alpha";
+    Rml::String text;
+    Rml::String font = "normal";
+    Rml::String color = "ffffffff";
+    Rml::String background = "00000000";
+    Rml::String align;
+    Rml::String box;
+};
+
 // What a recorded window's document binds (Ui::SpikeWindow): its corner, its texts and pictures by the names the
 // document lists, its helps, its cells and the texts placed where their code computed.
 struct WindowView
@@ -444,6 +466,7 @@ struct WindowView
     std::vector<PlacedView> placed;
     std::vector<RectView> rects;
     std::vector<Rml::String> values;
+    std::vector<PieceView> pieces;
 };
 
 Rml::String ModeOf(std::uint8_t blend)
@@ -533,6 +556,43 @@ void Fill(WindowView& view, const Ui::SpikeWindow& window, std::span<const std::
                                       .src = cell.filled ? "slot:0x116:alpha" : "slot:0x115:alpha",
                                       .uv = cell.filled ? "0 0 0.625 0.6666667" : "0 0 1 1",
                                       .tint = TintOf(cell.tint)});
+    view.pieces.clear();
+    for (const Ui::SpikePiece& piece : window.pieces)
+    {
+        PieceView& out = view.pieces.emplace_back();
+        if (piece.kind == Ui::SpikeTextPiece)
+        {
+            const Ui::SpikeLine& line = piece.line;
+            out.isText = true;
+            out.left = std::to_string(line.x) + "dp";
+            out.top = std::to_string(line.y) + "dp";
+            out.text = line.text;
+            out.font = FontName(line.font);
+            out.color = HexOf(line.color);
+            out.background = HexOf(line.background);
+            out.tint = TintOf(line.tint);
+            out.mode = ModeOf(line.blend);
+            out.align = line.placement == Ui::SpikeCentered ? "center" : "";
+            out.box = line.placement == Ui::SpikeInBox ? std::to_string(line.box) : Rml::String();
+            continue;
+        }
+        out.left = Exact(piece.rect.left, "dp");
+        out.top = Exact(piece.rect.top, "dp");
+        out.width = Exact(piece.rect.width, "dp");
+        out.height = Exact(piece.rect.height, "dp");
+        out.tint = TintOf(piece.rect.tint);
+        out.mode = ModeOf(piece.rect.blend);
+        if (piece.kind == Ui::SpikeBoxPiece)
+        {
+            out.isBox = true;
+            continue;
+        }
+        out.isPicture = true;
+        std::array<char, 16> slot{};
+        std::snprintf(slot.data(), slot.size(), "0x%x", static_cast<unsigned>(piece.slot));
+        out.src = Rml::String("slot:") + slot.data() + ":" + out.mode;
+        out.uv = Exact(piece.uv[0]) + " " + Exact(piece.uv[1]) + " " + Exact(piece.uv[2]) + " " + Exact(piece.uv[3]);
+    }
     view.rects.clear();
     for (const Ui::SpikeRect& rect : window.rects)
         view.rects.push_back(RectView{.left = Exact(rect.left, "dp"),
@@ -752,7 +812,7 @@ struct LayerSpec
     std::span<const std::string_view> values{};
 };
 
-constexpr std::array<LayerSpec, 27> Layers{{
+constexpr std::array<LayerSpec, 28> Layers{{
     {"bar-under", Piece::Bar, Render::Canvas::Center},
     {"bar-middle", Piece::Bar, Render::Canvas::Center},
     {"bar-over", Piece::Bar, Render::Canvas::Center},
@@ -780,7 +840,9 @@ constexpr std::array<LayerSpec, 27> Layers{{
     {"castle-hunt", Piece::Window, Render::Canvas::Right, {}, CastleHuntQuads},
     {"siege-weapon", Piece::Window, Render::Canvas::Right, {}, SiegeWeaponQuads},
     {"siege-gate", Piece::Window, Render::Canvas::Right, {}, SiegeGateQuads},
+    {"dialog", Piece::Window, Render::Canvas::Center},
 }};
+static_assert(Layers[Ui::SpikeDialogLayer - 1].document == "dialog", "the center dialogs draw at their marker");
 static_assert(Layers[Ui::SpikeSiegeGateLayer - 1].document == "siege-gate", "the gate lever draws at its marker");
 static_assert(Layers[Ui::SpikeSiegeWeaponLayer - 1].document == "siege-weapon", "the siege weapon draws at its marker");
 static_assert(Layers[Ui::SpikeCastleHuntLayer - 1].document == "castle-hunt", "the hunting zone draws at its marker");
@@ -1053,6 +1115,27 @@ struct RmlSpike::Impl
             placed.RegisterMember("box", &PlacedView::box);
         }
         model.RegisterArray<std::vector<PlacedView>>();
+        if (Rml::StructHandle<PieceView> piece = model.RegisterStruct<PieceView>())
+        {
+            piece.RegisterMember("is_picture", &PieceView::isPicture);
+            piece.RegisterMember("is_box", &PieceView::isBox);
+            piece.RegisterMember("is_text", &PieceView::isText);
+            piece.RegisterMember("left", &PieceView::left);
+            piece.RegisterMember("top", &PieceView::top);
+            piece.RegisterMember("width", &PieceView::width);
+            piece.RegisterMember("height", &PieceView::height);
+            piece.RegisterMember("src", &PieceView::src);
+            piece.RegisterMember("uv", &PieceView::uv);
+            piece.RegisterMember("tint", &PieceView::tint);
+            piece.RegisterMember("mode", &PieceView::mode);
+            piece.RegisterMember("text", &PieceView::text);
+            piece.RegisterMember("font", &PieceView::font);
+            piece.RegisterMember("color", &PieceView::color);
+            piece.RegisterMember("background", &PieceView::background);
+            piece.RegisterMember("align", &PieceView::align);
+            piece.RegisterMember("box", &PieceView::box);
+        }
+        model.RegisterArray<std::vector<PieceView>>();
         if (Rml::StructHandle<QuadView> quad = model.RegisterStruct<QuadView>())
         {
             quad.RegisterMember("shown", &QuadView::shown);
@@ -1069,6 +1152,7 @@ struct RmlSpike::Impl
         model.Bind("cells", &recorded.cells);
         model.Bind("placed", &recorded.placed);
         model.Bind("rects", &recorded.rects);
+        model.Bind("pieces", &recorded.pieces);
         for (std::size_t k = 0; k < spec.values.size(); ++k)
             model.Bind(Rml::String(spec.values[k]), &recorded.values[k]);
     }

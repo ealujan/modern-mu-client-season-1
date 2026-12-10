@@ -1,6 +1,7 @@
 #include "Hud/Dialogs/GameDialogDrawing.h"
 
 #include "Ui/GameWindowDrawing.h"
+#include "Ui/SpikeSwitch.h"
 #include "Kernel/ActorSearch.h"
 #include "Actors/ActorName.h"
 #include "Core/Expected.h"
@@ -648,8 +649,7 @@ Core::Expected<std::string_view, std::string> TextOf(const Frame& frame, std::si
 void DrawText(Frame& frame, int x, int y, std::string_view text)
 {
     Kernel::HudState& hud = frame.context.hud;
-    if (!text.empty())
-        frame.context.text.Draw(x, y, text, Render::Text::TextStyle{.font = hud.dcFont, .colors = hud.textColors});
+    Ui::WindowDrawing::DrawTextWithoutMeasure(frame.context, x, y, text);
     const Render::Text::TextExtent extent = frame.context.text.Measure(hud.dcFont, text);
     const Core::PixelSize screen = frame.context.sprites.Screen();
     hud.arrowsTextWidth = Render::Text::DesignX(extent.width, screen);
@@ -773,13 +773,16 @@ Core::Expected<void, std::string> DrawTheVolume(Frame& frame)
     ui.volumeBarX = barX;
     ui.volumeBarY = barY;
     sprites.SetColor(FrameGrey);
-    sprites.ColorQuad(static_cast<float>(barX), static_cast<float>(barY), VolumeBarWidth, VolumeBarHeight);
+    Ui::WindowDrawing::ColorQuad(sprites, static_cast<float>(barX), static_cast<float>(barY), VolumeBarWidth,
+                                 VolumeBarHeight);
     sprites.SetColor(Black);
-    sprites.ColorQuad(static_cast<float>(barX + 1), static_cast<float>(barY + 1), VolumeFillWidth, VolumeFillHeight);
+    Ui::WindowDrawing::ColorQuad(sprites, static_cast<float>(barX + 1), static_cast<float>(barY + 1), VolumeFillWidth,
+                                 VolumeFillHeight);
     sprites.SetColor(White);
     // fild, fmul by the float at 0x6b8bf0 on the x87 and fstp to float.
     const float fill = static_cast<float>(static_cast<double>(ui.volume + 1) * static_cast<double>(VolumeStepWidth));
-    sprites.ColorQuad(static_cast<float>(barX + 1), static_cast<float>(barY + 1), fill, VolumeFillHeight);
+    Ui::WindowDrawing::ColorQuad(sprites, static_cast<float>(barX + 1), static_cast<float>(barY + 1), fill,
+                                 VolumeFillHeight);
     WhiteWithTexture(frame);
     return {};
 }
@@ -791,13 +794,14 @@ void DrawTheGlow(Frame& frame)
     const std::int32_t detail = frame.context.world.GameUi().glowDetail;
     sprites.SetBlend(BlendMode::Alpha);
     sprites.SetColor(FrameGrey);
-    sprites.ColorQuad(268.0f, GlowFrameTop, 102.0f, 22.0f);
+    Ui::WindowDrawing::ColorQuad(sprites, 268.0f, GlowFrameTop, 102.0f, 22.0f);
     sprites.SetColor(Black);
-    sprites.ColorQuad(269.0f, GlowFrameTop + 1.0f, 100.0f, 20.0f);
+    Ui::WindowDrawing::ColorQuad(sprites, 269.0f, GlowFrameTop + 1.0f, 100.0f, 20.0f);
     for (int box = 0; box < GlowBoxes; ++box)
     {
         sprites.SetColor(detail < box ? Black : GlowColor);
-        sprites.ColorQuad(static_cast<float>(GlowBoxFirstX + box * GlowStep), GlowBoxTop, GlowBoxSize, GlowBoxSize);
+        Ui::WindowDrawing::ColorQuad(sprites, static_cast<float>(GlowBoxFirstX + box * GlowStep), GlowBoxTop,
+                                     GlowBoxSize, GlowBoxSize);
     }
     WhiteWithTexture(frame);
     sprites.SetColor(Black);
@@ -1992,6 +1996,8 @@ Core::Expected<void, std::string> DrawTheGameDialogs(Ui::GameHudContext& context
     context.hud.dcFont = Render::Text::FontKind::Normal;
     context.hud.textColors = DialogTextColors;
     const DialogShape shape = ShapeOf(frame.context.world.Dialogs().current);
+    // Spike: an ordered window, every piece where and when its code draws it.
+    const Ui::WindowDrawing::SpikeScope spike(sprites, "dialog", Ui::SpikeDialogLayer, 0, 0, true);
     if (auto drawn = DrawTheDialogBody(frame, shape); !drawn.HasValue())
         return drawn;
     // 0x63140b: the normal blend and the tail's texts.

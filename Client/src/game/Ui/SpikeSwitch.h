@@ -197,10 +197,27 @@ struct SpikeRect
     std::uint8_t blend = 0;
 };
 
+// A piece of an ordered window (the center dialogs, whose places their code computes): a picture (its place, tint
+// and blend in `rect`, its slot and UVs), a color box (`rect`) or a text (`line`), in the order the port draws them.
+inline constexpr std::uint8_t SpikePicturePiece = 1;
+inline constexpr std::uint8_t SpikeBoxPiece = 2;
+inline constexpr std::uint8_t SpikeTextPiece = 3;
+struct SpikePiece
+{
+    std::uint8_t kind = 0;
+    SpikeRect rect;
+    std::uint16_t slot = 0;
+    std::array<float, 4> uv{};
+    SpikeLine line;
+};
+
 struct SpikeWindow
 {
     int x = 0;
     int y = 0;
+    // Ordered (SpikeScope's last argument): every picture, color box and text goes to `pieces`, in order.
+    bool ordered = false;
+    std::vector<SpikePiece> pieces;
     std::vector<SpikeLine> texts;
     std::vector<SpikeQuad> quads;
     std::vector<SpikeHelp> helps;
@@ -231,6 +248,7 @@ inline constexpr std::uint8_t SpikeCastleRegistrationLayer = 24;
 inline constexpr std::uint8_t SpikeCastleHuntLayer = 25;
 inline constexpr std::uint8_t SpikeSiegeWeaponLayer = 26;
 inline constexpr std::uint8_t SpikeSiegeGateLayer = 27;
+inline constexpr std::uint8_t SpikeDialogLayer = 28;
 
 [[nodiscard]] GAME_API SpikeWindow& SpikeWindowNow(std::uint8_t layer);
 // The window being recorded, or none; and the name the next recorded text or picture takes (Ui::SpikeName).

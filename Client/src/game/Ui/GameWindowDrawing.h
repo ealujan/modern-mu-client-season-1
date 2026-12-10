@@ -30,7 +30,7 @@ class SpikeScope
 {
 public:
     SpikeScope(Render::SpriteBatch& sprites, std::string_view document, std::uint8_t layer, std::int32_t x,
-               std::int32_t y);
+               std::int32_t y, bool ordered = false);
     SpikeScope(const SpikeScope&) = delete;
     SpikeScope& operator=(const SpikeScope&) = delete;
     ~SpikeScope();

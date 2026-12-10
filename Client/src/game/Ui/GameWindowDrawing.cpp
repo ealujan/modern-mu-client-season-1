@@ -21,12 +21,14 @@
 #include "Kernel/ItemState.h"
 #include "Kernel/OwnCharacterRecord.h"
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <span>
 #include <string>
 #include <string_view>
 #include <utility>
+#include <vector>
 
 namespace Client::Ui::WindowDrawing
 {
@@ -82,17 +84,47 @@ bool RecordText(Ui::GameHudContext& context, std::string_view text)
         return false;
     const Color tint = context.sprites.CurrentColor();
     const Ui::SpikePlacement place = std::exchange(Ui::SpikePlacementNow(), Ui::SpikePlacement{});
-    window->texts.push_back(Ui::SpikeLine{.field = Ui::SpikeTakeName(),
-                                          .text = std::string(text),
-                                          .font = static_cast<std::uint8_t>(context.hud.dcFont),
-                                          .color = Render::BitsOf(context.hud.textColors.text),
-                                          .background = Render::BitsOf(context.hud.textColors.background),
-                                          .tint = {tint.red, tint.green, tint.blue, tint.alpha},
-                                          .blend = static_cast<std::uint8_t>(context.sprites.Blend()),
-                                          .placement = place.placement,
-                                          .x = place.x,
-                                          .y = place.y,
-                                          .box = place.box});
+    std::vector<Ui::SpikeLine> ordered;
+    std::vector<Ui::SpikeLine>& lines = window->ordered ? ordered : window->texts;
+    lines.push_back(Ui::SpikeLine{.field = Ui::SpikeTakeName(),
+                                  .text = std::string(text),
+                                  .font = static_cast<std::uint8_t>(context.hud.dcFont),
+                                  .color = Render::BitsOf(context.hud.textColors.text),
+                                  .background = Render::BitsOf(context.hud.textColors.background),
+                                  .tint = {tint.red, tint.green, tint.blue, tint.alpha},
+                                  .blend = static_cast<std::uint8_t>(context.sprites.Blend()),
+                                  .placement = place.placement,
+                                  .x = place.x,
+                                  .y = place.y,
+                                  .box = place.box});
+    if (window->ordered)
+    {
+        Ui::SpikePiece& piece = window->pieces.emplace_back();
+        piece.kind = Ui::SpikeTextPiece;
+        piece.line = std::move(ordered.front());
+    }
+    return true;
+}
+
+// Spike: in an ordered window, a picture with its place from the window's corner, its UVs, glColor and blend.
+bool RecordPicture(Render::SpriteBatch& sprites, std::uint16_t slot, float x, float y, float width, float height,
+                   std::array<float, 4> uv)
+{
+    Ui::SpikeWindow* window = Ui::SpikeRecording();
+    if (window == nullptr || !window->ordered)
+        return false;
+    static_cast<void>(Ui::SpikeTakeName());
+    const Color tint = sprites.CurrentColor();
+    Ui::SpikePiece& piece = window->pieces.emplace_back();
+    piece.kind = Ui::SpikePicturePiece;
+    piece.rect = {.left = F32(static_cast<double>(x) - static_cast<double>(window->x)),
+                  .top = F32(static_cast<double>(y) - static_cast<double>(window->y)),
+                  .width = width,
+                  .height = height,
+                  .tint = {tint.red, tint.green, tint.blue, tint.alpha},
+                  .blend = static_cast<std::uint8_t>(sprites.Blend())};
+    piece.slot = slot;
+    piece.uv = uv;
     return true;
 }
 
@@ -107,7 +139,7 @@ bool MouseInSquare(const Ui::Point mouse, float left, float top, float size)
 } // namespace
 
 SpikeScope::SpikeScope(Render::SpriteBatch& sprites, std::string_view document, std::uint8_t layer, std::int32_t x,
-                       std::int32_t y)
+                       std::int32_t y, bool ordered)
 {
     if (!Ui::SpikeShows(document))
         return;
@@ -115,6 +147,7 @@ SpikeScope::SpikeScope(Render::SpriteBatch& sprites, std::string_view document, 
     window = Ui::SpikeWindow{};
     window.x = x;
     window.y = y;
+    window.ordered = ordered;
     Ui::SpikeRecording() = &window;
     Ui::SpikeLayerNow() = layer;
     Ui::SpikeFieldNow().clear();
@@ -135,6 +168,8 @@ SpikeScope::~SpikeScope()
 void Quad(Render::SpriteBatch& sprites, std::uint16_t slot, float x, float y, float width, float height, float du,
           float dv)
 {
+    if (RecordPicture(sprites, slot, x, y, width, height, {0.0f, 0.0f, du, dv}))
+        return;
     if (Ui::SpikeWindow* window = Ui::SpikeRecording(); window != nullptr)
     {
         const Color tint = sprites.CurrentColor();
@@ -153,12 +188,20 @@ void ColorQuad(Render::SpriteBatch& sprites, float x, float y, float width, floa
     {
         // Spike: the document draws it from the window's corner.
         const Color tint = sprites.CurrentColor();
-        window->rects.push_back(Ui::SpikeRect{.left = F32(static_cast<double>(x) - static_cast<double>(window->x)),
-                                              .top = F32(static_cast<double>(y) - static_cast<double>(window->y)),
-                                              .width = width,
-                                              .height = height,
-                                              .tint = {tint.red, tint.green, tint.blue, tint.alpha},
-                                              .blend = static_cast<std::uint8_t>(sprites.Blend())});
+        const Ui::SpikeRect rect{.left = F32(static_cast<double>(x) - static_cast<double>(window->x)),
+                                 .top = F32(static_cast<double>(y) - static_cast<double>(window->y)),
+                                 .width = width,
+                                 .height = height,
+                                 .tint = {tint.red, tint.green, tint.blue, tint.alpha},
+                                 .blend = static_cast<std::uint8_t>(sprites.Blend())};
+        if (window->ordered)
+        {
+            Ui::SpikePiece& piece = window->pieces.emplace_back();
+            piece.kind = Ui::SpikeBoxPiece;
+            piece.rect = rect;
+        }
+        else
+            window->rects.push_back(rect);
         return;
     }
     sprites.ColorQuad(x, y, width, height);
