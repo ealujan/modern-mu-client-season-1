@@ -38,7 +38,8 @@
         {
           "name": "wayland",
           "platform": "linux"
-        }
+        },
+        "vulkan"
       ]
     }
   ],
