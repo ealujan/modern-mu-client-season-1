@@ -318,7 +318,10 @@ struct LineView
     Rml::String color = "ffffffff";
     Rml::String background = "00000000";
     Rml::String tint = "1 1 1 1";
+    Rml::String mode = "alpha";
 };
+
+Rml::String ModeOf(std::uint8_t blend);
 
 Rml::String HexOf(std::uint32_t value)
 {
@@ -392,7 +395,8 @@ CharacterView ViewOf(const Ui::SpikeCharacter& character, const SpikeText& text,
                            .color = HexOf(line.color),
                            .background = HexOf(line.background),
                            .tint = Exact(line.tint[0]) + " " + Exact(line.tint[1]) + " " + Exact(line.tint[2]) + " " +
-                                   Exact(line.tint[3])};
+                                   Exact(line.tint[3]),
+                           .mode = ModeOf(line.blend)};
     }
     for (std::size_t i = 0; i < character.pressed.size(); ++i)
         view.buttons.push_back(ButtonView{.top = std::to_string(115 + 60 * static_cast<int>(i)) + "dp",
@@ -470,7 +474,8 @@ void Fill(WindowView& view, const Ui::SpikeWindow& window, std::span<const std::
                                                                             .font = FontName(line.font),
                                                                             .color = HexOf(line.color),
                                                                             .background = HexOf(line.background),
-                                                                            .tint = TintOf(line.tint)};
+                                                                            .tint = TintOf(line.tint),
+                                                                            .mode = ModeOf(line.blend)};
     }
     for (const Ui::SpikeQuad& quad : window.quads)
     {
@@ -566,6 +571,15 @@ constexpr std::array<std::string_view, 13> PersonalShopLines{
 constexpr std::array<std::string_view, 3> PersonalShopQuads{"name_back", "open_button", "close_button"};
 constexpr std::array<std::string_view, 3> PersonalShopValues{"status_height", "status_color", "status_mode"};
 
+// The pet trainer's (0x44b510) names, its three modes from the canvas's corner: lines by their top (x 0x13f) and the
+// box's by theirs (x 0x163).
+constexpr std::array<std::string_view, 15> TrainerLines{
+    "title",     "line120",    "line140",    "line185",    "line215",     "line155",     "line180",    "line240",
+    "box_title", "box_tax",    "box_line50", "box_line65", "box_line80",  "box_line215", "box_line230"};
+constexpr std::array<std::string_view, 16> TrainerQuads{
+    "tile0",     "tile1", "tile2", "tile3",       "tile4",     "rule_top", "rule_bottom", "button150",
+    "button180", "button210", "close", "mix", "mix_pressed", "box_close", "bar0",        "bar1"};
+
 // The pieces the spike can draw, each its own documents and data model.
 enum class Piece : std::uint8_t
 {
@@ -587,7 +601,7 @@ struct LayerSpec
     std::span<const std::string_view> values{};
 };
 
-constexpr std::array<LayerSpec, 17> Layers{{
+constexpr std::array<LayerSpec, 18> Layers{{
     {"bar-under", Piece::Bar, Render::Canvas::Center},
     {"bar-middle", Piece::Bar, Render::Canvas::Center},
     {"bar-over", Piece::Bar, Render::Canvas::Center},
@@ -605,7 +619,9 @@ constexpr std::array<LayerSpec, 17> Layers{{
     {"devil-square", Piece::Window, Render::Canvas::Right, DevilSquareLines, DevilSquareQuads},
     {"blood-castle", Piece::Window, Render::Canvas::Right, BloodCastleLines, BloodCastleQuads},
     {"personal-shop", Piece::Window, Render::Canvas::Right, PersonalShopLines, PersonalShopQuads, PersonalShopValues},
+    {"trainer", Piece::Window, Render::Canvas::Right, TrainerLines, TrainerQuads},
 }};
+static_assert(Layers[Ui::SpikeTrainerLayer - 1].document == "trainer", "the trainer draws at its marker");
 static_assert(Layers[Ui::SpikePersonalShopLayer - 1].document == "personal-shop", "the shop draws at its marker");
 static_assert(Layers[Ui::SpikeBloodCastleLayer - 1].document == "blood-castle", "Blood Castle draws at its marker");
 static_assert(Layers[Ui::SpikeChaosLayer - 1].document == "chaos", "the chaos box draws at its marker");
@@ -809,6 +825,7 @@ struct RmlSpike::Impl
             line.RegisterMember("color", &LineView::color);
             line.RegisterMember("background", &LineView::background);
             line.RegisterMember("tint", &LineView::tint);
+            line.RegisterMember("mode", &LineView::mode);
         }
         if (Rml::StructHandle<ButtonView> button = model.RegisterStruct<ButtonView>())
         {
@@ -836,6 +853,7 @@ struct RmlSpike::Impl
             line.RegisterMember("color", &LineView::color);
             line.RegisterMember("background", &LineView::background);
             line.RegisterMember("tint", &LineView::tint);
+            line.RegisterMember("mode", &LineView::mode);
         }
     }
 

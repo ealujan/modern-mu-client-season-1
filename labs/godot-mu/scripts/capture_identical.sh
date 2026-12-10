@@ -142,7 +142,7 @@ run() { # mode (ported|rmlui), width, height, number
             read -r click_x click_y < <(to_screen "$width" "$height" "$point")
             xdotool mousemove "$click_x" "$click_y"
             sleep 0.3
-            xdotool click 1
+            xdotool mousedown 1; sleep 0.2; xdotool mouseup 1
             sleep 1.2
         done
     fi

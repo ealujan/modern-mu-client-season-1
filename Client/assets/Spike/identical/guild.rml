@@ -10,11 +10,11 @@
 <div data-style-left="x" data-style-top="y">
     <mu-img src="slot:0x104:opaque" uv="0 0 0.7421875 1" style="left: 0dp; top: 0dp; width: 190dp; height: 256dp;"></mu-img>
     <mu-img src="slot:0x105:opaque" uv="0 0 0.7421875 0.69140625" style="left: 0dp; top: 256dp; width: 190dp; height: 177dp;"></mu-img>
-    <mu-text data-if="title.shown" box="120" data-attr-text="title.text" data-attr-font="title.font" data-attr-text-color="title.color" data-attr-background="title.background" data-attr-tint="title.tint" style="left: 35dp; top: 12dp;"></mu-text>
-    <mu-text data-if="score.shown" box="120" data-attr-text="score.text" data-attr-font="score.font" data-attr-text-color="score.color" data-attr-background="score.background" data-attr-tint="score.tint" style="left: 35dp; top: 53dp;"></mu-text>
-    <mu-text data-if="no_guild0.shown" data-attr-text="no_guild0.text" data-attr-font="no_guild0.font" data-attr-text-color="no_guild0.color" data-attr-background="no_guild0.background" data-attr-tint="no_guild0.tint" style="left: 20dp; top: 50dp;"></mu-text>
-    <mu-text data-if="no_guild1.shown" data-attr-text="no_guild1.text" data-attr-font="no_guild1.font" data-attr-text-color="no_guild1.color" data-attr-background="no_guild1.background" data-attr-tint="no_guild1.tint" style="left: 20dp; top: 65dp;"></mu-text>
-    <mu-text data-if="no_guild2.shown" data-attr-text="no_guild2.text" data-attr-font="no_guild2.font" data-attr-text-color="no_guild2.color" data-attr-background="no_guild2.background" data-attr-tint="no_guild2.tint" style="left: 20dp; top: 80dp;"></mu-text>
+    <mu-text data-if="title.shown" box="120" data-attr-text="title.text" data-attr-font="title.font" data-attr-text-color="title.color" data-attr-background="title.background" data-attr-tint="title.tint" data-attr-mode="title.mode" style="left: 35dp; top: 12dp;"></mu-text>
+    <mu-text data-if="score.shown" box="120" data-attr-text="score.text" data-attr-font="score.font" data-attr-text-color="score.color" data-attr-background="score.background" data-attr-tint="score.tint" data-attr-mode="score.mode" style="left: 35dp; top: 53dp;"></mu-text>
+    <mu-text data-if="no_guild0.shown" data-attr-text="no_guild0.text" data-attr-font="no_guild0.font" data-attr-text-color="no_guild0.color" data-attr-background="no_guild0.background" data-attr-tint="no_guild0.tint" data-attr-mode="no_guild0.mode" style="left: 20dp; top: 50dp;"></mu-text>
+    <mu-text data-if="no_guild1.shown" data-attr-text="no_guild1.text" data-attr-font="no_guild1.font" data-attr-text-color="no_guild1.color" data-attr-background="no_guild1.background" data-attr-tint="no_guild1.tint" data-attr-mode="no_guild1.mode" style="left: 20dp; top: 65dp;"></mu-text>
+    <mu-text data-if="no_guild2.shown" data-attr-text="no_guild2.text" data-attr-font="no_guild2.font" data-attr-text-color="no_guild2.color" data-attr-background="no_guild2.background" data-attr-tint="no_guild2.tint" data-attr-mode="no_guild2.mode" style="left: 20dp; top: 80dp;"></mu-text>
     <mu-img data-if="close.shown" data-attr-src="close.src" data-attr-tint="close.tint" uv="0 0 0.75 0.75" style="left: 25dp; top: 395dp; width: 24dp; height: 24dp;"></mu-img>
 </div>
 <div data-for="h : helps">

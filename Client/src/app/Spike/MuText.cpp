@@ -213,10 +213,12 @@ void MuText::OnRender()
             Render::Text::TextColors{.text = PackedOf(GetAttribute<Rml::String>("text-color", ""), 0xffffffffU),
                                      .background = PackedOf(GetAttribute<Rml::String>("background", ""), 0x00000000U)}};
     BeginOnTheCanvas(m_batch);
-    if (GetAttribute<Rml::String>("mode", "alpha") == "alpha-notest")
+    const Rml::String mode = GetAttribute<Rml::String>("mode", "alpha");
+    if (mode == "alpha-notest")
         m_batch.SetBlendWithoutAlphaTest();
     else
-        m_batch.SetBlend(Render::BlendMode::Alpha);
+        m_batch.SetBlend(mode == "opaque" ? Render::BlendMode::Opaque
+                                          : (mode == "additive" ? Render::BlendMode::Additive : Render::BlendMode::Alpha));
     m_batch.SetColor(ColorOf(GetAttribute<Rml::String>("tint", ""), Render::Color{}));
     Render::Text::TextCache& cache = *text->Cache();
     const Core::PixelSize area = Canvas().area;

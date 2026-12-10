@@ -85,7 +85,8 @@ bool RecordText(Ui::GameHudContext& context, std::string_view text)
                                           .font = static_cast<std::uint8_t>(context.hud.dcFont),
                                           .color = Render::BitsOf(context.hud.textColors.text),
                                           .background = Render::BitsOf(context.hud.textColors.background),
-                                          .tint = {tint.red, tint.green, tint.blue, tint.alpha}});
+                                          .tint = {tint.red, tint.green, tint.blue, tint.alpha},
+                                          .blend = static_cast<std::uint8_t>(context.sprites.Blend())});
     return true;
 }
 

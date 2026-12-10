@@ -22,6 +22,7 @@
 #include "Ui/GameText.h"
 #include "Ui/HudPrimitives.h"
 #include "Ui/PanelRegistry.h"
+#include "Ui/SpikeSwitch.h"
 #include "Ui/KitColors.h"
 #include "Crt/SprintfFormat.h"
 #include "Tables/TextIndex.h"
@@ -41,7 +42,6 @@ namespace
 using Render::BlendMode;
 using Render::Text::FontKind;
 using Render::Text::TextColors;
-using Ui::WindowDrawing::DrawCenteredText;
 using Ui::WindowDrawing::DrawInBox;
 using Ui::WindowDrawing::DrawTitle;
 using Ui::WindowDrawing::Quad;
@@ -192,6 +192,14 @@ constexpr Render::PackedColor NoKindColor = Ui::KitColors::SoftRed;
 
 using Math::Truncate;
 
+// Ui::WindowDrawing::DrawCenteredText, named for the spike by its center and top: line<top> at x 0x13f, box_line<top>
+// at the box's 0x163.
+void DrawCenteredText(Ui::GameHudContext& context, std::int32_t x, std::int32_t y, std::string_view text)
+{
+    Ui::SpikeName(std::format("{}{}", x == BoxCenterX ? "box_line" : "line", y));
+    Ui::WindowDrawing::DrawCenteredText(context, x, y, text);
+}
+
 Core::Expected<std::string_view, std::string> TextOf(const Ui::GameHudContext& context, std::size_t index,
                                                      std::string_view where)
 {
@@ -241,12 +249,20 @@ void DrawTheSmallBack(Ui::GameHudContext& context, const std::array<float, 2>& b
     sprites.SetBlend(BlendMode::Opaque);
     sprites.SetColor(White);
     for (std::int32_t tile = 0; tile < BackTilesEnd; tile += BackTileStep)
+    {
+        Ui::SpikeName(std::format("tile{}", tile / BackTileStep));
         Quad(sprites, BackSlot, BackLeft, static_cast<float>(static_cast<double>(tile) + BackTop), BackWidth,
              BackTileHeight, BackDu, BackDv);
+    }
+    Ui::SpikeName("rule_top");
     Quad(sprites, LineSlot, BackLeft, TopLine, BackWidth, LineHeight, BackDu, BackDv);
+    Ui::SpikeName("rule_bottom");
     Quad(sprites, LineSlot, BackLeft, BottomLine, BackWidth, LineHeight, BackDu, BackDv);
     for (const float top : buttons)
+    {
+        Ui::SpikeName(std::format("button{}", static_cast<int>(top)));
         Quad(sprites, ButtonSlot, ButtonLeft, top, ButtonWidth, ButtonHeight, BackDu, ButtonDv);
+    }
 }
 
 // 0x44b731..0x44b78f: the title in bold, black on gray, in the box of 203 · W / 640, and the normal blend.
@@ -257,6 +273,7 @@ Core::Expected<void, std::string> DrawTheSmallTitle(Ui::GameHudContext& context,
         return Core::Unexpected(title.Error());
     SelectFont(context, FontKind::Bold);
     context.hud.textColors = TitleColors;
+    Ui::SpikeName("title");
     DrawInBox(context, TitleLeft, TitleTop, title.Value(), TitleBoxDesignWidth);
     context.sprites.SetBlend(BlendMode::Alpha);
     SelectFont(context, FontKind::Normal);
@@ -276,6 +293,7 @@ Core::Expected<std::string, std::string> TheNameLine(const Ui::GameHudContext& c
 // 0x44b869..0x44b8fb and 0x44cf54..0x44cfe8: the close button and its help.
 Core::Expected<void, std::string> DrawTheSmallClose(Ui::GameHudContext& context, std::string_view where)
 {
+    Ui::SpikeName("close");
     Quad(context.sprites, CloseSlot, SmallCloseLeft, SmallCloseTop, CloseSize, CloseSize, CloseUv, CloseUv);
     if (!MouseIn(context, SmallHelpLeft, SmallHelpRight, SmallHelpTop, SmallHelpBottom))
         return {};
@@ -403,9 +421,11 @@ Core::Expected<void, std::string> DrawTheRecovery(Ui::GameHudContext& context, I
 Core::Expected<void, std::string> DrawTheMixButton(Ui::GameHudContext& context)
 {
     Render::SpriteBatch& sprites = context.sprites;
+    Ui::SpikeName("mix");
     Quad(sprites, MixSlot, MixLeft, MixTop, MixWidth, MixHeight, MixDu, MixDv);
     if (!MouseInFloats(context, MixLeft, MixLeft + MixWidth, MixTop, MixTop + MixHeight))
         return {};
+    Ui::SpikeName("mix_pressed");
     if (context.leftDown)
         Quad(sprites, MixDownSlot, MixLeft, MixTop, MixWidth, MixHeight, MixDu, MixDv);
     auto help = TextOf(context, MixText, "0x44d82f");
@@ -460,6 +480,7 @@ Core::Expected<void, std::string> DrawTheRateLine(Ui::GameHudContext& context, s
 // 0x44daf9..0x44dba1: the close button (with whatever color is set) and its help.
 Core::Expected<void, std::string> DrawTheBoxClose(Ui::GameHudContext& context)
 {
+    Ui::SpikeName("box_close");
     Quad(context.sprites, CloseSlot, BoxCloseLeft, BoxCloseTop, CloseSize, CloseSize, CloseUv, CloseUv);
     if (!MouseInFloats(context, BoxCloseLeft, BoxCloseLeft + CloseSize, BoxCloseTop, BoxCloseTop + CloseSize))
         return {};
@@ -521,7 +542,9 @@ Core::Expected<void, std::string> DrawTheBox(Ui::GameHudContext& context, const 
     Ui::WindowDrawing::DrawTheWindowBack(sprites, BoxLeft, BoxTop);
     Ui::WindowDrawing::DrawTheGridBoxes(sprites, GridLeft, GridTop, grids.trainerBox, GridColumns, GridRows);
     sprites.SetColor(White);
+    Ui::SpikeName("bar0");
     Quad(sprites, BarSlot, BarLeft, FirstBarTop, BarWidth, BarHeight, BarDu, BarDv);
+    Ui::SpikeName("bar1");
     Quad(sprites, BarSlot, BarLeft, SecondBarTop, BarWidth, BarHeight, BarDu, BarDv);
     if (auto button = DrawTheMixButton(context); !button.HasValue())
         return button;
@@ -537,10 +560,12 @@ Core::Expected<void, std::string> DrawTheBox(Ui::GameHudContext& context, const 
         return Core::Unexpected(taxFormat.Error());
     if (!mix.HasValue())
         return Core::Unexpected(mix.Error());
+    Ui::SpikeName("box_title");
     DrawTitle(context, BoxTitleLeft, BoxTitleTop, title.Value());
     auto tax = Fits(Crt::Sprintf(taxFormat.Value(), taxes.chaosBox), TaxRoom, "0x44d8b4");
     if (!tax.HasValue())
         return Core::Unexpected(tax.Error());
+    Ui::SpikeName("box_tax");
     DrawTitle(context, BoxTitleLeft, BoxTaxTop, tax.Value());
     auto top = DrawTheMixName(context, kind, mix.Value());
     if (!top.HasValue())
@@ -565,6 +590,13 @@ Core::Expected<void, std::string> DrawTheBox(Ui::GameHudContext& context, const 
 Core::Expected<void, std::string> DrawTheTrainer(Ui::GameHudContext& context, Items::ItemsState& items,
                                                  const Kernel::CastleTaxes& taxes)
 {
+    // Spike: from the canvas's corner, the three modes in one document.
+    const std::int32_t mode = context.world.Panels().delegated.trainer;
+    const Ui::WindowDrawing::SpikeScope spike(context.sprites,
+                                              mode == TrainerMenuMode || mode == TrainerRecoveryMode || mode == TrainerBoxMode
+                                                  ? "trainer"
+                                                  : "",
+                                              Ui::SpikeTrainerLayer, 0, 0);
     switch (context.world.Panels().delegated.trainer)
     {
     case TrainerMenuMode:

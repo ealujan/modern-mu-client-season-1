@@ -1,0 +1,55 @@
+<rml>
+<head>
+    <title>trainer</title>
+    <link type="text/rcss" href="identical.rcss"/>
+</head>
+<!-- The pet trainer (0x44b510), on the right canvas from its corner: the menu and the recovery (0xfb tiles and 0xfc rules
+     at x 213, the buttons at 259, the title in 203, the lines centered on 319 by their top, the close button at
+     (394, 265)) and the box (the window at (260, 0), its 8 x 4 grid, the bars, the mix button, the title and tax and the
+     lines centered on 355). -->
+<body data-model="window">
+<div data-style-left="x" data-style-top="y">
+    <mu-img data-if="tile0.shown" data-attr-src="tile0.src" data-attr-tint="tile0.tint" uv="0 0 0.83203 0.625" style="left: 213dp; top: 90dp; width: 213dp; height: 40dp;"></mu-img>
+    <mu-img data-if="tile1.shown" data-attr-src="tile1.src" data-attr-tint="tile1.tint" uv="0 0 0.83203 0.625" style="left: 213dp; top: 130dp; width: 213dp; height: 40dp;"></mu-img>
+    <mu-img data-if="tile2.shown" data-attr-src="tile2.src" data-attr-tint="tile2.tint" uv="0 0 0.83203 0.625" style="left: 213dp; top: 170dp; width: 213dp; height: 40dp;"></mu-img>
+    <mu-img data-if="tile3.shown" data-attr-src="tile3.src" data-attr-tint="tile3.tint" uv="0 0 0.83203 0.625" style="left: 213dp; top: 210dp; width: 213dp; height: 40dp;"></mu-img>
+    <mu-img data-if="tile4.shown" data-attr-src="tile4.src" data-attr-tint="tile4.tint" uv="0 0 0.83203 0.625" style="left: 213dp; top: 250dp; width: 213dp; height: 40dp;"></mu-img>
+    <mu-img data-if="rule_top.shown" data-attr-src="rule_top.src" data-attr-tint="rule_top.tint" uv="0 0 0.83203 0.625" style="left: 213dp; top: 90dp; width: 213dp; height: 5dp;"></mu-img>
+    <mu-img data-if="rule_bottom.shown" data-attr-src="rule_bottom.src" data-attr-tint="rule_bottom.tint" uv="0 0 0.83203 0.625" style="left: 213dp; top: 290dp; width: 213dp; height: 5dp;"></mu-img>
+    <mu-img data-if="button150.shown" data-attr-src="button150.src" data-attr-tint="button150.tint" uv="0 0 0.83203 1" style="left: 259dp; top: 150dp; width: 120dp; height: 22dp;"></mu-img>
+    <mu-img data-if="button180.shown" data-attr-src="button180.src" data-attr-tint="button180.tint" uv="0 0 0.83203 1" style="left: 259dp; top: 180dp; width: 120dp; height: 22dp;"></mu-img>
+    <mu-img data-if="button210.shown" data-attr-src="button210.src" data-attr-tint="button210.tint" uv="0 0 0.83203 1" style="left: 259dp; top: 210dp; width: 120dp; height: 22dp;"></mu-img>
+    <mu-text data-if="title.shown" box="203" data-attr-text="title.text" data-attr-font="title.font" data-attr-text-color="title.color" data-attr-background="title.background" data-attr-tint="title.tint" data-attr-mode="title.mode" style="left: 218dp; top: 100dp;"></mu-text>
+    <mu-text data-if="line120.shown" align="center" data-attr-text="line120.text" data-attr-font="line120.font" data-attr-text-color="line120.color" data-attr-background="line120.background" data-attr-tint="line120.tint" data-attr-mode="line120.mode" style="left: 319dp; top: 120dp;"></mu-text>
+    <mu-text data-if="line140.shown" align="center" data-attr-text="line140.text" data-attr-font="line140.font" data-attr-text-color="line140.color" data-attr-background="line140.background" data-attr-tint="line140.tint" data-attr-mode="line140.mode" style="left: 319dp; top: 140dp;"></mu-text>
+    <mu-text data-if="line155.shown" align="center" data-attr-text="line155.text" data-attr-font="line155.font" data-attr-text-color="line155.color" data-attr-background="line155.background" data-attr-tint="line155.tint" data-attr-mode="line155.mode" style="left: 319dp; top: 155dp;"></mu-text>
+    <mu-text data-if="line180.shown" align="center" data-attr-text="line180.text" data-attr-font="line180.font" data-attr-text-color="line180.color" data-attr-background="line180.background" data-attr-tint="line180.tint" data-attr-mode="line180.mode" style="left: 319dp; top: 180dp;"></mu-text>
+    <mu-text data-if="line185.shown" align="center" data-attr-text="line185.text" data-attr-font="line185.font" data-attr-text-color="line185.color" data-attr-background="line185.background" data-attr-tint="line185.tint" data-attr-mode="line185.mode" style="left: 319dp; top: 185dp;"></mu-text>
+    <mu-text data-if="line215.shown" align="center" data-attr-text="line215.text" data-attr-font="line215.font" data-attr-text-color="line215.color" data-attr-background="line215.background" data-attr-tint="line215.tint" data-attr-mode="line215.mode" style="left: 319dp; top: 215dp;"></mu-text>
+    <mu-text data-if="line240.shown" align="center" data-attr-text="line240.text" data-attr-font="line240.font" data-attr-text-color="line240.color" data-attr-background="line240.background" data-attr-tint="line240.tint" data-attr-mode="line240.mode" style="left: 319dp; top: 240dp;"></mu-text>
+    <mu-img data-if="close.shown" data-attr-src="close.src" data-attr-tint="close.tint" uv="0 0 0.75 0.75" style="left: 394dp; top: 265dp; width: 24dp; height: 24dp;"></mu-img>
+    <mu-img data-if="box_title.shown" src="slot:0x104:opaque" uv="0 0 0.7421875 1" style="left: 260dp; top: 0dp; width: 190dp; height: 256dp;"></mu-img>
+    <mu-img data-if="box_title.shown" src="slot:0x105:opaque" uv="0 0 0.7421875 0.69140625" style="left: 260dp; top: 256dp; width: 190dp; height: 177dp;"></mu-img>
+    <div class="cell" data-for="cell : cells" data-style-left="cell.left" data-style-top="cell.top">
+        <mu-img data-attr-src="cell.src" data-attr-uv="cell.uv" data-attr-tint="cell.tint" style="left: 0dp; top: 0dp; width: 20dp; height: 20dp;"></mu-img>
+    </div>
+    <mu-img data-if="bar0.shown" data-attr-src="bar0.src" data-attr-tint="bar0.tint" uv="0 0 0.7421875 0.625" style="left: 260dp; top: 100dp; width: 190dp; height: 10dp;"></mu-img>
+    <mu-img data-if="bar1.shown" data-attr-src="bar1.src" data-attr-tint="bar1.tint" uv="0 0 0.7421875 0.625" style="left: 260dp; top: 190dp; width: 190dp; height: 10dp;"></mu-img>
+    <mu-img data-if="mix.shown" data-attr-src="mix.src" data-attr-tint="mix.tint" uv="0 0 0.6875 1" style="left: 335dp; top: 300dp; width: 44dp; height: 32dp;"></mu-img>
+    <mu-img data-if="mix_pressed.shown" data-attr-src="mix_pressed.src" data-attr-tint="mix_pressed.tint" uv="0 0 0.6875 1" style="left: 335dp; top: 300dp; width: 44dp; height: 32dp;"></mu-img>
+    <mu-text data-if="box_title.shown" box="120" data-attr-text="box_title.text" data-attr-font="box_title.font" data-attr-text-color="box_title.color" data-attr-background="box_title.background" data-attr-tint="box_title.tint" data-attr-mode="box_title.mode" style="left: 295dp; top: 8dp;"></mu-text>
+    <mu-text data-if="box_tax.shown" box="120" data-attr-text="box_tax.text" data-attr-font="box_tax.font" data-attr-text-color="box_tax.color" data-attr-background="box_tax.background" data-attr-tint="box_tax.tint" data-attr-mode="box_tax.mode" style="left: 295dp; top: 20dp;"></mu-text>
+    <mu-text data-if="box_line50.shown" align="center" data-attr-text="box_line50.text" data-attr-font="box_line50.font" data-attr-text-color="box_line50.color" data-attr-background="box_line50.background" data-attr-tint="box_line50.tint" data-attr-mode="box_line50.mode" style="left: 355dp; top: 50dp;"></mu-text>
+    <mu-text data-if="box_line65.shown" align="center" data-attr-text="box_line65.text" data-attr-font="box_line65.font" data-attr-text-color="box_line65.color" data-attr-background="box_line65.background" data-attr-tint="box_line65.tint" data-attr-mode="box_line65.mode" style="left: 355dp; top: 65dp;"></mu-text>
+    <mu-text data-if="box_line80.shown" align="center" data-attr-text="box_line80.text" data-attr-font="box_line80.font" data-attr-text-color="box_line80.color" data-attr-background="box_line80.background" data-attr-tint="box_line80.tint" data-attr-mode="box_line80.mode" style="left: 355dp; top: 80dp;"></mu-text>
+    <mu-text data-if="box_line215.shown" align="center" data-attr-text="box_line215.text" data-attr-font="box_line215.font" data-attr-text-color="box_line215.color" data-attr-background="box_line215.background" data-attr-tint="box_line215.tint" data-attr-mode="box_line215.mode" style="left: 355dp; top: 215dp;"></mu-text>
+    <mu-text data-if="box_line230.shown" align="center" data-attr-text="box_line230.text" data-attr-font="box_line230.font" data-attr-text-color="box_line230.color" data-attr-background="box_line230.background" data-attr-tint="box_line230.tint" data-attr-mode="box_line230.mode" style="left: 355dp; top: 230dp;"></mu-text>
+    <mu-img data-if="box_close.shown" data-attr-src="box_close.src" data-attr-tint="box_close.tint" uv="0 0 0.75 0.75" style="left: 280dp; top: 395dp; width: 24dp; height: 24dp;"></mu-img>
+</div>
+<div data-for="h : helps">
+    <mu-rect data-for="r : h.rects" data-style-left="r.left" data-style-top="r.top" data-style-width="r.width"
+             data-style-height="r.height" data-attr-color="r.color"></mu-rect>
+    <mu-text font="normal" mode="alpha-notest" data-style-left="h.x" data-style-top="h.y" data-attr-text="h.text"></mu-text>
+</div>
+</body>
+</rml>

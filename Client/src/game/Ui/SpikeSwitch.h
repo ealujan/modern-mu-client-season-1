@@ -129,6 +129,8 @@ struct SpikeLine
     std::uint32_t color = 0;
     std::uint32_t background = 0;
     std::array<float, 4> tint{1.0f, 1.0f, 1.0f, 1.0f};
+    // The blend it is drawn with (Render::BlendMode).
+    std::uint8_t blend = 0;
 };
 
 // The character window (0x5ee2e0) as its ported drawing computes it (GameCharacterHud.cpp), for the RmlUi window at its
@@ -194,6 +196,7 @@ inline constexpr std::uint8_t SpikeChaosLayer = 14;
 inline constexpr std::uint8_t SpikeDevilSquareLayer = 15;
 inline constexpr std::uint8_t SpikeBloodCastleLayer = 16;
 inline constexpr std::uint8_t SpikePersonalShopLayer = 17;
+inline constexpr std::uint8_t SpikeTrainerLayer = 18;
 
 [[nodiscard]] GAME_API SpikeWindow& SpikeWindowNow(std::uint8_t layer);
 // The window being recorded, or none; and the name the next recorded text or picture takes (Ui::SpikeName).
