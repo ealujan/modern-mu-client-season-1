@@ -59,6 +59,10 @@ public:
     // on Hud down to the screen's bottom, whatever the windows: they are drawn over it. A capped Hud lies on the
     // bottom, and then the rows count from the screen's top.
     [[nodiscard]] glm::ivec4 WorldViewport(const ViewportRect& rect) const;
+    // The rectangle's reference units on the world pass's picture, from WorldViewport's top row to the Hud's row of
+    // the rectangle's bottom, at one scale both ways and centered across: what reads the mouse against the world (the
+    // hero's facing, 0x59b1c2) goes through it. Below the Hud's ceiling it is the Hud's transform.
+    [[nodiscard]] CanvasTransform WorldTransform(const ViewportRect& rect) const;
     // The rows WorldViewport adds under the rectangle's own: Pass3D::extendedBelow.
     [[nodiscard]] std::int32_t WorldExtensionBelow(const ViewportRect& rect) const;
     // A front-end scene's pass: the whole width over the rectangle's own rows.

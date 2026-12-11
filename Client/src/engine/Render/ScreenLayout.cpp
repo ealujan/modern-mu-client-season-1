@@ -116,6 +116,20 @@ glm::ivec4 ScreenLayout::WorldViewport(const ViewportRect& rect) const
     return {0, 0, m_screen.width, m_screen.height - WorldRowOf(rect.y)};
 }
 
+CanvasTransform ScreenLayout::WorldTransform(const ViewportRect& rect) const
+{
+    const std::int32_t top = WorldRowOf(rect.y);
+    const float bottom = Transform(Canvas::Hud).Y(static_cast<float>(rect.y + rect.height));
+    const float scale = (bottom - static_cast<float>(top)) / static_cast<float>(rect.height);
+    // 480 rows at that scale reach past the screen's bottom when the picture is taller than the Hud: not clamped.
+    const Core::PixelSize area{Rounded(static_cast<double>(ReferenceWidth) * scale),
+                               Rounded(static_cast<double>(ReferenceHeight) * scale)};
+    CanvasTransform world{.canvas = Canvas::Hud, .screen = m_screen, .area = area};
+    world.offsetX = (m_screen.width - world.area.width) / 2;
+    world.offsetY = top - Rounded(static_cast<double>(rect.y) * scale);
+    return world;
+}
+
 std::int32_t ScreenLayout::WorldExtensionBelow(const ViewportRect& rect) const
 {
     return m_screen.height - RowOf(Canvas::Hud, rect.y + rect.height);

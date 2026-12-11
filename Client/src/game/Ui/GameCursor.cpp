@@ -54,6 +54,11 @@ Point MouseInReferenceUnits(const Input::InputState& input, const Render::Screen
     const Render::CanvasTransform transform = layout.Transform(canvas);
     if (transform.canvas == Render::Canvas::Stretch || transform.canvas == Render::Canvas::Projected)
         return MouseInReferenceUnits(input, layout.Screen());
+    return MouseInReferenceUnits(input, transform);
+}
+
+Point MouseInReferenceUnits(const Input::InputState& input, const Render::CanvasTransform& transform)
+{
     // An empty canvas area (an empty screen) would divide by zero: it places nothing.
     if (transform.area.width <= 0 || transform.area.height <= 0)
     {

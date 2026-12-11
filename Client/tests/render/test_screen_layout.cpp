@@ -405,4 +405,42 @@ TEST(ScreenLayout, RoundTripOnTheHud)
     EXPECT_NEAR(back.x, 321.0f, RoundTrip);
     EXPECT_NEAR(back.y, 455.0f, RoundTrip);
 }
+
+constexpr ViewportRect TheGameWorld{0, 0, 640, 432};
+
+// The world's picture runs from WorldViewport's top row to the Hud's row 432: its reference rows lie on it at one scale
+// both ways, centered across, so the mouse on the pixel the hero is drawn at reads 0x59b1c2's (320, 180).
+TEST(ScreenLayout, TheWorldTransformFollowsThePictureRows)
+{
+    const CanvasTransform world = ScreenLayout::For(Screen1920x1080).WorldTransform(TheGameWorld);
+    EXPECT_NEAR(world.Y(0.0f), 0.0f, 0.5f);
+    EXPECT_NEAR(world.Y(432.0f), 984.0f, 1.0f);
+    EXPECT_NEAR(world.X(320.0f), 960.0f, 0.5f);
+    const glm::vec2 hero = world.ToReference({960.0f, 410.0f});
+    EXPECT_NEAR(hero.x, 320.0f, 0.5f);
+    EXPECT_NEAR(hero.y, 180.0f, 0.5f);
+}
+
+TEST(ScreenLayout, At1440pTheWorldTransformReachesTheBar)
+{
+    const ScreenLayout layout = ScreenLayout::For({2560, 1440});
+    const CanvasTransform world = layout.WorldTransform(TheGameWorld);
+    EXPECT_NEAR(world.Y(0.0f), 0.0f, 0.5f);
+    EXPECT_NEAR(world.Y(432.0f), static_cast<float>(1440 - layout.WorldExtensionBelow(TheGameWorld)), 1.0f);
+    EXPECT_NEAR(world.X(320.0f), 1280.0f, 0.5f);
+}
+
+TEST(ScreenLayout, BelowTheHudCeilingTheWorldTransformIsTheHud)
+{
+    for (const PixelSize screen :
+         {PixelSize{640, 480}, PixelSize{1024, 768}, PixelSize{1280, 720}, PixelSize{1280, 1024}})
+    {
+        const ScreenLayout layout = ScreenLayout::For(screen);
+        const CanvasTransform world = layout.WorldTransform(TheGameWorld);
+        const CanvasTransform hud = layout.Transform(Canvas::Hud);
+        EXPECT_EQ(world.area, hud.area) << screen.width;
+        EXPECT_EQ(world.offsetX, hud.offsetX) << screen.width;
+        EXPECT_EQ(world.offsetY, hud.offsetY) << screen.width;
+    }
+}
 } // namespace

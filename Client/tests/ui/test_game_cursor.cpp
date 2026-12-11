@@ -66,6 +66,17 @@ TEST(GameCursorTest, AtAFourThreeSizeEveryCanvasReadsTheSameMouse)
     }
 }
 
+// The hero turns to the mouse over the world's picture (ADR 0031 decision 10): at 1080p the pixel the hero is drawn at
+// reads 0x59b1c2's (320, 180), where the Hud, 120 rows down at 2×, reads it 35 rows higher.
+TEST(GameCursorTest, OverTheWorldTheMouseReadsThePictureRows)
+{
+    InputState input;
+    const Client::Render::ScreenLayout layout = Client::Render::ScreenLayout::For(PixelSize{1920, 1080});
+    Client::Tests::MoveMouse(input, 960, 410);
+    EXPECT_EQ(MouseInReferenceUnits(input, layout.WorldTransform({0, 0, 640, 432})), (Point{320, 180}));
+    EXPECT_EQ(MouseInReferenceUnits(input, layout, Canvas::Hud), (Point{320, 145}));
+}
+
 // ADR 0031: on a wide screen each canvas reads the mouse on its 1440 × 1080 area, 0, 240 or 480 pixels from the left,
 // rounding down past its edges; the whole-screen ones keep the integer division.
 TEST(GameCursorTest, OnAWideScreenEachCanvasReadsItsArea)

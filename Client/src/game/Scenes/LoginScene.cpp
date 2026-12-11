@@ -152,6 +152,7 @@
 #include <algorithm>
 #include <array>
 #include <chrono>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <format>
@@ -285,6 +286,20 @@ constexpr int NoSlot = -1;
     return std::ranges::any_of(Assets::CreditIllustrationSets.front(),
                                [slot](const Data::Textures::TextureSetEntry& entry)
                                { return entry.slot == slot.value; });
+}
+
+// The center canvas's rows from its own place down to the left one's, where the version rests: none but on a screen
+// that caps the windows' scale, where Left lies on the bottom and Center in the middle (ADR 0031 decision 10). Both
+// have the windows' area.
+[[nodiscard]] int RowsDownToTheVersion(Core::PixelSize screen)
+{
+    const Render::ScreenLayout layout = Render::ScreenLayout::For(screen);
+    const Render::CanvasTransform center = layout.Transform(Render::Canvas::Center);
+    if (center.area.height <= 0)
+        return 0;
+    const std::int32_t pixels = layout.Transform(Render::Canvas::Left).offsetY - center.offsetY;
+    return static_cast<int>(
+        std::lround(static_cast<double>(pixels) * Render::ReferenceHeight / static_cast<double>(center.area.height)));
 }
 
 // The connect's two states; the connect is blocking in the original (Q-C85).
@@ -2453,23 +2468,26 @@ void LoginScene::DrawTheMessages(Render::Frame::SceneCanvas& canvas, Kernel::Hud
                           false);
 }
 
-// The two texts meet at the middle, on the center canvas; the version, at the left edge, on the left one.
+// The two texts meet at the middle, on the center canvas; the version, at the left edge, on the left one. The two rest
+// on the version's row.
 void LoginScene::DrawTexts(Render::Frame::SceneCanvas& canvas) const
 {
     Render::Frame::ITextDrawer& text = canvas.text;
     {
+        const int down = RowsDownToTheVersion(canvas.screen);
         const Render::CanvasScope center(canvas.sprites, Render::Canvas::Center);
         const Core::PixelSize screen = canvas.sprites.Screen();
         if (m_left)
         {
             const Render::Text::TextExtent extent = text.Measure(LoginTextStyle.font, *m_left);
             text.Draw(Render::Text::RightAlignedAt(TextSplit, extent, screen),
-                      Render::Text::BottomAlignedAt(TextBottom, extent, screen), *m_left, LoginTextStyle);
+                      Render::Text::BottomAlignedAt(TextBottom, extent, screen) + down, *m_left, LoginTextStyle);
         }
         if (m_right)
         {
             const Render::Text::TextExtent extent = text.Measure(LoginTextStyle.font, *m_right);
-            text.Draw(TextSplit, Render::Text::BottomAlignedAt(TextBottom, extent, screen), *m_right, LoginTextStyle);
+            text.Draw(TextSplit, Render::Text::BottomAlignedAt(TextBottom, extent, screen) + down, *m_right,
+                      LoginTextStyle);
         }
     }
     if (m_version)

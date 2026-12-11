@@ -45,6 +45,11 @@ class CheckCanvasSitesTest(unittest.TestCase):
         code, output = self.run_check([('game/Hud/Bar.cpp', 'DrawTheBar', 'center', '0x5a9290', 'the bottom bar')])
         self.assertEqual((code, output), (0, ''))
 
+    def test_the_game_hud_is_a_canvas(self):
+        self.write('game/Hud/Bar.cpp', 'void DrawTheBar(Render::SpriteBatch& sprites)\n{\n    sprites.Quad(quad);\n}\n')
+        code, output = self.run_check([('game/Hud/Bar.cpp', 'DrawTheBar', 'hud', '0x5a9290', 'the bottom bar')])
+        self.assertEqual((code, output), (0, ''))
+
     def test_a_row_whose_function_is_gone_is_stale(self):
         self.write('game/Hud/Bar.cpp', 'void StepTheBar()\n{\n    Step();\n}\n')
         code, output = self.run_check([('game/Hud/Bar.cpp', 'DrawTheBar', 'center', '0x5a9290', 'the bottom bar')])
