@@ -2750,9 +2750,10 @@ TEST(CharacterSelectSceneTest, TheWindowDrawsThePreviewInItsOwnPass)
     EXPECT_LT(preview, back);
 }
 
-// On 1,920 × 1,080 (ADR 0031): the pass spans the screen's width over the 4:3 rows, the bar's buttons lie on the center
-// canvas (240 to 1,680) and read the mouse there, and the create window's preview takes its viewport through that
-// canvas, under a darkening of the whole screen.
+// On 1,920 × 1,080 (ADR 0031): the pass spans the screen's width over the 4:3 rows, the windows lie on the scene canvas
+// and read the mouse there, so the bar's buttons reach the screen's edges, as in the original, the create window stays
+// in the middle (240 to 1,680) and its preview takes its viewport through that canvas, under a darkening of the whole
+// screen.
 TEST(CharacterSelectSceneTest, AWideScreenAnchorsTheBarAndThePreview)
 {
     constexpr PixelSize Wide{1920, 1080};
@@ -2761,8 +2762,8 @@ TEST(CharacterSelectSceneTest, AWideScreenAnchorsTheBarAndThePreview)
     tested.target.SetScreen(Wide);
     ASSERT_NO_FATAL_FAILURE(tested.ReachTheChoice());
     const Client::Render::ScreenLayout layout = Client::Render::ScreenLayout::For(Wide);
-    // The windows grow with the letters: laid out on 1,024 × 768 and drawn 1.40625 times larger on the center canvas.
-    const Client::Render::CanvasTransform center = layout.Grown(Client::Render::Canvas::Center);
+    // The windows grow with the letters: laid out on the scene's 1,365 × 768 and drawn 1.40625 times larger.
+    const Client::Render::CanvasTransform windows = layout.Grown(Client::Render::Canvas::Scene);
 
     const std::vector<FrameEvent> chosen = tested.Frame();
     const std::vector<FrameEvent> scene = ModelPasses(chosen);
@@ -2770,21 +2771,27 @@ TEST(CharacterSelectSceneTest, AWideScreenAnchorsTheBarAndThePreview)
     EXPECT_EQ(scene[0].pass->viewport, layout.SceneViewport({0, 25, 640, 430}));
     const auto create = std::ranges::find(chosen, std::optional<TextureSlot>{TextureSlot{0xf}}, &FrameEvent::texture);
     ASSERT_NE(create, chosen.end());
-    EXPECT_GE(std::ranges::min(create->vertices, {}, &Client::Render::SpriteVertex::x).x, 240.0f);
+    EXPECT_LT(std::ranges::min(create->vertices, {}, &Client::Render::SpriteVertex::x).x, 240.0f);
 
     // The new UI lays its buttons out in pixels of its screen, the canvas's area, drawn magnified.
-    const Client::Ui::Rect button = Client::FrontEnd::LayoutSelectionBar(center.area).create;
+    const Client::Ui::Rect button = Client::FrontEnd::LayoutSelectionBar(windows.area).create;
     tested.ClickAt(
-        {static_cast<float>(center.offsetX) + static_cast<float>(button.x + button.width / 2) * center.magnification,
-         static_cast<float>(center.offsetY) + static_cast<float>(button.y + button.height / 2) * center.magnification});
+        {static_cast<float>(windows.offsetX) + static_cast<float>(button.x + button.width / 2) * windows.magnification,
+         static_cast<float>(windows.offsetY) +
+             static_cast<float>(button.y + button.height / 2) * windows.magnification});
 
     const std::vector<FrameEvent> events = tested.Frame();
     EXPECT_TRUE(ShowsTheCreateWindow(events));
+    const auto window = std::ranges::find(events, std::optional<TextureSlot>{TextureSlot{0xc}}, &FrameEvent::texture);
+    ASSERT_NE(window, events.end());
+    EXPECT_GE(std::ranges::min(window->vertices, {}, &Client::Render::SpriteVertex::x).x, 240.0f);
+    EXPECT_LE(std::ranges::max(window->vertices, {}, &Client::Render::SpriteVertex::x).x, 1680.0f);
     const std::vector<FrameEvent> passes = ModelPasses(events);
     ASSERT_EQ(passes.size(), 2u);
-    EXPECT_EQ(passes[1].pass->viewport,
-              layout.PanelViewport(center, Client::FrontEnd::PreviewViewport(
-                                               Client::FrontEnd::LayoutCreateWindow(center.area, 1).box, center.area)));
+    EXPECT_EQ(
+        passes[1].pass->viewport,
+        layout.PanelViewport(windows, Client::FrontEnd::PreviewViewport(
+                                          Client::FrontEnd::LayoutCreateWindow(windows.area, 1).box, windows.area)));
     const auto base = std::ranges::find_if(
         events, [](const FrameEvent& event)
         { return event.kind == Kind::Quad && !event.texture && event.vertices[0].color.alpha == 128.0f / 255.0f; });
