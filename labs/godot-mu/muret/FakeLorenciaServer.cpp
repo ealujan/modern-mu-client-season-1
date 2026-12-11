@@ -10,7 +10,8 @@
 // "abrir fichas" (to "abrir fichas4"), "aviso", "abrir inscripcion", "abrir caza" (to "abrir caza4"), "abrir arma",
 // "abrir arma2", "abrir puerta", "pedir grupo", "pedir comercio", "en grupo", "chat en ventana", "con amigos", "abrir
 // carta", "abrir chat", "con habilidades"); "soy maestro" makes
-// the hero the master of a guild "MuRet" (and its member list answers the guild window).
+// the hero the master of a guild "MuRet" (and its member list answers the guild window), "con alianza" the same with
+// "MuRet" heading an alliance of three guilds (the union list answers the guild window's alliance tab).
 #include "Core/Expected.h"
 #include "Crypto/CryptoError.h"
 #include "Crypto/SimpleModulusKeyFile.h"
@@ -136,6 +137,9 @@ void PutU32(std::vector<std::byte>& bytes, std::size_t at, std::uint32_t value)
 // score at 8, the guild's name at 0xd and 0xd bytes a member from 0x18 (the name, the number, the server with bit 7
 // when connected and the rank: 0x80 the master, 0x40 the assistant, 0x20 the battle master, 0 a member).
 constexpr std::uint8_t GuildMembersOpcode = 0x52;
+// The alliance list the guild window's alliance tab asks for (C1 03 E9, 0x4d9e50): a C2 with the count at 4, the result
+// at 5 and 0x29 bytes a guild from 8 (a byte, the 32-byte mark and the 8-byte name).
+constexpr std::uint8_t UnionListOpcode = 0xE9;
 // The party window's list request (C1 03 42) and the party list the GS answers with.
 constexpr std::uint8_t PartyListOpcode = 0x42;
 
@@ -168,6 +172,34 @@ std::vector<std::byte> GuildMembers()
         packet[entry + 0x0A] = static_cast<std::byte>(index);
         packet[entry + 0x0B] = static_cast<std::byte>(Members[index].server);
         packet[entry + 0x0C] = static_cast<std::byte>(Members[index].rank);
+    }
+    packet[1] = static_cast<std::byte>(packet.size() >> 8);
+    packet[2] = static_cast<std::byte>(packet.size() & 0xFF);
+    return packet;
+}
+
+// The alliance of "MuRet": its three guilds, each with its own striped mark (two colors of the palette).
+std::vector<std::byte> UnionList()
+{
+    struct Guild
+    {
+        std::string_view name;
+        int count;
+        int colors;
+    };
+    constexpr std::array<Guild, 3> Guilds{{{"MuRet", 6, 0x5A}, {"Aliados", 9, 0x13}, {"Lorencia", 4, 0x7C}}};
+    constexpr std::size_t EntriesAt = 8;
+    constexpr std::size_t EntrySize = 0x29;
+    std::vector<std::byte> packet = Bytes({0xC2, 0x00, 0x00, UnionListOpcode, Guilds.size(), 0x01, 0x00, 0x00});
+    packet.resize(EntriesAt + EntrySize * Guilds.size());
+    for (std::size_t index = 0; index < Guilds.size(); ++index)
+    {
+        const std::size_t entry = EntriesAt + EntrySize * index;
+        packet[entry] = static_cast<std::byte>(Guilds[index].count);
+        for (std::size_t at = 0; at < 32; ++at)
+            packet[entry + 1 + at] = static_cast<std::byte>(at % 4 == 0 || at % 4 == 3 ? 0x22 : Guilds[index].colors);
+        for (std::size_t at = 0; at < Guilds[index].name.size(); ++at)
+            packet[entry + 0x21 + at] = static_cast<std::byte>(Guilds[index].name[at]);
     }
     packet[1] = static_cast<std::byte>(packet.size() >> 8);
     packet[2] = static_cast<std::byte>(packet.size() & 0xFF);
@@ -578,6 +610,10 @@ private:
         {
             SendClear(GuildMembers());
         }
+        else if (m_options.catalog && m_inUnion && opcode == UnionListOpcode)
+        {
+            SendClear(UnionList());
+        }
         else if (m_options.catalog && m_inParty && opcode == PartyListOpcode)
         {
             SendParty();
@@ -765,7 +801,7 @@ private:
                 request[3 + at] = static_cast<std::byte>(std::string_view("Guerrera")[at]);
             SendEncrypted(std::move(request));
         }
-        else if (text == "soy maestro")
+        else if (text == "soy maestro" || text == "con alianza")
         {
             // The hero (key 5) as the master of the guild "MuRet": 65 (0x4d9260) with its guild and rank, then the 66
             // (0x4e42c7) with the guild's names and mark, which the 65 asks for.
@@ -775,8 +811,14 @@ private:
             SendClear(viewport);
             std::vector<std::byte> info = Bytes({0xC1, 0x39, 0x66, 0x00, GuildKey & 0xFF, GuildKey >> 8, 0x00, 0x00});
             info.resize(0x39);
+            m_inUnion = text == "con alianza";
             for (std::size_t at = 0; at < 5; ++at)
+            {
                 info[0x11 + at] = static_cast<std::byte>(std::string_view("MuRet")[at]);
+                // The alliance's name at 9: the guild's own, so "MuRet" heads it.
+                if (m_inUnion)
+                    info[0x09 + at] = info[0x11 + at];
+            }
             for (std::size_t at = 0; at < 32; ++at)
                 info[0x19 + at] = static_cast<std::byte>(at % 4 == 0 || at % 4 == 3 ? 0x22 : 0x5A);
             SendClear(info);
@@ -1031,6 +1073,8 @@ private:
     Client::Network::PacketSerials m_serials;
     // "soy maestro" was said: the guild window's member list request (52) gets the guild's members.
     bool m_guildMaster = false;
+    // "con alianza" was said: the alliance list request (E9) gets the alliance.
+    bool m_inUnion = false;
     // "en grupo" was said: the party window's list request (42) gets the party.
     bool m_inParty = false;
 };
