@@ -9,6 +9,7 @@
 #include "Render/Gl/Shaders.h"
 #include "Render/Gl/TextureTable.h"
 #include "Render/ModelBatch.h"
+#include "Render/ModelDrawSwitches.h"
 #include "Render/ModelFog.h"
 #include "Render/ModelVertex.h"
 #include "Render/Pass3D.h"
@@ -116,13 +117,13 @@ const GlTexture* GlModelRenderer::FindTheTexture(const ModelDrawState& state, co
     return texture;
 }
 
-void GlModelRenderer::BindTheTexture(const ModelDrawState& state, const GlTexture* texture) const
+void GlModelRenderer::BindTheTexture(bool texture2d, const GlTexture* texture) const
 {
     if (texture != nullptr)
     {
         m_gl->bindTexture(GL_TEXTURE_2D, texture->Name());
     }
-    m_gl->uniform1i(m_uniforms.textured, texture != nullptr && state.texture2d.value_or(true) ? 1 : 0);
+    m_gl->uniform1i(m_uniforms.textured, texture != nullptr && texture2d ? 1 : 0);
 }
 
 void GlModelRenderer::Draw(const ModelBatch& batch, const TextureTable& textures, Core::Log& log)
@@ -147,14 +148,16 @@ void GlModelRenderer::Draw(const ModelBatch& batch, const TextureTable& textures
             continue;
         }
         const GlTexture* texture = FindTheTexture(command.state, textures, log);
-        if (command.operation == ModelStateOperation::Draw)
-            SetDrawState(command.state);
-        BindTheTexture(command.state, texture);
         if (command.operation == ModelStateOperation::Binding)
+        {
+            BindTheTexture(command.state.texture2d.value_or(true), texture);
             continue;
-        m_gl->uniform1i(m_uniforms.alphaTest,
-                        command.state.alphaTest.value_or(command.state.blend == ModelBlend::Alpha) ? 1 : 0);
-        SetTextureEnvAndFog(command);
+        }
+        const ModelDrawSwitches switches = SwitchesOf(command);
+        SetDrawState(command.state.blend, switches);
+        BindTheTexture(switches.texture2d, texture);
+        m_gl->uniform1i(m_uniforms.alphaTest, switches.alphaTest ? 1 : 0);
+        SetTextureEnvAndFog(switches, command.fog);
         if (space != command.state.space)
         {
             space = command.state.space;
@@ -213,10 +216,10 @@ void GlModelRenderer::SetViewProjection(const ModelBatch& batch, ModelCoordinate
 
 // glTexEnvi(GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE) and glFog (0x42b0a0) or glDisable(GL_FOG): the command carries both,
 // and without fog the color, start and end are unused.
-void GlModelRenderer::SetTextureEnvAndFog(const ModelDrawCommand& command) const
+void GlModelRenderer::SetTextureEnvAndFog(const ModelDrawSwitches& switches, const std::optional<ModelFog>& fog) const
 {
-    m_gl->uniform1i(m_uniforms.textureAdd, command.textureEnv == TextureEnvMode::Add ? 1 : 0);
-    SetFog(command.fog);
+    m_gl->uniform1i(m_uniforms.textureAdd, switches.textureAdd ? 1 : 0);
+    SetFog(fog);
 }
 
 void GlModelRenderer::SetFog(const std::optional<ModelFog>& fog) const
@@ -234,15 +237,13 @@ void GlModelRenderer::SetFog(const std::optional<ModelFog>& fog) const
 }
 
 // 0x620980, 0x620a00(1), 0x620a90, the two shadows of 0x4eff40, 0x620b10 and 0x620870 with flag 0x2000.
-void GlModelRenderer::SetDrawState(const ModelDrawState& state) const
+void GlModelRenderer::SetDrawState(ModelBlend blend, const ModelDrawSwitches& switches) const
 {
-    SetBlend(state.blend);
-    const bool legacyCull = state.blend == ModelBlend::Opaque || state.blend == ModelBlend::Shadow;
-    const bool legacyWrite = state.blend == ModelBlend::Opaque || state.blend == ModelBlend::Alpha;
-    (state.cullEnabled.value_or(legacyCull) ? m_gl->enable : m_gl->disable)(GL_CULL_FACE);
-    m_gl->depthMask(state.depthWrite.value_or(legacyWrite) ? GL_TRUE : GL_FALSE);
+    SetBlend(blend);
+    (switches.cull ? m_gl->enable : m_gl->disable)(GL_CULL_FACE);
+    m_gl->depthMask(switches.depthWrite ? GL_TRUE : GL_FALSE);
 
-    if (state.depthTest)
+    if (switches.depthTest)
     {
         m_gl->enable(GL_DEPTH_TEST);
     }
