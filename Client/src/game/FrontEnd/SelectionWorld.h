@@ -206,6 +206,8 @@ private:
     Particles::FrameSprites m_sprites;
     // What each joint's own step left for the draw, for the 60 FPS steps up to the next mark (Joints/JointPace.h).
     Joints::JointEmissions m_jointEmissions;
+    // The rand() of MuRet's own objects' draw (Kernel::WorldObject::addedByMuRet).
+    Crt::CrtRandom m_addedRandom;
     Kernel::WorldState* m_world = nullptr;
     WorldObjects::WorldObjectsState* m_objects = nullptr;
     Terrain::TerrainLighting* m_dynamicLighting = nullptr;

@@ -80,6 +80,8 @@ struct ObjectFrameEffects
     // The CRT rand() (the cloth's): 0x602ef4 takes one per object and original frame, before looking at the scene or
     // the type. Without it, 0x602ed0 does not run.
     Crt::CrtRandom* random = nullptr;
+    // What MuRet's own objects take instead of `random` (Kernel::WorldObject::addedByMuRet); without it, `random`.
+    Crt::CrtRandom* addedRandom = nullptr;
     // Where the lantern sprites go (WorldObjects::StreetLight); without them they are not requested.
     Particles::FrameSprites* sprites = nullptr;
     // The 0x622/10 clouds of marker 0x54, only on map 55 (0x6044bc). Without a pool, its guard's rand is still

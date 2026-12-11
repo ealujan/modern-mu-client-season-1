@@ -13,6 +13,7 @@
 #include "Session/ServerSession.h"
 #include "FrontEnd/SessionState.h"
 #include "Core/Expected.h"
+#include "Crt/CrtRandom.h"
 #include "Core/PixelSize.h"
 #include "Tables/TextTable.h"
 #include "Kernel/CharacterAppearance.h"
@@ -373,8 +374,11 @@ private:
     // The models of Object56\ and the records of EncTerrain56.obj, from each entry.
     Assets::WorldModels m_worldModels;
     std::vector<Data::Terrain::TerrainObject> m_objectRecords;
-    // The world objects as 0x606660 creates them, and the logo at the end (0x61c7c0 creates it after the world load).
+    // The world objects as 0x606660 creates them, MuRet's own after them (Terrain::AddedObjectsOf), and the logo at the
+    // end (0x61c7c0 creates it after the world load).
     std::vector<Kernel::WorldObject> m_objects;
+    // The rand() of MuRet's own objects' draw (Kernel::WorldObject::addedByMuRet).
+    Crt::CrtRandom m_addedRandom;
     std::optional<std::size_t> m_logoIndex;
     // A frame's sprites (0x760f990): the cloth's sparkles and the scepter's glow.
     Particles::FrameSprites m_sprites;

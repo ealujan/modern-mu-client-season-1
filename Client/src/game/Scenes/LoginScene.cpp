@@ -136,6 +136,7 @@
 #include "Terrain/TerrainLighting.h"
 #include "Effects/WizardModelEffects.h"
 #include "WorldObjects/WorldObjects.h"
+#include "Terrain/FrontEndSides.h"
 #include "Terrain/WorldTerrain.h"
 #include "Terrain/GroundMarks.h"
 #include "Assets/ModelTextureTable.h"
@@ -189,6 +190,19 @@ std::string ObjectCreationFailureMessage(const WorldObjects::WorldObjectCreation
         break;
     }
     return "Objeto del mundo, registro " + std::to_string(failure.recordIndex) + ": " + reason;
+}
+
+// ADR 0031 decision 9: MuRet's own objects past the 4:3 sides of `map`, which go after the file's; their draw takes a
+// rand() of its own.
+Core::Expected<std::vector<Kernel::WorldObject>, std::string> CreateTheAddedObjects(std::uint8_t map)
+{
+    auto added = WorldObjects::CreateWorldObjects(Terrain::AddedObjectsOf(Maps::MapId{map}), map,
+                                                  WorldObjects::ObjectScene::Login);
+    if (added.failure.has_value())
+        return Core::Unexpected(ObjectCreationFailureMessage(*added.failure));
+    for (Kernel::WorldObject& object : added.objects)
+        object.addedByMuRet = true;
+    return std::move(added.objects);
 }
 
 // What 0x620a00(1) leaves with the white, before the backgrounds.
@@ -630,6 +644,9 @@ void LoginScene::LoadTheTerrain()
 {
     std::vector<std::string> skipped;
     auto loaded = m_terrain.Load(m_context.dataRoot, m_world->map, skipped);
+    // ADR 0031 decision 9: the water and the shore a wide screen shows right of the 4:3 edge.
+    if (loaded.HasValue())
+        Terrain::OpenTheLoginShore(*m_terrain.Terrain(), Maps::MapId{m_world->map});
     if (m_context.selection != nullptr)
     {
         m_context.selection->BorrowTerrain(Maps::MapId{m_world->map}, m_terrain.Terrain());
@@ -777,6 +794,10 @@ StageResult LoginScene::PlaceTheModels(EnterFrame& /*entry*/)
         return Core::Unexpected(ObjectCreationFailureMessage(*fromTheFile.failure));
     }
     m_objects.insert(m_objects.end(), fromTheFile.objects.begin(), fromTheFile.objects.end());
+    auto added = CreateTheAddedObjects(map);
+    if (!added.HasValue())
+        return Core::Unexpected(added.Error());
+    m_objects.insert(m_objects.end(), added.Value().begin(), added.Value().end());
     m_logoIndex = m_objects.size();
     m_objects.push_back(LogoWorldObject());
     m_objectEffectRandoms.assign(m_objects.size(), std::nullopt);
@@ -2129,6 +2150,7 @@ StageResult LoginScene::DrawTheObjects(DrawFrame& draw)
         draw.canvas.models, objects, m_objects, SharedTerrainPolygon(), &DynamicLight().Lighting(),
         m_world ? m_world->map : 0, draw.canvas.frameClock,
         WorldObjects::ObjectFrameEffects{.random = m_context.cloth != nullptr ? &m_context.cloth->random : nullptr,
+                                         .addedRandom = &m_addedRandom,
                                          .sprites = &m_sprites,
                                          .particles = &CharacterWorld().Particles(),
                                          .posedBefore = posed,
