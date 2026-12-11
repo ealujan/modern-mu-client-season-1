@@ -11,6 +11,7 @@
 #include "Render/Gl/TextureTable.h"
 #include "Render/ModelBatch.h"
 #include "Render/Pass3D.h"
+#include "Render/Skin/SkinnedDraws.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Render/Frame/FrameCounts.h"
 #include "Render/Frame/SceneCanvas.h"
@@ -219,16 +220,27 @@ void GlFrameTarget::FlushSprites()
     m_sprites.Restart();
 }
 
+const ModelBatch& GlFrameTarget::ModelsToDraw()
+{
+    if (m_models.SkinnedDrawCount() == 0)
+        return m_models;
+    ExpandSkinnedDraws(m_models, m_expandedModels);
+    return m_expandedModels;
+}
+
 void GlFrameTarget::FlushModels()
 {
     MU_PROFILE_ZONE("FlushModels");
     if (m_models.InitializesMaterial() || !m_models.Commands().empty())
     {
-        m_modelRenderer.Draw(m_models, m_textures, m_log);
+        const ModelBatch& drawn = ModelsToDraw();
+        m_modelRenderer.Draw(drawn, m_textures, m_log);
         ++m_counts.modelFlushes;
-        m_counts.modelVertices += m_models.Vertices().size();
+        m_counts.modelVertices += drawn.Vertices().size();
         m_counts.modelDraws += static_cast<std::uint64_t>(
-            std::ranges::count(m_models.Commands(), ModelStateOperation::Draw, &ModelDrawCommand::operation));
+            std::ranges::count(drawn.Commands(), ModelStateOperation::Draw, &ModelDrawCommand::operation));
+        m_counts.skinnedDraws += m_models.SkinnedDrawCount();
+        m_counts.paletteBytes += m_models.PaletteBones().size_bytes();
     }
     const auto state = m_models.State();
     m_models.Begin(m_models.Pass(), false);

@@ -88,10 +88,11 @@ public:
         const auto perFrame = [presented](std::uint64_t total)
         { return static_cast<double>(total) / static_cast<double>(presented); };
         std::printf("dibujo: %.1f ms por frame (%.1f ms en el swap); 3D: %.0f vértices y %.0f dibujos en %.1f tandas; "
-                    "2D: %.0f vértices y %.0f dibujos en %.1f tandas\n",
+                    "2D: %.0f vértices y %.0f dibujos en %.1f tandas; "
+                    "skinning: %.0f dibujos y %.0f bytes de paletas\n",
                     perDraw(drawTime), perDraw(swap), perFrame(counts.modelVertices), perFrame(counts.modelDraws),
                     perFrame(counts.modelFlushes), perFrame(counts.spriteVertices), perFrame(counts.spriteDraws),
-                    perFrame(counts.spriteFlushes));
+                    perFrame(counts.spriteFlushes), perFrame(counts.skinnedDraws), perFrame(counts.paletteBytes));
         if (counts.gpuTimedFrames > 0)
         {
             std::printf("GPU: %.1f ms por frame\n", std::chrono::duration<double, std::milli>(counts.gpuTime).count() /
