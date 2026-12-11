@@ -11,7 +11,8 @@
 // "abrir arma2", "abrir puerta", "pedir grupo", "pedir comercio", "en grupo", "chat en ventana", "con amigos", "abrir
 // carta", "abrir chat", "con habilidades"); "soy maestro" makes
 // the hero the master of a guild "MuRet" (and its member list answers the guild window), "con alianza" the same with
-// "MuRet" heading an alliance of three guilds (the union list answers the guild window's alliance tab).
+// "MuRet" heading an alliance of three guilds (the union list answers the guild window's alliance tab), "en guerra"
+// the same at war with the guild "Aliados" (3 to 1).
 #include "Core/Expected.h"
 #include "Crypto/CryptoError.h"
 #include "Crypto/SimpleModulusKeyFile.h"
@@ -801,7 +802,7 @@ private:
                 request[3 + at] = static_cast<std::byte>(std::string_view("Guerrera")[at]);
             SendEncrypted(std::move(request));
         }
-        else if (text == "soy maestro" || text == "con alianza")
+        else if (text == "soy maestro" || text == "con alianza" || text == "en guerra")
         {
             // The hero (key 5) as the master of the guild "MuRet": 65 (0x4d9260) with its guild and rank, then the 66
             // (0x4e42c7) with the guild's names and mark, which the 65 asks for.
@@ -823,6 +824,26 @@ private:
                 info[0x19 + at] = static_cast<std::byte>(at % 4 == 0 || at % 4 == 3 ? 0x22 : 0x5A);
             SendClear(info);
             m_guildMaster = true;
+            if (text == "en guerra")
+            {
+                // The rival's 66 (its name and mark, so the scoreboard finds its mark), then the war: 62 (0x4d8260)
+                // with the rival's name at 3, the type at 0xb and the team at 0xc, and the score 64 (0x4e4400).
+                constexpr int RivalKey = 0x2345;
+                std::vector<std::byte> rival = Bytes({0xC1, 0x39, 0x66, 0x00, RivalKey & 0xFF, RivalKey >> 8, 0x00, 0x00});
+                rival.resize(0x39);
+                std::vector<std::byte> war = Bytes({0xC1, 0x0D, 0x62});
+                war.resize(0x0D);
+                for (std::size_t at = 0; at < 7; ++at)
+                {
+                    rival[0x11 + at] = static_cast<std::byte>(std::string_view("Aliados")[at]);
+                    war[3 + at] = rival[0x11 + at];
+                }
+                for (std::size_t at = 0; at < 32; ++at)
+                    rival[0x19 + at] = static_cast<std::byte>(at % 4 == 0 || at % 4 == 3 ? 0x22 : 0x13);
+                SendClear(rival);
+                SendClear(war);
+                SendClear(Bytes({0xC1, 0x05, 0x64, 3, 1}));
+            }
         }
         else if (text == "abrir asedio2")
         {
