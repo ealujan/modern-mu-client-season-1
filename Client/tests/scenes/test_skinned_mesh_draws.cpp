@@ -14,6 +14,7 @@
 #include "Joints/EffectSpawner.h"
 #include "Kernel/ActorState.h"
 #include "Kernel/DrawTailState.h"
+#include "Kernel/ItemState.h"
 #include "Kernel/PoseBuffer.h"
 #include "Kernel/WorldState.h"
 #include "Maps/MapId.h"
@@ -65,6 +66,13 @@ constexpr std::uint64_t NoSerial = 0;
 constexpr std::uint16_t Spider = 0x15b; // Monster10.bmd, type 3 (Lorencia)
 constexpr std::uint16_t PlainMonster = 3;
 constexpr std::uint16_t ShiningMonster = 0x26; // MonsterShines: a chrome pass over the body
+// 0x60235e: its tail chromes mesh 3 after the body, with the texture of mesh 6.
+constexpr std::uint16_t ChromedTailMonster = 0x177;
+constexpr std::size_t MeshesOfTheChromedTail = 7;
+// 0x60152e: RenderBody(4) with its own texture, and then the common body.
+constexpr std::uint16_t TexturedFirstMonster = 0x187;
+// Level 7 of a part (the level is in the bits 3 to 6 of its byte): its chrome pass follows the body.
+constexpr std::uint8_t GlowingLevel = 7 << 3;
 constexpr std::size_t SkeletonBones = 48;
 constexpr std::int16_t MissingBone = 99;
 constexpr std::uint16_t Armor = 0x1213;
@@ -394,6 +402,74 @@ TEST(SkinnedMeshDraws, APlainWornPartIsDrawnSkinned)
 
     EXPECT_EQ(skinned.Batch().SkinnedDrawCount(), 1u);
     ExpectTheSameTriangles(skinned.Batch(), triangles.Batch());
+}
+
+TEST(SkinnedMeshDraws, AGlowingWornPartStaysOnTheCpu)
+{
+    SerialModels serials(SomeSerial);
+    SerialModels none(NoSerial);
+    PartScene glowing(serials);
+    PartScene triangles(none);
+    WornParts parts{};
+    parts[2] = ItemPart{.model = Armor, .level = GlowingLevel};
+
+    ASSERT_TRUE(glowing.Wear(parts).HasValue());
+    ASSERT_TRUE(triangles.Wear(parts).HasValue());
+
+    // The body and its chrome pass, both triangles: the chrome is drawn on the very depth of the body.
+    EXPECT_EQ(glowing.Batch().SkinnedDrawCount(), 0u);
+    EXPECT_GT(glowing.Batch().Commands().size(), 1u);
+    ExpectTheSameTriangles(glowing.Batch(), triangles.Batch());
+}
+
+TEST(SkinnedMeshDraws, AnExcellentWornPartStaysOnTheCpu)
+{
+    SerialModels serials(SomeSerial);
+    SerialModels none(NoSerial);
+    PartScene excellent(serials);
+    PartScene triangles(none);
+    WornParts parts{};
+    parts[2] = ItemPart{.model = Armor, .excellent = Client::Kernel::ExcellentBits};
+
+    ASSERT_TRUE(excellent.Wear(parts).HasValue());
+    ASSERT_TRUE(triangles.Wear(parts).HasValue());
+
+    EXPECT_EQ(excellent.Batch().SkinnedDrawCount(), 0u);
+    EXPECT_GT(excellent.Batch().Commands().size(), 1u);
+    ExpectTheSameTriangles(excellent.Batch(), triangles.Batch());
+}
+
+TEST(SkinnedMeshDraws, AMonsterWithAChromedTailStaysOnTheCpu)
+{
+    SerialModels serials(SomeSerial);
+    SerialModels none(NoSerial);
+    for (std::size_t mesh = 1; mesh < MeshesOfTheChromedTail; ++mesh)
+    {
+        serials.AddMesh(0);
+        none.AddMesh(0);
+    }
+
+    const auto chromed = DrawnMonster(serials, ChromedTailMonster, PlainMonster);
+    const auto triangles = DrawnMonster(none, ChromedTailMonster, PlainMonster);
+
+    // Its tail chromes mesh 3 on the depth of the body: the body goes with it.
+    EXPECT_EQ(chromed->Batch().SkinnedDrawCount(), 0u);
+    EXPECT_GT(chromed->Batch().Commands().size(), 1u);
+    ExpectTheSameTriangles(chromed->Batch(), triangles->Batch());
+}
+
+TEST(SkinnedMeshDraws, ABodyAfterAnotherPassStaysOnTheCpu)
+{
+    SerialModels serials(SomeSerial);
+    SerialModels none(NoSerial);
+
+    const auto after = DrawnMonster(serials, TexturedFirstMonster, PlainMonster);
+    const auto triangles = DrawnMonster(none, TexturedFirstMonster, PlainMonster);
+
+    // The case drew its own pass first as triangles, so the common body that follows does too.
+    EXPECT_EQ(after->Batch().SkinnedDrawCount(), 0u);
+    EXPECT_GT(after->Batch().Commands().size(), 2u);
+    ExpectTheSameTriangles(after->Batch(), triangles->Batch());
 }
 
 TEST(SkinnedMeshDraws, APoseAddsItsPaletteOnce)

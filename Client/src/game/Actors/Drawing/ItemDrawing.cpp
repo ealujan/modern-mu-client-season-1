@@ -308,14 +308,6 @@ Core::Expected<void, std::string> DrawTheItemBody(Render::ModelBatch& batch, con
 // Spear10.bmd, which 0x60b3d0 draws with Effect\Chrome01 before its passes (DrawChromeFirstBody).
 constexpr auto ChromeFirstObject = static_cast<std::uint16_t>(ItemModels::BillOfBalrog);
 
-// Whether the item's meshes get no pass but its body's (DrawTheItemBody): not with Spear10's chrome before it, the
-// chrome shell of 0x4000, or the glow passes that follow without 0x20.
-bool DrawsOnlyItsBody(const DrawnObject& object, const Models::ItemGlow& glow)
-{
-    const bool glows = !glow.passes.empty() && !Has(object.stateFlags, LockedFlag);
-    return object.model != ChromeFirstObject && !Has(object.stateFlags, HiddenFlag) && !glows;
-}
-
 // The glow's level, capped by the detail; the Apple up to the Large Mana Potion glow at 7.
 int TheGlowLevel(Tables::ModelSlot model, std::uint8_t packedLevel, std::uint8_t detail)
 {
@@ -396,7 +388,12 @@ Core::Expected<void, std::string> DrawItemFromMeshes(Render::ModelBatch& batch, 
     TintTheBase(base, object.stateFlags, glow.baseFactor, level, context.glowPulse);
     auto special = context.special ? *context.special : ItemSpecialDrawContext{};
     special.publishedObject = &base;
-    if (!DrawsOnlyItsBody(object, glow))
+    // 0x60cb48..0x60cb63: neither the excellent nor the ancient passes with 0x20 or 0x4000.
+    const bool optionsFollow = !Has(object.stateFlags, LockedFlag) && !Has(object.stateFlags, HiddenFlag);
+    // The passes that draw over the body go the body's way: with any of them, Spear10's chrome first, or the chrome
+    // shell of 0x4000, the body stays on the CPU with them.
+    const bool passesOverTheBody = optionsFollow && !glow.passes.empty();
+    if (object.model == ChromeFirstObject || Has(object.stateFlags, HiddenFlag) || passesOverTheBody)
         special.skin = nullptr;
     if (object.model == ChromeFirstObject)
         DrawChromeFirstBody(batch, models, base, frameClock, meshes);
@@ -406,8 +403,7 @@ Core::Expected<void, std::string> DrawItemFromMeshes(Render::ModelBatch& batch, 
     PublishItemStore(base, context);
     if (!rendered.HasValue())
         return rendered;
-    // 0x60cb48..0x60cb63: neither the excellent nor the ancient passes with 0x20 or 0x4000.
-    if (Has(object.stateFlags, LockedFlag) || Has(object.stateFlags, HiddenFlag))
+    if (!optionsFollow)
         return {};
     return DrawItemOptionPasses(batch, models, base, frameClock, meshes, glow, context);
 }
