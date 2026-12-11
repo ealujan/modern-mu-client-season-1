@@ -130,6 +130,12 @@ bool ExperimentGpuVSync()
     return Core::ReadEnvironmentVariable("MU_PARITY_GPU_VSYNC") == std::optional<std::string>("1");
 }
 
+// Experiment, not for main: MU_PARITY_GPU_FIRST=1 opens the SDL GPU side before the OpenGL one.
+bool ExperimentGpuFirst()
+{
+    return Core::ReadEnvironmentVariable("MU_PARITY_GPU_FIRST") == std::optional<std::string>("1");
+}
+
 bool IsGlRequiredHere()
 {
     return IsGlRequired(Core::ReadEnvironmentVariable(RequireGlVariable));
@@ -316,6 +322,22 @@ void ParityTargets::Open(Render::Frame::RasterizerFactory fonts)
         return;
     }
     m_sdl = std::move(sdl).Value();
+    if (ExperimentGpuFirst())
+    {
+        std::printf("experimento: SDL GPU se abre antes que OpenGL\n");
+        OpenGpuSide();
+        if (m_gpu == nullptr)
+        {
+            return;
+        }
+        OpenGlSide();
+        if (m_gl == nullptr)
+        {
+            return;
+        }
+        OpenFrames(std::move(fonts));
+        return;
+    }
     OpenGlSide();
     if (m_gl == nullptr)
     {
