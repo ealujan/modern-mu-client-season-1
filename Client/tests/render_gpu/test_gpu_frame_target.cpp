@@ -17,6 +17,7 @@
 #include "Render/ModelBatch.h"
 #include "Render/OriginalQuad.h"
 #include "Render/Pass3D.h"
+#include "Render/RenderScale.h"
 #include "Render/ScreenLayout.h"
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
@@ -88,6 +89,7 @@ constexpr auto FrameClock = std::chrono::milliseconds{40};
 
 constexpr Color RedColor{.red = 1.0f, .green = 0.0f, .blue = 0.0f};
 constexpr Color GreenColor{.red = 0.0f, .green = 1.0f, .blue = 0.0f};
+constexpr Color WhiteColor{.red = 1.0f, .green = 1.0f, .blue = 1.0f};
 
 LoadedTexture OnePixel(TextureSlot slot, Rgb color)
 {
@@ -160,6 +162,60 @@ void ExpectNear(const std::optional<Rgb>& cell, Rgb expected)
         << ::testing::PrintToString(*cell) << " contra " << ::testing::PrintToString(expected);
 }
 
+// Two-pixel white stripes on black across `width` pixels of a `height`-pixel screen: white where x / 2 is even.
+void AddStripes(SpriteBatch& sprites, int width, int height)
+{
+    constexpr int StripeWidth = 2;
+    const auto top = static_cast<float>(height);
+    for (int left = 0; left < width; left += 2 * StripeWidth)
+    {
+        const auto x = static_cast<float>(left);
+        sprites.Quad(PixelQuad(WhiteSlot, x, 0, x + StripeWidth, top, top));
+    }
+}
+
+[[nodiscard]] std::uint8_t RedAt(const std::vector<std::uint8_t>& pixels, int width, int x, int y)
+{
+    return pixels[(static_cast<std::size_t>(y) * static_cast<std::size_t>(width) + static_cast<std::size_t>(x)) *
+                  RgbBytes];
+}
+
+// The stripes as drawn at the window's size: every pixel 255 or 0, by its column.
+void ExpectSharpStripes(const std::vector<std::uint8_t>& pixels, Core::PixelSize size)
+{
+    for (int y = 0; y < size.height; ++y)
+    {
+        for (int x = 0; x < size.width; ++x)
+        {
+            const std::uint8_t wanted = (x / 2) % 2 == 0 ? OpaqueByte : 0;
+            ASSERT_EQ(RedAt(pixels, size.width, x, y), wanted) << x << ", " << y;
+        }
+    }
+}
+
+// The stripes drawn at half the size and stretched with a linear filter: every pixel inside the border columns is a
+// blend, none pure black or white (64 or 191 when the filter is exact).
+void ExpectBlurredStripes(const std::vector<std::uint8_t>& pixels, Core::PixelSize size)
+{
+    constexpr std::uint8_t Low = 32;
+    constexpr std::uint8_t High = 223;
+    for (int y = 0; y < size.height; ++y)
+    {
+        for (int x = 1; x + 1 < size.width; ++x)
+        {
+            const std::uint8_t red = RedAt(pixels, size.width, x, y);
+            ASSERT_TRUE(red >= Low && red <= High) << int{red} << " en " << x << ", " << y;
+        }
+    }
+}
+
+[[nodiscard]] Rgb PixelAt(const std::vector<std::uint8_t>& pixels, int width, int x, int y)
+{
+    const std::size_t index =
+        (static_cast<std::size_t>(y) * static_cast<std::size_t>(width) + static_cast<std::size_t>(x)) * RgbBytes;
+    return Rgb{pixels[index], pixels[index + 1], pixels[index + 2]};
+}
+
 class GpuFrameTargetTest : public Tests::GpuWindowTest
 {
 protected:
@@ -182,8 +238,15 @@ protected:
         ASSERT_TRUE(table.HasValue()) << table.Error();
         m_textures = std::move(table).Value();
         Load(OnePixel(WhiteSlot, White));
-        auto target =
-            GpuFrameTarget::Create(*m_device, *m_textures, Fonts(), [this] { return m_screen; }, m_clock, m_log);
+        MakeTarget(MaxRenderScalePercent);
+    }
+
+    // The frame target, made again at the render scale `percent`.
+    void MakeTarget(int percent)
+    {
+        m_target.reset();
+        auto target = GpuFrameTarget::Create(
+            *m_device, *m_textures, Fonts(), [this] { return m_screen; }, m_clock, m_log, percent);
         ASSERT_TRUE(target.HasValue()) << target.Error();
         m_target = std::move(target).Value();
     }
@@ -224,6 +287,13 @@ protected:
             return {};
         }
         return UniformCells(pixels.Value(), m_screen, columns, rows);
+    }
+
+    [[nodiscard]] std::vector<std::uint8_t> ReadPixels()
+    {
+        Core::Expected<std::vector<std::uint8_t>, std::string> pixels = m_target->ReadBack(m_screen);
+        EXPECT_TRUE(pixels.HasValue()) << (pixels.HasValue() ? "" : pixels.Error());
+        return pixels.HasValue() ? std::move(pixels).Value() : std::vector<std::uint8_t>{};
     }
 
     [[nodiscard]] bool LoggedAnError() const
@@ -492,6 +562,208 @@ TEST_F(GpuFrameTargetTest, CountsTheFrame)
     EXPECT_EQ(counts.gpuTime, Core::Duration::zero());
     EXPECT_EQ(counts.gpuTimedFrames, 0U);
     EXPECT_EQ(m_target->TakeCounts().frames, 0U);
+}
+
+// [Video] RenderScale at 50 %: the scene before the mark is drawn at 32 × 32 and stretched; the interface after it is
+// drawn at the window's 64 × 64 (MuMain's RenderScale, ADR 0034).
+class GpuFrameTargetScaledTest : public GpuFrameTargetTest
+{
+protected:
+    static constexpr int HalfScale = 50;
+
+    void SetUp() override
+    {
+        GpuFrameTargetTest::SetUp();
+        if (IsSkipped() || HasFatalFailure() || m_target == nullptr)
+        {
+            return;
+        }
+        MakeTarget(HalfScale);
+    }
+};
+
+TEST_F(GpuFrameTargetScaledTest, DrawsTheSceneAtTheRenderScale)
+{
+    Frame::SceneCanvas& canvas = m_target->BeginFrame(FrameClock);
+    AddStripes(canvas.sprites, Side, Side);
+    canvas.endScene();
+    m_target->Present();
+
+    ExpectBlurredStripes(ReadPixels(), m_screen);
+}
+
+TEST_F(GpuFrameTargetScaledTest, KeepsTheInterfaceSharp)
+{
+    Frame::SceneCanvas& canvas = m_target->BeginFrame(FrameClock);
+    canvas.endScene();
+    AddStripes(canvas.sprites, Side, Side);
+    m_target->Present();
+
+    ExpectSharpStripes(ReadPixels(), m_screen);
+}
+
+// UsesTheViewportOfThePass at 50 %: the top-left quarter is red at its center, the rest black at theirs (the stretch
+// blends the edge between them).
+TEST_F(GpuFrameTargetScaledTest, ScalesTheViewportOfThePass)
+{
+    Frame::SceneCanvas& canvas = m_target->BeginFrame(FrameClock);
+    canvas.models.Begin(Tests::TestPass(m_screen, ViewportRect{0, 0, 320, 240}));
+    Tests::AddSquare(canvas.models, ModelDrawState{WhiteSlot, ModelBlend::Opaque, true}, 10.0f, RedColor);
+    canvas.flushModels();
+    canvas.endScene();
+    m_target->Present();
+
+    const std::vector<std::uint8_t> pixels = ReadPixels();
+    ASSERT_FALSE(pixels.empty());
+    constexpr int Quarter = Side / 4;
+    constexpr int ThreeQuarters = 3 * Side / 4;
+    EXPECT_EQ(PixelAt(pixels, Side, Quarter, ThreeQuarters), Red);
+    EXPECT_EQ(PixelAt(pixels, Side, ThreeQuarters, ThreeQuarters), Black);
+    EXPECT_EQ(PixelAt(pixels, Side, Quarter, Quarter), Black);
+    EXPECT_EQ(PixelAt(pixels, Side, ThreeQuarters, Quarter), Black);
+}
+
+// At 100 % the mark changes nothing: the same frame with and without it reads byte for byte the same.
+TEST_F(GpuFrameTargetTest, TheFullScaleFrameIsUnchanged)
+{
+    const auto drawFrame = [this](bool marked)
+    {
+        Frame::SceneCanvas& canvas = m_target->BeginFrame(FrameClock);
+        canvas.sprites.SetColor(WhiteColor);
+        AddStripes(canvas.sprites, Side, Side);
+        if (marked)
+        {
+            canvas.endScene();
+        }
+        canvas.sprites.SetColor(RedColor);
+        canvas.sprites.Quad(PixelQuad(WhiteSlot, 0, 0, Half, Half));
+        m_target->Present();
+        return ReadPixels();
+    };
+
+    const std::vector<std::uint8_t> unmarked = drawFrame(false);
+    const std::vector<std::uint8_t> marked = drawFrame(true);
+
+    ASSERT_FALSE(unmarked.empty());
+    EXPECT_EQ(marked, unmarked);
+}
+
+// MuMain's rule below 100 %: the interface's 3D starts from a cleared depth, so the green at 20 after the mark covers
+// the red at 5 of the scene; at 100 % the scene's depth stays and the red wins.
+TEST_F(GpuFrameTargetScaledTest, TheInterfaceStartsFromAClearedDepth)
+{
+    const auto drawFrame = [this]
+    {
+        Frame::SceneCanvas& canvas = m_target->BeginFrame(FrameClock);
+        canvas.models.Begin(Tests::TestPass(m_screen));
+        Tests::AddSquare(canvas.models, ModelDrawState{WhiteSlot, ModelBlend::Opaque, true}, 5.0f, RedColor);
+        canvas.flushModels();
+        canvas.endScene();
+        canvas.models.Begin(Tests::TestPass(m_screen));
+        Tests::AddSquare(canvas.models, ModelDrawState{WhiteSlot, ModelBlend::Opaque, true}, 20.0f, GreenColor);
+        canvas.flushModels();
+        m_target->Present();
+    };
+
+    drawFrame();
+    EXPECT_EQ(ReadCells(2, 2), Cells(4, Green));
+
+    MakeTarget(MaxRenderScalePercent);
+    drawFrame();
+    EXPECT_EQ(ReadCells(2, 2), Cells(4, Red));
+}
+
+// A screenshot taken before the mark replays the frame as it is: the frame is drawn whole at the window's size.
+TEST_F(GpuFrameTargetScaledTest, AReadBackBeforeTheMarkLeavesTheFrameUnscaled)
+{
+    Frame::SceneCanvas& canvas = m_target->BeginFrame(FrameClock);
+    AddStripes(canvas.sprites, Side, Side);
+    canvas.flushSprites();
+    static_cast<void>(ReadPixels());
+    canvas.endScene();
+    m_target->Present();
+
+    ExpectSharpStripes(ReadPixels(), m_screen);
+}
+
+TEST_F(GpuFrameTargetScaledTest, AReadBackAfterTheMarkReadsTheStretchedScene)
+{
+    Frame::SceneCanvas& canvas = m_target->BeginFrame(FrameClock);
+    AddStripes(canvas.sprites, Side, Side);
+    canvas.endScene();
+
+    ExpectBlurredStripes(ReadPixels(), m_screen);
+    m_target->Present();
+}
+
+// The login's credits skip the world: a mark before anything was drawn leaves a scene of the background.
+TEST_F(GpuFrameTargetScaledTest, AnEmptySceneIsTheBackground)
+{
+    m_target->SetBackground({0.2f, 0.4f, 0.6f});
+    Frame::SceneCanvas& canvas = m_target->BeginFrame(FrameClock);
+    canvas.endScene();
+    canvas.sprites.Quad(PixelQuad(WhiteSlot, 0, 0, Half, SideF));
+    m_target->Present();
+
+    EXPECT_EQ(ReadCells(2, 1), (Cells{White, Rgb{51, 102, 153}}));
+}
+
+// ClearsToTheNewBackgroundOfTheNextFrame with a scene: its texture is made again for the new clear value (D3D12 warns
+// on a mismatch, and the test context fails on any GPU message).
+TEST_F(GpuFrameTargetScaledTest, ClearsTheSceneToTheNewBackground)
+{
+    m_target->SetBackground({0.2f, 0.4f, 0.6f});
+    m_target->BeginFrame(FrameClock).endScene();
+    m_target->Present();
+
+    m_target->SetBackground({0.6f, 0.4f, 0.2f});
+    m_target->BeginFrame(FrameClock).endScene();
+    m_target->Present();
+
+    EXPECT_EQ(ReadCells(2, 2), Cells(4, Rgb{153, 102, 51}));
+}
+
+TEST_F(GpuFrameTargetScaledTest, ADiscardForgetsTheMark)
+{
+    Frame::SceneCanvas& discarded = m_target->BeginFrame(FrameClock);
+    discarded.endScene();
+    discarded.sprites.Quad(PixelQuad(WhiteSlot, 0, 0, SideF, SideF));
+    m_target->Discard();
+
+    Frame::SceneCanvas& canvas = m_target->BeginFrame(FrameClock);
+    AddStripes(canvas.sprites, Side, Side);
+    m_target->Present();
+
+    ExpectSharpStripes(ReadPixels(), m_screen);
+}
+
+// FollowsTheDrawingArea at 50 %: the scene's textures follow the window, 48 × 24 for a 96 × 48 area.
+TEST_F(GpuFrameTargetScaledTest, FollowsTheDrawingAreaAtTheRenderScale)
+{
+    Frame::SceneCanvas& square = m_target->BeginFrame(FrameClock);
+    AddStripes(square.sprites, Side, Side);
+    square.endScene();
+    m_target->Present();
+    ExpectBlurredStripes(ReadPixels(), m_screen);
+
+    m_screen = Core::PixelSize{96, 48};
+    Frame::SceneCanvas& wide = m_target->BeginFrame(FrameClock);
+    AddStripes(wide.sprites, m_screen.width, m_screen.height);
+    wide.endScene();
+    m_target->Present();
+
+    ExpectBlurredStripes(ReadPixels(), m_screen);
+}
+
+TEST_F(GpuFrameTargetScaledTest, LogsTheRenderScaleOnce)
+{
+    for (int frame = 0; frame < 2; ++frame)
+    {
+        m_target->BeginFrame(FrameClock).endScene();
+        m_target->Present();
+    }
+
+    EXPECT_EQ(m_sink.lines, (std::vector<std::string>{"[info] escala de render: 50 % (32 × 32 de 64 × 64)"}));
 }
 } // namespace
 } // namespace Client::Render::Gpu

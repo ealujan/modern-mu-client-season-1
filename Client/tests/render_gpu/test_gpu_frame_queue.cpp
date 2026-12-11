@@ -2,6 +2,7 @@
 
 #include "Core/PixelSize.h"
 #include "Render/Gpu/GpuTextureTable.h"
+#include "Render/Gpu/GpuViewport.h"
 #include "Render/ModelBatch.h"
 #include "Render/ModelFog.h"
 #include "Render/ModelVertex.h"
@@ -291,5 +292,131 @@ TEST(GpuFrameQueueTest, TakesTheModelUniformsOfItsSpaceAndFog)
     ASSERT_TRUE(world.model.fog.has_value());
     EXPECT_EQ(world.model.fog->end, 50.0f);
     EXPECT_EQ(world.viewport, (GpuViewport{pass.viewport.x, pass.viewport.y, pass.viewport.z, pass.viewport.w}));
+}
+
+// The render scale's mark (SceneCanvas::endScene): the passes before it are the scene, drawn at the render scale.
+TEST(GpuFrameQueueTest, EndSceneSplitsThePasses)
+{
+    Textures textures;
+    SpriteBatch batch;
+    batch.Begin(Screen);
+    AddQuad(batch, SlotA);
+    GpuFrameQueue queue;
+
+    queue.AddSprites(batch, textures.Lookup());
+    queue.EndScene();
+    batch.Restart();
+    batch.Begin(Screen);
+    AddQuad(batch, SlotB);
+    queue.AddSprites(batch, textures.Lookup());
+
+    ASSERT_EQ(queue.Passes().size(), 2u);
+    EXPECT_EQ(queue.SceneEnd(), std::optional<std::size_t>{1});
+    EXPECT_FALSE(queue.Passes()[1].clearDepth);
+    EXPECT_EQ(queue.Passes()[1].draws.size(), 1u);
+}
+
+TEST(GpuFrameQueueTest, TheFirstMarkWins)
+{
+    Textures textures;
+    SpriteBatch batch;
+    batch.Begin(Screen);
+    AddQuad(batch, SlotA);
+    GpuFrameQueue queue;
+
+    queue.AddSprites(batch, textures.Lookup());
+    queue.EndScene();
+    queue.AddSprites(batch, textures.Lookup());
+    queue.EndScene();
+    queue.AddSprites(batch, textures.Lookup());
+
+    EXPECT_EQ(queue.SceneEnd(), std::optional<std::size_t>{1});
+    EXPECT_EQ(queue.Passes().size(), 2u);
+}
+
+TEST(GpuFrameQueueTest, NoMarkKeepsOneList)
+{
+    Textures textures;
+    SpriteBatch batch;
+    batch.Begin(Screen);
+    AddQuad(batch, SlotA);
+    GpuFrameQueue queue;
+
+    queue.AddSprites(batch, textures.Lookup());
+
+    EXPECT_FALSE(queue.SceneEnd().has_value());
+    EXPECT_EQ(queue.Passes().size(), 1u);
+}
+
+TEST(GpuFrameQueueTest, AMarkBeforeAnyDrawIsZero)
+{
+    Textures textures;
+    SpriteBatch batch;
+    batch.Begin(Screen);
+    AddQuad(batch, SlotA);
+    GpuFrameQueue queue;
+
+    queue.EndScene();
+    queue.AddSprites(batch, textures.Lookup());
+
+    EXPECT_EQ(queue.SceneEnd(), std::optional<std::size_t>{0});
+    EXPECT_EQ(queue.Passes().size(), 1u);
+}
+
+TEST(GpuFrameQueueTest, ClearForgetsTheMark)
+{
+    Textures textures;
+    SpriteBatch batch;
+    batch.Begin(Screen);
+    AddQuad(batch, SlotA);
+    GpuFrameQueue queue;
+    queue.AddSprites(batch, textures.Lookup());
+    queue.EndScene();
+
+    queue.Clear();
+    queue.AddSprites(batch, textures.Lookup());
+    queue.AddSprites(batch, textures.Lookup());
+
+    EXPECT_FALSE(queue.SceneEnd().has_value());
+    EXPECT_EQ(queue.Passes().size(), 1u);
+}
+
+// The same state and contiguous vertices merge, but never across the mark.
+TEST(GpuFrameQueueTest, DrawsAfterTheMarkNeverMergeIntoTheScene)
+{
+    Textures textures;
+    SpriteBatch batch;
+    batch.Begin(Screen);
+    AddQuad(batch, SlotA);
+    GpuFrameQueue queue;
+
+    queue.AddSprites(batch, textures.Lookup());
+    queue.EndScene();
+    queue.AddSprites(batch, textures.Lookup());
+
+    EXPECT_EQ(queue.DrawCount(), 2u);
+    ASSERT_EQ(queue.Passes().size(), 2u);
+    EXPECT_EQ(queue.Passes()[1].draws[0].firstVertex, VerticesPerQuad);
+}
+
+// A depth clear right after the mark opens the interface's first pass, not a second one.
+TEST(GpuFrameQueueTest, ADepthClearAfterTheMarkStartsTheInterface)
+{
+    Textures textures;
+    SpriteBatch sprites;
+    sprites.Begin(Screen);
+    AddQuad(sprites, SlotA);
+    ModelBatch models;
+    models.Begin(SomePass(true));
+    AddTriangle(models, SlotA);
+    GpuFrameQueue queue;
+
+    queue.AddSprites(sprites, textures.Lookup());
+    queue.EndScene();
+    queue.AddModels(models, textures.Lookup());
+
+    ASSERT_EQ(queue.Passes().size(), 2u);
+    EXPECT_EQ(queue.SceneEnd(), std::optional<std::size_t>{1});
+    EXPECT_TRUE(queue.Passes()[1].clearDepth);
 }
 } // namespace Client::Render::Gpu
