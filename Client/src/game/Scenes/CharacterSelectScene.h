@@ -178,6 +178,7 @@ private:
     StageResult LightTheTerrain(StepFrame& step);
     StageResult StepTheCharacters(StepFrame& step);
     StageResult TakeTheReplies(StepFrame& step);
+    bool AutoEnter();
     StageResult EnterOrEscape(StepFrame& step);
     StageResult FollowTheMouse(StepFrame& step);
     StageResult StepThePresentation(StepFrame& step);
@@ -349,6 +350,9 @@ private:
     Input::DoubleClick m_doubleClick;
     std::vector<Character> m_characters;
     bool m_tookTheList = false;
+    // --auto-enter: the steps since the list arrived, and whether it already entered.
+    int m_autoEnterSteps = 0;
+    bool m_autoEntered = false;
     // From when the F3 02 (or the F3 01) was sent until its reply.
     bool m_waitingForTheDeletion = false;
     bool m_waitingForTheCreation = false;

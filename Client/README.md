@@ -197,6 +197,7 @@ stderr with exit code 2.
 | Opción | Qué hace |
 | --- | --- |
 | `--help`, `--version` | the usage with every option, or the version, and exit 0 |
+| `--auto-enter` | enter the world with the first character as soon as the selection has its list, without clicks (it waits 120 steps first). It is for the crowd scene, `tools/crowd/README.md`; with `--auto-login` the client goes from the server list to the world by itself |
 | `--auto-login` | with a server, pick the first one in the list and log in with the account and password from the environment, without the UI (the section below). Without a server, from the command line or `[Server] Host`, it is an error |
 | `--host <host> --port <port>` | the ConnectServer, instead of `[Server] Host` and `Port`. The port goes from 1 to 65535, and the host from 1 to 255 bytes of visible ASCII: an IP or a name, which goes in punycode with accents (Q-C37). One without the other is an error |
 | `connect /u<host> /p<port>` | Windows only: the server, as the launcher passes it. `connect` is optional, the letters go in any case and order, and the value is attached to the letter, with the same limits as `--host` and `--port`. One without the other, a repeat, `/y`, `/z` or this form together with `--host` is an error (Q-C36). Linux ignores it |

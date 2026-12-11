@@ -45,6 +45,7 @@ TEST(CommandLineTest, NoArgumentsSetNothing)
     EXPECT_FALSE(commandLine.maxFps.has_value());
     EXPECT_FALSE(commandLine.stats);
     EXPECT_FALSE(commandLine.autoLogin);
+    EXPECT_FALSE(commandLine.autoEnter);
     EXPECT_FALSE(commandLine.connect.has_value());
     EXPECT_FALSE(commandLine.configPath.has_value());
     EXPECT_FALSE(commandLine.dataPath.has_value());
@@ -160,6 +161,12 @@ TEST(CommandLineTest, ParsesTheFlags)
 
     EXPECT_TRUE(commandLine.stats);
     EXPECT_TRUE(commandLine.autoLogin);
+}
+
+TEST(CommandLineTest, ReadsAutoEnter)
+{
+    EXPECT_FALSE(Parsed({}).autoEnter);
+    EXPECT_TRUE(Parsed({"--auto-enter"}).autoEnter);
 }
 
 TEST(CommandLineTest, AFlagTakesNoValue)
