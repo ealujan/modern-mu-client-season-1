@@ -306,7 +306,8 @@ jobs:
           fi
 
       # Lo que los puertos sdl3 y alsa de vcpkg piden del sistema, los headers de OpenGL/EGL,
-      # y Xvfb + Mesa (llvmpipe) para abrir la ventana sin pantalla. NASM lo
+      # y Xvfb + Mesa para abrir la ventana sin pantalla: llvmpipe (OpenGL) y lavapipe con las capas de validación
+      # (Vulkan, para los tests de SDL GPU). NASM lo
       # pide el puerto libjpeg-turbo para su SIMD: en Linux, vcpkg no lo baja y usa el del sistema
       # (en Windows sí lo baja). ccache, para no recompilar lo que no cambió. clang-tidy-18, para
       # el job de los includes.
@@ -322,7 +323,7 @@ jobs:
                 libwayland-dev libxkbcommon-dev \
                 libgl-dev libegl-dev \
                 nasm \
-                xvfb libgl1-mesa-dri \
+                xvfb libgl1-mesa-dri mesa-vulkan-drivers vulkan-validationlayers \
                 ccache \
                 clang-tidy-18 && break
             if [ "$attempt" = 5 ]; then exit 1; fi
@@ -616,7 +617,7 @@ jobs:
           only SDL3_mixer MIX_Init libAudio.so
           only libjpeg-turbo jpeg_read_header libEngine.so
           only FreeType FT_Init_FreeType libEngine.so
-          for library in libPlatform.so libAudio.so; do
+          for library in libPlatform.so libAudio.so libGpu.so; do
             readelf -d "$bin/$library" | awk '/NEEDED/ && /libSDL3\.so/ { found = 1 } END { exit !found }' \
               || { echo "::error::$library does not load libSDL3.so"; exit 1; }
           done
@@ -633,6 +634,16 @@ jobs:
         env:
           MU_CLIENT_REQUIRE_GL: 1
         run: xvfb-run -a -s '-screen 0 800x600x24' ctest --preset ${{ matrix.test-preset }} -L '^gl$' --no-tests=error
+
+      # Los tests con la etiqueta gpu (tests/render_gpu/) abren una ventana sin gráficos y sobre ella el dispositivo de
+      # SDL GPU, en lavapipe (el Vulkan por software de Mesa) con la validación de Vulkan. Como los de GL, corren en
+      # Xvfb con MU_CLIENT_REQUIRE_GPU=1: sin dispositivo fallan en vez de saltearse, y con --no-tests=error falla
+      # también si ninguno lleva la etiqueta. En Windows no van: el runner no tiene Vulkan ni Direct3D 12 por hardware.
+      - name: Tests de SDL GPU en Xvfb (Linux)
+        if: steps.scope.outputs.build == 'true' && runner.os == 'Linux' && matrix.kind == 'build'
+        env:
+          MU_CLIENT_REQUIRE_GPU: 1
+        run: xvfb-run -a -s '-screen 0 800x600x24' ctest --preset ${{ matrix.test-preset }} -L '^gpu$' --no-tests=error
 
       # El hola mundo de la CL0.3: abre la ventana con OpenGL 3.3 core, dibuja 60 frames y sale.
       # En Windows no hay driver de OpenGL 3.3 en el runner (solo el 1.1 de GDI), así que va solo acá.

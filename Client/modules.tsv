@@ -15,6 +15,7 @@ engine/Pathfinding	engine	3	engine/Pathfinding/**	*layer<3	the original's A* ove
 engine/Network/XorRemap	engine	3	engine/Network/XorRemap/**	*layer<3	the lab server's XOR and remap layer, an optional library inside Network; removed at compile time (MU_XOR_REMAP)
 engine/Render	engine	4	engine/Render/**	*layer<4	SpriteBatch, ModelBatch, text, frame contracts
 engine/Render/Gl	engine	5	engine/Render/Gl/**	*layer<5	the OpenGL backend of Render; the library OpenGL (ADR 0028)
+engine/Render/Gpu	engine	5	engine/Render/Gpu/**	*layer<5	SDL3's GPU API: the GPU backend of Render; the library Gpu (ADR 0034)
 engine/Models	engine	5	engine/Models/**	*layer<5	skeleton, pose, animation, skinning, cloth, IModelLibrary
 game/Protocol	game	6	Protocol/**	*layer<6	packet layouts and writers, per module
 game/Tables	game	6	game/Tables/**	*layer<6	MU's tables: items, sets, skills, quests, gates, texts, NPC names; the item groups, codes and models
