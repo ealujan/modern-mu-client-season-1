@@ -572,6 +572,33 @@ void OpenTheTooltipSpike(std::optional<Ui::WindowDrawing::SpikeScope>& spike, Ui
     else if (canvas == Render::Canvas::Right)
         spike.emplace(context.sprites, "tooltips-right", Ui::SpikeTooltipsRightLayer, 0, 0, true);
 }
+
+// Spike: the frame's tooltips on their canvases' layers. A layer draws once a frame, so the item's (or the sale's),
+// the skill's and the set window share the one of their canvas; a canvas left and taken again stays ported.
+class TooltipSpikes
+{
+public:
+    explicit TooltipSpikes(Ui::GameHudContext& context) : m_context(context) {}
+
+    void On(Render::Canvas canvas)
+    {
+        if (m_scope && m_canvas == canvas)
+            return;
+        m_scope.reset();
+        const auto bit = static_cast<std::uint32_t>(1U << static_cast<std::uint32_t>(canvas));
+        if ((m_used & bit) != 0)
+            return;
+        m_used |= bit;
+        m_canvas = canvas;
+        OpenTheTooltipSpike(m_scope, m_context, canvas);
+    }
+
+private:
+    Ui::GameHudContext& m_context;
+    std::optional<Ui::WindowDrawing::SpikeScope> m_scope;
+    Render::Canvas m_canvas = Render::Canvas::Center;
+    std::uint32_t m_used = 0;
+};
 } // namespace
 
 Core::Expected<void, std::string> DrawTheTooltips(Ui::GameHudContext& context)
@@ -586,12 +613,12 @@ Core::Expected<void, std::string> DrawTheTooltips(Ui::GameHudContext& context)
         repairMode = 1;
         world.Panels().repairMode = 1;
     }
+    TooltipSpikes spikes(context);
     if (Kernel::ItemState* hovered = HoveredItemOf(world); hovered != nullptr)
     {
         // On the canvas of what was hovered: a window's or the bar's (ADR 0031).
         const Ui::HudCanvasScope canvas(context, ui.tooltipCanvas);
-        std::optional<Ui::WindowDrawing::SpikeScope> spike;
-        OpenTheTooltipSpike(spike, context, ui.tooltipCanvas);
+        spikes.On(ui.tooltipCanvas);
         const bool overTheInventory =
             context.mouse.x >= context.hud.inventoryX && context.mouse.x < Render::ReferenceWidth &&
             context.mouse.y >= context.hud.inventoryY && context.mouse.y < Render::ReferenceHeight;
@@ -608,14 +635,14 @@ Core::Expected<void, std::string> DrawTheTooltips(Ui::GameHudContext& context)
     {
         // The sale's warning is a dialog at the screen's middle: the center canvas (ADR 0031).
         const Ui::HudCanvasScope center(context, Render::Canvas::Center);
-        std::optional<Ui::WindowDrawing::SpikeScope> spike;
-        OpenTheTooltipSpike(spike, context, Render::Canvas::Center);
+        spikes.On(Render::Canvas::Center);
         if (auto drawn = DrawTheSaleTooltip(context); !drawn.HasValue())
             return drawn;
     }
     if (ui.skillTooltip != -1)
     {
         const Ui::HudCanvasScope canvas(context, ui.tooltipCanvas);
+        spikes.On(ui.tooltipCanvas);
         if (auto drawn = DrawTheSkillTooltip(context, ui.skillTooltipX, ui.skillTooltipY, ui.skillTooltip, 0);
             !drawn.HasValue())
             return drawn;
@@ -623,6 +650,8 @@ Core::Expected<void, std::string> DrawTheTooltips(Ui::GameHudContext& context)
     Ui::PanelRegistry panels(world, context.random);
     if (!panels.IsOpen(Ui::InventoryPanel))
         return {};
+    // The stage's canvas, the right one.
+    spikes.On(Render::Canvas::Right);
     return DrawTheSetWindow(context, context.hud.inventoryX, context.hud.inventoryY);
 }
 

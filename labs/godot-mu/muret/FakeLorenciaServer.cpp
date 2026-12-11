@@ -9,7 +9,7 @@
 // "abrir asedio", "abrir asedio2", "abrir mision", "abrir mision2", "abrir caballo", "abrir gremio",
 // "abrir fichas" (to "abrir fichas4"), "aviso", "abrir inscripcion", "abrir caza" (to "abrir caza4"), "abrir arma",
 // "abrir arma2", "abrir puerta", "pedir grupo", "pedir comercio", "en grupo", "chat en ventana", "con amigos", "abrir
-// carta", "abrir chat"); "soy maestro" makes
+// carta", "abrir chat", "con habilidades"); "soy maestro" makes
 // the hero the master of a guild "MuRet" (and its member list answers the guild window).
 #include "Core/Expected.h"
 #include "Crypto/CryptoError.h"
@@ -885,6 +885,12 @@ private:
             };
             letter(1, "Guerrera", "Vamos a Devias", 0);
             letter(2, "Elfa", "Gracias por la ayuda", 1);
+        }
+        else if (text == "con habilidades")
+        {
+            // F3 11 (0x4c5070): three skills of the Dark Knight in slots 0 to 2 (Falling Slash, Lunge, Uppercut);
+            // each entry is the slot, the skill and a byte the client does not read.
+            SendClear(Bytes({0xC1, 0x0F, 0xF3, 0x11, 0x03, 0x00, 0x00, 19, 0x00, 0x01, 20, 0x00, 0x02, 21, 0x00}));
         }
         else if (text == "abrir chat")
         {

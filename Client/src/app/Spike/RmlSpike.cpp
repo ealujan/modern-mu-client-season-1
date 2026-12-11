@@ -836,7 +836,7 @@ struct LayerSpec
     std::span<const std::string_view> values{};
 };
 
-constexpr std::array<LayerSpec, 45> Layers{{
+constexpr std::array<LayerSpec, 47> Layers{{
     {"bar-under", Piece::Bar, Render::Canvas::Center},
     {"bar-middle", Piece::Bar, Render::Canvas::Center},
     {"bar-over", Piece::Bar, Render::Canvas::Center},
@@ -882,9 +882,12 @@ constexpr std::array<LayerSpec, 45> Layers{{
     {"old-windows-2", Piece::Window, Render::Canvas::Center},
     {"old-windows-3", Piece::Window, Render::Canvas::Center},
     {"old-windows-4", Piece::Window, Render::Canvas::Center},
+    {"cursor", Piece::Window, Render::Canvas::Projected},
+    {"cursor-2", Piece::Window, Render::Canvas::Projected},
 }};
+static_assert(Layers[Ui::SpikeCursorLayer - 1].document == "cursor", "the cursor draws at its marker");
 static_assert(Layers[Ui::SpikeOldWindowsLayer - 1].document == "old-windows", "the old windows draw at their marker");
-static_assert(Layers.size() == Ui::SpikeOldWindowsLayer + Ui::SpikeOldWindowsLayers - 1,
+static_assert(Layers[Ui::SpikeOldWindowsLayer + Ui::SpikeOldWindowsLayers - 2].document == "old-windows-4",
               "every old windows layer has its row");
 static_assert(Layers[Ui::SpikeTooltipsLeftLayer - 1].document == "tooltips-left", "the tooltips draw at their marker");
 static_assert(Layers[Ui::SpikeTooltipsCenterLayer - 1].document == "tooltips-center",

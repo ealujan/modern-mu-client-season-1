@@ -483,9 +483,11 @@ StageResult DrawTheSetLabel(GameInterface& ui)
     return Then(Tooltips::DrawTheSetLabel(ui.hud));
 }
 
-StageResult DrawTheCursor(GameInterface& ui)
+// 0x6376d7: 0x5ac2d0, the cursor, and 0x6376e1: the cursor again, the same quad. Spike: each one an ordered RmlUi
+// layer of its own (a layer draws once a frame).
+template <std::uint8_t Layer> StageResult DrawTheCursor(GameInterface& ui)
 {
-    // 0x6376d7: 0x5ac2d0, the cursor, and 0x6376e1: the cursor again, the same quad.
+    const Ui::WindowDrawing::SpikeScope spike(ui.hud.sprites, "cursor", Layer, 0, 0, true);
     return Then(Hud::DrawTheGameCursor(ui.hud, ui.states));
 }
 
@@ -517,9 +519,9 @@ constexpr std::array<FrameStage<GameInterface>, 14> InterfaceStages{{
     {"messages", 0x6376a0, &DrawnOn<Canvas::Left, &DrawTheMessages>},
     {"overlays", 0x6376bb, &DrawnOn<Canvas::Center, &DrawTheOverlays>},
     {"set label", 0x6376c6, &DrawnOn<Canvas::Center, &DrawTheSetLabel>},
-    {"cursor", 0x6376d7, &DrawnOn<Canvas::Projected, &DrawTheCursor>},
+    {"cursor", 0x6376d7, &DrawnOn<Canvas::Projected, &DrawTheCursor<Ui::SpikeCursorLayer>>},
     {"dialog item", 0x6376dc, &DrawnOn<Canvas::Center, &DrawTheDialogItem>},
-    {"cursor again", 0x6376e1, &DrawnOn<Canvas::Projected, &DrawTheCursor>},
+    {"cursor again", 0x6376e1, &DrawnOn<Canvas::Projected, &DrawTheCursor<Ui::SpikeCursorLayer + 1>>},
 }};
 } // namespace
 
