@@ -154,6 +154,23 @@ TEST(CommandLineTest, RejectsABadMaxFps)
     }
 }
 
+TEST(CommandLineTest, ParsesRenderScale)
+{
+    for (const auto& [text, renderScale] : {std::pair{"50", 50}, std::pair{"75", 75}, std::pair{"100", 100}})
+    {
+        EXPECT_EQ(Parsed({"--render-scale", text}).renderScale, renderScale);
+    }
+}
+
+TEST(CommandLineTest, RejectsABadRenderScale)
+{
+    for (const std::string_view text : {"49", "101", "0", "-1", "+75", "75%", "", "4294967296"})
+    {
+        EXPECT_EQ(UsageErrorLine({"--render-scale", text}),
+                  "Main: --render-scale needs a number from 50 to 100, not \"" + std::string(text) + "\"");
+    }
+}
+
 TEST(CommandLineTest, ParsesTheFlags)
 {
     const CommandLine commandLine = Parsed({"--stats", "--auto-login", "--host", "10.0.0.1", "--port", "44405"});

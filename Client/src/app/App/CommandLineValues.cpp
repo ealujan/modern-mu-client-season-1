@@ -9,6 +9,7 @@
 #include "Platform/DisplayMode.h"
 #include "Platform/Resolution.h"
 #include "Platform/VSyncMode.h"
+#include "Render/RenderScale.h"
 #include "Render/RendererChoice.h"
 #include "Core/Expected.h"
 
@@ -56,6 +57,20 @@ std::optional<int> ParseMaxFps(std::string_view text)
     // More than MaxFpsLimit stops before the cast: it need not fit in an int.
     if (error != std::errc() || end != last || value > static_cast<unsigned>(Client::Kernel::MaxFpsLimit) ||
         !Client::Kernel::IsValidMaxFps(static_cast<int>(value)))
+    {
+        return std::nullopt;
+    }
+    return static_cast<int>(value);
+}
+
+// MinRenderScalePercent to MaxRenderScalePercent, with no sign and nothing after it.
+std::optional<int> ParseRenderScale(std::string_view text)
+{
+    unsigned value = 0;
+    const char* const last = text.data() + text.size();
+    const auto [end, error] = std::from_chars(text.data(), last, value);
+    if (error != std::errc() || end != last || value > static_cast<unsigned>(Client::Render::MaxRenderScalePercent) ||
+        !Client::Render::IsValidRenderScale(static_cast<int>(value)))
     {
         return std::nullopt;
     }
@@ -244,6 +259,13 @@ std::optional<std::string> ReadOptions(const OptionTexts& texts, CommandLine& co
     }
     if (auto error = ReadValue(OptionNames::Trigonometry, texts.trigonometry, ParseTrigonometry, "x87 or model",
                                commandLine.trigonometry))
+    {
+        return error;
+    }
+    const std::string renderScale = std::format("a number from {} to {}", Client::Render::MinRenderScalePercent,
+                                                Client::Render::MaxRenderScalePercent);
+    if (auto error = ReadValue(OptionNames::RenderScale, texts.renderScale, ParseRenderScale, renderScale,
+                               commandLine.renderScale))
     {
         return error;
     }
