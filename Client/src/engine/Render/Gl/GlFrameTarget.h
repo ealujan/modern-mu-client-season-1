@@ -67,6 +67,8 @@ private:
     void FlushSprites();
     // Draws the 3D pass batch to the framebuffer and empties it, keeping the same pass.
     void FlushModels();
+    // m_models itself, or its expansion if it holds skinned draws.
+    [[nodiscard]] const ModelBatch& ModelsToDraw();
     // Starts the GL_TIME_ELAPSED query of the frame, creating the ring on first use; skips the frame while its slot's
     // last query is unread.
     void BeginGpuQuery();
@@ -88,6 +90,8 @@ private:
     Core::Log& m_log;
     SpriteBatch m_sprites;
     ModelBatch m_models;
+    // m_models with its skinned draws expanded into triangles, reused from frame to frame.
+    ModelBatch m_expandedModels;
     // After the batch, which its drawer holds. Not before the table, which belongs to main.cpp.
     std::unique_ptr<Frame::SceneText> m_text;
     Frame::EmptyWorldView m_world;
