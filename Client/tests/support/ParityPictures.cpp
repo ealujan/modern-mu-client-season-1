@@ -31,6 +31,7 @@
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
+#include <cstdio>
 #include <cstdlib>
 #include <filesystem>
 #include <format>
@@ -41,6 +42,7 @@
 #include <optional>
 #include <ostream>
 #include <span>
+#include <sstream>
 #include <string>
 #include <string_view>
 #include <system_error>
@@ -100,6 +102,32 @@ void SkipOrFail(bool required, const char* variable, const std::string& reason)
     }
     GTEST_SKIP() << "sin uno de los lados de la paridad (" << reason << "): test salteado; con " << variable
                  << "=1 falla";
+}
+
+// Experiment, not for main (2026-12-11): MU_PARITY_GPU_WINDOW=<width>x<height> opens the SDL GPU window at that size
+// (the frame stays the test's size), to see whether the D3D12 errors at the monitor's size follow that window.
+std::optional<Core::PixelSize> ExperimentGpuWindow()
+{
+    const std::optional<std::string> text = Core::ReadEnvironmentVariable("MU_PARITY_GPU_WINDOW");
+    if (!text.has_value())
+    {
+        return std::nullopt;
+    }
+    Core::PixelSize size;
+    char separator = 0;
+    std::istringstream in(*text);
+    if (!(in >> size.width >> separator >> size.height) || separator != 'x' || size.width <= 0 || size.height <= 0)
+    {
+        return std::nullopt;
+    }
+    return size;
+}
+
+// Experiment, not for main: MU_PARITY_GPU_VSYNC=1 presents the SDL GPU side with VSync instead of without it (no
+// tearing).
+bool ExperimentGpuVSync()
+{
+    return Core::ReadEnvironmentVariable("MU_PARITY_GPU_VSYNC") == std::optional<std::string>("1");
 }
 
 bool IsGlRequiredHere()
@@ -333,9 +361,10 @@ void ParityTargets::OpenGlSide()
 // whatever the window got.
 void ParityTargets::OpenGpuSide()
 {
+    const Core::PixelSize windowSize = ExperimentGpuWindow().value_or(m_size);
     Platform::Sdl::WindowOptions options;
-    options.width = m_size.width;
-    options.height = m_size.height;
+    options.width = windowSize.width;
+    options.height = windowSize.height;
     options.title = "MuRet: paridad, SDL GPU";
     options.graphics = Platform::Sdl::WindowGraphics::None;
     options.hidden = true;
@@ -348,7 +377,9 @@ void ParityTargets::OpenGpuSide()
     m_gpuWindow.emplace(std::move(window).Value());
     Render::Gpu::GpuDeviceOptions device;
     device.validation = true;
-    device.vsync = Platform::VSyncMode::Off;
+    device.vsync = ExperimentGpuVSync() ? Platform::VSyncMode::On : Platform::VSyncMode::Off;
+    std::printf("experimento: ventana de SDL GPU de %dx%d para un frame de %dx%d, VSync %s\n", windowSize.width,
+                windowSize.height, m_size.width, m_size.height, ExperimentGpuVSync() ? "si" : "no");
     auto backend = Render::Gpu::GpuBackend::Create(
         m_gpuWindow->Handle(), device, [size = m_size] { return size; }, m_clock, m_log);
     if (!backend.HasValue())
