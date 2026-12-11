@@ -424,6 +424,13 @@ std::span<const Models::MeshTraits> WorldModels::MeshTraitsOf(Models::ModelId mo
     return m_globalModels != nullptr ? m_globalModels->MeshTraitsOf(model) : std::span<const Models::MeshTraits>{};
 }
 
+std::uint64_t WorldModels::SerialOf(Models::ModelId model) const
+{
+    if (const LoadedModel* own = m_models.Find(model.Value()))
+        return own->serial;
+    return m_globalModels != nullptr ? m_globalModels->SerialOf(model) : 0;
+}
+
 std::vector<Render::TextureSlot>& WorldModels::BindingsOf(std::uint16_t model)
 {
     if (LoadedModel* own = m_models.Find(model))

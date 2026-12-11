@@ -71,6 +71,8 @@ public:
     [[nodiscard]] std::optional<Models::TextureMetadata> TextureMetadataOf(std::uint32_t selector) const override;
     [[nodiscard]] std::optional<Render::TextureSlot> TextureSlotOf(std::uint32_t selector) const override;
     [[nodiscard]] std::optional<glm::vec2> TextureSize(Render::TextureSlot slot) const override;
+    // An own model's, stamped at each Load, or the global library's.
+    [[nodiscard]] std::uint64_t SerialOf(Models::ModelId model) const override;
 
     [[nodiscard]] std::size_t Count() const;
     // The slots Load handed out, if it loaded: the next one is where the logo goes on (0x61c7c0).

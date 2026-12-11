@@ -96,6 +96,14 @@ public:
         Store();
         return result;
     }
+    // The default's RenderBody(flags), the one pass that may go as skinned draws.
+    Result PlainBody(std::uint32_t flags)
+    {
+        const auto result = DrawMeshPass(m_batch, m_models, object, m_clock, m_meshes, Body, flags, std::nullopt,
+                                         &object.color, std::nullopt, m_context.skin);
+        Store();
+        return result;
+    }
     Result Layer(std::int16_t mesh, std::uint32_t flags, std::int16_t blend, float light, glm::vec2 uv,
                  std::optional<Render::TextureSlot> texture = {}, std::optional<float> alpha = {})
     {
@@ -604,7 +612,7 @@ Result Dispatch(ItemRenderer& draw, const ItemSpecialDrawContext& context)
         (type == ItemModels::PlateHelm || type == ItemModels::PlateArmor || type == ItemModels::PlatePants ||
          type == ItemModels::PlateGloves || type == ItemModels::PlateBoots))
         return SpecialArmor(draw, context);
-    return draw.Pass(Body, flags);
+    return draw.PlainBody(flags);
 }
 } // namespace
 Core::Expected<void, std::string> DrawSpecialItemMeshes(Render::ModelBatch& batch, const Models::IModelLibrary& models,

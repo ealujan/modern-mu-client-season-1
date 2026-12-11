@@ -36,6 +36,7 @@ struct SkinnedMesh;
 namespace Client::Actors::Drawing
 {
 struct DrawnObject;
+class MeshSkin;
 
 // The arguments and public globals 0x609640 reads; pulse keeps 0x6c9de4/0x6c9de8.
 struct ItemSpecialDrawContext
@@ -52,6 +53,9 @@ struct ItemSpecialDrawContext
     glm::vec3* objectLight = nullptr;
     // Receives each store before drawing: it also keeps the prefix if a resource is missing later.
     DrawnObject* publishedObject = nullptr;
+    // The meshes as skinned draws in the default's RenderBody, the only pass of a model without a case; a case draws
+    // them as triangles.
+    const MeshSkin* skin = nullptr;
 };
 
 // 0x609640 in full, including the default's RenderBody, on the caller's retained pose.

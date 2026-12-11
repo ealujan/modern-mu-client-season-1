@@ -34,6 +34,8 @@
 #include "Actors/Drawing/GameItemSpecialDrawing.h"
 #include "Actors/Drawing/GameItemGlowEffects.h"
 #include "Actors/Drawing/GameItemGlowSpecialDrawing.h"
+#include "Actors/Drawing/SkinnedMeshDraws.h"
+#include "Render/Skin/SkinExpansion.h"
 #include "Math/Ftol.h"
 #include "Particles/Sprites.h"
 
@@ -170,6 +172,8 @@ struct MeshDraw
     float alpha = 1.0f;
     bool vertexLight = false;
     bool originalClock = false;
+    // The mesh as a skinned draw, in the passes that can go so (Triangles).
+    const MeshSkin* skin = nullptr;
 };
 
 // A pass's UVs: the mesh's or, with `shine`, those of the glow pass with the normal in the world; both plus `shift`.
@@ -248,10 +252,18 @@ void TrianglesAt(Render::ModelBatch& batch, const MeshDraw& draw, const Render::
     }
 }
 
-// TrianglesAt with each corner at its skinned vertex.
+// TrianglesAt with each corner at its skinned vertex; or, in a pass on the mesh's own UVs (not a glow's) that its skin
+// takes, the mesh as a skinned draw.
 void Triangles(Render::ModelBatch& batch, const MeshDraw& draw, const Render::ModelDrawState& state,
                Render::Color color, const PassUv& uv, bool normalLight = false)
 {
+    if (draw.skin != nullptr && !uv.shine && draw.skin->Skins(draw.index, *draw.mesh, *draw.skinned))
+    {
+        batch.SetState(state);
+        draw.skin->Draw(batch, draw.index,
+                        Render::SkinnedLook{.color = color, .lit = normalLight, .uvShift = uv.shift});
+        return;
+    }
     TrianglesAt(batch, draw, state, color, uv, normalLight,
                 [&draw](std::size_t vertex) { return draw.skinned->positions[vertex]; });
 }
@@ -814,13 +826,14 @@ void DrawObjectWithTexture(Render::ModelBatch& batch, const Models::IModelLibrar
 
 void DrawObjectFromMeshes(Render::ModelBatch& batch, const Models::IModelLibrary& models, const DrawnObject& object,
                           Core::Duration frameClock, std::span<const Models::SkinnedMesh> meshes,
-                          std::optional<Models::ShinePass> shine)
+                          std::optional<Models::ShinePass> shine, const MeshSkin* skin)
 {
     SetFade fade{object.alpha, 1.0f};
-    const auto drawMesh = [&](const MeshDraw& draw)
+    const auto drawMesh = [&](MeshDraw draw)
     {
         if (!shine)
         {
+            draw.skin = skin;
             DrawBase(batch, draw);
             return;
         }
@@ -1156,7 +1169,8 @@ Core::Expected<void, std::string> DrawMeshPass(Render::ModelBatch& batch, const 
                                                const DrawnObject& object, Core::Duration frameClock,
                                                std::span<const Models::SkinnedMesh> meshes, std::int16_t mesh,
                                                std::uint32_t flags, std::optional<Render::TextureSlot> texture,
-                                               glm::vec3* storedColor, std::optional<float> worldClock)
+                                               glm::vec3* storedColor, std::optional<float> worldClock,
+                                               const MeshSkin* skin)
 {
     const auto* model = models.Find(Models::ModelId{object.model});
     if (!model)
@@ -1205,7 +1219,8 @@ Core::Expected<void, std::string> DrawMeshPass(Render::ModelBatch& batch, const 
             vertices = &waved.vertices;
             corners = &waved.mesh;
         }
-        const auto draw = RetainedMeshDraw(object, frameClock, *corners, *vertices, index, role, assigned.slot, true);
+        auto draw = RetainedMeshDraw(object, frameClock, *corners, *vertices, index, role, assigned.slot, true);
+        draw.skin = skin;
         DrawItemPassMesh(batch, draw, flags, shine, texture, currentColor, storedColor);
     }
     return {};

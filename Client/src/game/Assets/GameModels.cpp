@@ -250,6 +250,11 @@ std::span<const Models::MeshTraits> GameModels::MeshTraitsOf(Models::ModelId mod
     return m_models.MeshTraitsOf(model.Value());
 }
 
+std::uint64_t GameModels::SerialOf(Models::ModelId model) const
+{
+    return m_models.SerialOf(model.Value());
+}
+
 std::optional<Models::TextureMetadata> GameModels::TextureMetadataOf(std::uint32_t selector) const
 {
     const auto found = m_textureMetadata.find(selector);

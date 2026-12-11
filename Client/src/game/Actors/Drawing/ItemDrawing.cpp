@@ -27,6 +27,7 @@
 #include "Models/PassColors.h"
 #include "Models/Shine.h"
 #include "Actors/Drawing/PartCloth.h"
+#include "Actors/Drawing/SkinnedMeshDraws.h"
 #include "Data/Models/Model.h"
 #include "Models/Cloth.h"
 #include "Models/IModelLibrary.h"
@@ -306,6 +307,15 @@ Core::Expected<void, std::string> DrawTheItemBody(Render::ModelBatch& batch, con
 
 // Spear10.bmd, which 0x60b3d0 draws with Effect\Chrome01 before its passes (DrawChromeFirstBody).
 constexpr auto ChromeFirstObject = static_cast<std::uint16_t>(ItemModels::BillOfBalrog);
+
+// Whether the item's meshes get no pass but its body's (DrawTheItemBody): not with Spear10's chrome before it, the
+// chrome shell of 0x4000, or the glow passes that follow without 0x20.
+bool DrawsOnlyItsBody(const DrawnObject& object, const Models::ItemGlow& glow)
+{
+    const bool glows = !glow.passes.empty() && !Has(object.stateFlags, LockedFlag);
+    return object.model != ChromeFirstObject && !Has(object.stateFlags, HiddenFlag) && !glows;
+}
+
 // The glow's level, capped by the detail; the Apple up to the Large Mana Potion glow at 7.
 int TheGlowLevel(Tables::ModelSlot model, std::uint8_t packedLevel, std::uint8_t detail)
 {
@@ -386,6 +396,8 @@ Core::Expected<void, std::string> DrawItemFromMeshes(Render::ModelBatch& batch, 
     TintTheBase(base, object.stateFlags, glow.baseFactor, level, context.glowPulse);
     auto special = context.special ? *context.special : ItemSpecialDrawContext{};
     special.publishedObject = &base;
+    if (!DrawsOnlyItsBody(object, glow))
+        special.skin = nullptr;
     if (object.model == ChromeFirstObject)
         DrawChromeFirstBody(batch, models, base, frameClock, meshes);
     const auto rendered = DrawTheItemBody(batch, models, base, object.color, frameClock, meshes, special, context);
@@ -420,6 +432,40 @@ DrawnObject ThePartObject(const ItemPartOwner& owner, const ItemPart& part, std:
     object.skin = part.skin;
     return object;
 }
+
+// 0x60d04d..0x60d14c: the outline before the part, in the mode 1 and not on a rider (0x60cd74).
+Core::Expected<void, std::string> OutlineThePart(Render::ModelBatch& batch, const Models::IModelLibrary& models,
+                                                 const DrawnObject& object, Core::Duration frameClock,
+                                                 const ItemPartOwner& owner)
+{
+    if (owner.outline.empty() || (owner.stateFlags & RiderFlag) != 0)
+        return {};
+    if (owner.type == KalimaGate && owner.hiddenMesh != Models::NoHiddenMesh)
+        return Cut("0x60ce4e", "the +0x58 texture of the outline of a part of the 0xc5", owner.type);
+    if (owner.type == KalimaGate)
+        DrawObjectOutlineOfTheFirstMesh(batch, models, object, frameClock, owner.bones, owner.outline);
+    else
+        DrawObjectOutline(batch, models, object, frameClock, owner.bones, owner.outline);
+    return {};
+}
+
+// The context 0x60b3d0 gets from 0x60cf70: the caller's special context with the owner's light, the object it
+// publishes and the part's skin, and the owner's bones.
+ItemDrawContext PartContextOf(const ItemDrawContext& context, ItemSpecialDrawContext& special,
+                              const ItemPartOwner& owner, DrawnObject& object, const MeshSkin* skin)
+{
+    ItemDrawContext resources = context;
+    if (context.special != nullptr)
+    {
+        special = *context.special;
+        special.objectLight = owner.storedLight;
+        special.publishedObject = &object;
+        special.skin = skin;
+        resources.special = &special;
+    }
+    resources.poseBones = [bones = owner.bones]() { return bones; };
+    return resources;
+}
 } // namespace
 
 Core::Expected<void, std::string> DrawItemPart(Render::ModelBatch& batch, const Models::IModelLibrary& models,
@@ -443,37 +489,32 @@ Core::Expected<void, std::string> DrawItemPart(Render::ModelBatch& batch, const 
                            ? &owner.cloths->PartAt(*part.record)
                            : nullptr;
     const WrittenRecord before(models, model, cloth != nullptr ? cloth->ModelOf(model) : nullptr);
-    if (!owner.outline.empty() && (owner.stateFlags & RiderFlag) == 0)
-    {
-        if (owner.type == KalimaGate && owner.hiddenMesh != Models::NoHiddenMesh)
-            return Cut("0x60ce4e", "the +0x58 texture of the outline of a part of the 0xc5", owner.type);
-        if (owner.type == KalimaGate)
-            DrawObjectOutlineOfTheFirstMesh(batch, before, object, frameClock, owner.bones, owner.outline);
-        else
-            DrawObjectOutline(batch, before, object, frameClock, owner.bones, owner.outline);
-    }
+    if (auto outlined = OutlineThePart(batch, before, object, frameClock, owner); !outlined.HasValue())
+        return outlined;
     object.state.hiddenMesh = Models::NoHiddenMesh;
     std::vector<Models::SkinnedMesh> meshes = SkinObjectMeshes(before, object, owner.bones, owner.boneScale);
     if (onPartBox)
         onPartBox(owner.transform.position);
+    PartClothFrame frame = PartClothFrame::None;
     if (cloth != nullptr)
     {
-        if (auto worn = WearTheCloth(*cloth, before, model, meshes, owner, context); !worn.HasValue())
+        auto worn = WearTheCloth(*cloth, before, model, meshes, owner, context);
+        if (!worn.HasValue())
             return Core::Unexpected(worn.Error());
-        else if (worn.Value() == PartClothFrame::Released)
+        frame = worn.Value();
+        if (frame == PartClothFrame::Released)
             owner.cloths->ReleaseForThePart(*part.record);
     }
-    const WrittenRecord after(models, model, cloth != nullptr ? cloth->ModelOf(model) : nullptr);
-    ItemDrawContext resources = context;
+    const Data::Models::Model* written = cloth != nullptr ? cloth->ModelOf(model) : nullptr;
+    const WrittenRecord after(models, model, written);
+    // A cloth frame or the record a grid wrote leaves the drawn meshes other than the library's on the pose.
+    PosePalette ownPalette(owner.bones);
+    std::optional<MeshSkin> skin;
+    if (frame == PartClothFrame::None && written == nullptr)
+        skin.emplace(models, model, meshes, owner.palette != nullptr ? *owner.palette : ownPalette,
+                     AroundBonesRecipe(owner.transform, owner.boneScale));
     ItemSpecialDrawContext special;
-    if (context.special != nullptr)
-    {
-        special = *context.special;
-        special.objectLight = owner.storedLight;
-        special.publishedObject = &object;
-        resources.special = &special;
-    }
-    resources.poseBones = [bones = owner.bones]() { return bones; };
+    const ItemDrawContext resources = PartContextOf(context, special, owner, object, skin ? &*skin : nullptr);
     auto drawn =
         DrawItemFromMeshes(batch, after, object, frameClock, meshes, level, part.excellent, part.ancient, resources);
     if (owner.blendMeshLight != nullptr)
@@ -487,6 +528,11 @@ Core::Expected<void, std::string> DrawWornParts(Render::ModelBatch& batch, const
                                                 const ItemDrawContext& context,
                                                 const std::function<void(const glm::vec3&)>& onPartBox)
 {
+    // The parts are skinned on one pose: one palette for all of them.
+    PosePalette palette(owner.bones);
+    ItemPartOwner wearer = owner;
+    if (wearer.palette == nullptr)
+        wearer.palette = &palette;
     for (std::size_t k = parts.size(); k-- > 0;)
     {
         if (!parts[k])
@@ -511,7 +557,7 @@ Core::Expected<void, std::string> DrawWornParts(Render::ModelBatch& batch, const
                 part.model = static_cast<std::uint16_t>(part.model + Tables::MaskHelmOffset);
         }
         part.record = k;
-        if (auto drawn = DrawItemPart(batch, models, owner, part, frameClock, context, onPartBox); !drawn.HasValue())
+        if (auto drawn = DrawItemPart(batch, models, wearer, part, frameClock, context, onPartBox); !drawn.HasValue())
             return drawn;
     }
     return {};

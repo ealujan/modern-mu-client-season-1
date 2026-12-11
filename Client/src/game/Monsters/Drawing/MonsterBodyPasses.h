@@ -85,16 +85,18 @@ struct MonsterBodyModel
     glm::vec3 preludeColor{1.0f};
     // The current 0x6c881c: the 0x12b accessory of 0x42e3d0 keeps the actor's mode (1, 1.2, 1.4).
     float boneScale = 1.0f;
+    // The meshes as skinned draws in the passes that get it (DrawMonsterBody hands it to the common body and its tail).
+    const Actors::Drawing::MeshSkin* skin = nullptr;
 };
 
-// 0x4ef0c0: RenderBody(flags, args) with the model's state. The base pass (2 with each mesh's texture) is
-// DrawObjectFromMeshes's; the others, DrawMeshPass's, which leaves what it stores in the model's color. A negative
+// 0x4ef0c0: RenderBody(flags, args) with the model's state and its skin. The base pass (2 with each mesh's texture)
+// is DrawObjectFromMeshes's; the others, DrawMeshPass's, which leaves what it stores in the model's color. A negative
 // texture other than −1 or flags outside DrawMeshPass's are an error.
 [[nodiscard]] Core::Expected<void, std::string> DrawBodyPass(MonsterBodyModel& model, std::uint32_t flags,
                                                              const BodyPassArgs& args);
 
-// 0x4ecc30: RenderMesh(mesh, flags, args) (without the hidden mesh, which it does not look at). A mesh outside the
-// model draws nothing.
+// 0x4ecc30: RenderMesh(mesh, flags, args) (without the hidden mesh, which it does not look at) with the model's skin.
+// A mesh outside the model draws nothing.
 [[nodiscard]] Core::Expected<void, std::string> DrawMeshPass(MonsterBodyModel& model, std::int16_t mesh,
                                                              std::uint32_t flags, const BodyPassArgs& args);
 
