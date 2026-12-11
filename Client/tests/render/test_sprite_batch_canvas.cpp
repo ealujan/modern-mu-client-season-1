@@ -5,6 +5,7 @@
 #include "Render/CanvasTransform.h"
 #include "Render/OriginalQuad.h"
 #include "Render/QuadCorner.h"
+#include "Render/ScreenLayout.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Render/Text/TextLayout.h"
 #include "Render/TextureSlot.h"
@@ -163,6 +164,37 @@ TEST(SpriteBatchCanvas, ColorQuadAndRotatedQuadUseTheCanvas)
     ASSERT_EQ(sprites.Vertices().size(), 12u);
     EXPECT_FLOAT_EQ(sprites.Vertices()[6].x, 225.0f);
     EXPECT_FLOAT_EQ(sprites.Vertices()[6].y, 855.0f);
+}
+
+// A grown canvas lays out on its smaller area and draws it magnified: a pixel quad of a window at 1,920 × 1,080 lands
+// where 1,024 × 768 puts it, times 1.40625, on the center canvas.
+TEST(SpriteBatchCanvas, AGrownCanvasMagnifiesItsPixels)
+{
+    SpriteBatch sprites;
+    sprites.Begin(Wide1920);
+    const CanvasScope center(sprites, Client::Render::ScreenLayout::For(Wide1920).Grown(Canvas::Center));
+    EXPECT_EQ(sprites.Screen(), (PixelSize{1024, 768}));
+    const OriginalQuad quad{.slot = Slot, .x = 64.0f, .y = 32.0f, .width = 128.0f, .height = 64.0f};
+    sprites.Quad(quad);
+    ASSERT_EQ(sprites.Vertices().size(), 6u);
+    // 240 + 64 · 1.40625 across; 1,080 − 32 · 1.40625 for the top edge.
+    EXPECT_FLOAT_EQ(sprites.Vertices()[0].x, 330.0f);
+    EXPECT_FLOAT_EQ(sprites.Vertices()[0].y, 1035.0f);
+    EXPECT_FLOAT_EQ(sprites.Vertices()[2].x, 510.0f);
+    EXPECT_FLOAT_EQ(sprites.Vertices()[2].y, 945.0f);
+}
+
+// At 1,024 × 768 a grown canvas is the plain one, bit for bit.
+TEST(SpriteBatchCanvas, AGrownCanvasAt1024IsBitForBit)
+{
+    SpriteBatch sprites;
+    sprites.Begin(Original1024);
+    const OriginalQuad quad = ScaledQuad(Slot, 25.5f, 13.25f, 10.0f, 10.0f);
+    {
+        const CanvasScope center(sprites, Client::Render::ScreenLayout::For(Original1024).Grown(Canvas::Center));
+        sprites.Quad(quad);
+    }
+    ExpectCornersBitForBit(sprites, Client::Render::FanCorners(quad, Original1024));
 }
 
 TEST(SpriteBatchCanvas, TextPlacesOnTheArea)

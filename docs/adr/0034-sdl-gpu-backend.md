@@ -175,3 +175,41 @@ P4 draws the game with the library: `GpuFrameTarget`, `GpuBackend` and `[Video] 
     `MU_CLIENT_REQUIRE_GL=1`, as CI's step sets it, so that a CI context without it cannot pass silently.
     `FrameParityTest` runs on any context: its only difference left is the fog's 99 pixels by 1 level, with clip
     control or without it (measured with Mesa told to give 4.1 without `GL_ARB_clip_control`).
+
+## The render scale (2026-12-11)
+
+Step 2 of the resolution plan, as MuMain's `[Render] RenderScale` (its behavior only; MuMain has no license). Emanuel
+chose on 2026-12-11 that only the 3D scene is scaled ("Solo el 3D, como MuMain").
+
+- **The mark.** A scene with a world calls `SceneCanvas::endScene` where its 3D ends, as MuMain's `EndSceneGeometry`:
+  the login after its sands, the character selection and the game after their world pass. The first call of a frame
+  counts; a frame without one is drawn whole at the window's size. OpenGL ignores it.
+- **The scene's own textures.** `[Video] RenderScale` (50 to 100 %, `--render-scale`) under 100 makes a second color
+  and depth pair of `ScaledSize(area, percent)` (each side rounded half up), made again when the area or the
+  background changes, as the frame's. At 100 % there is no pair and `endScene` does nothing: the same draws, flushes
+  and pixels (`GpuFrameTargetTest.TheFullScaleFrameIsUnchanged`).
+- **The replay.** With a pair, `endScene` flushes the open batches and `GpuFrameQueue::EndScene` notes how many passes
+  came before it; the next draw starts a pass of its own, so nothing merges across it. The replay draws those passes
+  into the scene's pair, their viewports scaled by the size ratio in floats (`ScaledViewportFromGl`), stretches the
+  scene's color onto the frame's, and draws the interface's passes over it at the window's size with the color loaded
+  and the depth cleared (`DrawsTheSceneAtTheRenderScale`, `KeepsTheInterfaceSharp`, `ScalesTheViewportOfThePass`).
+- **The interface's 3D loses the world's depth below 100 %.** The items of the inventory, the shop and the character
+  window draw after the mark and start from a cleared depth, as in MuMain; nothing of the interface is meant to be
+  hidden by the world (`TheInterfaceStartsFromAClearedDepth`).
+- **A screen read before the mark leaves the frame unscaled.** The replay that a screenshot asks for before the mark
+  draws the frame as it is, and the mark that comes later does nothing (`AReadBackBeforeTheMarkLeavesTheFrameUnscaled`);
+  after the mark it reads the stretched scene. A discarded frame forgets its mark (`ADiscardForgetsTheMark`), and a mark
+  before any draw gives a scene of the background (`AnEmptySceneIsTheBackground`, the login's credits).
+- **FSR 1 stretches and sharpens.** The stretch is AMD's FidelityFX Super Resolution 1.0, as in MuMain: EASU upscales
+  the scene, and with `[Video] Sharpness` above 0 (0 to 100 %, `--sharpness`, `RcasStops` = 2 × (1 - percent / 100)
+  stops) RCAS sharpens it. The shaders port the 32-bit float paths of `ffx_fsr1.h` and `ffx_a.h` (MIT, AMD's notice in
+  `Shaders/FsrCommon.hlsli`); `Render/FsrConstants` computes their constants as `FsrEasuCon` and `FsrRcasCon` do. Each
+  pass is one triangle over its whole target (`GpuFsr`), with no vertex buffer, depth or blending. With a sharpness,
+  EASU writes a window-size texture and RCAS writes the frame's color from it; without, EASU writes the frame's color.
+  At 100 % with a sharpness only RCAS runs, on a marked frame: the frame's color is copied to that texture at the mark,
+  RCAS writes it back, and the interface keeps the world's depth, as nothing changed size
+  (`EasuStretchesTheSceneInsteadOfTheBlit`, `EasuKeepsBothSidesOfAnEdge`, `RcasSharpensAnEdge`,
+  `AnUnmarkedFrameIsNotSharpened`, `SharpeningKeepsTheSceneDepth`, `TheInterfaceIsNotSharpened`). The interface is
+  never stretched nor sharpened. If FSR's pipelines cannot be made, that is logged once and the scene is stretched with
+  the linear blit, unsharpened (`AFailedFsrPipelineFallsBackToTheBlit`). OpenGL logs a scale or a sharpness and ignores
+  both.

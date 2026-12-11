@@ -37,6 +37,12 @@ namespace Client::Platform::Sdl
 inline constexpr int GlMajorVersion = 3;
 inline constexpr int GlMinorVersion = 3;
 
+// The depth buffer's bits, requested before creating the window. The original asks for 16 (cDepthBits at 0x4b8e10), but
+// that is a minimum: GLX on Mesa answers it with 24, while EGL (SDL's path on Wayland) gives exactly 16. Asking for 24
+// gives every driver the precision of SDL GPU's frame (Render/Gpu/GpuFrameTarget.cpp), so nearly coplanar surfaces
+// resolve alike on both renderers.
+inline constexpr int GlDepthBits = 24;
+
 [[nodiscard]] PLATFORM_API const std::string& GlVersionText();
 
 // A GlFunctions{} has them all null. An optional one stays null where the context lacks it.

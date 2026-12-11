@@ -74,6 +74,7 @@
 #include "FrontEnd/SelectionBar.h"
 #include "Ui/Widget.h"
 #include "Camera/GameCamera.h"
+#include "Terrain/TerrainCells.h"
 #include "Terrain/TerrainCulling.h"
 #include "Terrain/WorldTerrain.h"
 
@@ -744,6 +745,19 @@ TEST(CharacterSelectSceneTest, DrawsInTheOrderOfTheOriginal)
     EXPECT_EQ(events[3].kind, Kind::World);
     EXPECT_EQ(events[4].kind, Kind::Models);
     ExpectTheBar(events, 5);
+}
+
+// The render scale's mark: the backgrounds and the world pass are the scene; the bar is the interface.
+TEST(CharacterSelectSceneTest, TheSelectionMarksTheSceneAfterItsWorld)
+{
+    Harness tested;
+    ASSERT_NO_FATAL_FAILURE(tested.ReachTheChoice());
+
+    const std::vector<FrameEvent> events = tested.Frame();
+
+    ASSERT_GT(events.size(), 5u);
+    EXPECT_EQ(tested.target.frames.back().sceneEnd, std::optional<std::size_t>{5});
+    EXPECT_EQ(events[4].kind, Kind::Models);
 }
 
 // 0x634980: after the UI (0x65fe00), the game cursor at the WndProc's mouse, with the normal blend and in white.
@@ -1430,12 +1444,12 @@ TEST(CharacterSelectSceneTest, ADeletionAsksTheCodeAndSendsIt)
     EXPECT_FALSE(ShowsANotice(tested.Frame()));
 }
 
-// The trapezoid the selection's draw leaves: that of its fixed point on the 54, with its camera.
-Client::Terrain::TerrainPolygon SelectionPolygon()
+// The trapezoid the selection's draw leaves: that of its fixed point on the 54, with its camera, sized by `width`.
+Client::Terrain::TerrainPolygon SelectionPolygon(int width = 640)
 {
     return Client::Terrain::TerrainPolygonOf(Client::Terrain::CullingScene::CharacterSelect, 54,
                                              Client::Camera::SelectionCullingPoint,
-                                             Client::Camera::SelectionCamera().angles.z);
+                                             Client::Camera::SelectionCamera().angles.z, width);
 }
 
 // 0x63475c: each frame of the original, after the camera (0x6346ca), 0x5fbb00 leaves in the globals the trapezoid of
@@ -1463,6 +1477,39 @@ TEST(CharacterSelectSceneTest, EachFrameLeavesTheTrapezoidOfItsFixedPoint)
     static_cast<void>(tested.Frame());
     EXPECT_EQ(tested.states.camera.trapezoid.x, expected.x);
     EXPECT_EQ(tested.states.camera.trapezoidLevel.effectiveLevel, 0);
+    EXPECT_EQ(tested.scene->Failure(), std::nullopt);
+}
+
+// ADR 0031: on a wide screen the selection's trapezoid and block range widen with its pass's picture, so the trees and
+// the grass past the 4:3 sides draw and take their light; at 4:3 both stay the original's.
+TEST(CharacterSelectSceneTest, AWideScreenWidensTheTrapezoidAndTheRange)
+{
+    constexpr PixelSize Wide{1920, 1080};
+    Client::Kernel::WorldState world;
+    Client::FrontEnd::SelectionState selection(world, world.States().guild);
+    ASSERT_NO_FATAL_FAILURE(RetainLoginTerrain(selection));
+    Harness tested(true, false, false, &selection, &world);
+    ASSERT_NO_FATAL_FAILURE(tested.ReachTheChoice());
+    static_cast<void>(tested.Frame());
+    const Client::Terrain::TerrainRange fourThree = tested.states.terrain.dynamicLight.Range();
+
+    tested.target.SetScreen(Wide);
+    static_cast<void>(tested.Frame());
+
+    const std::int32_t width = Client::Terrain::CullingWidthOf(
+        640, Client::Render::ScreenLayout::For(Wide).SceneViewport(Client::Camera::WorldViewport),
+        Client::Camera::WorldViewport.height);
+    EXPECT_GT(width, 640);
+    const Client::Terrain::TerrainPolygon expected = SelectionPolygon(width);
+    EXPECT_EQ(tested.states.camera.trapezoid.x, expected.x);
+    EXPECT_EQ(tested.states.camera.trapezoid.y, expected.y);
+    const Client::Terrain::TerrainRange wide = tested.states.terrain.dynamicLight.Range();
+    EXPECT_LE(wide.firstX, fourThree.firstX);
+    EXPECT_GE(wide.lastX, fourThree.lastX);
+    EXPECT_LE(wide.firstY, fourThree.firstY);
+    EXPECT_GE(wide.lastY, fourThree.lastY);
+    EXPECT_GT((wide.lastX - wide.firstX) + (wide.lastY - wide.firstY),
+              (fourThree.lastX - fourThree.firstX) + (fourThree.lastY - fourThree.firstY));
     EXPECT_EQ(tested.scene->Failure(), std::nullopt);
 }
 
@@ -2750,9 +2797,10 @@ TEST(CharacterSelectSceneTest, TheWindowDrawsThePreviewInItsOwnPass)
     EXPECT_LT(preview, back);
 }
 
-// On 1,920 × 1,080 (ADR 0031): the pass spans the screen's width over the 4:3 rows, the bar's buttons lie on the center
-// canvas (240 to 1,680) and read the mouse there, and the create window's preview takes its viewport through that
-// canvas, under a darkening of the whole screen.
+// On 1,920 × 1,080 (ADR 0031): the pass spans the screen's width over the 4:3 rows, the windows lie on the scene canvas
+// and read the mouse there, so the bar's buttons reach the screen's edges, as in the original, the create window stays
+// in the middle (240 to 1,680) and its preview takes its viewport through that canvas, under a darkening of the whole
+// screen.
 TEST(CharacterSelectSceneTest, AWideScreenAnchorsTheBarAndThePreview)
 {
     constexpr PixelSize Wide{1920, 1080};
@@ -2761,7 +2809,8 @@ TEST(CharacterSelectSceneTest, AWideScreenAnchorsTheBarAndThePreview)
     tested.target.SetScreen(Wide);
     ASSERT_NO_FATAL_FAILURE(tested.ReachTheChoice());
     const Client::Render::ScreenLayout layout = Client::Render::ScreenLayout::For(Wide);
-    const Client::Render::CanvasTransform center = layout.Transform(Client::Render::Canvas::Center);
+    // The windows grow with the letters: laid out on the scene's 1,365 × 768 and drawn 1.40625 times larger.
+    const Client::Render::CanvasTransform windows = layout.Grown(Client::Render::Canvas::Scene);
 
     const std::vector<FrameEvent> chosen = tested.Frame();
     const std::vector<FrameEvent> scene = ModelPasses(chosen);
@@ -2769,21 +2818,27 @@ TEST(CharacterSelectSceneTest, AWideScreenAnchorsTheBarAndThePreview)
     EXPECT_EQ(scene[0].pass->viewport, layout.SceneViewport({0, 25, 640, 430}));
     const auto create = std::ranges::find(chosen, std::optional<TextureSlot>{TextureSlot{0xf}}, &FrameEvent::texture);
     ASSERT_NE(create, chosen.end());
-    EXPECT_GE(std::ranges::min(create->vertices, {}, &Client::Render::SpriteVertex::x).x, 240.0f);
+    EXPECT_LT(std::ranges::min(create->vertices, {}, &Client::Render::SpriteVertex::x).x, 240.0f);
 
-    // The new UI lays its buttons out in pixels of its screen, the canvas's area.
-    const Client::Ui::Rect button = Client::FrontEnd::LayoutSelectionBar(center.area).create;
-    tested.ClickAt({static_cast<float>(center.offsetX + button.x + button.width / 2),
-                    static_cast<float>(center.offsetY + button.y + button.height / 2)});
+    // The new UI lays its buttons out in pixels of its screen, the canvas's area, drawn magnified.
+    const Client::Ui::Rect button = Client::FrontEnd::LayoutSelectionBar(windows.area).create;
+    tested.ClickAt(
+        {static_cast<float>(windows.offsetX) + static_cast<float>(button.x + button.width / 2) * windows.magnification,
+         static_cast<float>(windows.offsetY) +
+             static_cast<float>(button.y + button.height / 2) * windows.magnification});
 
     const std::vector<FrameEvent> events = tested.Frame();
     EXPECT_TRUE(ShowsTheCreateWindow(events));
+    const auto window = std::ranges::find(events, std::optional<TextureSlot>{TextureSlot{0xc}}, &FrameEvent::texture);
+    ASSERT_NE(window, events.end());
+    EXPECT_GE(std::ranges::min(window->vertices, {}, &Client::Render::SpriteVertex::x).x, 240.0f);
+    EXPECT_LE(std::ranges::max(window->vertices, {}, &Client::Render::SpriteVertex::x).x, 1680.0f);
     const std::vector<FrameEvent> passes = ModelPasses(events);
     ASSERT_EQ(passes.size(), 2u);
-    EXPECT_EQ(passes[1].pass->viewport,
-              layout.PanelViewport(Client::Render::Canvas::Center,
-                                   Client::FrontEnd::PreviewViewport(
-                                       Client::FrontEnd::LayoutCreateWindow(center.area, 1).box, center.area)));
+    EXPECT_EQ(
+        passes[1].pass->viewport,
+        layout.PanelViewport(windows, Client::FrontEnd::PreviewViewport(
+                                          Client::FrontEnd::LayoutCreateWindow(windows.area, 1).box, windows.area)));
     const auto base = std::ranges::find_if(
         events, [](const FrameEvent& event)
         { return event.kind == Kind::Quad && !event.texture && event.vertices[0].color.alpha == 128.0f / 255.0f; });
