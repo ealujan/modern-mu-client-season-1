@@ -35,14 +35,15 @@ namespace Client::Chat
 Ui::MessageSink MessageSinkOf(Kernel::WorldState& world, ChatRuntime& chat, const Render::Text::ITextMeasure& measure,
                               Core::PixelSize screen)
 {
-    // The chat and the notices are drawn on the left and center canvases (ADR 0031): measured on their area.
-    return Ui::MessageSink{.log = chat.log,
-                           .area = chat.area,
-                           .modes = world.GameUi().chatModes,
-                           .measure = Ui::ChatMeasure{.measure = measure,
-                                                      .dcFont = world.Hud().dcFont,
-                                                      .screen = Render::ScreenLayout::For(screen).CanvasArea()},
-                           .noticeSound = chat.noticeSound};
+    // The chat log is drawn on the left canvas (ADR 0031): its lines wrap on that area.
+    return Ui::MessageSink{
+        .log = chat.log,
+        .area = chat.area,
+        .modes = world.GameUi().chatModes,
+        .measure = Ui::ChatMeasure{.measure = measure,
+                                   .dcFont = world.Hud().dcFont,
+                                   .screen = Render::ScreenLayout::For(screen).CanvasArea(Render::Canvas::Left)},
+        .noticeSound = chat.noticeSound};
 }
 
 Core::Expected<void, std::string> AddGameMessage(Kernel::WorldState& world, ChatRuntime& chat,

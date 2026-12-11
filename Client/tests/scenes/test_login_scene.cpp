@@ -545,7 +545,7 @@ TEST(LoginSceneTest, PlacesTheTextsLikeTheOriginal)
         const std::vector<RecordedText>& texts = tested.target.Texts();
         ASSERT_EQ(texts.size(), 3u);
         // The texts lay out on their canvas's area: 1,280 × 960 at 1,280 × 1,024.
-        const PixelSize area = ScreenLayout::For(screen).CanvasArea();
+        const PixelSize area = ScreenLayout::For(screen).CanvasArea(Canvas::Center);
         EXPECT_EQ(texts[0].x, RightAlignedAt(335, ExtentOf(LeftText), area));
         EXPECT_EQ(texts[0].y, BottomAlignedAt(479, ExtentOf(LeftText), area));
         EXPECT_EQ(texts[1].x, 335);

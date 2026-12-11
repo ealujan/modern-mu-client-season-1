@@ -2,6 +2,7 @@
 
 #include "Core/PixelSize.h"
 #include "Render/CanvasTransform.h"
+#include "Render/InterfaceScale.h"
 #include "Render/Pass3D.h"
 #include "Render/ReferenceScreen.h"
 
@@ -15,7 +16,7 @@ namespace Client::Render
 {
 namespace
 {
-float UniformScale(Core::PixelSize screen)
+float FitOf(Core::PixelSize screen)
 {
     return std::min(static_cast<float>(screen.width) / static_cast<float>(ReferenceWidth),
                     static_cast<float>(screen.height) / static_cast<float>(ReferenceHeight));
@@ -26,15 +27,37 @@ std::int32_t Rounded(double pixels)
     return static_cast<std::int32_t>(std::lround(pixels));
 }
 
+// The interface scale's percent as a factor of the ceilings.
+constexpr float WholePercent = 100.0F;
+
+float CeilingAt(float ceiling, int interfacePercent)
+{
+    return ceiling * static_cast<float>(interfacePercent) / WholePercent;
+}
+
+// 640 · scale by 480 · scale, rounded. The scale is at most the fit, the smaller ratio, so the area fits the screen:
+// the min only drops the rounding.
+Core::PixelSize AreaAt(Core::PixelSize screen, float scale)
+{
+    return {std::min(screen.width, Rounded(static_cast<double>(ReferenceWidth) * scale)),
+            std::min(screen.height, Rounded(static_cast<double>(ReferenceHeight) * scale))};
+}
+
 // Text::AnchoredFontStep's: past an area this wide, the letters grow with it.
 constexpr std::int32_t GrowthWidth = 1024;
 } // namespace
 
-ScreenLayout::ScreenLayout(Core::PixelSize screen, float scale) : m_screen(screen), m_scale(scale) {}
+ScreenLayout::ScreenLayout(Core::PixelSize screen, float fit, int interfacePercent)
+    : m_screen(screen), m_fit(fit), m_windows(std::min(fit, CeilingAt(WindowsScaleCeiling, interfacePercent))),
+      m_hud(std::min(fit, CeilingAt(HudScaleCeiling, interfacePercent))),
+      m_windowsCapped(CeilingAt(WindowsScaleCeiling, interfacePercent) < fit),
+      m_hudCapped(CeilingAt(HudScaleCeiling, interfacePercent) < fit)
+{
+}
 
 ScreenLayout ScreenLayout::For(Core::PixelSize screen)
 {
-    return ScreenLayout(screen, UniformScale(screen));
+    return ScreenLayout(screen, FitOf(screen), InterfaceScalePercent());
 }
 
 CanvasTransform ScreenLayout::Transform(Canvas canvas) const
@@ -42,8 +65,9 @@ CanvasTransform ScreenLayout::Transform(Canvas canvas) const
     CanvasTransform transform{.canvas = canvas, .screen = m_screen, .area = m_screen};
     if (canvas == Canvas::Stretch || canvas == Canvas::Projected)
         return transform;
-    transform.area = CanvasArea();
-    transform.offsetY = (m_screen.height - transform.area.height) / 2;
+    transform.area = AreaAt(m_screen, ScaleOf(canvas));
+    transform.offsetY =
+        OnTheBottom(canvas) ? m_screen.height - transform.area.height : (m_screen.height - transform.area.height) / 2;
     if (canvas == Canvas::Scene)
         transform.area.width = m_screen.width;
     else if (canvas == Canvas::Center || canvas == Canvas::Hud)
@@ -53,22 +77,20 @@ CanvasTransform ScreenLayout::Transform(Canvas canvas) const
     return transform;
 }
 
-Core::PixelSize ScreenLayout::CanvasArea() const
+Core::PixelSize ScreenLayout::CanvasArea(Canvas canvas) const
 {
-    // s is the smaller ratio, so 640 · s and 480 · s fit the screen: the min only drops the rounding of s.
-    return {std::min(m_screen.width, Rounded(static_cast<double>(ReferenceWidth) * m_scale)),
-            std::min(m_screen.height, Rounded(static_cast<double>(ReferenceHeight) * m_scale))};
+    return Transform(canvas).area;
 }
 
 std::int32_t ScreenLayout::TextWidth() const
 {
-    return CanvasArea().width;
+    return AreaAt(m_screen, m_windows).width;
 }
 
-Core::PixelSize ScreenLayout::SwitchScreen() const
+Core::PixelSize ScreenLayout::SwitchScreen(Canvas canvas) const
 {
     constexpr std::int32_t LargestSwitchWidth = 1024;
-    const Core::PixelSize area = CanvasArea();
+    const Core::PixelSize area = CanvasArea(canvas);
     return {std::min(area.width, LargestSwitchWidth), area.height};
 }
 
@@ -91,18 +113,18 @@ CanvasTransform ScreenLayout::Grown(Canvas canvas) const
 
 glm::ivec4 ScreenLayout::WorldViewport(const ViewportRect& rect) const
 {
-    return {0, 0, m_screen.width, m_screen.height - RowOf(rect.y)};
+    return {0, 0, m_screen.width, m_screen.height - WorldRowOf(rect.y)};
 }
 
 std::int32_t ScreenLayout::WorldExtensionBelow(const ViewportRect& rect) const
 {
-    return m_screen.height - RowOf(rect.y + rect.height);
+    return m_screen.height - RowOf(Canvas::Hud, rect.y + rect.height);
 }
 
 glm::ivec4 ScreenLayout::SceneViewport(const ViewportRect& rect) const
 {
-    const std::int32_t top = RowOf(rect.y);
-    const std::int32_t bottom = RowOf(rect.y + rect.height);
+    const std::int32_t top = RowOf(Canvas::Scene, rect.y);
+    const std::int32_t bottom = RowOf(Canvas::Scene, rect.y + rect.height);
     return {0, m_screen.height - bottom, m_screen.width, bottom - top};
 }
 
@@ -120,8 +142,28 @@ glm::ivec4 ScreenLayout::PanelViewport(const CanvasTransform& transform, const V
     return {left, m_screen.height - bottom, right - left, bottom - top};
 }
 
-std::int32_t ScreenLayout::RowOf(std::int32_t y) const
+float ScreenLayout::ScaleOf(Canvas canvas) const
 {
-    return static_cast<std::int32_t>(std::floor(Transform(Canvas::Center).Y(static_cast<float>(y))));
+    if (canvas == Canvas::Scene)
+        return m_fit;
+    return canvas == Canvas::Hud ? m_hud : m_windows;
+}
+
+bool ScreenLayout::OnTheBottom(Canvas canvas) const
+{
+    if (canvas == Canvas::Hud)
+        return m_hudCapped;
+    return (canvas == Canvas::Left || canvas == Canvas::Right) && m_windowsCapped;
+}
+
+std::int32_t ScreenLayout::RowOf(Canvas canvas, std::int32_t y) const
+{
+    return static_cast<std::int32_t>(std::floor(Transform(canvas).Y(static_cast<float>(y))));
+}
+
+std::int32_t ScreenLayout::WorldRowOf(std::int32_t y) const
+{
+    const std::int32_t row = RowOf(Canvas::Hud, y);
+    return m_hudCapped ? row - Transform(Canvas::Hud).offsetY : row;
 }
 } // namespace Client::Render

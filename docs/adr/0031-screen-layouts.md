@@ -6,7 +6,8 @@ keeps the same world without black squares on 2026-12-04 19:23Z, and the bottom 
 ([spec](../superpowers/specs/2026-12-04-wide-screens-design.md)).
 
 **Amended by** [ADR 0032](0032-no-original-mode.md) (2026-12-08): the Original layout is removed; every size is
-anchored.
+anchored. Decision 10 (2026-12-11, Emanuel: "bueno, entonces hagamos como mumain") caps the scales as MuMain
+([spec](../superpowers/specs/2026-12-11-interface-ceiling-design.md)).
 
 ## Context
 
@@ -23,7 +24,8 @@ frustum. bernatvadell/muonline draws its UI on a virtual 1,280 × 720 screen.
 
 ## Decision
 
-1. **Two layouts, picked by the drawing area's pixel size alone** (`Render::ScreenLayout::For`). **Original** at the
+1. **Two layouts, picked by the drawing area's pixel size and the interface scale** (`Render::ScreenLayout::For`,
+   decision 10). **Original** at the
    original's five sizes (`Platform::OriginalResolutions`), and below 640 × 480: today's code path, byte for byte.
    **Anchored** at any other size: one scale `s = min(W / 640, H / 480)` and three canvases of 640 × 480 reference
    units at it, on the left, center and right edges, vertically centered. Each canvas is the original's 2D on a screen
@@ -93,6 +95,22 @@ frustum. bernatvadell/muonline draws its UI on a virtual 1,280 × 720 screen.
    (`WorldObject::addedByMuRet`): their draw takes a rand() of its own and the map's step cases skip them, so the
    CRT's sequence and the sounds stay the original's.
 
+10. **The interface stops growing at MuMain's ceilings** (2026-12-11, after Emanuel saw MuMain's own client next to
+    ours at 1,920 × 1,080 and 2,560 × 1,440). Point 1's `s` becomes three scales: the fit `min(W / 640, H / 480)`,
+    which only the Scene canvas's rows keep; the windows' `min(fit, 2.25 p)` for Left, Center, Right and the letters
+    (`TextWidth`, so point 7's growth too); and the Hud's `min(fit, 2 p)` for a sixth canvas, **Hud**, which carries
+    everything the game draws on Center (the bar, the center windows and dialogs, the overlays): MuMain's bar and center
+    panels share its 2× ceiling. `p` is the player's interface scale, 75 to 150 %, 100 by default
+    (`Render::InterfaceScalePercent`). A canvas whose ceiling times `p` is below the fit is capped, and a capped Hud,
+    Left or Right lies on the screen's bottom (the bar on the bottom edge, the docked windows and the chat above it);
+    Center stays centered for the front end, and uncapped canvases keep point 1's centering. `CanvasArea` and
+    `SwitchScreen` take the canvas a piece is drawn on. The world pass reads its rows through Hud and, when Hud is
+    capped, starts at the screen's top: at 1,920 × 1,080 its picture is 984 rows with 96 under it (point 2's culling
+    width 843). At 1,920 × 1,080 and 100 % the bar is 1,280 pixels wide and the center windows 60 pixels lower, the
+    docked windows and the letters stay as before, and at 115 % everything is as before; 2,560 × 1,440 shows the
+    1080p sizes on the bottom. One letter scale, as MuMain: on Hud the letters are 12.5 % larger next to the boxes than
+    at 2.25×, the proportion the original itself has at 800 × 600.
+
 ## Consequences
 
 - **Gained:** no black squares from 5:4 to 21:9, with the original's camera; one place says how the 2D lies on the
@@ -114,4 +132,8 @@ frustum. bernatvadell/muonline draws its UI on a virtual 1,280 × 720 screen.
   `CharacterSelectSceneTest.AWideScreenAnchorsTheBarAndThePreview` and the loading screens' `AWideScreen*` tests; the
   grown canvas by `ScreenLayout.WindowsGrowWithTheLettersPast1024`, `ScreenLayout.AGrownCanvasLaysOutAt1024x768`,
   `SpriteBatchCanvas.AGrownCanvasMagnifiesItsPixels`, `WidgetTest.OnAGrownCanvasTheMouseIsAPixelOfItsArea` and
-  `TextCacheDrawerTest.OnAGrownCanvasTheLettersKeepTheirPixels`; the goldens stay green at the five sizes.
+  `TextCacheDrawerTest.OnAGrownCanvasTheLettersKeepTheirPixels`; the goldens stay green at the five sizes. The ceilings
+  by `ScreenLayout.At1080pTheHudStopsAtTwiceOnTheBottom`, `ScreenLayout.At1440pTheCappedCanvasesLieOnTheBottom`,
+  `ScreenLayout.UnderACappedHudTheWorldStartsAtTheTop`, `ScreenLayout.BelowTheCeilingsNothingMoves`,
+  `InterfaceScale.*`, `BarDragonsTest.PastTheHudCeilingTheBarNoLongerFillsTheWidth` and
+  `FontSetTest.PastTheCeilingTheLettersStayAt1080p`.

@@ -623,8 +623,8 @@ void DrawTheChatInput(Frame& frame)
 Core::Expected<bool, std::string> DrawTheArrows(Frame& frame)
 {
     const float partyOffset = PartyOffset(frame);
-    const int countOffset =
-        AmmoCountOffset(Render::ScreenLayout::For(frame.context.sprites.PixelScreen()).SwitchScreen());
+    const int countOffset = AmmoCountOffset(
+        Render::ScreenLayout::For(frame.context.sprites.PixelScreen()).SwitchScreen(Render::Canvas::Right));
     bool shown = false;
     const auto own = OwnAccess(frame);
     const std::span<const Kernel::ItemState, Kernel::InventoryCellCount> cells(frame.context.world.Inventory().cells);
