@@ -81,13 +81,15 @@ GlModelDrawUniforms ViewOf(const Pass3D& pass, ModelCoordinateSpace space)
 } // namespace
 
 GlModelRenderer::GlModelRenderer(const Platform::Sdl::GlFunctions& gl, GlShader shader, GlName vertexArray,
-                                 GlName vertexBuffer, Uniforms uniforms, GlSkinnedModelProgram skinned)
+                                 GlName vertexBuffer, Uniforms uniforms,
+                                 Core::Expected<GlSkinnedModelProgram, std::string> skinned)
     : m_gl(&gl), m_shader(std::move(shader)), m_vertexArray(std::move(vertexArray)),
       m_vertexBuffer(std::move(vertexBuffer)), m_uniforms(uniforms), m_skinned(std::move(skinned))
 {
 }
 
-Core::Expected<GlModelRenderer, std::string> GlModelRenderer::Create(const Platform::Sdl::GlFunctions& gl)
+Core::Expected<GlModelRenderer, std::string> GlModelRenderer::Create(const Platform::Sdl::GlFunctions& gl,
+                                                                     const GlSkinnedProgramMaker& makeSkinned)
 {
     Core::Expected<GlShader, std::string> shader = CreateDrawingProgram(gl, ModelVertexShader, ModelFragmentShader);
     if (!shader.HasValue())
@@ -120,12 +122,7 @@ Core::Expected<GlModelRenderer, std::string> GlModelRenderer::Create(const Platf
         }
     }
 
-    Core::Expected<GlSkinnedModelProgram, std::string> skinned = GlSkinnedModelProgram::Create(gl);
-    if (!skinned.HasValue())
-    {
-        return Core::Unexpected(skinned.Error());
-    }
-
+    Core::Expected<GlSkinnedModelProgram, std::string> skinned = makeSkinned(gl);
     GlName vertexArray = GenVertexArray(gl);
     GlName vertexBuffer = GenBuffer(gl);
     gl.bindVertexArray(vertexArray.Get());
@@ -133,7 +130,17 @@ Core::Expected<GlModelRenderer, std::string> GlModelRenderer::Create(const Platf
     DescribeVertices(gl);
     gl.bindVertexArray(0);
     return GlModelRenderer(gl, std::move(shader).Value(), std::move(vertexArray), std::move(vertexBuffer), uniforms,
-                           std::move(skinned).Value());
+                           std::move(skinned));
+}
+
+bool GlModelRenderer::CanSkin() const
+{
+    return m_skinned.HasValue();
+}
+
+const std::string& GlModelRenderer::SkinnedProgramError() const
+{
+    return m_skinned.Error();
 }
 
 const GlTexture* GlModelRenderer::FindTheTexture(const ModelDrawState& state, const TextureTable& textures,
@@ -181,7 +188,7 @@ void GlModelRenderer::DrawCommands(const ModelBatch& batch, const TextureTable& 
         // Its corners are not in the batch: never read as vertices, it is skinned or left out.
         if (command.skinned.has_value())
         {
-            if (sources != nullptr)
+            if (sources != nullptr && CanSkin())
                 DrawSkinned(batch, command, textures, *sources, log);
             continue;
         }
@@ -241,7 +248,7 @@ void GlModelRenderer::DrawSkinned(const ModelBatch& batch, const ModelDrawComman
         m_gl->bindTexture(GL_TEXTURE_2D, texture->Name());
     if (!m_skinnedProgramCurrent)
     {
-        m_skinned.Use(*sources.palettes);
+        m_skinned.Value().Use(*sources.palettes);
         m_skinnedProgramCurrent = true;
     }
     GlModelDrawUniforms model = ViewOf(batch.Pass(), command.state.space);
@@ -249,7 +256,7 @@ void GlModelRenderer::DrawSkinned(const ModelBatch& batch, const ModelDrawComman
     model.alphaTest = switches.alphaTest;
     model.textureAdd = switches.textureAdd;
     model.fog = command.fog;
-    m_skinned.Draw(model, draw, FirstPaletteRow(batch, palette), vertexArray, command.vertexCount);
+    m_skinned.Value().Draw(model, draw, FirstPaletteRow(batch, palette), vertexArray, command.vertexCount);
 }
 
 void GlModelRenderer::UseModelProgram()

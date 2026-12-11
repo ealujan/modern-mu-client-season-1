@@ -83,10 +83,7 @@ GpuQueuedDraw ModelDrawOf(const ModelBatch& batch, const ModelDrawCommand& comma
         texture = lookup(*command.state.texture);
     GpuQueuedDraw draw;
     draw.kind = GpuDrawKind::Model;
-    draw.modelPipeline = ModelPipelineKey{.blend = command.state.blend,
-                                          .cull = switches.cull,
-                                          .depthTest = switches.depthTest,
-                                          .depthWrite = switches.depthWrite};
+    draw.modelPipeline = PipelineKeyOf(command);
     draw.model = ModelUniformsOf(pass, command.state.space);
     draw.model.textured = texture != nullptr && switches.texture2d;
     draw.model.alphaTest = switches.alphaTest;

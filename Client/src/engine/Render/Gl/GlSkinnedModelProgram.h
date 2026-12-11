@@ -14,6 +14,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <optional>
 #include <string>
 
@@ -100,4 +101,8 @@ private:
     // What the program was last given: GL keeps a program's uniforms, and a draw with the same sets none.
     std::optional<GlModelDrawUniforms> m_given;
 };
+
+// Makes the skinned program, as GlSkinnedModelProgram::Create does.
+using GlSkinnedProgramMaker =
+    std::function<Core::Expected<GlSkinnedModelProgram, std::string>(const Platform::Sdl::GlFunctions&)>;
 } // namespace Client::Render::Gl

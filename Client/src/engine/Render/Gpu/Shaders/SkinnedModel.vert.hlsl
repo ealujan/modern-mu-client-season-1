@@ -26,8 +26,9 @@ cbuffer SkinnedDrawUniforms : register(b1, space1)
 };
 
 // The frame's bones, three rows each: row r of a bone is (m[0][r], m[1][r], m[2][r], m[3][r]) of its
-// Math::BoneTransform, a row of the rotation and then the translation's r.
-StructuredBuffer<float4> paletteRows : register(t0, space0);
+// Math::BoneTransform, a row of the rotation and then the translation's r. Read as bytes: SDL's Direct3D 12 backend
+// views a storage buffer as raw bytes (SDL_CreateGPUShader's ByteAddressBuffer), and Vulkan reads the same bits.
+ByteAddressBuffer paletteRows : register(t0, space0);
 
 struct Input
 {
@@ -48,6 +49,8 @@ struct Output
 static const int FormulaWorld = 1;
 static const int FormulaAroundBones = 2;
 static const uint RowsPerBone = 3;
+// A row's four floats.
+static const uint RowBytes = 16;
 // Render::NormalLight's light, gain, ambient and darkest.
 static const float3 Light = float3(1.3f, 0.0f, 2.0f);
 static const float Gain = 0.8f;
@@ -87,13 +90,18 @@ SkinnedDraw ReadDraw()
     return draw;
 }
 
+float4 PaletteRow(uint row)
+{
+    return asfloat(paletteRows.Load4(row * RowBytes));
+}
+
 Bone BoneAt(uint firstRow, float index)
 {
     const uint row = firstRow + uint(index) * RowsPerBone;
     Bone bone;
-    bone.x = paletteRows[row];
-    bone.y = paletteRows[row + 1];
-    bone.z = paletteRows[row + 2];
+    bone.x = PaletteRow(row);
+    bone.y = PaletteRow(row + 1);
+    bone.z = PaletteRow(row + 2);
     return bone;
 }
 
