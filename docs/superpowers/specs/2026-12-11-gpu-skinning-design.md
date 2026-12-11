@@ -39,7 +39,7 @@ vertices, and MuMain measured that skinning on the GPU is where the frames are (
 1. A plain textured pass of a skinned mesh uploads no vertices per frame: the mesh's rest pose goes to the GPU once,
    and each frame carries only its bone palette (12 floats a bone) and a few values per draw.
 2. Both backends skin with the same math (OpenGL in GLSL, SDL GPU in HLSL), so the recorded runs stay at 0 px
-   (**pending Emanuel's card**; the alternative is in Approaches, B).
+   (Emanuel's choice on 2026-12-11; Approaches, A).
 3. The goldens do not change: tests expand a skinned draw on the CPU with today's functions, so they still see the
    vertices they see today.
 4. Measured: the crowd scene (fake server `multitud`, 150 monsters) with `--stats`, before and after, for the CPU's
@@ -78,7 +78,7 @@ vertices, and MuMain measured that skinning on the GPU is where the frames are (
 
 ## Approaches
 
-- **A. A skinned draw in the batch, skinned in a shader on both backends** (recommended). One game change, one batch
+- **A. A skinned draw in the batch, skinned in a shader on both backends** (chosen by Emanuel on 2026-12-11). One game change, one batch
   command, two small vertex shaders with the same math. OpenGL, the renderer he plays today, gains too, and the
   recorded runs stay exact. Cost: a GLSL shader and a texture buffer that P5 deletes if it removes OpenGL.
 - **B. The same skinned draw, but OpenGL expands it on the CPU.** Written once, for the backend that stays. OpenGL
@@ -145,5 +145,4 @@ vertices, and MuMain measured that skinning on the GPU is where the frames are (
 
 ## Open
 
-- **OpenGL skins too, or expands on the CPU** (Approaches A or B): Emanuel's card of 2026-12-11.
 - Shine and chrome UVs on the GPU: after the numbers.
