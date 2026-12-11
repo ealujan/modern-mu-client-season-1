@@ -204,7 +204,7 @@ private:
     void OpenTheOptions();
     // 0x65fc30 at the start of the step, like 0x637700 before 0x6342c0: each window with its turn.
     void StepTheWindows(const Input::InputState& input);
-    // Where the windows lie (ADR 0031): the center canvas of the last frame's screen.
+    // Where the windows lie (ADR 0031): the scene canvas of the last frame's screen.
     [[nodiscard]] Render::CanvasTransform WindowCanvas() const;
     // 0x647d40: what happened in the Esc one.
     void OnEscapeEvent(const FrontEnd::EscapeWindowEvent& event);
@@ -225,8 +225,10 @@ private:
     // 0x505820 with a character being drawn (Actors/FullSetScan.h), on WorldState: it reads the effects tail's full
     // set.
     Actors::FullSetScan ScanTheCharacter(const Kernel::CharacterAppearance& appearance);
-    // 0x635ae0 (0x6346ca) and 0x5fbb00 (0x63475c), one after the other. With a trapezoid error it leaves m_failure.
-    [[nodiscard]] Render::Camera3D StepTheCameraAndTheTrapezoid(const Camera::GameCameraInput& input);
+    // 0x635ae0 (0x6346ca) and 0x5fbb00 (0x63475c), one after the other, the trapezoid sized by `cullingWidth`. With a
+    // trapezoid error it leaves m_failure.
+    [[nodiscard]] Render::Camera3D StepTheCameraAndTheTrapezoid(const Camera::GameCameraInput& input,
+                                                                std::int32_t cullingWidth);
     // Whether world 54 runs: with WorldState, the cloth, the selection initialized and map 54 current.
     [[nodiscard]] bool HasTheWorld() const;
     // The world's time base, or the original's without the world.
@@ -238,6 +240,7 @@ private:
     StageResult PlaceTheCamera(DrawFrame& draw);
     StageResult DrawTheBackgrounds(DrawFrame& draw);
     StageResult DrawTheWorldPass(DrawFrame& draw);
+    StageResult EndTheScene(DrawFrame& draw);
     StageResult DrawTheNotices(DrawFrame& draw);
     StageResult DrawTheWindows(DrawFrame& draw);
     StageResult FinishWithTheCursor(DrawFrame& draw);

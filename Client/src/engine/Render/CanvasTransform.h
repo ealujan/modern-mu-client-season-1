@@ -28,7 +28,8 @@ enum class Canvas : std::uint8_t
 };
 
 // A canvas is the original's 2D on a screen of `area` pixels, moved to (offsetX, offsetY) on the window's `screen`.
-// Stretch and Projected: the area is the screen and nothing moves.
+// Stretch and Projected: the area is the screen and nothing moves. A grown canvas (ScreenLayout::Grown) lays out on a
+// smaller area and draws it `magnification` times larger.
 struct ENGINE_API CanvasTransform
 {
     Canvas canvas = Canvas::Stretch;
@@ -37,6 +38,8 @@ struct ENGINE_API CanvasTransform
     // The area's top-left corner on the screen, y from the top.
     std::int32_t offsetX = 0;
     std::int32_t offsetY = 0;
+    // How many screen pixels an area pixel covers: 1 but on a grown canvas.
+    float magnification = 1.0f;
 
     [[nodiscard]] float X(float x) const;
     [[nodiscard]] float Y(float y) const;
@@ -44,8 +47,10 @@ struct ENGINE_API CanvasTransform
     [[nodiscard]] float Height(float height) const;
     // A pixel of the screen, y from the top, in the canvas's reference units.
     [[nodiscard]] glm::vec2 ToReference(glm::vec2 pixel) const;
-    // GL's move from the area's pixels, y from the bottom, to the screen's.
+    // GL's move from the area's pixels, y from the bottom and times the magnification, to the screen's.
     [[nodiscard]] glm::vec2 GlShift() const;
+    // The same place at the size it is drawn: the area times the magnification, and a magnification of 1.
+    [[nodiscard]] CanvasTransform AtDrawnSize() const;
 
     friend bool operator==(const CanvasTransform&, const CanvasTransform&) = default;
 };

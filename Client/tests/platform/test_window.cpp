@@ -1,9 +1,13 @@
 #include "Core/Environment.h"
 #include "Core/Expected.h"
+#include "Platform/Sdl/GlLoader.h"
 #include "Platform/Sdl/SdlContext.h"
 #include "Platform/Sdl/Window.h"
 #include "support/GlTestContext.h"
 
+#include <SDL3/SDL_error.h>
+#include <SDL3/SDL_hints.h>
+#include <SDL3/SDL_video.h>
 #include <gtest/gtest.h>
 
 #include <memory>
@@ -15,6 +19,7 @@
 // unless MU_CLIENT_REQUIRE_GL=1 (like the render_gl/ tests, support/GlTestContext.h).
 namespace
 {
+using Client::Platform::Sdl::GlDepthBits;
 using Client::Platform::Sdl::SdlContext;
 using Client::Platform::Sdl::Window;
 using Client::Platform::Sdl::WindowGraphics;
@@ -51,6 +56,14 @@ protected:
     std::optional<Window> m_window;
 };
 
+// The depth bits of the window's context, as the driver gave them.
+int DepthBits()
+{
+    int bits = 0;
+    EXPECT_TRUE(SDL_GL_GetAttribute(SDL_GL_DEPTH_SIZE, &bits)) << SDL_GetError();
+    return bits;
+}
+
 // SDL does not send SDL_EVENT_TEXT_INPUT until SDL_StartTextInput (SDL_keyboard.h).
 TEST_F(WindowTest, StartsAndStopsTheTextInput)
 {
@@ -66,6 +79,42 @@ TEST_F(WindowTest, HasAPositivePixelDensity)
 {
     EXPECT_GT(m_window->PixelDensity(), 0.0f);
 }
+
+// Asked for GlDepthBits, the driver gives at least that many: the precision of SDL GPU's frame, which the parity tests
+// need.
+TEST_F(WindowTest, HasTheDepthBitsItAsksFor)
+{
+    EXPECT_GE(DepthBits(), GlDepthBits);
+}
+
+#ifdef __linux__
+// The same window through EGL, SDL's path on Wayland. The hint goes before SDL starts and is dropped after it stops.
+// Linux only: on Windows SDL would look for EGL in ANGLE's libEGL.dll, which the client does not ship, and the window
+// never goes through EGL there.
+class EglWindowTest : public WindowTest
+{
+protected:
+    void SetUp() override
+    {
+        SDL_SetHint(SDL_HINT_VIDEO_FORCE_EGL, "1");
+        WindowTest::SetUp();
+    }
+
+    void TearDown() override
+    {
+        m_window.reset();
+        m_sdl.reset();
+        SDL_ResetHint(SDL_HINT_VIDEO_FORCE_EGL);
+    }
+};
+
+// EGL gives exactly the bits asked for: with the original's 16, OpenGL drew nearly coplanar surfaces unlike SDL GPU's
+// 24-bit frame on Wayland (render_parity/test_frame_parity.cpp, NearlyCoplanarSquares).
+TEST_F(EglWindowTest, HasTheDepthBitsItAsksFor)
+{
+    EXPECT_GE(DepthBits(), GlDepthBits);
+}
+#endif
 
 // A GPU device claims this window, so it has no GL of its own.
 TEST_F(WindowTest, OpensWithoutOpenGl)

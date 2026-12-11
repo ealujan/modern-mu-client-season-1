@@ -27,6 +27,10 @@ struct SceneCanvas
     // The end of the 3D pass: draws and empties `models` with 0x620db0's state. Goes after the models and before the 2D
     // on top; the 2D turns depth off.
     std::function<void()> flushModels;
+    // The end of the 3D scene, the render scale's mark (MuMain's EndSceneGeometry): what was drawn before is the scene,
+    // drawn at the render scale; what comes after is the interface, at the window's size. The first call of a frame
+    // counts; a frame without one is drawn whole at the window's size.
+    std::function<void()> endScene;
     // The drawing area in pixels: the original's W and H.
     Core::PixelSize screen;
     // The loop IClock's Now() at frame start. In Main it is SDL's, counting from MuRet's start: it moves the login sand

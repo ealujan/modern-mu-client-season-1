@@ -13,6 +13,7 @@
 #include "Session/ServerSession.h"
 #include "FrontEnd/SessionState.h"
 #include "Core/Expected.h"
+#include "Crt/CrtRandom.h"
 #include "Core/PixelSize.h"
 #include "Tables/TextTable.h"
 #include "Kernel/CharacterAppearance.h"
@@ -257,6 +258,7 @@ private:
     StageResult DrawTheWorldPass(DrawFrame& draw);
     StageResult DrawTheEyePass(DrawFrame& draw);
     StageResult DrawTheSands(DrawFrame& draw);
+    StageResult EndTheScene(DrawFrame& draw);
     StageResult DrawTheTexts(DrawFrame& draw);
     StageResult DrawTheNotices(DrawFrame& draw);
     StageResult DrawTheWindows(DrawFrame& draw);
@@ -318,8 +320,11 @@ private:
     // 0x65fc30 at the start of the step, like 0x637700 before 0x634c60: each window in its turn.
     void StepTheWindows(const Input::InputState& input);
     void StepTheWindow(Ui::NewUiWindow& window, Ui::NewUiTurn turn, const Input::InputState& input);
-    // Where the windows lie (ADR 0031): the center canvas of the last frame's screen.
+    // Where the windows lie (ADR 0031): the scene canvas of the last frame's screen, so the ones that center
+    // themselves stay in the middle and the bar reaches the screen's edges, as in the original.
     [[nodiscard]] Render::CanvasTransform WindowCanvas() const;
+    // The credits keep the center canvas: their illustrations scale by each side of their screen.
+    [[nodiscard]] Render::CanvasTransform CreditsCanvas() const;
     // 0x65f690: opens the window with its own and raises it with the focus.
     void OpenNotice(Ui::NoticeId notice);
     void OpenTheEscapeWindow();
@@ -370,8 +375,11 @@ private:
     // The models of Object56\ and the records of EncTerrain56.obj, from each entry.
     Assets::WorldModels m_worldModels;
     std::vector<Data::Terrain::TerrainObject> m_objectRecords;
-    // The world objects as 0x606660 creates them, and the logo at the end (0x61c7c0 creates it after the world load).
+    // The world objects as 0x606660 creates them, MuRet's own after them (Terrain::AddedObjectsOf), and the logo at the
+    // end (0x61c7c0 creates it after the world load).
     std::vector<Kernel::WorldObject> m_objects;
+    // The rand() of MuRet's own objects' draw (Kernel::WorldObject::addedByMuRet).
+    Crt::CrtRandom m_addedRandom;
     std::optional<std::size_t> m_logoIndex;
     // A frame's sprites (0x760f990): the cloth's sparkles and the scepter's glow.
     Particles::FrameSprites m_sprites;

@@ -15,12 +15,14 @@
 #include "Render/Frame/SceneCanvas.h"
 #include "Render/Frame/SceneText.h"
 #include "Render/Gpu/GpuDevice.h"
+#include "Render/Gpu/GpuFsr.h"
 #include "Render/Gpu/GpuShaders.h"
 #include "Render/Gpu/GpuSkinnedMeshes.h"
 #include "Render/Gpu/GpuTextureTable.h"
 #include "Render/ModelBatch.h"
 #include "Render/ModelFog.h"
 #include "Render/ModelVertex.h"
+#include "Render/RenderScale.h"
 #include "Render/ScreenLayout.h"
 #include "Render/Skin/SkinExpansion.h"
 #include "Render/Skin/SkinRecipe.h"
@@ -350,8 +352,9 @@ protected:
     // The frame target, with what `skinning` gives its skinned draws.
     void MakeTarget(const GpuSkinningOptions& skinning = {})
     {
-        auto target =
-            GpuFrameTarget::Create(*m_device, *m_textures, Fonts(), [] { return Screen; }, m_clock, m_log, skinning);
+        auto target = GpuFrameTarget::Create(
+            *m_device, *m_textures, Fonts(), [] { return Screen; }, m_clock, m_log, MaxRenderScalePercent,
+            MinSharpnessPercent, &GpuFsr::Create, skinning);
         ASSERT_TRUE(target.HasValue()) << target.Error();
         m_target = std::move(target).Value();
         m_target->SetBackground(Background);

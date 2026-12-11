@@ -136,6 +136,7 @@
 #include "Terrain/TerrainLighting.h"
 #include "Effects/WizardModelEffects.h"
 #include "WorldObjects/WorldObjects.h"
+#include "Terrain/FrontEndSides.h"
 #include "Terrain/WorldTerrain.h"
 #include "Terrain/GroundMarks.h"
 #include "Assets/ModelTextureTable.h"
@@ -189,6 +190,19 @@ std::string ObjectCreationFailureMessage(const WorldObjects::WorldObjectCreation
         break;
     }
     return "Objeto del mundo, registro " + std::to_string(failure.recordIndex) + ": " + reason;
+}
+
+// ADR 0031 decision 9: MuRet's own objects past the 4:3 sides of `map`, which go after the file's; their draw takes a
+// rand() of its own.
+Core::Expected<std::vector<Kernel::WorldObject>, std::string> CreateTheAddedObjects(std::uint8_t map)
+{
+    auto added = WorldObjects::CreateWorldObjects(Terrain::AddedObjectsOf(Maps::MapId{map}), map,
+                                                  WorldObjects::ObjectScene::Login);
+    if (added.failure.has_value())
+        return Core::Unexpected(ObjectCreationFailureMessage(*added.failure));
+    for (Kernel::WorldObject& object : added.objects)
+        object.addedByMuRet = true;
+    return std::move(added.objects);
 }
 
 // What 0x620a00(1) leaves with the white, before the backgrounds.
@@ -630,6 +644,9 @@ void LoginScene::LoadTheTerrain()
 {
     std::vector<std::string> skipped;
     auto loaded = m_terrain.Load(m_context.dataRoot, m_world->map, skipped);
+    // ADR 0031 decision 9: the water and the shore a wide screen shows right of the 4:3 edge.
+    if (loaded.HasValue())
+        Terrain::OpenTheLoginShore(*m_terrain.Terrain(), Maps::MapId{m_world->map});
     if (m_context.selection != nullptr)
     {
         m_context.selection->BorrowTerrain(Maps::MapId{m_world->map}, m_terrain.Terrain());
@@ -777,6 +794,10 @@ StageResult LoginScene::PlaceTheModels(EnterFrame& /*entry*/)
         return Core::Unexpected(ObjectCreationFailureMessage(*fromTheFile.failure));
     }
     m_objects.insert(m_objects.end(), fromTheFile.objects.begin(), fromTheFile.objects.end());
+    auto added = CreateTheAddedObjects(map);
+    if (!added.HasValue())
+        return Core::Unexpected(added.Error());
+    m_objects.insert(m_objects.end(), added.Value().begin(), added.Value().end());
     m_logoIndex = m_objects.size();
     m_objects.push_back(LogoWorldObject());
     m_objectEffectRandoms.assign(m_objects.size(), std::nullopt);
@@ -1673,7 +1694,8 @@ void LoginScene::StepTheWindow(Ui::NewUiWindow& window, Ui::NewUiTurn turn, cons
     }
     else if (&window == &m_credits)
     {
-        FollowTheCredits(m_credits.Step(input, screen, stepMs, turn));
+        turn.canvas = CreditsCanvas();
+        FollowTheCredits(m_credits.Step(input, turn.canvas->area, stepMs, turn));
     }
 }
 
@@ -1684,9 +1706,15 @@ void LoginScene::StepTheWindows(const Input::InputState& input)
         [&] { CharacterWorld().RequestSound(ButtonClickSound); });
 }
 
+// The windows grow with the letters past 1,024 × 768 (ScreenLayout::Grown), as MuMain's login does.
 Render::CanvasTransform LoginScene::WindowCanvas() const
 {
-    return Render::ScreenLayout::For(m_screen).Transform(Render::Canvas::Center);
+    return Render::ScreenLayout::For(m_screen).Grown(Render::Canvas::Scene);
+}
+
+Render::CanvasTransform LoginScene::CreditsCanvas() const
+{
+    return Render::ScreenLayout::For(m_screen).Grown(Render::Canvas::Center);
 }
 
 void LoginScene::OnOptionsEvent(const FrontEnd::OptionsEvent& event)
@@ -1771,6 +1799,8 @@ struct LoginScene::DrawFrame
     Render::Frame::SceneCanvas& canvas;
     // The camera's 3D pass, in the viewport of 0x620db0(0, 25, 640, 430).
     Render::Pass3D pass{};
+    // 0x5fbb00's first argument this frame, widened with the pass's picture (ADR 0031): 1 at 4:3.
+    float cullingWidthFactor = 1.0f;
     // The global pose buffer the models publish to (0x68b181c).
     Kernel::PoseBuffer* carry = nullptr;
     Actors::Drawing::DrawnCharacter character{};
@@ -1788,13 +1818,14 @@ void LoginScene::Render(Render::Frame::SceneCanvas& canvas)
 
 std::span<const FrameStage<LoginScene::DrawFrame>> LoginScene::DrawStages()
 {
-    static constexpr std::array<FrameStage<DrawFrame>, 10> Stages{{
+    static constexpr std::array<FrameStage<DrawFrame>, 11> Stages{{
         {"camera", 0x635101, &OnTheScene<&LoginScene::PlaceTheCamera>},
         {"backgrounds", 0x635127, &OnTheScene<&LoginScene::DrawTheBackgrounds>},
         {"trapezoid", 0x6351b7, &OnTheScene<&LoginScene::CutTheTrapezoid>},
         {"world pass", 0x6351e8, &OnTheScene<&LoginScene::DrawTheWorldPass>},
         {"eye pass", 0x635231, &OnTheScene<&LoginScene::DrawTheEyePass>},
         {"sands", 0x6352cd, &OnTheScene<&LoginScene::DrawTheSands>},
+        {"scene end", 0, &OnTheScene<&LoginScene::EndTheScene>},
         {"texts", 0x6353e1, &OnTheScene<&LoginScene::DrawTheTexts>},
         {"messages", 0x63552a, &OnTheScene<&LoginScene::DrawTheNotices>},
         {"windows", 0x63555b, &OnTheScene<&LoginScene::DrawTheWindows>},
@@ -1861,10 +1892,15 @@ StageResult LoginScene::DrawTheBackgrounds(DrawFrame& draw)
 StageResult LoginScene::CutTheTrapezoid(DrawFrame& draw)
 {
     const Camera::GameCameraInput& cameraInput = CameraInputState();
-    m_terrainRange = Terrain::TerrainRangeOf(draw.pass.view, m_drawnCamera);
+    // ADR 0031: the culling widens with the aspect of the pass's picture, so the sides a wide screen shows draw and
+    // take their light; at 4:3 it is 0x5bb8d0's 640.
+    const std::int32_t cullingWidth =
+        Terrain::CullingWidthOf(Render::ReferenceWidth, draw.pass, Camera::WorldViewport.height);
+    draw.cullingWidthFactor = Terrain::WidthFactorOf(cullingWidth);
+    m_terrainRange = Terrain::TerrainRangeOf(draw.pass.view, m_drawnCamera, draw.cullingWidthFactor);
     DynamicLight().PublishRange(m_terrainRange);
     SharedTerrainPolygon() = Terrain::TerrainPolygonOf(Terrain::CullingScene::Login, cameraInput.map, cameraInput.hero,
-                                                       m_drawnCamera.angles.z);
+                                                       m_drawnCamera.angles.z, cullingWidth);
     return FrameFlow::Next;
 }
 
@@ -1914,6 +1950,13 @@ StageResult LoginScene::DrawTheSands(DrawFrame& draw)
     return FrameFlow::Next;
 }
 
+// MuRet's: the sky, the world and the sands are the scene the render scale draws smaller; the rest is the interface.
+StageResult LoginScene::EndTheScene(DrawFrame& draw)
+{
+    draw.canvas.endScene();
+    return FrameFlow::Next;
+}
+
 // 6: the texts, with the additive blend that remained (0x554000 does not change it).
 StageResult LoginScene::DrawTheTexts(DrawFrame& draw)
 {
@@ -1937,7 +1980,7 @@ StageResult LoginScene::DrawTheWindows(DrawFrame& draw)
 {
     Render::Frame::SceneCanvas& canvas = draw.canvas;
     Render::SpriteBatch& sprites = canvas.sprites;
-    const Render::CanvasScope center(sprites, Render::Canvas::Center);
+    const Render::CanvasScope center(sprites, WindowCanvas());
     const Core::PixelSize screen = sprites.Screen();
     for (Ui::NewUiWindow* window : m_ui.DrawOrder())
     {
@@ -1974,7 +2017,8 @@ StageResult LoginScene::DrawTheWindows(DrawFrame& draw)
         }
         else if (window == &m_credits)
         {
-            m_credits.Draw(sprites, canvas.text, screen);
+            const Render::CanvasScope credits(sprites, CreditsCanvas());
+            m_credits.Draw(sprites, canvas.text, sprites.Screen());
         }
     }
     return FrameFlow::Next;
@@ -2114,6 +2158,7 @@ StageResult LoginScene::DrawTheObjects(DrawFrame& draw)
         draw.canvas.models, objects, m_objects, SharedTerrainPolygon(), &DynamicLight().Lighting(),
         m_world ? m_world->map : 0, draw.canvas.frameClock,
         WorldObjects::ObjectFrameEffects{.random = m_context.cloth != nullptr ? &m_context.cloth->random : nullptr,
+                                         .addedRandom = &m_addedRandom,
                                          .sprites = &m_sprites,
                                          .particles = &CharacterWorld().Particles(),
                                          .posedBefore = posed,
@@ -2156,7 +2201,8 @@ StageResult LoginScene::DrawTheModelEffects(DrawFrame& draw)
     Render::Frame::SceneCanvas& canvas = draw.canvas;
     Kernel::PoseBuffer& carry = *draw.carry;
     const LoginEffectModels effectModels(m_worldModels, m_models);
-    const Terrain::SphereFrustum frustum = Terrain::SphereFrustumOf(canvas.models.Pass().view, m_drawnCamera);
+    const Terrain::SphereFrustum frustum =
+        Terrain::SphereFrustumOf(canvas.models.Pass().view, m_drawnCamera, draw.cullingWidthFactor);
     const std::span<Effects::ModelEffect> table = CharacterWorld().Map().effects.Effects();
     const Terrain::TerrainLighting* lighting = &DynamicLight().Lighting();
     const Terrain::WorldTerrain* terrain = m_terrain.Terrain();
