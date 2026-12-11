@@ -61,7 +61,7 @@ endfunction()
 # EngineTestSupport has what needs only the engine, and GameTestSupport what needs the game too.
 file(GLOB support_sources CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/support/*.cpp")
 list(FILTER support_sources EXCLUDE REGEX "/test_[^/]*\\.cpp$")
-list(FILTER support_sources EXCLUDE REGEX "/support/GlTestContext\\.cpp$")
+list(FILTER support_sources EXCLUDE REGEX "/support/(GlTestContext|ParityPictures)\\.cpp$")
 set(engine_support_sources "")
 set(game_support_sources "")
 foreach(support_source IN LISTS support_sources)
@@ -103,6 +103,15 @@ target_link_libraries(GlTestSupport PUBLIC EngineTestSupport OpenGL)
 target_link_libraries(GlTestSupport PRIVATE SDL3::SDL3)
 mu_set_warnings(GlTestSupport)
 mu_precompile_headers(GlTestSupport <gtest/gtest.h>)
+
+# What support/ needs to draw through both backends at once (ParityPictures, P4): OpenGL's window and SDL GPU's, each
+# with its backend, for the parity tests of render_parity/. It calls SDL itself (GpuMessages, the GPU test messages),
+# so it links SDL3 too.
+add_library(ParityTestSupport STATIC support/ParityPictures.cpp)
+target_link_libraries(ParityTestSupport PUBLIC GlTestSupport OpenGL Gpu Platform)
+target_link_libraries(ParityTestSupport PRIVATE SDL3::SDL3)
+mu_set_warnings(ParityTestSupport)
+mu_reuse_precompiled_headers(ParityTestSupport GlTestSupport)
 
 # La carpeta golden llega a los tests como variable de entorno. Sin ella, es la Data del repo. Otra
 # se puede fijar acá, al configurar (-DMU_CLIENT_GOLDEN_DIR=...), o en el entorno al correr
@@ -227,6 +236,7 @@ add_subdirectory(protocol)
 add_subdirectory(render)
 add_subdirectory(render_gl)
 add_subdirectory(render_gpu)
+add_subdirectory(render_parity)
 add_subdirectory(scenes)
 add_subdirectory(support)
 add_subdirectory(ui)

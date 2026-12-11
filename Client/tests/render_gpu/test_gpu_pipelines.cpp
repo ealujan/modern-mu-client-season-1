@@ -34,7 +34,12 @@ constexpr std::array AllBlends{ModelBlend::Opaque,
                                ModelBlend::InverseColorAdditive,
                                ModelBlend::Multiplicative};
 
-constexpr SDL_GPUTextureFormat DepthFormat = SDL_GPU_TEXTUREFORMAT_D16_UNORM;
+SDL_GPUTextureFormat DepthFormatOf(const GpuDevice& device)
+{
+    const bool d24 = SDL_GPUTextureSupportsFormat(device.Device(), SDL_GPU_TEXTUREFORMAT_D24_UNORM,
+                                                  SDL_GPU_TEXTURETYPE_2D, SDL_GPU_TEXTUREUSAGE_DEPTH_STENCIL_TARGET);
+    return d24 ? SDL_GPU_TEXTUREFORMAT_D24_UNORM : SDL_GPU_TEXTUREFORMAT_D32_FLOAT;
+}
 
 std::vector<ModelPipelineKey> AllKeys()
 {
@@ -60,7 +65,8 @@ TEST_F(GpuPipelinesTest, BuildsTheThreeSpritePipelines)
         return;
     }
 
-    Core::Expected<GpuPipelines, std::string> pipelines = GpuPipelines::Create(*device, ColorFormat, DepthFormat);
+    Core::Expected<GpuPipelines, std::string> pipelines =
+        GpuPipelines::Create(*device, ColorFormat, DepthFormatOf(*device));
     ASSERT_TRUE(pipelines.HasValue()) << pipelines.Error();
 
     const std::set<SDL_GPUGraphicsPipeline*> distinct{pipelines.Value().Sprite(BlendMode::Alpha),
@@ -79,7 +85,7 @@ TEST_F(GpuPipelinesTest, BuildsEachModelPipelineOnce)
     {
         return;
     }
-    Core::Expected<GpuPipelines, std::string> made = GpuPipelines::Create(*device, ColorFormat, DepthFormat);
+    Core::Expected<GpuPipelines, std::string> made = GpuPipelines::Create(*device, ColorFormat, DepthFormatOf(*device));
     ASSERT_TRUE(made.HasValue()) << made.Error();
     GpuPipelines pipelines = std::move(made).Value();
 

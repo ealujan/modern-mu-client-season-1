@@ -88,7 +88,8 @@ private:
     struct PassState;
 
     GpuFrameTarget(GpuDevice& device, GpuTextureTable& textures, GpuPipelines pipelines,
-                   std::function<Core::PixelSize()> screen, Core::IClock& clock, Core::Log& log);
+                   SDL_GPUTextureFormat depthFormat, std::function<Core::PixelSize()> screen, Core::IClock& clock,
+                   Core::Log& log);
 
     // Adds the batch to the queue and empties it, keeping its state.
     void FlushSprites();
@@ -128,6 +129,7 @@ private:
     GpuDevice& m_device;
     GpuTextureTable& m_textures;
     GpuPipelines m_pipelines;
+    SDL_GPUTextureFormat m_depthFormat;
     std::function<Core::PixelSize()> m_screen;
     Core::IClock& m_clock;
     Core::Log& m_log;

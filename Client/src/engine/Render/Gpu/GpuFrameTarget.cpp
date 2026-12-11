@@ -42,9 +42,6 @@ namespace Client::Render::Gpu
 namespace
 {
 constexpr SDL_GPUTextureFormat ColorFormat = SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM;
-// OpenGL's window has 16 bits of depth, like the original (Platform/Sdl/Window.cpp); the frame uses the same precision
-// so both backends resolve nearly coplanar surfaces alike. SDL guarantees D16_UNORM as a depth target on every backend.
-constexpr SDL_GPUTextureFormat DepthFormat = SDL_GPU_TEXTUREFORMAT_D16_UNORM;
 // glClear's depth: GL's default glClearDepth.
 constexpr float FarDepth = 1.0f;
 constexpr float OpaqueAlpha = 1.0f;
@@ -149,6 +146,16 @@ SDL_GPUViewport ViewportFromGl(const GpuViewport& viewport, int targetHeight)
                            .max_depth = 1.0f};
 }
 
+// OpenGL's window asks for 16 bits of depth, like the original (Platform/Sdl/Window.cpp), but that is a minimum: Mesa
+// and common drivers give 24, and the parity test pins it (nearly coplanar surfaces resolve alike only at the same
+// precision). So the frame takes 24 bits where the device can use them as a depth target, else 32-bit float.
+SDL_GPUTextureFormat DepthFormatOf(const GpuDevice& device)
+{
+    const bool d24 = SDL_GPUTextureSupportsFormat(device.Device(), SDL_GPU_TEXTUREFORMAT_D24_UNORM,
+                                                  SDL_GPU_TEXTURETYPE_2D, SDL_GPU_TEXTUREUSAGE_DEPTH_STENCIL_TARGET);
+    return d24 ? SDL_GPU_TEXTUREFORMAT_D24_UNORM : SDL_GPU_TEXTUREFORMAT_D32_FLOAT;
+}
+
 // D3D12 warns (and clears slower) when a render target clears to a value other than the one it was created with, and
 // SDL gives every target an optimized clear value of 0. The properties are ignored on the other backends.
 SDL_GPUTexture* CreateTarget(SDL_GPUDevice* device, SDL_GPUTextureFormat format, SDL_GPUTextureUsageFlags usage,
@@ -183,11 +190,11 @@ SDL_GPUTexture* CreateColorTarget(SDL_GPUDevice* device, Core::PixelSize area, c
 }
 
 // The depth texture, made to clear to the far plane: what RecordPass clears it to.
-SDL_GPUTexture* CreateDepthTarget(SDL_GPUDevice* device, Core::PixelSize area)
+SDL_GPUTexture* CreateDepthTarget(SDL_GPUDevice* device, Core::PixelSize area, SDL_GPUTextureFormat format)
 {
     const SDL_PropertiesID props = SDL_CreateProperties();
     SDL_SetFloatProperty(props, SDL_PROP_GPU_TEXTURE_CREATE_D3D12_CLEAR_DEPTH_FLOAT, FarDepth);
-    SDL_GPUTexture* texture = CreateTarget(device, DepthFormat, SDL_GPU_TEXTUREUSAGE_DEPTH_STENCIL_TARGET, area, props);
+    SDL_GPUTexture* texture = CreateTarget(device, format, SDL_GPU_TEXTUREUSAGE_DEPTH_STENCIL_TARGET, area, props);
     SDL_DestroyProperties(props);
     return texture;
 }
@@ -265,7 +272,8 @@ Core::Expected<std::unique_ptr<GpuFrameTarget>, std::string>
 GpuFrameTarget::Create(GpuDevice& device, GpuTextureTable& textures, Frame::RasterizerFactory fonts,
                        std::function<Core::PixelSize()> screen, Core::IClock& clock, Core::Log& log)
 {
-    auto pipelines = GpuPipelines::Create(device, ColorFormat, DepthFormat);
+    const SDL_GPUTextureFormat depthFormat = DepthFormatOf(device);
+    auto pipelines = GpuPipelines::Create(device, ColorFormat, depthFormat);
     if (!pipelines.HasValue())
     {
         return Core::Unexpected(pipelines.Error());
@@ -273,7 +281,7 @@ GpuFrameTarget::Create(GpuDevice& device, GpuTextureTable& textures, Frame::Rast
     const Core::PixelSize first = screen();
     // The constructor is private: make_unique cannot reach it.
     std::unique_ptr<GpuFrameTarget> target(
-        new GpuFrameTarget(device, textures, std::move(pipelines).Value(), std::move(screen), clock, log));
+        new GpuFrameTarget(device, textures, std::move(pipelines).Value(), depthFormat, std::move(screen), clock, log));
     auto text = Frame::SceneText::Create(textures, target->m_sprites, std::move(fonts), first, log);
     if (!text.HasValue())
     {
@@ -284,10 +292,11 @@ GpuFrameTarget::Create(GpuDevice& device, GpuTextureTable& textures, Frame::Rast
 }
 
 GpuFrameTarget::GpuFrameTarget(GpuDevice& device, GpuTextureTable& textures, GpuPipelines pipelines,
-                               std::function<Core::PixelSize()> screen, Core::IClock& clock, Core::Log& log)
-    : m_device(device), m_textures(textures), m_pipelines(std::move(pipelines)), m_screen(std::move(screen)),
-      m_clock(clock), m_log(log), m_spriteVertices(device.Device()), m_modelVertices(device.Device()),
-      m_spriteLookup([this](TextureSlot slot) { return FindSpriteTexture(slot); }),
+                               SDL_GPUTextureFormat depthFormat, std::function<Core::PixelSize()> screen,
+                               Core::IClock& clock, Core::Log& log)
+    : m_device(device), m_textures(textures), m_pipelines(std::move(pipelines)), m_depthFormat(depthFormat),
+      m_screen(std::move(screen)), m_clock(clock), m_log(log), m_spriteVertices(device.Device()),
+      m_modelVertices(device.Device()), m_spriteLookup([this](TextureSlot slot) { return FindSpriteTexture(slot); }),
       m_modelLookup([this](TextureSlot slot) { return FindModelTexture(slot); })
 {
 }
@@ -424,7 +433,7 @@ void GpuFrameTarget::FollowTheDrawingArea(Core::PixelSize area)
     SDL_GPUDevice* gpu = m_device.Device();
     m_color = CreateColorTarget(gpu, area, m_background);
     m_colorBackground = m_background;
-    m_depth = CreateDepthTarget(gpu, area);
+    m_depth = CreateDepthTarget(gpu, area, m_depthFormat);
     if (!HasTargets())
     {
         m_log.Error("no se pudo crear el área de dibujo de {} × {} en SDL GPU: {}", area.width, area.height,
