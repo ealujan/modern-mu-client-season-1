@@ -223,6 +223,11 @@ struct SpikeRect
 inline constexpr std::uint8_t SpikePicturePiece = 1;
 inline constexpr std::uint8_t SpikeBoxPiece = 2;
 inline constexpr std::uint8_t SpikeTextPiece = 3;
+// A picture's shape: scaled from reference units (the plain quad), at pixels (OriginalQuad without scaling) or turned
+// around its center (SpriteBatch::RotatedQuad, `angle` degrees).
+inline constexpr std::uint8_t SpikeShapePlain = 0;
+inline constexpr std::uint8_t SpikeShapePixels = 1;
+inline constexpr std::uint8_t SpikeShapeRotated = 2;
 struct SpikePiece
 {
     std::uint8_t kind = 0;
@@ -230,6 +235,8 @@ struct SpikePiece
     std::uint16_t slot = 0;
     std::array<float, 4> uv{};
     SpikeLine line;
+    std::uint8_t shape = SpikeShapePlain;
+    float angle = 0.0f;
 };
 
 struct SpikeWindow
@@ -302,6 +309,24 @@ inline constexpr std::uint8_t SpikeDuelRequestLayer = 54;
 inline constexpr std::uint8_t SpikeOverlaysLayer = 55;
 inline constexpr std::uint8_t SpikeMoveLayer = 56;
 inline constexpr std::uint8_t SpikeSetLabelLayer = 57;
+// The HUD's steps that draw only now and then (0x637660), each an ordered window on the canvas it is drawn on: the war
+// and soccer scores, the switch holders, the status icons, the macro time, an event's countdown and its castle's time
+// and points, the duel score, the slides, the siege's clock, the map's banner, the siege's panel and skill, and
+// Crywolf's interface and contract.
+inline constexpr std::uint8_t SpikeWarScoreLayer = 58;
+inline constexpr std::uint8_t SpikeSwitchHoldersLayer = 59;
+inline constexpr std::uint8_t SpikeStatusIconsLayer = 60;
+inline constexpr std::uint8_t SpikeMacroTimeLayer = 61;
+inline constexpr std::uint8_t SpikeEventCountdownLayer = 62;
+inline constexpr std::uint8_t SpikeCastlePointsLayer = 63;
+inline constexpr std::uint8_t SpikeDuelScoreLayer = 64;
+inline constexpr std::uint8_t SpikeSlidesLayer = 65;
+inline constexpr std::uint8_t SpikeBattleClockLayer = 66;
+inline constexpr std::uint8_t SpikeMapBannerLayer = 67;
+inline constexpr std::uint8_t SpikeSiegePanelLayer = 68;
+inline constexpr std::uint8_t SpikeBattleSkillLayer = 69;
+inline constexpr std::uint8_t SpikeCrywolfLayer = 70;
+inline constexpr std::uint8_t SpikeCrywolfContractLayer = 71;
 
 [[nodiscard]] GAME_API SpikeWindow& SpikeWindowNow(std::uint8_t layer);
 // The window being recorded, or none; and the name the next recorded text or picture takes (Ui::SpikeName).

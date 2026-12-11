@@ -31,6 +31,7 @@ using Client::Render::OriginalQuad;
 using Client::Render::SpriteBatch;
 using Client::Render::TextureSlot;
 using Client::Ui::CursorQuad;
+using Client::Ui::CursorWidthScale;
 using Client::Ui::DrawGameCursor;
 using Client::Ui::MouseInReferenceUnits;
 using Client::Ui::MousePixelOverTheWorld;
@@ -203,5 +204,44 @@ TEST(GameCursorTest, TheCursorIsDrawnWhiteWithTheNormalBlend)
     EXPECT_FLOAT_EQ(right - left, 38.4f);
     EXPECT_FLOAT_EQ(top, 768.0f - 380.8f);
     EXPECT_FLOAT_EQ(top - bottom, 38.4f);
+}
+
+// MuRet: a screen wider (or narrower) than 4:3 draws the cursor square (Emanuel, 2026-12-11), its width and hot spot's
+// x times (H / 480) / (W / 640); on a 4:3 screen that is exactly 1 and the quad is the original's.
+TEST(GameCursorTest, TheWidthScaleIsOneOnlyAt4By3)
+{
+    for (const PixelSize screen :
+         {PixelSize{640, 480}, PixelSize{800, 600}, Screen1024, PixelSize{1280, 960}, PixelSize{1600, 1200}})
+        EXPECT_EQ(CursorWidthScale(screen), 1.0f) << screen.width;
+    EXPECT_EQ(CursorWidthScale(PixelSize{1920, 1080}), 0.75f);
+    EXPECT_EQ(CursorWidthScale(PixelSize{0, 0}), 1.0f) << "an empty screen places nothing";
+}
+
+// At 1920 × 1080 the mouse at (960, 540) is (320, 240): the cursor 18 × 24 units at (318.5, 238), 54 × 54 pixels.
+TEST(GameCursorTest, OnAWideScreenTheCursorStaysSquare)
+{
+    constexpr PixelSize Screen1080{1920, 1080};
+    InputState input;
+    Client::Tests::MoveMouse(input, 960, 540);
+    SpriteBatch sprites;
+    sprites.Begin(Screen1080);
+
+    DrawGameCursor(sprites, input, Screen1080);
+
+    float left = 1e9f;
+    float right = -1e9f;
+    float bottom = 1e9f;
+    float top = -1e9f;
+    for (const auto& vertex : sprites.Vertices())
+    {
+        left = std::min(left, vertex.x);
+        right = std::max(right, vertex.x);
+        bottom = std::min(bottom, vertex.y);
+        top = std::max(top, vertex.y);
+    }
+    EXPECT_FLOAT_EQ(left, 955.5f);
+    EXPECT_FLOAT_EQ(right - left, 54.0f);
+    EXPECT_FLOAT_EQ(top, 1080.0f - 535.5f);
+    EXPECT_FLOAT_EQ(top - bottom, 54.0f);
 }
 } // namespace

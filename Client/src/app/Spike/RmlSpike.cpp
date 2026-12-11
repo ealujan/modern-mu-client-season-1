@@ -445,6 +445,8 @@ struct PieceView
     Rml::String height = "0dp";
     Rml::String src;
     Rml::String uv;
+    // A picture's shape (MuImage): empty, "pixels" or "rotated <degrees>".
+    Rml::String shape;
     Rml::String tint = "1 1 1 1";
     Rml::String mode = "alpha";
     Rml::String text;
@@ -618,6 +620,9 @@ void Fill(WindowView& view, const Ui::SpikeWindow& window, std::span<const std::
         std::snprintf(slot.data(), slot.size(), "0x%x", static_cast<unsigned>(piece.slot));
         out.src = Rml::String("slot:") + slot.data() + ":" + out.mode;
         out.uv = Exact(piece.uv[0]) + " " + Exact(piece.uv[1]) + " " + Exact(piece.uv[2]) + " " + Exact(piece.uv[3]);
+        out.shape = piece.shape == Ui::SpikeShapePixels    ? Rml::String("pixels")
+                    : piece.shape == Ui::SpikeShapeRotated ? "rotated " + Exact(piece.angle)
+                                                           : Rml::String();
     }
     view.rects.clear();
     for (const Ui::SpikeRect& rect : window.rects)
@@ -838,7 +843,7 @@ struct LayerSpec
     std::span<const std::string_view> values{};
 };
 
-constexpr std::array<LayerSpec, 57> Layers{{
+constexpr std::array<LayerSpec, 71> Layers{{
     {"bar-under", Piece::Bar, Render::Canvas::Center},
     {"bar-middle", Piece::Bar, Render::Canvas::Center},
     {"bar-over", Piece::Bar, Render::Canvas::Center},
@@ -896,7 +901,24 @@ constexpr std::array<LayerSpec, 57> Layers{{
     {"overlays", Piece::Window, Render::Canvas::Center},
     {"move", Piece::Window, Render::Canvas::Left},
     {"set-label", Piece::Window, Render::Canvas::Center},
+    {"war-score", Piece::Window, Render::Canvas::Center},
+    {"switch-holders", Piece::Window, Render::Canvas::Left},
+    {"status-icons", Piece::Window, Render::Canvas::Left},
+    {"macro-time", Piece::Window, Render::Canvas::Center},
+    {"event-countdown", Piece::Window, Render::Canvas::Left},
+    {"castle-points", Piece::Window, Render::Canvas::Center},
+    {"duel-score", Piece::Window, Render::Canvas::Center},
+    {"slides", Piece::Window, Render::Canvas::Center},
+    {"battle-clock", Piece::Window, Render::Canvas::Center},
+    {"map-banner", Piece::Window, Render::Canvas::Center},
+    {"siege-panel", Piece::Window, Render::Canvas::Right},
+    {"battle-skill", Piece::Window, Render::Canvas::Center},
+    {"crywolf", Piece::Window, Render::Canvas::Center},
+    {"crywolf-contract", Piece::Window, Render::Canvas::Center},
 }};
+static_assert(Layers[Ui::SpikeWarScoreLayer - 1].document == "war-score", "the war score at its marker");
+static_assert(Layers[Ui::SpikeCrywolfContractLayer - 1].document == "crywolf-contract",
+              "the last HUD step at its marker");
 static_assert(Layers[Ui::SpikeWorldTextsLayer - 1].document == "world-texts", "the 3D texts at their marker");
 static_assert(Layers[Ui::SpikeSetLabelLayer - 1].document == "set-label", "the set label at its marker");
 static_assert(Layers[Ui::SpikeGridNumbersLayer - 1].document == "grid-numbers", "the grids' numbers at their marker");
@@ -1218,6 +1240,7 @@ struct RmlSpike::Impl
             piece.RegisterMember("height", &PieceView::height);
             piece.RegisterMember("src", &PieceView::src);
             piece.RegisterMember("uv", &PieceView::uv);
+            piece.RegisterMember("shape", &PieceView::shape);
             piece.RegisterMember("tint", &PieceView::tint);
             piece.RegisterMember("mode", &PieceView::mode);
             piece.RegisterMember("text", &PieceView::text);

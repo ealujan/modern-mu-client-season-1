@@ -1,5 +1,7 @@
 #include "Spike/MuImage.h"
 
+#include "Math/OriginalRotation.h"
+#include "Math/X87.h"
 #include "Render/CanvasTransform.h"
 #include "Render/ReferenceScreen.h"
 
@@ -16,9 +18,12 @@
 #include <RmlUi/Core/TypeConverter.h>
 
 #include <glm/ext/vector_float2.hpp>
+#include <glm/ext/vector_float3.hpp>
 
+#include <array>
 #include <cstddef>
 #include <cstdlib>
+#include <string_view>
 #include <utility>
 
 namespace Client::App::Spike
@@ -101,6 +106,11 @@ void MuImage::OnAttributeChange(const Rml::ElementAttributes& changed)
         ReadRect();
         m_geometryDirty = true;
     }
+    if (changed.find("shape") != changed.end())
+    {
+        ReadShape();
+        m_geometryDirty = true;
+    }
 }
 
 void MuImage::OnPropertyChange(const Rml::PropertyIdSet& changed)
@@ -156,32 +166,76 @@ void MuImage::OnRender()
             topLeft = m_rect.TopLeft() / dimensions;
             bottomRight = m_rect.BottomRight() / dimensions;
         }
-        const float x = Render::ScaleX(place.x, canvas.area);
-        const float y = Render::ScaleY(place.y, canvas.area);
-        const float width = Render::ScaleX(extent.x, canvas.area);
-        const float height = Render::ScaleY(extent.y, canvas.area);
-        const double topInTheStack = static_cast<double>(canvas.area.height) - static_cast<double>(y);
-        const glm::vec2 shift = canvas.GlShift();
-        const float left = x + shift.x;
-        const float right = x + width + shift.x;
-        const float top = static_cast<float>(topInTheStack) + shift.y;
-        const float bottom = static_cast<float>(topInTheStack - static_cast<double>(height)) + shift.y;
         const Rml::ComputedValues& computed = GetComputedValues();
         const Rml::ColourbPremultiplied colour = m_tinted ? Rml::ColourbPremultiplied(255, 255, 255, 255)
                                                           : computed.image_color().ToPremultiplied(computed.opacity());
-        Rml::Mesh mesh;
-        mesh.vertices = {Rml::Vertex{{left, top}, colour, {topLeft.x, topLeft.y}},
-                         Rml::Vertex{{left, bottom}, colour, {topLeft.x, bottomRight.y}},
-                         Rml::Vertex{{right, bottom}, colour, {bottomRight.x, bottomRight.y}},
-                         Rml::Vertex{{right, top}, colour, {bottomRight.x, topLeft.y}}};
-        mesh.indices = {0, 1, 2, 0, 2, 3};
-        m_geometry = render->MakeGeometry(std::move(mesh));
+        m_geometry = render->MakeGeometry(MeshOf(place, extent, topLeft, bottomRight, colour));
         m_builtPlace = place;
         m_builtExtent = extent;
         m_builtCanvas = canvas;
         m_geometryDirty = false;
     }
     m_geometry.Render(Rml::Vector2f(0.0f, 0.0f), m_texture);
+}
+
+void MuImage::ReadShape()
+{
+    const Rml::String shape = GetAttribute<Rml::String>("shape", "");
+    m_pixels = shape == "pixels";
+    m_degrees.reset();
+    constexpr std::string_view Rotated = "rotated ";
+    if (shape.starts_with(Rotated))
+        m_degrees = std::strtof(shape.c_str() + Rotated.size(), nullptr);
+}
+
+Rml::Mesh MuImage::MeshOf(Rml::Vector2f place, Rml::Vector2f extent, Rml::Vector2f topLeft, Rml::Vector2f bottomRight,
+                          Rml::ColourbPremultiplied colour) const
+{
+    const Render::CanvasTransform& canvas = Canvas();
+    const glm::vec2 shift = canvas.GlShift();
+    Rml::Mesh mesh;
+    mesh.indices = {0, 1, 2, 0, 2, 3};
+    const std::array<Rml::Vector2f, 4> uvs{Rml::Vector2f{topLeft.x, topLeft.y}, Rml::Vector2f{topLeft.x, bottomRight.y},
+                                           Rml::Vector2f{bottomRight.x, bottomRight.y},
+                                           Rml::Vector2f{bottomRight.x, topLeft.y}};
+    if (m_degrees)
+    {
+        // SpriteBatch::RotatedQuad (0x621cc0): the center and the size in pixels with y up, the corners (−w/2, h/2),
+        // (−w/2, −h/2), (w/2, −h/2) and (w/2, h/2) turned and added to the center in float.
+        const float centerX = Render::ScaleX(place.x, canvas.area);
+        const float centerY = Math::F32(static_cast<double>(canvas.area.height) -
+                                        static_cast<double>(Render::ScaleY(place.y, canvas.area)));
+        const float halfLeft = Math::F32(static_cast<double>(Render::ScaleX(extent.x, canvas.area)) * -0.5);
+        const float halfRight = Math::F32(static_cast<double>(Render::ScaleX(extent.x, canvas.area)) * 0.5);
+        const float halfTop = Math::F32(static_cast<double>(Render::ScaleY(extent.y, canvas.area)) * 0.5);
+        const float halfBottom = Math::F32(static_cast<double>(Render::ScaleY(extent.y, canvas.area)) * -0.5);
+        const std::array<glm::vec3, 4> local{glm::vec3(halfLeft, halfTop, 0.0f), glm::vec3(halfLeft, halfBottom, 0.0f),
+                                             glm::vec3(halfRight, halfBottom, 0.0f),
+                                             glm::vec3(halfRight, halfTop, 0.0f)};
+        const Math::OriginalMatrix spin = Math::OriginalAngleMatrix({0.0f, 0.0f, *m_degrees});
+        for (std::size_t k = 0; k < local.size(); ++k)
+        {
+            const glm::vec3 turned = Math::OriginalVectorRotate(local[k], spin);
+            const float x = Math::F32(static_cast<double>(centerX) + static_cast<double>(turned.x));
+            const float y = Math::F32(static_cast<double>(centerY) + static_cast<double>(turned.y));
+            mesh.vertices.push_back(Rml::Vertex{{x + shift.x, y + shift.y}, colour, uvs[k]});
+        }
+        return mesh;
+    }
+    const float x = m_pixels ? place.x : Render::ScaleX(place.x, canvas.area);
+    const float y = m_pixels ? place.y : Render::ScaleY(place.y, canvas.area);
+    const float width = m_pixels ? extent.x : Render::ScaleX(extent.x, canvas.area);
+    const float height = m_pixels ? extent.y : Render::ScaleY(extent.y, canvas.area);
+    const double topInTheStack = static_cast<double>(canvas.area.height) - static_cast<double>(y);
+    const float left = x + shift.x;
+    const float right = x + width + shift.x;
+    const float top = static_cast<float>(topInTheStack) + shift.y;
+    const float bottom = static_cast<float>(topInTheStack - static_cast<double>(height)) + shift.y;
+    const std::array<Rml::Vector2f, 4> corners{Rml::Vector2f{left, top}, Rml::Vector2f{left, bottom},
+                                               Rml::Vector2f{right, bottom}, Rml::Vector2f{right, top}};
+    for (std::size_t k = 0; k < corners.size(); ++k)
+        mesh.vertices.push_back(Rml::Vertex{corners[k], colour, uvs[k]});
+    return mesh;
 }
 
 void RegisterMuImage()

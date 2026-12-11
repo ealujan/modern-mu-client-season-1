@@ -953,6 +953,31 @@ private:
             PutU32(money, 4, 250'000);
             SendClear(money);
         }
+        else if (text == "con estados")
+        {
+            // 19 (0x4cce2f), which must come encrypted, succeeded, the hero (its key) on itself: the skills that leave
+            // a status icon (0x42a660) in its +0x78 (0x4b 0x200, 0x35 0x400, 0x40 0x800, 0x45 0x2000 on the source,
+            // 0x46 0x4000).
+            for (const int skill : {0x4b, 0x35, 0x40, 0x45, 0x46})
+                SendEncrypted(Bytes({0xC1, 0x08, 0x19, skill, 0x00, PlayerIndex, 0x80, PlayerIndex}));
+        }
+        else if (text == "en duelo")
+        {
+            // AA (0x4dac90), accepted, with "Guerrera" (key 6), then AD (0x4e4dd1): the hero 3, she 1.
+            std::vector<std::byte> start = Bytes({0xC1, 0x10, 0xAA, 0x01, 0x00, 0x06});
+            Append(start, "Guerrera");
+            start.resize(0x10);
+            SendClear(std::move(start));
+            SendClear(Bytes({0xC1, 0x09, 0xAD, 0x00, PlayerIndex, 0x00, 0x06, 0x03, 0x01}));
+        }
+        else if (text == "pedir duelo")
+        {
+            // AC (0x4e4d75): "Guerrera" (key 6) asks the hero for a duel.
+            std::vector<std::byte> request = Bytes({0xC1, 0x0F, 0xAC, 0x00, 0x06});
+            Append(request, "Guerrera");
+            request.resize(0x0F);
+            SendClear(std::move(request));
+        }
         else if (text == "aviso")
         {
             std::vector<std::byte> notice = Bytes({0xC1, 0x00, 0x0D, 0x00});

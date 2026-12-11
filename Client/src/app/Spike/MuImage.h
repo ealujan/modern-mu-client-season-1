@@ -5,8 +5,10 @@
 #include <RmlUi/Core/Element.h>
 
 #include <array>
+#include <optional>
 #include <RmlUi/Core/ID.h>
 #include <RmlUi/Core/Geometry.h>
+#include <RmlUi/Core/Mesh.h>
 #include <RmlUi/Core/Rectangle.h>
 #include <RmlUi/Core/Texture.h>
 #include <RmlUi/Core/Types.h>
@@ -18,6 +20,8 @@
 // ported quads do, so the same pixels come out. Its size comes from width and height; `rect` is in texels of the
 // texture as RmlUi reports it (for a game slot, its power-of-2 buffer), negative to mirror; or `uv="u v du dv"`, the
 // ported quad's own floats (0x621b60's u, v, du and dv, the far edge u + du in float); image-color or `tint` tints it.
+// `shape="pixels"` takes the place and size as pixels (a quad without scaling); `shape="rotated <degrees>"` turns it
+// around its center as SpriteBatch::RotatedQuad does.
 namespace Client::App::Spike
 {
 class MuImage final : public Rml::Element
@@ -32,12 +36,17 @@ protected:
 
 private:
     void ReadRect();
+    void ReadShape();
+    [[nodiscard]] Rml::Mesh MeshOf(Rml::Vector2f place, Rml::Vector2f extent, Rml::Vector2f topLeft,
+                                   Rml::Vector2f bottomRight, Rml::ColourbPremultiplied colour) const;
 
     Rml::Texture m_texture;
     bool m_textureDirty = true;
     bool m_tinted = false;
     Rml::Rectanglef m_rect;
     bool m_hasRect = false;
+    bool m_pixels = false;
+    std::optional<float> m_degrees;
     // u, v, du and dv.
     std::array<float, 4> m_uv{};
     bool m_hasUv = false;

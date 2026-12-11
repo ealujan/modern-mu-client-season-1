@@ -118,7 +118,7 @@ bool RecordText(Ui::GameHudContext& context, std::string_view text)
 
 // Spike: in an ordered window, a picture with its place from the window's corner, its UVs, glColor and blend.
 bool RecordPicture(Render::SpriteBatch& sprites, std::uint16_t slot, float x, float y, float width, float height,
-                   std::array<float, 4> uv)
+                   std::array<float, 4> uv, std::uint8_t shape = Ui::SpikeShapePlain, float angle = 0.0f)
 {
     Ui::SpikeWindow* window = Ui::SpikeRecording();
     if (window == nullptr || !window->ordered)
@@ -136,6 +136,8 @@ bool RecordPicture(Render::SpriteBatch& sprites, std::uint16_t slot, float x, fl
                   .alphaTest = sprites.AlphaTestOn()};
     piece.slot = slot;
     piece.uv = uv;
+    piece.shape = shape;
+    piece.angle = angle;
     return true;
 }
 
@@ -223,9 +225,21 @@ void ColorQuad(Render::SpriteBatch& sprites, float x, float y, float width, floa
 
 void OrderedQuad(Render::SpriteBatch& sprites, const Render::OriginalQuad& quad)
 {
-    if (!RecordPicture(sprites, quad.slot.value, quad.x, quad.y, quad.width, quad.height,
-                       {quad.u, quad.v, quad.du, quad.dv}))
-        sprites.Quad(quad);
+    // A quad that scales only its size or only its place has no shape in the documents: the port draws it.
+    const bool pixels = !quad.scaleSize && !quad.scalePosition;
+    if ((quad.scaleSize && quad.scalePosition) || pixels)
+        if (RecordPicture(sprites, quad.slot.value, quad.x, quad.y, quad.width, quad.height,
+                          {quad.u, quad.v, quad.du, quad.dv}, pixels ? Ui::SpikeShapePixels : Ui::SpikeShapePlain))
+            return;
+    sprites.Quad(quad);
+}
+
+void OrderedRotatedQuad(Render::SpriteBatch& sprites, Render::TextureSlot slot, float x, float y, float width,
+                        float height, float degrees)
+{
+    if (!RecordPicture(sprites, slot.value, x, y, width, height, {0.0f, 0.0f, 1.0f, 1.0f}, Ui::SpikeShapeRotated,
+                       degrees))
+        sprites.RotatedQuad(slot, x, y, width, height, degrees);
 }
 
 void OrderedColorQuad(Render::SpriteBatch& sprites, float x, float y, float width, float height)

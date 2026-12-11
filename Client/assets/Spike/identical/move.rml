@@ -8,7 +8,7 @@
 <body data-model="window">
 <div data-style-left="x" data-style-top="y">
 <div data-for="p : pieces">
-    <mu-img data-if="p.is_picture" data-attr-src="p.src" data-attr-tint="p.tint" data-attr-uv="p.uv"
+    <mu-img data-if="p.is_picture" data-attr-src="p.src" data-attr-tint="p.tint" data-attr-uv="p.uv" data-attr-shape="p.shape"
             data-style-left="p.left" data-style-top="p.top" data-style-width="p.width" data-style-height="p.height"></mu-img>
     <mu-rect data-if="p.is_box" data-attr-color="p.tint" data-attr-mode="p.mode" data-style-left="p.left"
              data-style-top="p.top" data-style-width="p.width" data-style-height="p.height"></mu-rect>

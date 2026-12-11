@@ -10,6 +10,7 @@
 #include "Render/TextureSlot.h"
 #include "Kernel/ActorState.h"
 #include "Ui/GameHudContext.h"
+#include "Ui/GameWindowDrawing.h"
 #include "Kernel/GameContext.h"
 #include "Kernel/WorldState.h"
 #include "Ui/HudPrimitives.h"
@@ -40,7 +41,8 @@ constexpr std::uint16_t FirstCommandSlot = 0x6a0;
 void Quad(Render::SpriteBatch& sprites, std::uint16_t slot, float x, float y, float width, float height, float u = 0.0f,
           float v = 0.0f, float du = 1.0f, float dv = 1.0f)
 {
-    sprites.Quad(Render::ScaledQuad(Render::TextureSlot{slot}, x, y, width, height, u, v, du, dv));
+    Ui::WindowDrawing::OrderedQuad(sprites,
+                                   Render::ScaledQuad(Render::TextureSlot{slot}, x, y, width, height, u, v, du, dv));
 }
 std::int32_t ReadCell(Kernel::ActorState& actor, Crt::CrtRandom& random, bool x, std::uint8_t& depth)
 {
@@ -88,8 +90,9 @@ void DrawTheActorDots(Ui::GameHudContext& context, const CastleSiege::SiegePanel
         }
         const auto x = ReadCell(actor, context.random, true, actor.cellXAccesses);
         const auto y = ReadCell(actor, context.random, false, actor.cellYAccesses);
-        sprites.ColorQuad(left + static_cast<float>(x / panel.page - panel.offsetX),
-                          top + static_cast<float>((256 - y) / panel.page - panel.offsetY), 3.0f, 3.0f);
+        Ui::WindowDrawing::OrderedColorQuad(sprites, left + static_cast<float>(x / panel.page - panel.offsetX),
+                                            top + static_cast<float>((256 - y) / panel.page - panel.offsetY), 3.0f,
+                                            3.0f);
     }
 }
 
@@ -116,8 +119,8 @@ Core::Expected<void, std::string> DrawBase(Ui::GameHudContext& context, CastleSi
     const std::uint32_t side = SideOf(hero.flags78, panel.offsetY);
     DrawTheActorDots(context, panel, kind, side);
     sprites.SetColor({1.0f, 1.0f, 0.0f, 1.0f});
-    sprites.ColorQuad(left + static_cast<float>(heroX - panel.offsetX), top + static_cast<float>(heroY - panel.offsetY),
-                      3.0f, 3.0f);
+    Ui::WindowDrawing::OrderedColorQuad(sprites, left + static_cast<float>(heroX - panel.offsetX),
+                                        top + static_cast<float>(heroY - panel.offsetY), 3.0f, 3.0f);
     sprites.SetColor({1.0f, 1.0f, 1.0f, panel.alpha});
     sprites.SetBlend(Render::BlendMode::Alpha);
     if (panel.page == 1)
@@ -205,7 +208,7 @@ void DrawMemberPoints(Ui::GameHudContext& context, const CastleSiege::SiegePanel
         const float x = left + static_cast<float>(member[1] / panel.page - panel.offsetX);
         const float y = top + static_cast<float>((256 - member[2]) / panel.page - panel.offsetY);
         if (InMap(x, y, left, top))
-            context.sprites.ColorQuad(x, y, 3.0f, 3.0f);
+            Ui::WindowDrawing::OrderedColorQuad(context.sprites, x, y, 3.0f, 3.0f);
     }
 }
 

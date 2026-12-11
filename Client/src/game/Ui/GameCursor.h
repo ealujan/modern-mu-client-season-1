@@ -42,8 +42,15 @@ inline constexpr Render::TextureSlot CursorPushSlot{3};
 // CursorPush (0x5ac76e). The other cursors (4 to 0xa, 0x65a and 0x68d) are the game's: chosen by 0x6c8e28 to
 // 0x6c8e34, 0x78abb0c, 0x78abb20, 0x7d3a10c and 0x77f3b5c, which in login and selection are −1 or 0, and
 // 0x659290(0x200) at 0x5ac61c, which is false in selection and unverified in login (08, P-C27 h).
-[[nodiscard]] GAME_API Render::OriginalQuad CursorQuad(Point mouse, bool leftDown);
+// MuRet: `widthScale` (CursorWidthScale) narrows it so it stays square on any screen.
+[[nodiscard]] GAME_API Render::OriginalQuad CursorQuad(Point mouse, bool leftDown, float widthScale = 1.0f);
 
-// 0x620a00(1), glColor3f(1, 1, 1) and CursorQuad's quad with `input`'s mouse and button.
+// MuRet (Emanuel, 2026-12-11): what a cursor's width and the x of its place around the mouse are multiplied by so it
+// stays square on `screen`, (H / 480) / (W / 640): exactly 1 on a 4:3 screen (the original's quads) and on an empty
+// one, 0.75 at 1920 × 1080, where 640 × 480 units would draw it a third wider than tall.
+[[nodiscard]] GAME_API float CursorWidthScale(Core::PixelSize screen);
+
+// 0x620a00(1), glColor3f(1, 1, 1) and CursorQuad's quad with `input`'s mouse and button, square on the batch's
+// screen.
 GAME_API void DrawGameCursor(Render::SpriteBatch& sprites, const Input::InputState& input, Core::PixelSize screen);
 } // namespace Client::Ui

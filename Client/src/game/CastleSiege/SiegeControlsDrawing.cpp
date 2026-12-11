@@ -43,7 +43,13 @@ constexpr Render::PackedColor LightGray{0xffdcdcdc};
 void Quad(Render::SpriteBatch& sprites, std::uint16_t slot, float x, float y, float width, float height, float u = 0.0f,
           float v = 0.0f, float du = 1.0f, float dv = 1.0f)
 {
-    // Spike: in a recorded window, the document draws it by the name it was given.
+    // Spike: in an ordered window, in its place; in a recorded one, the document draws it by the name it was given.
+    if (Ui::SpikeOrdered())
+    {
+        Ui::WindowDrawing::OrderedQuad(
+            sprites, Render::ScaledQuad(Render::TextureSlot{slot}, x, y, width, height, u, v, du, dv));
+        return;
+    }
     if (Ui::SpikeRecording() != nullptr)
     {
         Ui::WindowDrawing::Quad(sprites, slot, x, y, width, height, du, dv);

@@ -26,6 +26,7 @@
 #include "Render/TextureSlot.h"
 #include "Kernel/ActorState.h"
 #include "Chat/ChatBubbleDraw.h"
+#include "Ui/GameCursor.h"
 #include "CastleSiege/CastleWindows.h"
 #include "Events/Crywolf/CrywolfInterfaceDrawing.h"
 #include "Events/EventMapObject.h"
@@ -344,18 +345,18 @@ void DrawTheMapBanner(Frame& frame)
     sprites.SetColor(Color{1.0f, 1.0f, 1.0f, banner.alpha});
     const Core::PixelSize screen = sprites.Screen();
     const MapBannerQuad at = MapBannerQuadOf(frame.panels.WorldWidth(), Render::RatioX(screen), Render::RatioY(screen));
-    sprites.Quad(Render::OriginalQuad{.slot = Render::TextureSlot{MapBannerSlot},
-                                      .x = at.x,
-                                      .y = at.y,
-                                      .width = MapBannerWidth,
-                                      .height = MapBannerHeight,
-                                      .u = 0.0f,
-                                      .v = 0.0f,
-                                      .du = MapBannerDu,
-                                      .dv = MapBannerDv,
-                                      .scaleSize = false,
-                                      .scalePosition = false,
-                                      .alpha = 0.0f});
+    Ui::WindowDrawing::OrderedQuad(sprites, Render::OriginalQuad{.slot = Render::TextureSlot{MapBannerSlot},
+                                                                 .x = at.x,
+                                                                 .y = at.y,
+                                                                 .width = MapBannerWidth,
+                                                                 .height = MapBannerHeight,
+                                                                 .u = 0.0f,
+                                                                 .v = 0.0f,
+                                                                 .du = MapBannerDu,
+                                                                 .dv = MapBannerDv,
+                                                                 .scaleSize = false,
+                                                                 .scalePosition = false,
+                                                                 .alpha = 0.0f});
     sprites.SetColor(White);
     sprites.SetBlend(BlendMode::Opaque);
 }
@@ -914,10 +915,14 @@ Core::Expected<void, std::string> DrawTheEventObject(Frame& frame)
         frame.context.hud.textColors =
             Render::Text::TextColors{.text = EventCountdownTextColor, .background = EventCountdownBackground};
         const Ui::HudCanvasScope left(frame.context, Canvas::Left);
+        const Ui::WindowDrawing::SpikeScope spike(frame.context.sprites, "event-countdown",
+                                                  Ui::SpikeEventCountdownLayer, 0, 0, true);
         DrawHudText(frame, EventCountdownLeft, EventCountdownTop, *countdown.Value(), false);
     }
     // Method +4: Blood Castle's (0x40c2d0), Chaos Castle's (0x405090) and Devil Square's (0x40bdb0), a ret. The 9B
     // writes the fields (CL9 milestone 11).
+    const Ui::WindowDrawing::SpikeScope spike(frame.context.sprites, "castle-points", Ui::SpikeCastlePointsLayer, 0, 0,
+                                              true);
     return Events::DrawTheCastleTimeAndPoints(frame.context, event, frame.states.events);
 }
 
@@ -1267,10 +1272,11 @@ Core::Expected<void, std::string> DrawTheSkillDelay(Frame& frame, std::uint32_t 
     sprites.SetColor(Color{1.0f, 0.5f, 0.5f, 0.5f});
     const float fill =
         F32(static_cast<double>(delay) / static_cast<double>(total) * static_cast<double>(static_cast<float>(height)));
-    sprites.ColorQuad(static_cast<float>(x),
-                      F32(static_cast<double>(static_cast<float>(y)) + static_cast<double>(static_cast<float>(height)) -
-                          static_cast<double>(fill)),
-                      static_cast<float>(width), fill);
+    Ui::WindowDrawing::OrderedColorQuad(sprites, static_cast<float>(x),
+                                        F32(static_cast<double>(static_cast<float>(y)) +
+                                            static_cast<double>(static_cast<float>(height)) -
+                                            static_cast<double>(fill)),
+                                        static_cast<float>(width), fill);
     sprites.SetBlend(BlendMode::Opaque);
     return {};
 }
@@ -1857,9 +1863,12 @@ Core::Expected<void, std::string> DrawTheStatusIndicators(Frame& frame)
         DrawTheSands(frame);
     }
     // 2. 0x5a7640..0x5a7cbd: the war and Battle Soccer scoreboards, centered on the world.
-    if (auto war = Guild::DrawTheWarScore(context, frame.panels, states.guild, states.events.battleScores);
-        !war.HasValue())
-        return war;
+    {
+        const Ui::WindowDrawing::SpikeScope spike(context.sprites, "war-score", Ui::SpikeWarScoreLayer, 0, 0, true);
+        if (auto war = Guild::DrawTheWarScore(context, frame.panels, states.guild, states.events.battleScores);
+            !war.HasValue())
+            return war;
+    }
     // 3. 0x5a89b0: the party's bars, on the world's right edge.
     {
         const Ui::HudCanvasScope right(context, Canvas::Right);
@@ -1871,6 +1880,8 @@ Core::Expected<void, std::string> DrawTheStatusIndicators(Frame& frame)
     // 4. 0x5a6fc0: who holds the switches, from the left edge.
     {
         const Ui::HudCanvasScope left(context, Canvas::Left);
+        const Ui::WindowDrawing::SpikeScope spike(context.sprites, "switch-holders", Ui::SpikeSwitchHoldersLayer, 0, 0,
+                                                  true);
         if (auto holders = DrawTheSwitchHolders(frame); !holders.HasValue())
             return holders;
     }
@@ -1884,6 +1895,7 @@ Core::Expected<void, std::string> DrawTheStatusIndicators(Frame& frame)
     }
     // 6. 0x42a660, from the left edge.
     const Ui::HudCanvasScope left(context, Canvas::Left);
+    const Ui::WindowDrawing::SpikeScope spike(context.sprites, "status-icons", Ui::SpikeStatusIconsLayer, 0, 0, true);
     return DrawTheStatusIcons(frame);
 }
 
@@ -1907,7 +1919,10 @@ Core::Expected<void, std::string> DrawTheHeroWarnings(Frame& frame)
             return durability;
     }
     // 10. The macro, centered on the world.
-    DrawTheMacroTime(frame);
+    {
+        const Ui::WindowDrawing::SpikeScope spike(context.sprites, "macro-time", Ui::SpikeMacroTimeLayer, 0, 0, true);
+        DrawTheMacroTime(frame);
+    }
     // 11.
     context.sprites.SetColor(White);
     return DrawTheEventObject(frame);
@@ -1959,10 +1974,15 @@ Core::Expected<void, std::string> DrawTheDuelSlidesClockAndLog(Frame& frame)
     Kernel::WorldState& world = context.world;
     Kernel::HudState& hud = context.hud;
     // 14. 0x5a6cc0: the duel score, with 0x78abad8, which the AA turns on (CL9 milestone 7).
-    Social::DrawTheDuelScore(context, frame.panels);
+    {
+        const Ui::WindowDrawing::SpikeScope spike(context.sprites, "duel-score", Ui::SpikeDuelScoreLayer, 0, 0, true);
+        Social::DrawTheDuelScore(context, frame.panels);
+    }
     // 15. 0x46b090: the Slide.bmd banner ([0x5763528]), over the bar, as wide as it.
     std::optional<Ui::HudCanvasScope> canvas;
     canvas.emplace(context, Canvas::Center);
+    std::optional<Ui::WindowDrawing::SpikeScope> spike;
+    spike.emplace(context.sprites, "slides", Ui::SpikeSlidesLayer, 0, 0, true);
     if (auto slides = Ui::SpikeStill()
                           ? Core::Expected<void, std::string>{}
                           : Ui::DrawTheSlides(hud.slides, Ui::SlideDrawContext{.sprites = context.sprites,
@@ -1976,8 +1996,11 @@ Core::Expected<void, std::string> DrawTheDuelSlidesClockAndLog(Frame& frame)
         !slides.HasValue())
         return slides;
     // 16. 0x413ca0.
+    spike.reset();
     canvas.reset();
+    spike.emplace(context.sprites, "battle-clock", Ui::SpikeBattleClockLayer, 0, 0, true);
     CastleSiege::DrawTheBattleClock(context, states.castle);
+    spike.reset();
     // 17. [[0x576350c]] + 0x14: the chat log (0x479080), on the left edge.
     canvas.emplace(context, Canvas::Left);
     Chat::DrawTheChatLog(states.chat.log, hud.chatFrame, world.GameUi().chatModes,
@@ -1999,6 +2022,8 @@ Core::Expected<void, std::string> DrawTheDuelSlidesClockAndLog(Frame& frame)
 Core::Expected<void, std::string> DrawTheSiegePanel(Frame& frame)
 {
     const Ui::HudCanvasScope right(frame.context, Canvas::Right);
+    const Ui::WindowDrawing::SpikeScope spike(frame.context.sprites, "siege-panel", Ui::SpikeSiegePanelLayer, 0, 0,
+                                              true);
     return CastleSiege::DrawTheBattlePanel(frame.context, frame.states.castle);
 }
 } // namespace
@@ -2041,13 +2066,19 @@ Core::Expected<void, std::string> DrawTheHud(Ui::GameHudContext& context, const 
     // 19. 0x65dd70: the banner with the map's name ([0x5763534]). Spike: not in the still captures, where its fade
     // depends on when the picture is taken.
     if (!Ui::SpikeStill())
+    {
+        const Ui::WindowDrawing::SpikeScope spike(context.sprites, "map-banner", Ui::SpikeMapBannerLayer, 0, 0, true);
         DrawTheMapBanner(frame);
+    }
     // 20. 0x5a9290.
     DrawTheBottomBar(frame);
     // 21. 0x4365c0: the Crywolf interface (Events/Crywolf/CrywolfInterfaceDrawing), which always starts with
     // 0x620a00(1); the trace shows it before the experience.
-    if (auto crywolf = Events::Crywolf::DrawTheCrywolfInterface(context); !crywolf.HasValue())
-        return crywolf;
+    {
+        const Ui::WindowDrawing::SpikeScope spike(context.sprites, "crywolf", Ui::SpikeCrywolfLayer, 0, 0, true);
+        if (auto crywolf = Events::Crywolf::DrawTheCrywolfInterface(context); !crywolf.HasValue())
+            return crywolf;
+    }
     // 22. 0x5aa9a0.
     DrawTheChatInput(frame);
     // 23. and 24. 0x5abcd0 and 0x5a8cc0.
@@ -2056,12 +2087,20 @@ Core::Expected<void, std::string> DrawTheHud(Ui::GameHudContext& context, const 
     if (auto ag = DrawTheAg(frame); !ag.HasValue())
         return ag;
     // 25. 0x652c90.
-    if (auto siege = CastleSiege::DrawTheBattleSkill(context, states.castle, Tooltips::DrawTheSkillTooltip);
-        !siege.HasValue())
-        return siege;
+    {
+        const Ui::WindowDrawing::SpikeScope spike(context.sprites, "battle-skill", Ui::SpikeBattleSkillLayer, 0, 0,
+                                                  true);
+        if (auto siege = CastleSiege::DrawTheBattleSkill(context, states.castle, Tooltips::DrawTheSkillTooltip);
+            !siege.HasValue())
+            return siege;
+    }
     // 26. 0x436240: the text color and the window of the Crywolf contract (Events/Crywolf/CrywolfInterfaceDrawing).
-    if (auto contract = Events::Crywolf::DrawTheCrywolfContract(context); !contract.HasValue())
-        return contract;
+    {
+        const Ui::WindowDrawing::SpikeScope spike(context.sprites, "crywolf-contract", Ui::SpikeCrywolfContractLayer, 0,
+                                                  0, true);
+        if (auto contract = Events::Crywolf::DrawTheCrywolfContract(context); !contract.HasValue())
+            return contract;
+    }
     // 27. and 28. 0x5ac120 and 0x5f7840.
     if (auto ui3D = DrawTheUi3D(frame); !ui3D.HasValue())
         return ui3D;
@@ -2113,10 +2152,17 @@ Core::Expected<void, std::string> DrawTheOverlays(Ui::GameHudContext& context, c
 
 namespace
 {
+// MuRet: the width and the x around the mouse times Ui::CursorWidthScale, so the cursors stay square on a wide screen.
+double CursorWidth(const Ui::GameHudContext& context)
+{
+    return static_cast<double>(Ui::CursorWidthScale(context.sprites.Screen()));
+}
+
 void DrawTheCursor(Ui::GameHudContext& context, std::uint16_t slot)
 {
-    Quad(context.sprites, slot, F32(static_cast<double>(context.mouse.x) - 2.0),
-         F32(static_cast<double>(context.mouse.y) - 2.0), 24.0f, 24.0f, 0.0f, 0.0f, 1.0f, 1.0f);
+    const double wide = CursorWidth(context);
+    Quad(context.sprites, slot, F32(static_cast<double>(context.mouse.x) - 2.0 * wide),
+         F32(static_cast<double>(context.mouse.y) - 2.0), F32(24.0 * wide), 24.0f, 0.0f, 0.0f, 1.0f, 1.0f);
 }
 
 Core::Expected<std::uint16_t, std::string> TheObjectCursor(Kernel::WorldState& world, std::int32_t target)
@@ -2148,12 +2194,15 @@ Core::Expected<std::uint16_t, std::string> TheChosenCursor(Ui::GameHudContext& c
 void DrawTheTurningRepairCursor(Ui::GameHudContext& context)
 {
     const double turn = Math::RoundedSin(static_cast<double>(context.worldClock) * static_cast<double>(0.02f));
+    const double wide = CursorWidth(context);
     if (turn <= 0.0)
-        context.sprites.RotatedQuad(Render::TextureSlot{7}, F32(static_cast<double>(context.mouse.x) + 5.0),
-                                    F32(static_cast<double>(context.mouse.y) + 18.0), 24.0f, 24.0f, 45.0f);
+        Ui::WindowDrawing::OrderedRotatedQuad(
+            context.sprites, Render::TextureSlot{7}, F32(static_cast<double>(context.mouse.x) + 5.0 * wide),
+            F32(static_cast<double>(context.mouse.y) + 18.0), F32(24.0 * wide), 24.0f, 45.0f);
     else
-        context.sprites.RotatedQuad(Render::TextureSlot{7}, F32(static_cast<double>(context.mouse.x) + 10.0),
-                                    F32(static_cast<double>(context.mouse.y) + 10.0), 24.0f, 24.0f, 0.0f);
+        Ui::WindowDrawing::OrderedRotatedQuad(
+            context.sprites, Render::TextureSlot{7}, F32(static_cast<double>(context.mouse.x) + 10.0 * wide),
+            F32(static_cast<double>(context.mouse.y) + 10.0), F32(24.0 * wide), 24.0f, 0.0f);
 }
 
 // Without a dialog or a picked item, NPC or object: the chosen one's, the commands', the repair's or the plain cursor.
@@ -2213,8 +2262,9 @@ Core::Expected<void, std::string> DrawTheGameCursor(Ui::GameHudContext& context,
     }
     if (targets[1] != -1)
     {
-        Quad(sprites, 6, F32(static_cast<double>(context.mouse.x) - 2.0),
-             F32(static_cast<double>(context.mouse.y) - 2.0), 24.0f, 24.0f, u, v, 0.5f, 0.5f);
+        const double wide = CursorWidth(context);
+        Quad(sprites, 6, F32(static_cast<double>(context.mouse.x) - 2.0 * wide),
+             F32(static_cast<double>(context.mouse.y) - 2.0), F32(24.0 * wide), 24.0f, u, v, 0.5f, 0.5f);
         return {};
     }
     if (targets[3] != -1)

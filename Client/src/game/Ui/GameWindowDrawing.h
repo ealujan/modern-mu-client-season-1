@@ -53,6 +53,8 @@ void ColorQuad(Render::SpriteBatch& sprites, float x, float y, float width, floa
 // Spike: in an ordered window (SpikeScope's `ordered`) the quad, the box or the text becomes one of its pieces;
 // anywhere else the port draws it, so the old windows' unnamed pieces stay ported in the other recorded windows.
 void OrderedQuad(Render::SpriteBatch& sprites, const Render::OriginalQuad& quad);
+void OrderedRotatedQuad(Render::SpriteBatch& sprites, Render::TextureSlot slot, float x, float y, float width,
+                        float height, float degrees);
 void OrderedColorQuad(Render::SpriteBatch& sprites, float x, float y, float width, float height);
 [[nodiscard]] bool RecordTheOrderedText(Render::SpriteBatch& sprites, Render::Text::FontKind font,
                                         const Render::Text::TextColors& colors, std::int32_t x, std::int32_t y,
