@@ -235,6 +235,11 @@ void MuText::OnRender()
         if (std::sscanf(inColumns.c_str(), "%d %d", &first, &count) == 2)
             drawn = cache.DrawColumns(m_batch, x, y, content, style, first, count);
     }
+    else if (!GetAttribute<Rml::String>("clip-left", "").empty())
+    {
+        // A text cut at the left edge (Ui::SpikeClippedAtLeft) as ITextDrawer::DrawClippedAtLeft draws it.
+        drawn = cache.DrawClippedAtLeft(m_batch, x, y, content, style);
+    }
     else if (const Rml::String boxed = GetAttribute<Rml::String>("boxed", ""); !boxed.empty())
     {
         // A bubble's line (Ui::SpikeBoxed) as ITextDrawer::DrawBoxed draws it: "x y width rows prefixColumns

@@ -458,6 +458,8 @@ struct PieceView
     Rml::String clip;
     // An EDIT's text drawn by its columns at pixels (Ui::SpikeAtPixels): "x y first columns", or empty.
     Rml::String pixels;
+    // A text cut at the left edge (Ui::SpikeClippedAtLeft): "1", or empty.
+    Rml::String clipLeft;
     // A bubble's line (Ui::SpikeBoxed): "x y width rows prefixColumns prefixColor clampY", or empty.
     Rml::String boxed;
     // A text drawn by its columns (Ui::SpikeColumns): "first columns", or empty.
@@ -595,6 +597,7 @@ void Fill(WindowView& view, const Ui::SpikeWindow& window, std::span<const std::
             out.columns = line.placement == Ui::SpikeColumns
                               ? std::to_string(line.first) + " " + std::to_string(line.box)
                               : Rml::String();
+            out.clipLeft = line.placement == Ui::SpikeClippedAtLeft ? Rml::String("1") : Rml::String();
             if (line.placement == Ui::SpikeAtPixels || line.placement == Ui::SpikeBoxed)
             {
                 out.left = "0dp";
@@ -1251,6 +1254,7 @@ struct RmlSpike::Impl
             piece.RegisterMember("box", &PieceView::box);
             piece.RegisterMember("clip", &PieceView::clip);
             piece.RegisterMember("pixels", &PieceView::pixels);
+            piece.RegisterMember("clip_left", &PieceView::clipLeft);
             piece.RegisterMember("boxed", &PieceView::boxed);
             piece.RegisterMember("columns", &PieceView::columns);
         }

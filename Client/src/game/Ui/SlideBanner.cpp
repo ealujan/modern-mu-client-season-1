@@ -1,4 +1,5 @@
 #include "Ui/SlideBanner.h"
+#include "Ui/GameWindowDrawing.h"
 
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
@@ -276,10 +277,11 @@ void DrawTheStrip(const SlideQueue& queue, Render::SpriteBatch& sprites)
     sprites.SetBlend(Render::BlendMode::Alpha);
     const float width = BandWidth(sprites);
     sprites.SetColor(Black(Faded(Opacity(queue))));
-    sprites.ColorQuad(0.0f, static_cast<float>(queue.y - 3), width, 1.0f);
-    sprites.ColorQuad(0.0f, static_cast<float>(queue.lineHeight + 2 + queue.y), width, 1.0f);
+    WindowDrawing::OrderedColorQuad(sprites, 0.0f, static_cast<float>(queue.y - 3), width, 1.0f);
+    WindowDrawing::OrderedColorQuad(sprites, 0.0f, static_cast<float>(queue.lineHeight + 2 + queue.y), width, 1.0f);
     sprites.SetColor(Black(std::max(Opacity(queue) - BandFade, 0)));
-    sprites.ColorQuad(0.0f, static_cast<float>(queue.y - 2), width, static_cast<float>(queue.lineHeight + 4));
+    WindowDrawing::OrderedColorQuad(sprites, 0.0f, static_cast<float>(queue.y - 2), width,
+                                    static_cast<float>(queue.lineHeight + 4));
     // 0x459ec0: glColor4f(1, 1, 1, 1) and GL_TEXTURE_2D.
     sprites.SetColor(Render::Color{});
     sprites.EnableTexture();
@@ -329,8 +331,9 @@ Core::Expected<void, std::string> DrawTheQueue(SlideBanner& banner, SlideQueue& 
     context.textColors = TheTextColors(banner, queue);
     // 0x46a816..0x46a82b: 0x5542f0(_ftol(x + scroll), y, text, 0, 6, 0).
     const auto x = static_cast<std::int32_t>(static_cast<double>(queue.x) + static_cast<double>(queue.scroll));
-    context.text.DrawClippedAtLeft(x, queue.y, queue.text,
-                                   Render::Text::TextStyle{.font = queue.font, .colors = context.textColors});
+    const Render::Text::TextStyle style{.font = queue.font, .colors = context.textColors};
+    if (!WindowDrawing::RecordTheOrderedClippedAtLeft(sprites, style, x, queue.y, queue.text))
+        context.text.DrawClippedAtLeft(x, queue.y, queue.text, style);
     sprites.SetBlend(Render::BlendMode::Opaque);
     Scroll(queue, context, time);
     ++banner.drawn;

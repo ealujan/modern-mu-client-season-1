@@ -163,6 +163,8 @@ inline constexpr std::uint8_t SpikeAtPixels = 5;
 inline constexpr std::uint8_t SpikeBoxed = 6;
 // A text as ITextDrawer::DrawColumns draws it: from (x, y), `box` columns from column `first` (below 0, background).
 inline constexpr std::uint8_t SpikeColumns = 7;
+// A text as ITextDrawer::DrawClippedAtLeft draws it: from (x, y), what falls left of 0 cut off (the slides' strip).
+inline constexpr std::uint8_t SpikeClippedAtLeft = 8;
 
 // The character window (0x5ee2e0) as its ported drawing computes it (GameCharacterHud.cpp), for the RmlUi window at its
 // point of the 2D (marker SpikeCharacterLayer). Filled each frame the switch "character" is on and the window is open.

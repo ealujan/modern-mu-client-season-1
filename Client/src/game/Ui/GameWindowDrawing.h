@@ -56,6 +56,9 @@ void OrderedQuad(Render::SpriteBatch& sprites, const Render::OriginalQuad& quad)
 void OrderedRotatedQuad(Render::SpriteBatch& sprites, Render::TextureSlot slot, float x, float y, float width,
                         float height, float degrees);
 void OrderedColorQuad(Render::SpriteBatch& sprites, float x, float y, float width, float height);
+// A text as ITextDrawer::DrawClippedAtLeft draws it (x below 0 cuts its first columns off).
+[[nodiscard]] bool RecordTheOrderedClippedAtLeft(Render::SpriteBatch& sprites, const Render::Text::TextStyle& style,
+                                                 std::int32_t x, std::int32_t y, std::string_view text);
 [[nodiscard]] bool RecordTheOrderedText(Render::SpriteBatch& sprites, Render::Text::FontKind font,
                                         const Render::Text::TextColors& colors, std::int32_t x, std::int32_t y,
                                         std::string_view text);
