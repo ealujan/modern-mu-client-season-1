@@ -42,19 +42,24 @@ Core::Expected<std::unique_ptr<Text::IGlyphRasterizer>, std::string> FakeFonts(c
     return std::unique_ptr<Text::IGlyphRasterizer>(std::make_unique<Tests::FakeGlyphRasterizer>(1, 1));
 }
 
+// The driver SDL picks for the platform, as the client's Auto does (D3D12 on Windows), with SDL's validation on.
+GpuDeviceOptions ValidatedPlatformDriver()
+{
+    GpuDeviceOptions options;
+    options.validation = true;
+    return options;
+}
+
 class GpuBackendTest : public Tests::GpuWindowTest
 {
 protected:
     // Null after skipping or failing the test, as OpenDevice.
-    [[nodiscard]] std::unique_ptr<GpuBackend> OpenBackend()
+    [[nodiscard]] std::unique_ptr<GpuBackend> OpenBackend(const GpuDeviceOptions& options = ValidatedPlatformDriver())
     {
         if (!m_window.has_value())
         {
             return nullptr;
         }
-        GpuDeviceOptions options;
-        options.driver = GpuDriver::Vulkan;
-        options.validation = true;
         auto backend =
             GpuBackend::Create(m_window->Handle(), options, [] { return Core::PixelSize{Side, Side}; }, m_clock, m_log);
         if (!backend.HasValue())
@@ -72,7 +77,11 @@ protected:
 
 TEST_F(GpuBackendTest, DescribesTheDriver)
 {
-    const auto backend = OpenBackend();
+    // Vulkan by name, without validation: on Windows its validation layer only comes with the Vulkan SDK.
+    GpuDeviceOptions options;
+    options.driver = GpuDriver::Vulkan;
+    options.validation = false;
+    const auto backend = OpenBackend(options);
     if (backend == nullptr)
     {
         return;
