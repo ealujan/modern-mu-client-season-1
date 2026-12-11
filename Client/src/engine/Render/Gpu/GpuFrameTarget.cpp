@@ -278,19 +278,22 @@ struct GpuFrameTarget::PassState
 Core::Expected<std::unique_ptr<GpuFrameTarget>, std::string>
 GpuFrameTarget::Create(GpuDevice& device, GpuTextureTable& textures, Frame::RasterizerFactory fonts,
                        std::function<Core::PixelSize()> screen, Core::IClock& clock, Core::Log& log,
-                       std::size_t largestPaletteBytes)
+                       const GpuSkinningOptions& skinning)
 {
     const SDL_GPUTextureFormat depthFormat = DepthFormatOf(device);
-    auto pipelines = GpuPipelines::Create(device, ColorFormat, depthFormat);
+    auto pipelines = GpuPipelines::Create(device, ColorFormat, depthFormat, skinning.makers);
     if (!pipelines.HasValue())
     {
         return Core::Unexpected(pipelines.Error());
     }
+    if (!pipelines.Value().CanSkin())
+        log.Warning("SDL GPU dibuja los modelos animados expandidos en la CPU: {}",
+                    pipelines.Value().SkinnedShaderError());
     const Core::PixelSize first = screen();
     // The constructor is private: make_unique cannot reach it.
     std::unique_ptr<GpuFrameTarget> target(new GpuFrameTarget(device, textures, std::move(pipelines).Value(),
                                                               depthFormat, std::move(screen), clock, log,
-                                                              largestPaletteBytes));
+                                                              skinning.largestPaletteBytes));
     auto text = Frame::SceneText::Create(textures, target->m_sprites, std::move(fonts), first, log);
     if (!text.HasValue())
     {
@@ -397,16 +400,20 @@ void GpuFrameTarget::FlushSprites()
     m_sprites.Restart();
 }
 
+// Without the skinned shader, which Create logged, every flush expands its skinned draws.
 const ModelBatch& GpuFrameTarget::ModelsToDraw()
 {
     if (m_models.SkinnedDrawCount() == 0)
         return m_models;
-    auto prepared = PrepareSkinning();
-    if (prepared.HasValue())
-        return m_models;
-    if (!std::exchange(m_expandedOnTheCpu, true))
-        m_log.Warning("los modelos animados que no entran en la GPU se dibujan expandidos en la CPU: {}",
-                      prepared.Error());
+    if (m_pipelines.CanSkin())
+    {
+        auto prepared = PrepareSkinning();
+        if (prepared.HasValue())
+            return m_models;
+        if (!std::exchange(m_expandedOnTheCpu, true))
+            m_log.Warning("los modelos animados que la GPU no puede dibujar se dibujan expandidos en la CPU: {}",
+                          prepared.Error());
+    }
     ExpandSkinnedDraws(m_models, m_expandedModels);
     return m_expandedModels;
 }
@@ -414,10 +421,26 @@ const ModelBatch& GpuFrameTarget::ModelsToDraw()
 // A bone's three palette rows take the bytes of its Math::BoneTransform (GpuFrameQueue.cpp).
 Core::Expected<void, std::string> GpuFrameTarget::PrepareSkinning()
 {
+    if (auto made = MakeSkinnedPipelines(); !made.HasValue())
+        return made;
     const std::size_t paletteBytes = m_queue.PaletteRowBytes().size() + m_models.PaletteBones().size_bytes();
     if (auto reserved = m_paletteRows.Reserve(paletteBytes); !reserved.HasValue())
         return reserved;
     return m_skinnedMeshes.Prepare(m_models, m_frame);
+}
+
+// Made at the flush, so that a pipeline SDL cannot make sends the flush to the expansion; at Present its draws would be
+// lost. A later flush finds them in GpuPipelines.
+Core::Expected<void, std::string> GpuFrameTarget::MakeSkinnedPipelines()
+{
+    for (const ModelDrawCommand& command : m_models.Commands())
+    {
+        if (!command.skinned.has_value())
+            continue;
+        if (auto pipeline = m_pipelines.SkinnedModel(PipelineKeyOf(command)); !pipeline.HasValue())
+            return Core::Unexpected(pipeline.Error());
+    }
+    return {};
 }
 
 void GpuFrameTarget::FlushModels()
