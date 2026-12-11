@@ -8,7 +8,8 @@
 // ("abrir baul", "abrir tienda", "abrir caos", "abrir entrenador", "abrir evento", "abrir evento2", "abrir sangre",
 // "abrir asedio", "abrir asedio2", "abrir mision", "abrir mision2", "abrir caballo", "abrir gremio",
 // "abrir fichas" (to "abrir fichas4"), "aviso", "abrir inscripcion", "abrir caza" (to "abrir caza4"), "abrir arma",
-// "abrir arma2", "abrir puerta", "pedir grupo", "pedir comercio", "en grupo", "chat en ventana"); "soy maestro" makes
+// "abrir arma2", "abrir puerta", "pedir grupo", "pedir comercio", "en grupo", "chat en ventana", "con amigos", "abrir
+// carta", "abrir chat"); "soy maestro" makes
 // the hero the master of a guild "MuRet" (and its member list answers the guild window).
 #include "Core/Expected.h"
 #include "Crypto/CryptoError.h"
@@ -845,6 +846,80 @@ private:
             // 0's state, which opens the quest NPC's dialog: 3 asks for the zen, 1 for the items.
             SendClear(Bytes({0xC1, 0x05, 0xA0, 0x01, 0xFF}));
             SendClear(Bytes({0xC1, 0x05, 0xA1, 0x00, text == "abrir mision" ? 0xFF : 0xFD}));
+        }
+        else if (text == "con amigos")
+        {
+            // C0 (0x4dc010), C2: 2 letters of 50, three friends with their name (10) and place (server 0, offline
+            // 0xff, server 3); then two letters in the list, C6 (0x4dc9e0): index, sender (6), date (0x10), time
+            // (0x1b), subject (0x2e) and type (0x4e: 0 new, 1 read).
+            const auto put = [](std::vector<std::byte>& out, std::size_t at, std::string_view name)
+            {
+                for (std::size_t index = 0; index < name.size(); ++index)
+                    out[at + index] = static_cast<std::byte>(name[index]);
+            };
+            constexpr std::array<std::pair<std::string_view, int>, 3> Friends{
+                {{"Guerrera", 0x00}, {"Mago", 0xFF}, {"Elfa", 0x03}}};
+            std::vector<std::byte> friends =
+                Bytes({0xC2, 0x00, 0x00, 0xC0, 0x02, 0x32, static_cast<int>(Friends.size())});
+            for (const auto& [name, place] : Friends)
+            {
+                const std::size_t at = friends.size();
+                friends.resize(at + 11);
+                put(friends, at, name);
+                friends[at + 10] = static_cast<std::byte>(place);
+            }
+            friends[1] = static_cast<std::byte>(friends.size() >> 8);
+            friends[2] = static_cast<std::byte>(friends.size() & 0xFF);
+            SendClear(std::move(friends));
+            const auto letter = [&](std::uint32_t index, std::string_view from, std::string_view subject, int type)
+            {
+                std::vector<std::byte> row = Bytes({0xC1, 0x4F, 0xC6, 0x00});
+                row.resize(0x4F);
+                PutU16(row, 4, index);
+                put(row, 6, from);
+                put(row, 0x10, "2026-12-10");
+                put(row, 0x1B, "21:30:00");
+                put(row, 0x2E, subject);
+                row[0x4E] = static_cast<std::byte>(type);
+                SendClear(std::move(row));
+            };
+            letter(1, "Guerrera", "Vamos a Devias", 0);
+            letter(2, "Elfa", "Gracias por la ayuda", 1);
+        }
+        else if (text == "abrir chat")
+        {
+            // CA (0x4dce10): the chat with "Guerrera" is open, room 1 at 127.0.0.1 (the lab has no chat server, so
+            // its connection fails and the window stays empty), ticket 0, type 0 and result 1.
+            std::vector<std::byte> answer = Bytes({0xC1, 0x24, 0xCA});
+            answer.resize(0x24);
+            const std::string_view address = "127.0.0.1";
+            for (std::size_t at = 0; at < address.size(); ++at)
+                answer[3 + at] = static_cast<std::byte>(address[at]);
+            PutU16(answer, 0x12, 1);
+            const std::string_view name = "Guerrera";
+            for (std::size_t at = 0; at < name.size(); ++at)
+                answer[0x19 + at] = static_cast<std::byte>(name[at]);
+            answer[0x23] = std::byte{0x01};
+            SendClear(std::move(answer));
+        }
+        else if (text == "abrir carta")
+        {
+            // C7 (0x4dcb70), C2: letter 1 from a Dark Knight (class 0x20, no gear, angle 0x10) with two lines.
+            const std::string_view body = "Hola! Nos vemos en Devias a las 22.\nTrae pociones.";
+            std::vector<std::byte> read = Bytes({0xC2, 0x00, 0x00, 0xC7});
+            read.resize(0x1C + body.size());
+            PutU16(read, 4, 1);
+            PutU16(read, 6, static_cast<std::uint32_t>(body.size()));
+            read[8] = std::byte{0x20};
+            for (std::size_t at = 9; at < 0x1A; ++at)
+                read[at] = std::byte{0xFF};
+            read[0x1A] = std::byte{0x10};
+            read[0x1B] = std::byte{0x00};
+            for (std::size_t at = 0; at < body.size(); ++at)
+                read[0x1C + at] = static_cast<std::byte>(body[at]);
+            read[1] = static_cast<std::byte>(read.size() >> 8);
+            read[2] = static_cast<std::byte>(read.size() & 0xFF);
+            SendClear(std::move(read));
         }
         else if (text == "abrir comercio")
         {

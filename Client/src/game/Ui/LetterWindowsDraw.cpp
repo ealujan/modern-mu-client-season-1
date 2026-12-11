@@ -10,6 +10,7 @@
 #include "Render/Frame/ITextDrawer.h"
 #include "Ui/ChatLog.h"
 #include "Ui/FriendWindowsDraw.h"
+#include "Ui/GameWindowDrawing.h"
 #include "Ui/LetterModel.h"
 #include "Ui/LetterWindows.h"
 #include "Ui/OldControls.h"
@@ -256,10 +257,11 @@ void DrawTheChatLines(const Ui::OldWindowDrawContext& context, Ui::OldChatPart& 
 void DrawTheListSeparator(Render::SpriteBatch& sprites, float x, float y, float height)
 {
     SetThePalette(sprites, LineIndex, 1.0f);
-    sprites.ColorQuad(x, y, 1.0f, height);
-    sprites.ColorQuad(F32(static_cast<double>(x) + SeparatorFarEdge), y, 1.0f, height);
+    Ui::WindowDrawing::OrderedColorQuad(sprites, x, y, 1.0f, height);
+    Ui::WindowDrawing::OrderedColorQuad(sprites, F32(static_cast<double>(x) + SeparatorFarEdge), y, 1.0f, height);
     SetThePalette(sprites, EdgeIndex, 1.0f);
-    sprites.ColorQuad(F32(static_cast<double>(x) + SeparatorMiddleX), y, SeparatorMiddleWidth, height);
+    Ui::WindowDrawing::OrderedColorQuad(sprites, F32(static_cast<double>(x) + SeparatorMiddleX), y,
+                                        SeparatorMiddleWidth, height);
 }
 
 // The line `fromRight` from the inner area's right edge: FILD of x + w − fromRight and of y, and h − 16 in float.
@@ -348,9 +350,9 @@ Core::Expected<void, std::string> DrawTheChatRowsOfTheList(Ui::OldWindowManager&
         {
             sprites.SetBlend(Render::BlendMode::Alpha);
             SetThePalette(sprites, chosen ? ChosenChatIndex : WaitingChatIndex, list.blink);
-            sprites.ColorQuad(ToFloat(base.x + ChatBandX), F32(bottom - step * rows + ChatBandDrop),
-                              ToFloat(base.width - ChatBandCut),
-                              F32(static_cast<double>(list.rowHeight) + ChatBandExtra));
+            Ui::WindowDrawing::OrderedColorQuad(
+                sprites, ToFloat(base.x + ChatBandX), F32(bottom - step * rows + ChatBandDrop),
+                ToFloat(base.width - ChatBandCut), F32(static_cast<double>(list.rowHeight) + ChatBandExtra));
             WhiteWithTexture(sprites);
             color = Render::PackedColor{alpha << AlphaShift};
         }
@@ -382,8 +384,9 @@ void DrawRightAligned(const Ui::OldWindowDrawContext& context, std::int32_t x, s
     if (text.empty() && box == 0)
         return;
     const std::int32_t width = context.text.Measure(context.dcFont, text.empty() ? EmptyTextMeasure : text).width;
-    context.text.DrawColumns(x, y, text, Render::Text::TextStyle{.font = context.dcFont, .colors = context.textColors},
-                             width - box, box);
+    const Render::Text::TextStyle style{.font = context.dcFont, .colors = context.textColors};
+    if (!Ui::WindowDrawing::RecordTheOrderedTextColumns(context.sprites, style, x, y, text, width - box, box))
+        context.text.DrawColumns(x, y, text, style, width - box, box);
 }
 
 // 0x465770, the body list's vtable + 0x80 (0x464620, vtable 0x6b93d4): with the normal blend, the line (sprintf "%s",
@@ -449,9 +452,9 @@ Core::Expected<void, std::string> DrawTheChatWindow(Ui::OldWindowManager& manage
     const float left = ToFloat(Ui::Steps::ClientX(chat, 0));
     const float width = ToFloat(Ui::Steps::ClientWidth(chat));
     SetThePalette(sprites, LineIndex, 1.0f);
-    sprites.ColorQuad(left, FromTheBottom(chat, BottomLineRise), width, 1.0f);
+    Ui::WindowDrawing::OrderedColorQuad(sprites, left, FromTheBottom(chat, BottomLineRise), width, 1.0f);
     SetThePalette(sprites, BlackIndex, 1.0f);
-    sprites.ColorQuad(left, FromTheBottom(chat, BottomBarRise), width, BottomBarHeight);
+    Ui::WindowDrawing::OrderedColorQuad(sprites, left, FromTheBottom(chat, BottomBarRise), width, BottomBarHeight);
     WhiteWithTexture(sprites);
     DrawTheButton(context, part.inviteButton, view);
     Ui::OldEdit& edit = part.edit;
@@ -478,23 +481,27 @@ Core::Expected<void, std::string> DrawTheReadWindow(Ui::OldWindowManager& manage
     {
         const float toThePortrait = F32(static_cast<double>(width) - PortraitWidth);
         SetThePalette(sprites, LineIndex, 1.0f);
-        sprites.ColorQuad(ToFloat(Ui::Steps::ClientX(read, 0) + width - PortraitX), FromTheBottom(read, ButtonsBarRise),
-                          1.0f, PortraitLineHeight);
-        sprites.ColorQuad(left, FromTheBottom(read, ButtonsLineRise), toThePortrait, 1.0f);
+        Ui::WindowDrawing::OrderedColorQuad(sprites, ToFloat(Ui::Steps::ClientX(read, 0) + width - PortraitX),
+                                            FromTheBottom(read, ButtonsBarRise), 1.0f, PortraitLineHeight);
+        Ui::WindowDrawing::OrderedColorQuad(sprites, left, FromTheBottom(read, ButtonsLineRise), toThePortrait, 1.0f);
         SetThePalette(sprites, BlackIndex, 1.0f);
-        sprites.ColorQuad(left, FromTheBottom(read, ButtonsBarRise), toThePortrait, ButtonsBarHeight);
+        Ui::WindowDrawing::OrderedColorQuad(sprites, left, FromTheBottom(read, ButtonsBarRise), toThePortrait,
+                                            ButtonsBarHeight);
     }
     else
     {
         SetThePalette(sprites, LineIndex, 1.0f);
-        sprites.ColorQuad(left, FromTheBottom(read, ButtonsLineRise), ToFloat(width), 1.0f);
+        Ui::WindowDrawing::OrderedColorQuad(sprites, left, FromTheBottom(read, ButtonsLineRise), ToFloat(width), 1.0f);
         SetThePalette(sprites, BlackIndex, 1.0f);
-        sprites.ColorQuad(left, FromTheBottom(read, ButtonsBarRise), ToFloat(width), ButtonsBarHeight);
+        Ui::WindowDrawing::OrderedColorQuad(sprites, left, FromTheBottom(read, ButtonsBarRise), ToFloat(width),
+                                            ButtonsBarHeight);
     }
     SetThePalette(sprites, LineIndex, 1.0f);
-    sprites.ColorQuad(left, ToFloat(Ui::Steps::ClientY(read, HeaderLineY)), ToFloat(width), 1.0f);
+    Ui::WindowDrawing::OrderedColorQuad(sprites, left, ToFloat(Ui::Steps::ClientY(read, HeaderLineY)), ToFloat(width),
+                                        1.0f);
     SetThePalette(sprites, BlackIndex, 1.0f);
-    sprites.ColorQuad(left, ToFloat(Ui::Steps::ClientY(read, 0)), ToFloat(width), HeaderBarHeight);
+    Ui::WindowDrawing::OrderedColorQuad(sprites, left, ToFloat(Ui::Steps::ClientY(read, 0)), ToFloat(width),
+                                        HeaderBarHeight);
     WhiteWithTexture(sprites);
     // sprintf(1014, +0x780, +0x88b, +0x89b) with whatever colors there are: those of the body's last line.
     const LetterEntry& entry = letter.entry;
@@ -518,14 +525,15 @@ Core::Expected<void, std::string> DrawTheWriteWindow(Ui::OldWindowManager& manag
     const float left = ToFloat(Ui::Steps::ClientX(write, 0));
     const float width = ToFloat(Ui::Steps::ClientWidth(write));
     SetThePalette(sprites, BlackIndex, 1.0f);
-    sprites.ColorQuad(left, ToFloat(Ui::Steps::ClientY(write, 0)), width, WriteHeaderHeight);
+    Ui::WindowDrawing::OrderedColorQuad(sprites, left, ToFloat(Ui::Steps::ClientY(write, 0)), width, WriteHeaderHeight);
     SetThePalette(sprites, LineIndex, 1.0f);
-    sprites.ColorQuad(left, ToFloat(Ui::Steps::ClientY(write, WriteToLineY)), width, 1.0f);
-    sprites.ColorQuad(left, ToFloat(Ui::Steps::ClientY(write, WriteSubjectLineY)), width, 1.0f);
+    Ui::WindowDrawing::OrderedColorQuad(sprites, left, ToFloat(Ui::Steps::ClientY(write, WriteToLineY)), width, 1.0f);
+    Ui::WindowDrawing::OrderedColorQuad(sprites, left, ToFloat(Ui::Steps::ClientY(write, WriteSubjectLineY)), width,
+                                        1.0f);
     SetThePalette(sprites, BlackIndex, 1.0f);
-    sprites.ColorQuad(left, FromTheBottom(write, WriteBottomRise), width, WriteBottomHeight);
+    Ui::WindowDrawing::OrderedColorQuad(sprites, left, FromTheBottom(write, WriteBottomRise), width, WriteBottomHeight);
     SetThePalette(sprites, LineIndex, 1.0f);
-    sprites.ColorQuad(left, FromTheBottom(write, WriteBottomRise), width, 1.0f);
+    Ui::WindowDrawing::OrderedColorQuad(sprites, left, FromTheBottom(write, WriteBottomRise), width, 1.0f);
     WhiteWithTexture(sprites);
     // Only the text color (0x6c8e5c): the background stays whatever it is.
     context.textColors.text = WriteTextColor;
@@ -661,12 +669,12 @@ Core::Expected<void, std::string> DrawTheChatsInTheList(Ui::OldWindowManager& ma
     const float top = ToFloat(list.bottom - height);
     const float width = ToFloat(base.width);
     SetThePalette(sprites, ListBackIndex, list.blink);
-    sprites.ColorQuad(x, top, width, tall);
+    Ui::WindowDrawing::OrderedColorQuad(sprites, x, top, width, tall);
     SetThePalette(sprites, ListEdgeIndex, list.blink);
-    sprites.ColorQuad(x, top, width, 1.0f);
-    sprites.ColorQuad(x, top, 1.0f, tall);
-    sprites.ColorQuad(ToFloat(base.width + base.x - 1), top, 1.0f, tall);
-    sprites.ColorQuad(x, ToFloat(list.bottom), width, 1.0f);
+    Ui::WindowDrawing::OrderedColorQuad(sprites, x, top, width, 1.0f);
+    Ui::WindowDrawing::OrderedColorQuad(sprites, x, top, 1.0f, tall);
+    Ui::WindowDrawing::OrderedColorQuad(sprites, ToFloat(base.width + base.x - 1), top, 1.0f, tall);
+    Ui::WindowDrawing::OrderedColorQuad(sprites, x, ToFloat(list.bottom), width, 1.0f);
     WhiteWithTexture(sprites);
     return DrawTheChatRowsOfTheList(manager, window, context, view);
 }

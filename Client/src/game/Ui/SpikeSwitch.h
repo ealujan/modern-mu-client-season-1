@@ -276,6 +276,9 @@ inline constexpr std::uint8_t SpikeHealthBarsLayer = 38;
 inline constexpr std::uint8_t SpikeTooltipsLeftLayer = 39;
 inline constexpr std::uint8_t SpikeTooltipsCenterLayer = 40;
 inline constexpr std::uint8_t SpikeTooltipsRightLayer = 41;
+// The old windows: a letter's 3D portrait ends a layer, the windows after it go to the next of these four.
+inline constexpr std::uint8_t SpikeOldWindowsLayer = 42;
+inline constexpr std::uint8_t SpikeOldWindowsLayers = 4;
 
 [[nodiscard]] GAME_API SpikeWindow& SpikeWindowNow(std::uint8_t layer);
 // The window being recorded, or none; and the name the next recorded text or picture takes (Ui::SpikeName).

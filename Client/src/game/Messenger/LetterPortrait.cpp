@@ -34,6 +34,7 @@
 #include "Pets/DarkSpirit.h"
 #include "Actors/Drawing/GameCharacters.h"
 #include "Ui/GameHudContext.h"
+#include "Ui/GameWindowDrawing.h"
 #include "Tooltips/GameTooltips.h"
 #include "Pets/HelperTable.h"
 #include "Kernel/OwnCharacterRecord.h"
@@ -825,7 +826,8 @@ void DrawTheBlankPortrait(Render::SpriteBatch& sprites, const Ui::OldWindowBase&
     constexpr float LogoHeight = 62.0f;   // 0x42780000
     constexpr float LogoDv = 0.76171875f; // 0x3f430000
     sprites.SetColor(Render::Color{.red = 0.0f, .green = 0.0f, .blue = 0.0f, .alpha = 1.0f});
-    sprites.ColorQuad(static_cast<float>(base.x), static_cast<float>(base.y), BlankWidth, BlankHeight);
+    Ui::WindowDrawing::OrderedColorQuad(sprites, static_cast<float>(base.x), static_cast<float>(base.y), BlankWidth,
+                                        BlankHeight);
     Ui::OldDraw::WhiteWithTexture(sprites);
     Ui::OldDraw::Quad(sprites, LogoSlot, static_cast<float>(base.x + LogoX), static_cast<float>(base.y + LogoY),
                       LogoWidth, LogoHeight, 0.0f, 0.0f, 1.0f, LogoDv);

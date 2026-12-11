@@ -39,6 +39,7 @@
 #include "Session/SessionContexts.h"
 #include "Social/GameSocialDrawing.h"
 #include "Tooltips/GameTooltips.h"
+#include "Ui/GameWindowDrawing.h"
 #include "Ui/SpikeSwitch.h"
 #include "Ui/ChatInput.h"
 #include "Ui/GameCursor.h"
@@ -59,6 +60,7 @@
 #include <ratio>
 #include <span>
 #include <string>
+#include <utility>
 
 namespace Client::Scenes
 {
@@ -349,10 +351,40 @@ PortraitDrawer PortraitDrawerOf(const GameFrame& frame,
     };
 }
 
+// Spike: the old windows as ordered RmlUi layers. A letter's 3D portrait first draws the 2D under it, so the layer
+// ends there and the windows after it go to the next one; with no layer left, the port draws them.
+class OldWindowsSpike
+{
+public:
+    explicit OldWindowsSpike(Render::SpriteBatch& sprites) : m_sprites(sprites)
+    {
+        Open();
+    }
+
+    void Close()
+    {
+        m_scope.reset();
+    }
+
+    void Open()
+    {
+        if (m_next >= Ui::SpikeOldWindowsLayer + Ui::SpikeOldWindowsLayers)
+            return;
+        m_scope.emplace(m_sprites, "old-windows", m_next, 0, 0, true);
+        ++m_next;
+    }
+
+private:
+    Render::SpriteBatch& m_sprites;
+    std::uint8_t m_next = Ui::SpikeOldWindowsLayer;
+    std::optional<Ui::WindowDrawing::SpikeScope> m_scope;
+};
+
 StageResult DrawTheOldWindows(GameInterface& ui)
 {
     GameFrame& frame = ui.frame;
     Render::Frame::SceneCanvas& canvas = *frame.canvas;
+    OldWindowsSpike spike(canvas.sprites);
     // 0x637673: 0x490390, the old windows, and 0x637680: the window list, always.
     Ui::OldWindowManager& oldWindows = frame.context.world->OldWindows();
     const Ui::OldWindowDrawContext windowContext{.sprites = canvas.sprites,
@@ -369,6 +401,21 @@ StageResult DrawTheOldWindows(GameInterface& ui)
     const bool editFocused = frame.context.world->ChatInput().focus == Ui::ChatFocus::OldWindow;
     std::optional<std::string> portraitPoseFailure;
     std::optional<Messenger::LetterPortraitDraw> portraitDraw = LetterPortraitDrawOf(ui, portraitPoseFailure);
+    if (portraitDraw)
+    {
+        portraitDraw->flushSprites = [&spike, flush = std::move(portraitDraw->flushSprites)]
+        {
+            spike.Close();
+            if (flush)
+                flush();
+        };
+        portraitDraw->flushModels = [&spike, flush = std::move(portraitDraw->flushModels)]
+        {
+            if (flush)
+                flush();
+            spike.Open();
+        };
+    }
     const PortraitDrawer drawThePortrait = PortraitDrawerOf(frame, portraitDraw, portraitPoseFailure);
     const OldWindowState drawState{.ui = frame.context.world->GameUi(),
                                    .mouse = frame.context.world->Mouse(),

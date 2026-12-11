@@ -836,7 +836,7 @@ struct LayerSpec
     std::span<const std::string_view> values{};
 };
 
-constexpr std::array<LayerSpec, 41> Layers{{
+constexpr std::array<LayerSpec, 45> Layers{{
     {"bar-under", Piece::Bar, Render::Canvas::Center},
     {"bar-middle", Piece::Bar, Render::Canvas::Center},
     {"bar-over", Piece::Bar, Render::Canvas::Center},
@@ -878,7 +878,14 @@ constexpr std::array<LayerSpec, 41> Layers{{
     {"tooltips-left", Piece::Window, Render::Canvas::Left},
     {"tooltips-center", Piece::Window, Render::Canvas::Center},
     {"tooltips-right", Piece::Window, Render::Canvas::Right},
+    {"old-windows", Piece::Window, Render::Canvas::Center},
+    {"old-windows-2", Piece::Window, Render::Canvas::Center},
+    {"old-windows-3", Piece::Window, Render::Canvas::Center},
+    {"old-windows-4", Piece::Window, Render::Canvas::Center},
 }};
+static_assert(Layers[Ui::SpikeOldWindowsLayer - 1].document == "old-windows", "the old windows draw at their marker");
+static_assert(Layers.size() == Ui::SpikeOldWindowsLayer + Ui::SpikeOldWindowsLayers - 1,
+              "every old windows layer has its row");
 static_assert(Layers[Ui::SpikeTooltipsLeftLayer - 1].document == "tooltips-left", "the tooltips draw at their marker");
 static_assert(Layers[Ui::SpikeTooltipsCenterLayer - 1].document == "tooltips-center",
               "the tooltips draw at their marker");
@@ -919,6 +926,16 @@ static_assert(Layers[Ui::SpikePartyLayer - 1].document == "party", "the party dr
 static_assert(Layers[Ui::SpikeCommandsLayer - 1].document == "commands", "the commands draw at their marker");
 static_assert(Layers[Ui::SpikeInventoryLayer - 1].piece == Piece::Inventory, "the inventory draws at its marker");
 static_assert(Layers[Ui::SpikeCharacterLayer - 1].piece == Piece::Character, "the character draws at its marker");
+
+// A layer's file and the name MURET_SPIKE_RMLUI gives it: its document's, without a "-2" to "-9" (the old windows'
+// next layers load the same document).
+std::string_view FileOf(std::string_view document)
+{
+    const std::size_t size = document.size();
+    if (size > 2 && document[size - 2] == '-' && document[size - 1] >= '2' && document[size - 1] <= '9')
+        return document.substr(0, size - 2);
+    return document;
+}
 
 bool Wants(std::string_view list, std::string_view name)
 {
@@ -1239,7 +1256,7 @@ struct RmlSpike::Impl
         else
             BindTheWindow(model, index);
         layer.model = model.GetModelHandle();
-        const std::string path = (assets / "identical" / (name + ".rml")).string();
+        const std::string path = (assets / "identical" / (std::string(FileOf(spec.document)) + ".rml")).string();
         layer.document = layer.context->LoadDocument(path);
         if (layer.document == nullptr)
         {
@@ -1349,7 +1366,8 @@ std::unique_ptr<RmlSpike> RmlSpike::FromEnvironment(Platform::Sdl::Window& windo
     impl->inventoryWanted = Wants(value, "inventory");
     impl->characterWanted = Wants(value, "character");
     for (std::size_t index = 0; index < Layers.size(); ++index)
-        impl->windowWanted[index] = Layers[index].piece == Piece::Window && Wants(value, Layers[index].document);
+        impl->windowWanted[index] =
+            Layers[index].piece == Piece::Window && Wants(value, FileOf(Layers[index].document));
     Impl* drawing = impl.get();
     Render::Gl::SetSpriteMarkerHook([drawing](std::uint8_t marker) { drawing->DrawLayer(marker); });
     log.Info("RmlUi spike: identical pieces '{}' (bar {}, inventory {})", value, impl->barWanted,

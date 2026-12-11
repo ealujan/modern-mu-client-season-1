@@ -12,6 +12,7 @@
 #include "Render/Frame/ITextDrawer.h"
 #include "Ui/FriendModel.h"
 #include "Ui/FriendWindows.h"
+#include "Ui/GameWindowDrawing.h"
 #include "Ui/LetterModel.h"
 #include "Ui/OldControls.h"
 #include "Ui/OldWindowBase.h"
@@ -171,8 +172,8 @@ void DrawTheTabBottom(Render::SpriteBatch& sprites, const Ui::OldWindow& tab)
     sprites.SetBlend(Render::BlendMode::Alpha);
     SetThePalette(sprites, BlackIndex, 1.0f);
     const std::int32_t listHeight = tab.tab.list.base.height;
-    sprites.ColorQuad(
-        ToFloat(Ui::Steps::ClientX(tab, 0)), ToFloat(Ui::Steps::ClientY(tab, listHeight + BelowTheList)),
+    Ui::WindowDrawing::OrderedColorQuad(
+        sprites, ToFloat(Ui::Steps::ClientX(tab, 0)), ToFloat(Ui::Steps::ClientY(tab, listHeight + BelowTheList)),
         ToFloat(Ui::Steps::ClientWidth(tab)),
         F32(static_cast<double>(Ui::Steps::ClientHeight(tab)) - static_cast<double>(listHeight) - BelowTheListCut));
     WhiteWithTexture(sprites);
@@ -202,11 +203,12 @@ void DrawTheColumnBar(Render::SpriteBatch& sprites, const Ui::OldWindow& tab)
     const float left = ToFloat(Ui::Steps::ClientX(tab, 0));
     const float width = ToFloat(Ui::Steps::ClientWidth(tab));
     SetThePalette(sprites, LineIndex, 1.0f);
-    sprites.ColorQuad(left, ToFloat(Ui::Steps::ClientY(tab, ColumnLineY)), width, 1.0f);
+    Ui::WindowDrawing::OrderedColorQuad(sprites, left, ToFloat(Ui::Steps::ClientY(tab, ColumnLineY)), width, 1.0f);
     SetThePalette(sprites, ColumnBarIndex, 1.0f);
-    sprites.ColorQuad(left, ToFloat(Ui::Steps::ClientY(tab, 0)), width, ColumnBarHeight);
+    Ui::WindowDrawing::OrderedColorQuad(sprites, left, ToFloat(Ui::Steps::ClientY(tab, 0)), width, ColumnBarHeight);
     SetThePalette(sprites, LineIndex, 1.0f);
-    sprites.ColorQuad(left, ToFloat(Ui::Steps::ClientY(tab, tab.tab.list.base.height + ListLineBelow)), width, 1.0f);
+    Ui::WindowDrawing::OrderedColorQuad(
+        sprites, left, ToFloat(Ui::Steps::ClientY(tab, tab.tab.list.base.height + ListLineBelow)), width, 1.0f);
 }
 
 // 0x49cf3c..0x49d099: a column's title, in white with the mouse over it or with the column's order (+0 of the model,
@@ -234,8 +236,9 @@ void DrawInABox(const Ui::OldWindowDrawContext& context, std::int32_t x, std::in
     if (text.empty() && box == 0)
         return;
     const std::int32_t width = context.text.Measure(context.dcFont, text.empty() ? EmptyTextMeasure : text).width;
-    context.text.DrawColumns(x, y, text, Render::Text::TextStyle{.font = context.dcFont, .colors = context.textColors},
-                             0, box > 0 ? box : width);
+    const Render::Text::TextStyle style{.font = context.dcFont, .colors = context.textColors};
+    if (!Ui::WindowDrawing::RecordTheOrderedTextColumns(context.sprites, style, x, y, text, 0, box > 0 ? box : width))
+        context.text.DrawColumns(x, y, text, style, 0, box > 0 ? box : width);
 }
 
 // 0x465950(x, y, text, box, 0, 2, 0, 0x280) → 0x467060 with mode 2: the text centered in the box.
@@ -245,8 +248,10 @@ void DrawCenteredInABox(const Ui::OldWindowDrawContext& context, std::int32_t x,
     if (text.empty() && box == 0)
         return;
     const Render::Text::CenteredInBox placed = Render::Text::CenterInBox(context.text, context.dcFont, text, box);
-    context.text.DrawColumns(x, y, text, Render::Text::TextStyle{.font = context.dcFont, .colors = context.textColors},
-                             -placed.textColumn, placed.width);
+    const Render::Text::TextStyle style{.font = context.dcFont, .colors = context.textColors};
+    if (!Ui::WindowDrawing::RecordTheOrderedTextColumns(context.sprites, style, x, y, text, -placed.textColumn,
+                                                        placed.width))
+        context.text.DrawColumns(x, y, text, style, -placed.textColumn, placed.width);
 }
 
 // 0x4641f0, the letter list's vtable + 0x80 (0x463190, CL9 milestone 10), at its y (the + 0x9c, 0x464190, equal to
@@ -315,10 +320,12 @@ void DrawTheLettersTab(const Ui::OldWindowManager& manager, Ui::OldWindow& tab, 
     const float separatorHeight =
         F32(static_cast<double>(Ui::Steps::ClientHeight(tab)) - SeparatorCut - SeparatorCutAgain);
     for (const std::int32_t end : ends)
-        sprites.ColorQuad(ToFloat(left + end), ToFloat(Ui::Steps::ClientY(tab, SeparatorY)), 1.0f, separatorHeight);
+        Ui::WindowDrawing::OrderedColorQuad(sprites, ToFloat(left + end), ToFloat(Ui::Steps::ClientY(tab, SeparatorY)),
+                                            1.0f, separatorHeight);
     SetThePalette(sprites, ColumnTickIndex, 1.0f);
     for (const std::int32_t end : ends)
-        sprites.ColorQuad(ToFloat(left + end), ToFloat(Ui::Steps::ClientY(tab, TickY)), 1.0f, TickHeight);
+        Ui::WindowDrawing::OrderedColorQuad(sprites, ToFloat(left + end), ToFloat(Ui::Steps::ClientY(tab, TickY)), 1.0f,
+                                            TickHeight);
     WhiteWithTexture(sprites);
     context.textColors = Render::Text::TextColors{.text = DimColor};
     Ui::OldDraw::DrawTheCheckbox(sprites, Ui::Steps::ClientX(tab, LetterCheckboxX), Ui::Steps::ClientY(tab, TickY),
@@ -354,10 +361,11 @@ void DrawTheFriendTab(const Ui::OldWindowManager& manager, Ui::OldWindow& tab, c
     const Ui::OldList& list = tab.tab.list;
     const std::int32_t left = Ui::Steps::ClientX(tab, 0);
     const float separatorX = F32(static_cast<double>(ToFloat(left)) + static_cast<double>(list.nameWidth));
-    sprites.ColorQuad(separatorX, ToFloat(Ui::Steps::ClientY(tab, SeparatorY)), 1.0f,
-                      F32(static_cast<double>(Ui::Steps::ClientHeight(tab)) - SeparatorCut - SeparatorCutAgain));
+    Ui::WindowDrawing::OrderedColorQuad(
+        sprites, separatorX, ToFloat(Ui::Steps::ClientY(tab, SeparatorY)), 1.0f,
+        F32(static_cast<double>(Ui::Steps::ClientHeight(tab)) - SeparatorCut - SeparatorCutAgain));
     SetThePalette(sprites, ColumnTickIndex, 1.0f);
-    sprites.ColorQuad(separatorX, ToFloat(Ui::Steps::ClientY(tab, TickY)), 1.0f, TickHeight);
+    Ui::WindowDrawing::OrderedColorQuad(sprites, separatorX, ToFloat(Ui::Steps::ClientY(tab, TickY)), 1.0f, TickHeight);
     WhiteWithTexture(sprites);
     context.textColors.background = Render::PackedColor{};
     const std::int32_t top = Ui::Steps::ClientY(tab, 0);
@@ -479,14 +487,14 @@ Core::Expected<void, std::string> DrawTheFriendsWindow(Ui::OldWindowManager& man
     sprites.SetBlend(Render::BlendMode::Alpha);
     SetThePalette(sprites, BlackIndex, 1.0f);
     const std::int32_t width = Ui::Steps::ClientWidth(window);
-    sprites.ColorQuad(ToFloat(Ui::Steps::ClientX(window, 0)), ToFloat(Ui::Steps::ClientY(window, 0)), ToFloat(width),
-                      HeaderBarHeight);
+    Ui::WindowDrawing::OrderedColorQuad(sprites, ToFloat(Ui::Steps::ClientX(window, 0)),
+                                        ToFloat(Ui::Steps::ClientY(window, 0)), ToFloat(width), HeaderBarHeight);
     Ui::OldDraw::DrawTheTabHeaders(sprites, Ui::Steps::ClientX(window, 0), Ui::Steps::ClientY(window, HeaderY),
                                    HeaderWidth, HeaderHeight, static_cast<std::int32_t>(FriendsTabCount), current);
     SetThePalette(sprites, LineIndex, 1.0f);
-    sprites.ColorQuad(ToFloat(Ui::Steps::ClientX(window, HeaderLineX)),
-                      ToFloat(Ui::Steps::ClientY(window, HeaderY) + HeaderLineBelow), ToFloat(width - HeaderLineX),
-                      1.0f);
+    Ui::WindowDrawing::OrderedColorQuad(sprites, ToFloat(Ui::Steps::ClientX(window, HeaderLineX)),
+                                        ToFloat(Ui::Steps::ClientY(window, HeaderY) + HeaderLineBelow),
+                                        ToFloat(width - HeaderLineX), 1.0f);
     WhiteWithTexture(sprites);
     context.textColors.background = Render::PackedColor{};
     DrawTheHeaderTitles(window, context);
