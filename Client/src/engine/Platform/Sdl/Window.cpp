@@ -95,9 +95,7 @@ Core::Expected<Window, std::string> Window::Create(const SdlContext& /*sdl*/, co
         SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, GlMinorVersion);
         SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
         SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
-        // The original's 16-bit depth (cDepthBits at 0x4b8e10), SDL3's default: explicit, so the window and the tests'
-        // framebuffer have the same one.
-        SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, 16);
+        SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, GlDepthBits);
     }
 
     const SDL_WindowFlags flags = openGl ? SDL_WINDOW_OPENGL : 0;

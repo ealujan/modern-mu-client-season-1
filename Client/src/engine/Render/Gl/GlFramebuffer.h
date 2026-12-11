@@ -10,8 +10,8 @@
 #include <string>
 #include <vector>
 
-// An offscreen framebuffer for the render_gl/ tests. Depth is GL_DEPTH_COMPONENT16: the 16 bits the original asks for
-// (cDepthBits at 0x4b8e10), and the window's. Move-only; needs a live context.
+// An offscreen framebuffer for the render_gl/ tests. Depth is GL_DEPTH_COMPONENT24, the window's 24 bits
+// (Platform::Sdl::GlDepthBits; the original asked for 16, cDepthBits at 0x4b8e10). Move-only; needs a live context.
 namespace Client::Render::Gl
 {
 // A pixel as glReadPixels returns it with GL_RGBA and GL_UNSIGNED_BYTE.
