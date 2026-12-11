@@ -330,6 +330,7 @@ Frame::SceneCanvas& GpuFrameTarget::BeginFrame(Core::Duration frameClock)
                                         .models = m_models,
                                         .flushSprites = [this] { FlushSprites(); },
                                         .flushModels = [this] { FlushModels(); },
+                                        .endScene = [] {},
                                         .screen = screen,
                                         .frameClock = frameClock});
     return *m_canvas;
