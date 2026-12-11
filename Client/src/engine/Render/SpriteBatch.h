@@ -23,6 +23,8 @@
 // and Begin does not reset it: as in the original, the state carries over from one frame to the next.
 namespace Client::Render
 {
+class ISpikeRecorder;
+
 enum class BlendMode : std::uint8_t
 {
     // 0x620a00: (GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA), and turns the alpha test on.
@@ -71,6 +73,10 @@ public:
     // layers draw (MURET_SPIKE_AUDIT, during the game's 2D pass): what is missing is what the port still draws.
     void SpikeAuditDrop(bool drop);
     [[nodiscard]] bool SpikeAuditDropping() const;
+    // Spike (never merged): while set, Quad and Image, and the texts drawn into this batch (Frame::TextCacheDrawer), go
+    // to `recorder` first (SpikeRecorder.h); null stops it.
+    void SpikeRecordInto(ISpikeRecorder* recorder);
+    [[nodiscard]] ISpikeRecorder* SpikeRecorder() const;
 
     // 0x620a00(1), 0x620a90 or 0x620980: the blend, and with it texture on and the alpha test on (Alpha) or off
     // (Additive and Opaque). Runs even if the blend is the same, like the original.
@@ -142,5 +148,7 @@ private:
     std::vector<DrawCommand> m_commands;
     // Spike (never merged): SpikeAuditDrop's switch.
     bool m_spikeAuditDrop = false;
+    // Spike (never merged): SpikeRecordInto's recorder.
+    ISpikeRecorder* m_spikeRecorder = nullptr;
 };
 } // namespace Client::Render

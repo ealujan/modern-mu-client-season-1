@@ -38,6 +38,7 @@
 #include "FrontEnd/SelectionWorld.h"
 #include "FrontEnd/CharacterBalloons.h"
 #include "FrontEnd/CreateCharacterWindow.h"
+#include "Ui/GameWindowDrawing.h"
 #include "FrontEnd/EscapeWindow.h"
 #include "Ui/NameChecks.h"
 #include "Ui/NewUi.h"
@@ -311,6 +312,8 @@ private:
     Camera::GameCamera m_localCamera;
     Camera::GameCameraInput m_localCameraInput;
     Render::Camera3D m_previewCamera;
+    // Spike (never merged): the windows stage's RmlUi layer, which the create window's preview ends and opens again.
+    std::optional<Ui::WindowDrawing::FrontEndSpikeScope> m_spike;
     Session::CharacterStepHooks m_stepHooks;
     Session::CharacterDrawHooks m_characterDrawHooks;
     Joints::EffectSpawner m_effectSpawner;

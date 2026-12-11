@@ -1,6 +1,7 @@
 #pragma once
 
 #include "GameApi.h"
+#include "Render/UiImage.h"
 
 #include <array>
 #include <cstdint>
@@ -230,6 +231,8 @@ inline constexpr std::uint8_t SpikeTextPiece = 3;
 inline constexpr std::uint8_t SpikeShapePlain = 0;
 inline constexpr std::uint8_t SpikeShapePixels = 1;
 inline constexpr std::uint8_t SpikeShapeRotated = 2;
+// The front end's image (SpriteBatch::Image): `image` is all of it, its place in its own space.
+inline constexpr std::uint8_t SpikeShapeUiImage = 3;
 struct SpikePiece
 {
     std::uint8_t kind = 0;
@@ -239,6 +242,10 @@ struct SpikePiece
     SpikeLine line;
     std::uint8_t shape = SpikeShapePlain;
     float angle = 0.0f;
+    Render::UiImage image{};
+    // In a window with its own canvases (SpikeWindow::ownCanvases), the one the piece was drawn on: "left", "center",
+    // "right", "projected", "scene" or "stretch", and " grown" for ScreenLayout::Grown's.
+    std::string canvas;
 };
 
 struct SpikeWindow
@@ -249,6 +256,8 @@ struct SpikeWindow
     Render::SpriteBatch* sprites = nullptr;
     // Ordered (SpikeScope's last argument): every picture, color box and text goes to `pieces`, in order.
     bool ordered = false;
+    // The front end's stages, whose pieces lie on several canvases: each piece names its own.
+    bool ownCanvases = false;
     std::vector<SpikePiece> pieces;
     std::vector<SpikeLine> texts;
     std::vector<SpikeQuad> quads;
@@ -329,6 +338,11 @@ inline constexpr std::uint8_t SpikeSiegePanelLayer = 68;
 inline constexpr std::uint8_t SpikeBattleSkillLayer = 69;
 inline constexpr std::uint8_t SpikeCrywolfLayer = 70;
 inline constexpr std::uint8_t SpikeCrywolfContractLayer = 71;
+// The front end (the login, the selection and the loading screen): each 2D stage an ordered window with its own
+// canvases (Ui::WindowDrawing::FrontEndSpikeScope), on one of these layers; a 3D picture in the middle of a stage (the
+// create window's preview) ends a layer and the rest goes to the next.
+inline constexpr std::uint8_t SpikeFrontEndLayer = 72;
+inline constexpr std::uint8_t SpikeFrontEndLayers = 6;
 
 [[nodiscard]] GAME_API SpikeWindow& SpikeWindowNow(std::uint8_t layer);
 // The window being recorded, or none; and the name the next recorded text or picture takes (Ui::SpikeName).

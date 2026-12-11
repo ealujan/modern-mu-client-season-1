@@ -47,6 +47,10 @@ public:
     // nullptr until the first fonts open.
     [[nodiscard]] Render::Text::TextCache* Cache();
     [[nodiscard]] Render::Text::TextExtent Measure(Render::Text::FontKind font, std::string_view text) const;
+    [[nodiscard]] Core::Log& Log() const
+    {
+        return m_log;
+    }
 
 private:
     Render::Frame::RasterizerFactory m_fonts;
@@ -88,6 +92,10 @@ protected:
     void OnRender() override;
 
 private:
+    // A front-end text (a `canvas` attribute): through Render::Frame::TextCacheDrawer on m_batch.
+    void DrawAsTheDrawer(Render::Text::TextCache& cache, Core::Log& log, int x, int y, std::string_view content,
+                         const Render::Text::TextStyle& style);
+
     Render::SpriteBatch m_batch;
     BatchGeometry m_geometry;
 };

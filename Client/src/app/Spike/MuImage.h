@@ -21,7 +21,10 @@
 // texture as RmlUi reports it (for a game slot, its power-of-2 buffer), negative to mirror; or `uv="u v du dv"`, the
 // ported quad's own floats (0x621b60's u, v, du and dv, the far edge u + du in float); image-color or `tint` tints it.
 // `shape="pixels"` takes the place and size as pixels (a quad without scaling); `shape="rotated <degrees>"` turns it
-// around its center as SpriteBatch::RotatedQuad does.
+// around its center as SpriteBatch::RotatedQuad does; `shape="ui-image fx fy tw th resizedWidth resizedHeight frameTop
+// frameLeft uvHeight"` is the front end's Render::UiImage (SpriteBatch::Image), its place and size in its own space
+// (-1 for no frame or no uv height). `canvas="center grown"` (a Render::Canvas name, and ScreenLayout::Grown's with
+// " grown") puts it on that canvas instead of the layer's.
 namespace Client::App::Spike
 {
 class MuImage final : public Rml::Element
@@ -37,8 +40,9 @@ protected:
 private:
     void ReadRect();
     void ReadShape();
-    [[nodiscard]] Rml::Mesh MeshOf(Rml::Vector2f place, Rml::Vector2f extent, Rml::Vector2f topLeft,
-                                   Rml::Vector2f bottomRight, Rml::ColourbPremultiplied colour) const;
+    [[nodiscard]] Rml::Mesh MeshOf(const Render::CanvasTransform& canvas, Rml::Vector2f place, Rml::Vector2f extent,
+                                   Rml::Vector2f topLeft, Rml::Vector2f bottomRight,
+                                   Rml::ColourbPremultiplied colour) const;
 
     Rml::Texture m_texture;
     bool m_textureDirty = true;
@@ -47,6 +51,8 @@ private:
     bool m_hasRect = false;
     bool m_pixels = false;
     std::optional<float> m_degrees;
+    // The shape "ui-image": its fx, fy, texture sizes, resized sides, frame and uv height.
+    std::optional<std::array<float, 9>> m_uiImage;
     // u, v, du and dv.
     std::array<float, 4> m_uv{};
     bool m_hasUv = false;
@@ -60,6 +66,8 @@ private:
 // The canvas the documents stand on (the spike's Follow sets it when the window changes size).
 void SetMuCanvas(const Render::CanvasTransform& canvas);
 [[nodiscard]] const Render::CanvasTransform& Canvas();
+// The canvas an element names (its `canvas` attribute) on the layer canvas's screen, or the layer's.
+[[nodiscard]] Render::CanvasTransform CanvasOf(const Rml::Element& element);
 
 // An element's left or top (PropertyId::Left or Top) in reference units, the dp the document writes: its own plus, with
 // `withAncestors`, every ancestor's up to the document. Width and height: the element's own (withAncestors false).

@@ -8,6 +8,7 @@
 #include "Render/OriginalSkewedQuad.h"
 #include "Render/QuadCorner.h"
 #include "Render/ReferenceScreen.h"
+#include "Render/SpikeRecorder.h"
 #include "Render/SpriteVertex.h"
 #include "Render/TextureSlot.h"
 #include "Render/UiImage.h"
@@ -78,6 +79,16 @@ bool SpriteBatch::SpikeAuditDropping() const
     return m_spikeAuditDrop;
 }
 
+void SpriteBatch::SpikeRecordInto(ISpikeRecorder* recorder)
+{
+    m_spikeRecorder = recorder;
+}
+
+ISpikeRecorder* SpriteBatch::SpikeRecorder() const
+{
+    return m_spikeRecorder;
+}
+
 bool SpriteBatch::AlphaTestOn() const
 {
     return m_alphaTest;
@@ -146,6 +157,12 @@ void SpriteBatch::Quad(const OriginalQuad& quad)
 {
     // 0x621c3f..0x621ca4: with alpha above 0, glColor4f(1, 1, 1, alpha) before each vertex and glColor4f(1, 1, 1, 1)
     // after (Q-C57).
+    if (m_spikeRecorder != nullptr && m_spikeRecorder->Quad(*this, quad))
+    {
+        if (quad.alpha > 0.0f)
+            m_color = Color{};
+        return;
+    }
     if (quad.alpha > 0.0f)
     {
         const Color vertexColor = Clamped(Color{.alpha = quad.alpha});
@@ -181,6 +198,8 @@ void SpriteBatch::Image(const UiImage& image)
     // 0x647650: GL_TEXTURE_2D on with a slot and off without one, and glColor4ub with its color, which stays (Q-C75).
     m_textureOn = image.slot.has_value();
     m_color = Clamped(image.color);
+    if (m_spikeRecorder != nullptr && m_spikeRecorder->Image(*this, image))
+        return;
     Append(UiImageCorners(image, Screen()), FourOf(m_color), image.slot);
 }
 

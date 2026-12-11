@@ -104,6 +104,7 @@
 #include "FrontEnd/CreditsWindow.h"
 #include "FrontEnd/EscapeWindow.h"
 #include "Ui/GameCursor.h"
+#include "Ui/GameWindowDrawing.h"
 #include "Ui/SpikeSwitch.h"
 #include "Ui/Widget.h"
 #include "Ui/GameText.h"
@@ -1925,6 +1926,8 @@ StageResult LoginScene::DrawTheSands(DrawFrame& draw)
 // 6: the texts, with the additive blend that remained (0x554000 does not change it).
 StageResult LoginScene::DrawTheTexts(DrawFrame& draw)
 {
+    Ui::WindowDrawing::PaintTheSceneBlackForTheSpike(draw.canvas.sprites);
+    const Ui::WindowDrawing::FrontEndSpikeScope spike(draw.canvas.sprites, 0);
     draw.canvas.sprites.SetColor(TextColor);
     DrawTexts(draw.canvas);
     return FrameFlow::Next;
@@ -1934,6 +1937,7 @@ StageResult LoginScene::DrawTheTexts(DrawFrame& draw)
 // 0x554819..0x554845) and the old area (0x5554e0).
 StageResult LoginScene::DrawTheNotices(DrawFrame& draw)
 {
+    const Ui::WindowDrawing::FrontEndSpikeScope spike(draw.canvas.sprites, 1);
     draw.hud = &CharacterWorld().Hud();
     DrawTheMessages(draw.canvas, *draw.hud);
     return FrameFlow::Next;
@@ -1945,6 +1949,7 @@ StageResult LoginScene::DrawTheWindows(DrawFrame& draw)
 {
     Render::Frame::SceneCanvas& canvas = draw.canvas;
     Render::SpriteBatch& sprites = canvas.sprites;
+    const Ui::WindowDrawing::FrontEndSpikeScope spike(sprites, 2);
     const Render::CanvasScope center(sprites, WindowCanvas());
     const Core::PixelSize screen = sprites.Screen();
     for (Ui::NewUiWindow* window : m_ui.DrawOrder())
@@ -1992,6 +1997,7 @@ StageResult LoginScene::DrawTheWindows(DrawFrame& draw)
 // 9: the cursor (0x5ac2d0).
 StageResult LoginScene::DrawTheCursor(DrawFrame& draw)
 {
+    const Ui::WindowDrawing::FrontEndSpikeScope spike(draw.canvas.sprites, 3);
     if (m_context.input != nullptr)
     {
         Ui::DrawGameCursor(draw.canvas.sprites, *m_context.input, draw.canvas.screen);

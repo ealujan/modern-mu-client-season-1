@@ -464,6 +464,8 @@ struct PieceView
     Rml::String boxed;
     // A text drawn by its columns (Ui::SpikeColumns): "first columns", or empty.
     Rml::String columns;
+    // The canvas a front-end piece lies on (Ui::SpikePiece::canvas), or empty for the layer's.
+    Rml::String canvas;
 };
 
 // What a recorded window's document binds (Ui::SpikeWindow): its corner, its texts and pictures by the names the
@@ -574,6 +576,7 @@ void Fill(WindowView& view, const Ui::SpikeWindow& window, std::span<const std::
     for (const Ui::SpikePiece& piece : window.pieces)
     {
         PieceView& out = view.pieces.emplace_back();
+        out.canvas = piece.canvas;
         if (piece.kind == Ui::SpikeTextPiece)
         {
             const Ui::SpikeLine& line = piece.line;
@@ -619,6 +622,21 @@ void Fill(WindowView& view, const Ui::SpikeWindow& window, std::span<const std::
         out.isPicture = true;
         if (out.mode == "alpha" && !piece.rect.alphaTest)
             out.mode = "alpha-notest";
+        if (piece.shape == Ui::SpikeShapeUiImage)
+        {
+            // Its place and size in its own space, and the rest of it in the shape (MuImage).
+            const Render::UiImage& image = piece.image;
+            std::array<char, 16> slot{};
+            std::snprintf(slot.data(), slot.size(), "0x%x", image.slot ? static_cast<unsigned>(image.slot->value) : 0U);
+            out.src = image.slot ? Rml::String("slot:") + slot.data() + ":" + out.mode : "color:" + out.mode;
+            out.uv.clear();
+            out.shape = "ui-image " + Exact(image.scaleX) + " " + Exact(image.scaleY) + " " +
+                        Exact(image.textureWidth) + " " + Exact(image.textureHeight) + " " +
+                        std::to_string(image.resizedWidth ? 1 : 0) + " " + std::to_string(image.resizedHeight ? 1 : 0) +
+                        " " + std::to_string(image.frameTop.value_or(-1)) + " " + std::to_string(image.frameLeft) +
+                        " " + std::to_string(image.uvHeight.value_or(-1));
+            continue;
+        }
         std::array<char, 16> slot{};
         std::snprintf(slot.data(), slot.size(), "0x%x", static_cast<unsigned>(piece.slot));
         out.src = Rml::String("slot:") + slot.data() + ":" + out.mode;
@@ -846,7 +864,7 @@ struct LayerSpec
     std::span<const std::string_view> values{};
 };
 
-constexpr std::array<LayerSpec, 71> Layers{{
+constexpr std::array<LayerSpec, 77> Layers{{
     {"bar-under", Piece::Bar, Render::Canvas::Center},
     {"bar-middle", Piece::Bar, Render::Canvas::Center},
     {"bar-over", Piece::Bar, Render::Canvas::Center},
@@ -918,7 +936,17 @@ constexpr std::array<LayerSpec, 71> Layers{{
     {"battle-skill", Piece::Window, Render::Canvas::Center},
     {"crywolf", Piece::Window, Render::Canvas::Center},
     {"crywolf-contract", Piece::Window, Render::Canvas::Center},
+    // The front end's stages: each piece names its own canvas.
+    {"front-end", Piece::Window, Render::Canvas::Stretch},
+    {"front-end-2", Piece::Window, Render::Canvas::Stretch},
+    {"front-end-3", Piece::Window, Render::Canvas::Stretch},
+    {"front-end-4", Piece::Window, Render::Canvas::Stretch},
+    {"front-end-5", Piece::Window, Render::Canvas::Stretch},
+    {"front-end-6", Piece::Window, Render::Canvas::Stretch},
 }};
+static_assert(Layers[Ui::SpikeFrontEndLayer - 1].document == "front-end", "the front end at its marker");
+static_assert(Layers[Ui::SpikeFrontEndLayer + Ui::SpikeFrontEndLayers - 2].document == "front-end-6",
+              "every front-end layer has its row");
 static_assert(Layers[Ui::SpikeWarScoreLayer - 1].document == "war-score", "the war score at its marker");
 static_assert(Layers[Ui::SpikeCrywolfContractLayer - 1].document == "crywolf-contract",
               "the last HUD step at its marker");
@@ -1257,6 +1285,7 @@ struct RmlSpike::Impl
             piece.RegisterMember("clip_left", &PieceView::clipLeft);
             piece.RegisterMember("boxed", &PieceView::boxed);
             piece.RegisterMember("columns", &PieceView::columns);
+            piece.RegisterMember("canvas", &PieceView::canvas);
         }
         model.RegisterArray<std::vector<PieceView>>();
         if (Rml::StructHandle<QuadView> quad = model.RegisterStruct<QuadView>())

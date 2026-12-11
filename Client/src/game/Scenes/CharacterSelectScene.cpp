@@ -1469,11 +1469,13 @@ StageResult CharacterSelectScene::WaitForTheList(DrawFrame& draw)
         (m_context.selection == nullptr || m_session == nullptr || m_context.selection->IsInitialized()))
         return FrameFlow::Next;
     {
+        const Ui::WindowDrawing::FrontEndSpikeScope spike(draw.canvas.sprites, 0);
         const Render::CanvasScope center(draw.canvas.sprites, WindowCanvas());
         m_notice.Draw(draw.canvas.sprites, draw.canvas.text, draw.canvas.sprites.Screen());
     }
     if (m_notice.IsOpen())
     {
+        const Ui::WindowDrawing::FrontEndSpikeScope spike(draw.canvas.sprites, 1);
         DrawTheCursor(draw.canvas);
     }
     return FrameFlow::EndHere;
@@ -1544,6 +1546,8 @@ StageResult CharacterSelectScene::DrawTheWorldPass(DrawFrame& draw)
 // 0x634949..0x63495f: the notices and the old area.
 StageResult CharacterSelectScene::DrawTheNotices(DrawFrame& draw)
 {
+    Ui::WindowDrawing::PaintTheSceneBlackForTheSpike(draw.canvas.sprites);
+    const Ui::WindowDrawing::FrontEndSpikeScope spike(draw.canvas.sprites, 0);
     DrawTheMessages(draw.canvas);
     return FrameFlow::Next;
 }
@@ -1553,6 +1557,15 @@ StageResult CharacterSelectScene::DrawTheNotices(DrawFrame& draw)
 StageResult CharacterSelectScene::DrawTheWindows(DrawFrame& draw)
 {
     Render::Frame::SceneCanvas& canvas = draw.canvas;
+    m_spike.emplace(canvas.sprites, 1);
+    struct SpikeEnd
+    {
+        std::optional<Ui::WindowDrawing::FrontEndSpikeScope>& spike;
+        ~SpikeEnd()
+        {
+            spike.reset();
+        }
+    } const spikeEnd{m_spike};
     DrawTheBalloons(canvas, draw.pass, draw.camera.fieldOfView);
     if (m_failure)
         return Core::Unexpected(*m_failure);
@@ -1592,6 +1605,7 @@ StageResult CharacterSelectScene::DrawTheWindows(DrawFrame& draw)
 // 0x634980: the cursor.
 StageResult CharacterSelectScene::FinishWithTheCursor(DrawFrame& draw)
 {
+    const Ui::WindowDrawing::FrontEndSpikeScope spike(draw.canvas.sprites, 3);
     DrawTheCursor(draw.canvas);
     return FrameFlow::Next;
 }
@@ -2157,6 +2171,9 @@ void CharacterSelectScene::DrawTheCreateWindow(Render::Frame::SceneCanvas& canva
     const Render::CanvasScope center(canvas.sprites, windows);
     const Core::PixelSize screen = canvas.sprites.Screen();
     m_create.DrawBase(canvas.sprites);
+    // Spike: the preview ends the windows' RmlUi layer; what is drawn over it goes to the next one.
+    const bool spiking = m_spike.has_value();
+    m_spike.reset();
     canvas.flushSprites();
     const Ui::Rect box = FrontEnd::LayoutCreateWindow(screen, m_create.ChosenClass()).box;
     m_previewCamera = FrontEnd::PreviewCamera(Preview());
@@ -2186,6 +2203,8 @@ void CharacterSelectScene::DrawTheCreateWindow(Render::Frame::SceneCanvas& canva
     else
         Actors::Drawing::DrawObject(canvas.models, m_selectionModels, drawn, canvas.frameClock);
     canvas.flushModels();
+    if (spiking)
+        m_spike.emplace(canvas.sprites, 2);
     m_create.Draw(canvas.sprites, canvas.text, screen);
 }
 

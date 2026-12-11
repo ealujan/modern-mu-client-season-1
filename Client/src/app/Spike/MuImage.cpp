@@ -4,6 +4,8 @@
 #include "Math/X87.h"
 #include "Render/CanvasTransform.h"
 #include "Render/ReferenceScreen.h"
+#include "Render/ScreenLayout.h"
+#include "Render/UiImage.h"
 
 #include <RmlUi/Core/ComputedValues.h>
 #include <RmlUi/Core/Property.h>
@@ -22,6 +24,7 @@
 
 #include <array>
 #include <cstddef>
+#include <cstdio>
 #include <cstdlib>
 #include <string_view>
 #include <utility>
@@ -71,6 +74,28 @@ void SetMuCanvas(const Render::CanvasTransform& canvas)
     CanvasNow() = canvas;
 }
 
+Render::CanvasTransform CanvasOf(const Rml::Element& element)
+{
+    const Rml::String name = element.GetAttribute<Rml::String>("canvas", "");
+    if (name.empty())
+        return Canvas();
+    static constexpr std::array<std::pair<std::string_view, Render::Canvas>, 6> Names{
+        {{"stretch", Render::Canvas::Stretch},
+         {"left", Render::Canvas::Left},
+         {"center", Render::Canvas::Center},
+         {"right", Render::Canvas::Right},
+         {"projected", Render::Canvas::Projected},
+         {"scene", Render::Canvas::Scene}}};
+    const std::string_view text(name);
+    const std::string_view first = text.substr(0, text.find(' '));
+    Render::Canvas canvas = Render::Canvas::Stretch;
+    for (const auto& [named, value] : Names)
+        if (named == first)
+            canvas = value;
+    const Render::ScreenLayout layout = Render::ScreenLayout::For(Canvas().screen);
+    return text.ends_with(" grown") ? layout.Grown(canvas) : layout.Transform(canvas);
+}
+
 MuImage::MuImage(const Rml::String& name) : Rml::Element(name) {}
 
 void MuImage::ReadRect()
@@ -106,6 +131,8 @@ void MuImage::OnAttributeChange(const Rml::ElementAttributes& changed)
         ReadRect();
         m_geometryDirty = true;
     }
+    if (changed.find("canvas") != changed.end())
+        m_geometryDirty = true;
     if (changed.find("shape") != changed.end())
     {
         ReadShape();
@@ -150,7 +177,7 @@ void MuImage::OnRender()
     const Rml::Vector2f place{Reference(*this, Rml::PropertyId::Left), Reference(*this, Rml::PropertyId::Top)};
     const Rml::Vector2f extent{Reference(*this, Rml::PropertyId::Width, false),
                                Reference(*this, Rml::PropertyId::Height, false)};
-    const Render::CanvasTransform& canvas = Canvas();
+    const Render::CanvasTransform canvas = CanvasOf(*this);
     if (m_geometryDirty || place != m_builtPlace || extent != m_builtExtent || canvas != m_builtCanvas)
     {
         const Rml::Vector2f dimensions(Rml::Math::Max(m_texture.GetDimensions(), Rml::Vector2i(1)));
@@ -169,7 +196,7 @@ void MuImage::OnRender()
         const Rml::ComputedValues& computed = GetComputedValues();
         const Rml::ColourbPremultiplied colour = m_tinted ? Rml::ColourbPremultiplied(255, 255, 255, 255)
                                                           : computed.image_color().ToPremultiplied(computed.opacity());
-        m_geometry = render->MakeGeometry(MeshOf(place, extent, topLeft, bottomRight, colour));
+        m_geometry = render->MakeGeometry(MeshOf(canvas, place, extent, topLeft, bottomRight, colour));
         m_builtPlace = place;
         m_builtExtent = extent;
         m_builtCanvas = canvas;
@@ -183,18 +210,57 @@ void MuImage::ReadShape()
     const Rml::String shape = GetAttribute<Rml::String>("shape", "");
     m_pixels = shape == "pixels";
     m_degrees.reset();
+    m_uiImage.reset();
+    constexpr std::string_view UiImageShape = "ui-image ";
+    if (shape.starts_with(UiImageShape))
+    {
+        std::array<float, 9> values{};
+        if (std::sscanf(shape.c_str() + UiImageShape.size(), "%f %f %f %f %f %f %f %f %f", &values[0], &values[1],
+                        &values[2], &values[3], &values[4], &values[5], &values[6], &values[7], &values[8]) == 9)
+            m_uiImage = values;
+    }
     constexpr std::string_view Rotated = "rotated ";
     if (shape.starts_with(Rotated))
         m_degrees = std::strtof(shape.c_str() + Rotated.size(), nullptr);
 }
 
-Rml::Mesh MuImage::MeshOf(Rml::Vector2f place, Rml::Vector2f extent, Rml::Vector2f topLeft, Rml::Vector2f bottomRight,
-                          Rml::ColourbPremultiplied colour) const
+Rml::Mesh MuImage::MeshOf(const Render::CanvasTransform& canvas, Rml::Vector2f place, Rml::Vector2f extent,
+                          Rml::Vector2f topLeft, Rml::Vector2f bottomRight, Rml::ColourbPremultiplied colour) const
 {
-    const Render::CanvasTransform& canvas = Canvas();
     const glm::vec2 shift = canvas.GlShift();
+    // SpriteBatch::Append: each corner of the area times the canvas's magnification, then moved.
+    const float magnification = canvas.magnification;
     Rml::Mesh mesh;
     mesh.indices = {0, 1, 2, 0, 2, 3};
+    if (m_uiImage)
+    {
+        // 0x647650 (SpriteBatch::Image): the image's corners and UVs as Render::UiImageCorners makes them on the area.
+        const std::array<float, 9>& values = *m_uiImage;
+        Render::UiImage image{};
+        if (GetAttribute<Rml::String>("src", "").starts_with("slot:"))
+            image.slot = Render::TextureSlot{0};
+        image.x = static_cast<int>(place.x);
+        image.y = static_cast<int>(place.y);
+        image.width = static_cast<int>(extent.x);
+        image.height = static_cast<int>(extent.y);
+        image.scaleX = values[0];
+        image.scaleY = values[1];
+        image.textureWidth = values[2];
+        image.textureHeight = values[3];
+        image.resizedWidth = values[4] != 0.0f;
+        image.resizedHeight = values[5] != 0.0f;
+        if (values[6] >= 0.0f)
+            image.frameTop = static_cast<int>(values[6]);
+        image.frameLeft = static_cast<int>(values[7]);
+        if (values[8] >= 0.0f)
+            image.uvHeight = static_cast<int>(values[8]);
+        for (const Render::QuadCorner& corner : Render::UiImageCorners(image, canvas.area))
+            mesh.vertices.push_back(
+                Rml::Vertex{{corner.x * magnification + shift.x, corner.y * magnification + shift.y},
+                            colour,
+                            {corner.u, corner.v}});
+        return mesh;
+    }
     const std::array<Rml::Vector2f, 4> uvs{Rml::Vector2f{topLeft.x, topLeft.y}, Rml::Vector2f{topLeft.x, bottomRight.y},
                                            Rml::Vector2f{bottomRight.x, bottomRight.y},
                                            Rml::Vector2f{bottomRight.x, topLeft.y}};
@@ -218,7 +284,8 @@ Rml::Mesh MuImage::MeshOf(Rml::Vector2f place, Rml::Vector2f extent, Rml::Vector
             const glm::vec3 turned = Math::OriginalVectorRotate(local[k], spin);
             const float x = Math::F32(static_cast<double>(centerX) + static_cast<double>(turned.x));
             const float y = Math::F32(static_cast<double>(centerY) + static_cast<double>(turned.y));
-            mesh.vertices.push_back(Rml::Vertex{{x + shift.x, y + shift.y}, colour, uvs[k]});
+            mesh.vertices.push_back(
+                Rml::Vertex{{x * magnification + shift.x, y * magnification + shift.y}, colour, uvs[k]});
         }
         return mesh;
     }
@@ -227,12 +294,14 @@ Rml::Mesh MuImage::MeshOf(Rml::Vector2f place, Rml::Vector2f extent, Rml::Vector
     const float width = m_pixels ? extent.x : Render::ScaleX(extent.x, canvas.area);
     const float height = m_pixels ? extent.y : Render::ScaleY(extent.y, canvas.area);
     const double topInTheStack = static_cast<double>(canvas.area.height) - static_cast<double>(y);
-    const float left = x + shift.x;
-    const float right = x + width + shift.x;
-    const float top = static_cast<float>(topInTheStack) + shift.y;
-    const float bottom = static_cast<float>(topInTheStack - static_cast<double>(height)) + shift.y;
-    const std::array<Rml::Vector2f, 4> corners{Rml::Vector2f{left, top}, Rml::Vector2f{left, bottom},
-                                               Rml::Vector2f{right, bottom}, Rml::Vector2f{right, top}};
+    const float right = x + width;
+    const float top = static_cast<float>(topInTheStack);
+    const float bottom = static_cast<float>(topInTheStack - static_cast<double>(height));
+    const std::array<Rml::Vector2f, 4> corners{
+        Rml::Vector2f{x * magnification + shift.x, top * magnification + shift.y},
+        Rml::Vector2f{x * magnification + shift.x, bottom * magnification + shift.y},
+        Rml::Vector2f{right * magnification + shift.x, bottom * magnification + shift.y},
+        Rml::Vector2f{right * magnification + shift.x, top * magnification + shift.y}};
     for (std::size_t k = 0; k < corners.size(); ++k)
         mesh.vertices.push_back(Rml::Vertex{corners[k], colour, uvs[k]});
     return mesh;

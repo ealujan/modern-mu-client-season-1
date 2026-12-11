@@ -42,6 +42,32 @@ private:
     bool m_on = false;
 };
 
+// Spike (never merged): with MURET_SPIKE_STILL, the front end's 3D painted over in black before its first 2D stage, so
+// the comparison's captures differ only in the interface (as Hud::DrawTheHud does in the game). Leaves the blend.
+void PaintTheSceneBlackForTheSpike(Render::SpriteBatch& sprites);
+
+// Spike (never merged): a 2D stage of the front end (the login, the selection, the loading screen), with
+// MURET_SPIKE_RMLUI naming "front-end", as an ordered window on layer Ui::SpikeFrontEndLayer + `index`: what its
+// windows draw with SpriteBatch::Image and Quad and the text drawer goes to the window's pieces, each with the canvas
+// it was drawn on, and the RmlUi document draws it at this point of the 2D.
+class FrontEndSpikeScope
+{
+public:
+    FrontEndSpikeScope(Render::SpriteBatch& sprites, std::uint8_t index);
+    FrontEndSpikeScope(const FrontEndSpikeScope&) = delete;
+    FrontEndSpikeScope& operator=(const FrontEndSpikeScope&) = delete;
+    FrontEndSpikeScope(FrontEndSpikeScope&&) = delete;
+    FrontEndSpikeScope& operator=(FrontEndSpikeScope&&) = delete;
+    ~FrontEndSpikeScope();
+
+private:
+    Render::SpriteBatch& m_sprites;
+    SpikeScope m_scope;
+    Render::ISpikeRecorder* m_previous = nullptr;
+    bool m_dropping = false;
+    bool m_on = false;
+};
+
 // 0x621b60(slot, x, y, w, h, 0, 0, du, dv, 1, 1, 0): scaled in size and position, no alpha, with whatever color and
 // blend are set.
 void Quad(Render::SpriteBatch& sprites, std::uint16_t slot, float x, float y, float width, float height, float du,

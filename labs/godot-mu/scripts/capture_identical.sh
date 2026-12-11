@@ -20,6 +20,7 @@ spike_dir="${SPIKE_DIR:-$repo/Client/assets/Spike}"
 font="${FONT_FILE:-/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf}"
 settle="${SETTLE:-8}"
 enter_steps="${ENTER_STEPS:-120}"
+[ "${PHASE:-world}" = selection ] && enter_steps=100000000
 sizes="${SIZES:-1024x768 1920x1080}"
 catalog="${CATALOG:-}"
 # KEYS: keys pressed once in the world, in order (c i p d g open the character, inventory, party, commands and guild
@@ -33,7 +34,8 @@ dragons="${DRAGONS:-auto}"
 mouse="${MOUSE:-}"
 # STILL (non-empty): MURET_SPIKE_STILL, the world painted black and no help banner, so only the interface can differ.
 still="${STILL:-}"
-# PHASE: world (default, the pictures in Lorencia) or login (MURET_SPIKE_HOLD_LOGIN keeps the server list up). CLICKS,
+# PHASE: world (default, the pictures in Lorencia), login (MURET_SPIKE_HOLD_LOGIN keeps the server list up) or selection
+# (the character selection, without the automatic entry; its clicks are held, as in the world). CLICKS,
 # "x,y" points in the MOUSE_CANVAS canvas's reference units, are clicked in order (in the world, after the KEYS).
 phase="${PHASE:-world}"
 clicks="${CLICKS:-}"
@@ -114,6 +116,22 @@ run() { # mode (ported|rmlui), width, height, number
             xdotool click 1
             sleep 1.5
         done
+        if [ -n "$typed" ]; then
+            xdotool type --delay 120 "$typed"
+            sleep 1
+        fi
+        for point in $after; do
+            read -r click_x click_y < <(to_screen "$width" "$height" "$point")
+            xdotool mousemove "$click_x" "$click_y"
+            sleep 0.3
+            xdotool click 1
+            sleep 1.5
+        done
+        xdotool mousemove 2 2
+        sleep 1
+    elif [ "$phase" = selection ]; then
+        wait_for "$log/main.log" "la selección tiene" 120 || { tail -30 "$log/main.log"; return 1; }
+        sleep "$settle"
         xdotool mousemove 2 2
         sleep 1
     else

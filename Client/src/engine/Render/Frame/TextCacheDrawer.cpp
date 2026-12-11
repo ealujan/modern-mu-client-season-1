@@ -3,6 +3,7 @@
 #include "Core/Expected.h"
 #include "Core/Log.h"
 #include "Render/CanvasTransform.h"
+#include "Render/SpikeRecorder.h"
 #include "Render/SpriteBatch.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/IGlyphRasterizer.h"
@@ -50,6 +51,13 @@ private:
     float m_growth;
 };
 
+// Spike (never merged): whether the batch's recorder took the text (SpikeRecorder.h).
+bool SpikeTaken(Render::SpriteBatch& batch, const Render::SpikeTextDraw& text)
+{
+    Render::ISpikeRecorder* recorder = batch.SpikeRecorder();
+    return recorder != nullptr && recorder->Text(batch, text);
+}
+
 int Shrunk(int pixels, float growth)
 {
     return static_cast<int>(std::lround(static_cast<double>(pixels) / growth));
@@ -72,6 +80,8 @@ Render::Text::TextExtent TextCacheDrawer::Measure(Render::Text::FontKind font, s
 
 void TextCacheDrawer::Draw(int x, int y, std::string_view text, const Render::Text::TextStyle& style)
 {
+    if (SpikeTaken(m_batch, {.call = Render::SpikeTextCall::Draw, .x = x, .y = y, .text = text, .style = style}))
+        return;
     const DrawnSizeScope drawn(m_batch);
     LogOnce(m_cache.Draw(m_batch, x, y, text, style));
 }
@@ -79,6 +89,9 @@ void TextCacheDrawer::Draw(int x, int y, std::string_view text, const Render::Te
 // A negative x counts the columns cut at the left edge.
 void TextCacheDrawer::DrawClippedAtLeft(int x, int y, std::string_view text, const Render::Text::TextStyle& style)
 {
+    if (SpikeTaken(m_batch,
+                   {.call = Render::SpikeTextCall::ClippedAtLeft, .x = x, .y = y, .text = text, .style = style}))
+        return;
     const DrawnSizeScope drawn(m_batch);
     LogOnce(m_cache.DrawClippedAtLeft(m_batch, x < 0 ? drawn.Grown(x) : x, y, text, style));
 }
@@ -86,6 +99,14 @@ void TextCacheDrawer::DrawClippedAtLeft(int x, int y, std::string_view text, con
 void TextCacheDrawer::DrawColumns(int x, int y, std::string_view text, const Render::Text::TextStyle& style,
                                   int firstColumn, int columns)
 {
+    if (SpikeTaken(m_batch, {.call = Render::SpikeTextCall::Columns,
+                             .x = x,
+                             .y = y,
+                             .text = text,
+                             .style = style,
+                             .firstColumn = firstColumn,
+                             .columns = columns}))
+        return;
     const DrawnSizeScope drawn(m_batch);
     LogOnce(m_cache.DrawColumns(m_batch, x, y, text, style, drawn.Grown(firstColumn), drawn.Grown(columns)));
 }
@@ -93,6 +114,14 @@ void TextCacheDrawer::DrawColumns(int x, int y, std::string_view text, const Ren
 void TextCacheDrawer::DrawColumnsAtPixels(int pixelX, int pixelY, std::string_view text,
                                           const Render::Text::TextStyle& style, int firstColumn, int columns)
 {
+    if (SpikeTaken(m_batch, {.call = Render::SpikeTextCall::ColumnsAtPixels,
+                             .x = pixelX,
+                             .y = pixelY,
+                             .text = text,
+                             .style = style,
+                             .firstColumn = firstColumn,
+                             .columns = columns}))
+        return;
     const DrawnSizeScope drawn(m_batch);
     LogOnce(m_cache.DrawColumnsAtPixels(m_batch, drawn.Grown(pixelX), drawn.Grown(pixelY), text, style,
                                         drawn.Grown(firstColumn), drawn.Grown(columns)));
@@ -101,6 +130,14 @@ void TextCacheDrawer::DrawColumnsAtPixels(int pixelX, int pixelY, std::string_vi
 void TextCacheDrawer::DrawBoxed(int x, int y, std::string_view text, const Render::Text::TextStyle& style,
                                 const Render::Text::BoxShape& box, bool clampY)
 {
+    if (SpikeTaken(m_batch, {.call = Render::SpikeTextCall::Boxed,
+                             .x = x,
+                             .y = y,
+                             .text = text,
+                             .style = style,
+                             .box = box,
+                             .clampY = clampY}))
+        return;
     const DrawnSizeScope drawn(m_batch);
     const Render::Text::BoxShape grown{.width = drawn.Grown(box.width),
                                        .rows = drawn.Grown(box.rows),

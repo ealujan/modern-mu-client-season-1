@@ -6,7 +6,10 @@
 #include "Render/OriginalQuad.h"
 #include "Render/PackedColor.h"
 #include "Render/ReferenceScreen.h"
+#include "Render/CanvasTransform.h"
+#include "Render/SpikeRecorder.h"
 #include "Render/SpriteBatch.h"
+#include "Render/UiImage.h"
 #include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/IGlyphRasterizer.h"
@@ -21,9 +24,11 @@
 #include "Kernel/ItemState.h"
 #include "Kernel/OwnCharacterRecord.h"
 
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <cstdlib>
 #include <format>
 #include <span>
 #include <string>
@@ -77,6 +82,23 @@ void KeepTheMeasure(Ui::GameHudContext& context, std::string_view text, std::int
     hud.arrowsTextHeight = Render::Text::DesignY(extent.height, screen);
 }
 
+// Spike: the canvas a front-end piece is drawn on, by the name the documents give it (SpikePiece::canvas).
+std::string CanvasNameOf(const Render::CanvasTransform& canvas)
+{
+    static constexpr std::array<std::string_view, 6> Names{"stretch", "left", "center", "right", "projected", "scene"};
+    std::string name(Names[static_cast<std::size_t>(canvas.canvas)]);
+    if (canvas.magnification != 1.0f)
+        name += " grown";
+    return name;
+}
+
+// Spike: in a window with its own canvases, the new piece takes the active one.
+void NameTheCanvas(const Render::SpriteBatch& sprites, Ui::SpikeWindow& window)
+{
+    if (window.ownCanvases && !window.pieces.empty())
+        window.pieces.back().canvas = CanvasNameOf(sprites.ActiveCanvas());
+}
+
 // Spike: a text the recorded window would draw, with that font and those colors and the glColor.
 bool RecordLine(Render::SpriteBatch& sprites, Render::Text::FontKind font, const Render::Text::TextColors& colors,
                 std::string_view text)
@@ -106,6 +128,7 @@ bool RecordLine(Render::SpriteBatch& sprites, Render::Text::FontKind font, const
         Ui::SpikePiece& piece = window->pieces.emplace_back();
         piece.kind = Ui::SpikeTextPiece;
         piece.line = std::move(ordered.front());
+        NameTheCanvas(sprites, *window);
     }
     return true;
 }
@@ -138,6 +161,7 @@ bool RecordPicture(Render::SpriteBatch& sprites, std::uint16_t slot, float x, fl
     piece.uv = uv;
     piece.shape = shape;
     piece.angle = angle;
+    NameTheCanvas(sprites, *window);
     return true;
 }
 
@@ -179,6 +203,109 @@ SpikeScope::~SpikeScope()
     Ui::SpikeFieldNow().clear();
 }
 
+namespace
+{
+// Spike: what the front end's windows draw with the batch and its text drawer, as pieces of the window being recorded.
+class FrontEndRecorder final : public Render::ISpikeRecorder
+{
+public:
+    [[nodiscard]] bool Quad(Render::SpriteBatch& sprites, const Render::OriginalQuad& quad) override
+    {
+        // As OrderedQuad: a quad that scales only its size or only its place has no shape in the documents.
+        const bool pixels = !quad.scaleSize && !quad.scalePosition;
+        if (!(quad.scaleSize && quad.scalePosition) && !pixels)
+            return false;
+        if (!RecordPicture(sprites, quad.slot.value, quad.x, quad.y, quad.width, quad.height,
+                           {quad.u, quad.v, quad.du, quad.dv}, pixels ? Ui::SpikeShapePixels : Ui::SpikeShapePlain))
+            return false;
+        // 0x621b60 with alpha: white with that alpha on each vertex (SpriteBatch::Quad).
+        if (quad.alpha > 0.0f)
+            Ui::SpikeRecording()->pieces.back().rect.tint = {1.0f, 1.0f, 1.0f, std::min(quad.alpha, 1.0f)};
+        return true;
+    }
+
+    [[nodiscard]] bool Image(Render::SpriteBatch& sprites, const Render::UiImage& image) override
+    {
+        if (!RecordPicture(sprites, image.slot ? image.slot->value : 0, static_cast<float>(image.x),
+                           static_cast<float>(image.y), static_cast<float>(image.width),
+                           static_cast<float>(image.height), {0.0f, 0.0f, 1.0f, 1.0f}, Ui::SpikeShapeUiImage))
+            return false;
+        Ui::SpikeRecording()->pieces.back().image = image;
+        return true;
+    }
+
+    [[nodiscard]] bool Text(Render::SpriteBatch& sprites, const Render::SpikeTextDraw& text) override
+    {
+        switch (text.call)
+        {
+        case Render::SpikeTextCall::Draw:
+            return RecordTheOrderedText(sprites, text.style.font, text.style.colors, text.x, text.y, text.text);
+        case Render::SpikeTextCall::ClippedAtLeft:
+            return RecordTheOrderedClippedAtLeft(sprites, text.style, text.x, text.y, text.text);
+        case Render::SpikeTextCall::Columns:
+            return RecordTheOrderedTextColumns(sprites, text.style, text.x, text.y, text.text, text.firstColumn,
+                                               text.columns);
+        case Render::SpikeTextCall::ColumnsAtPixels:
+            return RecordTheOrderedColumns(sprites, text.style, text.x, text.y, text.text, text.firstColumn,
+                                           text.columns);
+        case Render::SpikeTextCall::Boxed:
+            return RecordTheOrderedBoxed(sprites, text.style, text.x, text.y, text.text, text.box, text.clampY);
+        }
+        return false;
+    }
+};
+
+FrontEndRecorder& TheFrontEndRecorder()
+{
+    static FrontEndRecorder recorder;
+    return recorder;
+}
+} // namespace
+
+void PaintTheSceneBlackForTheSpike(Render::SpriteBatch& sprites)
+{
+    if (!Ui::SpikeStill())
+        return;
+    const Render::CanvasTransform previous = sprites.ActiveCanvas();
+    const Color color = sprites.CurrentColor();
+    const Render::BlendMode before = sprites.Blend();
+    const bool alphaTest = sprites.AlphaTestOn();
+    sprites.SetCanvas(Render::CanvasTransform{.screen = sprites.PixelScreen(), .area = sprites.PixelScreen()});
+    sprites.SetBlend(Render::BlendMode::Opaque);
+    sprites.SetColor(Color{0.0f, 0.0f, 0.0f, 1.0f});
+    sprites.ColorQuad(0.0f, 0.0f, 640.0f, 480.0f);
+    sprites.SetCanvas(previous);
+    sprites.SetColor(color);
+    if (before == Render::BlendMode::Alpha && !alphaTest)
+        sprites.SetBlendWithoutAlphaTest();
+    else
+        sprites.SetBlend(before);
+}
+
+FrontEndSpikeScope::FrontEndSpikeScope(Render::SpriteBatch& sprites, std::uint8_t index)
+    : m_sprites(sprites),
+      m_scope(sprites, "front-end", static_cast<std::uint8_t>(Ui::SpikeFrontEndLayer + index), 0, 0, true)
+{
+    if (index >= Ui::SpikeFrontEndLayers || Ui::SpikeRecording() == nullptr)
+        return;
+    Ui::SpikeRecording()->ownCanvases = true;
+    m_previous = sprites.SpikeRecorder();
+    m_dropping = sprites.SpikeAuditDropping();
+    sprites.SpikeRecordInto(&TheFrontEndRecorder());
+    // MURET_SPIKE_AUDIT: what the port still draws in the stage is dropped, as in the game's 2D pass.
+    static const bool audit = std::getenv("MURET_SPIKE_AUDIT") != nullptr;
+    sprites.SpikeAuditDrop(audit);
+    m_on = true;
+}
+
+FrontEndSpikeScope::~FrontEndSpikeScope()
+{
+    if (!m_on)
+        return;
+    m_sprites.SpikeRecordInto(m_previous);
+    m_sprites.SpikeAuditDrop(m_dropping);
+}
+
 void Quad(Render::SpriteBatch& sprites, std::uint16_t slot, float x, float y, float width, float height, float du,
           float dv)
 {
@@ -213,6 +340,7 @@ void ColorQuad(Render::SpriteBatch& sprites, float x, float y, float width, floa
             Ui::SpikePiece& piece = window->pieces.emplace_back();
             piece.kind = Ui::SpikeBoxPiece;
             piece.rect = rect;
+            NameTheCanvas(sprites, *window);
         }
         else
             window->rects.push_back(rect);

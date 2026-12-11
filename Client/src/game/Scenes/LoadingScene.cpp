@@ -5,6 +5,7 @@
 #include "Crt/CrtRandom.h"
 #include "Input/InputState.h"
 #include "Render/CanvasScope.h"
+#include "Ui/GameWindowDrawing.h"
 #include "Render/CanvasTransform.h"
 #include "Render/SpriteBatch.h"
 #include "Render/TextureSlot.h"
@@ -123,6 +124,7 @@ Core::Expected<void, std::string> LoadingScene::LoadModels()
 // The 800 × 600 design on the center canvas, with black beside it (ADR 0031).
 void LoadingScene::Render(Render::Frame::SceneCanvas& canvas)
 {
+    const Ui::WindowDrawing::FrontEndSpikeScope spike(canvas.sprites, 0);
     const Render::CanvasScope center(canvas.sprites, Render::Canvas::Center);
     const Core::PixelSize screen = canvas.sprites.Screen();
     canvas.sprites.SetBlend(Render::BlendMode::Alpha);

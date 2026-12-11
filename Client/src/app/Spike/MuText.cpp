@@ -4,6 +4,7 @@
 #include "Core/PixelSize.h"
 #include "Render/PackedColor.h"
 #include "Render/ReferenceScreen.h"
+#include "Render/Frame/TextCacheDrawer.h"
 #include "Render/Text/TextBox.h"
 #include "Render/Text/TextLayout.h"
 #include "Render/ScreenLayout.h"
@@ -100,10 +101,10 @@ bool SameCommand(const Render::DrawCommand& a, const Render::DrawCommand& b)
            a.firstVertex == b.firstVertex && a.vertexCount == b.vertexCount;
 }
 
-// The batch on the canvas the documents stand on, with the window's size.
-void BeginOnTheCanvas(Render::SpriteBatch& batch)
+// The batch on the element's canvas (CanvasOf: the one it names, or the documents'), with the window's size.
+void BeginOnTheCanvas(Render::SpriteBatch& batch, const Rml::Element& element)
 {
-    const Render::CanvasTransform& canvas = Canvas();
+    const Render::CanvasTransform canvas = CanvasOf(element);
     batch.Begin(canvas.screen);
     batch.SetCanvas(canvas);
 }
@@ -213,7 +214,7 @@ void MuText::OnRender()
         .colors =
             Render::Text::TextColors{.text = PackedOf(GetAttribute<Rml::String>("text-color", ""), 0xffffffffU),
                                      .background = PackedOf(GetAttribute<Rml::String>("background", ""), 0x00000000U)}};
-    BeginOnTheCanvas(m_batch);
+    BeginOnTheCanvas(m_batch, *this);
     const Rml::String mode = GetAttribute<Rml::String>("mode", "alpha");
     if (mode == "alpha-notest")
         m_batch.SetBlendWithoutAlphaTest();
@@ -222,6 +223,14 @@ void MuText::OnRender()
                                           : (mode == "additive" ? Render::BlendMode::Additive : Render::BlendMode::Alpha));
     m_batch.SetColor(ColorOf(GetAttribute<Rml::String>("tint", ""), Render::Color{}));
     Render::Text::TextCache& cache = *text->Cache();
+    if (!GetAttribute<Rml::String>("canvas", "").empty())
+    {
+        // A front-end text, on the canvas it names: as Render::Frame::TextCacheDrawer draws it there, which on a grown
+        // canvas draws at its drawn size with the columns and pixels grown.
+        DrawAsTheDrawer(cache, text->Log(), x, y, content, style);
+        m_geometry.Render(*this, m_batch);
+        return;
+    }
     const Core::PixelSize area = Canvas().area;
     const Rml::String align = GetAttribute<Rml::String>("align", "");
     const int box = GetAttribute<int>("box", 0);
@@ -318,11 +327,56 @@ void MuText::OnRender()
     m_geometry.Render(*this, m_batch);
 }
 
+void MuText::DrawAsTheDrawer(Render::Text::TextCache& cache, Core::Log& log, int x, int y, std::string_view content,
+                             const Render::Text::TextStyle& style)
+{
+    Render::Frame::TextCacheDrawer drawer(cache, m_batch, log);
+    if (const Rml::String inColumns = GetAttribute<Rml::String>("columns", ""); !inColumns.empty())
+    {
+        int first = 0;
+        int count = 0;
+        if (std::sscanf(inColumns.c_str(), "%d %d", &first, &count) == 2)
+            drawer.DrawColumns(x, y, content, style, first, count);
+        return;
+    }
+    if (!GetAttribute<Rml::String>("clip-left", "").empty())
+    {
+        drawer.DrawClippedAtLeft(x, y, content, style);
+        return;
+    }
+    if (const Rml::String boxed = GetAttribute<Rml::String>("boxed", ""); !boxed.empty())
+    {
+        int pixelX = 0;
+        int pixelY = 0;
+        Render::Text::BoxShape shape;
+        unsigned prefixColor = 0;
+        int clampY = 0;
+        if (std::sscanf(boxed.c_str(), "%d %d %d %d %d %x %d", &pixelX, &pixelY, &shape.width, &shape.rows,
+                        &shape.prefixColumns, &prefixColor, &clampY) == 7)
+        {
+            shape.prefixColor = Render::PackedColor{prefixColor};
+            drawer.DrawBoxed(pixelX, pixelY, content, style, shape, clampY != 0);
+        }
+        return;
+    }
+    if (const Rml::String atPixels = GetAttribute<Rml::String>("pixels", ""); !atPixels.empty())
+    {
+        int pixelX = 0;
+        int pixelY = 0;
+        int first = 0;
+        int columns = 0;
+        if (std::sscanf(atPixels.c_str(), "%d %d %d %d", &pixelX, &pixelY, &first, &columns) == 4)
+            drawer.DrawColumnsAtPixels(pixelX, pixelY, content, style, first, columns);
+        return;
+    }
+    drawer.Draw(x, y, content, style);
+}
+
 MuRect::MuRect(const Rml::String& name) : Rml::Element(name) {}
 
 void MuRect::OnRender()
 {
-    BeginOnTheCanvas(m_batch);
+    BeginOnTheCanvas(m_batch, *this);
     const Rml::String mode = GetAttribute<Rml::String>("mode", "alpha");
     m_batch.SetBlend(mode == "opaque" ? Render::BlendMode::Opaque
                                       : (mode == "additive" ? Render::BlendMode::Additive : Render::BlendMode::Alpha));
