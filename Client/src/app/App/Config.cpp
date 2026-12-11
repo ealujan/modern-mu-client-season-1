@@ -56,6 +56,7 @@ enum class Key : std::uint8_t
     VideoBarDragons,
     VideoMaxFps,
     VideoRenderScale,
+    VideoSharpness,
     VideoFontFile,
     VideoBoldFontFile,
     AudioSoundOnOff,
@@ -87,6 +88,7 @@ constexpr std::array KnownKeys = {
     KnownKey{"Video", "BarDragons", Key::VideoBarDragons},
     KnownKey{"Video", "MaxFps", Key::VideoMaxFps},
     KnownKey{"Video", "RenderScale", Key::VideoRenderScale},
+    KnownKey{"Video", "Sharpness", Key::VideoSharpness},
     KnownKey{"Video", "FontFile", Key::VideoFontFile},
     KnownKey{"Video", "BoldFontFile", Key::VideoBoldFontFile},
     KnownKey{"Audio", "SoundOnOff", Key::AudioSoundOnOff},
@@ -221,6 +223,21 @@ Core::Expected<int, std::string> ParseRenderScale(std::string_view value)
     if (result.ec != std::errc{} || !Render::IsValidRenderScale(percent))
     {
         return Unexpected(std::format("va de {} a {}", Render::MinRenderScalePercent, Render::MaxRenderScalePercent));
+    }
+    return percent;
+}
+
+Core::Expected<int, std::string> ParseSharpness(std::string_view value)
+{
+    if (!std::ranges::all_of(value, IsDigit))
+    {
+        return Unexpected(std::string("tiene que ser un número"));
+    }
+    int percent = 0;
+    const auto result = std::from_chars(value.data(), value.data() + value.size(), percent);
+    if (result.ec != std::errc{} || !Render::IsValidSharpness(percent))
+    {
+        return Unexpected(std::format("va de {} a {}", Render::MinSharpnessPercent, Render::MaxSharpnessPercent));
     }
     return percent;
 }
@@ -450,6 +467,8 @@ std::optional<std::string> Store(ClientConfig& config, Key key, std::string_view
         return StoreParsed(value, ParseMaxFps, [&](int maxFps) { config.maxFps = maxFps; });
     case Key::VideoRenderScale:
         return StoreParsed(value, ParseRenderScale, [&](int percent) { config.renderScale = percent; });
+    case Key::VideoSharpness:
+        return StoreParsed(value, ParseSharpness, [&](int percent) { config.sharpness = percent; });
     case Key::VideoVSync:
         return StoreParsed(value, ParseVSync, [&](Platform::VSyncMode vsync) { config.vsync = vsync; });
     case Key::VideoRenderer:
@@ -675,6 +694,10 @@ void ApplyTheCommandLine(ClientConfig& config, const CommandLine& commandLine)
     if (commandLine.renderScale)
     {
         config.renderScale = *commandLine.renderScale;
+    }
+    if (commandLine.sharpness)
+    {
+        config.sharpness = *commandLine.sharpness;
     }
     if (commandLine.trigonometry)
     {

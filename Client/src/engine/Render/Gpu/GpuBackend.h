@@ -34,10 +34,11 @@ class GPU_API GpuBackend final : public IRenderBackend
 {
 public:
     // Fails, naming it, when the device or the texture table cannot be made. `pixelSize` is the drawing area the frame
-    // follows; `renderScalePercent`, [Video] RenderScale, goes to the frame target.
+    // follows; `renderScalePercent` and `sharpnessPercent`, [Video] RenderScale and Sharpness, go to the frame target.
     [[nodiscard]] static Core::Expected<std::unique_ptr<GpuBackend>, std::string>
     Create(SDL_Window* window, const GpuDeviceOptions& options, std::function<Core::PixelSize()> pixelSize,
-           Core::IClock& clock, Core::Log& log, int renderScalePercent = MaxRenderScalePercent);
+           Core::IClock& clock, Core::Log& log, int renderScalePercent = MaxRenderScalePercent,
+           int sharpnessPercent = MinSharpnessPercent);
 
     GpuBackend(const GpuBackend&) = delete;
     GpuBackend& operator=(const GpuBackend&) = delete;
@@ -74,6 +75,7 @@ private:
     Core::IClock& m_clock;
     Core::Log& m_log;
     int m_renderScale = MaxRenderScalePercent;
+    int m_sharpness = MinSharpnessPercent;
     // In the reverse order of their destruction: the screen reader goes first, then the frame target, which holds the
     // table's textures (and their samplers), then the table, and the device last.
     std::unique_ptr<GpuDevice> m_device;

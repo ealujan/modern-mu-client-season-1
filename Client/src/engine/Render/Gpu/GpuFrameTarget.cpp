@@ -273,7 +273,7 @@ struct GpuFrameTarget::PassTarget
 Core::Expected<std::unique_ptr<GpuFrameTarget>, std::string>
 GpuFrameTarget::Create(GpuDevice& device, GpuTextureTable& textures, Frame::RasterizerFactory fonts,
                        std::function<Core::PixelSize()> screen, Core::IClock& clock, Core::Log& log,
-                       int renderScalePercent)
+                       int renderScalePercent, int sharpnessPercent)
 {
     const SDL_GPUTextureFormat depthFormat = DepthFormatOf(device);
     auto pipelines = GpuPipelines::Create(device, ColorFormat, depthFormat);
@@ -292,6 +292,7 @@ GpuFrameTarget::Create(GpuDevice& device, GpuTextureTable& textures, Frame::Rast
     }
     target->m_text = std::move(text).Value();
     target->m_renderScale = renderScalePercent;
+    target->m_sharpness = sharpnessPercent;
     return target;
 }
 

@@ -171,6 +171,23 @@ TEST(CommandLineTest, RejectsABadRenderScale)
     }
 }
 
+TEST(CommandLineTest, ParsesSharpness)
+{
+    for (const auto& [text, sharpness] : {std::pair{"0", 0}, std::pair{"50", 50}, std::pair{"100", 100}})
+    {
+        EXPECT_EQ(Parsed({"--sharpness", text}).sharpness, sharpness);
+    }
+}
+
+TEST(CommandLineTest, RejectsABadSharpness)
+{
+    for (const std::string_view text : {"101", "-1", "+50", "50%", "", "4294967296"})
+    {
+        EXPECT_EQ(UsageErrorLine({"--sharpness", text}),
+                  "Main: --sharpness needs a number from 0 to 100, not \"" + std::string(text) + "\"");
+    }
+}
+
 TEST(CommandLineTest, ParsesTheFlags)
 {
     const CommandLine commandLine = Parsed({"--stats", "--auto-login", "--host", "10.0.0.1", "--port", "44405"});

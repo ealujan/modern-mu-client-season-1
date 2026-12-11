@@ -50,11 +50,11 @@ class GPU_API GpuFrameTarget final : public Frame::IFrameTarget
 public:
     // The error names what failed to be made (a pipeline, the fonts) and why. `renderScalePercent` is [Video]
     // RenderScale: under MaxRenderScalePercent the scene before SceneCanvas::endScene is drawn at that share of the
-    // area and stretched to it, and each area's size is logged once.
+    // area and stretched to it, and each area's size is logged once. `sharpnessPercent` is [Video] Sharpness.
     static Core::Expected<std::unique_ptr<GpuFrameTarget>, std::string>
     Create(GpuDevice& device, GpuTextureTable& textures, Frame::RasterizerFactory fonts,
            std::function<Core::PixelSize()> screen, Core::IClock& clock, Core::Log& log,
-           int renderScalePercent = MaxRenderScalePercent);
+           int renderScalePercent = MaxRenderScalePercent, int sharpnessPercent = MinSharpnessPercent);
 
     GpuFrameTarget(const GpuFrameTarget&) = delete;
     GpuFrameTarget& operator=(const GpuFrameTarget&) = delete;
@@ -172,6 +172,7 @@ private:
     Core::IClock& m_clock;
     Core::Log& m_log;
     int m_renderScale = MaxRenderScalePercent;
+    int m_sharpness = MinSharpnessPercent;
     GpuVertexRing m_spriteVertices;
     GpuVertexRing m_modelVertices;
     // The area the textures were made for; null textures when it is 0 × 0 or making them failed.
