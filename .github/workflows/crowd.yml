@@ -1,7 +1,8 @@
 # The crowd scene's frame costs (Client/tools/crowd/README.md): builds the client and CrowdServer in Release, takes the
 # client into Lorencia with 150 monsters around the hero under Xvfb with OpenGL (Mesa's llvmpipe) and with SDL GPU
 # (Vulkan on Mesa's lavapipe), and prints the client's --stats lines in the log. The numbers go with the skinning work
-# on claude/skin-* branches; the log and an artifact carry them.
+# on claude/skin-* branches; the log and an artifact carry them. The same job builds the commit before that work
+# (BEFORE_COMMIT) too and runs the crowd with both, renderer by renderer, so the two sets of numbers share a runner.
 name: Crowd scene
 
 on:
@@ -24,8 +25,16 @@ jobs:
     env:
       VCPKG_DISABLE_METRICS: 1
       MU_CLIENT_FONT_FILE: /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf
+      # 01a4e4e, the crowd tools on main before GPU skinning (Client/tools/crowd/README.md).
+      BEFORE_COMMIT: 01a4e4ed9e36f6e3302674f4409b784b466dc5ea
     steps:
       - uses: actions/checkout@v7
+
+      - name: Checkout the commit before
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ env.BEFORE_COMMIT }}
+          path: before
 
       # ci.yml's Linux packages, and what the run needs: Xvfb, and Mesa's software GL and Vulkan.
       - name: System packages
@@ -72,19 +81,40 @@ jobs:
       - name: Build main and CrowdServer
         run: cmake --build --preset linux-x64-release --target Main CrowdServer
 
+      # Its vcpkg.json is the same: the libraries come from the binary cache the build above used.
+      - name: Configure and build the commit before
+        working-directory: before
+        run: |
+          cmake --preset linux-x64-release -DMU_WARNINGS_AS_ERRORS=OFF -DMU_BUILD_TESTS=OFF -DMURET_CROWD_SERVER=ON
+          cmake --build --preset linux-x64-release --target Main CrowdServer
+
       - name: Server keys
         run: |
           mkdir -p crowd-keys
           python3 -I Client/tools/crowd/derive_server_keys.py Client/assets/Data/Enc1.dat crowd-keys/Dec1.dat
           python3 -I Client/tools/crowd/derive_server_keys.py Client/assets/Data/Dec2.dat crowd-keys/Enc2.dat
 
-      - name: Frame costs
+      # Before and after, one renderer at a time, with this commit's script and data (the same as the commit before's).
+      - name: Frame costs, before and after
         run: |
           set -o pipefail
-          bin=$(dirname "$(find build/linux-x64-release -name main -type f -perm -u+x | head -1)")
-          echo "binaries in $bin"
-          test -x "$bin/CrowdServer"
-          Client/tools/crowd/crowd_stats.sh "$bin" crowd-keys crowd-out 2>&1 | tee crowd-stats.log
+          after=$(dirname "$(find build/linux-x64-release -name main -type f -perm -u+x | head -1)")
+          before=$(dirname "$(find before/build/linux-x64-release -name main -type f -perm -u+x | head -1)")
+          test -x "$after/CrowdServer"
+          test -x "$before/CrowdServer"
+          echo "runner: $(nproc) CPUs, $(lscpu | sed -n 's/^Model name: *//p')" | tee crowd-stats.log
+          failed=0
+          for renderer in opengl gpu; do
+            for side in before after; do
+              bin=$after
+              commit=$GITHUB_SHA
+              if [ "$side" = before ]; then bin=$before; commit=$BEFORE_COMMIT; fi
+              echo "=== $side ($commit), $renderer, binaries in $bin" | tee -a crowd-stats.log
+              RENDERERS=$renderer Client/tools/crowd/crowd_stats.sh "$bin" crowd-keys "crowd-out/$side" 2>&1 |
+                tee -a crowd-stats.log || failed=1
+            done
+          done
+          exit "$failed"
 
       - uses: actions/upload-artifact@v7
         if: always()

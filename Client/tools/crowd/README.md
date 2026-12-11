@@ -32,15 +32,19 @@ Client/tools/crowd/crowd_stats.sh build/linux-x64-release/bin keys crowd-out
 
 `main` and `CrowdServer` have to be in the same folder (the first argument). The keys are the server side of the
 client's `Enc1.dat` and `Dec2.dat`: the server decrypts with the client's encryption key's inverse and the other way
-around. `SIZE`, `STATS_SECONDS`, `DATA` and `FONT_FILE` change the script's defaults.
+around. `SIZE`, `STATS_SECONDS`, `DATA` and `FONT_FILE` change the script's defaults, and `RENDERERS` the runs, in
+order (`opengl gpu`).
 
 ## Run it in CI
 
 `.github/workflows/crowd.yml` runs on every push to a `claude/skin-*` branch and by hand (`workflow_dispatch`). It
-builds `Main` and `CrowdServer` in Release, derives the keys, runs `crowd_stats.sh` and prints the stats lines in the
-log of the step "Frame costs"; the same lines and the per-run folders go in the artifact `crowd-stats`. The runner has
-no GPU: OpenGL is llvmpipe and SDL GPU's Vulkan is lavapipe, both on the CPU, so the milliseconds are for comparing
-two commits on the same kind of runner, not absolute frame costs.
+builds `Main` and `CrowdServer` in Release twice on the same runner, for the pushed commit and for the commit before GPU
+skinning (`BEFORE_COMMIT`, `01a4e4e`, checked out in `before/`), derives the keys and runs `crowd_stats.sh` with
+`opengl` before and after, then `gpu` before and after. The step "Frame costs, before and after" prints the stats lines
+under a `=== before` or `=== after` line; the same lines and the per-run folders (`crowd-out/before`,
+`crowd-out/after`) go in the artifact `crowd-stats`. The runner has no GPU: OpenGL is llvmpipe and SDL GPU's Vulkan is
+lavapipe, both on the CPU, so the milliseconds are for comparing two commits on the same runner, not absolute frame
+costs.
 
 ## The "before" numbers
 
