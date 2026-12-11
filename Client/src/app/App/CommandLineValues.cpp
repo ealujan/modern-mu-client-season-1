@@ -77,6 +77,19 @@ std::optional<int> ParseRenderScale(std::string_view text)
     return static_cast<int>(value);
 }
 
+// MinSharpnessPercent to MaxSharpnessPercent, with no sign and nothing after it.
+std::optional<int> ParseSharpness(std::string_view text)
+{
+    unsigned value = 0;
+    const char* const last = text.data() + text.size();
+    const auto [end, error] = std::from_chars(text.data(), last, value);
+    if (error != std::errc() || end != last || value > static_cast<unsigned>(Client::Render::MaxSharpnessPercent))
+    {
+        return std::nullopt;
+    }
+    return static_cast<int>(value);
+}
+
 // 1 to MaxWindowSize, with no sign and nothing after it.
 std::optional<int> ParseWindowSide(std::string_view text)
 {
@@ -266,6 +279,13 @@ std::optional<std::string> ReadOptions(const OptionTexts& texts, CommandLine& co
                                                 Client::Render::MaxRenderScalePercent);
     if (auto error = ReadValue(OptionNames::RenderScale, texts.renderScale, ParseRenderScale, renderScale,
                                commandLine.renderScale))
+    {
+        return error;
+    }
+    const std::string sharpness =
+        std::format("a number from {} to {}", Client::Render::MinSharpnessPercent, Client::Render::MaxSharpnessPercent);
+    if (auto error =
+            ReadValue(OptionNames::Sharpness, texts.sharpness, ParseSharpness, sharpness, commandLine.sharpness))
     {
         return error;
     }

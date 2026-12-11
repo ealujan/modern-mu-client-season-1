@@ -36,6 +36,7 @@
 //   BarDragons = auto          ; the bottom bar's dragons: auto (while the bar fills the width), shown or hidden
 //   MaxFps = 0                 ; FPS cap with VSync off: 0 (no cap), or MinFpsLimit to MaxFpsLimit
 //   RenderScale = 100          ; the share of the window the 3D is drawn at, 50 to 100 (SDL GPU only)
+//   Sharpness = 0              ; how much FSR 1 sharpens the 3D, 0 to 100 (SDL GPU only)
 //   FontFile = letra.ttf       ; the TrueType font of the text (CL5.3)
 //   BoldFontFile = negrita.ttf ; its bold; if not given, FontFile's is widened
 //   [Audio]
@@ -103,6 +104,9 @@ struct ClientConfig
     // [Video] RenderScale, MinRenderScalePercent to MaxRenderScalePercent: the share of the window the 3D scene is
     // drawn at before it is stretched (MuMain's RenderScale). Only SDL GPU uses it.
     int renderScale = Render::MaxRenderScalePercent;
+    // [Video] Sharpness, MinSharpnessPercent to MaxSharpnessPercent: how much FSR 1's RCAS sharpens the 3D scene
+    // (MuMain's Sharpness); 0 leaves it as drawn. Only SDL GPU uses it.
+    int sharpness = Render::MinSharpnessPercent;
     // [Video] FontFile and BoldFontFile: the TrueType fonts of the text (question 8 of the CL5 plan). Empty: not given.
     // Without BoldFontFile, the bold is FontFile's widened.
     std::optional<std::filesystem::path> fontFile;

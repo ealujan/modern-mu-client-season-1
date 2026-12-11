@@ -22,7 +22,15 @@ ROOT = Path(__file__).resolve().parents[2]
 SHADERS = ROOT / "src/engine/Render/Gpu/Shaders"
 HEADER = ROOT / "src/engine/Render/Gpu/GpuShaderBlobs.h"
 STAGES = {"vert": "vs_6_0", "frag": "ps_6_0"}
-NAMES = ["Sprite.vert", "Sprite.frag", "Model.vert", "Model.frag"]
+NAMES = [
+    "Sprite.vert",
+    "Sprite.frag",
+    "Model.vert",
+    "Model.frag",
+    "Fullscreen.vert",
+    "FsrEasu.frag",
+    "FsrRcas.frag",
+]
 BYTES_PER_LINE = 20
 
 

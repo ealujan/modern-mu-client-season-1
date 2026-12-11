@@ -62,7 +62,7 @@ std::vector<std::uint8_t> GpuBackend::NoScreenReader::ReadTheScreen(Core::PixelS
 
 Core::Expected<std::unique_ptr<GpuBackend>, std::string>
 GpuBackend::Create(SDL_Window* window, const GpuDeviceOptions& options, std::function<Core::PixelSize()> pixelSize,
-                   Core::IClock& clock, Core::Log& log, int renderScalePercent)
+                   Core::IClock& clock, Core::Log& log, int renderScalePercent, int sharpnessPercent)
 {
     auto device = GpuDevice::Create(window, options);
     if (!device.HasValue())
@@ -77,6 +77,7 @@ GpuBackend::Create(SDL_Window* window, const GpuDeviceOptions& options, std::fun
     std::unique_ptr<GpuBackend> backend(
         new GpuBackend(std::move(device).Value(), std::move(textures).Value(), std::move(pixelSize), clock, log));
     backend->m_renderScale = renderScalePercent;
+    backend->m_sharpness = sharpnessPercent;
     return backend;
 }
 
@@ -160,7 +161,7 @@ Core::Expected<FrameDevices, std::string> GpuBackend::OpenFrames(Frame::Rasteriz
     if (!m_frame)
     {
         auto created = GpuFrameTarget::Create(*m_device, *m_textures, std::move(fonts), m_pixelSize, m_clock, m_log,
-                                              m_renderScale);
+                                              m_renderScale, m_sharpness);
         if (!created.HasValue())
         {
             return Core::Unexpected<std::string>(created.Error());

@@ -9,6 +9,8 @@ namespace
 {
 using Client::Core::PixelSize;
 using Client::Render::IsValidRenderScale;
+using Client::Render::IsValidSharpness;
+using Client::Render::RcasStops;
 using Client::Render::ScaledSize;
 
 TEST(RenderScaleTest, TakesFiftyToOneHundred)
@@ -41,5 +43,21 @@ TEST(RenderScaleTest, ScaledSizeNeverGoesUnderOne)
 TEST(RenderScaleTest, ScaledSizeKeepsAnEmptyArea)
 {
     EXPECT_EQ(ScaledSize(PixelSize{.width = 0, .height = 0}, 50), (PixelSize{.width = 0, .height = 0}));
+}
+// [Video] Sharpness, RCAS's strength: 0 (none) to 100, two stops of AMD's scale apart.
+TEST(RenderScaleTest, TakesASharpnessOfZeroToOneHundred)
+{
+    EXPECT_FALSE(IsValidSharpness(-1));
+    EXPECT_TRUE(IsValidSharpness(0));
+    EXPECT_TRUE(IsValidSharpness(50));
+    EXPECT_TRUE(IsValidSharpness(100));
+    EXPECT_FALSE(IsValidSharpness(101));
+}
+
+TEST(RenderScaleTest, RcasStopsGoFromTwoToZero)
+{
+    EXPECT_EQ(RcasStops(0), 2.0F);
+    EXPECT_EQ(RcasStops(50), 1.0F);
+    EXPECT_EQ(RcasStops(100), 0.0F);
 }
 } // namespace
