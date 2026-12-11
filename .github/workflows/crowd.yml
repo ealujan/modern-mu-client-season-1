@@ -25,7 +25,7 @@ jobs:
     env:
       VCPKG_DISABLE_METRICS: 1
       MU_CLIENT_FONT_FILE: /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf
-      # 01a4e4e, the crowd tools on main before GPU skinning (Client/tools/crowd/README.md).
+      # 01a4e4e, the head of claude/skin-crowd (#38): the crowd tools before GPU skinning (tools/crowd/README.md).
       BEFORE_COMMIT: 01a4e4ed9e36f6e3302674f4409b784b466dc5ea
     steps:
       - uses: actions/checkout@v7

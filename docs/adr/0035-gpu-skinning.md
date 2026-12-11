@@ -58,12 +58,15 @@ numbers below are one CI run on a runner without a GPU; the real FPS come from E
 8. **SDL GPU stages new corners through one transfer buffer per flush** (ruling R7), not through the vertex ring's three
    slots: a mesh goes up once, so a ring does not help, and the failure is known when the flush is prepared, where the
    whole-flush fallback can still take it.
-9. **The game decides per mesh, before its first pass, and all passes of a mesh go the same way in a frame.** A mesh
-   goes skinned (`Actors::Drawing::MeshSkin`) when its library gives the model a serial, it is the library's own mesh
-   (not a cloth's written copy nor a wave's corners), the CPU skin the pass walks is the one the skin was made on (not
-   a flattened or rescaled copy), every bone it names is in the pose, and its index fits the key. The glow, shine and
-   chrome passes land on the depth the base pass wrote, at less-or-equal, and GPU positions are not the CPU's bits, so
-   when any pass of a mesh stays on the CPU, its base pass does too. The guards:
+9. **The game records skinned draws for monster and NPC bodies and plain worn parts only, and decides per mesh,
+   before its first pass; all passes of a mesh go the same way in a frame.** Both callers skin with the AroundBones
+   recipe (`AroundBonesRecipe`; the Object formula is AroundBones at k = 1), so no game caller records the World
+   formula; every other animated model stays on the CPU (decision 10). A mesh goes skinned (`Actors::Drawing::MeshSkin`)
+   when its library gives the model a serial, it is the library's own mesh (not a cloth's written copy nor a wave's
+   corners), the CPU skin the pass walks is the one the skin was made on (not a flattened or rescaled copy), every bone
+   it names is in the pose, and its index fits the key. The glow, shine and chrome passes land on the depth the base
+   pass wrote, at less-or-equal, and GPU positions are not the CPU's bits, so when any pass of a mesh stays on the CPU,
+   its base pass does too. The guards:
    - monster bodies: none with a cloth on the mesh, none whose decorations draw over the posed body again (the phoenix,
      `MonsterShines`, the chains of 0x49 and 0x4b), none after a case that drew before the common body (the batch's
      fill changed), and not 0x177, whose tail chromes mesh 3;
@@ -71,14 +74,22 @@ numbers below are one CI run on a runner without a GPU; the real FPS come from E
      ancient options), with Spear10's chrome-first body or with the 0x4000 chrome shell; only the default
      `RenderBody` of a part without a special case takes the skin.
 10. **What stays on the CPU:** cloth, shadows flattened on the ground, vertex waves, and the shine and chrome passes,
-    whose UVs come from the skinned normal (MuMain moved those into its shader; they follow once the numbers ask).
+    whose UVs come from the skinned normal (MuMain moved those into its shader; they follow once the numbers ask). So
+    does every animated model outside decision 9, drawn from CPU triangles as before: the world objects (the World
+    formula), the plain `SkinMesh` callers, pets and helpers, hanging items, effect models, the login and selection
+    libraries' models, and the outlines. The World formula differs from its CPU expansion by one level on a few pixels
+    in the synthetic tests (55 px on OpenGL, 119 px on SDL GPU, within `ParityTolerance`): the CPU's World sums are
+    `OriginalVectorTransform`'s x87 doubles, which a shader does not repeat. That is acceptable while no game caller
+    records the World formula; moving the map objects to the GPU must plan for it, since the recorded runs must stay
+    at 0 px.
 11. **The CPU skins only what reads it.** A mesh drawn skinned is not skinned on the CPU unless something reads it
     there: the skin leaves it empty in the CPU buffers and skins it, with the pose and the recipe of its draws, the
     first time a reader asks (`MeshSkin::SkinOnTheCpu`), so every reader gets the same `SkinnedMesh` as before. The
     readers that ask are the passes that draw triangles, flatten or wave, the monster cases and the effects that read
     the body's vertices, a part's glow and special cases; the monster's shadow and decorations, which read what the last
-    skin left in 0x5786f9c, skin their own copy when the body left any mesh unskinned. The decision is a flag per mesh,
-    with no work per vertex.
+    skin left in 0x5786f9c, skin their own copy when the body left any mesh unskinned. The decision is per mesh
+    (`MeshSkin::Takes`), but making the skin is not free: the `MeshSkin` constructor runs `BonesExist` over every vertex
+    and normal of the model, per object and per frame.
 
 ## Consequences
 
@@ -103,14 +114,16 @@ times, is in [the crowd's README](../../Client/tools/crowd/README.md).
 | --- | --- | --- | --- | --- |
 | 3D vertices | about 424,400 | about 223,000 | about 424,500 | about 222,900 |
 | 3D vertex bytes (× 36) | 15.28 MB | 8.0 MB | 15.28 MB | 8.0 MB |
-| Skinned draws, palette bytes | 0, 0 | 704, 277,200 | 0, 0 | 704, 277,200 |
+| Skinned draws, palette bytes | not printed (no skinning) | 704, 277,200 | not printed (no skinning) | 704, 277,200 |
 | FPS | 22.3 to 22.7 | 22.0 to 22.5 | 8.25 to 8.29 | 8.23 to 8.58 |
 | Stages that build the frame (world pass, tail, characters) | 50.7 to 51.8 ms | 54.6 to 55.6 ms | 13.3 to 13.4 ms | 9.7 to 9.9 ms |
 
 - **What moved.** A frame uploads 47% fewer 3D vertices on both renderers, 7.2 MB less, for 0.28 MB of palettes.
 - **What did not.** On this runner there is no GPU: OpenGL is llvmpipe and SDL GPU's Vulkan is lavapipe, both on the
   CPU, so the milliseconds only compare the two commits. On `gpu` the stages that record the frame take about 3.5 ms
-  less and lavapipe's swap still sets the frame time; on `opengl` the frame time does not move, likely because llvmpipe
-  runs the vertex shader on the same CPU cores. The real FPS come from Emanuel's Windows machine.
+  less and lavapipe's swap still sets the frame time. On `opengl` the frame time does not move, and the stages that
+  build the frame rose from 50.7 to 51.8 ms to 54.6 to 55.6 ms, about 3.8 ms more. Why is not verified: that llvmpipe
+  runs the vertex shaders on the same CPU cores is a hypothesis, and `crowd.yml` always runs "before" first, so the
+  order is not ruled out either. The real FPS come from Emanuel's Windows machine.
 - **What is next.** The monsters' shadows are still flattened on the CPU, up to as many vertices as the bodies were,
   and they keep every crowd monster skinned on the CPU too (Consequences, Not decided here).

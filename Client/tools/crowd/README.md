@@ -82,8 +82,8 @@ per presented frame; the stage times are ms per frame.
 | 3D vertices | 424,394 to 424,482 | 222,508 to 223,495 | 424,133 to 424,841 | 222,559 to 223,089 |
 | 3D vertex bytes (vertices x 36) | 15.28 MB | 8.01 to 8.05 MB | 15.27 to 15.29 MB | 8.01 to 8.03 MB |
 | 3D draws | 1,516 to 1,536 | 1,526 to 1,542 | 1,341 to 1,354 | 1,348 to 1,356 |
-| Skinned draws | 0 | 704 | 0 | 704 |
-| Palette bytes | 0 | 277,200 | 0 | 277,200 |
+| Skinned draws | not printed (no skinning) | 704 | not printed (no skinning) | 704 |
+| Palette bytes | not printed (no skinning) | 277,200 | not printed (no skinning) | 277,200 |
 | world pass (0x637410) | 26.4 to 26.9 | 28.3 to 28.9 | 7.3 | 5.5 to 5.6 |
 | tail (0x63750d) | 20.7 to 21.3 | 23.4 to 23.8 | 2.3 to 2.4 | 1.3 |
 | characters (0x6374dd) | 3.6 | 2.9 | 3.7 | 2.9 to 3.0 |
@@ -95,8 +95,9 @@ per presented frame; the stage times are ms per frame.
   too. They are the next upload to move.
 - **Milliseconds.** On `gpu`, the stages that build the frame take about 3.5 ms less (world pass, tail and characters:
   13.3 to 13.4 ms before, 9.7 to 9.9 after), and lavapipe's swap still sets the frame time. On `opengl` the frame time
-  does not move, likely because llvmpipe runs the vertex shader on the same CPU cores: on this runner the skinning
-  moves into the driver more than it goes away.
+  does not move, and the same stages rose from 50.7 to 51.8 ms to 54.6 to 55.6 ms, about 3.8 ms more. Why is not
+  verified: that llvmpipe runs the vertex shaders on the same CPU cores is a hypothesis, and `crowd.yml` always runs
+  "before" first, so the order is not ruled out either.
 
 The runner has no GPU (OpenGL is llvmpipe and SDL GPU's Vulkan is lavapipe, both on the CPU), so these milliseconds only
 compare the two commits on one runner; the real FPS come from Emanuel's Windows machine.
