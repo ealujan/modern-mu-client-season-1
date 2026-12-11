@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "Core/Log.h"
+#include "Render/ScreenLayout.h"
 #include "Render/SpriteBatch.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/IGlyphRasterizer.h"
@@ -22,6 +23,11 @@ TextCacheDrawer::TextCacheDrawer(Render::Text::TextCache& cache, Render::SpriteB
 Render::Text::TextExtent TextCacheDrawer::Measure(Render::Text::FontKind font, std::string_view text) const
 {
     return m_cache.Measure(font, text);
+}
+
+float TextCacheDrawer::LetterGrowth(Render::Text::FontKind font) const
+{
+    return Render::Text::LetterGrowth(font, Render::ScreenLayout::For(m_batch.PixelScreen()));
 }
 
 void TextCacheDrawer::Draw(int x, int y, std::string_view text, const Render::Text::TextStyle& style)
