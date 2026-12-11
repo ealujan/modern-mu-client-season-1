@@ -17,7 +17,6 @@
 #include "Render/IRenderBackend.h"
 #include "support/GpuTestContext.h"
 
-#include <cstddef>
 #include <cstdint>
 #include <filesystem>
 #include <functional>
