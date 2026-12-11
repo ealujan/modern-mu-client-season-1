@@ -5,9 +5,11 @@
 #include <glm/ext/vector_float2.hpp>
 #include <glm/ext/vector_float3.hpp>
 
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <vector>
 
 namespace Client::Render
@@ -15,11 +17,6 @@ namespace Client::Render
 namespace
 {
 constexpr std::size_t CornersPerTriangle = 3;
-
-bool IsABone(std::int16_t bone, std::size_t count)
-{
-    return bone >= 0 && static_cast<std::size_t>(bone) < count;
-}
 
 SkinnedCorner CornerOf(const Data::Models::Mesh& mesh, const Data::Models::Triangle& triangle, std::size_t corner)
 {
@@ -38,17 +35,26 @@ glm::vec3 ToVec3(const std::array<float, 3>& value)
 
 bool BonesExist(const Data::Models::Mesh& mesh, std::size_t boneCount)
 {
+    const std::optional<std::size_t> needed = BonesNeeded(mesh);
+    return needed.has_value() && *needed <= boneCount;
+}
+
+std::optional<std::size_t> BonesNeeded(const Data::Models::Mesh& mesh)
+{
+    std::int16_t highest = -1;
     for (const Data::Models::Vertex& vertex : mesh.vertices)
     {
-        if (!IsABone(vertex.bone, boneCount))
-            return false;
+        if (vertex.bone < 0)
+            return std::nullopt;
+        highest = std::max(highest, vertex.bone);
     }
     for (const Data::Models::Normal& normal : mesh.normals)
     {
-        if (!IsABone(normal.bone, boneCount))
-            return false;
+        if (normal.bone < 0)
+            return std::nullopt;
+        highest = std::max(highest, normal.bone);
     }
-    return true;
+    return static_cast<std::size_t>(highest + 1);
 }
 
 std::vector<SkinnedCorner> BuildSkinnedCorners(const Data::Models::Mesh& mesh)

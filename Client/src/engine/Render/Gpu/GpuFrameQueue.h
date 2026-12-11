@@ -6,10 +6,13 @@
 #include "Render/ModelBatch.h"
 #include "Render/ModelFog.h"
 #include "Render/SpriteBatch.h"
+#include "Render/SpriteVertex.h"
 #include "Render/TextureSlot.h"
 
 #include <glm/ext/matrix_float4x4.hpp>
+#include <glm/ext/vector_float2.hpp>
 #include <glm/ext/vector_float3.hpp>
+#include <glm/ext/vector_float4.hpp>
 
 #include <cstddef>
 #include <cstdint>
@@ -61,14 +64,39 @@ struct GpuModelUniforms
     friend bool operator==(const GpuModelUniforms&, const GpuModelUniforms&) = default;
 };
 
+// SkinnedModel.vert.hlsl's SkinnedDrawUniforms, byte for byte: a skinned draw's Render::SkinRecipe and
+// Render::SkinnedLook, and the row of the frame's palettes where its palette starts (GpuFrameQueue::PaletteRowBytes).
+// `formula` is the SkinFormula's value, `lit` 0 or 1. Vulkan 1.0's uniform layout puts a float3 on 16 bytes, so the
+// float3 opens the block.
+struct SkinnedDrawUniforms
+{
+    glm::vec3 position{};
+    float scale = 1.0f;
+    std::int32_t formula = 0;
+    float boneScale = 1.0f;
+    std::uint32_t firstPaletteRow = 0;
+    std::int32_t lit = 0;
+    Color color{};
+    glm::vec2 uvShift{};
+    glm::vec2 unused{};
+
+    friend bool operator==(const SkinnedDrawUniforms&, const SkinnedDrawUniforms&) = default;
+};
+static_assert(sizeof(SkinnedDrawUniforms) == 64);
+static_assert(offsetof(SkinnedDrawUniforms, formula) == 16);
+static_assert(offsetof(SkinnedDrawUniforms, color) == 32);
+static_assert(offsetof(SkinnedDrawUniforms, uvShift) == 48);
+
 enum class GpuDrawKind : std::uint8_t
 {
     Sprite,
     Model,
+    SkinnedModel,
 };
 
 // One draw call of the replay. A sprite draw reads `spriteBlend` and `sprite`, a model draw `modelPipeline` and
-// `model`; the other pair stays at its defaults. Null `texture` means "bind the white texture".
+// `model`, and a skinned model draw those two, `mesh` and `skinned`; the rest stays at its defaults. Null `texture`
+// means "bind the white texture".
 struct GpuQueuedDraw
 {
     GpuDrawKind kind = GpuDrawKind::Sprite;
@@ -77,11 +105,17 @@ struct GpuQueuedDraw
     std::shared_ptr<const GpuTexture> texture;
     GpuSpriteUniforms sprite;
     GpuModelUniforms model;
+    MeshKey mesh;
+    SkinnedDrawUniforms skinned;
     GpuViewport viewport;
-    // In vertices, inside the arena of its kind (SpriteVertexBytes or ModelVertexBytes).
+    // In vertices, inside the arena of its kind (SpriteVertexBytes or ModelVertexBytes), or of the mesh's corners.
     std::size_t firstVertex = 0;
     std::size_t vertexCount = 0;
 };
+
+// How many bones a palette must hold for a skinned mesh (GpuSkinnedMeshes::BonesNeeded), or std::nullopt when the
+// mesh's corners are not on the GPU.
+using GpuSkinnedMeshLookup = std::function<std::optional<std::size_t>(MeshKey)>;
 
 // The draws between two depth clears, in order.
 struct GpuQueuedPass
@@ -100,12 +134,19 @@ public:
     // A range whose slot is empty is skipped, as GlSpriteRenderer does.
     void AddSprites(const SpriteBatch& batch, const GpuTextureLookup& lookup);
     // A draw whose slot is empty draws untextured (Q-C29). A batch that initializes the material and clears depth
-    // starts a new pass.
+    // starts a new pass. A skinned draw is queued when `meshes` has its mesh on the GPU and its palette holds every
+    // bone the mesh names; else it is left out, as ExpandSkinnedDraws leaves out a draw without its bones. A batch with
+    // skinned draws adds its palettes to the frame's.
+    void AddModels(const ModelBatch& batch, const GpuTextureLookup& lookup, const GpuSkinnedMeshLookup& meshes);
+    // The same without meshes on the GPU: every skinned draw is left out.
     void AddModels(const ModelBatch& batch, const GpuTextureLookup& lookup);
 
     [[nodiscard]] std::span<const GpuQueuedPass> Passes() const;
     [[nodiscard]] std::span<const std::byte> SpriteVertexBytes() const;
     [[nodiscard]] std::span<const std::byte> ModelVertexBytes() const;
+    // The palettes of the batches with skinned draws, one after the other: three float4 rows a bone, row r being
+    // (m[0][r], m[1][r], m[2][r], m[3][r]) of its Math::BoneTransform.
+    [[nodiscard]] std::span<const std::byte> PaletteRowBytes() const;
     // The draws queued, after merging.
     [[nodiscard]] std::size_t DrawCount() const;
 
@@ -116,9 +157,13 @@ private:
     void Push(GpuQueuedDraw draw);
     void AddModelDraw(const ModelBatch& batch, const ModelDrawCommand& command, const GpuTextureLookup& lookup,
                       std::size_t arenaFirstVertex);
+    // `firstRow` is the row where the batch's palettes start.
+    void AddSkinnedDraw(const ModelBatch& batch, const ModelDrawCommand& command, const GpuTextureLookup& lookup,
+                        const GpuSkinnedMeshLookup& meshes, std::size_t firstRow);
 
     std::vector<GpuQueuedPass> m_passes;
     std::vector<std::byte> m_spriteBytes;
     std::vector<std::byte> m_modelBytes;
+    std::vector<glm::vec4> m_paletteRows;
 };
 } // namespace Client::Render::Gpu

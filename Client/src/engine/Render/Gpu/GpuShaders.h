@@ -9,8 +9,9 @@
 #include <cstdint>
 #include <string>
 
-// The four programs of the GPU backend: Render/Gl/Shaders.h in HLSL (Render/Gpu/Shaders/), compiled to SPIR-V and DXIL
-// at the build's request (tools/shaders/compile_gpu_shaders.py) and kept as bytes in GpuShaderBlobs.h.
+// The programs of the GPU backend: Render/Gl/Shaders.h in HLSL (Render/Gpu/Shaders/), and the skinned models' vertex
+// program, compiled to SPIR-V and DXIL at the build's request (tools/shaders/compile_gpu_shaders.py) and kept as bytes
+// in GpuShaderBlobs.h.
 namespace Client::Render::Gpu
 {
 enum class GpuProgram : std::uint8_t
@@ -19,6 +20,7 @@ enum class GpuProgram : std::uint8_t
     SpriteFragment,
     ModelVertex,
     ModelFragment,
+    SkinnedModelVertex,
 };
 
 // One SDL_GPUShader, released with the device it was made on, which therefore outlives it.
@@ -42,7 +44,8 @@ private:
 };
 
 // The program's blob in the device's shader format: entry point main, one uniform buffer, and for a fragment program
-// one sampler (the texture and its sampler are one binding). The error names the program and SDL's reason.
+// one sampler (the texture and its sampler are one binding); the skinned models' vertex program has two uniform buffers
+// (the model's and the draw's) and one storage buffer (the palettes). The error names the program and SDL's reason.
 [[nodiscard]] GPU_API Core::Expected<GpuShader, std::string> CreateGpuShader(const GpuDevice& device,
                                                                              GpuProgram program);
 } // namespace Client::Render::Gpu
