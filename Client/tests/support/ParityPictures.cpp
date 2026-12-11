@@ -6,6 +6,7 @@
 #include "Core/PixelSize.h"
 #include "Data/Textures/TextureSet.h"
 #include "Diagnostics/Crc32.h"
+#include "Platform/Sdl/GlLoader.h"
 #include "Platform/Sdl/SdlContext.h"
 #include "Platform/Sdl/Window.h"
 #include "Platform/VSyncMode.h"
@@ -89,6 +90,56 @@ int ChannelDifference(std::span<const std::uint8_t> a, std::span<const std::uint
         return ChannelRange;
     }
     return std::abs(int{a[byte]} - int{b[byte]});
+}
+
+// The largest difference among the channels of one pixel of both pictures.
+int PixelDifference(std::span<const std::uint8_t> a, std::span<const std::uint8_t> b, std::size_t pixel)
+{
+    int largest = 0;
+    for (std::size_t byte = pixel * RgbBytes; byte < (pixel + 1) * RgbBytes; ++byte)
+    {
+        largest = std::max(largest, ChannelDifference(a, b, byte));
+    }
+    return largest;
+}
+
+// Pixels whose count GroupsAboveOneLevel works over: none for a negative side.
+std::size_t AreaOf(Core::PixelSize size)
+{
+    return static_cast<std::size_t>(std::max(size.width, 0)) * static_cast<std::size_t>(std::max(size.height, 0));
+}
+
+// How many pixels of `above` (one flag per pixel, rows of `width`) touch `start` through each other, the eight around
+// each; it clears them, so that each group is counted once.
+std::size_t TakeGroup(std::vector<std::uint8_t>& above, std::size_t width, std::size_t start)
+{
+    const auto rows = static_cast<std::ptrdiff_t>(above.size() / width);
+    const auto columns = static_cast<std::ptrdiff_t>(width);
+    std::vector<std::size_t> pending{start};
+    above[start] = 0;
+    std::size_t count = 0;
+    while (!pending.empty())
+    {
+        const std::size_t pixel = pending.back();
+        pending.pop_back();
+        ++count;
+        const auto row = static_cast<std::ptrdiff_t>(pixel / width);
+        const auto column = static_cast<std::ptrdiff_t>(pixel % width);
+        for (std::ptrdiff_t y = std::max<std::ptrdiff_t>(row - 1, 0); y <= std::min(row + 1, rows - 1); ++y)
+        {
+            for (std::ptrdiff_t x = std::max<std::ptrdiff_t>(column - 1, 0); x <= std::min(column + 1, columns - 1);
+                 ++x)
+            {
+                const auto neighbor = static_cast<std::size_t>(y * columns + x);
+                if (above[neighbor] != 0)
+                {
+                    above[neighbor] = 0;
+                    pending.push_back(neighbor);
+                }
+            }
+        }
+    }
+    return count;
 }
 
 // Skips the calling test, or fails it with the reason when `required`.
@@ -232,11 +283,7 @@ PictureDifference ComparePictures(std::span<const std::uint8_t> a, std::span<con
     PictureDifference difference;
     for (std::size_t pixel = 0; pixel < pixels; ++pixel)
     {
-        int largest = 0;
-        for (std::size_t byte = pixel * RgbBytes; byte < (pixel + 1) * RgbBytes; ++byte)
-        {
-            largest = std::max(largest, ChannelDifference(a, b, byte));
-        }
+        const int largest = PixelDifference(a, b, pixel);
         if (largest > 0)
         {
             ++difference.differingPixels;
@@ -250,6 +297,42 @@ bool IsWithin(const PictureDifference& difference, const PictureDifference& tole
 {
     return difference.differingPixels <= tolerance.differingPixels &&
            difference.largestChannelDifference <= tolerance.largestChannelDifference;
+}
+
+void PrintTo(const DifferenceGroups& groups, std::ostream* out)
+{
+    *out << groups.pixels << " píxeles a más de un nivel, en grupos de hasta " << groups.largestGroup;
+}
+
+DifferenceGroups GroupsAboveOneLevel(std::span<const std::uint8_t> a, std::span<const std::uint8_t> b,
+                                     Core::PixelSize size)
+{
+    const std::size_t area = AreaOf(size);
+    if (area == 0 || a.size() != area * RgbBytes || b.size() != area * RgbBytes)
+    {
+        return DifferenceGroups{.pixels = area, .largestGroup = area};
+    }
+    std::vector<std::uint8_t> above(area);
+    for (std::size_t pixel = 0; pixel < area; ++pixel)
+    {
+        above[pixel] = PixelDifference(a, b, pixel) > 1 ? 1 : 0;
+    }
+    DifferenceGroups groups;
+    for (std::size_t pixel = 0; pixel < area; ++pixel)
+    {
+        if (above[pixel] != 0)
+        {
+            const std::size_t group = TakeGroup(above, static_cast<std::size_t>(size.width), pixel);
+            groups.pixels += group;
+            groups.largestGroup = std::max(groups.largestGroup, group);
+        }
+    }
+    return groups;
+}
+
+bool AreIsolated(const DifferenceGroups& groups, Core::PixelSize size)
+{
+    return groups.largestGroup <= IsolatedGroupPixels && groups.pixels * PixelsPerIsolatedPixel <= AreaOf(size);
 }
 
 Render::Frame::RasterizerFactory TinyFonts(const std::filesystem::path& folder)
@@ -416,6 +499,12 @@ std::vector<std::uint8_t> ParityTargets::DrawOn(Render::IRenderBackend& backend,
     std::vector<std::uint8_t> picture = backend.ScreenReader().ReadTheScreen(m_size);
     target.Present();
     return picture;
+}
+
+bool ParityTargets::OpenGlIsMesa() const
+{
+    return std::string_view(Platform::Sdl::GlString(*m_glWindow->Gl(), GL_VERSION)).find("Mesa") !=
+           std::string_view::npos;
 }
 
 Render::IRenderBackend& ParityTargets::OpenGl()

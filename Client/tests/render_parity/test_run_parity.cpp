@@ -98,7 +98,7 @@ protected:
         return std::move(script).Value();
     }
 
-    // `script` played on each backend at `screen`, and their pictures of `frames` within ParityTolerance.
+    // `script` played on each backend at `screen`, and their pictures of `frames` compared (ExpectTheSame).
     void ExpectParity(const Script& script, Core::PixelSize screen, std::span<const int> frames)
     {
         m_targets.emplace(screen);
@@ -148,7 +148,8 @@ private:
         return pictures;
     }
 
-    // Both backends drew `frame`, something, and within ParityTolerance.
+    // Both backends drew `frame`, something, and within ParityTolerance where OpenGL is Mesa, or past it only in
+    // isolated pixels elsewhere (AreIsolated).
     void ExpectTheSame(int frame, Core::PixelSize screen, const RunPictures& openGl, const RunPictures& sdlGpu)
     {
         SCOPED_TRACE(std::format("frame {}", frame));
@@ -163,7 +164,14 @@ private:
         const ParityPictures pictures{.openGl = gl->second, .sdlGpu = gpu->second};
         m_targets->WriteWhenTheyDiffer(pictures, frame);
         const PictureDifference difference = ComparePictures(pictures.openGl, pictures.sdlGpu);
-        EXPECT_TRUE(IsWithin(difference, ParityTolerance)) << ::testing::PrintToString(difference);
+        if (m_targets->OpenGlIsMesa())
+        {
+            EXPECT_TRUE(IsWithin(difference, ParityTolerance)) << ::testing::PrintToString(difference);
+            return;
+        }
+        const DifferenceGroups groups = GroupsAboveOneLevel(pictures.openGl, pictures.sdlGpu, screen);
+        EXPECT_TRUE(AreIsolated(groups, screen))
+            << ::testing::PrintToString(difference) << "; " << ::testing::PrintToString(groups);
     }
 
     std::unique_ptr<Tables::GameData> m_data;

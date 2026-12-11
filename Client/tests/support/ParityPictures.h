@@ -60,6 +60,33 @@ void PrintTo(const PictureDifference& difference, std::ostream* out);
 inline constexpr PictureDifference ParityTolerance{.differingPixels = std::numeric_limits<std::size_t>::max(),
                                                    .largestChannelDifference = 1};
 
+// The pixels of two pictures of `size` that differ by more than one level, and the largest group they form, counting
+// as touching the eight pixels around each.
+struct DifferenceGroups
+{
+    std::size_t pixels = 0;
+    std::size_t largestGroup = 0;
+
+    friend bool operator==(const DifferenceGroups&, const DifferenceGroups&) = default;
+};
+
+// For GoogleTest's messages.
+void PrintTo(const DifferenceGroups& groups, std::ostream* out);
+
+// Both pictures as ComparePictures takes them; pictures that are not both of `size` differ everywhere, as one group.
+[[nodiscard]] DifferenceGroups GroupsAboveOneLevel(std::span<const std::uint8_t> a, std::span<const std::uint8_t> b,
+                                                   Core::PixelSize size);
+
+// Where OpenGL is not Mesa, its shaders and SDL GPU's go through different compilers, and textures may sample a
+// neighboring texel: past ParityTolerance only in groups of at most IsolatedGroupPixels, and at most one pixel in
+// PixelsPerIsolatedPixel of the picture. Emanuel's RX 6800 (AMD's OpenGL against D3D12, 2026-12-11) measured groups of
+// up to 4 pixels and at most one pixel in 1,000, inside textures; a missing or misplaced draw makes far larger groups.
+inline constexpr std::size_t IsolatedGroupPixels = 8;
+inline constexpr std::size_t PixelsPerIsolatedPixel = 400;
+
+// Whether `groups`, of a picture of `size`, are within that tolerance.
+[[nodiscard]] bool AreIsolated(const DifferenceGroups& groups, Core::PixelSize size);
+
 // Where a difference leaves both pictures as PNG files, if set: a folder, made when missing.
 inline constexpr const char* ParityOutputVariable = "MU_PARITY_OUTPUT";
 
@@ -107,6 +134,10 @@ public:
     // screen read (IScreenReader) and the frame presented. When the pictures differ and MU_PARITY_OUTPUT names a
     // folder, both go there as PNG files named after the test.
     [[nodiscard]] ParityPictures Draw(const std::function<void(Render::Frame::SceneCanvas&)>& frame);
+
+    // Whether OpenGL's driver is Mesa (its GL_VERSION names it), as SDL GPU's then is on the same machine: both sides'
+    // shaders go through Mesa's compiler, and the pictures are within ParityTolerance. Open after Open.
+    [[nodiscard]] bool OpenGlIsMesa() const;
 
     // Each side and its frame target, open after Open, for what draws more than one frame.
     [[nodiscard]] Render::IRenderBackend& OpenGl();

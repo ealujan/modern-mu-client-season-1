@@ -33,6 +33,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <functional>
+#include <initializer_list>
 #include <optional>
 #include <string>
 #include <utility>
@@ -211,6 +212,63 @@ TEST(ComparePicturesTest, APixelOnlyOneHasDiffersByTheWholeRange)
     const std::vector<std::uint8_t> read{10, 20, 30, 40, 50, 60};
 
     EXPECT_EQ(ComparePictures(read, {}), (PictureDifference{.differingPixels = 2, .largestChannelDifference = 255}));
+}
+
+constexpr Core::PixelSize SmallPicture{.width = 4, .height = 3};
+
+// A black SmallPicture with the pixels at `indices`, counted along rows of 4, at `level` in every channel.
+std::vector<std::uint8_t> SmallPictureWith(std::initializer_list<std::size_t> indices, std::uint8_t level)
+{
+    constexpr std::size_t Channels = 3;
+    std::vector<std::uint8_t> picture(static_cast<std::size_t>(SmallPicture.width * SmallPicture.height) * Channels);
+    for (const std::size_t index : indices)
+    {
+        std::fill_n(picture.begin() + static_cast<std::ptrdiff_t>(index * Channels), Channels, level);
+    }
+    return picture;
+}
+
+TEST(GroupsAboveOneLevelTest, CountsPixelsApartAsGroupsOfOne)
+{
+    EXPECT_EQ(GroupsAboveOneLevel(SmallPictureWith({}, 0), SmallPictureWith({0, 2, 11}, 9), SmallPicture),
+              (DifferenceGroups{.pixels = 3, .largestGroup = 1}));
+}
+
+// Pixels 0, 5 and 10 run down a diagonal.
+TEST(GroupsAboveOneLevelTest, JoinsDiagonalNeighbors)
+{
+    EXPECT_EQ(GroupsAboveOneLevel(SmallPictureWith({}, 0), SmallPictureWith({0, 5, 10}, 9), SmallPicture),
+              (DifferenceGroups{.pixels = 3, .largestGroup = 3}));
+}
+
+TEST(GroupsAboveOneLevelTest, LeavesOutOneLevel)
+{
+    EXPECT_EQ(GroupsAboveOneLevel(SmallPictureWith({}, 0), SmallPictureWith({0, 1, 2}, 1), SmallPicture),
+              DifferenceGroups{});
+}
+
+// Pixel 3 ends the first row and pixel 4 starts the second: they do not touch.
+TEST(GroupsAboveOneLevelTest, DoesNotJoinTheEndsOfTwoRows)
+{
+    EXPECT_EQ(GroupsAboveOneLevel(SmallPictureWith({}, 0), SmallPictureWith({3, 4}, 9), SmallPicture),
+              (DifferenceGroups{.pixels = 2, .largestGroup = 1}));
+}
+
+// A picture that could not be read comes empty: it differs everywhere.
+TEST(GroupsAboveOneLevelTest, PicturesNotOfTheSizeDifferEverywhere)
+{
+    EXPECT_EQ(GroupsAboveOneLevel({}, SmallPictureWith({}, 0), SmallPicture),
+              (DifferenceGroups{.pixels = 12, .largestGroup = 12}));
+}
+
+// 640 × 480 is 307,200 pixels: 768 of them may differ, in groups of up to IsolatedGroupPixels.
+TEST(AreIsolatedTest, TakesSmallGroupsUpToTheirShareOfThePicture)
+{
+    constexpr Core::PixelSize Screen{.width = 640, .height = 480};
+
+    EXPECT_TRUE(AreIsolated(DifferenceGroups{.pixels = 768, .largestGroup = IsolatedGroupPixels}, Screen));
+    EXPECT_FALSE(AreIsolated(DifferenceGroups{.pixels = 769, .largestGroup = 1}, Screen));
+    EXPECT_FALSE(AreIsolated(DifferenceGroups{.pixels = 9, .largestGroup = IsolatedGroupPixels + 1}, Screen));
 }
 
 // The textured background in the opaque blend, then the alpha blend with and without the alpha test, the additive
