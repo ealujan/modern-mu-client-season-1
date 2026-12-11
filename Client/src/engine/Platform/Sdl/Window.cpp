@@ -98,7 +98,7 @@ Core::Expected<Window, std::string> Window::Create(const SdlContext& /*sdl*/, co
         SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, GlDepthBits);
     }
 
-    const SDL_WindowFlags flags = openGl ? SDL_WINDOW_OPENGL : 0;
+    const SDL_WindowFlags flags = (openGl ? SDL_WINDOW_OPENGL : 0) | (options.hidden ? SDL_WINDOW_HIDDEN : 0);
     WindowPtr window(SDL_CreateWindow(options.title.c_str(), options.width, options.height, flags));
     if (!window)
     {
