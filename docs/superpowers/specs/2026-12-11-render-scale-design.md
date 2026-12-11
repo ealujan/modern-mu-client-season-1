@@ -1,7 +1,7 @@
 # Render scale: the 3D drawn smaller and stretched to the window
 
-- **Status:** draft for Emanuel's approval (2026-12-11). The approach (only the 3D, as MuMain does) waits on his card;
-  this document follows the recommended option. A builder check read it against the code; the calls it settled are
+- **Status:** draft for Emanuel's approval (2026-12-11). He chose the approach on a card at 02:32Z: "Solo el 3D, como
+  MuMain". Plan: [2026-12-11-render-scale.md](../plans/2026-12-11-render-scale.md). A builder check read it against the code; the calls it settled are
   marked "(builder's call)".
 - **Part of:** step 2 of the resolution plan he approved on 2026-12-10 21:44Z ("me parece bien la propuesta"), in the
   Claude Doc [Cómo manejan la resolución MuMain y otros juegos](https://claude.ai/artifact/GhCFeQ7rTcP8Dsof8EfhQ7):
@@ -112,8 +112,8 @@ the loading screens and any scene without a world never mark, so they draw at fu
 ### 2. The setting
 
 - `[Video] RenderScale = 100` in the config and `--render-scale N` on the command line, a whole percent from 50 to 100.
-  A value outside is clamped to the nearest end with a warning; a value that is not a number is the config's usual
-  parse error.
+  A value outside the range, or not a number, is an error that names the range, as `[Video] MaxFps` does (MuMain
+  clamps instead; MuRet's config rejects, builder's call).
 - `Render::ScaledSize(PixelSize window, int percent)`: each side `round(side × percent / 100)`, at least 1; 100 returns
   the window unchanged. 1920 × 1080 at 75 % is 1440 × 810; at 50 % it is 960 × 540.
 - The start log says the scale and the size it gives, or, with OpenGL and a scale under 100, that it is ignored.
@@ -130,8 +130,11 @@ the loading screens and any scene without a world never mark, so they draw at fu
   2. a blit of the whole scene color onto the whole frame color, `SDL_GPU_FILTER_LINEAR`;
   3. the interface's passes into the frame pair, loading the color and clearing the depth in the first one (MuMain's
      rule: the scene's depth stays at the render size).
-- A frame that is not marked replays as today. `ReadBack` before the mark stretches what the scene has so far before it
-  reads, so a screenshot shows what the window would.
+- A frame that is not marked replays as today. A frame is scaled only when its mark comes before any `ReadBack`: a
+  `ReadBack` before the mark draws the frame whole at the window's size, and the later mark is ignored (builder's call;
+  nothing reads that early today, screenshots read after the draw). A `ReadBack` after the mark reads the stretched
+  scene with the interface so far, and the rest of the frame goes on in the frame pair.
+- At 100 % with no sharpening, `GpuFrameTarget`'s `endScene` does nothing, so the frame keeps its flushes and draws.
 - The interface's 3D items lose the world's depth under a scale below 100: an item that the world's depth would have
   hidden in part is drawn whole. This is MuMain's rule; stretching the depth too would need a pass that writes depth
   from a sampled depth texture, for a difference that only shows when the player lowers the scale (builder's call). At
@@ -163,10 +166,10 @@ the loading screens and any scene without a world never mark, so they draw at fu
   top; a recorded login frame's sprites before the mark are the sky and the sands, and after it the texts.
 - **GPU (lavapipe, as the other `render_gpu` tests):** at 50 % a scene quad of one-pixel stripes comes out blended and
   an interface quad on top keeps its exact edges; at 100 % the frame equals the unscaled path byte for byte; a
-  `ReadBack` before the mark reads the stretched scene.
+  `ReadBack` after the mark reads the stretched scene, and one before it leaves the frame unscaled.
 - **Unchanged:** the characterization goldens and the OpenGL vs SDL GPU parity tests run at 100 % and sharpness 0.
-  The recording frame target of the scene tests keeps the mark as an event of its own that `FrameDigest` skips, so the
-  digests of every frame stay the same.
+  The recording frame target of the scene tests keeps where the mark came as a field of the recorded frame, not as an
+  event, so `FrameDigest` and every frame's digest stay the same.
 - **Pictures for Emanuel:** the login, the selection and Lorencia at 1920 × 1080, at 100, 75 and 50 %, bilinear and
   then FSR, as the earlier rounds.
 
