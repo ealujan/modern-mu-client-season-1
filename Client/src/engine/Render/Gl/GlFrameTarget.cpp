@@ -35,23 +35,26 @@ namespace Client::Render::Gl
 Core::Expected<std::unique_ptr<GlFrameTarget>, std::string>
 GlFrameTarget::Create(const Platform::Sdl::GlFunctions& gl, TextureTable& textures, Frame::RasterizerFactory fonts,
                       std::function<Core::PixelSize()> screen, std::function<void()> present, Core::Log& log,
-                      std::size_t largestPaletteBytes)
+                      const GlSkinningOptions& skinning)
 {
     auto renderer = GlSpriteRenderer::Create(gl);
     if (!renderer.HasValue())
     {
         return Core::Unexpected(renderer.Error());
     }
-    auto models = GlModelRenderer::Create(gl);
+    auto models = GlModelRenderer::Create(gl, skinning.makeProgram);
     if (!models.HasValue())
     {
         return Core::Unexpected(models.Error());
     }
+    if (!models.Value().CanSkin())
+        log.Warning("OpenGL dibuja los modelos animados expandidos en la CPU: {}",
+                    models.Value().SkinnedProgramError());
     const Core::PixelSize first = screen();
     // The constructor is private: make_unique cannot reach it.
     std::unique_ptr<GlFrameTarget> target(new GlFrameTarget(gl, textures, std::move(renderer).Value(),
                                                             std::move(models).Value(), std::move(screen),
-                                                            std::move(present), log, largestPaletteBytes));
+                                                            std::move(present), log, skinning.largestPaletteBytes));
     auto text = Frame::SceneText::Create(textures, target->m_sprites, std::move(fonts), first, log);
     if (!text.HasValue())
     {
@@ -231,16 +234,20 @@ void GlFrameTarget::FlushSprites()
     m_sprites.Restart();
 }
 
+// Without the skinned program, which Create logged, every flush expands its skinned draws.
 const ModelBatch& GlFrameTarget::ModelsToDraw()
 {
     if (m_models.SkinnedDrawCount() == 0)
         return m_models;
-    auto prepared = PrepareSkinning();
-    if (prepared.HasValue())
-        return m_models;
-    if (!std::exchange(m_expandedOnTheCpu, true))
-        m_log.Warning("los modelos animados que no entran en OpenGL se dibujan expandidos en la CPU: {}",
-                      prepared.Error());
+    if (m_modelRenderer.CanSkin())
+    {
+        auto prepared = PrepareSkinning();
+        if (prepared.HasValue())
+            return m_models;
+        if (!std::exchange(m_expandedOnTheCpu, true))
+            m_log.Warning("los modelos animados que no entran en OpenGL se dibujan expandidos en la CPU: {}",
+                          prepared.Error());
+    }
     ExpandSkinnedDraws(m_models, m_expandedModels);
     return m_expandedModels;
 }

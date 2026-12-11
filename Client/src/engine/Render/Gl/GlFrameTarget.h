@@ -9,6 +9,7 @@
 #include "Render/Gl/GlBonePalettes.h"
 #include "Render/Gl/GlModelRenderer.h"
 #include "Render/Gl/GlSkinnedMeshes.h"
+#include "Render/Gl/GlSkinnedModelProgram.h"
 #include "Render/Gl/GlSpriteRenderer.h"
 #include "Render/Gl/TextureTable.h"
 #include "Render/ModelBatch.h"
@@ -35,18 +36,27 @@
 // Needs a live context and leaves no GL errors: the texture table uploads with a clean glGetError.
 // A skinned draw is skinned in SkinnedModelVertexShader (Shaders.h): its mesh's corners stay in a VBO (GlSkinnedMeshes)
 // and each flush sends its bone palettes (GlBonePalettes). A flush whose meshes or palettes GL does not take draws its
-// skinned draws from their CPU expansion (Render::ExpandSkinnedDraws), whole, and says so once in the log.
+// skinned draws from their CPU expansion (Render::ExpandSkinnedDraws), whole, and says so once in the log. Without the
+// skinned program every flush does, which Create logs once.
 namespace Client::Render::Gl
 {
+// What a GlFrameTarget's skinned draws may use; the defaults are the game's. A test gives less, to see the CPU
+// expansion drawn instead.
+struct GlSkinningOptions
+{
+    // The most bytes of bone palettes a flush sends.
+    std::size_t largestPaletteBytes = AnyPaletteBytes;
+    GlSkinnedProgramMaker makeProgram = GlSkinnedModelProgram::Create;
+};
+
 class OPENGL_API GlFrameTarget final : public Frame::IFrameTarget
 {
 public:
-    // The table and the log must outlive it. A flush sends at most `largestPaletteBytes` bytes of palettes (a test
-    // makes it small).
+    // The table and the log must outlive it.
     [[nodiscard]] static Core::Expected<std::unique_ptr<GlFrameTarget>, std::string>
     Create(const Platform::Sdl::GlFunctions& gl, TextureTable& textures, Frame::RasterizerFactory fonts,
            std::function<Core::PixelSize()> screen, std::function<void()> present, Core::Log& log,
-           std::size_t largestPaletteBytes = AnyPaletteBytes);
+           const GlSkinningOptions& skinning = {});
 
     GlFrameTarget(const GlFrameTarget&) = delete;
     GlFrameTarget& operator=(const GlFrameTarget&) = delete;

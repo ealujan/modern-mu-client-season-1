@@ -10,11 +10,11 @@
 #include "Render/Frame/FrameCounts.h"
 #include "Render/Frame/SceneCanvas.h"
 #include "Render/Frame/SceneText.h"
-#include "Render/Gl/GlBonePalettes.h"
 #include "Render/Gl/GlFramebuffer.h"
 #include "Render/Gl/GlModelRenderer.h"
 #include "Render/Gl/GlScreenReader.h"
 #include "Render/Gl/GlSkinnedMeshes.h"
+#include "Render/Gl/GlSkinnedModelProgram.h"
 #include "Render/Gl/TextureTable.h"
 #include "Render/ModelBatch.h"
 #include "Render/ScreenLayout.h"
@@ -74,6 +74,12 @@ constexpr std::size_t ViewFractionOfTheMesh = 40;
 constexpr std::size_t MeshPixels =
     static_cast<std::size_t>(Screen.width) * static_cast<std::size_t>(Screen.height) / ViewFractionOfTheMesh;
 
+// A skinned program that GL would not make.
+Core::Expected<GlSkinnedModelProgram, std::string> RefusedProgram(const Platform::Sdl::GlFunctions&)
+{
+    return Core::Unexpected(std::string("la prueba no deja crear el programa"));
+}
+
 // The draws a renderer asks GL for, forwarded to `s_drawForward`.
 const Platform::Sdl::GlFunctions* s_drawForward = nullptr;
 std::vector<std::pair<GLint, GLsizei>> s_draws;
@@ -121,11 +127,10 @@ protected:
         };
     }
 
-    // The frame target, with room for `paletteBytes` of bone palettes a flush.
-    void MakeTarget(std::size_t paletteBytes = AnyPaletteBytes)
+    // The frame target, with what `skinning` gives its skinned draws.
+    void MakeTarget(const GlSkinningOptions& skinning = {})
     {
-        auto target =
-            GlFrameTarget::Create(Gl(), *m_textures, Fonts(), [] { return Screen; }, [] {}, m_log, paletteBytes);
+        auto target = GlFrameTarget::Create(Gl(), *m_textures, Fonts(), [] { return Screen; }, [] {}, m_log, skinning);
         ASSERT_TRUE(target.HasValue()) << target.Error();
         m_target = std::move(target).Value();
         m_target->SetBackground(Background);
@@ -186,6 +191,26 @@ protected:
     [[nodiscard]] std::size_t Logged(Core::LogLevel level) const
     {
         return static_cast<std::size_t>(std::ranges::count(m_sink.levels, level));
+    }
+
+    // Two frames of `skinned` drawn whole from its CPU expansion, with one warning for both: the pictures are the
+    // expansion's, each corner is a vertex of the frame, and no mesh goes up to a VBO.
+    void ExpectTheExpansionTwice(const SkinnedCase& skinned)
+    {
+        const std::vector<std::uint8_t> first = DrawSkinned(skinned);
+        const std::vector<std::uint8_t> again = DrawSkinned(skinned);
+        const Frame::FrameCounts counts = m_target->TakeCounts();
+        const std::vector<std::uint8_t> expanded = DrawExpanded(skinned);
+
+        const std::size_t meshCorners = m_mesh.triangles.size() * CornersPerTriangle;
+        EXPECT_EQ(counts.skinnedDraws, 2U);
+        EXPECT_EQ(counts.modelVertices, 2 * (BackdropAndCorner + meshCorners));
+        EXPECT_EQ(m_target->SkinnedMeshes().Uploads(), 0U);
+        EXPECT_EQ(Logged(Core::LogLevel::Warning), 1U);
+        EXPECT_EQ(Logged(Core::LogLevel::Error), 0U);
+        ASSERT_EQ(first.size(), PictureBytes);
+        EXPECT_EQ(Tests::ComparePictures(first, expanded), Tests::PictureDifference{});
+        EXPECT_EQ(Tests::ComparePictures(again, expanded), Tests::PictureDifference{});
     }
 
     // After GlTest's context, so that they die before it.
@@ -315,25 +340,22 @@ TEST_F(GlSkinnedDrawTest, DrawsEachDrawWithItsOwnPaletteRows)
 // logged once, not every frame.
 TEST_F(GlSkinnedDrawTest, DrawsTheExpansionWhenThePaletteCannotGrow)
 {
-    MakeTarget(NoRoomForAPalette);
+    MakeTarget({.largestPaletteBytes = NoRoomForAPalette});
     if (HasFatalFailure())
         return;
-    const SkinnedCase lit = Tests::SkinnedCases()[1];
 
-    const std::vector<std::uint8_t> skinned = DrawSkinned(lit);
-    const std::vector<std::uint8_t> again = DrawSkinned(lit);
-    const Frame::FrameCounts counts = m_target->TakeCounts();
-    const std::vector<std::uint8_t> expanded = DrawExpanded(lit);
+    ExpectTheExpansionTwice(Tests::SkinnedCases()[1]);
+}
 
-    const std::size_t meshCorners = m_mesh.triangles.size() * CornersPerTriangle;
-    EXPECT_EQ(counts.skinnedDraws, 2U);
-    EXPECT_EQ(counts.modelVertices, 2 * (BackdropAndCorner + meshCorners));
-    EXPECT_EQ(m_target->SkinnedMeshes().Uploads(), 0U);
-    EXPECT_EQ(Logged(Core::LogLevel::Warning), 1U);
-    EXPECT_EQ(Logged(Core::LogLevel::Error), 0U);
-    ASSERT_EQ(skinned.size(), PictureBytes);
-    EXPECT_EQ(Tests::ComparePictures(skinned, expanded), Tests::PictureDifference{});
-    EXPECT_EQ(Tests::ComparePictures(again, expanded), Tests::PictureDifference{});
+// A skinned program that GL does not make (it does not compile, or lacks a uniform) leaves OpenGL without skinning, not
+// without a backend: the target is made, says so once, and draws every skinned draw from its CPU expansion.
+TEST_F(GlSkinnedDrawTest, StartsWithoutSkinningWhenTheSkinnedShaderFails)
+{
+    MakeTarget({.makeProgram = RefusedProgram});
+    if (HasFatalFailure())
+        return;
+
+    ExpectTheExpansionTwice(Tests::SkinnedCases()[1]);
 }
 
 // GlModelRenderer without the skinned meshes leaves a skinned draw out, as ExpandSkinnedDraws leaves out one it cannot
