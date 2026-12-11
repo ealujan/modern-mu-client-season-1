@@ -237,6 +237,7 @@ private:
     StageResult PlaceTheCamera(DrawFrame& draw);
     StageResult DrawTheBackgrounds(DrawFrame& draw);
     StageResult DrawTheWorldPass(DrawFrame& draw);
+    StageResult EndTheScene(DrawFrame& draw);
     StageResult DrawTheNotices(DrawFrame& draw);
     StageResult DrawTheWindows(DrawFrame& draw);
     StageResult FinishWithTheCursor(DrawFrame& draw);
