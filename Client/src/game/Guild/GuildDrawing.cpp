@@ -152,9 +152,10 @@ void DrawInTheMiddle(Ui::GameHudContext& context, std::int32_t x, std::int32_t y
     if (text.empty() && box == 0)
         return;
     const Render::Text::CenteredInBox placed = Render::Text::CenterInBox(context.text, context.hud.dcFont, text, box);
-    context.text.DrawColumns(x, y, text,
-                             Render::Text::TextStyle{.font = context.hud.dcFont, .colors = context.hud.textColors},
-                             -placed.textColumn, placed.width);
+    const Render::Text::TextStyle style{.font = context.hud.dcFont, .colors = context.hud.textColors};
+    if (!Ui::WindowDrawing::RecordTheOrderedTextColumns(context.sprites, style, x, y, text, -placed.textColumn,
+                                                        placed.width))
+        context.text.DrawColumns(x, y, text, style, -placed.textColumn, placed.width);
 }
 
 // 0x5a7870..0x5a78b8: strcmp of each entry's +0xd with the rival; with none, EAX stays at 0 (0x5a78ba).
@@ -214,8 +215,10 @@ void DrawTheLine(Ui::GameHudContext& context, std::int32_t x, std::int32_t y, st
 {
     if (text.empty())
         return;
-    context.text.Draw(x, y, text,
-                      Render::Text::TextStyle{.font = context.hud.dcFont, .colors = context.hud.textColors});
+    if (!Ui::WindowDrawing::RecordTheOrderedText(context.sprites, context.hud.dcFont, context.hud.textColors, x, y,
+                                                 text))
+        context.text.Draw(x, y, text,
+                          Render::Text::TextStyle{.font = context.hud.dcFont, .colors = context.hud.textColors});
 }
 } // namespace
 

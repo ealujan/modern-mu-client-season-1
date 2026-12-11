@@ -67,6 +67,10 @@ public:
     // Spike (never merged): the point in the 2D where the RmlUi layer `marker` (1 to 255) draws, between what comes
     // before and what comes after.
     void Mark(std::uint8_t marker);
+    // Spike (never merged): while on, every quad, image and text is dropped, so a capture shows only what the RmlUi
+    // layers draw (MURET_SPIKE_AUDIT, during the game's 2D pass): what is missing is what the port still draws.
+    void SpikeAuditDrop(bool drop);
+    [[nodiscard]] bool SpikeAuditDropping() const;
 
     // 0x620a00(1), 0x620a90 or 0x620980: the blend, and with it texture on and the alpha test on (Alpha) or off
     // (Additive and Opaque). Runs even if the blend is the same, like the original.
@@ -92,6 +96,8 @@ public:
     void SetColor(Color color);
     // Spike (never merged): the color SetColor left, for the RmlUi windows that draw in place of the ported ones.
     [[nodiscard]] Color CurrentColor() const;
+    // Spike (never merged): whether the alpha test is on, for the RmlUi windows' pictures drawn after a color box.
+    [[nodiscard]] bool AlphaTestOn() const;
 
     // 0x621b60 (OriginalQuad.h).
     void Quad(const OriginalQuad& quad);
@@ -134,5 +140,7 @@ private:
     bool m_alphaTest = true;
     std::vector<SpriteVertex> m_vertices;
     std::vector<DrawCommand> m_commands;
+    // Spike (never merged): SpikeAuditDrop's switch.
+    bool m_spikeAuditDrop = false;
 };
 } // namespace Client::Render

@@ -16,6 +16,7 @@
 #include "Kernel/ActorState.h"
 #include "Chat/GameChat.h"
 #include "Tables/TablesState.h"
+#include "Ui/GameWindowDrawing.h"
 #include "Ui/UiCanvas.h"
 #include "Ui/GameHudContext.h"
 #include "Ui/GameUiContext.h"
@@ -223,7 +224,7 @@ void DrawTheDestination(Ui::GameHudContext& context, const MoveColumns& columns,
     if (hovered && check.allowed && world.GameUi().capture == 0)
     {
         sprites.SetColor(Highlight);
-        sprites.ColorQuad(3.0f, static_cast<float>(y - 1), barWidth, rowSize);
+        Ui::WindowDrawing::OrderedColorQuad(sprites, 3.0f, static_cast<float>(y - 1), barWidth, rowSize);
         sprites.SetColor(White);
         sprites.SetBlend(Render::BlendMode::Alpha);
     }
@@ -303,9 +304,10 @@ Core::Expected<void, std::string> DrawTheMoveWindow(Ui::GameHudContext& context,
     const auto rowSize = static_cast<float>(rowHeight);
     // 0x44906e..0x449121: the background, the red bottom row and the blend again (with the texture).
     sprites.SetColor(Shade);
-    sprites.ColorQuad(1.0f, 1.0f, static_cast<float>(columns.width), static_cast<float>(height));
+    Ui::WindowDrawing::OrderedColorQuad(sprites, 1.0f, 1.0f, static_cast<float>(columns.width),
+                                        static_cast<float>(height));
     sprites.SetColor(CloseBar);
-    sprites.ColorQuad(3.0f, static_cast<float>(closeTop - 6), barWidth, rowSize);
+    Ui::WindowDrawing::OrderedColorQuad(sprites, 3.0f, static_cast<float>(closeTop - 6), barWidth, rowSize);
     sprites.SetColor(White);
     sprites.SetBlend(Render::BlendMode::Alpha);
     // 0x449126..0x4491bc: the title in bold and the columns in the normal font, with no background.

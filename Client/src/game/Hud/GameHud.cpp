@@ -1712,7 +1712,10 @@ Core::Expected<void, std::string> DrawTheMainBar(Frame& frame)
     // 0x78793c8 builds and 0x5af090 draws, the tooltip one of milestone 4; it only draws, but the icons that follow
     // come out with the blend and color it leaves (P-C63). 0x5a9ddb: 0x4a5120, the friends and letters icons of the old
     // UI (CL9 milestone 10), with the world's window list.
-    Ui::DrawTheFriendBarIcons(frame.context.world.OldWindows(), sprites);
+    {
+        const Ui::WindowDrawing::SpikeScope spike(sprites, "bar-friends", Ui::SpikeBarFriendsLayer, 0, 0, true);
+        Ui::DrawTheFriendBarIcons(frame.context.world.OldWindows(), sprites);
+    }
     if (Ui::SpikeShows("bar"))
         sprites.Mark(Ui::SpikeBarButtons);
     if (auto buttons = DrawTheCommandsAndGuildButtons(frame); !buttons.HasValue())
@@ -1721,6 +1724,7 @@ Core::Expected<void, std::string> DrawTheMainBar(Frame& frame)
         const auto own = OwnAccess(frame);
         if (frame.own.byte6a != 0)
         {
+            const Ui::WindowDrawing::SpikeScope spike(sprites, "bar-skill", Ui::SpikeBarSkillLayer, 0, 0, true);
             sprites.SetColor(SkillColor);
             if (auto icon = DrawTheSkillIcon(frame, frame.hero.skillIndex, 304, 444, 32, 36); !icon.HasValue())
                 return icon;
@@ -2011,11 +2015,14 @@ Core::Expected<void, std::string> DrawTheHud(Ui::GameHudContext& context, const 
         // Spike: the world painted over in black before the 2D, for the comparison's captures (Ui::SpikeStill).
         const Ui::HudCanvasScope stretch(context, Canvas::Stretch);
         const BlendMode before = context.sprites.Blend();
+        const bool dropping = context.sprites.SpikeAuditDropping();
+        context.sprites.SpikeAuditDrop(false);
         context.sprites.SetBlend(BlendMode::Opaque);
         context.sprites.SetColor(Color{0.0f, 0.0f, 0.0f, 1.0f});
         context.sprites.ColorQuad(0.0f, 0.0f, 640.0f, 480.0f);
         context.sprites.SetColor(White);
         context.sprites.SetBlend(before);
+        context.sprites.SpikeAuditDrop(dropping);
     }
     if (auto scores = DrawTheStatusIndicators(frame); !scores.HasValue())
         return scores;
@@ -2060,6 +2067,8 @@ Core::Expected<void, std::string> DrawTheHud(Ui::GameHudContext& context, const 
         return ui3D;
     {
         const Ui::HudCanvasScope right(context, Canvas::Right);
+        const Ui::WindowDrawing::SpikeScope spike(context.sprites, "grid-numbers", Ui::SpikeGridNumbersLayer, 0, 0,
+                                                  true);
         if (auto grids = DrawTheGrids(frame); !grids.HasValue())
             return grids;
     }
@@ -2078,20 +2087,25 @@ Core::Expected<void, std::string> DrawTheOverlays(Ui::GameHudContext& context, c
     Kernel::WorldState& world = context.world;
     const std::int32_t& mode = world.Panels().overlayMode;
     // 0x5b0559..0x5b06ac: the first F1 help, and the mode again.
-    if (mode == Ui::FirstHelpMode)
     {
-        if (auto drawn = Tooltips::DrawTheFunctionHelp(context, Ui::FirstHelpMode); !drawn.HasValue())
-            return drawn;
+        // Spike: the helps as an ordered RmlUi window on the stage's canvas.
+        const Ui::WindowDrawing::SpikeScope spike(context.sprites, "overlays", Ui::SpikeOverlaysLayer, 0, 0, true);
+        if (mode == Ui::FirstHelpMode)
+        {
+            if (auto drawn = Tooltips::DrawTheFunctionHelp(context, Ui::FirstHelpMode); !drawn.HasValue())
+                return drawn;
+        }
+        if (mode == Ui::SecondHelpMode)
+            return Tooltips::DrawTheFunctionHelp(context, Ui::SecondHelpMode);
+        if (mode == Ui::ItemHelpMode)
+            return Tooltips::DrawTheItemHelp(context);
     }
-    if (mode == Ui::SecondHelpMode)
-        return Tooltips::DrawTheFunctionHelp(context, Ui::SecondHelpMode);
-    if (mode == Ui::ItemHelpMode)
-        return Tooltips::DrawTheItemHelp(context);
     // 0x5b10cf..0x5b10e0: IsOpen(2), the /move window, at the left edge as in the original.
     Ui::PanelRegistry panels(world, context.random);
     if (panels.IsOpen(Ui::MovePanel))
     {
         const Ui::HudCanvasScope left(context, Canvas::Left);
+        const Ui::WindowDrawing::SpikeScope spike(context.sprites, "move", Ui::SpikeMoveLayer, 0, 0, true);
         return DrawTheMoveWindow(context, states.tables);
     }
     return {};

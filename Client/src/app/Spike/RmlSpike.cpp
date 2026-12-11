@@ -612,6 +612,8 @@ void Fill(WindowView& view, const Ui::SpikeWindow& window, std::span<const std::
             continue;
         }
         out.isPicture = true;
+        if (out.mode == "alpha" && !piece.rect.alphaTest)
+            out.mode = "alpha-notest";
         std::array<char, 16> slot{};
         std::snprintf(slot.data(), slot.size(), "0x%x", static_cast<unsigned>(piece.slot));
         out.src = Rml::String("slot:") + slot.data() + ":" + out.mode;
@@ -836,7 +838,7 @@ struct LayerSpec
     std::span<const std::string_view> values{};
 };
 
-constexpr std::array<LayerSpec, 47> Layers{{
+constexpr std::array<LayerSpec, 57> Layers{{
     {"bar-under", Piece::Bar, Render::Canvas::Center},
     {"bar-middle", Piece::Bar, Render::Canvas::Center},
     {"bar-over", Piece::Bar, Render::Canvas::Center},
@@ -884,7 +886,22 @@ constexpr std::array<LayerSpec, 47> Layers{{
     {"old-windows-4", Piece::Window, Render::Canvas::Center},
     {"cursor", Piece::Window, Render::Canvas::Projected},
     {"cursor-2", Piece::Window, Render::Canvas::Projected},
+    {"grid-numbers", Piece::Window, Render::Canvas::Right},
+    {"bar-skill", Piece::Window, Render::Canvas::Center},
+    {"bar-friends", Piece::Window, Render::Canvas::Center},
+    {"world-texts", Piece::Window, Render::Canvas::Projected},
+    {"hover", Piece::Window, Render::Canvas::Projected},
+    {"event-time", Piece::Window, Render::Canvas::Center},
+    {"duel-request", Piece::Window, Render::Canvas::Center},
+    {"overlays", Piece::Window, Render::Canvas::Center},
+    {"move", Piece::Window, Render::Canvas::Left},
+    {"set-label", Piece::Window, Render::Canvas::Center},
 }};
+static_assert(Layers[Ui::SpikeWorldTextsLayer - 1].document == "world-texts", "the 3D texts at their marker");
+static_assert(Layers[Ui::SpikeSetLabelLayer - 1].document == "set-label", "the set label at its marker");
+static_assert(Layers[Ui::SpikeGridNumbersLayer - 1].document == "grid-numbers", "the grids' numbers at their marker");
+static_assert(Layers[Ui::SpikeBarSkillLayer - 1].document == "bar-skill", "the bar's skill at its marker");
+static_assert(Layers[Ui::SpikeBarFriendsLayer - 1].document == "bar-friends", "the bar's friends at their marker");
 static_assert(Layers[Ui::SpikeCursorLayer - 1].document == "cursor", "the cursor draws at its marker");
 static_assert(Layers[Ui::SpikeOldWindowsLayer - 1].document == "old-windows", "the old windows draw at their marker");
 static_assert(Layers[Ui::SpikeOldWindowsLayer + Ui::SpikeOldWindowsLayers - 2].document == "old-windows-4",

@@ -68,6 +68,21 @@ void SpriteBatch::Mark(std::uint8_t marker)
                                      .marker = marker});
 }
 
+void SpriteBatch::SpikeAuditDrop(bool drop)
+{
+    m_spikeAuditDrop = drop;
+}
+
+bool SpriteBatch::SpikeAuditDropping() const
+{
+    return m_spikeAuditDrop;
+}
+
+bool SpriteBatch::AlphaTestOn() const
+{
+    return m_alphaTest;
+}
+
 void SpriteBatch::Restart()
 {
     m_vertices.clear();
@@ -223,6 +238,8 @@ std::span<const DrawCommand> SpriteBatch::Commands() const
 void SpriteBatch::Append(const QuadCorners& corners, const std::array<Color, 4>& colors,
                          std::optional<TextureSlot> texture)
 {
+    if (m_spikeAuditDrop)
+        return;
     // With GL_TEXTURE_2D off, the bound texture is unused (Q-C75).
     const std::optional<TextureSlot> used = m_textureOn ? texture : std::nullopt;
     const std::size_t first = m_vertices.size();

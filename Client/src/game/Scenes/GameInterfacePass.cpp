@@ -55,11 +55,13 @@
 #include <array>
 #include <chrono>
 #include <cstdint>
+#include <cstdlib>
 #include <functional>
 #include <optional>
 #include <ratio>
 #include <span>
 #include <string>
+#include <string_view>
 #include <utility>
 
 namespace Client::Scenes
@@ -497,28 +499,60 @@ StageResult DrawTheDialogItem(GameInterface& ui)
     return Then(Hud::DrawTheDialogItem(ui.hud, ui.states.items, ui.frame.drawnCamera.farPlane));
 }
 
+// Spike: the stage as an ordered RmlUi window on its layer.
+constexpr std::string_view SpikeDocumentOf(std::uint8_t layer)
+{
+    switch (layer)
+    {
+    case Ui::SpikeWorldTextsLayer:
+        return "world-texts";
+    case Ui::SpikeHoverLayer:
+        return "hover";
+    case Ui::SpikeEventTimeLayer:
+        return "event-time";
+    case Ui::SpikeDuelRequestLayer:
+        return "duel-request";
+    case Ui::SpikeSetLabelLayer:
+        return "set-label";
+    default:
+        return {};
+    }
+}
+
+template <std::uint8_t Layer, StageResult (*Draw)(GameInterface&)> StageResult Recorded(GameInterface& ui)
+{
+    static_assert(!SpikeDocumentOf(Layer).empty(), "a recorded stage names its document");
+    const Ui::WindowDrawing::SpikeScope spike(ui.hud.sprites, SpikeDocumentOf(Layer), Layer, 0, 0, true);
+    return Draw(ui);
+}
+
 // ADR 0031: the stage drawn on `Where`, its quads, text and mouse. Pieces on another canvas open their own scope.
 template <Render::Canvas Where, StageResult (*Draw)(GameInterface&)> StageResult DrawnOn(GameInterface& ui)
 {
     const Ui::HudCanvasScope scope(ui.hud, Where);
-    return Draw(ui);
+    // Spike: MURET_SPIKE_AUDIT drops what the port draws in the 2D pass, leaving the RmlUi layers alone.
+    static const bool audit = std::getenv("MURET_SPIKE_AUDIT") != nullptr;
+    ui.frame.canvas->sprites.SpikeAuditDrop(audit);
+    StageResult result = Draw(ui);
+    ui.frame.canvas->sprites.SpikeAuditDrop(false);
+    return result;
 }
 
 using Render::Canvas;
 
 // 0x637646..0x6376e6: the 2D pass, in this order (06 § El dibujo del juego), each stage on its canvas.
 constexpr std::array<FrameStage<GameInterface>, 14> InterfaceStages{{
-    {"world texts", 0x63764b, &DrawnOn<Canvas::Projected, &DrawTheWorldTexts>},
-    {"hover", 0x637650, &DrawnOn<Canvas::Projected, &DrawTheHover>},
+    {"world texts", 0x63764b, &DrawnOn<Canvas::Projected, &Recorded<Ui::SpikeWorldTextsLayer, &DrawTheWorldTexts>>},
+    {"hover", 0x637650, &DrawnOn<Canvas::Projected, &Recorded<Ui::SpikeHoverLayer, &DrawTheHover>>},
     {"hud", 0x637660, &DrawnOn<Canvas::Center, &DrawTheHud>},
-    {"event time", 0x637668, &DrawnOn<Canvas::Center, &DrawTheEventTime>},
+    {"event time", 0x637668, &DrawnOn<Canvas::Center, &Recorded<Ui::SpikeEventTimeLayer, &DrawTheEventTime>>},
     {"old windows", 0x637673, &DrawnOn<Canvas::Center, &DrawTheOldWindows>},
-    {"duel request", 0x637683, &DrawnOn<Canvas::Center, &DrawTheDuelRequest>},
+    {"duel request", 0x637683, &DrawnOn<Canvas::Center, &Recorded<Ui::SpikeDuelRequestLayer, &DrawTheDuelRequest>>},
     {"dialogs", 0x637696, &DrawnOn<Canvas::Center, &DrawTheDialogs>},
     {"tooltips", 0x63769b, &DrawnOn<Canvas::Right, &DrawTheTooltips>},
     {"messages", 0x6376a0, &DrawnOn<Canvas::Left, &DrawTheMessages>},
     {"overlays", 0x6376bb, &DrawnOn<Canvas::Center, &DrawTheOverlays>},
-    {"set label", 0x6376c6, &DrawnOn<Canvas::Center, &DrawTheSetLabel>},
+    {"set label", 0x6376c6, &DrawnOn<Canvas::Center, &Recorded<Ui::SpikeSetLabelLayer, &DrawTheSetLabel>>},
     {"cursor", 0x6376d7, &DrawnOn<Canvas::Projected, &DrawTheCursor<Ui::SpikeCursorLayer>>},
     {"dialog item", 0x6376dc, &DrawnOn<Canvas::Center, &DrawTheDialogItem>},
     {"cursor again", 0x6376e1, &DrawnOn<Canvas::Projected, &DrawTheCursor<Ui::SpikeCursorLayer + 1>>},

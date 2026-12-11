@@ -10,6 +10,11 @@
 #include <string_view>
 #include <utility>
 
+namespace Client::Render
+{
+class SpriteBatch;
+}
+
 // Spike (never merged): with MURET_SPIKE_RMLUI set, the ported bar and chat lines are not drawn when the RmlUi spike
 // (src/app/Spike/) shows their replacement. The variable is a comma list of documents: bar, inventory, chat, tooltip,
 // login (the account window, the server list and the version line) and selection (the selection bar).
@@ -209,6 +214,8 @@ struct SpikeRect
     float height = 0.0f;
     std::array<float, 4> tint{1.0f, 1.0f, 1.0f, 1.0f};
     std::uint8_t blend = 0;
+    // A picture's alpha test: off after a color box (SpriteBatch::DisableTextureAndAlphaTest) until a blend is set.
+    bool alphaTest = true;
 };
 
 // A piece of an ordered window (the center dialogs, whose places their code computes): a picture (its place, tint
@@ -229,6 +236,8 @@ struct SpikeWindow
 {
     int x = 0;
     int y = 0;
+    // The batch the scope marked, for the texts drawn without one (Ui::DrawHudLine).
+    Render::SpriteBatch* sprites = nullptr;
     // Ordered (SpikeScope's last argument): every picture, color box and text goes to `pieces`, in order.
     bool ordered = false;
     std::vector<SpikePiece> pieces;
@@ -281,6 +290,18 @@ inline constexpr std::uint8_t SpikeOldWindowsLayer = 42;
 inline constexpr std::uint8_t SpikeOldWindowsLayers = 4;
 // The cursor, drawn twice a frame (0x6376d7 and 0x6376e1): the second time on the next layer.
 inline constexpr std::uint8_t SpikeCursorLayer = 46;
+// The grids' numbers (0x5f7840), the bar's skill icon and list (0x5a9630) and the friends' icons on the bar (0x4a5120).
+inline constexpr std::uint8_t SpikeGridNumbersLayer = 48;
+inline constexpr std::uint8_t SpikeBarSkillLayer = 49;
+inline constexpr std::uint8_t SpikeBarFriendsLayer = 50;
+// The 2D pass's other stages, each an ordered window on its canvas (the move window on the left edge).
+inline constexpr std::uint8_t SpikeWorldTextsLayer = 51;
+inline constexpr std::uint8_t SpikeHoverLayer = 52;
+inline constexpr std::uint8_t SpikeEventTimeLayer = 53;
+inline constexpr std::uint8_t SpikeDuelRequestLayer = 54;
+inline constexpr std::uint8_t SpikeOverlaysLayer = 55;
+inline constexpr std::uint8_t SpikeMoveLayer = 56;
+inline constexpr std::uint8_t SpikeSetLabelLayer = 57;
 
 [[nodiscard]] GAME_API SpikeWindow& SpikeWindowNow(std::uint8_t layer);
 // The window being recorded, or none; and the name the next recorded text or picture takes (Ui::SpikeName).

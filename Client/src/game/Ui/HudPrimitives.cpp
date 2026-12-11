@@ -56,7 +56,8 @@ float DrawNumber(Render::SpriteBatch& sprites, float x, float y, int number, flo
     for (const char digit : digits)
     {
         const int index = static_cast<int>(digit) - static_cast<int>('0');
-        sprites.Quad(Render::OriginalQuad{.slot = DigitsSlot,
+        Ui::WindowDrawing::OrderedQuad(
+            sprites, Render::OriginalQuad{.slot = DigitsSlot,
                                           .x = at,
                                           .y = y,
                                           .width = width,

@@ -132,7 +132,8 @@ bool RecordPicture(Render::SpriteBatch& sprites, std::uint16_t slot, float x, fl
                   .width = width,
                   .height = height,
                   .tint = {tint.red, tint.green, tint.blue, tint.alpha},
-                  .blend = static_cast<std::uint8_t>(sprites.Blend())};
+                  .blend = static_cast<std::uint8_t>(sprites.Blend()),
+                  .alphaTest = sprites.AlphaTestOn()};
     piece.slot = slot;
     piece.uv = uv;
     return true;
@@ -158,6 +159,7 @@ SpikeScope::SpikeScope(Render::SpriteBatch& sprites, std::string_view document, 
     window.x = x;
     window.y = y;
     window.ordered = ordered;
+    window.sprites = &sprites;
     Ui::SpikeRecording() = &window;
     Ui::SpikeLayerNow() = layer;
     Ui::SpikeFieldNow().clear();

@@ -152,12 +152,13 @@ void DrawTheDuelScore(Ui::GameHudContext& context, Ui::PanelRegistry& panels)
     const float left = F32(static_cast<double>(middle) - ScoreHalfWidth);
     sprites.SetBlend(BlendMode::Alpha);
     sprites.SetColor(ScoreBand);
-    sprites.ColorQuad(left, ScoreTop, ScoreWidth, ScoreHeight);
+    Ui::WindowDrawing::OrderedColorQuad(sprites, left, ScoreTop, ScoreWidth, ScoreHeight);
     sprites.SetColor(ScoreFrame);
-    sprites.ColorQuad(left, ScoreTop, ScoreWidth, ScoreLine);
-    sprites.ColorQuad(left, ScoreBottom, ScoreWidth, ScoreLine);
-    sprites.ColorQuad(left, ScoreTop, ScoreLine, ScoreHeight);
-    sprites.ColorQuad(F32(static_cast<double>(middle) + ScoreHalfWidth), ScoreTop, ScoreLine, ScoreHeight);
+    Ui::WindowDrawing::OrderedColorQuad(sprites, left, ScoreTop, ScoreWidth, ScoreLine);
+    Ui::WindowDrawing::OrderedColorQuad(sprites, left, ScoreBottom, ScoreWidth, ScoreLine);
+    Ui::WindowDrawing::OrderedColorQuad(sprites, left, ScoreTop, ScoreLine, ScoreHeight);
+    Ui::WindowDrawing::OrderedColorQuad(sprites, F32(static_cast<double>(middle) + ScoreHalfWidth), ScoreTop, ScoreLine,
+                                        ScoreHeight);
     sprites.SetColor(White);
     sprites.SetBlend(BlendMode::Alpha);
     // 0x5a6dd8..0x5a6e02: sprintf("%d") of the two scores.
