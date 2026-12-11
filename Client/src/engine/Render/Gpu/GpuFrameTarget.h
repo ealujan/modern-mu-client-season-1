@@ -38,6 +38,15 @@ class GpuDevice;
 class GpuTexture;
 class GpuTextureTable;
 
+// What a GpuFrameTarget's skinned draws may use; the defaults are the game's. A test gives less, to see the CPU
+// expansion drawn instead.
+struct GpuSkinningOptions
+{
+    // The most bytes of bone palettes a frame sends.
+    std::size_t largestPaletteBytes = LargestRingBytes;
+    GpuSkinnedMakers makers{};
+};
+
 // GlFrameTarget on SDL GPU (spec § 3, The frame). A flush adds its batch to a GpuFrameQueue; Present replays the queue
 // in one command buffer: a copy pass with both kinds of vertices, the queue's render passes in order into the frame's
 // own color and depth textures, and a blit of the color to the window's swapchain texture. The frame's first render
@@ -46,17 +55,19 @@ class GpuTextureTable;
 // 0 × 0 area has none, and its frames draw nothing. The device and the texture table outlive it: the queue holds the
 // table's textures, whose samplers the table owns.
 // A skinned draw is skinned in SkinnedModel.vert.hlsl: its mesh's corners stay on the GPU (GpuSkinnedMeshes) and the
-// copy pass sends the frame's bone palettes with the vertices. A flush whose meshes or palettes do not fit on the GPU
-// draws its skinned draws from their CPU expansion (Render::ExpandSkinnedDraws), whole, and says so once in the log.
+// copy pass sends the frame's bone palettes with the vertices. A flush draws its skinned draws from their CPU expansion
+// (Render::ExpandSkinnedDraws), whole, when a skinned pipeline it needs cannot be made, the palette buffer cannot grow
+// to hold its palettes after the frame's, or its new meshes cannot be put on the GPU; the first such flush is logged.
+// Without the skinned shader every flush does, which Create logs once. What fails after the flush, at Present (mapping
+// the palettes' transfer buffer, as the vertex arenas'), loses the frame, which is logged.
 class GPU_API GpuFrameTarget final : public Frame::IFrameTarget
 {
 public:
-    // The error names what failed to be made (a pipeline, the fonts) and why. A frame sends at most
-    // `largestPaletteBytes` bytes of palettes (a test makes it small).
+    // The error names what failed to be made (a pipeline, the fonts) and why.
     static Core::Expected<std::unique_ptr<GpuFrameTarget>, std::string>
     Create(GpuDevice& device, GpuTextureTable& textures, Frame::RasterizerFactory fonts,
            std::function<Core::PixelSize()> screen, Core::IClock& clock, Core::Log& log,
-           std::size_t largestPaletteBytes = LargestRingBytes);
+           const GpuSkinningOptions& skinning = {});
 
     GpuFrameTarget(const GpuFrameTarget&) = delete;
     GpuFrameTarget& operator=(const GpuFrameTarget&) = delete;
@@ -109,8 +120,10 @@ private:
     void FlushModels();
     // m_models itself, or its expansion if it holds skinned draws that PrepareSkinning cannot put on the GPU.
     [[nodiscard]] const ModelBatch& ModelsToDraw();
-    // Room for m_models' palettes after the frame's, and its skinned meshes on the GPU.
+    // m_models' skinned pipelines, room for its palettes after the frame's, and its skinned meshes on the GPU.
     Core::Expected<void, std::string> PrepareSkinning();
+    // The pipeline of each of m_models' skinned draws.
+    Core::Expected<void, std::string> MakeSkinnedPipelines();
     // The queue's lookups: the slot's texture, and its warning once per slot, in GlSpriteRenderer's and
     // GlModelRenderer's words.
     [[nodiscard]] std::shared_ptr<const GpuTexture> FindSpriteTexture(TextureSlot slot);

@@ -15,9 +15,9 @@
 #include "Render/Frame/SceneCanvas.h"
 #include "Render/Frame/SceneText.h"
 #include "Render/Gpu/GpuDevice.h"
+#include "Render/Gpu/GpuShaders.h"
 #include "Render/Gpu/GpuSkinnedMeshes.h"
 #include "Render/Gpu/GpuTextureTable.h"
-#include "Render/Gpu/GpuVertexRing.h"
 #include "Render/ModelBatch.h"
 #include "Render/ModelFog.h"
 #include "Render/ModelVertex.h"
@@ -35,6 +35,8 @@
 #include "support/RecordingSink.h"
 #include "support/TestSquares.h"
 
+#include <SDL3/SDL_error.h>
+#include <SDL3/SDL_gpu.h>
 #include <glm/ext/vector_float2.hpp>
 #include <glm/ext/vector_float3.hpp>
 #include <gtest/gtest.h>
@@ -292,6 +294,18 @@ void RecordAgainBelow(ModelBatch& batch, const Mesh& mesh)
     batch.SkinnedTriangles(SomeKey, mesh, palette, below, SkinnedLook{.color = Bright, .lit = true});
 }
 
+// A skinned shader and a skinned pipeline that SDL would not make.
+Core::Expected<GpuShader, std::string> RefusedShader(const GpuDevice&, GpuProgram)
+{
+    return Core::Unexpected(std::string("la prueba no deja crear el shader"));
+}
+
+SDL_GPUGraphicsPipeline* RefusedPipeline(SDL_GPUDevice*, const SDL_GPUGraphicsPipelineCreateInfo*)
+{
+    SDL_SetError("la prueba no deja crear el pipeline");
+    return nullptr;
+}
+
 class GpuSkinnedDrawTest : public Tests::GpuWindowTest
 {
 protected:
@@ -333,11 +347,11 @@ protected:
         };
     }
 
-    // The frame target, with room for `paletteBytes` of bone palettes a frame.
-    void MakeTarget(std::size_t paletteBytes = LargestRingBytes)
+    // The frame target, with what `skinning` gives its skinned draws.
+    void MakeTarget(const GpuSkinningOptions& skinning = {})
     {
-        auto target = GpuFrameTarget::Create(
-            *m_device, *m_textures, Fonts(), [] { return Screen; }, m_clock, m_log, paletteBytes);
+        auto target =
+            GpuFrameTarget::Create(*m_device, *m_textures, Fonts(), [] { return Screen; }, m_clock, m_log, skinning);
         ASSERT_TRUE(target.HasValue()) << target.Error();
         m_target = std::move(target).Value();
         m_target->SetBackground(Background);
@@ -404,6 +418,27 @@ protected:
     [[nodiscard]] std::size_t Logged(Core::LogLevel level) const
     {
         return static_cast<std::size_t>(std::ranges::count(m_sink.levels, level));
+    }
+
+    // Two frames of `skinned` drawn whole from its CPU expansion, with one warning for both: the pictures are the
+    // expansion's, each corner is a vertex of the frame, and no mesh goes up to the GPU.
+    void ExpectTheExpansionTwice(const SkinnedCase& skinned)
+    {
+        const std::vector<std::uint8_t> first = DrawSkinned(skinned);
+        const std::vector<std::uint8_t> again = DrawSkinned(skinned);
+        const Frame::FrameCounts counts = m_target->TakeCounts();
+        const std::vector<std::uint8_t> expanded = DrawExpanded(skinned);
+
+        constexpr std::size_t BackdropAndCorner = 9;
+        const std::size_t meshCorners = m_mesh.triangles.size() * CornersPerTriangle;
+        EXPECT_EQ(counts.skinnedDraws, 2U);
+        EXPECT_EQ(counts.modelVertices, 2 * (BackdropAndCorner + meshCorners));
+        EXPECT_EQ(m_target->SkinnedMeshes().Uploads(), 0U);
+        EXPECT_EQ(Logged(Core::LogLevel::Warning), 1U);
+        EXPECT_EQ(Logged(Core::LogLevel::Error), 0U);
+        ASSERT_EQ(first.size(), PictureBytes);
+        EXPECT_EQ(Tests::ComparePictures(first, expanded), Tests::PictureDifference{});
+        EXPECT_EQ(Tests::ComparePictures(again, expanded), Tests::PictureDifference{});
     }
 
     std::unique_ptr<GpuDevice> m_device;
@@ -534,26 +569,33 @@ TEST_F(GpuSkinnedDrawTest, DrawsEachDrawWithItsOwnPaletteRows)
 // logged once, not every frame.
 TEST_F(GpuSkinnedDrawTest, DrawsTheExpansionWhenThePaletteCannotGrow)
 {
-    MakeTarget(NoRoomForAPalette);
+    MakeTarget({.largestPaletteBytes = NoRoomForAPalette});
     if (HasFatalFailure())
         return;
-    const SkinnedCase lit = Cases()[1];
 
-    const std::vector<std::uint8_t> skinned = DrawSkinned(lit);
-    const std::vector<std::uint8_t> again = DrawSkinned(lit);
-    const Frame::FrameCounts counts = m_target->TakeCounts();
-    const std::vector<std::uint8_t> expanded = DrawExpanded(lit);
+    ExpectTheExpansionTwice(Cases()[1]);
+}
 
-    constexpr std::size_t BackdropAndCorner = 9;
-    const std::size_t meshCorners = m_mesh.triangles.size() * CornersPerTriangle;
-    EXPECT_EQ(counts.skinnedDraws, 2U);
-    EXPECT_EQ(counts.modelVertices, 2 * (BackdropAndCorner + meshCorners));
-    EXPECT_EQ(m_target->SkinnedMeshes().Uploads(), 0U);
-    EXPECT_EQ(Logged(Core::LogLevel::Warning), 1U);
-    EXPECT_EQ(Logged(Core::LogLevel::Error), 0U);
-    ASSERT_EQ(skinned.size(), PictureBytes);
-    EXPECT_EQ(Tests::ComparePictures(skinned, expanded), Tests::PictureDifference{});
-    EXPECT_EQ(Tests::ComparePictures(again, expanded), Tests::PictureDifference{});
+// A skinned shader that SDL does not make leaves SDL GPU without skinning, not without a backend: the target is made,
+// says so once, and draws every skinned draw from its CPU expansion.
+TEST_F(GpuSkinnedDrawTest, StartsWithoutSkinningWhenTheSkinnedShaderFails)
+{
+    MakeTarget({.makers = {.shader = RefusedShader}});
+    if (HasFatalFailure())
+        return;
+
+    ExpectTheExpansionTwice(Cases()[1]);
+}
+
+// A skinned pipeline that SDL does not make is known at the flush, which draws its skinned draws from their CPU
+// expansion, whole, instead of losing them at Present.
+TEST_F(GpuSkinnedDrawTest, DrawsTheExpansionWhenASkinnedPipelineFails)
+{
+    MakeTarget({.makers = {.pipeline = RefusedPipeline}});
+    if (HasFatalFailure())
+        return;
+
+    ExpectTheExpansionTwice(Cases()[1]);
 }
 } // namespace
 } // namespace Client::Render::Gpu
