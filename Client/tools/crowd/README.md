@@ -27,7 +27,7 @@ cmake --build --preset linux-x64-release --target Main CrowdServer
 mkdir keys
 python3 -I Client/tools/crowd/derive_server_keys.py Client/assets/Data/Enc1.dat keys/Dec1.dat
 python3 -I Client/tools/crowd/derive_server_keys.py Client/assets/Data/Dec2.dat keys/Enc2.dat
-Client/tools/crowd/crowd_stats.sh build/linux-x64-release/Client keys crowd-out
+Client/tools/crowd/crowd_stats.sh build/linux-x64-release/bin keys crowd-out
 ```
 
 `main` and `CrowdServer` have to be in the same folder (the first argument). The keys are the server side of the
@@ -41,3 +41,19 @@ builds `Main` and `CrowdServer` in Release, derives the keys, runs `crowd_stats.
 log of the step "Frame costs"; the same lines and the per-run folders go in the artifact `crowd-stats`. The runner has
 no GPU: OpenGL is llvmpipe and SDL GPU's Vulkan is lavapipe, both on the CPU, so the milliseconds are for comparing
 two commits on the same kind of runner, not absolute frame costs.
+
+## The "before" numbers
+
+Before any GPU skinning: commit `917a188` of `claude/skin-crowd`, run `48683900131` of `crowd.yml` (Linux, Release,
+llvmpipe and lavapipe, 1280x720, 20 s, VSync off). Each line is the last three stats intervals of the run (the first one
+of each run, still loading, is left out). Frame time is `dibujo`, the swap's share in brackets; the 3D figures are per
+presented frame.
+
+| Renderer | FPS | Frame time | 3D vertices | 3D draws | Stages that cost most (ms per frame) |
+| --- | --- | --- | --- | --- | --- |
+| `opengl` | 26.0 to 26.9 | 36.0 to 37.3 ms (11.4 to 12.0 in the swap) | about 424,000 | 1,514 to 1,548 | world pass 23.4 to 23.9, tail 18.5 to 18.8, characters 3.3 |
+| `gpu` | 13.6 to 13.8 | 69.3 to 70.6 ms (57.7 to 58.9 in the swap) | about 423,500 | 1,338 to 1,351 | world pass 7.8, tail 3.5, characters 3.4 |
+
+The vertex count is the same for both: the skinning runs on the CPU in both backends today, which is what the next
+tasks move. On `gpu` the swap is where the llvmpipe-lavapipe cost lands, so the stage times are not comparable between
+the two rows.
