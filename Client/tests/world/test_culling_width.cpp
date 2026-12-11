@@ -1,5 +1,6 @@
 #include "Terrain/TerrainCulling.h"
 
+#include "Core/PixelSize.h"
 #include "Math/X87.h"
 #include "Render/Pass3D.h"
 
@@ -56,7 +57,9 @@ TEST(CullingWidth, AnEmptyViewportKeepsTheWorldWidth)
 
 TEST(CullingWidth, APassLeavesOutTheRowsItExtendsBelow)
 {
-    const Client::Render::Pass3D pass{.viewport = glm::ivec4(0, 0, 1920, 1080), .extendedBelow = 108};
+    const Client::Render::Pass3D pass{.screen = Client::Core::PixelSize{.width = 1920, .height = 1080},
+                                      .viewport = glm::ivec4(0, 0, 1920, 1080),
+                                      .extendedBelow = 108};
     EXPECT_EQ(CullingWidthOf(640, pass, GameRows), 853);
 }
 
