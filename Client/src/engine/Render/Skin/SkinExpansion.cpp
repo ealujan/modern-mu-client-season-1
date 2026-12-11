@@ -11,7 +11,6 @@
 #include <glm/ext/vector_float3.hpp>
 
 #include <cstddef>
-#include <cstdint>
 #include <span>
 #include <vector>
 
@@ -19,25 +18,7 @@ namespace Client::Render
 {
 namespace
 {
-bool IsABone(std::int16_t bone, std::size_t count)
-{
-    return bone >= 0 && static_cast<std::size_t>(bone) < count;
-}
-
-bool BonesExist(const Data::Models::Mesh& mesh, std::size_t count)
-{
-    for (const Data::Models::Vertex& vertex : mesh.vertices)
-    {
-        if (!IsABone(vertex.bone, count))
-            return false;
-    }
-    for (const Data::Models::Normal& normal : mesh.normals)
-    {
-        if (!IsABone(normal.bone, count))
-            return false;
-    }
-    return true;
-}
+constexpr std::size_t CornersPerTriangle = 3;
 
 Color Shaded(const Color& color, float light)
 {
@@ -62,7 +43,7 @@ ModelVertex Expanded(const SkinnedCorner& corner, std::span<const Math::BoneTran
 bool ExpandSkinned(const Data::Models::Mesh& mesh, std::span<const Math::BoneTransform> bones, const SkinRecipe& recipe,
                    const SkinnedLook& look, std::span<ModelVertex> out)
 {
-    if (!BonesExist(mesh, bones.size()))
+    if (out.size() != mesh.triangles.size() * CornersPerTriangle || !BonesExist(mesh, bones.size()))
         return false;
     const std::vector<SkinnedCorner> corners = BuildSkinnedCorners(mesh);
     for (std::size_t index = 0; index < corners.size(); ++index)

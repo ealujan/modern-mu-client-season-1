@@ -226,6 +226,27 @@ TEST(SkinExpansionTest, ExpandSkinnedRefusesAMissingBone)
     }
 }
 
+TEST(SkinExpansionTest, ExpandSkinnedRefusesAnOutputOfTheWrongSize)
+{
+    const Mesh mesh = SmallMesh();
+    const std::vector<BoneTransform> bones = ThreeBones();
+    const ModelVertex untouched{{1, 2, 3}, {4, 5}, Color{0.1f, 0.2f, 0.3f, 0.4f}};
+    const std::size_t exact = mesh.triangles.size() * Corners;
+
+    for (const std::size_t size : {exact - 1, exact + 1})
+    {
+        std::vector<ModelVertex> out(size, untouched);
+
+        EXPECT_FALSE(ExpandSkinned(mesh, bones, RecipeFor(SkinFormula::Object), Look(true, false), out));
+
+        for (const ModelVertex& vertex : out)
+        {
+            EXPECT_TRUE(vertex.position == untouched.position);
+            EXPECT_TRUE(vertex.color == untouched.color);
+        }
+    }
+}
+
 TEST(SkinExpansionTest, ExpandSkinnedRefusesAMissingNormalBone)
 {
     Mesh mesh = SmallMesh();
