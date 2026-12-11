@@ -12,6 +12,7 @@
 #include "Render/Gpu/GpuFrameQueue.h"
 #include "Render/Gpu/GpuPipelines.h"
 #include "Render/Gpu/GpuTextureTable.h"
+#include "Render/Gpu/GpuViewport.h"
 #include "Render/ModelBatch.h"
 #include "Render/RenderScale.h"
 #include "Render/Pass3D.h"
@@ -134,17 +135,6 @@ bool SameUniforms(const GpuQueuedDraw& a, const GpuQueuedDraw& b)
     if (a.kind != b.kind)
         return false;
     return a.kind == GpuDrawKind::Sprite ? a.sprite == b.sprite : a.model == b.model;
-}
-
-// GL's viewport counts y from the bottom of the target, SDL GPU's from the top.
-SDL_GPUViewport ViewportFromGl(const GpuViewport& viewport, int targetHeight)
-{
-    return SDL_GPUViewport{.x = static_cast<float>(viewport.x),
-                           .y = static_cast<float>(targetHeight - (viewport.y + viewport.height)),
-                           .w = static_cast<float>(viewport.width),
-                           .h = static_cast<float>(viewport.height),
-                           .min_depth = 0.0f,
-                           .max_depth = 1.0f};
 }
 
 // OpenGL's window asks for 16 bits of depth, like the original (Platform/Sdl/Window.cpp), but that is a minimum: Mesa

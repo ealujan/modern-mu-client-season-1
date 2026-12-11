@@ -3,6 +3,7 @@
 #include "Core/PixelSize.h"
 #include "Render/Gpu/GpuPipelines.h"
 #include "Render/Gpu/GpuTextureTable.h"
+#include "Render/Gpu/GpuViewport.h"
 #include "Render/ModelBatch.h"
 #include "Render/ModelDrawSwitches.h"
 #include "Render/ModelVertex.h"
@@ -18,6 +19,7 @@
 #include <cstddef>
 #include <cstring>
 #include <memory>
+#include <optional>
 #include <span>
 #include <type_traits>
 #include <utility>
@@ -68,14 +70,32 @@ GpuModelUniforms ModelUniformsOf(const Pass3D& pass, ModelCoordinateSpace space)
 void GpuFrameQueue::Clear()
 {
     m_passes.clear();
+    m_sceneEnd.reset();
+    m_passEnded = false;
     m_spriteBytes.clear();
     m_modelBytes.clear();
 }
 
+void GpuFrameQueue::EndScene()
+{
+    if (m_sceneEnd.has_value())
+        return;
+    m_sceneEnd = m_passes.size();
+    m_passEnded = true;
+}
+
+std::optional<std::size_t> GpuFrameQueue::SceneEnd() const
+{
+    return m_sceneEnd;
+}
+
 GpuQueuedPass& GpuFrameQueue::CurrentPass()
 {
-    if (m_passes.empty())
+    if (m_passes.empty() || m_passEnded)
+    {
         m_passes.emplace_back();
+        m_passEnded = false;
+    }
     return m_passes.back();
 }
 
@@ -131,8 +151,9 @@ void GpuFrameQueue::StartPassFor(const ModelBatch& batch)
 {
     if (!batch.InitializesMaterial() || !batch.Pass().clearDepth)
         return;
-    if (m_passes.empty() || !m_passes.back().draws.empty())
+    if (m_passes.empty() || !m_passes.back().draws.empty() || m_passEnded)
         m_passes.emplace_back();
+    m_passEnded = false;
     m_passes.back().clearDepth = true;
 }
 
