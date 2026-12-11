@@ -22,11 +22,13 @@
 #include <SDL3/SDL_gpu.h>
 #include <glm/ext/vector_float3.hpp>
 
+#include <cstddef>
 #include <cstdint>
 #include <functional>
 #include <memory>
 #include <optional>
 #include <set>
+#include <span>
 #include <string>
 #include <vector>
 
@@ -47,7 +49,8 @@ class GPU_API GpuFrameTarget final : public Frame::IFrameTarget
 {
 public:
     // The error names what failed to be made (a pipeline, the fonts) and why. `renderScalePercent` is [Video]
-    // RenderScale: under MaxRenderScalePercent the start log says it and the size it gives.
+    // RenderScale: under MaxRenderScalePercent the scene before SceneCanvas::endScene is drawn at that share of the
+    // area and stretched to it, and each area's size is logged once.
     static Core::Expected<std::unique_ptr<GpuFrameTarget>, std::string>
     Create(GpuDevice& device, GpuTextureTable& textures, Frame::RasterizerFactory fonts,
            std::function<Core::PixelSize()> screen, Core::IClock& clock, Core::Log& log,
@@ -89,6 +92,18 @@ private:
 
     // What a render pass has set so far, so that a draw sets only what changed.
     struct PassState;
+    // The textures a render pass draws into, the frame's or the scene's, and how it starts.
+    struct PassTarget;
+
+    // Where the render scale's mark left the frame. Open until its first replay; then Stretched when the replay drew
+    // the scene at the render scale and stretched it, or Unscaled when it came before the mark (a later mark does
+    // nothing, and the frame is drawn whole at the window's size).
+    enum class SceneState : std::uint8_t
+    {
+        Open,
+        Stretched,
+        Unscaled,
+    };
 
     GpuFrameTarget(GpuDevice& device, GpuTextureTable& textures, GpuPipelines pipelines,
                    SDL_GPUTextureFormat depthFormat, std::function<Core::PixelSize()> screen, Core::IClock& clock,
@@ -98,6 +113,8 @@ private:
     void FlushSprites();
     // Adds the 3D pass batch to the queue and empties it, keeping the same pass.
     void FlushModels();
+    // The canvas's endScene: with the scene's textures and an open frame, what was drawn so far is the scene.
+    void EndScene();
     // The queue's lookups: the slot's texture, and its warning once per slot, in GlSpriteRenderer's and
     // GlModelRenderer's words.
     [[nodiscard]] std::shared_ptr<const GpuTexture> FindSpriteTexture(TextureSlot slot);
@@ -107,19 +124,37 @@ private:
     // area draw nothing.
     void FollowTheDrawingArea(Core::PixelSize area);
     void FollowTheBackground();
+    // Releases the scene's textures too.
     void ReleaseTargets();
     [[nodiscard]] bool HasTargets() const;
+    // The scene's color and depth at the render scale of the frame's area; none at 100 %. A failure is logged and the
+    // frames are drawn whole at the window's size.
+    void MakeTheSceneTargets();
+    void FollowTheSceneBackground();
+    void ReleaseTheSceneTargets();
+    [[nodiscard]] bool HasSceneTargets() const;
 
     // Replays the queue into the command buffer, and submits it after a blit to the swapchain texture.
     void DrawToTheWindow();
     void Blit(SDL_GPUCommandBuffer* commands, SDL_GPUTexture* swapchain, std::uint32_t width,
               std::uint32_t height) const;
+    // The whole scene color onto the whole frame color, with a linear filter.
+    void Stretch(SDL_GPUCommandBuffer* commands) const;
 
     // Records the queue into the command buffer: a copy pass with its vertices, then its render passes. A frame whose
     // area was not cleared yet gets one render pass, even with nothing queued.
     Core::Expected<void, std::string> Replay(SDL_GPUCommandBuffer* commands);
     Core::Expected<VertexBindings, std::string> UploadVertices(SDL_GPUCommandBuffer* commands);
     void RecordPass(SDL_GPUCommandBuffer* commands, const GpuQueuedPass& queued, const VertexBindings& vertices);
+    // The scene's passes into the scene's textures, the stretch, and the interface's passes over it with the depth
+    // cleared (MuMain's rule below 100 %).
+    void ReplayScaled(SDL_GPUCommandBuffer* commands, const VertexBindings& vertices, std::size_t sceneEnd);
+    // Each pass into `target`, the first as `target` says and the rest loading; none queued records one empty pass.
+    void RecordPasses(SDL_GPUCommandBuffer* commands, std::span<const GpuQueuedPass> passes,
+                      const VertexBindings& vertices, PassTarget target);
+    // False, after logging, when the pass cannot begin.
+    bool RecordPassInto(SDL_GPUCommandBuffer* commands, const GpuQueuedPass& queued, const VertexBindings& vertices,
+                        const PassTarget& target);
     void RecordDraw(const GpuQueuedDraw& draw, PassState& state);
     // Null after logging, once per key, that the pipeline could not be made.
     [[nodiscard]] SDL_GPUGraphicsPipeline* PipelineOf(const GpuQueuedDraw& draw);
@@ -150,6 +185,13 @@ private:
     glm::vec3 m_frameBackground{0.0f, 0.0f, 0.0f};
     // Whether a replay of this frame (a ReadBack's) cleared its color and depth already: the next replay loads them.
     bool m_cleared = false;
+    // The render scale's textures, ScaledSize(m_area, m_renderScale); null at 100 %, for a 0 × 0 area, or when making
+    // them failed.
+    Core::PixelSize m_sceneArea{};
+    SDL_GPUTexture* m_sceneColor = nullptr;
+    SDL_GPUTexture* m_sceneDepth = nullptr;
+    glm::vec3 m_sceneBackground{0.0f, 0.0f, 0.0f};
+    SceneState m_sceneState = SceneState::Open;
     GpuFrameQueue m_queue;
     GpuTextureLookup m_spriteLookup;
     GpuTextureLookup m_modelLookup;
