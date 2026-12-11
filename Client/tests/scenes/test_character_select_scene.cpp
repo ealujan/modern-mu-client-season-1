@@ -74,6 +74,7 @@
 #include "FrontEnd/SelectionBar.h"
 #include "Ui/Widget.h"
 #include "Camera/GameCamera.h"
+#include "Terrain/TerrainCells.h"
 #include "Terrain/TerrainCulling.h"
 #include "Terrain/WorldTerrain.h"
 
@@ -1430,12 +1431,12 @@ TEST(CharacterSelectSceneTest, ADeletionAsksTheCodeAndSendsIt)
     EXPECT_FALSE(ShowsANotice(tested.Frame()));
 }
 
-// The trapezoid the selection's draw leaves: that of its fixed point on the 54, with its camera.
-Client::Terrain::TerrainPolygon SelectionPolygon()
+// The trapezoid the selection's draw leaves: that of its fixed point on the 54, with its camera, sized by `width`.
+Client::Terrain::TerrainPolygon SelectionPolygon(int width = 640)
 {
     return Client::Terrain::TerrainPolygonOf(Client::Terrain::CullingScene::CharacterSelect, 54,
                                              Client::Camera::SelectionCullingPoint,
-                                             Client::Camera::SelectionCamera().angles.z);
+                                             Client::Camera::SelectionCamera().angles.z, width);
 }
 
 // 0x63475c: each frame of the original, after the camera (0x6346ca), 0x5fbb00 leaves in the globals the trapezoid of
@@ -1463,6 +1464,39 @@ TEST(CharacterSelectSceneTest, EachFrameLeavesTheTrapezoidOfItsFixedPoint)
     static_cast<void>(tested.Frame());
     EXPECT_EQ(tested.states.camera.trapezoid.x, expected.x);
     EXPECT_EQ(tested.states.camera.trapezoidLevel.effectiveLevel, 0);
+    EXPECT_EQ(tested.scene->Failure(), std::nullopt);
+}
+
+// ADR 0031: on a wide screen the selection's trapezoid and block range widen with its pass's picture, so the trees and
+// the grass past the 4:3 sides draw and take their light; at 4:3 both stay the original's.
+TEST(CharacterSelectSceneTest, AWideScreenWidensTheTrapezoidAndTheRange)
+{
+    constexpr PixelSize Wide{1920, 1080};
+    Client::Kernel::WorldState world;
+    Client::FrontEnd::SelectionState selection(world, world.States().guild);
+    ASSERT_NO_FATAL_FAILURE(RetainLoginTerrain(selection));
+    Harness tested(true, false, false, &selection, &world);
+    ASSERT_NO_FATAL_FAILURE(tested.ReachTheChoice());
+    static_cast<void>(tested.Frame());
+    const Client::Terrain::TerrainRange fourThree = tested.states.terrain.dynamicLight.Range();
+
+    tested.target.SetScreen(Wide);
+    static_cast<void>(tested.Frame());
+
+    const std::int32_t width = Client::Terrain::CullingWidthOf(
+        640, Client::Render::ScreenLayout::For(Wide).SceneViewport(Client::Camera::WorldViewport),
+        Client::Camera::WorldViewport.height);
+    EXPECT_GT(width, 640);
+    const Client::Terrain::TerrainPolygon expected = SelectionPolygon(width);
+    EXPECT_EQ(tested.states.camera.trapezoid.x, expected.x);
+    EXPECT_EQ(tested.states.camera.trapezoid.y, expected.y);
+    const Client::Terrain::TerrainRange wide = tested.states.terrain.dynamicLight.Range();
+    EXPECT_LE(wide.firstX, fourThree.firstX);
+    EXPECT_GE(wide.lastX, fourThree.lastX);
+    EXPECT_LE(wide.firstY, fourThree.firstY);
+    EXPECT_GE(wide.lastY, fourThree.lastY);
+    EXPECT_GT((wide.lastX - wide.firstX) + (wide.lastY - wide.firstY),
+              (fourThree.lastX - fourThree.firstX) + (fourThree.lastY - fourThree.firstY));
     EXPECT_EQ(tested.scene->Failure(), std::nullopt);
 }
 

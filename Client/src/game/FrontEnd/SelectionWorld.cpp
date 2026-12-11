@@ -524,7 +524,7 @@ Core::Expected<void, std::string> SelectionWorld::DrawAfterCharacters(Kernel::Wo
     resources.dynamicLighting = &FrameLighting();
     resources.random = &FrameRandom();
     resources.time = &world.Time();
-    const Terrain::SphereFrustum frustum = Terrain::SphereFrustumOf(frame.batch.Pass().view, camera);
+    const Terrain::SphereFrustum frustum = Terrain::SphereFrustumOf(frame.batch.Pass().view, camera, frame.widthFactor);
     if (auto drawn = Effects::DrawGameModelEffects(frame.batch, m_models, FrameEffects().Effects(), frustum,
                                                    &FrameLighting(), frame.frameClock, resources, 0);
         !drawn.HasValue())

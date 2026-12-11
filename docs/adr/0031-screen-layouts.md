@@ -42,7 +42,11 @@ frustum. bernatvadell/muonline draws its UI on a virtual 1,280 × 720 screen.
 2. **The culling widens with the real aspect in Anchored** (`Terrain::CullingWidthOf`): the width the world pass's 432
    reference rows have at its viewport's aspect, never less than `0x5bb8d0`'s, goes where that width goes today (the
    trapezoid, the block range and the planes). At 4:3 it rounds back to the world width; at 16:9 it is 853 and at 21:9
-   1,138. The original's zoom levels widen with it, since each level scales by the same width.
+   1,138. The original's zoom levels widen with it, since each level scales by the same width. The login and the
+   character selection widen the same way, with their pass's 430 rows (`Terrain::WidthFactorOf` gives 0x5fbb00's
+   argument): what a wide screen shows past the 4:3 sides draws and takes its light, and their model effects use
+   the wider planes. The login's block range already reaches the map's edges and its camera, so there only the trapezoid
+   and the planes change.
 3. **The same world.** Nothing here draws more than the original's view in depth; the side strips show the ground and
    the client's own objects, and monsters there only once the server sends them (spec § The server).
 4. **Letters as at 1,024 × 768 on the canvas** (his choice of 2026-12-04 21:19Z): up to an area 1,024 wide the step
@@ -88,7 +92,10 @@ frustum. bernatvadell/muonline draws its UI on a virtual 1,280 × 720 screen.
   that is not one of the five is a new feature, not the original.
 - **Pinned by:** `ScreenLayout.OriginalSizesAreOriginal`, `ScreenLayout.StretchIsScaleXBitForBit`,
   `ScreenLayout.TheThreeCanvasesShareOneArea`, `SpriteBatchCanvas.OriginalLayoutIsBitForBit`,
-  `CullingWidth.OriginalKeepsTheWorldWidth`, `WideScreenCoverage.TheOriginalSizesHaveNoBlackSquares`,
+  `CullingWidth.OriginalKeepsTheWorldWidth`, `CullingWidth.TheWidthFactorIsOneAt640`,
+  `LoginSceneModelsTest.AWideScreenWidensTheTrapezoid`,
+  `CharacterSelectSceneTest.AWideScreenWidensTheTrapezoidAndTheRange`,
+  `WideScreenCoverage.TheOriginalSizesHaveNoBlackSquares`,
   `WideScreenCoverage.EveryGroundHitIsInsideAt16x10And16x9And21x9`, `GameHudTest.OnAWideScreenTheBarIsWholeAndCentered`,
   `GameCursorTest.OnAWideScreenEachCanvasReadsItsArea`, the `FontSetTest.Anchored*` tests and the front end's
   `LoginSceneSessionTest.AWideScreenTakesTheBarToTheEdges`,

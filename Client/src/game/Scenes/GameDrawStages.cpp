@@ -14,10 +14,8 @@
 #include "Kernel/StepTime.h"
 #include "Kernel/WorldState.h"
 #include "Maps/MapId.h"
-#include "Math/X87.h"
 #include "Render/Frame/SceneCanvas.h"
 #include "Render/Pass3D.h"
-#include "Render/ReferenceScreen.h"
 #include "Scenes/FrameScript.h"
 #include "Scenes/GameFrame.h"
 #include "Scenes/GameScene.h"
@@ -34,7 +32,6 @@
 #include <chrono>
 #include <cstdint>
 #include <functional>
-#include <glm/ext/vector_int4.hpp>
 #include <memory>
 #include <optional>
 #include <span>
@@ -54,11 +51,6 @@ constexpr Maps::MapId NamedCameraMap = Maps::ArenaMap;
 // 0x6372e0..0x6372f1: the point of the "webzen" branch (0x45c80000 and 0x4670a000) with the hero's z.
 constexpr float SpectatorTargetX = 6400.0f;
 constexpr float SpectatorTargetY = 15400.0f;
-// 0x6ba070: what 0x637355 multiplies the world width by for 0x5fbb00's first argument.
-constexpr float WorldWidthFactor = Render::InverseOfReferenceWidth;
-
-using Math::F32;
-
 // 0x635c54..0x635d7f: the hero's server cell through the protection table, Y (+0x420) and then X (+0x41c), each in
 // an access that closes (0x412890), and the attribute of 0x5f8290(X, Y).
 std::uint8_t HeroCellAttribute(Kernel::ActorState& hero, const Data::Terrain::TerrainAttributes& attributes,
@@ -111,13 +103,6 @@ Render::Pass3D WorldPassOf(const Render::Frame::SceneCanvas& canvas, std::int32_
     const Render::ScreenLayout layout = canvas.Layout();
     const Render::ViewportRect rect{0, 0, worldWidth, GameWorldViewport.height};
     return Render::MakePass3D(canvas.screen, layout.WorldViewport(rect), layout.WorldExtensionBelow(rect), camera);
-}
-
-// The rows of the pass that keep 0x620db0's picture, without the extension below.
-glm::ivec4 PictureOf(const Render::Pass3D& pass)
-{
-    return {pass.viewport.x, pass.viewport.y + pass.extendedBelow, pass.viewport.z,
-            pass.viewport.w - pass.extendedBelow};
 }
 
 Core::Expected<Terrain::TerrainPolygon, std::string> PolygonOfTheFrame(GameFrame& frame, const Render::Camera3D& camera,
@@ -178,11 +163,10 @@ StageResult CutTheTrapezoid(GameFrame& frame)
     // 0x63734d: the 0x620db0(0, 0, w, 48) pass does not draw; its modelview is the world pass's.
     const Render::Pass3D worldPass = WorldPassOf(canvas, worldWidth, camera);
     // ADR 0031: the culling widens with the aspect of the world pass's picture; at 4:3 it is w.
-    const std::int32_t cullingWidth =
-        Terrain::CullingWidthOf(worldWidth, PictureOf(worldPass), GameWorldViewport.height);
+    const std::int32_t cullingWidth = Terrain::CullingWidthOf(worldWidth, worldPass, GameWorldViewport.height);
     // 0x637352..0x637366: 0x5fbb00(w · 0.0015625f, &p), the five planes, the block range and the trapezoid; with w at
     // 640, 1. The trapezoid and its level stay in the world's globals, which 0x5fba90 reads on the next step.
-    const float widthFactor = F32(static_cast<double>(cullingWidth) * static_cast<double>(WorldWidthFactor));
+    const float widthFactor = Terrain::WidthFactorOf(cullingWidth);
     frame.frustum = Terrain::SphereFrustumOf(worldPass.view, camera, widthFactor);
     frame.terrainRange = Terrain::TerrainRangeOf(worldPass.view, camera, widthFactor);
     DynamicLight(frame).PublishRange(frame.terrainRange);

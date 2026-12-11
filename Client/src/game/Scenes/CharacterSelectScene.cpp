@@ -118,6 +118,7 @@
 
 #include <glm/ext/vector_float2.hpp>
 #include <glm/ext/vector_float3.hpp>
+#include <glm/ext/vector_int4.hpp>
 
 #include <algorithm>
 #include <array>
@@ -1353,7 +1354,8 @@ Models::ObjectTransform CharacterSelectScene::ObjectOf(const Character& characte
     return Models::ObjectTransform{position, {0.0f, 0.0f, slot.angle}, character.appearance.scale, 0.0f};
 }
 
-Render::Camera3D CharacterSelectScene::StepTheCameraAndTheTrapezoid(const Camera::GameCameraInput& input)
+Render::Camera3D CharacterSelectScene::StepTheCameraAndTheTrapezoid(const Camera::GameCameraInput& input,
+                                                                    std::int32_t cullingWidth)
 {
     // 0x6346ca: 0x635ae0.
     const Render::Camera3D camera = Camera::StepGameCamera(CameraState(), input);
@@ -1365,8 +1367,9 @@ Render::Camera3D CharacterSelectScene::StepTheCameraAndTheTrapezoid(const Camera
     {
         return camera;
     }
-    auto polygon =
-        Camera::StepTheTerrainPolygon(m_context.states->camera, SelectionPolygonInput(input, camera), CameraState());
+    Terrain::TerrainPolygonInput polygonInput = SelectionPolygonInput(input, camera);
+    polygonInput.worldWidth = cullingWidth;
+    auto polygon = Camera::StepTheTerrainPolygon(m_context.states->camera, polygonInput, CameraState());
     if (!polygon.HasValue())
     {
         m_failure = polygon.Error();
@@ -1384,6 +1387,8 @@ struct CharacterSelectScene::DrawFrame
     std::uint8_t map = 0;
     Render::Camera3D camera{};
     Render::Pass3D pass{};
+    // 0x5fbb00's first argument this frame, widened with the pass's picture (ADR 0031): 1 at 4:3.
+    float cullingWidthFactor = 1.0f;
     // The global pose buffer the models publish to (0x68b181c), none without WorldState.
     Kernel::PoseBuffer* poseCarry = nullptr;
     // World 54's frame and the living chosen one, from 0x6347e9.
@@ -1476,13 +1481,17 @@ StageResult CharacterSelectScene::PlaceTheCamera(DrawFrame& draw)
     draw.map = draw.world ? draw.world->map : 0;
     cameraInput.map = draw.map;
     cameraInput.time = &Time();
-    draw.camera = StepTheCameraAndTheTrapezoid(cameraInput);
+    // ADR 0031: the culling widens with the aspect of the pass's picture, so the sides a wide screen shows draw and
+    // take their light; at 4:3 it is 0x5bb8d0's 640.
+    const glm::ivec4 viewport = Render::ScreenLayout::For(draw.canvas.screen).SceneViewport(Camera::WorldViewport);
+    const std::int32_t cullingWidth =
+        Terrain::CullingWidthOf(SelectionWorldWidth, viewport, Camera::WorldViewport.height);
+    draw.cullingWidthFactor = Terrain::WidthFactorOf(cullingWidth);
+    draw.camera = StepTheCameraAndTheTrapezoid(cameraInput, cullingWidth);
     if (m_failure)
         return Core::Unexpected(*m_failure);
-    draw.pass = Render::MakePass3D(draw.canvas.screen,
-                                   Render::ScreenLayout::For(draw.canvas.screen).SceneViewport(Camera::WorldViewport),
-                                   0, draw.camera);
-    m_terrainRange = Terrain::TerrainRangeOf(draw.pass.view, draw.camera);
+    draw.pass = Render::MakePass3D(draw.canvas.screen, viewport, 0, draw.camera);
+    m_terrainRange = Terrain::TerrainRangeOf(draw.pass.view, draw.camera, draw.cullingWidthFactor);
     if (m_context.world != nullptr && m_context.states != nullptr)
     {
         m_context.states->terrain.dynamicLight.PublishRange(m_terrainRange);
@@ -1616,6 +1625,7 @@ StageResult CharacterSelectScene::BeginTheWorldFrame(DrawFrame& draw)
                                                      .range = m_terrainRange,
                                                      .frameClock = canvas.frameClock,
                                                      .fixedHeight = CameraState().fixedHeight,
+                                                     .widthFactor = draw.cullingWidthFactor,
                                                      .flushModels = canvas.flushModels});
     return FrameFlow::Next;
 }
