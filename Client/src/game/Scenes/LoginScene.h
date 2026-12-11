@@ -318,8 +318,11 @@ private:
     // 0x65fc30 at the start of the step, like 0x637700 before 0x634c60: each window in its turn.
     void StepTheWindows(const Input::InputState& input);
     void StepTheWindow(Ui::NewUiWindow& window, Ui::NewUiTurn turn, const Input::InputState& input);
-    // Where the windows lie (ADR 0031): the center canvas of the last frame's screen.
+    // Where the windows lie (ADR 0031): the scene canvas of the last frame's screen, so the ones that center
+    // themselves stay in the middle and the bar reaches the screen's edges, as in the original.
     [[nodiscard]] Render::CanvasTransform WindowCanvas() const;
+    // The credits keep the center canvas: their illustrations scale by each side of their screen.
+    [[nodiscard]] Render::CanvasTransform CreditsCanvas() const;
     // 0x65f690: opens the window with its own and raises it with the focus.
     void OpenNotice(Ui::NoticeId notice);
     void OpenTheEscapeWindow();

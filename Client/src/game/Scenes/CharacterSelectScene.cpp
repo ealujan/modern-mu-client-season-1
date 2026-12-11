@@ -1228,9 +1228,11 @@ void CharacterSelectScene::StepTheWindows(const Input::InputState& input)
         });
 }
 
+// The windows grow with the letters past 1,024 × 768 (ScreenLayout::Grown), as MuMain's selection does, on the scene
+// canvas: the bar reaches the screen's edges and the windows that center themselves stay in the middle.
 Render::CanvasTransform CharacterSelectScene::WindowCanvas() const
 {
-    return Render::ScreenLayout::For(m_screen).Transform(Render::Canvas::Center);
+    return Render::ScreenLayout::For(m_screen).Grown(Render::Canvas::Scene);
 }
 
 void CharacterSelectScene::OnEscapeEvent(const FrontEnd::EscapeWindowEvent& event)
@@ -1467,7 +1469,7 @@ StageResult CharacterSelectScene::WaitForTheList(DrawFrame& draw)
         (m_context.selection == nullptr || m_session == nullptr || m_context.selection->IsInitialized()))
         return FrameFlow::Next;
     {
-        const Render::CanvasScope center(draw.canvas.sprites, Render::Canvas::Center);
+        const Render::CanvasScope center(draw.canvas.sprites, WindowCanvas());
         m_notice.Draw(draw.canvas.sprites, draw.canvas.text, draw.canvas.sprites.Screen());
     }
     if (m_notice.IsOpen())
@@ -1559,7 +1561,7 @@ StageResult CharacterSelectScene::DrawTheWindows(DrawFrame& draw)
     if (m_context.world != nullptr && m_context.world->States().chat.selectionNotice)
         serverNotice = *m_context.world->States().chat.selectionNotice;
     Render::SpriteBatch& sprites = canvas.sprites;
-    const Render::CanvasScope center(sprites, Render::Canvas::Center);
+    const Render::CanvasScope center(sprites, WindowCanvas());
     const Core::PixelSize screen = sprites.Screen();
     for (Ui::NewUiWindow* window : m_ui.DrawOrder())
     {
@@ -1986,7 +1988,10 @@ void CharacterSelectScene::DrawTheBalloons(Render::Frame::SceneCanvas& canvas, c
                                                 .controlCode = actor.controlCode};
         }
     }
-    if (auto drawn = m_balloons.Draw(canvas.sprites, canvas.text, canvas.screen, heads); !drawn.HasValue())
+    // The balloons grow with the letters too: their boxes are the original's pixels.
+    const Render::CanvasScope projected(canvas.sprites,
+                                        Render::ScreenLayout::For(canvas.screen).Grown(Render::Canvas::Projected));
+    if (auto drawn = m_balloons.Draw(canvas.sprites, canvas.text, canvas.sprites.Screen(), heads); !drawn.HasValue())
     {
         m_failure = drawn.Error();
     }
@@ -2148,18 +2153,18 @@ void CharacterSelectScene::DrawTheCreateWindow(Render::Frame::SceneCanvas& canva
     {
         return;
     }
-    const Render::CanvasScope center(canvas.sprites, Render::Canvas::Center);
+    const Render::CanvasTransform windows = WindowCanvas();
+    const Render::CanvasScope center(canvas.sprites, windows);
     const Core::PixelSize screen = canvas.sprites.Screen();
     m_create.DrawBase(canvas.sprites);
     canvas.flushSprites();
     const Ui::Rect box = FrontEnd::LayoutCreateWindow(screen, m_create.ChosenClass()).box;
     m_previewCamera = FrontEnd::PreviewCamera(Preview());
     const Actors::Drawing::DrawnObject drawn = FrontEnd::DrawnPreview(Preview());
-    const Render::Pass3D pass =
-        Render::MakePass3D(canvas.screen,
-                           Render::ScreenLayout::For(canvas.screen)
-                               .PanelViewport(Render::Canvas::Center, FrontEnd::PreviewViewport(box, screen)),
-                           0, m_previewCamera);
+    const Render::Pass3D pass = Render::MakePass3D(
+        canvas.screen,
+        Render::ScreenLayout::For(canvas.screen).PanelViewport(windows, FrontEnd::PreviewViewport(box, screen)), 0,
+        m_previewCamera);
     canvas.models.Begin(pass);
     if (m_context.world != nullptr)
     {

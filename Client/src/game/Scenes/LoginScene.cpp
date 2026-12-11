@@ -1674,7 +1674,8 @@ void LoginScene::StepTheWindow(Ui::NewUiWindow& window, Ui::NewUiTurn turn, cons
     }
     else if (&window == &m_credits)
     {
-        FollowTheCredits(m_credits.Step(input, screen, stepMs, turn));
+        turn.canvas = CreditsCanvas();
+        FollowTheCredits(m_credits.Step(input, turn.canvas->area, stepMs, turn));
     }
 }
 
@@ -1685,9 +1686,15 @@ void LoginScene::StepTheWindows(const Input::InputState& input)
         [&] { CharacterWorld().RequestSound(ButtonClickSound); });
 }
 
+// The windows grow with the letters past 1,024 × 768 (ScreenLayout::Grown), as MuMain's login does.
 Render::CanvasTransform LoginScene::WindowCanvas() const
 {
-    return Render::ScreenLayout::For(m_screen).Transform(Render::Canvas::Center);
+    return Render::ScreenLayout::For(m_screen).Grown(Render::Canvas::Scene);
+}
+
+Render::CanvasTransform LoginScene::CreditsCanvas() const
+{
+    return Render::ScreenLayout::For(m_screen).Grown(Render::Canvas::Center);
 }
 
 void LoginScene::OnOptionsEvent(const FrontEnd::OptionsEvent& event)
@@ -1938,7 +1945,7 @@ StageResult LoginScene::DrawTheWindows(DrawFrame& draw)
 {
     Render::Frame::SceneCanvas& canvas = draw.canvas;
     Render::SpriteBatch& sprites = canvas.sprites;
-    const Render::CanvasScope center(sprites, Render::Canvas::Center);
+    const Render::CanvasScope center(sprites, WindowCanvas());
     const Core::PixelSize screen = sprites.Screen();
     for (Ui::NewUiWindow* window : m_ui.DrawOrder())
     {
@@ -1975,7 +1982,8 @@ StageResult LoginScene::DrawTheWindows(DrawFrame& draw)
         }
         else if (window == &m_credits)
         {
-            m_credits.Draw(sprites, canvas.text, screen);
+            const Render::CanvasScope credits(sprites, CreditsCanvas());
+            m_credits.Draw(sprites, canvas.text, sprites.Screen());
         }
     }
     return FrameFlow::Next;

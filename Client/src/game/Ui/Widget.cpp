@@ -46,8 +46,9 @@ Point MouseInPixels(const Input::InputState& input, Core::PixelSize screen)
 
 Point MouseInPixels(const Input::InputState& input, const Render::CanvasTransform& canvas)
 {
-    return Point{ClampToPixel(input.MouseX() - static_cast<float>(canvas.offsetX), canvas.area.width),
-                 ClampToPixel(input.MouseY() - static_cast<float>(canvas.offsetY), canvas.area.height)};
+    return Point{
+        ClampToPixel((input.MouseX() - static_cast<float>(canvas.offsetX)) / canvas.magnification, canvas.area.width),
+        ClampToPixel((input.MouseY() - static_cast<float>(canvas.offsetY)) / canvas.magnification, canvas.area.height)};
 }
 
 void DarkenTheWholeScreen(Render::SpriteBatch& sprites, float alpha)
