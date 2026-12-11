@@ -60,14 +60,12 @@ constexpr std::size_t OpcodeIndex = 2;
 constexpr std::size_t SubcodeIndex = 3;
 constexpr std::byte FoxAntiXor{0xAA};
 constexpr std::uint8_t PlayerIndex = 5;
-constexpr std::uint8_t DarkKnightClass = 0x20;
 constexpr std::uint8_t NoEquipment = 0xFF;
 constexpr std::uint8_t LorenciaMap = 0;
 constexpr std::uint8_t CharacterLevel = 1;
-// A character entry (support/CharacterPackets.h): the name, the level, the class and the equipment.
+// A character entry (support/CharacterPackets.h): the name, the level and the equipment; its class byte stays 0.
 constexpr std::size_t EntryNameIndex = 1;
 constexpr std::size_t EntryLevelIndex = 0xC;
-constexpr std::size_t EntryClassIndex = 0xF;
 constexpr std::size_t EntryEquipmentIndex = 0x10;
 constexpr std::size_t EntryGuildIndex = 0x21;
 constexpr unsigned int NibbleShift = 4;
