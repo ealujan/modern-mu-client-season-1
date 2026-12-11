@@ -206,4 +206,55 @@ TEST(ScreenLayout, PanelViewportOnTheRightCanvas)
     const ScreenLayout layout = ScreenLayout::For(Screen1920x1080);
     EXPECT_EQ(layout.PanelViewport(Canvas::Right, {450, 100, 20, 40}), glm::ivec4(1492, 765, 45, 90));
 }
+
+// The windows drawn in pixels grow as the letters do past an area 1,024 wide, and not below it.
+TEST(ScreenLayout, WindowsGrowWithTheLettersPast1024)
+{
+    EXPECT_EQ(ScreenLayout::For({640, 480}).WindowGrowth(), 1.0f);
+    EXPECT_EQ(ScreenLayout::For({1024, 768}).WindowGrowth(), 1.0f);
+    EXPECT_EQ(ScreenLayout::For({1366, 768}).WindowGrowth(), 1.0f);
+    EXPECT_EQ(ScreenLayout::For({1280, 720}).WindowGrowth(), 1.0f);
+    EXPECT_EQ(ScreenLayout::For({1600, 900}).WindowGrowth(), 1.171875f);
+    EXPECT_EQ(ScreenLayout::For(Screen1920x1080).WindowGrowth(), 1.40625f);
+    EXPECT_EQ(ScreenLayout::For({2560, 1440}).WindowGrowth(), 1.875f);
+}
+
+// At 1,920 × 1,080 a grown center canvas lays out on 1,024 × 768, as at that size, and lands on the center canvas.
+TEST(ScreenLayout, AGrownCanvasLaysOutAt1024x768)
+{
+    const ScreenLayout layout = ScreenLayout::For(Screen1920x1080);
+    const CanvasTransform center = layout.Transform(Canvas::Center);
+    const CanvasTransform grown = layout.Grown(Canvas::Center);
+    EXPECT_EQ(grown.canvas, Canvas::Center);
+    EXPECT_EQ(grown.area, (PixelSize{1024, 768}));
+    EXPECT_EQ(grown.magnification, 1.40625f);
+    EXPECT_EQ(grown.offsetX, center.offsetX);
+    EXPECT_EQ(grown.offsetY, center.offsetY);
+    EXPECT_FLOAT_EQ(grown.X(640.0f), center.X(640.0f));
+    EXPECT_FLOAT_EQ(grown.Y(480.0f), center.Y(480.0f));
+    EXPECT_EQ(grown.GlShift(), center.GlShift());
+    EXPECT_EQ(grown.AtDrawnSize(), center);
+    const glm::vec2 corner = grown.ToReference({1680.0f, 1080.0f});
+    EXPECT_NEAR(corner.x, 640.0f, RoundTrip);
+    EXPECT_NEAR(corner.y, 480.0f, RoundTrip);
+}
+
+// Where the letters do not grow, a grown canvas is the canvas.
+TEST(ScreenLayout, BelowTheGrowthAGrownCanvasIsTheCanvas)
+{
+    for (const PixelSize screen : {PixelSize{640, 480}, PixelSize{1024, 768}, PixelSize{1280, 720}})
+    {
+        const ScreenLayout layout = ScreenLayout::For(screen);
+        EXPECT_EQ(layout.Grown(Canvas::Center), layout.Transform(Canvas::Center));
+        EXPECT_EQ(layout.Grown(Canvas::Projected), layout.Transform(Canvas::Projected));
+    }
+}
+
+// A 3D picture inside a grown window: its rectangle through the grown canvas lands where the center canvas puts it.
+TEST(ScreenLayout, PanelViewportThroughAGrownCanvas)
+{
+    const ScreenLayout layout = ScreenLayout::For(Screen1920x1080);
+    const ViewportRect rect{200, 100, 80, 120};
+    EXPECT_EQ(layout.PanelViewport(layout.Grown(Canvas::Center), rect), layout.PanelViewport(Canvas::Center, rect));
+}
 } // namespace

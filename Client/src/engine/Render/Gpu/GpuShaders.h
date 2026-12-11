@@ -9,8 +9,8 @@
 #include <cstdint>
 #include <string>
 
-// The four programs of the GPU backend: Render/Gl/Shaders.h in HLSL (Render/Gpu/Shaders/), compiled to SPIR-V and DXIL
-// at the build's request (tools/shaders/compile_gpu_shaders.py) and kept as bytes in GpuShaderBlobs.h.
+// The programs of the GPU backend: Render/Gl/Shaders.h in HLSL, and FSR 1's (Render/Gpu/Shaders/), compiled to SPIR-V
+// and DXIL at the build's request (tools/shaders/compile_gpu_shaders.py) and kept as bytes in GpuShaderBlobs.h.
 namespace Client::Render::Gpu
 {
 enum class GpuProgram : std::uint8_t
@@ -19,6 +19,10 @@ enum class GpuProgram : std::uint8_t
     SpriteFragment,
     ModelVertex,
     ModelFragment,
+    // FSR 1's: a triangle over the whole target, then EASU or RCAS on each of its pixels.
+    FullscreenVertex,
+    FsrEasuFragment,
+    FsrRcasFragment,
 };
 
 // One SDL_GPUShader, released with the device it was made on, which therefore outlives it.
@@ -41,8 +45,9 @@ private:
     SDL_GPUShader* m_shader;
 };
 
-// The program's blob in the device's shader format: entry point main, one uniform buffer, and for a fragment program
-// one sampler (the texture and its sampler are one binding). The error names the program and SDL's reason.
+// The program's blob in the device's shader format: entry point main, one uniform buffer (none for FullscreenVertex),
+// and for a fragment program one sampler (the texture and its sampler are one binding). The error names the program and
+// SDL's reason.
 [[nodiscard]] GPU_API Core::Expected<GpuShader, std::string> CreateGpuShader(const GpuDevice& device,
                                                                              GpuProgram program);
 } // namespace Client::Render::Gpu

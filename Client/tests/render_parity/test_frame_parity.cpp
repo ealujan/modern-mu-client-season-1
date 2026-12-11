@@ -350,9 +350,9 @@ TEST_F(FrameParityTest, DepthClearsBetweenPasses)
         });
 }
 
-// Two squares at depth 10 and 10.0001, the nearer one drawn first. OpenGL's depth buffer has at least 16 bits and Mesa
-// gives 24 (Platform/Sdl/Window.cpp); at 16 bits both squares round to one depth, the depth test passes on equal, and
-// the farther one covers the nearer, so the GPU frame has to use 24 bits too where the device has them.
+// Two squares at depth 10 and 10.0001, the nearer one drawn first. OpenGL's window asks for 24 bits of depth
+// (Platform::Sdl::GlDepthBits) and the GPU frame takes 24 where the device has them; at 16 bits, which EGL gives when
+// asked for 16, both squares round to one depth, the depth test passes on equal, and the farther one covers the nearer.
 TEST_F(FrameParityTest, NearlyCoplanarSquares)
 {
     ExpectParity(

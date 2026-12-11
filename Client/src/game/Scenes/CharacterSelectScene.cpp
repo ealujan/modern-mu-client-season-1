@@ -118,6 +118,7 @@
 
 #include <glm/ext/vector_float2.hpp>
 #include <glm/ext/vector_float3.hpp>
+#include <glm/ext/vector_int4.hpp>
 
 #include <algorithm>
 #include <array>
@@ -1230,9 +1231,11 @@ void CharacterSelectScene::StepTheWindows(const Input::InputState& input)
         });
 }
 
+// The windows grow with the letters past 1,024 × 768 (ScreenLayout::Grown), as MuMain's selection does, on the scene
+// canvas: the bar reaches the screen's edges and the windows that center themselves stay in the middle.
 Render::CanvasTransform CharacterSelectScene::WindowCanvas() const
 {
-    return Render::ScreenLayout::For(m_screen).Transform(Render::Canvas::Center);
+    return Render::ScreenLayout::For(m_screen).Grown(Render::Canvas::Scene);
 }
 
 void CharacterSelectScene::OnEscapeEvent(const FrontEnd::EscapeWindowEvent& event)
@@ -1373,7 +1376,8 @@ Models::ObjectTransform CharacterSelectScene::ObjectOf(const Character& characte
     return Models::ObjectTransform{position, {0.0f, 0.0f, slot.angle}, character.appearance.scale, 0.0f};
 }
 
-Render::Camera3D CharacterSelectScene::StepTheCameraAndTheTrapezoid(const Camera::GameCameraInput& input)
+Render::Camera3D CharacterSelectScene::StepTheCameraAndTheTrapezoid(const Camera::GameCameraInput& input,
+                                                                    std::int32_t cullingWidth)
 {
     // 0x6346ca: 0x635ae0.
     const Render::Camera3D camera = Camera::StepGameCamera(CameraState(), input);
@@ -1385,8 +1389,9 @@ Render::Camera3D CharacterSelectScene::StepTheCameraAndTheTrapezoid(const Camera
     {
         return camera;
     }
-    auto polygon =
-        Camera::StepTheTerrainPolygon(m_context.states->camera, SelectionPolygonInput(input, camera), CameraState());
+    Terrain::TerrainPolygonInput polygonInput = SelectionPolygonInput(input, camera);
+    polygonInput.worldWidth = cullingWidth;
+    auto polygon = Camera::StepTheTerrainPolygon(m_context.states->camera, polygonInput, CameraState());
     if (!polygon.HasValue())
     {
         m_failure = polygon.Error();
@@ -1404,6 +1409,8 @@ struct CharacterSelectScene::DrawFrame
     std::uint8_t map = 0;
     Render::Camera3D camera{};
     Render::Pass3D pass{};
+    // 0x5fbb00's first argument this frame, widened with the pass's picture (ADR 0031): 1 at 4:3.
+    float cullingWidthFactor = 1.0f;
     // The global pose buffer the models publish to (0x68b181c), none without WorldState.
     Kernel::PoseBuffer* poseCarry = nullptr;
     // World 54's frame and the living chosen one, from 0x6347e9.
@@ -1424,12 +1431,13 @@ void CharacterSelectScene::Render(Render::Frame::SceneCanvas& canvas)
 
 std::span<const FrameStage<CharacterSelectScene::DrawFrame>> CharacterSelectScene::DrawStages()
 {
-    static constexpr std::array<FrameStage<DrawFrame>, 8> Stages{{
+    static constexpr std::array<FrameStage<DrawFrame>, 9> Stages{{
         {"list", 0, &OnTheScene<&CharacterSelectScene::WaitForTheList>},
         {"characters sync", 0, &OnTheScene<&CharacterSelectScene::SyncTheDrawnCharacters>},
         {"camera", 0x6346ca, &OnTheScene<&CharacterSelectScene::PlaceTheCamera>},
         {"backgrounds", 0x634702, &OnTheScene<&CharacterSelectScene::DrawTheBackgrounds>},
         {"world pass", 0x634785, &OnTheScene<&CharacterSelectScene::DrawTheWorldPass>},
+        {"scene end", 0, &OnTheScene<&CharacterSelectScene::EndTheScene>},
         {"messages", 0x634949, &OnTheScene<&CharacterSelectScene::DrawTheNotices>},
         {"windows", 0x63497b, &OnTheScene<&CharacterSelectScene::DrawTheWindows>},
         {"cursor", 0x634980, &OnTheScene<&CharacterSelectScene::FinishWithTheCursor>},
@@ -1469,7 +1477,7 @@ StageResult CharacterSelectScene::WaitForTheList(DrawFrame& draw)
         (m_context.selection == nullptr || m_session == nullptr || m_context.selection->IsInitialized()))
         return FrameFlow::Next;
     {
-        const Render::CanvasScope center(draw.canvas.sprites, Render::Canvas::Center);
+        const Render::CanvasScope center(draw.canvas.sprites, WindowCanvas());
         m_notice.Draw(draw.canvas.sprites, draw.canvas.text, draw.canvas.sprites.Screen());
     }
     if (m_notice.IsOpen())
@@ -1496,13 +1504,17 @@ StageResult CharacterSelectScene::PlaceTheCamera(DrawFrame& draw)
     draw.map = draw.world ? draw.world->map : 0;
     cameraInput.map = draw.map;
     cameraInput.time = &Time();
-    draw.camera = StepTheCameraAndTheTrapezoid(cameraInput);
+    // ADR 0031: the culling widens with the aspect of the pass's picture, so the sides a wide screen shows draw and
+    // take their light; at 4:3 it is 0x5bb8d0's 640.
+    const glm::ivec4 viewport = Render::ScreenLayout::For(draw.canvas.screen).SceneViewport(Camera::WorldViewport);
+    const std::int32_t cullingWidth =
+        Terrain::CullingWidthOf(SelectionWorldWidth, viewport, Camera::WorldViewport.height);
+    draw.cullingWidthFactor = Terrain::WidthFactorOf(cullingWidth);
+    draw.camera = StepTheCameraAndTheTrapezoid(cameraInput, cullingWidth);
     if (m_failure)
         return Core::Unexpected(*m_failure);
-    draw.pass = Render::MakePass3D(draw.canvas.screen,
-                                   Render::ScreenLayout::For(draw.canvas.screen).SceneViewport(Camera::WorldViewport),
-                                   0, draw.camera);
-    m_terrainRange = Terrain::TerrainRangeOf(draw.pass.view, draw.camera);
+    draw.pass = Render::MakePass3D(draw.canvas.screen, viewport, 0, draw.camera);
+    m_terrainRange = Terrain::TerrainRangeOf(draw.pass.view, draw.camera, draw.cullingWidthFactor);
     if (m_context.world != nullptr && m_context.states != nullptr)
     {
         m_context.states->terrain.dynamicLight.PublishRange(m_terrainRange);
@@ -1541,6 +1553,13 @@ StageResult CharacterSelectScene::DrawTheWorldPass(DrawFrame& draw)
     return Then(std::move(drawn));
 }
 
+// MuRet's: the backgrounds and the world are the scene the render scale draws smaller; the rest is the interface.
+StageResult CharacterSelectScene::EndTheScene(DrawFrame& draw)
+{
+    draw.canvas.endScene();
+    return FrameFlow::Next;
+}
+
 // 0x634949..0x63495f: the notices and the old area.
 StageResult CharacterSelectScene::DrawTheNotices(DrawFrame& draw)
 {
@@ -1561,7 +1580,7 @@ StageResult CharacterSelectScene::DrawTheWindows(DrawFrame& draw)
     if (m_context.world != nullptr && m_context.world->States().chat.selectionNotice)
         serverNotice = *m_context.world->States().chat.selectionNotice;
     Render::SpriteBatch& sprites = canvas.sprites;
-    const Render::CanvasScope center(sprites, Render::Canvas::Center);
+    const Render::CanvasScope center(sprites, WindowCanvas());
     const Core::PixelSize screen = sprites.Screen();
     for (Ui::NewUiWindow* window : m_ui.DrawOrder())
     {
@@ -1636,6 +1655,7 @@ StageResult CharacterSelectScene::BeginTheWorldFrame(DrawFrame& draw)
                                                      .range = m_terrainRange,
                                                      .frameClock = canvas.frameClock,
                                                      .fixedHeight = CameraState().fixedHeight,
+                                                     .widthFactor = draw.cullingWidthFactor,
                                                      .flushModels = canvas.flushModels});
     return FrameFlow::Next;
 }
@@ -1986,7 +2006,10 @@ void CharacterSelectScene::DrawTheBalloons(Render::Frame::SceneCanvas& canvas, c
                                                 .controlCode = actor.controlCode};
         }
     }
-    if (auto drawn = m_balloons.Draw(canvas.sprites, canvas.text, canvas.screen, heads); !drawn.HasValue())
+    // The balloons grow with the letters too: their boxes are the original's pixels.
+    const Render::CanvasScope projected(canvas.sprites,
+                                        Render::ScreenLayout::For(canvas.screen).Grown(Render::Canvas::Projected));
+    if (auto drawn = m_balloons.Draw(canvas.sprites, canvas.text, canvas.sprites.Screen(), heads); !drawn.HasValue())
     {
         m_failure = drawn.Error();
     }
@@ -2148,18 +2171,18 @@ void CharacterSelectScene::DrawTheCreateWindow(Render::Frame::SceneCanvas& canva
     {
         return;
     }
-    const Render::CanvasScope center(canvas.sprites, Render::Canvas::Center);
+    const Render::CanvasTransform windows = WindowCanvas();
+    const Render::CanvasScope center(canvas.sprites, windows);
     const Core::PixelSize screen = canvas.sprites.Screen();
     m_create.DrawBase(canvas.sprites);
     canvas.flushSprites();
     const Ui::Rect box = FrontEnd::LayoutCreateWindow(screen, m_create.ChosenClass()).box;
     m_previewCamera = FrontEnd::PreviewCamera(Preview());
     const Actors::Drawing::DrawnObject drawn = FrontEnd::DrawnPreview(Preview());
-    const Render::Pass3D pass =
-        Render::MakePass3D(canvas.screen,
-                           Render::ScreenLayout::For(canvas.screen)
-                               .PanelViewport(Render::Canvas::Center, FrontEnd::PreviewViewport(box, screen)),
-                           0, m_previewCamera);
+    const Render::Pass3D pass = Render::MakePass3D(
+        canvas.screen,
+        Render::ScreenLayout::For(canvas.screen).PanelViewport(windows, FrontEnd::PreviewViewport(box, screen)), 0,
+        m_previewCamera);
     canvas.models.Begin(pass);
     if (m_context.world != nullptr)
     {

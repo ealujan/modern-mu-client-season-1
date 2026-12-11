@@ -24,6 +24,7 @@
 #include "Terrain/TerrainLighting.h"
 #include "Terrain/TerrainState.h"
 #include "Kernel/WorldObject.h"
+#include "Terrain/FrontEndSides.h"
 #include "Terrain/WorldTerrain.h"
 
 #include "support/FileBytes.h"
@@ -215,10 +216,20 @@ void ExpectPublishedFiles(const Client::Kernel::WorldMap& loaded, const Client::
     // The specials come before the file: two in Devias, the Noria tower and the five 0x19f lancers of map 30
     // (0x42a760).
     const std::size_t specialCount = probe.nominal == 2 ? 2 : (probe.nominal == 3 ? 1 : (probe.nominal == 30 ? 5 : 0));
-    ASSERT_EQ(loaded.objects.size(), specialCount + loaded.objectRecords.size());
+    // MuRet's own objects go after the file's (ADR 0031 decision 9).
+    const std::span<const Client::Data::Terrain::TerrainObject> added =
+        Client::Terrain::AddedObjectsOf(Client::Maps::MapId{probe.nominal});
+    ASSERT_EQ(loaded.objects.size(), specialCount + loaded.objectRecords.size() + added.size());
     for (std::size_t record = 0; record < loaded.objectRecords.size(); ++record)
     {
         ASSERT_EQ(loaded.objects[specialCount + record].type, loaded.objectRecords[record].type) << record;
+        ASSERT_FALSE(loaded.objects[specialCount + record].addedByMuRet) << record;
+    }
+    for (std::size_t own = 0; own < added.size(); ++own)
+    {
+        const Client::Kernel::WorldObject& object = loaded.objects[specialCount + loaded.objectRecords.size() + own];
+        ASSERT_EQ(object.type, added[own].type) << own;
+        ASSERT_TRUE(object.addedByMuRet) << own;
     }
 }
 
