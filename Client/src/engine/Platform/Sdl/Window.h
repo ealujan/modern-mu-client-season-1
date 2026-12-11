@@ -12,6 +12,7 @@
 
 #include <SDL3/SDL_video.h>
 
+#include <cstdint>
 #include <memory>
 #include <optional>
 #include <string>
@@ -19,6 +20,14 @@
 // The context is a resource that lives inside the window: created after it and destroyed before it.
 namespace Client::Platform::Sdl
 {
+// None: the window has no graphics of its own (no SDL_WINDOW_OPENGL, no context, no GL functions); a GPU device claims
+// it through Handle().
+enum class WindowGraphics : std::uint8_t
+{
+    OpenGl,
+    None,
+};
+
 // The window does not resize, like the original's: its size is a valid resolution (Platform/WindowPlan.h), which Main
 // checks before creating it.
 struct WindowOptions
@@ -31,6 +40,7 @@ struct WindowOptions
     // Borderless takes the desktop's mode and Fullscreen the display's closest to width × height; the frame reads the
     // size the window got (PixelSize).
     DisplayMode mode = DisplayMode::Windowed;
+    WindowGraphics graphics = WindowGraphics::OpenGl;
 };
 
 struct PLATFORM_API WindowDeleter
@@ -46,7 +56,7 @@ struct PLATFORM_API GlContextDeleter
 class PLATFORM_API Window
 {
 public:
-    // Needs a live SdlContext. Creates the window and the 3.3 core context, loads GL and requests VSync.
+    // Needs a live SdlContext. With OpenGl creates the window and the 3.3 core context, loads GL and requests VSync.
     [[nodiscard]] static Core::Expected<Window, std::string> Create(const SdlContext& sdl,
                                                                     const WindowOptions& options);
 
@@ -60,6 +70,7 @@ public:
 
     // Native modal; returns once the notice is confirmed. The error keeps SDL_GetError().
     [[nodiscard]] Core::Expected<void, std::string> ShowErrorMessage(const std::string& message);
+    // Does nothing without OpenGL.
     void Swap();
     [[nodiscard]] Core::PixelSize PixelSize() const;
     // So PumpEvents drops other windows' events.
@@ -67,11 +78,14 @@ public:
     // The refresh interval of the display the window is on (SDL_GetCurrentDisplayMode), rounded to the nanosecond.
     // Empty if SDL does not know it.
     [[nodiscard]] std::optional<Core::Duration> RefreshInterval() const;
-    // What stuck after ApplySwapInterval.
+    // What stuck after ApplySwapInterval; without OpenGL, the mode asked for.
     [[nodiscard]] VSyncMode VSync() const;
     // Why the request did not stick (the SDL_GetError()); empty if it did.
     [[nodiscard]] const std::string& VSyncError() const;
-    [[nodiscard]] const GlFunctions& Gl() const;
+    // Null without OpenGL.
+    [[nodiscard]] const GlFunctions* Gl() const;
+    // For the GPU device that claims the window.
+    [[nodiscard]] SDL_Window* Handle() const;
     // Framebuffer pixels per window coordinate (SDL_GetWindowPixelDensity), for InputEventFor's mouse; 0 if SDL fails.
     [[nodiscard]] float PixelDensity() const;
     // SDL does not send SDL_EVENT_TEXT_INPUT unless asked. On some platforms starting it shows an on-screen keyboard or
@@ -87,13 +101,13 @@ private:
     using WindowPtr = std::unique_ptr<SDL_Window, WindowDeleter>;
     using GlContextPtr = std::unique_ptr<SDL_GLContextState, GlContextDeleter>;
 
-    Window(WindowPtr window, GlContextPtr context, const GlFunctions& gl, SwapIntervalResult vsync);
+    Window(WindowPtr window, GlContextPtr context, std::optional<GlFunctions> gl, SwapIntervalResult vsync);
 
     // The context is declared after the window: members are destroyed in reverse, so the context is freed before the
     // window it lives in.
     WindowPtr m_window;
     GlContextPtr m_context;
-    GlFunctions m_gl;
+    std::optional<GlFunctions> m_gl;
     SwapIntervalResult m_vsync;
 };
 } // namespace Client::Platform::Sdl

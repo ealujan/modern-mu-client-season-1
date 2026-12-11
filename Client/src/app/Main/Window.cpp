@@ -88,7 +88,7 @@ std::optional<Platform::Sdl::Window> OpenWindow(const Platform::Sdl::SdlContext&
         return std::nullopt;
     }
     Platform::Sdl::Window window = std::move(created).Value();
-    PrintGlInfo(window.Gl());
+    PrintGlInfo(*window.Gl());
     LogTheScreen(window, plan->mode, log);
     if (window.VSync() != options.vsync)
     {
