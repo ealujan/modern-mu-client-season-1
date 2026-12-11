@@ -79,6 +79,15 @@ TEST(TextCacheDrawerTest, MeasuresWithTheRasterizer)
     EXPECT_EQ(extent.height, 13);
 }
 
+// The message area splits at 1,024's letters (AddToTheMessageArea): the drawer says how much its frame's letters grew.
+TEST(TextCacheDrawerTest, TheLettersGrowWithTheFramesScreen)
+{
+    Harness tested;
+    tested.batch.Begin(PixelSize{1920, 1080});
+
+    EXPECT_FLOAT_EQ(tested.drawer.LetterGrowth(FontKind::Normal), 19.0f / 13.0f);
+}
+
 // The table does not upload: the text does not show, and the error goes to the log once even if repeated every frame.
 TEST(TextCacheDrawerTest, AnErrorGoesToTheLogOnce)
 {
