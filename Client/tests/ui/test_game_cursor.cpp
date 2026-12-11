@@ -58,7 +58,8 @@ TEST(GameCursorTest, AtAFourThreeSizeEveryCanvasReadsTheSameMouse)
     InputState input;
     Client::Tests::MoveMouse(input, 513, 385);
     const Client::Render::ScreenLayout layout = Client::Render::ScreenLayout::For(Screen1024);
-    for (const Canvas canvas : {Canvas::Left, Canvas::Center, Canvas::Right, Canvas::Stretch, Canvas::Projected})
+    for (const Canvas canvas :
+         {Canvas::Left, Canvas::Center, Canvas::Right, Canvas::Stretch, Canvas::Projected, Canvas::Hud})
     {
         SCOPED_TRACE(static_cast<int>(canvas));
         EXPECT_EQ(MouseInReferenceUnits(input, layout, canvas), (Point{320, 240}));
@@ -117,7 +118,7 @@ TEST(GameCursorTest, AnEmptyScreenReadsTheOrigin)
     Client::Tests::MoveMouse(input, 100, 100);
     const Client::Render::ScreenLayout layout = Client::Render::ScreenLayout::For(PixelSize{0, 0});
     for (const Canvas canvas :
-         {Canvas::Left, Canvas::Center, Canvas::Right, Canvas::Scene, Canvas::Stretch, Canvas::Projected})
+         {Canvas::Left, Canvas::Center, Canvas::Right, Canvas::Scene, Canvas::Stretch, Canvas::Projected, Canvas::Hud})
     {
         SCOPED_TRACE(static_cast<int>(canvas));
         EXPECT_EQ(MouseInReferenceUnits(input, layout, canvas), (Point{0, 0}));

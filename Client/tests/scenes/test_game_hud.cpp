@@ -838,7 +838,7 @@ TEST_F(GameHudTest, OnAWideScreenTheBarIsWholeAndCentered)
 
     sprites.Begin(Client::Core::PixelSize{1920, 1080});
     {
-        const Client::Render::CanvasScope center(sprites, Client::Render::Canvas::Center);
+        const Client::Render::CanvasScope hud(sprites, Client::Render::Canvas::Hud);
         ASSERT_TRUE(Hud().HasValue());
     }
 
@@ -866,7 +866,7 @@ TEST_F(GameHudTest, AtFourByThreeTheDragonsStandOnTheBar)
 {
     sprites.Begin(Client::Core::PixelSize{1152, 864});
     {
-        const Client::Render::CanvasScope center(sprites, Client::Render::Canvas::Center);
+        const Client::Render::CanvasScope hud(sprites, Client::Render::Canvas::Hud);
         ASSERT_TRUE(Hud().HasValue());
     }
 
@@ -888,7 +888,7 @@ TEST_F(GameHudTest, TheConfigForcesTheDragons)
     world.GameUi().barDragons = Client::Ui::BarDragons::Shown;
     sprites.Begin(Client::Core::PixelSize{1920, 1080});
     {
-        const Client::Render::CanvasScope center(sprites, Client::Render::Canvas::Center);
+        const Client::Render::CanvasScope hud(sprites, Client::Render::Canvas::Hud);
         ASSERT_TRUE(Hud().HasValue());
     }
     const std::vector<DrawnQuad> dragons = QuadsOfSlots(sprites, {DragonSlot});

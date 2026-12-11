@@ -1042,7 +1042,7 @@ Core::Expected<void, std::string> DrawTheUi3DItems(Frame& frame)
     // 0x5ac209..0x5ac267: the three quick slots, each with 0x5e1480((float)(208 + 31i), 454, 20, 20, type, +4, 0, 0,
     // 0), on the bar.
     canvas.reset();
-    canvas.emplace(frame.context, Canvas::Center);
+    canvas.emplace(frame.context, Canvas::Hud);
     const std::span<const Kernel::ItemState, Kernel::InventoryCellCount> cells(frame.context.world.Inventory().cells);
     for (int slot = 0; slot < 3; ++slot)
     {
@@ -1803,7 +1803,7 @@ Core::Expected<void, std::string> DrawTheDuelSlidesClockAndLog(Frame& frame)
     Social::DrawTheDuelScore(context, frame.panels);
     // 15. 0x46b090: the Slide.bmd banner ([0x5763528]), over the bar, as wide as it.
     std::optional<Ui::HudCanvasScope> canvas;
-    canvas.emplace(context, Canvas::Center);
+    canvas.emplace(context, Canvas::Hud);
     if (auto slides = Ui::DrawTheSlides(hud.slides, Ui::SlideDrawContext{.sprites = context.sprites,
                                                                          .text = context.text,
                                                                          .dcFont = hud.dcFont,
@@ -2055,6 +2055,6 @@ bool BarDragonsShown(const Render::ScreenLayout& layout, Ui::BarDragons dragons)
     case Ui::BarDragons::Auto:
         break;
     }
-    return layout.Transform(Render::Canvas::Center).offsetX == 0;
+    return layout.Transform(Render::Canvas::Hud).offsetX == 0;
 }
 } // namespace Client::Hud
