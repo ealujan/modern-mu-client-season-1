@@ -12,6 +12,7 @@
 #include "Render/Gpu/GpuBackend.h"
 #include "Render/Gpu/GpuDevice.h"
 #include "Render/IRenderBackend.h"
+#include "Render/RenderScale.h"
 #include "Render/RendererChoice.h"
 
 #include <cstddef>
@@ -85,8 +86,8 @@ Tried TryGpu(const App::ClientConfig& config, Core::IClock& clock, Core::Log& lo
     options.driver = config.gpuDriver;
     // Resolve always sets the VSync: On if not given.
     options.vsync = config.vsync.value_or(Platform::VSyncMode::On);
-    auto backend =
-        Render::Gpu::GpuBackend::Create(window.Handle(), options, [&window] { return window.PixelSize(); }, clock, log);
+    auto backend = Render::Gpu::GpuBackend::Create(
+        window.Handle(), options, [&window] { return window.PixelSize(); }, clock, log, config.renderScale);
     if (!backend.HasValue())
     {
         tried.reason = backend.Error();
@@ -119,6 +120,11 @@ void LogWhatRuns(Render::RendererKind kind, const App::ClientConfig& config, con
     else
     {
         log.Info("Renderer: OpenGL");
+        if (config.renderScale < Render::MaxRenderScalePercent)
+        {
+            log.Warning("la escala de render ({} %) es de SDL GPU: con OpenGL el 3D se dibuja al 100 %",
+                        config.renderScale);
+        }
     }
     // Resolve always sets the VSync: On if not given.
     const Platform::VSyncMode asked = config.vsync.value_or(Platform::VSyncMode::On);

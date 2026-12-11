@@ -60,10 +60,9 @@ std::vector<std::uint8_t> GpuBackend::NoScreenReader::ReadTheScreen(Core::PixelS
     return {};
 }
 
-Core::Expected<std::unique_ptr<GpuBackend>, std::string> GpuBackend::Create(SDL_Window* window,
-                                                                            const GpuDeviceOptions& options,
-                                                                            std::function<Core::PixelSize()> pixelSize,
-                                                                            Core::IClock& clock, Core::Log& log)
+Core::Expected<std::unique_ptr<GpuBackend>, std::string>
+GpuBackend::Create(SDL_Window* window, const GpuDeviceOptions& options, std::function<Core::PixelSize()> pixelSize,
+                   Core::IClock& clock, Core::Log& log, int renderScalePercent)
 {
     auto device = GpuDevice::Create(window, options);
     if (!device.HasValue())
@@ -75,8 +74,10 @@ Core::Expected<std::unique_ptr<GpuBackend>, std::string> GpuBackend::Create(SDL_
     {
         return Core::Unexpected<std::string>(textures.Error());
     }
-    return std::unique_ptr<GpuBackend>(
+    std::unique_ptr<GpuBackend> backend(
         new GpuBackend(std::move(device).Value(), std::move(textures).Value(), std::move(pixelSize), clock, log));
+    backend->m_renderScale = renderScalePercent;
+    return backend;
 }
 
 GpuBackend::GpuBackend(std::unique_ptr<GpuDevice> device, std::unique_ptr<GpuTextureTable> textures,
@@ -158,7 +159,8 @@ Core::Expected<FrameDevices, std::string> GpuBackend::OpenFrames(Frame::Rasteriz
 {
     if (!m_frame)
     {
-        auto created = GpuFrameTarget::Create(*m_device, *m_textures, std::move(fonts), m_pixelSize, m_clock, m_log);
+        auto created = GpuFrameTarget::Create(*m_device, *m_textures, std::move(fonts), m_pixelSize, m_clock, m_log,
+                                              m_renderScale);
         if (!created.HasValue())
         {
             return Core::Unexpected<std::string>(created.Error());
