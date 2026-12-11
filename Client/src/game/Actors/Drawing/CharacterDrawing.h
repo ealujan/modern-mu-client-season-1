@@ -201,7 +201,7 @@ void DrawObjectWithTexture(Render::ModelBatch& batch, const Models::IModelLibrar
 
 // RenderBody on the scratch 0x4ebc80 already transformed: keeps the dummies and the held vertices when another family
 // does not pose again. shine picks an extra pass of 0x60b130. With `skin`, the base pass of the meshes it skins goes
-// as skinned draws; a shine pass never does.
+// as skinned draws; a shine pass never does, and first skins on the CPU the meshes the skin left (SkinOnTheCpu).
 void DrawObjectFromMeshes(Render::ModelBatch& batch, const Models::IModelLibrary& models, const DrawnObject& object,
                           Core::Duration frameClock, std::span<const Models::SkinnedMesh> meshes,
                           std::optional<Models::ShinePass> shine = std::nullopt, const MeshSkin* skin = nullptr);
@@ -220,6 +220,16 @@ void DrawObjectFromMeshes(Render::ModelBatch& batch, const Models::IModelLibrary
 [[nodiscard]] GAME_API std::span<Models::SkinnedMesh>
 SkinObjectMeshesInto(Models::SkinnedMeshes& buffers, const Models::IModelLibrary& models, const DrawnObject& object,
                      std::span<const Math::BoneTransform> bones, float boneScale = 1.0f);
+
+// The first meshes of `buffers`, emptied: one per mesh of `model`, none without it.
+[[nodiscard]] std::span<Models::SkinnedMesh> ModelMeshesIn(Models::SkinnedMeshes& buffers,
+                                                           const Models::IModelLibrary& models, std::uint16_t model);
+
+// SkinObjectMeshes into `meshes`, empty, one per mesh of `object`'s model, but the meshes `skin` (made on `meshes`)
+// takes: it leaves those unskinned on the CPU until a reader asks (MeshSkin::SkinOnTheCpu).
+void SkinObjectMeshesInto(std::span<Models::SkinnedMesh> meshes, const Models::IModelLibrary& models,
+                          const DrawnObject& object, std::span<const Math::BoneTransform> bones, float boneScale,
+                          MeshSkin* skin);
 
 // The scratch of 0x5ffdf0 with the second argument at 0 (0x602e90 of a world object at 0x604a47, of an effect at
 // 0x52da99, of a helper at 0x44532e or of the raven at 0x41834e) when nobody published it: 0x4eb860 with the flag at 1
@@ -304,7 +314,7 @@ void SkinTheDrawnObject(const Models::IModelLibrary& models, const DrawnObject& 
 // to the floor with spread 2000 (0x4ed6f6, Kalima); it does not stand for the siege's spread 2500. 0x400 without 0x20
 // is the wave of 0x4ed775: each corner shifted by its turned normal by sin((931 · vertex + ftol(T)) · 0.007f) · 28,
 // with T the world clock (`worldClock`, 0x5767b88); without it, it stops. With `skin`, the meshes it skins go as
-// skinned draws, except in a flattened, waved or shine pass.
+// skinned draws, except in a flattened, waved or shine pass, which first skins on the CPU the meshes the skin left.
 [[nodiscard]] GAME_API Core::Expected<void, std::string>
 DrawMeshPass(Render::ModelBatch& batch, const Models::IModelLibrary& models, const DrawnObject& object,
              Core::Duration frameClock, std::span<const Models::SkinnedMesh> meshes, std::int16_t mesh,

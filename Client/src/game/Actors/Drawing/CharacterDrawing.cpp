@@ -253,7 +253,8 @@ void TrianglesAt(Render::ModelBatch& batch, const MeshDraw& draw, const Render::
 }
 
 // TrianglesAt with each corner at its skinned vertex; or, in a pass on the mesh's own UVs (not a glow's) that its skin
-// takes, the mesh as a skinned draw.
+// takes, the mesh as a skinned draw. A pass that holds the skin and draws triangles reads the meshes the skin left
+// unskinned on the CPU.
 void Triangles(Render::ModelBatch& batch, const MeshDraw& draw, const Render::ModelDrawState& state,
                Render::Color color, const PassUv& uv, bool normalLight = false)
 {
@@ -264,6 +265,8 @@ void Triangles(Render::ModelBatch& batch, const MeshDraw& draw, const Render::Mo
                         Render::SkinnedLook{.color = color, .lit = normalLight, .uvShift = uv.shift});
         return;
     }
+    if (draw.skin != nullptr)
+        draw.skin->SkinOnTheCpu();
     TrianglesAt(batch, draw, state, color, uv, normalLight,
                 [&draw](std::size_t vertex) { return draw.skinned->positions[vertex]; });
 }
@@ -430,6 +433,16 @@ bool IndicesInRange(const Data::Models::Mesh& mesh, const Models::MeshTraits& ro
     if (role.indicesInRange)
         return *role.indicesInRange;
     return Models::IndicesInRange(mesh);
+}
+
+// Whether `skinned` holds every vertex and normal of `mesh`, mesh `index` of its model, or `skin` left it unskinned
+// there for its skinned draws.
+bool HoldsTheMesh(const Models::SkinnedMesh& skinned, const Data::Models::Mesh& mesh, std::size_t index,
+                  const MeshSkin* skin)
+{
+    if (skin != nullptr && skin->LeftUnskinned(index, skinned))
+        return true;
+    return skinned.positions.size() >= mesh.vertices.size() && skinned.normals.size() >= mesh.normals.size();
 }
 
 // An outline pass on a mesh: without texture, or the blendMesh's with its own and by the light (0x4ecc30 with 0x40
@@ -689,11 +702,12 @@ MeshDraw RetainedMeshDraw(const DrawnObject& object, Core::Duration frameClock, 
 
 // Each mesh of `object`'s model drawn from `meshes`, in its order, to `visit`: none without the model or, unless
 // `forceVisible`, with the alpha below 0.01; not the hidden one (unless `rawMesh`), those not drawn, the broken ones
-// and those `meshes` does not cover.
+// and those `meshes` does not hold (HoldsTheMesh, with the skin of the passes that draw them skinned).
 template <typename Visit>
 void ForEachRetainedMeshDraw(const Visit& visit, const Models::IModelLibrary& models, const DrawnObject& object,
                              Core::Duration frameClock, std::span<const Models::SkinnedMesh> meshes,
-                             bool forceVisible = false, bool rawMesh = false, bool originalClock = false)
+                             bool forceVisible = false, bool rawMesh = false, bool originalClock = false,
+                             const MeshSkin* skin = nullptr)
 {
     const auto* model = models.Find(Models::ModelId{object.model});
     if (model == nullptr || (!forceVisible && object.alpha < 0.01f))
@@ -706,7 +720,7 @@ void ForEachRetainedMeshDraw(const Visit& visit, const Models::IModelLibrary& mo
         const auto role = TraitsOf(traits, index);
         const auto texture = TextureOf(mesh, slots, index, object);
         if ((!rawMesh && role.hidden) || !texture.drawn || !IndicesInRange(mesh, role) ||
-            meshes[index].positions.size() < mesh.vertices.size() || meshes[index].normals.size() < mesh.normals.size())
+            !HoldsTheMesh(meshes[index], mesh, index, skin))
             continue;
         visit(RetainedMeshDraw(object, frameClock, mesh, meshes[index], index, role, texture.slot, originalClock));
     }
@@ -849,19 +863,27 @@ void DrawObjectFromMeshes(Render::ModelBatch& batch, const Models::IModelLibrary
         else
             DrawShinePass(batch, draw, *shine, fade);
     };
-    ForEachRetainedMeshDraw(drawMesh, models, object, frameClock, meshes, shine.has_value());
+    if (shine && skin != nullptr)
+        skin->SkinOnTheCpu();
+    ForEachRetainedMeshDraw(drawMesh, models, object, frameClock, meshes, shine.has_value(), false, false,
+                            shine ? nullptr : skin);
 }
 
 namespace
 {
-// SkinObjectMeshes into `skinned`, one empty mesh per mesh of `model`.
+// SkinObjectMeshes into `skinned`, one empty mesh per mesh of `model`, but those `skin` takes, which it leaves
+// unskinned.
 void SkinEachMesh(const Data::Models::Model& model, std::span<const Models::MeshTraits> traits,
                   const DrawnObject& object, std::span<const BoneTransform> bones, float boneScale,
-                  std::span<Models::SkinnedMesh> skinned)
+                  std::span<Models::SkinnedMesh> skinned, MeshSkin* skin)
 {
     for (std::size_t index = 0; index < model.meshes.size(); ++index)
     {
-        if (IndicesInRange(model.meshes[index], TraitsOf(traits, index)))
+        if (!IndicesInRange(model.meshes[index], TraitsOf(traits, index)))
+            continue;
+        if (skin != nullptr && skin->Takes(index))
+            skin->LeaveUnskinned(index);
+        else
             static_cast<void>(
                 Models::SkinMeshAroundBones(model.meshes[index], bones, object.transform, boneScale, skinned[index]));
     }
@@ -875,7 +897,8 @@ std::vector<Models::SkinnedMesh> SkinObjectMeshes(const Models::IModelLibrary& m
     if (model == nullptr)
         return {};
     std::vector<Models::SkinnedMesh> skinned(model->meshes.size());
-    SkinEachMesh(*model, models.MeshTraitsOf(Models::ModelId{object.model}), object, bones, boneScale, skinned);
+    SkinEachMesh(*model, models.MeshTraitsOf(Models::ModelId{object.model}), object, bones, boneScale, skinned,
+                 nullptr);
     return skinned;
 }
 
@@ -883,12 +906,26 @@ std::span<Models::SkinnedMesh> SkinObjectMeshesInto(Models::SkinnedMeshes& buffe
                                                     const DrawnObject& object, std::span<const BoneTransform> bones,
                                                     float boneScale)
 {
-    const Data::Models::Model* model = models.Find(Models::ModelId{object.model});
-    if (model == nullptr)
-        return buffers.Reset(0);
-    const std::span<Models::SkinnedMesh> skinned = buffers.Reset(model->meshes.size());
-    SkinEachMesh(*model, models.MeshTraitsOf(Models::ModelId{object.model}), object, bones, boneScale, skinned);
+    const std::span<Models::SkinnedMesh> skinned = ModelMeshesIn(buffers, models, object.model);
+    SkinObjectMeshesInto(skinned, models, object, bones, boneScale, nullptr);
     return skinned;
+}
+
+std::span<Models::SkinnedMesh> ModelMeshesIn(Models::SkinnedMeshes& buffers, const Models::IModelLibrary& models,
+                                             std::uint16_t model)
+{
+    const Data::Models::Model* found = models.Find(Models::ModelId{model});
+    return buffers.Reset(found != nullptr ? found->meshes.size() : 0);
+}
+
+void SkinObjectMeshesInto(std::span<Models::SkinnedMesh> meshes, const Models::IModelLibrary& models,
+                          const DrawnObject& object, std::span<const BoneTransform> bones, float boneScale,
+                          MeshSkin* skin)
+{
+    const Data::Models::Model* model = models.Find(Models::ModelId{object.model});
+    if (model == nullptr || meshes.size() < model->meshes.size())
+        return;
+    SkinEachMesh(*model, models.MeshTraitsOf(Models::ModelId{object.model}), object, bones, boneScale, meshes, skin);
 }
 
 void DrawObjectOutline(Render::ModelBatch& batch, const Models::IModelLibrary& models, const DrawnObject& object,
@@ -996,15 +1033,14 @@ std::optional<Models::ShinePass> ItemShine(std::uint32_t flags)
 
 Core::Expected<void, std::string> ValidateItemMesh(const Data::Models::Mesh& mesh, const Models::MeshTraits& role,
                                                    std::span<const Models::SkinnedMesh> meshes, std::size_t index,
-                                                   std::size_t textures, bool textureOverride)
+                                                   std::size_t textures, bool textureOverride, const MeshSkin* skin)
 {
     if (!textureOverride && index >= textures)
         return Core::Unexpected(std::string("4ecc30: falta la textura de una malla del ítem"));
     if (index >= meshes.size())
         return Core::Unexpected(
             std::string("4ecc30: el scratch retenido no cubre los vértices/normales de la malla del ítem"));
-    if (meshes[index].positions.size() < mesh.vertices.size() || meshes[index].normals.size() < mesh.normals.size() ||
-        !IndicesInRange(mesh, role))
+    if (!HoldsTheMesh(meshes[index], mesh, index, skin) || !IndicesInRange(mesh, role))
         return Core::Unexpected(std::string("4ecc30: la malla del ítem no tiene vértices/normales válidos"));
     return {};
 }
@@ -1163,6 +1199,15 @@ Core::Expected<void, std::string> CheckTheItemPassFlags(std::uint32_t flags, std
         return Core::Unexpected(std::string("4ed79d: la onda de 0x4ecc30 sin el reloj del mundo (0x5767b88)"));
     return {};
 }
+
+// Mesh `index` of `meshes` for a pass that reshapes it on the CPU: the meshes `skin` left unskinned are skinned first.
+const Models::SkinnedMesh& OnTheCpu(std::span<const Models::SkinnedMesh> meshes, std::size_t index,
+                                    const MeshSkin* skin)
+{
+    if (skin != nullptr)
+        skin->SkinOnTheCpu();
+    return meshes[index];
+}
 } // namespace
 
 Core::Expected<void, std::string> DrawMeshPass(Render::ModelBatch& batch, const Models::IModelLibrary& models,
@@ -1195,7 +1240,7 @@ Core::Expected<void, std::string> DrawMeshPass(Render::ModelBatch& batch, const 
         // 0x4ecc5b: without triangles it leaves before everything, without touching the model's color.
         if (input.triangles.empty())
             continue;
-        if (auto valid = ValidateItemMesh(input, role, meshes, index, slots.size(), texture.has_value());
+        if (auto valid = ValidateItemMesh(input, role, meshes, index, slots.size(), texture.has_value(), skin);
             !valid.HasValue())
             return valid;
         const auto assigned = TextureOf(input, slots, index, object);
@@ -1207,12 +1252,12 @@ Core::Expected<void, std::string> DrawMeshPass(Render::ModelBatch& batch, const 
         WavedMesh waved;
         if ((flags & 0x20) != 0)
         {
-            flattened = FlattenedItemMesh(meshes[index], object.transform.position);
+            flattened = FlattenedItemMesh(OnTheCpu(meshes, index, skin), object.transform.position);
             vertices = &flattened;
         }
         else if (waving)
         {
-            auto made = WavedItemMesh(input, meshes[index], *worldClock);
+            auto made = WavedItemMesh(input, OnTheCpu(meshes, index, skin), *worldClock);
             if (!made.HasValue())
                 return Core::Unexpected(made.Error());
             waved = std::move(made.Value());

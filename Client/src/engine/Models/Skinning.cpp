@@ -50,36 +50,32 @@ void Skin(const Data::Models::Mesh& mesh, std::span<const Math::BoneTransform> b
 }
 } // namespace
 
-bool SkinMesh(const Data::Models::Mesh& mesh, std::span<const Math::BoneTransform> bones, const ObjectTransform& object,
-              SkinnedMesh& out)
+bool SkinMeshWith(const Data::Models::Mesh& mesh, std::span<const Math::BoneTransform> bones,
+                  const Render::SkinRecipe& recipe, SkinnedMesh& out)
 {
     if (!Render::BonesExist(mesh, bones.size()))
     {
         return false;
     }
-    Skin(mesh, bones, RecipeOf(Render::SkinFormula::Object, object, 1.0f), out);
+    Skin(mesh, bones, recipe, out);
     return true;
+}
+
+bool SkinMesh(const Data::Models::Mesh& mesh, std::span<const Math::BoneTransform> bones, const ObjectTransform& object,
+              SkinnedMesh& out)
+{
+    return SkinMeshWith(mesh, bones, RecipeOf(Render::SkinFormula::Object, object, 1.0f), out);
 }
 
 bool SkinMeshInWorld(const Data::Models::Mesh& mesh, std::span<const Math::BoneTransform> worldBones, SkinnedMesh& out)
 {
-    if (!Render::BonesExist(mesh, worldBones.size()))
-    {
-        return false;
-    }
-    Skin(mesh, worldBones, RecipeOf(Render::SkinFormula::World, ObjectTransform{}, 1.0f), out);
-    return true;
+    return SkinMeshWith(mesh, worldBones, RecipeOf(Render::SkinFormula::World, ObjectTransform{}, 1.0f), out);
 }
 
 bool SkinMeshAroundBones(const Data::Models::Mesh& mesh, std::span<const Math::BoneTransform> bones,
                          const ObjectTransform& object, float boneScale, SkinnedMesh& out)
 {
-    if (!Render::BonesExist(mesh, bones.size()))
-    {
-        return false;
-    }
-    Skin(mesh, bones, RecipeOf(Render::SkinFormula::AroundBones, object, boneScale), out);
-    return true;
+    return SkinMeshWith(mesh, bones, RecipeOf(Render::SkinFormula::AroundBones, object, boneScale), out);
 }
 
 float NormalLight(const glm::vec3& worldNormal)

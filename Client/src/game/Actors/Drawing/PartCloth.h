@@ -59,6 +59,10 @@ public:
     // draw of the part reads it, its outline included), or nullptr.
     [[nodiscard]] const Data::Models::Model* ModelOf(std::uint16_t model) const;
 
+    // Whether Frame on the part of `model` gives None without reading the meshes, and ModelOf nullptr: no cloth held,
+    // none to build and no record written, so the part draws the library's record as the CPU skins it.
+    [[nodiscard]] bool LeavesTheMeshes(std::uint16_t model) const;
+
     // The +0x18 that 0x4fb1a0 releases. The record the grid wrote stays written, as in the original.
     void Release();
 

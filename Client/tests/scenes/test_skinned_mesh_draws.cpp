@@ -11,6 +11,7 @@
 #include "Crt/CrtRandom.h"
 #include "Data/Models/Model.h"
 #include "Data/Terrain/TerrainAttributes.h"
+#include "Effects/ModelEffects.h"
 #include "Joints/EffectSpawner.h"
 #include "Kernel/ActorState.h"
 #include "Kernel/DrawTailState.h"
@@ -23,6 +24,7 @@
 #include "Models/IModelLibrary.h"
 #include "Models/ModelId.h"
 #include "Models/Skeleton.h"
+#include "Models/Skinning.h"
 #include "Models/SkinningBuffers.h"
 #include "Monsters/MonstersState.h"
 #include "Particles/Sprites.h"
@@ -32,6 +34,8 @@
 #include "Render/Skin/SkinnedDraws.h"
 #include "Render/TextureSlot.h"
 #include "Session/CharacterDrawHooks.h"
+#include "Tables/ItemCode.h"
+#include "Tables/ModelSlot.h"
 #include "Terrain/TerrainLighting.h"
 #include "Terrain/WorldTerrain.h"
 
@@ -78,6 +82,12 @@ constexpr std::int16_t MissingBone = 99;
 constexpr std::uint16_t Armor = 0x1213;
 // 0x60d27d: the pants that hang a grid of 5 · 8 from bone 0x11 on their mesh 2, worn in the pants' record.
 constexpr std::uint16_t GridPants = 0x1424;
+// The plate helm with +0x78 at 0x102 goes through 0x609640's armor case: three passes of mesh 0, none of them the
+// default's RenderBody.
+constexpr std::uint16_t PlateHelm = Client::Tables::Word(Client::Tables::ItemModels::PlateHelm);
+constexpr std::uint32_t SpecialArmorFlags = 0x102;
+// One of the models 0x60b3d0 draws before its glow (DrawEarlyItemGlow): one additive pass of every mesh.
+constexpr std::uint16_t InvisibilityCloak = Client::Tables::Word(Client::Tables::ItemModels::InvisibilityCloak);
 constexpr std::size_t PantsSlot = 3;
 constexpr std::size_t BodyBones = 0x14;
 constexpr auto Clock = std::chrono::milliseconds(1571);
@@ -185,7 +195,7 @@ public:
     // A monster as 0x511290 leaves it, in slot 7.
     void AddMonster(std::uint16_t type, std::uint16_t monster)
     {
-        ActorState& actor = m_world->Actors()[7];
+        ActorState& actor = Monster();
         actor.alive = true;
         actor.seen = true;
         actor.type = type;
@@ -218,6 +228,7 @@ public:
                                                               .sprites = &m_sprites,
                                                               .poseCarry = &m_carry,
                                                               .joints = m_joints,
+                                                              .effects = m_effects.get(),
                                                               .terrain = &m_terrain,
                                                               .faunaModels = &m_faunaModels,
                                                               .drawBuffers = &m_buffers,
@@ -229,6 +240,25 @@ public:
     [[nodiscard]] const ModelBatch& Batch() const
     {
         return m_batch;
+    }
+
+    // The monster of AddMonster.
+    [[nodiscard]] ActorState& Monster()
+    {
+        return m_world->Actors()[7];
+    }
+
+    // What the draw skins into, kept from one draw to the next.
+    [[nodiscard]] Client::Models::SkinningBuffers& Buffers()
+    {
+        return m_buffers;
+    }
+
+    // The model effects (0x518cf0) the draws create from now on.
+    [[nodiscard]] const Client::Effects::ModelEffects& KeepTheEffects()
+    {
+        m_effects = std::make_unique<Client::Effects::ModelEffects>();
+        return *m_effects;
     }
 
 private:
@@ -244,6 +274,7 @@ private:
     Client::Particles::FrameSprites m_sprites;
     Client::Kernel::PoseBuffer m_carry;
     std::vector<Client::Kernel::JointState> m_joints;
+    std::unique_ptr<Client::Effects::ModelEffects> m_effects;
     Client::Models::SkinningBuffers m_buffers;
     ModelBatch m_batch;
 };
@@ -281,6 +312,12 @@ public:
     [[nodiscard]] const ModelBatch& Batch() const
     {
         return m_batch;
+    }
+
+    // The +0x78 of the object 0x609640 reads.
+    void SetObjectFlags(std::uint32_t flags)
+    {
+        m_special.objectFlags = flags;
     }
 
 private:
@@ -422,6 +459,43 @@ TEST(SkinnedMeshDraws, AGlowingWornPartStaysOnTheCpu)
     ExpectTheSameTriangles(glowing.Batch(), triangles.Batch());
 }
 
+TEST(SkinnedMeshDraws, AWornPartAnArmorCaseReadsIsStillSkinned)
+{
+    SerialModels serials(SomeSerial);
+    SerialModels none(NoSerial);
+    PartScene skinned(serials);
+    PartScene triangles(none);
+    skinned.SetObjectFlags(SpecialArmorFlags);
+    triangles.SetObjectFlags(SpecialArmorFlags);
+    WornParts parts{};
+    parts[0] = ItemPart{.model = PlateHelm};
+
+    ASSERT_TRUE(skinned.Wear(parts).HasValue());
+    ASSERT_TRUE(triangles.Wear(parts).HasValue());
+
+    // The case's passes read the part's meshes on the CPU: the very triangles of the library without serials.
+    EXPECT_EQ(skinned.Batch().SkinnedDrawCount(), 0u);
+    EXPECT_GT(skinned.Batch().Commands().size(), 1u);
+    ExpectTheSameTriangles(skinned.Batch(), triangles.Batch());
+}
+
+TEST(SkinnedMeshDraws, AWornPartAnEarlyCaseReadsIsStillSkinned)
+{
+    SerialModels serials(SomeSerial);
+    SerialModels none(NoSerial);
+    PartScene skinned(serials);
+    PartScene triangles(none);
+    WornParts parts{};
+    parts[2] = ItemPart{.model = InvisibilityCloak};
+
+    ASSERT_TRUE(skinned.Wear(parts).HasValue());
+    ASSERT_TRUE(triangles.Wear(parts).HasValue());
+
+    EXPECT_EQ(skinned.Batch().SkinnedDrawCount(), 0u);
+    EXPECT_FALSE(skinned.Batch().Commands().empty());
+    ExpectTheSameTriangles(skinned.Batch(), triangles.Batch());
+}
+
 TEST(SkinnedMeshDraws, AnExcellentWornPartStaysOnTheCpu)
 {
     SerialModels serials(SomeSerial);
@@ -483,6 +557,74 @@ TEST(SkinnedMeshDraws, APoseAddsItsPaletteOnce)
     ASSERT_EQ(batch.SkinnedDrawCount(), 2u);
     EXPECT_EQ(batch.PaletteBones().size(), SkeletonBones);
     EXPECT_EQ(batch.Commands()[0].skinned->palette, batch.Commands()[1].skinned->palette);
+}
+
+TEST(SkinnedMeshDraws, AMonsterNobodyReadsIsNotSkinnedOnTheCpu)
+{
+    SerialModels serials(SomeSerial);
+    SerialModels none(NoSerial);
+    MonsterScene skinned(serials);
+    MonsterScene triangles(none);
+    for (MonsterScene* scene : {&skinned, &triangles})
+    {
+        scene->AddMonster(Spider, PlainMonster);
+        // +0x92 at 0: no shadow (0x50beb6), which would read the body's vertices.
+        scene->Monster().byte92 = 0;
+    }
+    // The body skins into these very meshes: Reset hands them out again while the count does not grow.
+    const std::span<const Client::Models::SkinnedMesh> body = skinned.Buffers().meshes.Reset(1);
+
+    const auto drawn = skinned.Draw();
+    ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
+    ASSERT_TRUE(triangles.Draw().HasValue());
+
+    ASSERT_EQ(skinned.Batch().SkinnedDrawCount(), 1u);
+    EXPECT_TRUE(body[0].positions.empty());
+    EXPECT_TRUE(body[0].normals.empty());
+    ExpectTheSameTriangles(skinned.Batch(), triangles.Batch());
+}
+
+// The 0x18f dying, which leaves stones at each corner of its mesh 0 (0x601c21 → 0x4ee770): the effect reads the body's
+// vertices on the CPU.
+std::unique_ptr<MonsterScene> DyingGate(SerialModels& models, const Client::Effects::ModelEffects*& effects)
+{
+    constexpr std::uint16_t Gate = 0x18f;
+    constexpr std::uint8_t DeathAction = 6;
+    auto scene = std::make_unique<MonsterScene>(models);
+    scene->AddMonster(Gate, PlainMonster);
+    scene->Monster().animation.action = DeathAction;
+    effects = &scene->KeepTheEffects();
+    const auto drawn = scene->Draw();
+    EXPECT_TRUE(drawn.HasValue()) << drawn.Error();
+    return scene;
+}
+
+TEST(SkinnedMeshDraws, AMeshAnEffectReadsIsStillSkinned)
+{
+    SerialModels serials(SomeSerial);
+    SerialModels none(NoSerial);
+    const Client::Effects::ModelEffects* skinnedEffects = nullptr;
+    const Client::Effects::ModelEffects* cpuEffects = nullptr;
+
+    const auto skinned = DyingGate(serials, skinnedEffects);
+    const auto triangles = DyingGate(none, cpuEffects);
+
+    std::size_t made = 0;
+    ASSERT_EQ(skinnedEffects->Effects().size(), cpuEffects->Effects().size());
+    for (std::size_t slot = 0; slot < cpuEffects->Effects().size(); ++slot)
+    {
+        const auto& got = skinnedEffects->Effects()[slot];
+        const auto& want = cpuEffects->Effects()[slot];
+        ASSERT_EQ(got.alive, want.alive) << "slot " << slot;
+        if (!want.alive)
+            continue;
+        ++made;
+        EXPECT_EQ(got.type, want.type) << "slot " << slot;
+        EXPECT_EQ(got.subtype, want.subtype) << "slot " << slot;
+        EXPECT_EQ(got.transform.position, want.transform.position) << "slot " << slot;
+    }
+    EXPECT_GT(made, 0u);
+    ExpectTheSameTriangles(skinned->Batch(), triangles->Batch());
 }
 
 using SkinnedModelSerials = Client::Tests::GoldenDataTest;

@@ -394,7 +394,7 @@ Core::Expected<void, std::string> DrawItemFromMeshes(Render::ModelBatch& batch, 
     // shell of 0x4000, the body stays on the CPU with them.
     const bool passesOverTheBody = optionsFollow && !glow.passes.empty();
     if (object.model == ChromeFirstObject || Has(object.stateFlags, HiddenFlag) || passesOverTheBody)
-        special.skin = nullptr;
+        DropTheSkin(special.skin);
     if (object.model == ChromeFirstObject)
         DrawChromeFirstBody(batch, models, base, frameClock, meshes);
     const auto rendered = DrawTheItemBody(batch, models, base, object.color, frameClock, meshes, special, context);
@@ -462,6 +462,23 @@ ItemDrawContext PartContextOf(const ItemDrawContext& context, ItemSpecialDrawCon
     resources.poseBones = [bones = owner.bones]() { return bones; };
     return resources;
 }
+
+// The part's meshes on the owner's pose (0x4ebc80) in `meshes`, one per mesh of `before`'s model. With `palette`, the
+// part goes as skinned draws: `skin` takes its meshes and leaves them unskinned on the CPU until a pass reads them
+// there.
+void SkinThePart(const Models::IModelLibrary& models, const WrittenRecord& before, const DrawnObject& object,
+                 const ItemPartOwner& owner, PosePalette* palette, std::vector<Models::SkinnedMesh>& meshes,
+                 std::optional<MeshSkin>& skin)
+{
+    if (palette == nullptr)
+    {
+        meshes = SkinObjectMeshes(before, object, owner.bones, owner.boneScale);
+        return;
+    }
+    meshes.resize(models.Find(Models::ModelId{object.model})->meshes.size());
+    skin.emplace(models, object.model, meshes, *palette, AroundBonesRecipe(owner.transform, owner.boneScale));
+    SkinObjectMeshesInto(meshes, before, object, owner.bones, owner.boneScale, &*skin);
+}
 } // namespace
 
 Core::Expected<void, std::string> DrawItemPart(Render::ModelBatch& batch, const Models::IModelLibrary& models,
@@ -488,7 +505,13 @@ Core::Expected<void, std::string> DrawItemPart(Render::ModelBatch& batch, const 
     if (auto outlined = OutlineThePart(batch, before, object, frameClock, owner); !outlined.HasValue())
         return outlined;
     object.state.hiddenMesh = Models::NoHiddenMesh;
-    std::vector<Models::SkinnedMesh> meshes = SkinObjectMeshes(before, object, owner.bones, owner.boneScale);
+    PosePalette ownPalette(owner.bones);
+    PosePalette& palette = owner.palette != nullptr ? *owner.palette : ownPalette;
+    std::vector<Models::SkinnedMesh> meshes;
+    std::optional<MeshSkin> skin;
+    // The part goes as skinned draws when its cloth leaves its meshes and the caller's special context takes the skin.
+    const bool skinned = (cloth == nullptr || cloth->LeavesTheMeshes(model)) && context.special != nullptr;
+    SkinThePart(models, before, object, owner, skinned ? &palette : nullptr, meshes, skin);
     if (onPartBox)
         onPartBox(owner.transform.position);
     PartClothFrame frame = PartClothFrame::None;
@@ -504,11 +527,8 @@ Core::Expected<void, std::string> DrawItemPart(Render::ModelBatch& batch, const 
     const Data::Models::Model* written = cloth != nullptr ? cloth->ModelOf(model) : nullptr;
     const WrittenRecord after(models, model, written);
     // A cloth frame or the record a grid wrote leaves the drawn meshes other than the library's on the pose.
-    PosePalette ownPalette(owner.bones);
-    std::optional<MeshSkin> skin;
-    if (frame == PartClothFrame::None && written == nullptr)
-        skin.emplace(models, model, meshes, owner.palette != nullptr ? *owner.palette : ownPalette,
-                     AroundBonesRecipe(owner.transform, owner.boneScale));
+    if (!skin && frame == PartClothFrame::None && written == nullptr)
+        skin.emplace(models, model, meshes, palette, AroundBonesRecipe(owner.transform, owner.boneScale));
     ItemSpecialDrawContext special;
     const ItemDrawContext resources = PartContextOf(context, special, owner, object, skin ? &*skin : nullptr);
     auto drawn =
