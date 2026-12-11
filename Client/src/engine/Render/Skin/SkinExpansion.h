@@ -24,8 +24,8 @@ struct SkinnedLook
 };
 
 // The mesh's triangles as ModelBatch's corners, three per triangle in the mesh's order, each at its skinned position.
-// Returns false, writing nothing, if a vertex or a normal of the mesh names a bone not in `bones`. `out.size()` must be
-// three times the triangles.
+// Returns false, writing nothing, if a vertex or a normal of the mesh names a bone not in `bones`, or if `out.size()`
+// is not three times the triangles.
 [[nodiscard]] ENGINE_API bool ExpandSkinned(const Data::Models::Mesh& mesh, std::span<const Math::BoneTransform> bones,
                                             const SkinRecipe& recipe, const SkinnedLook& look,
                                             std::span<ModelVertex> out);
