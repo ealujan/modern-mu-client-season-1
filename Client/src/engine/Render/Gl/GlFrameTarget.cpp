@@ -208,7 +208,8 @@ void GlFrameTarget::CollectGpuQueries()
 void GlFrameTarget::FlushSprites()
 {
     MU_PROFILE_ZONE("FlushSprites");
-    if (!m_sprites.Vertices().empty())
+    // Spike (never merged): a batch of markers alone still draws, so the RmlUi layers they place are not lost.
+    if (!m_sprites.Vertices().empty() || !m_sprites.Commands().empty())
     {
         m_renderer.Draw(m_sprites, m_textures, m_log);
         ++m_counts.spriteFlushes;

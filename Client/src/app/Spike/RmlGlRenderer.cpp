@@ -402,7 +402,9 @@ void RmlGlRenderer::RenderGeometry(Rml::CompiledGeometryHandle handle, Rml::Vect
         m_gl.uniform1i(m_texturedLocation, textured);
         m_texturedNow = textured;
     }
-    if (textured != 0 && name != m_boundTexture)
+    // A game slot binds every time: a text the spike's cache uploads in the middle of a layer (MuText::OnRender) leaves
+    // its new texture bound (GlTexture's upload), behind this cache's back.
+    if (textured != 0 && (name != m_boundTexture || (entry != nullptr && entry->slot)))
     {
         m_boundTexture = name;
         m_gl.bindTexture(GL_TEXTURE_2D, m_boundTexture);
