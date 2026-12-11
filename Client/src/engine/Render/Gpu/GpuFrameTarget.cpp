@@ -13,6 +13,7 @@
 #include "Render/Gpu/GpuPipelines.h"
 #include "Render/Gpu/GpuTextureTable.h"
 #include "Render/ModelBatch.h"
+#include "Render/RenderScale.h"
 #include "Render/Pass3D.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Render/TextureSlot.h"
@@ -270,7 +271,8 @@ struct GpuFrameTarget::PassState
 
 Core::Expected<std::unique_ptr<GpuFrameTarget>, std::string>
 GpuFrameTarget::Create(GpuDevice& device, GpuTextureTable& textures, Frame::RasterizerFactory fonts,
-                       std::function<Core::PixelSize()> screen, Core::IClock& clock, Core::Log& log)
+                       std::function<Core::PixelSize()> screen, Core::IClock& clock, Core::Log& log,
+                       int renderScalePercent)
 {
     const SDL_GPUTextureFormat depthFormat = DepthFormatOf(device);
     auto pipelines = GpuPipelines::Create(device, ColorFormat, depthFormat);
@@ -288,6 +290,13 @@ GpuFrameTarget::Create(GpuDevice& device, GpuTextureTable& textures, Frame::Rast
         return Core::Unexpected(text.Error());
     }
     target->m_text = std::move(text).Value();
+    target->m_renderScale = renderScalePercent;
+    if (renderScalePercent < MaxRenderScalePercent)
+    {
+        const Core::PixelSize scaled = ScaledSize(first, renderScalePercent);
+        log.Info("Escala de render: el 3D al {} % ({} × {} de {} × {}), estirado a la ventana", renderScalePercent,
+                 scaled.width, scaled.height, first.width, first.height);
+    }
     return target;
 }
 

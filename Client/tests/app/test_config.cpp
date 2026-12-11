@@ -929,6 +929,48 @@ TEST(ConfigTest, TheCommandLineMaxFpsWins)
     }
 }
 
+// [Video] RenderScale, the share of the window the 3D is drawn at: 50 to 100, 100 by default (MuMain's RenderScale).
+TEST(ConfigTest, ReadsRenderScale)
+{
+    const auto defaults = ParseConfig("");
+    ASSERT_TRUE(defaults.HasValue());
+    EXPECT_EQ(defaults.Value().renderScale, 100);
+    for (const int renderScale : {50, 75, 100})
+    {
+        const auto config = ParseConfig("[Video]\nRenderScale = " + std::to_string(renderScale) + "\n");
+        ASSERT_TRUE(config.HasValue()) << renderScale;
+        EXPECT_EQ(config.Value().renderScale, renderScale);
+    }
+}
+
+TEST(ConfigTest, RejectsARenderScaleOutOfRange)
+{
+    for (const std::string_view renderScale : {"49", "101", "0", "99999999999"})
+    {
+        EXPECT_EQ(ErrorOf("[Video]\nRenderScale = " + std::string(renderScale) + "\n").message,
+                  "[Video] RenderScale: va de 50 a 100")
+            << renderScale;
+    }
+    EXPECT_EQ(ErrorOf("[Video]\nRenderScale = -1\n").message, "[Video] RenderScale: tiene que ser un número");
+    EXPECT_EQ(ErrorOf("[Video]\nRenderScale = 75%\n").message, "[Video] RenderScale: tiene que ser un número");
+}
+
+// --render-scale overrides the config.
+TEST(ConfigTest, TheCommandLineRenderScaleWins)
+{
+    const TempFolder exeFolder;
+    exeFolder.Write("[Video]\nRenderScale = 75\n");
+    const auto fromConfig = Resolve(exeFolder.Path(), CommandLine{});
+    ASSERT_TRUE(fromConfig.HasValue()) << fromConfig.Error();
+    EXPECT_EQ(fromConfig.Value().renderScale, 75);
+
+    CommandLine commandLine;
+    commandLine.renderScale = 50;
+    const auto resolved = Resolve(exeFolder.Path(), commandLine);
+    ASSERT_TRUE(resolved.HasValue()) << resolved.Error();
+    EXPECT_EQ(resolved.Value().renderScale, 50);
+}
+
 // Like MuMain's FpsCap: with VSync the swap already paces to the refresh.
 TEST(ConfigTest, TheFpsCapIsOnlyForVSyncOff)
 {

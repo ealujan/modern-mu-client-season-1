@@ -10,6 +10,7 @@
 #include "FrontEnd/Credentials.h"
 #include "FrontEnd/ServerAddress.h"
 #include "Platform/VSyncMode.h"
+#include "Render/RenderScale.h"
 #include "Render/RendererChoice.h"
 #include "Core/Ascii.h"
 #include "Core/Expected.h"
@@ -54,6 +55,7 @@ enum class Key : std::uint8_t
     VideoGpuDriver,
     VideoBarDragons,
     VideoMaxFps,
+    VideoRenderScale,
     VideoFontFile,
     VideoBoldFontFile,
     AudioSoundOnOff,
@@ -84,6 +86,7 @@ constexpr std::array KnownKeys = {
     KnownKey{"Video", "GpuDriver", Key::VideoGpuDriver},
     KnownKey{"Video", "BarDragons", Key::VideoBarDragons},
     KnownKey{"Video", "MaxFps", Key::VideoMaxFps},
+    KnownKey{"Video", "RenderScale", Key::VideoRenderScale},
     KnownKey{"Video", "FontFile", Key::VideoFontFile},
     KnownKey{"Video", "BoldFontFile", Key::VideoBoldFontFile},
     KnownKey{"Audio", "SoundOnOff", Key::AudioSoundOnOff},
@@ -204,6 +207,22 @@ Core::Expected<int, std::string> ParseMaxFps(std::string_view value)
         return Unexpected(std::format("va de {} a {}, o 0 (sin tope)", Kernel::MinFpsLimit, Kernel::MaxFpsLimit));
     }
     return maxFps;
+}
+
+// As in ParseSize, the digits are checked first, for the message.
+Core::Expected<int, std::string> ParseRenderScale(std::string_view value)
+{
+    if (!std::ranges::all_of(value, IsDigit))
+    {
+        return Unexpected(std::string("tiene que ser un número"));
+    }
+    int percent = 0;
+    const auto result = std::from_chars(value.data(), value.data() + value.size(), percent);
+    if (result.ec != std::errc{} || !Render::IsValidRenderScale(percent))
+    {
+        return Unexpected(std::format("va de {} a {}", Render::MinRenderScalePercent, Render::MaxRenderScalePercent));
+    }
+    return percent;
 }
 
 Core::Expected<bool, std::string> ParseOnOff(std::string_view value)
@@ -429,6 +448,8 @@ std::optional<std::string> Store(ClientConfig& config, Key key, std::string_view
         return StoreParsed(value, ParseDisplayMode, [&](Platform::DisplayMode mode) { config.displayMode = mode; });
     case Key::VideoMaxFps:
         return StoreParsed(value, ParseMaxFps, [&](int maxFps) { config.maxFps = maxFps; });
+    case Key::VideoRenderScale:
+        return StoreParsed(value, ParseRenderScale, [&](int percent) { config.renderScale = percent; });
     case Key::VideoVSync:
         return StoreParsed(value, ParseVSync, [&](Platform::VSyncMode vsync) { config.vsync = vsync; });
     case Key::VideoRenderer:
@@ -650,6 +671,10 @@ void ApplyTheCommandLine(ClientConfig& config, const CommandLine& commandLine)
     if (commandLine.maxFps)
     {
         config.maxFps = *commandLine.maxFps;
+    }
+    if (commandLine.renderScale)
+    {
+        config.renderScale = *commandLine.renderScale;
     }
     if (commandLine.trigonometry)
     {
