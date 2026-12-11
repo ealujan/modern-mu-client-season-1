@@ -15,8 +15,10 @@
 namespace
 {
 using Client::Platform::Sdl::GlFunctionNames;
+using Client::Platform::Sdl::GlOptionalFunctionNames;
 using Client::Platform::Sdl::HasRequiredGlVersion;
 using Client::Platform::Sdl::IsCoreProfile;
+using Client::Platform::Sdl::IsGlVersionAtLeast;
 using Client::Platform::Sdl::IsValidProcAddress;
 using Client::Platform::Sdl::LoadGlFunctions;
 
@@ -40,6 +42,15 @@ TEST(GlLoaderTest, RequiresThreeThree)
     EXPECT_FALSE(HasRequiredGlVersion(2, 1));
 }
 
+TEST(GlLoaderTest, ComparesTheMajorVersionFirst)
+{
+    EXPECT_TRUE(IsGlVersionAtLeast(4, 5, 4, 5));
+    EXPECT_TRUE(IsGlVersionAtLeast(4, 6, 4, 5));
+    EXPECT_TRUE(IsGlVersionAtLeast(5, 0, 4, 5));
+    EXPECT_FALSE(IsGlVersionAtLeast(4, 4, 4, 5));
+    EXPECT_FALSE(IsGlVersionAtLeast(3, 9, 4, 5));
+}
+
 TEST(GlLoaderTest, RequiresTheCoreProfile)
 {
     EXPECT_TRUE(IsCoreProfile(GL_CONTEXT_CORE_PROFILE_BIT));
@@ -52,9 +63,11 @@ TEST(GlLoaderTest, RequiresTheCoreProfile)
 // as SDL_GL_GetProcAddress expects it: it starts with "gl". Repeated members do not compile.
 TEST(GlLoaderTest, EveryFunctionHasItsName)
 {
-    const std::set<std::string_view> unique(GlFunctionNames.begin(), GlFunctionNames.end());
-    EXPECT_EQ(unique.size(), GlFunctionNames.size());
-    for (const std::string_view name : GlFunctionNames)
+    std::vector<std::string_view> names(GlFunctionNames.begin(), GlFunctionNames.end());
+    names.insert(names.end(), GlOptionalFunctionNames.begin(), GlOptionalFunctionNames.end());
+    const std::set<std::string_view> unique(names.begin(), names.end());
+    EXPECT_EQ(unique.size(), names.size());
+    for (const std::string_view name : names)
     {
         EXPECT_TRUE(name.starts_with("gl")) << name;
         EXPECT_GT(name.size(), 2u) << name;
@@ -70,13 +83,15 @@ TEST(GlLoaderTest, TheContextIsAskedFirst)
     EXPECT_EQ(GlFunctionNames[1], "glGetIntegerv");
 }
 
-// The version and profile it reports, the function it lacks and the names requested, in order. Global state because the
-// lookup is a function pointer with no capture; the fixture resets it to a full 3.3 core before each test.
+// The version and profile it reports, its extensions, the function it lacks and the names requested, in order. Global
+// state because the lookup is a function pointer with no capture; the fixture resets it to a full 3.3 core without
+// extensions before each test.
 struct FakeDriver
 {
     GLint major = 3;
     GLint minor = 3;
     GLint profileMask = GL_CONTEXT_CORE_PROFILE_BIT;
+    std::vector<std::string> extensions;
     std::string_view missing;
     std::vector<std::string> requested;
 };
@@ -104,6 +119,19 @@ void GLAPIENTRY FakeGetIntegerv(GLenum name, GLint* value)
     {
         *value = s_driver.profileMask;
     }
+    if (name == GL_NUM_EXTENSIONS)
+    {
+        *value = static_cast<GLint>(s_driver.extensions.size());
+    }
+}
+
+const GLubyte* GLAPIENTRY FakeGetStringi(GLenum name, GLuint index)
+{
+    if (name != GL_EXTENSIONS || index >= s_driver.extensions.size())
+    {
+        return nullptr;
+    }
+    return reinterpret_cast<const GLubyte*>(s_driver.extensions[index].c_str());
 }
 
 // What it gives for the rest: LoadGlFunctions requests them and does not call them.
@@ -124,6 +152,10 @@ SDL_FunctionPointer FakeLookup(const char* name)
     if (asked == "glGetIntegerv")
     {
         return reinterpret_cast<SDL_FunctionPointer>(&FakeGetIntegerv);
+    }
+    if (asked == "glGetStringi")
+    {
+        return reinterpret_cast<SDL_FunctionPointer>(&FakeGetStringi);
     }
     return reinterpret_cast<SDL_FunctionPointer>(&FakeAnyFunction);
 }
@@ -185,5 +217,61 @@ TEST_F(GlLoaderDriverTest, AFullDriverGivesEveryFunction)
 #define MU_EXPECT_LOADED(type, member, name) EXPECT_NE(gl.Value().member, nullptr) << name;
     MU_GL_FUNCTIONS(MU_EXPECT_LOADED)
 #undef MU_EXPECT_LOADED
+}
+// glClipControl is optional (Render/Gl/GlConventions.h): a 3.3 context without GL_ARB_clip_control loads, without it
+// and without asking the driver for it.
+TEST_F(GlLoaderDriverTest, WithoutClipControlTheContextStillLoads)
+{
+    const auto gl = LoadGlFunctions(FakeLookup);
+
+    ASSERT_TRUE(gl.HasValue()) << gl.Error();
+    EXPECT_EQ(gl.Value().clipControl, nullptr);
+    EXPECT_EQ(s_driver.requested, (std::vector<std::string>(GlFunctionNames.begin(), GlFunctionNames.end())));
+}
+
+TEST_F(GlLoaderDriverTest, FourFourIsNotEnoughForClipControl)
+{
+    s_driver.major = 4;
+    s_driver.minor = 4;
+
+    const auto gl = LoadGlFunctions(FakeLookup);
+
+    ASSERT_TRUE(gl.HasValue()) << gl.Error();
+    EXPECT_EQ(gl.Value().clipControl, nullptr);
+}
+
+TEST_F(GlLoaderDriverTest, FourFiveHasClipControl)
+{
+    s_driver.major = 4;
+    s_driver.minor = 5;
+
+    const auto gl = LoadGlFunctions(FakeLookup);
+
+    ASSERT_TRUE(gl.HasValue()) << gl.Error();
+    EXPECT_NE(gl.Value().clipControl, nullptr);
+    EXPECT_EQ(s_driver.requested.back(), "glClipControl");
+}
+
+TEST_F(GlLoaderDriverTest, TheExtensionBringsClipControlBeforeFourFive)
+{
+    s_driver.extensions = {"GL_ARB_texture_storage", "GL_ARB_clip_control"};
+
+    const auto gl = LoadGlFunctions(FakeLookup);
+
+    ASSERT_TRUE(gl.HasValue()) << gl.Error();
+    EXPECT_NE(gl.Value().clipControl, nullptr);
+}
+
+// The context offers it and the driver gives no address: it stays null, and the rest loads.
+TEST_F(GlLoaderDriverTest, AMissingClipControlIsNoError)
+{
+    s_driver.major = 4;
+    s_driver.minor = 5;
+    s_driver.missing = "glClipControl";
+
+    const auto gl = LoadGlFunctions(FakeLookup);
+
+    ASSERT_TRUE(gl.HasValue()) << gl.Error();
+    EXPECT_EQ(gl.Value().clipControl, nullptr);
 }
 } // namespace

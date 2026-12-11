@@ -3,6 +3,7 @@
 #include "Core/Expected.h"
 #include "Core/Log.h"
 #include "Platform/Sdl/GlLoader.h"
+#include "Render/Gl/GlConventions.h"
 #include "Render/Gl/GlName.h"
 #include "Render/Gl/GlShader.h"
 #include "Render/Gl/GlTexture.h"
@@ -63,7 +64,7 @@ GlModelRenderer::GlModelRenderer(const Platform::Sdl::GlFunctions& gl, GlShader 
 
 Core::Expected<GlModelRenderer, std::string> GlModelRenderer::Create(const Platform::Sdl::GlFunctions& gl)
 {
-    Core::Expected<GlShader, std::string> shader = GlShader::Create(gl, ModelVertexShader, ModelFragmentShader);
+    Core::Expected<GlShader, std::string> shader = CreateDrawingProgram(gl, ModelVertexShader, ModelFragmentShader);
     if (!shader.HasValue())
     {
         return Core::Unexpected(shader.Error());
