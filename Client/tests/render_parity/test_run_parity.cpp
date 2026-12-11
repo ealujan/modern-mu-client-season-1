@@ -1,3 +1,4 @@
+#include "Core/Environment.h"
 #include "Core/PixelSize.h"
 #include "Render/Frame/IFrameTarget.h"
 #include "Render/Frame/SceneCanvas.h"
@@ -33,6 +34,14 @@ namespace Client::Tests
 {
 namespace
 {
+// tests/characterization, or the folder in MU_CLIENT_CHARACTERIZATION_DIR: a package of the tests runs away from the
+// repo (Client/tools/windows/build.ps1 -GraphicsTests).
+std::filesystem::path CharacterizationDir()
+{
+    return GoldenDirFromValue(Core::ReadEnvironmentVariable("MU_CLIENT_CHARACTERIZATION_DIR"))
+        .value_or(std::filesystem::path(MU_CHARACTERIZATION_DIR));
+}
+
 // The golden's screen, which the scenes' mouse positions are in.
 constexpr Core::PixelSize GoldenScreen{.width = 640, .height = 480};
 constexpr Core::PixelSize FullHdScreen{.width = 1920, .height = 1080};
@@ -80,8 +89,7 @@ protected:
     // scenes/<scene>.tsv, or nothing after failing the test.
     static std::optional<Script> SceneScript(std::string_view scene)
     {
-        auto script =
-            ReadScript(std::filesystem::path(MU_CHARACTERIZATION_DIR) / "scenes" / std::format("{}.tsv", scene));
+        auto script = ReadScript(CharacterizationDir() / "scenes" / std::format("{}.tsv", scene));
         EXPECT_TRUE(script.HasValue()) << script.Error();
         if (!script.HasValue())
         {
