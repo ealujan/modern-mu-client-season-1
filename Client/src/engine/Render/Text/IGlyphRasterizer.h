@@ -28,6 +28,12 @@ public:
 
     // An empty text measures 0 wide and the cell height.
     [[nodiscard]] virtual TextExtent Measure(FontKind font, std::string_view text) const = 0;
+    // How many times 1,024's letters `font`'s are (LetterGrowth in FontSet.h): a width Measure gives, divided by it, is
+    // the width at 1,024's letters. 1 where the letters do not follow a screen.
+    [[nodiscard]] virtual float LetterGrowth(FontKind /*font*/) const
+    {
+        return 1.0f;
+    }
 };
 
 class IGlyphRasterizer : public ITextMeasure

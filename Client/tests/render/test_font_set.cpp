@@ -19,6 +19,7 @@ using Client::Render::Text::FontHeightFor;
 using Client::Render::Text::FontKind;
 using Client::Render::Text::FontStepFor;
 using Client::Render::Text::IsBold;
+using Client::Render::Text::LetterGrowth;
 
 // The four widths of WinMain's table, and the step for the rest: the step of the largest of the four that does not
 // exceed the width, and 12 below 800. With 1600 the original leaves the step at 0 and the letters at -1 and -2
@@ -140,5 +141,22 @@ TEST(FontSetTest, AnchoredLayoutUsesItsTextWidth)
     const ScreenLayout wide = ScreenLayout::For({1920, 1080});
     EXPECT_EQ(FontStepFor(wide), 20);
     EXPECT_EQ(FontHeightFor(FontKind::Normal, wide), 19);
+}
+
+// Up to 1,024 wide the letters are the original's own for the width, smaller below it: a width measured there is
+// already the original's.
+TEST(FontSetTest, UpTo1024TheLettersDoNotGrow)
+{
+    EXPECT_FLOAT_EQ(LetterGrowth(FontKind::Normal, ScreenLayout::For({640, 480})), 1.0f);
+    EXPECT_FLOAT_EQ(LetterGrowth(FontKind::Normal, ScreenLayout::For({1024, 768})), 1.0f);
+    EXPECT_FLOAT_EQ(LetterGrowth(FontKind::Normal, ScreenLayout::For({1280, 720})), 1.0f);
+}
+
+// Past 1,024 they grow as their height: 19 / 13 for the normal and bold ones at 1920 × 1080, 27 / 18 for the credits.
+TEST(FontSetTest, Past1024TheLettersGrowAsTheirHeight)
+{
+    const ScreenLayout wide = ScreenLayout::For({1920, 1080});
+    EXPECT_FLOAT_EQ(LetterGrowth(FontKind::Bold, wide), 19.0f / 13.0f);
+    EXPECT_FLOAT_EQ(LetterGrowth(FontKind::Credits, wide), 27.0f / 18.0f);
 }
 } // namespace
