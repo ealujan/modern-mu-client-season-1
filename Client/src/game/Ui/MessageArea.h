@@ -138,27 +138,29 @@ struct MessageDrawContext
     const Kernel::StepTime* time = nullptr;
 };
 
-// 0x5549a0(text, tail, head, length): cuts `text` at the first space from half minus 2 or at half plus 2, whichever
-// comes first; if the text ends before, everything goes to the tail. The tail starts with the space. Advances one
-// byte at a time (the original's _mbclen on a single-byte code page).
+// Cuts `text` in two at a space, as MuMain's CutText: the last one up to the half or, without one, the first one after
+// it; the space goes in neither half. 0x5549a0(text, tail, head, length) cuts at the first space from half minus 2 or
+// at half plus 2, whichever comes first, in the middle of a word when no space falls there; MuRet keeps that cut only
+// for a text with no space to cut at (Emanuel, 2026-12-11).
 struct HalvedText
 {
     std::string head;
     std::string tail;
 };
-[[nodiscard]] HalvedText SplitInHalf(std::string_view text);
+[[nodiscard]] GAME_API HalvedText SplitInHalf(std::string_view text);
 
 // 0x555190 after the new list: with the name empty or a type other than 0, 3, 4, 5 and 6, the row goes into the old
-// table. Measures "%s: %s" with the DC's font; from 256 pixels it cuts it in two (SplitInHalf): the name with the head
-// and 10 spaces with the tail. With the table full it shifts everything one row before each. Leaves the clock at 150.
-void AddToTheMessageArea(MessageAreaState& area, const Render::Text::ITextMeasure& measure,
-                         Render::Text::FontKind dcFont, std::string_view name, std::string_view text,
-                         std::int32_t type);
+// table. Measures "%s: %s" with the DC's font; from 256 pixels at 1,024's letters (the measure's LetterGrowth) it cuts
+// it in two (SplitInHalf): the name with the head and 10 spaces with the tail. With the table full it shifts everything
+// one row before each. Leaves the clock at 150.
+GAME_API void AddToTheMessageArea(MessageAreaState& area, const Render::Text::ITextMeasure& measure,
+                                  Render::Text::FontKind dcFont, std::string_view name, std::string_view text,
+                                  std::int32_t type);
 
-// 0x554610(text, color): selects the bold font in the DC, measures the text and, from 256 pixels, cuts it into two
-// notices. With 6 notices it shifts one before each. Leaves the clock at 300.
-void AddNotice(MessageAreaState& area, const Render::Text::ITextMeasure& measure, Render::Text::FontKind& dcFont,
-               std::string_view text, std::uint8_t highlighted);
+// 0x554610(text, color): selects the bold font in the DC, measures the text and, from 256 pixels at 1,024's letters,
+// cuts it into two notices (SplitInHalf). With 6 notices it shifts one before each. Leaves the clock at 300.
+GAME_API void AddNotice(MessageAreaState& area, const Render::Text::ITextMeasure& measure,
+                        Render::Text::FontKind& dcFont, std::string_view text, std::uint8_t highlighted);
 
 // 0x5547e0, per step: with the clock at 0 or less before lowering it, an empty notice (which raises the others) and
 // 300.

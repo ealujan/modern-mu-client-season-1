@@ -7,6 +7,13 @@ if(MURET_PROFILER)
     list(APPEND VCPKG_MANIFEST_FEATURES profiler)
 endif()
 
+# DXC and the targets that recompile the GPU shaders (cmake/GpuShaders.cmake, Client/tools/shaders/). Off, the build
+# uses the committed GpuShaderBlobs.h and needs no shader compiler. Before project(), like MURET_PROFILER.
+option(MURET_COMPILE_SHADERS "Recompile the GPU shaders with DXC" OFF)
+if(MURET_COMPILE_SHADERS)
+    list(APPEND VCPKG_MANIFEST_FEATURES shader-tools)
+endif()
+
 # The commit a build comes from: the first 12 characters go in a crash report's version (ADR 0033). A release build
 # passes it (-DMU_BUILD_COMMIT=$GITHUB_SHA); a local one is "local".
 set(MU_BUILD_COMMIT "local" CACHE STRING "The commit the build comes from, for the crash reports' version")
@@ -65,6 +72,7 @@ list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
 include(CompilerWarnings)
 include(PrecompiledHeaders)
 include(AddLibrary)
+include(GpuShaders)
 
 # Los tests se registran con add_test() o gtest_discover_tests() y los corre CTest
 # (ctest --preset <preset>).

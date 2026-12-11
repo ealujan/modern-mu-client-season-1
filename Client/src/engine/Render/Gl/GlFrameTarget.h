@@ -12,6 +12,7 @@
 #include "Render/ModelBatch.h"
 #include "Render/SpriteBatch.h"
 #include "Render/Text/IGlyphRasterizer.h"
+#include "Render/Frame/FrameCounts.h"
 #include "Render/Frame/IFrameTarget.h"
 #include "Render/Frame/IWorldView.h"
 #include "Render/Frame/SceneCanvas.h"
@@ -21,7 +22,6 @@
 
 #include <array>
 #include <cstddef>
-#include <cstdint>
 #include <functional>
 #include <memory>
 #include <optional>
@@ -32,23 +32,6 @@
 // Needs a live context and leaves no GL errors: the texture table uploads with a clean glGetError.
 namespace Client::Render::Gl
 {
-// What the frames sent to GL since the last TakeCounts (--stats): the presented frames and each kind of batch's
-// flushes, vertices and draws, and the GPU's time of the frames whose timer query has come back.
-struct GlFrameCounts
-{
-    std::uint64_t frames = 0;
-    std::uint64_t modelFlushes = 0;
-    std::uint64_t modelVertices = 0;
-    std::uint64_t modelDraws = 0;
-    std::uint64_t spriteFlushes = 0;
-    std::uint64_t spriteVertices = 0;
-    std::uint64_t spriteDraws = 0;
-    // GL_TIME_ELAPSED from BeginFrame to Present, summed over the frames that were timed: a frame's result comes up to
-    // GpuQueryRingSize - 1 frames late, and a frame whose query was still busy is not timed.
-    Core::Duration gpuTime{};
-    std::uint64_t gpuTimedFrames = 0;
-};
-
 class OPENGL_API GlFrameTarget final : public Frame::IFrameTarget
 {
 public:
@@ -73,7 +56,7 @@ public:
     [[nodiscard]] const Render::Text::ITextMeasure& TextMeasure() const;
 
     // The counts so far; the next ones start from zero.
-    [[nodiscard]] GlFrameCounts TakeCounts();
+    [[nodiscard]] Frame::FrameCounts TakeCounts();
 
 private:
     GlFrameTarget(const Platform::Sdl::GlFunctions& gl, TextureTable& textures, GlSpriteRenderer renderer,
@@ -109,10 +92,10 @@ private:
     std::unique_ptr<Frame::SceneText> m_text;
     Frame::EmptyWorldView m_world;
     std::optional<Frame::SceneCanvas> m_canvas;
-    GlFrameCounts m_counts;
+    Frame::FrameCounts m_counts;
     // m_counts at the last Present, kept only in a MURET_PROFILER build: what the profiler plots for a frame is the
     // difference.
-    GlFrameCounts m_presented;
+    Frame::FrameCounts m_presented;
     std::array<GLuint, GpuQueryRingSize> m_gpuQueries{};
     // The slots whose query has ended and was not read yet.
     std::array<bool, GpuQueryRingSize> m_gpuQueryPending{};

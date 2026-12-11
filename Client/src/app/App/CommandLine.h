@@ -5,6 +5,7 @@
 #include "Platform/DisplayMode.h"
 #include "Platform/Resolution.h"
 #include "Platform/VSyncMode.h"
+#include "Render/RendererChoice.h"
 #include "Core/Expected.h"
 
 #include <cstdint>
@@ -25,7 +26,11 @@
 //   --resolution WxH         the window's size, instead of [Video] Width and Height (1920x1080 or 1920×1080)
 //   --display-mode MODE      windowed, borderless or fullscreen, instead of [Video] DisplayMode
 //   --vsync MODE             on (the default), adaptive or off
+//   --renderer MODE          opengl (the default), gpu or auto, instead of [Video] Renderer
 //   --max-fps N              the FPS cap with VSync off: 0 (none) or MinFpsLimit to MaxFpsLimit
+//   --render-scale N         the share of the window the 3D is drawn at, 50 to 100 (SDL GPU), instead of
+//                            [Video] RenderScale
+//   --sharpness N            how much FSR 1 sharpens the 3D, 0 to 100 (SDL GPU), instead of [Video] Sharpness
 //   --stats                  print the FPS and the steps per second every StatsInterval (App/FrameRateMeter.h)
 //   --trigonometry MODE      x87 (the CPU's FSIN, FCOS and FPATAN, the default on x86 and x64) or model (the exact
 //                            ones, the same on every CPU), instead of [Math] Trigonometry
@@ -41,7 +46,10 @@ struct CommandLine
     std::optional<Platform::Resolution> resolution;
     std::optional<Platform::DisplayMode> displayMode;
     std::optional<Platform::VSyncMode> vsync;
+    std::optional<Render::RendererKind> renderer;
     std::optional<int> maxFps;
+    std::optional<int> renderScale;
+    std::optional<int> sharpness;
     std::optional<Math::TrigonometrySource> trigonometry;
     bool stats = false;
     bool autoLogin = false;

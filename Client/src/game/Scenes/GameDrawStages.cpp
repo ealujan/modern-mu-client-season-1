@@ -191,6 +191,14 @@ StageResult DrawTheWorld(GameFrame& frame)
     return Then(std::move(drawn));
 }
 
+// MuRet's: the world pass is the scene the render scale draws smaller; the picking's and the 2D's draws are the
+// interface.
+StageResult EndTheScene(GameFrame& frame)
+{
+    frame.canvas->endScene();
+    return FrameFlow::Next;
+}
+
 // ADR 0030: the joints an actor's draw makes (Joints/JointPace.h).
 template <StageResult (*Draw)(GameFrame&)> StageResult MakingJoints(GameFrame& frame)
 {
@@ -198,12 +206,13 @@ template <StageResult (*Draw)(GameFrame&)> StageResult MakingJoints(GameFrame& f
 }
 
 // 0x63723a..0x6376eb, in 06's order.
-constexpr std::array<FrameStage<GameFrame>, 8> DrawStages{{
+constexpr std::array<FrameStage<GameFrame>, 9> DrawStages{{
     {"frame start", 0, &StartTheFrame},
     {"map loaded", 0, &CheckTheLoadedMap},
     {"camera", 0x637241, &PlaceTheCamera},
     {"trapezoid", 0x637366, &CutTheTrapezoid},
     {"world pass", 0x637410, &DrawTheWorld},
+    {"scene end", 0, &EndTheScene},
     {"picking", 0x637641, &PickInTheFrame},
     {"map banner", 0, &UploadTheMapBanner},
     {"2D", 0x637646, &DrawThe2D},

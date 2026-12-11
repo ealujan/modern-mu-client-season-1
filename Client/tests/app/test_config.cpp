@@ -9,6 +9,7 @@
 #include "Platform/DisplayMode.h"
 #include "Platform/Resolution.h"
 #include "Platform/VSyncMode.h"
+#include "Render/RendererChoice.h"
 #include "Ui/BarDragons.h"
 
 #include "support/AppPrinters.h"
@@ -44,6 +45,8 @@ using Client::Kernel::MaxFpsLimit;
 using Client::Kernel::MinFpsLimit;
 using Client::Platform::DisplayMode;
 using Client::Platform::VSyncMode;
+using Client::Render::GpuDriver;
+using Client::Render::RendererKind;
 
 ConfigError ErrorOf(std::string_view text)
 {
@@ -203,6 +206,35 @@ TEST(ConfigTest, ReadsDisplayMode)
     const ConfigError error = ErrorOf("[Video]\nDisplayMode = x\n");
     EXPECT_EQ(error.line, 2u);
     EXPECT_EQ(error.message, "[Video] DisplayMode: tiene que ser windowed, borderless o fullscreen");
+}
+
+TEST(ConfigTest, ReadsTheRendererAndDriver)
+{
+    const auto config = ParseConfig("[Video]\nRenderer = GPU\nGpuDriver = Direct3D12\n");
+
+    ASSERT_TRUE(config.HasValue());
+    EXPECT_EQ(config.Value().renderer, RendererKind::Gpu);
+    EXPECT_EQ(config.Value().gpuDriver, GpuDriver::Direct3D12);
+}
+
+TEST(ConfigTest, DefaultsToOpenGl)
+{
+    const auto config = ParseConfig("");
+
+    ASSERT_TRUE(config.HasValue());
+    EXPECT_EQ(config.Value().renderer, RendererKind::OpenGl);
+    EXPECT_EQ(config.Value().gpuDriver, GpuDriver::Auto);
+}
+
+TEST(ConfigTest, RejectsAnUnknownRenderer)
+{
+    const ConfigError renderer = ErrorOf("[Video]\nRenderer = vulkan\n");
+    EXPECT_EQ(renderer.line, 2u);
+    EXPECT_EQ(renderer.message, "[Video] Renderer: tiene que ser opengl, gpu o auto");
+
+    const ConfigError driver = ErrorOf("[Video]\nWidth = 800\nGpuDriver = d3d12\n");
+    EXPECT_EQ(driver.line, 3u);
+    EXPECT_EQ(driver.message, "[Video] GpuDriver: tiene que ser auto, vulkan, direct3d12 o metal");
 }
 
 // ADR 0032: the client always runs at 60 FPS, so an .ini that still has the key says so, with its line, whatever the
@@ -569,6 +601,19 @@ TEST(ConfigTest, TrigonometryOverridesTheConfig)
     EXPECT_EQ(config.Value().trigonometry, Client::Math::TrigonometrySource::Model);
 }
 
+TEST(ConfigTest, RendererOverridesTheConfig)
+{
+    const TempFolder exeFolder;
+    exeFolder.Write("[Video]\nRenderer = opengl\n");
+    CommandLine commandLine;
+    commandLine.renderer = RendererKind::Auto;
+
+    const auto config = Resolve(exeFolder.Path(), commandLine);
+
+    ASSERT_TRUE(config.HasValue()) << config.Error();
+    EXPECT_EQ(config.Value().renderer, RendererKind::Auto);
+}
+
 TEST(ConfigTest, AMissingConfigPathIsAnError)
 {
     const TempFolder exeFolder;
@@ -882,6 +927,90 @@ TEST(ConfigTest, TheCommandLineMaxFpsWins)
         ASSERT_TRUE(resolved.HasValue()) << resolved.Error();
         EXPECT_EQ(resolved.Value().maxFps, maxFps);
     }
+}
+
+// [Video] RenderScale, the share of the window the 3D is drawn at: 50 to 100, 100 by default (MuMain's RenderScale).
+TEST(ConfigTest, ReadsRenderScale)
+{
+    const auto defaults = ParseConfig("");
+    ASSERT_TRUE(defaults.HasValue());
+    EXPECT_EQ(defaults.Value().renderScale, 100);
+    for (const int renderScale : {50, 75, 100})
+    {
+        const auto config = ParseConfig("[Video]\nRenderScale = " + std::to_string(renderScale) + "\n");
+        ASSERT_TRUE(config.HasValue()) << renderScale;
+        EXPECT_EQ(config.Value().renderScale, renderScale);
+    }
+}
+
+TEST(ConfigTest, RejectsARenderScaleOutOfRange)
+{
+    for (const std::string_view renderScale : {"49", "101", "0", "99999999999"})
+    {
+        EXPECT_EQ(ErrorOf("[Video]\nRenderScale = " + std::string(renderScale) + "\n").message,
+                  "[Video] RenderScale: va de 50 a 100")
+            << renderScale;
+    }
+    EXPECT_EQ(ErrorOf("[Video]\nRenderScale = -1\n").message, "[Video] RenderScale: tiene que ser un número");
+    EXPECT_EQ(ErrorOf("[Video]\nRenderScale = 75%\n").message, "[Video] RenderScale: tiene que ser un número");
+}
+
+// --render-scale overrides the config.
+TEST(ConfigTest, TheCommandLineRenderScaleWins)
+{
+    const TempFolder exeFolder;
+    exeFolder.Write("[Video]\nRenderScale = 75\n");
+    const auto fromConfig = Resolve(exeFolder.Path(), CommandLine{});
+    ASSERT_TRUE(fromConfig.HasValue()) << fromConfig.Error();
+    EXPECT_EQ(fromConfig.Value().renderScale, 75);
+
+    CommandLine commandLine;
+    commandLine.renderScale = 50;
+    const auto resolved = Resolve(exeFolder.Path(), commandLine);
+    ASSERT_TRUE(resolved.HasValue()) << resolved.Error();
+    EXPECT_EQ(resolved.Value().renderScale, 50);
+}
+
+// [Video] Sharpness, how much RCAS sharpens the 3D: 0 to 100, 0 by default (MuMain's Sharpness).
+TEST(ConfigTest, ReadsSharpness)
+{
+    const auto defaults = ParseConfig("");
+    ASSERT_TRUE(defaults.HasValue());
+    EXPECT_EQ(defaults.Value().sharpness, 0);
+    for (const int sharpness : {0, 50, 100})
+    {
+        const auto config = ParseConfig("[Video]\nSharpness = " + std::to_string(sharpness) + "\n");
+        ASSERT_TRUE(config.HasValue()) << sharpness;
+        EXPECT_EQ(config.Value().sharpness, sharpness);
+    }
+}
+
+TEST(ConfigTest, RejectsASharpnessOutOfRange)
+{
+    for (const std::string_view sharpness : {"101", "99999999999"})
+    {
+        EXPECT_EQ(ErrorOf("[Video]\nSharpness = " + std::string(sharpness) + "\n").message,
+                  "[Video] Sharpness: va de 0 a 100")
+            << sharpness;
+    }
+    EXPECT_EQ(ErrorOf("[Video]\nSharpness = -1\n").message, "[Video] Sharpness: tiene que ser un número");
+    EXPECT_EQ(ErrorOf("[Video]\nSharpness = 50%\n").message, "[Video] Sharpness: tiene que ser un número");
+}
+
+// --sharpness overrides the config.
+TEST(ConfigTest, TheCommandLineSharpnessWins)
+{
+    const TempFolder exeFolder;
+    exeFolder.Write("[Video]\nSharpness = 75\n");
+    const auto fromConfig = Resolve(exeFolder.Path(), CommandLine{});
+    ASSERT_TRUE(fromConfig.HasValue()) << fromConfig.Error();
+    EXPECT_EQ(fromConfig.Value().sharpness, 75);
+
+    CommandLine commandLine;
+    commandLine.sharpness = 25;
+    const auto resolved = Resolve(exeFolder.Path(), commandLine);
+    ASSERT_TRUE(resolved.HasValue()) << resolved.Error();
+    EXPECT_EQ(resolved.Value().sharpness, 25);
 }
 
 // Like MuMain's FpsCap: with VSync the swap already paces to the refresh.

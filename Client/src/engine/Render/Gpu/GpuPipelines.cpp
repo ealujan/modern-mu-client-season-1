@@ -1,0 +1,302 @@
+#include "Render/Gpu/GpuPipelines.h"
+
+#include "Core/Expected.h"
+#include "Render/Gpu/GpuDevice.h"
+#include "Render/Gpu/GpuShaders.h"
+#include "Render/ModelBatch.h"
+#include "Render/ModelVertex.h"
+#include "Render/SpriteBatch.h"
+#include "Render/SpriteVertex.h"
+
+#include <SDL3/SDL_error.h>
+#include <SDL3/SDL_gpu.h>
+
+#include <algorithm>
+#include <array>
+#include <cstddef>
+#include <cstdint>
+#include <string>
+#include <string_view>
+#include <utility>
+
+namespace Client::Render::Gpu
+{
+namespace
+{
+struct Blend
+{
+    bool enabled = false;
+    SDL_GPUBlendFactor source = SDL_GPU_BLENDFACTOR_ONE;
+    SDL_GPUBlendFactor destination = SDL_GPU_BLENDFACTOR_ZERO;
+};
+
+// glBlendFunc's factors weigh alpha too, where a _COLOR factor reads the alpha; Direct3D 12 refuses _COLOR factors for
+// alpha, so they go as their _ALPHA twins, which weigh alpha the same.
+SDL_GPUBlendFactor AlphaFactor(SDL_GPUBlendFactor factor)
+{
+    switch (factor)
+    {
+    case SDL_GPU_BLENDFACTOR_SRC_COLOR:
+        return SDL_GPU_BLENDFACTOR_SRC_ALPHA;
+    case SDL_GPU_BLENDFACTOR_ONE_MINUS_SRC_COLOR:
+        return SDL_GPU_BLENDFACTOR_ONE_MINUS_SRC_ALPHA;
+    default:
+        return factor;
+    }
+}
+
+// GlSpriteRenderer's SetBlendFunc; Opaque blends nothing.
+Blend SpriteBlend(BlendMode blend)
+{
+    switch (blend)
+    {
+    case BlendMode::Alpha:
+        return {true, SDL_GPU_BLENDFACTOR_SRC_ALPHA, SDL_GPU_BLENDFACTOR_ONE_MINUS_SRC_ALPHA};
+    case BlendMode::Additive:
+        return {true, SDL_GPU_BLENDFACTOR_ONE, SDL_GPU_BLENDFACTOR_ONE};
+    case BlendMode::Opaque:
+        break;
+    }
+    return {};
+}
+
+std::string_view SpriteBlendName(BlendMode blend)
+{
+    switch (blend)
+    {
+    case BlendMode::Alpha:
+        return "Alpha";
+    case BlendMode::Additive:
+        return "Additive";
+    case BlendMode::Opaque:
+        break;
+    }
+    return "Opaque";
+}
+
+// GlModelRenderer's SetBlend: Opaque and Shadow blend nothing.
+Blend ModelBlendOf(ModelBlend blend)
+{
+    switch (blend)
+    {
+    case ModelBlend::Opaque:
+    case ModelBlend::Shadow:
+        break;
+    case ModelBlend::Subtractive:
+        return {true, SDL_GPU_BLENDFACTOR_ZERO, SDL_GPU_BLENDFACTOR_ONE_MINUS_SRC_COLOR};
+    case ModelBlend::Multiplicative:
+        return {true, SDL_GPU_BLENDFACTOR_ZERO, SDL_GPU_BLENDFACTOR_SRC_COLOR};
+    case ModelBlend::Additive:
+        return {true, SDL_GPU_BLENDFACTOR_ONE, SDL_GPU_BLENDFACTOR_ONE};
+    case ModelBlend::InverseColorAdditive:
+        return {true, SDL_GPU_BLENDFACTOR_ONE_MINUS_SRC_COLOR, SDL_GPU_BLENDFACTOR_ONE};
+    case ModelBlend::Alpha:
+    case ModelBlend::BlendedShadow:
+        return {true, SDL_GPU_BLENDFACTOR_SRC_ALPHA, SDL_GPU_BLENDFACTOR_ONE_MINUS_SRC_ALPHA};
+    }
+    return {};
+}
+
+std::string_view ModelBlendName(ModelBlend blend)
+{
+    switch (blend)
+    {
+    case ModelBlend::Opaque:
+        return "Opaque";
+    case ModelBlend::Alpha:
+        return "Alpha";
+    case ModelBlend::Additive:
+        return "Additive";
+    case ModelBlend::Shadow:
+        return "Shadow";
+    case ModelBlend::BlendedShadow:
+        return "BlendedShadow";
+    case ModelBlend::Subtractive:
+        return "Subtractive";
+    case ModelBlend::InverseColorAdditive:
+        return "InverseColorAdditive";
+    case ModelBlend::Multiplicative:
+        return "Multiplicative";
+    }
+    return "unknown";
+}
+
+// The three attributes both vertex types have, at the locations the HLSL reads: position, uv, color.
+struct VertexLayout
+{
+    std::uint32_t pitch = 0;
+    std::array<SDL_GPUVertexAttribute, 3> attributes{};
+};
+
+VertexLayout SpriteLayout()
+{
+    static_assert(sizeof(SpriteVertex) == 8 * sizeof(float));
+    return VertexLayout{.pitch = sizeof(SpriteVertex),
+                        .attributes = {{{0, 0, SDL_GPU_VERTEXELEMENTFORMAT_FLOAT2, offsetof(SpriteVertex, x)},
+                                        {1, 0, SDL_GPU_VERTEXELEMENTFORMAT_FLOAT2, offsetof(SpriteVertex, u)},
+                                        {2, 0, SDL_GPU_VERTEXELEMENTFORMAT_FLOAT4, offsetof(SpriteVertex, color)}}}};
+}
+
+VertexLayout ModelLayout()
+{
+    static_assert(sizeof(ModelVertex) == 9 * sizeof(float));
+    return VertexLayout{.pitch = sizeof(ModelVertex),
+                        .attributes = {{{0, 0, SDL_GPU_VERTEXELEMENTFORMAT_FLOAT3, offsetof(ModelVertex, position)},
+                                        {1, 0, SDL_GPU_VERTEXELEMENTFORMAT_FLOAT2, offsetof(ModelVertex, uv)},
+                                        {2, 0, SDL_GPU_VERTEXELEMENTFORMAT_FLOAT4, offsetof(ModelVertex, color)}}}};
+}
+
+struct PipelineShape
+{
+    SDL_GPUShader* vertex = nullptr;
+    SDL_GPUShader* fragment = nullptr;
+    VertexLayout layout;
+    Blend blend;
+    bool cull = false;
+    bool depthTest = false;
+    bool depthWrite = false;
+};
+
+// Every pipeline declares the frame's depth format: the sprites draw in the model's render pass, so they have the same
+// depth attachment and just do not use it.
+SDL_GPUGraphicsPipeline* CreatePipeline(SDL_GPUDevice* device, SDL_GPUTextureFormat colorFormat,
+                                        SDL_GPUTextureFormat depthFormat, const PipelineShape& shape)
+{
+    SDL_GPUVertexBufferDescription buffer{};
+    buffer.slot = 0;
+    buffer.pitch = shape.layout.pitch;
+    buffer.input_rate = SDL_GPU_VERTEXINPUTRATE_VERTEX;
+    SDL_GPUColorTargetDescription color{};
+    color.format = colorFormat;
+    color.blend_state.enable_blend = shape.blend.enabled;
+    color.blend_state.src_color_blendfactor = shape.blend.source;
+    color.blend_state.dst_color_blendfactor = shape.blend.destination;
+    color.blend_state.color_blend_op = SDL_GPU_BLENDOP_ADD;
+    color.blend_state.src_alpha_blendfactor = AlphaFactor(shape.blend.source);
+    color.blend_state.dst_alpha_blendfactor = AlphaFactor(shape.blend.destination);
+    color.blend_state.alpha_blend_op = SDL_GPU_BLENDOP_ADD;
+    color.blend_state.color_write_mask =
+        SDL_GPU_COLORCOMPONENT_R | SDL_GPU_COLORCOMPONENT_G | SDL_GPU_COLORCOMPONENT_B | SDL_GPU_COLORCOMPONENT_A;
+    SDL_GPUGraphicsPipelineCreateInfo info{};
+    info.vertex_shader = shape.vertex;
+    info.fragment_shader = shape.fragment;
+    info.vertex_input_state.vertex_buffer_descriptions = &buffer;
+    info.vertex_input_state.num_vertex_buffers = 1;
+    info.vertex_input_state.vertex_attributes = shape.layout.attributes.data();
+    info.vertex_input_state.num_vertex_attributes = static_cast<std::uint32_t>(shape.layout.attributes.size());
+    info.primitive_type = SDL_GPU_PRIMITIVETYPE_TRIANGLELIST;
+    info.rasterizer_state.fill_mode = SDL_GPU_FILLMODE_FILL;
+    // GL's GL_BACK and GL_CCW, which the client never changes (GlModelRenderer.h).
+    info.rasterizer_state.cull_mode = shape.cull ? SDL_GPU_CULLMODE_BACK : SDL_GPU_CULLMODE_NONE;
+    info.rasterizer_state.front_face = SDL_GPU_FRONTFACE_COUNTER_CLOCKWISE;
+    info.rasterizer_state.enable_depth_clip = true;
+    info.multisample_state.sample_count = SDL_GPU_SAMPLECOUNT_1;
+    // GL writes no depth while its test is off.
+    info.depth_stencil_state.enable_depth_test = shape.depthTest;
+    info.depth_stencil_state.enable_depth_write = shape.depthTest && shape.depthWrite;
+    info.depth_stencil_state.compare_op = SDL_GPU_COMPAREOP_LESS_OR_EQUAL;
+    info.target_info.color_target_descriptions = &color;
+    info.target_info.num_color_targets = 1;
+    info.target_info.has_depth_stencil_target = true;
+    info.target_info.depth_stencil_format = depthFormat;
+    return SDL_CreateGPUGraphicsPipeline(device, &info);
+}
+
+std::string Reason(const std::string& what)
+{
+    return what + ": " + SDL_GetError();
+}
+} // namespace
+
+GpuPipelines::GpuPipelines(SDL_GPUDevice* device, SDL_GPUTextureFormat color, SDL_GPUTextureFormat depth,
+                           GpuShader spriteVertex, GpuShader spriteFragment, GpuShader modelVertex,
+                           GpuShader modelFragment)
+    : m_device(device), m_color(color), m_depth(depth), m_spriteVertex(std::move(spriteVertex)),
+      m_spriteFragment(std::move(spriteFragment)), m_modelVertex(std::move(modelVertex)),
+      m_modelFragment(std::move(modelFragment))
+{
+}
+
+GpuPipelines::GpuPipelines(GpuPipelines&& other) noexcept
+    : m_device(other.m_device), m_color(other.m_color), m_depth(other.m_depth),
+      m_spriteVertex(std::move(other.m_spriteVertex)), m_spriteFragment(std::move(other.m_spriteFragment)),
+      m_modelVertex(std::move(other.m_modelVertex)), m_modelFragment(std::move(other.m_modelFragment)),
+      m_sprites(std::exchange(other.m_sprites, {})), m_models(std::exchange(other.m_models, {}))
+{
+}
+
+GpuPipelines::~GpuPipelines()
+{
+    ReleasePipelines();
+}
+
+void GpuPipelines::ReleasePipelines()
+{
+    for (SDL_GPUGraphicsPipeline* pipeline : m_sprites)
+        if (pipeline != nullptr)
+            SDL_ReleaseGPUGraphicsPipeline(m_device, pipeline);
+    for (SDL_GPUGraphicsPipeline* pipeline : m_models)
+        if (pipeline != nullptr)
+            SDL_ReleaseGPUGraphicsPipeline(m_device, pipeline);
+}
+
+Core::Expected<GpuPipelines, std::string> GpuPipelines::Create(const GpuDevice& device, SDL_GPUTextureFormat color,
+                                                               SDL_GPUTextureFormat depth)
+{
+    std::array<Core::Expected<GpuShader, std::string>, 4> shaders{
+        CreateGpuShader(device, GpuProgram::SpriteVertex), CreateGpuShader(device, GpuProgram::SpriteFragment),
+        CreateGpuShader(device, GpuProgram::ModelVertex), CreateGpuShader(device, GpuProgram::ModelFragment)};
+    for (const Core::Expected<GpuShader, std::string>& shader : shaders)
+        if (!shader.HasValue())
+            return Core::Unexpected(shader.Error());
+    GpuPipelines pipelines(device.Device(), color, depth, std::move(shaders[0]).Value(), std::move(shaders[1]).Value(),
+                           std::move(shaders[2]).Value(), std::move(shaders[3]).Value());
+    for (const BlendMode blend : {BlendMode::Alpha, BlendMode::Additive, BlendMode::Opaque})
+    {
+        const PipelineShape shape{.vertex = pipelines.m_spriteVertex.Get(),
+                                  .fragment = pipelines.m_spriteFragment.Get(),
+                                  .layout = SpriteLayout(),
+                                  .blend = SpriteBlend(blend)};
+        SDL_GPUGraphicsPipeline*& pipeline = pipelines.m_sprites[static_cast<std::size_t>(blend)];
+        pipeline = CreatePipeline(device.Device(), color, depth, shape);
+        if (pipeline == nullptr)
+            return Core::Unexpected(
+                Reason("no se pudo armar el pipeline del 2D (mezcla " + std::string(SpriteBlendName(blend)) + ")"));
+    }
+    return pipelines;
+}
+
+SDL_GPUGraphicsPipeline* GpuPipelines::Sprite(BlendMode blend) const
+{
+    return m_sprites[static_cast<std::size_t>(blend)];
+}
+
+Core::Expected<SDL_GPUGraphicsPipeline*, std::string> GpuPipelines::Model(const ModelPipelineKey& key)
+{
+    const std::size_t flags = (key.cull ? 4U : 0U) + (key.depthTest ? 2U : 0U) + (key.depthWrite ? 1U : 0U);
+    SDL_GPUGraphicsPipeline*& pipeline = m_models[static_cast<std::size_t>(key.blend) * ModelFlagCombinations + flags];
+    if (pipeline == nullptr)
+    {
+        const PipelineShape shape{.vertex = m_modelVertex.Get(),
+                                  .fragment = m_modelFragment.Get(),
+                                  .layout = ModelLayout(),
+                                  .blend = ModelBlendOf(key.blend),
+                                  .cull = key.cull,
+                                  .depthTest = key.depthTest,
+                                  .depthWrite = key.depthWrite};
+        pipeline = CreatePipeline(m_device, m_color, m_depth, shape);
+        if (pipeline == nullptr)
+            return Core::Unexpected(Reason(
+                "no se pudo armar el pipeline del 3D (mezcla " + std::string(ModelBlendName(key.blend)) + ", culling " +
+                (key.cull ? "sí" : "no") + ", prueba de profundidad " + (key.depthTest ? "sí" : "no") +
+                ", escritura de profundidad " + (key.depthWrite ? "sí" : "no") + ")"));
+    }
+    return pipeline;
+}
+
+std::size_t GpuPipelines::ModelPipelinesBuilt() const
+{
+    return static_cast<std::size_t>(
+        std::ranges::count_if(m_models, [](const SDL_GPUGraphicsPipeline* pipeline) { return pipeline != nullptr; }));
+}
+} // namespace Client::Render::Gpu

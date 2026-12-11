@@ -12,6 +12,7 @@
 #include "Data/Textures/Texture.h"
 #include "Data/Textures/TextureSet.h"
 #include "Platform/Sdl/GlLoader.h"
+#include "Render/Frame/FrameCounts.h"
 #include "Render/Gl/GlFramebuffer.h"
 #include "Render/CanvasTransform.h"
 #include "Render/Gl/TextureTable.h"
@@ -29,6 +30,7 @@
 #include "support/FakeGlyphRasterizer.h"
 #include "support/GlDrawTest.h"
 #include "support/RecordingSink.h"
+#include "support/TestSquares.h"
 
 #include <gtest/gtest.h>
 
@@ -246,7 +248,7 @@ TEST_F(GlFrameTargetTest, CountsWhatTheFramesSentToGl)
     m_target->BeginFrame(std::chrono::milliseconds{80});
     m_target->Present();
 
-    const Client::Render::Gl::GlFrameCounts counts = m_target->TakeCounts();
+    const Client::Render::Frame::FrameCounts counts = m_target->TakeCounts();
 
     EXPECT_EQ(counts.frames, 2U);
     EXPECT_EQ(counts.modelFlushes, 1U);
@@ -279,7 +281,7 @@ TEST_F(GlFrameTargetTest, TimesTheGpuWithoutWaiting)
         m_target->Present();
     }
 
-    const Client::Render::Gl::GlFrameCounts counts = m_target->TakeCounts();
+    const Client::Render::Frame::FrameCounts counts = m_target->TakeCounts();
 
     EXPECT_GE(counts.gpuTimedFrames, 1U);
     EXPECT_LE(counts.gpuTimedFrames, static_cast<std::uint64_t>(FramesBeforeFinish + FramesAfterFinish));

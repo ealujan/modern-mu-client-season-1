@@ -49,6 +49,15 @@ TEST_F(FrameDigestTest, DrawFollowsTheRecordedVertices)
     EXPECT_NE(DigestOf(OneQuadAt(1.0f), {}, 0, *m_world).draw, DigestOf(OneQuadAt(2.0f), {}, 0, *m_world).draw);
 }
 
+// The render scale's mark is not drawn: a frame digests the same with or without it.
+TEST_F(FrameDigestTest, TheMarkLeavesTheDigestAlone)
+{
+    RecordedFrame marked = OneQuadAt(1.0f);
+    marked.sceneEnd = 1;
+
+    EXPECT_EQ(DigestOf(marked, {}, 0, *m_world), DigestOf(OneQuadAt(1.0f), {}, 0, *m_world));
+}
+
 TEST_F(FrameDigestTest, SentIsTheFnv1aOfTheBytes)
 {
     const std::vector<std::byte> sent{std::byte{0xc1}, std::byte{0x04}, std::byte{0xf4}, std::byte{0x02}};

@@ -7,6 +7,8 @@
 #include "FrontEnd/ServerAddress.h"
 #include "Platform/DisplayMode.h"
 #include "Platform/VSyncMode.h"
+#include "Render/RenderScale.h"
+#include "Render/RendererChoice.h"
 #include "Ui/BarDragons.h"
 #include "Core/Expected.h"
 
@@ -29,8 +31,12 @@
 //   Height = 480
 //   DisplayMode = windowed     ; windowed, borderless (over the desktop, at its size) or fullscreen
 //   VSync = on                 ; on (the default), adaptive or off
+//   Renderer = opengl          ; opengl (the default), gpu (SDL's GPU API) or auto
+//   GpuDriver = auto           ; auto (SDL picks), vulkan, direct3d12 or metal
 //   BarDragons = auto          ; the bottom bar's dragons: auto (while the bar fills the width), shown or hidden
 //   MaxFps = 0                 ; FPS cap with VSync off: 0 (no cap), or MinFpsLimit to MaxFpsLimit
+//   RenderScale = 100          ; the share of the window the 3D is drawn at, 50 to 100 (SDL GPU only)
+//   Sharpness = 0              ; how much FSR 1 sharpens the 3D, 0 to 100 (SDL GPU only)
 //   FontFile = letra.ttf       ; the TrueType font of the text (CL5.3)
 //   BoldFontFile = negrita.ttf ; its bold; if not given, FontFile's is widened
 //   [Audio]
@@ -47,14 +53,14 @@
 //   Trigonometry = x87          ; x87 (the CPU's FSIN, FCOS and FPATAN, like the original; the default on x86 and x64)
 //                               ; or model (the exact ones of ADR 0014: slower, the same bits on every CPU)
 //
-// Sections, keys and the DisplayMode, VSync, BarDragons, Trigonometry and CrashReports values are case-insensitive. A
-// `;` at the start of a line, or after a space, starts a comment; `#` is not a comment, and a line that starts with `#`
-// is an error. The UTF-8 BOM and the Windows line end are accepted. A pair of double quotes around a path or the host
-// is stripped (what Explorer's "Copy as path" gives); a lone quote stays part of the value. Errors, naming their line:
-// a line that is neither `[Section]` nor `Key = value`, a section or key that does not exist, a repeated key or one
-// without a value, a value that cannot be read, a \r without \n, a path with control characters or that is not UTF-8, a
-// host that is not visible ASCII (ParseHost), and a saved account that is not UTF-8, has control characters or passes
-// FrontEnd::MaxCredentialBytes in the code page.
+// Sections, keys and the DisplayMode, VSync, Renderer, GpuDriver, BarDragons, Trigonometry and CrashReports values are
+// case-insensitive. A `;` at the start of a line, or after a space, starts a comment; `#` is not a comment, and a line
+// that starts with `#` is an error. The UTF-8 BOM and the Windows line end are accepted. A pair of double quotes around
+// a path or the host is stripped (what Explorer's "Copy as path" gives); a lone quote stays part of the value. Errors,
+// naming their line: a line that is neither `[Section]` nor `Key = value`, a section or key that does not exist, a
+// repeated key or one without a value, a value that cannot be read, a \r without \n, a path with control characters or
+// that is not UTF-8, a host that is not visible ASCII (ParseHost), and a saved account that is not UTF-8, has control
+// characters or passes FrontEnd::MaxCredentialBytes in the code page.
 //
 // The parser is our own, not inih (CODING_RULES §10; step 1 of CL3.4 in the CL3 plan). The vcpkg port (inih 62)
 // builds with its meson defaults. What rules it out: the line length is fixed at build time (max_line_length = 200)
@@ -87,11 +93,20 @@ struct ClientConfig
     Platform::DisplayMode displayMode = Platform::DisplayMode::Windowed;
     // [Video] VSync. Empty: Resolve turns it on (step 4).
     std::optional<Platform::VSyncMode> vsync;
+    // [Video] Renderer and GpuDriver. Until the GPU backend draws (PlanTheRenderer), gpu and auto run OpenGL.
+    Render::RendererKind renderer = Render::RendererKind::OpenGl;
+    Render::GpuDriver gpuDriver = Render::GpuDriver::Auto;
     // [Video] BarDragons (ADR 0031): the game starts with it and the Options' row changes it until the client closes.
     Ui::BarDragons barDragons = Ui::BarDragons::Auto;
     // [Video] MaxFps, 0 or MinFpsLimit to MaxFpsLimit: the FPS cap (MuMain's FpsCap), used only with
     // VSync off (EffectiveMaxFps). 0 means no cap, like MuMain.
     int maxFps = 0;
+    // [Video] RenderScale, MinRenderScalePercent to MaxRenderScalePercent: the share of the window the 3D scene is
+    // drawn at before it is stretched (MuMain's RenderScale). Only SDL GPU uses it.
+    int renderScale = Render::MaxRenderScalePercent;
+    // [Video] Sharpness, MinSharpnessPercent to MaxSharpnessPercent: how much FSR 1's RCAS sharpens the 3D scene
+    // (MuMain's Sharpness); 0 leaves it as drawn. Only SDL GPU uses it.
+    int sharpness = Render::MinSharpnessPercent;
     // [Video] FontFile and BoldFontFile: the TrueType fonts of the text (question 8 of the CL5 plan). Empty: not given.
     // Without BoldFontFile, the bold is FontFile's widened.
     std::optional<std::filesystem::path> fontFile;
@@ -123,7 +138,7 @@ Core::Expected<ClientConfig, ConfigError> ParseConfig(std::string_view text);
 //   2. ParseConfig: an error names the file and the line. A relative path in the config (the data folder, the log
 //      and the fonts) is taken from exeFolder, not from the current folder;
 //   3. the command line overrides the config (/u /p, --data, --resolution, --display-mode, --vsync,
-//      --max-fps, --trigonometry); x87 in a build without it is an error;
+//      --renderer, --max-fps, --trigonometry); x87 in a build without it is an error;
 //   4. without VSync it stays on. --auto-login without a host (HasServerHost) is an error too (CL5.5);
 //   5. the data folder, only if given, must exist.
 // Without --auto-login, an empty host is not an error here: Main goes on without network.
