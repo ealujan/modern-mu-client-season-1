@@ -418,7 +418,7 @@ const ModelBatch& GpuFrameTarget::ModelsToDraw()
     return m_expandedModels;
 }
 
-// A bone's three palette rows take the bytes of its Math::BoneTransform (GpuFrameQueue.cpp).
+// A bone's three palette rows take the bytes of its Math::BoneTransform (Render/Skin/PaletteRows.h).
 Core::Expected<void, std::string> GpuFrameTarget::PrepareSkinning()
 {
     if (auto made = MakeSkinnedPipelines(); !made.HasValue())
