@@ -153,6 +153,8 @@ constexpr float CharacterLight = 0.4f;
 constexpr std::int32_t SelectionSceneId = 4;
 constexpr float HeroLight = 0.5f;
 constexpr float ChosenExtraLight = 1.0f;
+// --auto-enter waits this many steps after the list arrives (the spike's 120, two seconds at 60 steps per second).
+constexpr int AutoEnterWaitSteps = 120;
 
 // The texts 0x622c70 looks for in a new one's name.
 constexpr std::size_t OperationText = Tables::Texts::OperationText;
@@ -1005,6 +1007,22 @@ StageResult CharacterSelectScene::TakeTheReplies(StepFrame& /*step*/)
     return FrameFlow::Next;
 }
 
+// --auto-enter (MuRet only, for the crowd scene's measurement): once the list has been in the selection for
+// AutoEnterWaitSteps steps, choose the first character and enter, once. The wait lets the scene draw before the entry.
+bool CharacterSelectScene::AutoEnter()
+{
+    if (!m_context.autoEnter || m_autoEntered || m_session == nullptr || m_characters.empty() ||
+        ++m_autoEnterSteps <= AutoEnterWaitSteps)
+    {
+        return false;
+    }
+    m_autoEntered = true;
+    m_context.log.Info("--auto-enter: entra con el primer personaje");
+    Choose(m_characters.front().slot);
+    TryToEnter();
+    return true;
+}
+
 // 0x634341: Enter (0x8001) with the notice, the create one, the Esc one and the options closed: TryToEnter. If Enter
 // was not pressed, Esc with the same ones closed: sound 0x19 (0x41ed10, from CL10) and the Esc one (0x6344ce). A
 // pressed Enter does not let Esc be read, even if it does not enter. The original loses a short press between two
@@ -1012,6 +1030,10 @@ StageResult CharacterSelectScene::TakeTheReplies(StepFrame& /*step*/)
 StageResult CharacterSelectScene::EnterOrEscape(StepFrame& step)
 {
     const bool modal = m_notice.IsOpen() || m_create.IsOpen() || m_escape.IsOpen() || m_options.IsOpen();
+    if (!modal && AutoEnter())
+    {
+        return FrameFlow::Next;
+    }
     if (step.input.TakePress(Input::Key::Enter))
     {
         if (!modal)

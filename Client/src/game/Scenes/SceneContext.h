@@ -91,6 +91,8 @@ struct SceneContext
     // 0x57630a0: the saved account WinMain's options reader leaves (the registry's ID, 0x4b928c) and the login's build
     // writes in its EDIT (0x6415c0), in the bytes of the code page. MuRet's comes from the config. Empty: none.
     std::string savedAccount{};
+    // --auto-enter: the selection enters with its first character once it has the list, without clicks.
+    bool autoEnter = false;
     // --stats: where the stages of the scenes' tables add their time (FrameScript.h). nullptr: not timed.
     StageProfile* stageProfile = nullptr;
 };

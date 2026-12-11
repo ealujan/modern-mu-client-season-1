@@ -285,6 +285,13 @@ add_custom_command(TARGET Main POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_if_different ${MU_CRASHPAD_HANDLER_FILES} "$<TARGET_FILE_DIR:Main>"
     VERBATIM)
 
+# The crowd scene's server (tools/crowd/README.md): Lorencia with 150 monsters around the hero, to measure frame costs.
+# POSIX sockets: Linux only.
+option(MURET_CROWD_SERVER "Build CrowdServer, the crowd scene's fake ConnectServer and GameServer (Linux)" OFF)
+if(MURET_CROWD_SERVER)
+    add_subdirectory(tools/crowd)
+endif()
+
 if(MU_BUILD_TESTS)
     add_subdirectory(tests)
 

@@ -66,6 +66,8 @@ void AddOptions(CLI::App& app, OptionTexts& texts)
     AddFlag(app, OptionNames::AutoLogin, texts.autoLogin,
             "Pick the first server and log in with MU_CLIENT_ACCOUNT and MU_CLIENT_PASSWORD, without the UI "
             "(needs a server)");
+    AddFlag(app, OptionNames::AutoEnter, texts.autoEnter,
+            "Enter the world with the first character once the selection has its list, without clicks");
     AddValue(app, OptionNames::Config, texts.configPath, "PATH", "Read this config instead of muret-client.ini");
     AddValue(app, OptionNames::Data, texts.dataPath, "PATH",
              "The original client's data folder, instead of [Data] Path");
