@@ -70,7 +70,12 @@
     X(PFNGLGETQUERYOBJECTIVPROC, getQueryObjectiv, "glGetQueryObjectiv")                                               \
     X(PFNGLGETQUERYOBJECTUI64VPROC, getQueryObjectui64v, "glGetQueryObjectui64v")                                      \
     X(PFNGLFRONTFACEPROC, frontFace, "glFrontFace")                                                                    \
-    X(PFNGLPROVOKINGVERTEXPROC, provokingVertex, "glProvokingVertex")
+    X(PFNGLPROVOKINGVERTEXPROC, provokingVertex, "glProvokingVertex")                                                  \
+    X(PFNGLACTIVETEXTUREPROC, activeTexture, "glActiveTexture")                                                        \
+    X(PFNGLTEXBUFFERPROC, texBuffer, "glTexBuffer")                                                                    \
+    X(PFNGLUNIFORM1UIPROC, uniform1ui, "glUniform1ui")                                                                 \
+    X(PFNGLUNIFORM2FPROC, uniform2f, "glUniform2f")                                                                    \
+    X(PFNGLUNIFORM4FPROC, uniform4f, "glUniform4f")
 
 // The ones LoadGlFunctions needs, in request order.
 #define MU_GL_FUNCTIONS(X) MU_GL_QUERY_FUNCTIONS(X) MU_GL_RENDER_FUNCTIONS(X)
