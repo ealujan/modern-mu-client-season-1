@@ -1,0 +1,9 @@
+# The tests of render_parity/: OpenGL and SDL GPU draw the same frames (support/ParityPictures.h). Each opens a window
+# with OpenGL and another without graphics for SDL GPU's device: on CI, Mesa's llvmpipe and lavapipe. A side that cannot
+# open skips the test, except with MU_CLIENT_REQUIRE_GL=1 or MU_CLIENT_REQUIRE_GPU=1, which make it fail: the Xvfb step
+# of CI that runs `ctest -L '^gpu$'` sets both. They carry the label gpu and 120 s each: a test opens both devices.
+mu_add_module_tests(LINK_LIBS ParityTestSupport OpenGL Gpu Platform SDL3::SDL3 LABEL gpu TIMEOUT 120)
+# test_run_parity plays the behavior golden's scenes (support/ScriptedClientRun.h) through App::GameClient, so it
+# reaches the app and mu_add_test links it with ClientLib and Game too; it reads the scenes from their folder.
+cmake_path(SET mu_characterization_dir NORMALIZE "${CMAKE_CURRENT_SOURCE_DIR}/../characterization")
+target_compile_definitions(test_run_parity PRIVATE MU_CHARACTERIZATION_DIR="${mu_characterization_dir}")

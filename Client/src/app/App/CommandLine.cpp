@@ -4,6 +4,7 @@
 #include "App/CommandLineValues.h"
 #include "App/FrameRateMeter.h"
 #include "Kernel/LoopTiming.h"
+#include "Render/RenderScale.h"
 #include "Core/Expected.h"
 
 #include <CLI/App.hpp>
@@ -75,9 +76,18 @@ void AddOptions(CLI::App& app, OptionTexts& texts)
     AddValue(app, OptionNames::DisplayMode, texts.displayMode, "MODE",
              "windowed, borderless (over the desktop, at its size) or fullscreen");
     AddValue(app, OptionNames::VSync, texts.vsync, "MODE", "on (the default), adaptive or off");
+    AddValue(app, OptionNames::Renderer, texts.renderer, "MODE",
+             "opengl (the default), gpu (SDL's GPU API) or auto, instead of [Video] Renderer");
     AddValue(app, OptionNames::MaxFps, texts.maxFps, "N",
              std::format("The FPS cap with VSync off: 0 (none) or {} to {}", Client::Kernel::MinFpsLimit,
                          Client::Kernel::MaxFpsLimit));
+    AddValue(app, OptionNames::RenderScale, texts.renderScale, "N",
+             std::format("The share of the window the 3D is drawn at, {} to {} (SDL GPU), instead of [Video] "
+                         "RenderScale",
+                         Client::Render::MinRenderScalePercent, Client::Render::MaxRenderScalePercent));
+    AddValue(app, OptionNames::Sharpness, texts.sharpness, "N",
+             std::format("How much FSR 1 sharpens the 3D, {} to {} (SDL GPU), instead of [Video] Sharpness",
+                         Client::Render::MinSharpnessPercent, Client::Render::MaxSharpnessPercent));
     AddValue(app, OptionNames::Trigonometry, texts.trigonometry, "MODE",
              "x87 (the CPU's FSIN, FCOS and FPATAN, the default on x86 and x64) or model (the exact ones, the same on "
              "every CPU), instead of [Math] Trigonometry");

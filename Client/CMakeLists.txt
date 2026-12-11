@@ -1,9 +1,9 @@
 # Client: la reimplementación del main.exe de MU Online 1.02.
 #
-# The engine (src/engine/) builds as four libraries, cut by what the code sees (ADR 0028): Engine sees neither SDL
-# nor OpenGL, Platform sees SDL (Platform/Sdl/), OpenGL sees OpenGL (Render/Gl/) and Audio sees SDL3_mixer
-# (Audio/Sdl/). Game is the game (src/game/), the fifth library, ClientLib is the app, static until AR5, and Main is
-# the executable (main.exe).
+# The engine (src/engine/) builds as five libraries, cut by what the code sees (ADR 0028, 0034): Engine sees neither
+# SDL nor OpenGL, Platform sees SDL (Platform/Sdl/), OpenGL sees OpenGL (Render/Gl/), Gpu sees SDL's GPU API
+# (Render/Gpu/) and Audio sees SDL3_mixer (Audio/Sdl/). Game is the game (src/game/), the sixth library, ClientLib is
+# the app, static until AR5, and Main is the executable (main.exe).
 # The tests are in tests/, one executable per file as in sven-n/MuMain (tests/CMakeLists.txt).
 
 find_package(SDL3 CONFIG REQUIRED)
@@ -51,7 +51,7 @@ mu_add_std_pch()
 # Los fuentes se juntan solos, como en MuMain: un .cpp nuevo entra al reconfigurar (CONFIGURE_DEPENDS lo mira en
 # cada build). Each folder of a backend is its library's, and the rest of src/engine/ is Engine's.
 set(engine_dir "${CMAKE_CURRENT_SOURCE_DIR}/src/engine")
-set(backend_folders "/src/engine/(Platform/Sdl|Audio/Sdl|Render/Gl)/")
+set(backend_folders "/src/engine/(Platform/Sdl|Audio/Sdl|Render/Gl|Render/Gpu)/")
 file(GLOB_RECURSE engine_sources CONFIGURE_DEPENDS "${engine_dir}/*.cpp")
 file(GLOB_RECURSE engine_headers CONFIGURE_DEPENDS "${engine_dir}/*.h")
 list(FILTER engine_sources EXCLUDE REGEX "${backend_folders}")
@@ -142,6 +142,18 @@ target_compile_definitions(Platform PUBLIC SDL_OPENGL_1_FUNCTION_TYPEDEFS)
 file(GLOB_RECURSE opengl_sources CONFIGURE_DEPENDS "${engine_dir}/Render/Gl/*.cpp")
 file(GLOB_RECURSE opengl_headers CONFIGURE_DEPENDS "${engine_dir}/Render/Gl/*.h")
 mu_add_library(OpenGL SOURCES ${opengl_sources} HEADERS ${opengl_headers} LINK Engine Platform)
+
+# Gpu: SDL's GPU API, the GPU backend of Render (ADR 0034). It sees SDL3 for the GPU API only; the window's SDL_Window*
+# comes from its caller, so it links neither Platform nor OpenGL. Its tests are in tests/render_gpu/.
+file(GLOB_RECURSE gpu_sources CONFIGURE_DEPENDS "${engine_dir}/Render/Gpu/*.cpp")
+file(GLOB_RECURSE gpu_headers CONFIGURE_DEPENDS "${engine_dir}/Render/Gpu/*.h")
+# The generated blobs are not an interface: only GpuShaders.cpp includes them, and they would not compile as a header set.
+list(FILTER gpu_headers EXCLUDE REGEX "/GpuShaderBlobs\\.h$")
+mu_add_library(Gpu SOURCES ${gpu_sources} HEADERS ${gpu_headers} LINK Engine SDL3::Headers)
+target_link_libraries(Gpu PRIVATE SDL3::SDL3)
+if(MURET_COMPILE_SHADERS)
+    mu_add_gpu_shader_targets(SCRIPT "${CMAKE_CURRENT_SOURCE_DIR}/tools/shaders/compile_gpu_shaders.py")
+endif()
 
 # Audio: the SDL3_mixer backend of the sound's contracts, which stay in Engine. It opens SDL's audio itself and
 # does not need the window.
@@ -255,7 +267,7 @@ add_executable(Main
 )
 # main.exe, as the original's (ADR 0028).
 set_target_properties(Main PROPERTIES OUTPUT_NAME main)
-target_link_libraries(Main PRIVATE ClientLib CrashReports Game OpenGL Platform Audio Engine SDL3::SDL3)
+target_link_libraries(Main PRIVATE ClientLib CrashReports Game OpenGL Gpu Platform Audio Engine SDL3::SDL3)
 if(MU_XOR_REMAP)
     target_link_libraries(Main PRIVATE XorRemap)
 endif()

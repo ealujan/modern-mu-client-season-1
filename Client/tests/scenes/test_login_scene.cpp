@@ -401,6 +401,21 @@ TEST(LoginSceneTest, DrawsInTheOrderOfTheOriginal)
     }
 }
 
+// The render scale's mark: the backgrounds, the end of the 2D, the world pass and the sands are the scene; the texts
+// are the interface.
+TEST(LoginSceneTest, TheLoginMarksTheSceneAfterTheSands)
+{
+    Harness tested;
+    ASSERT_TRUE(tested.Make().Enter().HasValue());
+
+    const std::vector<FrameEvent> events = tested.Frame();
+
+    ASSERT_EQ(events.size(), 9u);
+    EXPECT_EQ(tested.target.frames.back().sceneEnd, std::optional<std::size_t>{6});
+    EXPECT_EQ(events[5].texture, TextureSlot{0x5c3});
+    EXPECT_EQ(events[6].kind, Kind::Text);
+}
+
 // 0x635560: the last thing in the frame, after the UI, is the game cursor (0x5ac2d0) at the WndProc's mouse, with
 // normal blending and in white even though the texts left additive; with the button down, the CursorPush. Without
 // the mouse in the context (the other tests), there is no cursor.

@@ -38,7 +38,8 @@
         {
           "name": "wayland",
           "platform": "linux"
-        }
+        },
+        "vulkan"
       ]
     }
   ],
@@ -52,6 +53,15 @@
           "features": [
             "on-demand"
           ]
+        }
+      ]
+    },
+    "shader-tools": {
+      "description": "DXC, to recompile the GPU shaders (MURET_COMPILE_SHADERS)",
+      "dependencies": [
+        {
+          "name": "directx-dxc",
+          "host": true
         }
       ]
     },

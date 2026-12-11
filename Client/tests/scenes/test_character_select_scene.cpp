@@ -746,6 +746,19 @@ TEST(CharacterSelectSceneTest, DrawsInTheOrderOfTheOriginal)
     ExpectTheBar(events, 5);
 }
 
+// The render scale's mark: the backgrounds and the world pass are the scene; the bar is the interface.
+TEST(CharacterSelectSceneTest, TheSelectionMarksTheSceneAfterItsWorld)
+{
+    Harness tested;
+    ASSERT_NO_FATAL_FAILURE(tested.ReachTheChoice());
+
+    const std::vector<FrameEvent> events = tested.Frame();
+
+    ASSERT_GT(events.size(), 5u);
+    EXPECT_EQ(tested.target.frames.back().sceneEnd, std::optional<std::size_t>{5});
+    EXPECT_EQ(events[4].kind, Kind::Models);
+}
+
 // 0x634980: after the UI (0x65fe00), the game cursor at the WndProc's mouse, with the normal blend and in white.
 // Before the list, 0x634680 leaves before getting there: no cursor.
 TEST(CharacterSelectSceneTest, DrawsTheGameCursorAfterTheUi)

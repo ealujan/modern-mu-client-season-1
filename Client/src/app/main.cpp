@@ -1,3 +1,4 @@
+#include "App/Config.h"
 #include "App/LogOutputs.h"
 #include "App/SceneStartup.h"
 #include "App/Startup.h"
@@ -8,14 +9,17 @@
 #include "FrontEnd/Credentials.h"
 #include "Main/FontSearch.h"
 #include "Main/HostDevices.h"
+#include "Main/RenderBackends.h"
 #include "Main/SceneRuns.h"
 #include "Main/Window.h"
 #include "Network/SocketApi.h"
 #include "Platform/Sdl/BasePath.h"
 #include "Platform/Sdl/SdlClock.h"
+#include "Platform/Sdl/Window.h"
+#include "Render/IRenderBackend.h"
 
-#include <cstdio>
 #include <cstddef>
+#include <cstdio>
 #include <cstdlib>
 #include <memory>
 #include <optional>
@@ -87,17 +91,20 @@ int main(int argc, char* argv[])
     {
         return EXIT_FAILURE;
     }
-    // 0x4b90a0, 0x4b8ff0, 0x4b8e10: the options, the video mode, the window and its GL context.
-    const std::unique_ptr<Client::Main::GameWindow> window = Client::Main::GameWindow::Open(startup->config, log);
-    if (!window)
+    // 0x4b90a0, 0x4b8ff0, 0x4b8e10: the options, the video mode, the window and its backend (the graphics API behind
+    // it). The backend closes before the window.
+    Platform::Sdl::SdlClock clock;
+    const std::optional<Client::Main::Graphics> graphics = Client::Main::OpenGraphics(startup->config, clock, log);
+    if (!graphics)
     {
         return EXIT_FAILURE;
     }
+    Platform::Sdl::Window& window = graphics->window->Window();
+    Client::Render::IRenderBackend& backend = *graphics->backend;
     // The loop and its frame (0x63945d, 0x637700): the game with a data folder, the CL3.2 test scene without it.
-    Platform::Sdl::SdlClock clock;
     if (scenes)
     {
-        return Client::Main::RunScenes(*startup, *scenes, window->Window(), clock, log, crashReports.get());
+        return Client::Main::RunScenes(*startup, *scenes, window, backend, clock, log, crashReports.get());
     }
-    return Client::Main::RunTheTestScene(*startup, window->Window(), clock, log);
+    return Client::Main::RunTheTestScene(*startup, window, backend, clock, log);
 }

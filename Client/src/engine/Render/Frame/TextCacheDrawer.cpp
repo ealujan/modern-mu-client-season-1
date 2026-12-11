@@ -3,6 +3,7 @@
 #include "Core/Expected.h"
 #include "Core/Log.h"
 #include "Render/CanvasTransform.h"
+#include "Render/ScreenLayout.h"
 #include "Render/SpriteBatch.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/IGlyphRasterizer.h"
@@ -68,6 +69,11 @@ Render::Text::TextExtent TextCacheDrawer::Measure(Render::Text::FontKind font, s
     if (growth == 1.0f)
         return extent;
     return {.width = Shrunk(extent.width, growth), .height = Shrunk(extent.height, growth)};
+}
+
+float TextCacheDrawer::LetterGrowth(Render::Text::FontKind font) const
+{
+    return Render::Text::LetterGrowth(font, Render::ScreenLayout::For(m_batch.PixelScreen()));
 }
 
 void TextCacheDrawer::Draw(int x, int y, std::string_view text, const Render::Text::TextStyle& style)

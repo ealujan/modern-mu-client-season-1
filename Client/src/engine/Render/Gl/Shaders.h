@@ -7,6 +7,12 @@
 // like glAlphaFunc(GL_GREATER, 0.25) (06 § Cámara). Blending is glBlendFunc's, in GlSpriteRenderer.
 namespace Client::Render::Gl
 {
+// Vulkan's clip space, which both vertex shaders write when compiled with this define: where the context
+// UsesVulkanConventions (GlConventions.h), which inserts it after the #version line. y is negated, which
+// glClipControl's GL_UPPER_LEFT turns back to the same pixels, and the depth moves from GL's -w..w to 0..w, as SDL
+// GPU's shaders move it (Render/Gpu/Shaders), so that both round it the same.
+inline constexpr std::string_view VulkanClipSpaceDefine = "MU_VULKAN_CLIP_SPACE";
+
 // SpriteVertex's attribute locations in GlRenderer's VAO.
 inline constexpr unsigned SpritePositionLocation = 0;
 inline constexpr unsigned SpriteUvLocation = 1;
@@ -30,6 +36,10 @@ void main()
     fragmentUv = uv;
     fragmentColor = color;
     gl_Position = projection * vec4(position, 0.0, 1.0);
+#ifdef MU_VULKAN_CLIP_SPACE
+    gl_Position.y = -gl_Position.y;
+    gl_Position.z = (gl_Position.z + gl_Position.w) * 0.5;
+#endif
 }
 )";
 
@@ -89,6 +99,10 @@ void main()
     fragmentUv = uv;
     fragmentColor = clamp(color, 0.0, 1.0);
     gl_Position = viewProjection * vec4(position, 1.0);
+#ifdef MU_VULKAN_CLIP_SPACE
+    gl_Position.y = -gl_Position.y;
+    gl_Position.z = (gl_Position.z + gl_Position.w) * 0.5;
+#endif
     fragmentDistance = abs(dot(eyeDepthAxis, position) + eyeDepthOffset);
 }
 )";
