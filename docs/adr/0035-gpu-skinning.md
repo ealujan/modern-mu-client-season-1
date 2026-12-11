@@ -45,16 +45,20 @@ numbers below are one CI run on a runner without a GPU; the real FPS come from E
    The cost is a released model's corners staying up to 600 frames.
 5. **The palette: 3 × `float4` a bone, row major.** Row r is `(m[0][r], m[1][r], m[2][r], m[3][r])` of the
    `Math::BoneTransform`: the rotation's row and the translation's r. SDL GPU reads the frame's rows from one storage
-   buffer (`StructuredBuffer<float4>`, grown like the vertex ring); OpenGL from a `GL_TEXTURE_BUFFER` of `GL_RGBA32F`,
-   uploaded per flush.
+   buffer, grown like the vertex ring, as a `ByteAddressBuffer` (row r is `asfloat(Load4(r * 16))`): SDL's Direct3D 12
+   backend views every storage buffer as raw bytes, and Vulkan reads the same bits. OpenGL reads them from a
+   `GL_TEXTURE_BUFFER` of `GL_RGBA32F`, uploaded per flush.
 6. **`precise` on both shaders.** Every operation of the skin, the light and the UV shift is `precise` in HLSL (the
    SPIR-V marks each NoContraction); GLSL 3.30 has no `precise`, so OpenGL's shader uses it where the context has
    `GL_ARB_gpu_shader5` (`MU_PRECISE`). On Mesa it changes nothing (parity is 0 px without it); it is there for drivers
    that fuse a multiply and an add, which would move a vertex off the CPU's bits.
-7. **The whole flush falls back to the CPU.** When a flush's palettes do not fit or a mesh's upload fails, every skinned
-   draw of that flush is expanded on the CPU (`ExpandSkinnedDraws`, today's functions, bit for bit) and drawn as
-   triangles, with one warning per target. A skinned draw is never drawn in part. The tests' frame target, the digests
-   and the drawing goldens expand the same way, so no golden changed.
+7. **The whole flush falls back to the CPU.** When a flush's palettes do not fit, a mesh's upload fails or, on SDL GPU,
+   a skinned pipeline cannot be made (it is made when the flush is prepared, not at Present), every skinned draw of that
+   flush is expanded on the CPU (`ExpandSkinnedDraws`, today's functions, bit for bit) and drawn as triangles, with one
+   warning per target. A skinned shader or program that cannot be made turns skinning off, not the backend: the
+   backend starts, says so once, and expands every flush. A skinned draw is never drawn in part; what fails after the
+   flush on SDL GPU (mapping the palettes' transfer buffer at Present) loses the frame, as a vertex arena's failure
+   does. The tests' frame target, the digests and the drawing goldens expand the same way, so no golden changed.
 8. **SDL GPU stages new corners through one transfer buffer per flush** (ruling R7), not through the vertex ring's three
    slots: a mesh goes up once, so a ring does not help, and the failure is known when the flush is prepared, where the
    whole-flush fallback can still take it.
