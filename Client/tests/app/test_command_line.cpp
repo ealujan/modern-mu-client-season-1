@@ -5,6 +5,7 @@
 #include "Platform/DisplayMode.h"
 #include "Platform/Resolution.h"
 #include "Platform/VSyncMode.h"
+#include "Render/RendererChoice.h"
 #include "Core/PathText.h"
 #include "support/CommandLineTesting.h"
 
@@ -26,6 +27,7 @@ using Client::FrontEnd::ServerAddress;
 using Client::Platform::DisplayMode;
 using Client::Platform::Resolution;
 using Client::Platform::VSyncMode;
+using Client::Render::RendererKind;
 using Client::Tests::Contains;
 using Client::Tests::ExitOf;
 using Client::Tests::Parsed;
@@ -39,6 +41,7 @@ TEST(CommandLineTest, NoArgumentsSetNothing)
     EXPECT_FALSE(commandLine.resolution.has_value());
     EXPECT_FALSE(commandLine.displayMode.has_value());
     EXPECT_FALSE(commandLine.vsync.has_value());
+    EXPECT_FALSE(commandLine.renderer.has_value());
     EXPECT_FALSE(commandLine.maxFps.has_value());
     EXPECT_FALSE(commandLine.stats);
     EXPECT_FALSE(commandLine.autoLogin);
@@ -93,6 +96,17 @@ TEST(CommandLineTest, DisplayModeRejectsAnotherWord)
 {
     EXPECT_EQ(UsageErrorLine({"--display-mode", "window"}),
               "Main: --display-mode needs windowed, borderless or fullscreen, not \"window\"");
+}
+
+TEST(CommandLineTest, ReadsTheRenderer)
+{
+    EXPECT_EQ(Parsed({"--renderer", "auto"}).renderer, RendererKind::Auto);
+    EXPECT_EQ(Parsed({"--renderer=GPU"}).renderer, RendererKind::Gpu);
+}
+
+TEST(CommandLineTest, RendererRejectsAnotherWord)
+{
+    EXPECT_EQ(UsageErrorLine({"--renderer", "vulkan"}), "Main: --renderer needs opengl, gpu or auto, not \"vulkan\"");
 }
 
 // ADR 0032: the client always runs at 60 FPS, so the option is gone.

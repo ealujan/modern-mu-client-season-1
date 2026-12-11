@@ -9,6 +9,7 @@
 #include "Platform/DisplayMode.h"
 #include "Platform/Resolution.h"
 #include "Platform/VSyncMode.h"
+#include "Render/RendererChoice.h"
 #include "Ui/BarDragons.h"
 
 #include "support/AppPrinters.h"
@@ -44,6 +45,8 @@ using Client::Kernel::MaxFpsLimit;
 using Client::Kernel::MinFpsLimit;
 using Client::Platform::DisplayMode;
 using Client::Platform::VSyncMode;
+using Client::Render::GpuDriver;
+using Client::Render::RendererKind;
 
 ConfigError ErrorOf(std::string_view text)
 {
@@ -203,6 +206,35 @@ TEST(ConfigTest, ReadsDisplayMode)
     const ConfigError error = ErrorOf("[Video]\nDisplayMode = x\n");
     EXPECT_EQ(error.line, 2u);
     EXPECT_EQ(error.message, "[Video] DisplayMode: tiene que ser windowed, borderless o fullscreen");
+}
+
+TEST(ConfigTest, ReadsTheRendererAndDriver)
+{
+    const auto config = ParseConfig("[Video]\nRenderer = GPU\nGpuDriver = Direct3D12\n");
+
+    ASSERT_TRUE(config.HasValue());
+    EXPECT_EQ(config.Value().renderer, RendererKind::Gpu);
+    EXPECT_EQ(config.Value().gpuDriver, GpuDriver::Direct3D12);
+}
+
+TEST(ConfigTest, DefaultsToOpenGl)
+{
+    const auto config = ParseConfig("");
+
+    ASSERT_TRUE(config.HasValue());
+    EXPECT_EQ(config.Value().renderer, RendererKind::OpenGl);
+    EXPECT_EQ(config.Value().gpuDriver, GpuDriver::Auto);
+}
+
+TEST(ConfigTest, RejectsAnUnknownRenderer)
+{
+    const ConfigError renderer = ErrorOf("[Video]\nRenderer = vulkan\n");
+    EXPECT_EQ(renderer.line, 2u);
+    EXPECT_EQ(renderer.message, "[Video] Renderer: tiene que ser opengl, gpu o auto");
+
+    const ConfigError driver = ErrorOf("[Video]\nWidth = 800\nGpuDriver = d3d12\n");
+    EXPECT_EQ(driver.line, 3u);
+    EXPECT_EQ(driver.message, "[Video] GpuDriver: tiene que ser auto, vulkan, direct3d12 o metal");
 }
 
 // ADR 0032: the client always runs at 60 FPS, so an .ini that still has the key says so, with its line, whatever the
@@ -567,6 +599,19 @@ TEST(ConfigTest, TrigonometryOverridesTheConfig)
 
     ASSERT_TRUE(config.HasValue()) << config.Error();
     EXPECT_EQ(config.Value().trigonometry, Client::Math::TrigonometrySource::Model);
+}
+
+TEST(ConfigTest, RendererOverridesTheConfig)
+{
+    const TempFolder exeFolder;
+    exeFolder.Write("[Video]\nRenderer = opengl\n");
+    CommandLine commandLine;
+    commandLine.renderer = RendererKind::Auto;
+
+    const auto config = Resolve(exeFolder.Path(), commandLine);
+
+    ASSERT_TRUE(config.HasValue()) << config.Error();
+    EXPECT_EQ(config.Value().renderer, RendererKind::Auto);
 }
 
 TEST(ConfigTest, AMissingConfigPathIsAnError)
