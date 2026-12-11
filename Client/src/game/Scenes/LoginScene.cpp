@@ -1673,7 +1673,8 @@ void LoginScene::StepTheWindow(Ui::NewUiWindow& window, Ui::NewUiTurn turn, cons
     }
     else if (&window == &m_credits)
     {
-        FollowTheCredits(m_credits.Step(input, screen, stepMs, turn));
+        turn.canvas = CreditsCanvas();
+        FollowTheCredits(m_credits.Step(input, turn.canvas->area, stepMs, turn));
     }
 }
 
@@ -1686,6 +1687,11 @@ void LoginScene::StepTheWindows(const Input::InputState& input)
 
 // The windows grow with the letters past 1,024 × 768 (ScreenLayout::Grown), as MuMain's login does.
 Render::CanvasTransform LoginScene::WindowCanvas() const
+{
+    return Render::ScreenLayout::For(m_screen).Grown(Render::Canvas::Scene);
+}
+
+Render::CanvasTransform LoginScene::CreditsCanvas() const
 {
     return Render::ScreenLayout::For(m_screen).Grown(Render::Canvas::Center);
 }
@@ -1983,7 +1989,8 @@ StageResult LoginScene::DrawTheWindows(DrawFrame& draw)
         }
         else if (window == &m_credits)
         {
-            m_credits.Draw(sprites, canvas.text, screen);
+            const Render::CanvasScope credits(sprites, CreditsCanvas());
+            m_credits.Draw(sprites, canvas.text, sprites.Screen());
         }
     }
     return FrameFlow::Next;

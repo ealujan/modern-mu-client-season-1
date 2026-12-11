@@ -70,6 +70,14 @@ frustum. bernatvadell/muonline draws its UI on a virtual 1,280 × 720 screen.
    to an area 1,024 wide nothing changes. The mouse reads the area's pixel under it (`Ui::MouseInPixels`), and the text
    drawer rasterizes at the drawn size and measures back in the area's pixels, so the letters stay as sharp as on the
    plain canvas.
+8. **The front end's windows on the scene canvas** (2026-12-11, Emanuel: Menu and Credit "como en el original,
+   llevados a los bordes"). Point 6's Center kept the login's bar and the selection's buttons inside the 4:3 middle,
+   while the original anchors them to the screen's edges. The login's and the selection's windows now lie on Scene,
+   grown as in point 7 (`Grown(Canvas::Scene)`: at 1,920 × 1,080 a 1,365 × 768 screen drawn × 1.40625): the bars
+   reach the edges, the windows that center themselves stay in the middle, and the create preview goes through Scene.
+   The credits stay on the grown Center, since their illustration scales by each side of their screen: the login
+   steps them with that canvas in their turn (`NewUiTurn::canvas`) and draws them in its scope. Up to 4:3 Scene and
+   Center are the same canvas, so nothing changes there.
 
 ## Consequences
 
@@ -83,7 +91,8 @@ frustum. bernatvadell/muonline draws its UI on a virtual 1,280 × 720 screen.
   `CullingWidth.OriginalKeepsTheWorldWidth`, `WideScreenCoverage.TheOriginalSizesHaveNoBlackSquares`,
   `WideScreenCoverage.EveryGroundHitIsInsideAt16x10And16x9And21x9`, `GameHudTest.OnAWideScreenTheBarIsWholeAndCentered`,
   `GameCursorTest.OnAWideScreenEachCanvasReadsItsArea`, the `FontSetTest.Anchored*` tests and the front end's
-  `LoginSceneSessionTest.AWideScreenAnchorsTheWindowsOnTheCenterCanvas`,
+  `LoginSceneSessionTest.AWideScreenTakesTheBarToTheEdges`,
+  `LoginSceneSessionTest.OnAWideScreenTheCreditsStayInTheMiddle`,
   `CharacterSelectSceneTest.AWideScreenAnchorsTheBarAndThePreview` and the loading screens' `AWideScreen*` tests; the
   grown canvas by `ScreenLayout.WindowsGrowWithTheLettersPast1024`, `ScreenLayout.AGrownCanvasLaysOutAt1024x768`,
   `SpriteBatchCanvas.AGrownCanvasMagnifiesItsPixels`, `WidgetTest.OnAGrownCanvasTheMouseIsAPixelOfItsArea` and

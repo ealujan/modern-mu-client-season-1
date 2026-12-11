@@ -1208,10 +1208,11 @@ void CharacterSelectScene::StepTheWindows(const Input::InputState& input)
         });
 }
 
-// The windows grow with the letters past 1,024 × 768 (ScreenLayout::Grown), as MuMain's selection does.
+// The windows grow with the letters past 1,024 × 768 (ScreenLayout::Grown), as MuMain's selection does, on the scene
+// canvas: the bar reaches the screen's edges and the windows that center themselves stay in the middle.
 Render::CanvasTransform CharacterSelectScene::WindowCanvas() const
 {
-    return Render::ScreenLayout::For(m_screen).Grown(Render::Canvas::Center);
+    return Render::ScreenLayout::For(m_screen).Grown(Render::Canvas::Scene);
 }
 
 void CharacterSelectScene::OnEscapeEvent(const FrontEnd::EscapeWindowEvent& event)

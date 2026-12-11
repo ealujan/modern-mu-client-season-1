@@ -42,6 +42,7 @@
 #include "Kernel/LoopTiming.h"
 #include "Kernel/StepTime.h"
 #include "Kernel/WorldState.h"
+#include "FrontEnd/CreditsWindow.h"
 #include "FrontEnd/EscapeWindow.h"
 #include "FrontEnd/LoginWindow.h"
 #include "Ui/MenuBar.h"
@@ -611,9 +612,11 @@ TEST(LoginSceneSessionTest, TheBarStepsWithTheList)
     EXPECT_EQ(Harness::TopV(tested.Frame(), CreditSlot), 0.5f / height);
 }
 
-// On 1,920 × 1,080 (ADR 0031): the backgrounds and the pass span the screen's width over the 4:3 rows, the windows lie
-// on the center canvas (240 to 1,680) and read the mouse there, and the Esc one darkens the whole screen.
-TEST(LoginSceneSessionTest, AWideScreenAnchorsTheWindowsOnTheCenterCanvas)
+// On 1,920 × 1,080 (ADR 0031): the backgrounds and the pass span the screen's width over the 4:3 rows, and the windows
+// lie on the scene canvas and read the mouse there: the bar's Menu and Credit reach the screen's edges, as in the
+// original, the windows that center themselves stay in the middle (240 to 1,680) and the Esc one darkens the whole
+// screen.
+TEST(LoginSceneSessionTest, AWideScreenTakesTheBarToTheEdges)
 {
     constexpr PixelSize Wide{1920, 1080};
     Harness tested;
@@ -621,9 +624,9 @@ TEST(LoginSceneSessionTest, AWideScreenAnchorsTheWindowsOnTheCenterCanvas)
     ASSERT_NO_FATAL_FAILURE(tested.ReachTheList(ServerListOf({{400, 100}})));
     const std::vector<FrameEvent> events = tested.Frame();
     const Client::Render::ScreenLayout layout = Client::Render::ScreenLayout::For(Wide);
-    // The windows grow with the letters: laid out on 1,024 × 768 and drawn 1.40625 times larger on the center canvas.
-    const Client::Render::CanvasTransform center = layout.Grown(Client::Render::Canvas::Center);
-    EXPECT_EQ(center.area, (PixelSize{1024, 768}));
+    // The windows grow with the letters: laid out on the scene's 1,365 × 768 and drawn 1.40625 times larger.
+    const Client::Render::CanvasTransform scene = layout.Grown(Client::Render::Canvas::Scene);
+    EXPECT_EQ(scene.area, (PixelSize{1365, 768}));
 
     EXPECT_EQ(XSpanOf(events, TextureSlot{0x15}).first, 0.0f);
     EXPECT_EQ(XSpanOf(events, TextureSlot{0x16}).second, 1920.0f);
@@ -631,23 +634,55 @@ TEST(LoginSceneSessionTest, AWideScreenAnchorsTheWindowsOnTheCenterCanvas)
                                            { return event.kind == Kind::Models && event.pass.has_value(); });
     ASSERT_NE(pass, events.end());
     EXPECT_EQ(pass->pass->viewport, layout.SceneViewport({0, 25, 640, 430}));
-    for (const TextureSlot slot : {GroupButtonSlot, MenuSlot, CreditSlot})
+    const auto [groupLeft, groupRight] = XSpanOf(events, GroupButtonSlot);
+    EXPECT_GE(groupLeft, 240.0f);
+    EXPECT_LE(groupRight, 1680.0f);
+    EXPECT_LT(XSpanOf(events, MenuSlot).first, 240.0f);
+    EXPECT_GT(XSpanOf(events, CreditSlot).second, 1680.0f);
+
+    const Client::Ui::MenuBarLayout bar = Client::Ui::LayoutMenuBar(scene.area);
+    const std::size_t sent = tested.socket.sent.size();
+    tested.ClickOn(OnTheScreen(bar.credit, scene));
+    EXPECT_EQ(tested.socket.sent.size(), sent + 8u);
+    tested.ClickOn(OnTheScreen(bar.menu, scene));
+    const std::vector<FrameEvent> escape = tested.Frame();
+    EXPECT_EQ(Harness::QuadsOf(escape, EscapeButtonSlot), 3u);
+    EXPECT_GE(XSpanOf(escape, EscapeButtonSlot).first, 240.0f);
+    EXPECT_LE(XSpanOf(escape, EscapeButtonSlot).second, 1680.0f);
+    EXPECT_EQ(XSpanOf(escape, std::nullopt), (std::pair<float, float>{0.0f, 1920.0f}));
+}
+
+// The credits keep the center canvas on 1,920 × 1,080, since their illustration scales by each side of their screen:
+// it and the close button lie between 240 and 1,680, and the button reads the mouse there.
+TEST(LoginSceneSessionTest, OnAWideScreenTheCreditsStayInTheMiddle)
+{
+    constexpr PixelSize Wide{1920, 1080};
+    const std::vector<std::byte> credits =
+        CreditFile({{.kind = 1, .text = "Parte"}, {.kind = 3, .text = "Alguien"}, {.kind = 0, .text = ""}});
+    Harness tested(false, nullptr, credits);
+    tested.target.SetScreen(Wide);
+    ASSERT_NO_FATAL_FAILURE(tested.ReachTheList(ServerList({400})));
+    const Client::Render::ScreenLayout layout = Client::Render::ScreenLayout::For(Wide);
+    const Client::Render::CanvasTransform scene = layout.Grown(Client::Render::Canvas::Scene);
+    const Client::Render::CanvasTransform center = layout.Grown(Client::Render::Canvas::Center);
+    const std::size_t sent = tested.socket.sent.size();
+
+    // The windows lie on the screen of the last frame.
+    static_cast<void>(tested.Frame());
+    tested.ClickOn(OnTheScreen(Client::Ui::LayoutMenuBar(scene.area).credit, scene));
+    ASSERT_EQ(tested.socket.sent.size(), sent + 4u);
+    const std::vector<FrameEvent> frame = tested.Frame();
+    for (const TextureSlot slot : {IllustrationSlot, CreditsCloseSlot})
     {
         SCOPED_TRACE(slot.value);
-        const auto [left, right] = XSpanOf(events, slot);
+        const auto [left, right] = XSpanOf(frame, slot);
         EXPECT_GE(left, 240.0f);
         EXPECT_LE(right, 1680.0f);
     }
 
-    const Client::Ui::MenuBarLayout bar = Client::Ui::LayoutMenuBar(center.area);
-    const std::size_t sent = tested.socket.sent.size();
-    tested.ClickOn(OnTheScreen(bar.credit, center));
+    tested.ClickOn(OnTheScreen(Client::FrontEnd::LayoutCredits(center.area).close, center));
     EXPECT_EQ(tested.socket.sent.size(), sent + 8u);
-    tested.ClickOn(OnTheScreen(bar.menu, center));
-    const std::vector<FrameEvent> escape = tested.Frame();
-    EXPECT_EQ(Harness::QuadsOf(escape, EscapeButtonSlot), 3u);
-    EXPECT_GE(XSpanOf(escape, EscapeButtonSlot).first, 240.0f);
-    EXPECT_EQ(XSpanOf(escape, std::nullopt), (std::pair<float, float>{0.0f, 1920.0f}));
+    EXPECT_EQ(Harness::QuadsOf(tested.Frame(), CreditsCloseSlot), 0u);
 }
 
 // And with the account (Q-C84): the account is on top, but the mouse belongs to the first from the top that has it
