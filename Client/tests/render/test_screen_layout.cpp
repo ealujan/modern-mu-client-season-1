@@ -144,6 +144,20 @@ TEST(ScreenLayout, TheThreeCanvasesShareOneArea)
     EXPECT_EQ(ScreenLayout::For({1024, 768}).CanvasArea().width, 1024);
 }
 
+// The game's center 2D lies as Center until the interface's ceiling gives Hud its own scale.
+TEST(ScreenLayout, HudLiesAsCenterAtEverySize)
+{
+    for (const PixelSize screen :
+         {PixelSize{640, 480}, PixelSize{1280, 720}, Screen1920x1080, PixelSize{1280, 1024}, PixelSize{2560, 1440}})
+    {
+        const ScreenLayout layout = ScreenLayout::For(screen);
+        CanvasTransform hud = layout.Transform(Canvas::Hud);
+        EXPECT_EQ(hud.canvas, Canvas::Hud);
+        hud.canvas = Canvas::Center;
+        EXPECT_EQ(hud, layout.Transform(Canvas::Center));
+    }
+}
+
 // One window open (0x5bb8d0's 450): the windows on Right leave the world free up to Right's 450, and the middle of 450
 // on Center is the middle of that.
 TEST(ScreenLayout, CenterCentersOnTheWorldTheWindowsLeave)

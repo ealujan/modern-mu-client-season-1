@@ -950,8 +950,8 @@ Core::Expected<void, std::string> PanelRegistry::StepTheObjectPanels()
         if (dialog == nullptr || m_frame == nullptr)
             return Core::Unexpected(
                 std::string("0x6605b0: el paso del diálogo de los paneles sin el mouse ni el reloj"));
-        // The dialog is at the screen's middle: the center canvas's mouse (ADR 0031).
-        if (auto stepped = dialog->StepTheDialog(OnCanvas(*m_frame, Render::Canvas::Center)); !stepped.HasValue())
+        // The dialog is at the screen's middle: the Hud canvas's mouse (ADR 0031).
+        if (auto stepped = dialog->StepTheDialog(OnCanvas(*m_frame, Render::Canvas::Hud)); !stepped.HasValue())
             return stepped;
     }
     // 0x657959 and 0x657977: the two guild windows; then the registration, Senior and the hunting zone.
@@ -981,11 +981,11 @@ Core::Expected<void, std::string> PanelRegistry::DrawTheWindows(GameHudContext& 
             return drawn;
     }
     // 0x6579e0: 0x660830, the panels' dialog, which draws nothing while it is closed. It is at the screen's middle:
-    // the center canvas (ADR 0031).
+    // the Hud canvas (ADR 0031).
     IPanelDialog* dialog = table.Dialog();
     if (dialog == nullptr)
         return Core::Unexpected(std::string("0x660830: el diálogo de los paneles sin quien lo dibuje"));
-    const HudCanvasScope center(context, Render::Canvas::Center);
+    const HudCanvasScope center(context, Render::Canvas::Hud);
     return dialog->DrawTheDialog(context);
 }
 

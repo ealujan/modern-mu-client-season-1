@@ -180,7 +180,7 @@ constexpr std::uint32_t UsedBoxLevelBits = 0x70;
 // 0x636e11: from this y on, the mouse is over the bar.
 constexpr std::int32_t HudTop = 0x1b0;
 
-// 0x636e0b's test on the center canvas: the bar ends left and right of its 640 units, beside it is the world.
+// 0x636e0b's test on the Hud canvas: the bar ends left and right of its 640 units, beside it is the world.
 bool IsOverTheBar(const Ui::GameUiContext& center)
 {
     return center.mouseY >= HudTop && center.mouseX >= 0 && center.mouseX < Render::ReferenceWidth;
@@ -1649,7 +1649,7 @@ Core::Expected<bool, std::string> DropOnTheOtherGrids(const Ui::GameUiContext& c
 Core::Expected<bool, std::string> StepTheWarnings(const Ui::GameUiContext& context, const ModuleStates& states,
                                                   const Items::InventoryMoveContext& moves)
 {
-    return PersonalShop::StepTheWarningAnswers(Ui::OnCanvas(context, Render::Canvas::Center), moves, states.items,
+    return PersonalShop::StepTheWarningAnswers(Ui::OnCanvas(context, Render::Canvas::Hud), moves, states.items,
                                                states.chaosMix);
 }
 
@@ -1728,8 +1728,8 @@ Core::Expected<void, std::string> StepThePanels(const Ui::GameUiContext& context
     if (context.world.Dialogs().current == Ui::EscapeMenuDialog)
         return {};
     // 0x5e7bf0: with 0x78abb20 at 0 it returns 0; otherwise, the password box and 1, and 0x5ee140 does not go on.
-    // The keypad is a dialog at the screen's middle (0xdf, 0x96): the center canvas's.
-    auto keypad = Warehouse::StepTheKeypad(Ui::OnCanvas(context, Render::Canvas::Center), panels, states.npcWindows);
+    // The keypad is a dialog at the screen's middle (0xdf, 0x96): the Hud canvas's.
+    auto keypad = Warehouse::StepTheKeypad(Ui::OnCanvas(context, Render::Canvas::Hud), panels, states.npcWindows);
     if (!keypad.HasValue())
         return Core::Unexpected(std::move(keypad).Error());
     if (keypad.Value())
@@ -2500,10 +2500,10 @@ Core::Expected<void, std::string> StepTheGameUi(const Ui::GameUiContext& context
     ui.skillTooltip = -1;
     ui.mouseOnUi = 0;
     // ADR 0031: each piece reads the mouse on the canvas it is drawn on.
-    const Ui::GameUiContext center = Ui::OnCanvas(context, Render::Canvas::Center);
+    const Ui::GameUiContext center = Ui::OnCanvas(context, Render::Canvas::Hud);
     const Ui::GameUiContext right = Ui::OnCanvas(context, Render::Canvas::Right);
     const Ui::GameUiContext left = Ui::OnCanvas(context, Render::Canvas::Left);
-    // 0x636e0b: nobody writes 0x7d36899. The bar is the center canvas's: beside it is the world.
+    // 0x636e0b: nobody writes 0x7d36899. The bar is the Hud canvas's: beside it is the world.
     if (IsOverTheBar(center))
         ui.mouseOnUi = 1;
     const OldWindowSight sight(center, states.chat);
