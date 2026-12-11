@@ -82,6 +82,8 @@ struct MapSweepCase
 // Noria creates five effects: four 322/323 take three rand each; 324 takes none.
 // World4 holds 16 records of type 8 and 53 of 38: 69 auxiliary entries, counted apart from K16.
 // World31: five lancers before the 3,724 records; the 0x4d (one) and the 0x54 (37) are registered with 0x606630.
+// World55: the 192 records and MuRet's 36 after them (Terrain::AddedObjectsOf, ADR 0031 decision 9), whose rand() is
+// their own.
 inline constexpr std::array<MapSweepCase, 39> MapSweepCases{{
     {0, 0, 1, MapSweepCut::None, 2870, 110, MapSweepAfterGrass, {1, 4, 4}, false},
     {1, 1, 2, MapSweepCut::None, 4488, 39, MapSweepAfterGrass, {0, 7, 7}, false},
@@ -120,7 +122,7 @@ inline constexpr std::array<MapSweepCase, 39> MapSweepCases{{
     {34, 34, 35, MapSweepCut::None, 6644, 0, MapSweepAfterGrass, {1, 2, 2}, false},
     {35, 35, 36, MapSweepCut::MissingWorld, 0, 0, MapSweepAfterGrass, {0, 0, 0}, false},
     {36, 36, 25, MapSweepCut::None, 2266, 0, MapSweepAfterGrass, {1, 0, 0}, false},
-    {54, 54, 55, MapSweepCut::None, 192, 0, MapSweepAfterGrass, {0, 0, 0}, false},
+    {54, 54, 55, MapSweepCut::None, 228, 0, MapSweepAfterGrass, {0, 0, 0}, false},
     {55, 55, 56, MapSweepCut::LoginSpecials, 0, 0, MapSweepSeed, {0, 0, 0}, false},
 }};
 } // namespace Client::Tests

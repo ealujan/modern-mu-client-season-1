@@ -3,6 +3,7 @@
 #include "GpuApi.h"
 #include "Render/Gpu/GpuPipelines.h"
 #include "Render/Gpu/GpuTextureTable.h"
+#include "Render/Gpu/GpuViewport.h"
 #include "Render/ModelBatch.h"
 #include "Render/ModelFog.h"
 #include "Render/SpriteBatch.h"
@@ -26,18 +27,6 @@ namespace Client::Render::Gpu
 {
 // The texture a slot holds, or null when the slot is empty (the frame target's lookup warns once per slot).
 using GpuTextureLookup = std::function<std::shared_ptr<const GpuTexture>(TextureSlot)>;
-
-// GL's glViewport numbers, unchanged: x and y from the BOTTOM-left of the target. Task 5 turns them into SDL GPU's
-// top-left viewport.
-struct GpuViewport
-{
-    int x = 0;
-    int y = 0;
-    int width = 0;
-    int height = 0;
-
-    friend bool operator==(const GpuViewport&, const GpuViewport&) = default;
-};
 
 // What GlRenderer's program is given for a range.
 struct GpuSpriteUniforms
@@ -141,6 +130,12 @@ public:
     // The same without meshes on the GPU: every skinned draw is left out.
     void AddModels(const ModelBatch& batch, const GpuTextureLookup& lookup);
 
+    // The render scale's mark (SceneCanvas::endScene): the passes queued so far are the scene, and the next draw starts
+    // a pass of its own. Only the first call before Clear counts.
+    void EndScene();
+    // How many passes came before the mark; empty without one.
+    [[nodiscard]] std::optional<std::size_t> SceneEnd() const;
+
     [[nodiscard]] std::span<const GpuQueuedPass> Passes() const;
     [[nodiscard]] std::span<const std::byte> SpriteVertexBytes() const;
     [[nodiscard]] std::span<const std::byte> ModelVertexBytes() const;
@@ -162,6 +157,9 @@ private:
                         const GpuSkinnedMeshLookup& meshes, std::size_t firstRow);
 
     std::vector<GpuQueuedPass> m_passes;
+    std::optional<std::size_t> m_sceneEnd;
+    // Set by EndScene: the next draw or depth clear opens a pass, so nothing after the mark joins the scene's.
+    bool m_passEnded = false;
     std::vector<std::byte> m_spriteBytes;
     std::vector<std::byte> m_modelBytes;
     std::vector<glm::vec4> m_paletteRows;

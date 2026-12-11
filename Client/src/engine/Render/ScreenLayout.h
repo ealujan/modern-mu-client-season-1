@@ -36,6 +36,12 @@ public:
     // area with its width capped at 1,024, since past it the letters grow with s from 1,024's and those windows keep
     // 1,024's reference size.
     [[nodiscard]] Core::PixelSize SwitchScreen() const;
+    // How much the windows the original drew in pixels grow: as much as the letters past an area 1,024 wide
+    // (Text::AnchoredFontStep), never below 1. MuMain's SceneWindowScale.
+    [[nodiscard]] float WindowGrowth() const;
+    // `canvas` for those windows: its area shrunk by WindowGrowth, drawn magnified by it, so past 1,024 × 768 they keep
+    // that size's proportions to the screen. Transform(canvas) where the growth is 1.
+    [[nodiscard]] CanvasTransform Grown(Canvas canvas) const;
 
     // The game's world pass for 0x620db0's `rect`, GL's y from the bottom. The whole width
     // from the rectangle's top row down to the screen's bottom, whatever the windows: they are drawn over it.
@@ -46,6 +52,7 @@ public:
     [[nodiscard]] glm::ivec4 SceneViewport(const ViewportRect& rect) const;
     // A 3D picture inside a 2D piece (the items in a window): the rectangle through that piece's canvas.
     [[nodiscard]] glm::ivec4 PanelViewport(Canvas canvas, const ViewportRect& rect) const;
+    [[nodiscard]] glm::ivec4 PanelViewport(const CanvasTransform& canvas, const ViewportRect& rect) const;
 
 private:
     ScreenLayout(Core::PixelSize screen, float scale);

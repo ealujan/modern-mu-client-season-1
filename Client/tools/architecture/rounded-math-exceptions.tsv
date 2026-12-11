@@ -1,2 +1,3 @@
 file	call	why
 Client/src/engine/Audio/Sdl/SdlAudio.cpp	std::pow	The gain of a volume level: it is heard, not drawn, sent or hashed.
+Client/src/engine/Render/FsrConstants.cpp	std::exp2	RCAS's sharpness, AMD's FsrRcasCon: a shader constant that is seen, not sent or hashed.
