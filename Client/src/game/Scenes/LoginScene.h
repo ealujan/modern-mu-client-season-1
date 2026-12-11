@@ -257,6 +257,7 @@ private:
     StageResult DrawTheWorldPass(DrawFrame& draw);
     StageResult DrawTheEyePass(DrawFrame& draw);
     StageResult DrawTheSands(DrawFrame& draw);
+    StageResult EndTheScene(DrawFrame& draw);
     StageResult DrawTheTexts(DrawFrame& draw);
     StageResult DrawTheNotices(DrawFrame& draw);
     StageResult DrawTheWindows(DrawFrame& draw);

@@ -6,7 +6,6 @@
 #include "Platform/DisplayMode.h"
 #include "Platform/Resolution.h"
 #include "Platform/Sdl/DisplayModes.h"
-#include "Platform/Sdl/GlLoader.h"
 #include "Platform/Sdl/SdlContext.h"
 #include "Platform/Sdl/SdlLog.h"
 #include "Platform/Sdl/SwapInterval.h"
@@ -15,7 +14,6 @@
 #include "Platform/WindowPlan.h"
 #include "Render/ScreenLayout.h"
 
-#include <cstdio>
 #include <memory>
 #include <optional>
 #include <utility>
@@ -25,14 +23,6 @@ namespace Client::Main
 {
 namespace
 {
-void PrintGlInfo(const Platform::Sdl::GlFunctions& gl)
-{
-    std::printf("MuRet Client\n");
-    std::printf("GL_VERSION:  %s\n", Platform::Sdl::GlString(gl, GL_VERSION));
-    std::printf("GL_RENDERER: %s\n", Platform::Sdl::GlString(gl, GL_RENDERER));
-    std::fflush(stdout);
-}
-
 std::optional<Platform::WindowPlan> PlanTheWindow(const Platform::Sdl::SdlContext& sdl, const App::ClientConfig& config,
                                                   Core::Log& log)
 {
@@ -69,7 +59,7 @@ void LogTheScreen(const Platform::Sdl::Window& window, Platform::DisplayMode mod
 }
 
 std::optional<Platform::Sdl::Window> OpenWindow(const Platform::Sdl::SdlContext& sdl, const App::ClientConfig& config,
-                                                Core::Log& log)
+                                                Platform::Sdl::WindowGraphics graphics, Core::Log& log)
 {
     const std::optional<Platform::WindowPlan> plan = PlanTheWindow(sdl, config, log);
     if (!plan)
@@ -80,7 +70,8 @@ std::optional<Platform::Sdl::Window> OpenWindow(const Platform::Sdl::SdlContext&
     const Platform::Sdl::WindowOptions options{.width = plan->size.width,
                                                .height = plan->size.height,
                                                .vsync = config.vsync.value_or(Platform::VSyncMode::On),
-                                               .mode = plan->mode};
+                                               .mode = plan->mode,
+                                               .graphics = graphics};
     auto created = Platform::Sdl::Window::Create(sdl, options);
     if (!created.HasValue())
     {
@@ -88,18 +79,13 @@ std::optional<Platform::Sdl::Window> OpenWindow(const Platform::Sdl::SdlContext&
         return std::nullopt;
     }
     Platform::Sdl::Window window = std::move(created).Value();
-    PrintGlInfo(window.Gl());
     LogTheScreen(window, plan->mode, log);
-    if (window.VSync() != options.vsync)
-    {
-        log.Warning("VSync: se pidió {} y quedó {}: {}", Platform::Sdl::VSyncModeName(options.vsync),
-                    Platform::Sdl::VSyncModeName(window.VSync()), window.VSyncError());
-    }
     return window;
 }
 } // namespace
 
-std::unique_ptr<GameWindow> GameWindow::Open(const App::ClientConfig& config, Core::Log& log)
+std::unique_ptr<GameWindow> GameWindow::Open(const App::ClientConfig& config, Platform::Sdl::WindowGraphics graphics,
+                                             Core::Log& log)
 {
     auto sdl = Platform::Sdl::SdlContext::Create();
     if (!sdl.HasValue())
@@ -108,7 +94,7 @@ std::unique_ptr<GameWindow> GameWindow::Open(const App::ClientConfig& config, Co
         return nullptr;
     }
     auto opened = std::make_unique<GameWindow>(std::move(sdl).Value(), log);
-    std::optional<Platform::Sdl::Window> window = OpenWindow(*opened->m_sdl, config, log);
+    std::optional<Platform::Sdl::Window> window = OpenWindow(*opened->m_sdl, config, graphics, log);
     if (!window)
     {
         return nullptr;
@@ -127,13 +113,13 @@ Platform::Sdl::Window& GameWindow::Window()
     return *m_window;
 }
 
-int LoopMaxFps(const App::ClientConfig& config, const Platform::Sdl::Window& window, Core::Log& log)
+int LoopMaxFps(const App::ClientConfig& config, Platform::VSyncMode vsync, Core::Log& log)
 {
-    const int maxFps = App::EffectiveMaxFps(config.maxFps, window.VSync());
+    const int maxFps = App::EffectiveMaxFps(config.maxFps, vsync);
     if (config.maxFps != maxFps)
     {
         log.Info("el tope de FPS no se usa con VSync {}: el swap ya frena al refresco",
-                 Platform::Sdl::VSyncModeName(window.VSync()));
+                 Platform::Sdl::VSyncModeName(vsync));
     }
     return maxFps;
 }

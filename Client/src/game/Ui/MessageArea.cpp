@@ -15,6 +15,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -28,7 +29,8 @@ const Kernel::StepTime& TimeOf(const MessageDrawContext& context)
     return context.time != nullptr ? *context.time : Kernel::OriginalStepTime();
 }
 
-// 0x555190 and 0x554610 split from 256 pixels (cx < 0x100 and cx > 0xff).
+// 0x555190 and 0x554610 split from 256 pixels (cx < 0x100 and cx > 0xff), measured with the original's letters for the
+// width.
 constexpr int SplitWidth = 0x100;
 // 0x555190 with the table full: leaves it at 0x77 and shifts the rows.
 constexpr std::int32_t LastAreaRow = 0x77;
@@ -123,17 +125,34 @@ std::string LineOf(const MessageAreaRow& row)
     return row.name + ": " + row.text;
 }
 
-// 0x77f31b8 and 0x77f31bc: ftol(cx / rx) and ftol(cy / ry).
-void KeepTheSize(const MessageDrawContext& context, Render::Text::TextExtent extent)
+// Whether `extent` reaches SplitWidth at 1,024's letters. Past 1,024 wide the letters grow with the screen, so the
+// width goes back to 1,024's letters first, as MuMain measures without the interface's scale: a text splits or not as
+// at 1024 × 768, and at 1920 × 1080 a short message no longer goes in two rows.
+bool ReachesTheSplitWidth(const Render::Text::ITextMeasure& measure, Render::Text::FontKind font,
+                          Render::Text::TextExtent extent)
 {
-    context.textWidth = Render::Text::DesignX(extent.width, context.sprites.Screen());
-    context.textHeight = Render::Text::DesignY(extent.height, context.sprites.Screen());
+    return static_cast<float>(extent.width) / measure.LetterGrowth(font) >= static_cast<float>(SplitWidth);
 }
-} // namespace
 
-HalvedText SplitInHalf(std::string_view text)
+// The space MuMain's CutText cuts at: the last one up to the half or, without one, the first one after it. None when
+// the only one is at an end, where the cut would leave a half empty.
+std::optional<std::size_t> SpaceToCutAt(std::string_view text)
 {
-    const std::string_view source = CString(text);
+    const std::size_t half = text.size() / 2;
+    const std::size_t before = text.rfind(' ', half);
+    if (before != std::string_view::npos && before > 0)
+        return before;
+    const std::size_t after = text.find(' ', half);
+    if (after != std::string_view::npos && after + 1 < text.size())
+        return after;
+    return std::nullopt;
+}
+
+// 0x5549a0(text, tail, head, length): the cut at the first space from half minus 2 or at half plus 2, whichever comes
+// first; if the text ends before, everything goes to the tail. The tail starts with the space. Advances one byte at a
+// time (the original's _mbclen on a single-byte code page).
+HalvedText OriginalHalves(std::string_view source)
+{
     const int length = static_cast<int>(source.size());
     int split = 0;
     for (int at = 0; at < length; ++at)
@@ -145,6 +164,23 @@ HalvedText SplitInHalf(std::string_view text)
     }
     const auto cut = static_cast<std::size_t>(split);
     return HalvedText{.head = std::string(source.substr(0, cut)), .tail = std::string(source.substr(cut))};
+}
+
+// 0x77f31b8 and 0x77f31bc: ftol(cx / rx) and ftol(cy / ry).
+void KeepTheSize(const MessageDrawContext& context, Render::Text::TextExtent extent)
+{
+    context.textWidth = Render::Text::DesignX(extent.width, context.sprites.Screen());
+    context.textHeight = Render::Text::DesignY(extent.height, context.sprites.Screen());
+}
+} // namespace
+
+HalvedText SplitInHalf(std::string_view text)
+{
+    const std::string_view source = CString(text);
+    if (const std::optional<std::size_t> space = SpaceToCutAt(source))
+        return HalvedText{.head = std::string(source.substr(0, *space)),
+                          .tail = std::string(source.substr(*space + 1))};
+    return OriginalHalves(source);
 }
 
 void AddToTheMessageArea(MessageAreaState& area, const Render::Text::ITextMeasure& measure,
@@ -165,7 +201,7 @@ void AddToTheMessageArea(MessageAreaState& area, const Render::Text::ITextMeasur
         area.count = LastAreaRow;
         ShiftTheArea(area);
     }
-    if (extent.width < SplitWidth)
+    if (!ReachesTheSplitWidth(measure, dcFont, extent))
         SetRow(area, index, name, text, type);
     else
     {
@@ -197,7 +233,7 @@ void AddNotice(MessageAreaState& area, const Render::Text::ITextMeasure& measure
     std::int32_t index = area.noticeCount;
     area.notices[static_cast<std::size_t>(index)].highlighted = highlighted;
     std::string last(text);
-    if (extent.width >= SplitWidth)
+    if (ReachesTheSplitWidth(measure, dcFont, extent))
     {
         HalvedText halves = SplitInHalf(text);
         area.notices[static_cast<std::size_t>(area.noticeCount)].text = Bounded(halves.head, NoticeTextBytes);
