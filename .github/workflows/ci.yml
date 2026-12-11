@@ -649,11 +649,25 @@ jobs:
       # SDL GPU, en lavapipe (el Vulkan por software de Mesa) con la validación de Vulkan. Como los de GL, corren en
       # Xvfb con MU_CLIENT_REQUIRE_GPU=1: sin dispositivo fallan en vez de saltearse, y con --no-tests=error falla
       # también si ninguno lleva la etiqueta. En Windows no van: el runner no tiene Vulkan ni Direct3D 12 por hardware.
+      # Un mensaje de validación falla el paso: los de SDL los atrapa GpuWindowTest (support/GpuTestContext.h), pero las
+      # capas de validación de Vulkan imprimen en la salida estándar del test, no por el log de SDL. Sin -V, ctest solo
+      # muestra la salida de los tests que fallan, y --output-log guarda lo que ctest muestra: un test que pasa con
+      # VUID- en su salida no dejaría nada. Con -V (son pocos tests) el log guarda la salida de todos, y el paso busca en
+      # él VUID- o Validation Error e imprime las líneas que coinciden.
       - name: Tests de SDL GPU en Xvfb (Linux)
         if: steps.scope.outputs.build == 'true' && runner.os == 'Linux' && matrix.kind == 'build'
         env:
           MU_CLIENT_REQUIRE_GPU: 1
-        run: xvfb-run -a -s '-screen 0 800x600x24' ctest --preset ${{ matrix.test-preset }} -L '^gpu$' --no-tests=error
+        run: |
+          log="$RUNNER_TEMP/gpu-tests.log"
+          status=0
+          xvfb-run -a -s '-screen 0 800x600x24' ctest --preset ${{ matrix.test-preset }} -L '^gpu$' --no-tests=error -V \
+            --output-log "$log" || status=$?
+          if grep -nE 'VUID-|Validation Error' "$log"; then
+            echo "::error::las capas de validación de Vulkan informaron errores (líneas arriba)"
+            status=1
+          fi
+          exit "$status"
 
       # El hola mundo de la CL0.3: abre la ventana con OpenGL 3.3 core, dibuja 60 frames y sale.
       # En Windows no hay driver de OpenGL 3.3 en el runner (solo el 1.1 de GDI), así que va solo acá.
