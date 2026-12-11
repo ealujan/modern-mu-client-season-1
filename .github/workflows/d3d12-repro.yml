@@ -1,0 +1,76 @@
+# Throwaway: does the D3D12 debug layer report swapchain state errors when the 1920x1080 recorded run's window does not
+# fit the screen (Emanuel's PC, 2026-12-11)? Runs the graphics tests package of Windows build run 48833915670 on a
+# runner (a small screen, D3D12 with the debug layer) with Mesa's llvmpipe as OpenGL. Not for merging.
+name: D3D12 swapchain repro
+
+on:
+  push:
+    branches:
+      - claude/d3d12-swapchain-repro
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  repro:
+    runs-on: windows-2022
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: Client/assets/Data
+
+      - uses: actions/download-artifact@v7
+        with:
+          name: muret-graphics-tests-windows-x64
+          run-id: 48833915670
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: ${{ runner.temp }}/artifact
+
+      - name: Unpack the package and Mesa
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $zip = Get-ChildItem "$env:RUNNER_TEMP\artifact" -Filter *.zip | Select-Object -First 1
+          Expand-Archive $zip.FullName -DestinationPath "$env:RUNNER_TEMP\pkg"
+          $pkg = (Get-ChildItem "$env:RUNNER_TEMP\pkg" -Recurse -Filter test_run_parity.exe | Select-Object -First 1).DirectoryName
+          "PKG=$pkg" | Out-File -Append $env:GITHUB_ENV
+          gh release download --repo pal1000/mesa-dist-win --pattern '*release-msvc.7z' --dir "$env:RUNNER_TEMP\mesa"
+          $archive = Get-ChildItem "$env:RUNNER_TEMP\mesa" -Filter *.7z | Select-Object -First 1
+          Write-Host "Mesa: $($archive.Name)"
+          7z x $archive.FullName "-o$env:RUNNER_TEMP\mesa\x" | Out-Null
+          Get-ChildItem "$env:RUNNER_TEMP\mesa\x\x64" -Filter *.dll | ForEach-Object { Write-Host $_.Name }
+          foreach ($name in 'opengl32.dll', 'libgallium_wgl.dll', 'libglapi.dll') {
+            $dll = Join-Path "$env:RUNNER_TEMP\mesa\x\x64" $name
+            if (Test-Path $dll) { Copy-Item $dll $pkg }
+          }
+
+      - name: Screen
+        shell: pwsh
+        run: |
+          Get-CimInstance Win32_VideoController |
+            ForEach-Object { "$($_.Name): $($_.CurrentHorizontalResolution) x $($_.CurrentVerticalResolution)" }
+          Add-Type -AssemblyName System.Windows.Forms
+          [System.Windows.Forms.Screen]::AllScreens | ForEach-Object { "$($_.DeviceName) bounds $($_.Bounds) work area $($_.WorkingArea)" }
+          Test-Path "$env:WINDIR\System32\d3d12SDKLayers.dll"
+
+      - name: Recorded runs at 640x480 and at 1920x1080
+        shell: pwsh
+        env:
+          GALLIUM_DRIVER: llvmpipe
+          MU_CLIENT_REQUIRE_GL: '1'
+          MU_CLIENT_REQUIRE_GPU: '1'
+        run: |
+          $env:MU_CLIENT_GOLDEN_DIR = Join-Path $env:GITHUB_WORKSPACE 'Client\assets\Data'
+          $env:MU_CLIENT_CHARACTERIZATION_DIR = Join-Path $env:PKG 'characterization'
+          $env:MU_CLIENT_FONT_FILE = Join-Path $env:WINDIR 'Fonts\arial.ttf'
+          Set-Location $env:PKG
+          foreach ($filter in 'RunParityTest.LoginToLorencia', 'RunParityTest.LoginToLorenciaAt1920x1080') {
+            Write-Host "::group::$filter"
+            & .\test_run_parity.exe "--gtest_filter=$filter" 2>&1 | ForEach-Object { "$_".Substring(0, [Math]::Min("$_".Length, 400)) }
+            Write-Host "exit code $LASTEXITCODE"
+            Write-Host "::endgroup::"
+          }
+          exit 0
