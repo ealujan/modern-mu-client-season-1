@@ -1795,13 +1795,14 @@ void LoginScene::Render(Render::Frame::SceneCanvas& canvas)
 
 std::span<const FrameStage<LoginScene::DrawFrame>> LoginScene::DrawStages()
 {
-    static constexpr std::array<FrameStage<DrawFrame>, 10> Stages{{
+    static constexpr std::array<FrameStage<DrawFrame>, 11> Stages{{
         {"camera", 0x635101, &OnTheScene<&LoginScene::PlaceTheCamera>},
         {"backgrounds", 0x635127, &OnTheScene<&LoginScene::DrawTheBackgrounds>},
         {"trapezoid", 0x6351b7, &OnTheScene<&LoginScene::CutTheTrapezoid>},
         {"world pass", 0x6351e8, &OnTheScene<&LoginScene::DrawTheWorldPass>},
         {"eye pass", 0x635231, &OnTheScene<&LoginScene::DrawTheEyePass>},
         {"sands", 0x6352cd, &OnTheScene<&LoginScene::DrawTheSands>},
+        {"scene end", 0, &OnTheScene<&LoginScene::EndTheScene>},
         {"texts", 0x6353e1, &OnTheScene<&LoginScene::DrawTheTexts>},
         {"messages", 0x63552a, &OnTheScene<&LoginScene::DrawTheNotices>},
         {"windows", 0x63555b, &OnTheScene<&LoginScene::DrawTheWindows>},
@@ -1918,6 +1919,13 @@ StageResult LoginScene::DrawTheSands(DrawFrame& draw)
     sprites.SetColor(SandColor);
     sprites.SkewedQuad(SandQuad(SlowSand, draw.canvas.frameClock));
     sprites.SkewedQuad(SandQuad(FastSand, draw.canvas.frameClock));
+    return FrameFlow::Next;
+}
+
+// MuRet's: the sky, the world and the sands are the scene the render scale draws smaller; the rest is the interface.
+StageResult LoginScene::EndTheScene(DrawFrame& draw)
+{
+    draw.canvas.endScene();
     return FrameFlow::Next;
 }
 

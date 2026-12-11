@@ -1404,12 +1404,13 @@ void CharacterSelectScene::Render(Render::Frame::SceneCanvas& canvas)
 
 std::span<const FrameStage<CharacterSelectScene::DrawFrame>> CharacterSelectScene::DrawStages()
 {
-    static constexpr std::array<FrameStage<DrawFrame>, 8> Stages{{
+    static constexpr std::array<FrameStage<DrawFrame>, 9> Stages{{
         {"list", 0, &OnTheScene<&CharacterSelectScene::WaitForTheList>},
         {"characters sync", 0, &OnTheScene<&CharacterSelectScene::SyncTheDrawnCharacters>},
         {"camera", 0x6346ca, &OnTheScene<&CharacterSelectScene::PlaceTheCamera>},
         {"backgrounds", 0x634702, &OnTheScene<&CharacterSelectScene::DrawTheBackgrounds>},
         {"world pass", 0x634785, &OnTheScene<&CharacterSelectScene::DrawTheWorldPass>},
+        {"scene end", 0, &OnTheScene<&CharacterSelectScene::EndTheScene>},
         {"messages", 0x634949, &OnTheScene<&CharacterSelectScene::DrawTheNotices>},
         {"windows", 0x63497b, &OnTheScene<&CharacterSelectScene::DrawTheWindows>},
         {"cursor", 0x634980, &OnTheScene<&CharacterSelectScene::FinishWithTheCursor>},
@@ -1519,6 +1520,13 @@ StageResult CharacterSelectScene::DrawTheWorldPass(DrawFrame& draw)
     if (m_failure)
         return Core::Unexpected(*m_failure);
     return Then(std::move(drawn));
+}
+
+// MuRet's: the backgrounds and the world are the scene the render scale draws smaller; the rest is the interface.
+StageResult CharacterSelectScene::EndTheScene(DrawFrame& draw)
+{
+    draw.canvas.endScene();
+    return FrameFlow::Next;
 }
 
 // 0x634949..0x63495f: the notices and the old area.

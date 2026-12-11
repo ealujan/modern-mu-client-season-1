@@ -58,15 +58,20 @@ endfunction()
 
 # Lo que comparten los tests (support/): leer archivos, las carpetas golden, el cable. Sus headers
 # se incluyen como "support/...". Usa GoogleTest (GoldenDir marca los tests salteados).
-# EngineTestSupport has what needs only the engine, and GameTestSupport what needs the game too.
+# EngineTestSupport has what needs only the engine, GameTestSupport what needs the game too, and AppTestSupport what
+# needs the app too.
 file(GLOB support_sources CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/support/*.cpp")
 list(FILTER support_sources EXCLUDE REGEX "/test_[^/]*\\.cpp$")
-list(FILTER support_sources EXCLUDE REGEX "/support/GlTestContext\\.cpp$")
+list(FILTER support_sources EXCLUDE REGEX "/support/(GlTestContext|ParityPictures)\\.cpp$")
 set(engine_support_sources "")
 set(game_support_sources "")
+set(app_support_sources "")
 foreach(support_source IN LISTS support_sources)
+    mu_reaches("${support_source}" app reaches_app)
     mu_reaches("${support_source}" game reaches_game)
-    if(reaches_game)
+    if(reaches_app)
+        list(APPEND app_support_sources "${support_source}")
+    elseif(reaches_game)
         list(APPEND game_support_sources "${support_source}")
     else()
         list(APPEND engine_support_sources "${support_source}")
@@ -96,6 +101,13 @@ target_link_libraries(GameTestSupport PUBLIC EngineTestSupport Game)
 mu_set_warnings(GameTestSupport)
 mu_reuse_precompiled_headers(GameTestSupport EngineTestSupport)
 
+# The run of the behavior golden (ScriptedClientRun), which App::GameClient drives: the characterization test plays it
+# into a frame target that records, and render_parity/ into OpenGL's and SDL GPU's.
+add_library(AppTestSupport STATIC ${app_support_sources})
+target_link_libraries(AppTestSupport PUBLIC GameTestSupport ClientLib)
+mu_set_warnings(AppTestSupport)
+mu_reuse_precompiled_headers(AppTestSupport EngineTestSupport)
+
 # Lo de support/ que abre OpenGL (CL5.1): la ventana escondida con su contexto 3.3 core y la regla
 # de MU_CLIENT_REQUIRE_GL. Va aparte para que el resto de los tests no enlace SDL3 ni GL.
 add_library(GlTestSupport STATIC support/GlTestContext.cpp)
@@ -103,6 +115,15 @@ target_link_libraries(GlTestSupport PUBLIC EngineTestSupport OpenGL)
 target_link_libraries(GlTestSupport PRIVATE SDL3::SDL3)
 mu_set_warnings(GlTestSupport)
 mu_precompile_headers(GlTestSupport <gtest/gtest.h>)
+
+# What support/ needs to draw through both backends at once (ParityPictures, P4): OpenGL's window and SDL GPU's, each
+# with its backend, for the parity tests of render_parity/. It calls SDL itself (GpuMessages, the GPU test messages),
+# so it links SDL3 too.
+add_library(ParityTestSupport STATIC support/ParityPictures.cpp)
+target_link_libraries(ParityTestSupport PUBLIC GlTestSupport OpenGL Gpu Platform)
+target_link_libraries(ParityTestSupport PRIVATE SDL3::SDL3)
+mu_set_warnings(ParityTestSupport)
+mu_reuse_precompiled_headers(ParityTestSupport GlTestSupport)
 
 # La carpeta golden llega a los tests como variable de entorno. Sin ella, es la Data del repo. Otra
 # se puede fijar acá, al configurar (-DMU_CLIENT_GOLDEN_DIR=...), o en el entorno al correr
@@ -125,8 +146,8 @@ set(MU_TEST_CASE_TIMEOUT 600)
 #
 # Como mu_add_test de MuMain: arma el ejecutable, lo enlaza con GoogleTest (con su main), le pone los warnings
 # del repo y registra cada TEST en CTest. A test that includes only the engine links Engine and EngineTestSupport;
-# one that reaches the game links Game and GameTestSupport too, and one that reaches the app ClientLib too
-# (mu_reaches). LABEL le
+# one that reaches the game links Game and GameTestSupport too, and one that reaches the app ClientLib and
+# AppTestSupport too (mu_reaches). LABEL le
 # pone una etiqueta de CTest a cada uno (`ctest -L`), y TIMEOUT cambia su tope, que si no es
 # MU_TEST_CASE_TIMEOUT.
 function(mu_add_test)
@@ -146,7 +167,7 @@ function(mu_add_test)
         endif()
     endforeach()
     if(reaches_app)
-        target_link_libraries(${MAT_NAME} PRIVATE ClientLib)
+        target_link_libraries(${MAT_NAME} PRIVATE AppTestSupport ClientLib)
     endif()
     if(reaches_app OR reaches_game)
         target_link_libraries(${MAT_NAME} PRIVATE GameTestSupport Game)
@@ -226,6 +247,8 @@ add_subdirectory(platform)
 add_subdirectory(protocol)
 add_subdirectory(render)
 add_subdirectory(render_gl)
+add_subdirectory(render_gpu)
+add_subdirectory(render_parity)
 add_subdirectory(scenes)
 add_subdirectory(support)
 add_subdirectory(ui)

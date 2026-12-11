@@ -41,7 +41,7 @@ Core::Expected<GlFramebuffer, std::string> GlFramebuffer::Create(const Platform:
     // (GlFunctionList.h).
     GlName depth = GenTexture(gl);
     gl.bindTexture(GL_TEXTURE_2D, depth.Get());
-    gl.texImage2D(GL_TEXTURE_2D, 0, GL_DEPTH_COMPONENT16, width, height, 0, GL_DEPTH_COMPONENT, GL_UNSIGNED_SHORT,
+    gl.texImage2D(GL_TEXTURE_2D, 0, GL_DEPTH_COMPONENT24, width, height, 0, GL_DEPTH_COMPONENT, GL_UNSIGNED_INT,
                   nullptr);
     gl.texParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
     gl.texParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);

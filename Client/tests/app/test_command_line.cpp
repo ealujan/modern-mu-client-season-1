@@ -5,6 +5,7 @@
 #include "Platform/DisplayMode.h"
 #include "Platform/Resolution.h"
 #include "Platform/VSyncMode.h"
+#include "Render/RendererChoice.h"
 #include "Core/PathText.h"
 #include "support/CommandLineTesting.h"
 
@@ -26,6 +27,7 @@ using Client::FrontEnd::ServerAddress;
 using Client::Platform::DisplayMode;
 using Client::Platform::Resolution;
 using Client::Platform::VSyncMode;
+using Client::Render::RendererKind;
 using Client::Tests::Contains;
 using Client::Tests::ExitOf;
 using Client::Tests::Parsed;
@@ -39,6 +41,7 @@ TEST(CommandLineTest, NoArgumentsSetNothing)
     EXPECT_FALSE(commandLine.resolution.has_value());
     EXPECT_FALSE(commandLine.displayMode.has_value());
     EXPECT_FALSE(commandLine.vsync.has_value());
+    EXPECT_FALSE(commandLine.renderer.has_value());
     EXPECT_FALSE(commandLine.maxFps.has_value());
     EXPECT_FALSE(commandLine.stats);
     EXPECT_FALSE(commandLine.autoLogin);
@@ -95,6 +98,17 @@ TEST(CommandLineTest, DisplayModeRejectsAnotherWord)
               "Main: --display-mode needs windowed, borderless or fullscreen, not \"window\"");
 }
 
+TEST(CommandLineTest, ReadsTheRenderer)
+{
+    EXPECT_EQ(Parsed({"--renderer", "auto"}).renderer, RendererKind::Auto);
+    EXPECT_EQ(Parsed({"--renderer=GPU"}).renderer, RendererKind::Gpu);
+}
+
+TEST(CommandLineTest, RendererRejectsAnotherWord)
+{
+    EXPECT_EQ(UsageErrorLine({"--renderer", "vulkan"}), "Main: --renderer needs opengl, gpu or auto, not \"vulkan\"");
+}
+
 // ADR 0032: the client always runs at 60 FPS, so the option is gone.
 TEST(CommandLineTest, PacingIsNoLongerAnOption)
 {
@@ -137,6 +151,40 @@ TEST(CommandLineTest, RejectsABadMaxFps)
     {
         EXPECT_EQ(UsageErrorLine({"--max-fps", text}),
                   "Main: --max-fps needs 0 or a number from 25 to 1000, not \"" + std::string(text) + "\"");
+    }
+}
+
+TEST(CommandLineTest, ParsesRenderScale)
+{
+    for (const auto& [text, renderScale] : {std::pair{"50", 50}, std::pair{"75", 75}, std::pair{"100", 100}})
+    {
+        EXPECT_EQ(Parsed({"--render-scale", text}).renderScale, renderScale);
+    }
+}
+
+TEST(CommandLineTest, RejectsABadRenderScale)
+{
+    for (const std::string_view text : {"49", "101", "0", "-1", "+75", "75%", "", "4294967296"})
+    {
+        EXPECT_EQ(UsageErrorLine({"--render-scale", text}),
+                  "Main: --render-scale needs a number from 50 to 100, not \"" + std::string(text) + "\"");
+    }
+}
+
+TEST(CommandLineTest, ParsesSharpness)
+{
+    for (const auto& [text, sharpness] : {std::pair{"0", 0}, std::pair{"50", 50}, std::pair{"100", 100}})
+    {
+        EXPECT_EQ(Parsed({"--sharpness", text}).sharpness, sharpness);
+    }
+}
+
+TEST(CommandLineTest, RejectsABadSharpness)
+{
+    for (const std::string_view text : {"101", "-1", "+50", "50%", "", "4294967296"})
+    {
+        EXPECT_EQ(UsageErrorLine({"--sharpness", text}),
+                  "Main: --sharpness needs a number from 0 to 100, not \"" + std::string(text) + "\"");
     }
 }
 

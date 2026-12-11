@@ -82,9 +82,11 @@ jobs:
             # GCC 13). Desde #379 tampoco se compila con -g (CMAKE_CXX_FLAGS_DEBUG vacío): los .o
             # pesan menos y entran en la caché de ccache. Lo que el job verifica no cambia; un build
             # a mano con el preset sigue teniendo la depuración entera.
+            # And DXC (vcpkg's directx-dxc), to check the GPU shaders' committed blobs: the other jobs build without it.
             extra-configure: >-
               -DCMAKE_EXE_LINKER_FLAGS=-Wl,--strip-debug -DCMAKE_CXX_FLAGS_DEBUG=
-              -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
+              -DCMAKE_CXX_COMPILER_LAUNCHER=ccache -DMURET_COMPILE_SHADERS=ON
+            check-shaders: true
             # Also each header of the engine's libraries compiled alone (VERIFY_INTERFACE_HEADER_SETS).
             build-targets: --target all all_verify_interface_header_sets
             ccache-key: ccache-ubuntu-24.04
@@ -199,6 +201,8 @@ jobs:
               case "$path" in
                 # The muret-world skill's recipes run as the world editor's tests.
                 .claude/skills/muret-world/*) build=true; echo "Builds because of $path"; break ;;
+                # The shader script is a Python tool the build's check_gpu_shaders runs.
+                Client/tools/shaders/*) build=true; echo "Builds because of $path"; break ;;
                 *.md | docs/* | Client/docs/* | Client/tools/* | .claude/* | .git-blame-ignore-revs) ;;
                 .github/workflows/referencia.yml | .github/workflows/bmd-tool.yml | .github/workflows/windows-build.yml) ;;
                 .github/workflows/editor.yml) ;;
@@ -306,7 +310,8 @@ jobs:
           fi
 
       # Lo que los puertos sdl3 y alsa de vcpkg piden del sistema, los headers de OpenGL/EGL,
-      # y Xvfb + Mesa (llvmpipe) para abrir la ventana sin pantalla. NASM lo
+      # y Xvfb + Mesa para abrir la ventana sin pantalla: llvmpipe (OpenGL) y lavapipe con las capas de validación
+      # (Vulkan, para los tests de SDL GPU). NASM lo
       # pide el puerto libjpeg-turbo para su SIMD: en Linux, vcpkg no lo baja y usa el del sistema
       # (en Windows sí lo baja). ccache, para no recompilar lo que no cambió. clang-tidy-18, para
       # el job de los includes.
@@ -322,7 +327,7 @@ jobs:
                 libwayland-dev libxkbcommon-dev \
                 libgl-dev libegl-dev \
                 nasm \
-                xvfb libgl1-mesa-dri \
+                xvfb libgl1-mesa-dri mesa-vulkan-drivers vulkan-validationlayers \
                 ccache \
                 clang-tidy-18 && break
             if [ "$attempt" = 5 ]; then exit 1; fi
@@ -487,6 +492,12 @@ jobs:
           cmake --preset ${{ matrix.configure-preset }} -DMU_WARNINGS_AS_ERRORS=ON
           -DMU_PRECOMPILED_HEADERS=${{ matrix.precompiled-headers }} ${{ matrix.extra-configure }}
 
+      # The GPU shaders' HLSL compiled again with vcpkg's DXC must give the committed GpuShaderBlobs.h
+      # (Client/tools/shaders/compile_gpu_shaders.py). To change a shader, build the gpu_shaders target and commit the header.
+      - name: Shaders de la GPU
+        if: steps.scope.outputs.build == 'true' && matrix.check-shaders
+        run: cmake --build --preset ${{ matrix.build-preset }} --target check_gpu_shaders
+
       # En un PR, primero ClientLib y los tests cuyos test_*.cpp tocó el PR, y esos tests. Un error
       # en lo que cambió (un C4242 de MSVC, una pila que no alcanza) aparece a los pocos minutos en
       # vez de al final del build entero. Lo que se compila acá el paso siguiente ya no lo repite.
@@ -616,7 +627,7 @@ jobs:
           only SDL3_mixer MIX_Init libAudio.so
           only libjpeg-turbo jpeg_read_header libEngine.so
           only FreeType FT_Init_FreeType libEngine.so
-          for library in libPlatform.so libAudio.so; do
+          for library in libPlatform.so libAudio.so libGpu.so; do
             readelf -d "$bin/$library" | awk '/NEEDED/ && /libSDL3\.so/ { found = 1 } END { exit !found }' \
               || { echo "::error::$library does not load libSDL3.so"; exit 1; }
           done
@@ -634,6 +645,34 @@ jobs:
           MU_CLIENT_REQUIRE_GL: 1
         run: xvfb-run -a -s '-screen 0 800x600x24' ctest --preset ${{ matrix.test-preset }} -L '^gl$' --no-tests=error
 
+      # Los tests con la etiqueta gpu (tests/render_gpu/) abren una ventana sin gráficos y sobre ella el dispositivo de
+      # SDL GPU, en lavapipe (el Vulkan por software de Mesa) con la validación de Vulkan. Como los de GL, corren en
+      # Xvfb con MU_CLIENT_REQUIRE_GPU=1: sin dispositivo fallan en vez de saltearse, y con --no-tests=error falla
+      # también si ninguno lleva la etiqueta. En Windows no van: el runner no tiene Vulkan ni Direct3D 12 por hardware.
+      # Un mensaje de validación falla el paso: los de SDL los atrapa GpuWindowTest (support/GpuTestContext.h), pero las
+      # capas de validación de Vulkan imprimen en la salida estándar del test, no por el log de SDL. Sin -V, ctest solo
+      # muestra la salida de los tests que fallan, y --output-log guarda lo que ctest muestra: un test que pasa con
+      # VUID- en su salida no dejaría nada. Con -V (son pocos tests) el log guarda la salida de todos, y el paso busca en
+      # él VUID- o Validation Error e imprime las líneas que coinciden.
+      # The parity tests (tests/render_parity/) carry the label gpu too and open OpenGL (llvmpipe) beside SDL GPU, so the
+      # step asks for both: MU_CLIENT_REQUIRE_GL=1 makes them fail, not skip, when OpenGL does not open. The GL step's
+      # '^gl$' does not take them.
+      - name: Tests de SDL GPU en Xvfb (Linux)
+        if: steps.scope.outputs.build == 'true' && runner.os == 'Linux' && matrix.kind == 'build'
+        env:
+          MU_CLIENT_REQUIRE_GPU: 1
+          MU_CLIENT_REQUIRE_GL: 1
+        run: |
+          log="$RUNNER_TEMP/gpu-tests.log"
+          status=0
+          xvfb-run -a -s '-screen 0 800x600x24' ctest --preset ${{ matrix.test-preset }} -L '^gpu$' --no-tests=error -V \
+            --output-log "$log" || status=$?
+          if grep -nE 'VUID-|Validation Error' "$log"; then
+            echo "::error::las capas de validación de Vulkan informaron errores (líneas arriba)"
+            status=1
+          fi
+          exit "$status"
+
       # El hola mundo de la CL0.3: abre la ventana con OpenGL 3.3 core, dibuja 60 frames y sale.
       # En Windows no hay driver de OpenGL 3.3 en el runner (solo el 1.1 de GDI), así que va solo acá.
       # Con --vsync off, el bucle de la CL3.2 corre sin esperar el retrazo.
@@ -642,6 +681,41 @@ jobs:
         run: |
           xvfb-run -a -s '-screen 0 800x600x24' build/${{ matrix.configure-preset }}/bin/main --frames 60
           xvfb-run -a -s '-screen 0 800x600x24' build/${{ matrix.configure-preset }}/bin/main --frames 60 --vsync off
+
+      # El renderer de SDL GPU (experimental) sobre lavapipe: Renderer = gpu en los tres ritmos del bucle (VSync, sin
+      # VSync, y sin VSync con tope de 60) y auto, que prueba SDL GPU primero. Todos imprimen el driver que dibuja.
+      - name: Main con SDL GPU en Xvfb (Linux)
+        if: steps.scope.outputs.build == 'true' && runner.os == 'Linux' && matrix.kind == 'build'
+        run: |
+          bin=build/${{ matrix.configure-preset }}/bin/main
+          output="$RUNNER_TEMP/main-gpu.txt"
+          for flags in "--renderer gpu" "--renderer gpu --vsync off" "--renderer gpu --vsync off --max-fps 60" \
+                       "--renderer auto"; do
+            echo "== main $flags --frames 60"
+            # shellcheck disable=SC2086 # las banderas se separan a propósito
+            xvfb-run -a -s '-screen 0 800x600x24' "$bin" $flags --frames 60 > "$output"
+            cat "$output"
+            grep -q '^SDL GPU: vulkan' "$output"
+          done
+
+      # Con un driver de SDL GPU que Linux no tiene (Metal), auto cae a OpenGL en una ventana nueva y sale con 0; gpu
+      # no tiene a dónde caer: sale con error, y el error nombra el driver.
+      - name: Main sin el driver de SDL GPU en Xvfb (Linux)
+        if: steps.scope.outputs.build == 'true' && runner.os == 'Linux' && matrix.kind == 'build'
+        run: |
+          bin=build/${{ matrix.configure-preset }}/bin/main
+          config="$RUNNER_TEMP/main-gpu-metal.ini"
+          output="$RUNNER_TEMP/main-gpu-metal.txt"
+          printf '[Video]\nGpuDriver = metal\n' > "$config"
+          xvfb-run -a -s '-screen 0 800x600x24' "$bin" --config "$config" --renderer auto --frames 60 > "$output"
+          cat "$output"
+          grep -q '^GL_RENDERER:' "$output"
+          status=0
+          xvfb-run -a -s '-screen 0 800x600x24' "$bin" --config "$config" --renderer gpu --frames 60 \
+            > "$output" 2>&1 || status=$?
+          cat "$output"
+          test "$status" -ne 0
+          grep -qi 'metal' "$output"
 
       # Main with Tracy's zones: it opens the window and draws 60 frames with the profiler's zones on, and its binary
       # holds Tracy's symbols (the other jobs build without the option and run no such check). grep reads its whole
@@ -666,6 +740,13 @@ jobs:
           status=0
           xvfb-run -a -s '-screen 0 800x600x24' build/${{ matrix.configure-preset }}/bin/main \
             --config "$config" --data "$PWD/Client/assets/Data" --frames 300 > "$output" || status=$?
+          cat "$output"
+          test "$status" -eq 0
+          grep -q '^frames: 300,' "$output"
+          # Lo mismo con SDL GPU: las escenas dibujan con el renderer experimental.
+          status=0
+          xvfb-run -a -s '-screen 0 800x600x24' build/${{ matrix.configure-preset }}/bin/main \
+            --config "$config" --data "$PWD/Client/assets/Data" --renderer gpu --frames 300 > "$output" || status=$?
           cat "$output"
           test "$status" -eq 0
           grep -q '^frames: 300,' "$output"

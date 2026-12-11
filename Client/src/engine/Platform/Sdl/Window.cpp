@@ -80,23 +80,26 @@ void GlContextDeleter::operator()(SDL_GLContextState* context) const
     SDL_GL_DestroyContext(context);
 }
 
-Window::Window(WindowPtr window, GlContextPtr context, const GlFunctions& gl, SwapIntervalResult vsync)
-    : m_window(std::move(window)), m_context(std::move(context)), m_gl(gl), m_vsync(std::move(vsync))
+Window::Window(WindowPtr window, GlContextPtr context, std::optional<GlFunctions> gl, SwapIntervalResult vsync)
+    : m_window(std::move(window)), m_context(std::move(context)), m_gl(std::move(gl)), m_vsync(std::move(vsync))
 {
 }
 
 Core::Expected<Window, std::string> Window::Create(const SdlContext& /*sdl*/, const WindowOptions& options)
 {
-    // The context attributes are requested before creating the window.
-    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, GlMajorVersion);
-    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, GlMinorVersion);
-    SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
-    SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
-    // The original's 16-bit depth (cDepthBits at 0x4b8e10), SDL3's default: explicit, so the window and the tests'
-    // framebuffer have the same one.
-    SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, 16);
+    const bool openGl = options.graphics == WindowGraphics::OpenGl;
+    if (openGl)
+    {
+        // The context attributes are requested before creating the window.
+        SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, GlMajorVersion);
+        SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, GlMinorVersion);
+        SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
+        SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
+        SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, GlDepthBits);
+    }
 
-    WindowPtr window(SDL_CreateWindow(options.title.c_str(), options.width, options.height, SDL_WINDOW_OPENGL));
+    const SDL_WindowFlags flags = openGl ? SDL_WINDOW_OPENGL : 0;
+    WindowPtr window(SDL_CreateWindow(options.title.c_str(), options.width, options.height, flags));
     if (!window)
     {
         return Core::Unexpected(std::string("no se pudo crear la ventana: ") + SDL_GetError());
@@ -104,6 +107,10 @@ Core::Expected<Window, std::string> Window::Create(const SdlContext& /*sdl*/, co
     if (auto covered = CoverTheDisplay(window.get(), options); !covered.HasValue())
     {
         return Core::Unexpected(covered.Error());
+    }
+    if (!openGl)
+    {
+        return Window(std::move(window), nullptr, std::nullopt, SwapIntervalResult{.mode = options.vsync, .error = {}});
     }
     // SDL_GL_CreateContext also makes it this thread's current context.
     GlContextPtr context(SDL_GL_CreateContext(window.get()));
@@ -133,6 +140,10 @@ Core::Expected<void, std::string> Window::ShowErrorMessage(const std::string& me
 
 void Window::Swap()
 {
+    if (!m_context)
+    {
+        return;
+    }
     SDL_GL_SwapWindow(m_window.get());
 }
 
@@ -171,9 +182,14 @@ const std::string& Window::VSyncError() const
     return m_vsync.error;
 }
 
-const GlFunctions& Window::Gl() const
+const GlFunctions* Window::Gl() const
 {
-    return m_gl;
+    return m_gl ? &*m_gl : nullptr;
+}
+
+SDL_Window* Window::Handle() const
+{
+    return m_window.get();
 }
 
 float Window::PixelDensity() const
