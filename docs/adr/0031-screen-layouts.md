@@ -82,6 +82,16 @@ frustum. bernatvadell/muonline draws its UI on a virtual 1,280 × 720 screen.
    The credits stay on the grown Center, since their illustration scales by each side of their screen: the login
    steps them with that canvas in their turn (`NewUiTurn::canvas`) and draws them in its scope. Up to 4:3 Scene and
    Center are the same canvas, so nothing changes there.
+9. **MuRet finishes the front end's sides** (2026-12-11, Emanuel chose retouching the sides over zooming in or 4:3
+   bands, and approved each round on 1,920 × 1,080 captures). At 16:9 the login and the selection show what the
+   original's designers never finished past the 4:3 sides: the left rock's cut base, hidden ground right of the lake,
+   the background's black lower half right of the temple. `Terrain/FrontEndSides` finishes them with the maps' own
+   models and tiles, as code tables: the original's `Data` stays as it is. `AddedObjectsOf` adds objects after the
+   .obj's (on the login two slabs that finish the rock, grass and far crags; on the selection trees and grass), and
+   `OpenTheLoginShore` shows the login's hidden cells right of the 4:3 edge as water and a shore that rises to the
+   grass, with the light of the visible cells to their left. A 4:3 screen sees none of it. Those objects are scenery
+   (`WorldObject::addedByMuRet`): their draw takes a rand() of its own and the map's step cases skip them, so the
+   CRT's sequence and the sounds stay the original's.
 
 ## Consequences
 
@@ -95,6 +105,7 @@ frustum. bernatvadell/muonline draws its UI on a virtual 1,280 × 720 screen.
   `CullingWidth.OriginalKeepsTheWorldWidth`, `CullingWidth.TheWidthFactorIsOneAt640`,
   `LoginSceneModelsTest.AWideScreenWidensTheTrapezoid`,
   `CharacterSelectSceneTest.AWideScreenWidensTheTrapezoidAndTheRange`,
+  the `FrontEndSides.*` tests, `MapSweep` on map 54,
   `WideScreenCoverage.TheOriginalSizesHaveNoBlackSquares`,
   `WideScreenCoverage.EveryGroundHitIsInsideAt16x10And16x9And21x9`, `GameHudTest.OnAWideScreenTheBarIsWholeAndCentered`,
   `GameCursorTest.OnAWideScreenEachCanvasReadsItsArea`, the `FontSetTest.Anchored*` tests and the front end's

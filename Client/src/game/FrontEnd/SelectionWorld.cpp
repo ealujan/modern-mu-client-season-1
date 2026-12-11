@@ -470,6 +470,7 @@ Core::Expected<void, std::string> SelectionWorld::DrawObjects(Kernel::WorldState
         static_cast<std::uint32_t>(std::chrono::duration_cast<std::chrono::milliseconds>(frame.frameClock).count());
     const Kernel::GameObjectPass pass{.map = map,
                                       .random = &FrameRandom(),
+                                      .addedRandom = &m_addedRandom,
                                       .worldClock = clock,
                                       .particles = &FrameParticles(),
                                       .onPose = [&](const Actors::Drawing::DrawnObject& drawn)
