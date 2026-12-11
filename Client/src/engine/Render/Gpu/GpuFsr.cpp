@@ -1,13 +1,19 @@
 #include "Render/Gpu/GpuFsr.h"
 
 #include "Core/Expected.h"
+#include "Core/PixelSize.h"
 #include "Render/Gpu/GpuDevice.h"
 #include "Render/Gpu/GpuShaders.h"
+#include "Render/FsrConstants.h"
 
 #include <SDL3/SDL_error.h>
 #include <SDL3/SDL_gpu.h>
 
+#include <array>
+#include <cstdint>
+#include <span>
 #include <string>
+#include <string_view>
 #include <utility>
 
 namespace Client::Render::Gpu
@@ -47,6 +53,40 @@ SDL_GPUSampler* CreateClampedSampler(SDL_GPUDevice* device, SDL_GPUFilter filter
 std::string Reason(const std::string& what)
 {
     return what + ": " + SDL_GetError();
+}
+
+// The fragment shader's one uniform block and one texture, in the first slots (Shaders/FsrEasu.frag.hlsl and
+// FsrRcas.frag.hlsl).
+constexpr std::uint32_t FirstSlot = 0;
+constexpr std::uint32_t TriangleVertices = 3;
+
+struct FullscreenPass
+{
+    std::string_view name;
+    SDL_GPUGraphicsPipeline* pipeline = nullptr;
+    SDL_GPUSampler* sampler = nullptr;
+    std::span<const std::uint32_t> constants;
+};
+
+// One triangle over the whole target, which every pixel of it covers: what it held before does not matter.
+Core::Expected<void, std::string> DrawFullscreen(SDL_GPUCommandBuffer* commands, const FullscreenPass& pass,
+                                                 SDL_GPUTexture* source, SDL_GPUTexture* target)
+{
+    SDL_PushGPUFragmentUniformData(commands, FirstSlot, pass.constants.data(),
+                                   static_cast<std::uint32_t>(pass.constants.size_bytes()));
+    SDL_GPUColorTargetInfo color{};
+    color.texture = target;
+    color.load_op = SDL_GPU_LOADOP_DONT_CARE;
+    color.store_op = SDL_GPU_STOREOP_STORE;
+    SDL_GPURenderPass* render = SDL_BeginGPURenderPass(commands, &color, 1, nullptr);
+    if (render == nullptr)
+        return Core::Unexpected(Reason("no se pudo empezar el render pass de " + std::string(pass.name)));
+    SDL_BindGPUGraphicsPipeline(render, pass.pipeline);
+    const SDL_GPUTextureSamplerBinding binding{.texture = source, .sampler = pass.sampler};
+    SDL_BindGPUFragmentSamplers(render, FirstSlot, &binding, 1);
+    SDL_DrawGPUPrimitives(render, TriangleVertices, 1, 0, 0);
+    SDL_EndGPURenderPass(render);
+    return {};
 }
 } // namespace
 
@@ -98,5 +138,21 @@ Core::Expected<GpuFsr, std::string> GpuFsr::Create(const GpuDevice& device, SDL_
     if (fsr.m_linear == nullptr || fsr.m_nearest == nullptr)
         return Core::Unexpected(Reason("no se pudieron crear los samplers de FSR"));
     return fsr;
+}
+
+Core::Expected<void, std::string> GpuFsr::Upscale(SDL_GPUCommandBuffer* commands, GpuFsrImage source,
+                                                  GpuFsrImage target) const
+{
+    const std::array<std::uint32_t, 16> constants = EasuConstants(source.size, target.size);
+    return DrawFullscreen(commands, FullscreenPass{"EASU", m_easu, m_linear, constants}, source.texture,
+                          target.texture);
+}
+
+Core::Expected<void, std::string> GpuFsr::Sharpen(SDL_GPUCommandBuffer* commands, GpuFsrImage source,
+                                                  GpuFsrImage target, float stops) const
+{
+    const std::array<std::uint32_t, 4> constants = RcasConstants(stops);
+    return DrawFullscreen(commands, FullscreenPass{"RCAS", m_rcas, m_nearest, constants}, source.texture,
+                          target.texture);
 }
 } // namespace Client::Render::Gpu

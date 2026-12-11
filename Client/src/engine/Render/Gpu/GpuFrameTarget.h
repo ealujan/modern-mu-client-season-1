@@ -11,6 +11,7 @@
 #include "Render/Frame/SceneCanvas.h"
 #include "Render/Frame/SceneText.h"
 #include "Render/Gpu/GpuFrameQueue.h"
+#include "Render/Gpu/GpuFsr.h"
 #include "Render/Gpu/GpuPipelines.h"
 #include "Render/Gpu/GpuVertexRing.h"
 #include "Render/ModelBatch.h"
@@ -50,11 +51,15 @@ class GPU_API GpuFrameTarget final : public Frame::IFrameTarget
 public:
     // The error names what failed to be made (a pipeline, the fonts) and why. `renderScalePercent` is [Video]
     // RenderScale: under MaxRenderScalePercent the scene before SceneCanvas::endScene is drawn at that share of the
-    // area and stretched to it, and each area's size is logged once. `sharpnessPercent` is [Video] Sharpness.
+    // area and stretched to it with FSR 1's EASU, and each area's size is logged once. `sharpnessPercent` is [Video]
+    // Sharpness: above MinSharpnessPercent RCAS sharpens the scene where it ends, at any scale. `fsr` makes EASU's and
+    // RCAS's pipelines when either is used; if it fails, the failure is logged and the scene is stretched with a linear
+    // filter, unsharpened.
     static Core::Expected<std::unique_ptr<GpuFrameTarget>, std::string>
     Create(GpuDevice& device, GpuTextureTable& textures, Frame::RasterizerFactory fonts,
            std::function<Core::PixelSize()> screen, Core::IClock& clock, Core::Log& log,
-           int renderScalePercent = MaxRenderScalePercent, int sharpnessPercent = MinSharpnessPercent);
+           int renderScalePercent = MaxRenderScalePercent, int sharpnessPercent = MinSharpnessPercent,
+           const GpuFsrFactory& fsr = &GpuFsr::Create);
 
     GpuFrameTarget(const GpuFrameTarget&) = delete;
     GpuFrameTarget& operator=(const GpuFrameTarget&) = delete;
@@ -124,7 +129,7 @@ private:
     // area draw nothing.
     void FollowTheDrawingArea(Core::PixelSize area);
     void FollowTheBackground();
-    // Releases the scene's textures too.
+    // Releases the scene's textures and RCAS's too.
     void ReleaseTargets();
     [[nodiscard]] bool HasTargets() const;
     // The scene's color and depth at the render scale of the frame's area; none at 100 %. A failure is logged and the
@@ -133,6 +138,13 @@ private:
     void FollowTheSceneBackground();
     void ReleaseTheSceneTargets();
     [[nodiscard]] bool HasSceneTargets() const;
+    // FSR 1's pipelines, when a scale under 100 % or a sharpness asks for them.
+    void MakeTheFsr(const GpuFsrFactory& make);
+    // RCAS's source, a color texture of the frame's area, with a sharpness and FSR; none otherwise or when making it
+    // failed, which is logged, and the scene is then not sharpened.
+    void MakeTheSharpeningTarget();
+    // Whether the scene's end changes the frame: it is drawn smaller, or sharpened.
+    [[nodiscard]] bool EndsTheScene() const;
 
     // Replays the queue into the command buffer, and submits it after a blit to the swapchain texture.
     void DrawToTheWindow();
@@ -140,14 +152,18 @@ private:
               std::uint32_t height) const;
     // The whole scene color onto the whole frame color, with a linear filter.
     void Stretch(SDL_GPUCommandBuffer* commands) const;
+    // The scene, drawn, brought to the frame color: stretched (EASU, or Stretch without FSR) and sharpened with RCAS
+    // through RCAS's texture. At the window's size only RCAS runs, from a copy of the frame color.
+    void FinishTheScene(SDL_GPUCommandBuffer* commands);
+    void CopyTheFrameColor(SDL_GPUCommandBuffer* commands);
 
     // Records the queue into the command buffer: a copy pass with its vertices, then its render passes. A frame whose
     // area was not cleared yet gets one render pass, even with nothing queued.
     Core::Expected<void, std::string> Replay(SDL_GPUCommandBuffer* commands);
     Core::Expected<VertexBindings, std::string> UploadVertices(SDL_GPUCommandBuffer* commands);
     void RecordPass(SDL_GPUCommandBuffer* commands, const GpuQueuedPass& queued, const VertexBindings& vertices);
-    // The scene's passes into the scene's textures, the stretch, and the interface's passes over it with the depth
-    // cleared (MuMain's rule below 100 %).
+    // The scene's passes into the scene's textures (the frame's at 100 %), FinishTheScene, and the interface's passes
+    // over it; below 100 % they start from a cleared depth (MuMain's rule).
     void ReplayScaled(SDL_GPUCommandBuffer* commands, const VertexBindings& vertices, std::size_t sceneEnd);
     // Each pass into `target`, the first as `target` says and the rest loading; none queued records one empty pass.
     void RecordPasses(SDL_GPUCommandBuffer* commands, std::span<const GpuQueuedPass> passes,
@@ -167,6 +183,8 @@ private:
     GpuDevice& m_device;
     GpuTextureTable& m_textures;
     GpuPipelines m_pipelines;
+    // FSR 1's passes; none when nothing uses them or making them failed.
+    std::optional<GpuFsr> m_fsr;
     SDL_GPUTextureFormat m_depthFormat;
     std::function<Core::PixelSize()> m_screen;
     Core::IClock& m_clock;
@@ -193,6 +211,8 @@ private:
     SDL_GPUTexture* m_sceneDepth = nullptr;
     glm::vec3 m_sceneBackground{0.0f, 0.0f, 0.0f};
     SceneState m_sceneState = SceneState::Open;
+    // RCAS's source, of m_area: EASU's target below 100 %, a copy of m_color at 100 %.
+    SDL_GPUTexture* m_upscaled = nullptr;
     GpuFrameQueue m_queue;
     GpuTextureLookup m_spriteLookup;
     GpuTextureLookup m_modelLookup;
