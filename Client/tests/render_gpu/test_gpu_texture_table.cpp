@@ -33,7 +33,6 @@ using Data::Textures::Wrap;
 
 constexpr std::uint16_t SlotSeven = 7;
 // 2048 × 2048 RGBA is 16 MiB: four staging slots' worth, so it goes up in bands.
-// worth.
 constexpr std::uint32_t BigSide = 2048;
 
 class GpuTextureTableTest : public Tests::GpuWindowTest

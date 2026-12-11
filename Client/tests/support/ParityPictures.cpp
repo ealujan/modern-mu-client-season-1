@@ -13,11 +13,16 @@
 #include "Render/Frame/SceneCanvas.h"
 #include "Render/Frame/SceneText.h"
 #include "Render/Gl/GlBackend.h"
+#include "Render/Gl/GlConventions.h"
 #include "Render/Gpu/GpuBackend.h"
 #include "Render/Gpu/GpuDevice.h"
 #include "Render/IRenderBackend.h"
+#include "Render/ScreenLayout.h"
+#include "Render/Text/FreeTypeRasterizer.h"
+#include "Render/Text/IGlyphRasterizer.h"
 #include "support/GlTestContext.h"
 #include "support/GpuTestContext.h"
+#include "support/TinyTrueTypeFont.h"
 
 #include <gtest/gtest.h>
 
@@ -247,6 +252,26 @@ bool IsWithin(const PictureDifference& difference, const PictureDifference& tole
            difference.largestChannelDifference <= tolerance.largestChannelDifference;
 }
 
+Render::Frame::RasterizerFactory TinyFonts(const std::filesystem::path& folder)
+{
+    std::filesystem::path font = folder / "minima.ttf";
+    {
+        const std::vector<std::uint8_t> bytes = TinyTrueTypeFont();
+        std::ofstream file(font, std::ios::binary);
+        file.write(reinterpret_cast<const char*>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
+    }
+    return [font = std::move(font)](const Render::ScreenLayout& layout)
+               -> Core::Expected<std::unique_ptr<Render::Text::IGlyphRasterizer>, std::string>
+    {
+        auto opened = Render::Text::FreeTypeRasterizer::Open(font, std::nullopt, layout);
+        if (!opened.HasValue())
+        {
+            return Core::Unexpected(opened.Error());
+        }
+        return std::unique_ptr<Render::Text::IGlyphRasterizer>(std::move(opened).Value());
+    };
+}
+
 ParityTargets::ParityTargets(Core::PixelSize size) : m_size(size) {}
 
 // The members go in reverse: each backend before its window, the windows before SDL, and the messages last.
@@ -339,6 +364,21 @@ void ParityTargets::OpenFrames(Render::Frame::RasterizerFactory fonts)
     m_gpuFrame = &gpu.Value().frame;
 }
 
+void ParityTargets::RequireVulkanConventions()
+{
+    if (Render::Gl::UsesVulkanConventions(*m_glWindow->Gl()))
+    {
+        return;
+    }
+    constexpr const char* Reason = "el OpenGL no tiene glClipControl (GL 4.5 o GL_ARB_clip_control) y dibuja con las "
+                                   "convenciones de GL, no con las de Vulkan (ADR 0034)";
+    if (IsGlRequiredHere())
+    {
+        FAIL() << RequireGlVariable << "=1 y " << Reason;
+    }
+    GTEST_SKIP() << Reason << ": test salteado; con " << RequireGlVariable << "=1 falla";
+}
+
 Core::Expected<void, std::string> ParityTargets::Load(std::span<const Data::Textures::LoadedTexture> textures)
 {
     if (Core::Expected<void, std::string> gl = m_gl->Textures().Load(textures); !gl.HasValue())
@@ -356,10 +396,7 @@ ParityPictures ParityTargets::Draw(const std::function<void(Render::Frame::Scene
 {
     ++m_draws;
     ParityPictures pictures{.openGl = DrawOn(*m_gl, *m_glFrame, frame), .sdlGpu = DrawOn(*m_gpu, *m_gpuFrame, frame)};
-    if (ComparePictures(pictures.openGl, pictures.sdlGpu).differingPixels > 0)
-    {
-        WriteWhenAsked(pictures);
-    }
+    WriteWhenTheyDiffer(pictures, m_draws);
     return pictures;
 }
 
@@ -386,10 +423,21 @@ Render::IRenderBackend& ParityTargets::SdlGpu()
     return *m_gpu;
 }
 
-void ParityTargets::WriteWhenAsked(const ParityPictures& pictures)
+Render::Frame::IFrameTarget& ParityTargets::OpenGlFrame()
+{
+    return *m_glFrame;
+}
+
+Render::Frame::IFrameTarget& ParityTargets::SdlGpuFrame()
+{
+    return *m_gpuFrame;
+}
+
+void ParityTargets::WriteWhenTheyDiffer(const ParityPictures& pictures, int number)
 {
     const std::optional<std::string> folder = Core::ReadEnvironmentVariable(ParityOutputVariable);
-    if (!folder.has_value() || folder->empty())
+    if (ComparePictures(pictures.openGl, pictures.sdlGpu).differingPixels == 0 || !folder.has_value() ||
+        folder->empty())
     {
         return;
     }
@@ -401,7 +449,7 @@ void ParityTargets::WriteWhenAsked(const ParityPictures& pictures)
     }
     std::error_code error;
     std::filesystem::create_directories(*output, error);
-    const std::string name = std::format("{}-{}", TestFileName(), m_draws);
+    const std::string name = std::format("{}-{}", TestFileName(), number);
     WritePng(*output / (name + "-opengl.png"), pictures.openGl, m_size);
     WritePng(*output / (name + "-sdlgpu.png"), pictures.sdlGpu, m_size);
 }

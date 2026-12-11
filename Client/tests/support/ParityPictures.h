@@ -19,6 +19,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <filesystem>
 #include <functional>
 #include <limits>
 #include <memory>
@@ -51,17 +52,20 @@ void PrintTo(const PictureDifference& difference, std::ostream* out);
 // Whether `difference` is no larger than `tolerance` in both fields: the pixels that differ and the worst channel.
 [[nodiscard]] bool IsWithin(const PictureDifference& difference, const PictureDifference& tolerance);
 
-// How far apart OpenGL and SDL GPU may draw: any number of pixels, each channel by at most one level. Mesa (llvmpipe's
-// OpenGL against lavapipe's Vulkan) measures two causes, neither of them in Render/Gpu:
-// - Fog: llvmpipe's GL fuses the interpolated distance into fogEnd - distance (0x416FFFFF against SDL GPU's
-//   0x41700000), 99 px by 1 level in FogAndTextureAdd.
-// - Clipped polygons: Mesa's clipper fans them from GL's last vertex and Vulkan's first, about 1 px by 1 level.
-// A backend bug (blend, texture, viewport, depth) shows far above one level. Task 9 writes it in ADR 0034.
+// How far apart OpenGL and SDL GPU may draw: any number of pixels, each channel by at most one level. With OpenGL on
+// Vulkan's conventions (Render/Gl/GlConventions.h), Mesa (llvmpipe's OpenGL against lavapipe's Vulkan) measures one
+// cause, not in Render/Gpu: llvmpipe's GL fuses the interpolated fog distance into fogEnd - distance (0x416FFFFF
+// against SDL GPU's 0x41700000), 99 px by 1 level in FogAndTextureAdd. A backend bug (blend, texture, viewport, depth)
+// shows far above one level. ADR 0034 has the measurements.
 inline constexpr PictureDifference ParityTolerance{.differingPixels = std::numeric_limits<std::size_t>::max(),
                                                    .largestChannelDifference = 1};
 
 // Where a difference leaves both pictures as PNG files, if set: a folder, made when missing.
 inline constexpr const char* ParityOutputVariable = "MU_PARITY_OUTPUT";
+
+// The frames' fonts: support/'s minimal TrueType font (TinyTrueTypeFont.h), written into `folder`, which must outlive
+// the frames, since the fonts read their file until they close.
+[[nodiscard]] Render::Frame::RasterizerFactory TinyFonts(const std::filesystem::path& folder);
 
 // What each backend drew, as its IScreenReader read it: RGB rows from the bottom one.
 struct ParityPictures
@@ -90,6 +94,12 @@ public:
     // IsSkipped or HasFatalFailure.
     void Open(Render::Frame::RasterizerFactory fonts);
 
+    // Skips the calling test, or fails it under MU_CLIENT_REQUIRE_GL=1, where the OpenGL side keeps GL's own
+    // conventions because its context lacks glClipControl (Render/Gl/GlConventions.h): there OpenGL covers some edge
+    // pixels and rounds some depths otherwise than SDL GPU. Call it after Open, from a void function, which returns
+    // when the test IsSkipped or HasFatalFailure.
+    void RequireVulkanConventions();
+
     // The same textures in both stores; the error names the side that refused them.
     [[nodiscard]] Core::Expected<void, std::string> Load(std::span<const Data::Textures::LoadedTexture> textures);
 
@@ -98,9 +108,15 @@ public:
     // folder, both go there as PNG files named after the test.
     [[nodiscard]] ParityPictures Draw(const std::function<void(Render::Frame::SceneCanvas&)>& frame);
 
-    // Each side, open after Open, for what draws more than one frame.
+    // Each side and its frame target, open after Open, for what draws more than one frame.
     [[nodiscard]] Render::IRenderBackend& OpenGl();
     [[nodiscard]] Render::IRenderBackend& SdlGpu();
+    [[nodiscard]] Render::Frame::IFrameTarget& OpenGlFrame();
+    [[nodiscard]] Render::Frame::IFrameTarget& SdlGpuFrame();
+
+    // When the pictures differ and MU_PARITY_OUTPUT names a folder, both go there as PNG files named after the test and
+    // `number`: Draw's count of frames, or the frame of a recorded run.
+    void WriteWhenTheyDiffer(const ParityPictures& pictures, int number);
 
     // Closes both sides and SDL, so that their messages count too, and fails the test when SDL logged a GPU warning or
     // error since the constructor (GpuWindowTest::TearDown's check). A skipped test keeps its skip.
@@ -113,8 +129,6 @@ private:
     void OpenGlSide();
     void OpenGpuSide();
     void OpenFrames(Render::Frame::RasterizerFactory fonts);
-    // Both pictures as PNG in MU_PARITY_OUTPUT's folder, when it is set.
-    void WriteWhenAsked(const ParityPictures& pictures);
 
     // Declared first, so it is destroyed last and sees the messages of everything below.
     GpuMessages m_messages;

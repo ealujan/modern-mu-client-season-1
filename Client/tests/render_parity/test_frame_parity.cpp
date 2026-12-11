@@ -4,7 +4,6 @@
 #include "Data/Textures/Texture.h"
 #include "Data/Textures/TextureSet.h"
 #include "Render/Frame/SceneCanvas.h"
-#include "Render/Frame/SceneText.h"
 #include "Render/ITextureSlots.h"
 #include "Render/ModelBatch.h"
 #include "Render/ModelBatchParticleBackend.h"
@@ -15,19 +14,15 @@
 #include "Render/PackedColor.h"
 #include "Render/Pass3D.h"
 #include "Render/ReferenceScreen.h"
-#include "Render/ScreenLayout.h"
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
-#include "Render/Text/FreeTypeRasterizer.h"
-#include "Render/Text/IGlyphRasterizer.h"
 #include "Render/Text/TextStyle.h"
 #include "Render/TextureEnvMode.h"
 #include "Render/TextureSlot.h"
 #include "support/ParityPictures.h"
 #include "support/TemporaryFolder.h"
 #include "support/TestSquares.h"
-#include "support/TinyTrueTypeFont.h"
 
 #include <glm/ext/vector_float2.hpp>
 #include <glm/ext/vector_float3.hpp>
@@ -37,11 +32,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
-#include <filesystem>
-#include <fstream>
 #include <functional>
-#include <ios>
-#include <memory>
 #include <optional>
 #include <string>
 #include <utility>
@@ -163,34 +154,13 @@ ModelDrawState OpaqueWhite()
     return ModelDrawState{.texture = WhiteSlot, .blend = ModelBlend::Opaque};
 }
 
-// The fonts of the frames: the minimal TrueType font of support/, in `file`.
-Render::Frame::RasterizerFactory TinyFonts(std::filesystem::path file)
-{
-    return [file = std::move(file)](const Render::ScreenLayout& layout)
-               -> Core::Expected<std::unique_ptr<Render::Text::IGlyphRasterizer>, std::string>
-    {
-        auto opened = Render::Text::FreeTypeRasterizer::Open(file, std::nullopt, layout);
-        if (!opened.HasValue())
-        {
-            return Core::Unexpected(opened.Error());
-        }
-        return std::unique_ptr<Render::Text::IGlyphRasterizer>(std::move(opened).Value());
-    };
-}
-
 class FrameParityTest : public ::testing::Test
 {
 protected:
     void SetUp() override
     {
-        const std::filesystem::path font = m_folder.Path() / "minima.ttf";
-        {
-            const std::vector<std::uint8_t> bytes = TinyTrueTypeFont();
-            std::ofstream file(font, std::ios::binary);
-            file.write(reinterpret_cast<const char*>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
-        }
         m_targets.emplace(ParitySize);
-        m_targets->Open(TinyFonts(font));
+        m_targets->Open(TinyFonts(m_folder.Path()));
         if (IsSkipped() || HasFatalFailure())
         {
             return;
