@@ -82,9 +82,11 @@ jobs:
             # GCC 13). Desde #379 tampoco se compila con -g (CMAKE_CXX_FLAGS_DEBUG vacío): los .o
             # pesan menos y entran en la caché de ccache. Lo que el job verifica no cambia; un build
             # a mano con el preset sigue teniendo la depuración entera.
+            # And DXC (vcpkg's directx-dxc), to check the GPU shaders' committed blobs: the other jobs build without it.
             extra-configure: >-
               -DCMAKE_EXE_LINKER_FLAGS=-Wl,--strip-debug -DCMAKE_CXX_FLAGS_DEBUG=
-              -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
+              -DCMAKE_CXX_COMPILER_LAUNCHER=ccache -DMURET_COMPILE_SHADERS=ON
+            check-shaders: true
             # Also each header of the engine's libraries compiled alone (VERIFY_INTERFACE_HEADER_SETS).
             build-targets: --target all all_verify_interface_header_sets
             ccache-key: ccache-ubuntu-24.04
@@ -199,6 +201,8 @@ jobs:
               case "$path" in
                 # The muret-world skill's recipes run as the world editor's tests.
                 .claude/skills/muret-world/*) build=true; echo "Builds because of $path"; break ;;
+                # The shader script is a Python tool the build's check_gpu_shaders runs.
+                Client/tools/shaders/*) build=true; echo "Builds because of $path"; break ;;
                 *.md | docs/* | Client/docs/* | Client/tools/* | .claude/* | .git-blame-ignore-revs) ;;
                 .github/workflows/referencia.yml | .github/workflows/bmd-tool.yml | .github/workflows/windows-build.yml) ;;
                 .github/workflows/editor.yml) ;;
@@ -487,6 +491,12 @@ jobs:
         run: >-
           cmake --preset ${{ matrix.configure-preset }} -DMU_WARNINGS_AS_ERRORS=ON
           -DMU_PRECOMPILED_HEADERS=${{ matrix.precompiled-headers }} ${{ matrix.extra-configure }}
+
+      # The GPU shaders' HLSL compiled again with vcpkg's DXC must give the committed GpuShaderBlobs.h
+      # (Client/tools/shaders/compile_gpu_shaders.py). To change a shader, build the gpu_shaders target and commit the header.
+      - name: Shaders de la GPU
+        if: steps.scope.outputs.build == 'true' && matrix.check-shaders
+        run: cmake --build --preset ${{ matrix.build-preset }} --target check_gpu_shaders
 
       # En un PR, primero ClientLib y los tests cuyos test_*.cpp tocó el PR, y esos tests. Un error
       # en lo que cambió (un C4242 de MSVC, una pila que no alcanza) aparece a los pocos minutos en

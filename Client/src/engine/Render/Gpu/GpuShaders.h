@@ -1,0 +1,48 @@
+#pragma once
+
+#include "Core/Expected.h"
+#include "GpuApi.h"
+#include "Render/Gpu/GpuDevice.h"
+
+#include <SDL3/SDL_gpu.h>
+
+#include <cstdint>
+#include <string>
+
+// The four programs of the GPU backend: Render/Gl/Shaders.h in HLSL (Render/Gpu/Shaders/), compiled to SPIR-V and DXIL
+// at the build's request (tools/shaders/compile_gpu_shaders.py) and kept as bytes in GpuShaderBlobs.h.
+namespace Client::Render::Gpu
+{
+enum class GpuProgram : std::uint8_t
+{
+    SpriteVertex,
+    SpriteFragment,
+    ModelVertex,
+    ModelFragment,
+};
+
+// One SDL_GPUShader, released with the device it was made on, which therefore outlives it.
+class GPU_API GpuShader
+{
+public:
+    GpuShader(SDL_GPUDevice* device, SDL_GPUShader* shader);
+    GpuShader(const GpuShader&) = delete;
+    GpuShader& operator=(const GpuShader&) = delete;
+    GpuShader(GpuShader&& other) noexcept;
+    GpuShader& operator=(GpuShader&& other) noexcept;
+    ~GpuShader();
+
+    [[nodiscard]] SDL_GPUShader* Get() const;
+
+private:
+    void Release();
+
+    SDL_GPUDevice* m_device;
+    SDL_GPUShader* m_shader;
+};
+
+// The program's blob in the device's shader format: entry point main, one uniform buffer, and for a fragment program
+// one sampler (the texture and its sampler are one binding). The error names the program and SDL's reason.
+[[nodiscard]] GPU_API Core::Expected<GpuShader, std::string> CreateGpuShader(const GpuDevice& device,
+                                                                             GpuProgram program);
+} // namespace Client::Render::Gpu
