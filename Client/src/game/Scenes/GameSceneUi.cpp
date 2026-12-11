@@ -68,9 +68,9 @@ Core::Expected<void, std::string> StepTheDialogs(GameFrame& frame)
     if (frame.context.world == nullptr || frame.context.cloth == nullptr)
         return {};
     // The mouse messages the WndProc handled before this turn of the WinMain loop.
-    // The dialogs are at the screen's middle: the center canvas's mouse (ADR 0031).
+    // The dialogs are at the screen's middle: the Hud canvas's mouse (ADR 0031).
     const Ui::Point mouse =
-        Ui::MouseInReferenceUnits(input, Render::ScreenLayout::For(frame.screen), Render::Canvas::Center);
+        Ui::MouseInReferenceUnits(input, Render::ScreenLayout::For(frame.screen), Render::Canvas::Hud);
     const Input::MouseMessageState& mouseMessages = input.MouseMessages();
     Kernel::LatchTheLeftRelease(frame.context.world->Mouse(), mouseMessages.leftPress, mouseMessages.leftRelease,
                                 mouseMessages.leftDown, mouse.x, mouse.y);
@@ -108,7 +108,7 @@ Core::Expected<void, std::string> StepTheDialogs(GameFrame& frame)
                                     .worldEntry = frame.context.worldEntry,
                                     .sendNpcWindow = NpcWindowSenderOf(frame.session),
                                     .terrain = &MapTerrain(frame)};
-    return Hud::StepTheGameDialogs(Ui::OnCanvas(context, Render::Canvas::Center),
+    return Hud::StepTheGameDialogs(Ui::OnCanvas(context, Render::Canvas::Hud),
                                    Session::HudModuleStatesOf(*frame.context.world));
 }
 

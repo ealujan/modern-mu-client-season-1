@@ -236,8 +236,8 @@ StageResult StepTheFunctionKeys(GameFrame& frame)
                                     .fixedHeight = CameraState(frame).fixedHeight,
                                     .worldEntry = frame.context.worldEntry,
                                     .terrain = &MapTerrain(frame)};
-    // The function keys act on the bar and what it holds: the center canvas (ADR 0031).
-    return Then(Hud::StepTheFunctionKeys(Ui::OnCanvas(context, Render::Canvas::Center),
+    // The function keys act on the bar and what it holds: the Hud canvas (ADR 0031).
+    return Then(Hud::StepTheFunctionKeys(Ui::OnCanvas(context, Render::Canvas::Hud),
                                          Session::HudModuleStatesOf(*frame.context.world)));
 }
 
