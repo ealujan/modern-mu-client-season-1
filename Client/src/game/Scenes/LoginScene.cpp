@@ -1778,6 +1778,8 @@ struct LoginScene::DrawFrame
     Render::Frame::SceneCanvas& canvas;
     // The camera's 3D pass, in the viewport of 0x620db0(0, 25, 640, 430).
     Render::Pass3D pass{};
+    // 0x5fbb00's first argument this frame, widened with the pass's picture (ADR 0031): 1 at 4:3.
+    float cullingWidthFactor = 1.0f;
     // The global pose buffer the models publish to (0x68b181c).
     Kernel::PoseBuffer* carry = nullptr;
     Actors::Drawing::DrawnCharacter character{};
@@ -1869,10 +1871,15 @@ StageResult LoginScene::DrawTheBackgrounds(DrawFrame& draw)
 StageResult LoginScene::CutTheTrapezoid(DrawFrame& draw)
 {
     const Camera::GameCameraInput& cameraInput = CameraInputState();
-    m_terrainRange = Terrain::TerrainRangeOf(draw.pass.view, m_drawnCamera);
+    // ADR 0031: the culling widens with the aspect of the pass's picture, so the sides a wide screen shows draw and
+    // take their light; at 4:3 it is 0x5bb8d0's 640.
+    const std::int32_t cullingWidth =
+        Terrain::CullingWidthOf(Render::ReferenceWidth, draw.pass, Camera::WorldViewport.height);
+    draw.cullingWidthFactor = Terrain::WidthFactorOf(cullingWidth);
+    m_terrainRange = Terrain::TerrainRangeOf(draw.pass.view, m_drawnCamera, draw.cullingWidthFactor);
     DynamicLight().PublishRange(m_terrainRange);
     SharedTerrainPolygon() = Terrain::TerrainPolygonOf(Terrain::CullingScene::Login, cameraInput.map, cameraInput.hero,
-                                                       m_drawnCamera.angles.z);
+                                                       m_drawnCamera.angles.z, cullingWidth);
     return FrameFlow::Next;
 }
 
@@ -2172,7 +2179,8 @@ StageResult LoginScene::DrawTheModelEffects(DrawFrame& draw)
     Render::Frame::SceneCanvas& canvas = draw.canvas;
     Kernel::PoseBuffer& carry = *draw.carry;
     const LoginEffectModels effectModels(m_worldModels, m_models);
-    const Terrain::SphereFrustum frustum = Terrain::SphereFrustumOf(canvas.models.Pass().view, m_drawnCamera);
+    const Terrain::SphereFrustum frustum =
+        Terrain::SphereFrustumOf(canvas.models.Pass().view, m_drawnCamera, draw.cullingWidthFactor);
     const std::span<Effects::ModelEffect> table = CharacterWorld().Map().effects.Effects();
     const Terrain::TerrainLighting* lighting = &DynamicLight().Lighting();
     const Terrain::WorldTerrain* terrain = m_terrain.Terrain();
