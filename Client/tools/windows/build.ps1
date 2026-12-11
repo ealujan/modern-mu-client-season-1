@@ -22,6 +22,11 @@ the zip, and CI uploads them to BugSplat under that version.
 .PARAMETER NoData
 With -Package, leaves Client\assets\Data out: main.exe then looks for a Data folder beside it.
 
+.PARAMETER GraphicsTests
+Builds the tests that need a graphics card (CTest's labels gl and gpu, the graphics_tests target) and packages them,
+with their DLLs, the recorded scenes and run-graphics-tests.ps1, in build\package\<name>.zip, to run on a PC with a
+real card. Release only: Debug's Visual C++ runtime is not redistributable. The zip has no Data.
+
 .PARAMETER Clean
 Deletes the preset's build folder first.
 
@@ -42,6 +47,9 @@ Client\tools\windows\build.cmd -Package
 
 .EXAMPLE
 Client\tools\windows\build.cmd -Config Debug -Tests
+
+.EXAMPLE
+Client\tools\windows\build.cmd -GraphicsTests
 #>
 [CmdletBinding()]
 param(
@@ -50,6 +58,7 @@ param(
     [switch]$Tests,
     [switch]$Package,
     [switch]$NoData,
+    [switch]$GraphicsTests,
     [switch]$Clean,
     [int]$Jobs = 0,
     [string[]]$Define = @(),
@@ -177,10 +186,10 @@ function Write-ClientIni([string]$Path, [string]$DataPath) {
     [System.IO.File]::WriteAllLines($Path, [string[]]$lines, (New-Object System.Text.UTF8Encoding $false))
 }
 
-function Get-PackageName {
+function Get-PackageName([string]$Prefix = 'muret-client') {
     $cmakeLists = Get-Content -Raw (Join-Path $Repo 'CMakeLists.txt')
     $version = [regex]::Match($cmakeLists, 'project\(MuRet\s+VERSION\s+([0-9.]+)').Groups[1].Value
-    $name = "muret-client-$version"
+    $name = "$Prefix-$version"
     $clean = Test-Native git @('-C', $Repo, 'diff', '--quiet', 'HEAD')
     $tagged = Test-Native git @('-C', $Repo, 'describe', '--exact-match', '--tags', '--match', "v$version", 'HEAD')
     if (-not ($clean -and $tagged)) {
@@ -193,7 +202,7 @@ function Get-PackageName {
     if ($Config -eq 'Debug') {
         $name += '-debug'
     }
-    if ($NoData) {
+    if ($NoData -and $Prefix -eq 'muret-client') {
         $name += '-no-data'
     }
     return $name
@@ -223,9 +232,9 @@ function Find-VcRuntime {
     return $null
 }
 
-# main.exe, crashpad_handler.exe and every DLL either imports, transitively, from bin\ and, in Release, the Visual C++ runtime, so the zip runs
-# on a PC without it (Debug's is not redistributable). Windows' own DLLs are in neither folder and stay out.
-function Copy-WithImports([string]$Dir) {
+# The executables and every DLL they import, transitively, from bin\ and, in Release, the Visual C++ runtime, so the
+# zip runs on a PC without it (Debug's is not redistributable). Windows' own DLLs are in neither folder and stay out.
+function Copy-WithImports([string]$Dir, [string[]]$Executables) {
     $folders = @($BinDir)
     if ($Config -eq 'Release') {
         $crt = Find-VcRuntime
@@ -244,12 +253,11 @@ function Copy-WithImports([string]$Dir) {
             }
         }
     }
-    $exe = Join-Path $BinDir 'main.exe'
-    Copy-Item $exe $Dir
-    $handler = Join-Path $BinDir 'crashpad_handler.exe'
-    Copy-Item $handler $Dir
+    foreach ($executable in $Executables) {
+        Copy-Item $executable $Dir
+    }
     $copied = @{}
-    $queue = @($exe, $handler)
+    $queue = @($Executables)
     while ($queue.Count -gt 0) {
         $next = @()
         foreach ($file in $queue) {
@@ -330,7 +338,7 @@ function New-Package {
     }
     New-Item -ItemType Directory -Force $dir | Out-Null
 
-    Copy-WithImports $dir
+    Copy-WithImports $dir @((Join-Path $BinDir 'main.exe'), (Join-Path $BinDir 'crashpad_handler.exe'))
     if (-not $NoData) {
         Write-Host 'Copying Client\assets\Data...'
         Copy-Item -Recurse $RepoData (Join-Path $dir 'Data')
@@ -352,14 +360,61 @@ function New-Package {
     Copy-Symbols $dir $symbolsDir
     [System.IO.File]::WriteAllText($versionFile, (Get-CrashVersion), (New-Object System.Text.UTF8Encoding $false))
 
+    New-Zip $dir $zip
+    return $zip
+}
+
+function New-Zip([string]$Dir, [string]$Zip) {
     Add-Type -AssemblyName System.IO.Compression.FileSystem
-    [System.IO.Compression.ZipFile]::CreateFromDirectory($dir, $zip,
+    [System.IO.Compression.ZipFile]::CreateFromDirectory($Dir, $Zip,
         [System.IO.Compression.CompressionLevel]::Optimal, $true)
+}
+
+# The programs graphics_tests built (graphics-tests-<config>.txt, written by Client/tests/CMakeLists.txt), their DLLs,
+# the scenes test_run_parity plays and run-graphics-tests.ps1 with its .cmd. Each program lists its tests once in the
+# package, which fails if a DLL is missing there.
+function New-GraphicsTestsPackage {
+    $list = Join-Path $BuildDir "graphics-tests-$Config.txt"
+    if (-not (Test-Path $list)) {
+        throw "There is no ${list}: the configure did not write it"
+    }
+    $programs = @(Get-Content $list | Where-Object { $_ } | ForEach-Object { [System.IO.Path]::GetFullPath($_) })
+    $name = Get-PackageName 'muret-graphics-tests'
+    $dir = Join-Path $Repo "build\package\$name"
+    $zip = "$dir.zip"
+    Write-Step "Package $name ($($programs.Count) test programs)"
+    foreach ($old in $dir, $zip) {
+        if (Test-Path $old) {
+            Remove-Item -Recurse -Force $old
+        }
+    }
+    New-Item -ItemType Directory -Force $dir | Out-Null
+
+    Copy-WithImports $dir $programs
+    $characterization = Join-Path $dir 'characterization'
+    New-Item -ItemType Directory -Force $characterization | Out-Null
+    Copy-Item -Recurse (Join-Path $Repo 'Client\tests\characterization\scenes') $characterization
+    foreach ($script in 'run-graphics-tests.ps1', 'run-graphics-tests.cmd') {
+        Copy-Item (Join-Path $PSScriptRoot $script) $dir
+    }
+
+    foreach ($program in $programs) {
+        $copy = Join-Path $dir (Split-Path -Leaf $program)
+        if (-not (Test-Native $copy @('--gtest_list_tests'))) {
+            throw "$(Split-Path -Leaf $program) --gtest_list_tests failed in the package: a DLL may be missing"
+        }
+    }
+    Get-ChildItem $dir -File | Format-Table -AutoSize Name, Length | Out-Host
+
+    New-Zip $dir $zip
     return $zip
 }
 
 if (-not (Test-Path (Join-Path $Repo 'CMakePresets.json'))) {
     throw "$Repo has no CMakePresets.json: the script must stay in Client\tools\windows"
+}
+if ($GraphicsTests -and $Config -ne 'Release') {
+    throw '-GraphicsTests packages a Release build: the Visual C++ runtime of Debug is not redistributable'
 }
 if ($Clean -and (Test-Path $BuildDir)) {
     Write-Step "Deleting $BuildDir"
@@ -383,7 +438,14 @@ if ($Package) {
 }
 $buildArgs = @('--build', '--preset', $Preset)
 if (-not $Tests) {
-    $buildArgs += @('--target', 'Main')
+    $targets = @()
+    if ($Package -or -not $GraphicsTests) {
+        $targets += 'Main'
+    }
+    if ($GraphicsTests) {
+        $targets += 'graphics_tests'
+    }
+    $buildArgs += @('--target') + $targets
 }
 if ($Jobs -gt 0) {
     $buildArgs += @('--parallel', "$Jobs")
@@ -412,9 +474,15 @@ if (-not (Test-Path $devIni)) {
     Write-ClientIni $devIni $RepoData
 }
 Write-Step 'Done'
-Write-Host "main.exe: $exe"
-Write-Host "Run it with the repo's Data: & ""$exe"" --config ""$devIni"""
+if (Test-Path $exe) {
+    Write-Host "main.exe: $exe"
+    Write-Host "Run it with the repo's Data: & ""$exe"" --config ""$devIni"""
+}
 if ($Package) {
     $zip = New-Package
     Write-Host "Package: $zip"
+}
+if ($GraphicsTests) {
+    $zip = New-GraphicsTestsPackage
+    Write-Host "Graphics tests package: $zip"
 }

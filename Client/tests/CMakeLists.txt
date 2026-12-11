@@ -191,6 +191,9 @@ function(mu_add_test)
     if(MAT_LABEL)
         list(APPEND test_properties LABELS ${MAT_LABEL})
     endif()
+    if(MAT_LABEL STREQUAL "gl" OR MAT_LABEL STREQUAL "gpu")
+        set_property(GLOBAL APPEND PROPERTY MU_GRAPHICS_TESTS ${MAT_NAME})
+    endif()
     if(MU_CLIENT_GOLDEN_DIR)
         list(APPEND test_properties ENVIRONMENT "MU_CLIENT_GOLDEN_DIR=${MU_CLIENT_GOLDEN_DIR}")
     endif()
@@ -253,6 +256,18 @@ add_subdirectory(scenes)
 add_subdirectory(support)
 add_subdirectory(ui)
 add_subdirectory(world)
+
+# The tests that need a graphics card (labels gl and gpu): graphics_tests builds them, and graphics-tests-<config>.txt
+# lists their programs, one path a line, for Client/tools/windows/build.ps1 -GraphicsTests, which packages them to run
+# on a PC with a real card (CI's runners have none, so there they skip).
+get_property(mu_graphics_tests GLOBAL PROPERTY MU_GRAPHICS_TESTS)
+add_custom_target(graphics_tests)
+add_dependencies(graphics_tests ${mu_graphics_tests})
+set(mu_graphics_test_files "")
+foreach(graphics_test IN LISTS mu_graphics_tests)
+    string(APPEND mu_graphics_test_files "$<TARGET_FILE:${graphics_test}>\n")
+endforeach()
+file(GENERATE OUTPUT "${CMAKE_BINARY_DIR}/graphics-tests-$<CONFIG>.txt" CONTENT "${mu_graphics_test_files}")
 
 # Un test_*.cpp que no quedó en ningún ejecutable (en una subcarpeta, o en una carpeta sin su
 # CMakeLists.txt) no correría nunca y nadie lo notaría: el configure se corta y lo nombra.
