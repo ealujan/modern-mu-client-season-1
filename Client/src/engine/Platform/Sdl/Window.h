@@ -41,6 +41,9 @@ struct WindowOptions
     // size the window got (PixelSize).
     DisplayMode mode = DisplayMode::Windowed;
     WindowGraphics graphics = WindowGraphics::OpenGl;
+    // Off the screen, for tests that read what the window draws: a window the size of the monitor would be
+    // fullscreen to some OpenGL drivers.
+    bool hidden = false;
 };
 
 struct PLATFORM_API WindowDeleter

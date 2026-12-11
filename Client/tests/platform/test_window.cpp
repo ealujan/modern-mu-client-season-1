@@ -131,4 +131,15 @@ TEST_F(WindowTest, OpensWithoutOpenGl)
     EXPECT_TRUE(window.Value().VSyncError().empty());
     window.Value().Swap();
 }
+
+// The parity tests open theirs hidden (render_parity/): nothing on the screen, at the size asked.
+TEST_F(WindowTest, OpensHidden)
+{
+    Client::Core::Expected<Window, std::string> window = Window::Create(*m_sdl, WindowOptions{.hidden = true});
+    ASSERT_TRUE(window.HasValue()) << window.Error();
+
+    EXPECT_NE(SDL_GetWindowFlags(window.Value().Handle()) & SDL_WINDOW_HIDDEN, 0U);
+    EXPECT_EQ(window.Value().PixelSize().width, WindowOptions{}.width);
+    EXPECT_EQ(window.Value().PixelSize().height, WindowOptions{}.height);
+}
 } // namespace
