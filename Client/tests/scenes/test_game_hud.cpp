@@ -1531,6 +1531,30 @@ TEST_F(GameHudTest, TheRepairCursorTurnsWithTheClock)
     }
 }
 
+// MuRet: on a screen wider than 4:3 the cursors stay square (Emanuel, 2026-12-11): their width and the x of their
+// place around the mouse shrink by (H / 480) / (W / 640), 0.75 at 1920 × 1080, so 24 units are 54 pixels both ways.
+TEST_F(GameHudTest, OnAWideScreenTheCursorsStaySquare)
+{
+    constexpr Client::Core::PixelSize Screen1080{1920, 1080};
+    mouse = {100, 200};
+    sprites.Begin(Screen1080);
+    ASSERT_TRUE(Cursor().HasValue());
+    std::vector<DrawnQuad> quads = QuadsOf(sprites);
+    ASSERT_EQ(quads.size(), 1u);
+    EXPECT_FLOAT_EQ(quads[0].first.x, 295.5f);
+    EXPECT_NEAR(quads[0].third.x - quads[0].first.x, 54.0f, 1e-3f);
+    EXPECT_NEAR(quads[0].first.y - quads[0].third.y, 54.0f, 1e-3f);
+    world.Panels().repairMode = 2;
+    worldClock = 100.0f;
+    sprites.Begin(Screen1080);
+    ASSERT_TRUE(Cursor().HasValue());
+    quads = QuadsOf(sprites);
+    ASSERT_EQ(quads.size(), 1u);
+    EXPECT_NEAR((quads[0].first.x + quads[0].third.x) * 0.5f, 322.5f, 1e-3f);
+    EXPECT_NEAR(quads[0].third.x - quads[0].first.x, 54.0f, 1e-3f);
+    EXPECT_NEAR(quads[0].first.y - quads[0].third.y, 54.0f, 1e-3f);
+}
+
 // 0x5ac413..0x5ac51b: after the floor item's and the NPC's, the chosen object (0x6c8e34) draws CursorLeanAgainst (8)
 // for Lorencia's 0x85, the Dungeon's 0x3c, Devias' 0x5b and Noria's 0x26, and CursorSitDown (9) for any other, Atlans'
 // 0x27 too, at (x − 2, y − 2).
