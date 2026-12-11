@@ -27,6 +27,8 @@
 #include "Render/Text/FontSet.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Render/Pass3D.h"
+#include "Render/CanvasTransform.h"
+#include "Render/ScreenLayout.h"
 #include "Kernel/ActorState.h"
 #include "Joints/EffectSpawner.h"
 #include "Chat/In/ChatReceive.h"
@@ -294,6 +296,9 @@ protected:
 
 // 0x4961d0: deletes the helper and the character, builds a 0x20a in the hero's cell with 0x511290 and hides it at
 // (−300, −300, −300).
+// A 640 × 480 screen's whole canvas, where the portrait's pass is the original's.
+constexpr Client::Render::CanvasTransform Whole640{.screen = {640, 480}, .area = {640, 480}};
+
 TEST_F(LetterPortraitTest, BuildingDrawsFortyFourAndHidesTheCharacter)
 {
     for (const std::uint8_t map : {std::uint8_t{0}, std::uint8_t{2}})
@@ -589,6 +594,29 @@ TEST_F(LetterPortraitTest, ThePortraitPassLooksAtTheCharacterFromAfar)
     EXPECT_NEAR(lifted.y, eye.y, 1e-3f);
 }
 
+// MuRet: on a wide screen the letters' windows are drawn on the center canvas (ADR 0031), 240 pixels in from the left
+// at 1920 × 1080 and 2.25 pixels a unit both ways. The portrait's viewport is laid out on that canvas and moved with
+// it, so it stays in its window instead of 240 pixels to the left, over the letter's text and buttons.
+TEST_F(LetterPortraitTest, OnTheCenterCanvasThePortraitStaysInItsWindow)
+{
+    auto game = Built(0);
+    Client::Ui::OldWindowBase base;
+    base.x = 100;
+    base.y = 50;
+    base.width = 0x77;
+    const Client::Render::CanvasTransform center =
+        Client::Render::ScreenLayout::For({1920, 1080}).Transform(Client::Render::Canvas::Center);
+    const auto pass = Client::Messenger::PortraitPass(center, base, game->portrait.actor);
+    // 100 · 2.25 = 225, 50 · 2.25 = 112.5, 119 · 2.25 = 267.75 and 141 · 2.25 = 317.25, truncated.
+    EXPECT_EQ(pass.viewport, glm::ivec4(240 + 225, 1080 - 112 - 317, 267, 317));
+    EXPECT_EQ(pass.screen, (Client::Core::PixelSize{1920, 1080}));
+    // On a 4:3 screen the canvas is the whole screen: the original's viewport.
+    const Client::Render::CanvasTransform whole =
+        Client::Render::ScreenLayout::For({1280, 960}).Transform(Client::Render::Canvas::Center);
+    EXPECT_EQ(Client::Messenger::PortraitPass(whole, base, game->portrait.actor).viewport,
+              Client::Messenger::PortraitPass({1280, 960}, base, game->portrait.actor).viewport);
+}
+
 // 0x497c10 and 0x495760 before the draw: with the frame below +0x6a8 and still, an action outside 0x7a..0x82 goes back
 // to 0x7a without drawing the rand() % 4; the pass sets the angles, the scale by the zoom, the lights and +0x3e4.
 TEST_F(LetterPortraitTest, PreparingTheDrawStepsTheCharacter)
@@ -606,7 +634,7 @@ TEST_F(LetterPortraitTest, PreparingTheDrawStepsTheCharacter)
         portrait.frameMark = 5;
         portrait.actor.animation.frame = 2.0f;
         const auto resources = game->Resources();
-        const auto pass = Client::Messenger::PrepareThePortraitDraw(portrait, part, {640, 480}, resources);
+        const auto pass = Client::Messenger::PrepareThePortraitDraw(portrait, part, Whole640, resources);
         ASSERT_TRUE(pass.HasValue()) << pass.Error();
         EXPECT_EQ(portrait.idle, 0);
         EXPECT_EQ(portrait.shownAction, 0x7a);
@@ -621,7 +649,7 @@ TEST_F(LetterPortraitTest, PreparingTheDrawStepsTheCharacter)
 
         // Without passing the mark, +0x6a8 follows the frame.
         portrait.actor.animation.frame = 7.5f;
-        ASSERT_TRUE(Client::Messenger::PrepareThePortraitDraw(portrait, part, {640, 480}, resources).HasValue());
+        ASSERT_TRUE(Client::Messenger::PrepareThePortraitDraw(portrait, part, Whole640, resources).HasValue());
         EXPECT_EQ(portrait.frameMark, 7);
     }
 }
@@ -652,12 +680,12 @@ TEST_F(LetterPortraitTest, PreparingTheDrawStepsTheLiveHelperAfterTheCharacter)
         twin->portrait.actor.animation.frame = 1.0f;
 
         const auto resources = game->Resources();
-        ASSERT_TRUE(Client::Messenger::PrepareThePortraitDraw(game->portrait, part, {640, 480}, resources).HasValue());
+        ASSERT_TRUE(Client::Messenger::PrepareThePortraitDraw(game->portrait, part, Whole640, resources).HasValue());
 
         const auto twinResources = twin->Resources();
         twin->portrait.helper.alive = false;
         ASSERT_TRUE(
-            Client::Messenger::PrepareThePortraitDraw(twin->portrait, part, {640, 480}, twinResources).HasValue());
+            Client::Messenger::PrepareThePortraitDraw(twin->portrait, part, Whole640, twinResources).HasValue());
         twin->portrait.helper.alive = true;
         twin->world.CurrentMap() = Client::Maps::MapId{0};
         const auto stepped = Client::Pets::StepTheHelperOutsideTheTable(
@@ -803,11 +831,10 @@ TEST_F(LetterPortraitTest, ThePortraitModelDrawsTheHelperAndThenTheCharacterOver
         part.angle = 30.0f;
         part.zoom = 1.0f;
         const auto resources = game->Resources();
-        const auto pass = Client::Messenger::PrepareThePortraitDraw(game->portrait, part, {640, 480}, resources);
+        const auto pass = Client::Messenger::PrepareThePortraitDraw(game->portrait, part, Whole640, resources);
         ASSERT_TRUE(pass.HasValue()) << pass.Error();
         const auto twinResources = twin->Resources();
-        const auto twinPass =
-            Client::Messenger::PrepareThePortraitDraw(twin->portrait, part, {640, 480}, twinResources);
+        const auto twinPass = Client::Messenger::PrepareThePortraitDraw(twin->portrait, part, Whole640, twinResources);
         ASSERT_TRUE(twinPass.HasValue()) << twinPass.Error();
         ASSERT_EQ(game->cloth.random.State(), twin->cloth.random.State());
 
@@ -880,6 +907,30 @@ TEST_F(LetterPortraitTest, ABlankPortraitIsABlackBoxWithTheLogo)
     EXPECT_FLOAT_EQ(logo[0].v, 0.76171875f);
     EXPECT_TRUE(drawing.flushes.empty());
     EXPECT_EQ(game->cloth.random.State(), before.State());
+}
+
+// MuRet: drawn from a 2D batch on the center canvas of a 1920 × 1080 screen, as the old windows are, the portrait's
+// pass is laid out on that canvas (OnTheCenterCanvasThePortraitStaysInItsWindow).
+TEST_F(LetterPortraitTest, TheWholePortraitDrawsOnItsWindowsCanvas)
+{
+    auto game = Riding(0);
+    ASSERT_FALSE(HasFatalFailure());
+    auto part = std::make_unique<Client::Ui::OldPortraitPart>();
+    part->base.x = 100;
+    part->base.y = 50;
+    part->base.width = 0x77;
+    part->base.height = 0x8d;
+    part->action = 0x7a;
+    part->zoom = 1.0f;
+    part->actor = std::shared_ptr<void>(&game->portrait, [](void*) {});
+    PortraitDrawing drawing(*game);
+    drawing.sprites.Begin(Client::Core::PixelSize{1920, 1080});
+    drawing.sprites.SetCanvas(
+        Client::Render::ScreenLayout::For({1920, 1080}).Transform(Client::Render::Canvas::Center));
+    const auto resources = game->Resources();
+    const auto drawn = Client::Messenger::DrawTheLetterPortrait(*part, drawing.Draw(game->cloth), resources);
+    ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
+    EXPECT_EQ(drawing.models.Pass().viewport, glm::ivec4(240 + 225, 1080 - 112 - 317, 267, 317));
 }
 
 // The whole 0x497c10 in Lorencia and Devias: the step (PrepareThePortraitDraw), the model and, with +0x4c & 1, the
