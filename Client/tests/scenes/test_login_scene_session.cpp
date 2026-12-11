@@ -272,9 +272,12 @@ std::pair<float, float> XSpanOf(const std::vector<FrameEvent>& events, std::opti
 // `rect` of a canvas, on the screen.
 Rect OnTheScreen(Rect rect, const Client::Render::CanvasTransform& canvas)
 {
-    rect.x += canvas.offsetX;
-    rect.y += canvas.offsetY;
-    return rect;
+    const auto drawn = [&canvas](int pixels)
+    { return static_cast<int>(static_cast<float>(pixels) * canvas.magnification); };
+    return Rect{.x = canvas.offsetX + drawn(rect.x),
+                .y = canvas.offsetY + drawn(rect.y),
+                .width = drawn(rect.width),
+                .height = drawn(rect.height)};
 }
 
 int MiddleY(const Rect& rect)
@@ -618,7 +621,9 @@ TEST(LoginSceneSessionTest, AWideScreenAnchorsTheWindowsOnTheCenterCanvas)
     ASSERT_NO_FATAL_FAILURE(tested.ReachTheList(ServerListOf({{400, 100}})));
     const std::vector<FrameEvent> events = tested.Frame();
     const Client::Render::ScreenLayout layout = Client::Render::ScreenLayout::For(Wide);
-    const Client::Render::CanvasTransform center = layout.Transform(Client::Render::Canvas::Center);
+    // The windows grow with the letters: laid out on 1,024 × 768 and drawn 1.40625 times larger on the center canvas.
+    const Client::Render::CanvasTransform center = layout.Grown(Client::Render::Canvas::Center);
+    EXPECT_EQ(center.area, (PixelSize{1024, 768}));
 
     EXPECT_EQ(XSpanOf(events, TextureSlot{0x15}).first, 0.0f);
     EXPECT_EQ(XSpanOf(events, TextureSlot{0x16}).second, 1920.0f);

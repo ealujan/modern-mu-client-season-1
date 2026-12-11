@@ -2774,7 +2774,8 @@ TEST(CharacterSelectSceneTest, AWideScreenAnchorsTheBarAndThePreview)
     tested.target.SetScreen(Wide);
     ASSERT_NO_FATAL_FAILURE(tested.ReachTheChoice());
     const Client::Render::ScreenLayout layout = Client::Render::ScreenLayout::For(Wide);
-    const Client::Render::CanvasTransform center = layout.Transform(Client::Render::Canvas::Center);
+    // The windows grow with the letters: laid out on 1,024 × 768 and drawn 1.40625 times larger on the center canvas.
+    const Client::Render::CanvasTransform center = layout.Grown(Client::Render::Canvas::Center);
 
     const std::vector<FrameEvent> chosen = tested.Frame();
     const std::vector<FrameEvent> scene = ModelPasses(chosen);
@@ -2784,19 +2785,19 @@ TEST(CharacterSelectSceneTest, AWideScreenAnchorsTheBarAndThePreview)
     ASSERT_NE(create, chosen.end());
     EXPECT_GE(std::ranges::min(create->vertices, {}, &Client::Render::SpriteVertex::x).x, 240.0f);
 
-    // The new UI lays its buttons out in pixels of its screen, the canvas's area.
+    // The new UI lays its buttons out in pixels of its screen, the canvas's area, drawn magnified.
     const Client::Ui::Rect button = Client::FrontEnd::LayoutSelectionBar(center.area).create;
-    tested.ClickAt({static_cast<float>(center.offsetX + button.x + button.width / 2),
-                    static_cast<float>(center.offsetY + button.y + button.height / 2)});
+    tested.ClickAt(
+        {static_cast<float>(center.offsetX) + static_cast<float>(button.x + button.width / 2) * center.magnification,
+         static_cast<float>(center.offsetY) + static_cast<float>(button.y + button.height / 2) * center.magnification});
 
     const std::vector<FrameEvent> events = tested.Frame();
     EXPECT_TRUE(ShowsTheCreateWindow(events));
     const std::vector<FrameEvent> passes = ModelPasses(events);
     ASSERT_EQ(passes.size(), 2u);
     EXPECT_EQ(passes[1].pass->viewport,
-              layout.PanelViewport(Client::Render::Canvas::Center,
-                                   Client::FrontEnd::PreviewViewport(
-                                       Client::FrontEnd::LayoutCreateWindow(center.area, 1).box, center.area)));
+              layout.PanelViewport(center, Client::FrontEnd::PreviewViewport(
+                                               Client::FrontEnd::LayoutCreateWindow(center.area, 1).box, center.area)));
     const auto base = std::ranges::find_if(
         events, [](const FrameEvent& event)
         { return event.kind == Kind::Quad && !event.texture && event.vertices[0].color.alpha == 128.0f / 255.0f; });
