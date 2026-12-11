@@ -11,6 +11,6 @@ mu_add_test(NAME test_system_fonts SOURCES test_system_fonts.cpp LINK_LIBS Platf
 mu_add_test(NAME test_clipboard SOURCES test_clipboard.cpp LINK_LIBS Platform SDL3::SDL3)
 # La ventana de verdad (CL5.5): necesita pantalla, así que va con la etiqueta gl y el tope de los
 # de render_gl/, y enlaza GlTestSupport por la regla de MU_CLIENT_REQUIRE_GL.
-mu_add_test(NAME test_window SOURCES test_window.cpp LINK_LIBS Platform GlTestSupport LABEL gl
+mu_add_test(NAME test_window SOURCES test_window.cpp LINK_LIBS Platform GlTestSupport SDL3::SDL3 LABEL gl
     TIMEOUT 60)
 mu_add_test(NAME test_sdl_audio SOURCES test_sdl_audio.cpp LINK_LIBS Audio SDL3::SDL3)

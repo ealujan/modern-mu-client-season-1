@@ -146,9 +146,9 @@ SDL_GPUViewport ViewportFromGl(const GpuViewport& viewport, int targetHeight)
                            .max_depth = 1.0f};
 }
 
-// OpenGL's window asks for 16 bits of depth, like the original (Platform/Sdl/Window.cpp), but that is a minimum: Mesa
-// and common drivers give 24, and the parity test pins it (nearly coplanar surfaces resolve alike only at the same
-// precision). So the frame takes 24 bits where the device can use them as a depth target, else 32-bit float.
+// OpenGL's window asks for 24 bits of depth (Platform::Sdl::GlDepthBits), and nearly coplanar surfaces resolve alike
+// only at the same precision (the parity test pins it). So the frame takes 24 bits where the device can use them as a
+// depth target, else 32-bit float.
 SDL_GPUTextureFormat DepthFormatOf(const GpuDevice& device)
 {
     const bool d24 = SDL_GPUTextureSupportsFormat(device.Device(), SDL_GPU_TEXTUREFORMAT_D24_UNORM,
