@@ -2,8 +2,9 @@
 
 #include "Data/Models/Model.h"
 #include "Math/HalfLifeMath.h"
-#include "Math/OriginalRotation.h"
 #include "Models/Pose.h"
+#include "Render/Skin/SkinMath.h"
+#include "Render/Skin/SkinRecipe.h"
 
 #include <glm/ext/vector_float3.hpp>
 
@@ -46,15 +47,36 @@ bool BonesExist(const Data::Models::Mesh& mesh, std::size_t count)
     return true;
 }
 
-// 0x5fcbd0: each normal, rotated by its bone only.
-void RotateNormals(const Data::Models::Mesh& mesh, std::span<const Math::BoneTransform> bones, SkinnedMesh& out)
+Render::SkinRecipe RecipeOf(Render::SkinFormula formula, const ObjectTransform& object, float boneScale)
+{
+    return Render::SkinRecipe{formula, object.position, object.scale, boneScale};
+}
+
+// 0x5fcbd0: each normal, rotated by its bone only (or by the world bone with the x87 roundings).
+void RotateNormals(const Data::Models::Mesh& mesh, std::span<const Math::BoneTransform> bones,
+                   const Render::SkinRecipe& recipe, SkinnedMesh& out)
 {
     out.normals.clear();
     out.normals.reserve(mesh.normals.size());
     for (const Data::Models::Normal& normal : mesh.normals)
     {
-        out.normals.push_back(Math::VectorRotate(ToVec3(normal.normal), bones[static_cast<std::size_t>(normal.bone)]));
+        out.normals.push_back(
+            Render::SkinNormal(recipe, bones[static_cast<std::size_t>(normal.bone)], ToVec3(normal.normal)));
     }
+}
+
+// Every vertex by its bone with the recipe's formula, then the normals.
+void Skin(const Data::Models::Mesh& mesh, std::span<const Math::BoneTransform> bones, const Render::SkinRecipe& recipe,
+          SkinnedMesh& out)
+{
+    out.positions.clear();
+    out.positions.reserve(mesh.vertices.size());
+    for (const Data::Models::Vertex& vertex : mesh.vertices)
+    {
+        out.positions.push_back(
+            Render::SkinPosition(recipe, bones[static_cast<std::size_t>(vertex.bone)], ToVec3(vertex.position)));
+    }
+    RotateNormals(mesh, bones, recipe, out);
 }
 } // namespace
 
@@ -65,14 +87,7 @@ bool SkinMesh(const Data::Models::Mesh& mesh, std::span<const Math::BoneTransfor
     {
         return false;
     }
-    out.positions.clear();
-    out.positions.reserve(mesh.vertices.size());
-    for (const Data::Models::Vertex& vertex : mesh.vertices)
-    {
-        const Math::BoneTransform& bone = bones[static_cast<std::size_t>(vertex.bone)];
-        out.positions.push_back(Math::VectorTransform(ToVec3(vertex.position), bone) * object.scale + object.position);
-    }
-    RotateNormals(mesh, bones, out);
+    Skin(mesh, bones, RecipeOf(Render::SkinFormula::Object, object, 1.0f), out);
     return true;
 }
 
@@ -82,57 +97,24 @@ bool SkinMeshInWorld(const Data::Models::Mesh& mesh, std::span<const Math::BoneT
     {
         return false;
     }
-    // 0x4ebde2 and 0x4ebf70: 0x5fccc0 and 0x5fcbd0 read the bone's 3 × 4 by rows.
-    const auto rowsOf = [worldBones](std::int16_t bone)
-    { return Math::OriginalMatrixOf(worldBones[static_cast<std::size_t>(bone)]); };
-    out.positions.clear();
-    out.positions.reserve(mesh.vertices.size());
-    for (const Data::Models::Vertex& vertex : mesh.vertices)
-    {
-        out.positions.push_back(Math::OriginalVectorTransform(ToVec3(vertex.position), rowsOf(vertex.bone)));
-    }
-    out.normals.clear();
-    out.normals.reserve(mesh.normals.size());
-    for (const Data::Models::Normal& normal : mesh.normals)
-    {
-        out.normals.push_back(Math::OriginalVectorRotate(ToVec3(normal.normal), rowsOf(normal.bone)));
-    }
+    Skin(mesh, worldBones, RecipeOf(Render::SkinFormula::World, ObjectTransform{}, 1.0f), out);
     return true;
 }
 
 bool SkinMeshAroundBones(const Data::Models::Mesh& mesh, std::span<const Math::BoneTransform> bones,
                          const ObjectTransform& object, float boneScale, SkinnedMesh& out)
 {
-    if (boneScale == 1.0f)
-    {
-        return SkinMesh(mesh, bones, object, out);
-    }
     if (!BonesExist(mesh, bones.size()))
     {
         return false;
     }
-    out.positions.clear();
-    out.positions.reserve(mesh.vertices.size());
-    for (const Data::Models::Vertex& vertex : mesh.vertices)
-    {
-        const Math::BoneTransform& bone = bones[static_cast<std::size_t>(vertex.bone)];
-        const glm::vec3 around = Math::VectorRotate(ToVec3(vertex.position), bone) * boneScale + glm::vec3(bone[3]);
-        out.positions.push_back(around * object.scale + object.position);
-    }
-    RotateNormals(mesh, bones, out);
+    Skin(mesh, bones, RecipeOf(Render::SkinFormula::AroundBones, object, boneScale), out);
     return true;
 }
 
 float NormalLight(const glm::vec3& worldNormal)
 {
-    // The one with DAT_006c8818 at 1 (0x4ebca1..0x4ebcaf): nobody writes that flag.
-    constexpr glm::vec3 Light{1.3f, 0.0f, 2.0f};
-    constexpr float Gain = 0.8f;    // 0x6b8a38
-    constexpr float Ambient = 0.4f; // 0x6b87b4
-    constexpr float Darkest = 0.2f; // 0x6b8854
-    // In the order of 0x4ebc80: y, x and z.
-    const float lit = (Light.y * worldNormal.y + Light.x * worldNormal.x + Light.z * worldNormal.z) * Gain + Ambient;
-    return lit < Darkest ? Darkest : lit;
+    return Render::NormalLight(worldNormal);
 }
 
 glm::vec3 FlattenOnTheGround(const glm::vec3& world, const glm::vec3& objectPosition, float spread)
