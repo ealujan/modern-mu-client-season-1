@@ -26,6 +26,7 @@ inline constexpr std::string_view Renderer = "--renderer";
 inline constexpr std::string_view MaxFps = "--max-fps";
 inline constexpr std::string_view RenderScale = "--render-scale";
 inline constexpr std::string_view Sharpness = "--sharpness";
+inline constexpr std::string_view InterfaceScale = "--interface-scale";
 inline constexpr std::string_view Stats = "--stats";
 inline constexpr std::string_view Trigonometry = "--trigonometry";
 } // namespace OptionNames
@@ -45,6 +46,7 @@ struct OptionTexts
     std::optional<std::string> maxFps;
     std::optional<std::string> renderScale;
     std::optional<std::string> sharpness;
+    std::optional<std::string> interfaceScale;
     std::optional<std::string> trigonometry;
     bool autoLogin = false;
     bool autoEnter = false;

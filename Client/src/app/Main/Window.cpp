@@ -12,6 +12,7 @@
 #include "Platform/Sdl/Window.h"
 #include "Platform/VSyncMode.h"
 #include "Platform/WindowPlan.h"
+#include "Render/InterfaceScale.h"
 #include "Render/ScreenLayout.h"
 
 #include <memory>
@@ -66,8 +67,9 @@ void LogTheScreen(const Platform::Sdl::Window& window, Platform::DisplayMode mod
 {
     const Core::PixelSize size = window.PixelSize();
     const Render::ScreenLayout layout = Render::ScreenLayout::For(size);
-    log.Info("window: {} {} × {}, s = {}, ventanas {}, hud {}", Platform::DisplayModeName(mode), size.width,
-             size.height, layout.FitScale(), layout.WindowsScale(), layout.HudScale());
+    log.Info("window: {} {} × {}, s = {}, interfaz {} %: ventanas {}, hud {}", Platform::DisplayModeName(mode),
+             size.width, size.height, layout.FitScale(), Render::InterfaceScalePercent(), layout.WindowsScale(),
+             layout.HudScale());
 }
 
 std::optional<Platform::Sdl::Window> OpenWindow(const Platform::Sdl::SdlContext& sdl, const App::ClientConfig& config,

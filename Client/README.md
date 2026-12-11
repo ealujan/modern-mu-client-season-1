@@ -209,6 +209,7 @@ stderr with exit code 2.
 | `--max-fps <N>` | el tope de FPS con VSync apagado, en vez de `[Video] MaxFps`: 0 (sin tope), o de 25 a 1000. Después de dibujar, `Main` duerme hasta la meta del frame: 1 s / N después de la del anterior, o de donde terminó el anterior si se pasó. Así lo que corre entre frames no se suma, y el tope nunca da menos FPS que no tenerlo. Con VSync no se usa. |
 | `--render-scale <N>` | la parte de la ventana a la que se dibuja el 3D, en vez de `[Video] RenderScale`: de 50 a 100 (por defecto 100). Solo con SDL GPU: el mundo se dibuja más chico y se estira a la ventana, y la interfaz queda al tamaño de la ventana, como el RenderScale de MuMain. Con OpenGL se avisa en el log y se dibuja al 100 %. |
 | `--sharpness <N>` | cuánto afila FSR 1 (su RCAS) el 3D, en vez de `[Video] Sharpness`: de 0 (por defecto, sin afilar) a 100. Solo con SDL GPU, como el Sharpness de MuMain; también al 100 % de escala. Con OpenGL se avisa en el log y no se aplica. |
+| `--interface-scale <N>` | cuánto crece o se achica la interfaz, en vez de `[Video] InterfaceScale`: de 75 a 150 (por defecto 100), como el UIScalePercent de MuMain. Multiplica los techos: la barra y las ventanas del centro paran en 2×, las ventanas de los costados y las letras en 2,25×, y nunca pasan lo que entra en la pantalla (ADR 0031, decisión 10). A 1920 × 1080, con 115 o más la interfaz queda como antes del techo. |
 
 Las rutas de `--config` y `--data` se toman desde la carpeta actual, como cualquier argumento.
 En Windows llegan en UTF-8, como las de la config, así que andan aunque tengan letras que no están
@@ -400,6 +401,7 @@ VSync = on               ; on (por defecto), adaptive u off
 MaxFps = 0               ; tope de FPS con VSync off: 0 (sin tope), o de 25 a 1000
 RenderScale = 100        ; la parte de la ventana a la que se dibuja el 3D: de 50 a 100 (solo SDL GPU)
 Sharpness = 0            ; cuánto afila FSR 1 el 3D: de 0 a 100 (solo SDL GPU)
+InterfaceScale = 100     ; cuánto crece o se achica la interfaz: de 75 a 150
 FontFile = letra.ttf     ; la fuente TrueType del texto
 BoldFontFile = negrita.ttf ; su negrita (sin darla, se ensancha la de FontFile)
 
@@ -429,6 +431,7 @@ CrashReports = local     ; off (sin manejador), local (los reportes quedan en Cr
 | `[Video] MaxFps` | 0 (sin tope) | como `--max-fps` |
 | `[Video] RenderScale` | 100 | como `--render-scale`: de 50 a 100, solo con SDL GPU |
 | `[Video] Sharpness` | 0 | como `--sharpness`: de 0 a 100, solo con SDL GPU |
+| `[Video] InterfaceScale` | 100 | como `--interface-scale`: de 75 a 150 |
 | `[Video] Renderer` | `opengl` | como `--renderer`: `opengl`, `gpu` (SDL GPU, experimental) o `auto` (SDL GPU y, si falla, OpenGL) |
 | `[Video] GpuDriver` | `auto` | el driver que usa SDL GPU: `auto` (lo elige SDL), `vulkan`, `direct3d12` o `metal`. Solo cuenta con `gpu` o `auto` |
 | `[Video] FontFile` | ninguna | la fuente TrueType (o una colección TTC: su primera cara) de todo el texto. El original pide la suya por nombre a Windows; MuRet necesita un archivo. Las cuatro fuentes del original salen de esta, cada una con su alto (`Render/Text/FontSet.h`). Sin la clave, en Windows se busca la cara del original en la lista de fuentes del sistema; en Linux, o si la cara está vacía (como en el `Text.bmd` del laboratorio), es un error |

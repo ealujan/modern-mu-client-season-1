@@ -4,6 +4,7 @@
 #include "App/CommandLineValues.h"
 #include "App/FrameRateMeter.h"
 #include "Kernel/LoopTiming.h"
+#include "Render/InterfaceScale.h"
 #include "Render/RenderScale.h"
 #include "Core/Expected.h"
 
@@ -90,6 +91,9 @@ void AddOptions(CLI::App& app, OptionTexts& texts)
     AddValue(app, OptionNames::Sharpness, texts.sharpness, "N",
              std::format("How much FSR 1 sharpens the 3D, {} to {} (SDL GPU), instead of [Video] Sharpness",
                          Client::Render::MinSharpnessPercent, Client::Render::MaxSharpnessPercent));
+    AddValue(app, OptionNames::InterfaceScale, texts.interfaceScale, "N",
+             std::format("How much the interface grows or shrinks, {} to {}, instead of [Video] InterfaceScale",
+                         Client::Render::MinInterfaceScalePercent, Client::Render::MaxInterfaceScalePercent));
     AddValue(app, OptionNames::Trigonometry, texts.trigonometry, "MODE",
              "x87 (the CPU's FSIN, FCOS and FPATAN, the default on x86 and x64) or model (the exact ones, the same on "
              "every CPU), instead of [Math] Trigonometry");

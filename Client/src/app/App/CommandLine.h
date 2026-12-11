@@ -33,6 +33,7 @@
 //   --render-scale N         the share of the window the 3D is drawn at, 50 to 100 (SDL GPU), instead of
 //                            [Video] RenderScale
 //   --sharpness N            how much FSR 1 sharpens the 3D, 0 to 100 (SDL GPU), instead of [Video] Sharpness
+//   --interface-scale N      how much the interface grows or shrinks, 75 to 150, instead of [Video] InterfaceScale
 //   --stats                  print the FPS and the steps per second every StatsInterval (App/FrameRateMeter.h)
 //   --trigonometry MODE      x87 (the CPU's FSIN, FCOS and FPATAN, the default on x86 and x64) or model (the exact
 //                            ones, the same on every CPU), instead of [Math] Trigonometry
@@ -52,6 +53,7 @@ struct CommandLine
     std::optional<int> maxFps;
     std::optional<int> renderScale;
     std::optional<int> sharpness;
+    std::optional<int> interfaceScale;
     std::optional<Math::TrigonometrySource> trigonometry;
     bool stats = false;
     bool autoLogin = false;
