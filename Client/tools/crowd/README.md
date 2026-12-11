@@ -1,7 +1,7 @@
 # The crowd scene
 
-A fixed scene to measure what a frame costs: Lorencia, the hero (a level 1 Dark Knight at the entry cell 133, 127)
-and 150 of Lorencia's monsters around it (eight types, one per cell of a square of radius 9 with the hero's cell left
+A fixed scene to measure what a frame costs: Lorencia, the hero (a level 1 Dark Wizard at the entry cell 133, 127: the character list's class byte is 0, which
+`CharacterClassOf` reads as class 0, no second class) and 150 of Lorencia's monsters around it (eight types, one per cell of a square of radius 9 with the hero's cell left
 free, each facing another way). It is the scene the GPU skinning work compares against: the client's `--stats` lines
 for `--renderer opengl` and `--renderer gpu`, at 1280x720 for 20 s, VSync off and no FPS cap.
 
@@ -49,11 +49,15 @@ llvmpipe and lavapipe, 1280x720, 20 s, VSync off). Each line is the last three s
 of each run, still loading, is left out). Frame time is `dibujo`, the swap's share in brackets; the 3D figures are per
 presented frame.
 
-| Renderer | FPS | Frame time | 3D vertices | 3D draws | Stages that cost most (ms per frame) |
-| --- | --- | --- | --- | --- | --- |
-| `opengl` | 26.0 to 26.9 | 36.0 to 37.3 ms (11.4 to 12.0 in the swap) | about 424,000 | 1,514 to 1,548 | world pass 23.4 to 23.9, tail 18.5 to 18.8, characters 3.3 |
-| `gpu` | 13.6 to 13.8 | 69.3 to 70.6 ms (57.7 to 58.9 in the swap) | about 423,500 | 1,338 to 1,351 | world pass 7.8, tail 3.5, characters 3.4 |
+| Renderer | FPS | Frame time | 3D vertices | 3D vertex bytes | 3D draws | Stages that cost most (ms per frame) |
+| --- | --- | --- | --- | --- | --- | --- |
+| `opengl` | 26.0 to 26.9 | 36.0 to 37.3 ms (11.4 to 12.0 in the swap) | about 424,000 | about 15.3 MB | 1,514 to 1,548 | world pass 23.4 to 23.9, tail 18.5 to 18.8, characters 3.3 |
+| `gpu` | 13.6 to 13.8 | 69.3 to 70.6 ms (57.7 to 58.9 in the swap) | about 423,500 | about 15.2 MB | 1,338 to 1,351 | world pass 7.8, tail 3.5, characters 3.4 |
 
 The vertex count is the same for both: the skinning runs on the CPU in both backends today, which is what the next
 tasks move. On `gpu` the swap is where the llvmpipe-lavapipe cost lands, so the stage times are not comparable between
 the two rows.
+
+The vertex bytes are derived, not measured: the vertices per frame times `sizeof(Render::ModelVertex)`, 36 bytes (a
+`glm::vec3` position, a `glm::vec2` uv and a `Color` of four floats: 12 + 8 + 16), so about 424,000 x 36 = 15.26 MB and
+423,500 x 36 = 15.25 MB per frame. The skinning palette's bytes come with the stats of the palette work (Task 3).
