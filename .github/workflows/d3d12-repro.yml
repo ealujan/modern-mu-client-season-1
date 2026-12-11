@@ -67,7 +67,7 @@ jobs:
           $env:MU_CLIENT_CHARACTERIZATION_DIR = Join-Path $env:PKG 'characterization'
           $env:MU_CLIENT_FONT_FILE = Join-Path $env:WINDIR 'Fonts\arial.ttf'
           Set-Location $env:PKG
-          foreach ($filter in 'RunParityTest.LoginToLorencia', 'RunParityTest.LoginToLorenciaAt1920x1080') {
+          foreach ($filter in 'RunParityTest.*', 'RunParityTest.InventoryShopAndChat:RunParityTest.LoginToLorenciaAt1920x1080') {
             Write-Host "::group::$filter"
             & .\test_run_parity.exe "--gtest_filter=$filter" 2>&1 | ForEach-Object { "$_".Substring(0, [Math]::Min("$_".Length, 400)) }
             Write-Host "exit code $LASTEXITCODE"
