@@ -14,6 +14,7 @@
 #include "Render/Gpu/GpuPipelines.h"
 #include "Render/Gpu/GpuVertexRing.h"
 #include "Render/ModelBatch.h"
+#include "Render/RenderScale.h"
 #include "Render/SpriteBatch.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Render/TextureSlot.h"
@@ -45,10 +46,12 @@ class GpuTextureTable;
 class GPU_API GpuFrameTarget final : public Frame::IFrameTarget
 {
 public:
-    // The error names what failed to be made (a pipeline, the fonts) and why.
+    // The error names what failed to be made (a pipeline, the fonts) and why. `renderScalePercent` is [Video]
+    // RenderScale: under MaxRenderScalePercent the start log says it and the size it gives.
     static Core::Expected<std::unique_ptr<GpuFrameTarget>, std::string>
     Create(GpuDevice& device, GpuTextureTable& textures, Frame::RasterizerFactory fonts,
-           std::function<Core::PixelSize()> screen, Core::IClock& clock, Core::Log& log);
+           std::function<Core::PixelSize()> screen, Core::IClock& clock, Core::Log& log,
+           int renderScalePercent = MaxRenderScalePercent);
 
     GpuFrameTarget(const GpuFrameTarget&) = delete;
     GpuFrameTarget& operator=(const GpuFrameTarget&) = delete;
@@ -133,6 +136,7 @@ private:
     std::function<Core::PixelSize()> m_screen;
     Core::IClock& m_clock;
     Core::Log& m_log;
+    int m_renderScale = MaxRenderScalePercent;
     GpuVertexRing m_spriteVertices;
     GpuVertexRing m_modelVertices;
     // The area the textures were made for; null textures when it is 0 × 0 or making them failed.

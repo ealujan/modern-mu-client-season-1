@@ -7,6 +7,7 @@
 #include "FrontEnd/ServerAddress.h"
 #include "Platform/DisplayMode.h"
 #include "Platform/VSyncMode.h"
+#include "Render/RenderScale.h"
 #include "Render/RendererChoice.h"
 #include "Ui/BarDragons.h"
 #include "Core/Expected.h"
@@ -34,6 +35,7 @@
 //   GpuDriver = auto           ; auto (SDL picks), vulkan, direct3d12 or metal
 //   BarDragons = auto          ; the bottom bar's dragons: auto (while the bar fills the width), shown or hidden
 //   MaxFps = 0                 ; FPS cap with VSync off: 0 (no cap), or MinFpsLimit to MaxFpsLimit
+//   RenderScale = 100          ; the share of the window the 3D is drawn at, 50 to 100 (SDL GPU only)
 //   FontFile = letra.ttf       ; the TrueType font of the text (CL5.3)
 //   BoldFontFile = negrita.ttf ; its bold; if not given, FontFile's is widened
 //   [Audio]
@@ -98,6 +100,9 @@ struct ClientConfig
     // [Video] MaxFps, 0 or MinFpsLimit to MaxFpsLimit: the FPS cap (MuMain's FpsCap), used only with
     // VSync off (EffectiveMaxFps). 0 means no cap, like MuMain.
     int maxFps = 0;
+    // [Video] RenderScale, MinRenderScalePercent to MaxRenderScalePercent: the share of the window the 3D scene is
+    // drawn at before it is stretched (MuMain's RenderScale). Only SDL GPU uses it.
+    int renderScale = Render::MaxRenderScalePercent;
     // [Video] FontFile and BoldFontFile: the TrueType fonts of the text (question 8 of the CL5 plan). Empty: not given.
     // Without BoldFontFile, the bold is FontFile's widened.
     std::optional<std::filesystem::path> fontFile;

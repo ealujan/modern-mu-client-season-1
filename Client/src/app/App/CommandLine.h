@@ -28,6 +28,8 @@
 //   --vsync MODE             on (the default), adaptive or off
 //   --renderer MODE          opengl (the default), gpu or auto, instead of [Video] Renderer
 //   --max-fps N              the FPS cap with VSync off: 0 (none) or MinFpsLimit to MaxFpsLimit
+//   --render-scale N         the share of the window the 3D is drawn at, 50 to 100 (SDL GPU), instead of
+//                            [Video] RenderScale
 //   --stats                  print the FPS and the steps per second every StatsInterval (App/FrameRateMeter.h)
 //   --trigonometry MODE      x87 (the CPU's FSIN, FCOS and FPATAN, the default on x86 and x64) or model (the exact
 //                            ones, the same on every CPU), instead of [Math] Trigonometry
@@ -45,6 +47,7 @@ struct CommandLine
     std::optional<Platform::VSyncMode> vsync;
     std::optional<Render::RendererKind> renderer;
     std::optional<int> maxFps;
+    std::optional<int> renderScale;
     std::optional<Math::TrigonometrySource> trigonometry;
     bool stats = false;
     bool autoLogin = false;
