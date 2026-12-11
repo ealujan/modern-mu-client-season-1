@@ -829,6 +829,10 @@ Core::Expected<void, std::string> StepWorldObjectChecked(Kernel::WorldObject& ob
     {
         return {};
     }
+    // ADR 0031 decision 9: MuRet's own objects are scenery; the map's cases, with their rand() and their sounds, are
+    // the .obj's.
+    if (object.addedByMuRet)
+        return {};
     if (Maps::IsKalimaMap(Maps::MapId{map}))
     {
         // 0x605a62→0x438a90: AL1 cuts the later handlers, even without a per-type store.

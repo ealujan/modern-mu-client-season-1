@@ -54,6 +54,7 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <array>
 #include <bit>
 #include <chrono>
@@ -483,6 +484,42 @@ TEST_P(GameSceneViewportTest, TheInventoryItemsGoInTheUiPassAfterTheWorld)
         EXPECT_GT(vertex.position.z, -205.0f);
         EXPECT_LT(vertex.position.z, -195.0f);
     }
+}
+
+// The render scale's mark: the world pass is the scene; the HUD and the inventory's 3D items come after it, in the
+// interface, at the window's size (MuMain's EndSceneGeometry).
+TEST_P(GameSceneViewportTest, TheGameMarksTheSceneBetweenTheWorldAndTheInterface)
+{
+    const auto& [viewport, steps, entry] = GetParam();
+    static_cast<void>(viewport);
+    static_cast<void>(entry);
+    ASSERT_NO_FATAL_FAILURE(EnterWorld());
+    ASSERT_NO_FATAL_FAILURE(StartGame());
+    ASSERT_NO_FATAL_FAILURE(RunSteps(steps));
+    m_world.Panels().inventory = 1;
+    Client::Kernel::ItemState& weapon = m_world.OwnCharacter().equipment[0];
+    weapon.id = 0x0000;
+    weapon.occupied = 1;
+
+    m_manager->Render();
+
+    ASSERT_NO_FATAL_FAILURE(ExpectCompleteFrame());
+    ASSERT_EQ(m_target.frames.size(), 1u);
+    const Client::Tests::RecordedFrame& frame = m_target.frames.front();
+    ASSERT_TRUE(frame.sceneEnd.has_value());
+    using Kind = Client::Tests::FrameEvent::Kind;
+    const auto marked = static_cast<std::ptrdiff_t>(*frame.sceneEnd);
+    const auto firstOnTop = frame.events.begin() + marked;
+    EXPECT_TRUE(std::ranges::any_of(frame.events.begin(), firstOnTop,
+                                    [](const auto& event) { return event.kind == Kind::Models; }));
+    EXPECT_TRUE(std::ranges::none_of(frame.events.begin(), firstOnTop,
+                                     [](const auto& event) { return event.kind == Kind::Text; }));
+    EXPECT_TRUE(std::ranges::none_of(firstOnTop, frame.events.end(),
+                                     [](const auto& event) { return event.kind == Kind::World; }));
+    EXPECT_TRUE(std::ranges::any_of(firstOnTop, frame.events.end(),
+                                    [](const auto& event) { return event.kind == Kind::Quad; }));
+    EXPECT_TRUE(std::ranges::any_of(firstOnTop, frame.events.end(),
+                                    [](const auto& event) { return event.kind == Kind::Models; }));
 }
 
 TEST_P(GameSceneViewportTest, TheWaitRetainsThePresentedFrameUntilTheCounterReachesThirty)

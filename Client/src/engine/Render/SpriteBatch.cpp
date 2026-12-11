@@ -208,10 +208,12 @@ void SpriteBatch::Append(const QuadCorners& corners, const std::array<Color, 4>&
     const std::optional<TextureSlot> used = m_textureOn ? texture : std::nullopt;
     const std::size_t first = m_vertices.size();
     const glm::vec2 shift = m_canvas.GlShift();
+    const float magnification = m_canvas.magnification;
     for (const std::size_t corner : FanTriangles)
     {
         const QuadCorner& from = corners[corner];
-        m_vertices.push_back(SpriteVertex{from.x + shift.x, from.y + shift.y, from.u, from.v, colors[corner]});
+        m_vertices.push_back(SpriteVertex{from.x * magnification + shift.x, from.y * magnification + shift.y, from.u,
+                                          from.v, colors[corner]});
     }
 
     const bool continues = !m_commands.empty() && m_commands.back().texture == used &&

@@ -70,6 +70,8 @@ struct RecordedFrame
     bool presented = false;
     bool discarded = false;
     std::vector<FrameEvent> events;
+    // The events before the render scale's mark (SceneCanvas::endScene); empty without one. FrameDigest leaves it out.
+    std::optional<std::size_t> sceneEnd;
 };
 
 class RecordingFrameTarget final : public Render::Frame::IFrameTarget
@@ -108,6 +110,7 @@ public:
                                                     .models = m_models,
                                                     .flushSprites = [this] { Flush(); },
                                                     .flushModels = [this] { FlushModels(); },
+                                                    .endScene = [this] { MarkTheSceneEnd(); },
                                                     .screen = m_screen,
                                                     .frameClock = frameClock});
         return *m_canvas;
@@ -223,6 +226,22 @@ private:
         frames.back().events.push_back(flush);
         m_sprites.Restart();
         m_synced = 0;
+    }
+
+    // The render scale's mark: where it came, once per frame, after the batch quads before it.
+    void MarkTheSceneEnd()
+    {
+        if (!FrameOpen())
+        {
+            ADD_FAILURE() << "endScene sin frame";
+            return;
+        }
+        Sync();
+        RecordedFrame& frame = frames.back();
+        if (!frame.sceneEnd)
+        {
+            frame.sceneEnd = frame.events.size();
+        }
     }
 
     // The end of the models pass: the batch is recorded and left empty, with the same pass.

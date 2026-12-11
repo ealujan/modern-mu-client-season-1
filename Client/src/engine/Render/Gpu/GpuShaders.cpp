@@ -18,8 +18,9 @@ namespace Client::Render::Gpu
 namespace
 {
 constexpr const char* EntryPoint = "main";
-// Every program reads one block of uniforms (the projection, or the flags and the fog); a fragment program also
-// samples one texture. The skinned models' vertex program reads the model's block and the draw's, and the palettes.
+// Every program reads one block of uniforms (the projection, the flags and the fog, or FSR's constants) but the
+// fullscreen triangle's, which reads none; a fragment program also samples one texture. The skinned models' vertex
+// program reads the model's block and the draw's, and the palettes.
 constexpr std::uint32_t UniformBufferCount = 1;
 constexpr std::uint32_t FragmentSamplerCount = 1;
 constexpr std::uint32_t SkinnedUniformBufferCount = 2;
@@ -55,6 +56,15 @@ ProgramBlobs BlobsOf(GpuProgram program)
                 .dxil = Blobs::SkinnedModelVertexDxil,
                 .uniformBuffers = SkinnedUniformBufferCount,
                 .storageBuffers = SkinnedStorageBufferCount};
+    case GpuProgram::FullscreenVertex:
+        return {"FullscreenVertex", SDL_GPU_SHADERSTAGE_VERTEX, Blobs::FullscreenVertexSpirv,
+                Blobs::FullscreenVertexDxil, 0};
+    case GpuProgram::FsrEasuFragment:
+        return {"FsrEasuFragment", SDL_GPU_SHADERSTAGE_FRAGMENT, Blobs::FsrEasuFragmentSpirv,
+                Blobs::FsrEasuFragmentDxil};
+    case GpuProgram::FsrRcasFragment:
+        return {"FsrRcasFragment", SDL_GPU_SHADERSTAGE_FRAGMENT, Blobs::FsrRcasFragmentSpirv,
+                Blobs::FsrRcasFragmentDxil};
     }
     return {"unknown", SDL_GPU_SHADERSTAGE_VERTEX, {}, {}};
 }

@@ -25,6 +25,9 @@ std::int32_t Rounded(double pixels)
 {
     return static_cast<std::int32_t>(std::lround(pixels));
 }
+
+// Text::AnchoredFontStep's: past an area this wide, the letters grow with it.
+constexpr std::int32_t GrowthWidth = 1024;
 } // namespace
 
 ScreenLayout::ScreenLayout(Core::PixelSize screen, float scale) : m_screen(screen), m_scale(scale) {}
@@ -69,6 +72,23 @@ Core::PixelSize ScreenLayout::SwitchScreen() const
     return {std::min(area.width, LargestSwitchWidth), area.height};
 }
 
+float ScreenLayout::WindowGrowth() const
+{
+    return std::max(1.0f, static_cast<float>(TextWidth()) / static_cast<float>(GrowthWidth));
+}
+
+CanvasTransform ScreenLayout::Grown(Canvas canvas) const
+{
+    CanvasTransform grown = Transform(canvas);
+    const float growth = WindowGrowth();
+    if (growth == 1.0f)
+        return grown;
+    grown.area = {Rounded(static_cast<double>(grown.area.width) / growth),
+                  Rounded(static_cast<double>(grown.area.height) / growth)};
+    grown.magnification = growth;
+    return grown;
+}
+
 glm::ivec4 ScreenLayout::WorldViewport(const ViewportRect& rect) const
 {
     return {0, 0, m_screen.width, m_screen.height - RowOf(rect.y)};
@@ -88,7 +108,11 @@ glm::ivec4 ScreenLayout::SceneViewport(const ViewportRect& rect) const
 
 glm::ivec4 ScreenLayout::PanelViewport(Canvas canvas, const ViewportRect& rect) const
 {
-    const CanvasTransform transform = Transform(canvas);
+    return PanelViewport(Transform(canvas), rect);
+}
+
+glm::ivec4 ScreenLayout::PanelViewport(const CanvasTransform& transform, const ViewportRect& rect) const
+{
     const auto left = static_cast<std::int32_t>(std::floor(transform.X(static_cast<float>(rect.x))));
     const auto right = static_cast<std::int32_t>(std::floor(transform.X(static_cast<float>(rect.x + rect.width))));
     const auto top = static_cast<std::int32_t>(std::floor(transform.Y(static_cast<float>(rect.y))));

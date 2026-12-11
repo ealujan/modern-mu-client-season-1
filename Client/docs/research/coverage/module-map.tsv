@@ -1250,6 +1250,8 @@ game/Joints/StormJoints.cpp	397	game/Joints	game/Joints	high	joints (ribbons and
 game/Joints/SweepJoints.cpp	195	game/Joints	game/Joints	high	joints (ribbons and beams), a module of their own; Effects reach them through a Kernel port (AR4.3)
 game/MapScripts/Tarkan/TarkanObjectFrame.cpp	203	game/MapScripts/Tarkan	game/MapScripts/Tarkan	high	what that map does, like TrinityCore's per-zone scripts (2026-11-21 review)
 game/MapScripts/Tarkan/TarkanObjectFrame.h	34	game/MapScripts/Tarkan	game/MapScripts/Tarkan	high	what that map does, like TrinityCore's per-zone scripts (2026-11-21 review)
+game/Terrain/FrontEndSides.cpp	222	game/Terrain	game/Terrain	high	MuRet's retouch of the front end's worlds (ADR 0031 decision 9)
+game/Terrain/FrontEndSides.h	26	game/Terrain	game/Terrain	high	MuRet's retouch of the front end's worlds (ADR 0031 decision 9)
 game/Terrain/TerrainMarks.cpp	49	game/Terrain	game/Terrain	high	the terrain, out of Kernel (2026-11-21 review)
 game/Terrain/TerrainMarks.h	39	game/Terrain	game/Terrain	high	the terrain, out of Kernel (2026-11-21 review)
 game/Camera/TerrainPolygonFrame.cpp	55	game/Camera	game/Camera	high	the view trapezoid computed after the camera each frame; in Camera, Camera to Terrain stays one-way (AR0.1 review)
