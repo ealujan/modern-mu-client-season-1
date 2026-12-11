@@ -15,6 +15,7 @@ namespace OptionNames
 inline constexpr std::string_view Host = "--host";
 inline constexpr std::string_view Port = "--port";
 inline constexpr std::string_view AutoLogin = "--auto-login";
+inline constexpr std::string_view AutoEnter = "--auto-enter";
 inline constexpr std::string_view Config = "--config";
 inline constexpr std::string_view Data = "--data";
 inline constexpr std::string_view Frames = "--frames";
@@ -46,6 +47,7 @@ struct OptionTexts
     std::optional<std::string> sharpness;
     std::optional<std::string> trigonometry;
     bool autoLogin = false;
+    bool autoEnter = false;
     bool stats = false;
 };
 
