@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "Data/Models/Model.h"
 #include "EngineApi.h"
 #include "Math/HalfLifeMath.h"
 #include "Render/ModelFog.h"
