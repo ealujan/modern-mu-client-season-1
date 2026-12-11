@@ -33,9 +33,9 @@ public:
     // The lines the client prints at start, e.g. the driver's version and renderer.
     [[nodiscard]] virtual std::vector<std::string> Describe() const = 0;
 
-    // What the window's VSync ended up as, and why if it is not what was asked.
+    // What the window's VSync ended up as, and (VSyncNote) why it is not what was asked; empty if it is.
     [[nodiscard]] virtual Platform::VSyncMode VSync() const = 0;
-    [[nodiscard]] virtual const std::string& VSyncError() const = 0;
+    [[nodiscard]] virtual const std::string& VSyncNote() const = 0;
 
     // The drawing area follows the window.
     virtual void Resize(Core::PixelSize size) = 0;
