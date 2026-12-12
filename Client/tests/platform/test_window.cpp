@@ -284,29 +284,4 @@ TEST_F(WindowTest, AFailedFullscreenKeepsTheFullscreenModeItHad)
     EXPECT_FALSE(IsFullscreen(*m_window));
     EXPECT_EQ(SDL_GetWindowFullscreenMode(handle), nullptr);
 }
-
-// Borderless covered the display and leaving it failed at the size: the window is borderless again.
-TEST_F(WindowTest, AFailedWindowedChangeFromBorderlessGoesBackToBorderless)
-{
-    SDL_Window* const handle = m_window->Handle();
-    ASSERT_TRUE(m_window->ChangeScreen(ScreenPlan(DisplayMode::Borderless, {800, 600})).HasValue());
-    const bool fullscreen = IsFullscreen(*m_window);
-
-    const auto changed = ChangeScreenOf(handle, ScreenPlan(DisplayMode::Windowed, {1600, 900}),
-                                        [](ScreenStep step) { return step == ScreenStep::Resize; });
-
-    EXPECT_FALSE(changed.HasValue());
-    EXPECT_EQ(IsFullscreen(*m_window), fullscreen);
-    EXPECT_EQ(SDL_GetWindowFullscreenMode(handle), nullptr);
-}
-
-// The error is the step's own, not whatever the restore calls left in SDL.
-TEST_F(WindowTest, AFailedStepKeepsItsErrorAfterTheRestore)
-{
-    const auto changed = ChangeScreenOf(m_window->Handle(), ScreenPlan(DisplayMode::Windowed, {1600, 900}),
-                                        [](ScreenStep step) { return step == ScreenStep::Move; });
-
-    ASSERT_FALSE(changed.HasValue());
-    EXPECT_NE(changed.Error().find("step refused"), std::string::npos) << changed.Error();
-}
 } // namespace

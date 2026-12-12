@@ -43,7 +43,7 @@ public:
     [[nodiscard]] Platform::Sdl::Window& Window();
     // What [Video] Width and Height may be (Platform::ValidResolutions of the monitor's modes): the options offer them.
     [[nodiscard]] std::vector<Platform::Resolution> Resolutions() const;
-    // As Open reads it: a warning if SDL gives no monitor modes.
+    // As Open reads it, without its warning when SDL gives no monitor modes: Open already gave it.
     [[nodiscard]] App::DisplayOffer ReadDisplay() const override;
     [[nodiscard]] Core::Status ChangeScreen(const Platform::WindowPlan& plan) override;
 
@@ -51,7 +51,6 @@ private:
     std::unique_ptr<Platform::Sdl::SdlContext> m_sdl;
     Platform::Sdl::SdlLog m_sdlLog;
     std::optional<Platform::Sdl::Window> m_window;
-    Core::Log& m_log;
 };
 
 // The FPS cap applies only when the VSync ended up off, as in MuMain (App::EffectiveMaxFps).

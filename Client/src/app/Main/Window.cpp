@@ -129,7 +129,7 @@ std::unique_ptr<GameWindow> GameWindow::Open(const App::ClientConfig& config, Pl
 }
 
 GameWindow::GameWindow(std::unique_ptr<Platform::Sdl::SdlContext> sdl, Core::Log& log)
-    : m_sdl(std::move(sdl)), m_sdlLog(log), m_log(log)
+    : m_sdl(std::move(sdl)), m_sdlLog(log)
 {
 }
 
