@@ -25,6 +25,7 @@
 #include "Render/Text/FontSet.h"
 #include "Render/Text/FreeTypeRasterizer.h"
 #include "Render/Text/IGlyphRasterizer.h"
+#include "Render/Text/SizedRasterizerFactory.h"
 #include "Render/Text/TextBox.h"
 #include "Ui/BarDragons.h"
 #include "gui/support/ManySizes.h"
@@ -53,6 +54,7 @@
 #include <ios>
 #include <iterator>
 #include <limits>
+#include <map>
 #include <memory>
 #include <optional>
 #include <ostream>
@@ -164,6 +166,46 @@ Render::Frame::RasterizerFactory RecordingFonts(std::vector<std::string>& texts)
     { return std::unique_ptr<Render::Text::IGlyphRasterizer>(std::make_unique<RecordingFont>(layout, texts)); };
 }
 
+// The fonts a skin's mu-letter-size asks for, one column a letter so that each text is one tile of its mask: like
+// RecordingFont, it writes down each text the first time a mu-text draws it, and in `ems` the em it was drawn at.
+class RecordingLetters final : public Render::Text::IGlyphRasterizer
+{
+public:
+    RecordingLetters(int pixelsPerEm, std::vector<std::string>& texts, std::map<std::string, int>& ems)
+        : m_pixelsPerEm(pixelsPerEm), m_texts(texts), m_ems(ems)
+    {
+    }
+
+    [[nodiscard]] Render::Text::TextExtent Measure(Render::Text::FontKind /*font*/,
+                                                   std::string_view text) const override
+    {
+        return {static_cast<int>(text.size()), m_pixelsPerEm};
+    }
+
+    void DrawInk(Render::Text::FontKind /*font*/, std::string_view text, int /*firstColumn*/,
+                 Render::Text::InkMask /*ink*/) const override
+    {
+        m_texts.emplace_back(text);
+        m_ems[std::string(text)] = m_pixelsPerEm;
+    }
+
+private:
+    int m_pixelsPerEm;
+    std::vector<std::string>& m_texts;
+    std::map<std::string, int>& m_ems;
+};
+
+Render::Text::SizedRasterizerFactory RecordingSizedFonts(std::vector<std::string>& texts,
+                                                         std::map<std::string, int>& ems)
+{
+    return
+        [&texts, &ems](int pixelsPerEm) -> Core::Expected<std::unique_ptr<Render::Text::IGlyphRasterizer>, std::string>
+    {
+        return std::unique_ptr<Render::Text::IGlyphRasterizer>(
+            std::make_unique<RecordingLetters>(pixelsPerEm, texts, ems));
+    };
+}
+
 // Counts what reaches the game.
 class CountingTarget final : public OptionsTarget
 {
@@ -263,7 +305,8 @@ protected:
                                                           .log = m_log,
                                                           .dataRoot = Tests::RepoDataDir(),
                                                           .skins = m_skins.emplace(m_skinRoot),
-                                                          .fonts = RecordingFonts(m_texts)},
+                                                          .fonts = RecordingFonts(m_texts),
+                                                          .letters = RecordingSizedFonts(m_texts, m_ems)},
                                          FullHd);
         ASSERT_TRUE(host.HasValue()) << host.Error();
         m_host = std::move(host).Value();
@@ -328,6 +371,8 @@ protected:
     std::filesystem::path m_skinRoot = InterfaceRoot();
     std::optional<Gui::FolderSkinFiles> m_skins;
     std::vector<std::string> m_texts;
+    // The em each text drawn in a skin's letters was drawn at, by its Windows-1252 bytes.
+    std::map<std::string, int> m_ems;
     Render::GuiDrawList m_list;
     CountingTarget m_target;
     Gui::GuiModel m_model{std::string(OptionsModelName)};
@@ -465,6 +510,65 @@ TEST_F(Season1Options, AVolumeChangedShowsNoRestartLine)
 
     EXPECT_FALSE(Drew(RestartLine));
 }
+
+// The mockup's letters at an interface size, in pixels per em: its title, the rest (tabs, labels, values, lists and
+// Cerrar) and its small lines (the hint and the restart line). They follow the windows' scale, which stops growing
+// at 1080p past 100 %.
+struct MockupLetters
+{
+    int percent = 100;
+    int title = 0;
+    int normal = 0;
+    int small = 0;
+};
+
+void PrintTo(const MockupLetters& letters, std::ostream* out)
+{
+    *out << letters.percent;
+}
+
+class Season1OptionsLetters : public Season1Options, public ::testing::WithParamInterface<MockupLetters>
+{
+};
+
+TEST_P(Season1OptionsLetters, TheLettersAreTheMockupsSize)
+{
+    const Tests::ScopedInterfaceScale scale(GetParam().percent);
+    OptionsView view = FullHdView();
+    view.interfaceSize = Render::MaxInterfaceScalePercent;
+    view.dropdown = "displayMode";
+    view.restartNeeded = true;
+    ASSERT_NO_FATAL_FAILURE(Open(view));
+
+    const int title = GetParam().title;
+    const int normal = GetParam().normal;
+    const int small = GetParam().small;
+    const std::map<std::string, int> expected{
+        {Windows1252("Opciones"), title},
+        {Windows1252("Gráficos"), normal},
+        {Windows1252("Tamaño de la interfaz"), normal},
+        {Windows1252("1920 x 1080"), normal},
+        {Windows1252("150 %"), normal},
+        {Windows1252("Pantalla completa"), normal},
+        {Windows1252("Cerrar"), normal},
+        {Windows1252("En 1920 x 1080 la interfaz no crece más allá de 115 %."), small},
+        {Windows1252(RestartLine), small},
+    };
+    std::map<std::string, int> drawn;
+    for (const auto& [text, em] : expected)
+    {
+        const auto found = m_ems.find(text);
+        drawn[text] = found == m_ems.end() ? 0 : found->second;
+    }
+    EXPECT_EQ(drawn, expected);
+}
+
+INSTANTIATE_TEST_SUITE_P(Season1Options, Season1OptionsLetters,
+                         ::testing::Values(MockupLetters{.percent = 75, .title = 17, .normal = 16, .small = 15},
+                                           MockupLetters{.percent = 100, .title = 22, .normal = 21, .small = 20},
+                                           MockupLetters{.percent = 150, .title = 22, .normal = 21, .small = 20}),
+                         [](const ::testing::TestParamInfo<MockupLetters>& letters)
+                         { return std::format("At{}", letters.param.percent); });
 
 TEST_F(Season1Options, OpeningThePanelChangesNothing)
 {
@@ -797,13 +901,15 @@ void ExpectLoadsWithItsModel(std::string_view skin, std::string_view window, con
     Render::GuiDrawList list;
     const Gui::FolderSkinFiles skins{InterfaceRoot()};
     std::vector<std::string> texts;
+    std::map<std::string, int> ems;
     auto host = Gui::GuiHost::Create(Gui::GuiServices{.textures = store,
                                                       .clock = clock,
                                                       .log = log,
                                                       .dataRoot = Tests::RepoDataDir(),
                                                       .skins = skins,
                                                       .skin = std::string(skin),
-                                                      .fonts = RecordingFonts(texts)},
+                                                      .fonts = RecordingFonts(texts),
+                                                      .letters = RecordingSizedFonts(texts, ems)},
                                      FullHd);
     ASSERT_TRUE(host.HasValue()) << host.Error();
     const auto opened = host.Value()->Open(window, model->model);
@@ -907,6 +1013,19 @@ Render::Frame::RasterizerFactory FontFile(std::filesystem::path font)
     };
 }
 
+// The same font at the pixels per em a skin's mu-letter-size asks for.
+Render::Text::SizedRasterizerFactory SizedFontFile(std::filesystem::path font)
+{
+    return [font = std::move(font)](
+               int pixelsPerEm) -> Core::Expected<std::unique_ptr<Render::Text::IGlyphRasterizer>, std::string>
+    {
+        auto opened = Render::Text::FreeTypeRasterizer::OpenAtEm(font, std::nullopt, pixelsPerEm);
+        if (!opened.HasValue())
+            return Core::Unexpected(opened.Error());
+        return std::unique_ptr<Render::Text::IGlyphRasterizer>(std::move(opened).Value());
+    };
+}
+
 // The capture at `percent` as RGBA rows from the top, or the page if there is none.
 std::vector<std::uint8_t> Capture(int percent)
 {
@@ -988,7 +1107,8 @@ std::vector<Render::Gl::Rgba8> DrawPanel(const Platform::Sdl::GlFunctions& gl, c
                                                       .log = log,
                                                       .dataRoot = Tests::RepoDataDir(),
                                                       .skins = skins,
-                                                      .fonts = FontFile(font)},
+                                                      .fonts = FontFile(font),
+                                                      .letters = SizedFontFile(font)},
                                      FullHd);
     EXPECT_TRUE(host.HasValue()) << (host.HasValue() ? "" : host.Error());
     if (!host.HasValue())

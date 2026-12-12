@@ -112,13 +112,15 @@
     <div id="graficos" data-if="tab == 1">
         <div class="row0">
             <mu-text class="label" text="Escala del 3D" text-color="ffe2e2e2"/>
-            <div class="slider wide">
-                <mu-img class="track" src="Data/Interface/op2_volume1.tga" rect="0 0 98 13"/>
+            <div class="slider size">
+                <mu-img class="track-left" src="Data/Interface/op2_volume1.tga" rect="0 0 4 13"/>
+                <mu-img class="track-middle" src="Data/Interface/op2_volume1.tga" rect="4 0 90 13"/>
+                <mu-img class="track-right" src="Data/Interface/op2_volume1.tga" rect="94 0 4 13"/>
                 <mu-img class="fill" src="Data/Interface/op2_volume2.jpg"
-                        data-attr-rect="'0 0 ' + round(92 * (renderScale - 50) / 50) + ' 7'"
-                        data-style-width="round(92 * (renderScale - 50) / 50) * 5 / 6 + 'dp'"/>
+                        data-attr-rect="'0 0 ' + round(82 * (renderScale - 50) / 50) + ' 7'"
+                        data-style-width="round(82 * (renderScale - 50) / 50) * 5 / 6 + 'dp'"/>
                 <mu-img class="thumb" src="Data/Interface/op2_volume3.tga" rect="0 0 13 13"
-                        data-style-left="(round(92 * (renderScale - 50) / 50) > 3 ? round(92 * (renderScale - 50) / 50) - 3 : 0) * 5 / 6 + 'dp'"/>
+                        data-style-left="(round(82 * (renderScale - 50) / 50) > 3 ? round(82 * (renderScale - 50) / 50) - 3 : 0) * 5 / 6 + 'dp'"/>
                 <input type="range" min="50" max="100" step="1" data-event-change="set('renderScale', ev.value)"/>
             </div>
             <mu-text class="value-percent" align="center" data-attr-text="renderScale + ' %'"/>
