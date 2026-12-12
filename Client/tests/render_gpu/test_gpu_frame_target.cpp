@@ -433,6 +433,53 @@ TEST_F(GpuFrameTargetTest, ClearsDepthBetweenPasses)
     EXPECT_EQ(ReadCells(2, 2), Cells(4, Green));
 }
 
+// GL's glClear at the start of each frame: the green at 20 of the second frame is not hidden by the red at 5 of the
+// first.
+TEST_F(GpuFrameTargetTest, EachFrameStartsFromAClearedDepth)
+{
+    Frame::SceneCanvas& first = m_target->BeginFrame(FrameClock);
+    first.models.Begin(Tests::TestPass(m_screen));
+    Tests::AddSquare(first.models, ModelDrawState{WhiteSlot, ModelBlend::Opaque, true}, 5.0f, RedColor);
+    m_target->Present();
+
+    Frame::SceneCanvas& second = m_target->BeginFrame(FrameClock);
+    second.models.Begin(Tests::TestPass(m_screen));
+    Tests::AddSquare(second.models, ModelDrawState{WhiteSlot, ModelBlend::Opaque, true}, 20.0f, GreenColor);
+    m_target->Present();
+
+    EXPECT_EQ(ReadCells(2, 2), Cells(4, Green));
+}
+
+// A pass that clears the depth keeps the color: the red of the pass before stays outside the green's viewport.
+TEST_F(GpuFrameTargetTest, ALaterPassKeepsTheColorDrawnBefore)
+{
+    Frame::SceneCanvas& canvas = m_target->BeginFrame(FrameClock);
+    canvas.models.Begin(Tests::TestPass(m_screen));
+    Tests::AddSquare(canvas.models, ModelDrawState{WhiteSlot, ModelBlend::Opaque, true}, 5.0f, RedColor);
+    canvas.flushModels();
+    Pass3D clearing = Tests::TestPass(m_screen, ViewportRect{0, 0, 320, 240});
+    clearing.clearDepth = true;
+    canvas.models.Begin(clearing);
+    Tests::AddSquare(canvas.models, ModelDrawState{WhiteSlot, ModelBlend::Opaque, true}, 20.0f, GreenColor);
+    m_target->Present();
+
+    EXPECT_EQ(ReadCells(2, 2), (Cells{Green, Red, Red, Red}));
+}
+
+// Models flushed in two batches of the same pass share its depth: the green at 20 stays behind the red at 5.
+TEST_F(GpuFrameTargetTest, APassWithoutADepthClearKeepsTheDepth)
+{
+    Frame::SceneCanvas& canvas = m_target->BeginFrame(FrameClock);
+    canvas.models.Begin(Tests::TestPass(m_screen));
+    Tests::AddSquare(canvas.models, ModelDrawState{WhiteSlot, ModelBlend::Opaque, true}, 5.0f, RedColor);
+    canvas.flushModels();
+    canvas.models.Begin(Tests::TestPass(m_screen));
+    Tests::AddSquare(canvas.models, ModelDrawState{WhiteSlot, ModelBlend::Opaque, true}, 20.0f, GreenColor);
+    m_target->Present();
+
+    EXPECT_EQ(ReadCells(2, 2), Cells(4, Red));
+}
+
 // GlModelRendererTest.UsesTheViewportOfThePass: GL's viewport counts from the bottom, so the top-left rectangle of
 // 640 × 480 fills the top-left quarter.
 TEST_F(GpuFrameTargetTest, UsesTheViewportOfThePass)

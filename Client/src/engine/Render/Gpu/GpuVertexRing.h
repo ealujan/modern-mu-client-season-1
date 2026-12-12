@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "GpuApi.h"
 
 #include <SDL3/SDL_gpu.h>
 
@@ -32,7 +33,7 @@ struct GpuRingOptions
 // mapped with SDL's cycle on and the copy into the vertex buffer cycles too, so SDL puts a fresh buffer behind the same
 // handle whenever the old one is still in flight (the three in turn make that rare for the transfer buffers). A buffer
 // made again releases the old one, which SDL frees only once no command buffer uses it.
-class GpuVertexRing
+class GPU_API GpuVertexRing
 {
 public:
     // The device outlives it.
