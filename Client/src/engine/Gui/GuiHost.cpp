@@ -28,6 +28,7 @@
 #include <cmath>
 #include <cstdint>
 #include <format>
+#include <map>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -111,6 +112,8 @@ struct GuiHost::State
     std::uint64_t nextOrder = 1;
     // Shift, Ctrl and Alt at the last Key, as RmlUi's flags.
     int modifiers = 0;
+    // Per button: its press was taken by a window, so its release is too (and a press the game got stays the game's).
+    std::map<int, bool> pressTaken;
 };
 
 Window* GuiHost::State::Find(WindowId id)
@@ -195,7 +198,10 @@ Core::Expected<WindowId, std::string> GuiHost::OpenDocument(std::string_view pat
         m_state->ForgetTextures(id);
         return Core::Unexpected(std::format("{}: the document did not load (the log says why)", path));
     }
+    // Show lays the document out, and a texture loaded then is the window's too.
+    m_state->render.Enter(id);
     document->Show();
+    m_state->render.Leave();
     m_state->windows.push_back(Window{.id = id, .context = context, .canvas = canvas, .order = m_state->nextOrder++});
     return id;
 }
@@ -277,27 +283,31 @@ bool GuiHost::MouseMove(glm::vec2 pixel)
 bool GuiHost::MouseButton(Input::MouseButton button, bool down)
 {
     const int index = ButtonIndexOf(button);
-    bool taken = false;
+    if (!down)
+    {
+        // Every window gets the release, so none keeps a press; a click fires only where the press was taken.
+        for (Window* window : m_state->InputOrder())
+        {
+            m_state->render.Enter(window->id);
+            window->context->ProcessMouseButtonUp(index, m_state->modifiers);
+            m_state->render.Leave();
+        }
+        return std::exchange(m_state->pressTaken[index], false);
+    }
     for (Window* window : m_state->InputOrder())
     {
         m_state->render.Enter(window->id);
-        if (down)
-        {
-            window->context->ProcessMouseButtonDown(index, m_state->modifiers);
-        }
-        else
-        {
-            // Every window gets the release, so none keeps a press; a click fires only where the press was taken.
-            window->context->ProcessMouseButtonUp(index, m_state->modifiers);
-        }
-        taken = taken || IsOverElement(*window->context);
+        window->context->ProcessMouseButtonDown(index, m_state->modifiers);
+        const bool taken = IsOverElement(*window->context);
         m_state->render.Leave();
-        if (taken && down)
+        if (taken)
         {
+            m_state->pressTaken[index] = true;
             return true;
         }
     }
-    return taken;
+    m_state->pressTaken[index] = false;
+    return false;
 }
 
 bool GuiHost::Wheel(float delta)

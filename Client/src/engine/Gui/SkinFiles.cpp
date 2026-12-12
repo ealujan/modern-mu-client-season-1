@@ -3,7 +3,6 @@
 #include "Core/Expected.h"
 #include "Data/DataFile.h"
 
-#include <chrono>
 #include <cstdint>
 #include <filesystem>
 #include <optional>
@@ -51,7 +50,8 @@ std::optional<std::int64_t> FolderSkinFiles::Stamp(std::string_view path) const
     {
         return std::nullopt;
     }
-    return std::chrono::duration_cast<std::chrono::nanoseconds>(written.time_since_epoch()).count();
+    // The clock's own ticks: a conversion to nanoseconds overflows on MSVC, whose file clock counts from 1601.
+    return written.time_since_epoch().count();
 }
 
 std::optional<std::filesystem::path> FolderSkinFiles::Inside(std::string_view path) const
