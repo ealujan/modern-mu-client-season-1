@@ -412,6 +412,18 @@ TEST_F(SdlAudioSwitches, MusicThatStartedOnChangesAtOnce)
         Heard("music-at-once.raw", [](Client::Audio::Sdl::SdlAudio& audio) { EXPECT_TRUE(audio.SetMusicOn(false)); }));
 }
 
+TEST_F(SdlAudioSwitches, EffectsThatStartedOnCanStartNow)
+{
+    static_cast<void>(Heard("effects-take-now.raw", [](const Client::Audio::Sdl::SdlAudio& audio)
+                            { EXPECT_TRUE(audio.TakesEffectsNow(true)); }));
+}
+
+TEST_F(SdlAudioSwitches, MusicThatStartedOnCanStartNow)
+{
+    static_cast<void>(Heard("music-take-now.raw",
+                            [](const Client::Audio::Sdl::SdlAudio& audio) { EXPECT_TRUE(audio.TakesMusicNow(true)); }));
+}
+
 // Without them no sound was loaded and no music track made: turned on, they wait for the next start.
 TEST(SdlAudioSwitchesOff, EffectsThatStartedOffWaitForTheNextStart)
 {
@@ -431,6 +443,38 @@ TEST(SdlAudioSwitchesOff, MusicThatStartedOffWaitsForTheNextStart)
     ASSERT_TRUE(audio.HasValue());
 
     EXPECT_FALSE(audio.Value()->SetMusicOn(true));
+}
+
+// What the options panel asks before Aceptar: what SetEffectsOn and SetMusicOn would answer.
+TEST(SdlAudioSwitchesOff, EffectsThatStartedOffCannotStartNow)
+{
+    const RecordingCatalog catalog({7, "fake/beep.wav", 1, false});
+    const auto audio =
+        Client::Audio::Sdl::SdlAudio::Create(std::filesystem::temp_directory_path(), catalog, false, false);
+    ASSERT_TRUE(audio.HasValue());
+
+    EXPECT_FALSE(audio.Value()->TakesEffectsNow(true));
+}
+
+TEST(SdlAudioSwitchesOff, MusicThatStartedOffCannotStartNow)
+{
+    const RecordingCatalog catalog({7, "fake/beep.wav", 1, false});
+    const auto audio =
+        Client::Audio::Sdl::SdlAudio::Create(std::filesystem::temp_directory_path(), catalog, false, false);
+    ASSERT_TRUE(audio.HasValue());
+
+    EXPECT_FALSE(audio.Value()->TakesMusicNow(true));
+}
+
+TEST(SdlAudioSwitchesOff, WhatStartedOffCanStopNow)
+{
+    const RecordingCatalog catalog({7, "fake/beep.wav", 1, false});
+    const auto audio =
+        Client::Audio::Sdl::SdlAudio::Create(std::filesystem::temp_directory_path(), catalog, false, false);
+    ASSERT_TRUE(audio.HasValue());
+
+    EXPECT_TRUE(audio.Value()->TakesEffectsNow(false));
+    EXPECT_TRUE(audio.Value()->TakesMusicNow(false));
 }
 
 // Off is what they already are.

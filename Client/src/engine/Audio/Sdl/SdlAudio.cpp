@@ -394,6 +394,16 @@ bool SdlAudio::SetMusicOn(bool on)
     return true;
 }
 
+bool SdlAudio::TakesEffectsNow(bool on) const
+{
+    return m_impl->effectsEnabled || !on;
+}
+
+bool SdlAudio::TakesMusicNow(bool on) const
+{
+    return m_impl->musicTrack != nullptr || !on;
+}
+
 int SdlAudio::ProgressPercent() const
 {
     if (m_impl->musicTrack == nullptr || m_impl->music == nullptr)

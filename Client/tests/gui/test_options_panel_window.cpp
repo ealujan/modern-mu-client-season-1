@@ -75,6 +75,14 @@ public:
         ++calls;
         return false;
     }
+    bool TakesSoundsNow(bool /*on*/) const override
+    {
+        return false;
+    }
+    bool TakesMusicNow(bool /*on*/) const override
+    {
+        return false;
+    }
     bool SetScreen(Platform::Resolution size, int displayMode) override
     {
         ++calls;
@@ -117,6 +125,14 @@ public:
     {
         return false;
     }
+    bool TakesSoundsNow(bool /*on*/) const override
+    {
+        return false;
+    }
+    bool TakesMusicNow(bool /*on*/) const override
+    {
+        return false;
+    }
     bool SetScreen(Platform::Resolution /*size*/, int /*displayMode*/) override
     {
         return false;
@@ -150,8 +166,8 @@ constexpr Point SonidoTab{351.7f, 123.6f};
 constexpr std::array<Point, 3> GlowSegments{{{340.8f, 198.2f}, {365.0f, 198.2f}, {389.2f, 198.2f}}};
 // Efectos' check on Sonido.
 constexpr Point SoundsCheck{441.7f, 175.3f};
-// Cerrar, which the tests' skin makes Aceptar (Tests::AcceptingSkinFiles).
-constexpr Point AceptarButton{320.0f, 281.1f};
+// Aceptar, the first of the buttons under the rows.
+constexpr Point AceptarButton{275.8f, 281.1f};
 // The X at the panel's top right, which cancels.
 constexpr Point CloseMark{417.5f, 96.1f};
 // The resolution's field on Pantalla, which opens its list.

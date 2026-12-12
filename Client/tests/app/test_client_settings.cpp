@@ -72,6 +72,14 @@ public:
     {
         return false;
     }
+    bool TakesSoundsNow(bool /*on*/) const override
+    {
+        return false;
+    }
+    bool TakesMusicNow(bool /*on*/) const override
+    {
+        return false;
+    }
     bool SetScreen(Platform::Resolution /*size*/, int /*displayMode*/) override
     {
         return false;
@@ -399,6 +407,14 @@ public:
         music.push_back(on);
         return live;
     }
+    bool TakesEffectsNow(bool /*on*/) const override
+    {
+        return live;
+    }
+    bool TakesMusicNow(bool /*on*/) const override
+    {
+        return live;
+    }
 
     std::vector<bool> effects;
     std::vector<bool> music;
@@ -459,6 +475,43 @@ TEST_F(ClientSettingsTest, WithoutAudioMusicTurnedOnWaitsForTheNextStart)
     ClientSettings settings = Make(StartConfig());
 
     EXPECT_FALSE(settings.SetMusic(true));
+}
+
+// What the panel asks before Aceptar: what SetSounds and SetMusic would answer.
+TEST_F(ClientSettingsTest, TheSoundsTakeNowWhatTheAudioTakes)
+{
+    ClientSettings settings = Make(StartConfig());
+    RecordingAudio audio;
+    audio.live = false;
+    settings.DriveAudio(&audio);
+
+    EXPECT_FALSE(settings.TakesSoundsNow(true));
+}
+
+TEST_F(ClientSettingsTest, TheMusicTakesNowWhatTheAudioTakes)
+{
+    ClientSettings settings = Make(StartConfig());
+    RecordingAudio audio;
+    audio.live = false;
+    settings.DriveAudio(&audio);
+
+    EXPECT_FALSE(settings.TakesMusicNow(true));
+}
+
+TEST_F(ClientSettingsTest, WithoutAudioSoundsAndMusicTurnedOnCannotStartNow)
+{
+    const ClientSettings settings = Make(StartConfig());
+
+    EXPECT_FALSE(settings.TakesSoundsNow(true));
+    EXPECT_FALSE(settings.TakesMusicNow(true));
+}
+
+TEST_F(ClientSettingsTest, WithoutAudioWhatIsTurnedOffCanStopNow)
+{
+    const ClientSettings settings = Make(StartConfig());
+
+    EXPECT_TRUE(settings.TakesSoundsNow(false));
+    EXPECT_TRUE(settings.TakesMusicNow(false));
 }
 
 TEST_F(ClientSettingsTest, WithoutAudioWhatIsTurnedOffIsOffAtOnce)

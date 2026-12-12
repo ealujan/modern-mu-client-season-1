@@ -42,9 +42,10 @@ enum class OptionsTab : std::uint8_t
 // rows its document gave when it opened it, from resolutionsFirst. screen names the screen the game is on, as
 // resolutions name theirs, and interfaceSizeTop is its InterfaceSizeTop: a resolution chosen here waits for Aceptar.
 // displayMode is 0 windowed, 1 borderless, 2 fullscreen; barDragons is 0 auto, 1 shown, 2 hidden (Ui::BarDragons).
-// restartNeeded turns true once an accepted change waits for the next start, and stays so (R30). The panel fills
-// resolutions, resolutionsFirst, resolutionsShown, screen and interfaceSizeTop itself, so the caller leaves them out;
-// it gives restartNeeded false, or what the panel it builds again showed.
+// restartNeeded is true while the sounds or the music the panel changed would wait for the next start (its target's
+// TakesSoundsNow and TakesMusicNow), and once an accepted change waits for it, then stays so (R30). The panel fills
+// resolutions, resolutionsFirst, resolutionsShown, screen, interfaceSizeTop and restartNeeded itself, so the caller
+// leaves them out.
 struct OptionsView
 {
     int tab = 0;
@@ -162,6 +163,7 @@ private:
     void Set(const Gui::GuiValue& name, const Gui::GuiValue& value);
     void Accept(OptionsOutcome& outcome);
     void Cancel(OptionsOutcome& outcome);
+    void ShowRestart();
 
     Gui::GuiModel& m_model;
     // What the settings were when it opened, or when accept() last applied them.
@@ -170,6 +172,8 @@ private:
     std::vector<Platform::Resolution> m_sizes;
     OptionsTarget& m_target;
     Core::Log& m_log;
+    // An accepted change waits for the next start (R30).
+    bool m_acceptedWaits = false;
     // What scroll() moved short of a whole row, never toward rows past an end of the list.
     float m_scrolled = 0.0f;
 };

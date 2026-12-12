@@ -29,6 +29,10 @@ public:
     // (IClientSettings).
     [[nodiscard]] virtual bool SetSounds(bool on) = 0;
     [[nodiscard]] virtual bool SetMusic(bool on) = 0;
+    // What SetSounds and SetMusic would answer, changing nothing: the panel shows a wait for the next start before
+    // Aceptar.
+    [[nodiscard]] virtual bool TakesSoundsNow(bool on) const = 0;
+    [[nodiscard]] virtual bool TakesMusicNow(bool on) const = 0;
     // The window's size and display mode (Platform::DisplayMode as an int), together: whether it has them from now on,
     // or they wait for the next start.
     [[nodiscard]] virtual bool SetScreen(Platform::Resolution size, int displayMode) = 0;

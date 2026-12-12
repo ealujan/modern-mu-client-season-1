@@ -98,8 +98,8 @@ struct Point
 };
 constexpr Point JuegoTab{415.0f, 123.6f};
 constexpr Point AutoAttackCheck{441.7f, 152.8f};
-// Cerrar, which the tests' skin makes Aceptar (Tests::AcceptingSkinFiles).
-constexpr Point AceptarButton{320.0f, 281.1f};
+// Aceptar, the first of the buttons under the rows.
+constexpr Point AceptarButton{275.8f, 281.1f};
 constexpr Point ResolutionField{393.3f, 153.2f};
 // The second row of the resolution list, which opens under its field.
 constexpr Point SecondResolution{393.3f, 183.6f};

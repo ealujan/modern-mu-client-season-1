@@ -74,6 +74,14 @@ public:
         calls.push_back(std::format("SetMusic({})", on));
         return audioLive;
     }
+    bool TakesSoundsNow(bool /*on*/) const override
+    {
+        return audioLive;
+    }
+    bool TakesMusicNow(bool /*on*/) const override
+    {
+        return audioLive;
+    }
     bool SetScreen(Platform::Resolution size, int displayMode) override
     {
         calls.push_back(std::format("SetScreen({} x {}, {})", size.width, size.height, displayMode));
@@ -87,7 +95,7 @@ public:
     void Save(const OptionsView& /*view*/, std::span<const SettingChange> /*changes*/) override {}
 
     std::vector<std::string> calls;
-    // What SetSounds and SetMusic answer.
+    // What SetSounds and SetMusic answer, and the queries.
     bool audioLive = true;
     // What SetScreen and SetInterfaceSize answer.
     bool screenLive = true;
@@ -236,6 +244,31 @@ TEST_F(WorldOptionsTest, WithoutSettingsTheGamesSoundsAndMusicWaitForTheNextStar
     EXPECT_FALSE(target.SetMusic(false));
 }
 
+// What the panel asks before Aceptar: what SetSounds and SetMusic would answer.
+TEST_F(WorldOptionsTest, TheGamesSoundsTakeNowWhatTheSettingsTake)
+{
+    m_settings.audioLive = false;
+    const WorldOptionsTarget target(*m_world, m_chat, &m_settings);
+
+    EXPECT_FALSE(target.TakesSoundsNow(true));
+}
+
+TEST_F(WorldOptionsTest, TheGamesMusicTakesNowWhatTheSettingsTake)
+{
+    m_settings.audioLive = false;
+    const WorldOptionsTarget target(*m_world, m_chat, &m_settings);
+
+    EXPECT_FALSE(target.TakesMusicNow(true));
+}
+
+TEST_F(WorldOptionsTest, WithoutSettingsTheGamesSoundsAndMusicTakeNothingNow)
+{
+    const WorldOptionsTarget target(*m_world, m_chat, nullptr);
+
+    EXPECT_FALSE(target.TakesSoundsNow(false));
+    EXPECT_FALSE(target.TakesMusicNow(false));
+}
+
 TEST_F(WorldOptionsTest, TheGamesScreenGoesToTheClientsSettings)
 {
     WorldOptionsTarget target(*m_world, m_chat, &m_settings);
@@ -349,6 +382,30 @@ TEST_F(LocalOptionsTest, WithoutSettingsTheSoundsAndMusicWaitForTheNextStart)
 
     EXPECT_FALSE(target.SetSounds(false));
     EXPECT_FALSE(target.SetMusic(false));
+}
+
+TEST_F(LocalOptionsTest, TheSoundsTakeNowWhatTheSettingsTake)
+{
+    m_settings.audioLive = false;
+    const LocalOptionsTarget target(m_options, m_dragons, &m_settings);
+
+    EXPECT_FALSE(target.TakesSoundsNow(true));
+}
+
+TEST_F(LocalOptionsTest, TheMusicTakesNowWhatTheSettingsTake)
+{
+    m_settings.audioLive = false;
+    const LocalOptionsTarget target(m_options, m_dragons, &m_settings);
+
+    EXPECT_FALSE(target.TakesMusicNow(true));
+}
+
+TEST_F(LocalOptionsTest, WithoutSettingsTheSoundsAndMusicTakeNothingNow)
+{
+    const LocalOptionsTarget target(m_options, m_dragons, nullptr);
+
+    EXPECT_FALSE(target.TakesSoundsNow(false));
+    EXPECT_FALSE(target.TakesMusicNow(false));
 }
 
 TEST_F(LocalOptionsTest, TheScreenGoesToTheClientsSettings)

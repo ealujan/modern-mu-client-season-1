@@ -159,6 +159,16 @@ bool ClientSettings::SetMusic(bool on)
     return m_audio != nullptr ? m_audio->SetMusicOn(on) : !on;
 }
 
+bool ClientSettings::TakesSoundsNow(bool on) const
+{
+    return m_audio != nullptr ? m_audio->TakesEffectsNow(on) : !on;
+}
+
+bool ClientSettings::TakesMusicNow(bool on) const
+{
+    return m_audio != nullptr ? m_audio->TakesMusicNow(on) : !on;
+}
+
 // The window and the interface size stay as the game started until the next start, which reads what the panel saved.
 bool ClientSettings::SetScreen(Platform::Resolution /*size*/, int /*displayMode*/)
 {

@@ -1,6 +1,6 @@
 /*
- * The options panel of the approved mockup (modernizacion/opciones/tamano-interfaz/mas-grande/maqueta_tamano.py), on
- * the Hud canvas: one dp is a reference unit and one texel of the art is 5/6 of a unit, so the mockup's texel x is
+ * The options panel of the approved mockup (modernizacion/opciones/tamano-interfaz/mas-grande/maqueta_tamano.py, and
+ * aceptar/maqueta_aceptar.py for Aceptar and Cancelar), on the Hud canvas: one dp is a reference unit and one texel of the art is 5/6 of a unit, so the mockup's texel x is
  * x * 5 / 6 dp here. The frame, the checks and the sliders are the art's own quads (mu-img); the buttons, the fields
  * and their lists change with the mouse, so RmlUi draws them from the same art (ninepatch).
  *
@@ -95,8 +95,11 @@ mu-img, mu-text, mu-rect, div, input {
 #tab-sonido { left: 151.6667dp; }
 #tab-juego { left: 215dp; }
 
-#cerrar { left: 111.6667dp; top: 186.6667dp; width: 76.6667dp; height: 20dp; }
-#cerrar mu-text { left: 38.3333dp; top: 4.6667dp; }
+/* Aceptar and Cancelar: 92 × 24 texels, 14 apart, centered, their top 41 texels above the bottom. */
+#aceptar, #cancelar { top: 186.6667dp; width: 76.6667dp; height: 20dp; }
+#aceptar { left: 67.5dp; }
+#cancelar { left: 155.8333dp; }
+#aceptar mu-text, #cancelar mu-text { left: 38.3333dp; top: 4.6667dp; }
 
 /* Rows from texel 74, every 27; labels at texel 26 and the controls ending at texel 334. */
 .row0 { top: 61.6667dp; }
@@ -186,8 +189,8 @@ mu-img, mu-text, mu-rect, div, input {
 .mark3 { left: -2.5dp; top: 15dp; width: 5.8333dp; height: 0.8333dp; }
 .pista { left: 150dp; top: 172dp; mu-letter-size: 8.8889; }
 /*
- * The restart line sits just above Cerrar, its middle at texel 217.5; with it the hint rises to texel 205.5, so that
- * both lines fit between the last row (it ends at texel 199) and Cerrar (texel 224).
+ * The restart line sits just above the buttons, its middle at texel 217.5; with it the hint rises to texel 205.5, so
+ * that both lines fit between the last row (it ends at texel 199) and the buttons (texel 224).
  */
 #reinicio { left: 150dp; top: 175.75dp; mu-letter-size: 8.8889; }
 .pista.arriba { top: 165.75dp; }
