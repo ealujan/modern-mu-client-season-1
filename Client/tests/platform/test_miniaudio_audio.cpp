@@ -2,7 +2,7 @@
 #include "Maps/MapId.h"
 #include "Sound/SoundCatalog.h"
 #include "Audio/SoundDefinition.h"
-#include "Audio/Sdl/SdlAudio.h"
+#include "Audio/Miniaudio/MiniaudioAudio.h"
 
 #include <SDL3/SDL_hints.h>
 
@@ -113,9 +113,11 @@ std::filesystem::path UniqueTemporaryRoot(std::string_view prefix)
     return std::filesystem::temp_directory_path() / (std::string(prefix) + std::to_string(suffix));
 }
 
+// The output goes to root/filename and the sounds come from dataRoot, root unless given.
 template <typename Play>
-std::vector<std::uint8_t> CaptureDiskOutput(const std::filesystem::path& root, const char* filename,
-                                            const Client::Audio::ISoundCatalog& catalog, Play play)
+std::vector<std::uint8_t> CaptureDiskOutputFrom(const std::filesystem::path& dataRoot,
+                                                const std::filesystem::path& root, const char* filename,
+                                                const Client::Audio::ISoundCatalog& catalog, Play play)
 {
     const auto outputPath = root / filename;
     if (!SDL_SetHint(SDL_HINT_AUDIO_DISK_OUTPUT_FILE, outputPath.string().c_str()))
@@ -123,7 +125,7 @@ std::vector<std::uint8_t> CaptureDiskOutput(const std::filesystem::path& root, c
         ADD_FAILURE() << "no se pudo elegir el archivo de salida";
         return {};
     }
-    auto playback = Client::Audio::Sdl::SdlAudio::Create(root, catalog);
+    auto playback = Client::Audio::Miniaudio::MiniaudioAudio::Create(dataRoot, catalog);
     if (!playback.HasValue())
     {
         ADD_FAILURE() << playback.Error();
@@ -134,6 +136,13 @@ std::vector<std::uint8_t> CaptureDiskOutput(const std::filesystem::path& root, c
     std::this_thread::sleep_for(std::chrono::milliseconds(350));
     playback.Value().reset();
     return ReadRawAudio(outputPath);
+}
+
+template <typename Play>
+std::vector<std::uint8_t> CaptureDiskOutput(const std::filesystem::path& root, const char* filename,
+                                            const Client::Audio::ISoundCatalog& catalog, Play play)
+{
+    return CaptureDiskOutputFrom(root, root, filename, catalog, play);
 }
 
 bool IsAudible(const std::vector<std::uint8_t>& output)
@@ -174,19 +183,19 @@ private:
 
 template <typename Catalog>
 concept CreatableWith = requires(const std::filesystem::path& root, Catalog&& catalog) {
-    Client::Audio::Sdl::SdlAudio::Create(root, std::forward<Catalog>(catalog));
+    Client::Audio::Miniaudio::MiniaudioAudio::Create(root, std::forward<Catalog>(catalog));
 };
 
 static_assert(CreatableWith<const RecordingCatalog&>);
 static_assert(!CreatableWith<RecordingCatalog>, "a temporary catalog would dangle once Create returns");
 } // namespace
 
-TEST(SdlAudioTest, WritesLoopedSyntheticAudioToDiskDriver)
+TEST(MiniaudioAudioTest, WritesLoopedSyntheticAudioToDiskDriver)
 {
     HintRestorer restoreHints;
     const auto sound = Client::Sound::FindSound(25);
     ASSERT_TRUE(sound);
-    const std::filesystem::path root = UniqueTemporaryRoot("muret-sdl-audio-");
+    const std::filesystem::path root = UniqueTemporaryRoot("muret-miniaudio-");
     WriteTestWave(root / std::filesystem::path(sound->path));
     const auto mapSounds = Client::Sound::WorldSoundsForMap(Client::Maps::MapId{11});
     ASSERT_FALSE(mapSounds.empty());
@@ -199,7 +208,7 @@ TEST(SdlAudioTest, WritesLoopedSyntheticAudioToDiskDriver)
 
     // The click belongs to the start and the loop keeps playing after the sample's 100 ms.
     const auto looped = capture("loop.raw",
-                                [&](Client::Audio::Sdl::SdlAudio& audio)
+                                [&](Client::Audio::Miniaudio::MiniaudioAudio& audio)
                                 {
                                     audio.SetEffectsVolume(5);
                                     audio.PlaySound(sound->id, std::nullopt, true);
@@ -208,13 +217,13 @@ TEST(SdlAudioTest, WritesLoopedSyntheticAudioToDiskDriver)
     const auto tail = looped.end() - static_cast<std::ptrdiff_t>(looped.size() / 4);
     EXPECT_TRUE(std::any_of(tail, looped.end(), nonzero));
 
-    const auto unregistered = capture("unregistered.raw", [&](Client::Audio::Sdl::SdlAudio& audio)
+    const auto unregistered = capture("unregistered.raw", [&](Client::Audio::Miniaudio::MiniaudioAudio& audio)
                                       { audio.PlaySound(mapSound.id, std::nullopt, false); });
     EXPECT_GT(unregistered.size(), 1024U);
     EXPECT_FALSE(std::ranges::any_of(unregistered, nonzero));
 
     const auto registered = capture("registered.raw",
-                                    [&](Client::Audio::Sdl::SdlAudio& audio)
+                                    [&](Client::Audio::Miniaudio::MiniaudioAudio& audio)
                                     {
                                         audio.RegisterSound(mapSound.id, mapSound.path);
                                         audio.PlaySound(mapSound.id, std::nullopt, false);
@@ -226,7 +235,7 @@ TEST(SdlAudioTest, WritesLoopedSyntheticAudioToDiskDriver)
     const auto missingSound = Client::Sound::FindSound(26);
     ASSERT_TRUE(missingSound);
     const auto failed = capture("failed.raw",
-                                [&](Client::Audio::Sdl::SdlAudio& audio)
+                                [&](Client::Audio::Miniaudio::MiniaudioAudio& audio)
                                 {
                                     WriteTestWave(root / std::filesystem::path(missingSound->path));
                                     audio.RegisterSound(missingSound->id, missingSound->path);
@@ -238,7 +247,7 @@ TEST(SdlAudioTest, WritesLoopedSyntheticAudioToDiskDriver)
     constexpr auto MusicWave = "Music/finite.wav";
     WriteTestWave(root / MusicWave, TestWaveSampleRate * 5 / 4);
     const auto finished = capture("finished.raw",
-                                  [&](Client::Audio::Sdl::SdlAudio& audio)
+                                  [&](Client::Audio::Miniaudio::MiniaudioAudio& audio)
                                   {
                                       audio.Play(MusicWave);
                                       std::this_thread::sleep_for(std::chrono::milliseconds(1800));
@@ -247,29 +256,30 @@ TEST(SdlAudioTest, WritesLoopedSyntheticAudioToDiskDriver)
     EXPECT_GT(finished.size(), 1024U);
     EXPECT_TRUE(std::ranges::any_of(finished, nonzero));
 
-    const auto disabled = Client::Audio::Sdl::SdlAudio::Create(root, Client::Sound::GameSoundCatalog(), false, false);
+    const auto disabled =
+        Client::Audio::Miniaudio::MiniaudioAudio::Create(root, Client::Sound::GameSoundCatalog(), false, false);
     ASSERT_TRUE(disabled.HasValue());
     EXPECT_TRUE(disabled.Value()->DriverName().empty());
     std::filesystem::remove_all(root);
 }
 
-TEST(SdlAudioTest, PlaysOnlySoundsTheInjectedCatalogKnows)
+TEST(MiniaudioAudioTest, PlaysOnlySoundsTheInjectedCatalogKnows)
 {
     HintRestorer restoreHints;
     const RecordingCatalog catalog({7, "fake/beep.wav", 1, false});
-    const std::filesystem::path root = UniqueTemporaryRoot("muret-sdl-audio-catalog-");
+    const std::filesystem::path root = UniqueTemporaryRoot("muret-miniaudio-catalog-");
     WriteTestWave(root / "fake/beep.wav");
     WriteTestWave(root / "fake/other.wav");
     ASSERT_TRUE(SDL_SetHint(SDL_HINT_AUDIO_DRIVER, "disk"));
 
     const auto known = CaptureDiskOutput(root, "known.raw", catalog,
-                                         [](Client::Audio::Sdl::SdlAudio& audio)
+                                         [](Client::Audio::Miniaudio::MiniaudioAudio& audio)
                                          {
                                              audio.RegisterSound(7, "fake/beep.wav");
                                              audio.PlaySound(7, std::nullopt, false);
                                          });
     const auto unknown = CaptureDiskOutput(root, "unknown.raw", catalog,
-                                           [](Client::Audio::Sdl::SdlAudio& audio)
+                                           [](Client::Audio::Miniaudio::MiniaudioAudio& audio)
                                            {
                                                audio.RegisterSound(8, "fake/other.wav");
                                                audio.PlaySound(8, std::nullopt, false);
@@ -282,14 +292,129 @@ TEST(SdlAudioTest, PlaysOnlySoundsTheInjectedCatalogKnows)
     std::filesystem::remove_all(root);
 }
 
-TEST(SdlAudioTest, IgnoresRegistrationsWhileEffectsAreOff)
+TEST(MiniaudioAudioTest, IgnoresRegistrationsWhileEffectsAreOff)
 {
     const RecordingCatalog catalog({7, "fake/beep.wav", 1, false});
     const auto audio =
-        Client::Audio::Sdl::SdlAudio::Create(std::filesystem::temp_directory_path(), catalog, false, false);
+        Client::Audio::Miniaudio::MiniaudioAudio::Create(std::filesystem::temp_directory_path(), catalog, false, false);
     ASSERT_TRUE(audio.HasValue());
 
     audio.Value()->RegisterSound(7, "fake/beep.wav");
 
     EXPECT_TRUE(catalog.Lookups().empty());
+}
+
+TEST(MiniaudioAudioTest, AnUnknownDriverFailsWithoutCrashing)
+{
+    HintRestorer restoreHints;
+    ASSERT_TRUE(SDL_SetHint(SDL_HINT_AUDIO_DRIVER, "nothing"));
+
+    const auto audio = Client::Audio::Miniaudio::MiniaudioAudio::Create(std::filesystem::temp_directory_path(),
+                                                                        Client::Sound::GameSoundCatalog());
+
+    ASSERT_FALSE(audio.HasValue());
+    EXPECT_FALSE(audio.Error().empty());
+}
+
+TEST(MiniaudioAudioTest, ABrokenTrackLeavesTheNextOnePlaying)
+{
+    HintRestorer restoreHints;
+    const RecordingCatalog catalog({7, "fake/beep.wav", 1, false});
+    const std::filesystem::path root = UniqueTemporaryRoot("muret-miniaudio-broken-");
+    std::filesystem::create_directories(root / "Music");
+    {
+        std::ofstream broken(root / "Music/broken.mp3", std::ios::binary);
+        broken << std::string(64, 'x');
+    }
+    WriteTestWave(root / "Music/next.wav", TestWaveSampleRate);
+    ASSERT_TRUE(SDL_SetHint(SDL_HINT_AUDIO_DRIVER, "disk"));
+
+    const auto output = CaptureDiskOutput(root, "broken.raw", catalog,
+                                          [](Client::Audio::Miniaudio::MiniaudioAudio& audio)
+                                          {
+                                              audio.Play("Music/broken.mp3");
+                                              EXPECT_EQ(audio.ProgressPercent(), 0);
+                                              audio.Play("Music/next.wav");
+                                          });
+
+    EXPECT_TRUE(IsAudible(output));
+    std::filesystem::remove_all(root);
+}
+
+// The repo's Crywolf track lasts 74 s: one second in, a track that knows its length is at 1 %. Crywolf waits for 100.
+TEST(MiniaudioAudioTest, AnOggTrackKnowsItsLength)
+{
+    HintRestorer restoreHints;
+    const RecordingCatalog catalog({7, "fake/beep.wav", 1, false});
+    const std::filesystem::path root = UniqueTemporaryRoot("muret-miniaudio-ogg-");
+    std::filesystem::create_directories(root);
+    ASSERT_TRUE(SDL_SetHint(SDL_HINT_AUDIO_DRIVER, "disk"));
+
+    int progress = -1;
+    const auto output = CaptureDiskOutputFrom(MU_CLIENT_REPO_DATA_DIR, root, "ogg.raw", catalog,
+                                              [&](Client::Audio::Miniaudio::MiniaudioAudio& audio)
+                                              {
+                                                  audio.Play("Music/crywolf_before-01.ogg");
+                                                  std::this_thread::sleep_for(std::chrono::milliseconds(1500));
+                                                  progress = audio.ProgressPercent();
+                                              });
+
+    EXPECT_TRUE(IsAudible(output));
+    EXPECT_EQ(progress, 1);
+    std::filesystem::remove_all(root);
+}
+
+TEST(MiniaudioAudioTest, ReleasingWorldSoundsWhilePlayingKeepsTheRest)
+{
+    HintRestorer restoreHints;
+    const auto startupSound = Client::Sound::FindSound(25);
+    ASSERT_TRUE(startupSound);
+    const auto mapSounds = Client::Sound::WorldSoundsForMap(Client::Maps::MapId{11});
+    ASSERT_FALSE(mapSounds.empty());
+    const auto worldSound = mapSounds.front();
+    const std::filesystem::path root = UniqueTemporaryRoot("muret-miniaudio-release-");
+    WriteTestWave(root / std::filesystem::path(startupSound->path));
+    WriteTestWave(root / std::filesystem::path(worldSound.path));
+    ASSERT_TRUE(SDL_SetHint(SDL_HINT_AUDIO_DRIVER, "disk"));
+
+    const auto output = CaptureDiskOutput(root, "release.raw", Client::Sound::GameSoundCatalog(),
+                                          [&](Client::Audio::Miniaudio::MiniaudioAudio& audio)
+                                          {
+                                              audio.RegisterSound(worldSound.id, worldSound.path);
+                                              audio.PlaySound(worldSound.id, std::nullopt, true);
+                                              audio.PlaySound(startupSound->id, std::nullopt, true);
+                                              std::this_thread::sleep_for(std::chrono::milliseconds(100));
+                                              audio.ReleaseWorldSounds();
+                                              audio.PlaySound(worldSound.id, std::nullopt, true);
+                                          });
+
+    ASSERT_GT(output.size(), 1024U);
+    const auto tail = output.end() - static_cast<std::ptrdiff_t>(output.size() / 4);
+    EXPECT_TRUE(std::any_of(tail, output.end(), [](std::uint8_t byte) { return byte != 0; }));
+    std::filesystem::remove_all(root);
+}
+
+TEST(MiniaudioAudioTest, PlaysFromANonAsciiFolder)
+{
+    HintRestorer restoreHints;
+    const RecordingCatalog catalog({7, "fake/beep.wav", 1, false});
+    const std::filesystem::path root = UniqueTemporaryRoot("muret-miniaudio-folder-");
+    const std::filesystem::path dataRoot = root / std::filesystem::path(u8"Luj\u00e1n");
+    WriteTestWave(dataRoot / "fake/beep.wav");
+    WriteTestWave(dataRoot / "Music/track.wav", TestWaveSampleRate);
+    ASSERT_TRUE(SDL_SetHint(SDL_HINT_AUDIO_DRIVER, "disk"));
+
+    const auto sound = CaptureDiskOutputFrom(dataRoot, root, "sound.raw", catalog,
+                                             [](Client::Audio::Miniaudio::MiniaudioAudio& audio)
+                                             {
+                                                 audio.RegisterSound(7, "fake/beep.wav");
+                                                 audio.PlaySound(7, std::nullopt, false);
+                                             });
+    const auto music =
+        CaptureDiskOutputFrom(dataRoot, root, "music.raw", catalog,
+                              [](Client::Audio::Miniaudio::MiniaudioAudio& audio) { audio.Play("Music/track.wav"); });
+
+    EXPECT_TRUE(IsAudible(sound));
+    EXPECT_TRUE(IsAudible(music));
+    std::filesystem::remove_all(root);
 }

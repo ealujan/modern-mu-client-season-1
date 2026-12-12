@@ -1,0 +1,436 @@
+#include "Audio/Miniaudio/MiniaudioAudio.h"
+
+#include "Audio/ISoundCatalog.h"
+#include "Audio/SoundDefinition.h"
+#include "Core/Expected.h"
+#include "Data/DataFile.h"
+#include "Data/DataPath.h"
+
+#include <SDL3/SDL_audio.h>
+#include <SDL3/SDL_error.h>
+#include <SDL3/SDL_init.h>
+#include <SDL3/SDL_stdinc.h>
+#include <miniaudio.h>
+
+#include <glm/ext/vector_float3.hpp>
+
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <filesystem>
+#include <functional>
+#include <iterator>
+#include <limits>
+#include <memory>
+#include <optional>
+#include <string>
+#include <string_view>
+#include <system_error>
+#include <unordered_map>
+#include <utility>
+#include <vector>
+
+namespace Client::Audio::Miniaudio
+{
+namespace
+{
+constexpr std::uint8_t MaxEffectsVolume = 9;
+constexpr std::int32_t WorldSoundBegin = 0xA0;
+constexpr std::int32_t WorldSoundEnd = 0x1C2;
+constexpr std::array<int, 10> EffectsVolumeDecibels{-10000, -2000, -1397, -1045, -795, -602, -443, -309, -193, -91};
+
+// The mix SDL plays: stereo floats, at the device's rate when SDL knows it.
+constexpr int MixChannels = 2;
+constexpr int FallbackSampleRate = 48000;
+// Frames the audio thread mixes per pass while it fills what the device asks for.
+constexpr std::size_t FeedFrames = 1024;
+constexpr int FrameBytes = MixChannels * static_cast<int>(sizeof(float));
+
+constexpr ma_uint32 EffectFlags = MA_SOUND_FLAG_DECODE | MA_SOUND_FLAG_NO_SPATIALIZATION;
+constexpr ma_uint32 MusicFlags = MA_SOUND_FLAG_STREAM | MA_SOUND_FLAG_NO_SPATIALIZATION;
+// A track whose length is read from its bytes is read whole once; the game's longest Ogg is under 2 MB.
+constexpr std::uintmax_t MaxMeasuredTrackBytes = 64ull * 1024 * 1024;
+
+float EffectsGain(std::uint8_t level)
+{
+    if (level == 0)
+    {
+        return 0.0f;
+    }
+    return std::pow(10.0f, static_cast<float>(EffectsVolumeDecibels[level]) / 2000.0f);
+}
+
+bool IsWorldSound(std::int32_t id)
+{
+    return id >= WorldSoundBegin && id < WorldSoundEnd;
+}
+
+std::string SdlError(std::string_view action)
+{
+    return std::string(action) + ": " + SDL_GetError();
+}
+
+int DeviceSampleRate()
+{
+    SDL_AudioSpec spec{};
+    int frames = 0;
+    if (!SDL_GetAudioDeviceFormat(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &spec, &frames) || spec.freq <= 0)
+    {
+        return FallbackSampleRate;
+    }
+    return spec.freq;
+}
+
+// Windows opens a path with any character only through the wide-character call.
+ma_result InitFromFile(ma_engine& engine, const std::filesystem::path& path, ma_uint32 flags, ma_sound& sound)
+{
+#ifdef _WIN32
+    return ma_sound_init_from_file_w(&engine, path.c_str(), flags, nullptr, nullptr, &sound);
+#else
+    return ma_sound_init_from_file(&engine, path.c_str(), flags, nullptr, nullptr, &sound);
+#endif
+}
+
+// A track's length in whole seconds, 0 when unknown. A streamed Ogg Vorbis has none (stb_vorbis reads it page by page
+// through miniaudio's callbacks), so a decoder of its own finds it in the file's bytes, where stb_vorbis can seek. Not
+// from the path: miniaudio opens an Ogg by a wide path (Windows) only through those same callbacks.
+std::int64_t TrackSeconds(ma_sound& stream, const std::filesystem::path& path)
+{
+    if (float length = 0.0f; ma_sound_get_length_in_seconds(&stream, &length) == MA_SUCCESS && length > 0.0f)
+    {
+        return static_cast<std::int64_t>(length);
+    }
+    const Core::Expected<std::vector<char>, std::error_code> bytes = Data::ReadDataFile(path, MaxMeasuredTrackBytes);
+    ma_decoder decoder;
+    if (!bytes.HasValue() || bytes.Value().empty() ||
+        ma_decoder_init_memory(bytes.Value().data(), bytes.Value().size(), nullptr, &decoder) != MA_SUCCESS)
+    {
+        return 0;
+    }
+    ma_uint64 frames = 0;
+    const bool known = ma_decoder_get_length_in_pcm_frames(&decoder, &frames) == MA_SUCCESS;
+    const ma_uint32 sampleRate = decoder.outputSampleRate;
+    ma_decoder_uninit(&decoder);
+    return known && sampleRate > 0 ? static_cast<std::int64_t>(frames / sampleRate) : 0;
+}
+
+struct SoundDeleter
+{
+    void operator()(ma_sound* sound) const
+    {
+        ma_sound_uninit(sound);
+        // NOLINTNEXTLINE(cppcoreguidelines-owning-memory): the pair of the new in LoadFile.
+        delete sound;
+    }
+};
+
+// miniaudio keeps the sound's address while the engine mixes it: it never moves.
+using SoundHandle = std::unique_ptr<ma_sound, SoundDeleter>;
+
+SoundHandle LoadFile(ma_engine& engine, const std::filesystem::path& path, ma_uint32 flags)
+{
+    auto sound = std::make_unique<ma_sound>();
+    if (InitFromFile(engine, path, flags, *sound) != MA_SUCCESS)
+    {
+        return {};
+    }
+    return SoundHandle(sound.release());
+}
+} // namespace
+
+struct MiniaudioAudio::Impl
+{
+    struct Sound
+    {
+        SoundHandle sound;
+        // StopSound without a rewind pauses: the next PlaySound goes on from there.
+        bool paused = false;
+    };
+
+    explicit Impl(const Audio::ISoundCatalog& soundCatalog) : catalog(soundCatalog) {}
+
+    Impl(const Impl&) = delete;
+    Impl& operator=(const Impl&) = delete;
+    Impl(Impl&&) = delete;
+    Impl& operator=(Impl&&) = delete;
+
+    const Audio::ISoundCatalog& catalog;
+    std::filesystem::path dataRoot;
+    ma_engine engine{};
+    SDL_AudioStream* device = nullptr;
+    std::array<float, FeedFrames * MixChannels> mixBuffer{};
+    SoundHandle music;
+    std::int64_t musicSeconds = 0;
+    std::unordered_map<std::int32_t, Sound> sounds;
+    std::uint8_t effectsVolume = 5;
+    bool effectsEnabled = true;
+    bool musicEnabled = true;
+    bool audioInitialized = false;
+    bool engineInitialized = false;
+
+    ~Impl()
+    {
+        // The device goes first: once it is closed, the audio thread no longer reads the engine.
+        if (device != nullptr)
+        {
+            SDL_DestroyAudioStream(device);
+        }
+        music.reset();
+        sounds.clear();
+        if (engineInitialized)
+        {
+            ma_engine_uninit(&engine);
+        }
+        if (audioInitialized)
+        {
+            SDL_QuitSubSystem(SDL_INIT_AUDIO);
+        }
+    }
+
+    [[nodiscard]] Core::Expected<bool, std::string> Start()
+    {
+        if (!SDL_InitSubSystem(SDL_INIT_AUDIO))
+        {
+            return Core::Unexpected(SdlError("SDL no pudo iniciar el audio"));
+        }
+        audioInitialized = true;
+        const int sampleRate = DeviceSampleRate();
+        ma_engine_config config = ma_engine_config_init();
+        config.noDevice = MA_TRUE;
+        config.channels = MixChannels;
+        config.sampleRate = static_cast<ma_uint32>(sampleRate);
+        if (const ma_result result = ma_engine_init(&config, &engine); result != MA_SUCCESS)
+        {
+            return Core::Unexpected(std::string("miniaudio no pudo iniciar el mezclador: ") +
+                                    ma_result_description(result));
+        }
+        engineInitialized = true;
+        const SDL_AudioSpec spec{SDL_AUDIO_F32, MixChannels, sampleRate};
+        device = SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &spec, &Impl::FeedTheDevice, this);
+        if (device == nullptr || !SDL_ResumeAudioStreamDevice(device))
+        {
+            return Core::Unexpected(SdlError("SDL no pudo abrir el dispositivo de audio"));
+        }
+        return true;
+    }
+
+    // On SDL's audio thread, with the stream locked: mixes at least what the device asked for.
+    static void SDLCALL FeedTheDevice(void* userdata, SDL_AudioStream* stream, int additionalAmount,
+                                      int /*totalAmount*/)
+    {
+        static_cast<Impl*>(userdata)->Feed(stream, additionalAmount);
+    }
+
+    void Feed(SDL_AudioStream* stream, int bytes)
+    {
+        auto pendingFrames = static_cast<std::size_t>((bytes + FrameBytes - 1) / FrameBytes);
+        while (pendingFrames > 0)
+        {
+            const std::size_t chunk = std::min(pendingFrames, FeedFrames);
+            ma_uint64 read = 0;
+            if (ma_engine_read_pcm_frames(&engine, mixBuffer.data(), chunk, &read) != MA_SUCCESS || read == 0)
+            {
+                return;
+            }
+            SDL_PutAudioStreamData(stream, mixBuffer.data(), static_cast<int>(read) * FrameBytes);
+            pendingFrames -= static_cast<std::size_t>(read);
+        }
+    }
+
+    void LoadSound(Sound& sound, std::string_view relativePath)
+    {
+        std::error_code error;
+        const auto path = Data::ResolveDataPath(dataRoot, relativePath, error);
+        if (!path)
+        {
+            return;
+        }
+        sound.sound = LoadFile(engine, *path, EffectFlags);
+        if (sound.sound)
+        {
+            ma_sound_set_volume(sound.sound.get(), EffectsGain(effectsVolume));
+        }
+    }
+};
+
+MiniaudioAudio::MiniaudioAudio(std::unique_ptr<Impl> impl) : m_impl(std::move(impl)) {}
+
+Core::Expected<std::unique_ptr<MiniaudioAudio>, std::string>
+MiniaudioAudio::Create(const std::filesystem::path& dataRoot,
+                       std::reference_wrapper<const Audio::ISoundCatalog> catalog, bool effectsEnabled,
+                       bool musicEnabled)
+{
+    auto impl = std::make_unique<Impl>(catalog.get());
+    impl->dataRoot = dataRoot;
+    impl->effectsEnabled = effectsEnabled;
+    impl->musicEnabled = musicEnabled;
+    if (!effectsEnabled && !musicEnabled)
+    {
+        return std::unique_ptr<MiniaudioAudio>(new MiniaudioAudio(std::move(impl)));
+    }
+    // Impl owns what started from here, also when the start fails half way.
+    if (auto started = impl->Start(); !started.HasValue())
+    {
+        return Core::Unexpected(std::move(started).Error());
+    }
+    auto audio = std::unique_ptr<MiniaudioAudio>(new MiniaudioAudio(std::move(impl)));
+    if (effectsEnabled)
+    {
+        for (const Audio::SoundDefinition& sound : catalog.get().StartupSounds())
+        {
+            audio->RegisterSound(sound.id, sound.path);
+        }
+    }
+    return audio;
+}
+
+MiniaudioAudio::~MiniaudioAudio() = default;
+
+std::string_view MiniaudioAudio::DriverName() const
+{
+    const char* driver = m_impl->audioInitialized ? SDL_GetCurrentAudioDriver() : nullptr;
+    return driver != nullptr ? std::string_view(driver) : std::string_view{};
+}
+
+void MiniaudioAudio::PlaySound(std::int32_t id, std::optional<glm::vec3> origin, bool loop)
+{
+    (void)origin;
+    const auto it = m_impl->sounds.find(id);
+    if (it == m_impl->sounds.end() || !it->second.sound)
+    {
+        return;
+    }
+    Impl::Sound& sound = it->second;
+    ma_sound* voice = sound.sound.get();
+    ma_sound_set_looping(voice, loop ? MA_TRUE : MA_FALSE);
+    if (sound.paused)
+    {
+        sound.paused = false;
+        ma_sound_start(voice);
+        return;
+    }
+    if (ma_sound_is_playing(voice) == MA_TRUE)
+    {
+        return;
+    }
+    ma_sound_seek_to_pcm_frame(voice, 0);
+    ma_sound_start(voice);
+}
+
+void MiniaudioAudio::StopSound(std::int32_t id, bool rewind)
+{
+    const auto it = m_impl->sounds.find(id);
+    if (it == m_impl->sounds.end() || !it->second.sound)
+    {
+        return;
+    }
+    Impl::Sound& sound = it->second;
+    ma_sound* voice = sound.sound.get();
+    if (rewind)
+    {
+        ma_sound_stop(voice);
+        ma_sound_seek_to_pcm_frame(voice, 0);
+        sound.paused = false;
+    }
+    else if (ma_sound_is_playing(voice) == MA_TRUE)
+    {
+        ma_sound_stop(voice);
+        sound.paused = true;
+    }
+}
+
+void MiniaudioAudio::Play(std::string_view relativePath)
+{
+    if (!m_impl->musicEnabled || !m_impl->engineInitialized)
+    {
+        return;
+    }
+    m_impl->music.reset();
+    std::error_code error;
+    const auto path = Data::ResolveDataPath(m_impl->dataRoot, relativePath, error);
+    if (!path)
+    {
+        return;
+    }
+    m_impl->music = LoadFile(m_impl->engine, *path, MusicFlags);
+    if (!m_impl->music)
+    {
+        return;
+    }
+    m_impl->musicSeconds = TrackSeconds(*m_impl->music, *path);
+    // The 1 that 0x4acfd0 passes to wzAudioPlay does not repeat the track (CL10).
+    ma_sound_start(m_impl->music.get());
+}
+
+void MiniaudioAudio::Stop()
+{
+    m_impl->music.reset();
+}
+
+void MiniaudioAudio::SetEffectsVolume(std::uint8_t level)
+{
+    m_impl->effectsVolume = std::min(level, MaxEffectsVolume);
+    const float gain = EffectsGain(m_impl->effectsVolume);
+    for (auto& [id, sound] : m_impl->sounds)
+    {
+        (void)id;
+        if (sound.sound)
+        {
+            ma_sound_set_volume(sound.sound.get(), gain);
+        }
+    }
+}
+
+void MiniaudioAudio::SetListener(glm::vec3 position)
+{
+    (void)position;
+}
+
+void MiniaudioAudio::RegisterSound(std::int32_t id, std::string_view path)
+{
+    if (!m_impl->effectsEnabled || !m_impl->engineInitialized || id < 0)
+    {
+        return;
+    }
+    const auto definition = m_impl->catalog.Find(id, path);
+    if (!definition || definition->voices == 0)
+    {
+        return;
+    }
+    // 0x41eac0 reserves the ID before opening the WAV. A failure keeps the ID with no sound.
+    if (const auto [sound, inserted] = m_impl->sounds.try_emplace(id); inserted)
+    {
+        m_impl->LoadSound(sound->second, definition->path);
+    }
+}
+
+void MiniaudioAudio::ReleaseWorldSounds()
+{
+    for (auto it = m_impl->sounds.begin(); it != m_impl->sounds.end();)
+    {
+        it = IsWorldSound(it->first) ? m_impl->sounds.erase(it) : std::next(it);
+    }
+}
+
+int MiniaudioAudio::ProgressPercent() const
+{
+    ma_sound* music = m_impl->music.get();
+    // wzAudio.dll 0x10002292 resets the progress when it ends; a stopped track has none either.
+    if (music == nullptr || ma_sound_is_playing(music) != MA_TRUE)
+    {
+        return 0;
+    }
+    float cursor = 0.0f;
+    const std::int64_t lengthSeconds = m_impl->musicSeconds;
+    if (lengthSeconds <= 0 || ma_sound_get_cursor_in_seconds(music, &cursor) != MA_SUCCESS)
+    {
+        return 0;
+    }
+    const auto cursorSeconds = static_cast<std::int64_t>(cursor);
+    // 0x1000489a..0x100048c6 publishes the truncated percentage, even above 100.
+    return static_cast<int>(
+        std::min<std::int64_t>(100 * cursorSeconds / lengthSeconds, std::numeric_limits<int>::max()));
+}
+} // namespace Client::Audio::Miniaudio

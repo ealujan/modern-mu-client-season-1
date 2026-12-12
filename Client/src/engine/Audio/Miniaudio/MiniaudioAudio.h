@@ -16,20 +16,24 @@
 
 #include <glm/ext/vector_float3.hpp>
 
-namespace Client::Audio::Sdl
+namespace Client::Audio::Miniaudio
 {
-class AUDIO_API SdlAudio final : public Audio::IPlayback, public Audio::IMusicStream
+// miniaudio mixes the effects and the music, and SDL plays the mix on its default device (ADR 0037).
+class AUDIO_API MiniaudioAudio final : public Audio::IPlayback, public Audio::IMusicStream
 {
 public:
     // The catalog must outlive the playback: RegisterSound looks sounds up in it.
-    [[nodiscard]] static Core::Expected<std::unique_ptr<SdlAudio>, std::string>
+    [[nodiscard]] static Core::Expected<std::unique_ptr<MiniaudioAudio>, std::string>
     Create(const std::filesystem::path& dataRoot, std::reference_wrapper<const Audio::ISoundCatalog> catalog,
            bool effectsEnabled = true, bool musicEnabled = true);
 
-    ~SdlAudio() override;
-    SdlAudio(const SdlAudio&) = delete;
-    SdlAudio& operator=(const SdlAudio&) = delete;
+    ~MiniaudioAudio() override;
+    MiniaudioAudio(const MiniaudioAudio&) = delete;
+    MiniaudioAudio& operator=(const MiniaudioAudio&) = delete;
+    MiniaudioAudio(MiniaudioAudio&&) = delete;
+    MiniaudioAudio& operator=(MiniaudioAudio&&) = delete;
 
+    // SDL's audio driver, empty when the audio did not start.
     [[nodiscard]] std::string_view DriverName() const;
     void PlaySound(std::int32_t id, std::optional<glm::vec3> origin, bool loop) override;
     void StopSound(std::int32_t id, bool rewind) override;
@@ -43,7 +47,7 @@ public:
 
 private:
     struct Impl;
-    explicit SdlAudio(std::unique_ptr<Impl> impl);
+    explicit MiniaudioAudio(std::unique_ptr<Impl> impl);
     std::unique_ptr<Impl> m_impl;
 };
-} // namespace Client::Audio::Sdl
+} // namespace Client::Audio::Miniaudio
