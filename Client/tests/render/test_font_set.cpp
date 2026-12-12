@@ -1,12 +1,10 @@
 #include "Render/Text/FontSet.h"
 
-#include "Platform/Resolution.h"
 #include "Render/ScreenLayout.h"
 
 #include <gtest/gtest.h>
 
 #include <array>
-#include <cstddef>
 
 // The four fonts of WinMain (0x4ba6af..0x4ba813) and the letter step by screen width (question 10 of the CL5 plan,
 // Q-C59).
@@ -40,14 +38,16 @@ TEST(FontSetTest, TheStepFollowsTheWidth)
     EXPECT_EQ(FontStepFor(1920), 15);
 }
 
-// The valid resolutions (Platform::IsValidResolution) are the original's five or a monitor mode, of any width: the
-// five with their step, and some of today's monitor modes.
+// A valid resolution (Platform::ValidResolutions) can have any width: the original's five keep their step, and some of
+// today's monitor modes get one.
 TEST(FontSetTest, EveryValidResolutionHasAStep)
 {
-    constexpr std::array<int, 5> OriginalSteps = {12, 13, 14, 15, 15};
-    for (std::size_t i = 0; i < Client::Platform::OriginalResolutions.size(); ++i)
+    // The widths of the registry's five (02 § La resolución) and their steps.
+    constexpr std::array<std::array<int, 2>, 5> OriginalSteps{
+        {{640, 12}, {800, 13}, {1024, 14}, {1280, 15}, {1600, 15}}};
+    for (const auto [width, step] : OriginalSteps)
     {
-        EXPECT_EQ(FontStepFor(Client::Platform::OriginalResolutions[i].width), OriginalSteps[i]) << i;
+        EXPECT_EQ(FontStepFor(width), step) << width;
     }
 
     EXPECT_EQ(FontStepFor(1152), 14);

@@ -34,7 +34,7 @@ std::optional<Platform::WindowPlan> PlanTheWindow(const Platform::Sdl::SdlContex
     }
     else
     {
-        log.Warning("{}: valen solo las resoluciones del original", modes.Error());
+        log.Warning("{}: valen solo las resoluciones comunes", modes.Error());
     }
     std::optional<Platform::Resolution> desktop;
     if (auto read = Platform::Sdl::DesktopResolution(sdl); read.HasValue())
@@ -48,6 +48,17 @@ std::optional<Platform::WindowPlan> PlanTheWindow(const Platform::Sdl::SdlContex
         return std::nullopt;
     }
     return plan.Value();
+}
+
+void WarnIfCapped(const Platform::WindowPlan& plan, Core::Log& log)
+{
+    if (!plan.aboveTheMaximum)
+    {
+        return;
+    }
+    log.Warning("[Video] {} × {} pasa el tope de {} × {}: queda {} a {} × {}", plan.aboveTheMaximum->width,
+                plan.aboveTheMaximum->height, Platform::MaxResolution.width, Platform::MaxResolution.height,
+                Platform::DisplayModeName(plan.mode), plan.size.width, plan.size.height);
 }
 
 // The size the window got, which the frame reads, and the scale it picks (ADR 0031).
@@ -66,6 +77,7 @@ std::optional<Platform::Sdl::Window> OpenWindow(const Platform::Sdl::SdlContext&
     {
         return std::nullopt;
     }
+    WarnIfCapped(*plan, log);
     // Resolve always sets the VSync: On if not given.
     const Platform::Sdl::WindowOptions options{.width = plan->size.width,
                                                .height = plan->size.height,

@@ -9,18 +9,20 @@
 #include <span>
 #include <string>
 
-// The window to open, decided before SDL opens it. A size must be one of the original's five or a monitor mode of at
-// least 640 × 480: the anchored layout (Render/ScreenLayout.h) needs a scale of 1 or more.
+// The window to open, decided before SDL opens it, at a valid size (Platform/Resolution.h).
 namespace Client::Platform
 {
 struct WindowPlan
 {
     DisplayMode mode = DisplayMode::Windowed;
     Resolution size;
+    // The size asked for, or the desktop's for Borderless, when it passed MaxResolution and `size` took its place.
+    std::optional<Resolution> aboveTheMaximum;
 };
 
-// Windowed and Fullscreen open at `requested`; Borderless at the `desktop`'s size, whatever was requested. The error
-// names the size refused and lists the valid ones.
+// Windowed and Fullscreen open at `requested`; Borderless at the `desktop`'s size, whatever was requested. Above
+// MaxResolution the plan takes CappedResolution, and Borderless goes Fullscreen at it, so the monitor scales it to the
+// whole screen. Any other invalid size is an error that names it and lists the valid ones.
 [[nodiscard]] ENGINE_API Core::Expected<WindowPlan, std::string>
 WindowPlanFor(DisplayMode mode, Resolution requested, std::optional<Resolution> desktop,
               std::span<const Resolution> monitorModes);
