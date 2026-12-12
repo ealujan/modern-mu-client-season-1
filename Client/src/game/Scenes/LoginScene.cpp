@@ -1668,8 +1668,8 @@ void LoginScene::StepTheOptions(const Input::InputState& input)
         return;
     if (input.TakePress(Input::Key::Escape))
     {
-        m_options.Close();
-        CharacterWorld().RequestSound(ButtonClickSound);
+        if (m_options.Escape())
+            CharacterWorld().RequestSound(ButtonClickSound);
         return;
     }
     static_cast<void>(m_options.Step(m_screen));

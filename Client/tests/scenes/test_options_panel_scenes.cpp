@@ -341,6 +341,32 @@ TEST_F(GameWithThePanel, EscClosesThePanelAndNotTheMenu)
     EXPECT_EQ(World().Dialogs().current, 0);
 }
 
+// With a list of the panel open, Esc closes the list: the panel stays, and the menu does not open.
+TEST_F(GameWithThePanel, EscWithAListOpenKeepsThePanel)
+{
+    ASSERT_NO_FATAL_FAILURE(Enter());
+    OpenThePanel();
+    Click(ResolutionField);
+
+    Tap(Key::Escape);
+
+    EXPECT_TRUE(gui.PanelOpen());
+    EXPECT_EQ(World().Dialogs().current, 0);
+}
+
+TEST_F(GameWithThePanel, TheEscAfterTheListClosesThePanel)
+{
+    ASSERT_NO_FATAL_FAILURE(Enter());
+    OpenThePanel();
+    Click(ResolutionField);
+    Tap(Key::Escape);
+
+    Tap(Key::Escape);
+
+    EXPECT_FALSE(gui.PanelOpen());
+    EXPECT_EQ(World().Dialogs().current, 0);
+}
+
 // R29: a resolution chosen in the panel is in the config file the game started with once the panel is closed, as the
 // config reads it.
 TEST_F(GameWithThePanel, ASavedResolutionIsInTheConfigAfterClosing)
@@ -455,6 +481,13 @@ protected:
         Step();
     }
 
+    // A frame first, so the panel shows what the last step changed (a tab, a list), then a click there.
+    void ClickOnThePanel(Point at)
+    {
+        Step();
+        ClickOn(Client::Ui::Rect{static_cast<int>(at.x), static_cast<int>(at.y), 1, 1});
+    }
+
     // The Esc window's options button (its third, 0x647e75).
     [[nodiscard]] Client::Ui::Rect EscapeOptionsButton() const
     {
@@ -511,6 +544,27 @@ TEST_F(LoginWithThePanel, EscClosesThePanel)
     EXPECT_FALSE(gui.PanelOpen());
 }
 
+TEST_F(LoginWithThePanel, EscWithAListOpenKeepsThePanel)
+{
+    ASSERT_NO_FATAL_FAILURE(OpenThePanel());
+    ClickOnThePanel(ResolutionField);
+
+    Tap(Key::Escape);
+
+    EXPECT_TRUE(gui.PanelOpen());
+}
+
+TEST_F(LoginWithThePanel, TheEscAfterTheListClosesThePanel)
+{
+    ASSERT_NO_FATAL_FAILURE(OpenThePanel());
+    ClickOnThePanel(ResolutionField);
+    Tap(Key::Escape);
+
+    Tap(Key::Escape);
+
+    EXPECT_FALSE(gui.PanelOpen());
+}
+
 // The press that closes it does not open the Esc window again: the next Esc does, and its options open the panel.
 TEST_F(LoginWithThePanel, TheEscThatClosesThePanelLeavesTheEscapeWindowClosed)
 {
@@ -531,8 +585,8 @@ TEST_F(LoginWithThePanel, ThePanelSendsNothingAtLogin)
     ASSERT_NO_FATAL_FAILURE(OpenThePanel());
     ASSERT_TRUE(gui.PanelOpen());
 
-    ClickOn(Client::Ui::Rect{static_cast<int>(JuegoTab.x), static_cast<int>(JuegoTab.y), 1, 1});
-    ClickOn(Client::Ui::Rect{static_cast<int>(AutoAttackCheck.x), static_cast<int>(AutoAttackCheck.y), 1, 1});
+    ClickOnThePanel(JuegoTab);
+    ClickOnThePanel(AutoAttackCheck);
     Tap(Key::Escape);
 
     ASSERT_FALSE(gui.PanelOpen());

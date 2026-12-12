@@ -50,6 +50,8 @@ public:
     // Saves what its steps changed, each key with its last value, then the window goes before the model and the panel
     // it reads.
     void Close();
+    // Esc in the scenes: closes the open list, or with none the panel, as Close. Returns whether the panel closed.
+    bool Escape();
     // Its commands into `list`, on the Hud canvas of `screen`.
     void Render(Render::GuiDrawList& list, Core::PixelSize screen);
 

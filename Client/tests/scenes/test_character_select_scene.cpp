@@ -11,6 +11,7 @@
 #include "Data/Models/Model.h"
 #include "Tables/PlayerModels.h"
 #include "Tables/FilterWords.h"
+#include "Input/InputEvent.h"
 #include "Input/InputState.h"
 #include "Input/Key.h"
 #include "Network/Packet.h"
@@ -148,6 +149,7 @@ using Client::Data::Models::Model;
 using Client::FrontEnd::CharacterSlotHeight;
 using Client::FrontEnd::CharacterSlots;
 using Client::FrontEnd::SessionState;
+using Client::Input::InputEvent;
 using Client::Input::InputState;
 using Client::Input::Key;
 using Client::Kernel::SceneId;
@@ -3499,6 +3501,25 @@ struct SelectionWithThePanel
         tested.ClickAt({static_cast<float>(button.x + 5), static_cast<float>(button.y + 5)});
     }
 
+    // A click on the panel at (x, y) of the Hud canvas, offered to the GUI host first as Main does, a step for the
+    // press and one for the release.
+    void ClickOnThePanel(float x, float y)
+    {
+        Offer({.kind = InputEvent::Kind::Motion, .x = x, .y = y});
+        Offer({.kind = InputEvent::Kind::ButtonDown, .button = Client::Input::MouseButton::Left});
+        gui.host->Update();
+        tested.Step();
+        Offer({.kind = InputEvent::Kind::ButtonUp, .button = Client::Input::MouseButton::Left});
+        gui.host->Update();
+        tested.Step();
+    }
+
+    void Offer(const InputEvent& event)
+    {
+        if (!gui.host->Offer(event, tested.input))
+            tested.input.Apply(event);
+    }
+
     Client::Tests::OptionsPanelHost gui{PixelSize{640, 480}};
     Client::Kernel::WorldState world;
     Harness tested;
@@ -3534,5 +3555,16 @@ TEST(CharacterSelectSceneTest, EscClosesThePanelAndNotTheEscapeWindow)
 
     EXPECT_FALSE(selection.gui.PanelOpen());
     EXPECT_FALSE(DrawsTheSlot(selection.tested.Frame(), EscapeButtons));
+}
+// With a list of the panel open (the resolution's, on Pantalla), Esc closes the list and the panel stays.
+TEST(CharacterSelectSceneTest, EscWithAListOpenKeepsThePanel)
+{
+    SelectionWithThePanel selection;
+    ASSERT_NO_FATAL_FAILURE(selection.OpenThePanel());
+    selection.ClickOnThePanel(393.3f, 153.2f);
+
+    selection.tested.Tap(Key::Escape);
+
+    EXPECT_TRUE(selection.gui.PanelOpen());
 }
 } // namespace

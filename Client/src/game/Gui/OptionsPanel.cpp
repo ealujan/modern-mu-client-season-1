@@ -427,6 +427,13 @@ const OptionsView& OptionsPanel::View() const
     return m_view;
 }
 
+bool OptionsPanel::CloseList()
+{
+    const bool open = !m_view.dropdown.empty();
+    CloseDropdown();
+    return open;
+}
+
 void OptionsPanel::Take(const Gui::GuiAction& action, OptionsOutcome& outcome)
 {
     const std::size_t count = action.arguments.size();

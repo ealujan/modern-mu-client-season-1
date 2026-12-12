@@ -77,7 +77,10 @@ void OpenTheOptionsPanel(GameFrame& frame, Kernel::WorldState& world)
 } // namespace
 
 // The Esc menu's Opciones asked for it in the last step. Esc closes it as it closed dialog 0x93 (0x623f6a), with the
-// sound and before the dialogs read Esc, and so does its close, with what the close row left (0x6258e7).
+// sound and before the dialogs read Esc, and so does its close, with what the close row left (0x6258e7); an open list
+// of it goes first, and the next Esc closes it. Esc reaches it before the guards that kept it from dialog 0x93 (the
+// friends window, the camera tour, the item lock 0x78abb39): it is drawn over the old windows and the dialogs, so the
+// Esc closes it first and the next one reaches them as before, and its close moves no item and sends nothing.
 Core::Expected<void, std::string> StepTheOptionsPanel(GameFrame& frame)
 {
     if (frame.context.world == nullptr)
@@ -90,8 +93,8 @@ Core::Expected<void, std::string> StepTheOptionsPanel(GameFrame& frame)
         return {};
     if (Ui::KeyEdge(ui, *frame.input, Ui::EscapeKey))
     {
-        frame.options.Close();
-        world.RequestSound(Sound::ButtonClickSound);
+        if (frame.options.Escape())
+            world.RequestSound(Sound::ButtonClickSound);
     }
     else if (frame.options.Step(frame.screen))
         Hud::Dialogs::PressTheDialogButton(world);

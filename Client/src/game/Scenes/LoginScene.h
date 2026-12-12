@@ -329,7 +329,8 @@ private:
     void OpenTheEscapeWindow();
     void OpenTheOptions();
     // The panel in place of the options (+0x7e8), before the windows: Esc closes it with sound 0x19 (0x41ed10) and
-    // takes the press; its close() closes it without sound, as the old close button did.
+    // takes the press, an open list of it first and without sound; its close() closes it without sound, as the old
+    // close button did.
     void StepTheOptions(const Input::InputState& input);
     // The account window, with the chosen server's title. With `focus`, 0x643560's reopening: 0x469370 on that field.
     void OpenLogin(std::optional<FrontEnd::LoginFocus> focus = std::nullopt);

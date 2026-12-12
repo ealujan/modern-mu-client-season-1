@@ -94,6 +94,8 @@ constexpr std::array<Point, 3> GlowSegments{{{340.8f, 198.2f}, {365.0f, 198.2f},
 // Efectos' check on Sonido.
 constexpr Point SoundsCheck{441.7f, 175.3f};
 constexpr Point CerrarButton{320.0f, 281.1f};
+// The resolution's field on Pantalla, which opens its list.
+constexpr Point ResolutionField{393.3f, 153.2f};
 
 constexpr std::string_view RestartLine = "[info] opciones: lo guardado se aplica al reiniciar el juego";
 
@@ -232,6 +234,42 @@ TEST_F(OptionsPanelWindowTest, ItsHostWindowClosesWithIt)
         window.Open(OptionsView{}, m_target, Screen);
     }
 
+    EXPECT_FALSE(m_gui.PanelOpen());
+}
+
+// Esc in the scenes: an open list goes first, and the panel stays.
+TEST_F(OptionsPanelWindowTest, EscWithAListOpenClosesTheList)
+{
+    OptionsPanelWindow window(m_gui.host.get(), &m_settings, m_gui.log);
+    window.Open(OptionsView{}, m_target, Screen);
+    Click(window, ResolutionField);
+    ASSERT_EQ(window.View()->dropdown, "resolution");
+
+    static_cast<void>(window.Escape());
+
+    ASSERT_NE(window.View(), nullptr);
+    EXPECT_EQ(window.View()->dropdown, "");
+}
+
+TEST_F(OptionsPanelWindowTest, EscWithAListOpenKeepsThePanel)
+{
+    OptionsPanelWindow window(m_gui.host.get(), &m_settings, m_gui.log);
+    window.Open(OptionsView{}, m_target, Screen);
+    Click(window, ResolutionField);
+
+    EXPECT_FALSE(window.Escape());
+
+    EXPECT_TRUE(m_gui.PanelOpen());
+}
+
+TEST_F(OptionsPanelWindowTest, EscWithoutAListClosesThePanel)
+{
+    OptionsPanelWindow window(m_gui.host.get(), &m_settings, m_gui.log);
+    window.Open(OptionsView{}, m_target, Screen);
+
+    EXPECT_TRUE(window.Escape());
+
+    EXPECT_FALSE(window.IsOpen());
     EXPECT_FALSE(m_gui.PanelOpen());
 }
 

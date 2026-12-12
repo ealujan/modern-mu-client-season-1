@@ -121,6 +121,8 @@ public:
     [[nodiscard]] OptionsOutcome Step();
     // What it shows now, the tab and the open list too.
     [[nodiscard]] const OptionsView& View() const;
+    // Closes the open list, as Esc does in the scenes. Returns whether one was open.
+    [[nodiscard]] bool CloseList();
 
 private:
     void Take(const Gui::GuiAction& action, OptionsOutcome& outcome);

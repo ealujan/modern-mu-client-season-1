@@ -697,8 +697,7 @@ void CharacterSelectScene::StepTheOptions(const Input::InputState& input)
         return;
     if (input.TakePress(Input::Key::Escape))
     {
-        m_options.Close();
-        if (m_context.world != nullptr)
+        if (m_options.Escape() && m_context.world != nullptr)
             m_context.world->RequestSound(ButtonClickSound);
         return;
     }

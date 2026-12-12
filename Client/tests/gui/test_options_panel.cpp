@@ -371,6 +371,31 @@ TEST_F(OptionsPanelTest, ClosingThePanelClosesTheOpenList)
     EXPECT_EQ(FieldOf<std::string>(m_model, "dropdown"), "");
 }
 
+// Esc in the scenes closes the open list before the panel.
+TEST_F(OptionsPanelTest, CloseListClosesTheOpenList)
+{
+    (void)Send("dropdown", {std::string("displayMode")});
+
+    EXPECT_TRUE(m_panel.CloseList());
+
+    EXPECT_EQ(FieldOf<std::string>(m_model, "dropdown"), "");
+}
+
+TEST_F(OptionsPanelTest, CloseListShowsTheClosedListToTheDocuments)
+{
+    (void)Send("dropdown", {std::string("displayMode")});
+    (void)m_model.TakeChanged();
+
+    (void)m_panel.CloseList();
+
+    EXPECT_EQ(m_model.TakeChanged(), (std::vector<std::string>{"dropdown"}));
+}
+
+TEST_F(OptionsPanelTest, CloseListWithoutAListSaysSo)
+{
+    EXPECT_FALSE(m_panel.CloseList());
+}
+
 TEST_F(OptionsPanelTest, ADropdownOfAFieldTheDocumentsCannotSetIsIgnoredWithALogLine)
 {
     (void)Send("dropdown", {std::string("interfaceSizeTop")});

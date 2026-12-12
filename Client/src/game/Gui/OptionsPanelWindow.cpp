@@ -142,6 +142,14 @@ void OptionsPanelWindow::Close()
     m_shown.reset();
 }
 
+bool OptionsPanelWindow::Escape()
+{
+    if (m_shown == nullptr || m_shown->panel.CloseList())
+        return false;
+    Close();
+    return true;
+}
+
 void OptionsPanelWindow::Save(const Shown& shown)
 {
     if (!shown.unsaved.empty() && m_settings != nullptr)
