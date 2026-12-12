@@ -45,6 +45,22 @@ Core::PixelSize AreaAt(Core::PixelSize screen, float scale)
 
 // Text::AnchoredFontStep's: past an area this wide, the letters grow with it.
 constexpr std::int32_t GrowthWidth = 1024;
+
+// The canvas a top variant lays out as.
+Canvas BaseOf(Canvas canvas)
+{
+    switch (canvas)
+    {
+    case Canvas::HudTop:
+        return Canvas::Hud;
+    case Canvas::LeftTop:
+        return Canvas::Left;
+    case Canvas::RightTop:
+        return Canvas::Right;
+    default:
+        return canvas;
+    }
+}
 } // namespace
 
 ScreenLayout::ScreenLayout(Core::PixelSize screen, float fit, int interfacePercent)
@@ -62,17 +78,19 @@ ScreenLayout ScreenLayout::For(Core::PixelSize screen)
 
 CanvasTransform ScreenLayout::Transform(Canvas canvas) const
 {
+    const Canvas base = BaseOf(canvas);
     CanvasTransform transform{.canvas = canvas, .screen = m_screen, .area = m_screen};
-    if (canvas == Canvas::Stretch || canvas == Canvas::Projected)
+    if (base == Canvas::Stretch || base == Canvas::Projected)
         return transform;
-    transform.area = AreaAt(m_screen, ScaleOf(canvas));
-    transform.offsetY =
-        OnTheBottom(canvas) ? m_screen.height - transform.area.height : (m_screen.height - transform.area.height) / 2;
-    if (canvas == Canvas::Scene)
+    transform.area = AreaAt(m_screen, ScaleOf(base));
+    transform.offsetY = (m_screen.height - transform.area.height) / 2;
+    if (OnTheBottom(base))
+        transform.offsetY = base == canvas ? m_screen.height - transform.area.height : 0;
+    if (base == Canvas::Scene)
         transform.area.width = m_screen.width;
-    else if (canvas == Canvas::Center || canvas == Canvas::Hud)
+    else if (base == Canvas::Center || base == Canvas::Hud)
         transform.offsetX = (m_screen.width - transform.area.width) / 2;
-    else if (canvas == Canvas::Right)
+    else if (base == Canvas::Right)
         transform.offsetX = m_screen.width - transform.area.width;
     return transform;
 }

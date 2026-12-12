@@ -2048,4 +2048,42 @@ TEST_F(GameHudTest, ASwitchHolderTextWithoutItsZeroCuts)
     ASSERT_FALSE(drawn.HasValue());
     EXPECT_NE(drawn.Error().find("Q-C1403"), std::string::npos) << drawn.Error();
 }
+// ADR 0031 decision 10: at 75 % the sides lie on the bottom of a 1080p screen, but the status icons keep their row 1
+// from the screen's top (GL's y from the bottom), on the left edge.
+TEST_F(GameHudTest, At75PercentTheStatusIconsStayOnTheScreensTop)
+{
+    const Client::Tests::ScopedInterfaceScale scale(75);
+    Hero().flags78 = 0x10000;
+    sprites.Begin(Client::Core::PixelSize{1920, 1080});
+    {
+        const Client::Render::CanvasScope hud(sprites, Client::Render::Canvas::Hud);
+        ASSERT_TRUE(Hud().HasValue());
+    }
+    const std::vector<DrawnQuad> icons = QuadsOfSlots(sprites, {0x68e});
+    ASSERT_EQ(icons.size(), 1U);
+    EXPECT_FLOAT_EQ(icons[0].first.x, 1.6875f * 180.0f);
+    EXPECT_FLOAT_EQ(icons[0].first.y, 1080.0f - 1.6875f * 1.0f);
+}
+
+// The arrows' column too, on the right edge: the count at row 4.
+TEST_F(GameHudTest, At75PercentTheArrowsCountStaysOnTheScreensTop)
+{
+    const Client::Tests::ScopedInterfaceScale scale(75);
+    ItemState& arrows = world.OwnCharacter().equipment[0];
+    arrows.id = 0x80f;
+    arrows.durability = 100;
+    sprites.Begin(Client::Core::PixelSize{1920, 1080});
+    {
+        const Client::Render::CanvasScope hud(sprites, Client::Render::Canvas::Hud);
+        ASSERT_TRUE(Hud().HasValue());
+    }
+    const auto commands = sprites.Commands();
+    const auto marker = std::ranges::find_if(commands, [](const Client::Render::DrawCommand& command)
+                                             { return command.texture == Client::Tests::TextMarkerSlot; });
+    ASSERT_NE(marker, commands.end());
+    const SpriteVertex corner = sprites.Vertices()[marker->firstVertex];
+    EXPECT_FLOAT_EQ(corner.x, 840.0f + 1.6875f * (640 - 0x41));
+    EXPECT_FLOAT_EQ(corner.y, 1080.0f - 1.6875f * 4.0f);
+}
+
 } // namespace

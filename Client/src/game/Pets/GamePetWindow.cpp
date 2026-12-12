@@ -16,6 +16,7 @@
 #include "Kernel/ActorState.h"
 #include "Pets/DarkSpirit.h"
 #include "Tables/ModelSlot.h"
+#include "Render/CanvasTransform.h"
 #include "Ui/GameHudContext.h"
 #include "Ui/GameWindowDrawing.h"
 #include "Player/ItemSetOptionList.h"
@@ -26,6 +27,7 @@
 #include "Ui/GameText.h"
 #include "Ui/HudPrimitives.h"
 #include "Ui/PanelRegistry.h"
+#include "Ui/UiCanvas.h"
 #include "Crt/SprintfFormat.h"
 #include "Ui/Widget.h"
 #include "Ui/KitColors.h"
@@ -757,7 +759,11 @@ Core::Expected<void, std::string> DrawThePetWindow(Ui::GameHudContext& context, 
         }
     }
     if (hero.darkSpirit)
+    {
+        // The label lies on the screen's top edge, with the arrows' column (ADR 0031 decision 10).
+        const Ui::HudCanvasScope top(context, Render::Canvas::RightTop);
         return DrawTheRavenHud(context, panels, hero, *hero.darkSpirit);
+    }
     return {};
 }
 PetPanels::PetPanels(PetWindowState& window, std::function<void(Protocol::Outgoing)> send)

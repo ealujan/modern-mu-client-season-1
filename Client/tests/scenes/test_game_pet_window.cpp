@@ -23,6 +23,8 @@
 #include "Kernel/WorldState.h"
 #include "Audio/SoundId.h"
 #include "support/RecordingTextDrawer.h"
+#include "support/ScopedInterfaceScale.h"
+#include "Render/CanvasScope.h"
 #include "support/SceneDataFiles.h"
 #include "support/TableFiles.h"
 
@@ -655,6 +657,23 @@ TEST_P(GamePetWindowTest, MissingTablesCut)
     const auto noTexts = Client::Pets::DrawThePetWindow(context, panels, States().petWindow);
     ASSERT_FALSE(noTexts.HasValue());
     EXPECT_NE(noTexts.Error().find("0x424dfb"), std::string::npos) << noTexts.Error();
+}
+
+// ADR 0031 decision 10: at 75 % the right canvas lies on the bottom of a 1080p screen, but the raven's label keeps its
+// rows from the screen's top (GL's y from the bottom), on the right edge.
+TEST_P(GamePetWindowTest, At75PercentTheRavenHudStaysOnTheScreensTop)
+{
+    const Client::Tests::ScopedInterfaceScale scale(75);
+    GiveTheRaven();
+    m_sprites.Begin(Client::Core::PixelSize{1920, 1080});
+    {
+        const Client::Render::CanvasScope right(m_sprites, Client::Render::Canvas::Right);
+        ASSERT_TRUE(Draw().HasValue());
+    }
+    const std::vector<DrawnQuad> icons = QuadsWith(QuadsOf(m_sprites), 0x12c);
+    ASSERT_EQ(icons.size(), 1U);
+    EXPECT_FLOAT_EQ(icons[0].first.x, 840.0f + 1.6875f * 555.0f);
+    EXPECT_FLOAT_EQ(icons[0].first.y, 1080.0f - 1.6875f * 5.0f);
 }
 
 INSTANTIATE_TEST_SUITE_P(Maps, GamePetWindowTest, ::testing::Values(Lorencia, Devias));

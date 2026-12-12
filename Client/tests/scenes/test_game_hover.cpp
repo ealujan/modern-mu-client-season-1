@@ -17,6 +17,7 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -284,6 +285,23 @@ TEST_F(GameHoverTest, ThePickedFloorItemIsSkippedWithAlt)
     m_targets[1] = static_cast<std::int32_t>(Guard);
     ASSERT_TRUE(Draw(true).HasValue());
     EXPECT_EQ(Bubbles()[0].owner, Guard);
+}
+
+// ADR 0031 decision 10: at 1080p the Hud stops at twice and lies on the bottom, but the name keeps its row 10 from the
+// screen's top (20 pixels, GL's y from the bottom), where the original and MuMain draw it, centered as on the Hud.
+TEST_F(GameHoverTest, At1080pTheMonsterNameStaysOnTheScreensTop)
+{
+    m_sprites.Begin(Client::Core::PixelSize{1920, 1080});
+    m_targets[2] = static_cast<std::int32_t>(Monster);
+    ASSERT_TRUE(Draw().HasValue());
+    const auto commands = m_sprites.Commands();
+    const auto marker = std::ranges::find_if(commands, [](const Client::Render::DrawCommand& command)
+                                             { return command.texture == Client::Tests::TextMarkerSlot; });
+    ASSERT_NE(marker, commands.end());
+    const Client::Render::SpriteVertex corner = m_sprites.Vertices()[marker->firstVertex];
+    ASSERT_EQ(m_text.texts.size(), 1U);
+    EXPECT_FLOAT_EQ(corner.x, 320.0f + 2.0f * static_cast<float>(m_text.texts[0].x));
+    EXPECT_FLOAT_EQ(corner.y, 1080.0f - 2.0f * 10);
 }
 
 } // namespace

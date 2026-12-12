@@ -50,6 +50,15 @@ class CheckCanvasSitesTest(unittest.TestCase):
         code, output = self.run_check([('game/Hud/Bar.cpp', 'DrawTheBar', 'hud', '0x5a9290', 'the bottom bar')])
         self.assertEqual((code, output), (0, ''))
 
+    def test_the_top_variants_are_canvases(self):
+        self.write('game/Hud/Top.cpp', 'void DrawTheName(Render::SpriteBatch& sprites)\n{\n    sprites.Quad(quad);\n}\n'
+                                       'void DrawTheIcons(Render::SpriteBatch& sprites)\n{\n    sprites.Quad(quad);\n}\n'
+                                       'void DrawTheRaven(Render::SpriteBatch& sprites)\n{\n    sprites.Quad(quad);\n}\n')
+        code, output = self.run_check([('game/Hud/Top.cpp', 'DrawTheName', 'hud-top', '0x5bbcf1', 'the name'),
+                                       ('game/Hud/Top.cpp', 'DrawTheIcons', 'left-top', '0x42a660', 'the icons'),
+                                       ('game/Hud/Top.cpp', 'DrawTheRaven', 'right-top', '0x4182e0', 'the raven')])
+        self.assertEqual((code, output), (0, ''))
+
     def test_a_row_whose_function_is_gone_is_stale(self):
         self.write('game/Hud/Bar.cpp', 'void StepTheBar()\n{\n    Step();\n}\n')
         code, output = self.run_check([('game/Hud/Bar.cpp', 'DrawTheBar', 'center', '0x5a9290', 'the bottom bar')])

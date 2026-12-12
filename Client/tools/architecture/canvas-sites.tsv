@@ -84,7 +84,7 @@ game/Party/GamePartyWindow.cpp	DrawThePartyList	right	0x5f130a	a window on the r
 game/PersonalShop/ShopSigns.cpp	DrawTheRow	projected	0x452d50	the shop signs over the sellers, placed by the projection
 game/Pets/GamePetWindow.cpp	DrawTheFrameLines	right	0x424759	a window on the right edge, drawn by 0x5f7440 under the right canvas
 game/Pets/GamePetWindow.cpp	DrawTheLevelAndLife	right	0x4149da	a window on the right edge, drawn by 0x5f7440 under the right canvas
-game/Pets/GamePetWindow.cpp	DrawTheRavenHud	right	0x4182e0	the raven's top-right label, with the windows
+game/Pets/GamePetWindow.cpp	DrawTheRavenHud	right-top	0x4182e0	the raven's top-right label, on the screen's top edge
 game/Pets/GamePetWindow.cpp	Quad	caller	0x621b60	a helper: it draws on the canvas its caller set
 game/Quests/QuestWindowDrawing.cpp	Quad	caller	0x621b60	a helper: it draws on the canvas its caller set
 game/Scenes/CharacterSelectScene.cpp	Background	caller	0x621b60	a helper: it draws on the canvas its caller set
@@ -95,7 +95,7 @@ game/Scenes/LoginScene.cpp	LoginScene::DrawTexts	center	0x634c60	the two texts m
 game/Scenes/LoginScene.cpp	LoginScene::DrawTheBackgrounds	scene	0x621a90	the backgrounds behind the login pass, across its width
 game/Scenes/LoginScene.cpp	LoginScene::DrawTheSands	scene	0x634c60	the sands over the login pass, across its width
 game/Scenes/WorldLoadingScene.cpp	WorldLoadingScene::Render	center	0x6356f0	the world loading screen, an 800 x 600 design on the center canvas with black beside it
-game/Social/GameSocialDrawing.cpp	DrawTheDuelScore	hud	0x5a6cd6	the duel score, centered on the world
+game/Social/GameSocialDrawing.cpp	DrawTheDuelScore	hud-top	0x5a6cd6	the duel score, centered on the world on the screen's top edge
 game/Tooltips/GameTooltips.cpp	DrawLine	caller	0x465950	the tooltip box: right for the hovered item, center for the sale, the canvas its caller set
 game/Tooltips/GameTooltips.cpp	DrawTheFrame	caller	0x5af1f5	the tooltip box: right for the hovered item, center for the sale, the canvas its caller set
 game/Ui/Button.cpp	Button::DrawLabel	caller	0x63c7bf	a helper: it draws on the canvas its caller set

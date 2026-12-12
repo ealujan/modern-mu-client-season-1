@@ -8,6 +8,8 @@
 
 #include <gtest/gtest.h>
 
+#include <array>
+
 #include <glm/ext/vector_float2.hpp>
 #include <glm/ext/vector_int4.hpp>
 
@@ -441,6 +443,66 @@ TEST(ScreenLayout, BelowTheHudCeilingTheWorldTransformIsTheHud)
         EXPECT_EQ(world.area, hud.area) << screen.width;
         EXPECT_EQ(world.offsetX, hud.offsetX) << screen.width;
         EXPECT_EQ(world.offsetY, hud.offsetY) << screen.width;
+    }
+}
+
+// The pieces the original pins to the screen's top edge (the target's name, the scores, the status icons, the arrows'
+// column) draw on the top variants: their canvas with its top row on the screen's top row, as MuMain draws what lies
+// over the world from the window's top. At 1080p only the Hud lies on the bottom.
+TEST(ScreenLayout, At1080pTheHudsTopPiecesStayOnTheScreensTop)
+{
+    const ScreenLayout layout = ScreenLayout::For(Screen1920x1080);
+    const CanvasTransform top = layout.Transform(Canvas::HudTop);
+    EXPECT_EQ(top.canvas, Canvas::HudTop);
+    EXPECT_EQ(top.area, (PixelSize{1280, 960}));
+    EXPECT_EQ(top.offsetX, 320);
+    EXPECT_EQ(top.offsetY, 0);
+}
+
+TEST(ScreenLayout, At75PercentTheSidesTopPiecesStayOnTheScreensTop)
+{
+    const ScopedInterfaceScale scale(75);
+    const ScreenLayout layout = ScreenLayout::For(Screen1920x1080);
+    EXPECT_EQ(layout.Transform(Canvas::LeftTop).area, (PixelSize{1080, 810}));
+    EXPECT_EQ(layout.Transform(Canvas::LeftTop).offsetX, 0);
+    EXPECT_EQ(layout.Transform(Canvas::LeftTop).offsetY, 0);
+    EXPECT_EQ(layout.Transform(Canvas::RightTop).offsetX, 840);
+    EXPECT_EQ(layout.Transform(Canvas::RightTop).offsetY, 0);
+    EXPECT_EQ(layout.Transform(Canvas::HudTop).offsetX, 480);
+    EXPECT_EQ(layout.Transform(Canvas::HudTop).offsetY, 0);
+}
+
+TEST(ScreenLayout, At1440pTheTopPiecesStayOnTheScreensTop)
+{
+    const ScreenLayout layout = ScreenLayout::For({2560, 1440});
+    EXPECT_EQ(layout.Transform(Canvas::RightTop).area, (PixelSize{1440, 1080}));
+    EXPECT_EQ(layout.Transform(Canvas::RightTop).offsetX, 1120);
+    EXPECT_EQ(layout.Transform(Canvas::RightTop).offsetY, 0);
+    EXPECT_EQ(layout.Transform(Canvas::HudTop).offsetX, 640);
+    EXPECT_EQ(layout.Transform(Canvas::HudTop).offsetY, 0);
+}
+
+// Where a canvas does not lie on the bottom its top variant is the same canvas: 5:4 keeps its bars above and below.
+TEST(ScreenLayout, OffTheBottomATopVariantIsItsCanvas)
+{
+    struct Variant
+    {
+        Canvas top;
+        Canvas canvas;
+    };
+    constexpr std::array<Variant, 3> Variants{
+        {{Canvas::HudTop, Canvas::Hud}, {Canvas::LeftTop, Canvas::Left}, {Canvas::RightTop, Canvas::Right}}};
+    for (const PixelSize screen : {PixelSize{640, 480}, PixelSize{1280, 720}, PixelSize{1280, 1024}, Screen1920x1080})
+    {
+        const ScreenLayout layout = ScreenLayout::For(screen);
+        for (const Variant variant : Variants)
+        {
+            if (variant.canvas == Canvas::Hud && screen == Screen1920x1080)
+                continue;
+            CanvasTransform top = layout.Transform(variant.top);
+            top.canvas = variant.canvas;
+            EXPECT_EQ(top, layout.Transform(variant.canvas)) << screen.width << " × " << screen.height;
+        }
     }
 }
 } // namespace
