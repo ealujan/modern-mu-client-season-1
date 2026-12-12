@@ -6,6 +6,7 @@
 #include "Audio/VoicePicker.h"
 #include "Audio/Volumes.h"
 #include "Core/Expected.h"
+#include "Data/DataFile.h"
 #include "Data/DataPath.h"
 
 #include <SDL3/SDL_audio.h>
@@ -64,6 +65,8 @@ constexpr int FrameBytes = MixChannels * static_cast<int>(sizeof(float));
 
 constexpr ma_uint32 EffectFlags = MA_SOUND_FLAG_DECODE | MA_SOUND_FLAG_NO_SPATIALIZATION;
 constexpr ma_uint32 MusicFlags = MA_SOUND_FLAG_STREAM | MA_SOUND_FLAG_NO_SPATIALIZATION;
+// A track whose length is read from its bytes is read whole once; the game's longest Ogg is under 2 MB.
+constexpr std::uintmax_t MaxMeasuredTrackBytes = 64ull * 1024 * 1024;
 
 // A new track grows over this while the one before goes quiet over the same time.
 constexpr ma_uint64 MusicFadeMilliseconds = 1000;
@@ -124,25 +127,19 @@ ma_result InitFromFile(ma_engine& engine, const std::filesystem::path& path, ma_
 #endif
 }
 
-ma_result InitDecoder(const std::filesystem::path& path, ma_decoder& decoder)
-{
-#ifdef _WIN32
-    return ma_decoder_init_file_w(path.c_str(), nullptr, &decoder);
-#else
-    return ma_decoder_init_file(path.c_str(), nullptr, &decoder);
-#endif
-}
-
 // A track's length in whole seconds, 0 when unknown. A streamed Ogg Vorbis has none (stb_vorbis reads it page by page
-// through miniaudio's callbacks), so a decoder of its own opens the file and finds it.
+// through miniaudio's callbacks), so a decoder of its own finds it in the file's bytes, where stb_vorbis can seek. Not
+// from the path: miniaudio opens an Ogg by a wide path (Windows) only through those same callbacks.
 std::int64_t TrackSeconds(ma_sound& stream, const std::filesystem::path& path)
 {
     if (float length = 0.0f; ma_sound_get_length_in_seconds(&stream, &length) == MA_SUCCESS && length > 0.0f)
     {
         return static_cast<std::int64_t>(length);
     }
+    const Core::Expected<std::vector<char>, std::error_code> bytes = Data::ReadDataFile(path, MaxMeasuredTrackBytes);
     ma_decoder decoder;
-    if (InitDecoder(path, decoder) != MA_SUCCESS)
+    if (!bytes.HasValue() || bytes.Value().empty() ||
+        ma_decoder_init_memory(bytes.Value().data(), bytes.Value().size(), nullptr, &decoder) != MA_SUCCESS)
     {
         return 0;
     }
