@@ -141,10 +141,12 @@ mu-img, mu-text, mu-rect, div, input {
 .thumb { width: 10.8333dp; height: 10.8333dp; }
 /*
  * RmlUi's own slider takes the mouse over the art, drawing nothing: its bar is the thumb, 13 texels, and it starts 3
- * texels left of the track so that the bar's middle runs where the thumb's does.
+ * texels left of the track so that the bar's middle runs where the thumb's does. It is never given the field's value:
+ * RmlUi sends `change` whenever a value is set, rounded to the step, so showing a value the config holds between two
+ * steps would change it. Its bar is then not where the thumb is drawn, so it takes no press: each goes to the track.
  */
 .slider input { left: -2.5dp; height: 10.8333dp; }
-.slider input sliderbar { width: 10.8333dp; }
+.slider input sliderbar { width: 10.8333dp; pointer-events: none; }
 .wide input { width: 87.5dp; }
 .size input { width: 79.1667dp; }
 /* mu-text has no right alignment: a value is centered where its usual width ends at the right margin. */

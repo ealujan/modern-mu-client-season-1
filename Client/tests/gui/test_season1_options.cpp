@@ -59,6 +59,7 @@
 #include <string>
 #include <string_view>
 #include <utility>
+#include <variant>
 #include <vector>
 
 namespace Client::GameGui
@@ -272,6 +273,16 @@ protected:
         return m_panel->Step();
     }
 
+    // A press at one texel, a move to another and the release there, then the panel's step.
+    OptionsOutcome Drag(glm::vec2 from, glm::vec2 to)
+    {
+        static_cast<void>(m_host->MouseMove(PixelOf(from)));
+        static_cast<void>(m_host->MouseButton(Input::MouseButton::Left, true));
+        static_cast<void>(m_host->MouseMove(PixelOf(to)));
+        static_cast<void>(m_host->MouseButton(Input::MouseButton::Left, false));
+        return m_panel->Step();
+    }
+
     [[nodiscard]] bool Drew(std::string_view utf8) const
     {
         return std::ranges::find(m_texts, Windows1252(utf8)) != m_texts.end();
@@ -397,6 +408,61 @@ TEST_F(Season1Options, OpeningThePanelChangesNothing)
     EXPECT_EQ(m_target.calls, 0);
 }
 
+// Every setting at a valid value no control of the document lands on (between a slider's steps, none of a list's
+// choices) and none at its default, as config.ini and the command line may give them.
+OptionsView OffStepView(OptionsTab tab)
+{
+    OptionsView view;
+    view.tab = static_cast<int>(tab);
+    view.dropdown = "fpsLimit";
+    view.resolution = 1;
+    view.displayMode = 2;
+    view.interfaceSize = 112;
+    view.vsync = false;
+    view.fpsLimit = 75;
+    view.renderScale = 72;
+    view.sharpness = 33;
+    view.itemGlow = 1;
+    view.volume = 3;
+    view.sounds = false;
+    view.music = false;
+    view.noticeSound = true;
+    view.autoAttack = false;
+    view.helpBar = false;
+    view.barDragons = 2;
+    return view;
+}
+
+std::string Described(const std::vector<Gui::GuiAction>& actions)
+{
+    std::string text;
+    for (const Gui::GuiAction& action : actions)
+    {
+        text += action.name + "(";
+        for (const Gui::GuiValue& argument : action.arguments)
+            text += std::visit([](const auto& held) { return std::format("{} ", held); }, argument);
+        text += ") ";
+    }
+    return text;
+}
+
+class Season1OptionsOffStep : public Season1Options, public ::testing::WithParamInterface<TabRows>
+{
+};
+
+TEST_P(Season1OptionsOffStep, ShowingTheTabAsksForNothing)
+{
+    ASSERT_NO_FATAL_FAILURE(Open(OffStepView(GetParam().tab)));
+    Draw();
+
+    const std::vector<Gui::GuiAction> actions = m_model.TakeActions();
+
+    EXPECT_TRUE(actions.empty()) << Described(actions);
+}
+
+INSTANTIATE_TEST_SUITE_P(Season1Options, Season1OptionsOffStep, ::testing::ValuesIn(EveryTab()),
+                         [](const ::testing::TestParamInfo<TabRows>& tab) { return std::string(tab.param.name); });
+
 TEST_F(Season1Options, ATabClickShowsThatTab)
 {
     ASSERT_NO_FATAL_FAILURE(Open(FullHdView()));
@@ -447,6 +513,31 @@ TEST_F(Season1Options, AClickOnASlidersTrackMovesItThere)
     (void)Click({VolumeFillLeft + fill + ThumbHalf, VolumeY});
 
     EXPECT_EQ(FieldOf<int>(m_model, "volume"), Volume);
+}
+
+TEST_F(Season1Options, DraggingASlidersThumbMovesIt)
+{
+    ASSERT_NO_FATAL_FAILURE(Open(TabView(OptionsTab::Sonido)));
+    const auto thumb = [](int volume)
+    {
+        const float fill = VolumeTrack * static_cast<float>(volume) / static_cast<float>(FrontEnd::VolumeMax);
+        return glm::vec2{VolumeFillLeft + fill + ThumbHalf, VolumeY};
+    };
+    constexpr int Volume = 8;
+
+    (void)Drag(thumb(OptionsView{}.volume), thumb(Volume));
+
+    EXPECT_EQ(FieldOf<int>(m_model, "volume"), Volume);
+}
+
+// RmlUi's bar of an untouched slider is at its lowest, under where the thumb of the lowest value is drawn.
+TEST_F(Season1Options, AClickWhereAnUntouchedSliderStartsSetsItsLowest)
+{
+    ASSERT_NO_FATAL_FAILURE(Open(TabView(OptionsTab::Sonido)));
+
+    (void)Click({VolumeFillLeft + ThumbHalf, VolumeY});
+
+    EXPECT_EQ(FieldOf<int>(m_model, "volume"), 0);
 }
 
 TEST_F(Season1Options, AClickOnACheckTogglesIt)

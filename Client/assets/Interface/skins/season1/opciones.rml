@@ -76,8 +76,7 @@
                     <mu-rect class="mark2" color="0.8784 0.698 0.3686"/>
                     <mu-rect class="mark3" color="0.8784 0.698 0.3686"/>
                 </div>
-                <input type="range" min="75" max="150" step="5" data-attr-value="interfaceSize"
-                       data-event-change="set('interfaceSize', ev.value)"/>
+                <input type="range" min="75" max="150" step="5" data-event-change="set('interfaceSize', ev.value)"/>
             </div>
             <mu-text class="value-percent" align="center" data-attr-text="interfaceSize + ' %'"/>
         </div>
@@ -121,8 +120,7 @@
                         data-style-width="round(92 * (renderScale - 50) / 50) * 5 / 6 + 'dp'"/>
                 <mu-img class="thumb" src="Data/Interface/op2_volume3.tga" rect="0 0 13 13"
                         data-style-left="(round(92 * (renderScale - 50) / 50) > 3 ? round(92 * (renderScale - 50) / 50) - 3 : 0) * 5 / 6 + 'dp'"/>
-                <input type="range" min="50" max="100" step="5" data-attr-value="renderScale"
-                       data-event-change="set('renderScale', ev.value)"/>
+                <input type="range" min="50" max="100" step="1" data-event-change="set('renderScale', ev.value)"/>
             </div>
             <mu-text class="value-percent" align="center" data-attr-text="renderScale + ' %'"/>
         </div>
@@ -135,8 +133,7 @@
                         data-style-width="round(92 * sharpness / 100) * 5 / 6 + 'dp'"/>
                 <mu-img class="thumb" src="Data/Interface/op2_volume3.tga" rect="0 0 13 13"
                         data-style-left="(round(92 * sharpness / 100) > 3 ? round(92 * sharpness / 100) - 3 : 0) * 5 / 6 + 'dp'"/>
-                <input type="range" min="0" max="100" step="5" data-attr-value="sharpness"
-                       data-event-change="set('sharpness', ev.value)"/>
+                <input type="range" min="0" max="100" step="1" data-event-change="set('sharpness', ev.value)"/>
             </div>
             <mu-text class="value-number" align="center" data-attr-text="sharpness"/>
         </div>
@@ -170,8 +167,7 @@
                         data-style-width="round(92 * volume / 9) * 5 / 6 + 'dp'"/>
                 <mu-img class="thumb" src="Data/Interface/op2_volume3.tga" rect="0 0 13 13"
                         data-style-left="(round(92 * volume / 9) > 3 ? round(92 * volume / 9) - 3 : 0) * 5 / 6 + 'dp'"/>
-                <input type="range" min="0" max="9" step="1" data-attr-value="volume"
-                       data-event-change="set('volume', ev.value)"/>
+                <input type="range" min="0" max="9" step="1" data-event-change="set('volume', ev.value)"/>
             </div>
             <mu-text class="value-digit" align="center" data-attr-text="volume"/>
         </div>
