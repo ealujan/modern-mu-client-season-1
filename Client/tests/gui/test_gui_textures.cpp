@@ -3,6 +3,7 @@
 #include "Core/ILogSink.h"
 #include "Core/Log.h"
 #include "Core/PixelSize.h"
+#include "Render/Text/TextBox.h"
 #include "Render/TextureSlot.h"
 #include "support/FakeTextureStore.h"
 #include "support/RecordingSink.h"
@@ -15,6 +16,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
+#include <format>
 #include <fstream>
 #include <ios>
 #include <optional>
@@ -84,6 +86,28 @@ TEST_F(GuiTexturesTest, ArtOutsideTheDataFolderIsRefusedInTheLog)
     EXPECT_EQ(m_store.loadCalls, 0);
     ASSERT_EQ(m_sink.lines.size(), 1u);
     EXPECT_NE(m_sink.lines[0].find("skins/season1/mark.png"), std::string_view::npos);
+}
+
+TEST_F(GuiTexturesTest, ASlotSourceIsTheTextSlotAsMuTextsCacheFilledIt)
+{
+    const Render::TextureSlot slot{static_cast<std::uint16_t>(Render::FirstGuiTextTextureSlot.value + 3)};
+
+    const std::optional<GuiTexture> texture = m_textures.Load(std::format("slot:{}", slot.value));
+
+    ASSERT_TRUE(texture.has_value());
+    EXPECT_EQ(texture->slot, slot);
+    EXPECT_EQ(texture->size, (Core::PixelSize{Render::Text::TextBoxWidth, Render::Text::TextBoxHeight}));
+    EXPECT_EQ(m_store.loadCalls, 0);
+    m_textures.Release(slot);
+    EXPECT_TRUE(m_store.released.empty());
+}
+
+TEST_F(GuiTexturesTest, ASlotOutsideTheTextSlotsIsRefusedInTheLog)
+{
+    EXPECT_FALSE(m_textures.Load("slot:21").has_value());
+
+    ASSERT_EQ(m_sink.lines.size(), 1u);
+    EXPECT_NE(m_sink.lines[0].find("slot:21"), std::string_view::npos);
 }
 
 TEST_F(GuiTexturesTest, EachTextureTakesTheFirstFreeSlot)

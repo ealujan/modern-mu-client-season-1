@@ -9,6 +9,7 @@
 #include "Input/InputState.h"
 #include "Input/Key.h"
 #include "Render/CanvasTransform.h"
+#include "Render/Frame/SceneText.h"
 #include "Render/GuiDrawList.h"
 #include "Render/ITextureStore.h"
 
@@ -35,6 +36,9 @@ struct GuiServices
     std::filesystem::path dataRoot;
     const ISkinFiles& skins;
     std::string skin = "season1";
+    // The game's fonts for a screen ([Video] FontFile), which season1's mu-text draws with. Without them it draws
+    // nothing.
+    Render::Frame::RasterizerFactory fonts{};
 };
 
 enum class WindowId : std::uint32_t
