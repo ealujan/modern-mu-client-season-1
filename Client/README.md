@@ -393,8 +393,9 @@ cambió cuando se cierra, o cuando se deja la escena con el panel abierto. La si
 tope de FPS, la escala de render y la nitidez (con SDL GPU), el brillo, el volumen y los dragones de
 la barra se aplican en el momento, y los efectos y la música se apagan y se vuelven a encender en el
 momento si el juego arrancó con ellos; la resolución, el modo de pantalla, el tamaño de la interfaz y
-los efectos o la música que arrancaron apagados (no se cargó nada para ellos), al arrancar otra vez.
-Si no se puede escribir, lo dice el log y el juego sigue.
+los efectos o la música que arrancaron apagados (no se cargó nada para ellos), al arrancar otra vez:
+entonces el panel dice «Se aplica al reiniciar el juego.» mientras sigue abierto. Si no se puede
+escribir, lo dice el log y el juego sigue.
 Todas las claves son opcionales:
 
 ```ini

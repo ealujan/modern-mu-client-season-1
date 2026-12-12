@@ -45,6 +45,7 @@ constexpr std::string_view DropdownField = "dropdown";
 constexpr std::string_view ResolutionField = "resolution";
 constexpr std::string_view ResolutionsFirstField = "resolutionsFirst";
 constexpr std::string_view ResolutionsShownField = "resolutionsShown";
+constexpr std::string_view RestartNeededField = "restartNeeded";
 
 constexpr std::string_view Video = "Video";
 constexpr std::string_view Audio = "Audio";
@@ -208,7 +209,7 @@ struct Field
 };
 
 // OptionsView's fields in its order, which is the model's.
-constexpr std::array<Field, 22> Fields{{
+constexpr std::array<Field, 23> Fields{{
     {.name = TabField, .member = &OptionsView::tab},
     {.name = DropdownField, .member = &OptionsView::dropdown},
     {.name = ResolutionField, .member = &OptionsView::resolution, .rule = Rule::Size, .changed = ResolutionChanged},
@@ -267,6 +268,7 @@ constexpr std::array<Field, 22> Fields{{
      .rule = Rule::Choice,
      .high = LastBarDragons,
      .changed = BarDragonsChanged},
+    {.name = RestartNeededField, .member = &OptionsView::restartNeeded},
 }};
 
 const Field* SettableField(std::string_view name)
@@ -547,6 +549,8 @@ void OptionsPanel::Set(const Gui::GuiValue& name, const Gui::GuiValue& value, Op
     {
         m_model.Changed(field->name);
         field->changed(Change{.view = m_view, .sizes = m_sizes, .target = m_target, .outcome = outcome});
+        if (outcome.restartNeeded && !std::exchange(m_view.restartNeeded, true))
+            m_model.Changed(RestartNeededField);
     }
 }
 } // namespace Client::GameGui

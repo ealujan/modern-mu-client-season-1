@@ -30,6 +30,7 @@ fails when this file differs from what it generates.
 | `autoAttack` | bool |
 | `helpBar` | bool |
 | `barDragons` | int |
+| `restartNeeded` | bool |
 
 Actions:
 

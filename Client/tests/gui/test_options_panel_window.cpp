@@ -248,6 +248,21 @@ TEST_F(OptionsPanelWindowTest, ANewScreenSizeKeepsTheTab)
     EXPECT_TRUE(m_gui.PanelOpen());
 }
 
+// R30: built again on the new size, the panel still says that a change waits for the next start.
+TEST_F(OptionsPanelWindowTest, ANewScreenSizeKeepsTheRestartShown)
+{
+    OptionsPanelWindow window(m_gui.host.get(), &m_settings, m_gui.log);
+    window.Open(OptionsView{}, m_target, Screen);
+    Click(window, SonidoTab);
+    Click(window, SoundsCheck);
+    ASSERT_TRUE(window.View()->restartNeeded);
+
+    static_cast<void>(window.Step(Wider));
+
+    ASSERT_NE(window.View(), nullptr);
+    EXPECT_TRUE(window.View()->restartNeeded);
+}
+
 // A slider dragged sets its field every step: the config is written when the panel closes, not on each step.
 TEST_F(OptionsPanelWindowTest, NothingIsSavedWhileItIsOpen)
 {

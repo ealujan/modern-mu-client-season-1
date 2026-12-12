@@ -146,7 +146,6 @@ void OptionsPanelWindow::Save(const Shown& shown)
 {
     if (!shown.unsaved.empty() && m_settings != nullptr)
         m_settings->Save(shown.panel.View(), shown.unsaved);
-    // R30: a restart has no look of its own yet.
     if (shown.restartNeeded)
         m_log.Info("opciones: lo guardado se aplica al reiniciar el juego");
 }

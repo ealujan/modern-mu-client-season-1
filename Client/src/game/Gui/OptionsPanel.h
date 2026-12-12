@@ -41,9 +41,10 @@ enum class OptionsTab : std::uint8_t
 // is open, empty for none; resolution indexes resolutions; an open list of them shows resolutionsShown at most, the
 // rows its document gave when it opened it, from resolutionsFirst. screen names the screen the game is on, as
 // resolutions name theirs, and interfaceSizeTop is its InterfaceSizeTop: a resolution chosen here waits for a restart.
-// displayMode is 0 windowed, 1 borderless, 2 fullscreen; barDragons is 0 auto, 1 shown, 2 hidden (Ui::BarDragons). The
-// panel fills resolutions, resolutionsFirst, resolutionsShown, screen and interfaceSizeTop itself, so the caller leaves
-// them out.
+// displayMode is 0 windowed, 1 borderless, 2 fullscreen; barDragons is 0 auto, 1 shown, 2 hidden (Ui::BarDragons).
+// restartNeeded turns true once a change made in the panel waits for the next start, and stays so (R30). The panel
+// fills resolutions, resolutionsFirst, resolutionsShown, screen and interfaceSizeTop itself, so the caller leaves them
+// out; it gives restartNeeded false, or what the panel it builds again showed.
 struct OptionsView
 {
     int tab = 0;
@@ -68,6 +69,7 @@ struct OptionsView
     bool autoAttack = true;
     bool helpBar = true;
     int barDragons = 0;
+    bool restartNeeded = false;
 };
 
 // A key of the config file, written as the config reads it: app/ turns it into its ConfigChange.

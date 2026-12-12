@@ -105,6 +105,7 @@
             </div>
         </div>
         <mu-text class="pista" align="center" text-color="ff96c4d6" data-if="interfaceSize > interfaceSizeTop"
+                 data-class-arriba="restartNeeded"
                  data-attr-text="'En ' + screen + ' la interfaz no crece más allá de ' + interfaceSizeTop + ' %.'"/>
     </div>
 
@@ -211,6 +212,10 @@
             </div>
         </div>
     </div>
+
+    <!-- A change made here waits for the next start (R30). -->
+    <mu-text id="reinicio" align="center" text-color="ff96c4d6" data-if="restartNeeded"
+             text="Se aplica al reiniciar el juego."/>
 
     <div id="cerrar" class="button" data-event-click="close()">
         <mu-text text="Cerrar" align="center" text-color="ffe2e2e2"/>

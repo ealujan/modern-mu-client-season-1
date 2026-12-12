@@ -379,8 +379,8 @@ TEST_F(GameWithThePanel, LeavingTheGameWithThePanelOpenSavesTheConfig)
     EXPECT_EQ(read.Value().height, 600);
 }
 
-// R30: a setting the game applies only when it starts again has no look of its own yet; the log says so once, when the
-// panel closes.
+// R30: a setting the game applies only when it starts again: the panel's line says so while it is open, and the log
+// once, when the panel closes.
 TEST_F(GameWithThePanel, ASettingThatWaitsForARestartIsLoggedWhenThePanelCloses)
 {
     ASSERT_NO_FATAL_FAILURE(Enter(SettingsSavedIn(data.Path() / "muret-client.ini")));

@@ -389,6 +389,43 @@ TEST_F(OptionsPanelTest, ADropdownOfANumberIsIgnoredWithALogLine)
     EXPECT_EQ(m_sink.lines.size(), 1U);
 }
 
+// R30: once a change waits for the next start, the documents can say so while the panel stays open.
+TEST_F(OptionsPanelTest, AChangeThatWaitsForARestartShowsIt)
+{
+    (void)Set("resolution", 0);
+
+    EXPECT_TRUE(FieldOf<bool>(m_model, "restartNeeded"));
+}
+
+TEST_F(OptionsPanelTest, AChangeAppliedAtOnceShowsNoRestart)
+{
+    (void)Set("volume", 7);
+
+    EXPECT_FALSE(FieldOf<bool>(m_model, "restartNeeded"));
+}
+
+TEST_F(OptionsPanelTest, TheRestartStaysShownAfterAChangeAppliedAtOnce)
+{
+    (void)Set("resolution", 0);
+    (void)Set("volume", 7);
+
+    EXPECT_TRUE(FieldOf<bool>(m_model, "restartNeeded"));
+}
+
+TEST_F(OptionsPanelTest, TheRestartShownReachesTheDocuments)
+{
+    (void)Set("resolution", 0);
+
+    EXPECT_EQ(m_model.TakeChanged(), (std::vector<std::string>{"resolution", "restartNeeded"}));
+}
+
+TEST_F(OptionsPanelTest, ADocumentCannotShowARestart)
+{
+    (void)Set("restartNeeded", true);
+
+    EXPECT_FALSE(FieldOf<bool>(m_model, "restartNeeded"));
+}
+
 TEST_F(OptionsPanelTest, ContractsFileListsTheModel)
 {
     const std::filesystem::path file = Tests::RepoDataDir().parent_path() / "Interface" / "contracts.md";

@@ -167,6 +167,12 @@ mu-img, mu-text, mu-rect, div, input {
 .mark2 { left: -1.6667dp; top: 14.1667dp; width: 4.1667dp; height: 0.8333dp; }
 .mark3 { left: -2.5dp; top: 15dp; width: 5.8333dp; height: 0.8333dp; }
 .pista { left: 150dp; top: 172.75dp; }
+/*
+ * The restart line sits just above Cerrar, its middle at texel 217.5; with it the hint rises to texel 205.5, so that
+ * both lines fit between the last row (it ends at texel 199) and Cerrar (texel 224).
+ */
+#reinicio { left: 150dp; top: 176.5dp; }
+.pista.arriba { top: 166.5dp; }
 
 .check { left: 265dp; width: 13.3333dp; height: 13.3333dp; }
 

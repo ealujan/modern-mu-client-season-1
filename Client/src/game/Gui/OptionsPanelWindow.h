@@ -20,7 +20,7 @@ class GuiHost;
 // The options panel as the scenes show it: its model, the panel and its window in the GUI host, on the Hud canvas, in
 // place of the old options windows. It does not hold the game: what its window does not take reaches the world and the
 // old windows. What it saves goes to the client's settings when it closes, its scene going away with it open too; a
-// change that waits for a restart is only logged for now, then.
+// change that waits for a restart is logged then, as the panel's own line said while it was open (R30).
 namespace Client::GameGui
 {
 class IClientSettings;
