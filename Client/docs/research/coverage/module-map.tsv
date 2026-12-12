@@ -1758,3 +1758,8 @@ app/CrashReports/CrashpadReporter.cpp	346	app/CrashReports	app	high	the Crashpad
 app/CrashReports/CrashpadReporter.h	71	app/CrashReports	app	high	the Crashpad adapter of the crash reports, its own library (ADR 0033)
 app/CrashReports/ReportsSlot.cpp	121	app/CrashReports	app	high	the slot folder of one client's crash reports, locked for the run (ADR 0033)
 app/CrashReports/ReportsSlot.h	40	app/CrashReports	app	high	the slot folder of one client's crash reports, locked for the run (ADR 0033)
+game/Gui/Contracts.cpp	70	game/Gui	game/Gui	high	the skins' contract file, written from the window models (contracts.md)
+game/Gui/Contracts.h	28	game/Gui	game/Gui	high	the skins' contract file, written from the window models (contracts.md)
+game/Gui/OptionsPanel.cpp	417	game/Gui	game/Gui	high	the options panel's view model and the actions its skin document sends
+game/Gui/OptionsPanel.h	117	game/Gui	game/Gui	high	the options panel's view model and the actions its skin document sends
+game/Gui/OptionsTarget.h	30	game/Gui	game/Gui	high	the port the options panel applies live changes through; the scenes implement it

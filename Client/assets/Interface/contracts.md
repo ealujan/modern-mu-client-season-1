@@ -1,0 +1,34 @@
+# Skin contracts
+
+What each window's model gives a skin's documents: a document binds the model by its name (`data-model`), shows
+its fields and calls its actions. Generated from the models by `GameGui::ContractsText`; `test_options_panel`
+fails when this file differs from what it generates.
+
+## options
+
+| Field | Kind |
+| --- | --- |
+| `tab` | int |
+| `resolution` | int |
+| `resolutions` | list of strings |
+| `displayMode` | int |
+| `interfaceSize` | int |
+| `interfaceSizeTop` | int |
+| `vsync` | bool |
+| `fpsLimit` | int |
+| `renderScale` | int |
+| `sharpness` | int |
+| `itemGlow` | int |
+| `volume` | int |
+| `sounds` | bool |
+| `music` | bool |
+| `noticeSound` | bool |
+| `autoAttack` | bool |
+| `helpBar` | bool |
+| `barDragons` | int |
+
+Actions:
+
+- `tab(n)`
+- `set(field, value)`
+- `close()`

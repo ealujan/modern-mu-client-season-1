@@ -71,6 +71,7 @@ game/Effects	game	9		*layer<9;game/Actors;game/Particles	model effects
 game/Hud	game	9		*layer<9;game/Actors;game/CastleSiege;game/ChaosMix;game/Chat;game/Combat;game/Events;game/Events/Crywolf;game/FrontEnd;game/Guild;game/Items;game/Messenger;game/Movement;game/Npc;game/Party;game/PersonalShop;game/Pets;game/PetTrainer;game/Player;game/Quests;game/Social;game/Tooltips;game/Warehouse	the HUD and its dialogs
 game/FrontEnd	game	9		*layer<9;game/Actors;game/ChaosMix;game/Combat;game/Effects;game/Events;game/Guild;game/Joints;game/Particles;game/Pets;game/WorldObjects	login, server list, character selection and creation
 game/Session	game	10		*layer<10	connection to the servers, keepalive, the opcode table and routing
+game/Gui	game	10		*layer<10	view models and intents bound to skin documents (game side of engine/Gui)
 game/Scenes	game	11		*layer<11	the frame scripts: Login, Selection, Loading, Game; SceneManager
 app	app	12	app/**	*layer<12	main.cpp and App: config, command line, loop, the composition root
 editor/Document	editor	12	editor/Document/**	*layer<12;editor/ServerData	the install being edited: worlds, spawns, gates; commands and undo
