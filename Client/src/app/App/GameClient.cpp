@@ -173,6 +173,8 @@ GameClient::GameClient(const Tables::GameData& data, const GameClientDevices& de
     m_world.LendEffectSpawner(m_effectSpawner);
     m_world.LendStepTime(m_time);
     m_world.GameUi().barDragons = m_options.barDragons;
+    m_world.GameUi().volume = m_options.volume;
+    m_world.GameUi().glowDetail = m_options.itemGlow;
     AttachTheAudio();
     KeepTheTables(data);
     // 0x4bada2..0x4bade0: the angle table, once, with WinMain's CRT.

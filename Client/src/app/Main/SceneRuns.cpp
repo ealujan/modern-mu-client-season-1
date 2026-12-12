@@ -57,6 +57,8 @@ App::GameClientOptions OptionsOf(const App::ClientConfig& config, bool autoEnter
                                   .savedAccount = config.savedAccount,
                                   .autoEnter = autoEnter,
                                   .barDragons = config.barDragons,
+                                  .volume = config.volume,
+                                  .itemGlow = static_cast<std::uint8_t>(config.itemGlow),
                                   .music = config.musicOnOff,
                                   .crtSeed = static_cast<std::uint32_t>(std::time(nullptr)),
                                   .loginSeed = [] { return static_cast<std::uint32_t>(std::random_device{}()); },

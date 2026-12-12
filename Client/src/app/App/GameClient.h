@@ -37,6 +37,7 @@
 #include "Scenes/WinMainLoop.h"
 #include "Session/ModuleStates.h"
 #include "Ui/BarDragons.h"
+#include "Ui/GameUiState.h"
 #include "Kernel/WorldEntryResources.h"
 #include "Sound/SoundRequests.h"
 #include "Kernel/WorldState.h"
@@ -132,6 +133,9 @@ struct GameClientOptions
     Kernel::StepRate stepRate = Kernel::StepRate::Sixty;
     // [Video] BarDragons, which the game's UI starts with.
     Ui::BarDragons barDragons = Ui::BarDragons::Auto;
+    // [Audio] Volume and [Video] ItemGlow, which the game's UI starts with (0x7d3a118 and 0x6c9dcc).
+    int volume = Ui::GameUiState{}.volume;
+    std::uint8_t itemGlow = Ui::GameUiState{}.glowDetail;
     bool music = true;
     // 0x4bad9a: srand(time(NULL)).
     std::uint32_t crtSeed = 0;

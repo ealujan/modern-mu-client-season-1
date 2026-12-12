@@ -17,6 +17,7 @@
 #include "Kernel/SceneId.h"
 #include "Kernel/StepTime.h"
 #include "Kernel/WorldState.h"
+#include "Ui/GameUiState.h"
 #include "Render/CanvasTransform.h"
 #include "Render/GuiDrawList.h"
 #include "Render/ScreenLayout.h"
@@ -317,6 +318,33 @@ TEST_F(GameClientTest, SendingFollowsTheScene)
 
 // 0x4b32be: a map the original does not survive sends WM_DESTROY in the middle of the frame (0x5f91bb, Q-C180), which
 // blocks the music for good (0x4acfd3); the frame jumps over the ambience and the music (0x6381ac).
+// [Audio] Volume and [Video] ItemGlow, which the options panel saves, are what the game's UI starts with.
+TEST_F(GameClientTest, TheGameStartsWithTheConfigsVolume)
+{
+    GameClient client(*m_data, m_devices,
+                      GameClientOptions{.dataRoot = m_dataRoot,
+                                        .version = "0.0.0",
+                                        .volume = 7,
+                                        .crtSeed = 1,
+                                        .loginSeed = [] { return std::uint32_t{1}; }},
+                      std::nullopt);
+
+    EXPECT_EQ(client.World().GameUi().volume, 7);
+}
+
+TEST_F(GameClientTest, TheGameStartsWithTheConfigsItemGlow)
+{
+    GameClient client(*m_data, m_devices,
+                      GameClientOptions{.dataRoot = m_dataRoot,
+                                        .version = "0.0.0",
+                                        .itemGlow = 1,
+                                        .crtSeed = 1,
+                                        .loginSeed = [] { return std::uint32_t{1}; }},
+                      std::nullopt);
+
+    EXPECT_EQ(client.World().GameUi().glowDetail, 1);
+}
+
 TEST_F(GameClientTest, ADataErrorBlocksTheMusic)
 {
     Tests::RecordingMusicStream stream;
