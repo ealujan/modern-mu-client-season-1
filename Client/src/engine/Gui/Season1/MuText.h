@@ -19,7 +19,6 @@
 #include <cstdint>
 #include <optional>
 #include <string>
-#include <string_view>
 
 // season1's <mu-text text="..." font="normal|bold|bigbold|other12|credits" text-color="ffffffff"
 // background="00000000" mode="alpha|alpha-notest" tint="r g b a" canvas="..." align="left|center" box="<columns>">: a
