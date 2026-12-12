@@ -148,7 +148,7 @@ TEST(GuildMarksTest, EachUnionRowHasItsOwnSlot)
     ASSERT_TRUE(last.HasValue()) << last.Error();
     EXPECT_EQ(first.Value().value, Client::Render::FirstGuildUnionMarkTextureSlot.value);
     EXPECT_EQ(last.Value().value, Client::Render::FirstGuildUnionMarkTextureSlot.value + 5);
-    EXPECT_EQ(Client::Render::FirstGuildUnionMarkTextureSlot.value + 6, Client::Render::TextureSlotCount);
+    EXPECT_EQ(Client::Render::FirstGuildUnionMarkTextureSlot.value + 6, Client::Render::FirstGuiImageTextureSlot.value);
     const auto red = store.Find(first.Value());
     const auto green = store.Find(last.Value());
     ASSERT_TRUE(red.has_value());

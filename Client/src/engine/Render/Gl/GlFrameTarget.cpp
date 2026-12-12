@@ -107,8 +107,10 @@ Frame::SceneCanvas& GlFrameTarget::BeginFrame(Core::Duration frameClock)
                                         .text = m_text->Drawer(),
                                         .world = m_world,
                                         .models = m_models,
+                                        .gui = m_gui,
                                         .flushSprites = [this] { FlushSprites(); },
                                         .flushModels = [this] { FlushModels(); },
+                                        .flushGui = [this] { FlushGui(); },
                                         .endScene = [] {},
                                         .screen = screen,
                                         .frameClock = frameClock});
@@ -258,6 +260,11 @@ Core::Expected<void, std::string> GlFrameTarget::PrepareSkinning()
     if (auto sent = m_palettes.Upload(m_models.PaletteBones()); !sent.HasValue())
         return sent;
     return m_skinnedMeshes.Prepare(m_models, m_frame);
+}
+
+void GlFrameTarget::FlushGui()
+{
+    m_gui.ClearCommands();
 }
 
 void GlFrameTarget::FlushModels()
