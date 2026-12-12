@@ -26,6 +26,7 @@
 #include "Render/TextureSlot.h"
 #include "Kernel/ActorState.h"
 #include "Chat/ChatBubbleDraw.h"
+#include "Ui/GameCursor.h"
 #include "CastleSiege/CastleWindows.h"
 #include "Events/Crywolf/CrywolfInterfaceDrawing.h"
 #include "Events/EventMapObject.h"
@@ -1929,10 +1930,17 @@ Core::Expected<void, std::string> DrawTheOverlays(Ui::GameHudContext& context, c
 
 namespace
 {
+// MuRet: the width and the x around the mouse times Ui::CursorWidthScale, so the cursors stay square on a wide screen.
+double CursorWidth(const Ui::GameHudContext& context)
+{
+    return static_cast<double>(Ui::CursorWidthScale(context.sprites.Screen()));
+}
+
 void DrawTheCursor(Ui::GameHudContext& context, std::uint16_t slot)
 {
-    Quad(context.sprites, slot, F32(static_cast<double>(context.mouse.x) - 2.0),
-         F32(static_cast<double>(context.mouse.y) - 2.0), 24.0f, 24.0f, 0.0f, 0.0f, 1.0f, 1.0f);
+    const double wide = CursorWidth(context);
+    Quad(context.sprites, slot, F32(static_cast<double>(context.mouse.x) - 2.0 * wide),
+         F32(static_cast<double>(context.mouse.y) - 2.0), F32(24.0 * wide), 24.0f, 0.0f, 0.0f, 1.0f, 1.0f);
 }
 
 Core::Expected<std::uint16_t, std::string> TheObjectCursor(Kernel::WorldState& world, std::int32_t target)
@@ -1964,12 +1972,13 @@ Core::Expected<std::uint16_t, std::string> TheChosenCursor(Ui::GameHudContext& c
 void DrawTheTurningRepairCursor(Ui::GameHudContext& context)
 {
     const double turn = Math::RoundedSin(static_cast<double>(context.worldClock) * static_cast<double>(0.02f));
+    const double wide = CursorWidth(context);
     if (turn <= 0.0)
-        context.sprites.RotatedQuad(Render::TextureSlot{7}, F32(static_cast<double>(context.mouse.x) + 5.0),
-                                    F32(static_cast<double>(context.mouse.y) + 18.0), 24.0f, 24.0f, 45.0f);
+        context.sprites.RotatedQuad(Render::TextureSlot{7}, F32(static_cast<double>(context.mouse.x) + 5.0 * wide),
+                                    F32(static_cast<double>(context.mouse.y) + 18.0), F32(24.0 * wide), 24.0f, 45.0f);
     else
-        context.sprites.RotatedQuad(Render::TextureSlot{7}, F32(static_cast<double>(context.mouse.x) + 10.0),
-                                    F32(static_cast<double>(context.mouse.y) + 10.0), 24.0f, 24.0f, 0.0f);
+        context.sprites.RotatedQuad(Render::TextureSlot{7}, F32(static_cast<double>(context.mouse.x) + 10.0 * wide),
+                                    F32(static_cast<double>(context.mouse.y) + 10.0), F32(24.0 * wide), 24.0f, 0.0f);
 }
 
 // Without a dialog or a picked item, NPC or object: the chosen one's, the commands', the repair's or the plain cursor.
@@ -2029,8 +2038,9 @@ Core::Expected<void, std::string> DrawTheGameCursor(Ui::GameHudContext& context,
     }
     if (targets[1] != -1)
     {
-        Quad(sprites, 6, F32(static_cast<double>(context.mouse.x) - 2.0),
-             F32(static_cast<double>(context.mouse.y) - 2.0), 24.0f, 24.0f, u, v, 0.5f, 0.5f);
+        const double wide = CursorWidth(context);
+        Quad(sprites, 6, F32(static_cast<double>(context.mouse.x) - 2.0 * wide),
+             F32(static_cast<double>(context.mouse.y) - 2.0), F32(24.0 * wide), 24.0f, u, v, 0.5f, 0.5f);
         return {};
     }
     if (targets[3] != -1)
