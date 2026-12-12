@@ -12,6 +12,7 @@
 #include "Render/Gl/GlSkinnedModelProgram.h"
 #include "Render/Gl/GlSpriteRenderer.h"
 #include "Render/Gl/TextureTable.h"
+#include "Render/GuiDrawList.h"
 #include "Render/ModelBatch.h"
 #include "Render/SpriteBatch.h"
 #include "Render/Text/IGlyphRasterizer.h"
@@ -88,6 +89,8 @@ private:
     void FlushSprites();
     // Draws the 3D pass batch to the framebuffer and empties it, keeping the same pass.
     void FlushModels();
+    // Clears the GUI commands; the backends that draw them come later.
+    void FlushGui();
     // m_models itself, or its expansion if it holds skinned draws that PrepareSkinning cannot put in GL.
     [[nodiscard]] const ModelBatch& ModelsToDraw();
     // m_models' palettes in their texture, then its skinned meshes in their VBOs.
@@ -119,6 +122,7 @@ private:
     Core::Log& m_log;
     SpriteBatch m_sprites;
     ModelBatch m_models;
+    GuiDrawList m_gui;
     // m_models with its skinned draws expanded into triangles, reused from frame to frame.
     ModelBatch m_expandedModels;
     // After the batch, which its drawer holds. Not before the table, which belongs to main.cpp.
