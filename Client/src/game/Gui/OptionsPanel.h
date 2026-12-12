@@ -8,6 +8,7 @@
 
 #include <array>
 #include <cstdint>
+#include <optional>
 #include <span>
 #include <string>
 #include <string_view>
@@ -19,10 +20,9 @@ class Log;
 } // namespace Client::Core
 
 // The options panel of the approved mockup, in place of the login's and the game's options windows: its view model as
-// a skin's document reads it and the actions the document may send. What the old windows changed goes through the
-// same functions (OptionsTarget); the rest of the settings are saved to the config, and those the game cannot change
-// while it runs (the resolution, the display mode, the interface size, and the sounds or the music turned on when they
-// started off) wait for a restart.
+// a skin's document reads it and the actions the document may send. What the player changes there only shows until
+// Aceptar applies it: what the old windows changed through the same functions (OptionsTarget), the rest saved to the
+// config too, and what the game cannot change while it runs waits for a restart.
 namespace Client::GameGui
 {
 class OptionsTarget;
@@ -40,11 +40,11 @@ enum class OptionsTab : std::uint8_t
 // The model's fields, bound by these names in this order (contracts.md). dropdown names the field whose list of choices
 // is open, empty for none; resolution indexes resolutions; an open list of them shows resolutionsShown at most, the
 // rows its document gave when it opened it, from resolutionsFirst. screen names the screen the game is on, as
-// resolutions name theirs, and interfaceSizeTop is its InterfaceSizeTop: a resolution chosen here waits for a restart.
+// resolutions name theirs, and interfaceSizeTop is its InterfaceSizeTop: a resolution chosen here waits for Aceptar.
 // displayMode is 0 windowed, 1 borderless, 2 fullscreen; barDragons is 0 auto, 1 shown, 2 hidden (Ui::BarDragons).
-// restartNeeded turns true once a change made in the panel waits for the next start, and stays so (R30). The panel
-// fills resolutions, resolutionsFirst, resolutionsShown, screen and interfaceSizeTop itself, so the caller leaves them
-// out; it gives restartNeeded false, or what the panel it builds again showed.
+// restartNeeded turns true once an accepted change waits for the next start, and stays so (R30). The panel fills
+// resolutions, resolutionsFirst, resolutionsShown, screen and interfaceSizeTop itself, so the caller leaves them out;
+// it gives restartNeeded false, or what the panel it builds again showed.
 struct OptionsView
 {
     int tab = 0;
@@ -82,22 +82,40 @@ struct SettingChange
     friend bool operator==(const SettingChange&, const SettingChange&) = default;
 };
 
-// What one step did. The game options the server keeps (auto attack, the notice sound, the help bar) apply at once
-// and are not saved.
+// The window accept() changed while the game runs: its size and display mode (as OptionsView's) before and after.
+struct ScreenChange
+{
+    Platform::Resolution before;
+    Platform::Resolution after;
+    int beforeMode = 0;
+    int afterMode = 0;
+
+    friend bool operator==(const ScreenChange&, const ScreenChange&) = default;
+};
+
+// What one step did: an accept() saves each changed key once. The game options the server keeps (auto attack, the
+// notice sound, the help bar) are applied and not saved.
 struct OptionsOutcome
 {
     std::vector<SettingChange> saved;
     bool restartNeeded = false;
     bool closed = false;
+    // When accept() changed the resolution or the display mode and the window took them now.
+    std::optional<ScreenChange> screen;
 };
 
 // tab(n) shows tab n (OptionsTab); dropdown(field) opens the list of a field a document may set, and dropdown('')
 // closes it; dropdown('resolution', rows) gives the list of resolutions room for that many rows, a whole number above
 // 0 (without it, or with any other, it shows them all), and it opens showing the chosen one; scroll(rows) moves the
 // resolutions a list shows, down for a positive number, and a fraction waits until it adds up to a row; set(field,
-// value) changes a setting; close() closes the panel. Each but dropdown and scroll closes the open list.
-inline constexpr std::array<ActionContract, 5> OptionsActions{
-    {{"tab", "n"}, {"dropdown", "field[, rows]"}, {"scroll", "rows"}, {"set", "field, value"}, {"close", ""}}};
+// value) changes what a setting shows; accept() applies every setting that changed and closes the panel; cancel()
+// closes it, the changes dropped. Each but dropdown and scroll closes the open list.
+inline constexpr std::array<ActionContract, 6> OptionsActions{{{"tab", "n"},
+                                                               {"dropdown", "field[, rows]"},
+                                                               {"scroll", "rows"},
+                                                               {"set", "field, value"},
+                                                               {"accept", ""},
+                                                               {"cancel", ""}}};
 
 // The interface size past which the Hud no longer grows on a width × height screen: the first step from the smallest
 // size whose ceiling reaches the screen's fit (115 at 1920 × 1080).
@@ -110,6 +128,11 @@ public:
     // window the model is open in. start.resolution indexes `sizes`; `screen` is the size the game is drawn at.
     OptionsPanel(Gui::GuiModel& model, const OptionsView& start, std::span<const Platform::Resolution> sizes,
                  Core::PixelSize screen, OptionsTarget& target, Core::Log& log);
+    // Built again (on a new screen size) showing `shown`, what the panel before it over `start` showed: its changes
+    // still wait for accept().
+    OptionsPanel(Gui::GuiModel& model, const OptionsView& start, const OptionsView& shown,
+                 std::span<const Platform::Resolution> sizes, Core::PixelSize screen, OptionsTarget& target,
+                 Core::Log& log);
     OptionsPanel(const OptionsPanel&) = delete;
     OptionsPanel& operator=(const OptionsPanel&) = delete;
     OptionsPanel(OptionsPanel&&) = delete;
@@ -133,9 +156,13 @@ private:
     void CloseDropdown();
     void Scroll(const Gui::GuiValue& rows);
     void ShowResolutionsFrom(int first);
-    void Set(const Gui::GuiValue& name, const Gui::GuiValue& value, OptionsOutcome& outcome);
+    void Set(const Gui::GuiValue& name, const Gui::GuiValue& value);
+    void Accept(OptionsOutcome& outcome);
+    void Cancel(OptionsOutcome& outcome);
 
     Gui::GuiModel& m_model;
+    // What the settings were when it opened, or when accept() last applied them.
+    OptionsView m_start;
     OptionsView m_view;
     std::vector<Platform::Resolution> m_sizes;
     OptionsTarget& m_target;

@@ -19,8 +19,8 @@ class GuiHost;
 
 // The options panel as the scenes show it: its model, the panel and its window in the GUI host, on the Hud canvas, in
 // place of the old options windows. It does not hold the game: what its window does not take reaches the world and the
-// old windows. What it saves goes to the client's settings when it closes, its scene going away with it open too; a
-// change that waits for a restart is logged then, as the panel's own line said while it was open (R30).
+// old windows. What its Aceptar saves goes to the client's settings in one write, and a change that waits for a
+// restart is logged then (R30); closed any other way (Cancelar, the X, Esc, its scene going away) it saves nothing.
 namespace Client::GameGui
 {
 class IClientSettings;
@@ -44,11 +44,12 @@ public:
     [[nodiscard]] bool IsOpen() const;
     // What the open panel shows; nullptr while it is closed.
     [[nodiscard]] const OptionsView* View() const;
-    // At the old dialog's step point: the panel's actions, what they save and its close. On a new screen size it is
-    // closed and built again on it, on the same tab. Returns whether its close (close()) closed it in this step.
+    // At the old dialog's step point: the panel's actions, what its accept() saves, and its close. On a new screen size
+    // it is closed and built again on it, on the same tab, its changes still waiting. Returns whether accept() or
+    // cancel() closed it in this step.
     bool Step(Core::PixelSize screen);
-    // Saves what its steps changed, each key with its last value, then the window goes before the model and the panel
-    // it reads.
+    // As Cancelar, when its scene goes: nothing is applied or saved. The window goes before the model and the panel it
+    // reads.
     void Close();
     // Esc in the scenes: closes the open list, or with none the panel, as Close. Returns whether the panel closed.
     bool Escape();
@@ -58,8 +59,8 @@ public:
 private:
     struct Shown;
 
-    void Show(const OptionsView& start, Core::PixelSize screen);
-    void Save(const Shown& shown);
+    void Show(const OptionsView& start, const OptionsView& showing, Core::PixelSize screen);
+    void Save(const OptionsOutcome& outcome);
 
     Gui::GuiHost* m_host;
     IClientSettings* m_settings;

@@ -39,7 +39,8 @@ constexpr std::string_view TabAction = "tab";
 constexpr std::string_view DropdownAction = "dropdown";
 constexpr std::string_view ScrollAction = "scroll";
 constexpr std::string_view SetAction = "set";
-constexpr std::string_view CloseAction = "close";
+constexpr std::string_view AcceptAction = "accept";
+constexpr std::string_view CancelAction = "cancel";
 constexpr std::string_view TabField = "tab";
 constexpr std::string_view DropdownField = "dropdown";
 constexpr std::string_view ResolutionField = "resolution";
@@ -76,14 +77,17 @@ enum class Rule : std::uint8_t
     Size,
 };
 
-// What a change reaches once the view holds it.
+// What accept() compares and where the changes go.
 struct Change
 {
+    const OptionsView& start;
     const OptionsView& view;
     std::span<const Platform::Resolution> sizes;
     OptionsTarget& target;
     OptionsOutcome& outcome;
 };
+
+using Effect = void (*)(const Change&);
 
 void Save(const Change& change, std::string_view section, std::string_view key, std::string_view value)
 {
@@ -100,99 +104,152 @@ int Flag(bool on)
     return on ? 1 : 0;
 }
 
-void ResolutionChanged(const Change& change)
+Platform::Resolution SizeAt(std::span<const Platform::Resolution> sizes, int index)
 {
-    const Platform::Resolution size = change.sizes[static_cast<std::size_t>(change.view.resolution)];
-    Save(change, Video, "Width", size.width);
-    Save(change, Video, "Height", size.height);
-    change.outcome.restartNeeded = true;
+    return sizes[static_cast<std::size_t>(index)];
 }
 
-void DisplayModeChanged(const Change& change)
+void SaveResolution(const Change& change)
+{
+    const Platform::Resolution size = SizeAt(change.sizes, change.view.resolution);
+    Save(change, Video, "Width", size.width);
+    Save(change, Video, "Height", size.height);
+}
+
+void SaveDisplayMode(const Change& change)
 {
     Save(change, Video, "DisplayMode",
          Platform::DisplayModeName(static_cast<Platform::DisplayMode>(change.view.displayMode)));
-    change.outcome.restartNeeded = true;
 }
 
-void InterfaceSizeChanged(const Change& change)
+void SaveInterfaceSize(const Change& change)
 {
     Save(change, Video, "InterfaceScale", change.view.interfaceSize);
-    change.outcome.restartNeeded = true;
 }
 
-void VSyncChanged(const Change& change)
+void SaveVSync(const Change& change)
 {
-    change.target.SetVSync(change.view.vsync);
     Save(change, Video, "VSync", change.view.vsync ? "on" : "off");
 }
 
-void FpsLimitChanged(const Change& change)
+void SaveFpsLimit(const Change& change)
 {
-    change.target.SetFpsLimit(change.view.fpsLimit);
     Save(change, Video, "MaxFps", change.view.fpsLimit);
 }
 
-void RenderScaleChanged(const Change& change)
+void SaveRenderScale(const Change& change)
 {
-    change.target.SetSceneScale(change.view.renderScale, change.view.sharpness);
     Save(change, Video, "RenderScale", change.view.renderScale);
 }
 
-void SharpnessChanged(const Change& change)
+void SaveSharpness(const Change& change)
 {
-    change.target.SetSceneScale(change.view.renderScale, change.view.sharpness);
     Save(change, Video, "Sharpness", change.view.sharpness);
 }
 
-void ItemGlowChanged(const Change& change)
+void SaveItemGlow(const Change& change)
 {
-    change.target.ApplyOption({.kind = OptionKind::GlowDetail, .value = change.view.itemGlow});
     Save(change, Video, "ItemGlow", change.view.itemGlow);
 }
 
-void VolumeChanged(const Change& change)
+void SaveVolume(const Change& change)
 {
-    change.target.ApplyOption({.kind = OptionKind::Volume, .value = change.view.volume});
     Save(change, Audio, "Volume", change.view.volume);
 }
 
-// Muted or heard again at once; turned on when the audio started without them, they wait for the next start.
-void SoundsChanged(const Change& change)
+void SaveSounds(const Change& change)
 {
-    if (!change.target.SetSounds(change.view.sounds))
-        change.outcome.restartNeeded = true;
     Save(change, Audio, "SoundOnOff", Flag(change.view.sounds));
 }
 
-void MusicChanged(const Change& change)
+void SaveMusic(const Change& change)
 {
-    if (!change.target.SetMusic(change.view.music))
-        change.outcome.restartNeeded = true;
     Save(change, Audio, "MusicOnOff", Flag(change.view.music));
 }
 
+void SaveBarDragons(const Change& change)
+{
+    Save(change, Video, "BarDragons", BarDragonsNames[static_cast<std::size_t>(change.view.barDragons)]);
+}
+
+// The size and the display mode go to the window together; one it cannot take now waits for the next start.
+void ApplyScreen(const Change& change)
+{
+    const Platform::Resolution after = SizeAt(change.sizes, change.view.resolution);
+    if (!change.target.SetScreen(after, change.view.displayMode))
+    {
+        change.outcome.restartNeeded = true;
+        return;
+    }
+    change.outcome.screen = ScreenChange{.before = SizeAt(change.sizes, change.start.resolution),
+                                         .after = after,
+                                         .beforeMode = change.start.displayMode,
+                                         .afterMode = change.view.displayMode};
+}
+
+void ApplyInterfaceSize(const Change& change)
+{
+    if (!change.target.SetInterfaceSize(change.view.interfaceSize))
+        change.outcome.restartNeeded = true;
+}
+
+void ApplyVSync(const Change& change)
+{
+    change.target.SetVSync(change.view.vsync);
+}
+
+void ApplyFpsLimit(const Change& change)
+{
+    change.target.SetFpsLimit(change.view.fpsLimit);
+}
+
+void ApplySceneScale(const Change& change)
+{
+    change.target.SetSceneScale(change.view.renderScale, change.view.sharpness);
+}
+
+void ApplyItemGlow(const Change& change)
+{
+    change.target.ApplyOption({.kind = OptionKind::GlowDetail, .value = change.view.itemGlow});
+}
+
+void ApplyVolume(const Change& change)
+{
+    change.target.ApplyOption({.kind = OptionKind::Volume, .value = change.view.volume});
+}
+
+// Muted or heard again at once; turned on when the audio started without them, they wait for the next start.
+void ApplySounds(const Change& change)
+{
+    if (!change.target.SetSounds(change.view.sounds))
+        change.outcome.restartNeeded = true;
+}
+
+void ApplyMusic(const Change& change)
+{
+    if (!change.target.SetMusic(change.view.music))
+        change.outcome.restartNeeded = true;
+}
+
 // The server keeps the next three (C1 F3 30): the scenes send them when the old dialog did, and the config has none.
-void NoticeSoundChanged(const Change& change)
+void ApplyNoticeSound(const Change& change)
 {
     change.target.ApplyOption({.kind = OptionKind::NoticeSound, .value = Flag(change.view.noticeSound)});
 }
 
-void AutoAttackChanged(const Change& change)
+void ApplyAutoAttack(const Change& change)
 {
     change.target.ApplyOption({.kind = OptionKind::AutoAttack, .value = Flag(change.view.autoAttack)});
 }
 
-void HelpBarChanged(const Change& change)
+void ApplyHelpBar(const Change& change)
 {
     change.target.ApplyOption({.kind = OptionKind::SlidesOn, .value = Flag(change.view.helpBar)});
 }
 
-void BarDragonsChanged(const Change& change)
+void ApplyBarDragons(const Change& change)
 {
-    const auto dragons = static_cast<std::size_t>(change.view.barDragons);
-    change.target.SetBarDragons(static_cast<Ui::BarDragons>(dragons));
-    Save(change, Video, "BarDragons", BarDragonsNames[dragons]);
+    change.target.SetBarDragons(static_cast<Ui::BarDragons>(change.view.barDragons));
 }
 
 using Member = std::variant<int OptionsView::*, bool OptionsView::*, std::string OptionsView::*,
@@ -205,14 +262,21 @@ struct Field
     Rule rule = Rule::ReadOnly;
     int low = 0;
     int high = 0;
-    void (*changed)(const Change&) = nullptr;
+    // Its config keys; none for the options the server keeps.
+    Effect save = nullptr;
+    // Rows that share one reach the game once (the screen, the 3D's scale).
+    Effect apply = nullptr;
 };
 
 // OptionsView's fields in its order, which is the model's.
 constexpr std::array<Field, 23> Fields{{
     {.name = TabField, .member = &OptionsView::tab},
     {.name = DropdownField, .member = &OptionsView::dropdown},
-    {.name = ResolutionField, .member = &OptionsView::resolution, .rule = Rule::Size, .changed = ResolutionChanged},
+    {.name = ResolutionField,
+     .member = &OptionsView::resolution,
+     .rule = Rule::Size,
+     .save = SaveResolution,
+     .apply = ApplyScreen},
     {.name = "resolutions", .member = &OptionsView::resolutions},
     {.name = ResolutionsFirstField, .member = &OptionsView::resolutionsFirst},
     {.name = ResolutionsShownField, .member = &OptionsView::resolutionsShown},
@@ -220,61 +284,80 @@ constexpr std::array<Field, 23> Fields{{
      .member = &OptionsView::displayMode,
      .rule = Rule::Choice,
      .high = LastDisplayMode,
-     .changed = DisplayModeChanged},
+     .save = SaveDisplayMode,
+     .apply = ApplyScreen},
     {.name = "interfaceSize",
      .member = &OptionsView::interfaceSize,
      .rule = Rule::Steps,
      .low = Render::MinInterfaceScalePercent,
      .high = Render::MaxInterfaceScalePercent,
-     .changed = InterfaceSizeChanged},
+     .save = SaveInterfaceSize,
+     .apply = ApplyInterfaceSize},
     {.name = "screen", .member = &OptionsView::screen},
     {.name = "interfaceSizeTop", .member = &OptionsView::interfaceSizeTop},
-    {.name = "vsync", .member = &OptionsView::vsync, .rule = Rule::Toggle, .changed = VSyncChanged},
+    {.name = "vsync", .member = &OptionsView::vsync, .rule = Rule::Toggle, .save = SaveVSync, .apply = ApplyVSync},
     {.name = "fpsLimit",
      .member = &OptionsView::fpsLimit,
      .rule = Rule::Cap,
      .low = Kernel::MinFpsLimit,
      .high = Kernel::MaxFpsLimit,
-     .changed = FpsLimitChanged},
+     .save = SaveFpsLimit,
+     .apply = ApplyFpsLimit},
     {.name = "renderScale",
      .member = &OptionsView::renderScale,
      .rule = Rule::Slider,
      .low = Render::MinRenderScalePercent,
      .high = Render::MaxRenderScalePercent,
-     .changed = RenderScaleChanged},
+     .save = SaveRenderScale,
+     .apply = ApplySceneScale},
     {.name = "sharpness",
      .member = &OptionsView::sharpness,
      .rule = Rule::Slider,
      .low = Render::MinSharpnessPercent,
      .high = Render::MaxSharpnessPercent,
-     .changed = SharpnessChanged},
+     .save = SaveSharpness,
+     .apply = ApplySceneScale},
     {.name = "itemGlow",
      .member = &OptionsView::itemGlow,
      .rule = Rule::Slider,
      .high = GlowMax,
-     .changed = ItemGlowChanged},
+     .save = SaveItemGlow,
+     .apply = ApplyItemGlow},
     {.name = "volume",
      .member = &OptionsView::volume,
      .rule = Rule::Slider,
      .high = VolumeMax,
-     .changed = VolumeChanged},
-    {.name = "sounds", .member = &OptionsView::sounds, .rule = Rule::Toggle, .changed = SoundsChanged},
-    {.name = "music", .member = &OptionsView::music, .rule = Rule::Toggle, .changed = MusicChanged},
-    {.name = "noticeSound", .member = &OptionsView::noticeSound, .rule = Rule::Toggle, .changed = NoticeSoundChanged},
-    {.name = "autoAttack", .member = &OptionsView::autoAttack, .rule = Rule::Toggle, .changed = AutoAttackChanged},
-    {.name = "helpBar", .member = &OptionsView::helpBar, .rule = Rule::Toggle, .changed = HelpBarChanged},
+     .save = SaveVolume,
+     .apply = ApplyVolume},
+    {.name = "sounds", .member = &OptionsView::sounds, .rule = Rule::Toggle, .save = SaveSounds, .apply = ApplySounds},
+    {.name = "music", .member = &OptionsView::music, .rule = Rule::Toggle, .save = SaveMusic, .apply = ApplyMusic},
+    {.name = "noticeSound", .member = &OptionsView::noticeSound, .rule = Rule::Toggle, .apply = ApplyNoticeSound},
+    {.name = "autoAttack", .member = &OptionsView::autoAttack, .rule = Rule::Toggle, .apply = ApplyAutoAttack},
+    {.name = "helpBar", .member = &OptionsView::helpBar, .rule = Rule::Toggle, .apply = ApplyHelpBar},
     {.name = "barDragons",
      .member = &OptionsView::barDragons,
      .rule = Rule::Choice,
      .high = LastBarDragons,
-     .changed = BarDragonsChanged},
+     .save = SaveBarDragons,
+     .apply = ApplyBarDragons},
     {.name = RestartNeededField, .member = &OptionsView::restartNeeded},
 }};
+
+static_assert(std::ranges::all_of(Fields, [](const Field& field)
+                                  { return field.rule == Rule::ReadOnly || field.apply != nullptr; }),
+              "a field a document may set reaches the game");
 
 const Field* SettableField(std::string_view name)
 {
     const auto field = std::ranges::find(Fields, name, &Field::name);
     return field != Fields.end() && field->rule != Rule::ReadOnly ? &*field : nullptr;
+}
+
+// Whether a field a document may set holds another value in `view` than in `start`.
+bool Differs(const Field& field, const OptionsView& start, const OptionsView& view)
+{
+    return field.rule != Rule::ReadOnly &&
+           std::visit([&](auto member) { return start.*member != view.*member; }, field.member);
 }
 
 std::optional<int> Within(int value, int low, int high)
@@ -394,7 +477,14 @@ int InterfaceSizeTop(int width, int height)
 
 OptionsPanel::OptionsPanel(Gui::GuiModel& model, const OptionsView& start, std::span<const Platform::Resolution> sizes,
                            Core::PixelSize screen, OptionsTarget& target, Core::Log& log)
-    : m_model(model), m_view(start), m_sizes(sizes.begin(), sizes.end()), m_target(target), m_log(log)
+    : OptionsPanel(model, start, start, sizes, screen, target, log)
+{
+}
+
+OptionsPanel::OptionsPanel(Gui::GuiModel& model, const OptionsView& start, const OptionsView& shown,
+                           std::span<const Platform::Resolution> sizes, Core::PixelSize screen, OptionsTarget& target,
+                           Core::Log& log)
+    : m_model(model), m_start(start), m_view(shown), m_sizes(sizes.begin(), sizes.end()), m_target(target), m_log(log)
 {
     m_view.resolutions = SizeNames(sizes);
     // Until a document opens the list with its rows, it shows them all.
@@ -437,11 +527,10 @@ bool OptionsPanel::CloseList()
 void OptionsPanel::Take(const Gui::GuiAction& action, OptionsOutcome& outcome)
 {
     const std::size_t count = action.arguments.size();
-    if (action.name == CloseAction && count == 0)
-    {
-        CloseDropdown();
-        outcome.closed = true;
-    }
+    if (action.name == AcceptAction && count == 0)
+        Accept(outcome);
+    else if (action.name == CancelAction && count == 0)
+        Cancel(outcome);
     else if (action.name == TabAction && count == 1)
         ShowTab(action.arguments[0]);
     else if (action.name == DropdownAction && (count == 1 || count == 2))
@@ -449,7 +538,7 @@ void OptionsPanel::Take(const Gui::GuiAction& action, OptionsOutcome& outcome)
     else if (action.name == ScrollAction && count == 1)
         Scroll(action.arguments[0]);
     else if (action.name == SetAction && count == 2)
-        Set(action.arguments[0], action.arguments[1], outcome);
+        Set(action.arguments[0], action.arguments[1]);
     else
         m_log.Warning("{}: {} with {} arguments is none of its actions", m_model.Name(), action.name, count);
 }
@@ -535,7 +624,7 @@ void OptionsPanel::ShowResolutionsFrom(int first)
         m_model.Changed(ResolutionsFirstField);
 }
 
-void OptionsPanel::Set(const Gui::GuiValue& name, const Gui::GuiValue& value, OptionsOutcome& outcome)
+void OptionsPanel::Set(const Gui::GuiValue& name, const Gui::GuiValue& value)
 {
     CloseDropdown();
     const std::string* fieldName = std::get_if<std::string>(&name);
@@ -553,11 +642,37 @@ void OptionsPanel::Set(const Gui::GuiValue& name, const Gui::GuiValue& value, Op
         return;
     }
     if (changed.Value())
-    {
         m_model.Changed(field->name);
-        field->changed(Change{.view = m_view, .sizes = m_sizes, .target = m_target, .outcome = outcome});
-        if (outcome.restartNeeded && !std::exchange(m_view.restartNeeded, true))
-            m_model.Changed(RestartNeededField);
+}
+
+// Each row that differs from the start is saved, and reaches the game once, in the table's order; what is applied then
+// becomes the start, so a second accept() before the panel goes finds nothing new.
+void OptionsPanel::Accept(OptionsOutcome& outcome)
+{
+    CloseDropdown();
+    const Change change{.start = m_start, .view = m_view, .sizes = m_sizes, .target = m_target, .outcome = outcome};
+    std::vector<Effect> applied;
+    for (const Field& field : Fields)
+    {
+        if (!Differs(field, m_start, m_view))
+            continue;
+        if (field.save != nullptr)
+            field.save(change);
+        if (std::ranges::find(applied, field.apply) == applied.end())
+        {
+            field.apply(change);
+            applied.push_back(field.apply);
+        }
     }
+    m_start = m_view;
+    if (outcome.restartNeeded && !std::exchange(m_view.restartNeeded, true))
+        m_model.Changed(RestartNeededField);
+    outcome.closed = true;
+}
+
+void OptionsPanel::Cancel(OptionsOutcome& outcome)
+{
+    CloseDropdown();
+    outcome.closed = true;
 }
 } // namespace Client::GameGui

@@ -241,6 +241,16 @@ public:
         ++calls;
         return true;
     }
+    bool SetScreen(Platform::Resolution /*size*/, int /*displayMode*/) override
+    {
+        ++calls;
+        return true;
+    }
+    bool SetInterfaceSize(int /*percent*/) override
+    {
+        ++calls;
+        return true;
+    }
 
     int calls = 0;
 };
@@ -475,7 +485,7 @@ INSTANTIATE_TEST_SUITE_P(Season1Options, Season1OptionsHint,
                          [](const ::testing::TestParamInfo<HintCase>& hint)
                          { return std::format("At{}", hint.param.interfaceSize); });
 
-// The resolution chosen waits for a restart: the hint is about the screen the Hud is on.
+// The resolution chosen waits for Aceptar: the hint is about the screen the Hud is on.
 TEST_F(Season1Options, TheHintNamesTheCurrentScreenNotTheChosenOne)
 {
     OptionsView view;
@@ -486,19 +496,29 @@ TEST_F(Season1Options, TheHintNamesTheCurrentScreenNotTheChosenOne)
     EXPECT_TRUE(Drew("En 1920 x 1080 la interfaz no crece más allá de 115 %."));
 }
 
-// R30: the line above Cerrar, once a change waits for the next start.
+// R30: the line above Cerrar, once an accepted change waits for the next start.
 constexpr std::string_view RestartLine = "Se aplica al reiniciar el juego.";
 
-TEST_F(Season1Options, AResolutionChosenShowsTheRestartLine)
+TEST_F(Season1Options, ARestartNeededShowsTheRestartLine)
+{
+    OptionsView view = FullHdView();
+    view.restartNeeded = true;
+    ASSERT_NO_FATAL_FAILURE(Open(view));
+
+    EXPECT_TRUE(Drew(RestartLine));
+}
+
+TEST_F(Season1Options, AResolutionChosenShowsNoRestartLine)
 {
     OptionsView view = FullHdView();
     view.dropdown = "resolution";
     ASSERT_NO_FATAL_FAILURE(Open(view));
-    ASSERT_TRUE(Click({ResolutionField.x, FirstChoiceY}).restartNeeded);
+    (void)Click({ResolutionField.x, FirstChoiceY});
+    ASSERT_EQ(FieldOf<int>(m_model, "resolution"), 0);
 
     Draw();
 
-    EXPECT_TRUE(Drew(RestartLine));
+    EXPECT_FALSE(Drew(RestartLine));
 }
 
 TEST_F(Season1Options, AVolumeChangedShowsNoRestartLine)
@@ -834,6 +854,31 @@ TEST_F(Season1Options, TheCloseMarkClosesThePanel)
     ASSERT_NO_FATAL_FAILURE(Open(FullHdView()));
 
     EXPECT_TRUE(Click(CloseMark).closed);
+}
+
+// Cerrar and the X are Cancelar: what the panel changed reaches nothing.
+TEST_F(Season1Options, CerrarDropsTheChanges)
+{
+    ASSERT_NO_FATAL_FAILURE(Open(TabView(OptionsTab::Sonido)));
+    (void)Click(SoundsCheck);
+    Draw();
+
+    const OptionsOutcome outcome = Click(CerrarButton);
+
+    EXPECT_TRUE(outcome.saved.empty());
+    EXPECT_EQ(m_target.calls, 0);
+}
+
+TEST_F(Season1Options, TheCloseMarkDropsTheChanges)
+{
+    ASSERT_NO_FATAL_FAILURE(Open(TabView(OptionsTab::Sonido)));
+    (void)Click(SoundsCheck);
+    Draw();
+
+    const OptionsOutcome outcome = Click(CloseMark);
+
+    EXPECT_TRUE(outcome.saved.empty());
+    EXPECT_EQ(m_target.calls, 0);
 }
 
 // The actions a document calls in its data-event attributes, and the statements that are not a call.

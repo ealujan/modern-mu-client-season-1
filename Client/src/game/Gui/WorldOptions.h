@@ -4,6 +4,7 @@
 #include "Gui/OptionsPanel.h"
 #include "Gui/OptionsSettings.h"
 #include "Gui/OptionsTarget.h"
+#include "Platform/Resolution.h"
 #include "Ui/BarDragons.h"
 
 namespace Client::Chat
@@ -34,9 +35,9 @@ GAME_API void ApplyOption(Kernel::WorldState& world, Chat::ChatRuntime& chat, co
 // The panel's view with the game's options; the client's own are IClientSettings's.
 [[nodiscard]] GAME_API OptionsView GameOptionsView(const OptionsSettings& settings, Ui::BarDragons dragons);
 
-// The changes over the world and its chat, the volume to the sound card too; VSync, the FPS cap, the scene's scale, the
-// sounds and the music to the client's settings, if there are any (without them the sounds and the music wait for the
-// next start). All of them outlive it.
+// The changes over the world and its chat, the volume to the sound card too; the screen, the interface size, VSync, the
+// FPS cap, the scene's scale, the sounds and the music to the client's settings, if there are any (without them the
+// screen, the interface size, the sounds and the music wait for the next start). All of them outlive it.
 class GAME_API WorldOptionsTarget final : public OptionsTarget
 {
 public:
@@ -49,6 +50,8 @@ public:
     void SetSceneScale(int renderScale, int sharpness) override;
     [[nodiscard]] bool SetSounds(bool on) override;
     [[nodiscard]] bool SetMusic(bool on) override;
+    [[nodiscard]] bool SetScreen(Platform::Resolution size, int displayMode) override;
+    [[nodiscard]] bool SetInterfaceSize(int percent) override;
 
 private:
     Kernel::WorldState& m_world;
@@ -69,6 +72,8 @@ public:
     void SetSceneScale(int renderScale, int sharpness) override;
     [[nodiscard]] bool SetSounds(bool on) override;
     [[nodiscard]] bool SetMusic(bool on) override;
+    [[nodiscard]] bool SetScreen(Platform::Resolution size, int displayMode) override;
+    [[nodiscard]] bool SetInterfaceSize(int percent) override;
 
 private:
     OptionsSettings& m_options;

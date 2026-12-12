@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Platform/Resolution.h"
 #include "Ui/BarDragons.h"
 
 namespace Client::GameGui
@@ -7,9 +8,8 @@ namespace Client::GameGui
 struct OptionsEvent;
 } // namespace Client::GameGui
 
-// Where the options panel's changes reach the running game at once. The scenes implement it over what the old options
-// windows changed (WorldOptions.h); what is not here waits for a restart: the resolution, the display mode and the
-// interface size, and the sounds or the music turned on when they started off.
+// Where the options panel's accepted changes reach the running game. The scenes implement it over what the old options
+// windows changed (WorldOptions.h); a setter that answers false leaves its change for the next start.
 namespace Client::GameGui
 {
 class OptionsTarget
@@ -29,5 +29,11 @@ public:
     // (IClientSettings).
     [[nodiscard]] virtual bool SetSounds(bool on) = 0;
     [[nodiscard]] virtual bool SetMusic(bool on) = 0;
+    // The window's size and display mode (Platform::DisplayMode as an int), together: whether it has them from now on,
+    // or they wait for the next start.
+    [[nodiscard]] virtual bool SetScreen(Platform::Resolution size, int displayMode) = 0;
+    // In percent (Render/InterfaceScale.h): whether the interface has that size from now on, or it waits for the next
+    // start.
+    [[nodiscard]] virtual bool SetInterfaceSize(int percent) = 0;
 };
 } // namespace Client::GameGui

@@ -35,6 +35,12 @@ void PrintTo(const SettingChange& change, std::ostream* out)
     *out << "[" << change.section << "] " << change.key << " = " << change.value;
 }
 
+void PrintTo(const ScreenChange& screen, std::ostream* out)
+{
+    *out << screen.before.width << " x " << screen.before.height << " mode " << screen.beforeMode << " to "
+         << screen.after.width << " x " << screen.after.height << " mode " << screen.afterMode;
+}
+
 namespace
 {
 constexpr std::array<Platform::Resolution, 3> Sizes{{{1280, 720}, {1600, 900}, {1920, 1080}}};
@@ -116,11 +122,23 @@ public:
         calls.push_back(std::format("SetMusic({})", on));
         return audioLive;
     }
+    bool SetScreen(Platform::Resolution size, int displayMode) override
+    {
+        calls.push_back(std::format("SetScreen({} x {}, {})", size.width, size.height, displayMode));
+        return screenLive;
+    }
+    bool SetInterfaceSize(int percent) override
+    {
+        calls.push_back(std::format("SetInterfaceSize({})", percent));
+        return screenLive;
+    }
 
     OptionsSettings settings;
     std::vector<std::string> calls;
     // What SetSounds and SetMusic answer: false when the audio started without them.
     bool audioLive = true;
+    // What SetScreen and SetInterfaceSize answer: false when they wait for the next start.
+    bool screenLive = true;
 };
 
 // What the documents show: the variable bound to `field`.
@@ -147,6 +165,16 @@ protected:
     OptionsOutcome Set(std::string field, Gui::GuiValue value)
     {
         return Send("set", {std::move(field), std::move(value)});
+    }
+
+    OptionsOutcome Accept()
+    {
+        return Send("accept", {});
+    }
+
+    OptionsOutcome Cancel()
+    {
+        return Send("cancel", {});
     }
 
     Tests::RecordingSink m_sink;
@@ -200,7 +228,7 @@ TEST_F(OptionsPanelTest, TheSizeTopIsTheCurrentScreens)
     EXPECT_EQ(FieldOf<int>(model, "interfaceSizeTop"), InterfaceSizeTop(1280, 720));
 }
 
-// Another resolution waits for a restart: until then the Hud grows on the screen it has.
+// A resolution chosen waits for accept(): until then the Hud grows on the screen it has.
 TEST_F(OptionsPanelTest, ChoosingAnotherResolutionKeepsTheScreenAndItsTop)
 {
     (void)Set("resolution", 0);
@@ -209,9 +237,24 @@ TEST_F(OptionsPanelTest, ChoosingAnotherResolutionKeepsTheScreenAndItsTop)
     EXPECT_EQ(FieldOf<int>(m_model, "interfaceSizeTop"), InterfaceSizeTop(FullHdScreen.width, FullHdScreen.height));
 }
 
-TEST_F(OptionsPanelTest, ChangingTheVolumeAppliesAtOnceAndSaves)
+TEST_F(OptionsPanelTest, SettingTheVolumeAppliesNothing)
 {
-    const OptionsOutcome outcome = Set("volume", 7);
+    (void)Set("volume", 7);
+
+    EXPECT_TRUE(m_target.calls.empty());
+    EXPECT_EQ(m_target.settings.volume, OptionsView{}.volume);
+}
+
+TEST_F(OptionsPanelTest, SettingTheVolumeSavesNothing)
+{
+    EXPECT_TRUE(Set("volume", 7).saved.empty());
+}
+
+TEST_F(OptionsPanelTest, AcceptAppliesTheVolumeAndSavesIt)
+{
+    (void)Set("volume", 7);
+
+    const OptionsOutcome outcome = Accept();
 
     EXPECT_EQ(m_target.settings.volume, 7);
     EXPECT_EQ(outcome.saved, (std::vector<SettingChange>{{"Audio", "Volume", "7"}}));
@@ -225,46 +268,173 @@ TEST_F(OptionsPanelTest, AChangeIsShownToTheDocuments)
     EXPECT_EQ(m_model.TakeChanged(), (std::vector<std::string>{"volume"}));
 }
 
-TEST_F(OptionsPanelTest, ChangingTheResolutionOnlySaves)
+// A slider dragged sets its field on every step: accept() applies the last value once, the rows in the table's order.
+TEST_F(OptionsPanelTest, AcceptAppliesEachChangedRowOnceInTheTablesOrder)
 {
-    const OptionsOutcome outcome = Set("resolution", 0);
+    (void)Set("volume", 7);
+    (void)Set("vsync", false);
+    (void)Set("itemGlow", 2);
+    (void)Set("volume", 8);
 
-    EXPECT_TRUE(outcome.restartNeeded);
+    (void)Accept();
+
+    EXPECT_EQ(m_target.calls,
+              (std::vector<std::string>{"SetVSync(false)", "ApplyOption(GlowDetail, 2)", "ApplyOption(Volume, 8)"}));
+}
+
+TEST_F(OptionsPanelTest, AcceptSavesEveryChangedRowInOneOutcome)
+{
+    (void)Set("volume", 7);
+    (void)Set("vsync", false);
+    (void)Set("itemGlow", 2);
+    (void)Set("volume", 8);
+
+    EXPECT_EQ(Accept().saved, (std::vector<SettingChange>{
+                                  {"Video", "VSync", "off"}, {"Video", "ItemGlow", "2"}, {"Audio", "Volume", "8"}}));
+}
+
+// The panel compares what it shows with what it started from, not the set() calls.
+TEST_F(OptionsPanelTest, AValueSetBackIsNotAChange)
+{
+    (void)Set("volume", 7);
+    (void)Set("volume", OptionsView{}.volume);
+
+    const OptionsOutcome outcome = Accept();
+
+    EXPECT_TRUE(outcome.saved.empty());
     EXPECT_TRUE(m_target.calls.empty());
-    EXPECT_EQ(outcome.saved, (std::vector<SettingChange>{{"Video", "Width", "1280"}, {"Video", "Height", "720"}}));
 }
 
-TEST_F(OptionsPanelTest, InterfaceSizeStepsByFiveFrom75To150)
+TEST_F(OptionsPanelTest, AcceptWithNothingChangedSavesNothing)
 {
-    (void)Set("interfaceSize", 148);
-    EXPECT_EQ(FieldOf<int>(m_model, "interfaceSize"), 150);
+    const OptionsOutcome outcome = Accept();
 
-    (void)Set("interfaceSize", 70);
-    EXPECT_EQ(FieldOf<int>(m_model, "interfaceSize"), 75);
+    EXPECT_TRUE(outcome.saved.empty());
+    EXPECT_TRUE(m_target.calls.empty());
 }
 
-TEST_F(OptionsPanelTest, TheSizeTopAt1080pIs115)
+TEST_F(OptionsPanelTest, AcceptWithNothingChangedClosesThePanel)
 {
-    EXPECT_EQ(InterfaceSizeTop(1920, 1080), 115);
+    EXPECT_TRUE(Accept().closed);
 }
 
-TEST_F(OptionsPanelTest, CloseIsReportedOnce)
+TEST_F(OptionsPanelTest, AcceptIsReportedOnce)
 {
-    EXPECT_TRUE(Send("close", {}).closed);
+    EXPECT_TRUE(Accept().closed);
     EXPECT_FALSE(m_panel.Step().closed);
+}
+
+// A second Aceptar before the panel goes (two in one step) finds nothing changed since the first.
+TEST_F(OptionsPanelTest, ASecondAcceptAppliesNothingAgain)
+{
+    (void)Set("volume", 7);
+    (void)Accept();
+    m_target.calls.clear();
+
+    const OptionsOutcome outcome = Accept();
+
+    EXPECT_TRUE(outcome.saved.empty());
+    EXPECT_TRUE(m_target.calls.empty());
+}
+
+TEST_F(OptionsPanelTest, CancelAppliesNothing)
+{
+    (void)Set("volume", 7);
+    (void)Set("resolution", 0);
+
+    const OptionsOutcome outcome = Cancel();
+
+    EXPECT_TRUE(outcome.saved.empty());
+    EXPECT_TRUE(m_target.calls.empty());
+}
+
+TEST_F(OptionsPanelTest, CancelClosesThePanel)
+{
+    (void)Set("volume", 7);
+
+    EXPECT_TRUE(Cancel().closed);
+}
+
+TEST_F(OptionsPanelTest, CancelIsReportedOnce)
+{
+    EXPECT_TRUE(Cancel().closed);
+    EXPECT_FALSE(m_panel.Step().closed);
+}
+
+// The resolution and the display mode are one screen: a new size in a new mode is one change of the window.
+TEST_F(OptionsPanelTest, TheScreenIsAppliedOnceForItsSizeAndItsMode)
+{
+    (void)Set("resolution", 0);
+    (void)Set("displayMode", 2);
+
+    (void)Accept();
+
+    EXPECT_EQ(m_target.calls, (std::vector<std::string>{"SetScreen(1280 x 720, 2)"}));
+}
+
+TEST_F(OptionsPanelTest, TheSceneScaleIsAppliedOnceForItsTwoRows)
+{
+    (void)Set("renderScale", 75);
+    (void)Set("sharpness", 40);
+
+    (void)Accept();
+
+    EXPECT_EQ(m_target.calls, (std::vector<std::string>{"SetSceneScale(75, 40)"}));
+}
+
+TEST_F(OptionsPanelTest, AcceptGivesTheScreenItChanged)
+{
+    (void)Set("resolution", 0);
+    (void)Set("displayMode", 1);
+
+    EXPECT_EQ(Accept().screen,
+              (ScreenChange{.before = {1920, 1080}, .after = {1280, 720}, .beforeMode = 0, .afterMode = 1}));
+}
+
+TEST_F(OptionsPanelTest, AcceptWithoutAScreenChangeGivesNone)
+{
+    (void)Set("volume", 7);
+    (void)Set("interfaceSize", 125);
+
+    EXPECT_FALSE(Accept().screen.has_value());
+}
+
+TEST_F(OptionsPanelTest, AScreenTheTargetCannotChangeNowGivesNoScreenChange)
+{
+    m_target.screenLive = false;
+    (void)Set("resolution", 0);
+
+    EXPECT_FALSE(Accept().screen.has_value());
+}
+
+TEST_F(OptionsPanelTest, AScreenTheTargetCannotChangeNowWaitsForARestart)
+{
+    m_target.screenLive = false;
+    (void)Set("displayMode", 1);
+
+    EXPECT_TRUE(Accept().restartNeeded);
+}
+
+TEST_F(OptionsPanelTest, AnInterfaceSizeTheTargetCannotChangeNowWaitsForARestart)
+{
+    m_target.screenLive = false;
+    (void)Set("interfaceSize", 125);
+
+    EXPECT_TRUE(Accept().restartNeeded);
 }
 
 TEST_F(OptionsPanelTest, TheTabActionShowsThatTab)
 {
-    const OptionsOutcome outcome = Send("tab", {static_cast<int>(OptionsTab::Sonido)});
+    (void)Send("tab", {static_cast<int>(OptionsTab::Sonido)});
 
     EXPECT_EQ(FieldOf<int>(m_model, "tab"), static_cast<int>(OptionsTab::Sonido));
-    EXPECT_TRUE(outcome.saved.empty());
 }
 
-TEST_F(OptionsPanelTest, SettingTheSameValueSavesNothing)
+TEST_F(OptionsPanelTest, AnotherTabIsNotAChange)
 {
-    const OptionsOutcome outcome = Set("volume", OptionsView{}.volume);
+    (void)Send("tab", {static_cast<int>(OptionsTab::Sonido)});
+
+    const OptionsOutcome outcome = Accept();
 
     EXPECT_TRUE(outcome.saved.empty());
     EXPECT_TRUE(m_target.calls.empty());
@@ -286,27 +456,24 @@ TEST_F(OptionsPanelTest, AnFpsLimitUnderTheLowestCapIsTheLowestCap)
 
 TEST_F(OptionsPanelTest, AnUnknownFieldIsIgnoredWithALogLine)
 {
-    const OptionsOutcome outcome = Set("brightness", 7);
+    (void)Set("brightness", 7);
 
-    EXPECT_TRUE(outcome.saved.empty());
     EXPECT_EQ(m_sink.lines.size(), 1U);
 }
 
 TEST_F(OptionsPanelTest, AValueOfTheWrongKindIsIgnoredWithALogLine)
 {
-    const OptionsOutcome outcome = Set("volume", std::string("7"));
+    (void)Set("volume", std::string("7"));
 
     EXPECT_EQ(FieldOf<int>(m_model, "volume"), OptionsView{}.volume);
-    EXPECT_TRUE(outcome.saved.empty());
     EXPECT_EQ(m_sink.lines.size(), 1U);
 }
 
 TEST_F(OptionsPanelTest, AChoiceOutOfRangeIsIgnoredWithALogLine)
 {
-    const OptionsOutcome outcome = Set("displayMode", 3);
+    (void)Set("displayMode", 3);
 
     EXPECT_EQ(FieldOf<int>(m_model, "displayMode"), 0);
-    EXPECT_TRUE(outcome.saved.empty());
     EXPECT_EQ(m_sink.lines.size(), 1U);
 }
 
@@ -362,11 +529,20 @@ TEST_F(OptionsPanelTest, ATabClosesTheOpenList)
     EXPECT_EQ(FieldOf<std::string>(m_model, "dropdown"), "");
 }
 
-TEST_F(OptionsPanelTest, ClosingThePanelClosesTheOpenList)
+TEST_F(OptionsPanelTest, AcceptClosesTheOpenList)
 {
     (void)Send("dropdown", {std::string("displayMode")});
 
-    (void)Send("close", {});
+    (void)Accept();
+
+    EXPECT_EQ(FieldOf<std::string>(m_model, "dropdown"), "");
+}
+
+TEST_F(OptionsPanelTest, CancelClosesTheOpenList)
+{
+    (void)Send("dropdown", {std::string("displayMode")});
+
+    (void)Cancel();
 
     EXPECT_EQ(FieldOf<std::string>(m_model, "dropdown"), "");
 }
@@ -414,34 +590,55 @@ TEST_F(OptionsPanelTest, ADropdownOfANumberIsIgnoredWithALogLine)
     EXPECT_EQ(m_sink.lines.size(), 1U);
 }
 
-// R30: once a change waits for the next start, the documents can say so while the panel stays open.
-TEST_F(OptionsPanelTest, AChangeThatWaitsForARestartShowsIt)
+// R30: a change the game cannot apply until the next start shows it once accepted.
+TEST_F(OptionsPanelTest, AnAcceptedChangeThatWaitsForARestartShowsIt)
 {
+    m_target.screenLive = false;
     (void)Set("resolution", 0);
 
+    (void)Accept();
+
     EXPECT_TRUE(FieldOf<bool>(m_model, "restartNeeded"));
+}
+
+TEST_F(OptionsPanelTest, AChangeNotAcceptedShowsNoRestart)
+{
+    m_target.screenLive = false;
+
+    (void)Set("resolution", 0);
+
+    EXPECT_FALSE(FieldOf<bool>(m_model, "restartNeeded"));
 }
 
 TEST_F(OptionsPanelTest, AChangeAppliedAtOnceShowsNoRestart)
 {
     (void)Set("volume", 7);
 
+    (void)Accept();
+
     EXPECT_FALSE(FieldOf<bool>(m_model, "restartNeeded"));
 }
 
-TEST_F(OptionsPanelTest, TheRestartStaysShownAfterAChangeAppliedAtOnce)
+TEST_F(OptionsPanelTest, TheRestartShowsWithAChangeAppliedAtOnce)
 {
+    m_target.screenLive = false;
     (void)Set("resolution", 0);
     (void)Set("volume", 7);
+
+    (void)Accept();
 
     EXPECT_TRUE(FieldOf<bool>(m_model, "restartNeeded"));
 }
 
 TEST_F(OptionsPanelTest, TheRestartShownReachesTheDocuments)
 {
+    m_target.screenLive = false;
     (void)Set("resolution", 0);
+    (void)m_model.TakeChanged();
 
-    EXPECT_EQ(m_model.TakeChanged(), (std::vector<std::string>{"resolution", "restartNeeded"}));
+    (void)Accept();
+
+    EXPECT_EQ(m_model.TakeChanged(), (std::vector<std::string>{"restartNeeded"}));
 }
 
 TEST_F(OptionsPanelTest, ADocumentCannotShowARestart)
@@ -449,6 +646,31 @@ TEST_F(OptionsPanelTest, ADocumentCannotShowARestart)
     (void)Set("restartNeeded", true);
 
     EXPECT_FALSE(FieldOf<bool>(m_model, "restartNeeded"));
+}
+
+// What a panel built again on a new screen size shows: the one before it showed a volume of 7 that waits for accept().
+OptionsView VolumeSevenView()
+{
+    OptionsView view = FullHdView();
+    view.volume = 7;
+    return view;
+}
+
+TEST_F(OptionsPanelTest, APanelBuiltAgainShowsWhatTheOneBeforeShowed)
+{
+    Gui::GuiModel model{std::string(OptionsModelName)};
+    const OptionsPanel panel{model, FullHdView(), VolumeSevenView(), Sizes, FullHdScreen, m_target, m_log};
+
+    EXPECT_EQ(FieldOf<int>(model, "volume"), 7);
+}
+
+TEST_F(OptionsPanelTest, APanelBuiltAgainKeepsItsChangesWaitingForAccept)
+{
+    Gui::GuiModel model{std::string(OptionsModelName)};
+    OptionsPanel panel{model, FullHdView(), VolumeSevenView(), Sizes, FullHdScreen, m_target, m_log};
+    model.Queue(Gui::GuiAction{.name = "accept", .arguments = {}});
+
+    EXPECT_EQ(panel.Step().saved, (std::vector<SettingChange>{{"Audio", "Volume", "7"}}));
 }
 
 TEST_F(OptionsPanelTest, ContractsFileListsTheModel)
@@ -695,14 +917,13 @@ INSTANTIATE_TEST_SUITE_P(OptionsPanel, LongResolutionListBadRows,
                                            BadRows{"Text", std::string("5")}, BadRows{"Bool", true}),
                          [](const ::testing::TestParamInfo<BadRows>& rows) { return rows.param.name; });
 
-// A set() of one field: what it saves, what reaches the game at once and whether it waits for a restart.
+// A set() of one field and what accept() then saves and applies.
 struct SettingRow
 {
     std::string field;
     Gui::GuiValue value;
     std::vector<SettingChange> saved;
     std::vector<std::string> calls;
-    bool restartNeeded = false;
 };
 
 void PrintTo(const SettingRow& row, std::ostream* out)
@@ -713,9 +934,9 @@ void PrintTo(const SettingRow& row, std::ostream* out)
 std::vector<SettingRow> SettingRows()
 {
     return {
-        {"resolution", 0, {{"Video", "Width", "1280"}, {"Video", "Height", "720"}}, {}, true},
-        {"displayMode", 1, {{"Video", "DisplayMode", "borderless"}}, {}, true},
-        {"interfaceSize", 125, {{"Video", "InterfaceScale", "125"}}, {}, true},
+        {"resolution", 0, {{"Video", "Width", "1280"}, {"Video", "Height", "720"}}, {"SetScreen(1280 x 720, 0)"}},
+        {"displayMode", 1, {{"Video", "DisplayMode", "borderless"}}, {"SetScreen(1920 x 1080, 1)"}},
+        {"interfaceSize", 125, {{"Video", "InterfaceScale", "125"}}, {"SetInterfaceSize(125)"}},
         {"vsync", false, {{"Video", "VSync", "off"}}, {"SetVSync(false)"}},
         {"fpsLimit", 144, {{"Video", "MaxFps", "144"}}, {"SetFpsLimit(144)"}},
         {"renderScale", 75, {{"Video", "RenderScale", "75"}}, {"SetSceneScale(75, 0)"}},
@@ -735,38 +956,51 @@ class EverySetting : public OptionsPanelTest, public ::testing::WithParamInterfa
 {
 };
 
-TEST_P(EverySetting, SavesItsConfigKeys)
-{
-    EXPECT_EQ(Set(GetParam().field, GetParam().value).saved, GetParam().saved);
-}
-
-TEST_P(EverySetting, ReachesTheGameAtOnceUnlessItWaitsForARestart)
+TEST_P(EverySetting, ReachesNothingBeforeAccept)
 {
     (void)Set(GetParam().field, GetParam().value);
+
+    EXPECT_TRUE(m_target.calls.empty());
+}
+
+TEST_P(EverySetting, SavesItsConfigKeysOnAccept)
+{
+    (void)Set(GetParam().field, GetParam().value);
+
+    EXPECT_EQ(Accept().saved, GetParam().saved);
+}
+
+TEST_P(EverySetting, ReachesTheGameOnAccept)
+{
+    (void)Set(GetParam().field, GetParam().value);
+
+    (void)Accept();
 
     EXPECT_EQ(m_target.calls, GetParam().calls);
 }
 
-TEST_P(EverySetting, AsksForARestartOnlyWhenTheGameCannotApplyIt)
+TEST_P(EverySetting, AsksForNoRestartWhenTheGameAppliesIt)
 {
-    EXPECT_EQ(Set(GetParam().field, GetParam().value).restartNeeded, GetParam().restartNeeded);
+    (void)Set(GetParam().field, GetParam().value);
+
+    EXPECT_FALSE(Accept().restartNeeded);
 }
 
 // Turned on when the audio cannot have them now (it started without them): saved, they wait for the next start.
-TEST_F(OptionsPanelTest, SoundsTheAudioStartedWithoutWaitForARestart)
+TEST_F(OptionsPanelTest, SoundsTheTargetCannotApplyWaitForARestart)
 {
-    ASSERT_FALSE(Set("sounds", false).restartNeeded);
     m_target.audioLive = false;
+    (void)Set("sounds", false);
 
-    EXPECT_TRUE(Set("sounds", true).restartNeeded);
+    EXPECT_TRUE(Accept().restartNeeded);
 }
 
-TEST_F(OptionsPanelTest, MusicTheAudioStartedWithoutWaitsForARestart)
+TEST_F(OptionsPanelTest, MusicTheTargetCannotApplyWaitsForARestart)
 {
-    ASSERT_FALSE(Set("music", false).restartNeeded);
     m_target.audioLive = false;
+    (void)Set("music", false);
 
-    EXPECT_TRUE(Set("music", true).restartNeeded);
+    EXPECT_TRUE(Accept().restartNeeded);
 }
 
 INSTANTIATE_TEST_SUITE_P(OptionsPanel, EverySetting, ::testing::ValuesIn(SettingRows()),

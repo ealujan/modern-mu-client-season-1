@@ -72,10 +72,18 @@ public:
     {
         return false;
     }
+    bool SetScreen(Platform::Resolution /*size*/, int /*displayMode*/) override
+    {
+        return false;
+    }
+    bool SetInterfaceSize(int /*percent*/) override
+    {
+        return false;
+    }
 };
 
-// A set(field, value) from a view where the field holds something else (StartView, changed by `from` where it holds the
-// value already), and what ParseConfig must read back.
+// A set(field, value), accepted, from a view where the field holds something else (StartView, changed by `from` where
+// it holds the value already), and what ParseConfig must read back.
 struct SavedSetting
 {
     std::string name;
@@ -163,6 +171,7 @@ TEST_P(EverySavedSetting, ReadsBackAsThePanelMeantIt)
     GetParam().from(start);
     GameGui::OptionsPanel panel(model, start, Sizes, FullHd, target, log);
     model.Queue({.name = "set", .arguments = {GetParam().field, GetParam().value}});
+    model.Queue({.name = "accept", .arguments = {}});
     const GameGui::OptionsOutcome outcome = panel.Step();
     ASSERT_FALSE(outcome.saved.empty());
     const Tests::TemporaryFolder folder("client-settings");
@@ -458,6 +467,21 @@ TEST_F(ClientSettingsTest, WithoutAudioWhatIsTurnedOffIsOffAtOnce)
 
     EXPECT_TRUE(settings.SetSounds(false));
     EXPECT_TRUE(settings.SetMusic(false));
+}
+
+// The window and the interface size do not change while the game runs yet: the panel saves them for the next start.
+TEST_F(ClientSettingsTest, TheScreenWaitsForTheNextStart)
+{
+    ClientSettings settings = Make(StartConfig());
+
+    EXPECT_FALSE(settings.SetScreen({1280, 720}, static_cast<int>(Platform::DisplayMode::Windowed)));
+}
+
+TEST_F(ClientSettingsTest, TheInterfaceSizeWaitsForTheNextStart)
+{
+    ClientSettings settings = Make(StartConfig());
+
+    EXPECT_FALSE(settings.SetInterfaceSize(100));
 }
 
 // The panel opened again shows the switches as they were set.

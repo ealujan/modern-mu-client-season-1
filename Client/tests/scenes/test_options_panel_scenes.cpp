@@ -92,7 +92,8 @@ struct Point
 };
 constexpr Point JuegoTab{415.0f, 123.6f};
 constexpr Point AutoAttackCheck{441.7f, 152.8f};
-constexpr Point CerrarButton{320.0f, 281.1f};
+// Cerrar, which the tests' skin makes Aceptar (Tests::AcceptingSkinFiles).
+constexpr Point AceptarButton{320.0f, 281.1f};
 constexpr Point ResolutionField{393.3f, 153.2f};
 // The second row of the resolution list, which opens under its field.
 constexpr Point SecondResolution{393.3f, 183.6f};
@@ -106,7 +107,8 @@ constexpr Point AnotherCharacterButton{300.0f, 125.0f};
 constexpr Point OptionsButton{300.0f, 155.0f};
 
 // R31: what today's dialog sent (Esc, Opciones, auto attack off, close, Esc, another character), recorded before it
-// went: no packet until another character, then this C1 F3 30 alone, in the clear.
+// went: no packet until another character, then this C1 F3 30 alone, in the clear. The panel sends the same once its
+// auto attack off is accepted.
 constexpr std::array<std::uint8_t, 28> RecordedOptionPacket{0xc1, 0x1c, 0xf3, 0x30, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
                                                             0x00, 0x00, 0x00, 0x00, 0x0a, 0x00, 0x04, 0x08, 0x04, 0x00,
                                                             0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
@@ -283,8 +285,8 @@ TEST_F(GameWithThePanel, TheOptionPacketGoesWhenTheOldDialogSentIt)
 
     Click(JuegoTab);
     Click(AutoAttackCheck);
+    Click(AceptarButton);
     ASSERT_FALSE(World().GameUi().autoAttack);
-    Click(CerrarButton);
     ASSERT_FALSE(gui.PanelOpen());
     EXPECT_TRUE(Sent().empty());
     Tap(Key::Escape);
@@ -293,6 +295,31 @@ TEST_F(GameWithThePanel, TheOptionPacketGoesWhenTheOldDialogSentIt)
     const std::vector<std::vector<std::uint8_t>> sent = Sent();
     ASSERT_EQ(sent.size(), 1u);
     EXPECT_EQ(sent[0], std::vector<std::uint8_t>(RecordedOptionPacket.begin(), RecordedOptionPacket.end()));
+}
+
+TEST_F(GameWithThePanel, AGameOptionWaitsForAceptar)
+{
+    ASSERT_NO_FATAL_FAILURE(Enter());
+    OpenThePanel();
+    ASSERT_TRUE(gui.PanelOpen());
+
+    Click(JuegoTab);
+    Click(AutoAttackCheck);
+
+    EXPECT_TRUE(World().GameUi().autoAttack);
+}
+
+TEST_F(GameWithThePanel, EscDropsAGameOption)
+{
+    ASSERT_NO_FATAL_FAILURE(Enter());
+    OpenThePanel();
+    Click(JuegoTab);
+    Click(AutoAttackCheck);
+
+    Tap(Key::Escape);
+
+    ASSERT_FALSE(gui.PanelOpen());
+    EXPECT_TRUE(World().GameUi().autoAttack);
 }
 
 // R29: the panel does not hold the game. A press it does not take reaches the world (0x7d36874).
@@ -370,9 +397,9 @@ TEST_F(GameWithThePanel, TheEscAfterTheListClosesThePanel)
     EXPECT_EQ(World().Dialogs().current, 0);
 }
 
-// R29: a resolution chosen in the panel is in the config file the game started with once the panel is closed, as the
-// config reads it.
-TEST_F(GameWithThePanel, ASavedResolutionIsInTheConfigAfterClosing)
+// R29: a resolution chosen in the panel is in the config file the game started with once the panel is accepted, as
+// the config reads it.
+TEST_F(GameWithThePanel, AnAcceptedResolutionIsInTheConfig)
 {
     const std::filesystem::path file = data.Path() / "muret-client.ini";
     ASSERT_NO_FATAL_FAILURE(Enter(SettingsSavedIn(file)));
@@ -381,7 +408,7 @@ TEST_F(GameWithThePanel, ASavedResolutionIsInTheConfigAfterClosing)
 
     Click(ResolutionField);
     Click(SecondResolution);
-    Click(CerrarButton);
+    Click(AceptarButton);
 
     ASSERT_FALSE(gui.PanelOpen());
     const auto read = Client::App::ParseConfig(FileText(file));
@@ -390,8 +417,8 @@ TEST_F(GameWithThePanel, ASavedResolutionIsInTheConfigAfterClosing)
     EXPECT_EQ(read.Value().height, 600);
 }
 
-// The game left (another character, a warp to the selection) with the panel open: what it changed is saved as it goes.
-TEST_F(GameWithThePanel, LeavingTheGameWithThePanelOpenSavesTheConfig)
+// The game left (another character, a warp to the selection) with the panel open: as Cancelar, nothing is written.
+TEST_F(GameWithThePanel, LeavingTheGameWithThePanelOpenSavesNothing)
 {
     const std::filesystem::path file = data.Path() / "muret-client.ini";
     ASSERT_NO_FATAL_FAILURE(Enter(SettingsSavedIn(file)));
@@ -402,15 +429,12 @@ TEST_F(GameWithThePanel, LeavingTheGameWithThePanelOpenSavesTheConfig)
 
     scene.reset();
 
-    const auto read = Client::App::ParseConfig(FileText(file));
-    ASSERT_TRUE(read.HasValue()) << read.Error().message;
-    EXPECT_EQ(read.Value().width, 800);
-    EXPECT_EQ(read.Value().height, 600);
+    EXPECT_FALSE(std::filesystem::exists(file));
 }
 
-// R30: a setting the game applies only when it starts again: the panel's line says so while it is open, and the log
-// once, when the panel closes.
-TEST_F(GameWithThePanel, ASettingThatWaitsForARestartIsLoggedWhenThePanelCloses)
+// R30: a setting the game applies only when it starts again (the window, for now): the log says so once, when the
+// panel is accepted.
+TEST_F(GameWithThePanel, ASettingThatWaitsForARestartIsLoggedOnAceptar)
 {
     ASSERT_NO_FATAL_FAILURE(Enter(SettingsSavedIn(data.Path() / "muret-client.ini")));
     OpenThePanel();
@@ -418,7 +442,7 @@ TEST_F(GameWithThePanel, ASettingThatWaitsForARestartIsLoggedWhenThePanelCloses)
     Click(SecondResolution);
     ASSERT_EQ(RestartLines(), 0);
 
-    Click(CerrarButton);
+    Click(AceptarButton);
 
     EXPECT_EQ(RestartLines(), 1);
 }
@@ -633,7 +657,7 @@ TEST_F(LoginWithThePanel, ThePanelSendsNothingAtLogin)
 
     ClickOnThePanel(JuegoTab);
     ClickOnThePanel(AutoAttackCheck);
-    Tap(Key::Escape);
+    ClickOnThePanel(AceptarButton);
 
     ASSERT_FALSE(gui.PanelOpen());
     EXPECT_EQ(socket.sent.size(), sent);
