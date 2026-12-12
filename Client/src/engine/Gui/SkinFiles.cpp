@@ -58,6 +58,13 @@ std::optional<std::int64_t> FolderSkinFiles::Stamp(std::string_view path) const
     return written.time_since_epoch().count();
 }
 
+bool FolderSkinFiles::HasFolder(std::string_view path) const
+{
+    const std::optional<std::filesystem::path> folder = Inside(path);
+    std::error_code error;
+    return folder.has_value() && std::filesystem::is_directory(*folder, error);
+}
+
 std::optional<std::filesystem::path> FolderSkinFiles::Inside(std::string_view path) const
 {
     const std::filesystem::path relative = std::filesystem::path(path).lexically_normal();
@@ -92,10 +99,22 @@ std::optional<std::int64_t> EmbeddedSkinFiles::Stamp(std::string_view path) cons
     return Find(path) == nullptr ? std::nullopt : std::optional<std::int64_t>(0);
 }
 
+bool EmbeddedSkinFiles::HasFolder(std::string_view path) const
+{
+    // The table has files only: a folder is the start of their paths.
+    const std::string start = std::format("{}/", path);
+    return std::ranges::any_of(m_files, [&start](const EmbeddedFile& file) { return file.path.starts_with(start); });
+}
+
 const EmbeddedFile* EmbeddedSkinFiles::Find(std::string_view path) const
 {
     const auto found = std::ranges::find(m_files, path, &EmbeddedFile::path);
     return found == m_files.end() ? nullptr : &*found;
+}
+
+bool HasSkin(const ISkinFiles& skins, std::string_view skin)
+{
+    return skins.HasFolder(std::format("skins/{}", skin));
 }
 
 std::string DocumentPath(const ISkinFiles& skins, std::string_view skin, std::string_view window)

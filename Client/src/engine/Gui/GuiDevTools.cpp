@@ -132,7 +132,8 @@ void GuiDevTools::Follow(const GuiWindowFiles& window, const std::set<std::strin
         {
             continue;
         }
-        if (!file.ends_with(StyleSheetExtension))
+        // A style sheet read again keeps season1's document; only a reopen tries the skin's again.
+        if (!file.ends_with(StyleSheetExtension) || window.fellBack)
         {
             m_log.Info("{} changed: the window reopens", file);
             Reopen(window.window);
@@ -142,8 +143,20 @@ void GuiDevTools::Follow(const GuiWindowFiles& window, const std::set<std::strin
     }
     if (style.has_value())
     {
-        m_log.Info("{} changed: the window's style is read again", *style);
-        m_host.ReloadStyle(window.window);
+        Restyle(window.window, *style);
     }
+}
+
+void GuiDevTools::Restyle(WindowId window, const std::string& style)
+{
+    const Core::Expected<void, std::string> restyled = m_host.ReloadStyle(window);
+    if (restyled.HasValue())
+    {
+        m_log.Info("{} changed: the window's style is read again", style);
+        return;
+    }
+    // As Open would: the skin's document does not load with it, and season1's opens in its place.
+    m_log.Warning("{} changed and RmlUi warns about it ({}): the window reopens", style, restyled.Error());
+    Reopen(window);
 }
 } // namespace Client::Gui

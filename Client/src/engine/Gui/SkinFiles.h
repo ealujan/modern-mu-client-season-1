@@ -26,6 +26,8 @@ public:
     [[nodiscard]] virtual std::optional<std::string> Read(std::string_view path) const = 0;
     // A number that changes when the file does (its last write, in the file clock's own ticks); none if it is missing.
     [[nodiscard]] virtual std::optional<std::int64_t> Stamp(std::string_view path) const = 0;
+    // Whether the path is a folder of them ("skins/mia"); not a file, nor one outside the root.
+    [[nodiscard]] virtual bool HasFolder(std::string_view path) const = 0;
 };
 
 // A folder on disk. An absolute path or one with ".." is outside it.
@@ -36,6 +38,7 @@ public:
 
     [[nodiscard]] std::optional<std::string> Read(std::string_view path) const override;
     [[nodiscard]] std::optional<std::int64_t> Stamp(std::string_view path) const override;
+    [[nodiscard]] bool HasFolder(std::string_view path) const override;
 
 private:
     [[nodiscard]] std::optional<std::filesystem::path> Inside(std::string_view path) const;
@@ -57,12 +60,16 @@ public:
 
     [[nodiscard]] std::optional<std::string> Read(std::string_view path) const override;
     [[nodiscard]] std::optional<std::int64_t> Stamp(std::string_view path) const override;
+    [[nodiscard]] bool HasFolder(std::string_view path) const override;
 
 private:
     [[nodiscard]] const EmbeddedFile* Find(std::string_view path) const;
 
     std::span<const EmbeddedFile> m_files;
 };
+
+// Whether "skins/<skin>" is a folder of the skin files.
+[[nodiscard]] ENGINE_API bool HasSkin(const ISkinFiles& skins, std::string_view skin);
 
 // "skins/<skin>/<window>.rml" when that skin has it, else season1's: a skin may bring only some windows.
 [[nodiscard]] ENGINE_API std::string DocumentPath(const ISkinFiles& skins, std::string_view skin,

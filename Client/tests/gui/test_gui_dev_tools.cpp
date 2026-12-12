@@ -74,6 +74,12 @@ input:checked {{ background-color: {}; }}
                        checked);
 }
 
+// The style with a color RmlUi does not know, which it warns about.
+std::string BrokenStyle()
+{
+    return Style("rojo");
+}
+
 // estado's window: a checkbox and a button bound to the model's `aceptar`, and with `added`, a yellow box.
 std::string Estado(std::string_view added = "")
 {
@@ -366,6 +372,40 @@ TEST_F(GuiDevToolsTest, ABrokenSaveOpensSeason1AndItsFixTheSkinAgain)
     EXPECT_TRUE(ColorsOf(window).contains(Added));
 }
 
+TEST_F(GuiDevToolsTest, MendingTheStyleOfAWindowOnSeason1BringsItsSkinBack)
+{
+    const std::filesystem::path mia = m_skinsRoot.Path() / "skins/mia";
+    WriteFile(mia / "estado.rml", Estado(NewBox));
+    WriteFile(mia / "comun.rcss", BrokenStyle());
+    ASSERT_NO_FATAL_FAILURE(Start("mia"));
+    const WindowId window = OpenEstado();
+    ASSERT_FALSE(ColorsOf(window).contains(Added));
+    m_tools->Poll();
+
+    Save("skins/mia/comun.rcss", Style("#ff0000"));
+    PollASecondLater();
+
+    EXPECT_TRUE(ColorsOf(window).contains(Added));
+    EXPECT_EQ(LinesWith("skins/mia/comun.rcss", "the window reopens"), 1u);
+}
+
+TEST_F(GuiDevToolsTest, AStyleSavedBrokenOpensSeason1)
+{
+    const std::filesystem::path mia = m_skinsRoot.Path() / "skins/mia";
+    WriteFile(mia / "estado.rml", Estado(NewBox));
+    WriteFile(mia / "comun.rcss", Style("#ff0000"));
+    ASSERT_NO_FATAL_FAILURE(Start("mia"));
+    const WindowId window = OpenEstado();
+    ASSERT_TRUE(ColorsOf(window).contains(Added));
+    m_tools->Poll();
+
+    Save("skins/mia/comun.rcss", BrokenStyle());
+    PollASecondLater();
+
+    EXPECT_FALSE(ColorsOf(window).contains(Added));
+    EXPECT_EQ(LinesWith("skins/mia/estado.rml", Season1Estado), 1u);
+}
+
 TEST_F(GuiDevToolsTest, F12ShowsAndHidesTheDebugger)
 {
     ASSERT_NO_FATAL_FAILURE(Start());
@@ -399,6 +439,7 @@ TEST_F(GuiDevToolsTest, TheDebuggerMovesToTheNextWindowWhenItsWindowCloses)
 
     EXPECT_GT(m_list.Commands().size(), alone);
 }
+
 TEST_F(GuiDevToolsTest, AReopenedWindowKeepsTheDebuggerItShows)
 {
     ASSERT_NO_FATAL_FAILURE(Start());

@@ -99,6 +99,16 @@ TEST_F(FolderSkinFilesTest, TheStampChangesWithTheFile)
     EXPECT_NE(m_files.Stamp("plain.rml"), before);
 }
 
+TEST_F(FolderSkinFilesTest, ASkinIsAFolderOfTheSkins)
+{
+    Write("skins/mia/estado.rml", "<rml/>");
+
+    EXPECT_TRUE(HasSkin(m_files, "mia"));
+    EXPECT_FALSE(HasSkin(m_files, "otra"));
+    EXPECT_FALSE(m_files.HasFolder("skins/mia/estado.rml"));
+    EXPECT_FALSE(m_files.HasFolder("../skins"));
+}
+
 TEST(EmbeddedSkinFilesTest, EmbeddedFilesReadLikeTheFolder)
 {
     const FolderSkinFiles folder{std::filesystem::path(MU_CLIENT_GUI_DATA_DIR)};
@@ -118,6 +128,16 @@ TEST(EmbeddedSkinFilesTest, EmbeddedFilesReadLikeTheFolder)
     EXPECT_EQ(paths,
               (std::vector<std::string>{"skins/ajena/prueba.rml", "skins/rota/prueba.rml", "skins/season1/escribe.rml",
                                         "skins/season1/lista.rml", "skins/season1/prueba.rml"}));
+}
+
+TEST(EmbeddedSkinFilesTest, ASkinIsAFolderOfTheTablesFiles)
+{
+    const EmbeddedSkinFiles embedded{Main::EmbeddedSkins()};
+
+    EXPECT_TRUE(HasSkin(embedded, "rota"));
+    EXPECT_FALSE(HasSkin(embedded, "rot"));
+    EXPECT_FALSE(HasSkin(embedded, "mia"));
+    EXPECT_FALSE(embedded.HasFolder("skins/rota/prueba.rml"));
 }
 
 TEST(EmbeddedSkinFilesTest, AFileTheTableLacksReadsNothing)

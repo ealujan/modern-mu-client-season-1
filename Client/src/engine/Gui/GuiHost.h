@@ -57,6 +57,8 @@ struct GuiWindowFiles
     WindowId window{};
     std::vector<std::string> skinFiles;
     std::vector<std::string> art;
+    // Season1's document shows where Open would try its skin's: only a reopen reads the skin's again.
+    bool fellBack = false;
 };
 
 class ENGINE_API GuiHost
@@ -100,9 +102,10 @@ public:
 
     // For the skin tools. Each open window's files, the last drawn first.
     [[nodiscard]] std::vector<GuiWindowFiles> OpenFiles() const;
-    // The window's style sheets read again; its elements and their state (checked, scrolled, focused) stay. An unknown
-    // window does nothing.
-    void ReloadStyle(WindowId window);
+    // The window's style sheets read again; its elements and their state (checked, scrolled, focused) stay. If RmlUi
+    // warns about them, the first warning is the error and the window has what RmlUi made of them: Reopen gives it what
+    // Open would. An unknown window is an error.
+    [[nodiscard]] Core::Expected<void, std::string> ReloadStyle(WindowId window);
     // The window's document read again, with its model, on its canvas and under its id; an Open's goes through its
     // skin's and season1's as Open does. If none loads, the window stays as it was and that is the error.
     [[nodiscard]] Core::Expected<void, std::string> Reopen(WindowId window);

@@ -53,6 +53,10 @@ std::optional<InterfaceHost> OpenInterfaceHost(const App::Startup& startup, cons
     InterfaceHost gui{.skins = OpenSkinFiles(), .host = nullptr, .tools = nullptr};
     std::string skin = startup.commandLine.skin.value_or(MU_SKIN);
     log.Info("the interface's windows come from the skin {}", skin);
+    if (!Gui::HasSkin(*gui.skins, skin))
+    {
+        log.Warning("the skins have no folder skins/{}: every window comes from season1", skin);
+    }
     auto host = Gui::GuiHost::Create(Gui::GuiServices{.textures = textures,
                                                       .clock = clock,
                                                       .log = log,
@@ -67,7 +71,8 @@ std::optional<InterfaceHost> OpenInterfaceHost(const App::Startup& startup, cons
         return std::nullopt;
     }
     gui.host = std::move(host).Value();
-    if (App::SkinFolderBuild)
+    // constexpr: a player's build does not even name the tools' constructor.
+    if constexpr (App::SkinFolderBuild)
     {
         gui.tools = std::make_unique<Gui::GuiDevTools>(*gui.host, *gui.skins, clock, log);
     }

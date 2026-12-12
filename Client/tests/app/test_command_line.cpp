@@ -13,6 +13,7 @@
 #include <gtest/gtest.h>
 
 #include <filesystem>
+#include <format>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -379,6 +380,19 @@ TEST(CommandLineTest, TheSkinFlagNamesTheFolder)
         EXPECT_EQ(UsageErrorLine({"--skin", "mi-piel"}),
                   "Main: --skin reads a skin's folder, and this build carries its skins inside it (MU_SKIN_FOLDER is "
                   "off)");
+    }
+}
+
+TEST(CommandLineTest, TheSkinFlagTakesAFolderNameAndNotAPath)
+{
+    if (!Client::App::SkinFolderBuild)
+    {
+        GTEST_SKIP() << "without MU_SKIN_FOLDER every --skin is a command line error (TheSkinFlagNamesTheFolder)";
+    }
+    for (const std::string_view name : {"", ".", "..", "../season1", "mia/otra", "mia\\otra", "mia/"})
+    {
+        EXPECT_EQ(UsageErrorLine({"--skin", name}),
+                  std::format(R"(Main: --skin needs a skin's folder name, without /, \ or .., not "{}")", name));
     }
 }
 

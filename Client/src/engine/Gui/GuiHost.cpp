@@ -117,6 +117,11 @@ bool IsOverElement(Rml::Context& context)
     return hover != nullptr && hover != context.GetRootElement() && hover != hover->GetOwnerDocument();
 }
 
+std::string NotOpen(WindowId window)
+{
+    return std::format("no window {} is open", static_cast<std::uint32_t>(window));
+}
+
 glm::ivec2 PixelOn(const Render::CanvasTransform& canvas, glm::vec2 pixel)
 {
     return {static_cast<int>(std::floor(pixel.x)) - canvas.offsetX,
@@ -246,6 +251,8 @@ struct GuiHost::State
     [[nodiscard]] bool StartDebugger(const Window& window, bool shown);
     void StopDebugger();
     [[nodiscard]] Window* Find(WindowId id);
+    // Season1's document stands where Open would try the skin's: the skin's did not load, or came after.
+    [[nodiscard]] bool FellBack(const Window& window) const;
     // On top first.
     [[nodiscard]] std::vector<Window*> InputOrder();
     // The window's context at `canvas`'s size and unit, laid out again.
@@ -281,6 +288,11 @@ Window* GuiHost::State::Find(WindowId id)
 {
     const auto found = std::ranges::find(windows, id, &Window::id);
     return found == windows.end() ? nullptr : &*found;
+}
+
+bool GuiHost::State::FellBack(const Window& window) const
+{
+    return window.model != nullptr && window.path != DocumentPath(skins, skin, window.name);
 }
 
 std::vector<Window*> GuiHost::State::InputOrder()
@@ -657,21 +669,31 @@ std::vector<GuiWindowFiles> GuiHost::OpenFiles() const
     {
         std::vector<std::string> art = m_state->render.SourcesOf(window->id);
         std::erase_if(art, [](const std::string& source) { return !IsDataSource(source); });
-        open.push_back(GuiWindowFiles{.window = window->id, .skinFiles = window->files, .art = std::move(art)});
+        open.push_back(GuiWindowFiles{.window = window->id,
+                                      .skinFiles = window->files,
+                                      .art = std::move(art),
+                                      .fellBack = m_state->FellBack(*window)});
     }
     return open;
 }
 
-void GuiHost::ReloadStyle(WindowId window)
+Core::Expected<void, std::string> GuiHost::ReloadStyle(WindowId window)
 {
     const Window* open = m_state->Find(window);
     if (open == nullptr)
     {
-        return;
+        return Core::Unexpected(NotOpen(window));
     }
+    m_state->system.KeepProblems();
     m_state->render.Enter(window);
     open->document->ReloadStyleSheet();
     m_state->render.Leave();
+    const std::vector<std::string> problems = m_state->system.TakeProblems();
+    if (!problems.empty())
+    {
+        return Core::Unexpected(std::format("{}: {}", open->path, problems.front()));
+    }
+    return {};
 }
 
 Core::Expected<void, std::string> GuiHost::Reopen(WindowId window)
@@ -679,7 +701,7 @@ Core::Expected<void, std::string> GuiHost::Reopen(WindowId window)
     Window* open = m_state->Find(window);
     if (open == nullptr)
     {
-        return Core::Unexpected(std::format("no window {} is open", static_cast<std::uint32_t>(window)));
+        return Core::Unexpected(NotOpen(window));
     }
     m_state->files.KeepOpened();
     auto loaded = open->model == nullptr

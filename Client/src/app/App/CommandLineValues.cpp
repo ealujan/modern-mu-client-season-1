@@ -240,21 +240,24 @@ std::optional<std::string> ReadPath(std::string_view option, const std::optional
     return std::nullopt;
 }
 
+// A folder's name, not a path: "skins/<name>" stays a folder of the skins.
+std::optional<std::string> ParseSkinName(std::string_view text)
+{
+    const bool path = text.empty() || text == "." || text.find_first_of("/\\") != std::string_view::npos ||
+                      text.find("..") != std::string_view::npos;
+    return path ? std::nullopt : std::optional<std::string>(text);
+}
+
 // --skin names a folder of the skins, which only a development build reads.
 std::optional<std::string> ReadSkin(const std::optional<std::string>& text, std::optional<std::string>& skin)
 {
-    if (!text)
-    {
-        return std::nullopt;
-    }
-    if (!Client::App::SkinFolderBuild)
+    if (text && !Client::App::SkinFolderBuild)
     {
         return std::format(
             "{} reads a skin's folder, and this build carries its skins inside it (MU_SKIN_FOLDER is off)",
             OptionNames::Skin);
     }
-    skin = *text;
-    return std::nullopt;
+    return ReadValue(OptionNames::Skin, text, ParseSkinName, R"(a skin's folder name, without /, \ or ..)", skin);
 }
 
 std::optional<ServerTexts> OptionServer(const OptionTexts& texts)
