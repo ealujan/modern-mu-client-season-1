@@ -547,4 +547,71 @@ TEST(GpuFrameQueueTest, ADepthClearAfterTheMarkStartsTheInterface)
     EXPECT_EQ(queue.SceneEnd(), std::optional<std::size_t>{1});
     EXPECT_TRUE(queue.Passes()[1].clearDepth);
 }
+
+TEST(GpuFrameQueueTest, MergesThreeInARow)
+{
+    Textures textures;
+    SpriteBatch batch;
+    batch.Begin(Screen);
+    AddQuad(batch, SlotA);
+    AddQuad(batch, SlotA);
+    AddQuad(batch, SlotA);
+    GpuFrameQueue queue;
+
+    queue.AddSprites(batch, textures.Lookup());
+
+    ASSERT_EQ(queue.DrawCount(), 1u);
+    EXPECT_EQ(queue.Passes()[0].draws[0].vertexCount, 3 * VerticesPerQuad);
+}
+
+TEST(GpuFrameQueueTest, DoesNotMergeSpritesInAnotherBlend)
+{
+    Textures textures;
+    SpriteBatch batch;
+    batch.Begin(Screen);
+    AddQuad(batch, SlotA);
+    batch.SetBlend(BlendMode::Additive);
+    AddQuad(batch, SlotA);
+    GpuFrameQueue queue;
+
+    queue.AddSprites(batch, textures.Lookup());
+
+    ASSERT_EQ(queue.DrawCount(), 2u);
+    EXPECT_NE(queue.Passes()[0].draws[0].spriteBlend, queue.Passes()[0].draws[1].spriteBlend);
+}
+
+// The range without its texture is left out, so the third quad's vertices do not follow the first's.
+TEST(GpuFrameQueueTest, DoesNotMergeAcrossASkippedRange)
+{
+    Textures textures;
+    SpriteBatch batch;
+    batch.Begin(Screen);
+    AddQuad(batch, SlotA);
+    AddQuad(batch, EmptySlot);
+    AddQuad(batch, SlotA);
+    GpuFrameQueue queue;
+
+    queue.AddSprites(batch, textures.Lookup());
+
+    ASSERT_EQ(queue.DrawCount(), 2u);
+    EXPECT_EQ(queue.Passes()[0].draws[0].firstVertex, 0u);
+    EXPECT_EQ(queue.Passes()[0].draws[1].firstVertex, 2 * VerticesPerQuad);
+}
+
+TEST(GpuFrameQueueTest, DoesNotMergeModelsWithAnotherFog)
+{
+    Textures textures;
+    ModelBatch batch;
+    batch.Begin(SomePass(), false);
+    AddTriangle(batch, SlotA);
+    batch.SetFog(ModelFog{.color = {0.5f, 0.5f, 0.5f}, .start = 10.0f, .end = 100.0f});
+    AddTriangle(batch, SlotA);
+    GpuFrameQueue queue;
+
+    queue.AddModels(batch, textures.Lookup());
+
+    ASSERT_EQ(queue.DrawCount(), 2u);
+    EXPECT_FALSE(queue.Passes()[0].draws[0].model.fog.has_value());
+    EXPECT_TRUE(queue.Passes()[0].draws[1].model.fog.has_value());
+}
 } // namespace Client::Render::Gpu

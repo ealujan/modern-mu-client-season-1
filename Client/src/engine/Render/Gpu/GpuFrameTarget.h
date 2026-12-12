@@ -11,8 +11,10 @@
 #include "Render/Frame/SceneCanvas.h"
 #include "Render/Frame/SceneText.h"
 #include "Render/Gpu/GpuFrameQueue.h"
+#include "Render/Gpu/GpuPassRecorder.h"
 #include "Render/Gpu/GpuFsr.h"
 #include "Render/Gpu/GpuPipelines.h"
+#include "Render/Gpu/GpuSceneScale.h"
 #include "Render/Gpu/GpuSkinnedMeshes.h"
 #include "Render/Gpu/GpuVertexRing.h"
 #include "Render/ModelBatch.h"
@@ -32,7 +34,6 @@
 #include <set>
 #include <span>
 #include <string>
-#include <utility>
 #include <vector>
 
 namespace Client::Render::Gpu
@@ -108,19 +109,6 @@ public:
     [[nodiscard]] const GpuSkinnedMeshes& SkinnedMeshes() const;
 
 private:
-    // The buffers a replay's draws read: the vertex arenas, and the palettes of the skinned draws.
-    struct VertexBindings
-    {
-        SDL_GPUBufferBinding sprites{};
-        SDL_GPUBufferBinding models{};
-        SDL_GPUBufferBinding palettes{};
-    };
-
-    // What a render pass has set so far, so that a draw sets only what changed.
-    struct PassState;
-    // The textures a render pass draws into, the frame's or the scene's, and how it starts.
-    struct PassTarget;
-
     // Where the render scale's mark left the frame. Open until its first replay; then Stretched when the replay drew
     // the scene at the render scale and stretched it, or Unscaled when it came before the mark (a later mark does
     // nothing, and the frame is drawn whole at the window's size).
@@ -133,7 +121,7 @@ private:
 
     GpuFrameTarget(GpuDevice& device, GpuTextureTable& textures, GpuPipelines pipelines,
                    SDL_GPUTextureFormat depthFormat, std::function<Core::PixelSize()> screen, Core::IClock& clock,
-                   Core::Log& log, std::size_t largestPaletteBytes);
+                   Core::Log& log, std::size_t largestPaletteBytes, const GpuSceneScaleOptions& scale);
 
     // Adds the batch to the queue and empties it, keeping its state.
     void FlushSprites();
@@ -159,51 +147,23 @@ private:
     // Releases the scene's textures and RCAS's too.
     void ReleaseTargets();
     [[nodiscard]] bool HasTargets() const;
-    // The scene's color and depth at the render scale of the frame's area; none at 100 %. A failure is logged and the
-    // frames are drawn whole at the window's size.
-    void MakeTheSceneTargets();
-    void FollowTheSceneBackground();
-    void ReleaseTheSceneTargets();
-    [[nodiscard]] bool HasSceneTargets() const;
-    // FSR 1's pipelines, when a scale under 100 % or a sharpness asks for them.
-    void MakeTheFsr(const GpuFsrFactory& make);
-    // RCAS's source, a color texture of the frame's area, with a sharpness and FSR; none otherwise or when making it
-    // failed, which is logged, and the scene is then not sharpened.
-    void MakeTheSharpeningTarget();
-    // Whether the scene's end changes the frame: it is drawn smaller, or sharpened.
-    [[nodiscard]] bool EndsTheScene() const;
 
     // Replays the queue into the command buffer, and submits it after a blit to the swapchain texture.
     void DrawToTheWindow();
     void Blit(SDL_GPUCommandBuffer* commands, SDL_GPUTexture* swapchain, std::uint32_t width,
               std::uint32_t height) const;
-    // The whole scene color onto the whole frame color, with a linear filter.
-    void Stretch(SDL_GPUCommandBuffer* commands) const;
-    // The scene, drawn, brought to the frame color: stretched (EASU, or Stretch without FSR) and sharpened with RCAS
-    // through RCAS's texture. At the window's size only RCAS runs, from a copy of the frame color.
-    void FinishTheScene(SDL_GPUCommandBuffer* commands);
-    void CopyTheFrameColor(SDL_GPUCommandBuffer* commands);
 
     // Records the queue into the command buffer: a copy pass with its vertices, then its render passes. A frame whose
     // area was not cleared yet gets one render pass, even with nothing queued.
     Core::Expected<void, std::string> Replay(SDL_GPUCommandBuffer* commands);
-    Core::Expected<VertexBindings, std::string> UploadVertices(SDL_GPUCommandBuffer* commands);
-    void RecordPass(SDL_GPUCommandBuffer* commands, const GpuQueuedPass& queued, const VertexBindings& vertices);
-    // The scene's passes into the scene's textures (the frame's at 100 %), FinishTheScene, and the interface's passes
-    // over it; below 100 % they start from a cleared depth (MuMain's rule).
-    void ReplayScaled(SDL_GPUCommandBuffer* commands, const VertexBindings& vertices, std::size_t sceneEnd);
+    Core::Expected<GpuVertexBindings, std::string> UploadVertices(SDL_GPUCommandBuffer* commands);
+    void RecordPass(SDL_GPUCommandBuffer* commands, const GpuQueuedPass& queued, const GpuVertexBindings& vertices);
+    // The scene's passes into the scene's textures (the frame's at 100 %), GpuSceneScale::Finish, and the interface's
+    // passes over it; below 100 % they start from a cleared depth (MuMain's rule).
+    void ReplayScaled(SDL_GPUCommandBuffer* commands, const GpuVertexBindings& vertices, std::size_t sceneEnd);
     // Each pass into `target`, the first as `target` says and the rest loading; none queued records one empty pass.
     void RecordPasses(SDL_GPUCommandBuffer* commands, std::span<const GpuQueuedPass> passes,
-                      const VertexBindings& vertices, PassTarget target);
-    // False, after logging, when the pass cannot begin.
-    bool RecordPassInto(SDL_GPUCommandBuffer* commands, const GpuQueuedPass& queued, const VertexBindings& vertices,
-                        const PassTarget& target);
-    void RecordDraw(const GpuQueuedDraw& draw, PassState& state);
-    // Binds the draw's vertices (and a skinned draw's palettes); false, binding nothing, when they are not there.
-    bool BindVertices(const GpuQueuedDraw& draw, PassState& state) const;
-    void PushDrawUniforms(const GpuQueuedDraw& draw, PassState& state) const;
-    // Null after logging, once per key, that the pipeline could not be made.
-    [[nodiscard]] SDL_GPUGraphicsPipeline* PipelineOf(const GpuQueuedDraw& draw);
+                      const GpuVertexBindings& vertices, GpuPassTarget target);
 
     // ReadBack's command buffer: the replay, which empties the queue, and the download of the `screen` rectangle into
     // `download`, rows `pitch` bytes apart; waited for.
@@ -213,18 +173,17 @@ private:
     GpuDevice& m_device;
     GpuTextureTable& m_textures;
     GpuPipelines m_pipelines;
-    // FSR 1's passes; none when nothing uses them or making them failed.
-    std::optional<GpuFsr> m_fsr;
     SDL_GPUTextureFormat m_depthFormat;
     std::function<Core::PixelSize()> m_screen;
     Core::IClock& m_clock;
     Core::Log& m_log;
-    int m_renderScale = MaxRenderScalePercent;
-    int m_sharpness = MinSharpnessPercent;
     GpuVertexRing m_spriteVertices;
     GpuVertexRing m_modelVertices;
     GpuVertexRing m_paletteRows;
     GpuSkinnedMeshes m_skinnedMeshes;
+    // After the pipelines and the meshes, which it reads.
+    GpuPassRecorder m_recorder;
+    GpuSceneScale m_scale;
     // The frames begun so far, which tell GpuSkinnedMeshes when a mesh was last drawn.
     std::uint64_t m_frame = 0;
     // Whether a flush already had to expand its skinned draws on the CPU, which is logged once.
@@ -240,22 +199,13 @@ private:
     glm::vec3 m_frameBackground{0.0f, 0.0f, 0.0f};
     // Whether a replay of this frame (a ReadBack's) cleared its color and depth already: the next replay loads them.
     bool m_cleared = false;
-    // The render scale's textures, ScaledSize(m_area, m_renderScale); null at 100 %, for a 0 × 0 area, or when making
-    // them failed.
-    Core::PixelSize m_sceneArea{};
-    SDL_GPUTexture* m_sceneColor = nullptr;
-    SDL_GPUTexture* m_sceneDepth = nullptr;
-    glm::vec3 m_sceneBackground{0.0f, 0.0f, 0.0f};
     SceneState m_sceneState = SceneState::Open;
-    // RCAS's source, of m_area: EASU's target below 100 %, a copy of m_color at 100 %.
-    SDL_GPUTexture* m_upscaled = nullptr;
     GpuFrameQueue m_queue;
     GpuTextureLookup m_spriteLookup;
     GpuTextureLookup m_modelLookup;
     GpuSkinnedMeshLookup m_meshLookup;
     std::set<std::uint16_t> m_warnedSpriteSlots;
     std::set<std::uint16_t> m_warnedModelSlots;
-    std::vector<std::pair<GpuDrawKind, ModelPipelineKey>> m_failedModelPipelines;
     SpriteBatch m_sprites;
     ModelBatch m_models;
     // m_models with its skinned draws expanded into triangles, reused from frame to frame.
