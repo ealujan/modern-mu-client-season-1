@@ -1,0 +1,300 @@
+#include "Gui/GuiHost.h"
+
+#include "Core/ILogSink.h"
+#include "Core/Log.h"
+#include "Core/PixelSize.h"
+#include "Gui/SkinFiles.h"
+#include "Input/InputState.h"
+#include "Input/Key.h"
+#include "Render/CanvasTransform.h"
+#include "Render/GuiDrawList.h"
+#include "Render/ReferenceScreen.h"
+#include "Render/ScreenLayout.h"
+#include "Render/TextureSlot.h"
+#include "support/FakeClock.h"
+#include "support/FakeTextureStore.h"
+#include "support/GoldenDir.h"
+#include "support/RecordingSink.h"
+
+#include <glm/common.hpp>
+#include <glm/ext/vector_float2.hpp>
+
+#include <gtest/gtest.h>
+
+#include <algorithm>
+#include <cstdint>
+#include <filesystem>
+#include <limits>
+#include <memory>
+#include <optional>
+#include <string_view>
+#include <utility>
+#include <vector>
+
+namespace Client::Gui
+{
+namespace
+{
+constexpr Core::PixelSize FullHd{1920, 1080};
+// A dp is a reference unit: at 1920 × 1080 the Center canvas is 1,440 × 1,080, 2.25 pixels a unit, 240 from the left.
+constexpr float FullHdUnit = 2.25f;
+constexpr float FullHdCenterLeft = 240.0f;
+// RmlUi lays boxes out on whole pixels: 50 dp at 2.25 is 112.5 pixels, drawn as 112 or 113.
+constexpr float PixelSnap = 0.5f;
+
+struct Bounds
+{
+    glm::vec2 min{std::numeric_limits<float>::max()};
+    glm::vec2 max{std::numeric_limits<float>::lowest()};
+};
+
+// Where the commands' triangles land on the screen: their vertices plus their translation.
+Bounds DrawnBounds(const Render::GuiDrawList& list)
+{
+    Bounds bounds;
+    for (const Render::GuiDrawCommand& command : list.Commands())
+    {
+        for (const Render::GuiVertex& vertex : list.Vertices(command.mesh))
+        {
+            bounds.min = glm::min(bounds.min, vertex.position + command.translation);
+            bounds.max = glm::max(bounds.max, vertex.position + command.translation);
+        }
+    }
+    return bounds;
+}
+
+void ExpectBounds(const Bounds& bounds, glm::vec2 min, glm::vec2 max, float tolerance = 0.0f)
+{
+    EXPECT_NEAR(bounds.min.x, min.x, tolerance);
+    EXPECT_NEAR(bounds.min.y, min.y, tolerance);
+    EXPECT_NEAR(bounds.max.x, max.x, tolerance);
+    EXPECT_NEAR(bounds.max.y, max.y, tolerance);
+}
+
+Render::CanvasTransform CenterOf(Core::PixelSize screen)
+{
+    return Render::ScreenLayout::For(screen).Transform(Render::Canvas::Center);
+}
+
+bool IsGuiImageSlot(std::uint16_t slot)
+{
+    return slot >= Render::FirstGuiImageTextureSlot.value &&
+           slot < Render::FirstGuiImageTextureSlot.value + Render::GuiImageTextureSlotCount;
+}
+
+class GuiHostTest : public ::testing::Test
+{
+protected:
+    void SetUp() override
+    {
+        auto host = GuiHost::Create(GuiServices{.textures = m_store,
+                                                .clock = m_clock,
+                                                .log = m_log,
+                                                .dataRoot = Tests::RepoDataDir(),
+                                                .skins = m_skins},
+                                    Render::ReferenceScreen);
+        ASSERT_TRUE(host.HasValue()) << host.Error();
+        m_host = std::move(host).Value();
+    }
+
+    // Opened, laid out and drawn once on the 640 × 480 Center canvas.
+    WindowId OpenAndDraw(std::string_view path)
+    {
+        auto window = m_host->OpenDocument(path);
+        EXPECT_TRUE(window.HasValue()) << (window.HasValue() ? "" : window.Error());
+        const WindowId id = window.HasValue() ? window.Value() : WindowId{};
+        m_host->Update();
+        m_host->Render(id, CenterOf(Render::ReferenceScreen), m_list);
+        return id;
+    }
+
+    Tests::RecordingSink m_sink;
+    Core::Log m_log{m_sink, Core::LogLevel::Debug};
+    Tests::FakeClock m_clock;
+    Tests::FakeTextureStore m_store;
+    FolderSkinFiles m_skins{std::filesystem::path(MU_CLIENT_GUI_DATA_DIR)};
+    // Before the host, so it outlives it: the host releases its meshes from it.
+    Render::GuiDrawList m_list;
+    std::unique_ptr<GuiHost> m_host;
+};
+
+TEST_F(GuiHostTest, ADocumentRendersItsBoxesIntoTheList)
+{
+    OpenAndDraw("plain.rml");
+
+    ASSERT_FALSE(m_list.Commands().empty());
+    ExpectBounds(DrawnBounds(m_list), {0.0f, 0.0f}, {100.0f, 50.0f});
+}
+
+TEST_F(GuiHostTest, AMissingDocumentIsAnErrorAndTheLogSaysWhy)
+{
+    const auto window = m_host->OpenDocument("missing.rml");
+
+    EXPECT_FALSE(window.HasValue());
+    EXPECT_FALSE(m_sink.lines.empty());
+}
+
+TEST_F(GuiHostTest, ResizeMovesTheDocumentToTheNewCanvas)
+{
+    const WindowId window = OpenAndDraw("plain.rml");
+    m_list.ClearCommands();
+
+    m_host->Resize(FullHd);
+    m_host->Update();
+    m_host->Render(window, CenterOf(FullHd), m_list);
+
+    ExpectBounds(DrawnBounds(m_list), {FullHdCenterLeft, 0.0f},
+                 {FullHdCenterLeft + 100.0f * FullHdUnit, 50.0f * FullHdUnit}, PixelSnap);
+}
+
+TEST_F(GuiHostTest, AScissorFollowsTheDocumentToTheNewCanvas)
+{
+    const WindowId window = OpenAndDraw("clip.rml");
+    m_list.ClearCommands();
+
+    m_host->Resize(FullHd);
+    m_host->Update();
+    m_host->Render(window, CenterOf(FullHd), m_list);
+
+    ASSERT_EQ(m_list.Commands().size(), 1u);
+    const std::optional<Render::GuiScissor> scissor = m_list.Commands().front().scissor;
+    ASSERT_TRUE(scissor.has_value());
+    // The frame's 100 × 40 at (20, 10) dp, on whole pixels.
+    EXPECT_NEAR(scissor->x, FullHdCenterLeft + 20.0f * FullHdUnit, 1.0f);
+    EXPECT_NEAR(scissor->y, 10.0f * FullHdUnit, 1.0f);
+    EXPECT_NEAR(scissor->width, 100.0f * FullHdUnit, 1.0f);
+    EXPECT_NEAR(scissor->height, 40.0f * FullHdUnit, 1.0f);
+}
+
+TEST_F(GuiHostTest, AClickOnTheButtonIsTaken)
+{
+    OpenAndDraw("plain.rml");
+
+    EXPECT_TRUE(m_host->MouseMove({80.0f, 25.0f}));
+    EXPECT_TRUE(m_host->MouseButton(Input::MouseButton::Left, true));
+    EXPECT_TRUE(m_host->MouseButton(Input::MouseButton::Left, false));
+}
+
+TEST_F(GuiHostTest, AClickOutsideEveryDocumentIsNotTaken)
+{
+    OpenAndDraw("plain.rml");
+
+    EXPECT_FALSE(m_host->MouseMove({300.0f, 300.0f}));
+    EXPECT_FALSE(m_host->MouseButton(Input::MouseButton::Left, true));
+    EXPECT_FALSE(m_host->MouseButton(Input::MouseButton::Left, false));
+}
+
+TEST_F(GuiHostTest, AClickOnADocumentsEmptyBodyIsNotTaken)
+{
+    OpenAndDraw("plain.rml");
+
+    // Inside the body's 200 × 100, outside its panel's 100 × 50.
+    EXPECT_FALSE(m_host->MouseMove({150.0f, 80.0f}));
+    EXPECT_FALSE(m_host->MouseButton(Input::MouseButton::Left, true));
+    EXPECT_FALSE(m_host->MouseButton(Input::MouseButton::Left, false));
+}
+
+TEST_F(GuiHostTest, TheMouseFindsTheDocumentOnItsCanvas)
+{
+    const WindowId window = OpenAndDraw("plain.rml");
+    m_host->Resize(FullHd);
+    m_host->Update();
+    m_host->Render(window, CenterOf(FullHd), m_list);
+
+    // The button's middle, (80, 25) dp, on the canvas; the same pixel is left of the canvas.
+    EXPECT_TRUE(m_host->MouseMove({FullHdCenterLeft + 80.0f * FullHdUnit, 25.0f * FullHdUnit}));
+    EXPECT_FALSE(m_host->MouseMove({80.0f, 25.0f}));
+}
+
+TEST_F(GuiHostTest, TheWheelIsTakenOnlyOverADocument)
+{
+    OpenAndDraw("plain.rml");
+
+    ASSERT_TRUE(m_host->MouseMove({50.0f, 25.0f}));
+    EXPECT_TRUE(m_host->Wheel(1.0f));
+    ASSERT_FALSE(m_host->MouseMove({300.0f, 300.0f}));
+    EXPECT_FALSE(m_host->Wheel(1.0f));
+}
+
+TEST_F(GuiHostTest, AKeyNoElementUsesIsNotTaken)
+{
+    OpenAndDraw("plain.rml");
+
+    EXPECT_FALSE(m_host->Key(Input::Key::Escape, true, Input::InputState{}));
+    EXPECT_FALSE(m_host->Key(Input::Key::Escape, false, Input::InputState{}));
+}
+
+TEST_F(GuiHostTest, AKeyAFocusedFieldUsesIsTaken)
+{
+    OpenAndDraw("field.rml");
+    ASSERT_TRUE(m_host->MouseMove({10.0f, 10.0f}));
+    ASSERT_TRUE(m_host->MouseButton(Input::MouseButton::Left, true));
+    ASSERT_TRUE(m_host->MouseButton(Input::MouseButton::Left, false));
+
+    EXPECT_TRUE(m_host->Key(Input::Key::Backspace, true, Input::InputState{}));
+}
+
+TEST_F(GuiHostTest, ArtComesFromTheDataFolder)
+{
+    OpenAndDraw("art.rml");
+
+    EXPECT_EQ(m_store.loadCalls, 1);
+    ASSERT_EQ(m_store.loaded.size(), 1u);
+    EXPECT_TRUE(IsGuiImageSlot(m_store.loaded.front()));
+    const auto textured = std::ranges::count_if(m_list.Commands(), [this](const Render::GuiDrawCommand& command)
+                                                { return command.texture == Render::TextureSlot{m_store.loaded[0]}; });
+    EXPECT_EQ(textured, 1);
+}
+
+TEST_F(GuiHostTest, ClosingAWindowReleasesItsTextures)
+{
+    const WindowId window = OpenAndDraw("art.rml");
+    ASSERT_EQ(m_store.loaded.size(), 1u);
+
+    m_host->Close(window);
+
+    EXPECT_EQ(m_store.released, m_store.loaded);
+    EXPECT_EQ(m_store.Size(), 0u);
+}
+
+TEST_F(GuiHostTest, ArtSharedWithAWindowStillOpenStaysDrawn)
+{
+    const WindowId first = OpenAndDraw("art.rml");
+    const WindowId second = OpenAndDraw("art.rml");
+
+    m_host->Close(first);
+    m_list.ClearCommands();
+    m_host->Update();
+    m_host->Render(second, CenterOf(Render::ReferenceScreen), m_list);
+
+    ASSERT_EQ(m_list.Commands().size(), 1u);
+    const std::optional<Render::TextureSlot> texture = m_list.Commands().front().texture;
+    ASSERT_TRUE(texture.has_value());
+    EXPECT_TRUE(m_store.Find(*texture).has_value());
+}
+
+TEST_F(GuiHostTest, ClosingAWindowReleasesItsMeshes)
+{
+    const WindowId window = OpenAndDraw("plain.rml");
+    const std::vector<Render::GuiDrawCommand> drawn(m_list.Commands().begin(), m_list.Commands().end());
+    ASSERT_FALSE(drawn.empty());
+
+    m_host->Close(window);
+
+    for (const Render::GuiDrawCommand& command : drawn)
+    {
+        EXPECT_TRUE(m_list.Vertices(command.mesh).empty());
+    }
+}
+
+TEST_F(GuiHostTest, ASecondHostIsRefused)
+{
+    const auto second = GuiHost::Create(
+        GuiServices{
+            .textures = m_store, .clock = m_clock, .log = m_log, .dataRoot = Tests::RepoDataDir(), .skins = m_skins},
+        Render::ReferenceScreen);
+
+    EXPECT_FALSE(second.HasValue());
+}
+} // namespace
+} // namespace Client::Gui

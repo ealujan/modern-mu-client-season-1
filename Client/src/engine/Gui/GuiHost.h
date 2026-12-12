@@ -1,0 +1,85 @@
+#pragma once
+
+#include "Core/Expected.h"
+#include "Core/IClock.h"
+#include "Core/Log.h"
+#include "Core/PixelSize.h"
+#include "EngineApi.h"
+#include "Gui/SkinFiles.h"
+#include "Input/InputState.h"
+#include "Input/Key.h"
+#include "Render/CanvasTransform.h"
+#include "Render/GuiDrawList.h"
+#include "Render/ITextureStore.h"
+
+#include <glm/ext/vector_float2.hpp>
+
+#include <cstdint>
+#include <filesystem>
+#include <memory>
+#include <string>
+#include <string_view>
+
+// RmlUi's host (ADR 0036): one RmlUi context per open window, each drawn into a Render::GuiDrawList at its window's
+// point of the frame, on the canvas it is given. Documents are written in dp, one dp a reference unit of that canvas.
+// Input goes to the windows from the last drawn down; one that takes it stops it, and what none takes (a document's
+// empty body, or no document) is the game's.
+namespace Client::Gui
+{
+struct GuiServices
+{
+    Render::ITextureStore& textures;
+    Core::IClock& clock;
+    Core::Log& log;
+    // The game's Data folder: a document's "Data/Interface/x.jpg" is its Interface\x.OZJ.
+    std::filesystem::path dataRoot;
+    const ISkinFiles& skins;
+    std::string skin = "season1";
+};
+
+enum class WindowId : std::uint32_t
+{
+};
+
+class ENGINE_API GuiHost
+{
+public:
+    // RmlUi keeps one state per process: a second host while one is alive is an error. The services outlive the host.
+    [[nodiscard]] static Core::Expected<std::unique_ptr<GuiHost>, std::string> Create(GuiServices services,
+                                                                                      Core::PixelSize screen);
+    ~GuiHost();
+    GuiHost(const GuiHost&) = delete;
+    GuiHost& operator=(const GuiHost&) = delete;
+    GuiHost(GuiHost&&) = delete;
+    GuiHost& operator=(GuiHost&&) = delete;
+
+    // A document by its path in the skin files, with no model (tests and the debugger's own). It opens on top, on the
+    // screen's Stretch canvas until its first Render.
+    [[nodiscard]] Core::Expected<WindowId, std::string> OpenDocument(std::string_view path);
+    // Releases the window's meshes and the textures it loaded. An unknown window does nothing.
+    void Close(WindowId window);
+    // Lays every window out again on its canvas at the new size, so input before the next Render finds it there.
+    void Resize(Core::PixelSize screen);
+    // Once a frame, before the windows are drawn: events, animations and layout.
+    void Update();
+    // Writes the window's commands into `list`, in screen pixels: lays it out again first if `canvas` changed. `list`
+    // must outlive the host, which releases the window's meshes from it. An unknown window draws nothing.
+    void Render(WindowId window, const Render::CanvasTransform& canvas, Render::GuiDrawList& list);
+
+    // In screen pixels, y from the top. Each returns true when a document took it: the mouse is over one of its
+    // elements other than the body, or an element consumed the key.
+    [[nodiscard]] bool MouseMove(glm::vec2 pixel);
+    [[nodiscard]] bool MouseButton(Input::MouseButton button, bool down);
+    // Notches, positive forward (Input::InputEvent::wheel).
+    [[nodiscard]] bool Wheel(float delta);
+    // Shift, Ctrl and Alt come from `input`; they also go with the mouse's next events.
+    [[nodiscard]] bool Key(Input::Key key, bool down, const Input::InputState& input);
+
+private:
+    struct State;
+
+    explicit GuiHost(std::unique_ptr<State> state);
+
+    std::unique_ptr<State> m_state;
+};
+} // namespace Client::Gui
