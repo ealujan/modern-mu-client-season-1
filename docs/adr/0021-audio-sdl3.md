@@ -1,6 +1,7 @@
 # 0021. Audio del cliente con SDL3_mixer
 
-**Estado** · Propuesto para CL10 (2026-11-18).
+**Estado** · Propuesto para CL10 (2026-11-18). La librería (SDL3_mixer) la reemplaza el [ADR 0037](0037-audio-miniaudio.md)
+(2026-12-12): miniaudio sobre el dispositivo de SDL. Los pedidos, el catálogo y las reservas siguen como acá.
 
 ## Contexto
 
