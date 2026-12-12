@@ -48,9 +48,10 @@ public:
         events.push_back(std::format("sound:{:#x}", id));
     }
     void StopSound(std::int32_t, bool) override {}
-    void Play(std::string_view path) override
+    void Play(std::string_view path, Client::Audio::MusicRepeat repeat) override
     {
         events.push_back(std::format("play:{}", path));
+        repeats.push_back(repeat);
         if (progressOfANewTrack.has_value())
             progress = *progressOfANewTrack;
     }
@@ -71,6 +72,7 @@ public:
     }
 
     std::vector<std::string> events{};
+    std::vector<Client::Audio::MusicRepeat> repeats{};
     int progress = 0;
     std::optional<int> progressOfANewTrack{};
 };
@@ -122,6 +124,17 @@ TEST(CrywolfMusicTest, EachStagePlaysItsTrackAndStopsThePreviousStages)
         frame.playback.events,
         (std::vector<std::string>{"play:Music\\crywolf1st.mp3", "stop", "play:Music\\crywolf_before-01.ogg", "stop",
                                   "play:Music\\crywolf_ready-02.ogg", "stop", "play:Music\\crywolf_back-03.ogg"}));
+}
+
+// Each stage waits for its track's end (ReachedTheEnd): a repeated track would never reach it.
+TEST(CrywolfMusicTest, CrywolfTracksPlayOnce)
+{
+    Frame frame;
+
+    for (const std::uint8_t stage : Stages{0, 2, 3, 4})
+        frame.StepAt(stage);
+
+    EXPECT_EQ(frame.playback.repeats, std::vector<Client::Audio::MusicRepeat>(4, Client::Audio::MusicRepeat::Once));
 }
 
 TEST(CrywolfMusicTest, AStageWithoutATrackOfItsOwnPlaysTheMaps)

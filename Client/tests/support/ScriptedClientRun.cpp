@@ -1,6 +1,7 @@
 #include "support/ScriptedClientRun.h"
 
 #include "App/GameClient.h"
+#include "Audio/IMusicStream.h"
 #include "Core/Expected.h"
 #include "Core/IClock.h"
 #include "Core/LocalTime.h"
@@ -224,7 +225,8 @@ void RecordingPlayback::StopSound(std::int32_t id, bool rewind)
     Note("stop-sound", std::format("{:#04x}{}", id, rewind ? " rewind" : ""));
 }
 
-void RecordingPlayback::Play(std::string_view relativePath)
+// The goldens keep the original's requests; whether MuRet repeats the track (ADR 0037) is not one of them.
+void RecordingPlayback::Play(std::string_view relativePath, Audio::MusicRepeat /*repeat*/)
 {
     Note("play-music", relativePath);
 }

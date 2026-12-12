@@ -1,3 +1,4 @@
+#include "Audio/IMusicStream.h"
 #include "Audio/MusicPlayer.h"
 #include "support/RecordingMusicStream.h"
 
@@ -32,6 +33,18 @@ TEST(MusicPlayerTest, PlaysTrackOnlyWhenItChangesAndStopsOnlyExactCurrentTrack)
     player.music.Stop("Music\\Noria.mp3");
     EXPECT_EQ(player.stream.stops, 1);
     EXPECT_TRUE(player.music.Current().empty());
+}
+
+TEST(MusicPlayerTest, PlayRepeatsTheTrackAndPlayOnceDoesNot)
+{
+    Attached player;
+
+    player.music.Play("Music\\Noria.mp3");
+    player.music.PlayOnce("Music\\crywolf_ready-02.ogg");
+    player.music.PlayOnce("Music\\crywolf_ready-02.ogg");
+
+    EXPECT_EQ(player.stream.played, (std::vector<std::string>{"Music\\Noria.mp3", "Music\\crywolf_ready-02.ogg"}));
+    EXPECT_EQ(player.stream.repeats, (std::vector<MusicRepeat>{MusicRepeat::Forever, MusicRepeat::Once}));
 }
 
 TEST(MusicPlayerTest, DisabledPlaysAndStopsNothing)
