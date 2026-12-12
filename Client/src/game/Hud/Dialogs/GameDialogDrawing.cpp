@@ -568,13 +568,6 @@ void Quad(Frame& frame, std::uint16_t slot, float x, float y, float width, float
     Ui::WindowDrawing::Quad(frame.context.sprites, slot, x, y, width, height, du, dv);
 }
 
-// 0x459ec0
-void WhiteWithTexture(Frame& frame)
-{
-    frame.context.sprites.SetColor(White);
-    frame.context.sprites.EnableTexture();
-}
-
 Core::Expected<std::string_view, std::string> TextOf(const Frame& frame, std::size_t index)
 {
     const std::optional<std::string_view> text = Ui::TextAt(frame.context.texts, index);
