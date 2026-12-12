@@ -30,7 +30,7 @@ public:
     TextureTable& operator=(TextureTable&&) = delete;
     ~TextureTable() override = default;
 
-    // A slot of TextureSlotCount (6123) or more, or a texture GlTexture does not upload (also if GL rejects it), stops
+    // A slot of TextureSlotCount (7403) or more, or a texture GlTexture does not upload (also if GL rejects it), stops
     // with an error naming the slot in hex, like the research. The failed slot keeps what it had; the earlier ones in
     // `textures` stay uploaded, because each scene uploads its whole set.
     [[nodiscard]] Core::Expected<void, std::string>

@@ -1,0 +1,96 @@
+#include "Render/GuiDrawList.h"
+
+#include "Render/TextureSlot.h"
+
+#include <glm/ext/vector_float2.hpp>
+
+#include <gtest/gtest.h>
+
+#include <optional>
+#include <vector>
+
+// The data the GUI host writes and the backends draw: meshes that live until released, commands until the next flush.
+namespace
+{
+using Client::Render::FirstGuiImageTextureSlot;
+using Client::Render::FirstGuildUnionMarkTextureSlot;
+using Client::Render::FirstGuiTextTextureSlot;
+using Client::Render::GuiDrawCommand;
+using Client::Render::GuiDrawList;
+using Client::Render::GuiImageTextureSlotCount;
+using Client::Render::GuildUnionMarkTextureSlotCount;
+using Client::Render::GuiScissor;
+using Client::Render::GuiTextTextureSlotCount;
+using Client::Render::GuiVertex;
+using Client::Render::TextureSlot;
+using Client::Render::TextureSlotCount;
+
+std::vector<GuiVertex> Triangle()
+{
+    return {{{0.0f, 0.0f}, 0xff0000ffu, {0.0f, 0.0f}},
+            {{1.0f, 0.0f}, 0x00ff00ffu, {1.0f, 0.0f}},
+            {{0.0f, 1.0f}, 0x0000ffffu, {0.0f, 1.0f}}};
+}
+
+TEST(GuiDrawList, AMeshKeepsItsVerticesUntilReleased)
+{
+    GuiDrawList list;
+    const auto mesh = list.AddMesh(Triangle(), {0, 1, 2});
+
+    ASSERT_EQ(list.Vertices(mesh).size(), 3u);
+    EXPECT_EQ(list.Vertices(mesh)[1].premultipliedRgba, 0x00ff00ffu);
+    EXPECT_EQ(list.Vertices(mesh)[2].uv, (glm::vec2{0.0f, 1.0f}));
+    ASSERT_EQ(list.Indices(mesh).size(), 3u);
+    EXPECT_EQ(list.Indices(mesh)[2], 2u);
+
+    list.ClearCommands();
+    EXPECT_EQ(list.Vertices(mesh).size(), 3u);
+
+    list.ReleaseMesh(mesh);
+    EXPECT_TRUE(list.Vertices(mesh).empty());
+    EXPECT_TRUE(list.Indices(mesh).empty());
+}
+
+TEST(GuiDrawList, IdsOfReleasedMeshesAreNotReused)
+{
+    GuiDrawList list;
+    const auto a = list.AddMesh(Triangle(), {0, 1, 2});
+    list.ReleaseMesh(a);
+    const auto b = list.AddMesh(Triangle(), {0, 1, 2});
+
+    EXPECT_NE(b, a);
+    EXPECT_TRUE(list.Vertices(a).empty());
+    EXPECT_EQ(list.Vertices(b).size(), 3u);
+}
+
+TEST(GuiDrawList, CommandsKeepTheirOrderUntilCleared)
+{
+    GuiDrawList list;
+    const auto a = list.AddMesh(Triangle(), {0, 1, 2});
+    const auto b = list.AddMesh(Triangle(), {0, 1, 2});
+    list.Draw({.mesh = b, .translation = {5.0f, 6.0f}, .texture = TextureSlot{7}, .scissor = std::nullopt});
+    list.Draw({.mesh = a, .translation = {}, .texture = std::nullopt, .scissor = GuiScissor{1, 2, 3, 4}});
+
+    ASSERT_EQ(list.Commands().size(), 2u);
+    EXPECT_EQ(list.Commands()[0].mesh, b);
+    EXPECT_EQ(list.Commands()[0].translation, (glm::vec2{5.0f, 6.0f}));
+    const std::optional<TextureSlot> expectedTexture = TextureSlot{7};
+    EXPECT_EQ(list.Commands()[0].texture, expectedTexture);
+    EXPECT_FALSE(list.Commands()[0].scissor.has_value());
+    EXPECT_EQ(list.Commands()[1].mesh, a);
+    EXPECT_FALSE(list.Commands()[1].texture.has_value());
+    const std::optional<GuiScissor> expectedScissor = GuiScissor{1, 2, 3, 4};
+    EXPECT_EQ(list.Commands()[1].scissor, expectedScissor);
+
+    list.ClearCommands();
+    EXPECT_TRUE(list.Commands().empty());
+}
+
+TEST(GuiDrawList, TheGuiSlotsFollowTheAllianceMarks)
+{
+    EXPECT_EQ(FirstGuiImageTextureSlot.value, FirstGuildUnionMarkTextureSlot.value + GuildUnionMarkTextureSlotCount);
+    EXPECT_EQ(FirstGuiTextTextureSlot.value, FirstGuiImageTextureSlot.value + GuiImageTextureSlotCount);
+    EXPECT_EQ(GuiImageTextureSlotCount + GuiTextTextureSlotCount, 1280u);
+    EXPECT_EQ(TextureSlotCount, FirstGuiTextTextureSlot.value + GuiTextTextureSlotCount);
+}
+} // namespace

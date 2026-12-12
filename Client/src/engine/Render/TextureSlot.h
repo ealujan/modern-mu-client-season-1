@@ -48,7 +48,17 @@ inline constexpr TextureSlot FirstGuildSwatchTextureSlot{
 inline constexpr std::size_t GuildUnionMarkTextureSlotCount = 6;
 inline constexpr TextureSlot FirstGuildUnionMarkTextureSlot{static_cast<std::uint16_t>(
     OriginalTextureSlotCount + TextTextureSlotCount + GuildMarkTextureSlotCount + GuildSwatchTextureSlotCount)};
-inline constexpr std::size_t TextureSlotCount = OriginalTextureSlotCount + TextTextureSlotCount +
-                                                GuildMarkTextureSlotCount + GuildSwatchTextureSlotCount +
-                                                GuildUnionMarkTextureSlotCount;
+// The GUI's (engine/Gui), after the alliance marks: the images of the skins' documents, then the pages of mu-text's
+// cache, each in its own slot like the other ranges.
+inline constexpr std::size_t GuiImageTextureSlotCount = 1024;
+inline constexpr TextureSlot FirstGuiImageTextureSlot{
+    static_cast<std::uint16_t>(OriginalTextureSlotCount + TextTextureSlotCount + GuildMarkTextureSlotCount +
+                               GuildSwatchTextureSlotCount + GuildUnionMarkTextureSlotCount)};
+inline constexpr std::size_t GuiTextTextureSlotCount = 256;
+inline constexpr TextureSlot FirstGuiTextTextureSlot{
+    static_cast<std::uint16_t>(FirstGuiImageTextureSlot.value + GuiImageTextureSlotCount)};
+inline constexpr std::size_t TextureSlotCount =
+    OriginalTextureSlotCount + TextTextureSlotCount + GuildMarkTextureSlotCount + GuildSwatchTextureSlotCount +
+    GuildUnionMarkTextureSlotCount + GuiImageTextureSlotCount + GuiTextTextureSlotCount;
+static_assert(TextureSlotCount < UnboundModelTextureSlot.value, "a slot number fits a TextureSlot");
 } // namespace Client::Render

@@ -18,6 +18,7 @@
 #include "Render/Gpu/GpuSceneScale.h"
 #include "Render/Gpu/GpuSkinnedMeshes.h"
 #include "Render/Gpu/GpuVertexRing.h"
+#include "Render/GuiDrawList.h"
 #include "Render/ModelBatch.h"
 #include "Render/RenderScale.h"
 #include "Render/SpriteBatch.h"
@@ -131,6 +132,8 @@ private:
     void FlushSprites();
     // Adds the 3D pass batch to the queue and empties it, keeping the same pass.
     void FlushModels();
+    // Clears the GUI commands; the backends that draw them come later.
+    void FlushGui();
     // m_models itself, or its expansion if it holds skinned draws that PrepareSkinning cannot put on the GPU.
     [[nodiscard]] const ModelBatch& ModelsToDraw();
     // m_models' skinned pipelines, room for its palettes after the frame's, and its skinned meshes on the GPU.
@@ -214,6 +217,7 @@ private:
     std::set<std::uint16_t> m_warnedModelSlots;
     SpriteBatch m_sprites;
     ModelBatch m_models;
+    GuiDrawList m_gui;
     // m_models with its skinned draws expanded into triangles, reused from frame to frame.
     ModelBatch m_expandedModels;
     // After the batch, which its drawer holds.
