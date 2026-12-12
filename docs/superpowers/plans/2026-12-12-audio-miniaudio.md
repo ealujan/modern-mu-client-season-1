@@ -62,12 +62,11 @@ cliente" (2026-12-12); the requests and reservations it keeps are [ADR 0021](../
 ### Task 1: miniaudio behind the same contracts
 
 **Files:**
-- Create: `cmake/ports/miniaudio/vcpkg.json`, `cmake/ports/miniaudio/portfile.cmake` (upstream's 0.11.26 port, plus
-  `extras/nodes/ma_reverb_node/{ma_reverb_node.h,ma_reverb_node.c,verblib.h}` into `include/miniaudio/extras/`)
+- Create: `cmake/ports/miniaudio/vcpkg.json`, `cmake/ports/miniaudio/portfile.cmake` (vcpkg's own 0.11.26 port)
 - Create: `Client/src/engine/Audio/Miniaudio/MiniaudioAudio.h`, `MiniaudioAudio.cpp`, `MiniaudioImplementation.cpp`
 - Delete: `Client/src/engine/Audio/Sdl/SdlAudio.h`, `SdlAudio.cpp`
-- Modify: `vcpkg.json` (drop `sdl3-mixer` and its override; add `miniaudio` and `stb`; SDL3's Linux features add
-  `pipewire` and `pulseaudio`), `CMakePresets.json` (`VCPKG_OVERLAY_PORTS` = `${sourceDir}/cmake/ports`),
+- Modify: `vcpkg.json` (drop `sdl3-mixer` and its override; add `miniaudio` and `stb`; its `vcpkg-configuration`
+  names the overlay, `overlay-ports` = `./cmake/ports`; SDL3 keeps its features, ADR 0037 point 5),
   `Client/CMakeLists.txt` (no SDL3_mixer; `Audio` globs `Audio/Miniaudio/`; `MiniaudioImplementation.cpp` without the
   precompiled header and without warnings), `Client/modules.tsv` and `Client/README.md` (the `engine/Audio/Miniaudio`
   row), `docs/CODING_RULES.md` (§ The engine's libraries), `.github/workflows/ci.yml` (the "Who owns each outside
@@ -85,7 +84,8 @@ cliente" (2026-12-12); the requests and reservations it keeps are [ADR 0021](../
   is not empty); `ABrokenTrackLeavesTheNextOnePlaying` (`Music/broken.mp3` holds 64 bytes of garbage: `Play` of it,
   then of a 1 s WAV track, is audible); `ReleasingWorldSoundsWhilePlayingKeepsTheRest` (a looped world sound and a
   looped startup sound play; `ReleaseWorldSounds` mid-capture; the capture's tail is audible);
-  `PlaysFromANonAsciiFolder` (the root has a folder named `Luján`).
+  `PlaysFromANonAsciiFolder` (the root has a folder named `Luján`); and `AnOggTrackKnowsItsLength` (the repo's
+  `Music/crywolf_before-01.ogg`, 74 s: 1,500 ms in, `ProgressPercent` is 1).
 - [ ] **Step 2: Run it:** it fails to compile (`MiniaudioAudio` does not exist). Write `MiniaudioAudio`:
   - Engine: `ma_engine_config` with `noDevice = MA_TRUE`, 2 channels, the device's rate from `SDL_GetAudioDeviceFormat
     (SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK)` (48,000 if it gives none). Device: `SDL_OpenAudioDeviceStream` with
@@ -97,7 +97,8 @@ cliente" (2026-12-12); the requests and reservations it keeps are [ADR 0021](../
     changes its loop, a stopped one restarts from 0; `StopSound(rewind)` stops and seeks to 0, otherwise pauses.
     A reservation keeps its ID when the file fails, as today.
   - Music: `MA_SOUND_FLAG_STREAM | MA_SOUND_FLAG_NO_SPATIALIZATION`, played once; `ProgressPercent` is the truncated
-    cursor over the length in whole seconds, 0 when it is not playing.
+    cursor over the length in whole seconds, 0 when it is not playing. A streamed Ogg Vorbis does not know its length
+    (stb_vorbis reads it through callbacks), so `Play` finds it with an `ma_decoder` of its own on the file.
   - Files: `Data::ResolveDataPath` as today; on Windows the `_w` loaders with `path.c_str()`.
 - [ ] **Step 3: Build the kit and run** `MiniaudioAudioTest.*` and the game's audio tests
   (`MusicPlayer|MapMusic|SoundCatalog|SoundRequests|Crywolf`): all pass.
@@ -192,7 +193,9 @@ cliente" (2026-12-12); the requests and reservations it keeps are [ADR 0021](../
 **Files:**
 - Create: `Client/src/game/Sound/MapEnvironment.{h,cpp}`; test `test_map_environment.cpp`
 - Modify: `Client/src/engine/Audio/Playback.h` (`SetEnvironment`), `MiniaudioAudio.cpp` and
-  `MiniaudioImplementation.cpp` (the reverb node), `Client/src/game/Session/MapLoad.cpp` (sets it with the map)
+  `MiniaudioImplementation.cpp` (the reverb node), `cmake/ports/miniaudio/portfile.cmake` (installs
+  `extras/nodes/ma_reverb_node/` into `include/extras/nodes/ma_reverb_node/`, where its `../../../miniaudio.h` still
+  finds the header), `Client/src/game/Session/MapLoad.cpp` (sets it with the map)
 
 **Interfaces:**
 - Produces: `enum class Environment : std::uint8_t { Open, Cave, Underwater };` `IPlayback::SetEnvironment

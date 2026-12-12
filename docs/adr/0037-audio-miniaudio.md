@@ -30,13 +30,14 @@ stb_vorbis instead of SDL3_mixer. The work is [the plan](../superpowers/plans/20
 1. **miniaudio mixes, SDL plays.** The engine is `ma_engine` created without a device of its own (`noDevice`). SDL
    opens the default playback device with `SDL_OpenAudioDeviceStream` (32-bit float, stereo, the device's rate), and
    the stream's callback fills what the device asks for with `ma_engine_read_pcm_frames`. SDL keeps choosing the driver
-   (WASAPI on Windows; PipeWire, PulseAudio or ALSA on Linux), moves to a new default device by itself (headphones
-   plugged in), and its `disk` driver still records what the tests hear. miniaudio 0.11 has no PipeWire backend of
-   its own, which is one reason not to let it open the device as MuMain does.
-2. **The version: miniaudio 0.11.26**, through an overlay port in `cmake/ports/miniaudio/`: vcpkg's builtin baseline
-   has 0.11.25, and 0.11.26 (2026-10-31) fixes the resource manager's crashes and races after a failed load, the bug
-   MuMain patches. The overlay installs `miniaudio.h` and, for the ambience task, the reverb node of its `extras`.
-   Vorbis comes from stb_vorbis (vcpkg's `stb`). One translation unit, `MiniaudioImplementation.cpp`, compiles both.
+   (WASAPI on Windows, the drivers its build has on Linux), moves to a new default device by itself (headphones plugged
+   in), and its `disk` driver still records what the tests hear. miniaudio 0.11 has no PipeWire backend of its own,
+   which is one reason not to let it open the device as MuMain does.
+2. **The version: miniaudio 0.11.26**, through an overlay port in `cmake/ports/miniaudio/` (named by the manifest's
+   own `vcpkg-configuration`): vcpkg's builtin baseline has 0.11.25, and 0.11.26 (2026-10-31) fixes the resource
+   manager's crashes and races after a failed load, the bug MuMain patches. The overlay installs `miniaudio.h`; the
+   ambience task adds the reverb node of its `extras`. Vorbis comes from stb_vorbis (vcpkg's `stb`). One translation
+   unit, `MiniaudioImplementation.cpp`, compiles both.
 3. **The same contracts.** `Audio::IPlayback` and `Audio::IMusicStream` stay the seam: the swap changes no file of the
    game. The later tasks add to them (a facing for the listener, volume groups, a repeat flag for music, an
    environment), each with its game side in the same task.
@@ -44,8 +45,10 @@ stb_vorbis instead of SDL3_mixer. The work is [the plan](../superpowers/plans/20
    server controls. Several voices per sound, positional effects, volume groups, music fades and repeats, and
    environments are modern choices, not fidelity fixes; the research's evidence for the original stays the reference of
    the tests that pin requests, reservations and the catalog.
-5. **SDL3 on Linux gets its `pipewire` and `pulseaudio` features** (vcpkg's defaults, which the manifest had turned
-   off by asking only for `alsa`).
+5. **Linux keeps SDL's ALSA driver for now.** vcpkg's SDL3 port at the manifest's baseline (3.4.18) turns PipeWire and
+   PulseAudio off and has no feature to turn them on. Its 3.4.22 port has `pipewire` and `pulseaudio` features, which
+   build both libraries from source; they come with the baseline update that brings that port, as a change of their
+   own. Meanwhile nothing is silent: PipeWire and PulseAudio play ALSA clients through their ALSA plugins.
 
 ## Consequences
 
