@@ -114,7 +114,13 @@ mu-img, mu-text, mu-rect, div, input {
     width: 110dp;
     decorator: ninepatch(field, field-inner, 3.3333dp);
 }
+/*
+ * The resolutions run down from the field, at most resolutionsShown rows (9), so that the list ends above the frame's
+ * bottom border, at texel 256; the wheel moves the rest in, and a gold bar at the right shows where they lie.
+ */
 #lista-resolucion { top: 76.6667dp; }
+.riel, .barra { left: 104.1667dp; width: 1.6667dp; }
+.riel { top: 2.5dp; }
 #lista-modo { top: 99.1667dp; height: 45dp; }
 #lista-sincronia { top: 144.1667dp; height: 31.6667dp; }
 /* The last row's list opens upward, inside the panel. */

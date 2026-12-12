@@ -87,6 +87,8 @@ constexpr float PixelTolerance = 0.5f;
 constexpr glm::vec2 ResolutionField{268.0f, 82.5f};
 constexpr float FirstChoiceY = 103.0f;
 constexpr float ChoiceHeight = 16.0f;
+// The resolution list shows this many rows, the rest scroll.
+constexpr int ListRows = 9;
 constexpr glm::vec2 SoundsCheck{326.0f, 109.0f};
 constexpr glm::vec2 SonidoTab{218.0f, 47.0f};
 constexpr glm::vec2 CerrarButton{180.0f, 236.0f};
@@ -240,7 +242,7 @@ bool IsProblem(Core::LogLevel level)
 class Season1Options : public ::testing::Test
 {
 protected:
-    void Open(const OptionsView& view)
+    void Open(const OptionsView& view, std::span<const Platform::Resolution> sizes = Sizes)
     {
         auto host = Gui::GuiHost::Create(Gui::GuiServices{.textures = m_store,
                                                           .clock = m_clock,
@@ -251,7 +253,7 @@ protected:
                                          FullHd);
         ASSERT_TRUE(host.HasValue()) << host.Error();
         m_host = std::move(host).Value();
-        m_panel.emplace(m_model, view, Sizes, FullHd, m_target, m_log);
+        m_panel.emplace(m_model, view, sizes, FullHd, m_target, m_log);
         const auto window = m_host->Open(OptionsWindow, m_model);
         ASSERT_TRUE(window.HasValue()) << window.Error();
         m_window = window.Value();
@@ -272,6 +274,16 @@ protected:
         static_cast<void>(m_host->MouseButton(Input::MouseButton::Left, true));
         static_cast<void>(m_host->MouseButton(Input::MouseButton::Left, false));
         return m_panel->Step();
+    }
+
+    // Wheel notches toward the player over a texel of the panel, the panel's step, and the document drawn again.
+    void WheelDown(glm::vec2 texel, int notches)
+    {
+        static_cast<void>(m_host->MouseMove(PixelOf(texel)));
+        for (int notch = 0; notch < notches; ++notch)
+            static_cast<void>(m_host->Wheel(-1.0f));
+        (void)m_panel->Step();
+        Draw();
     }
 
     // A press at one texel, a move to another and the release there, then the panel's step.
@@ -504,6 +516,58 @@ TEST_F(Season1Options, AClickOnAChoiceSetsItsField)
     EXPECT_EQ(FieldOf<std::string>(m_model, "dropdown"), "");
 }
 
+// More sizes than the list has rows, as a monitor's modes add to the common ones.
+std::vector<Platform::Resolution> ManySizes()
+{
+    constexpr int Count = 20;
+    std::vector<Platform::Resolution> sizes;
+    for (int size = 0; size < Count; ++size)
+        sizes.push_back({800 + 40 * size, 600 + 20 * size});
+    return sizes;
+}
+
+OptionsView ResolutionListView()
+{
+    OptionsView view;
+    view.dropdown = "resolution";
+    return view;
+}
+
+TEST_F(Season1Options, ALongResolutionListStaysInsideThePanel)
+{
+    ASSERT_NO_FATAL_FAILURE(Open(ResolutionListView(), ManySizes()));
+
+    const Bounds bounds = DrawnBounds(m_list);
+    EXPECT_NEAR(bounds.min.y, PanelTopLeft.y, PixelTolerance);
+    EXPECT_NEAR(bounds.max.y - bounds.min.y, PanelHeight, PixelTolerance);
+}
+
+TEST_F(Season1Options, TheWheelReachesAResolutionPastTheListsRows)
+{
+    const std::vector<Platform::Resolution> sizes = ManySizes();
+    ASSERT_NO_FATAL_FAILURE(Open(ResolutionListView(), sizes));
+    const int toTheEnd = static_cast<int>(sizes.size()) - ListRows;
+    WheelDown({ResolutionField.x, FirstChoiceY}, toTheEnd);
+
+    (void)Click({ResolutionField.x, FirstChoiceY + static_cast<float>(ListRows - 1) * ChoiceHeight});
+
+    EXPECT_EQ(FieldOf<int>(m_model, "resolution"), static_cast<int>(sizes.size()) - 1);
+}
+
+TEST_F(Season1Options, TheResolutionListOpensOnTheChosenOne)
+{
+    constexpr int Chosen = 15;
+    OptionsView view;
+    view.resolution = Chosen;
+    ASSERT_NO_FATAL_FAILURE(Open(view, ManySizes()));
+    (void)Click(ResolutionField);
+    Draw();
+
+    (void)Click({ResolutionField.x, FirstChoiceY});
+
+    EXPECT_EQ(FieldOf<int>(m_model, "resolution"), Chosen - (ListRows - 1));
+}
+
 TEST_F(Season1Options, AClickOnTheFrameClosesTheOpenList)
 {
     OptionsView view = FullHdView();
@@ -705,7 +769,8 @@ struct Picture
     OptionsView view;
 };
 
-std::vector<Picture> Pictures(int fullHdSize)
+// fullHdSize indexes 1920 x 1080, the screen, and hdSize 1280 x 720, another resolution chosen.
+std::vector<Picture> Pictures(int fullHdSize, int hdSize)
 {
     OptionsView pantalla;
     pantalla.resolution = fullHdSize;
@@ -717,6 +782,10 @@ std::vector<Picture> Pictures(int fullHdSize)
         view.interfaceSize = percent;
         pictures.push_back({std::format("opciones-pantalla-{}", percent), percent, view});
     }
+    OptionsView chosen = pantalla;
+    chosen.resolution = hdSize;
+    chosen.interfaceSize = Render::MaxInterfaceScalePercent;
+    pictures.push_back({"opciones-pantalla-150-otra-resolucion", Render::MaxInterfaceScalePercent, chosen});
     OptionsView list = pantalla;
     list.dropdown = "resolution";
     pictures.push_back({"opciones-lista-100", 100, list});
@@ -857,8 +926,11 @@ TEST(Season1OptionsPictures, WritesThePictures)
     ASSERT_TRUE(context.HasValue()) << context.Error();
     const std::vector<Platform::Resolution> sizes = Platform::ValidResolutions({});
     const auto fullHd = std::ranges::find(sizes, Platform::Resolution{FullHd.width, FullHd.height});
+    const auto hd = std::ranges::find(sizes, Platform::Resolution{1280, 720});
     ASSERT_NE(fullHd, sizes.end());
-    for (const Picture& picture : Pictures(static_cast<int>(fullHd - sizes.begin())))
+    ASSERT_NE(hd, sizes.end());
+    for (const Picture& picture :
+         Pictures(static_cast<int>(fullHd - sizes.begin()), static_cast<int>(hd - sizes.begin())))
     {
         const std::vector<Render::Gl::Rgba8> panel = DrawPanel(context.Value()->Gl(), picture, sizes, font);
         ASSERT_FALSE(panel.empty()) << picture.name;

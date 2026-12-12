@@ -216,11 +216,20 @@
 
     <!-- The open list, over the rest. Choosing one sets its field and closes it (the panel's set). -->
     <div id="lista-resolucion" class="list" data-if="dropdown == 'resolution'"
-         data-style-height="resolutions.size * 40 / 3 + 5 + 'dp'">
-        <div class="choice" data-for="name, i : resolutions" data-style-top="i * 40 / 3 + 2.5 + 'dp'"
-             data-event-click="set('resolution', i)">
+         data-style-height="(resolutions.size < resolutionsShown ? resolutions.size : resolutionsShown) * 40 / 3 + 5 + 'dp'"
+         data-event-mousescroll="scroll(ev.wheel_delta_y)">
+        <div class="choice" data-for="name, i : resolutions"
+             data-if="i >= resolutionsFirst && i < resolutionsFirst + resolutionsShown"
+             data-style-top="(i - resolutionsFirst) * 40 / 3 + 2.5 + 'dp'" data-event-click="set('resolution', i)">
             <mu-rect data-if="i == resolution" color="0.7451 0.5098 0.1176 0.4706"/>
             <mu-text data-attr-text="name"/>
+        </div>
+        <!-- Where the rows shown lie in a longer list; the wheel moves them. -->
+        <div data-if="resolutions.size > resolutionsShown">
+            <mu-rect class="riel" color="0.2353 0.2353 0.2353" data-style-height="resolutionsShown * 40 / 3 + 'dp'"/>
+            <mu-rect class="barra" color="0.8784 0.698 0.3686"
+                     data-style-top="2.5 + resolutionsFirst * resolutionsShown * 40 / 3 / resolutions.size + 'dp'"
+                     data-style-height="resolutionsShown * resolutionsShown * 40 / 3 / resolutions.size + 'dp'"/>
         </div>
     </div>
     <div id="lista-modo" class="list" data-if="dropdown == 'displayMode'">

@@ -399,6 +399,138 @@ TEST_F(OptionsPanelTest, ContractsFileListsTheModel)
     EXPECT_EQ(std::string(bytes->begin(), bytes->end()), ContractsText(m_model, OptionsActions));
 }
 
+// More sizes than an open list shows, as a monitor's modes add to the common ones.
+std::vector<Platform::Resolution> ManySizes()
+{
+    constexpr int Count = 20;
+    std::vector<Platform::Resolution> sizes;
+    for (int size = 0; size < Count; ++size)
+        sizes.push_back({800 + 40 * size, 600 + 20 * size});
+    return sizes;
+}
+
+// 20 resolutions, the 16th chosen: an open list shows 9 of them.
+class LongResolutionList : public ::testing::Test
+{
+protected:
+    static constexpr int Chosen = 15;
+    static constexpr int Shown = 9;
+    static constexpr int LastFirst = 11;
+
+    static OptionsView ChosenView()
+    {
+        OptionsView view;
+        view.resolution = Chosen;
+        return view;
+    }
+
+    OptionsOutcome Send(std::string action, std::vector<Gui::GuiValue> arguments)
+    {
+        m_model.Queue(Gui::GuiAction{.name = std::move(action), .arguments = std::move(arguments)});
+        return m_panel.Step();
+    }
+
+    OptionsOutcome Open()
+    {
+        return Send("dropdown", {std::string("resolution")});
+    }
+
+    OptionsOutcome Scroll(Gui::GuiValue rows)
+    {
+        return Send("scroll", {std::move(rows)});
+    }
+
+    [[nodiscard]] int First() const
+    {
+        return FieldOf<int>(m_model, "resolutionsFirst");
+    }
+
+    Tests::RecordingSink m_sink;
+    Core::Log m_log{m_sink, Core::LogLevel::Debug};
+    FakeOptionsTarget m_target;
+    Gui::GuiModel m_model{std::string(OptionsModelName)};
+    std::vector<Platform::Resolution> m_sizes = ManySizes();
+    OptionsPanel m_panel{m_model, ChosenView(), m_sizes, FullHdScreen, m_target, m_log};
+};
+
+TEST_F(LongResolutionList, ItShowsNineAtMost)
+{
+    EXPECT_EQ(FieldOf<int>(m_model, "resolutionsShown"), Shown);
+}
+
+TEST_F(LongResolutionList, TheResolutionsShownEndWithTheChosenOne)
+{
+    EXPECT_EQ(First(), Chosen - (Shown - 1));
+}
+
+TEST_F(LongResolutionList, OpeningItShowsTheChosenOne)
+{
+    (void)Send("set", {std::string("resolution"), 2});
+    (void)Scroll(LastFirst);
+
+    (void)Open();
+
+    EXPECT_EQ(First(), 0);
+}
+
+TEST_F(LongResolutionList, ScrollMovesTheResolutionsShown)
+{
+    (void)Open();
+
+    (void)Scroll(2);
+
+    EXPECT_EQ(First(), Chosen - (Shown - 1) + 2);
+}
+
+TEST_F(LongResolutionList, ScrollShowsTheChangeToTheDocuments)
+{
+    (void)Open();
+    (void)m_model.TakeChanged();
+
+    (void)Scroll(1);
+
+    EXPECT_EQ(m_model.TakeChanged(), (std::vector<std::string>{"resolutionsFirst"}));
+}
+
+TEST_F(LongResolutionList, ScrollStopsAtTheLastResolutions)
+{
+    (void)Scroll(100);
+
+    EXPECT_EQ(First(), LastFirst);
+}
+
+TEST_F(LongResolutionList, ScrollStopsAtTheFirstResolution)
+{
+    (void)Scroll(-100);
+
+    EXPECT_EQ(First(), 0);
+}
+
+TEST_F(LongResolutionList, FractionsOfARowAddUp)
+{
+    (void)Scroll(0.5f);
+    (void)Scroll(0.5f);
+
+    EXPECT_EQ(First(), Chosen - (Shown - 1) + 1);
+}
+
+TEST_F(LongResolutionList, ScrollKeepsTheListOpen)
+{
+    (void)Open();
+
+    (void)Scroll(1);
+
+    EXPECT_EQ(FieldOf<std::string>(m_model, "dropdown"), "resolution");
+}
+
+TEST_F(LongResolutionList, AScrollOfTextIsIgnoredWithALogLine)
+{
+    (void)Scroll(std::string("2"));
+
+    EXPECT_EQ(First(), Chosen - (Shown - 1));
+    EXPECT_EQ(m_sink.lines.size(), 1U);
+}
+
 // A set() of one field: what it saves, what reaches the game at once and whether it waits for a restart.
 struct SettingRow
 {

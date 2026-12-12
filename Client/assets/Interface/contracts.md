@@ -12,6 +12,8 @@ fails when this file differs from what it generates.
 | `dropdown` | string |
 | `resolution` | int |
 | `resolutions` | list of strings |
+| `resolutionsFirst` | int |
+| `resolutionsShown` | int |
 | `displayMode` | int |
 | `interfaceSize` | int |
 | `screen` | string |
@@ -33,5 +35,6 @@ Actions:
 
 - `tab(n)`
 - `dropdown(field)`
+- `scroll(rows)`
 - `set(field, value)`
 - `close()`
