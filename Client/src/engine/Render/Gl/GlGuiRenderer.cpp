@@ -15,6 +15,7 @@
 #include <cstddef>
 #include <vector>
 #include <initializer_list>
+#include <optional>
 #include <string>
 #include <type_traits>
 #include <utility>
@@ -70,6 +71,107 @@ void AppendTriangles(const GuiDrawList& list, GuiMeshId mesh, std::vector<GuiVer
         out.push_back(vertices[indices[i + 2]]);
     }
 }
+
+struct Range
+{
+    std::size_t first = 0;
+    std::size_t count = 0;
+    const GuiDrawCommand* command = nullptr;
+    const GlTexture* texture = nullptr;
+};
+
+// The commands that draw something, each with its first triangle and triangle count in `triangles`.
+std::vector<Range> ExpandCommands(const GuiDrawList& list, const TextureTable& textures,
+                                  std::vector<GuiVertex>& triangles)
+{
+    std::vector<Range> ranges;
+    for (const GuiDrawCommand& command : list.Commands())
+    {
+        const GlTexture* texture = nullptr;
+        if (command.texture.has_value())
+        {
+            texture = textures.Find(*command.texture);
+            if (texture == nullptr)
+            {
+                continue;
+            }
+        }
+        const std::size_t first = triangles.size();
+        AppendTriangles(list, command.mesh, triangles);
+        if (triangles.size() > first)
+        {
+            ranges.push_back({first, triangles.size() - first, &command, texture});
+        }
+    }
+    return ranges;
+}
+
+// The bindings and the texture unit's binding that Draw changes; RestoreState puts them back.
+struct SavedState
+{
+    GLuint program = 0;
+    GLuint vertexArray = 0;
+    GLuint buffer = 0;
+    GLuint texture = 0;
+};
+
+SavedState SaveState(const Platform::Sdl::GlFunctions& gl)
+{
+    return {.program = static_cast<GLuint>(Query(gl, GL_CURRENT_PROGRAM)),
+            .vertexArray = static_cast<GLuint>(Query(gl, GL_VERTEX_ARRAY_BINDING)),
+            .buffer = static_cast<GLuint>(Query(gl, GL_ARRAY_BUFFER_BINDING)),
+            .texture = static_cast<GLuint>(Query(gl, GL_TEXTURE_BINDING_2D))};
+}
+
+void RestoreState(const Platform::Sdl::GlFunctions& gl, const SavedState& saved)
+{
+    gl.disable(GL_SCISSOR_TEST);
+    gl.bindTexture(GL_TEXTURE_2D, saved.texture);
+    gl.bindBuffer(GL_ARRAY_BUFFER, saved.buffer);
+    gl.bindVertexArray(saved.vertexArray);
+    gl.useProgram(saved.program);
+}
+
+// The 2D's state: no depth or culling, premultiplied blending, the GUI program with its vertex layout.
+void SetUpDraw(const Platform::Sdl::GlFunctions& gl, GLuint program, GLuint vertexArray, GLuint vertexBuffer,
+               Core::PixelSize screen)
+{
+    gl.viewport(0, 0, screen.width, screen.height);
+    gl.disable(GL_DEPTH_TEST);
+    gl.disable(GL_CULL_FACE);
+    gl.enable(GL_BLEND);
+    gl.blendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
+    gl.useProgram(program);
+    gl.bindVertexArray(vertexArray);
+    gl.bindBuffer(GL_ARRAY_BUFFER, vertexBuffer);
+}
+
+void SetScissor(const Platform::Sdl::GlFunctions& gl, const std::optional<GuiScissor>& scissor, Core::PixelSize screen)
+{
+    if (!scissor.has_value())
+    {
+        gl.disable(GL_SCISSOR_TEST);
+        return;
+    }
+    // GL counts rows from the bottom.
+    const GuiScissor& box = *scissor;
+    gl.enable(GL_SCISSOR_TEST);
+    gl.scissor(box.x, screen.height - box.y - box.height, box.width, box.height);
+}
+
+void DrawRange(const Platform::Sdl::GlFunctions& gl, const Range& range, GLint texturedUniform,
+               GLint translationUniform, Core::PixelSize screen)
+{
+    const GuiDrawCommand& command = *range.command;
+    SetScissor(gl, command.scissor, screen);
+    if (range.texture != nullptr)
+    {
+        gl.bindTexture(GL_TEXTURE_2D, range.texture->Name());
+    }
+    gl.uniform1i(texturedUniform, range.texture != nullptr ? 1 : 0);
+    gl.uniform2f(translationUniform, command.translation.x, command.translation.y);
+    gl.drawArrays(GL_TRIANGLES, static_cast<GLint>(range.first), static_cast<GLsizei>(range.count));
+}
 } // namespace
 
 GlGuiRenderer::GlGuiRenderer(const Platform::Sdl::GlFunctions& gl, GlShader shader, GlName vertexArray,
@@ -95,7 +197,7 @@ Core::Expected<GlGuiRenderer, std::string> GlGuiRenderer::Create(const Platform:
     {
         if (location < 0)
         {
-            return Core::Unexpected(std::string("el shader del GUI no tiene el uniform ") + name);
+            return Core::Unexpected(std::string("the GUI shader has no uniform ") + name);
         }
     }
 
@@ -117,82 +219,24 @@ void GlGuiRenderer::Draw(const GuiDrawList& list, const TextureTable& textures, 
     {
         return;
     }
-    struct Range
-    {
-        std::size_t first = 0;
-        std::size_t count = 0;
-        const GuiDrawCommand* command = nullptr;
-        const GlTexture* texture = nullptr;
-    };
-    std::vector<Range> ranges;
     m_triangles.clear();
-    for (const GuiDrawCommand& command : list.Commands())
-    {
-        const GlTexture* texture = nullptr;
-        if (command.texture.has_value())
-        {
-            texture = textures.Find(*command.texture);
-            if (texture == nullptr)
-            {
-                continue;
-            }
-        }
-        const std::size_t first = m_triangles.size();
-        AppendTriangles(list, command.mesh, m_triangles);
-        if (m_triangles.size() > first)
-        {
-            ranges.push_back({first, m_triangles.size() - first, &command, texture});
-        }
-    }
+    const std::vector<Range> ranges = ExpandCommands(list, textures, m_triangles);
     if (ranges.empty())
     {
         return;
     }
 
-    const GLuint previousProgram = static_cast<GLuint>(Query(*m_gl, GL_CURRENT_PROGRAM));
-    const GLuint previousVertexArray = static_cast<GLuint>(Query(*m_gl, GL_VERTEX_ARRAY_BINDING));
-    const GLuint previousBuffer = static_cast<GLuint>(Query(*m_gl, GL_ARRAY_BUFFER_BINDING));
-    const GLuint previousTexture = static_cast<GLuint>(Query(*m_gl, GL_TEXTURE_BINDING_2D));
-
-    m_gl->viewport(0, 0, screen.width, screen.height);
-    m_gl->disable(GL_DEPTH_TEST);
-    m_gl->disable(GL_CULL_FACE);
-    m_gl->enable(GL_BLEND);
-    m_gl->blendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
-    m_gl->useProgram(m_shader.Program());
-    m_gl->bindVertexArray(m_vertexArray.Get());
-    m_gl->bindBuffer(GL_ARRAY_BUFFER, m_vertexBuffer.Get());
+    const SavedState previous = SaveState(*m_gl);
+    SetUpDraw(*m_gl, m_shader.Program(), m_vertexArray.Get(), m_vertexBuffer.Get(), screen);
     m_gl->bufferData(GL_ARRAY_BUFFER, static_cast<GLsizeiptr>(m_triangles.size() * sizeof(GuiVertex)),
                      m_triangles.data(), GL_STREAM_DRAW);
     m_gl->uniform2f(m_uniforms.screen, static_cast<float>(screen.width), static_cast<float>(screen.height));
-
     for (const Range& range : ranges)
     {
-        const GuiDrawCommand& command = *range.command;
-        if (command.scissor.has_value())
-        {
-            // GL counts rows from the bottom.
-            const GuiScissor& box = *command.scissor;
-            m_gl->enable(GL_SCISSOR_TEST);
-            m_gl->scissor(box.x, screen.height - box.y - box.height, box.width, box.height);
-        }
-        else
-        {
-            m_gl->disable(GL_SCISSOR_TEST);
-        }
-        if (range.texture != nullptr)
-        {
-            m_gl->bindTexture(GL_TEXTURE_2D, range.texture->Name());
-        }
-        m_gl->uniform1i(m_uniforms.textured, range.texture != nullptr ? 1 : 0);
-        m_gl->uniform2f(m_uniforms.translation, command.translation.x, command.translation.y);
-        m_gl->drawArrays(GL_TRIANGLES, static_cast<GLint>(range.first), static_cast<GLsizei>(range.count));
+        DrawRange(*m_gl, range, m_uniforms.textured, m_uniforms.translation, screen);
     }
 
     m_gl->disable(GL_SCISSOR_TEST);
-    m_gl->bindTexture(GL_TEXTURE_2D, previousTexture);
-    m_gl->bindBuffer(GL_ARRAY_BUFFER, previousBuffer);
-    m_gl->bindVertexArray(previousVertexArray);
-    m_gl->useProgram(previousProgram);
+    RestoreState(*m_gl, previous);
 }
 } // namespace Client::Render::Gl
