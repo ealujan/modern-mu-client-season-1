@@ -132,3 +132,4 @@ Numbers 0023 to 0025 are taken by open branches (the refactor's module architect
 | [0033](0033-crash-reports.md) | Crash reports: Crashpad and BugSplat, with the password kept out | accepted as the engine upgrade's P2 (2026-12-08); carries out [0032](0032-no-original-mode.md) Decision 5 and amends [0028](0028-shared-library-modules.md) |
 | [0034](0034-sdl-gpu-backend.md) | SDL's GPU API as a second graphics backend | accepted as the engine upgrade's P3 (2026-12-10), with P4's decisions (2026-12-10); amends [0028](0028-shared-library-modules.md) |
 | [0035](0035-gpu-skinning.md) | GPU skinning: both backends skin animated models in their vertex shaders | accepted as the GPU skinning spec's design, approach A chosen by Emanuel (2026-12-11); builds on [0034](0034-sdl-gpu-backend.md) |
+| [0036](0036-rmlui.md) | RmlUi in the Engine library | accepted as the first step of the interface-as-data spec (2026-12-12); amends [0028](0028-shared-library-modules.md) |
