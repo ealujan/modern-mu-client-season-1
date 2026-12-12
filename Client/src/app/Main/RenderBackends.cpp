@@ -2,6 +2,7 @@
 
 #include "App/Config.h"
 #include "App/RendererPlan.h"
+#include "Core/Expected.h"
 #include "Core/IClock.h"
 #include "Core/Log.h"
 #include "Main/Window.h"
@@ -10,12 +11,12 @@
 #include "Platform/VSyncMode.h"
 #include "Render/Gl/GlBackend.h"
 #include "Render/Gpu/GpuBackend.h"
+#include "Render/Frame/SceneText.h"
 #include "Render/Gpu/GpuDevice.h"
 #include "Render/IRenderBackend.h"
 #include "Render/RenderScale.h"
 #include "Render/RendererChoice.h"
 
-#include <cstddef>
 #include <cstdio>
 #include <memory>
 #include <optional>
@@ -40,11 +41,6 @@ struct Tried
     std::unique_ptr<Render::IRenderBackend> backend;
     std::string reason;
 };
-
-std::string_view KindLabel(Render::RendererKind kind)
-{
-    return kind == Render::RendererKind::Gpu ? "SDL GPU" : "OpenGL";
-}
 
 // The driver SDL got, from the first line of Describe: the GPU backend does not name it elsewhere.
 std::string DriverOf(const Render::IRenderBackend& backend)
@@ -98,15 +94,23 @@ Tried TryGpu(const App::ClientConfig& config, Core::IClock& clock, Core::Log& lo
     return tried;
 }
 
-// The window and the backend of one kind. On failure the window closes here, with SDL: the next try starts fresh.
-std::optional<Graphics> Try(Render::RendererKind kind, const App::ClientConfig& config, Core::IClock& clock,
-                            Core::Log& log, std::string& reason)
+// The window and the backend of one kind, with its frames when `fonts` is given. On failure the window closes here,
+// with SDL: the next try starts fresh.
+Core::Expected<Graphics, std::string> Try(Render::RendererKind kind, const App::ClientConfig& config,
+                                          const std::optional<Render::Frame::RasterizerFactory>& fonts,
+                                          Core::IClock& clock, Core::Log& log)
 {
     Tried tried = kind == Render::RendererKind::Gpu ? TryGpu(config, clock, log) : TryOpenGl(config, clock, log);
-    reason = std::move(tried.reason);
     if (!tried.backend)
     {
-        return std::nullopt;
+        return Core::Unexpected(std::move(tried.reason));
+    }
+    if (fonts)
+    {
+        if (auto frames = tried.backend->OpenFrames(*fonts); !frames.HasValue())
+        {
+            return Core::Unexpected(frames.Error());
+        }
     }
     return Graphics{std::move(tried.window), std::move(tried.backend)};
 }
@@ -150,42 +154,31 @@ void PrintTheStart(const Render::IRenderBackend& backend)
     std::fflush(stdout);
 }
 
-// The reason of a try that failed: a warning if another kind follows, the error if not.
-void LogTheFailure(Render::RendererKind kind, const App::ClientConfig& config, const std::string& reason,
-                   const Render::RendererKind* next, Core::Log& log)
-{
-    if (next != nullptr)
-    {
-        log.Warning("{} no abrió ({}): sigue con {}", KindLabel(kind), reason, KindLabel(*next));
-        return;
-    }
-    if (kind == Render::RendererKind::Gpu)
-    {
-        const std::string_view driver = Render::GpuDriverName(config.gpuDriver);
-        log.Error("SDL GPU ({}) no abrió: {}", driver.empty() ? "auto" : driver, reason);
-        return;
-    }
-    log.Error("OpenGL no abrió: {}", reason);
-}
 } // namespace
 
-std::optional<Graphics> OpenGraphics(const App::ClientConfig& config, Core::IClock& clock, Core::Log& log)
+std::optional<Graphics> OpenGraphics(const App::ClientConfig& config,
+                                     const std::optional<Render::Frame::RasterizerFactory>& fonts, Core::IClock& clock,
+                                     Core::Log& log)
 {
-    const App::RendererPlan plan = App::PlanTheRenderer(config.renderer);
-    for (std::size_t index = 0; index < plan.tries.size(); ++index)
+    std::optional<Graphics> graphics;
+    const App::RendererOpener open = [&](Render::RendererKind kind) -> Core::Expected<void, std::string>
     {
-        const Render::RendererKind kind = plan.tries[index];
-        std::string reason;
-        std::optional<Graphics> graphics = Try(kind, config, clock, log, reason);
-        if (graphics)
+        auto tried = Try(kind, config, fonts, clock, log);
+        if (!tried.HasValue())
         {
-            LogWhatRuns(kind, config, *graphics->backend, log);
-            PrintTheStart(*graphics->backend);
-            return graphics;
+            return Core::Unexpected(tried.Error());
         }
-        const bool hasNext = index + 1 < plan.tries.size();
-        LogTheFailure(kind, config, reason, hasNext ? &plan.tries[index + 1] : nullptr, log);
+        graphics.emplace(std::move(tried).Value());
+        return {};
+    };
+    const std::optional<Render::RendererKind> opened =
+        App::OpenTheFirst(App::PlanTheRenderer(config.renderer), open, config.gpuDriver, log);
+    if (!opened)
+    {
+        return std::nullopt;
     }
-    return std::nullopt;
+    LogWhatRuns(*opened, config, *graphics->backend, log);
+    PrintTheStart(*graphics->backend);
+    return graphics;
 }
 } // namespace Client::Main
