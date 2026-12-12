@@ -115,8 +115,9 @@ TEST(EmbeddedSkinFilesTest, EmbeddedFilesReadLikeTheFolder)
     }
 
     std::ranges::sort(paths);
-    EXPECT_EQ(paths, (std::vector<std::string>{"skins/ajena/prueba.rml", "skins/rota/prueba.rml",
-                                               "skins/season1/prueba.rml"}));
+    EXPECT_EQ(paths,
+              (std::vector<std::string>{"skins/ajena/prueba.rml", "skins/rota/prueba.rml", "skins/season1/escribe.rml",
+                                        "skins/season1/lista.rml", "skins/season1/prueba.rml"}));
 }
 
 TEST(EmbeddedSkinFilesTest, AFileTheTableLacksReadsNothing)

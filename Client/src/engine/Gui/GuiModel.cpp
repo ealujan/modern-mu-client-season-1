@@ -1,6 +1,7 @@
 #include "Gui/GuiModel.h"
 
 #include <algorithm>
+#include <cassert>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -43,6 +44,7 @@ void GuiModel::Action(std::string name)
 void GuiModel::Changed(std::string_view field)
 {
     const bool bound = std::ranges::find(m_bindings, field, &GuiBinding::field) != m_bindings.end();
+    assert(bound && "Changed names a field that was never bound");
     if (bound && std::ranges::find(m_changed, field) == m_changed.end())
     {
         m_changed.emplace_back(field);
@@ -92,6 +94,12 @@ std::vector<std::string> GuiModel::TakeChanged()
 
 void GuiModel::Add(std::string field, GuiFieldPointer pointer)
 {
+    const bool taken = std::ranges::find(m_bindings, field, &GuiBinding::field) != m_bindings.end();
+    assert(!taken && "a field is bound once");
+    if (taken)
+    {
+        return;
+    }
     m_bindings.push_back(GuiBinding{.field = std::move(field), .pointer = pointer});
 }
 } // namespace Client::Gui

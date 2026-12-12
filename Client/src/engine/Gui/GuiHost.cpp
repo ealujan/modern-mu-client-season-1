@@ -43,6 +43,7 @@
 #include <memory>
 #include <string>
 #include <string_view>
+#include <type_traits>
 #include <utility>
 #include <variant>
 #include <vector>
@@ -53,6 +54,10 @@ namespace
 {
 // RmlUi's state is the process's: Rml::Initialise and Rml::Shutdown bracket one host's life.
 bool s_hostAlive = false;
+
+// A model's list fields as the window's own copies, by field: the document cannot assign a variable it reads from the
+// copy, and the copy is the game's list again at the next Changed.
+using ListCopies = std::map<std::string, std::vector<std::string>>;
 
 struct Window
 {
@@ -67,6 +72,8 @@ struct Window
     std::string path;
     GuiModel* model = nullptr;
     Rml::DataModelHandle handle;
+    // The window's copies of the model's list fields, which its data model binds in their place (BindModel).
+    std::unique_ptr<ListCopies> lists = std::make_unique<ListCopies>();
 };
 
 // Whether an RmlUi warning or error while a document loads makes the load fail.
@@ -141,9 +148,44 @@ GuiValue ValueOf(const Rml::Variant& argument)
     }
 }
 
-// `model` as `context`'s data model: each field bound to the game's variable, and each action queued on the model when
-// a document calls it, for the game's step to take.
-Rml::DataModelHandle BindModel(Rml::Context& context, GuiModel& model)
+// The field bound for reading only: no setter, so an assignment in the document (`data-value`, `data-checked` or
+// `data-event-click="field = 1"`) changes nothing, and RmlUi logs a warning when it is tried. A list is bound to the
+// window's copy of it.
+void BindField(Rml::DataModelConstructor& constructor, const GuiBinding& binding, ListCopies& lists)
+{
+    std::visit(
+        [&](auto* variable)
+        {
+            using Variable = std::remove_pointer_t<decltype(variable)>;
+            if constexpr (std::is_same_v<Variable, std::vector<std::string>>)
+            {
+                constructor.Bind(binding.field, &(lists[binding.field] = *variable));
+            }
+            else
+            {
+                constructor.BindFunc(binding.field, [variable](Rml::Variant& value) { value = *variable; });
+            }
+        },
+        binding.pointer);
+}
+
+// The window's copy of the list field, if it is one, as the game's list now.
+void RefreshList(ListCopies& lists, const GuiModel& model, const std::string& field)
+{
+    const auto binding = std::ranges::find(model.Bindings(), field, &GuiBinding::field);
+    if (binding == model.Bindings().end())
+    {
+        return;
+    }
+    if (const auto* const* list = std::get_if<std::vector<std::string>*>(&binding->pointer))
+    {
+        lists[field] = **list;
+    }
+}
+
+// `model` as `context`'s data model: each field readable by the document and not writable, and each action queued on
+// the model when a document calls it, for the game's step to take.
+Rml::DataModelHandle BindModel(Rml::Context& context, GuiModel& model, ListCopies& lists)
 {
     Rml::DataModelConstructor constructor = context.CreateDataModel(model.Name());
     if (!constructor)
@@ -153,8 +195,7 @@ Rml::DataModelHandle BindModel(Rml::Context& context, GuiModel& model)
     constructor.RegisterArray<std::vector<std::string>>();
     for (const GuiBinding& binding : model.Bindings())
     {
-        std::visit([&constructor, &binding](auto* variable) { constructor.Bind(binding.field, variable); },
-                   binding.pointer);
+        BindField(constructor, binding, lists);
     }
     for (const std::string& action : model.Actions())
     {
@@ -267,6 +308,7 @@ void GuiHost::State::DirtyChangedFields()
             {
                 if (window.model == model && window.handle)
                 {
+                    RefreshList(*window.lists, *model, field);
                     window.handle.DirtyVariable(field);
                 }
             }
@@ -288,7 +330,8 @@ Core::Expected<WindowId, std::string> GuiHost::State::Load(std::string name, std
     }
     context->SetCanvas(canvas);
     context->SetDensityIndependentPixelRatio(UnitOf(canvas));
-    const Rml::DataModelHandle handle = model == nullptr ? Rml::DataModelHandle() : BindModel(*context, *model);
+    auto lists = std::make_unique<ListCopies>();
+    const Rml::DataModelHandle handle = model == nullptr ? Rml::DataModelHandle() : BindModel(*context, *model, *lists);
     system.KeepProblems();
     render.Enter(id);
     Rml::ElementDocument* document = context->LoadDocument(path);
@@ -312,7 +355,8 @@ Core::Expected<WindowId, std::string> GuiHost::State::Load(std::string name, std
                              .name = std::move(name),
                              .path = std::move(path),
                              .model = model,
-                             .handle = handle});
+                             .handle = handle,
+                             .lists = std::move(lists)});
     return id;
 }
 

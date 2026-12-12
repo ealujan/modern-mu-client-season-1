@@ -30,6 +30,7 @@
 #include <ostream>
 #include <string>
 #include <string_view>
+#include <type_traits>
 #include <utility>
 #include <variant>
 #include <vector>
@@ -54,6 +55,10 @@ using Render::Text::FontKind;
 constexpr glm::vec2 Aceptar{80.0f, 25.0f};
 constexpr glm::vec2 Elegir{110.0f, 25.0f};
 constexpr int Letter = 6;
+// The middles of escribe.rml's button, checkbox bound by data-value and one by data-checked.
+constexpr glm::vec2 Asigna{60.0f, 20.0f};
+constexpr glm::vec2 Rango{20.0f, 50.0f};
+constexpr glm::vec2 Marca{20.0f, 80.0f};
 
 // How wide the list's quads are on the screen: a mu-text's is its text's measure.
 float DrawnWidth(const Render::GuiDrawList& list)
@@ -102,6 +107,9 @@ protected:
     void SetUp() override
     {
         m_model.Bind("vida", &m_vida);
+        m_model.Bind("activo", &m_activo);
+        m_model.Bind("nombre", &m_nombre);
+        m_model.Bind("lista", &m_lista);
         m_model.Action("aceptar");
         m_model.Action("elegir");
         auto host = GuiHost::Create(GuiServices{.textures = m_store,
@@ -154,6 +162,9 @@ protected:
     std::vector<std::string> m_texts;
     // The model and its variable outlive the host's windows; the list outlives the host.
     int m_vida = 10;
+    bool m_activo = false;
+    std::string m_nombre = "uno";
+    std::vector<std::string> m_lista{"uno", "dos"};
     GuiModel m_model{"prueba"};
     Render::GuiDrawList m_list;
     Render::GuiDrawList m_otherList;
@@ -203,6 +214,60 @@ TEST_F(GuiModelTest, AModelOpenInTwoWindowsChangesInBoth)
     EXPECT_EQ(DrawnWidth(m_otherList), static_cast<float>(5 * Letter));
 }
 
+TEST_F(GuiModelTest, ADocumentsAssignmentToAFieldHasNoEffect)
+{
+    auto window = m_host->Open("escribe", m_model);
+    ASSERT_TRUE(window.HasValue()) << window.Error();
+
+    DrawOn(window.Value(), m_otherList);
+    Click(Asigna);
+    m_host->Update();
+
+    EXPECT_EQ(m_vida, 10);
+    EXPECT_TRUE(m_model.TakeActions().empty());
+}
+
+TEST_F(GuiModelTest, AnInputBoundByDataValueDoesNotWriteTheField)
+{
+    auto window = m_host->Open("escribe", m_model);
+    ASSERT_TRUE(window.HasValue()) << window.Error();
+
+    DrawOn(window.Value(), m_otherList);
+    Click(Rango);
+    m_host->Update();
+
+    EXPECT_EQ(m_nombre, "uno");
+}
+
+TEST_F(GuiModelTest, ACheckboxBoundByDataCheckedDoesNotWriteTheField)
+{
+    auto window = m_host->Open("escribe", m_model);
+    ASSERT_TRUE(window.HasValue()) << window.Error();
+
+    DrawOn(window.Value(), m_otherList);
+    Click(Marca);
+    m_host->Update();
+
+    EXPECT_FALSE(m_activo);
+}
+
+TEST_F(GuiModelTest, AListFieldShowsAndRefreshesAfterChanged)
+{
+    auto window = m_host->Open("lista", m_model);
+    ASSERT_TRUE(window.HasValue()) << window.Error();
+    m_texts.clear();
+    DrawOn(window.Value(), m_otherList);
+    ASSERT_EQ(m_texts, (std::vector<std::string>{"uno", "dos"}));
+
+    m_lista = {"tres"};
+    m_model.Changed("lista");
+    m_texts.clear();
+    m_host->Update();
+    DrawOn(window.Value(), m_otherList);
+
+    EXPECT_EQ(m_texts, std::vector<std::string>{"tres"});
+}
+
 TEST(GuiModelNamesTest, FieldsAndActionsAreListedInTheOrderBound)
 {
     bool sounds = true;
@@ -220,18 +285,44 @@ TEST(GuiModelNamesTest, FieldsAndActionsAreListedInTheOrderBound)
     EXPECT_EQ(model.Actions(), (std::vector<std::string>{"set", "close"}));
 }
 
-TEST(GuiModelNamesTest, EachChangedFieldIsTakenOnceAndUnboundOnesNot)
+TEST(GuiModelNamesTest, EachChangedFieldIsTakenOnce)
 {
     int vida = 0;
     GuiModel model("prueba");
     model.Bind("vida", &vida);
 
     model.Changed("vida");
-    model.Changed("nada");
     model.Changed("vida");
 
     EXPECT_EQ(model.TakeChanged(), std::vector<std::string>{"vida"});
     EXPECT_TRUE(model.TakeChanged().empty());
 }
+
+// A programming error: it asserts in a Debug build and is ignored in the others, so the model stays as it was.
+TEST(GuiModelNamesTest, ChangedOnAFieldThatIsNotBoundIsAProgrammingError)
+{
+    GuiModel model("prueba");
+
+    EXPECT_DEBUG_DEATH(model.Changed("nada"), "");
+
+    EXPECT_TRUE(model.TakeChanged().empty());
+}
+
+TEST(GuiModelNamesTest, BindingAFieldTwiceIsAProgrammingErrorAndTheFirstStays)
+{
+    int vida = 0;
+    int mana = 0;
+    GuiModel model("prueba");
+    model.Bind("vida", &vida);
+
+    EXPECT_DEBUG_DEATH(model.Bind("vida", &mana), "");
+
+    EXPECT_EQ(model.Fields(), std::vector<std::string>{"vida"});
+    ASSERT_EQ(model.Bindings().size(), 1U);
+    EXPECT_EQ(std::get<int*>(model.Bindings().front().pointer), &vida);
+}
+
+static_assert(!std::is_copy_constructible_v<GuiModel> && !std::is_move_constructible_v<GuiModel>);
+static_assert(!std::is_copy_assignable_v<GuiModel> && !std::is_move_assignable_v<GuiModel>);
 } // namespace
 } // namespace Client::Gui

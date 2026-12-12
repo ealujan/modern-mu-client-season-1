@@ -11,6 +11,12 @@
 // may ask for. GuiHost::Open binds it to the document's data model (data-model="<name>"): `{{field}}` and
 // `data-attr-x="field"` read the game's own variables, and `data-event-click="action(...)"` queues the action for the
 // game's step to take, so a click never runs the game's code in the middle of RmlUi's.
+//
+// A document reads the fields and cannot write them: the game's variables change only through an action it validates.
+// A document that tries (`data-value`, `data-checked` or `data-event-click="field = 1"`) still loads, and the
+// assignment has no effect: RmlUi logs a warning when it is tried, and the variable and the game's step see nothing.
+// A list field is shown from the window's copy, taken again at each Changed, and an assignment to one of its items
+// changes the copy only, until then.
 namespace Client::Gui
 {
 // A data expression has one kind of number: a whole one arrives as int, any other as float.
@@ -36,8 +42,15 @@ class ENGINE_API GuiModel
 {
 public:
     explicit GuiModel(std::string name);
+    // The host keeps a pointer to the model and its callbacks a reference: it stays where it was made.
+    GuiModel(const GuiModel&) = delete;
+    GuiModel& operator=(const GuiModel&) = delete;
+    GuiModel(GuiModel&&) = delete;
+    GuiModel& operator=(GuiModel&&) = delete;
+    ~GuiModel() = default;
 
-    // The variable and the model outlive every window the model is open in.
+    // The variable and the model outlive every window the model is open in. A field is bound once: binding its name
+    // again is a programming error (an assert in a Debug build; the first binding stays in the others).
     void Bind(std::string field, bool* value);
     void Bind(std::string field, int* value);
     void Bind(std::string field, float* value);
@@ -46,7 +59,7 @@ public:
     // A data-event the document may call.
     void Action(std::string name);
     // The field's variable changed: the windows the model is open in show it from the host's next Update. A field
-    // that is not bound is ignored.
+    // that is not bound is a programming error (an assert in a Debug build; ignored in the others).
     void Changed(std::string_view field);
     // The actions the documents asked for since the last call, in order.
     [[nodiscard]] std::vector<GuiAction> TakeActions();
