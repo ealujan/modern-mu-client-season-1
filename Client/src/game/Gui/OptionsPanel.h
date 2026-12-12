@@ -125,11 +125,9 @@ class GAME_API OptionsPanel
 {
 public:
     // Binds the view's fields and the actions into `model`, which keeps pointers to them: the panel outlives every
-    // window the model is open in. start.resolution indexes `sizes`; `screen` is the size the game is drawn at.
-    OptionsPanel(Gui::GuiModel& model, const OptionsView& start, std::span<const Platform::Resolution> sizes,
-                 Core::PixelSize screen, OptionsTarget& target, Core::Log& log);
-    // Built again (on a new screen size) showing `shown`, what the panel before it over `start` showed: its changes
-    // still wait for accept().
+    // window the model is open in. start.resolution indexes `sizes`; `screen` is the size the game is drawn at. It
+    // shows `shown`: `start` on a first opening, or what the panel before it showed when built again on a new screen
+    // size (its changes still wait for accept()).
     OptionsPanel(Gui::GuiModel& model, const OptionsView& start, const OptionsView& shown,
                  std::span<const Platform::Resolution> sizes, Core::PixelSize screen, OptionsTarget& target,
                  Core::Log& log);

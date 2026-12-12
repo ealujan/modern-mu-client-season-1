@@ -169,7 +169,7 @@ TEST_P(EverySavedSetting, ReadsBackAsThePanelMeantIt)
     Gui::GuiModel model{std::string(GameGui::OptionsModelName)};
     GameGui::OptionsView start = StartView();
     GetParam().from(start);
-    GameGui::OptionsPanel panel(model, start, Sizes, FullHd, target, log);
+    GameGui::OptionsPanel panel(model, start, start, Sizes, FullHd, target, log);
     model.Queue({.name = "set", .arguments = {GetParam().field, GetParam().value}});
     model.Queue({.name = "accept", .arguments = {}});
     const GameGui::OptionsOutcome outcome = panel.Step();

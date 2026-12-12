@@ -89,6 +89,15 @@ struct Change
 
 using Effect = void (*)(const Change&);
 
+// Which fields reach the game through one call. Compared by tag, not by function address: the linker may merge
+// identical functions.
+enum class Reach : std::uint8_t
+{
+    Own,
+    Screen,
+    SceneScale,
+};
+
 void Save(const Change& change, std::string_view section, std::string_view key, std::string_view value)
 {
     change.outcome.saved.push_back({std::string(section), std::string(key), std::string(value)});
@@ -264,8 +273,9 @@ struct Field
     int high = 0;
     // Its config keys; none for the options the server keeps.
     Effect save = nullptr;
-    // Rows that share one reach the game once (the screen, the 3D's scale).
     Effect apply = nullptr;
+    // Rows that share a reach send it once (the screen, the 3D's scale).
+    Reach reach = Reach::Own;
 };
 
 // OptionsView's fields in its order, which is the model's.
@@ -276,7 +286,8 @@ constexpr std::array<Field, 23> Fields{{
      .member = &OptionsView::resolution,
      .rule = Rule::Size,
      .save = SaveResolution,
-     .apply = ApplyScreen},
+     .apply = ApplyScreen,
+     .reach = Reach::Screen},
     {.name = "resolutions", .member = &OptionsView::resolutions},
     {.name = ResolutionsFirstField, .member = &OptionsView::resolutionsFirst},
     {.name = ResolutionsShownField, .member = &OptionsView::resolutionsShown},
@@ -285,7 +296,8 @@ constexpr std::array<Field, 23> Fields{{
      .rule = Rule::Choice,
      .high = LastDisplayMode,
      .save = SaveDisplayMode,
-     .apply = ApplyScreen},
+     .apply = ApplyScreen,
+     .reach = Reach::Screen},
     {.name = "interfaceSize",
      .member = &OptionsView::interfaceSize,
      .rule = Rule::Steps,
@@ -309,14 +321,16 @@ constexpr std::array<Field, 23> Fields{{
      .low = Render::MinRenderScalePercent,
      .high = Render::MaxRenderScalePercent,
      .save = SaveRenderScale,
-     .apply = ApplySceneScale},
+     .apply = ApplySceneScale,
+     .reach = Reach::SceneScale},
     {.name = "sharpness",
      .member = &OptionsView::sharpness,
      .rule = Rule::Slider,
      .low = Render::MinSharpnessPercent,
      .high = Render::MaxSharpnessPercent,
      .save = SaveSharpness,
-     .apply = ApplySceneScale},
+     .apply = ApplySceneScale,
+     .reach = Reach::SceneScale},
     {.name = "itemGlow",
      .member = &OptionsView::itemGlow,
      .rule = Rule::Slider,
@@ -475,12 +489,6 @@ int InterfaceSizeTop(int width, int height)
     return percent;
 }
 
-OptionsPanel::OptionsPanel(Gui::GuiModel& model, const OptionsView& start, std::span<const Platform::Resolution> sizes,
-                           Core::PixelSize screen, OptionsTarget& target, Core::Log& log)
-    : OptionsPanel(model, start, start, sizes, screen, target, log)
-{
-}
-
 OptionsPanel::OptionsPanel(Gui::GuiModel& model, const OptionsView& start, const OptionsView& shown,
                            std::span<const Platform::Resolution> sizes, Core::PixelSize screen, OptionsTarget& target,
                            Core::Log& log)
@@ -507,6 +515,9 @@ OptionsOutcome OptionsPanel::Step()
     OptionsOutcome outcome;
     for (const Gui::GuiAction& action : m_model.TakeActions())
     {
+        // What follows an action that closed the panel is dropped: a cancel() must not be undone by an accept().
+        if (outcome.closed)
+            break;
         Take(action, outcome);
     }
     return outcome;
@@ -651,18 +662,17 @@ void OptionsPanel::Accept(OptionsOutcome& outcome)
 {
     CloseDropdown();
     const Change change{.start = m_start, .view = m_view, .sizes = m_sizes, .target = m_target, .outcome = outcome};
-    std::vector<Effect> applied;
+    std::vector<Reach> applied;
     for (const Field& field : Fields)
     {
         if (!Differs(field, m_start, m_view))
             continue;
         if (field.save != nullptr)
             field.save(change);
-        if (std::ranges::find(applied, field.apply) == applied.end())
-        {
-            field.apply(change);
-            applied.push_back(field.apply);
-        }
+        if (field.reach != Reach::Own && std::ranges::find(applied, field.reach) != applied.end())
+            continue;
+        field.apply(change);
+        applied.push_back(field.reach);
     }
     m_start = m_view;
     if (outcome.restartNeeded && !std::exchange(m_view.restartNeeded, true))
@@ -670,9 +680,17 @@ void OptionsPanel::Accept(OptionsOutcome& outcome)
     outcome.closed = true;
 }
 
+// The rows go back to the start so that the panel, kept for the next opening, shows what is in force; the tab stays.
 void OptionsPanel::Cancel(OptionsOutcome& outcome)
 {
     CloseDropdown();
+    for (const Field& field : Fields)
+    {
+        if (!Differs(field, m_start, m_view))
+            continue;
+        std::visit([&](auto member) { m_view.*member = m_start.*member; }, field.member);
+        m_model.Changed(field.name);
+    }
     outcome.closed = true;
 }
 } // namespace Client::GameGui

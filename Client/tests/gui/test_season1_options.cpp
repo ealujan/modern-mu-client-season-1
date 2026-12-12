@@ -321,7 +321,7 @@ protected:
                                          FullHd);
         ASSERT_TRUE(host.HasValue()) << host.Error();
         m_host = std::move(host).Value();
-        m_panel.emplace(m_model, view, sizes, FullHd, m_target, m_log);
+        m_panel.emplace(m_model, view, view, sizes, FullHd, m_target, m_log);
         const auto window = m_host->Open(OptionsWindow, m_model);
         ASSERT_TRUE(window.HasValue()) << window.Error();
         m_window = window.Value();
@@ -922,7 +922,7 @@ std::unique_ptr<WindowModel> ModelFor(std::string_view window, OptionsTarget& ta
     if (window == OptionsWindow)
     {
         auto opened = std::make_unique<WindowModel>(std::string(OptionsModelName));
-        opened->options.emplace(opened->model, FullHdView(), Sizes, FullHd, target, log);
+        opened->options.emplace(opened->model, FullHdView(), FullHdView(), Sizes, FullHd, target, log);
         return opened;
     }
     return nullptr;
@@ -1142,7 +1142,7 @@ protected:
                                          FullHd);
         ASSERT_TRUE(host.HasValue()) << host.Error();
         m_host = std::move(host).Value();
-        m_panel.emplace(*m_model, view, m_sizes, FullHd, m_target, m_log);
+        m_panel.emplace(*m_model, view, view, m_sizes, FullHd, m_target, m_log);
         const auto window = m_host->Open(OptionsWindow, *m_model);
         ASSERT_TRUE(window.HasValue()) << window.Error();
         m_host->Update();
@@ -1521,7 +1521,7 @@ std::vector<Render::Gl::Rgba8> DrawPanel(const Platform::Sdl::GlFunctions& gl, c
     Render::GuiDrawList list;
     CountingTarget target;
     Gui::GuiModel model{std::string(OptionsModelName)};
-    OptionsPanel panel(model, picture.view, sizes, FullHd, target, log);
+    OptionsPanel panel(model, picture.view, picture.view, sizes, FullHd, target, log);
     auto host = Gui::GuiHost::Create(Gui::GuiServices{.textures = textures,
                                                       .clock = clock,
                                                       .log = log,

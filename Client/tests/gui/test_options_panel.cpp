@@ -181,7 +181,7 @@ protected:
     Core::Log m_log{m_sink, Core::LogLevel::Debug};
     FakeOptionsTarget m_target;
     Gui::GuiModel m_model{std::string(OptionsModelName)};
-    OptionsPanel m_panel{m_model, FullHdView(), Sizes, FullHdScreen, m_target, m_log};
+    OptionsPanel m_panel{m_model, FullHdView(), FullHdView(), Sizes, FullHdScreen, m_target, m_log};
 };
 
 TEST_F(OptionsPanelTest, TheViewStartsFromTheCurrentSettings)
@@ -195,7 +195,7 @@ TEST_F(OptionsPanelTest, TheViewStartsFromTheCurrentSettings)
     start.volume = 3;
     start.helpBar = false;
     start.barDragons = 1;
-    const OptionsPanel panel{model, start, Sizes, FullHdScreen, m_target, m_log};
+    const OptionsPanel panel{model, start, start, Sizes, FullHdScreen, m_target, m_log};
 
     EXPECT_EQ(FieldOf<int>(model, "resolution"), 1);
     EXPECT_EQ(FieldOf<int>(model, "displayMode"), 2);
@@ -215,7 +215,7 @@ TEST_F(OptionsPanelTest, TheResolutionsAreTheSizesAsWidthByHeight)
 TEST_F(OptionsPanelTest, TheScreenIsTheCurrentSizeAsWidthByHeight)
 {
     Gui::GuiModel model{std::string(OptionsModelName)};
-    const OptionsPanel panel{model, FullHdView(), Sizes, {1600, 900}, m_target, m_log};
+    const OptionsPanel panel{model, FullHdView(), FullHdView(), Sizes, {1600, 900}, m_target, m_log};
 
     EXPECT_EQ(FieldOf<std::string>(model, "screen"), "1600 x 900");
 }
@@ -223,7 +223,7 @@ TEST_F(OptionsPanelTest, TheScreenIsTheCurrentSizeAsWidthByHeight)
 TEST_F(OptionsPanelTest, TheSizeTopIsTheCurrentScreens)
 {
     Gui::GuiModel model{std::string(OptionsModelName)};
-    const OptionsPanel panel{model, FullHdView(), Sizes, {1280, 720}, m_target, m_log};
+    const OptionsPanel panel{model, FullHdView(), FullHdView(), Sizes, {1280, 720}, m_target, m_log};
 
     EXPECT_EQ(FieldOf<int>(model, "interfaceSizeTop"), InterfaceSizeTop(1280, 720));
 }
@@ -235,6 +235,20 @@ TEST_F(OptionsPanelTest, ChoosingAnotherResolutionKeepsTheScreenAndItsTop)
 
     EXPECT_EQ(FieldOf<std::string>(m_model, "screen"), "1920 x 1080");
     EXPECT_EQ(FieldOf<int>(m_model, "interfaceSizeTop"), InterfaceSizeTop(FullHdScreen.width, FullHdScreen.height));
+}
+
+TEST_F(OptionsPanelTest, InterfaceSizeStepsByFiveFrom75To150)
+{
+    (void)Set("interfaceSize", 148);
+    EXPECT_EQ(FieldOf<int>(m_model, "interfaceSize"), 150);
+
+    (void)Set("interfaceSize", 70);
+    EXPECT_EQ(FieldOf<int>(m_model, "interfaceSize"), 75);
+}
+
+TEST_F(OptionsPanelTest, TheSizeTopAt1080pIs115)
+{
+    EXPECT_EQ(InterfaceSizeTop(1920, 1080), 115);
 }
 
 TEST_F(OptionsPanelTest, SettingTheVolumeAppliesNothing)
@@ -324,7 +338,7 @@ TEST_F(OptionsPanelTest, AcceptIsReportedOnce)
     EXPECT_FALSE(m_panel.Step().closed);
 }
 
-// A second Aceptar before the panel goes (two in one step) finds nothing changed since the first.
+// A second Aceptar after the first, in a later step, finds nothing changed since the first.
 TEST_F(OptionsPanelTest, ASecondAcceptAppliesNothingAgain)
 {
     (void)Set("volume", 7);
@@ -353,6 +367,37 @@ TEST_F(OptionsPanelTest, CancelClosesThePanel)
     (void)Set("volume", 7);
 
     EXPECT_TRUE(Cancel().closed);
+}
+
+TEST_F(OptionsPanelTest, AnAcceptAfterACancelInTheSameStepIsDropped)
+{
+    (void)Set("volume", 7);
+    m_model.Queue(Gui::GuiAction{.name = "cancel", .arguments = {}});
+    m_model.Queue(Gui::GuiAction{.name = "accept", .arguments = {}});
+
+    const OptionsOutcome outcome = m_panel.Step();
+
+    EXPECT_TRUE(outcome.closed);
+    EXPECT_TRUE(outcome.saved.empty());
+    EXPECT_TRUE(m_target.calls.empty());
+}
+
+TEST_F(OptionsPanelTest, CancelPutsTheViewBackToTheStart)
+{
+    (void)Set("volume", 7);
+
+    (void)Cancel();
+
+    EXPECT_EQ(FieldOf<int>(m_model, "volume"), OptionsView{}.volume);
+}
+
+TEST_F(OptionsPanelTest, CancelKeepsTheTab)
+{
+    (void)Send("tab", {2});
+
+    (void)Cancel();
+
+    EXPECT_EQ(m_panel.View().tab, 2);
 }
 
 TEST_F(OptionsPanelTest, CancelIsReportedOnce)
@@ -730,7 +775,7 @@ protected:
     FakeOptionsTarget m_target;
     Gui::GuiModel m_model{std::string(OptionsModelName)};
     std::vector<Platform::Resolution> m_sizes = Tests::ManySizes();
-    OptionsPanel m_panel{m_model, ChosenView(), m_sizes, FullHdScreen, m_target, m_log};
+    OptionsPanel m_panel{m_model, ChosenView(), ChosenView(), m_sizes, FullHdScreen, m_target, m_log};
 };
 
 TEST_F(LongResolutionList, OpeningItShowsTheDocumentsRows)
