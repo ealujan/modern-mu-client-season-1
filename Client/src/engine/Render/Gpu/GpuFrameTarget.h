@@ -10,6 +10,7 @@
 #include "Render/Frame/IWorldView.h"
 #include "Render/Frame/SceneCanvas.h"
 #include "Render/Frame/SceneText.h"
+#include "Render/Gpu/GpuFrameFailures.h"
 #include "Render/Gpu/GpuFrameQueue.h"
 #include "Render/Gpu/GpuPassRecorder.h"
 #include "Render/Gpu/GpuFsr.h"
@@ -108,6 +109,9 @@ public:
     // The skinned meshes' corners it keeps on the GPU.
     [[nodiscard]] const GpuSkinnedMeshes& SkinnedMeshes() const;
 
+    // GpuFrameFailures::Lost of the frames presented so far.
+    [[nodiscard]] std::optional<std::string> Failure() const;
+
 private:
     // Where the render scale's mark left the frame. Open until its first replay; then Stretched when the replay drew
     // the scene at the render scale and stretched it, or Unscaled when it came before the mark (a later mark does
@@ -140,15 +144,16 @@ private:
     [[nodiscard]] std::shared_ptr<const GpuTexture> FindSpriteTexture(TextureSlot slot);
     [[nodiscard]] std::shared_ptr<const GpuTexture> FindModelTexture(TextureSlot slot);
 
-    // Makes the color and depth textures again when the area changed. A failure is logged once, and the frames of that
-    // area draw nothing.
+    // Makes the color and depth textures again when the area changed, or when making them failed for the last frame. A
+    // failure fails the frame (GpuFrameFailures), which draws nothing.
     void FollowTheDrawingArea(Core::PixelSize area);
     void FollowTheBackground();
     // Releases the scene's textures and RCAS's too.
     void ReleaseTargets();
     [[nodiscard]] bool HasTargets() const;
 
-    // Replays the queue into the command buffer, and submits it after a blit to the swapchain texture.
+    // Replays the queue into the command buffer, and submits it after a blit to the swapchain texture. Each step that
+    // fails fails the frame; a frame with no swapchain texture (a minimized window) is skipped.
     void DrawToTheWindow();
     void Blit(SDL_GPUCommandBuffer* commands, SDL_GPUTexture* swapchain, std::uint32_t width,
               std::uint32_t height) const;
@@ -177,6 +182,7 @@ private:
     std::function<Core::PixelSize()> m_screen;
     Core::IClock& m_clock;
     Core::Log& m_log;
+    GpuFrameFailures m_failures;
     GpuVertexRing m_spriteVertices;
     GpuVertexRing m_modelVertices;
     GpuVertexRing m_paletteRows;

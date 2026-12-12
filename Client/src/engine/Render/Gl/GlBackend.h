@@ -20,6 +20,7 @@
 #include <glm/ext/vector_float3.hpp>
 
 #include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -49,6 +50,8 @@ public:
     [[nodiscard]] Frame::IScreenReader& ScreenReader() override;
     [[nodiscard]] Core::Expected<FrameDevices, std::string> OpenFrames(Frame::RasterizerFactory fonts) override;
     [[nodiscard]] Frame::FrameCounts TakeCounts() override;
+    // None: OpenGL's errors are its frame target's to log.
+    [[nodiscard]] std::optional<std::string> Failure() const override;
 
 private:
     GlBackend(Platform::Sdl::Window& window, const Platform::Sdl::GlFunctions& gl, Core::IClock& clock, Core::Log& log);

@@ -23,6 +23,7 @@
 #include <cstdint>
 #include <functional>
 #include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -59,6 +60,8 @@ public:
     [[nodiscard]] Frame::IScreenReader& ScreenReader() override;
     [[nodiscard]] Core::Expected<FrameDevices, std::string> OpenFrames(Frame::RasterizerFactory fonts) override;
     [[nodiscard]] Frame::FrameCounts TakeCounts() override;
+    // The frame target's GpuFrameFailures::Lost; none before OpenFrames.
+    [[nodiscard]] std::optional<std::string> Failure() const override;
 
 private:
     // The screen reader before the frame target exists.

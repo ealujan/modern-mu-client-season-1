@@ -136,8 +136,8 @@ GpuFrameTarget::GpuFrameTarget(GpuDevice& device, GpuTextureTable& textures, Gpu
                                Core::IClock& clock, Core::Log& log, std::size_t largestPaletteBytes,
                                const GpuSceneScaleOptions& scale)
     : m_device(device), m_textures(textures), m_pipelines(std::move(pipelines)), m_depthFormat(depthFormat),
-      m_screen(std::move(screen)), m_clock(clock), m_log(log), m_spriteVertices(device.Device()),
-      m_modelVertices(device.Device()),
+      m_screen(std::move(screen)), m_clock(clock), m_log(log), m_failures(clock, log),
+      m_spriteVertices(device.Device()), m_modelVertices(device.Device()),
       m_paletteRows(device.Device(), GpuRingOptions{.usage = SDL_GPU_BUFFERUSAGE_GRAPHICS_STORAGE_READ,
                                                     .contents = "paletas de huesos",
                                                     .largestBytes = largestPaletteBytes}),
@@ -197,6 +197,10 @@ void GpuFrameTarget::Present()
     if (HasTargets())
     {
         DrawToTheWindow();
+    }
+    else if (IsEmpty(m_area))
+    {
+        m_failures.Skipped();
     }
     m_queue.Clear();
     ++m_counts.frames;
@@ -331,7 +335,7 @@ std::shared_ptr<const GpuTexture> GpuFrameTarget::FindModelTexture(TextureSlot s
 
 void GpuFrameTarget::FollowTheDrawingArea(Core::PixelSize area)
 {
-    if (area == m_area)
+    if (area == m_area && (HasTargets() || IsEmpty(area)))
     {
         return;
     }
@@ -347,8 +351,8 @@ void GpuFrameTarget::FollowTheDrawingArea(Core::PixelSize area)
     m_depth = CreateDepthTarget(gpu, area, m_depthFormat);
     if (!HasTargets())
     {
-        m_log.Error("no se pudo crear el área de dibujo de {} × {} en SDL GPU: {}", area.width, area.height,
-                    SDL_GetError());
+        m_failures.Failed(std::format("no se pudo crear el área de dibujo de {} × {} en SDL GPU: {}", area.width,
+                                      area.height, SDL_GetError()));
         ReleaseTargets();
         return;
     }
@@ -367,7 +371,8 @@ void GpuFrameTarget::FollowTheBackground()
     m_colorBackground = m_background;
     if (m_color == nullptr)
     {
-        m_log.Error("no se pudo recrear la textura de color con el fondo nuevo en SDL GPU: {}", SDL_GetError());
+        m_failures.Failed(
+            std::format("no se pudo recrear la textura de color con el fondo nuevo en SDL GPU: {}", SDL_GetError()));
         ReleaseTargets();
     }
 }
@@ -396,12 +401,12 @@ void GpuFrameTarget::DrawToTheWindow()
     SDL_GPUCommandBuffer* commands = SDL_AcquireGPUCommandBuffer(m_device.Device());
     if (commands == nullptr)
     {
-        m_log.Error("{}", SdlFailure("pedir el command buffer del frame"));
+        m_failures.Failed(SdlFailure("pedir el command buffer del frame"));
         return;
     }
     if (auto replayed = Replay(commands); !replayed.HasValue())
     {
-        m_log.Error("{}", replayed.Error());
+        m_failures.Failed(replayed.Error());
         SDL_CancelGPUCommandBuffer(commands);
         return;
     }
@@ -409,9 +414,11 @@ void GpuFrameTarget::DrawToTheWindow()
     SDL_GPUTexture* swapchain = nullptr;
     std::uint32_t width = 0;
     std::uint32_t height = 0;
-    if (!SDL_WaitAndAcquireGPUSwapchainTexture(commands, m_device.Window(), &swapchain, &width, &height))
+    const bool acquired =
+        SDL_WaitAndAcquireGPUSwapchainTexture(commands, m_device.Window(), &swapchain, &width, &height);
+    if (!acquired)
     {
-        m_log.Error("{}", SdlFailure("tomar la textura de la ventana"));
+        m_failures.Failed(SdlFailure("tomar la textura de la ventana"));
     }
     const Core::Duration waited = m_clock.Now() - waitStart;
     if (swapchain != nullptr)
@@ -419,11 +426,20 @@ void GpuFrameTarget::DrawToTheWindow()
         Blit(commands, swapchain, width, height);
     }
     const Core::Duration submitStart = m_clock.Now();
-    if (!SDL_SubmitGPUCommandBuffer(commands))
+    const bool submitted = SDL_SubmitGPUCommandBuffer(commands);
+    if (!submitted)
     {
-        m_log.Error("{}", SdlFailure("mandar el frame"));
+        m_failures.Failed(SdlFailure("mandar el frame"));
     }
     m_counts.presentTime += waited + (m_clock.Now() - submitStart);
+    if (!acquired || !submitted)
+    {
+        return;
+    }
+    if (swapchain != nullptr)
+        m_failures.Drew();
+    else
+        m_failures.Skipped();
 }
 
 // The whole frame onto the whole window: the same size unless the window changed during the frame.
@@ -549,6 +565,11 @@ void GpuFrameTarget::RecordPasses(SDL_GPUCommandBuffer* commands, std::span<cons
 const GpuSkinnedMeshes& GpuFrameTarget::SkinnedMeshes() const
 {
     return m_skinnedMeshes;
+}
+
+std::optional<std::string> GpuFrameTarget::Failure() const
+{
+    return m_failures.Lost();
 }
 
 Core::Expected<std::vector<std::uint8_t>, std::string> GpuFrameTarget::ReadBack(Core::PixelSize screen)
