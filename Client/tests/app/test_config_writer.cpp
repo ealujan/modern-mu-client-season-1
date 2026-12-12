@@ -1,0 +1,186 @@
+#include "App/ConfigWriter.h"
+
+#include "App/Config.h"
+#include "Platform/VSyncMode.h"
+
+#include <gtest/gtest.h>
+
+#include <array>
+#include <filesystem>
+#include <fstream>
+#include <ios>
+#include <iterator>
+#include <random>
+#include <string>
+#include <string_view>
+#include <system_error>
+
+#ifndef _WIN32
+#include <unistd.h>
+#endif
+
+// Client::App::WriteConfigChanges: the file keeps every byte but the changed keys.
+namespace
+{
+using Client::App::ConfigChange;
+using Client::App::ParseConfig;
+using Client::App::WriteConfigChanges;
+
+// The name carries a random number: the tests run in parallel.
+class TempFolder
+{
+public:
+    TempFolder()
+        : m_path(std::filesystem::temp_directory_path() / ("muret-writer-" + std::to_string(std::random_device{}())))
+    {
+        std::filesystem::create_directories(m_path);
+    }
+    ~TempFolder()
+    {
+        std::error_code error;
+        std::filesystem::permissions(m_path, std::filesystem::perms::owner_all, std::filesystem::perm_options::add,
+                                     error);
+        std::filesystem::remove_all(m_path, error);
+    }
+    TempFolder(const TempFolder&) = delete;
+    TempFolder& operator=(const TempFolder&) = delete;
+
+    [[nodiscard]] const std::filesystem::path& Path() const
+    {
+        return m_path;
+    }
+
+    [[nodiscard]] std::filesystem::path File() const
+    {
+        return m_path / "config.ini";
+    }
+
+private:
+    std::filesystem::path m_path;
+};
+
+void WriteText(const std::filesystem::path& file, std::string_view text)
+{
+    std::ofstream(file, std::ios::binary) << text;
+}
+
+std::string ReadText(const std::filesystem::path& file)
+{
+    std::ifstream in(file, std::ios::binary);
+    return std::string(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
+}
+
+TEST(ConfigWriter, ChangesOnlyTheNamedKey)
+{
+    const TempFolder folder;
+    WriteText(folder.File(), "; the client\n"
+                             "\n"
+                             "[Server]\n"
+                             "Host = 10.0.0.1   ; where\n"
+                             "[Video]\n"
+                             "Width=800\n"
+                             "vsync   =   on   ; the swap\n"
+                             "\n"
+                             "[Audio]\n"
+                             "SoundOnOff = 1\n");
+    const std::array changes{ConfigChange{"video", "VSync", "off"}};
+
+    ASSERT_TRUE(WriteConfigChanges(folder.File(), changes).HasValue());
+
+    EXPECT_EQ(ReadText(folder.File()), "; the client\n"
+                                       "\n"
+                                       "[Server]\n"
+                                       "Host = 10.0.0.1   ; where\n"
+                                       "[Video]\n"
+                                       "Width=800\n"
+                                       "vsync   =   off   ; the swap\n"
+                                       "\n"
+                                       "[Audio]\n"
+                                       "SoundOnOff = 1\n");
+}
+
+TEST(ConfigWriter, KeepsCrLfLineEndings)
+{
+    const TempFolder folder;
+    WriteText(folder.File(), "\xEF\xBB\xBF[Video]\r\nWidth = 800\r\n\r\n[Audio]\r\nSoundOnOff = 1");
+    const std::array changes{ConfigChange{"Video", "Width", "1024"}, ConfigChange{"Video", "Height", "768"},
+                             ConfigChange{"Audio", "MusicOnOff", "0"}};
+
+    ASSERT_TRUE(WriteConfigChanges(folder.File(), changes).HasValue());
+
+    EXPECT_EQ(ReadText(folder.File()), "\xEF\xBB\xBF[Video]\r\nWidth = 1024\r\nHeight=768\r\n\r\n[Audio]\r\n"
+                                       "SoundOnOff = 1\r\nMusicOnOff=0");
+}
+
+TEST(ConfigWriter, AddsAMissingKeyToItsSection)
+{
+    const TempFolder folder;
+    WriteText(folder.File(), "[Video]\n; size\nWidth = 800\n\n; audio next\n[Audio]\nSoundOnOff = 1\n");
+    const std::array changes{ConfigChange{"Video", "VSync", "adaptive"}};
+
+    ASSERT_TRUE(WriteConfigChanges(folder.File(), changes).HasValue());
+
+    EXPECT_EQ(ReadText(folder.File()),
+              "[Video]\n; size\nWidth = 800\nVSync=adaptive\n\n; audio next\n[Audio]\nSoundOnOff = 1\n");
+}
+
+TEST(ConfigWriter, AddsAMissingSection)
+{
+    const TempFolder folder;
+    WriteText(folder.File(), "[Video]\nWidth = 800\n");
+    const std::array changes{ConfigChange{"Audio", "SoundOnOff", "0"}, ConfigChange{"Audio", "MusicOnOff", "0"}};
+
+    ASSERT_TRUE(WriteConfigChanges(folder.File(), changes).HasValue());
+
+    EXPECT_EQ(ReadText(folder.File()), "[Video]\nWidth = 800\n\n[Audio]\nSoundOnOff=0\nMusicOnOff=0\n");
+}
+
+TEST(ConfigWriter, CreatesAFileThatDoesNotExist)
+{
+    const TempFolder folder;
+    const std::array changes{ConfigChange{"Video", "Width", "800"}};
+
+    ASSERT_TRUE(WriteConfigChanges(folder.File(), changes).HasValue());
+
+    EXPECT_EQ(ReadText(folder.File()), "[Video]\nWidth=800\n");
+}
+
+TEST(ConfigWriter, TheResultReadsBackWithTheSameValues)
+{
+    const TempFolder folder;
+    WriteText(folder.File(), "; settings\r\n[video]\r\nWIDTH = 800 ; px\r\nheight = 600\r\n[Login]\r\nID = old\r\n");
+    const std::array changes{ConfigChange{"Video", "Width", "1280"}, ConfigChange{"VIDEO", "VSync", "off"},
+                             ConfigChange{"Audio", "MusicOnOff", "0"}, ConfigChange{"login", "id", "new"}};
+
+    ASSERT_TRUE(WriteConfigChanges(folder.File(), changes).HasValue());
+
+    const auto parsed = ParseConfig(ReadText(folder.File()));
+    ASSERT_TRUE(parsed.HasValue());
+    EXPECT_EQ(parsed.Value().width, 1280);
+    EXPECT_EQ(parsed.Value().height, 600);
+    EXPECT_EQ(parsed.Value().vsync, Client::Platform::VSyncMode::Off);
+    EXPECT_FALSE(parsed.Value().musicOnOff);
+    EXPECT_EQ(parsed.Value().savedAccount, "new");
+}
+
+TEST(ConfigWriter, AFileThatCannotBeWrittenIsAnErrorAndStaysAsItWas)
+{
+#ifndef _WIN32
+    if (geteuid() == 0)
+    {
+        GTEST_SKIP() << "permissions do not stop root from writing";
+    }
+#endif
+    const TempFolder folder;
+    const std::string original = "[Video]\nWidth = 800\n";
+    WriteText(folder.File(), original);
+    std::filesystem::permissions(folder.Path(), std::filesystem::perms::owner_read | std::filesystem::perms::owner_exec,
+                                 std::filesystem::perm_options::replace);
+    const std::array changes{ConfigChange{"Video", "Width", "1024"}};
+
+    const auto result = WriteConfigChanges(folder.File(), changes);
+
+    EXPECT_FALSE(result.HasValue());
+    EXPECT_EQ(ReadText(folder.File()), original);
+}
+} // namespace
