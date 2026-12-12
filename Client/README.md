@@ -175,7 +175,10 @@ names the option.
 The interface's skins (`Client/assets/Interface/skins/`) are read from that folder in a development
 build, the default (`MU_SKIN_FOLDER` on). With `-DMU_SKIN_FOLDER=OFF`, which `build.ps1 -Package`
 passes, `Main` carries them inside instead: season1 and the skin the cache variable `MU_SKIN` names
-(`season1` by default), as a player gets them (`cmake/EmbedSkins.cmake`).
+(`season1` by default), as a player gets them (`cmake/EmbedSkins.cmake`). A development build reads
+the folder at the repository's path fixed when CMake configured it, so a copy of it run elsewhere,
+without that repository, finds no skin: it warns (`the skins have no folder skins/...`) and opens no
+options panel. Players get builds with `MU_SKIN_FOLDER` off ([ADR 0036](../docs/adr/0036-rmlui.md)).
 
 Los headers de la biblioteca estándar (y GoogleTest en los tests) se precompilan
 (`cmake/PrecompiledHeaders.cmake`): un build limpio usa como un cuarto menos de CPU. Para compilar

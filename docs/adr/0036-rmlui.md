@@ -2,7 +2,8 @@
 
 **Status** · Accepted as the first step of [the interface as data and skins](../superpowers/specs/2026-12-12-interface-data-and-skins-design.md)
 (2026-12-12). It amends [ADR 0028](0028-shared-library-modules.md): one more outside library with one owner, `Engine`.
-Nothing here draws yet; the base that draws is the plan's Step 2.
+The plan's Steps 2 and 3 built on it: the base that draws and the options panel. What they decided is in
+[What Steps 2 and 3 added](#what-steps-2-and-3-added).
 
 ## Context
 
@@ -39,9 +40,45 @@ Nothing here draws yet; the base that draws is the plan's Step 2.
 - **Gained:** layout, styles, events and data binding for every window, without a UI engine of our own, and a first
   piece (the version) that proves the dependency builds and links on both systems before any window depends on it.
 - **Lost:** a dependency that is large next to the rest of `Engine`, a second FreeType user whose glyphs are not
-  `Render/Text`'s, and a library whose API we only see through `engine/Gui`.
-- **Not decided here:** how RmlUi's output is drawn on each backend, and the skins' folder, embedding and development
-  tools (the plan's Steps 2 and 3).
+  `Render/Text`'s, and a library whose API we only see through `engine/Gui`. Until Step 4, the GUI's one blend is
+  coarser than the ported drawing's (below).
+
+## What Steps 2 and 3 added
+
+- **The draw list and its point in the frame.** `Render::GuiDrawList` (`engine/Render`, layer 4) is the documents'
+  output as data: meshes (position, premultiplied RGBA, UV; indexed triangles) that live until RmlUi releases them, and
+  commands (mesh, translation, texture, scissor) that live until the next flush. `engine/Gui`'s render interface writes
+  it; both backends draw it, `Render/Gl` with `GlGuiRenderer` and `Render/Gpu` with `GpuGuiRenderer`, so the backends
+  read the list without seeing `engine/Gui`. `Frame::SceneCanvas` carries the list and a `flushGui` beside
+  `flushSprites` and `flushModels`: a scene has the host render a document where its window goes among the 2D and
+  flushes it there, so what was drawn before is under the window and what comes after is on top. The options panel is
+  drawn so in the game (the stage after the dialogs, before the tooltips and the cursor), at the login and at the
+  selection.
+- **One blend: premultiplied alpha, without an alpha test (ruling R15).** A `GuiDrawCommand` has no blend mode: both
+  backends draw every command with (1, 1 − source alpha), no depth, cut by its scissor. season1's `mode="alpha"` is
+  drawn so; `opaque`, `additive` and `alpha-notest` are a warning, once, and drawn as alpha. The ported drawing's alpha
+  test discards what has alpha 0.25 or less, so a season1 element can differ from it there. A blend field on the
+  command, with both backends' pipelines, comes with Step 4 (the bar), whose captures must match the ported pixels; the
+  options panel has no ported version to match.
+- **The skins in two kinds of build (`MU_SKIN_FOLDER`).**
+  - **On, the default: a development build.** `Main` reads the skins from `Client/assets/Interface` at the path fixed
+    when CMake configured the build, and has the skin tools: the reload when a file is saved and with Ctrl+R, RmlUi's
+    debugger (F12) and `--skin`. Copied to a machine or a folder without that repository, it finds no skin: it warns
+    and opens no options panel.
+  - **Off: the player's package** (`build.ps1 -Package`). `Main` carries season1 and the skin `MU_SKIN` names inside it
+    (`cmake/EmbedSkins.cmake`), read through RmlUi's file interface from memory; it reads no folder and refuses
+    `--skin`. Players get these builds.
+  - **The tools are linked, not reachable.** `Engine` is the same library in both: `GuiDevTools`, the host's reload and
+    debugger and RmlUi's debugger are linked into an off build too. Only the app of an on build makes the tools
+    (`if constexpr (App::SkinFolderBuild)` in `Main/InterfaceHost.cpp`), so nothing in an off build reaches them.
+- **The first window: the options panel** (the spec's § 7). `game/Gui`'s `OptionsPanel` binds its view onto a
+  `GuiModel` named `options`, whose fields and actions `Client/assets/Interface/contracts.md` lists, and season1's
+  `opciones.rml` draws it on the Hud canvas. It replaces both old options windows, which are gone: the one of the login
+  and the selection (`FrontEnd/OptionsWindow`) and the game's dialog `0x93`. It sends nothing itself, and the option
+  packet (`C1 F3 30`) goes when the old dialog sent it. What the client can change while it runs applies at once; the
+  rest is saved to `muret-client.ini` when the panel closes and waits for the next start, which a line of the panel
+  says. The host gets each event first (`GuiHost::Offer`) and what no window takes reaches the game; at the login the
+  account window gets no keys while the panel is open, and Esc closes an open list before the panel.
 
 ## The measured costs
 
