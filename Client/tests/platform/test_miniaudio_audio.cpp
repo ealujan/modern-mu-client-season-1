@@ -1,3 +1,4 @@
+#include "Audio/Environment.h"
 #include "Audio/IMusicStream.h"
 #include "Audio/ISoundCatalog.h"
 #include "Maps/MapId.h"
@@ -90,7 +91,8 @@ constexpr std::uint32_t TestWaveSampleRate = 22050;
 // The backend's music fade (1,000 ms) and a margin.
 constexpr std::chrono::milliseconds MusicFadeAndMore{1300};
 
-void WriteTestWave(const std::filesystem::path& path, std::uint32_t samples = TestWaveSampleRate / 10)
+// A 16-bit mono WAV of `samples` samples, each valueAt(its index).
+template <typename ValueAt> void WriteWave(const std::filesystem::path& path, std::uint32_t samples, ValueAt valueAt)
 {
     constexpr std::uint16_t Channels = 1;
     constexpr std::uint16_t BitsPerSample = 16;
@@ -123,8 +125,20 @@ void WriteTestWave(const std::filesystem::path& path, std::uint32_t samples = Te
     write32(file, dataBytes);
     for (std::uint32_t sample = 0; sample < samples; ++sample)
     {
-        write16(file, 10000);
+        write16(file, valueAt(sample));
     }
+}
+
+void WriteTestWave(const std::filesystem::path& path, std::uint32_t samples = TestWaveSampleRate / 10)
+{
+    WriteWave(path, samples, [](std::uint32_t) { return std::uint16_t{10000}; });
+}
+
+// A tone at a quarter of the rate, 5,512.5 Hz: the samples +a, +a, -a, -a are a sine's.
+void WriteHighToneWave(const std::filesystem::path& path, std::uint32_t samples = TestWaveSampleRate / 10)
+{
+    WriteWave(path, samples,
+              [](std::uint32_t index) { return static_cast<std::uint16_t>(index % 4 < 2 ? 10000 : -10000); });
 }
 
 std::vector<std::uint8_t> ReadRawAudio(const std::filesystem::path& path)
@@ -217,6 +231,17 @@ std::vector<float> SamplesOf(const std::vector<std::uint8_t>& output)
     std::vector<float> samples(output.size() / sizeof(float));
     std::memcpy(samples.data(), output.data(), samples.size() * sizeof(float));
     return samples;
+}
+
+// The mean of the squares: a quarter of it is half the RMS.
+double PowerOf(const std::vector<float>& samples)
+{
+    double sum = 0.0;
+    for (const float sample : samples)
+    {
+        sum += static_cast<double>(sample) * static_cast<double>(sample);
+    }
+    return samples.empty() ? 0.0 : sum / static_cast<double>(samples.size());
 }
 
 float PeakIn(std::span<const float> samples)
@@ -853,5 +878,93 @@ TEST(MiniaudioAudioTest, TheTrackBeforeFadesOut)
         EXPECT_GT(FadingMilliseconds(samples), 500U);
         EXPECT_EQ(PeakIn(std::span<const float>(samples).last(100 * SamplesPerMillisecond)), 0.0f);
     }
+    std::filesystem::remove_all(root);
+}
+
+TEST(MiniaudioAudioTest, UnderwaterDullsAHighTone)
+{
+    HintRestorer restoreHints;
+    const RecordingCatalog catalog({7, "fake/tone.wav", 1, false});
+    const std::filesystem::path root = UniqueTemporaryRoot("muret-miniaudio-underwater-");
+    WriteHighToneWave(root / "fake/tone.wav");
+    ASSERT_TRUE(CaptureStereoFloats());
+    const auto powerIn = [&](const char* filename, Client::Audio::Environment environment)
+    {
+        return PowerOf(SamplesOf(CaptureDiskOutput(root, filename, catalog,
+                                                   [&](Client::Audio::Miniaudio::MiniaudioAudio& audio)
+                                                   {
+                                                       audio.SetEnvironment(environment);
+                                                       audio.RegisterSound(7, "fake/tone.wav");
+                                                       audio.PlaySound(7, std::nullopt, false);
+                                                   })));
+    };
+
+    const double open = powerIn("open.raw", Client::Audio::Environment::Open);
+    const double underwater = powerIn("underwater.raw", Client::Audio::Environment::Underwater);
+
+    ASSERT_GT(open, 0.0);
+    EXPECT_LT(underwater, 0.25 * open);
+    std::filesystem::remove_all(root);
+}
+
+TEST(MiniaudioAudioTest, TheInterfaceIsNotMuffled)
+{
+    HintRestorer restoreHints;
+    const RecordingCatalog catalog({7, "fake/tone.wav", 1, false, Client::Audio::SoundGroup::Interface});
+    const std::filesystem::path root = UniqueTemporaryRoot("muret-miniaudio-interface-water-");
+    WriteHighToneWave(root / "fake/tone.wav");
+    ASSERT_TRUE(CaptureStereoFloats());
+    const auto powerIn = [&](const char* filename, Client::Audio::Environment environment)
+    {
+        return PowerOf(SamplesOf(CaptureDiskOutput(root, filename, catalog,
+                                                   [&](Client::Audio::Miniaudio::MiniaudioAudio& audio)
+                                                   {
+                                                       audio.SetEnvironment(environment);
+                                                       audio.RegisterSound(7, "fake/tone.wav");
+                                                       audio.PlaySound(7, std::nullopt, false);
+                                                   })));
+    };
+
+    const double open = powerIn("open.raw", Client::Audio::Environment::Open);
+    const double underwater = powerIn("underwater.raw", Client::Audio::Environment::Underwater);
+
+    ASSERT_GT(open, 0.0);
+    EXPECT_GT(underwater, 0.9 * open);
+    std::filesystem::remove_all(root);
+}
+
+TEST(MiniaudioAudioTest, ACaveLeavesATail)
+{
+    HintRestorer restoreHints;
+    const RecordingCatalog catalog({7, "fake/click.wav", 1, false});
+    const std::filesystem::path root = UniqueTemporaryRoot("muret-miniaudio-cave-");
+    WriteTestWave(root / "fake/click.wav");
+    ASSERT_TRUE(CaptureStereoFloats());
+    // The peak of the 50 ms that start 200 ms after the 100 ms click ends.
+    const auto tailPeak = [&](const char* filename, Client::Audio::Environment environment)
+    {
+        const std::vector<float> samples =
+            SamplesOf(CaptureDiskOutput(root, filename, catalog,
+                                        [&](Client::Audio::Miniaudio::MiniaudioAudio& audio)
+                                        {
+                                            audio.SetEnvironment(environment);
+                                            audio.RegisterSound(7, "fake/click.wav");
+                                            audio.PlaySound(7, std::nullopt, false);
+                                            std::this_thread::sleep_for(std::chrono::milliseconds(400));
+                                        }));
+        const float full = PeakIn(samples);
+        const auto lastLoud = std::find_if(samples.rbegin(), samples.rend(),
+                                           [full](float sample) { return std::abs(sample) >= 0.5f * full; });
+        const auto clickEnd = static_cast<std::size_t>(samples.rend() - lastLoud);
+        const std::size_t start = clickEnd + (200 * SamplesPerMillisecond);
+        constexpr std::size_t Window = 50 * SamplesPerMillisecond;
+        EXPECT_GT(full, 0.0f);
+        EXPECT_GE(samples.size(), start + Window);
+        return samples.size() >= start + Window ? PeakIn(std::span<const float>(samples).subspan(start, Window))
+                                                : -1.0f;
+    };
+
+    EXPECT_GT(tailPeak("cave.raw", Client::Audio::Environment::Cave), 0.0f);
+    EXPECT_EQ(tailPeak("open.raw", Client::Audio::Environment::Open), 0.0f);
     std::filesystem::remove_all(root);
 }

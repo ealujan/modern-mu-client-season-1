@@ -1,5 +1,6 @@
 #include "Audio/Miniaudio/MiniaudioAudio.h"
 
+#include "Audio/Environment.h"
 #include "Audio/IMusicStream.h"
 #include "Audio/ISoundCatalog.h"
 #include "Audio/SoundDefinition.h"
@@ -12,6 +13,8 @@
 #include <SDL3/SDL_error.h>
 #include <SDL3/SDL_init.h>
 #include <SDL3/SDL_stdinc.h>
+#include <extras/nodes/ma_reverb_node/ma_reverb_node.h>
+#include <extras/nodes/ma_reverb_node/verblib.h>
 #include <miniaudio.h>
 
 #include <glm/ext/vector_float3.hpp>
@@ -67,6 +70,19 @@ constexpr ma_uint32 MusicFlags = MA_SOUND_FLAG_STREAM | MA_SOUND_FLAG_NO_SPATIAL
 
 // A new track grows over this while the one before goes quiet over the same time.
 constexpr ma_uint64 MusicFadeMilliseconds = 1000;
+
+// The world's sounds (the effects and the ambience) leave a splitter three ways, and the environment opens the ones it
+// uses with their volumes, which the audio thread reads atomically: as they are, through the low-pass, and the echo.
+constexpr ma_uint32 DryWay = 0;
+constexpr ma_uint32 FilteredWay = 1;
+constexpr ma_uint32 EchoWay = 2;
+constexpr ma_uint32 WorldWayCount = 3;
+// Under water the world's sounds lose what is above this. Tuned by ear.
+constexpr double UnderwaterCutoff = 800.0;
+constexpr ma_uint32 UnderwaterFilterOrder = 2;
+// A cave's echo: its share of the mix and how long it rings (verblib's room size, 0 to 1). Tuned by ear.
+constexpr float CaveWet = 0.3f;
+constexpr float CaveRoomSize = 0.7f;
 
 // One volume group per SoundGroup and one for the music, all under the engine's master volume. miniaudio leaves a
 // group unplaced, so a group's mix does not move with the listener.
@@ -228,6 +244,13 @@ struct MiniaudioAudio::Impl
     // The groups' first groupsInitialized are live; a sound's group outlives it.
     std::array<ma_sound_group, GroupCount> groups{};
     std::size_t groupsInitialized = 0;
+    ma_splitter_node worldSplitter{};
+    ma_lpf_node underwaterFilter{};
+    ma_reverb_node caveReverb{};
+    bool splitterInitialized = false;
+    bool filterInitialized = false;
+    bool reverbInitialized = false;
+    Audio::Environment environment = Audio::Environment::Open;
     Audio::Volumes volumes;
     std::uint8_t effectsVolume = 5;
     bool effectsEnabled = true;
@@ -249,6 +272,7 @@ struct MiniaudioAudio::Impl
         {
             ma_sound_group_uninit(&groups[index]);
         }
+        ReleaseTheWorldChain();
         if (engineInitialized)
         {
             ma_engine_uninit(&engine);
@@ -287,6 +311,11 @@ struct MiniaudioAudio::Impl
             }
             ++groupsInitialized;
         }
+        if (const ma_result result = BuildTheWorldChain(static_cast<ma_uint32>(sampleRate)); result != MA_SUCCESS)
+        {
+            return Core::Unexpected(std::string("miniaudio no pudo armar los ambientes: ") +
+                                    ma_result_description(result));
+        }
         ApplyVolumes();
         const SDL_AudioSpec spec{SDL_AUDIO_F32, MixChannels, sampleRate};
         device = SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &spec, &Impl::FeedTheDevice, this);
@@ -295,6 +324,73 @@ struct MiniaudioAudio::Impl
             return Core::Unexpected(SdlError("SDL no pudo abrir el dispositivo de audio"));
         }
         return true;
+    }
+
+    // Before the device starts: the splitter's three ways to the engine and the world's groups into it.
+    ma_result BuildTheWorldChain(ma_uint32 sampleRate)
+    {
+        ma_node_graph* graph = ma_engine_get_node_graph(&engine);
+        ma_splitter_node_config splitter = ma_splitter_node_config_init(MixChannels);
+        splitter.outputBusCount = WorldWayCount;
+        ma_result result = ma_splitter_node_init(graph, &splitter, nullptr, &worldSplitter);
+        splitterInitialized = result == MA_SUCCESS;
+        const ma_lpf_node_config filter =
+            ma_lpf_node_config_init(MixChannels, sampleRate, UnderwaterCutoff, UnderwaterFilterOrder);
+        if (result == MA_SUCCESS)
+        {
+            result = ma_lpf_node_init(graph, &filter, nullptr, &underwaterFilter);
+            filterInitialized = result == MA_SUCCESS;
+        }
+        const ma_reverb_node_config reverb = ma_reverb_node_config_init(MixChannels, sampleRate);
+        if (result == MA_SUCCESS)
+        {
+            result = ma_reverb_node_init(graph, &reverb, nullptr, &caveReverb);
+            reverbInitialized = result == MA_SUCCESS;
+        }
+        if (result != MA_SUCCESS)
+        {
+            return result;
+        }
+        // Only the echo: the dry way carries the sound itself.
+        verblib_set_dry(&caveReverb.reverb, 0.0f);
+        verblib_set_room_size(&caveReverb.reverb, CaveRoomSize);
+        ma_node* endpoint = ma_engine_get_endpoint(&engine);
+        ma_node_attach_output_bus(&worldSplitter, DryWay, endpoint, 0);
+        ma_node_attach_output_bus(&worldSplitter, FilteredWay, &underwaterFilter, 0);
+        ma_node_attach_output_bus(&underwaterFilter, 0, endpoint, 0);
+        ma_node_attach_output_bus(&worldSplitter, EchoWay, &caveReverb, 0);
+        ma_node_attach_output_bus(&caveReverb, 0, endpoint, 0);
+        for (const Audio::SoundGroup group : {Audio::SoundGroup::Effects, Audio::SoundGroup::Ambience})
+        {
+            ma_node_attach_output_bus(&groups[GroupIndex(group)], 0, &worldSplitter, 0);
+        }
+        ApplyEnvironment();
+        return MA_SUCCESS;
+    }
+
+    // After the groups, which feed the splitter.
+    void ReleaseTheWorldChain()
+    {
+        if (reverbInitialized)
+        {
+            ma_reverb_node_uninit(&caveReverb, nullptr);
+        }
+        if (filterInitialized)
+        {
+            ma_lpf_node_uninit(&underwaterFilter, nullptr);
+        }
+        if (splitterInitialized)
+        {
+            ma_splitter_node_uninit(&worldSplitter, nullptr);
+        }
+    }
+
+    void ApplyEnvironment()
+    {
+        const bool underwater = environment == Audio::Environment::Underwater;
+        ma_node_set_output_bus_volume(&worldSplitter, DryWay, underwater ? 0.0f : 1.0f);
+        ma_node_set_output_bus_volume(&worldSplitter, FilteredWay, underwater ? 1.0f : 0.0f);
+        ma_node_set_output_bus_volume(&caveReverb, 0, environment == Audio::Environment::Cave ? CaveWet : 0.0f);
     }
 
     // On SDL's audio thread, with the stream locked: mixes at least what the device asked for.
@@ -555,6 +651,15 @@ void MiniaudioAudio::SetVolumes(const Audio::Volumes& volumes)
     if (m_impl->groupsInitialized == GroupCount)
     {
         m_impl->ApplyVolumes();
+    }
+}
+
+void MiniaudioAudio::SetEnvironment(Audio::Environment environment)
+{
+    m_impl->environment = environment;
+    if (m_impl->reverbInitialized)
+    {
+        m_impl->ApplyEnvironment();
     }
 }
 

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Audio/Environment.h"
 #include "Audio/Volumes.h"
 
 #include <cstdint>
@@ -22,6 +23,8 @@ public:
     virtual void SetListener(glm::vec3 position, glm::vec3 forward) = 0;
     // The player's volumes, which the music and every sound follow from then on.
     virtual void SetVolumes(const Volumes&) {}
+    // The map's echo or muffle on the effects and the ambience; the music and the interface stay as they are.
+    virtual void SetEnvironment(Environment) {}
     virtual void RegisterSound(std::int32_t, std::string_view) {}
     virtual void ReleaseWorldSounds() {}
 };

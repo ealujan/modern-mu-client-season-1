@@ -1,6 +1,7 @@
-# vcpkg's own miniaudio port at 0.11.26, which the manifest's builtin-baseline does not reach (it has 0.11.25). 0.11.26
-# fixes the resource manager's crashes and races after a file fails to load (ADR 0037). Drop this folder once the
-# baseline has 0.11.26 or later.
+# vcpkg's own miniaudio port at 0.11.26, which the manifest's builtin-baseline does not reach (it has 0.11.25): 0.11.26
+# fixes the resource manager's crashes and races after a file fails to load (ADR 0037). It also installs the reverb
+# node of miniaudio's extras, which vcpkg's port leaves out, in the layout its `#include "../../../miniaudio.h"`
+# expects. Keep it while vcpkg's port lacks either.
 set(VCPKG_BUILD_TYPE release) # header-only port
 
 vcpkg_from_github(
@@ -12,5 +13,10 @@ vcpkg_from_github(
 )
 
 file(INSTALL "${SOURCE_PATH}/miniaudio.h" DESTINATION "${CURRENT_PACKAGES_DIR}/include")
+file(INSTALL
+  "${SOURCE_PATH}/extras/nodes/ma_reverb_node/ma_reverb_node.h"
+  "${SOURCE_PATH}/extras/nodes/ma_reverb_node/ma_reverb_node.c"
+  "${SOURCE_PATH}/extras/nodes/ma_reverb_node/verblib.h"
+  DESTINATION "${CURRENT_PACKAGES_DIR}/include/extras/nodes/ma_reverb_node")
 
 vcpkg_install_copyright(FILE_LIST "${SOURCE_PATH}/LICENSE")
