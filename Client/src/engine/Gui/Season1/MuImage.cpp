@@ -41,6 +41,13 @@ bool Changed(const Rml::ElementAttributes& changed, const char* name)
 {
     return changed.find(name) != changed.end();
 }
+
+// Loads it if it has not tried yet: a load that failed has no size.
+bool HasSize(const Rml::Texture& texture)
+{
+    const Rml::Vector2i size = texture.GetDimensions();
+    return size.x > 0 && size.y > 0;
+}
 } // namespace
 
 MuImage::MuImage(const Rml::String& tagName) : Rml::Element(tagName) {}
@@ -81,6 +88,11 @@ void MuImage::OnRender()
         m_texture = source.empty() ? Rml::Texture()
                                    : render->LoadTexture(source, document != nullptr ? document->GetSourceURL() : "");
         m_textureDirty = false;
+    }
+    if (m_texture && !HasSize(m_texture))
+    {
+        // Art that did not load: RmlUi would draw the quad untextured, and RmlUi's log says why.
+        return;
     }
     const glm::vec2 place{Reference(*this, Rml::PropertyId::Left), Reference(*this, Rml::PropertyId::Top)};
     const glm::vec2 extent{Reference(*this, Rml::PropertyId::Width, false),

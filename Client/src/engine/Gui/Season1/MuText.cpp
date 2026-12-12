@@ -1,27 +1,34 @@
 #include "Gui/Season1/MuText.h"
 
 #include "Core/Log.h"
+#include "Core/PixelSize.h"
+#include "Core/Windows1252BestFit.h"
 #include "Gui/GuiContext.h"
 #include "Gui/Season1/Season1Attributes.h"
 #include "Gui/Season1/Season1Services.h"
 #include "Render/CanvasTransform.h"
 #include "Render/Frame/TextCacheDrawer.h"
 #include "Render/PackedColor.h"
+#include "Render/ReferenceScreen.h"
 #include "Render/SpriteBatch.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/TextCache.h"
+#include "Render/Text/TextLayout.h"
 #include "Render/Text/TextStyle.h"
 
 #include <RmlUi/Config/Config.h>
 #include <RmlUi/Core/Element.h>
 #include <RmlUi/Core/ID.h>
+#include <RmlUi/Core/Log.h>
 #include <RmlUi/Core/Types.h>
 
+#include <algorithm>
 #include <array>
 #include <charconv>
 #include <cmath>
 #include <cstdint>
 #include <optional>
+#include <string>
 #include <string_view>
 #include <system_error>
 #include <utility>
@@ -68,6 +75,34 @@ bool Changed(const Rml::ElementAttributes& changed, const char* name)
 {
     return changed.find(name) != changed.end();
 }
+
+// The text the fonts draw: RmlUi gives UTF-8, and they draw Windows-1252 bytes.
+std::optional<std::string> Windows1252Of(const Rml::Element& element, const Rml::String& utf8)
+{
+    std::optional<std::string> encoded = Core::EncodeWindows1252Xp(utf8);
+    if (!encoded.has_value())
+    {
+        Rml::Log::Message(Rml::Log::LT_WARNING, "%s text is not UTF-8, it is not drawn", element.GetTagName().c_str());
+        return std::nullopt;
+    }
+    // XP's fallback for a letter with neither a byte nor a best fit.
+    if (std::ranges::count(*encoded, '?') > std::ranges::count(utf8, '?'))
+    {
+        WarnAboutAttribute(element, "text", utf8, "a letter Windows-1252 does not have is drawn as '?'");
+    }
+    return encoded;
+}
+
+std::optional<std::uint32_t> ColumnsOf(std::string_view text)
+{
+    std::uint32_t columns = 0;
+    const auto [end, error] = std::from_chars(text.data(), text.data() + text.size(), columns);
+    if (error != std::errc{} || end != text.data() + text.size() || columns == 0)
+    {
+        return std::nullopt;
+    }
+    return columns;
+}
 } // namespace
 
 MuText::MuText(const Rml::String& tagName) : Rml::Element(tagName) {}
@@ -77,7 +112,15 @@ void MuText::OnAttributeChange(const Rml::ElementAttributes& changed)
     Rml::Element::OnAttributeChange(changed);
     if (Changed(changed, "text"))
     {
-        m_text = GetAttribute<Rml::String>("text", "");
+        m_text = Windows1252Of(*this, GetAttribute<Rml::String>("text", ""));
+    }
+    if (Changed(changed, "align"))
+    {
+        ReadAlign();
+    }
+    if (Changed(changed, "box"))
+    {
+        ReadBox();
     }
     if (Changed(changed, "font") || Changed(changed, "text-color") || Changed(changed, "background"))
     {
@@ -92,7 +135,7 @@ void MuText::OnAttributeChange(const Rml::ElementAttributes& changed)
 void MuText::OnRender()
 {
     const GuiContext* context = GuiContextOf(*this);
-    if (context == nullptr)
+    if (context == nullptr || !m_text.has_value())
     {
         return;
     }
@@ -111,8 +154,27 @@ void MuText::OnRender()
     m_batch.SetColor(m_tint);
     const auto x = static_cast<int>(std::lround(Reference(*this, Rml::PropertyId::Left)));
     const auto y = static_cast<int>(std::lround(Reference(*this, Rml::PropertyId::Top)));
-    Drawer(*cache, season1.Log()).Draw(x, y, m_text, m_style);
+    DrawPlaced(Drawer(*cache, season1.Log()), x, y);
     m_geometry.Render(*this, m_batch.Vertices(), m_batch.Commands(), context->Canvas());
+}
+
+void MuText::DrawPlaced(Render::Frame::TextCacheDrawer& drawer, int x, int y)
+{
+    // The area the canvas lays the reference out on, which the ported windows measure against.
+    const Core::PixelSize area = m_batch.Screen();
+    if (m_box != 0)
+    {
+        const auto boxPixels = static_cast<int>(Render::PixelsFromReferenceX(m_box, area));
+        const Render::Text::CenteredInBox placed = Render::Text::CenterInBox(drawer, m_style.font, *m_text, boxPixels);
+        drawer.DrawColumns(x, y, *m_text, m_style, -placed.textColumn, placed.width);
+        return;
+    }
+    if (m_centered)
+    {
+        drawer.Draw(Render::Text::CenteredAt(x, drawer.Measure(m_style.font, *m_text), area), y, *m_text, m_style);
+        return;
+    }
+    drawer.Draw(x, y, *m_text, m_style);
 }
 
 void MuText::ReadStyle()
@@ -140,6 +202,27 @@ void MuText::ReadStyle()
     }
     m_style.colors = {.text = textColor.value_or(defaults.text),
                       .background = backgroundColor.value_or(defaults.background)};
+}
+
+void MuText::ReadAlign()
+{
+    const Rml::String align = GetAttribute<Rml::String>("align", "left");
+    m_centered = align == "center";
+    if (!m_centered && align != "left")
+    {
+        WarnAboutAttribute(*this, "align", align, "left or center");
+    }
+}
+
+void MuText::ReadBox()
+{
+    const Rml::String box = GetAttribute<Rml::String>("box", "");
+    const std::optional<std::uint32_t> columns = box.empty() ? std::nullopt : ColumnsOf(box);
+    if (!box.empty() && !columns.has_value())
+    {
+        WarnAboutAttribute(*this, "box", box, "a whole number of reference columns, from 1");
+    }
+    m_box = columns.value_or(0);
 }
 
 Render::Frame::TextCacheDrawer& MuText::Drawer(Render::Text::TextCache& cache, Core::Log& log)
