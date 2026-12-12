@@ -417,15 +417,20 @@ protected:
         Step();
     }
 
-    // The bar's menu and the Esc window's options (its third button, 0x647e75).
-    void OpenThePanel()
+    // The Esc window's options button (its third, 0x647e75).
+    [[nodiscard]] Client::Ui::Rect EscapeOptionsButton() const
     {
         const auto line = store.Find(Client::Render::TextureSlot{0x72d});
-        ASSERT_TRUE(line.has_value());
-        const Client::FrontEnd::EscapeWindowLayout escape =
-            Client::FrontEnd::LayoutEscapeWindow(Screen, 6, line->texture.textureHeight);
+        EXPECT_TRUE(line.has_value());
+        const int lineHeight = line.has_value() ? line->texture.textureHeight : 0;
+        return Client::FrontEnd::LayoutEscapeWindow(Screen, 6, lineHeight).buttons[2];
+    }
+
+    // The bar's menu and the Esc window's options.
+    void OpenThePanel()
+    {
         ClickOn(Client::Ui::LayoutMenuBar(Screen).menu);
-        ClickOn(escape.buttons[2]);
+        ClickOn(EscapeOptionsButton());
     }
 
     Client::Tests::OptionsPanelHost gui{Screen};
@@ -457,7 +462,7 @@ TEST_F(LoginWithThePanel, TheLoginOptionsButtonOpensThePanel)
     EXPECT_TRUE(gui.PanelOpen());
 }
 
-// Esc closes it (the old window's 0x41ed10 with 0x19), and the same press does not open the Esc window again.
+// Esc closes it (the old window's 0x41ed10 with 0x19).
 TEST_F(LoginWithThePanel, EscClosesThePanel)
 {
     ASSERT_NO_FATAL_FAILURE(OpenThePanel());
@@ -466,5 +471,33 @@ TEST_F(LoginWithThePanel, EscClosesThePanel)
     Tap(Key::Escape);
 
     EXPECT_FALSE(gui.PanelOpen());
+}
+
+// The press that closes it does not open the Esc window again: the next Esc does, and its options open the panel.
+TEST_F(LoginWithThePanel, TheEscThatClosesThePanelLeavesTheEscapeWindowClosed)
+{
+    ASSERT_NO_FATAL_FAILURE(OpenThePanel());
+    Tap(Key::Escape);
+    ASSERT_FALSE(gui.PanelOpen());
+
+    Tap(Key::Escape);
+    ClickOn(EscapeOptionsButton());
+
+    EXPECT_TRUE(gui.PanelOpen());
+}
+
+// Review Focus 5: the login never sent a C1 F3 30, and the panel sends nothing either, a game option changed or not.
+TEST_F(LoginWithThePanel, ThePanelSendsNothingAtLogin)
+{
+    const std::size_t sent = socket.sent.size();
+    ASSERT_NO_FATAL_FAILURE(OpenThePanel());
+    ASSERT_TRUE(gui.PanelOpen());
+
+    ClickOn(Client::Ui::Rect{static_cast<int>(JuegoTab.x), static_cast<int>(JuegoTab.y), 1, 1});
+    ClickOn(Client::Ui::Rect{static_cast<int>(AutoAttackCheck.x), static_cast<int>(AutoAttackCheck.y), 1, 1});
+    Tap(Key::Escape);
+
+    ASSERT_FALSE(gui.PanelOpen());
+    EXPECT_EQ(socket.sent.size(), sent);
 }
 } // namespace
