@@ -87,7 +87,13 @@ struct MonsterBodyModel
     float boneScale = 1.0f;
     // The meshes as skinned draws in the passes that get it (DrawMonsterBody hands it to the common body and its tail).
     const Actors::Drawing::MeshSkin* skin = nullptr;
+    // The skin that left the meshes it takes unskinned on the CPU: a pass without `skin`, and every other reader, reads
+    // `meshes` through MeshesOnTheCpu.
+    const Actors::Drawing::MeshSkin* leftUnskinnedBy = nullptr;
 };
+
+// The model's meshes as the CPU skins them: those its skin left unskinned, skinned now.
+[[nodiscard]] std::span<const Models::SkinnedMesh> MeshesOnTheCpu(const MonsterBodyModel& model);
 
 // 0x4ef0c0: RenderBody(flags, args) with the model's state and its skin. The base pass (2 with each mesh's texture)
 // is DrawObjectFromMeshes's; the others, DrawMeshPass's, which leaves what it stores in the model's color. A negative

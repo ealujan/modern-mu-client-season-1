@@ -10,6 +10,7 @@
 #include "Render/TextureSlot.h"
 #include "Actors/Drawing/CharacterDrawing.h"
 #include "Actors/Drawing/GameItemSpecialDrawing.h"
+#include "Actors/Drawing/SkinnedMeshDraws.h"
 #include "Kernel/WorldObject.h"
 #include "Assets/TextureSlots.h"
 #include "Tables/ModelSlot.h"
@@ -248,6 +249,9 @@ Core::Expected<bool, std::string> DrawEarlyItemGlow(Render::ModelBatch& batch, c
                          type == ItemModels::Spirit;
     if (!handled)
         return false;
+    // Its passes go without the skin: the meshes it left are skinned on the CPU.
+    if (context.special != nullptr && context.special->skin != nullptr)
+        context.special->skin->SkinOnTheCpu();
     EarlyItemRenderer draw(batch, models, object, clock, meshes, context);
     const auto result = EarlyCase(draw, level, packedLevel);
     if (!result.HasValue())

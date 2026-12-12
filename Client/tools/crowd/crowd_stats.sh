@@ -5,9 +5,9 @@
 #
 #   Client/tools/crowd/crowd_stats.sh <folder with main and CrowdServer> <folder with Enc2.dat and Dec1.dat> <output folder>
 #
-# SIZE, STATS_SECONDS, DATA and FONT_FILE change the defaults. Needs Xvfb, and Mesa's llvmpipe (OpenGL) and lavapipe
-# (Vulkan, for the gpu renderer). Exits 1 when a run does not reach the world or prints no FPS and stats line, and
-# ENTER_TIMEOUT changes the seconds it waits for the world.
+# SIZE, STATS_SECONDS, DATA and FONT_FILE change the defaults, and RENDERERS the runs, in order ("opengl gpu"). Needs
+# Xvfb, and Mesa's llvmpipe (OpenGL) and lavapipe (Vulkan, for the gpu renderer). Exits 1 when a run does not reach the
+# world or prints no FPS and stats line, and ENTER_TIMEOUT changes the seconds it waits for the world.
 set -uo pipefail
 
 bin=$(realpath "$1")
@@ -95,6 +95,10 @@ run() { # renderer, number
 }
 
 failed=0
-run opengl 1 || failed=1
-run gpu 2 || failed=1
+number=1
+read -ra renderers <<< "${RENDERERS:-opengl gpu}"
+for renderer in "${renderers[@]}"; do
+    run "$renderer" "$number" || failed=1
+    number=$((number + 1))
+done
 exit "$failed"

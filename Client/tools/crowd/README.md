@@ -32,15 +32,19 @@ Client/tools/crowd/crowd_stats.sh build/linux-x64-release/bin keys crowd-out
 
 `main` and `CrowdServer` have to be in the same folder (the first argument). The keys are the server side of the
 client's `Enc1.dat` and `Dec2.dat`: the server decrypts with the client's encryption key's inverse and the other way
-around. `SIZE`, `STATS_SECONDS`, `DATA` and `FONT_FILE` change the script's defaults.
+around. `SIZE`, `STATS_SECONDS`, `DATA` and `FONT_FILE` change the script's defaults, and `RENDERERS` the runs, in
+order (`opengl gpu`).
 
 ## Run it in CI
 
 `.github/workflows/crowd.yml` runs on every push to a `claude/skin-*` branch and by hand (`workflow_dispatch`). It
-builds `Main` and `CrowdServer` in Release, derives the keys, runs `crowd_stats.sh` and prints the stats lines in the
-log of the step "Frame costs"; the same lines and the per-run folders go in the artifact `crowd-stats`. The runner has
-no GPU: OpenGL is llvmpipe and SDL GPU's Vulkan is lavapipe, both on the CPU, so the milliseconds are for comparing
-two commits on the same kind of runner, not absolute frame costs.
+builds `Main` and `CrowdServer` in Release twice on the same runner, for the pushed commit and for the commit before GPU
+skinning (`BEFORE_COMMIT`, `01a4e4e`, checked out in `before/`), derives the keys and runs `crowd_stats.sh` with
+`opengl` before and after, then `gpu` before and after. The step "Frame costs, before and after" prints the stats lines
+under a `=== before` or `=== after` line; the same lines and the per-run folders (`crowd-out/before`,
+`crowd-out/after`) go in the artifact `crowd-stats`. The runner has no GPU: OpenGL is llvmpipe and SDL GPU's Vulkan is
+lavapipe, both on the CPU, so the milliseconds are for comparing two commits on the same runner, not absolute frame
+costs.
 
 ## The "before" numbers
 
@@ -61,3 +65,39 @@ the two rows.
 The vertex bytes are derived, not measured: the vertices per frame times `sizeof(Render::ModelVertex)`, 36 bytes (a
 `glm::vec3` position, a `glm::vec2` uv and a `Color` of four floats: 12 + 8 + 16), so about 424,000 x 36 = 15.26 MB and
 423,500 x 36 = 15.25 MB per frame. The skinning palette's bytes come with the stats of the palette work (Task 3).
+
+## Before and after GPU skinning
+
+Both in one run, on one runner (ruling R6: runner speed varies between runs; run `48683900131` above gave 26 FPS on
+`opengl` for the code that gives 22 here). Run `48724175694` of `crowd.yml` built commit `01a4e4e` (before: the crowd
+tools, no GPU skinning) and commit `e8c55ad` of `claude/skin-cpu-skip` (after: every task of the GPU skinning plan,
+with the CPU skinning only what reads it) and ran `opengl` before and after, then `gpu` before and after, on 4 CPUs of
+an AMD EPYC 7763 (Linux, Release, 1280x720, 20 s, VSync off). Each cell is the last three stats intervals of its run,
+per presented frame; the stage times are ms per frame.
+
+| | `opengl` before | `opengl` after | `gpu` before | `gpu` after |
+| --- | --- | --- | --- | --- |
+| FPS | 22.3 to 22.7 | 22.0 to 22.5 | 8.25 to 8.29 | 8.23 to 8.58 |
+| Frame time (`dibujo`; in the swap) | 42.4 to 43.1 ms (14.0 to 14.9) | 42.9 to 43.7 ms (12.4 to 12.9) | 115.8 to 116.5 ms (104.7 to 105.1) | 112.2 to 116.7 ms (102.4 to 107.5) |
+| 3D vertices | 424,394 to 424,482 | 222,508 to 223,495 | 424,133 to 424,841 | 222,559 to 223,089 |
+| 3D vertex bytes (vertices x 36) | 15.28 MB | 8.01 to 8.05 MB | 15.27 to 15.29 MB | 8.01 to 8.03 MB |
+| 3D draws | 1,516 to 1,536 | 1,526 to 1,542 | 1,341 to 1,354 | 1,348 to 1,356 |
+| Skinned draws | not printed (no skinning) | 704 | not printed (no skinning) | 704 |
+| Palette bytes | not printed (no skinning) | 277,200 | not printed (no skinning) | 277,200 |
+| world pass (0x637410) | 26.4 to 26.9 | 28.3 to 28.9 | 7.3 | 5.5 to 5.6 |
+| tail (0x63750d) | 20.7 to 21.3 | 23.4 to 23.8 | 2.3 to 2.4 | 1.3 |
+| characters (0x6374dd) | 3.6 | 2.9 | 3.7 | 2.9 to 3.0 |
+
+- **Vertices and bytes.** The 3D vertices a frame fall by 47% on both renderers, about 201,000 fewer: 7.2 MB less
+  uploaded, with 0.28 MB of palettes in their place (5,775 bones of 48 bytes), so a frame sends about 8.3 MB instead
+  of 15.3 MB. Of the 223,000 left, the monsters' shadows can be up to as many as their bodies were, about 201,000: a
+  shadow is its body's triangles flattened on the ground on the CPU, which keeps each crowd monster skinned on the CPU
+  too. They are the next upload to move.
+- **Milliseconds.** On `gpu`, the stages that build the frame take about 3.5 ms less (world pass, tail and characters:
+  13.3 to 13.4 ms before, 9.7 to 9.9 after), and lavapipe's swap still sets the frame time. On `opengl` the frame time
+  does not move, and the same stages rose from 50.7 to 51.8 ms to 54.6 to 55.6 ms, about 3.8 ms more. Why is not
+  verified: that llvmpipe runs the vertex shaders on the same CPU cores is a hypothesis, and `crowd.yml` always runs
+  "before" first, so the order is not ruled out either.
+
+The runner has no GPU (OpenGL is llvmpipe and SDL GPU's Vulkan is lavapipe, both on the CPU), so these milliseconds only
+compare the two commits on one runner; the real FPS come from Emanuel's Windows machine.

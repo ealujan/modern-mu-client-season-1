@@ -54,7 +54,7 @@ struct ItemSpecialDrawContext
     // Receives each store before drawing: it also keeps the prefix if a resource is missing later.
     DrawnObject* publishedObject = nullptr;
     // The meshes as skinned draws in the default's RenderBody, the only pass of a model without a case; a case draws
-    // them as triangles.
+    // them as triangles, once the CPU skinned those the skin left (MeshSkin::SkinOnTheCpu).
     const MeshSkin* skin = nullptr;
 };
 

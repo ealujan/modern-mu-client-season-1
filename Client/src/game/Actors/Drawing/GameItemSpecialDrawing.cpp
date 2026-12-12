@@ -13,6 +13,7 @@
 #include "Actors/Drawing/CharacterDrawing.h"
 #include "Actors/Drawing/GameItemGlowEffects.h"
 #include "Actors/Drawing/ItemDrawing.h"
+#include "Actors/Drawing/SkinnedMeshDraws.h"
 #include "Particles/Sprites.h"
 #include "Assets/TextureSlots.h"
 #include "Tables/ModelSlot.h"
@@ -92,7 +93,7 @@ public:
     Result Pass(std::int16_t mesh, std::uint32_t flags, std::optional<Render::TextureSlot> texture = {})
     {
         const auto result =
-            DrawMeshPass(m_batch, m_models, object, m_clock, m_meshes, mesh, flags, texture, &object.color);
+            DrawMeshPass(m_batch, m_models, object, m_clock, MeshesOnTheCpu(), mesh, flags, texture, &object.color);
         Store();
         return result;
     }
@@ -114,7 +115,7 @@ public:
         if (alpha)
             layer.alpha = *alpha;
         const auto result =
-            DrawMeshPass(m_batch, m_models, layer, m_clock, m_meshes, mesh, flags, texture, &object.color);
+            DrawMeshPass(m_batch, m_models, layer, m_clock, MeshesOnTheCpu(), mesh, flags, texture, &object.color);
         Store();
         return result;
     }
@@ -136,6 +137,14 @@ public:
     float time = 0;
 
 private:
+    // The meshes for a pass without the skin: those it left unskinned are skinned on the CPU first.
+    [[nodiscard]] std::span<const Models::SkinnedMesh> MeshesOnTheCpu() const
+    {
+        if (m_context.skin != nullptr)
+            m_context.skin->SkinOnTheCpu();
+        return m_meshes;
+    }
+
     Render::ModelBatch& m_batch;
     const Models::IModelLibrary& m_models;
     Core::Duration m_clock;

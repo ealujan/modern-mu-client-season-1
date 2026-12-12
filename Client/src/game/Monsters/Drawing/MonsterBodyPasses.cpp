@@ -5,11 +5,14 @@
 #include "Render/TextureSlot.h"
 #include "Kernel/ActorState.h"
 #include "Actors/Drawing/CharacterDrawing.h"
+#include "Actors/Drawing/SkinnedMeshDraws.h"
 #include "Audio/SoundId.h"
+#include "Models/Skinning.h"
 
 #include <cstdint>
 #include <format>
 #include <optional>
+#include <span>
 #include <string>
 
 namespace Client::Monsters::Drawing
@@ -38,6 +41,12 @@ Actors::Drawing::DrawnObject PassObject(const MonsterBodyModel& model, const Bod
     object.state.hiddenMesh = static_cast<std::int16_t>(args.hiddenMesh);
     return object;
 }
+
+// The meshes a pass draws: as they are with the skin, which draws those it left unskinned; on the CPU without it.
+std::span<const Models::SkinnedMesh> PassMeshesOf(const MonsterBodyModel& model)
+{
+    return model.skin != nullptr ? model.meshes : MeshesOnTheCpu(model);
+}
 } // namespace
 
 BodyPassArgs ActorPassArgs(const Kernel::ActorState& actor)
@@ -50,19 +59,27 @@ BodyPassArgs ActorPassArgs(const Kernel::ActorState& actor)
             .texture = -1};
 }
 
+std::span<const Models::SkinnedMesh> MeshesOnTheCpu(const MonsterBodyModel& model)
+{
+    if (model.leftUnskinnedBy != nullptr)
+        model.leftUnskinnedBy->SkinOnTheCpu();
+    return model.meshes;
+}
+
 Result DrawBodyPass(MonsterBodyModel& model, std::uint32_t flags, const BodyPassArgs& args)
 {
     const auto texture = TextureOf(args.texture);
     if (!texture.HasValue())
         return Core::Unexpected(texture.Error());
     const Actors::Drawing::DrawnObject object = PassObject(model, args);
+    const std::span<const Models::SkinnedMesh> meshes = PassMeshesOf(model);
     if (flags == 2 && !texture.Value())
     {
-        Actors::Drawing::DrawObjectFromMeshes(model.batch, model.models, object, model.frameClock, model.meshes,
-                                              std::nullopt, model.skin);
+        Actors::Drawing::DrawObjectFromMeshes(model.batch, model.models, object, model.frameClock, meshes, std::nullopt,
+                                              model.skin);
         return {};
     }
-    return Actors::Drawing::DrawMeshPass(model.batch, model.models, object, model.frameClock, model.meshes, -1, flags,
+    return Actors::Drawing::DrawMeshPass(model.batch, model.models, object, model.frameClock, meshes, -1, flags,
                                          texture.Value(), &model.object.color, model.worldClock, model.skin);
 }
 
@@ -76,8 +93,8 @@ Result DrawMeshPass(MonsterBodyModel& model, std::int16_t mesh, std::uint32_t fl
     BodyPassArgs meshArgs = args;
     meshArgs.hiddenMesh = -1;
     const Actors::Drawing::DrawnObject object = PassObject(model, meshArgs);
-    return Actors::Drawing::DrawMeshPass(model.batch, model.models, object, model.frameClock, model.meshes, mesh, flags,
-                                         texture.Value(), &model.object.color, model.worldClock, model.skin);
+    return Actors::Drawing::DrawMeshPass(model.batch, model.models, object, model.frameClock, PassMeshesOf(model), mesh,
+                                         flags, texture.Value(), &model.object.color, model.worldClock, model.skin);
 }
 
 void RequestBodySound(MonsterBodyFrame& frame, Audio::SoundId sound)
