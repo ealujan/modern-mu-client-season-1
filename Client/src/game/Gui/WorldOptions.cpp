@@ -74,6 +74,12 @@ void WorldOptionsTarget::SetFpsLimit(int fps)
         m_settings->SetFpsLimit(fps);
 }
 
+void WorldOptionsTarget::SetSceneScale(int renderScale, int sharpness)
+{
+    if (m_settings != nullptr)
+        m_settings->SetSceneScale(renderScale, sharpness);
+}
+
 LocalOptionsTarget::LocalOptionsTarget(OptionsSettings& options, Ui::BarDragons& dragons, IClientSettings* settings)
     : m_options(options), m_dragons(dragons), m_settings(settings)
 {
@@ -99,5 +105,11 @@ void LocalOptionsTarget::SetFpsLimit(int fps)
 {
     if (m_settings != nullptr)
         m_settings->SetFpsLimit(fps);
+}
+
+void LocalOptionsTarget::SetSceneScale(int renderScale, int sharpness)
+{
+    if (m_settings != nullptr)
+        m_settings->SetSceneScale(renderScale, sharpness);
 }
 } // namespace Client::GameGui

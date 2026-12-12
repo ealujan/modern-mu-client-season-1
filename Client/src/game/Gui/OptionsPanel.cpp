@@ -132,17 +132,16 @@ void FpsLimitChanged(const Change& change)
     Save(change, Video, "MaxFps", change.view.fpsLimit);
 }
 
-// The scale and FSR's sharpening are fixed when the frame target is made.
 void RenderScaleChanged(const Change& change)
 {
+    change.target.SetSceneScale(change.view.renderScale, change.view.sharpness);
     Save(change, Video, "RenderScale", change.view.renderScale);
-    change.outcome.restartNeeded = true;
 }
 
 void SharpnessChanged(const Change& change)
 {
+    change.target.SetSceneScale(change.view.renderScale, change.view.sharpness);
     Save(change, Video, "Sharpness", change.view.sharpness);
-    change.outcome.restartNeeded = true;
 }
 
 void ItemGlowChanged(const Change& change)

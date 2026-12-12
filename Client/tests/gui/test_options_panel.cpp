@@ -102,6 +102,10 @@ public:
     {
         calls.push_back(std::format("SetFpsLimit({})", fps));
     }
+    void SetSceneScale(int renderScale, int sharpness) override
+    {
+        calls.push_back(std::format("SetSceneScale({}, {})", renderScale, sharpness));
+    }
 
     OptionsSettings settings;
     std::vector<std::string> calls;
@@ -640,8 +644,8 @@ std::vector<SettingRow> SettingRows()
         {"interfaceSize", 125, {{"Video", "InterfaceScale", "125"}}, {}, true},
         {"vsync", false, {{"Video", "VSync", "off"}}, {"SetVSync(false)"}},
         {"fpsLimit", 144, {{"Video", "MaxFps", "144"}}, {"SetFpsLimit(144)"}},
-        {"renderScale", 75, {{"Video", "RenderScale", "75"}}, {}, true},
-        {"sharpness", 40, {{"Video", "Sharpness", "40"}}, {}, true},
+        {"renderScale", 75, {{"Video", "RenderScale", "75"}}, {"SetSceneScale(75, 0)"}},
+        {"sharpness", 40, {{"Video", "Sharpness", "40"}}, {"SetSceneScale(100, 40)"}},
         {"itemGlow", 2, {{"Video", "ItemGlow", "2"}}, {"ApplyOption(GlowDetail, 2)"}},
         {"volume", 7, {{"Audio", "Volume", "7"}}, {"ApplyOption(Volume, 7)"}},
         {"sounds", false, {{"Audio", "SoundOnOff", "0"}}, {}, true},

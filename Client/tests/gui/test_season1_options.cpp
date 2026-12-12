@@ -184,6 +184,10 @@ public:
     {
         ++calls;
     }
+    void SetSceneScale(int /*renderScale*/, int /*sharpness*/) override
+    {
+        ++calls;
+    }
 
     int calls = 0;
 };

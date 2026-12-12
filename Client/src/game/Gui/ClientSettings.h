@@ -20,10 +20,12 @@ public:
     // Writes the client's settings, as last saved, into `view` (its resolution indexes Sizes()); the game's own fields
     // stay as they are.
     virtual void Fill(OptionsView& view) const = 0;
-    // VSync and the FPS cap change while the game runs.
+    // VSync, the FPS cap, the render scale and the sharpness change while the game runs.
     virtual void SetVSync(bool on) = 0;
     // 0 (no cap), or Kernel::MinFpsLimit to MaxFpsLimit.
     virtual void SetFpsLimit(int fps) = 0;
+    // In percent (Render::RenderScale.h).
+    virtual void SetSceneScale(int renderScale, int sharpness) = 0;
     // Writes `changes` to the config file and keeps `view`'s client settings for the next Fill. A file that cannot be
     // written is logged and the game goes on.
     virtual void Save(const OptionsView& view, std::span<const SettingChange> changes) = 0;

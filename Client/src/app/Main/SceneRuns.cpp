@@ -29,7 +29,6 @@
 #include "Platform/Resolution.h"
 #include "Platform/Sdl/Window.h"
 #include "Platform/Sdl/WindowEvents.h"
-#include "Platform/VSyncMode.h"
 #include "Render/Frame/FrameCounts.h"
 #include "Render/IRenderBackend.h"
 #include "Scenes/StageProfile.h"
@@ -164,22 +163,6 @@ struct ClientRun
     DrawCostMeter& cost;
 };
 
-// The backend's VSync and the loop's FPS cap, which the options panel changes while the game runs.
-App::LiveVideo LiveVideoOf(Render::IRenderBackend& backend, App::GameLoop& loop, Core::Log& log)
-{
-    const auto vsync = [&backend, &log](Platform::VSyncMode wanted)
-    {
-        backend.SetVSync(wanted);
-        if (!backend.VSyncNote().empty())
-        {
-            log.Warning("{}", backend.VSyncNote());
-        }
-        return backend.VSync();
-    };
-    return App::LiveVideo{
-        .vsync = vsync, .maxFps = [&loop](int maxFps) { loop.SetMaxFps(maxFps); }, .current = backend.VSync()};
-}
-
 // After Start: the loop with text input while the scene asks for it, and the exit code of what stopped it: the
 // client's exit, or the backend's failure.
 int RunTheClient(const ClientRun& run, const App::Startup& startup, Platform::Sdl::Window& window,
@@ -188,7 +171,7 @@ int RunTheClient(const ClientRun& run, const App::Startup& startup, Platform::Sd
     App::GameClient& client = run.client;
     App::GameLoop loop{clock, client.Loop(), LoopMaxFps(startup.config, backend.VSync(), log), &log};
     loop.SetDisplayInterval(window.RefreshInterval());
-    run.settings.Drive(LiveVideoOf(backend, loop, log));
+    run.settings.Drive(App::LiveVideoOf(backend, loop, log));
     TextInputFollower textInput(window, log);
     const auto afterFrame = [&textInput, &client] { textInput.Follow(client.WantsTextInput()); };
     const auto offer = [&run](const Input::InputEvent& event)

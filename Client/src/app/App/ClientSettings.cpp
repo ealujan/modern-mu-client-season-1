@@ -2,10 +2,12 @@
 
 #include "App/Config.h"
 #include "App/ConfigWriter.h"
+#include "App/GameLoop.h"
 #include "Core/Log.h"
 #include "Gui/OptionsPanel.h"
 #include "Platform/Resolution.h"
 #include "Platform/VSyncMode.h"
+#include "Render/IRenderBackend.h"
 
 #include <algorithm>
 #include <filesystem>
@@ -58,6 +60,24 @@ std::vector<ConfigChange> ConfigChangesOf(std::span<const GameGui::SettingChange
     return written;
 }
 
+LiveVideo LiveVideoOf(Render::IRenderBackend& backend, GameLoop& loop, Core::Log& log)
+{
+    const auto vsync = [&backend, &log](Platform::VSyncMode wanted)
+    {
+        backend.SetVSync(wanted);
+        if (!backend.VSyncNote().empty())
+        {
+            log.Warning("{}", backend.VSyncNote());
+        }
+        return backend.VSync();
+    };
+    return LiveVideo{.vsync = vsync,
+                     .maxFps = [&loop](int maxFps) { loop.SetMaxFps(maxFps); },
+                     .sceneScale = [&backend](int renderScale, int sharpness)
+                     { backend.SetSceneScale(renderScale, sharpness); },
+                     .current = backend.VSync()};
+}
+
 ClientSettings::ClientSettings(const ClientConfig& config, std::filesystem::path file,
                                std::vector<Platform::Resolution> sizes, Core::Log& log)
     : m_file(std::move(file)), m_sizes(WithTheConfigSize(std::move(sizes), config)), m_log(log),
@@ -108,6 +128,16 @@ void ClientSettings::SetFpsLimit(int fps)
     if (m_live.maxFps)
     {
         m_live.maxFps(EffectiveMaxFps(fps, m_live.current));
+    }
+}
+
+void ClientSettings::SetSceneScale(int renderScale, int sharpness)
+{
+    m_saved.renderScale = renderScale;
+    m_saved.sharpness = sharpness;
+    if (m_live.sceneScale)
+    {
+        m_live.sceneScale(renderScale, sharpness);
     }
 }
 

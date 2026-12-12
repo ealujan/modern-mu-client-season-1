@@ -1,0 +1,230 @@
+#include "Gui/WorldOptions.h"
+
+#include "Audio/SoundId.h"
+#include "Chat/ChatRuntime.h"
+#include "Gui/ClientSettings.h"
+#include "Gui/OptionsPanel.h"
+#include "Gui/OptionsSettings.h"
+#include "Kernel/ISoundRequests.h"
+#include "Kernel/WorldState.h"
+#include "Platform/Resolution.h"
+#include "Ui/BarDragons.h"
+#include "Ui/GameUiState.h"
+
+#include <glm/ext/vector_float3.hpp>
+#include <gtest/gtest.h>
+
+#include <cstdint>
+#include <format>
+#include <memory>
+#include <optional>
+#include <span>
+#include <string>
+#include <vector>
+
+// Where the scenes keep the game options the panel changes: the world's UI and the chat in the game, options kept
+// apart in the selection; and the client's own settings, through IClientSettings.
+namespace Client::GameGui
+{
+namespace
+{
+using Kind = OptionsEvent::Kind;
+
+class RecordingSounds final : public Kernel::ISoundRequests
+{
+public:
+    void Request(Audio::SoundId /*id*/, std::optional<glm::vec3> /*origin*/, bool /*loop*/) override {}
+    void Stop(Audio::SoundId /*id*/, bool /*rewind*/) override {}
+    void SetEffectsVolume(std::uint8_t level) override
+    {
+        volumes.push_back(level);
+    }
+
+    std::vector<std::uint8_t> volumes;
+};
+
+// Writes down the live calls.
+class RecordingSettings final : public IClientSettings
+{
+public:
+    [[nodiscard]] std::vector<Platform::Resolution> Sizes() const override
+    {
+        return {};
+    }
+    void Fill(OptionsView& /*view*/) const override {}
+    void SetVSync(bool on) override
+    {
+        calls.push_back(std::format("SetVSync({})", on));
+    }
+    void SetFpsLimit(int fps) override
+    {
+        calls.push_back(std::format("SetFpsLimit({})", fps));
+    }
+    void SetSceneScale(int renderScale, int sharpness) override
+    {
+        calls.push_back(std::format("SetSceneScale({}, {})", renderScale, sharpness));
+    }
+    void Save(const OptionsView& /*view*/, std::span<const SettingChange> /*changes*/) override {}
+
+    std::vector<std::string> calls;
+};
+
+// A WorldState on the stack overflows MSVC's Debug stack.
+class WorldOptionsTest : public ::testing::Test
+{
+protected:
+    std::unique_ptr<Kernel::WorldState> m_world = std::make_unique<Kernel::WorldState>();
+    Chat::ChatRuntime m_chat;
+    RecordingSettings m_settings;
+};
+
+// 0x6446e0: the globals the old windows were armed with.
+TEST_F(WorldOptionsTest, TheSettingsAreTheWorldsAndTheChatsGlobals)
+{
+    m_world->GameUi().autoAttack = false;
+    m_chat.noticeSound = true;
+    m_chat.slidesOn = false;
+    m_world->GameUi().volume = 7;
+    m_world->GameUi().glowDetail = 2;
+
+    EXPECT_EQ(
+        OptionsSettingsOf(*m_world, m_chat),
+        (OptionsSettings{.autoAttack = false, .noticeSound = true, .slidesOn = false, .volume = 7, .glowDetail = 2}));
+}
+
+// 0x644730 in the game: the world's UI keeps auto attack, the volume and the glow.
+TEST_F(WorldOptionsTest, AnOptionOfTheWorldIsWrittenToIt)
+{
+    ApplyOption(*m_world, m_chat, {.kind = Kind::GlowDetail, .value = 1});
+
+    EXPECT_EQ(m_world->GameUi().glowDetail, 1);
+}
+
+// The chat keeps the notice sound and the banners.
+TEST_F(WorldOptionsTest, AnOptionOfTheChatIsWrittenToIt)
+{
+    ApplyOption(*m_world, m_chat, {.kind = Kind::NoticeSound, .value = 1});
+
+    EXPECT_TRUE(m_chat.noticeSound);
+}
+
+TEST_F(WorldOptionsTest, TheViewHasTheGameOptionsAndTheDragons)
+{
+    const OptionsView view = GameOptionsView(
+        OptionsSettings{.autoAttack = false, .noticeSound = true, .slidesOn = false, .volume = 3, .glowDetail = 1},
+        Ui::BarDragons::Hidden);
+
+    EXPECT_EQ(view.itemGlow, 1);
+    EXPECT_EQ(view.volume, 3);
+    EXPECT_TRUE(view.noticeSound);
+    EXPECT_FALSE(view.autoAttack);
+    EXPECT_FALSE(view.helpBar);
+    EXPECT_EQ(view.barDragons, static_cast<int>(Ui::BarDragons::Hidden));
+}
+
+// R29c: after writing the volume the original calls 0x632d80, the sound card's (P-C79).
+TEST_F(WorldOptionsTest, TheGamesVolumeReachesTheSoundCard)
+{
+    RecordingSounds sounds;
+    m_world->SoundRequests() = &sounds;
+    WorldOptionsTarget target(*m_world, m_chat, &m_settings);
+
+    target.ApplyOption({.kind = Kind::Volume, .value = 6});
+
+    EXPECT_EQ(m_world->GameUi().volume, 6);
+    EXPECT_EQ(sounds.volumes, std::vector<std::uint8_t>{6});
+}
+
+TEST_F(WorldOptionsTest, AnotherOptionLeavesTheSoundCard)
+{
+    RecordingSounds sounds;
+    m_world->SoundRequests() = &sounds;
+    WorldOptionsTarget target(*m_world, m_chat, &m_settings);
+
+    target.ApplyOption({.kind = Kind::AutoAttack, .value = 0});
+
+    EXPECT_FALSE(m_world->GameUi().autoAttack);
+    EXPECT_TRUE(sounds.volumes.empty());
+}
+
+TEST_F(WorldOptionsTest, TheGamesDragonsAreTheWorlds)
+{
+    WorldOptionsTarget target(*m_world, m_chat, &m_settings);
+
+    target.SetBarDragons(Ui::BarDragons::Shown);
+
+    EXPECT_EQ(m_world->GameUi().barDragons, Ui::BarDragons::Shown);
+}
+
+TEST_F(WorldOptionsTest, TheGamesVideoGoesToTheClientsSettings)
+{
+    WorldOptionsTarget target(*m_world, m_chat, &m_settings);
+
+    target.SetVSync(false);
+    target.SetFpsLimit(144);
+    target.SetSceneScale(60, 20);
+
+    EXPECT_EQ(m_settings.calls,
+              (std::vector<std::string>{"SetVSync(false)", "SetFpsLimit(144)", "SetSceneScale(60, 20)"}));
+}
+
+// Without the client's settings (a test's scene) the video changes reach nothing: a null settings is never followed.
+TEST_F(WorldOptionsTest, WithoutSettingsTheGamesVideoGoesNowhere)
+{
+    WorldOptionsTarget target(*m_world, m_chat, nullptr);
+
+    target.SetVSync(false);
+    target.SetFpsLimit(144);
+    target.SetSceneScale(60, 20);
+}
+
+// The selection keeps its options apart, without a world.
+class LocalOptionsTest : public ::testing::Test
+{
+protected:
+    OptionsSettings m_options;
+    Ui::BarDragons m_dragons = Ui::BarDragons::Auto;
+    RecordingSettings m_settings;
+};
+
+TEST_F(LocalOptionsTest, AnOptionIsWrittenToTheOnesKeptApart)
+{
+    LocalOptionsTarget target(m_options, m_dragons, &m_settings);
+
+    target.ApplyOption({.kind = Kind::SlidesOn, .value = 0});
+
+    EXPECT_FALSE(m_options.slidesOn);
+}
+
+TEST_F(LocalOptionsTest, TheDragonsAreTheOnesKeptApart)
+{
+    LocalOptionsTarget target(m_options, m_dragons, &m_settings);
+
+    target.SetBarDragons(Ui::BarDragons::Hidden);
+
+    EXPECT_EQ(m_dragons, Ui::BarDragons::Hidden);
+}
+
+TEST_F(LocalOptionsTest, TheVideoGoesToTheClientsSettings)
+{
+    LocalOptionsTarget target(m_options, m_dragons, &m_settings);
+
+    target.SetVSync(true);
+    target.SetFpsLimit(60);
+    target.SetSceneScale(75, 40);
+
+    EXPECT_EQ(m_settings.calls,
+              (std::vector<std::string>{"SetVSync(true)", "SetFpsLimit(60)", "SetSceneScale(75, 40)"}));
+}
+
+// LocalOptionsTarget likewise.
+TEST_F(LocalOptionsTest, WithoutSettingsTheVideoGoesNowhere)
+{
+    LocalOptionsTarget target(m_options, m_dragons, nullptr);
+
+    target.SetVSync(true);
+    target.SetFpsLimit(60);
+    target.SetSceneScale(75, 40);
+}
+} // namespace
+} // namespace Client::GameGui

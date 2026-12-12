@@ -2,6 +2,8 @@
 
 #include "App/Config.h"
 #include "App/ConfigWriter.h"
+#include "App/GameLoop.h"
+#include "Core/Expected.h"
 #include "Core/ILogSink.h"
 #include "Core/Log.h"
 #include "Core/PixelSize.h"
@@ -9,22 +11,36 @@
 #include "Gui/OptionsPanel.h"
 #include "Gui/OptionsSettings.h"
 #include "Gui/OptionsTarget.h"
+#include "Input/InputState.h"
 #include "Platform/DisplayMode.h"
 #include "Platform/Resolution.h"
 #include "Platform/VSyncMode.h"
+#include "Platform/WindowState.h"
+#include "Render/Frame/FrameCounts.h"
+#include "Render/Frame/IScreenReader.h"
+#include "Render/Frame/SceneText.h"
+#include "Render/IRenderBackend.h"
+#include "Render/ITextureStore.h"
 #include "Ui/BarDragons.h"
+#include "support/BlackScreenReader.h"
+#include "support/FakeClock.h"
+#include "support/FakeTextureStore.h"
+#include "support/RecordingClient.h"
 #include "support/RecordingSink.h"
 #include "support/TemporaryFolder.h"
 
+#include <glm/ext/vector_float3.hpp>
 #include <gtest/gtest.h>
 
 #include <algorithm>
 #include <array>
+#include <chrono>
 #include <filesystem>
 #include <fstream>
 #include <functional>
 #include <ios>
 #include <iterator>
+#include <optional>
 #include <ostream>
 #include <string>
 #include <utility>
@@ -46,15 +62,18 @@ public:
     void SetBarDragons(Ui::BarDragons /*dragons*/) override {}
     void SetVSync(bool /*on*/) override {}
     void SetFpsLimit(int /*fps*/) override {}
+    void SetSceneScale(int /*renderScale*/, int /*sharpness*/) override {}
 };
 
-// A set(field, value) from a view where the field holds something else, and what ParseConfig must read back.
+// A set(field, value) from a view where the field holds something else (StartView, changed by `from` where it holds the
+// value already), and what ParseConfig must read back.
 struct SavedSetting
 {
     std::string name;
     std::string field;
     Gui::GuiValue value;
     std::function<bool(const ClientConfig&)> readBack;
+    std::function<void(GameGui::OptionsView&)> from = [](GameGui::OptionsView& /*view*/) {};
 };
 
 void PrintTo(const SavedSetting& setting, std::ostream* out)
@@ -83,13 +102,16 @@ std::vector<SavedSetting> SavedSettings()
     using Platform::DisplayMode;
     return {
         {"resolution", "resolution", 0, [](const ClientConfig& c) { return c.width == 1280 && c.height == 720; }},
-        {"windowed", "displayMode", 0, [](const ClientConfig& c) { return c.displayMode == DisplayMode::Windowed; }},
+        {"windowed", "displayMode", 0, [](const ClientConfig& c) { return c.displayMode == DisplayMode::Windowed; },
+         [](GameGui::OptionsView& view) { view.displayMode = 2; }},
         {"borderless", "displayMode", 1,
          [](const ClientConfig& c) { return c.displayMode == DisplayMode::Borderless; }},
         {"fullscreen", "displayMode", 2,
          [](const ClientConfig& c) { return c.displayMode == DisplayMode::Fullscreen; }},
         {"interfaceSize", "interfaceSize", 150, [](const ClientConfig& c) { return c.interfaceScale == 150; }},
         {"vsyncOff", "vsync", false, [](const ClientConfig& c) { return c.vsync == Platform::VSyncMode::Off; }},
+        {"vsyncOn", "vsync", true, [](const ClientConfig& c) { return c.vsync == Platform::VSyncMode::On; },
+         [](GameGui::OptionsView& view) { view.vsync = false; }},
         {"fpsLimit", "fpsLimit", 144, [](const ClientConfig& c) { return c.maxFps == 144; }},
         {"noFpsLimit", "fpsLimit", 0, [](const ClientConfig& c) { return c.maxFps == 0; }},
         {"renderScale", "renderScale", 50, [](const ClientConfig& c) { return c.renderScale == 50; }},
@@ -99,10 +121,16 @@ std::vector<SavedSetting> SavedSettings()
         {"silence", "volume", 0, [](const ClientConfig& c) { return c.volume == 0; }},
         {"loudest", "volume", 9, [](const ClientConfig& c) { return c.volume == 9; }},
         {"soundsOff", "sounds", false, [](const ClientConfig& c) { return !c.soundOnOff; }},
+        {"soundsOn", "sounds", true, [](const ClientConfig& c) { return c.soundOnOff; },
+         [](GameGui::OptionsView& view) { view.sounds = false; }},
         {"musicOff", "music", false, [](const ClientConfig& c) { return !c.musicOnOff; }},
+        {"musicOn", "music", true, [](const ClientConfig& c) { return c.musicOnOff; },
+         [](GameGui::OptionsView& view) { view.music = false; }},
         {"dragonsShown", "barDragons", 1, [](const ClientConfig& c) { return c.barDragons == Ui::BarDragons::Shown; }},
         {"dragonsHidden", "barDragons", 2,
          [](const ClientConfig& c) { return c.barDragons == Ui::BarDragons::Hidden; }},
+        {"dragonsAuto", "barDragons", 0, [](const ClientConfig& c) { return c.barDragons == Ui::BarDragons::Auto; },
+         [](GameGui::OptionsView& view) { view.barDragons = 1; }},
     };
 }
 
@@ -123,8 +151,7 @@ TEST_P(EverySavedSetting, ReadsBackAsThePanelMeantIt)
     NoTarget target;
     Gui::GuiModel model{std::string(GameGui::OptionsModelName)};
     GameGui::OptionsView start = StartView();
-    // The start holds another value than the one set: a fullscreen start for the windowed row.
-    start.displayMode = GetParam().field == "displayMode" && std::get<int>(GetParam().value) == 0 ? 2 : 0;
+    GetParam().from(start);
     GameGui::OptionsPanel panel(model, start, Sizes, FullHd, target, log);
     model.Queue({.name = "set", .arguments = {GetParam().field, GetParam().value}});
     const GameGui::OptionsOutcome outcome = panel.Step();
@@ -143,11 +170,21 @@ TEST_P(EverySavedSetting, ReadsBackAsThePanelMeantIt)
 INSTANTIATE_TEST_SUITE_P(ClientSettings, EverySavedSetting, ::testing::ValuesIn(SavedSettings()),
                          [](const ::testing::TestParamInfo<SavedSetting>& setting) { return setting.param.name; });
 
+// A render scale and a sharpness, in percent.
+struct SceneScale
+{
+    int renderScale = 0;
+    int sharpness = 0;
+
+    friend bool operator==(const SceneScale&, const SceneScale&) = default;
+};
+
 // What the backend and the loop were asked, through ClientSettings::Drive.
 struct LiveCalls
 {
     std::vector<Platform::VSyncMode> vsync;
     std::vector<int> maxFps;
+    std::vector<SceneScale> sceneScale;
 };
 
 LiveVideo RecordedVideo(LiveCalls& calls, Platform::VSyncMode current)
@@ -159,6 +196,8 @@ LiveVideo RecordedVideo(LiveCalls& calls, Platform::VSyncMode current)
                          return wanted;
                      },
                      .maxFps = [&calls](int maxFps) { calls.maxFps.push_back(maxFps); },
+                     .sceneScale = [&calls](int renderScale, int sharpness)
+                     { calls.sceneScale.push_back({.renderScale = renderScale, .sharpness = sharpness}); },
                      .current = current};
 }
 
@@ -297,9 +336,174 @@ TEST_F(ClientSettingsTest, AfterTheLoopNothingIsDriven)
 
     settings.SetVSync(true);
     settings.SetFpsLimit(60);
+    settings.SetSceneScale(60, 20);
 
     EXPECT_TRUE(calls.vsync.empty());
     EXPECT_TRUE(calls.maxFps.empty());
+    EXPECT_TRUE(calls.sceneScale.empty());
+}
+
+TEST_F(ClientSettingsTest, TheSceneScaleReachesTheBackendWhileDriven)
+{
+    ClientSettings settings = Make(StartConfig());
+    LiveCalls calls;
+    settings.Drive(RecordedVideo(calls, Platform::VSyncMode::Off));
+
+    settings.SetSceneScale(60, 20);
+
+    EXPECT_EQ(calls.sceneScale, (std::vector<SceneScale>{{.renderScale = 60, .sharpness = 20}}));
+}
+
+// The panel opened again shows the scale the game draws at now.
+TEST_F(ClientSettingsTest, TheNextFillHasTheSceneScaleSet)
+{
+    ClientSettings settings = Make(StartConfig());
+    settings.SetSceneScale(60, 20);
+    GameGui::OptionsView view;
+
+    settings.Fill(view);
+
+    EXPECT_EQ(view.renderScale, 60);
+    EXPECT_EQ(view.sharpness, 20);
+}
+
+// Asks for a VSync and takes `granted`, with `note` when it is not what was asked; records the scene scale.
+class FakeBackend final : public Render::IRenderBackend
+{
+public:
+    [[nodiscard]] std::vector<std::string> Describe() const override
+    {
+        return {};
+    }
+    [[nodiscard]] Platform::VSyncMode VSync() const override
+    {
+        return vsync;
+    }
+    [[nodiscard]] const std::string& VSyncNote() const override
+    {
+        return note;
+    }
+    void SetVSync(Platform::VSyncMode wanted) override
+    {
+        asked.push_back(wanted);
+        vsync = granted;
+    }
+    void SetSceneScale(int renderScalePercent, int sharpnessPercent) override
+    {
+        sceneScale.push_back({.renderScale = renderScalePercent, .sharpness = sharpnessPercent});
+    }
+    void Resize(Core::PixelSize /*size*/) override {}
+    void PresentColor(const glm::vec3& /*color*/) override {}
+    [[nodiscard]] Render::ITextureStore& Textures() override
+    {
+        return textures;
+    }
+    [[nodiscard]] Render::Frame::IScreenReader& ScreenReader() override
+    {
+        return reader;
+    }
+    [[nodiscard]] Core::Expected<Render::FrameDevices, std::string>
+    OpenFrames(Render::Frame::RasterizerFactory /*fonts*/) override
+    {
+        return Core::Unexpected(std::string("sin frames"));
+    }
+    [[nodiscard]] Render::Frame::FrameCounts TakeCounts() override
+    {
+        return {};
+    }
+    [[nodiscard]] std::optional<std::string> Failure() const override
+    {
+        return std::nullopt;
+    }
+
+    Platform::VSyncMode vsync = Platform::VSyncMode::On;
+    Platform::VSyncMode granted = Platform::VSyncMode::Off;
+    std::string note;
+    std::vector<Platform::VSyncMode> asked;
+    std::vector<SceneScale> sceneScale;
+    Tests::FakeTextureStore textures;
+    Tests::BlackScreenReader reader;
+};
+
+// LiveVideoOf: Main's wiring of the panel's live settings to the backend and the loop.
+class LiveVideoTest : public ::testing::Test
+{
+protected:
+    Tests::RecordingSink m_sink;
+    Core::Log m_log{m_sink, Core::LogLevel::Debug};
+    Tests::FakeClock m_clock;
+    Tests::RecordingClient m_client{m_clock};
+    GameLoop m_loop{m_clock, m_client};
+    FakeBackend m_backend;
+};
+
+TEST_F(LiveVideoTest, StartsFromTheBackendsVSync)
+{
+    m_backend.vsync = Platform::VSyncMode::Adaptive;
+
+    EXPECT_EQ(LiveVideoOf(m_backend, m_loop, m_log).current, Platform::VSyncMode::Adaptive);
+}
+
+TEST_F(LiveVideoTest, AsksTheBackendForTheVSync)
+{
+    const LiveVideo live = LiveVideoOf(m_backend, m_loop, m_log);
+
+    static_cast<void>(live.vsync(Platform::VSyncMode::On));
+
+    EXPECT_EQ(m_backend.asked, std::vector{Platform::VSyncMode::On});
+}
+
+// The driver's answer, not the request: on Xvfb On becomes Off.
+TEST_F(LiveVideoTest, GivesTheVSyncTheBackendGot)
+{
+    m_backend.granted = Platform::VSyncMode::Off;
+    const LiveVideo live = LiveVideoOf(m_backend, m_loop, m_log);
+
+    EXPECT_EQ(live.vsync(Platform::VSyncMode::On), Platform::VSyncMode::Off);
+}
+
+TEST_F(LiveVideoTest, LogsTheBackendsNoteAsAWarning)
+{
+    m_backend.note = "That operation is not supported";
+    const LiveVideo live = LiveVideoOf(m_backend, m_loop, m_log);
+
+    static_cast<void>(live.vsync(Platform::VSyncMode::On));
+
+    EXPECT_EQ(m_sink.lines, std::vector<std::string>{"[warning] That operation is not supported"});
+}
+
+TEST_F(LiveVideoTest, AVSyncWithoutANoteLogsNothing)
+{
+    const LiveVideo live = LiveVideoOf(m_backend, m_loop, m_log);
+
+    static_cast<void>(live.vsync(Platform::VSyncMode::Off));
+
+    EXPECT_TRUE(m_sink.lines.empty());
+}
+
+// GameLoopTest.ACapSetWhileRunningSleepsFromTheNextFrame through LiveVideo: the frame after the cap sleeps to 20 ms.
+TEST_F(LiveVideoTest, TheFpsCapReachesTheLoop)
+{
+    using namespace std::chrono_literals;
+    m_client.stepCost = 5ms;
+    Input::InputState input;
+    static_cast<void>(m_loop.RunFrame(Platform::WindowState{}, input));
+    const LiveVideo live = LiveVideoOf(m_backend, m_loop, m_log);
+
+    live.maxFps(50);
+    static_cast<void>(m_loop.RunFrame(Platform::WindowState{}, input));
+
+    ASSERT_EQ(m_clock.Sleeps().size(), 2u);
+    EXPECT_EQ(m_clock.Sleeps()[1], 15ms);
+}
+
+TEST_F(LiveVideoTest, TheSceneScaleReachesTheBackend)
+{
+    const LiveVideo live = LiveVideoOf(m_backend, m_loop, m_log);
+
+    live.sceneScale(60, 20);
+
+    EXPECT_EQ(m_backend.sceneScale, (std::vector<SceneScale>{{.renderScale = 60, .sharpness = 20}}));
 }
 } // namespace
 } // namespace Client::App

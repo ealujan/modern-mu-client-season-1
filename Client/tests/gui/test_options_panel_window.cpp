@@ -29,6 +29,7 @@ public:
     void SetBarDragons(Ui::BarDragons /*dragons*/) override {}
     void SetVSync(bool /*on*/) override {}
     void SetFpsLimit(int /*fps*/) override {}
+    void SetSceneScale(int /*renderScale*/, int /*sharpness*/) override {}
 };
 
 // Two sizes, the second one the config's.
@@ -45,6 +46,7 @@ public:
     }
     void SetVSync(bool /*on*/) override {}
     void SetFpsLimit(int /*fps*/) override {}
+    void SetSceneScale(int /*renderScale*/, int /*sharpness*/) override {}
     void Save(const OptionsView& /*view*/, std::span<const SettingChange> /*changes*/) override {}
 };
 
