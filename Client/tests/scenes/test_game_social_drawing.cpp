@@ -19,6 +19,7 @@
 #include "support/GameHudContexts.h"
 #include "support/RecordingTextDrawer.h"
 #include "Render/CanvasScope.h"
+#include "Render/CanvasTransform.h"
 #include "support/SceneDataFiles.h"
 #include "Kernel/DuelState.h"
 

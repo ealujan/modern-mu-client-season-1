@@ -5,6 +5,7 @@
 #include "Crt/CrtRandom.h"
 #include "Maps/MapId.h"
 #include "Render/SpriteBatch.h"
+#include "Render/SpriteVertex.h"
 #include "Render/Text/TextStyle.h"
 #include "Render/PackedColor.h"
 #include "Kernel/ActorState.h"

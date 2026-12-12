@@ -27,6 +27,7 @@
 #include "support/FakeTextureStore.h"
 #include "support/RecordingTextDrawer.h"
 #include "Render/CanvasScope.h"
+#include "Render/CanvasTransform.h"
 #include "support/SceneDataFiles.h"
 
 #include <gtest/gtest.h>

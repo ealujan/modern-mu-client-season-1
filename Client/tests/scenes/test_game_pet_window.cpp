@@ -25,6 +25,7 @@
 #include "support/RecordingTextDrawer.h"
 #include "support/ScopedInterfaceScale.h"
 #include "Render/CanvasScope.h"
+#include "Render/CanvasTransform.h"
 #include "support/SceneDataFiles.h"
 #include "support/TableFiles.h"
 
