@@ -35,9 +35,11 @@ namespace
 using OptionKind = FrontEnd::OptionsEvent::Kind;
 
 constexpr std::string_view TabAction = "tab";
+constexpr std::string_view DropdownAction = "dropdown";
 constexpr std::string_view SetAction = "set";
 constexpr std::string_view CloseAction = "close";
 constexpr std::string_view TabField = "tab";
+constexpr std::string_view DropdownField = "dropdown";
 
 constexpr std::string_view Video = "Video";
 constexpr std::string_view Audio = "Audio";
@@ -184,7 +186,8 @@ void BarDragonsChanged(const Change& change)
     Save(change, Video, "BarDragons", BarDragonsNames[dragons]);
 }
 
-using Member = std::variant<int OptionsView::*, bool OptionsView::*, std::vector<std::string> OptionsView::*>;
+using Member = std::variant<int OptionsView::*, bool OptionsView::*, std::string OptionsView::*,
+                            std::vector<std::string> OptionsView::*>;
 
 struct Field
 {
@@ -197,8 +200,9 @@ struct Field
 };
 
 // OptionsView's fields in its order, which is the model's.
-constexpr std::array<Field, 18> Fields{{
+constexpr std::array<Field, 19> Fields{{
     {.name = TabField, .member = &OptionsView::tab},
+    {.name = DropdownField, .member = &OptionsView::dropdown},
     {.name = "resolution", .member = &OptionsView::resolution, .rule = Rule::Size, .changed = ResolutionChanged},
     {.name = "resolutions", .member = &OptionsView::resolutions},
     {.name = "displayMode",
@@ -371,9 +375,14 @@ void OptionsPanel::Take(const Gui::GuiAction& action, OptionsOutcome& outcome)
 {
     const std::size_t count = action.arguments.size();
     if (action.name == CloseAction && count == 0)
+    {
+        CloseDropdown();
         outcome.closed = true;
+    }
     else if (action.name == TabAction && count == 1)
         ShowTab(action.arguments[0]);
+    else if (action.name == DropdownAction && count == 1)
+        ShowDropdown(action.arguments[0]);
     else if (action.name == SetAction && count == 2)
         Set(action.arguments[0], action.arguments[1], outcome);
     else
@@ -382,6 +391,7 @@ void OptionsPanel::Take(const Gui::GuiAction& action, OptionsOutcome& outcome)
 
 void OptionsPanel::ShowTab(const Gui::GuiValue& value)
 {
+    CloseDropdown();
     const int* tab = std::get_if<int>(&value);
     if (tab == nullptr || !Within(*tab, 0, TabCount - 1))
     {
@@ -392,8 +402,30 @@ void OptionsPanel::ShowTab(const Gui::GuiValue& value)
         m_model.Changed(TabField);
 }
 
+void OptionsPanel::ShowDropdown(const Gui::GuiValue& value)
+{
+    const std::string* field = std::get_if<std::string>(&value);
+    if (field == nullptr || (!field->empty() && SettableField(*field) == nullptr))
+    {
+        m_log.Warning("{}: dropdown({}) names no field a document may set", m_model.Name(), Describe(value));
+        return;
+    }
+    if (std::exchange(m_view.dropdown, *field) != *field)
+        m_model.Changed(DropdownField);
+}
+
+void OptionsPanel::CloseDropdown()
+{
+    if (!m_view.dropdown.empty())
+    {
+        m_view.dropdown.clear();
+        m_model.Changed(DropdownField);
+    }
+}
+
 void OptionsPanel::Set(const Gui::GuiValue& name, const Gui::GuiValue& value, OptionsOutcome& outcome)
 {
+    CloseDropdown();
     const std::string* fieldName = std::get_if<std::string>(&name);
     const Field* field = fieldName != nullptr ? SettableField(*fieldName) : nullptr;
     if (field == nullptr)

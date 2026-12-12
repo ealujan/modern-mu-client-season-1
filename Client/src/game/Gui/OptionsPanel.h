@@ -35,12 +35,14 @@ enum class OptionsTab : std::uint8_t
     Juego,
 };
 
-// The model's fields, bound by these names in this order (contracts.md). resolution indexes resolutions; displayMode
-// is 0 windowed, 1 borderless, 2 fullscreen; barDragons is 0 auto, 1 shown, 2 hidden (Ui::BarDragons). The panel
-// fills resolutions itself, so the caller leaves it empty.
+// The model's fields, bound by these names in this order (contracts.md). dropdown names the field whose list of choices
+// is open, empty for none; resolution indexes resolutions; displayMode is 0 windowed, 1 borderless, 2 fullscreen;
+// barDragons is 0 auto, 1 shown, 2 hidden (Ui::BarDragons). The panel fills resolutions itself, so the caller leaves
+// it empty.
 struct OptionsView
 {
     int tab = 0;
+    std::string dropdown;
     int resolution = 0;
     std::vector<std::string> resolutions;
     int displayMode = 0;
@@ -79,8 +81,10 @@ struct OptionsOutcome
     bool closed = false;
 };
 
-// tab(n) shows tab n (OptionsTab); set(field, value) changes a setting; close() closes the panel.
-inline constexpr std::array<ActionContract, 3> OptionsActions{{{"tab", "n"}, {"set", "field, value"}, {"close", ""}}};
+// tab(n) shows tab n (OptionsTab); dropdown(field) opens the list of a field a document may set, and dropdown('')
+// closes it; set(field, value) changes a setting; close() closes the panel. Each but dropdown closes the open list.
+inline constexpr std::array<ActionContract, 4> OptionsActions{
+    {{"tab", "n"}, {"dropdown", "field"}, {"set", "field, value"}, {"close", ""}}};
 
 // The interface size past which the Hud no longer grows on a width × height screen: the first step from the smallest
 // size whose ceiling reaches the screen's fit (115 at 1920 × 1080).
@@ -106,6 +110,8 @@ public:
 private:
     void Take(const Gui::GuiAction& action, OptionsOutcome& outcome);
     void ShowTab(const Gui::GuiValue& value);
+    void ShowDropdown(const Gui::GuiValue& value);
+    void CloseDropdown();
     void Set(const Gui::GuiValue& name, const Gui::GuiValue& value, OptionsOutcome& outcome);
 
     Gui::GuiModel& m_model;

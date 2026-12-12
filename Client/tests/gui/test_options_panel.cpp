@@ -292,6 +292,67 @@ TEST_F(OptionsPanelTest, AFieldTheDocumentsOnlyReadIsIgnoredWithALogLine)
     EXPECT_EQ(m_sink.lines.size(), 1U);
 }
 
+TEST_F(OptionsPanelTest, TheDropdownActionOpensThatFieldsList)
+{
+    (void)Send("dropdown", {std::string("displayMode")});
+
+    EXPECT_EQ(FieldOf<std::string>(m_model, "dropdown"), "displayMode");
+    EXPECT_EQ(m_model.TakeChanged(), (std::vector<std::string>{"dropdown"}));
+}
+
+TEST_F(OptionsPanelTest, AnEmptyDropdownClosesTheOpenList)
+{
+    (void)Send("dropdown", {std::string("displayMode")});
+
+    (void)Send("dropdown", {std::string()});
+
+    EXPECT_EQ(FieldOf<std::string>(m_model, "dropdown"), "");
+}
+
+TEST_F(OptionsPanelTest, ASetClosesTheOpenList)
+{
+    (void)Send("dropdown", {std::string("displayMode")});
+
+    (void)Set("displayMode", 1);
+
+    EXPECT_EQ(FieldOf<std::string>(m_model, "dropdown"), "");
+}
+
+TEST_F(OptionsPanelTest, ARefusedSetClosesTheOpenListToo)
+{
+    (void)Send("dropdown", {std::string("displayMode")});
+
+    (void)Set("displayMode", 3);
+
+    EXPECT_EQ(FieldOf<std::string>(m_model, "dropdown"), "");
+}
+
+TEST_F(OptionsPanelTest, ATabClosesTheOpenList)
+{
+    (void)Send("dropdown", {std::string("displayMode")});
+
+    (void)Send("tab", {static_cast<int>(OptionsTab::Juego)});
+
+    EXPECT_EQ(FieldOf<std::string>(m_model, "dropdown"), "");
+}
+
+TEST_F(OptionsPanelTest, ClosingThePanelClosesTheOpenList)
+{
+    (void)Send("dropdown", {std::string("displayMode")});
+
+    (void)Send("close", {});
+
+    EXPECT_EQ(FieldOf<std::string>(m_model, "dropdown"), "");
+}
+
+TEST_F(OptionsPanelTest, ADropdownOfAFieldTheDocumentsCannotSetIsIgnoredWithALogLine)
+{
+    (void)Send("dropdown", {std::string("interfaceSizeTop")});
+
+    EXPECT_EQ(FieldOf<std::string>(m_model, "dropdown"), "");
+    EXPECT_EQ(m_sink.lines.size(), 1U);
+}
+
 TEST_F(OptionsPanelTest, ContractsFileListsTheModel)
 {
     const std::filesystem::path file = Tests::RepoDataDir().parent_path() / "Interface" / "contracts.md";

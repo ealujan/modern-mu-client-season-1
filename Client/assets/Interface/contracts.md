@@ -9,6 +9,7 @@ fails when this file differs from what it generates.
 | Field | Kind |
 | --- | --- |
 | `tab` | int |
+| `dropdown` | string |
 | `resolution` | int |
 | `resolutions` | list of strings |
 | `displayMode` | int |
@@ -30,5 +31,6 @@ fails when this file differs from what it generates.
 Actions:
 
 - `tab(n)`
+- `dropdown(field)`
 - `set(field, value)`
 - `close()`
