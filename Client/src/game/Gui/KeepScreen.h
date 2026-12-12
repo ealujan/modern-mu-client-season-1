@@ -30,6 +30,9 @@ inline constexpr std::string_view KeepScreenModelName = "keepScreen";
 // How long it waits for an answer, in the game's time.
 inline constexpr Core::Duration KeepScreenWait = std::chrono::seconds{15};
 
+// A display mode as the options panel shows it; a mode out of range is the nearest one.
+[[nodiscard]] GAME_API std::string_view DisplayModeName(int mode);
+
 // The model's fields, bound by these names in this order (contracts.md). keepBefore names the screen it goes back to:
 // its size as the panel's resolutions name theirs ("1920 x 1080"), or its display mode as the panel shows it when only
 // the mode changed. keepSecondsLeft is the whole seconds left, rounded up: 15 when it opens, 14 once a second passed.
@@ -67,14 +70,14 @@ public:
     // The documents' actions in order, then `elapsed` of the game's time. Going back sets the screen before through
     // the target. The first answer stays: after it, steps and answers change nothing.
     [[nodiscard]] KeepAnswer Step(Core::Duration elapsed);
-    // Enter in the scenes.
-    void Keep();
+    // Enter in the scenes. They return the answer that stands: the first one given.
+    KeepAnswer Keep();
     // Esc in the scenes, or its scene going away.
-    void Revert();
+    KeepAnswer Revert();
 
 private:
     void Take(const Gui::GuiAction& action);
-    void Answer(KeepAnswer answer);
+    KeepAnswer Answer(KeepAnswer answer);
     void ShowSecondsLeft();
 
     Gui::GuiModel& m_model;

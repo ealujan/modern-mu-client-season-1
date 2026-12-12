@@ -6,6 +6,7 @@
 #include "Assets/SceneTextures.h"
 #include "Assets/TextureSets.h"
 #include "Core/Expected.h"
+#include "Core/IClock.h"
 #include "Core/ILogSink.h"
 #include "Core/Log.h"
 #include "Core/PixelSize.h"
@@ -49,6 +50,7 @@
 #include "support/ItemFiles.h"
 #include "support/ItemSetFiles.h"
 #include "support/LetterMeasure.h"
+#include "support/LiveScreenSettings.h"
 #include "support/OptionsPanelHost.h"
 #include "support/RecordingSink.h"
 #include "support/SceneDataFiles.h"
@@ -65,7 +67,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
-#include <format>
 #include <fstream>
 #include <ios>
 #include <iterator>
@@ -118,51 +119,9 @@ constexpr std::array<std::uint8_t, 28> RecordedOptionPacket{0xc1, 0x1c, 0xf3, 0x
                                                             0x00, 0x00, 0x00, 0x00, 0x0a, 0x00, 0x04, 0x08, 0x04, 0x00,
                                                             0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
 
-// The window takes a new screen at once, as app/'s will: each screen and each save written down. 640 x 480 first.
-class LiveScreenSettings final : public Client::GameGui::IClientSettings
-{
-public:
-    [[nodiscard]] std::vector<Client::Platform::Resolution> Sizes() const override
-    {
-        return {{640, 480}, {800, 600}, {1024, 768}};
-    }
-    void Fill(Client::GameGui::OptionsView& view) const override
-    {
-        view.resolution = 0;
-    }
-    void SetVSync(bool /*on*/) override {}
-    void SetFpsLimit(int /*fps*/) override {}
-    void SetSceneScale(int /*renderScale*/, int /*sharpness*/) override {}
-    bool SetSounds(bool /*on*/) override
-    {
-        return true;
-    }
-    bool SetMusic(bool /*on*/) override
-    {
-        return true;
-    }
-    bool SetScreen(Client::Platform::Resolution size, int displayMode) override
-    {
-        screens.push_back(std::format("{} x {}, {}", size.width, size.height, displayMode));
-        return true;
-    }
-    bool SetInterfaceSize(int /*percent*/) override
-    {
-        return true;
-    }
-    void Save(const Client::GameGui::OptionsView& /*view*/,
-              std::span<const Client::GameGui::SettingChange> changes) override
-    {
-        saves.emplace_back(changes.begin(), changes.end());
-    }
-
-    // Each SetScreen, as "width x height, mode".
-    std::vector<std::string> screens;
-    std::vector<std::vector<Client::GameGui::SettingChange>> saves;
-};
-
-constexpr std::string_view NewScreen = "800 x 600, 0";
-constexpr std::string_view ScreenBefore = "640 x 480, 0";
+using Client::Tests::LiveScreenSettings;
+using Client::Tests::NewScreen;
+using Client::Tests::ScreenBefore;
 
 std::vector<std::string> WentBack()
 {
@@ -549,6 +508,20 @@ TEST_F(GameWithThePanel, TheEnterThatKeepsDoesNotOpenTheChat)
     EXPECT_FALSE(World().GameUi().chatOpen);
 }
 
+// A press and its release inside one frame is still the Enter (Q-C630): the chat gets it too, so the question must.
+TEST_F(GameWithThePanel, AnEnterPressedAndReleasedInOneFrameKeepsTheNewScreen)
+{
+    ASSERT_NO_FATAL_FAILURE(AcceptANewResolution());
+
+    Send(*gui.host, input, {.kind = InputEvent::Kind::KeyDown, .key = Key::Enter});
+    Send(*gui.host, input, {.kind = InputEvent::Kind::KeyUp, .key = Key::Enter});
+    Step();
+
+    EXPECT_FALSE(gui.KeepScreenOpen());
+    EXPECT_EQ(live.saves, NewScreenSaved());
+    EXPECT_FALSE(World().GameUi().chatOpen);
+}
+
 TEST_F(GameWithThePanel, EscGoesBackToTheScreenBefore)
 {
     ASSERT_NO_FATAL_FAILURE(AcceptANewResolution());
@@ -574,7 +547,8 @@ TEST_F(GameWithThePanel, TheEscThatGoesBackDoesNotOpenTheMenu)
 TEST_F(GameWithThePanel, FifteenSecondsOfStepsGoBackToTheScreenBefore)
 {
     ASSERT_NO_FATAL_FAILURE(AcceptANewResolution());
-    const auto steps = Client::GameGui::KeepScreenWait / World().Time().Length();
+    const Client::Core::Duration length = World().Time().Length();
+    const std::int64_t steps = (Client::GameGui::KeepScreenWait + length - Client::Core::Duration{1}) / length;
 
     for (std::int64_t step = 1; step < steps; ++step)
         Step();
@@ -591,7 +565,7 @@ TEST_F(GameWithThePanel, LeavingTheGameWhileItAsksGoesBack)
 {
     ASSERT_NO_FATAL_FAILURE(AcceptANewResolution());
 
-    scene.reset();
+    scene->Leave();
 
     EXPECT_EQ(live.screens, WentBack());
     EXPECT_TRUE(live.saves.empty());

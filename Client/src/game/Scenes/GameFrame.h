@@ -122,7 +122,5 @@ struct GameFrame
     GameGui::OptionsPanelWindow options;
     // The step's Enter kept a new screen in the options' question: the chat does not read it.
     bool enterTaken = false;
-    // The step's text events without that Enter, kept from step to step.
-    std::vector<Input::TextInputEvent> typedWithoutEnter;
 };
 } // namespace Client::Scenes

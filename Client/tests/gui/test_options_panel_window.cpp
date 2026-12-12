@@ -564,8 +564,8 @@ TEST_F(OptionsPanelWindowKeepTest, WhileItAsksItIsOpen)
     EXPECT_TRUE(window.IsOpen());
 }
 
-// Review Focus 1: a screen the window does not take stays as it was, with nothing to keep.
-TEST_F(OptionsPanelWindowKeepTest, ANewScreenTheWindowRefusesAsksNothing)
+// A target that cannot set the screen live asks nothing: the new keys go to the config and wait for a restart.
+TEST_F(OptionsPanelWindowKeepTest, AScreenTheTargetCannotSetLiveAsksNothing)
 {
     m_target.screenLive = false;
     OptionsPanelWindow window(m_gui.host.get(), &m_settings, m_gui.log);
@@ -823,6 +823,20 @@ TEST_F(OptionsPanelWindowKeepTest, ANewScreenSizeKeepsTheQuestion)
 
     EXPECT_TRUE(window.IsAsking());
     EXPECT_TRUE(m_gui.KeepScreenOpen());
+}
+
+// The new size moves the question, not its clock: 14 s after the first second it is still there, 15 s in it is gone.
+TEST_F(OptionsPanelWindowKeepTest, ANewScreenSizeKeepsTheCountdownGoing)
+{
+    OptionsPanelWindow window(m_gui.host.get(), &m_settings, m_gui.log);
+    Ask(window);
+
+    static_cast<void>(window.Step(Wider, std::chrono::seconds{1}));
+    static_cast<void>(window.Step(Wider, std::chrono::seconds{13}));
+    ASSERT_TRUE(window.IsAsking());
+    static_cast<void>(window.Step(Wider, std::chrono::seconds{1}));
+
+    EXPECT_FALSE(window.IsAsking());
 }
 
 // The window already has the new screen: without the question to answer, it goes back as when nobody answers.

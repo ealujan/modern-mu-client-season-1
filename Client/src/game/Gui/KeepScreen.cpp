@@ -34,7 +34,7 @@ std::string BeforeName(const ScreenChange& screen)
 {
     if (screen.before != screen.after)
         return ResolutionName(screen.before);
-    return std::string(DisplayModeNames[static_cast<std::size_t>(std::clamp(screen.beforeMode, 0, LastDisplayMode))]);
+    return std::string(DisplayModeName(screen.beforeMode));
 }
 
 int WholeSecondsIn(Core::Duration left)
@@ -42,6 +42,11 @@ int WholeSecondsIn(Core::Duration left)
     return static_cast<int>(std::chrono::ceil<std::chrono::seconds>(left).count());
 }
 } // namespace
+
+std::string_view DisplayModeName(int mode)
+{
+    return DisplayModeNames[static_cast<std::size_t>(std::clamp(mode, 0, LastDisplayMode))];
+}
 
 KeepScreen::KeepScreen(Gui::GuiModel& model, const ScreenChange& screen, OptionsTarget& target, Core::Log& log)
     : m_model(model), m_before(screen.before), m_beforeMode(screen.beforeMode), m_target(target), m_log(log),
@@ -72,14 +77,14 @@ KeepAnswer KeepScreen::Step(Core::Duration elapsed)
     return m_answer;
 }
 
-void KeepScreen::Keep()
+KeepAnswer KeepScreen::Keep()
 {
-    Answer(KeepAnswer::Kept);
+    return Answer(KeepAnswer::Kept);
 }
 
-void KeepScreen::Revert()
+KeepAnswer KeepScreen::Revert()
 {
-    Answer(KeepAnswer::Reverted);
+    return Answer(KeepAnswer::Reverted);
 }
 
 void KeepScreen::Take(const Gui::GuiAction& action)
@@ -93,15 +98,16 @@ void KeepScreen::Take(const Gui::GuiAction& action)
         m_log.Warning("{}: {} with {} arguments is none of its actions", m_model.Name(), action.name, count);
 }
 
-void KeepScreen::Answer(KeepAnswer answer)
+KeepAnswer KeepScreen::Answer(KeepAnswer answer)
 {
     if (m_answer != KeepAnswer::Waiting)
-        return;
+        return m_answer;
     m_answer = answer;
     if (answer == KeepAnswer::Kept)
-        return;
+        return m_answer;
     if (!m_target.SetScreen(m_before, m_beforeMode))
         m_log.Warning("la pantalla no pudo volver a {}", m_view.keepBefore);
+    return m_answer;
 }
 
 void KeepScreen::ShowSecondsLeft()

@@ -1051,6 +1051,16 @@ TEST_F(Season1KeepScreen, ItCountsTheSecondsDown)
     EXPECT_TRUE(Drew("Vuelve a 1920 x 1080 en 14 s."));
 }
 
+// The question names a display mode as the panel does: its copy of the names must follow the document's.
+TEST(Season1OptionsSkins, TheQuestionNamesTheDisplayModesAsThePanelDoes)
+{
+    const std::string document = FileText(InterfaceRoot() / "skins" / "season1" / "opciones.rml");
+    const std::string shown = std::format("displayMode == 0 ? '{}' : (displayMode == 1 ? '{}' : '{}')",
+                                          DisplayModeName(0), DisplayModeName(1), DisplayModeName(2));
+
+    EXPECT_NE(document.find(shown), std::string::npos);
+}
+
 TEST(Season1OptionsSkins, EverySeason1DocumentLoadsWithItsModel)
 {
     const std::filesystem::path skins = InterfaceRoot() / "skins";

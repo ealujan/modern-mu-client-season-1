@@ -237,11 +237,7 @@ bool OptionsPanelWindow::StepTheQuestion(Core::PixelSize screen, Core::Duration 
 
 void OptionsPanelWindow::AnswerForThePlayer(KeepAnswer answer)
 {
-    if (answer == KeepAnswer::Kept)
-        m_asked->question.Keep();
-    else
-        m_asked->question.Revert();
-    CloseTheQuestion(answer);
+    CloseTheQuestion(answer == KeepAnswer::Kept ? m_asked->question.Keep() : m_asked->question.Revert());
 }
 
 void OptionsPanelWindow::CloseTheQuestion(KeepAnswer answer)
