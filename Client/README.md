@@ -172,6 +172,11 @@ remapped opcodes, what `FoxAnti.dll` does to the original). That layer is the CM
 tests are not built). The `.ini` has no key for it: `[Server] Obfuscation` is now an error that
 names the option.
 
+The interface's skins (`Client/assets/Interface/skins/`) are read from that folder in a development
+build, the default (`MU_SKIN_FOLDER` on). With `-DMU_SKIN_FOLDER=OFF`, which `build.ps1 -Package`
+passes, `Main` carries them inside instead: season1 and the skin the cache variable `MU_SKIN` names
+(`season1` by default), as a player gets them (`cmake/EmbedSkins.cmake`).
+
 Los headers de la biblioteca estándar (y GoogleTest en los tests) se precompilan
 (`cmake/PrecompiledHeaders.cmake`): un build limpio usa como un cuarto menos de CPU. Para compilar
 como el job de Linux del CI, que verifica que cada archivo incluya lo que usa, configurá con

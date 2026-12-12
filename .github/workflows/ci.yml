@@ -131,8 +131,9 @@ jobs:
           # tests de Windows y le sumaba 26 a 31 minutos.
           # Ninja, ccache and two jobs, as in Windows Debug: with MSBuild, building Main took 31 of
           # this job's 33 minutes (#407). Its own ccache key: Debug objects never match Release.
-          # MU_XOR_REMAP=OFF here, so every PR also builds and links Main without the layer, and
-          # MU_MONOLITHIC=ON, so every PR also builds the engine's libraries static, as one binary (ADR 0028).
+          # MU_XOR_REMAP=OFF here, so every PR also builds and links Main without the layer,
+          # MU_MONOLITHIC=ON, so every PR also builds the engine's libraries static, as one binary (ADR 0028), and
+          # MU_SKIN_FOLDER=OFF, so every PR also builds Main with its skins inside, as a player's package does.
           - name: Windows (MSVC, Release, matemática)
             kind: math-release
             os: windows-2022
@@ -140,7 +141,8 @@ jobs:
             build-preset: windows-x64-ninja-release
             test-preset: windows-x64-ninja-release
             precompiled-headers: 'ON'
-            extra-configure: -DCMAKE_CXX_COMPILER_LAUNCHER=ccache -DMU_XOR_REMAP=OFF -DMU_MONOLITHIC=ON
+            extra-configure: >-
+              -DCMAKE_CXX_COMPILER_LAUNCHER=ccache -DMU_XOR_REMAP=OFF -DMU_MONOLITHIC=ON -DMU_SKIN_FOLDER=OFF
             build-jobs: '2'
             build-targets: >-
               --target Main test_original_angles test_original_retained_math test_rounded_math

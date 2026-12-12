@@ -2,9 +2,11 @@
 
 #include "EngineApi.h"
 
+#include <cstddef>
 #include <cstdint>
 #include <filesystem>
 #include <optional>
+#include <span>
 #include <string>
 #include <string_view>
 
@@ -12,6 +14,9 @@
 // data otherwise (spec § 5 and § 6). Paths are relative to the skins' root, with '/' ("skins/season1/opciones.rml").
 namespace Client::Gui
 {
+// The skin every window falls back to: the original's look.
+inline constexpr std::string_view Season1Skin = "season1";
+
 class ISkinFiles
 {
 public:
@@ -37,4 +42,29 @@ private:
 
     std::filesystem::path m_root;
 };
+
+struct EmbeddedFile
+{
+    std::string_view path;
+    std::span<const std::byte> bytes;
+};
+
+// A table of files compiled into the executable (cmake/EmbedSkins.cmake): they never change.
+class ENGINE_API EmbeddedSkinFiles final : public ISkinFiles
+{
+public:
+    explicit EmbeddedSkinFiles(std::span<const EmbeddedFile> files);
+
+    [[nodiscard]] std::optional<std::string> Read(std::string_view path) const override;
+    [[nodiscard]] std::optional<std::int64_t> Stamp(std::string_view path) const override;
+
+private:
+    [[nodiscard]] const EmbeddedFile* Find(std::string_view path) const;
+
+    std::span<const EmbeddedFile> m_files;
+};
+
+// "skins/<skin>/<window>.rml" when that skin has it, else season1's: a skin may bring only some windows.
+[[nodiscard]] ENGINE_API std::string DocumentPath(const ISkinFiles& skins, std::string_view skin,
+                                                  std::string_view window);
 } // namespace Client::Gui

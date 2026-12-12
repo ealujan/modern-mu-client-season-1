@@ -1,0 +1,7 @@
+# season1
+
+A skin folder holds one document per window, named after it (`opciones.rml` is the options panel), and the style
+sheets, fonts and art its documents name. A skin may bring only some windows: the others, and any that fails to load,
+come from season1, the original's look, drawn with its own elements (`mu-img`, `mu-text`, `mu-rect`) and the art of the
+game's `Data/Interface`. A player's build carries season1 and its chosen skin inside the executable, without these
+notes.

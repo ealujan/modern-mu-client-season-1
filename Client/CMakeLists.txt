@@ -266,6 +266,12 @@ else()
     set(MU_MAKE_OBFUSCATION_SOURCE "${CMAKE_CURRENT_SOURCE_DIR}/src/app/App/MakeObfuscationNone.cpp")
 endif()
 
+# The interface's skins (spec 2026-12-12, § 5 and § 6). A development build, the default, reads them from
+# assets/Interface/skins and has the skin tools (reload, the debugger, --skin). A player's package (build.ps1 -Package)
+# turns it off: main then carries season1 and MU_SKIN inside it (cmake/EmbedSkins.cmake), and reads no folder.
+option(MU_SKIN_FOLDER "Read the interface's skins from the repository's folder, with the skin tools" ON)
+set(MU_SKIN "season1" CACHE STRING "The skin main carries besides season1 when MU_SKIN_FOLDER is off")
+
 add_executable(Main
     src/app/main.cpp
     ${main_sources}
@@ -276,6 +282,9 @@ set_target_properties(Main PROPERTIES OUTPUT_NAME main)
 target_link_libraries(Main PRIVATE ClientLib CrashReports Game OpenGL Gpu Platform Audio Engine SDL3::SDL3)
 if(MU_XOR_REMAP)
     target_link_libraries(Main PRIVATE XorRemap)
+endif()
+if(NOT MU_SKIN_FOLDER)
+    mu_embed_skins(Main "${CMAKE_CURRENT_SOURCE_DIR}/assets/Interface/skins" ${MU_SKIN})
 endif()
 # La versión que muestra el login (el texto 456 de Text.bmd, CL5.4): la del proyecto.
 target_compile_definitions(Main PRIVATE MU_VERSION="${PROJECT_VERSION}")
