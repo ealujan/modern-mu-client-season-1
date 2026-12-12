@@ -1,5 +1,7 @@
 #pragma once
 
+#include "Audio/Volumes.h"
+
 #include <cstdint>
 #include <optional>
 #include <string_view>
@@ -18,6 +20,8 @@ public:
     // Where the player hears from: the position in world units and the facing on the ground. A positional sound to the
     // right of the facing (forward x world up, MU's z) sounds on the right.
     virtual void SetListener(glm::vec3 position, glm::vec3 forward) = 0;
+    // The player's volumes, which the music and every sound follow from then on.
+    virtual void SetVolumes(const Volumes&) {}
     virtual void RegisterSound(std::int32_t, std::string_view) {}
     virtual void ReleaseWorldSounds() {}
 };

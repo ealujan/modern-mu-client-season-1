@@ -408,6 +408,10 @@ BoldFontFile = negrita.ttf ; su negrita (sin darla, se ensancha la de FontFile)
 [Audio]
 SoundOnOff = 1           ; efectos: 1 encendidos, 0 apagados
 MusicOnOff = 1           ; música: 1 encendida, 0 apagada
+MasterVolume = 100       ; todo el sonido, de 0 a 100 (%)
+MusicVolume = 100        ; la música, de 0 a 100 (%)
+AmbienceVolume = 100     ; el ambiente (viento, pájaros, lluvia), de 0 a 100 (%)
+InterfaceVolume = 100    ; los sonidos de ventanas y botones, de 0 a 100 (%)
 
 [Login]
 ID = micuenta            ; la cuenta guardada con la que arranca el login
@@ -438,6 +442,10 @@ CrashReports = local     ; off (sin manejador), local (los reportes quedan en Cr
 | `[Video] BoldFontFile` | ninguna | la de la negrita. Sin darla, la negrita es la de `FontFile` ensanchada un píxel, como la que simula Windows |
 | `[Audio] SoundOnOff` | 1 | efectos de sonido; `0` los apaga sin cambiar el volumen configurado en las opciones |
 | `[Audio] MusicOnOff` | 1 | música de fondo; `0` la apaga. Si música y efectos están apagados, no se abre el dispositivo de audio |
+| `[Audio] MasterVolume` | 100 | el volumen de todo el sonido, de 0 a 100 ([ADR 0037](../docs/adr/0037-audio-miniaudio.md)) |
+| `[Audio] MusicVolume` | 100 | el de la música, de 0 a 100 |
+| `[Audio] AmbienceVolume` | 100 | el del ambiente, de 0 a 100: los archivos con prefijo `a` (`aWind`, `aBird1`), `desert.wav` y los que dicen `ambi` sin prefijo (`RanAmbi1`, `aida_ambi`) |
+| `[Audio] InterfaceVolume` | 100 | el de la interfaz, de 0 a 100: los archivos con prefijo `i` (`iButtonClick`, `iDuelWindow`). El nivel de efectos del juego (0 a 9, en las opciones) sigue por debajo de estos |
 | `[Login] ID` | ninguna | la cuenta guardada, el valor `ID` del registro del original: el login arranca con ella en la cuenta y el foco en la clave. Hasta 10 bytes en la página de códigos (CP1252); la clave no se guarda nunca |
 | `[Log] Path` | `muret-client.log` junto al ejecutable | el archivo del log |
 | `[Diagnostics] CrashReports` | `local` | los reportes de caída ([ADR 0033](../docs/adr/0033-crash-reports.md)): `off` no arranca el manejador, `local` deja cada minidump en `Crashes\<n>\` junto al log y `send` además lo sube; no distingue mayúsculas |

@@ -132,6 +132,42 @@ TEST(ConfigTest, RejectsAnInvalidAudioPreference)
     EXPECT_EQ(error.message, "[Audio] SoundOnOff: tiene que ser 0 o 1");
 }
 
+// [Audio] MasterVolume, MusicVolume, AmbienceVolume and InterfaceVolume, 0 to 100, 100 by default (ADR 0037).
+TEST(ConfigTest, TheVolumesDefaultTo100)
+{
+    const auto defaults = ParseConfig("");
+
+    ASSERT_TRUE(defaults.HasValue());
+    EXPECT_EQ(defaults.Value().volumes.master, 100);
+    EXPECT_EQ(defaults.Value().volumes.music, 100);
+    EXPECT_EQ(defaults.Value().volumes.ambience, 100);
+    EXPECT_EQ(defaults.Value().volumes.interfaceSounds, 100);
+}
+
+TEST(ConfigTest, ReadsTheVolumes)
+{
+    const auto config =
+        ParseConfig("[Audio]\nMasterVolume = 80\nMusicVolume = 0\nAmbienceVolume = 45\ninterfacevolume = 100\n");
+
+    ASSERT_TRUE(config.HasValue());
+    EXPECT_EQ(config.Value().volumes.master, 80);
+    EXPECT_EQ(config.Value().volumes.music, 0);
+    EXPECT_EQ(config.Value().volumes.ambience, 45);
+    EXPECT_EQ(config.Value().volumes.interfaceSounds, 100);
+}
+
+TEST(ConfigTest, RejectsAVolumeOutOfRange)
+{
+    for (const std::string_view volume : {"101", "256", "99999999999"})
+    {
+        EXPECT_EQ(ErrorOf("[Audio]\nMusicVolume = " + std::string(volume) + "\n").message,
+                  "[Audio] MusicVolume: va de 0 a 100")
+            << volume;
+    }
+    EXPECT_EQ(ErrorOf("[Audio]\nMasterVolume = -1\n").message, "[Audio] MasterVolume: tiene que ser un número");
+    EXPECT_EQ(ErrorOf("[Audio]\nAmbienceVolume = 50%\n").message, "[Audio] AmbienceVolume: tiene que ser un número");
+}
+
 // [Login] ID is the registry's ID (0x4b928c): the saved account, as the bytes of the code page that the login's EDIT
 // gets (0x6415c0). Without the key, none.
 TEST(ConfigTest, ReadsTheSavedAccount)
