@@ -1,13 +1,13 @@
 #include "Platform/Sdl/Window.h"
 
 #include "Platform/DisplayMode.h"
-#include "Platform/Resolution.h"
 #include "Platform/VSyncMode.h"
 #include "Platform/WindowPlan.h"
 #include "Core/Expected.h"
 #include "Core/IClock.h"
 #include "Core/PixelSize.h"
 #include "Platform/Sdl/GlLoader.h"
+#include "Platform/Sdl/ScreenChange.h"
 #include "Platform/Sdl/SdlContext.h"
 #include "Platform/Sdl/SwapInterval.h"
 
@@ -25,72 +25,6 @@
 
 namespace Client::Platform::Sdl
 {
-namespace
-{
-// The display's own refresh rate, for SDL_GetClosestFullscreenDisplayMode.
-constexpr float DesktopRefreshRate = 0.0f;
-
-// The mode Fullscreen switches the display to: the closest it has to the size asked, as MuMain's.
-Core::Expected<SDL_DisplayMode, std::string> ClosestMode(SDL_Window* window, Resolution size)
-{
-    SDL_DisplayMode mode{};
-    if (!SDL_GetClosestFullscreenDisplayMode(SDL_GetDisplayForWindow(window), size.width, size.height,
-                                             DesktopRefreshRate, false, &mode))
-    {
-        return Core::Unexpected(std::string("the display has no mode for fullscreen: ") + SDL_GetError());
-    }
-    return mode;
-}
-
-// So the frame reads the size the window got. False only when the window manager takes too long: the frame still reads
-// the size each time.
-void WaitForTheWindowManager(SDL_Window* window)
-{
-    static_cast<void>(SDL_SyncWindow(window));
-}
-
-// Borderless: over the desktop at its mode (a null mode). Fullscreen: the display's closest mode to `size`. Windowed
-// stays as created.
-Core::Expected<void, std::string> CoverTheDisplay(SDL_Window* window, DisplayMode mode, Resolution size)
-{
-    if (mode == DisplayMode::Windowed)
-    {
-        return {};
-    }
-    std::optional<SDL_DisplayMode> exclusive;
-    if (mode == DisplayMode::Fullscreen)
-    {
-        auto closest = ClosestMode(window, size);
-        if (!closest.HasValue())
-        {
-            return Core::Unexpected(closest.Error());
-        }
-        exclusive = closest.Value();
-    }
-    if (!SDL_SetWindowFullscreenMode(window, exclusive ? &*exclusive : nullptr) ||
-        !SDL_SetWindowFullscreen(window, true))
-    {
-        return Core::Unexpected(std::string("the window could not go ") + std::string(DisplayModeName(mode)) + ": " +
-                                SDL_GetError());
-    }
-    WaitForTheWindowManager(window);
-    return {};
-}
-
-// Out of fullscreen, at `size`, centered on the display it is on.
-Core::Expected<void, std::string> FrameTheWindow(SDL_Window* window, Resolution size)
-{
-    const int centered = static_cast<int>(SDL_WINDOWPOS_CENTERED_DISPLAY(SDL_GetDisplayForWindow(window)));
-    if (!SDL_SetWindowFullscreen(window, false) || !SDL_SetWindowSize(window, size.width, size.height) ||
-        !SDL_SetWindowPosition(window, centered, centered))
-    {
-        return Core::Unexpected(std::string("the window could not go windowed: ") + SDL_GetError());
-    }
-    WaitForTheWindowManager(window);
-    return {};
-}
-} // namespace
-
 void WindowDeleter::operator()(SDL_Window* window) const
 {
     SDL_DestroyWindow(window);
@@ -125,10 +59,13 @@ Core::Expected<Window, std::string> Window::Create(const SdlContext& /*sdl*/, co
     {
         return Core::Unexpected(std::string("no se pudo crear la ventana: ") + SDL_GetError());
     }
-    if (auto covered = CoverTheDisplay(window.get(), options.mode, {options.width, options.height});
-        !covered.HasValue())
+    if (options.mode != DisplayMode::Windowed)
     {
-        return Core::Unexpected(covered.Error());
+        const WindowPlan plan{.mode = options.mode, .size = {options.width, options.height}, .aboveTheMaximum = {}};
+        if (auto covered = ChangeScreenOf(window.get(), plan); !covered.HasValue())
+        {
+            return Core::Unexpected(covered.Error());
+        }
     }
     if (!openGl)
     {
@@ -178,11 +115,7 @@ Core::PixelSize Window::PixelSize() const
 
 Core::Expected<void, std::string> Window::ChangeScreen(const WindowPlan& plan)
 {
-    if (plan.mode == DisplayMode::Windowed)
-    {
-        return FrameTheWindow(m_window.get(), plan.size);
-    }
-    return CoverTheDisplay(m_window.get(), plan.mode, plan.size);
+    return ChangeScreenOf(m_window.get(), plan);
 }
 
 SDL_WindowID Window::Id() const

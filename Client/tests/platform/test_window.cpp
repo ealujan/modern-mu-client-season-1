@@ -4,6 +4,7 @@
 #include "Platform/DisplayMode.h"
 #include "Platform/Resolution.h"
 #include "Platform/Sdl/GlLoader.h"
+#include "Platform/Sdl/ScreenChange.h"
 #include "Platform/Sdl/SdlContext.h"
 #include "Platform/Sdl/SwapInterval.h"
 #include "Platform/Sdl/Window.h"
@@ -31,7 +32,9 @@ using Client::Core::PixelSize;
 using Client::Platform::DisplayMode;
 using Client::Platform::Resolution;
 using Client::Platform::WindowPlan;
+using Client::Platform::Sdl::ChangeScreenOf;
 using Client::Platform::Sdl::GlDepthBits;
+using Client::Platform::Sdl::ScreenStep;
 using Client::Platform::Sdl::SdlContext;
 using Client::Platform::Sdl::Window;
 using Client::Platform::Sdl::WindowGraphics;
@@ -242,5 +245,68 @@ TEST_F(WindowTest, AFullscreenSizeTheDisplayLacksLeavesTheWindow)
     EXPECT_FALSE(changed.HasValue());
     EXPECT_FALSE(IsFullscreen(*m_window));
     EXPECT_EQ(m_window->PixelSize(), before);
+}
+
+// A step the window manager refuses after others went through: the window gets back its size and position, not the
+// half-applied ones.
+TEST_F(WindowTest, AStepThatFailsLeavesTheSizeAndPositionItHad)
+{
+    SDL_Window* const handle = m_window->Handle();
+    const PixelSize before = m_window->PixelSize();
+    int x = 0;
+    int y = 0;
+    ASSERT_TRUE(SDL_GetWindowPosition(handle, &x, &y)) << SDL_GetError();
+
+    const auto changed = ChangeScreenOf(handle, ScreenPlan(DisplayMode::Windowed, {1600, 900}),
+                                        [](ScreenStep step) { return step == ScreenStep::Move; });
+
+    EXPECT_FALSE(changed.HasValue());
+    // The resize and the move are requests: wait for the ones the window manager still holds.
+    SDL_SyncWindow(handle);
+    EXPECT_EQ(m_window->PixelSize(), before);
+    int afterX = 0;
+    int afterY = 0;
+    ASSERT_TRUE(SDL_GetWindowPosition(handle, &afterX, &afterY)) << SDL_GetError();
+    EXPECT_EQ(afterX, x);
+    EXPECT_EQ(afterY, y);
+}
+
+// The mode was set and entering fullscreen failed: the window keeps the fullscreen mode it had, not the new one.
+TEST_F(WindowTest, AFailedFullscreenKeepsTheFullscreenModeItHad)
+{
+    SDL_Window* const handle = m_window->Handle();
+    ASSERT_EQ(SDL_GetWindowFullscreenMode(handle), nullptr);
+
+    const auto changed = ChangeScreenOf(handle, ScreenPlan(DisplayMode::Fullscreen, {800, 600}),
+                                        [](ScreenStep step) { return step == ScreenStep::EnterFullscreen; });
+
+    EXPECT_FALSE(changed.HasValue());
+    EXPECT_FALSE(IsFullscreen(*m_window));
+    EXPECT_EQ(SDL_GetWindowFullscreenMode(handle), nullptr);
+}
+
+// Borderless covered the display and leaving it failed at the size: the window is borderless again.
+TEST_F(WindowTest, AFailedWindowedChangeFromBorderlessGoesBackToBorderless)
+{
+    SDL_Window* const handle = m_window->Handle();
+    ASSERT_TRUE(m_window->ChangeScreen(ScreenPlan(DisplayMode::Borderless, {800, 600})).HasValue());
+    const bool fullscreen = IsFullscreen(*m_window);
+
+    const auto changed = ChangeScreenOf(handle, ScreenPlan(DisplayMode::Windowed, {1600, 900}),
+                                        [](ScreenStep step) { return step == ScreenStep::Resize; });
+
+    EXPECT_FALSE(changed.HasValue());
+    EXPECT_EQ(IsFullscreen(*m_window), fullscreen);
+    EXPECT_EQ(SDL_GetWindowFullscreenMode(handle), nullptr);
+}
+
+// The error is the step's own, not whatever the restore calls left in SDL.
+TEST_F(WindowTest, AFailedStepKeepsItsErrorAfterTheRestore)
+{
+    const auto changed = ChangeScreenOf(m_window->Handle(), ScreenPlan(DisplayMode::Windowed, {1600, 900}),
+                                        [](ScreenStep step) { return step == ScreenStep::Move; });
+
+    ASSERT_FALSE(changed.HasValue());
+    EXPECT_NE(changed.Error().find("step refused"), std::string::npos) << changed.Error();
 }
 } // namespace

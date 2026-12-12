@@ -27,16 +27,18 @@ namespace Client::Main
 namespace
 {
 // What the display offers, read the same way at the start and when the options change the screen.
-App::DisplayOffer ReadTheDisplay(const Platform::Sdl::SdlContext& sdl, Core::Log& log)
+// The warning about the monitor's modes is for the start: the options read the display again at each screen change and
+// would repeat it.
+App::DisplayOffer ReadTheDisplay(const Platform::Sdl::SdlContext& sdl, Core::Log* warnings)
 {
     App::DisplayOffer offer;
     if (auto modes = Platform::Sdl::MonitorResolutions(sdl); modes.HasValue())
     {
         offer.monitorModes = std::move(modes).Value();
     }
-    else
+    else if (warnings != nullptr)
     {
-        log.Warning("{}: valen solo las resoluciones comunes", modes.Error());
+        warnings->Warning("{}: valen solo las resoluciones comunes", modes.Error());
     }
     if (auto desktop = Platform::Sdl::DesktopResolution(sdl); desktop.HasValue())
     {
@@ -48,7 +50,7 @@ App::DisplayOffer ReadTheDisplay(const Platform::Sdl::SdlContext& sdl, Core::Log
 std::optional<Platform::WindowPlan> PlanTheWindow(const Platform::Sdl::SdlContext& sdl, const App::ClientConfig& config,
                                                   Core::Log& log)
 {
-    const App::DisplayOffer offer = ReadTheDisplay(sdl, log);
+    const App::DisplayOffer offer = ReadTheDisplay(sdl, &log);
     auto plan =
         Platform::WindowPlanFor(config.displayMode, {config.width, config.height}, offer.desktop, offer.monitorModes);
     if (!plan.HasValue())
@@ -138,7 +140,7 @@ Platform::Sdl::Window& GameWindow::Window()
 
 App::DisplayOffer GameWindow::ReadDisplay() const
 {
-    return ReadTheDisplay(*m_sdl, m_log);
+    return ReadTheDisplay(*m_sdl, nullptr);
 }
 
 Core::Status GameWindow::ChangeScreen(const Platform::WindowPlan& plan)

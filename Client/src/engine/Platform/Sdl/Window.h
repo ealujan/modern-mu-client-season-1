@@ -2,6 +2,7 @@
 
 #include "Platform/DisplayMode.h"
 #include "Platform/VSyncMode.h"
+#include "Platform/WindowPlan.h"
 #include "Core/Expected.h"
 #include "Core/IClock.h"
 #include "Core/PixelSize.h"
@@ -16,11 +17,6 @@
 #include <memory>
 #include <optional>
 #include <string>
-
-namespace Client::Platform
-{
-struct WindowPlan;
-} // namespace Client::Platform
 
 // The context is a resource that lives inside the window: created after it and destroyed before it.
 namespace Client::Platform::Sdl
@@ -80,9 +76,9 @@ public:
     [[nodiscard]] Core::PixelSize PixelSize() const;
     // The options' screen while the game runs, by Create's rules: Windowed leaves fullscreen and takes the plan's size,
     // centered on its display; Borderless covers the desktop; Fullscreen takes the display's closest mode. It waits for
-    // the window manager, so the next frame reads the size the window got. On an error the window keeps its size and
-    // mode: what can be refused (a fullscreen size the display has no mode for) is checked before anything changes.
-    Core::Expected<void, std::string> ChangeScreen(const WindowPlan& plan);
+    // the window manager, so the next frame reads the size the window got. On an error the window gets back the
+    // fullscreen state, mode, size and position it had.
+    [[nodiscard]] Core::Expected<void, std::string> ChangeScreen(const WindowPlan& plan);
     // So PumpEvents drops other windows' events.
     [[nodiscard]] SDL_WindowID Id() const;
     // The refresh interval of the display the window is on (SDL_GetCurrentDisplayMode), rounded to the nanosecond.
