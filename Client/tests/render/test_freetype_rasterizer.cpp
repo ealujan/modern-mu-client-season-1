@@ -22,6 +22,7 @@
 #include <filesystem>
 #include <fstream>
 #include <ios>
+#include <iterator>
 #include <memory>
 #include <optional>
 #include <span>
@@ -384,5 +385,51 @@ TEST(FreeTypeRasterizerOpenTest, ALetterWithoutAreaIsBoldToo)
     EXPECT_EQ(rasterizer.Measure(FontKind::Bold, "a").width, rasterizer.Measure(FontKind::Normal, "a").width + 1);
     EXPECT_EQ(rasterizer.Measure(FontKind::Normal, flat).height, FontHeightFor(FontKind::Normal, 640));
     EXPECT_GT(InkCount(InkOf(rasterizer, FontKind::Bold, "a")), InkCount(InkOf(rasterizer, FontKind::Normal, "a")));
+}
+
+// An em past the 32 rows of 0x467060's box: the minimal font's cell is its ascent and descent, 800 + 200 of an em of
+// 1,000, so as many pixels as the em.
+constexpr int TallEm = 50;
+
+std::filesystem::path WriteTinyFont(const Client::Tests::TemporaryFolder& folder)
+{
+    const std::filesystem::path font = folder.Path() / "minima.ttf";
+    const std::vector<std::uint8_t> bytes = Client::Tests::TinyTrueTypeFont();
+    std::ofstream file(font, std::ios::binary);
+    file.write(reinterpret_cast<const char*>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
+    return font;
+}
+
+// A skin's letters ask for the em, as CSS and the mockups size letters, not CreateFontA's cell: every font has that
+// many pixels per em, and its cell is the font's ascent and descent at that scale.
+TEST(FreeTypeRasterizerOpenTest, AtAnEmEveryFontHasThoseLettersPerEm)
+{
+    const Client::Tests::TemporaryFolder folder("freetype");
+
+    const auto opened = FreeTypeRasterizer::OpenAtEm(WriteTinyFont(folder), std::nullopt, TallEm);
+
+    ASSERT_TRUE(opened.HasValue()) << opened.Error();
+    for (const FontKind font : AllFonts)
+    {
+        EXPECT_EQ(opened.Value()->PixelsPerEm(font), TallEm);
+        EXPECT_EQ(opened.Value()->Measure(font, "a").height, TallEm);
+    }
+}
+
+// A mask with more rows than the text box keeps them: the minimal font's square stands on the baseline, 40 rows down
+// at an em of 50, and rises 35 (700 of 1,000), so its last row is 39.
+TEST(FreeTypeRasterizerOpenTest, ATallerMaskKeepsTheRowsPastTheTextBox)
+{
+    const Client::Tests::TemporaryFolder folder("freetype");
+    const auto opened = FreeTypeRasterizer::OpenAtEm(WriteTinyFont(folder), std::nullopt, TallEm);
+    ASSERT_TRUE(opened.HasValue()) << opened.Error();
+    std::vector<std::uint8_t> ink(static_cast<std::size_t>(TextBoxWidth * TallEm), 0);
+
+    opened.Value()->DrawInk(FontKind::Normal, "a", 0, ink);
+
+    const auto last = std::ranges::find(ink.rbegin(), ink.rend(), std::uint8_t{0xff});
+    ASSERT_NE(last, ink.rend());
+    const auto index = static_cast<int>(std::distance(last, ink.rend())) - 1;
+    EXPECT_EQ(index / TextBoxWidth, 39);
 }
 } // namespace
