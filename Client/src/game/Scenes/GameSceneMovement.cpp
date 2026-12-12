@@ -1,7 +1,6 @@
 #include "Events/EventsState.h"
 #include "Maps/MapId.h"
 #include "Pathfinding/PathCell.h"
-#include "Render/CanvasTransform.h"
 #include "Render/ScreenLayout.h"
 #include "Scenes/GameScene.h"
 #include "Scenes/GameStages.h"
