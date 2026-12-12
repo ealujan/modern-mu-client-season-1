@@ -1,0 +1,22 @@
+/*
+ * "Mantener esta resolución" (modernizacion/opciones/aceptar/maqueta_aceptar.py), on the Hud canvas: 250 × 140 texels
+ * of 5/6 of a reference unit, centered. Its buttons are opciones.rcss's.
+ */
+
+#mantener {
+    left: 215.8333dp;
+    top: 181.6667dp;
+    width: 208.3333dp;
+    height: 116.6667dp;
+    mu-letter-size: 9.4444;
+}
+.fondo { left: 0dp; top: 0dp; width: 208.3333dp; height: 116.6667dp; }
+#titulo-mantener { left: 104.1667dp; top: 4.9167dp; }
+#pregunta { left: 104.1667dp; top: 32.5dp; }
+#cuenta { left: 104.1667dp; top: 52.5dp; }
+
+/* 84 × 24 texels, 12 apart, their top 41 texels above the bottom. */
+#boton-mantener, #boton-volver { top: 82.5dp; width: 70dp; height: 20dp; }
+#boton-mantener { left: 29.1667dp; }
+#boton-volver { left: 109.1667dp; }
+#boton-mantener mu-text, #boton-volver mu-text { left: 35dp; top: 4.6667dp; }

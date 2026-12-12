@@ -1,8 +1,10 @@
 #include "Gui/OptionsPanelWindow.h"
 
+#include "Core/IClock.h"
 #include "Core/PixelSize.h"
 #include "Gui/ClientSettings.h"
 #include "Gui/GuiHost.h"
+#include "Gui/KeepScreen.h"
 #include "Gui/OptionsPanel.h"
 #include "Gui/OptionsSettings.h"
 #include "Gui/OptionsTarget.h"
@@ -17,14 +19,23 @@
 
 #include <algorithm>
 #include <array>
+#include <chrono>
 #include <cstddef>
+#include <format>
+#include <ostream>
 #include <span>
+#include <string>
 #include <string_view>
 #include <vector>
 
 // The options panel's window as the scenes hold it, over the GUI host as Main makes it.
 namespace Client::GameGui
 {
+void PrintTo(const SettingChange& change, std::ostream* out)
+{
+    *out << "[" << change.section << "] " << change.key << " = " << change.value;
+}
+
 namespace
 {
 constexpr Core::PixelSize Screen{640, 480};
@@ -64,10 +75,11 @@ public:
         ++calls;
         return false;
     }
-    bool SetScreen(Platform::Resolution /*size*/, int /*displayMode*/) override
+    bool SetScreen(Platform::Resolution size, int displayMode) override
     {
         ++calls;
-        return false;
+        screens.push_back(std::format("{} x {}, {}", size.width, size.height, displayMode));
+        return screenLive;
     }
     bool SetInterfaceSize(int /*percent*/) override
     {
@@ -76,6 +88,10 @@ public:
     }
 
     int calls = 0;
+    // Each SetScreen, as "width x height, mode".
+    std::vector<std::string> screens;
+    // What SetScreen answers: false when the window waits for the next start.
+    bool screenLive = false;
 };
 
 // Two sizes, the second one the config's; each save written down.
@@ -109,12 +125,15 @@ public:
     {
         return false;
     }
-    void Save(const OptionsView& /*view*/, std::span<const SettingChange> changes) override
+    void Save(const OptionsView& view, std::span<const SettingChange> changes) override
     {
         saves.emplace_back(changes.begin(), changes.end());
+        views.push_back(view);
     }
 
     std::vector<std::vector<SettingChange>> saves;
+    // The view each save kept for the next Fill.
+    std::vector<OptionsView> views;
 };
 
 // The panel's controls at 640 × 480 and 100 %, where a reference unit is a pixel: the panel's top left is (170, 84.4)
@@ -124,6 +143,7 @@ struct Point
     float x = 0.0f;
     float y = 0.0f;
 };
+constexpr Point PantallaTab{225.0f, 123.6f};
 constexpr Point GraficosTab{288.3f, 123.6f};
 constexpr Point SonidoTab{351.7f, 123.6f};
 // The item glow's first three segments, 0 to 2, on the graphics tab.
@@ -136,6 +156,16 @@ constexpr Point AceptarButton{320.0f, 281.1f};
 constexpr Point CloseMark{417.5f, 96.1f};
 // The resolution's field on Pantalla, which opens its list.
 constexpr Point ResolutionField{393.3f, 153.2f};
+// The list's first row, 640 x 480.
+constexpr Point FirstResolution{393.3f, 170.3f};
+// The keep window's buttons (mantener.rcss), centered on the Hud canvas.
+constexpr Point MantenerButton{280.0f, 274.2f};
+constexpr Point VolverButton{360.0f, 274.2f};
+
+// A step of the scenes at 25 a second.
+constexpr Core::Duration StepLength = std::chrono::milliseconds{40};
+constexpr std::string_view NewScreen = "640 x 480, 0";
+constexpr std::string_view ScreenBefore = "800 x 600, 0";
 
 constexpr std::string_view RestartLine = "[info] opciones: lo guardado se aplica al reiniciar el juego";
 
@@ -153,7 +183,7 @@ protected:
     void Step(OptionsPanelWindow& window)
     {
         m_gui.host->Update();
-        static_cast<void>(window.Step(Screen));
+        static_cast<void>(window.Step(Screen, StepLength));
     }
 
     void Offer(const Input::InputEvent& event)
@@ -185,6 +215,15 @@ protected:
     [[nodiscard]] std::ptrdiff_t RestartLines() const
     {
         return std::ranges::count(m_gui.sink.lines, RestartLine);
+    }
+
+    // 640 x 480 chosen in place of the settings' 800 x 600, and Aceptar.
+    void AcceptANewResolution(OptionsPanelWindow& window)
+    {
+        Click(window, PantallaTab);
+        Click(window, ResolutionField);
+        Click(window, FirstResolution);
+        Click(window, AceptarButton);
     }
 
     Input::InputState m_input;
@@ -250,7 +289,7 @@ TEST_F(OptionsPanelWindowTest, AStepWithoutActionsKeepsItOpen)
     OptionsPanelWindow window(m_gui.host.get(), &m_settings, m_gui.log);
     window.Open(OptionsView{}, m_target, Screen);
 
-    EXPECT_FALSE(window.Step(Screen));
+    EXPECT_FALSE(window.Step(Screen, StepLength));
 
     EXPECT_TRUE(window.IsOpen());
 }
@@ -319,7 +358,7 @@ TEST_F(OptionsPanelWindowTest, ANewScreenSizeKeepsTheTab)
     OptionsPanelWindow window(m_gui.host.get(), &m_settings, m_gui.log);
     window.Open(JuegoView(), m_target, Screen);
 
-    EXPECT_FALSE(window.Step(Wider));
+    EXPECT_FALSE(window.Step(Wider, StepLength));
 
     ASSERT_NE(window.View(), nullptr);
     EXPECT_EQ(window.View()->tab, static_cast<int>(OptionsTab::Juego));
@@ -333,7 +372,7 @@ TEST_F(OptionsPanelWindowTest, WhatWaitsForAcceptOutlivesANewScreenSize)
     window.Open(OptionsView{}, m_target, Screen);
     ChangeTheGlowThrice(window);
 
-    static_cast<void>(window.Step(Wider));
+    static_cast<void>(window.Step(Wider, StepLength));
     Click(window, AceptarButton);
 
     EXPECT_EQ(m_settings.saves, (std::vector<std::vector<SettingChange>>{{{"Video", "ItemGlow", "2"}}}));
@@ -459,6 +498,344 @@ TEST_F(OptionsPanelWindowTest, ACancelLogsNoRestart)
     ASSERT_TRUE(window.Escape());
 
     EXPECT_EQ(RestartLines(), 0);
+}
+
+// The window takes the new screen now, so the panel asks whether to keep it.
+class OptionsPanelWindowKeepTest : public OptionsPanelWindowTest
+{
+protected:
+    OptionsPanelWindowKeepTest()
+    {
+        m_target.screenLive = true;
+    }
+
+    // The panel opened and 640 x 480 accepted: the question is open, none of its time gone.
+    void Ask(OptionsPanelWindow& window)
+    {
+        window.Open(OptionsView{}, m_target, Screen);
+        AcceptANewResolution(window);
+    }
+
+    [[nodiscard]] static std::vector<std::vector<SettingChange>> NewScreenSaved()
+    {
+        return {{{"Video", "Width", "640"}, {"Video", "Height", "480"}}};
+    }
+
+    [[nodiscard]] static std::vector<std::string> WentBack()
+    {
+        return {std::string(NewScreen), std::string(ScreenBefore)};
+    }
+};
+
+TEST_F(OptionsPanelWindowKeepTest, AnAcceptedNewScreenAsksToKeepIt)
+{
+    OptionsPanelWindow window(m_gui.host.get(), &m_settings, m_gui.log);
+
+    Ask(window);
+
+    EXPECT_TRUE(window.IsAsking());
+}
+
+TEST_F(OptionsPanelWindowKeepTest, TheQuestionOpensItsDocument)
+{
+    OptionsPanelWindow window(m_gui.host.get(), &m_settings, m_gui.log);
+
+    Ask(window);
+
+    EXPECT_TRUE(m_gui.KeepScreenOpen());
+}
+
+TEST_F(OptionsPanelWindowKeepTest, ThePanelGoesWhenItAsks)
+{
+    OptionsPanelWindow window(m_gui.host.get(), &m_settings, m_gui.log);
+
+    Ask(window);
+
+    EXPECT_FALSE(m_gui.PanelOpen());
+}
+
+// The scenes hold their input and their Esc while it is open, as for the panel.
+TEST_F(OptionsPanelWindowKeepTest, WhileItAsksItIsOpen)
+{
+    OptionsPanelWindow window(m_gui.host.get(), &m_settings, m_gui.log);
+
+    Ask(window);
+
+    EXPECT_TRUE(window.IsOpen());
+}
+
+// Review Focus 1: a screen the window does not take stays as it was, with nothing to keep.
+TEST_F(OptionsPanelWindowKeepTest, ANewScreenTheWindowRefusesAsksNothing)
+{
+    m_target.screenLive = false;
+    OptionsPanelWindow window(m_gui.host.get(), &m_settings, m_gui.log);
+    window.Open(OptionsView{}, m_target, Screen);
+
+    AcceptANewResolution(window);
+
+    EXPECT_FALSE(window.IsOpen());
+    EXPECT_FALSE(m_gui.KeepScreenOpen());
+}
+
+TEST_F(OptionsPanelWindowKeepTest, AcceptWithoutANewScreenAsksNothing)
+{
+    OptionsPanelWindow window(m_gui.host.get(), &m_settings, m_gui.log);
+    window.Open(OptionsView{}, m_target, Screen);
+    ChangeTheGlowThrice(window);
+
+    Click(window, AceptarButton);
+
+    EXPECT_FALSE(window.IsOpen());
+}
+
+TEST_F(OptionsPanelWindowKeepTest, AcceptSavesNothingOfTheNewScreen)
+{
+    OptionsPanelWindow window(m_gui.host.get(), &m_settings, m_gui.log);
+
+    Ask(window);
+
+    EXPECT_TRUE(m_settings.saves.empty());
+}
+
+TEST_F(OptionsPanelWindowKeepTest, AcceptSavesTheRestAtOnce)
+{
+    OptionsPanelWindow window(m_gui.host.get(), &m_settings, m_gui.log);
+    window.Open(OptionsView{}, m_target, Screen);
+    ChangeTheGlowThrice(window);
+
+    AcceptANewResolution(window);
+
+    EXPECT_EQ(m_settings.saves, (std::vector<std::vector<SettingChange>>{{{"Video", "ItemGlow", "2"}}}));
+}
+
+// Until it is kept, the next panel shows the screen before.
+TEST_F(OptionsPanelWindowKeepTest, TheSettingsKeepTheScreenBeforeUntilItIsKept)
+{
+    OptionsPanelWindow window(m_gui.host.get(), &m_settings, m_gui.log);
+    window.Open(OptionsView{}, m_target, Screen);
+    ChangeTheGlowThrice(window);
+
+    AcceptANewResolution(window);
+
+    ASSERT_EQ(m_settings.views.size(), 1u);
+    EXPECT_EQ(m_settings.views.back().resolution, 1);
+}
+
+TEST_F(OptionsPanelWindowKeepTest, MantenerSavesTheNewScreen)
+{
+    OptionsPanelWindow window(m_gui.host.get(), &m_settings, m_gui.log);
+    Ask(window);
+
+    Click(window, MantenerButton);
+
+    EXPECT_EQ(m_settings.saves, NewScreenSaved());
+}
+
+TEST_F(OptionsPanelWindowKeepTest, MantenerKeepsTheNewScreenForTheNextPanel)
+{
+    OptionsPanelWindow window(m_gui.host.get(), &m_settings, m_gui.log);
+    Ask(window);
+
+    Click(window, MantenerButton);
+
+    ASSERT_EQ(m_settings.views.size(), 1u);
+    EXPECT_EQ(m_settings.views.back().resolution, 0);
+}
+
+TEST_F(OptionsPanelWindowKeepTest, MantenerLeavesTheNewScreen)
+{
+    OptionsPanelWindow window(m_gui.host.get(), &m_settings, m_gui.log);
+    Ask(window);
+
+    Click(window, MantenerButton);
+
+    EXPECT_EQ(m_target.screens, std::vector<std::string>{std::string(NewScreen)});
+}
+
+TEST_F(OptionsPanelWindowKeepTest, MantenerClosesTheQuestion)
+{
+    OptionsPanelWindow window(m_gui.host.get(), &m_settings, m_gui.log);
+    Ask(window);
+
+    Click(window, MantenerButton);
+
+    EXPECT_FALSE(window.IsOpen());
+    EXPECT_FALSE(m_gui.KeepScreenOpen());
+}
+
+TEST_F(OptionsPanelWindowKeepTest, EnterKeepsTheNewScreen)
+{
+    OptionsPanelWindow window(m_gui.host.get(), &m_settings, m_gui.log);
+    Ask(window);
+
+    EXPECT_TRUE(window.Enter());
+
+    EXPECT_EQ(m_settings.saves, NewScreenSaved());
+    EXPECT_FALSE(m_gui.KeepScreenOpen());
+}
+
+TEST_F(OptionsPanelWindowKeepTest, EnterWithoutAQuestionDoesNothing)
+{
+    OptionsPanelWindow window(m_gui.host.get(), &m_settings, m_gui.log);
+    window.Open(OptionsView{}, m_target, Screen);
+
+    EXPECT_FALSE(window.Enter());
+
+    EXPECT_TRUE(m_gui.PanelOpen());
+}
+
+TEST_F(OptionsPanelWindowKeepTest, VolverGoesBackToTheScreenBefore)
+{
+    OptionsPanelWindow window(m_gui.host.get(), &m_settings, m_gui.log);
+    Ask(window);
+
+    Click(window, VolverButton);
+
+    EXPECT_EQ(m_target.screens, WentBack());
+}
+
+TEST_F(OptionsPanelWindowKeepTest, VolverSavesNothing)
+{
+    OptionsPanelWindow window(m_gui.host.get(), &m_settings, m_gui.log);
+    Ask(window);
+
+    Click(window, VolverButton);
+
+    EXPECT_TRUE(m_settings.saves.empty());
+}
+
+TEST_F(OptionsPanelWindowKeepTest, VolverClosesTheQuestion)
+{
+    OptionsPanelWindow window(m_gui.host.get(), &m_settings, m_gui.log);
+    Ask(window);
+
+    Click(window, VolverButton);
+
+    EXPECT_FALSE(window.IsOpen());
+    EXPECT_FALSE(m_gui.KeepScreenOpen());
+}
+
+TEST_F(OptionsPanelWindowKeepTest, EscGoesBackToTheScreenBefore)
+{
+    OptionsPanelWindow window(m_gui.host.get(), &m_settings, m_gui.log);
+    Ask(window);
+
+    EXPECT_TRUE(window.Escape());
+
+    EXPECT_EQ(m_target.screens, WentBack());
+    EXPECT_FALSE(m_gui.KeepScreenOpen());
+}
+
+TEST_F(OptionsPanelWindowKeepTest, EscSavesNothing)
+{
+    OptionsPanelWindow window(m_gui.host.get(), &m_settings, m_gui.log);
+    Ask(window);
+
+    ASSERT_TRUE(window.Escape());
+
+    EXPECT_TRUE(m_settings.saves.empty());
+}
+
+TEST_F(OptionsPanelWindowKeepTest, ItWaitsWithinItsTime)
+{
+    OptionsPanelWindow window(m_gui.host.get(), &m_settings, m_gui.log);
+    Ask(window);
+
+    static_cast<void>(window.Step(Screen, KeepScreenWait - StepLength));
+
+    EXPECT_TRUE(window.IsAsking());
+    EXPECT_EQ(m_target.screens, std::vector<std::string>{std::string(NewScreen)});
+}
+
+TEST_F(OptionsPanelWindowKeepTest, RunningOutGoesBackToTheScreenBefore)
+{
+    OptionsPanelWindow window(m_gui.host.get(), &m_settings, m_gui.log);
+    Ask(window);
+
+    static_cast<void>(window.Step(Screen, KeepScreenWait));
+
+    EXPECT_EQ(m_target.screens, WentBack());
+    EXPECT_FALSE(m_gui.KeepScreenOpen());
+}
+
+TEST_F(OptionsPanelWindowKeepTest, RunningOutSavesNothing)
+{
+    OptionsPanelWindow window(m_gui.host.get(), &m_settings, m_gui.log);
+    Ask(window);
+
+    static_cast<void>(window.Step(Screen, KeepScreenWait));
+
+    EXPECT_TRUE(m_settings.saves.empty());
+}
+
+// Nobody pressed a button: the scenes play no click for it.
+TEST_F(OptionsPanelWindowKeepTest, RunningOutIsNoPress)
+{
+    OptionsPanelWindow window(m_gui.host.get(), &m_settings, m_gui.log);
+    Ask(window);
+
+    EXPECT_FALSE(window.Step(Screen, KeepScreenWait));
+}
+
+// Review Focus 3: its scene going away goes back first and saves nothing.
+TEST_F(OptionsPanelWindowKeepTest, ClosingItFromTheSceneGoesBack)
+{
+    OptionsPanelWindow window(m_gui.host.get(), &m_settings, m_gui.log);
+    Ask(window);
+
+    window.Close();
+
+    EXPECT_EQ(m_target.screens, WentBack());
+    EXPECT_TRUE(m_settings.saves.empty());
+    EXPECT_FALSE(m_gui.KeepScreenOpen());
+}
+
+TEST_F(OptionsPanelWindowKeepTest, GoingAwayWhileItAsksGoesBack)
+{
+    {
+        OptionsPanelWindow window(m_gui.host.get(), &m_settings, m_gui.log);
+        Ask(window);
+    }
+
+    EXPECT_EQ(m_target.screens, WentBack());
+    EXPECT_TRUE(m_settings.saves.empty());
+}
+
+// Review Focus 2: one question at a time.
+TEST_F(OptionsPanelWindowKeepTest, ThePanelDoesNotOpenWhileItAsks)
+{
+    OptionsPanelWindow window(m_gui.host.get(), &m_settings, m_gui.log);
+    Ask(window);
+
+    window.Open(OptionsView{}, m_target, Screen);
+
+    EXPECT_FALSE(m_gui.PanelOpen());
+    EXPECT_TRUE(window.IsAsking());
+}
+
+// The screen it asks about arrives on the next step.
+TEST_F(OptionsPanelWindowKeepTest, ANewScreenSizeKeepsTheQuestion)
+{
+    OptionsPanelWindow window(m_gui.host.get(), &m_settings, m_gui.log);
+    Ask(window);
+
+    static_cast<void>(window.Step(Wider, StepLength));
+
+    EXPECT_TRUE(window.IsAsking());
+    EXPECT_TRUE(m_gui.KeepScreenOpen());
+}
+
+// The window already has the new screen: without the question to answer, it goes back as when nobody answers.
+TEST_F(OptionsPanelWindowKeepTest, AQuestionThatCannotOpenGoesBack)
+{
+    m_gui.skins.missing = "skins/season1/mantener.rml";
+    OptionsPanelWindow window(m_gui.host.get(), &m_settings, m_gui.log);
+
+    Ask(window);
+
+    EXPECT_FALSE(window.IsOpen());
+    EXPECT_EQ(m_target.screens, WentBack());
+    EXPECT_TRUE(m_settings.saves.empty());
 }
 } // namespace
 } // namespace Client::GameGui

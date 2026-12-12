@@ -34,6 +34,8 @@ public:
 
     [[nodiscard]] std::optional<std::string> Read(std::string_view path) const override
     {
+        if (path == missing)
+            return std::nullopt;
         std::optional<std::string> text = m_files.Read(path);
         if (!text.has_value() || path != OptionsDocument)
             return text;
@@ -53,6 +55,9 @@ public:
     {
         return m_files.HasFolder(path);
     }
+
+    // A file it does not have, for a document that cannot open.
+    std::string missing;
 
 private:
     static constexpr std::string_view OptionsDocument = "skins/season1/opciones.rml";
@@ -77,11 +82,22 @@ struct OptionsPanelHost
     // Whether the options panel's document is open.
     [[nodiscard]] bool PanelOpen() const
     {
+        return DocumentOpen("opciones.rml");
+    }
+
+    // Whether the question after a new screen ("Mantener esta resolucion") is open.
+    [[nodiscard]] bool KeepScreenOpen() const
+    {
+        return DocumentOpen("mantener.rml");
+    }
+
+    [[nodiscard]] bool DocumentOpen(std::string_view document) const
+    {
         return std::ranges::any_of(host->OpenFiles(),
-                                   [](const Gui::GuiWindowFiles& window)
+                                   [document](const Gui::GuiWindowFiles& window)
                                    {
-                                       return std::ranges::any_of(window.skinFiles, [](const std::string& file)
-                                                                  { return file.ends_with("opciones.rml"); });
+                                       return std::ranges::any_of(window.skinFiles, [document](const std::string& file)
+                                                                  { return file.ends_with(document); });
                                    });
     }
 

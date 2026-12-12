@@ -6,6 +6,7 @@
 #include "Camera/GameCamera.h"
 #include "Core/PixelSize.h"
 #include "Guild/GuildMarks.h"
+#include "Input/TextInputEvent.h"
 #include "Gui/OptionsPanelWindow.h"
 #include "Gui/OptionsTarget.h"
 #include "Joints/EffectSpawner.h"
@@ -34,6 +35,7 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <vector>
 
 namespace Client::Input
 {
@@ -118,5 +120,9 @@ struct GameFrame
     // The options panel the Esc menu opens in place of dialog 0x93, and what it changes, which outlives its window.
     std::unique_ptr<GameGui::OptionsTarget> optionsTarget;
     GameGui::OptionsPanelWindow options;
+    // The step's Enter kept a new screen in the options' question: the chat does not read it.
+    bool enterTaken = false;
+    // The step's text events without that Enter, kept from step to step.
+    std::vector<Input::TextInputEvent> typedWithoutEnter;
 };
 } // namespace Client::Scenes

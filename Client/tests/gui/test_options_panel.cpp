@@ -5,6 +5,7 @@
 #include "Core/PixelSize.h"
 #include "Gui/Contracts.h"
 #include "Gui/GuiModel.h"
+#include "Gui/KeepScreen.h"
 #include "Gui/OptionsSettings.h"
 #include "Gui/OptionsTarget.h"
 #include "Kernel/LoopTiming.h"
@@ -432,8 +433,41 @@ TEST_F(OptionsPanelTest, AcceptGivesTheScreenItChanged)
     (void)Set("resolution", 0);
     (void)Set("displayMode", 1);
 
-    EXPECT_EQ(Accept().screen,
-              (ScreenChange{.before = {1920, 1080}, .after = {1280, 720}, .beforeMode = 0, .afterMode = 1}));
+    EXPECT_EQ(Accept().screen, (ScreenChange{.before = {1920, 1080},
+                                             .after = {1280, 720},
+                                             .beforeMode = 0,
+                                             .afterMode = 1,
+                                             .saved = {{"Video", "Width", "1280"},
+                                                       {"Video", "Height", "720"},
+                                                       {"Video", "DisplayMode", "borderless"}}}));
+}
+
+// The window took the new screen now: its keys wait for the player to keep it ("Mantener esta resolucion").
+TEST_F(OptionsPanelTest, AcceptHoldsTheScreensKeysBack)
+{
+    (void)Set("resolution", 0);
+    (void)Set("volume", 7);
+
+    EXPECT_EQ(Accept().saved, (std::vector<SettingChange>{{"Audio", "Volume", "7"}}));
+}
+
+TEST_F(OptionsPanelTest, TheScreenChangeHoldsItsKeys)
+{
+    (void)Set("displayMode", 2);
+
+    const OptionsOutcome outcome = Accept();
+
+    ASSERT_TRUE(outcome.screen.has_value());
+    EXPECT_EQ(outcome.screen->saved, (std::vector<SettingChange>{{"Video", "DisplayMode", "fullscreen"}}));
+}
+
+// Nothing to keep or take back: the keys are saved with the rest.
+TEST_F(OptionsPanelTest, AScreenThatWaitsForARestartIsSavedAtOnce)
+{
+    m_target.screenLive = false;
+    (void)Set("resolution", 0);
+
+    EXPECT_EQ(Accept().saved, (std::vector<SettingChange>{{"Video", "Width", "1280"}, {"Video", "Height", "720"}}));
 }
 
 TEST_F(OptionsPanelTest, AcceptWithoutAScreenChangeGivesNone)
@@ -718,13 +752,20 @@ TEST_F(OptionsPanelTest, APanelBuiltAgainKeepsItsChangesWaitingForAccept)
     EXPECT_EQ(panel.Step().saved, (std::vector<SettingChange>{{"Audio", "Volume", "7"}}));
 }
 
-TEST_F(OptionsPanelTest, ContractsFileListsTheModel)
+// The panel's model and the one of the question it asks after a new screen.
+TEST_F(OptionsPanelTest, ContractsFileListsTheModels)
 {
     const std::filesystem::path file = Tests::RepoDataDir().parent_path() / "Interface" / "contracts.md";
     const std::optional<std::vector<char>> bytes = Tests::ReadFileBytes(file);
     ASSERT_TRUE(bytes.has_value()) << file;
+    Gui::GuiModel keepModel{std::string(KeepScreenModelName)};
+    const KeepScreen keep{keepModel,
+                          {.before = {1920, 1080}, .after = {1280, 720}, .beforeMode = 0, .afterMode = 0, .saved = {}},
+                          m_target,
+                          m_log};
+    const std::array<ModelContract, 2> models{{{m_model, OptionsActions}, {keepModel, KeepScreenActions}}};
 
-    EXPECT_EQ(std::string(bytes->begin(), bytes->end()), ContractsText(m_model, OptionsActions));
+    EXPECT_EQ(std::string(bytes->begin(), bytes->end()), ContractsText(models));
 }
 
 // 20 resolutions, the 16th chosen, and a document whose list has room for 5 of them.
@@ -997,6 +1038,15 @@ std::vector<SettingRow> SettingRows()
     };
 }
 
+// What it saves now and what it saves once the player keeps the screen.
+std::vector<SettingChange> EverySaved(const OptionsOutcome& outcome)
+{
+    std::vector<SettingChange> saved = outcome.saved;
+    if (outcome.screen.has_value())
+        saved.insert(saved.end(), outcome.screen->saved.begin(), outcome.screen->saved.end());
+    return saved;
+}
+
 class EverySetting : public OptionsPanelTest, public ::testing::WithParamInterface<SettingRow>
 {
 };
@@ -1012,7 +1062,7 @@ TEST_P(EverySetting, SavesItsConfigKeysOnAccept)
 {
     (void)Set(GetParam().field, GetParam().value);
 
-    EXPECT_EQ(Accept().saved, GetParam().saved);
+    EXPECT_EQ(EverySaved(Accept()), GetParam().saved);
 }
 
 TEST_P(EverySetting, ReachesTheGameOnAccept)
