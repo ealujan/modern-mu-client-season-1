@@ -183,4 +183,54 @@ TEST(ConfigWriter, AFileThatCannotBeWrittenIsAnErrorAndStaysAsItWas)
     EXPECT_FALSE(result.HasValue());
     EXPECT_EQ(ReadText(folder.File()), original);
 }
+
+TEST(ConfigWriter, ASectionWrittenTwiceTakesTheKeyWhereItIs)
+{
+    const TempFolder folder;
+    WriteText(folder.File(), "[Video]\nWidth = 800\n[Audio]\nMusicOnOff = 1\n[Video]\nVSync = adaptive\n");
+    const std::array changes{ConfigChange{"Video", "VSync", "off"}};
+
+    ASSERT_TRUE(WriteConfigChanges(folder.File(), changes).HasValue());
+
+    EXPECT_EQ(ReadText(folder.File()), "[Video]\nWidth = 800\n[Audio]\nMusicOnOff = 1\n[Video]\nVSync = off\n");
+    EXPECT_TRUE(ParseConfig(ReadText(folder.File())).HasValue());
+}
+
+TEST(ConfigWriter, AMissingKeyGoesToTheLastBlockOfASectionWrittenTwice)
+{
+    const TempFolder folder;
+    WriteText(folder.File(), "[Video]\nWidth = 800\n[Audio]\nMusicOnOff = 1\n[Video]\nHeight = 600\n\n");
+    const std::array changes{ConfigChange{"Video", "VSync", "off"}};
+
+    ASSERT_TRUE(WriteConfigChanges(folder.File(), changes).HasValue());
+
+    EXPECT_EQ(ReadText(folder.File()),
+              "[Video]\nWidth = 800\n[Audio]\nMusicOnOff = 1\n[Video]\nHeight = 600\nVSync=off\n\n");
+    EXPECT_TRUE(ParseConfig(ReadText(folder.File())).HasValue());
+}
+
+class ConfigWriterRefusal : public testing::TestWithParam<ConfigChange>
+{
+};
+
+TEST_P(ConfigWriterRefusal, AChangeTheReaderWouldReadDifferentlyLeavesTheFileAsItWas)
+{
+    const TempFolder folder;
+    const std::string original = "[Video]\nWidth = 800\n";
+    WriteText(folder.File(), original);
+    const std::array changes{GetParam()};
+
+    EXPECT_FALSE(WriteConfigChanges(folder.File(), changes).HasValue());
+    EXPECT_EQ(ReadText(folder.File()), original);
+}
+
+INSTANTIATE_TEST_SUITE_P(Cases, ConfigWriterRefusal,
+                         testing::Values(ConfigChange{"Video", "Width", ";1024"},
+                                         ConfigChange{"Video", "Width", "a ;b"},
+                                         ConfigChange{"Video", "Width", "a\t;b"},
+                                         ConfigChange{"Video", "Width", " 1024"},
+                                         ConfigChange{"Video", "Width", "1024 "}, ConfigChange{"Video", " Width", "1"},
+                                         ConfigChange{"Video", "Width ", "1"}, ConfigChange{" Video", "Width", "1"},
+                                         ConfigChange{"Video ", "Width", "1"}, ConfigChange{"Video", "[Width", "1"}),
+                         [](const testing::TestParamInfo<ConfigChange>& info) { return std::to_string(info.index); });
 } // namespace

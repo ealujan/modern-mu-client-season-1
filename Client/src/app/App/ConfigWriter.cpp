@@ -128,7 +128,7 @@ std::optional<std::string_view> KeyOf(std::string_view meaningful)
 struct Place
 {
     std::optional<std::size_t> keyLine;    // The first line of the key in the section.
-    std::optional<std::size_t> sectionEnd; // The line after the last content line of the section.
+    std::optional<std::size_t> sectionEnd; // The line after the last content line of the last block of the section.
 };
 
 Place Locate(const std::vector<Line>& lines, const ConfigChange& change)
@@ -140,8 +140,8 @@ Place Locate(const std::vector<Line>& lines, const ConfigChange& change)
         const std::string_view meaningful = Meaningful(lines, i);
         if (const auto section = SectionOf(meaningful))
         {
-            // Only the first [Section] of that name takes the key.
-            inSection = EqualsIgnoringAsciiCase(*section, change.section) && !place.sectionEnd;
+            // The reader allows a section twice: every block of that name is one section.
+            inSection = EqualsIgnoringAsciiCase(*section, change.section);
             if (inSection)
             {
                 place.sectionEnd = i + 1;
@@ -225,6 +225,12 @@ bool HasLineBreak(std::string_view text)
     return text.find_first_of("\r\n") != std::string_view::npos;
 }
 
+// Text the reader would read as something else: cut at a comment or trimmed at the ends.
+bool ReadsDifferently(std::string_view text)
+{
+    return WithoutComment(text).size() != text.size() || Trim(text).size() != text.size();
+}
+
 std::optional<std::string> Invalid(const ConfigChange& change)
 {
     if (change.section.empty() || change.key.empty() || change.value.empty())
@@ -233,9 +239,14 @@ std::optional<std::string> Invalid(const ConfigChange& change)
     }
     if (HasLineBreak(change.section) || HasLineBreak(change.key) || HasLineBreak(change.value) ||
         change.section.find(']') != std::string::npos || change.key.find_first_of("=;") != std::string::npos ||
-        change.section.find('[') != std::string::npos)
+        change.section.find('[') != std::string::npos || change.key.starts_with('['))
     {
         return std::format("[{}] {}: not a name or value that fits in one line", change.section, change.key);
+    }
+    if (ReadsDifferently(change.section) || ReadsDifferently(change.key) || ReadsDifferently(change.value))
+    {
+        return std::format("[{}] {}: the reader would cut or trim it (comment or blanks at the ends)", change.section,
+                           change.key);
     }
     return std::nullopt;
 }
