@@ -113,6 +113,11 @@ const std::string& GpuBackend::VSyncNote() const
     return m_device->VSyncNote();
 }
 
+void GpuBackend::SetVSync(Platform::VSyncMode vsync)
+{
+    m_device->SetVSync(vsync);
+}
+
 void GpuBackend::Resize(Core::PixelSize /*size*/)
 {
     // The frame's textures follow the pixelSize that Create got, on every frame; the swapchain follows the window.

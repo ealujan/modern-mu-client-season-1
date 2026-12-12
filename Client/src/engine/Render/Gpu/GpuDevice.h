@@ -58,6 +58,9 @@ public:
     [[nodiscard]] Platform::VSyncMode VSync() const;
     // Why VSync() is not what was asked for; empty if it is.
     [[nodiscard]] const std::string& VSyncNote() const;
+    // Sets the swapchain's present mode again, as Create does. If SDL refuses it the old mode stays and the note says
+    // why.
+    void SetVSync(Platform::VSyncMode vsync);
 
 private:
     GpuDevice(SDL_GPUDevice* device, SDL_Window* window, SDL_GPUShaderFormat format, Platform::VSyncMode vsync,

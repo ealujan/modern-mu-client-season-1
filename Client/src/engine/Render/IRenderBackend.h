@@ -37,6 +37,8 @@ public:
     // What the window's VSync ended up as, and (VSyncNote) why it is not what was asked; empty if it is.
     [[nodiscard]] virtual Platform::VSyncMode VSync() const = 0;
     [[nodiscard]] virtual const std::string& VSyncNote() const = 0;
+    // Asks for another VSync while running (the options panel's); VSync() and VSyncNote() then tell what stuck.
+    virtual void SetVSync(Platform::VSyncMode vsync) = 0;
 
     // The drawing area follows the window.
     virtual void Resize(Core::PixelSize size) = 0;

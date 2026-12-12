@@ -82,6 +82,8 @@ public:
     [[nodiscard]] VSyncMode VSync() const;
     // Why the request did not stick (the SDL_GetError()); empty if it did.
     [[nodiscard]] const std::string& VSyncError() const;
+    // Requests the mode again on the context, as Create does; without OpenGL only remembers it.
+    void SetVSync(VSyncMode vsync);
     // Null without OpenGL.
     [[nodiscard]] const GlFunctions* Gl() const;
     // For the GPU device that claims the window.

@@ -182,6 +182,11 @@ const std::string& Window::VSyncError() const
     return m_vsync.error;
 }
 
+void Window::SetVSync(VSyncMode vsync)
+{
+    m_vsync = m_context ? ApplySwapInterval(vsync) : SwapIntervalResult{.mode = vsync, .error = {}};
+}
+
 const GlFunctions* Window::Gl() const
 {
     return m_gl ? &*m_gl : nullptr;
