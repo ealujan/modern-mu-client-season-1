@@ -34,6 +34,10 @@ inline constexpr Render::TextureSlot CursorPushSlot{3};
 [[nodiscard]] GAME_API Point MouseInReferenceUnits(const Input::InputState& input, const Render::ScreenLayout& layout,
                                                    Render::Canvas canvas);
 
+// The mouse on a canvas's transform: (pixel − offset) / scale, floored, from the same low words.
+[[nodiscard]] GAME_API Point MouseInReferenceUnits(const Input::InputState& input,
+                                                   const Render::CanvasTransform& transform);
+
 // The mouse pixel the world's ray goes through: the pixel itself, since the world fills the screen (ADR 0031).
 [[nodiscard]] GAME_API Core::PixelPoint MousePixelOverTheWorld(const Input::InputState& input);
 

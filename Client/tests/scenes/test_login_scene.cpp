@@ -45,6 +45,7 @@
 #include "support/ItemSetFiles.h"
 #include "support/RecordingFrameTarget.h"
 #include "support/RecordingSink.h"
+#include "support/ScopedInterfaceScale.h"
 #include "support/RecordingTextDrawer.h"
 #include "support/SceneDataFiles.h"
 #include "support/SkillFiles.h"
@@ -530,6 +531,27 @@ TEST(LoginSceneTest, TheSandRunsWithTheFrameClock)
     EXPECT_EQ(fast[0].u, SandU(std::chrono::milliseconds{1234}, 0.0005f));
 }
 
+// Below 100 % at 1080p the windows' scale is capped (ADR 0031 decision 10): Left, with the version, lies on the
+// screen's bottom and Center in the middle, 135 pixels (80 of its rows) higher. The two texts rest on the bottom with
+// the version.
+TEST(LoginSceneTest, TheTextsRestOnTheBottomWithTheVersion)
+{
+    const Client::Tests::ScopedInterfaceScale smaller(75);
+    const PixelSize screen{1920, 1080};
+    Harness tested(screen);
+    ASSERT_TRUE(tested.Make().Enter().HasValue());
+
+    tested.Frame();
+
+    const std::vector<RecordedText>& texts = tested.target.Texts();
+    ASSERT_EQ(texts.size(), 3u);
+    const PixelSize area = ScreenLayout::For(screen).CanvasArea(Canvas::Center);
+    ASSERT_EQ(area, (PixelSize{1080, 810}));
+    EXPECT_EQ(texts[0].y, BottomAlignedAt(479, ExtentOf(LeftText), area) + 80);
+    EXPECT_EQ(texts[1].y, BottomAlignedAt(479, ExtentOf(RightText), area) + 80);
+    EXPECT_EQ(texts[2].y, BottomAlignedAt(479, ExtentOf(VersionPlaced), area));
+}
+
 // Resting on y 479, with TextLayout's integer division: 454 ends at x = 335, 455 starts there and the version's goes
 // at x = 0.
 TEST(LoginSceneTest, PlacesTheTextsLikeTheOriginal)
@@ -545,7 +567,7 @@ TEST(LoginSceneTest, PlacesTheTextsLikeTheOriginal)
         const std::vector<RecordedText>& texts = tested.target.Texts();
         ASSERT_EQ(texts.size(), 3u);
         // The texts lay out on their canvas's area: 1,280 × 960 at 1,280 × 1,024.
-        const PixelSize area = ScreenLayout::For(screen).CanvasArea();
+        const PixelSize area = ScreenLayout::For(screen).CanvasArea(Canvas::Center);
         EXPECT_EQ(texts[0].x, RightAlignedAt(335, ExtentOf(LeftText), area));
         EXPECT_EQ(texts[0].y, BottomAlignedAt(479, ExtentOf(LeftText), area));
         EXPECT_EQ(texts[1].x, 335);

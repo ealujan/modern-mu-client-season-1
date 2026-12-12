@@ -49,6 +49,7 @@
 #include "support/GoldenDir.h"
 #include "support/RecordingTextDrawer.h"
 #include "support/ResetStates.h"
+#include "support/ScopedInterfaceScale.h"
 #include "support/TableFiles.h"
 #include "support/WindowPanels.h"
 #include "CastleSiege/CastleSiegeState.h"
@@ -827,8 +828,9 @@ std::vector<DrawnQuad> QuadsOfSlots(const SpriteBatch& sprites, std::initializer
 constexpr std::uint16_t DragonSlot = 0xe9;
 
 // ADR 0031 (the bar whole and centered, his choice of 2026-12-04): on a wide screen the bottom bar is drawn on the
-// center canvas, with the world at its sides. Its three pieces and the two orbs sit where 640 × 480 puts them, grown by
-// 2.25 and 240 pixels to the right. The dragons, which frame a bar as wide as the screen, are not drawn.
+// Hud canvas, with the world at its sides. Its three pieces and the two orbs sit where 640 × 480 puts them, grown by
+// 2 (the Hud's ceiling at 1080p, decision 10) and 320 pixels to the right, on the screen's bottom (GL's y). The
+// dragons, which frame a bar as wide as the screen, are not drawn.
 TEST_F(GameHudTest, OnAWideScreenTheBarIsWholeAndCentered)
 {
     const std::initializer_list<std::uint16_t> barSlots{0xe6, 0xe7, 0xe8, 0xea, 0xeb};
@@ -850,15 +852,15 @@ TEST_F(GameHudTest, OnAWideScreenTheBarIsWholeAndCentered)
     {
         SCOPED_TRACE(quad);
         EXPECT_EQ(at1920[quad].slot, at640[quad].slot);
-        EXPECT_NEAR(at1920[quad].first.x, 240.0f + 2.25f * at640[quad].first.x, 1e-3f);
-        EXPECT_NEAR(at1920[quad].third.x, 240.0f + 2.25f * at640[quad].third.x, 1e-3f);
-        EXPECT_NEAR(at1920[quad].first.y, 2.25f * at640[quad].first.y, 1e-3f);
-        EXPECT_NEAR(at1920[quad].third.y, 2.25f * at640[quad].third.y, 1e-3f);
+        EXPECT_NEAR(at1920[quad].first.x, 320.0f + 2.0f * at640[quad].first.x, 1e-3f);
+        EXPECT_NEAR(at1920[quad].third.x, 320.0f + 2.0f * at640[quad].third.x, 1e-3f);
+        EXPECT_NEAR(at1920[quad].first.y, 2.0f * at640[quad].first.y, 1e-3f);
+        EXPECT_NEAR(at1920[quad].third.y, 2.0f * at640[quad].third.y, 1e-3f);
     }
     EXPECT_EQ(at1920[0].slot, 0xe6);
-    EXPECT_FLOAT_EQ(at1920[0].first.x, 240.0f);
+    EXPECT_FLOAT_EQ(at1920[0].first.x, 320.0f);
     EXPECT_EQ(at1920[2].slot, 0xe8);
-    EXPECT_FLOAT_EQ(at1920[2].third.x, 1680.0f);
+    EXPECT_FLOAT_EQ(at1920[2].third.x, 1600.0f);
 }
 
 // At 4:3 anchored (1152 × 864) the bar fills the width, so the dragons stand on its ends.
@@ -893,8 +895,8 @@ TEST_F(GameHudTest, TheConfigForcesTheDragons)
     }
     const std::vector<DrawnQuad> dragons = QuadsOfSlots(sprites, {DragonSlot});
     ASSERT_EQ(dragons.size(), 2U);
-    EXPECT_FLOAT_EQ(dragons[0].first.x, 240.0f);
-    EXPECT_FLOAT_EQ(dragons[1].third.x, 1680.0f);
+    EXPECT_FLOAT_EQ(dragons[0].first.x, 320.0f);
+    EXPECT_FLOAT_EQ(dragons[1].third.x, 1600.0f);
 }
 
 TEST(BarDragonsTest, AutoDrawsThemWhileTheBarFillsTheWidth)
@@ -905,12 +907,23 @@ TEST(BarDragonsTest, AutoDrawsThemWhileTheBarFillsTheWidth)
     EXPECT_TRUE(BarDragonsShown(ScreenLayout::For(Screen640), BarDragons::Auto));
     EXPECT_TRUE(BarDragonsShown(ScreenLayout::For({1280, 1024}), BarDragons::Auto));
     EXPECT_TRUE(BarDragonsShown(ScreenLayout::For({1152, 864}), BarDragons::Auto));
-    EXPECT_TRUE(BarDragonsShown(ScreenLayout::For({1600, 1280}), BarDragons::Auto));
     EXPECT_FALSE(BarDragonsShown(ScreenLayout::For({1680, 1050}), BarDragons::Auto));
     EXPECT_FALSE(BarDragonsShown(ScreenLayout::For({1920, 1080}), BarDragons::Auto));
     EXPECT_FALSE(BarDragonsShown(ScreenLayout::For({2560, 1080}), BarDragons::Auto));
     EXPECT_TRUE(BarDragonsShown(ScreenLayout::For({1920, 1080}), BarDragons::Shown));
     EXPECT_FALSE(BarDragonsShown(ScreenLayout::For(Screen640), BarDragons::Hidden));
+}
+
+// 1,600 × 1,280 fits 2.5×: at 100 % the Hud stops at 2× (ADR 0031 decision 10), 1,280 of its 1,600 pixels, and from
+// 125 % the bar fills the width again.
+TEST(BarDragonsTest, PastTheHudCeilingTheBarNoLongerFillsTheWidth)
+{
+    using Client::Hud::BarDragonsShown;
+    using Client::Render::ScreenLayout;
+    using Client::Ui::BarDragons;
+    EXPECT_FALSE(BarDragonsShown(ScreenLayout::For({1600, 1280}), BarDragons::Auto));
+    const Client::Tests::ScopedInterfaceScale larger(125);
+    EXPECT_TRUE(BarDragonsShown(ScreenLayout::For({1600, 1280}), BarDragons::Auto));
 }
 
 // 10 and 22 (CL8 milestone 3): the macro brake draws "Macro Time" centered in the world, at y = 0x188; with the chat

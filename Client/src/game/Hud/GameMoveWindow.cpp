@@ -6,6 +6,7 @@
 #include "Kernel/CharacterClass.h"
 #include "Tables/MoveRequirements.h"
 #include "Models/LogicalAccess.h"
+#include "Render/CanvasTransform.h"
 #include "Render/ScreenLayout.h"
 #include "Render/PackedColor.h"
 #include "Render/ReferenceScreen.h"
@@ -103,7 +104,7 @@ MoveColumns DesignedColumnsOf(int designWidth)
 // design.
 MoveColumns ColumnsOf(const Render::ScreenLayout& layout)
 {
-    const Core::PixelSize screen = layout.SwitchScreen();
+    const Core::PixelSize screen = layout.SwitchScreen(Render::Canvas::Left);
     const int design = Render::DesignWidthFor(screen.width);
     const MoveColumns designed = DesignedColumnsOf(design);
     const auto atPixelSize = [&](std::int32_t x) { return Render::AtPixelSizeOf(x, design, screen); };
@@ -118,7 +119,7 @@ MoveColumns ColumnsOf(const Render::ScreenLayout& layout)
 std::int32_t RowOf(const Render::ScreenLayout& layout)
 {
     const auto step = static_cast<std::uint32_t>(Render::Text::FontStepFor(layout));
-    return static_cast<std::int32_t>(Render::ReferenceFromPixelsX(step, layout.CanvasArea()));
+    return static_cast<std::int32_t>(Render::ReferenceFromPixelsX(step, layout.CanvasArea(Render::Canvas::Left)));
 }
 
 struct MoveCheck

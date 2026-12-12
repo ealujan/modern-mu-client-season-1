@@ -85,9 +85,10 @@ struct PolygonOffsets
 // k = 1 for the culling width 640: the world width (0x5bb8d0) without windows, which 4:3 viewports keep.
 constexpr PolygonOffsets WorldWidthPolygon{.x = {-17.40896797f, -0.57982755f, 8.57013416f, 0.93338096f},
                                            .y = {0.57982755f, 17.40896797f, -0.93338096f, -8.57013416f}};
-// ADR 0031: 1920 x 1080 is anchored, so the culling width is lround(432 · 1920 / 972) = 853.
-constexpr PolygonOffsets WidenedPolygon{.x = {-20.20944281f, 2.22064670f, 9.84093744f, -0.33742251f},
-                                        .y = {-2.22064670f, 20.20944281f, 0.33742251f, -9.84093744f}};
+// ADR 0031: 1920 x 1080 is anchored, and its Hud stops at 2× (decision 10): the picture is 984 rows from the screen's
+// top, so the culling width is lround(432 · 1920 / 984) = 843.
+constexpr PolygonOffsets WidenedPolygon{.x = {-20.07796560f, 2.08916908f, 9.78127552f, -0.27776038f},
+                                        .y = {-2.08916908f, 20.07796560f, 0.27776038f, -9.78127552f}};
 
 struct ViewportProbe
 {
@@ -127,13 +128,13 @@ constexpr std::array<ViewportProbe, 3> Viewports{{
      77,
      "1024x768"},
     {{1920, 1080},
-     {0, 108, 1920, 972},
+     {0, 96, 1920, 984},
      1445.25f,
      244.6875f,
-     1.60561987f,
-     {-777.67115f, 1667.63582f, -1063.93672f},
+     1.62544234f,
+     {-783.08973f, 1662.20117f, -1063.94956f},
      WidenedPolygon,
-     108,
+     96,
      "1920x1080"},
 }};
 

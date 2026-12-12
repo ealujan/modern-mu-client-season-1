@@ -193,8 +193,9 @@ TEST(GameUiTest, TheMouseOverTheBarBelongsToTheUi)
     EXPECT_EQ(tested.Ui().mouseOnUi, 1);
 }
 
-// ADR 0031: on a wide screen the bar is the center canvas's, whole and centered; the world drawn beside it, down to the
-// screen's bottom, keeps the mouse.
+// ADR 0031: on a wide screen the bar is the Hud canvas's, whole and centered; the world drawn beside it, down to the
+// screen's bottom, keeps the mouse. At 1080p the Hud stops at 2× on the bottom (decision 10): the bar's row 432 is
+// pixel 120 + 864.
 TEST(GameUiTest, OnAWideScreenTheWorldBesideTheBarKeepsTheMouse)
 {
     SteppingUi tested;
@@ -204,9 +205,9 @@ TEST(GameUiTest, OnAWideScreenTheWorldBesideTheBarKeepsTheMouse)
     EXPECT_EQ(tested.Ui().mouseOnUi, 1);
     ASSERT_TRUE(tested.StepAtPixel(1700, 1050).HasValue());
     EXPECT_EQ(tested.Ui().mouseOnUi, 0);
-    ASSERT_TRUE(tested.StepAtPixel(960, 971).HasValue());
+    ASSERT_TRUE(tested.StepAtPixel(960, 983).HasValue());
     EXPECT_EQ(tested.Ui().mouseOnUi, 0);
-    ASSERT_TRUE(tested.StepAtPixel(960, 972).HasValue());
+    ASSERT_TRUE(tested.StepAtPixel(960, 984).HasValue());
     EXPECT_EQ(tested.Ui().mouseOnUi, 1);
 }
 

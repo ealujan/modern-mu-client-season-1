@@ -2,6 +2,8 @@
 
 #include "Render/ScreenLayout.h"
 
+#include "support/ScopedInterfaceScale.h"
+
 #include <gtest/gtest.h>
 
 #include <array>
@@ -18,6 +20,7 @@ using Client::Render::Text::FontKind;
 using Client::Render::Text::FontStepFor;
 using Client::Render::Text::IsBold;
 using Client::Render::Text::LetterGrowth;
+using Client::Tests::ScopedInterfaceScale;
 
 // The four widths of WinMain's table, and the step for the rest: the step of the largest of the four that does not
 // exceed the width, and 12 below 800. With 1600 the original leaves the step at 0 and the letters at -1 and -2
@@ -129,11 +132,20 @@ TEST(FontSetTest, AnchoredCreditsBelow1280)
 
 // ADR 0032: 1,600 × 1,200 anchors like any size, so its letters grow with the canvas: lround(14 · 1600 / 1024) = 22 and
 // the credits' 24 · 1600 / 1280 = 30, not the real width's 15 and 10.
+// 1,600 × 1,200 fits 2.5×: past the windows' 2.25× at 100 % (ADR 0031 decision 10), below it from 115 %.
 TEST(FontSetTest, TheFormerOriginalSizesGrowTheirLettersToo)
 {
+    const ScopedInterfaceScale larger(115);
     const ScreenLayout layout = ScreenLayout::For({1600, 1200});
     EXPECT_EQ(FontStepFor(layout), 22);
     EXPECT_EQ(FontHeightFor(FontKind::Credits, layout), 30);
+}
+
+TEST(FontSetTest, PastTheCeilingTheLettersStayAt1080p)
+{
+    const ScreenLayout layout = ScreenLayout::For({1600, 1200});
+    EXPECT_EQ(FontStepFor(layout), 20);
+    EXPECT_EQ(FontHeightFor(FontKind::Credits, layout), 27);
 }
 
 TEST(FontSetTest, AnchoredLayoutUsesItsTextWidth)

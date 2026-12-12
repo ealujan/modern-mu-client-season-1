@@ -61,12 +61,13 @@ void WarnIfCapped(const Platform::WindowPlan& plan, Core::Log& log)
                 Platform::DisplayModeName(plan.mode), plan.size.width, plan.size.height);
 }
 
-// The size the window got, which the frame reads, and the scale it picks (ADR 0031).
+// The size the window got, which the frame reads, and the scales it picks (ADR 0031).
 void LogTheScreen(const Platform::Sdl::Window& window, Platform::DisplayMode mode, Core::Log& log)
 {
     const Core::PixelSize size = window.PixelSize();
     const Render::ScreenLayout layout = Render::ScreenLayout::For(size);
-    log.Info("window: {} {} × {}, s = {}", Platform::DisplayModeName(mode), size.width, size.height, layout.Scale());
+    log.Info("window: {} {} × {}, s = {}, ventanas {}, hud {}", Platform::DisplayModeName(mode), size.width,
+             size.height, layout.FitScale(), layout.WindowsScale(), layout.HudScale());
 }
 
 std::optional<Platform::Sdl::Window> OpenWindow(const Platform::Sdl::SdlContext& sdl, const App::ClientConfig& config,
