@@ -23,6 +23,12 @@ inline constexpr bool GpuValidationByDefault = false;
 inline constexpr bool GpuValidationByDefault = true;
 #endif
 
+// SDL_SetGPUSwapchainParameters, which GpuDevice::SetVSync calls, so the tests can pass a double.
+// SDLCALL comes from SDL_begin_code.h, which no file can include on its own.
+// NOLINTNEXTLINE(misc-include-cleaner)
+using SwapchainParametersFunction = bool(SDLCALL*)(SDL_GPUDevice* device, SDL_Window* window,
+                                                   SDL_GPUSwapchainComposition composition, SDL_GPUPresentMode mode);
+
 struct GpuDeviceOptions
 {
     // Auto lets SDL pick.
@@ -58,9 +64,10 @@ public:
     [[nodiscard]] Platform::VSyncMode VSync() const;
     // Why VSync() is not what was asked for; empty if it is.
     [[nodiscard]] const std::string& VSyncNote() const;
-    // Sets the swapchain's present mode again, as Create does. If SDL refuses it the old mode stays and the note says
-    // why.
-    void SetVSync(Platform::VSyncMode vsync);
+    // Sets the swapchain's present mode again, as Create does, through `setParameters`. If it refuses the mode the old
+    // one stays and the note says why.
+    void SetVSync(Platform::VSyncMode vsync,
+                  SwapchainParametersFunction setParameters = &SDL_SetGPUSwapchainParameters);
 
 private:
     GpuDevice(SDL_GPUDevice* device, SDL_Window* window, SDL_GPUShaderFormat format, Platform::VSyncMode vsync,

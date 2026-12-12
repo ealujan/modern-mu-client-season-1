@@ -6,6 +6,7 @@
 #include "Core/Log.h"
 #include "Core/PixelSize.h"
 #include "Platform/Sdl/SdlClock.h"
+#include "Platform/VSyncMode.h"
 #include "Render/Frame/IFrameTarget.h"
 #include "Render/Gpu/GpuDevice.h"
 #include "Render/IRenderBackend.h"
@@ -140,6 +141,21 @@ TEST_F(GpuBackendTest, ReadsWhatTheFrameDrew)
         ASSERT_EQ(pixels[pixel + 1], GreenOfBackground);
         ASSERT_EQ(pixels[pixel + 2], BlueOfBackground);
     }
+}
+
+// The options panel's VSync while the game runs reaches the device (GpuDevice::SetVSync).
+TEST_F(GpuBackendTest, VSyncWhileRunningReachesTheDevice)
+{
+    const auto backend = OpenBackend();
+    if (backend == nullptr)
+    {
+        return;
+    }
+
+    backend->SetVSync(Platform::VSyncMode::Adaptive);
+
+    EXPECT_EQ(backend->VSync(), Platform::VSyncMode::On);
+    EXPECT_EQ(backend->VSyncNote(), "SDL GPU no tiene VSync adaptativo: se usa VSync");
 }
 
 // The options panel's render scale while the game runs: the frame target logs the scene's size when it takes it.
