@@ -27,6 +27,7 @@
 #include <limits>
 #include <memory>
 #include <optional>
+#include <string>
 #include <string_view>
 #include <utility>
 #include <vector>
@@ -131,7 +132,11 @@ TEST_F(GuiHostTest, AMissingDocumentIsAnErrorAndTheLogSaysWhy)
     const auto window = m_host->OpenDocument("missing.rml");
 
     EXPECT_FALSE(window.HasValue());
-    EXPECT_FALSE(m_sink.lines.empty());
+    ASSERT_FALSE(window.HasValue());
+    EXPECT_NE(window.Error().find("missing.rml"), std::string::npos) << window.Error();
+    const bool logged = std::ranges::any_of(m_sink.lines, [](const std::string& line)
+                                            { return line.find("missing.rml") != std::string::npos; });
+    EXPECT_TRUE(logged);
 }
 
 TEST_F(GuiHostTest, ResizeMovesTheDocumentToTheNewCanvas)
@@ -192,6 +197,26 @@ TEST_F(GuiHostTest, AClickOnADocumentsEmptyBodyIsNotTaken)
     EXPECT_FALSE(m_host->MouseMove({150.0f, 80.0f}));
     EXPECT_FALSE(m_host->MouseButton(Input::MouseButton::Left, true));
     EXPECT_FALSE(m_host->MouseButton(Input::MouseButton::Left, false));
+}
+
+TEST_F(GuiHostTest, AReleaseOverADocumentAfterAPressOutsideIsNotTaken)
+{
+    OpenAndDraw("plain.rml");
+
+    EXPECT_FALSE(m_host->MouseMove({300.0f, 300.0f}));
+    EXPECT_FALSE(m_host->MouseButton(Input::MouseButton::Left, true));
+    EXPECT_TRUE(m_host->MouseMove({80.0f, 25.0f}));
+    EXPECT_FALSE(m_host->MouseButton(Input::MouseButton::Left, false));
+}
+
+TEST_F(GuiHostTest, AReleaseOutsideAfterAPressOnADocumentIsTaken)
+{
+    OpenAndDraw("plain.rml");
+
+    EXPECT_TRUE(m_host->MouseMove({80.0f, 25.0f}));
+    EXPECT_TRUE(m_host->MouseButton(Input::MouseButton::Left, true));
+    EXPECT_FALSE(m_host->MouseMove({300.0f, 300.0f}));
+    EXPECT_TRUE(m_host->MouseButton(Input::MouseButton::Left, false));
 }
 
 TEST_F(GuiHostTest, TheMouseFindsTheDocumentOnItsCanvas)
