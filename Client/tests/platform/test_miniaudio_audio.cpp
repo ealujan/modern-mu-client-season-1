@@ -7,6 +7,7 @@
 #include <SDL3/SDL_hints.h>
 
 #include <algorithm>
+#include <array>
 #include <chrono>
 #include <cmath>
 #include <cstddef>
@@ -46,6 +47,10 @@ public:
         {
             m_format = value;
         }
+        if (const char* value = SDL_GetHint(SDL_HINT_AUDIO_CHANNELS))
+        {
+            m_channels = value;
+        }
     }
 
     ~HintRestorer()
@@ -53,6 +58,7 @@ public:
         Restore(SDL_HINT_AUDIO_DRIVER, m_driver);
         Restore(SDL_HINT_AUDIO_DISK_OUTPUT_FILE, m_output);
         Restore(SDL_HINT_AUDIO_FORMAT, m_format);
+        Restore(SDL_HINT_AUDIO_CHANNELS, m_channels);
     }
 
 private:
@@ -69,6 +75,7 @@ private:
     std::optional<std::string> m_driver;
     std::optional<std::string> m_output;
     std::optional<std::string> m_format;
+    std::optional<std::string> m_channels;
 };
 
 constexpr std::uint32_t TestWaveSampleRate = 22050;
@@ -165,6 +172,30 @@ float PeakOfFloats(const std::vector<std::uint8_t>& output)
         peak = std::max(peak, std::abs(sample));
     }
     return peak;
+}
+
+// The loudest left and right samples of a stereo capture in 32-bit floats.
+std::array<float, 2> PeaksPerChannel(const std::vector<std::uint8_t>& output)
+{
+    std::array<float, 2> peaks{};
+    constexpr std::size_t FrameBytes = sizeof(float) * 2;
+    for (std::size_t offset = 0; offset + FrameBytes <= output.size(); offset += FrameBytes)
+    {
+        for (std::size_t channel = 0; channel < peaks.size(); ++channel)
+        {
+            float sample = 0.0f;
+            std::memcpy(&sample, output.data() + offset + (channel * sizeof(float)), sizeof(float));
+            peaks[channel] = std::max(peaks[channel], std::abs(sample));
+        }
+    }
+    return peaks;
+}
+
+// The disk driver writes stereo floats, so a capture's channels can be told apart.
+bool CaptureStereoFloats()
+{
+    return SDL_SetHint(SDL_HINT_AUDIO_DRIVER, "disk") && SDL_SetHint(SDL_HINT_AUDIO_FORMAT, "F32") &&
+           SDL_SetHint(SDL_HINT_AUDIO_CHANNELS, "2");
 }
 
 bool IsAudible(const std::vector<std::uint8_t>& output)
@@ -444,7 +475,7 @@ TEST(MiniaudioAudioTest, PlaysFromANonAsciiFolder)
 TEST(MiniaudioAudioTest, TwoPlacesSoundLouderThanOne)
 {
     HintRestorer restoreHints;
-    const RecordingCatalog catalog({7, "fake/beep.wav", 2, true});
+    const RecordingCatalog catalog({7, "fake/beep.wav", 2, false});
     const std::filesystem::path root = UniqueTemporaryRoot("muret-miniaudio-voices-");
     WriteTestWave(root / "fake/beep.wav");
     ASSERT_TRUE(SDL_SetHint(SDL_HINT_AUDIO_DRIVER, "disk"));
@@ -474,7 +505,7 @@ TEST(MiniaudioAudioTest, TwoPlacesSoundLouderThanOne)
 TEST(MiniaudioAudioTest, TheSameSourceAskingAgainKeepsOneCopy)
 {
     HintRestorer restoreHints;
-    const RecordingCatalog catalog({7, "fake/beep.wav", 2, true});
+    const RecordingCatalog catalog({7, "fake/beep.wav", 2, false});
     const std::filesystem::path root = UniqueTemporaryRoot("muret-miniaudio-same-");
     WriteTestWave(root / "fake/beep.wav");
     ASSERT_TRUE(SDL_SetHint(SDL_HINT_AUDIO_DRIVER, "disk"));
@@ -498,5 +529,93 @@ TEST(MiniaudioAudioTest, TheSameSourceAskingAgainKeepsOneCopy)
 
     ASSERT_GT(PeakOfFloats(one), 0.0f);
     EXPECT_LT(PeakOfFloats(again), 1.2f * PeakOfFloats(one));
+    std::filesystem::remove_all(root);
+}
+
+TEST(MiniaudioAudioTest, ASoundToTheRightIsLouderOnTheRight)
+{
+    HintRestorer restoreHints;
+    const RecordingCatalog catalog({7, "fake/beep.wav", 1, true});
+    const std::filesystem::path root = UniqueTemporaryRoot("muret-miniaudio-right-");
+    WriteTestWave(root / "fake/beep.wav");
+    ASSERT_TRUE(CaptureStereoFloats());
+
+    const auto output = CaptureDiskOutput(root, "right.raw", catalog,
+                                          [](Client::Audio::Miniaudio::MiniaudioAudio& audio)
+                                          {
+                                              audio.RegisterSound(7, "fake/beep.wav");
+                                              audio.SetListener(glm::vec3(0.0f), glm::vec3(0.0f, 1.0f, 0.0f));
+                                              audio.PlaySound(7, glm::vec3(500.0f, 0.0f, 0.0f), false);
+                                          });
+
+    const auto [left, right] = PeaksPerChannel(output);
+    ASSERT_GT(right, 0.0f);
+    EXPECT_GT(right, 2.0f * left);
+    std::filesystem::remove_all(root);
+}
+
+TEST(MiniaudioAudioTest, AFarSoundIsSilent)
+{
+    HintRestorer restoreHints;
+    const RecordingCatalog catalog({7, "fake/beep.wav", 1, true});
+    const std::filesystem::path root = UniqueTemporaryRoot("muret-miniaudio-far-");
+    WriteTestWave(root / "fake/beep.wav");
+    ASSERT_TRUE(CaptureStereoFloats());
+
+    const auto output = CaptureDiskOutput(root, "far.raw", catalog,
+                                          [](Client::Audio::Miniaudio::MiniaudioAudio& audio)
+                                          {
+                                              audio.RegisterSound(7, "fake/beep.wav");
+                                              audio.SetListener(glm::vec3(0.0f), glm::vec3(0.0f, 1.0f, 0.0f));
+                                              audio.PlaySound(7, glm::vec3(2500.0f, 0.0f, 0.0f), false);
+                                          });
+
+    ASSERT_FALSE(output.empty());
+    // A silenced sample can be -0.0, which IsAudible would count.
+    EXPECT_EQ(PeakOfFloats(output), 0.0f);
+    std::filesystem::remove_all(root);
+}
+
+TEST(MiniaudioAudioTest, ASoundWithoutAnOriginStaysInTheMiddle)
+{
+    HintRestorer restoreHints;
+    const RecordingCatalog catalog({7, "fake/beep.wav", 1, true});
+    const std::filesystem::path root = UniqueTemporaryRoot("muret-miniaudio-middle-");
+    WriteTestWave(root / "fake/beep.wav");
+    ASSERT_TRUE(CaptureStereoFloats());
+
+    const auto output = CaptureDiskOutput(root, "middle.raw", catalog,
+                                          [](Client::Audio::Miniaudio::MiniaudioAudio& audio)
+                                          {
+                                              audio.RegisterSound(7, "fake/beep.wav");
+                                              audio.SetListener(glm::vec3(0.0f), glm::vec3(0.0f, 1.0f, 0.0f));
+                                              audio.PlaySound(7, std::nullopt, false);
+                                          });
+
+    const auto [left, right] = PeaksPerChannel(output);
+    ASSERT_GT(left, 0.0f);
+    EXPECT_FLOAT_EQ(left, right);
+    std::filesystem::remove_all(root);
+}
+
+TEST(MiniaudioAudioTest, ASoundTheCatalogDoesNotPlaceStaysInTheMiddle)
+{
+    HintRestorer restoreHints;
+    const RecordingCatalog catalog({7, "fake/beep.wav", 1, false});
+    const std::filesystem::path root = UniqueTemporaryRoot("muret-miniaudio-unplaced-");
+    WriteTestWave(root / "fake/beep.wav");
+    ASSERT_TRUE(CaptureStereoFloats());
+
+    const auto output = CaptureDiskOutput(root, "unplaced.raw", catalog,
+                                          [](Client::Audio::Miniaudio::MiniaudioAudio& audio)
+                                          {
+                                              audio.RegisterSound(7, "fake/beep.wav");
+                                              audio.SetListener(glm::vec3(0.0f), glm::vec3(0.0f, 1.0f, 0.0f));
+                                              audio.PlaySound(7, glm::vec3(2500.0f, 0.0f, 0.0f), false);
+                                          });
+
+    const auto [left, right] = PeaksPerChannel(output);
+    ASSERT_GT(left, 0.0f);
+    EXPECT_FLOAT_EQ(left, right);
     std::filesystem::remove_all(root);
 }

@@ -322,7 +322,7 @@ public:
         return 0;
     }
     void SetEffectsVolume(std::uint8_t) override {}
-    void SetListener(glm::vec3) override {}
+    void SetListener(glm::vec3, glm::vec3) override {}
     void ReleaseWorldSounds() override
     {
         ++worldSoundReleases;

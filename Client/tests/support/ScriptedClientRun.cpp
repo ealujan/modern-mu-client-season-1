@@ -244,10 +244,9 @@ void RecordingPlayback::SetEffectsVolume(std::uint8_t level)
     Note("volume", std::to_string(level));
 }
 
-void RecordingPlayback::SetListener(glm::vec3 position)
-{
-    Note("listener", PositionOf(position));
-}
+// The listener follows the hero every drawn frame, which the original never did (its 3D was off, 0x7238f7): the goldens
+// keep the requests the research pins, not where the player hears from.
+void RecordingPlayback::SetListener(glm::vec3 /*position*/, glm::vec3 /*forward*/) {}
 
 void RecordingPlayback::RegisterSound(std::int32_t id, std::string_view path)
 {

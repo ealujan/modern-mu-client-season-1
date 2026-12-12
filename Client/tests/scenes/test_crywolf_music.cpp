@@ -59,7 +59,7 @@ public:
         events.emplace_back("stop");
     }
     void SetEffectsVolume(std::uint8_t) override {}
-    void SetListener(glm::vec3) override {}
+    void SetListener(glm::vec3, glm::vec3) override {}
     [[nodiscard]] int ProgressPercent() const override
     {
         return progress;
