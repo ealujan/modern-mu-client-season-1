@@ -6,7 +6,7 @@ engine/Crypto	engine	1	engine/Crypto/**	*layer<1	SimpleModulus and its key file,
 engine/Diagnostics	engine	1	engine/Diagnostics/**	*layer<1	the crash reporter's port and settings (the Crashpad adapter is app/CrashReports); the profiler's zones, which Network and Render also use
 engine/Input	engine	2	engine/Input/**	*layer<2	keyboard and mouse per frame, without SDL
 engine/Audio	engine	2	engine/Audio/**	*layer<2	plays effects and music with 3D position; does not know which sounds MU has
-engine/Audio/Sdl	engine	3	engine/Audio/Sdl/**	*layer<3	the SDL3_mixer backend of Audio (SdlAudio); the library Audio (ADR 0028)
+engine/Audio/Miniaudio	engine	3	engine/Audio/Miniaudio/**	*layer<3	the miniaudio backend of Audio, played on SDL's device (MiniaudioAudio); the library Audio (ADR 0028, 0037)
 engine/Network	engine	2	engine/Network/**	*layer<2	socket, packet framing, Connection, the obfuscation contract
 engine/Data	engine	2	engine/Data/**	*layer<2	the Data formats: BMD, OZJ, OZT, JPEG, terrain, the table reader
 engine/Platform	engine	3	engine/Platform/**	*layer<3	the window's contracts without SDL: WindowState, Resolution, VSyncMode, IClipboard

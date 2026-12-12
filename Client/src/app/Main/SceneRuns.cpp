@@ -9,7 +9,7 @@
 #include "App/MakeObfuscation.h"
 #include "App/SceneStartup.h"
 #include "App/Startup.h"
-#include "Audio/Sdl/SdlAudio.h"
+#include "Audio/Miniaudio/MiniaudioAudio.h"
 #include "Core/IClock.h"
 #include "Core/Log.h"
 #include "Diagnostics/CrashReporter.h"
@@ -173,7 +173,7 @@ int RunScenes(const App::Startup& startup, const App::SceneStartup& scenes, Plat
         return EXIT_FAILURE;
     }
     Input::InputState input;
-    const std::unique_ptr<Audio::Sdl::SdlAudio> audio = OpenAudio(startup.config, log);
+    const std::unique_ptr<Audio::Miniaudio::MiniaudioAudio> audio = OpenAudio(startup.config, log);
     Platform::Sdl::Clipboard clipboard;
     // The server's packet shape is chosen when building (MU_XOR_REMAP); it outlives the connection.
     const std::unique_ptr<const Network::IObfuscation> obfuscation = App::MakeObfuscation();

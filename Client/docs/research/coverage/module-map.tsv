@@ -316,8 +316,9 @@ engine/Platform/Sdl/InputEvents.cpp	235	engine/Platform/Sdl	engine/Platform/Sdl	
 engine/Platform/Sdl/InputEvents.h	52	engine/Platform/Sdl	engine/Platform/Sdl	high	engine or protocol layer, no game state
 engine/Platform/Sdl/LocalTime.cpp	24	engine/Platform/Sdl	engine/Platform/Sdl	high	engine or protocol layer, no game state
 engine/Platform/Sdl/LocalTime.h	16	engine/Platform/Sdl	engine/Platform/Sdl	high	engine or protocol layer, no game state
-engine/Audio/Sdl/SdlAudio.cpp	380	engine/Audio/Sdl	engine/Audio/Sdl	high	engine or protocol layer, no game state
-engine/Audio/Sdl/SdlAudio.h	43	engine/Audio/Sdl	engine/Audio/Sdl	high	engine or protocol layer, no game state
+engine/Audio/Miniaudio/MiniaudioAudio.cpp	438	engine/Audio/Miniaudio	engine/Audio/Miniaudio	high	engine or protocol layer, no game state
+engine/Audio/Miniaudio/MiniaudioAudio.h	53	engine/Audio/Miniaudio	engine/Audio/Miniaudio	high	engine or protocol layer, no game state
+engine/Audio/Miniaudio/MiniaudioImplementation.cpp	14	engine/Audio/Miniaudio	engine/Audio/Miniaudio	high	engine or protocol layer, no game state
 engine/Platform/Sdl/SdlClock.cpp	31	engine/Platform/Sdl	engine/Platform/Sdl	high	engine or protocol layer, no game state
 engine/Platform/Sdl/SdlClock.h	16	engine/Platform/Sdl	engine/Platform/Sdl	high	engine or protocol layer, no game state
 engine/Platform/Sdl/SdlContext.cpp	46	engine/Platform/Sdl	engine/Platform/Sdl	high	engine or protocol layer, no game state

@@ -651,7 +651,7 @@ Outside `src/`: `tests/` (GoogleTest), `tools/` (the architecture checks and `mu
 | `engine/Diagnostics` | 1 | the crash reporter's port and settings; the profiler's zones |
 | `engine/Input` | 2 | keyboard and mouse per frame, without SDL |
 | `engine/Audio` | 2 | plays effects and music with 3D position; does not know which sounds MU has |
-| `engine/Audio/Sdl` | 3 | the SDL3_mixer backend of Audio (SdlAudio); the library Audio (ADR 0028) |
+| `engine/Audio/Miniaudio` | 3 | the miniaudio backend of Audio, played on SDL's device (MiniaudioAudio); the library Audio (ADR 0028, 0037) |
 | `engine/Network` | 2 | socket, packet framing, Connection, the obfuscation contract |
 | `engine/Data` | 2 | the Data formats: BMD, OZJ, OZT, JPEG, terrain, the table reader |
 | `engine/Platform` | 3 | the window's contracts without SDL: WindowState, Resolution, VSyncMode, IClipboard |

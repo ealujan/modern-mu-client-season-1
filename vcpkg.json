@@ -14,15 +14,9 @@
     "glm",
     "gtest",
     "libjpeg-turbo",
+    "miniaudio",
     "nlohmann-json",
     "picosha2",
-    {
-      "name": "sdl3-mixer",
-      "features": [
-        "mpg123",
-        "libvorbis"
-      ]
-    },
     {
       "name": "sdl3",
       "default-features": false,
@@ -41,7 +35,8 @@
         },
         "vulkan"
       ]
-    }
+    },
+    "stb"
   ],
   "features": {
     "profiler": {
@@ -103,10 +98,11 @@
     {
       "name": "picosha2",
       "version": "1.0.1"
-    },
-    {
-      "name": "sdl3-mixer",
-      "version": "3.2.4"
     }
-  ]
+  ],
+  "vcpkg-configuration": {
+    "overlay-ports": [
+      "./cmake/ports"
+    ]
+  }
 }
