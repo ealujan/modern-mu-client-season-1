@@ -7,6 +7,7 @@
 #include "FrontEnd/Credentials.h"
 #include "FrontEnd/ServerAddress.h"
 #include "Protocol/Session/MainCheck.h"
+#include "Render/InterfaceScale.h"
 
 #include "support/GoldenDir.h"
 #include "support/RecordingSink.h"
