@@ -217,13 +217,21 @@ TEST(ConfigTest, ReadsTheRendererAndDriver)
     EXPECT_EQ(config.Value().gpuDriver, GpuDriver::Direct3D12);
 }
 
-TEST(ConfigTest, DefaultsToOpenGl)
+TEST(ConfigTest, TheDefaultIsAuto)
 {
     const auto config = ParseConfig("");
 
     ASSERT_TRUE(config.HasValue());
-    EXPECT_EQ(config.Value().renderer, RendererKind::OpenGl);
+    EXPECT_EQ(config.Value().renderer, RendererKind::Auto);
     EXPECT_EQ(config.Value().gpuDriver, GpuDriver::Auto);
+}
+
+TEST(ConfigTest, AWrittenOpenGlStays)
+{
+    const auto config = ParseConfig("[Video]\nRenderer = opengl\n");
+
+    ASSERT_TRUE(config.HasValue());
+    EXPECT_EQ(config.Value().renderer, RendererKind::OpenGl);
 }
 
 TEST(ConfigTest, RejectsAnUnknownRenderer)

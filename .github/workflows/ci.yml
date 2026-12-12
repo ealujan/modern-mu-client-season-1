@@ -679,18 +679,19 @@ jobs:
       - name: Ventana de la CL0.3 en Xvfb (Linux)
         if: steps.scope.outputs.build == 'true' && runner.os == 'Linux' && matrix.kind == 'build'
         run: |
-          xvfb-run -a -s '-screen 0 800x600x24' build/${{ matrix.configure-preset }}/bin/main --frames 60
-          xvfb-run -a -s '-screen 0 800x600x24' build/${{ matrix.configure-preset }}/bin/main --frames 60 --vsync off
+          xvfb-run -a -s '-screen 0 800x600x24' build/${{ matrix.configure-preset }}/bin/main --renderer opengl --frames 60
+          xvfb-run -a -s '-screen 0 800x600x24' build/${{ matrix.configure-preset }}/bin/main --renderer opengl \
+            --frames 60 --vsync off
 
-      # El renderer de SDL GPU (experimental) sobre lavapipe: Renderer = gpu en los tres ritmos del bucle (VSync, sin
-      # VSync, y sin VSync con tope de 60) y auto, que prueba SDL GPU primero. Todos imprimen el driver que dibuja.
+      # El renderer de SDL GPU sobre lavapipe: sin --renderer (auto, el de por defecto, que prueba SDL GPU primero) y
+      # Renderer = gpu en los tres ritmos del bucle (VSync, sin VSync, y sin VSync con tope de 60). Todos imprimen el
+      # driver que dibuja.
       - name: Main con SDL GPU en Xvfb (Linux)
         if: steps.scope.outputs.build == 'true' && runner.os == 'Linux' && matrix.kind == 'build'
         run: |
           bin=build/${{ matrix.configure-preset }}/bin/main
           output="$RUNNER_TEMP/main-gpu.txt"
-          for flags in "--renderer gpu" "--renderer gpu --vsync off" "--renderer gpu --vsync off --max-fps 60" \
-                       "--renderer auto"; do
+          for flags in "" "--renderer gpu" "--renderer gpu --vsync off" "--renderer gpu --vsync off --max-fps 60"; do
             echo "== main $flags --frames 60"
             # shellcheck disable=SC2086 # las banderas se separan a propósito
             xvfb-run -a -s '-screen 0 800x600x24' "$bin" $flags --frames 60 > "$output"
@@ -739,11 +740,11 @@ jobs:
           printf '[Video]\nFontFile = "%s"\n' "$MU_CLIENT_FONT_FILE" > "$config"
           status=0
           xvfb-run -a -s '-screen 0 800x600x24' build/${{ matrix.configure-preset }}/bin/main \
-            --config "$config" --data "$PWD/Client/assets/Data" --frames 300 > "$output" || status=$?
+            --config "$config" --data "$PWD/Client/assets/Data" --renderer opengl --frames 300 > "$output" || status=$?
           cat "$output"
           test "$status" -eq 0
           grep -q '^frames: 300,' "$output"
-          # Lo mismo con SDL GPU: las escenas dibujan con el renderer experimental.
+          # Lo mismo con SDL GPU.
           status=0
           xvfb-run -a -s '-screen 0 800x600x24' build/${{ matrix.configure-preset }}/bin/main \
             --config "$config" --data "$PWD/Client/assets/Data" --renderer gpu --frames 300 > "$output" || status=$?

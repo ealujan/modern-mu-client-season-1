@@ -4,66 +4,85 @@
 #include "Render/RendererChoice.h"
 
 #include <cstddef>
+#include <format>
 #include <optional>
 #include <string>
 #include <string_view>
+#include <vector>
 
 namespace Client::App
 {
 namespace
 {
-std::string_view KindLabel(Render::RendererKind kind)
+// "SDL GPU" with the automatic driver, "SDL GPU (vulkan)" with a named one, or "OpenGL".
+std::string Label(const RendererTry& tried)
 {
-    return kind == Render::RendererKind::Gpu ? "SDL GPU" : "OpenGL";
+    if (tried.kind != Render::RendererKind::Gpu)
+    {
+        return "OpenGL";
+    }
+    const std::string_view name = Render::GpuDriverName(tried.driver);
+    return name.empty() ? std::string("SDL GPU") : std::format("SDL GPU ({})", name);
 }
 
-// The reason of a try that failed: a warning if another kind follows, the error if not.
-void LogTheFailure(Render::RendererKind kind, Render::GpuDriver driver, const std::string& reason,
-                   const Render::RendererKind* next, Core::Log& log)
+// The reason of a try that failed: a warning if another try follows, the error if not.
+void LogTheFailure(const RendererTry& tried, const std::string& reason, const RendererTry* next, Core::Log& log)
 {
     if (next != nullptr)
     {
-        log.Warning("{} no abrió ({}): sigue con {}", KindLabel(kind), reason, KindLabel(*next));
+        log.Warning("{} no abrió ({}): sigue con {}", Label(tried), reason, Label(*next));
         return;
     }
-    if (kind == Render::RendererKind::Gpu)
+    if (tried.kind == Render::RendererKind::Gpu)
     {
-        const std::string_view name = Render::GpuDriverName(driver);
+        const std::string_view name = Render::GpuDriverName(tried.driver);
         log.Error("SDL GPU ({}) no abrió: {}", name.empty() ? "auto" : name, reason);
         return;
     }
     log.Error("OpenGL no abrió: {}", reason);
 }
+
+// The SDL GPU tries: a named driver alone; the automatic one, Vulkan first on Windows and then SDL's own pick.
+std::vector<RendererTry> GpuTries(Render::GpuDriver driver, GpuHost host)
+{
+    const RendererTry asked{Render::RendererKind::Gpu, driver};
+    if (driver != Render::GpuDriver::Auto || host != GpuHost::Windows)
+    {
+        return {asked};
+    }
+    return {RendererTry{Render::RendererKind::Gpu, Render::GpuDriver::Vulkan}, asked};
+}
 } // namespace
 
-RendererPlan PlanTheRenderer(Render::RendererKind asked)
+RendererPlan PlanTheRenderer(Render::RendererKind asked, Render::GpuDriver driver, GpuHost host)
 {
     switch (asked)
     {
     case Render::RendererKind::OpenGl:
-        return {{Render::RendererKind::OpenGl}};
+        return {{RendererTry{Render::RendererKind::OpenGl}}};
     case Render::RendererKind::Gpu:
-        return {{Render::RendererKind::Gpu}};
+        return {GpuTries(driver, host)};
     case Render::RendererKind::Auto:
         break;
     }
-    // The GPU is experimental but the better bet; OpenGL is what always worked.
-    return {{Render::RendererKind::Gpu, Render::RendererKind::OpenGl}};
+    // SDL GPU draws by default; OpenGL is the fallback for a machine where it does not start.
+    RendererPlan plan{GpuTries(driver, host)};
+    plan.tries.push_back(RendererTry{Render::RendererKind::OpenGl});
+    return plan;
 }
 
-std::optional<Render::RendererKind> OpenTheFirst(const RendererPlan& plan, const RendererOpener& open,
-                                                 Render::GpuDriver driver, Core::Log& log)
+std::optional<RendererTry> OpenTheFirst(const RendererPlan& plan, const RendererOpener& open, Core::Log& log)
 {
     for (std::size_t index = 0; index < plan.tries.size(); ++index)
     {
-        const Render::RendererKind kind = plan.tries[index];
-        const auto opened = open(kind);
+        const RendererTry& tried = plan.tries[index];
+        const auto opened = open(tried);
         if (opened.HasValue())
         {
-            return kind;
+            return tried;
         }
         const bool hasNext = index + 1 < plan.tries.size();
-        LogTheFailure(kind, driver, opened.Error(), hasNext ? &plan.tries[index + 1] : nullptr, log);
+        LogTheFailure(tried, opened.Error(), hasNext ? &plan.tries[index + 1] : nullptr, log);
     }
     return std::nullopt;
 }
