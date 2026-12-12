@@ -1,0 +1,103 @@
+#include "Gui/GuiFileInterface.h"
+
+#include "Gui/SkinFiles.h"
+
+#include <RmlUi/Config/Config.h>
+#include <RmlUi/Core/Types.h>
+
+#include <algorithm>
+#include <cstddef>
+#include <cstdio>
+#include <cstring>
+#include <optional>
+#include <string>
+#include <utility>
+
+namespace Client::Gui
+{
+GuiFileInterface::GuiFileInterface(const ISkinFiles& skins) : m_skins(skins) {}
+
+Rml::FileHandle GuiFileInterface::Open(const Rml::String& path)
+{
+    std::optional<std::string> bytes = m_skins.Read(path);
+    if (!bytes.has_value())
+    {
+        return 0;
+    }
+    const Rml::FileHandle handle = m_next++;
+    m_open.emplace(handle, OpenFile{.bytes = std::move(*bytes)});
+    return handle;
+}
+
+void GuiFileInterface::Close(Rml::FileHandle file)
+{
+    m_open.erase(file);
+}
+
+std::size_t GuiFileInterface::Read(void* buffer, std::size_t size, Rml::FileHandle file)
+{
+    OpenFile* open = Find(file);
+    if (open == nullptr)
+    {
+        return 0;
+    }
+    const std::size_t count = std::min(size, open->bytes.size() - open->position);
+    std::memcpy(buffer, open->bytes.data() + open->position, count);
+    open->position += count;
+    return count;
+}
+
+bool GuiFileInterface::Seek(Rml::FileHandle file, long offset, int origin)
+{
+    OpenFile* open = Find(file);
+    if (open == nullptr)
+    {
+        return false;
+    }
+    long base = 0;
+    if (origin == SEEK_CUR)
+    {
+        base = static_cast<long>(open->position);
+    }
+    else if (origin == SEEK_END)
+    {
+        base = static_cast<long>(open->bytes.size());
+    }
+    const long position = base + offset;
+    if (position < 0 || static_cast<std::size_t>(position) > open->bytes.size())
+    {
+        return false;
+    }
+    open->position = static_cast<std::size_t>(position);
+    return true;
+}
+
+std::size_t GuiFileInterface::Tell(Rml::FileHandle file)
+{
+    const OpenFile* open = Find(file);
+    return open == nullptr ? 0 : open->position;
+}
+
+std::size_t GuiFileInterface::Length(Rml::FileHandle file)
+{
+    const OpenFile* open = Find(file);
+    return open == nullptr ? 0 : open->bytes.size();
+}
+
+bool GuiFileInterface::LoadFile(const Rml::String& path, Rml::String& data)
+{
+    std::optional<std::string> bytes = m_skins.Read(path);
+    if (!bytes.has_value())
+    {
+        return false;
+    }
+    data = std::move(*bytes);
+    return true;
+}
+
+GuiFileInterface::OpenFile* GuiFileInterface::Find(Rml::FileHandle file)
+{
+    const auto found = m_open.find(file);
+    return found == m_open.end() ? nullptr : &found->second;
+}
+} // namespace Client::Gui

@@ -1,0 +1,19 @@
+<rml>
+<head>
+    <style>
+        body {
+            width: 100dp;
+            height: 100dp;
+        }
+        #stone {
+            display: block;
+            width: 64dp;
+            height: 64dp;
+            decorator: image(Data/Interface/op1_stone.jpg);
+        }
+    </style>
+</head>
+<body>
+    <div id="stone"></div>
+</body>
+</rml>

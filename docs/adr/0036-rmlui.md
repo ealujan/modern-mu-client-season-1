@@ -54,5 +54,12 @@ local one is the shared build of 6.3; CI's static Linux triplet adds roughly the
 | `libEngine.so` after (links `librmlui.so`, one new object) | 865,608 bytes |
 | `librmlui.so` (the shared RmlUi 6.3 core) | 3,721,152 bytes |
 
-- vcpkg build time of rmlui per triplet: from CI's first run of this PR.
-- Frame cost of a document: measured in Task 5 (the plan's first task that draws one).
+- vcpkg builds rmlui in about 1 to 1.2 min on x64-linux-shared-sdl (static) and 48 s to 1.1 min on x64-windows
+  (rmlui.dll), then restores it from the binary cache in milliseconds (PR #76's first CI run).
+- Frame cost of a document: `GuiHost::Update()` plus `GuiHost::Render()` of the test document `plain.rml` (a 100 × 50
+  dp panel and a 20 × 20 dp button, two commands) take a median of 0.41 µs a frame when nothing changes (p99 0.56 µs)
+  and 1.9 µs when the mouse moves on and off the button every frame; its first frame, which lays it out and builds its
+  geometry, 8 to 46 µs. Measured in a test binary run locally (Release, GCC 13, a 2.3 GHz Xeon): the median over
+  20,000 frames after 100 of warm-up, on the Center canvas at 640 × 480 and at 1920 × 1080 (the same at both), with a
+  fake texture store and the draw list's commands cleared between frames, so it is the host and RmlUi without the
+  backend's draw.

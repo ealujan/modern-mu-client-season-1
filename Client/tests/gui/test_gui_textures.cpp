@@ -1,0 +1,119 @@
+#include "Gui/GuiTextures.h"
+
+#include "Core/ILogSink.h"
+#include "Core/Log.h"
+#include "Core/PixelSize.h"
+#include "Render/TextureSlot.h"
+#include "support/FakeTextureStore.h"
+#include "support/RecordingSink.h"
+#include "support/TemporaryFolder.h"
+#include "support/TextureFiles.h"
+
+#include <gtest/gtest.h>
+
+#include <array>
+#include <cstddef>
+#include <cstdint>
+#include <filesystem>
+#include <fstream>
+#include <ios>
+#include <optional>
+#include <span>
+#include <string_view>
+#include <vector>
+
+namespace Client::Gui
+{
+namespace
+{
+constexpr std::uint8_t White = 0xff;
+const std::vector<std::uint8_t> OnePixel{White, White, White, White};
+
+void WriteFile(const std::filesystem::path& path, std::span<const std::byte> bytes)
+{
+    std::filesystem::create_directories(path.parent_path());
+    std::ofstream file(path, std::ios::binary);
+    file.write(reinterpret_cast<const char*>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
+}
+
+class GuiTexturesTest : public ::testing::Test
+{
+protected:
+    [[nodiscard]] std::optional<GuiTexture> GenerateOne()
+    {
+        return m_textures.Generate(OnePixel, {1, 1});
+    }
+
+    Tests::TemporaryFolder m_data{"gui-textures"};
+    Tests::RecordingSink m_sink;
+    Core::Log m_log{m_sink, Core::LogLevel::Debug};
+    Tests::FakeTextureStore m_store;
+    GuiTextures m_textures{m_store, m_data.Path(), m_log};
+};
+
+TEST_F(GuiTexturesTest, ArtReportsItsPowerOf2Buffer)
+{
+    WriteFile(m_data.Path() / "Interface" / "mark.OZT", Tests::PlainOzt(3, 2));
+
+    const std::optional<GuiTexture> texture = m_textures.Load("Data/Interface/mark.tga");
+
+    ASSERT_TRUE(texture.has_value());
+    EXPECT_EQ(texture->size, (Core::PixelSize{4, 2}));
+    EXPECT_EQ(texture->slot, Render::FirstGuiImageTextureSlot);
+}
+
+TEST_F(GuiTexturesTest, AnOztsColorsAreMultipliedByItsAlpha)
+{
+    WriteFile(m_data.Path() / "Interface" / "mark.OZT", Tests::PlainOzt(1, 1));
+
+    ASSERT_TRUE(m_textures.Load("Data/Interface/mark.tga").has_value());
+
+    const auto uploaded = m_store.Find(Render::FirstGuiImageTextureSlot);
+    ASSERT_TRUE(uploaded.has_value());
+    const std::array<std::uint8_t, 4> file = Tests::FilePixel(0, 0);
+    // The file's BGRA red, rounded as 0xff × 0xff is 0xff.
+    const auto red = static_cast<std::uint8_t>((file[2] * Tests::FileAlpha + White / 2) / White);
+    EXPECT_EQ(uploaded->texture.pixels[0], red);
+    EXPECT_EQ(uploaded->texture.pixels[3], Tests::FileAlpha);
+}
+
+TEST_F(GuiTexturesTest, ArtOutsideTheDataFolderIsRefusedInTheLog)
+{
+    EXPECT_FALSE(m_textures.Load("skins/season1/mark.png").has_value());
+
+    EXPECT_EQ(m_store.loadCalls, 0);
+    ASSERT_EQ(m_sink.lines.size(), 1u);
+    EXPECT_NE(m_sink.lines[0].find("skins/season1/mark.png"), std::string_view::npos);
+}
+
+TEST_F(GuiTexturesTest, EachTextureTakesTheFirstFreeSlot)
+{
+    const std::optional<GuiTexture> first = GenerateOne();
+    const std::optional<GuiTexture> second = GenerateOne();
+    ASSERT_TRUE(first.has_value() && second.has_value());
+    EXPECT_EQ(second->slot.value, first->slot.value + 1);
+
+    m_textures.Release(first->slot);
+
+    const std::optional<GuiTexture> third = GenerateOne();
+    ASSERT_TRUE(third.has_value());
+    EXPECT_EQ(third->slot, first->slot);
+    EXPECT_EQ(m_store.released, (std::vector<std::uint16_t>{first->slot.value}));
+}
+
+TEST_F(GuiTexturesTest, AFullRangeLogsAnErrorAndLoadsNothing)
+{
+    for (std::size_t slot = 0; slot < Render::GuiImageTextureSlotCount; ++slot)
+    {
+        ASSERT_TRUE(GenerateOne().has_value());
+    }
+    m_sink.lines.clear();
+
+    EXPECT_FALSE(GenerateOne().has_value());
+
+    EXPECT_EQ(m_store.loaded.size(), Render::GuiImageTextureSlotCount);
+    ASSERT_EQ(m_sink.lines.size(), 1u);
+    EXPECT_NE(m_sink.lines[0].find("slots"), std::string_view::npos);
+}
+} // namespace
+} // namespace Client::Gui
