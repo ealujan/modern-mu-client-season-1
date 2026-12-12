@@ -36,6 +36,7 @@
 #include "Kernel/WorldState.h"
 #include "CastleSiege/CastleBattleState.h"
 #include "Ui/ChatInput.h"
+#include "Ui/ChatLog.h"
 #include "Ui/GameText.h"
 #include "Ui/LetterModel.h"
 #include "Ui/OldWindows.h"
