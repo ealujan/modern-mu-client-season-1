@@ -256,8 +256,8 @@ constexpr std::array<Field, 18> Fields{{
 
 const Field* SettableField(std::string_view name)
 {
-    const auto* field = std::ranges::find(Fields, name, &Field::name);
-    return field != Fields.end() && field->rule != Rule::ReadOnly ? field : nullptr;
+    const auto field = std::ranges::find(Fields, name, &Field::name);
+    return field != Fields.end() && field->rule != Rule::ReadOnly ? &*field : nullptr;
 }
 
 std::optional<int> Within(int value, int low, int high)
