@@ -27,6 +27,7 @@
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Render/Text/TextBox.h"
 #include "Ui/BarDragons.h"
+#include "gui/support/ManySizes.h"
 #include "support/FakeClock.h"
 #include "support/FakeTextureStore.h"
 #include "support/GlTestContext.h"
@@ -516,16 +517,6 @@ TEST_F(Season1Options, AClickOnAChoiceSetsItsField)
     EXPECT_EQ(FieldOf<std::string>(m_model, "dropdown"), "");
 }
 
-// More sizes than the list has rows, as a monitor's modes add to the common ones.
-std::vector<Platform::Resolution> ManySizes()
-{
-    constexpr int Count = 20;
-    std::vector<Platform::Resolution> sizes;
-    for (int size = 0; size < Count; ++size)
-        sizes.push_back({800 + 40 * size, 600 + 20 * size});
-    return sizes;
-}
-
 OptionsView ResolutionListView()
 {
     OptionsView view;
@@ -535,7 +526,7 @@ OptionsView ResolutionListView()
 
 TEST_F(Season1Options, ALongResolutionListStaysInsideThePanel)
 {
-    ASSERT_NO_FATAL_FAILURE(Open(ResolutionListView(), ManySizes()));
+    ASSERT_NO_FATAL_FAILURE(Open(ResolutionListView(), Tests::ManySizes()));
 
     const Bounds bounds = DrawnBounds(m_list);
     EXPECT_NEAR(bounds.min.y, PanelTopLeft.y, PixelTolerance);
@@ -544,7 +535,7 @@ TEST_F(Season1Options, ALongResolutionListStaysInsideThePanel)
 
 TEST_F(Season1Options, TheWheelReachesAResolutionPastTheListsRows)
 {
-    const std::vector<Platform::Resolution> sizes = ManySizes();
+    const std::vector<Platform::Resolution> sizes = Tests::ManySizes();
     ASSERT_NO_FATAL_FAILURE(Open(ResolutionListView(), sizes));
     const int toTheEnd = static_cast<int>(sizes.size()) - ListRows;
     WheelDown({ResolutionField.x, FirstChoiceY}, toTheEnd);
@@ -559,7 +550,7 @@ TEST_F(Season1Options, TheResolutionListOpensOnTheChosenOne)
     constexpr int Chosen = 15;
     OptionsView view;
     view.resolution = Chosen;
-    ASSERT_NO_FATAL_FAILURE(Open(view, ManySizes()));
+    ASSERT_NO_FATAL_FAILURE(Open(view, Tests::ManySizes()));
     (void)Click(ResolutionField);
     Draw();
 

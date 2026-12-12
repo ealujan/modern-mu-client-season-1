@@ -10,6 +10,7 @@
 #include "Kernel/LoopTiming.h"
 #include "Platform/Resolution.h"
 #include "Ui/BarDragons.h"
+#include "gui/support/ManySizes.h"
 #include "support/FileBytes.h"
 #include "support/GoldenDir.h"
 #include "support/RecordingSink.h"
@@ -399,16 +400,6 @@ TEST_F(OptionsPanelTest, ContractsFileListsTheModel)
     EXPECT_EQ(std::string(bytes->begin(), bytes->end()), ContractsText(m_model, OptionsActions));
 }
 
-// More sizes than an open list shows, as a monitor's modes add to the common ones.
-std::vector<Platform::Resolution> ManySizes()
-{
-    constexpr int Count = 20;
-    std::vector<Platform::Resolution> sizes;
-    for (int size = 0; size < Count; ++size)
-        sizes.push_back({800 + 40 * size, 600 + 20 * size});
-    return sizes;
-}
-
 // 20 resolutions, the 16th chosen: an open list shows 9 of them.
 class LongResolutionList : public ::testing::Test
 {
@@ -449,7 +440,7 @@ protected:
     Core::Log m_log{m_sink, Core::LogLevel::Debug};
     FakeOptionsTarget m_target;
     Gui::GuiModel m_model{std::string(OptionsModelName)};
-    std::vector<Platform::Resolution> m_sizes = ManySizes();
+    std::vector<Platform::Resolution> m_sizes = Tests::ManySizes();
     OptionsPanel m_panel{m_model, ChosenView(), m_sizes, FullHdScreen, m_target, m_log};
 };
 
