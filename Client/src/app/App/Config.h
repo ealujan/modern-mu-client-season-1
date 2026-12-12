@@ -32,7 +32,7 @@
 //   Height = 480
 //   DisplayMode = windowed     ; windowed, borderless (over the desktop, at its size) or fullscreen
 //   VSync = on                 ; on (the default), adaptive or off
-//   Renderer = opengl          ; opengl (the default), gpu (SDL's GPU API) or auto
+//   Renderer = auto            ; auto (the default: SDL GPU, OpenGL if it fails), gpu (SDL's GPU API) or opengl
 //   GpuDriver = auto           ; auto (SDL picks), vulkan, direct3d12 or metal
 //   BarDragons = auto          ; the bottom bar's dragons: auto (while the bar fills the width), shown or hidden
 //   MaxFps = 0                 ; FPS cap with VSync off: 0 (no cap), or MinFpsLimit to MaxFpsLimit
@@ -95,8 +95,8 @@ struct ClientConfig
     Platform::DisplayMode displayMode = Platform::DisplayMode::Windowed;
     // [Video] VSync. Empty: Resolve turns it on (step 4).
     std::optional<Platform::VSyncMode> vsync;
-    // [Video] Renderer and GpuDriver. Until the GPU backend draws (PlanTheRenderer), gpu and auto run OpenGL.
-    Render::RendererKind renderer = Render::RendererKind::OpenGl;
+    // [Video] Renderer and GpuDriver. auto tries SDL GPU and then OpenGL (PlanTheRenderer, ADR 0034).
+    Render::RendererKind renderer = Render::RendererKind::Auto;
     Render::GpuDriver gpuDriver = Render::GpuDriver::Auto;
     // [Video] BarDragons (ADR 0031): the game starts with it and the Options' row changes it until the client closes.
     Ui::BarDragons barDragons = Ui::BarDragons::Auto;

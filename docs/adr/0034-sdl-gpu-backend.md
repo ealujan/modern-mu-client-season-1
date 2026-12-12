@@ -100,7 +100,8 @@ P4 draws the game with the library: `GpuFrameTarget`, `GpuBackend` and `[Video] 
   they count the batches' commands. The two numbers do not mean the same thing.
 - **`gpu` is experimental, and `auto` falls back to OpenGL.** `Renderer = gpu` opens SDL GPU or fails with the driver's
   name in the error. `auto` tries SDL GPU first; when its window or device does not open, it logs a warning with the
-  reason and opens OpenGL in a fresh window. The log calls SDL GPU experimental, and the default stays `opengl`.
+  reason and opens OpenGL in a fresh window. The log calls SDL GPU experimental, and the default stays `opengl`
+  (until P5: see "SDL GPU by default" below).
 - **A GPU test fails on any SDL GPU warning.** While a GPU test runs, `GpuMessages` raises `SDL_LOG_CATEGORY_GPU` to
   WARN (SDL drops its warnings by default) and the test fails on any message at WARN or above. The only exceptions are
   the two D3D12 warnings SDL 3.4.18 logs about the machine whenever a device opens in debug mode (no PIX runtime, an
@@ -213,3 +214,24 @@ chose on 2026-12-11 that only the 3D scene is scaled ("Solo el 3D, como MuMain")
   never stretched nor sharpened. If FSR's pipelines cannot be made, that is logged once and the scene is stretched with
   the linear blit, unsharpened (`AFailedFsrPipelineFallsBackToTheBlit`). OpenGL logs a scale or a sharpness and ignores
   both.
+
+## SDL GPU by default (P5, 2026-12-12)
+
+Emanuel chose on 2026-12-12 to make `auto` the default before he measured it ("hagamos 1 y luego vemos las otras
+dos"): the plan's gates (his look and `--stats` on his Linux and Windows machines, the Direct3D 12 errors at 1920 ×
+1080) became checks before this change merges, not before it is written.
+
+- **`auto` is the default.** A config without `[Video] Renderer`, and a command line without `--renderer`, draw with SDL
+  GPU, and with OpenGL when SDL GPU does not start. `opengl` and `gpu` stay as the player's explicit choices; the log
+  no longer calls SDL GPU experimental.
+- **`auto` falls back on any start failure.** Not only the window and the device: a pipeline the driver refuses or a
+  font that does not load while the backend opens its frames also logs a warning with the reason and opens OpenGL in a
+  fresh window (`OpenTheFirst`, `RendererPlanTest`).
+- **A failure inside the game never switches the renderer.** A frame that fails (its command buffer, the swapchain,
+  the replay, the submission) is logged once per reason and retried on the next frame; a reason that keeps failing is
+  logged again every 10 s with its count. When frames have failed for 5 s with no frame drawn in between and no gap
+  over 1 s (a minimized window draws nothing), the device counts as lost: the client closes with a message that names
+  `[Video] Renderer = opengl` (`GpuFrameFailures`, `GpuFrameFailuresTest`). SDL GPU has no device-lost event.
+- **OpenGL stays.** It is the fallback above and the recorded runs' reference. Whether it goes (Open decision 4, as
+  MuMain did) is decided after SDL GPU has run as the default on his machines for a while, in a plan of its own whose
+  first task keeps OpenGL's last pictures as goldens.

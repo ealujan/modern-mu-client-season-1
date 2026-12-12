@@ -47,7 +47,7 @@ RendererPlan PlanTheRenderer(Render::RendererKind asked)
     case Render::RendererKind::Auto:
         break;
     }
-    // The GPU is experimental but the better bet; OpenGL is what always worked.
+    // SDL GPU draws by default; OpenGL is the fallback for a machine where it does not start.
     return {{Render::RendererKind::Gpu, Render::RendererKind::OpenGl}};
 }
 

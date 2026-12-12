@@ -120,7 +120,7 @@ void LogWhatRuns(Render::RendererKind kind, const App::ClientConfig& config, con
 {
     if (kind == Render::RendererKind::Gpu)
     {
-        log.Info("Renderer: SDL GPU ({}), experimental", DriverOf(backend));
+        log.Info("Renderer: SDL GPU ({})", DriverOf(backend));
     }
     else
     {
