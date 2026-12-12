@@ -14,6 +14,7 @@
 #include "Render/Frame/SceneText.h"
 #include "Render/GuiDrawList.h"
 #include "Render/ITextureStore.h"
+#include "Render/Text/SizedRasterizerFactory.h"
 
 #include <glm/ext/vector_float2.hpp>
 
@@ -44,6 +45,9 @@ struct GuiServices
     // The game's fonts for a screen ([Video] FontFile), which season1's mu-text draws with. Without them it draws
     // nothing.
     Render::Frame::RasterizerFactory fonts{};
+    // The same fonts at the size a skin asks for (mu-text's mu-letter-size). Without them those texts are drawn in
+    // `fonts`' letters, with a warning.
+    Render::Text::SizedRasterizerFactory letters{};
 };
 
 enum class WindowId : std::uint32_t

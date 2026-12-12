@@ -8,6 +8,7 @@
 #include "Render/ScreenLayout.h"
 #include "Render/Text/FreeTypeRasterizer.h"
 #include "Render/Text/IGlyphRasterizer.h"
+#include "Render/Text/SizedRasterizerFactory.h"
 #include "Tables/GameData.h"
 
 #include <memory>
@@ -48,6 +49,20 @@ Render::Frame::RasterizerFactory FontFactory(const ClientConfig& config, FontFil
                -> Core::Expected<std::unique_ptr<Render::Text::IGlyphRasterizer>, std::string>
     {
         auto opened = Render::Text::FreeTypeRasterizer::Open(files.regular, files.bold, layout);
+        if (!opened.HasValue())
+        {
+            return Core::Unexpected(FontOpenError(config, opened.Error()));
+        }
+        return std::unique_ptr<Render::Text::IGlyphRasterizer>(std::move(opened).Value());
+    };
+}
+
+Render::Text::SizedRasterizerFactory SizedFontFactory(const ClientConfig& config, FontFiles files)
+{
+    return [&config, files = std::move(files)](
+               int pixelsPerEm) -> Core::Expected<std::unique_ptr<Render::Text::IGlyphRasterizer>, std::string>
+    {
+        auto opened = Render::Text::FreeTypeRasterizer::OpenAtEm(files.regular, files.bold, pixelsPerEm);
         if (!opened.HasValue())
         {
             return Core::Unexpected(FontOpenError(config, opened.Error()));

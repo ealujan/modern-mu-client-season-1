@@ -6,12 +6,16 @@
 #include "Gui/GuiContext.h"
 #include "Gui/Season1/Season1Attributes.h"
 #include "Gui/Season1/Season1Services.h"
+#include "Gui/Season1/SizedLetters.h"
 #include "Render/CanvasTransform.h"
 #include "Render/Frame/TextCacheDrawer.h"
+#include "Render/OriginalQuad.h"
 #include "Render/PackedColor.h"
 #include "Render/ReferenceScreen.h"
+#include "Render/ScreenLayout.h"
 #include "Render/SpriteBatch.h"
 #include "Render/Text/FontSet.h"
+#include "Render/Text/IGlyphRasterizer.h"
 #include "Render/Text/TextCache.h"
 #include "Render/Text/TextLayout.h"
 #include "Render/Text/TextStyle.h"
@@ -20,6 +24,11 @@
 #include <RmlUi/Core/Element.h>
 #include <RmlUi/Core/ID.h>
 #include <RmlUi/Core/Log.h>
+#include <RmlUi/Core/Property.h>
+#include <RmlUi/Core/PropertyIdSet.h>
+#include <RmlUi/Core/RenderManager.h>
+#include <RmlUi/Core/StyleSheetSpecification.h>
+#include <RmlUi/Core/Texture.h>
 #include <RmlUi/Core/Types.h>
 
 #include <algorithm>
@@ -93,6 +102,19 @@ std::optional<std::string> Windows1252Of(const Rml::Element& element, const Rml:
     return encoded;
 }
 
+// A place in reference units on an area side, exactly.
+double AreaPixel(float reference, std::int32_t areaSide, std::int32_t referenceSide)
+{
+    return static_cast<double>(reference) * static_cast<double>(areaSide) / static_cast<double>(referenceSide);
+}
+
+// mu-letter-size's em in pixels on `screen`: never below one.
+int PixelsPerEm(float letterSize, Core::PixelSize screen)
+{
+    const float scale = Render::ScreenLayout::For(screen).WindowsScale();
+    return std::max(1, static_cast<int>(std::lround(letterSize * scale)));
+}
+
 std::optional<std::uint32_t> ColumnsOf(std::string_view text)
 {
     std::uint32_t columns = 0;
@@ -132,10 +154,25 @@ void MuText::OnAttributeChange(const Rml::ElementAttributes& changed)
     }
 }
 
+void MuText::OnPropertyChange(const Rml::PropertyIdSet& changed)
+{
+    Rml::Element::OnPropertyChange(changed);
+    const Rml::PropertyId letterSize = Rml::StyleSheetSpecification::GetPropertyId(std::string(LetterSizeProperty));
+    if (changed.Contains(letterSize))
+    {
+        const Rml::Property* property = GetProperty(letterSize);
+        m_letterSize = property != nullptr ? property->Get<float>() : 0.0f;
+    }
+}
+
 void MuText::OnRender()
 {
     const GuiContext* context = GuiContextOf(*this);
     if (context == nullptr || !m_text.has_value())
+    {
+        return;
+    }
+    if (m_letterSize > 0.0f && DrawInLetters(*context))
     {
         return;
     }
@@ -175,6 +212,58 @@ void MuText::DrawPlaced(Render::Frame::TextCacheDrawer& drawer, int x, int y)
         return;
     }
     drawer.Draw(x, y, *m_text, m_style);
+}
+
+bool MuText::DrawInLetters(const GuiContext& context)
+{
+    Season1Services& season1 = context.Season1();
+    // The letters keep their pixels on a grown canvas, as the game's do (TextCacheDrawer).
+    const Render::CanvasTransform drawn = CanvasOf(*this, context).AtDrawnSize();
+    const int pixelsPerEm = PixelsPerEm(m_letterSize, drawn.screen);
+    const Render::Text::IGlyphRasterizer* letters = season1.Letters(pixelsPerEm);
+    Rml::RenderManager* render = GetRenderManager();
+    if (letters == nullptr || render == nullptr)
+    {
+        return letters != nullptr;
+    }
+    WarnIfNotAlpha(*this, season1);
+    const double x = AreaPixel(Reference(*this, Rml::PropertyId::Left), drawn.area.width, Render::ReferenceWidth);
+    const double y = AreaPixel(Reference(*this, Rml::PropertyId::Top), drawn.area.height, Render::ReferenceHeight);
+    const LetteredColumns placed = ColumnsAt(*letters, x, drawn.area);
+    if (placed.columns <= 0)
+    {
+        return true;
+    }
+    const LetteredText shown{.pixelsPerEm = pixelsPerEm,
+                             .style = m_style,
+                             .text = *m_text,
+                             .firstColumn = placed.firstColumn,
+                             .columns = placed.columns,
+                             .rows = letters->Measure(m_style.font, *m_text).height};
+    const Rml::Texture texture = m_letters.TextureOf(*render, *letters, shown);
+    m_batch.Begin(drawn.screen);
+    m_batch.SetCanvas(drawn);
+    m_batch.SetBlend(Render::BlendMode::Alpha);
+    m_batch.SetColor(m_tint);
+    m_batch.Quad(Render::OriginalQuad{.x = static_cast<float>(std::lround(placed.left)),
+                                      .y = static_cast<float>(std::lround(y)),
+                                      .width = static_cast<float>(shown.columns),
+                                      .height = static_cast<float>(shown.rows)});
+    m_geometry.Render(*this, m_batch.Vertices(), m_batch.Commands(), context.Canvas(), texture);
+    return true;
+}
+
+MuText::LetteredColumns MuText::ColumnsAt(const Render::Text::IGlyphRasterizer& letters, double x,
+                                          Core::PixelSize area) const
+{
+    if (m_box != 0)
+    {
+        const auto boxPixels = static_cast<int>(Render::PixelsFromReferenceX(m_box, area));
+        const Render::Text::CenteredInBox placed = Render::Text::CenterInBox(letters, m_style.font, *m_text, boxPixels);
+        return {.firstColumn = -placed.textColumn, .columns = placed.width, .left = x};
+    }
+    const int width = letters.Measure(m_style.font, *m_text).width;
+    return {.firstColumn = 0, .columns = width, .left = m_centered ? x - width / 2.0 : x};
 }
 
 void MuText::ReadStyle()
