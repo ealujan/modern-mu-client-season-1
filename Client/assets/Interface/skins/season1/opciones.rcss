@@ -1,0 +1,170 @@
+/*
+ * The options panel of the approved mockup (modernizacion/opciones/tamano-interfaz/mas-grande/maqueta_tamano.py), on
+ * the Hud canvas: one dp is a reference unit and one texel of the art is 5/6 of a unit, so the mockup's texel x is
+ * x * 5 / 6 dp here. The frame, the checks and the sliders are the art's own quads (mu-img); the buttons, the fields
+ * and their lists change with the mouse, so RmlUi draws them from the same art (ninepatch). Letters are the game's.
+ */
+
+@spritesheet season1-buttons
+{
+    src: Data/Interface/op1_b_all.tga;
+    button: 0px 0px 108px 30px;
+    button-inner: 6px 6px 96px 18px;
+    button-hover: 0px 30px 108px 30px;
+    button-hover-inner: 6px 36px 96px 18px;
+    button-pressed: 0px 60px 108px 30px;
+    button-pressed-inner: 6px 66px 96px 18px;
+    button-on: 0px 90px 108px 30px;
+    button-on-inner: 6px 96px 96px 18px;
+}
+
+@spritesheet season1-field
+{
+    src: Data/Interface/op2_volume1.tga;
+    field: 0px 0px 98px 13px;
+    field-inner: 4px 4px 90px 5px;
+}
+
+body {
+    width: 640dp;
+    height: 480dp;
+}
+
+mu-img, mu-text, mu-rect, div, input {
+    position: absolute;
+    display: block;
+}
+
+/* 360 × 265 texels, centered across, its top where the mockup puts it: 190 pixels at 1920 × 1080. */
+#opciones {
+    left: 170dp;
+    top: 84.4444dp;
+    width: 300dp;
+    height: 220.8333dp;
+}
+
+/* The frame: op1_stone, op1_back3 and op1_back4 tile; op2_back1 and op1_back2 keep 70 texels at each end. */
+#marco {
+    width: 300dp;
+    height: 220.8333dp;
+}
+.stone { left: 2.5dp; top: 2.5dp; width: 295dp; height: 215.8333dp; }
+.side-left, .side-right { top: 54.1667dp; width: 4.1667dp; height: 130.8333dp; }
+.side-right { left: 295.8333dp; }
+.top-left, .top-middle, .top-right { height: 54.1667dp; }
+.bottom-left, .bottom-middle, .bottom-right { top: 185dp; height: 35.8333dp; }
+.top-left, .bottom-left { width: 58.3333dp; }
+.top-middle, .bottom-middle { left: 58.3333dp; width: 183.3333dp; }
+.top-right, .bottom-right { left: 241.6667dp; width: 58.3333dp; }
+
+/* mu-text draws from its top: each text's top is its middle in the mockup less half a line, 4.75 units at 1080p. */
+#titulo { left: 150dp; top: 6.9167dp; }
+#cerrar-marca { left: 240dp; top: 4.1667dp; width: 15dp; height: 15dp; }
+.line { left: 11.6667dp; width: 276.6667dp; height: 0.8333dp; }
+.line-dark { top: 52.5dp; }
+.line-light { top: 53.3333dp; }
+
+.button {
+    decorator: ninepatch(button, button-inner, 5dp);
+}
+.button:hover {
+    decorator: ninepatch(button-hover, button-hover-inner, 5dp);
+}
+.button:active {
+    decorator: ninepatch(button-pressed, button-pressed-inner, 5dp);
+}
+.button.on {
+    decorator: ninepatch(button-on, button-on-inner, 5dp);
+}
+
+.tab { top: 30dp; width: 60dp; height: 18.3333dp; }
+.tab mu-text { left: 30dp; top: 4.8333dp; }
+#tab-pantalla { left: 25dp; }
+#tab-graficos { left: 88.3333dp; }
+#tab-sonido { left: 151.6667dp; }
+#tab-juego { left: 215dp; }
+
+#cerrar { left: 111.6667dp; top: 186.6667dp; width: 76.6667dp; height: 20dp; }
+#cerrar mu-text { left: 38.3333dp; top: 5.6667dp; }
+
+/* Rows from texel 74, every 27; labels at texel 26 and the controls ending at texel 334. */
+.row0 { top: 61.6667dp; }
+.row1 { top: 84.1667dp; }
+.row2 { top: 106.6667dp; }
+.row3 { top: 129.1667dp; }
+.row4 { top: 151.6667dp; }
+.label { left: 21.6667dp; top: 2.75dp; }
+
+.field {
+    left: 168.3333dp;
+    width: 110dp;
+    height: 14.1667dp;
+    decorator: ninepatch(field, field-inner, 3.3333dp);
+}
+.field mu-text { left: 5.8333dp; top: 2.75dp; }
+/* The gold triangle, row by row as the mockup's polygon fills its texels. */
+.arrow0 { left: 98.3333dp; top: 5dp; width: 7.5dp; height: 0.8333dp; }
+.arrow1 { left: 99.1667dp; top: 5.8333dp; width: 5.8333dp; height: 0.8333dp; }
+.arrow2 { left: 100dp; top: 6.6667dp; width: 4.1667dp; height: 1.6667dp; }
+.arrow3 { left: 100.8333dp; top: 8.3333dp; width: 2.5dp; height: 0.8333dp; }
+.arrow4 { left: 101.6667dp; top: 9.1667dp; width: 0.8333dp; height: 0.8333dp; }
+
+.list {
+    left: 168.3333dp;
+    width: 110dp;
+    decorator: ninepatch(field, field-inner, 3.3333dp);
+}
+#lista-resolucion { top: 76.6667dp; }
+#lista-modo { top: 99.1667dp; height: 45dp; }
+#lista-sincronia { top: 144.1667dp; height: 31.6667dp; }
+/* The last row's list opens upward, inside the panel. */
+#lista-fps { top: 65.8333dp; height: 85dp; }
+#lista-dragones { top: 121.6667dp; height: 45dp; }
+.choice { left: 2.5dp; width: 105dp; height: 13.3333dp; }
+.choice mu-rect { width: 105dp; height: 13.3333dp; }
+.choice mu-text { left: 3.3333dp; top: 1.9167dp; }
+.c0 { top: 2.5dp; }
+.c1 { top: 15.8333dp; }
+.c2 { top: 29.1667dp; }
+.c3 { top: 42.5dp; }
+.c4 { top: 55.8333dp; }
+.c5 { top: 69.1667dp; }
+
+/* A slider 98 texels wide starts with the fields; the interface size's is 88, for its longer value. */
+.slider { left: 168.3333dp; top: 1.6667dp; }
+.track { width: 81.6667dp; height: 10.8333dp; }
+.track-left, .track-middle, .track-right { height: 10.8333dp; }
+.track-left { width: 3.3333dp; }
+.track-middle { left: 3.3333dp; width: 66.6667dp; }
+.track-right { left: 70dp; width: 3.3333dp; }
+.fill { left: 2.5dp; top: 2.5dp; height: 5.8333dp; }
+.thumb { width: 10.8333dp; height: 10.8333dp; }
+/*
+ * RmlUi's own slider takes the mouse over the art, drawing nothing: its bar is the thumb, 13 texels, and it starts 3
+ * texels left of the track so that the bar's middle runs where the thumb's does.
+ */
+.slider input { left: -2.5dp; height: 10.8333dp; }
+.slider input sliderbar { width: 10.8333dp; }
+.wide input { width: 87.5dp; }
+.size input { width: 79.1667dp; }
+/* mu-text has no right alignment: a value is centered where its usual width ends at the right margin. */
+.value-percent { left: 265.4167dp; top: 3.3333dp; }
+.value-number { left: 270.4167dp; top: 3.3333dp; }
+.value-digit { left: 275.8333dp; top: 3.3333dp; }
+
+/* The gold mark under the size slider, 14 to 18 texels below its top. */
+.mark0 { top: 11.6667dp; width: 0.8333dp; height: 0.8333dp; }
+.mark1 { left: -0.8333dp; top: 12.5dp; width: 2.5dp; height: 1.6667dp; }
+.mark2 { left: -1.6667dp; top: 14.1667dp; width: 4.1667dp; height: 0.8333dp; }
+.mark3 { left: -2.5dp; top: 15dp; width: 5.8333dp; height: 0.8333dp; }
+.pista { left: 150dp; top: 172.75dp; }
+
+.check { left: 265dp; width: 13.3333dp; height: 13.3333dp; }
+
+.segment { width: 21.6667dp; height: 14.1667dp; }
+.segment mu-text { left: 10.8333dp; top: 2.75dp; }
+.s0 { left: 160dp; }
+.s1 { left: 184.1667dp; }
+.s2 { left: 208.3333dp; }
+.s3 { left: 232.5dp; }
+.s4 { left: 256.6667dp; }

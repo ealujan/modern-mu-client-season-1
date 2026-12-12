@@ -1,0 +1,770 @@
+#include "Gui/OptionsPanel.h"
+
+#include "Core/Expected.h"
+#include "Core/Environment.h"
+#include "Core/ILogSink.h"
+#include "Core/Log.h"
+#include "Core/PixelSize.h"
+#include "Core/Windows1252BestFit.h"
+#include "FrontEnd/OptionsWindow.h"
+#include "Gui/GuiHost.h"
+#include "Gui/GuiModel.h"
+#include "Gui/OptionsTarget.h"
+#include "Gui/SkinFiles.h"
+#include "Input/Key.h"
+#include "Platform/Resolution.h"
+#include "Platform/Sdl/GlLoader.h"
+#include "Render/CanvasTransform.h"
+#include "Render/Frame/SceneText.h"
+#include "Render/Gl/GlFramebuffer.h"
+#include "Render/Gl/GlGuiRenderer.h"
+#include "Render/Gl/TextureTable.h"
+#include "Render/GuiDrawList.h"
+#include "Render/ScreenLayout.h"
+#include "Render/Text/FontSet.h"
+#include "Render/Text/FreeTypeRasterizer.h"
+#include "Render/Text/IGlyphRasterizer.h"
+#include "Render/Text/TextBox.h"
+#include "Ui/BarDragons.h"
+#include "support/FakeClock.h"
+#include "support/FakeTextureStore.h"
+#include "support/GlTestContext.h"
+#include "support/GoldenDir.h"
+#include "support/RecordingSink.h"
+#include "support/ScopedInterfaceScale.h"
+
+#include <SDL3/SDL_pixels.h>
+#include <SDL3/SDL_surface.h>
+#include <glm/common.hpp>
+#include <glm/ext/vector_float2.hpp>
+
+#include <gtest/gtest.h>
+
+#include <algorithm>
+#include <array>
+#include <cstddef>
+#include <cstdint>
+#include <filesystem>
+#include <format>
+#include <fstream>
+#include <ios>
+#include <iterator>
+#include <limits>
+#include <memory>
+#include <optional>
+#include <ostream>
+#include <regex>
+#include <span>
+#include <sstream>
+#include <string>
+#include <string_view>
+#include <utility>
+#include <vector>
+
+namespace Client::GameGui
+{
+namespace
+{
+constexpr Core::PixelSize FullHd{1920, 1080};
+constexpr std::array<Platform::Resolution, 3> Sizes{{{1280, 720}, {1600, 900}, {1920, 1080}}};
+constexpr int FullHdSize = 2;
+constexpr std::string_view OptionsWindow = "opciones";
+constexpr int NormalLetter = 6;
+
+// The panel's art is in texels of 5/6 of a reference unit, on the Hud canvas: at 1920 × 1080 and 100 % a reference
+// unit is 2 pixels, so a texel is 5/3, and the panel's top left is (170, 190 / 2.25) units into the canvas, which
+// starts at (320, 120).
+constexpr float TexelPixels = 5.0f / 3.0f;
+constexpr glm::vec2 PanelTopLeft{660.0f, 120.0f + 2.0f * (190.0f / 2.25f)};
+constexpr float PanelWidth = 600.0f;
+constexpr float PanelHeight = 442.0f;
+// The art is placed to the fraction of a pixel, and the panel's height is 441 2/3 pixels.
+constexpr float PixelTolerance = 0.5f;
+
+// Where things are in the mockup (maqueta_tamano.py), in texels from the panel's top left.
+constexpr glm::vec2 ResolutionField{268.0f, 82.5f};
+constexpr float FirstChoiceY = 103.0f;
+constexpr float ChoiceHeight = 16.0f;
+constexpr glm::vec2 SoundsCheck{326.0f, 109.0f};
+constexpr glm::vec2 SonidoTab{218.0f, 47.0f};
+constexpr glm::vec2 CerrarButton{180.0f, 236.0f};
+constexpr glm::vec2 CloseMark{297.0f, 14.0f};
+constexpr glm::vec2 EmptyStone{40.0f, 230.0f};
+// The volume's slider: its track from x 205 for 92 texels, the thumb centered 3.5 texels after the fill's end.
+constexpr float VolumeFillLeft = 205.0f;
+constexpr float VolumeTrack = 92.0f;
+constexpr float VolumeY = 82.5f;
+constexpr float ThumbHalf = 0.5f;
+
+OptionsView FullHdView()
+{
+    OptionsView view;
+    view.resolution = FullHdSize;
+    return view;
+}
+
+OptionsView TabView(OptionsTab tab)
+{
+    OptionsView view = FullHdView();
+    view.tab = static_cast<int>(tab);
+    return view;
+}
+
+std::filesystem::path InterfaceRoot()
+{
+    return Tests::RepoDataDir().parent_path() / "Interface";
+}
+
+glm::vec2 PixelOf(glm::vec2 texel)
+{
+    return PanelTopLeft + texel * TexelPixels;
+}
+
+std::string Windows1252(std::string_view utf8)
+{
+    return Core::EncodeWindows1252Xp(utf8).value_or(std::string(utf8));
+}
+
+// Normal letters 6 columns wide and the cell as tall as the layout's font. Writes down each text it rasterizes, which
+// the host's cache asks for once, the first time a document draws it: the texts drawn, in the document's order.
+class RecordingFont final : public Render::Text::IGlyphRasterizer
+{
+public:
+    RecordingFont(const Render::ScreenLayout& layout, std::vector<std::string>& texts)
+        : m_layout(layout), m_texts(texts)
+    {
+    }
+
+    [[nodiscard]] Render::Text::TextExtent Measure(Render::Text::FontKind font, std::string_view text) const override
+    {
+        return {static_cast<int>(text.size()) * NormalLetter, Render::Text::FontHeightFor(font, m_layout)};
+    }
+
+    void DrawInk(Render::Text::FontKind /*font*/, std::string_view text, int /*firstColumn*/,
+                 Render::Text::InkMask /*ink*/) const override
+    {
+        m_texts.emplace_back(text);
+    }
+
+private:
+    Render::ScreenLayout m_layout;
+    std::vector<std::string>& m_texts;
+};
+
+Render::Frame::RasterizerFactory RecordingFonts(std::vector<std::string>& texts)
+{
+    return [&texts](const Render::ScreenLayout& layout)
+               -> Core::Expected<std::unique_ptr<Render::Text::IGlyphRasterizer>, std::string>
+    { return std::unique_ptr<Render::Text::IGlyphRasterizer>(std::make_unique<RecordingFont>(layout, texts)); };
+}
+
+// Counts what reaches the game.
+class CountingTarget final : public OptionsTarget
+{
+public:
+    void ApplyOption(const FrontEnd::OptionsEvent& /*event*/) override
+    {
+        ++calls;
+    }
+    void SetBarDragons(Ui::BarDragons /*dragons*/) override
+    {
+        ++calls;
+    }
+    void SetSounds(bool /*on*/) override
+    {
+        ++calls;
+    }
+    void SetMusic(bool /*on*/) override
+    {
+        ++calls;
+    }
+    void SetVSync(bool /*on*/) override
+    {
+        ++calls;
+    }
+    void SetFpsLimit(int /*fps*/) override
+    {
+        ++calls;
+    }
+    void SetRenderScale(int /*percent*/) override
+    {
+        ++calls;
+    }
+    void SetSharpness(int /*percent*/) override
+    {
+        ++calls;
+    }
+
+    int calls = 0;
+};
+
+template <typename T> T FieldOf(const Gui::GuiModel& model, std::string_view field)
+{
+    const auto binding = std::ranges::find(model.Bindings(), field, &Gui::GuiBinding::field);
+    if (binding == model.Bindings().end())
+    {
+        ADD_FAILURE() << field << " is not bound";
+        return T{};
+    }
+    return *std::get<T*>(binding->pointer);
+}
+
+struct Bounds
+{
+    glm::vec2 min{std::numeric_limits<float>::max()};
+    glm::vec2 max{std::numeric_limits<float>::lowest()};
+};
+
+Bounds DrawnBounds(const Render::GuiDrawList& list)
+{
+    Bounds bounds;
+    for (const Render::GuiDrawCommand& command : list.Commands())
+    {
+        for (const Render::GuiVertex& vertex : list.Vertices(command.mesh))
+        {
+            bounds.min = glm::min(bounds.min, vertex.position + command.translation);
+            bounds.max = glm::max(bounds.max, vertex.position + command.translation);
+        }
+    }
+    return bounds;
+}
+
+bool IsProblem(Core::LogLevel level)
+{
+    return level == Core::LogLevel::Warning || level == Core::LogLevel::Error;
+}
+
+// The season1 options panel at 1920 × 1080 and 100 %, opened with its model and drawn on the Hud canvas.
+class Season1Options : public ::testing::Test
+{
+protected:
+    void Open(const OptionsView& view)
+    {
+        auto host = Gui::GuiHost::Create(Gui::GuiServices{.textures = m_store,
+                                                          .clock = m_clock,
+                                                          .log = m_log,
+                                                          .dataRoot = Tests::RepoDataDir(),
+                                                          .skins = m_skins,
+                                                          .fonts = RecordingFonts(m_texts)},
+                                         FullHd);
+        ASSERT_TRUE(host.HasValue()) << host.Error();
+        m_host = std::move(host).Value();
+        m_panel.emplace(m_model, view, Sizes, m_target, m_log);
+        const auto window = m_host->Open(OptionsWindow, m_model);
+        ASSERT_TRUE(window.HasValue()) << window.Error();
+        m_window = window.Value();
+        Draw();
+    }
+
+    void Draw()
+    {
+        m_list.ClearCommands();
+        m_host->Update();
+        m_host->Render(m_window, Render::ScreenLayout::For(FullHd).Transform(Render::Canvas::Hud), m_list);
+    }
+
+    // A left click at a texel of the panel, then the panel's step.
+    OptionsOutcome Click(glm::vec2 texel)
+    {
+        static_cast<void>(m_host->MouseMove(PixelOf(texel)));
+        static_cast<void>(m_host->MouseButton(Input::MouseButton::Left, true));
+        static_cast<void>(m_host->MouseButton(Input::MouseButton::Left, false));
+        return m_panel->Step();
+    }
+
+    [[nodiscard]] bool Drew(std::string_view utf8) const
+    {
+        return std::ranges::find(m_texts, Windows1252(utf8)) != m_texts.end();
+    }
+
+    Tests::RecordingSink m_sink;
+    Core::Log m_log{m_sink, Core::LogLevel::Debug};
+    Tests::FakeClock m_clock;
+    Tests::FakeTextureStore m_store;
+    Gui::FolderSkinFiles m_skins{InterfaceRoot()};
+    std::vector<std::string> m_texts;
+    Render::GuiDrawList m_list;
+    CountingTarget m_target;
+    Gui::GuiModel m_model{std::string(OptionsModelName)};
+    std::optional<OptionsPanel> m_panel;
+    // Last, so it goes first: it holds the model and its fields.
+    std::unique_ptr<Gui::GuiHost> m_host;
+    Gui::WindowId m_window{};
+};
+
+TEST_F(Season1Options, ThePanelIs600By442At1080p)
+{
+    ASSERT_NO_FATAL_FAILURE(Open(FullHdView()));
+
+    const Bounds bounds = DrawnBounds(m_list);
+    EXPECT_NEAR(bounds.min.x, PanelTopLeft.x, PixelTolerance);
+    EXPECT_NEAR(bounds.min.y, PanelTopLeft.y, PixelTolerance);
+    EXPECT_NEAR(bounds.max.x - bounds.min.x, PanelWidth, PixelTolerance);
+    EXPECT_NEAR(bounds.max.y - bounds.min.y, PanelHeight, PixelTolerance);
+}
+
+// A tab and the labels of its rows, top to bottom, as the mockup writes them.
+struct TabRows
+{
+    std::string_view name;
+    OptionsTab tab;
+    std::vector<std::string_view> labels;
+};
+
+void PrintTo(const TabRows& rows, std::ostream* out)
+{
+    *out << rows.name;
+}
+
+const std::vector<TabRows>& EveryTab()
+{
+    static const std::vector<TabRows> tabs{
+        {"Pantalla",
+         OptionsTab::Pantalla,
+         {"Resolución", "Modo de pantalla", "Tamaño de la interfaz", "Sincronía vertical", "Límite de FPS"}},
+        {"Graficos", OptionsTab::Graficos, {"Escala del 3D", "Nitidez", "Brillo de ítems (+Cor)"}},
+        {"Sonido", OptionsTab::Sonido, {"Volumen", "Efectos de sonido", "Música", "Aviso de mensaje privado"}},
+        {"Juego", OptionsTab::Juego, {"Ataque automático", "Barra de ayuda", "Dragones de la barra"}},
+    };
+    return tabs;
+}
+
+class Season1OptionsTabs : public Season1Options, public ::testing::WithParamInterface<TabRows>
+{
+};
+
+TEST_P(Season1OptionsTabs, EachTabShowsItsRows)
+{
+    ASSERT_NO_FATAL_FAILURE(Open(TabView(GetParam().tab)));
+
+    std::vector<std::string> rowLabels;
+    for (const TabRows& tab : EveryTab())
+    {
+        std::ranges::transform(tab.labels, std::back_inserter(rowLabels), Windows1252);
+    }
+    std::vector<std::string> drawn;
+    std::ranges::copy_if(m_texts, std::back_inserter(drawn), [&](const std::string& text)
+                         { return std::ranges::find(rowLabels, text) != rowLabels.end(); });
+    std::vector<std::string> expected;
+    std::ranges::transform(GetParam().labels, std::back_inserter(expected), Windows1252);
+    EXPECT_EQ(drawn, expected);
+}
+
+INSTANTIATE_TEST_SUITE_P(Season1Options, Season1OptionsTabs, ::testing::ValuesIn(EveryTab()),
+                         [](const ::testing::TestParamInfo<TabRows>& tab) { return std::string(tab.param.name); });
+
+// The interface size and whether the hint under the size slider shows at 1920 × 1080, whose top is 115 %.
+struct HintCase
+{
+    int interfaceSize = 100;
+    bool shown = false;
+};
+
+void PrintTo(const HintCase& hint, std::ostream* out)
+{
+    *out << hint.interfaceSize;
+}
+
+class Season1OptionsHint : public Season1Options, public ::testing::WithParamInterface<HintCase>
+{
+};
+
+TEST_P(Season1OptionsHint, TheHintShowsOnlyPastTheTop)
+{
+    OptionsView view = FullHdView();
+    view.interfaceSize = GetParam().interfaceSize;
+    view.interfaceSizeTop = InterfaceSizeTop(FullHd.width, FullHd.height);
+    ASSERT_NO_FATAL_FAILURE(Open(view));
+
+    EXPECT_EQ(Drew("En 1920 x 1080 la interfaz no crece más allá de 115 %."), GetParam().shown);
+}
+
+INSTANTIATE_TEST_SUITE_P(Season1Options, Season1OptionsHint,
+                         ::testing::Values(HintCase{.interfaceSize = 150, .shown = true},
+                                           HintCase{.interfaceSize = 100, .shown = false}),
+                         [](const ::testing::TestParamInfo<HintCase>& hint)
+                         { return std::format("At{}", hint.param.interfaceSize); });
+
+TEST_F(Season1Options, OpeningThePanelChangesNothing)
+{
+    ASSERT_NO_FATAL_FAILURE(Open(FullHdView()));
+    Draw();
+
+    const OptionsOutcome outcome = m_panel->Step();
+
+    EXPECT_TRUE(outcome.saved.empty());
+    EXPECT_FALSE(outcome.restartNeeded);
+    EXPECT_EQ(m_target.calls, 0);
+}
+
+TEST_F(Season1Options, ATabClickShowsThatTab)
+{
+    ASSERT_NO_FATAL_FAILURE(Open(FullHdView()));
+
+    (void)Click(SonidoTab);
+
+    EXPECT_EQ(FieldOf<int>(m_model, "tab"), static_cast<int>(OptionsTab::Sonido));
+}
+
+TEST_F(Season1Options, AClickOnAFieldOpensItsList)
+{
+    ASSERT_NO_FATAL_FAILURE(Open(FullHdView()));
+
+    (void)Click(ResolutionField);
+
+    EXPECT_EQ(FieldOf<std::string>(m_model, "dropdown"), "resolution");
+}
+
+TEST_F(Season1Options, AClickOnAChoiceSetsItsField)
+{
+    OptionsView view = FullHdView();
+    view.dropdown = "resolution";
+    ASSERT_NO_FATAL_FAILURE(Open(view));
+
+    (void)Click({ResolutionField.x, FirstChoiceY});
+
+    EXPECT_EQ(FieldOf<int>(m_model, "resolution"), 0);
+    EXPECT_EQ(FieldOf<std::string>(m_model, "dropdown"), "");
+}
+
+TEST_F(Season1Options, AClickOnTheFrameClosesTheOpenList)
+{
+    OptionsView view = FullHdView();
+    view.dropdown = "resolution";
+    ASSERT_NO_FATAL_FAILURE(Open(view));
+
+    (void)Click(EmptyStone);
+
+    EXPECT_EQ(FieldOf<std::string>(m_model, "dropdown"), "");
+}
+
+TEST_F(Season1Options, AClickOnASlidersTrackMovesItThere)
+{
+    ASSERT_NO_FATAL_FAILURE(Open(TabView(OptionsTab::Sonido)));
+    constexpr int Volume = 2;
+    const float fill = VolumeTrack * static_cast<float>(Volume) / static_cast<float>(FrontEnd::VolumeMax);
+
+    (void)Click({VolumeFillLeft + fill + ThumbHalf, VolumeY});
+
+    EXPECT_EQ(FieldOf<int>(m_model, "volume"), Volume);
+}
+
+TEST_F(Season1Options, AClickOnACheckTogglesIt)
+{
+    ASSERT_NO_FATAL_FAILURE(Open(TabView(OptionsTab::Sonido)));
+
+    (void)Click(SoundsCheck);
+
+    EXPECT_FALSE(FieldOf<bool>(m_model, "sounds"));
+}
+
+TEST_F(Season1Options, CerrarClosesThePanel)
+{
+    ASSERT_NO_FATAL_FAILURE(Open(FullHdView()));
+
+    EXPECT_TRUE(Click(CerrarButton).closed);
+}
+
+TEST_F(Season1Options, TheCloseMarkClosesThePanel)
+{
+    ASSERT_NO_FATAL_FAILURE(Open(FullHdView()));
+
+    EXPECT_TRUE(Click(CloseMark).closed);
+}
+
+// The actions a document calls in its data-event attributes, and the statements that are not a call.
+struct DocumentEvents
+{
+    std::vector<std::string> actions;
+    std::vector<std::string> notCalls;
+};
+
+DocumentEvents EventsOf(const std::string& rml)
+{
+    static const std::regex Event(R"(data-event-[a-z]+="([^"]*)\")");
+    static const std::regex Call(R"(^\s*([A-Za-z_]\w*)\s*\()");
+    DocumentEvents events;
+    for (auto match = std::sregex_iterator(rml.begin(), rml.end(), Event); match != std::sregex_iterator(); ++match)
+    {
+        std::istringstream statements((*match)[1].str());
+        for (std::string statement; std::getline(statements, statement, ';');)
+        {
+            std::smatch call;
+            if (std::regex_search(statement, call, Call))
+                events.actions.push_back(call[1].str());
+            else
+                events.notCalls.push_back(statement);
+        }
+    }
+    return events;
+}
+
+std::string FileText(const std::filesystem::path& file)
+{
+    std::ifstream stream(file, std::ios::binary);
+    return {std::istreambuf_iterator<char>(stream), std::istreambuf_iterator<char>()};
+}
+
+// A window's model as its documents bind it. A window with a document adds its row to ModelFor.
+struct WindowModel
+{
+    explicit WindowModel(std::string name) : model(std::move(name)) {}
+
+    Gui::GuiModel model;
+    std::optional<OptionsPanel> options;
+};
+
+std::unique_ptr<WindowModel> ModelFor(std::string_view window, OptionsTarget& target, Core::Log& log)
+{
+    if (window == OptionsWindow)
+    {
+        auto opened = std::make_unique<WindowModel>(std::string(OptionsModelName));
+        opened->options.emplace(opened->model, FullHdView(), Sizes, target, log);
+        return opened;
+    }
+    return nullptr;
+}
+
+// What opening the document of `window` in `skin` with its model logged and did: no RmlUi warning, its own document.
+void ExpectLoadsWithItsModel(std::string_view skin, std::string_view window, const std::filesystem::path& rml)
+{
+    Tests::RecordingSink sink;
+    Core::Log log{sink, Core::LogLevel::Debug};
+    CountingTarget target;
+    const std::unique_ptr<WindowModel> model = ModelFor(window, target, log);
+    ASSERT_NE(model, nullptr) << rml << ": no model for the window " << window;
+    const DocumentEvents events = EventsOf(FileText(rml));
+    const std::vector<std::string> actions = model->model.Actions();
+    for (const std::string& action : events.actions)
+    {
+        EXPECT_NE(std::ranges::find(actions, action), actions.end())
+            << rml << " calls " << action << ", which its model does not have";
+    }
+    EXPECT_TRUE(events.notCalls.empty()) << rml << " writes a field: " << events.notCalls.front();
+    Tests::FakeClock clock;
+    Tests::FakeTextureStore store;
+    Render::GuiDrawList list;
+    const Gui::FolderSkinFiles skins{InterfaceRoot()};
+    std::vector<std::string> texts;
+    auto host = Gui::GuiHost::Create(Gui::GuiServices{.textures = store,
+                                                      .clock = clock,
+                                                      .log = log,
+                                                      .dataRoot = Tests::RepoDataDir(),
+                                                      .skins = skins,
+                                                      .skin = std::string(skin),
+                                                      .fonts = RecordingFonts(texts)},
+                                     FullHd);
+    ASSERT_TRUE(host.HasValue()) << host.Error();
+    const auto opened = host.Value()->Open(window, model->model);
+    ASSERT_TRUE(opened.HasValue()) << rml << ": " << opened.Error();
+    host.Value()->Update();
+    host.Value()->Render(opened.Value(), Render::ScreenLayout::For(FullHd).Transform(Render::Canvas::Hud), list);
+    EXPECT_FALSE(host.Value()->OpenFiles().front().fellBack) << rml;
+    for (std::size_t line = 0; line < sink.lines.size(); ++line)
+    {
+        EXPECT_FALSE(IsProblem(sink.levels[line])) << rml << ": " << sink.lines[line];
+    }
+}
+
+TEST(Season1OptionsSkins, EverySeason1DocumentLoadsWithItsModel)
+{
+    const std::filesystem::path skins = InterfaceRoot() / "skins";
+    int documents = 0;
+    for (const std::filesystem::directory_entry& skin : std::filesystem::directory_iterator(skins))
+    {
+        for (const std::filesystem::directory_entry& file : std::filesystem::directory_iterator(skin.path()))
+        {
+            if (file.path().extension() != ".rml")
+                continue;
+            ++documents;
+            const std::string name = skin.path().filename().string();
+            ExpectLoadsWithItsModel(name, file.path().stem().string(), file.path());
+        }
+    }
+    EXPECT_GE(documents, 1);
+}
+
+// WritesThePictures leaves its PNG files in the folder this names, made when missing; without it the test is skipped.
+// The others are optional: a folder with the game's captures to draw the panel over (juego-75.png, juego-100.png,
+// juego-150.png, 1920 × 1080), and the font file (the captures' [Video] FontFile).
+constexpr const char* PicturesVariable = "MU_GUI_PICTURES";
+constexpr const char* CapturesVariable = "MU_GUI_PICTURES_CAPTURES";
+constexpr const char* FontVariable = "MU_GUI_PICTURES_FONT";
+constexpr std::string_view DefaultFont = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf";
+// The mockup sheets' page, under the panel where there is no capture.
+constexpr std::array<std::uint8_t, 4> Page{17, 18, 20, 255};
+constexpr std::size_t Channels = 4;
+constexpr int Opaque = 255;
+
+struct Picture
+{
+    std::string name;
+    int percent = 100;
+    OptionsView view;
+};
+
+std::vector<Picture> Pictures(int fullHdSize)
+{
+    OptionsView pantalla;
+    pantalla.resolution = fullHdSize;
+    pantalla.displayMode = 1;
+    pantalla.interfaceSizeTop = InterfaceSizeTop(FullHd.width, FullHd.height);
+    std::vector<Picture> pictures;
+    for (const int percent : {75, 100, 150})
+    {
+        OptionsView view = pantalla;
+        view.interfaceSize = percent;
+        pictures.push_back({std::format("opciones-pantalla-{}", percent), percent, view});
+    }
+    OptionsView list = pantalla;
+    list.dropdown = "resolution";
+    pictures.push_back({"opciones-lista-100", 100, list});
+    OptionsView graficos = pantalla;
+    graficos.tab = static_cast<int>(OptionsTab::Graficos);
+    graficos.renderScale = 75;
+    graficos.sharpness = 50;
+    pictures.push_back({"opciones-graficos-100", 100, graficos});
+    OptionsView sonido = pantalla;
+    sonido.tab = static_cast<int>(OptionsTab::Sonido);
+    sonido.volume = 7;
+    pictures.push_back({"opciones-sonido-100", 100, sonido});
+    OptionsView juego = pantalla;
+    juego.tab = static_cast<int>(OptionsTab::Juego);
+    pictures.push_back({"opciones-juego-100", 100, juego});
+    return pictures;
+}
+
+Render::Frame::RasterizerFactory FontFile(std::filesystem::path font)
+{
+    return [font = std::move(font)](const Render::ScreenLayout& layout)
+               -> Core::Expected<std::unique_ptr<Render::Text::IGlyphRasterizer>, std::string>
+    {
+        auto opened = Render::Text::FreeTypeRasterizer::Open(font, std::nullopt, layout);
+        if (!opened.HasValue())
+            return Core::Unexpected(opened.Error());
+        return std::unique_ptr<Render::Text::IGlyphRasterizer>(std::move(opened).Value());
+    };
+}
+
+// The capture at `percent` as RGBA rows from the top, or the page if there is none.
+std::vector<std::uint8_t> Capture(int percent)
+{
+    const auto pixels = static_cast<std::size_t>(FullHd.width) * static_cast<std::size_t>(FullHd.height);
+    std::vector<std::uint8_t> picture(pixels * Channels);
+    for (std::size_t pixel = 0; pixel < pixels; ++pixel)
+        std::ranges::copy(Page, picture.begin() + static_cast<std::ptrdiff_t>(pixel * Channels));
+    const std::optional<std::string> folder = Core::ReadEnvironmentVariable(CapturesVariable);
+    if (!folder)
+        return picture;
+    const std::string file = (std::filesystem::path(*folder) / std::format("juego-{}.png", percent)).string();
+    SDL_Surface* loaded = SDL_LoadPNG(file.c_str());
+    SDL_Surface* rgba = loaded != nullptr ? SDL_ConvertSurface(loaded, SDL_PIXELFORMAT_RGBA32) : nullptr;
+    SDL_DestroySurface(loaded);
+    if (rgba == nullptr || rgba->w != FullHd.width || rgba->h != FullHd.height)
+    {
+        ADD_FAILURE() << file << " is not a " << FullHd.width << " x " << FullHd.height << " PNG";
+        SDL_DestroySurface(rgba);
+        return picture;
+    }
+    const auto row = static_cast<std::size_t>(FullHd.width) * Channels;
+    const auto* bytes = static_cast<const std::uint8_t*>(rgba->pixels);
+    for (std::size_t y = 0; y < static_cast<std::size_t>(FullHd.height); ++y)
+        std::copy_n(bytes + y * static_cast<std::size_t>(rgba->pitch), row,
+                    picture.begin() + static_cast<std::ptrdiff_t>(y * row));
+    SDL_DestroySurface(rgba);
+    return picture;
+}
+
+// The panel's premultiplied pixels, rows from the bottom as GL reads them, over `picture`'s rows from the top.
+void DrawOver(const std::vector<Render::Gl::Rgba8>& panel, std::vector<std::uint8_t>& picture)
+{
+    const auto width = static_cast<std::size_t>(FullHd.width);
+    const auto height = static_cast<std::size_t>(FullHd.height);
+    for (std::size_t y = 0; y < height; ++y)
+    {
+        for (std::size_t x = 0; x < width; ++x)
+        {
+            const Render::Gl::Rgba8 over = panel[(height - 1 - y) * width + x];
+            const std::array<std::uint8_t, 3> color{over.red, over.green, over.blue};
+            std::uint8_t* under = picture.data() + (y * width + x) * Channels;
+            for (std::size_t channel = 0; channel < color.size(); ++channel)
+                under[channel] =
+                    static_cast<std::uint8_t>(color[channel] + under[channel] * (Opaque - over.alpha) / Opaque);
+        }
+    }
+}
+
+void WritePng(const std::filesystem::path& file, std::vector<std::uint8_t>& picture)
+{
+    SDL_Surface* surface = SDL_CreateSurfaceFrom(FullHd.width, FullHd.height, SDL_PIXELFORMAT_RGBA32, picture.data(),
+                                                 FullHd.width * static_cast<int>(Channels));
+    ASSERT_NE(surface, nullptr);
+    EXPECT_TRUE(SDL_SavePNG(surface, file.string().c_str())) << file;
+    SDL_DestroySurface(surface);
+}
+
+// The panel of `picture` drawn by OpenGL's GUI renderer offscreen, as the game would on the Hud canvas.
+std::vector<Render::Gl::Rgba8> DrawPanel(const Platform::Sdl::GlFunctions& gl, const Picture& picture,
+                                         std::span<const Platform::Resolution> sizes, const std::filesystem::path& font)
+{
+    const Tests::ScopedInterfaceScale scale(picture.percent);
+    auto framebuffer = Render::Gl::GlFramebuffer::Create(gl, FullHd.width, FullHd.height);
+    auto renderer = Render::Gl::GlGuiRenderer::Create(gl);
+    EXPECT_TRUE(framebuffer.HasValue() && renderer.HasValue());
+    if (!framebuffer.HasValue() || !renderer.HasValue())
+        return {};
+    Tests::RecordingSink sink;
+    Core::Log log{sink, Core::LogLevel::Warning};
+    Tests::FakeClock clock;
+    Render::Gl::TextureTable textures(gl);
+    const Gui::FolderSkinFiles skins{InterfaceRoot()};
+    Render::GuiDrawList list;
+    CountingTarget target;
+    Gui::GuiModel model{std::string(OptionsModelName)};
+    OptionsPanel panel(model, picture.view, sizes, target, log);
+    auto host = Gui::GuiHost::Create(Gui::GuiServices{.textures = textures,
+                                                      .clock = clock,
+                                                      .log = log,
+                                                      .dataRoot = Tests::RepoDataDir(),
+                                                      .skins = skins,
+                                                      .fonts = FontFile(font)},
+                                     FullHd);
+    EXPECT_TRUE(host.HasValue()) << (host.HasValue() ? "" : host.Error());
+    if (!host.HasValue())
+        return {};
+    const auto window = host.Value()->Open(OptionsWindow, model);
+    EXPECT_TRUE(window.HasValue()) << (window.HasValue() ? "" : window.Error());
+    if (!window.HasValue())
+        return {};
+    host.Value()->Update();
+    host.Value()->Render(window.Value(), Render::ScreenLayout::For(FullHd).Transform(Render::Canvas::Hud), list);
+    renderer.Value().Draw(list, textures, FullHd);
+    EXPECT_TRUE(sink.lines.empty()) << picture.name << ": " << sink.lines.front();
+    return framebuffer.Value().ReadPixels();
+}
+
+TEST(Season1OptionsPictures, WritesThePictures)
+{
+    const std::optional<std::string> folder = Core::ReadEnvironmentVariable(PicturesVariable);
+    if (!folder)
+        GTEST_SKIP() << PicturesVariable << " names no folder";
+    const std::filesystem::path font = Core::ReadEnvironmentVariable(FontVariable).value_or(std::string(DefaultFont));
+    if (!std::filesystem::exists(font))
+        GTEST_SKIP() << font << " is missing: " << FontVariable << " names the font";
+    std::filesystem::create_directories(*folder);
+    auto context = Tests::GlTestContext::Create();
+    ASSERT_TRUE(context.HasValue()) << context.Error();
+    const std::vector<Platform::Resolution> sizes = Platform::ValidResolutions({});
+    const auto fullHd = std::ranges::find(sizes, Platform::Resolution{FullHd.width, FullHd.height});
+    ASSERT_NE(fullHd, sizes.end());
+    for (const Picture& picture : Pictures(static_cast<int>(fullHd - sizes.begin())))
+    {
+        const std::vector<Render::Gl::Rgba8> panel = DrawPanel(context.Value()->Gl(), picture, sizes, font);
+        ASSERT_FALSE(panel.empty()) << picture.name;
+        std::vector<std::uint8_t> drawn = Capture(picture.percent);
+        DrawOver(panel, drawn);
+        WritePng(std::filesystem::path(*folder) / (picture.name + ".png"), drawn);
+    }
+}
+} // namespace
+} // namespace Client::GameGui
