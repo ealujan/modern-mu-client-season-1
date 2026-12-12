@@ -76,11 +76,11 @@ public:
     }
     bool TakesSoundsNow(bool /*on*/) const override
     {
-        return audioLive;
+        return soundsLive;
     }
     bool TakesMusicNow(bool /*on*/) const override
     {
-        return audioLive;
+        return musicLive;
     }
     bool SetScreen(Platform::Resolution size, int displayMode) override
     {
@@ -95,8 +95,11 @@ public:
     void Save(const OptionsView& /*view*/, std::span<const SettingChange> /*changes*/) override {}
 
     std::vector<std::string> calls;
-    // What SetSounds and SetMusic answer, and the queries.
+    // What SetSounds and SetMusic answer.
     bool audioLive = true;
+    // What TakesSoundsNow and TakesMusicNow answer, each from its own state.
+    bool soundsLive = true;
+    bool musicLive = true;
     // What SetScreen and SetInterfaceSize answer.
     bool screenLive = true;
 };
@@ -247,18 +250,48 @@ TEST_F(WorldOptionsTest, WithoutSettingsTheGamesSoundsAndMusicWaitForTheNextStar
 // What the panel asks before Aceptar: what SetSounds and SetMusic would answer.
 TEST_F(WorldOptionsTest, TheGamesSoundsTakeNowWhatTheSettingsTake)
 {
-    m_settings.audioLive = false;
+    m_settings.soundsLive = false;
     const WorldOptionsTarget target(*m_world, m_chat, &m_settings);
 
     EXPECT_FALSE(target.TakesSoundsNow(true));
 }
 
+TEST_F(WorldOptionsTest, TheGamesSoundsTakeNowWhatTheSettingsTakeWhenTheyCan)
+{
+    const WorldOptionsTarget target(*m_world, m_chat, &m_settings);
+
+    EXPECT_TRUE(target.TakesSoundsNow(true));
+}
+
+TEST_F(WorldOptionsTest, TheGamesSoundsTakeNowReadTheirOwnState)
+{
+    m_settings.musicLive = false;
+    const WorldOptionsTarget target(*m_world, m_chat, &m_settings);
+
+    EXPECT_TRUE(target.TakesSoundsNow(true));
+}
+
 TEST_F(WorldOptionsTest, TheGamesMusicTakesNowWhatTheSettingsTake)
 {
-    m_settings.audioLive = false;
+    m_settings.musicLive = false;
     const WorldOptionsTarget target(*m_world, m_chat, &m_settings);
 
     EXPECT_FALSE(target.TakesMusicNow(true));
+}
+
+TEST_F(WorldOptionsTest, TheGamesMusicTakesNowWhatTheSettingsTakeWhenTheyCan)
+{
+    const WorldOptionsTarget target(*m_world, m_chat, &m_settings);
+
+    EXPECT_TRUE(target.TakesMusicNow(true));
+}
+
+TEST_F(WorldOptionsTest, TheGamesMusicTakesNowReadTheirOwnState)
+{
+    m_settings.soundsLive = false;
+    const WorldOptionsTarget target(*m_world, m_chat, &m_settings);
+
+    EXPECT_TRUE(target.TakesMusicNow(true));
 }
 
 TEST_F(WorldOptionsTest, WithoutSettingsTheGamesSoundsAndMusicTakeNothingNow)
@@ -386,18 +419,48 @@ TEST_F(LocalOptionsTest, WithoutSettingsTheSoundsAndMusicWaitForTheNextStart)
 
 TEST_F(LocalOptionsTest, TheSoundsTakeNowWhatTheSettingsTake)
 {
-    m_settings.audioLive = false;
+    m_settings.soundsLive = false;
     const LocalOptionsTarget target(m_options, m_dragons, &m_settings);
 
     EXPECT_FALSE(target.TakesSoundsNow(true));
 }
 
+TEST_F(LocalOptionsTest, TheSoundsTakeNowWhatTheSettingsTakeWhenTheyCan)
+{
+    const LocalOptionsTarget target(m_options, m_dragons, &m_settings);
+
+    EXPECT_TRUE(target.TakesSoundsNow(true));
+}
+
+TEST_F(LocalOptionsTest, TheSoundsTakeNowReadTheirOwnState)
+{
+    m_settings.musicLive = false;
+    const LocalOptionsTarget target(m_options, m_dragons, &m_settings);
+
+    EXPECT_TRUE(target.TakesSoundsNow(true));
+}
+
 TEST_F(LocalOptionsTest, TheMusicTakesNowWhatTheSettingsTake)
 {
-    m_settings.audioLive = false;
+    m_settings.musicLive = false;
     const LocalOptionsTarget target(m_options, m_dragons, &m_settings);
 
     EXPECT_FALSE(target.TakesMusicNow(true));
+}
+
+TEST_F(LocalOptionsTest, TheMusicTakesNowWhatTheSettingsTakeWhenTheyCan)
+{
+    const LocalOptionsTarget target(m_options, m_dragons, &m_settings);
+
+    EXPECT_TRUE(target.TakesMusicNow(true));
+}
+
+TEST_F(LocalOptionsTest, TheMusicTakesNowReadTheirOwnState)
+{
+    m_settings.soundsLive = false;
+    const LocalOptionsTarget target(m_options, m_dragons, &m_settings);
+
+    EXPECT_TRUE(target.TakesMusicNow(true));
 }
 
 TEST_F(LocalOptionsTest, WithoutSettingsTheSoundsAndMusicTakeNothingNow)

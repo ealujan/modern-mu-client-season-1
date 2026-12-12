@@ -123,13 +123,14 @@ public:
         calls.push_back(std::format("SetMusic({})", on));
         return audioLive;
     }
-    bool TakesSoundsNow(bool /*on*/) const override
+    // Turning off is always taken now, as the real targets answer.
+    bool TakesSoundsNow(bool on) const override
     {
-        return audioLive;
+        return !on || soundsLive;
     }
-    bool TakesMusicNow(bool /*on*/) const override
+    bool TakesMusicNow(bool on) const override
     {
-        return audioLive;
+        return !on || musicLive;
     }
     bool SetScreen(Platform::Resolution size, int displayMode) override
     {
@@ -144,8 +145,11 @@ public:
 
     OptionsSettings settings;
     std::vector<std::string> calls;
-    // What SetSounds and SetMusic answer, and the queries: false when the audio started without them.
+    // What SetSounds and SetMusic answer: false when the audio started without them.
     bool audioLive = true;
+    // What the queries answer for turning them on, each from its own state.
+    bool soundsLive = true;
+    bool musicLive = true;
     // What SetScreen and SetInterfaceSize answer: false when they wait for the next start.
     bool screenLive = true;
 };
@@ -757,7 +761,8 @@ class AudioStartedOff : public ::testing::Test
 protected:
     void SetUp() override
     {
-        m_target.audioLive = false;
+        m_target.soundsLive = false;
+        m_target.musicLive = false;
         m_panel.emplace(m_model, AudioOffView(), AudioOffView(), Sizes, FullHdScreen, m_target, m_log);
     }
 
@@ -818,11 +823,50 @@ TEST_F(AudioStartedOff, CancelClearsTheRestartOfSoundsTurnedOn)
 
 TEST_F(AudioStartedOff, SoundsAnAudioCanStartNowShowNoRestart)
 {
-    m_target.audioLive = true;
+    m_target.soundsLive = true;
 
     Set("sounds", true);
 
     EXPECT_FALSE(RestartShown(m_model));
+}
+
+TEST_F(AudioStartedOff, SoundsTurnedOnStillShowTheRestartWhenOnlyTheMusicCanStart)
+{
+    m_target.musicLive = true;
+
+    Set("sounds", true);
+
+    EXPECT_TRUE(RestartShown(m_model));
+}
+
+TEST_F(AudioStartedOff, MusicTurnedOnStillShowsTheRestartWhenOnlyTheSoundsCanStart)
+{
+    m_target.soundsLive = true;
+
+    Set("music", true);
+
+    EXPECT_TRUE(RestartShown(m_model));
+}
+
+TEST_F(AudioStartedOff, MusicAnAudioCanStartNowShowNoRestart)
+{
+    m_target.musicLive = true;
+
+    Set("music", true);
+
+    EXPECT_FALSE(RestartShown(m_model));
+}
+
+// Turning off is always taken now, even over an audio that started without them.
+TEST_F(AudioStartedOff, SoundsTurnedOffShowNoRestart)
+{
+    Gui::GuiModel model{std::string(OptionsModelName)};
+    OptionsPanel panel{model, SoundsOnView(), SoundsOnView(), Sizes, FullHdScreen, m_target, m_log};
+    model.Queue(Gui::GuiAction{.name = "set", .arguments = {std::string("sounds"), false}});
+
+    static_cast<void>(panel.Step());
+
+    EXPECT_FALSE(RestartShown(model));
 }
 
 TEST_F(AudioStartedOff, AnotherSettingShowsNoRestart)
@@ -850,7 +894,18 @@ TEST_F(AudioStartedOff, APanelBuiltAgainShowsTheRestartOfItsSoundsTurnedOn)
     EXPECT_TRUE(RestartShown(model));
 }
 
-// It works the line out from its rows, not from what the one before showed: set back, they clear it.
+// It works the line out from its rows, not from what the one before showed: rows equal to the start show none.
+TEST_F(AudioStartedOff, APanelBuiltAgainWithRowsAtTheStartShowsNoRestart)
+{
+    Gui::GuiModel model{std::string(OptionsModelName)};
+    OptionsView shown = AudioOffView();
+    shown.restartNeeded = true;
+    const OptionsPanel panel{model, AudioOffView(), shown, Sizes, FullHdScreen, m_target, m_log};
+
+    EXPECT_FALSE(RestartShown(model));
+}
+
+// Set back, they clear the line.
 TEST_F(AudioStartedOff, APanelBuiltAgainClearsTheRestartOfSoundsSetBack)
 {
     Gui::GuiModel model{std::string(OptionsModelName)};

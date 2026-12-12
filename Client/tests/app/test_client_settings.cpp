@@ -409,16 +409,20 @@ public:
     }
     bool TakesEffectsNow(bool /*on*/) const override
     {
-        return live;
+        return effectsLive;
     }
     bool TakesMusicNow(bool /*on*/) const override
     {
-        return live;
+        return musicLive;
     }
 
     std::vector<bool> effects;
     std::vector<bool> music;
+    // What SetEffectsOn and SetMusicOn answer.
     bool live = true;
+    // What the queries answer, each from its own state.
+    bool effectsLive = true;
+    bool musicLive = true;
 };
 
 TEST_F(ClientSettingsTest, TheSoundsReachTheAudio)
@@ -482,20 +486,58 @@ TEST_F(ClientSettingsTest, TheSoundsTakeNowWhatTheAudioTakes)
 {
     ClientSettings settings = Make(StartConfig());
     RecordingAudio audio;
-    audio.live = false;
+    audio.effectsLive = false;
     settings.DriveAudio(&audio);
 
     EXPECT_FALSE(settings.TakesSoundsNow(true));
+}
+
+TEST_F(ClientSettingsTest, TheSoundsTakeNowWhenTheAudioEffectsAreRunning)
+{
+    ClientSettings settings = Make(StartConfig());
+    RecordingAudio audio;
+    settings.DriveAudio(&audio);
+
+    EXPECT_TRUE(settings.TakesSoundsNow(true));
+}
+
+TEST_F(ClientSettingsTest, TheSoundsReadTheEffectsAndNotTheMusic)
+{
+    ClientSettings settings = Make(StartConfig());
+    RecordingAudio audio;
+    audio.musicLive = false;
+    settings.DriveAudio(&audio);
+
+    EXPECT_TRUE(settings.TakesSoundsNow(true));
 }
 
 TEST_F(ClientSettingsTest, TheMusicTakesNowWhatTheAudioTakes)
 {
     ClientSettings settings = Make(StartConfig());
     RecordingAudio audio;
-    audio.live = false;
+    audio.musicLive = false;
     settings.DriveAudio(&audio);
 
     EXPECT_FALSE(settings.TakesMusicNow(true));
+}
+
+TEST_F(ClientSettingsTest, TheMusicTakesNowWhenTheAudioMusicIsRunning)
+{
+    ClientSettings settings = Make(StartConfig());
+    RecordingAudio audio;
+    settings.DriveAudio(&audio);
+
+    EXPECT_TRUE(settings.TakesMusicNow(true));
+}
+
+TEST_F(ClientSettingsTest, TheMusicReadsTheMusicAndNotTheEffects)
+{
+    ClientSettings settings = Make(StartConfig());
+    RecordingAudio audio;
+    audio.effectsLive = false;
+    settings.DriveAudio(&audio);
+
+    EXPECT_TRUE(settings.TakesMusicNow(true));
 }
 
 TEST_F(ClientSettingsTest, WithoutAudioSoundsAndMusicTurnedOnCannotStartNow)

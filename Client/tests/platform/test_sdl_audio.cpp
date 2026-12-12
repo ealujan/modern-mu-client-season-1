@@ -322,6 +322,12 @@ protected:
         return IsAudible(output);
     }
 
+    [[nodiscard]] auto StartedWith(bool effects, bool music) const
+    {
+        EXPECT_TRUE(SDL_SetHint(SDL_HINT_AUDIO_DISK_OUTPUT_FILE, (m_root / "started-with.raw").string().c_str()));
+        return Client::Audio::Sdl::SdlAudio::Create(m_root, m_catalog, effects, music);
+    }
+
     HintRestorer m_restoreHints;
     const RecordingCatalog m_catalog{{7, "fake/beep.wav", 1, false}};
     const std::filesystem::path m_root = UniqueTemporaryRoot("muret-sdl-audio-switches-");
@@ -422,6 +428,40 @@ TEST_F(SdlAudioSwitches, MusicThatStartedOnCanStartNow)
 {
     static_cast<void>(Heard("music-take-now.raw",
                             [](const Client::Audio::Sdl::SdlAudio& audio) { EXPECT_TRUE(audio.TakesMusicNow(true)); }));
+}
+
+// Each query reads its own state: with only one of them started, the other still cannot start (the disk driver
+// stands in for a device).
+TEST_F(SdlAudioSwitches, MusicThatStartedOffCannotStartNowWithEffectsOn)
+{
+    const auto audio = StartedWith(true, false);
+    ASSERT_TRUE(audio.HasValue());
+
+    EXPECT_FALSE(audio.Value()->TakesMusicNow(true));
+}
+
+TEST_F(SdlAudioSwitches, EffectsThatStartedOnCanStartNowWithMusicOff)
+{
+    const auto audio = StartedWith(true, false);
+    ASSERT_TRUE(audio.HasValue());
+
+    EXPECT_TRUE(audio.Value()->TakesEffectsNow(true));
+}
+
+TEST_F(SdlAudioSwitches, EffectsThatStartedOffCannotStartNowWithMusicOn)
+{
+    const auto audio = StartedWith(false, true);
+    ASSERT_TRUE(audio.HasValue());
+
+    EXPECT_FALSE(audio.Value()->TakesEffectsNow(true));
+}
+
+TEST_F(SdlAudioSwitches, MusicThatStartedOnCanStartNowWithEffectsOff)
+{
+    const auto audio = StartedWith(false, true);
+    ASSERT_TRUE(audio.HasValue());
+
+    EXPECT_TRUE(audio.Value()->TakesMusicNow(true));
 }
 
 // Without them no sound was loaded and no music track made: turned on, they wait for the next start.

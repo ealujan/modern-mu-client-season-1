@@ -1,8 +1,9 @@
 /*
  * The options panel of the approved mockup (modernizacion/opciones/tamano-interfaz/mas-grande/maqueta_tamano.py, and
- * aceptar/maqueta_aceptar.py for Aceptar and Cancelar), on the Hud canvas: one dp is a reference unit and one texel of the art is 5/6 of a unit, so the mockup's texel x is
- * x * 5 / 6 dp here. The frame, the checks and the sliders are the art's own quads (mu-img); the buttons, the fields
- * and their lists change with the mouse, so RmlUi draws them from the same art (ninepatch).
+ * aceptar/maqueta_aceptar.py for Aceptar and Cancelar), on the Hud canvas: one dp is a reference unit and one texel
+ * of the art is 5/6 of a unit, so the mockup's texel x is x * 5 / 6 dp here. The frame, the checks and the sliders
+ * are the art's own quads (mu-img); the buttons, the fields and their lists change with the mouse, so RmlUi draws them
+ * from the same art (ninepatch).
  *
  * Letters are the game's font ([Video] FontFile) at the mockup's sizes. mu-letter-size is an em in units of the
  * windows' scale, which the mockup's letters follow: its f is 5/9 of that scale, so its em of 17 f is 17 × 5/9 units,
