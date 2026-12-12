@@ -3,10 +3,10 @@
 #include "Core/Expected.h"
 #include "Core/ILogSink.h"
 #include "Core/Log.h"
-#include "Gui/EmbeddedSkins.h"
 #include "Gui/GuiHost.h"
 #include "Gui/GuiModel.h"
 #include "Input/Key.h"
+#include "Main/EmbeddedSkins.h"
 #include "Render/CanvasTransform.h"
 #include "Render/GuiDrawList.h"
 #include "Render/ReferenceScreen.h"
@@ -102,10 +102,10 @@ TEST_F(FolderSkinFilesTest, TheStampChangesWithTheFile)
 TEST(EmbeddedSkinFilesTest, EmbeddedFilesReadLikeTheFolder)
 {
     const FolderSkinFiles folder{std::filesystem::path(MU_CLIENT_GUI_DATA_DIR)};
-    const EmbeddedSkinFiles embedded{EmbeddedSkins()};
+    const EmbeddedSkinFiles embedded{Main::EmbeddedSkins()};
     std::vector<std::string> paths;
 
-    for (const EmbeddedFile& file : EmbeddedSkins())
+    for (const EmbeddedFile& file : Main::EmbeddedSkins())
     {
         paths.emplace_back(file.path);
         const std::optional<std::string> bytes = embedded.Read(file.path);
@@ -122,7 +122,7 @@ TEST(EmbeddedSkinFilesTest, EmbeddedFilesReadLikeTheFolder)
 
 TEST(EmbeddedSkinFilesTest, AFileTheTableLacksReadsNothing)
 {
-    const EmbeddedSkinFiles embedded{EmbeddedSkins()};
+    const EmbeddedSkinFiles embedded{Main::EmbeddedSkins()};
 
     EXPECT_FALSE(embedded.Read("skins/season1/missing.rml").has_value());
     EXPECT_FALSE(embedded.Stamp("skins/season1/missing.rml").has_value());

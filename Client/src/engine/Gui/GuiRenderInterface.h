@@ -34,6 +34,8 @@ public:
     void Leave();
     // The sources of the textures `window` loaded, forgotten here: the host gives them back to RmlUi on Close.
     [[nodiscard]] std::vector<std::string> TakeSources(WindowId window);
+    // The sources of the textures `window` loaded, still its own.
+    [[nodiscard]] std::vector<std::string> SourcesOf(WindowId window) const;
 
     Rml::CompiledGeometryHandle CompileGeometry(Rml::Span<const Rml::Vertex> vertices,
                                                 Rml::Span<const int> indices) override;

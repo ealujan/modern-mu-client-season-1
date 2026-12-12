@@ -19,8 +19,10 @@
 #include <cstdint>
 #include <filesystem>
 #include <memory>
+#include <optional>
 #include <string>
 #include <string_view>
+#include <vector>
 
 // RmlUi's host (ADR 0036): one RmlUi context per open window, each drawn into a Render::GuiDrawList at its window's
 // point of the frame, on the canvas it is given. Documents are written in dp, one dp a reference unit of that canvas.
@@ -45,6 +47,16 @@ struct GuiServices
 
 enum class WindowId : std::uint32_t
 {
+};
+
+// What an open window read, for the skin tools (GuiDevTools): the skin files its document read, with a skin's document
+// that did not load and gave way to season1's, and the "Data/..." art it loaded (art two windows share goes with the
+// one that loaded it).
+struct GuiWindowFiles
+{
+    WindowId window{};
+    std::vector<std::string> skinFiles;
+    std::vector<std::string> art;
 };
 
 class ENGINE_API GuiHost
@@ -85,6 +97,22 @@ public:
     [[nodiscard]] bool Wheel(float delta);
     // Shift, Ctrl and Alt come from `input`; they also go with the mouse's next events.
     [[nodiscard]] bool Key(Input::Key key, bool down, const Input::InputState& input);
+
+    // For the skin tools. Each open window's files, the last drawn first.
+    [[nodiscard]] std::vector<GuiWindowFiles> OpenFiles() const;
+    // The window's style sheets read again; its elements and their state (checked, scrolled, focused) stay. An unknown
+    // window does nothing.
+    void ReloadStyle(WindowId window);
+    // The window's document read again, with its model, on its canvas and under its id; an Open's goes through its
+    // skin's and season1's as Open does. If none loads, the window stays as it was and that is the error.
+    [[nodiscard]] Core::Expected<void, std::string> Reopen(WindowId window);
+    // A number that changes when the art's file in the Data folder does; none if it is not a "Data/..." file there.
+    [[nodiscard]] std::optional<std::int64_t> ArtStamp(std::string_view source) const;
+    // The art read again from its file the next time a window draws it.
+    void ReloadArt(std::string_view source);
+    // RmlUi's debugger (each element, its style, its box and its events) on the last drawn window, or hidden: whether
+    // it shows now. It needs an open window; it goes when its window closes.
+    bool ToggleDebugger();
 
 private:
     struct State;

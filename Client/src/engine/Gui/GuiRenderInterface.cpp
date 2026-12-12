@@ -81,6 +81,19 @@ std::vector<std::string> GuiRenderInterface::TakeSources(WindowId window)
     return sources;
 }
 
+std::vector<std::string> GuiRenderInterface::SourcesOf(WindowId window) const
+{
+    std::vector<std::string> sources;
+    for (const auto& [source, owner] : m_sources)
+    {
+        if (owner == window)
+        {
+            sources.push_back(source);
+        }
+    }
+    return sources;
+}
+
 Rml::CompiledGeometryHandle GuiRenderInterface::CompileGeometry(Rml::Span<const Rml::Vertex> vertices,
                                                                 Rml::Span<const int> indices)
 {

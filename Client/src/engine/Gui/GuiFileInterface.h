@@ -8,7 +8,9 @@
 
 #include <cstddef>
 #include <map>
+#include <optional>
 #include <string>
+#include <vector>
 
 // RmlUi reads documents, style sheets and fonts through the skin files: a folder or the executable's own data.
 namespace Client::Gui
@@ -26,6 +28,12 @@ public:
     std::size_t Length(Rml::FileHandle file) override;
     bool LoadFile(const Rml::String& path, Rml::String& data) override;
 
+    // From here on the paths RmlUi asks for, read or not, are kept: the host calls it before a window loads, and they
+    // are the files that window reads.
+    void KeepOpened();
+    // The ones kept since KeepOpened, each once and in order, which stops keeping them.
+    [[nodiscard]] std::vector<std::string> TakeOpened();
+
 private:
     struct OpenFile
     {
@@ -34,10 +42,13 @@ private:
     };
 
     [[nodiscard]] OpenFile* Find(Rml::FileHandle file);
+    void Remember(const std::string& path);
 
     const ISkinFiles& m_skins;
     // Handles count up from 1 (0 is RmlUi's failure) and are never reused.
     std::map<Rml::FileHandle, OpenFile> m_open;
     Rml::FileHandle m_next = 1;
+    // The paths asked for since KeepOpened; none while they are not kept.
+    std::optional<std::vector<std::string>> m_opened;
 };
 } // namespace Client::Gui

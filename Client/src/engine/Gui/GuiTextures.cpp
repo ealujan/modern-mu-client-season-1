@@ -4,6 +4,7 @@
 #include "Core/Expected.h"
 #include "Core/Log.h"
 #include "Core/PixelSize.h"
+#include "Data/DataPath.h"
 #include "Data/Textures/Sampling.h"
 #include "Data/Textures/Texture.h"
 #include "Data/Textures/TextureSet.h"
@@ -158,6 +159,33 @@ void GuiTextures::Release(Render::TextureSlot slot)
     }
     m_used[index] = false;
     m_store.Release(slot);
+}
+
+std::optional<std::int64_t> GuiTextures::Stamp(std::string_view source) const
+{
+    if (!IsDataSource(source))
+    {
+        return std::nullopt;
+    }
+    const std::string_view path = source.substr(DataPrefix.size());
+    const std::optional<Data::Textures::TextureLoader> loader = Data::Textures::TextureLoaderOf(path);
+    if (!loader.has_value())
+    {
+        return std::nullopt;
+    }
+    std::error_code error;
+    const std::optional<std::filesystem::path> file =
+        Data::ResolveDataPath(m_dataRoot, Data::Textures::TextureFileName(path, *loader), error);
+    if (!file.has_value())
+    {
+        return std::nullopt;
+    }
+    const std::filesystem::file_time_type written = std::filesystem::last_write_time(*file, error);
+    if (error)
+    {
+        return std::nullopt;
+    }
+    return written.time_since_epoch().count();
 }
 
 std::optional<GuiTexture> GuiTextures::TextSlot(std::string_view source)

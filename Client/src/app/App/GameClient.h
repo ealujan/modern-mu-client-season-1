@@ -75,6 +75,12 @@ namespace Client::Scenes
 class StageProfile;
 } // namespace Client::Scenes
 
+namespace Client::Gui
+{
+class GuiDevTools;
+class GuiHost;
+} // namespace Client::Gui
+
 // The composition root: the pieces of the game, built and destroyed in WinMain's order. main.cpp gives it SDL, GL and
 // Winsock; the behavior golden gives it doubles.
 namespace Client::App
@@ -96,6 +102,10 @@ struct GameClientDevices
     Platform::IClipboard* clipboard = nullptr;
     // --stats: the time of each stage of the scenes. nullptr: not timed.
     Scenes::StageProfile* stageProfile = nullptr;
+    // The interface's host, which the scenes open their windows in. nullptr: no interface.
+    Gui::GuiHost* gui = nullptr;
+    // The skin tools of a development build (MU_SKIN_FOLDER): F12, Ctrl+R and the reload on save. nullptr: none.
+    Gui::GuiDevTools* guiTools = nullptr;
 };
 
 // Only with a host. The socket and the obfuscation outlive the client.
@@ -197,6 +207,13 @@ private:
     [[nodiscard]] bool Destroyed() const;
     void FollowTheDestroy();
     void BeforeSceneFrame(Core::Duration now) override;
+    // The interface's host on the window's size, if it changed.
+    void FollowTheWindowSize();
+    // Once a frame, before the scene draws: the host's size, its update and, in a development build, the skin files.
+    void StepTheInterface();
+    // A development build's skin keys, before the scene's: F12 shows or hides RmlUi's debugger and Ctrl+R reads every
+    // open window again.
+    void StepTheSkinKeys();
     void AfterSceneFrame(Core::Duration now) override;
     void BeforeSceneStep() override;
     [[nodiscard]] Core::Expected<void, std::string> AfterSceneStep() override;
@@ -232,5 +249,7 @@ private:
     Scenes::WinMainLoopState m_winMainLoop;
     Scenes::Screenshots m_screenshots;
     Scenes::SceneManager m_manager;
+    // The size the interface's host was last given.
+    Core::PixelSize m_guiScreen{};
 };
 } // namespace Client::App

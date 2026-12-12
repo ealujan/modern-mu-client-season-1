@@ -312,6 +312,22 @@ TEST_F(GuiHostTest, ClosingAWindowReleasesItsMeshes)
     }
 }
 
+TEST_F(GuiHostTest, EachWindowListsTheFilesItReadAndItsArtTheLastDrawnFirst)
+{
+    const WindowId plain = OpenAndDraw("plain.rml");
+    const WindowId art = OpenAndDraw("art.rml");
+
+    const std::vector<GuiWindowFiles> files = m_host->OpenFiles();
+
+    ASSERT_EQ(files.size(), 2u);
+    EXPECT_EQ(files[0].window, art);
+    EXPECT_EQ(files[0].skinFiles, std::vector<std::string>{"art.rml"});
+    EXPECT_EQ(files[0].art, std::vector<std::string>{"Data/Interface/op1_stone.jpg"});
+    EXPECT_EQ(files[1].window, plain);
+    EXPECT_EQ(files[1].skinFiles, std::vector<std::string>{"plain.rml"});
+    EXPECT_TRUE(files[1].art.empty());
+}
+
 TEST_F(GuiHostTest, ASecondHostIsRefused)
 {
     const auto second = GuiHost::Create(

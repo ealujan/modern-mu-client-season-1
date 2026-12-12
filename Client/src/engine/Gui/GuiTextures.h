@@ -61,6 +61,9 @@ public:
     [[nodiscard]] std::optional<GuiTexture> Generate(std::span<const std::uint8_t> rgba, Core::PixelSize size);
     // A slot this did not hand out does nothing.
     void Release(Render::TextureSlot slot);
+    // A number that changes when the file Load reads for `source` does (its last write, in the file clock's own ticks);
+    // none for a source that is not a file of the Data folder.
+    [[nodiscard]] std::optional<std::int64_t> Stamp(std::string_view source) const;
 
 private:
     [[nodiscard]] std::optional<GuiTexture> TextSlot(std::string_view source);

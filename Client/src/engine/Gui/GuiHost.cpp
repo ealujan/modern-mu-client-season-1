@@ -30,6 +30,7 @@
 #include <RmlUi/Core/Input.h>
 #include <RmlUi/Core/Types.h>
 #include <RmlUi/Core/Variant.h>
+#include <RmlUi/Debugger/Debugger.h>
 
 #include <glm/ext/vector_float2.hpp>
 #include <glm/ext/vector_int2.hpp>
@@ -41,6 +42,7 @@
 #include <limits>
 #include <map>
 #include <memory>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <type_traits>
@@ -63,6 +65,7 @@ struct Window
 {
     WindowId id{};
     GuiContext* context = nullptr;
+    Rml::ElementDocument* document = nullptr;
     Render::CanvasTransform canvas;
     // Higher on top: the last frame's drawing order, or the opening order before a window is drawn.
     std::uint64_t order = 0;
@@ -74,6 +77,8 @@ struct Window
     Rml::DataModelHandle handle;
     // The window's copies of the model's list fields, which its data model binds in their place (BindModel).
     std::unique_ptr<ListCopies> lists = std::make_unique<ListCopies>();
+    // The skin files its document read (GuiHost::OpenFiles).
+    std::vector<std::string> files;
 };
 
 // Whether an RmlUi warning or error while a document loads makes the load fail.
@@ -225,10 +230,21 @@ struct GuiHost::State
     {
     }
 
-    // A new window on top with the document at `path`, bound to `model` first if there is one; an error, and nothing
-    // left open, if the document does not load.
-    [[nodiscard]] Core::Expected<WindowId, std::string> Load(std::string name, std::string path, GuiModel* model,
-                                                             WarningsAre warnings);
+    // Window `id`, on top, with the document at `path`, bound to `model` first if there is one; an error, and no
+    // context left, if the document does not load. The textures it loaded are the id's either way.
+    [[nodiscard]] Core::Expected<Window, std::string> Load(WindowId id, std::string name, std::string path,
+                                                           GuiModel* model, WarningsAre warnings);
+    // Window `id` with the document of `name` in the skin, or season1's if that one does not load (logged).
+    [[nodiscard]] Core::Expected<Window, std::string> LoadSkinned(WindowId id, std::string_view name, GuiModel& model);
+    // The window loaded, with the files read since KeepOpened, among the open ones; if it did not load, its textures
+    // are given back and that is the error.
+    [[nodiscard]] Core::Expected<WindowId, std::string> Add(WindowId id, Core::Expected<Window, std::string> loaded);
+    // `fresh` where `old` was, on its canvas and at its place in the order; the debugger goes with it.
+    void Replace(Window& old, Window fresh);
+    // RmlUi's debugger loaded in `window`'s context, which it then debugs, shown or not: false, with the reason in the
+    // log, if it does not start.
+    [[nodiscard]] bool StartDebugger(const Window& window, bool shown);
+    void StopDebugger();
     [[nodiscard]] Window* Find(WindowId id);
     // On top first.
     [[nodiscard]] std::vector<Window*> InputOrder();
@@ -250,7 +266,11 @@ struct GuiHost::State
     Core::PixelSize screen;
     std::vector<Window> windows;
     std::uint32_t nextId = 1;
+    // Each load's context has its own name: a window reopened has a new one.
+    std::uint32_t nextContext = 1;
     std::uint64_t nextOrder = 1;
+    // The context RmlUi's debugger is loaded in, if it is.
+    Rml::Context* debuggerIn = nullptr;
     // Shift, Ctrl and Alt at the last Key, as RmlUi's flags.
     int modifiers = 0;
     // Per button: its press was taken by a window, so its release is too (and a press the game got stays the game's).
@@ -316,11 +336,10 @@ void GuiHost::State::DirtyChangedFields()
     }
 }
 
-Core::Expected<WindowId, std::string> GuiHost::State::Load(std::string name, std::string path, GuiModel* model,
-                                                           WarningsAre warnings)
+Core::Expected<Window, std::string> GuiHost::State::Load(WindowId id, std::string name, std::string path,
+                                                         GuiModel* model, WarningsAre warnings)
 {
-    const WindowId id{nextId++};
-    const std::string contextName = std::format("window-{}", static_cast<std::uint32_t>(id));
+    const std::string contextName = std::format("window-{}", nextContext++);
     const Render::CanvasTransform canvas = Render::ScreenLayout::For(screen).Transform(Render::Canvas::Stretch);
     // The host's instancer made it (GuiContextInstancer).
     auto* context = static_cast<GuiContext*>(Rml::CreateContext(contextName, DimensionsOf(canvas)));
@@ -332,6 +351,10 @@ Core::Expected<WindowId, std::string> GuiHost::State::Load(std::string name, std
     context->SetDensityIndependentPixelRatio(UnitOf(canvas));
     auto lists = std::make_unique<ListCopies>();
     const Rml::DataModelHandle handle = model == nullptr ? Rml::DataModelHandle() : BindModel(*context, *model, *lists);
+    // The document reads its style sheets and templates again, so its files are all it reads, also those another
+    // window read first (OpenFiles).
+    Rml::Factory::ClearStyleSheetCache();
+    Rml::Factory::ClearTemplateCache();
     system.KeepProblems();
     render.Enter(id);
     Rml::ElementDocument* document = context->LoadDocument(path);
@@ -340,7 +363,6 @@ Core::Expected<WindowId, std::string> GuiHost::State::Load(std::string name, std
     if (document == nullptr || (warnings == WarningsAre::Errors && !problems.empty()))
     {
         Rml::RemoveContext(contextName);
-        ForgetTextures(id);
         return Core::Unexpected(
             std::format("{}: {}", path, problems.empty() ? "the document did not load" : problems.front()));
     }
@@ -348,16 +370,92 @@ Core::Expected<WindowId, std::string> GuiHost::State::Load(std::string name, std
     render.Enter(id);
     document->Show();
     render.Leave();
-    windows.push_back(Window{.id = id,
-                             .context = context,
-                             .canvas = canvas,
-                             .order = nextOrder++,
-                             .name = std::move(name),
-                             .path = std::move(path),
-                             .model = model,
-                             .handle = handle,
-                             .lists = std::move(lists)});
+    return Window{.id = id,
+                  .context = context,
+                  .document = document,
+                  .canvas = canvas,
+                  .order = nextOrder++,
+                  .name = std::move(name),
+                  .path = std::move(path),
+                  .model = model,
+                  .handle = handle,
+                  .lists = std::move(lists),
+                  .files = {}};
+}
+
+Core::Expected<Window, std::string> GuiHost::State::LoadSkinned(WindowId id, std::string_view name, GuiModel& model)
+{
+    const std::string path = DocumentPath(skins, skin, name);
+    auto loaded = Load(id, std::string(name), path, &model, WarningsAre::Errors);
+    const std::string fallback = DocumentPath(skins, Season1Skin, name);
+    if (loaded.HasValue() || path == fallback)
+    {
+        return loaded;
+    }
+    log.Warning("{} opens instead of {}", fallback, loaded.Error());
+    return Load(id, std::string(name), fallback, &model, WarningsAre::Errors);
+}
+
+Core::Expected<WindowId, std::string> GuiHost::State::Add(WindowId id, Core::Expected<Window, std::string> loaded)
+{
+    std::vector<std::string> opened = files.TakeOpened();
+    if (!loaded.HasValue())
+    {
+        ForgetTextures(id);
+        return Core::Unexpected(std::move(loaded).Error());
+    }
+    loaded.Value().files = std::move(opened);
+    windows.push_back(std::move(loaded).Value());
     return id;
+}
+
+void GuiHost::State::Replace(Window& old, Window fresh)
+{
+    const bool debugged = old.context == debuggerIn;
+    const bool shown = debugged && Rml::Debugger::IsVisible();
+    if (debugged)
+    {
+        StopDebugger();
+    }
+    // A copy: the context's own name dies with it.
+    const std::string name = old.context->GetName();
+    Rml::RemoveContext(name);
+    fresh.order = old.order;
+    render.Enter(fresh.id);
+    Place(fresh, old.canvas);
+    render.Leave();
+    old = std::move(fresh);
+    if (debugged)
+    {
+        static_cast<void>(StartDebugger(old, shown));
+    }
+}
+
+bool GuiHost::State::StartDebugger(const Window& window, bool shown)
+{
+    render.Enter(window.id);
+    const bool started = Rml::Debugger::Initialise(window.context);
+    if (started)
+    {
+        Rml::Debugger::SetVisible(shown);
+    }
+    render.Leave();
+    if (!started)
+    {
+        log.Error("RmlUi's debugger did not start in {}", window.path);
+        return false;
+    }
+    debuggerIn = window.context;
+    return true;
+}
+
+void GuiHost::State::StopDebugger()
+{
+    if (debuggerIn != nullptr)
+    {
+        Rml::Debugger::Shutdown();
+        debuggerIn = nullptr;
+    }
 }
 
 Core::Expected<std::unique_ptr<GuiHost>, std::string> GuiHost::Create(GuiServices services, Core::PixelSize screen)
@@ -392,20 +490,16 @@ GuiHost::~GuiHost()
 
 Core::Expected<WindowId, std::string> GuiHost::Open(std::string_view window, GuiModel& model)
 {
-    const std::string path = DocumentPath(m_state->skins, m_state->skin, window);
-    auto opened = m_state->Load(std::string(window), path, &model, WarningsAre::Errors);
-    const std::string season1 = DocumentPath(m_state->skins, Season1Skin, window);
-    if (opened.HasValue() || path == season1)
-    {
-        return opened;
-    }
-    m_state->log.Warning("{} opens instead of {}", season1, opened.Error());
-    return m_state->Load(std::string(window), season1, &model, WarningsAre::Errors);
+    const WindowId id{m_state->nextId++};
+    m_state->files.KeepOpened();
+    return m_state->Add(id, m_state->LoadSkinned(id, window, model));
 }
 
 Core::Expected<WindowId, std::string> GuiHost::OpenDocument(std::string_view path)
 {
-    return m_state->Load(std::string(), std::string(path), nullptr, WarningsAre::Logged);
+    const WindowId id{m_state->nextId++};
+    m_state->files.KeepOpened();
+    return m_state->Add(id, m_state->Load(id, std::string(), std::string(path), nullptr, WarningsAre::Logged));
 }
 
 void GuiHost::Close(WindowId window)
@@ -414,6 +508,10 @@ void GuiHost::Close(WindowId window)
     if (open == nullptr)
     {
         return;
+    }
+    if (open->context == m_state->debuggerIn)
+    {
+        m_state->StopDebugger();
     }
     // A copy: the context's own name dies with it.
     const std::string name = open->context->GetName();
@@ -550,5 +648,84 @@ bool GuiHost::Key(Input::Key key, bool down, const Input::InputState& input)
         }
     }
     return false;
+}
+
+std::vector<GuiWindowFiles> GuiHost::OpenFiles() const
+{
+    std::vector<GuiWindowFiles> open;
+    for (const Window* window : m_state->InputOrder())
+    {
+        std::vector<std::string> art = m_state->render.SourcesOf(window->id);
+        std::erase_if(art, [](const std::string& source) { return !IsDataSource(source); });
+        open.push_back(GuiWindowFiles{.window = window->id, .skinFiles = window->files, .art = std::move(art)});
+    }
+    return open;
+}
+
+void GuiHost::ReloadStyle(WindowId window)
+{
+    const Window* open = m_state->Find(window);
+    if (open == nullptr)
+    {
+        return;
+    }
+    m_state->render.Enter(window);
+    open->document->ReloadStyleSheet();
+    m_state->render.Leave();
+}
+
+Core::Expected<void, std::string> GuiHost::Reopen(WindowId window)
+{
+    Window* open = m_state->Find(window);
+    if (open == nullptr)
+    {
+        return Core::Unexpected(std::format("no window {} is open", static_cast<std::uint32_t>(window)));
+    }
+    m_state->files.KeepOpened();
+    auto loaded = open->model == nullptr
+                      ? m_state->Load(window, std::string(), open->path, nullptr, WarningsAre::Logged)
+                      : m_state->LoadSkinned(window, open->name, *open->model);
+    std::vector<std::string> opened = m_state->files.TakeOpened();
+    if (!loaded.HasValue())
+    {
+        // With its files as they were: the save that mends the document opens it again.
+        return Core::Unexpected(std::move(loaded).Error());
+    }
+    loaded.Value().files = std::move(opened);
+    m_state->Replace(*open, std::move(loaded).Value());
+    return {};
+}
+
+std::optional<std::int64_t> GuiHost::ArtStamp(std::string_view source) const
+{
+    return m_state->textures.Stamp(source);
+}
+
+void GuiHost::ReloadArt(std::string_view source)
+{
+    Rml::ReleaseTexture(std::string(source), &m_state->render);
+}
+
+bool GuiHost::ToggleDebugger()
+{
+    State& state = *m_state;
+    if (state.debuggerIn != nullptr && Rml::Debugger::IsVisible())
+    {
+        Rml::Debugger::SetVisible(false);
+        return false;
+    }
+    const std::vector<Window*> order = state.InputOrder();
+    if (order.empty())
+    {
+        state.log.Warning("RmlUi's debugger shows in an open window, and none is open");
+        return false;
+    }
+    if (state.debuggerIn == order.front()->context)
+    {
+        Rml::Debugger::SetVisible(true);
+        return true;
+    }
+    state.StopDebugger();
+    return state.StartDebugger(*order.front(), true);
 }
 } // namespace Client::Gui

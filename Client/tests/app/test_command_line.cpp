@@ -1,5 +1,6 @@
 #include "App/CommandLine.h"
 
+#include "App/SkinBuild.h"
 #include "Math/X87Trigonometry.h"
 #include "FrontEnd/ServerAddress.h"
 #include "Platform/DisplayMode.h"
@@ -364,6 +365,21 @@ TEST(CommandLineTest, AUsageErrorShowsTheUsageAfterItsLine)
     EXPECT_EQ(earlyExit.exitCode, UsageErrorExitCode);
     EXPECT_TRUE(Contains(earlyExit.text, "\nUsage: Main [OPTIONS]")) << earlyExit.text;
     EXPECT_TRUE(Contains(earlyExit.text, "--max-fps N")) << earlyExit.text;
+}
+
+TEST(CommandLineTest, TheSkinFlagNamesTheFolder)
+{
+    if (Client::App::SkinFolderBuild)
+    {
+        EXPECT_EQ(Parsed({"--skin", "mi-piel"}).skin, "mi-piel");
+        EXPECT_FALSE(Parsed({}).skin.has_value());
+    }
+    else
+    {
+        EXPECT_EQ(UsageErrorLine({"--skin", "mi-piel"}),
+                  "Main: --skin reads a skin's folder, and this build carries its skins inside it (MU_SKIN_FOLDER is "
+                  "off)");
+    }
 }
 
 TEST(CommandLineTest, HostAndPortGoInAnyOrder)

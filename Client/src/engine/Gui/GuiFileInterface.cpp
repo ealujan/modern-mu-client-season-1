@@ -12,6 +12,7 @@
 #include <optional>
 #include <string>
 #include <utility>
+#include <vector>
 
 namespace Client::Gui
 {
@@ -19,6 +20,7 @@ GuiFileInterface::GuiFileInterface(const ISkinFiles& skins) : m_skins(skins) {}
 
 Rml::FileHandle GuiFileInterface::Open(const Rml::String& path)
 {
+    Remember(path);
     std::optional<std::string> bytes = m_skins.Read(path);
     if (!bytes.has_value())
     {
@@ -86,6 +88,7 @@ std::size_t GuiFileInterface::Length(Rml::FileHandle file)
 
 bool GuiFileInterface::LoadFile(const Rml::String& path, Rml::String& data)
 {
+    Remember(path);
     std::optional<std::string> bytes = m_skins.Read(path);
     if (!bytes.has_value())
     {
@@ -93,6 +96,26 @@ bool GuiFileInterface::LoadFile(const Rml::String& path, Rml::String& data)
     }
     data = std::move(*bytes);
     return true;
+}
+
+void GuiFileInterface::KeepOpened()
+{
+    m_opened.emplace();
+}
+
+std::vector<std::string> GuiFileInterface::TakeOpened()
+{
+    std::vector<std::string> opened = std::move(m_opened).value_or(std::vector<std::string>{});
+    m_opened.reset();
+    return opened;
+}
+
+void GuiFileInterface::Remember(const std::string& path)
+{
+    if (m_opened.has_value() && std::ranges::find(*m_opened, path) == m_opened->end())
+    {
+        m_opened->push_back(path);
+    }
 }
 
 GuiFileInterface::OpenFile* GuiFileInterface::Find(Rml::FileHandle file)

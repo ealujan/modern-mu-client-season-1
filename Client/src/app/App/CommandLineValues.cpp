@@ -3,6 +3,7 @@
 #include "App/CommandLine.h"
 #include "App/CommandLineSystem.h"
 #include "App/Config.h"
+#include "App/SkinBuild.h"
 #include "Kernel/LoopTiming.h"
 #include "Math/X87Trigonometry.h"
 #include "FrontEnd/ServerAddress.h"
@@ -239,6 +240,23 @@ std::optional<std::string> ReadPath(std::string_view option, const std::optional
     return std::nullopt;
 }
 
+// --skin names a folder of the skins, which only a development build reads.
+std::optional<std::string> ReadSkin(const std::optional<std::string>& text, std::optional<std::string>& skin)
+{
+    if (!text)
+    {
+        return std::nullopt;
+    }
+    if (!Client::App::SkinFolderBuild)
+    {
+        return std::format(
+            "{} reads a skin's folder, and this build carries its skins inside it (MU_SKIN_FOLDER is off)",
+            OptionNames::Skin);
+    }
+    skin = *text;
+    return std::nullopt;
+}
+
 std::optional<ServerTexts> OptionServer(const OptionTexts& texts)
 {
     if (!texts.host && !texts.port)
@@ -310,6 +328,10 @@ std::optional<std::string> ReadOptions(const OptionTexts& texts, CommandLine& co
                                                    Client::Render::MaxInterfaceScalePercent);
     if (auto error = ReadValue(OptionNames::InterfaceScale, texts.interfaceScale, ParseInterfaceScale, interfaceScale,
                                commandLine.interfaceScale))
+    {
+        return error;
+    }
+    if (auto error = ReadSkin(texts.skin, commandLine.skin))
     {
         return error;
     }
