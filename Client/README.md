@@ -734,3 +734,5 @@ y la FTL pide decirlo así en la documentación:
 
 > Portions of this software are copyright © 2026 The FreeType Project (https://freetype.org). All
 > rights reserved.
+
+La interfaz de las skins usa [RmlUi](https://github.com/mikke89/RmlUi) 6.3, bajo la licencia MIT (ADR 0036).
