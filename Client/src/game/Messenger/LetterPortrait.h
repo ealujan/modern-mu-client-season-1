@@ -6,6 +6,7 @@
 #include "Core/PixelSize.h"
 #include "Kernel/CharacterAppearance.h"
 #include "Math/HalfLifeMath.h"
+#include "Render/CanvasTransform.h"
 #include "Render/Pass3D.h"
 #include "Kernel/ActorState.h"
 #include "Actors/Drawing/CharacterCloth.h"
@@ -119,11 +120,17 @@ GAME_API void TurnThePortrait(LetterPortrait& portrait);
 [[nodiscard]] GAME_API Render::Pass3D PortraitPass(Core::PixelSize screen, const Ui::OldWindowBase& base,
                                                    const Kernel::ActorState& actor);
 
+// MuRet: PortraitPass laid out on `canvas`, the one its window is drawn on (ADR 0031): on its area at the size it is
+// drawn, the viewport moved to where the area is on the screen, and the pass on the whole screen. On a 4:3 screen the
+// canvas is the screen and the pass is the original's.
+[[nodiscard]] GAME_API Render::Pass3D PortraitPass(const Render::CanvasTransform& canvas, const Ui::OldWindowBase& base,
+                                                   const Kernel::ActorState& actor);
+
 // 0x4957a4..0x4959bf, 0x495760's part after the step: PortraitPass's pass, the angles at (0, 0, +0x6b0), the scale by
 // the zoom (+0x6bc · 0.7 and the helper's +0x688 · +0x6bc, which 0x445260 overwrites: Q-C1010), the lights at 1,
 // +0x3e4 at 1 and the safe zone (+0x3e2) with wings and +0x6a4 past 0x82. No rand().
 [[nodiscard]] Render::Pass3D PlaceThePortrait(LetterPortrait& portrait, const Ui::OldPortraitPart& part,
-                                              Core::PixelSize screen);
+                                              const Render::CanvasTransform& canvas);
 
 // 0x497c10 (the vtable + 0x14) without the 2D part, with `part` not blank (+0x6c0): the frame (+0x114) below +0x6a8
 // chooses the next action (idle, 1 in 4 with rand() % 4 the one at +0x6a4; otherwise, 0x7a if +0x6a4 is not between
@@ -132,7 +139,7 @@ GAME_API void TurnThePortrait(LetterPortrait& portrait);
 // PlaceThePortrait. Returns its pass; the drawing of the helper (0x445260) and the character (0x50ba30) in it is
 // DrawThePortraitModel.
 [[nodiscard]] GAME_API Core::Expected<Render::Pass3D, std::string>
-PrepareThePortraitDraw(LetterPortrait& portrait, Ui::OldPortraitPart& part, Core::PixelSize screen,
+PrepareThePortraitDraw(LetterPortrait& portrait, Ui::OldPortraitPart& part, const Render::CanvasTransform& canvas,
                        const Kernel::WorldEntryResources& resources);
 
 // What the portrait's drawing uses from the game's drawing (0x637673's 2D, after the HUD).
