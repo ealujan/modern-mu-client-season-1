@@ -10,14 +10,20 @@
 #include <fstream>
 #include <ios>
 #include <iterator>
+#include <ostream>
 #include <random>
 #include <string>
 #include <string_view>
 #include <system_error>
 
-#ifndef _WIN32
-#include <unistd.h>
-#endif
+namespace Client::App
+{
+// gtest finds this by ADL: a failure or a listing reads "[Video] Width = "1024"" and not "120-byte object".
+void PrintTo(const ConfigChange& change, std::ostream* out)
+{
+    *out << '[' << change.section << "] " << change.key << " = \"" << change.value << '"';
+}
+} // namespace Client::App
 
 // Client::App::WriteConfigChanges: the file keeps every byte but the changed keys.
 namespace
@@ -165,17 +171,12 @@ TEST(ConfigWriter, TheResultReadsBackWithTheSameValues)
 
 TEST(ConfigWriter, AFileThatCannotBeWrittenIsAnErrorAndStaysAsItWas)
 {
-#ifndef _WIN32
-    if (geteuid() == 0)
-    {
-        GTEST_SKIP() << "permissions do not stop root from writing";
-    }
-#endif
     const TempFolder folder;
     const std::string original = "[Video]\nWidth = 800\n";
     WriteText(folder.File(), original);
-    std::filesystem::permissions(folder.Path(), std::filesystem::perms::owner_read | std::filesystem::perms::owner_exec,
-                                 std::filesystem::perm_options::replace);
+    // A folder at the writer's temporary name (file + ".tmp") makes the temporary write fail on every system and
+    // user; folder permissions do not stop Windows or root.
+    std::filesystem::create_directory(folder.File().string() + ".tmp");
     const std::array changes{ConfigChange{"Video", "Width", "1024"}};
 
     const auto result = WriteConfigChanges(folder.File(), changes);
@@ -224,13 +225,12 @@ TEST_P(ConfigWriterRefusal, AChangeTheReaderWouldReadDifferentlyLeavesTheFileAsI
     EXPECT_EQ(ReadText(folder.File()), original);
 }
 
-INSTANTIATE_TEST_SUITE_P(Cases, ConfigWriterRefusal,
-                         testing::Values(ConfigChange{"Video", "Width", ";1024"},
-                                         ConfigChange{"Video", "Width", "a ;b"},
-                                         ConfigChange{"Video", "Width", "a\t;b"},
-                                         ConfigChange{"Video", "Width", " 1024"},
-                                         ConfigChange{"Video", "Width", "1024 "}, ConfigChange{"Video", " Width", "1"},
-                                         ConfigChange{"Video", "Width ", "1"}, ConfigChange{" Video", "Width", "1"},
-                                         ConfigChange{"Video ", "Width", "1"}, ConfigChange{"Video", "[Width", "1"}),
-                         [](const testing::TestParamInfo<ConfigChange>& info) { return std::to_string(info.index); });
+INSTANTIATE_TEST_SUITE_P(
+    Cases, ConfigWriterRefusal,
+    testing::Values(ConfigChange{"Video", "Width", ";1024"}, ConfigChange{"Video", "Width", "a ;b"},
+                    ConfigChange{"Video", "Width", "a\t;b"}, ConfigChange{"Video", "Width", " 1024"},
+                    ConfigChange{"Video", "Width", "1024 "}, ConfigChange{"Video", " Width", "1"},
+                    ConfigChange{"Video", "Width ", "1"}, ConfigChange{" Video", "Width", "1"},
+                    ConfigChange{"Video ", "Width", "1"}, ConfigChange{"Video", "[Width", "1"}),
+    [](const testing::TestParamInfo<ConfigChange>& instance) { return std::to_string(instance.index); });
 } // namespace
