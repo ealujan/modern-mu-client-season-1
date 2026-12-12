@@ -19,6 +19,9 @@ find_package(glm CONFIG REQUIRED)
 # (pregunta 7 de la CL5). Es el FindFreetype de CMake, que el puerto de vcpkg envuelve, y en Linux
 # sin vcpkg encuentra el del sistema (libfreetype-dev).
 find_package(Freetype REQUIRED)
+# RmlUi (vcpkg.json, ADR 0036): the skins' documents, only in src/engine/Gui/. Its freetype feature is the same FreeType
+# port as above, so Render/Text and RmlUi share one build.
+find_package(RmlUi CONFIG REQUIRED)
 # CLI11 (vcpkg.json, AR1.3): the command line's options, header only, used only by App/CommandLine.cpp.
 find_package(CLI11 CONFIG REQUIRED)
 # Crashpad (vcpkg.json, ADR 0033): the crash reports of app/CrashReports/. The handler it ships is a program of its own:
@@ -91,6 +94,9 @@ if(MURET_PROFILER)
 endif()
 # Sus headers quedan en FreeTypeRasterizer.cpp: nadie más los ve.
 target_link_libraries(Engine PRIVATE Freetype::Freetype)
+# RmlUi's headers stay in src/engine/Gui/: PRIVATE, so nobody that links Engine sees them (ADR 0028, 0036). On Windows
+# rmlui.dll goes beside Engine.dll like the other vcpkg DLLs.
+target_link_libraries(Engine PRIVATE RmlUi::RmlUi)
 # PUBLIC: los headers de Models/ usan sus tipos (pregunta 4 del plan de la CL6). Sin
 # GLM_FORCE_* ni GLM_ENABLE_EXPERIMENTAL, así el precompiled header no cambia.
 target_link_libraries(Engine PUBLIC glm::glm-header-only)
