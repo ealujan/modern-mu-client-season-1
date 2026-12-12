@@ -1099,8 +1099,6 @@ game/Events/ObjectCollapse.cpp	232	game/Events	game/Events	high	Devil Square/Blo
 game/Events/ObjectCollapse.h	72	game/Events	game/Events	high	Devil Square/Blood Castle/Chaos Castle/Crywolf/Kalima event packets, windows, map objects
 game/WorldObjects/ObjectFrameSprites.cpp	274	game/WorldObjects	game/WorldObjects	high	map objects step/draw ((addr.)/(addr.)), per-map object services, fauna (birds/fish/leaves)
 game/WorldObjects/ObjectFrameSprites.h	55	game/WorldObjects	game/WorldObjects	high	map objects step/draw ((addr.)/(addr.)), per-map object services, fauna (birds/fish/leaves)
-game/Hud/OptionsSettings.cpp	27	game/Hud	game/Hud	medium	options window globals (+0x7e8)
-game/Hud/OptionsSettings.h	17	game/Hud	game/Hud	medium	options window globals (+0x7e8)
 game/Joints/OrbitJoints.cpp	198	game/Joints	game/Joints	high	joints (ribbons and beams), a module of their own; Effects reach them through a Kernel port (AR4.3)
 game/Kernel/OwnCharacterRecord.cpp	115	game/Kernel	game/Kernel	high	shared core every module reads: actor, player, inventory, item (AR3.1)
 game/Kernel/OwnCharacterRecord.h	180	game/Kernel	game/Kernel	high	shared core every module reads: actor, player, inventory, item (AR3.1)
@@ -1421,8 +1419,6 @@ game/Ui/OldWindowRuntime.h	23	game/Ui	game/Ui	high	what the old windows read fro
 game/Ui/OldWindowSteps.h	174	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextField|Widget|OldCont
 game/Ui/OldWindows.cpp	1632	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextField|Widget|OldCont
 game/Ui/OldWindows.h	703	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextField|Widget|OldCont
-game/FrontEnd/OptionsWindow.cpp	379	game/FrontEnd	game/FrontEnd	medium	login, server list and character selection, out of Scenes (2026-11-21 review)
-game/FrontEnd/OptionsWindow.h	120	game/FrontEnd	game/FrontEnd	medium	login, server list and character selection, out of Scenes (2026-11-21 review)
 engine/Crt/OriginalFormat.cpp	212	engine/Crt	engine/Crt	high	mimics the MSVC 6 runtime sprintf; uses only Core (2026-11-21 review)
 engine/Crt/OriginalFormat.h	58	engine/Crt	engine/Crt	high	mimics the MSVC 6 runtime sprintf; uses only Core (2026-11-21 review)
 game/Ui/PanelDialog.cpp	338	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextField|Widget|OldCont
@@ -1441,8 +1437,6 @@ game/CastleSiege/SiegeBattleUiState.h	26	game/CastleSiege	game/CastleSiege	mediu
 game/CastleSiege/SiegePanelState.h	33	game/CastleSiege	game/CastleSiege	medium	rule ^(Castle|Siege)
 game/Ui/SlideBanner.cpp	390	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextField|Widget|OldCont
 game/Ui/SlideBanner.h	178	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextField|Widget|OldCont
-game/Ui/Slider.cpp	264	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextField|Widget|OldCont
-game/Ui/Slider.h	102	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextField|Widget|OldCont
 engine/Crt/SprintfFormat.cpp	337	engine/Crt	engine/Crt	high	mimics the MSVC 6 runtime sprintf; uses only Core (2026-11-21 review)
 engine/Crt/SprintfFormat.h	60	engine/Crt	engine/Crt	high	mimics the MSVC 6 runtime sprintf; uses only Core (2026-11-21 review)
 game/Ui/TextField.cpp	306	game/Ui	game/Ui	medium	rule ^(Button|Slider|TextField|Widget|OldCont
@@ -1758,8 +1752,15 @@ app/CrashReports/CrashpadReporter.cpp	346	app/CrashReports	app	high	the Crashpad
 app/CrashReports/CrashpadReporter.h	71	app/CrashReports	app	high	the Crashpad adapter of the crash reports, its own library (ADR 0033)
 app/CrashReports/ReportsSlot.cpp	121	app/CrashReports	app	high	the slot folder of one client's crash reports, locked for the run (ADR 0033)
 app/CrashReports/ReportsSlot.h	40	app/CrashReports	app	high	the slot folder of one client's crash reports, locked for the run (ADR 0033)
+game/Gui/ClientSettings.h	31	game/Gui	game/Gui	high	the port the options panel reads and saves the client settings through; app/ implements it
 game/Gui/Contracts.cpp	70	game/Gui	game/Gui	high	the skins' contract file, written from the window models (contracts.md)
 game/Gui/Contracts.h	28	game/Gui	game/Gui	high	the skins' contract file, written from the window models (contracts.md)
 game/Gui/OptionsPanel.cpp	417	game/Gui	game/Gui	high	the options panel's view model and the actions its skin document sends
 game/Gui/OptionsPanel.h	117	game/Gui	game/Gui	high	the options panel's view model and the actions its skin document sends
-game/Gui/OptionsTarget.h	30	game/Gui	game/Gui	high	the port the options panel applies live changes through; the scenes implement it
+game/Gui/OptionsPanelWindow.cpp	129	game/Gui	game/Gui	high	the options panel's window in a scene: opened, stepped, saved and closed over the host
+game/Gui/OptionsPanelWindow.h	63	game/Gui	game/Gui	high	the options panel's window in a scene: opened, stepped, saved and closed over the host
+game/Gui/OptionsSettings.cpp	29	game/Gui	game/Gui	high	the game options the panel changes (the old options windows' globals, +0x7e8)
+game/Gui/OptionsSettings.h	54	game/Gui	game/Gui	high	the game options the panel changes (the old options windows' globals, +0x7e8)
+game/Gui/OptionsTarget.h	27	game/Gui	game/Gui	high	the port the options panel applies live changes through; WorldOptions implements it
+game/Gui/WorldOptions.cpp	103	game/Gui	game/Gui	high	the options panel's targets over the world and over a scene's own options
+game/Gui/WorldOptions.h	71	game/Gui	game/Gui	high	the options panel's targets over the world and over a scene's own options

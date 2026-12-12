@@ -40,8 +40,6 @@ game/FrontEnd/CreditsWindow.cpp	CreditsWindow::Draw	center	0x66a050	the credits,
 game/FrontEnd/CreditsWindow.cpp	DrawCentered	caller	0x5542f0	a helper: it draws on the canvas its caller set
 game/FrontEnd/EscapeWindow.cpp	EscapeWindow::Draw	center	0x6478c0	a login or selection window, on the center canvas the scene sets; its darkening covers the whole screen
 game/FrontEnd/LoginWindow.cpp	LoginWindow::Draw	center	0x6415c0	a login or selection window, on the center canvas the scene sets
-game/FrontEnd/OptionsWindow.cpp	DrawAt	caller	0x5542f0	a helper: it draws on the canvas its caller set
-game/FrontEnd/OptionsWindow.cpp	OptionsWindow::Draw	center	0x5542f0	a login or selection window, on the center canvas the scene sets; its darkening covers the whole screen
 game/FrontEnd/SelectionBar.cpp	SelectionBar::Draw	center	0x620a00	a login or selection window, on the center canvas the scene sets
 game/FrontEnd/ServerListWindow.cpp	ServerListWindow::DrawBoxAndDescription	center	0x645ba0	a login or selection window, on the center canvas the scene sets
 game/FrontEnd/ServerListWindow.cpp	ServerListWindow::DrawButtons	center	0x66a090	a login or selection window, on the center canvas the scene sets
@@ -58,8 +56,6 @@ game/Guild/SecondGuildWindow.cpp	DrawInTheBox	caller	0x5542f0	a helper: it draws
 game/Guild/SecondGuildWindow.cpp	QuadAt	caller	0x621b60	a helper: it draws on the canvas its caller set
 game/Hud/Dialogs/GameDialogDrawing.cpp	DrawText	caller	0x554180	a helper: it draws on the canvas its caller set
 game/Hud/Dialogs/GameDialogDrawing.cpp	DrawTheArrow	hud	0x62db60	the dialogs (0x62db60), centered
-game/Hud/Dialogs/GameDialogDrawing.cpp	DrawTheGlow	hud	0x62e2ce	the dialogs (0x62db60), centered
-game/Hud/Dialogs/GameDialogDrawing.cpp	DrawTheVolume	hud	0x62e1ba	the dialogs (0x62db60), centered
 game/Hud/GameCharacterHud.cpp	DrawCentered	caller	0x554180	a helper: it draws on the canvas its caller set
 game/Hud/GameCharacterHud.cpp	DrawFromLeft	caller	0x554180	a helper: it draws on the canvas its caller set
 game/Hud/GameCommandsWindow.cpp	DrawTheCheckbox	right	0x463090	a window on the right edge, drawn by 0x5f7440 under the right canvas

@@ -2479,7 +2479,7 @@ Core::Expected<void, std::string> StepTheGameDialogs(const Ui::GameUiContext& co
                         return returned;
                 }
             }
-            else if (dialogs.current == Ui::EscapeMenuDialog || dialogs.current == Ui::OptionsDialog)
+            else if (dialogs.current == Ui::EscapeMenuDialog)
             {
                 dialogs.current = dialogs.pending;
                 dialogs.pending = 0;

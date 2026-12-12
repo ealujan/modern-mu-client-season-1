@@ -1,5 +1,6 @@
 #include "Main/SceneRuns.h"
 
+#include "App/ClientSettings.h"
 #include "App/Config.h"
 #include "App/ExitCode.h"
 #include "App/FrameStats.h"
@@ -13,6 +14,8 @@
 #include "Core/IClock.h"
 #include "Core/Log.h"
 #include "Diagnostics/CrashReporter.h"
+#include "Gui/GuiHost.h"
+#include "Input/InputEvent.h"
 #include "Input/InputState.h"
 #include "Main/AudioDevice.h"
 #include "Main/HostDevices.h"
@@ -23,7 +26,10 @@
 #include "Network/IObfuscation.h"
 #include "Platform/Sdl/Clipboard.h"
 #include "Platform/Sdl/LocalTime.h"
+#include "Platform/Resolution.h"
 #include "Platform/Sdl/Window.h"
+#include "Platform/Sdl/WindowEvents.h"
+#include "Platform/VSyncMode.h"
 #include "Render/Frame/FrameCounts.h"
 #include "Render/IRenderBackend.h"
 #include "Scenes/StageProfile.h"
@@ -138,20 +144,60 @@ int StopOnTheFailure(const std::string& failure, Platform::Sdl::Window& window, 
     return EXIT_FAILURE;
 }
 
+// The game draws the cursor: the system one is hidden over the window (0x4ba238). If SDL cannot hide it, both show.
+void HideTheSystemCursor(Platform::Sdl::Window& window, Core::Log& log)
+{
+    if (const auto hidden = window.HideSystemCursor(); !hidden.HasValue())
+    {
+        log.Warning("{}", hidden.Error());
+    }
+}
+
+// What the loop runs: the client, the input it reads, the settings its options panel changes, the interface host that
+// sees the input first (nullptr: none) and what --stats prints.
+struct ClientRun
+{
+    App::GameClient& client;
+    Input::InputState& input;
+    App::ClientSettings& settings;
+    Gui::GuiHost* gui;
+    DrawCostMeter& cost;
+};
+
+// The backend's VSync and the loop's FPS cap, which the options panel changes while the game runs.
+App::LiveVideo LiveVideoOf(Render::IRenderBackend& backend, App::GameLoop& loop, Core::Log& log)
+{
+    const auto vsync = [&backend, &log](Platform::VSyncMode wanted)
+    {
+        backend.SetVSync(wanted);
+        if (!backend.VSyncNote().empty())
+        {
+            log.Warning("{}", backend.VSyncNote());
+        }
+        return backend.VSync();
+    };
+    return App::LiveVideo{
+        .vsync = vsync, .maxFps = [&loop](int maxFps) { loop.SetMaxFps(maxFps); }, .current = backend.VSync()};
+}
+
 // After Start: the loop with text input while the scene asks for it, and the exit code of what stopped it: the
 // client's exit, or the backend's failure.
-int RunTheClient(App::GameClient& client, const App::Startup& startup, Platform::Sdl::Window& window,
-                 Render::IRenderBackend& backend, Core::IClock& clock, Input::InputState& input, Core::Log& log,
-                 DrawCostMeter& cost)
+int RunTheClient(const ClientRun& run, const App::Startup& startup, Platform::Sdl::Window& window,
+                 Render::IRenderBackend& backend, Core::IClock& clock, Core::Log& log)
 {
+    App::GameClient& client = run.client;
     App::GameLoop loop{clock, client.Loop(), LoopMaxFps(startup.config, backend.VSync(), log), &log};
     loop.SetDisplayInterval(window.RefreshInterval());
+    run.settings.Drive(LiveVideoOf(backend, loop, log));
     TextInputFollower textInput(window, log);
     const auto afterFrame = [&textInput, &client] { textInput.Follow(client.WantsTextInput()); };
+    const auto offer = [&run](const Input::InputEvent& event)
+    { return run.gui != nullptr && run.gui->Offer(event, run.input); };
     const App::FrameStats stats = RunWindowLoop(
-        window, backend, clock, loop, input, startup.commandLine, log,
+        window, backend, clock, loop, run.input, startup.commandLine, log,
         [&client, &backend] { return client.Exit().has_value() || backend.Failure().has_value(); }, afterFrame,
-        [&backend, &cost](const App::FrameStats& drawn) { cost.Print(drawn, backend.TakeCounts()); });
+        [&backend, &run](const App::FrameStats& drawn) { run.cost.Print(drawn, backend.TakeCounts()); }, offer);
+    run.settings.Drive({});
     // Off on every exit from the loop: the window, --frames, the failing scene, the OK or the GameServer's order.
     textInput.Follow(false);
     PrintFrames(stats);
@@ -165,8 +211,8 @@ int RunTheClient(App::GameClient& client, const App::Startup& startup, Platform:
 } // namespace
 
 int RunScenes(const App::Startup& startup, const App::SceneStartup& scenes, Platform::Sdl::Window& window,
-              Render::IRenderBackend& backend, Core::IClock& clock, Core::Log& log,
-              Diagnostics::ICrashReporter* crashReporter)
+              std::vector<Platform::Resolution> sizes, Render::IRenderBackend& backend, Core::IClock& clock,
+              Core::Log& log, Diagnostics::ICrashReporter* crashReporter)
 {
     DrawCostMeter cost;
     auto frames = backend.OpenFrames(App::FontFactory(startup.config, scenes.fonts));
@@ -194,6 +240,8 @@ int RunScenes(const App::Startup& startup, const App::SceneStartup& scenes, Plat
         host.emplace();
         server.emplace(ServerOf(*startup.server, *host, *obfuscation));
     }
+    App::ClientSettings settings(startup.config, App::ConfigPathOf(startup.folder, startup.commandLine),
+                                 std::move(sizes), log);
     App::GameClient client(scenes.data,
                            App::GameClientDevices{.frame = frames.Value().frame,
                                                   .textures = backend.Textures(),
@@ -209,18 +257,17 @@ int RunScenes(const App::Startup& startup, const App::SceneStartup& scenes, Plat
                                                   .clipboard = &clipboard,
                                                   .stageProfile = startup.commandLine.stats ? &cost.Stages() : nullptr,
                                                   .gui = gui->host.get(),
-                                                  .guiTools = gui->tools.get()},
+                                                  .guiTools = gui->tools.get(),
+                                                  .settings = &settings},
                            OptionsOf(startup.config, startup.commandLine.autoEnter, crashReporter), std::move(server));
-    // The game draws the cursor: the system one is hidden over the window (0x4ba238). If SDL cannot hide it, both show.
-    if (const auto hidden = window.HideSystemCursor(); !hidden.HasValue())
-    {
-        log.Warning("{}", hidden.Error());
-    }
+    HideTheSystemCursor(window, log);
     if (!client.Start().HasValue())
     {
         return EXIT_FAILURE;
     }
-    return RunTheClient(client, startup, window, backend, clock, input, log, cost);
+    return RunTheClient(
+        ClientRun{.client = client, .input = input, .settings = settings, .gui = gui->host.get(), .cost = cost},
+        startup, window, backend, clock, log);
 }
 
 int RunTheTestScene(const App::Startup& startup, Platform::Sdl::Window& window, Render::IRenderBackend& backend,

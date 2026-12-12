@@ -3,9 +3,9 @@
 #include "Core/Expected.h"
 #include "Core/Log.h"
 #include "Core/PixelSize.h"
-#include "FrontEnd/OptionsWindow.h"
 #include "Gui/Contracts.h"
 #include "Gui/GuiModel.h"
+#include "Gui/OptionsSettings.h"
 #include "Gui/OptionsTarget.h"
 #include "Kernel/LoopTiming.h"
 #include "Platform/DisplayMode.h"
@@ -33,7 +33,7 @@ namespace Client::GameGui
 {
 namespace
 {
-using OptionKind = FrontEnd::OptionsEvent::Kind;
+using OptionKind = OptionsEvent::Kind;
 
 constexpr std::string_view TabAction = "tab";
 constexpr std::string_view DropdownAction = "dropdown";
@@ -132,16 +132,17 @@ void FpsLimitChanged(const Change& change)
     Save(change, Video, "MaxFps", change.view.fpsLimit);
 }
 
+// The scale and FSR's sharpening are fixed when the frame target is made.
 void RenderScaleChanged(const Change& change)
 {
-    change.target.SetRenderScale(change.view.renderScale);
     Save(change, Video, "RenderScale", change.view.renderScale);
+    change.outcome.restartNeeded = true;
 }
 
 void SharpnessChanged(const Change& change)
 {
-    change.target.SetSharpness(change.view.sharpness);
     Save(change, Video, "Sharpness", change.view.sharpness);
+    change.outcome.restartNeeded = true;
 }
 
 void ItemGlowChanged(const Change& change)
@@ -156,16 +157,17 @@ void VolumeChanged(const Change& change)
     Save(change, Audio, "Volume", change.view.volume);
 }
 
+// The audio device opens, or not, at the start with these two.
 void SoundsChanged(const Change& change)
 {
-    change.target.SetSounds(change.view.sounds);
     Save(change, Audio, "SoundOnOff", Flag(change.view.sounds));
+    change.outcome.restartNeeded = true;
 }
 
 void MusicChanged(const Change& change)
 {
-    change.target.SetMusic(change.view.music);
     Save(change, Audio, "MusicOnOff", Flag(change.view.music));
+    change.outcome.restartNeeded = true;
 }
 
 // The server keeps the next three (C1 F3 30): the scenes send them when the old dialog did, and the config has none.
@@ -247,12 +249,12 @@ constexpr std::array<Field, 22> Fields{{
     {.name = "itemGlow",
      .member = &OptionsView::itemGlow,
      .rule = Rule::Slider,
-     .high = FrontEnd::GlowMax,
+     .high = GlowMax,
      .changed = ItemGlowChanged},
     {.name = "volume",
      .member = &OptionsView::volume,
      .rule = Rule::Slider,
-     .high = FrontEnd::VolumeMax,
+     .high = VolumeMax,
      .changed = VolumeChanged},
     {.name = "sounds", .member = &OptionsView::sounds, .rule = Rule::Toggle, .changed = SoundsChanged},
     {.name = "music", .member = &OptionsView::music, .rule = Rule::Toggle, .changed = MusicChanged},
@@ -415,6 +417,11 @@ OptionsOutcome OptionsPanel::Step()
         Take(action, outcome);
     }
     return outcome;
+}
+
+const OptionsView& OptionsPanel::View() const
+{
+    return m_view;
 }
 
 void OptionsPanel::Take(const Gui::GuiAction& action, OptionsOutcome& outcome)

@@ -79,7 +79,6 @@
 #include "Session/ItemCreators.h"
 #include "FrontEnd/LoginModels.h"
 #include "FrontEnd/LoginActor.h"
-#include "Hud/OptionsSettings.h"
 #include "Camera/SceneCameras.h"
 #include "Camera/GameCamera.h"
 #include "Render/Frame/SceneCanvas.h"
@@ -113,10 +112,10 @@
 #include "Ui/Notices.h"
 #include "Ui/OldEditInput.h"
 #include "Ui/OldWindowDraw.h"
-#include "FrontEnd/OptionsWindow.h"
 #include "Ui/PanelRegistry.h"
 #include "FrontEnd/ServerListModel.h"
 #include "FrontEnd/ServerListWindow.h"
+#include "Gui/WorldOptions.h"
 #include "Terrain/TerrainCells.h"
 #include "Terrain/TerrainCulling.h"
 #include "Terrain/TerrainHeight.h"
@@ -434,7 +433,7 @@ LoginScene::LoginScene(const SceneContext& context, const Tables::GameData& data
       m_login([this](Render::TextureSlot slot) { return BufferSize(slot); }, m_texts),
       m_notice([this](Render::TextureSlot slot) { return BufferSize(slot); }, m_texts),
       m_escape([this](Render::TextureSlot slot) { return BufferSize(slot); }, m_texts),
-      m_options([this](Render::TextureSlot slot) { return BufferSize(slot); }, m_texts),
+      m_options(context.gui, context.settings, context.log),
       m_credits([this](Render::TextureSlot slot) { return BufferSize(slot); }, data.credits),
       m_characterDrawHooks(&States().monsters)
 {
@@ -572,13 +571,13 @@ StageResult LoginScene::ArmTheWindows(EnterFrame& /*entry*/)
     m_login.Arm(m_context.savedAccount);
     m_notice.Close();
     m_escape.Arm(Ui::NewUiMode::Login);
-    // 0x644120 with the globals (0x6446e0) and 0x63f020, which reads credit.bmd (in MuRet, GameData).
-    m_options.Arm(Hud::OptionsSettingsOf(CharacterWorld(), CharacterWorld().States().chat));
+    // 0x63f020, which reads credit.bmd (in MuRet, GameData). The options panel takes the globals when it opens.
+    m_options.Close();
     m_credits.Arm();
     ReleaseTheIllustrations();
-    // 0x65f300: each one at the head, in this order: the notice, the Esc one, the options, the bar, the list, the
-    // account and the credits.
-    const std::array<Ui::NewUiWindow*, 7> uiWindows{&m_notice,     &m_escape, &m_options, &m_menuBar,
+    // 0x65f300: each one at the head, in this order: the notice, the Esc one, the bar, the list, the account and the
+    // credits; the options (+0x7e8), which went after the Esc one, are the panel's now.
+    const std::array<Ui::NewUiWindow*, 6> uiWindows{&m_notice,     &m_escape, &m_menuBar,
                                                     &m_serverList, &m_login,  &m_credits};
     m_ui.Build(Ui::NewUiMode::Login, uiWindows);
     m_seen.reset();
@@ -982,6 +981,7 @@ StageResult LoginScene::StepTheNewUi(StepFrame& step)
 {
     if (m_session == nullptr)
         return FrameFlow::Next;
+    StepTheOptions(step.input);
     StepTheWindows(step.input);
     if (m_failure)
         return Core::Unexpected(*m_failure);
@@ -1653,9 +1653,26 @@ void LoginScene::OpenTheEscapeWindow()
 
 void LoginScene::OpenTheOptions()
 {
-    // 0x647e75: 0x65f690 with the options (0x644640 with 1).
-    m_options.Open();
-    m_ui.Raise(m_options);
+    // 0x647e75: 0x65f690 with the options (0x644640 with 1), and 0x6446e0's globals: the panel in their place.
+    Kernel::WorldState& world = CharacterWorld();
+    Chat::ChatRuntime& chat = world.States().chat;
+    if (m_optionsTarget == nullptr)
+        m_optionsTarget = std::make_unique<GameGui::WorldOptionsTarget>(world, chat, m_context.settings);
+    m_options.Open(GameGui::GameOptionsView(GameGui::OptionsSettingsOf(world, chat), world.GameUi().barDragons),
+                   *m_optionsTarget, m_screen);
+}
+
+void LoginScene::StepTheOptions(const Input::InputState& input)
+{
+    if (!m_options.IsOpen())
+        return;
+    if (input.TakePress(Input::Key::Escape))
+    {
+        m_options.Close();
+        CharacterWorld().RequestSound(ButtonClickSound);
+        return;
+    }
+    static_cast<void>(m_options.Step(m_screen));
 }
 
 void LoginScene::StepTheWindow(Ui::NewUiWindow& window, Ui::NewUiTurn turn, const Input::InputState& input)
@@ -1676,14 +1693,6 @@ void LoginScene::StepTheWindow(Ui::NewUiWindow& window, Ui::NewUiTurn turn, cons
         if (const std::optional<FrontEnd::EscapeWindowEvent> event = m_escape.Step(input, screen, stepMs, turn))
         {
             OnEscapeEvent(*event);
-        }
-    }
-    else if (&window == &m_options)
-    {
-        if (const std::optional<FrontEnd::OptionsEvent> event = m_options.Step(
-                input, screen, stepMs, Hud::OptionsSettingsOf(CharacterWorld(), CharacterWorld().States().chat), turn))
-        {
-            OnOptionsEvent(*event);
         }
     }
     else if (&window == &m_menuBar)
@@ -1730,14 +1739,6 @@ Render::CanvasTransform LoginScene::WindowCanvas() const
 Render::CanvasTransform LoginScene::CreditsCanvas() const
 {
     return Render::ScreenLayout::For(m_screen).Grown(Render::Canvas::Center);
-}
-
-void LoginScene::OnOptionsEvent(const FrontEnd::OptionsEvent& event)
-{
-    // The close button (without sound) and Esc (with the 0x19) already closed them.
-    Hud::ApplyOption(CharacterWorld(), CharacterWorld().States().chat, event);
-    if (event.kind == FrontEnd::OptionsEvent::Kind::Volume)
-        CharacterWorld().SetSoundVolume(static_cast<std::uint8_t>(event.value));
 }
 
 void LoginScene::OnEscapeEvent(const FrontEnd::EscapeWindowEvent& event)
@@ -2025,16 +2026,18 @@ StageResult LoginScene::DrawTheWindows(DrawFrame& draw)
         {
             m_escape.Draw(sprites, canvas.text, screen);
         }
-        else if (window == &m_options)
-        {
-            m_options.Draw(sprites, canvas.text, screen,
-                           Hud::OptionsSettingsOf(CharacterWorld(), CharacterWorld().States().chat));
-        }
         else if (window == &m_credits)
         {
             const Render::CanvasScope credits(sprites, CreditsCanvas());
             m_credits.Draw(sprites, canvas.text, sprites.Screen());
         }
+    }
+    // The options panel over them, under the cursor.
+    if (m_options.IsOpen())
+    {
+        canvas.flushSprites();
+        m_options.Render(canvas.gui, canvas.screen);
+        canvas.flushGui();
     }
     return FrameFlow::Next;
 }

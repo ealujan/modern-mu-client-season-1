@@ -3,7 +3,7 @@
 #include "App/CommandLine.h"
 #include "App/ConfigError.h"
 #include "Diagnostics/CrashReporter.h"
-#include "FrontEnd/OptionsWindow.h"
+#include "Gui/OptionsSettings.h"
 #include "Kernel/LoopTiming.h"
 #include "Math/X87Trigonometry.h"
 #include "Platform/DisplayMode.h"
@@ -284,12 +284,12 @@ Core::Expected<int, std::string> ParseUpTo(std::string_view value, int top)
 
 Core::Expected<int, std::string> ParseItemGlow(std::string_view value)
 {
-    return ParseUpTo(value, FrontEnd::GlowMax);
+    return ParseUpTo(value, GameGui::GlowMax);
 }
 
 Core::Expected<int, std::string> ParseVolume(std::string_view value)
 {
-    return ParseUpTo(value, FrontEnd::VolumeMax);
+    return ParseUpTo(value, GameGui::VolumeMax);
 }
 
 Core::Expected<bool, std::string> ParseOnOff(std::string_view value)
@@ -687,7 +687,7 @@ std::optional<std::string> ReadKey(ConfigReading& reading, std::string_view line
 Core::Expected<ClientConfig, std::string> ReadTheConfig(const std::filesystem::path& exeFolder,
                                                         const CommandLine& commandLine)
 {
-    const std::filesystem::path configPath = commandLine.configPath.value_or(exeFolder / DefaultConfigFileName);
+    const std::filesystem::path configPath = ConfigPathOf(exeFolder, commandLine);
     const auto text = ReadConfigFile(configPath, commandLine.configPath.has_value());
     if (!text.HasValue())
     {
@@ -867,6 +867,11 @@ Core::Expected<ClientConfig, std::string> Resolve(const std::filesystem::path& e
         }
     }
     return config;
+}
+
+std::filesystem::path ConfigPathOf(const std::filesystem::path& exeFolder, const CommandLine& commandLine)
+{
+    return commandLine.configPath.value_or(exeFolder / DefaultConfigFileName);
 }
 
 bool HasServerHost(const ClientConfig& config)

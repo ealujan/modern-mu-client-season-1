@@ -21,7 +21,8 @@ class Log;
 // The options panel of the approved mockup, in place of the login's and the game's options windows: its view model as
 // a skin's document reads it and the actions the document may send. What the old windows changed goes through the
 // same functions (OptionsTarget); the rest of the settings are saved to the config, and those the game cannot change
-// while it runs wait for a restart.
+// while it runs (the resolution, the display mode, the interface size, the render scale, the sharpness, the sounds and
+// the music) wait for a restart.
 namespace Client::GameGui
 {
 class OptionsTarget;
@@ -116,6 +117,8 @@ public:
     // Takes the documents' actions in order, at the old dialog's step point. A value out of a slider's range is
     // clamped to it; any other action the panel cannot take is ignored and logged.
     [[nodiscard]] OptionsOutcome Step();
+    // What it shows now, the tab and the open list too.
+    [[nodiscard]] const OptionsView& View() const;
 
 private:
     void Take(const Gui::GuiAction& action, OptionsOutcome& outcome);

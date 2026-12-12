@@ -35,7 +35,6 @@
 #include "Ui/ChatLog.h"
 #include "Ui/Dialogs.h"
 #include "Ui/GameDialogs.h"
-#include "Ui/BarDragons.h"
 #include "Ui/GameUiState.h"
 #include "Ui/MessageArea.h"
 #include "Ui/PanelRegistry.h"
@@ -71,8 +70,8 @@
 #include <vector>
 
 // The game's dialogs in the step (CL8 milestone 6): the dispatch of 0x623f78, the Esc menu with its exits (the F3 30
-// of 0x61c210, Macro.txt and the C3 F1 02), the options (0x93), the boxes with buttons and the generic OK. Made-up
-// texts; the world in Lorencia (0) and in Devias (2).
+// of 0x61c210, Macro.txt and the C3 F1 02), the request for the options panel, the boxes with buttons and the
+// generic OK. Made-up texts; the world in Lorencia (0) and in Devias (2).
 namespace
 {
 using Client::Crt::CrtRandom;
@@ -104,9 +103,6 @@ constexpr std::int32_t ExitGameY = 65;
 constexpr std::int32_t AnotherServerY = 95;
 constexpr std::int32_t AnotherCharacterY = 125;
 constexpr std::int32_t OptionsY = 155;
-// MuRet's bar dragons' row (ADR 0031) sits below the volume, at the banners' 0x96: the rows after it move down one.
-constexpr std::int32_t AddedRow = 0x1e;
-constexpr std::int32_t BarDragonsRowY = 0x96;
 constexpr std::int32_t ChosenSlot = 2;
 constexpr std::size_t ChaosBoxText = 592;
 constexpr std::int32_t Lorencia = 0;
@@ -396,67 +392,42 @@ TEST(GameDialogStepsTest, TheChaosBoxKeepsThePlayerInTheGame)
     }
 }
 
-// 0x625538: the options replace the menu.
-TEST(GameDialogStepsTest, TheOptionsButtonOpensTheOptions)
+// 0x625538: the menu closes as with its other buttons, and the options panel opens in its place (ADR 0036).
+TEST(GameDialogStepsTest, TheOptionsButtonAsksForTheOptionsPanel)
 {
     SteppingDialogs tested(Lorencia);
     ASSERT_TRUE(tested.Click(MenuX, OptionsY).HasValue());
-    EXPECT_EQ(tested.world.Dialogs().current, Client::Ui::OptionsDialog);
+    EXPECT_TRUE(tested.world.GameUi().optionsRequested);
+    EXPECT_EQ(tested.world.Dialogs().current, 0);
     EXPECT_EQ(tested.world.Dialogs().pending, 0);
     EXPECT_TRUE(tested.requests.requests.empty());
 }
 
-// 0x625563
-TEST(GameDialogStepsTest, TheOptionRowsToggleTheirSettings)
+// 0x628280..0x6282c3: the OK sounds after closing and going on to the pending dialog.
+TEST(GameDialogStepsTest, TheGenericOkSoundsAfterGoingOnToThePendingDialog)
 {
-    SteppingDialogs tested(Devias);
-    auto& runtime = tested.world.States();
-    tested.world.Dialogs().current = Client::Ui::OptionsDialog;
-    ASSERT_TRUE(tested.Click(0x104, 0x3c).HasValue());
-    EXPECT_FALSE(tested.world.GameUi().autoAttack);
-    ASSERT_TRUE(tested.Click(0x17b, 0x5a + 0x15).HasValue());
-    EXPECT_TRUE(runtime.chat.noticeSound);
-    ASSERT_TRUE(tested.Click(0x110, 0x96 + AddedRow).HasValue());
-    EXPECT_FALSE(runtime.chat.slidesOn);
-    EXPECT_EQ(tested.world.LastSoundId(), Client::Audio::SoundId{0x19});
-    // Outside the rows, nothing.
-    ASSERT_TRUE(tested.Click(0x17c, 0x3c).HasValue());
-    EXPECT_FALSE(tested.world.GameUi().autoAttack);
-    // Closing goes on to the pending one.
+    SteppingDialogs tested(Lorencia);
+    tested.world.Dialogs().current = 0x72;
     tested.world.Dialogs().pending = 0x8b;
-    ASSERT_TRUE(tested.Click(0x110, 0xe8 + AddedRow).HasValue());
-    EXPECT_EQ(tested.world.Dialogs().current, 0x8b);
-    EXPECT_EQ(tested.world.Dialogs().pending, 0);
-}
-
-// 0x6258e7..0x6258fa versus 0x628280..0x6282c3: the options sound before closing; the OK, after.
-TEST(GameDialogStepsTest, OptionsAndGenericOkKeepTheirNativeSoundAndPendingDialogOrder)
-{
-    for (const bool options : {true, false})
+    DialogPlayback playback;
+    int sounds = 0;
+    playback.onSound = [&](Client::Audio::SoundId id)
     {
-        SteppingDialogs tested(Lorencia);
-        tested.world.Dialogs().current = options ? Client::Ui::OptionsDialog : 0x72;
-        tested.world.Dialogs().pending = 0x8b;
-        DialogPlayback playback;
-        int sounds = 0;
-        playback.onSound = [&](Client::Audio::SoundId id)
-        {
-            ++sounds;
-            EXPECT_EQ(id, Client::Audio::SoundId{0x19});
-            EXPECT_EQ(tested.world.Dialogs().current, options ? Client::Ui::OptionsDialog : 0x8b);
-            EXPECT_EQ(tested.world.Dialogs().pending, options ? 0x8b : 0);
-            EXPECT_EQ(tested.world.Mouse().updateTime, 0);
-            EXPECT_EQ(tested.world.Mouse().updateTimeMax, 6);
-        };
-        tested.world.AudioPlayback() = &playback;
-        Client::Sound::SoundRequests playbackRequests(&playback);
-        tested.world.SoundRequests() = &playbackRequests;
-        ASSERT_TRUE(tested.Click(options ? 0x110 : 0x161, options ? 0xe8 + AddedRow : 0x76).HasValue());
-        EXPECT_EQ(sounds, 1);
+        ++sounds;
+        EXPECT_EQ(id, Client::Audio::SoundId{0x19});
         EXPECT_EQ(tested.world.Dialogs().current, 0x8b);
         EXPECT_EQ(tested.world.Dialogs().pending, 0);
-        EXPECT_FALSE(tested.world.Mouse().pendingClick);
-    }
+        EXPECT_EQ(tested.world.Mouse().updateTime, 0);
+        EXPECT_EQ(tested.world.Mouse().updateTimeMax, 6);
+    };
+    tested.world.AudioPlayback() = &playback;
+    Client::Sound::SoundRequests playbackRequests(&playback);
+    tested.world.SoundRequests() = &playbackRequests;
+    ASSERT_TRUE(tested.Click(0x161, 0x76).HasValue());
+    EXPECT_EQ(sounds, 1);
+    EXPECT_EQ(tested.world.Dialogs().current, 0x8b);
+    EXPECT_EQ(tested.world.Dialogs().pending, 0);
+    EXPECT_FALSE(tested.world.Mouse().pendingClick);
 }
 
 // 0x628299 destroys the audio synchronously before the sound attempt of 0x6282c3.
@@ -485,100 +456,6 @@ TEST(GameDialogStepsTest, QuittingOkDialogsKeepTheCloseStateWithoutAnAudibleClic
         EXPECT_EQ(tested.world.Mouse().updateTime, 0);
         EXPECT_EQ(tested.world.Mouse().updateTimeMax, 6);
     }
-}
-
-// Q-C550: going back leaves the menu waiting and the options open, until they are closed.
-TEST(GameDialogStepsTest, GoingBackLeavesTheMenuWaitingBehindTheOptions)
-{
-    SteppingDialogs tested(Lorencia);
-    tested.world.Dialogs().current = Client::Ui::OptionsDialog;
-    ASSERT_TRUE(tested.Click(0x110, 0x1e).HasValue());
-    EXPECT_EQ(tested.world.Dialogs().current, Client::Ui::OptionsDialog);
-    EXPECT_EQ(tested.world.Dialogs().pending, Client::Ui::EscapeMenuDialog);
-    ASSERT_TRUE(tested.Click(0x110, 0xe8 + AddedRow).HasValue());
-    EXPECT_EQ(tested.world.Dialogs().current, Client::Ui::EscapeMenuDialog);
-}
-
-// 0x62568a: the click on the bar grabs it and turns the click back on; the wheel adds and subtracts between 0 and 9.
-TEST(GameDialogStepsTest, TheVolumeBarAndTheWheelSetTheVolume)
-{
-    SteppingDialogs tested(Devias);
-    tested.world.Dialogs().current = Client::Ui::OptionsDialog;
-    tested.world.GameUi().volumeBarX = 0x140;
-    tested.world.GameUi().volumeBarY = 0x7f;
-
-    ASSERT_TRUE(tested.Click(0x140 + 17, 0x80).HasValue());
-    EXPECT_EQ(tested.world.GameUi().volume, 3);
-    EXPECT_EQ(tested.world.GameUi().volumeDragging, 1);
-    EXPECT_TRUE(tested.world.Mouse().pendingClick);
-    EXPECT_EQ(tested.world.GameUi().volumeRequest, -1045);
-
-    // Grabbed, the mouse outside its height still moves it; without the click, it lets go.
-    ASSERT_TRUE(tested.Dialogs(0x140 + 0x31, 0x79).HasValue());
-    EXPECT_EQ(tested.world.GameUi().volume, 9);
-    tested.world.Mouse().pendingClick = false;
-    ASSERT_TRUE(tested.Dialogs(0x140, 0x80).HasValue());
-    EXPECT_EQ(tested.world.GameUi().volumeDragging, 0);
-    EXPECT_EQ(tested.world.GameUi().volume, 9);
-
-    tested.world.GameUi().wheel = 2;
-    ASSERT_TRUE(tested.Dialogs(0x110, 0x78).HasValue());
-    EXPECT_EQ(tested.world.GameUi().volume, 9);
-    EXPECT_EQ(tested.world.GameUi().wheel, 0);
-    tested.world.GameUi().wheel = -1;
-    ASSERT_TRUE(tested.Dialogs(0x110, 0x78).HasValue());
-    EXPECT_EQ(tested.world.GameUi().volume, 8);
-    EXPECT_EQ(tested.world.GameUi().volumeRequest, -193);
-    // With the mouse outside the row, the wheel stays.
-    tested.world.GameUi().wheel = -1;
-    ASSERT_TRUE(tested.Dialogs(0x110, 0x77).HasValue());
-    EXPECT_EQ(tested.world.GameUi().wheel, -1);
-    tested.world.GameUi().volume = 1;
-    ASSERT_TRUE(tested.Dialogs(0x110, 0x78).HasValue());
-    EXPECT_EQ(tested.world.GameUi().volume, 0);
-    EXPECT_EQ(tested.world.GameUi().volumeRequest, -10000);
-}
-
-// 0x625856: the glow takes the box on click and neither spends the click nor sounds.
-TEST(GameDialogStepsTest, TheGlowBoxesKeepTheClick)
-{
-    SteppingDialogs tested(Lorencia);
-    tested.world.Dialogs().current = Client::Ui::OptionsDialog;
-    ASSERT_TRUE(tested.Click(0x10e + 0x14 + 0x12, 0xda + AddedRow).HasValue());
-    EXPECT_EQ(tested.world.GameUi().glowDetail, 1);
-    EXPECT_TRUE(tested.world.Mouse().pendingClick);
-    EXPECT_FALSE(tested.world.LastSoundId().has_value());
-    ASSERT_TRUE(tested.Click(0x10e, 0xc8 + AddedRow).HasValue());
-    EXPECT_EQ(tested.world.GameUi().glowDetail, 0);
-}
-
-// ADR 0031: the row right below the volume is MuRet's, and the click on it moves the dragons to the next value.
-TEST(GameDialogStepsTest, BarDragonsFollowTheVolume)
-{
-    SteppingDialogs tested(Lorencia);
-    tested.world.Dialogs().current = Client::Ui::OptionsDialog;
-    const Client::Ui::BarDragons before = tested.world.GameUi().barDragons;
-    ASSERT_TRUE(tested.Click(0x110, 0x96).HasValue());
-    EXPECT_EQ(tested.world.GameUi().barDragons, Client::Ui::NextBarDragons(before));
-    EXPECT_TRUE(tested.world.States().chat.slidesOn);
-}
-
-// ADR 0031: MuRet's row cycles the bar's dragons, auto, shown, hidden and auto again, with the rows' sound.
-TEST(GameDialogStepsTest, TheBarDragonsRowCyclesItsThreeValues)
-{
-    using Client::Ui::BarDragons;
-    SteppingDialogs tested(Lorencia);
-    tested.world.Dialogs().current = Client::Ui::OptionsDialog;
-    ASSERT_EQ(tested.world.GameUi().barDragons, BarDragons::Auto);
-    ASSERT_TRUE(tested.Click(0x110, BarDragonsRowY).HasValue());
-    EXPECT_EQ(tested.world.GameUi().barDragons, BarDragons::Shown);
-    EXPECT_EQ(tested.world.LastSoundId(), Client::Audio::SoundId{0x19});
-    EXPECT_FALSE(tested.world.Mouse().pendingClick);
-    ASSERT_TRUE(tested.Click(0x110, BarDragonsRowY + 0x15).HasValue());
-    EXPECT_EQ(tested.world.GameUi().barDragons, BarDragons::Hidden);
-    ASSERT_TRUE(tested.Click(0x110, BarDragonsRowY).HasValue());
-    EXPECT_EQ(tested.world.GameUi().barDragons, BarDragons::Auto);
-    EXPECT_TRUE(tested.world.States().chat.slidesOn);
 }
 
 // 0x6263df: the generic OK closes with its button or with Enter, which turns off; the ones that close the game send

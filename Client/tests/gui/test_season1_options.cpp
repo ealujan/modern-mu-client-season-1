@@ -6,9 +6,9 @@
 #include "Core/Log.h"
 #include "Core/PixelSize.h"
 #include "Core/Windows1252BestFit.h"
-#include "FrontEnd/OptionsWindow.h"
 #include "Gui/GuiHost.h"
 #include "Gui/GuiModel.h"
+#include "Gui/OptionsSettings.h"
 #include "Gui/OptionsTarget.h"
 #include "Gui/SkinFiles.h"
 #include "Input/Key.h"
@@ -168,19 +168,11 @@ Render::Frame::RasterizerFactory RecordingFonts(std::vector<std::string>& texts)
 class CountingTarget final : public OptionsTarget
 {
 public:
-    void ApplyOption(const FrontEnd::OptionsEvent& /*event*/) override
+    void ApplyOption(const OptionsEvent& /*event*/) override
     {
         ++calls;
     }
     void SetBarDragons(Ui::BarDragons /*dragons*/) override
-    {
-        ++calls;
-    }
-    void SetSounds(bool /*on*/) override
-    {
-        ++calls;
-    }
-    void SetMusic(bool /*on*/) override
     {
         ++calls;
     }
@@ -189,14 +181,6 @@ public:
         ++calls;
     }
     void SetFpsLimit(int /*fps*/) override
-    {
-        ++calls;
-    }
-    void SetRenderScale(int /*percent*/) override
-    {
-        ++calls;
-    }
-    void SetSharpness(int /*percent*/) override
     {
         ++calls;
     }
@@ -650,7 +634,7 @@ TEST_F(Season1Options, AClickOnASlidersTrackMovesItThere)
 {
     ASSERT_NO_FATAL_FAILURE(Open(TabView(OptionsTab::Sonido)));
     constexpr int Volume = 2;
-    const float fill = VolumeTrack * static_cast<float>(Volume) / static_cast<float>(FrontEnd::VolumeMax);
+    const float fill = VolumeTrack * static_cast<float>(Volume) / static_cast<float>(VolumeMax);
 
     (void)Click({VolumeFillLeft + fill + ThumbHalf, VolumeY});
 
@@ -662,7 +646,7 @@ TEST_F(Season1Options, DraggingASlidersThumbMovesIt)
     ASSERT_NO_FATAL_FAILURE(Open(TabView(OptionsTab::Sonido)));
     const auto thumb = [](int volume)
     {
-        const float fill = VolumeTrack * static_cast<float>(volume) / static_cast<float>(FrontEnd::VolumeMax);
+        const float fill = VolumeTrack * static_cast<float>(volume) / static_cast<float>(VolumeMax);
         return glm::vec2{VolumeFillLeft + fill + ThumbHalf, VolumeY};
     };
     constexpr int Volume = 8;

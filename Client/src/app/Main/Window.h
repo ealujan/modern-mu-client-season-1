@@ -2,6 +2,7 @@
 
 #include "App/Config.h"
 #include "Core/Log.h"
+#include "Platform/Resolution.h"
 #include "Platform/Sdl/SdlContext.h"
 #include "Platform/Sdl/SdlLog.h"
 #include "Platform/Sdl/Window.h"
@@ -9,6 +10,7 @@
 
 #include <memory>
 #include <optional>
+#include <vector>
 
 // WinMain's window (0x4b90a0, 0x4b8ff0, 0x4b8e10): the options, the video mode, the window and its GL context.
 namespace Client::Main
@@ -35,6 +37,8 @@ public:
     ~GameWindow() = default;
 
     [[nodiscard]] Platform::Sdl::Window& Window();
+    // What [Video] Width and Height may be (Platform::ValidResolutions of the monitor's modes): the options offer them.
+    [[nodiscard]] std::vector<Platform::Resolution> Resolutions() const;
 
 private:
     std::unique_ptr<Platform::Sdl::SdlContext> m_sdl;

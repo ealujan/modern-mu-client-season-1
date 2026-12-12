@@ -5,9 +5,9 @@
 #include "Core/ILogSink.h"
 #include "Core/Log.h"
 #include "Core/PixelSize.h"
-#include "FrontEnd/OptionsWindow.h"
 #include "Gui/GuiModel.h"
 #include "Gui/OptionsPanel.h"
+#include "Gui/OptionsSettings.h"
 #include "Gui/OptionsTarget.h"
 #include "Platform/DisplayMode.h"
 #include "Platform/Resolution.h"
@@ -18,6 +18,7 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <array>
 #include <filesystem>
 #include <fstream>
@@ -26,6 +27,7 @@
 #include <iterator>
 #include <ostream>
 #include <string>
+#include <utility>
 #include <vector>
 
 // What the options panel saves, as app/ writes it to the config: each change the panel can make is read back by
@@ -40,14 +42,10 @@ constexpr Core::PixelSize FullHd{1920, 1080};
 class NoTarget final : public GameGui::OptionsTarget
 {
 public:
-    void ApplyOption(const FrontEnd::OptionsEvent& /*event*/) override {}
+    void ApplyOption(const GameGui::OptionsEvent& /*event*/) override {}
     void SetBarDragons(Ui::BarDragons /*dragons*/) override {}
-    void SetSounds(bool /*on*/) override {}
-    void SetMusic(bool /*on*/) override {}
     void SetVSync(bool /*on*/) override {}
     void SetFpsLimit(int /*fps*/) override {}
-    void SetRenderScale(int /*percent*/) override {}
-    void SetSharpness(int /*percent*/) override {}
 };
 
 // A set(field, value) from a view where the field holds something else, and what ParseConfig must read back.
@@ -144,5 +142,164 @@ TEST_P(EverySavedSetting, ReadsBackAsThePanelMeantIt)
 
 INSTANTIATE_TEST_SUITE_P(ClientSettings, EverySavedSetting, ::testing::ValuesIn(SavedSettings()),
                          [](const ::testing::TestParamInfo<SavedSetting>& setting) { return setting.param.name; });
+
+// What the backend and the loop were asked, through ClientSettings::Drive.
+struct LiveCalls
+{
+    std::vector<Platform::VSyncMode> vsync;
+    std::vector<int> maxFps;
+};
+
+LiveVideo RecordedVideo(LiveCalls& calls, Platform::VSyncMode current)
+{
+    return LiveVideo{.vsync =
+                         [&calls](Platform::VSyncMode wanted)
+                     {
+                         calls.vsync.push_back(wanted);
+                         return wanted;
+                     },
+                     .maxFps = [&calls](int maxFps) { calls.maxFps.push_back(maxFps); },
+                     .current = current};
+}
+
+class ClientSettingsTest : public ::testing::Test
+{
+protected:
+    [[nodiscard]] ClientSettings Make(const ClientConfig& config, std::filesystem::path file = {})
+    {
+        return ClientSettings(config, std::move(file), {Sizes.begin(), Sizes.end()}, m_log);
+    }
+
+    Tests::RecordingSink m_sink;
+    Core::Log m_log{m_sink, Core::LogLevel::Debug};
+};
+
+ClientConfig StartConfig()
+{
+    ClientConfig config;
+    config.width = 1600;
+    config.height = 900;
+    config.displayMode = Platform::DisplayMode::Borderless;
+    config.interfaceScale = 125;
+    config.vsync = Platform::VSyncMode::Off;
+    config.maxFps = 144;
+    config.renderScale = 75;
+    config.sharpness = 40;
+    config.soundOnOff = false;
+    config.musicOnOff = false;
+    return config;
+}
+
+// R29: the panel starts from the config the game started with.
+TEST_F(ClientSettingsTest, FillsThePanelFromTheConfig)
+{
+    const ClientSettings settings = Make(StartConfig());
+    GameGui::OptionsView view;
+
+    settings.Fill(view);
+
+    EXPECT_EQ(view.resolution, 1);
+    EXPECT_EQ(view.displayMode, static_cast<int>(Platform::DisplayMode::Borderless));
+    EXPECT_EQ(view.interfaceSize, 125);
+    EXPECT_FALSE(view.vsync);
+    EXPECT_EQ(view.fpsLimit, 144);
+    EXPECT_EQ(view.renderScale, 75);
+    EXPECT_EQ(view.sharpness, 40);
+    EXPECT_FALSE(view.sounds);
+    EXPECT_FALSE(view.music);
+}
+
+// A config size the monitor does not list (a window above the maximum, a size from another monitor) is still offered.
+TEST_F(ClientSettingsTest, TheConfigSizeIsAmongTheSizes)
+{
+    ClientConfig config = StartConfig();
+    config.width = 1366;
+    config.height = 768;
+    const ClientSettings settings = Make(config);
+    GameGui::OptionsView view;
+
+    settings.Fill(view);
+
+    const std::vector<Platform::Resolution> expected{{1280, 720}, {1366, 768}, {1600, 900}, {1920, 1080}};
+    EXPECT_EQ(settings.Sizes(), expected);
+    EXPECT_EQ(view.resolution, 1);
+}
+
+TEST_F(ClientSettingsTest, SavingWritesTheChangesToTheConfigFile)
+{
+    const Tests::TemporaryFolder folder("client-settings-save");
+    const std::filesystem::path file = folder.Path() / std::string(DefaultConfigFileName);
+    ClientSettings settings = Make(StartConfig(), file);
+    const std::array<GameGui::SettingChange, 2> changes{
+        {{.section = "Video", .key = "Width", .value = "1280"}, {.section = "Video", .key = "Height", .value = "720"}}};
+
+    settings.Save(GameGui::OptionsView{}, changes);
+
+    const auto config = ParseConfig(FileText(file));
+    ASSERT_TRUE(config.HasValue()) << config.Error().message;
+    EXPECT_EQ(config.Value().width, 1280);
+    EXPECT_EQ(config.Value().height, 720);
+}
+
+// R29: a config that cannot be written is a warning in the log, and the game goes on.
+TEST_F(ClientSettingsTest, AFailedSaveIsAWarning)
+{
+    const Tests::TemporaryFolder folder("client-settings-fail");
+    // A folder where the file should be.
+    ClientSettings settings = Make(StartConfig(), folder.Path());
+    const std::array<GameGui::SettingChange, 1> changes{{{.section = "Video", .key = "MaxFps", .value = "60"}}};
+
+    settings.Save(GameGui::OptionsView{}, changes);
+
+    EXPECT_NE(std::ranges::find(m_sink.levels, Core::LogLevel::Warning), m_sink.levels.end());
+}
+
+TEST_F(ClientSettingsTest, VSyncReachesTheBackendWhileDriven)
+{
+    ClientSettings settings = Make(StartConfig());
+    LiveCalls calls;
+    settings.Drive(RecordedVideo(calls, Platform::VSyncMode::Off));
+
+    settings.SetVSync(true);
+
+    EXPECT_EQ(calls.vsync, std::vector{Platform::VSyncMode::On});
+}
+
+// MuMain's rule (EffectiveMaxFps): with VSync on the swap paces the frames, and the cap is off.
+TEST_F(ClientSettingsTest, TheLoopHasNoCapWithVSyncOn)
+{
+    ClientSettings settings = Make(StartConfig());
+    LiveCalls calls;
+    settings.Drive(RecordedVideo(calls, Platform::VSyncMode::Off));
+
+    settings.SetVSync(true);
+
+    EXPECT_EQ(calls.maxFps, std::vector{0});
+}
+
+TEST_F(ClientSettingsTest, TheFpsCapReachesTheLoopWithVSyncOff)
+{
+    ClientSettings settings = Make(StartConfig());
+    LiveCalls calls;
+    settings.Drive(RecordedVideo(calls, Platform::VSyncMode::Off));
+
+    settings.SetFpsLimit(60);
+
+    EXPECT_EQ(calls.maxFps, std::vector{60});
+}
+
+TEST_F(ClientSettingsTest, AfterTheLoopNothingIsDriven)
+{
+    ClientSettings settings = Make(StartConfig());
+    LiveCalls calls;
+    settings.Drive(RecordedVideo(calls, Platform::VSyncMode::Off));
+    settings.Drive({});
+
+    settings.SetVSync(true);
+    settings.SetFpsLimit(60);
+
+    EXPECT_TRUE(calls.vsync.empty());
+    EXPECT_TRUE(calls.maxFps.empty());
+}
 } // namespace
 } // namespace Client::App

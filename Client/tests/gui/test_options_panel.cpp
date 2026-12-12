@@ -3,9 +3,9 @@
 #include "Core/ILogSink.h"
 #include "Core/Log.h"
 #include "Core/PixelSize.h"
-#include "FrontEnd/OptionsWindow.h"
 #include "Gui/Contracts.h"
 #include "Gui/GuiModel.h"
+#include "Gui/OptionsSettings.h"
 #include "Gui/OptionsTarget.h"
 #include "Kernel/LoopTiming.h"
 #include "Platform/Resolution.h"
@@ -48,9 +48,9 @@ OptionsView FullHdView()
     return view;
 }
 
-std::string_view KindName(FrontEnd::OptionsEvent::Kind kind)
+std::string_view KindName(OptionsEvent::Kind kind)
 {
-    using Kind = FrontEnd::OptionsEvent::Kind;
+    using Kind = OptionsEvent::Kind;
     switch (kind)
     {
     case Kind::AutoAttack:
@@ -62,11 +62,9 @@ std::string_view KindName(FrontEnd::OptionsEvent::Kind kind)
     case Kind::Volume:
         return "Volume";
     case Kind::GlowDetail:
-        return "GlowDetail";
-    case Kind::Closed:
         break;
     }
-    return "Closed";
+    return "GlowDetail";
 }
 
 std::string_view DragonsName(Ui::BarDragons dragons)
@@ -87,22 +85,14 @@ std::string_view DragonsName(Ui::BarDragons dragons)
 class FakeOptionsTarget final : public OptionsTarget
 {
 public:
-    void ApplyOption(const FrontEnd::OptionsEvent& event) override
+    void ApplyOption(const OptionsEvent& event) override
     {
         calls.push_back(std::format("ApplyOption({}, {})", KindName(event.kind), event.value));
-        FrontEnd::ApplyOption(settings, event);
+        GameGui::ApplyOption(settings, event);
     }
     void SetBarDragons(Ui::BarDragons dragons) override
     {
         calls.push_back(std::format("SetBarDragons({})", DragonsName(dragons)));
-    }
-    void SetSounds(bool on) override
-    {
-        calls.push_back(std::format("SetSounds({})", on));
-    }
-    void SetMusic(bool on) override
-    {
-        calls.push_back(std::format("SetMusic({})", on));
     }
     void SetVSync(bool on) override
     {
@@ -112,16 +102,8 @@ public:
     {
         calls.push_back(std::format("SetFpsLimit({})", fps));
     }
-    void SetRenderScale(int percent) override
-    {
-        calls.push_back(std::format("SetRenderScale({})", percent));
-    }
-    void SetSharpness(int percent) override
-    {
-        calls.push_back(std::format("SetSharpness({})", percent));
-    }
 
-    FrontEnd::OptionsSettings settings;
+    OptionsSettings settings;
     std::vector<std::string> calls;
 };
 
@@ -276,7 +258,7 @@ TEST_F(OptionsPanelTest, ASliderOutOfRangeIsClamped)
 {
     (void)Set("volume", 12);
 
-    EXPECT_EQ(FieldOf<int>(m_model, "volume"), FrontEnd::VolumeMax);
+    EXPECT_EQ(FieldOf<int>(m_model, "volume"), VolumeMax);
 }
 
 TEST_F(OptionsPanelTest, AnFpsLimitUnderTheLowestCapIsTheLowestCap)
@@ -658,12 +640,12 @@ std::vector<SettingRow> SettingRows()
         {"interfaceSize", 125, {{"Video", "InterfaceScale", "125"}}, {}, true},
         {"vsync", false, {{"Video", "VSync", "off"}}, {"SetVSync(false)"}},
         {"fpsLimit", 144, {{"Video", "MaxFps", "144"}}, {"SetFpsLimit(144)"}},
-        {"renderScale", 75, {{"Video", "RenderScale", "75"}}, {"SetRenderScale(75)"}},
-        {"sharpness", 40, {{"Video", "Sharpness", "40"}}, {"SetSharpness(40)"}},
+        {"renderScale", 75, {{"Video", "RenderScale", "75"}}, {}, true},
+        {"sharpness", 40, {{"Video", "Sharpness", "40"}}, {}, true},
         {"itemGlow", 2, {{"Video", "ItemGlow", "2"}}, {"ApplyOption(GlowDetail, 2)"}},
         {"volume", 7, {{"Audio", "Volume", "7"}}, {"ApplyOption(Volume, 7)"}},
-        {"sounds", false, {{"Audio", "SoundOnOff", "0"}}, {"SetSounds(false)"}},
-        {"music", false, {{"Audio", "MusicOnOff", "0"}}, {"SetMusic(false)"}},
+        {"sounds", false, {{"Audio", "SoundOnOff", "0"}}, {}, true},
+        {"music", false, {{"Audio", "MusicOnOff", "0"}}, {}, true},
         {"noticeSound", true, {}, {"ApplyOption(NoticeSound, 1)"}},
         {"autoAttack", false, {}, {"ApplyOption(AutoAttack, 0)"}},
         {"helpBar", false, {}, {"ApplyOption(SlidesOn, 0)"}},

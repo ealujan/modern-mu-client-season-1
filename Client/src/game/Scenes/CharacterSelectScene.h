@@ -43,16 +43,20 @@
 #include "Ui/NewUi.h"
 #include "Ui/NoticeWindow.h"
 #include "Ui/Notices.h"
-#include "FrontEnd/OptionsWindow.h"
+#include "Gui/OptionsPanelWindow.h"
+#include "Gui/OptionsSettings.h"
+#include "Gui/OptionsTarget.h"
 #include "FrontEnd/SelectionBar.h"
 #include "Terrain/TerrainCells.h"
 #include "Terrain/TerrainCulling.h"
 #include "Render/ReferenceScreen.h"
+#include "Ui/BarDragons.h"
 
 #include <array>
 #include <cstddef>
 #include <cstdint>
 #include <functional>
+#include <memory>
 #include <optional>
 #include <span>
 #include <string>
@@ -200,18 +204,17 @@ private:
     void OpenTheCreateWindow();
     void OpenNotice(Ui::NoticeId notice, std::string_view argument = {});
     void OpenTheEscapeWindow();
-    // 0x647e75: 0x65f690 with the options.
+    // 0x647e75: 0x65f690 with the options; the panel in their place.
     void OpenTheOptions();
+    // The panel, before the windows: Esc closes it with sound 0x19 (0x41ed10, from CL10) and takes the press; its
+    // close() closes it without sound, as the old close button did.
+    void StepTheOptions(const Input::InputState& input);
     // 0x65fc30 at the start of the step, like 0x637700 before 0x6342c0: each window with its turn.
     void StepTheWindows(const Input::InputState& input);
     // Where the windows lie (ADR 0031): the scene canvas of the last frame's screen.
     [[nodiscard]] Render::CanvasTransform WindowCanvas() const;
     // 0x647d40: what happened in the Esc one.
     void OnEscapeEvent(const FrontEnd::EscapeWindowEvent& event);
-    // The options globals (Hud/OptionsSettings.h), or the scene's without the world.
-    [[nodiscard]] FrontEnd::OptionsSettings CurrentOptions() const;
-    // 0x644730: what changed in the options, to the globals.
-    void OnOptionsEvent(const FrontEnd::OptionsEvent& event);
     // 0x647ef0: 380 with what is left, to the messages.
     void AddTheCountdown(int seconds);
     // The Esc one's 1 (0x647e08): the C3 F1 02 02 with its two rand() calls, and it and the bar close.
@@ -337,9 +340,12 @@ private:
     Ui::NameFilters m_nameFilters;
     FrontEnd::CreateCharacterWindow m_create;
     FrontEnd::EscapeWindow m_escape;
-    // The options (+0x7e8), and what they keep when the scene has no world (the tests).
-    FrontEnd::OptionsWindow m_options;
-    FrontEnd::OptionsSettings m_localOptions;
+    // What the options keep when the scene has no world (the tests), and the panel in place of the options (+0x7e8)
+    // with what it changes, which outlives its window.
+    GameGui::OptionsSettings m_localOptions;
+    Ui::BarDragons m_localDragons = Ui::BarDragons::Auto;
+    std::unique_ptr<GameGui::OptionsTarget> m_optionsTarget;
+    GameGui::OptionsPanelWindow m_options;
     // The new UI's manager (CL8, milestone 8): the order, the focus and the mouse of the windows.
     Ui::NewUi m_ui;
     // Whether the bar was already opened with the list (0x65f4b0).

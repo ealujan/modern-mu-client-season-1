@@ -4,7 +4,7 @@
 #include "App/ConfigError.h"
 #include "Diagnostics/CrashReporter.h"
 #include "Math/X87Trigonometry.h"
-#include "FrontEnd/OptionsWindow.h"
+#include "Gui/OptionsSettings.h"
 #include "FrontEnd/ServerAddress.h"
 #include "Platform/DisplayMode.h"
 #include "Platform/VSyncMode.h"
@@ -116,7 +116,7 @@ struct ClientConfig
     // shrinks the interface past MuMain's ceilings (MuMain's [UI] UIScalePercent, ADR 0031 decision 10).
     int interfaceScale = Render::DefaultInterfaceScalePercent;
     // [Video] ItemGlow, 0 to GlowMax: the items' glow detail the game starts with (0x6c9dcc); the options change it.
-    int itemGlow = FrontEnd::OptionsSettings{}.glowDetail;
+    int itemGlow = GameGui::OptionsSettings{}.glowDetail;
     // [Video] FontFile and BoldFontFile: the TrueType fonts of the text (question 8 of the CL5 plan). Empty: not given.
     // Without BoldFontFile, the bold is FontFile's widened.
     std::optional<std::filesystem::path> fontFile;
@@ -126,7 +126,7 @@ struct ClientConfig
     bool musicOnOff = true;
     // [Audio] Volume, 0 to VolumeMax: the effects' volume the game starts with, in place of the registry's VolumeLevel
     // that WinMain reads into 0x7d3a118; the options change it.
-    int volume = FrontEnd::OptionsSettings{}.volume;
+    int volume = GameGui::OptionsSettings{}.volume;
     // [Login] ID, in the bytes of the code page (Core::EncodeWindows1252Xp): the 10 that fit, with their 0, in the 11
     // of 0x57630a0 (RegQueryValueExA with 0xb at 0x4b92cd). Nothing in main.exe writes the registry's value: the
     // launcher does (02). Empty: not given.
@@ -157,6 +157,11 @@ Core::Expected<ClientConfig, ConfigError> ParseConfig(std::string_view text);
 // Without --auto-login, an empty host is not an error here: Main goes on without network.
 Core::Expected<ClientConfig, std::string> Resolve(const std::filesystem::path& exeFolder,
                                                   const CommandLine& commandLine);
+
+// The config file Resolve reads: the --config one, or DefaultConfigFileName in exeFolder. The options panel saves
+// there.
+[[nodiscard]] std::filesystem::path ConfigPathOf(const std::filesystem::path& exeFolder,
+                                                 const CommandLine& commandLine);
 
 // A host that is not empty. A [Server] with only the port is not enough, and Main goes on without network (the CL4
 // plan, CL4.4).

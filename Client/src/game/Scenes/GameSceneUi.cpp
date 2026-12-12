@@ -1,7 +1,10 @@
 #include "Input/Key.h"
 
+#include "Chat/ChatRuntime.h"
 #include "Chat/GameChat.h"
 #include "Core/Expected.h"
+#include "Gui/WorldOptions.h"
+#include "Hud/Dialogs/GameDialogSteps.h"
 #include "Hud/GameCommandsWindow.h"
 #include "Hud/GameUi.h"
 #include "Input/MouseMessageState.h"
@@ -21,15 +24,18 @@
 #include "Scenes/GameStages.h"
 #include "Scenes/SceneUiRequests.h"
 #include "Session/SessionContexts.h"
+#include "Sound/SoundIds.h"
 #include "Social/SocialRequests.h"
 #include "Tables/TablesState.h"
 #include "Ui/UiCanvas.h"
 #include "Ui/GameCursor.h"
+#include "Ui/GameKeys.h"
 #include "Ui/GameUiState.h"
 #include "Ui/Widget.h"
 
 #include <cstdint>
 #include <functional>
+#include <memory>
 #include <optional>
 #include <string>
 #include <utility>
@@ -59,7 +65,38 @@ void LatchTheWheel(Ui::GameUiState& ui, const Input::InputState& input)
     if (const float notches = input.LastWheel(); notches != 0.0f)
         ui.wheel = static_cast<std::int32_t>(notches);
 }
+
+void OpenTheOptionsPanel(GameFrame& frame, Kernel::WorldState& world)
+{
+    Chat::ChatRuntime& chat = world.States().chat;
+    if (frame.optionsTarget == nullptr)
+        frame.optionsTarget = std::make_unique<GameGui::WorldOptionsTarget>(world, chat, frame.context.settings);
+    frame.options.Open(GameGui::GameOptionsView(GameGui::OptionsSettingsOf(world, chat), world.GameUi().barDragons),
+                       *frame.optionsTarget, frame.screen);
+}
 } // namespace
+
+// The Esc menu's Opciones asked for it in the last step. Esc closes it as it closed dialog 0x93 (0x623f6a), with the
+// sound and before the dialogs read Esc, and so does its close, with what the close row left (0x6258e7).
+Core::Expected<void, std::string> StepTheOptionsPanel(GameFrame& frame)
+{
+    if (frame.context.world == nullptr)
+        return {};
+    Kernel::WorldState& world = *frame.context.world;
+    Ui::GameUiState& ui = world.GameUi();
+    if (std::exchange(ui.optionsRequested, false))
+        OpenTheOptionsPanel(frame, world);
+    if (!frame.options.IsOpen())
+        return {};
+    if (Ui::KeyEdge(ui, *frame.input, Ui::EscapeKey))
+    {
+        frame.options.Close();
+        world.RequestSound(Sound::ButtonClickSound);
+    }
+    else if (frame.options.Step(frame.screen))
+        Hud::Dialogs::PressTheDialogButton(world);
+    return {};
+}
 
 Core::Expected<void, std::string> StepTheDialogs(GameFrame& frame)
 {

@@ -69,8 +69,8 @@
 #include "Data/Textures/TextureSet.h"
 #include "FrontEnd/CreateCharacterWindow.h"
 #include "FrontEnd/EscapeWindow.h"
+#include "Gui/GuiHost.h"
 #include "Ui/MessageArea.h"
-#include "FrontEnd/OptionsWindow.h"
 #include "FrontEnd/SelectionBar.h"
 #include "Ui/Widget.h"
 #include "Camera/GameCamera.h"
@@ -89,6 +89,7 @@
 #include "support/ItemSetFiles.h"
 #include "support/GoldenDir.h"
 #include "support/LetterMeasure.h"
+#include "support/OptionsPanelHost.h"
 #include "support/RecordingFrameTarget.h"
 #include "support/RecordingSink.h"
 #include "support/PlayerActors.h"
@@ -367,7 +368,8 @@ struct Harness
                      Client::FrontEnd::SelectionState* selectionState = nullptr,
                      Client::Kernel::WorldState* worldState = nullptr,
                      Client::Models::ClothWorld* sharedCloth = nullptr, bool withItemTable = true,
-                     const Client::Kernel::WorldEntryResources* worldEntry = nullptr)
+                     const Client::Kernel::WorldEntryResources* worldEntry = nullptr,
+                     Client::Gui::GuiHost* gui = nullptr)
         : log(sink, Client::Core::LogLevel::Debug), models(withWings),
           online(SessionWorld(selectionState, worldState, sharedCloth, worldEntry)), selection(selectionState),
           sharedRandom(sharedCloth)
@@ -426,7 +428,8 @@ struct Harness
                          .world = worldState,
                          .textMeasure = &letters,
                          .worldEntry = worldEntry,
-                         .states = &states},
+                         .states = &states,
+                         .gui = gui},
             data, models, withSession ? &online.session : nullptr);
     }
 
@@ -3476,44 +3479,60 @@ TEST(CharacterSelectSceneTest, AtSixtyTheExitCountdownLastsFiveSeconds)
     EXPECT_TRUE(tested.scene->WantsToQuit()) << "5.5 s";
 }
 
-// The selection's options (0x647e75, in mode 4 between the Esc window and the bar): the Esc window's 2 opens them on
-// top. With them open, Enter does not enter (0x634341, +0x7f4). The volume rises with a click to the right of its
-// knob (0x6447d9), and Esc closes them without opening the Esc window again.
-TEST(CharacterSelectSceneTest, TheOptionsOpenFromTheEscapeWindow)
+// The selection's options (in mode 4 between the Esc window and the bar), with the world: the Esc window's 2 opens the
+// options panel over a chosen character.
+struct SelectionWithThePanel
+{
+    SelectionWithThePanel() : tested(true, false, false, nullptr, &world, nullptr, true, nullptr, gui.host.get()) {}
+
+    void OpenThePanel()
+    {
+        ASSERT_NO_FATAL_FAILURE(tested.ReachTheChoice());
+        tested.ClickAt(tested.OnScreen(3));
+        ASSERT_NE(tested.online.session.ChosenCharacter(), nullptr);
+        const auto line = tested.store.Find(TextureSlot{0x72d});
+        ASSERT_TRUE(line.has_value());
+        const Client::FrontEnd::EscapeWindowLayout escape =
+            Client::FrontEnd::LayoutEscapeWindow(PixelSize{640, 480}, 10, line->texture.textureHeight);
+        tested.Tap(Key::Escape);
+        const Client::Ui::Rect button = escape.buttons[2];
+        tested.ClickAt({static_cast<float>(button.x + 5), static_cast<float>(button.y + 5)});
+    }
+
+    Client::Tests::OptionsPanelHost gui{PixelSize{640, 480}};
+    Client::Kernel::WorldState world;
+    Harness tested;
+};
+
+TEST(CharacterSelectSceneTest, TheEscapeWindowsOptionsOpenThePanel)
+{
+    SelectionWithThePanel selection;
+    ASSERT_NO_FATAL_FAILURE(selection.OpenThePanel());
+
+    EXPECT_TRUE(selection.gui.PanelOpen());
+}
+
+// 0x634341, +0x7f4: with the options open, Enter does not enter.
+TEST(CharacterSelectSceneTest, EnterDoesNotEnterWithThePanelOpen)
+{
+    SelectionWithThePanel selection;
+    ASSERT_NO_FATAL_FAILURE(selection.OpenThePanel());
+
+    selection.tested.Tap(Key::Enter);
+
+    EXPECT_EQ(selection.tested.scene->Next(), std::nullopt);
+}
+
+// Esc closes the panel and does not open the Esc window again with the same press.
+TEST(CharacterSelectSceneTest, EscClosesThePanelAndNotTheEscapeWindow)
 {
     static constexpr TextureSlot EscapeButtons{0x72f};
-    static constexpr TextureSlot Checks{0x731};
-    Client::Kernel::WorldState world;
-    Harness tested(true, false, false, nullptr, &world);
-    ASSERT_NO_FATAL_FAILURE(tested.ReachTheChoice());
-    tested.ClickAt(tested.OnScreen(3));
-    ASSERT_NE(tested.online.session.ChosenCharacter(), nullptr);
-    const auto line = tested.store.Find(TextureSlot{0x72d});
-    ASSERT_TRUE(line.has_value());
-    const int lineHeight = line->texture.textureHeight;
-    const Client::FrontEnd::EscapeWindowLayout escape =
-        Client::FrontEnd::LayoutEscapeWindow(PixelSize{640, 480}, 10, lineHeight);
-    const Client::FrontEnd::OptionsWindowLayout options =
-        Client::FrontEnd::LayoutOptionsWindow(PixelSize{640, 480}, lineHeight);
+    SelectionWithThePanel selection;
+    ASSERT_NO_FATAL_FAILURE(selection.OpenThePanel());
 
-    tested.Tap(Key::Escape);
-    const Client::Ui::Rect button = escape.buttons[2];
-    tested.ClickAt({static_cast<float>(button.x + 5), static_cast<float>(button.y + 5)});
-    // The three checkboxes and the close button, from op1_b_all like the Esc window's, which are no longer drawn.
-    std::vector<FrameEvent> frame = tested.Frame();
-    EXPECT_EQ(std::ranges::count(frame, std::optional<TextureSlot>{Checks}, &FrameEvent::texture), 3);
-    EXPECT_EQ(std::ranges::count(frame, std::optional<TextureSlot>{EscapeButtons}, &FrameEvent::texture), 1);
-    tested.Tap(Key::Enter);
-    EXPECT_EQ(tested.scene->Next(), std::nullopt);
+    selection.tested.Tap(Key::Escape);
 
-    ASSERT_EQ(world.GameUi().volume, 5);
-    const Client::Ui::Point volume = options.sliders[0];
-    tested.ClickAt({static_cast<float>(volume.x + 90), static_cast<float>(volume.y + 5)});
-    EXPECT_EQ(world.GameUi().volume, 6);
-
-    tested.Tap(Key::Escape);
-    frame = tested.Frame();
-    EXPECT_FALSE(DrawsTheSlot(frame, Checks));
-    EXPECT_FALSE(DrawsTheSlot(frame, EscapeButtons));
+    EXPECT_FALSE(selection.gui.PanelOpen());
+    EXPECT_FALSE(DrawsTheSlot(selection.tested.Frame(), EscapeButtons));
 }
 } // namespace

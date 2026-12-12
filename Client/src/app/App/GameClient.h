@@ -66,6 +66,11 @@ namespace Client::Platform
 class IClipboard;
 } // namespace Client::Platform
 
+namespace Client::GameGui
+{
+class IClientSettings;
+} // namespace Client::GameGui
+
 namespace Client::Tables
 {
 struct GameData;
@@ -107,6 +112,8 @@ struct GameClientDevices
     Gui::GuiHost* gui = nullptr;
     // The skin tools of a development build (MU_SKIN_FOLDER): F12, Ctrl+R and the reload on save. nullptr: none.
     Gui::GuiDevTools* guiTools = nullptr;
+    // The settings the options panel reads and saves (App::ClientSettings). nullptr: they are not saved.
+    GameGui::IClientSettings* settings = nullptr;
 };
 
 // Only with a host. The socket and the obfuscation outlive the client.

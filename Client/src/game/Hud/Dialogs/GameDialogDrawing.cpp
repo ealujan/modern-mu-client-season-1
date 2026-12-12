@@ -8,7 +8,6 @@
 #include "Items/ItemsState.h"
 #include "Render/ScreenLayout.h"
 #include "Render/PackedColor.h"
-#include "Render/ReferenceScreen.h"
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
 #include "Render/Text/FontSet.h"
@@ -32,9 +31,7 @@
 #include "Ui/Dialogs.h"
 #include "Ui/GameDialogs.h"
 #include "Ui/GameText.h"
-#include "Ui/BarDragons.h"
 #include "Ui/GameUiState.h"
-#include "Ui/HudPrimitives.h"
 #include "Ui/OldControls.h"
 #include "Ui/OldWindowBase.h"
 #include "Ui/OldWindowDraw.h"
@@ -43,7 +40,6 @@
 #include "Ui/Widget.h"
 #include "Ui/KitColors.h"
 #include "Kernel/ItemState.h"
-#include "Chat/ChatRuntime.h"
 #include "Events/EventsState.h"
 // The optional eventObject is read through, which needs the whole type.
 #include "Events/EventMapObject.h" // IWYU pragma: keep
@@ -71,14 +67,11 @@ namespace
 using Render::BlendMode;
 using Render::Color;
 
-// 0x62db60's glColor3f: white and black; the hovered button (0.8; 0.6; 0.4); the gray of the bars' frame and of the
-// arrow that does not go (0.2); the glow boxes that are on and the digits of those that are off (0.8; 0.6; 0.3); and
+// 0x62db60's glColor3f: white; the hovered button (0.8; 0.6; 0.4); the gray of the arrow that does not go (0.2); and
 // the arrow hovered (0.7) or pressed (0.5).
 constexpr Color White{1.0f, 1.0f, 1.0f, 1.0f};
-constexpr Color Black{0.0f, 0.0f, 0.0f, 1.0f};
 constexpr Color HoverColor{0.8f, 0.6f, 0.4f, 1.0f};
 constexpr Color FrameGrey{0.2f, 0.2f, 0.2f, 1.0f};
-constexpr Color GlowColor{0.8f, 0.6f, 0.3f, 1.0f};
 constexpr Color ArrowHover{0.7f, 0.7f, 0.7f, 1.0f};
 constexpr Color ArrowPressed{0.5f, 0.5f, 0.5f, 1.0f};
 
@@ -97,7 +90,7 @@ constexpr Render::TextureSlot ArrowSlot{9};
 // Half of 640: 0x554180's centered texts (0x140 − (cx · 640 / W) / 2).
 constexpr int CenterX = 0x140;
 
-// 0x62dbf0..0x62dcdc and 0x62df4a..0x62e04e: the menu buttons and the option rows, 0xf0 at (260, y, 120, height)
+// 0x62dbf0..0x62dcdc: the menu buttons, 0xf0 at (260, y, 120, height)
 // with the UVs (0, 0, 0.83203125, 1), and the mouse over them with x in (0x103, 0x17c) and y in [y, y + height).
 constexpr float MenuButtonLeft = 260.0f;
 constexpr float MenuButtonWidth = 120.0f;
@@ -112,59 +105,6 @@ constexpr int MenuButtonHeight = 22;
 // 0x62de0c..0x62df1a: the menu texts (Text.bmd) and their y, in the order they come out.
 constexpr std::array<std::size_t, 5> MenuTexts{381, 382, 383, 385, 384};
 constexpr std::array<int, 5> MenuTextYs{0x41, 0x5f, 0x7d, 0x9b, 0xb9};
-
-// 0x62df4a..0x62df8c: 7 rows at y = (3i + 3) · 10, 22 high; row 5 is 44 high and row 6 is at y = 232. MuRet's bar
-// dragons' row (ADR 0031) is row 4, right below the volume, and moves the rows after it down one.
-constexpr int AddedRow = 30;
-constexpr int OptionRows = 8;
-constexpr int TallOptionRow = 6;
-constexpr int TallOptionRowHeight = 44;
-constexpr int LastOptionRow = 7;
-constexpr int LastOptionRowY = 232 + AddedRow;
-constexpr std::size_t OptionsTitleText = Tables::Texts::OptionsText;
-constexpr int OptionsTitleY = 0x23;
-constexpr std::size_t AutoAttackText = 386;
-constexpr int AutoAttackY = 0x41;
-constexpr std::size_t NoticeSoundText = 387;
-constexpr int NoticeSoundY = 0x5f;
-constexpr std::size_t VolumeText = 389;
-constexpr int VolumeY = 0x7d;
-// ADR 0031: the same in every language, it needs no Text.bmd line.
-constexpr std::string_view BarDragonsText = "Bar dragons";
-constexpr int BarDragonsY = 0x9b;
-constexpr std::size_t SlidesText = 919;
-constexpr int SlidesY = 0x9b + AddedRow;
-constexpr std::size_t GlowText = 1840;
-constexpr int GlowTextY = 0xb9 + AddedRow;
-constexpr std::size_t CloseText = Tables::Texts::ExitText;
-constexpr int CloseY = 0xed + AddedRow;
-// 0x6d6298..0x6d62c0: what the three switches' formats ("%s  On" and "%s  Off") put after the text.
-constexpr std::string_view OnSuffix = "  On";
-constexpr std::string_view OffSuffix = "  Off";
-// 0x62e1f1..0x62e2a8: the volume text at x = 0x140 − (cx + 0x36) / 2 and the bar at (x + 0x144 + cx, 0x7f), with cx
-// in 640 × 480: the gray 50 × 8 frame, the black 48 × 6 background and the fill, (volume + 1) · 4.8 (0x6b8bf0).
-constexpr int VolumeTextSpace = 0x36;
-constexpr int VolumeBarOffset = 0x144;
-constexpr int VolumeBarTop = 0x7f;
-constexpr float VolumeBarWidth = 50.0f;
-constexpr float VolumeBarHeight = 8.0f;
-constexpr float VolumeFillWidth = 48.0f;
-constexpr float VolumeFillHeight = 6.0f;
-constexpr float VolumeStepWidth = 4.8f;
-// 0x62e33b..0x62e45a: the glow frame, gray at (268, 198, 102, 22) and black at (269, 199, 100, 20); the 5 boxes of 18
-// from x = 0x10e every 0x14 at y = 200; and the digits 5, 7, 9, 11 and 13, 12 × 12, from x = 0x118 at y = 202. All
-// one row lower in MuRet.
-constexpr float GlowFrameTop = 198.0f + AddedRow;
-constexpr int GlowBoxes = 5;
-constexpr int GlowBoxFirstX = 0x10e;
-constexpr int GlowStep = 0x14;
-constexpr float GlowBoxTop = 200.0f + AddedRow;
-constexpr float GlowBoxSize = 18.0f;
-constexpr int GlowDigitFirstX = 0x118;
-constexpr float GlowDigitTop = 202.0f + AddedRow;
-constexpr float GlowDigitSize = 12.0f;
-constexpr int GlowFirstDigit = 5;
-constexpr int GlowDigitStep = 2;
 
 // 0x6310da..0x631202: the boxes' frame, 0xfc of 213 × 5 at (213, 60), rows of 0xfb of 213 × 40 from y = 65 (by the
 // table 0x632b00: 4 in 0x8a, 0x8c and 0x9b; those of the text and the answers in 0x8d; 7 in the rest) and 0xfc again,
@@ -686,7 +626,7 @@ Core::Expected<std::string, std::string> Fits(std::string text, std::size_t room
     return text;
 }
 
-// A menu button or an options row, and with the mouse over it, again in additive and with color.
+// A menu button, and with the mouse over it, again in additive and with color.
 void DrawMenuButton(Frame& frame, int y, int height)
 {
     Render::SpriteBatch& sprites = frame.context.sprites;
@@ -719,129 +659,6 @@ Core::Expected<void, std::string> DrawTheEscapeMenu(Frame& frame)
             return drawn;
     }
     return {};
-}
-
-// The bar dragons' row's value (ADR 0031).
-std::string_view BarDragonsName(Ui::BarDragons dragons)
-{
-    switch (dragons)
-    {
-    case Ui::BarDragons::Shown:
-        return "Shown";
-    case Ui::BarDragons::Hidden:
-        return "Hidden";
-    case Ui::BarDragons::Auto:
-        break;
-    }
-    return "Auto";
-}
-
-// 0x69fd9b(buffer, "%s  On" or "%s  Off", text)
-void DrawTheSwitch(Frame& frame, int y, std::string_view label, bool on)
-{
-    DrawCentered(frame, y, std::format("{}{}", label, on ? OnSuffix : OffSuffix));
-}
-
-Core::Expected<void, std::string> DrawTheSwitch(Frame& frame, int y, std::size_t index, bool on)
-{
-    auto text = TextOf(frame, index);
-    if (!text.HasValue())
-        return Core::Unexpected(std::move(text).Error());
-    DrawTheSwitch(frame, y, text.Value(), on);
-    return {};
-}
-
-// 0x62e1ba..0x62e2a8. The bar's corner is kept for the step (0x62570a).
-Core::Expected<void, std::string> DrawTheVolume(Frame& frame)
-{
-    auto text = TextOf(frame, VolumeText);
-    if (!text.HasValue())
-        return Core::Unexpected(std::move(text).Error());
-    Render::SpriteBatch& sprites = frame.context.sprites;
-    const Core::PixelSize screen = sprites.Screen();
-    const Render::Text::TextExtent extent = frame.context.text.Measure(frame.context.hud.dcFont, text.Value());
-    // cx · 640 / W in unsigned 32 bits, like 0x62e264; without a screen, the width as is.
-    std::int32_t width = extent.width;
-    if (screen.width > 0)
-        width =
-            static_cast<std::int32_t>(Render::ReferenceFromPixelsX(static_cast<std::uint32_t>(extent.width), screen));
-    const std::int32_t x = -((width + VolumeTextSpace) / 2);
-    DrawText(frame, x + CenterX, VolumeY, text.Value());
-    const std::int32_t barX = x + VolumeBarOffset + width;
-    const std::int32_t barY = VolumeBarTop;
-    Ui::GameUiState& ui = frame.context.world.GameUi();
-    ui.volumeBarX = barX;
-    ui.volumeBarY = barY;
-    sprites.SetColor(FrameGrey);
-    sprites.ColorQuad(static_cast<float>(barX), static_cast<float>(barY), VolumeBarWidth, VolumeBarHeight);
-    sprites.SetColor(Black);
-    sprites.ColorQuad(static_cast<float>(barX + 1), static_cast<float>(barY + 1), VolumeFillWidth, VolumeFillHeight);
-    sprites.SetColor(White);
-    // fild, fmul by the float at 0x6b8bf0 on the x87 and fstp to float.
-    const float fill = static_cast<float>(static_cast<double>(ui.volume + 1) * static_cast<double>(VolumeStepWidth));
-    sprites.ColorQuad(static_cast<float>(barX + 1), static_cast<float>(barY + 1), fill, VolumeFillHeight);
-    WhiteWithTexture(frame);
-    return {};
-}
-
-// 0x62e2ce..0x62e45a: the glow frame, its boxes (those up to 0x6c9dcc on) and its digits.
-void DrawTheGlow(Frame& frame)
-{
-    Render::SpriteBatch& sprites = frame.context.sprites;
-    const std::int32_t detail = frame.context.world.GameUi().glowDetail;
-    sprites.SetBlend(BlendMode::Alpha);
-    sprites.SetColor(FrameGrey);
-    sprites.ColorQuad(268.0f, GlowFrameTop, 102.0f, 22.0f);
-    sprites.SetColor(Black);
-    sprites.ColorQuad(269.0f, GlowFrameTop + 1.0f, 100.0f, 20.0f);
-    for (int box = 0; box < GlowBoxes; ++box)
-    {
-        sprites.SetColor(detail < box ? Black : GlowColor);
-        sprites.ColorQuad(static_cast<float>(GlowBoxFirstX + box * GlowStep), GlowBoxTop, GlowBoxSize, GlowBoxSize);
-    }
-    WhiteWithTexture(frame);
-    sprites.SetColor(Black);
-    for (int box = 0; box < GlowBoxes; ++box)
-    {
-        sprites.SetColor(detail < box ? GlowColor : Black);
-        static_cast<void>(Ui::DrawNumber(sprites, static_cast<float>(GlowDigitFirstX + box * GlowStep), GlowDigitTop,
-                                         GlowFirstDigit + box * GlowDigitStep, GlowDigitSize, GlowDigitSize));
-    }
-    WhiteWithTexture(frame);
-}
-
-// 0x62df3f..0x62e4bb
-Core::Expected<void, std::string> DrawTheOptions(Frame& frame)
-{
-    for (int row = 0; row < OptionRows; ++row)
-    {
-        const int y = row == LastOptionRow ? LastOptionRowY : (row * 3 + 3) * 10;
-        DrawMenuButton(frame, y, row == TallOptionRow ? TallOptionRowHeight : MenuButtonHeight);
-    }
-    frame.context.sprites.SetBlend(BlendMode::Alpha);
-    if (auto drawn = DrawCenteredText(frame, OptionsTitleY, OptionsTitleText); !drawn.HasValue())
-        return drawn;
-    if (auto drawn = DrawTheSwitch(frame, AutoAttackY, AutoAttackText, frame.context.world.GameUi().autoAttack);
-        !drawn.HasValue())
-        return drawn;
-    if (auto drawn = DrawTheSwitch(frame, NoticeSoundY, NoticeSoundText, frame.states.chat.noticeSound);
-        !drawn.HasValue())
-        return drawn;
-    if (auto drawn = DrawTheVolume(frame); !drawn.HasValue())
-        return drawn;
-    DrawCentered(frame, BarDragonsY,
-                 std::format("{}  {}", BarDragonsText, BarDragonsName(frame.context.world.GameUi().barDragons)));
-    if (auto drawn = DrawTheSwitch(frame, SlidesY, SlidesText, frame.states.chat.slidesOn); !drawn.HasValue())
-        return drawn;
-    // 0x62e2c4: 0x69fd9b(buffer, text 1840), the text as the format. MuRet copies it as is: a '%' would come out
-    // different.
-    auto glow = TextOf(frame, GlowText);
-    if (!glow.HasValue())
-        return Core::Unexpected(std::move(glow).Error());
-    DrawTheGlow(frame);
-    DrawCentered(frame, GlowTextY, glow.Value());
-    frame.context.sprites.SetColor(White);
-    return DrawCenteredText(frame, CloseY, CloseText);
 }
 
 // An arrow of 0x8c: gray at its limit; hovered, 0.7, or 0.5 with the click, which it spends (Q-C553).
@@ -1869,11 +1686,6 @@ Core::Expected<void, std::string> DrawTheDialogBody(Frame& frame, const DialogSh
     if (id == Ui::EscapeMenuDialog)
     {
         if (auto drawn = DrawTheEscapeMenu(frame); !drawn.HasValue())
-            return drawn;
-    }
-    else if (id == Ui::OptionsDialog)
-    {
-        if (auto drawn = DrawTheOptions(frame); !drawn.HasValue())
             return drawn;
     }
     else if (id == ChaosMixModeDialog)

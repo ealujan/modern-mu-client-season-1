@@ -167,7 +167,8 @@ GameClient::GameClient(const Tables::GameData& data, const GameClientDevices& de
                 .savedAccount = m_options.savedAccount,
                 .autoEnter = m_options.autoEnter,
                 .stageProfile = devices.stageProfile,
-                .gui = devices.gui},
+                .gui = devices.gui,
+                .settings = devices.settings},
       m_manager([this](Kernel::SceneId id) { return MakeScene(id); }, devices.frame, devices.clock, *this, devices.log)
 {
     m_world.LendEffectSpawner(m_effectSpawner);

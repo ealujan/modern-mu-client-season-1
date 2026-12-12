@@ -388,7 +388,11 @@ capturas fuera de Git.
 `Main` lo busca junto al ejecutable (la carpeta que da `SDL_GetBasePath`), no en la carpeta
 actual. Si no está, usa los valores por defecto; con `--config`, el archivo tiene que existir. Una
 carpeta en su lugar, un archivo de más de 64 KiB o uno que no se puede leer son errores.
-Todas las claves son opcionales:
+El panel de opciones (Esc → Opciones, en el login, la selección y el juego) guarda ahí lo que se
+cambia: la sincronía vertical, el tope de FPS, el brillo, el volumen y los dragones de la barra se
+aplican en el momento; la resolución, el modo de pantalla, el tamaño de la interfaz, la escala de
+render, la nitidez, los sonidos y la música, al arrancar otra vez. Si no se puede escribir, lo
+dice el log y el juego sigue. Todas las claves son opcionales:
 
 ```ini
 [Server]

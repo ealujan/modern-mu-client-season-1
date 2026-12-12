@@ -48,7 +48,6 @@
 #include "Ui/MenuBar.h"
 #include "Ui/MessageArea.h"
 #include "Ui/NoticeWindow.h"
-#include "FrontEnd/OptionsWindow.h"
 #include "FrontEnd/ServerListWindow.h"
 #include "Ui/Widget.h"
 #include "support/Bytes.h"
@@ -178,9 +177,7 @@ constexpr TextureSlot LoginBackgroundSlot{0x13};
 constexpr TextureSlot NoticeBoxSlot{0x727};
 // The Esc window's buttons (op1_b_all).
 constexpr TextureSlot EscapeButtonSlot{0x72f};
-// The option check boxes (op2_ch), the credits close button (message_close_b_all) and the first half of its
-// illustration.
-constexpr TextureSlot OptionsCheckSlot{0x731};
+// The credits close button (message_close_b_all) and the first half of its illustration.
 constexpr TextureSlot CreditsCloseSlot{0x726};
 constexpr TextureSlot IllustrationSlot{0x6f8};
 
@@ -740,40 +737,6 @@ TEST(LoginSceneSessionTest, TheCreditsCoverTheLogin)
     EXPECT_EQ(Harness::QuadsOf(frame, CreditsCloseSlot), 0u);
     EXPECT_EQ(Harness::QuadsOf(frame, EscapeButtonSlot), 0u);
     EXPECT_EQ(tested.session.State(), SessionState::ChoosingServer);
-}
-
-// The options (0x647e75): the Esc one's 2 closes it and opens them on top, with their three check boxes and their
-// op1_b_all button. The auto attack one (0x6c8e3c, on) turns off with a click: frame 0. Esc closes them and the Esc
-// one does not open again with the same press.
-TEST(LoginSceneSessionTest, TheOptionsOpenFromTheEscapeWindow)
-{
-    Harness tested;
-    ASSERT_NO_FATAL_FAILURE(tested.ReachTheList(ServerList({400})));
-    const Client::Ui::MenuBarLayout bar = Client::Ui::LayoutMenuBar(PixelSize{640, 480});
-    const auto line = static_cast<int>(tested.BufferHeight(TextureSlot{0x72d}));
-    const Client::FrontEnd::EscapeWindowLayout escape =
-        Client::FrontEnd::LayoutEscapeWindow(PixelSize{640, 480}, 6, line);
-    const Client::FrontEnd::OptionsWindowLayout options =
-        Client::FrontEnd::LayoutOptionsWindow(PixelSize{640, 480}, line);
-    const std::size_t sent = tested.socket.sent.size();
-
-    const float height = tested.BufferHeight(OptionsCheckSlot);
-
-    tested.ClickOn(bar.menu);
-    tested.ClickOn(escape.buttons[2]);
-    std::vector<FrameEvent> frame = tested.Frame();
-    EXPECT_EQ(Harness::QuadsOf(frame, EscapeButtonSlot), 1u);
-    EXPECT_EQ(Harness::QuadsOf(frame, OptionsCheckSlot), 3u);
-    EXPECT_EQ(Harness::TopV(frame, OptionsCheckSlot), (16.0f + 0.5f) / height);
-
-    tested.ClickOn(options.checks[0]);
-    EXPECT_EQ(Harness::TopV(tested.Frame(), OptionsCheckSlot), 0.5f / height);
-
-    tested.Tap(Key::Escape);
-    frame = tested.Frame();
-    EXPECT_EQ(Harness::QuadsOf(frame, OptionsCheckSlot), 0u);
-    EXPECT_EQ(Harness::QuadsOf(frame, EscapeButtonSlot), 0u);
-    EXPECT_EQ(tested.socket.sent.size(), sent);
 }
 
 // The group and then the server: the scene passes the code to the session, which sends the F4 03 (400, 90 01), and

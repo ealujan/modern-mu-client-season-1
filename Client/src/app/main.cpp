@@ -117,7 +117,8 @@ int main(int argc, char* argv[])
     // The loop and its frame (0x63945d, 0x637700): the game with a data folder, the CL3.2 test scene without it.
     if (scenes)
     {
-        return Client::Main::RunScenes(*startup, *scenes, window, backend, clock, log, crashReports.get());
+        return Client::Main::RunScenes(*startup, *scenes, window, graphics->window->Resolutions(), backend, clock, log,
+                                       crashReports.get());
     }
     return Client::Main::RunTheTestScene(*startup, window, backend, clock, log);
 }

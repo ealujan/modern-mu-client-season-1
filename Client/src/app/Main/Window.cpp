@@ -128,6 +128,16 @@ Platform::Sdl::Window& GameWindow::Window()
     return *m_window;
 }
 
+std::vector<Platform::Resolution> GameWindow::Resolutions() const
+{
+    std::vector<Platform::Resolution> monitorModes;
+    if (auto modes = Platform::Sdl::MonitorResolutions(*m_sdl); modes.HasValue())
+    {
+        monitorModes = std::move(modes).Value();
+    }
+    return Platform::ValidResolutions(monitorModes);
+}
+
 int LoopMaxFps(const App::ClientConfig& config, Platform::VSyncMode vsync, Core::Log& log)
 {
     const int maxFps = App::EffectiveMaxFps(config.maxFps, vsync);

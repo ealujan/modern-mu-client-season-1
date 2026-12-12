@@ -1,0 +1,470 @@
+#include "Scenes/GameScene.h"
+
+#include "App/ClientSettings.h"
+#include "App/Config.h"
+#include "Assets/GameModels.h"
+#include "Assets/TextureSets.h"
+#include "Core/Expected.h"
+#include "Core/ILogSink.h"
+#include "Core/Log.h"
+#include "Core/PixelSize.h"
+#include "FrontEnd/EscapeWindow.h"
+#include "FrontEnd/LoginModels.h"
+#include "FrontEnd/ServerAddress.h"
+#include "FrontEnd/SessionState.h"
+#include "Gui/GuiHost.h"
+#include "Input/InputEvent.h"
+#include "Input/InputState.h"
+#include "Input/Key.h"
+#include "Kernel/WorldState.h"
+#include "Network/Connection.h"
+#include "Network/IdentityObfuscation.h"
+#include "Network/PacketSerials.h"
+#include "Network/Xor32Packet.h"
+#include "Platform/Resolution.h"
+#include "Render/TextureSlot.h"
+#include "Scenes/LoginScene.h"
+#include "Scenes/SceneContext.h"
+#include "Session/ServerSession.h"
+#include "Tables/GameData.h"
+#include "Tables/TextTable.h"
+#include "Ui/Dialogs.h"
+#include "Ui/GameUiState.h"
+#include "Ui/MenuBar.h"
+#include "Ui/Widget.h"
+#include "support/ChatTexts.h"
+#include "support/DataWorld.h"
+#include "support/FakeClock.h"
+#include "support/FakeSocket.h"
+#include "support/FakeTextureStore.h"
+#include "support/FixedRandom.h"
+#include "support/GateFiles.h"
+#include "support/GoldenDir.h"
+#include "support/ItemFiles.h"
+#include "support/ItemSetFiles.h"
+#include "support/LetterMeasure.h"
+#include "support/OptionsPanelHost.h"
+#include "support/RecordingSink.h"
+#include "support/SceneDataFiles.h"
+#include "support/SessionHarness.h"
+#include "support/SessionPackets.h"
+#include "support/SkillFiles.h"
+#include "support/TemporaryFolder.h"
+#include "support/TestGameServer.h"
+
+#include <gtest/gtest.h>
+
+#include <algorithm>
+#include <array>
+#include <cstddef>
+#include <cstdint>
+#include <filesystem>
+#include <fstream>
+#include <ios>
+#include <iterator>
+#include <map>
+#include <memory>
+#include <optional>
+#include <span>
+#include <string>
+#include <utility>
+#include <vector>
+
+// The options panel in the scenes (ADR 0036): the login's Esc window and the game's Esc menu open it in place of the
+// old options windows, on the Hud canvas, with the input offered to the GUI host before the game, as Main does.
+namespace
+{
+using Client::Input::InputEvent;
+using Client::Input::Key;
+using Client::Input::MouseButton;
+
+constexpr Client::Core::PixelSize Screen{640, 480};
+
+// The panel's controls at 640 × 480 and 100 %, where a reference unit is a pixel: the panel's top left is
+// (170, 84.4) on the Hud canvas (opciones.rcss), and these are the middles of its controls.
+struct Point
+{
+    float x = 0.0f;
+    float y = 0.0f;
+};
+constexpr Point JuegoTab{415.0f, 123.6f};
+constexpr Point AutoAttackCheck{441.7f, 152.8f};
+constexpr Point CerrarButton{320.0f, 281.1f};
+constexpr Point ResolutionField{393.3f, 153.2f};
+// The second row of the resolution list, which opens under its field.
+constexpr Point SecondResolution{393.3f, 183.6f};
+// Inside the panel, on its stone.
+constexpr Point OnThePanel{320.0f, 260.0f};
+// Left of the panel, over the world.
+constexpr Point OverTheWorld{50.0f, 400.0f};
+
+// The game's Esc menu (0x623f90): its buttons from x 0x104 to 0x17c, button i from y (6 + 3i) · 10.
+constexpr Point AnotherCharacterButton{300.0f, 125.0f};
+constexpr Point OptionsButton{300.0f, 155.0f};
+
+// R31: what today's dialog sent (Esc, Opciones, auto attack off, close, Esc, another character), recorded before it
+// went: no packet until another character, then this C1 F3 30 alone, in the clear.
+constexpr std::array<std::uint8_t, 28> RecordedOptionPacket{0xc1, 0x1c, 0xf3, 0x30, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+                                                            0x00, 0x00, 0x00, 0x00, 0x0a, 0x00, 0x04, 0x08, 0x04, 0x00,
+                                                            0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
+
+// Main's routing (Platform::Sdl::PumpEvents with the host's offer): the game gets what no window took.
+void Send(Client::Gui::GuiHost& host, Client::Input::InputState& input, const InputEvent& event)
+{
+    if (!host.Offer(event, input))
+        input.Apply(event);
+}
+
+std::string FileText(const std::filesystem::path& file)
+{
+    std::ifstream stream(file, std::ios::binary);
+    return {std::istreambuf_iterator<char>(stream), std::istreambuf_iterator<char>()};
+}
+
+// The game scene entered with a chosen character, without drawing: the dialogs' step runs (0x623e70), the world's
+// does not. Its Data is a copy, so Macro.txt is written there.
+class GameWithThePanel : public ::testing::Test
+{
+protected:
+    void SetUp() override
+    {
+        ASSERT_NO_FATAL_FAILURE(online.LogIn());
+        online.session.RequestCharacterList();
+        online.ReceiveTheList({{0, "Heroe"}});
+        online.session.ChooseCharacter(std::uint8_t{0});
+        ASSERT_NE(online.session.ChosenCharacter(), nullptr);
+        std::filesystem::copy(Client::Tests::RepoDataDir() / "Interface", data.Path() / "Interface",
+                              std::filesystem::copy_options::recursive);
+        std::filesystem::create_directories(data.Path() / "Object9");
+        for (const char* sand : {"sand01.OZJ", "sand02.OZJ"})
+            std::filesystem::copy(Client::Tests::RepoDataDir() / "Object9" / sand, data.Path() / "Object9" / sand);
+        const auto loaded = models->Load(Client::Tests::RepoDataDir(), store, online.log);
+        ASSERT_TRUE(loaded.HasValue()) << loaded.Error();
+        ASSERT_NE(gui.host, nullptr);
+    }
+
+    void Enter(Client::GameGui::IClientSettings* settings = nullptr)
+    {
+        scene.emplace(Client::Scenes::SceneContext{.dataRoot = data.Path(),
+                                                   .textures = store,
+                                                   .log = online.log,
+                                                   .cloth = &dataWorld->cloth,
+                                                   .world = &World(),
+                                                   .textMeasure = &letters,
+                                                   .states = &dataWorld->states,
+                                                   .gui = gui.host.get(),
+                                                   .settings = settings},
+                      &online.session, models.get(), nullptr, &models->TextureSlots(), nullptr, nullptr, &texts);
+        const auto entered = scene->Enter();
+        ASSERT_TRUE(entered.HasValue()) << entered.Error();
+        Step();
+        sentBefore = online.socket.sent.size();
+    }
+
+    Client::Kernel::WorldState& World()
+    {
+        return dataWorld->world;
+    }
+
+    // GameClient updates the host before each frame (BeforeSceneFrame).
+    void Step()
+    {
+        gui.host->Update();
+        scene->Step(input);
+        input.ConsumeEdges();
+        ASSERT_FALSE(scene->Failure().has_value()) << *scene->Failure();
+    }
+
+    void Tap(Key key)
+    {
+        Send(*gui.host, input, {.kind = InputEvent::Kind::KeyDown, .key = key});
+        Step();
+        Send(*gui.host, input, {.kind = InputEvent::Kind::KeyUp, .key = key});
+        Step();
+    }
+
+    // A frame, so the panel shows what the last step changed; the mouse there for a frame, as a player moves it; and
+    // the left button down, then a step.
+    void Press(Point at)
+    {
+        Step();
+        Send(*gui.host, input, {.kind = InputEvent::Kind::Motion, .x = at.x, .y = at.y});
+        Step();
+        Send(*gui.host, input, {.kind = InputEvent::Kind::ButtonDown, .button = MouseButton::Left});
+        Step();
+    }
+
+    void Click(Point at)
+    {
+        Press(at);
+        Send(*gui.host, input, {.kind = InputEvent::Kind::ButtonUp, .button = MouseButton::Left});
+        Step();
+    }
+
+    // Esc and the menu's Opciones.
+    void OpenThePanel()
+    {
+        Tap(Key::Escape);
+        Click(OptionsButton);
+    }
+
+    // The packets since Enter, as the GameServer reads them, in the clear.
+    [[nodiscard]] std::vector<std::vector<std::uint8_t>> Sent() const
+    {
+        Client::Network::PacketSerials serials;
+        const auto received =
+            Client::Tests::AsTheGameServerReceives(std::span(online.socket.sent).subspan(sentBefore), serials);
+        std::vector<std::vector<std::uint8_t>> packets;
+        for (const auto& packet : received.packets)
+        {
+            const auto plain = Client::Network::Xor32Decode(packet);
+            std::vector<std::uint8_t> bytes;
+            for (const std::byte byte : plain.Bytes())
+                bytes.push_back(static_cast<std::uint8_t>(byte));
+            packets.push_back(std::move(bytes));
+        }
+        return packets;
+    }
+
+    // The client's settings over `file`, from a 640 × 480 config, with two more sizes to choose.
+    Client::App::ClientSettings SettingsSavedIn(const std::filesystem::path& file)
+    {
+        Client::App::ClientConfig config;
+        config.width = 640;
+        config.height = 480;
+        return Client::App::ClientSettings(config, file,
+                                           {Client::Platform::Resolution{640, 480},
+                                            Client::Platform::Resolution{800, 600},
+                                            Client::Platform::Resolution{1024, 768}},
+                                           online.log);
+    }
+
+    std::unique_ptr<Client::Tests::DataWorld> dataWorld = std::make_unique<Client::Tests::DataWorld>();
+    Client::Tests::LoggedInSession online{&dataWorld->resources};
+    Client::Tests::TemporaryFolder data{"options-panel-scenes"};
+    Client::Tests::FakeTextureStore store;
+    Client::Tables::TextTable texts = Client::Tests::MakeTextTable(Client::Tests::ChatTexts());
+    std::unique_ptr<Client::Assets::GameModels> models = std::make_unique<Client::Assets::GameModels>();
+    Client::Tests::LetterMeasure letters;
+    Client::Tests::OptionsPanelHost gui{Screen};
+    std::optional<Client::Scenes::GameScene> scene;
+    Client::Input::InputState input;
+    std::size_t sentBefore = 0;
+};
+
+// The Esc menu's Opciones (0x625538) opens the panel where dialog 0x93 was, and the menu closes.
+TEST_F(GameWithThePanel, TheEscMenuOptionsButtonOpensThePanel)
+{
+    ASSERT_NO_FATAL_FAILURE(Enter());
+
+    OpenThePanel();
+
+    EXPECT_TRUE(gui.PanelOpen());
+    EXPECT_EQ(World().Dialogs().current, 0);
+}
+
+// R31: the panel sends nothing itself. Turning auto attack off there and leaving to the selection sends the C1 F3 30
+// the old dialog sent, byte for byte, at the same moment (0x624f13).
+TEST_F(GameWithThePanel, TheOptionPacketGoesWhenTheOldDialogSentIt)
+{
+    ASSERT_NO_FATAL_FAILURE(Enter());
+    OpenThePanel();
+    ASSERT_TRUE(gui.PanelOpen());
+
+    Click(JuegoTab);
+    Click(AutoAttackCheck);
+    ASSERT_FALSE(World().GameUi().autoAttack);
+    Click(CerrarButton);
+    ASSERT_FALSE(gui.PanelOpen());
+    EXPECT_TRUE(Sent().empty());
+    Tap(Key::Escape);
+    Click(AnotherCharacterButton);
+
+    const std::vector<std::vector<std::uint8_t>> sent = Sent();
+    ASSERT_EQ(sent.size(), 1u);
+    EXPECT_EQ(sent[0], std::vector<std::uint8_t>(RecordedOptionPacket.begin(), RecordedOptionPacket.end()));
+}
+
+// R29: the panel does not hold the game. A press it does not take reaches the world (0x7d36874).
+TEST_F(GameWithThePanel, ClicksOutsideThePanelReachTheWorld)
+{
+    ASSERT_NO_FATAL_FAILURE(Enter());
+    OpenThePanel();
+    ASSERT_TRUE(gui.PanelOpen());
+
+    Press(OverTheWorld);
+
+    EXPECT_TRUE(World().Mouse().leftHeld);
+}
+
+TEST_F(GameWithThePanel, PressesOnThePanelStayInIt)
+{
+    ASSERT_NO_FATAL_FAILURE(Enter());
+    OpenThePanel();
+    ASSERT_TRUE(gui.PanelOpen());
+
+    Press(OnThePanel);
+
+    EXPECT_FALSE(World().Mouse().leftHeld);
+}
+
+// Esc closes the panel, as it closed dialog 0x93 (0x623f6a, with its sound), and does not open the menu.
+TEST_F(GameWithThePanel, EscClosesThePanelAndNotTheMenu)
+{
+    ASSERT_NO_FATAL_FAILURE(Enter());
+    OpenThePanel();
+    ASSERT_TRUE(gui.PanelOpen());
+
+    Tap(Key::Escape);
+
+    EXPECT_FALSE(gui.PanelOpen());
+    EXPECT_EQ(World().Dialogs().current, 0);
+}
+
+// R29: a resolution chosen in the panel is in the config file the game started with once the panel is closed, as the
+// config reads it.
+TEST_F(GameWithThePanel, ASavedResolutionIsInTheConfigAfterClosing)
+{
+    const std::filesystem::path file = data.Path() / "muret-client.ini";
+    Client::App::ClientSettings settings = SettingsSavedIn(file);
+    ASSERT_NO_FATAL_FAILURE(Enter(&settings));
+    OpenThePanel();
+    ASSERT_TRUE(gui.PanelOpen());
+
+    Click(ResolutionField);
+    Click(SecondResolution);
+    Click(CerrarButton);
+
+    ASSERT_FALSE(gui.PanelOpen());
+    const auto read = Client::App::ParseConfig(FileText(file));
+    ASSERT_TRUE(read.HasValue()) << read.Error().message;
+    EXPECT_EQ(read.Value().width, 800);
+    EXPECT_EQ(read.Value().height, 600);
+}
+
+// R30: a setting the game applies only when it starts again has no look of its own yet; the log says so.
+TEST_F(GameWithThePanel, ASettingThatWaitsForARestartIsLogged)
+{
+    Client::App::ClientSettings settings = SettingsSavedIn(data.Path() / "muret-client.ini");
+    ASSERT_NO_FATAL_FAILURE(Enter(&settings));
+    OpenThePanel();
+
+    Click(ResolutionField);
+    Click(SecondResolution);
+
+    EXPECT_NE(std::ranges::find(online.sink.lines, "[info] opciones: lo guardado se aplica al reiniciar el juego"),
+              online.sink.lines.end());
+}
+
+// The login over a Data folder with its textures and empty tables, with the server list in: the bar, the Esc window
+// and the options as the player reaches them.
+class LoginWithThePanel : public ::testing::Test
+{
+protected:
+    void SetUp() override
+    {
+        ASSERT_NE(gui.host, nullptr);
+        const std::filesystem::path& root = folder.Path();
+        Client::Tests::WriteTextureSet(root, Client::Assets::LoginTextureSet);
+        Client::Tests::WriteTextureSet(root, Client::Assets::WindowTextureSet);
+        Client::Tests::WriteTextureSet(root, Client::Assets::CreditIllustrationSets.front());
+        Client::Tests::WriteTextTable(root, std::map<std::size_t, std::string>{{450, "Cuenta"}, {451, "Clave"}});
+        Client::Tests::WriteSceneFile(root, "Gate.bmd", Client::Tests::GateTableBytes({}));
+        Client::Tests::WriteSceneFile(root, "Local/Item.bmd", Client::Tests::EmptyItemTableBytes());
+        Client::Tests::WriteEmptyItemSetFiles(root);
+        Client::Tests::WriteEmptySkillFile(root);
+        auto loaded = Client::Tables::LoadGameData(root);
+        ASSERT_TRUE(loaded.HasValue()) << loaded.Error();
+        gameData = std::move(loaded).Value();
+        scene.emplace(
+            Client::Scenes::SceneContext{
+                .dataRoot = root, .textures = store, .log = log, .textMeasure = &letters, .gui = gui.host.get()},
+            gameData, loginModels, &session, "0.0.0", Client::Tests::FixedSeed);
+        const auto entered = scene->Enter();
+        ASSERT_TRUE(entered.HasValue()) << entered.Error();
+        socket.reads = {Client::Tests::Hello()};
+        Step();
+        socket.reads = {Client::Tests::ServerList({400})};
+        Step();
+        ASSERT_EQ(session.State(), Client::FrontEnd::SessionState::ChoosingServer);
+    }
+
+    void Step()
+    {
+        static_cast<void>(session.Poll());
+        gui.host->Update();
+        scene->Step(input);
+        input.ConsumeEdges();
+        ASSERT_FALSE(scene->Failure().has_value()) << *scene->Failure();
+    }
+
+    void ClickOn(const Client::Ui::Rect& rect)
+    {
+        const float x = static_cast<float>(rect.x) + static_cast<float>(rect.width) / 2.0f;
+        const float y = static_cast<float>(rect.y) + static_cast<float>(rect.height) / 2.0f;
+        Send(*gui.host, input, {.kind = InputEvent::Kind::Motion, .x = x, .y = y});
+        Send(*gui.host, input, {.kind = InputEvent::Kind::ButtonDown, .button = MouseButton::Left});
+        Step();
+        Send(*gui.host, input, {.kind = InputEvent::Kind::ButtonUp, .button = MouseButton::Left});
+        Step();
+    }
+
+    void Tap(Key key)
+    {
+        Send(*gui.host, input, {.kind = InputEvent::Kind::KeyDown, .key = key});
+        Step();
+        Send(*gui.host, input, {.kind = InputEvent::Kind::KeyUp, .key = key});
+        Step();
+    }
+
+    // The bar's menu and the Esc window's options (its third button, 0x647e75).
+    void OpenThePanel()
+    {
+        const auto line = store.Find(Client::Render::TextureSlot{0x72d});
+        ASSERT_TRUE(line.has_value());
+        const Client::FrontEnd::EscapeWindowLayout escape =
+            Client::FrontEnd::LayoutEscapeWindow(Screen, 6, line->texture.textureHeight);
+        ClickOn(Client::Ui::LayoutMenuBar(Screen).menu);
+        ClickOn(escape.buttons[2]);
+    }
+
+    Client::Tests::OptionsPanelHost gui{Screen};
+    Client::Tests::TemporaryFolder folder{"options-panel-login"};
+    Client::Tests::RecordingSink sink;
+    Client::Core::Log log{sink, Client::Core::LogLevel::Debug};
+    Client::Tests::FakeSocket socket;
+    Client::Tests::FakeClock clock;
+    Client::Network::Connection connection{socket, Client::Network::IdentityObfuscation::Shared(), clock, log, 1};
+    Client::Session::ServerSession session{
+        connection,
+        clock,
+        log,
+        Client::Tests::GameClientKeys(),
+        Client::Session::SessionSettings{Client::FrontEnd::ServerAddress{"10.0.0.1", 44405}},
+        nullptr};
+    Client::Tests::FakeTextureStore store;
+    Client::Tests::LetterMeasure letters;
+    Client::Tables::GameData gameData;
+    Client::FrontEnd::SingleModelLibrary loginModels;
+    std::optional<Client::Scenes::LoginScene> scene;
+    Client::Input::InputState input;
+};
+
+TEST_F(LoginWithThePanel, TheLoginOptionsButtonOpensThePanel)
+{
+    ASSERT_NO_FATAL_FAILURE(OpenThePanel());
+
+    EXPECT_TRUE(gui.PanelOpen());
+}
+
+// Esc closes it (the old window's 0x41ed10 with 0x19), and the same press does not open the Esc window again.
+TEST_F(LoginWithThePanel, EscClosesThePanel)
+{
+    ASSERT_NO_FATAL_FAILURE(OpenThePanel());
+    ASSERT_TRUE(gui.PanelOpen());
+
+    Tap(Key::Escape);
+
+    EXPECT_FALSE(gui.PanelOpen());
+}
+} // namespace

@@ -54,8 +54,9 @@
 #include "Ui/NewUi.h"
 #include "Ui/NoticeWindow.h"
 #include "Ui/Notices.h"
-#include "FrontEnd/OptionsWindow.h"
 #include "FrontEnd/ServerListWindow.h"
+#include "Gui/OptionsPanelWindow.h"
+#include "Gui/OptionsTarget.h"
 #include "Render/ReferenceScreen.h"
 
 #include <glm/ext/vector_float3.hpp>
@@ -306,8 +307,6 @@ private:
     void OnMenuBarClick(Ui::MenuBarClick click);
     // 0x647d40: what happened in the Esc one.
     void OnEscapeEvent(const FrontEnd::EscapeWindowEvent& event);
-    // 0x644730: what changed in the options, to the globals.
-    void OnOptionsEvent(const FrontEnd::OptionsEvent& event);
     // 0x641203: the F4 06, the credits with 0x65f690 and what happened when opening them.
     void OpenTheCredits();
     // What happened in the credits on opening them or in a step: each close (0x63f9a0) sends the F4 06, and a new
@@ -329,6 +328,9 @@ private:
     void OpenNotice(Ui::NoticeId notice);
     void OpenTheEscapeWindow();
     void OpenTheOptions();
+    // The panel in place of the options (+0x7e8), before the windows: Esc closes it with sound 0x19 (0x41ed10) and
+    // takes the press; its close() closes it without sound, as the old close button did.
+    void StepTheOptions(const Input::InputState& input);
     // The account window, with the chosen server's title. With `focus`, 0x643560's reopening: 0x469370 on that field.
     void OpenLogin(std::optional<FrontEnd::LoginFocus> focus = std::nullopt);
     // The notice of a failed session: 0x6f with another version, 0x70 with the rest.
@@ -415,8 +417,10 @@ private:
     FrontEnd::LoginWindow m_login;
     Ui::NoticeWindow m_notice;
     FrontEnd::EscapeWindow m_escape;
-    // The options (+0x7e8) and the credits (+0x4578), with GameData's credit.bmd table.
-    FrontEnd::OptionsWindow m_options;
+    // The options panel in place of the options (+0x7e8), and what it changes, which outlives its window.
+    std::unique_ptr<GameGui::OptionsTarget> m_optionsTarget;
+    GameGui::OptionsPanelWindow m_options;
+    // The credits (+0x4578), with GameData's credit.bmd table.
     FrontEnd::CreditsWindow m_credits;
     // The credits' illustration pair (0x6f8 and 0x6f9) that the last 0x63fc50 uploaded.
     std::optional<Assets::SceneTextures> m_illustrations;
