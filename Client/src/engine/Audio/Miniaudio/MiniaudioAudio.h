@@ -43,7 +43,7 @@ public:
     void SetVolumes(const Audio::Volumes& volumes) override;
     void RegisterSound(std::int32_t id, std::string_view path) override;
     void ReleaseWorldSounds() override;
-    void Play(std::string_view relativePath) override;
+    void Play(std::string_view relativePath, Audio::MusicRepeat repeat) override;
     void Stop() override;
     [[nodiscard]] int ProgressPercent() const override;
 

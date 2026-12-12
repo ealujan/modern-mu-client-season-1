@@ -1,5 +1,6 @@
 #include "Audio/Miniaudio/MiniaudioAudio.h"
 
+#include "Audio/IMusicStream.h"
 #include "Audio/ISoundCatalog.h"
 #include "Audio/SoundDefinition.h"
 #include "Audio/VoicePicker.h"
@@ -66,6 +67,9 @@ constexpr ma_uint32 EffectFlags = MA_SOUND_FLAG_DECODE | MA_SOUND_FLAG_NO_SPATIA
 constexpr ma_uint32 MusicFlags = MA_SOUND_FLAG_STREAM | MA_SOUND_FLAG_NO_SPATIALIZATION;
 // A track whose length is read from its bytes is read whole once; the game's longest Ogg is under 2 MB.
 constexpr std::uintmax_t MaxMeasuredTrackBytes = 64ull * 1024 * 1024;
+
+// A new track grows over this while the one before goes quiet over the same time.
+constexpr ma_uint64 MusicFadeMilliseconds = 1000;
 
 // One volume group per SoundGroup and one for the music, all under the engine's master volume. miniaudio leaves a
 // group unplaced, so a group's mix does not move with the listener.
@@ -214,6 +218,8 @@ struct MiniaudioAudio::Impl
     SDL_AudioStream* device = nullptr;
     std::array<float, FeedFrames * MixChannels> mixBuffer{};
     SoundHandle music;
+    // The track before, fading out until its fade ends or the next change cuts it.
+    SoundHandle fadingMusic;
     std::int64_t musicSeconds = 0;
     std::unordered_map<std::int32_t, Sound> sounds;
     // The groups' first groupsInitialized are live; a sound's group outlives it.
@@ -234,6 +240,7 @@ struct MiniaudioAudio::Impl
             SDL_DestroyAudioStream(device);
         }
         music.reset();
+        fadingMusic.reset();
         sounds.clear();
         for (std::size_t index = 0; index < groupsInitialized; ++index)
         {
@@ -319,6 +326,16 @@ struct MiniaudioAudio::Impl
         ma_sound_group_set_volume(&groups[GroupIndex(Audio::SoundGroup::Interface)],
                                   PercentGain(volumes.interfaceSounds));
         ma_sound_group_set_volume(&groups[MusicGroup], PercentGain(volumes.music));
+    }
+
+    // The playing track becomes the one fading out, and the one that was still fading is cut.
+    void FadeOutTheMusic()
+    {
+        fadingMusic = std::move(music);
+        if (fadingMusic)
+        {
+            ma_sound_stop_with_fade_in_milliseconds(fadingMusic.get(), MusicFadeMilliseconds);
+        }
     }
 
     void LoadSound(Sound& sound, std::string_view relativePath, std::size_t voiceCount, Audio::SoundGroup soundGroup)
@@ -484,13 +501,13 @@ void MiniaudioAudio::StopSound(std::int32_t id, bool rewind)
     }
 }
 
-void MiniaudioAudio::Play(std::string_view relativePath)
+void MiniaudioAudio::Play(std::string_view relativePath, Audio::MusicRepeat repeat)
 {
     if (!m_impl->musicEnabled || !m_impl->engineInitialized)
     {
         return;
     }
-    m_impl->music.reset();
+    m_impl->FadeOutTheMusic();
     std::error_code error;
     const auto path = Data::ResolveDataPath(m_impl->dataRoot, relativePath, error);
     if (!path)
@@ -503,13 +520,16 @@ void MiniaudioAudio::Play(std::string_view relativePath)
         return;
     }
     m_impl->musicSeconds = TrackSeconds(*m_impl->music, *path);
-    // The 1 that 0x4acfd0 passes to wzAudioPlay does not repeat the track (CL10).
-    ma_sound_start(m_impl->music.get());
+    ma_sound* music = m_impl->music.get();
+    // Once is the original's: the 1 that 0x4acfd0 passes to wzAudioPlay does not repeat the track (CL10).
+    ma_sound_set_looping(music, repeat == Audio::MusicRepeat::Forever ? MA_TRUE : MA_FALSE);
+    ma_sound_set_fade_in_milliseconds(music, 0.0f, 1.0f, MusicFadeMilliseconds);
+    ma_sound_start(music);
 }
 
 void MiniaudioAudio::Stop()
 {
-    m_impl->music.reset();
+    m_impl->FadeOutTheMusic();
 }
 
 void MiniaudioAudio::SetEffectsVolume(std::uint8_t level)

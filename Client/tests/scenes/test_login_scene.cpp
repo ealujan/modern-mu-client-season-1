@@ -312,7 +312,7 @@ class RecordingPlayback final : public Client::Audio::IPlayback, public Client::
 public:
     void PlaySound(std::int32_t, std::optional<glm::vec3>, bool) override {}
     void StopSound(std::int32_t, bool) override {}
-    void Play(std::string_view path) override
+    void Play(std::string_view path, Client::Audio::MusicRepeat) override
     {
         music.emplace_back(path);
     }

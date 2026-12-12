@@ -1,3 +1,4 @@
+#include "Audio/IMusicStream.h"
 #include "Audio/ISoundCatalog.h"
 #include "Maps/MapId.h"
 #include "Sound/SoundCatalog.h"
@@ -52,6 +53,10 @@ public:
         {
             m_channels = value;
         }
+        if (const char* value = SDL_GetHint(SDL_HINT_AUDIO_FREQUENCY))
+        {
+            m_frequency = value;
+        }
     }
 
     ~HintRestorer()
@@ -60,6 +65,7 @@ public:
         Restore(SDL_HINT_AUDIO_DISK_OUTPUT_FILE, m_output);
         Restore(SDL_HINT_AUDIO_FORMAT, m_format);
         Restore(SDL_HINT_AUDIO_CHANNELS, m_channels);
+        Restore(SDL_HINT_AUDIO_FREQUENCY, m_frequency);
     }
 
 private:
@@ -77,9 +83,12 @@ private:
     std::optional<std::string> m_output;
     std::optional<std::string> m_format;
     std::optional<std::string> m_channels;
+    std::optional<std::string> m_frequency;
 };
 
 constexpr std::uint32_t TestWaveSampleRate = 22050;
+// The backend's music fade (1,000 ms) and a margin.
+constexpr std::chrono::milliseconds MusicFadeAndMore{1300};
 
 void WriteTestWave(const std::filesystem::path& path, std::uint32_t samples = TestWaveSampleRate / 10)
 {
@@ -192,11 +201,43 @@ std::array<float, 2> PeaksPerChannel(const std::vector<std::uint8_t>& output)
     return peaks;
 }
 
-// The disk driver writes stereo floats, so a capture's channels can be told apart.
+// The disk driver writes stereo floats at CaptureRate, so a capture's channels and times can be told apart.
+constexpr std::size_t CaptureRate = 48000;
+constexpr std::size_t SamplesPerMillisecond = CaptureRate * 2 / 1000;
+
 bool CaptureStereoFloats()
 {
     return SDL_SetHint(SDL_HINT_AUDIO_DRIVER, "disk") && SDL_SetHint(SDL_HINT_AUDIO_FORMAT, "F32") &&
-           SDL_SetHint(SDL_HINT_AUDIO_CHANNELS, "2");
+           SDL_SetHint(SDL_HINT_AUDIO_CHANNELS, "2") &&
+           SDL_SetHint(SDL_HINT_AUDIO_FREQUENCY, std::to_string(CaptureRate).c_str());
+}
+
+std::vector<float> SamplesOf(const std::vector<std::uint8_t>& output)
+{
+    std::vector<float> samples(output.size() / sizeof(float));
+    std::memcpy(samples.data(), output.data(), samples.size() * sizeof(float));
+    return samples;
+}
+
+float PeakIn(std::span<const float> samples)
+{
+    float peak = 0.0f;
+    for (const float sample : samples)
+    {
+        peak = std::max(peak, std::abs(sample));
+    }
+    return peak;
+}
+
+// How long the samples after the last one at full volume spend between a tenth and nine tenths of it, in ms.
+std::size_t FadingMilliseconds(const std::vector<float>& samples)
+{
+    const float full = PeakIn(samples);
+    const auto lastFull = std::find_if(samples.rbegin(), samples.rend(),
+                                       [full](float sample) { return std::abs(sample) >= 0.95f * full; });
+    const auto fading = std::count_if(samples.rbegin(), lastFull, [full](float sample)
+                                      { return std::abs(sample) > 0.1f * full && std::abs(sample) < 0.9f * full; });
+    return static_cast<std::size_t>(fading) / SamplesPerMillisecond;
 }
 
 bool IsAudible(const std::vector<std::uint8_t>& output)
@@ -303,7 +344,7 @@ TEST(MiniaudioAudioTest, WritesLoopedSyntheticAudioToDiskDriver)
     const auto finished = capture("finished.raw",
                                   [&](Client::Audio::Miniaudio::MiniaudioAudio& audio)
                                   {
-                                      audio.Play(MusicWave);
+                                      audio.Play(MusicWave, Client::Audio::MusicRepeat::Once);
                                       std::this_thread::sleep_for(std::chrono::milliseconds(1800));
                                       EXPECT_EQ(audio.ProgressPercent(), 0);
                                   });
@@ -386,9 +427,9 @@ TEST(MiniaudioAudioTest, ABrokenTrackLeavesTheNextOnePlaying)
     const auto output = CaptureDiskOutput(root, "broken.raw", catalog,
                                           [](Client::Audio::Miniaudio::MiniaudioAudio& audio)
                                           {
-                                              audio.Play("Music/broken.mp3");
+                                              audio.Play("Music/broken.mp3", Client::Audio::MusicRepeat::Once);
                                               EXPECT_EQ(audio.ProgressPercent(), 0);
-                                              audio.Play("Music/next.wav");
+                                              audio.Play("Music/next.wav", Client::Audio::MusicRepeat::Once);
                                           });
 
     EXPECT_TRUE(IsAudible(output));
@@ -405,13 +446,14 @@ TEST(MiniaudioAudioTest, AnOggTrackKnowsItsLength)
     ASSERT_TRUE(SDL_SetHint(SDL_HINT_AUDIO_DRIVER, "disk"));
 
     int progress = -1;
-    const auto output = CaptureDiskOutputFrom(MU_CLIENT_REPO_DATA_DIR, root, "ogg.raw", catalog,
-                                              [&](Client::Audio::Miniaudio::MiniaudioAudio& audio)
-                                              {
-                                                  audio.Play("Music/crywolf_before-01.ogg");
-                                                  std::this_thread::sleep_for(std::chrono::milliseconds(1500));
-                                                  progress = audio.ProgressPercent();
-                                              });
+    const auto output =
+        CaptureDiskOutputFrom(MU_CLIENT_REPO_DATA_DIR, root, "ogg.raw", catalog,
+                              [&](Client::Audio::Miniaudio::MiniaudioAudio& audio)
+                              {
+                                  audio.Play("Music/crywolf_before-01.ogg", Client::Audio::MusicRepeat::Once);
+                                  std::this_thread::sleep_for(std::chrono::milliseconds(1500));
+                                  progress = audio.ProgressPercent();
+                              });
 
     EXPECT_TRUE(IsAudible(output));
     EXPECT_EQ(progress, 1);
@@ -465,8 +507,8 @@ TEST(MiniaudioAudioTest, PlaysFromANonAsciiFolder)
                                                  audio.PlaySound(7, std::nullopt, false);
                                              });
     const auto music =
-        CaptureDiskOutputFrom(dataRoot, root, "music.raw", catalog,
-                              [](Client::Audio::Miniaudio::MiniaudioAudio& audio) { audio.Play("Music/track.wav"); });
+        CaptureDiskOutputFrom(dataRoot, root, "music.raw", catalog, [](Client::Audio::Miniaudio::MiniaudioAudio& audio)
+                              { audio.Play("Music/track.wav", Client::Audio::MusicRepeat::Once); });
 
     EXPECT_TRUE(IsAudible(sound));
     EXPECT_TRUE(IsAudible(music));
@@ -627,17 +669,22 @@ TEST(MiniaudioAudioTest, HalfTheMusicVolumeHalvesItsPeak)
     const RecordingCatalog catalog({7, "fake/beep.wav", 1, false});
     const std::filesystem::path root = UniqueTemporaryRoot("muret-miniaudio-music-volume-");
     constexpr auto Track = "Music/steady.wav";
-    WriteTestWave(root / Track, TestWaveSampleRate / 2);
+    WriteTestWave(root / Track, TestWaveSampleRate * 3);
     ASSERT_TRUE(CaptureStereoFloats());
+    // Past the fade in, the track plays at its volume.
+    const auto playWith = [&](const char* filename, Client::Audio::Volumes volumes)
+    {
+        return CaptureDiskOutput(root, filename, catalog,
+                                 [&](Client::Audio::Miniaudio::MiniaudioAudio& audio)
+                                 {
+                                     audio.SetVolumes(volumes);
+                                     audio.Play(Track, Client::Audio::MusicRepeat::Once);
+                                     std::this_thread::sleep_for(MusicFadeAndMore);
+                                 });
+    };
 
-    const auto whole = CaptureDiskOutput(root, "whole.raw", catalog,
-                                         [&](Client::Audio::Miniaudio::MiniaudioAudio& audio) { audio.Play(Track); });
-    const auto half = CaptureDiskOutput(root, "half.raw", catalog,
-                                        [&](Client::Audio::Miniaudio::MiniaudioAudio& audio)
-                                        {
-                                            audio.SetVolumes(Client::Audio::Volumes{.music = 50});
-                                            audio.Play(Track);
-                                        });
+    const auto whole = playWith("whole.raw", Client::Audio::Volumes{});
+    const auto half = playWith("half.raw", Client::Audio::Volumes{.music = 50});
 
     ASSERT_GT(PeakOfFloats(whole), 0.0f);
     EXPECT_NEAR(PeakOfFloats(half), 0.5f * PeakOfFloats(whole), 0.01f);
@@ -660,7 +707,7 @@ TEST(MiniaudioAudioTest, MasterZeroSilencesEverything)
                                               audio.SetVolumes(Client::Audio::Volumes{.master = 0});
                                               audio.RegisterSound(7, "fake/beep.wav");
                                               audio.PlaySound(7, std::nullopt, false);
-                                              audio.Play(Track);
+                                              audio.Play(Track, Client::Audio::MusicRepeat::Once);
                                           });
 
     ASSERT_FALSE(output.empty());
@@ -719,5 +766,92 @@ TEST(MiniaudioAudioTest, AFarListenerLeavesUnplacedSoundsWhole)
 
     ASSERT_GT(PeakOfFloats(near), 0.0f);
     EXPECT_FLOAT_EQ(PeakOfFloats(far), PeakOfFloats(near));
+    std::filesystem::remove_all(root);
+}
+
+TEST(MiniaudioAudioTest, ARepeatedTrackIsStillAudibleAfterItsLength)
+{
+    HintRestorer restoreHints;
+    const RecordingCatalog catalog({7, "fake/beep.wav", 1, false});
+    const std::filesystem::path root = UniqueTemporaryRoot("muret-miniaudio-repeat-");
+    constexpr auto Track = "Music/short.wav";
+    WriteTestWave(root / Track, TestWaveSampleRate / 4);
+    ASSERT_TRUE(CaptureStereoFloats());
+    const auto tailPeak = [&](const char* filename, Client::Audio::MusicRepeat repeat)
+    {
+        const auto output = CaptureDiskOutput(root, filename, catalog,
+                                              [&](Client::Audio::Miniaudio::MiniaudioAudio& audio)
+                                              {
+                                                  audio.Play(Track, repeat);
+                                                  std::this_thread::sleep_for(MusicFadeAndMore);
+                                              });
+        const std::vector<float> samples = SamplesOf(output);
+        return PeakIn(std::span<const float>(samples).last(samples.size() / 4));
+    };
+
+    EXPECT_GT(tailPeak("forever.raw", Client::Audio::MusicRepeat::Forever), 0.0f);
+    EXPECT_EQ(tailPeak("once.raw", Client::Audio::MusicRepeat::Once), 0.0f);
+    std::filesystem::remove_all(root);
+}
+
+TEST(MiniaudioAudioTest, ANewTrackStartsQuietAndGrows)
+{
+    HintRestorer restoreHints;
+    const RecordingCatalog catalog({7, "fake/beep.wav", 1, false});
+    const std::filesystem::path root = UniqueTemporaryRoot("muret-miniaudio-fade-in-");
+    constexpr auto Track = "Music/steady.wav";
+    WriteTestWave(root / Track, TestWaveSampleRate * 3);
+    ASSERT_TRUE(CaptureStereoFloats());
+
+    const auto output = CaptureDiskOutput(root, "fade-in.raw", catalog,
+                                          [&](Client::Audio::Miniaudio::MiniaudioAudio& audio)
+                                          {
+                                              audio.Play(Track, Client::Audio::MusicRepeat::Forever);
+                                              std::this_thread::sleep_for(MusicFadeAndMore);
+                                          });
+
+    const std::vector<float> samples = SamplesOf(output);
+    const auto first = std::ranges::find_if(samples, [](float sample) { return sample != 0.0f; });
+    ASSERT_NE(first, samples.end());
+    const auto start = static_cast<std::size_t>(first - samples.begin());
+    constexpr std::size_t Window = 50 * SamplesPerMillisecond;
+    constexpr std::size_t Later = 1200 * SamplesPerMillisecond;
+    ASSERT_GT(samples.size(), start + Later + Window);
+    const std::span<const float> all(samples);
+    EXPECT_LT(PeakIn(all.subspan(start, Window)), 0.5f * PeakIn(all.subspan(start + Later, Window)));
+    std::filesystem::remove_all(root);
+}
+
+TEST(MiniaudioAudioTest, TheTrackBeforeFadesOut)
+{
+    HintRestorer restoreHints;
+    const RecordingCatalog catalog({7, "fake/beep.wav", 1, false});
+    const std::filesystem::path root = UniqueTemporaryRoot("muret-miniaudio-fade-out-");
+    constexpr auto Track = "Music/steady.wav";
+    WriteTestWave(root / Track, TestWaveSampleRate * 4);
+    ASSERT_TRUE(CaptureStereoFloats());
+    const auto playThen = [&](const char* filename, auto change)
+    {
+        return SamplesOf(CaptureDiskOutput(root, filename, catalog,
+                                           [&](Client::Audio::Miniaudio::MiniaudioAudio& audio)
+                                           {
+                                               audio.Play(Track, Client::Audio::MusicRepeat::Forever);
+                                               std::this_thread::sleep_for(MusicFadeAndMore);
+                                               change(audio);
+                                               std::this_thread::sleep_for(MusicFadeAndMore);
+                                           }));
+    };
+
+    // A track that does not load leaves only the one before to hear; Stop fades it too.
+    const auto next = playThen("next.raw", [](Client::Audio::Miniaudio::MiniaudioAudio& audio)
+                               { audio.Play("Music/missing.wav", Client::Audio::MusicRepeat::Forever); });
+    const auto stopped = playThen("stop.raw", [](Client::Audio::Miniaudio::MiniaudioAudio& audio) { audio.Stop(); });
+
+    for (const std::vector<float>& samples : {next, stopped})
+    {
+        ASSERT_GT(samples.size(), 100 * SamplesPerMillisecond);
+        EXPECT_GT(FadingMilliseconds(samples), 500U);
+        EXPECT_EQ(PeakIn(std::span<const float>(samples).last(100 * SamplesPerMillisecond)), 0.0f);
+    }
     std::filesystem::remove_all(root);
 }
