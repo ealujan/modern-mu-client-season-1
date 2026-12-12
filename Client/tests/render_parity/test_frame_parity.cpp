@@ -1,5 +1,6 @@
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
+#include "Data/Models/Model.h"
 #include "Data/Textures/Sampling.h"
 #include "Data/Textures/Texture.h"
 #include "Data/Textures/TextureSet.h"
@@ -22,6 +23,7 @@
 #include "Render/TextureSlot.h"
 #include "support/ParityPictures.h"
 #include "support/PictureDifference.h"
+#include "support/SkinnedScenes.h"
 #include "support/TemporaryFolder.h"
 #include "support/TestSquares.h"
 
@@ -366,6 +368,55 @@ TEST_F(FrameParityTest, NearlyCoplanarSquares)
             AddRectangle(canvas.models, OpaqueWhite(), Area{}, FarDepth, Blue);
             canvas.flushModels();
         });
+}
+
+// Each skinned case of support/SkinnedScenes.h in a cell of a 4 × 3 grid, then a cell with two palettes in one flush,
+// where the second draw's rows do not start at 0. `withTheMeshes` false draws the same cells without the skinned draws.
+void DrawSkinnedCells(SceneCanvas& canvas, const Data::Models::Mesh& mesh, bool withTheMeshes)
+{
+    constexpr int Columns = 4;
+    constexpr int Rows = 3;
+    constexpr int CellWidth = Render::ReferenceWidth / Columns;
+    constexpr int CellHeight = Render::ReferenceHeight / Rows;
+    const std::vector<SkinnedCase> cases = SkinnedCases();
+    for (std::size_t cell = 0; cell <= cases.size(); ++cell)
+    {
+        const auto column = static_cast<int>(cell) % Columns;
+        const auto row = static_cast<int>(cell) / Columns;
+        const Render::Pass3D pass =
+            TestPass(canvas.screen, Render::ViewportRect{column * CellWidth, row * CellHeight, CellWidth, CellHeight});
+        if (!withTheMeshes)
+            RecordWithoutTheMesh(canvas.models, pass);
+        else if (cell < cases.size())
+            RecordCase(canvas.models, pass, mesh, cases[cell]);
+        else
+            RecordTwoMeshes(canvas.models, pass, mesh);
+        canvas.flushModels();
+    }
+}
+
+// OpenGL and SDL GPU skin the same draws in their vertex shaders, with the same operations in the same order: every
+// formula lit and unlit with a UV shift, a bone scale at 1 and not, culling, fog and the blends draw the same pixels,
+// not just within ParityTolerance.
+TEST_F(FrameParityTest, SkinnedModelsInEveryFormula)
+{
+    m_targets->RequireVulkanConventions();
+    if (IsSkipped() || HasFatalFailure())
+    {
+        return;
+    }
+    const Data::Models::Mesh mesh = SomeMesh();
+    constexpr std::size_t MeshPixelsAtLeast = 300;
+
+    const ParityPictures skinned = m_targets->Draw([&](SceneCanvas& canvas) { DrawSkinnedCells(canvas, mesh, true); });
+    const ParityPictures withoutTheMeshes =
+        m_targets->Draw([&](SceneCanvas& canvas) { DrawSkinnedCells(canvas, mesh, false); });
+
+    ASSERT_EQ(skinned.openGl.size(), PictureBytes);
+    ASSERT_EQ(skinned.sdlGpu.size(), PictureBytes);
+    EXPECT_GT(ComparePictures(skinned.openGl, withoutTheMeshes.openGl).differingPixels,
+              (SkinnedCases().size() + 1) * MeshPixelsAtLeast);
+    EXPECT_EQ(ComparePictures(skinned.openGl, skinned.sdlGpu), PictureDifference{});
 }
 
 // The particles' selectors: 0 the nearest texture, 1 the linear one; any other names none.

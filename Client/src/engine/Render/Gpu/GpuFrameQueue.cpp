@@ -9,6 +9,7 @@
 #include "Render/ModelDrawSwitches.h"
 #include "Render/ModelVertex.h"
 #include "Render/Pass3D.h"
+#include "Render/Skin/PaletteRows.h"
 #include "Render/Skin/SkinRecipe.h"
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
@@ -16,7 +17,6 @@
 #include <glm/ext/matrix_clip_space.hpp>
 #include <glm/ext/matrix_float4x4.hpp>
 #include <glm/ext/vector_float3.hpp>
-#include <glm/ext/vector_float4.hpp>
 #include <glm/ext/vector_int4.hpp>
 
 #include <cstddef>
@@ -36,9 +36,6 @@ namespace
 // The arenas are raw copies of the vertex arrays, as the GL backends upload them.
 static_assert(std::is_trivially_copyable_v<Render::SpriteVertex>);
 static_assert(std::is_trivially_copyable_v<Render::ModelVertex>);
-// SkinnedModel.vert.hlsl reads a bone as three float4 rows, as many bytes as a Math::BoneTransform.
-constexpr std::size_t PaletteRowsPerBone = 3;
-static_assert(sizeof(Math::BoneTransform) == PaletteRowsPerBone * sizeof(glm::vec4));
 // SkinnedModel.vert.hlsl's FormulaWorld and FormulaAroundBones.
 static_assert(static_cast<std::int32_t>(SkinFormula::World) == 1);
 static_assert(static_cast<std::int32_t>(SkinFormula::AroundBones) == 2);
@@ -98,22 +95,6 @@ GpuQueuedDraw ModelDrawOf(const ModelBatch& batch, const ModelDrawCommand& comma
     draw.viewport =
         GpuViewport{.x = pass.viewport.x, .y = pass.viewport.y, .width = pass.viewport.z, .height = pass.viewport.w};
     return draw;
-}
-
-void AppendPaletteRows(std::vector<glm::vec4>& rows, std::span<const Math::BoneTransform> bones)
-{
-    rows.reserve(rows.size() + (bones.size() * PaletteRowsPerBone));
-    for (const Math::BoneTransform& bone : bones)
-    {
-        for (int row = 0; row < static_cast<int>(PaletteRowsPerBone); ++row)
-            rows.emplace_back(bone[0][row], bone[1][row], bone[2][row], bone[3][row]);
-    }
-}
-
-// Where `palette` starts among the batch's palettes, which ModelBatch keeps one after another.
-std::size_t FirstBoneOf(const ModelBatch& batch, std::span<const Math::BoneTransform> palette)
-{
-    return static_cast<std::size_t>(palette.data() - batch.PaletteBones().data());
 }
 
 SkinnedDrawUniforms SkinnedUniformsOf(const SkinnedDraw& skinned, std::size_t firstPaletteRow)
@@ -241,7 +222,7 @@ void GpuFrameQueue::AddSkinnedDraw(const ModelBatch& batch, const ModelDrawComma
     GpuQueuedDraw draw = ModelDrawOf(batch, command, lookup);
     draw.kind = GpuDrawKind::SkinnedModel;
     draw.mesh = skinned.key;
-    draw.skinned = SkinnedUniformsOf(skinned, firstRow + (FirstBoneOf(batch, palette) * PaletteRowsPerBone));
+    draw.skinned = SkinnedUniformsOf(skinned, firstRow + FirstPaletteRow(batch, palette));
     draw.firstVertex = 0;
     draw.vertexCount = command.vertexCount;
     Push(std::move(draw));
