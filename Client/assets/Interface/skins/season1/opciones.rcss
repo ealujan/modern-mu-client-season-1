@@ -115,8 +115,9 @@ mu-img, mu-text, mu-rect, div, input {
     decorator: ninepatch(field, field-inner, 3.3333dp);
 }
 /*
- * The resolutions run down from the field, at most resolutionsShown rows (9), so that the list ends above the frame's
- * bottom border, at texel 256; the wheel moves the rest in, and a gold bar at the right shows where they lie.
+ * The resolutions run down from the field, at most resolutionsShown rows (the 9 the field's dropdown gives the panel),
+ * so that the list ends above the frame's bottom border, at texel 256; the wheel moves the rest in, and a gold bar at
+ * the right shows where they lie.
  */
 #lista-resolucion { top: 76.6667dp; }
 .riel, .barra { left: 104.1667dp; width: 1.6667dp; }

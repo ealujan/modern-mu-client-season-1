@@ -37,7 +37,9 @@
     <div id="pantalla" data-if="tab == 0">
         <div class="row0">
             <mu-text class="label" text="Resolución" text-color="ffe2e2e2"/>
-            <div class="field" data-event-click="dropdown(dropdown == 'resolution' ? '' : 'resolution')">
+            <!-- 9 rows fit between the field and the frame's bottom border: the panel gives them back to the list
+                 as resolutionsShown. -->
+            <div class="field" data-event-click="dropdown(dropdown == 'resolution' ? '' : 'resolution', 9)">
                 <div data-for="name, i : resolutions">
                     <mu-text data-if="i == resolution" data-attr-text="name"/>
                 </div>

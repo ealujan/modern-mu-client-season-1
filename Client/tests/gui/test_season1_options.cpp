@@ -34,6 +34,7 @@
 #include "support/GoldenDir.h"
 #include "support/RecordingSink.h"
 #include "support/ScopedInterfaceScale.h"
+#include "support/TemporaryFolder.h"
 
 #include <SDL3/SDL_pixels.h>
 #include <SDL3/SDL_surface.h>
@@ -239,6 +240,20 @@ bool IsProblem(Core::LogLevel level)
     return level == Core::LogLevel::Warning || level == Core::LogLevel::Error;
 }
 
+std::string FileText(const std::filesystem::path& file)
+{
+    std::ifstream stream(file, std::ios::binary);
+    return {std::istreambuf_iterator<char>(stream), std::istreambuf_iterator<char>()};
+}
+
+// A left click at a texel of the panel at 1920 x 1080 and 100 %.
+void PressAndRelease(Gui::GuiHost& host, glm::vec2 texel)
+{
+    static_cast<void>(host.MouseMove(PixelOf(texel)));
+    static_cast<void>(host.MouseButton(Input::MouseButton::Left, true));
+    static_cast<void>(host.MouseButton(Input::MouseButton::Left, false));
+}
+
 // The season1 options panel at 1920 × 1080 and 100 %, opened with its model and drawn on the Hud canvas.
 class Season1Options : public ::testing::Test
 {
@@ -249,7 +264,7 @@ protected:
                                                           .clock = m_clock,
                                                           .log = m_log,
                                                           .dataRoot = Tests::RepoDataDir(),
-                                                          .skins = m_skins,
+                                                          .skins = m_skins.emplace(m_skinRoot),
                                                           .fonts = RecordingFonts(m_texts)},
                                          FullHd);
         ASSERT_TRUE(host.HasValue()) << host.Error();
@@ -271,10 +286,15 @@ protected:
     // A left click at a texel of the panel, then the panel's step.
     OptionsOutcome Click(glm::vec2 texel)
     {
-        static_cast<void>(m_host->MouseMove(PixelOf(texel)));
-        static_cast<void>(m_host->MouseButton(Input::MouseButton::Left, true));
-        static_cast<void>(m_host->MouseButton(Input::MouseButton::Left, false));
+        PressAndRelease(*m_host, texel);
         return m_panel->Step();
+    }
+
+    // A click on the resolution's field, as the player opens its list, and the document drawn again.
+    void OpenResolutionList()
+    {
+        (void)Click(ResolutionField);
+        Draw();
     }
 
     // Wheel notches toward the player over a texel of the panel, the panel's step, and the document drawn again.
@@ -306,7 +326,9 @@ protected:
     Core::Log m_log{m_sink, Core::LogLevel::Debug};
     Tests::FakeClock m_clock;
     Tests::FakeTextureStore m_store;
-    Gui::FolderSkinFiles m_skins{InterfaceRoot()};
+    // The folder of the skins Open reads, with season1's in skins/season1.
+    std::filesystem::path m_skinRoot = InterfaceRoot();
+    std::optional<Gui::FolderSkinFiles> m_skins;
     std::vector<std::string> m_texts;
     Render::GuiDrawList m_list;
     CountingTarget m_target;
@@ -517,16 +539,11 @@ TEST_F(Season1Options, AClickOnAChoiceSetsItsField)
     EXPECT_EQ(FieldOf<std::string>(m_model, "dropdown"), "");
 }
 
-OptionsView ResolutionListView()
-{
-    OptionsView view;
-    view.dropdown = "resolution";
-    return view;
-}
-
 TEST_F(Season1Options, ALongResolutionListStaysInsideThePanel)
 {
-    ASSERT_NO_FATAL_FAILURE(Open(ResolutionListView(), Tests::ManySizes()));
+    ASSERT_NO_FATAL_FAILURE(Open(OptionsView{}, Tests::ManySizes()));
+
+    OpenResolutionList();
 
     const Bounds bounds = DrawnBounds(m_list);
     EXPECT_NEAR(bounds.min.y, PanelTopLeft.y, PixelTolerance);
@@ -536,7 +553,8 @@ TEST_F(Season1Options, ALongResolutionListStaysInsideThePanel)
 TEST_F(Season1Options, TheWheelReachesAResolutionPastTheListsRows)
 {
     const std::vector<Platform::Resolution> sizes = Tests::ManySizes();
-    ASSERT_NO_FATAL_FAILURE(Open(ResolutionListView(), sizes));
+    ASSERT_NO_FATAL_FAILURE(Open(OptionsView{}, sizes));
+    OpenResolutionList();
     const int toTheEnd = static_cast<int>(sizes.size()) - ListRows;
     WheelDown({ResolutionField.x, FirstChoiceY}, toTheEnd);
 
@@ -551,12 +569,70 @@ TEST_F(Season1Options, TheResolutionListOpensOnTheChosenOne)
     OptionsView view;
     view.resolution = Chosen;
     ASSERT_NO_FATAL_FAILURE(Open(view, Tests::ManySizes()));
-    (void)Click(ResolutionField);
-    Draw();
+    OpenResolutionList();
 
     (void)Click({ResolutionField.x, FirstChoiceY});
 
     EXPECT_EQ(FieldOf<int>(m_model, "resolution"), Chosen - (ListRows - 1));
+}
+
+// season1's document with room for 5 resolutions in place of its 9, as another skin's may have: the count is the
+// document's, and the panel follows it.
+class Season1OptionsFiveRows : public Season1Options
+{
+protected:
+    static constexpr int FiveRows = 5;
+    static constexpr std::string_view NineRowsCall = "'resolution', 9)";
+    static constexpr std::string_view FiveRowsCall = "'resolution', 5)";
+
+    void SetUp() override
+    {
+        const std::filesystem::path season1 = InterfaceRoot() / "skins" / "season1";
+        const std::filesystem::path copy = m_folder.Path() / "skins" / "season1";
+        std::filesystem::create_directories(copy);
+        std::filesystem::copy_file(season1 / "opciones.rcss", copy / "opciones.rcss");
+        std::string rml = FileText(season1 / "opciones.rml");
+        const std::size_t call = rml.find(NineRowsCall);
+        ASSERT_NE(call, std::string::npos) << "opciones.rml opens its resolutions with no count of 9 rows";
+        rml.replace(call, NineRowsCall.size(), FiveRowsCall);
+        std::ofstream(copy / "opciones.rml", std::ios::binary) << rml;
+        m_skinRoot = m_folder.Path();
+    }
+
+    // How many of `sizes` the document has drawn, each the first time it showed.
+    [[nodiscard]] int ResolutionsDrawn(std::span<const Platform::Resolution> sizes) const
+    {
+        return static_cast<int>(
+            std::ranges::count_if(sizes, [this](Platform::Resolution size)
+                                  { return Drew(std::format("{} x {}", size.width, size.height)); }));
+    }
+
+    Tests::TemporaryFolder m_folder{"season1-five-rows"};
+};
+
+TEST_F(Season1OptionsFiveRows, TheListShowsFiveResolutions)
+{
+    constexpr int Chosen = 15;
+    const std::vector<Platform::Resolution> sizes = Tests::ManySizes();
+    OptionsView view;
+    view.resolution = Chosen;
+    ASSERT_NO_FATAL_FAILURE(Open(view, sizes));
+
+    OpenResolutionList();
+
+    EXPECT_EQ(ResolutionsDrawn(sizes), FiveRows);
+}
+
+TEST_F(Season1OptionsFiveRows, TheWheelStopsWithTheLastFiveShown)
+{
+    const std::vector<Platform::Resolution> sizes = Tests::ManySizes();
+    ASSERT_NO_FATAL_FAILURE(Open(OptionsView{}, sizes));
+    OpenResolutionList();
+    WheelDown({ResolutionField.x, FirstChoiceY}, static_cast<int>(sizes.size()));
+
+    (void)Click({ResolutionField.x, FirstChoiceY});
+
+    EXPECT_EQ(FieldOf<int>(m_model, "resolution"), static_cast<int>(sizes.size()) - FiveRows);
 }
 
 TEST_F(Season1Options, AClickOnTheFrameClosesTheOpenList)
@@ -656,12 +732,6 @@ DocumentEvents EventsOf(const std::string& rml)
     return events;
 }
 
-std::string FileText(const std::filesystem::path& file)
-{
-    std::ifstream stream(file, std::ios::binary);
-    return {std::istreambuf_iterator<char>(stream), std::istreambuf_iterator<char>()};
-}
-
 // A window's model as its documents bind it. A window with a document adds its row to ModelFor.
 struct WindowModel
 {
@@ -758,6 +828,8 @@ struct Picture
     std::string name;
     int percent = 100;
     OptionsView view;
+    // A texel clicked before the picture is taken, as the player opens a list (at 100 % only).
+    std::optional<glm::vec2> click{};
 };
 
 // fullHdSize indexes 1920 x 1080, the screen, and hdSize 1280 x 720, another resolution chosen.
@@ -771,27 +843,26 @@ std::vector<Picture> Pictures(int fullHdSize, int hdSize)
     {
         OptionsView view = pantalla;
         view.interfaceSize = percent;
-        pictures.push_back({std::format("opciones-pantalla-{}", percent), percent, view});
+        pictures.push_back({.name = std::format("opciones-pantalla-{}", percent), .percent = percent, .view = view});
     }
     OptionsView chosen = pantalla;
     chosen.resolution = hdSize;
     chosen.interfaceSize = Render::MaxInterfaceScalePercent;
-    pictures.push_back({"opciones-pantalla-150-otra-resolucion", Render::MaxInterfaceScalePercent, chosen});
-    OptionsView list = pantalla;
-    list.dropdown = "resolution";
-    pictures.push_back({"opciones-lista-100", 100, list});
+    pictures.push_back(
+        {.name = "opciones-pantalla-150-otra-resolucion", .percent = Render::MaxInterfaceScalePercent, .view = chosen});
+    pictures.push_back({.name = "opciones-lista-100", .view = pantalla, .click = ResolutionField});
     OptionsView graficos = pantalla;
     graficos.tab = static_cast<int>(OptionsTab::Graficos);
     graficos.renderScale = 75;
     graficos.sharpness = 50;
-    pictures.push_back({"opciones-graficos-100", 100, graficos});
+    pictures.push_back({.name = "opciones-graficos-100", .view = graficos});
     OptionsView sonido = pantalla;
     sonido.tab = static_cast<int>(OptionsTab::Sonido);
     sonido.volume = 7;
-    pictures.push_back({"opciones-sonido-100", 100, sonido});
+    pictures.push_back({.name = "opciones-sonido-100", .view = sonido});
     OptionsView juego = pantalla;
     juego.tab = static_cast<int>(OptionsTab::Juego);
-    pictures.push_back({"opciones-juego-100", 100, juego});
+    pictures.push_back({.name = "opciones-juego-100", .view = juego});
     return pictures;
 }
 
@@ -897,8 +968,17 @@ std::vector<Render::Gl::Rgba8> DrawPanel(const Platform::Sdl::GlFunctions& gl, c
     EXPECT_TRUE(window.HasValue()) << (window.HasValue() ? "" : window.Error());
     if (!window.HasValue())
         return {};
+    const Render::CanvasTransform hud = Render::ScreenLayout::For(FullHd).Transform(Render::Canvas::Hud);
     host.Value()->Update();
-    host.Value()->Render(window.Value(), Render::ScreenLayout::For(FullHd).Transform(Render::Canvas::Hud), list);
+    host.Value()->Render(window.Value(), hud, list);
+    if (picture.click)
+    {
+        PressAndRelease(*host.Value(), *picture.click);
+        (void)panel.Step();
+        list.ClearCommands();
+        host.Value()->Update();
+        host.Value()->Render(window.Value(), hud, list);
+    }
     renderer.Value().Draw(list, textures, FullHd);
     EXPECT_TRUE(sink.lines.empty()) << picture.name << ": " << sink.lines.front();
     return framebuffer.Value().ReadPixels();

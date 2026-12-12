@@ -37,11 +37,12 @@ enum class OptionsTab : std::uint8_t
 };
 
 // The model's fields, bound by these names in this order (contracts.md). dropdown names the field whose list of choices
-// is open, empty for none; resolution indexes resolutions; an open list of them shows resolutionsShown at most, from
-// resolutionsFirst. screen names the screen the game is on, as resolutions name theirs, and interfaceSizeTop is its
-// InterfaceSizeTop: a resolution chosen here waits for a restart. displayMode is 0 windowed, 1 borderless, 2
-// fullscreen; barDragons is 0 auto, 1 shown, 2 hidden (Ui::BarDragons). The panel fills resolutions, resolutionsFirst,
-// resolutionsShown, screen and interfaceSizeTop itself, so the caller leaves them out.
+// is open, empty for none; resolution indexes resolutions; an open list of them shows resolutionsShown at most, the
+// rows its document gave when it opened it, from resolutionsFirst. screen names the screen the game is on, as
+// resolutions name theirs, and interfaceSizeTop is its InterfaceSizeTop: a resolution chosen here waits for a restart.
+// displayMode is 0 windowed, 1 borderless, 2 fullscreen; barDragons is 0 auto, 1 shown, 2 hidden (Ui::BarDragons). The
+// panel fills resolutions, resolutionsFirst, resolutionsShown, screen and interfaceSizeTop itself, so the caller leaves
+// them out.
 struct OptionsView
 {
     int tab = 0;
@@ -88,11 +89,12 @@ struct OptionsOutcome
 };
 
 // tab(n) shows tab n (OptionsTab); dropdown(field) opens the list of a field a document may set, and dropdown('')
-// closes it; scroll(rows) moves the resolutions a list shows, down for a positive number, and a fraction waits until
-// it adds up to a row; set(field, value) changes a setting; close() closes the panel. Each but dropdown and scroll
-// closes the open list. The list of resolutions opens showing the chosen one.
+// closes it; dropdown('resolution', rows) gives the list of resolutions room for that many rows, a whole number above
+// 0 (without it, or with any other, it shows them all), and it opens showing the chosen one; scroll(rows) moves the
+// resolutions a list shows, down for a positive number, and a fraction waits until it adds up to a row; set(field,
+// value) changes a setting; close() closes the panel. Each but dropdown and scroll closes the open list.
 inline constexpr std::array<ActionContract, 5> OptionsActions{
-    {{"tab", "n"}, {"dropdown", "field"}, {"scroll", "rows"}, {"set", "field, value"}, {"close", ""}}};
+    {{"tab", "n"}, {"dropdown", "field[, rows]"}, {"scroll", "rows"}, {"set", "field, value"}, {"close", ""}}};
 
 // The interface size past which the Hud no longer grows on a width × height screen: the first step from the smallest
 // size whose ceiling reaches the screen's fit (115 at 1920 × 1080).
@@ -118,7 +120,9 @@ public:
 private:
     void Take(const Gui::GuiAction& action, OptionsOutcome& outcome);
     void ShowTab(const Gui::GuiValue& value);
-    void ShowDropdown(const Gui::GuiValue& value);
+    // `rows` is null when the document gave no count.
+    void ShowDropdown(const Gui::GuiValue& value, const Gui::GuiValue* rows);
+    void ShowResolutions(const Gui::GuiValue* rows);
     void CloseDropdown();
     void Scroll(const Gui::GuiValue& rows);
     void ShowResolutionsFrom(int first);

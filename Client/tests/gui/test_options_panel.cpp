@@ -400,13 +400,15 @@ TEST_F(OptionsPanelTest, ContractsFileListsTheModel)
     EXPECT_EQ(std::string(bytes->begin(), bytes->end()), ContractsText(m_model, OptionsActions));
 }
 
-// 20 resolutions, the 16th chosen: an open list shows 9 of them.
+// 20 resolutions, the 16th chosen, and a document whose list has room for 5 of them.
 class LongResolutionList : public ::testing::Test
 {
 protected:
     static constexpr int Chosen = 15;
-    static constexpr int Shown = 9;
-    static constexpr int LastFirst = 11;
+    static constexpr int Rows = 5;
+    static constexpr int Count = 20;
+    static constexpr int LastFirst = Count - Rows;
+    static constexpr int FirstOpened = Chosen - (Rows - 1);
 
     static OptionsView ChosenView()
     {
@@ -423,7 +425,7 @@ protected:
 
     OptionsOutcome Open()
     {
-        return Send("dropdown", {std::string("resolution")});
+        return Send("dropdown", {std::string("resolution"), Rows});
     }
 
     OptionsOutcome Scroll(Gui::GuiValue rows)
@@ -436,6 +438,11 @@ protected:
         return FieldOf<int>(m_model, "resolutionsFirst");
     }
 
+    [[nodiscard]] int Shown() const
+    {
+        return FieldOf<int>(m_model, "resolutionsShown");
+    }
+
     Tests::RecordingSink m_sink;
     Core::Log m_log{m_sink, Core::LogLevel::Debug};
     FakeOptionsTarget m_target;
@@ -444,18 +451,31 @@ protected:
     OptionsPanel m_panel{m_model, ChosenView(), m_sizes, FullHdScreen, m_target, m_log};
 };
 
-TEST_F(LongResolutionList, ItShowsNineAtMost)
+TEST_F(LongResolutionList, OpeningItShowsTheDocumentsRows)
 {
-    EXPECT_EQ(FieldOf<int>(m_model, "resolutionsShown"), Shown);
+    (void)Open();
+
+    EXPECT_EQ(Shown(), Rows);
+}
+
+TEST_F(LongResolutionList, OpeningItShowsTheRowsToTheDocuments)
+{
+    (void)Open();
+
+    const std::vector<std::string> changed = m_model.TakeChanged();
+    EXPECT_NE(std::ranges::find(changed, "resolutionsShown"), changed.end());
 }
 
 TEST_F(LongResolutionList, TheResolutionsShownEndWithTheChosenOne)
 {
-    EXPECT_EQ(First(), Chosen - (Shown - 1));
+    (void)Open();
+
+    EXPECT_EQ(First(), FirstOpened);
 }
 
 TEST_F(LongResolutionList, OpeningItShowsTheChosenOne)
 {
+    (void)Open();
     (void)Send("set", {std::string("resolution"), 2});
     (void)Scroll(LastFirst);
 
@@ -464,13 +484,32 @@ TEST_F(LongResolutionList, OpeningItShowsTheChosenOne)
     EXPECT_EQ(First(), 0);
 }
 
+TEST_F(LongResolutionList, AnEmptyDropdownWithRowsClosesIt)
+{
+    (void)Open();
+
+    (void)Send("dropdown", {std::string(), Rows});
+
+    EXPECT_EQ(FieldOf<std::string>(m_model, "dropdown"), "");
+}
+
+// A document that gives no count has room for every resolution.
+TEST_F(LongResolutionList, OpenedWithoutRowsItShowsThemAll)
+{
+    (void)Send("dropdown", {std::string("resolution")});
+
+    EXPECT_EQ(Shown(), Count);
+    EXPECT_EQ(First(), 0);
+    EXPECT_TRUE(m_sink.lines.empty());
+}
+
 TEST_F(LongResolutionList, ScrollMovesTheResolutionsShown)
 {
     (void)Open();
 
     (void)Scroll(2);
 
-    EXPECT_EQ(First(), Chosen - (Shown - 1) + 2);
+    EXPECT_EQ(First(), FirstOpened + 2);
 }
 
 TEST_F(LongResolutionList, ScrollShowsTheChangeToTheDocuments)
@@ -485,6 +524,8 @@ TEST_F(LongResolutionList, ScrollShowsTheChangeToTheDocuments)
 
 TEST_F(LongResolutionList, ScrollStopsAtTheLastResolutions)
 {
+    (void)Open();
+
     (void)Scroll(100);
 
     EXPECT_EQ(First(), LastFirst);
@@ -492,6 +533,8 @@ TEST_F(LongResolutionList, ScrollStopsAtTheLastResolutions)
 
 TEST_F(LongResolutionList, ScrollStopsAtTheFirstResolution)
 {
+    (void)Open();
+
     (void)Scroll(-100);
 
     EXPECT_EQ(First(), 0);
@@ -499,10 +542,12 @@ TEST_F(LongResolutionList, ScrollStopsAtTheFirstResolution)
 
 TEST_F(LongResolutionList, FractionsOfARowAddUp)
 {
+    (void)Open();
+
     (void)Scroll(0.5f);
     (void)Scroll(0.5f);
 
-    EXPECT_EQ(First(), Chosen - (Shown - 1) + 1);
+    EXPECT_EQ(First(), FirstOpened + 1);
 }
 
 TEST_F(LongResolutionList, ScrollKeepsTheListOpen)
@@ -516,11 +561,54 @@ TEST_F(LongResolutionList, ScrollKeepsTheListOpen)
 
 TEST_F(LongResolutionList, AScrollOfTextIsIgnoredWithALogLine)
 {
+    (void)Open();
+
     (void)Scroll(std::string("2"));
 
-    EXPECT_EQ(First(), Chosen - (Shown - 1));
+    EXPECT_EQ(First(), FirstOpened);
     EXPECT_EQ(m_sink.lines.size(), 1U);
 }
+
+// A count of rows that is not a whole number above 0, as a skin may write by mistake.
+struct BadRows
+{
+    std::string name;
+    Gui::GuiValue rows;
+};
+
+void PrintTo(const BadRows& rows, std::ostream* out)
+{
+    *out << rows.name;
+}
+
+class LongResolutionListBadRows : public LongResolutionList, public ::testing::WithParamInterface<BadRows>
+{
+protected:
+    OptionsOutcome OpenWithBadRows()
+    {
+        return Send("dropdown", {std::string("resolution"), GetParam().rows});
+    }
+};
+
+TEST_P(LongResolutionListBadRows, TheListShowsThemAllWithALogLine)
+{
+    (void)OpenWithBadRows();
+
+    EXPECT_EQ(Shown(), Count);
+    EXPECT_EQ(m_sink.lines.size(), 1U);
+}
+
+TEST_P(LongResolutionListBadRows, TheListStillOpens)
+{
+    (void)OpenWithBadRows();
+
+    EXPECT_EQ(FieldOf<std::string>(m_model, "dropdown"), "resolution");
+}
+
+INSTANTIATE_TEST_SUITE_P(OptionsPanel, LongResolutionListBadRows,
+                         ::testing::Values(BadRows{"Zero", 0}, BadRows{"Negative", -3}, BadRows{"Fraction", 4.5f},
+                                           BadRows{"Text", std::string("5")}, BadRows{"Bool", true}),
+                         [](const ::testing::TestParamInfo<BadRows>& rows) { return rows.param.name; });
 
 // A set() of one field: what it saves, what reaches the game at once and whether it waits for a restart.
 struct SettingRow

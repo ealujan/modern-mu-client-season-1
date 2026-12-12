@@ -34,7 +34,7 @@ fails when this file differs from what it generates.
 Actions:
 
 - `tab(n)`
-- `dropdown(field)`
+- `dropdown(field[, rows])`
 - `scroll(rows)`
 - `set(field, value)`
 - `close()`
