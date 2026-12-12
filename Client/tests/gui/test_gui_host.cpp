@@ -16,6 +16,7 @@
 #include "support/FakeTextureStore.h"
 #include "support/GoldenDir.h"
 #include "support/RecordingSink.h"
+#include "support/ScopedInterfaceScale.h"
 
 #include <glm/common.hpp>
 #include <glm/ext/vector_float2.hpp>
@@ -76,6 +77,11 @@ void ExpectBounds(const Bounds& bounds, glm::vec2 min, glm::vec2 max, float tole
 Render::CanvasTransform CenterOf(Core::PixelSize screen)
 {
     return Render::ScreenLayout::For(screen).Transform(Render::Canvas::Center);
+}
+
+Render::CanvasTransform HudOf(Core::PixelSize screen)
+{
+    return Render::ScreenLayout::For(screen).Transform(Render::Canvas::Hud);
 }
 
 bool IsGuiImageSlot(std::uint16_t slot)
@@ -360,6 +366,23 @@ TEST_F(GuiHostTest, AResizedWindowTakesThePressWhereTheMouseIs)
 {
     OpenAndDraw("plain.rml");
     ASSERT_FALSE(m_host->MouseMove({FullHdCenterLeft + 80.0f * FullHdUnit, 25.0f * FullHdUnit}));
+
+    m_host->Resize(FullHd);
+
+    EXPECT_TRUE(m_host->MouseButton(Input::MouseButton::Left, true));
+}
+
+// A new interface size at the same screen size: Resize lays the windows out on their canvases of the new layout. At
+// 150 % the Hud of 1920 × 1080 grows from 1,280 × 960 at (320, 120) to 1,440 × 1,080 at (240, 0): (300, 60) is on the
+// panel only then.
+TEST_F(GuiHostTest, ResizeAtTheSameSizeLaysTheWindowsOutForTheNewInterfaceSize)
+{
+    m_host->Resize(FullHd);
+    auto window = m_host->OpenDocument("plain.rml");
+    ASSERT_TRUE(window.HasValue()) << window.Error();
+    m_host->Place(window.Value(), HudOf(FullHd));
+    ASSERT_FALSE(m_host->MouseMove({300.0f, 60.0f}));
+    const Tests::ScopedInterfaceScale larger(150);
 
     m_host->Resize(FullHd);
 

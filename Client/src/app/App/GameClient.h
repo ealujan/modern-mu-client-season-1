@@ -21,6 +21,7 @@
 #include "Render/Frame/IScreenReader.h"
 #include "Render/Frame/SceneCanvas.h"
 #include "Render/ITextureStore.h"
+#include "Render/ScreenLayout.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Assets/GameModels.h"
 #include "Chat/GameMessages.h"
@@ -218,9 +219,9 @@ private:
     [[nodiscard]] bool Destroyed() const;
     void FollowTheDestroy();
     void BeforeSceneFrame(Core::Duration now) override;
-    // The interface's host on the window's size, if it changed.
-    void FollowTheWindowSize();
-    // Once a frame, before the scene draws: the host's size, its update and, in a development build, the skin files.
+    // The interface's host on the window's layout, if it changed: its size or the interface size.
+    void FollowTheScreenLayout();
+    // Once a frame, before the scene draws: the host's layout, its update and, in a development build, the skin files.
     void StepTheInterface();
     // A development build's skin keys, before the scene's: F12 shows or hides RmlUi's debugger and Ctrl+R reads every
     // open window again.
@@ -260,7 +261,7 @@ private:
     Scenes::WinMainLoopState m_winMainLoop;
     Scenes::Screenshots m_screenshots;
     Scenes::SceneManager m_manager;
-    // The size the interface's host was last given.
-    Core::PixelSize m_guiScreen{};
+    // The layout the interface's host was last given: before it, a 0 × 0 screen's, the same at every interface size.
+    Render::ScreenLayout m_guiLayout = Render::ScreenLayout::For(Core::PixelSize{});
 };
 } // namespace Client::App
