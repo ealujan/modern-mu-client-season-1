@@ -309,6 +309,63 @@ TEST_F(GuiHostTest, APlacedWindowTakesTheMouseOnItsCanvasBeforeItIsDrawn)
     EXPECT_TRUE(m_host->MouseMove({FullHdCenterLeft + 80.0f * FullHdUnit, 25.0f * FullHdUnit}));
 }
 
+// A window that comes under a still mouse takes it at once: the player's next press or wheel is its, not the game's.
+TEST_F(GuiHostTest, AWindowOpenedUnderTheMouseTakesItsPress)
+{
+    const Input::InputState input;
+    static_cast<void>(m_host->Offer({.kind = Input::InputEvent::Kind::Motion, .x = 80.0f, .y = 25.0f}, input));
+
+    ASSERT_TRUE(m_host->OpenDocument("plain.rml").HasValue());
+
+    EXPECT_TRUE(
+        m_host->Offer({.kind = Input::InputEvent::Kind::ButtonDown, .button = Input::MouseButton::Left}, input));
+}
+
+TEST_F(GuiHostTest, AWindowOpenedUnderTheMouseTakesItsWheel)
+{
+    static_cast<void>(m_host->MouseMove({80.0f, 25.0f}));
+
+    ASSERT_TRUE(m_host->OpenDocument("plain.rml").HasValue());
+
+    EXPECT_TRUE(m_host->Wheel(1.0f));
+}
+
+// Opened on the Stretch canvas, where the mouse is on its empty body, and placed where its button is under the mouse.
+TEST_F(GuiHostTest, AWindowPlacedUnderTheMouseTakesItsPress)
+{
+    m_host->Resize(FullHd);
+    static_cast<void>(m_host->MouseMove({FullHdCenterLeft + 80.0f * FullHdUnit, 25.0f * FullHdUnit}));
+    auto window = m_host->OpenDocument("plain.rml");
+    ASSERT_TRUE(window.HasValue()) << window.Error();
+    ASSERT_FALSE(m_host->MouseButton(Input::MouseButton::Left, true));
+    ASSERT_FALSE(m_host->MouseButton(Input::MouseButton::Left, false));
+
+    m_host->Place(window.Value(), CenterOf(FullHd));
+
+    EXPECT_TRUE(m_host->MouseButton(Input::MouseButton::Left, true));
+}
+
+TEST_F(GuiHostTest, AReopenedWindowTakesThePressWhereTheMouseIs)
+{
+    const WindowId window = OpenAndDraw("plain.rml");
+    ASSERT_TRUE(m_host->MouseMove({80.0f, 25.0f}));
+
+    ASSERT_TRUE(m_host->Reopen(window).HasValue());
+
+    EXPECT_TRUE(m_host->MouseButton(Input::MouseButton::Left, true));
+}
+
+// The mouse right of the document at 640 × 480 is over its button once the screen grows and the canvas moves.
+TEST_F(GuiHostTest, AResizedWindowTakesThePressWhereTheMouseIs)
+{
+    OpenAndDraw("plain.rml");
+    ASSERT_FALSE(m_host->MouseMove({FullHdCenterLeft + 80.0f * FullHdUnit, 25.0f * FullHdUnit}));
+
+    m_host->Resize(FullHd);
+
+    EXPECT_TRUE(m_host->MouseButton(Input::MouseButton::Left, true));
+}
+
 TEST_F(GuiHostTest, ArtComesFromTheDataFolder)
 {
     OpenAndDraw("art.rml");

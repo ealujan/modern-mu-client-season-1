@@ -256,8 +256,11 @@ struct GuiHost::State
     [[nodiscard]] bool FellBack(const Window& window) const;
     // On top first.
     [[nodiscard]] std::vector<Window*> InputOrder();
-    // The window's context at `canvas`'s size and unit, laid out again.
+    // The window's context at `canvas`'s size and unit, laid out again, with the mouse where it is.
     void Place(Window& window, const Render::CanvasTransform& canvas);
+    // RmlUi's context hovers nothing until the mouse moves on it: a window that comes under a still mouse (opened,
+    // reopened, moved) gets the mouse where it is, so the next press or wheel is its own.
+    void PointAt(Rml::Context& context, const Render::CanvasTransform& canvas) const;
     void ForgetTextures(WindowId id);
     // The fields the windows' models changed, dirty in their data models; a model open in two windows, in both.
     void DirtyChangedFields();
@@ -281,6 +284,8 @@ struct GuiHost::State
     Rml::Context* debuggerIn = nullptr;
     // Shift, Ctrl and Alt at the last Key, as RmlUi's flags.
     int modifiers = 0;
+    // The mouse at the last MouseMove, in screen pixels; none before the first.
+    std::optional<glm::vec2> pointer;
     // Per button: its press was taken by a window, so its release is too (and a press the game got stays the game's).
     std::map<int, bool> pressTaken;
 };
@@ -315,6 +320,16 @@ void GuiHost::State::Place(Window& window, const Render::CanvasTransform& canvas
     window.context->SetDimensions(DimensionsOf(canvas));
     window.context->SetDensityIndependentPixelRatio(UnitOf(canvas));
     window.context->Update();
+    PointAt(*window.context, canvas);
+}
+
+void GuiHost::State::PointAt(Rml::Context& context, const Render::CanvasTransform& canvas) const
+{
+    if (pointer.has_value())
+    {
+        const glm::ivec2 at = PixelOn(canvas, *pointer);
+        context.ProcessMouseMove(at.x, at.y, modifiers);
+    }
 }
 
 void GuiHost::State::ForgetTextures(WindowId id)
@@ -379,9 +394,12 @@ Core::Expected<Window, std::string> GuiHost::State::Load(WindowId id, std::strin
         return Core::Unexpected(
             std::format("{}: {}", path, problems.empty() ? "the document did not load" : problems.front()));
     }
-    // Show lays the document out, and a texture loaded then is the window's too.
+    // Show lays the document out, and a texture loaded then is the window's too; the context's update readies it for
+    // the mouse, as its first frame's would.
     render.Enter(id);
     document->Show();
+    context->Update();
+    PointAt(*context, canvas);
     render.Leave();
     return Window{.id = id,
                   .context = context,
@@ -587,6 +605,7 @@ void GuiHost::Render(WindowId window, const Render::CanvasTransform& canvas, Ren
 
 bool GuiHost::MouseMove(glm::vec2 pixel)
 {
+    m_state->pointer = pixel;
     bool taken = false;
     for (Window* window : m_state->InputOrder())
     {

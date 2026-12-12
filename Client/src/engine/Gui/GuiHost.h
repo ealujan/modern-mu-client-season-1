@@ -96,7 +96,8 @@ public:
     void Render(WindowId window, const Render::CanvasTransform& canvas, Render::GuiDrawList& list);
 
     // In screen pixels, y from the top. Each returns true when a document took it: the mouse is over one of its
-    // elements other than the body, or an element consumed the key.
+    // elements other than the body, or an element consumed the key. The host keeps where the mouse last moved: a window
+    // opened, reopened or laid out again under it takes the next press or wheel there without another move.
     [[nodiscard]] bool MouseMove(glm::vec2 pixel);
     [[nodiscard]] bool MouseButton(Input::MouseButton button, bool down);
     // Notches, positive forward (Input::InputEvent::wheel).

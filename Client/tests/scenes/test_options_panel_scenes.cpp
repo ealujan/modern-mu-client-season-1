@@ -304,6 +304,19 @@ TEST_F(GameWithThePanel, ClicksOutsideThePanelReachTheWorld)
     EXPECT_TRUE(World().Mouse().leftHeld);
 }
 
+// The panel opens under the mouse that pressed Opciones: a second press there, the mouse still, is the panel's.
+TEST_F(GameWithThePanel, APressWhereThePanelOpenedUnderTheMouseStaysInIt)
+{
+    ASSERT_NO_FATAL_FAILURE(Enter());
+    OpenThePanel();
+    ASSERT_TRUE(gui.PanelOpen());
+
+    Send(*gui.host, input, {.kind = InputEvent::Kind::ButtonDown, .button = MouseButton::Left});
+    Step();
+
+    EXPECT_FALSE(World().Mouse().leftHeld);
+}
+
 TEST_F(GameWithThePanel, PressesOnThePanelStayInIt)
 {
     ASSERT_NO_FATAL_FAILURE(Enter());
