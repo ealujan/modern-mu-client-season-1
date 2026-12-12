@@ -124,7 +124,19 @@ private:
     Core::Duration m_drawTime{};
 };
 
-// After Start: the loop with text input while the scene asks for it, and the exit code of what stopped it.
+// A backend that can no longer draw: why, logged and shown, and a failed exit.
+int StopOnTheFailure(const std::string& failure, Platform::Sdl::Window& window, Core::Log& log)
+{
+    log.Error("{}", failure);
+    if (const auto shown = window.ShowErrorMessage(failure); !shown.HasValue())
+    {
+        log.Error("{}", shown.Error());
+    }
+    return EXIT_FAILURE;
+}
+
+// After Start: the loop with text input while the scene asks for it, and the exit code of what stopped it: the
+// client's exit, or the backend's failure.
 int RunTheClient(App::GameClient& client, const App::Startup& startup, Platform::Sdl::Window& window,
                  Render::IRenderBackend& backend, Core::IClock& clock, Input::InputState& input, Core::Log& log,
                  DrawCostMeter& cost)
@@ -134,11 +146,16 @@ int RunTheClient(App::GameClient& client, const App::Startup& startup, Platform:
     TextInputFollower textInput(window, log);
     const auto afterFrame = [&textInput, &client] { textInput.Follow(client.WantsTextInput()); };
     const App::FrameStats stats = RunWindowLoop(
-        window, backend, clock, loop, input, startup.commandLine, log, [&client] { return client.Exit().has_value(); },
-        afterFrame, [&backend, &cost](const App::FrameStats& drawn) { cost.Print(drawn, backend.TakeCounts()); });
+        window, backend, clock, loop, input, startup.commandLine, log,
+        [&client, &backend] { return client.Exit().has_value() || backend.Failure().has_value(); }, afterFrame,
+        [&backend, &cost](const App::FrameStats& drawn) { cost.Print(drawn, backend.TakeCounts()); });
     // Off on every exit from the loop: the window, --frames, the failing scene, the OK or the GameServer's order.
     textInput.Follow(false);
     PrintFrames(stats);
+    if (const std::optional<std::string> failure = backend.Failure())
+    {
+        return StopOnTheFailure(*failure, window, log);
+    }
     return App::ExitCodeOf(
         client.Exit(), [&window](const std::string& message) { return window.ShowErrorMessage(message); }, log);
 }

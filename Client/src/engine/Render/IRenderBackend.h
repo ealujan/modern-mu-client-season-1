@@ -12,6 +12,7 @@
 
 #include <glm/ext/vector_float3.hpp>
 
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -51,5 +52,8 @@ public:
 
     // The counts so far; the next ones start from zero.
     [[nodiscard]] virtual Frame::FrameCounts TakeCounts() = 0;
+    // Why the frames can no longer be drawn (a lost device), once that lasts; none while they are, or may be again.
+    // The client stops on it: a backend is never switched mid-game.
+    [[nodiscard]] virtual std::optional<std::string> Failure() const = 0;
 };
 } // namespace Client::Render

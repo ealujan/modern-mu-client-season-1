@@ -18,6 +18,7 @@
 
 #include <format>
 #include <memory>
+#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
@@ -107,5 +108,10 @@ Frame::FrameCounts GlBackend::TakeCounts()
     Frame::FrameCounts counts = m_frame ? m_frame->TakeCounts() : Frame::FrameCounts{};
     counts.presentTime = std::exchange(m_presentTime, Core::Duration::zero());
     return counts;
+}
+
+std::optional<std::string> GlBackend::Failure() const
+{
+    return std::nullopt;
 }
 } // namespace Client::Render::Gl

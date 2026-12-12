@@ -25,6 +25,7 @@
 #include <format>
 #include <functional>
 #include <memory>
+#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
@@ -175,5 +176,10 @@ Core::Expected<FrameDevices, std::string> GpuBackend::OpenFrames(Frame::Rasteriz
 Frame::FrameCounts GpuBackend::TakeCounts()
 {
     return m_frame ? m_frame->TakeCounts() : Frame::FrameCounts{};
+}
+
+std::optional<std::string> GpuBackend::Failure() const
+{
+    return m_frame ? m_frame->Failure() : std::nullopt;
 }
 } // namespace Client::Render::Gpu
