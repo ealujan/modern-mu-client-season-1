@@ -5,6 +5,7 @@
 #include "Data/Textures/Texture.h"
 #include "Data/Textures/TextureSet.h"
 #include "Render/Frame/SceneCanvas.h"
+#include "Render/GuiDrawList.h"
 #include "Render/ITextureSlots.h"
 #include "Render/ModelBatch.h"
 #include "Render/ModelBatchParticleBackend.h"
@@ -70,6 +71,9 @@ constexpr TextureSlot WhiteSlot{0x1};
 // The same 4 × 4 texels sampled nearest and clamped, and linear and repeated.
 constexpr TextureSlot CheckerSlot{0x2};
 constexpr TextureSlot SmoothSlot{0x3};
+// The GUI's images, in its own slot range: the same texels sampled nearest and linear.
+constexpr TextureSlot GuiNearestSlot = Render::FirstGuiImageTextureSlot;
+constexpr TextureSlot GuiLinearSlot{static_cast<std::uint16_t>(Render::FirstGuiImageTextureSlot.value + 1)};
 constexpr int TexelSide = 4;
 constexpr int RgbaBytes = 4;
 constexpr std::uint8_t Opaque = 255;
@@ -170,7 +174,9 @@ protected:
         }
         const std::array textures{SolidWhite(), TexelsIn(CheckerSlot, Sampling{}),
                                   TexelsIn(SmoothSlot, Sampling{.filter = Data::Textures::Filter::Linear,
-                                                                .wrap = Data::Textures::Wrap::Repeat})};
+                                                                .wrap = Data::Textures::Wrap::Repeat}),
+                                  TexelsIn(GuiNearestSlot, Sampling{}),
+                                  TexelsIn(GuiLinearSlot, Sampling{.filter = Data::Textures::Filter::Linear})};
         const Core::Expected<void, std::string> loaded = m_targets->Load(textures);
         ASSERT_TRUE(loaded.HasValue()) << loaded.Error();
     }
@@ -417,6 +423,81 @@ TEST_F(FrameParityTest, SkinnedModelsInEveryFormula)
     EXPECT_GT(ComparePictures(skinned.openGl, withoutTheMeshes.openGl).differingPixels,
               (SkinnedCases().size() + 1) * MeshPixelsAtLeast);
     EXPECT_EQ(ComparePictures(skinned.openGl, skinned.sdlGpu), PictureDifference{});
+}
+
+// r in the lowest byte, as GuiVertex says.
+constexpr std::uint32_t PackedGuiColor(std::uint8_t red, std::uint8_t green, std::uint8_t blue, std::uint8_t alpha)
+{
+    return static_cast<std::uint32_t>(red) | (static_cast<std::uint32_t>(green) << 8) |
+           (static_cast<std::uint32_t>(blue) << 16) | (static_cast<std::uint32_t>(alpha) << 24);
+}
+
+// Two triangles over [left, right) x [top, bottom) in pixels from the top left, the texture over all of it.
+Render::GuiMeshId AddGuiRectangle(Render::GuiDrawList& list, float left, float top, float right, float bottom,
+                                  std::uint32_t color)
+{
+    return list.AddMesh({{{left, top}, color, {0, 0}},
+                         {{right, top}, color, {1, 0}},
+                         {{right, bottom}, color, {1, 1}},
+                         {{left, bottom}, color, {0, 1}}},
+                        {0, 1, 2, 0, 2, 3});
+}
+
+Render::GuiDrawCommand GuiCommand(Render::GuiMeshId mesh, glm::vec2 translation,
+                                  std::optional<TextureSlot> texture = std::nullopt,
+                                  std::optional<Render::GuiScissor> scissor = std::nullopt)
+{
+    Render::GuiDrawCommand command;
+    command.mesh = mesh;
+    command.translation = translation;
+    command.texture = texture;
+    command.scissor = scissor;
+    return command;
+}
+
+// OpenGL and SDL GPU draw a GUI list with the same arithmetic: a textured quad of each filter, tinted by a
+// premultiplied color and moved by its translation, a scissored one, and half-alpha triangles that cross pixels at an
+// angle, over a sprite background drawn before the GUI's point of the frame. Not a pixel differs.
+TEST_F(FrameParityTest, GuiDrawListGivesTheSamePixelsOnBothBackends)
+{
+    m_targets->RequireVulkanConventions();
+    if (IsSkipped() || HasFatalFailure())
+    {
+        return;
+    }
+    const auto background = [](SceneCanvas& canvas)
+    {
+        canvas.sprites.SetBlend(Render::BlendMode::Opaque);
+        canvas.sprites.Quad(PixelQuad(SmoothSlot, 0, 0, ParityWidth, ParityHeight));
+        canvas.flushSprites();
+    };
+    const ParityPictures pictures = m_targets->Draw(
+        [&](SceneCanvas& canvas)
+        {
+            background(canvas);
+            Render::GuiDrawList& gui = canvas.gui;
+            const Render::GuiMeshId nearest = AddGuiRectangle(gui, 0, 0, 120, 90, PackedGuiColor(255, 200, 160, 255));
+            const Render::GuiMeshId linear = AddGuiRectangle(gui, 0, 0, 120, 90, PackedGuiColor(128, 255, 64, 255));
+            const Render::GuiMeshId wide = AddGuiRectangle(gui, 0, 0, 200, 120, PackedGuiColor(60, 90, 160, 160));
+            const Render::GuiMeshId triangle = gui.AddMesh({{{10, 5}, PackedGuiColor(128, 0, 0, 128), {0, 0}},
+                                                            {{150.5f, 40}, PackedGuiColor(0, 96, 0, 128), {1, 0}},
+                                                            {{60, 130.25f}, PackedGuiColor(0, 0, 160, 160), {0, 1}}},
+                                                           {0, 1, 2});
+            gui.Draw(GuiCommand(nearest, {20, 20}, GuiNearestSlot));
+            gui.Draw(GuiCommand(linear, {170, 30.5f}, GuiLinearSlot));
+            gui.Draw(GuiCommand(wide, {60, 140}, std::nullopt, Render::GuiScissor{80, 150, 120, 70}));
+            gui.Draw(GuiCommand(triangle, {300, 100}));
+            gui.Draw(GuiCommand(triangle, {40.5f, 150.25f}));
+            canvas.flushGui();
+        });
+
+    const ParityPictures withoutTheGui = m_targets->Draw(background);
+
+    ASSERT_EQ(pictures.openGl.size(), PictureBytes);
+    ASSERT_EQ(pictures.sdlGpu.size(), PictureBytes);
+    constexpr std::size_t GuiPixelsAtLeast = 20000;
+    EXPECT_GT(ComparePictures(pictures.openGl, withoutTheGui.openGl).differingPixels, GuiPixelsAtLeast);
+    EXPECT_EQ(ComparePictures(pictures.openGl, pictures.sdlGpu), PictureDifference{});
 }
 
 // The particles' selectors: 0 the nearest texture, 1 the linear one; any other names none.

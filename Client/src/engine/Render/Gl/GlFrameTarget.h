@@ -90,7 +90,7 @@ private:
     void FlushSprites();
     // Draws the 3D pass batch to the framebuffer and empties it, keeping the same pass.
     void FlushModels();
-    // Clears the GUI commands; the backends that draw them come later.
+    // Draws the GUI's commands at the window's size and clears them (the meshes stay).
     void FlushGui();
     // m_models itself, or its expansion if it holds skinned draws that PrepareSkinning cannot put in GL.
     [[nodiscard]] const ModelBatch& ModelsToDraw();

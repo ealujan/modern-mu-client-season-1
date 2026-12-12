@@ -5,6 +5,7 @@
 #include "Render/Gpu/GpuPipelines.h"
 #include "Render/Gpu/GpuTextureTable.h"
 #include "Render/Gpu/GpuViewport.h"
+#include "Render/GuiDrawList.h"
 #include "Render/ModelBatch.h"
 #include "Render/ModelDrawSwitches.h"
 #include "Render/ModelVertex.h"
@@ -36,6 +37,7 @@ namespace
 // The arenas are raw copies of the vertex arrays, as the GL backends upload them.
 static_assert(std::is_trivially_copyable_v<Render::SpriteVertex>);
 static_assert(std::is_trivially_copyable_v<Render::ModelVertex>);
+static_assert(std::is_trivially_copyable_v<Render::GuiVertex>);
 // SkinnedModel.vert.hlsl's FormulaWorld and FormulaAroundBones.
 static_assert(static_cast<std::int32_t>(SkinFormula::World) == 1);
 static_assert(static_cast<std::int32_t>(SkinFormula::AroundBones) == 2);
@@ -48,10 +50,12 @@ template <typename Vertex> void AppendVertices(std::vector<std::byte>& arena, st
         std::memcpy(arena.data() + before, vertices.data(), vertices.size_bytes());
 }
 
-// A skinned draw merges with nothing: each reads its own mesh's corners.
+// A skinned draw merges with nothing: each reads its own mesh's corners. Nor does a GUI draw: each has its own
+// translation and scissor.
 bool SameState(const GpuQueuedDraw& a, const GpuQueuedDraw& b)
 {
-    if (a.kind != b.kind || a.kind == GpuDrawKind::SkinnedModel || a.texture != b.texture || a.viewport != b.viewport)
+    if (a.kind != b.kind || a.kind == GpuDrawKind::SkinnedModel || a.kind == GpuDrawKind::Gui ||
+        a.texture != b.texture || a.viewport != b.viewport)
         return false;
     if (a.kind == GpuDrawKind::Sprite)
         return a.spriteBlend == b.spriteBlend && a.sprite == b.sprite;
@@ -117,6 +121,7 @@ void GpuFrameQueue::Clear()
     m_passEnded = false;
     m_spriteBytes.clear();
     m_modelBytes.clear();
+    m_guiBytes.clear();
     m_paletteRows.clear();
 }
 
@@ -189,6 +194,15 @@ void GpuFrameQueue::AddSprites(const SpriteBatch& batch, const GpuTextureLookup&
         draw.vertexCount = command.vertexCount;
         Push(std::move(draw));
     }
+}
+
+void GpuFrameQueue::AddGuiDraw(GpuQueuedDraw draw, std::span<const GuiVertex> triangles)
+{
+    draw.kind = GpuDrawKind::Gui;
+    draw.firstVertex = m_guiBytes.size() / sizeof(GuiVertex);
+    draw.vertexCount = triangles.size();
+    AppendVertices(m_guiBytes, triangles);
+    Push(std::move(draw));
 }
 
 void GpuFrameQueue::StartPassFor(const ModelBatch& batch)
@@ -267,6 +281,11 @@ std::span<const std::byte> GpuFrameQueue::SpriteVertexBytes() const
 std::span<const std::byte> GpuFrameQueue::ModelVertexBytes() const
 {
     return m_modelBytes;
+}
+
+std::span<const std::byte> GpuFrameQueue::GuiVertexBytes() const
+{
+    return m_guiBytes;
 }
 
 std::span<const std::byte> GpuFrameQueue::PaletteRowBytes() const
