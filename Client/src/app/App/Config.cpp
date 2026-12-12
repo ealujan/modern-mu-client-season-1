@@ -2,6 +2,7 @@
 
 #include "App/CommandLine.h"
 #include "App/ConfigError.h"
+#include "Audio/Volumes.h"
 #include "Diagnostics/CrashReporter.h"
 #include "Kernel/LoopTiming.h"
 #include "Math/X87Trigonometry.h"
@@ -63,6 +64,10 @@ enum class Key : std::uint8_t
     VideoBoldFontFile,
     AudioSoundOnOff,
     AudioMusicOnOff,
+    AudioMasterVolume,
+    AudioMusicVolume,
+    AudioAmbienceVolume,
+    AudioInterfaceVolume,
     LoginId,
     LogPath,
     MathTrigonometry,
@@ -96,6 +101,10 @@ constexpr std::array KnownKeys = {
     KnownKey{"Video", "BoldFontFile", Key::VideoBoldFontFile},
     KnownKey{"Audio", "SoundOnOff", Key::AudioSoundOnOff},
     KnownKey{"Audio", "MusicOnOff", Key::AudioMusicOnOff},
+    KnownKey{"Audio", "MasterVolume", Key::AudioMasterVolume},
+    KnownKey{"Audio", "MusicVolume", Key::AudioMusicVolume},
+    KnownKey{"Audio", "AmbienceVolume", Key::AudioAmbienceVolume},
+    KnownKey{"Audio", "InterfaceVolume", Key::AudioInterfaceVolume},
     KnownKey{"Login", "ID", Key::LoginId},
     KnownKey{"Log", "Path", Key::LogPath},
     KnownKey{"Math", "Trigonometry", Key::MathTrigonometry},
@@ -259,6 +268,21 @@ Core::Expected<int, std::string> ParseInterfaceScale(std::string_view value)
             std::format("va de {} a {}", Render::MinInterfaceScalePercent, Render::MaxInterfaceScalePercent));
     }
     return percent;
+}
+
+Core::Expected<std::uint8_t, std::string> ParseVolume(std::string_view value)
+{
+    if (!std::ranges::all_of(value, IsDigit))
+    {
+        return Unexpected(std::string("tiene que ser un número"));
+    }
+    int percent = 0;
+    const auto result = std::from_chars(value.data(), value.data() + value.size(), percent);
+    if (result.ec != std::errc{} || percent > Audio::MaxVolumePercent)
+    {
+        return Unexpected(std::format("va de 0 a {}", Audio::MaxVolumePercent));
+    }
+    return static_cast<std::uint8_t>(percent);
 }
 
 Core::Expected<bool, std::string> ParseOnOff(std::string_view value)
@@ -437,6 +461,21 @@ std::optional<std::filesystem::path>& PathField(ClientConfig& config, Key key)
     }
 }
 
+std::uint8_t& VolumeField(ClientConfig& config, Key key)
+{
+    switch (key)
+    {
+    case Key::AudioMusicVolume:
+        return config.volumes.music;
+    case Key::AudioAmbienceVolume:
+        return config.volumes.ambience;
+    case Key::AudioInterfaceVolume:
+        return config.volumes.interfaceSounds;
+    default:
+        return config.volumes.master;
+    }
+}
+
 // Reads `value` with `parse` and hands what it read to `assign`; otherwise, why it cannot be read.
 template <class Parse, class Assign>
 std::optional<std::string> StoreParsed(std::string_view value, Parse parse, Assign assign)
@@ -457,6 +496,17 @@ FrontEnd::ServerAddress& ServerOf(ClientConfig& config)
         config.server.emplace();
     }
     return *config.server;
+}
+
+// [Audio]'s keys: the effects and music switches and the volumes.
+std::optional<std::string> StoreAudio(ClientConfig& config, Key key, std::string_view value)
+{
+    if (key == Key::AudioSoundOnOff || key == Key::AudioMusicOnOff)
+    {
+        return StoreParsed(value, ParseOnOff, [&](bool enabled)
+                           { (key == Key::AudioSoundOnOff ? config.soundOnOff : config.musicOnOff) = enabled; });
+    }
+    return StoreParsed(value, ParseVolume, [&](std::uint8_t percent) { VolumeField(config, key) = percent; });
 }
 
 // Returns why the value cannot be read, if it cannot.
@@ -503,8 +553,11 @@ std::optional<std::string> Store(ClientConfig& config, Key key, std::string_view
                            [&](Math::TrigonometrySource source) { config.trigonometry = source; });
     case Key::AudioSoundOnOff:
     case Key::AudioMusicOnOff:
-        return StoreParsed(value, ParseOnOff, [&](bool enabled)
-                           { (key == Key::AudioSoundOnOff ? config.soundOnOff : config.musicOnOff) = enabled; });
+    case Key::AudioMasterVolume:
+    case Key::AudioMusicVolume:
+    case Key::AudioAmbienceVolume:
+    case Key::AudioInterfaceVolume:
+        return StoreAudio(config, key, value);
     case Key::DiagnosticsCrashReports:
         return StoreParsed(value, ParseCrashReports,
                            [&](Diagnostics::CrashReportMode mode) { config.crashReports = mode; });

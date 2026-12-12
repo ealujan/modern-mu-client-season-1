@@ -20,6 +20,7 @@ std::unique_ptr<Audio::Miniaudio::MiniaudioAudio> OpenAudio(const App::ClientCon
         return nullptr;
     }
     std::unique_ptr<Audio::Miniaudio::MiniaudioAudio> audio = std::move(created).Value();
+    audio->SetVolumes(config.volumes);
     if (const auto driver = audio->DriverName(); !driver.empty())
     {
         log.Info("el audio usa el controlador SDL {}", driver);

@@ -3,6 +3,7 @@
 #include "Audio/IMusicStream.h"
 #include "Audio/ISoundCatalog.h"
 #include "Audio/Playback.h"
+#include "Audio/Volumes.h"
 #include "AudioApi.h"
 #include "Core/Expected.h"
 
@@ -39,6 +40,7 @@ public:
     void StopSound(std::int32_t id, bool rewind) override;
     void SetEffectsVolume(std::uint8_t level) override;
     void SetListener(glm::vec3 position, glm::vec3 forward) override;
+    void SetVolumes(const Audio::Volumes& volumes) override;
     void RegisterSound(std::int32_t id, std::string_view path) override;
     void ReleaseWorldSounds() override;
     void Play(std::string_view relativePath) override;

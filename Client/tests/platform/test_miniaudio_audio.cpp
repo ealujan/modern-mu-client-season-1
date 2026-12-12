@@ -2,6 +2,7 @@
 #include "Maps/MapId.h"
 #include "Sound/SoundCatalog.h"
 #include "Audio/SoundDefinition.h"
+#include "Audio/Volumes.h"
 #include "Audio/Miniaudio/MiniaudioAudio.h"
 
 #include <SDL3/SDL_hints.h>
@@ -617,5 +618,106 @@ TEST(MiniaudioAudioTest, ASoundTheCatalogDoesNotPlaceStaysInTheMiddle)
     const auto [left, right] = PeaksPerChannel(output);
     ASSERT_GT(left, 0.0f);
     EXPECT_FLOAT_EQ(left, right);
+    std::filesystem::remove_all(root);
+}
+
+TEST(MiniaudioAudioTest, HalfTheMusicVolumeHalvesItsPeak)
+{
+    HintRestorer restoreHints;
+    const RecordingCatalog catalog({7, "fake/beep.wav", 1, false});
+    const std::filesystem::path root = UniqueTemporaryRoot("muret-miniaudio-music-volume-");
+    constexpr auto Track = "Music/steady.wav";
+    WriteTestWave(root / Track, TestWaveSampleRate / 2);
+    ASSERT_TRUE(CaptureStereoFloats());
+
+    const auto whole = CaptureDiskOutput(root, "whole.raw", catalog,
+                                         [&](Client::Audio::Miniaudio::MiniaudioAudio& audio) { audio.Play(Track); });
+    const auto half = CaptureDiskOutput(root, "half.raw", catalog,
+                                        [&](Client::Audio::Miniaudio::MiniaudioAudio& audio)
+                                        {
+                                            audio.SetVolumes(Client::Audio::Volumes{.music = 50});
+                                            audio.Play(Track);
+                                        });
+
+    ASSERT_GT(PeakOfFloats(whole), 0.0f);
+    EXPECT_NEAR(PeakOfFloats(half), 0.5f * PeakOfFloats(whole), 0.01f);
+    std::filesystem::remove_all(root);
+}
+
+TEST(MiniaudioAudioTest, MasterZeroSilencesEverything)
+{
+    HintRestorer restoreHints;
+    const RecordingCatalog catalog({7, "fake/beep.wav", 1, false});
+    const std::filesystem::path root = UniqueTemporaryRoot("muret-miniaudio-master-");
+    constexpr auto Track = "Music/steady.wav";
+    WriteTestWave(root / "fake/beep.wav");
+    WriteTestWave(root / Track, TestWaveSampleRate / 2);
+    ASSERT_TRUE(CaptureStereoFloats());
+
+    const auto output = CaptureDiskOutput(root, "master.raw", catalog,
+                                          [&](Client::Audio::Miniaudio::MiniaudioAudio& audio)
+                                          {
+                                              audio.SetVolumes(Client::Audio::Volumes{.master = 0});
+                                              audio.RegisterSound(7, "fake/beep.wav");
+                                              audio.PlaySound(7, std::nullopt, false);
+                                              audio.Play(Track);
+                                          });
+
+    ASSERT_FALSE(output.empty());
+    EXPECT_EQ(PeakOfFloats(output), 0.0f);
+    std::filesystem::remove_all(root);
+}
+
+TEST(MiniaudioAudioTest, ASoundFollowsOnlyItsGroupsVolume)
+{
+    HintRestorer restoreHints;
+    const RecordingCatalog catalog({7, "fake/wind.wav", 1, false, Client::Audio::SoundGroup::Ambience});
+    const std::filesystem::path root = UniqueTemporaryRoot("muret-miniaudio-groups-");
+    WriteTestWave(root / "fake/wind.wav");
+    ASSERT_TRUE(CaptureStereoFloats());
+    const auto playWith = [&](const char* filename, Client::Audio::Volumes volumes)
+    {
+        return CaptureDiskOutput(root, filename, catalog,
+                                 [&](Client::Audio::Miniaudio::MiniaudioAudio& audio)
+                                 {
+                                     audio.SetVolumes(volumes);
+                                     audio.RegisterSound(7, "fake/wind.wav");
+                                     audio.PlaySound(7, std::nullopt, false);
+                                 });
+    };
+
+    const auto ambienceOff = playWith("ambience-off.raw", Client::Audio::Volumes{.ambience = 0});
+    const auto interfaceOff = playWith("interface-off.raw", Client::Audio::Volumes{.interfaceSounds = 0});
+
+    ASSERT_FALSE(ambienceOff.empty());
+    EXPECT_EQ(PeakOfFloats(ambienceOff), 0.0f);
+    EXPECT_GT(PeakOfFloats(interfaceOff), 0.0f);
+    std::filesystem::remove_all(root);
+}
+
+TEST(MiniaudioAudioTest, AFarListenerLeavesUnplacedSoundsWhole)
+{
+    HintRestorer restoreHints;
+    const RecordingCatalog catalog({7, "fake/beep.wav", 1, false});
+    const std::filesystem::path root = UniqueTemporaryRoot("muret-miniaudio-far-listener-");
+    WriteTestWave(root / "fake/beep.wav");
+    ASSERT_TRUE(CaptureStereoFloats());
+    const auto playFrom = [&](const char* filename, glm::vec3 listener)
+    {
+        return CaptureDiskOutput(root, filename, catalog,
+                                 [&](Client::Audio::Miniaudio::MiniaudioAudio& audio)
+                                 {
+                                     audio.SetListener(listener, glm::vec3(0.0f, 1.0f, 0.0f));
+                                     audio.RegisterSound(7, "fake/beep.wav");
+                                     audio.PlaySound(7, glm::vec3(0.0f), false);
+                                 });
+    };
+
+    // The groups the sounds go through are not placed: a hero far from the map's origin hears them whole.
+    const auto near = playFrom("near.raw", glm::vec3(0.0f));
+    const auto far = playFrom("far.raw", glm::vec3(12000.0f, 12000.0f, 0.0f));
+
+    ASSERT_GT(PeakOfFloats(near), 0.0f);
+    EXPECT_FLOAT_EQ(PeakOfFloats(far), PeakOfFloats(near));
     std::filesystem::remove_all(root);
 }

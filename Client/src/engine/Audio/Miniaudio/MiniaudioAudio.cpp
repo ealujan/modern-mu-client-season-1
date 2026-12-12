@@ -3,6 +3,7 @@
 #include "Audio/ISoundCatalog.h"
 #include "Audio/SoundDefinition.h"
 #include "Audio/VoicePicker.h"
+#include "Audio/Volumes.h"
 #include "Core/Expected.h"
 #include "Data/DataPath.h"
 
@@ -63,6 +64,21 @@ constexpr int FrameBytes = MixChannels * static_cast<int>(sizeof(float));
 constexpr ma_uint32 EffectFlags = MA_SOUND_FLAG_DECODE | MA_SOUND_FLAG_NO_SPATIALIZATION;
 constexpr ma_uint32 MusicFlags = MA_SOUND_FLAG_STREAM | MA_SOUND_FLAG_NO_SPATIALIZATION;
 
+// One volume group per SoundGroup and one for the music, all under the engine's master volume. miniaudio leaves a
+// group unplaced, so a group's mix does not move with the listener.
+constexpr std::size_t MusicGroup = 3;
+constexpr std::size_t GroupCount = 4;
+
+std::size_t GroupIndex(Audio::SoundGroup group)
+{
+    return static_cast<std::size_t>(group);
+}
+
+float PercentGain(std::uint8_t percent)
+{
+    return static_cast<float>(std::min(percent, MaxVolumePercent)) / static_cast<float>(MaxVolumePercent);
+}
+
 float EffectsGain(std::uint8_t level)
 {
     if (level == 0)
@@ -94,12 +110,13 @@ int DeviceSampleRate()
 }
 
 // Windows opens a path with any character only through the wide-character call.
-ma_result InitFromFile(ma_engine& engine, const std::filesystem::path& path, ma_uint32 flags, ma_sound& sound)
+ma_result InitFromFile(ma_engine& engine, const std::filesystem::path& path, ma_uint32 flags, ma_sound_group& group,
+                       ma_sound& sound)
 {
 #ifdef _WIN32
-    return ma_sound_init_from_file_w(&engine, path.c_str(), flags, nullptr, nullptr, &sound);
+    return ma_sound_init_from_file_w(&engine, path.c_str(), flags, &group, nullptr, &sound);
 #else
-    return ma_sound_init_from_file(&engine, path.c_str(), flags, nullptr, nullptr, &sound);
+    return ma_sound_init_from_file(&engine, path.c_str(), flags, &group, nullptr, &sound);
 #endif
 }
 
@@ -145,10 +162,10 @@ struct SoundDeleter
 // miniaudio keeps the sound's address while the engine mixes it: it never moves.
 using SoundHandle = std::unique_ptr<ma_sound, SoundDeleter>;
 
-SoundHandle LoadFile(ma_engine& engine, const std::filesystem::path& path, ma_uint32 flags)
+SoundHandle LoadFile(ma_engine& engine, const std::filesystem::path& path, ma_uint32 flags, ma_sound_group& group)
 {
     auto sound = std::make_unique<ma_sound>();
-    if (InitFromFile(engine, path, flags, *sound) != MA_SUCCESS)
+    if (InitFromFile(engine, path, flags, group, *sound) != MA_SUCCESS)
     {
         return {};
     }
@@ -156,10 +173,10 @@ SoundHandle LoadFile(ma_engine& engine, const std::filesystem::path& path, ma_ui
 }
 
 // Shares the decoded samples of the first copy, which the resource manager counts.
-SoundHandle CopySound(ma_engine& engine, const ma_sound& first)
+SoundHandle CopySound(ma_engine& engine, const ma_sound& first, ma_sound_group& group)
 {
     auto sound = std::make_unique<ma_sound>();
-    if (ma_sound_init_copy(&engine, &first, EffectFlags, nullptr, sound.get()) != MA_SUCCESS)
+    if (ma_sound_init_copy(&engine, &first, EffectFlags, &group, sound.get()) != MA_SUCCESS)
     {
         return {};
     }
@@ -202,6 +219,10 @@ struct MiniaudioAudio::Impl
     SoundHandle music;
     std::int64_t musicSeconds = 0;
     std::unordered_map<std::int32_t, Sound> sounds;
+    // The groups' first groupsInitialized are live; a sound's group outlives it.
+    std::array<ma_sound_group, GroupCount> groups{};
+    std::size_t groupsInitialized = 0;
+    Audio::Volumes volumes;
     std::uint8_t effectsVolume = 5;
     bool effectsEnabled = true;
     bool musicEnabled = true;
@@ -217,6 +238,10 @@ struct MiniaudioAudio::Impl
         }
         music.reset();
         sounds.clear();
+        for (std::size_t index = 0; index < groupsInitialized; ++index)
+        {
+            ma_sound_group_uninit(&groups[index]);
+        }
         if (engineInitialized)
         {
             ma_engine_uninit(&engine);
@@ -246,6 +271,16 @@ struct MiniaudioAudio::Impl
         }
         engineInitialized = true;
         ma_engine_listener_set_world_up(&engine, Listener, WorldUp.x, WorldUp.y, WorldUp.z);
+        for (ma_sound_group& group : groups)
+        {
+            if (const ma_result result = ma_sound_group_init(&engine, 0, nullptr, &group); result != MA_SUCCESS)
+            {
+                return Core::Unexpected(std::string("miniaudio no pudo crear los grupos de volumen: ") +
+                                        ma_result_description(result));
+            }
+            ++groupsInitialized;
+        }
+        ApplyVolumes();
         const SDL_AudioSpec spec{SDL_AUDIO_F32, MixChannels, sampleRate};
         device = SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &spec, &Impl::FeedTheDevice, this);
         if (device == nullptr || !SDL_ResumeAudioStreamDevice(device))
@@ -278,7 +313,18 @@ struct MiniaudioAudio::Impl
         }
     }
 
-    void LoadSound(Sound& sound, std::string_view relativePath, std::size_t voiceCount)
+    // The master on the engine, the music and the ambience and interface groups; the effects group stays whole and the
+    // effects level sets each sound's.
+    void ApplyVolumes()
+    {
+        ma_engine_set_volume(&engine, PercentGain(volumes.master));
+        ma_sound_group_set_volume(&groups[GroupIndex(Audio::SoundGroup::Ambience)], PercentGain(volumes.ambience));
+        ma_sound_group_set_volume(&groups[GroupIndex(Audio::SoundGroup::Interface)],
+                                  PercentGain(volumes.interfaceSounds));
+        ma_sound_group_set_volume(&groups[MusicGroup], PercentGain(volumes.music));
+    }
+
+    void LoadSound(Sound& sound, std::string_view relativePath, std::size_t voiceCount, Audio::SoundGroup soundGroup)
     {
         std::error_code error;
         const auto path = Data::ResolveDataPath(dataRoot, relativePath, error);
@@ -286,7 +332,8 @@ struct MiniaudioAudio::Impl
         {
             return;
         }
-        SoundHandle first = LoadFile(engine, *path, EffectFlags);
+        ma_sound_group& group = groups[GroupIndex(soundGroup)];
+        SoundHandle first = LoadFile(engine, *path, EffectFlags, group);
         if (!first)
         {
             return;
@@ -295,7 +342,7 @@ struct MiniaudioAudio::Impl
         sound.voices.push_back(Voice{std::move(first), std::nullopt, false});
         while (sound.voices.size() < voiceCount)
         {
-            SoundHandle copy = CopySound(engine, *sound.voices.front().sound);
+            SoundHandle copy = CopySound(engine, *sound.voices.front().sound, group);
             if (!copy)
             {
                 break;
@@ -453,7 +500,7 @@ void MiniaudioAudio::Play(std::string_view relativePath)
     {
         return;
     }
-    m_impl->music = LoadFile(m_impl->engine, *path, MusicFlags);
+    m_impl->music = LoadFile(m_impl->engine, *path, MusicFlags, m_impl->groups[MusicGroup]);
     if (!m_impl->music)
     {
         return;
@@ -482,6 +529,15 @@ void MiniaudioAudio::SetEffectsVolume(std::uint8_t level)
     }
 }
 
+void MiniaudioAudio::SetVolumes(const Audio::Volumes& volumes)
+{
+    m_impl->volumes = volumes;
+    if (m_impl->groupsInitialized == GroupCount)
+    {
+        m_impl->ApplyVolumes();
+    }
+}
+
 void MiniaudioAudio::SetListener(glm::vec3 position, glm::vec3 forward)
 {
     if (!m_impl->engineInitialized)
@@ -507,7 +563,8 @@ void MiniaudioAudio::RegisterSound(std::int32_t id, std::string_view path)
     if (const auto [sound, inserted] = m_impl->sounds.try_emplace(id); inserted)
     {
         sound->second.positional = definition->positional;
-        m_impl->LoadSound(sound->second, definition->path, std::min<std::size_t>(definition->voices, MaxVoices));
+        m_impl->LoadSound(sound->second, definition->path, std::min<std::size_t>(definition->voices, MaxVoices),
+                          definition->group);
     }
 }
 
