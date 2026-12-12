@@ -1711,6 +1711,7 @@ void LoginScene::StepTheWindow(Ui::NewUiWindow& window, Ui::NewUiTurn turn, cons
     }
     else if (&window == &m_login)
     {
+        turn.keys = !m_options.IsOpen();
         if (std::optional<FrontEnd::LoginRequest> request = m_login.Step(input, screen, turn, m_context.clipboard))
         {
             OnLoginRequest(*request);

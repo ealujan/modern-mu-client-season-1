@@ -112,8 +112,8 @@ public:
     [[nodiscard]] const Ui::TextField& Password() const;
 
     // 0x6418b0 in the step, with what was typed since the previous step. Typing goes in with or without the UI
-    // focus; clicks, Enter and Esc, only with it. Tab plays the turn's click (sound 0x19, 0x4b4f50). `clipboard`
-    // is for the EDITs' Ctrl+V, C and X.
+    // focus; clicks, Enter and Esc, only with it. Without the turn's keys, neither typing nor Enter nor Esc goes in.
+    // Tab plays the turn's click (sound 0x19, 0x4b4f50). `clipboard` is for the EDITs' Ctrl+V, C and X.
     std::optional<LoginRequest> Step(const Input::InputState& input, Core::PixelSize screen, Ui::NewUiTurn turn = {},
                                      Platform::IClipboard* clipboard = nullptr);
     // Sets the normal blend (Q-C80) and draws the background, the fields, the buttons, the two EDITs with

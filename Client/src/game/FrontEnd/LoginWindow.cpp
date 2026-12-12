@@ -197,7 +197,10 @@ std::optional<LoginRequest> LoginWindow::Step(const Input::InputState& input, Co
             FocusOn(LoginFocus::Password);
         }
     }
-    TypeInOrder(input.TextInputEvents(), turn, clipboard);
+    if (turn.keys)
+    {
+        TypeInOrder(input.TextInputEvents(), turn, clipboard);
+    }
 
     const bool ok = m_ok.Step(input, mouse, turn.buttonClicked);
     const bool cancel = m_cancel.Step(input, mouse, turn.buttonClicked);
@@ -212,6 +215,10 @@ std::optional<LoginRequest> LoginWindow::Step(const Input::InputState& input, Co
     if (cancel)
     {
         return Cancel();
+    }
+    if (!turn.keys)
+    {
+        return std::nullopt;
     }
     // 0x6418b0: Enter and Esc, if the mouse's byte +0x31 (0x640850) is 0. Only its init writes it, at 0
     // (0x640926): they also work with a mouse button down.

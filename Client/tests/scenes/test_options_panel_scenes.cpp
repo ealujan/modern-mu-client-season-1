@@ -3,6 +3,7 @@
 #include "App/ClientSettings.h"
 #include "App/Config.h"
 #include "Assets/GameModels.h"
+#include "Assets/SceneTextures.h"
 #include "Assets/TextureSets.h"
 #include "Core/Expected.h"
 #include "Core/ILogSink.h"
@@ -11,6 +12,7 @@
 #include "FrontEnd/EscapeWindow.h"
 #include "FrontEnd/LoginModels.h"
 #include "FrontEnd/ServerAddress.h"
+#include "FrontEnd/ServerListWindow.h"
 #include "FrontEnd/SessionState.h"
 #include "Gui/GuiHost.h"
 #include "Input/InputEvent.h"
@@ -22,6 +24,7 @@
 #include "Network/PacketSerials.h"
 #include "Network/Xor32Packet.h"
 #include "Platform/Resolution.h"
+#include "Protocol/Session/BuildConstants.h"
 #include "Render/TextureSlot.h"
 #include "Scenes/LoginScene.h"
 #include "Scenes/SceneContext.h"
@@ -504,6 +507,49 @@ protected:
         ClickOn(EscapeOptionsButton());
     }
 
+    // The list's server (400, of group 20), its address and the GameServer's hello: the account window is open.
+    void ReachTheLogin()
+    {
+        const auto line = store.Find(Client::Render::TextureSlot{0x19});
+        ASSERT_TRUE(line.has_value());
+        const Client::FrontEnd::ServerListLayout layout =
+            Client::FrontEnd::LayoutServerList(Screen,
+                                               Client::FrontEnd::DescriptionHeight(Client::Assets::TextureBufferSize{
+                                                   line->texture.textureWidth, line->texture.textureHeight}),
+                                               1);
+        ClickOn(layout.groupButtons[0]);
+        ClickOn(layout.serverButtons[0]);
+        socket.reads = {Client::Tests::AddressReply("10.0.0.2", 55901)};
+        Step();
+        Step();
+        socket.reads = {Client::Tests::GameHello(1, Client::Protocol::Session::ClientVersion)};
+        Step();
+        ASSERT_EQ(session.State(), Client::FrontEnd::SessionState::WaitingCredentials);
+    }
+
+    void Type(std::string text)
+    {
+        InputEvent typed{.kind = InputEvent::Kind::Text};
+        typed.text = std::move(text);
+        Send(*gui.host, input, typed);
+        Step();
+    }
+
+    // A press on the account window, left of the panel and under its fields: the window takes the focus (0x65fc61)
+    // the bar took when its menu was pressed, and with it Enter.
+    void FocusTheLogin()
+    {
+        ClickOn(Client::Ui::Rect{158, 378, 4, 4});
+    }
+
+    // The account, Tab and the password, a step each.
+    void TypeTheCredentials()
+    {
+        Type("user0001");
+        Tap(Key::Tab);
+        Type("pass0002");
+    }
+
     Client::Tests::OptionsPanelHost gui{Screen};
     Client::Tests::TemporaryFolder folder{"options-panel-login"};
     Client::Tests::RecordingSink sink;
@@ -591,5 +637,51 @@ TEST_F(LoginWithThePanel, ThePanelSendsNothingAtLogin)
 
     ASSERT_FALSE(gui.PanelOpen());
     EXPECT_EQ(socket.sent.size(), sent);
+}
+// While the panel is open over the account window, what is typed does not reach its fields: the account typed then is
+// not there once it closes, and the login does not go. (Tab is the panel's own, RmlUi's focus key.)
+TEST_F(LoginWithThePanel, WhatIsTypedWithThePanelOpenDoesNotReachTheLogin)
+{
+    ASSERT_NO_FATAL_FAILURE(ReachTheLogin());
+    ASSERT_NO_FATAL_FAILURE(OpenThePanel());
+    Type("user0001");
+    Tap(Key::Escape);
+    ASSERT_FALSE(gui.PanelOpen());
+    FocusTheLogin();
+    Tap(Key::Tab);
+    Type("pass0002");
+
+    Tap(Key::Enter);
+
+    EXPECT_EQ(session.State(), Client::FrontEnd::SessionState::WaitingCredentials);
+}
+
+// The account window pressed while the panel is open, so that it has the focus: Enter is still the panel's.
+TEST_F(LoginWithThePanel, EnterWithThePanelOpenDoesNotSendTheLogin)
+{
+    ASSERT_NO_FATAL_FAILURE(ReachTheLogin());
+    TypeTheCredentials();
+    ASSERT_NO_FATAL_FAILURE(OpenThePanel());
+    FocusTheLogin();
+    ASSERT_TRUE(gui.PanelOpen());
+
+    Tap(Key::Enter);
+
+    EXPECT_EQ(session.State(), Client::FrontEnd::SessionState::WaitingCredentials);
+}
+
+// Closed, the account window has the keyboard again.
+TEST_F(LoginWithThePanel, OnceThePanelClosesTheLoginTakesTheKeysAgain)
+{
+    ASSERT_NO_FATAL_FAILURE(ReachTheLogin());
+    ASSERT_NO_FATAL_FAILURE(OpenThePanel());
+    Tap(Key::Escape);
+    ASSERT_FALSE(gui.PanelOpen());
+    FocusTheLogin();
+
+    TypeTheCredentials();
+    Tap(Key::Enter);
+
+    EXPECT_EQ(session.State(), Client::FrontEnd::SessionState::WaitingLoginResult);
 }
 } // namespace
