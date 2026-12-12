@@ -6,6 +6,7 @@
 #include "Render/ModelBatch.h"
 #include "Render/ModelVertex.h"
 #include "Render/Pass3D.h"
+#include "Render/Skin/SkinnedDraws.h"
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
 #include "Render/TextureSlot.h"
@@ -123,7 +124,7 @@ public:
             return;
         }
         Sync();
-        if (!m_models.Vertices().empty())
+        if (!m_models.Vertices().empty() || m_models.SkinnedDrawCount() > 0)
         {
             ADD_FAILURE() << "Present con modelos sin flushModels";
         }
@@ -255,8 +256,15 @@ private:
         FrameEvent event;
         event.kind = FrameEvent::Kind::Models;
         event.pass = m_models.Pass();
-        event.modelCommands.assign(m_models.Commands().begin(), m_models.Commands().end());
-        event.modelVertices.assign(m_models.Vertices().begin(), m_models.Vertices().end());
+        // The skinned draws as the triangles they stand for, as a backend without skinning draws them.
+        const Render::ModelBatch* recorded = &m_models;
+        if (m_models.SkinnedDrawCount() > 0)
+        {
+            Render::ExpandSkinnedDraws(m_models, m_expandedModels);
+            recorded = &m_expandedModels;
+        }
+        event.modelCommands.assign(recorded->Commands().begin(), recorded->Commands().end());
+        event.modelVertices.assign(recorded->Vertices().begin(), recorded->Vertices().end());
         frames.back().events.push_back(std::move(event));
         const auto state = m_models.State();
         m_models.Begin(m_models.Pass(), false);
@@ -282,6 +290,7 @@ private:
     glm::vec3 m_background{0.0f, 0.0f, 0.0f};
     Render::SpriteBatch m_sprites;
     Render::ModelBatch m_models;
+    Render::ModelBatch m_expandedModels;
     RecordingTextDrawer m_text;
     WorldRecorder m_world;
     std::optional<Render::Frame::SceneCanvas> m_canvas;

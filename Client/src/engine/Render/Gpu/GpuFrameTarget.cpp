@@ -17,6 +17,7 @@
 #include "Render/ModelBatch.h"
 #include "Render/RenderScale.h"
 #include "Render/Pass3D.h"
+#include "Render/Skin/SkinnedDraws.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Render/TextureSlot.h"
 
@@ -395,15 +396,26 @@ void GpuFrameTarget::FlushSprites()
     m_sprites.Restart();
 }
 
+const ModelBatch& GpuFrameTarget::ModelsToDraw()
+{
+    if (m_models.SkinnedDrawCount() == 0)
+        return m_models;
+    ExpandSkinnedDraws(m_models, m_expandedModels);
+    return m_expandedModels;
+}
+
 void GpuFrameTarget::FlushModels()
 {
     MU_PROFILE_ZONE("FlushModels");
     if (m_models.InitializesMaterial() || !m_models.Commands().empty())
     {
         const std::size_t before = m_queue.DrawCount();
-        m_queue.AddModels(m_models, m_modelLookup);
+        const ModelBatch& drawn = ModelsToDraw();
+        m_queue.AddModels(drawn, m_modelLookup);
         ++m_counts.modelFlushes;
-        m_counts.modelVertices += m_models.Vertices().size();
+        m_counts.modelVertices += drawn.Vertices().size();
+        m_counts.skinnedDraws += m_models.SkinnedDrawCount();
+        m_counts.paletteBytes += m_models.PaletteBones().size_bytes();
         m_counts.modelDraws += m_queue.DrawCount() - before;
     }
     const auto state = m_models.State();

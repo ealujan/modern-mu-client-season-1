@@ -1,20 +1,26 @@
 #pragma once
 
 #include "Core/Expected.h"
+#include "Data/Models/Model.h"
 #include "EngineApi.h"
+#include "Math/HalfLifeMath.h"
 #include "Render/ModelFog.h"
 #include "Render/ModelVertex.h"
 #include "Render/Pass3D.h"
+#include "Render/Skin/SkinExpansion.h"
+#include "Render/Skin/SkinRecipe.h"
 #include "Render/TextureEnvMode.h"
 #include "Render/TextureSlot.h"
 
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <limits>
 #include <optional>
 #include <span>
 #include <system_error>
+#include <utility>
 #include <vector>
 
 // A pass's 3D as data, without GL. Ranges are never reordered, like the original, which sends them in the order it
@@ -95,6 +101,31 @@ struct ModelDrawState
     return state;
 }
 
+// A mesh of a model, named by what the model cache calls it: the serial of its model and the mesh's index.
+struct MeshKey
+{
+    std::uint64_t serial = 0;
+    std::uint16_t mesh = 0;
+
+    friend bool operator==(const MeshKey&, const MeshKey&) = default;
+};
+
+// A bone palette copied into the batch (ModelBatch::AddPalette), named by its place in the batch, never by pointer.
+enum class PaletteId : std::uint32_t
+{
+};
+
+// A skinned mesh to draw: its triangles are not in the batch, only what skins them. `mesh` is valid until the batch is
+// consumed (the frame's flush).
+struct SkinnedDraw
+{
+    MeshKey key;
+    const Data::Models::Mesh* mesh = nullptr;
+    PaletteId palette{};
+    SkinRecipe recipe;
+    SkinnedLook look;
+};
+
 struct ModelDrawCommand
 {
     ModelDrawState state;
@@ -105,6 +136,9 @@ struct ModelDrawCommand
     std::optional<ModelFog> fog = std::nullopt;
     // GL_TEXTURE_ENV_MODE, not part of the material either (ModelBatch::SetTextureEnv).
     TextureEnvMode textureEnv = TextureEnvMode::Modulate;
+    // Set: a skinned draw, whose vertexCount is 3 * its triangles and whose firstVertex is unused (its corners are not
+    // in the batch; ExpandSkinnedDraws writes them).
+    std::optional<SkinnedDraw> skinned = std::nullopt;
 };
 
 class ENGINE_API ModelBatch
@@ -193,6 +227,28 @@ public:
     void SetTextureEnv(TextureEnvMode mode);
     [[nodiscard]] TextureEnvMode TextureEnv() const;
 
+    // Copies `bones` into the batch's palettes, which Begin clears with the rest.
+    [[nodiscard]] PaletteId AddPalette(std::span<const Math::BoneTransform> bones);
+    [[nodiscard]] std::span<const Math::BoneTransform> Palette(PaletteId id) const;
+    // Every palette of the frame, one after the other, in the order they were added.
+    [[nodiscard]] std::span<const Math::BoneTransform> PaletteBones() const;
+
+    // A skinned draw of `mesh` with the current state, fog and texture env mode: a command of its own that merges with
+    // nothing. A mesh without triangles records nothing.
+    void SkinnedTriangles(MeshKey key, const Data::Models::Mesh& mesh, PaletteId palette, const SkinRecipe& recipe,
+                          const SkinnedLook& look);
+    [[nodiscard]] std::size_t SkinnedDrawCount() const
+    {
+        return m_skinnedDraws;
+    }
+
+    // `vertices` as a range of `like`'s state, fog and texture env mode: into the last range if it is a draw with the
+    // same ones, or into a new one (the same for a command that is not a draw, which takes none). The way
+    // ExpandSkinnedDraws replays a batch. The ranges of `like` are not read, and `like.skinned` is dropped.
+    void AppendRange(const ModelDrawCommand& like, std::span<const ModelVertex> vertices);
+    // The same with `corners` vertices to fill, valid until the next call on the batch.
+    [[nodiscard]] std::span<ModelVertex> AppendRange(const ModelDrawCommand& like, std::size_t corners);
+
     [[nodiscard]] const Pass3D& Pass() const;
     [[nodiscard]] std::span<const ModelVertex> Vertices() const;
     [[nodiscard]] std::span<const ModelDrawCommand> Commands() const;
@@ -218,5 +274,19 @@ private:
     bool m_initializeMaterial = false;
     std::vector<ModelVertex> m_vertices;
     std::vector<ModelDrawCommand> m_commands;
+    std::vector<Math::BoneTransform> m_paletteBones;
+    // Where each palette starts in m_paletteBones and how many bones it has, indexed by PaletteId.
+    std::vector<std::pair<std::size_t, std::size_t>> m_palettes;
+    std::size_t m_skinnedDraws = 0;
 };
 } // namespace Client::Render
+
+template <> struct std::hash<Client::Render::MeshKey>
+{
+    std::size_t operator()(const Client::Render::MeshKey& key) const noexcept
+    {
+        // The model's serial, mixed with the mesh index by the 64-bit golden ratio (Knuth).
+        constexpr std::uint64_t Mix = 0x9e3779b97f4a7c15ULL;
+        return std::hash<std::uint64_t>{}(key.serial ^ (static_cast<std::uint64_t>(key.mesh) * Mix));
+    }
+};

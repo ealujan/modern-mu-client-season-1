@@ -118,6 +118,8 @@ private:
     void FlushSprites();
     // Adds the 3D pass batch to the queue and empties it, keeping the same pass.
     void FlushModels();
+    // m_models itself, or its expansion if it holds skinned draws.
+    [[nodiscard]] const ModelBatch& ModelsToDraw();
     // The canvas's endScene: with the scene's textures and an open frame, what was drawn so far is the scene.
     void EndScene();
     // The queue's lookups: the slot's texture, and its warning once per slot, in GlSpriteRenderer's and
@@ -221,6 +223,8 @@ private:
     std::vector<ModelPipelineKey> m_failedModelPipelines;
     SpriteBatch m_sprites;
     ModelBatch m_models;
+    // m_models with its skinned draws expanded into triangles, reused from frame to frame.
+    ModelBatch m_expandedModels;
     // After the batch, which its drawer holds.
     std::unique_ptr<Frame::SceneText> m_text;
     Frame::EmptyWorldView m_world;
