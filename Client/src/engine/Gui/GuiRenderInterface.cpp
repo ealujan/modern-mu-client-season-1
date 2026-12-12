@@ -1,6 +1,7 @@
 #include "Gui/GuiRenderInterface.h"
 
 #include "Core/PixelSize.h"
+#include "Data/Textures/Sampling.h"
 #include "Gui/GuiHost.h"
 #include "Gui/GuiTextures.h"
 #include "Render/GuiDrawList.h"
@@ -63,6 +64,11 @@ void GuiRenderInterface::Leave()
     m_window.reset();
     m_list = nullptr;
     m_offset = {};
+}
+
+void GuiRenderInterface::SetGeneratedFilter(Data::Textures::Filter filter)
+{
+    m_generatedFilter = filter;
 }
 
 std::vector<std::string> GuiRenderInterface::TakeSources(WindowId window)
@@ -154,8 +160,9 @@ Rml::TextureHandle GuiRenderInterface::LoadTexture(Rml::Vector2i& textureDimensi
 Rml::TextureHandle GuiRenderInterface::GenerateTexture(Rml::Span<const Rml::byte> source,
                                                        Rml::Vector2i sourceDimensions)
 {
-    const std::optional<GuiTexture> texture = m_textures.Generate(
-        std::span<const std::uint8_t>(source.data(), source.size()), {sourceDimensions.x, sourceDimensions.y});
+    const std::optional<GuiTexture> texture =
+        m_textures.Generate(std::span<const std::uint8_t>(source.data(), source.size()),
+                            {sourceDimensions.x, sourceDimensions.y}, m_generatedFilter);
     return texture.has_value() ? texture->slot.value : 0;
 }
 

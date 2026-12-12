@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Gui/GuiRenderInterface.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Render/Text/TextStyle.h"
 
@@ -37,9 +38,10 @@ public:
     SizedLetters(SizedLetters&&) = delete;
     SizedLetters& operator=(SizedLetters&&) = delete;
 
-    // The texture of `shown`, painted with `letters` only when it differs from the last one asked for.
-    [[nodiscard]] Rml::Texture TextureOf(Rml::RenderManager& render, const Render::Text::IGlyphRasterizer& letters,
-                                         const LetteredText& shown);
+    // The texture of `shown`, painted with `letters` only when it differs from the last one asked for. `generated` is
+    // the interface RmlUi generates it through, which samples it Nearest: the letters are 1-bit pixels.
+    [[nodiscard]] Rml::Texture TextureOf(Rml::RenderManager& render, GuiRenderInterface& generated,
+                                         const Render::Text::IGlyphRasterizer& letters, const LetteredText& shown);
 
 private:
     // LetteredText with its own text.

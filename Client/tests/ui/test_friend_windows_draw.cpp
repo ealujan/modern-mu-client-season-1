@@ -131,8 +131,8 @@ private:
 
     static void SetInk(Client::Render::Text::InkMask ink, int column, int row)
     {
-        if (column >= 0 && column < Client::Render::Text::TextBoxWidth && row >= 0 &&
-            row < Client::Render::Text::TextBoxHeight)
+        const int rows = static_cast<int>(ink.size()) / Client::Render::Text::TextBoxWidth;
+        if (column >= 0 && column < Client::Render::Text::TextBoxWidth && row >= 0 && row < rows)
         {
             ink[static_cast<std::size_t>(row * Client::Render::Text::TextBoxWidth + column)] = 0xff;
         }

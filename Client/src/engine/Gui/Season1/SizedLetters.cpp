@@ -1,6 +1,8 @@
 #include "Gui/Season1/SizedLetters.h"
 
+#include "Data/Textures/Sampling.h"
 #include "Data/Textures/Texture.h"
+#include "Gui/GuiRenderInterface.h"
 #include "Gui/GuiTextures.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Render/Text/TextBox.h"
@@ -63,8 +65,8 @@ Data::Textures::Texture PaintLetters(const Render::Text::IGlyphRasterizer& lette
 }
 } // namespace
 
-Rml::Texture SizedLetters::TextureOf(Rml::RenderManager& render, const Render::Text::IGlyphRasterizer& letters,
-                                     const LetteredText& shown)
+Rml::Texture SizedLetters::TextureOf(Rml::RenderManager& render, GuiRenderInterface& generated,
+                                     const Render::Text::IGlyphRasterizer& letters, const LetteredText& shown)
 {
     if (!Shows(shown))
     {
@@ -76,8 +78,15 @@ Rml::Texture SizedLetters::TextureOf(Rml::RenderManager& render, const Render::T
                             .rows = shown.rows};
         const Rml::Vector2i size(shown.columns, shown.rows);
         m_texture = render.MakeCallbackTexture(
-            [pixels = PaintLetters(letters, shown).pixels, size](const Rml::CallbackTextureInterface& texture)
-            { return texture.GenerateTexture(Rml::Span<const Rml::byte>(pixels.data(), pixels.size()), size); });
+            [pixels = PaintLetters(letters, shown).pixels, size,
+             &generated](const Rml::CallbackTextureInterface& texture)
+            {
+                generated.SetGeneratedFilter(Data::Textures::Filter::Nearest);
+                const bool made =
+                    texture.GenerateTexture(Rml::Span<const Rml::byte>(pixels.data(), pixels.size()), size);
+                generated.SetGeneratedFilter(Data::Textures::Filter::Linear);
+                return made;
+            });
     }
     return Rml::Texture(m_texture);
 }

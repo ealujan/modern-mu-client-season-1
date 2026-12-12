@@ -53,7 +53,8 @@ namespace Client::Gui
 {
 class GuiContext;
 
-inline constexpr std::string_view LetterSizeProperty = "mu-letter-size";
+// Registers `mu-letter-size` with RmlUi, which gives it its id again after each Initialise.
+void RegisterLetterSizeProperty();
 
 class MuText final : public Rml::Element
 {
@@ -80,7 +81,8 @@ private:
     [[nodiscard]] Render::Frame::TextCacheDrawer& Drawer(Render::Text::TextCache& cache, Core::Log& log);
     // The text at (x, y) of the reference, as `align` and `box` place it.
     void DrawPlaced(Render::Frame::TextCacheDrawer& drawer, int x, int y);
-    // In the skin's letters, if the host has fonts at their size; false to draw the game's.
+    // In the skin's letters, if the host has fonts at their size; false to draw the game's. True too, with nothing
+    // drawn, for an element RmlUi has no render manager for.
     [[nodiscard]] bool DrawInLetters(const GuiContext& context);
     // As `align` and `box` place the text from area pixel `x`.
     [[nodiscard]] LetteredColumns ColumnsAt(const Render::Text::IGlyphRasterizer& letters, double x,

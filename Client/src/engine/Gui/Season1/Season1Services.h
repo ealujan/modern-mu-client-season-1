@@ -4,6 +4,7 @@
 #include "Core/Log.h"
 #include "Core/PixelSize.h"
 #include "Data/Textures/TextureSet.h"
+#include "Gui/GuiRenderInterface.h"
 #include "Render/Frame/SceneText.h"
 #include "Render/ITextureStore.h"
 #include "Render/Text/IGlyphRasterizer.h"
@@ -26,8 +27,9 @@ namespace Client::Gui
 class Season1Services
 {
 public:
-    // The store and the log outlive it. Without fonts there is no cache, and without letters no sized fonts.
-    Season1Services(Render::ITextureStore& store, Render::Frame::RasterizerFactory fonts,
+    // The store, the render interface and the log outlive it. Without fonts there is no cache, and without letters no
+    // sized fonts.
+    Season1Services(Render::ITextureStore& store, GuiRenderInterface& render, Render::Frame::RasterizerFactory fonts,
                     Render::Text::SizedRasterizerFactory letters, Core::Log& log);
     ~Season1Services() = default;
     Season1Services(const Season1Services&) = delete;
@@ -44,6 +46,8 @@ public:
     // they do not open, which the log says once.
     [[nodiscard]] const Render::Text::IGlyphRasterizer* Letters(int pixelsPerEm);
     [[nodiscard]] Core::Log& Log() const;
+    // The host's render interface, which a texture generated for a sized text is sampled through.
+    [[nodiscard]] GuiRenderInterface& Render() const;
     void WarnOnce(const std::string& warning);
 
 private:
@@ -62,6 +66,7 @@ private:
     };
 
     PremultipliedStore m_store;
+    GuiRenderInterface& m_render;
     Render::Frame::RasterizerFactory m_fonts;
     Render::Text::SizedRasterizerFactory m_letters;
     // By pixels per em; none for an em whose fonts did not open.

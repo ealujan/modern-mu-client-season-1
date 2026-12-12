@@ -49,7 +49,8 @@ using Client::Render::Text::TextBoxWidth;
 using Client::Render::Text::TextColors;
 using Client::Render::Text::TextStyle;
 
-constexpr std::array AllFonts = {FontKind::Normal, FontKind::Bold, FontKind::BigBold, FontKind::OtherFace12};
+constexpr std::array AllFonts = {FontKind::Normal, FontKind::Bold, FontKind::BigBold, FontKind::OtherFace12,
+                                 FontKind::Credits};
 
 std::vector<std::uint8_t> InkOf(const FreeTypeRasterizer& rasterizer, FontKind font, std::string_view text)
 {
@@ -291,17 +292,24 @@ TEST_F(FreeTypeRasterizerTest, ReadsWesternAccentedByte)
               InkCount(InkOf(*rasterizer, FontKind::Normal, "e")));
 }
 
+constexpr std::uint16_t EuroSign = 0x20ac;
+
+// The minimal font of support/ written in `folder`, with `flatLetter` as its code point of a glyph without area.
+std::filesystem::path WriteTinyFont(const Client::Tests::TemporaryFolder& folder,
+                                    std::uint16_t flatLetter = Client::Tests::FlatGlyphLetter)
+{
+    const std::filesystem::path font = folder.Path() / "minima.ttf";
+    const std::vector<std::uint8_t> bytes = Client::Tests::TinyTrueTypeFont(flatLetter);
+    std::ofstream file(font, std::ios::binary);
+    file.write(reinterpret_cast<const char*>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
+    return font;
+}
+
 TEST(FreeTypeRasterizerOpenTest, DecodesEuroByteBeforeLoadingTheGlyph)
 {
     const Client::Tests::TemporaryFolder folder("freetype");
-    const std::filesystem::path font = folder.Path() / "euro.ttf";
-    {
-        const std::vector<std::uint8_t> bytes = Client::Tests::TinyTrueTypeFont(0x20ac);
-        std::ofstream file(font, std::ios::binary);
-        file.write(reinterpret_cast<const char*>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
-    }
-
-    const auto opened = FreeTypeRasterizer::Open(font, std::nullopt, ScreenLayout::For({640, 480}));
+    const auto opened =
+        FreeTypeRasterizer::Open(WriteTinyFont(folder, EuroSign), std::nullopt, ScreenLayout::For({640, 480}));
 
     ASSERT_TRUE(opened.HasValue()) << opened.Error();
     const FreeTypeRasterizer& rasterizer = *opened.Value();
@@ -369,14 +377,7 @@ TEST(FreeTypeRasterizerOpenTest, AFileThatIsNotAFontSaysItsPath)
 TEST(FreeTypeRasterizerOpenTest, ALetterWithoutAreaIsBoldToo)
 {
     const Client::Tests::TemporaryFolder folder("freetype");
-    const std::filesystem::path font = folder.Path() / "minima.ttf";
-    {
-        const std::vector<std::uint8_t> bytes = Client::Tests::TinyTrueTypeFont();
-        std::ofstream file(font, std::ios::binary);
-        file.write(reinterpret_cast<const char*>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
-    }
-
-    const auto opened = FreeTypeRasterizer::Open(font, std::nullopt, ScreenLayout::For({640, 480}));
+    const auto opened = FreeTypeRasterizer::Open(WriteTinyFont(folder), std::nullopt, ScreenLayout::For({640, 480}));
 
     ASSERT_TRUE(opened.HasValue()) << opened.Error();
     const FreeTypeRasterizer& rasterizer = *opened.Value();
@@ -390,15 +391,6 @@ TEST(FreeTypeRasterizerOpenTest, ALetterWithoutAreaIsBoldToo)
 // An em past the 32 rows of 0x467060's box: the minimal font's cell is its ascent and descent, 800 + 200 of an em of
 // 1,000, so as many pixels as the em.
 constexpr int TallEm = 50;
-
-std::filesystem::path WriteTinyFont(const Client::Tests::TemporaryFolder& folder)
-{
-    const std::filesystem::path font = folder.Path() / "minima.ttf";
-    const std::vector<std::uint8_t> bytes = Client::Tests::TinyTrueTypeFont();
-    std::ofstream file(font, std::ios::binary);
-    file.write(reinterpret_cast<const char*>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
-    return font;
-}
 
 // A skin's letters ask for the em, as CSS and the mockups size letters, not CreateFontA's cell: every font has that
 // many pixels per em, and its cell is the font's ascent and descent at that scale.

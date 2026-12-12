@@ -5,6 +5,7 @@
 #include "Core/PixelSize.h"
 #include "Data/Textures/Texture.h"
 #include "Data/Textures/TextureSet.h"
+#include "Gui/GuiRenderInterface.h"
 #include "Gui/GuiTextures.h"
 #include "Render/Frame/SceneText.h"
 #include "Render/ITextureStore.h"
@@ -44,9 +45,10 @@ void Season1Services::PremultipliedStore::Release(Render::TextureSlot slot)
     m_store.Release(slot);
 }
 
-Season1Services::Season1Services(Render::ITextureStore& store, Render::Frame::RasterizerFactory fonts,
-                                 Render::Text::SizedRasterizerFactory letters, Core::Log& log)
-    : m_store(store), m_fonts(std::move(fonts)), m_letters(std::move(letters)), m_log(log)
+Season1Services::Season1Services(Render::ITextureStore& store, GuiRenderInterface& render,
+                                 Render::Frame::RasterizerFactory fonts, Render::Text::SizedRasterizerFactory letters,
+                                 Core::Log& log)
+    : m_store(store), m_render(render), m_fonts(std::move(fonts)), m_letters(std::move(letters)), m_log(log)
 {
 }
 
@@ -109,6 +111,11 @@ const Render::Text::IGlyphRasterizer* Season1Services::Letters(int pixelsPerEm)
 Core::Log& Season1Services::Log() const
 {
     return m_log;
+}
+
+GuiRenderInterface& Season1Services::Render() const
+{
+    return m_render;
 }
 
 void Season1Services::WarnOnce(const std::string& warning)

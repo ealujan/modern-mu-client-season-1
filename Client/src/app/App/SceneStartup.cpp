@@ -19,6 +19,21 @@
 
 namespace Client::App
 {
+namespace
+{
+// Fonts that opened as the rasterizer interface, or the error naming the config's file (App/FontFiles.h).
+template <typename Opened>
+Core::Expected<std::unique_ptr<Render::Text::IGlyphRasterizer>, std::string> Wrapped(const ClientConfig& config,
+                                                                                     Opened opened)
+{
+    if (!opened.HasValue())
+    {
+        return Core::Unexpected(FontOpenError(config, opened.Error()));
+    }
+    return std::unique_ptr<Render::Text::IGlyphRasterizer>(std::move(opened).Value());
+}
+} // namespace
+
 std::optional<SceneStartup> ReadSceneStartup(const ClientConfig& config, const SystemFontSearch& search, Core::Log& log)
 {
     auto data = Tables::LoadGameData(*config.dataPath);
@@ -47,27 +62,13 @@ Render::Frame::RasterizerFactory FontFactory(const ClientConfig& config, FontFil
 {
     return [&config, files = std::move(files)](const Render::ScreenLayout& layout)
                -> Core::Expected<std::unique_ptr<Render::Text::IGlyphRasterizer>, std::string>
-    {
-        auto opened = Render::Text::FreeTypeRasterizer::Open(files.regular, files.bold, layout);
-        if (!opened.HasValue())
-        {
-            return Core::Unexpected(FontOpenError(config, opened.Error()));
-        }
-        return std::unique_ptr<Render::Text::IGlyphRasterizer>(std::move(opened).Value());
-    };
+    { return Wrapped(config, Render::Text::FreeTypeRasterizer::Open(files.regular, files.bold, layout)); };
 }
 
 Render::Text::SizedRasterizerFactory SizedFontFactory(const ClientConfig& config, FontFiles files)
 {
     return [&config, files = std::move(files)](
                int pixelsPerEm) -> Core::Expected<std::unique_ptr<Render::Text::IGlyphRasterizer>, std::string>
-    {
-        auto opened = Render::Text::FreeTypeRasterizer::OpenAtEm(files.regular, files.bold, pixelsPerEm);
-        if (!opened.HasValue())
-        {
-            return Core::Unexpected(FontOpenError(config, opened.Error()));
-        }
-        return std::unique_ptr<Render::Text::IGlyphRasterizer>(std::move(opened).Value());
-    };
+    { return Wrapped(config, Render::Text::FreeTypeRasterizer::OpenAtEm(files.regular, files.bold, pixelsPerEm)); };
 }
 } // namespace Client::App

@@ -232,7 +232,7 @@ struct GuiHost::State
         : log(services.log), skins(services.skins), skin(std::move(services.skin)),
           system(services.clock, services.log), files(services.skins),
           textures(services.textures, std::move(services.dataRoot), services.log), render(textures),
-          season1(services.textures, std::move(services.fonts), std::move(services.letters), services.log),
+          season1(services.textures, render, std::move(services.fonts), std::move(services.letters), services.log),
           contexts(season1), screen(screenSize)
     {
     }

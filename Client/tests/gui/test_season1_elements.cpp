@@ -4,6 +4,7 @@
 #include "Core/ILogSink.h"
 #include "Core/Log.h"
 #include "Core/PixelSize.h"
+#include "Data/Textures/Sampling.h"
 #include "Gui/SkinFiles.h"
 #include "Render/CanvasTransform.h"
 #include "Render/Frame/SceneText.h"
@@ -731,6 +732,18 @@ TEST_F(Season1ElementsTest, ASizedTextIsOneQuadOfItsTexturesPixels)
     EXPECT_EQ(texture->texture.height, TallCell);
 }
 
+// Fractional placement must not blur the 1-bit letters: the game's text slots sample Nearest too.
+TEST_F(Season1ElementsTest, ASizedTextsTextureSamplesNearest)
+{
+    ASSERT_TRUE(Draw(FullHd, SizedText("Hello", LetterSize)));
+
+    ASSERT_EQ(m_list.Commands().size(), 1u);
+    ASSERT_TRUE(m_list.Commands().front().texture.has_value());
+    const auto texture = m_store.Find(*m_list.Commands().front().texture);
+    ASSERT_TRUE(texture.has_value());
+    EXPECT_EQ(texture->sampling.filter, Data::Textures::Filter::Nearest);
+}
+
 // The text color where a letter is, down to the last row past the text box's 32, and the background elsewhere, both
 // multiplied by their alpha as the GUI blends.
 TEST_F(Season1ElementsTest, ASizedTextIsItsColorWhereItsLettersAreAndItsBackgroundElsewhere)
@@ -805,16 +818,23 @@ TEST_F(Season1ElementsTest, ASizedTextAsksForTheNewScreensEm)
     EXPECT_EQ(m_ems, (std::vector<int>{FullHdEm, 19}));
 }
 
-// A host without fonts at a skin's size draws the text in the game's letters, and says so once.
+// A host without fonts at a skin's size draws the text in the game's letters.
 TEST_F(Season1ElementsTest, WithoutFontsAtTheSizeASizedTextIsInTheGamesLetters)
+{
+    m_withLetters = false;
+    ASSERT_TRUE(Draw(FullHd, R"(<mu-text text="Hello" style="left: 100dp; top: 50dp; mu-letter-size: 12;"/>)"));
+
+    Render::SpriteBatch batch = BatchOn(CenterOf(FullHd));
+    QuadOf(batch, LayoutFont(Render::ScreenLayout::For(FullHd)).Measure(FontKind::Normal, "Hello"), 100, 50);
+    EXPECT_EQ(Drawn(m_list), FromTheTop(batch));
+}
+
+TEST_F(Season1ElementsTest, WithoutFontsAtTheSizeTheWarningIsGivenOnce)
 {
     m_withLetters = false;
     ASSERT_TRUE(Draw(FullHd, R"(<mu-text text="Hello" style="left: 100dp; top: 50dp; mu-letter-size: 12;"/>)"));
     DrawAgain(FullHd);
 
-    Render::SpriteBatch batch = BatchOn(CenterOf(FullHd));
-    QuadOf(batch, LayoutFont(Render::ScreenLayout::For(FullHd)).Measure(FontKind::Normal, "Hello"), 100, 50);
-    EXPECT_EQ(Drawn(m_list), FromTheTop(batch));
     EXPECT_EQ(LinesWith("drawn in the game's letters"), 1u);
 }
 } // namespace

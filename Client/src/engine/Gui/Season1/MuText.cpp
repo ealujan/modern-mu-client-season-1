@@ -25,6 +25,7 @@
 #include <RmlUi/Core/ID.h>
 #include <RmlUi/Core/Log.h>
 #include <RmlUi/Core/Property.h>
+#include <RmlUi/Core/PropertyDefinition.h>
 #include <RmlUi/Core/PropertyIdSet.h>
 #include <RmlUi/Core/RenderManager.h>
 #include <RmlUi/Core/StyleSheetSpecification.h>
@@ -56,6 +57,9 @@ constexpr std::array<std::pair<std::string_view, FontKind>, 5> FontNames{{
     {"credits", FontKind::Credits},
 }};
 constexpr int Hexadecimal = 16;
+constexpr std::string_view LetterSizeName = "mu-letter-size";
+// The property's id, from the registration: RmlUi hands out ids again at each Initialise.
+Rml::PropertyId LetterSizeId = Rml::PropertyId::Invalid;
 
 std::optional<FontKind> FontNamed(std::string_view name)
 {
@@ -127,6 +131,14 @@ std::optional<std::uint32_t> ColumnsOf(std::string_view text)
 }
 } // namespace
 
+void RegisterLetterSizeProperty()
+{
+    // Inherited, so a document sizes the letters of a whole window, or of a part of it, with one rule.
+    LetterSizeId = Rml::StyleSheetSpecification::RegisterProperty(std::string(LetterSizeName), "0", true)
+                       .AddParser("number")
+                       .GetId();
+}
+
 MuText::MuText(const Rml::String& tagName) : Rml::Element(tagName) {}
 
 void MuText::OnAttributeChange(const Rml::ElementAttributes& changed)
@@ -157,10 +169,9 @@ void MuText::OnAttributeChange(const Rml::ElementAttributes& changed)
 void MuText::OnPropertyChange(const Rml::PropertyIdSet& changed)
 {
     Rml::Element::OnPropertyChange(changed);
-    const Rml::PropertyId letterSize = Rml::StyleSheetSpecification::GetPropertyId(std::string(LetterSizeProperty));
-    if (changed.Contains(letterSize))
+    if (changed.Contains(LetterSizeId))
     {
-        const Rml::Property* property = GetProperty(letterSize);
+        const Rml::Property* property = GetProperty(LetterSizeId);
         m_letterSize = property != nullptr ? property->Get<float>() : 0.0f;
     }
 }
@@ -222,9 +233,14 @@ bool MuText::DrawInLetters(const GuiContext& context)
     const int pixelsPerEm = PixelsPerEm(m_letterSize, drawn.screen);
     const Render::Text::IGlyphRasterizer* letters = season1.Letters(pixelsPerEm);
     Rml::RenderManager* render = GetRenderManager();
-    if (letters == nullptr || render == nullptr)
+    if (letters == nullptr)
     {
-        return letters != nullptr;
+        return false;
+    }
+    if (render == nullptr)
+    {
+        // Nothing can be drawn without a render manager, in these letters or the game's.
+        return true;
     }
     WarnIfNotAlpha(*this, season1);
     const double x = AreaPixel(Reference(*this, Rml::PropertyId::Left), drawn.area.width, Render::ReferenceWidth);
@@ -240,7 +256,7 @@ bool MuText::DrawInLetters(const GuiContext& context)
                              .firstColumn = placed.firstColumn,
                              .columns = placed.columns,
                              .rows = letters->Measure(m_style.font, *m_text).height};
-    const Rml::Texture texture = m_letters.TextureOf(*render, *letters, shown);
+    const Rml::Texture texture = m_letters.TextureOf(*render, season1.Render(), *letters, shown);
     m_batch.Begin(drawn.screen);
     m_batch.SetCanvas(drawn);
     m_batch.SetBlend(Render::BlendMode::Alpha);
