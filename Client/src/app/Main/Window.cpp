@@ -1,6 +1,8 @@
 #include "Main/Window.h"
 
 #include "App/Config.h"
+#include "App/IScreen.h"
+#include "Core/Expected.h"
 #include "Core/Log.h"
 #include "Core/PixelSize.h"
 #include "Platform/DisplayMode.h"
@@ -24,25 +26,31 @@ namespace Client::Main
 {
 namespace
 {
-std::optional<Platform::WindowPlan> PlanTheWindow(const Platform::Sdl::SdlContext& sdl, const App::ClientConfig& config,
-                                                  Core::Log& log)
+// What the display offers, read the same way at the start and when the options change the screen.
+App::DisplayOffer ReadTheDisplay(const Platform::Sdl::SdlContext& sdl, Core::Log& log)
 {
-    std::vector<Platform::Resolution> monitorModes;
-    auto modes = Platform::Sdl::MonitorResolutions(sdl);
-    if (modes.HasValue())
+    App::DisplayOffer offer;
+    if (auto modes = Platform::Sdl::MonitorResolutions(sdl); modes.HasValue())
     {
-        monitorModes = std::move(modes).Value();
+        offer.monitorModes = std::move(modes).Value();
     }
     else
     {
         log.Warning("{}: valen solo las resoluciones comunes", modes.Error());
     }
-    std::optional<Platform::Resolution> desktop;
-    if (auto read = Platform::Sdl::DesktopResolution(sdl); read.HasValue())
+    if (auto desktop = Platform::Sdl::DesktopResolution(sdl); desktop.HasValue())
     {
-        desktop = read.Value();
+        offer.desktop = desktop.Value();
     }
-    auto plan = Platform::WindowPlanFor(config.displayMode, {config.width, config.height}, desktop, monitorModes);
+    return offer;
+}
+
+std::optional<Platform::WindowPlan> PlanTheWindow(const Platform::Sdl::SdlContext& sdl, const App::ClientConfig& config,
+                                                  Core::Log& log)
+{
+    const App::DisplayOffer offer = ReadTheDisplay(sdl, log);
+    auto plan =
+        Platform::WindowPlanFor(config.displayMode, {config.width, config.height}, offer.desktop, offer.monitorModes);
     if (!plan.HasValue())
     {
         log.Error("[Video] {}", plan.Error());
@@ -119,13 +127,23 @@ std::unique_ptr<GameWindow> GameWindow::Open(const App::ClientConfig& config, Pl
 }
 
 GameWindow::GameWindow(std::unique_ptr<Platform::Sdl::SdlContext> sdl, Core::Log& log)
-    : m_sdl(std::move(sdl)), m_sdlLog(log)
+    : m_sdl(std::move(sdl)), m_sdlLog(log), m_log(log)
 {
 }
 
 Platform::Sdl::Window& GameWindow::Window()
 {
     return *m_window;
+}
+
+App::DisplayOffer GameWindow::ReadDisplay() const
+{
+    return ReadTheDisplay(*m_sdl, m_log);
+}
+
+Core::Status GameWindow::ChangeScreen(const Platform::WindowPlan& plan)
+{
+    return m_window->ChangeScreen(plan);
 }
 
 std::vector<Platform::Resolution> GameWindow::Resolutions() const
