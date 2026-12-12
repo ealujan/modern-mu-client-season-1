@@ -20,6 +20,7 @@
 #include "Render/Gl/GlGuiRenderer.h"
 #include "Render/Gl/TextureTable.h"
 #include "Render/GuiDrawList.h"
+#include "Render/InterfaceScale.h"
 #include "Render/ScreenLayout.h"
 #include "Render/Text/FontSet.h"
 #include "Render/Text/FreeTypeRasterizer.h"
@@ -250,7 +251,7 @@ protected:
                                          FullHd);
         ASSERT_TRUE(host.HasValue()) << host.Error();
         m_host = std::move(host).Value();
-        m_panel.emplace(m_model, view, Sizes, m_target, m_log);
+        m_panel.emplace(m_model, view, Sizes, FullHd, m_target, m_log);
         const auto window = m_host->Open(OptionsWindow, m_model);
         ASSERT_TRUE(window.HasValue()) << window.Error();
         m_window = window.Value();
@@ -384,7 +385,6 @@ TEST_P(Season1OptionsHint, TheHintShowsOnlyPastTheTop)
 {
     OptionsView view = FullHdView();
     view.interfaceSize = GetParam().interfaceSize;
-    view.interfaceSizeTop = InterfaceSizeTop(FullHd.width, FullHd.height);
     ASSERT_NO_FATAL_FAILURE(Open(view));
 
     EXPECT_EQ(Drew("En 1920 x 1080 la interfaz no crece más allá de 115 %."), GetParam().shown);
@@ -395,6 +395,17 @@ INSTANTIATE_TEST_SUITE_P(Season1Options, Season1OptionsHint,
                                            HintCase{.interfaceSize = 100, .shown = false}),
                          [](const ::testing::TestParamInfo<HintCase>& hint)
                          { return std::format("At{}", hint.param.interfaceSize); });
+
+// The resolution chosen waits for a restart: the hint is about the screen the Hud is on.
+TEST_F(Season1Options, TheHintNamesTheCurrentScreenNotTheChosenOne)
+{
+    OptionsView view;
+    view.resolution = 0;
+    view.interfaceSize = Render::MaxInterfaceScalePercent;
+    ASSERT_NO_FATAL_FAILURE(Open(view));
+
+    EXPECT_TRUE(Drew("En 1920 x 1080 la interfaz no crece más allá de 115 %."));
+}
 
 TEST_F(Season1Options, OpeningThePanelChangesNothing)
 {
@@ -610,7 +621,7 @@ std::unique_ptr<WindowModel> ModelFor(std::string_view window, OptionsTarget& ta
     if (window == OptionsWindow)
     {
         auto opened = std::make_unique<WindowModel>(std::string(OptionsModelName));
-        opened->options.emplace(opened->model, FullHdView(), Sizes, target, log);
+        opened->options.emplace(opened->model, FullHdView(), Sizes, FullHd, target, log);
         return opened;
     }
     return nullptr;
@@ -699,7 +710,6 @@ std::vector<Picture> Pictures(int fullHdSize)
     OptionsView pantalla;
     pantalla.resolution = fullHdSize;
     pantalla.displayMode = 1;
-    pantalla.interfaceSizeTop = InterfaceSizeTop(FullHd.width, FullHd.height);
     std::vector<Picture> pictures;
     for (const int percent : {75, 100, 150})
     {
@@ -812,7 +822,7 @@ std::vector<Render::Gl::Rgba8> DrawPanel(const Platform::Sdl::GlFunctions& gl, c
     Render::GuiDrawList list;
     CountingTarget target;
     Gui::GuiModel model{std::string(OptionsModelName)};
-    OptionsPanel panel(model, picture.view, sizes, target, log);
+    OptionsPanel panel(model, picture.view, sizes, FullHd, target, log);
     auto host = Gui::GuiHost::Create(Gui::GuiServices{.textures = textures,
                                                       .clock = clock,
                                                       .log = log,

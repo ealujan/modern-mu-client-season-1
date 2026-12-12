@@ -14,6 +14,7 @@ fails when this file differs from what it generates.
 | `resolutions` | list of strings |
 | `displayMode` | int |
 | `interfaceSize` | int |
+| `screen` | string |
 | `interfaceSizeTop` | int |
 | `vsync` | bool |
 | `fpsLimit` | int |

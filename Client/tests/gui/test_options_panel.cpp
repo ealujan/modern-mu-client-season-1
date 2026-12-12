@@ -2,6 +2,7 @@
 
 #include "Core/ILogSink.h"
 #include "Core/Log.h"
+#include "Core/PixelSize.h"
 #include "FrontEnd/OptionsWindow.h"
 #include "Gui/Contracts.h"
 #include "Gui/GuiModel.h"
@@ -37,6 +38,7 @@ namespace
 {
 constexpr std::array<Platform::Resolution, 3> Sizes{{{1280, 720}, {1600, 900}, {1920, 1080}}};
 constexpr int FullHd = 2;
+constexpr Core::PixelSize FullHdScreen{1920, 1080};
 
 OptionsView FullHdView()
 {
@@ -152,7 +154,7 @@ protected:
     Core::Log m_log{m_sink, Core::LogLevel::Debug};
     FakeOptionsTarget m_target;
     Gui::GuiModel m_model{std::string(OptionsModelName)};
-    OptionsPanel m_panel{m_model, FullHdView(), Sizes, m_target, m_log};
+    OptionsPanel m_panel{m_model, FullHdView(), Sizes, FullHdScreen, m_target, m_log};
 };
 
 TEST_F(OptionsPanelTest, TheViewStartsFromTheCurrentSettings)
@@ -166,7 +168,7 @@ TEST_F(OptionsPanelTest, TheViewStartsFromTheCurrentSettings)
     start.volume = 3;
     start.helpBar = false;
     start.barDragons = 1;
-    const OptionsPanel panel{model, start, Sizes, m_target, m_log};
+    const OptionsPanel panel{model, start, Sizes, FullHdScreen, m_target, m_log};
 
     EXPECT_EQ(FieldOf<int>(model, "resolution"), 1);
     EXPECT_EQ(FieldOf<int>(model, "displayMode"), 2);
@@ -181,6 +183,31 @@ TEST_F(OptionsPanelTest, TheResolutionsAreTheSizesAsWidthByHeight)
 {
     EXPECT_EQ(FieldOf<std::vector<std::string>>(m_model, "resolutions"),
               (std::vector<std::string>{"1280 x 720", "1600 x 900", "1920 x 1080"}));
+}
+
+TEST_F(OptionsPanelTest, TheScreenIsTheCurrentSizeAsWidthByHeight)
+{
+    Gui::GuiModel model{std::string(OptionsModelName)};
+    const OptionsPanel panel{model, FullHdView(), Sizes, {1600, 900}, m_target, m_log};
+
+    EXPECT_EQ(FieldOf<std::string>(model, "screen"), "1600 x 900");
+}
+
+TEST_F(OptionsPanelTest, TheSizeTopIsTheCurrentScreens)
+{
+    Gui::GuiModel model{std::string(OptionsModelName)};
+    const OptionsPanel panel{model, FullHdView(), Sizes, {1280, 720}, m_target, m_log};
+
+    EXPECT_EQ(FieldOf<int>(model, "interfaceSizeTop"), InterfaceSizeTop(1280, 720));
+}
+
+// Another resolution waits for a restart: until then the Hud grows on the screen it has.
+TEST_F(OptionsPanelTest, ChoosingAnotherResolutionKeepsTheScreenAndItsTop)
+{
+    (void)Set("resolution", 0);
+
+    EXPECT_EQ(FieldOf<std::string>(m_model, "screen"), "1920 x 1080");
+    EXPECT_EQ(FieldOf<int>(m_model, "interfaceSizeTop"), InterfaceSizeTop(FullHdScreen.width, FullHdScreen.height));
 }
 
 TEST_F(OptionsPanelTest, ChangingTheVolumeAppliesAtOnceAndSaves)
@@ -288,7 +315,7 @@ TEST_F(OptionsPanelTest, AFieldTheDocumentsOnlyReadIsIgnoredWithALogLine)
 {
     (void)Set("interfaceSizeTop", 150);
 
-    EXPECT_EQ(FieldOf<int>(m_model, "interfaceSizeTop"), OptionsView{}.interfaceSizeTop);
+    EXPECT_EQ(FieldOf<int>(m_model, "interfaceSizeTop"), InterfaceSizeTop(FullHdScreen.width, FullHdScreen.height));
     EXPECT_EQ(m_sink.lines.size(), 1U);
 }
 
@@ -350,6 +377,16 @@ TEST_F(OptionsPanelTest, ADropdownOfAFieldTheDocumentsCannotSetIsIgnoredWithALog
     (void)Send("dropdown", {std::string("interfaceSizeTop")});
 
     EXPECT_EQ(FieldOf<std::string>(m_model, "dropdown"), "");
+    EXPECT_EQ(m_sink.lines.size(), 1U);
+}
+
+TEST_F(OptionsPanelTest, ADropdownOfANumberIsIgnoredWithALogLine)
+{
+    (void)Send("dropdown", {std::string("displayMode")});
+
+    (void)Send("dropdown", {2});
+
+    EXPECT_EQ(FieldOf<std::string>(m_model, "dropdown"), "displayMode");
     EXPECT_EQ(m_sink.lines.size(), 1U);
 }
 

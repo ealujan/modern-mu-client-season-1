@@ -200,7 +200,7 @@ struct Field
 };
 
 // OptionsView's fields in its order, which is the model's.
-constexpr std::array<Field, 19> Fields{{
+constexpr std::array<Field, 20> Fields{{
     {.name = TabField, .member = &OptionsView::tab},
     {.name = DropdownField, .member = &OptionsView::dropdown},
     {.name = "resolution", .member = &OptionsView::resolution, .rule = Rule::Size, .changed = ResolutionChanged},
@@ -216,6 +216,7 @@ constexpr std::array<Field, 19> Fields{{
      .low = Render::MinInterfaceScalePercent,
      .high = Render::MaxInterfaceScalePercent,
      .changed = InterfaceSizeChanged},
+    {.name = "screen", .member = &OptionsView::screen},
     {.name = "interfaceSizeTop", .member = &OptionsView::interfaceSizeTop},
     {.name = "vsync", .member = &OptionsView::vsync, .rule = Rule::Toggle, .changed = VSyncChanged},
     {.name = "fpsLimit",
@@ -321,13 +322,18 @@ std::string Describe(const Gui::GuiValue& value)
     return std::visit([](const auto& held) { return std::format("{}", held); }, value);
 }
 
+std::string SizeName(int width, int height)
+{
+    return std::format("{} x {}", width, height);
+}
+
 std::vector<std::string> SizeNames(std::span<const Platform::Resolution> sizes)
 {
     std::vector<std::string> names;
     names.reserve(sizes.size());
     for (const Platform::Resolution size : sizes)
     {
-        names.push_back(std::format("{} x {}", size.width, size.height));
+        names.push_back(SizeName(size.width, size.height));
     }
     return names;
 }
@@ -347,10 +353,12 @@ int InterfaceSizeTop(int width, int height)
 }
 
 OptionsPanel::OptionsPanel(Gui::GuiModel& model, const OptionsView& start, std::span<const Platform::Resolution> sizes,
-                           OptionsTarget& target, Core::Log& log)
+                           Core::PixelSize screen, OptionsTarget& target, Core::Log& log)
     : m_model(model), m_view(start), m_sizes(sizes.begin(), sizes.end()), m_target(target), m_log(log)
 {
     m_view.resolutions = SizeNames(sizes);
+    m_view.screen = SizeName(screen.width, screen.height);
+    m_view.interfaceSizeTop = InterfaceSizeTop(screen.width, screen.height);
     for (const Field& field : Fields)
     {
         std::visit([&](auto member) { m_model.Bind(std::string(field.name), &(m_view.*member)); }, field.member);

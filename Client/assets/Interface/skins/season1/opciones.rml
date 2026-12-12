@@ -102,12 +102,8 @@
                 <mu-rect class="arrow4" color="0.8784 0.698 0.3686"/>
             </div>
         </div>
-        <div data-if="interfaceSize > interfaceSizeTop">
-            <div data-for="name, i : resolutions">
-                <mu-text class="pista" align="center" text-color="ff96c4d6" data-if="i == resolution"
-                         data-attr-text="'En ' + name + ' la interfaz no crece más allá de ' + interfaceSizeTop + ' %.'"/>
-            </div>
-        </div>
+        <mu-text class="pista" align="center" text-color="ff96c4d6" data-if="interfaceSize > interfaceSizeTop"
+                 data-attr-text="'En ' + screen + ' la interfaz no crece más allá de ' + interfaceSizeTop + ' %.'"/>
     </div>
 
     <div id="graficos" data-if="tab == 1">
