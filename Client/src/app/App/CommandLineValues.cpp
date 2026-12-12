@@ -266,6 +266,7 @@ std::optional<std::string> ReadOptions(const OptionTexts& texts, CommandLine& co
 {
     commandLine.stats = texts.stats;
     commandLine.autoLogin = texts.autoLogin;
+    commandLine.autoEnter = texts.autoEnter;
     if (auto error = ReadTiming(texts, commandLine))
     {
         return error;

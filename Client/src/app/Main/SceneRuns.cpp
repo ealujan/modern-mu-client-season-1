@@ -48,11 +48,13 @@ namespace Client::Main
 {
 namespace
 {
-App::GameClientOptions OptionsOf(const App::ClientConfig& config, Diagnostics::ICrashReporter* crashReporter)
+App::GameClientOptions OptionsOf(const App::ClientConfig& config, bool autoEnter,
+                                 Diagnostics::ICrashReporter* crashReporter)
 {
     return App::GameClientOptions{.dataRoot = *config.dataPath,
                                   .version = App::LoginVersionOf(App::MainExeFileVersion),
                                   .savedAccount = config.savedAccount,
+                                  .autoEnter = autoEnter,
                                   .barDragons = config.barDragons,
                                   .music = config.musicOnOff,
                                   .crtSeed = static_cast<std::uint32_t>(std::time(nullptr)),
@@ -178,7 +180,7 @@ int RunScenes(const App::Startup& startup, const App::SceneStartup& scenes, Plat
                                                   .music = audio.get(),
                                                   .clipboard = &clipboard,
                                                   .stageProfile = startup.commandLine.stats ? &cost.Stages() : nullptr},
-                           OptionsOf(startup.config, crashReporter), std::move(server));
+                           OptionsOf(startup.config, startup.commandLine.autoEnter, crashReporter), std::move(server));
     // The game draws the cursor: the system one is hidden over the window (0x4ba238). If SDL cannot hide it, both show.
     if (const auto hidden = window.HideSystemCursor(); !hidden.HasValue())
     {

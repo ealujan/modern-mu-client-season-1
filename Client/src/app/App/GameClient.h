@@ -116,6 +116,8 @@ struct GameClientOptions
     std::string version{};
     // The login's saved account (SceneContext::savedAccount).
     std::string savedAccount{};
+    // --auto-enter (SceneContext::autoEnter).
+    bool autoEnter = false;
     // The logic steps per second: 60, or Original for the tests that compare with the VM traces.
     Kernel::StepRate stepRate = Kernel::StepRate::Sixty;
     // [Video] BarDragons, which the game's UI starts with.

@@ -161,6 +161,7 @@ GameClient::GameClient(const Tables::GameData& data, const GameClientDevices& de
                 .clipboard = devices.clipboard,
                 .states = &m_states,
                 .savedAccount = m_options.savedAccount,
+                .autoEnter = m_options.autoEnter,
                 .stageProfile = devices.stageProfile},
       m_manager([this](Kernel::SceneId id) { return MakeScene(id); }, devices.frame, devices.clock, *this, devices.log)
 {
