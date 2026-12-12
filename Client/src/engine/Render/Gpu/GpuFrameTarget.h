@@ -14,6 +14,7 @@
 #include "Render/Gpu/GpuFrameQueue.h"
 #include "Render/Gpu/GpuPassRecorder.h"
 #include "Render/Gpu/GpuFsr.h"
+#include "Render/Gpu/GpuGuiRenderer.h"
 #include "Render/Gpu/GpuPipelines.h"
 #include "Render/Gpu/GpuSceneScale.h"
 #include "Render/Gpu/GpuSkinnedMeshes.h"
@@ -132,7 +133,8 @@ private:
     void FlushSprites();
     // Adds the 3D pass batch to the queue and empties it, keeping the same pass.
     void FlushModels();
-    // Clears the GUI commands; the backends that draw them come later.
+    // Queues the GUI's commands at the window's size, over what was queued before them, and clears them (the meshes
+    // stay).
     void FlushGui();
     // m_models itself, or its expansion if it holds skinned draws that PrepareSkinning cannot put on the GPU.
     [[nodiscard]] const ModelBatch& ModelsToDraw();
@@ -188,6 +190,7 @@ private:
     GpuFrameFailures m_failures;
     GpuVertexRing m_spriteVertices;
     GpuVertexRing m_modelVertices;
+    GpuVertexRing m_guiVertices;
     GpuVertexRing m_paletteRows;
     GpuSkinnedMeshes m_skinnedMeshes;
     // After the pipelines and the meshes, which it reads.
@@ -212,6 +215,7 @@ private:
     GpuFrameQueue m_queue;
     GpuTextureLookup m_spriteLookup;
     GpuTextureLookup m_modelLookup;
+    GpuGuiRenderer m_guiRenderer;
     GpuSkinnedMeshLookup m_meshLookup;
     std::set<std::uint16_t> m_warnedSpriteSlots;
     std::set<std::uint16_t> m_warnedModelSlots;

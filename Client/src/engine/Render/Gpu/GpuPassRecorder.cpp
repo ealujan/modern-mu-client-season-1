@@ -8,12 +8,16 @@
 #include "Render/Gpu/GpuSkinnedMeshes.h"
 #include "Render/Gpu/GpuTextureTable.h"
 #include "Render/Gpu/GpuViewport.h"
+#include "Render/GuiDrawList.h"
 
 #include <SDL3/SDL_gpu.h>
+#include <SDL3/SDL_rect.h>
 #include <glm/ext/matrix_float4x4.hpp>
+#include <glm/ext/vector_float2.hpp>
 #include <glm/ext/vector_float3.hpp>
 
 #include <algorithm>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <optional>
@@ -44,6 +48,22 @@ struct SpriteFragmentUniforms
     std::int32_t unused1 = 0;
 };
 static_assert(sizeof(SpriteFragmentUniforms) == 16);
+
+struct GuiVertexUniforms
+{
+    glm::vec2 screen{1.0f};
+    glm::vec2 translation{0.0f};
+};
+static_assert(sizeof(GuiVertexUniforms) == 16);
+
+struct GuiFragmentUniforms
+{
+    std::int32_t textured = 0;
+    std::int32_t unused0 = 0;
+    std::int32_t unused1 = 0;
+    std::int32_t unused2 = 0;
+};
+static_assert(sizeof(GuiFragmentUniforms) == 16);
 
 struct ModelVertexUniforms
 {
@@ -84,6 +104,14 @@ void PushUniforms(SDL_GPUCommandBuffer* commands, const GpuSpriteUniforms& unifo
     SDL_PushGPUFragmentUniformData(commands, FirstSlot, &fragment, sizeof(fragment));
 }
 
+void PushUniforms(SDL_GPUCommandBuffer* commands, const GpuGuiUniforms& uniforms)
+{
+    const GuiVertexUniforms vertex{.screen = uniforms.screen, .translation = uniforms.translation};
+    const GuiFragmentUniforms fragment{.textured = Flag(uniforms.textured)};
+    SDL_PushGPUVertexUniformData(commands, FirstSlot, &vertex, sizeof(vertex));
+    SDL_PushGPUFragmentUniformData(commands, FirstSlot, &fragment, sizeof(fragment));
+}
+
 void PushUniforms(SDL_GPUCommandBuffer* commands, const GpuModelUniforms& uniforms)
 {
     const ModelVertexUniforms vertex{.viewProjection = uniforms.viewProjection,
@@ -103,15 +131,49 @@ void PushUniforms(SDL_GPUCommandBuffer* commands, const GpuModelUniforms& unifor
     SDL_PushGPUFragmentUniformData(commands, FirstSlot, &fragment, sizeof(fragment));
 }
 
-// A skinned model's program reads the model's uniforms too, in the same slots.
+// A skinned model's program reads the model's uniforms too, in the same slots. A GUI draw's are its own, and change
+// with each command.
 bool SameUniforms(const GpuQueuedDraw& a, const GpuQueuedDraw& b)
 {
+    if (a.kind == GpuDrawKind::Gui || b.kind == GpuDrawKind::Gui)
+        return false;
     const bool sprites = a.kind == GpuDrawKind::Sprite;
     if (sprites != (b.kind == GpuDrawKind::Sprite))
         return false;
     return sprites ? a.sprite == b.sprite : a.model == b.model;
 }
 
+// The scissor of a GUI draw on a target of `area`, for queue coordinates given for a `frameArea` frame, cut to the
+// target: the render scale's scene is smaller than the frame its draws were queued for, and a side that touches a
+// border of the frame touches the same border of the target. Empty when nothing of it is on the target.
+GuiScissor TargetScissor(const GuiScissor& scissor, Core::PixelSize frameArea, Core::PixelSize area)
+{
+    const bool scaled = area != frameArea && frameArea.width > 0 && frameArea.height > 0;
+    const auto scale = [](std::int32_t value, int to, int from, bool up)
+    {
+        const double exact = static_cast<double>(value) * to / from;
+        return static_cast<std::int32_t>(up ? std::ceil(exact) : std::floor(exact));
+    };
+    std::int64_t left = scissor.x;
+    std::int64_t top = scissor.y;
+    std::int64_t right = static_cast<std::int64_t>(scissor.x) + scissor.width;
+    std::int64_t bottom = static_cast<std::int64_t>(scissor.y) + scissor.height;
+    if (scaled)
+    {
+        left = scale(scissor.x, area.width, frameArea.width, false);
+        top = scale(scissor.y, area.height, frameArea.height, false);
+        right = scale(static_cast<std::int32_t>(right), area.width, frameArea.width, true);
+        bottom = scale(static_cast<std::int32_t>(bottom), area.height, frameArea.height, true);
+    }
+    left = std::clamp<std::int64_t>(left, 0, area.width);
+    top = std::clamp<std::int64_t>(top, 0, area.height);
+    right = std::clamp<std::int64_t>(right, left, area.width);
+    bottom = std::clamp<std::int64_t>(bottom, top, area.height);
+    return GuiScissor{.x = static_cast<std::int32_t>(left),
+                      .y = static_cast<std::int32_t>(top),
+                      .width = static_cast<std::int32_t>(right - left),
+                      .height = static_cast<std::int32_t>(bottom - top)};
+}
 } // namespace
 
 struct GpuPassRecorder::PassState
@@ -121,6 +183,8 @@ struct GpuPassRecorder::PassState
     GpuVertexBindings vertices;
     SDL_GPUGraphicsPipeline* pipeline = nullptr;
     std::optional<GpuViewport> viewport{};
+    // The scissor set so far, in the target's pixels: a render pass starts with the whole target, which is none.
+    std::optional<GuiScissor> scissor{};
     const SDL_GPUBuffer* boundVertices = nullptr;
     bool palettesBound = false;
     const GpuTexture* texture = nullptr;
@@ -178,6 +242,13 @@ void GpuPassRecorder::RecordDraw(const GpuQueuedDraw& draw, PassState& state)
     SDL_GPUGraphicsPipeline* pipeline = PipelineOf(draw);
     if (pipeline == nullptr)
         return;
+    std::optional<GuiScissor> scissor;
+    if (draw.scissor.has_value())
+    {
+        scissor = TargetScissor(*draw.scissor, state.frameArea, state.area);
+        if (scissor->width <= 0 || scissor->height <= 0)
+            return;
+    }
     if (pipeline != state.pipeline)
     {
         SDL_BindGPUGraphicsPipeline(state.pass, pipeline);
@@ -194,6 +265,7 @@ void GpuPassRecorder::RecordDraw(const GpuQueuedDraw& draw, PassState& state)
     }
     if (!BindVertices(draw, state))
         return;
+    SetScissor(scissor, state);
     const GpuTexture* texture = draw.texture != nullptr ? draw.texture.get() : m_textures.White().get();
     if (texture != state.texture)
     {
@@ -206,9 +278,25 @@ void GpuPassRecorder::RecordDraw(const GpuQueuedDraw& draw, PassState& state)
                           static_cast<std::uint32_t>(draw.firstVertex), 0);
 }
 
+// A scissor stays set until another is: a draw without one goes back to the whole target.
+void GpuPassRecorder::SetScissor(const std::optional<GuiScissor>& scissor, PassState& state)
+{
+    if (scissor == state.scissor)
+        return;
+    const GuiScissor box =
+        scissor.value_or(GuiScissor{.x = 0, .y = 0, .width = state.area.width, .height = state.area.height});
+    const SDL_Rect rect{.x = box.x, .y = box.y, .w = box.width, .h = box.height};
+    SDL_SetGPUScissor(state.pass, &rect);
+    state.scissor = scissor;
+}
+
 bool GpuPassRecorder::BindVertices(const GpuQueuedDraw& draw, PassState& state) const
 {
-    SDL_GPUBufferBinding binding = draw.kind == GpuDrawKind::Sprite ? state.vertices.sprites : state.vertices.models;
+    SDL_GPUBufferBinding binding = state.vertices.models;
+    if (draw.kind == GpuDrawKind::Sprite)
+        binding = state.vertices.sprites;
+    else if (draw.kind == GpuDrawKind::Gui)
+        binding = state.vertices.gui;
     if (draw.kind == GpuDrawKind::SkinnedModel)
         binding = SDL_GPUBufferBinding{.buffer = m_meshes.Corners(draw.mesh), .offset = 0};
     if (binding.buffer == nullptr)
@@ -233,6 +321,8 @@ void GpuPassRecorder::PushDrawUniforms(const GpuQueuedDraw& draw, PassState& sta
     {
         if (draw.kind == GpuDrawKind::Sprite)
             PushUniforms(state.commands, draw.sprite);
+        else if (draw.kind == GpuDrawKind::Gui)
+            PushUniforms(state.commands, draw.gui);
         else
             PushUniforms(state.commands, draw.model);
         state.uniforms = &draw;
@@ -246,6 +336,10 @@ SDL_GPUGraphicsPipeline* GpuPassRecorder::PipelineOf(const GpuQueuedDraw& draw)
     if (draw.kind == GpuDrawKind::Sprite)
     {
         return m_pipelines.Sprite(draw.spriteBlend);
+    }
+    if (draw.kind == GpuDrawKind::Gui)
+    {
+        return m_pipelines.Gui();
     }
     auto pipeline = draw.kind == GpuDrawKind::SkinnedModel ? m_pipelines.SkinnedModel(draw.modelPipeline)
                                                            : m_pipelines.Model(draw.modelPipeline);
