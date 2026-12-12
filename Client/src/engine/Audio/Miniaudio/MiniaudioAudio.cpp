@@ -44,6 +44,15 @@ constexpr std::array<int, 10> EffectsVolumeDecibels{-10000, -2000, -1397, -1045,
 // The most copies a sound gets: the catalog's largest reservation, four buffers.
 constexpr std::size_t MaxVoices = 4;
 
+// A positional sound, in world units (a tile is 100): whole up to three tiles away, fading linearly to silence at
+// twenty. Tuned by ear.
+constexpr float MinHearingDistance = 300.0f;
+constexpr float MaxHearingDistance = 2000.0f;
+constexpr float HearingRolloff = 1.0f;
+// MU's up is z, where miniaudio assumes y.
+constexpr glm::vec3 WorldUp{0.0f, 0.0f, 1.0f};
+constexpr ma_uint32 Listener = 0;
+
 // The mix SDL plays: stereo floats, at the device's rate when SDL knows it.
 constexpr int MixChannels = 2;
 constexpr int FallbackSampleRate = 48000;
@@ -172,6 +181,8 @@ struct MiniaudioAudio::Impl
     {
         // Empty when the file failed: the ID stays reserved with nothing to play.
         std::vector<Voice> voices;
+        // The catalog's 3D buffer: a request with an origin is placed by the listener.
+        bool positional = false;
         // Where PickVoice starts looking for a free copy.
         std::size_t next = 0;
     };
@@ -234,6 +245,7 @@ struct MiniaudioAudio::Impl
                                     ma_result_description(result));
         }
         engineInitialized = true;
+        ma_engine_listener_set_world_up(&engine, Listener, WorldUp.x, WorldUp.y, WorldUp.z);
         const SDL_AudioSpec spec{SDL_AUDIO_F32, MixChannels, sampleRate};
         device = SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &spec, &Impl::FeedTheDevice, this);
         if (device == nullptr || !SDL_ResumeAudioStreamDevice(device))
@@ -294,6 +306,22 @@ struct MiniaudioAudio::Impl
         for (Voice& voice : sound.voices)
         {
             ma_sound_set_volume(voice.sound.get(), gain);
+            ma_sound_set_attenuation_model(voice.sound.get(), ma_attenuation_model_linear);
+            ma_sound_set_min_distance(voice.sound.get(), MinHearingDistance);
+            ma_sound_set_max_distance(voice.sound.get(), MaxHearingDistance);
+            ma_sound_set_rolloff(voice.sound.get(), HearingRolloff);
+        }
+    }
+
+    // A positional sound with an origin is placed around the listener; any other plays in the middle, as before.
+    static void PlaceVoice(Voice& voice, bool positional, std::optional<glm::vec3> origin)
+    {
+        ma_sound* sound = voice.sound.get();
+        const bool placed = positional && origin.has_value();
+        ma_sound_set_spatialization_enabled(sound, placed ? MA_TRUE : MA_FALSE);
+        if (placed)
+        {
+            ma_sound_set_position(sound, origin->x, origin->y, origin->z);
         }
     }
 
@@ -394,6 +422,7 @@ void MiniaudioAudio::PlaySound(std::int32_t id, std::optional<glm::vec3> origin,
     {
         return;
     }
+    Impl::PlaceVoice(sound.voices[*picked], sound.positional, origin);
     Impl::PlayVoice(sound.voices[*picked], origin, loop);
     sound.next = (*picked + 1) % count;
 }
@@ -453,9 +482,14 @@ void MiniaudioAudio::SetEffectsVolume(std::uint8_t level)
     }
 }
 
-void MiniaudioAudio::SetListener(glm::vec3 position)
+void MiniaudioAudio::SetListener(glm::vec3 position, glm::vec3 forward)
 {
-    (void)position;
+    if (!m_impl->engineInitialized)
+    {
+        return;
+    }
+    ma_engine_listener_set_position(&m_impl->engine, Listener, position.x, position.y, position.z);
+    ma_engine_listener_set_direction(&m_impl->engine, Listener, forward.x, forward.y, forward.z);
 }
 
 void MiniaudioAudio::RegisterSound(std::int32_t id, std::string_view path)
@@ -472,6 +506,7 @@ void MiniaudioAudio::RegisterSound(std::int32_t id, std::string_view path)
     // 0x41eac0 reserves the ID before opening the WAV. A failure keeps the ID with no sound.
     if (const auto [sound, inserted] = m_impl->sounds.try_emplace(id); inserted)
     {
+        sound->second.positional = definition->positional;
         m_impl->LoadSound(sound->second, definition->path, std::min<std::size_t>(definition->voices, MaxVoices));
     }
 }

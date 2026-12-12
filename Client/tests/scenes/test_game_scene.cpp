@@ -106,6 +106,7 @@
 
 #include <glm/ext/vector_float2.hpp>
 #include <glm/ext/vector_float3.hpp>
+#include <glm/geometric.hpp>
 
 #include <gtest/gtest.h>
 
@@ -1028,7 +1029,7 @@ public:
     void PlaySound(std::int32_t, std::optional<glm::vec3>, bool) override {}
     void StopSound(std::int32_t, bool) override {}
     void SetEffectsVolume(std::uint8_t) override {}
-    void SetListener(glm::vec3) override {}
+    void SetListener(glm::vec3, glm::vec3) override {}
     void RegisterSound(std::int32_t id, std::string_view path) override
     {
         if (id != 0x1bd && id != 0x1be)
@@ -1063,6 +1064,54 @@ TEST_F(GameSceneDrawTest, TheCastleSpearmanReservesItsSoundsBeforePublishingTheA
     scene.Render(target.BeginFrame(std::chrono::milliseconds{1040}));
     target.Present();
     EXPECT_EQ(audio.registrations, expected);
+}
+
+// ADR 0037: where the player hears from.
+class ListenerPlayback final : public Client::Audio::IPlayback
+{
+public:
+    void PlaySound(std::int32_t, std::optional<glm::vec3>, bool) override {}
+    void StopSound(std::int32_t, bool) override {}
+    void SetEffectsVolume(std::uint8_t) override {}
+    void SetListener(glm::vec3 position, glm::vec3 forward) override
+    {
+        listeners.emplace_back(position, forward);
+    }
+    std::vector<std::pair<glm::vec3, glm::vec3>> listeners;
+};
+
+// MuRet's (the original's 3D sound was off): each draw puts the listener on the point the camera follows, here the
+// hero, facing the camera's way on the ground.
+TEST_F(GameSceneDrawTest, EachDrawPutsTheListenerOnTheHeroFacingTheCameraOnTheGround)
+{
+    constexpr std::uint8_t CellX = 96;
+    constexpr std::uint8_t CellY = 126;
+    ASSERT_NO_FATAL_FAILURE(Prepare(0, CellX, CellY));
+    ListenerPlayback audio;
+    world.AudioPlayback() = &audio;
+    GameScene scene = Scene();
+    ASSERT_TRUE(scene.Enter().HasValue());
+    Client::Tests::RecordingFrameTarget target;
+
+    for (const std::chrono::milliseconds at : {std::chrono::milliseconds{1000}, std::chrono::milliseconds{1040}})
+    {
+        scene.PrepareFrame();
+        ASSERT_FALSE(scene.HoldsTheLastFrame());
+        scene.Render(target.BeginFrame(at));
+        target.Present();
+        ASSERT_FALSE(scene.Failure().has_value()) << *scene.Failure();
+    }
+
+    ASSERT_EQ(audio.listeners.size(), 2U);
+    for (const auto& [position, forward] : audio.listeners)
+    {
+        EXPECT_FLOAT_EQ(position.x, (static_cast<float>(CellX) * 100.0f) + 50.0f);
+        EXPECT_FLOAT_EQ(position.y, (static_cast<float>(CellY) * 100.0f) + 50.0f);
+        EXPECT_FLOAT_EQ(forward.z, 0.0f);
+        EXPECT_NEAR(glm::length(forward), 1.0f, 1e-5f);
+    }
+    scene.Leave();
+    world.AudioPlayback() = nullptr;
 }
 
 // The first model batch holds terrain, grass and objects; the tail can add other batches.

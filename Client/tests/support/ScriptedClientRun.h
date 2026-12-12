@@ -72,7 +72,7 @@ public:
     void Stop() override;
     [[nodiscard]] int ProgressPercent() const override;
     void SetEffectsVolume(std::uint8_t level) override;
-    void SetListener(glm::vec3 position) override;
+    void SetListener(glm::vec3 position, glm::vec3 forward) override;
     void RegisterSound(std::int32_t id, std::string_view path) override;
     void ReleaseWorldSounds() override;
 

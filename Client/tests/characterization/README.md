@@ -56,7 +56,8 @@ because the view moves; and the client takes some packets only encrypted (`0x16`
 ## The audio
 
 `golden/<scene>.audio.tsv` has one row per call to `Audio::IPlayback` and `Audio::IMusicStream`, with the columns
-`frame` (`start` before the first frame: the volume the client sets when it is built), `event` and `value`:
+`frame` (`start` before the first frame: the volume the client sets when it is built), `event` and `value`. The
+listener, which follows the hero every drawn frame (ADR 0037, not the original's: its 3D was off), has no row:
 
 | Event | Value |
 | --- | --- |
@@ -65,7 +66,6 @@ because the view moves; and the client takes some packets only encrypted (`0x16`
 | `play-sound` | the sound id in hex, `loop` if asked, and `at x y z` if it has an origin |
 | `stop-sound` | the sound id in hex, and `rewind` if asked |
 | `volume` | the effects' level |
-| `listener` | `x y z` |
 | `register` | the sound id in hex and its file |
 | `release` | nothing: the world's sounds are freed |
 

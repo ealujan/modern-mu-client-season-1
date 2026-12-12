@@ -15,7 +15,9 @@ public:
     virtual void PlaySound(std::int32_t id, std::optional<glm::vec3> origin, bool loop) = 0;
     virtual void StopSound(std::int32_t id, bool rewind) = 0;
     virtual void SetEffectsVolume(std::uint8_t level) = 0;
-    virtual void SetListener(glm::vec3 position) = 0;
+    // Where the player hears from: the position in world units and the facing on the ground. A positional sound to the
+    // right of the facing (forward x world up, MU's z) sounds on the right.
+    virtual void SetListener(glm::vec3 position, glm::vec3 forward) = 0;
     virtual void RegisterSound(std::int32_t, std::string_view) {}
     virtual void ReleaseWorldSounds() {}
 };
