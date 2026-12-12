@@ -8,6 +8,7 @@
 #include "FrontEnd/ServerAddress.h"
 #include "Math/X87Trigonometry.h"
 #include "Protocol/Session/MainCheck.h"
+#include "Render/InterfaceScale.h"
 #include "Session/ConnectionKeyFiles.h"
 
 #include <cstddef>
@@ -96,6 +97,8 @@ std::optional<Startup> ReadStartup(CommandLine commandLine,
         return std::nullopt;
     }
     Math::UseTrigonometrySource(config.Value().trigonometry);
+    // Before the window: its first layout and every one after read it (ADR 0031 decision 10).
+    Render::SetInterfaceScalePercent(config.Value().interfaceScale);
     std::optional<ServerStartup> server;
     if (HasServerHost(config.Value()))
     {

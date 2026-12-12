@@ -189,6 +189,23 @@ TEST(CommandLineTest, RejectsABadSharpness)
     }
 }
 
+TEST(CommandLineTest, OverridesTheInterfaceScale)
+{
+    for (const auto& [text, interfaceScale] : {std::pair{"75", 75}, std::pair{"90", 90}, std::pair{"150", 150}})
+    {
+        EXPECT_EQ(Parsed({"--interface-scale", text}).interfaceScale, interfaceScale);
+    }
+}
+
+TEST(CommandLineTest, RejectsABadInterfaceScale)
+{
+    for (const std::string_view text : {"74", "151", "0", "-1", "+90", "90%", "", "4294967296"})
+    {
+        EXPECT_EQ(UsageErrorLine({"--interface-scale", text}),
+                  "Main: --interface-scale needs a number from 75 to 150, not \"" + std::string(text) + "\"");
+    }
+}
+
 TEST(CommandLineTest, ParsesTheFlags)
 {
     const CommandLine commandLine = Parsed({"--stats", "--auto-login", "--host", "10.0.0.1", "--port", "44405"});

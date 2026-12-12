@@ -1013,6 +1013,53 @@ TEST(ConfigTest, TheCommandLineSharpnessWins)
     EXPECT_EQ(resolved.Value().sharpness, 25);
 }
 
+// [Video] InterfaceScale, how much the player grows or shrinks the interface: 75 to 150, 100 by default (MuMain's
+// [UI] UIScalePercent, ADR 0031 decision 10).
+TEST(ConfigTest, TheInterfaceScaleDefaultsTo100)
+{
+    const auto defaults = ParseConfig("");
+    ASSERT_TRUE(defaults.HasValue());
+    EXPECT_EQ(defaults.Value().interfaceScale, 100);
+}
+
+TEST(ConfigTest, ReadsTheInterfaceScale)
+{
+    for (const int interfaceScale : {75, 115, 150})
+    {
+        const auto config = ParseConfig("[Video]\nInterfaceScale = " + std::to_string(interfaceScale) + "\n");
+        ASSERT_TRUE(config.HasValue()) << interfaceScale;
+        EXPECT_EQ(config.Value().interfaceScale, interfaceScale);
+    }
+}
+
+TEST(ConfigTest, RejectsAnInterfaceScaleOutOfRange)
+{
+    for (const std::string_view interfaceScale : {"74", "151", "0", "99999999999"})
+    {
+        EXPECT_EQ(ErrorOf("[Video]\nInterfaceScale = " + std::string(interfaceScale) + "\n").message,
+                  "[Video] InterfaceScale: va de 75 a 150")
+            << interfaceScale;
+    }
+    EXPECT_EQ(ErrorOf("[Video]\nInterfaceScale = -1\n").message, "[Video] InterfaceScale: tiene que ser un número");
+    EXPECT_EQ(ErrorOf("[Video]\nInterfaceScale = 90%\n").message, "[Video] InterfaceScale: tiene que ser un número");
+}
+
+// --interface-scale overrides the config.
+TEST(ConfigTest, TheCommandLineInterfaceScaleWins)
+{
+    const TempFolder exeFolder;
+    exeFolder.Write("[Video]\nInterfaceScale = 125\n");
+    const auto fromConfig = Resolve(exeFolder.Path(), CommandLine{});
+    ASSERT_TRUE(fromConfig.HasValue()) << fromConfig.Error();
+    EXPECT_EQ(fromConfig.Value().interfaceScale, 125);
+
+    CommandLine commandLine;
+    commandLine.interfaceScale = 90;
+    const auto resolved = Resolve(exeFolder.Path(), commandLine);
+    ASSERT_TRUE(resolved.HasValue()) << resolved.Error();
+    EXPECT_EQ(resolved.Value().interfaceScale, 90);
+}
+
 // Like MuMain's FpsCap: with VSync the swap already paces to the refresh.
 TEST(ConfigTest, TheFpsCapIsOnlyForVSyncOff)
 {

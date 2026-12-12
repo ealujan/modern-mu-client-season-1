@@ -9,6 +9,7 @@
 #include "Platform/DisplayMode.h"
 #include "Platform/Resolution.h"
 #include "Platform/VSyncMode.h"
+#include "Render/InterfaceScale.h"
 #include "Render/RenderScale.h"
 #include "Render/RendererChoice.h"
 #include "Core/Expected.h"
@@ -84,6 +85,21 @@ std::optional<int> ParseSharpness(std::string_view text)
     const char* const last = text.data() + text.size();
     const auto [end, error] = std::from_chars(text.data(), last, value);
     if (error != std::errc() || end != last || value > static_cast<unsigned>(Client::Render::MaxSharpnessPercent))
+    {
+        return std::nullopt;
+    }
+    return static_cast<int>(value);
+}
+
+// MinInterfaceScalePercent to MaxInterfaceScalePercent, with no sign and nothing after it.
+std::optional<int> ParseInterfaceScale(std::string_view text)
+{
+    unsigned value = 0;
+    const char* const last = text.data() + text.size();
+    const auto [end, error] = std::from_chars(text.data(), last, value);
+    if (error != std::errc() || end != last ||
+        value > static_cast<unsigned>(Client::Render::MaxInterfaceScalePercent) ||
+        !Client::Render::IsValidInterfaceScale(static_cast<int>(value)))
     {
         return std::nullopt;
     }
@@ -287,6 +303,13 @@ std::optional<std::string> ReadOptions(const OptionTexts& texts, CommandLine& co
         std::format("a number from {} to {}", Client::Render::MinSharpnessPercent, Client::Render::MaxSharpnessPercent);
     if (auto error =
             ReadValue(OptionNames::Sharpness, texts.sharpness, ParseSharpness, sharpness, commandLine.sharpness))
+    {
+        return error;
+    }
+    const std::string interfaceScale = std::format("a number from {} to {}", Client::Render::MinInterfaceScalePercent,
+                                                   Client::Render::MaxInterfaceScalePercent);
+    if (auto error = ReadValue(OptionNames::InterfaceScale, texts.interfaceScale, ParseInterfaceScale, interfaceScale,
+                               commandLine.interfaceScale))
     {
         return error;
     }

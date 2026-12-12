@@ -7,6 +7,7 @@
 #include "FrontEnd/ServerAddress.h"
 #include "Platform/DisplayMode.h"
 #include "Platform/VSyncMode.h"
+#include "Render/InterfaceScale.h"
 #include "Render/RenderScale.h"
 #include "Render/RendererChoice.h"
 #include "Ui/BarDragons.h"
@@ -37,6 +38,7 @@
 //   MaxFps = 0                 ; FPS cap with VSync off: 0 (no cap), or MinFpsLimit to MaxFpsLimit
 //   RenderScale = 100          ; the share of the window the 3D is drawn at, 50 to 100 (SDL GPU only)
 //   Sharpness = 0              ; how much FSR 1 sharpens the 3D, 0 to 100 (SDL GPU only)
+//   InterfaceScale = 100       ; how much the interface grows or shrinks, 75 to 150 (MuMain's UIScalePercent)
 //   FontFile = letra.ttf       ; the TrueType font of the text (CL5.3)
 //   BoldFontFile = negrita.ttf ; its bold; if not given, FontFile's is widened
 //   [Audio]
@@ -107,6 +109,9 @@ struct ClientConfig
     // [Video] Sharpness, MinSharpnessPercent to MaxSharpnessPercent: how much FSR 1's RCAS sharpens the 3D scene
     // (MuMain's Sharpness); 0 leaves it as drawn. Only SDL GPU uses it.
     int sharpness = Render::MinSharpnessPercent;
+    // [Video] InterfaceScale, MinInterfaceScalePercent to MaxInterfaceScalePercent: how much the player grows or
+    // shrinks the interface past MuMain's ceilings (MuMain's [UI] UIScalePercent, ADR 0031 decision 10).
+    int interfaceScale = Render::DefaultInterfaceScalePercent;
     // [Video] FontFile and BoldFontFile: the TrueType fonts of the text (question 8 of the CL5 plan). Empty: not given.
     // Without BoldFontFile, the bold is FontFile's widened.
     std::optional<std::filesystem::path> fontFile;

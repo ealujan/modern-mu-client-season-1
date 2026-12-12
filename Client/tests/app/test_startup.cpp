@@ -7,9 +7,11 @@
 #include "FrontEnd/Credentials.h"
 #include "FrontEnd/ServerAddress.h"
 #include "Protocol/Session/MainCheck.h"
+#include "Render/InterfaceScale.h"
 
 #include "support/GoldenDir.h"
 #include "support/RecordingSink.h"
+#include "support/ScopedInterfaceScale.h"
 #include "support/TemporaryFile.h"
 #include "support/TemporaryFolder.h"
 
@@ -42,6 +44,7 @@ using Client::Core::Unexpected;
 using Client::FrontEnd::EnvironmentLookup;
 using Client::FrontEnd::ServerAddress;
 using Client::Tests::RecordingSink;
+using Client::Tests::ScopedInterfaceScale;
 using Client::Tests::TemporaryFolder;
 
 constexpr std::string_view Version = "9.9.9";
@@ -133,6 +136,23 @@ TEST(StartupTest, WithoutAHostItReadsOnlyTheConfig)
     EXPECT_FALSE(startup->server.has_value());
     EXPECT_TRUE(asked.empty());
     EXPECT_TRUE(sink.lines.empty());
+}
+
+// [Video] InterfaceScale reaches the engine before the window is laid out (ADR 0031 decision 10).
+TEST(StartupTest, TheInterfaceScaleIsSetForTheLayouts)
+{
+    const TemporaryFolder folder("startup-interface-scale");
+    RecordingSink sink;
+    Log log(sink, LogLevel::Debug);
+    std::vector<std::string> asked;
+    const ScopedInterfaceScale restored(Client::Render::DefaultInterfaceScalePercent);
+    CommandLine commandLine;
+    commandLine.interfaceScale = 125;
+
+    const auto startup = ReadStartup(commandLine, folder.Path(), "main.exe", EmptyEnvironment(asked), log);
+
+    ASSERT_TRUE(startup.has_value());
+    EXPECT_EQ(Client::Render::InterfaceScalePercent(), 125);
 }
 
 // SDL could not give the executable's folder: a warning, and the config is looked up from the current one.
