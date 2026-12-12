@@ -33,7 +33,7 @@
 //   DisplayMode = windowed     ; windowed, borderless (over the desktop, at its size) or fullscreen
 //   VSync = on                 ; on (the default), adaptive or off
 //   Renderer = auto            ; auto (the default: SDL GPU, OpenGL if it fails), gpu (SDL's GPU API) or opengl
-//   GpuDriver = auto           ; auto (SDL picks), vulkan, direct3d12 or metal
+//   GpuDriver = auto           ; auto (Vulkan first on Windows, then SDL picks), vulkan, direct3d12 or metal
 //   BarDragons = auto          ; the bottom bar's dragons: auto (while the bar fills the width), shown or hidden
 //   MaxFps = 0                 ; FPS cap with VSync off: 0 (no cap), or MinFpsLimit to MaxFpsLimit
 //   RenderScale = 100          ; the share of the window the 3D is drawn at, 50 to 100 (SDL GPU only)

@@ -227,6 +227,11 @@ dos"): the plan's gates (his look and `--stats` on his Linux and Windows machine
 - **`auto` falls back on any start failure.** Not only the window and the device: a pipeline the driver refuses or a
   font that does not load while the backend opens its frames also logs a warning with the reason and opens OpenGL in a
   fresh window (`OpenTheFirst`, `RendererPlanTest`).
+- **On Windows the automatic driver is Vulkan first** (Open decision 5, Emanuel's card of 2026-12-12, "Vulkan
+  primero", as MuMain does). SDL's own order puts Direct3D 12 before Vulkan, and MuMain notes that SDL's Direct3D 12
+  VSync does not cap the frame rate (not verified here). With `[Video] GpuDriver = auto`, `PlanTheRenderer` tries SDL
+  GPU on Vulkan, then SDL GPU with SDL's own pick, then (for `auto`) OpenGL, each in a fresh window, with a warning that
+  names the next try. A named driver is the only one asked. Elsewhere SDL picks (Vulkan on Linux, Metal on macOS).
 - **A failure inside the game never switches the renderer.** A frame that fails (its command buffer, the swapchain,
   the replay, the submission) is logged once per reason and retried on the next frame; a reason that keeps failing is
   logged again every 10 s with its count. When frames have failed for 5 s with no frame drawn in between and no gap

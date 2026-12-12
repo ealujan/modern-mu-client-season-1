@@ -433,7 +433,7 @@ CrashReports = local     ; off (sin manejador), local (los reportes quedan en Cr
 | `[Video] Sharpness` | 0 | como `--sharpness`: de 0 a 100, solo con SDL GPU |
 | `[Video] InterfaceScale` | 100 | como `--interface-scale`: de 75 a 150 |
 | `[Video] Renderer` | `auto` | como `--renderer`: `auto` (SDL GPU y, si no arranca, OpenGL), `gpu` (solo SDL GPU) u `opengl` |
-| `[Video] GpuDriver` | `auto` | el driver que usa SDL GPU: `auto` (lo elige SDL), `vulkan`, `direct3d12` o `metal`. Solo cuenta con `gpu` o `auto` |
+| `[Video] GpuDriver` | `auto` | el driver que usa SDL GPU: `auto` (en Windows prueba Vulkan y, si no abre, el que elija SDL, que es Direct3D 12; en el resto lo elige SDL), `vulkan`, `direct3d12` o `metal`. Solo cuenta con `gpu` o `auto` |
 | `[Video] FontFile` | ninguna | la fuente TrueType (o una colección TTC: su primera cara) de todo el texto. El original pide la suya por nombre a Windows; MuRet necesita un archivo. Las cuatro fuentes del original salen de esta, cada una con su alto (`Render/Text/FontSet.h`). Sin la clave, en Windows se busca la cara del original en la lista de fuentes del sistema; en Linux, o si la cara está vacía (como en el `Text.bmd` del laboratorio), es un error |
 | `[Video] BoldFontFile` | ninguna | la de la negrita. Sin darla, la negrita es la de `FontFile` ensanchada un píxel, como la que simula Windows |
 | `[Audio] SoundOnOff` | 1 | efectos de sonido; `0` los apaga sin cambiar el volumen configurado en las opciones |
