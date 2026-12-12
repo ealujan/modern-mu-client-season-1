@@ -1,0 +1,18 @@
+<rml>
+<head>
+    <style>
+        body {
+            width: 200dp;
+            height: 100dp;
+        }
+        #name {
+            display: block;
+            width: 100dp;
+            height: 20dp;
+        }
+    </style>
+</head>
+<body>
+    <input id="name" type="text"/>
+</body>
+</rml>
