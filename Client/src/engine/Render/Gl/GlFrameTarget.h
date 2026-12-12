@@ -7,6 +7,7 @@
 #include "OpenGLApi.h"
 #include "Platform/Sdl/GlLoader.h"
 #include "Render/Gl/GlBonePalettes.h"
+#include "Render/Gl/GlGuiRenderer.h"
 #include "Render/Gl/GlModelRenderer.h"
 #include "Render/Gl/GlSkinnedMeshes.h"
 #include "Render/Gl/GlSkinnedModelProgram.h"
@@ -82,8 +83,8 @@ public:
 
 private:
     GlFrameTarget(const Platform::Sdl::GlFunctions& gl, TextureTable& textures, GlSpriteRenderer renderer,
-                  GlModelRenderer models, std::function<Core::PixelSize()> screen, std::function<void()> present,
-                  Core::Log& log, std::size_t largestPaletteBytes);
+                  GlGuiRenderer gui, GlModelRenderer models, std::function<Core::PixelSize()> screen,
+                  std::function<void()> present, Core::Log& log, std::size_t largestPaletteBytes);
 
     // Draws the batch to the framebuffer and empties it, keeping its state.
     void FlushSprites();
@@ -109,6 +110,7 @@ private:
     const Platform::Sdl::GlFunctions* m_gl;
     TextureTable& m_textures;
     GlSpriteRenderer m_renderer;
+    GlGuiRenderer m_guiRenderer;
     GlModelRenderer m_modelRenderer;
     GlSkinnedMeshes m_skinnedMeshes;
     GlBonePalettes m_palettes;
