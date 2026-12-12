@@ -1,6 +1,8 @@
 #include "Render/Gpu/GpuFrameQueue.h"
 
 #include "Core/PixelSize.h"
+#include "Math/HalfLifeMath.h"
+#include "Data/Models/Model.h"
 #include "Render/Gpu/GpuTextureTable.h"
 #include "Render/Gpu/GpuViewport.h"
 #include "Render/ModelBatch.h"
@@ -8,6 +10,8 @@
 #include "Render/ModelVertex.h"
 #include "Render/OriginalQuad.h"
 #include "Render/Pass3D.h"
+#include "Render/Skin/SkinExpansion.h"
+#include "Render/Skin/SkinRecipe.h"
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
 #include "Render/TextureEnvMode.h"
@@ -16,12 +20,16 @@
 #include <gtest/gtest.h>
 
 #include <glm/ext/vector_float3.hpp>
+#include <glm/ext/vector_float4.hpp>
 
 #include <cstddef>
 #include <cstdint>
+#include <cstring>
 #include <map>
 #include <memory>
 #include <optional>
+#include <span>
+#include <vector>
 
 // The queue never touches SDL: its textures are built with null handles.
 namespace Client::Render::Gpu
@@ -87,6 +95,42 @@ void AddTriangle(ModelBatch& batch, std::optional<TextureSlot> slot)
     batch.SetState(ModelDrawState{slot, ModelBlend::Opaque, true});
     batch.Triangle(
         {ModelVertex{{0, 0, 0}, {0, 0}, {}}, ModelVertex{{0, 1, 0}, {0, 1}, {}}, ModelVertex{{0, 0, 1}, {1, 0}, {}}});
+}
+// One triangle whose corners all hang from bone 1.
+Data::Models::Mesh TriangleOnBoneOne()
+{
+    Data::Models::Mesh mesh;
+    mesh.vertices = {{1, {0.0f, 0.0f, 0.0f}}, {1, {1.0f, 0.0f, 0.0f}}, {1, {0.0f, 1.0f, 0.0f}}};
+    mesh.normals = {{1, {0.0f, 0.0f, 1.0f}, 0}};
+    mesh.texCoords = {{0.0f, 0.0f}};
+    mesh.triangles = {Data::Models::Triangle{.polygon = 3, .vertices = {0, 1, 2, 0}}};
+    return mesh;
+}
+
+// Two bones whose twelve numbers are all different.
+std::vector<Math::BoneTransform> TwoBones()
+{
+    constexpr float Step = 0.5f;
+    std::vector<Math::BoneTransform> bones(2);
+    float value = 1.0f;
+    for (Math::BoneTransform& bone : bones)
+    {
+        for (int column = 0; column < 4; ++column)
+        {
+            for (int row = 0; row < 3; ++row)
+            {
+                bone[column][row] = value;
+                value += Step;
+            }
+        }
+    }
+    return bones;
+}
+
+// Every skinned mesh is on the GPU and needs `bones` bones.
+GpuSkinnedMeshLookup MeshesNeeding(std::size_t bones)
+{
+    return [bones](MeshKey) { return std::optional<std::size_t>{bones}; };
 }
 } // namespace
 
@@ -292,6 +336,90 @@ TEST(GpuFrameQueueTest, TakesTheModelUniformsOfItsSpaceAndFog)
     ASSERT_TRUE(world.model.fog.has_value());
     EXPECT_EQ(world.model.fog->end, 50.0f);
     EXPECT_EQ(world.viewport, (GpuViewport{pass.viewport.x, pass.viewport.y, pass.viewport.z, pass.viewport.w}));
+}
+// The palettes go as rows, three a bone, (m[0][r], m[1][r], m[2][r], m[3][r]) for row r; a flush's palettes follow the
+// earlier flushes' ones, and a skinned draw names its first row and its mesh, never vertices of the arena.
+TEST(GpuFrameQueueTest, QueuesASkinnedDrawWithItsPaletteRows)
+{
+    Textures textures;
+    const Data::Models::Mesh mesh = TriangleOnBoneOne();
+    const std::vector<Math::BoneTransform> bones = TwoBones();
+    ModelBatch earlier;
+    earlier.Begin(SomePass());
+    earlier.SkinnedTriangles(MeshKey{9, 0}, mesh, earlier.AddPalette(bones), SkinRecipe{}, SkinnedLook{});
+    ModelBatch batch;
+    batch.Begin(SomePass());
+    AddTriangle(batch, SlotA);
+    (void)batch.AddPalette(bones);
+    const PaletteId second = batch.AddPalette(bones);
+    batch.SetState(ModelDrawState{SlotB, ModelBlend::Alpha, true});
+    const SkinRecipe recipe{
+        .formula = SkinFormula::AroundBones, .position = {1.0f, 2.0f, 3.0f}, .scale = 1.5f, .boneScale = 0.75f};
+    const SkinnedLook look{.color = Color{0.1f, 0.2f, 0.3f, 0.4f}, .lit = true, .uvShift = {0.25f, -0.5f}};
+    batch.SkinnedTriangles(MeshKey{9, 1}, mesh, second, recipe, look);
+    GpuFrameQueue queue;
+
+    queue.AddModels(earlier, textures.Lookup(), MeshesNeeding(2));
+    queue.AddModels(batch, textures.Lookup(), MeshesNeeding(2));
+
+    constexpr std::uint32_t RowsPerBone = 3;
+    constexpr std::size_t BonesQueued = 6;
+    ASSERT_EQ(queue.DrawCount(), 3u);
+    const GpuQueuedDraw& draw = queue.Passes()[0].draws[2];
+    EXPECT_EQ(draw.kind, GpuDrawKind::SkinnedModel);
+    EXPECT_EQ(draw.mesh, (MeshKey{9, 1}));
+    EXPECT_EQ(draw.firstVertex, 0u);
+    EXPECT_EQ(draw.vertexCount, VerticesPerTriangle);
+    EXPECT_EQ(draw.texture, textures.Of(SlotB));
+    EXPECT_EQ(draw.modelPipeline.blend, ModelBlend::Alpha);
+    EXPECT_EQ(draw.skinned.firstPaletteRow, 4 * RowsPerBone);
+    EXPECT_EQ(draw.skinned.formula, static_cast<std::int32_t>(SkinFormula::AroundBones));
+    EXPECT_EQ(draw.skinned.position, recipe.position);
+    EXPECT_EQ(draw.skinned.scale, recipe.scale);
+    EXPECT_EQ(draw.skinned.boneScale, recipe.boneScale);
+    EXPECT_EQ(draw.skinned.lit, 1);
+    EXPECT_EQ(draw.skinned.color, look.color);
+    EXPECT_EQ(draw.skinned.uvShift, look.uvShift);
+    EXPECT_EQ(queue.ModelVertexBytes().size(), VerticesPerTriangle * sizeof(ModelVertex));
+    ASSERT_EQ(queue.PaletteRowBytes().size(), BonesQueued * RowsPerBone * sizeof(glm::vec4));
+    std::vector<glm::vec4> rows(BonesQueued * RowsPerBone);
+    std::memcpy(rows.data(), queue.PaletteRowBytes().data(), queue.PaletteRowBytes().size());
+    const Math::BoneTransform& bone = bones[1];
+    for (std::size_t row = 0; row < RowsPerBone; ++row)
+    {
+        const auto r = static_cast<int>(row);
+        EXPECT_EQ(rows[(4 + 1) * RowsPerBone + row], glm::vec4(bone[0][r], bone[1][r], bone[2][r], bone[3][r]));
+    }
+}
+
+// What the GPU cannot draw whole is not queued: a mesh that is not on the GPU, a palette without the mesh's bones, and
+// any skinned draw of a batch queued without meshes.
+TEST(GpuFrameQueueTest, LeavesOutASkinnedDrawItCannotDrawWhole)
+{
+    Textures textures;
+    const Data::Models::Mesh mesh = TriangleOnBoneOne();
+    const std::vector<Math::BoneTransform> bones = TwoBones();
+    ModelBatch batch;
+    batch.Begin(SomePass());
+    const PaletteId oneBone = batch.AddPalette(std::span(bones).first(1));
+    const PaletteId twoBones = batch.AddPalette(bones);
+    batch.SetState(ModelDrawState{SlotA, ModelBlend::Opaque, true});
+    batch.SkinnedTriangles(MeshKey{9, 1}, mesh, oneBone, SkinRecipe{}, SkinnedLook{});
+    batch.SkinnedTriangles(MeshKey{9, 1}, mesh, twoBones, SkinRecipe{}, SkinnedLook{});
+    GpuFrameQueue unknownMesh;
+    GpuFrameQueue withoutMeshes;
+    GpuFrameQueue onTheGpu;
+
+    unknownMesh.AddModels(batch, textures.Lookup(), [](MeshKey) { return std::optional<std::size_t>{}; });
+    withoutMeshes.AddModels(batch, textures.Lookup());
+    onTheGpu.AddModels(batch, textures.Lookup(), MeshesNeeding(2));
+
+    constexpr std::uint32_t RowsPerBone = 3;
+    EXPECT_EQ(unknownMesh.DrawCount(), 0u);
+    EXPECT_EQ(withoutMeshes.DrawCount(), 0u);
+    ASSERT_EQ(onTheGpu.DrawCount(), 1u);
+    // The palette of two bones, after the one of one bone.
+    EXPECT_EQ(onTheGpu.Passes()[0].draws[0].skinned.firstPaletteRow, RowsPerBone);
 }
 
 // The render scale's mark (SceneCanvas::endScene): the passes before it are the scene, drawn at the render scale.

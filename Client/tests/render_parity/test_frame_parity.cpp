@@ -21,6 +21,7 @@
 #include "Render/TextureEnvMode.h"
 #include "Render/TextureSlot.h"
 #include "support/ParityPictures.h"
+#include "support/PictureDifference.h"
 #include "support/TemporaryFolder.h"
 #include "support/TestSquares.h"
 

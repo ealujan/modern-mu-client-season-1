@@ -27,6 +27,7 @@ NAMES = [
     "Sprite.frag",
     "Model.vert",
     "Model.frag",
+    "SkinnedModel.vert",
     "Fullscreen.vert",
     "FsrEasu.frag",
     "FsrRcas.frag",

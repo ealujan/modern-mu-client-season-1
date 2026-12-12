@@ -5,6 +5,7 @@
 #include "Tables/GameData.h"
 #include "support/GoldenDir.h"
 #include "support/ParityPictures.h"
+#include "support/PictureDifference.h"
 #include "support/ScriptedClientRun.h"
 #include "support/TemporaryFolder.h"
 

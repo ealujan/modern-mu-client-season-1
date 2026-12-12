@@ -4,11 +4,17 @@
 
 #include <gtest/gtest.h>
 
+#include <glm/ext/vector_float2.hpp>
+#include <glm/ext/vector_float3.hpp>
+
+#include <optional>
 #include <vector>
 
 namespace
 {
 using Client::Data::Models::Mesh;
+using Client::Render::BonesExist;
+using Client::Render::BonesNeeded;
 using Client::Render::BuildSkinnedCorners;
 using Client::Render::SkinnedCorner;
 
@@ -48,6 +54,25 @@ TEST(SkinnedCornersTest, CornersFollowTheTriangles)
     EXPECT_EQ(corners[3].uv, glm::vec2(0.5f, 0.6f));
     EXPECT_EQ(corners[5].position, glm::vec3(1, 2, 3));
     EXPECT_EQ(corners[5].uv, glm::vec2(0.3f, 0.4f));
+}
+
+// The highest bone of TwoTriangles is a vertex's 2.
+TEST(SkinnedCornersTest, NeedsOneBonePastTheHighest)
+{
+    const Mesh mesh = TwoTriangles();
+
+    EXPECT_EQ(BonesNeeded(mesh), 3u);
+    EXPECT_TRUE(BonesExist(mesh, 3));
+    EXPECT_FALSE(BonesExist(mesh, 2));
+}
+
+TEST(SkinnedCornersTest, ANegativeBoneIsInNoPalette)
+{
+    Mesh mesh = TwoTriangles();
+    mesh.normals[1].bone = -1;
+
+    EXPECT_EQ(BonesNeeded(mesh), std::nullopt);
+    EXPECT_FALSE(BonesExist(mesh, 3));
 }
 
 TEST(SkinnedCornersTest, ACornerIsFortyBytes)
