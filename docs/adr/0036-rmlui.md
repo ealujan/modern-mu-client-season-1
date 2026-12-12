@@ -83,7 +83,10 @@ The plan's Steps 2 and 3 built on it: the base that draws and the options panel.
   original's size unless its style sets `mu-letter-size`, an em in units of the windows' scale. Then it is drawn in the
   game's own font ([Video] FontFile), opened by `Render/Text`'s `FreeTypeRasterizer` at that em, never RmlUi's font
   engine: the whole text is rasterized into one texture of its own size, drawn 1:1 at whole pixels, so the letters stay
-  1-bit and crisp. `opciones.rcss` sets it to the mockup's 21, 22 and 20 pixels at 1080p and 100 %.
+  1-bit and crisp, sampled Nearest as the game's text slots are. `opciones.rcss` sets it to the mockup's 21, 22 and 20
+  pixels at 1080p and 100 %. The larger letters move three things from the mockup's art: the fields and their lists
+  start 8 texels further left (their arrows stay), every slider is 88 texels wide, and the item glow's numbers are
+  smaller (7 units) so that "13" sits inside its button's bevel.
 
 ## The measured costs
 
