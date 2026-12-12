@@ -133,7 +133,7 @@ private:
     std::vector<Platform::Resolution> m_sizes;
     OptionsTarget& m_target;
     Core::Log& m_log;
-    // What scroll() moved short of a whole row.
+    // What scroll() moved short of a whole row, never toward rows past an end of the list.
     float m_scrolled = 0.0f;
 };
 } // namespace Client::GameGui

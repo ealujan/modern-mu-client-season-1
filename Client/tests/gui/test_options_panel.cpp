@@ -550,6 +550,31 @@ TEST_F(LongResolutionList, FractionsOfARowAddUp)
     EXPECT_EQ(First(), FirstOpened + 1);
 }
 
+// Wheels send fractions of a row: those past the end are dropped, so the first row back moves the list at once.
+TEST_F(LongResolutionList, AWheelPastTheLastRowsKeepsNothingForTheWayBack)
+{
+    (void)Open();
+    (void)Scroll(100);
+    (void)Scroll(0.4f);
+    (void)Scroll(0.4f);
+
+    (void)Scroll(-1);
+
+    EXPECT_EQ(First(), LastFirst - 1);
+}
+
+TEST_F(LongResolutionList, AWheelPastTheFirstRowKeepsNothingForTheWayDown)
+{
+    (void)Open();
+    (void)Scroll(-100);
+    (void)Scroll(-0.4f);
+    (void)Scroll(-0.4f);
+
+    (void)Scroll(1);
+
+    EXPECT_EQ(First(), 1);
+}
+
 TEST_F(LongResolutionList, ScrollKeepsTheListOpen)
 {
     (void)Open();

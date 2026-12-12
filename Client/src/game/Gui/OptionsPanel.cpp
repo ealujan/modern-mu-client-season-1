@@ -507,7 +507,13 @@ void OptionsPanel::Scroll(const Gui::GuiValue& rows)
 
 void OptionsPanel::ShowResolutionsFrom(int first)
 {
-    const int fitted = std::clamp(first, 0, LastFirstResolution(m_sizes.size(), m_view.resolutionsShown));
+    const int last = LastFirstResolution(m_sizes.size(), m_view.resolutionsShown);
+    const int fitted = std::clamp(first, 0, last);
+    // A wheel pushed past either end keeps none of it, or the first move back would only undo that.
+    if (fitted == last)
+        m_scrolled = std::min(m_scrolled, 0.0f);
+    if (fitted == 0)
+        m_scrolled = std::max(m_scrolled, 0.0f);
     if (std::exchange(m_view.resolutionsFirst, fitted) != fitted)
         m_model.Changed(ResolutionsFirstField);
 }
