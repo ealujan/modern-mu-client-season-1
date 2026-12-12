@@ -53,5 +53,13 @@ public:
         (void)slot;
         return std::nullopt;
     }
+    // The serial `model` got when this library loaded it (NextModelSerial): a load never reuses one, so a mesh cache
+    // keyed by it never mistakes a reloaded model for the one it replaced. 0: none, and the model is drawn as
+    // triangles.
+    [[nodiscard]] virtual std::uint64_t SerialOf(ModelId model) const
+    {
+        (void)model;
+        return 0;
+    }
 };
 } // namespace Client::Models

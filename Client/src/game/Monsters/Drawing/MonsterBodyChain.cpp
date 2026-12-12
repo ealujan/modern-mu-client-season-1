@@ -115,7 +115,7 @@ Result EmitWhenFading(MonsterBodyFrame& frame, std::uint32_t address)
     if (found == nullptr)
         return {};
     if (auto emitted = Actors::Drawing::EmitVertexEffectsOf(
-            *found, model.object.transform.scale, model.meshes, {.type = FadingParticles},
+            *found, model.object.transform.scale, MeshesOnTheCpu(model), {.type = FadingParticles},
             {.particles = frame.particles, .worldClock = frame.worldClock}, frame.random);
         !emitted.HasValue())
         return Core::Unexpected(std::format("{:#x}: {}", address, emitted.Error()));
@@ -181,7 +181,7 @@ Result StrikeTheGlow(MonsterBodyFrame& frame)
         const Actors::Drawing::VertexEffectCall call{
             .mesh = StruckMesh, .type = Stones, .subtype = actor.byte110 == BlueStrike ? BlueStones : GreenStones};
         if (auto emitted = Actors::Drawing::EmitVertexEffectsOf(
-                *found, model.object.transform.scale, model.meshes, call,
+                *found, model.object.transform.scale, MeshesOnTheCpu(model), call,
                 {.effects = frame.effects, .effectSpawner = frame.effectSpawner}, frame.random);
             !emitted.HasValue())
             return Core::Unexpected(std::format("0x439dc5: {}", emitted.Error()));
@@ -563,6 +563,7 @@ Result DrawTheWiderShell(MonsterBodyFrame& frame, std::uint32_t flags, float sca
     model.object.vertexLight = false;
     model.rescaled = Actors::Drawing::SkinObjectMeshes(model.models, model.object, frame.bones, scale);
     model.meshes = model.rescaled;
+    model.leftUnskinnedBy = nullptr;
     return DrawBodyPass(model, flags, ActorPassArgs(frame.actor));
 }
 
@@ -643,8 +644,8 @@ Result EmitCastleVertices(MonsterBodyFrame& frame, std::int32_t type)
 {
     if (frame.effects == nullptr)
         return Core::Unexpected(std::string("0x4ee770: falta el pool de efectos del monstruo del asedio"));
-    return Actors::Drawing::EmitVertexEffects(frame.model.models, frame.model.object, frame.model.meshes, 0, type, 0,
-                                              *frame.effects, frame.effectSpawner, frame.random);
+    return Actors::Drawing::EmitVertexEffects(frame.model.models, frame.model.object, MeshesOnTheCpu(frame.model), 0,
+                                              type, 0, *frame.effects, frame.effectSpawner, frame.random);
 }
 
 Chained DrawCastleGuard(MonsterBodyFrame& frame)
@@ -730,6 +731,7 @@ Result DrawCastleStoneAt(MonsterBodyFrame& frame, std::size_t bone)
         return Core::Unexpected(std::string("0x42e4fc: no se pudo posar el proyectil 0x12b"));
     model.rescaled = Actors::Drawing::SkinObjectMeshes(model.models, stone, posed, model.boneScale);
     model.meshes = model.rescaled;
+    model.leftUnskinnedBy = nullptr;
     MonsterBodyModel projectile{.batch = model.batch,
                                 .models = model.models,
                                 .object = stone,
@@ -810,7 +812,7 @@ Chained DrawTheCastleCase(MonsterBodyFrame& frame)
     object.state.light = args.light;
     object.state.uv = args.uv;
     object.state.hiddenMesh = static_cast<std::int16_t>(args.hiddenMesh);
-    object.retainedMeshes = model.meshes;
+    object.retainedMeshes = MeshesOnTheCpu(model);
     const auto siege = Actors::Drawing::DrawCastleSiegeBody(
         model.batch, model.models, object,
         Actors::Drawing::CastleSiegeBodyPass{.type = static_cast<std::int16_t>(actor.type),

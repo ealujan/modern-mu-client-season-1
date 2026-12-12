@@ -15,6 +15,10 @@ struct FrameCounts
     std::uint64_t modelFlushes = 0;
     std::uint64_t modelVertices = 0;
     std::uint64_t modelDraws = 0;
+    // The skinned draws the model batches held (GPU skinning, or their CPU expansion) and the bytes of the bone
+    // palettes they were recorded with.
+    std::uint64_t skinnedDraws = 0;
+    std::uint64_t paletteBytes = 0;
     std::uint64_t spriteFlushes = 0;
     std::uint64_t spriteVertices = 0;
     std::uint64_t spriteDraws = 0;

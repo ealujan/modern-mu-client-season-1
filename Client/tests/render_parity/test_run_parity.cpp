@@ -5,6 +5,7 @@
 #include "Tables/GameData.h"
 #include "support/GoldenDir.h"
 #include "support/ParityPictures.h"
+#include "support/PictureDifference.h"
 #include "support/ScriptedClientRun.h"
 #include "support/TemporaryFolder.h"
 
@@ -90,7 +91,8 @@ protected:
         return std::move(script).Value();
     }
 
-    // `script` played on each backend at `screen`, and their pictures of `frames` within ParityTolerance.
+    // `script` played on each backend at `screen`, and their pictures of `frames` within ParityTolerance, with the
+    // animated models as skinned draws that each backend skinned in its shaders.
     void ExpectParity(const Script& script, Core::PixelSize screen, std::span<const int> frames)
     {
         m_targets.emplace(screen);
@@ -106,11 +108,14 @@ protected:
             return;
         }
         const RunPictures openGl = PicturesOf(m_targets->OpenGl(), m_targets->OpenGlFrame(), script, screen, frames);
+        const std::uint64_t openGlSkinned = m_targets->OpenGl().TakeCounts().skinnedDraws;
         const RunPictures sdlGpu = PicturesOf(m_targets->SdlGpu(), m_targets->SdlGpuFrame(), script, screen, frames);
+        const std::uint64_t sdlGpuSkinned = m_targets->SdlGpu().TakeCounts().skinnedDraws;
         for (const int frame : frames)
         {
             ExpectTheSame(frame, screen, openGl, sdlGpu);
         }
+        ExpectSkinnedInTheShaders(openGlSkinned, sdlGpuSkinned);
     }
 
 private:
@@ -138,6 +143,19 @@ private:
                               read);
         static_cast<void>(run.Play(script));
         return pictures;
+    }
+
+    // Both backends drew skinned draws (the characters of the selection, then the world's monsters, NPCs and
+    // characters), and neither warned, as each does once when a flush's skinned draws do not fit its shaders and go
+    // expanded on the CPU.
+    void ExpectSkinnedInTheShaders(std::uint64_t openGlSkinned, std::uint64_t sdlGpuSkinned)
+    {
+        EXPECT_GT(openGlSkinned, 0u);
+        EXPECT_GT(sdlGpuSkinned, 0u);
+        RecordProperty("openGlSkinnedDraws", std::to_string(openGlSkinned));
+        RecordProperty("sdlGpuSkinnedDraws", std::to_string(sdlGpuSkinned));
+        EXPECT_TRUE(m_targets->BackendWarnings().empty()) << ::testing::PrintToString(
+            std::vector<std::string>(m_targets->BackendWarnings().begin(), m_targets->BackendWarnings().end()));
     }
 
     // Both backends drew `frame`, something, and within ParityTolerance.

@@ -1,0 +1,126 @@
+# The crowd scene's frame costs (Client/tools/crowd/README.md): builds the client and CrowdServer in Release, takes the
+# client into Lorencia with 150 monsters around the hero under Xvfb with OpenGL (Mesa's llvmpipe) and with SDL GPU
+# (Vulkan on Mesa's lavapipe), and prints the client's --stats lines in the log. The numbers go with the skinning work
+# on claude/skin-* branches; the log and an artifact carry them. The same job builds the commit before that work
+# (BEFORE_COMMIT) too and runs the crowd with both, renderer by renderer, so the two sets of numbers share a runner.
+name: Crowd scene
+
+on:
+  push:
+    branches: ['claude/skin-*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: crowd-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  crowd:
+    name: Frame costs of the crowd (Linux, Release, Xvfb)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    env:
+      VCPKG_DISABLE_METRICS: 1
+      MU_CLIENT_FONT_FILE: /usr/share/fonts/truetype/dejavu/DejaVuSans.ttf
+      # 01a4e4e, the head of claude/skin-crowd (#38): the crowd tools before GPU skinning (tools/crowd/README.md).
+      BEFORE_COMMIT: 01a4e4ed9e36f6e3302674f4409b784b466dc5ea
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Checkout the commit before
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ env.BEFORE_COMMIT }}
+          path: before
+
+      # ci.yml's Linux packages, and what the run needs: Xvfb, and Mesa's software GL and Vulkan.
+      - name: System packages
+        run: |
+          for attempt in 1 2 3 4 5; do
+            sudo apt-get -o Acquire::Retries=5 update &&
+              sudo apt-get -o Acquire::Retries=5 install -y ninja-build pkg-config \
+                autoconf autoconf-archive automake libtool \
+                libx11-dev libxext-dev \
+                libwayland-dev libxkbcommon-dev \
+                libgl-dev libegl-dev \
+                nasm \
+                xvfb libgl1-mesa-dri mesa-vulkan-drivers libvulkan1 vulkan-tools \
+                fonts-dejavu-core && break
+            if [ "$attempt" = 5 ]; then exit 1; fi
+            sleep $((attempt * 30))
+          done
+          test -f "$MU_CLIENT_FONT_FILE"
+          vulkaninfo --summary 2>&1 | grep -E 'deviceName|apiVersion|driverName' || true
+
+      - name: vcpkg at the baseline of vcpkg.json
+        run: |
+          baseline="$(sed -n 's/.*"builtin-baseline": *"\([0-9a-f]*\)".*/\1/p' vcpkg.json)"
+          git clone https://github.com/microsoft/vcpkg "$RUNNER_TEMP/vcpkg"
+          git -C "$RUNNER_TEMP/vcpkg" checkout --quiet "$baseline"
+          mkdir -p "$RUNNER_TEMP/vcpkg-cache"
+          echo "VCPKG_ROOT=$RUNNER_TEMP/vcpkg" >> "$GITHUB_ENV"
+          echo "VCPKG_DEFAULT_BINARY_CACHE=$RUNNER_TEMP/vcpkg-cache" >> "$GITHUB_ENV"
+          echo "RUNNER_IMAGE=${ImageOS:-unknown}-${ImageVersion:-unknown}" >> "$GITHUB_ENV"
+          "$RUNNER_TEMP/vcpkg/bootstrap-vcpkg.sh" -disableMetrics
+
+      # ci.yml's key: what main already built comes from its cache.
+      - name: vcpkg binary cache
+        uses: actions/cache@v6
+        with:
+          path: ${{ runner.temp }}/vcpkg-cache
+          key: vcpkg-${{ env.RUNNER_IMAGE }}-${{ hashFiles('vcpkg.json', 'cmake/triplets/*.cmake') }}
+          restore-keys: vcpkg-${{ env.RUNNER_IMAGE }}-
+
+      - name: Configure
+        run: |
+          cmake --preset linux-x64-release -DMU_WARNINGS_AS_ERRORS=OFF -DMU_BUILD_TESTS=OFF -DMURET_CROWD_SERVER=ON
+
+      - name: Build main and CrowdServer
+        run: cmake --build --preset linux-x64-release --target Main CrowdServer
+
+      # Its vcpkg.json is the same: the libraries come from the binary cache the build above used.
+      - name: Configure and build the commit before
+        working-directory: before
+        run: |
+          cmake --preset linux-x64-release -DMU_WARNINGS_AS_ERRORS=OFF -DMU_BUILD_TESTS=OFF -DMURET_CROWD_SERVER=ON
+          cmake --build --preset linux-x64-release --target Main CrowdServer
+
+      - name: Server keys
+        run: |
+          mkdir -p crowd-keys
+          python3 -I Client/tools/crowd/derive_server_keys.py Client/assets/Data/Enc1.dat crowd-keys/Dec1.dat
+          python3 -I Client/tools/crowd/derive_server_keys.py Client/assets/Data/Dec2.dat crowd-keys/Enc2.dat
+
+      # Before and after, one renderer at a time, with this commit's script and data (the same as the commit before's).
+      - name: Frame costs, before and after
+        run: |
+          set -o pipefail
+          after=$(dirname "$(find build/linux-x64-release -name main -type f -perm -u+x | head -1)")
+          before=$(dirname "$(find before/build/linux-x64-release -name main -type f -perm -u+x | head -1)")
+          test -x "$after/CrowdServer"
+          test -x "$before/CrowdServer"
+          echo "runner: $(nproc) CPUs, $(lscpu | sed -n 's/^Model name: *//p')" | tee crowd-stats.log
+          failed=0
+          for renderer in opengl gpu; do
+            for side in before after; do
+              bin=$after
+              commit=$GITHUB_SHA
+              if [ "$side" = before ]; then bin=$before; commit=$BEFORE_COMMIT; fi
+              echo "=== $side ($commit), $renderer, binaries in $bin" | tee -a crowd-stats.log
+              RENDERERS=$renderer Client/tools/crowd/crowd_stats.sh "$bin" crowd-keys "crowd-out/$side" 2>&1 |
+                tee -a crowd-stats.log || failed=1
+            done
+          done
+          exit "$failed"
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: crowd-stats
+          path: |
+            crowd-stats.log
+            crowd-out
+          if-no-files-found: warn

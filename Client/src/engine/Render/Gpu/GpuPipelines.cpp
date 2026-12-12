@@ -4,12 +4,15 @@
 #include "Render/Gpu/GpuDevice.h"
 #include "Render/Gpu/GpuShaders.h"
 #include "Render/ModelBatch.h"
+#include "Render/ModelDrawSwitches.h"
 #include "Render/ModelVertex.h"
+#include "Render/Skin/SkinnedCorners.h"
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
 
 #include <SDL3/SDL_error.h>
 #include <SDL3/SDL_gpu.h>
+#include <glm/ext/vector_float3.hpp>
 
 #include <algorithm>
 #include <array>
@@ -146,6 +149,17 @@ VertexLayout ModelLayout()
                                         {2, 0, SDL_GPU_VERTEXELEMENTFORMAT_FLOAT4, offsetof(ModelVertex, color)}}}};
 }
 
+// SkinnedModel.vert.hlsl's inputs: the rest position with its bone, the rest normal with its bone, and the uv.
+VertexLayout SkinnedLayout()
+{
+    static_assert(offsetof(SkinnedCorner, positionBone) == offsetof(SkinnedCorner, position) + sizeof(glm::vec3));
+    static_assert(offsetof(SkinnedCorner, normalBone) == offsetof(SkinnedCorner, normal) + sizeof(glm::vec3));
+    return VertexLayout{.pitch = sizeof(SkinnedCorner),
+                        .attributes = {{{0, 0, SDL_GPU_VERTEXELEMENTFORMAT_FLOAT4, offsetof(SkinnedCorner, position)},
+                                        {1, 0, SDL_GPU_VERTEXELEMENTFORMAT_FLOAT4, offsetof(SkinnedCorner, normal)},
+                                        {2, 0, SDL_GPU_VERTEXELEMENTFORMAT_FLOAT2, offsetof(SkinnedCorner, uv)}}}};
+}
+
 struct PipelineShape
 {
     SDL_GPUShader* vertex = nullptr;
@@ -158,9 +172,10 @@ struct PipelineShape
 };
 
 // Every pipeline declares the frame's depth format: the sprites draw in the model's render pass, so they have the same
-// depth attachment and just do not use it.
-SDL_GPUGraphicsPipeline* CreatePipeline(SDL_GPUDevice* device, SDL_GPUTextureFormat colorFormat,
-                                        SDL_GPUTextureFormat depthFormat, const PipelineShape& shape)
+// depth attachment and just do not use it. `make` makes it from the description.
+SDL_GPUGraphicsPipeline* CreatePipeline(const GpuPipelineMaker& make, SDL_GPUDevice* device,
+                                        SDL_GPUTextureFormat colorFormat, SDL_GPUTextureFormat depthFormat,
+                                        const PipelineShape& shape)
 {
     SDL_GPUVertexBufferDescription buffer{};
     buffer.slot = 0;
@@ -199,21 +214,40 @@ SDL_GPUGraphicsPipeline* CreatePipeline(SDL_GPUDevice* device, SDL_GPUTextureFor
     info.target_info.num_color_targets = 1;
     info.target_info.has_depth_stencil_target = true;
     info.target_info.depth_stencil_format = depthFormat;
-    return SDL_CreateGPUGraphicsPipeline(device, &info);
+    return make(device, &info);
 }
 
 std::string Reason(const std::string& what)
 {
     return what + ": " + SDL_GetError();
 }
+
+std::string ModelPipelineFailure(const ModelPipelineKey& key, bool skinned)
+{
+    return Reason(std::string("no se pudo armar el pipeline del 3D") + (skinned ? " animado" : "") + " (mezcla " +
+                  std::string(ModelBlendName(key.blend)) + ", culling " + (key.cull ? "sí" : "no") +
+                  ", prueba de profundidad " + (key.depthTest ? "sí" : "no") + ", escritura de profundidad " +
+                  (key.depthWrite ? "sí" : "no") + ")");
+}
 } // namespace
+
+ModelPipelineKey PipelineKeyOf(const ModelDrawCommand& command)
+{
+    const ModelDrawSwitches switches = SwitchesOf(command);
+    return ModelPipelineKey{.blend = command.state.blend,
+                            .cull = switches.cull,
+                            .depthTest = switches.depthTest,
+                            .depthWrite = switches.depthWrite};
+}
 
 GpuPipelines::GpuPipelines(SDL_GPUDevice* device, SDL_GPUTextureFormat color, SDL_GPUTextureFormat depth,
                            GpuShader spriteVertex, GpuShader spriteFragment, GpuShader modelVertex,
-                           GpuShader modelFragment)
+                           GpuShader modelFragment, Core::Expected<GpuShader, std::string> skinnedModelVertex,
+                           GpuPipelineMaker makeSkinnedPipeline)
     : m_device(device), m_color(color), m_depth(depth), m_spriteVertex(std::move(spriteVertex)),
       m_spriteFragment(std::move(spriteFragment)), m_modelVertex(std::move(modelVertex)),
-      m_modelFragment(std::move(modelFragment))
+      m_modelFragment(std::move(modelFragment)), m_skinnedModelVertex(std::move(skinnedModelVertex)),
+      m_makeSkinnedPipeline(std::move(makeSkinnedPipeline))
 {
 }
 
@@ -221,7 +255,9 @@ GpuPipelines::GpuPipelines(GpuPipelines&& other) noexcept
     : m_device(other.m_device), m_color(other.m_color), m_depth(other.m_depth),
       m_spriteVertex(std::move(other.m_spriteVertex)), m_spriteFragment(std::move(other.m_spriteFragment)),
       m_modelVertex(std::move(other.m_modelVertex)), m_modelFragment(std::move(other.m_modelFragment)),
-      m_sprites(std::exchange(other.m_sprites, {})), m_models(std::exchange(other.m_models, {}))
+      m_skinnedModelVertex(std::move(other.m_skinnedModelVertex)),
+      m_makeSkinnedPipeline(std::move(other.m_makeSkinnedPipeline)), m_sprites(std::exchange(other.m_sprites, {})),
+      m_models(std::exchange(other.m_models, {})), m_skinnedModels(std::exchange(other.m_skinnedModels, {}))
 {
 }
 
@@ -238,10 +274,13 @@ void GpuPipelines::ReleasePipelines()
     for (SDL_GPUGraphicsPipeline* pipeline : m_models)
         if (pipeline != nullptr)
             SDL_ReleaseGPUGraphicsPipeline(m_device, pipeline);
+    for (SDL_GPUGraphicsPipeline* pipeline : m_skinnedModels)
+        if (pipeline != nullptr)
+            SDL_ReleaseGPUGraphicsPipeline(m_device, pipeline);
 }
 
 Core::Expected<GpuPipelines, std::string> GpuPipelines::Create(const GpuDevice& device, SDL_GPUTextureFormat color,
-                                                               SDL_GPUTextureFormat depth)
+                                                               SDL_GPUTextureFormat depth, GpuSkinnedMakers skinned)
 {
     std::array<Core::Expected<GpuShader, std::string>, 4> shaders{
         CreateGpuShader(device, GpuProgram::SpriteVertex), CreateGpuShader(device, GpuProgram::SpriteFragment),
@@ -250,7 +289,8 @@ Core::Expected<GpuPipelines, std::string> GpuPipelines::Create(const GpuDevice& 
         if (!shader.HasValue())
             return Core::Unexpected(shader.Error());
     GpuPipelines pipelines(device.Device(), color, depth, std::move(shaders[0]).Value(), std::move(shaders[1]).Value(),
-                           std::move(shaders[2]).Value(), std::move(shaders[3]).Value());
+                           std::move(shaders[2]).Value(), std::move(shaders[3]).Value(),
+                           skinned.shader(device, GpuProgram::SkinnedModelVertex), std::move(skinned.pipeline));
     for (const BlendMode blend : {BlendMode::Alpha, BlendMode::Additive, BlendMode::Opaque})
     {
         const PipelineShape shape{.vertex = pipelines.m_spriteVertex.Get(),
@@ -258,7 +298,7 @@ Core::Expected<GpuPipelines, std::string> GpuPipelines::Create(const GpuDevice& 
                                   .layout = SpriteLayout(),
                                   .blend = SpriteBlend(blend)};
         SDL_GPUGraphicsPipeline*& pipeline = pipelines.m_sprites[static_cast<std::size_t>(blend)];
-        pipeline = CreatePipeline(device.Device(), color, depth, shape);
+        pipeline = CreatePipeline(SDL_CreateGPUGraphicsPipeline, device.Device(), color, depth, shape);
         if (pipeline == nullptr)
             return Core::Unexpected(
                 Reason("no se pudo armar el pipeline del 2D (mezcla " + std::string(SpriteBlendName(blend)) + ")"));
@@ -273,23 +313,45 @@ SDL_GPUGraphicsPipeline* GpuPipelines::Sprite(BlendMode blend) const
 
 Core::Expected<SDL_GPUGraphicsPipeline*, std::string> GpuPipelines::Model(const ModelPipelineKey& key)
 {
+    return ModelPipeline(key, false);
+}
+
+Core::Expected<SDL_GPUGraphicsPipeline*, std::string> GpuPipelines::SkinnedModel(const ModelPipelineKey& key)
+{
+    return ModelPipeline(key, true);
+}
+
+bool GpuPipelines::CanSkin() const
+{
+    return m_skinnedModelVertex.HasValue();
+}
+
+const std::string& GpuPipelines::SkinnedShaderError() const
+{
+    return m_skinnedModelVertex.Error();
+}
+
+Core::Expected<SDL_GPUGraphicsPipeline*, std::string> GpuPipelines::ModelPipeline(const ModelPipelineKey& key,
+                                                                                  bool skinned)
+{
+    if (skinned && !CanSkin())
+        return Core::Unexpected(SkinnedShaderError());
     const std::size_t flags = (key.cull ? 4U : 0U) + (key.depthTest ? 2U : 0U) + (key.depthWrite ? 1U : 0U);
-    SDL_GPUGraphicsPipeline*& pipeline = m_models[static_cast<std::size_t>(key.blend) * ModelFlagCombinations + flags];
+    std::array<SDL_GPUGraphicsPipeline*, ModelPipelineCount>& cache = skinned ? m_skinnedModels : m_models;
+    SDL_GPUGraphicsPipeline*& pipeline = cache[static_cast<std::size_t>(key.blend) * ModelFlagCombinations + flags];
     if (pipeline == nullptr)
     {
-        const PipelineShape shape{.vertex = m_modelVertex.Get(),
+        const PipelineShape shape{.vertex = skinned ? m_skinnedModelVertex.Value().Get() : m_modelVertex.Get(),
                                   .fragment = m_modelFragment.Get(),
-                                  .layout = ModelLayout(),
+                                  .layout = skinned ? SkinnedLayout() : ModelLayout(),
                                   .blend = ModelBlendOf(key.blend),
                                   .cull = key.cull,
                                   .depthTest = key.depthTest,
                                   .depthWrite = key.depthWrite};
-        pipeline = CreatePipeline(m_device, m_color, m_depth, shape);
+        pipeline = skinned ? CreatePipeline(m_makeSkinnedPipeline, m_device, m_color, m_depth, shape)
+                           : CreatePipeline(SDL_CreateGPUGraphicsPipeline, m_device, m_color, m_depth, shape);
         if (pipeline == nullptr)
-            return Core::Unexpected(Reason(
-                "no se pudo armar el pipeline del 3D (mezcla " + std::string(ModelBlendName(key.blend)) + ", culling " +
-                (key.cull ? "sí" : "no") + ", prueba de profundidad " + (key.depthTest ? "sí" : "no") +
-                ", escritura de profundidad " + (key.depthWrite ? "sí" : "no") + ")"));
+            return Core::Unexpected(ModelPipelineFailure(key, skinned));
     }
     return pipeline;
 }

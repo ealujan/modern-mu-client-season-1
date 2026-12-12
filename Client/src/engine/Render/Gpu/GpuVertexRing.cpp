@@ -5,6 +5,7 @@
 #include <SDL3/SDL_error.h>
 #include <SDL3/SDL_gpu.h>
 
+#include <algorithm>
 #include <bit>
 #include <cstddef>
 #include <cstdint>
@@ -17,18 +18,14 @@ namespace Client::Render::Gpu
 {
 namespace
 {
-// The largest upload whose power of two still fits SDL's 32-bit buffer sizes.
-constexpr std::size_t LargestUpload = std::size_t{1} << 31;
 // SDL's cycle: while a submitted command buffer still uses the buffer, the write goes to a fresh one behind the handle.
 constexpr bool CycleWhileInFlight = true;
-
-std::string SdlFailure(const char* step, std::uint32_t bytes)
-{
-    return std::format("no se pudo {} de vértices ({} bytes): {}", step, bytes, SDL_GetError());
-}
 } // namespace
 
-GpuVertexRing::GpuVertexRing(SDL_GPUDevice* device) : m_device(device) {}
+GpuVertexRing::GpuVertexRing(SDL_GPUDevice* device, const GpuRingOptions& options)
+    : m_device(device), m_options(options)
+{
+}
 
 GpuVertexRing::~GpuVertexRing()
 {
@@ -62,7 +59,7 @@ Core::Expected<void, std::string> GpuVertexRing::FitTransferBuffer(TransferBuffe
     transfer.bytes = transfer.buffer != nullptr ? info.size : 0;
     if (transfer.buffer == nullptr)
     {
-        return Core::Unexpected(SdlFailure("crear el buffer de subida", info.size));
+        return Core::Unexpected(Failure("crear el buffer de subida", info.size));
     }
     return {};
 }
@@ -78,15 +75,40 @@ Core::Expected<void, std::string> GpuVertexRing::FitVertexBuffer(std::uint32_t b
         SDL_ReleaseGPUBuffer(m_device, m_vertices);
     }
     SDL_GPUBufferCreateInfo info{};
-    info.usage = SDL_GPU_BUFFERUSAGE_VERTEX;
+    info.usage = m_options.usage;
     info.size = std::bit_ceil(bytes);
     m_vertices = SDL_CreateGPUBuffer(m_device, &info);
     m_vertexBytes = m_vertices != nullptr ? info.size : 0;
     if (m_vertices == nullptr)
     {
-        return Core::Unexpected(SdlFailure("crear el buffer", info.size));
+        return Core::Unexpected(Failure("crear el buffer", info.size));
     }
     return {};
+}
+
+std::string GpuVertexRing::Failure(const char* step, std::uint32_t bytes) const
+{
+    return std::format("no se pudo {} de {} ({} bytes): {}", step, m_options.contents, bytes, SDL_GetError());
+}
+
+Core::Expected<void, std::string> GpuVertexRing::Reserve(std::size_t bytes)
+{
+    const std::size_t largest = std::min(m_options.largestBytes, LargestRingBytes);
+    if (bytes > largest)
+    {
+        return Core::Unexpected(std::format("{} bytes de {} no entran en un buffer de SDL GPU de hasta {} bytes", bytes,
+                                            m_options.contents, largest));
+    }
+    if (bytes == 0)
+    {
+        return {};
+    }
+    const auto size = static_cast<std::uint32_t>(bytes);
+    if (auto fitted = FitTransferBuffer(m_transfers[m_next], size); !fitted.HasValue())
+    {
+        return Core::Unexpected(fitted.Error());
+    }
+    return FitVertexBuffer(size);
 }
 
 Core::Expected<SDL_GPUBufferBinding, std::string> GpuVertexRing::Upload(SDL_GPUCopyPass* pass,
@@ -96,25 +118,17 @@ Core::Expected<SDL_GPUBufferBinding, std::string> GpuVertexRing::Upload(SDL_GPUC
     {
         return SDL_GPUBufferBinding{};
     }
-    if (bytes.size() > LargestUpload)
+    if (auto reserved = Reserve(bytes.size()); !reserved.HasValue())
     {
-        return Core::Unexpected(std::format("{} bytes de vértices no entran en un buffer de SDL GPU", bytes.size()));
+        return Core::Unexpected(reserved.Error());
     }
     const auto size = static_cast<std::uint32_t>(bytes.size());
     TransferBuffer& transfer = m_transfers[m_next];
     m_next = (m_next + 1) % m_transfers.size();
-    if (auto fitted = FitTransferBuffer(transfer, size); !fitted.HasValue())
-    {
-        return Core::Unexpected(fitted.Error());
-    }
-    if (auto fitted = FitVertexBuffer(size); !fitted.HasValue())
-    {
-        return Core::Unexpected(fitted.Error());
-    }
     void* mapped = SDL_MapGPUTransferBuffer(m_device, transfer.buffer, CycleWhileInFlight);
     if (mapped == nullptr)
     {
-        return Core::Unexpected(SdlFailure("mapear el buffer de subida", size));
+        return Core::Unexpected(Failure("mapear el buffer de subida", size));
     }
     std::memcpy(mapped, bytes.data(), bytes.size());
     SDL_UnmapGPUTransferBuffer(m_device, transfer.buffer);

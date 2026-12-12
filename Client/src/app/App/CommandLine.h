@@ -20,6 +20,8 @@
 //   --host HOST --port PORT  the ConnectServer, instead of [Server] Host and Port; one needs the other
 //   --auto-login             with a server, pick the first one and log in with the account and password from the
 //                            environment, without the UI (App/AutoLogin.h); without a server it is an error (Resolve)
+//   --auto-enter             enter the world with the first character as soon as the selection has its list, without
+//                            clicks (the crowd scene's measurement, Client/tools/crowd)
 //   --config PATH            read this config instead of muret-client.ini next to the executable
 //   --data PATH              the data folder, instead of [Data] Path
 //   --frames N               draw N frames and exit
@@ -53,6 +55,7 @@ struct CommandLine
     std::optional<Math::TrigonometrySource> trigonometry;
     bool stats = false;
     bool autoLogin = false;
+    bool autoEnter = false;
     std::optional<FrontEnd::ServerAddress> connect;
     // Relative to the current folder: they belong to whoever starts the client.
     std::optional<std::filesystem::path> configPath;
