@@ -25,7 +25,8 @@
 // (Season1Attributes' Reference), and the size its width and height; Render::SpriteBatch builds the quad, so its
 // vertices are the ported drawing's own floats.
 //
-// - `src`: the art ("Data/Interface/x.jpg", GuiTextures).
+// - `src`: the art ("Data/Interface/x.jpg", GuiTextures). Art that does not load draws nothing; without `src`, the quad
+//   is its color.
 // - `rect="x y w h"`: in texels of the texture as RmlUi is told its size (an OZJ's or OZT's power-of-2 buffer); a
 //   negative width or height mirrors it. Or `uv="u v du dv"`: 0x621b60's own floats (the far edge u + du in float).
 // - `shape`: none for 0x621b60's quad scaled from the reference; "pixels" for the place and size as pixels;
