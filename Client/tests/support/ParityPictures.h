@@ -5,6 +5,7 @@
 #include "Core/Log.h"
 #include "Core/PixelSize.h"
 #include "Core/StderrSink.h"
+#include "Core/TeeSink.h"
 #include "Data/Textures/TextureSet.h"
 #include "Platform/Sdl/SdlClock.h"
 #include "Platform/Sdl/SdlContext.h"
@@ -16,6 +17,7 @@
 #include "Render/Gpu/GpuBackend.h"
 #include "Render/IRenderBackend.h"
 #include "support/GpuTestContext.h"
+#include "support/RecordingSink.h"
 
 #include <cstdint>
 #include <filesystem>
@@ -45,7 +47,8 @@ struct ParityPictures
 };
 
 // One SDL, a window with OpenGL and GlBackend, and a window without graphics with GpuBackend, both of one size, each
-// with its frames open. SDL GPU's warnings and errors are kept from the constructor on (GpuMessages).
+// with its frames open. SDL GPU's warnings and errors are kept from the constructor on (GpuMessages), and so are the
+// backends' own (BackendWarnings).
 class ParityTargets
 {
 public:
@@ -92,6 +95,9 @@ public:
     // error since the constructor (GpuWindowTest::TearDown's check). A skipped test keeps its skip.
     void Close();
 
+    // The warnings and errors both backends logged since the constructor, through the log they share (stderr too).
+    [[nodiscard]] std::span<const std::string> BackendWarnings() const;
+
 private:
     // One side's frame: drawn, ended, read and presented.
     [[nodiscard]] std::vector<std::uint8_t> DrawOn(Render::IRenderBackend& backend, Render::Frame::IFrameTarget& target,
@@ -103,7 +109,9 @@ private:
     // Declared first, so it is destroyed last and sees the messages of everything below.
     GpuMessages m_messages;
     Core::PixelSize m_size;
-    Core::StderrSink m_sink;
+    Core::StderrSink m_stderr;
+    RecordingSink m_warnings;
+    Core::TeeSink m_sink{m_stderr, m_warnings};
     Core::Log m_log{m_sink, Core::LogLevel::Warning};
     Platform::Sdl::SdlClock m_clock;
     std::unique_ptr<Platform::Sdl::SdlContext> m_sdl;

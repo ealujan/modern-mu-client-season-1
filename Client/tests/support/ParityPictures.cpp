@@ -425,4 +425,9 @@ void ParityTargets::Close()
         ADD_FAILURE() << "SDL registró mensajes de GPU (advertencias o errores):" << joined;
     }
 }
+
+std::span<const std::string> ParityTargets::BackendWarnings() const
+{
+    return m_warnings.lines;
+}
 } // namespace Client::Tests

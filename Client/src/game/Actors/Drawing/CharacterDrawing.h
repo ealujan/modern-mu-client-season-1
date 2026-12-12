@@ -55,6 +55,8 @@ struct SkinningBuffers;
 // personaje".
 namespace Client::Actors::Drawing
 {
+class MeshSkin;
+
 struct DrawnCharacter
 {
     Kernel::CharacterAppearance appearance;
@@ -198,10 +200,11 @@ void DrawObjectWithTexture(Render::ModelBatch& batch, const Models::IModelLibrar
                            Core::Duration frameClock, Render::TextureSlot texture);
 
 // RenderBody on the scratch 0x4ebc80 already transformed: keeps the dummies and the held vertices when another family
-// does not pose again. shine picks an extra pass of 0x60b130.
+// does not pose again. shine picks an extra pass of 0x60b130. With `skin`, the base pass of the meshes it skins goes
+// as skinned draws; a shine pass never does.
 void DrawObjectFromMeshes(Render::ModelBatch& batch, const Models::IModelLibrary& models, const DrawnObject& object,
                           Core::Duration frameClock, std::span<const Models::SkinnedMesh> meshes,
-                          std::optional<Models::ShinePass> shine = std::nullopt);
+                          std::optional<Models::ShinePass> shine = std::nullopt, const MeshSkin* skin = nullptr);
 
 // 0x4ebc80 on `bones`, the bones 0x5ffdf0 posed in the own buffer (+0x120): one per mesh of `object`'s model, in its
 // order, with its scale and its position; also those without texture, which 0x4eff40 does not look at. A mesh with
@@ -300,12 +303,14 @@ void SkinTheDrawnObject(const Models::IModelLibrary& models, const DrawnObject& 
 // meshes and compute no other pose. storedColor gets only the RGB FSTPs, also before a later error. Bit 0x20 projects
 // to the floor with spread 2000 (0x4ed6f6, Kalima); it does not stand for the siege's spread 2500. 0x400 without 0x20
 // is the wave of 0x4ed775: each corner shifted by its turned normal by sin((931 · vertex + ftol(T)) · 0.007f) · 28,
-// with T the world clock (`worldClock`, 0x5767b88); without it, it stops.
+// with T the world clock (`worldClock`, 0x5767b88); without it, it stops. With `skin`, the meshes it skins go as
+// skinned draws, except in a flattened, waved or shine pass.
 [[nodiscard]] GAME_API Core::Expected<void, std::string>
 DrawMeshPass(Render::ModelBatch& batch, const Models::IModelLibrary& models, const DrawnObject& object,
              Core::Duration frameClock, std::span<const Models::SkinnedMesh> meshes, std::int16_t mesh,
              std::uint32_t flags, std::optional<Render::TextureSlot> texture = std::nullopt,
-             glm::vec3* storedColor = nullptr, std::optional<float> worldClock = std::nullopt);
+             glm::vec3* storedColor = nullptr, std::optional<float> worldClock = std::nullopt,
+             const MeshSkin* skin = nullptr);
 
 // What the item draw (0x60b3d0) asks of the meshes it got, below 0x4ecc30. Spear10's RenderBody(2) before its passes:
 // Effect\Chrome01 (0x5c0) forced, the color (0.5, 0.5, 1.5) and mesh 0's UVs scrolled by the object's.

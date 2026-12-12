@@ -2,6 +2,7 @@
 
 #include "Data/Models/Model.h"
 #include "Models/MeshTraits.h"
+#include "Models/ModelSerials.h"
 #include "Models/Skeleton.h"
 #include "Render/TextureSlot.h"
 
@@ -24,6 +25,7 @@ LoadedModel MakeLoadedModel(Data::Models::Model model, std::optional<Models::Ske
     }
     loaded.model = std::move(model);
     loaded.skeleton = std::move(skeleton);
+    loaded.serial = Models::NextModelSerial();
     return loaded;
 }
 
@@ -77,6 +79,12 @@ std::span<const Models::MeshTraits> ModelTable::MeshTraitsOf(std::uint16_t slot)
 {
     const LoadedModel* loaded = Find(slot);
     return loaded == nullptr ? std::span<const Models::MeshTraits>{} : loaded->meshes;
+}
+
+std::uint64_t ModelTable::SerialOf(std::uint16_t slot) const
+{
+    const LoadedModel* loaded = Find(slot);
+    return loaded == nullptr ? 0 : loaded->serial;
 }
 
 std::size_t ModelTable::Count() const

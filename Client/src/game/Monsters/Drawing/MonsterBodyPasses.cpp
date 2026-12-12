@@ -58,11 +58,12 @@ Result DrawBodyPass(MonsterBodyModel& model, std::uint32_t flags, const BodyPass
     const Actors::Drawing::DrawnObject object = PassObject(model, args);
     if (flags == 2 && !texture.Value())
     {
-        Actors::Drawing::DrawObjectFromMeshes(model.batch, model.models, object, model.frameClock, model.meshes);
+        Actors::Drawing::DrawObjectFromMeshes(model.batch, model.models, object, model.frameClock, model.meshes,
+                                              std::nullopt, model.skin);
         return {};
     }
     return Actors::Drawing::DrawMeshPass(model.batch, model.models, object, model.frameClock, model.meshes, -1, flags,
-                                         texture.Value(), &model.object.color, model.worldClock);
+                                         texture.Value(), &model.object.color, model.worldClock, model.skin);
 }
 
 Result DrawMeshPass(MonsterBodyModel& model, std::int16_t mesh, std::uint32_t flags, const BodyPassArgs& args)
@@ -76,7 +77,7 @@ Result DrawMeshPass(MonsterBodyModel& model, std::int16_t mesh, std::uint32_t fl
     meshArgs.hiddenMesh = -1;
     const Actors::Drawing::DrawnObject object = PassObject(model, meshArgs);
     return Actors::Drawing::DrawMeshPass(model.batch, model.models, object, model.frameClock, model.meshes, mesh, flags,
-                                         texture.Value(), &model.object.color, model.worldClock);
+                                         texture.Value(), &model.object.color, model.worldClock, model.skin);
 }
 
 void RequestBodySound(MonsterBodyFrame& frame, Audio::SoundId sound)

@@ -11,6 +11,8 @@
 #include "Kernel/ActorState.h"
 #include "Monsters/Drawing/MonsterBodyChain.h"
 #include "Monsters/Drawing/MonsterBodyPasses.h"
+#include "Render/ModelBatch.h"
+#include "Actors/Drawing/SkinnedMeshDraws.h"
 #include "Actors/Drawing/VertexEffects.h"
 #include "Math/Ftol.h"
 #include "Audio/SoundId.h"
@@ -27,6 +29,7 @@
 #include <span>
 #include <string>
 #include <string_view>
+#include <utility>
 
 namespace Client::Monsters::Drawing
 {
@@ -435,6 +438,30 @@ LateResult DrawTheLateCase(MonsterBodyFrame& frame)
     }
 }
 
+// How much the batch holds: a pass that draws anything changes it.
+struct BatchFill
+{
+    std::size_t commands = 0;
+    std::size_t vertices = 0;
+
+    friend bool operator==(const BatchFill&, const BatchFill&) = default;
+};
+
+BatchFill BatchFillOf(const Render::ModelBatch& batch)
+{
+    return {.commands = batch.Commands().size(), .vertices = batch.Vertices().size()};
+}
+
+// The type whose tail chromes its mesh 3 after the body (DrawTheTail).
+constexpr std::uint16_t ChromedTailType = 0x177;
+
+// The skin of the common body (0x60235e), which no case drew before: it goes on to the tail, whose frozen and additive
+// passes it can draw, except 0x177's, which chromes a mesh of the body.
+const Actors::Drawing::MeshSkin* CommonBodySkin(const Actors::Drawing::MeshSkin* skin, const Kernel::ActorState& actor)
+{
+    return actor.type == ChromedTailType ? nullptr : skin;
+}
+
 // 0x602365..0x602466: what 0x6002e0 adds after the body.
 Result DrawTheTail(MonsterBodyFrame& frame)
 {
@@ -448,7 +475,7 @@ Result DrawTheTail(MonsterBodyFrame& frame)
         if (auto drawn = DrawBodyPass(model, BaseFlags, frozen); !drawn.HasValue())
             return drawn;
     }
-    if (actor.type == 0x177)
+    if (actor.type == ChromedTailType)
     {
         // 0x602391..0x602431: the light at sin(T · 0.002f) · 0.3f + 0.5f (a float); mesh 0 with mesh 6's texture
         // (IndexTexture[6], +0x38 of the model) and blendMesh 0, and mesh 3 chromed with blendMesh 3 and the V at
@@ -490,6 +517,9 @@ Result DrawMonsterBody(MonsterBodyFrame& frame)
 {
     Kernel::ActorState& actor = frame.actor;
     MonsterBodyModel& model = frame.model;
+    // The cases draw their passes as triangles; only the common body and its tail may take the skin back.
+    const Actors::Drawing::MeshSkin* const skin = std::exchange(model.skin, nullptr);
+    const BatchFill before = BatchFillOf(model.batch);
     model.preludeColor = model.object.color;
     if (const auto address = UnreachableCaseOf(actor, frame.map))
         return Cut(*address, "el caso de 0x6002e0 de un tipo que no da ninguna alta de monstruo", actor.type);
@@ -515,6 +545,7 @@ Result DrawMonsterBody(MonsterBodyFrame& frame)
         // 0x60235e: RenderBody(2, alpha, +0x64, +0x68, +0x6c, +0x70, +0x58, −1).
         if (late.Value() == LateNext::Common)
         {
+            model.skin = BatchFillOf(model.batch) == before ? CommonBodySkin(skin, actor) : nullptr;
             if (auto drawn = DrawBodyPass(model, BaseFlags, ActorPassArgs(actor)); !drawn.HasValue())
                 return drawn;
         }

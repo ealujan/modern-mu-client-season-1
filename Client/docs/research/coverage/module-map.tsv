@@ -957,6 +957,8 @@ game/Actors/Drawing/ItemDrawing.cpp	165	game/Actors/Drawing	game/Actors/Drawing	
 game/Actors/Drawing/ItemDrawing.h	67	game/Actors/Drawing	game/Actors/Drawing	high	(addr.) item draw (0x60b3d0), the part draw (0x60cf70) and its callers on a character: the worn parts with the class skin, the skeleton body and the Chaos Castle Angel
 game/Actors/Drawing/PartCloth.cpp	160	game/Actors/Drawing	game/Actors/Drawing	high	(addr.) the cloth of a worn part, the pants that put one on their mesh
 game/Actors/Drawing/PartCloth.h	80	game/Actors/Drawing	game/Actors/Drawing	high	(addr.) the cloth of a worn part, the pants that put one on their mesh
+game/Actors/Drawing/SkinnedMeshDraws.cpp	63	game/Actors/Drawing	game/Actors/Drawing	high	the animated models' meshes recorded as skinned draws on their pose (GPU skinning), with the palette a pose shares
+game/Actors/Drawing/SkinnedMeshDraws.h	72	game/Actors/Drawing	game/Actors/Drawing	high	the animated models' meshes recorded as skinned draws on their pose (GPU skinning), with the palette a pose shares
 game/Tooltips/ItemHelpLevels.cpp	158	game/Tooltips	game/Tooltips	high	item, skill and pet tooltips, above Items, Skills and Pets (2026-11-21 review)
 game/Tooltips/ItemHelpLevels.h	63	game/Tooltips	game/Tooltips	high	item, skill and pet tooltips, above Items, Skills and Pets (2026-11-21 review)
 game/Items/ItemNames.cpp	309	game/Items	game/Items	high	inventory grids, cursor item, floor items, item names/prices, UI item 3D
