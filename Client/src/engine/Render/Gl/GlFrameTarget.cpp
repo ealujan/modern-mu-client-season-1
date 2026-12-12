@@ -7,6 +7,7 @@
 #include "Core/PixelSize.h"
 #include "Platform/Sdl/GlLoader.h"
 #include "Render/Gl/GlBonePalettes.h"
+#include "Render/Gl/GlGuiRenderer.h"
 #include "Render/Gl/GlModelRenderer.h"
 #include "Render/Gl/GlSkinnedMeshes.h"
 #include "Render/Gl/GlSpriteRenderer.h"
@@ -42,6 +43,11 @@ GlFrameTarget::Create(const Platform::Sdl::GlFunctions& gl, TextureTable& textur
     {
         return Core::Unexpected(renderer.Error());
     }
+    auto gui = GlGuiRenderer::Create(gl);
+    if (!gui.HasValue())
+    {
+        return Core::Unexpected(gui.Error());
+    }
     auto models = GlModelRenderer::Create(gl, skinning.makeProgram);
     if (!models.HasValue())
     {
@@ -52,9 +58,9 @@ GlFrameTarget::Create(const Platform::Sdl::GlFunctions& gl, TextureTable& textur
                     models.Value().SkinnedProgramError());
     const Core::PixelSize first = screen();
     // The constructor is private: make_unique cannot reach it.
-    std::unique_ptr<GlFrameTarget> target(new GlFrameTarget(gl, textures, std::move(renderer).Value(),
-                                                            std::move(models).Value(), std::move(screen),
-                                                            std::move(present), log, skinning.largestPaletteBytes));
+    std::unique_ptr<GlFrameTarget> target(
+        new GlFrameTarget(gl, textures, std::move(renderer).Value(), std::move(gui).Value(), std::move(models).Value(),
+                          std::move(screen), std::move(present), log, skinning.largestPaletteBytes));
     auto text = Frame::SceneText::Create(textures, target->m_sprites, std::move(fonts), first, log);
     if (!text.HasValue())
     {
@@ -65,11 +71,11 @@ GlFrameTarget::Create(const Platform::Sdl::GlFunctions& gl, TextureTable& textur
 }
 
 GlFrameTarget::GlFrameTarget(const Platform::Sdl::GlFunctions& gl, TextureTable& textures, GlSpriteRenderer renderer,
-                             GlModelRenderer models, std::function<Core::PixelSize()> screen,
+                             GlGuiRenderer gui, GlModelRenderer models, std::function<Core::PixelSize()> screen,
                              std::function<void()> present, Core::Log& log, std::size_t largestPaletteBytes)
-    : m_gl(&gl), m_textures(textures), m_renderer(std::move(renderer)), m_modelRenderer(std::move(models)),
-      m_skinnedMeshes(gl), m_palettes(gl, largestPaletteBytes), m_screen(std::move(screen)),
-      m_present(std::move(present)), m_log(log)
+    : m_gl(&gl), m_textures(textures), m_renderer(std::move(renderer)), m_guiRenderer(std::move(gui)),
+      m_modelRenderer(std::move(models)), m_skinnedMeshes(gl), m_palettes(gl, largestPaletteBytes),
+      m_screen(std::move(screen)), m_present(std::move(present)), m_log(log)
 {
 }
 
@@ -264,6 +270,7 @@ Core::Expected<void, std::string> GlFrameTarget::PrepareSkinning()
 
 void GlFrameTarget::FlushGui()
 {
+    m_guiRenderer.Draw(m_gui, m_textures, m_screen());
     m_gui.ClearCommands();
 }
 
