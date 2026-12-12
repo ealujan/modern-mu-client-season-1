@@ -143,9 +143,9 @@ Core::Expected<void, std::string> StepTheHero(GameFrame& frame)
 {
     const Input::InputState& input = *frame.input;
     Kernel::WorldState& world = *frame.context.world;
-    // The hero turns to the mouse from the world's middle, which is the center canvas's (ADR 0031).
+    // The hero turns to the mouse from the world's middle, which is the Hud canvas's (ADR 0031).
     const Ui::Point mouse =
-        Ui::MouseInReferenceUnits(input, Render::ScreenLayout::For(frame.screen), Render::Canvas::Center);
+        Ui::MouseInReferenceUnits(input, Render::ScreenLayout::For(frame.screen), Render::Canvas::Hud);
     const auto ticks = frame.context.clock
                            ? std::chrono::duration_cast<std::chrono::milliseconds>(frame.context.clock->Now()).count()
                            : 0;

@@ -46,7 +46,7 @@ CanvasTransform ScreenLayout::Transform(Canvas canvas) const
     transform.offsetY = (m_screen.height - transform.area.height) / 2;
     if (canvas == Canvas::Scene)
         transform.area.width = m_screen.width;
-    else if (canvas == Canvas::Center)
+    else if (canvas == Canvas::Center || canvas == Canvas::Hud)
         transform.offsetX = (m_screen.width - transform.area.width) / 2;
     else if (canvas == Canvas::Right)
         transform.offsetX = m_screen.width - transform.area.width;
