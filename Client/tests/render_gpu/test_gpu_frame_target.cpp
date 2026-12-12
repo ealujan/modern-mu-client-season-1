@@ -400,6 +400,18 @@ TEST_F(GpuFrameTargetTest, DrawsASpriteInEachBlend)
     EXPECT_EQ(cells[3], Red);
 }
 
+// A text texture made in the middle of a frame (a chat line) is drawn by that frame: the table's waiting copies go up
+// before the frame's command buffer.
+TEST_F(GpuFrameTargetTest, ATextureLoadedThisFrameIsDrawnThisFrame)
+{
+    Frame::SceneCanvas& canvas = m_target->BeginFrame(FrameClock);
+    Load(OnePixel(SlotSeven, Red));
+    canvas.sprites.Quad(PixelQuad(SlotSeven, 0, 0, SideF, SideF));
+    m_target->Present();
+
+    EXPECT_EQ(ReadCells(1, 1), Cells{Red});
+}
+
 // GlModelRendererTest.DrawsATriangleWithDepth under GlFrameTargetTest.TheEndOfTheModelsDrawsThePassAndTheTwoDGoesOver:
 // red at 5 covers green at 20 drawn after it, and the 2D goes over both.
 TEST_F(GpuFrameTargetTest, DrawsModelsWithDepth)

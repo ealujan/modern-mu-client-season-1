@@ -152,8 +152,9 @@ private:
     void ReleaseTargets();
     [[nodiscard]] bool HasTargets() const;
 
-    // Replays the queue into the command buffer, and submits it after a blit to the swapchain texture. Each step that
-    // fails fails the frame; a frame with no swapchain texture (a minimized window) is skipped.
+    // Sends the table's waiting texture copies, replays the queue into the frame's command buffer, and submits it after
+    // a blit to the swapchain texture. Each step that fails fails the frame; a frame with no swapchain texture (a
+    // minimized window) is skipped.
     void DrawToTheWindow();
     void Blit(SDL_GPUCommandBuffer* commands, SDL_GPUTexture* swapchain, std::uint32_t width,
               std::uint32_t height) const;
@@ -170,8 +171,8 @@ private:
     void RecordPasses(SDL_GPUCommandBuffer* commands, std::span<const GpuQueuedPass> passes,
                       const GpuVertexBindings& vertices, GpuPassTarget target);
 
-    // ReadBack's command buffer: the replay, which empties the queue, and the download of the `screen` rectangle into
-    // `download`, rows `pitch` bytes apart; waited for.
+    // ReadBack's command buffer, after the table's waiting texture copies: the replay, which empties the queue, and the
+    // download of the `screen` rectangle into `download`, rows `pitch` bytes apart; waited for.
     Core::Expected<void, std::string> ReplayAndDownload(SDL_GPUTransferBuffer* download, Core::PixelSize screen,
                                                         std::uint32_t pitch);
 

@@ -398,6 +398,11 @@ bool GpuFrameTarget::HasTargets() const
 
 void GpuFrameTarget::DrawToTheWindow()
 {
+    if (auto sent = m_textures.SendPending(); !sent.HasValue())
+    {
+        m_failures.Failed(sent.Error());
+        return;
+    }
     SDL_GPUCommandBuffer* commands = SDL_AcquireGPUCommandBuffer(m_device.Device());
     if (commands == nullptr)
     {
@@ -612,6 +617,10 @@ Core::Expected<std::vector<std::uint8_t>, std::string> GpuFrameTarget::ReadBack(
 Core::Expected<void, std::string> GpuFrameTarget::ReplayAndDownload(SDL_GPUTransferBuffer* download,
                                                                     Core::PixelSize screen, std::uint32_t pitch)
 {
+    if (auto sent = m_textures.SendPending(); !sent.HasValue())
+    {
+        return sent;
+    }
     SDL_GPUDevice* gpu = m_device.Device();
     SDL_GPUCommandBuffer* commands = SDL_AcquireGPUCommandBuffer(gpu);
     if (commands == nullptr)
