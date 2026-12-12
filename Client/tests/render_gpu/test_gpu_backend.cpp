@@ -9,6 +9,7 @@
 #include "Render/Frame/IFrameTarget.h"
 #include "Render/Gpu/GpuDevice.h"
 #include "Render/IRenderBackend.h"
+#include "Render/RenderScale.h"
 #include "Render/RendererChoice.h"
 #include "Render/ScreenLayout.h"
 #include "Render/Text/IGlyphRasterizer.h"
@@ -19,10 +20,12 @@
 #include <glm/ext/vector_float3.hpp>
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -36,6 +39,8 @@ constexpr std::uint8_t RedOfBackground = 51;
 constexpr std::uint8_t GreenOfBackground = 102;
 constexpr std::uint8_t BlueOfBackground = 153;
 constexpr Core::Duration FrameClock{};
+// What the frame target logs when it draws the scene at half the Side × Side area.
+constexpr std::string_view HalfScaleLine = "[info] escala de render: 50 % (8 × 8 de 16 × 16)";
 
 Core::Expected<std::unique_ptr<Text::IGlyphRasterizer>, std::string> FakeFonts(const ScreenLayout&)
 {
@@ -135,6 +140,41 @@ TEST_F(GpuBackendTest, ReadsWhatTheFrameDrew)
         ASSERT_EQ(pixels[pixel + 1], GreenOfBackground);
         ASSERT_EQ(pixels[pixel + 2], BlueOfBackground);
     }
+}
+
+// The options panel's render scale while the game runs: the frame target logs the scene's size when it takes it.
+TEST_F(GpuBackendTest, ASceneScaleSetBeforeTheFramesOpenReachesThem)
+{
+    const auto backend = OpenBackend();
+    if (backend == nullptr)
+    {
+        return;
+    }
+
+    backend->SetSceneScale(MinRenderScalePercent, MinSharpnessPercent);
+    const auto frames = backend->OpenFrames(FakeFonts);
+    ASSERT_TRUE(frames.HasValue());
+    frames.Value().frame.BeginFrame(FrameClock);
+    frames.Value().frame.Present();
+
+    EXPECT_EQ(std::ranges::count(m_sink.lines, HalfScaleLine), 1);
+}
+
+TEST_F(GpuBackendTest, ASceneScaleSetAfterTheFramesOpenReachesTheNextFrame)
+{
+    const auto backend = OpenBackend();
+    if (backend == nullptr)
+    {
+        return;
+    }
+    const auto frames = backend->OpenFrames(FakeFonts);
+    ASSERT_TRUE(frames.HasValue());
+
+    backend->SetSceneScale(MinRenderScalePercent, MinSharpnessPercent);
+    frames.Value().frame.BeginFrame(FrameClock);
+    frames.Value().frame.Present();
+
+    EXPECT_EQ(std::ranges::count(m_sink.lines, HalfScaleLine), 1);
 }
 } // namespace
 } // namespace Client::Render::Gpu

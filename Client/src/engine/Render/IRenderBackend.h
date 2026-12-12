@@ -39,6 +39,9 @@ public:
     [[nodiscard]] virtual const std::string& VSyncNote() const = 0;
     // Asks for another VSync while running (the options panel's); VSync() and VSyncNote() then tell what stuck.
     virtual void SetVSync(Platform::VSyncMode vsync) = 0;
+    // [Video] RenderScale and Sharpness while running (the options panel's), from the next frame. OpenGL draws the
+    // scene at the window's size, unsharpened, and ignores both.
+    virtual void SetSceneScale(int renderScalePercent, int sharpnessPercent) = 0;
 
     // The drawing area follows the window.
     virtual void Resize(Core::PixelSize size) = 0;

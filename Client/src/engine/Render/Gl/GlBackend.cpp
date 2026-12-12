@@ -65,6 +65,8 @@ void GlBackend::SetVSync(Platform::VSyncMode vsync)
     m_window.SetVSync(vsync);
 }
 
+void GlBackend::SetSceneScale(int /*renderScalePercent*/, int /*sharpnessPercent*/) {}
+
 void GlBackend::Resize(Core::PixelSize size)
 {
     m_gl.viewport(0, 0, size.width, size.height);

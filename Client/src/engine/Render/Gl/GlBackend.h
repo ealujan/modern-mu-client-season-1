@@ -45,6 +45,7 @@ public:
     [[nodiscard]] Platform::VSyncMode VSync() const override;
     [[nodiscard]] const std::string& VSyncNote() const override;
     void SetVSync(Platform::VSyncMode vsync) override;
+    void SetSceneScale(int renderScalePercent, int sharpnessPercent) override;
     void Resize(Core::PixelSize size) override;
     void PresentColor(const glm::vec3& color) override;
     [[nodiscard]] ITextureStore& Textures() override;
