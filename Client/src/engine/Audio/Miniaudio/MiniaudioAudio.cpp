@@ -2,6 +2,7 @@
 
 #include "Audio/ISoundCatalog.h"
 #include "Audio/SoundDefinition.h"
+#include "Audio/VoicePicker.h"
 #include "Core/Expected.h"
 #include "Data/DataFile.h"
 #include "Data/DataPath.h"
@@ -25,6 +26,7 @@
 #include <limits>
 #include <memory>
 #include <optional>
+#include <span>
 #include <string>
 #include <string_view>
 #include <system_error>
@@ -40,6 +42,8 @@ constexpr std::uint8_t MaxEffectsVolume = 9;
 constexpr std::int32_t WorldSoundBegin = 0xA0;
 constexpr std::int32_t WorldSoundEnd = 0x1C2;
 constexpr std::array<int, 10> EffectsVolumeDecibels{-10000, -2000, -1397, -1045, -795, -602, -443, -309, -193, -91};
+// The most copies a sound gets: the catalog's largest reservation, four buffers.
+constexpr std::size_t MaxVoices = 4;
 
 // The mix SDL plays: stereo floats, at the device's rate when SDL knows it.
 constexpr int MixChannels = 2;
@@ -138,15 +142,35 @@ SoundHandle LoadFile(ma_engine& engine, const std::filesystem::path& path, ma_ui
     }
     return SoundHandle(sound.release());
 }
+
+// Shares the decoded samples of the first copy, which the resource manager counts.
+SoundHandle CopySound(ma_engine& engine, const ma_sound& first)
+{
+    auto sound = std::make_unique<ma_sound>();
+    if (ma_sound_init_copy(&engine, &first, EffectFlags, nullptr, sound.get()) != MA_SUCCESS)
+    {
+        return {};
+    }
+    return SoundHandle(sound.release());
+}
 } // namespace
 
 struct MiniaudioAudio::Impl
 {
-    struct Sound
+    struct Voice
     {
         SoundHandle sound;
+        std::optional<glm::vec3> origin;
         // StopSound without a rewind pauses: the next PlaySound goes on from there.
         bool paused = false;
+    };
+
+    struct Sound
+    {
+        // Empty when the file failed: the ID stays reserved with nothing to play.
+        std::vector<Voice> voices;
+        // Where PickVoice starts looking for a free copy.
+        std::size_t next = 0;
     };
 
     explicit Impl(const Audio::ISoundCatalog& soundCatalog) : catalog(soundCatalog) {}
@@ -239,7 +263,7 @@ struct MiniaudioAudio::Impl
         }
     }
 
-    void LoadSound(Sound& sound, std::string_view relativePath)
+    void LoadSound(Sound& sound, std::string_view relativePath, std::size_t voiceCount)
     {
         std::error_code error;
         const auto path = Data::ResolveDataPath(dataRoot, relativePath, error);
@@ -247,10 +271,62 @@ struct MiniaudioAudio::Impl
         {
             return;
         }
-        sound.sound = LoadFile(engine, *path, EffectFlags);
-        if (sound.sound)
+        SoundHandle first = LoadFile(engine, *path, EffectFlags);
+        if (!first)
         {
-            ma_sound_set_volume(sound.sound.get(), EffectsGain(effectsVolume));
+            return;
+        }
+        sound.voices.reserve(voiceCount);
+        sound.voices.push_back(Voice{std::move(first), std::nullopt, false});
+        while (sound.voices.size() < voiceCount)
+        {
+            SoundHandle copy = CopySound(engine, *sound.voices.front().sound);
+            if (!copy)
+            {
+                break;
+            }
+            sound.voices.push_back(Voice{std::move(copy), std::nullopt, false});
+        }
+        const float gain = EffectsGain(effectsVolume);
+        for (Voice& voice : sound.voices)
+        {
+            ma_sound_set_volume(voice.sound.get(), gain);
+        }
+    }
+
+    // A paused copy resumes, a playing one only changes its loop and a stopped one starts again from the beginning.
+    static void PlayVoice(Voice& voice, std::optional<glm::vec3> origin, bool loop)
+    {
+        ma_sound* sound = voice.sound.get();
+        ma_sound_set_looping(sound, loop ? MA_TRUE : MA_FALSE);
+        voice.origin = origin;
+        if (voice.paused)
+        {
+            voice.paused = false;
+            ma_sound_start(sound);
+            return;
+        }
+        if (ma_sound_is_playing(sound) == MA_TRUE)
+        {
+            return;
+        }
+        ma_sound_seek_to_pcm_frame(sound, 0);
+        ma_sound_start(sound);
+    }
+
+    static void StopVoice(Voice& voice, bool rewind)
+    {
+        ma_sound* sound = voice.sound.get();
+        if (rewind)
+        {
+            ma_sound_stop(sound);
+            ma_sound_seek_to_pcm_frame(sound, 0);
+            voice.paused = false;
+        }
+        else if (ma_sound_is_playing(sound) == MA_TRUE)
+        {
+            ma_sound_stop(sound);
+            voice.paused = true;
         }
     }
 };
@@ -296,48 +372,39 @@ std::string_view MiniaudioAudio::DriverName() const
 
 void MiniaudioAudio::PlaySound(std::int32_t id, std::optional<glm::vec3> origin, bool loop)
 {
-    (void)origin;
     const auto it = m_impl->sounds.find(id);
-    if (it == m_impl->sounds.end() || !it->second.sound)
+    if (it == m_impl->sounds.end() || it->second.voices.empty())
     {
         return;
     }
     Impl::Sound& sound = it->second;
-    ma_sound* voice = sound.sound.get();
-    ma_sound_set_looping(voice, loop ? MA_TRUE : MA_FALSE);
-    if (sound.paused)
+    std::array<VoiceState, MaxVoices> states{};
+    const std::size_t count = std::min(sound.voices.size(), MaxVoices);
+    for (std::size_t index = 0; index < count; ++index)
     {
-        sound.paused = false;
-        ma_sound_start(voice);
+        const Impl::Voice& voice = sound.voices[index];
+        states[index] = VoiceState{ma_sound_is_playing(voice.sound.get()) == MA_TRUE, voice.origin};
+    }
+    // 0x41ed10 never moved past a sound's first buffer: the other copies are new.
+    const auto picked = PickVoice(std::span<const VoiceState>(states.data(), count), origin, loop, sound.next);
+    if (!picked)
+    {
         return;
     }
-    if (ma_sound_is_playing(voice) == MA_TRUE)
-    {
-        return;
-    }
-    ma_sound_seek_to_pcm_frame(voice, 0);
-    ma_sound_start(voice);
+    Impl::PlayVoice(sound.voices[*picked], origin, loop);
+    sound.next = (*picked + 1) % count;
 }
 
 void MiniaudioAudio::StopSound(std::int32_t id, bool rewind)
 {
     const auto it = m_impl->sounds.find(id);
-    if (it == m_impl->sounds.end() || !it->second.sound)
+    if (it == m_impl->sounds.end())
     {
         return;
     }
-    Impl::Sound& sound = it->second;
-    ma_sound* voice = sound.sound.get();
-    if (rewind)
+    for (Impl::Voice& voice : it->second.voices)
     {
-        ma_sound_stop(voice);
-        ma_sound_seek_to_pcm_frame(voice, 0);
-        sound.paused = false;
-    }
-    else if (ma_sound_is_playing(voice) == MA_TRUE)
-    {
-        ma_sound_stop(voice);
-        sound.paused = true;
+        Impl::StopVoice(voice, rewind);
     }
 }
 
@@ -376,9 +443,9 @@ void MiniaudioAudio::SetEffectsVolume(std::uint8_t level)
     for (auto& [id, sound] : m_impl->sounds)
     {
         (void)id;
-        if (sound.sound)
+        for (Impl::Voice& voice : sound.voices)
         {
-            ma_sound_set_volume(sound.sound.get(), gain);
+            ma_sound_set_volume(voice.sound.get(), gain);
         }
     }
 }
@@ -402,7 +469,7 @@ void MiniaudioAudio::RegisterSound(std::int32_t id, std::string_view path)
     // 0x41eac0 reserves the ID before opening the WAV. A failure keeps the ID with no sound.
     if (const auto [sound, inserted] = m_impl->sounds.try_emplace(id); inserted)
     {
-        m_impl->LoadSound(sound->second, definition->path);
+        m_impl->LoadSound(sound->second, definition->path, std::min<std::size_t>(definition->voices, MaxVoices));
     }
 }
 

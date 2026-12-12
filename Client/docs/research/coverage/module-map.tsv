@@ -86,6 +86,8 @@ engine/Audio/MusicPlayer.cpp	33	engine/Audio	engine/Audio	high	the music player 
 engine/Audio/MusicPlayer.h	44	engine/Audio	engine/Audio	high	the music player (play, stop, end) over its stream; it knows paths, not MU's tracks (music plan)
 engine/Audio/Playback.h	28	engine/Audio	engine/Audio	high	engine or protocol layer, no game state
 engine/Audio/SoundId.h	11	engine/Audio	engine/Audio	high	the id of the sound catalog a sound request names, its own type (AR4.1)
+engine/Audio/VoicePicker.cpp	51	engine/Audio	engine/Audio	high	which copy of a sound a request starts (voices, same source); no audio types (audio plan, task 2)
+engine/Audio/VoicePicker.h	29	engine/Audio	engine/Audio	high	which copy of a sound a request starts (voices, same source); no audio types (audio plan, task 2)
 game/Music/MapMusic.cpp	76	game/Music	game/Music	high	MU's map music block (addr.) and the world sweep over the track table (music plan, Task 5)
 game/Music/MapMusic.h	17	game/Music	game/Music	high	MU's map music block (addr.) and the world sweep over the track table (music plan, Task 5)
 game/Music/Tracks.h	78	game/Music	game/Music	high	the 22 slots of MU's track table (addr.) and their paths (music plan, Task 5)
@@ -316,7 +318,7 @@ engine/Platform/Sdl/InputEvents.cpp	235	engine/Platform/Sdl	engine/Platform/Sdl	
 engine/Platform/Sdl/InputEvents.h	52	engine/Platform/Sdl	engine/Platform/Sdl	high	engine or protocol layer, no game state
 engine/Platform/Sdl/LocalTime.cpp	24	engine/Platform/Sdl	engine/Platform/Sdl	high	engine or protocol layer, no game state
 engine/Platform/Sdl/LocalTime.h	16	engine/Platform/Sdl	engine/Platform/Sdl	high	engine or protocol layer, no game state
-engine/Audio/Miniaudio/MiniaudioAudio.cpp	438	engine/Audio/Miniaudio	engine/Audio/Miniaudio	high	engine or protocol layer, no game state
+engine/Audio/Miniaudio/MiniaudioAudio.cpp	506	engine/Audio/Miniaudio	engine/Audio/Miniaudio	high	engine or protocol layer, no game state
 engine/Audio/Miniaudio/MiniaudioAudio.h	53	engine/Audio/Miniaudio	engine/Audio/Miniaudio	high	engine or protocol layer, no game state
 engine/Audio/Miniaudio/MiniaudioImplementation.cpp	14	engine/Audio/Miniaudio	engine/Audio/Miniaudio	high	engine or protocol layer, no game state
 engine/Platform/Sdl/SdlClock.cpp	31	engine/Platform/Sdl	engine/Platform/Sdl	high	engine or protocol layer, no game state
