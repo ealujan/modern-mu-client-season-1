@@ -8,8 +8,10 @@
 #include "Data/Textures/Texture.h"
 #include "Data/Textures/TextureSet.h"
 #include "Render/ITextureStore.h"
+#include "Render/Text/TextBox.h"
 #include "Render/TextureSlot.h"
 
+#include <charconv>
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
@@ -17,6 +19,7 @@
 #include <span>
 #include <string>
 #include <string_view>
+#include <system_error>
 #include <utility>
 #include <vector>
 
@@ -29,6 +32,7 @@ using Data::Textures::Sampling;
 using Data::Textures::Wrap;
 
 constexpr std::string_view DataPrefix = "Data/";
+constexpr std::string_view SlotPrefix = "slot:";
 constexpr std::uint32_t MaxChannel = 255;
 // The original's interface art, texel for texel (its table loads it with GL_NEAREST); repeating, so a decorator's
 // `repeat` tiles it.
@@ -39,6 +43,38 @@ constexpr Sampling GeneratedSampling{Filter::Linear, Wrap::Clamp};
 std::uint8_t Premultiplied(std::uint8_t channel, std::uint8_t alpha)
 {
     return static_cast<std::uint8_t>((std::uint32_t{channel} * alpha + MaxChannel / 2) / MaxChannel);
+}
+
+Render::TextureSlot SlotAt(std::size_t index)
+{
+    return Render::TextureSlot{static_cast<std::uint16_t>(Render::FirstGuiImageTextureSlot.value + index)};
+}
+
+// "slot:<n>"'s n, if it is a GUI text slot.
+std::optional<Render::TextureSlot> TextSlotOf(std::string_view source)
+{
+    const std::string_view number = source.substr(SlotPrefix.size());
+    std::uint16_t slot = 0;
+    const auto [end, error] = std::from_chars(number.data(), number.data() + number.size(), slot);
+    const bool whole = error == std::errc{} && end == number.data() + number.size();
+    if (!whole || slot < Render::FirstGuiTextTextureSlot.value ||
+        slot >= Render::FirstGuiTextTextureSlot.value + Render::GuiTextTextureSlotCount)
+    {
+        return std::nullopt;
+    }
+    return Render::TextureSlot{slot};
+}
+} // namespace
+
+bool IsDataSource(std::string_view source)
+{
+    return source.size() > DataPrefix.size() &&
+           Core::EqualsIgnoringAsciiCase(source.substr(0, DataPrefix.size()), DataPrefix);
+}
+
+std::string SlotSource(Render::TextureSlot slot)
+{
+    return std::string(SlotPrefix) + std::to_string(slot.value);
 }
 
 void Premultiply(Data::Textures::Texture& texture)
@@ -52,18 +88,6 @@ void Premultiply(Data::Textures::Texture& texture)
             texture.pixels[pixel + channel] = Premultiplied(texture.pixels[pixel + channel], alpha);
         }
     }
-}
-
-Render::TextureSlot SlotAt(std::size_t index)
-{
-    return Render::TextureSlot{static_cast<std::uint16_t>(Render::FirstGuiImageTextureSlot.value + index)};
-}
-} // namespace
-
-bool IsDataSource(std::string_view source)
-{
-    return source.size() > DataPrefix.size() &&
-           Core::EqualsIgnoringAsciiCase(source.substr(0, DataPrefix.size()), DataPrefix);
 }
 
 GuiTextures::GuiTextures(Render::ITextureStore& store, std::filesystem::path dataRoot, Core::Log& log)
@@ -84,6 +108,10 @@ GuiTextures::~GuiTextures()
 
 std::optional<GuiTexture> GuiTextures::Load(std::string_view source)
 {
+    if (source.starts_with(SlotPrefix))
+    {
+        return TextSlot(source);
+    }
     if (!IsDataSource(source))
     {
         m_log.Error("GUI texture {}: only the Data folder's art is read", source);
@@ -130,6 +158,17 @@ void GuiTextures::Release(Render::TextureSlot slot)
     }
     m_used[index] = false;
     m_store.Release(slot);
+}
+
+std::optional<GuiTexture> GuiTextures::TextSlot(std::string_view source)
+{
+    const std::optional<Render::TextureSlot> slot = TextSlotOf(source);
+    if (!slot.has_value())
+    {
+        m_log.Error("GUI texture {}: not one of the {} GUI text slots", source, Render::GuiTextTextureSlotCount);
+        return std::nullopt;
+    }
+    return GuiTexture{.slot = *slot, .size = {Render::Text::TextBoxWidth, Render::Text::TextBoxHeight}};
 }
 
 std::optional<GuiTexture> GuiTextures::Upload(Data::Textures::LoadedTexture texture, std::string_view what)

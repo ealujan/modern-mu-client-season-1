@@ -1,0 +1,158 @@
+#include "Gui/Season1/Season1Attributes.h"
+
+#include "Gui/GuiContext.h"
+#include "Gui/Season1/Season1Services.h"
+#include "Render/CanvasTransform.h"
+#include "Render/ScreenLayout.h"
+#include "Render/SpriteVertex.h"
+
+#include <RmlUi/Config/Config.h>
+#include <RmlUi/Core/Element.h>
+#include <RmlUi/Core/ElementDocument.h> // IWYU pragma: keep, the document is an Element
+#include <RmlUi/Core/ID.h>
+#include <RmlUi/Core/Log.h>
+#include <RmlUi/Core/Property.h>
+#include <RmlUi/Core/Unit.h>
+
+#include <array>
+#include <charconv>
+#include <cstddef>
+#include <format>
+#include <optional>
+#include <string>
+#include <string_view>
+#include <system_error>
+#include <utility>
+#include <vector>
+
+namespace Client::Gui
+{
+namespace
+{
+constexpr std::string_view GrownSuffix = " grown";
+constexpr std::array<std::pair<std::string_view, Render::Canvas>, 10> CanvasNames{{
+    {"stretch", Render::Canvas::Stretch},
+    {"left", Render::Canvas::Left},
+    {"center", Render::Canvas::Center},
+    {"right", Render::Canvas::Right},
+    {"projected", Render::Canvas::Projected},
+    {"scene", Render::Canvas::Scene},
+    {"hud", Render::Canvas::Hud},
+    {"hud-top", Render::Canvas::HudTop},
+    {"left-top", Render::Canvas::LeftTop},
+    {"right-top", Render::Canvas::RightTop},
+}};
+
+float DpOf(Rml::Element& element, Rml::PropertyId id)
+{
+    const Rml::Property* property = element.GetProperty(id);
+    if (property == nullptr || property->unit != Rml::Unit::DP)
+    {
+        return 0.0f;
+    }
+    return property->Get<float>();
+}
+
+std::optional<Render::Canvas> CanvasNamed(std::string_view name)
+{
+    for (const auto& [named, canvas] : CanvasNames)
+    {
+        if (named == name)
+        {
+            return canvas;
+        }
+    }
+    return std::nullopt;
+}
+} // namespace
+
+float Reference(Rml::Element& element, Rml::PropertyId id, bool withAncestors)
+{
+    float total = DpOf(element, id);
+    if (!withAncestors)
+    {
+        return total;
+    }
+    for (Rml::Element* parent = element.GetParentNode(); parent != nullptr && parent != element.GetOwnerDocument();
+         parent = parent->GetParentNode())
+    {
+        total += DpOf(*parent, id);
+    }
+    return total;
+}
+
+Render::CanvasTransform CanvasOf(const Rml::Element& element, const GuiContext& context)
+{
+    const Rml::String attribute = element.GetAttribute<Rml::String>("canvas", "");
+    if (attribute.empty())
+    {
+        return context.Canvas();
+    }
+    const std::string_view text(attribute);
+    const bool grown = text.ends_with(GrownSuffix);
+    const std::optional<Render::Canvas> canvas =
+        CanvasNamed(grown ? text.substr(0, text.size() - GrownSuffix.size()) : text);
+    if (!canvas.has_value())
+    {
+        context.Season1().WarnOnce(
+            std::format("{} canvas=\"{}\" is not a canvas, drawn on its window's", element.GetTagName(), attribute));
+        return context.Canvas();
+    }
+    const Render::ScreenLayout layout = Render::ScreenLayout::For(context.Canvas().screen);
+    return grown ? layout.Grown(*canvas) : layout.Transform(*canvas);
+}
+
+std::vector<float> NumbersOf(std::string_view text)
+{
+    std::vector<float> numbers;
+    const char* at = text.data();
+    const char* const end = text.data() + text.size();
+    while (at != end)
+    {
+        if (*at == ' ')
+        {
+            ++at;
+            continue;
+        }
+        float number = 0.0f;
+        const auto [next, error] = std::from_chars(at, end, number);
+        if (error != std::errc{})
+        {
+            break;
+        }
+        numbers.push_back(number);
+        at = next;
+    }
+    return numbers;
+}
+
+void WarnAboutAttribute(const Rml::Element& element, std::string_view name, std::string_view value,
+                        std::string_view expected)
+{
+    const std::string warning = std::format("{} {}=\"{}\": {}", element.GetTagName(), name, value, expected);
+    Rml::Log::Message(Rml::Log::LT_WARNING, "%s", warning.c_str());
+}
+
+Render::Color ColorOf(std::string_view text)
+{
+    constexpr std::size_t Channels = 4;
+    const std::vector<float> numbers = NumbersOf(text);
+    Render::Color color{};
+    std::array<float*, Channels> channels{&color.red, &color.green, &color.blue, &color.alpha};
+    for (std::size_t channel = 0; channel < Channels && channel < numbers.size(); ++channel)
+    {
+        *channels[channel] = numbers[channel];
+    }
+    return color;
+}
+
+void WarnIfNotAlpha(const Rml::Element& element, Season1Services& season1)
+{
+    const Rml::String mode = element.GetAttribute<Rml::String>("mode", "alpha");
+    if (mode != "alpha")
+    {
+        season1.WarnOnce(
+            std::format("{} mode=\"{}\" is not supported yet, drawn as alpha", element.GetTagName(), mode));
+    }
+}
+} // namespace Client::Gui
