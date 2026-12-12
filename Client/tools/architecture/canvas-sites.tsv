@@ -18,10 +18,10 @@ game/ChaosMix/JewelBundleList.cpp	Quad	caller	0x621b60	a helper: it draws on the
 game/Chat/ChatBubbleDraw.cpp	DrawTheBubbleRows	projected	0x5567ff	over the heads, placed by the projection
 game/Chat/ChatBubbleDraw.cpp	DrawTheShopHeader	projected	0x5563a4	over the heads, placed by the projection
 game/Chat/ChatLogDraw.cpp	Button	caller	0x45d230	a helper: it draws on the canvas its caller set
-game/Chat/ChatLogDraw.cpp	DrawTheFilterTitle	left	0x479080	the chat log, from the left edge
-game/Chat/ChatLogDraw.cpp	DrawTheRow	left	0x45cbb0	the chat log, from the left edge
-game/Chat/ChatLogDraw.cpp	DrawTheSides	left	0x479080	the chat log, from the left edge
-game/Chat/ChatLogDraw.cpp	DrawTheThumb	left	0x479080	the chat log, from the left edge
+game/Chat/ChatLogDraw.cpp	DrawTheFilterTitle	left	0x479080	the chat log, from the left edge (on left-top outside its window)
+game/Chat/ChatLogDraw.cpp	DrawTheRow	left	0x45cbb0	the chat log, from the left edge (on left-top outside its window)
+game/Chat/ChatLogDraw.cpp	DrawTheSides	left	0x479080	the chat log, from the left edge (on left-top outside its window)
+game/Chat/ChatLogDraw.cpp	DrawTheThumb	left	0x479080	the chat log, from the left edge (on left-top outside its window)
 game/Chat/ChatLogDraw.cpp	Quad	caller	0x621b60	a helper: it draws on the canvas its caller set
 game/Events/Crywolf/CrywolfInterfaceDrawing.cpp	DrawTheAltars	hud	0x437113	the Crywolf interface, centered on the world
 game/Events/Crywolf/CrywolfInterfaceDrawing.cpp	DrawTheBoss	hud	0x437369	the Crywolf interface, centered on the world
@@ -124,7 +124,7 @@ game/Ui/LetterWindowsDraw.cpp	DrawTheListSeparator	hud	0x491ba0	the letter and c
 game/Ui/LetterWindowsDraw.cpp	DrawTheReadWindow	hud	0x492500	the letter and chat windows, old windows on the Hud canvas
 game/Ui/LetterWindowsDraw.cpp	DrawTheWriteWindow	hud	0x6c8e5c	the letter and chat windows, old windows on the Hud canvas
 game/Ui/MenuBar.cpp	MenuBar::Draw	center	0x641000	a login or selection window, on the center canvas the scene sets
-game/Ui/MessageArea.cpp	DrawTheMessageArea	left	0x6c8eb4	the message area, from the left edge
+game/Ui/MessageArea.cpp	DrawTheMessageArea	left-top	0x6c8eb4	the message area, from the left edge on the screen's top edge
 game/Ui/MessageArea.cpp	DrawTheNotices	caller	0x554810	the server's notices, centered: Chat/GameMessages.cpp sets Hud in the game and Center in the front end
 game/Ui/NoticeWindow.cpp	DrawOneText	caller	0x642f44	a helper: it draws on the canvas its caller set
 game/Ui/NoticeWindow.cpp	DrawTwoTexts	caller	0x6429b0	a helper: it draws on the canvas its caller set

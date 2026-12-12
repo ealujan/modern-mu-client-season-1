@@ -111,10 +111,11 @@ frustum. bernatvadell/muonline draws its UI on a virtual 1,280 × 720 screen.
     1080p sizes on the bottom. One letter scale, as MuMain: on Hud the letters are 12.5 % larger next to the boxes than
     at 2.25×, the proportion the original itself has at 800 × 600. What the original pins to the screen's top edge over
     the world stays there, as MuMain draws it from the window's top: the hovered monster's name, the duel and the war or
-    Battle Soccer scores on **HudTop**, the status icons on **LeftTop**, and the arrows' column (the count, the helper,
-    the durability warnings) and the raven's label on **RightTop**, each its canvas with the top row on the screen's top
-    row once that canvas lies on the bottom. What lies in the middle (the map's banner, Crywolf's boards, the castle
-    switches' holders) moves with its canvas, as the center windows do.
+    Battle Soccer scores on **HudTop**, the status icons, the old message area and the chat log outside its window on
+    **LeftTop**, and the arrows' column (the count, the helper, the durability warnings) and the raven's label on
+    **RightTop**, each its canvas with the top row on the screen's top row once that canvas lies on the bottom. What
+    lies in the middle (the map's banner, Crywolf's boards, the castle switches' holders) moves with its canvas, as the
+    center windows do.
 
 ## Consequences
 

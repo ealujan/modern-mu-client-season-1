@@ -1819,8 +1819,9 @@ Core::Expected<void, std::string> DrawTheDuelSlidesClockAndLog(Frame& frame)
     // 16. 0x413ca0.
     canvas.reset();
     CastleSiege::DrawTheBattleClock(context, states.castle);
-    // 17. [[0x576350c]] + 0x14: the chat log (0x479080), on the left edge.
-    canvas.emplace(context, Canvas::Left);
+    // 17. [[0x576350c]] + 0x14: the chat log (0x479080), on the left edge: above the bar in its window, on the
+    // screen's top edge outside it (ADR 0031 decision 10).
+    canvas.emplace(context, world.GameUi().chatModes.placement == 1 ? Canvas::Left : Canvas::LeftTop);
     Chat::DrawTheChatLog(states.chat.log, hud.chatFrame, world.GameUi().chatModes,
                          Chat::ChatLogDrawContext{.sprites = context.sprites,
                                                   .text = context.text,

@@ -449,7 +449,8 @@ template <Render::Canvas Where, StageResult (*Draw)(GameInterface&)> StageResult
 
 using Render::Canvas;
 
-// 0x637646..0x6376e6: the 2D pass, in this order (06 § El dibujo del juego), each stage on its canvas.
+// 0x637646..0x6376e6: the 2D pass, in this order (06 § El dibujo del juego), each stage on its canvas. The old
+// message area lies on the screen's top edge, from the left (ADR 0031 decision 10).
 constexpr std::array<FrameStage<GameInterface>, 14> InterfaceStages{{
     {"world texts", 0x63764b, &DrawnOn<Canvas::Projected, &DrawTheWorldTexts>},
     {"hover", 0x637650, &DrawnOn<Canvas::Projected, &DrawTheHover>},
@@ -459,7 +460,7 @@ constexpr std::array<FrameStage<GameInterface>, 14> InterfaceStages{{
     {"duel request", 0x637683, &DrawnOn<Canvas::Hud, &DrawTheDuelRequest>},
     {"dialogs", 0x637696, &DrawnOn<Canvas::Hud, &DrawTheDialogs>},
     {"tooltips", 0x63769b, &DrawnOn<Canvas::Right, &DrawTheTooltips>},
-    {"messages", 0x6376a0, &DrawnOn<Canvas::Left, &DrawTheMessages>},
+    {"messages", 0x6376a0, &DrawnOn<Canvas::LeftTop, &DrawTheMessages>},
     {"overlays", 0x6376bb, &DrawnOn<Canvas::Hud, &DrawTheOverlays>},
     {"set label", 0x6376c6, &DrawnOn<Canvas::Hud, &DrawTheSetLabel>},
     {"cursor", 0x6376d7, &DrawnOn<Canvas::Projected, &DrawTheCursor>},
