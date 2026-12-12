@@ -26,6 +26,10 @@ public:
     virtual void SetFpsLimit(int fps) = 0;
     // In percent (Render::RenderScale.h).
     virtual void SetSceneScale(int renderScale, int sharpness) = 0;
+    // The sound effects and the music, muted or heard again at once when the audio started with them: false when the
+    // change waits for the next start (they started off, or there is no audio, and they are asked on).
+    [[nodiscard]] virtual bool SetSounds(bool on) = 0;
+    [[nodiscard]] virtual bool SetMusic(bool on) = 0;
     // Writes `changes` to the config file and keeps `view`'s client settings for the next Fill. A file that cannot be
     // written is logged and the game goes on.
     virtual void Save(const OptionsView& view, std::span<const SettingChange> changes) = 0;

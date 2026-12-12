@@ -188,6 +188,16 @@ public:
     {
         ++calls;
     }
+    bool SetSounds(bool /*on*/) override
+    {
+        ++calls;
+        return true;
+    }
+    bool SetMusic(bool /*on*/) override
+    {
+        ++calls;
+        return true;
+    }
 
     int calls = 0;
 };

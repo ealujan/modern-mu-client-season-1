@@ -391,8 +391,10 @@ carpeta en su lugar, un archivo de más de 64 KiB o uno que no se puede leer son
 El panel de opciones (Esc → Opciones, en el login, la selección y el juego) guarda ahí lo que se
 cambió cuando se cierra, o cuando se deja la escena con el panel abierto. La sincronía vertical, el
 tope de FPS, la escala de render y la nitidez (con SDL GPU), el brillo, el volumen y los dragones de
-la barra se aplican en el momento; la resolución, el modo de pantalla, el tamaño de la interfaz, los
-sonidos y la música, al arrancar otra vez. Si no se puede escribir, lo dice el log y el juego sigue.
+la barra se aplican en el momento, y los efectos y la música se apagan y se vuelven a encender en el
+momento si el juego arrancó con ellos; la resolución, el modo de pantalla, el tamaño de la interfaz y
+los efectos o la música que arrancaron apagados (no se cargó nada para ellos), al arrancar otra vez.
+Si no se puede escribir, lo dice el log y el juego sigue.
 Todas las claves son opcionales:
 
 ```ini

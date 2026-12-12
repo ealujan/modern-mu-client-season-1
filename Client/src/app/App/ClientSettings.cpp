@@ -3,6 +3,7 @@
 #include "App/Config.h"
 #include "App/ConfigWriter.h"
 #include "App/GameLoop.h"
+#include "Audio/IAudioSwitches.h"
 #include "Core/Log.h"
 #include "Gui/OptionsPanel.h"
 #include "Platform/Resolution.h"
@@ -139,6 +140,23 @@ void ClientSettings::SetSceneScale(int renderScale, int sharpness)
     {
         m_live.sceneScale(renderScale, sharpness);
     }
+}
+
+void ClientSettings::DriveAudio(Audio::IAudioSwitches* audio)
+{
+    m_audio = audio;
+}
+
+bool ClientSettings::SetSounds(bool on)
+{
+    m_saved.sounds = on;
+    return m_audio != nullptr ? m_audio->SetEffectsOn(on) : !on;
+}
+
+bool ClientSettings::SetMusic(bool on)
+{
+    m_saved.music = on;
+    return m_audio != nullptr ? m_audio->SetMusicOn(on) : !on;
 }
 
 void ClientSettings::Save(const GameGui::OptionsView& view, std::span<const GameGui::SettingChange> changes)

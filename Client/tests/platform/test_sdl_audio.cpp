@@ -293,3 +293,154 @@ TEST(SdlAudioTest, IgnoresRegistrationsWhileEffectsAreOff)
 
     EXPECT_TRUE(catalog.Lookups().empty());
 }
+
+namespace
+{
+// The options panel's switches (spec 2026-12-12, § 7): effects and music that started on, muted and heard again on the
+// disk driver, with a catalog of one beep.
+class SdlAudioSwitches : public ::testing::Test
+{
+protected:
+    static constexpr const char* MusicWave = "Music/theme.wav";
+
+    void SetUp() override
+    {
+        WriteTestWave(m_root / "fake/beep.wav");
+        WriteTestWave(m_root / MusicWave);
+        ASSERT_TRUE(SDL_SetHint(SDL_HINT_AUDIO_DRIVER, "disk"));
+    }
+
+    void TearDown() override
+    {
+        std::filesystem::remove_all(m_root);
+    }
+
+    template <typename Play> [[nodiscard]] bool Heard(const char* filename, Play play)
+    {
+        const auto output = CaptureDiskOutput(m_root, filename, m_catalog, play);
+        EXPECT_GT(output.size(), 1024U);
+        return IsAudible(output);
+    }
+
+    HintRestorer m_restoreHints;
+    const RecordingCatalog m_catalog{{7, "fake/beep.wav", 1, false}};
+    const std::filesystem::path m_root = UniqueTemporaryRoot("muret-sdl-audio-switches-");
+};
+
+void PlayTheBeep(Client::Audio::Sdl::SdlAudio& audio)
+{
+    audio.PlaySound(7, std::nullopt, false);
+}
+} // namespace
+
+TEST_F(SdlAudioSwitches, EffectsTurnedOffAreSilent)
+{
+    EXPECT_FALSE(Heard("effects-off.raw",
+                       [](Client::Audio::Sdl::SdlAudio& audio)
+                       {
+                           audio.RegisterSound(7, "fake/beep.wav");
+                           static_cast<void>(audio.SetEffectsOn(false));
+                           PlayTheBeep(audio);
+                       }));
+}
+
+TEST_F(SdlAudioSwitches, EffectsTurnedOnAgainAreHeard)
+{
+    EXPECT_TRUE(Heard("effects-on-again.raw",
+                      [](Client::Audio::Sdl::SdlAudio& audio)
+                      {
+                          audio.RegisterSound(7, "fake/beep.wav");
+                          static_cast<void>(audio.SetEffectsOn(false));
+                          static_cast<void>(audio.SetEffectsOn(true));
+                          PlayTheBeep(audio);
+                      }));
+}
+
+TEST_F(SdlAudioSwitches, ASoundLoadedWhileTheEffectsAreOffIsSilent)
+{
+    EXPECT_FALSE(Heard("loaded-off.raw",
+                       [](Client::Audio::Sdl::SdlAudio& audio)
+                       {
+                           static_cast<void>(audio.SetEffectsOn(false));
+                           audio.RegisterSound(7, "fake/beep.wav");
+                           PlayTheBeep(audio);
+                       }));
+}
+
+TEST_F(SdlAudioSwitches, TheVolumeSetWhileTheEffectsAreOffKeepsThemSilent)
+{
+    EXPECT_FALSE(Heard("volume-off.raw",
+                       [](Client::Audio::Sdl::SdlAudio& audio)
+                       {
+                           audio.RegisterSound(7, "fake/beep.wav");
+                           static_cast<void>(audio.SetEffectsOn(false));
+                           audio.SetEffectsVolume(9);
+                           PlayTheBeep(audio);
+                       }));
+}
+
+TEST_F(SdlAudioSwitches, MusicTurnedOffIsSilent)
+{
+    EXPECT_FALSE(Heard("music-off.raw",
+                       [](Client::Audio::Sdl::SdlAudio& audio)
+                       {
+                           static_cast<void>(audio.SetMusicOn(false));
+                           audio.Play(MusicWave);
+                       }));
+}
+
+TEST_F(SdlAudioSwitches, MusicTurnedOnAgainIsHeard)
+{
+    EXPECT_TRUE(Heard("music-on-again.raw",
+                      [](Client::Audio::Sdl::SdlAudio& audio)
+                      {
+                          static_cast<void>(audio.SetMusicOn(false));
+                          static_cast<void>(audio.SetMusicOn(true));
+                          audio.Play(MusicWave);
+                      }));
+}
+
+TEST_F(SdlAudioSwitches, EffectsThatStartedOnChangeAtOnce)
+{
+    static_cast<void>(Heard("effects-at-once.raw",
+                            [](Client::Audio::Sdl::SdlAudio& audio) { EXPECT_TRUE(audio.SetEffectsOn(false)); }));
+}
+
+TEST_F(SdlAudioSwitches, MusicThatStartedOnChangesAtOnce)
+{
+    static_cast<void>(
+        Heard("music-at-once.raw", [](Client::Audio::Sdl::SdlAudio& audio) { EXPECT_TRUE(audio.SetMusicOn(false)); }));
+}
+
+// Without them no sound was loaded and no music track made: turned on, they wait for the next start.
+TEST(SdlAudioSwitchesOff, EffectsThatStartedOffWaitForTheNextStart)
+{
+    const RecordingCatalog catalog({7, "fake/beep.wav", 1, false});
+    const auto audio =
+        Client::Audio::Sdl::SdlAudio::Create(std::filesystem::temp_directory_path(), catalog, false, false);
+    ASSERT_TRUE(audio.HasValue());
+
+    EXPECT_FALSE(audio.Value()->SetEffectsOn(true));
+}
+
+TEST(SdlAudioSwitchesOff, MusicThatStartedOffWaitsForTheNextStart)
+{
+    const RecordingCatalog catalog({7, "fake/beep.wav", 1, false});
+    const auto audio =
+        Client::Audio::Sdl::SdlAudio::Create(std::filesystem::temp_directory_path(), catalog, false, false);
+    ASSERT_TRUE(audio.HasValue());
+
+    EXPECT_FALSE(audio.Value()->SetMusicOn(true));
+}
+
+// Off is what they already are.
+TEST(SdlAudioSwitchesOff, WhatStartedOffIsOffAtOnce)
+{
+    const RecordingCatalog catalog({7, "fake/beep.wav", 1, false});
+    const auto audio =
+        Client::Audio::Sdl::SdlAudio::Create(std::filesystem::temp_directory_path(), catalog, false, false);
+    ASSERT_TRUE(audio.HasValue());
+
+    EXPECT_TRUE(audio.Value()->SetEffectsOn(false));
+    EXPECT_TRUE(audio.Value()->SetMusicOn(false));
+}

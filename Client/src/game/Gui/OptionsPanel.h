@@ -21,7 +21,8 @@ class Log;
 // The options panel of the approved mockup, in place of the login's and the game's options windows: its view model as
 // a skin's document reads it and the actions the document may send. What the old windows changed goes through the
 // same functions (OptionsTarget); the rest of the settings are saved to the config, and those the game cannot change
-// while it runs (the resolution, the display mode, the interface size, the sounds and the music) wait for a restart.
+// while it runs (the resolution, the display mode, the interface size, and the sounds or the music turned on when they
+// started off) wait for a restart.
 namespace Client::GameGui
 {
 class OptionsTarget;

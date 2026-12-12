@@ -34,8 +34,9 @@ GAME_API void ApplyOption(Kernel::WorldState& world, Chat::ChatRuntime& chat, co
 // The panel's view with the game's options; the client's own are IClientSettings's.
 [[nodiscard]] GAME_API OptionsView GameOptionsView(const OptionsSettings& settings, Ui::BarDragons dragons);
 
-// The changes over the world and its chat, the volume to the sound card too; VSync, the FPS cap and the scene's scale
-// to the client's settings, if there are any. All of them outlive it.
+// The changes over the world and its chat, the volume to the sound card too; VSync, the FPS cap, the scene's scale, the
+// sounds and the music to the client's settings, if there are any (without them the sounds and the music wait for the
+// next start). All of them outlive it.
 class GAME_API WorldOptionsTarget final : public OptionsTarget
 {
 public:
@@ -46,6 +47,8 @@ public:
     void SetVSync(bool on) override;
     void SetFpsLimit(int fps) override;
     void SetSceneScale(int renderScale, int sharpness) override;
+    [[nodiscard]] bool SetSounds(bool on) override;
+    [[nodiscard]] bool SetMusic(bool on) override;
 
 private:
     Kernel::WorldState& m_world;
@@ -64,6 +67,8 @@ public:
     void SetVSync(bool on) override;
     void SetFpsLimit(int fps) override;
     void SetSceneScale(int renderScale, int sharpness) override;
+    [[nodiscard]] bool SetSounds(bool on) override;
+    [[nodiscard]] bool SetMusic(bool on) override;
 
 private:
     OptionsSettings& m_options;

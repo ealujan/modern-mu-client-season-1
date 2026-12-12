@@ -81,6 +81,7 @@ game/Assets/EffectTextures.h	12	game/Assets	game/Assets	high	the Data/Effect tex
 game/Assets/PlayerSkeleton.cpp	37	game/Assets	game/Assets	high	what 0x60dbe0 sets on Player.bmd's skeleton, out of the engine (item vocabulary)
 game/Assets/PlayerSkeleton.h	14	game/Assets	game/Assets	high	what 0x60dbe0 sets on Player.bmd's skeleton, out of the engine (item vocabulary)
 engine/Audio/ISoundCatalog.h	19	engine/Audio	engine/Audio	high	the sound lookup the platform audio asks for; the game's catalog implements it (AR1.1)
+engine/Audio/IAudioSwitches.h	16	engine/Audio	engine/Audio	high	the sound effects and the music muted and heard again while the game runs (options panel); the SDL audio implements it
 engine/Audio/IMusicStream.h	16	engine/Audio	engine/Audio	high	the music stream the player asks for (play, stop and progress, as wzAudio.dll); the SDL audio implements it (music plan)
 engine/Audio/MusicPlayer.cpp	33	engine/Audio	engine/Audio	high	the music player (play, stop, end) over its stream; it knows paths, not MU's tracks (music plan)
 engine/Audio/MusicPlayer.h	44	engine/Audio	engine/Audio	high	the music player (play, stop, end) over its stream; it knows paths, not MU's tracks (music plan)

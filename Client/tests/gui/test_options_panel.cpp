@@ -106,9 +106,21 @@ public:
     {
         calls.push_back(std::format("SetSceneScale({}, {})", renderScale, sharpness));
     }
+    bool SetSounds(bool on) override
+    {
+        calls.push_back(std::format("SetSounds({})", on));
+        return audioLive;
+    }
+    bool SetMusic(bool on) override
+    {
+        calls.push_back(std::format("SetMusic({})", on));
+        return audioLive;
+    }
 
     OptionsSettings settings;
     std::vector<std::string> calls;
+    // What SetSounds and SetMusic answer: false when the audio started without them.
+    bool audioLive = true;
 };
 
 // What the documents show: the variable bound to `field`.
@@ -648,8 +660,8 @@ std::vector<SettingRow> SettingRows()
         {"sharpness", 40, {{"Video", "Sharpness", "40"}}, {"SetSceneScale(100, 40)"}},
         {"itemGlow", 2, {{"Video", "ItemGlow", "2"}}, {"ApplyOption(GlowDetail, 2)"}},
         {"volume", 7, {{"Audio", "Volume", "7"}}, {"ApplyOption(Volume, 7)"}},
-        {"sounds", false, {{"Audio", "SoundOnOff", "0"}}, {}, true},
-        {"music", false, {{"Audio", "MusicOnOff", "0"}}, {}, true},
+        {"sounds", false, {{"Audio", "SoundOnOff", "0"}}, {"SetSounds(false)"}},
+        {"music", false, {{"Audio", "MusicOnOff", "0"}}, {"SetMusic(false)"}},
         {"noticeSound", true, {}, {"ApplyOption(NoticeSound, 1)"}},
         {"autoAttack", false, {}, {"ApplyOption(AutoAttack, 0)"}},
         {"helpBar", false, {}, {"ApplyOption(SlidesOn, 0)"}},
@@ -676,6 +688,23 @@ TEST_P(EverySetting, ReachesTheGameAtOnceUnlessItWaitsForARestart)
 TEST_P(EverySetting, AsksForARestartOnlyWhenTheGameCannotApplyIt)
 {
     EXPECT_EQ(Set(GetParam().field, GetParam().value).restartNeeded, GetParam().restartNeeded);
+}
+
+// Turned on when the audio cannot have them now (it started without them): saved, they wait for the next start.
+TEST_F(OptionsPanelTest, SoundsTheAudioStartedWithoutWaitForARestart)
+{
+    ASSERT_FALSE(Set("sounds", false).restartNeeded);
+    m_target.audioLive = false;
+
+    EXPECT_TRUE(Set("sounds", true).restartNeeded);
+}
+
+TEST_F(OptionsPanelTest, MusicTheAudioStartedWithoutWaitsForARestart)
+{
+    ASSERT_FALSE(Set("music", false).restartNeeded);
+    m_target.audioLive = false;
+
+    EXPECT_TRUE(Set("music", true).restartNeeded);
 }
 
 INSTANTIATE_TEST_SUITE_P(OptionsPanel, EverySetting, ::testing::ValuesIn(SettingRows()),

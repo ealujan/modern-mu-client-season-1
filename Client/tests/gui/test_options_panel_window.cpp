@@ -38,6 +38,15 @@ public:
     void SetVSync(bool /*on*/) override {}
     void SetFpsLimit(int /*fps*/) override {}
     void SetSceneScale(int /*renderScale*/, int /*sharpness*/) override {}
+    // No audio: they wait for the next start.
+    bool SetSounds(bool /*on*/) override
+    {
+        return false;
+    }
+    bool SetMusic(bool /*on*/) override
+    {
+        return false;
+    }
 };
 
 // Two sizes, the second one the config's; each save written down.
@@ -55,6 +64,14 @@ public:
     void SetVSync(bool /*on*/) override {}
     void SetFpsLimit(int /*fps*/) override {}
     void SetSceneScale(int /*renderScale*/, int /*sharpness*/) override {}
+    bool SetSounds(bool /*on*/) override
+    {
+        return false;
+    }
+    bool SetMusic(bool /*on*/) override
+    {
+        return false;
+    }
     void Save(const OptionsView& /*view*/, std::span<const SettingChange> changes) override
     {
         saves.emplace_back(changes.begin(), changes.end());

@@ -13,6 +13,11 @@
 #include <span>
 #include <vector>
 
+namespace Client::Audio
+{
+class IAudioSwitches;
+} // namespace Client::Audio
+
 namespace Client::Render
 {
 class IRenderBackend;
@@ -53,12 +58,17 @@ public:
     // Until called, and after a call with an empty LiveVideo, VSync, the FPS cap and the scene's scale wait in the
     // config for the next start.
     void Drive(LiveVideo live);
+    // The audio device the sounds and the music are muted on, which outlives it; nullptr (none, or no device) leaves
+    // them silent, and turned on they wait for the next start.
+    void DriveAudio(Audio::IAudioSwitches* audio);
 
     [[nodiscard]] std::vector<Platform::Resolution> Sizes() const override;
     void Fill(GameGui::OptionsView& view) const override;
     void SetVSync(bool on) override;
     void SetFpsLimit(int fps) override;
     void SetSceneScale(int renderScale, int sharpness) override;
+    [[nodiscard]] bool SetSounds(bool on) override;
+    [[nodiscard]] bool SetMusic(bool on) override;
     void Save(const GameGui::OptionsView& view, std::span<const GameGui::SettingChange> changes) override;
 
 private:
@@ -67,5 +77,6 @@ private:
     Core::Log& m_log;
     GameGui::OptionsView m_saved;
     LiveVideo m_live;
+    Audio::IAudioSwitches* m_audio = nullptr;
 };
 } // namespace Client::App

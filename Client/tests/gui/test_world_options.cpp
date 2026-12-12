@@ -64,9 +64,21 @@ public:
     {
         calls.push_back(std::format("SetSceneScale({}, {})", renderScale, sharpness));
     }
+    bool SetSounds(bool on) override
+    {
+        calls.push_back(std::format("SetSounds({})", on));
+        return audioLive;
+    }
+    bool SetMusic(bool on) override
+    {
+        calls.push_back(std::format("SetMusic({})", on));
+        return audioLive;
+    }
     void Save(const OptionsView& /*view*/, std::span<const SettingChange> /*changes*/) override {}
 
     std::vector<std::string> calls;
+    // What SetSounds and SetMusic answer.
+    bool audioLive = true;
 };
 
 // A WorldState on the stack overflows MSVC's Debug stack.
@@ -178,6 +190,40 @@ TEST_F(WorldOptionsTest, WithoutSettingsTheGamesVideoGoesNowhere)
     target.SetSceneScale(60, 20);
 }
 
+TEST_F(WorldOptionsTest, TheGamesSoundsAndMusicGoToTheClientsSettings)
+{
+    WorldOptionsTarget target(*m_world, m_chat, &m_settings);
+
+    static_cast<void>(target.SetSounds(false));
+    static_cast<void>(target.SetMusic(true));
+
+    EXPECT_EQ(m_settings.calls, (std::vector<std::string>{"SetSounds(false)", "SetMusic(true)"}));
+}
+
+TEST_F(WorldOptionsTest, TheGamesSoundsAreWhatTheSettingsAnswer)
+{
+    m_settings.audioLive = false;
+    WorldOptionsTarget target(*m_world, m_chat, &m_settings);
+
+    EXPECT_FALSE(target.SetSounds(true));
+}
+
+TEST_F(WorldOptionsTest, TheGamesMusicIsWhatTheSettingsAnswer)
+{
+    WorldOptionsTarget target(*m_world, m_chat, &m_settings);
+
+    EXPECT_TRUE(target.SetMusic(true));
+}
+
+// Without the client's settings nothing turns them on or off now.
+TEST_F(WorldOptionsTest, WithoutSettingsTheGamesSoundsAndMusicWaitForTheNextStart)
+{
+    WorldOptionsTarget target(*m_world, m_chat, nullptr);
+
+    EXPECT_FALSE(target.SetSounds(false));
+    EXPECT_FALSE(target.SetMusic(false));
+}
+
 // The selection keeps its options apart, without a world.
 class LocalOptionsTest : public ::testing::Test
 {
@@ -225,6 +271,39 @@ TEST_F(LocalOptionsTest, WithoutSettingsTheVideoGoesNowhere)
     target.SetVSync(true);
     target.SetFpsLimit(60);
     target.SetSceneScale(75, 40);
+}
+
+TEST_F(LocalOptionsTest, TheSoundsAndMusicGoToTheClientsSettings)
+{
+    LocalOptionsTarget target(m_options, m_dragons, &m_settings);
+
+    static_cast<void>(target.SetSounds(true));
+    static_cast<void>(target.SetMusic(false));
+
+    EXPECT_EQ(m_settings.calls, (std::vector<std::string>{"SetSounds(true)", "SetMusic(false)"}));
+}
+
+TEST_F(LocalOptionsTest, TheSoundsAreWhatTheSettingsAnswer)
+{
+    LocalOptionsTarget target(m_options, m_dragons, &m_settings);
+
+    EXPECT_TRUE(target.SetSounds(false));
+}
+
+TEST_F(LocalOptionsTest, TheMusicIsWhatTheSettingsAnswer)
+{
+    m_settings.audioLive = false;
+    LocalOptionsTarget target(m_options, m_dragons, &m_settings);
+
+    EXPECT_FALSE(target.SetMusic(true));
+}
+
+TEST_F(LocalOptionsTest, WithoutSettingsTheSoundsAndMusicWaitForTheNextStart)
+{
+    LocalOptionsTarget target(m_options, m_dragons, nullptr);
+
+    EXPECT_FALSE(target.SetSounds(false));
+    EXPECT_FALSE(target.SetMusic(false));
 }
 } // namespace
 } // namespace Client::GameGui

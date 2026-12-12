@@ -156,17 +156,19 @@ void VolumeChanged(const Change& change)
     Save(change, Audio, "Volume", change.view.volume);
 }
 
-// The audio device opens, or not, at the start with these two.
+// Muted or heard again at once; turned on when the audio started without them, they wait for the next start.
 void SoundsChanged(const Change& change)
 {
+    if (!change.target.SetSounds(change.view.sounds))
+        change.outcome.restartNeeded = true;
     Save(change, Audio, "SoundOnOff", Flag(change.view.sounds));
-    change.outcome.restartNeeded = true;
 }
 
 void MusicChanged(const Change& change)
 {
+    if (!change.target.SetMusic(change.view.music))
+        change.outcome.restartNeeded = true;
     Save(change, Audio, "MusicOnOff", Flag(change.view.music));
-    change.outcome.restartNeeded = true;
 }
 
 // The server keeps the next three (C1 F3 30): the scenes send them when the old dialog did, and the config has none.

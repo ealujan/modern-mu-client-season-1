@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Audio/IAudioSwitches.h"
 #include "Audio/IMusicStream.h"
 #include "Audio/ISoundCatalog.h"
 #include "Audio/Playback.h"
@@ -18,7 +19,7 @@
 
 namespace Client::Audio::Sdl
 {
-class AUDIO_API SdlAudio final : public Audio::IPlayback, public Audio::IMusicStream
+class AUDIO_API SdlAudio final : public Audio::IPlayback, public Audio::IMusicStream, public Audio::IAudioSwitches
 {
 public:
     // The catalog must outlive the playback: RegisterSound looks sounds up in it.
@@ -40,6 +41,10 @@ public:
     void Play(std::string_view relativePath) override;
     void Stop() override;
     [[nodiscard]] int ProgressPercent() const override;
+    // Off mutes them: the effects keep playing silent, and the music its track, so they are heard where they are when
+    // turned on again.
+    [[nodiscard]] bool SetEffectsOn(bool on) override;
+    [[nodiscard]] bool SetMusicOn(bool on) override;
 
 private:
     struct Impl;

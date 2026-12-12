@@ -3,6 +3,7 @@
 #include "App/Config.h"
 #include "App/ConfigWriter.h"
 #include "App/GameLoop.h"
+#include "Audio/IAudioSwitches.h"
 #include "Core/Expected.h"
 #include "Core/ILogSink.h"
 #include "Core/Log.h"
@@ -63,6 +64,14 @@ public:
     void SetVSync(bool /*on*/) override {}
     void SetFpsLimit(int /*fps*/) override {}
     void SetSceneScale(int /*renderScale*/, int /*sharpness*/) override {}
+    bool SetSounds(bool /*on*/) override
+    {
+        return false;
+    }
+    bool SetMusic(bool /*on*/) override
+    {
+        return false;
+    }
 };
 
 // A set(field, value) from a view where the field holds something else (StartView, changed by `from` where it holds the
@@ -365,6 +374,106 @@ TEST_F(ClientSettingsTest, TheNextFillHasTheSceneScaleSet)
 
     EXPECT_EQ(view.renderScale, 60);
     EXPECT_EQ(view.sharpness, 20);
+}
+
+// The audio device's switches: each call written down, each answered with `live`.
+class RecordingAudio final : public Audio::IAudioSwitches
+{
+public:
+    bool SetEffectsOn(bool on) override
+    {
+        effects.push_back(on);
+        return live;
+    }
+    bool SetMusicOn(bool on) override
+    {
+        music.push_back(on);
+        return live;
+    }
+
+    std::vector<bool> effects;
+    std::vector<bool> music;
+    bool live = true;
+};
+
+TEST_F(ClientSettingsTest, TheSoundsReachTheAudio)
+{
+    ClientSettings settings = Make(StartConfig());
+    RecordingAudio audio;
+    settings.DriveAudio(&audio);
+
+    static_cast<void>(settings.SetSounds(true));
+
+    EXPECT_EQ(audio.effects, std::vector{true});
+}
+
+TEST_F(ClientSettingsTest, TheSoundsAreWhatTheAudioAnswers)
+{
+    ClientSettings settings = Make(StartConfig());
+    RecordingAudio audio;
+    audio.live = false;
+    settings.DriveAudio(&audio);
+
+    EXPECT_FALSE(settings.SetSounds(true));
+}
+
+TEST_F(ClientSettingsTest, TheMusicReachesTheAudio)
+{
+    ClientSettings settings = Make(StartConfig());
+    RecordingAudio audio;
+    settings.DriveAudio(&audio);
+
+    static_cast<void>(settings.SetMusic(false));
+
+    EXPECT_EQ(audio.music, std::vector{false});
+}
+
+TEST_F(ClientSettingsTest, TheMusicIsWhatTheAudioAnswers)
+{
+    ClientSettings settings = Make(StartConfig());
+    RecordingAudio audio;
+    settings.DriveAudio(&audio);
+
+    EXPECT_TRUE(settings.SetMusic(true));
+}
+
+// No audio device (it did not open): nothing is heard, so off is at once and on waits for the next start.
+TEST_F(ClientSettingsTest, WithoutAudioSoundsTurnedOnWaitForTheNextStart)
+{
+    ClientSettings settings = Make(StartConfig());
+
+    EXPECT_FALSE(settings.SetSounds(true));
+}
+
+TEST_F(ClientSettingsTest, WithoutAudioMusicTurnedOnWaitsForTheNextStart)
+{
+    ClientSettings settings = Make(StartConfig());
+
+    EXPECT_FALSE(settings.SetMusic(true));
+}
+
+TEST_F(ClientSettingsTest, WithoutAudioWhatIsTurnedOffIsOffAtOnce)
+{
+    ClientSettings settings = Make(StartConfig());
+
+    EXPECT_TRUE(settings.SetSounds(false));
+    EXPECT_TRUE(settings.SetMusic(false));
+}
+
+// The panel opened again shows the switches as they were set.
+TEST_F(ClientSettingsTest, TheNextFillHasTheSoundsAndTheMusicSet)
+{
+    ClientSettings settings = Make(StartConfig());
+    static_cast<void>(settings.SetSounds(true));
+    static_cast<void>(settings.SetMusic(true));
+    GameGui::OptionsView view;
+    view.sounds = false;
+    view.music = false;
+
+    settings.Fill(view);
+
+    EXPECT_TRUE(view.sounds);
+    EXPECT_TRUE(view.music);
 }
 
 // Asks for a VSync and takes `granted`, with `note` when it is not what was asked; records the scene scale.

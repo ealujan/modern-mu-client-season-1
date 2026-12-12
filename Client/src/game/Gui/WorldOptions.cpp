@@ -80,6 +80,16 @@ void WorldOptionsTarget::SetSceneScale(int renderScale, int sharpness)
         m_settings->SetSceneScale(renderScale, sharpness);
 }
 
+bool WorldOptionsTarget::SetSounds(bool on)
+{
+    return m_settings != nullptr && m_settings->SetSounds(on);
+}
+
+bool WorldOptionsTarget::SetMusic(bool on)
+{
+    return m_settings != nullptr && m_settings->SetMusic(on);
+}
+
 LocalOptionsTarget::LocalOptionsTarget(OptionsSettings& options, Ui::BarDragons& dragons, IClientSettings* settings)
     : m_options(options), m_dragons(dragons), m_settings(settings)
 {
@@ -111,5 +121,15 @@ void LocalOptionsTarget::SetSceneScale(int renderScale, int sharpness)
 {
     if (m_settings != nullptr)
         m_settings->SetSceneScale(renderScale, sharpness);
+}
+
+bool LocalOptionsTarget::SetSounds(bool on)
+{
+    return m_settings != nullptr && m_settings->SetSounds(on);
+}
+
+bool LocalOptionsTarget::SetMusic(bool on)
+{
+    return m_settings != nullptr && m_settings->SetMusic(on);
 }
 } // namespace Client::GameGui

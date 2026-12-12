@@ -225,6 +225,7 @@ int RunScenes(const App::Startup& startup, const App::SceneStartup& scenes, Plat
     }
     App::ClientSettings settings(startup.config, App::ConfigPathOf(startup.folder, startup.commandLine),
                                  std::move(sizes), log);
+    settings.DriveAudio(audio.get());
     App::GameClient client(scenes.data,
                            App::GameClientDevices{.frame = frames.Value().frame,
                                                   .textures = backend.Textures(),
