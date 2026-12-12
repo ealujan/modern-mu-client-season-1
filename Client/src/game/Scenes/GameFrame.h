@@ -6,7 +6,6 @@
 #include "Camera/GameCamera.h"
 #include "Core/PixelSize.h"
 #include "Guild/GuildMarks.h"
-#include "Input/TextInputEvent.h"
 #include "Gui/OptionsPanelWindow.h"
 #include "Gui/OptionsTarget.h"
 #include "Joints/EffectSpawner.h"
@@ -35,7 +34,6 @@
 #include <memory>
 #include <optional>
 #include <string>
-#include <vector>
 
 namespace Client::Input
 {
