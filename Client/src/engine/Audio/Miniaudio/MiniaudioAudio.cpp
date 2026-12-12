@@ -64,6 +64,10 @@ constexpr int MixChannels = 2;
 constexpr int FallbackSampleRate = 48000;
 // Frames the audio thread mixes per pass while it fills what the device asks for.
 constexpr std::size_t FeedFrames = 1024;
+// The mixer works in blocks of this many frames (10 ms at 48 kHz), whatever a pass asks for. A node with several
+// outputs (the splitter of the environments) keeps one block for all of them: with blocks larger than its cache, each
+// output would read the sounds again and play them that many times faster.
+constexpr ma_uint32 MixBlockFrames = 480;
 constexpr int FrameBytes = MixChannels * static_cast<int>(sizeof(float));
 
 constexpr ma_uint32 EffectFlags = MA_SOUND_FLAG_DECODE | MA_SOUND_FLAG_NO_SPATIALIZATION;
@@ -292,6 +296,7 @@ struct MiniaudioAudio::Impl
         config.noDevice = MA_TRUE;
         config.channels = MixChannels;
         config.sampleRate = static_cast<ma_uint32>(sampleRate);
+        config.periodSizeInFrames = MixBlockFrames;
         if (const ma_result result = ma_engine_init(&config, &engine); result != MA_SUCCESS)
         {
             return Core::Unexpected(std::string("miniaudio no pudo iniciar el mezclador: ") +

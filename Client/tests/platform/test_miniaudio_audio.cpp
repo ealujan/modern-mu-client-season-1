@@ -881,6 +881,28 @@ TEST(MiniaudioAudioTest, TheTrackBeforeFadesOut)
     std::filesystem::remove_all(root);
 }
 
+// The world's sounds leave the splitter three ways from one read: a 100 ms sound still lasts 100 ms, not a third.
+TEST(MiniaudioAudioTest, AWorldSoundKeepsItsLength)
+{
+    HintRestorer restoreHints;
+    const RecordingCatalog catalog({7, "fake/beep.wav", 1, false});
+    const std::filesystem::path root = UniqueTemporaryRoot("muret-miniaudio-length-");
+    WriteTestWave(root / "fake/beep.wav");
+    ASSERT_TRUE(CaptureStereoFloats());
+
+    const auto samples = SamplesOf(CaptureDiskOutput(root, "length.raw", catalog,
+                                                     [](Client::Audio::Miniaudio::MiniaudioAudio& audio)
+                                                     {
+                                                         audio.RegisterSound(7, "fake/beep.wav");
+                                                         audio.PlaySound(7, std::nullopt, false);
+                                                     }));
+    const auto heard = std::count_if(samples.begin(), samples.end(), [](float sample) { return sample != 0.0f; });
+
+    // Room for the device's rate: SDL's disk driver may open it at 44.1 kHz.
+    EXPECT_GE(static_cast<std::size_t>(heard), 80 * SamplesPerMillisecond);
+    std::filesystem::remove_all(root);
+}
+
 TEST(MiniaudioAudioTest, UnderwaterDullsAHighTone)
 {
     HintRestorer restoreHints;
