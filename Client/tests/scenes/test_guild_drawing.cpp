@@ -26,6 +26,8 @@
 #include "Maps/MapId.h"
 #include "support/FakeTextureStore.h"
 #include "support/RecordingTextDrawer.h"
+#include "Render/CanvasScope.h"
+#include "Render/CanvasTransform.h"
 #include "support/SceneDataFiles.h"
 
 #include <gtest/gtest.h>
@@ -574,6 +576,24 @@ TEST_P(GuildDrawingTest, ThePanelTimerDrawsItsNativeProgressAndUpdatesElapsedSec
     ExpectQuadAt(*full, 0x668, 241, 132, 225, 12);
     EXPECT_EQ(PanelDialog().elapsedSeconds, 7u);
     EXPECT_EQ(m_random.State(), CrtRandom(Seed).State());
+}
+
+// ADR 0031 decision 10: at 1080p the scoreboard keeps its first mark on row 4 from the screen's top (GL's y from the
+// bottom), though the Hud it is centered on lies on the bottom.
+TEST_P(GuildDrawingTest, At1080pTheScoreStaysOnTheScreensTop)
+{
+    auto& soccer = m_world->GuildBattle().soccer;
+    soccer.active = true;
+    Fill(soccer.firstName, "Teros");
+    Fill(soccer.secondName, "Ausente");
+    m_sprites.Begin(Client::Core::PixelSize{1920, 1080});
+    {
+        const Client::Render::CanvasScope hud(m_sprites, Client::Render::Canvas::Hud);
+        ASSERT_TRUE(Score().HasValue());
+    }
+    const auto quads = QuadsOf(m_sprites);
+    ASSERT_FALSE(quads.empty());
+    EXPECT_FLOAT_EQ(quads[0].first.y, 1080.0f - 2.0f * 4.0f);
 }
 
 INSTANTIATE_TEST_SUITE_P(Maps, GuildDrawingTest, ::testing::Values(0, 2, 6));

@@ -2,6 +2,8 @@
 
 #include "Core/Expected.h"
 #include "Math/X87.h"
+#include "Render/CanvasScope.h"
+#include "Render/CanvasTransform.h"
 #include "Render/PackedColor.h"
 #include "Render/SpriteBatch.h"
 #include "Render/SpriteVertex.h"
@@ -147,6 +149,8 @@ void DrawTheDuelScore(Ui::GameHudContext& context, Ui::PanelRegistry& panels)
     if (duel.active == 0)
         return;
     Render::SpriteBatch& sprites = context.sprites;
+    // Centered on the world, on the screen's top edge: the Hud's top variant (ADR 0031 decision 10).
+    const Render::CanvasScope top(sprites, Render::Canvas::HudTop);
     // 0x5a6cd6..0x5a6ce8: the half with CDQ and SAR, toward 0.
     const auto middle = static_cast<float>(panels.WorldWidth() / 2);
     const float left = F32(static_cast<double>(middle) - ScoreHalfWidth);

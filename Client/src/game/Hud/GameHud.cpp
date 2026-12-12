@@ -1730,17 +1730,18 @@ Core::Expected<void, std::string> DrawTheStatusIndicators(Frame& frame)
         if (auto bars = DrawTheHealthBars(world.HealthBars(), context.projection, context.sprites); !bars.HasValue())
             return bars;
     }
-    // 6. 0x42a660, from the left edge.
-    const Ui::HudCanvasScope left(context, Canvas::Left);
+    // 6. 0x42a660, from the left edge, on the screen's top edge (ADR 0031 decision 10).
+    const Ui::HudCanvasScope left(context, Canvas::LeftTop);
     return DrawTheStatusIcons(frame);
 }
 
 Core::Expected<void, std::string> DrawTheHeroWarnings(Frame& frame)
 {
     Ui::GameHudContext& context = frame.context;
-    // 7..9. 0x5ab810, 0x5ab210 and 0x5aac20, on the world's right edge.
+    // 7..9. 0x5ab810, 0x5ab210 and 0x5aac20, on the world's right edge and the screen's top edge (ADR 0031 decision
+    // 10).
     {
-        const Ui::HudCanvasScope right(context, Canvas::Right);
+        const Ui::HudCanvasScope right(context, Canvas::RightTop);
         auto arrows = DrawTheArrows(frame);
         if (!arrows.HasValue())
             return Core::Unexpected(arrows.Error());
@@ -1818,8 +1819,9 @@ Core::Expected<void, std::string> DrawTheDuelSlidesClockAndLog(Frame& frame)
     // 16. 0x413ca0.
     canvas.reset();
     CastleSiege::DrawTheBattleClock(context, states.castle);
-    // 17. [[0x576350c]] + 0x14: the chat log (0x479080), on the left edge.
-    canvas.emplace(context, Canvas::Left);
+    // 17. [[0x576350c]] + 0x14: the chat log (0x479080), on the left edge: above the bar in its window, on the
+    // screen's top edge outside it (ADR 0031 decision 10).
+    canvas.emplace(context, world.GameUi().chatModes.placement == 1 ? Canvas::Left : Canvas::LeftTop);
     Chat::DrawTheChatLog(states.chat.log, hud.chatFrame, world.GameUi().chatModes,
                          Chat::ChatLogDrawContext{.sprites = context.sprites,
                                                   .text = context.text,

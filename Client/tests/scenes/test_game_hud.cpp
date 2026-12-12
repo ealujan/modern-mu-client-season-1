@@ -36,6 +36,7 @@
 #include "Kernel/WorldState.h"
 #include "CastleSiege/CastleBattleState.h"
 #include "Ui/ChatInput.h"
+#include "Ui/ChatLog.h"
 #include "Ui/GameText.h"
 #include "Ui/LetterModel.h"
 #include "Ui/OldWindows.h"
@@ -2048,4 +2049,71 @@ TEST_F(GameHudTest, ASwitchHolderTextWithoutItsZeroCuts)
     ASSERT_FALSE(drawn.HasValue());
     EXPECT_NE(drawn.Error().find("Q-C1403"), std::string::npos) << drawn.Error();
 }
+// ADR 0031 decision 10: at 75 % the sides lie on the bottom of a 1080p screen, but the status icons keep their row 1
+// from the screen's top (GL's y from the bottom), on the left edge.
+TEST_F(GameHudTest, At75PercentTheStatusIconsStayOnTheScreensTop)
+{
+    const Client::Tests::ScopedInterfaceScale scale(75);
+    Hero().flags78 = 0x10000;
+    sprites.Begin(Client::Core::PixelSize{1920, 1080});
+    {
+        const Client::Render::CanvasScope hud(sprites, Client::Render::Canvas::Hud);
+        ASSERT_TRUE(Hud().HasValue());
+    }
+    const std::vector<DrawnQuad> icons = QuadsOfSlots(sprites, {0x68e});
+    ASSERT_EQ(icons.size(), 1U);
+    EXPECT_FLOAT_EQ(icons[0].first.x, 1.6875f * 180.0f);
+    EXPECT_FLOAT_EQ(icons[0].first.y, 1080.0f - 1.6875f * 1.0f);
+}
+
+// The arrows' column too, on the right edge: the count at row 4.
+TEST_F(GameHudTest, At75PercentTheArrowsCountStaysOnTheScreensTop)
+{
+    const Client::Tests::ScopedInterfaceScale scale(75);
+    ItemState& arrows = world.OwnCharacter().equipment[0];
+    arrows.id = 0x80f;
+    arrows.durability = 100;
+    sprites.Begin(Client::Core::PixelSize{1920, 1080});
+    {
+        const Client::Render::CanvasScope hud(sprites, Client::Render::Canvas::Hud);
+        ASSERT_TRUE(Hud().HasValue());
+    }
+    const auto commands = sprites.Commands();
+    const auto marker = std::ranges::find_if(commands, [](const Client::Render::DrawCommand& command)
+                                             { return command.texture == Client::Tests::TextMarkerSlot; });
+    ASSERT_NE(marker, commands.end());
+    const SpriteVertex corner = sprites.Vertices()[marker->firstVertex];
+    EXPECT_FLOAT_EQ(corner.x, 840.0f + 1.6875f * (640 - 0x41));
+    EXPECT_FLOAT_EQ(corner.y, 1080.0f - 1.6875f * 4.0f);
+}
+
+// The chat log outside its window (placement 0, its corner at row 0x65) lies on the screen's top edge from the left
+// too; in its window it stays above the bar.
+TEST_F(GameHudTest, At75PercentTheChatLogOutsideItsWindowStaysOnTheScreensTop)
+{
+    const Client::Tests::ScopedInterfaceScale scale(75);
+    world.States().chat.log.entries.push_back(Client::Ui::ChatEntry{.name = "", .text = "hola", .type = 0});
+    world.GameUi().chatModes.placement = 0;
+    world.Hud().chatFrame.x = -10;
+    world.Hud().chatFrame.y = 0x65;
+    sprites.Begin(Client::Core::PixelSize{1920, 1080});
+    {
+        const Client::Render::CanvasScope hud(sprites, Client::Render::Canvas::Hud);
+        ASSERT_TRUE(Hud().HasValue());
+    }
+    const auto drawn = std::ranges::find_if(text.texts, [](const auto& row) { return row.text == "hola"; });
+    ASSERT_NE(drawn, text.texts.end());
+    const float top = 1080.0f - 1.6875f * static_cast<float>(drawn->y);
+    std::vector<float> markers;
+    const auto vertices = sprites.Vertices();
+    for (const Client::Render::DrawCommand& command : sprites.Commands())
+    {
+        if (command.texture != Client::Tests::TextMarkerSlot)
+            continue;
+        for (std::size_t quad = 0; quad < command.vertexCount / 6; ++quad)
+            markers.push_back(vertices[command.firstVertex + quad * 6].y);
+    }
+    EXPECT_TRUE(std::ranges::any_of(markers, [top](float y) { return std::abs(y - top) < 1e-3f; })) << top;
+}
+
 } // namespace

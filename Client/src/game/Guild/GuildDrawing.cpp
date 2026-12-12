@@ -2,6 +2,8 @@
 
 #include "Core/Expected.h"
 #include "Math/X87.h"
+#include "Render/CanvasScope.h"
+#include "Render/CanvasTransform.h"
 #include "Render/PackedColor.h"
 #include "Render/ReferenceScreen.h"
 #include "Render/SpriteBatch.h"
@@ -343,6 +345,8 @@ Core::Expected<void, std::string> DrawTheVerdict(Ui::GameHudContext& context,
 Core::Expected<void, std::string> DrawTheWarScore(Ui::GameHudContext& context, Ui::PanelRegistry& panels,
                                                   const GuildState& guild, const Kernel::BattleScores& scores)
 {
+    // Centered on the world, on the screen's top edge: the Hud's top variant (ADR 0031 decision 10).
+    const Render::CanvasScope top(context.sprites, Render::Canvas::HudTop);
     context.sprites.SetBlend(BlendMode::Opaque);
     context.hud.textColors.background = ScoreBackground;
     if (auto war = DrawTheGuildWarScore(context, panels, guild, scores); !war.HasValue())
