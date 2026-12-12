@@ -17,7 +17,7 @@ GpuFrameFailures::GpuFrameFailures(Core::IClock& clock, Core::Log& log) : m_cloc
 void GpuFrameFailures::Failed(std::string_view why)
 {
     const Core::Duration now = m_clock.Now();
-    if (!m_streakStart.has_value())
+    if (!m_streakStart.has_value() || now - m_lastFailure > StreakGap)
     {
         m_streakStart = now;
         m_firstWhy = why;

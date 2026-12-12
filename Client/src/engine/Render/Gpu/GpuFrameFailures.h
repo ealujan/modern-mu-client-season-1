@@ -18,6 +18,9 @@ namespace Client::Render::Gpu
 {
 // Failed frames in a row, with no drawn one between, for this long mean the device is lost.
 inline constexpr Core::Duration LostAfter = std::chrono::seconds{5};
+// A failure this long after the one before starts a new streak: the game draws no frames while its window is
+// minimized, and a lost device fails every frame it tries.
+inline constexpr Core::Duration StreakGap = std::chrono::seconds{1};
 // A reason already logged is logged again, with how many times it came, at most this often.
 inline constexpr Core::Duration RepeatInterval = std::chrono::seconds{10};
 // The reasons it remembers; a new one past them forgets the one logged longest ago.
@@ -31,6 +34,7 @@ public:
     GpuFrameFailures(Core::IClock& clock, Core::Log& log);
 
     // A frame that could not be drawn, and why: logged as an error the first time, then at most every RepeatInterval.
+    // It starts a streak, or goes on with one whose last failure was at most StreakGap before.
     void Failed(std::string_view why);
     // A frame that reached the window: the streak ends.
     void Drew();

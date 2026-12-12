@@ -133,6 +133,21 @@ TEST_F(GpuFrameFailuresTest, ADrawnFrameEndsTheStreak)
     EXPECT_EQ(m_failures.Lost(), std::nullopt);
 }
 
+// The game draws no frames while its window is minimized: a failure before and one after are not five seconds of
+// failures.
+TEST_F(GpuFrameFailuresTest, ATimeWithoutFramesStartsANewStreak)
+{
+    const milliseconds minimized = std::chrono::minutes{1};
+    m_failures.Failed("a");
+    m_clock.Advance(minimized);
+    m_failures.Failed("b");
+    EXPECT_EQ(m_failures.Lost(), std::nullopt);
+
+    FailUntil(minimized + seconds{5}, "c");
+
+    EXPECT_EQ(m_failures.Lost(), "SDL GPU dejó de dibujar hace 5 s: b. Probá con [Video] Renderer = opengl");
+}
+
 TEST_F(GpuFrameFailuresTest, SkippedFramesAreNotFailures)
 {
     const auto minute = std::chrono::duration_cast<milliseconds>(std::chrono::minutes{1});
