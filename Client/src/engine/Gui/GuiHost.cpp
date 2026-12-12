@@ -13,6 +13,7 @@
 #include "Gui/Season1/Season1Elements.h"
 #include "Gui/Season1/Season1Services.h"
 #include "Gui/SkinFiles.h"
+#include "Input/InputEvent.h"
 #include "Input/InputState.h"
 #include "Input/Key.h"
 #include "Render/CanvasTransform.h"
@@ -544,6 +545,18 @@ void GuiHost::Resize(Core::PixelSize screen)
     }
 }
 
+void GuiHost::Place(WindowId window, const Render::CanvasTransform& canvas)
+{
+    Window* open = m_state->Find(window);
+    if (open == nullptr)
+    {
+        return;
+    }
+    m_state->render.Enter(window);
+    m_state->Place(*open, canvas);
+    m_state->render.Leave();
+}
+
 void GuiHost::Update()
 {
     m_state->DirtyChangedFields();
@@ -660,6 +673,29 @@ bool GuiHost::Key(Input::Key key, bool down, const Input::InputState& input)
         }
     }
     return false;
+}
+
+bool GuiHost::Offer(const Input::InputEvent& event, const Input::InputState& input)
+{
+    using Kind = Input::InputEvent::Kind;
+    switch (event.kind)
+    {
+    case Kind::Motion:
+        static_cast<void>(MouseMove({event.x, event.y}));
+        return false;
+    case Kind::ButtonDown:
+    case Kind::ButtonDoubleClick:
+        return MouseButton(event.button, true);
+    case Kind::ButtonUp:
+        return MouseButton(event.button, false);
+    case Kind::Wheel:
+        return Wheel(event.wheel);
+    case Kind::KeyDown:
+    case Kind::KeyUp:
+        return Key(event.key, event.kind == Kind::KeyDown, input);
+    default:
+        return false;
+    }
 }
 
 std::vector<GuiWindowFiles> GuiHost::OpenFiles() const

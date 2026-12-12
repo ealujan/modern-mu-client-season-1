@@ -7,6 +7,7 @@
 #include "EngineApi.h"
 #include "Gui/GuiModel.h"
 #include "Gui/SkinFiles.h"
+#include "Input/InputEvent.h"
 #include "Input/InputState.h"
 #include "Input/Key.h"
 #include "Render/CanvasTransform.h"
@@ -85,6 +86,9 @@ public:
     void Close(WindowId window);
     // Lays every window out again on its canvas at the new size, so input before the next Render finds it there.
     void Resize(Core::PixelSize screen);
+    // Lays the window out on `canvas` now, as its next Render would, so input before that Render finds it there. An
+    // unknown window does nothing.
+    void Place(WindowId window, const Render::CanvasTransform& canvas);
     // Once a frame, before the windows are drawn: the models' changed fields, events, animations and layout.
     void Update();
     // Writes the window's commands into `list`, in screen pixels: lays it out again first if `canvas` changed. `list`
@@ -99,6 +103,10 @@ public:
     [[nodiscard]] bool Wheel(float delta);
     // Shift, Ctrl and Alt come from `input`; they also go with the mouse's next events.
     [[nodiscard]] bool Key(Input::Key key, bool down, const Input::InputState& input);
+    // An input event before the game gets it, through the four above: true when a window took it, and then the game
+    // must not see it. A motion is never taken (the game's cursor follows the mouse over the windows too); a double
+    // click is a press. Text, focus and messages are the game's.
+    [[nodiscard]] bool Offer(const Input::InputEvent& event, const Input::InputState& input);
 
     // For the skin tools. Each open window's files, the last drawn first.
     [[nodiscard]] std::vector<GuiWindowFiles> OpenFiles() const;
