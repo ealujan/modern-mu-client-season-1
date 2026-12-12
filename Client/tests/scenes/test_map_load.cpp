@@ -1,4 +1,7 @@
 #include "Session/MapLoad.h"
+#include "Assets/FaunaModels.h"
+#include "Audio/Environment.h"
+#include "Audio/Playback.h"
 #include "Kernel/HelperTable.h"
 
 #include "Core/Expected.h"
@@ -51,6 +54,7 @@
 #include <span>
 #include <string>
 #include <string_view>
+#include <vector>
 
 namespace
 {
@@ -185,6 +189,42 @@ TEST_F(MapLoadTest, TheGrassOffsetsAreTheFirstSixtyFiveThousandRandoms)
     EXPECT_FALSE(world.Map().objects.empty());
     EXPECT_EQ(world.Map().objects.size(), world.Map().objectRecords.size());
     EXPECT_TRUE(terrainState.current.attributes && terrainState.current.heights);
+}
+
+// ADR 0037: the load gives the playback the map's environment, before the map's sounds.
+class EnvironmentPlayback final : public Client::Audio::IPlayback
+{
+public:
+    void PlaySound(std::int32_t, std::optional<glm::vec3>, bool) override {}
+    void StopSound(std::int32_t, bool) override {}
+    void SetEffectsVolume(std::uint8_t) override {}
+    void SetListener(glm::vec3, glm::vec3) override {}
+    void SetEnvironment(Client::Audio::Environment environment) override
+    {
+        environments.push_back(environment);
+    }
+    std::vector<Client::Audio::Environment> environments;
+};
+
+TEST_F(MapLoadTest, TheLoadSetsTheMapsEnvironment)
+{
+    constexpr std::uint8_t Atlans = 7;
+    EnvironmentPlayback audio;
+    Client::Assets::FaunaModels fauna;
+    world.AudioPlayback() = &audio;
+    world.CurrentMap() = Client::Maps::MapId{Atlans};
+
+    const auto loaded = LoadMap(Atlans, MapLoadContext{.dataRoot = m_dataRoot,
+                                                       .world = world,
+                                                       .terrain = terrainState,
+                                                       .scene = SceneId::Game,
+                                                       .playerKey = PlayerKey,
+                                                       .random = random,
+                                                       .faunaModels = &fauna});
+    world.AudioPlayback() = nullptr;
+
+    ASSERT_TRUE(loaded.HasValue()) << loaded.Error();
+    EXPECT_EQ(audio.environments, std::vector<Client::Audio::Environment>{Client::Audio::Environment::Underwater});
 }
 
 // Q-C58: with the argument and the current world at 32, the load goes on as 9, in World10.

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Audio/Environment.h"
 #include "Audio/IMusicStream.h"
 #include "Audio/ISoundCatalog.h"
 #include "Audio/Playback.h"
@@ -41,6 +42,7 @@ public:
     void SetEffectsVolume(std::uint8_t level) override;
     void SetListener(glm::vec3 position, glm::vec3 forward) override;
     void SetVolumes(const Audio::Volumes& volumes) override;
+    void SetEnvironment(Audio::Environment environment) override;
     void RegisterSound(std::int32_t id, std::string_view path) override;
     void ReleaseWorldSounds() override;
     void Play(std::string_view relativePath, Audio::MusicRepeat repeat) override;
