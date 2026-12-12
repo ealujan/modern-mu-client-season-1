@@ -2,6 +2,7 @@
 
 #include "Core/Log.h"
 #include "Core/PixelSize.h"
+#include "Data/Textures/Texture.h"
 #include "Data/Textures/TextureSet.h"
 #include "EngineApi.h"
 #include "Render/ITextureStore.h"
@@ -12,11 +13,13 @@
 #include <filesystem>
 #include <optional>
 #include <span>
+#include <string>
 #include <string_view>
 #include <vector>
 
 // The GUI's textures in the GUI image slots (Render/TextureSlot.h): the art a document names in the game's Data folder
-// and the pages RmlUi generates for its fonts. Each takes the first free slot and gives it back when released.
+// and the pages RmlUi generates for its fonts. Each takes the first free slot and gives it back when released. A GUI
+// text slot, which season1's mu-text fills, is named "slot:<n>".
 namespace Client::Gui
 {
 struct GuiTexture
@@ -29,6 +32,12 @@ struct GuiTexture
 
 // A document's "Data/..." (any case) names a file of the game's Data folder, not one of the skin's.
 [[nodiscard]] bool IsDataSource(std::string_view source);
+
+// "slot:<n>", the source that names GUI text slot `slot` (GuiTextures::Load).
+[[nodiscard]] std::string SlotSource(Render::TextureSlot slot);
+
+// An RGBA texture's colors multiplied by its alpha, rounded: RmlUi's convention, which the GUI blends with.
+void Premultiply(Data::Textures::Texture& texture);
 
 class ENGINE_API GuiTextures
 {
@@ -44,6 +53,9 @@ public:
     // "Data/Interface/x.jpg" is the Data folder's Interface\x.OZJ and "x.tga" its OZT
     // (Data::Textures::TextureLoaderOf). An OZT's colors are multiplied by its alpha, as RmlUi blends. None, with the
     // reason in the log, if the source is not under Data/, cannot be read, or no slot is free.
+    //
+    // "slot:<n>" is GUI text slot n as mu-text's cache filled it: nothing is loaded, Release leaves it, and its size is
+    // the text box's (256 × 32). None, with the reason in the log, for a slot outside the GUI text slots.
     [[nodiscard]] std::optional<GuiTexture> Load(std::string_view source);
     // `size.width` × `size.height` premultiplied RGBA pixels, row by row from the top.
     [[nodiscard]] std::optional<GuiTexture> Generate(std::span<const std::uint8_t> rgba, Core::PixelSize size);
@@ -51,6 +63,7 @@ public:
     void Release(Render::TextureSlot slot);
 
 private:
+    [[nodiscard]] std::optional<GuiTexture> TextSlot(std::string_view source);
     [[nodiscard]] std::optional<GuiTexture> Upload(Data::Textures::LoadedTexture texture, std::string_view what);
     [[nodiscard]] std::optional<std::size_t> FreeIndex() const;
 

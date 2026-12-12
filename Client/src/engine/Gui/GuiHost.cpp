@@ -2,11 +2,14 @@
 
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
+#include "Gui/GuiContext.h"
 #include "Gui/GuiFileInterface.h"
 #include "Gui/GuiInput.h"
 #include "Gui/GuiRenderInterface.h"
 #include "Gui/GuiSystemInterface.h"
 #include "Gui/GuiTextures.h"
+#include "Gui/Season1/Season1Elements.h"
+#include "Gui/Season1/Season1Services.h"
 #include "Input/InputState.h"
 #include "Input/Key.h"
 #include "Render/CanvasTransform.h"
@@ -18,6 +21,7 @@
 #include <RmlUi/Core/Core.h>
 #include <RmlUi/Core/Element.h>
 #include <RmlUi/Core/ElementDocument.h>
+#include <RmlUi/Core/Factory.h>
 #include <RmlUi/Core/Input.h>
 #include <RmlUi/Core/Types.h>
 
@@ -45,7 +49,7 @@ bool s_hostAlive = false;
 struct Window
 {
     WindowId id{};
-    Rml::Context* context = nullptr;
+    GuiContext* context = nullptr;
     Render::CanvasTransform canvas;
     // Higher on top: the last frame's drawing order, or the opening order before a window is drawn.
     std::uint64_t order = 0;
@@ -91,7 +95,8 @@ struct GuiHost::State
 {
     State(GuiServices services, Core::PixelSize screenSize)
         : system(services.clock, services.log), files(services.skins),
-          textures(services.textures, std::move(services.dataRoot), services.log), render(textures), screen(screenSize)
+          textures(services.textures, std::move(services.dataRoot), services.log), render(textures),
+          season1(services.textures, std::move(services.fonts), services.log), contexts(season1), screen(screenSize)
     {
     }
 
@@ -106,6 +111,8 @@ struct GuiHost::State
     GuiFileInterface files;
     GuiTextures textures;
     GuiRenderInterface render;
+    Season1Services season1;
+    GuiContextInstancer contexts;
     Core::PixelSize screen;
     std::vector<Window> windows;
     std::uint32_t nextId = 1;
@@ -137,6 +144,7 @@ std::vector<Window*> GuiHost::State::InputOrder()
 void GuiHost::State::Place(Window& window, const Render::CanvasTransform& canvas)
 {
     window.canvas = canvas;
+    window.context->SetCanvas(canvas);
     window.context->SetDimensions(DimensionsOf(canvas));
     window.context->SetDensityIndependentPixelRatio(UnitOf(canvas));
     window.context->Update();
@@ -165,6 +173,9 @@ Core::Expected<std::unique_ptr<GuiHost>, std::string> GuiHost::Create(GuiService
         return Core::Unexpected(std::string("RmlUi did not initialise (the log says why)"));
     }
     s_hostAlive = true;
+    Rml::Factory::RegisterContextInstancer(&state->contexts);
+    RegisterSeason1Elements();
+    state->season1.Follow(screen);
     return std::unique_ptr<GuiHost>(new GuiHost(std::move(state)));
 }
 
@@ -183,11 +194,13 @@ Core::Expected<WindowId, std::string> GuiHost::OpenDocument(std::string_view pat
     const std::string name = std::format("window-{}", static_cast<std::uint32_t>(id));
     const Render::CanvasTransform canvas =
         Render::ScreenLayout::For(m_state->screen).Transform(Render::Canvas::Stretch);
-    Rml::Context* context = Rml::CreateContext(name, DimensionsOf(canvas));
+    // The host's instancer made it (GuiContextInstancer).
+    auto* context = static_cast<GuiContext*>(Rml::CreateContext(name, DimensionsOf(canvas)));
     if (context == nullptr)
     {
         return Core::Unexpected(std::format("{}: RmlUi did not create its context", path));
     }
+    context->SetCanvas(canvas);
     context->SetDensityIndependentPixelRatio(UnitOf(canvas));
     m_state->render.Enter(id);
     Rml::ElementDocument* document = context->LoadDocument(std::string(path));
@@ -223,6 +236,7 @@ void GuiHost::Close(WindowId window)
 void GuiHost::Resize(Core::PixelSize screen)
 {
     m_state->screen = screen;
+    m_state->season1.Follow(screen);
     for (Window& window : m_state->windows)
     {
         m_state->render.Enter(window.id);
