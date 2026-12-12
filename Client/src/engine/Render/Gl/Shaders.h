@@ -63,6 +63,50 @@ void main()
 }
 )";
 
+// The GUI's program (GlGuiRenderer): a GuiVertex's pixel position from the top left plus the command's translation,
+// mapped to clip space with the screen size; premultiplied vertex color (normalized bytes, r first) times the texel, or
+// alone without a texture. The same arithmetic as the SDL GPU's GUI shader, so that both draw the same pixels.
+inline constexpr unsigned GuiPositionLocation = 0;
+inline constexpr unsigned GuiColorLocation = 1;
+inline constexpr unsigned GuiUvLocation = 2;
+
+inline constexpr const char* GuiScreenUniform = "screen";
+inline constexpr const char* GuiTranslationUniform = "translation";
+inline constexpr const char* GuiTexturedUniform = "textured";
+
+inline constexpr std::string_view GuiVertexShader = R"(#version 330 core
+layout(location = 0) in vec2 position;
+layout(location = 1) in vec4 color;
+layout(location = 2) in vec2 uv;
+uniform vec2 screen;
+uniform vec2 translation;
+out vec2 fragmentUv;
+out vec4 fragmentColor;
+void main()
+{
+    vec2 pixel = position + translation;
+    fragmentUv = uv;
+    fragmentColor = color;
+    gl_Position = vec4(pixel.x / screen.x * 2.0 - 1.0, 1.0 - pixel.y / screen.y * 2.0, 0.0, 1.0);
+#ifdef MU_VULKAN_CLIP_SPACE
+    gl_Position.y = -gl_Position.y;
+    gl_Position.z = (gl_Position.z + gl_Position.w) * 0.5;
+#endif
+}
+)";
+
+inline constexpr std::string_view GuiFragmentShader = R"(#version 330 core
+in vec2 fragmentUv;
+in vec4 fragmentColor;
+uniform sampler2D image;
+uniform bool textured;
+out vec4 outputColor;
+void main()
+{
+    outputColor = textured ? texture(image, fragmentUv) * fragmentColor : fragmentColor;
+}
+)";
+
 // The 3D counterpart for a ModelVertex. The color is clamped to [0, 1] before the texture, as the fixed function clamps
 // the vertex glColor (the original's light exceeds 1: 1.34 in the selection, up to 3.45 with per-vertex light). With
 // `textureAdd`, GL_ADD (6ac/2, 0x5489eb): texel + color clamped to [0, 1], alpha texel · color. Then GL_LINEAR fog
