@@ -389,10 +389,11 @@ capturas fuera de Git.
 actual. Si no está, usa los valores por defecto; con `--config`, el archivo tiene que existir. Una
 carpeta en su lugar, un archivo de más de 64 KiB o uno que no se puede leer son errores.
 El panel de opciones (Esc → Opciones, en el login, la selección y el juego) guarda ahí lo que se
-cambia: la sincronía vertical, el tope de FPS, la escala de render y la nitidez
-(con SDL GPU), el brillo, el volumen y los dragones de la barra se aplican en el momento; la
-resolución, el modo de pantalla, el tamaño de la interfaz, los sonidos y la música, al arrancar
-otra vez. Si no se puede escribir, lo dice el log y el juego sigue. Todas las claves son opcionales:
+cambió cuando se cierra, o cuando se deja la escena con el panel abierto. La sincronía vertical, el
+tope de FPS, la escala de render y la nitidez (con SDL GPU), el brillo, el volumen y los dragones de
+la barra se aplican en el momento; la resolución, el modo de pantalla, el tamaño de la interfaz, los
+sonidos y la música, al arrancar otra vez. Si no se puede escribir, lo dice el log y el juego sigue.
+Todas las claves son opcionales:
 
 ```ini
 [Server]

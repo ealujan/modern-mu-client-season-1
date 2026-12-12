@@ -226,17 +226,23 @@ protected:
         return packets;
     }
 
-    // The client's settings over `file`, from a 640 × 480 config, with two more sizes to choose.
-    Client::App::ClientSettings SettingsSavedIn(const std::filesystem::path& file)
+    // The client's settings over `file`, from a 640 × 480 config, with two more sizes to choose. They outlive the
+    // scene, as Main's do, whose panel saves to them when it goes.
+    Client::App::ClientSettings* SettingsSavedIn(const std::filesystem::path& file)
     {
         Client::App::ClientConfig config;
         config.width = 640;
         config.height = 480;
-        return Client::App::ClientSettings(config, file,
-                                           {Client::Platform::Resolution{640, 480},
-                                            Client::Platform::Resolution{800, 600},
-                                            Client::Platform::Resolution{1024, 768}},
-                                           online.log);
+        return &clientSettings.emplace(config, file,
+                                       std::vector{Client::Platform::Resolution{640, 480},
+                                                   Client::Platform::Resolution{800, 600},
+                                                   Client::Platform::Resolution{1024, 768}},
+                                       online.log);
+    }
+
+    [[nodiscard]] std::ptrdiff_t RestartLines() const
+    {
+        return std::ranges::count(online.sink.lines, "[info] opciones: lo guardado se aplica al reiniciar el juego");
     }
 
     std::unique_ptr<Client::Tests::DataWorld> dataWorld = std::make_unique<Client::Tests::DataWorld>();
@@ -247,6 +253,7 @@ protected:
     std::unique_ptr<Client::Assets::GameModels> models = std::make_unique<Client::Assets::GameModels>();
     Client::Tests::LetterMeasure letters;
     Client::Tests::OptionsPanelHost gui{Screen};
+    std::optional<Client::App::ClientSettings> clientSettings;
     std::optional<Client::Scenes::GameScene> scene;
     Client::Input::InputState input;
     std::size_t sentBefore = 0;
@@ -326,8 +333,7 @@ TEST_F(GameWithThePanel, EscClosesThePanelAndNotTheMenu)
 TEST_F(GameWithThePanel, ASavedResolutionIsInTheConfigAfterClosing)
 {
     const std::filesystem::path file = data.Path() / "muret-client.ini";
-    Client::App::ClientSettings settings = SettingsSavedIn(file);
-    ASSERT_NO_FATAL_FAILURE(Enter(&settings));
+    ASSERT_NO_FATAL_FAILURE(Enter(SettingsSavedIn(file)));
     OpenThePanel();
     ASSERT_TRUE(gui.PanelOpen());
 
@@ -342,18 +348,37 @@ TEST_F(GameWithThePanel, ASavedResolutionIsInTheConfigAfterClosing)
     EXPECT_EQ(read.Value().height, 600);
 }
 
-// R30: a setting the game applies only when it starts again has no look of its own yet; the log says so.
-TEST_F(GameWithThePanel, ASettingThatWaitsForARestartIsLogged)
+// The game left (another character, a warp to the selection) with the panel open: what it changed is saved as it goes.
+TEST_F(GameWithThePanel, LeavingTheGameWithThePanelOpenSavesTheConfig)
 {
-    Client::App::ClientSettings settings = SettingsSavedIn(data.Path() / "muret-client.ini");
-    ASSERT_NO_FATAL_FAILURE(Enter(&settings));
+    const std::filesystem::path file = data.Path() / "muret-client.ini";
+    ASSERT_NO_FATAL_FAILURE(Enter(SettingsSavedIn(file)));
     OpenThePanel();
-
     Click(ResolutionField);
     Click(SecondResolution);
+    ASSERT_TRUE(gui.PanelOpen());
 
-    EXPECT_NE(std::ranges::find(online.sink.lines, "[info] opciones: lo guardado se aplica al reiniciar el juego"),
-              online.sink.lines.end());
+    scene.reset();
+
+    const auto read = Client::App::ParseConfig(FileText(file));
+    ASSERT_TRUE(read.HasValue()) << read.Error().message;
+    EXPECT_EQ(read.Value().width, 800);
+    EXPECT_EQ(read.Value().height, 600);
+}
+
+// R30: a setting the game applies only when it starts again has no look of its own yet; the log says so once, when the
+// panel closes.
+TEST_F(GameWithThePanel, ASettingThatWaitsForARestartIsLoggedWhenThePanelCloses)
+{
+    ASSERT_NO_FATAL_FAILURE(Enter(SettingsSavedIn(data.Path() / "muret-client.ini")));
+    OpenThePanel();
+    Click(ResolutionField);
+    Click(SecondResolution);
+    ASSERT_EQ(RestartLines(), 0);
+
+    Click(CerrarButton);
+
+    EXPECT_EQ(RestartLines(), 1);
 }
 
 // The login over a Data folder with its textures and empty tables, with the server list in: the bar, the Esc window

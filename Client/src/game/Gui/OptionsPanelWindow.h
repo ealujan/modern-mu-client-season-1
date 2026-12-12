@@ -19,7 +19,8 @@ class GuiHost;
 
 // The options panel as the scenes show it: its model, the panel and its window in the GUI host, on the Hud canvas, in
 // place of the old options windows. It does not hold the game: what its window does not take reaches the world and the
-// old windows. What it saves goes to the client's settings; a change that waits for a restart is only logged for now.
+// old windows. What it saves goes to the client's settings when it closes, its scene going away with it open too; a
+// change that waits for a restart is only logged for now, then.
 namespace Client::GameGui
 {
 class IClientSettings;
@@ -44,9 +45,10 @@ public:
     // What the open panel shows; nullptr while it is closed.
     [[nodiscard]] const OptionsView* View() const;
     // At the old dialog's step point: the panel's actions, what they save and its close. On a new screen size it is
-    // built again on it, on the same tab. Returns whether its close (close()) closed it in this step.
+    // closed and built again on it, on the same tab. Returns whether its close (close()) closed it in this step.
     bool Step(Core::PixelSize screen);
-    // The window goes before the model and the panel it reads.
+    // Saves what its steps changed, each key with its last value, then the window goes before the model and the panel
+    // it reads.
     void Close();
     // Its commands into `list`, on the Hud canvas of `screen`.
     void Render(Render::GuiDrawList& list, Core::PixelSize screen);
@@ -55,6 +57,7 @@ private:
     struct Shown;
 
     void Show(const OptionsView& start, Core::PixelSize screen);
+    void Save(const Shown& shown);
 
     Gui::GuiHost* m_host;
     IClientSettings* m_settings;
