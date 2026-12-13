@@ -277,10 +277,9 @@ public:
         ++calls;
         return true;
     }
-    bool SetInterfaceSize(int /*percent*/) override
+    void SetInterfaceSize(int /*percent*/) override
     {
         ++calls;
-        return true;
     }
 
     int calls = 0;

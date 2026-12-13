@@ -3,6 +3,7 @@
 #include "App/Config.h"
 #include "App/ConfigWriter.h"
 #include "App/GameLoop.h"
+#include "App/IScreen.h"
 #include "Audio/IAudioSwitches.h"
 #include "Core/Expected.h"
 #include "Core/ILogSink.h"
@@ -22,12 +23,15 @@
 #include "Render/Frame/SceneText.h"
 #include "Render/IRenderBackend.h"
 #include "Render/ITextureStore.h"
+#include "Render/InterfaceScale.h"
 #include "Ui/BarDragons.h"
 #include "support/BlackScreenReader.h"
 #include "support/FakeClock.h"
+#include "support/FakeScreen.h"
 #include "support/FakeTextureStore.h"
 #include "support/RecordingClient.h"
 #include "support/RecordingSink.h"
+#include "support/ScopedInterfaceScale.h"
 #include "support/TemporaryFolder.h"
 
 #include <glm/ext/vector_float3.hpp>
@@ -55,8 +59,12 @@ namespace
 {
 constexpr std::array<Platform::Resolution, 3> Sizes{{{1280, 720}, {1600, 900}, {1920, 1080}}};
 constexpr Core::PixelSize FullHd{1920, 1080};
+constexpr Platform::Resolution FullHdSize{1920, 1080};
+constexpr int Windowed = static_cast<int>(Platform::DisplayMode::Windowed);
+constexpr int Fullscreen = static_cast<int>(Platform::DisplayMode::Fullscreen);
 
-class NoTarget final : public GameGui::OptionsTarget
+// Takes every change now, the screen too, whose keys then wait for the player to keep it (OptionsOutcome::screen).
+class LiveTarget final : public GameGui::OptionsTarget
 {
 public:
     void ApplyOption(const GameGui::OptionsEvent& /*event*/) override {}
@@ -82,12 +90,9 @@ public:
     }
     bool SetScreen(Platform::Resolution /*size*/, int /*displayMode*/) override
     {
-        return false;
+        return true;
     }
-    bool SetInterfaceSize(int /*percent*/) override
-    {
-        return false;
-    }
+    void SetInterfaceSize(int /*percent*/) override {}
 };
 
 // A set(field, value), accepted, from a view where the field holds something else (StartView, changed by `from` where
@@ -165,6 +170,15 @@ std::string FileText(const std::filesystem::path& file)
     return {std::istreambuf_iterator<char>(stream), std::istreambuf_iterator<char>()};
 }
 
+// What an accept() saves once the player keeps the screen too.
+std::vector<GameGui::SettingChange> KeptSaves(const GameGui::OptionsOutcome& outcome)
+{
+    std::vector<GameGui::SettingChange> saved = outcome.saved;
+    if (outcome.screen.has_value())
+        saved.insert(saved.end(), outcome.screen->saved.begin(), outcome.screen->saved.end());
+    return saved;
+}
+
 class EverySavedSetting : public ::testing::TestWithParam<SavedSetting>
 {
 };
@@ -173,19 +187,19 @@ TEST_P(EverySavedSetting, ReadsBackAsThePanelMeantIt)
 {
     Tests::RecordingSink sink;
     Core::Log log(sink, Core::LogLevel::Debug);
-    NoTarget target;
+    LiveTarget target;
     Gui::GuiModel model{std::string(GameGui::OptionsModelName)};
     GameGui::OptionsView start = StartView();
     GetParam().from(start);
     GameGui::OptionsPanel panel(model, start, start, Sizes, FullHd, target, log);
     model.Queue({.name = "set", .arguments = {GetParam().field, GetParam().value}});
     model.Queue({.name = "accept", .arguments = {}});
-    const GameGui::OptionsOutcome outcome = panel.Step();
-    ASSERT_FALSE(outcome.saved.empty());
+    const std::vector<GameGui::SettingChange> saved = KeptSaves(panel.Step());
+    ASSERT_FALSE(saved.empty());
     const Tests::TemporaryFolder folder("client-settings");
     const std::filesystem::path file = folder.Path() / std::string(DefaultConfigFileName);
 
-    const auto written = WriteConfigChanges(file, ConfigChangesOf(outcome.saved));
+    const auto written = WriteConfigChanges(file, ConfigChangesOf(saved));
     ASSERT_TRUE(written.HasValue()) << written.Error();
     const auto config = ParseConfig(FileText(file));
 
@@ -237,6 +251,9 @@ protected:
 
     Tests::RecordingSink m_sink;
     Core::Log m_log{m_sink, Core::LogLevel::Debug};
+    // A 1920 x 1080 monitor whose window is at the config's 1600 x 900.
+    Tests::FakeScreen m_screen{DisplayOffer{.monitorModes = {Sizes.begin(), Sizes.end()}, .desktop = FullHdSize},
+                               {1600, 900}};
 };
 
 ClientConfig StartConfig()
@@ -564,19 +581,146 @@ TEST_F(ClientSettingsTest, WithoutAudioWhatIsTurnedOffIsOffAtOnce)
     EXPECT_TRUE(settings.SetMusic(false));
 }
 
-// The window and the interface size do not change while the game runs yet: the panel saves them for the next start.
-TEST_F(ClientSettingsTest, TheScreenWaitsForTheNextStart)
+// No window to change (DriveScreen was not called): the screen is refused.
+TEST_F(ClientSettingsTest, WithoutAWindowTheScreenIsRefused)
 {
     ClientSettings settings = Make(StartConfig());
 
-    EXPECT_FALSE(settings.SetScreen({1280, 720}, static_cast<int>(Platform::DisplayMode::Windowed)));
+    EXPECT_FALSE(settings.SetScreen({1280, 720}, Windowed));
 }
 
-TEST_F(ClientSettingsTest, TheInterfaceSizeWaitsForTheNextStart)
+// Planned with the start's rules (App::ChangeTheScreen) and handed to the window.
+TEST_F(ClientSettingsTest, TheScreenGoesToTheWindow)
 {
     ClientSettings settings = Make(StartConfig());
+    settings.DriveScreen(&m_screen);
 
-    EXPECT_FALSE(settings.SetInterfaceSize(100));
+    ASSERT_TRUE(settings.SetScreen({1280, 720}, Windowed));
+
+    ASSERT_EQ(m_screen.Changes().size(), 1U);
+    EXPECT_EQ(m_screen.Changes().front().size, (Platform::Resolution{1280, 720}));
+    EXPECT_EQ(m_screen.Changes().front().mode, Platform::DisplayMode::Windowed);
+}
+
+TEST_F(ClientSettingsTest, TheNextFillHasTheScreenTheWindowGot)
+{
+    ClientSettings settings = Make(StartConfig());
+    settings.DriveScreen(&m_screen);
+    static_cast<void>(settings.SetScreen({1280, 720}, Windowed));
+    GameGui::OptionsView view;
+
+    settings.Fill(view);
+
+    EXPECT_EQ(view.resolution, 0);
+    EXPECT_EQ(view.displayMode, Windowed);
+}
+
+// Fullscreen takes the display's closest mode, which may be larger than the size asked: the panel shows what it got.
+TEST_F(ClientSettingsTest, TheNextFillHasTheSizeOfTheModeTheWindowGot)
+{
+    ClientSettings settings = Make(StartConfig());
+    settings.DriveScreen(&m_screen);
+    m_screen.Picks({1920, 1080});
+    static_cast<void>(settings.SetScreen({1600, 900}, Fullscreen));
+    GameGui::OptionsView view;
+
+    settings.Fill(view);
+
+    EXPECT_EQ(view.resolution, 2);
+    EXPECT_EQ(view.displayMode, Fullscreen);
+}
+
+TEST_F(ClientSettingsTest, AModeTheWindowGotOutsideTheSizesIsAmongThem)
+{
+    ClientSettings settings = Make(StartConfig());
+    settings.DriveScreen(&m_screen);
+    m_screen.Picks({1680, 1050});
+    static_cast<void>(settings.SetScreen({1600, 900}, Fullscreen));
+    GameGui::OptionsView view;
+
+    settings.Fill(view);
+
+    const std::vector<Platform::Resolution> expected{{1280, 720}, {1600, 900}, {1680, 1050}, {1920, 1080}};
+    EXPECT_EQ(settings.Sizes(), expected);
+    EXPECT_EQ(view.resolution, 2);
+}
+
+// Review Focus 1: the window stays as it was, and so does what the panel shows.
+TEST_F(ClientSettingsTest, AScreenTheWindowRefusesIsRefused)
+{
+    ClientSettings settings = Make(StartConfig());
+    settings.DriveScreen(&m_screen);
+    m_screen.Refuse("the display has no mode for fullscreen");
+
+    EXPECT_FALSE(settings.SetScreen({1280, 720}, Fullscreen));
+}
+
+TEST_F(ClientSettingsTest, AScreenTheWindowRefusesLeavesTheFillAsItWas)
+{
+    ClientSettings settings = Make(StartConfig());
+    settings.DriveScreen(&m_screen);
+    m_screen.Refuse("the display has no mode for fullscreen");
+    static_cast<void>(settings.SetScreen({1280, 720}, Fullscreen));
+    GameGui::OptionsView view;
+
+    settings.Fill(view);
+
+    EXPECT_EQ(view.resolution, 1);
+    EXPECT_EQ(view.displayMode, static_cast<int>(Platform::DisplayMode::Borderless));
+}
+
+TEST_F(ClientSettingsTest, AScreenTheWindowRefusesIsLoggedWithWhy)
+{
+    ClientSettings settings = Make(StartConfig());
+    settings.DriveScreen(&m_screen);
+    m_screen.Refuse("the display has no mode for fullscreen");
+
+    static_cast<void>(settings.SetScreen({1280, 720}, Fullscreen));
+
+    ASSERT_EQ(m_sink.lines.size(), 1U);
+    EXPECT_EQ(m_sink.levels.front(), Core::LogLevel::Warning);
+    EXPECT_NE(m_sink.lines.front().find("the display has no mode for fullscreen"), std::string::npos)
+        << m_sink.lines.front();
+}
+
+// The panel's view keeps the screen before until the player keeps the new one: the screen is the window's.
+TEST_F(ClientSettingsTest, ASaveKeepsTheScreenTheWindowHas)
+{
+    ClientSettings settings = Make(StartConfig());
+    settings.DriveScreen(&m_screen);
+    static_cast<void>(settings.SetScreen({1280, 720}, Windowed));
+    GameGui::OptionsView saved;
+    saved.resolution = 2;
+    saved.displayMode = Fullscreen;
+    settings.Save(saved, {});
+    GameGui::OptionsView view;
+
+    settings.Fill(view);
+
+    EXPECT_EQ(view.resolution, 0);
+    EXPECT_EQ(view.displayMode, Windowed);
+}
+
+TEST_F(ClientSettingsTest, TheInterfaceSizeReachesTheEngine)
+{
+    const Tests::ScopedInterfaceScale scale(Render::DefaultInterfaceScalePercent);
+    ClientSettings settings = Make(StartConfig());
+
+    settings.SetInterfaceSize(150);
+
+    EXPECT_EQ(Render::InterfaceScalePercent(), 150);
+}
+
+TEST_F(ClientSettingsTest, TheNextFillHasTheInterfaceSizeSet)
+{
+    const Tests::ScopedInterfaceScale scale(Render::DefaultInterfaceScalePercent);
+    ClientSettings settings = Make(StartConfig());
+    settings.SetInterfaceSize(150);
+    GameGui::OptionsView view;
+
+    settings.Fill(view);
+
+    EXPECT_EQ(view.interfaceSize, 150);
 }
 
 // The panel opened again shows the switches as they were set.

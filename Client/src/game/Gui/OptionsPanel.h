@@ -22,7 +22,8 @@ class Log;
 // The options panel of the approved mockup, in place of the login's and the game's options windows: its view model as
 // a skin's document reads it and the actions the document may send. What the player changes there only shows until
 // Aceptar applies it: what the old windows changed through the same functions (OptionsTarget), the rest saved to the
-// config too, and what the game cannot change while it runs waits for a restart.
+// config too. The screen changes while the game runs, unless the window refuses it; only sounds or music turned on
+// when the game started without them wait for a restart.
 namespace Client::GameGui
 {
 class OptionsTarget;
@@ -162,6 +163,7 @@ private:
     void ShowResolutionsFrom(int first);
     void Set(const Gui::GuiValue& name, const Gui::GuiValue& value);
     void Accept(OptionsOutcome& outcome);
+    void DropTheRefusedScreen();
     void Cancel(OptionsOutcome& outcome);
     void ShowRestart();
 

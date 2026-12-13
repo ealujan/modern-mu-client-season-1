@@ -37,7 +37,7 @@ GAME_API void ApplyOption(Kernel::WorldState& world, Chat::ChatRuntime& chat, co
 
 // The changes over the world and its chat, the volume to the sound card too; the screen, the interface size, VSync, the
 // FPS cap, the scene's scale, the sounds and the music to the client's settings, if there are any (without them the
-// screen, the interface size, the sounds and the music wait for the next start). All of them outlive it.
+// screen is refused, and the sounds and the music turned on wait for the next start). All of them outlive it.
 class GAME_API WorldOptionsTarget final : public OptionsTarget
 {
 public:
@@ -53,7 +53,7 @@ public:
     [[nodiscard]] bool TakesSoundsNow(bool on) const override;
     [[nodiscard]] bool TakesMusicNow(bool on) const override;
     [[nodiscard]] bool SetScreen(Platform::Resolution size, int displayMode) override;
-    [[nodiscard]] bool SetInterfaceSize(int percent) override;
+    void SetInterfaceSize(int percent) override;
 
 private:
     Kernel::WorldState& m_world;
@@ -77,7 +77,7 @@ public:
     [[nodiscard]] bool TakesSoundsNow(bool on) const override;
     [[nodiscard]] bool TakesMusicNow(bool on) const override;
     [[nodiscard]] bool SetScreen(Platform::Resolution size, int displayMode) override;
-    [[nodiscard]] bool SetInterfaceSize(int percent) override;
+    void SetInterfaceSize(int percent) override;
 
 private:
     OptionsSettings& m_options;

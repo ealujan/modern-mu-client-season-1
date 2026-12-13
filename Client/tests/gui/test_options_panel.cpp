@@ -137,10 +137,9 @@ public:
         calls.push_back(std::format("SetScreen({} x {}, {})", size.width, size.height, displayMode));
         return screenLive;
     }
-    bool SetInterfaceSize(int percent) override
+    void SetInterfaceSize(int percent) override
     {
         calls.push_back(std::format("SetInterfaceSize({})", percent));
-        return screenLive;
     }
 
     OptionsSettings settings;
@@ -150,7 +149,7 @@ public:
     // What the queries answer for turning them on, each from its own state.
     bool soundsLive = true;
     bool musicLive = true;
-    // What SetScreen and SetInterfaceSize answer: false when they wait for the next start.
+    // What SetScreen answers: false when the window refuses the screen.
     bool screenLive = true;
 };
 
@@ -473,13 +472,14 @@ TEST_F(OptionsPanelTest, TheScreenChangeHoldsItsKeys)
     EXPECT_EQ(outcome.screen->saved, (std::vector<SettingChange>{{"Video", "DisplayMode", "fullscreen"}}));
 }
 
-// Nothing to keep or take back: the keys are saved with the rest.
-TEST_F(OptionsPanelTest, AScreenThatWaitsForARestartIsSavedAtOnce)
+// Review Focus 1: the window could not take it, so the config keeps the screen it has.
+TEST_F(OptionsPanelTest, ARefusedScreenIsNotSaved)
 {
     m_target.screenLive = false;
     (void)Set("resolution", 0);
+    (void)Set("volume", 7);
 
-    EXPECT_EQ(Accept().saved, (std::vector<SettingChange>{{"Video", "Width", "1280"}, {"Video", "Height", "720"}}));
+    EXPECT_EQ(Accept().saved, (std::vector<SettingChange>{{"Audio", "Volume", "7"}}));
 }
 
 TEST_F(OptionsPanelTest, AcceptWithoutAScreenChangeGivesNone)
@@ -490,7 +490,7 @@ TEST_F(OptionsPanelTest, AcceptWithoutAScreenChangeGivesNone)
     EXPECT_FALSE(Accept().screen.has_value());
 }
 
-TEST_F(OptionsPanelTest, AScreenTheTargetCannotChangeNowGivesNoScreenChange)
+TEST_F(OptionsPanelTest, ARefusedScreenGivesNoScreenChange)
 {
     m_target.screenLive = false;
     (void)Set("resolution", 0);
@@ -498,20 +498,34 @@ TEST_F(OptionsPanelTest, AScreenTheTargetCannotChangeNowGivesNoScreenChange)
     EXPECT_FALSE(Accept().screen.has_value());
 }
 
-TEST_F(OptionsPanelTest, AScreenTheTargetCannotChangeNowWaitsForARestart)
+// Nothing waits for a restart: the window stays as it was.
+TEST_F(OptionsPanelTest, ARefusedScreenNeedsNoRestart)
 {
     m_target.screenLive = false;
     (void)Set("displayMode", 1);
 
-    EXPECT_TRUE(Accept().restartNeeded);
+    EXPECT_FALSE(Accept().restartNeeded);
 }
 
-TEST_F(OptionsPanelTest, AnInterfaceSizeTheTargetCannotChangeNowWaitsForARestart)
+// The panel, kept for the next opening, shows the screen the window has.
+TEST_F(OptionsPanelTest, ARefusedScreenShowsTheScreenBefore)
 {
     m_target.screenLive = false;
-    (void)Set("interfaceSize", 125);
+    (void)Set("resolution", 0);
 
-    EXPECT_TRUE(Accept().restartNeeded);
+    (void)Accept();
+
+    EXPECT_EQ(FieldOf<int>(m_model, "resolution"), FullHd);
+}
+
+TEST_F(OptionsPanelTest, ARefusedDisplayModeShowsTheModeBefore)
+{
+    m_target.screenLive = false;
+    (void)Set("displayMode", 2);
+
+    (void)Accept();
+
+    EXPECT_EQ(FieldOf<int>(m_model, "displayMode"), 0);
 }
 
 TEST_F(OptionsPanelTest, TheTabActionShowsThatTab)
@@ -681,26 +695,6 @@ TEST_F(OptionsPanelTest, ADropdownOfANumberIsIgnoredWithALogLine)
     EXPECT_EQ(m_sink.lines.size(), 1U);
 }
 
-// R30: a change the game cannot apply until the next start shows it once accepted.
-TEST_F(OptionsPanelTest, AnAcceptedChangeThatWaitsForARestartShowsIt)
-{
-    m_target.screenLive = false;
-    (void)Set("resolution", 0);
-
-    (void)Accept();
-
-    EXPECT_TRUE(FieldOf<bool>(m_model, "restartNeeded"));
-}
-
-TEST_F(OptionsPanelTest, AChangeNotAcceptedShowsNoRestart)
-{
-    m_target.screenLive = false;
-
-    (void)Set("resolution", 0);
-
-    EXPECT_FALSE(FieldOf<bool>(m_model, "restartNeeded"));
-}
-
 TEST_F(OptionsPanelTest, AChangeAppliedAtOnceShowsNoRestart)
 {
     (void)Set("volume", 7);
@@ -708,28 +702,6 @@ TEST_F(OptionsPanelTest, AChangeAppliedAtOnceShowsNoRestart)
     (void)Accept();
 
     EXPECT_FALSE(FieldOf<bool>(m_model, "restartNeeded"));
-}
-
-TEST_F(OptionsPanelTest, TheRestartShowsWithAChangeAppliedAtOnce)
-{
-    m_target.screenLive = false;
-    (void)Set("resolution", 0);
-    (void)Set("volume", 7);
-
-    (void)Accept();
-
-    EXPECT_TRUE(FieldOf<bool>(m_model, "restartNeeded"));
-}
-
-TEST_F(OptionsPanelTest, TheRestartShownReachesTheDocuments)
-{
-    m_target.screenLive = false;
-    (void)Set("resolution", 0);
-    (void)m_model.TakeChanged();
-
-    (void)Accept();
-
-    EXPECT_EQ(m_model.TakeChanged(), (std::vector<std::string>{"restartNeeded"}));
 }
 
 TEST_F(OptionsPanelTest, ADocumentCannotShowARestart)
@@ -874,6 +846,28 @@ TEST_F(AudioStartedOff, AnotherSettingShowsNoRestart)
     Set("vsync", false);
 
     EXPECT_FALSE(RestartShown(m_model));
+}
+
+// R30: sounds the audio could not start stay waiting for the next start once accepted.
+TEST_F(AudioStartedOff, AcceptedSoundsThatWaitKeepTheRestart)
+{
+    m_target.audioLive = false;
+    Set("sounds", true);
+
+    Send("accept", {});
+
+    EXPECT_TRUE(RestartShown(m_model));
+}
+
+TEST_F(AudioStartedOff, TheRestartStaysWithAChangeAppliedAtOnce)
+{
+    m_target.audioLive = false;
+    Set("sounds", true);
+    Set("volume", 7);
+
+    Send("accept", {});
+
+    EXPECT_TRUE(RestartShown(m_model));
 }
 
 TEST_F(AudioStartedOff, TheRestartShownBeforeAceptarReachesTheDocuments)

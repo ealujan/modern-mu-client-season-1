@@ -183,15 +183,12 @@ void SaveBarDragons(const Change& change)
     Save(change, Video, "BarDragons", BarDragonsNames[static_cast<std::size_t>(change.view.barDragons)]);
 }
 
-// The size and the display mode go to the window together; one it cannot take now waits for the next start.
+// The size and the display mode go to the window together; one it refuses changes nothing.
 void ApplyScreen(const Change& change)
 {
     const Platform::Resolution after = SizeAt(change.sizes, change.view.resolution);
     if (!change.target.SetScreen(after, change.view.displayMode))
-    {
-        change.outcome.restartNeeded = true;
         return;
-    }
     change.outcome.screen = ScreenChange{.before = SizeAt(change.sizes, change.start.resolution),
                                          .after = after,
                                          .beforeMode = change.start.displayMode,
@@ -201,8 +198,7 @@ void ApplyScreen(const Change& change)
 
 void ApplyInterfaceSize(const Change& change)
 {
-    if (!change.target.SetInterfaceSize(change.view.interfaceSize))
-        change.outcome.restartNeeded = true;
+    change.target.SetInterfaceSize(change.view.interfaceSize);
 }
 
 void ApplyVSync(const Change& change)
@@ -377,6 +373,13 @@ bool Differs(const Field& field, const OptionsView& start, const OptionsView& vi
            std::visit([&](auto member) { return start.*member != view.*member; }, field.member);
 }
 
+// The field shows its value in `start` again, and the documents read it.
+void ShowTheStart(const Field& field, const OptionsView& start, OptionsView& view, Gui::GuiModel& model)
+{
+    std::visit([&](auto member) { view.*member = start.*member; }, field.member);
+    model.Changed(field.name);
+}
+
 // Each changed row reaches the game once, in the table's order.
 void ApplyChanged(const Change& change)
 {
@@ -392,8 +395,8 @@ void ApplyChanged(const Change& change)
     }
 }
 
-// The screen the window took now keeps its keys until the player keeps it; one that waits for a restart has nothing to
-// take back, and is saved with the rest.
+// The screen the window took now keeps its keys until the player keeps it. One it refused no longer differs
+// (OptionsPanel::DropTheRefusedScreen): the config keeps the screen the window has.
 void SaveChanged(const Change& change)
 {
     std::optional<ScreenChange>& screen = change.outcome.screen;
@@ -716,6 +719,8 @@ void OptionsPanel::Accept(OptionsOutcome& outcome)
                         .outcome = outcome,
                         .saved = outcome.saved};
     ApplyChanged(change);
+    if (!outcome.screen.has_value())
+        DropTheRefusedScreen();
     SaveChanged(change);
     m_start = m_view;
     m_acceptedWaits = m_acceptedWaits || outcome.restartNeeded;
@@ -729,13 +734,21 @@ void OptionsPanel::Cancel(OptionsOutcome& outcome)
     CloseDropdown();
     for (const Field& field : Fields)
     {
-        if (!Differs(field, m_start, m_view))
-            continue;
-        std::visit([&](auto member) { m_view.*member = m_start.*member; }, field.member);
-        m_model.Changed(field.name);
+        if (Differs(field, m_start, m_view))
+            ShowTheStart(field, m_start, m_view, m_model);
     }
     ShowRestart();
     outcome.closed = true;
+}
+
+// With no screen change, a screen row that differs is one the window refused: the panel shows the screen it has.
+void OptionsPanel::DropTheRefusedScreen()
+{
+    for (const Field& field : Fields)
+    {
+        if (field.reach == Reach::Screen && Differs(field, m_start, m_view))
+            ShowTheStart(field, m_start, m_view, m_model);
+    }
 }
 
 // Aceptar closes the panel: the line shows before it for the audio that would wait, and after it for what waited.

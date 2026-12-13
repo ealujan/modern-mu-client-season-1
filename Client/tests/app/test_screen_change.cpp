@@ -1,16 +1,14 @@
 #include "App/ScreenChange.h"
 
 #include "App/IScreen.h"
-#include "Core/Expected.h"
+#include "Core/PixelSize.h"
 #include "Platform/DisplayMode.h"
 #include "Platform/Resolution.h"
-#include "Platform/WindowPlan.h"
+#include "support/FakeScreen.h"
 
 #include <gtest/gtest.h>
 
 #include <string>
-#include <utility>
-#include <vector>
 
 // The options' resolution and display mode while the game runs: planned with the start's rules on what the display
 // offers, then handed to the window.
@@ -18,49 +16,16 @@ namespace
 {
 using Client::App::ChangeTheScreen;
 using Client::App::DisplayOffer;
-using Client::App::IScreen;
-using Client::Core::Status;
 using Client::Platform::DisplayMode;
 using Client::Platform::Resolution;
-using Client::Platform::WindowPlan;
+using Client::Tests::FakeScreen;
 
 constexpr Resolution FullHd{1920, 1080};
-
-class FakeScreen final : public IScreen
-{
-public:
-    explicit FakeScreen(DisplayOffer offer) : m_offer(std::move(offer)) {}
-
-    [[nodiscard]] DisplayOffer ReadDisplay() const override
-    {
-        return m_offer;
-    }
-
-    [[nodiscard]] Status ChangeScreen(const WindowPlan& plan) override
-    {
-        m_changes.push_back(plan);
-        return m_answer;
-    }
-
-    void Refuse(const std::string& error)
-    {
-        m_answer = Client::Core::Unexpected(error);
-    }
-
-    [[nodiscard]] const std::vector<WindowPlan>& Changes() const
-    {
-        return m_changes;
-    }
-
-private:
-    DisplayOffer m_offer;
-    Status m_answer;
-    std::vector<WindowPlan> m_changes;
-};
+constexpr Client::Core::PixelSize WindowSize{1920, 1080};
 
 FakeScreen FullHdMonitor()
 {
-    return FakeScreen(DisplayOffer{.monitorModes = {FullHd, {1280, 720}}, .desktop = FullHd});
+    return FakeScreen(DisplayOffer{.monitorModes = {FullHd, {1280, 720}}, .desktop = FullHd}, WindowSize);
 }
 
 TEST(ScreenChangeTest, AValidSizeGoesToTheWindow)
@@ -79,7 +44,7 @@ TEST(ScreenChangeTest, AValidSizeGoesToTheWindow)
 TEST(ScreenChangeTest, ASizeAboveTheMaximumTakesTheCappedSize)
 {
     constexpr Resolution Wide{2560, 1440};
-    FakeScreen screen(DisplayOffer{.monitorModes = {Wide, FullHd}, .desktop = Wide});
+    FakeScreen screen(DisplayOffer{.monitorModes = {Wide, FullHd}, .desktop = Wide}, WindowSize);
 
     const auto plan = ChangeTheScreen(screen, Wide, DisplayMode::Windowed);
 
@@ -126,7 +91,7 @@ TEST(ScreenChangeTest, ReturnsTheWindowsRefusal)
 TEST(ScreenChangeTest, TheMonitorsOwnModeIsValid)
 {
     constexpr Resolution OwnMode{1600, 1024};
-    FakeScreen screen(DisplayOffer{.monitorModes = {FullHd, OwnMode}, .desktop = FullHd});
+    FakeScreen screen(DisplayOffer{.monitorModes = {FullHd, OwnMode}, .desktop = FullHd}, WindowSize);
 
     const auto plan = ChangeTheScreen(screen, OwnMode, DisplayMode::Windowed);
 

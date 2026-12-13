@@ -89,16 +89,15 @@ public:
         screens.push_back(std::format("{} x {}, {}", size.width, size.height, displayMode));
         return screenLive;
     }
-    bool SetInterfaceSize(int /*percent*/) override
+    void SetInterfaceSize(int /*percent*/) override
     {
         ++calls;
-        return false;
     }
 
     int calls = 0;
     // Each SetScreen, as "width x height, mode".
     std::vector<std::string> screens;
-    // What SetScreen answers: false when the window waits for the next start.
+    // What SetScreen answers: false when the window refuses the screen.
     bool screenLive = false;
 };
 
@@ -137,10 +136,7 @@ public:
     {
         return false;
     }
-    bool SetInterfaceSize(int /*percent*/) override
-    {
-        return false;
-    }
+    void SetInterfaceSize(int /*percent*/) override {}
     void Save(const OptionsView& view, std::span<const SettingChange> changes) override
     {
         saves.emplace_back(changes.begin(), changes.end());
@@ -580,8 +576,8 @@ TEST_F(OptionsPanelWindowKeepTest, WhileItAsksItIsOpen)
     EXPECT_TRUE(window.IsOpen());
 }
 
-// A target that cannot set the screen live asks nothing: the new keys go to the config and wait for a restart.
-TEST_F(OptionsPanelWindowKeepTest, AScreenTheTargetCannotSetLiveAsksNothing)
+// Review Focus 1: a screen the window refused has nothing to keep.
+TEST_F(OptionsPanelWindowKeepTest, ARefusedScreenAsksNothing)
 {
     m_target.screenLive = false;
     OptionsPanelWindow window(m_gui.host.get(), &m_settings, m_gui.log);
@@ -591,6 +587,31 @@ TEST_F(OptionsPanelWindowKeepTest, AScreenTheTargetCannotSetLiveAsksNothing)
 
     EXPECT_FALSE(window.IsOpen());
     EXPECT_FALSE(m_gui.KeepScreenOpen());
+}
+
+TEST_F(OptionsPanelWindowKeepTest, ARefusedScreenLogsNoRestart)
+{
+    m_target.screenLive = false;
+    OptionsPanelWindow window(m_gui.host.get(), &m_settings, m_gui.log);
+    window.Open(OptionsView{}, m_target, Screen);
+
+    AcceptANewResolution(window);
+
+    EXPECT_EQ(RestartLines(), 0);
+}
+
+// The rest is saved, and the next panel shows the screen the window kept.
+TEST_F(OptionsPanelWindowKeepTest, ARefusedScreenLeavesTheSettingsOnTheScreenBefore)
+{
+    m_target.screenLive = false;
+    OptionsPanelWindow window(m_gui.host.get(), &m_settings, m_gui.log);
+    window.Open(OptionsView{}, m_target, Screen);
+    ChangeTheGlowThrice(window);
+
+    AcceptANewResolution(window);
+
+    ASSERT_EQ(m_settings.saves, (std::vector<std::vector<SettingChange>>{{{"Video", "ItemGlow", "2"}}}));
+    EXPECT_EQ(m_settings.views.back().resolution, 1);
 }
 
 TEST_F(OptionsPanelWindowKeepTest, AcceptWithoutANewScreenAsksNothing)

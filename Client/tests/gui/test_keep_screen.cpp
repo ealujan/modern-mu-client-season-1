@@ -65,10 +65,7 @@ public:
         calls.push_back(std::format("SetScreen({} x {}, {})", size.width, size.height, displayMode));
         return screenLive;
     }
-    bool SetInterfaceSize(int /*percent*/) override
-    {
-        return true;
-    }
+    void SetInterfaceSize(int /*percent*/) override {}
 
     std::vector<std::string> calls;
     // What SetScreen answers.

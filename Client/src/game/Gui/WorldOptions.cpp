@@ -106,9 +106,10 @@ bool WorldOptionsTarget::SetScreen(Platform::Resolution size, int displayMode)
     return m_settings != nullptr && m_settings->SetScreen(size, displayMode);
 }
 
-bool WorldOptionsTarget::SetInterfaceSize(int percent)
+void WorldOptionsTarget::SetInterfaceSize(int percent)
 {
-    return m_settings != nullptr && m_settings->SetInterfaceSize(percent);
+    if (m_settings != nullptr)
+        m_settings->SetInterfaceSize(percent);
 }
 
 LocalOptionsTarget::LocalOptionsTarget(OptionsSettings& options, Ui::BarDragons& dragons, IClientSettings* settings)
@@ -169,8 +170,9 @@ bool LocalOptionsTarget::SetScreen(Platform::Resolution size, int displayMode)
     return m_settings != nullptr && m_settings->SetScreen(size, displayMode);
 }
 
-bool LocalOptionsTarget::SetInterfaceSize(int percent)
+void LocalOptionsTarget::SetInterfaceSize(int percent)
 {
-    return m_settings != nullptr && m_settings->SetInterfaceSize(percent);
+    if (m_settings != nullptr)
+        m_settings->SetInterfaceSize(percent);
 }
 } // namespace Client::GameGui

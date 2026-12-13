@@ -33,10 +33,11 @@ public:
     // What SetSounds and SetMusic would answer, changing nothing.
     [[nodiscard]] virtual bool TakesSoundsNow(bool on) const = 0;
     [[nodiscard]] virtual bool TakesMusicNow(bool on) const = 0;
-    // The window's size and display mode (Platform::DisplayMode as an int), and the interface size in percent: false
-    // when the change waits for the next start.
+    // The window's size and display mode (Platform::DisplayMode as an int) while the game runs: false when the window
+    // refused them and stays as it was, which the log says why.
     [[nodiscard]] virtual bool SetScreen(Platform::Resolution size, int displayMode) = 0;
-    [[nodiscard]] virtual bool SetInterfaceSize(int percent) = 0;
+    // The interface size in percent, while the game runs.
+    virtual void SetInterfaceSize(int percent) = 0;
     // Writes `changes` to the config file and keeps `view`'s client settings for the next Fill. A file that cannot be
     // written is logged and the game goes on.
     virtual void Save(const OptionsView& view, std::span<const SettingChange> changes) = 0;
