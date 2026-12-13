@@ -3578,6 +3578,21 @@ TEST(CharacterSelectSceneTest, EnterKeepsTheNewScreenAndDoesNotEnterTheGame)
     EXPECT_EQ(selection.tested.online.socket.sent.size(), sentBefore);
 }
 
+// A press and its release inside one frame is still the Enter, as in the game (Q-C630).
+TEST(CharacterSelectSceneTest, AnEnterPressedAndReleasedInOneFrameKeepsTheNewScreen)
+{
+    SelectionWithThePanel selection;
+    ASSERT_NO_FATAL_FAILURE(selection.AcceptANewResolution());
+
+    selection.Offer({.kind = InputEvent::Kind::KeyDown, .key = Key::Enter});
+    selection.Offer({.kind = InputEvent::Kind::KeyUp, .key = Key::Enter});
+    selection.gui.host->Update();
+    selection.tested.Step();
+
+    EXPECT_FALSE(selection.gui.KeepScreenOpen());
+    EXPECT_EQ(selection.live.screens, std::vector<std::string>{std::string(Client::Tests::NewScreen)});
+}
+
 // Esc closes the panel and does not open the Esc window again with the same press.
 TEST(CharacterSelectSceneTest, EscClosesThePanelAndNotTheEscapeWindow)
 {

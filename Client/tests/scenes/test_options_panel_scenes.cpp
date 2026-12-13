@@ -915,6 +915,19 @@ TEST_F(LoginWithThePanel, EnterKeepsTheNewScreen)
     EXPECT_EQ(live.saves, NewScreenSaved());
 }
 
+// A press and its release inside one frame is still the Enter, as in the game (Q-C630).
+TEST_F(LoginWithThePanel, AnEnterPressedAndReleasedInOneFrameKeepsTheNewScreen)
+{
+    ASSERT_NO_FATAL_FAILURE(AcceptANewResolution());
+
+    Send(*gui.host, input, {.kind = InputEvent::Kind::KeyDown, .key = Key::Enter});
+    Send(*gui.host, input, {.kind = InputEvent::Kind::KeyUp, .key = Key::Enter});
+    Step();
+
+    EXPECT_FALSE(gui.KeepScreenOpen());
+    EXPECT_EQ(live.saves, NewScreenSaved());
+}
+
 // The account window had the keys: Enter is the question's.
 TEST_F(LoginWithThePanel, TheEnterThatKeepsDoesNotSendTheLogin)
 {
