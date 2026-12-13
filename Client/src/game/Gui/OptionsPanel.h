@@ -85,7 +85,8 @@ struct SettingChange
 };
 
 // The window accept() changed while the game runs: its size and display mode (as OptionsView's) before and after, and
-// their config keys, held from OptionsOutcome::saved until the player keeps the new screen.
+// the config keys of the screen after, its size and its mode together, held from OptionsOutcome::saved until the player
+// keeps it.
 struct ScreenChange
 {
     Platform::Resolution before;

@@ -462,14 +462,17 @@ TEST_F(OptionsPanelTest, AcceptHoldsTheScreensKeysBack)
     EXPECT_EQ(Accept().saved, (std::vector<SettingChange>{{"Audio", "Volume", "7"}}));
 }
 
-TEST_F(OptionsPanelTest, TheScreenChangeHoldsItsKeys)
+// A kept screen is saved whole, its size too when only its mode changed: the next start opens the screen kept.
+TEST_F(OptionsPanelTest, TheScreenChangeHoldsItsSizeAndItsMode)
 {
     (void)Set("displayMode", 2);
 
     const OptionsOutcome outcome = Accept();
 
     ASSERT_TRUE(outcome.screen.has_value());
-    EXPECT_EQ(outcome.screen->saved, (std::vector<SettingChange>{{"Video", "DisplayMode", "fullscreen"}}));
+    EXPECT_EQ(outcome.screen->saved,
+              (std::vector<SettingChange>{
+                  {"Video", "Width", "1920"}, {"Video", "Height", "1080"}, {"Video", "DisplayMode", "fullscreen"}}));
 }
 
 // Review Focus 1: the window could not take it, so the config keeps the screen it has.
@@ -1206,8 +1209,14 @@ void PrintTo(const SettingRow& row, std::ostream* out)
 std::vector<SettingRow> SettingRows()
 {
     return {
-        {"resolution", 0, {{"Video", "Width", "1280"}, {"Video", "Height", "720"}}, {"SetScreen(1280 x 720, 0)"}},
-        {"displayMode", 1, {{"Video", "DisplayMode", "borderless"}}, {"SetScreen(1920 x 1080, 1)"}},
+        {"resolution",
+         0,
+         {{"Video", "Width", "1280"}, {"Video", "Height", "720"}, {"Video", "DisplayMode", "windowed"}},
+         {"SetScreen(1280 x 720, 0)"}},
+        {"displayMode",
+         1,
+         {{"Video", "Width", "1920"}, {"Video", "Height", "1080"}, {"Video", "DisplayMode", "borderless"}},
+         {"SetScreen(1920 x 1080, 1)"}},
         {"interfaceSize", 125, {{"Video", "InterfaceScale", "125"}}, {"SetInterfaceSize(125)"}},
         {"vsync", false, {{"Video", "VSync", "off"}}, {"SetVSync(false)"}},
         {"fpsLimit", 144, {{"Video", "MaxFps", "144"}}, {"SetFpsLimit(144)"}},

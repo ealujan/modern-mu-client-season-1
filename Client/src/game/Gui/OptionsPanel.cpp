@@ -85,8 +85,6 @@ struct Change
     std::span<const Platform::Resolution> sizes;
     OptionsTarget& target;
     OptionsOutcome& outcome;
-    // Where a row's config keys go: the outcome's, or the screen's.
-    std::vector<SettingChange>& saved;
 };
 
 using Effect = void (*)(const Change&);
@@ -102,7 +100,7 @@ enum class Reach : std::uint8_t
 
 void Save(const Change& change, std::string_view section, std::string_view key, std::string_view value)
 {
-    change.saved.push_back({std::string(section), std::string(key), std::string(value)});
+    change.outcome.saved.push_back({std::string(section), std::string(key), std::string(value)});
 }
 
 void Save(const Change& change, std::string_view section, std::string_view key, int value)
@@ -395,6 +393,16 @@ void ApplyChanged(const Change& change)
     }
 }
 
+// Kept, a screen is saved whole, its size and its mode together whichever row changed: the next start opens what the
+// player kept, and not a size the panel showed for another mode.
+void HoldTheScreen(ScreenChange& screen)
+{
+    screen.saved = {{std::string(Video), "Width", std::to_string(screen.after.width)},
+                    {std::string(Video), "Height", std::to_string(screen.after.height)},
+                    {std::string(Video), "DisplayMode",
+                     std::string(Platform::DisplayModeName(static_cast<Platform::DisplayMode>(screen.afterMode)))}};
+}
+
 // The screen the window took now keeps its keys until the player keeps it. One it refused no longer differs
 // (OptionsPanel::DropTheRefusedScreen): the config keeps the screen the window has.
 void SaveChanged(const Change& change)
@@ -404,16 +412,11 @@ void SaveChanged(const Change& change)
     {
         if (field.save == nullptr || !Differs(field, change.start, change.view))
             continue;
-        if (field.reach == Reach::Screen && screen.has_value())
-            field.save(Change{.start = change.start,
-                              .view = change.view,
-                              .sizes = change.sizes,
-                              .target = change.target,
-                              .outcome = change.outcome,
-                              .saved = screen->saved});
-        else
+        if (field.reach != Reach::Screen || !screen.has_value())
             field.save(change);
     }
+    if (screen.has_value())
+        HoldTheScreen(*screen);
 }
 
 // Sounds or music the panel changed that the audio cannot take now wait for the next start: what accept() would find.
@@ -712,12 +715,7 @@ void OptionsPanel::Set(const Gui::GuiValue& name, const Gui::GuiValue& value)
 void OptionsPanel::Accept(OptionsOutcome& outcome)
 {
     CloseDropdown();
-    const Change change{.start = m_start,
-                        .view = m_view,
-                        .sizes = m_sizes,
-                        .target = m_target,
-                        .outcome = outcome,
-                        .saved = outcome.saved};
+    const Change change{.start = m_start, .view = m_view, .sizes = m_sizes, .target = m_target, .outcome = outcome};
     ApplyChanged(change);
     if (!outcome.screen.has_value())
         DropTheRefusedScreen();

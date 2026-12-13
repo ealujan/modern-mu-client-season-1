@@ -38,8 +38,9 @@ public:
     [[nodiscard]] virtual bool SetScreen(Platform::Resolution size, int displayMode) = 0;
     // The interface size in percent, while the game runs.
     virtual void SetInterfaceSize(int percent) = 0;
-    // Writes `changes` to the config file and keeps `view`'s client settings for the next Fill. A file that cannot be
-    // written is logged and the game goes on.
+    // Writes `changes` to the config file and keeps `view`'s client settings for the next Fill, but for the screen: the
+    // next Fill shows the one the window has from SetScreen, at the size chosen, or in fullscreen at the size of the
+    // mode the window got. A file that cannot be written is logged and the game goes on.
     virtual void Save(const OptionsView& view, std::span<const SettingChange> changes) = 0;
 };
 } // namespace Client::GameGui

@@ -141,7 +141,7 @@ std::vector<std::string> WentBack()
 
 std::vector<std::vector<Client::GameGui::SettingChange>> NewScreenSaved()
 {
-    return {{{"Video", "Width", "800"}, {"Video", "Height", "600"}}};
+    return {{{"Video", "Width", "800"}, {"Video", "Height", "600"}, {"Video", "DisplayMode", "windowed"}}};
 }
 
 // Main's routing (Platform::Sdl::PumpEvents with the host's offer): the game gets what no window took.

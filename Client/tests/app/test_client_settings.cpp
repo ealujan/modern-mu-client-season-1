@@ -13,6 +13,7 @@
 #include "Gui/OptionsPanel.h"
 #include "Gui/OptionsSettings.h"
 #include "Gui/OptionsTarget.h"
+#include "Gui/WorldOptions.h"
 #include "Input/InputState.h"
 #include "Platform/DisplayMode.h"
 #include "Platform/Resolution.h"
@@ -40,9 +41,11 @@
 #include <algorithm>
 #include <array>
 #include <chrono>
+#include <cstddef>
 #include <filesystem>
 #include <fstream>
 #include <functional>
+#include <initializer_list>
 #include <ios>
 #include <iterator>
 #include <optional>
@@ -61,6 +64,7 @@ constexpr std::array<Platform::Resolution, 3> Sizes{{{1280, 720}, {1600, 900}, {
 constexpr Core::PixelSize FullHd{1920, 1080};
 constexpr Platform::Resolution FullHdSize{1920, 1080};
 constexpr int Windowed = static_cast<int>(Platform::DisplayMode::Windowed);
+constexpr int Borderless = static_cast<int>(Platform::DisplayMode::Borderless);
 constexpr int Fullscreen = static_cast<int>(Platform::DisplayMode::Fullscreen);
 
 // Takes every change now, the screen too, whose keys then wait for the player to keep it (OptionsOutcome::screen).
@@ -699,6 +703,130 @@ TEST_F(ClientSettingsTest, ASaveKeepsTheScreenTheWindowHas)
 
     EXPECT_EQ(view.resolution, 0);
     EXPECT_EQ(view.displayMode, Windowed);
+}
+
+// Borderless covers the desktop whatever size it was asked: the panel shows the size the player chose.
+TEST_F(ClientSettingsTest, TheNextFillHasTheBorderlessSizeChosen)
+{
+    ClientSettings settings = Make(StartConfig());
+    settings.DriveScreen(&m_screen);
+    static_cast<void>(settings.SetScreen({1280, 720}, Borderless));
+    GameGui::OptionsView view;
+
+    settings.Fill(view);
+
+    EXPECT_EQ(view.resolution, 0);
+}
+
+// The size the panel's resolution row shows.
+Platform::Resolution RowShown(const ClientSettings& settings)
+{
+    GameGui::OptionsView view;
+    settings.Fill(view);
+    return settings.Sizes().at(static_cast<std::size_t>(view.resolution));
+}
+
+// A game started in fullscreen shows the mode the window got, as a change to the same fullscreen does.
+TEST_F(ClientSettingsTest, AFullscreenStartShowsTheRowAChangeToItShows)
+{
+    ClientConfig fullscreen = StartConfig();
+    fullscreen.displayMode = Platform::DisplayMode::Fullscreen;
+    Tests::FakeScreen startedThere{DisplayOffer{.monitorModes = {Sizes.begin(), Sizes.end()}, .desktop = FullHdSize},
+                                   {1680, 1050}};
+    ClientSettings started = Make(fullscreen);
+    started.DriveScreen(&startedThere);
+    ClientSettings changed = Make(StartConfig());
+    changed.DriveScreen(&m_screen);
+    m_screen.Picks({1680, 1050});
+    static_cast<void>(changed.SetScreen({1600, 900}, Fullscreen));
+
+    EXPECT_EQ(RowShown(started), RowShown(changed));
+}
+
+// The options panel over the settings, as the scenes open it, with each accept() kept as Mantener keeps it: the config
+// file then holds what the next start opens.
+class ScreenThroughThePanel : public ClientSettingsTest
+{
+protected:
+    ScreenThroughThePanel()
+    {
+        m_settings.DriveScreen(&m_screen);
+    }
+
+    // Opens a panel on what the settings fill, gives it `sets` (field, value), accepts and keeps the new screen.
+    void AcceptAndKeep(std::initializer_list<std::pair<std::string, int>> sets)
+    {
+        GameGui::OptionsView start;
+        m_settings.Fill(start);
+        Gui::GuiModel model{std::string(GameGui::OptionsModelName)};
+        GameGui::OptionsPanel panel(model, start, start, m_settings.Sizes(), FullHd, m_target, m_log);
+        for (const auto& [field, value] : sets)
+        {
+            model.Queue({.name = "set", .arguments = {field, value}});
+        }
+        model.Queue({.name = "accept", .arguments = {}});
+        const GameGui::OptionsOutcome outcome = panel.Step();
+        m_settings.Save(panel.View(), KeptSaves(outcome));
+    }
+
+    [[nodiscard]] int Row(Platform::Resolution size) const
+    {
+        const std::vector<Platform::Resolution> sizes = m_settings.Sizes();
+        return static_cast<int>(std::distance(sizes.begin(), std::ranges::find(sizes, size)));
+    }
+
+    // The screen the next start opens, from the config file.
+    [[nodiscard]] Platform::Resolution SavedSize() const
+    {
+        const auto config = ParseConfig(FileText(m_file));
+        EXPECT_TRUE(config.HasValue()) << FileText(m_file);
+        return config.HasValue() ? Platform::Resolution{config.Value().width, config.Value().height}
+                                 : Platform::Resolution{};
+    }
+
+    static ClientConfig WindowedConfig()
+    {
+        ClientConfig config = StartConfig();
+        config.displayMode = Platform::DisplayMode::Windowed;
+        return config;
+    }
+
+    Tests::TemporaryFolder m_folder{"client-settings-screen"};
+    std::filesystem::path m_file = m_folder.Path() / std::string(DefaultConfigFileName);
+    ClientSettings m_settings = Make(WindowedConfig(), m_file);
+    GameGui::OptionsSettings m_options;
+    Ui::BarDragons m_dragons = Ui::BarDragons::Auto;
+    GameGui::LocalOptionsTarget m_target{m_options, m_dragons, &m_settings};
+};
+
+// Fullscreen asked at 1600 x 900 got 1680 x 1050: a change of the mode alone keeps the size the window had.
+TEST_F(ScreenThroughThePanel, AModeChangedAloneSavesTheSizeTheWindowHad)
+{
+    m_screen.Picks({1680, 1050});
+    AcceptAndKeep({{"displayMode", Fullscreen}});
+
+    AcceptAndKeep({{"displayMode", Windowed}});
+
+    EXPECT_EQ(SavedSize(), (Platform::Resolution{1680, 1050}));
+}
+
+TEST_F(ScreenThroughThePanel, WindowedAfterABorderlessSizeOpensAtTheSizeChosen)
+{
+    AcceptAndKeep({{"resolution", Row({1280, 720})}, {"displayMode", Borderless}});
+
+    AcceptAndKeep({{"displayMode", Windowed}});
+
+    ASSERT_FALSE(m_screen.Changes().empty());
+    EXPECT_EQ(m_screen.Changes().back().size, (Platform::Resolution{1280, 720}));
+}
+
+TEST_F(ScreenThroughThePanel, WindowedAfterABorderlessSizeSavesTheSizeChosen)
+{
+    AcceptAndKeep({{"resolution", Row({1280, 720})}, {"displayMode", Borderless}});
+
+    AcceptAndKeep({{"displayMode", Windowed}});
+
+    EXPECT_EQ(SavedSize(), (Platform::Resolution{1280, 720}));
 }
 
 TEST_F(ClientSettingsTest, TheInterfaceSizeReachesTheEngine)

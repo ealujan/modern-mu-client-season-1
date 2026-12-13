@@ -179,9 +179,12 @@ bool ClientSettings::TakesMusicNow(bool on) const
     return m_audio != nullptr ? m_audio->TakesMusicNow(on) : !on;
 }
 
+// A game that started in fullscreen shows the mode its window got, as a change to the same screen does (ShowTheScreen).
 void ClientSettings::DriveScreen(IScreen* screen)
 {
     m_screen = screen;
+    if (m_screen != nullptr && m_saved.displayMode == static_cast<int>(Platform::DisplayMode::Fullscreen))
+        ShowTheSize(WindowSize());
 }
 
 bool ClientSettings::SetScreen(Platform::Resolution size, int displayMode)
@@ -198,18 +201,29 @@ bool ClientSettings::SetScreen(Platform::Resolution size, int displayMode)
     const auto plan = ChangeTheScreen(*m_screen, size, mode);
     if (!plan.HasValue())
         return refused(plan.Error());
-    ShowTheWindow(plan.Value().mode);
+    ShowTheScreen(size, plan.Value().mode);
     return true;
 }
 
-// Fullscreen may get a mode larger than the size asked (the display's closest): the panel shows the window's size.
-void ClientSettings::ShowTheWindow(Platform::DisplayMode mode)
+// Fullscreen may get a mode larger than the size asked (the display's closest), which the panel shows: the size it
+// saves is then one the next start opens. Borderless covers the desktop whatever the size, so it shows the one chosen,
+// as windowed does.
+void ClientSettings::ShowTheScreen(Platform::Resolution chosen, Platform::DisplayMode mode)
 {
-    const Core::PixelSize got = m_screen->PixelSize();
-    const Platform::Resolution size{got.width, got.height};
+    ShowTheSize(mode == Platform::DisplayMode::Fullscreen ? WindowSize() : chosen);
+    m_saved.displayMode = static_cast<int>(mode);
+}
+
+void ClientSettings::ShowTheSize(Platform::Resolution size)
+{
     m_sizes = WithTheSize(std::move(m_sizes), size);
     m_saved.resolution = IndexOf(m_sizes, size);
-    m_saved.displayMode = static_cast<int>(mode);
+}
+
+Platform::Resolution ClientSettings::WindowSize() const
+{
+    const Core::PixelSize size = m_screen->PixelSize();
+    return {size.width, size.height};
 }
 
 void ClientSettings::SetInterfaceSize(int percent)
@@ -218,7 +232,7 @@ void ClientSettings::SetInterfaceSize(int percent)
     Render::SetInterfaceScalePercent(percent);
 }
 
-// The screen is the window's (SetScreen): a view saved while the player has not kept a new one yet holds the screen
+// The screen is what SetScreen showed: a view saved while the player has not kept a new one yet holds the screen
 // before.
 void ClientSettings::Save(const GameGui::OptionsView& view, std::span<const GameGui::SettingChange> changes)
 {

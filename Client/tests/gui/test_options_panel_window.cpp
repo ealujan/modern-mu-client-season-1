@@ -530,7 +530,7 @@ protected:
 
     [[nodiscard]] static std::vector<std::vector<SettingChange>> NewScreenSaved()
     {
-        return {{{"Video", "Width", "640"}, {"Video", "Height", "480"}}};
+        return {{{"Video", "Width", "640"}, {"Video", "Height", "480"}, {"Video", "DisplayMode", "windowed"}}};
     }
 
     [[nodiscard]] static std::vector<std::string> WentBack()

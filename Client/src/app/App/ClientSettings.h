@@ -64,7 +64,8 @@ public:
     // them silent, and turned on they wait for the next start.
     void DriveAudio(Audio::IAudioSwitches* audio);
     // The window the screen changes on while the game runs (ChangeTheScreen), which outlives it: a scene that goes
-    // during the keep question sends the screen back through it. nullptr (none) refuses every screen.
+    // during the keep question sends the screen back through it. nullptr (none) refuses every screen. A config in
+    // fullscreen then shows the size of the mode the window got.
     void DriveScreen(IScreen* screen);
 
     [[nodiscard]] std::vector<Platform::Resolution> Sizes() const override;
@@ -76,13 +77,17 @@ public:
     [[nodiscard]] bool SetMusic(bool on) override;
     [[nodiscard]] bool TakesSoundsNow(bool on) const override;
     [[nodiscard]] bool TakesMusicNow(bool on) const override;
-    // The next Fill shows the screen the window got; the config gets the one chosen, from the panel's Save.
+    // The next Fill shows the size chosen, or in fullscreen the mode the window got, and the window's display mode;
+    // the config gets the screen chosen, from the panel's Save.
     [[nodiscard]] bool SetScreen(Platform::Resolution size, int displayMode) override;
     void SetInterfaceSize(int percent) override;
     void Save(const GameGui::OptionsView& view, std::span<const GameGui::SettingChange> changes) override;
 
 private:
-    void ShowTheWindow(Platform::DisplayMode mode);
+    // What the panel shows of a screen the window took: `chosen` is the size the player chose.
+    void ShowTheScreen(Platform::Resolution chosen, Platform::DisplayMode mode);
+    void ShowTheSize(Platform::Resolution size);
+    [[nodiscard]] Platform::Resolution WindowSize() const;
 
     std::filesystem::path m_file;
     std::vector<Platform::Resolution> m_sizes;
