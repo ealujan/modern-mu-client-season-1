@@ -44,7 +44,8 @@ enum class OptionsTab : std::uint8_t
 // resolutions name theirs, and interfaceSizeTop is its InterfaceSizeTop: a resolution chosen here waits for Aceptar.
 // displayMode is 0 windowed, 1 borderless, 2 fullscreen; barDragons is 0 auto, 1 shown, 2 hidden (Ui::BarDragons).
 // restartNeeded is true while the sounds or the music the panel changed would wait for the next start (its target's
-// TakesSoundsNow and TakesMusicNow), and once an accepted change waits for it, then stays so (R30). The panel fills
+// TakesSoundsNow and TakesMusicNow): the line shows before Aceptar, where the player decides, and the log records an
+// accepted wait (OptionsPanelWindow, R30). The panel fills
 // resolutions, resolutionsFirst, resolutionsShown, screen, interfaceSizeTop and restartNeeded itself, so the caller
 // leaves them out.
 struct OptionsView
@@ -175,8 +176,6 @@ private:
     std::vector<Platform::Resolution> m_sizes;
     OptionsTarget& m_target;
     Core::Log& m_log;
-    // An accepted change waits for the next start (R30).
-    bool m_acceptedWaits = false;
     // What scroll() moved short of a whole row, never toward rows past an end of the list.
     float m_scrolled = 0.0f;
 };

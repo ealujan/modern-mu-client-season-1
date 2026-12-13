@@ -868,28 +868,6 @@ TEST_F(AudioStartedOff, AnotherSettingShowsNoRestart)
     EXPECT_FALSE(RestartShown(m_model));
 }
 
-// R30: sounds the audio could not start stay waiting for the next start once accepted.
-TEST_F(AudioStartedOff, AcceptedSoundsThatWaitKeepTheRestart)
-{
-    m_target.audioLive = false;
-    Set("sounds", true);
-
-    Send("accept", {});
-
-    EXPECT_TRUE(RestartShown(m_model));
-}
-
-TEST_F(AudioStartedOff, TheRestartStaysWithAChangeAppliedAtOnce)
-{
-    m_target.audioLive = false;
-    Set("sounds", true);
-    Set("volume", 7);
-
-    Send("accept", {});
-
-    EXPECT_TRUE(RestartShown(m_model));
-}
-
 TEST_F(AudioStartedOff, TheRestartShownBeforeAceptarReachesTheDocuments)
 {
     (void)m_model.TakeChanged();

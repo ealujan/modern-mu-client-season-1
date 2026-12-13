@@ -733,7 +733,6 @@ void OptionsPanel::Accept(OptionsOutcome& outcome)
         DropTheRefusedScreen();
     SaveChanged(change);
     m_start = m_view;
-    m_acceptedWaits = m_acceptedWaits || outcome.restartNeeded;
     ShowRestart();
     outcome.closed = true;
 }
@@ -761,10 +760,10 @@ void OptionsPanel::DropTheRefusedScreen()
     }
 }
 
-// Aceptar closes the panel: the line shows before it for the audio that would wait, and after it for what waited.
+// The line shows before Aceptar, for the audio that would wait; once accepted, the log says so (OptionsPanelWindow).
 void OptionsPanel::ShowRestart()
 {
-    const bool needed = m_acceptedWaits || AudioWaits(m_start, m_view, m_target);
+    const bool needed = AudioWaits(m_start, m_view, m_target);
     if (std::exchange(m_view.restartNeeded, needed) != needed)
         m_model.Changed(RestartNeededField);
 }
