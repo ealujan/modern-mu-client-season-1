@@ -398,12 +398,15 @@ escala de render y la nitidez (con SDL GPU), el brillo, el volumen y los dragone
 aplican en el momento, con el juego andando, y los efectos y la música se apagan y se vuelven a
 encender en el momento si el juego arrancó con ellos; los que arrancaron apagados (no se cargó nada
 para ellos), al arrancar otra vez: entonces el panel dice «Se aplica al reiniciar el juego.». Si
-Aceptar cambió la resolución o el modo de pantalla, una ventana pregunta «¿Mantener esta
-resolución?» durante 15 s: Mantener o Enter la guardan; Volver, Esc, el tiempo, dejar la escena o
-cerrar el juego vuelven a la pantalla de antes, y la config se queda con la de antes. Una pantalla
-que la ventana no puede tomar (un modo que el monitor no tiene) no cambia nada ni se guarda, y el log
-dice por qué. En pantalla completa la ventana toma el modo del monitor más cercano, que puede ser más
-grande: el panel muestra el tamaño que quedó y la config guarda el elegido ([ADR
+Aceptar cambió la resolución o el modo de pantalla y con eso la ventana cambió de tamaño o de modo,
+una ventana pregunta «¿Mantener esta resolución?» durante 15 s: Mantener o Enter guardan el ancho, el
+alto y el modo juntos, para que el próximo arranque abra esa pantalla; Volver, Esc, el tiempo, dejar
+la escena o cerrar el juego vuelven a la pantalla de antes, y la config se queda con la de antes. Sin
+bordes, la ventana cubre el escritorio con cualquier resolución: otra resolución no cambia nada en
+pantalla, no pregunta y se guarda en el momento. Una pantalla que la ventana no puede tomar (un modo
+que el monitor no tiene) no cambia nada ni se guarda, y el log dice por qué. La fila de resolución
+muestra la elegida en ventana y sin bordes; en pantalla completa la ventana toma el modo del monitor
+más cercano, que puede ser más grande, y la fila muestra el que quedó, también al arrancar ([ADR
 0031](../docs/adr/0031-screen-layouts.md), decisión 11). Si no se puede escribir, lo dice el log y el
 juego sigue.
 Todas las claves son opcionales:

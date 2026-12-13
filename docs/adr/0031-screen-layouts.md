@@ -126,13 +126,16 @@ frustum. bernatvadell/muonline draws its UI on a virtual 1,280 × 720 screen.
     the valid sizes, the 1,920 × 1,080 cap, borderless at the desktop's size) and `Platform::Sdl::Window::ChangeScreen`
     takes it, giving the old screen back when SDL refuses a step; the interface size is `Render::InterfaceScalePercent`.
     Every cache keyed by the screen follows the pair (size, interface percent) from the next frame, so a live change
-    draws what a start at that screen draws. A new resolution or display mode asks «¿Mantener esta resolución?» for
-    15 s of the game's time: Mantener or Enter keep it and save its keys; Volver, Esc, the time running out, the scene
-    going or the game closing go back, and the config keeps the screen before. A screen the window refuses changes
-    nothing, asks nothing and is not saved, and the log says why. The panel shows the size the window got (fullscreen
-    takes the display's closest mode, which may be larger), the config keeps the one chosen. The interface size never
-    asks. Only sounds or music turned on in a game that started without them still wait for a restart. What the
-    server sees does not change.
+    draws what a start at that screen draws. A new resolution or display mode that changes the window's size or mode
+    asks «¿Mantener esta resolución?» for 15 s of the game's time: Mantener or Enter keep it and save its width, height
+    and display mode together, whichever row changed, so the next start opens the screen kept; Volver, Esc, the time
+    running out, the scene going or the game closing go back, and the config keeps the screen before. One the window
+    takes as it was (borderless at another size still covers the desktop) asks nothing and is saved at once. A screen
+    the window refuses changes nothing, asks nothing and is not saved, and the log says why. The resolution row shows
+    the size chosen in windowed and borderless; in fullscreen, which takes the display's closest mode (it may be
+    larger), it shows the mode the window got, at a fresh start as after a change. The interface size never asks. Only
+    sounds or music turned on in a game that started without them still wait for a restart. What the server sees does
+    not change.
 
 ## Consequences
 
@@ -163,5 +166,6 @@ frustum. bernatvadell/muonline draws its UI on a virtual 1,280 × 720 screen.
   tests, `ScreenLayout.OffTheBottomATopVariantIsItsCanvas` and the pieces' `*StaysOnTheScreensTop` tests. The live
   screen by `ScreenChangeTest.*`, `WindowTest.ChangesToAnotherWindowedSize`,
   `WindowTest.AFullscreenSizeTheDisplayLacksLeavesTheWindow`, the `ClientSettingsTest` screen and interface size tests,
-  `OptionsPanelTest.ARefusedScreen*`, `KeepScreenTest.*` and the scenes' `*KeepsTheNewScreen`, `*GoesBack*` and
-  `GameWithThePanel.LeavingTheGameWhileItAsksSendsTheWindowBack` tests.
+  `ScreenThroughThePanel.*`, `OptionsPanelTest.ARefusedScreen*`, `OptionsPanelTest.AScreenTheWindowAlreadyHad*`,
+  `OptionsPanelTest.TheScreenChangeHoldsItsSizeAndItsMode`, `KeepScreenTest.*` and the scenes' `*KeepsTheNewScreen`,
+  `*GoesBack*` and `GameWithThePanel.LeavingTheGameWhileItAsksSendsTheWindowBack` tests.
