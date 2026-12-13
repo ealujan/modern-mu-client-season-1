@@ -41,7 +41,8 @@ namespace
 constexpr Core::PixelSize Screen{640, 480};
 constexpr Core::PixelSize Wider{800, 600};
 
-// Counts what reaches the game. With no audio and a window that cannot change, those wait for the next start.
+// Counts what reaches the game. With no audio, sounds and music turned on wait for the next start; the window refuses a
+// new screen until screenLive.
 class CountingTarget final : public OptionsTarget
 {
 public:
@@ -600,7 +601,19 @@ TEST_F(OptionsPanelWindowKeepTest, ARefusedScreenLogsNoRestart)
     EXPECT_EQ(RestartLines(), 0);
 }
 
-// The rest is saved, and the next panel shows the screen the window kept.
+TEST_F(OptionsPanelWindowKeepTest, ARefusedScreenSavesTheRest)
+{
+    m_target.screenLive = false;
+    OptionsPanelWindow window(m_gui.host.get(), &m_settings, m_gui.log);
+    window.Open(OptionsView{}, m_target, Screen);
+    ChangeTheGlowThrice(window);
+
+    AcceptANewResolution(window);
+
+    EXPECT_EQ(m_settings.saves, (std::vector<std::vector<SettingChange>>{{{"Video", "ItemGlow", "2"}}}));
+}
+
+// The next panel shows the screen the window kept.
 TEST_F(OptionsPanelWindowKeepTest, ARefusedScreenLeavesTheSettingsOnTheScreenBefore)
 {
     m_target.screenLive = false;
@@ -610,7 +623,7 @@ TEST_F(OptionsPanelWindowKeepTest, ARefusedScreenLeavesTheSettingsOnTheScreenBef
 
     AcceptANewResolution(window);
 
-    ASSERT_EQ(m_settings.saves, (std::vector<std::vector<SettingChange>>{{{"Video", "ItemGlow", "2"}}}));
+    ASSERT_FALSE(m_settings.views.empty());
     EXPECT_EQ(m_settings.views.back().resolution, 1);
 }
 

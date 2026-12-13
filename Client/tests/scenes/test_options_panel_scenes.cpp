@@ -490,6 +490,7 @@ TEST_F(GameWithThePanel, ARefusedResolutionIsNotInTheConfig)
 
     Click(AceptarButton);
 
+    ASSERT_EQ(screen.Changes().size(), 1U);
     EXPECT_FALSE(std::filesystem::exists(file));
 }
 
@@ -503,6 +504,7 @@ TEST_F(GameWithThePanel, ARefusedResolutionWaitsForNoRestart)
 
     Click(AceptarButton);
 
+    ASSERT_EQ(screen.Changes().size(), 1U);
     EXPECT_EQ(RestartLines(), 0);
 }
 
