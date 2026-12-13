@@ -105,7 +105,7 @@ KeepAnswer KeepScreen::Answer(KeepAnswer answer)
     m_answer = answer;
     if (answer == KeepAnswer::Kept)
         return m_answer;
-    if (!m_target.SetScreen(m_before, m_beforeMode))
+    if (m_target.SetScreen(m_before, m_beforeMode) == ScreenAnswer::Refused)
         m_log.Warning("la pantalla no pudo volver a {}", m_view.keepBefore);
     return m_answer;
 }

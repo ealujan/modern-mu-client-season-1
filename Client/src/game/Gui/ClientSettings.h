@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Gui/OptionsPanel.h"
+#include "Gui/OptionsTarget.h"
 #include "Platform/Resolution.h"
 
 #include <span>
@@ -33,9 +34,10 @@ public:
     // What SetSounds and SetMusic would answer, changing nothing.
     [[nodiscard]] virtual bool TakesSoundsNow(bool on) const = 0;
     [[nodiscard]] virtual bool TakesMusicNow(bool on) const = 0;
-    // The window's size and display mode (Platform::DisplayMode as an int) while the game runs: false when the window
-    // refused them and stays as it was, which the log says why.
-    [[nodiscard]] virtual bool SetScreen(Platform::Resolution size, int displayMode) = 0;
+    // The window's size and display mode (Platform::DisplayMode as an int) while the game runs. One the window refused
+    // leaves it as it was, and the log says why; Unchanged when it kept its size and its mode (borderless at another
+    // size).
+    [[nodiscard]] virtual ScreenAnswer SetScreen(Platform::Resolution size, int displayMode) = 0;
     // The interface size in percent, while the game runs.
     virtual void SetInterfaceSize(int percent) = 0;
     // Writes `changes` to the config file and keeps `view`'s client settings for the next Fill, but for the screen: the

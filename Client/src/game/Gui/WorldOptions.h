@@ -52,7 +52,7 @@ public:
     [[nodiscard]] bool SetMusic(bool on) override;
     [[nodiscard]] bool TakesSoundsNow(bool on) const override;
     [[nodiscard]] bool TakesMusicNow(bool on) const override;
-    [[nodiscard]] bool SetScreen(Platform::Resolution size, int displayMode) override;
+    [[nodiscard]] ScreenAnswer SetScreen(Platform::Resolution size, int displayMode) override;
     void SetInterfaceSize(int percent) override;
 
 private:
@@ -76,7 +76,7 @@ public:
     [[nodiscard]] bool SetMusic(bool on) override;
     [[nodiscard]] bool TakesSoundsNow(bool on) const override;
     [[nodiscard]] bool TakesMusicNow(bool on) const override;
-    [[nodiscard]] bool SetScreen(Platform::Resolution size, int displayMode) override;
+    [[nodiscard]] ScreenAnswer SetScreen(Platform::Resolution size, int displayMode) override;
     void SetInterfaceSize(int percent) override;
 
 private:

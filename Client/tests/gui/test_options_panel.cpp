@@ -132,10 +132,10 @@ public:
     {
         return !on || musicLive;
     }
-    bool SetScreen(Platform::Resolution size, int displayMode) override
+    ScreenAnswer SetScreen(Platform::Resolution size, int displayMode) override
     {
         calls.push_back(std::format("SetScreen({} x {}, {})", size.width, size.height, displayMode));
-        return screenLive;
+        return screenAnswer;
     }
     void SetInterfaceSize(int percent) override
     {
@@ -149,8 +149,8 @@ public:
     // What the queries answer for turning them on, each from its own state.
     bool soundsLive = true;
     bool musicLive = true;
-    // What SetScreen answers: false when the window refuses the screen.
-    bool screenLive = true;
+    // What SetScreen answers.
+    ScreenAnswer screenAnswer = ScreenAnswer::Changed;
 };
 
 // What the documents show: the variable bound to `field`.
@@ -478,7 +478,7 @@ TEST_F(OptionsPanelTest, TheScreenChangeHoldsItsSizeAndItsMode)
 // Review Focus 1: the window could not take it, so the config keeps the screen it has.
 TEST_F(OptionsPanelTest, ARefusedScreenIsNotSaved)
 {
-    m_target.screenLive = false;
+    m_target.screenAnswer = ScreenAnswer::Refused;
     (void)Set("resolution", 0);
     (void)Set("volume", 7);
 
@@ -495,7 +495,7 @@ TEST_F(OptionsPanelTest, AcceptWithoutAScreenChangeGivesNone)
 
 TEST_F(OptionsPanelTest, ARefusedScreenGivesNoScreenChange)
 {
-    m_target.screenLive = false;
+    m_target.screenAnswer = ScreenAnswer::Refused;
     (void)Set("resolution", 0);
 
     EXPECT_FALSE(Accept().screen.has_value());
@@ -504,7 +504,7 @@ TEST_F(OptionsPanelTest, ARefusedScreenGivesNoScreenChange)
 // Nothing waits for a restart: the window stays as it was.
 TEST_F(OptionsPanelTest, ARefusedScreenNeedsNoRestart)
 {
-    m_target.screenLive = false;
+    m_target.screenAnswer = ScreenAnswer::Refused;
     (void)Set("displayMode", 1);
 
     EXPECT_FALSE(Accept().restartNeeded);
@@ -513,7 +513,7 @@ TEST_F(OptionsPanelTest, ARefusedScreenNeedsNoRestart)
 // The panel, kept for the next opening, shows the screen the window has.
 TEST_F(OptionsPanelTest, ARefusedScreenShowsTheScreenBefore)
 {
-    m_target.screenLive = false;
+    m_target.screenAnswer = ScreenAnswer::Refused;
     (void)Set("resolution", 0);
 
     (void)Accept();
@@ -523,12 +523,29 @@ TEST_F(OptionsPanelTest, ARefusedScreenShowsTheScreenBefore)
 
 TEST_F(OptionsPanelTest, ARefusedDisplayModeShowsTheModeBefore)
 {
-    m_target.screenLive = false;
+    m_target.screenAnswer = ScreenAnswer::Refused;
     (void)Set("displayMode", 2);
 
     (void)Accept();
 
     EXPECT_EQ(FieldOf<int>(m_model, "displayMode"), 0);
+}
+
+// Borderless asked at another size still covers the desktop: nothing changed on the screen to keep or to give back.
+TEST_F(OptionsPanelTest, AScreenTheWindowAlreadyHadAsksNothing)
+{
+    m_target.screenAnswer = ScreenAnswer::Unchanged;
+    (void)Set("resolution", 0);
+
+    EXPECT_FALSE(Accept().screen.has_value());
+}
+
+TEST_F(OptionsPanelTest, AScreenTheWindowAlreadyHadIsSavedAtOnce)
+{
+    m_target.screenAnswer = ScreenAnswer::Unchanged;
+    (void)Set("resolution", 0);
+
+    EXPECT_EQ(Accept().saved, (std::vector<SettingChange>{{"Video", "Width", "1280"}, {"Video", "Height", "720"}}));
 }
 
 TEST_F(OptionsPanelTest, TheTabActionShowsThatTab)

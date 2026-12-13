@@ -60,10 +60,10 @@ public:
     {
         return true;
     }
-    bool SetScreen(Platform::Resolution size, int displayMode) override
+    ScreenAnswer SetScreen(Platform::Resolution size, int displayMode) override
     {
         calls.push_back(std::format("SetScreen({} x {}, {})", size.width, size.height, displayMode));
-        return screenLive;
+        return screenLive ? ScreenAnswer::Changed : ScreenAnswer::Refused;
     }
     void SetInterfaceSize(int /*percent*/) override {}
 

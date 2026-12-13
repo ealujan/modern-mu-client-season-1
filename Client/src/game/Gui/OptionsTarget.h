@@ -3,16 +3,28 @@
 #include "Platform/Resolution.h"
 #include "Ui/BarDragons.h"
 
+#include <cstdint>
+
 namespace Client::GameGui
 {
 struct OptionsEvent;
 } // namespace Client::GameGui
 
 // Where the options panel's accepted changes reach the running game. The scenes implement it over what the old options
-// windows changed (WorldOptions.h); the sounds and the music answer false when their change waits for the next start,
-// the screen when the window refused it.
+// windows changed (WorldOptions.h); the sounds and the music answer false when their change waits for the next start.
 namespace Client::GameGui
 {
+// What the window did with a screen asked of it.
+enum class ScreenAnswer : std::uint8_t
+{
+    // It refused the screen and stays as it was.
+    Refused,
+    // It has the screen at the size and in the mode it had: borderless asked at another size still covers the desktop.
+    Unchanged,
+    // It has the screen at another size or in another mode.
+    Changed,
+};
+
 class OptionsTarget
 {
 public:
@@ -34,9 +46,8 @@ public:
     // Aceptar.
     [[nodiscard]] virtual bool TakesSoundsNow(bool on) const = 0;
     [[nodiscard]] virtual bool TakesMusicNow(bool on) const = 0;
-    // The window's size and display mode (Platform::DisplayMode as an int), together: whether it has them from now on,
-    // or refused them and stays as it was.
-    [[nodiscard]] virtual bool SetScreen(Platform::Resolution size, int displayMode) = 0;
+    // The window's size and display mode (Platform::DisplayMode as an int), together, from now on.
+    [[nodiscard]] virtual ScreenAnswer SetScreen(Platform::Resolution size, int displayMode) = 0;
     // In percent (Render/InterfaceScale.h), from now on.
     virtual void SetInterfaceSize(int percent) = 0;
 };

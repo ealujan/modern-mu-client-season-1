@@ -83,11 +83,11 @@ public:
     {
         return false;
     }
-    bool SetScreen(Platform::Resolution size, int displayMode) override
+    ScreenAnswer SetScreen(Platform::Resolution size, int displayMode) override
     {
         ++calls;
         screens.push_back(std::format("{} x {}, {}", size.width, size.height, displayMode));
-        return screenLive;
+        return screenLive ? ScreenAnswer::Changed : ScreenAnswer::Refused;
     }
     void SetInterfaceSize(int /*percent*/) override
     {
@@ -132,9 +132,9 @@ public:
     {
         return false;
     }
-    bool SetScreen(Platform::Resolution /*size*/, int /*displayMode*/) override
+    ScreenAnswer SetScreen(Platform::Resolution /*size*/, int /*displayMode*/) override
     {
-        return false;
+        return ScreenAnswer::Refused;
     }
     void SetInterfaceSize(int /*percent*/) override {}
     void Save(const OptionsView& view, std::span<const SettingChange> changes) override

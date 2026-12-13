@@ -5,6 +5,7 @@
 #include "Core/Log.h"
 #include "Gui/ClientSettings.h"
 #include "Gui/OptionsPanel.h"
+#include "Gui/OptionsTarget.h"
 #include "Platform/DisplayMode.h"
 #include "Platform/Resolution.h"
 #include "Platform/VSyncMode.h"
@@ -79,7 +80,7 @@ public:
     [[nodiscard]] bool TakesMusicNow(bool on) const override;
     // The next Fill shows the size chosen, or in fullscreen the mode the window got, and the window's display mode;
     // the config gets the screen chosen, from the panel's Save.
-    [[nodiscard]] bool SetScreen(Platform::Resolution size, int displayMode) override;
+    [[nodiscard]] GameGui::ScreenAnswer SetScreen(Platform::Resolution size, int displayMode) override;
     void SetInterfaceSize(int percent) override;
     void Save(const GameGui::OptionsView& view, std::span<const GameGui::SettingChange> changes) override;
 

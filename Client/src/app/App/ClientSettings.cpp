@@ -9,6 +9,7 @@
 #include "Core/Log.h"
 #include "Core/PixelSize.h"
 #include "Gui/OptionsPanel.h"
+#include "Gui/OptionsTarget.h"
 #include "Platform/DisplayMode.h"
 #include "Platform/Resolution.h"
 #include "Platform/VSyncMode.h"
@@ -187,22 +188,25 @@ void ClientSettings::DriveScreen(IScreen* screen)
         ShowTheSize(WindowSize());
 }
 
-bool ClientSettings::SetScreen(Platform::Resolution size, int displayMode)
+GameGui::ScreenAnswer ClientSettings::SetScreen(Platform::Resolution size, int displayMode)
 {
     const auto mode = static_cast<Platform::DisplayMode>(displayMode);
     const auto refused = [&](std::string_view why)
     {
         m_log.Warning("[Video] la ventana no pasa a {} × {} {}: {}; queda como estaba", size.width, size.height,
                       Platform::DisplayModeName(mode), why);
-        return false;
+        return GameGui::ScreenAnswer::Refused;
     };
     if (m_screen == nullptr)
         return refused("no hay ventana");
+    const Core::PixelSize sizeBefore = m_screen->PixelSize();
+    const int modeBefore = m_saved.displayMode;
     const auto plan = ChangeTheScreen(*m_screen, size, mode);
     if (!plan.HasValue())
         return refused(plan.Error());
     ShowTheScreen(size, plan.Value().mode);
-    return true;
+    const bool unchanged = m_screen->PixelSize() == sizeBefore && m_saved.displayMode == modeBefore;
+    return unchanged ? GameGui::ScreenAnswer::Unchanged : GameGui::ScreenAnswer::Changed;
 }
 
 // Fullscreen may get a mode larger than the size asked (the display's closest), which the panel shows: the size it

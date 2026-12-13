@@ -4,6 +4,7 @@
 #include "Gui/ClientSettings.h"
 #include "Gui/OptionsPanel.h"
 #include "Gui/OptionsSettings.h"
+#include "Gui/OptionsTarget.h"
 #include "Kernel/WorldState.h"
 #include "Platform/Resolution.h"
 #include "Ui/BarDragons.h"
@@ -101,9 +102,9 @@ bool WorldOptionsTarget::TakesMusicNow(bool on) const
     return m_settings != nullptr && m_settings->TakesMusicNow(on);
 }
 
-bool WorldOptionsTarget::SetScreen(Platform::Resolution size, int displayMode)
+ScreenAnswer WorldOptionsTarget::SetScreen(Platform::Resolution size, int displayMode)
 {
-    return m_settings != nullptr && m_settings->SetScreen(size, displayMode);
+    return m_settings != nullptr ? m_settings->SetScreen(size, displayMode) : ScreenAnswer::Refused;
 }
 
 void WorldOptionsTarget::SetInterfaceSize(int percent)
@@ -165,9 +166,9 @@ bool LocalOptionsTarget::TakesMusicNow(bool on) const
     return m_settings != nullptr && m_settings->TakesMusicNow(on);
 }
 
-bool LocalOptionsTarget::SetScreen(Platform::Resolution size, int displayMode)
+ScreenAnswer LocalOptionsTarget::SetScreen(Platform::Resolution size, int displayMode)
 {
-    return m_settings != nullptr && m_settings->SetScreen(size, displayMode);
+    return m_settings != nullptr ? m_settings->SetScreen(size, displayMode) : ScreenAnswer::Refused;
 }
 
 void LocalOptionsTarget::SetInterfaceSize(int percent)

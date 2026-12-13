@@ -92,9 +92,9 @@ public:
     {
         return false;
     }
-    bool SetScreen(Platform::Resolution /*size*/, int /*displayMode*/) override
+    GameGui::ScreenAnswer SetScreen(Platform::Resolution /*size*/, int /*displayMode*/) override
     {
-        return true;
+        return GameGui::ScreenAnswer::Changed;
     }
     void SetInterfaceSize(int /*percent*/) override {}
 };
@@ -251,6 +251,12 @@ protected:
     [[nodiscard]] ClientSettings Make(const ClientConfig& config, std::filesystem::path file = {})
     {
         return ClientSettings(config, std::move(file), {Sizes.begin(), Sizes.end()}, m_log);
+    }
+
+    // A window of `size` on the same monitor.
+    [[nodiscard]] static Tests::FakeScreen MonitorWindowAt(Core::PixelSize size)
+    {
+        return {DisplayOffer{.monitorModes = {Sizes.begin(), Sizes.end()}, .desktop = FullHdSize}, size};
     }
 
     Tests::RecordingSink m_sink;
@@ -590,7 +596,7 @@ TEST_F(ClientSettingsTest, WithoutAWindowTheScreenIsRefused)
 {
     ClientSettings settings = Make(StartConfig());
 
-    EXPECT_FALSE(settings.SetScreen({1280, 720}, Windowed));
+    EXPECT_EQ(settings.SetScreen({1280, 720}, Windowed), GameGui::ScreenAnswer::Refused);
 }
 
 // Planned with the start's rules (App::ChangeTheScreen) and handed to the window.
@@ -599,7 +605,7 @@ TEST_F(ClientSettingsTest, TheScreenGoesToTheWindow)
     ClientSettings settings = Make(StartConfig());
     settings.DriveScreen(&m_screen);
 
-    ASSERT_TRUE(settings.SetScreen({1280, 720}, Windowed));
+    ASSERT_NE(settings.SetScreen({1280, 720}, Windowed), GameGui::ScreenAnswer::Refused);
 
     ASSERT_EQ(m_screen.Changes().size(), 1U);
     EXPECT_EQ(m_screen.Changes().front().size, (Platform::Resolution{1280, 720}));
@@ -656,7 +662,7 @@ TEST_F(ClientSettingsTest, AScreenTheWindowRefusesIsRefused)
     settings.DriveScreen(&m_screen);
     m_screen.Refuse("the display has no mode for fullscreen");
 
-    EXPECT_FALSE(settings.SetScreen({1280, 720}, Fullscreen));
+    EXPECT_EQ(settings.SetScreen({1280, 720}, Fullscreen), GameGui::ScreenAnswer::Refused);
 }
 
 TEST_F(ClientSettingsTest, AScreenTheWindowRefusesLeavesTheFillAsItWas)
@@ -718,6 +724,26 @@ TEST_F(ClientSettingsTest, TheNextFillHasTheBorderlessSizeChosen)
     EXPECT_EQ(view.resolution, 0);
 }
 
+// Borderless covers the desktop whatever size it is asked: another size leaves the window as it was.
+TEST_F(ClientSettingsTest, ABorderlessSizeLeavesTheWindowUnchanged)
+{
+    ClientSettings settings = Make(StartConfig());
+    Tests::FakeScreen desktop = MonitorWindowAt({1920, 1080});
+    settings.DriveScreen(&desktop);
+
+    EXPECT_EQ(settings.SetScreen({1280, 720}, Borderless), GameGui::ScreenAnswer::Unchanged);
+}
+
+// Windowed at the desktop's size after borderless: the window's size stays, its mode does not.
+TEST_F(ClientSettingsTest, AnotherModeAtTheSameSizeChangesTheWindow)
+{
+    ClientSettings settings = Make(StartConfig());
+    Tests::FakeScreen desktop = MonitorWindowAt({1920, 1080});
+    settings.DriveScreen(&desktop);
+
+    EXPECT_EQ(settings.SetScreen({1920, 1080}, Windowed), GameGui::ScreenAnswer::Changed);
+}
+
 // The size the panel's resolution row shows.
 Platform::Resolution RowShown(const ClientSettings& settings)
 {
@@ -731,8 +757,7 @@ TEST_F(ClientSettingsTest, AFullscreenStartShowsTheRowAChangeToItShows)
 {
     ClientConfig fullscreen = StartConfig();
     fullscreen.displayMode = Platform::DisplayMode::Fullscreen;
-    Tests::FakeScreen startedThere{DisplayOffer{.monitorModes = {Sizes.begin(), Sizes.end()}, .desktop = FullHdSize},
-                                   {1680, 1050}};
+    Tests::FakeScreen startedThere = MonitorWindowAt({1680, 1050});
     ClientSettings started = Make(fullscreen);
     started.DriveScreen(&startedThere);
     ClientSettings changed = Make(StartConfig());

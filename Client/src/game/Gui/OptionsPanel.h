@@ -105,7 +105,7 @@ struct OptionsOutcome
     std::vector<SettingChange> saved;
     bool restartNeeded = false;
     bool closed = false;
-    // When accept() changed the resolution or the display mode and the window took them now.
+    // When accept() changed the resolution or the display mode and the window's size or mode changed with them.
     std::optional<ScreenChange> screen;
 };
 

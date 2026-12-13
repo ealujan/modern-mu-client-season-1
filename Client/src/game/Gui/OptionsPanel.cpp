@@ -85,6 +85,8 @@ struct Change
     std::span<const Platform::Resolution> sizes;
     OptionsTarget& target;
     OptionsOutcome& outcome;
+    // Set when the window refused the screen.
+    bool& screenRefused;
 };
 
 using Effect = void (*)(const Change&);
@@ -181,11 +183,14 @@ void SaveBarDragons(const Change& change)
     Save(change, Video, "BarDragons", BarDragonsNames[static_cast<std::size_t>(change.view.barDragons)]);
 }
 
-// The size and the display mode go to the window together; one it refuses changes nothing.
+// The size and the display mode go to the window together; one it refuses changes nothing. One it takes as it was
+// (borderless at another size) leaves nothing to keep or to give back: no question, and its keys are saved at once.
 void ApplyScreen(const Change& change)
 {
     const Platform::Resolution after = SizeAt(change.sizes, change.view.resolution);
-    if (!change.target.SetScreen(after, change.view.displayMode))
+    const ScreenAnswer answer = change.target.SetScreen(after, change.view.displayMode);
+    change.screenRefused = answer == ScreenAnswer::Refused;
+    if (answer != ScreenAnswer::Changed)
         return;
     change.outcome.screen = ScreenChange{.before = SizeAt(change.sizes, change.start.resolution),
                                          .after = after,
@@ -404,7 +409,8 @@ void HoldTheScreen(ScreenChange& screen)
 }
 
 // The screen the window took now keeps its keys until the player keeps it. One it refused no longer differs
-// (OptionsPanel::DropTheRefusedScreen): the config keeps the screen the window has.
+// (OptionsPanel::DropTheRefusedScreen): the config keeps the screen the window has. One it took as it was saves its
+// rows at once.
 void SaveChanged(const Change& change)
 {
     std::optional<ScreenChange>& screen = change.outcome.screen;
@@ -715,9 +721,15 @@ void OptionsPanel::Set(const Gui::GuiValue& name, const Gui::GuiValue& value)
 void OptionsPanel::Accept(OptionsOutcome& outcome)
 {
     CloseDropdown();
-    const Change change{.start = m_start, .view = m_view, .sizes = m_sizes, .target = m_target, .outcome = outcome};
+    bool screenRefused = false;
+    const Change change{.start = m_start,
+                        .view = m_view,
+                        .sizes = m_sizes,
+                        .target = m_target,
+                        .outcome = outcome,
+                        .screenRefused = screenRefused};
     ApplyChanged(change);
-    if (!outcome.screen.has_value())
+    if (screenRefused)
         DropTheRefusedScreen();
     SaveChanged(change);
     m_start = m_view;
@@ -739,7 +751,7 @@ void OptionsPanel::Cancel(OptionsOutcome& outcome)
     outcome.closed = true;
 }
 
-// With no screen change, a screen row that differs is one the window refused: the panel shows the screen it has.
+// The panel shows the screen the window kept.
 void OptionsPanel::DropTheRefusedScreen()
 {
     for (const Field& field : Fields)
