@@ -391,14 +391,21 @@ capturas fuera de Git.
 `Main` lo busca junto al ejecutable (la carpeta que da `SDL_GetBasePath`), no en la carpeta
 actual. Si no está, usa los valores por defecto; con `--config`, el archivo tiene que existir. Una
 carpeta en su lugar, un archivo de más de 64 KiB o uno que no se puede leer son errores.
-El panel de opciones (Esc → Opciones, en el login, la selección y el juego) guarda ahí lo que se
-cambió cuando se cierra, o cuando se deja la escena con el panel abierto. La sincronía vertical, el
-tope de FPS, la escala de render y la nitidez (con SDL GPU), el brillo, el volumen y los dragones de
-la barra se aplican en el momento, y los efectos y la música se apagan y se vuelven a encender en el
-momento si el juego arrancó con ellos; la resolución, el modo de pantalla, el tamaño de la interfaz y
-los efectos o la música que arrancaron apagados (no se cargó nada para ellos), al arrancar otra vez:
-entonces el panel dice «Se aplica al reiniciar el juego.» mientras sigue abierto. Si no se puede
-escribir, lo dice el log y el juego sigue.
+El panel de opciones (Esc → Opciones, en el login, la selección y el juego) aplica lo que se cambió
+y lo guarda ahí, de una vez, solo al tocar Aceptar; Cancelar, Esc y la X lo descartan. La
+resolución, el modo de pantalla, el tamaño de la interfaz, la sincronía vertical, el tope de FPS, la
+escala de render y la nitidez (con SDL GPU), el brillo, el volumen y los dragones de la barra se
+aplican en el momento, con el juego andando, y los efectos y la música se apagan y se vuelven a
+encender en el momento si el juego arrancó con ellos; los que arrancaron apagados (no se cargó nada
+para ellos), al arrancar otra vez: entonces el panel dice «Se aplica al reiniciar el juego.». Si
+Aceptar cambió la resolución o el modo de pantalla, una ventana pregunta «¿Mantener esta
+resolución?» durante 15 s: Mantener o Enter la guardan; Volver, Esc, el tiempo, dejar la escena o
+cerrar el juego vuelven a la pantalla de antes, y la config se queda con la de antes. Una pantalla
+que la ventana no puede tomar (un modo que el monitor no tiene) no cambia nada ni se guarda, y el log
+dice por qué. En pantalla completa la ventana toma el modo del monitor más cercano, que puede ser más
+grande: el panel muestra el tamaño que quedó y la config guarda el elegido ([ADR
+0031](../docs/adr/0031-screen-layouts.md), decisión 11). Si no se puede escribir, lo dice el log y el
+juego sigue.
 Todas las claves son opcionales:
 
 ```ini
@@ -443,7 +450,7 @@ CrashReports = local     ; off (sin manejador), local (los reportes quedan en Cr
 | `[Server] Host` | ninguno | el host del ConnectServer; lo pide la red (CL4) |
 | `[Server] Port` | 44405 | el puerto del ConnectServer, el compilado en el original (`0x6d5dc4`) |
 | `[Data] Path` | ninguna | la carpeta `Data\` de una instalación del cliente original |
-| `[Video] Width`, `Height` | 640, 480 | el tamaño de la ventana, que no cambia. Tiene que ser una resolución común (las cinco del original y las usuales de 16:9, 16:10 y 21:9, `Platform::CommonResolutions`) o un modo del monitor, el del escritorio o uno de pantalla completa, de 640 × 480 a 1920 × 1080; si no, `Main` no abre la ventana y el log dice cuáles valen. **Por ahora el tope es 1920 × 1080** (`Platform::MaxResolution`, 2026-12-10; las más grandes quedan para más adelante): un tamaño más grande no es un error, `Main` abre la ventana en la resolución válida más grande de la forma más parecida (2560 × 1440 y 3840 × 2160 quedan en 1920 × 1080, 2560 × 1600 en 1680 × 1050) y lo avisa en el log. En todos los tamaños el 2D se ancla a los bordes con una sola escala y el mundo llega a toda la pantalla ([ADR 0031](../docs/adr/0031-screen-layouts.md)): las ventanas del juego a la derecha, la barra entera y centrada (con los dragones solo si llena el ancho, `[Video] BarDragons`), el chat a la izquierda, y el login, la selección, las pantallas de carga y los créditos en el centro, con la escena 3D del login y la selección a todo el ancho. El log dice el modo, el tamaño que quedó y la escala (`window: modo ancho × alto, s = escala`) |
+| `[Video] Width`, `Height` | 640, 480 | el tamaño de la ventana, que el jugador no arrastra; las opciones lo cambian con el juego andando. Tiene que ser una resolución común (las cinco del original y las usuales de 16:9, 16:10 y 21:9, `Platform::CommonResolutions`) o un modo del monitor, el del escritorio o uno de pantalla completa, de 640 × 480 a 1920 × 1080; si no, `Main` no abre la ventana y el log dice cuáles valen. **Por ahora el tope es 1920 × 1080** (`Platform::MaxResolution`, 2026-12-10; las más grandes quedan para más adelante): un tamaño más grande no es un error, `Main` abre la ventana en la resolución válida más grande de la forma más parecida (2560 × 1440 y 3840 × 2160 quedan en 1920 × 1080, 2560 × 1600 en 1680 × 1050) y lo avisa en el log. En todos los tamaños el 2D se ancla a los bordes con una sola escala y el mundo llega a toda la pantalla ([ADR 0031](../docs/adr/0031-screen-layouts.md)): las ventanas del juego a la derecha, la barra entera y centrada (con los dragones solo si llena el ancho, `[Video] BarDragons`), el chat a la izquierda, y el login, la selección, las pantallas de carga y los créditos en el centro, con la escena 3D del login y la selección a todo el ancho. El log dice el modo, el tamaño que quedó y la escala (`window: modo ancho × alto, s = escala`) |
 | `[Video] DisplayMode` | `windowed` | como `--display-mode` |
 | `[Video] VSync` | `on` | como `--vsync` |
 | `[Video] MaxFps` | 0 (sin tope) | como `--max-fps` |

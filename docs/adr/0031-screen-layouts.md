@@ -7,7 +7,8 @@ keeps the same world without black squares on 2026-12-04 19:23Z, and the bottom 
 
 **Amended by** [ADR 0032](0032-no-original-mode.md) (2026-12-08): the Original layout is removed; every size is
 anchored. Decision 10 (2026-12-11, Emanuel: "bueno, entonces hagamos como mumain") caps the scales as MuMain
-([spec](../superpowers/specs/2026-12-11-interface-ceiling-design.md)).
+([spec](../superpowers/specs/2026-12-11-interface-ceiling-design.md)). Decision 11 (2026-12-12) changes the screen
+while the game runs.
 
 ## Context
 
@@ -117,6 +118,22 @@ frustum. bernatvadell/muonline draws its UI on a virtual 1,280 × 720 screen.
     lies in the middle (the map's banner, Crywolf's boards, the castle switches' holders) moves with its canvas, as the
     center windows do.
 
+11. **The screen changes while the game runs; a resolution or mode change asks 15 s to keep** (2026-12-12, Emanuel:
+    "¿es necesario reiniciar? ¿No se podría hacer que se apliquen en el momento?", and "Solo al tocar Aceptar" on the
+    panel's card; [spec](../superpowers/specs/2026-12-12-options-accept-and-live-screen-design.md)). The options'
+    resolution, display mode and interface size apply on Aceptar in the login, the selection and the game, as MuMain's
+    do. app/ plans the new window with the start's rules (`App::ChangeTheScreen` through `Platform::WindowPlanFor`:
+    the valid sizes, the 1,920 × 1,080 cap, borderless at the desktop's size) and `Platform::Sdl::Window::ChangeScreen`
+    takes it, giving the old screen back when SDL refuses a step; the interface size is `Render::InterfaceScalePercent`.
+    Every cache keyed by the screen follows the pair (size, interface percent) from the next frame, so a live change
+    draws what a start at that screen draws. A new resolution or display mode asks «¿Mantener esta resolución?» for
+    15 s of the game's time: Mantener or Enter keep it and save its keys; Volver, Esc, the time running out, the scene
+    going or the game closing go back, and the config keeps the screen before. A screen the window refuses changes
+    nothing, asks nothing and is not saved, and the log says why. The panel shows the size the window got (fullscreen
+    takes the display's closest mode, which may be larger), the config keeps the one chosen. The interface size never
+    asks. Only sounds or music turned on in a game that started without them still wait for a restart. What the
+    server sees does not change.
+
 ## Consequences
 
 - **Gained:** no black squares from 5:4 to 21:9, with the original's camera; one place says how the 2D lies on the
@@ -143,4 +160,8 @@ frustum. bernatvadell/muonline draws its UI on a virtual 1,280 × 720 screen.
   `ScreenLayout.UnderACappedHudTheWorldStartsAtTheTop`, `ScreenLayout.BelowTheCeilingsNothingMoves`,
   `InterfaceScale.*`, `BarDragonsTest.PastTheHudCeilingTheBarNoLongerFillsTheWidth` and
   `FontSetTest.PastTheCeilingTheLettersStayAt1080p`; the top edge by the `ScreenLayout.*TopPiecesStayOnTheScreensTop`
-  tests, `ScreenLayout.OffTheBottomATopVariantIsItsCanvas` and the pieces' `*StaysOnTheScreensTop` tests.
+  tests, `ScreenLayout.OffTheBottomATopVariantIsItsCanvas` and the pieces' `*StaysOnTheScreensTop` tests. The live
+  screen by `ScreenChangeTest.*`, `WindowTest.ChangesToAnotherWindowedSize`,
+  `WindowTest.AFullscreenSizeTheDisplayLacksLeavesTheWindow`, the `ClientSettingsTest` screen and interface size tests,
+  `OptionsPanelTest.ARefusedScreen*`, `KeepScreenTest.*` and the scenes' `*KeepsTheNewScreen`, `*GoesBack*` and
+  `GameWithThePanel.LeavingTheGameWhileItAsksSendsTheWindowBack` tests.
