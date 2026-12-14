@@ -4,6 +4,7 @@
 #include "Gui/Season1/Season1Services.h"
 #include "Render/CanvasTransform.h"
 #include "Render/GuiDrawList.h"
+#include "Render/PackedColor.h"
 #include "Render/SpriteVertex.h"
 
 #include <RmlUi/Config/Config.h>
@@ -58,6 +59,9 @@ namespace Client::Gui
 // A value the element cannot read, in RmlUi's log (the game's): "<tag> <name>="<value>": <expected>".
 void WarnAboutAttribute(const Rml::Element& element, std::string_view name, std::string_view value,
                         std::string_view expected);
+
+// A colour dword as hex digits, 0xAABBGGRR ("ffffffff"); none for text that is not exactly that.
+[[nodiscard]] std::optional<Render::PackedColor> PackedOf(std::string_view hex);
 
 // "r g b a" as glColor4f takes them; a missing alpha is 1, and no text is white.
 [[nodiscard]] Render::Color ColorOf(std::string_view text);
