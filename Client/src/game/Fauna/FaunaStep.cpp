@@ -1,6 +1,7 @@
 #include "Fauna/FaunaStep.h"
 
 #include "Assets/ModelIds.h"
+#include "Core/ErrorText.h"
 #include "Core/Expected.h"
 #include "Crt/CrtRandom.h"
 #include "Data/Terrain/TerrainAttributes.h"
@@ -282,7 +283,7 @@ Core::Expected<void, std::string> StepGameBirds(FaunaStepContext& context)
     BirdServices services(context);
     const auto result = Fauna::StepBirds(birds, services);
     if (result.error)
-        return Core::Unexpected("446120: " + result.error.message());
+        return Core::Unexpected("446120: " + Core::ErrorText(result.error));
     return {};
 }
 Core::Expected<void, std::string> StepGameFish(FaunaStepContext& context)
@@ -296,7 +297,7 @@ Core::Expected<void, std::string> StepGameFish(FaunaStepContext& context)
     FishServices services(context);
     const auto result = Fauna::StepFish(fish, world, services);
     if (!result.HasValue())
-        return Core::Unexpected("447030: " + result.Error().message());
+        return Core::Unexpected("447030: " + Core::ErrorText(result.Error()));
     return {};
 }
 Core::Expected<void, std::string> StepGameFauna(FaunaStepContext& context)

@@ -2,6 +2,7 @@
 #include "Models/IModelLibrary.h"
 #include "Particles/PortableParticleTrigonometry.h"
 
+#include "Core/ErrorText.h"
 #include "Core/Expected.h"
 #include "Crt/CrtRandom.h"
 #include "Kernel/NamedBone.h"
@@ -40,7 +41,6 @@
 #include <span>
 #include <string>
 #include <string_view>
-#include <system_error>
 #include <utility>
 #include <vector>
 
@@ -359,7 +359,7 @@ Core::Expected<void, std::string> DrawGameParticles(Render::ModelBatch& batch, P
         return Core::Unexpected(
             std::format("0x637558 → 0x548550: el dibujo se corta en el lugar {}: error {}, fase {}{}", failure.slot,
                         static_cast<unsigned>(failure.error.reason), static_cast<unsigned>(failure.error.phase),
-                        failure.error.backendError ? ": " + failure.error.backendError.message() : ""));
+                        failure.error.backendError ? ": " + Core::ErrorText(failure.error.backendError) : ""));
     }
     return {};
 }
