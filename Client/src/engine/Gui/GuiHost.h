@@ -5,6 +5,7 @@
 #include "Core/Log.h"
 #include "Core/PixelSize.h"
 #include "EngineApi.h"
+#include "Gui/GuiModel.h"
 #include "Gui/SkinFiles.h"
 #include "Input/InputState.h"
 #include "Input/Key.h"
@@ -35,7 +36,8 @@ struct GuiServices
     // The game's Data folder: a document's "Data/Interface/x.jpg" is its Interface\x.OZJ.
     std::filesystem::path dataRoot;
     const ISkinFiles& skins;
-    std::string skin = "season1";
+    // Its windows' documents come first; the ones it does not bring, or that do not load, are season1's.
+    std::string skin{Season1Skin};
     // The game's fonts for a screen ([Video] FontFile), which season1's mu-text draws with. Without them it draws
     // nothing.
     Render::Frame::RasterizerFactory fonts{};
@@ -57,14 +59,19 @@ public:
     GuiHost(GuiHost&&) = delete;
     GuiHost& operator=(GuiHost&&) = delete;
 
-    // A document by its path in the skin files, with no model (tests and the debugger's own). It opens on top, on the
-    // screen's Stretch canvas until its first Render.
+    // The window's document of the services' skin (DocumentPath), bound to `model` first. A document that does not
+    // load, or that RmlUi warns about while it loads (a syntax error, a field the model lacks), is logged with its file
+    // and the reason, and season1's opens instead; if season1's fails too, that is the error. It opens on top, on the
+    // screen's Stretch canvas until its first Render. The model and its variables outlive the window: Close it first.
+    [[nodiscard]] Core::Expected<WindowId, std::string> Open(std::string_view window, GuiModel& model);
+    // A document by its path in the skin files, with no model and no fallback (tests and the debugger's own): an error
+    // only when RmlUi does not load it. It opens as Open's do.
     [[nodiscard]] Core::Expected<WindowId, std::string> OpenDocument(std::string_view path);
     // Releases the window's meshes and the textures it loaded. An unknown window does nothing.
     void Close(WindowId window);
     // Lays every window out again on its canvas at the new size, so input before the next Render finds it there.
     void Resize(Core::PixelSize screen);
-    // Once a frame, before the windows are drawn: events, animations and layout.
+    // Once a frame, before the windows are drawn: the models' changed fields, events, animations and layout.
     void Update();
     // Writes the window's commands into `list`, in screen pixels: lays it out again first if `canvas` changed. `list`
     // must outlive the host, which releases the window's meshes from it. An unknown window draws nothing.

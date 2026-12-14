@@ -1,30 +1,62 @@
 #include "Gui/SkinFiles.h"
 
+#include "Core/Expected.h"
+#include "Core/ILogSink.h"
+#include "Core/Log.h"
+#include "Gui/EmbeddedSkins.h"
+#include "Gui/GuiHost.h"
+#include "Gui/GuiModel.h"
+#include "Input/Key.h"
+#include "Render/CanvasTransform.h"
+#include "Render/GuiDrawList.h"
+#include "Render/ReferenceScreen.h"
+#include "Render/ScreenLayout.h"
+#include "support/FakeClock.h"
+#include "support/FakeTextureStore.h"
+#include "support/GoldenDir.h"
+#include "support/RecordingSink.h"
 #include "support/TemporaryFolder.h"
+
+#include <glm/ext/vector_float2.hpp>
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <chrono>
+#include <cstddef>
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
 #include <ios>
+#include <memory>
 #include <optional>
 #include <string>
 #include <string_view>
+#include <utility>
+#include <vector>
 
 namespace Client::Gui
 {
 namespace
 {
+// The middle of season1's prueba.rml button on the 640 × 480 Center canvas, where a dp is a pixel.
+constexpr glm::vec2 Aceptar{80.0f, 25.0f};
+constexpr std::string_view Season1Prueba = "skins/season1/prueba.rml";
+// A closing tag that does not match: what rota's prueba.rml has.
+constexpr std::string_view BrokenDocument = "<rml><head></head><body data-model=\"prueba\"><div></span></body></rml>";
+
+void WriteFile(const std::filesystem::path& path, std::string_view text)
+{
+    std::filesystem::create_directories(path.parent_path());
+    std::ofstream(path, std::ios::binary) << text;
+}
+
 class FolderSkinFilesTest : public ::testing::Test
 {
 protected:
     void Write(std::string_view relative, std::string_view text)
     {
-        const std::filesystem::path path = m_root.Path() / relative;
-        std::filesystem::create_directories(path.parent_path());
-        std::ofstream(path, std::ios::binary) << text;
+        WriteFile(m_root.Path() / relative, text);
     }
 
     Tests::TemporaryFolder m_root{"skin-files"};
@@ -65,6 +97,145 @@ TEST_F(FolderSkinFilesTest, TheStampChangesWithTheFile)
 
     ASSERT_TRUE(before.has_value());
     EXPECT_NE(m_files.Stamp("plain.rml"), before);
+}
+
+TEST(EmbeddedSkinFilesTest, EmbeddedFilesReadLikeTheFolder)
+{
+    const FolderSkinFiles folder{std::filesystem::path(MU_CLIENT_GUI_DATA_DIR)};
+    const EmbeddedSkinFiles embedded{EmbeddedSkins()};
+    std::vector<std::string> paths;
+
+    for (const EmbeddedFile& file : EmbeddedSkins())
+    {
+        paths.emplace_back(file.path);
+        const std::optional<std::string> bytes = embedded.Read(file.path);
+        ASSERT_TRUE(bytes.has_value()) << file.path;
+        EXPECT_EQ(bytes, folder.Read(file.path)) << file.path;
+        EXPECT_TRUE(embedded.Stamp(file.path).has_value()) << file.path;
+    }
+
+    std::ranges::sort(paths);
+    EXPECT_EQ(paths,
+              (std::vector<std::string>{"skins/ajena/prueba.rml", "skins/rota/prueba.rml", "skins/season1/escribe.rml",
+                                        "skins/season1/lista.rml", "skins/season1/prueba.rml"}));
+}
+
+TEST(EmbeddedSkinFilesTest, AFileTheTableLacksReadsNothing)
+{
+    const EmbeddedSkinFiles embedded{EmbeddedSkins()};
+
+    EXPECT_FALSE(embedded.Read("skins/season1/missing.rml").has_value());
+    EXPECT_FALSE(embedded.Stamp("skins/season1/missing.rml").has_value());
+}
+
+// The test skins of data/skins: season1's prueba.rml, a button bound to `aceptar` and a text bound to `vida`; rota's, a
+// syntax error; ajena's, a field the model lacks.
+class SkinFallbackTest : public ::testing::Test
+{
+protected:
+    void SetUp() override
+    {
+        m_model.Bind("vida", &m_vida);
+        m_model.Action("aceptar");
+    }
+
+    // prueba's window of `skin`, opened and drawn once on the 640 × 480 Center canvas.
+    Core::Expected<WindowId, std::string> OpenIn(std::string_view skin, const ISkinFiles& skins)
+    {
+        auto host = GuiHost::Create(GuiServices{.textures = m_store,
+                                                .clock = m_clock,
+                                                .log = m_log,
+                                                .dataRoot = Tests::RepoDataDir(),
+                                                .skins = skins,
+                                                .skin = std::string(skin)},
+                                    Render::ReferenceScreen);
+        if (!host.HasValue())
+        {
+            return Core::Unexpected(host.Error());
+        }
+        m_host = std::move(host).Value();
+        auto window = m_host->Open("prueba", m_model);
+        if (window.HasValue())
+        {
+            m_host->Update();
+            m_host->Render(window.Value(),
+                           Render::ScreenLayout::For(Render::ReferenceScreen).Transform(Render::Canvas::Center),
+                           m_list);
+        }
+        return window;
+    }
+
+    // A click on season1's button reaches the model: season1's document is the one open.
+    [[nodiscard]] bool Season1sButtonWorks()
+    {
+        static_cast<void>(m_host->MouseMove(Aceptar));
+        static_cast<void>(m_host->MouseButton(Input::MouseButton::Left, true));
+        static_cast<void>(m_host->MouseButton(Input::MouseButton::Left, false));
+        return m_model.TakeActions() == std::vector<GuiAction>{{.name = "aceptar", .arguments = {}}};
+    }
+
+    // The log's lines that have both texts.
+    [[nodiscard]] std::size_t LinesWith(std::string_view text, std::string_view other) const
+    {
+        return static_cast<std::size_t>(std::ranges::count_if(
+            m_sink.lines, [text, other](const std::string& line)
+            { return line.find(text) != std::string::npos && line.find(other) != std::string::npos; }));
+    }
+
+    Tests::RecordingSink m_sink;
+    Core::Log m_log{m_sink, Core::LogLevel::Debug};
+    Tests::FakeClock m_clock;
+    Tests::FakeTextureStore m_store;
+    FolderSkinFiles m_skins{std::filesystem::path(MU_CLIENT_GUI_DATA_DIR)};
+    Tests::TemporaryFolder m_brokenFolder{"broken-skins"};
+    FolderSkinFiles m_brokenSkins{m_brokenFolder.Path()};
+    // The model and its variable outlive the host's windows; the list outlives the host.
+    int m_vida = 10;
+    GuiModel m_model{"prueba"};
+    Render::GuiDrawList m_list;
+    std::unique_ptr<GuiHost> m_host;
+};
+
+TEST_F(SkinFallbackTest, ASkinWithoutTheWindowFallsBackToSeason1)
+{
+    EXPECT_EQ(DocumentPath(m_skins, "rota", "prueba"), "skins/rota/prueba.rml");
+    EXPECT_EQ(DocumentPath(m_skins, "vacia", "prueba"), Season1Prueba);
+
+    const auto window = OpenIn("vacia", m_skins);
+
+    ASSERT_TRUE(window.HasValue()) << window.Error();
+    EXPECT_TRUE(Season1sButtonWorks());
+    // Not an error: a skin may bring only some windows.
+    EXPECT_EQ(LinesWith("vacia", "prueba"), 0u);
+}
+
+TEST_F(SkinFallbackTest, ABrokenDocumentFallsBackToSeason1)
+{
+    const auto window = OpenIn("rota", m_skins);
+
+    ASSERT_TRUE(window.HasValue()) << window.Error();
+    EXPECT_TRUE(Season1sButtonWorks());
+    EXPECT_EQ(LinesWith("skins/rota/prueba.rml", Season1Prueba), 1u);
+}
+
+TEST_F(SkinFallbackTest, AnUnknownFieldIsAContractError)
+{
+    const auto window = OpenIn("ajena", m_skins);
+
+    ASSERT_TRUE(window.HasValue()) << window.Error();
+    EXPECT_TRUE(Season1sButtonWorks());
+    EXPECT_EQ(LinesWith("skins/ajena/prueba.rml", "nada"), 1u);
+}
+
+TEST_F(SkinFallbackTest, WhenSeason1sDocumentFailsTooOpenIsTheError)
+{
+    WriteFile(m_brokenFolder.Path() / "skins/rota/prueba.rml", BrokenDocument);
+    WriteFile(m_brokenFolder.Path() / Season1Prueba, BrokenDocument);
+
+    const auto window = OpenIn("rota", m_brokenSkins);
+
+    ASSERT_FALSE(window.HasValue());
+    EXPECT_NE(window.Error().find(Season1Prueba), std::string::npos) << window.Error();
 }
 } // namespace
 } // namespace Client::Gui

@@ -10,6 +10,10 @@
 #include <RmlUi/Core/SystemInterface.h>
 
 #include <chrono>
+#include <optional>
+#include <string>
+#include <utility>
+#include <vector>
 
 namespace Client::Gui
 {
@@ -51,7 +55,24 @@ void GuiSystemInterface::JoinPath(Rml::String& translatedPath, const Rml::String
 
 bool GuiSystemInterface::LogMessage(Rml::Log::Type type, const Rml::String& message)
 {
-    m_log.Write(LevelOf(type), "RmlUi: " + message);
+    const Core::LogLevel level = LevelOf(type);
+    m_log.Write(level, "RmlUi: " + message);
+    if (m_problems.has_value() && (level == Core::LogLevel::Error || level == Core::LogLevel::Warning))
+    {
+        m_problems->push_back(message);
+    }
     return true;
+}
+
+void GuiSystemInterface::KeepProblems()
+{
+    m_problems.emplace();
+}
+
+std::vector<std::string> GuiSystemInterface::TakeProblems()
+{
+    std::vector<std::string> problems = std::move(m_problems).value_or(std::vector<std::string>{});
+    m_problems.reset();
+    return problems;
 }
 } // namespace Client::Gui

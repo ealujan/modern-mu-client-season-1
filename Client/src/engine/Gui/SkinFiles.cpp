@@ -3,9 +3,13 @@
 #include "Core/Expected.h"
 #include "Data/DataFile.h"
 
+#include <algorithm>
+#include <cstddef>
 #include <cstdint>
 #include <filesystem>
+#include <format>
 #include <optional>
+#include <span>
 #include <string>
 #include <string_view>
 #include <system_error>
@@ -62,5 +66,45 @@ std::optional<std::filesystem::path> FolderSkinFiles::Inside(std::string_view pa
         return std::nullopt;
     }
     return m_root / relative;
+}
+
+EmbeddedSkinFiles::EmbeddedSkinFiles(std::span<const EmbeddedFile> files) : m_files(files) {}
+
+std::optional<std::string> EmbeddedSkinFiles::Read(std::string_view path) const
+{
+    const EmbeddedFile* file = Find(path);
+    if (file == nullptr)
+    {
+        return std::nullopt;
+    }
+    std::string bytes;
+    bytes.reserve(file->bytes.size());
+    for (const std::byte value : file->bytes)
+    {
+        bytes.push_back(std::to_integer<char>(value));
+    }
+    return bytes;
+}
+
+std::optional<std::int64_t> EmbeddedSkinFiles::Stamp(std::string_view path) const
+{
+    // The executable's files never change.
+    return Find(path) == nullptr ? std::nullopt : std::optional<std::int64_t>(0);
+}
+
+const EmbeddedFile* EmbeddedSkinFiles::Find(std::string_view path) const
+{
+    const auto found = std::ranges::find(m_files, path, &EmbeddedFile::path);
+    return found == m_files.end() ? nullptr : &*found;
+}
+
+std::string DocumentPath(const ISkinFiles& skins, std::string_view skin, std::string_view window)
+{
+    std::string path = std::format("skins/{}/{}.rml", skin, window);
+    if (skins.Stamp(path).has_value())
+    {
+        return path;
+    }
+    return std::format("skins/{}/{}.rml", Season1Skin, window);
 }
 } // namespace Client::Gui
