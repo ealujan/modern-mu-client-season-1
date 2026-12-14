@@ -18,3 +18,10 @@ document names it: an element with `mu-zone="<name>"`, and `mu-zone-index="<n>"`
 its `left` and `top` (plus its parents') and its `width` and `height` in dp, while it is shown and whatever its
 `pointer-events`. Moving it moves the click. `contracts.md` lists the zones each window may name, and the fields of its
 record lists, which a `data-for` reads as `item.<name>`.
+
+The bottom bar's four documents take no input (`pointer-events: none`): the game keeps every press and its hover
+effects, and asks the documents whether the mouse is in a zone where its steps and helps once compared it with a
+rectangle. The steps run before the drawing, so they read the zones laid out by the last frame. The documents draw in
+this order, between ported pieces: `barra-fondo.rml` (dragons and strips), `barra-medidores.rml` (experience, AG),
+`barra.rml` (orbs, buttons, numbers, up to the friends' icons) and `barra-frente.rml` (the rest, skill and skill list
+included). Moving a bar zone in a skin moves its click, which is how a window of the bar is made different.
