@@ -36,6 +36,15 @@
 // their end, fail the test.
 namespace Client::Tests
 {
+// One command of the GUI's draw list with the mesh it draws, copied before the list is cleared: the vertices keep their
+// float bits.
+struct RecordedGuiCommand
+{
+    Render::GuiDrawCommand command;
+    std::vector<Render::GuiVertex> vertices;
+    std::vector<std::uint32_t> indices;
+};
+
 struct FrameEvent
 {
     enum class Kind : std::uint8_t
@@ -45,6 +54,7 @@ struct FrameEvent
         Flush,
         World,
         Models,
+        GuiFlush,
     };
     Kind kind = Kind::Quad;
     // Quad and Text: the run's state and the quad's six vertices.
@@ -61,7 +71,25 @@ struct FrameEvent
     // Models: the batch's runs and vertices.
     std::vector<Render::ModelDrawCommand> modelCommands;
     std::vector<Render::ModelVertex> modelVertices;
+    // GuiFlush: the draw list's commands, in order.
+    std::vector<RecordedGuiCommand> guiCommands;
 };
+
+// The GuiFlush event of `list`'s commands, with the meshes they draw. The mesh ids are left out: they only count up.
+inline FrameEvent RecordedGuiFlush(const Render::GuiDrawList& list)
+{
+    FrameEvent event;
+    event.kind = FrameEvent::Kind::GuiFlush;
+    for (const Render::GuiDrawCommand& command : list.Commands())
+    {
+        const auto vertices = list.Vertices(command.mesh);
+        const auto indices = list.Indices(command.mesh);
+        event.guiCommands.push_back(RecordedGuiCommand{.command = command,
+                                                       .vertices = {vertices.begin(), vertices.end()},
+                                                       .indices = {indices.begin(), indices.end()}});
+    }
+    return event;
+}
 
 struct RecordedFrame
 {
@@ -233,12 +261,23 @@ private:
         m_synced = 0;
     }
 
-    // The GUI's point: its commands are drawn and cleared; the meshes stay.
+    // The GUI's point: its commands are recorded (after the batch quads before them), drawn and cleared; the meshes
+    // stay.
     void FlushGui()
     {
         if (onGui)
         {
             onGui(m_gui);
+        }
+        if (!m_gui.Commands().empty())
+        {
+            if (!FrameOpen())
+            {
+                ADD_FAILURE() << "flushGui sin frame";
+                return;
+            }
+            Sync();
+            frames.back().events.push_back(RecordedGuiFlush(m_gui));
         }
         m_gui.ClearCommands();
     }
