@@ -1,6 +1,7 @@
 #include "Gui/SkinFiles.h"
 
 #include "Core/Expected.h"
+#include "Core/PathText.h"
 #include "Data/DataFile.h"
 
 #include <algorithm>
@@ -67,7 +68,13 @@ bool FolderSkinFiles::HasFolder(std::string_view path) const
 
 std::optional<std::filesystem::path> FolderSkinFiles::Inside(std::string_view path) const
 {
-    const std::filesystem::path relative = std::filesystem::path(path).lexically_normal();
+    // A name that is not UTF-8 is a file that is not there, like any other the caller cannot find.
+    const std::optional<std::filesystem::path> text = Core::PathFromUtf8(path);
+    if (!text)
+    {
+        return std::nullopt;
+    }
+    const std::filesystem::path relative = text->lexically_normal();
     if (relative.empty() || relative.has_root_path() || *relative.begin() == "..")
     {
         return std::nullopt;
