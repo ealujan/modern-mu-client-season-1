@@ -3,6 +3,7 @@
 #include "Core/IClock.h"
 #include "Core/PixelSize.h"
 #include "Render/Frame/SceneWorld.h"
+#include "Render/GuiDrawList.h"
 #include "Render/ModelBatch.h"
 #include "Render/ModelVertex.h"
 #include "Render/Pass3D.h"
@@ -108,8 +109,10 @@ public:
                                                     .text = m_text,
                                                     .world = m_world,
                                                     .models = m_models,
+                                                    .gui = m_gui,
                                                     .flushSprites = [this] { Flush(); },
                                                     .flushModels = [this] { FlushModels(); },
+                                                    .flushGui = [this] { m_gui.ClearCommands(); },
                                                     .endScene = [this] { MarkTheSceneEnd(); },
                                                     .screen = m_screen,
                                                     .frameClock = frameClock});
@@ -290,6 +293,7 @@ private:
     glm::vec3 m_background{0.0f, 0.0f, 0.0f};
     Render::SpriteBatch m_sprites;
     Render::ModelBatch m_models;
+    Render::GuiDrawList m_gui;
     Render::ModelBatch m_expandedModels;
     RecordingTextDrawer m_text;
     WorldRecorder m_world;

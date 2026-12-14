@@ -180,8 +180,10 @@ Frame::SceneCanvas& GpuFrameTarget::BeginFrame(Core::Duration frameClock)
                                         .text = m_text->Drawer(),
                                         .world = m_world,
                                         .models = m_models,
+                                        .gui = m_gui,
                                         .flushSprites = [this] { FlushSprites(); },
                                         .flushModels = [this] { FlushModels(); },
+                                        .flushGui = [this] { FlushGui(); },
                                         .endScene = [this] { EndScene(); },
                                         .screen = screen,
                                         .frameClock = frameClock});
@@ -280,6 +282,11 @@ Core::Expected<void, std::string> GpuFrameTarget::MakeSkinnedPipelines()
             return Core::Unexpected(pipeline.Error());
     }
     return {};
+}
+
+void GpuFrameTarget::FlushGui()
+{
+    m_gui.ClearCommands();
 }
 
 void GpuFrameTarget::FlushModels()
