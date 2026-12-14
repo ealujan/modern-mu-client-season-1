@@ -4,6 +4,7 @@
 #include "Render/Gpu/GpuPipelines.h"
 #include "Render/Gpu/GpuTextureTable.h"
 #include "Render/Gpu/GpuViewport.h"
+#include "Render/GuiDrawList.h"
 #include "Render/ModelBatch.h"
 #include "Render/ModelFog.h"
 #include "Render/SpriteBatch.h"
@@ -53,6 +54,17 @@ struct GpuModelUniforms
     friend bool operator==(const GpuModelUniforms&, const GpuModelUniforms&) = default;
 };
 
+// What Gui.vert.hlsl and Gui.frag.hlsl are given for a command: the screen's size and the command's translation, and
+// whether it has a texture.
+struct GpuGuiUniforms
+{
+    glm::vec2 screen{1.0f};
+    glm::vec2 translation{0.0f};
+    bool textured = false;
+
+    friend bool operator==(const GpuGuiUniforms&, const GpuGuiUniforms&) = default;
+};
+
 // SkinnedModel.vert.hlsl's SkinnedDrawUniforms, byte for byte: a skinned draw's Render::SkinRecipe and
 // Render::SkinnedLook, and the row of the frame's palettes where its palette starts (GpuFrameQueue::PaletteRowBytes).
 // `formula` is the SkinFormula's value, `lit` 0 or 1. Vulkan 1.0's uniform layout puts a float3 on 16 bytes, so the
@@ -81,11 +93,12 @@ enum class GpuDrawKind : std::uint8_t
     Sprite,
     Model,
     SkinnedModel,
+    Gui,
 };
 
 // One draw call of the replay. A sprite draw reads `spriteBlend` and `sprite`, a model draw `modelPipeline` and
-// `model`, and a skinned model draw those two, `mesh` and `skinned`; the rest stays at its defaults. Null `texture`
-// means "bind the white texture".
+// `model`, and a skinned model draw those two, `mesh` and `skinned`; a GUI draw reads `gui` and `scissor`; the rest
+// stays at its defaults. Null `texture` means "bind the white texture".
 struct GpuQueuedDraw
 {
     GpuDrawKind kind = GpuDrawKind::Sprite;
@@ -96,8 +109,12 @@ struct GpuQueuedDraw
     GpuModelUniforms model;
     MeshKey mesh;
     SkinnedDrawUniforms skinned;
+    GpuGuiUniforms gui;
+    // A GUI draw's, in pixels of the frame from the top left; none draws over the whole target.
+    std::optional<GuiScissor> scissor;
     GpuViewport viewport;
-    // In vertices, inside the arena of its kind (SpriteVertexBytes or ModelVertexBytes), or of the mesh's corners.
+    // In vertices, inside the arena of its kind (SpriteVertexBytes, ModelVertexBytes or GuiVertexBytes), or of the
+    // mesh's corners.
     std::size_t firstVertex = 0;
     std::size_t vertexCount = 0;
 };
@@ -130,6 +147,10 @@ public:
     // The same without meshes on the GPU: every skinned draw is left out.
     void AddModels(const ModelBatch& batch, const GpuTextureLookup& lookup);
 
+    // A GUI command's triangles (three GuiVertex each, from GpuGuiRenderer) and the draw that reads them: the draw's
+    // first vertex and count are set here. It is queued after what came before it, so it goes over it.
+    void AddGuiDraw(GpuQueuedDraw draw, std::span<const GuiVertex> triangles);
+
     // The render scale's mark (SceneCanvas::endScene): the passes queued so far are the scene, and the next draw starts
     // a pass of its own. Only the first call before Clear counts.
     void EndScene();
@@ -139,6 +160,7 @@ public:
     [[nodiscard]] std::span<const GpuQueuedPass> Passes() const;
     [[nodiscard]] std::span<const std::byte> SpriteVertexBytes() const;
     [[nodiscard]] std::span<const std::byte> ModelVertexBytes() const;
+    [[nodiscard]] std::span<const std::byte> GuiVertexBytes() const;
     // The palettes of the batches with skinned draws, one after the other: three float4 rows a bone, row r being
     // (m[0][r], m[1][r], m[2][r], m[3][r]) of its Math::BoneTransform.
     [[nodiscard]] std::span<const std::byte> PaletteRowBytes() const;
@@ -162,6 +184,7 @@ private:
     bool m_passEnded = false;
     std::vector<std::byte> m_spriteBytes;
     std::vector<std::byte> m_modelBytes;
+    std::vector<std::byte> m_guiBytes;
     std::vector<glm::vec4> m_paletteRows;
 };
 } // namespace Client::Render::Gpu
