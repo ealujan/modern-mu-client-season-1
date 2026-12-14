@@ -14,6 +14,7 @@
 #include "support/FakeClock.h"
 #include "support/FakeTextureStore.h"
 #include "support/GoldenDir.h"
+#include "support/GuiColors.h"
 #include "support/RecordingSink.h"
 #include "support/TemporaryFolder.h"
 
@@ -177,7 +178,7 @@ protected:
         {
             for (const Render::GuiVertex& vertex : m_list.Vertices(command.mesh))
             {
-                colors.insert(vertex.premultipliedRgba);
+                colors.insert(Tests::PackedBytesOf(vertex.color));
             }
         }
         return colors;

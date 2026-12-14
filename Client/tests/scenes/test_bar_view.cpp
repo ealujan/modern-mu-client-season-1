@@ -21,6 +21,10 @@
 #include "Ui/PanelRegistry.h"
 #include "Ui/Widget.h"
 #include "support/BarScenes.h"
+#include "support/DocumentBar.h"
+#include "support/GuiParity.h"
+#include "support/OriginalBarZones.h"
+#include "support/PortedBar.h"
 #include "support/RecordingTextDrawer.h"
 #include "support/SceneDataFiles.h"
 
@@ -29,10 +33,10 @@
 #include <algorithm>
 #include <array>
 #include <bit>
+#include <cmath>
 #include <charconv>
 #include <cstddef>
 #include <cstdint>
-#include <cstring>
 #include <filesystem>
 #include <fstream>
 #include <functional>
@@ -40,6 +44,8 @@
 #include <map>
 #include <memory>
 #include <optional>
+#include <ranges>
+#include <span>
 #include <sstream>
 #include <string>
 #include <string_view>
@@ -47,8 +53,10 @@
 #include <utility>
 #include <vector>
 
-// The bottom bar's view (bar Task 4): what the HUD's stages 20, 23, 24 and 29 fill, and the drawing they make of it,
-// which must equal the drawing recorded before the split (data/bar/split-before.txt).
+// The bottom bar's view (bar Tasks 4 and 7): what the HUD's stages 20, 23, 24 and 29 fill and show to the bar's
+// documents, and the rest of the HUD's frame, which must equal the drawing recorded before the split
+// (data/bar/split-before.txt) outside the bar's layers (data/bar/split-layers.txt), with the batch state the ported
+// drawing left for what follows (data/bar/ported-layers.txt).
 namespace
 {
 using Client::Hud::BarLayer;
@@ -124,6 +132,46 @@ constexpr std::array<SplitCase, 13> SplitCases{{
 std::filesystem::path SplitData()
 {
     return std::filesystem::path(MU_CLIENT_TEST_DATA_DIR) / "bar" / "split-before.txt";
+}
+
+std::filesystem::path SplitLayersData()
+{
+    return std::filesystem::path(MU_CLIENT_TEST_DATA_DIR) / "bar" / "split-layers.txt";
+}
+
+std::filesystem::path PortedData()
+{
+    return std::filesystem::path(MU_CLIENT_TEST_DATA_DIR) / "bar" / "ported-layers.txt";
+}
+
+// Where a layer of the bar lay in a recorded frame: its batch vertices and its texts.
+struct LayerRange
+{
+    std::size_t firstVertex = 0;
+    std::size_t vertices = 0;
+    std::size_t firstText = 0;
+    std::size_t texts = 0;
+};
+
+// The recorded states' layers by state, one per line: "layer", the state, the layer's name, the first vertex, the
+// vertices, the first text and the texts.
+std::map<std::string, std::vector<LayerRange>, std::less<>> ReadTheLayers(const std::filesystem::path& path)
+{
+    std::map<std::string, std::vector<LayerRange>, std::less<>> layers;
+    std::ifstream file(path);
+    EXPECT_TRUE(file.good()) << path.generic_string();
+    for (std::string line; std::getline(file, line);)
+    {
+        std::istringstream in(line);
+        std::string kind;
+        std::string state;
+        std::string layer;
+        LayerRange range;
+        in >> kind >> state >> layer >> range.firstVertex >> range.vertices >> range.firstText >> range.texts;
+        if (kind == "layer")
+            layers[state].push_back(range);
+    }
+    return layers;
 }
 
 std::uint32_t Bits(float value)
@@ -256,49 +304,121 @@ void ExpectTheSameVertex(const SpriteVertex& drawn, const SpriteVertex& recorded
     EXPECT_EQ(Bits(drawn.color.alpha), Bits(recorded.color.alpha));
 }
 
-void ExpectTheSameCommand(const DrawCommand& drawn, const DrawCommand& recorded)
+// A vertex and the texture, blend and alpha test of the range it went out in.
+struct StatedVertex
 {
-    EXPECT_EQ(drawn.texture, recorded.texture);
-    EXPECT_EQ(drawn.blend, recorded.blend);
-    EXPECT_EQ(drawn.alphaTest, recorded.alphaTest);
-    EXPECT_EQ(drawn.firstVertex, recorded.firstVertex);
-    EXPECT_EQ(drawn.vertexCount, recorded.vertexCount);
+    SpriteVertex vertex;
+    DrawCommand state;
+};
+
+bool InTheBar(std::size_t index, std::span<const LayerRange> bar, std::size_t LayerRange::*first,
+              std::size_t LayerRange::*count)
+{
+    return std::ranges::any_of(bar, [&](const LayerRange& layer)
+                               { return index >= layer.*first && index < layer.*first + layer.*count; });
 }
 
-void ExpectTheSameDrawing(const HudDrawing& drawn, const HudDrawing& recorded)
+// The drawing's vertices, each with its range's state, without the bar's layers: how the batch splits them into ranges
+// depends on what lies between them.
+std::vector<StatedVertex> StatedVerticesOf(const HudDrawing& drawing, std::span<const LayerRange> bar)
 {
-    ASSERT_EQ(drawn.commands.size(), recorded.commands.size());
-    for (std::size_t i = 0; i < drawn.commands.size(); ++i)
+    std::vector<StatedVertex> stated;
+    for (const DrawCommand& command : drawing.commands)
+    {
+        for (std::size_t at = command.firstVertex; at < command.firstVertex + command.vertexCount; ++at)
+        {
+            if (!InTheBar(at, bar, &LayerRange::firstVertex, &LayerRange::vertices))
+                stated.push_back(StatedVertex{.vertex = drawing.vertices.at(at), .state = command});
+        }
+    }
+    return stated;
+}
+
+std::vector<DrawnText> TextsOf(const HudDrawing& drawing, std::span<const LayerRange> bar)
+{
+    std::vector<DrawnText> texts;
+    for (std::size_t at = 0; at < drawing.texts.size(); ++at)
+    {
+        if (!InTheBar(at, bar, &LayerRange::firstText, &LayerRange::texts))
+            texts.push_back(drawing.texts[at]);
+    }
+    return texts;
+}
+
+// `drawn` against `recorded` without the bar's layers: the same vertices in the same states, texts, rand() and sound.
+void ExpectTheSameDrawing(const HudDrawing& drawn, const HudDrawing& recorded, std::span<const LayerRange> bar)
+{
+    const std::vector<StatedVertex> drawnVertices = StatedVerticesOf(drawn, {});
+    const std::vector<StatedVertex> recordedVertices = StatedVerticesOf(recorded, bar);
+    ASSERT_EQ(drawnVertices.size(), recordedVertices.size());
+    for (std::size_t i = 0; i < drawnVertices.size(); ++i)
     {
         SCOPED_TRACE(i);
-        ExpectTheSameCommand(drawn.commands[i], recorded.commands[i]);
+        ExpectTheSameVertex(drawnVertices[i].vertex, recordedVertices[i].vertex);
+        EXPECT_EQ(drawnVertices[i].state.texture, recordedVertices[i].state.texture);
+        EXPECT_EQ(drawnVertices[i].state.blend, recordedVertices[i].state.blend);
+        EXPECT_EQ(drawnVertices[i].state.alphaTest, recordedVertices[i].state.alphaTest);
     }
-    ASSERT_EQ(drawn.vertices.size(), recorded.vertices.size());
-    for (std::size_t i = 0; i < drawn.vertices.size(); ++i)
-    {
-        SCOPED_TRACE(i);
-        ExpectTheSameVertex(drawn.vertices[i], recorded.vertices[i]);
-    }
-    EXPECT_EQ(drawn.texts, recorded.texts);
+    EXPECT_EQ(drawn.texts, TextsOf(recorded, bar));
     EXPECT_EQ(drawn.random, recorded.random);
     EXPECT_EQ(drawn.sound, recorded.sound);
 }
 
-// Each state draws what GameHud.cpp drew before the split: the same ranges, vertices, texts, rand() and sound.
-TEST_F(BarViewTest, TheSplitDrawsTheSameBar)
+// Each state draws, outside the bar's layers, what GameHud.cpp drew before the split: the same vertices with the same
+// texture, blend and alpha test, the same texts, rand() and sound. The layers are the documents' now
+// (test_season1_bar); the batch state they leave for the next ported piece is TheNextPortedPieceGetsTheSameState's.
+TEST_F(BarViewTest, OutsideTheBarTheFrameDrawsAsBeforeTheSplit)
 {
     const auto recorded = ReadTheDrawings(SplitData());
+    const auto layers = ReadTheLayers(SplitLayersData());
     for (const SplitCase& split : SplitCases)
     {
         SCOPED_TRACE(split.name);
         const auto found = recorded.find(split.name);
         ASSERT_NE(found, recorded.end());
+        const auto bar = layers.find(split.name);
+        ASSERT_NE(bar, layers.end());
+        ASSERT_EQ(bar->second.size(), 4u);
         auto scene = NewScene(split.screen);
         split.setUp(*scene);
         scene->mouse = split.mouse;
         const auto drawn = Hud(*scene);
         ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
-        ExpectTheSameDrawing(DrawingOf(*scene), found->second);
+        ExpectTheSameDrawing(DrawingOf(*scene), found->second, bar->second);
+    }
+}
+
+// What the ported drawing of each layer left in the batch (data/bar/ported-layers.txt) is what the next ported piece
+// gets (the Crywolf interface after Fondo, the battle skill after Medidores, the friends' icons after Barra, the keypad
+// after Frente): the color, the blend, the alpha test and the texture switch, in each of the bar's states.
+TEST_F(BarViewTest, TheNextPortedPieceGetsTheSameState)
+{
+    const Client::Tests::PortedLayers ported = Client::Tests::ReadPortedLayers(PortedData());
+    for (const Client::Tests::BarState& state : Client::Tests::BarStates)
+    {
+        SCOPED_TRACE(state.name);
+        auto scene = NewScene(Screen1024);
+        state.setUp(*scene);
+        scene->mouse = state.mouse;
+        Client::Tests::OriginalBarPorts zones(scene->mouse);
+        std::vector<std::pair<BarLayer, Client::Tests::BatchHandOff>> left;
+        const BarPorts ports{.inZone = zones.Ports()->inZone,
+                             .show = [&](BarLayer layer, const BarView& view)
+                             {
+                                 zones.Ports()->show(layer, view);
+                                 left.emplace_back(layer, Client::Tests::HandOffOf(scene->sprites));
+                             }};
+
+        const auto drawn = Hud(*scene, &ports);
+
+        ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
+        ASSERT_EQ(left.size(), 4u);
+        for (const auto& [layer, leaves] : left)
+        {
+            const auto recorded = ported.find(Client::Tests::PortedLayerKey(Screen1024, state.name, layer));
+            ASSERT_NE(recorded, ported.end());
+            EXPECT_EQ(leaves, recorded->second.handOff) << static_cast<int>(layer);
+        }
     }
 }
 
@@ -416,7 +536,7 @@ TEST_F(BarViewTest, TheViewHoldsWhatTheBarDraws)
 }
 
 // 0x5a9934: the mana's help (Text.bmd 359) with an accent, in Windows-1252 in the file, comes to the view in UTF-8
-// with its values placed, and its drawing gives the game's bytes back to the text.
+// with its values placed, and the documents draw the game's bytes back (mu-help); the game's text drawer draws none.
 TEST_F(BarViewTest, HelpsComeComposedInUtf8)
 {
     const Client::Tables::TextTable texts =
@@ -425,22 +545,39 @@ TEST_F(BarViewTest, HelpsComeComposedInUtf8)
     scene->texts = &texts;
     scene->world.OwnCharacter().mana = 50;
     scene->mouse = {489, 432};
-    std::vector<ShownLayer> shown;
-    const BarPorts ports = RecordingPorts(shown, scene->mouse);
+    Client::Tests::DocumentBar documents(m_dataRoot, scene->sprites, scene->mouse);
 
-    const auto drawn = Hud(*scene, &ports);
+    const auto drawn = Hud(*scene, documents.Ports());
 
     ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
-    ASSERT_EQ(shown.size(), 4u);
-    const BarView& view = shown.back().view;
-    EXPECT_TRUE(view.mana.help.shown);
-    EXPECT_EQ(view.mana.help.text, "Man\xc3\xa1: 50/100");
-    EXPECT_FALSE(view.life.help.shown);
-    ASSERT_EQ(scene->text.texts.size(), 1u);
-    EXPECT_EQ(scene->text.texts[0].text, "Man\xe1: 50/100");
+    ASSERT_EQ(documents.layers.size(), 4u);
+    EXPECT_EQ(documents.Texts(), (std::vector<std::string>{"Man\xe1: 50/100"}));
+    EXPECT_TRUE(scene->text.texts.empty());
 }
+
+long ByteOf(float channel)
+{
+    return std::lround(channel * 255.0f);
+}
+
+// The documents' quad draws `vertices` (six): the same art, corners (the documents' y is flipped back from theirs, so
+// to a thousandth of a pixel), UVs and color bytes.
+bool SameQuad(const Client::Tests::DocumentQuad& quad, std::optional<std::uint16_t> slot,
+              std::span<const SpriteVertex> vertices)
+{
+    constexpr float Pixel = 1e-3f;
+    const auto same = [](const SpriteVertex& a, const SpriteVertex& b)
+    {
+        return std::abs(a.x - b.x) < Pixel && std::abs(a.y - b.y) < Pixel && a.u == b.u && a.v == b.v &&
+               ByteOf(a.color.red) == ByteOf(b.color.red) && ByteOf(a.color.green) == ByteOf(b.color.green) &&
+               ByteOf(a.color.blue) == ByteOf(b.color.blue) && ByteOf(a.color.alpha) == ByteOf(b.color.alpha);
+    };
+    return quad.slot == slot && std::ranges::equal(quad.vertices, vertices, same);
+}
+
 // 0x5a61e7: the own record's skill 0x76 takes the command path with the number 0x76 - 0x77 = -1, which is a number
-// and not "none": it draws the digits of -1 as Ui::DrawNumber does at (x + 4, y + 26), 9 by 10, in the skill's color.
+// and not "none": the documents draw the digits of -1 as Ui::DrawNumber does at (x + 4, y + 26), 9 by 10, in the
+// skill's color.
 TEST_F(BarViewTest, ACommandNumberOfMinusOneIsDrawn)
 {
     auto scene = NewScene(Screen640);
@@ -449,7 +586,14 @@ TEST_F(BarViewTest, ACommandNumberOfMinusOneIsDrawn)
     scene->world.OwnCharacter().byte6a = 1;
     scene->world.Hero().skillIndex = 0;
     std::vector<ShownLayer> shown;
-    const BarPorts ports = RecordingPorts(shown, scene->mouse);
+    const BarPorts recording = RecordingPorts(shown, scene->mouse);
+    Client::Tests::DocumentBar documents(m_dataRoot, scene->sprites, scene->mouse);
+    const BarPorts ports{.inZone = recording.inZone,
+                         .show = [&](BarLayer layer, const BarView& view)
+                         {
+                             recording.show(layer, view);
+                             documents.Ports()->show(layer, view);
+                         }};
 
     const auto drawn = Hud(*scene, &ports);
 
@@ -464,10 +608,13 @@ TEST_F(BarViewTest, ACommandNumberOfMinusOneIsDrawn)
     expected.SetColor(Client::Render::Color{1.0f, 0.9f, 0.8f, 1.0f});
     Client::Ui::DrawNumber(expected, 308.0f, 470.0f, -1, 9.0f, 10.0f);
     ASSERT_FALSE(expected.Vertices().empty());
-    const auto drawnVertices = scene->sprites.Vertices();
-    const auto found = std::search(drawnVertices.begin(), drawnVertices.end(), expected.Vertices().begin(),
-                                   expected.Vertices().end(), [](const SpriteVertex& a, const SpriteVertex& b)
-                                   { return std::memcmp(&a, &b, sizeof(SpriteVertex)) == 0; });
-    EXPECT_TRUE(found != drawnVertices.end());
+    ASSERT_EQ(documents.layers.size(), 4u);
+    const std::vector<Client::Tests::DocumentQuad>& front = documents.layers.back().quads;
+    const auto digits = expected.Vertices();
+    const auto found =
+        std::ranges::search(front, std::views::iota(std::size_t{0}, digits.size() / 6),
+                            [&](const Client::Tests::DocumentQuad& quad, std::size_t at)
+                            { return SameQuad(quad, Client::Ui::DigitsSlot.value, digits.subspan(at * 6, 6)); });
+    EXPECT_FALSE(found.empty());
 }
 } // namespace

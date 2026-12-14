@@ -108,12 +108,13 @@ enum class BarLayer : std::uint8_t
 };
 
 // What the HUD asks of the bar's documents, which it cannot name (game/Gui is above it). ModuleStates carries a
-// pointer to it; without one, no zone holds the mouse and the layers are not shown.
+// pointer to it; without one, no zone holds the mouse and the bar is not drawn.
 struct BarPorts
 {
     // Whether the mouse is in that zone of the bar now (index -1 for a zone without one).
     std::function<bool(std::string_view zone, int index)> inZone;
-    // The layer's part of the view, at its point of the frame.
+    // The layer's part of the view, at its point of the frame, where the documents draw it: the batch as the layer's
+    // ported drawing left it, which the documents leave as it is.
     std::function<void(BarLayer layer, const BarView& view)> show;
 };
 

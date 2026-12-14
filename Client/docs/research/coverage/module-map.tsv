@@ -1778,6 +1778,4 @@ game/Gui/OptionsSettings.h	54	game/Gui	game/Gui	high	the game options the panel 
 game/Gui/OptionsTarget.h	27	game/Gui	game/Gui	high	the port the options panel applies live changes through; WorldOptions implements it
 game/Gui/WorldOptions.cpp	103	game/Gui	game/Gui	high	the options panel's targets over the world and over a scene's own options
 game/Gui/WorldOptions.h	71	game/Gui	game/Gui	high	the options panel's targets over the world and over a scene's own options
-game/Hud/BarDrawing.cpp	265	game/Hud	game/Hud	high	the bottom bar's ported drawing from its view, at the HUD's four points (bar Task 4)
-game/Hud/BarDrawing.h	27	game/Hud	game/Hud	high	the bottom bar's ported drawing from its view, at the HUD's four points (bar Task 4)
 game/Hud/BarView.h	119	game/Hud	game/Hud	high	the bottom bar as plain data that the HUD fills, and the ports to its documents (bar Task 4)

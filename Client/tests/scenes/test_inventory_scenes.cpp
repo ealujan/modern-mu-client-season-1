@@ -463,27 +463,25 @@ std::vector<Stretch> TheStretches()
 TEST_F(InventoryScenesTest, ThePressesDoWhatTheyDid)
 {
     ExpectNoDifference(
-        Client::Tests::CompareAgainst(Played(TheStretches()), InventoryData("presses.txt"), PressesHeader));
+        Client::Tests::CompareOrRecord(InventoryData("presses.txt"), Played(TheStretches()), PressesHeader));
 }
 
 // The vault open: the automatic moves.
 TEST_F(VaultScenesTest, ThePressesDoWhatTheyDid)
 {
     ExpectNoDifference(
-        Client::Tests::CompareAgainst(Played(TheVaultStretches()), InventoryData("presses-vault.txt"), PressesHeader));
+        Client::Tests::CompareOrRecord(InventoryData("presses-vault.txt"), Played(TheVaultStretches()), PressesHeader));
 }
 
 // Level 49: the shop and the S key, and no repair.
 TEST_F(LowLevelScenesTest, ThePressesDoWhatTheyDid)
 {
-    ExpectNoDifference(Client::Tests::CompareAgainst(Played(TheLowLevelStretches()),
-                                                     InventoryData("presses-level-49.txt"), PressesHeader));
+    ExpectNoDifference(Client::Tests::CompareOrRecord(InventoryData("presses-level-49.txt"), Played(TheLowLevelStretches()), PressesHeader));
 }
 
 // Level 6: the shop button's first level, with no repair.
 TEST_F(ShopLevelScenesTest, ThePressesDoWhatTheyDid)
 {
-    ExpectNoDifference(Client::Tests::CompareAgainst(Played(TheLowLevelStretches()),
-                                                     InventoryData("presses-level-6.txt"), PressesHeader));
+    ExpectNoDifference(Client::Tests::CompareOrRecord(InventoryData("presses-level-6.txt"), Played(TheLowLevelStretches()), PressesHeader));
 }
 } // namespace

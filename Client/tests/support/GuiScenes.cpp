@@ -11,6 +11,7 @@
 #include "Kernel/OwnCharacterRecord.h"
 #include "Network/Packet.h"
 #include "Render/CanvasTransform.h"
+#include "Render/GuiDrawList.h"
 #include "Render/ScreenLayout.h"
 #include "Scenes/GameScene.h"
 #include "Scenes/SceneContext.h"
@@ -18,8 +19,9 @@
 #include "Ui/GameUiState.h"
 #include "Ui/PanelRegistry.h"
 #include "scenes/test_game_t16_support.h"
+#include "support/CodedLetters.h"
+#include "support/DocumentBar.h"
 #include "support/GuiParity.h"
-#include "support/SkinDocuments.h"
 
 #include <glm/ext/vector_float2.hpp>
 
@@ -31,12 +33,9 @@
 #include <cstdint>
 #include <filesystem>
 #include <format>
-#include <fstream>
-#include <ios>
 #include <memory>
 #include <optional>
 #include <span>
-#include <sstream>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -119,6 +118,7 @@ void GuiScene::SetUp()
     TheWorld();
     static_cast<void>(Sent());
     m_texts = m_target.Texts().size();
+    m_guiTexts = m_guiPoints.size();
 }
 
 void GuiScene::EnterTheGame()
@@ -128,10 +128,11 @@ void GuiScene::EnterTheGame()
                                                          .log = m_guiLog,
                                                          .dataRoot = m_dataRoot,
                                                          .skins = m_skins,
-                                                         .fonts = SkinDocuments::FakeLetters},
+                                                         .fonts = CodedLettersFor},
                                         m_screen);
     ASSERT_TRUE(created.HasValue()) << created.Error();
     m_gui = std::move(created).Value();
+    m_target.onGui = [this](const Render::GuiDrawList& list) { RecordTheGui(list); };
     m_panels.emplace(*m_resources, Session::WiresOf(m_online->session));
     m_target.SetScreen(m_screen);
     Scenes::SceneContext context = Context();
@@ -252,12 +253,35 @@ std::string GuiScene::Keys() const
     return keys.empty() ? "-" : keys;
 }
 
+void GuiScene::RecordTheGui(const Render::GuiDrawList& list)
+{
+    m_guiPoints.push_back(GuiPoint{.frame = m_target.frames.size() - 1,
+                                   .events = m_target.frames.back().events.size(),
+                                   .drew = !list.Commands().empty(),
+                                   .textsBefore = m_target.Texts().size(),
+                                   .texts = DecodedGuiTexts(list, m_guiTextures)});
+}
+
+// The texts drawn since the last call, the text drawer's and the GUI's (a help's, in a family's documents), in the
+// order the frame drew them.
 std::string GuiScene::NewTexts()
 {
     std::string texts;
     const auto& all = m_target.Texts();
+    const auto guiTextsUpTo = [this, &texts](std::size_t drawn)
+    {
+        for (; m_guiTexts < m_guiPoints.size() && m_guiPoints[m_guiTexts].textsBefore <= drawn; ++m_guiTexts)
+        {
+            for (const std::string& text : m_guiPoints[m_guiTexts].texts)
+                texts += Escaped(text) + "|";
+        }
+    };
     for (; m_texts < all.size(); ++m_texts)
+    {
+        guiTextsUpTo(m_texts);
         texts += Escaped(all[m_texts].text) + "|";
+    }
+    guiTextsUpTo(all.size());
     return texts.empty() ? "-" : texts;
 }
 
@@ -323,56 +347,9 @@ std::vector<std::string> GuiScene::PlayTheScript(std::span<const ScenePress> scr
     return lines;
 }
 
-std::vector<std::string> ReadLines(const std::filesystem::path& path)
-{
-    std::ifstream file(path, std::ios::binary);
-    std::vector<std::string> lines;
-    for (std::string line; std::getline(file, line);)
-    {
-        if (line.ends_with('\r'))
-            line.pop_back();
-        if (!line.starts_with('#'))
-            lines.push_back(line);
-    }
-    return lines;
-}
-
-void WriteLines(const std::filesystem::path& path, const std::vector<std::string>& lines, std::string_view header)
-{
-    std::ofstream out(path, std::ios::binary | std::ios::trunc);
-    EXPECT_TRUE(out.good()) << path.generic_string();
-    std::istringstream comment{std::string(header)};
-    for (std::string note; std::getline(comment, note);)
-        out << "# " << note << '\n';
-    for (const std::string& line : lines)
-        out << line << '\n';
-}
-
 std::vector<std::string> ReplayAgainst(GuiScene& scene, const std::filesystem::path& path,
                                        std::span<const ScenePress> script, const Probe& probe, std::string_view header)
 {
-    return CompareAgainst(scene.PlayTheScript(script, probe), path, header);
-}
-
-std::vector<std::string> CompareAgainst(const std::vector<std::string>& played, const std::filesystem::path& path,
-                                        std::string_view header)
-{
-    if (RecordingGuiData())
-    {
-        WriteLines(path, played, header);
-        FailBecauseRecorded(path);
-        return {};
-    }
-    const std::vector<std::string> recorded = ReadLines(path);
-    std::vector<std::string> differ;
-    if (played.size() != recorded.size())
-        differ.push_back(std::format("{} frames played, {} recorded", played.size(), recorded.size()));
-    for (std::size_t frame = 0; frame < std::min(played.size(), recorded.size()); ++frame)
-    {
-        if (played[frame] != recorded[frame])
-            differ.push_back(
-                std::format("frame {}:\n  played   {}\n  recorded {}", frame, played[frame], recorded[frame]));
-    }
-    return differ;
+    return CompareOrRecord(path, scene.PlayTheScript(script, probe), header);
 }
 } // namespace Client::Tests

@@ -54,9 +54,6 @@ game/Guild/GuildWindowTabs.cpp	DrawTheMemberRow	right	0x46d050	a window on the r
 game/Guild/GuildWindowTabs.cpp	DrawTheRowBand	right	0x46c2c0	a window on the right edge, drawn by 0x5f7440 under the right canvas
 game/Guild/SecondGuildWindow.cpp	DrawInTheBox	caller	0x5542f0	a helper: it draws on the canvas its caller set
 game/Guild/SecondGuildWindow.cpp	QuadAt	caller	0x621b60	a helper: it draws on the canvas its caller set
-game/Hud/BarDrawing.cpp	DrawTheDelay	hud	0x5531d0	the skills' delay, on the bottom bar
-game/Hud/BarDrawing.cpp	DrawTheExperience	hud	0x5abe3b	the experience fill, on the bottom bar
-game/Hud/BarDrawing.cpp	Quad	caller	0x621b60	a helper: it draws on the canvas its caller set
 game/Hud/Dialogs/GameDialogDrawing.cpp	DrawText	caller	0x554180	a helper: it draws on the canvas its caller set
 game/Hud/Dialogs/GameDialogDrawing.cpp	DrawTheArrow	hud	0x62db60	the dialogs (0x62db60), centered
 game/Hud/GameCharacterHud.cpp	DrawCentered	caller	0x554180	a helper: it draws on the canvas its caller set

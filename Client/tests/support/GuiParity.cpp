@@ -12,6 +12,7 @@
 #include "support/RecordingSink.h"
 
 #include <glm/ext/vector_float2.hpp>
+#include <glm/ext/vector_float4.hpp>
 
 #include <gtest/gtest.h>
 
@@ -19,7 +20,6 @@
 #include <array>
 #include <bit>
 #include <charconv>
-#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
@@ -27,7 +27,9 @@
 #include <fstream>
 #include <ios>
 #include <istream>
+#include <iterator>
 #include <ostream>
+#include <span>
 #include <sstream>
 #include <string>
 #include <string_view>
@@ -53,14 +55,9 @@ constexpr std::array<std::pair<std::string_view, Render::BlendMode>, 3> BlendNam
 constexpr std::array<std::size_t, 6> FanCorners{0, 1, 2, 0, 2, 3};
 constexpr std::array<std::size_t, 4> CornerVertices{0, 1, 2, 5};
 constexpr std::size_t FanSize = FanCorners.size();
-constexpr float MaxByte = 255.0f;
-constexpr const char* RecordVariable = "MU_RECORD_GUI_DATA";
-
-std::uint32_t StraightBytes(const Render::Color& color)
-{
-    const auto byte = [](float channel) { return static_cast<std::uint32_t>(std::lround(channel * MaxByte)); };
-    return byte(color.red) | byte(color.green) << 8 | byte(color.blue) << 16 | byte(color.alpha) << 24;
-}
+// A float as the eight hex digits of its bits.
+constexpr std::size_t HexDigits = 8;
+constexpr int HexBase = 16;
 
 // The GUI blend that draws a ported command: its blend, and for Alpha whether its alpha test is on.
 Render::GuiBlend GuiBlendOf(const Render::DrawCommand& command)
@@ -100,25 +97,35 @@ Value Named(const std::array<std::pair<std::string_view, Value>, Count>& names, 
     return names.front().second;
 }
 
-std::string TextOf(float value)
+std::string HexOf(std::uint32_t bits)
 {
-    if (!std::isfinite(value))
-        return std::format("#{:08x}", std::bit_cast<std::uint32_t>(value));
-    std::array<char, 32> text{};
-    const auto written = std::to_chars(text.data(), text.data() + text.size(), value);
-    return std::string(text.data(), written.ptr);
+    return std::format("{:08x}", bits);
+}
+
+std::string HexOf(float value)
+{
+    return HexOf(std::bit_cast<std::uint32_t>(value));
+}
+
+// The bits a token holds: exactly eight hex digits, or a failure (a partial token such as "1.5" or "3f80zzzz" is not
+// read as the number it starts with).
+std::uint32_t BitsOf(std::istream& in)
+{
+    std::string text;
+    in >> text;
+    std::uint32_t bits = 0;
+    const auto read = std::from_chars(text.data(), text.data() + text.size(), bits, HexBase);
+    if (text.size() != HexDigits || read.ec != std::errc{} || read.ptr != text.data() + text.size())
+    {
+        ADD_FAILURE() << "a float in the recording is not eight hex digits: \"" << text << '"';
+        return 0;
+    }
+    return bits;
 }
 
 float FloatOf(std::istream& in)
 {
-    std::string text;
-    in >> text;
-    if (text.starts_with('#'))
-        return std::bit_cast<float>(static_cast<std::uint32_t>(std::stoul(text.substr(1), nullptr, 16)));
-    float value = 0.0f;
-    const auto read = std::from_chars(text.data(), text.data() + text.size(), value);
-    EXPECT_EQ(read.ec, std::errc{}) << text;
-    return value;
+    return std::bit_cast<float>(BitsOf(in));
 }
 
 // The rest of the line after one space.
@@ -144,22 +151,22 @@ Core::PixelSize ScreenOf(std::string_view text)
 void ReadAQuad(std::istream& in, RecordedCase& recorded)
 {
     std::string blend;
-    std::string color;
-    in >> blend >> color;
+    in >> blend;
+    std::array<std::uint32_t, 4> color{};
+    for (std::uint32_t& channel : color)
+        channel = BitsOf(in);
     std::array<std::array<std::uint32_t, 4>, 4> corners{};
     for (auto& corner : corners)
     {
         for (std::uint32_t& bits : corner)
-            bits = std::bit_cast<std::uint32_t>(FloatOf(in));
+            bits = BitsOf(in);
     }
     std::string texture = RestOf(in);
     if (texture == "-")
         texture.clear();
     for (const std::size_t corner : FanCorners)
-        recorded.vertices.push_back(DrawnVertex{.bits = corners[corner],
-                                                .color = static_cast<std::uint32_t>(std::stoul(color, nullptr, 16)),
-                                                .texture = texture,
-                                                .blend = Named(GuiBlendNames, blend)});
+        recorded.vertices.push_back(DrawnVertex{
+            .bits = corners[corner], .color = color, .texture = texture, .blend = Named(GuiBlendNames, blend)});
 }
 
 BatchHandOff HandOffFrom(std::istream& in)
@@ -179,16 +186,46 @@ BatchHandOff HandOffFrom(std::istream& in)
     return handOff;
 }
 
-void WriteAQuad(std::ostream& out, const std::vector<DrawnVertex>& vertices, std::size_t first)
+// Whether a record has the tokens its kind needs: a quad its blend, 4 + 16 numbers and a texture, leaves 7.
+bool IsWhole(const std::string& line, std::string_view kind)
 {
-    const DrawnVertex& head = vertices[first];
-    out << "quad " << NameOf(GuiBlendNames, head.blend) << ' ' << std::format("{:08x}", head.color);
+    constexpr std::size_t QuadTokens = 1 + 1 + 4 + 16 + 1;
+    constexpr std::size_t LeavesTokens = 1 + 4 + 3;
+    std::istringstream in(line);
+    const auto count = static_cast<std::size_t>(std::distance(std::istream_iterator<std::string>(in), {}));
+    const bool whole = kind == "quad" ? count >= QuadTokens : count == LeavesTokens;
+    if (!whole)
+        ADD_FAILURE() << "a short or long \"" << kind << "\" record: " << line;
+    return whole;
+}
+
+// Whether six vertices are one quad's fan (corners 0, 1, 2, 0, 2, 3) of one color, texture and blend: what a "quad"
+// record holds.
+bool IsAFan(std::span<const DrawnVertex> six)
+{
+    const bool sameCorners = six[3].bits == six[0].bits && six[4].bits == six[2].bits;
+    return sameCorners && std::ranges::all_of(six,
+                                              [&six](const DrawnVertex& vertex) {
+                                                  return vertex.color == six[0].color &&
+                                                         vertex.texture == six[0].texture &&
+                                                         vertex.blend == six[0].blend;
+                                              });
+}
+
+void WriteAQuad(std::ostream& out, const RecordedCase& recorded, std::size_t first)
+{
+    const std::span<const DrawnVertex> six = std::span(recorded.vertices).subspan(first, FanSize);
+    if (!IsAFan(six))
+        ADD_FAILURE() << recorded.name << ": the vertices from " << first << " are not one quad's fan of one color";
+    out << "quad " << NameOf(GuiBlendNames, six[0].blend);
+    for (const std::uint32_t channel : six[0].color)
+        out << ' ' << HexOf(channel);
     for (const std::size_t corner : CornerVertices)
     {
-        for (const std::uint32_t bits : vertices[first + corner].bits)
-            out << ' ' << TextOf(std::bit_cast<float>(bits));
+        for (const std::uint32_t bits : six[corner].bits)
+            out << ' ' << HexOf(bits);
     }
-    out << ' ' << (head.texture.empty() ? "-" : head.texture) << '\n';
+    out << ' ' << (six[0].texture.empty() ? "-" : six[0].texture) << '\n';
 }
 
 void WriteACase(std::ostream& out, const RecordedCase& recorded)
@@ -197,19 +234,55 @@ void WriteACase(std::ostream& out, const RecordedCase& recorded)
     if (recorded.vertices.size() % FanSize != 0)
         ADD_FAILURE() << recorded.name << ": " << recorded.vertices.size() << " vertices are not whole quads";
     for (std::size_t first = 0; first + FanSize <= recorded.vertices.size(); first += FanSize)
-        WriteAQuad(out, recorded.vertices, first);
+        WriteAQuad(out, recorded, first);
     const BatchHandOff& left = recorded.handOff;
-    out << "leaves " << TextOf(left.color.red) << ' ' << TextOf(left.color.green) << ' ' << TextOf(left.color.blue)
-        << ' ' << TextOf(left.color.alpha) << ' ' << NameOf(BlendNames, left.blend) << ' ' << (left.alphaTest ? 1 : 0)
-        << ' ' << (left.texture ? 1 : 0) << '\n';
+    out << "leaves " << HexOf(left.color.red) << ' ' << HexOf(left.color.green) << ' ' << HexOf(left.color.blue) << ' '
+        << HexOf(left.color.alpha) << ' ' << NameOf(BlendNames, left.blend) << ' ' << (left.alphaTest ? 1 : 0) << ' '
+        << (left.texture ? 1 : 0) << '\n';
+}
+
+void WriteHeader(std::ostream& out, std::string_view header)
+{
+    std::istringstream lines{std::string(header)};
+    for (std::string line; std::getline(lines, line);)
+        out << "# " << line << '\n';
+}
+
+// The lines the recording of `cases` has, as WriteRecordedCases writes them.
+std::vector<std::string> LinesOf(const std::vector<RecordedCase>& cases)
+{
+    std::ostringstream out;
+    for (const RecordedCase& recorded : cases)
+        WriteACase(out, recorded);
+    std::istringstream in(out.str());
+    std::vector<std::string> lines;
+    for (std::string line; std::getline(in, line);)
+        lines.push_back(line);
+    return lines;
+}
+
+std::vector<std::string> Differences(const std::vector<std::string>& played, const std::vector<std::string>& recorded)
+{
+    std::vector<std::string> differ;
+    if (played.size() != recorded.size())
+        differ.push_back(std::format("{} lines played, {} recorded", played.size(), recorded.size()));
+    for (std::size_t line = 0; line < std::min(played.size(), recorded.size()); ++line)
+    {
+        if (played[line] != recorded[line])
+            differ.push_back(std::format("line {}:\n  played   {}\n  recorded {}", line, played[line], recorded[line]));
+    }
+    return differ;
 }
 } // namespace
 
 void PrintTo(const DrawnVertex& vertex, std::ostream* out)
 {
     const auto [x, y, u, v] = vertex.bits;
-    *out << std::format("({:.9g}, {:.9g}) uv ({:.9g}, {:.9g}) color {:08x} {} blend {}", std::bit_cast<float>(x),
-                        std::bit_cast<float>(y), std::bit_cast<float>(u), std::bit_cast<float>(v), vertex.color,
+    const auto [red, green, blue, alpha] = vertex.color;
+    *out << std::format("({:.9g}, {:.9g}) uv ({:.9g}, {:.9g}) color ({:.9g}, {:.9g}, {:.9g}, {:.9g}) {} blend {}",
+                        std::bit_cast<float>(x), std::bit_cast<float>(y), std::bit_cast<float>(u),
+                        std::bit_cast<float>(v), std::bit_cast<float>(red), std::bit_cast<float>(green),
+                        std::bit_cast<float>(blue), std::bit_cast<float>(alpha),
                         vertex.texture.empty() ? "untextured" : vertex.texture, static_cast<int>(vertex.blend));
 }
 
@@ -220,19 +293,24 @@ void PrintTo(const BatchHandOff& handOff, std::ostream* out)
                         handOff.alphaTest, handOff.texture);
 }
 
+std::array<std::uint32_t, 4> BitsOfColor(const glm::vec4& color)
+{
+    return {Math::Bits(color.r), Math::Bits(color.g), Math::Bits(color.b), Math::Bits(color.a)};
+}
+
 std::vector<DrawnVertex> VerticesOf(const Render::SpriteBatch& batch, const TextureNamer& name)
 {
-    const auto height = static_cast<float>(batch.PixelScreen().height);
     std::vector<DrawnVertex> drawn;
     for (const Render::DrawCommand& command : batch.Commands())
     {
         for (const Render::SpriteVertex& vertex : batch.Vertices().subspan(command.firstVertex, command.vertexCount))
         {
-            drawn.push_back({.bits = {Math::Bits(vertex.x), Math::Bits(height - vertex.y), Math::Bits(vertex.u),
-                                      Math::Bits(vertex.v)},
-                             .color = StraightBytes(vertex.color),
-                             .texture = name(command.texture),
-                             .blend = GuiBlendOf(command)});
+            drawn.push_back(
+                {.bits = {Math::Bits(vertex.x), Math::Bits(vertex.y), Math::Bits(vertex.u), Math::Bits(vertex.v)},
+                 .color = {Math::Bits(vertex.color.red), Math::Bits(vertex.color.green), Math::Bits(vertex.color.blue),
+                           Math::Bits(vertex.color.alpha)},
+                 .texture = name(command.texture),
+                 .blend = GuiBlendOf(command)});
         }
     }
     return drawn;
@@ -249,11 +327,12 @@ std::vector<DrawnVertex> VerticesOf(const Render::GuiDrawList& list, const Textu
         {
             const Render::GuiVertex& vertex = vertices[index];
             const glm::vec2 position = vertex.position + command.translation;
-            drawn.push_back({.bits = {Math::Bits(position.x), Math::Bits(position.y), Math::Bits(vertex.uv.x),
-                                      Math::Bits(vertex.uv.y)},
-                             .color = vertex.premultipliedRgba,
-                             .texture = texture,
-                             .blend = command.blend});
+            const float y = Render::UsesSpriteSpace(command.blend) ? -position.y : position.y;
+            drawn.push_back(
+                {.bits = {Math::Bits(position.x), Math::Bits(y), Math::Bits(vertex.uv.x), Math::Bits(vertex.uv.y)},
+                 .color = BitsOfColor(vertex.color),
+                 .texture = texture,
+                 .blend = command.blend});
         }
     }
     return drawn;
@@ -300,6 +379,8 @@ std::vector<RecordedCase> ReadRecordedCases(const std::filesystem::path& path)
     {
         if (line.ends_with('\r'))
             line.pop_back();
+        if (line.empty() || line.starts_with('#'))
+            continue;
         std::istringstream in(line);
         std::string kind;
         in >> kind;
@@ -309,11 +390,14 @@ std::vector<RecordedCase> ReadRecordedCases(const std::filesystem::path& path)
             in >> screen;
             cases.push_back(RecordedCase{.name = RestOf(in), .screen = ScreenOf(screen)});
         }
-        else if (cases.empty())
+        else if (cases.empty() || (kind != "quad" && kind != "leaves"))
+            ADD_FAILURE() << path.generic_string() << ": "
+                          << (cases.empty() ? "a record before any layer: " : "an unknown record: ") << line;
+        else if (!IsWhole(line, kind))
             continue;
         else if (kind == "quad")
             ReadAQuad(in, cases.back());
-        else if (kind == "leaves")
+        else
             cases.back().handOff = HandOffFrom(in);
     }
     return cases;
@@ -324,11 +408,33 @@ void WriteRecordedCases(const std::filesystem::path& path, const std::vector<Rec
 {
     std::ofstream out(path, std::ios::binary | std::ios::trunc);
     EXPECT_TRUE(out.good()) << path.generic_string();
-    std::istringstream lines{std::string(header)};
-    for (std::string line; std::getline(lines, line);)
-        out << "# " << line << '\n';
+    WriteHeader(out, header);
     for (const RecordedCase& recorded : cases)
         WriteACase(out, recorded);
+}
+
+std::vector<std::string> ReadLines(const std::filesystem::path& path)
+{
+    std::ifstream file(path, std::ios::binary);
+    EXPECT_TRUE(file.good()) << path.generic_string();
+    std::vector<std::string> lines;
+    for (std::string line; std::getline(file, line);)
+    {
+        if (line.ends_with('\r'))
+            line.pop_back();
+        if (!line.starts_with('#'))
+            lines.push_back(line);
+    }
+    return lines;
+}
+
+void WriteLines(const std::filesystem::path& path, const std::vector<std::string>& lines, std::string_view header)
+{
+    std::ofstream out(path, std::ios::binary | std::ios::trunc);
+    EXPECT_TRUE(out.good()) << path.generic_string();
+    WriteHeader(out, header);
+    for (const std::string& line : lines)
+        out << line << '\n';
 }
 
 bool RecordingGuiData()
@@ -339,5 +445,29 @@ bool RecordingGuiData()
 void FailBecauseRecorded(const std::filesystem::path& path)
 {
     ADD_FAILURE() << RecordVariable << "=1: wrote " << path.generic_string() << "; run again without it to compare";
+}
+
+std::vector<std::string> CompareOrRecord(const std::filesystem::path& path, const std::vector<std::string>& played,
+                                         std::string_view header)
+{
+    if (RecordingGuiData())
+    {
+        WriteLines(path, played, header);
+        FailBecauseRecorded(path);
+        return {};
+    }
+    return Differences(played, ReadLines(path));
+}
+
+std::vector<std::string> CompareOrRecord(const std::filesystem::path& path, const std::vector<RecordedCase>& played,
+                                         std::string_view header)
+{
+    if (RecordingGuiData())
+    {
+        WriteRecordedCases(path, played, header);
+        FailBecauseRecorded(path);
+        return {};
+    }
+    return Differences(LinesOf(played), LinesOf(ReadRecordedCases(path)));
 }
 } // namespace Client::Tests
