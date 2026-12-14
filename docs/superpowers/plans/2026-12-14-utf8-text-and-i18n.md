@@ -28,6 +28,7 @@ read its README and headers).
 - What the server sees does not change with the default codec: the same bytes, lengths and timing in every packet.
 - Text inside the client is UTF-8 in `std::string`. Legacy bytes live only in `std::vector<std::byte>` or
   `std::span<const std::byte>` buffers of the wire and of data files, and inside `Core::TextCodec`.
+- Oldest Windows: 10 (Emanuel, 2026-12-14). Call nothing Windows 7 lacks, so it likely still runs there untested.
 - Windows: W functions and `CP_UTF8` only; never `CP_ACP`, `path::string()`, `path(std::string)`, an `A` function that
   takes or returns text, or a reliance on the `activeCodePage` manifest.
 - Codec names, exactly: `windows-1252`, `windows-1250`, `windows-1251`, `windows-1253`, `windows-1254`, `windows-1257`,
@@ -440,5 +441,6 @@ read its README and headers).
 - Order: drawing (C2) changes before any text source (C3-C5), so no screen ever shows UTF-8 bytes as Windows-1252.
 - Names: `Core::TextEncoding`, `Core::Decode`, `Core::Encode`, `Core::Encoded`, `Protocol::WireName`, `I18n::Catalog`
   are used with the same spelling in every task.
-- Open questions from the spec (oldest Windows, a new ini's line end, the first languages, `.po` or JSON) change A6, C2
-  and D5 only; each task names the default it takes until Emanuel answers.
+- Open questions from the spec (a new ini's line end, the first languages, `.po` or JSON) change A6, C2 and D5 only;
+  each task names the default it takes until Emanuel answers. The oldest Windows is answered: Windows 10, with no call
+  Windows 7 lacks (spec, Constraints).
