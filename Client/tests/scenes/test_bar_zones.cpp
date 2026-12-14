@@ -140,7 +140,8 @@ protected:
     std::vector<OriginalBarZone> m_zones;
 };
 
-// At 1.6 pixels a unit every pixel of the band, at 2.25 the edges and a seventh of the rest.
+// At 1.6 pixels a unit every pixel of the band; at 1920 x 1080 and 100 % the Hud stops at its ceiling of 2, and there
+// the edges and a seventh of the rest.
 TEST_F(BarZonesTest, ZonesAreTheOriginalRectangles)
 {
     {
@@ -155,8 +156,7 @@ TEST_F(BarZonesTest, ZonesAreTheOriginalRectangles)
     ExpectTheZones(documents, FullHd, EdgesAndSome(FullHd));
 }
 
-// The screen's size and the interface's change while the bar is open: the zones follow the new Hud canvas before the
-// bar is shown again.
+// The screen's size changes while the bar is open: the zones follow the new Hud canvas before the bar is shown again.
 TEST_F(BarZonesTest, ZonesFollowAResize)
 {
     Tests::BarDocuments documents(Xga);
@@ -165,10 +165,22 @@ TEST_F(BarZonesTest, ZonesFollowAResize)
 
     documents.host->Resize(Hd);
     ExpectTheZones(documents, Hd, EdgesAndSome(Hd));
+}
+
+// The interface's size changes while the bar is open: at 1920 x 1080 the Hud goes from its ceiling of 2 to the 2.25 the
+// screen fits (150 % lifts the ceiling to 3), and the zones follow, half-pixel edges included.
+TEST_F(BarZonesTest, ZonesFollowAnInterfaceSize)
+{
+    Tests::BarDocuments documents(FullHd);
+    ASSERT_NE(documents.windows, nullptr);
+    ShowTheBar(documents, FullHd);
+    const float before = Render::ScreenLayout::For(FullHd).HudScale();
 
     const Tests::ScopedInterfaceScale larger(150);
-    documents.host->Resize(Hd);
-    ExpectTheZones(documents, Hd, EdgesAndSome(Hd));
+    const float after = Render::ScreenLayout::For(FullHd).HudScale();
+    ASSERT_NE(before, after);
+    documents.host->Resize(FullHd);
+    ExpectTheZones(documents, FullHd, EdgesAndSome(FullHd));
 }
 } // namespace
 } // namespace Client::GameGui
