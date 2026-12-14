@@ -155,6 +155,13 @@ std::optional<std::string> TakenMouse(Rml::Element& document, GuiInput input)
     return input == GuiInput::Passes ? ElementThatTakesTheMouse(document) : std::nullopt;
 }
 
+// "skins/propia/" for "skins/propia/propia.rml": the folder a document's own files sit in; empty for a path with none.
+std::string FolderOf(std::string_view path)
+{
+    const std::size_t slash = path.rfind('/');
+    return slash == std::string_view::npos ? std::string() : std::string(path.substr(0, slash + 1));
+}
+
 // "a", "a and b", "a, b and c".
 std::string JoinNames(std::span<const std::string_view> names)
 {
@@ -209,7 +216,7 @@ struct GuiHost::State
     State(GuiServices services, Core::PixelSize screenSize)
         : log(services.log), skins(services.skins), skin(std::move(services.skin)),
           system(services.clock, services.log), files(services.skins),
-          textures(services.textures, std::move(services.dataRoot), services.log), render(textures),
+          textures(services.textures, std::move(services.dataRoot), services.skins, services.log), render(textures),
           season1(services.textures, render, std::move(services.fonts), std::move(services.letters), services.log),
           contexts(season1), screen(screenSize)
     {
@@ -402,7 +409,9 @@ Core::Expected<Window, std::string> GuiHost::State::Load(WindowId id, std::strin
     Rml::Factory::ClearTemplateCache();
     system.KeepProblems();
     render.Enter(id);
+    files.SetDocumentFolder(FolderOf(path));
     Rml::ElementDocument* document = ReadDocument(*context, path, source, model);
+    files.SetDocumentFolder({});
     render.Leave();
     const std::vector<std::string> problems = system.TakeProblems();
     if (document == nullptr || (warnings == WarningsAre::Errors && !problems.empty()))
@@ -906,7 +915,7 @@ std::vector<GuiWindowFiles> GuiHost::OpenFiles() const
     for (const Window* window : m_state->InputOrder())
     {
         std::vector<std::string> art = m_state->render.SourcesOf(window->id);
-        std::erase_if(art, [](const std::string& source) { return !IsDataSource(source); });
+        std::erase_if(art, [](const std::string& source) { return !IsDataSource(source) && !IsSkinSource(source); });
         open.push_back(GuiWindowFiles{.window = window->id,
                                       .skinFiles = window->files,
                                       .art = std::move(art),
@@ -924,7 +933,9 @@ Core::Expected<void, std::string> GuiHost::ReloadStyle(WindowId window)
     }
     m_state->system.KeepProblems();
     m_state->render.Enter(window);
+    m_state->files.SetDocumentFolder(FolderOf(open->path));
     open->document->ReloadStyleSheet();
+    m_state->files.SetDocumentFolder({});
     if (open->input == GuiInput::Passes)
     {
         UpdateContext(*open);

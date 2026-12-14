@@ -1,0 +1,9 @@
+<rml>
+<head>
+    <link type="text/rcss" href="propia.rcss"/>
+</head>
+<body>
+    <img src="cuadro.png"/>
+    <p>Maná</p>
+</body>
+</rml>

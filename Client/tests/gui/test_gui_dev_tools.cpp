@@ -111,6 +111,14 @@ body { width: 100dp; height: 100dp; }
 <body><div id="stone"></div></body>
 </rml>)";
 
+constexpr std::string_view PngDocument = R"(<rml>
+<head><style>
+body { width: 100dp; height: 100dp; }
+#cuadro { display: block; width: 40dp; height: 10dp; }
+</style></head>
+<body><img id="cuadro" src="cuadro.png"/></body>
+</rml>)";
+
 constexpr std::string_view BrokenDocument = "<rml><head></head><body data-model=\"estado\"><div></span></body></rml>";
 
 void WriteFile(const std::filesystem::path& path, std::string_view text)
@@ -332,6 +340,25 @@ TEST_F(GuiDevToolsTest, SavingTheArtReloadsIt)
     const std::optional<Render::TextureSlot> texture = m_list.Commands().front().texture;
     ASSERT_TRUE(texture.has_value());
     EXPECT_TRUE(m_store.Find(*texture).has_value());
+}
+
+TEST_F(GuiDevToolsTest, SavingASkinsPngReloadsIt)
+{
+    WriteFile(m_skinsRoot.Path() / "skins/season1/png.rml", PngDocument);
+    std::filesystem::copy_file(std::filesystem::path(MU_CLIENT_GUI_DATA_DIR) / "skins/propia/cuadro.png",
+                               m_skinsRoot.Path() / "skins/season1/cuadro.png");
+    ASSERT_NO_FATAL_FAILURE(Start());
+    const WindowId window = OpenDocument("skins/season1/png.rml");
+    Draw(window);
+    ASSERT_EQ(m_store.loadCalls, 1);
+    m_tools->Poll();
+
+    const std::filesystem::path art = m_skinsRoot.Path() / "skins/season1/cuadro.png";
+    std::filesystem::last_write_time(art, std::filesystem::last_write_time(art) + 1s);
+    PollASecondLater();
+    Draw(window);
+
+    EXPECT_EQ(m_store.loadCalls, 2);
 }
 
 TEST_F(GuiDevToolsTest, TheFilesAreLookedAtOnceASecond)

@@ -65,8 +65,8 @@ enum class GuiInput : std::uint8_t
 };
 
 // What an open window read, for the skin tools (GuiDevTools): the skin files its document read, with a skin's document
-// that did not load and gave way to season1's, and the "Data/..." art it loaded (art two windows share goes with the
-// one that loaded it).
+// that did not load and gave way to season1's, and the art it loaded, a "Data/..." file or a skin's own PNG (art two
+// windows share goes with the one that loaded it).
 struct GuiWindowFiles
 {
     WindowId window{};
@@ -153,7 +153,8 @@ public:
     // The window's document read again, with its model, on its canvas and under its id; an Open's goes through its
     // skin's and season1's as Open does. If none loads, the window stays as it was and that is the error.
     [[nodiscard]] Core::Expected<void, std::string> Reopen(WindowId window);
-    // A number that changes when the art's file in the Data folder does; none if it is not a "Data/..." file there.
+    // A number that changes when the art's file does, whether a "Data/..." file in the Data folder or a skin's own art;
+    // none if it is neither.
     [[nodiscard]] std::optional<std::int64_t> ArtStamp(std::string_view source) const;
     // The art read again from its file the next time a window draws it.
     void ReloadArt(std::string_view source);
