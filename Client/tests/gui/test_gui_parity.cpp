@@ -1,8 +1,8 @@
 #include "support/GuiParity.h"
 
+#include "Core/Environment.h"
 #include "Render/GuiDrawList.h"
 #include "Render/SpriteBatch.h"
-#include "support/GuiScenes.h"
 #include "support/TemporaryFolder.h"
 
 #include <gtest/gtest-spi.h>
@@ -17,6 +17,7 @@
 #include <fstream>
 #include <ios>
 #include <limits>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -34,34 +35,37 @@ namespace
 {
 constexpr const char* RecordVariable = "MU_RECORD_GUI_DATA";
 
-void SetRecording(const char* value)
+void SetRecording(const std::optional<std::string>& value)
 {
 #ifdef _WIN32
-    _putenv_s(RecordVariable, value != nullptr ? value : "");
+    _putenv_s(RecordVariable, value.has_value() ? value->c_str() : "");
 #else
-    if (value != nullptr)
-        setenv(RecordVariable, value, 1);
+    if (value.has_value())
+        setenv(RecordVariable, value->c_str(), 1);
     else
         unsetenv(RecordVariable);
 #endif
 }
 
-// The switch as a test leaves it: off.
+// The switch set for the test's scope, and as it was before (a run that records sets it) after.
 class ScopedRecording
 {
 public:
-    explicit ScopedRecording(const char* value)
+    explicit ScopedRecording(const char* value) : m_before(Core::ReadEnvironmentVariable(RecordVariable))
     {
-        SetRecording(value);
+        SetRecording(std::string(value));
     }
 
     ~ScopedRecording()
     {
-        SetRecording(nullptr);
+        SetRecording(m_before);
     }
 
     ScopedRecording(const ScopedRecording&) = delete;
     ScopedRecording& operator=(const ScopedRecording&) = delete;
+
+private:
+    std::optional<std::string> m_before;
 };
 
 std::array<std::uint32_t, 4> BitsOf(float x, float y, float u, float v)
@@ -70,9 +74,14 @@ std::array<std::uint32_t, 4> BitsOf(float x, float y, float u, float v)
             std::bit_cast<std::uint32_t>(v)};
 }
 
+std::array<std::uint32_t, 4> ColorBits(float red, float green, float blue, float alpha)
+{
+    return BitsOf(red, green, blue, alpha);
+}
+
 // Six vertices of a quad whose corners carry the given floats.
-std::vector<DrawnVertex> AQuad(float x, float y, float u, float v, std::uint32_t color, const std::string& texture,
-                               Render::GuiBlend blend)
+std::vector<DrawnVertex> AQuad(float x, float y, float u, float v, const std::array<std::uint32_t, 4>& color,
+                               const std::string& texture, Render::GuiBlend blend)
 {
     const std::array<std::array<std::uint32_t, 4>, 4> corners{
         BitsOf(x, y, u, v), BitsOf(x + 1.0f, y, u, v), BitsOf(x + 1.0f, y + 1.0f, u, v), BitsOf(x, y + 1.0f, u, v)};
@@ -86,8 +95,9 @@ RecordedCase ACase()
 {
     RecordedCase recorded{.name = "a state Fondo", .screen = {1024, 768}};
     recorded.vertices = AQuad(std::numeric_limits<float>::quiet_NaN(), -0.0f, std::nextafter(0.1f, 1.0f), 0.1f,
-                              0x80402010u, "Data/Interface/a.jpg", Render::GuiBlend::Additive);
-    const std::vector<DrawnVertex> text = AQuad(1.5f, 2.5f, 0.0f, 1.0f, 0xffffffffu, "", Render::GuiBlend::Alpha);
+                              ColorBits(0.95f, -0.0f, 0.5f, 1.0f), "Data/Interface/a.jpg", Render::GuiBlend::Additive);
+    const std::vector<DrawnVertex> text =
+        AQuad(1.5f, 2.5f, 0.0f, 1.0f, ColorBits(1.0f, 1.0f, 1.0f, 1.0f), "", Render::GuiBlend::Alpha);
     recorded.vertices.insert(recorded.vertices.end(), text.begin(), text.end());
     recorded.handOff = {
         .color = {0.25f, 0.5f, 0.75f, 1.0f}, .blend = Render::BlendMode::Additive, .alphaTest = false, .texture = true};

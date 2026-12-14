@@ -11,7 +11,10 @@
 #include "Render/Gl/TextureTable.h"
 #include "Render/GuiDrawList.h"
 
-#include <bit>
+#include <glm/ext/matrix_clip_space.hpp>
+#include <glm/ext/matrix_float4x4.hpp>
+#include <glm/gtc/type_ptr.hpp>
+
 #include <cstddef>
 #include <vector>
 #include <initializer_list>
@@ -24,11 +27,9 @@ namespace Client::Render::Gl
 {
 namespace
 {
-// The VBO is a raw copy of the GuiVertex array: position, four color bytes (r first, as the little-endian uint32
-// holds them) and uv.
-static_assert(std::endian::native == std::endian::little);
+// The VBO is a raw copy of the GuiVertex array: position, four color floats and uv.
 static_assert(std::is_standard_layout_v<GuiVertex>);
-static_assert(sizeof(GuiVertex) == 20);
+static_assert(sizeof(GuiVertex) == 32);
 
 const void* BufferOffset(std::size_t bytes)
 {
@@ -41,8 +42,7 @@ void DescribeVertices(const Platform::Sdl::GlFunctions& gl)
     gl.vertexAttribPointer(GuiPositionLocation, 2, GL_FLOAT, GL_FALSE, stride,
                            BufferOffset(offsetof(GuiVertex, position)));
     gl.enableVertexAttribArray(GuiPositionLocation);
-    gl.vertexAttribPointer(GuiColorLocation, 4, GL_UNSIGNED_BYTE, GL_TRUE, stride,
-                           BufferOffset(offsetof(GuiVertex, premultipliedRgba)));
+    gl.vertexAttribPointer(GuiColorLocation, 4, GL_FLOAT, GL_FALSE, stride, BufferOffset(offsetof(GuiVertex, color)));
     gl.enableVertexAttribArray(GuiColorLocation);
     gl.vertexAttribPointer(GuiUvLocation, 2, GL_FLOAT, GL_FALSE, stride, BufferOffset(offsetof(GuiVertex, uv)));
     gl.enableVertexAttribArray(GuiUvLocation);
@@ -187,6 +187,7 @@ struct CommandUniforms
     GLint textured = -1;
     GLint translation = -1;
     GLint alphaReference = -1;
+    GLint spriteSpace = -1;
 };
 
 void DrawRange(const Platform::Sdl::GlFunctions& gl, const Range& range, const CommandUniforms& uniforms,
@@ -202,6 +203,7 @@ void DrawRange(const Platform::Sdl::GlFunctions& gl, const Range& range, const C
     gl.uniform1i(uniforms.textured, range.texture != nullptr ? 1 : 0);
     gl.uniform2f(uniforms.translation, command.translation.x, command.translation.y);
     gl.uniform1f(uniforms.alphaReference, AlphaReferenceOf(command.blend));
+    gl.uniform1i(uniforms.spriteSpace, UsesSpriteSpace(command.blend) ? 1 : 0);
     gl.drawArrays(GL_TRIANGLES, static_cast<GLint>(range.first), static_cast<GLsizei>(range.count));
 }
 } // namespace
@@ -223,11 +225,14 @@ Core::Expected<GlGuiRenderer, std::string> GlGuiRenderer::Create(const Platform:
     const Uniforms uniforms{.screen = shader.Value().UniformLocation(GuiScreenUniform),
                             .translation = shader.Value().UniformLocation(GuiTranslationUniform),
                             .textured = shader.Value().UniformLocation(GuiTexturedUniform),
-                            .alphaReference = shader.Value().UniformLocation(GuiAlphaReferenceUniform)};
+                            .alphaReference = shader.Value().UniformLocation(GuiAlphaReferenceUniform),
+                            .projection = shader.Value().UniformLocation(GuiProjectionUniform),
+                            .spriteSpace = shader.Value().UniformLocation(GuiSpriteSpaceUniform)};
     for (const auto& [location, name] :
          {std::pair{uniforms.screen, GuiScreenUniform}, std::pair{uniforms.translation, GuiTranslationUniform},
           std::pair{uniforms.textured, GuiTexturedUniform},
-          std::pair{uniforms.alphaReference, GuiAlphaReferenceUniform}})
+          std::pair{uniforms.alphaReference, GuiAlphaReferenceUniform},
+          std::pair{uniforms.projection, GuiProjectionUniform}, std::pair{uniforms.spriteSpace, GuiSpriteSpaceUniform}})
     {
         if (location < 0)
         {
@@ -265,9 +270,14 @@ void GlGuiRenderer::Draw(const GuiDrawList& list, const TextureTable& textures, 
     m_gl->bufferData(GL_ARRAY_BUFFER, static_cast<GLsizeiptr>(m_triangles.size() * sizeof(GuiVertex)),
                      m_triangles.data(), GL_STREAM_DRAW);
     m_gl->uniform2f(m_uniforms.screen, static_cast<float>(screen.width), static_cast<float>(screen.height));
+    // GlRenderer::Upload's: gluOrtho2D(0, W, 0, H).
+    const glm::mat4 projection =
+        glm::ortho(0.0f, static_cast<float>(screen.width), 0.0f, static_cast<float>(screen.height));
+    m_gl->uniformMatrix4fv(m_uniforms.projection, 1, GL_FALSE, glm::value_ptr(projection));
     const CommandUniforms uniforms{.textured = m_uniforms.textured,
                                    .translation = m_uniforms.translation,
-                                   .alphaReference = m_uniforms.alphaReference};
+                                   .alphaReference = m_uniforms.alphaReference,
+                                   .spriteSpace = m_uniforms.spriteSpace};
     for (const Range& range : ranges)
     {
         DrawRange(*m_gl, range, uniforms, screen);

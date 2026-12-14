@@ -35,6 +35,7 @@
 #include "support/FakeTextureStore.h"
 #include "support/GlTestContext.h"
 #include "support/GoldenDir.h"
+#include "support/GuiColors.h"
 #include "support/RecordingSink.h"
 #include "support/ScopedInterfaceScale.h"
 #include "support/TemporaryFolder.h"
@@ -1612,7 +1613,7 @@ protected:
         for (const Render::GuiDrawCommand& command : m_list.Commands())
         {
             const std::span<const Render::GuiVertex> vertices = m_list.Vertices(command.mesh);
-            if (!command.texture && !vertices.empty() && wanted(vertices.front().premultipliedRgba))
+            if (!command.texture && !vertices.empty() && wanted(Tests::PackedBytesOf(vertices.front().color)))
                 found.push_back(SpanOf(command));
         }
         return found;

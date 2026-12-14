@@ -15,7 +15,9 @@
 #include "Ui/GameUiState.h"
 #include "Ui/PanelRegistry.h"
 #include "support/Bytes.h"
+#include "support/GuiParity.h"
 #include "support/GuiScenes.h"
+#include "support/RecordingFrameTarget.h"
 #include "support/ScopedInterfaceScale.h"
 #include "support/TemporaryFolder.h"
 
@@ -27,7 +29,9 @@
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
+#include <format>
 #include <ios>
+#include <iterator>
 #include <memory>
 #include <optional>
 #include <ostream>
@@ -226,6 +230,39 @@ TEST_F(BarScenesTest, ThePressesDoWhatTheyDid)
         ADD_FAILURE() << frame;
 }
 
+// The bar's three pieces and its two orbs, which only the bar draws.
+constexpr std::array<std::uint16_t, 5> BarPieces{0xe6, 0xe7, 0xe8, 0xea, 0xeb};
+
+// Bar Task 7: the documents draw the bar at its four points, each layer at a 2D end (the batch drawn before it), and
+// the batch draws none of the bar's pieces.
+TEST_F(BarScenesTest, TheDocumentsDrawTheBarInPlaceOfThePortedQuads)
+{
+    const std::size_t points = m_guiPoints.size();
+
+    Run("drawn");
+
+    const std::size_t frame = m_target.frames.size() - 1;
+    const auto& events = m_target.frames[frame].events;
+    std::vector<GuiPoint> drawn;
+    std::copy_if(m_guiPoints.begin() + static_cast<std::ptrdiff_t>(points), m_guiPoints.end(),
+                 std::back_inserter(drawn),
+                 [frame](const GuiPoint& point) { return point.frame == frame && point.drew; });
+    ASSERT_EQ(drawn.size(), Client::GameGui::BarDocuments.size());
+    for (const GuiPoint& point : drawn)
+    {
+        ASSERT_GT(point.events, 0u);
+        EXPECT_EQ(events[point.events - 1].kind, Client::Tests::FrameEvent::Kind::Flush);
+    }
+    EXPECT_LT(drawn.front().events, drawn.back().events);
+    EXPECT_TRUE(std::ranges::none_of(events,
+                                     [](const Client::Tests::FrameEvent& event)
+                                     {
+                                         return event.kind == Client::Tests::FrameEvent::Kind::Quad &&
+                                                event.texture.has_value() &&
+                                                std::ranges::find(BarPieces, event.texture->value) != BarPieces.end();
+                                     }));
+}
+
 // A skin's rule after season1's that moves the character's zone over the world.
 class MovedZoneTest : public BarScenesTest
 {
@@ -354,14 +391,13 @@ TEST_P(FirstDrawTest, TheFirstDrawShowsTheHelpUnderTheMouse)
 {
     const FirstDrawHelp& help = GetParam();
     MoveTo(help.x, help.y);
-    const std::size_t first = m_target.Texts().size();
 
-    Run("first draw");
+    const std::string line = FrameLine("first draw");
 
-    const auto& texts = m_target.Texts();
-    EXPECT_TRUE(std::any_of(texts.begin() + static_cast<std::ptrdiff_t>(first), texts.end(),
-                            [&help](const auto& drawn) { return drawn.text == help.text; }))
-        << help.name;
+    constexpr std::string_view Texts = " texts=";
+    const std::size_t from = line.find(Texts) + Texts.size();
+    const std::string texts = "|" + line.substr(from, line.find(" | sent", from) - from);
+    EXPECT_NE(texts.find(std::format("|{}|", help.text)), std::string::npos) << help.name << ": " << texts;
 }
 
 INSTANTIATE_TEST_SUITE_P(BarLayers, FirstDrawTest,

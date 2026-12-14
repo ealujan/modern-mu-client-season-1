@@ -8,6 +8,7 @@
 #include "Input/InputEvent.h"
 #include "Input/Key.h"
 #include "Render/CanvasTransform.h"
+#include "Render/GuiDrawList.h"
 #include "Session/GamePanelSet.h"
 #include "scenes/test_game_t16_support.h"
 #include "support/FakeClock.h"
@@ -128,7 +129,21 @@ protected:
     std::optional<Session::GamePanelSet> m_panels;
     std::size_t m_texts = 0;
 
+    // A point of the frame where the GUI drew: the frame's events before it, whether it drew anything, and its texts
+    // (read back from CodedLetters) with how many of the text drawer's came before them.
+    struct GuiPoint
+    {
+        std::size_t frame = 0;
+        std::size_t events = 0;
+        bool drew = false;
+        std::size_t textsBefore = 0;
+        std::vector<std::string> texts;
+    };
+    std::vector<GuiPoint> m_guiPoints;
+    std::size_t m_guiTexts = 0;
+
 private:
+    void RecordTheGui(const Render::GuiDrawList& list);
     [[nodiscard]] std::string StepState(std::uint32_t before, std::uint32_t stepped) const;
     [[nodiscard]] std::string Keys() const;
     std::string NewTexts();
@@ -137,12 +152,8 @@ private:
     Core::PixelSize m_screen;
 };
 
-// The recording of frames, one line each: a line that starts with # is a comment, and a line end of \r\n reads as \n.
-[[nodiscard]] std::vector<std::string> ReadLines(const std::filesystem::path& path);
-void WriteLines(const std::filesystem::path& path, const std::vector<std::string>& lines, std::string_view header = {});
-
 // The script played on `scene` against the recording at `path`: the frames that differ, each with the line played and
-// the one recorded. With MU_RECORD_GUI_DATA=1 it writes the recording, under `header`, and fails in place of comparing.
+// the one recorded (CompareOrRecord, so with MU_RECORD_GUI_DATA=1 it writes the recording and fails).
 [[nodiscard]] std::vector<std::string> ReplayAgainst(GuiScene& scene, const std::filesystem::path& path,
                                                      std::span<const ScenePress> script, const Probe& probe = {},
                                                      std::string_view header = {});

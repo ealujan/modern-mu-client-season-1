@@ -4,6 +4,7 @@
 #include "Gui/GuiHost.h"
 #include "Gui/GuiTextures.h"
 #include "Render/GuiDrawList.h"
+#include "Render/SpriteVertex.h"
 
 #include <RmlUi/Config/Config.h>
 #include <RmlUi/Core/RenderInterface.h>
@@ -15,6 +16,7 @@
 
 #include <map>
 #include <optional>
+#include <span>
 #include <string>
 #include <vector>
 
@@ -40,6 +42,12 @@ public:
     // ported 2D's around its own geometry (RmlUi renders an element's geometry as it renders the element) and sets
     // Premultiplied back.
     void SetBlend(Render::GuiBlend blend);
+    // The colors, in floats, of the vertices of the geometry that RmlUi compiles from now until ColorsDone: its
+    // vertex type holds bytes, which cannot hold the ported 2D's colors (0.95 is 242.25 of 255), so a geometry made of
+    // a batch's quads keeps its own. A geometry whose vertex count is not `colors`' compiles with its bytes. The
+    // span must outlive the geometry's compile.
+    void ColorsOfNextGeometry(std::span<const Render::Color> colors);
+    void ColorsDone();
     // The sources of the textures `window` loaded, forgotten here: the host gives them back to RmlUi on Close.
     [[nodiscard]] std::vector<std::string> TakeSources(WindowId window);
     // The sources of the textures `window` loaded, still its own.
@@ -62,6 +70,8 @@ private:
     {
         Rml::Span<const Rml::Vertex> vertices;
         Rml::Span<const int> indices;
+        // The vertices' own colors if ColorsOfNextGeometry gave them, else empty (the bytes are used).
+        std::vector<Render::Color> colors;
         Render::GuiDrawList* list = nullptr;
         Render::GuiMeshId mesh{};
     };
@@ -72,6 +82,7 @@ private:
     GuiTextures& m_textures;
     Data::Textures::Filter m_generatedFilter = Data::Textures::Filter::Linear;
     Render::GuiBlend m_blend = Render::GuiBlend::Premultiplied;
+    std::span<const Render::Color> m_colors;
     // Handles count up from 1 (0 is RmlUi's failure) and are never reused.
     std::map<Rml::CompiledGeometryHandle, Geometry> m_geometry;
     Rml::CompiledGeometryHandle m_nextGeometry = 1;
