@@ -35,5 +35,6 @@ def test_python_cp1252_keeps_its_own_meaning() -> None:
         b"\x81".decode("cp1252")
 
 
-def test_the_name_is_found_however_python_spells_it() -> None:
-    assert codecs.lookup("Windows_1252_XP").name == NAME
+@pytest.mark.parametrize("spelling", ["windows-1252-xp", "WINDOWS-1252-XP", "windows_1252_xp"])
+def test_the_name_is_found_however_python_spells_it(spelling: str) -> None:
+    assert codecs.lookup(spelling).name == NAME
