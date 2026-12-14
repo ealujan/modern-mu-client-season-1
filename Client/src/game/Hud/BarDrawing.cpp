@@ -177,7 +177,7 @@ void DrawTheSkill(Render::SpriteBatch& sprites, const BarSkill& skill, int x, in
     if (skill.delay != 0.0f)
         DrawTheDelay(sprites, skill.delay, x, y);
     sprites.SetBlend(BlendMode::Alpha);
-    if (skill.number == NoSkillNumber)
+    if (!skill.numbered)
         return;
     sprites.SetColor(SkillColor);
     Ui::DrawNumber(sprites, F32(static_cast<double>(x) + 4.0), F32(static_cast<double>(y) + 26.0), skill.number, 9.0f,
