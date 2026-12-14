@@ -55,7 +55,7 @@ void SDLCALL WriteToLog(void* userdata, int /*category*/, SDL_LogPriority priori
         }
         catch (...)
         {
-            // Out of memory for the line: this message is dropped, and nothing may escape into SDL.
+            // Out of memory building the line: this message is dropped, and nothing may escape into SDL.
         }
         return;
     }
@@ -66,7 +66,7 @@ void SDLCALL WriteToLog(void* userdata, int /*category*/, SDL_LogPriority priori
     }
     catch (...)
     {
-        // The message is lost; the notice on stderr remains, which does not throw.
+        // The message is lost; the notice on stderr remains (WriteText does not throw).
         Core::WriteText(stderr, "[error] no se pudo escribir un mensaje de SDL en el log\n");
     }
     s_writing = false;
