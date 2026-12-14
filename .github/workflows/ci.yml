@@ -256,6 +256,7 @@ jobs:
         if: matrix.kind == 'includes'
         run: |
           python3 -I -m unittest discover -s Client/tools/architecture -p 'test_*.py' -v
+          python3 -I -m unittest discover -s Client/tools/codepages -p 'test_*.py' -v
           python3 -I Client/tools/architecture/check_layers.py --src Client/src --modules Client/modules.tsv \
             --map Client/docs/research/coverage/module-map.tsv
           python3 -I Client/tools/architecture/check_function_size.py --src Client/src \
