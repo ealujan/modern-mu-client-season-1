@@ -5,6 +5,7 @@
 #include "Core/PixelSize.h"
 #include "Data/Textures/Sampling.h"
 #include "Data/Textures/TextureSet.h"
+#include "Gui/SkinFiles.h"
 #include "Render/Text/TextBox.h"
 #include "Render/TextureSlot.h"
 #include "support/FakeTextureStore.h"
@@ -53,7 +54,9 @@ protected:
     Tests::RecordingSink m_sink;
     Core::Log m_log{m_sink, Core::LogLevel::Debug};
     Tests::FakeTextureStore m_store;
-    GuiTextures m_textures{m_store, m_data.Path(), m_log};
+    // The test skins of tests/gui/data: propia's cuadro.png is 4 x 1.
+    FolderSkinFiles m_skins{std::filesystem::path(MU_CLIENT_GUI_DATA_DIR)};
+    GuiTextures m_textures{m_store, m_data.Path(), m_skins, m_log};
 };
 
 TEST_F(GuiTexturesTest, ArtReportsItsPowerOf2Buffer)
@@ -86,7 +89,7 @@ TEST_F(GuiTexturesTest, AnOztsColorsAreMultipliedByItsAlpha)
 // Clamp): a texel of the bar's dragons whose alpha is below 255 keeps its colors.
 TEST_F(GuiTexturesTest, StraightArtKeepsItsColors)
 {
-    GuiTextures textures{m_store, Tests::RepoDataDir(), m_log};
+    GuiTextures textures{m_store, Tests::RepoDataDir(), m_skins, m_log};
     const Data::Textures::TextureSetEntry entry{.path = "Interface/Menu04.tga"};
     auto file = Data::Textures::LoadTextureSet(Tests::RepoDataDir(), std::span(&entry, 1));
     ASSERT_TRUE(file.HasValue()) << Data::Textures::Describe(file.Error());
@@ -115,13 +118,66 @@ TEST_F(GuiTexturesTest, StraightArtKeepsItsColors)
     EXPECT_EQ(uploaded->sampling.wrap, Data::Textures::Wrap::Clamp);
 }
 
-TEST_F(GuiTexturesTest, ArtOutsideTheDataFolderIsRefusedInTheLog)
+TEST_F(GuiTexturesTest, ArtOutsideTheDataFolderAndTheSkinsIsRefusedInTheLog)
 {
-    EXPECT_FALSE(m_textures.Load("skins/season1/mark.png").has_value());
+    EXPECT_FALSE(m_textures.Load("elsewhere/mark.png").has_value());
 
     EXPECT_EQ(m_store.loadCalls, 0);
     ASSERT_EQ(m_sink.lines.size(), 1u);
-    EXPECT_NE(m_sink.lines[0].find("skins/season1/mark.png"), std::string_view::npos);
+    EXPECT_NE(m_sink.lines[0].find("elsewhere/mark.png"), std::string_view::npos);
+}
+
+// A skin's own art: the PNG of its folder, premultiplied and sampled Linear and Clamp.
+TEST_F(GuiTexturesTest, ASkinsPngIsItsOwnArt)
+{
+    const std::optional<GuiTexture> texture = m_textures.Load("skins/propia/cuadro.png");
+
+    ASSERT_TRUE(texture.has_value());
+    EXPECT_EQ(texture->size, (Core::PixelSize{4, 1}));
+    const auto uploaded = m_store.Find(texture->slot);
+    ASSERT_TRUE(uploaded.has_value());
+    const std::vector<std::uint8_t> premultiplied{255, 0, 0, 255, 0, 128, 0, 128, 0, 0, 0, 0, 255, 255, 255, 255};
+    EXPECT_EQ(uploaded->texture.pixels, premultiplied);
+    EXPECT_EQ(uploaded->sampling.filter, Data::Textures::Filter::Linear);
+    EXPECT_EQ(uploaded->sampling.wrap, Data::Textures::Wrap::Clamp);
+}
+
+TEST_F(GuiTexturesTest, ASkinsPngWithACapitalExtensionLoadsToo)
+{
+    Tests::TemporaryFolder skinsRoot{"gui-textures-skins"};
+    std::filesystem::create_directories(skinsRoot.Path() / "skins/x");
+    std::filesystem::copy_file(std::filesystem::path(MU_CLIENT_GUI_DATA_DIR) / "skins/propia/cuadro.png",
+                               skinsRoot.Path() / "skins/x/cuadro.PNG");
+    const FolderSkinFiles skins{skinsRoot.Path()};
+    GuiTextures textures{m_store, m_data.Path(), skins, m_log};
+
+    EXPECT_TRUE(textures.Load("skins/x/cuadro.PNG").has_value());
+}
+
+TEST_F(GuiTexturesTest, ASkinsArtThatIsNotPngIsAnError)
+{
+    EXPECT_FALSE(m_textures.Load("skins/propia/x.jpg").has_value());
+
+    EXPECT_EQ(m_store.loadCalls, 0);
+    ASSERT_EQ(m_sink.lines.size(), 1u);
+    EXPECT_NE(m_sink.lines[0].find("skins/propia/x.jpg"), std::string_view::npos);
+}
+
+TEST_F(GuiTexturesTest, ASkinsPngThatIsMissingIsAnError)
+{
+    EXPECT_FALSE(m_textures.Load("skins/propia/falta.png").has_value());
+
+    ASSERT_EQ(m_sink.lines.size(), 1u);
+    EXPECT_NE(m_sink.lines[0].find("falta.png"), std::string_view::npos);
+}
+
+TEST_F(GuiTexturesTest, TheStampOfASkinsArtIsItsFiles)
+{
+    const std::optional<std::int64_t> stamp = m_textures.Stamp("skins/propia/cuadro.png");
+
+    ASSERT_TRUE(stamp.has_value());
+    EXPECT_EQ(stamp, m_skins.Stamp("skins/propia/cuadro.png"));
+    EXPECT_FALSE(m_textures.Stamp("skins/propia/falta.png").has_value());
 }
 
 TEST_F(GuiTexturesTest, ASlotSourceIsTheTextSlotAsMuTextsCacheFilledIt)

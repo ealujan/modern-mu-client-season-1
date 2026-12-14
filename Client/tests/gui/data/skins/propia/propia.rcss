@@ -1,0 +1,20 @@
+@font-face {
+    font-family: "Lato";
+    src: "letra.ttf";
+}
+body {
+    width: 200dp;
+    height: 100dp;
+    pointer-events: none;
+}
+img {
+    display: block;
+    width: 40dp;
+    height: 10dp;
+}
+p {
+    display: block;
+    font-family: Lato;
+    font-size: 12dp;
+    color: white;
+}

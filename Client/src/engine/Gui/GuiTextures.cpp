@@ -5,9 +5,11 @@
 #include "Core/Log.h"
 #include "Core/PixelSize.h"
 #include "Data/DataPath.h"
+#include "Data/Textures/PngImage.h"
 #include "Data/Textures/Sampling.h"
 #include "Data/Textures/Texture.h"
 #include "Data/Textures/TextureSet.h"
+#include "Gui/SkinFiles.h"
 #include "Render/ITextureStore.h"
 #include "Render/Text/TextBox.h"
 #include "Render/TextureSlot.h"
@@ -35,12 +37,16 @@ using Data::Textures::Wrap;
 constexpr std::string_view DataPrefix = "Data/";
 constexpr std::string_view StraightPrefix = "straight:";
 constexpr std::string_view SlotPrefix = "slot:";
+constexpr std::string_view SkinsPrefix = "skins/";
+constexpr std::string_view PngExtension = ".png";
 constexpr std::uint32_t MaxChannel = 255;
 // The original's interface art, texel for texel (its table loads it with GL_NEAREST); repeating, so a decorator's
 // `repeat` tiles it.
 constexpr Sampling ArtSampling{Filter::Nearest, Wrap::Repeat};
 // As game/Assets/TextureSets.h loads every Interface entry.
 constexpr Sampling StraightArtSampling{Filter::Nearest, Wrap::Clamp};
+// A skin's art scales smoothly, as a document with the common elements expects, and does not repeat.
+constexpr Sampling SkinArtSampling{Filter::Linear, Wrap::Clamp};
 // RmlUi's font pages and mu-text's letters are drawn at the pixels they were rasterized for.
 constexpr Wrap GeneratedWrap = Wrap::Clamp;
 
@@ -88,6 +94,12 @@ bool IsDataSource(std::string_view source)
            Core::EqualsIgnoringAsciiCase(data.substr(0, DataPrefix.size()), DataPrefix);
 }
 
+bool IsSkinSource(std::string_view source)
+{
+    return source.size() > SkinsPrefix.size() &&
+           Core::EqualsIgnoringAsciiCase(source.substr(0, SkinsPrefix.size()), SkinsPrefix);
+}
+
 std::string StraightSource(std::string_view source)
 {
     return std::string(StraightPrefix) + std::string(source);
@@ -111,8 +123,10 @@ void Premultiply(Data::Textures::Texture& texture)
     }
 }
 
-GuiTextures::GuiTextures(Render::ITextureStore& store, std::filesystem::path dataRoot, Core::Log& log)
-    : m_store(store), m_dataRoot(std::move(dataRoot)), m_log(log), m_used(Render::GuiImageTextureSlotCount, false)
+GuiTextures::GuiTextures(Render::ITextureStore& store, std::filesystem::path dataRoot, const ISkinFiles& skins,
+                         Core::Log& log)
+    : m_store(store), m_dataRoot(std::move(dataRoot)), m_skins(skins), m_log(log),
+      m_used(Render::GuiImageTextureSlotCount, false)
 {
 }
 
@@ -133,9 +147,13 @@ std::optional<GuiTexture> GuiTextures::Load(std::string_view source)
     {
         return TextSlot(source);
     }
+    if (IsSkinSource(source))
+    {
+        return SkinArt(source);
+    }
     if (!IsDataSource(source))
     {
-        m_log.Error("GUI texture {}: only the Data folder's art is read", source);
+        m_log.Error("GUI texture {}: only the Data folder's and the skins' art is read", source);
         return std::nullopt;
     }
     const bool straight = source.starts_with(StraightPrefix);
@@ -186,6 +204,10 @@ void GuiTextures::Release(Render::TextureSlot slot)
 
 std::optional<std::int64_t> GuiTextures::Stamp(std::string_view source) const
 {
+    if (IsSkinSource(source))
+    {
+        return m_skins.Stamp(source);
+    }
     if (!IsDataSource(source))
     {
         return std::nullopt;
@@ -209,6 +231,33 @@ std::optional<std::int64_t> GuiTextures::Stamp(std::string_view source) const
         return std::nullopt;
     }
     return written.time_since_epoch().count();
+}
+
+std::optional<GuiTexture> GuiTextures::SkinArt(std::string_view source)
+{
+    const bool png = source.size() > PngExtension.size() &&
+                     Core::EqualsIgnoringAsciiCase(source.substr(source.size() - PngExtension.size()), PngExtension);
+    if (!png)
+    {
+        m_log.Error("GUI texture {}: a skin's art is PNG", source);
+        return std::nullopt;
+    }
+    const std::optional<std::string> file = m_skins.Read(source);
+    if (!file.has_value())
+    {
+        m_log.Error("GUI texture {}: the skin has no such file", source);
+        return std::nullopt;
+    }
+    Core::Expected<Data::Textures::Texture, std::string> decoded =
+        Data::Textures::DecodePng(std::as_bytes(std::span(file->data(), file->size())));
+    if (!decoded.HasValue())
+    {
+        m_log.Error("GUI texture {}: {}", source, decoded.Error());
+        return std::nullopt;
+    }
+    Premultiply(decoded.Value());
+    return Upload(Data::Textures::LoadedTexture{.sampling = SkinArtSampling, .texture = std::move(decoded).Value()},
+                  source);
 }
 
 std::optional<GuiTexture> GuiTextures::TextSlot(std::string_view source)
