@@ -22,6 +22,13 @@ namespace Client::Gui
 class GuiZones
 {
 public:
+    // The model whose zones the document may name: a zone it names that is not among `zones` is warned about, once
+    // for each name, in RmlUi's log (what GuiHost makes a contract error, as RmlUi's warning about a field the model
+    // lacks). Without it no name is checked.
+    void Know(std::string_view model, std::vector<std::string> zones);
+    // Every mu-zone name in `document` as it is now, shown or not. A data-for's contents are not in the document
+    // until its list has items, so a zone named in one is checked by Collect when its copy first appears.
+    void CheckNames(Rml::Element& element);
     // The document's zones as its last layout left them.
     void Collect(Rml::Element& document);
     // Whether `reference` is in a zone of that name, and of that index when it is 0 or more: left and top in, right and
@@ -42,13 +49,14 @@ private:
     void CollectFrom(Rml::Element& element);
     // A warning, the first time a zone is seen with a width or height that counts 0.
     void WarnIfEmpty(Rml::Element& element, const Box& box);
+    void WarnIfUnknown(const std::string& zone);
 
     std::vector<Box> m_boxes;
     // The zones already warned about, by name and index: Collect runs at every update.
     std::set<std::string> m_warned;
+    bool m_hasModel = false;
+    std::string m_model;
+    std::vector<std::string> m_known;
+    std::set<std::string> m_warnedUnknown;
 };
-
-// A warning in RmlUi's log for each mu-zone in `document` that is not among `zones`, the model `model`'s: what GuiHost
-// makes a contract error, as RmlUi's warning about a field the model lacks.
-void WarnAboutUnknownZones(Rml::Element& document, const std::vector<std::string>& zones, std::string_view model);
 } // namespace Client::Gui

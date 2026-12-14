@@ -189,17 +189,17 @@ std::optional<std::string> Windows1252Of(const Rml::Element& element, const Rml:
     return encoded;
 }
 
-Rml::Texture ArtOf(const Rml::Element& element, Rml::RenderManager& render, Render::GuiBlend blend)
+std::optional<Rml::Texture> ArtOf(const Rml::Element& element, Rml::RenderManager& render, Render::GuiBlend blend)
 {
     const Rml::String source = element.GetAttribute<Rml::String>("src", "");
     if (source.empty())
     {
-        return {};
+        return Rml::Texture{};
     }
     if (IsStraightSource(source))
     {
         WarnAboutAttribute(element, "src", source, "the straight: prefix is not for documents, use mode; not drawn");
-        return {};
+        return std::nullopt;
     }
     const Rml::ElementDocument* document = element.GetOwnerDocument();
     const Rml::String path = blend == Render::GuiBlend::Premultiplied ? source : StraightSource(source);

@@ -16,6 +16,7 @@
 #include <format>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 namespace Client::Gui
@@ -26,6 +27,25 @@ constexpr const char* ZoneAttribute = "mu-zone";
 constexpr const char* IndexAttribute = "mu-zone-index";
 constexpr int NoIndex = -1;
 } // namespace
+
+void GuiZones::Know(std::string_view model, std::vector<std::string> zones)
+{
+    m_model = std::string(model);
+    m_known = std::move(zones);
+    m_hasModel = true;
+}
+
+void GuiZones::CheckNames(Rml::Element& element)
+{
+    if (const Rml::Variant* name = element.GetAttribute(ZoneAttribute))
+    {
+        WarnIfUnknown(name->Get<Rml::String>());
+    }
+    for (int child = 0; child < element.GetNumChildren(); ++child)
+    {
+        CheckNames(*element.GetChild(child));
+    }
+}
 
 void GuiZones::Collect(Rml::Element& document)
 {
@@ -52,6 +72,7 @@ void GuiZones::CollectFrom(Rml::Element& element)
     }
     if (const Rml::Variant* name = element.GetAttribute(ZoneAttribute))
     {
+        WarnIfUnknown(name->Get<Rml::String>());
         const float left = Reference(element, Rml::PropertyId::Left);
         const float top = Reference(element, Rml::PropertyId::Top);
         const Box& box = m_boxes.emplace_back(Box{.name = name->Get<Rml::String>(),
@@ -66,6 +87,16 @@ void GuiZones::CollectFrom(Rml::Element& element)
     {
         CollectFrom(*element.GetChild(child));
     }
+}
+
+void GuiZones::WarnIfUnknown(const std::string& zone)
+{
+    if (!m_hasModel || std::ranges::find(m_known, zone) != m_known.end() || !m_warnedUnknown.insert(zone).second)
+    {
+        return;
+    }
+    Rml::Log::Message(Rml::Log::LT_WARNING, "mu-zone=\"%s\": the model %s has no such zone.", zone.c_str(),
+                      m_model.c_str());
 }
 
 void GuiZones::WarnIfEmpty(Rml::Element& element, const Box& box)
@@ -88,23 +119,5 @@ void GuiZones::WarnIfEmpty(Rml::Element& element, const Box& box)
     Rml::Log::Message(Rml::Log::LT_WARNING,
                       "mu-zone=\"%s\": its width and height must be more than 0, in dp; the zone is empty.",
                       box.name.c_str());
-}
-
-void WarnAboutUnknownZones(Rml::Element& document, const std::vector<std::string>& zones, std::string_view model)
-{
-    if (const Rml::Variant* name = document.GetAttribute(ZoneAttribute))
-    {
-        const auto zone = name->Get<Rml::String>();
-        if (std::ranges::find(zones, zone) == zones.end())
-        {
-            const std::string modelName(model);
-            Rml::Log::Message(Rml::Log::LT_WARNING, "mu-zone=\"%s\": the model %s has no such zone.", zone.c_str(),
-                              modelName.c_str());
-        }
-    }
-    for (int child = 0; child < document.GetNumChildren(); ++child)
-    {
-        WarnAboutUnknownZones(*document.GetChild(child), zones, model);
-    }
 }
 } // namespace Client::Gui
