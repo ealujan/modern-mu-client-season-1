@@ -38,7 +38,7 @@ def test_the_view_holds_every_record(reference_data: Path) -> None:
     view = CODEC.to_view(decode(reference_data, "Text.bmd"))
     assert view["format_version"] == 1
     assert view["format"] == "text"
-    assert view["encoding"] == "cp1252"
+    assert view["encoding"] == "windows-1252-xp"
     texts = view["texts"]
     assert isinstance(texts, list)
     assert len(texts) == TEXT_RECORD_COUNT

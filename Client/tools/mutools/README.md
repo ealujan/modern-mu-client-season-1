@@ -161,7 +161,7 @@ every finding it caused, wherever it is in the file.
 {
   "format_version": 1,
   "format": "text",
-  "encoding": "cp1252",
+  "encoding": "windows-1252-xp",
   "texts": ["", "Atencao !!! Hack detectado, ...", "..."]
 }
 ```
@@ -177,7 +177,7 @@ Every other table is a list of `records`, each an object with the names the rese
 {
   "format_version": 1,
   "format": "dialog",
-  "encoding": "cp1252",
+  "encoding": "windows-1252-xp",
   "records": [
     {
       "text": {"text": "Aew! Precisa de alguma coisa?", "tail": "643f"},
