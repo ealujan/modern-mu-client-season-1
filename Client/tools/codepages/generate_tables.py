@@ -11,15 +11,33 @@ SCRIPT_NAME = "Client/tools/codepages/generate_tables.py"
 DEFAULT_OUT = Path(__file__).resolve().parents[2] / "src" / "engine" / "Core" / "CodePageTables.cpp"
 
 
+# Microsoft's mapping for the bytes Python leaves undefined outside 80-9F (WindowsBestFit bestfit1253.txt and
+# bestfit1257.txt, as reproduced in Wine's c_1253.c and c_1257.c): private-use code points, not Latin-1 letters.
+PRIVATE_USE_OVERRIDES = {
+    1253: {0xAA: 0xF8F9, 0xD2: 0xF8FA, 0xFF: 0xF8FB},
+    1257: {0xA1: 0xF8FC, 0xA5: 0xF8FD},
+}
+C1_RANGE = range(0x80, 0xA0)
+
+
+def undefined_byte_code_point(page: int, byte: int) -> int:
+    # Elsewhere an undefined byte decodes to the C1 code point of the same value, as XP did for 1252.
+    override = PRIVATE_USE_OVERRIDES.get(page, {}).get(byte)
+    if override is not None:
+        return override
+    if byte in C1_RANGE:
+        return byte
+    raise ValueError(f"cp{page} byte 0x{byte:02x} is undefined and has no rule; add it to PRIVATE_USE_OVERRIDES")
+
+
 def decode_table(page: int) -> list[int]:
-    # A byte the page leaves undefined decodes to the C1 code point of the same value, as XP did for 1252.
     codec = f"cp{page}"
     table = []
     for byte in range(256):
         try:
             table.append(ord(bytes([byte]).decode(codec)))
         except UnicodeDecodeError:
-            table.append(byte)
+            table.append(undefined_byte_code_point(page, byte))
     return table
 
 

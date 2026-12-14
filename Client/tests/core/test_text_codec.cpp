@@ -341,9 +341,22 @@ TEST(TextCodecTest, TablePageCutsBeforeTheFirstLetterThatWouldPassTheLimit)
     EXPECT_TRUE(encoded.cut);
 }
 
+TEST(TextCodecTest, Windows1253ByteAaDecodesToWindowsPrivateUseLetter)
+{
+    EXPECT_EQ(DecodeText(TextEncoding::Windows1253, "\xaa"), "\xef\xa3\xb9");
+}
+
+TEST(TextCodecTest, FeminineOrdinalIsMissingFromWindows1253)
+{
+    const auto encoded = Encode(TextEncoding::Windows1253, "\xc2\xaa", NoLimit).Value();
+    EXPECT_EQ(TextOf(encoded.bytes), "?");
+    EXPECT_EQ(encoded.replaced, 1U);
+}
+
 #ifdef _WIN32
 TEST(TextCodecTest, TablePagesDecodeLikeMultiByteToWideChar)
 {
+    std::vector<std::string> mismatches;
     for (const TextEncoding page : TablePages)
     {
         const UINT codePage = static_cast<UINT>(std::stoi(std::string(Client::Core::NameOf(page).substr(8))));
@@ -352,12 +365,16 @@ TEST(TextCodecTest, TablePagesDecodeLikeMultiByteToWideChar)
             const char byte = static_cast<char>(value);
             wchar_t wide[2] = {};
             const int units = MultiByteToWideChar(codePage, 0, &byte, 1, wide, 2);
-            ASSERT_EQ(units, 1) << codePage << " " << value;
-            const auto expected = Client::Core::Utf8FromUtf16(std::wstring_view(wide, 1));
-            ASSERT_TRUE(expected.has_value()) << codePage << " " << value;
-            EXPECT_EQ(DecodeText(page, std::string(1, byte)), *expected) << codePage << " " << value;
+            const auto expected = units == 1 ? Client::Core::Utf8FromUtf16(std::wstring_view(wide, 1)) : std::nullopt;
+            const std::string ours = DecodeText(page, std::string(1, byte));
+            if (!expected.has_value() || ours != *expected)
+            {
+                mismatches.push_back("cp" + std::to_string(codePage) + " byte " + std::to_string(value) + " ours " +
+                                     ours + " windows " + expected.value_or("(failed)"));
+            }
         }
     }
+    EXPECT_EQ(mismatches, std::vector<std::string>{});
 }
 #endif
 } // namespace
