@@ -1377,7 +1377,8 @@ TEST_F(Season1TintTest, AKindWithAnAlphaColoursThePremultipliedVertices)
     EXPECT_EQ(m_commands, 4u);
 }
 
-// The property is not inherited: a marked parent leaves its child's own colour.
+// The property is not inherited: a marked parent leaves its child's own colour. A marked sibling of the parent does
+// take the tint, so that the mark did bind (a parent that never bound would pass the child's check alone).
 TEST_F(Season1TintTest, TheTintIsNotInherited)
 {
     const auto parent = m_host->Open("marcas-padre", m_model);
@@ -1385,8 +1386,10 @@ TEST_F(Season1TintTest, TheTintIsNotInherited)
     m_host->Close(m_window);
     m_window = parent.Value();
 
-    EXPECT_EQ(Colors(), std::vector<std::uint32_t>{PackedRgba(0, 255, 0, 255)});
-    EXPECT_EQ(m_commands, 1u);
+    std::vector<std::uint32_t> expected{PackedRgba(0, 255, 0, 255), PackedRgba(255, 51, 25, 255)};
+    std::ranges::sort(expected);
+    EXPECT_EQ(Colors(), expected);
+    EXPECT_EQ(m_commands, 2u);
 }
 
 TEST_F(Season1TintTest, TheTintFollowsTheKind)

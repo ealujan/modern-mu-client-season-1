@@ -22,5 +22,6 @@
     <div data-attr-mark="marca">
         <mu-rect color="0 1 0 1"/>
     </div>
+    <mu-rect color="0 1 0 1" data-attr-mark="marca" style="left: 300dp;"/>
 </body>
 </rml>

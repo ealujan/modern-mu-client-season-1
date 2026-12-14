@@ -27,6 +27,7 @@
 #include <fstream>
 #include <ios>
 #include <istream>
+#include <iterator>
 #include <ostream>
 #include <span>
 #include <sstream>
@@ -54,7 +55,6 @@ constexpr std::array<std::pair<std::string_view, Render::BlendMode>, 3> BlendNam
 constexpr std::array<std::size_t, 6> FanCorners{0, 1, 2, 0, 2, 3};
 constexpr std::array<std::size_t, 4> CornerVertices{0, 1, 2, 5};
 constexpr std::size_t FanSize = FanCorners.size();
-constexpr const char* RecordVariable = "MU_RECORD_GUI_DATA";
 // A float as the eight hex digits of its bits.
 constexpr std::size_t HexDigits = 8;
 constexpr int HexBase = 16;
@@ -162,8 +162,6 @@ void ReadAQuad(std::istream& in, RecordedCase& recorded)
             bits = BitsOf(in);
     }
     std::string texture = RestOf(in);
-    if (texture.empty())
-        ADD_FAILURE() << recorded.name << ": a quad without its texture (\"-\" for none)";
     if (texture == "-")
         texture.clear();
     for (const std::size_t corner : FanCorners)
@@ -182,12 +180,23 @@ BatchHandOff HandOffFrom(std::istream& in)
     int alphaTest = 0;
     int texture = 0;
     in >> blend >> alphaTest >> texture;
-    if (in.fail())
-        ADD_FAILURE() << "a short \"leaves\" record";
     handOff.blend = Named(BlendNames, blend);
     handOff.alphaTest = alphaTest != 0;
     handOff.texture = texture != 0;
     return handOff;
+}
+
+// Whether a record has the tokens its kind needs: a quad its blend, 4 + 16 numbers and a texture, leaves 7.
+bool IsWhole(const std::string& line, std::string_view kind)
+{
+    constexpr std::size_t QuadTokens = 1 + 1 + 4 + 16 + 1;
+    constexpr std::size_t LeavesTokens = 1 + 4 + 3;
+    std::istringstream in(line);
+    const auto count = static_cast<std::size_t>(std::distance(std::istream_iterator<std::string>(in), {}));
+    const bool whole = kind == "quad" ? count >= QuadTokens : count == LeavesTokens;
+    if (!whole)
+        ADD_FAILURE() << "a short or long \"" << kind << "\" record: " << line;
+    return whole;
 }
 
 // Whether six vertices are one quad's fan (corners 0, 1, 2, 0, 2, 3) of one color, texture and blend: what a "quad"
@@ -384,6 +393,8 @@ std::vector<RecordedCase> ReadRecordedCases(const std::filesystem::path& path)
         else if (cases.empty() || (kind != "quad" && kind != "leaves"))
             ADD_FAILURE() << path.generic_string() << ": "
                           << (cases.empty() ? "a record before any layer: " : "an unknown record: ") << line;
+        else if (!IsWhole(line, kind))
+            continue;
         else if (kind == "quad")
             ReadAQuad(in, cases.back());
         else

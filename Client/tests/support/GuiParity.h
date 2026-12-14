@@ -98,6 +98,9 @@ void WriteRecordedCases(const std::filesystem::path& path, const std::vector<Rec
 [[nodiscard]] std::vector<std::string> ReadLines(const std::filesystem::path& path);
 void WriteLines(const std::filesystem::path& path, const std::vector<std::string>& lines, std::string_view header = {});
 
+// The environment variable that switches a recording on.
+inline constexpr const char* RecordVariable = "MU_RECORD_GUI_DATA";
+
 // True with MU_RECORD_GUI_DATA=1. The parity and scene tests then write their data instead of comparing, and fail, so
 // that a recording never passes by mistake.
 [[nodiscard]] bool RecordingGuiData();

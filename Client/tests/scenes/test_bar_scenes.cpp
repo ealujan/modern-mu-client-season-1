@@ -3,7 +3,6 @@
 #include "Core/PixelSize.h"
 #include "Gui/BarWindows.h"
 #include "Gui/GuiHost.h"
-#include "Input/InputEvent.h"
 #include "Input/Key.h"
 #include "Kernel/ItemState.h"
 #include "Kernel/MouseState.h"
@@ -44,7 +43,6 @@
 // window over the bar keeps its press, and the zones are the last draw's.
 namespace
 {
-using Client::Input::InputEvent;
 using Client::Input::Key;
 using Client::Input::MouseButton;
 using Client::Render::Canvas;
@@ -52,22 +50,20 @@ using Client::Tests::Escaped;
 using Client::Tests::Gesture;
 using Client::Tests::ScenePress;
 
-constexpr Client::Core::PixelSize Screen{1920, 1080};
-
 std::filesystem::path PressesData()
 {
     return std::filesystem::path(MU_CLIENT_TEST_DATA_DIR) / "bar" / "presses.txt";
 }
 
-// Each zone in turn, at its middle (and both sides of some edges), in an order where the panels toggle: the buttons,
-// the helps, the skill's hover and button, the list's skills (slot 3 in the first row, 22 in the second) and Ctrl + 1
-// on slot 5, the raven's four orders, the quick slots with both buttons, and the strip.
 // The header a recording of the script writes.
 constexpr std::string_view PressesHeader =
     "bar Task 6, Step 1: each frame of the presses on the bar (test_bar_scenes.cpp's Script) at 1920 x 1080,\n"
     "recorded with the ported rectangles at 5623fa3c: the state after the step, the rand() after the draw\n"
     "with the texts it drew, and the packets the GameServer got.";
 
+// Each zone in turn, at its middle (and both sides of some edges), in an order where the panels toggle: the buttons,
+// the helps, the skill's hover and button, the list's skills (slot 3 in the first row, 22 in the second) and Ctrl + 1
+// on slot 5, the raven's four orders, the quick slots with both buttons, and the strip.
 const std::vector<ScenePress>& Script()
 {
     static const std::vector<ScenePress> script{
