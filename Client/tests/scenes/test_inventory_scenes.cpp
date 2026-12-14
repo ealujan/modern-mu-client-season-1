@@ -1,5 +1,9 @@
 #include "Core/PixelSize.h"
+#include "Gui/BarWindows.h"
+#include "Gui/InventoryWindows.h"
+#include "Gui/SkinFiles.h"
 #include "Hud/GameInventoryHud.h"
+#include "Input/InputEvent.h"
 #include "Input/Key.h"
 #include "Items/UiItemDrawing.h"
 #include "Kernel/ItemState.h"
@@ -8,8 +12,10 @@
 #include "Kernel/OwnInventory.h"
 #include "Kernel/QuickSlots.h"
 #include "Render/CanvasTransform.h"
+#include "Render/ScreenLayout.h"
 #include "Tables/GameData.h"
 #include "Ui/GameHudContext.h"
+#include "Ui/GameText.h"
 #include "Kernel/CursorItem.h"
 #include "Render/Pass3D.h"
 #include "Scenes/GameScene.h"
@@ -17,16 +23,23 @@
 #include "Ui/GameUiState.h"
 #include "Ui/PanelRegistry.h"
 #include "Ui/UiCanvas.h"
+#include "support/BarArt.h"
 #include "support/Fnv1a.h"
 #include "support/GoldenDir.h"
 #include "support/GuiParity.h"
 #include "support/GuiScenes.h"
 #include "support/InventoryScenes.h"
+#include "support/InventoryViews.h"
+#include "support/RecordingFrameTarget.h"
+#include "support/SkinDocuments.h"
+#include "Kernel/WindowLayouts.h"
+#include "Hud/InventoryView.h"
 
 #include <glm/ext/vector_float3.hpp>
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <array>
 #include <bit>
 #include <cstddef>
@@ -38,6 +51,8 @@
 #include <string_view>
 #include <utility>
 #include <vector>
+#include <iterator>
+#include <optional>
 
 // The inventory in a game scene (inventory Task 3): its 3D items where they stood, and its clicks and helps as they
 // were.
@@ -356,6 +371,16 @@ protected:
     }
 };
 
+// The same hero with the skin `movida`, whose inventory document has the grid 10 units lower.
+class MovedGridScenesTest : public InventoryScenesTest
+{
+protected:
+    std::string SkinName() const override
+    {
+        return "movida";
+    }
+};
+
 class InventoryItemsTest : public Client::Tests::GoldenDataTest
 {
 protected:
@@ -376,13 +401,38 @@ protected:
         scene.world.Hud().inventoryY = 0;
     }
 
-    // The state's 3D items on `screen`: a line per triangle, and the rand() and the angles at the end.
-    std::vector<std::string> ItemsOf(const InventoryState& state, Client::Core::PixelSize screen)
+    // The layout the documents give the window of each state on `screen`, in the order of InventoryStates (the
+    // documents of one screen at a time: RmlUi has one state per process).
+    std::vector<Client::Kernel::InventoryLayout> DocumentLayoutsOn(Client::Core::PixelSize screen)
+    {
+        Client::Tests::SkinDocuments documents(screen);
+        const auto windows = documents.OpenWindows<Client::GameGui::InventoryWindows>();
+        EXPECT_NE(windows, nullptr);
+        std::vector<Client::Kernel::InventoryLayout> layouts;
+        if (windows == nullptr)
+            return layouts;
+        const Client::Render::CanvasTransform right =
+            Client::Render::ScreenLayout::For(screen).Transform(Canvas::Right);
+        for (const InventoryState& state : Client::Tests::InventoryStates)
+        {
+            const Client::Hud::InventoryView view =
+                Client::Tests::InventoryViewOf(m_data, state, screen, Client::Hud::InventoryLayer::Window);
+            const auto place = windows->Place(view, right);
+            EXPECT_TRUE(place.has_value());
+            layouts.push_back(place.value_or(Client::Hud::InventoryPlace{}).layout);
+        }
+        return layouts;
+    }
+
+    // The same with the layout the frame holds.
+    std::vector<std::string> ItemsOfTheLayout(const InventoryState& state, Client::Core::PixelSize screen,
+                                              const Client::Kernel::InventoryLayout& layout)
     {
         InventoryScene scene(m_data);
         scene.sprites.Begin(screen);
         state.setUp(scene);
         HoldTheCorner(scene, state.chips);
+        scene.world.Hud().inventoryLayout = layout;
         Client::Tests::UiItemsRig rig;
         rig.models.Begin(Client::Render::Pass3D{});
         Client::Items::UiItemResources resources = rig.Resources(scene, screen);
@@ -407,14 +457,47 @@ protected:
         return lines;
     }
 
-    std::vector<std::string> ItemsEverywhere()
+    // What `layer` of `state` leaves in the batch with the documents drawing it, as the scene's port does: shown, the
+    // batch's sprites flushed (restarted) and the document drawn.
+    Client::Tests::BatchHandOff LeftBy(const InventoryState& state, Client::Core::PixelSize screen,
+                                       Client::Hud::InventoryLayer layer)
     {
-        std::vector<std::string> lines;
-        for (const InventoryState& state : Client::Tests::InventoryStates)
+        Client::Tests::SkinDocuments documents(screen);
+        const auto windows = documents.OpenWindows<Client::GameGui::InventoryWindows>();
+        EXPECT_NE(windows, nullptr);
+        const Client::Render::CanvasTransform right =
+            Client::Render::ScreenLayout::For(screen).Transform(Canvas::Right);
+        const auto shown = [&](const Client::Hud::InventoryView& view, Client::Render::SpriteBatch& sprites)
         {
-            for (const Client::Core::PixelSize screen : Client::Tests::InventoryScreens)
+            if (windows == nullptr)
+                return;
+            windows->Show(layer, view, right);
+            sprites.Restart();
+            windows->Draw(layer, right, documents.list);
+        };
+        return Client::Tests::InventoryStageOf(m_data, state, screen, layer, shown).leaves;
+    }
+
+    std::vector<std::string> ItemsEverywhere(bool withTheDocuments = false)
+    {
+        std::vector<std::vector<Client::Kernel::InventoryLayout>> layouts;
+        for (const Client::Core::PixelSize screen : Client::Tests::InventoryScreens)
+        {
+            layouts.push_back(
+                withTheDocuments ? DocumentLayoutsOn(screen)
+                                 : std::vector<Client::Kernel::InventoryLayout>(Client::Tests::InventoryStates.size()));
+            EXPECT_EQ(layouts.back().size(), Client::Tests::InventoryStates.size());
+        }
+        std::vector<std::string> lines;
+        for (std::size_t state = 0; state < Client::Tests::InventoryStates.size(); ++state)
+        {
+            for (std::size_t screen = 0; screen < Client::Tests::InventoryScreens.size(); ++screen)
             {
-                for (std::string& line : ItemsOf(state, screen))
+                if (state >= layouts[screen].size())
+                    continue;
+                for (std::string& line :
+                     ItemsOfTheLayout(Client::Tests::InventoryStates[state], Client::Tests::InventoryScreens[screen],
+                                      layouts[screen][state]))
                     lines.push_back(std::move(line));
             }
         }
@@ -441,6 +524,16 @@ TEST_F(InventoryItemsTest, TheItemsStandWhereTheyStood)
         EXPECT_EQ(played[line], recorded[line]) << "line " << line;
 }
 
+// The same items with the layout the documents give: in the documents' cells, the same origins, rand() and angles.
+TEST_F(InventoryItemsTest, TheItemsStandInTheDocumentsCells)
+{
+    const std::vector<std::string> played = ItemsEverywhere(true);
+    const std::vector<std::string> recorded = Client::Tests::ReadLines(InventoryData("items.txt"));
+    ASSERT_EQ(played.size(), recorded.size());
+    for (std::size_t line = 0; line < played.size(); ++line)
+        EXPECT_EQ(played[line], recorded[line]) << "line " << line;
+}
+
 void ExpectNoDifference(const std::vector<std::string>& differ)
 {
     for (const std::string& frame : differ)
@@ -456,6 +549,190 @@ std::vector<Stretch> TheStretches()
         stretches.push_back(std::move(stretch));
     stretches.push_back(TheWindowBesideTheCharacter());
     return stretches;
+}
+
+// Inventory Task 4: the documents draw the window and its numbers at their two points of the frame, each at a 2D end
+// (the batch drawn before it), and the batch draws none of the art the window and its numbers had.
+TEST_F(InventoryScenesTest, TheInventoryIsDrawnAtItsTwoPoints)
+{
+    StartAfresh(true);
+    const std::size_t points = m_guiPoints.size();
+
+    Run("drawn");
+
+    const std::size_t frame = m_target.frames.size() - 1;
+    const auto& events = m_target.frames[frame].events;
+    std::vector<GuiPoint> drawn;
+    std::copy_if(m_guiPoints.begin() + static_cast<std::ptrdiff_t>(points), m_guiPoints.end(),
+                 std::back_inserter(drawn),
+                 [frame](const GuiPoint& point) { return point.frame == frame && point.drew; });
+    // The bar's four layers and the inventory's two: the window (stage 18) is the first of the frame and the numbers
+    // (stage 28) the last.
+    ASSERT_EQ(drawn.size(), Client::GameGui::BarDocuments.size() + Client::GameGui::InventoryDocuments.size());
+    for (const GuiPoint& point : {drawn.front(), drawn.back()})
+    {
+        ASSERT_GT(point.events, 0u);
+        EXPECT_EQ(events[point.events - 1].kind, Client::Tests::FrameEvent::Kind::Flush);
+    }
+    EXPECT_LT(drawn.front().events, drawn.back().events);
+    // The window is the point with its hundreds of vertices, and the numbers' the one with a few.
+    EXPECT_GT(drawn.front().vertices, 400u);
+    EXPECT_GT(drawn.back().vertices, 0u);
+    EXPECT_TRUE(std::ranges::none_of(events,
+                                     [](const Client::Tests::FrameEvent& event)
+                                     {
+                                         return event.kind == Client::Tests::FrameEvent::Kind::Quad &&
+                                                event.texture.has_value() &&
+                                                std::ranges::find(Client::Tests::InventoryArtSlots,
+                                                                  event.texture->value) !=
+                                                    Client::Tests::InventoryArtSlots.end();
+                                     }));
+}
+
+// The character opens in the frame C is pressed, with the mouse over where the close button stands at 260: that frame's
+// window, its close help and its 3D items are already at 260 (the corner stage 18 wrote), and its clicks from the next
+// frame, as with the ported rectangles.
+TEST_F(InventoryScenesTest, TheWindowMovesTheFrameItsNeighborOpens)
+{
+    StartAfresh(true);
+    MoveTo(BesideCorner + 32.0f, 407.0f, Canvas::Right);
+    Run("hover");
+    Run("hover again");
+    const std::size_t before = m_guiPoints.size();
+    EXPECT_EQ(m_world->Hud().inventoryX, 0x1c2);
+
+    Send({.kind = Client::Input::InputEvent::Kind::KeyDown, .key = Key::C});
+    const std::string frame = FrameLine("c", Probe());
+
+    EXPECT_EQ(m_world->Hud().inventoryX, 0x104);
+    const auto closeHelp = Client::Ui::TextOrError(&*m_data->text, 225, "the close help");
+    ASSERT_TRUE(closeHelp.HasValue());
+    EXPECT_NE(frame.find(Client::Tests::Escaped(closeHelp.Value())), std::string::npos) << frame;
+    const Client::Render::CanvasTransform right = Client::Render::ScreenLayout::For(Screen()).Transform(Canvas::Right);
+    std::size_t windows = 0;
+    for (std::size_t point = before; point < m_guiPoints.size(); ++point)
+    {
+        // The window is the point that draws a thousand vertices or so; its first is the background at the corner.
+        if (m_guiPoints[point].vertices < 400)
+            continue;
+        ++windows;
+        EXPECT_EQ(m_guiPoints[point].firstX, right.X(BesideCorner));
+    }
+    EXPECT_EQ(windows, 1u);
+
+    Send({.kind = Client::Input::InputEvent::Kind::KeyUp, .key = Key::C});
+    Run("release");
+    const std::vector<std::string> picked = PlayTheScript(
+        std::vector<ScenePress>{Cell(Gesture::Left, 2, 0, "pick-the-sword-at-260", BesideCorner)}, Probe());
+    EXPECT_NE(picked.back().find("cursor=1:"), std::string::npos) << picked.back();
+}
+
+// Another window (the event chips, the window 0x2000) holds the corner between the inventory's draw and the next step:
+// the press lands where the corner and the layout say, as with the ported constants.
+TEST_F(InventoryScenesTest, AnotherWindowsCornerMovesTheInventorysPlaces)
+{
+    StartAfresh(true);
+    Run("settle");
+    constexpr std::int32_t OtherCorner = 0x104;
+    m_world->Hud().inventoryX = OtherCorner;
+
+    MoveTo(OtherCorner + 15.0f + CellSize * 2.5f, GridTop + CellSize * 0.5f, Canvas::Right);
+    Run("move");
+    Button(Client::Input::MouseButton::Left, true);
+    m_world->Hud().inventoryX = OtherCorner;
+    const std::string pressed = FrameLine("down", Probe());
+
+    EXPECT_NE(pressed.find("cursor=1:000e"), std::string::npos) << pressed;
+}
+
+// The skin `movida` has the grid 10 units lower: a press on the old row of the sword does not pick it, one 10 lower
+// does, and the layout the frame holds says so.
+TEST_F(MovedGridScenesTest, AMovedGridMovesItsClicksAndItsItems)
+{
+    StartAfresh(true);
+    Run("settle");
+    EXPECT_EQ(m_world->Hud().inventoryLayout.grid.top, 210);
+
+    const std::vector<std::string> old = PlayTheScript(
+        std::vector<ScenePress>{At(Gesture::Left, OwnCorner + 15.0f + CellSize * 2.5f, GridTop + 2.0f, "old-top-edge")},
+        Probe());
+    EXPECT_NE(old.back().find("cursor=0:"), std::string::npos) << old.back();
+
+    const std::vector<std::string> moved = PlayTheScript(
+        std::vector<ScenePress>{At(Gesture::Left, OwnCorner + 15.0f + CellSize * 2.5f, GridTop + 12.0f, "new-top")},
+        Probe());
+    EXPECT_NE(moved.back().find("cursor=1:000e"), std::string::npos) << moved.back();
+}
+
+// With the grid 10 lower the 3D items and the numbers follow it: the items' origins are those of the default layout
+// with the grid's top at 210, and the numbers' document starts 10 units lower.
+TEST_F(InventoryItemsTest, AMovedGridMovesItsItemsAndItsNumbers)
+{
+    constexpr Client::Core::PixelSize Screen = Client::Tests::InventoryScreens[0];
+    const auto state =
+        std::ranges::find(Client::Tests::InventoryStates, std::string_view{"busy"}, &InventoryState::name);
+    ASSERT_NE(state, Client::Tests::InventoryStates.end());
+    const Client::Render::CanvasTransform right = Client::Render::ScreenLayout::For(Screen).Transform(Canvas::Right);
+    const Client::Hud::InventoryView window =
+        Client::Tests::InventoryViewOf(m_data, *state, Screen, Client::Hud::InventoryLayer::Window);
+    const Client::Hud::InventoryView numbers =
+        Client::Tests::InventoryViewOf(m_data, *state, Screen, Client::Hud::InventoryLayer::Numbers);
+    const auto none = [](std::optional<Client::Render::TextureSlot>) { return std::string(); };
+    // The grid's top and the numbers' quads with one skin's documents (the skin `movida` has the grid 10 lower).
+    const auto with = [&](std::string skin, std::vector<Client::Tests::DrawnVertex>& drawn)
+    {
+        Client::Tests::GuiSkins skins;
+        Client::Tests::SkinDocuments documents(Screen, Client::Tests::SkinDocuments::FakeLetters, &skins, skin);
+        const auto windows = documents.OpenWindows<Client::GameGui::InventoryWindows>();
+        EXPECT_NE(windows, nullptr);
+        const auto place = windows->Place(window, right);
+        EXPECT_TRUE(place.has_value());
+        windows->Show(Client::Hud::InventoryLayer::Numbers, numbers, right);
+        documents.list.ClearCommands();
+        windows->Draw(Client::Hud::InventoryLayer::Numbers, right, documents.list);
+        drawn = Client::Tests::VerticesOf(documents.list, none);
+        return place.value_or(Client::Hud::InventoryPlace{}).layout;
+    };
+    std::vector<Client::Tests::DrawnVertex> movedVertices;
+    std::vector<Client::Tests::DrawnVertex> plainVertices;
+    const Client::Kernel::InventoryLayout moved = with("movida", movedVertices);
+    const Client::Kernel::InventoryLayout plain = with(std::string(Client::Gui::Season1Skin), plainVertices);
+
+    EXPECT_EQ(moved.grid.top, 210);
+    EXPECT_EQ(plain.grid.top, 200);
+    // The numbers' document follows `gridTop`, which the HUD fills from the layout the frame holds: the same view
+    // draws the same quads in both skins, and the HUD's own gridTop (the layout's) is what moves them.
+    EXPECT_EQ(movedVertices, plainVertices);
+    // The items: the layout the documents give puts the cells 10 units lower than the default's.
+    Client::Kernel::InventoryLayout lower;
+    lower.grid.top = 210;
+    EXPECT_EQ(ItemsOfTheLayout(*state, Screen, moved), ItemsOfTheLayout(*state, Screen, lower));
+    EXPECT_NE(ItemsOfTheLayout(*state, Screen, moved), ItemsOfTheLayout(*state, Screen, {}));
+}
+
+// After stages 18 and 28 with the documents drawing them, the batch is what the ported window and numbers left for the
+// next ported piece (the trade window, the shop's numbers): data/inventory/handoff.txt, at both sizes.
+TEST_F(InventoryItemsTest, TheNextPortedPieceGetsTheSameState)
+{
+    const std::vector<Client::Tests::RecordedCase> recorded =
+        Client::Tests::ReadRecordedCases(InventoryData("handoff.txt"));
+    ASSERT_FALSE(recorded.empty());
+    std::size_t index = 0;
+    for (const InventoryState& state : Client::Tests::InventoryStates)
+    {
+        for (const Client::Core::PixelSize screen : Client::Tests::InventoryScreens)
+        {
+            for (const Client::Hud::InventoryLayer layer :
+                 {Client::Hud::InventoryLayer::Window, Client::Hud::InventoryLayer::Numbers})
+            {
+                ASSERT_LT(index, recorded.size());
+                SCOPED_TRACE(recorded[index].name);
+                EXPECT_EQ(LeftBy(state, screen, layer), recorded[index].handOff);
+                ++index;
+            }
+        }
+    }
+    EXPECT_EQ(index, recorded.size());
 }
 
 // The hero's window, helps, picks and drops, the edges of a cell and of a slot, and the window beside the character:

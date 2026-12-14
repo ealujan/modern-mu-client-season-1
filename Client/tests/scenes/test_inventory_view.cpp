@@ -7,7 +7,6 @@
 #include "Ui/ItemMarks.h"
 #include "Ui/ZenText.h"
 #include "Render/PackedColor.h"
-#include "Render/TextureSlot.h"
 #include "Tables/TextTable.h"
 #include "support/SceneDataFiles.h"
 #include "Render/CanvasTransform.h"
@@ -16,7 +15,6 @@
 #include "Ui/PanelRegistry.h"
 #include "Ui/UiCanvas.h"
 #include "support/GoldenDir.h"
-#include "support/GuiParity.h"
 #include "support/InventoryScenes.h"
 
 #include <gtest/gtest.h>
@@ -25,34 +23,18 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
-#include <filesystem>
 #include <optional>
-#include <format>
 #include <string>
 #include <string_view>
 #include <utility>
 #include <vector>
 
-// The inventory's view (inventory Task 3): what the HUD's stages 18 and 28 fill, and the drawing they make of it, which
-// must equal the drawing recorded before the split (data/inventory/quads.txt and handoff.txt).
+// The inventory's view (inventory Task 3): what the HUD's stages 18 and 28 fill and ask of the documents' ports. What
+// the documents draw of it is test_season1_inventory's (data/inventory/quads.txt).
 namespace
 {
 using Client::Tests::InventoryScene;
 using Client::Tests::InventoryState;
-using Client::Tests::RecordedCase;
-
-std::filesystem::path InventoryData(std::string_view name)
-{
-    return std::filesystem::path(MU_CLIENT_TEST_DATA_DIR) / "inventory" / name;
-}
-
-constexpr std::string_view QuadsHeader =
-    "inventory Task 3, Step 1: the quads of stages 18 (\"window\") and 28 (\"numbers\", the inventory's part) of\n"
-    "each state of support/InventoryScenes.h at 1024 x 768 and 1920 x 1080 on the Right canvas, as the ported\n"
-    "drawing of 4ee2eec7 made them, with the batch's hand-off after each.";
-
-constexpr std::string_view HandOffHeader =
-    "inventory Task 3, Step 1: the batch's state after each layer of quads.txt, as the ported drawing left it.";
 
 class InventoryViewTest : public Client::Tests::GoldenDataTest
 {
@@ -66,92 +48,8 @@ protected:
         m_data = std::move(loaded).Value();
     }
 
-    // The corner the frame holds at the numbers: the window's (stage 18 wrote it) or the event chips'.
-    static void HoldTheCorner(InventoryScene& scene, bool chips)
-    {
-        const bool beside = scene.world.Panels().character != 0 || scene.world.Panels().party != 0;
-        constexpr std::int32_t ChipsLeft = 0x1c2;
-        constexpr std::int32_t BesideLeft = 0x104;
-        scene.world.Hud().inventoryX = beside && !chips ? BesideLeft : ChipsLeft;
-        scene.world.Hud().inventoryY = 0;
-    }
-
-    // The vertices and the hand-off of `layer` of `state` on `screen`, drawn by the ported code.
-    RecordedCase Drawn(const InventoryState& state, Client::Core::PixelSize screen, std::string_view layer)
-    {
-        InventoryScene scene(m_data);
-        scene.sprites.Begin(screen);
-        state.setUp(scene);
-        Client::Ui::PanelRegistry panels(scene.world, scene.random);
-        Client::Ui::GameHudContext context = Client::Tests::InventoryContextOf(scene);
-        {
-            const Client::Ui::HudCanvasScope right(context, Client::Render::Canvas::Right);
-            if (layer == "window")
-            {
-                const auto drawn = Client::Hud::DrawTheInventory(context, panels);
-                EXPECT_TRUE(drawn.HasValue()) << drawn.Error();
-            }
-            else
-            {
-                HoldTheCorner(scene, state.chips);
-                const auto drawn = Client::Hud::DrawTheGridNumbers(context, panels);
-                EXPECT_TRUE(drawn.HasValue()) << drawn.Error();
-            }
-        }
-        return RecordedCase{.name = std::format("{} {}", state.name, layer),
-                            .screen = screen,
-                            .vertices = Client::Tests::VerticesOf(
-                                scene.sprites, [&scene](std::optional<Client::Render::TextureSlot> slot)
-                                { return Client::Tests::InventoryTextureName(scene.store, slot); }),
-                            .handOff = Client::Tests::HandOffOf(scene.sprites)};
-    }
-
-    std::vector<RecordedCase> DrawnEverywhere()
-    {
-        std::vector<RecordedCase> cases;
-        for (const InventoryState& state : Client::Tests::InventoryStates)
-        {
-            for (const Client::Core::PixelSize screen : Client::Tests::InventoryScreens)
-            {
-                for (const std::string_view layer : {"window", "numbers"})
-                    cases.push_back(Drawn(state, screen, layer));
-            }
-        }
-        return cases;
-    }
-
     Client::Tables::GameData m_data;
 };
-
-// Every state at both sizes draws the quads and leaves the batch as recorded before the split.
-TEST_F(InventoryViewTest, TheSplitDrawsTheSameInventory)
-{
-    const std::vector<RecordedCase> drawn = DrawnEverywhere();
-    if (Client::Tests::RecordingGuiData())
-    {
-        Client::Tests::WriteRecordedCases(InventoryData("quads.txt"), drawn, QuadsHeader);
-        std::vector<RecordedCase> leaves = drawn;
-        for (RecordedCase& recorded : leaves)
-            recorded.vertices.clear();
-        Client::Tests::WriteRecordedCases(InventoryData("handoff.txt"), leaves, HandOffHeader);
-        Client::Tests::FailBecauseRecorded(InventoryData("quads.txt"));
-        return;
-    }
-    const std::vector<RecordedCase> quads = Client::Tests::ReadRecordedCases(InventoryData("quads.txt"));
-    const std::vector<RecordedCase> handOffs = Client::Tests::ReadRecordedCases(InventoryData("handoff.txt"));
-    ASSERT_EQ(quads.size(), drawn.size());
-    ASSERT_EQ(handOffs.size(), drawn.size());
-    for (std::size_t index = 0; index < drawn.size(); ++index)
-    {
-        SCOPED_TRACE(
-            std::format("{} on {} x {}", drawn[index].name, drawn[index].screen.width, drawn[index].screen.height));
-        EXPECT_EQ(quads[index].name, drawn[index].name);
-        EXPECT_FALSE(quads[index].vertices.empty() && drawn[index].name.ends_with("window"));
-        Client::Tests::ExpectTheSameVertices(drawn[index].vertices, quads[index].vertices);
-        EXPECT_EQ(drawn[index].handOff, quads[index].handOff);
-        EXPECT_EQ(drawn[index].handOff, handOffs[index].handOff);
-    }
-}
 
 // What the ports see: the views of the layers and the places they were asked for.
 struct Seen

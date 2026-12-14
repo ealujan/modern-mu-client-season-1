@@ -12,3 +12,6 @@ mu_embed_skins(test_skin_files "${CMAKE_CURRENT_SOURCE_DIR}/data/skins" rota aje
 # The families' recorded data (tests/data/<family>/): the bar's ported layers, recorded before its drawing was deleted
 # (bar Task 7), which test_season1_bar reads.
 target_compile_definitions(test_season1_bar PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
+# test_season1_inventory: the inventory's ported quads (data/inventory/quads.txt), recorded before its drawing was deleted
+# (inventory Task 4).
+target_compile_definitions(test_season1_inventory PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")

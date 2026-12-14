@@ -1,0 +1,99 @@
+<rml>
+<head>
+    <link type="text/rcss" href="../season1/inventario.rcss"/>
+    <!-- This skin has its grid 10 units lower than the game's; the rest is season1's. -->
+    <style>
+        body #grid, body #grid-zone { top: 210dp; }
+    </style>
+</head>
+<body data-model="inventory" data-class-beside="neighborOpen">
+<!-- 18. 0x5f2340, from the window's corner. -->
+<div id="window" mu-zone="inventory">
+    <!-- 0x5ee220: the two backgrounds. -->
+    <mu-img id="back-top" src="Data/Interface/Item_Back01.jpg" mode="alpha" uv="0 0 0.7421875 1"/>
+    <mu-img id="back-bottom" src="Data/Interface/Item_Back02.jpg" mode="alpha" uv="0 0 0.7421875 0.69140625"/>
+    <!-- 0x5e2460: the twelve slots' backgrounds in the order it draws them, each in its item's kind; no helmet's for
+         the Magic Gladiator. -->
+    <mu-img id="slot-8" src="Data/Interface/Item_Fairy.jpg" mode="alpha" uv="0 0 0.625 0.625"
+            data-attr-mark="equipment8"/>
+    <mu-img id="slot-7" src="Data/Interface/Item_Wing.jpg" mode="alpha" uv="0 0 0.9375 0.625"
+            data-attr-mark="equipment7"/>
+    <mu-img id="slot-2" data-if="helmetShown" src="Data/Interface/Item_Cap.jpg" mode="alpha" uv="0 0 0.625 0.625"
+            data-attr-mark="equipment2"/>
+    <mu-img id="slot-3" src="Data/Interface/Item_Upper.jpg" mode="alpha" uv="0 0 0.625 0.9375"
+            data-attr-mark="equipment3"/>
+    <mu-img id="slot-4" src="Data/Interface/Item_Lower.jpg" mode="alpha" uv="0 0 0.625 0.625"
+            data-attr-mark="equipment4"/>
+    <mu-img id="slot-0" src="Data/Interface/Item_Weapon01.jpg" mode="alpha" uv="0 0 0.625 0.9375"
+            data-attr-mark="equipment0"/>
+    <mu-img id="slot-1" src="Data/Interface/Item_Weapon02.jpg" mode="alpha" uv="0 0 0.625 0.9375"
+            data-attr-mark="equipment1"/>
+    <mu-img id="slot-5" src="Data/Interface/Item_Gloves.jpg" mode="alpha" uv="0 0 0.625 0.625"
+            data-attr-mark="equipment5"/>
+    <mu-img id="slot-6" src="Data/Interface/Item_Boots.jpg" mode="alpha" uv="0 0 0.625 0.625"
+            data-attr-mark="equipment6"/>
+    <mu-img id="slot-9" src="Data/Interface/Item_NeckLace.jpg" mode="alpha" uv="0 0 0.625 0.625"
+            data-attr-mark="equipment9"/>
+    <mu-img id="slot-10" src="Data/Interface/Item_Ring.jpg" mode="alpha" uv="0 0 0.625 0.625"
+            data-attr-mark="equipment10"/>
+    <mu-img id="slot-11" src="Data/Interface/Item_Ring.jpg" mode="alpha" uv="0 0 0.625 0.625"
+            data-attr-mark="equipment11"/>
+    <!-- 0x5e3660: the 8 × 8 boxes, Item_box empty and InventoryBox2 with an item, each in its kind. -->
+    <div id="grid">
+        <div data-for="item : cells" class="cell">
+            <mu-img data-if="item.filled" src="Data/Interface/InventoryBox2.jpg" mode="alpha" uv="0 0 0.625 0.6666667"
+                    data-attr-mark="item.mark"/>
+            <mu-img data-if="!item.filled" src="Data/Interface/Item_box.jpg" mode="alpha" uv="0 0 1 1"
+                    data-attr-mark="item.mark"/>
+        </div>
+    </div>
+    <!-- 0x5f23e1 and 0x5f2441: the title, bold white on dark grey and centered in 120; the zen's background, its label
+         and its amount in the colour of its kind. -->
+    <mu-text id="title" font="bold" text-color="ffffffff" background="ff141414" box="120" mode="alpha"
+             data-attr-text="title"/>
+    <mu-img id="zen-back" src="Data/Interface/Item_Money.jpg" mode="alpha" uv="0 0 0.8828125 0.5625"/>
+    <mu-text id="zen-label" font="bold" text-color="ff96dcff" background="ff282828" mode="alpha"
+             data-attr-text="zenLabel"/>
+    <mu-text id="zen-amount" font="bold" background="ff282828" mode="alpha" data-attr-text="zenAmount"
+             data-attr-text-color="zenKind == 'poco' ? 'ff96dcff' : (zenKind == 'cien-mil' ? 'ff18c900' : (zenKind == 'millon' ? 'ff0096ff' : 'ff0000ff'))"/>
+    <!-- 0x5f27ff: close, repair and the personal shop, each its help above it with the mouse over. -->
+    <mu-img id="close" data-if="closeShown" src="Data/Interface/exit_01.jpg" mode="alpha" uv="0 0 0.75 0.75"/>
+    <mu-help id="close-help" data-if="closeShown && closeHelpShown" mode="alpha" data-attr-text="closeHelpText"/>
+    <mu-img id="repair" data-if="repairShown && !repairOn" src="Data/Interface/repair_01.jpg" mode="alpha"
+            uv="0 0 0.75 0.75"/>
+    <mu-img id="repair" data-if="repairShown && repairOn" src="Data/Interface/repair_02.jpg" mode="alpha"
+            uv="0 0 0.75 0.75"/>
+    <mu-help id="repair-help" data-if="repairShown && repairHelpShown" mode="alpha" data-attr-text="repairHelpText"/>
+    <mu-img id="shop" data-if="shopShown && !shopOpen" src="Data/Interface/btn_pshop.jpg" mode="alpha"
+            uv="0 0 0.75 0.75"/>
+    <mu-img id="shop" data-if="shopShown && shopOpen" src="Data/Interface/btn_pshop2.jpg" mode="alpha"
+            uv="0 0 0.75 0.75"/>
+    <mu-help id="shop-help" data-if="shopShown && shopHelpShown" mode="alpha" data-attr-text="shopHelpText"/>
+    <!-- 0x40e720: the set's label, its text twice, black and shifted one unit, and on top in gold with some set option
+         or in grey. -->
+    <mu-img id="set-back" src="Data/Interface/setitem.jpg" mode="alpha" uv="0 0 0.6328125 0.625"/>
+    <mu-text id="set-shadow" font="bold" text-color="ff000000" background="00000064" align="center" mode="alpha"
+             data-attr-text="setLabel"/>
+    <mu-text id="set-label" font="bold" text-color="ffffffff" background="00000064" align="center" mode="alpha"
+             data-attr-text="setLabel" data-attr-tint="setLit ? '1 0.8 0.1 1' : '0.5 0.5 0.5 1'"/>
+    <!-- Where the game clicks and picks, from the window's corner: the twelve slots, the grid and the buttons. -->
+    <div id="slot-zone-0" mu-zone="equipment" mu-zone-index="0"></div>
+    <div id="slot-zone-1" mu-zone="equipment" mu-zone-index="1"></div>
+    <div id="slot-zone-2" mu-zone="equipment" mu-zone-index="2"></div>
+    <div id="slot-zone-3" mu-zone="equipment" mu-zone-index="3"></div>
+    <div id="slot-zone-4" mu-zone="equipment" mu-zone-index="4"></div>
+    <div id="slot-zone-5" mu-zone="equipment" mu-zone-index="5"></div>
+    <div id="slot-zone-6" mu-zone="equipment" mu-zone-index="6"></div>
+    <div id="slot-zone-7" mu-zone="equipment" mu-zone-index="7"></div>
+    <div id="slot-zone-8" mu-zone="equipment" mu-zone-index="8"></div>
+    <div id="slot-zone-9" mu-zone="equipment" mu-zone-index="9"></div>
+    <div id="slot-zone-10" mu-zone="equipment" mu-zone-index="10"></div>
+    <div id="slot-zone-11" mu-zone="equipment" mu-zone-index="11"></div>
+    <div id="grid-zone" mu-zone="grid"></div>
+    <div id="close-zone" mu-zone="close"></div>
+    <div id="repair-zone" mu-zone="repair"></div>
+    <div id="shop-zone" mu-zone="shop"></div>
+    <div id="set-label-zone" mu-zone="setLabel"></div>
+</div>
+</body>
+</rml>

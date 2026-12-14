@@ -4,6 +4,7 @@
 #include "Render/TextureSlot.h"
 #include "support/FakeTextureStore.h"
 
+#include <array>
 #include <cstdint>
 #include <filesystem>
 #include <map>
@@ -17,11 +18,17 @@
 // so a test can name what a GUI host uploaded to its own slots by its texels (bar Tasks 5 and 7).
 namespace Client::Tests
 {
+// The slots the inventory's window and numbers draw besides the bar's: the two backgrounds, the equipment's and the
+// grid's, the zen's, the buttons at its foot and the set's label.
+inline constexpr std::array<std::uint16_t, 22> InventoryArtSlots{0x104, 0x105, 0x107, 0x108, 0x109, 0x10a, 0x10b, 0x10c,
+                                                                 0x10d, 0x10e, 0x10f, 0x112, 0x113, 0x114, 0x115, 0x116,
+                                                                 0x118, 0x11e, 0x11f, 0x652, 0x657, 0x658};
+
 class BarArt
 {
 public:
-    // A load that fails fails the test, and names nothing.
-    explicit BarArt(const std::filesystem::path& dataRoot);
+    // A load that fails fails the test, and names nothing. `moreSlots`: other families' art to name besides the bar's.
+    explicit BarArt(const std::filesystem::path& dataRoot, std::span<const std::uint16_t> moreSlots = {});
 
     // The game's slot whose art the GUI uploaded to `slot` of `store`: none for an unknown slot, a text, or art that is
     // not the bar's.

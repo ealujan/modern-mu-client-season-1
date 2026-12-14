@@ -9,5 +9,4 @@ target_compile_definitions(test_bar_scenes PRIVATE MU_CLIENT_TEST_DATA_DIR="${CM
 
 # The inventory's recorded data (tests/data/inventory/, inventory Task 3): quads.txt and handoff.txt (the window's and the
 # numbers' drawings at two sizes), items.txt (the 3D items' placements) and presses.txt (the behavior script).
-target_compile_definitions(test_inventory_view PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")
 target_compile_definitions(test_inventory_scenes PRIVATE MU_CLIENT_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../data")

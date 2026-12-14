@@ -1,5 +1,4 @@
 #include "Hud/GameInventoryHud.h"
-#include "Hud/InventoryDrawing.h"
 #include "Hud/InventoryView.h"
 #include "Core/Windows1252.h"
 #include "Kernel/WindowLayouts.h"
@@ -27,6 +26,7 @@
 #include "Ui/GameHudContext.h"
 #include "Chat/GameMessages.h"
 #include "Ui/GameWindowDrawing.h"
+#include "Ui/HudPrimitives.h"
 #include "Kernel/IGuildMarks.h"
 #include "Guild/GuildState.h"
 #include "Player/ItemSetOptionList.h"
@@ -327,6 +327,14 @@ Core::Expected<void, std::string> FillTheHelpsAndTheSet(Ui::GameHudContext& cont
     return {};
 }
 
+// What the ported window left in the batch for the next piece (the trade window's, the shop's): the normal blend and
+// the color white. The documents draw it; the ported pieces after it start from this.
+void LeaveTheBatchAsTheWindowLeftIt(Render::SpriteBatch& sprites)
+{
+    sprites.SetBlend(BlendMode::Alpha);
+    sprites.SetColor(White);
+}
+
 // Where the window stands: the documents' place, or today's corner and the default layout.
 InventoryPlace PlaceOf(const InventoryView& view, const InventoryPorts* ports)
 {
@@ -353,9 +361,9 @@ Core::Expected<void, std::string> DrawTheInventory(Ui::GameHudContext& context, 
     context.hud.inventoryLayout = place.layout;
     if (auto helped = FillTheHelpsAndTheSet(context, panels, view); !helped.HasValue())
         return helped;
+    LeaveTheBatchAsTheWindowLeftIt(context.sprites);
     if (ports != nullptr && ports->show)
         ports->show(InventoryLayer::Window, view);
-    DrawTheInventoryWindow(view, place.x, place.y, context.sprites, context.text);
     return {};
 }
 
@@ -464,7 +472,24 @@ std::vector<InventoryCount> CountsOfTheGrid(std::span<const Kernel::ItemState> c
     return counts;
 }
 
-// The grids' numbers, drawn from (x, y) in the counts' order, in (1, 0.9, 0.7).
+// 0x5e3760 with 1: the numbers of an 8-wide grid whose top left cell is at (left, top), in the order of `counts`, in
+// (1, 0.9, 0.7): 7 × 8 at +14 for a bundle, 9 × 10 at +13 for a potion.
+void DrawTheGridNumbersOf(std::span<const InventoryCount> counts, float left, float top, Render::SpriteBatch& sprites)
+{
+    for (const InventoryCount& count : counts)
+    {
+        const float rowTop = F32(static_cast<double>(static_cast<float>(count.row * 20)) + static_cast<double>(top));
+        const float columnLeft =
+            F32(static_cast<double>(static_cast<float>(count.column * 20)) + static_cast<double>(left));
+        sprites.SetColor(NumberColor);
+        if (count.bundle)
+            Ui::DrawNumber(sprites, F32(static_cast<double>(columnLeft) + 14.0), rowTop, count.value, 7.0f, 8.0f);
+        else
+            Ui::DrawNumber(sprites, F32(static_cast<double>(columnLeft) + 13.0), rowTop, count.value, 9.0f, 10.0f);
+    }
+}
+
+// The other grids' numbers, drawn from (x, y) in the counts' order, in (1, 0.9, 0.7).
 void DrawTheGridCounts(Render::SpriteBatch& sprites, float x, float y, std::span<const Kernel::ItemState> cells,
                        std::size_t columns, std::size_t rows)
 {
@@ -607,6 +632,15 @@ Core::Expected<void, std::string> DrawTheGridItems(Ui::GameHudContext& context, 
 
 namespace
 {
+// What the ported numbers left in the batch (DrawTheGridNumbers sets the normal blend before them): their color after
+// the first, which the next grid's numbers set again.
+void LeaveTheBatchAsTheNumbersLeftIt(const InventoryView& view, Render::SpriteBatch& sprites)
+{
+    sprites.SetBlend(BlendMode::Alpha);
+    if (!view.counts.empty())
+        sprites.SetColor(NumberColor);
+}
+
 // 0x5f7840's inventory grid: the corner the frame holds (another window may have overwritten it) plus the grid's place,
 // and the numbers over the items, which the documents may show before the ported drawing.
 void ShowTheInventoryNumbers(Ui::GameHudContext& context, const InventoryPorts* ports)
@@ -616,9 +650,9 @@ void ShowTheInventoryNumbers(Ui::GameHudContext& context, const InventoryPorts* 
     view.gridLeft = F32(static_cast<double>(context.hud.inventoryX) + static_cast<double>(grid.left));
     view.gridTop = F32(static_cast<double>(context.hud.inventoryY) + static_cast<double>(grid.top));
     view.counts = CountsOfTheGrid(context.world.Inventory().cells, Kernel::InventoryColumns, Kernel::InventoryColumns);
+    LeaveTheBatchAsTheNumbersLeftIt(view, context.sprites);
     if (ports != nullptr && ports->show)
         ports->show(InventoryLayer::Numbers, view);
-    DrawTheInventoryNumbers(view, context.sprites);
 }
 } // namespace
 

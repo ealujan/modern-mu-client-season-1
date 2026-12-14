@@ -1,0 +1,98 @@
+/*
+ * season1's inventory (0x5f2340) and its numbers (0x5f7840 for the inventory's grid) in two documents, on the Right
+ * canvas: one dp is a reference unit, and every place and size is the ported drawing's own number from the window's
+ * corner, which sits at 450, 0, or at 260, 0 while the character or the party window is open (`beside`, set on the body
+ * from the model). The documents take no input: the game keeps every press, and reads the places it clicks from the
+ * zones (mu-zone) below.
+ *
+ * An item's kind (`mark`) is a word the model gives; each kind has its colour in `mu-tint` as SetWarningColor sets it
+ * (0x5e22d0). A skin recolours a kind here.
+ */
+
+body {
+    width: 640dp;
+    height: 480dp;
+    pointer-events: none;
+}
+
+mu-img, mu-text, mu-help, mu-number, div {
+    position: absolute;
+    display: block;
+}
+
+#window { left: 450dp; top: 0dp; width: 190dp; height: 433dp; }
+.beside #window { left: 260dp; }
+
+/* The kinds of the slots' and the cells' backgrounds, SetWarningColor's colours. */
+[mark="normal"] { mu-tint: 1 1 1 1; }
+[mark="gris"] { mu-tint: 0.8 0.8 0.8 1; }
+[mark="encima"] { mu-tint: 0.6 0.7 1 1; }
+[mark="rechazada"] { mu-tint: 1 0.2 0.1 1; }
+[mark="joya"] { mu-tint: 0.5 1 0.6 1; }
+[mark="gastada"] { mu-tint: 0.8 0.7 0 1; }
+[mark="muy-gastada"] { mu-tint: 0.8 0.5 0 1; }
+[mark="casi-rota"] { mu-tint: 0.8 0.3 0.3 1; }
+[mark="rota"] { mu-tint: 1 0 0 1; }
+
+/* The window's two backgrounds, 190 wide. */
+#back-top { left: 0dp; top: 0dp; width: 190dp; height: 256dp; }
+#back-bottom { left: 0dp; top: 256dp; width: 190dp; height: 177dp; }
+
+/* The twelve slots' backgrounds and their zones, by slot (0x5e2460). */
+#slot-8, #slot-zone-8 { left: 15dp; top: 46dp; width: 40dp; height: 40dp; }
+#slot-7, #slot-zone-7 { left: 115dp; top: 46dp; width: 60dp; height: 40dp; }
+#slot-2, #slot-zone-2 { left: 75dp; top: 46dp; width: 40dp; height: 40dp; }
+#slot-3, #slot-zone-3 { left: 75dp; top: 89dp; width: 40dp; height: 60dp; }
+#slot-4, #slot-zone-4 { left: 75dp; top: 152dp; width: 40dp; height: 40dp; }
+#slot-0, #slot-zone-0 { left: 15dp; top: 89dp; width: 40dp; height: 60dp; }
+#slot-1, #slot-zone-1 { left: 134dp; top: 89dp; width: 40dp; height: 60dp; }
+#slot-5, #slot-zone-5 { left: 15dp; top: 152dp; width: 40dp; height: 40dp; }
+#slot-6, #slot-zone-6 { left: 134dp; top: 152dp; width: 40dp; height: 40dp; }
+#slot-9, #slot-zone-9 { left: 55dp; top: 89dp; width: 20dp; height: 20dp; }
+#slot-10, #slot-zone-10 { left: 55dp; top: 152dp; width: 20dp; height: 20dp; }
+#slot-11, #slot-zone-11 { left: 115dp; top: 152dp; width: 20dp; height: 20dp; }
+
+/* The grid, 8 × 8 cells of 20 from its top left (0x5e3660): the cells fill it in rows. */
+#grid, #grid-zone { left: 15dp; top: 200dp; width: 160dp; height: 160dp; }
+.cell, .cell mu-img { width: 20dp; height: 20dp; }
+.cell mu-img { left: 0dp; top: 0dp; }
+.cell:nth-child(8n+1) { left: 0dp; }
+.cell:nth-child(8n+2) { left: 20dp; }
+.cell:nth-child(8n+3) { left: 40dp; }
+.cell:nth-child(8n+4) { left: 60dp; }
+.cell:nth-child(8n+5) { left: 80dp; }
+.cell:nth-child(8n+6) { left: 100dp; }
+.cell:nth-child(8n+7) { left: 120dp; }
+.cell:nth-child(8n+8) { left: 140dp; }
+.cell:nth-child(-n+8) { top: 0dp; }
+.cell:nth-child(n+9):nth-child(-n+16) { top: 20dp; }
+.cell:nth-child(n+17):nth-child(-n+24) { top: 40dp; }
+.cell:nth-child(n+25):nth-child(-n+32) { top: 60dp; }
+.cell:nth-child(n+33):nth-child(-n+40) { top: 80dp; }
+.cell:nth-child(n+41):nth-child(-n+48) { top: 100dp; }
+.cell:nth-child(n+49):nth-child(-n+56) { top: 120dp; }
+.cell:nth-child(n+57):nth-child(-n+64) { top: 140dp; }
+
+/* The title in a box of 120, the zen's background, its label and its amount (0x5f23e1 and 0x5f2441). */
+#title { left: 35dp; top: 12dp; }
+#zen-back { left: 50dp; top: 367.7dp; width: 113dp; height: 18dp; }
+#zen-label { left: 20dp; top: 370dp; }
+#zen-amount { left: 60dp; top: 370dp; }
+
+/* The close, repair and personal shop buttons, 24 × 24, each with its help above (0x5f27ff). */
+#close, #close-zone { left: 20dp; top: 395dp; width: 24dp; height: 24dp; }
+#repair, #repair-zone { left: 48dp; top: 395dp; width: 24dp; height: 24dp; }
+#shop, #shop-zone { left: 76dp; top: 395dp; width: 24dp; height: 24dp; }
+#close-help { left: 20dp; top: 382dp; }
+#repair-help { left: 48dp; top: 383dp; }
+#shop-help { left: 76dp; top: 383dp; }
+
+/* The set's label, black one unit lower and to the right of the gold or grey one (0x40e720). */
+#set-back, #set-label-zone { left: 14dp; top: 22dp; width: 162dp; height: 20dp; }
+#set-shadow { left: 96dp; top: 25dp; }
+#set-label { left: 95dp; top: 24dp; }
+
+/* inventario-numeros: the numbers over the grid's items, from its top left, which the game gives. */
+#numbers { width: 160dp; height: 160dp; }
+.count { width: 20dp; height: 20dp; }
+.count mu-number { left: 0dp; top: 0dp; }
