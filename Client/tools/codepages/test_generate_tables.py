@@ -26,6 +26,20 @@ class GenerateTablesTest(unittest.TestCase):
     def test_undefined_byte_decodes_to_the_c1_code_point_of_the_same_value(self) -> None:
         self.assertEqual(gen.decode_table(1250)[0x81], 0x81)
 
+    def test_five_bytes_decode_to_windows_private_use_code_points(self) -> None:
+        expected = {1253: {0xAA: 0xF8F9, 0xD2: 0xF8FA, 0xFF: 0xF8FB}, 1257: {0xA1: 0xF8FC, 0xA5: 0xF8FD}}
+        for page, bytes_ in expected.items():
+            for byte, code_point in bytes_.items():
+                with self.subTest(page=page, byte=byte):
+                    self.assertEqual(gen.decode_table(page)[byte], code_point)
+
+    def test_feminine_ordinal_is_not_in_the_1253_encode_table(self) -> None:
+        self.assertNotIn(0xAA, [code_point for code_point, _ in gen.encode_table(gen.decode_table(1253))])
+
+    def test_an_undefined_byte_outside_c1_without_an_override_fails_loudly(self) -> None:
+        with self.assertRaises(ValueError):
+            gen.undefined_byte_code_point(1250, 0xAA)
+
     def test_running_the_generator_again_writes_the_same_file(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             first, second = Path(tmp) / "a.cpp", Path(tmp) / "b.cpp"
