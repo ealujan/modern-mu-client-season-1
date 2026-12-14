@@ -4,6 +4,7 @@
 #include "Core/Expected.h"
 #include "Core/Log.h"
 #include "Core/ILogSink.h"
+#include "Core/PathText.h"
 #include "FrontEnd/Credentials.h"
 #include "FrontEnd/ServerAddress.h"
 #include "Protocol/Session/MainCheck.h"
@@ -219,8 +220,44 @@ TEST_F(StartupWithDataTest, AHostReadsTheKeysAndTheMainCheckFile)
     EXPECT_EQ(startup->server->connectServer.port, 44405);
     EXPECT_FALSE(startup->server->credentials.has_value());
     EXPECT_EQ(startup->server->mainCheckFile,
-              std::filesystem::path(Client::Protocol::Session::MainCheckFileName("C:\\MU\\main.exe connect")));
+              Client::Core::PathFromUtf8(Client::Protocol::Session::MainCheckFileName("C:\\MU\\main.exe connect")));
     EXPECT_TRUE(asked.empty());
+}
+
+TEST_F(StartupWithDataTest, AMainCheckFileNameWithALetterOutsideAsciiStaysUtf8)
+{
+    const TemporaryFolder folder("startup-nombre-utf8");
+    RecordingSink sink;
+    Log log(sink, LogLevel::Debug);
+    std::vector<std::string> asked;
+    CommandLine commandLine;
+    commandLine.connect = ServerAddress{"127.0.0.1", 44405};
+    commandLine.dataPath = m_dataRoot;
+
+    const auto startup =
+        ReadStartup(commandLine, folder.Path(), "C:\\MU\\m\xC3\xBC.exe connect", EmptyEnvironment(asked), log);
+
+    ASSERT_TRUE(startup.has_value());
+    ASSERT_TRUE(startup->server.has_value());
+    EXPECT_EQ(startup->server->mainCheckFile, Client::Core::PathFromUtf8("m\xC3\xBC.exe"));
+}
+
+TEST_F(StartupWithDataTest, AMainCheckFileNameThatIsNotUtf8LeavesThePathEmpty)
+{
+    const TemporaryFolder folder("startup-nombre-roto");
+    RecordingSink sink;
+    Log log(sink, LogLevel::Debug);
+    std::vector<std::string> asked;
+    CommandLine commandLine;
+    commandLine.connect = ServerAddress{"127.0.0.1", 44405};
+    commandLine.dataPath = m_dataRoot;
+
+    const auto startup =
+        ReadStartup(commandLine, folder.Path(), "C:\\MU\\m\xFF.exe connect", EmptyEnvironment(asked), log);
+
+    ASSERT_TRUE(startup.has_value());
+    ASSERT_TRUE(startup->server.has_value());
+    EXPECT_TRUE(startup->server->mainCheckFile.empty());
 }
 
 TEST(StartupTest, AHostWithoutTheKeysSaysWhichAreMissing)
