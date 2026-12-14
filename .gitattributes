@@ -40,6 +40,8 @@ CMakePresets.json text
 *.sha256 text eol=lf
 # test_options_panel compares the skins' contract file with the text it generates, byte for byte.
 Client/assets/Interface/contracts.md text eol=lf
+# The bar's recordings (test_bar_view, test_bar_scenes) are compared line by line with what the tests make.
+Client/tests/data/bar/*.txt text eol=lf
 
 # La Data\ del original, tal cual: ningún archivo es texto para git, ni los .txt (Macro.txt) ni los
 # .bmd sin un byte 0. Va al final para pisar las reglas de arriba; el ** es porque un patrón que
