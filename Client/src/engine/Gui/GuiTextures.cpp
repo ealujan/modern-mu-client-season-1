@@ -96,8 +96,7 @@ bool IsDataSource(std::string_view source)
 
 bool IsSkinSource(std::string_view source)
 {
-    return source.size() > SkinsPrefix.size() &&
-           Core::EqualsIgnoringAsciiCase(source.substr(0, SkinsPrefix.size()), SkinsPrefix);
+    return source.size() > SkinsPrefix.size() && source.starts_with(SkinsPrefix);
 }
 
 std::string StraightSource(std::string_view source)
@@ -245,7 +244,7 @@ std::optional<GuiTexture> GuiTextures::SkinArt(std::string_view source)
     const std::optional<std::string> file = m_skins.Read(source);
     if (!file.has_value())
     {
-        m_log.Error("GUI texture {}: the skin has no such file", source);
+        m_log.Error("GUI texture {}: the skin's file cannot be read", source);
         return std::nullopt;
     }
     Core::Expected<Data::Textures::Texture, std::string> decoded =

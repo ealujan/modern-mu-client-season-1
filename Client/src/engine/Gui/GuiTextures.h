@@ -36,7 +36,8 @@ struct GuiTexture
 // "straight:Data/...", the same file as the ported 2D draws it (GuiTextures::Load).
 [[nodiscard]] bool IsDataSource(std::string_view source);
 
-// "skins/<skin>/<file>" (any case of "skins/") names a file of the skin files: a skin's own art (GuiTextures::Load).
+// "skins/<skin>/<file>" (exactly "skins/": a skin's files are case-sensitive) names a file of the skin files: a skin's
+// own art (GuiTextures::Load).
 [[nodiscard]] bool IsSkinSource(std::string_view source);
 
 // "straight:<source>", the source that asks for `source`'s art without premultiplying it.

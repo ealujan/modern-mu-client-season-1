@@ -10,7 +10,8 @@
 // its texture table (0x07D3A198, +0x34).
 namespace Client::Data::Textures
 {
-// Both loaders reject a larger image, and a texture side never exceeds it (0x63bd00 and 0x63b870).
+// Both of the original's loaders (OZJ and OZT) reject a larger image, and their texture side never exceeds it
+// (0x63bd00 and 0x63b870). A skin's PNG is not one of them: DecodePng allows a side up to PngMaxSide.
 inline constexpr int TextureMaxSide = 512;
 
 // The power of 2 that covers `side`, from 1 and capped at TextureMaxSide (the loops at 0x63bb34 and 0x63bf81). Zero
@@ -43,7 +44,7 @@ struct Texture
     // As the original reads it. In an OZT it may be zero or negative: the original lets it through and copies no pixel.
     int width = 0;
     int height = 0;
-    // TextureSide of the image's size.
+    // TextureSide of the image's size for an OZJ or an OZT; a PNG's is its own size.
     int textureWidth = 1;
     int textureHeight = 1;
     PixelFormat format = PixelFormat::Rgba;

@@ -50,6 +50,19 @@ TEST(PngImage, DecodesAPngAsRgbaFromTheTop)
     EXPECT_EQ(decoded.Value().pixels, TheFourTexels);
 }
 
+// 3 is not a power of 2: the image keeps its own size, with no buffer around it.
+TEST(PngImage, ASideThatIsNotAPowerOfTwoKeepsItsSize)
+{
+    const std::vector<std::byte> bytes = Png("tres.png");
+    const auto decoded = DecodePng(bytes);
+    ASSERT_TRUE(decoded.HasValue()) << decoded.Error();
+    EXPECT_EQ(decoded.Value().width, 3);
+    EXPECT_EQ(decoded.Value().height, 1);
+    EXPECT_EQ(decoded.Value().textureWidth, 3);
+    EXPECT_EQ(decoded.Value().textureHeight, 1);
+    EXPECT_EQ(decoded.Value().pixels.size(), 12u);
+}
+
 TEST(PngImage, ARowsOrderIsFromTheTop)
 {
     const std::vector<std::byte> bytes = Png("dos-filas.png");

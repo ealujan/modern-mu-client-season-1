@@ -1,5 +1,6 @@
 #include "Gui/GuiHost.h"
 
+#include "Core/Expected.h"
 #include "Core/ILogSink.h"
 #include "Core/Log.h"
 #include "Core/PixelSize.h"
@@ -757,6 +758,21 @@ TEST_F(GuiHostTest, ASkinsLettersLoadFromBesideItsStyleSheet)
     ASSERT_EQ(files.size(), 1u);
     EXPECT_NE(std::ranges::find(files[0].skinFiles, "skins/propia/letra.ttf"), files[0].skinFiles.end());
     EXPECT_FALSE(LetterCommands().empty());
+}
+
+// Saving the style sheet while playing: it reads "letra.ttf" again, from the folder of the document.
+TEST_F(GuiHostTest, ASkinsStyleReloadedFindsItsLettersBesideIt)
+{
+    const WindowId window = OpenAndDraw(PropiaDocument);
+    m_sink.levels.clear();
+
+    const Core::Expected<void, std::string> reloaded = m_host->ReloadStyle(window);
+
+    EXPECT_TRUE(reloaded.HasValue()) << (reloaded.HasValue() ? "" : reloaded.Error());
+    const bool warned =
+        std::ranges::any_of(m_sink.levels, [](Core::LogLevel level)
+                            { return level == Core::LogLevel::Warning || level == Core::LogLevel::Error; });
+    EXPECT_FALSE(warned);
 }
 
 // At 4K the Hud's unit is the ceiling, 2 at 100 % and 3 at 150 %, so the letters grow by half (ScreenLayout).
