@@ -1,7 +1,9 @@
 # season1
 
 A skin folder holds one document per window, named after it (`opciones.rml` is the options panel, `mantener.rml` the
-question it asks after a new screen), and the style sheets, fonts and art its documents name. A skin may bring only
+question it asks after a new screen; the bottom bar is four, one for each point of the frame where it draws:
+`barra-fondo.rml`, `barra-medidores.rml`, `barra.rml` and `barra-frente.rml`), and the style sheets, fonts and art its
+documents name. A skin may bring only
 some windows: the others, and any that fails to load, come from season1, the original's look, drawn with its own
 elements (`mu-img`, `mu-text`, `mu-rect`, and the bar's `mu-number` and `mu-help`) and the art of the game's
 `Data/Interface`. A player's build carries season1

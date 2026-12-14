@@ -1,13 +1,10 @@
-#include "Hud/GameHud.h"
+#include "Hud/BarView.h"
 
-#include "Audio/SoundId.h"
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
 #include "Crt/CrtRandom.h"
-#include "Hud/BarView.h"
 #include "Hud/ModuleStates.h"
 #include "Kernel/ActorState.h"
-#include "Kernel/ItemState.h"
 #include "Kernel/OwnCharacterRecord.h"
 #include "Kernel/WorldState.h"
 #include "Render/PackedColor.h"
@@ -17,20 +14,15 @@
 #include "Render/Text/TextStyle.h"
 #include "Render/TextureSlot.h"
 #include "Session/SessionContexts.h"
-#include "Tables/GameData.h"
 #include "Tables/TextIndex.h"
 #include "Tables/TextTable.h"
-#include "Ui/BarDragons.h"
 #include "Ui/GameHudContext.h"
-#include "Ui/GameUiState.h"
 #include "Ui/HudPrimitives.h"
 #include "Ui/PanelRegistry.h"
 #include "Ui/Widget.h"
-#include "support/GameHudContexts.h"
-#include "support/GoldenDir.h"
+#include "support/BarScenes.h"
 #include "support/RecordingTextDrawer.h"
 #include "support/SceneDataFiles.h"
-#include "support/WindowPanels.h"
 
 #include <gtest/gtest.h>
 
@@ -59,19 +51,23 @@
 // which must equal the drawing recorded before the split (data/bar/split-before.txt).
 namespace
 {
-using Client::Crt::CrtRandom;
 using Client::Hud::BarLayer;
 using Client::Hud::BarPorts;
 using Client::Hud::BarSkill;
 using Client::Hud::BarView;
-using Client::Kernel::ItemState;
-using Client::Kernel::WorldState;
 using Client::Render::BlendMode;
 using Client::Render::DrawCommand;
 using Client::Render::SpriteBatch;
 using Client::Render::SpriteVertex;
+using Client::Tests::BarScene;
+using Client::Tests::EmptyOrbs;
+using Client::Tests::RecordingPorts;
+using Client::Tests::ShownLayer;
+using Client::Tests::TheBusyBar;
+using Client::Tests::TheBusyBarWithItsSkill;
+using Client::Tests::TheBusyState;
+using Client::Tests::TheOtherButtonsPressed;
 
-constexpr std::uint32_t Seed = 0x2468ace0u;
 constexpr Client::Core::PixelSize Screen640{640, 480};
 constexpr Client::Core::PixelSize Screen1024{1024, 768};
 
@@ -98,23 +94,6 @@ struct HudDrawing
     std::optional<std::int32_t> sound;
 };
 
-// A HUD frame's world, its rand() and its 2D, fresh for each state.
-struct BarScene
-{
-    explicit BarScene(const Client::Tables::GameData& tables) : data(tables) {}
-
-    WorldState world;
-    CrtRandom random{Seed};
-    Client::Tests::WindowPanels windowPanels{world, random};
-    std::optional<Client::Audio::SoundId> sound;
-    SpriteBatch sprites;
-    Client::Tests::RecordingTextDrawer text{sprites};
-    Client::Ui::Point mouse{};
-    const Client::Tables::GameData& data;
-    // Another Text.bmd than the golden one.
-    const Client::Tables::TextTable* texts = nullptr;
-};
-
 // A state of the split's recording: its name, its screen and what it sets on top of the base state.
 struct SplitCase
 {
@@ -123,111 +102,6 @@ struct SplitCase
     void (*setUp)(BarScene& scene) = nullptr;
     Client::Ui::Point mouse{};
 };
-
-// A layer the bar's documents were shown, with the view as it was at its point of the frame.
-struct ShownLayer
-{
-    BarLayer layer = BarLayer::Fondo;
-    BarView view;
-};
-
-// The ports of documents that hold no zone and keep each layer they are shown.
-BarPorts RecordingPorts(std::vector<ShownLayer>& shown)
-{
-    return BarPorts{.inZone = [](std::string_view /*zone*/, int /*index*/) { return false; },
-                    .show = [&shown](BarLayer layer, const BarView& view)
-                    { shown.push_back(ShownLayer{.layer = layer, .view = view}); }};
-}
-
-void PutItem(WorldState& world, std::size_t cell, std::uint16_t type, std::uint8_t durability)
-{
-    ItemState& item = world.Inventory().cells[cell];
-    item.id = type;
-    item.durability = durability;
-    item.occupied = 1;
-}
-
-// The bar of the brief's busy state, without its windows and its skills: life 30 of 100 and poisoned, mana 50 of
-// 100, the experience in its phase 3, AG 20 of 36 and the quick slots at 3, 0 and 250.
-void TheBusyBar(BarScene& scene)
-{
-    Client::Kernel::OwnCharacterRecord& own = scene.world.OwnCharacter();
-    own.life = 30;
-    own.maxLife = 100;
-    own.mana = 50;
-    own.maxMana = 100;
-    own.level = 1;
-    own.experience = 350;
-    own.nextExperience = 1000;
-    own.bp = 20;
-    own.maxBp = 36;
-    own.energy = 30;
-    scene.world.Hero().flags78 |= 1u;
-    scene.world.Hero().cellX = 143;
-    scene.world.Hero().cellY = 120;
-    PutItem(scene.world, 0, 0x1c00, 3);
-    PutItem(scene.world, 9, 0x1c08, 250);
-}
-
-// The 25 skills of the list (a hidden one after them), two with their delay running, the bar's own key and the
-// raven's orders.
-void TheBusySkills(BarScene& scene)
-{
-    Client::Kernel::OwnCharacterRecord& own = scene.world.OwnCharacter();
-    constexpr std::array<std::uint8_t, 26> Skills{0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09,
-                                                  0x0a, 0x0b, 0x0c, 0x0d, 0x0e, 0x0f, 0x10, 0x11, 0x12,
-                                                  0x13, 0x14, 0x3e, 0x41, 0x4c, 0x2c, 0x18, 0x43};
-    for (std::size_t slot = 0; slot < Skills.size(); ++slot)
-        own.SetSkillAt(slot, Skills[slot]);
-    own.byte6a = 26;
-    own.byte6b = 1;
-    own.skillDelays[20] = 2500;
-    own.skillDelays[22] = 700;
-    own.skillKeys[0][2] = 4;
-    own.skillKeys[0][21] = 7;
-    scene.world.Hero().skillIndex = 2;
-    scene.world.Hero().darkSpirit.emplace();
-}
-
-// The brief's busy state: the bar, the party and the guild open, and the list of 25 skills open with the raven.
-void TheBusyState(BarScene& scene)
-{
-    TheBusyBar(scene);
-    TheBusySkills(scene);
-    scene.world.Panels().party = 1;
-    scene.world.Panels().delegated.guild = 1;
-    scene.world.GameUi().skillListOpen = 1;
-}
-
-// The bar with its skill, for the helps.
-void TheBusyBarWithItsSkill(BarScene& scene)
-{
-    TheBusyBar(scene);
-    TheBusySkills(scene);
-}
-
-// The other three buttons pressed (the commands, the character and the inventory), a raven's order on the bar (the
-// command atlas and its number) and no dragons.
-void TheOtherButtonsPressed(BarScene& scene)
-{
-    TheBusyBar(scene);
-    TheBusySkills(scene);
-    scene.world.Hero().skillIndex = 0x79;
-    scene.world.Panels().delegated.commands = 1;
-    scene.world.Panels().character = 1;
-    scene.world.Panels().inventory = 1;
-    scene.world.GameUi().barDragons = Client::Ui::BarDragons::Hidden;
-}
-
-// No maximum for the orbs (0x5a9796's NaN) and no level for the experience.
-void EmptyOrbs(BarScene& scene)
-{
-    Client::Kernel::OwnCharacterRecord& own = scene.world.OwnCharacter();
-    own.life = 0;
-    own.maxLife = 0;
-    own.mana = 0;
-    own.maxMana = 0;
-}
 
 // The busy state at both sizes; each help, inside its rectangle's edges, at 640 or 1024; the other buttons pressed;
 // the empty orbs.
@@ -348,57 +222,9 @@ std::map<std::string, HudDrawing, std::less<>> ReadTheDrawings(const std::filesy
     return drawings;
 }
 
-class BarViewTest : public Client::Tests::GoldenDataTest
+class BarViewTest : public Client::Tests::BarSceneTest
 {
 protected:
-    void SetUp() override
-    {
-        GoldenDataTest::SetUp();
-        ASSERT_FALSE(HasFatalFailure());
-        auto loaded = Client::Tables::LoadGameData(m_dataRoot);
-        ASSERT_TRUE(loaded.HasValue()) << loaded.Error();
-        m_data = std::move(loaded).Value();
-    }
-
-    // As GameHudTest's fixture leaves it: the equipment as world entry leaves it, life and mana 100 of 100 and the
-    // F3 30 keys at FF.
-    std::unique_ptr<BarScene> NewScene(Client::Core::PixelSize screen)
-    {
-        auto scene = std::make_unique<BarScene>(m_data);
-        scene->world.OwnCharacter().ClearEquipmentForEntry();
-        Client::Kernel::OwnCharacterRecord& own = scene->world.OwnCharacter();
-        own.life = 100;
-        own.maxLife = 100;
-        own.mana = 100;
-        own.maxMana = 100;
-        for (auto& keys : own.skillKeys)
-            keys.fill(0xff);
-        scene->sprites.Begin(screen);
-        return scene;
-    }
-
-    Client::Ui::GameHudContext Context(BarScene& scene)
-    {
-        Client::Ui::GameHudContext context =
-            Client::Tests::HudContextOf(scene.world, scene.random, scene.sound, scene.sprites, scene.text);
-        context.texts = scene.texts != nullptr ? scene.texts : &*m_data.text;
-        context.items = &m_data.items->table;
-        context.skills = &*m_data.skills;
-        context.mouse = scene.mouse;
-        // The character window reads the chosen server's place and number.
-        context.chosenServer = std::uint16_t{0};
-        return context;
-    }
-
-    // The HUD's frame, with the bar's documents behind `ports` if there are some.
-    Client::Core::Expected<void, std::string> Hud(BarScene& scene, const BarPorts* ports = nullptr)
-    {
-        Client::Ui::GameHudContext context = Context(scene);
-        Client::Hud::ModuleStates states = Client::Session::HudModuleStatesOf(context.world);
-        states.bar = ports;
-        return Client::Hud::DrawTheHud(context, states);
-    }
-
     static HudDrawing DrawingOf(const BarScene& scene)
     {
         HudDrawing drawing;
@@ -416,8 +242,6 @@ protected:
             drawing.sound = scene.sound->Value();
         return drawing;
     }
-
-    Client::Tables::GameData m_data;
 };
 
 void ExpectTheSameVertex(const SpriteVertex& drawn, const SpriteVertex& recorded)

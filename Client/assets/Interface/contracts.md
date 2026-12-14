@@ -52,3 +52,85 @@ Actions:
 
 - `keep()`
 - `revert()`
+
+## bar
+
+| Field | Kind |
+| --- | --- |
+| `dragons` | bool |
+| `experienceShown` | bool |
+| `experienceFraction` | exact float |
+| `experiencePhase` | int |
+| `experienceHelpShown` | bool |
+| `experienceHelpText` | string |
+| `agHeight` | int |
+| `ag` | int |
+| `agMaximum` | int |
+| `agHelpShown` | bool |
+| `agHelpText` | string |
+| `lifeValue` | int |
+| `lifeMaximum` | int |
+| `lifeMissing` | exact float |
+| `lifeHelpShown` | bool |
+| `lifeHelpText` | string |
+| `manaValue` | int |
+| `manaMaximum` | int |
+| `manaMissing` | exact float |
+| `manaHelpShown` | bool |
+| `manaHelpText` | string |
+| `poisoned` | bool |
+| `partyOpen` | bool |
+| `characterOpen` | bool |
+| `inventoryOpen` | bool |
+| `partyHelpShown` | bool |
+| `partyHelpText` | string |
+| `characterHelpShown` | bool |
+| `characterHelpText` | string |
+| `inventoryHelpShown` | bool |
+| `inventoryHelpText` | string |
+| `commandsOpen` | bool |
+| `guildOpen` | bool |
+| `commandsHelpShown` | bool |
+| `commandsHelpText` | string |
+| `guildHelpShown` | bool |
+| `guildHelpText` | string |
+| `skillShown` | bool |
+| `skillArt` | string |
+| `skillCell` | int |
+| `skillChosen` | bool |
+| `skillUnusable` | bool |
+| `skillNumber` | int |
+| `skillNumbered` | bool |
+| `skillDelay` | exact float |
+| `skillSlot` | int |
+| `skillColumn` | int |
+| `skillRow` | int |
+| `skillListOpen` | bool |
+| `skillListWidth` | int |
+| `skillList` | list of records (art, cell, chosen, unusable, number, numbered, delay, slot, column, row) |
+| `ravenOrders` | list of records (art, cell, chosen, unusable, number, numbered, delay, slot, column, row) |
+| `cellX` | int |
+| `cellY` | int |
+| `lifeNumber` | int |
+| `manaNumber` | int |
+| `quickSlotCount0` | int |
+| `quickSlotCount1` | int |
+| `quickSlotCount2` | int |
+
+Zones:
+
+- `commands`
+- `commandsHelp`
+- `guild`
+- `friends`
+- `party`
+- `character`
+- `inventory`
+- `life`
+- `mana`
+- `experience`
+- `ag`
+- `skill`
+- `skillList`
+- `ravenOrder`
+- `quickSlot`
