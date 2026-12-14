@@ -1,5 +1,7 @@
 #include "Hud/GameHud.h"
 
+#include "Hud/BarView.h"
+#include "Hud/ModuleStates.h"
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
 #include "Crt/CrtRandom.h"
@@ -48,6 +50,7 @@
 #include "support/Fnv1a.h"
 #include "support/GameHudContexts.h"
 #include "support/GoldenDir.h"
+#include "support/OriginalBarZones.h"
 #include "support/RecordingTextDrawer.h"
 #include "support/ResetStates.h"
 #include "support/ScopedInterfaceScale.h"
@@ -516,10 +519,13 @@ protected:
         return context;
     }
 
+    // With the bar's documents: `ports` if there are some, otherwise the table's at the mouse.
     Client::Core::Expected<void, std::string> Hud()
     {
         GameHudContext context = Context();
-        return Client::Hud::DrawTheHud(context, Client::Session::HudModuleStatesOf(context.world));
+        Client::Hud::ModuleStates states = Client::Session::HudModuleStatesOf(context.world);
+        states.bar = ports != nullptr ? ports : bar.Ports();
+        return Client::Hud::DrawTheHud(context, states);
     }
 
     Client::Core::Expected<void, std::string> Cursor()
@@ -582,6 +588,8 @@ protected:
     float worldClock = 0.0f;
     std::uint32_t tickCount = 0;
     Client::Ui::Point mouse{};
+    Client::Tests::OriginalBarPorts bar{mouse};
+    const Client::Hud::BarPorts* ports = nullptr;
     bool leftDown = false;
     bool controlDown = false;
     const Client::Kernel::GameProjection* projection = nullptr;
@@ -636,6 +644,28 @@ TEST_F(GameHudTest, TheBaseStateSpendsTheRandomsOfItsAccessesAndLeavesTheTextCol
     EXPECT_EQ(hud.textColors.text, PackedColor{0xffffffffu});
     EXPECT_EQ(hud.textColors.background, PackedColor{0xff000000u});
     EXPECT_EQ(hud.durabilityWarning, 0);
+}
+
+// 0x5a9881 and 0x5a9934: the orbs' helps ask the bar's documents. With the mana's zone under the mouse, over the
+// life orb's rectangle, the mana's help is shown and the life's is not.
+TEST_F(GameHudTest, TheBarsHelpsAskItsZones)
+{
+    mouse = {120, 456};
+    std::optional<Client::Hud::BarView> shown;
+    const Client::Hud::BarPorts moved{.inZone = [](std::string_view zone, int /*index*/) { return zone == "mana"; },
+                                      .show =
+                                          [&shown](Client::Hud::BarLayer layer, const Client::Hud::BarView& view)
+                                      {
+                                          if (layer == Client::Hud::BarLayer::Barra)
+                                              shown = view;
+                                      }};
+    ports = &moved;
+
+    ASSERT_TRUE(Hud().HasValue());
+
+    ASSERT_TRUE(shown.has_value());
+    EXPECT_TRUE(shown->mana.help.shown);
+    EXPECT_FALSE(shown->life.help.shown);
 }
 
 // 0x5a9796..0x5a97b8: the 26 (0x4d3510) and the 27 (0x4d3820) write the life and mana the orbs read: with 25 of 100

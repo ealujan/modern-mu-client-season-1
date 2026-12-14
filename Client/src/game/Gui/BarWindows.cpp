@@ -33,8 +33,10 @@ using Hud::BarView;
 // The places the game asks about (bar Task 5's table): the HUD buttons' clicks, the helps' rectangles that differ
 // from them, the skill bar's button and its list, the raven's orders and the quick slots.
 constexpr std::array<std::string_view, 15> BarZones{
-    "commands", "commandsHelp", "guild", "friends", "party",     "character",  "inventory", "life",
-    "mana",     "experience",   "ag",    "skill",   "skillList", "ravenOrder", "quickSlot"};
+    Hud::BarZone::Commands,  Hud::BarZone::CommandsHelp, Hud::BarZone::Guild,     Hud::BarZone::Friends,
+    Hud::BarZone::Party,     Hud::BarZone::Character,    Hud::BarZone::Inventory, Hud::BarZone::Life,
+    Hud::BarZone::Mana,      Hud::BarZone::Experience,   Hud::BarZone::Ag,        Hud::BarZone::Skill,
+    Hud::BarZone::SkillList, Hud::BarZone::RavenOrder,   Hud::BarZone::QuickSlot};
 
 // A record list's variables: what the documents show and the records they read.
 struct SkillRecords

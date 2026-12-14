@@ -7,6 +7,7 @@
 #include "Hud/Dialogs/GameDialogSteps.h"
 #include "Hud/GameCommandsWindow.h"
 #include "Hud/GameUi.h"
+#include "Hud/ModuleStates.h"
 #include "Input/MouseMessageState.h"
 #include "Input/TextInputEvent.h"
 #include "Items/InventoryMoves.h"
@@ -198,6 +199,8 @@ Core::Expected<void, std::string> StepTheUi(GameFrame& frame)
     const Items::InventoryServices inventory = InventoryContext(frame);
     // timeGetTime() of the banner's seconds (0x46ada0): the scene clock in ms.
     const std::uint32_t systemTime = SystemTimeOf(frame);
+    Hud::ModuleStates states = Session::HudModuleStatesOf(*frame.context.world);
+    states.bar = BarPortsOf(frame);
     return Hud::StepTheGameUi(Ui::GameUiContext{.world = *frame.context.world,
                                                 .random = frame.context.cloth->random,
                                                 .input = input,
@@ -215,7 +218,7 @@ Core::Expected<void, std::string> StepTheUi(GameFrame& frame)
                                                 .worldEntry = frame.context.worldEntry,
                                                 .sendNpcWindow = NpcWindowSenderOf(frame.session),
                                                 .terrain = &MapTerrain(frame)},
-                              Session::HudModuleStatesOf(*frame.context.world));
+                              states);
 }
 
 Npc::NpcWindowSender NpcWindowSenderOf(Session::ServerSession* session)
