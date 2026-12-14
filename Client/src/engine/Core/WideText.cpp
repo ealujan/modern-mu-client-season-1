@@ -1,6 +1,6 @@
+#ifdef _WIN32
 #include "Core/WideText.h"
 
-#ifdef _WIN32
 #include <limits>
 #include <optional>
 #include <string>
