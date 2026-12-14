@@ -7,9 +7,11 @@
 #include "Gui/GuiFileInterface.h"
 #include "Gui/GuiInput.h"
 #include "Gui/GuiModel.h"
+#include "Gui/GuiModelBinding.h"
 #include "Gui/GuiRenderInterface.h"
 #include "Gui/GuiSystemInterface.h"
 #include "Gui/GuiTextures.h"
+#include "Gui/GuiZones.h"
 #include "Gui/Season1/Season1Elements.h"
 #include "Gui/Season1/Season1Services.h"
 #include "Gui/SkinFiles.h"
@@ -21,7 +23,6 @@
 #include "Render/ReferenceScreen.h"
 #include "Render/ScreenLayout.h"
 
-#include <RmlUi/Config/Config.h>
 #include <RmlUi/Core/Context.h>
 #include <RmlUi/Core/Core.h>
 #include <RmlUi/Core/DataModelHandle.h>
@@ -30,7 +31,6 @@
 #include <RmlUi/Core/Factory.h>
 #include <RmlUi/Core/Input.h>
 #include <RmlUi/Core/Types.h>
-#include <RmlUi/Core/Variant.h>
 #include <RmlUi/Debugger/Debugger.h>
 
 #include <glm/ext/vector_float2.hpp>
@@ -40,15 +40,12 @@
 #include <cmath>
 #include <cstdint>
 #include <format>
-#include <limits>
 #include <map>
 #include <memory>
 #include <optional>
 #include <string>
 #include <string_view>
-#include <type_traits>
 #include <utility>
-#include <variant>
 #include <vector>
 
 namespace Client::Gui
@@ -57,10 +54,6 @@ namespace
 {
 // RmlUi's state is the process's: Rml::Initialise and Rml::Shutdown bracket one host's life.
 bool s_hostAlive = false;
-
-// A model's list fields as the window's own copies, by field: the document cannot assign a variable it reads from the
-// copy, and the copy is the game's list again at the next Changed.
-using ListCopies = std::map<std::string, std::vector<std::string>>;
 
 struct Window
 {
@@ -76,10 +69,12 @@ struct Window
     std::string path;
     GuiModel* model = nullptr;
     Rml::DataModelHandle handle;
-    // The window's copies of the model's list fields, which its data model binds in their place (BindModel).
-    std::unique_ptr<ListCopies> lists = std::make_unique<ListCopies>();
+    // What its data model reads of the model: the copies of its lists and records, among others.
+    std::unique_ptr<GuiModelBinding> binding = std::make_unique<GuiModelBinding>();
     // The skin files its document read (GuiHost::OpenFiles).
     std::vector<std::string> files;
+    // Its document's zones at its last layout.
+    GuiZones zones;
 };
 
 // Whether an RmlUi warning or error while a document loads makes the load fail.
@@ -123,107 +118,20 @@ std::string NotOpen(WindowId window)
     return std::format("no window {} is open", static_cast<std::uint32_t>(window));
 }
 
+// The window's context updated (its data model's views, events, animations and layout), and its zones taken from
+// that layout.
+void UpdateContext(Window& window)
+{
+    window.context->Update();
+    window.zones.Collect(*window.document);
+}
+
 glm::ivec2 PixelOn(const Render::CanvasTransform& canvas, glm::vec2 pixel)
 {
     return {static_cast<int>(std::floor(pixel.x)) - canvas.offsetX,
             static_cast<int>(std::floor(pixel.y)) - canvas.offsetY};
 }
 
-// A data expression's argument as the game's value. Its numbers are doubles: a whole one is an int.
-GuiValue ValueOf(const Rml::Variant& argument)
-{
-    switch (argument.GetType())
-    {
-    case Rml::Variant::BOOL:
-        return argument.Get<bool>();
-    case Rml::Variant::BYTE:
-    case Rml::Variant::CHAR:
-    case Rml::Variant::INT:
-    case Rml::Variant::INT64:
-    case Rml::Variant::UINT:
-    case Rml::Variant::UINT64:
-        return argument.Get<int>();
-    case Rml::Variant::FLOAT:
-    case Rml::Variant::DOUBLE:
-    {
-        const auto number = argument.Get<double>();
-        const bool fitsAnInt = number >= std::numeric_limits<int>::min() && number <= std::numeric_limits<int>::max();
-        if (fitsAnInt && static_cast<double>(static_cast<int>(number)) == number)
-        {
-            return static_cast<int>(number);
-        }
-        return static_cast<float>(number);
-    }
-    default:
-        return argument.Get<Rml::String>();
-    }
-}
-
-// The field bound for reading only: no setter, so an assignment in the document (`data-value`, `data-checked` or
-// `data-event-click="field = 1"`) changes nothing, and RmlUi logs a warning when it is tried. A list is bound to the
-// window's copy of it.
-void BindField(Rml::DataModelConstructor& constructor, const GuiBinding& binding, ListCopies& lists)
-{
-    std::visit(
-        [&](auto* variable)
-        {
-            using Variable = std::remove_pointer_t<decltype(variable)>;
-            if constexpr (std::is_same_v<Variable, std::vector<std::string>>)
-            {
-                constructor.Bind(binding.field, &(lists[binding.field] = *variable));
-            }
-            else
-            {
-                constructor.BindFunc(binding.field, [variable](Rml::Variant& value) { value = *variable; });
-            }
-        },
-        binding.pointer);
-}
-
-// The window's copy of the list field, if it is one, as the game's list now.
-void RefreshList(ListCopies& lists, const GuiModel& model, const std::string& field)
-{
-    const auto binding = std::ranges::find(model.Bindings(), field, &GuiBinding::field);
-    if (binding == model.Bindings().end())
-    {
-        return;
-    }
-    if (const auto* const* list = std::get_if<std::vector<std::string>*>(&binding->pointer))
-    {
-        lists[field] = **list;
-    }
-}
-
-// `model` as `context`'s data model: each field readable by the document and not writable, and each action queued on
-// the model when a document calls it, for the game's step to take.
-Rml::DataModelHandle BindModel(Rml::Context& context, GuiModel& model, ListCopies& lists)
-{
-    Rml::DataModelConstructor constructor = context.CreateDataModel(model.Name());
-    if (!constructor)
-    {
-        return {};
-    }
-    constructor.RegisterArray<std::vector<std::string>>();
-    for (const GuiBinding& binding : model.Bindings())
-    {
-        BindField(constructor, binding, lists);
-    }
-    for (const std::string& action : model.Actions())
-    {
-        constructor.BindEventCallback(
-            action,
-            [&model, action](Rml::DataModelHandle /*handle*/, Rml::Event& /*event*/, const Rml::VariantList& arguments)
-            {
-                GuiAction asked{.name = action, .arguments = {}};
-                for (const Rml::Variant& argument : arguments)
-                {
-                    asked.arguments.push_back(ValueOf(argument));
-                }
-                model.Queue(std::move(asked));
-            });
-    }
-    return constructor.GetModelHandle();
-}
 } // namespace
 
 struct GuiHost::State
@@ -265,6 +173,8 @@ struct GuiHost::State
     void ForgetTextures(WindowId id);
     // The fields the windows' models changed, dirty in their data models; a model open in two windows, in both.
     void DirtyChangedFields();
+    // The fields `model` changed, dirty in every window it is open in.
+    void DirtyChangedFieldsOf(GuiModel* model);
 
     Core::Log& log;
     const ISkinFiles& skins;
@@ -320,7 +230,7 @@ void GuiHost::State::Place(Window& window, const Render::CanvasTransform& canvas
     window.context->SetCanvas(canvas);
     window.context->SetDimensions(DimensionsOf(canvas));
     window.context->SetDensityIndependentPixelRatio(UnitOf(canvas));
-    window.context->Update();
+    UpdateContext(window);
     PointAt(*window.context, canvas);
 }
 
@@ -343,23 +253,27 @@ void GuiHost::State::ForgetTextures(WindowId id)
 
 void GuiHost::State::DirtyChangedFields()
 {
-    for (auto first = windows.begin(); first != windows.end(); ++first)
+    // A model open in several windows gives its changes at its first: the others find none left.
+    for (const Window& window : windows)
     {
-        GuiModel* model = first->model;
-        // Each model once, at its first window.
-        if (model == nullptr || std::ranges::find(windows.begin(), first, model, &Window::model) != first)
+        DirtyChangedFieldsOf(window.model);
+    }
+}
+
+void GuiHost::State::DirtyChangedFieldsOf(GuiModel* model)
+{
+    if (model == nullptr)
+    {
+        return;
+    }
+    for (const std::string& field : model->TakeChanged())
+    {
+        for (Window& window : windows)
         {
-            continue;
-        }
-        for (const std::string& field : model->TakeChanged())
-        {
-            for (Window& window : windows)
+            if (window.model == model && window.handle)
             {
-                if (window.model == model && window.handle)
-                {
-                    RefreshList(*window.lists, *model, field);
-                    window.handle.DirtyVariable(field);
-                }
+                window.binding->Refresh(*model, field);
+                window.handle.DirtyVariable(field);
             }
         }
     }
@@ -378,8 +292,8 @@ Core::Expected<Window, std::string> GuiHost::State::Load(WindowId id, std::strin
     }
     context->SetCanvas(canvas);
     context->SetDensityIndependentPixelRatio(UnitOf(canvas));
-    auto lists = std::make_unique<ListCopies>();
-    const Rml::DataModelHandle handle = model == nullptr ? Rml::DataModelHandle() : BindModel(*context, *model, *lists);
+    auto binding = std::make_unique<GuiModelBinding>();
+    const Rml::DataModelHandle handle = model == nullptr ? Rml::DataModelHandle() : binding->Bind(*context, *model);
     // The document reads its style sheets and templates again, so its files are all it reads, also those another
     // window read first (OpenFiles).
     Rml::Factory::ClearStyleSheetCache();
@@ -387,6 +301,10 @@ Core::Expected<Window, std::string> GuiHost::State::Load(WindowId id, std::strin
     system.KeepProblems();
     render.Enter(id);
     Rml::ElementDocument* document = context->LoadDocument(path);
+    if (document != nullptr && model != nullptr)
+    {
+        WarnAboutUnknownZones(*document, model->Zones(), model->Name());
+    }
     render.Leave();
     const std::vector<std::string> problems = system.TakeProblems();
     if (document == nullptr || (warnings == WarningsAre::Errors && !problems.empty()))
@@ -395,14 +313,7 @@ Core::Expected<Window, std::string> GuiHost::State::Load(WindowId id, std::strin
         return Core::Unexpected(
             std::format("{}: {}", path, problems.empty() ? "the document did not load" : problems.front()));
     }
-    // Show lays the document out, and a texture loaded then is the window's too; the context's update readies it for
-    // the mouse, as its first frame's would.
-    render.Enter(id);
-    document->Show();
-    context->Update();
-    PointAt(*context, canvas);
-    render.Leave();
-    return Window{.id = id,
+    Window window{.id = id,
                   .context = context,
                   .document = document,
                   .canvas = canvas,
@@ -411,8 +322,17 @@ Core::Expected<Window, std::string> GuiHost::State::Load(WindowId id, std::strin
                   .path = std::move(path),
                   .model = model,
                   .handle = handle,
-                  .lists = std::move(lists),
-                  .files = {}};
+                  .binding = std::move(binding),
+                  .files = {},
+                  .zones = {}};
+    // Show lays the document out, and a texture loaded then is the window's too; the context's update readies it for
+    // the mouse, as its first frame's would.
+    render.Enter(id);
+    document->Show();
+    UpdateContext(window);
+    PointAt(*context, canvas);
+    render.Leave();
+    return window;
 }
 
 Core::Expected<Window, std::string> GuiHost::State::LoadSkinned(WindowId id, std::string_view name, GuiModel& model)
@@ -579,12 +499,25 @@ void GuiHost::Place(WindowId window, const Render::CanvasTransform& canvas)
 void GuiHost::Update()
 {
     m_state->DirtyChangedFields();
-    for (const Window& window : m_state->windows)
+    for (Window& window : m_state->windows)
     {
         m_state->render.Enter(window.id);
-        window.context->Update();
+        UpdateContext(window);
         m_state->render.Leave();
     }
+}
+
+void GuiHost::Update(WindowId window)
+{
+    Window* open = m_state->Find(window);
+    if (open == nullptr)
+    {
+        return;
+    }
+    m_state->DirtyChangedFieldsOf(open->model);
+    m_state->render.Enter(window);
+    UpdateContext(*open);
+    m_state->render.Leave();
 }
 
 void GuiHost::Render(WindowId window, const Render::CanvasTransform& canvas, Render::GuiDrawList& list)
@@ -716,6 +649,18 @@ bool GuiHost::Offer(const Input::InputEvent& event, const Input::InputState& inp
     default:
         return false;
     }
+}
+
+bool GuiHost::InZone(WindowId window, std::string_view zone, int index) const
+{
+    const auto open = std::ranges::find(m_state->windows, window, &Window::id);
+    if (open == m_state->windows.end() || !m_state->pointer.has_value())
+    {
+        return false;
+    }
+    // The game's mouse is a whole pixel.
+    const glm::vec2 pixel{std::floor(m_state->pointer->x), std::floor(m_state->pointer->y)};
+    return open->zones.Contains(zone, index, open->canvas.ToReference(pixel));
 }
 
 std::vector<GuiWindowFiles> GuiHost::OpenFiles() const

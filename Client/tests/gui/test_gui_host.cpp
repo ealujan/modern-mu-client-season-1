@@ -3,6 +3,7 @@
 #include "Core/ILogSink.h"
 #include "Core/Log.h"
 #include "Core/PixelSize.h"
+#include "Gui/GuiModel.h"
 #include "Gui/SkinFiles.h"
 #include "Input/InputEvent.h"
 #include "Input/InputState.h"
@@ -24,8 +25,11 @@
 #include <gtest/gtest.h>
 
 #include <algorithm>
+#include <cmath>
+#include <cstddef>
 #include <cstdint>
 #include <filesystem>
+#include <format>
 #include <limits>
 #include <memory>
 #include <optional>
@@ -38,6 +42,7 @@ namespace Client::Gui
 {
 namespace
 {
+constexpr Core::PixelSize Xga{1024, 768};
 constexpr Core::PixelSize FullHd{1920, 1080};
 // A dp is a reference unit: at 1920 × 1080 the Center canvas is 1,440 × 1,080, 2.25 pixels a unit, 240 from the left.
 constexpr float FullHdUnit = 2.25f;
@@ -84,6 +89,29 @@ Render::CanvasTransform HudOf(Core::PixelSize screen)
     return Render::ScreenLayout::For(screen).Transform(Render::Canvas::Hud);
 }
 
+// borde.rml's zone `skill`, in dp: 32 × 36 at (304, 444), the bar's skill button.
+constexpr glm::vec2 SkillTopLeft{304.0f, 444.0f};
+constexpr glm::vec2 SkillBottomRight{336.0f, 480.0f};
+constexpr glm::vec2 SkillMiddle{320.0f, 462.0f};
+// Left of it, on the same row.
+constexpr glm::vec2 LeftOfSkill{300.0f, 462.0f};
+// How far a walk goes past each edge of a zone, in pixels.
+constexpr int EdgeWalk = 3;
+
+// What InZone answered over a walk: how many pixels are in the zone, and the first ("x, y") where it answered
+// otherwise.
+struct EdgeWalkResult
+{
+    int inside = 0;
+    std::string firstWrong;
+};
+
+// The pixel a reference point falls in on `canvas`.
+glm::vec2 PixelOf(const Render::CanvasTransform& canvas, glm::vec2 reference)
+{
+    return {std::floor(canvas.X(reference.x)), std::floor(canvas.Y(reference.y))};
+}
+
 bool IsGuiImageSlot(std::uint16_t slot)
 {
     return slot >= Render::FirstGuiImageTextureSlot.value &&
@@ -105,6 +133,70 @@ protected:
         m_host = std::move(host).Value();
     }
 
+    // The host again, with `skin`'s documents first.
+    void UseSkin(std::string skin)
+    {
+        m_host.reset();
+        auto host = GuiHost::Create(GuiServices{.textures = m_store,
+                                                .clock = m_clock,
+                                                .log = m_log,
+                                                .dataRoot = Tests::RepoDataDir(),
+                                                .skins = m_skins,
+                                                .skin = std::move(skin)},
+                                    Render::ReferenceScreen);
+        ASSERT_TRUE(host.HasValue()) << host.Error();
+        m_host = std::move(host).Value();
+    }
+
+    // Opened and placed on `canvas`, not drawn.
+    WindowId OpenOn(std::string_view path, const Render::CanvasTransform& canvas)
+    {
+        auto window = m_host->OpenDocument(path);
+        EXPECT_TRUE(window.HasValue()) << (window.HasValue() ? "" : window.Error());
+        const WindowId id = window.HasValue() ? window.Value() : WindowId{};
+        m_host->Place(id, canvas);
+        return id;
+    }
+
+    // Whether the mouse, moved to the pixel of `reference` on `canvas`, is in the window's zone.
+    [[nodiscard]] bool InZoneAt(WindowId window, const Render::CanvasTransform& canvas, glm::vec2 reference)
+    {
+        static_cast<void>(m_host->MouseMove(PixelOf(canvas, reference)));
+        return m_host->InZone(window, "skill");
+    }
+
+    // Every pixel from EdgeWalk before each edge of borde.rml's zone to EdgeWalk after it, the mouse moved there.
+    EdgeWalkResult WalkTheSkillZone(WindowId window, const Render::CanvasTransform& canvas)
+    {
+        const glm::vec2 first = PixelOf(canvas, SkillTopLeft) - static_cast<float>(EdgeWalk);
+        const glm::vec2 last = PixelOf(canvas, SkillBottomRight) + static_cast<float>(EdgeWalk);
+        EdgeWalkResult result;
+        for (float y = first.y; y <= last.y; y += 1.0f)
+        {
+            for (float x = first.x; x <= last.x; x += 1.0f)
+            {
+                const glm::vec2 reference = canvas.ToReference({x, y});
+                const bool in = reference.x >= SkillTopLeft.x && reference.x < SkillBottomRight.x &&
+                                reference.y >= SkillTopLeft.y && reference.y < SkillBottomRight.y;
+                static_cast<void>(m_host->MouseMove({x, y}));
+                if (m_host->InZone(window, "skill") != in && result.firstWrong.empty())
+                {
+                    result.firstWrong = std::format("{}, {}", x, y);
+                }
+                result.inside += in ? 1 : 0;
+            }
+        }
+        return result;
+    }
+
+    // The log's lines that have both texts.
+    [[nodiscard]] std::size_t LinesWith(std::string_view text, std::string_view other) const
+    {
+        return static_cast<std::size_t>(std::ranges::count_if(
+            m_sink.lines, [text, other](const std::string& line)
+            { return line.find(text) != std::string::npos && line.find(other) != std::string::npos; }));
+    }
+
     // Opened, laid out and drawn once on the 640 × 480 Center canvas.
     WindowId OpenAndDraw(std::string_view path)
     {
@@ -121,8 +213,9 @@ protected:
     Tests::FakeClock m_clock;
     Tests::FakeTextureStore m_store;
     FolderSkinFiles m_skins{std::filesystem::path(MU_CLIENT_GUI_DATA_DIR)};
-    // Before the host, so it outlives it: the host releases its meshes from it.
+    // Before the host, so they outlive it: the host releases its meshes from the list, and a window keeps its model.
     Render::GuiDrawList m_list;
+    GuiModel m_zonas{"zonas"};
     std::unique_ptr<GuiHost> m_host;
 };
 
@@ -387,6 +480,95 @@ TEST_F(GuiHostTest, ResizeAtTheSameSizeLaysTheWindowsOutForTheNewInterfaceSize)
     m_host->Resize(FullHd);
 
     EXPECT_TRUE(m_host->MouseButton(Input::MouseButton::Left, true));
+}
+
+// solapadas.rml: `a`, 40 × 20 dp at (10, 10); `b`, index 2, 40 × 20 at (30, 20); `oculta`, where `a` is, not shown.
+TEST_F(GuiHostTest, InZoneAnswersForEachZone)
+{
+    const WindowId window = OpenAndDraw("solapadas.rml");
+
+    ASSERT_TRUE(m_host->MouseMove({35.0f, 25.0f}));
+    EXPECT_TRUE(m_host->InZone(window, "a"));
+    EXPECT_TRUE(m_host->InZone(window, "b"));
+    EXPECT_TRUE(m_host->InZone(window, "b", 2));
+    EXPECT_FALSE(m_host->InZone(window, "b", 1));
+    ASSERT_TRUE(m_host->MouseMove({15.0f, 15.0f}));
+    EXPECT_TRUE(m_host->InZone(window, "a"));
+    EXPECT_FALSE(m_host->InZone(window, "b"));
+    ASSERT_FALSE(m_host->MouseMove({5.0f, 5.0f}));
+    EXPECT_FALSE(m_host->InZone(window, "a"));
+    EXPECT_FALSE(m_host->InZone(window, "b"));
+}
+
+TEST_F(GuiHostTest, AZoneNotShownIsNeverIn)
+{
+    const WindowId window = OpenAndDraw("solapadas.rml");
+
+    ASSERT_TRUE(m_host->MouseMove({15.0f, 15.0f}));
+
+    EXPECT_FALSE(m_host->InZone(window, "oculta"));
+}
+
+// At 1.6 pixels a unit (1024 × 768) RmlUi lays the zone out from pixel 486 or 487, for 304 dp is 486.4 pixels; at 2.25
+// (1920 × 1080) every edge is a whole pixel. Either way the zone is where the game's mouse is, the reference point of
+// the pixel, from 304 included to 336 left out.
+TEST_F(GuiHostTest, ZoneEdgesAreHalfOpen)
+{
+    m_host->Resize(Xga);
+    const WindowId window = OpenOn("borde.rml", CenterOf(Xga));
+    const EdgeWalkResult xga = WalkTheSkillZone(window, CenterOf(Xga));
+    m_host->Resize(FullHd);
+    m_host->Place(window, CenterOf(FullHd));
+    const EdgeWalkResult fullHd = WalkTheSkillZone(window, CenterOf(FullHd));
+
+    EXPECT_EQ(xga.firstWrong, "");
+    // Columns 487 to 537, rows 711 to 767.
+    EXPECT_EQ(xga.inside, 51 * 57);
+    EXPECT_EQ(fullHd.firstWrong, "");
+    // 32 and 36 units of 2.25 pixels.
+    EXPECT_EQ(fullHd.inside, 72 * 81);
+}
+
+TEST_F(GuiHostTest, ZonesFollowTheCanvas)
+{
+    m_host->Resize(FullHd);
+    const WindowId window = OpenOn("borde.rml", CenterOf(FullHd));
+    ASSERT_TRUE(InZoneAt(window, CenterOf(FullHd), SkillMiddle));
+    ASSERT_FALSE(InZoneAt(window, CenterOf(FullHd), LeftOfSkill));
+
+    m_host->Place(window, HudOf(FullHd));
+
+    EXPECT_TRUE(InZoneAt(window, HudOf(FullHd), SkillMiddle));
+    EXPECT_FALSE(InZoneAt(window, HudOf(FullHd), LeftOfSkill));
+
+    m_host->Resize(Xga);
+
+    EXPECT_TRUE(InZoneAt(window, HudOf(Xga), SkillMiddle));
+    EXPECT_FALSE(InZoneAt(window, HudOf(Xga), LeftOfSkill));
+}
+
+// The bar's documents: the game keeps every press, and asks the zones.
+TEST_F(GuiHostTest, ABodyWithoutPointerEventsTakesNothing)
+{
+    const WindowId window = OpenAndDraw("sin-puntero.rml");
+
+    EXPECT_FALSE(m_host->MouseMove({80.0f, 25.0f}));
+    EXPECT_FALSE(m_host->MouseButton(Input::MouseButton::Left, true));
+    EXPECT_FALSE(m_host->MouseButton(Input::MouseButton::Left, false));
+    EXPECT_FALSE(m_host->Wheel(1.0f));
+    EXPECT_TRUE(m_host->InZone(window, "skill"));
+}
+
+// ajena's zonas.rml names `nada`, which the model lacks: season1's opens instead, as for a field the model lacks.
+TEST_F(GuiHostTest, AnUnknownZoneWarns)
+{
+    UseSkin("ajena");
+    m_zonas.Zone("skill");
+
+    const auto window = m_host->Open("zonas", m_zonas);
+
+    ASSERT_TRUE(window.HasValue()) << window.Error();
+    EXPECT_EQ(LinesWith("skins/ajena/zonas.rml", "nada"), 1u);
 }
 
 TEST_F(GuiHostTest, ArtComesFromTheDataFolder)
