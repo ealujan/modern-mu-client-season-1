@@ -271,12 +271,6 @@ void DrawHelp(Frame& frame, int x, int y, std::string_view help)
     frame.context.hud.textColors = Render::Text::TextColors{.text = Render::PackedColor{0xffffffffu}};
 }
 
-bool MouseIn(const Frame& frame, int left, int top, int right, int bottom)
-{
-    const Ui::Point mouse = frame.context.mouse;
-    return left <= mouse.x && mouse.x < right && top <= mouse.y && mouse.y < bottom;
-}
-
 // 0x621b60(slot, x, y, w, h, u, v, du, dv, 1, 1, 0): scaled in size and position, without alpha.
 void Quad(Render::SpriteBatch& sprites, std::uint16_t slot, float x, float y, float width, float height, float u,
           float v, float du, float dv)
@@ -984,7 +978,7 @@ Core::Expected<void, std::string> FillTheExperience(Frame& frame, BarView& bar)
         bar.experienceFraction = F32(fraction);
         bar.experiencePhase = Truncate(fill);
     }
-    if (MouseIn(frame, 219, 439, 421, 445))
+    if (InBarZone(frame.states.bar, BarZone::Experience))
         return HelpWithValues(frame, bar.experienceHelp, ExperienceHelpText, record.experience, record.nextExperience,
                               "0x5ac007");
     return {};
@@ -1007,7 +1001,7 @@ Core::Expected<void, std::string> FillTheAg(Frame& frame, BarView& bar)
     bar.ag = current;
     bar.agMaximum = maximum;
     bar.agHeight = static_cast<std::int32_t>(current) * 36 / static_cast<std::int32_t>(maximum);
-    if (MouseIn(frame, 551, 437, 566, 473))
+    if (InBarZone(frame.states.bar, BarZone::Ag))
         return HelpWithValues(frame, bar.agHelp, AgHelpText, current, maximum, "0x5a8e7e");
     return {};
 }
@@ -1418,12 +1412,12 @@ Core::Expected<void, std::string> FillTheOrbs(Frame& frame, BarView& bar)
         frame.context.RequestSound(Audio::SoundId{0x22});
     // 0x5a97fb: the green orb with poison (+0x78 & 1).
     bar.poisoned = (frame.hero.flags78 & 1u) == 1u;
-    if (MouseIn(frame, 97, 432, 150, 480))
+    if (InBarZone(frame.states.bar, BarZone::Life))
     {
         if (auto help = HelpWithValues(frame, bar.life.help, LifeHelpText, life, maxLife, "0x5a9881"); !help.HasValue())
             return help;
     }
-    if (MouseIn(frame, 489, 432, 542, 480))
+    if (InBarZone(frame.states.bar, BarZone::Mana))
         return HelpWithValues(frame, bar.mana.help, ManaHelpText, mana, maxMana, "0x5a9934");
     return {};
 }
@@ -1433,19 +1427,19 @@ Core::Expected<void, std::string> FillTheBarButtons(Frame& frame, BarView& bar)
 {
     struct Button
     {
-        int left = 0;
+        std::string_view zone;
         std::size_t help = 0;
         Ui::PanelId panel = 0;
         BarHelp& shownHelp;
         bool& open;
     };
     const std::array<Button, 3> buttons{
-        {{348, PartyHelpText, Ui::PartyPanel, bar.partyHelp, bar.partyOpen},
-         {379, CharacterHelpText, Ui::CharacterPanel, bar.characterHelp, bar.characterOpen},
-         {410, InventoryHelpText, Ui::InventoryPanel, bar.inventoryHelp, bar.inventoryOpen}}};
+        {{BarZone::Party, PartyHelpText, Ui::PartyPanel, bar.partyHelp, bar.partyOpen},
+         {BarZone::Character, CharacterHelpText, Ui::CharacterPanel, bar.characterHelp, bar.characterOpen},
+         {BarZone::Inventory, InventoryHelpText, Ui::InventoryPanel, bar.inventoryHelp, bar.inventoryOpen}}};
     for (const Button& button : buttons)
     {
-        if (MouseIn(frame, button.left, 452, button.left + 24, 476))
+        if (InBarZone(frame.states.bar, button.zone))
         {
             if (auto help = HelpWithText(frame, button.shownHelp, button.help, "0x5a99a0"); !help.HasValue())
                 return help;
@@ -1465,13 +1459,13 @@ Core::Expected<void, std::string> FillTheBarUnderTheIcons(Frame& frame, BarView&
 // 0x5a9de6: 0x40a5b0, the commands button; and the guild's.
 Core::Expected<void, std::string> FillTheCommandsAndGuildButtons(Frame& frame, BarView& bar)
 {
-    if (MouseIn(frame, 6, 435, 59, 454))
+    if (InBarZone(frame.states.bar, BarZone::CommandsHelp))
     {
         if (auto help = HelpWithText(frame, bar.commandsHelp, CommandsHelpText, "0x40a5f6"); !help.HasValue())
             return help;
     }
     bar.commandsOpen = frame.context.world.Panels().delegated.commands != 0;
-    if (MouseIn(frame, 582, 459, 634, 477))
+    if (InBarZone(frame.states.bar, BarZone::Guild))
     {
         if (auto help = HelpWithText(frame, bar.guildHelp, GuildHelpText, "0x5a9cb2"); !help.HasValue())
             return help;

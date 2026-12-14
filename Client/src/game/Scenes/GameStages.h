@@ -3,6 +3,7 @@
 #include "Camera/GameCamera.h"
 #include "Core/Expected.h"
 #include "Core/IClock.h"
+#include "Hud/BarView.h"
 #include "Maps/MapId.h"
 #include "Npc/NpcWindows.h"
 #include "Pathfinding/PathCell.h"
@@ -198,5 +199,7 @@ Camera::GameCamera& CameraState(GameFrame& frame);
 // attributes.
 [[nodiscard]] std::function<double(float, float)> TerrainHeightOf(GameFrame& frame);
 Camera::GameCameraInput& CameraInputState(GameFrame& frame);
+// The bar's documents for the HUD's step and draw (Hud::ModuleStates::bar); none without them.
+[[nodiscard]] const Hud::BarPorts* BarPortsOf(const GameFrame& frame);
 
 } // namespace Client::Scenes

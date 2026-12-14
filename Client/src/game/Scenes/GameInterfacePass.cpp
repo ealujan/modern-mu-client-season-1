@@ -522,7 +522,8 @@ StageResult DrawThe2D(GameFrame& frame)
         hud.send = WorldSendOf(frame.session);
     // 0x637646: 0x6219b0 starts the 2D (gluOrtho2D and identity MODELVIEW, with push): SceneCanvas's batch. 0x6376e6:
     // 0x621a90 and 0x620fc0 close it: whoever presents the frame draws the batch.
-    const Hud::ModuleStates states = Session::HudModuleStatesOf(*frame.context.world);
+    Hud::ModuleStates states = Session::HudModuleStatesOf(*frame.context.world);
+    states.bar = BarPortsOf(frame);
     GameInterface ui{.frame = frame, .hud = hud, .states = states, .itemContext = itemContext, .projection = projected};
     return Then(RunTheStages(GameInterfaceStages(), ui));
 }

@@ -81,7 +81,7 @@ protected:
         ASSERT_FALSE(HasFatalFailure());
         auto scene = NewScene(Xga);
         Tests::TheBusyState(*scene);
-        const Hud::BarPorts ports = Tests::RecordingPorts(m_layers);
+        const Hud::BarPorts ports = Tests::RecordingPorts(m_layers, scene->mouse);
         const auto drawn = Hud(*scene, &ports);
         ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
         ASSERT_EQ(m_layers.size(), 4u);

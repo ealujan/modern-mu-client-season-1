@@ -20,11 +20,13 @@
 #include "Ui/GameHudContext.h"
 #include "Ui/GameUiContext.h"
 #include "Hud/GameUi.h"
+#include "Hud/ModuleStates.h"
 #include "Kernel/PartyMembers.h"
 #include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
 #include "Ui/GameUiState.h"
 #include "Ui/PanelRegistry.h"
+#include "support/OriginalBarZones.h"
 #include "support/RecordingTextDrawer.h"
 #include "support/RegisteredPanel.h"
 #include "support/SceneDataFiles.h"
@@ -206,6 +208,7 @@ protected:
     {
         // Each piece reads the mouse from the input on its canvas (ADR 0032).
         Client::Tests::MoveMouse(m_input, x, y);
+        m_barMouse = {x, y};
         return GameUiContext{
             .world = *m_world, .random = m_random, .input = m_input, .mouseX = x, .mouseY = y, .requests = requests};
     }
@@ -224,7 +227,9 @@ protected:
         if (requests != nullptr)
             send = [requests](Client::Protocol::Outgoing packet) { requests->SendGamePacket(std::move(packet)); };
         const Client::Tests::RegisteredPanel<Client::Party::PartyPanels> party(*m_world, std::move(send));
-        return Client::Hud::StepTheGameUi(UiContext(x, y, requests), Client::Session::HudModuleStatesOf(*m_world));
+        Client::Hud::ModuleStates states = Client::Session::HudModuleStatesOf(*m_world);
+        states.bar = m_bar.Ports();
+        return Client::Hud::StepTheGameUi(UiContext(x, y, requests), states);
     }
 
     Client::Core::Expected<void, std::string> Draw(std::int32_t x, std::int32_t y)
@@ -317,6 +322,9 @@ protected:
     Client::Tables::TextTable m_texts = Client::Tests::MakeTextTable(PartyTexts());
     const Client::Tables::TextTable* m_drawnTexts = &m_texts;
     bool m_leftDown = false;
+    // The game's mouse on the Hud canvas at the last UiContext, where the bar's documents find it.
+    Client::Ui::Point m_barMouse{};
+    Client::Tests::OriginalBarPorts m_bar{m_barMouse};
 };
 
 // 0x5a4c6e..0x5a4ea6: the P opens the party, which closes the rest, sets the count to 0 and asks for the list

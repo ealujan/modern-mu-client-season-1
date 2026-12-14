@@ -116,4 +116,33 @@ struct BarPorts
     // The layer's part of the view, at its point of the frame.
     std::function<void(BarLayer layer, const BarView& view)> show;
 };
+
+// The zones the HUD asks about, as the documents name them (mu-zone, contracts.md).
+namespace BarZone
+{
+inline constexpr std::string_view Commands = "commands";
+inline constexpr std::string_view CommandsHelp = "commandsHelp";
+inline constexpr std::string_view Guild = "guild";
+inline constexpr std::string_view Friends = "friends";
+inline constexpr std::string_view Party = "party";
+inline constexpr std::string_view Character = "character";
+inline constexpr std::string_view Inventory = "inventory";
+inline constexpr std::string_view Life = "life";
+inline constexpr std::string_view Mana = "mana";
+inline constexpr std::string_view Experience = "experience";
+inline constexpr std::string_view Ag = "ag";
+inline constexpr std::string_view Skill = "skill";
+// Its index is the skill's slot.
+inline constexpr std::string_view SkillList = "skillList";
+// Its index is the order's column.
+inline constexpr std::string_view RavenOrder = "ravenOrder";
+inline constexpr std::string_view QuickSlot = "quickSlot";
+} // namespace BarZone
+
+// Whether the mouse is in that zone of the documents behind `ports` (that item of it, when `index` is 0 or more), as
+// their last draw laid it out: the steps run before the draw. Without documents, in none.
+[[nodiscard]] inline bool InBarZone(const BarPorts* ports, std::string_view zone, int index = -1)
+{
+    return ports != nullptr && ports->inZone && ports->inZone(zone, index);
+}
 } // namespace Client::Hud
