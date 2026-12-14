@@ -139,7 +139,7 @@ void GuiScene::EnterTheGame()
     context.gui = m_gui.get();
     m_ownedScene = std::make_unique<Scenes::GameScene>(context, &m_online->session, m_models.get(),
                                                        &m_data->items->table, &m_models->TextureSlots(),
-                                                       &*m_data->gates, &*m_data->skills, &*m_data->text);
+                                                       &*m_data->gates, &*m_data->skills, &*m_data->text, ChatTables());
     m_scene = m_ownedScene.get();
     const auto entered = m_scene->Enter();
     ASSERT_TRUE(entered.HasValue()) << entered.Error();
@@ -351,7 +351,12 @@ void WriteLines(const std::filesystem::path& path, const std::vector<std::string
 std::vector<std::string> ReplayAgainst(GuiScene& scene, const std::filesystem::path& path,
                                        std::span<const ScenePress> script, const Probe& probe, std::string_view header)
 {
-    const std::vector<std::string> played = scene.PlayTheScript(script, probe);
+    return CompareAgainst(scene.PlayTheScript(script, probe), path, header);
+}
+
+std::vector<std::string> CompareAgainst(const std::vector<std::string>& played, const std::filesystem::path& path,
+                                        std::string_view header)
+{
     if (RecordingGuiData())
     {
         WriteLines(path, played, header);

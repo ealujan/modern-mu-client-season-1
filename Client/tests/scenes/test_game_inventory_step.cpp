@@ -572,6 +572,69 @@ TEST_F(InventoryMovesStepTest, AClickOutsideTheGridsDropsTheCursorItem)
     EXPECT_EQ(world.Cursor().count, 0);
     EXPECT_EQ(world.Inventory().cells[PotionCell].id, 0x1c0d);
 }
+
+// The steps add the places to the corner the frame holds, which another window may have written (the event chips, the
+// window 0x2000): the same hover at the other corner, with the same places.
+TEST_F(InventoryMovesStepTest, AnotherWindowsCornerMovesTheInventorysPlaces)
+{
+    constexpr std::int32_t OtherX = 0x104;
+    world.Hud().inventoryX = OtherX;
+    // Two steps: with the mouse left of the screen's middle (x 300) the first one does not hover yet, the second does
+    // (not looked into: the 490 of the other tests hovers at the first).
+    ASSERT_TRUE(Step(OtherX + 15 + 20 + 5, PotionY, &services).HasValue());
+    ASSERT_TRUE(Step(OtherX + 15 + 20 + 5, PotionY, &services).HasValue());
+    EXPECT_EQ(world.GameUi().hoveredItem.index, PotionCell);
+    EXPECT_EQ(world.GameUi().skillTooltipX, OtherX + 15 + 10 + 20);
+    EXPECT_EQ(world.GameUi().mouseOnUi, 1);
+}
+
+// The grid, the equipment slots, the foot buttons, the window and the split between the equipment and the grid come
+// from the layout the frame holds, not from constants.
+TEST_F(InventoryMovesStepTest, AMovedLayoutMovesTheClicksAndTheItems)
+{
+    world.Hud().inventoryLayout.grid.top = 210;
+    // Where the potion was (y 245) is now the row 1; the potion is 10 units lower.
+    ASSERT_TRUE(Step(PotionX, PotionY, &services).HasValue());
+    EXPECT_NE(world.GameUi().hoveredItem.index, PotionCell);
+    ASSERT_TRUE(Step(PotionX, PotionY + 10, &services).HasValue());
+    EXPECT_EQ(world.GameUi().hoveredItem.index, PotionCell);
+    EXPECT_EQ(world.GameUi().skillTooltipY, 210 + 40);
+    // A click on the new place picks the potion up.
+    Click();
+    ASSERT_TRUE(Step(PotionX, PotionY + 10, &services).HasValue());
+    EXPECT_EQ(world.Cursor().item.id, Potion);
+}
+
+TEST_F(InventoryMovesStepTest, AMovedEquipmentSlotIsHoveredWhereTheLayoutPutsIt)
+{
+    world.OwnCharacter().equipment[0].id = Sword;
+    world.Hud().inventoryLayout.equipment[0].left = 25;
+    ASSERT_TRUE(Step(WindowX + 15, 89).HasValue());
+    EXPECT_EQ(world.GameUi().field78abaac, 0);
+    ASSERT_TRUE(Step(WindowX + 25, 89).HasValue());
+    EXPECT_EQ(world.GameUi().field78abaac, 1);
+    EXPECT_EQ(world.GameUi().skillTooltipX, WindowX + 25 + 20);
+}
+
+TEST_F(InventoryMovesStepTest, AMovedCloseButtonClosesWhereTheLayoutPutsIt)
+{
+    world.Hud().inventoryLayout.close.left = 100;
+    Click();
+    ASSERT_TRUE(Step(WindowX + 0x14 + 5, 0x18b + 5, &services).HasValue());
+    EXPECT_EQ(world.Panels().inventory, 1);
+    Click();
+    ASSERT_TRUE(Step(WindowX + 100 + 5, 0x18b + 5, &services).HasValue());
+    EXPECT_EQ(world.Panels().inventory, 0);
+}
+
+TEST_F(InventoryMovesStepTest, TheWindowTakesTheMouseWithinTheLayoutsSize)
+{
+    world.Hud().inventoryLayout.width = 100;
+    ASSERT_TRUE(Step(WindowX + 150, 50, &services).HasValue());
+    EXPECT_EQ(world.GameUi().mouseOnUi, 0);
+    ASSERT_TRUE(Step(WindowX + 50, 50, &services).HasValue());
+    EXPECT_EQ(world.GameUi().mouseOnUi, 1);
+}
 } // namespace
 
 // 0x5c4472..0x5c4a89, with repair mode: the click on a repairable item sends the C1 05 34 with its corner's slot (row ·

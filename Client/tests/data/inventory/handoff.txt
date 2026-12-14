@@ -1,0 +1,217 @@
+# inventory Task 3, Step 1: the batch's state after each layer of quads.txt, as the ported drawing left it.
+layer 1024x768 empty window
+leaves 1 1 1 1 alpha 1 1
+layer 1024x768 empty numbers
+leaves 1 1 1 1 alpha 1 1
+layer 1920x1080 empty window
+leaves 1 1 1 1 alpha 1 1
+layer 1920x1080 empty numbers
+leaves 1 1 1 1 alpha 1 1
+layer 1024x768 busy window
+leaves 1 1 1 1 alpha 1 1
+layer 1024x768 busy numbers
+leaves 1 0.9 0.7 1 alpha 1 1
+layer 1920x1080 busy window
+leaves 1 1 1 1 alpha 1 1
+layer 1920x1080 busy numbers
+leaves 1 0.9 0.7 1 alpha 1 1
+layer 1024x768 beside window
+leaves 1 1 1 1 alpha 1 1
+layer 1024x768 beside numbers
+leaves 1 0.9 0.7 1 alpha 1 1
+layer 1920x1080 beside window
+leaves 1 1 1 1 alpha 1 1
+layer 1920x1080 beside numbers
+leaves 1 0.9 0.7 1 alpha 1 1
+layer 1024x768 magic-gladiator window
+leaves 1 1 1 1 alpha 1 1
+layer 1024x768 magic-gladiator numbers
+leaves 1 0.9 0.7 1 alpha 1 1
+layer 1920x1080 magic-gladiator window
+leaves 1 1 1 1 alpha 1 1
+layer 1920x1080 magic-gladiator numbers
+leaves 1 0.9 0.7 1 alpha 1 1
+layer 1024x768 warning-0 window
+leaves 1 1 1 1 alpha 1 1
+layer 1024x768 warning-0 numbers
+leaves 1 0.9 0.7 1 alpha 1 1
+layer 1920x1080 warning-0 window
+leaves 1 1 1 1 alpha 1 1
+layer 1920x1080 warning-0 numbers
+leaves 1 0.9 0.7 1 alpha 1 1
+layer 1024x768 warning-1 window
+leaves 1 1 1 1 alpha 1 1
+layer 1024x768 warning-1 numbers
+leaves 1 0.9 0.7 1 alpha 1 1
+layer 1920x1080 warning-1 window
+leaves 1 1 1 1 alpha 1 1
+layer 1920x1080 warning-1 numbers
+leaves 1 0.9 0.7 1 alpha 1 1
+layer 1024x768 warning-2 window
+leaves 1 1 1 1 alpha 1 1
+layer 1024x768 warning-2 numbers
+leaves 1 0.9 0.7 1 alpha 1 1
+layer 1920x1080 warning-2 window
+leaves 1 1 1 1 alpha 1 1
+layer 1920x1080 warning-2 numbers
+leaves 1 0.9 0.7 1 alpha 1 1
+layer 1024x768 warning-3 window
+leaves 1 1 1 1 alpha 1 1
+layer 1024x768 warning-3 numbers
+leaves 1 0.9 0.7 1 alpha 1 1
+layer 1920x1080 warning-3 window
+leaves 1 1 1 1 alpha 1 1
+layer 1920x1080 warning-3 numbers
+leaves 1 0.9 0.7 1 alpha 1 1
+layer 1024x768 warning-4 window
+leaves 1 1 1 1 alpha 1 1
+layer 1024x768 warning-4 numbers
+leaves 1 0.9 0.7 1 alpha 1 1
+layer 1920x1080 warning-4 window
+leaves 1 1 1 1 alpha 1 1
+layer 1920x1080 warning-4 numbers
+leaves 1 0.9 0.7 1 alpha 1 1
+layer 1024x768 warning-5 window
+leaves 1 1 1 1 alpha 1 1
+layer 1024x768 warning-5 numbers
+leaves 1 0.9 0.7 1 alpha 1 1
+layer 1920x1080 warning-5 window
+leaves 1 1 1 1 alpha 1 1
+layer 1920x1080 warning-5 numbers
+leaves 1 0.9 0.7 1 alpha 1 1
+layer 1024x768 warning-6 window
+leaves 1 1 1 1 alpha 1 1
+layer 1024x768 warning-6 numbers
+leaves 1 0.9 0.7 1 alpha 1 1
+layer 1920x1080 warning-6 window
+leaves 1 1 1 1 alpha 1 1
+layer 1920x1080 warning-6 numbers
+leaves 1 0.9 0.7 1 alpha 1 1
+layer 1024x768 warning-7 window
+leaves 1 1 1 1 alpha 1 1
+layer 1024x768 warning-7 numbers
+leaves 1 0.9 0.7 1 alpha 1 1
+layer 1920x1080 warning-7 window
+leaves 1 1 1 1 alpha 1 1
+layer 1920x1080 warning-7 numbers
+leaves 1 0.9 0.7 1 alpha 1 1
+layer 1024x768 warning-8 window
+leaves 1 1 1 1 alpha 1 1
+layer 1024x768 warning-8 numbers
+leaves 1 0.9 0.7 1 alpha 1 1
+layer 1920x1080 warning-8 window
+leaves 1 1 1 1 alpha 1 1
+layer 1920x1080 warning-8 numbers
+leaves 1 0.9 0.7 1 alpha 1 1
+layer 1024x768 warning-99 window
+leaves 1 1 1 1 alpha 1 1
+layer 1024x768 warning-99 numbers
+leaves 1 0.9 0.7 1 alpha 1 1
+layer 1920x1080 warning-99 window
+leaves 1 1 1 1 alpha 1 1
+layer 1920x1080 warning-99 numbers
+leaves 1 0.9 0.7 1 alpha 1 1
+layer 1024x768 unknown-after-3 window
+leaves 1 1 1 1 alpha 1 1
+layer 1024x768 unknown-after-3 numbers
+leaves 1 0.9 0.7 1 alpha 1 1
+layer 1920x1080 unknown-after-3 window
+leaves 1 1 1 1 alpha 1 1
+layer 1920x1080 unknown-after-3 numbers
+leaves 1 0.9 0.7 1 alpha 1 1
+layer 1024x768 unknown-first window
+leaves 1 1 1 1 alpha 1 1
+layer 1024x768 unknown-first numbers
+leaves 1 0.9 0.7 1 alpha 1 1
+layer 1920x1080 unknown-first window
+leaves 1 1 1 1 alpha 1 1
+layer 1920x1080 unknown-first numbers
+leaves 1 0.9 0.7 1 alpha 1 1
+layer 1024x768 close-help window
+leaves 1 1 1 1 alpha 1 1
+layer 1024x768 close-help numbers
+leaves 1 0.9 0.7 1 alpha 1 1
+layer 1920x1080 close-help window
+leaves 1 1 1 1 alpha 1 1
+layer 1920x1080 close-help numbers
+leaves 1 0.9 0.7 1 alpha 1 1
+layer 1024x768 repair-help window
+leaves 1 1 1 1 alpha 1 1
+layer 1024x768 repair-help numbers
+leaves 1 0.9 0.7 1 alpha 1 1
+layer 1920x1080 repair-help window
+leaves 1 1 1 1 alpha 1 1
+layer 1920x1080 repair-help numbers
+leaves 1 0.9 0.7 1 alpha 1 1
+layer 1024x768 shop-help window
+leaves 1 1 1 1 alpha 1 1
+layer 1024x768 shop-help numbers
+leaves 1 0.9 0.7 1 alpha 1 1
+layer 1920x1080 shop-help window
+leaves 1 1 1 1 alpha 1 1
+layer 1920x1080 shop-help numbers
+leaves 1 0.9 0.7 1 alpha 1 1
+layer 1024x768 open-shop-help window
+leaves 1 1 1 1 alpha 1 1
+layer 1024x768 open-shop-help numbers
+leaves 1 0.9 0.7 1 alpha 1 1
+layer 1920x1080 open-shop-help window
+leaves 1 1 1 1 alpha 1 1
+layer 1920x1080 open-shop-help numbers
+leaves 1 0.9 0.7 1 alpha 1 1
+layer 1024x768 repair-on window
+leaves 1 1 1 1 alpha 1 1
+layer 1024x768 repair-on numbers
+leaves 1 0.9 0.7 1 alpha 1 1
+layer 1920x1080 repair-on window
+leaves 1 1 1 1 alpha 1 1
+layer 1920x1080 repair-on numbers
+leaves 1 0.9 0.7 1 alpha 1 1
+layer 1024x768 own-shop-open window
+leaves 1 1 1 1 alpha 1 1
+layer 1024x768 own-shop-open numbers
+leaves 1 0.9 0.7 1 alpha 1 1
+layer 1920x1080 own-shop-open window
+leaves 1 1 1 1 alpha 1 1
+layer 1920x1080 own-shop-open numbers
+leaves 1 0.9 0.7 1 alpha 1 1
+layer 1024x768 trade-open window
+leaves 1 1 1 1 alpha 1 1
+layer 1024x768 trade-open numbers
+leaves 1 0.9 0.7 1 alpha 1 1
+layer 1920x1080 trade-open window
+leaves 1 1 1 1 alpha 1 1
+layer 1920x1080 trade-open numbers
+leaves 1 0.9 0.7 1 alpha 1 1
+layer 1024x768 set-lit window
+leaves 1 1 1 1 alpha 1 1
+layer 1024x768 set-lit numbers
+leaves 1 0.9 0.7 1 alpha 1 1
+layer 1920x1080 set-lit window
+leaves 1 1 1 1 alpha 1 1
+layer 1920x1080 set-lit numbers
+leaves 1 0.9 0.7 1 alpha 1 1
+layer 1024x768 set-help window
+leaves 1 1 1 1 alpha 1 1
+layer 1024x768 set-help numbers
+leaves 1 0.9 0.7 1 alpha 1 1
+layer 1920x1080 set-help window
+leaves 1 1 1 1 alpha 1 1
+layer 1920x1080 set-help numbers
+leaves 1 0.9 0.7 1 alpha 1 1
+layer 1024x768 potions-and-bundles window
+leaves 1 1 1 1 alpha 1 1
+layer 1024x768 potions-and-bundles numbers
+leaves 1 0.9 0.7 1 alpha 1 1
+layer 1920x1080 potions-and-bundles window
+leaves 1 1 1 1 alpha 1 1
+layer 1920x1080 potions-and-bundles numbers
+leaves 1 0.9 0.7 1 alpha 1 1
+layer 1024x768 beside-and-chips window
+leaves 1 1 1 1 alpha 1 1
+layer 1024x768 beside-and-chips numbers
+leaves 1 0.9 0.7 1 alpha 1 1
+layer 1920x1080 beside-and-chips window
+leaves 1 1 1 1 alpha 1 1
+layer 1920x1080 beside-and-chips numbers
+leaves 1 0.9 0.7 1 alpha 1 1

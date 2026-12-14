@@ -8,6 +8,7 @@
 #include "Input/InputEvent.h"
 #include "Input/Key.h"
 #include "Render/CanvasTransform.h"
+#include "Scenes/GameScene.h"
 #include "Session/GamePanelSet.h"
 #include "scenes/test_game_t16_support.h"
 #include "support/FakeClock.h"
@@ -109,6 +110,11 @@ protected:
     void TearDown() override;
     // Where a family sets its world after the first steps.
     virtual void TheWorld() {}
+    // What the scene reads of the load for its set names and set tooltips; none by default.
+    virtual Scenes::GameChatTables ChatTables()
+    {
+        return {};
+    }
 
     // The scene entered with the host, before its first step.
     void EnterTheGame();
@@ -146,4 +152,9 @@ void WriteLines(const std::filesystem::path& path, const std::vector<std::string
 [[nodiscard]] std::vector<std::string> ReplayAgainst(GuiScene& scene, const std::filesystem::path& path,
                                                      std::span<const ScenePress> script, const Probe& probe = {},
                                                      std::string_view header = {});
+
+// The frames `played` against the recording at `path`, as ReplayAgainst compares (and records) them: for a family whose
+// script runs in several stretches, each from a world of its own.
+[[nodiscard]] std::vector<std::string> CompareAgainst(const std::vector<std::string>& played,
+                                                      const std::filesystem::path& path, std::string_view header = {});
 } // namespace Client::Tests
