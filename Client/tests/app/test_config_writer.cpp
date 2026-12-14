@@ -167,7 +167,9 @@ TEST(ConfigWriter, LeavesAUtf16FileAsItWas)
     ASSERT_FALSE(result.HasValue());
     EXPECT_EQ(result.Error(), "el archivo está en UTF-16: guardalo como UTF-8");
     EXPECT_EQ(ReadText(folder.File()), utf16);
-    EXPECT_FALSE(std::filesystem::exists(folder.File().string() + ".tmp"));
+    auto temporary = folder.File();
+    temporary += ".tmp";
+    EXPECT_FALSE(std::filesystem::exists(temporary));
 }
 
 TEST(ConfigWriter, TheResultReadsBackWithTheSameValues)
@@ -195,7 +197,9 @@ TEST(ConfigWriter, AFileThatCannotBeWrittenIsAnErrorAndStaysAsItWas)
     WriteText(folder.File(), original);
     // A folder at the writer's temporary name (file + ".tmp") makes the temporary write fail on every system and
     // user; folder permissions do not stop Windows or root.
-    std::filesystem::create_directory(folder.File().string() + ".tmp");
+    auto temporary = folder.File();
+    temporary += ".tmp";
+    std::filesystem::create_directory(temporary);
     const std::array changes{ConfigChange{"Video", "Width", "1024"}};
 
     const auto result = WriteConfigChanges(folder.File(), changes);
