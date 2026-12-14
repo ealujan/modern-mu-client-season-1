@@ -80,6 +80,11 @@ void MuNumber::OnRender()
         context->Season1().WarnOnce(std::format("{} has no size=\"<w> <h>\", it is not drawn", GetTagName()));
         return;
     }
+    if (GetAttribute<Rml::String>("src", "").empty())
+    {
+        context->Season1().WarnOnce(std::format("{} has no src=\"Data/...\", it is not drawn", GetTagName()));
+        return;
+    }
     const Render::GuiBlend blend = BlendOf(*this, context->Season1());
     if (m_textureDirty)
     {

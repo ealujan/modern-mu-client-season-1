@@ -37,13 +37,27 @@ namespace Client::Gui
 namespace
 {
 constexpr std::string_view GrownSuffix = " grown";
-constexpr std::array<std::pair<std::string_view, Render::GuiBlend>, 5> ModeNames{{
+constexpr std::array<std::pair<std::string_view, Render::GuiBlend>, Render::GuiBlendCount> ModeNames{{
     {"premultiplied", Render::GuiBlend::Premultiplied},
     {"alpha", Render::GuiBlend::Alpha},
     {"alpha-notest", Render::GuiBlend::AlphaNoTest},
     {"opaque", Render::GuiBlend::Opaque},
     {"additive", Render::GuiBlend::Additive},
 }};
+// Each blend has its mode name (the array is as long as the blends are many, so a new blend with no name fails here).
+constexpr bool EveryBlendHasAName()
+{
+    for (std::size_t blend = 0; blend < Render::GuiBlendCount; ++blend)
+    {
+        if (std::ranges::none_of(ModeNames, [blend](const auto& named)
+                                 { return static_cast<std::size_t>(named.second) == blend; }))
+        {
+            return false;
+        }
+    }
+    return true;
+}
+static_assert(EveryBlendHasAName(), "a mode name for each GuiBlend");
 constexpr std::array<std::pair<std::string_view, Render::Canvas>, 10> CanvasNames{{
     {"stretch", Render::Canvas::Stretch},
     {"left", Render::Canvas::Left},
@@ -180,6 +194,11 @@ Rml::Texture ArtOf(const Rml::Element& element, Rml::RenderManager& render, Rend
     const Rml::String source = element.GetAttribute<Rml::String>("src", "");
     if (source.empty())
     {
+        return {};
+    }
+    if (IsStraightSource(source))
+    {
+        WarnAboutAttribute(element, "src", source, "the straight: prefix is not for documents, use mode; not drawn");
         return {};
     }
     const Rml::ElementDocument* document = element.GetOwnerDocument();

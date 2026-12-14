@@ -589,6 +589,35 @@ TEST_F(GuiHostTest, AnUnknownZoneWarns)
     EXPECT_EQ(LinesWith("skins/ajena/zonas.rml", "nada"), 1u);
 }
 
+// zonas-lista.rml names `nada`, which the model lacks, inside a data-for: the template is in the document when it
+// loads, so it is checked then, as a zone named outright is, and the window does not open.
+TEST_F(GuiHostTest, AZoneInADataForIsCheckedAtLoad)
+{
+    std::vector<std::string> lista{"uno", "dos"};
+    m_zonas.Zone("skill");
+    m_zonas.Bind("lista", &lista);
+
+    const auto window = m_host->Open("zonas-lista", m_zonas);
+
+    ASSERT_FALSE(window.HasValue());
+    EXPECT_NE(window.Error().find("mu-zone=\"nada\""), std::string::npos) << window.Error();
+    EXPECT_EQ(window.Error().find("mu-zone=\"skill\""), std::string::npos) << window.Error();
+}
+
+// chicas.rml: `vacia` is 0 dp wide, `porcentaje` and `en-px` are not in dp, `sin-ancho` has no width, `baja` is 0 dp
+// high, `buena` is fine. Each of the first five warns once, however many updates go by.
+TEST_F(GuiHostTest, AZoneThatCountsZeroWarnsOnce)
+{
+    OpenAndDraw("chicas.rml");
+    m_host->Update();
+
+    for (const char* zone : {"vacia", "porcentaje", "en-px", "sin-ancho", "baja"})
+    {
+        EXPECT_EQ(LinesWith(std::format("mu-zone=\"{}\"", zone), "empty"), 1u) << zone;
+    }
+    EXPECT_EQ(LinesWith("mu-zone=\"buena\"", "empty"), 0u);
+}
+
 TEST_F(GuiHostTest, ArtComesFromTheDataFolder)
 {
     OpenAndDraw("art.rml");

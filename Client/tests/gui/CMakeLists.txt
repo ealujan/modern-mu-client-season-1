@@ -1,11 +1,11 @@
 # The tests of gui/: what Engine's Gui module does with RmlUi (ADR 0036). They run without a window.
-mu_add_module_tests(EXCLUDE test_season1_options.cpp test_season1_elements.cpp)
+mu_add_module_tests(EXCLUDE test_season1_options.cpp test_season1_on_gl.cpp)
 # Its WritesThePictures draws the options panel with OpenGL offscreen and writes PNG files, only when MU_GUI_PICTURES
 # names a folder.
 mu_add_test(NAME test_season1_options SOURCES test_season1_options.cpp LINK_LIBS GlTestSupport SDL3::SDL3)
 # Its ATextWithABackgroundDrawsAsTheGame draws with OpenGL and reads the pixels: the label gl runs it in CI's Xvfb step,
 # and without a display it skips, as render_gl/'s do.
-mu_add_test(NAME test_season1_elements SOURCES test_season1_elements.cpp LINK_LIBS GlTestSupport SDL3::SDL3 LABEL gl)
+mu_add_test(NAME test_season1_on_gl SOURCES test_season1_on_gl.cpp LINK_LIBS GlTestSupport SDL3::SDL3 LABEL gl)
 # test_skin_files reads data/skins from the folder and from its own executable, as main carries its skins with
 # MU_SKIN_FOLDER off (cmake/EmbedSkins.cmake).
 mu_embed_skins(test_skin_files "${CMAKE_CURRENT_SOURCE_DIR}/data/skins" rota ajena)

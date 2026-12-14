@@ -6,11 +6,14 @@
 #include <RmlUi/Core/Element.h>
 #include <RmlUi/Core/ID.h>
 #include <RmlUi/Core/Log.h>
+#include <RmlUi/Core/Property.h>
+#include <RmlUi/Core/Unit.h>
 #include <RmlUi/Core/Variant.h>
 
 #include <glm/ext/vector_float2.hpp>
 
 #include <algorithm>
+#include <format>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -51,17 +54,40 @@ void GuiZones::CollectFrom(Rml::Element& element)
     {
         const float left = Reference(element, Rml::PropertyId::Left);
         const float top = Reference(element, Rml::PropertyId::Top);
-        m_boxes.push_back(Box{.name = name->Get<Rml::String>(),
-                              .index = element.GetAttribute<int>(IndexAttribute, NoIndex),
-                              .left = left,
-                              .top = top,
-                              .right = left + Reference(element, Rml::PropertyId::Width, false),
-                              .bottom = top + Reference(element, Rml::PropertyId::Height, false)});
+        const Box& box = m_boxes.emplace_back(Box{.name = name->Get<Rml::String>(),
+                                                  .index = element.GetAttribute<int>(IndexAttribute, NoIndex),
+                                                  .left = left,
+                                                  .top = top,
+                                                  .right = left + Reference(element, Rml::PropertyId::Width, false),
+                                                  .bottom = top + Reference(element, Rml::PropertyId::Height, false)});
+        WarnIfEmpty(element, box);
     }
     for (int child = 0; child < element.GetNumChildren(); ++child)
     {
         CollectFrom(*element.GetChild(child));
     }
+}
+
+void GuiZones::WarnIfEmpty(Rml::Element& element, const Box& box)
+{
+    const auto inDp = [&element](Rml::PropertyId id)
+    {
+        const Rml::Property* property = element.GetProperty(id);
+        return property != nullptr && property->unit == Rml::Unit::DP;
+    };
+    const bool sizeInDp = inDp(Rml::PropertyId::Width) && inDp(Rml::PropertyId::Height);
+    if (sizeInDp && box.right > box.left && box.bottom > box.top)
+    {
+        return;
+    }
+    const std::string key = std::format("{}/{}", box.name, box.index);
+    if (!m_warned.insert(key).second)
+    {
+        return;
+    }
+    Rml::Log::Message(Rml::Log::LT_WARNING,
+                      "mu-zone=\"%s\": its width and height must be more than 0, in dp; the zone is empty.",
+                      box.name.c_str());
 }
 
 void WarnAboutUnknownZones(Rml::Element& document, const std::vector<std::string>& zones, std::string_view model)
