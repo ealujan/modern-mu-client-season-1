@@ -5,6 +5,7 @@
 #include "Gui/GuiHost.h"
 #include "Gui/GuiTextures.h"
 #include "Render/GuiDrawList.h"
+#include "Render/SpriteVertex.h"
 #include "Render/TextureSlot.h"
 
 #include <RmlUi/Config/Config.h>
@@ -13,8 +14,10 @@
 #include <RmlUi/Core/Vertex.h>
 
 #include <glm/ext/vector_float2.hpp>
+#include <glm/ext/vector_float4.hpp>
 #include <glm/ext/vector_int2.hpp>
 
+#include <cstddef>
 #include <cstdint>
 #include <optional>
 #include <span>
@@ -26,17 +29,20 @@ namespace Client::Gui
 {
 namespace
 {
-constexpr std::uint32_t GreenShift = 8;
-constexpr std::uint32_t BlueShift = 16;
-constexpr std::uint32_t AlphaShift = 24;
+constexpr float MaxByte = 255.0f;
 
-Render::GuiVertex ToGuiVertex(const Rml::Vertex& vertex)
+// The vertex's colour bytes over 255, as the fixed function and OpenGL's normalized attributes read them.
+glm::vec4 ColorOfBytes(const Rml::ColourbPremultiplied& colour)
 {
-    const Rml::ColourbPremultiplied& colour = vertex.colour;
+    return {static_cast<float>(colour.red) / MaxByte, static_cast<float>(colour.green) / MaxByte,
+            static_cast<float>(colour.blue) / MaxByte, static_cast<float>(colour.alpha) / MaxByte};
+}
+
+Render::GuiVertex ToGuiVertex(const Rml::Vertex& vertex, const Render::Color* color)
+{
     return Render::GuiVertex{.position = {vertex.position.x, vertex.position.y},
-                             .premultipliedRgba =
-                                 std::uint32_t{colour.red} | std::uint32_t{colour.green} << GreenShift |
-                                 std::uint32_t{colour.blue} << BlueShift | std::uint32_t{colour.alpha} << AlphaShift,
+                             .color = color != nullptr ? glm::vec4{color->red, color->green, color->blue, color->alpha}
+                                                       : ColorOfBytes(vertex.colour),
                              .uv = {vertex.tex_coord.x, vertex.tex_coord.y}};
 }
 
@@ -76,6 +82,16 @@ void GuiRenderInterface::SetBlend(Render::GuiBlend blend)
     m_blend = blend;
 }
 
+void GuiRenderInterface::ColorsOfNextGeometry(std::span<const Render::Color> colors)
+{
+    m_colors = colors;
+}
+
+void GuiRenderInterface::ColorsDone()
+{
+    m_colors = {};
+}
+
 std::vector<std::string> GuiRenderInterface::TakeSources(WindowId window)
 {
     std::vector<std::string> sources;
@@ -109,7 +125,12 @@ Rml::CompiledGeometryHandle GuiRenderInterface::CompileGeometry(Rml::Span<const 
                                                                 Rml::Span<const int> indices)
 {
     const Rml::CompiledGeometryHandle handle = m_nextGeometry++;
-    m_geometry.emplace(handle, Geometry{.vertices = vertices, .indices = indices});
+    Geometry geometry{.vertices = vertices, .indices = indices, .colors = {}};
+    if (m_colors.size() == vertices.size())
+    {
+        geometry.colors.assign(m_colors.begin(), m_colors.end());
+    }
+    m_geometry.emplace(handle, std::move(geometry));
     return handle;
 }
 
@@ -199,9 +220,10 @@ void GuiRenderInterface::MoveTo(Render::GuiDrawList& list, Geometry& geometry)
     }
     std::vector<Render::GuiVertex> vertices;
     vertices.reserve(geometry.vertices.size());
-    for (const Rml::Vertex& vertex : geometry.vertices)
+    for (std::size_t index = 0; index < geometry.vertices.size(); ++index)
     {
-        vertices.push_back(ToGuiVertex(vertex));
+        const bool own = index < geometry.colors.size();
+        vertices.push_back(ToGuiVertex(geometry.vertices[index], own ? &geometry.colors[index] : nullptr));
     }
     std::vector<std::uint32_t> indices;
     indices.reserve(geometry.indices.size());
