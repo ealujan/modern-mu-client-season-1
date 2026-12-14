@@ -23,6 +23,7 @@
 #include <gtest/gtest.h>
 
 #include <algorithm>
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
@@ -459,5 +460,78 @@ TEST_F(GuiDevToolsTest, AReopenedWindowKeepsTheDebuggerItShows)
     EXPECT_GT(shown, m_list.Commands().size());
 }
 
+// The test skins' capa windows (data/skins), a set of three that passes every press. rota's capa-1 is a syntax error,
+// so its set is season1's; parcial's capa-2 is at (30, 40) dp and season1's at (30, 10).
+class GuiDevToolsSetTest : public GuiDevToolsTest
+{
+protected:
+    static constexpr std::array<std::string_view, 3> Capas{"capa-1", "capa-2", "capa-3"};
+    static constexpr glm::vec2 Season1sCapa2{35.0f, 15.0f};
+    static constexpr glm::vec2 SkinsCapa2{35.0f, 45.0f};
+
+    void SetUp() override
+    {
+        GuiDevToolsTest::SetUp();
+        m_capas.Zone("capa");
+        std::filesystem::copy(std::filesystem::path(MU_CLIENT_GUI_DATA_DIR) / "skins", m_skinsRoot.Path() / "skins",
+                              std::filesystem::copy_options::recursive | std::filesystem::copy_options::skip_existing);
+    }
+
+    std::vector<WindowId> OpenCapas()
+    {
+        auto set = m_host->OpenSet(Capas, m_capas, GuiInput::Passes);
+        EXPECT_TRUE(set.HasValue()) << (set.HasValue() ? "" : set.Error());
+        return set.HasValue() ? set.Value() : std::vector<WindowId>{};
+    }
+
+    // Whether the mouse at `pixel` is in the zone of the window.
+    bool InCapa(WindowId window, glm::vec2 pixel)
+    {
+        m_host->Update();
+        m_host->Render(window, Render::ScreenLayout::For(Render::ReferenceScreen).Transform(Render::Canvas::Center),
+                       m_list);
+        static_cast<void>(m_host->MouseMove(pixel));
+        return m_host->InZone(window, "capa");
+    }
+
+    GuiModel m_capas{"capas"};
+};
+
+TEST_F(GuiDevToolsSetTest, MendingAMemberBringsTheSetBack)
+{
+    ASSERT_NO_FATAL_FAILURE(Start("rota"));
+    const std::vector<WindowId> set = OpenCapas();
+    ASSERT_EQ(set.size(), 3u);
+    ASSERT_TRUE(InCapa(set[1], Season1sCapa2));
+    m_tools->Poll();
+
+    Save("skins/rota/capa-1.rml",
+         std::string_view(R"(<rml><head><link type="text/rcss" href="capas.rcss"/></head>)"
+                          R"(<body data-model="capas"><div mu-zone="capa"></div></body></rml>)"));
+    PollASecondLater();
+
+    EXPECT_TRUE(InCapa(set[1], SkinsCapa2));
+    EXPECT_FALSE(InCapa(set[1], Season1sCapa2));
+}
+
+TEST_F(GuiDevToolsSetTest, AStyleThatLetsTheMouseInTakesTheSetToSeason1)
+{
+    const std::filesystem::path skins = m_skinsRoot.Path() / "skins";
+    std::filesystem::copy(skins / "parcial", skins / "mia", std::filesystem::copy_options::recursive);
+    ASSERT_NO_FATAL_FAILURE(Start("mia"));
+    const std::vector<WindowId> set = OpenCapas();
+    ASSERT_EQ(set.size(), 3u);
+    ASSERT_TRUE(InCapa(set[1], SkinsCapa2));
+    m_tools->Poll();
+
+    Save("skins/mia/capas.rcss", "body { width: 200dp; height: 100dp; pointer-events: none; }\n"
+                                 "div { display: block; position: absolute; width: 10dp; height: 10dp; }\n"
+                                 "div { pointer-events: auto; }\n");
+    PollASecondLater();
+
+    EXPECT_TRUE(InCapa(set[1], Season1sCapa2));
+    EXPECT_FALSE(InCapa(set[1], SkinsCapa2));
+    EXPECT_EQ(LinesWith("skins/mia/capas.rcss", "pointer-events"), 1u);
+}
 } // namespace
 } // namespace Client::Gui

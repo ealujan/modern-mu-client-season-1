@@ -1,6 +1,12 @@
 #include "Gui/BarWindows.h"
 
 #include "Core/ILogSink.h"
+#include "Core/Log.h"
+#include "Gui/GuiHost.h"
+#include "Gui/SkinFiles.h"
+#include "support/FakeClock.h"
+#include "support/FakeTextureStore.h"
+#include "support/GoldenDir.h"
 #include "Core/PixelSize.h"
 #include "Hud/BarView.h"
 #include "Render/CanvasTransform.h"
@@ -178,6 +184,55 @@ TEST(PortedLayersDataTest, ACrlfCopyReadsTheSameLayers)
         EXPECT_EQ(read->second.vertices, layer.vertices) << key;
         EXPECT_EQ(read->second.leaves, layer.leaves) << key;
     }
+}
+
+// The bar is one set: a skin that brings one of its documents brings the bar, and the ones it lacks draw nothing and
+// name no zone (it is not season1's mixed with it).
+TEST(SkinBarSetTest, ASkinsBarIsOneSet)
+{
+    const Tests::TemporaryFolder folder("bar-set");
+    const std::filesystem::path interface = Tests::RepoDataDir().parent_path() / "Interface";
+    std::filesystem::create_directories(folder.Path() / "skins");
+    std::filesystem::copy(interface / "skins" / "season1", folder.Path() / "skins" / "season1",
+                          std::filesystem::copy_options::recursive);
+    std::filesystem::create_directories(folder.Path() / "skins" / "parcial");
+    std::ofstream(folder.Path() / "skins" / "parcial" / "barra-frente.rml")
+        << R"(<rml><body data-model="bar" style="pointer-events: none;">)"
+           R"(<div style="position: absolute; left: 0dp; top: 0dp; width: 10dp; height: 10dp;" mu-zone="skill"></div>)"
+           R"(</body></rml>)";
+    Tests::RecordingSink sink;
+    Core::Log log{sink, Core::LogLevel::Debug};
+    Tests::FakeClock clock;
+    Tests::FakeTextureStore store;
+    const Gui::FolderSkinFiles skins{folder.Path()};
+    Render::GuiDrawList list;
+    auto host = Gui::GuiHost::Create(Gui::GuiServices{.textures = store,
+                                                      .clock = clock,
+                                                      .log = log,
+                                                      .dataRoot = Tests::RepoDataDir(),
+                                                      .skins = skins,
+                                                      .skin = "parcial"},
+                                     Xga);
+    ASSERT_TRUE(host.HasValue()) << host.Error();
+    const Render::CanvasTransform hud = Tests::HudOf(Xga);
+
+    auto bar = BarWindows::Open(*host.Value());
+    ASSERT_TRUE(bar.HasValue()) << bar.Error();
+    bar.Value()->Show(BarLayer::Frente, Hud::BarView{}, hud);
+    static_cast<void>(host.Value()->MouseMove({hud.X(5.0f), hud.Y(5.0f)}));
+    bar.Value()->Draw(BarLayer::Fondo, hud, list);
+    EXPECT_TRUE(bar.Value()->InZone("skill"));
+
+    // Season1's life place: the zone is not parcial's, and the mouse is in the middle of where it would be.
+    const std::vector<Tests::OriginalBarZone> original = Tests::OriginalBarZones(Hud::BarView{});
+    const auto life = std::ranges::find(original, "life", &Tests::OriginalBarZone::name);
+    ASSERT_NE(life, original.end());
+    static_cast<void>(host.Value()->MouseMove({hud.X(static_cast<float>(life->left + life->right) / 2.0f),
+                                               hud.Y(static_cast<float>(life->top + life->bottom) / 2.0f)}));
+    EXPECT_FALSE(bar.Value()->InZone("life"));
+    EXPECT_TRUE(list.Commands().empty());
+    EXPECT_EQ(std::ranges::count(sink.levels, Core::LogLevel::Warning), 0);
+    bar.Value().reset();
 }
 } // namespace
 } // namespace Client::GameGui
