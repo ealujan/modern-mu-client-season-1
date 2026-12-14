@@ -134,8 +134,8 @@ for Task 4 and for the controller.
 
 - [ ] **Step 1: Choose the look** with the `frontend-design` skill: a dark panel across the band, MU's gold as the
   accent, LatoLatin for every text, round icons for the buttons. Every place comes from Task 4's table.
-- [ ] **Step 2: Draw it as HTML at the screen's pixels.** One reference unit is 2.25 px at 1920 × 1080 and 100 %
-  (1.6 px at 1024 × 768). The letters come from `@font-face` over the LatoLatin files Task 4 ships. The icons are SVG
+- [ ] **Step 2: Draw it as HTML at the screen's pixels.** One reference unit is 2 px at 1920 × 1080 and 100 %
+  (the Hud canvas ceiling; 1.5 at 75 %, 2.25 at 150 %) and 1.6 px at 1024 × 768. The letters come from `@font-face` over the LatoLatin files Task 4 ships. The icons are SVG
   drawn for this skin, which Task 4 exports to its PNGs. The backdrop is a game capture of step 4's Task 8 with the
   season1 band covered (a new capture with the copy's scripts if Task 8 has not run).
 - [ ] **Step 3: Render the five pictures with Playwright** (node from `/opt/node-tools`, Chrome), on a page of (17, 18,
