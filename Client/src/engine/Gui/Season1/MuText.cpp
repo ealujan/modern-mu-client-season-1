@@ -1,10 +1,9 @@
 #include "Gui/Season1/MuText.h"
 
-#include "Core/Log.h"
 #include "Core/PixelSize.h"
-#include "Core/Windows1252BestFit.h"
 #include "Gui/GuiContext.h"
 #include "Gui/Season1/BatchGeometry.h"
+#include "Gui/Season1/ElementTextDrawer.h"
 #include "Gui/Season1/Season1Attributes.h"
 #include "Gui/Season1/Season1Services.h"
 #include "Gui/Season1/SizedLetters.h"
@@ -25,7 +24,6 @@
 #include <RmlUi/Config/Config.h>
 #include <RmlUi/Core/Element.h>
 #include <RmlUi/Core/ID.h>
-#include <RmlUi/Core/Log.h>
 #include <RmlUi/Core/Property.h>
 #include <RmlUi/Core/PropertyDefinition.h>
 #include <RmlUi/Core/PropertyIdSet.h>
@@ -84,28 +82,6 @@ std::optional<Render::PackedColor> PackedOf(std::string_view hex)
         return std::nullopt;
     }
     return Render::PackedColor{bits};
-}
-
-bool Changed(const Rml::ElementAttributes& changed, const char* name)
-{
-    return changed.find(name) != changed.end();
-}
-
-// The text the fonts draw: RmlUi gives UTF-8, and they draw Windows-1252 bytes.
-std::optional<std::string> Windows1252Of(const Rml::Element& element, const Rml::String& utf8)
-{
-    std::optional<std::string> encoded = Core::EncodeWindows1252Xp(utf8);
-    if (!encoded.has_value())
-    {
-        Rml::Log::Message(Rml::Log::LT_WARNING, "%s text is not UTF-8, it is not drawn", element.GetTagName().c_str());
-        return std::nullopt;
-    }
-    // XP's fallback for a letter with neither a byte nor a best fit.
-    if (std::ranges::count(*encoded, '?') > std::ranges::count(utf8, '?'))
-    {
-        WarnAboutAttribute(element, "text", utf8, "a letter Windows-1252 does not have is drawn as '?'");
-    }
-    return encoded;
 }
 
 // A place in reference units on an area side, exactly.
@@ -204,7 +180,7 @@ void MuText::OnRender()
     m_batch.SetColor(m_tint);
     const auto x = static_cast<int>(std::lround(Reference(*this, Rml::PropertyId::Left)));
     const auto y = static_cast<int>(std::lround(Reference(*this, Rml::PropertyId::Top)));
-    DrawPlaced(Drawer(*cache, season1.Log()), x, y);
+    DrawPlaced(m_drawer.On(*cache, m_batch, season1.Log()), x, y);
     m_geometry.Render(*this, m_batch.Vertices(), m_batch.Commands(), context->Canvas(), blend);
 }
 
@@ -330,15 +306,5 @@ void MuText::ReadBox()
         WarnAboutAttribute(*this, "box", box, "a whole number of reference columns, from 1");
     }
     m_box = columns.value_or(0);
-}
-
-Render::Frame::TextCacheDrawer& MuText::Drawer(Render::Text::TextCache& cache, Core::Log& log)
-{
-    if (!m_drawer.has_value() || m_drawerCache != &cache)
-    {
-        m_drawer.emplace(cache, m_batch, log);
-        m_drawerCache = &cache;
-    }
-    return *m_drawer;
 }
 } // namespace Client::Gui
