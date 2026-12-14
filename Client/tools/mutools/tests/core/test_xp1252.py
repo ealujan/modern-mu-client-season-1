@@ -1,4 +1,5 @@
 import codecs
+from pathlib import Path
 
 import pytest
 
@@ -38,3 +39,15 @@ def test_python_cp1252_keeps_its_own_meaning() -> None:
 @pytest.mark.parametrize("spelling", ["windows-1252-xp", "WINDOWS-1252-XP", "windows_1252_xp"])
 def test_the_name_is_found_however_python_spells_it(spelling: str) -> None:
     assert codecs.lookup(spelling).name == NAME
+
+
+def test_a_text_file_round_trips_through_open(tmp_path: Path) -> None:
+    path = tmp_path / "text.txt"
+    text = "\x81 € ñ\nsecond line\n"
+
+    with open(path, "w", encoding=NAME, newline="") as stream:
+        stream.write(text)
+
+    assert path.read_bytes() == b"\x81 \x80 \xf1\nsecond line\n"
+    with open(path, encoding=NAME, newline="") as stream:
+        assert stream.read() == text

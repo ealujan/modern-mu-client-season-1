@@ -6,7 +6,6 @@ from pathlib import Path
 from typing import Any, Final
 
 from mutools.app.checks import TextureFiles, findings_of
-from mutools.core import xp1252  # noqa: F401  (registers the windows-1252-xp codec that --encoding may name)
 from mutools.core.catalog import Identified, identify
 from mutools.core.documents.model import MODEL_MAGIC
 from mutools.core.documents.text_table import is_text_encoding
@@ -59,7 +58,7 @@ class EditResult:
 def check_encoding(encoding: str) -> str:
     if not is_text_encoding(encoding):
         raise MutoolsError(
-            ErrorCode.INVALID_VALUE, f"{encoding!r} is not a text encoding", suggestion="--encoding cp1252"
+            ErrorCode.INVALID_VALUE, f"{encoding!r} is not a text encoding", suggestion="--encoding windows-1252-xp"
         )
     return encoding
 

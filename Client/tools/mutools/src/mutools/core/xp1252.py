@@ -16,18 +16,44 @@ _DECODING_TABLE: Final = "".join(map(chr, (*range(0x80), *_EXTENSION, *range(0xA
 _ENCODING_TABLE: Final = codecs.charmap_build(_DECODING_TABLE)
 
 
-def _encode(text: str, errors: str = "strict") -> tuple[bytes, int]:
-    return codecs.charmap_encode(text, errors, _ENCODING_TABLE)
+class _Codec(codecs.Codec):
+    def encode(self, input: str, errors: str = "strict") -> tuple[bytes, int]:
+        return codecs.charmap_encode(input, errors, _ENCODING_TABLE)
+
+    def decode(self, input: Buffer, errors: str = "strict") -> tuple[str, int]:
+        return codecs.charmap_decode(input, errors, _DECODING_TABLE)
 
 
-def _decode(data: Buffer, errors: str = "strict") -> tuple[str, int]:
-    return codecs.charmap_decode(data, errors, _DECODING_TABLE)
+class _IncrementalEncoder(codecs.IncrementalEncoder):
+    def encode(self, input: str, final: bool = False) -> bytes:
+        return codecs.charmap_encode(input, self.errors, _ENCODING_TABLE)[0]
+
+
+class _IncrementalDecoder(codecs.IncrementalDecoder):
+    def decode(self, input: Buffer, final: bool = False) -> str:
+        return codecs.charmap_decode(input, self.errors, _DECODING_TABLE)[0]
+
+
+class _StreamWriter(_Codec, codecs.StreamWriter):
+    pass
+
+
+class _StreamReader(_Codec, codecs.StreamReader):
+    pass
 
 
 def _search(name: str) -> codecs.CodecInfo | None:
     if name.replace("_", "-") != NAME:
         return None
-    return codecs.CodecInfo(_encode, _decode, name=NAME)
+    return codecs.CodecInfo(
+        _Codec().encode,
+        _Codec().decode,
+        name=NAME,
+        incrementalencoder=_IncrementalEncoder,
+        incrementaldecoder=_IncrementalDecoder,
+        streamreader=_StreamReader,
+        streamwriter=_StreamWriter,
+    )
 
 
 codecs.register(_search)
