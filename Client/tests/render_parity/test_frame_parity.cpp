@@ -26,7 +26,7 @@
 #include "Render/CanvasTransform.h"
 #include "support/BarDocuments.h"
 #include "support/BarScenes.h"
-#include "support/FakeTextureStore.h"
+#include "support/GuiPieces.h"
 #include "support/ParityPictures.h"
 #include "support/PictureDifference.h"
 #include "support/SkinnedScenes.h"
@@ -34,6 +34,7 @@
 #include "support/TestSquares.h"
 
 #include <glm/ext/vector_float2.hpp>
+#include <glm/ext/vector_float4.hpp>
 #include <glm/ext/vector_float3.hpp>
 #include <gtest/gtest.h>
 
@@ -43,7 +44,6 @@
 #include <cstdint>
 #include <functional>
 #include <optional>
-#include <set>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -433,16 +433,17 @@ TEST_F(FrameParityTest, SkinnedModelsInEveryFormula)
     EXPECT_EQ(ComparePictures(skinned.openGl, skinned.sdlGpu), PictureDifference{});
 }
 
-// r in the lowest byte, as GuiVertex says.
-constexpr std::uint32_t PackedGuiColor(std::uint8_t red, std::uint8_t green, std::uint8_t blue, std::uint8_t alpha)
+// A vertex color from its bytes, over 255 as the GUI read them before its colors were floats.
+constexpr glm::vec4 PackedGuiColor(std::uint8_t red, std::uint8_t green, std::uint8_t blue, std::uint8_t alpha)
 {
-    return static_cast<std::uint32_t>(red) | (static_cast<std::uint32_t>(green) << 8) |
-           (static_cast<std::uint32_t>(blue) << 16) | (static_cast<std::uint32_t>(alpha) << 24);
+    constexpr float MaxByte = 255.0f;
+    return {static_cast<float>(red) / MaxByte, static_cast<float>(green) / MaxByte, static_cast<float>(blue) / MaxByte,
+            static_cast<float>(alpha) / MaxByte};
 }
 
 // Two triangles over [left, right) x [top, bottom) in pixels from the top left, the texture over all of it.
 Render::GuiMeshId AddGuiRectangle(Render::GuiDrawList& list, float left, float top, float right, float bottom,
-                                  std::uint32_t color)
+                                  glm::vec4 color)
 {
     return list.AddMesh({{{left, top}, color, {0, 0}},
                          {{right, top}, color, {1, 0}},
@@ -658,62 +659,6 @@ TEST_F(FrameParityTest, Text)
 constexpr Core::PixelSize BarScreen{640, 480};
 constexpr std::size_t BarPictureBytes =
     static_cast<std::size_t>(BarScreen.width) * static_cast<std::size_t>(BarScreen.height) * RgbBytes;
-
-// A GUI command with its mesh, to draw again into another list.
-struct GuiPiece
-{
-    Render::GuiDrawCommand command;
-    std::vector<Render::GuiVertex> vertices;
-    std::vector<std::uint32_t> indices;
-};
-
-std::vector<GuiPiece> PiecesOf(const Render::GuiDrawList& list)
-{
-    std::vector<GuiPiece> pieces;
-    for (const Render::GuiDrawCommand& command : list.Commands())
-    {
-        const auto vertices = list.Vertices(command.mesh);
-        const auto indices = list.Indices(command.mesh);
-        pieces.push_back(GuiPiece{.command = command,
-                                  .vertices = {vertices.begin(), vertices.end()},
-                                  .indices = {indices.begin(), indices.end()}});
-    }
-    return pieces;
-}
-
-// `pieces` drawn at the GUI's point of the frame, their meshes released after it.
-void DrawAtTheGuisPoint(const std::vector<GuiPiece>& pieces, SceneCanvas& canvas)
-{
-    std::vector<Render::GuiMeshId> meshes;
-    for (const GuiPiece& piece : pieces)
-    {
-        Render::GuiDrawCommand command = piece.command;
-        command.mesh = canvas.gui.AddMesh(piece.vertices, piece.indices);
-        meshes.push_back(command.mesh);
-        canvas.gui.Draw(command);
-    }
-    canvas.flushGui();
-    for (const Render::GuiMeshId mesh : meshes)
-    {
-        canvas.gui.ReleaseMesh(mesh);
-    }
-}
-
-// The textures the GUI host uploaded to `store` and kept: its art and its texts.
-std::vector<LoadedTexture> UploadedTo(const FakeTextureStore& store)
-{
-    std::vector<LoadedTexture> textures;
-    std::set<std::uint16_t> seen;
-    for (const std::uint16_t slot : store.loaded)
-    {
-        const std::optional<LoadedTexture> texture = store.Find(TextureSlot{slot});
-        if (texture.has_value() && seen.insert(slot).second)
-        {
-            textures.push_back(*texture);
-        }
-    }
-    return textures;
-}
 
 // The HUD's frame over the golden Data, its bar drawn by season1's documents on both backends.
 class BarFrameParityTest : public BarSceneTest

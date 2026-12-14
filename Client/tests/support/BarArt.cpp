@@ -17,6 +17,7 @@
 #include <format>
 #include <optional>
 #include <span>
+#include <string_view>
 #include <string>
 #include <utility>
 #include <vector>
@@ -83,6 +84,21 @@ std::string BarArt::NameOf(const FakeTextureStore& store, std::optional<Render::
     if (!art.has_value())
         return std::format("GUI slot {}, none of the bar's art", slot->value);
     return FileOf(*art);
+}
+
+std::span<const Data::Textures::LoadedTexture> BarArt::Loaded() const
+{
+    return m_art;
+}
+
+std::optional<std::uint16_t> BarArt::SlotOfFile(std::string_view file) const
+{
+    for (const auto& [slot, name] : m_files)
+    {
+        if (name == file)
+            return slot;
+    }
+    return std::nullopt;
 }
 
 std::string BarArt::FileOf(std::uint16_t slot) const

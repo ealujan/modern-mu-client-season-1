@@ -16,8 +16,9 @@
 
 #include <glm/ext/vector_float2.hpp>
 
+#include <gtest/gtest.h>
+
 #include <cstddef>
-#include <cstdint>
 #include <filesystem>
 #include <memory>
 #include <optional>
@@ -31,16 +32,9 @@ namespace Client::Tests
 namespace
 {
 constexpr std::size_t QuadIndices = 6;
-constexpr float ByteMax = 255.0f;
 
-// The GUI's straight bytes, red in the lowest (GuiVertex), as the batch's floats.
-Render::Color ColorOf(std::uint32_t bytes)
-{
-    const auto channel = [bytes](int shift) { return static_cast<float>((bytes >> shift) & 0xffu) / ByteMax; };
-    return Render::Color{.red = channel(0), .green = channel(8), .blue = channel(16), .alpha = channel(24)};
-}
-
-// The blend and alpha test that draw like `blend` (SpriteBatch::SetBlend's pairs).
+// The blend and alpha test that draw like `blend` (SpriteBatch::SetBlend's pairs): the ported 2D's blends only, which
+// the documents of the bar use.
 std::pair<Render::BlendMode, bool> BatchBlendOf(Render::GuiBlend blend)
 {
     switch (blend)
@@ -52,9 +46,11 @@ std::pair<Render::BlendMode, bool> BatchBlendOf(Render::GuiBlend blend)
     case Render::GuiBlend::Additive:
         return {Render::BlendMode::Additive, false};
     case Render::GuiBlend::Alpha:
+        return {Render::BlendMode::Alpha, true};
     case Render::GuiBlend::Premultiplied:
         break;
     }
+    ADD_FAILURE() << "a premultiplied command is not one the batch draws";
     return {Render::BlendMode::Alpha, true};
 }
 } // namespace
@@ -125,7 +121,6 @@ void DocumentBar::Show(Hud::BarLayer layer, const Hud::BarView& view)
 std::vector<DocumentQuad> DocumentBar::Drawn() const
 {
     const Render::GuiDrawList& list = m_documents->list;
-    const auto height = static_cast<float>(m_sprites.PixelScreen().height);
     std::vector<DocumentQuad> quads;
     for (const Render::GuiDrawCommand& command : list.Commands())
     {
@@ -143,8 +138,10 @@ std::vector<DocumentQuad> DocumentBar::Drawn() const
             {
                 const Render::GuiVertex& vertex = vertices[indices[first + corner]];
                 const glm::vec2 position = vertex.position + command.translation;
-                quad.vertices[corner] = Render::SpriteVertex{position.x, height - position.y, vertex.uv.x, vertex.uv.y,
-                                                             ColorOf(vertex.premultipliedRgba)};
+                // A ported blend's mesh keeps the batch's y up negated.
+                quad.vertices[corner] =
+                    Render::SpriteVertex{position.x, -position.y, vertex.uv.x, vertex.uv.y,
+                                         Render::Color{vertex.color.r, vertex.color.g, vertex.color.b, vertex.color.a}};
             }
             quads.push_back(quad);
         }

@@ -23,6 +23,7 @@
 #include <optional>
 #include <span>
 #include <utility>
+#include <vector>
 
 namespace Client::Gui
 {
@@ -72,6 +73,8 @@ bool SameCommand(const Render::DrawCommand& a, const Render::DrawCommand& b)
            a.firstVertex == b.firstVertex && a.vertexCount == b.vertexCount;
 }
 
+// The mesh of `vertices`: from the screen's top for Premultiplied, and for the ported 2D's blends the batch's own y,
+// negated (a subtraction from the height would round it).
 Rml::Mesh MeshOf(std::span<const Render::SpriteVertex> vertices, Core::PixelSize screen, Render::GuiBlend blend)
 {
     const auto height = static_cast<float>(screen.height);
@@ -81,10 +84,25 @@ Rml::Mesh MeshOf(std::span<const Render::SpriteVertex> vertices, Core::PixelSize
     for (const Render::SpriteVertex& vertex : vertices)
     {
         mesh.indices.push_back(static_cast<int>(mesh.vertices.size()));
-        mesh.vertices.push_back(
-            Rml::Vertex{{vertex.x, height - vertex.y}, ColourOf(vertex.color, blend), {vertex.u, vertex.v}});
+        const float y = Render::UsesSpriteSpace(blend) ? -vertex.y : height - vertex.y;
+        mesh.vertices.push_back(Rml::Vertex{{vertex.x, y}, ColourOf(vertex.color, blend), {vertex.u, vertex.v}});
     }
     return mesh;
+}
+
+std::vector<Render::Color> ColorsOf(std::span<const Render::SpriteVertex> vertices, Render::GuiBlend blend)
+{
+    std::vector<Render::Color> colors;
+    if (!Render::UsesSpriteSpace(blend))
+    {
+        return colors;
+    }
+    colors.reserve(vertices.size());
+    for (const Render::SpriteVertex& vertex : vertices)
+    {
+        colors.push_back(vertex.color);
+    }
+    return colors;
 }
 
 // Each piece's blend on the host's render interface while the element draws, and RmlUi's own after it.
@@ -141,16 +159,19 @@ void BatchGeometry::Render(Rml::Element& element, std::span<const Render::Sprite
     {
         return;
     }
+    GuiRenderInterface& host = context->Season1().Render();
     if (!Same(vertices, commands, window.screen, blend))
     {
-        Build(*render, vertices, commands, window.screen, blend);
+        Build(*render, host, vertices, commands, window.screen, blend);
     }
     const Rml::Vector2f back(-static_cast<float>(window.offsetX), -static_cast<float>(window.offsetY));
-    BlendScope blends(context->Season1().Render());
+    BlendScope blends(host);
     for (const Piece& piece : m_pieces)
     {
         blends.Set(piece.blend);
+        host.ColorsOfNextGeometry(piece.colors);
         piece.geometry.Render(back, texture.value_or(piece.texture));
+        host.ColorsDone();
     }
 }
 
@@ -161,8 +182,9 @@ bool BatchGeometry::Same(std::span<const Render::SpriteVertex> vertices, std::sp
            std::ranges::equal(commands, m_commands, SameCommand);
 }
 
-void BatchGeometry::Build(Rml::RenderManager& render, std::span<const Render::SpriteVertex> vertices,
-                          std::span<const Render::DrawCommand> commands, Core::PixelSize screen, Render::GuiBlend blend)
+void BatchGeometry::Build(Rml::RenderManager& render, GuiRenderInterface& host,
+                          std::span<const Render::SpriteVertex> vertices, std::span<const Render::DrawCommand> commands,
+                          Core::PixelSize screen, Render::GuiBlend blend)
 {
     m_vertices.assign(vertices.begin(), vertices.end());
     m_commands.assign(commands.begin(), commands.end());
@@ -176,8 +198,11 @@ void BatchGeometry::Build(Rml::RenderManager& render, std::span<const Render::Sp
         {
             piece.texture = render.LoadTexture(SlotSource(*command.texture));
         }
-        piece.geometry = render.MakeGeometry(
-            MeshOf(std::span(m_vertices).subspan(command.firstVertex, command.vertexCount), screen, blend));
+        const auto own = std::span(m_vertices).subspan(command.firstVertex, command.vertexCount);
+        piece.colors = ColorsOf(own, blend);
+        host.ColorsOfNextGeometry(piece.colors);
+        piece.geometry = render.MakeGeometry(MeshOf(own, screen, blend));
+        host.ColorsDone();
         piece.blend = blend == Render::GuiBlend::Premultiplied ? blend : GuiBlendOf(command);
         m_pieces.push_back(std::move(piece));
     }
