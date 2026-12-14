@@ -6,6 +6,7 @@
 #include "Core/Log.h"
 #include "Core/PixelSize.h"
 #include "Core/Windows1252BestFit.h"
+#include "Gui/BarWindows.h"
 #include "Gui/GuiHost.h"
 #include "Gui/GuiModel.h"
 #include "Gui/KeepScreen.h"
@@ -1029,9 +1030,16 @@ struct WindowModel
 {
     explicit WindowModel(std::string name) : model(std::move(name)) {}
 
+    // The model the window's documents bind: the bar's own, or `model`.
+    Gui::GuiModel& Bound()
+    {
+        return bar.has_value() ? bar->Model() : model;
+    }
+
     Gui::GuiModel model;
     std::optional<OptionsPanel> options;
     std::optional<KeepScreen> keep;
+    std::optional<BarModel> bar;
 };
 
 std::unique_ptr<WindowModel> ModelFor(std::string_view window, OptionsTarget& target, Core::Log& log)
@@ -1048,6 +1056,12 @@ std::unique_ptr<WindowModel> ModelFor(std::string_view window, OptionsTarget& ta
         opened->keep.emplace(opened->model, ToSixteenByNine(), target, log);
         return opened;
     }
+    if (std::ranges::find(BarDocuments, window) != BarDocuments.end())
+    {
+        auto opened = std::make_unique<WindowModel>(std::string(BarModelName));
+        opened->bar.emplace();
+        return opened;
+    }
     return nullptr;
 }
 
@@ -1060,7 +1074,7 @@ void ExpectLoadsWithItsModel(std::string_view skin, std::string_view window, con
     const std::unique_ptr<WindowModel> model = ModelFor(window, target, log);
     ASSERT_NE(model, nullptr) << rml << ": no model for the window " << window;
     const DocumentEvents events = EventsOf(FileText(rml));
-    const std::vector<std::string> actions = model->model.Actions();
+    const std::vector<std::string> actions = model->Bound().Actions();
     for (const std::string& action : events.actions)
     {
         EXPECT_NE(std::ranges::find(actions, action), actions.end())
@@ -1083,7 +1097,7 @@ void ExpectLoadsWithItsModel(std::string_view skin, std::string_view window, con
                                                       .letters = RecordingSizedFonts(texts, ems)},
                                      FullHd);
     ASSERT_TRUE(host.HasValue()) << host.Error();
-    const auto opened = host.Value()->Open(window, model->model);
+    const auto opened = host.Value()->Open(window, model->Bound());
     ASSERT_TRUE(opened.HasValue()) << rml << ": " << opened.Error();
     host.Value()->Update();
     host.Value()->Render(opened.Value(), Render::ScreenLayout::For(FullHd).Transform(Render::Canvas::Hud), list);
