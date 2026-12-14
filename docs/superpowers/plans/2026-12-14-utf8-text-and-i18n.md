@@ -109,6 +109,9 @@ read its README and headers).
 - [ ] Failing test: a command line whose executable name is `"mü.exe"` gives `mainCheckFile` equal to
   `Core::PathFromUtf8("mü.exe")`; the warning text holds `"mü.exe"` in UTF-8.
 - [ ] Implement; `grep -rn "\.string()\|path(std::string" Client/src` finds nothing else that is a path.
+  The grep misses `path(<a narrow variable>)` (Part A's final review found `Gui/SkinFiles.cpp`): also read every
+  `std::filesystem::path(` whose argument is a `std::string` or `std::string_view`. A name taken from the command line
+  goes through `App::PathFromArgument` (UTF-8 on Windows, the system's bytes elsewhere).
 - [ ] Tests pass; commit `fix(app): the main check file's path stays UTF-8`.
 
 ### Task A4: System error texts in UTF-8
@@ -312,8 +315,10 @@ read its README and headers).
 ### Task C5: Text fields hold UTF-8
 
 **Files:**
-- Modify: `Client/src/game/Ui/TextField.{h,cpp}`, `OldEditInput.cpp`, `OldEditLines.cpp`, `ChatInput.{h,cpp}`, the
-  character creation's high-byte check that ADR 0016 keeps (bytes `80..af` at even positions)
+- Modify: `Client/src/game/Ui/TextField.{h,cpp}`, `OldEditInput.cpp`, `OldEditLines.cpp`, `ChatInput.{h,cpp}`,
+  `FrontEnd/Credentials.cpp` (since Part A it encodes `--auto-login`'s UTF-8 environment values with
+  `EncodeWindows1252Xp`; it moves to `Encode(serverText, ...)` like the login window), the character creation's
+  high-byte check that ADR 0016 keeps (bytes `80..af` at even positions)
 - Test: `Client/tests/ui/test_text_field.cpp` and the edit tests
 
 **Interfaces:**
