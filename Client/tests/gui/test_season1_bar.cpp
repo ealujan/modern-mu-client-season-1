@@ -8,37 +8,32 @@
 #include "Data/Textures/TextureSet.h"
 #include "Hud/BarDrawing.h"
 #include "Hud/BarView.h"
-#include "Math/X87.h"
 #include "Render/CanvasTransform.h"
 #include "Render/Frame/TextCacheDrawer.h"
 #include "Render/GuiDrawList.h"
 #include "Render/SpriteBatch.h"
-#include "Render/SpriteVertex.h"
 #include "Render/Text/TextCache.h"
 #include "Render/TextureSlot.h"
 #include "Ui/Widget.h"
-#include "support/BarDocuments.h"
 #include "support/BarScenes.h"
 #include "support/FakeGlyphRasterizer.h"
 #include "support/FakeTextureStore.h"
+#include "support/GuiParity.h"
 #include "support/Fnv1a.h"
 #include "support/OriginalBarZones.h"
 #include "support/RecordingSink.h"
-
-#include <glm/ext/vector_float2.hpp>
+#include "support/SkinDocuments.h"
 
 #include <gtest/gtest.h>
 
 #include <algorithm>
 #include <array>
-#include <bit>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <format>
 #include <map>
 #include <optional>
-#include <ostream>
 #include <span>
 #include <string>
 #include <string_view>
@@ -112,26 +107,6 @@ struct LayerAtItsPoint
     Render::SpriteBatch batch;
 };
 
-// A drawn vertex: where it lands (y from the top) and its UV as bits, its color in straight bytes, what draws it (the
-// art's file, a text's pixels or nothing) and its blend.
-struct DrawnVertex
-{
-    std::array<std::uint32_t, 4> bits{};
-    std::uint32_t color = 0;
-    std::string texture;
-    Render::GuiBlend blend = Render::GuiBlend::Premultiplied;
-
-    friend bool operator==(const DrawnVertex&, const DrawnVertex&) = default;
-};
-
-void PrintTo(const DrawnVertex& vertex, std::ostream* out)
-{
-    const auto [x, y, u, v] = vertex.bits;
-    *out << std::format("({:.9g}, {:.9g}) uv ({:.9g}, {:.9g}) color {:08x} {} blend {}", std::bit_cast<float>(x),
-                        std::bit_cast<float>(y), std::bit_cast<float>(u), std::bit_cast<float>(v), vertex.color,
-                        vertex.texture.empty() ? "untextured" : vertex.texture, static_cast<int>(vertex.blend));
-}
-
 // The bar's art in the game's slots, as the ported drawing names it.
 std::map<std::uint16_t, std::string_view> BarArtSlots()
 {
@@ -167,28 +142,6 @@ bool SameTexture(const Data::Textures::Texture& a, const Data::Textures::Texture
 {
     return a.width == b.width && a.height == b.height && a.textureWidth == b.textureWidth &&
            a.textureHeight == b.textureHeight && a.format == b.format && a.pixels == b.pixels;
-}
-
-std::uint32_t StraightBytes(const Render::Color& color)
-{
-    constexpr float MaxByte = 255.0f;
-    const auto byte = [](float channel) { return static_cast<std::uint32_t>(std::lround(channel * MaxByte)); };
-    return byte(color.red) | byte(color.green) << 8 | byte(color.blue) << 16 | byte(color.alpha) << 24;
-}
-
-// The GUI blend that draws a ported command: its blend, and for Alpha whether its alpha test is on.
-Render::GuiBlend GuiBlendOf(const Render::DrawCommand& command)
-{
-    switch (command.blend)
-    {
-    case Render::BlendMode::Alpha:
-        return command.alphaTest ? Render::GuiBlend::Alpha : Render::GuiBlend::AlphaNoTest;
-    case Render::BlendMode::Additive:
-        return Render::GuiBlend::Additive;
-    case Render::BlendMode::Opaque:
-        return Render::GuiBlend::Opaque;
-    }
-    return Render::GuiBlend::Premultiplied;
 }
 
 class Season1BarTest : public Tests::BarSceneTest
@@ -259,23 +212,10 @@ protected:
         return found != m_artSlots.end() ? std::string(found->second) : std::format("slot {}", slot->value);
     }
 
-    [[nodiscard]] std::vector<DrawnVertex> PortedVertices(const Render::SpriteBatch& batch) const
+    [[nodiscard]] std::vector<Tests::DrawnVertex> PortedVertices(const Render::SpriteBatch& batch) const
     {
-        const auto height = static_cast<float>(batch.PixelScreen().height);
-        std::vector<DrawnVertex> drawn;
-        for (const Render::DrawCommand& command : batch.Commands())
-        {
-            for (const Render::SpriteVertex& vertex :
-                 batch.Vertices().subspan(command.firstVertex, command.vertexCount))
-            {
-                drawn.push_back({.bits = {Math::Bits(vertex.x), Math::Bits(height - vertex.y), Math::Bits(vertex.u),
-                                          Math::Bits(vertex.v)},
-                                 .color = StraightBytes(vertex.color),
-                                 .texture = PortedTexture(command.texture),
-                                 .blend = GuiBlendOf(command)});
-            }
-        }
-        return drawn;
+        return Tests::VerticesOf(batch,
+                                 [this](std::optional<Render::TextureSlot> slot) { return PortedTexture(slot); });
     }
 
     // The file of the art the host uploaded to a GUI slot, found by its texels; a text by its pixels.
@@ -298,32 +238,18 @@ protected:
         return std::format("GUI slot {}, none of the bar's art", slot->value);
     }
 
-    [[nodiscard]] std::vector<DrawnVertex> GuiVertices(const Tests::BarDocuments& documents) const
+    [[nodiscard]] std::vector<Tests::DrawnVertex> GuiVertices(const Tests::SkinDocuments& documents) const
     {
-        std::vector<DrawnVertex> drawn;
-        for (const Render::GuiDrawCommand& command : documents.list.Commands())
-        {
-            const auto vertices = documents.list.Vertices(command.mesh);
-            const std::string texture = GuiTexture(documents.store, command.texture);
-            for (const std::uint32_t index : documents.list.Indices(command.mesh))
-            {
-                const Render::GuiVertex& vertex = vertices[index];
-                const glm::vec2 position = vertex.position + command.translation;
-                drawn.push_back({.bits = {Math::Bits(position.x), Math::Bits(position.y), Math::Bits(vertex.uv.x),
-                                          Math::Bits(vertex.uv.y)},
-                                 .color = vertex.premultipliedRgba,
-                                 .texture = texture,
-                                 .blend = command.blend});
-            }
-        }
-        return drawn;
+        return Tests::VerticesOf(documents.list, [this, &documents](std::optional<Render::TextureSlot> slot)
+                                 { return GuiTexture(documents.store, slot); });
     }
 
     // Each layer of each state, shown and drawn by the documents on `screen`, against the ported drawing.
     void ExpectTheBarOn(Core::PixelSize screen)
     {
-        Tests::BarDocuments documents(screen);
-        ASSERT_NE(documents.windows, nullptr);
+        Tests::SkinDocuments documents(screen);
+        const auto windows = documents.OpenWindows<BarWindows>();
+        ASSERT_NE(windows, nullptr);
         const Render::CanvasTransform hud = Tests::HudOf(screen);
         for (const BarState& state : BarStates)
         {
@@ -334,38 +260,16 @@ protected:
             {
                 SCOPED_TRACE(std::format("{} × {}, {}, layer {}", screen.width, screen.height, state.name,
                                          static_cast<int>(at.layer)));
-                documents.windows->Show(at.layer, at.view, hud);
+                windows->Show(at.layer, at.view, hud);
                 documents.list.ClearCommands();
-                documents.windows->Draw(at.layer, hud, documents.list);
-                const std::vector<DrawnVertex> ported = PortedVertices(Ported(at, screen));
+                windows->Draw(at.layer, hud, documents.list);
+                const std::vector<Tests::DrawnVertex> ported = PortedVertices(Ported(at, screen));
                 // Every layer draws: the bar's pieces, the AG's number, the orbs and the numbers.
                 EXPECT_FALSE(ported.empty());
-                ExpectTheSameVertices(GuiVertices(documents), ported);
+                Tests::ExpectTheSameVertices(GuiVertices(documents), ported);
             }
         }
-        ExpectNoWarning(documents.sink);
-    }
-
-    static void ExpectNoWarning(const Tests::RecordingSink& sink)
-    {
-        const auto warning = std::ranges::find(sink.levels, Core::LogLevel::Warning);
-        if (warning == sink.levels.end())
-            return;
-        ADD_FAILURE() << std::ranges::count(sink.levels, Core::LogLevel::Warning) << " warnings, the first: "
-                      << sink.lines[static_cast<std::size_t>(warning - sink.levels.begin())];
-    }
-
-    static void ExpectTheSameVertices(const std::vector<DrawnVertex>& drawn, const std::vector<DrawnVertex>& ported)
-    {
-        const auto [first, other] = std::ranges::mismatch(drawn, ported);
-        if (first == drawn.end() && other == ported.end())
-            return;
-        const auto at = static_cast<std::size_t>(first - drawn.begin());
-        ADD_FAILURE() << std::format("{} vertices drawn, {} ported; the first that differs is {}:\n  drawn  ",
-                                     drawn.size(), ported.size(), at)
-                      << (first != drawn.end() ? ::testing::PrintToString(*first) : std::string("none"))
-                      << "\n  ported "
-                      << (other != ported.end() ? ::testing::PrintToString(*other) : std::string("none"));
+        Tests::ExpectNoWarning(documents.sink);
     }
 
     Tests::RecordingSink m_sink;

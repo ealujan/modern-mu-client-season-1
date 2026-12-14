@@ -8,10 +8,10 @@
 #include "Render/ScreenLayout.h"
 #include "Ui/GameCursor.h"
 #include "Ui/Widget.h"
-#include "support/BarDocuments.h"
 #include "support/BarScenes.h"
 #include "support/OriginalBarZones.h"
 #include "support/ScopedInterfaceScale.h"
+#include "support/SkinDocuments.h"
 
 #include <glm/ext/vector_float2.hpp>
 
@@ -91,14 +91,14 @@ protected:
         m_zones = Tests::OriginalBarZones(m_layers.back().view);
     }
 
-    void ShowTheBar(Tests::BarDocuments& documents, Core::PixelSize screen) const
+    void ShowTheBar(BarWindows& windows, Core::PixelSize screen) const
     {
         for (const Tests::ShownLayer& shown : m_layers)
-            documents.windows->Show(shown.layer, shown.view, Tests::HudOf(screen));
+            windows.Show(shown.layer, shown.view, Tests::HudOf(screen));
     }
 
     // At each pixel of the band `walk` takes, every zone of the table against its ported rectangle.
-    void ExpectTheZones(Tests::BarDocuments& documents, Core::PixelSize screen,
+    void ExpectTheZones(Tests::SkinDocuments& documents, BarWindows& windows, Core::PixelSize screen,
                         const std::function<bool(int x, int y)>& walk) const
     {
         std::vector<std::string> wrong;
@@ -117,7 +117,7 @@ protected:
                 for (const OriginalBarZone& zone : m_zones)
                 {
                     const bool original = Tests::InOriginalBarZone(m_zones, zone.name, zone.index, reference);
-                    if (documents.windows->InZone(zone.name, zone.index) != original && wrong.size() < 20)
+                    if (windows.InZone(zone.name, zone.index) != original && wrong.size() < 20)
                         wrong.push_back(std::format("pixel ({}, {}), reference ({}, {}): {} {} should be {}", x, y,
                                                     reference.x, reference.y, zone.name, zone.index, original));
                 }
@@ -146,53 +146,58 @@ protected:
 TEST_F(BarZonesTest, ZonesAreTheOriginalRectangles)
 {
     {
-        Tests::BarDocuments documents(Xga);
-        ASSERT_NE(documents.windows, nullptr);
-        ShowTheBar(documents, Xga);
-        ExpectTheZones(documents, Xga, [](int /*x*/, int /*y*/) { return true; });
+        Tests::SkinDocuments documents(Xga);
+        const auto windows = documents.OpenWindows<BarWindows>();
+        ASSERT_NE(windows, nullptr);
+        ShowTheBar(*windows, Xga);
+        ExpectTheZones(documents, *windows, Xga, [](int /*x*/, int /*y*/) { return true; });
     }
-    Tests::BarDocuments documents(FullHd);
-    ASSERT_NE(documents.windows, nullptr);
-    ShowTheBar(documents, FullHd);
-    ExpectTheZones(documents, FullHd, EdgesAndSome(FullHd));
+    Tests::SkinDocuments documents(FullHd);
+    const auto windows = documents.OpenWindows<BarWindows>();
+    ASSERT_NE(windows, nullptr);
+    ShowTheBar(*windows, FullHd);
+    ExpectTheZones(documents, *windows, FullHd, EdgesAndSome(FullHd));
 }
 
 // The screen's size changes while the bar is open: the zones follow the new Hud canvas before the bar is shown again.
 TEST_F(BarZonesTest, ZonesFollowAResize)
 {
-    Tests::BarDocuments documents(Xga);
-    ASSERT_NE(documents.windows, nullptr);
-    ShowTheBar(documents, Xga);
+    Tests::SkinDocuments documents(Xga);
+    const auto windows = documents.OpenWindows<BarWindows>();
+    ASSERT_NE(windows, nullptr);
+    ShowTheBar(*windows, Xga);
 
     documents.host->Resize(Hd);
-    ExpectTheZones(documents, Hd, EdgesAndSome(Hd));
+    ExpectTheZones(documents, *windows, Hd, EdgesAndSome(Hd));
 }
 
 // The interface's size changes while the bar is open: at 1920 x 1080 the Hud goes from its ceiling of 2 to the 2.25 the
 // screen fits (150 % lifts the ceiling to 3), and the zones follow, half-pixel edges included.
 TEST_F(BarZonesTest, ZonesFollowAnInterfaceSize)
 {
-    Tests::BarDocuments documents(FullHd);
-    ASSERT_NE(documents.windows, nullptr);
-    ShowTheBar(documents, FullHd);
+    Tests::SkinDocuments documents(FullHd);
+    const auto windows = documents.OpenWindows<BarWindows>();
+    ASSERT_NE(windows, nullptr);
+    ShowTheBar(*windows, FullHd);
     const float before = Render::ScreenLayout::For(FullHd).HudScale();
 
     const Tests::ScopedInterfaceScale larger(150);
     const float after = Render::ScreenLayout::For(FullHd).HudScale();
     ASSERT_NE(before, after);
     documents.host->Resize(FullHd);
-    ExpectTheZones(documents, FullHd, EdgesAndSome(FullHd));
+    ExpectTheZones(documents, *windows, FullHd, EdgesAndSome(FullHd));
 }
 
 // The helps at 23 and 29 ask before their own layer is shown in the frame (the experience before barra-medidores, the
 // life before barra, the guild before barra-frente): the first layer shown on a canvas lays the four out on it.
 TEST_F(BarZonesTest, TheFirstLayerShownLaysTheFourOut)
 {
-    Tests::BarDocuments documents(FullHd);
-    ASSERT_NE(documents.windows, nullptr);
+    Tests::SkinDocuments documents(FullHd);
+    const auto windows = documents.OpenWindows<BarWindows>();
+    ASSERT_NE(windows, nullptr);
     const Render::CanvasTransform hud = Tests::HudOf(FullHd);
 
-    documents.windows->Show(m_layers.front().layer, m_layers.front().view, hud);
+    windows->Show(m_layers.front().layer, m_layers.front().view, hud);
 
     for (const std::string_view name : {"experience", "life", "guild"})
     {
@@ -201,7 +206,7 @@ TEST_F(BarZonesTest, TheFirstLayerShownLaysTheFourOut)
         const auto middleX = static_cast<float>(zone->left + zone->right) / 2.0f;
         const auto middleY = static_cast<float>(zone->top + zone->bottom) / 2.0f;
         static_cast<void>(documents.host->MouseMove({hud.X(middleX), hud.Y(middleY)}));
-        EXPECT_TRUE(documents.windows->InZone(name)) << name;
+        EXPECT_TRUE(windows->InZone(name)) << name;
     }
 }
 } // namespace

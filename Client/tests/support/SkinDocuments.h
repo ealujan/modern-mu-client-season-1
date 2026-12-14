@@ -4,7 +4,6 @@
 #include "Core/ILogSink.h"
 #include "Core/Log.h"
 #include "Core/PixelSize.h"
-#include "Gui/BarWindows.h"
 #include "Gui/GuiHost.h"
 #include "Gui/SkinFiles.h"
 #include "Render/CanvasTransform.h"
@@ -23,8 +22,8 @@
 #include <string>
 #include <utility>
 
-// The bar's season1 documents (bar Task 5) open in a GUI host over the repository's skins and Data, with the fake
-// rasterizer's letters (6 columns, 13 rows) for their helps.
+// A family's season1 documents open in a GUI host over the repository's skins and Data, with the fake rasterizer's
+// letters (6 columns, 13 rows) for their helps (interface step 6, S3).
 namespace Client::Tests
 {
 inline Render::CanvasTransform HudOf(Core::PixelSize screen)
@@ -32,9 +31,9 @@ inline Render::CanvasTransform HudOf(Core::PixelSize screen)
     return Render::ScreenLayout::For(screen).Transform(Render::Canvas::Hud);
 }
 
-struct BarDocuments
+struct SkinDocuments
 {
-    explicit BarDocuments(Core::PixelSize screen)
+    explicit SkinDocuments(Core::PixelSize screen)
     {
         auto created = Gui::GuiHost::Create(Gui::GuiServices{.textures = store,
                                                              .clock = clock,
@@ -49,13 +48,21 @@ struct BarDocuments
             return;
         }
         host = std::move(created).Value();
-        auto opened = GameGui::BarWindows::Open(*host);
+    }
+
+    // A family's windows (`Windows::Open(host)`, as GameGui::BarWindows has) opened on the host: none, with a failure,
+    // when the host or the documents do not open.
+    template <typename Windows> [[nodiscard]] std::unique_ptr<Windows> OpenWindows()
+    {
+        if (host == nullptr)
+            return nullptr;
+        auto opened = Windows::Open(*host);
         if (!opened.HasValue())
         {
             ADD_FAILURE() << opened.Error();
-            return;
+            return nullptr;
         }
-        windows = std::move(opened).Value();
+        return std::move(opened).Value();
     }
 
     static Core::Expected<std::unique_ptr<Render::Text::IGlyphRasterizer>, std::string>
@@ -72,6 +79,5 @@ struct BarDocuments
     // Before the host, so it outlives it: the host releases its meshes from it.
     Render::GuiDrawList list;
     std::unique_ptr<Gui::GuiHost> host;
-    std::unique_ptr<GameGui::BarWindows> windows;
 };
 } // namespace Client::Tests

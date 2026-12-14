@@ -123,7 +123,7 @@ constexpr std::array<SplitCase, 13> SplitCases{{
 
 std::filesystem::path SplitData()
 {
-    return std::filesystem::path(MU_CLIENT_BAR_DATA_DIR) / "split-before.txt";
+    return std::filesystem::path(MU_CLIENT_TEST_DATA_DIR) / "bar" / "split-before.txt";
 }
 
 std::uint32_t Bits(float value)
