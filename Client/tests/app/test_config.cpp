@@ -2,6 +2,7 @@
 
 #include "App/CommandLine.h"
 #include "App/ConfigError.h"
+#include "Core/TextCodec.h"
 #include "Diagnostics/CrashReporter.h"
 #include "Kernel/LoopTiming.h"
 #include "Math/X87Trigonometry.h"
@@ -369,6 +370,39 @@ TEST(ConfigTest, ReadsEachBarDragonsValue)
     const ConfigError error = ErrorOf("[Video]\nBarDragons = off\n");
     EXPECT_EQ(error.line, 2u);
     EXPECT_EQ(error.message, "[Video] BarDragons: tiene que ser auto, shown o hidden");
+}
+
+TEST(ConfigTest, TextEncodingsDefaultToWindows1252)
+{
+    const auto config = ParseConfig("[Video]\nWidth = 800\n");
+    ASSERT_TRUE(config.HasValue());
+    EXPECT_EQ(config.Value().serverText, Client::Core::TextEncoding::Windows1252);
+    EXPECT_EQ(config.Value().dataText, Client::Core::TextEncoding::Windows1252);
+}
+
+TEST(ConfigTest, ReadsTheServerTextEncoding)
+{
+    const auto config = ParseConfig("[Server]\nTextEncoding = utf-8\n");
+    ASSERT_TRUE(config.HasValue());
+    EXPECT_EQ(config.Value().serverText, Client::Core::TextEncoding::Utf8);
+    EXPECT_EQ(config.Value().dataText, Client::Core::TextEncoding::Windows1252);
+}
+
+TEST(ConfigTest, ReadsTheDataTextEncodingWithoutMindingTheCase)
+{
+    const auto config = ParseConfig("[data]\ntextencoding = WINDOWS-1251\n");
+    ASSERT_TRUE(config.HasValue());
+    EXPECT_EQ(config.Value().dataText, Client::Core::TextEncoding::Windows1251);
+    EXPECT_EQ(config.Value().serverText, Client::Core::TextEncoding::Windows1252);
+}
+
+TEST(ConfigTest, RefusesAnUnknownTextEncodingNamingTheValidOnes)
+{
+    const ConfigError error = ErrorOf("[Server]\nHost = a\nTextEncoding = latin1\n");
+    EXPECT_EQ(error.line, 3u);
+    EXPECT_EQ(error.message,
+              "[Server] TextEncoding: tiene que ser windows-1252, windows-1250, windows-1251, windows-1253, "
+              "windows-1254, windows-1257 o utf-8");
 }
 
 TEST(ConfigTest, ReadsTheCrashReportSettings)

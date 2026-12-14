@@ -12,6 +12,7 @@
 #include "Render/RendererChoice.h"
 #include "Ui/BarDragons.h"
 #include "Core/Expected.h"
+#include "Core/TextCodec.h"
 
 #include <cstdint>
 #include <filesystem>
@@ -24,9 +25,13 @@
 //
 //   [Data]
 //   Path = C:\MU\Data          ; the data folder (if not given, the one Data::DataPath says)
+//   TextEncoding = windows-1252 ; the text encoding of the data files (the default)
 //   [Server]
 //   Host = 10.0.0.1            ; 1 to 255 bytes, no spaces (Q-C37)
 //   Port = 44405               ; 1 to 65535
+//   TextEncoding = windows-1252 ; the text encoding of the server: windows-1252 (the default; the 1.02 server's),
+//                               ; windows-1250, windows-1251, windows-1253, windows-1254, windows-1257 or utf-8
+//                               ; (OpenMU's)
 //   [Video]
 //   Width = 640
 //   Height = 480
@@ -55,15 +60,16 @@
 //   Trigonometry = x87          ; x87 (the CPU's FSIN, FCOS and FPATAN, like the original; the default on x86 and x64)
 //                               ; or model (the exact ones of ADR 0014: slower, the same bits on every CPU)
 //
-// Sections, keys and the DisplayMode, VSync, Renderer, GpuDriver, BarDragons, Trigonometry and CrashReports values are
-// case-insensitive. A `;` at the start of a line, or after a space, starts a comment; `#` is not a comment, and a line
-// that starts with `#` is an error. The UTF-8 BOM and the Windows line end are accepted. A pair of double quotes around
-// a path or the host is stripped (what Explorer's "Copy as path" gives); a lone quote stays part of the value. Errors,
-// naming their line: a line that is neither `[Section]` nor `Key = value`, a section or key that does not exist, a
-// repeated key or one without a value, a value that cannot be read, a \r without \n, a path with control characters or
-// that is not UTF-8, a host that is not visible ASCII (ParseHost), and a saved account that is not UTF-8, has control
-// characters or passes FrontEnd::MaxCredentialBytes in the code page. A file that starts with a UTF-16 BOM is an error
-// on line 1, and a text that is not UTF-8 says to save the file as UTF-8 (Windows 7's Notepad saves ANSI).
+// Sections, keys and the DisplayMode, VSync, Renderer, GpuDriver, BarDragons, Trigonometry, CrashReports and
+// TextEncoding values are case-insensitive. A `;` at the start of a line, or after a space, starts a comment; `#` is
+// not a comment, and a line that starts with `#` is an error. The UTF-8 BOM and the Windows line end are accepted. A
+// pair of double quotes around a path or the host is stripped (what Explorer's "Copy as path" gives); a lone quote
+// stays part of the value. Errors, naming their line: a line that is neither `[Section]` nor `Key = value`, a section
+// or key that does not exist, a repeated key or one without a value, a value that cannot be read, a \r without \n, a
+// path with control characters or that is not UTF-8, a host that is not visible ASCII (ParseHost), and a saved account
+// that is not UTF-8, has control characters or passes FrontEnd::MaxCredentialBytes in the code page. A file that starts
+// with a UTF-16 BOM is an error on line 1, and a text that is not UTF-8 says to save the file as UTF-8 (Windows 7's
+// Notepad saves ANSI).
 //
 // The parser is our own, not inih (CODING_RULES §10; step 1 of CL3.4 in the CL3 plan). The vcpkg port (inih 62)
 // builds with its meson defaults. What rules it out: the line length is fixed at build time (max_line_length = 200)
@@ -96,6 +102,10 @@ struct ClientConfig
     // [Server] Host and Port. Empty if neither is there; with only one, the other keeps its default (empty host, port
     // DefaultConnectPort).
     std::optional<FrontEnd::ServerAddress> server;
+    // [Server] TextEncoding: the code page of the texts on the wire (names, chat). Nothing reads it yet.
+    Core::TextEncoding serverText = Core::TextEncoding::Windows1252;
+    // [Data] TextEncoding: the code page of the text in the original's data files. Nothing reads it yet.
+    Core::TextEncoding dataText = Core::TextEncoding::Windows1252;
     // [Video] Width and Height, 1 to MaxWindowSize. To open the window they must be a valid resolution
     // (Platform/Resolution.h): main.cpp checks that against the monitor's modes after SDL_Init.
     int width = 640;
