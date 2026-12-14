@@ -50,6 +50,7 @@ constexpr std::array<std::pair<std::string_view, Render::BlendMode>, 3> BlendNam
      {"opaque", Render::BlendMode::Opaque}}};
 // A quad's corners 0, 1, 2 and 3 as its six vertices (SpriteBatch's fan).
 constexpr std::array<std::size_t, 6> FanCorners{0, 1, 2, 0, 2, 3};
+constexpr int HexBase = 16;
 
 template <typename Value, std::size_t Count>
 Value Named(const std::array<std::pair<std::string_view, Value>, Count>& names, std::string_view name)
@@ -63,14 +64,20 @@ Value Named(const std::array<std::pair<std::string_view, Value>, Count>& names, 
     return names.front().second;
 }
 
-float FloatOf(std::istream& in)
+// The eight hex digits of a float's bits.
+std::uint32_t BitsOf(std::istream& in)
 {
     std::string text;
     in >> text;
-    float value = 0.0f;
-    const auto read = std::from_chars(text.data(), text.data() + text.size(), value);
+    std::uint32_t bits = 0;
+    const auto read = std::from_chars(text.data(), text.data() + text.size(), bits, HexBase);
     EXPECT_EQ(read.ec, std::errc{}) << text;
-    return value;
+    return bits;
+}
+
+float FloatOf(std::istream& in)
+{
+    return std::bit_cast<float>(BitsOf(in));
 }
 
 // The rest of the line after one space.
@@ -84,22 +91,22 @@ std::string RestOf(std::istream& in)
 void ReadAQuad(std::istream& in, PortedLayer& layer)
 {
     std::string blend;
-    std::string color;
-    in >> blend >> color;
+    in >> blend;
+    std::array<std::uint32_t, 4> color{};
+    for (std::uint32_t& channel : color)
+        channel = BitsOf(in);
     std::array<std::array<std::uint32_t, 4>, 4> corners{};
     for (auto& corner : corners)
     {
         for (std::uint32_t& bits : corner)
-            bits = std::bit_cast<std::uint32_t>(FloatOf(in));
+            bits = BitsOf(in);
     }
     std::string texture = RestOf(in);
     if (texture == "-")
         texture.clear();
     for (const std::size_t corner : FanCorners)
-        layer.vertices.push_back(DrawnVertex{.bits = corners[corner],
-                                             .color = static_cast<std::uint32_t>(std::stoul(color, nullptr, 16)),
-                                             .texture = texture,
-                                             .blend = Named(GuiBlendNames, blend)});
+        layer.vertices.push_back(DrawnVertex{
+            .bits = corners[corner], .color = color, .texture = texture, .blend = Named(GuiBlendNames, blend)});
 }
 
 LeftState LeftStateOf(std::istream& in)
@@ -123,8 +130,11 @@ LeftState LeftStateOf(std::istream& in)
 void PrintTo(const DrawnVertex& vertex, std::ostream* out)
 {
     const auto [x, y, u, v] = vertex.bits;
-    *out << std::format("({:.9g}, {:.9g}) uv ({:.9g}, {:.9g}) color {:08x} {} blend {}", std::bit_cast<float>(x),
-                        std::bit_cast<float>(y), std::bit_cast<float>(u), std::bit_cast<float>(v), vertex.color,
+    const auto [red, green, blue, alpha] = vertex.color;
+    *out << std::format("({:.9g}, {:.9g}) uv ({:.9g}, {:.9g}) color ({:.9g}, {:.9g}, {:.9g}, {:.9g}) {} blend {}",
+                        std::bit_cast<float>(x), std::bit_cast<float>(y), std::bit_cast<float>(u),
+                        std::bit_cast<float>(v), std::bit_cast<float>(red), std::bit_cast<float>(green),
+                        std::bit_cast<float>(blue), std::bit_cast<float>(alpha),
                         vertex.texture.empty() ? "untextured" : vertex.texture, static_cast<int>(vertex.blend));
 }
 
@@ -188,9 +198,10 @@ std::vector<DrawnVertex> GuiVertices(const Render::GuiDrawList& list, const Fake
             const Render::GuiVertex& vertex = vertices[index];
             const glm::vec2 position = vertex.position + command.translation;
             drawn.push_back(
-                {.bits = {std::bit_cast<std::uint32_t>(position.x), std::bit_cast<std::uint32_t>(position.y),
+                {.bits = {std::bit_cast<std::uint32_t>(position.x), std::bit_cast<std::uint32_t>(-position.y),
                           std::bit_cast<std::uint32_t>(vertex.uv.x), std::bit_cast<std::uint32_t>(vertex.uv.y)},
-                 .color = vertex.premultipliedRgba,
+                 .color = {std::bit_cast<std::uint32_t>(vertex.color.r), std::bit_cast<std::uint32_t>(vertex.color.g),
+                           std::bit_cast<std::uint32_t>(vertex.color.b), std::bit_cast<std::uint32_t>(vertex.color.a)},
                  .texture = texture,
                  .blend = command.blend});
         }
