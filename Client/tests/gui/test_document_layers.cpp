@@ -119,7 +119,8 @@ TEST_F(DocumentLayersTest, LayersShareOneModel)
 
     m_layers->Show(0, Canvas());
     EXPECT_EQ(Drawn(0), std::vector<std::uint32_t>(6, Red));
-    // The second shows its field at its own Show.
+    // The second shows its field at its own Show: not before it.
+    EXPECT_NE(Drawn(1), std::vector<std::uint32_t>(6, Green));
     m_layers->Show(1, Canvas());
     EXPECT_EQ(Drawn(1), std::vector<std::uint32_t>(6, Green));
     EXPECT_EQ(Drawn(0), std::vector<std::uint32_t>(6, Red));
@@ -163,6 +164,7 @@ TEST_F(DocumentLayersTest, ADocumentThatDoesNotOpenIsTheError)
 
     ASSERT_FALSE(layers.HasValue());
     EXPECT_NE(layers.Error().find("no-existe"), std::string::npos) << layers.Error();
+    EXPECT_TRUE(m_host->OpenFiles().empty());
 }
 
 TEST_F(DocumentLayersTest, ClosingTheLayersLeavesNoWindowOpen)
