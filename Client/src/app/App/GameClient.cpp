@@ -17,6 +17,7 @@
 #include "Crt/CrtRandom.h"
 #include "Input/Key.h"
 #include "Render/Frame/SceneCanvas.h"
+#include "Render/ScreenLayout.h"
 #include "Scenes/CharacterSelectScene.h"
 #include "Actors/Drawing/GameItemRenderState.h"
 #include "Chat/GameMessages.h"
@@ -385,23 +386,24 @@ void GameClient::BeforeSceneFrame(Core::Duration now)
     StepTheInterface();
 }
 
-void GameClient::FollowTheWindowSize()
+void GameClient::FollowTheScreenLayout()
 {
     if (m_devices.gui == nullptr || !m_devices.screen)
     {
         return;
     }
     const Core::PixelSize screen = m_devices.screen();
-    if (screen != m_guiScreen)
+    const Render::ScreenLayout layout = Render::ScreenLayout::For(screen);
+    if (layout != m_guiLayout)
     {
-        m_guiScreen = screen;
+        m_guiLayout = layout;
         m_devices.gui->Resize(screen);
     }
 }
 
 void GameClient::StepTheInterface()
 {
-    FollowTheWindowSize();
+    FollowTheScreenLayout();
     if (m_devices.gui != nullptr)
     {
         m_devices.gui->Update();
@@ -446,8 +448,8 @@ void GameClient::AfterSceneFrame(Core::Duration now)
 void GameClient::BeforeSceneStep()
 {
     m_time.Advance();
-    // Before the step reads the mouse: the windows already on the new size.
-    FollowTheWindowSize();
+    // Before the step reads the mouse: the windows already on the new layout.
+    FollowTheScreenLayout();
     StepTheSkinKeys();
 }
 

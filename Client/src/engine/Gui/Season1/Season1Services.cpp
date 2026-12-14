@@ -54,16 +54,18 @@ Season1Services::Season1Services(Render::ITextureStore& store, GuiRenderInterfac
 
 void Season1Services::Follow(Core::PixelSize screen)
 {
-    if (!m_fonts || m_screen == screen)
+    const Render::ScreenLayout layout = Render::ScreenLayout::For(screen);
+    if (!m_fonts || m_layout == layout)
     {
         return;
     }
-    m_screen = screen;
+    m_layout = layout;
     m_sized.clear();
-    auto opened = m_fonts(Render::ScreenLayout::For(screen));
+    auto opened = m_fonts(layout);
     if (!opened.HasValue())
     {
-        m_log.Error("season1's fonts for {} × {} do not open: {}", screen.width, screen.height, opened.Error());
+        m_log.Error("season1's fonts for {} × {} at a letter scale of {} do not open: {}", screen.width, screen.height,
+                    layout.WindowsScale(), opened.Error());
         return;
     }
     // The cache drops the old rasterizer before it is destroyed.

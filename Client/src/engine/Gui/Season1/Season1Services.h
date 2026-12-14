@@ -7,6 +7,7 @@
 #include "Gui/GuiRenderInterface.h"
 #include "Render/Frame/SceneText.h"
 #include "Render/ITextureStore.h"
+#include "Render/ScreenLayout.h"
 #include "Render/Text/IGlyphRasterizer.h"
 #include "Render/Text/SizedRasterizerFactory.h"
 #include "Render/Text/TextCache.h"
@@ -37,8 +38,9 @@ public:
     Season1Services(Season1Services&&) = delete;
     Season1Services& operator=(Season1Services&&) = delete;
 
-    // Between frames: if the screen changed, its layout's fonts and an empty cache. If they do not open, the old ones
-    // stay and the log says why. The sized fonts go: the sizes are another screen's.
+    // Between frames: if the screen's layout changed (its size or the interface size), the layout's fonts and an empty
+    // cache. If they do not open, the old ones stay and the log says why. The sized fonts go: the sizes are another
+    // layout's.
     void Follow(Core::PixelSize screen);
     // None until fonts open.
     [[nodiscard]] Render::Text::TextCache* Text();
@@ -72,7 +74,7 @@ private:
     // By pixels per em; none for an em whose fonts did not open.
     std::map<int, std::unique_ptr<Render::Text::IGlyphRasterizer>> m_sized;
     Core::Log& m_log;
-    std::optional<Core::PixelSize> m_screen;
+    std::optional<Render::ScreenLayout> m_layout;
     std::unique_ptr<Render::Text::IGlyphRasterizer> m_rasterizer;
     // Made once, when the first fonts open; their changes keep it.
     std::unique_ptr<Render::Text::TextCache> m_cache;

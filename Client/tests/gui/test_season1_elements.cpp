@@ -57,6 +57,8 @@ using Render::Text::FontKind;
 
 constexpr Core::PixelSize Xga{1024, 768};
 constexpr Core::PixelSize FullHd{1920, 1080};
+// Its fit is 3: the windows' ceiling, 2.25 at 100 %, reaches it at 150 %.
+constexpr Core::PixelSize Qhd{2560, 1440};
 constexpr std::string_view DocumentName = "season1.rml";
 // Every test's element: 64 × 48 at (100, 50) of the reference, in dp.
 constexpr std::string_view Place = "left: 100dp; top: 50dp; width: 64dp; height: 48dp;";
@@ -474,6 +476,20 @@ TEST_F(Season1ElementsTest, MuTextDrawsWithTheNewScreensFonts)
     EXPECT_EQ(Drawn(m_list), FromTheTop(batch));
 }
 
+// Another interface size at the same screen is another layout, whose fonts the texts take as at a new size.
+TEST_F(Season1ElementsTest, MuTextDrawsWithTheNewInterfaceSizesFonts)
+{
+    ASSERT_TRUE(Draw(Qhd, R"(<mu-text text="Hello" style="left: 100dp; top: 50dp;"/>)"));
+    const Tests::ScopedInterfaceScale larger(150);
+
+    m_host->Resize(Qhd);
+    DrawAgain(Qhd);
+
+    Render::SpriteBatch batch = BatchOn(CenterOf(Qhd));
+    QuadOf(batch, LayoutFont(Render::ScreenLayout::For(Qhd)).Measure(FontKind::Normal, "Hello"), 100, 50);
+    EXPECT_EQ(Drawn(m_list), FromTheTop(batch));
+}
+
 TEST_F(Season1ElementsTest, MuRectIsTheUntexturedQuad)
 {
     ASSERT_TRUE(Draw(FullHd, std::format(R"(<mu-rect color="1 0.5 0 0.5" style="{}"/>)", Place)));
@@ -642,6 +658,10 @@ constexpr int FullHdEm = 27;
 // EmFont's at FullHdEm: 13 columns a letter, 33 rows.
 constexpr int FullHdLetter = 13;
 constexpr int FullHdCell = 33;
+// 12 units at 2560 × 1440 and 150 %, and EmFont's letter and cell there.
+constexpr int QhdAt150Em = 36;
+constexpr int QhdAt150Letter = 18;
+constexpr int QhdAt150Cell = 45;
 // An em of 45 at 1920 × 1080, whose cell (56 rows) is taller than the text box's 32; and 20 of its letters, 22 columns
 // each, wider than its 256.
 constexpr float TallLetterSize = 20.0f;
@@ -816,6 +836,25 @@ TEST_F(Season1ElementsTest, ASizedTextAsksForTheNewScreensEm)
     DrawAgain(Xga);
 
     EXPECT_EQ(m_ems, (std::vector<int>{FullHdEm, 19}));
+}
+
+// The letters' scale grows with the interface size: at 2560 × 1440 it is 2.25 at 100 %, as at 1920 × 1080, and the fit,
+// 3, at 150 %.
+TEST_F(Season1ElementsTest, ASizedTextIsRasterizedAgainAtTheNewInterfaceSizesEm)
+{
+    ASSERT_TRUE(Draw(Qhd, SizedText("Hello", LetterSize)));
+    const Tests::ScopedInterfaceScale larger(150);
+
+    m_host->Resize(Qhd);
+    DrawAgain(Qhd);
+
+    EXPECT_EQ(m_ems, (std::vector<int>{FullHdEm, QhdAt150Em}));
+    ASSERT_EQ(m_list.Commands().size(), 1u);
+    ASSERT_TRUE(m_list.Commands().front().texture.has_value());
+    const auto texture = m_store.Find(*m_list.Commands().front().texture);
+    ASSERT_TRUE(texture.has_value());
+    EXPECT_EQ(texture->texture.width, 5 * QhdAt150Letter);
+    EXPECT_EQ(texture->texture.height, QhdAt150Cell);
 }
 
 // A host without fonts at a skin's size draws the text in the game's letters.

@@ -88,7 +88,8 @@ public:
     [[nodiscard]] Core::Expected<WindowId, std::string> OpenDocument(std::string_view path);
     // Releases the window's meshes and the textures it loaded. An unknown window does nothing.
     void Close(WindowId window);
-    // Lays every window out again on its canvas at the new size, so input before the next Render finds it there.
+    // Lays every window out again on its canvas of the screen's layout now, at a new size or interface size, so input
+    // before the next Render finds it there; season1's fonts follow that layout.
     void Resize(Core::PixelSize screen);
     // Lays the window out on `canvas` now, as its next Render would, so input before that Render finds it there. An
     // unknown window does nothing.
