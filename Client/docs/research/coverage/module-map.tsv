@@ -1753,6 +1753,8 @@ app/CrashReports/CrashpadReporter.cpp	346	app/CrashReports	app	high	the Crashpad
 app/CrashReports/CrashpadReporter.h	71	app/CrashReports	app	high	the Crashpad adapter of the crash reports, its own library (ADR 0033)
 app/CrashReports/ReportsSlot.cpp	121	app/CrashReports	app	high	the slot folder of one client's crash reports, locked for the run (ADR 0033)
 app/CrashReports/ReportsSlot.h	40	app/CrashReports	app	high	the slot folder of one client's crash reports, locked for the run (ADR 0033)
+game/Gui/BarWindows.cpp	358	game/Gui	game/Gui	high	the bottom bar's four skin documents over one model "bar" (a Hud::BarView) and their zones
+game/Gui/BarWindows.h	91	game/Gui	game/Gui	high	the bottom bar's four skin documents over one model "bar" (a Hud::BarView) and their zones
 game/Gui/ClientSettings.h	31	game/Gui	game/Gui	high	the port the options panel reads and saves the client settings through; app/ implements it
 game/Gui/Contracts.cpp	70	game/Gui	game/Gui	high	the skins' contract file, written from the window models (contracts.md)
 game/Gui/Contracts.h	28	game/Gui	game/Gui	high	the skins' contract file, written from the window models (contracts.md)

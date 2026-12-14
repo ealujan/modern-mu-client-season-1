@@ -1,0 +1,88 @@
+<rml>
+<head>
+    <link type="text/rcss" href="barra.rcss"/>
+</head>
+<body data-model="bar">
+<!-- 29. 0x5a9630 after the friends' icons: 0x5a9de6's commands button and the guild's, each its help first and, with
+     its window open, its pressed look. -->
+<mu-help id="commands-help" data-if="commandsHelpShown" mode="alpha" data-attr-text="commandsHelpText"/>
+<mu-img id="commands-open" data-if="commandsOpen" src="Data/Interface/menu01_new2.jpg" mode="alpha" rect="0 0 53 19"/>
+<mu-help id="guild-help" data-if="guildHelpShown" mode="alpha" data-attr-text="guildHelpText"/>
+<mu-img id="guild-open" data-if="guildOpen" src="Data/Interface/Guild.jpg" mode="alpha" rect="0 0 52 18"/>
+<!-- With skills: the hero's (0x5a5860), its icon tinted red when it cannot be used and dimmed when it is not the
+     hero's, its delay from the bottom up and its number at 4, 26; with the list open, the list's rows of 20 (the
+     second 46 higher) and, with the raven, its four orders, each drawn as the hero's. -->
+<div id="skill" data-if="skillShown">
+    <div data-if="skillArt != ''">
+        <mu-img class="icon" mode="alpha" rect="0 0 32 35" data-attr-src="'Data/Interface/' + skillArt + '.jpg'"
+                data-attr-cell="skillCell + ' 8 32 36'"
+                data-attr-tint="skillUnusable ? '1 0.5 0.5 1' : (skillChosen ? '1 0.9 0.8 1' : '0.6 0.7 0.8 1')"/>
+        <mu-rect class="delay" data-if="skillDelay != '0'" mode="alpha" color="1 0.5 0.5 0.5"
+                 data-attr-shape="'from-bottom ' + skillDelay"/>
+        <mu-number class="key" data-if="skillNumbered" src="Data/Interface/FontTest.tga" size="9 10" mode="alpha"
+                   tint="1 0.9 0.8 1" data-attr-value="skillNumber"/>
+    </div>
+</div>
+<div data-if="skillShown && skillListOpen">
+    <!-- The items read `item` one element below their data-for: RmlUi updates the views of one depth in no set
+         order, so a list that shrinks must drop its items before they read past its end. -->
+    <div data-for="item : skillList">
+        <div data-if="item.art != ''" data-style-left="(item.column * 32 + 320 - skillListWidth * 16) + 'dp'"
+             data-style-top="(370 - item.row * 46) + 'dp'">
+            <mu-img class="icon" mode="alpha" rect="0 0 32 35" data-attr-src="'Data/Interface/' + item.art + '.jpg'"
+                    data-attr-cell="item.cell + ' 8 32 36'"
+                    data-attr-tint="item.unusable ? '1 0.5 0.5 1' : (item.chosen ? '1 0.9 0.8 1' : '0.6 0.7 0.8 1')"/>
+            <mu-rect class="delay" data-if="item.delay != '0'" mode="alpha" color="1 0.5 0.5 0.5"
+                     data-attr-shape="'from-bottom ' + item.delay"/>
+            <mu-number class="key" data-if="item.numbered" src="Data/Interface/FontTest.tga" size="9 10" mode="alpha"
+                       tint="1 0.9 0.8 1" data-attr-value="item.number"/>
+        </div>
+    </div>
+    <div data-for="item : ravenOrders">
+        <div class="raven" data-if="item.art != ''" data-style-left="(256 + item.column * 32) + 'dp'">
+            <mu-img class="icon" mode="alpha" rect="0 0 32 35" data-attr-src="'Data/Interface/' + item.art + '.jpg'"
+                    data-attr-cell="item.cell + ' 8 32 36'"
+                    data-attr-tint="item.unusable ? '1 0.5 0.5 1' : (item.chosen ? '1 0.9 0.8 1' : '0.6 0.7 0.8 1')"/>
+            <mu-rect class="delay" data-if="item.delay != '0'" mode="alpha" color="1 0.5 0.5 0.5"
+                     data-attr-shape="'from-bottom ' + item.delay"/>
+            <mu-number class="key" data-if="item.numbered" src="Data/Interface/FontTest.tga" size="9 10" mode="alpha"
+                       tint="1 0.9 0.8 1" data-attr-value="item.number"/>
+        </div>
+    </div>
+</div>
+<!-- The hero's cell in grey, the life and the mana, and the quick slots' counts above 0. -->
+<mu-number id="cell-x" src="Data/Interface/FontTest.tga" size="8 9" mode="alpha" tint="0.6 0.6 0.6 1"
+           data-attr-value="cellX"/>
+<mu-number id="cell-y" src="Data/Interface/FontTest.tga" size="8 9" mode="alpha" tint="0.6 0.6 0.6 1"
+           data-attr-value="cellY"/>
+<mu-number id="life-number" src="Data/Interface/FontTest.tga" size="9 10" mode="alpha" tint="1 0.95 0.75 1"
+           data-attr-value="lifeNumber"/>
+<mu-number id="mana-number" src="Data/Interface/FontTest.tga" size="9 10" mode="alpha" tint="1 0.95 0.75 1"
+           data-attr-value="manaNumber"/>
+<mu-number id="quick-slot-0" data-if="quickSlotCount0 > 0" src="Data/Interface/FontTest.tga" size="9 10" mode="alpha"
+           tint="1 0.95 0.75 1" data-attr-value="quickSlotCount0"/>
+<mu-number id="quick-slot-1" data-if="quickSlotCount1 > 0" src="Data/Interface/FontTest.tga" size="9 10" mode="alpha"
+           tint="1 0.95 0.75 1" data-attr-value="quickSlotCount1"/>
+<mu-number id="quick-slot-2" data-if="quickSlotCount2 > 0" src="Data/Interface/FontTest.tga" size="9 10" mode="alpha"
+           tint="1 0.95 0.75 1" data-attr-value="quickSlotCount2"/>
+<!-- The buttons' clicks and helps, the skill's, the list's by its slot (52 a row, not the drawing's 46), the raven's
+     orders by their column and the quick slots'. -->
+<div id="commands-zone" mu-zone="commands"></div>
+<div id="commands-help-zone" mu-zone="commandsHelp"></div>
+<div id="guild-zone" mu-zone="guild"></div>
+<div id="friends-zone" mu-zone="friends"></div>
+<div id="skill-zone" mu-zone="skill"></div>
+<div data-for="item : skillList">
+    <div class="list-zone" mu-zone="skillList" data-attr-mu-zone-index="item.slot"
+         data-style-left="(item.column * 32 + 320 - skillListWidth * 16) + 'dp'"
+         data-style-top="(370 - item.row * 52) + 'dp'"></div>
+</div>
+<div data-for="item : ravenOrders">
+    <div class="raven-zone" mu-zone="ravenOrder" data-attr-mu-zone-index="item.column"
+         data-style-left="(256 + item.column * 32) + 'dp'"></div>
+</div>
+<div id="quick-slot-zone-0" mu-zone="quickSlot" mu-zone-index="0"></div>
+<div id="quick-slot-zone-1" mu-zone="quickSlot" mu-zone-index="1"></div>
+<div id="quick-slot-zone-2" mu-zone="quickSlot" mu-zone-index="2"></div>
+</body>
+</rml>
