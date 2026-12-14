@@ -112,8 +112,11 @@ converts to `wchar_t` for Windows. Wesnoth translates with Boost.Locale; SuperTu
 - docs/CODING_RULES.md, `.clang-format`, one concept per PR, English code and comments, one behavior per test.
 - Library APIs looked up in Context7 before use (Emanuel's standing preference).
 - MuMain has no license: behavior only.
-- Windows CI (`windows-2022`, toolset v143) runs every Windows-only test; Visual Studio 2026's toolset cannot target
-  Windows 7, 8 or 8.1, so the oldest Windows the client builds for is an open question.
+- Windows CI (`windows-2022`, toolset v143) runs every Windows-only test.
+- The oldest Windows is **Windows 10** (Emanuel, 2026-12-14 06:01Z, card "Windows 10, sin cortar a 7"). The code still
+  calls nothing Windows 7 lacks (no `activeCodePage` manifest, no API newer than Windows 7), so it likely keeps running
+  there without being promised or tested. Visual Studio 2026's toolset cannot target Windows 7, 8 or 8.1, so moving to
+  it later is allowed.
 
 ## Testing
 
@@ -128,8 +131,7 @@ converts to `wchar_t` for Windows. Wesnoth translates with Boost.Locale; SuperTu
 
 ## Open questions for Emanuel
 
-1. The oldest Windows: 10 as the official floor while the code keeps to calls Windows 7 has (Claude's recommendation),
-   or 7 and 8.1 kept building (pins Visual Studio 2022's toolset).
+1. ~~The oldest Windows~~: answered 2026-12-14 06:01Z, Windows 10, see Constraints.
 2. A new ini: the system's line end (Claude's recommendation) or CRLF everywhere.
 3. Which languages first: Spanish and English need no new font; Russian, Polish, Turkish and Greek need DejaVu Sans
    (760 KB in MuMain's folder); Chinese, Japanese or Korean need a CJK face (MuMain's: Noto Sans SC 8.3 MB, Noto Sans
