@@ -166,7 +166,7 @@ TEST(ConfigTest, RejectsASavedAccountThatDoesNotFit)
 
     const ConfigError notUtf8 = ErrorOf("[Login]\nID = user\xff\n");
     EXPECT_EQ(notUtf8.line, 2u);
-    EXPECT_EQ(notUtf8.message, "[Login] ID: it is not UTF-8: guardalo como UTF-8");
+    EXPECT_EQ(notUtf8.message, "[Login] ID: it is not UTF-8: save the file as UTF-8");
 }
 
 TEST(ConfigTest, ReportsTheLineOfAnError)
