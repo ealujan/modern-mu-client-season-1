@@ -2,6 +2,7 @@
 
 #include "Core/ILogSink.h"
 #include "Core/Log.h"
+#include "Core/PixelSize.h"
 #include "FrontEnd/OptionsWindow.h"
 #include "Gui/Contracts.h"
 #include "Gui/GuiModel.h"
@@ -9,6 +10,7 @@
 #include "Kernel/LoopTiming.h"
 #include "Platform/Resolution.h"
 #include "Ui/BarDragons.h"
+#include "gui/support/ManySizes.h"
 #include "support/FileBytes.h"
 #include "support/GoldenDir.h"
 #include "support/RecordingSink.h"
@@ -37,6 +39,7 @@ namespace
 {
 constexpr std::array<Platform::Resolution, 3> Sizes{{{1280, 720}, {1600, 900}, {1920, 1080}}};
 constexpr int FullHd = 2;
+constexpr Core::PixelSize FullHdScreen{1920, 1080};
 
 OptionsView FullHdView()
 {
@@ -152,7 +155,7 @@ protected:
     Core::Log m_log{m_sink, Core::LogLevel::Debug};
     FakeOptionsTarget m_target;
     Gui::GuiModel m_model{std::string(OptionsModelName)};
-    OptionsPanel m_panel{m_model, FullHdView(), Sizes, m_target, m_log};
+    OptionsPanel m_panel{m_model, FullHdView(), Sizes, FullHdScreen, m_target, m_log};
 };
 
 TEST_F(OptionsPanelTest, TheViewStartsFromTheCurrentSettings)
@@ -166,7 +169,7 @@ TEST_F(OptionsPanelTest, TheViewStartsFromTheCurrentSettings)
     start.volume = 3;
     start.helpBar = false;
     start.barDragons = 1;
-    const OptionsPanel panel{model, start, Sizes, m_target, m_log};
+    const OptionsPanel panel{model, start, Sizes, FullHdScreen, m_target, m_log};
 
     EXPECT_EQ(FieldOf<int>(model, "resolution"), 1);
     EXPECT_EQ(FieldOf<int>(model, "displayMode"), 2);
@@ -181,6 +184,31 @@ TEST_F(OptionsPanelTest, TheResolutionsAreTheSizesAsWidthByHeight)
 {
     EXPECT_EQ(FieldOf<std::vector<std::string>>(m_model, "resolutions"),
               (std::vector<std::string>{"1280 x 720", "1600 x 900", "1920 x 1080"}));
+}
+
+TEST_F(OptionsPanelTest, TheScreenIsTheCurrentSizeAsWidthByHeight)
+{
+    Gui::GuiModel model{std::string(OptionsModelName)};
+    const OptionsPanel panel{model, FullHdView(), Sizes, {1600, 900}, m_target, m_log};
+
+    EXPECT_EQ(FieldOf<std::string>(model, "screen"), "1600 x 900");
+}
+
+TEST_F(OptionsPanelTest, TheSizeTopIsTheCurrentScreens)
+{
+    Gui::GuiModel model{std::string(OptionsModelName)};
+    const OptionsPanel panel{model, FullHdView(), Sizes, {1280, 720}, m_target, m_log};
+
+    EXPECT_EQ(FieldOf<int>(model, "interfaceSizeTop"), InterfaceSizeTop(1280, 720));
+}
+
+// Another resolution waits for a restart: until then the Hud grows on the screen it has.
+TEST_F(OptionsPanelTest, ChoosingAnotherResolutionKeepsTheScreenAndItsTop)
+{
+    (void)Set("resolution", 0);
+
+    EXPECT_EQ(FieldOf<std::string>(m_model, "screen"), "1920 x 1080");
+    EXPECT_EQ(FieldOf<int>(m_model, "interfaceSizeTop"), InterfaceSizeTop(FullHdScreen.width, FullHdScreen.height));
 }
 
 TEST_F(OptionsPanelTest, ChangingTheVolumeAppliesAtOnceAndSaves)
@@ -288,7 +316,78 @@ TEST_F(OptionsPanelTest, AFieldTheDocumentsOnlyReadIsIgnoredWithALogLine)
 {
     (void)Set("interfaceSizeTop", 150);
 
-    EXPECT_EQ(FieldOf<int>(m_model, "interfaceSizeTop"), OptionsView{}.interfaceSizeTop);
+    EXPECT_EQ(FieldOf<int>(m_model, "interfaceSizeTop"), InterfaceSizeTop(FullHdScreen.width, FullHdScreen.height));
+    EXPECT_EQ(m_sink.lines.size(), 1U);
+}
+
+TEST_F(OptionsPanelTest, TheDropdownActionOpensThatFieldsList)
+{
+    (void)Send("dropdown", {std::string("displayMode")});
+
+    EXPECT_EQ(FieldOf<std::string>(m_model, "dropdown"), "displayMode");
+    EXPECT_EQ(m_model.TakeChanged(), (std::vector<std::string>{"dropdown"}));
+}
+
+TEST_F(OptionsPanelTest, AnEmptyDropdownClosesTheOpenList)
+{
+    (void)Send("dropdown", {std::string("displayMode")});
+
+    (void)Send("dropdown", {std::string()});
+
+    EXPECT_EQ(FieldOf<std::string>(m_model, "dropdown"), "");
+}
+
+TEST_F(OptionsPanelTest, ASetClosesTheOpenList)
+{
+    (void)Send("dropdown", {std::string("displayMode")});
+
+    (void)Set("displayMode", 1);
+
+    EXPECT_EQ(FieldOf<std::string>(m_model, "dropdown"), "");
+}
+
+TEST_F(OptionsPanelTest, ARefusedSetClosesTheOpenListToo)
+{
+    (void)Send("dropdown", {std::string("displayMode")});
+
+    (void)Set("displayMode", 3);
+
+    EXPECT_EQ(FieldOf<std::string>(m_model, "dropdown"), "");
+}
+
+TEST_F(OptionsPanelTest, ATabClosesTheOpenList)
+{
+    (void)Send("dropdown", {std::string("displayMode")});
+
+    (void)Send("tab", {static_cast<int>(OptionsTab::Juego)});
+
+    EXPECT_EQ(FieldOf<std::string>(m_model, "dropdown"), "");
+}
+
+TEST_F(OptionsPanelTest, ClosingThePanelClosesTheOpenList)
+{
+    (void)Send("dropdown", {std::string("displayMode")});
+
+    (void)Send("close", {});
+
+    EXPECT_EQ(FieldOf<std::string>(m_model, "dropdown"), "");
+}
+
+TEST_F(OptionsPanelTest, ADropdownOfAFieldTheDocumentsCannotSetIsIgnoredWithALogLine)
+{
+    (void)Send("dropdown", {std::string("interfaceSizeTop")});
+
+    EXPECT_EQ(FieldOf<std::string>(m_model, "dropdown"), "");
+    EXPECT_EQ(m_sink.lines.size(), 1U);
+}
+
+TEST_F(OptionsPanelTest, ADropdownOfANumberIsIgnoredWithALogLine)
+{
+    (void)Send("dropdown", {std::string("displayMode")});
+
+    (void)Send("dropdown", {2});
+
+    EXPECT_EQ(FieldOf<std::string>(m_model, "dropdown"), "displayMode");
     EXPECT_EQ(m_sink.lines.size(), 1U);
 }
 
@@ -300,6 +399,241 @@ TEST_F(OptionsPanelTest, ContractsFileListsTheModel)
 
     EXPECT_EQ(std::string(bytes->begin(), bytes->end()), ContractsText(m_model, OptionsActions));
 }
+
+// 20 resolutions, the 16th chosen, and a document whose list has room for 5 of them.
+class LongResolutionList : public ::testing::Test
+{
+protected:
+    static constexpr int Chosen = 15;
+    static constexpr int Rows = 5;
+    static constexpr int Count = 20;
+    static constexpr int LastFirst = Count - Rows;
+    static constexpr int FirstOpened = Chosen - (Rows - 1);
+
+    static OptionsView ChosenView()
+    {
+        OptionsView view;
+        view.resolution = Chosen;
+        return view;
+    }
+
+    OptionsOutcome Send(std::string action, std::vector<Gui::GuiValue> arguments)
+    {
+        m_model.Queue(Gui::GuiAction{.name = std::move(action), .arguments = std::move(arguments)});
+        return m_panel.Step();
+    }
+
+    OptionsOutcome Open()
+    {
+        return Send("dropdown", {std::string("resolution"), Rows});
+    }
+
+    OptionsOutcome Scroll(Gui::GuiValue rows)
+    {
+        return Send("scroll", {std::move(rows)});
+    }
+
+    [[nodiscard]] int First() const
+    {
+        return FieldOf<int>(m_model, "resolutionsFirst");
+    }
+
+    [[nodiscard]] int Shown() const
+    {
+        return FieldOf<int>(m_model, "resolutionsShown");
+    }
+
+    Tests::RecordingSink m_sink;
+    Core::Log m_log{m_sink, Core::LogLevel::Debug};
+    FakeOptionsTarget m_target;
+    Gui::GuiModel m_model{std::string(OptionsModelName)};
+    std::vector<Platform::Resolution> m_sizes = Tests::ManySizes();
+    OptionsPanel m_panel{m_model, ChosenView(), m_sizes, FullHdScreen, m_target, m_log};
+};
+
+TEST_F(LongResolutionList, OpeningItShowsTheDocumentsRows)
+{
+    (void)Open();
+
+    EXPECT_EQ(Shown(), Rows);
+}
+
+TEST_F(LongResolutionList, OpeningItShowsTheRowsToTheDocuments)
+{
+    (void)Open();
+
+    const std::vector<std::string> changed = m_model.TakeChanged();
+    EXPECT_NE(std::ranges::find(changed, "resolutionsShown"), changed.end());
+}
+
+TEST_F(LongResolutionList, TheResolutionsShownEndWithTheChosenOne)
+{
+    (void)Open();
+
+    EXPECT_EQ(First(), FirstOpened);
+}
+
+TEST_F(LongResolutionList, OpeningItShowsTheChosenOne)
+{
+    (void)Open();
+    (void)Send("set", {std::string("resolution"), 2});
+    (void)Scroll(LastFirst);
+
+    (void)Open();
+
+    EXPECT_EQ(First(), 0);
+}
+
+TEST_F(LongResolutionList, AnEmptyDropdownWithRowsClosesIt)
+{
+    (void)Open();
+
+    (void)Send("dropdown", {std::string(), Rows});
+
+    EXPECT_EQ(FieldOf<std::string>(m_model, "dropdown"), "");
+}
+
+// A document that gives no count has room for every resolution.
+TEST_F(LongResolutionList, OpenedWithoutRowsItShowsThemAll)
+{
+    (void)Send("dropdown", {std::string("resolution")});
+
+    EXPECT_EQ(Shown(), Count);
+    EXPECT_EQ(First(), 0);
+    EXPECT_TRUE(m_sink.lines.empty());
+}
+
+TEST_F(LongResolutionList, ScrollMovesTheResolutionsShown)
+{
+    (void)Open();
+
+    (void)Scroll(2);
+
+    EXPECT_EQ(First(), FirstOpened + 2);
+}
+
+TEST_F(LongResolutionList, ScrollShowsTheChangeToTheDocuments)
+{
+    (void)Open();
+    (void)m_model.TakeChanged();
+
+    (void)Scroll(1);
+
+    EXPECT_EQ(m_model.TakeChanged(), (std::vector<std::string>{"resolutionsFirst"}));
+}
+
+TEST_F(LongResolutionList, ScrollStopsAtTheLastResolutions)
+{
+    (void)Open();
+
+    (void)Scroll(100);
+
+    EXPECT_EQ(First(), LastFirst);
+}
+
+TEST_F(LongResolutionList, ScrollStopsAtTheFirstResolution)
+{
+    (void)Open();
+
+    (void)Scroll(-100);
+
+    EXPECT_EQ(First(), 0);
+}
+
+TEST_F(LongResolutionList, FractionsOfARowAddUp)
+{
+    (void)Open();
+
+    (void)Scroll(0.5f);
+    (void)Scroll(0.5f);
+
+    EXPECT_EQ(First(), FirstOpened + 1);
+}
+
+// Wheels send fractions of a row: those past the end are dropped, so the first row back moves the list at once.
+TEST_F(LongResolutionList, AWheelPastTheLastRowsKeepsNothingForTheWayBack)
+{
+    (void)Open();
+    (void)Scroll(100);
+    (void)Scroll(0.4f);
+    (void)Scroll(0.4f);
+
+    (void)Scroll(-1);
+
+    EXPECT_EQ(First(), LastFirst - 1);
+}
+
+TEST_F(LongResolutionList, AWheelPastTheFirstRowKeepsNothingForTheWayDown)
+{
+    (void)Open();
+    (void)Scroll(-100);
+    (void)Scroll(-0.4f);
+    (void)Scroll(-0.4f);
+
+    (void)Scroll(1);
+
+    EXPECT_EQ(First(), 1);
+}
+
+TEST_F(LongResolutionList, ScrollKeepsTheListOpen)
+{
+    (void)Open();
+
+    (void)Scroll(1);
+
+    EXPECT_EQ(FieldOf<std::string>(m_model, "dropdown"), "resolution");
+}
+
+TEST_F(LongResolutionList, AScrollOfTextIsIgnoredWithALogLine)
+{
+    (void)Open();
+
+    (void)Scroll(std::string("2"));
+
+    EXPECT_EQ(First(), FirstOpened);
+    EXPECT_EQ(m_sink.lines.size(), 1U);
+}
+
+// A count of rows that is not a whole number above 0, as a skin may write by mistake.
+struct BadRows
+{
+    std::string name;
+    Gui::GuiValue rows;
+};
+
+void PrintTo(const BadRows& rows, std::ostream* out)
+{
+    *out << rows.name;
+}
+
+class LongResolutionListBadRows : public LongResolutionList, public ::testing::WithParamInterface<BadRows>
+{
+protected:
+    OptionsOutcome OpenWithBadRows()
+    {
+        return Send("dropdown", {std::string("resolution"), GetParam().rows});
+    }
+};
+
+TEST_P(LongResolutionListBadRows, TheListShowsThemAllWithALogLine)
+{
+    (void)OpenWithBadRows();
+
+    EXPECT_EQ(Shown(), Count);
+    EXPECT_EQ(m_sink.lines.size(), 1U);
+}
+
+TEST_P(LongResolutionListBadRows, TheListStillOpens)
+{
+    (void)OpenWithBadRows();
+
+    EXPECT_EQ(FieldOf<std::string>(m_model, "dropdown"), "resolution");
+}
+
+INSTANTIATE_TEST_SUITE_P(OptionsPanel, LongResolutionListBadRows,
+                         ::testing::Values(BadRows{"Zero", 0}, BadRows{"Negative", -3}, BadRows{"Fraction", 4.5f},
+                                           BadRows{"Text", std::string("5")}, BadRows{"Bool", true}),
+                         [](const ::testing::TestParamInfo<BadRows>& rows) { return rows.param.name; });
 
 // A set() of one field: what it saves, what reaches the game at once and whether it waits for a restart.
 struct SettingRow

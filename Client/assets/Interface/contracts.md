@@ -9,10 +9,14 @@ fails when this file differs from what it generates.
 | Field | Kind |
 | --- | --- |
 | `tab` | int |
+| `dropdown` | string |
 | `resolution` | int |
 | `resolutions` | list of strings |
+| `resolutionsFirst` | int |
+| `resolutionsShown` | int |
 | `displayMode` | int |
 | `interfaceSize` | int |
+| `screen` | string |
 | `interfaceSizeTop` | int |
 | `vsync` | bool |
 | `fpsLimit` | int |
@@ -30,5 +34,7 @@ fails when this file differs from what it generates.
 Actions:
 
 - `tab(n)`
+- `dropdown(field[, rows])`
+- `scroll(rows)`
 - `set(field, value)`
 - `close()`

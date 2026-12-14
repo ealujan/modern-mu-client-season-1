@@ -17,6 +17,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <format>
@@ -35,9 +36,15 @@ namespace
 using OptionKind = FrontEnd::OptionsEvent::Kind;
 
 constexpr std::string_view TabAction = "tab";
+constexpr std::string_view DropdownAction = "dropdown";
+constexpr std::string_view ScrollAction = "scroll";
 constexpr std::string_view SetAction = "set";
 constexpr std::string_view CloseAction = "close";
 constexpr std::string_view TabField = "tab";
+constexpr std::string_view DropdownField = "dropdown";
+constexpr std::string_view ResolutionField = "resolution";
+constexpr std::string_view ResolutionsFirstField = "resolutionsFirst";
+constexpr std::string_view ResolutionsShownField = "resolutionsShown";
 
 constexpr std::string_view Video = "Video";
 constexpr std::string_view Audio = "Audio";
@@ -184,7 +191,8 @@ void BarDragonsChanged(const Change& change)
     Save(change, Video, "BarDragons", BarDragonsNames[dragons]);
 }
 
-using Member = std::variant<int OptionsView::*, bool OptionsView::*, std::vector<std::string> OptionsView::*>;
+using Member = std::variant<int OptionsView::*, bool OptionsView::*, std::string OptionsView::*,
+                            std::vector<std::string> OptionsView::*>;
 
 struct Field
 {
@@ -197,10 +205,13 @@ struct Field
 };
 
 // OptionsView's fields in its order, which is the model's.
-constexpr std::array<Field, 18> Fields{{
+constexpr std::array<Field, 22> Fields{{
     {.name = TabField, .member = &OptionsView::tab},
-    {.name = "resolution", .member = &OptionsView::resolution, .rule = Rule::Size, .changed = ResolutionChanged},
+    {.name = DropdownField, .member = &OptionsView::dropdown},
+    {.name = ResolutionField, .member = &OptionsView::resolution, .rule = Rule::Size, .changed = ResolutionChanged},
     {.name = "resolutions", .member = &OptionsView::resolutions},
+    {.name = ResolutionsFirstField, .member = &OptionsView::resolutionsFirst},
+    {.name = ResolutionsShownField, .member = &OptionsView::resolutionsShown},
     {.name = "displayMode",
      .member = &OptionsView::displayMode,
      .rule = Rule::Choice,
@@ -212,6 +223,7 @@ constexpr std::array<Field, 18> Fields{{
      .low = Render::MinInterfaceScalePercent,
      .high = Render::MaxInterfaceScalePercent,
      .changed = InterfaceSizeChanged},
+    {.name = "screen", .member = &OptionsView::screen},
     {.name = "interfaceSizeTop", .member = &OptionsView::interfaceSizeTop},
     {.name = "vsync", .member = &OptionsView::vsync, .rule = Rule::Toggle, .changed = VSyncChanged},
     {.name = "fpsLimit",
@@ -317,13 +329,46 @@ std::string Describe(const Gui::GuiValue& value)
     return std::visit([](const auto& held) { return std::format("{}", held); }, value);
 }
 
+int LastFirstResolution(std::size_t sizes, int shown)
+{
+    return std::max(0, static_cast<int>(sizes) - shown);
+}
+
+// The first resolution a list of `shown` rows shows so that the chosen one is among them, the list moved as little as
+// can be.
+int FirstShowing(int chosen, std::size_t sizes, int shown)
+{
+    return std::clamp(chosen - (shown - 1), 0, LastFirstResolution(sizes, shown));
+}
+
+// The rows a document's list has room for, or nothing when the value is not a whole number above 0.
+std::optional<int> RowCount(const Gui::GuiValue& value)
+{
+    const int* rows = std::get_if<int>(&value);
+    return rows != nullptr && *rows > 0 ? std::optional<int>(*rows) : std::nullopt;
+}
+
+// Rows to scroll, or nothing when the value is not a finite number.
+std::optional<float> RowsOf(const Gui::GuiValue& value)
+{
+    if (const int* whole = std::get_if<int>(&value))
+        return static_cast<float>(*whole);
+    const float* part = std::get_if<float>(&value);
+    return part != nullptr && std::isfinite(*part) ? std::optional<float>(*part) : std::nullopt;
+}
+
+std::string SizeName(int width, int height)
+{
+    return std::format("{} x {}", width, height);
+}
+
 std::vector<std::string> SizeNames(std::span<const Platform::Resolution> sizes)
 {
     std::vector<std::string> names;
     names.reserve(sizes.size());
     for (const Platform::Resolution size : sizes)
     {
-        names.push_back(std::format("{} x {}", size.width, size.height));
+        names.push_back(SizeName(size.width, size.height));
     }
     return names;
 }
@@ -343,10 +388,15 @@ int InterfaceSizeTop(int width, int height)
 }
 
 OptionsPanel::OptionsPanel(Gui::GuiModel& model, const OptionsView& start, std::span<const Platform::Resolution> sizes,
-                           OptionsTarget& target, Core::Log& log)
+                           Core::PixelSize screen, OptionsTarget& target, Core::Log& log)
     : m_model(model), m_view(start), m_sizes(sizes.begin(), sizes.end()), m_target(target), m_log(log)
 {
     m_view.resolutions = SizeNames(sizes);
+    // Until a document opens the list with its rows, it shows them all.
+    m_view.resolutionsFirst = 0;
+    m_view.resolutionsShown = static_cast<int>(m_sizes.size());
+    m_view.screen = SizeName(screen.width, screen.height);
+    m_view.interfaceSizeTop = InterfaceSizeTop(screen.width, screen.height);
     for (const Field& field : Fields)
     {
         std::visit([&](auto member) { m_model.Bind(std::string(field.name), &(m_view.*member)); }, field.member);
@@ -371,9 +421,16 @@ void OptionsPanel::Take(const Gui::GuiAction& action, OptionsOutcome& outcome)
 {
     const std::size_t count = action.arguments.size();
     if (action.name == CloseAction && count == 0)
+    {
+        CloseDropdown();
         outcome.closed = true;
+    }
     else if (action.name == TabAction && count == 1)
         ShowTab(action.arguments[0]);
+    else if (action.name == DropdownAction && (count == 1 || count == 2))
+        ShowDropdown(action.arguments[0], count == 2 ? &action.arguments[1] : nullptr);
+    else if (action.name == ScrollAction && count == 1)
+        Scroll(action.arguments[0]);
     else if (action.name == SetAction && count == 2)
         Set(action.arguments[0], action.arguments[1], outcome);
     else
@@ -382,6 +439,7 @@ void OptionsPanel::Take(const Gui::GuiAction& action, OptionsOutcome& outcome)
 
 void OptionsPanel::ShowTab(const Gui::GuiValue& value)
 {
+    CloseDropdown();
     const int* tab = std::get_if<int>(&value);
     if (tab == nullptr || !Within(*tab, 0, TabCount - 1))
     {
@@ -392,8 +450,77 @@ void OptionsPanel::ShowTab(const Gui::GuiValue& value)
         m_model.Changed(TabField);
 }
 
+void OptionsPanel::ShowDropdown(const Gui::GuiValue& value, const Gui::GuiValue* rows)
+{
+    const std::string* field = std::get_if<std::string>(&value);
+    if (field == nullptr || (!field->empty() && SettableField(*field) == nullptr))
+    {
+        m_log.Warning("{}: dropdown({}) names no field a document may set", m_model.Name(), Describe(value));
+        return;
+    }
+    if (std::exchange(m_view.dropdown, *field) != *field)
+        m_model.Changed(DropdownField);
+    if (*field == ResolutionField)
+        ShowResolutions(rows);
+}
+
+void OptionsPanel::ShowResolutions(const Gui::GuiValue* rows)
+{
+    const auto all = static_cast<int>(m_sizes.size());
+    const std::optional<int> given = rows != nullptr ? RowCount(*rows) : all;
+    if (!given)
+    {
+        m_log.Warning("{}: dropdown({}, {}) takes a whole number of rows above 0: the list shows every resolution",
+                      m_model.Name(), ResolutionField, Describe(*rows));
+    }
+    const int shown = given.value_or(all);
+    if (std::exchange(m_view.resolutionsShown, shown) != shown)
+        m_model.Changed(ResolutionsShownField);
+    m_scrolled = 0.0f;
+    ShowResolutionsFrom(FirstShowing(m_view.resolution, m_sizes.size(), shown));
+}
+
+void OptionsPanel::CloseDropdown()
+{
+    if (!m_view.dropdown.empty())
+    {
+        m_view.dropdown.clear();
+        m_model.Changed(DropdownField);
+    }
+}
+
+void OptionsPanel::Scroll(const Gui::GuiValue& rows)
+{
+    const std::optional<float> moved = RowsOf(rows);
+    if (!moved)
+    {
+        m_log.Warning("{}: scroll({}) takes a number of rows", m_model.Name(), Describe(rows));
+        return;
+    }
+    // Held within the list, so that it stays a whole number of rows an int can take.
+    const auto limit = static_cast<float>(m_sizes.size());
+    m_scrolled = std::clamp(m_scrolled + *moved, -limit, limit);
+    const auto whole = static_cast<int>(m_scrolled);
+    m_scrolled -= static_cast<float>(whole);
+    ShowResolutionsFrom(m_view.resolutionsFirst + whole);
+}
+
+void OptionsPanel::ShowResolutionsFrom(int first)
+{
+    const int last = LastFirstResolution(m_sizes.size(), m_view.resolutionsShown);
+    const int fitted = std::clamp(first, 0, last);
+    // A wheel pushed past either end keeps none of it, or the first move back would only undo that.
+    if (fitted == last)
+        m_scrolled = std::min(m_scrolled, 0.0f);
+    if (fitted == 0)
+        m_scrolled = std::max(m_scrolled, 0.0f);
+    if (std::exchange(m_view.resolutionsFirst, fitted) != fitted)
+        m_model.Changed(ResolutionsFirstField);
+}
+
 void OptionsPanel::Set(const Gui::GuiValue& name, const Gui::GuiValue& value, OptionsOutcome& outcome)
 {
+    CloseDropdown();
     const std::string* fieldName = std::get_if<std::string>(&name);
     const Field* field = fieldName != nullptr ? SettableField(*fieldName) : nullptr;
     if (field == nullptr)

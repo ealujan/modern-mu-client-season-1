@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Core/PixelSize.h"
 #include "GameApi.h"
 #include "Gui/Contracts.h"
 #include "Gui/GuiModel.h"
@@ -35,17 +36,25 @@ enum class OptionsTab : std::uint8_t
     Juego,
 };
 
-// The model's fields, bound by these names in this order (contracts.md). resolution indexes resolutions; displayMode
-// is 0 windowed, 1 borderless, 2 fullscreen; barDragons is 0 auto, 1 shown, 2 hidden (Ui::BarDragons). The panel
-// fills resolutions itself, so the caller leaves it empty.
+// The model's fields, bound by these names in this order (contracts.md). dropdown names the field whose list of choices
+// is open, empty for none; resolution indexes resolutions; an open list of them shows resolutionsShown at most, the
+// rows its document gave when it opened it, from resolutionsFirst. screen names the screen the game is on, as
+// resolutions name theirs, and interfaceSizeTop is its InterfaceSizeTop: a resolution chosen here waits for a restart.
+// displayMode is 0 windowed, 1 borderless, 2 fullscreen; barDragons is 0 auto, 1 shown, 2 hidden (Ui::BarDragons). The
+// panel fills resolutions, resolutionsFirst, resolutionsShown, screen and interfaceSizeTop itself, so the caller leaves
+// them out.
 struct OptionsView
 {
     int tab = 0;
+    std::string dropdown;
     int resolution = 0;
     std::vector<std::string> resolutions;
+    int resolutionsFirst = 0;
+    int resolutionsShown = 0;
     int displayMode = 0;
     int interfaceSize = 100;
-    int interfaceSizeTop = 115;
+    std::string screen;
+    int interfaceSizeTop = 0;
     bool vsync = true;
     int fpsLimit = 0;
     int renderScale = 100;
@@ -79,8 +88,13 @@ struct OptionsOutcome
     bool closed = false;
 };
 
-// tab(n) shows tab n (OptionsTab); set(field, value) changes a setting; close() closes the panel.
-inline constexpr std::array<ActionContract, 3> OptionsActions{{{"tab", "n"}, {"set", "field, value"}, {"close", ""}}};
+// tab(n) shows tab n (OptionsTab); dropdown(field) opens the list of a field a document may set, and dropdown('')
+// closes it; dropdown('resolution', rows) gives the list of resolutions room for that many rows, a whole number above
+// 0 (without it, or with any other, it shows them all), and it opens showing the chosen one; scroll(rows) moves the
+// resolutions a list shows, down for a positive number, and a fraction waits until it adds up to a row; set(field,
+// value) changes a setting; close() closes the panel. Each but dropdown and scroll closes the open list.
+inline constexpr std::array<ActionContract, 5> OptionsActions{
+    {{"tab", "n"}, {"dropdown", "field[, rows]"}, {"scroll", "rows"}, {"set", "field, value"}, {"close", ""}}};
 
 // The interface size past which the Hud no longer grows on a width × height screen: the first step from the smallest
 // size whose ceiling reaches the screen's fit (115 at 1920 × 1080).
@@ -90,9 +104,9 @@ class GAME_API OptionsPanel
 {
 public:
     // Binds the view's fields and the actions into `model`, which keeps pointers to them: the panel outlives every
-    // window the model is open in. start.resolution indexes `sizes`.
+    // window the model is open in. start.resolution indexes `sizes`; `screen` is the size the game is drawn at.
     OptionsPanel(Gui::GuiModel& model, const OptionsView& start, std::span<const Platform::Resolution> sizes,
-                 OptionsTarget& target, Core::Log& log);
+                 Core::PixelSize screen, OptionsTarget& target, Core::Log& log);
     OptionsPanel(const OptionsPanel&) = delete;
     OptionsPanel& operator=(const OptionsPanel&) = delete;
     OptionsPanel(OptionsPanel&&) = delete;
@@ -106,6 +120,12 @@ public:
 private:
     void Take(const Gui::GuiAction& action, OptionsOutcome& outcome);
     void ShowTab(const Gui::GuiValue& value);
+    // `rows` is null when the document gave no count.
+    void ShowDropdown(const Gui::GuiValue& value, const Gui::GuiValue* rows);
+    void ShowResolutions(const Gui::GuiValue* rows);
+    void CloseDropdown();
+    void Scroll(const Gui::GuiValue& rows);
+    void ShowResolutionsFrom(int first);
     void Set(const Gui::GuiValue& name, const Gui::GuiValue& value, OptionsOutcome& outcome);
 
     Gui::GuiModel& m_model;
@@ -113,5 +133,7 @@ private:
     std::vector<Platform::Resolution> m_sizes;
     OptionsTarget& m_target;
     Core::Log& m_log;
+    // What scroll() moved short of a whole row, never toward rows past an end of the list.
+    float m_scrolled = 0.0f;
 };
 } // namespace Client::GameGui
