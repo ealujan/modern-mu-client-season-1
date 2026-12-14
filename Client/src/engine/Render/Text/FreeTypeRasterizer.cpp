@@ -1,5 +1,6 @@
 #include "Render/Text/FreeTypeRasterizer.h"
 
+#include "Core/ErrorText.h"
 #include "Core/Expected.h"
 #include "Core/PathText.h"
 #include "Core/Windows1252.h"
@@ -89,7 +90,7 @@ Core::Expected<std::vector<FT_Byte>, std::string> ReadFontFile(const std::filesy
     }
     if (error)
     {
-        return Unexpected(std::format("no se pudo leer la fuente {}: {}", name, error.message()));
+        return Unexpected(std::format("no se pudo leer la fuente {}: {}", name, Core::ErrorText(error)));
     }
     if (!std::filesystem::is_regular_file(status))
     {
@@ -98,7 +99,7 @@ Core::Expected<std::vector<FT_Byte>, std::string> ReadFontFile(const std::filesy
     const std::uintmax_t size = std::filesystem::file_size(path, error);
     if (error)
     {
-        return Unexpected(std::format("no se pudo leer la fuente {}: {}", name, error.message()));
+        return Unexpected(std::format("no se pudo leer la fuente {}: {}", name, Core::ErrorText(error)));
     }
     if (size > MaxFontFileBytes)
     {
