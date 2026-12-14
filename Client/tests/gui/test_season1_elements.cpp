@@ -30,11 +30,13 @@
 #include "support/FakeClock.h"
 #include "support/FakeTextureStore.h"
 #include "support/GoldenDir.h"
+#include "support/GuiColors.h"
 #include "support/RecordingSink.h"
 #include "support/ScopedInterfaceScale.h"
 #include "support/TemporaryFolder.h"
 
 #include <glm/ext/vector_float2.hpp>
+#include <glm/ext/vector_float4.hpp>
 
 #include <gtest/gtest.h>
 
@@ -228,6 +230,17 @@ std::vector<DrawnVertex> FromTheTop(const Render::SpriteBatch& batch)
     return drawn;
 }
 
+// The batch's triangles as a ported blend's mesh holds them (Render::UsesSpriteSpace): its own y up, negated.
+std::vector<DrawnVertex> YUpNegated(const Render::SpriteBatch& batch)
+{
+    std::vector<DrawnVertex> drawn;
+    for (const Render::SpriteVertex& vertex : batch.Vertices())
+    {
+        drawn.push_back({{vertex.x, -vertex.y}, {vertex.u, vertex.v}});
+    }
+    return drawn;
+}
+
 // The ported batch on `canvas`, as a quad of the original starts it.
 Render::SpriteBatch BatchOn(const Render::CanvasTransform& canvas)
 {
@@ -322,30 +335,28 @@ std::vector<Render::GuiBlend> BlendsOf(const Render::SpriteBatch& batch)
 }
 
 // Each command's vertex colors in index order.
-std::vector<std::uint32_t> ColorsOf(const Render::GuiDrawList& list)
+std::vector<glm::vec4> ColorsOf(const Render::GuiDrawList& list)
 {
-    std::vector<std::uint32_t> colors;
+    std::vector<glm::vec4> colors;
     for (const Render::GuiDrawCommand& command : list.Commands())
     {
         const auto vertices = list.Vertices(command.mesh);
         for (const std::uint32_t index : list.Indices(command.mesh))
         {
-            colors.push_back(vertices[index].premultipliedRgba);
+            colors.push_back(vertices[index].color);
         }
     }
     return colors;
 }
 
-// The batch's colors as a ported blend takes them: straight, in bytes.
-std::vector<std::uint32_t> StraightColorsOf(const Render::SpriteBatch& batch)
+// The batch's colors as a ported blend takes them: straight, as its own floats.
+std::vector<glm::vec4> StraightColorsOf(const Render::SpriteBatch& batch)
 {
-    constexpr float MaxByte = 255.0f;
-    const auto byte = [](float channel) { return static_cast<std::uint8_t>(std::lround(channel * MaxByte)); };
-    std::vector<std::uint32_t> colors;
+    std::vector<glm::vec4> colors;
     for (const Render::SpriteVertex& vertex : batch.Vertices())
     {
         const Render::Color& color = vertex.color;
-        colors.push_back(PackedRgba(byte(color.red), byte(color.green), byte(color.blue), byte(color.alpha)));
+        colors.emplace_back(color.red, color.green, color.blue, color.alpha);
     }
     return colors;
 }
@@ -543,7 +554,7 @@ TEST_F(Season1ElementsTest, ATintIsThePremultipliedVertexColor)
     const std::uint32_t tint = PackedRgba(128, 64, 32, 128);
     for (const Render::GuiVertex& vertex : m_list.Vertices(m_list.Commands().front().mesh))
     {
-        EXPECT_EQ(vertex.premultipliedRgba, tint);
+        EXPECT_EQ(Tests::PackedBytesOf(vertex.color), tint);
     }
 }
 
@@ -603,7 +614,8 @@ TEST_F(Season1ElementsTest, MuRectIsTheUntexturedQuad)
     ASSERT_EQ(m_list.Commands().size(), 1u);
     EXPECT_FALSE(m_list.Commands().front().texture.has_value());
     // 127.5 and 63.75 of 255, rounded.
-    EXPECT_EQ(m_list.Vertices(m_list.Commands().front().mesh).front().premultipliedRgba, PackedRgba(128, 64, 0, 128));
+    EXPECT_EQ(Tests::PackedBytesOf(m_list.Vertices(m_list.Commands().front().mesh).front().color),
+              PackedRgba(128, 64, 0, 128));
 }
 
 TEST_F(Season1ElementsTest, AnUnknownModeIsLoggedOnceAndDrawnPremultiplied)
@@ -630,7 +642,7 @@ TEST_F(Season1ElementsTest, AModeDrawsItsBlend)
     // 0.5, 0.25 and 0.5 of 255, rounded.
     for (const Render::GuiVertex& vertex : m_list.Vertices(image.mesh))
     {
-        EXPECT_EQ(vertex.premultipliedRgba, PackedRgba(255, 128, 64, 128));
+        EXPECT_EQ(Tests::PackedBytesOf(vertex.color), PackedRgba(255, 128, 64, 128));
     }
     ASSERT_TRUE(image.texture.has_value());
     const auto art = m_store.Find(*image.texture);
@@ -707,8 +719,10 @@ TEST_F(Season1ElementsTest, NoModeDrawsAsToday)
     {
         EXPECT_EQ(command.blend, Render::GuiBlend::Premultiplied);
     }
-    EXPECT_EQ(m_list.Vertices(m_list.Commands()[0].mesh).front().premultipliedRgba, PackedRgba(128, 64, 32, 128));
-    EXPECT_EQ(m_list.Vertices(m_list.Commands()[1].mesh).front().premultipliedRgba, PackedRgba(128, 64, 0, 128));
+    EXPECT_EQ(Tests::PackedBytesOf(m_list.Vertices(m_list.Commands()[0].mesh).front().color),
+              PackedRgba(128, 64, 32, 128));
+    EXPECT_EQ(Tests::PackedBytesOf(m_list.Vertices(m_list.Commands()[1].mesh).front().color),
+              PackedRgba(128, 64, 0, 128));
     const auto art = m_store.Find(*m_list.Commands()[0].texture);
     ASSERT_TRUE(art.has_value());
     EXPECT_EQ(art->sampling.wrap, Data::Textures::Wrap::Repeat);
@@ -1162,7 +1176,7 @@ TEST_F(Season1ElementsTest, NumberDrawsAsDrawNumber)
     }
     ASSERT_TRUE(Draw(Xga, body, Render::Canvas::Hud));
 
-    EXPECT_EQ(Exactly(Drawn(m_list)), Exactly(FromTheTop(batch)));
+    EXPECT_EQ(Exactly(Drawn(m_list)), Exactly(YUpNegated(batch)));
     EXPECT_EQ(ColorsOf(m_list), StraightColorsOf(batch));
     ASSERT_EQ(m_list.Commands().size(), Numbers.size() * Sizes.size());
     for (const Render::GuiDrawCommand& command : m_list.Commands())
@@ -1197,7 +1211,7 @@ TEST_F(Season1ElementsTest, HelpDrawsAsDrawHelp)
     batch.EnableTexture();
     // White on a transparent background.
     drawer.Draw(X, Y, HelpWindows1252, Render::Text::TextStyle{.font = FontKind::Normal, .colors = {}});
-    EXPECT_EQ(Exactly(Drawn(m_list)), Exactly(FromTheTop(batch)));
+    EXPECT_EQ(Exactly(Drawn(m_list)), Exactly(YUpNegated(batch)));
     EXPECT_EQ(BlendsOf(m_list), BlendsOf(batch));
     EXPECT_EQ(ColorsOf(m_list), StraightColorsOf(batch));
 }
@@ -1222,7 +1236,7 @@ TEST_F(Season1ElementsTest, CellMovesTheRect)
         {}, 304.0f, 444.0f, 32.0f, 36.0f, Math::F32(static_cast<double>((Index % Columns) * Width) * Texel),
         Math::F32(static_cast<double>((Index / Columns) * Height) * Texel),
         Math::F32(static_cast<double>(Width) * Texel), Math::F32((static_cast<double>(Height) - 1.0) * Texel)));
-    EXPECT_EQ(Exactly(Drawn(m_list)), Exactly(FromTheTop(batch)));
+    EXPECT_EQ(Exactly(Drawn(m_list)), Exactly(YUpNegated(batch)));
 }
 
 // 0x5a9840's life orb with each fraction missing; NaN is 0x5a9796's with a maximum of 0.
@@ -1244,7 +1258,7 @@ TEST_F(Season1ElementsTest, OrbDrawsAsDrawOrb)
     }
     ASSERT_TRUE(Draw(Xga, body, Render::Canvas::Hud));
 
-    EXPECT_EQ(Exactly(Drawn(m_list)), Exactly(FromTheTop(batch)));
+    EXPECT_EQ(Exactly(Drawn(m_list)), Exactly(YUpNegated(batch)));
 }
 
 // 0x5abcd0's experience bar: 198 units at its fullest.
@@ -1262,7 +1276,7 @@ TEST_F(Season1ElementsTest, FractionWidthDrawsAsTheExperience)
     }
     ASSERT_TRUE(Draw(Xga, body, Render::Canvas::Hud));
 
-    EXPECT_EQ(Exactly(Drawn(m_list)), Exactly(FromTheTop(batch)));
+    EXPECT_EQ(Exactly(Drawn(m_list)), Exactly(YUpNegated(batch)));
 }
 
 // 0x5531d0's delay over the bar's skill icon, 32 × 36 at (304, 444).
@@ -1284,7 +1298,7 @@ TEST_F(Season1ElementsTest, FromBottomDrawsAsTheDelay)
                     Math::F32(static_cast<double>(static_cast<float>(Y)) +
                               static_cast<double>(static_cast<float>(Height)) - static_cast<double>(Fill)),
                     static_cast<float>(Width), Fill);
-    EXPECT_EQ(Exactly(Drawn(m_list)), Exactly(FromTheTop(batch)));
+    EXPECT_EQ(Exactly(Drawn(m_list)), Exactly(YUpNegated(batch)));
 }
 } // namespace
 } // namespace Client::Gui

@@ -3,6 +3,7 @@
 #include "Render/TextureSlot.h"
 
 #include <glm/ext/vector_float2.hpp>
+#include <glm/ext/vector_float4.hpp>
 
 #include <gtest/gtest.h>
 
@@ -29,9 +30,9 @@ using Client::Render::TextureSlotCount;
 
 std::vector<GuiVertex> Triangle()
 {
-    return {{{0.0f, 0.0f}, 0xff0000ffu, {0.0f, 0.0f}},
-            {{1.0f, 0.0f}, 0x00ff00ffu, {1.0f, 0.0f}},
-            {{0.0f, 1.0f}, 0x0000ffffu, {0.0f, 1.0f}}};
+    return {{{0.0f, 0.0f}, {1.0f, 0.0f, 0.0f, 1.0f}, {0.0f, 0.0f}},
+            {{1.0f, 0.0f}, {0.0f, 1.0f, 0.0f, 1.0f}, {1.0f, 0.0f}},
+            {{0.0f, 1.0f}, {0.0f, 0.0f, 1.0f, 1.0f}, {0.0f, 1.0f}}};
 }
 
 TEST(GuiDrawList, AMeshKeepsItsVerticesUntilReleased)
@@ -40,7 +41,7 @@ TEST(GuiDrawList, AMeshKeepsItsVerticesUntilReleased)
     const auto mesh = list.AddMesh(Triangle(), {0, 1, 2});
 
     ASSERT_EQ(list.Vertices(mesh).size(), 3u);
-    EXPECT_EQ(list.Vertices(mesh)[1].premultipliedRgba, 0x00ff00ffu);
+    EXPECT_EQ(list.Vertices(mesh)[1].color, (glm::vec4{0.0f, 1.0f, 0.0f, 1.0f}));
     EXPECT_EQ(list.Vertices(mesh)[2].uv, (glm::vec2{0.0f, 1.0f}));
     ASSERT_EQ(list.Indices(mesh).size(), 3u);
     EXPECT_EQ(list.Indices(mesh)[2], 2u);

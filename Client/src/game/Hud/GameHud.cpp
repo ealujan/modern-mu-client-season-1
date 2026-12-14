@@ -10,7 +10,6 @@
 #include "Core/Expected.h"
 #include "Core/PixelSize.h"
 #include "Core/Windows1252.h"
-#include "Hud/BarDrawing.h"
 #include "Hud/BarView.h"
 #include "Hud/ModuleStates.h"
 #include "Tables/ItemRecord.h"
@@ -1528,9 +1527,38 @@ Core::Expected<void, std::string> FillTheBarOverTheIcons(Frame& frame, BarView& 
     return FillTheBarNumbers(frame, bar);
 }
 
-// The layer at its point of the frame, to the bar's documents if the scene has them.
+// The batch as the layer's ported drawing left it (bar Task 4's BarDrawing, which bar Task 7 deleted), for the next
+// ported piece: the back with the opaque blend; the meters with the normal one and the AG number's color, or white
+// after the AG's help (0x554340 leaves white); the bar under the icons white and the bar over them the numbers' color,
+// both with the normal blend. SetBlend turns the texture on, and the alpha test only with the normal blend.
+void LeaveTheBatchAsTheBarLeftIt(BarLayer layer, const BarView& bar, Render::SpriteBatch& sprites)
+{
+    constexpr Color NumberColor{1.0f, 0.95f, 0.75f, 1.0f};
+    switch (layer)
+    {
+    case BarLayer::Fondo:
+        sprites.SetBlend(BlendMode::Opaque);
+        return;
+    case BarLayer::Medidores:
+        sprites.SetBlend(BlendMode::Alpha);
+        sprites.SetColor(bar.agHelp.shown ? White : NumberColor);
+        return;
+    case BarLayer::Barra:
+        sprites.SetBlend(BlendMode::Alpha);
+        sprites.SetColor(White);
+        return;
+    case BarLayer::Frente:
+        sprites.SetBlend(BlendMode::Alpha);
+        sprites.SetColor(NumberColor);
+        return;
+    }
+}
+
+// The layer at its point of the frame: the batch as its ported drawing left it, and the layer to the bar's documents
+// if the scene has them, which draw it there.
 void ShowTheLayer(const Frame& frame, BarLayer layer, const BarView& bar)
 {
+    LeaveTheBatchAsTheBarLeftIt(layer, bar, frame.context.sprites);
     const BarPorts* ports = frame.states.bar;
     if (ports != nullptr && ports->show)
         ports->show(layer, bar);
@@ -1543,16 +1571,14 @@ Core::Expected<void, std::string> DrawTheMainBar(Frame& frame, BarView& bar)
     if (auto under = FillTheBarUnderTheIcons(frame, bar); !under.HasValue())
         return under;
     ShowTheLayer(frame, BarLayer::Barra, bar);
-    DrawTheBarUnderTheIcons(bar, context.sprites, context.text);
     // 0x5a9c98..0x5a9dd3: with the mouse over the friends button, the three-line help (texts 1043 to 1045) that
     // 0x78793c8 builds and 0x5af090 draws, the tooltip one of milestone 4; it only draws, but the icons that follow
-    // come out with the blend and color it leaves (P-C63). 0x5a9ddb: 0x4a5120, the friends and letters icons of the old
-    // UI (CL9 milestone 10), with the world's window list.
+    // come out with the blend and color it leaves (P-C63), which ShowTheLayer left. 0x5a9ddb: 0x4a5120, the friends and
+    // letters icons of the old UI (CL9 milestone 10), with the world's window list.
     Ui::DrawTheFriendBarIcons(context.world.OldWindows(), context.sprites);
     if (auto over = FillTheBarOverTheIcons(frame, bar); !over.HasValue())
         return over;
     ShowTheLayer(frame, BarLayer::Frente, bar);
-    DrawTheBarOverTheIcons(bar, context.sprites, context.text);
     // 0x5aa980: 0x621a90, the pops of the 2D matrices, which MuRet sets up per pass.
     return {};
 }
@@ -1808,7 +1834,6 @@ Core::Expected<void, std::string> DrawUpToTheMeters(Frame& frame, BarView& bar)
     // 20. 0x5a9290.
     FillTheBottomBar(frame, bar);
     ShowTheLayer(frame, BarLayer::Fondo, bar);
-    DrawTheBottomBar(bar, context.sprites);
     // 21. 0x4365c0: the Crywolf interface (Events/Crywolf/CrywolfInterfaceDrawing), which always starts with
     // 0x620a00(1); the trace shows it before the experience.
     if (auto crywolf = Events::Crywolf::DrawTheCrywolfInterface(context); !crywolf.HasValue())
@@ -1819,7 +1844,6 @@ Core::Expected<void, std::string> DrawUpToTheMeters(Frame& frame, BarView& bar)
     if (auto meters = FillTheMeters(frame, bar); !meters.HasValue())
         return meters;
     ShowTheLayer(frame, BarLayer::Medidores, bar);
-    DrawTheMeters(bar, context.sprites, context.text);
     return {};
 }
 

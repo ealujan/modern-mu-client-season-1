@@ -15,17 +15,20 @@
 #include "Kernel/OwnCharacterRecord.h"
 #include "Network/Packet.h"
 #include "Render/CanvasTransform.h"
+#include "Render/GuiDrawList.h"
 #include "Render/ScreenLayout.h"
 #include "Scenes/GameScene.h"
 #include "Scenes/SceneContext.h"
 #include "Session/GamePanelSet.h"
 #include "Ui/GameUiState.h"
 #include "Ui/PanelRegistry.h"
-#include "support/BarDocuments.h"
 #include "support/Bytes.h"
+#include "support/CodedLetters.h"
+#include "support/DocumentBar.h"
 #include "support/FakeClock.h"
 #include "support/FakeTextureStore.h"
 #include "support/GoldenDir.h"
+#include "support/RecordingFrameTarget.h"
 #include "support/RecordingSink.h"
 #include "support/ScopedInterfaceScale.h"
 #include "support/TemporaryFolder.h"
@@ -40,6 +43,7 @@
 #include <format>
 #include <fstream>
 #include <ios>
+#include <iterator>
 #include <memory>
 #include <optional>
 #include <ostream>
@@ -50,7 +54,8 @@
 
 // The bar's clicks and helps in a game scene (bar Task 6), where the steps and the helps ask the bar's documents for
 // their zones: each press does what it did with the ported rectangles (data/bar/presses.txt, recorded before), a
-// window over the bar keeps its press, and the zones are the last draw's.
+// window over the bar keeps its press, and the zones are the last draw's. Since bar Task 7 the documents draw the bar,
+// a help's text with it, in letters the test reads back (CodedLetters).
 namespace
 {
 using Client::Input::InputEvent;
@@ -205,21 +210,22 @@ protected:
         TheBar();
         static_cast<void>(Sent());
         m_texts = m_target.Texts().size();
+        m_guiTexts = m_guiPoints.size();
     }
 
     // The scene entered with the host, before its first step.
     void EnterTheGame()
     {
-        auto created =
-            Client::Gui::GuiHost::Create(Client::Gui::GuiServices{.textures = m_guiTextures,
-                                                                  .clock = m_guiClock,
-                                                                  .log = m_guiLog,
-                                                                  .dataRoot = m_dataRoot,
-                                                                  .skins = m_skins,
-                                                                  .fonts = Client::Tests::BarDocuments::FakeLetters},
-                                         Screen);
+        auto created = Client::Gui::GuiHost::Create(Client::Gui::GuiServices{.textures = m_guiTextures,
+                                                                             .clock = m_guiClock,
+                                                                             .log = m_guiLog,
+                                                                             .dataRoot = m_dataRoot,
+                                                                             .skins = m_skins,
+                                                                             .fonts = Client::Tests::CodedLettersFor},
+                                                    Screen);
         ASSERT_TRUE(created.HasValue()) << created.Error();
         m_gui = std::move(created).Value();
+        m_target.onGui = [this](const Client::Render::GuiDrawList& list) { RecordTheGui(list); };
         m_panels.emplace(*m_resources, Client::Session::WiresOf(m_online->session));
         m_target.SetScreen(Screen);
         Client::Scenes::SceneContext context = Context();
@@ -409,12 +415,46 @@ protected:
         return keys.empty() ? "-" : keys;
     }
 
+    // A point of the frame where the GUI drew: the frame's events before it, whether it drew anything, and its texts
+    // with how many of the text drawer's came before them.
+    struct GuiPoint
+    {
+        std::size_t frame = 0;
+        std::size_t events = 0;
+        bool drew = false;
+        std::size_t textsBefore = 0;
+        std::vector<std::string> texts;
+    };
+
+    void RecordTheGui(const Client::Render::GuiDrawList& list)
+    {
+        m_guiPoints.push_back(GuiPoint{.frame = m_target.frames.size() - 1,
+                                       .events = m_target.frames.back().events.size(),
+                                       .drew = !list.Commands().empty(),
+                                       .textsBefore = m_target.Texts().size(),
+                                       .texts = Client::Tests::DecodedGuiTexts(list, m_guiTextures)});
+    }
+
+    // The texts drawn since the last call, the text drawer's and the GUI's (a help's, in the bar's documents), in the
+    // order the frame drew them.
     std::string NewTexts()
     {
         std::string texts;
         const auto& all = m_target.Texts();
+        const auto guiTextsUpTo = [this, &texts](std::size_t drawn)
+        {
+            for (; m_guiTexts < m_guiPoints.size() && m_guiPoints[m_guiTexts].textsBefore <= drawn; ++m_guiTexts)
+            {
+                for (const std::string& text : m_guiPoints[m_guiTexts].texts)
+                    texts += Escaped(text) + "|";
+            }
+        };
         for (; m_texts < all.size(); ++m_texts)
+        {
+            guiTextsUpTo(m_texts);
             texts += Escaped(all[m_texts].text) + "|";
+        }
+        guiTextsUpTo(all.size());
         return texts.empty() ? "-" : texts;
     }
 
@@ -482,6 +522,8 @@ protected:
     std::unique_ptr<Client::Gui::GuiHost> m_gui;
     std::optional<Client::Session::GamePanelSet> m_panels;
     std::size_t m_texts = 0;
+    std::vector<GuiPoint> m_guiPoints;
+    std::size_t m_guiTexts = 0;
 };
 
 // The recorded frames, without the comments, each without its line end (\n, or \r\n where a checkout gave it).
@@ -542,6 +584,39 @@ TEST_F(BarScenesTest, ThePressesDoWhatTheyDid)
     ASSERT_EQ(played.size(), recorded.size());
     for (std::size_t frame = 0; frame < played.size(); ++frame)
         EXPECT_EQ(played[frame], recorded[frame]);
+}
+
+// The bar's three pieces and its two orbs, which only the bar draws.
+constexpr std::array<std::uint16_t, 5> BarPieces{0xe6, 0xe7, 0xe8, 0xea, 0xeb};
+
+// Bar Task 7: the documents draw the bar at its four points, each layer at a 2D end (the batch drawn before it), and
+// the batch draws none of the bar's pieces.
+TEST_F(BarScenesTest, TheDocumentsDrawTheBarInPlaceOfThePortedQuads)
+{
+    const std::size_t points = m_guiPoints.size();
+
+    Run("drawn");
+
+    const std::size_t frame = m_target.frames.size() - 1;
+    const auto& events = m_target.frames[frame].events;
+    std::vector<GuiPoint> drawn;
+    std::copy_if(m_guiPoints.begin() + static_cast<std::ptrdiff_t>(points), m_guiPoints.end(),
+                 std::back_inserter(drawn),
+                 [frame](const GuiPoint& point) { return point.frame == frame && point.drew; });
+    ASSERT_EQ(drawn.size(), Client::GameGui::BarDocuments.size());
+    for (const GuiPoint& point : drawn)
+    {
+        ASSERT_GT(point.events, 0u);
+        EXPECT_EQ(events[point.events - 1].kind, Client::Tests::FrameEvent::Kind::Flush);
+    }
+    EXPECT_LT(drawn.front().events, drawn.back().events);
+    EXPECT_TRUE(std::ranges::none_of(events,
+                                     [](const Client::Tests::FrameEvent& event)
+                                     {
+                                         return event.kind == Client::Tests::FrameEvent::Kind::Quad &&
+                                                event.texture.has_value() &&
+                                                std::ranges::find(BarPieces, event.texture->value) != BarPieces.end();
+                                     }));
 }
 
 // A skin's rule after season1's that moves the character's zone over the world.
@@ -672,14 +747,13 @@ TEST_P(FirstDrawTest, TheFirstDrawShowsTheHelpUnderTheMouse)
 {
     const FirstDrawHelp& help = GetParam();
     MoveTo(help.x, help.y);
-    const std::size_t first = m_target.Texts().size();
 
-    Run("first draw");
+    const std::string line = Frame("first draw");
 
-    const auto& texts = m_target.Texts();
-    EXPECT_TRUE(std::any_of(texts.begin() + static_cast<std::ptrdiff_t>(first), texts.end(),
-                            [&help](const auto& drawn) { return drawn.text == help.text; }))
-        << help.name;
+    constexpr std::string_view Texts = " texts=";
+    const std::size_t from = line.find(Texts) + Texts.size();
+    const std::string texts = "|" + line.substr(from, line.find(" | sent", from) - from);
+    EXPECT_NE(texts.find(std::format("|{}|", help.text)), std::string::npos) << help.name << ": " << texts;
 }
 
 INSTANTIATE_TEST_SUITE_P(BarLayers, FirstDrawTest,
