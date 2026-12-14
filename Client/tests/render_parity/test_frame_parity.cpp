@@ -22,6 +22,11 @@
 #include "Render/Text/TextStyle.h"
 #include "Render/TextureEnvMode.h"
 #include "Render/TextureSlot.h"
+#include "Hud/BarView.h"
+#include "Render/CanvasTransform.h"
+#include "support/BarDocuments.h"
+#include "support/BarScenes.h"
+#include "support/FakeTextureStore.h"
 #include "support/ParityPictures.h"
 #include "support/PictureDifference.h"
 #include "support/SkinnedScenes.h"
@@ -38,12 +43,15 @@
 #include <cstdint>
 #include <functional>
 #include <optional>
+#include <set>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
 // OpenGL and SDL GPU draw the same frames (ADR 0034): every sprite blend, every model blend with each of its
-// switches, fog and GL_ADD, a depth clear between passes, the particles' materials and text, compared pixel by pixel.
+// switches, fog and GL_ADD, a depth clear between passes, the particles' materials, text, the GUI's list and a game
+// frame with the bar's documents, compared pixel by pixel.
 namespace Client::Tests
 {
 namespace
@@ -644,6 +652,178 @@ TEST_F(FrameParityTest, Text)
             canvas.sprites.SetBlend(Render::BlendMode::Additive);
             canvas.text.Draw(300, 300, "Devias", TextStyle{FontKind::Normal, TextColors{PackedColor{0xff4080ff}}});
         });
+}
+
+// The bar's screen: the reference size, whose Hud canvas is the whole screen.
+constexpr Core::PixelSize BarScreen{640, 480};
+constexpr std::size_t BarPictureBytes =
+    static_cast<std::size_t>(BarScreen.width) * static_cast<std::size_t>(BarScreen.height) * RgbBytes;
+
+// A GUI command with its mesh, to draw again into another list.
+struct GuiPiece
+{
+    Render::GuiDrawCommand command;
+    std::vector<Render::GuiVertex> vertices;
+    std::vector<std::uint32_t> indices;
+};
+
+std::vector<GuiPiece> PiecesOf(const Render::GuiDrawList& list)
+{
+    std::vector<GuiPiece> pieces;
+    for (const Render::GuiDrawCommand& command : list.Commands())
+    {
+        const auto vertices = list.Vertices(command.mesh);
+        const auto indices = list.Indices(command.mesh);
+        pieces.push_back(GuiPiece{.command = command,
+                                  .vertices = {vertices.begin(), vertices.end()},
+                                  .indices = {indices.begin(), indices.end()}});
+    }
+    return pieces;
+}
+
+// `pieces` drawn at the GUI's point of the frame, their meshes released after it.
+void DrawAtTheGuisPoint(const std::vector<GuiPiece>& pieces, SceneCanvas& canvas)
+{
+    std::vector<Render::GuiMeshId> meshes;
+    for (const GuiPiece& piece : pieces)
+    {
+        Render::GuiDrawCommand command = piece.command;
+        command.mesh = canvas.gui.AddMesh(piece.vertices, piece.indices);
+        meshes.push_back(command.mesh);
+        canvas.gui.Draw(command);
+    }
+    canvas.flushGui();
+    for (const Render::GuiMeshId mesh : meshes)
+    {
+        canvas.gui.ReleaseMesh(mesh);
+    }
+}
+
+// The textures the GUI host uploaded to `store` and kept: its art and its texts.
+std::vector<LoadedTexture> UploadedTo(const FakeTextureStore& store)
+{
+    std::vector<LoadedTexture> textures;
+    std::set<std::uint16_t> seen;
+    for (const std::uint16_t slot : store.loaded)
+    {
+        const std::optional<LoadedTexture> texture = store.Find(TextureSlot{slot});
+        if (texture.has_value() && seen.insert(slot).second)
+        {
+            textures.push_back(*texture);
+        }
+    }
+    return textures;
+}
+
+// The HUD's frame over the golden Data, its bar drawn by season1's documents on both backends.
+class BarFrameParityTest : public BarSceneTest
+{
+protected:
+    void SetUp() override
+    {
+        BarSceneTest::SetUp();
+        if (IsSkipped() || HasFatalFailure())
+        {
+            return;
+        }
+        m_targets.emplace(BarScreen);
+        m_targets->Open(TinyFonts(m_folder.Path()));
+        if (IsSkipped() || HasFatalFailure())
+        {
+            return;
+        }
+        m_targets->RequireVulkanConventions();
+    }
+
+    void TearDown() override
+    {
+        if (m_targets.has_value())
+        {
+            m_targets->Close();
+        }
+        BarSceneTest::TearDown();
+    }
+
+    // The bar's layers of a HUD frame in `state`, each with the view its point showed.
+    std::vector<ShownLayer> LayersOf(const BarState& state)
+    {
+        auto scene = NewScene(BarScreen);
+        state.setUp(*scene);
+        scene->mouse = state.mouse;
+        std::vector<ShownLayer> shown;
+        const Hud::BarPorts ports = RecordingPorts(shown, scene->mouse);
+        const auto drawn = Hud(*scene, &ports);
+        EXPECT_TRUE(drawn.HasValue()) << drawn.Error();
+        return shown;
+    }
+
+    // Before the targets: the fonts read their file until the frames close.
+    TemporaryFolder m_folder{"bar-parity"};
+    std::optional<ParityTargets> m_targets;
+};
+
+// A game frame's 2D with the bar's documents (bar Task 7): the HUD's busy bar with the experience's help, each layer
+// drawn by the documents at its point after the batch before it, as the game scene's port draws them, over a world and
+// with a sprite of the ported 2D between layers (nearest texels: linear ones may round a channel apart). OpenGL and SDL
+// GPU draw it alike, not a pixel apart (the GUI's tolerance in this file), and the bar is drawn.
+TEST_F(BarFrameParityTest, TheBarMatchesAcrossBackends)
+{
+    if (IsSkipped() || HasFatalFailure())
+    {
+        return;
+    }
+    const auto* state = std::ranges::find(BarStates, std::string_view{"experience-help"}, &BarState::name);
+    ASSERT_NE(state, BarStates.end());
+    const std::vector<ShownLayer> layers = LayersOf(*state);
+    ASSERT_EQ(layers.size(), 4U);
+    BarDocuments documents(BarScreen);
+    ASSERT_NE(documents.windows, nullptr);
+    const Render::CanvasTransform hud = HudOf(BarScreen);
+    std::vector<std::vector<GuiPiece>> pieces;
+    for (const ShownLayer& layer : layers)
+    {
+        documents.windows->Show(layer.layer, layer.view, hud);
+        documents.list.ClearCommands();
+        documents.windows->Draw(layer.layer, hud, documents.list);
+        pieces.push_back(PiecesOf(documents.list));
+    }
+    std::vector<LoadedTexture> textures = UploadedTo(documents.store);
+    textures.push_back(TexelsIn(CheckerSlot, Sampling{}));
+    textures.push_back(
+        TexelsIn(SmoothSlot, Sampling{.filter = Data::Textures::Filter::Linear, .wrap = Data::Textures::Wrap::Repeat}));
+    const Core::Expected<void, std::string> loaded = m_targets->Load(textures);
+    ASSERT_TRUE(loaded.HasValue()) << loaded.Error();
+    const auto frame = [&pieces](bool withTheBar)
+    {
+        return [&pieces, withTheBar](SceneCanvas& canvas)
+        {
+            canvas.sprites.SetBlend(Render::BlendMode::Opaque);
+            canvas.sprites.Quad(Render::OriginalQuad{
+                .slot = SmoothSlot, .x = 0.0f, .y = 0.0f, .width = 640.0f, .height = 480.0f, .du = 4.0f, .dv = 4.0f});
+            float x = 40.0f;
+            for (const std::vector<GuiPiece>& layer : pieces)
+            {
+                canvas.flushSprites();
+                if (withTheBar)
+                {
+                    DrawAtTheGuisPoint(layer, canvas);
+                }
+                canvas.sprites.SetBlend(Render::BlendMode::Alpha);
+                canvas.sprites.Quad(Render::OriginalQuad{
+                    .slot = CheckerSlot, .x = x, .y = 420.0f, .width = 64.0f, .height = 48.0f, .du = 1.0f, .dv = 1.0f});
+                x += 150.0f;
+            }
+        };
+    };
+
+    const ParityPictures pictures = m_targets->Draw(frame(true));
+    const ParityPictures withoutTheBar = m_targets->Draw(frame(false));
+
+    ASSERT_EQ(pictures.openGl.size(), BarPictureBytes);
+    ASSERT_EQ(pictures.sdlGpu.size(), BarPictureBytes);
+    constexpr std::size_t BarPixelsAtLeast = 15000;
+    EXPECT_GT(ComparePictures(pictures.openGl, withoutTheBar.openGl).differingPixels, BarPixelsAtLeast);
+    EXPECT_EQ(ComparePictures(pictures.openGl, pictures.sdlGpu), PictureDifference{});
 }
 } // namespace
 } // namespace Client::Tests
