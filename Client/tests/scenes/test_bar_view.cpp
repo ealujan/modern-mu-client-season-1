@@ -23,6 +23,7 @@
 #include "Ui/BarDragons.h"
 #include "Ui/GameHudContext.h"
 #include "Ui/GameUiState.h"
+#include "Ui/HudPrimitives.h"
 #include "Ui/PanelRegistry.h"
 #include "Ui/Widget.h"
 #include "support/GameHudContexts.h"
@@ -33,11 +34,13 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <array>
 #include <bit>
 #include <charconv>
 #include <cstddef>
 #include <cstdint>
+#include <cstring>
 #include <filesystem>
 #include <fstream>
 #include <functional>
@@ -544,7 +547,7 @@ void ExpectTheBusySkills(const BarView& view)
     EXPECT_EQ(view.skillList[21].number, 7);
     ExpectTheSkill(view.skillList[22], "command", 4, 22);
     EXPECT_FLOAT_EQ(view.skillList[22].delay, 16.8f);
-    EXPECT_EQ(view.skillList[22].number, -1);
+    EXPECT_FALSE(view.skillList[22].numbered);
     ExpectTheSkill(view.skillList[23], "skill", 0x2b, 23);
     EXPECT_TRUE(view.skillList[23].unusable);
     ExpectThePlace(view.skillList[24], 4, 1);
@@ -611,5 +614,36 @@ TEST_F(BarViewTest, HelpsComeComposedInUtf8)
     EXPECT_FALSE(view.life.help.shown);
     ASSERT_EQ(scene->text.texts.size(), 1u);
     EXPECT_EQ(scene->text.texts[0].text, "Man\xe1: 50/100");
+}
+// 0x5a61e7: the own record's skill 0x76 takes the command path with the number 0x76 - 0x77 = -1, which is a number
+// and not "none": it draws the digits of -1 as Ui::DrawNumber does at (x + 4, y + 26), 9 by 10, in the skill's color.
+TEST_F(BarViewTest, ACommandNumberOfMinusOneIsDrawn)
+{
+    auto scene = NewScene(Screen640);
+    TheBusyBar(*scene);
+    scene->world.OwnCharacter().SetSkillAt(0, 0x76);
+    scene->world.OwnCharacter().byte6a = 1;
+    scene->world.Hero().skillIndex = 0;
+    std::vector<ShownLayer> shown;
+    const BarPorts ports = RecordingPorts(shown);
+
+    const auto drawn = Hud(*scene, &ports);
+
+    ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
+    ASSERT_EQ(shown.size(), 4u);
+    const BarSkill& skill = shown.back().view.skill;
+    EXPECT_TRUE(skill.chosen);
+    EXPECT_TRUE(skill.numbered);
+    EXPECT_EQ(skill.number, -1);
+    SpriteBatch expected;
+    expected.Begin(Screen640);
+    expected.SetColor(Client::Render::Color{1.0f, 0.9f, 0.8f, 1.0f});
+    Client::Ui::DrawNumber(expected, 308.0f, 470.0f, -1, 9.0f, 10.0f);
+    ASSERT_FALSE(expected.Vertices().empty());
+    const auto drawnVertices = scene->sprites.Vertices();
+    const auto found = std::search(drawnVertices.begin(), drawnVertices.end(), expected.Vertices().begin(),
+                                   expected.Vertices().end(), [](const SpriteVertex& a, const SpriteVertex& b)
+                                   { return std::memcmp(&a, &b, sizeof(SpriteVertex)) == 0; });
+    EXPECT_TRUE(found != drawnVertices.end());
 }
 } // namespace

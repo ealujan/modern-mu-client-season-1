@@ -32,8 +32,6 @@ struct BarOrb
 inline constexpr std::string_view SkillArt = "skill";
 inline constexpr std::string_view Skill2Art = "skill2";
 inline constexpr std::string_view CommandArt = "command";
-// BarSkill::number of an icon without one.
-inline constexpr int NoSkillNumber = -1;
 
 // A skill icon: the bar's, one of the list's, or a raven order.
 struct BarSkill
@@ -46,8 +44,10 @@ struct BarSkill
     bool chosen = false;
     // Drawn tinted (IsTheSkillTinted).
     bool unusable = false;
-    // The command number or the key, none at -1.
-    int number = -1;
+    // The command number or the key; any value, negatives included (the own record's skills 0x72..0x77 give -5..0).
+    int number = 0;
+    // Whether the icon draws its number.
+    bool numbered = false;
     // 0x5531d0's fill, 0 for none.
     float delay = 0.0f;
     // The own record's index, the list zone's index.

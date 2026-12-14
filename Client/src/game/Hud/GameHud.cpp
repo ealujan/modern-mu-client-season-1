@@ -1310,6 +1310,7 @@ Core::Expected<void, std::string> FillTheSkillIcon(Frame& frame, std::uint32_t i
         {
             // 0x5a61e7: the command skill's number, from 1.
             icon.number = static_cast<int>(skill) - 0x77;
+            icon.numbered = true;
             return {};
         }
         auto delay = TheSkillDelay(frame, index);
@@ -1322,7 +1323,10 @@ Core::Expected<void, std::string> FillTheSkillIcon(Frame& frame, std::uint32_t i
             key = frame.own.skillKeys[place][index];
     }
     if (key != 0xff)
+    {
         icon.number = key;
+        icon.numbered = true;
+    }
     return {};
 }
 
@@ -1801,7 +1805,6 @@ Core::Expected<void, std::string> DrawTheDuelSlidesClockAndLog(Frame& frame)
     return {};
 }
 
-// 0x4125b0: the siege's battle panel, at x 489 against the right edge.
 // 19. to 24.: the map's banner, the bar's back, the Crywolf interface, the chat input and the meters.
 Core::Expected<void, std::string> DrawUpToTheMeters(Frame& frame, BarView& bar)
 {
@@ -1849,6 +1852,7 @@ Core::Expected<void, std::string> DrawUpToTheMainBar(Frame& frame, BarView& bar)
     return DrawTheMainBar(frame, bar);
 }
 
+// 0x4125b0: the siege's battle panel, at x 489 against the right edge.
 Core::Expected<void, std::string> DrawTheSiegePanel(Frame& frame)
 {
     const Ui::HudCanvasScope right(frame.context, Canvas::Right);
