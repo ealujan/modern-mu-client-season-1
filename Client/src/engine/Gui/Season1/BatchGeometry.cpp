@@ -47,7 +47,7 @@ Rml::ColourbPremultiplied ColourOf(const Render::Color& color, Render::GuiBlend 
 }
 
 // The GUI blend that draws a ported command: its blend, and for Alpha whether its alpha test is on.
-Render::GuiBlend GuiBlendOf(const Render::DrawCommand& command)
+Render::GuiBlend GuiBlendOfPortedCommand(const Render::DrawCommand& command)
 {
     switch (command.blend)
     {
@@ -178,7 +178,7 @@ void BatchGeometry::Build(Rml::RenderManager& render, std::span<const Render::Sp
         }
         piece.geometry = render.MakeGeometry(
             MeshOf(std::span(m_vertices).subspan(command.firstVertex, command.vertexCount), screen, blend));
-        piece.blend = blend == Render::GuiBlend::Premultiplied ? blend : GuiBlendOf(command);
+        piece.blend = blend == Render::GuiBlend::Premultiplied ? blend : GuiBlendOfPortedCommand(command);
         m_pieces.push_back(std::move(piece));
     }
 }

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "EngineApi.h"
+#include "Render/AlphaTest.h"
 #include "Render/TextureSlot.h"
 
 #include <glm/ext/vector_float2.hpp>
@@ -59,13 +60,12 @@ enum class GuiBlend : std::uint8_t
 inline constexpr std::size_t GuiBlendCount = 5;
 static_assert(static_cast<std::size_t>(GuiBlend::Additive) + 1 == GuiBlendCount, "one count per blend");
 
-// The alpha a command's pixels must be above to be drawn: glAlphaFunc(GL_GREATER, 0.25) for Alpha, below any alpha for
-// the rest, which draw them all.
+// The alpha a command's pixels must be above to be drawn: glAlphaFunc(GL_GREATER, AlphaTestReference) for Alpha, below
+// any alpha for the rest, which draw them all.
 [[nodiscard]] constexpr float AlphaReferenceOf(GuiBlend blend)
 {
-    constexpr float AlphaTest = 0.25f;
     constexpr float NoAlphaTest = -1.0f;
-    return blend == GuiBlend::Alpha ? AlphaTest : NoAlphaTest;
+    return blend == GuiBlend::Alpha ? AlphaTestReference : NoAlphaTest;
 }
 
 struct GuiDrawCommand

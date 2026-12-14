@@ -50,7 +50,7 @@ uniform sampler2D image;
 uniform bool textured;
 uniform bool alphaTest;
 out vec4 outputColor;
-// El valor de glAlphaFunc(GL_GREATER, 0.25): pasa lo que tiene más.
+// El valor de glAlphaFunc(GL_GREATER, 0.25): pasa lo que tiene más. Es Render::AlphaTestReference (un test lo compara).
 const float alphaReference = 0.25;
 void main()
 {
@@ -172,7 +172,7 @@ uniform vec3 fogColor;
 uniform float fogStart;
 uniform float fogEnd;
 out vec4 outputColor;
-// El valor de glAlphaFunc(GL_GREATER, 0.25): pasa lo que tiene más.
+// El valor de glAlphaFunc(GL_GREATER, 0.25): pasa lo que tiene más. Es Render::AlphaTestReference (un test lo compara).
 const float alphaReference = 0.25;
 void main()
 {

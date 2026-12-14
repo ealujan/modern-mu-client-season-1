@@ -66,7 +66,7 @@ Blend SpriteBlend(BlendMode blend)
 
 // GlGuiRenderer's glBlendFunc: (GL_ONE, GL_ONE_MINUS_SRC_ALPHA) for the premultiplied vertex color, the 2D's for the
 // others.
-Blend GuiBlendOf(GuiBlend blend)
+Blend PipelineBlendOfGuiBlend(GuiBlend blend)
 {
     switch (blend)
     {
@@ -375,7 +375,7 @@ Core::Expected<void, std::string> GpuPipelines::CreateGuiPipelines(const GpuDevi
         const PipelineShape shape{.vertex = m_guiVertex.Get(),
                                   .fragment = m_guiFragment.Get(),
                                   .layout = GuiLayout(),
-                                  .blend = GuiBlendOf(blend)};
+                                  .blend = PipelineBlendOfGuiBlend(blend)};
         m_guis[index] = CreatePipeline(SDL_CreateGPUGraphicsPipeline, device.Device(), m_color, m_depth, shape);
         if (m_guis[index] == nullptr)
             return Core::Unexpected(
