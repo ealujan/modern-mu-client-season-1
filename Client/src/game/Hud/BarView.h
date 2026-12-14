@@ -1,0 +1,119 @@
+#pragma once
+
+#include <array>
+#include <cstdint>
+#include <functional>
+#include <string>
+#include <string_view>
+#include <vector>
+
+// The bottom bar as plain data (interface step 4): what the HUD's stages 20, 23, 24 and 29 read of the game, in their
+// order and with their rand(), for the bar's documents to show. Texts in UTF-8, as the game composes them; an icon is
+// a kind and a cell, not a texture or a color.
+namespace Client::Hud
+{
+struct BarHelp
+{
+    bool shown = false;
+    std::string text;
+};
+
+struct BarOrb
+{
+    // As the orb clamps it.
+    int value = 0;
+    int maximum = 0;
+    // 0x5a9796's fraction, NaN with a maximum of 0.
+    float missing = 0.0f;
+    BarHelp help;
+};
+
+// BarSkill::art's kinds: Interface\Skill.jpg, Skill2.jpg and command.jpg.
+inline constexpr std::string_view SkillArt = "skill";
+inline constexpr std::string_view Skill2Art = "skill2";
+inline constexpr std::string_view CommandArt = "command";
+// BarSkill::number of an icon without one.
+inline constexpr int NoSkillNumber = -1;
+
+// A skill icon: the bar's, one of the list's, or a raven order.
+struct BarSkill
+{
+    // "skill", "skill2" or "command" (Interface\Skill.jpg, Skill2.jpg, command.jpg); none without a skill.
+    std::string art;
+    // In its 8-column atlas.
+    int cell = 0;
+    // The hero's skill.
+    bool chosen = false;
+    // Drawn tinted (IsTheSkillTinted).
+    bool unusable = false;
+    // The command number or the key, none at -1.
+    int number = -1;
+    // 0x5531d0's fill, 0 for none.
+    float delay = 0.0f;
+    // The own record's index, the list zone's index.
+    int slot = 0;
+    int column = 0;
+    int row = 0;
+};
+
+struct BarView
+{
+    // 20
+    bool dragons = false;
+    // 23
+    bool experienceShown = false;
+    float experienceFraction = 0.0f;
+    int experiencePhase = 0;
+    BarHelp experienceHelp;
+    // 24
+    int agHeight = 0;
+    int ag = 0;
+    int agMaximum = 1;
+    BarHelp agHelp;
+    // 29, before the friends' icons
+    BarOrb life;
+    BarOrb mana;
+    bool poisoned = false;
+    bool partyOpen = false;
+    bool characterOpen = false;
+    bool inventoryOpen = false;
+    BarHelp partyHelp;
+    BarHelp characterHelp;
+    BarHelp inventoryHelp;
+    // 29, after them
+    bool commandsOpen = false;
+    bool guildOpen = false;
+    BarHelp commandsHelp;
+    BarHelp guildHelp;
+    bool skillShown = false;
+    BarSkill skill;
+    bool skillListOpen = false;
+    int skillListWidth = 0;
+    std::vector<BarSkill> skillList;
+    std::vector<BarSkill> ravenOrders;
+    int cellX = 0;
+    int cellY = 0;
+    int lifeNumber = 0;
+    int manaNumber = 0;
+    std::array<int, 3> quickSlotCounts{};
+};
+
+// The four points of the frame where the bar is drawn.
+enum class BarLayer : std::uint8_t
+{
+    Fondo,     // 20: barra-fondo.rml
+    Medidores, // 23 and 24: barra-medidores.rml
+    Barra,     // 29 up to the friends' icons: barra.rml
+    Frente,    // 29 after them: barra-frente.rml
+};
+
+// What the HUD asks of the bar's documents, which it cannot name (game/Gui is above it). ModuleStates carries a
+// pointer to it; without one, no zone holds the mouse and the layers are not shown.
+struct BarPorts
+{
+    // Whether the mouse is in that zone of the bar now (index -1 for a zone without one).
+    std::function<bool(std::string_view zone, int index)> inZone;
+    // The layer's part of the view, at its point of the frame.
+    std::function<void(BarLayer layer, const BarView& view)> show;
+};
+} // namespace Client::Hud
