@@ -27,7 +27,8 @@ struct Credentials
 inline constexpr std::string_view AccountVariable = "MU_CLIENT_ACCOUNT";
 inline constexpr std::string_view PasswordVariable = "MU_CLIENT_PASSWORD";
 
-// The longest each may be: the login's field. Longer, WriteLoginRequest would answer FieldTooLong.
+// The longest each may be, in the bytes the login window sends: the login's field. Longer, WriteLoginRequest would
+// answer FieldTooLong.
 inline constexpr std::size_t MaxCredentialBytes = Protocol::Session::CredentialSize;
 
 // Reads a variable: std::nullopt if unset. main.cpp's is SystemEnvironment; the tests' is a map.
@@ -36,7 +37,8 @@ using EnvironmentLookup = std::function<std::optional<std::string>(std::string_v
 // The process's environment variable `name`, or std::nullopt if unset (Core::ReadEnvironmentVariable).
 [[nodiscard]] GAME_API std::optional<std::string> SystemEnvironment(std::string_view name);
 
-// The account and password from AccountVariable and PasswordVariable. The error names each variable that is missing,
-// empty or over MaxCredentialBytes, and never carries its value.
+// The account and password from AccountVariable and PasswordVariable, as the bytes the login window sends (UTF-8 in the
+// environment, Core::EncodeWindows1252Xp here). The error names each variable that is missing,
+// empty, not UTF-8 or over MaxCredentialBytes, and never carries its value.
 [[nodiscard]] GAME_API Core::Expected<Credentials, std::string> ReadCredentials(const EnvironmentLookup& lookup);
 } // namespace Client::FrontEnd
