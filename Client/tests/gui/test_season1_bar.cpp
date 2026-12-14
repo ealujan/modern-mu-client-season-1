@@ -221,8 +221,14 @@ TEST(SkinBarSetTest, ASkinsBarIsOneSet)
     bar.Value()->Show(BarLayer::Frente, Hud::BarView{}, hud);
     static_cast<void>(host.Value()->MouseMove({hud.X(5.0f), hud.Y(5.0f)}));
     bar.Value()->Draw(BarLayer::Fondo, hud, list);
-
     EXPECT_TRUE(bar.Value()->InZone("skill"));
+
+    // Season1's life place: the zone is not parcial's, and the mouse is in the middle of where it would be.
+    const std::vector<Tests::OriginalBarZone> original = Tests::OriginalBarZones(Hud::BarView{});
+    const auto life = std::ranges::find(original, "life", &Tests::OriginalBarZone::name);
+    ASSERT_NE(life, original.end());
+    static_cast<void>(host.Value()->MouseMove({hud.X(static_cast<float>(life->left + life->right) / 2.0f),
+                                               hud.Y(static_cast<float>(life->top + life->bottom) / 2.0f)}));
     EXPECT_FALSE(bar.Value()->InZone("life"));
     EXPECT_TRUE(list.Commands().empty());
     EXPECT_EQ(std::ranges::count(sink.levels, Core::LogLevel::Warning), 0);

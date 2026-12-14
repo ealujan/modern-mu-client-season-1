@@ -162,6 +162,21 @@ std::string FolderOf(std::string_view path)
     return slash == std::string_view::npos ? std::string() : std::string(path.substr(0, slash + 1));
 }
 
+// "a", "a and b", "a, b and c".
+std::string JoinNames(std::span<const std::string_view> names)
+{
+    std::string joined;
+    for (std::size_t at = 0; at < names.size(); ++at)
+    {
+        if (at > 0)
+        {
+            joined += at + 1 == names.size() ? " and " : ", ";
+        }
+        joined += names[at];
+    }
+    return joined;
+}
+
 // The document at `path` (`source` is its text, if it is not a file) in `context`; its zones the model lacks warned.
 Rml::ElementDocument* ReadDocument(Rml::Context& context, const std::string& path,
                                    std::optional<std::string_view> source, const GuiModel* model)
@@ -245,6 +260,9 @@ struct GuiHost::State
     [[nodiscard]] bool FellBack(const Window& window) const;
     // On top first.
     [[nodiscard]] std::vector<Window*> InputOrder();
+    // Whether input reaches the window: not one that passes every press, whatever its document says later (a class
+    // the model sets, a list that fills), except the one RmlUi's debugger is shown in.
+    [[nodiscard]] bool TakesInput(const Window& window) const;
     // The window's context at `canvas`'s size and unit, laid out again, with the mouse where it is.
     void Place(Window& window, const Render::CanvasTransform& canvas);
     // RmlUi's context hovers nothing until the mouse moves on it: a window that comes under a still mouse (opened,
@@ -295,6 +313,11 @@ bool GuiHost::State::FellBack(const Window& window) const
         return window.setFellBack;
     }
     return window.model != nullptr && window.path != DocumentPath(skins, skin, window.name);
+}
+
+bool GuiHost::State::TakesInput(const Window& window) const
+{
+    return window.input != GuiInput::Passes || (window.context == debuggerIn && Rml::Debugger::IsVisible());
 }
 
 std::vector<Window*> GuiHost::State::InputOrder()
@@ -436,8 +459,9 @@ GuiHost::State::LoadSetFrom(std::string_view from, std::span<const WindowId> ids
         const std::string path = std::format("skins/{}/{}.rml", from, names[member]);
         const bool brought = skins.Stamp(path).has_value();
         files.KeepOpened();
-        auto window = Load(ids[member], std::string(names[member]), path, &model, WarningsAre::Errors, input,
-                           brought ? std::nullopt : std::optional<std::string_view>(EmptyDocument));
+        auto window =
+            Load(ids[member], std::string(names[member]), path, &model, WarningsAre::Errors, input,
+                 brought || from == Season1Skin ? std::nullopt : std::optional<std::string_view>(EmptyDocument));
         std::vector<std::string> read = files.TakeOpened();
         memberFiles[member].insert(memberFiles[member].end(), read.begin(), read.end());
         if (!window.HasValue())
@@ -470,7 +494,7 @@ Core::Expected<std::vector<Window>, std::string> GuiHost::State::LoadSet(std::sp
                          : LoadSetFrom(Season1Skin, ids, names, model, input, memberFiles);
     if (brings && !loaded.HasValue())
     {
-        log.Warning("season1's {} opens instead of {}", names.front(), loaded.Error());
+        log.Warning("season1's {} open instead of skin {}'s: {}", JoinNames(names), skin, loaded.Error());
         fellBack = true;
         loaded = LoadSetFrom(Season1Skin, ids, names, model, input, memberFiles);
     }
@@ -767,7 +791,7 @@ bool GuiHost::MouseMove(glm::vec2 pixel)
         {
             const glm::ivec2 at = PixelOn(window->canvas, pixel);
             window->context->ProcessMouseMove(at.x, at.y, m_state->modifiers);
-            taken = IsOverElement(*window->context);
+            taken = m_state->TakesInput(*window) && IsOverElement(*window->context);
         }
         m_state->render.Leave();
     }
@@ -790,6 +814,10 @@ bool GuiHost::MouseButton(Input::MouseButton button, bool down)
     }
     for (Window* window : m_state->InputOrder())
     {
+        if (!m_state->TakesInput(*window))
+        {
+            continue;
+        }
         m_state->render.Enter(window->id);
         window->context->ProcessMouseButtonDown(index, m_state->modifiers);
         const bool taken = IsOverElement(*window->context);
@@ -808,7 +836,7 @@ bool GuiHost::Wheel(float delta)
 {
     for (Window* window : m_state->InputOrder())
     {
-        if (IsOverElement(*window->context))
+        if (m_state->TakesInput(*window) && IsOverElement(*window->context))
         {
             m_state->render.Enter(window->id);
             // RmlUi's positive is down: a notch forward scrolls up.
@@ -830,6 +858,10 @@ bool GuiHost::Key(Input::Key key, bool down, const Input::InputState& input)
     }
     for (Window* window : m_state->InputOrder())
     {
+        if (!m_state->TakesInput(*window))
+        {
+            continue;
+        }
         m_state->render.Enter(window->id);
         const bool passed = down ? window->context->ProcessKeyDown(identifier, m_state->modifiers)
                                  : window->context->ProcessKeyUp(identifier, m_state->modifiers);
