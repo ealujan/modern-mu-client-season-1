@@ -24,7 +24,17 @@ struct DialogState
     std::int32_t current = 0;
     // 0x7d3a110, .bss 0.
     std::int32_t pending = 0;
+    // MuRet: the options panel (game/Gui) is open, in place of dialog 0x93. It is not `current`, whose dialogs it does
+    // not wait for nor make wait, but it holds the game as 0x93 did (DialogOpen).
+    bool optionsPanel = false;
 };
+
+// What the game's gates read as "a dialog is open" (0x7d3a10c other than 0): one, or the options panel in place of
+// 0x93.
+inline bool DialogOpen(const DialogState& dialogs)
+{
+    return dialogs.current != 0 || dialogs.optionsPanel;
+}
 
 // 0x6236f0(id): 0 moves to the waiting one; 0x78 forces it; with one open, it waits; otherwise it opens. With the
 // 0x9a open, the 0x7f does not get in.

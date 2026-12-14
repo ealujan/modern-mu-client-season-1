@@ -16,6 +16,7 @@
 #include "Render/ScreenLayout.h"
 #include "Session/RuntimeStates.h"
 #include "Kernel/WorldState.h"
+#include "Ui/Dialogs.h"
 #include "Npc/NpcWindows.h"
 #include "Protocol/FrontEnd/CharacterList.h"
 #include "Protocol/Items/FloorItems.h"
@@ -86,25 +87,11 @@ bool EnterEdge(Ui::GameUiState& ui, const Input::InputState& input)
     return Ui::LatchTheKey(ui.keyLatches[Ui::EnterKey.virtualKey],
                            input.IsDown(Input::Key::Enter) || input.WasPressed(Input::Key::Enter));
 }
-} // namespace
 
-// The Esc menu's Opciones asked for it in the last step. Esc closes it as it closed dialog 0x93 (0x623f6a), with the
-// sound and before the dialogs read Esc, and so do its accept() and cancel(), with what the close row left (0x6258e7);
-// an open list of it goes first, and the next Esc closes it. Esc reaches it before the guards that kept it from dialog
-// 0x93 (the friends window, the camera tour, the item lock 0x78abb39): it is drawn over the old windows and the
-// dialogs, so the Esc closes it first and the next one reaches them as before, and its close moves no item and sends
-// nothing. The question after a new screen takes Esc (back) and Enter (keep) the same way, before the chat reads Enter.
-Core::Expected<void, std::string> StepTheOptionsPanel(GameFrame& frame)
+// Esc, the question's Enter or the panel's own step, on the open panel.
+void AnswerTheOptionsPanel(GameFrame& frame, Kernel::WorldState& world)
 {
-    frame.enterTaken = false;
-    if (frame.context.world == nullptr)
-        return {};
-    Kernel::WorldState& world = *frame.context.world;
     Ui::GameUiState& ui = world.GameUi();
-    if (std::exchange(ui.optionsRequested, false))
-        OpenTheOptionsPanel(frame, world);
-    if (!frame.options.IsOpen())
-        return {};
     if (Ui::KeyEdge(ui, *frame.input, Ui::EscapeKey))
     {
         if (frame.options.Escape())
@@ -118,6 +105,29 @@ Core::Expected<void, std::string> StepTheOptionsPanel(GameFrame& frame)
     }
     else if (frame.options.Step(frame.screen, world.Time().Length())) // 0x623e70
         Hud::Dialogs::PressTheDialogButton(world);
+}
+} // namespace
+
+// The Esc menu's Opciones asked for it in the last step. Esc closes it as it closed dialog 0x93 (0x623f6a), with the
+// sound and before the dialogs read Esc, and so do its accept() and cancel(), with what the close row left (0x6258e7);
+// an open list of it goes first, and the next Esc closes it. Esc reaches it before the guards that kept it from dialog
+// 0x93 (the friends window, the camera tour, the item lock 0x78abb39): it is drawn over the old windows and the
+// dialogs, so the Esc closes it first and the next one reaches them as before, and its close moves no item and sends
+// nothing. The question after a new screen takes Esc (back) and Enter (keep) the same way, before the chat reads Enter.
+// While either is open, the game reads it as dialog 0x93 (Ui::DialogOpen): the world, the old windows and their keys
+// wait, and the cursor is the plain one.
+Core::Expected<void, std::string> StepTheOptionsPanel(GameFrame& frame)
+{
+    frame.enterTaken = false;
+    if (frame.context.world == nullptr)
+        return {};
+    Kernel::WorldState& world = *frame.context.world;
+    Ui::GameUiState& ui = world.GameUi();
+    if (std::exchange(ui.optionsRequested, false))
+        OpenTheOptionsPanel(frame, world);
+    if (frame.options.IsOpen())
+        AnswerTheOptionsPanel(frame, world);
+    world.Dialogs().optionsPanel = frame.options.IsOpen();
     return {};
 }
 
