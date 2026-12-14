@@ -15,6 +15,7 @@
 #include "Ui/PanelRegistry.h"
 #include "Ui/UiCanvas.h"
 #include "support/GoldenDir.h"
+#include "support/GuiParity.h"
 #include "support/InventoryScenes.h"
 
 #include <gtest/gtest.h>
@@ -23,6 +24,8 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <filesystem>
+#include <format>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -50,6 +53,67 @@ protected:
 
     Client::Tables::GameData m_data;
 };
+
+std::filesystem::path InventoryData(std::string_view name)
+{
+    return std::filesystem::path(MU_CLIENT_TEST_DATA_DIR) / "inventory" / name;
+}
+
+constexpr std::string_view AfterHeader =
+    "inventory Task 3, Step 1: per state, layer and size, what the ported drawing of 4ee2eec7 left besides its quads: "
+    "the\n"
+    "rand() state after it (the reads that take one: the own record's accesses, the trade and shop queries), the DC's\n"
+    "text colors and font (hud.textColors, hud.dcFont) and the corner (hud.inventoryX, inventoryY).";
+
+// A state's stage 18 or 28 with no ports: the line of what it leaves besides what it draws.
+std::string AfterOf(const Client::Tables::GameData& data, const InventoryState& state, Client::Core::PixelSize screen,
+                    std::string_view layer)
+{
+    InventoryScene scene(data);
+    scene.sprites.Begin(screen);
+    state.setUp(scene);
+    Client::Ui::PanelRegistry panels(scene.world, scene.random);
+    Client::Ui::GameHudContext context = Client::Tests::InventoryContextOf(scene);
+    {
+        const Client::Ui::HudCanvasScope right(context, Client::Render::Canvas::Right);
+        if (layer == "window")
+        {
+            const auto drawn = Client::Hud::DrawTheInventory(context, panels);
+            EXPECT_TRUE(drawn.HasValue()) << drawn.Error();
+        }
+        else
+        {
+            // The corner the frame holds at the numbers: the window's (stage 18 wrote it) or the event chips'.
+            const bool beside = scene.world.Panels().character != 0 || scene.world.Panels().party != 0;
+            scene.world.Hud().inventoryX = beside && !state.chips ? 0x104 : 0x1c2;
+            scene.world.Hud().inventoryY = 0;
+            const auto drawn = Client::Hud::DrawTheGridNumbers(context, panels);
+            EXPECT_TRUE(drawn.HasValue()) << drawn.Error();
+        }
+    }
+    return std::format(
+        "{} {} {}x{} rand={:08x} text={:08x} background={:08x} font={} corner={},{}", state.name, layer, screen.width,
+        screen.height, scene.random.State(), Client::Render::BitsOf(scene.world.Hud().textColors.text),
+        Client::Render::BitsOf(scene.world.Hud().textColors.background), static_cast<int>(scene.world.Hud().dcFont),
+        scene.world.Hud().inventoryX, scene.world.Hud().inventoryY);
+}
+
+// Every state at both sizes leaves the rand(), the DC's colors and font and the corner as the ported drawing did
+// (recorded before the split, data/inventory/after.txt): the documents draw what the fills read, nothing else changes.
+TEST_F(InventoryViewTest, TheFillsLeaveTheRandAndTheDcAsTheyWere)
+{
+    std::vector<std::string> lines;
+    for (const InventoryState& state : Client::Tests::InventoryStates)
+    {
+        for (const Client::Core::PixelSize screen : Client::Tests::InventoryScreens)
+        {
+            for (const std::string_view layer : {"window", "numbers"})
+                lines.push_back(AfterOf(m_data, state, screen, layer));
+        }
+    }
+    for (const std::string& differ : Client::Tests::CompareOrRecord(InventoryData("after.txt"), lines, AfterHeader))
+        ADD_FAILURE() << differ;
+}
 
 // What the ports see: the views of the layers and the places they were asked for.
 struct Seen
@@ -198,16 +262,17 @@ TEST_F(InventoryPortsTest, TextsComeComposedInUtf8)
 {
     // The game's texts are Windows-1252 bytes: 0xE1 is an a with an acute accent, which the view holds as UTF-8.
     const Client::Tables::TextTable table = Client::Tests::MakeTextTable(
-        {{223, "Inventario"}, {Client::Tables::Texts::ZenText, "Man\xE1"}, {989, "Conjunto\xE9"}});
+        {{223, "Invent\xE1rio"}, {Client::Tables::Texts::ZenText, "Man\xE1"}, {989, "Conjunto\xE9"}});
     Seen seen;
     InventoryScene scene(m_data);
     scene.texts = &table;
     const Client::Hud::InventoryView view = WindowOf(StateNamed("busy"), seen, scene);
+    EXPECT_EQ(view.title, "Invent\xC3\xA1rio");
     EXPECT_EQ(view.zenLabel, "Man\xC3\xA1");
     EXPECT_EQ(view.setLabel, "[Conjunto\xC3\xA9]");
 }
 
-TEST(InventoryZenKind, FollowsTheAmount)
+TEST(InventoryZenKind, TheZenKindFollowsTheAmount)
 {
     using Client::Ui::ZenKind;
     EXPECT_EQ(Client::Ui::ZenKindOf(0), ZenKind::Little);
@@ -256,7 +321,7 @@ TEST(InventoryItemMarks, AnUnknownMarkKeepsTheKindInEffect)
 }
 
 // The layout's defaults are the constants the steps and the 3D items had.
-TEST(InventoryLayoutTest, TheDefaultIsTheOriginals)
+TEST(InventoryLayoutTest, TheDefaultLayoutIsTheOriginals)
 {
     const Client::Kernel::InventoryLayout layout;
     EXPECT_EQ(layout.width, 0xbe);

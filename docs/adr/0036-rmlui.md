@@ -66,7 +66,9 @@ The plan's Steps 2 and 3 built on it: the base that draws and the options panel.
   from `Hud::BarView`; its ported drawing is deleted. Against the ported bar with the world in black it is 0 pixels at
   1024 x 768 and at 1920 x 1080, on OpenGL and SDL GPU: `test_bar_pixels` draws the recorded ported quads through
   `SpriteBatch` and the documents through the GUI and compares the pictures (14 states), and the real client's
-  captures on OpenGL agree in every state of the bar. It took two things the vertex checks could not see: the ported
+  captures agree in every state of the bar, on OpenGL and on SDL GPU (capture round 3: 0 pixels on the bar at both sizes on
+  SDL GPU, the differences being the run-to-run noise of the 3D icons, and 0 pixels on the options panel's four tabs
+  on both backends). It took two things the vertex checks could not see: the ported
   2D's blends keep the batch's own floats (colors as floats, positions as x and y up negated, projected with the
   sprites' own matrix: `Render::UsesSpriteSpace`), because a color in bytes or another rounding of the clip position
   moves a digit's column on a texel's edge. **Zones decision:** the bar's documents take no input; the game keeps

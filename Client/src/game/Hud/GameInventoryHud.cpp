@@ -258,6 +258,8 @@ Core::Expected<void, std::string> FillTheWindow(Ui::GameHudContext& context, Ui:
                                                 InventoryView& view)
 {
     view.neighborOpen = panels.IsOpen(Ui::CharacterPanel) || panels.IsOpen(Ui::PartyPanel);
+    // The kind in effect entering stage 18 is assumed Normal (white): DrawTheWindowBack sets no color, so the original
+    // would keep an incoming one for a warning outside the table, which no item has (warnings are 0 to 8 and 99).
     ItemMark inEffect = ItemMark::Normal;
     FillTheEquipment(context, view, inEffect);
     FillTheCells(context.world, view, inEffect);

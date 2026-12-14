@@ -67,6 +67,8 @@ struct InventoryView
     InventoryHelp repairHelp;
     InventoryHelp shopHelp;
     // "[Set]" in UTF-8, lit with some set option.
+    // Filled after the helps (FillTheHelpsAndTheSet), so `place` sees it empty: the set label's text and its lit state
+    // are the last reads of stage 18, because their DC writes ({white, 0x64} and the bold font) are the last writes.
     std::string setLabel;
     bool setLit = false;
     // 28: the corner the frame holds plus the grid's place (another window may have overwritten the corner).

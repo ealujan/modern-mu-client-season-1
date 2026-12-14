@@ -579,8 +579,10 @@ TEST_F(InventoryMovesStepTest, AnotherWindowsCornerMovesTheInventorysPlaces)
 {
     constexpr std::int32_t OtherX = 0x104;
     world.Hud().inventoryX = OtherX;
-    // Two steps: with the mouse left of the screen's middle (x 300) the first one does not hover yet, the second does
-    // (not looked into: the 490 of the other tests hovers at the first).
+    // Two steps. Measured: after the first one at x 300 GameUi().hovered is 9 (set by a piece before the panels, the
+    // chat log's, which the first step's PlaceTheChatLog then moves to (-10, 101)), and StepThePanels returns when
+    // hovered is not 0 (0x5ee15a..0x5ee188), so the window's step does not run; the second step hovers. The 490 of the
+    // other tests is outside that first frame of the chat log.
     ASSERT_TRUE(Step(OtherX + 15 + 20 + 5, PotionY, &services).HasValue());
     ASSERT_TRUE(Step(OtherX + 15 + 20 + 5, PotionY, &services).HasValue());
     EXPECT_EQ(world.GameUi().hoveredItem.index, PotionCell);
