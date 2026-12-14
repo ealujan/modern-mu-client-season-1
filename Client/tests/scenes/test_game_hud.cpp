@@ -28,6 +28,10 @@
 #include "Tables/GameData.h"
 #include "Kernel/GameProjection.h"
 #include "Items/HudItems.h"
+#include "Items/UiItemDrawing.h"
+#include "Kernel/PoseBuffer.h"
+#include "Render/ModelBatch.h"
+#include "Actors/Drawing/CharacterDrawing.h"
 #include "Items/InventoryMoves.h"
 #include "Items/In/ItemReplies.h"
 #include "Hud/MapBanner.h"
@@ -50,7 +54,8 @@
 #include "support/Fnv1a.h"
 #include "support/GameHudContexts.h"
 #include "support/GoldenDir.h"
-#include "support/OriginalBarZones.h"
+#include "support/DocumentBar.h"
+#include "support/FakeModelLibraries.h"
 #include "support/RecordingTextDrawer.h"
 #include "support/ResetStates.h"
 #include "support/ScopedInterfaceScale.h"
@@ -134,7 +139,8 @@ Client::Tables::SkillTable SkillsForTheList()
 }
 
 // A batch quad: its texture, the blending, the color of its vertices and the fan's corners 0 and 2 (top left and
-// bottom right, in GL pixels with y up).
+// bottom right, in GL pixels with y up), with its first vertex in the batch; or one of the bar's documents' quads, read
+// the same way (DocumentBar).
 struct DrawnQuad
 {
     std::optional<std::uint16_t> slot;
@@ -142,6 +148,8 @@ struct DrawnQuad
     Color color{};
     SpriteVertex first{};
     SpriteVertex third{};
+    std::size_t vertex = 0;
+    bool fromDocuments = false;
 };
 
 // The batch's quads in order, without the text markers.
@@ -161,7 +169,8 @@ std::vector<DrawnQuad> QuadsOf(const SpriteBatch& sprites)
                           .blend = command.blend,
                           .color = vertices[first].color,
                           .first = vertices[first],
-                          .third = vertices[first + 2]});
+                          .third = vertices[first + 2],
+                          .vertex = first});
         }
     }
     return quads;
@@ -458,26 +467,49 @@ const std::vector<TraceQuad>& LorenciaFrameQuads()
 constexpr float TraceTolerance = 2e-6f;
 // The colors of 0x5a6af0 are bytes over 255, which the trace prints with six decimals.
 constexpr float ColorTolerance = 1e-6f;
+// The documents' quads: their y flipped back from the GUI's (a rounding of the screen's height) and their colors in
+// bytes, half of one at most from the trace's floats.
+constexpr float DocumentTolerance = 1e-4f;
+constexpr float ByteTolerance = 0.5f / 255.0f + ColorTolerance;
 
 void ExpectTheTraceQuad(const DrawnQuad& drawn, const TraceQuad& trace)
 {
     SCOPED_TRACE(trace.line);
+    const float color = drawn.fromDocuments ? ByteTolerance : ColorTolerance;
+    const float position = drawn.fromDocuments ? DocumentTolerance : TraceTolerance;
     EXPECT_EQ(drawn.slot, trace.slot);
     EXPECT_EQ(drawn.blend, trace.blend);
-    EXPECT_NEAR(drawn.color.red, trace.color.red, ColorTolerance);
-    EXPECT_NEAR(drawn.color.green, trace.color.green, ColorTolerance);
-    EXPECT_NEAR(drawn.color.blue, trace.color.blue, ColorTolerance);
-    EXPECT_NEAR(drawn.color.alpha, trace.color.alpha, ColorTolerance);
-    EXPECT_NEAR(drawn.first.x, trace.first[0], TraceTolerance);
-    EXPECT_NEAR(drawn.first.y, trace.first[1], TraceTolerance);
-    EXPECT_NEAR(drawn.third.x, trace.third[0], TraceTolerance);
-    EXPECT_NEAR(drawn.third.y, trace.third[1], TraceTolerance);
+    EXPECT_NEAR(drawn.color.red, trace.color.red, color);
+    EXPECT_NEAR(drawn.color.green, trace.color.green, color);
+    EXPECT_NEAR(drawn.color.blue, trace.color.blue, color);
+    EXPECT_NEAR(drawn.color.alpha, trace.color.alpha, color);
+    EXPECT_NEAR(drawn.first.x, trace.first[0], position);
+    EXPECT_NEAR(drawn.first.y, trace.first[1], position);
+    EXPECT_NEAR(drawn.third.x, trace.third[0], position);
+    EXPECT_NEAR(drawn.third.y, trace.third[1], position);
     if (!trace.slot)
         return;
     EXPECT_NEAR(drawn.first.u, trace.first[2], TraceTolerance);
     EXPECT_NEAR(drawn.first.v, trace.first[3], TraceTolerance);
     EXPECT_NEAR(drawn.third.u, trace.third[2], TraceTolerance);
     EXPECT_NEAR(drawn.third.v, trace.third[3], TraceTolerance);
+}
+
+// A color as the documents' bytes.
+std::array<long, 4> ColorBytes(const Color& color)
+{
+    const auto byte = [](float channel) { return std::lround(channel * 255.0f); };
+    return {byte(color.red), byte(color.green), byte(color.blue), byte(color.alpha)};
+}
+
+DrawnQuad DrawnByTheDocuments(const Client::Tests::DocumentQuad& quad)
+{
+    return DrawnQuad{.slot = quad.slot,
+                     .blend = quad.blend,
+                     .color = quad.vertices[0].color,
+                     .first = quad.vertices[0],
+                     .third = quad.vertices[2],
+                     .fromDocuments = true};
 }
 
 class GameHudTest : public Client::Tests::GoldenDataTest
@@ -502,6 +534,8 @@ protected:
         for (auto& keys : own.skillKeys)
             keys.fill(0xff);
         sprites.Begin(Screen640);
+        documents.emplace(m_dataRoot, sprites, mouse);
+        ASSERT_FALSE(HasFailure());
     }
 
     GameHudContext Context()
@@ -516,16 +550,61 @@ protected:
         context.mouse = mouse;
         context.leftDown = leftDown;
         context.controlDown = controlDown;
+        context.uiItems = uiItems;
         return context;
     }
 
-    // With the bar's documents: `ports` if there are some, otherwise the table's at the mouse.
     Client::Core::Expected<void, std::string> Hud()
     {
         GameHudContext context = Context();
+        return HudWith(context);
+    }
+
+    // The HUD's frame with the bar's documents (DocumentBar), which draw it afresh, or with `ports` if there are some.
+    Client::Core::Expected<void, std::string> HudWith(GameHudContext& context)
+    {
         Client::Hud::ModuleStates states = Client::Session::HudModuleStatesOf(context.world);
-        states.bar = ports != nullptr ? ports : bar.Ports();
+        documents->layers.clear();
+        states.bar = ports != nullptr ? ports : documents->Ports();
         return Client::Hud::DrawTheHud(context, states);
+    }
+
+    // The frame's quads in order: the batch's (QuadsOf) and, where each of the bar's layers was shown, the documents'
+    // (their texts aside).
+    std::vector<DrawnQuad> FrameQuads() const
+    {
+        std::vector<DrawnQuad> quads;
+        auto layer = documents->layers.begin();
+        const auto documentsUpTo = [&quads, &layer, this](std::size_t vertex)
+        {
+            for (; layer != documents->layers.end() && layer->batchVertices <= vertex; ++layer)
+            {
+                for (const Client::Tests::DocumentQuad& quad : layer->quads)
+                {
+                    if (quad.text.empty())
+                        quads.push_back(DrawnByTheDocuments(quad));
+                }
+            }
+        };
+        for (const DrawnQuad& quad : QuadsOf(sprites))
+        {
+            documentsUpTo(quad.vertex);
+            quads.push_back(quad);
+        }
+        documentsUpTo(sprites.Vertices().size());
+        return quads;
+    }
+
+    // The frame's quads of `slots`, in order.
+    std::vector<DrawnQuad> FrameQuadsOfSlots(std::initializer_list<std::uint16_t> slots) const
+    {
+        std::vector<DrawnQuad> quads;
+        for (const DrawnQuad& quad : FrameQuads())
+        {
+            if (quad.slot && std::ranges::find(slots, *quad.slot) != slots.end())
+                quads.push_back(quad);
+        }
+        return quads;
     }
 
     Client::Core::Expected<void, std::string> Cursor()
@@ -588,8 +667,9 @@ protected:
     float worldClock = 0.0f;
     std::uint32_t tickCount = 0;
     Client::Ui::Point mouse{};
-    Client::Tests::OriginalBarPorts bar{mouse};
+    std::optional<Client::Tests::DocumentBar> documents;
     const Client::Hud::BarPorts* ports = nullptr;
+    Client::Items::UiItemResources* uiItems = nullptr;
     bool leftDown = false;
     bool controlDown = false;
     const Client::Kernel::GameProjection* projection = nullptr;
@@ -607,7 +687,7 @@ TEST_F(GameHudTest, TheLorenciaFrameDrawsTheQuadsOfTheTrace)
     ASSERT_TRUE(Cursor().HasValue());
     ASSERT_TRUE(Cursor().HasValue());
 
-    const std::vector<DrawnQuad> quads = QuadsOf(sprites);
+    const std::vector<DrawnQuad> quads = FrameQuads();
     const std::vector<TraceQuad>& trace = LorenciaFrameQuads();
     ASSERT_EQ(quads.size(), trace.size());
     for (std::size_t i = 0; i < quads.size(); ++i)
@@ -674,7 +754,7 @@ TEST_F(GameHudTest, TheLifeAndTheManaPacketsMoveTheOrbs)
 {
     const auto orbV = [&](std::uint16_t slot)
     {
-        const std::vector<DrawnQuad> quads = QuadsOf(sprites);
+        const std::vector<DrawnQuad> quads = FrameQuads();
         const auto orb = std::ranges::find(quads, std::optional<std::uint16_t>{slot}, &DrawnQuad::slot);
         return orb == quads.end() ? -1.0f : orb->first.v;
     };
@@ -735,7 +815,7 @@ TEST_F(GameHudTest, CrywolfDrawsItsSmokeOnce)
 
     sprites.Begin(Screen640);
     ASSERT_TRUE(Hud().HasValue());
-    quads = QuadsOf(sprites);
+    quads = FrameQuads();
     ASSERT_FALSE(quads.empty());
     EXPECT_NE(quads[0].slot, 0x5c3);
 }
@@ -866,8 +946,8 @@ TEST_F(GameHudTest, OnAWideScreenTheBarIsWholeAndCentered)
 {
     const std::initializer_list<std::uint16_t> barSlots{0xe6, 0xe7, 0xe8, 0xea, 0xeb};
     ASSERT_TRUE(Hud().HasValue());
-    const std::vector<DrawnQuad> at640 = QuadsOfSlots(sprites, barSlots);
-    ASSERT_EQ(QuadsOfSlots(sprites, {DragonSlot}).size(), 2U);
+    const std::vector<DrawnQuad> at640 = FrameQuadsOfSlots(barSlots);
+    ASSERT_EQ(FrameQuadsOfSlots({DragonSlot}).size(), 2U);
 
     sprites.Begin(Client::Core::PixelSize{1920, 1080});
     {
@@ -875,8 +955,8 @@ TEST_F(GameHudTest, OnAWideScreenTheBarIsWholeAndCentered)
         ASSERT_TRUE(Hud().HasValue());
     }
 
-    const std::vector<DrawnQuad> at1920 = QuadsOfSlots(sprites, barSlots);
-    EXPECT_TRUE(QuadsOfSlots(sprites, {DragonSlot}).empty());
+    const std::vector<DrawnQuad> at1920 = FrameQuadsOfSlots(barSlots);
+    EXPECT_TRUE(FrameQuadsOfSlots({DragonSlot}).empty());
     ASSERT_EQ(at1920.size(), at640.size());
     ASSERT_GE(at1920.size(), 5U);
     for (std::size_t quad = 0; quad < at1920.size(); ++quad)
@@ -903,7 +983,7 @@ TEST_F(GameHudTest, AtFourByThreeTheDragonsStandOnTheBar)
         ASSERT_TRUE(Hud().HasValue());
     }
 
-    const std::vector<DrawnQuad> dragons = QuadsOfSlots(sprites, {DragonSlot});
+    const std::vector<DrawnQuad> dragons = FrameQuadsOfSlots({DragonSlot});
     ASSERT_EQ(dragons.size(), 2U);
     EXPECT_FLOAT_EQ(dragons[0].first.x, 0.0f);
     EXPECT_FLOAT_EQ(dragons[1].third.x, 1152.0f);
@@ -916,7 +996,7 @@ TEST_F(GameHudTest, TheConfigForcesTheDragons)
     world.GameUi().barDragons = Client::Ui::BarDragons::Hidden;
     sprites.Begin(Screen1024);
     ASSERT_TRUE(Hud().HasValue());
-    EXPECT_TRUE(QuadsOfSlots(sprites, {DragonSlot}).empty());
+    EXPECT_TRUE(FrameQuadsOfSlots({DragonSlot}).empty());
 
     world.GameUi().barDragons = Client::Ui::BarDragons::Shown;
     sprites.Begin(Client::Core::PixelSize{1920, 1080});
@@ -924,7 +1004,7 @@ TEST_F(GameHudTest, TheConfigForcesTheDragons)
         const Client::Render::CanvasScope hud(sprites, Client::Render::Canvas::Hud);
         ASSERT_TRUE(Hud().HasValue());
     }
-    const std::vector<DrawnQuad> dragons = QuadsOfSlots(sprites, {DragonSlot});
+    const std::vector<DrawnQuad> dragons = FrameQuadsOfSlots({DragonSlot});
     ASSERT_EQ(dragons.size(), 2U);
     EXPECT_FLOAT_EQ(dragons[0].first.x, 320.0f);
     EXPECT_FLOAT_EQ(dragons[1].third.x, 1600.0f);
@@ -991,7 +1071,7 @@ TEST_F(GameHudTest, ACommandSkillDrawsItsIconAndItsNumber)
     ASSERT_TRUE(Hud().HasValue());
 
     EXPECT_EQ(random.State(), expected.State());
-    const std::vector<DrawnQuad> quads = QuadsOf(sprites);
+    const std::vector<DrawnQuad> quads = FrameQuads();
     const auto icon = std::ranges::find_if(quads, [](const DrawnQuad& quad) { return quad.slot == 300; });
     ASSERT_NE(icon, quads.end());
     // The atlas's second one: u from 32/256 to 64/256.
@@ -1000,7 +1080,7 @@ TEST_F(GameHudTest, ACommandSkillDrawsItsIconAndItsNumber)
     const auto number = std::next(icon);
     ASSERT_NE(number, quads.end());
     EXPECT_EQ(number->slot, DigitSlot);
-    EXPECT_EQ(number->color, (Color{1.0f, 0.9f, 0.8f, 1.0f}));
+    EXPECT_EQ(ColorBytes(number->color), ColorBytes(Color{1.0f, 0.9f, 0.8f, 1.0f}));
     // The 2, at (308 − 4.5, 470).
     EXPECT_FLOAT_EQ(number->first.u, 0.125f);
     EXPECT_FLOAT_EQ(number->first.x, 303.5f);
@@ -1026,11 +1106,11 @@ TEST_F(GameHudTest, TheOpenSkillListDrawsTheNativeRowsColorsAndAccesses)
     auto context = Context();
     context.skills = &skills;
 
-    const auto drawn = Client::Hud::DrawTheHud(context, Client::Session::HudModuleStatesOf(context.world));
+    const auto drawn = HudWith(context);
 
     ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
     std::vector<DrawnQuad> icons;
-    for (const auto& quad : QuadsOf(sprites))
+    for (const auto& quad : FrameQuads())
         if (quad.slot == 0x12a && quad.first.y > 36.0f)
             icons.push_back(quad);
     ASSERT_EQ(icons.size(), 43u);
@@ -1042,8 +1122,8 @@ TEST_F(GameHudTest, TheOpenSkillListDrawsTheNativeRowsColorsAndAccesses)
     EXPECT_FLOAT_EQ(icons[40].first.x, 640.0f);
     EXPECT_FLOAT_EQ(icons[40].first.y, 156.0f);
     EXPECT_FLOAT_EQ(icons.back().first.x, 704.0f);
-    EXPECT_EQ(icons.front().color, (Color{0.6f, 0.7f, 0.8f, 1.0f}));
-    EXPECT_EQ(icons.back().color, (Color{1.0f, 0.9f, 0.8f, 1.0f}));
+    EXPECT_EQ(ColorBytes(icons.front().color), ColorBytes(Color{0.6f, 0.7f, 0.8f, 1.0f}));
+    EXPECT_EQ(ColorBytes(icons.back().color), ColorBytes(Color{1.0f, 0.9f, 0.8f, 1.0f}));
     const int listDraws = 44 * 60 + 43 * SkillIconDraws;
     EXPECT_EQ(random.State(), Advanced(CrtRandom(Seed), HudBaseDraws + SkillIconDraws + listDraws).State());
     EXPECT_EQ(world.OwnRecordDepth(), 0);
@@ -1058,10 +1138,10 @@ TEST_F(GameHudTest, TheOpenListAddsRavenCommandsOnlyWhenTheRavenExists)
     world.GameUi().skillListOpen = 1;
     auto context = Context();
     context.skills = &skills;
-    const auto drawn = Client::Hud::DrawTheHud(context, Client::Session::HudModuleStatesOf(context.world));
+    const auto drawn = HudWith(context);
     ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
     std::vector<DrawnQuad> commands;
-    for (const auto& quad : QuadsOf(sprites))
+    for (const auto& quad : FrameQuads())
         if (quad.slot == 300 && std::abs(quad.first.y - 150.0f) < 0.001f)
             commands.push_back(quad);
     ASSERT_EQ(commands.size(), 4u);
@@ -1069,15 +1149,16 @@ TEST_F(GameHudTest, TheOpenListAddsRavenCommandsOnlyWhenTheRavenExists)
     {
         EXPECT_FLOAT_EQ(commands[i].first.x, 256.0f + 32.0f * static_cast<float>(i));
         EXPECT_FLOAT_EQ(commands[i].third.y, 114.0f);
-        EXPECT_EQ(commands[i].color, (i == 1 ? Color{1.0f, 0.9f, 0.8f, 1.0f} : Color{0.6f, 0.7f, 0.8f, 1.0f}));
+        EXPECT_EQ(ColorBytes(commands[i].color),
+                  ColorBytes(i == 1 ? Color{1.0f, 0.9f, 0.8f, 1.0f} : Color{0.6f, 0.7f, 0.8f, 1.0f}));
     }
     // The raven also turns on its HUD of 0x418460, which queries the equipment with its own close.
     EXPECT_EQ(random.State(),
               Advanced(CrtRandom(Seed), HudBaseDraws + OwnRecordCloseRandoms + 5 * SkillIconDraws).State());
     Hero().darkSpirit.reset();
     sprites.Begin(Screen640);
-    ASSERT_TRUE(Client::Hud::DrawTheHud(context, Client::Session::HudModuleStatesOf(context.world)).HasValue());
-    for (const auto& quad : QuadsOf(sprites))
+    ASSERT_TRUE(HudWith(context).HasValue());
+    for (const auto& quad : FrameQuads())
         EXPECT_FALSE(quad.slot == 300 && std::abs(quad.first.y - 150.0f) < 0.001f);
 }
 
@@ -1092,8 +1173,8 @@ TEST_F(GameHudTest, TheOrdinarySkillDrawsTheHotkeyOfTheChosenCharacter)
     auto context = Context();
     context.skills = &skills;
     context.chosenSlot = std::uint8_t{3};
-    ASSERT_TRUE(Client::Hud::DrawTheHud(context, Client::Session::HudModuleStatesOf(context.world)).HasValue());
-    const auto quads = QuadsOf(sprites);
+    ASSERT_TRUE(HudWith(context).HasValue());
+    const auto quads = FrameQuads();
     const auto key = std::ranges::find_if(quads,
                                           [](const DrawnQuad& quad)
                                           {
@@ -1103,7 +1184,7 @@ TEST_F(GameHudTest, TheOrdinarySkillDrawsTheHotkeyOfTheChosenCharacter)
                                           });
     ASSERT_NE(key, quads.end());
     EXPECT_FLOAT_EQ(key->first.u, 7.0f / 16.0f);
-    EXPECT_EQ(key->color, (Color{1.0f, 0.9f, 0.8f, 1.0f}));
+    EXPECT_EQ(ColorBytes(key->color), ColorBytes(Color{1.0f, 0.9f, 0.8f, 1.0f}));
     EXPECT_EQ(random.State(), Advanced(CrtRandom(Seed), HudBaseDraws + SkillIconDraws).State());
 }
 
@@ -1795,6 +1876,107 @@ TEST_F(GameHudTest, TheMainBarDrawsTheFriendAndLetterIcons)
     }
 }
 
+constexpr std::array<std::string_view, 4> LayerNames{"Fondo", "Medidores", "Barra", "Frente"};
+
+// Where a part of the frame lies in the batch: from its first vertex to the end of its last one.
+struct BatchSpan
+{
+    std::size_t first = 0;
+    std::size_t end = 0;
+};
+
+// The span of the batch quads of `slots`; none if there are none.
+std::optional<BatchSpan> SpanOfSlots(const SpriteBatch& sprites, std::initializer_list<std::uint16_t> slots)
+{
+    std::optional<BatchSpan> span;
+    for (const DrawnQuad& quad : QuadsOf(sprites))
+    {
+        if (!quad.slot || std::ranges::find(slots, *quad.slot) == slots.end())
+            continue;
+        if (!span)
+            span = BatchSpan{.first = quad.vertex};
+        span->end = quad.vertex + 6;
+    }
+    return span;
+}
+
+// 0x5a9290, 0x5a8cc0 and 0x5a9630 (bar Task 7): the bar's layers come in their order, each at the point of the frame
+// where the ported drawing was, between the same neighbors: the back (20) before the Crywolf interface (21) and the
+// chat input (22), the meters (23 and 24) before the siege's battle skill (25) and the UI's 3D items (27), the bar
+// under the friends' icons and the front (29) over them, and the keypad (30) after it. Every neighbor draws: the
+// Crywolf notice, the chat box, the battle skill, a potion on the quick slots, the friends' icons and the keypad.
+TEST_F(GameHudTest, TheBarIsDrawnAtItsFourPoints)
+{
+    world.Crywolf().ui.message = 1;
+    world.GameUi().chatOpen = true;
+    world.CastleFlags().siegeActive = true;
+    Hero().byte360 = 6;
+    Hero().guildStatus = 0x80;
+    Hero().word1f2 = 0;
+    Hero().byte371 = 0x46;
+    PutPotion(0, 0x1c00, 1);
+    Client::Ui::OldWindowManager& windows = world.OldWindows();
+    windows.windowList.list.waiting.push_back(7);
+    windows.windowList.list.newLetter = 1;
+    Client::Ui::AddALetter(windows.letterModel, 3, "Tordo", "Asado", "2026/11/13", "21:30", 0);
+    world.GameUi().field78abb20 = 1;
+    // Each layer shown and the UI's 3D pass opened, with the batch's vertices then.
+    std::vector<std::pair<std::string_view, std::size_t>> points;
+    const Client::Hud::BarPorts recording{
+        .inZone = [](std::string_view /*zone*/, int /*index*/) { return false; },
+        .show = [&points, this](Client::Hud::BarLayer layer, const Client::Hud::BarView& /*view*/)
+        { points.emplace_back(LayerNames.at(static_cast<std::size_t>(layer)), sprites.Vertices().size()); }};
+    ports = &recording;
+    const Client::Tests::TriangleModels models;
+    Client::Render::ModelBatch batch;
+    Client::Kernel::PoseBuffer pose;
+    const Client::Actors::Drawing::ItemDrawContext items;
+    const auto pass = Client::Items::MakeUiItemPass(Screen640);
+    ASSERT_TRUE(pass.HasValue()) << pass.Error();
+    Client::Items::UiItemResources resources{.batch = batch,
+                                             .models = models,
+                                             .poseCarry = pose,
+                                             .itemContext = items,
+                                             .flushSprites = [&points, this]
+                                             { points.emplace_back("3D items", sprites.Vertices().size()); },
+                                             .pass = pass.Value()};
+    uiItems = &resources;
+
+    const auto drawn = Hud();
+
+    ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
+    const std::vector<std::pair<std::string_view, std::size_t>> expected{
+        {"Fondo", 0}, {"Medidores", 0}, {"3D items", 0}, {"Barra", 0}, {"Frente", 0}};
+    ASSERT_TRUE(std::ranges::equal(points, expected, {}, &std::pair<std::string_view, std::size_t>::first,
+                                   &std::pair<std::string_view, std::size_t>::first))
+        << ::testing::PrintToString(points);
+    const auto at = [&points](std::string_view name)
+    {
+        const auto point = std::ranges::find(points, name, &std::pair<std::string_view, std::size_t>::first);
+        return std::optional<BatchSpan>{BatchSpan{.first = point->second, .end = point->second}};
+    };
+    const std::vector<std::pair<std::string_view, std::optional<BatchSpan>>> frame{
+        {"Fondo", at("Fondo")},
+        {"Crywolf interface", SpanOfSlots(sprites, {0x6c0, 0x6d0})},
+        {"chat input", SpanOfSlots(sprites, {0xf8, 0xf9})},
+        {"Medidores", at("Medidores")},
+        {"battle skill", SpanOfSlots(sprites, {0x65f, 299})},
+        {"3D items", at("3D items")},
+        {"Barra", at("Barra")},
+        {"friends' icons", SpanOfSlots(sprites, {0x64e, 0x64d})},
+        {"Frente", at("Frente")},
+        {"keypad", SpanOfSlots(sprites, {0xfc, 0xfb})}};
+    for (std::size_t part = 0; part < frame.size(); ++part)
+    {
+        const auto& [name, span] = frame[part];
+        ASSERT_TRUE(span.has_value()) << name << " draws nothing";
+        if (part > 0)
+        {
+            EXPECT_LE(frame[part - 1].second->end, span->first) << frame[part - 1].first << " before " << name;
+        }
+    }
+}
+
 // 4. 0x5a6fc0 with the object of 0x5767924 (the B2 20, milestone 13): the hero's two cells with their accesses and,
 // inside the zone (X 150..200, Y 180..230), one line per half with +6 nonzero at (0, 150 + 15 · half). It does not
 // look at the map. The names are made up.
@@ -1997,6 +2179,8 @@ private:
     std::vector<std::byte> m_bytes;
 };
 
+// Each quad of the batch with its texture, blend and alpha test (the ranges it shares with its neighbors left out),
+// each text, and the rand() state.
 std::uint64_t DigestOf(const SpriteBatch& sprites, const Client::Tests::RecordingTextDrawer& text,
                        const CrtRandom& random)
 {
@@ -2004,16 +2188,18 @@ std::uint64_t DigestOf(const SpriteBatch& sprites, const Client::Tests::Recordin
     const auto vertices = sprites.Vertices();
     for (const Client::Render::DrawCommand& command : sprites.Commands())
     {
-        digest.Add(std::uint64_t{command.texture ? command.texture->value : 0x10000u});
-        digest.Add(static_cast<std::uint64_t>(command.blend));
-        digest.Add(std::uint64_t{command.alphaTest});
-        digest.Add(std::uint64_t{command.vertexCount});
-        for (std::size_t at = command.firstVertex; at < command.firstVertex + command.vertexCount; ++at)
+        for (std::size_t quad = command.firstVertex; quad < command.firstVertex + command.vertexCount; quad += 6)
         {
-            const SpriteVertex& vertex = vertices[at];
-            for (const float value : {vertex.x, vertex.y, vertex.u, vertex.v, vertex.color.red, vertex.color.green,
-                                      vertex.color.blue, vertex.color.alpha})
-                digest.Add(value);
+            digest.Add(std::uint64_t{command.texture ? command.texture->value : 0x10000u});
+            digest.Add(static_cast<std::uint64_t>(command.blend));
+            digest.Add(std::uint64_t{command.alphaTest});
+            for (std::size_t at = quad; at < quad + 6; ++at)
+            {
+                const SpriteVertex& vertex = vertices[at];
+                for (const float value : {vertex.x, vertex.y, vertex.u, vertex.v, vertex.color.red, vertex.color.green,
+                                          vertex.color.blue, vertex.color.alpha})
+                    digest.Add(value);
+            }
         }
     }
     for (const Client::Tests::RecordedText& line : text.texts)
@@ -2061,9 +2247,9 @@ TEST_F(GameHudTest, TheEighteenthChildDrawsTheWindowsInItsOrder)
     context.chosenServer = std::uint16_t{1};
     const auto drawn = Client::Hud::DrawTheHud(context, Client::Session::HudModuleStatesOf(context.world));
     ASSERT_TRUE(drawn.HasValue()) << drawn.Error();
-    EXPECT_EQ(QuadsOf(sprites).size(), 654u);
+    EXPECT_EQ(QuadsOf(sprites).size(), 632u);
     EXPECT_EQ(text.texts.size(), 152u);
-    EXPECT_EQ(DigestOf(sprites, text, random), 0x386997383cd04133ull);
+    EXPECT_EQ(DigestOf(sprites, text, random), 0xc80d7d928a192247ull);
 }
 
 // A %s without a 0 before the end of the 0x36 bytes would keep reading the heap (Q-C1403): it stops with the address.

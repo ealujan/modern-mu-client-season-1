@@ -4,6 +4,7 @@
 #include "Render/TextureSlot.h"
 
 #include <glm/ext/vector_float2.hpp>
+#include <glm/ext/vector_float4.hpp>
 
 #include <cstddef>
 #include <cstdint>
@@ -16,12 +17,14 @@
 // released (RmlUi's compiled geometry); commands live until the next flush.
 namespace Client::Render
 {
-// Position in the document's pixels; the color is RGBA bytes (r in the lowest byte), premultiplied as RmlUi gives it
-// for GuiBlend::Premultiplied and straight for the other blends.
+// The position is in the document's pixels, y from the top, for GuiBlend::Premultiplied. For the other blends, the
+// ported 2D's (UsesSpriteSpace), it is the SpriteBatch's own vertex with y negated, so that its y up survives the
+// translation exactly. The color is RGBA floats, premultiplied as RmlUi gives it for Premultiplied (its bytes over 255)
+// and straight, the batch's own floats, for the other blends.
 struct GuiVertex
 {
     glm::vec2 position;
-    std::uint32_t premultipliedRgba = 0;
+    glm::vec4 color{0.0f};
     glm::vec2 uv;
 };
 
@@ -58,6 +61,14 @@ enum class GuiBlend : std::uint8_t
 
 inline constexpr std::size_t GuiBlendCount = 5;
 static_assert(static_cast<std::size_t>(GuiBlend::Additive) + 1 == GuiBlendCount, "one count per blend");
+
+// Whether a command's vertices are the ported 2D's (SpriteBatch's, as its y up negated) and are projected as its are:
+// with the same orthographic matrix, so that nearest sampling resolves a texel's edge the same way. Premultiplied's are
+// RmlUi's, in the document's pixels.
+[[nodiscard]] constexpr bool UsesSpriteSpace(GuiBlend blend)
+{
+    return blend != GuiBlend::Premultiplied;
+}
 
 // The alpha a command's pixels must be above to be drawn: glAlphaFunc(GL_GREATER, 0.25) for Alpha, below any alpha for
 // the rest, which draw them all.

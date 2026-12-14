@@ -176,6 +176,43 @@ inline void EmptyOrbs(BarScene& scene)
     own.maxMana = 0;
 }
 
+inline void AsTheWorldEnters(BarScene& /*scene*/) {}
+
+// The busy state with a command skill as the hero's (the raven's second order, its number 2).
+inline void TheListAndACommandSkill(BarScene& scene)
+{
+    TheBusyState(scene);
+    scene.world.Hero().skillIndex = 0x79;
+}
+
+// A state of the bar: its name, what it sets on the scene's world, and where the mouse is.
+struct BarState
+{
+    std::string_view name;
+    void (*setUp)(BarScene& scene) = nullptr;
+    Ui::Point mouse{};
+};
+
+// The bar's states (bar Tasks 5 and 7): the default; Task 4's busy state; each help in turn, the mouse inside its
+// rectangle; the list of 25 with tinted skills, a command one (0x4c) and the raven, and a command skill as the hero's;
+// no dragons, with the other three buttons pressed; the orbs of a maximum of 0 (NaN).
+inline constexpr std::array<BarState, 14> BarStates{{
+    {"default", AsTheWorldEnters},
+    {"busy", TheBusyState},
+    {"experience-help", TheBusyBarWithItsSkill, {219, 439}},
+    {"ag-help", TheBusyBarWithItsSkill, {565, 472}},
+    {"life-help", TheBusyBarWithItsSkill, {97, 432}},
+    {"mana-help", TheBusyBarWithItsSkill, {541, 479}},
+    {"party-help", TheBusyBarWithItsSkill, {348, 452}},
+    {"character-help", TheBusyBarWithItsSkill, {402, 475}},
+    {"inventory-help", TheBusyBarWithItsSkill, {410, 460}},
+    {"commands-help", TheBusyBarWithItsSkill, {58, 453}},
+    {"guild-help", TheBusyBarWithItsSkill, {582, 459}},
+    {"list", TheListAndACommandSkill},
+    {"no-dragons", TheOtherButtonsPressed},
+    {"empty-orbs", EmptyOrbs},
+}};
+
 // The golden Data's tables, and a HUD frame over a BarScene's world.
 class BarSceneTest : public GoldenDataTest
 {

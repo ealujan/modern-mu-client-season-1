@@ -64,9 +64,11 @@ void main()
 )";
 
 // The GUI's program (GlGuiRenderer): a GuiVertex's pixel position from the top left plus the command's translation,
-// mapped to clip space with the screen size; vertex color (normalized bytes, r first) times the texel, or alone without
-// a texture, discarded at or below the command's alpha reference (Render::AlphaReferenceOf), as the sprite program's
-// alpha test. The same arithmetic as the SDL GPU's GUI shader, so that both draw the same pixels.
+// mapped to clip space with the screen size; vertex color (floats) times the texel, or alone without a texture,
+// discarded at or below the command's alpha reference (Render::AlphaReferenceOf), as the sprite program's alpha test.
+// A ported 2D blend's command (Render::UsesSpriteSpace) has the SpriteBatch's vertex with y negated, and goes to clip
+// space as the sprite program's does: the same matrix times the same vector, so that a texel's edge falls on the same
+// side. The same arithmetic as the SDL GPU's GUI shader, so that both draw the same pixels.
 inline constexpr unsigned GuiPositionLocation = 0;
 inline constexpr unsigned GuiColorLocation = 1;
 inline constexpr unsigned GuiUvLocation = 2;
@@ -75,6 +77,8 @@ inline constexpr const char* GuiScreenUniform = "screen";
 inline constexpr const char* GuiTranslationUniform = "translation";
 inline constexpr const char* GuiTexturedUniform = "textured";
 inline constexpr const char* GuiAlphaReferenceUniform = "alphaReference";
+inline constexpr const char* GuiProjectionUniform = "projection";
+inline constexpr const char* GuiSpriteSpaceUniform = "spriteSpace";
 
 inline constexpr std::string_view GuiVertexShader = R"(#version 330 core
 layout(location = 0) in vec2 position;
@@ -82,6 +86,8 @@ layout(location = 1) in vec4 color;
 layout(location = 2) in vec2 uv;
 uniform vec2 screen;
 uniform vec2 translation;
+uniform mat4 projection;
+uniform bool spriteSpace;
 out vec2 fragmentUv;
 out vec4 fragmentColor;
 void main()
@@ -89,7 +95,14 @@ void main()
     vec2 pixel = position + translation;
     fragmentUv = uv;
     fragmentColor = color;
-    gl_Position = vec4(pixel.x / screen.x * 2.0 - 1.0, 1.0 - pixel.y / screen.y * 2.0, 0.0, 1.0);
+    if (spriteSpace)
+    {
+        gl_Position = projection * vec4(pixel.x, -pixel.y, 0.0, 1.0);
+    }
+    else
+    {
+        gl_Position = vec4(pixel.x / screen.x * 2.0 - 1.0, 1.0 - pixel.y / screen.y * 2.0, 0.0, 1.0);
+    }
 #ifdef MU_VULKAN_CLIP_SPACE
     gl_Position.y = -gl_Position.y;
     gl_Position.z = (gl_Position.z + gl_Position.w) * 0.5;

@@ -53,8 +53,15 @@ struct GuiVertexUniforms
 {
     glm::vec2 screen{1.0f};
     glm::vec2 translation{0.0f};
+    glm::mat4 projection{1.0f};
+    std::int32_t spriteSpace = 0;
+    std::int32_t unused0 = 0;
+    std::int32_t unused1 = 0;
+    std::int32_t unused2 = 0;
 };
-static_assert(sizeof(GuiVertexUniforms) == 16);
+static_assert(sizeof(GuiVertexUniforms) == 96);
+static_assert(offsetof(GuiVertexUniforms, projection) == 16);
+static_assert(offsetof(GuiVertexUniforms, spriteSpace) == 80);
 
 struct GuiFragmentUniforms
 {
@@ -106,7 +113,10 @@ void PushUniforms(SDL_GPUCommandBuffer* commands, const GpuSpriteUniforms& unifo
 
 void PushUniforms(SDL_GPUCommandBuffer* commands, const GpuGuiUniforms& uniforms)
 {
-    const GuiVertexUniforms vertex{.screen = uniforms.screen, .translation = uniforms.translation};
+    const GuiVertexUniforms vertex{.screen = uniforms.screen,
+                                   .translation = uniforms.translation,
+                                   .projection = uniforms.projection,
+                                   .spriteSpace = Flag(uniforms.spriteSpace)};
     const GuiFragmentUniforms fragment{.textured = Flag(uniforms.textured), .alphaReference = uniforms.alphaReference};
     SDL_PushGPUVertexUniformData(commands, FirstSlot, &vertex, sizeof(vertex));
     SDL_PushGPUFragmentUniformData(commands, FirstSlot, &fragment, sizeof(fragment));
