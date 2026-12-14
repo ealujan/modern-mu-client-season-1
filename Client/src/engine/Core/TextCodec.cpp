@@ -1,5 +1,6 @@
 #include "Core/TextCodec.h"
 
+#include "Core/Ascii.h"
 #include "Core/Expected.h"
 #include "Core/Utf8.h"
 #include "Core/Windows1252.h"
@@ -35,26 +36,6 @@ constexpr std::array<EncodingName, 7> Names = {{
 }};
 
 constexpr std::string_view ReplacementCharacter = "\xef\xbf\xbd";
-
-bool EqualsIgnoringAsciiCase(std::string_view left, std::string_view right)
-{
-    if (left.size() != right.size())
-    {
-        return false;
-    }
-    for (std::size_t index = 0; index < left.size(); ++index)
-    {
-        char a = left[index];
-        char b = right[index];
-        a = (a >= 'A' && a <= 'Z') ? static_cast<char>(a - 'A' + 'a') : a;
-        b = (b >= 'A' && b <= 'Z') ? static_cast<char>(b - 'A' + 'a') : b;
-        if (a != b)
-        {
-            return false;
-        }
-    }
-    return true;
-}
 
 std::string_view AsText(std::span<const std::byte> bytes)
 {
@@ -118,7 +99,15 @@ void AppendCodePoint(std::string& text, char32_t codePoint)
         text.push_back(static_cast<char>(0x80 | (codePoint & 0x3f)));
         return;
     }
-    text.push_back(static_cast<char>(0xe0 | (codePoint >> 12)));
+    if (codePoint <= 0xffff)
+    {
+        text.push_back(static_cast<char>(0xe0 | (codePoint >> 12)));
+        text.push_back(static_cast<char>(0x80 | ((codePoint >> 6) & 0x3f)));
+        text.push_back(static_cast<char>(0x80 | (codePoint & 0x3f)));
+        return;
+    }
+    text.push_back(static_cast<char>(0xf0 | (codePoint >> 18)));
+    text.push_back(static_cast<char>(0x80 | ((codePoint >> 12) & 0x3f)));
     text.push_back(static_cast<char>(0x80 | ((codePoint >> 6) & 0x3f)));
     text.push_back(static_cast<char>(0x80 | (codePoint & 0x3f)));
 }
@@ -198,10 +187,11 @@ Expected<Encoded, std::string> EncodeText(TextEncoding encoding, std::string_vie
         const std::vector<std::uint8_t> bytes = encoding == TextEncoding::Utf8
                                                     ? Utf8Bytes(utf8.substr(start, offset - start))
                                                     : Windows1252Bytes(*codePoint, replaced);
-        if (bytes.size() > maxBytes - encoded.bytes.size())
+        if (encoded.cut || bytes.size() > maxBytes - encoded.bytes.size())
         {
+            // Keep reading so that invalid UTF-8 after the cut is an error too, whatever maxBytes is.
             encoded.cut = true;
-            break;
+            continue;
         }
         for (const std::uint8_t byte : bytes)
         {

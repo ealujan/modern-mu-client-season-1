@@ -40,7 +40,8 @@ struct Encoded
 // To UTF-8. A single-byte page never fails; each maximal invalid subpart of utf-8 becomes one U+FFFD.
 [[nodiscard]] ENGINE_API std::string Decode(TextEncoding encoding, std::span<const std::byte> bytes);
 
-// Fails only for invalid UTF-8 met before the text is cut. windows-1252 is the XP profile of ADR 0016.
+// Fails only for invalid UTF-8, anywhere in the input, also after the point where the text is cut (so the answer
+// does not depend on maxBytes). windows-1252 is the XP profile of ADR 0016.
 [[nodiscard]] ENGINE_API Expected<Encoded, std::string> Encode(TextEncoding encoding, std::string_view utf8,
                                                                std::size_t maxBytes);
 } // namespace Client::Core

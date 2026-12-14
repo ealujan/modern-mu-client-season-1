@@ -141,6 +141,12 @@ TEST(TextCodecTest, EncodeRejectsMalformedUtf8)
     EXPECT_FALSE(Encode(TextEncoding::Utf8, "A\xc3", NoLimit).HasValue());
 }
 
+TEST(TextCodecTest, EncodeRejectsMalformedUtf8AfterTheCut)
+{
+    EXPECT_FALSE(Encode(TextEncoding::Windows1252, "abc\xFF", 2).HasValue());
+    EXPECT_FALSE(Encode(TextEncoding::Utf8, "abc\xFF", 2).HasValue());
+}
+
 TEST(TextCodecTest, Windows1252DecodesAndRoundTripsEveryByte)
 {
     std::string bytes;
