@@ -242,6 +242,8 @@ TEST_F(StartupWithDataTest, AMainCheckFileNameWithALetterOutsideAsciiStaysUtf8)
     EXPECT_EQ(startup->server->mainCheckFile, Client::Core::PathFromUtf8("m\xC3\xBC.exe"));
 }
 
+#ifdef _WIN32
+// The arguments are UTF-8 on Windows (PathFromArgument), so a stray byte has no path.
 TEST_F(StartupWithDataTest, AMainCheckFileNameThatIsNotUtf8LeavesThePathEmpty)
 {
     const TemporaryFolder folder("startup-nombre-roto");
@@ -259,6 +261,26 @@ TEST_F(StartupWithDataTest, AMainCheckFileNameThatIsNotUtf8LeavesThePathEmpty)
     ASSERT_TRUE(startup->server.has_value());
     EXPECT_TRUE(startup->server->mainCheckFile.empty());
 }
+#else
+// Elsewhere the argument is the file system's bytes and the path keeps them.
+TEST_F(StartupWithDataTest, AMainCheckFileNameThatIsNotUtf8KeepsItsBytes)
+{
+    const TemporaryFolder folder("startup-nombre-bytes");
+    RecordingSink sink;
+    Log log(sink, LogLevel::Debug);
+    std::vector<std::string> asked;
+    CommandLine commandLine;
+    commandLine.connect = ServerAddress{"127.0.0.1", 44405};
+    commandLine.dataPath = m_dataRoot;
+
+    const auto startup =
+        ReadStartup(commandLine, folder.Path(), "C:\\MU\\m\xFF.exe connect", EmptyEnvironment(asked), log);
+
+    ASSERT_TRUE(startup.has_value());
+    ASSERT_TRUE(startup->server.has_value());
+    EXPECT_EQ(startup->server->mainCheckFile, std::filesystem::path("m\xFF.exe"));
+}
+#endif
 
 TEST(StartupTest, AHostWithoutTheKeysSaysWhichAreMissing)
 {
