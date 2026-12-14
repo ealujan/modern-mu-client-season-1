@@ -399,7 +399,7 @@ Core::Expected<std::filesystem::path, std::string> ParsePath(std::string_view va
     auto path = Core::PathFromUtf8(text);
     if (!path)
     {
-        return Unexpected(std::string("no es UTF-8"));
+        return Unexpected(std::string("no es UTF-8: guardalo como UTF-8"));
     }
     return std::move(*path);
 }
@@ -414,7 +414,7 @@ Core::Expected<std::string, std::string> ParseSavedAccount(std::string_view valu
     auto account = Core::EncodeWindows1252Xp(value);
     if (!account)
     {
-        return Unexpected(std::string("it is not UTF-8"));
+        return Unexpected(std::string("it is not UTF-8: save the file as UTF-8"));
     }
     if (account->size() > FrontEnd::MaxCredentialBytes)
     {
@@ -757,6 +757,10 @@ std::optional<std::string> CheckTheDataFolder(const std::filesystem::path& dataP
 
 Core::Expected<ClientConfig, ConfigError> ParseConfig(std::string_view text)
 {
+    if (StartsWithUtf16Bom(text))
+    {
+        return Unexpected(ErrorAt(1, std::string(Utf16ConfigError)));
+    }
     if (text.starts_with(Utf8Bom))
     {
         text.remove_prefix(Utf8Bom.size());

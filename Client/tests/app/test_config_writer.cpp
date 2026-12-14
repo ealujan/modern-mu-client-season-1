@@ -148,7 +148,28 @@ TEST(ConfigWriter, CreatesAFileThatDoesNotExist)
 
     ASSERT_TRUE(WriteConfigChanges(folder.File(), changes).HasValue());
 
+#ifdef _WIN32
+    EXPECT_EQ(ReadText(folder.File()), "[Video]\r\nWidth=800\r\n");
+#else
     EXPECT_EQ(ReadText(folder.File()), "[Video]\nWidth=800\n");
+#endif
+}
+
+TEST(ConfigWriter, LeavesAUtf16FileAsItWas)
+{
+    const TempFolder folder;
+    const std::string_view utf16("\xFF\xFE[\0V\0i\0d\0e\0o\0]\0\n\0", 18);
+    WriteText(folder.File(), utf16);
+    const std::array changes{ConfigChange{"Video", "Width", "800"}};
+
+    const auto result = WriteConfigChanges(folder.File(), changes);
+
+    ASSERT_FALSE(result.HasValue());
+    EXPECT_EQ(result.Error(), "el archivo está en UTF-16: guardalo como UTF-8");
+    EXPECT_EQ(ReadText(folder.File()), utf16);
+    auto temporary = folder.File();
+    temporary += ".tmp";
+    EXPECT_FALSE(std::filesystem::exists(temporary));
 }
 
 TEST(ConfigWriter, TheResultReadsBackWithTheSameValues)
@@ -176,7 +197,9 @@ TEST(ConfigWriter, AFileThatCannotBeWrittenIsAnErrorAndStaysAsItWas)
     WriteText(folder.File(), original);
     // A folder at the writer's temporary name (file + ".tmp") makes the temporary write fail on every system and
     // user; folder permissions do not stop Windows or root.
-    std::filesystem::create_directory(folder.File().string() + ".tmp");
+    auto temporary = folder.File();
+    temporary += ".tmp";
+    std::filesystem::create_directory(temporary);
     const std::array changes{ConfigChange{"Video", "Width", "1024"}};
 
     const auto result = WriteConfigChanges(folder.File(), changes);

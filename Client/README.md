@@ -461,8 +461,10 @@ no. Son errores, y el mensaje dice el archivo y la línea (`muret-client.ini, l�
 - una sección o una clave que no existen, una clave antes de la primera sección, repetida o sin
   valor;
 - un valor que no se puede leer (un puerto de 0, un `VSync = sometimes`, un `Width = 480px`);
-- una ruta que no es UTF-8 o que tiene caracteres de control, un host que no es ASCII visible, y
-  un `\r` sin `\n`.
+- una ruta que no es UTF-8 (el error termina con "guardalo como UTF-8") o que tiene caracteres de
+  control, un host que no es ASCII visible, y un `\r` sin `\n`;
+- un archivo guardado en UTF-16 (el "Unicode" del Bloc de notas, el `>` de PowerShell 5.1): se
+  rechaza y el error dice que lo guardes como UTF-8.
 
 ### El log
 
