@@ -3497,7 +3497,7 @@ struct SelectionWithThePanel
         ASSERT_NO_FATAL_FAILURE(OpenThePanel());
         ClickOnThePanel(393.3f, 153.2f);
         ClickOnThePanel(393.3f, 183.6f);
-        ClickOnThePanel(320.0f, 281.1f);
+        ClickOnThePanel(275.8f, 281.1f);
         ASSERT_TRUE(gui.KeepScreenOpen());
     }
 

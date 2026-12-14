@@ -91,6 +91,16 @@ bool WorldOptionsTarget::SetMusic(bool on)
     return m_settings != nullptr && m_settings->SetMusic(on);
 }
 
+bool WorldOptionsTarget::TakesSoundsNow(bool on) const
+{
+    return m_settings != nullptr && m_settings->TakesSoundsNow(on);
+}
+
+bool WorldOptionsTarget::TakesMusicNow(bool on) const
+{
+    return m_settings != nullptr && m_settings->TakesMusicNow(on);
+}
+
 bool WorldOptionsTarget::SetScreen(Platform::Resolution size, int displayMode)
 {
     return m_settings != nullptr && m_settings->SetScreen(size, displayMode);
@@ -142,6 +152,16 @@ bool LocalOptionsTarget::SetSounds(bool on)
 bool LocalOptionsTarget::SetMusic(bool on)
 {
     return m_settings != nullptr && m_settings->SetMusic(on);
+}
+
+bool LocalOptionsTarget::TakesSoundsNow(bool on) const
+{
+    return m_settings != nullptr && m_settings->TakesSoundsNow(on);
+}
+
+bool LocalOptionsTarget::TakesMusicNow(bool on) const
+{
+    return m_settings != nullptr && m_settings->TakesMusicNow(on);
 }
 
 bool LocalOptionsTarget::SetScreen(Platform::Resolution size, int displayMode)

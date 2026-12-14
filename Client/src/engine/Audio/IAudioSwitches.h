@@ -12,5 +12,8 @@ public:
     [[nodiscard]] virtual bool SetEffectsOn(bool on) = 0;
     // Whether the music is as asked from now on: false when it is asked on and started off.
     [[nodiscard]] virtual bool SetMusicOn(bool on) = 0;
+    // What SetEffectsOn and SetMusicOn would answer, changing nothing.
+    [[nodiscard]] virtual bool TakesEffectsNow(bool on) const = 0;
+    [[nodiscard]] virtual bool TakesMusicNow(bool on) const = 0;
 };
 } // namespace Client::Audio

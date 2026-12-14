@@ -413,6 +413,13 @@ void SaveChanged(const Change& change)
     }
 }
 
+// Sounds or music the panel changed that the audio cannot take now wait for the next start: what accept() would find.
+bool AudioWaits(const OptionsView& start, const OptionsView& view, const OptionsTarget& target)
+{
+    return (view.sounds != start.sounds && !target.TakesSoundsNow(view.sounds)) ||
+           (view.music != start.music && !target.TakesMusicNow(view.music));
+}
+
 std::optional<int> Within(int value, int low, int high)
 {
     return value >= low && value <= high ? std::optional<int>(value) : std::nullopt;
@@ -539,6 +546,7 @@ OptionsPanel::OptionsPanel(Gui::GuiModel& model, const OptionsView& start, const
     m_view.resolutionsShown = static_cast<int>(m_sizes.size());
     m_view.screen = ResolutionName({.width = screen.width, .height = screen.height});
     m_view.interfaceSizeTop = InterfaceSizeTop(screen.width, screen.height);
+    m_view.restartNeeded = AudioWaits(m_start, m_view, m_target);
     for (const Field& field : Fields)
     {
         std::visit([&](auto member) { m_model.Bind(std::string(field.name), &(m_view.*member)); }, field.member);
@@ -693,6 +701,7 @@ void OptionsPanel::Set(const Gui::GuiValue& name, const Gui::GuiValue& value)
     }
     if (changed.Value())
         m_model.Changed(field->name);
+    ShowRestart();
 }
 
 // Each row that differs from the start reaches the game and is saved; what is applied then becomes the start, so a
@@ -709,8 +718,8 @@ void OptionsPanel::Accept(OptionsOutcome& outcome)
     ApplyChanged(change);
     SaveChanged(change);
     m_start = m_view;
-    if (outcome.restartNeeded && !std::exchange(m_view.restartNeeded, true))
-        m_model.Changed(RestartNeededField);
+    m_acceptedWaits = m_acceptedWaits || outcome.restartNeeded;
+    ShowRestart();
     outcome.closed = true;
 }
 
@@ -725,6 +734,15 @@ void OptionsPanel::Cancel(OptionsOutcome& outcome)
         std::visit([&](auto member) { m_view.*member = m_start.*member; }, field.member);
         m_model.Changed(field.name);
     }
+    ShowRestart();
     outcome.closed = true;
+}
+
+// Aceptar closes the panel: the line shows before it for the audio that would wait, and after it for what waited.
+void OptionsPanel::ShowRestart()
+{
+    const bool needed = m_acceptedWaits || AudioWaits(m_start, m_view, m_target);
+    if (std::exchange(m_view.restartNeeded, needed) != needed)
+        m_model.Changed(RestartNeededField);
 }
 } // namespace Client::GameGui

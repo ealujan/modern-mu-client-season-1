@@ -69,6 +69,8 @@ public:
     void SetSceneScale(int renderScale, int sharpness) override;
     [[nodiscard]] bool SetSounds(bool on) override;
     [[nodiscard]] bool SetMusic(bool on) override;
+    [[nodiscard]] bool TakesSoundsNow(bool on) const override;
+    [[nodiscard]] bool TakesMusicNow(bool on) const override;
     [[nodiscard]] bool SetScreen(Platform::Resolution size, int displayMode) override;
     [[nodiscard]] bool SetInterfaceSize(int percent) override;
     void Save(const GameGui::OptionsView& view, std::span<const GameGui::SettingChange> changes) override;

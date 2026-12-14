@@ -45,6 +45,8 @@ public:
     // turned on again.
     [[nodiscard]] bool SetEffectsOn(bool on) override;
     [[nodiscard]] bool SetMusicOn(bool on) override;
+    [[nodiscard]] bool TakesEffectsNow(bool on) const override;
+    [[nodiscard]] bool TakesMusicNow(bool on) const override;
 
 private:
     struct Impl;

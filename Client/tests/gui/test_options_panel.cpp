@@ -123,6 +123,15 @@ public:
         calls.push_back(std::format("SetMusic({})", on));
         return audioLive;
     }
+    // Turning off is always taken now, as the real targets answer.
+    bool TakesSoundsNow(bool on) const override
+    {
+        return !on || soundsLive;
+    }
+    bool TakesMusicNow(bool on) const override
+    {
+        return !on || musicLive;
+    }
     bool SetScreen(Platform::Resolution size, int displayMode) override
     {
         calls.push_back(std::format("SetScreen({} x {}, {})", size.width, size.height, displayMode));
@@ -138,6 +147,9 @@ public:
     std::vector<std::string> calls;
     // What SetSounds and SetMusic answer: false when the audio started without them.
     bool audioLive = true;
+    // What the queries answer for turning them on, each from its own state.
+    bool soundsLive = true;
+    bool musicLive = true;
     // What SetScreen and SetInterfaceSize answer: false when they wait for the next start.
     bool screenLive = true;
 };
@@ -725,6 +737,186 @@ TEST_F(OptionsPanelTest, ADocumentCannotShowARestart)
     (void)Set("restartNeeded", true);
 
     EXPECT_FALSE(FieldOf<bool>(m_model, "restartNeeded"));
+}
+
+// R3: Aceptar closes the panel, so sounds or music turned on that the audio cannot start now show the restart line
+// before it. The panel opens on both off, over an audio that started without them.
+OptionsView AudioOffView()
+{
+    OptionsView view = FullHdView();
+    view.sounds = false;
+    view.music = false;
+    return view;
+}
+
+OptionsView SoundsOnView()
+{
+    OptionsView view = AudioOffView();
+    view.sounds = true;
+    return view;
+}
+
+class AudioStartedOff : public ::testing::Test
+{
+protected:
+    void SetUp() override
+    {
+        m_target.soundsLive = false;
+        m_target.musicLive = false;
+        m_panel.emplace(m_model, AudioOffView(), AudioOffView(), Sizes, FullHdScreen, m_target, m_log);
+    }
+
+    void Send(std::string action, std::vector<Gui::GuiValue> arguments)
+    {
+        m_model.Queue(Gui::GuiAction{.name = std::move(action), .arguments = std::move(arguments)});
+        static_cast<void>(m_panel->Step());
+    }
+
+    void Set(std::string field, Gui::GuiValue value)
+    {
+        Send("set", {std::move(field), std::move(value)});
+    }
+
+    [[nodiscard]] bool RestartShown(const Gui::GuiModel& model) const
+    {
+        return FieldOf<bool>(model, "restartNeeded");
+    }
+
+    Tests::RecordingSink m_sink;
+    Core::Log m_log{m_sink, Core::LogLevel::Debug};
+    FakeOptionsTarget m_target;
+    Gui::GuiModel m_model{std::string(OptionsModelName)};
+    std::optional<OptionsPanel> m_panel;
+};
+
+TEST_F(AudioStartedOff, SoundsTurnedOnShowTheRestartBeforeAceptar)
+{
+    Set("sounds", true);
+
+    EXPECT_TRUE(RestartShown(m_model));
+}
+
+TEST_F(AudioStartedOff, MusicTurnedOnShowsTheRestartBeforeAceptar)
+{
+    Set("music", true);
+
+    EXPECT_TRUE(RestartShown(m_model));
+}
+
+TEST_F(AudioStartedOff, SoundsSetBackShowNoRestart)
+{
+    Set("sounds", true);
+
+    Set("sounds", false);
+
+    EXPECT_FALSE(RestartShown(m_model));
+}
+
+TEST_F(AudioStartedOff, CancelClearsTheRestartOfSoundsTurnedOn)
+{
+    Set("sounds", true);
+
+    Send("cancel", {});
+
+    EXPECT_FALSE(RestartShown(m_model));
+}
+
+TEST_F(AudioStartedOff, SoundsAnAudioCanStartNowShowNoRestart)
+{
+    m_target.soundsLive = true;
+
+    Set("sounds", true);
+
+    EXPECT_FALSE(RestartShown(m_model));
+}
+
+TEST_F(AudioStartedOff, SoundsTurnedOnStillShowTheRestartWhenOnlyTheMusicCanStart)
+{
+    m_target.musicLive = true;
+
+    Set("sounds", true);
+
+    EXPECT_TRUE(RestartShown(m_model));
+}
+
+TEST_F(AudioStartedOff, MusicTurnedOnStillShowsTheRestartWhenOnlyTheSoundsCanStart)
+{
+    m_target.soundsLive = true;
+
+    Set("music", true);
+
+    EXPECT_TRUE(RestartShown(m_model));
+}
+
+TEST_F(AudioStartedOff, MusicAnAudioCanStartNowShowNoRestart)
+{
+    m_target.musicLive = true;
+
+    Set("music", true);
+
+    EXPECT_FALSE(RestartShown(m_model));
+}
+
+// Turning off is always taken now, even over an audio that started without them.
+TEST_F(AudioStartedOff, SoundsTurnedOffShowNoRestart)
+{
+    Gui::GuiModel model{std::string(OptionsModelName)};
+    OptionsPanel panel{model, SoundsOnView(), SoundsOnView(), Sizes, FullHdScreen, m_target, m_log};
+    model.Queue(Gui::GuiAction{.name = "set", .arguments = {std::string("sounds"), false}});
+
+    static_cast<void>(panel.Step());
+
+    EXPECT_FALSE(RestartShown(model));
+}
+
+TEST_F(AudioStartedOff, AnotherSettingShowsNoRestart)
+{
+    Set("vsync", false);
+
+    EXPECT_FALSE(RestartShown(m_model));
+}
+
+TEST_F(AudioStartedOff, TheRestartShownBeforeAceptarReachesTheDocuments)
+{
+    (void)m_model.TakeChanged();
+
+    Set("sounds", true);
+
+    EXPECT_EQ(m_model.TakeChanged(), (std::vector<std::string>{"sounds", "restartNeeded"}));
+}
+
+// A panel built again on a new screen size shows the line for the sounds the one before turned on.
+TEST_F(AudioStartedOff, APanelBuiltAgainShowsTheRestartOfItsSoundsTurnedOn)
+{
+    Gui::GuiModel model{std::string(OptionsModelName)};
+    const OptionsPanel panel{model, AudioOffView(), SoundsOnView(), Sizes, FullHdScreen, m_target, m_log};
+
+    EXPECT_TRUE(RestartShown(model));
+}
+
+// It works the line out from its rows, not from what the one before showed: rows equal to the start show none.
+TEST_F(AudioStartedOff, APanelBuiltAgainWithRowsAtTheStartShowsNoRestart)
+{
+    Gui::GuiModel model{std::string(OptionsModelName)};
+    OptionsView shown = AudioOffView();
+    shown.restartNeeded = true;
+    const OptionsPanel panel{model, AudioOffView(), shown, Sizes, FullHdScreen, m_target, m_log};
+
+    EXPECT_FALSE(RestartShown(model));
+}
+
+// Set back, they clear the line.
+TEST_F(AudioStartedOff, APanelBuiltAgainClearsTheRestartOfSoundsSetBack)
+{
+    Gui::GuiModel model{std::string(OptionsModelName)};
+    OptionsView shown = SoundsOnView();
+    shown.restartNeeded = true;
+    OptionsPanel panel{model, AudioOffView(), shown, Sizes, FullHdScreen, m_target, m_log};
+    model.Queue(Gui::GuiAction{.name = "set", .arguments = {std::string("sounds"), false}});
+
+    static_cast<void>(panel.Step());
+
+    EXPECT_FALSE(RestartShown(model));
 }
 
 // What a panel built again on a new screen size shows: the one before it showed a volume of 7 that waits for accept().

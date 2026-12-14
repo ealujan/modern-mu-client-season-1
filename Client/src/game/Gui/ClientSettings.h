@@ -30,6 +30,9 @@ public:
     // change waits for the next start (they started off, or there is no audio, and they are asked on).
     [[nodiscard]] virtual bool SetSounds(bool on) = 0;
     [[nodiscard]] virtual bool SetMusic(bool on) = 0;
+    // What SetSounds and SetMusic would answer, changing nothing.
+    [[nodiscard]] virtual bool TakesSoundsNow(bool on) const = 0;
+    [[nodiscard]] virtual bool TakesMusicNow(bool on) const = 0;
     // The window's size and display mode (Platform::DisplayMode as an int), and the interface size in percent: false
     // when the change waits for the next start.
     [[nodiscard]] virtual bool SetScreen(Platform::Resolution size, int displayMode) = 0;

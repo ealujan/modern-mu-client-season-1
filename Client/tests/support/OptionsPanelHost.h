@@ -13,7 +13,6 @@
 #include <gtest/gtest.h>
 
 #include <algorithm>
-#include <cstddef>
 #include <cstdint>
 #include <filesystem>
 #include <memory>
@@ -25,25 +24,17 @@
 // The GUI host as Main makes it, over the repository's skins and Data, for the scenes that open the options panel.
 namespace Client::Tests
 {
-// The repository's skins, with season1's options document's Cerrar sending accept() in place of cancel(): the tests
-// accept the panel there until the document draws its own Aceptar.
-class AcceptingSkinFiles final : public Gui::ISkinFiles
+// The repository's skins. The file `missing` names is not there, for a document that cannot open.
+class RepoSkinFiles final : public Gui::ISkinFiles
 {
 public:
-    explicit AcceptingSkinFiles(std::filesystem::path root) : m_files(std::move(root)) {}
+    explicit RepoSkinFiles(std::filesystem::path root) : m_files(std::move(root)) {}
 
     [[nodiscard]] std::optional<std::string> Read(std::string_view path) const override
     {
         if (path == missing)
             return std::nullopt;
-        std::optional<std::string> text = m_files.Read(path);
-        if (!text.has_value() || path != OptionsDocument)
-            return text;
-        const std::size_t cerrar = text->find(CerrarCancels);
-        EXPECT_NE(cerrar, std::string::npos) << path << ": Cerrar no longer calls cancel()";
-        if (cerrar != std::string::npos)
-            text->replace(cerrar, CerrarCancels.size(), CerrarAccepts);
-        return text;
+        return m_files.Read(path);
     }
 
     [[nodiscard]] std::optional<std::int64_t> Stamp(std::string_view path) const override
@@ -56,14 +47,9 @@ public:
         return m_files.HasFolder(path);
     }
 
-    // A file it does not have, for a document that cannot open.
     std::string missing;
 
 private:
-    static constexpr std::string_view OptionsDocument = "skins/season1/opciones.rml";
-    static constexpr std::string_view CerrarCancels = R"rml(id="cerrar" class="button" data-event-click="cancel()")rml";
-    static constexpr std::string_view CerrarAccepts = R"rml(id="cerrar" class="button" data-event-click="accept()")rml";
-
     Gui::FolderSkinFiles m_files;
 };
 
@@ -105,7 +91,7 @@ struct OptionsPanelHost
     Core::Log log{sink, Core::LogLevel::Debug};
     FakeClock clock;
     FakeTextureStore store;
-    AcceptingSkinFiles skins{RepoDataDir().parent_path() / "Interface"};
+    RepoSkinFiles skins{RepoDataDir().parent_path() / "Interface"};
     std::unique_ptr<Gui::GuiHost> host;
 };
 } // namespace Client::Tests

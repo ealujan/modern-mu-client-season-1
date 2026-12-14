@@ -35,6 +35,14 @@ public:
     {
         return true;
     }
+    bool TakesSoundsNow(bool /*on*/) const override
+    {
+        return true;
+    }
+    bool TakesMusicNow(bool /*on*/) const override
+    {
+        return true;
+    }
     bool SetScreen(Platform::Resolution size, int displayMode) override
     {
         screens.push_back(std::format("{} x {}, {}", size.width, size.height, displayMode));
