@@ -9,6 +9,16 @@
 
 namespace Client::Gui
 {
+std::string JoinedNames(const std::vector<std::string>& names)
+{
+    std::string joined;
+    for (const std::string& name : names)
+    {
+        joined += joined.empty() ? name : ", " + name;
+    }
+    return joined;
+}
+
 GuiModel::GuiModel(std::string name) : m_name(std::move(name)) {}
 
 void GuiModel::Bind(std::string field, bool* value)
@@ -43,6 +53,7 @@ void GuiModel::BindExact(std::string field, float* value)
 
 void GuiModel::Bind(std::string field, std::vector<GuiRecord>* value, std::vector<std::string> itemFields)
 {
+    assert(value != nullptr && "a record list is bound to a list that exists");
     Add(std::move(field), GuiRecordList{.records = value, .itemFields = std::move(itemFields)});
 }
 
