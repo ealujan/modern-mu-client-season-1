@@ -3,6 +3,7 @@
 #include "Core/Expected.h"
 #include "Core/ILogSink.h"
 #include "Core/Log.h"
+#include "Core/PathText.h"
 #include "Gui/GuiHost.h"
 #include "Gui/GuiModel.h"
 #include "Input/Key.h"
@@ -68,6 +69,19 @@ TEST_F(FolderSkinFilesTest, ReadsAFileByItsPathInTheFolder)
     Write("skins/season1/plain.rml", "<rml/>");
 
     EXPECT_EQ(m_files.Read("skins/season1/plain.rml"), std::optional<std::string>("<rml/>"));
+}
+
+TEST_F(FolderSkinFilesTest, AFileWithALetterOutsideAsciiIsFound)
+{
+    const std::string name = "skins/season1/m\xC3\xBC.rml";
+    WriteFile(m_root.Path() / Core::PathFromUtf8(name).value(), "<rml/>");
+
+    EXPECT_EQ(m_files.Read(name), std::optional<std::string>("<rml/>"));
+}
+
+TEST_F(FolderSkinFilesTest, ANameThatIsNotUtf8ReadsNothing)
+{
+    EXPECT_EQ(m_files.Read("skins/season1/m\xFF.rml"), std::nullopt);
 }
 
 TEST_F(FolderSkinFilesTest, AMissingFileReadsNothing)
