@@ -40,11 +40,12 @@ library with one owner, `Engine`.
 - **Gained:** a skin's artist saves PNG from any editor and the art is the size he drew.
 - **Lost:** one more header in the build. The CL1 plans rejected stb_image for the original's formats, whose bytes it
   does not promise; that stays true, and this decoder never reads an OZJ or an OZT.
-- **Limit:** a hostile PNG can force a large temporary allocation: stb_image's zlib buffer doubles as it inflates, up to
-  about 2 GiB. The side limit (4096) is checked from the header before the pixels are allocated, but not what the
-  compressed stream expands to, and the allocator is not changed. Skin files come from the developer's folder or the
-  executable, which a player cannot supply, so the risk is accepted.
+- **Limit:** a hostile PNG can force a large temporary allocation: stb_image's zlib buffer doubles as it inflates, and
+  its last doubling lands between 2 and 4 GiB (it stops once the size passes UINT_MAX / 2, stb_image 2.28). The side
+  limit (4096) is checked from the header before the pixels are allocated, but not what the compressed stream expands
+  to, and the allocator is not changed. Skin files come from the developer's folder or the executable, which a player
+  cannot supply, so the risk is accepted.
 - **Fonts:** a document with `@font-face` reads its font file again on every load, but a font saved while playing is
   ignored until the next start: RmlUi 6.3 keys a face by family, style and weight (FontProvider.cpp:198,
-  FontFamily.cpp:56), so the first file loaded under a key stays. Two skins that use the same family name share the first file loaded. The
-  skins guide repeats this.
+  FontFamily.cpp:56), so the first file loaded under a key stays. Two skins that use the same family name share the
+  first file loaded. The skins guide repeats this.

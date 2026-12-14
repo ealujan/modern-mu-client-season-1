@@ -153,8 +153,8 @@ public:
     // The window's document read again, with its model, on its canvas and under its id; an Open's goes through its
     // skin's and season1's as Open does. If none loads, the window stays as it was and that is the error.
     [[nodiscard]] Core::Expected<void, std::string> Reopen(WindowId window);
-    // A number that changes when the art's file in the Data folder does; none if it is neither a "Data/..." file there
-    // nor a skin's file.
+    // A number that changes when the art's file does, whether a "Data/..." file in the Data folder or a skin's own art;
+    // none if it is neither.
     [[nodiscard]] std::optional<std::int64_t> ArtStamp(std::string_view source) const;
     // The art read again from its file the next time a window draws it.
     void ReloadArt(std::string_view source);
