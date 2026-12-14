@@ -63,12 +63,16 @@ The plan's Steps 2 and 3 built on it: the base that draws and the options panel.
   Since the bar (2026-12-14) the commands carry the original's five blends (`Render::GuiBlend`), set by season1's
   `mode`.
 - **Step 4: the bar (2026-12-14).** The bottom bar is four season1 documents drawn at four points of the frame, filled
-  from `Hud::BarView`; its ported drawing is deleted. Captures with the world in black against the ported bar are not yet 0 pixels: 297 at
-  1024 x 768 (one level of one channel, in tinted numbers and the AG bar) and 921 at 1920 x 1080 (the numbers' digits sit
-  one pixel off), the same pixels on OpenGL and SDL GPU. **Zones decision:** the bar's documents take no input; the
-  game keeps every press and its hover effects, and asks the documents whether the mouse is in a zone (`mu-zone`) where
-  it once compared the mouse with a rectangle, so moving a zone in a skin moves its click and the packets stay in
-  today's order. Whether a skin's bar may take input with `:hover` is Step 5's.
+  from `Hud::BarView`; its ported drawing is deleted. Against the ported bar with the world in black it is 0 pixels at
+  1024 x 768 and at 1920 x 1080, on OpenGL and SDL GPU: `test_bar_pixels` draws the recorded ported quads through
+  `SpriteBatch` and the documents through the GUI and compares the pictures (14 states), and the real client's
+  captures on OpenGL agree in every state of the bar. It took two things the vertex checks could not see: the ported
+  2D's blends keep the batch's own floats (colors as floats, positions as x and y up negated, projected with the
+  sprites' own matrix: `Render::UsesSpriteSpace`), because a color in bytes or another rounding of the clip position
+  moves a digit's column on a texel's edge. **Zones decision:** the bar's documents take no input; the game keeps
+  every press and its hover effects, and asks the documents whether the mouse is in a zone (`mu-zone`) where it once
+  compared the mouse with a rectangle, so moving a zone in a skin moves its click and the packets stay in today's
+  order. Whether a skin's bar may take input with `:hover` is Step 5's.
 - **The skins in two kinds of build (`MU_SKIN_FOLDER`).**
   - **On, the default: a development build.** `Main` reads the skins from `Client/assets/Interface` at the path fixed
     when CMake configured the build, and has the skin tools: the reload when a file is saved and with Ctrl+R, RmlUi's
