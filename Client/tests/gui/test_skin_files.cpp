@@ -5,6 +5,7 @@
 #include "Core/Log.h"
 #include "Gui/GuiHost.h"
 #include "Gui/GuiModel.h"
+#include "Input/InputState.h"
 #include "Input/Key.h"
 #include "Main/EmbeddedSkins.h"
 #include "Render/CanvasTransform.h"
@@ -279,6 +280,7 @@ protected:
     void SetUp() override
     {
         m_model.Zone("capa");
+        m_model.Bind("flag", &m_flag);
     }
 
     // The three windows of `skin`, opened as a set that passes every press.
@@ -362,6 +364,7 @@ protected:
     FolderSkinFiles m_skins{std::filesystem::path(MU_CLIENT_GUI_DATA_DIR)};
     // The model and its variables outlive the host's windows; the list outlives the host.
     GuiModel m_model{"capas"};
+    bool m_flag = false;
     Render::GuiDrawList m_list;
     std::unique_ptr<GuiHost> m_host;
 };
@@ -406,6 +409,8 @@ TEST_F(SkinSetTest, ABrokenMemberTakesTheWholeSetToSeason1)
     ASSERT_TRUE(set.HasValue()) << set.Error();
     ExpectSeason1sSet(set.Value());
     EXPECT_EQ(WarningsWith("skins/rota/capa-1.rml"), 1u);
+    EXPECT_EQ(WarningsWith("season1's capa-1, capa-2 and capa-3 open instead of skin rota's: skins/rota/capa-1.rml"),
+              1u);
     EXPECT_EQ(Warnings(), 1u);
     const std::vector<GuiWindowFiles> files = m_host->OpenFiles();
     ASSERT_EQ(files.size(), 3u);
@@ -435,6 +440,26 @@ TEST_F(SkinSetTest, APassingSetTakesNoInput)
     EXPECT_FALSE(m_host->MouseButton(Input::MouseButton::Left, true));
     EXPECT_FALSE(m_host->MouseButton(Input::MouseButton::Left, false));
     EXPECT_FALSE(m_host->Wheel(1.0f));
+}
+
+// tarde's capa-2 takes the mouse only once the model sets a class, after the load check passed it.
+TEST_F(SkinSetTest, AMemberThatTakesTheMouseLaterNeverTakesAPress)
+{
+    const auto set = OpenIn("tarde", m_skins);
+    ASSERT_TRUE(set.HasValue()) << set.Error();
+    EXPECT_EQ(Warnings(), 0u);
+    EXPECT_TRUE(InCapa(set.Value()[1], Capa2Moved));
+
+    m_flag = true;
+    m_model.Changed("flag");
+    m_host->Update();
+
+    EXPECT_FALSE(m_host->MouseMove(Capa2Moved));
+    EXPECT_FALSE(m_host->MouseButton(Input::MouseButton::Left, true));
+    EXPECT_FALSE(m_host->MouseButton(Input::MouseButton::Left, false));
+    EXPECT_FALSE(m_host->Wheel(1.0f));
+    EXPECT_FALSE(m_host->Key(Input::Key::Enter, true, Input::InputState{}));
+    EXPECT_TRUE(InCapa(set.Value()[1], Capa2Moved));
 }
 
 TEST_F(SkinSetTest, ReopeningAMemberReopensTheSet)
