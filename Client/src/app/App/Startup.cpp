@@ -4,6 +4,7 @@
 #include "App/Config.h"
 #include "Core/Expected.h"
 #include "Core/Log.h"
+#include "Core/PathText.h"
 #include "FrontEnd/Credentials.h"
 #include "FrontEnd/ServerAddress.h"
 #include "Math/X87Trigonometry.h"
@@ -107,7 +108,9 @@ std::optional<Startup> ReadStartup(CommandLine commandLine,
         {
             return std::nullopt;
         }
-        server->mainCheckFile = Protocol::Session::MainCheckFileName(rawCommandLine);
+        // A name that is not UTF-8 leaves the path empty: the session answers the sum 0 with its warning.
+        server->mainCheckFile =
+            Core::PathFromUtf8(Protocol::Session::MainCheckFileName(rawCommandLine)).value_or(std::filesystem::path());
     }
     return Startup{.folder = folder,
                    .commandLine = std::move(commandLine),
