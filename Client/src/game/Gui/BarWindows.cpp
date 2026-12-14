@@ -2,6 +2,7 @@
 
 #include "Core/Expected.h"
 #include "Gui/DocumentLayers.h"
+#include "Gui/GuiBox.h"
 #include "Gui/GuiHost.h"
 #include "Gui/GuiModel.h"
 #include "Gui/ViewFields.h"
@@ -16,6 +17,7 @@
 #include <span>
 #include <string>
 #include <string_view>
+#include <tuple>
 #include <type_traits>
 #include <utility>
 
@@ -65,6 +67,7 @@ struct SkillNames
     std::string_view row;
 };
 
+constexpr std::size_t QuickSlots = std::tuple_size_v<decltype(BarView::quickSlotCounts)>;
 constexpr OrbNames LifeNames{"lifeValue", "lifeMaximum", "lifeMissing", {"lifeHelpShown", "lifeHelpText"}};
 constexpr OrbNames ManaNames{"manaValue", "manaMaximum", "manaMissing", {"manaHelpShown", "manaHelpText"}};
 constexpr SkillNames BarSkillNames{"skillArt",      "skillCell",  "skillChosen", "skillUnusable", "skillNumber",
@@ -167,7 +170,8 @@ void EachFrenteField(BarView& shown, const BarView& view, const SkillRecords& li
     visit("cellY", shown.cellY, view.cellY);
     visit("lifeNumber", shown.lifeNumber, view.lifeNumber);
     visit("manaNumber", shown.manaNumber, view.manaNumber);
-    EachArrayField("quickSlotCount", shown.quickSlotCounts, view.quickSlotCounts, visit);
+    static const auto quickSlotNames = ArrayFieldNames<QuickSlots>("quickSlotCount");
+    EachArrayField(quickSlotNames, shown.quickSlotCounts, view.quickSlotCounts, visit);
 }
 
 template <typename Visit>
