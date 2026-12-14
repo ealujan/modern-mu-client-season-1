@@ -482,6 +482,24 @@ TEST_F(GuiHostTest, ResizeAtTheSameSizeLaysTheWindowsOutForTheNewInterfaceSize)
     EXPECT_TRUE(m_host->MouseButton(Input::MouseButton::Left, true));
 }
 
+// Where a window lies, for a caller that lays it out only when it is elsewhere (the bar's windows): the screen's
+// Stretch canvas from Open, then Place's, then the one Resize follows to.
+TEST_F(GuiHostTest, CanvasOfIsWhereTheWindowLies)
+{
+    m_host->Resize(FullHd);
+    auto window = m_host->OpenDocument("plain.rml");
+    ASSERT_TRUE(window.HasValue()) << window.Error();
+    EXPECT_EQ(m_host->CanvasOf(window.Value()), Render::ScreenLayout::For(FullHd).Transform(Render::Canvas::Stretch));
+
+    m_host->Place(window.Value(), HudOf(FullHd));
+    EXPECT_EQ(m_host->CanvasOf(window.Value()), HudOf(FullHd));
+
+    m_host->Resize(Xga);
+    EXPECT_EQ(m_host->CanvasOf(window.Value()), HudOf(Xga));
+    m_host->Close(window.Value());
+    EXPECT_EQ(m_host->CanvasOf(window.Value()), std::nullopt);
+}
+
 // solapadas.rml: `a`, 40 × 20 dp at (10, 10); `b`, index 2, 40 × 20 at (30, 20); `oculta`, where `a` is, not shown.
 TEST_F(GuiHostTest, InZoneAnswersForEachZone)
 {

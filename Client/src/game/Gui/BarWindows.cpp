@@ -337,14 +337,18 @@ BarWindows::~BarWindows()
 
 void BarWindows::Show(BarLayer layer, const BarView& view, const Render::CanvasTransform& canvas)
 {
-    const std::size_t index = IndexOf(layer);
     m_model.Fill(layer, view);
-    if (m_placed[index] != canvas)
+    Place(canvas);
+    m_host.Update(m_windows[IndexOf(layer)]);
+}
+
+void BarWindows::Place(const Render::CanvasTransform& canvas)
+{
+    for (const Gui::WindowId window : std::span(m_windows).first(m_open))
     {
-        m_host.Place(m_windows[index], canvas);
-        m_placed[index] = canvas;
+        if (m_host.CanvasOf(window) != canvas)
+            m_host.Place(window, canvas);
     }
-    m_host.Update(m_windows[index]);
 }
 
 void BarWindows::Draw(BarLayer layer, const Render::CanvasTransform& canvas, Render::GuiDrawList& list)

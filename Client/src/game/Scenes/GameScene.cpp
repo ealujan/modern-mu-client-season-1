@@ -73,15 +73,17 @@ constexpr float EntryYaw = -45.0f;
 // 0x4b321c: the FD_CLOSE's message (0x76bd560, text 3).
 constexpr std::size_t DisconnectedText = 3;
 
-// The Hud canvas of the screen being drawn, where the bar's layers are shown at their points.
+// The Hud canvas where the HUD reads the mouse now: in a draw the drawn screen's, in a step the last drawn one's
+// (GameFrame::screen, the 640 × 480 reference before the first draw), at the interface size now.
 Render::CanvasTransform HudCanvasOf(const GameFrame& frame)
 {
     const Core::PixelSize screen = frame.canvas != nullptr ? frame.canvas->screen : frame.screen;
     return Render::ScreenLayout::For(screen).Transform(Render::Canvas::Hud);
 }
 
-// The bar's documents on the scene's GUI host, if it has one, and the HUD's ports on them: their zones, and each layer
-// shown on the Hud canvas (nothing draws them yet).
+// The bar's documents on the scene's GUI host, if it has one, and the HUD's ports on them: their zones, asked on the
+// Hud canvas where the ported steps and helps compared the mouse with their rectangles, and each layer shown on it
+// (nothing draws them yet).
 Core::Expected<void, std::string> OpenTheBar(GameFrame& frame)
 {
     frame.bar.reset();
@@ -92,10 +94,14 @@ Core::Expected<void, std::string> OpenTheBar(GameFrame& frame)
         return Core::Unexpected("la barra no abre: " + opened.Error());
     frame.bar = std::move(opened).Value();
     GameGui::BarWindows& bar = *frame.bar;
-    frame.barPorts =
-        Hud::BarPorts{.inZone = [&bar](std::string_view zone, int index) { return bar.InZone(zone, index); },
-                      .show = [&frame, &bar](Hud::BarLayer layer, const Hud::BarView& view)
-                      { bar.Show(layer, view, HudCanvasOf(frame)); }};
+    auto inZone = [&frame, &bar](std::string_view zone, int index)
+    {
+        bar.Place(HudCanvasOf(frame));
+        return bar.InZone(zone, index);
+    };
+    auto show = [&frame, &bar](Hud::BarLayer layer, const Hud::BarView& view)
+    { bar.Show(layer, view, HudCanvasOf(frame)); };
+    frame.barPorts = Hud::BarPorts{.inZone = std::move(inZone), .show = std::move(show)};
     return {};
 }
 } // namespace

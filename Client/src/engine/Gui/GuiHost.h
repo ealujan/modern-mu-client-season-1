@@ -95,6 +95,9 @@ public:
     // Lays the window out on `canvas` now, as its next Render would, so input before that Render finds it there. An
     // unknown window does nothing.
     void Place(WindowId window, const Render::CanvasTransform& canvas);
+    // The canvas the window lies on: the screen's Stretch one from Open until Place, Render or Resize lays it out on
+    // another. None for an unknown window.
+    [[nodiscard]] std::optional<Render::CanvasTransform> CanvasOf(WindowId window) const;
     // Once a frame, before the windows are drawn: the models' changed fields, events, animations and layout.
     void Update();
     // The same for one window, now: for a window the game fills at its draw point. Its model's changed fields go dirty

@@ -27,6 +27,7 @@
 #include "support/FakeTextureStore.h"
 #include "support/GoldenDir.h"
 #include "support/RecordingSink.h"
+#include "support/ScopedInterfaceScale.h"
 
 #include <gtest/gtest.h>
 
@@ -40,6 +41,7 @@
 #include <ios>
 #include <memory>
 #include <optional>
+#include <ostream>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -194,6 +196,19 @@ protected:
         SceneTest::SetUp();
         if (HasFatalFailure())
             return;
+        ASSERT_NO_FATAL_FAILURE(EnterTheGame());
+        for (int step = 0; step < 31; ++step)
+            Step();
+        ASSERT_FALSE(m_scene->Failure().has_value()) << *m_scene->Failure();
+        HideTheSiegePanel();
+        TheBar();
+        static_cast<void>(Sent());
+        m_texts = m_target.Texts().size();
+    }
+
+    // The scene entered with the host, before its first step.
+    void EnterTheGame()
+    {
         auto created =
             Client::Gui::GuiHost::Create(Client::Gui::GuiServices{.textures = m_guiTextures,
                                                                   .clock = m_guiClock,
@@ -216,13 +231,6 @@ protected:
         const auto entered = m_scene->Enter();
         ASSERT_TRUE(entered.HasValue()) << entered.Error();
         m_clock.Advance(std::chrono::seconds{4});
-        for (int step = 0; step < 31; ++step)
-            Step();
-        ASSERT_FALSE(m_scene->Failure().has_value()) << *m_scene->Failure();
-        HideTheSiegePanel();
-        TheBar();
-        static_cast<void>(Sent());
-        m_texts = m_target.Texts().size();
     }
 
     void TearDown() override
@@ -279,11 +287,17 @@ protected:
             m_input.Apply(event);
     }
 
+    // To that point of the 1920 × 1080 screen's Hud canvas, at the interface size now.
     void MoveTo(float x, float y)
     {
         const Client::Render::CanvasTransform hud =
             Client::Render::ScreenLayout::For(Screen).Transform(Client::Render::Canvas::Hud);
-        Send({.kind = InputEvent::Kind::Motion, .x = hud.X(x), .y = hud.Y(y)});
+        MoveToPixel(hud.X(x), hud.Y(y));
+    }
+
+    void MoveToPixel(float x, float y)
+    {
+        Send({.kind = InputEvent::Kind::Motion, .x = x, .y = y});
     }
 
     // A frame as Main runs it: the step, the host's update, the draw and the network. Its line: the state after the
@@ -607,5 +621,105 @@ TEST_F(BarScenesTest, TheRavensOrdersTakeTheMouseFromTheFrameAfterItComes)
     EXPECT_EQ(ui.skillTooltip, -1);
     Run("laid out");
     EXPECT_EQ(ui.skillTooltip, 0x79);
+}
+
+// A help of each of the three layers that ask, with its text as data/bar/presses.txt recorded it.
+struct FirstDrawHelp
+{
+    std::string_view name;
+    float x = 0.0f;
+    float y = 0.0f;
+    std::string_view text;
+};
+
+void PrintTo(const FirstDrawHelp& help, std::ostream* out)
+{
+    *out << help.name;
+}
+
+class FirstDrawTest : public BarScenesTest, public testing::WithParamInterface<FirstDrawHelp>
+{
+};
+
+// The first draw after Enter (the fixture's steps draw nothing): the ported helps read the mouse on the drawn screen's
+// Hud canvas, and each layer's zones answer there, also those whose layer the frame shows after the help asks (the
+// experience at 23, before barra-medidores; the life at 29, before barra; the guild, before barra-frente).
+TEST_P(FirstDrawTest, TheFirstDrawShowsTheHelpUnderTheMouse)
+{
+    const FirstDrawHelp& help = GetParam();
+    MoveTo(help.x, help.y);
+    const std::size_t first = m_target.Texts().size();
+
+    Run("first draw");
+
+    const auto& texts = m_target.Texts();
+    EXPECT_TRUE(std::any_of(texts.begin() + static_cast<std::ptrdiff_t>(first), texts.end(),
+                            [&help](const auto& drawn) { return drawn.text == help.text; }))
+        << help.name;
+}
+
+INSTANTIATE_TEST_SUITE_P(BarLayers, FirstDrawTest,
+                         testing::Values(FirstDrawHelp{"experience", 320.0f, 442.0f, "Exp : 350/1000"},
+                                         FirstDrawHelp{"life", 123.0f, 456.0f, "Vida: 30/100"},
+                                         FirstDrawHelp{"guild", 608.0f, 468.0f, "Guild(G)"}),
+                         [](const testing::TestParamInfo<FirstDrawHelp>& param)
+                         { return std::string(param.param.name); });
+
+// The scene entered, before its first step.
+class FirstStepTest : public BarScenesTest
+{
+protected:
+    void SetUp() override
+    {
+        SceneTest::SetUp();
+        if (HasFatalFailure())
+            return;
+        ASSERT_NO_FATAL_FAILURE(EnterTheGame());
+    }
+};
+
+// Before the first draw the scene's screen is the 640 × 480 reference (GameFrame::screen), on whose Hud canvas the
+// ported step read the mouse: the pixel 391, 464 was the character's button there, and the zones answer the same.
+TEST_F(FirstStepTest, TheFirstStepAsksTheZonesWhereThePortedStepLooked)
+{
+    MoveToPixel(391.0f, 464.0f);
+    Button(MouseButton::Left, true);
+
+    Step();
+
+    ASSERT_FALSE(m_scene->Failure().has_value()) << *m_scene->Failure();
+    EXPECT_NE(OpenPanels() & Client::Ui::CharacterPanel, 0u);
+}
+
+// The interface size that the options' Aceptar sets in a step (ClientSettings::SetInterfaceSize, in the options'
+// stage), before the host's windows follow it: the ported steps of that same step read the mouse on the Hud canvas at
+// the new size, and so do the zones.
+TEST_F(BarScenesTest, TheStepAfterANewInterfaceSizeAsksItsHudCanvas)
+{
+    Run("drawn at 100 %");
+    const Client::Tests::ScopedInterfaceScale smaller(75);
+    MoveTo(391.0f, 464.0f);
+    Button(MouseButton::Left, true);
+
+    Step();
+
+    EXPECT_NE(OpenPanels() & Client::Ui::CharacterPanel, 0u);
+}
+
+// A new screen, on which Main lays the host's windows out before the step (GameClient::FollowTheScreenLayout): until
+// the scene draws on it, its steps read the mouse on the last drawn screen (GameFrame::screen), as the ported steps
+// did, and so do the zones.
+TEST_F(BarScenesTest, TheStepAfterANewScreenAsksTheLastDrawnOne)
+{
+    Run("drawn at 1920 x 1080");
+    constexpr Client::Core::PixelSize Larger{2560, 1440};
+    m_target.SetScreen(Larger);
+    m_gui->Resize(Larger);
+    MoveTo(391.0f, 464.0f);
+    Button(MouseButton::Left, true);
+
+    Step();
+
+    EXPECT_NE(OpenPanels() & Client::Ui::CharacterPanel, 0u);
 }
 } // namespace
