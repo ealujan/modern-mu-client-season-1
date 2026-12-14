@@ -1,5 +1,8 @@
 #include "Core/PixelSize.h"
 #include "Hud/GameInventoryHud.h"
+#include "Hud/InventoryView.h"
+#include "Kernel/WindowLayouts.h"
+#include "Session/RuntimeStates.h"
 #include "Input/Key.h"
 #include "Items/UiItemDrawing.h"
 #include "Kernel/ItemState.h"
@@ -24,6 +27,7 @@
 #include "support/InventoryScenes.h"
 
 #include <glm/ext/vector_float3.hpp>
+#include <glm/geometric.hpp>
 
 #include <gtest/gtest.h>
 
@@ -33,6 +37,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <format>
+#include <functional>
 #include <string>
 #include <span>
 #include <string_view>
@@ -132,9 +137,12 @@ std::vector<Stretch> ThePicks()
     };
 }
 
-// A cell's edges (column 3, row 3: x 525 to 545, y 260 to 280): a press one pixel inside picks the item, one outside
-// does not. The same for the armor's slot (x 525 to 565, y 89 to 149), hovered: one pixel inside marks it and shows its
-// help, one outside does not.
+// A cell's edges (column 3, row 3: x 525 to 545, y 260 to 280): a press just inside picks the item, one just outside
+// does not. The same for the armor's slot (x 525 to 565, y 89 to 149), hovered: just inside marks it and shows its
+// help, just outside does not. On the Right canvas at 1920 x 1080 a unit is 2.25 pixels and the canvas starts at pixel
+// 480; the mouse takes the pixel the point maps to, truncated, and the game's unit is that pixel back, truncated. So a
+// whole unit x lands one unit lower: the x of an edge is given as the .5 that lands on its own unit (525.5 is the unit
+// 525, 524.5 the unit 524). TheEdgePressesStraddleTheirEdges checks that each pair differs.
 std::vector<Stretch> TheEdges()
 {
     struct Edge
@@ -143,22 +151,22 @@ std::vector<Stretch> TheEdges()
         float y;
         const char* note;
     };
-    constexpr std::array<Edge, 8> CellEdges{{{525.0f, 270.0f, "cell-left-in"},
+    constexpr std::array<Edge, 8> CellEdges{{{525.5f, 270.0f, "cell-left-in"},
                                              {524.5f, 270.0f, "cell-left-out"},
                                              {544.5f, 270.0f, "cell-right-in"},
-                                             {545.0f, 270.0f, "cell-right-out"},
+                                             {545.5f, 270.0f, "cell-right-out"},
                                              {535.0f, 260.0f, "cell-top-in"},
                                              {535.0f, 259.5f, "cell-top-out"},
                                              {535.0f, 279.5f, "cell-bottom-in"},
                                              {535.0f, 280.0f, "cell-bottom-out"}}};
-    constexpr std::array<Edge, 8> SlotEdges{{{525.0f, 120.0f, "slot-left-in"},
+    constexpr std::array<Edge, 8> SlotEdges{{{525.5f, 120.0f, "slot-left-in"},
                                              {524.5f, 120.0f, "slot-left-out"},
                                              {564.5f, 120.0f, "slot-right-in"},
-                                             {565.0f, 120.0f, "slot-right-out"},
-                                             {545.0f, 89.0f, "slot-top-in"},
+                                             {565.5f, 120.0f, "slot-right-out"},
+                                             {545.0f, 89.5f, "slot-top-in"},
                                              {545.0f, 88.5f, "slot-top-out"},
                                              {545.0f, 148.5f, "slot-bottom-in"},
-                                             {545.0f, 149.0f, "slot-bottom-out"}}};
+                                             {545.0f, 149.5f, "slot-bottom-out"}}};
     std::vector<Stretch> stretches;
     for (const Edge& edge : CellEdges)
         stretches.push_back({true, {At(Gesture::Left, edge.x, edge.y, edge.note)}});
@@ -186,29 +194,59 @@ Stretch TheWindowBesideTheCharacter()
             }};
 }
 
-// With the vault open (its window at 260, the inventory at 450): a right-click on the sword moves it there by itself
-// (the notices of the other presses need the chat, which the scene lacks).
+// With the vault open (its window at 260, the inventory at 450): the hovers. The right-click that moves an item there
+// by itself is not played: in this scene it moved nothing (the recording of it was a no-op), and the reader it would
+// pin is covered by test_grid_item_use.
 std::vector<Stretch> TheVaultStretches()
 {
     return {{true,
-             {At(Gesture::Hover, 500.0f, 250.0f, "window"), Cell(Gesture::Right, 2, 0, "right-click-to-the-vault"),
+             {At(Gesture::Hover, 500.0f, 250.0f, "window"), Cell(Gesture::Hover, 2, 0, "over-the-sword"),
               At(Gesture::Hover, 482.0f, 407.0f, "close-help"), At(Gesture::Hover, 200.0f, 200.0f, "world")}}};
 }
 
-// At level 6 (the shop button, no repair) and at 49 (just short of repair): the buttons' presses.
-std::vector<Stretch> TheLowLevelStretches()
+// At level 49 (just short of repair): the repair button is not there, whatever is pressed on its place.
+std::vector<Stretch> TheJustBelowRepairStretches()
 {
     return {{true,
              {
                  At(Gesture::Hover, 500.0f, 250.0f, "window"),
                  At(Gesture::Hover, 510.0f, 407.0f, "repair-help"),
                  At(Gesture::Left, 510.0f, 407.0f, "repair"),
+                 At(Gesture::Hover, 510.0f, 407.0f, "repair-help-again"),
+                 At(Gesture::Left, 482.0f, 407.0f, "close"),
+             }}};
+}
+
+// At level 6 (the shop button's first level, no repair): the shop's presses and the S key.
+std::vector<Stretch> TheShopLevelStretches()
+{
+    return {{true,
+             {
+                 At(Gesture::Hover, 500.0f, 250.0f, "window"),
                  At(Gesture::Hover, 538.0f, 407.0f, "shop-help"),
                  At(Gesture::Left, 538.0f, 407.0f, "shop-open"),
                  At(Gesture::Left, 538.0f, 407.0f, "shop-close"),
                  At(Gesture::Key, 500.0f, 250.0f, "s-key", Key::S),
                  At(Gesture::Left, 482.0f, 407.0f, "close"),
              }}};
+}
+
+// The chat-less window beside the character with the event chips' window open as well: the chips draw after the
+// inventory and hold the shared corner (450), so the next frame's presses find the grid at 450 + 15 although the
+// inventory stands at 260.
+Stretch TheChipsHoldTheCorner()
+{
+    return {true,
+            {
+                At(Gesture::Key, 200.0f, 200.0f, "open-the-character", Key::C),
+                At(Gesture::Hover, 330.0f, 250.0f, "beside"),
+                At(Gesture::Hover, 200.0f, 200.0f, "away"),
+                Cell(Gesture::Hover, 3, 3, "over-the-chips-cell"),
+                Cell(Gesture::Left, 3, 3, "pick-at-the-chips-corner"),
+                Cell(Gesture::Left, 6, 6, "drop-at-the-chips-corner"),
+                Cell(Gesture::Hover, 3, 3, "over-the-own-cell-at-260", BesideCorner),
+                At(Gesture::Hover, 200.0f, 200.0f, "world-again"),
+            }};
 }
 
 // The game scene with the hero's inventory open on a 1920 x 1080 screen: a sword and potions in the grid, an armor
@@ -356,6 +394,74 @@ protected:
     }
 };
 
+// The event chips' window (0x78abb00) open with the inventory.
+class ChipsScenesTest : public InventoryScenesTest
+{
+protected:
+    void OpenWindows() override
+    {
+        InventoryScenesTest::OpenWindows();
+        m_world->Panels().field78abb00 = 1;
+    }
+};
+
+// The documents' place as a test gives it: the corner (450, 0) and a layout the test moves, and the numbers' views the
+// HUD showed.
+class MovedLayoutScenesTest : public InventoryScenesTest
+{
+protected:
+    void TheWorld() override
+    {
+        InventoryScenesTest::TheWorld();
+        m_layout = {};
+        m_layout.grid.top = 210;
+        m_numbers.clear();
+        m_world->States().inventoryPorts = Client::Hud::InventoryPorts{
+            .place = [this](const Client::Hud::InventoryView&)
+            { return Client::Hud::InventoryPlace{.x = 450, .y = 0, .layout = m_layout}; },
+            .show =
+                [this](Client::Hud::InventoryLayer layer, const Client::Hud::InventoryView& view)
+            {
+                if (layer == Client::Hud::InventoryLayer::Numbers)
+                    m_numbers.push_back(view);
+            }};
+    }
+
+    Client::Kernel::InventoryLayout m_layout;
+    std::vector<Client::Hud::InventoryView> m_numbers;
+};
+
+// The ports move the grid 10 units down (as a skin's document could): the press on the old top row misses, the press 10
+// lower picks the potion, and the numbers' grid is at the new top.
+TEST_F(MovedLayoutScenesTest, AMovedLayoutMovesTheClicksAndTheNumbers)
+{
+    (void)Play(At(Gesture::Hover, 500.0f, 250.0f, "window"));
+    EXPECT_EQ(m_world->Hud().inventoryLayout.grid.top, 210);
+    ASSERT_FALSE(m_numbers.empty());
+    EXPECT_EQ(m_numbers.back().gridTop, 210.0f);
+    (void)Play(At(Gesture::Left, 475.0f, 205.0f, "the-old-top-row"));
+    EXPECT_EQ(m_world->Cursor().count, 0);
+    (void)Play(At(Gesture::Left, 475.0f, 215.0f, "the-new-top-row"));
+    EXPECT_GT(m_world->Cursor().count, 0);
+    EXPECT_EQ(m_world->Cursor().item.id, 0x1c00);
+}
+
+// The event chips' window holds the shared corner at 450 while the inventory stands beside the character at 260: the
+// grid is where the chips' corner puts it (the recording of the same presses is presses-chips.txt).
+TEST_F(ChipsScenesTest, AnotherWindowsCornerMovesTheInventorysPlaces)
+{
+    (void)Play(At(Gesture::Key, 200.0f, 200.0f, "open-the-character", Key::C));
+    (void)Play(At(Gesture::Hover, 200.0f, 200.0f, "away"));
+    (void)Play(Cell(Gesture::Hover, 3, 3, "the-chips-corner"));
+    EXPECT_EQ(m_world->Hud().inventoryX, 450);
+    EXPECT_EQ(static_cast<int>(m_world->GameUi().hoveredItem.place),
+              static_cast<int>(Client::Ui::HoveredItem::Place::InventoryCell));
+    EXPECT_EQ(m_world->GameUi().hoveredItem.index, 27u);
+    (void)Play(At(Gesture::Hover, 200.0f, 200.0f, "away-again"));
+    (void)Play(Cell(Gesture::Hover, 3, 3, "the-windows-own-corner", BesideCorner));
+    EXPECT_NE(m_world->GameUi().hoveredItem.index, 27u);
+}
+
 class InventoryItemsTest : public Client::Tests::GoldenDataTest
 {
 protected:
@@ -407,6 +513,9 @@ protected:
         return lines;
     }
 
+    std::vector<glm::vec3> OriginsOf(const std::function<void(InventoryScene&)>& setUp,
+                                     const std::function<void(Client::Kernel::InventoryLayout&)>& layout);
+
     std::vector<std::string> ItemsEverywhere()
     {
         std::vector<std::string> lines;
@@ -441,6 +550,88 @@ TEST_F(InventoryItemsTest, TheItemsStandWhereTheyStood)
         EXPECT_EQ(played[line], recorded[line]) << "line " << line;
 }
 
+// The origins of the 3D triangles of a scene of the empty inventory with `setUp` applied, the corner held at the
+// window's own and the layout changed by `layout`, on 1024 x 768.
+std::vector<glm::vec3>
+InventoryItemsTest::OriginsOf(const std::function<void(InventoryScene&)>& setUp,
+                              const std::function<void(Client::Kernel::InventoryLayout&)>& layout)
+{
+    constexpr Client::Core::PixelSize Screen{1024, 768};
+    InventoryScene scene(m_data);
+    scene.sprites.Begin(Screen);
+    Client::Tests::TheEmptyInventory(scene);
+    setUp(scene);
+    HoldTheCorner(scene, false);
+    layout(scene.world.Hud().inventoryLayout);
+    Client::Tests::UiItemsRig rig;
+    rig.models.Begin(Client::Render::Pass3D{});
+    Client::Items::UiItemResources resources = rig.Resources(scene, Screen);
+    {
+        Client::Ui::PanelRegistry panels(scene.world, scene.random);
+        Client::Ui::GameHudContext context = Client::Tests::InventoryContextOf(scene);
+        context.uiItems = &resources;
+        const Client::Ui::HudCanvasScope right(context, Client::Render::Canvas::Right);
+        const auto drawn = Client::Hud::DrawTheGridItems(context, panels);
+        EXPECT_TRUE(drawn.HasValue()) << drawn.Error();
+    }
+    Client::Items::CloseUiItemPass(resources);
+    return rig.TriangleOrigins();
+}
+
+void ExpectSameOrigins(const std::vector<glm::vec3>& left, const std::vector<glm::vec3>& right)
+{
+    ASSERT_EQ(left.size(), right.size());
+    ASSERT_FALSE(left.empty());
+    for (std::size_t index = 0; index < left.size(); ++index)
+        EXPECT_EQ(left[index], right[index]) << index;
+}
+
+// The grid's 3D items stand at the corner plus the layout's grid: an item in row 0 under a grid 20 lower stands where
+// the item of row 1 stood under the default one, and the same 20 to the right is the next column.
+TEST_F(InventoryItemsTest, TheGridItemsFollowAMovedLayout)
+{
+    const auto none = [](Client::Kernel::InventoryLayout&) {};
+    const auto potionAt = [](std::size_t cell)
+    { return [cell](InventoryScene& scene) { Client::Tests::PutInventoryItem(scene.world, cell, 0x1c00, 1, 1, 3); }; };
+    const std::vector<glm::vec3> home = OriginsOf(potionAt(0), none);
+    const std::vector<glm::vec3> nextRow = OriginsOf(potionAt(8), none);
+    const std::vector<glm::vec3> nextColumn = OriginsOf(potionAt(1), none);
+    EXPECT_NE(home, nextRow);
+    EXPECT_NE(home, nextColumn);
+    ExpectSameOrigins(OriginsOf(potionAt(0), [](Client::Kernel::InventoryLayout& layout) { layout.grid.top += 20; }),
+                      nextRow);
+    ExpectSameOrigins(OriginsOf(potionAt(0), [](Client::Kernel::InventoryLayout& layout) { layout.grid.left += 20; }),
+                      nextColumn);
+}
+
+// An equipment slot's 3D item moves with its box: 20 units to the right is the same shift as the grid's.
+TEST_F(InventoryItemsTest, AnEquipmentItemFollowsItsBox)
+{
+    const auto armor = [](InventoryScene& scene)
+    {
+        Client::Kernel::ItemState& worn = scene.world.OwnCharacter().equipment[3];
+        worn.id = 0x1003;
+        worn.occupied = 1;
+        worn.durability = 20;
+    };
+    const auto potion = [](InventoryScene& scene) { Client::Tests::PutInventoryItem(scene.world, 0, 0x1c00, 1, 1, 3); };
+    const auto none = [](Client::Kernel::InventoryLayout&) {};
+    const auto right20 = [](Client::Kernel::InventoryLayout& layout) { layout.equipment[3].left += 20; };
+    const auto gridRight20 = [](Client::Kernel::InventoryLayout& layout) { layout.grid.left += 20; };
+    const std::vector<glm::vec3> worn = OriginsOf(armor, none);
+    const std::vector<glm::vec3> moved = OriginsOf(armor, right20);
+    ASSERT_EQ(worn.size(), moved.size());
+    ASSERT_FALSE(worn.empty());
+    const std::vector<glm::vec3> grid = OriginsOf(potion, none);
+    const std::vector<glm::vec3> gridMoved = OriginsOf(potion, gridRight20);
+    const glm::vec3 shift = moved.front() - worn.front();
+    const glm::vec3 gridShift = gridMoved.front() - grid.front();
+    EXPECT_GT(glm::length(shift), 0.0f);
+    EXPECT_NEAR(shift.x, gridShift.x, 1e-3f);
+    EXPECT_NEAR(shift.y, gridShift.y, 1e-3f);
+    EXPECT_NEAR(shift.z, gridShift.z, 1e-3f);
+}
+
 void ExpectNoDifference(const std::vector<std::string>& differ)
 {
     for (const std::string& frame : differ)
@@ -466,6 +657,30 @@ TEST_F(InventoryScenesTest, ThePressesDoWhatTheyDid)
         Client::Tests::CompareOrRecord(InventoryData("presses.txt"), Played(TheStretches()), PressesHeader));
 }
 
+// What a frame's line says after the step and the draw, from its probe on: the cursor, the cells, the worn items and
+// the hover.
+std::string ProbeOf(const std::string& line)
+{
+    const std::size_t at = line.rfind(" | ");
+    return at == std::string::npos ? line : line.substr(at);
+}
+
+// Each pair of edge presses (in, then out) ends in a different state: the one picks or hovers, the other does not.
+TEST_F(InventoryScenesTest, TheEdgePressesStraddleTheirEdges)
+{
+    const std::vector<Stretch> edges = TheEdges();
+    ASSERT_EQ(edges.size() % 2, 0u);
+    for (std::size_t pair = 0; pair < edges.size(); pair += 2)
+    {
+        const std::vector<std::string> inside = Played({edges[pair]});
+        const std::vector<std::string> outside = Played({edges[pair + 1]});
+        ASSERT_FALSE(inside.empty());
+        ASSERT_FALSE(outside.empty());
+        EXPECT_NE(ProbeOf(inside.back()), ProbeOf(outside.back()))
+            << edges[pair].presses.back().note << " and " << edges[pair + 1].presses.back().note;
+    }
+}
+
 // The vault open: the automatic moves.
 TEST_F(VaultScenesTest, ThePressesDoWhatTheyDid)
 {
@@ -477,13 +692,20 @@ TEST_F(VaultScenesTest, ThePressesDoWhatTheyDid)
 TEST_F(LowLevelScenesTest, ThePressesDoWhatTheyDid)
 {
     ExpectNoDifference(Client::Tests::CompareOrRecord(InventoryData("presses-level-49.txt"),
-                                                      Played(TheLowLevelStretches()), PressesHeader));
+                                                      Played(TheJustBelowRepairStretches()), PressesHeader));
 }
 
 // Level 6: the shop button's first level, with no repair.
 TEST_F(ShopLevelScenesTest, ThePressesDoWhatTheyDid)
 {
     ExpectNoDifference(Client::Tests::CompareOrRecord(InventoryData("presses-level-6.txt"),
-                                                      Played(TheLowLevelStretches()), PressesHeader));
+                                                      Played(TheShopLevelStretches()), PressesHeader));
+}
+
+// The event chips hold the corner.
+TEST_F(ChipsScenesTest, ThePressesDoWhatTheyDid)
+{
+    ExpectNoDifference(Client::Tests::CompareOrRecord(InventoryData("presses-chips.txt"),
+                                                      Played({TheChipsHoldTheCorner()}), PressesHeader));
 }
 } // namespace

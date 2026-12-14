@@ -51,6 +51,12 @@ constexpr std::string_view QuadsHeader =
     "each state of support/InventoryScenes.h at 1024 x 768 and 1920 x 1080 on the Right canvas, as the ported\n"
     "drawing of 4ee2eec7 made them, with the batch's hand-off after each.";
 
+constexpr std::string_view AfterHeader =
+    "inventory Task 3, Step 1: per state, layer and size, what the ported drawing of 4ee2eec7 left besides its quads: "
+    "the\n"
+    "rand() state after it (the reads that take one: the own record's accesses, the trade and shop queries), the DC's\n"
+    "text colors and font (hud.textColors, hud.dcFont) and the corner (hud.inventoryX, inventoryY).";
+
 constexpr std::string_view HandOffHeader =
     "inventory Task 3, Step 1: the batch's state after each layer of quads.txt, as the ported drawing left it.";
 
@@ -98,6 +104,12 @@ protected:
                 EXPECT_TRUE(drawn.HasValue()) << drawn.Error();
             }
         }
+        m_after.push_back(std::format("{} {} {}x{} rand={:08x} text={:08x} background={:08x} font={} corner={},{}",
+                                      state.name, layer, screen.width, screen.height, scene.random.State(),
+                                      Client::Render::BitsOf(scene.world.Hud().textColors.text),
+                                      Client::Render::BitsOf(scene.world.Hud().textColors.background),
+                                      static_cast<int>(scene.world.Hud().dcFont), scene.world.Hud().inventoryX,
+                                      scene.world.Hud().inventoryY));
         return RecordedCase{.name = std::format("{} {}", state.name, layer),
                             .screen = screen,
                             .vertices = Client::Tests::VerticesOf(
@@ -108,6 +120,7 @@ protected:
 
     std::vector<RecordedCase> DrawnEverywhere()
     {
+        m_after.clear();
         std::vector<RecordedCase> cases;
         for (const InventoryState& state : Client::Tests::InventoryStates)
         {
@@ -121,9 +134,18 @@ protected:
     }
 
     Client::Tables::GameData m_data;
+    // A line per case of DrawnEverywhere: the rand(), the DC's writes and the corner after it.
+    std::vector<std::string> m_after;
 };
 
-// Every state at both sizes draws the quads and leaves the batch as recorded before the split.
+void ExpectNoDifference(const std::vector<std::string>& differ)
+{
+    for (const std::string& line : differ)
+        ADD_FAILURE() << line;
+}
+
+// Every state at both sizes draws the quads, leaves the batch, the rand(), the DC's colors and font and the corner as
+// recorded before the split.
 TEST_F(InventoryViewTest, TheSplitDrawsTheSameInventory)
 {
     const std::vector<RecordedCase> drawn = DrawnEverywhere();
@@ -134,9 +156,11 @@ TEST_F(InventoryViewTest, TheSplitDrawsTheSameInventory)
         for (RecordedCase& recorded : leaves)
             recorded.vertices.clear();
         Client::Tests::WriteRecordedCases(InventoryData("handoff.txt"), leaves, HandOffHeader);
+        Client::Tests::WriteLines(InventoryData("after.txt"), m_after, AfterHeader);
         Client::Tests::FailBecauseRecorded(InventoryData("quads.txt"));
         return;
     }
+    ExpectNoDifference(Client::Tests::CompareOrRecord(InventoryData("after.txt"), m_after, AfterHeader));
     const std::vector<RecordedCase> quads = Client::Tests::ReadRecordedCases(InventoryData("quads.txt"));
     const std::vector<RecordedCase> handOffs = Client::Tests::ReadRecordedCases(InventoryData("handoff.txt"));
     ASSERT_EQ(quads.size(), drawn.size());
@@ -300,16 +324,17 @@ TEST_F(InventoryPortsTest, TextsComeComposedInUtf8)
 {
     // The game's texts are Windows-1252 bytes: 0xE1 is an a with an acute accent, which the view holds as UTF-8.
     const Client::Tables::TextTable table = Client::Tests::MakeTextTable(
-        {{223, "Inventario"}, {Client::Tables::Texts::ZenText, "Man\xE1"}, {989, "Conjunto\xE9"}});
+        {{223, "Invent\xE1rio"}, {Client::Tables::Texts::ZenText, "Man\xE1"}, {989, "Conjunto\xE9"}});
     Seen seen;
     InventoryScene scene(m_data);
     scene.texts = &table;
     const Client::Hud::InventoryView view = WindowOf(StateNamed("busy"), seen, scene);
+    EXPECT_EQ(view.title, "Invent\xC3\xA1rio");
     EXPECT_EQ(view.zenLabel, "Man\xC3\xA1");
     EXPECT_EQ(view.setLabel, "[Conjunto\xC3\xA9]");
 }
 
-TEST(InventoryZenKind, FollowsTheAmount)
+TEST(InventoryZenKind, TheZenKindFollowsTheAmount)
 {
     using Client::Ui::ZenKind;
     EXPECT_EQ(Client::Ui::ZenKindOf(0), ZenKind::Little);
@@ -358,7 +383,7 @@ TEST(InventoryItemMarks, AnUnknownMarkKeepsTheKindInEffect)
 }
 
 // The layout's defaults are the constants the steps and the 3D items had.
-TEST(InventoryLayoutTest, TheDefaultIsTheOriginals)
+TEST(InventoryLayoutTest, TheDefaultLayoutIsTheOriginals)
 {
     const Client::Kernel::InventoryLayout layout;
     EXPECT_EQ(layout.width, 0xbe);
