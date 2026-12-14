@@ -445,7 +445,7 @@ Core::Expected<std::string, std::string> ParseSavedAccount(std::string_view valu
     auto account = Core::EncodeWindows1252Xp(value);
     if (!account)
     {
-        return Unexpected(std::string("it is not UTF-8: guardalo como UTF-8"));
+        return Unexpected(std::string("it is not UTF-8: save the file as UTF-8"));
     }
     if (account->size() > FrontEnd::MaxCredentialBytes)
     {
